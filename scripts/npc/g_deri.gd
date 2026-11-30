@@ -75,6 +75,11 @@ var _yazilan: PackedInt32Array      # katman 2'de dinlenmeye çekilen kemikler
 var _model_y0 := 0.0
 var _v_walk := 0.9
 var _v_run := 2.2
+var _hip_ort: Dictionary = {}
+var _hip_ofs := Vector3.ZERO
+## Katman 1 ayak kilidi: basan ayağın dünya noktası (yoksa INF) ve bırakılırken kalan fark
+var _kilit: Array = [Vector3.INF, Vector3.INF]
+var _kilit_ek: Array = [Vector3.ZERO, Vector3.ZERO]
 
 
 static func acik() -> bool:
@@ -174,7 +179,7 @@ func _animasyon(delta: float) -> void:
 	ap.speed_scale = hiz
 	if ad_ != _anim or not ap.is_playing():
 		var gecis := _anim != ad_
-		ap.play(ad_)
+		ap.play(ad_, KARISIM if gecis and _anim != "" else 0.0)
 		if gecis and ad_ in BOSTA:
 			ap.seek(_rng.randf() * ap.current_animation_length * 0.5, true)
 		_anim = ad_
@@ -388,28 +393,47 @@ func _zincir_kur(tur: String, piv: Array, adlar: Array, asagi: Vector3, yan: Str
 
 ## Modelin doğal yürüme/koşu hızı (model birimi/sn): basan ayağın geriye kayma hızı (animasyon yerinde)
 func _dogal_hiz() -> void:
-	if _hiz.has(ad):
-		_v_walk = _hiz[ad][0]
-		_v_run = _hiz[ad][1]
-		return
+	if not _hiz.has(ad):
+		_hiz[ad] = _olc_anim()
+		if OS.has_environment("GDERI_DBG"):
+			print("GDERI olcu %s walk=%.3f run=%.3f hip=%s" % [ad, _hiz[ad][0], _hiz[ad][1], str(_hiz[ad][2])])
+	var o: Array = _hiz[ad]
+	_v_walk = o[0]
+	_v_run = o[1]
+	_hip_ort = o[2]
+
+
+## Model başına bir kez: doğal yürüme/koşu hızı (basan ayağın temasın ortasındaki geriye kayma hızının ortancası) ve
+## her animasyonun Hip yatay ötelemesinin ortalaması (dinlenmeye göre; yalnız bu sabit fark çıkarılır, adım içindeki
+## salınım kalır: kalça ileri-geri gitmezse basan ayak kayar)
+func _olc_anim() -> Array:
 	var vs: Array = [0.9 / 1.8, 2.2 / 1.8]
+	var ort := {}
 	var ayaklar := [_b["L_Foot"], _b["R_Foot"]]
-	for k in 2:
-		var an_ad: String = ["walk", "run"][k]
-		if not ap.has_animation(an_ad):
-			continue
+	var hip_r: Vector3 = (_grest[_hip_i] as Transform3D).origin
+	for an_ad in ap.get_animation_list():
 		var an := ap.get_animation(an_ad)
 		ap.play(an_ad)
 		var n := 64
 		var dt := an.length / n
 		var izler: Array = [[], []]
+		var hs := Vector3.ZERO
 		for s in n + 1:
 			ap.seek(s * dt, true)
+			var h := skel.get_bone_global_pose(_hip_i).origin - hip_r
+			hs += Vector3(h.x, 0.0, h.z)
 			for f in 2:
-				var p := skel.get_bone_global_pose(ayaklar[f]).origin
-				izler[f].append(p)
-		var top := 0.0
-		var say := 0
+				izler[f].append(skel.get_bone_global_pose(ayaklar[f]).origin)
+		ort[an_ad] = hs / float(n + 1)
+		for f in 2:
+			var am := 1e9
+			for p: Vector3 in izler[f]:
+				am = minf(am, p.y)
+			ort["@ayak_%s_%d" % [an_ad, ayaklar[f]]] = am
+		var k := ["walk", "run"].find(an_ad)
+		if k < 0:
+			continue
+		var hizlar: Array = []
 		for f in 2:
 			var iz: Array = izler[f]
 			var miny := 1e9
@@ -418,15 +442,13 @@ func _dogal_hiz() -> void:
 			for s in n:
 				var a: Vector3 = iz[s]
 				var b: Vector3 = iz[s + 1]
-				if a.y < miny + 0.012 and b.y < miny + 0.012:
-					top += Vector2(b.x - a.x, b.z - a.z).length() / dt
-					say += 1
-		if say > 0:
-			vs[k] = top / say
+				if a.y < miny + 0.006 and b.y < miny + 0.006:
+					hizlar.append(Vector2(b.x - a.x, b.z - a.z).length() / dt)
+		if hizlar.size() >= 3:
+			hizlar.sort()
+			vs[k] = hizlar[hizlar.size() / 2]
 	ap.stop()
-	_hiz[ad] = vs
-	_v_walk = vs[0]
-	_v_run = vs[1]
+	return [vs[0], vs[1], ort]
 
 
 ## ---------------------------------------------------------------------------------------------------------------------
@@ -446,8 +468,10 @@ func _son() -> void:
 		# Dış yazar bu karede başladı: karışım buradan başlar (sıçrama yok)
 		w = maxf(w, 0.0)
 	# Katman 1: Hip yatay ötelemesi dinlenmeye; baş Rig'den (sokak gözü)
+	var dt := get_process_delta_time()
 	if w <= 0.0:
-		_hip_sabitle(1.0)
+		_hip_sabitle(dt)
+		_ayak_kilit(dt)
 		if rig.stare_t > 0.0:
 			_bas_ekle()
 		model.position.y = _model_y0
@@ -511,7 +535,8 @@ func _son() -> void:
 		if w < 1.0:
 			q = skel.get_bone_pose_rotation(i).slerp(q, w)
 		skel.set_bone_pose_rotation(i, q)
-	_hip_sabitle(1.0)
+	_hip_sabitle(dt)
+	_kilit = [Vector3.INF, Vector3.INF]
 	if w >= 1.0:
 		skel.set_bone_pose_position(_hip_i, skel.get_bone_rest(_hip_i).origin)
 	_guncelle()
@@ -574,8 +599,8 @@ func _tutus(z: Dictionary, el: Node3D, hdf: Vector3, skel_inv: Transform3D) -> V
 
 
 ## İki kemikli IK (iskelet uzayı): zincirin kökü dinlenmedeki yerinde, uç hedefe; diz/dirsek aktarılan pozun düzleminde
-func _ik(z: Dictionary, g0: Quaternion, g1: Quaternion, hdf: Vector3, k := 1.0) -> Array:
-	var s: Vector3 = z["s"]
+func _ik(z: Dictionary, g0: Quaternion, g1: Quaternion, hdf: Vector3, k := 1.0, s_ := Vector3.INF) -> Array:
+	var s: Vector3 = z["s"] if s_ == Vector3.INF else s_
 	var a: float = z["a"] * k
 	var b: float = z["b"] * k
 	var e0: Vector3 = s + g0 * (z["off1"] as Vector3) * k
@@ -603,16 +628,73 @@ func _ik(z: Dictionary, g0: Quaternion, g1: Quaternion, hdf: Vector3, k := 1.0) 
 	return [n0, q2 * n1]
 
 
-## Hip'in yatay ötelemesi (animasyona göre sabit farklı) dinlenmeye: geçişte sıçrama yok; dikey kalır
-func _hip_sabitle(_k: float) -> void:
+## KATMAN 1 AYAK KİLİDİ: yerinde yürüyen animasyonda basan ayak tam sabit gitmez (topuk basışı, hız kestirimi): ayak
+## animasyonun en alçak noktasına indiği an dünyada kilitlenir, kalkana dek bacak iki kemikli IK ile oraya uzanır;
+## kalkınca fark 0,12 sn'de söner. Kilit bacak boyunu aşarsa (dönüş, ışınlanma) bırakılır.
+const KILIT_ESIK := 0.012
+const KILIT_BIRAK := 0.025
+const KILIT_SON := 0.12
+
+func _ayak_kilit(dt: float) -> void:
+	var dur := rig.speed <= YURU_ESIK
+	var gx := skel.global_transform
+	var gi := gx.affine_inverse()
+	var k := 0
+	for z: Dictionary in _zincir:
+		if z["tur"] != "bacak":
+			continue
+		var kem: Array = z["kem"]
+		var par := skel.get_bone_parent(kem[0])
+		var pg := skel.get_bone_global_pose(par)
+		var t0 := skel.get_bone_global_pose(kem[0])
+		var t1 := skel.get_bone_global_pose(kem[1])
+		var t2 := skel.get_bone_global_pose(kem[2])
+		var ayak := t2.origin
+		var min_y: float = _hip_ort.get("@ayak_%s_%d" % [_anim, kem[2]], 0.0)
+		var yerde := ayak.y < min_y + (KILIT_ESIK if _kilit[k] == Vector3.INF else KILIT_BIRAK) and not dur
+		var hdf := Vector3.INF
+		if yerde:
+			if _kilit[k] == Vector3.INF:
+				_kilit[k] = gx * ayak
+			hdf = gi * (_kilit[k] as Vector3)
+			hdf.y = ayak.y
+			# Bacak yetmiyorsa topuk kalkar: yatay kilit kalır, hedef bacak boyuna sığacak kadar yükselir
+			var boy: float = (z["a"] + z["b"]) * 0.998
+			var yat := Vector2(hdf.x - t0.origin.x, hdf.z - t0.origin.z).length()
+			if (hdf - t0.origin).length() > boy and yat < boy:
+				hdf.y = maxf(hdf.y, t0.origin.y - sqrt(boy * boy - yat * yat))
+			if yat >= boy or Vector2(hdf.x - ayak.x, hdf.z - ayak.z).length() > 0.25:
+				_kilit[k] = Vector3.INF
+				hdf = Vector3.INF
+			else:
+				_kilit_ek[k] = hdf - ayak
+		else:
+			_kilit[k] = Vector3.INF
+			var ek: Vector3 = _kilit_ek[k]
+			if ek.length() > 0.0005:
+				_kilit_ek[k] = ek.move_toward(Vector3.ZERO, ek.length() * clampf(dt / KILIT_SON, 0.0, 1.0) + 0.0005)
+				hdf = ayak + (_kilit_ek[k] as Vector3)
+		if hdf != Vector3.INF:
+			var g0 := Quaternion(t0.basis.orthonormalized())
+			var g1 := Quaternion(t1.basis.orthonormalized())
+			var g2 := Quaternion(t2.basis.orthonormalized())
+			var r := _ik(z, g0, g1, hdf, 1.0, t0.origin)
+			skel.set_bone_pose_rotation(kem[0], Quaternion(pg.basis.orthonormalized()).inverse() * r[0])
+			skel.set_bone_pose_rotation(kem[1], (r[0] as Quaternion).inverse() * r[1])
+			skel.set_bone_pose_rotation(kem[2], (r[1] as Quaternion).inverse() * g2)
+		k += 1
+
+
+## Hip'in yatay ötelemesi: animasyonun ortalama farkı (animasyona göre sabit, run ≈0,43 birim) çıkarılır, adım
+## içindeki salınım kalır; katmanlar/animasyonlar arası geçişte fark yumuşakça değişir (sıçrama yok)
+func _hip_sabitle(delta: float) -> void:
+	var hedef: Vector3 = _hip_ort.get(_anim, Vector3.ZERO)
+	_hip_ofs = _hip_ofs.lerp(hedef, clampf(delta / KARISIM, 0.0, 1.0))
 	var rb := skel.get_bone_pose_rotation(_root_i)
-	var cur := skel.get_bone_pose_position(_hip_i)
-	var rest := skel.get_bone_rest(_hip_i).origin
-	var c := rb * cur
-	var r := rb * rest
-	c.x = r.x
-	c.z = r.z
-	skel.set_bone_pose_position(_hip_i, rb.inverse() * c)
+	var rp := skel.get_bone_pose_position(_root_i)
+	var c := rp + rb * skel.get_bone_pose_position(_hip_i)
+	c -= _hip_ofs
+	skel.set_bone_pose_position(_hip_i, rb.inverse() * (c - rp))
 
 
 func _bas_ekle() -> void:
