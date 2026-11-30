@@ -77,7 +77,12 @@ const BILESIK := {
 }
 
 ## Çıkarılanlar (kimlik → gerekçe; rapora da yazılır): bugünkü kurucu kalır
-const CIKAN := {}
+const CIKAN := {
+	"bukoleon": "kötü: model yalnız ince bir cephe dilimi; bugünkü 42 m'lik deniz sarayının yerinde küçük ve tek başına kalıyor (yakin_bukoleon_tepe)",
+	"tekfur": "kötü: model düz bir küp; surun kulelerine gömülüyor, bugünkü avlulu saray daha iyi okunuyor (yakin_tekfur_tepe)",
+	"kopru": "kötü: model sarı-yeşil lekeli moloz yığını, köprü okunmuyor (yakin_kopru_tepe)",
+	"polyeuktos": "kötü: harabe alanının döşemesi ve sütun tamburları kalkıyor, geniş boş bir arsanın ortasında küçük bir parça kalıyor (yakin_polyeuktos_tepe)",
+}
 
 
 static func kayit(id: String) -> Dictionary:
