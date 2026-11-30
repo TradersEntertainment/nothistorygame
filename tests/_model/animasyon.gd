@@ -70,6 +70,14 @@ func _ready() -> void:
 	if _arg("kam", "") == "yakin":
 		kam.global_position = Vector3(1.4, 1.4, 1.9)
 		kam.look_at(Vector3(0, 0.95, 0), Vector3.UP)
+	elif _arg("kam", "") == "hayvan":
+		# dört ayaklı: yandan-çapraz, bütün gövde kadrajda (kutunun en büyük boyutuna göre uzaklık)
+		# (iskeletli ağın kutusu güvenilmez: boya göre sabit kadraj; ayak 0'da, gövde ~1.4 × boy uzun)
+		var by := float(_arg("boy", "2.0"))
+		var yon := _arg("kam_yon", "1,0.38,0.9").split(",")
+		var y := Vector3(float(yon[0]), float(yon[1]), float(yon[2])).normalized()
+		kam.global_position = Vector3(0, by * 0.5, 0) + y * by * 2.9
+		kam.look_at(Vector3(0, by * 0.48, 0), Vector3.UP)
 	kam.make_current()
 	var secili := _arg("anim", "")
 	for an: String in anims:
