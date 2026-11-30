@@ -422,22 +422,48 @@ static func konma(ad: String, hedef: Dictionary) -> Vector3:
 				if maxf(a.y, maxf(b.y, c.y)) < tepe.y - 12.0:
 					continue
 				tris.append([a, b, c])
+	# Çarpışma kabuğunun üçgenleri (oyuncu/Nihat kabuğun üstünde durur): kapak, görsel yüzey ile kabuğun ±0,25 m
+	# uyuştuğu yerde olmalı (görselde ±0,3 m ölçütü + FLIGHTCHECK'in fizik yüzeyi; dışbükey kabuk konik çatının
+	# eteğinde balkonu örter: Galata Kulesi)
+	var kab: Array = []
+	for sh: Shape3D in _sekiller(ad, xf):
+		var f := sh.get_debug_mesh().get_faces()
+		for i in range(0, f.size() - 2, 3):
+			kab.append([f[i], f[i + 1], f[i + 2]])
+	var adaylar: Array = [Vector3(tepe.x, 0, tepe.z)]
+	for r: float in [0.6, 1.2, 1.8, 2.5, 3.2, 4.0, 5.0, 6.0]:
+		for i in 16:
+			var ang := TAU * i / 16.0
+			adaylar.append(Vector3(tepe.x + cos(ang) * r, 0, tepe.z + sin(ang) * r))
 	var best := Vector3.INF
-	for r: float in [1.5, 2.5, 3.5, 4.5]:
-		for i in 12:
-			var ang := TAU * i / 12.0
-			var o := Vector3(tepe.x + cos(ang) * r, tepe.y + 5.0, tepe.z + sin(ang) * r)
-			var hit_y := -INF
-			var hit_n := Vector3.ZERO
-			for t: Array in tris:
-				var h = Geometry3D.ray_intersects_triangle(o, Vector3.DOWN, t[0], t[1], t[2])
-				if h != null and (h as Vector3).y > hit_y:
-					hit_y = (h as Vector3).y
-					hit_n = ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).normalized()
-			if hit_y > -INF and absf(hit_n.y) >= 0.55 and (best == Vector3.INF or hit_y > best.y):
+	var yedek := Vector3.INF
+	for q: Vector3 in adaylar:
+		var o := Vector3(q.x, tepe.y + 5.0, q.z)
+		var hit_y := -INF
+		var hit_n := Vector3.ZERO
+		for t: Array in tris:
+			var h = Geometry3D.ray_intersects_triangle(o, Vector3.DOWN, t[0], t[1], t[2])
+			if h != null and (h as Vector3).y > hit_y:
+				hit_y = (h as Vector3).y
+				hit_n = ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).normalized()
+		if hit_y == -INF:
+			continue
+		var kab_y := -INF
+		for t: Array in kab:
+			var h2 = Geometry3D.ray_intersects_triangle(o, Vector3.DOWN, t[0], t[1], t[2])
+			if h2 != null:
+				kab_y = maxf(kab_y, (h2 as Vector3).y)
+		if kab.is_empty():
+			kab_y = hit_y
+		if absf(kab_y - hit_y) > 0.25:
+			continue
+		if absf(hit_n.y) >= 0.55:
+			if best == Vector3.INF or hit_y > best.y:
 				best = Vector3(o.x, hit_y, o.z)
-		if best != Vector3.INF:
-			break
+		elif absf(hit_n.y) >= 0.25 and (yedek == Vector3.INF or hit_y > yedek.y):
+			yedek = Vector3(o.x, hit_y, o.z)
+	if best == Vector3.INF:
+		best = yedek
 	if best == Vector3.INF:
 		best = tepe
 	return best
