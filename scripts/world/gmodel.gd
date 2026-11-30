@@ -258,14 +258,22 @@ static func _sekiller(ad: String, xf: Transform3D) -> Array:
 	var pts: PackedVector3Array = (_bilgi.get(ad, {}) as Dictionary).get("noktalar", PackedVector3Array())
 	var ab := xf * kutu(ad)
 	var c := ab.get_center()
-	var grup: Array = [PackedVector3Array(), PackedVector3Array(), PackedVector3Array(), PackedVector3Array()]
+	# PackedVector3Array değer türü: dizideki öğeye ekleme kopyaya gider; dört ayrı dizi
+	var g0 := PackedVector3Array()
+	var g1 := PackedVector3Array()
+	var g2 := PackedVector3Array()
+	var g3 := PackedVector3Array()
 	var adim := maxi(1, pts.size() / 2400)
 	for i in range(0, pts.size(), adim):
 		var w := xf * pts[i]
-		var g := (1 if w.x > c.x else 0) + (2 if w.z > c.z else 0)
-		(grup[g] as PackedVector3Array).append(w)
+		var gi := (1 if w.x > c.x else 0) + (2 if w.z > c.z else 0)
+		match gi:
+			0: g0.append(w)
+			1: g1.append(w)
+			2: g2.append(w)
+			_: g3.append(w)
 	var out: Array = []
-	for g: PackedVector3Array in grup:
+	for g: PackedVector3Array in [g0, g1, g2, g3]:
 		if g.size() < 8:
 			continue
 		var cp := ConvexPolygonShape3D.new()

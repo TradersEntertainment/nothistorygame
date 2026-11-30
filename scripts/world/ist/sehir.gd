@@ -1904,6 +1904,9 @@ func _place_v2() -> void:
 	ait["data"] = {"gercek_olcu": Vector3(54, 40, 54), "gorev": true}
 	# Kubbenin tepesindeki haçın 3,5 m yanı (kurşun kubbe yüzeyi; model × AYA_K): her uzaklıkta katı konma kapağı
 	var ap := (ait["holder"] as Node3D).transform * (Vector3(3.5, 19.5 + 11.1 * 0.42 * sqrt(1.0 - pow(3.5 / 11.1, 2.0)), 0) * AYA_K)
+	if ait.has("gm"):
+		# G24: model kubbesinin görsel yüzeyi (aşağı ışın; GModel.konma)
+		ap = _gm_konma(ait)
 	_pad(ap, "Konma_ayasofya")
 	ait["perch_aya"] = ap
 	LoadingScreen.nabiz("sehir_aya")

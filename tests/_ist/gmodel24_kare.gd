@@ -69,6 +69,9 @@ func _isle() -> void:
 	if shots != "":
 		DirAccess.make_dir_recursive_absolute(shots)
 	var hata := 0
+	if sonda:
+		# uçuş verisi: form/konma kapakları kurulur (bölümlerdeki gibi)
+		IstSehir.flight_data_v2()
 	for id: String in ids:
 		if not by.has(id):
 			print("GMSONDA yok id=%s (v2'de öğe değil)" % id)
@@ -153,10 +156,18 @@ func _sonda(s: IstSehir, it: Dictionary) -> int:
 	var mab := GModel.donusum(ad, hedef) * GModel.kutu(ad)
 	var taban := mab.position.y
 	# konma: holder yereline çevrilmiş kapak noktası; görsel yüzey aşağı ışınla
-	var kp := GModel.konma(ad, hedef)
-	var yy := GModel.yuzey_y(ad, hedef, kp.x, kp.z, kp.y + 3.0)
-	var fark := kp.y - yy
+	# konma kapağı (sahnedeki kapak: it["perch"], ya da Ayasofya perch_aya) ile görsel yüzey farkı
+	var fark := 0.0
+	var pp: Vector3 = it.get("perch", it.get("perch_aya", Vector3.INF))
+	if pp != Vector3.INF:
+		var kp: Vector3 = h.transform.affine_inverse() * pp
+		var yy := GModel.yuzey_y(ad, hedef, kp.x, kp.z, kp.y + 3.0)
+		fark = kp.y - yy
+		print("GMKONMA id=%s kapak_y=%.2f yuzey_y=%.2f fark=%.3f %s" % [id, kp.y, yy, fark, "TAMAM" if absf(fark) <= 0.3 else "HATA"])
 	var col := 0
+	if l0 != null and OS.get_environment("GMSONDA_AGAC") == "1":
+		for c in l0.get_children():
+			print("GMSONDA agac id=%s %s %s cocuk=%d" % [id, c.name, c.get_class(), c.get_child_count()])
 	if l0 != null:
 		for c in l0.find_children("GModelCarp", "StaticBody3D", true, false):
 			col += (c as StaticBody3D).get_child_count()

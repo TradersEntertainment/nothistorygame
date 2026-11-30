@@ -31,6 +31,25 @@ func _ready() -> void:
 	var by := {}
 	for e: Dictionary in IstSehir.catalog_all():
 		by[String(e["id"])] = e
+	if _arg("dort", "0") == "1":
+		# yalnız model, kendi ekseninde (dönüşsüz), dört yandan: _a (−z'den), _b (+x'ten), _c (+z'den), _d (−x'ten)
+		for id: String in ids:
+			var es0: Dictionary = GModelEsleme.kayit(id)
+			var hn0 := Node3D.new()
+			add_child(hn0)
+			var m0 := GModel.kur(hn0, String(es0.get("ad", id)), {"uyum": "boy", "boy": 10.0, "on": "-z"}, 0)
+			if m0 == null:
+				continue
+			var mb0 := _kutu(hn0, 0.0)
+			var c0 := Vector3(0, mb0.size.y * 0.45, 0)
+			var R0 := maxf(mb0.size.x, mb0.size.z) * 1.1 + 4.0
+			var yon := {"a": Vector3(0, 0, -1), "b": Vector3(1, 0, 0), "c": Vector3(0, 0, 1), "d": Vector3(-1, 0, 0)}
+			for kk: String in yon:
+				await _cek(dir + "/%s_y%s.png" % [id, kk], c0 + (yon[kk] as Vector3) * R0 + Vector3(0, R0 * 0.35, 0), c0)
+			hn0.queue_free()
+			await get_tree().process_frame
+		get_tree().quit(0)
+		return
 	for id: String in ids:
 		var es: Dictionary = GModelEsleme.kayit(id)
 		var e: Dictionary = by.get(id, {})
@@ -91,7 +110,8 @@ func _ready() -> void:
 		if dir != "":
 			await _cek(dir + "/%s_1_on.png" % id, c + Vector3(0, R * 0.35, -R * 1.25), c)
 			await _cek(dir + "/%s_2_yan.png" % id, c + Vector3(R * 0.9, R * 0.45, R * 0.9), c)
-			await _cek(dir + "/%s_3_ust.png" % id, c + Vector3(0, R * 1.6, -0.01), c)
+			if _arg("ust", "0") == "1":
+				await _cek(dir + "/%s_3_ust.png" % id, c + Vector3(0, R * 1.6, -0.01), c)
 		h.queue_free()
 		hn.queue_free()
 		await get_tree().process_frame
