@@ -1283,8 +1283,8 @@ func _kareler() -> void:
 	secili = {}
 	_sag_yenile()
 	# Editör görünüşü (arayüzlü, kapak adayı)
-	_bak_kamera(Vector3(0, 0, 4), 58.0)
-	cam.aci = deg_to_rad(20.0)
+	_bak_kamera(Vector3(-4, 0, -8), 34.0)
+	cam.aci = deg_to_rad(18.0)
 	cam.guncelle_konum()
 	await _kare("02_editor_arayuzlu", true)
 	_bak_kamera(Vector3(0, 0, -2), 46.0)
@@ -1322,10 +1322,13 @@ func _kareler() -> void:
 		await _kare("2%s_tam_%s" % [v["kimlik"].substr(3), v["kayit"]])
 		cam.goz_kapat()
 	# Noktalar ve tetik
-	_bak_kamera(Vector3(0, 0, 33), 20.0)
+	_bak_kamera(Vector3(0, 0, 34), 13.0)
 	cam.aci = deg_to_rad(25.0)
 	cam.guncelle_konum()
 	await _kare("30_noktalar_tetik")
+	cam.goz_bak(Vector3(2, 0, 44), Vector3(0, 1.0, 32))
+	await _kare("31_noktalar_tetik_goz")
+	cam.goz_kapat()
 
 
 func _kare(ad: String, arayuzlu := false) -> void:

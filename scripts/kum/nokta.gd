@@ -51,7 +51,7 @@ func gorsel_kur() -> void:
 	_etiket.text = "%s\n(%s)" % [ad, tur]
 	_etiket.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_etiket.no_depth_test = true
-	_etiket.pixel_size = 0.004
+	_etiket.pixel_size = 0.01
 	_etiket.font_size = 48
 	_etiket.outline_size = 10
 	_etiket.modulate = r.lightened(0.3)

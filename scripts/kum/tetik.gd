@@ -90,7 +90,7 @@ func gorsel_kur() -> void:
 	et.text = ad
 	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	et.no_depth_test = true
-	et.pixel_size = 0.004
+	et.pixel_size = 0.01
 	et.font_size = 48
 	et.outline_size = 10
 	et.modulate = renk.lightened(0.3)
