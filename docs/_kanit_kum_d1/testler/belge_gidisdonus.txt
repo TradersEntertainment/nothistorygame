@@ -1,0 +1,20 @@
+KUMBELGE ok altin_hatasiz hatalar=0
+KUMBELGE ok altin_icerik kayit=15 nokta=4 tetik=2
+KUMBELGE ok altin_bayt_ayni bayt=2864
+KUMBELGE ok dosya_gidisdonus
+KUMBELGE ok karma_ayni 632fd2165f9e varlik=15
+KUMBELGE ok nokta_baslangic
+KUMBELGE ok tetik_girdi n=1
+ERROR: KUMREF eksik=boyle_bir_nokta_yok
+KUMREF eksik=boyle_bir_nokta_yok
+ERROR: KUMREF eksik=boyle_bir_tetik_yok
+KUMREF eksik=boyle_bir_tetik_yok
+KUMBELGE ok kumref_eksik
+KUMBELGE hata bilinmeyen kayit=boyle_kayit_yok kimlik=v0001
+KUMBELGE ok bilinmeyen_kayit_raporlandi
+KUMBELGE ok bilinmeyen_kayit_belgede_kaldi
+KUMBELGE ok goc_uygulandi
+KUMBELGE ok bilinmeyen_kurulmadi
+KUMBELGE ok rastgele_200 bayt=38481
+KUMBELGE ok sayi_bicimi
+KUMBELGE PASS

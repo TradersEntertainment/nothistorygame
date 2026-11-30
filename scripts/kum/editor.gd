@@ -82,7 +82,7 @@ func _ready() -> void:
 	_hayalet_kap.name = "Hayalet"
 	add_child(_hayalet_kap)
 	_hayalet_mat = StandardMaterial3D.new()
-	_hayalet_mat.albedo_color = Color(0.35, 0.8, 1.0, 0.38)
+	_hayalet_mat.albedo_color = Color(0.3, 0.72, 1.0, 0.42)
 	_hayalet_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_hayalet_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_hayalet_mat.no_depth_test = false
@@ -726,7 +726,6 @@ func _arayuz() -> void:
 		var b := Button.new()
 		b.text = tr(String(d[0]))
 		b.focus_mode = Control.FOCUS_NONE
-		b.clip_text = true
 		b.pressed.connect(d[1])
 		ust.add_child(b)
 	# Sol: araçlar + palet
@@ -1135,6 +1134,8 @@ func _bekle(n := 2) -> void:
 
 func _otomatik() -> void:
 	await _bekle(3)
+	if _arg("kare") != "" and DisplayServer.get_name() != "headless":
+		await _simgeler()
 	var kayitlar := KumKatalog.kayitlar()
 	var yerler: Array = []
 	for i in kayitlar.size():
@@ -1265,7 +1266,7 @@ func _otomatik() -> void:
 	_bak(oyun.find_children("*", "Label3D", true, false).is_empty(), "oyun_kurulumunda_etiket_yok")
 	oyun.free()
 	if _arg("kare") != "":
-		_bak_kamera(Vector3(0, 0, 0), 62.0)
+		_bak_kamera(Vector3(0, 0, -2), 46.0)
 		cam.aci = deg_to_rad(20.0)
 		cam.guncelle_konum()
 		await _kare("40_yuklendi_tepeden")
@@ -1286,7 +1287,7 @@ func _kareler() -> void:
 	cam.aci = deg_to_rad(20.0)
 	cam.guncelle_konum()
 	await _kare("02_editor_arayuzlu", true)
-	_bak_kamera(Vector3(0, 0, 0), 62.0)
+	_bak_kamera(Vector3(0, 0, -2), 46.0)
 	cam.aci = deg_to_rad(20.0)
 	cam.guncelle_konum()
 	await _kare("10_tepeden")
@@ -1310,6 +1311,15 @@ func _kareler() -> void:
 		cam.global_position = goz
 		cam.look_at(Vector3(c.x, minf(ab.size.y * 0.3, 1.2), c.z), Vector3.UP)
 		await _kare("2%s_yakin_%s" % [v["kimlik"].substr(3), v["kayit"]])
+		cam.goz_kapat()
+		# Tam çerçeve: bütün varlık, göz hizasından (en çok 1,7 m)
+		var r := maxf(ab.size.length() * 0.5, 0.6)
+		var goz2 := Vector3(c.x, 0, c.z) + yon * (r / tan(deg_to_rad(cam.fov * 0.5)) * 1.1)
+		goz2.y = minf(1.7, maxf(ab.size.y * 0.5, 0.8))
+		cam.goz_ac(goz2, false)
+		cam.global_position = goz2
+		cam.look_at(Vector3(c.x, ab.size.y * 0.45, c.z), Vector3.UP)
+		await _kare("2%s_tam_%s" % [v["kimlik"].substr(3), v["kayit"]])
 		cam.goz_kapat()
 	# Noktalar ve tetik
 	_bak_kamera(Vector3(0, 0, 33), 20.0)

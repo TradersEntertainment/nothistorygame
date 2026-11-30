@@ -1,6 +1,9 @@
 extends Node3D
 ## KUMKATALOG: her katalog kaydı düz zeminde tek başına kurulur ve denetlenir:
 ##  - havada/gömük: en alçak köşe (gerçek köşe konumlarından) zeminden ±2 cm (bilinçli gömme kayıtta: -gomme);
+##  - gövde tabanı zeminde: zemin izi büyük çarpışma şekillerinin (en büyüğün ≥ %50'si) en alçak tabanı y ∈ [-0,15, +0,05]
+##    (görsel ne kadar gömülürse gömülsün gövde havada kalmaz; kule evin gömülen merdiven ayağı gibi bilinçli gömmeler
+##    bununla sınanır: gömülen küçük şekil ölçüte girmez);
 ##  - çarpışma var ve görsel kutuyla uyumu (kesişim / birleşim hacmi) ≥ %70; bilinçli fark kayıtta (carpisma_not);
 ##  - üçgen, çizim, kurma süresi (bütçe aşımı satırı: üçgen > 60 bin ya da kurma > 50 ms; ikinci kurulumdan);
 ##  - aynı tohum iki kez → aynı karma.
@@ -39,6 +42,7 @@ func _calis() -> void:
 		var gab := KumKatalog.gorsel_aabb(a)
 		var cab := KumKatalog.carpisma_aabb(a)
 		var uyum := _iou(gab, cab)
+		var taban := _govde_tabani(a)
 		var ucg := KumKatalog.ucgen(a)
 		var ciz := KumKatalog.cizim(a)
 		var k1 := KumKatalog.karma(a)
@@ -54,6 +58,9 @@ func _calis() -> void:
 		if havada:
 			notlar.append("havada_gomuk alt=%.3f beklenen=%.3f" % [alt, -gomme])
 		var carp_yok := cab.size == Vector3.ZERO
+		var taban_kotu := not carp_yok and (taban > 0.05 or taban < -0.15)
+		if taban_kotu:
+			notlar.append("govde_tabani=%.3f" % taban)
 		if carp_yok:
 			notlar.append("carpisma_yok")
 		var bilincli := String(k.get("carpisma_not", "")) != ""
@@ -61,11 +68,11 @@ func _calis() -> void:
 			notlar.append("uyum_dusuk")
 		if k1 != k2:
 			notlar.append("karma_farkli")
-		var basarisiz := havada or carp_yok or (uyum < UYUM and not bilincli) or k1 != k2
+		var basarisiz := havada or carp_yok or taban_kotu or (uyum < UYUM and not bilincli) or k1 != k2
 		if basarisiz:
 			ok = false
-		print("KUMKATALOG kayit=%s %s alt=%.3f gomme=%.2f gorsel=%s carpisma=%s uyum=%.2f%s ucgen=%d cizim=%d kurma_ms=%.1f ilk_ms=%.1f karma=%s %s" % [
-			kim, "FAIL" if basarisiz else "ok", alt, gomme, _bs(gab.size), _bs(cab.size), uyum, " (bilincli)" if bilincli and uyum < UYUM else "",
+		print("KUMKATALOG kayit=%s %s alt=%.3f gomme=%.2f taban=%.3f gorsel=%s carpisma=%s uyum=%.2f%s ucgen=%d cizim=%d kurma_ms=%.1f ilk_ms=%.1f karma=%s %s" % [
+			kim, "FAIL" if basarisiz else "ok", alt, gomme, taban, _bs(gab.size), _bs(cab.size), uyum, " (bilincli)" if bilincli and uyum < UYUM else "",
 			ucg, ciz, ms, ilk_ms, k1.substr(0, 8), " ".join(notlar)])
 		if ucg > 60000 or ms > 50.0:
 			print("KUMKATALOG BUTCE_ASIMI kayit=%s ucgen=%d kurma_ms=%.1f" % [kim, ucg, ms])
@@ -93,6 +100,24 @@ func _en_alcak(kok: Node3D) -> float:
 			for v in vs:
 				en = minf(en, (xf * v).y)
 	return en
+
+
+## Zemin izi en büyük şekillerin (en büyüğün ≥ %50'si) en alçak tabanı (kök uzayında)
+func _govde_tabani(kok: Node3D) -> float:
+	var kutular: Array = []
+	var en_iz := 0.0
+	for n in kok.find_children("*", "CollisionShape3D", true, false):
+		var cs := n as CollisionShape3D
+		if cs.shape == null or not (cs.get_parent() is StaticBody3D) or KumKatalog._yardimci_mi(cs, kok):
+			continue
+		var b := KumKatalog._goreli(cs, kok, true) * KumKatalog._sekil_aabb(cs.shape)
+		kutular.append(b)
+		en_iz = maxf(en_iz, b.size.x * b.size.z)
+	var t := INF
+	for b: AABB in kutular:
+		if b.size.x * b.size.z >= en_iz * 0.5:
+			t = minf(t, b.position.y)
+	return t
 
 
 func _iou(a: AABB, b: AABB) -> float:
