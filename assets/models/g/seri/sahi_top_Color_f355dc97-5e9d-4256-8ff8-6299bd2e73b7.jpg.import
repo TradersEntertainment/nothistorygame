@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://ds13vbu4u11po"
+path="res://.godot/imported/sahi_top_Color_f355dc97-5e9d-4256-8ff8-6299bd2e73b7.jpg-4e2dd0fbd9b9b81f6c43396f91f4ca15.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "8a59b842e9fca3d5214ac7e855502c32"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/sahi_top_Color_f355dc97-5e9d-4256-8ff8-6299bd2e73b7.jpg"
+dest_files=["res://.godot/imported/sahi_top_Color_f355dc97-5e9d-4256-8ff8-6299bd2e73b7.jpg-4e2dd0fbd9b9b81f6c43396f91f4ca15.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

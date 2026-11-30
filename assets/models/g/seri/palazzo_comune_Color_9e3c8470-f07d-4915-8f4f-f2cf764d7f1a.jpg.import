@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://d3sdyhp3gf7s3"
+path="res://.godot/imported/palazzo_comune_Color_9e3c8470-f07d-4915-8f4f-f2cf764d7f1a.jpg-8599c0880be30c8e7027aae47a051614.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "ab3f6762d0d116136805ec81f17be9ac"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/palazzo_comune_Color_9e3c8470-f07d-4915-8f4f-f2cf764d7f1a.jpg"
+dest_files=["res://.godot/imported/palazzo_comune_Color_9e3c8470-f07d-4915-8f4f-f2cf764d7f1a.jpg-8599c0880be30c8e7027aae47a051614.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c4y7ksrctat34"
+path="res://.godot/imported/edirne_ors_tezgahi_Color_4a4b7714-faec-43d1-bd31-34df9a2b4aa3.jpg-fa5f7c067a7716c4af14728b354733e0.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "4c8a43716d2aa98bcf0fe63f7649d657"
+}
+
+[deps]
+
+source_file="res://assets/models/g/edirne/edirne_ors_tezgahi_Color_4a4b7714-faec-43d1-bd31-34df9a2b4aa3.jpg"
+dest_files=["res://.godot/imported/edirne_ors_tezgahi_Color_4a4b7714-faec-43d1-bd31-34df9a2b4aa3.jpg-fa5f7c067a7716c4af14728b354733e0.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

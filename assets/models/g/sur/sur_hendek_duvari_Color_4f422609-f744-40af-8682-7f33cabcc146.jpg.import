@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cwbmyc767t8yn"
+path="res://.godot/imported/sur_hendek_duvari_Color_4f422609-f744-40af-8682-7f33cabcc146.jpg-0e264f8a284968dd14df859d7f6f5931.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "106fb4ad4f2600de4c7d3dccb02a219e"
+}
+
+[deps]
+
+source_file="res://assets/models/g/sur/sur_hendek_duvari_Color_4f422609-f744-40af-8682-7f33cabcc146.jpg"
+dest_files=["res://.godot/imported/sur_hendek_duvari_Color_4f422609-f744-40af-8682-7f33cabcc146.jpg-0e264f8a284968dd14df859d7f6f5931.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

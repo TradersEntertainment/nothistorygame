@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dqf37euespfi2"
+path="res://.godot/imported/fici_Color_1fd50376-0629-4f45-8eb0-619295784898.jpg-2060c1533c66c1e7d70d7ee90bc02392.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "a9eeba7312cc58ee459d68c90a9de15e"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/fici_Color_1fd50376-0629-4f45-8eb0-619295784898.jpg"
+dest_files=["res://.godot/imported/fici_Color_1fd50376-0629-4f45-8eb0-619295784898.jpg-2060c1533c66c1e7d70d7ee90bc02392.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

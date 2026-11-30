@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dbrsrlmqcshty"
+path="res://.godot/imported/gulle_yigini_Color_ed2e1dea-ae7e-4759-bbd0-db465dd7725b.jpg-4010f2800010abd6eb9dec37b5b668c1.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "06095c87863c14734d748b82ba88eb88"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/gulle_yigini_Color_ed2e1dea-ae7e-4759-bbd0-db465dd7725b.jpg"
+dest_files=["res://.godot/imported/gulle_yigini_Color_ed2e1dea-ae7e-4759-bbd0-db465dd7725b.jpg-4010f2800010abd6eb9dec37b5b668c1.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

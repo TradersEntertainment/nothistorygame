@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bi6oa588qo0co"
+path="res://.godot/imported/buro_pnomatik_tup_Color_8aaf8268-67a6-4b25-b082-1a8c41d53fff.jpg-820930e1e9c5f249a5622008603d1c12.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "053f61aa30395b0663f020a22932e2a0"
+}
+
+[deps]
+
+source_file="res://assets/models/g/buro/buro_pnomatik_tup_Color_8aaf8268-67a6-4b25-b082-1a8c41d53fff.jpg"
+dest_files=["res://.godot/imported/buro_pnomatik_tup_Color_8aaf8268-67a6-4b25-b082-1a8c41d53fff.jpg-820930e1e9c5f249a5622008603d1c12.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

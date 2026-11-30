@@ -18,8 +18,8 @@ func _ready() -> void:
 	KumOva.kur(self)
 	var dir := _arg("kareler", "/root/is/zemin/kare")
 	DirAccess.make_dir_recursive_absolute(dir)
-	for d: Array in [["tripo/cadir1b", Vector3(-6, 0, -10), 30.0, 7.0], ["tripo/top2a", Vector3(3, 0, -4), -20.0, 2.6],
-			["tripo/askerA", Vector3(0.5, 0, -1.5), 160.0, 2.0]]:
+	for d: Array in [["g/ordugah_ornek/cadir_subay", Vector3(-6, 0, -10), 30.0, 7.0], ["g/ordugah_ornek/top_sahra", Vector3(3, 0, -4), -20.0, 2.6],
+			["g/seri/cesme", Vector3(0.5, 0, -1.5), 160.0, 2.0]]:
 		var n := Props.model(self, d[0], d[1], d[2])
 		if n == null:
 			continue

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://csbkadcbjbkfy"
+path="res://.godot/imported/silah_bizans_kalkan_Color_1f3eb862-9e8e-47ef-803d-1b2decb33d49.jpg-263e8a934affabad918662b5a53770e5.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "fd0d8e31637b44d826912edc8f50095d"
+}
+
+[deps]
+
+source_file="res://assets/models/g/silah/silah_bizans_kalkan_Color_1f3eb862-9e8e-47ef-803d-1b2decb33d49.jpg"
+dest_files=["res://.godot/imported/silah_bizans_kalkan_Color_1f3eb862-9e8e-47ef-803d-1b2decb33d49.jpg-263e8a934affabad918662b5a53770e5.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

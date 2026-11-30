@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cyyxro4ca0by0"
+path="res://.godot/imported/istanbul2026_tezgah_Color_34f42bbe-22e3-406a-aae2-baee8743f17f.jpg-929855c7afbf0455a86f8443b7d5800e.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "f4bc8defdc379407263f4f358c43c788"
+}
+
+[deps]
+
+source_file="res://assets/models/g/istanbul2026/istanbul2026_tezgah_Color_34f42bbe-22e3-406a-aae2-baee8743f17f.jpg"
+dest_files=["res://.godot/imported/istanbul2026_tezgah_Color_34f42bbe-22e3-406a-aae2-baee8743f17f.jpg-929855c7afbf0455a86f8443b7d5800e.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

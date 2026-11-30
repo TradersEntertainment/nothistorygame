@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://5d6cvvjkfgq0"
+path="res://.godot/imported/edirne_korukler_Color_146baf41-c99f-4acb-9ae1-85bd8fbf5dfd.jpg-76cb2c06d3e06b18fc39749f9db7d34f.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "118a3fcd7fe7a95801613b93a1ce59d6"
+}
+
+[deps]
+
+source_file="res://assets/models/g/edirne/edirne_korukler_Color_146baf41-c99f-4acb-9ae1-85bd8fbf5dfd.jpg"
+dest_files=["res://.godot/imported/edirne_korukler_Color_146baf41-c99f-4acb-9ae1-85bd8fbf5dfd.jpg-76cb2c06d3e06b18fc39749f9db7d34f.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

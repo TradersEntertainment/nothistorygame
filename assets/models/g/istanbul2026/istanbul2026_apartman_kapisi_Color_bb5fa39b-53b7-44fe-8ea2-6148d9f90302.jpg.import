@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c1lhp6b4i1xty"
+path="res://.godot/imported/istanbul2026_apartman_kapisi_Color_bb5fa39b-53b7-44fe-8ea2-6148d9f90302.jpg-b25b2ce6133881687d67dd4851787fac.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "b3351e4f4e3a2b97ee6c452c763e973c"
+}
+
+[deps]
+
+source_file="res://assets/models/g/istanbul2026/istanbul2026_apartman_kapisi_Color_bb5fa39b-53b7-44fe-8ea2-6148d9f90302.jpg"
+dest_files=["res://.godot/imported/istanbul2026_apartman_kapisi_Color_bb5fa39b-53b7-44fe-8ea2-6148d9f90302.jpg-b25b2ce6133881687d67dd4851787fac.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
