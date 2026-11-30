@@ -87,6 +87,9 @@ static func coz(n: Node3D) -> Array:
 			return [str(y[0]) if var_mi(str(y[0])) else "", "face=" + fid]
 		if fid != "":
 			return ["", "face=" + fid]
+		# Kamelaukion çok kişide (saray memuru, ressam, rahip): yalnız siyah cüppeli olan Ortodoks rahip
+		if hat == "kamelaukion" and (n as Person).robe.a > 0.0 and (n as Person).robe.v < 0.2:
+			return [_sec(n, ["biz_papaz"]), "hat=kamelaukion+kara cüppe"]
 		if PERSON_SAPKA.has(hat):
 			return [_sec(n, PERSON_SAPKA[hat]), "hat=" + hat]
 		return ["", "hat=" + hat]

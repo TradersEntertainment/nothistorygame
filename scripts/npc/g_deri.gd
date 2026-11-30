@@ -45,6 +45,8 @@ static var _uyarildi: Dictionary = {}
 ## Ölçüm: kurulan model sayısı ve kurulum süresi (asker_olcum)
 static var kurulan := 0
 static var kurulum_us := 0
+## Ölçüm: son karenin aktarım süresi (kare sonu, bütün modeller; µs)
+static var son_us := 0
 
 var kisi: Node3D
 var rig: Rig
@@ -77,6 +79,7 @@ var _kalca_r := 0.66                # bebek: bacak pivotu yüksekliği (gövde u
 var _yazilan: PackedInt32Array      # katman 2'de dinlenmeye çekilen kemikler
 var _model_y0 := 0.0
 var _seyrek := 1
+var _bas_cocuk := -1
 var _seyrek_t := 0.0
 var _kare := 0
 var _faz := 0
@@ -151,8 +154,16 @@ func _process(delta: float) -> void:
 	ap.advance(dt)
 
 
-## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor)
+## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor). Yarım saniyede bir: bebeğin başına sonradan
+## eklenen ağlar (ölü gözleri "DeadEyes", şapka çıkarınca kalan takke) gizlenir: baş modelindir
 func _seyrek_hesap() -> int:
+	var bas_say := rig.head.get_child_count()
+	if bas_say != _bas_cocuk:
+		_bas_cocuk = bas_say
+		for mi in rig.head.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).visible and not _gizli.has(mi):
+				(mi as MeshInstance3D).visible = false
+				_gizli.append(mi)
 	if not kisi.is_visible_in_tree():
 		return 0
 	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -314,13 +325,18 @@ func _kur() -> void:
 			RenderingServer.frame_pre_draw.connect(_tum)
 	kurulan += 1
 	kurulum_us += Time.get_ticks_usec() - t0
+	if not _uyarildi.has("+" + ad):
+		_uyarildi["+" + ad] = true
+		print("GDERI giydi %s (%s)" % [ad, c[1]])
 	_son()
 
 
 static func _tum() -> void:
+	var t0 := Time.get_ticks_usec()
 	for g in _hepsi:
 		if is_instance_valid(g):
 			g._son()
+	son_us = Time.get_ticks_usec() - t0
 
 
 ## İskelet uzayındaki nokta → gövde (rig.body) uzayı

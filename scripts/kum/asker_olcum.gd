@@ -809,8 +809,15 @@ func _otomatik() -> void:
 			var say := _sayi_denetle()
 			var nan := _nan_var()
 			var o := _olc()
-			print("KUMOLCUM kip=%s n=%d sayilan=%d cizim=%d ucgen=%d kurulum_ms=%.0f islem_ms=%.2f dugum=%d nan=%s" % [k, n, say,
-				o["cizim"], o["ucgen"], _kurulum_ms, o["islem"], o["dugum"], nan])
+			# G25: iskeletli kadro modeli (GDeri) sayısı ve toplam kemik
+			var gd := 0
+			var kemik := 0
+			for sk in find_children("*", "Skeleton3D", true, false):
+				gd += 1
+				kemik += (sk as Skeleton3D).get_bone_count()
+			print("KUMOLCUM kip=%s n=%d sayilan=%d cizim=%d ucgen=%d kurulum_ms=%.0f islem_ms=%.2f dugum=%d nan=%s gderi=%d kemik=%d gderi_son_ms=%.2f" % [k, n, say,
+				o["cizim"], o["ucgen"], _kurulum_ms, o["islem"], o["dugum"], nan, gd, kemik,
+				float(preload("res://scripts/npc/g_deri.gd").son_us) / 1000.0])
 			if say != n or nan:
 				ok = false
 				notlar.append("%s/%d sayi=%d nan=%s" % [k, n, say, nan])
