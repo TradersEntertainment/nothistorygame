@@ -12,8 +12,9 @@ extends RefCounted
 ##   - lod 0: dış hatlı, gölgeli, çarpışmalı (2–4 dışbükey parça; ölçek köşelere gömülü, model + ölçek başına paylaşılan
 ##     şekil, `no_climb`). lod > 0: aynı ağ, dış hatsız, gölgesiz, çarpışmasız (yakın-uzak silüet sıçraması olmaz).
 ##   - Model düğümü `gmodel` metası taşır: IstSehir pişirmesi (World1453.bake: doku ortalama renge iner) ona girmez;
-##     ağlar `birlik_yok` metası taşır: GorselDil yeniden boyamaz (karar: docs/_kanit_gmodel24/rapor.md).
-##   - Gece: GorselDil'in ay ışığı tabanının karşılığı (albedo × soğuk ay rengi × GECE_TABAN öz-ışık).
+##     GorselDil modeli de kurala çeker (tek görsel dil; gece ay ışığı tabanı onun); GMODEL_BIRLIK=0 ile ağlar `birlik_yok`
+##     metası taşır (karşılaştırma). Karar ve kareler: docs/_kanit_gmodel24/rapor.md.
+##   - Gece (yalnız GMODEL_BIRLIK=0): GorselDil'in ay ışığı tabanının karşılığı (albedo × soğuk ay rengi × GECE_TABAN).
 ## Bayrak: GMODEL=0 ortam değişkeni ya da `--gmodel=0` → kapalı (bugünkü görünüş).
 
 const KATALOG := "res://assets/models/g/katalog.json"
@@ -25,7 +26,7 @@ const GOMME := 0.06
 
 static var _bayrak_okundu := false
 static var _acik := true
-static var _birlik := false             # GMODEL_BIRLIK=1: GorselDil modeli de kurala çeker (karşılaştırma karesi)
+static var _birlik := true              # GorselDil modeli de kurala çeker (karar: rapor); GMODEL_BIRLIK=0 muaf (karşılaştırma)
 static var gece := false
 static var _kat := {}
 static var _kat_ok := false
@@ -51,7 +52,7 @@ static func acik() -> bool:
 				_acik = false
 			elif a == "--gmodel=1":
 				_acik = true
-		_birlik = OS.get_environment("GMODEL_BIRLIK") == "1"
+		_birlik = OS.get_environment("GMODEL_BIRLIK") != "0"
 		print("GMODEL bayrak acik=%s birlik=%s" % [_acik, _birlik])
 	return _acik
 
@@ -324,7 +325,7 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 		var k := (d.next_pass as BaseMaterial3D).duplicate() as BaseMaterial3D
 		k.grow_amount = k.grow_amount / maxf(s, 1e-3)
 		d.next_pass = k
-	if gece and not d.emission_enabled:
+	if gece and not _birlik and not d.emission_enabled:
 		d.emission_enabled = true
 		d.emission = AY_RENGI * GECE_TABAN
 		d.emission_energy_multiplier = 1.0
