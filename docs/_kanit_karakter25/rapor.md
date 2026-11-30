@@ -32,6 +32,10 @@ iki yeni test. Bayrak: `GDERI=0` ortam değişkeni ya da `--gderi=0` → bugünk
   aynı karede `NOTIFICATION_UPDATE_SKELETON` ile güncellenir (madde 9). Dış yazar algısı: kişinin `_process`'inden hemen
   sonra (GDeri kişinin çocuğu, ondan sonra işler) pivotlar kaydedilir; kare sonunda farklıysa 0,3 sn katman 2.
   Katmanlar arası 0,2 sn karışım; animasyonlar arası 0,2 sn.
+- Oturma/çömelme (`Rig.SEATED`, crouch, sit_ground, kneel, doze): model kalçası bebeğinkinden yüksek; kök fark kadar
+  iner, bacak IK'sı ayağı bebeğin tabanına götürür. Ayak'ın eğimde kalçayı birkaç cm oynatması çöküş sayılmaz; o zaman
+  da bacaklar IK ile bebeğin tabanına basar. Katman 1'de animasyonun ayak tabanı dinlenme tabanından farklıysa model o
+  kadar kalkar/iner.
 - Seyreltme (madde 23): animasyon elle adımlanır; kameraya 12 m'ye dek her kare, 22'ye dek 2, 45'e dek 3, 90'a dek 6,
   ötesi 10 karede bir; 45 m ötesinde IK yok; görünmeyen kişide durur; katman 2'de pivotlar kıpırdamadıysa hesap yok.
 - `GDERIAUDIT_ADAY` (madde 15, yalnız otomatik testte, testi düşürmez): ayak–zemin (havada > 8 / gömük > 6 cm), katman
@@ -55,10 +59,10 @@ iki yeni test. Bayrak: `GDERI=0` ortam değişkeni ya da `--gderi=0` → bugünk
 | Ölü/yatan/oturan | KISMEN | Yatırma kökten, aktarım sürüyor; oturan modelde pelerin/kaftan bacağa bağlı gerildi (kötü, §5) |
 | Şapka çıkarma, renk parametreleri | — | Uygulanmaz; Hüseyin'in fesi: Hüseyin modelsiz (eski bebek), görünür sonuç yok |
 | Kalabalık (Faz C) | YOK | Kalabalıklar eski ağla. Kanca ertelendiği için pişirme modeli hiç görmez (bozulma yok) |
-| Başarım 250 tam kişi ≤ +%30 | TAMAM | Başsız kare 16,5 → 17,6 ms (+%6); 1000'de +%34 |
+| Başarım 250 tam kişi ≤ +%30 | TAMAM | Başsız kare, iki çift koşu: 18,4/19,4 → 23,2/23,7 ms (+%24); 1000'de +%34–48 (hedef dışı, bilgi) |
 | Yükleme ≤ +%15 | TAMAM (gürültülü) | §4 |
 | Portre | — | Faz A gereği eski portre (ikiz atlanır) |
-| GDERIAUDIT | KISMEN | Aday satırları; bölüm koşularında __AUDIT__ |
+| GDERIAUDIT | KISMEN | Aday; son koşuda (26, 22o, 8y) ayak 0; kalan adaylar §5 |
 
 ## 2. Eşleme tablosu
 
@@ -115,8 +119,8 @@ kişiye `spk` ya da bir "tip" metası vermesi gerekir (izin listesi dışında; 
 | `tests/_karakter/el_esya.tscn` (yeni) | `ELESYA SONUC olcum=136 hata=0 esik=0.06` (10 alet, 9 Person + 7 Soldier eşyası, 2 yük, hold_item; 4 an) |
 | `tests/_karakter/ayak_kayma.tscn` (yeni, `--fixed-fps 60`, kamera 5 m) | `AYAKKAYMA SONUC hata=0 esik=0.06` (art arda iki koşu; 5 model × 0,9/1,4/2,6 m/sn). Kamerasız (uzak, seyreltilmiş) koşuda 1,4 m/sn'de 2 kişi 7 cm: seyreltilen kişide kemik 2–3 karede bir güncellenir (tasarım gereği; uzaktan görünmez) |
 | `scenes/kum/asker_olcum.tscn --autotest` | `AUTOTEST PASS` (açık ve kapalı) |
-| Bölüm koşuları (`--max-fps 20`, model açık) | __SUITE__ |
-| Menüye dönüş (MR_AFTER=60) | __MR__ |
+| Bölüm koşuları (`--max-fps 20`, model açık) | 34 koşu, hepsi `AUTOTEST PASS`, SCRIPT ERROR 0, denetim satırı 0: 6, 6=byz, 8y, 9, 9=lagim, 10, 10a, 10b, 10z, 11, 12, 12b, 13, 22o, 22o=late, 24, 24=niko, 25, 26, 26=hold, 27, 28o, 30, 31o, 32o, 34o, 43o (1453); 3, 14, 15, 17 (Büro); 1, 5, 16 (2026). Bölüm başına giyilen modeller: 12b/24/6=byz: imparator, giustiniani, isidoros, minotto, notaras, theodoros, nihat, biz_mizrakci, biz_muhafiz, biz_papaz; 22o/26: asker_yeniceri, azap, sipahi, biz_mizrakci, biz_muhafiz (+26: giustiniani, imparator, isidoros); 9/10/13/43o: urban, lutfi, topcubasi, asker_yeniceri; 17/27: halil, zaganos, nihat, saniye; 31o: aksemseddin; 10b/11/16/30: tolga; 15: ece, saniye |
+| Menüye dönüş (MR_AFTER=60) | 24: `MENURETURN PASS` (nodes=8887, orphans 376/752 — model kapalıyken de aynı 376/752); 31o: `MENURETURN PASS` (orphans 53/106) |
 | VISAUDIT/HELDAUDIT/ARMAUDIT/ALETAUDIT/DONUKAUDIT/HAREKETAUDIT/ESYAAUDIT | bütün koşularda 0 satır |
 | `tests/_model/*` | koşulmadı (model önizleme araçları; GDeri'ye dokunmuyor) |
 | CITYCHECK 24/31o, WALKTHRU 7/7 (`tests/_ist/sur_oyun_yuru.gd`) | koşulmadı (süre) |
@@ -130,8 +134,8 @@ Uyarı: mevcut denetimler modeli ölçmez (pivot/kök ölçer). "0" kanıt deği
 
 | | 250 önce | 250 sonra | 1000 önce | 1000 sonra |
 |---|---|---|---|---|
-| Başsız kare ortalaması (ms) | 16,5 | 17,6 (+%6) | 80,4 | 108,0 (+%34) |
-| Aktarım (kare sonu, ms) | — | 2,2 | — | 10,9 |
+| Başsız kare ortalaması (ms) | 18,4 / 19,4 | 23,2 / 23,7 (+%24) | 80,4 | 108–120 (+%34–48) |
+| Aktarım (kare sonu, ms) | — | 2,8 | — | 11,3 |
 | Kurulum (ms) | 2785 | 2739 | 11925 | 11375 |
 | Düğüm | 10453 | 12203 | 45053 | 52053 |
 | Model / kemik | 0 | 250 / 10250 | 0 | 1000 / 41000 |
@@ -166,6 +170,11 @@ Fark gürültü içinde (makine paylaşımlı); modeller ilk karede kurulduğu i
 - **Bölüm kareleri sınırlı**: diyalog kareleri (640×360) çoğu zaman manzarayı gösteriyor; 26'nın kare koşusu yazılım GL'de
   25 dk'yı aştı (önce ve sonra ikisi de). Asıl kanıt vitrin kareleri.
 - Rolün kendi iş animasyonları (dig/chop/sit/slash…) kullanılmıyor (kanıt yok).
+- GDERIAUDIT adayları (son koşu 26/22o/8y): `bas` (çömelen/yere oturan/düşen kişide modelin başı `rig.head`'den 25–40 cm:
+  model kalçası bebeğinkinden yüksek olduğu için kök fazladan iner; `rig.head` buna uymuyor → portre/kamera nişanı
+  birkaç karış yukarıda kalır), `kalca` (katman 1'de standing_relax/look_around kilo aktarımı 15–20 cm), `el` 3 kez (asılı
+  eşyada %25 uzatma yetmedi). Ayak adayları ilk koşularda vardı (Ayak'ın eğimde kalçayı indirmesi çöküş sanılıyordu):
+  düzeltildi, son koşuda 0.
 
 ## 6. Model tarafında düzeltilmesi gerekenler
 

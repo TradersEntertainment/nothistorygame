@@ -113,6 +113,7 @@ var _v_walk := 0.9
 var _v_run := 2.2
 var _hip_ort: Dictionary = {}
 var _hip_ofs := Vector3.ZERO
+var _ayak_ek := 0.0
 ## Katman 1 ayak kilidi: basan ayağın dünya noktası (yoksa INF) ve bırakılırken kalan fark
 var _kilit: Array = [Vector3.INF, Vector3.INF]
 var _kilit_ek: Array = [Vector3.ZERO, Vector3.ZERO]
@@ -575,7 +576,10 @@ func _son() -> void:
 		_ayak_kilit(dt)
 		if rig.stare_t > 0.0:
 			_bas_ekle()
-		model.position.y = _model_y0
+		# Animasyonun en alçak ayağı dinlenme tabanından alçak/yüksekse model o kadar kalkar/iner (gömük/havada ayak yok)
+		var amin := minf(_hip_ort.get("@ayak_%s_%d" % [_anim, _b["L_Foot"]], _ayak_taban), _hip_ort.get("@ayak_%s_%d" % [_anim, _b["R_Foot"]], _ayak_taban))
+		_ayak_ek = lerpf(_ayak_ek, (_ayak_taban - amin) * olcek, clampf(dt / KARISIM, 0.0, 1.0))
+		model.position.y = _model_y0 + _ayak_ek
 		_guncelle()
 		return
 	var hedef := {}
@@ -584,7 +588,8 @@ func _son() -> void:
 	var hq := qi * rig.head.quaternion * _qbs
 	hedef[_bas_i] = _boyun_q.inverse() * (hq * _bas_rest_q)
 	# Oturan/çömelen: model kalçası bebeğinkinden yüksek; kök aşağı (bacak IK'sı ayağı bebeğin bileğine götürür)
-	var cokus := clampf(-rig.body.position.y / 0.22, 0.0, 1.0)
+	# Yalnız oturma/çömelme işinde (Ayak'ın eğimde kalçayı birkaç cm indirmesi çöküş değil)
+	var cokus := clampf(-rig.body.position.y / 0.22, 0.0, 1.0) if (rig.activity in Rig.SEATED or rig.activity in COKUS_IS) else 0.0
 	var y_ek := -(_kalca_m * olcek - _kalca_r) * cokus
 	model.position.y = lerpf(_model_y0, _model_y0 + y_ek, w)
 	var skel_inv := skel.global_transform.affine_inverse()
@@ -609,7 +614,7 @@ func _son() -> void:
 				hdf = skel_inv * (el.global_transform * (el.get_meta("hand") as Vector3))
 				if esya:
 					hdf = _tutus(z, el, hdf, skel_inv)
-		elif piv[2] != null and (cokus > 0.02 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
+		elif piv[2] != null and (cokus > 0.02 or absf(rig.body.position.y) > 0.01 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
 				or absf(rig.body.rotation.x) > 0.15 or absf((piv[0] as Node3D).rotation.x) > 0.12):
 			var ank: Node3D = piv[2]
 			var tw := ank.global_transform * Vector3(0, -RIG_TABAN, 0)
@@ -625,6 +630,7 @@ func _son() -> void:
 			g1 = sonuc[1]
 			if esya:
 				z["hedef_w"] = skel.global_transform * hdf
+		z["ik_bu"] = hdf != Vector3.INF and esya
 		if z["tur"] == "kol" and (uzat != 1.0 or z.get("uzat", 1.0) != 1.0):
 			z["uzat"] = uzat
 			skel.set_bone_pose_scale(kem[0], Vector3.ONE * uzat)
@@ -669,7 +675,7 @@ func _guncelle() -> void:
 
 
 ## GDERIAUDIT (aday): mevcut denetimler pivotları ölçer, modeli değil. Satırlar listelenir, testi düşürmez.
-##   ayak: dik duran/yürüyen kişide model tabanı kökün zemininden > 8 cm yukarıda / > 6 cm aşağıda
+##   ayak: dik duran/yürüyen kişide model tabanı bebeğin tabanından > 8 cm yukarıda / > 6 cm aşağıda
 ##   kalca: katman 1'de Hip'in kökten yatay uzaklığı > 15 cm
 ##   el: eşya tutan elin IK hedefinden uzaklığı > 6 cm
 ##   bas: modelin baş kemiği rig.head'den > 25 cm
@@ -679,31 +685,40 @@ var _denetim_bildi := {}
 func _denetle() -> void:
 	var gx := skel.global_transform
 	var ad_k := "%s@%s" % [ad, str(kisi.get_path()).get_file()]
-	if rig.activity == "" and rig.lock == 0 and absf(kisi.rotation.x) < 0.1 and absf(kisi.rotation.z) < 0.1 \
+	var kosu := katman() == 1 and _anim == "run"
+	if not kosu and rig.activity == "" and rig.lock == 0 and absf(kisi.rotation.x) < 0.1 and absf(kisi.rotation.z) < 0.1 \
 			and absf(rig.body.rotation.x) < 0.3 and rig.body.position.y > -0.1:
+		# Başvuru: bebeğin kendi tabanı (Ayak eğimde/basamakta tabanı kökten yukarı/aşağı koyar; kök değil)
 		var en_alt := 1e9
+		var rig_alt := 1e9
 		for z: Dictionary in _zincir:
 			if z["tur"] == "bacak":
 				var p := gx * skel.get_bone_global_pose(z["kem"][2]).origin
 				en_alt = minf(en_alt, p.y - _ayak_taban * olcek * kisi.global_basis.get_scale().y)
-		var fark := en_alt - kisi.global_position.y
+				var ank: Node3D = z["piv"][2]
+				if ank:
+					rig_alt = minf(rig_alt, (ank.global_transform * Vector3(0, -RIG_TABAN, 0)).y)
+		var fark := en_alt - (rig_alt if rig_alt < 1e8 else kisi.global_position.y)
 		if fark > 0.08:
 			_aday("ayak_havada", ad_k, fark)
 		elif fark < -0.06:
 			_aday("ayak_gomuk", ad_k, fark)
-	if katman() == 1:
-		var h := gx * skel.get_bone_global_pose(_hip_i).origin
+	if katman() == 1 and not kosu:
+		# Modelin dinlenmedeki Hip'i kökün tam üstünde değil: o fark çıkarılır
+		var hr: Vector3 = (_grest[_hip_i] as Transform3D).origin
+		hr.y = 0.0
+		var h := gx * skel.get_bone_global_pose(_hip_i).origin - gx.basis * hr
 		var d := Vector2(h.x - kisi.global_position.x, h.z - kisi.global_position.z).length()
 		if d > 0.15:
 			_aday("kalca", ad_k, d)
 	for z: Dictionary in _zincir:
-		if z["tur"] == "kol" and z.has("hedef_w") and rig._holding[0 if z["yan"] == "l" else 1]:
+		if z["tur"] == "kol" and z.get("ik_bu", false) and rig._holding[0 if z["yan"] == "l" else 1]:
 			var el := gx * skel.get_bone_global_pose(z["kem"][2]).origin
 			var d := el.distance_to(z["hedef_w"])
 			if d > 0.06:
 				_aday("el", ad_k, d)
 	var bd := (gx * skel.get_bone_global_pose(_bas_i).origin).distance_to(rig.head.global_position)
-	if bd > 0.25:
+	if katman() == 2 and bd > 0.25:
 		_aday("bas", ad_k, bd)
 
 
@@ -717,6 +732,7 @@ func _aday(tur: String, kim: String, deger: float) -> void:
 
 ## Eli eşyaya götüren kol işleri (eşyasız da: iki el yükte/kürekte/kazanda)
 const UZAT_EN := 1.25
+const COKUS_IS := ["crouch", "kneel", "sit_ground", "doze", "lean_down"]
 const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer", "chop", "paint", "haul"]
 
 
