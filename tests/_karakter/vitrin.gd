@@ -54,6 +54,22 @@ func _ready() -> void:
 			var n: Node3D = kisiler[k]
 			var c := n.global_position + Vector3(0, 1.0, 0)
 			await _cek(dir, "is_%02d_%s_%s" % [k, n.get_meta("vitrin", ""), on], c + Vector3(1.4, 0.4, 2.2), c)
+	elif sahne == "jest":
+		# Tween'li tepkiler (Rig.emote: pivotlar Rig.update'ten SONRA tween'le yazılır) ve konuşma: aktarım kare sonunda
+		var kisiler: Array = []
+		var x := -3.0
+		for e in ["surprise", "wave", "facepalm", "shrug", "cheer"]:
+			var p := Soldier.new(Color("b3262d"), "stand", "bork") if e in ["cheer", "shrug"] else Person.new({"hat": "helm", "coat": Color("6a4030")})
+			_koy(p, x, 0.0, e)
+			kisiler.append(p)
+			x += 1.5
+		for i in 30:
+			await get_tree().process_frame
+		for k in kisiler.size():
+			kisiler[k].emote(["surprise", "wave", "facepalm", "shrug", "cheer"][k])
+		for i in 9:
+			await get_tree().process_frame
+		await _cek(dir, "jest_goz_%s" % on, Vector3(0, 1.5, 6.5), Vector3(0, 1.1, 0))
 	elif sahne == "yuru":
 		var p := Person.new({"face": "emperor", "hat": "kamelaukion", "coat": Color("5a2a6a"), "robe": Color("5a2a6a")})
 		p.set_meta("spk", "SPK_EMPEROR")
