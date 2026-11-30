@@ -9,6 +9,11 @@ extends RefCounted
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const Y = preload("res://scripts/world/ist/forumlar_yapi.gd")
 
+## G24: seçmeli gövdesiz kurulum (IstSehir'in G-model bağlaması; kimlik → true). Konstantin'de porfir sütun (kaidesi ve
+## basamaklarıyla), Tauri'de zafer takı (orta ve yan kemer) kurulmaz, yerine G-model gelir; meydan, kapılar, sütunlar,
+## revak kalıntısı bugünkü gibi. Boşken davranış aynı.
+static var govdesiz := {}
+
 const IDS := ["mese", "konstantin", "tauri", "amastrianon", "bovis", "arkadius", "markianos", "myrelaion",
 	"philadelphion", "kapitolion", "anemodoulion"]
 
@@ -307,7 +312,9 @@ static func _konstantin(n: Node3D, k: float, lod: int) -> void:
 		"baslik": "hac", "kaide_renk": Y.MERMER, "merdiven_yon": Vector3(0, 0, 1)}
 	# Sütun forumun meydanından iri (ŞEHİR-3: v2'de forum k 0,6 iken sütun meydanda kayboluyordu; gerçek ~50 m):
 	# sütunun ölçeği k × 1,6 (en az 0,95)
-	var r := Y.sutun(n, Vector3(0, 0.1, 0), maxf(k * 1.6, 0.95), o, lod)
+	var r := {"ust": 0.0, "merdiven_alt": Vector3.ZERO, "merdiven_ust": Vector3.ZERO}
+	if not govdesiz.has("konstantin"):
+		r = Y.sutun(n, Vector3(0, 0.1, 0), maxf(k * 1.6, 0.95), o, lod)
 	_perch(n, Vector3(0, float(r["ust"]) - 2.2, 0))
 	_climb(n, r["merdiven_alt"], r["merdiven_ust"])
 	# iki kapı: batıda sağlam, doğuda yıkık
@@ -410,13 +417,15 @@ static func _tauri(n: Node3D, k: float, lod: int) -> void:
 	var yay := maxf(8.0 * k, 3.4)
 	var ust := yay + ac * 0.5 + maxf(3.0 * k, 2.0)
 	var ayw := maxf(3.4 * k, 2.4)
-	var yol := Y.kapi_kemeri(g, Vector3.ZERO, ac, yay, ust, maxf(5.0 * k, 3.0), ayw, Y.TAS, -1, col)
-	if not yol.is_empty():
-		_climb(n, g.transform * (yol["alt"] as Vector3), g.transform * (yol["ust"] as Vector3), "basamak")
+	if not govdesiz.has("tauri"):
+		var yol := Y.kapi_kemeri(g, Vector3.ZERO, ac, yay, ust, maxf(5.0 * k, 3.0), ayw, Y.TAS, -1, col)
+		if not yol.is_empty():
+			_climb(n, g.transform * (yol["alt"] as Vector3), g.transform * (yol["ust"] as Vector3), "basamak")
 	_perch(n, Vector3(-wx * 0.95, ust + 0.5, 0))
 	# yan kapılar: alçak, ortaya bitişik değil (aradaki boşluk 0 ya da ≥ 1,4 m): 2,4 m aralıklı dış kemerler
 	var yan := ac * 0.5 + ayw + ayw * 0.0 + 3.2
-	Y.kapi_kemeri(g, Vector3(ac * 0.5 + ayw + ayw * 0.8 + maxf(ac * 0.5, 3.0) * 0.5, 0, 0), maxf(ac * 0.5, 3.0), yay * 0.9, yay * 0.9 + maxf(ac * 0.5, 3.0) * 0.5 + 1.0, maxf(5.0 * k, 3.0), ayw * 0.8, Y.TAS, 0, col)
+	if not govdesiz.has("tauri"):
+		Y.kapi_kemeri(g, Vector3(ac * 0.5 + ayw + ayw * 0.8 + maxf(ac * 0.5, 3.0) * 0.5, 0, 0), maxf(ac * 0.5, 3.0), yay * 0.9, yay * 0.9 + maxf(ac * 0.5, 3.0) * 0.5 + 1.0, maxf(5.0 * k, 3.0), ayw * 0.8, Y.TAS, 0, col)
 	# gözyaşı sütunları (iki adet), takın önünde; biri yarıda kırık
 	var po := {"kaide_w": 3.0, "kaide_h": 3.0, "govde_r": 0.9, "govde_h": 13.0, "tambur": 4, "renk": Y.GRANIT,
 		"baslik": "korint", "desen": "gozyasi", "kaide_renk": Y.MERMER, "merdiven": false}

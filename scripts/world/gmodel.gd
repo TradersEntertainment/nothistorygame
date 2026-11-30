@@ -116,12 +116,13 @@ static func _sablon_of(ad: String) -> Array:
 		var mats: Array = []
 		for si in mi.mesh.get_surface_count():
 			mats.append(mi.get_active_material(si))
-		out.append({"mesh": mi.mesh, "xf": xf, "mats": mats})
-		var b := xf * mi.mesh.get_aabb()
+		var temiz := _kopuk_temizle(ad, mi.mesh)
+		out.append({"mesh": temiz, "xf": xf, "mats": mats})
+		var b := xf * temiz.get_aabb()
 		ab = b if ilk else ab.merge(b)
 		ilk = false
-		for si in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(si)
+		for si in temiz.get_surface_count():
+			var arr := temiz.surface_get_arrays(si)
 			for v: Vector3 in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				pts.append(xf * v)
 	tmp.free()
@@ -131,6 +132,93 @@ static func _sablon_of(ad: String) -> Array:
 	_bilgi[ad] = {"ab": ab, "noktalar": pts}
 	yuklenen[ad] = true
 	return out
+
+
+## Kopuk parça temizliği: üretici kimi modelde ana gövdeden ayrık, havada duran küçük parçalar bırakıyor (Pantepoptes'in
+## kubbesinin üstünde bir kırıntı; HAVADA DURAN HİÇBİR ŞEY OLMAZ). Üçgenler konumu ortak köşelerle bileşenlere ayrılır;
+## en büyük bileşenin kutusuna (2 % büyütülmüş) değmeyen, toplamın %3'ünden küçük bileşenler atılır. Temizlenen ağ
+## yeniden kurulur (LOD'suz: model ~2–6 bin üçgen); temiz modelin ağı olduğu gibi kalır.
+static var kopuk_rapor := {}
+
+static func _kok(par: Array, x: int) -> int:
+	while int(par[x]) != x:
+		par[x] = par[int(par[x])]
+		x = int(par[x])
+	return x
+
+
+static func _kopuk_temizle(ad: String, mesh: Mesh) -> Mesh:
+	if mesh == null:
+		return mesh
+	var am := ArrayMesh.new()
+	var atilan := 0
+	var toplam := 0
+	for si in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(si)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ia = arr[Mesh.ARRAY_INDEX]
+		var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
+		if idx.is_empty():
+			idx.resize(vs.size())
+			for i in vs.size():
+				idx[i] = i
+		# birleşim-bulma: aynı konumdaki köşeler bir
+		var anahtar := {}
+		var par: Array = []
+		par.resize(vs.size())
+		for i in vs.size():
+			var q := Vector3i(roundi(vs[i].x * 2000.0), roundi(vs[i].y * 2000.0), roundi(vs[i].z * 2000.0))
+			if anahtar.has(q):
+				par[i] = int(anahtar[q])
+			else:
+				anahtar[q] = i
+				par[i] = i
+		for t in range(0, idx.size() - 2, 3):
+			var a: int = _kok(par, idx[t])
+			for j in [1, 2]:
+				var b: int = _kok(par, idx[t + j])
+				if a != b:
+					par[b] = a
+		# bileşen kutuları ve üçgen sayıları
+		var kutu_c := {}
+		var say := {}
+		for t in range(0, idx.size() - 2, 3):
+			var r: int = _kok(par, idx[t])
+			say[r] = int(say.get(r, 0)) + 1
+			var bb := AABB(vs[idx[t]], Vector3.ZERO).expand(vs[idx[t + 1]]).expand(vs[idx[t + 2]])
+			kutu_c[r] = (kutu_c[r] as AABB).merge(bb) if kutu_c.has(r) else bb
+		var ana := -1
+		for r: int in say:
+			if ana < 0 or int(say[r]) > int(say[ana]):
+				ana = r
+		var tri_n := idx.size() / 3
+		toplam += tri_n
+		var ana_k: AABB = kutu_c[ana]
+		ana_k = ana_k.grow(ana_k.size.length() * 0.02)
+		var at := {}
+		for r: int in say:
+			if r != ana and int(say[r]) < tri_n * 0.03 and not ana_k.intersects(kutu_c[r]):
+				at[r] = true
+		if at.is_empty():
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(si))
+			continue
+		var yeni := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			if at.has(_kok(par, idx[t])):
+				atilan += 1
+				continue
+			yeni.append(idx[t])
+			yeni.append(idx[t + 1])
+			yeni.append(idx[t + 2])
+		arr[Mesh.ARRAY_INDEX] = yeni
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(am.get_surface_count() - 1, mesh.surface_get_material(si))
+	if atilan == 0:
+		return mesh
+	kopuk_rapor[ad] = "%d/%d" % [atilan, toplam]
+	print("GMODEL kopuk ad=%s atilan_ucgen=%d toplam=%d" % [ad, atilan, toplam])
+	return am
 
 
 ## Modelin yerel kutusu (yüklenmemişse yükler)

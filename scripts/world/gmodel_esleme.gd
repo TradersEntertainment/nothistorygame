@@ -21,9 +21,9 @@ extends RefCounted
 
 const ESLE := {
 	# --- Ayasofya (IstSehir._make_aya; holder ölçeği yok, −103° dönüş korunur) ---
-	"ayasofya": {"ad": "ayasofya", "ayak": Vector2(56.0, 70.0), "on": "-z", "etek": 0.0, "not": ""},
+	"ayasofya": {"ad": "ayasofya", "ayak": Vector2(56.0, 70.0), "on": "+x", "etek": 0.0, "not": ""},
 	# --- kiliseler / manastırlar ---
-	"aya_irini": {"ad": "aya_irini", "ayak": Vector2(28.4, 77.7), "on": "-z", "not": ""},
+	"aya_irini": {"ad": "aya_irini", "ayak": Vector2(28.4, 77.7), "on": "+z", "not": ""},
 	"sergios": {"ad": "sergios", "ayak": Vector2(32.1, 34.6), "on": "-z", "not": ""},
 	"havariyun": {"ad": "havariyun", "ayak": Vector2(40.0, 40.0), "on": "-z", "not": ""},
 	"pantokrator": {"ad": "pantokrator", "ayak": Vector2(42.0, 42.0), "on": "-z", "not": ""},
@@ -32,25 +32,25 @@ const ESLE := {
 	"lips": {"ad": "lips", "ayak": Vector2(16.2, 22.6), "on": "-z", "not": ""},
 	"pantepoptes": {"ad": "pantepoptes", "ayak": Vector2(14.8, 11.1), "on": "-z", "not": ""},
 	"kalenderhane": {"ad": "kalenderhane", "ayak": Vector2(19.9, 16.5), "on": "-z", "not": ""},
-	"gul": {"ad": "gul", "ayak": Vector2(18.0, 14.8), "on": "-z", "not": ""},
-	"vefa": {"ad": "vefa", "ayak": Vector2(12.4, 9.4), "on": "-z", "not": ""},
-	"myrelaion": {"ad": "myrelaion", "ayak": Vector2(14.2, 18.3), "on": "-z", "not": ""},
-	"andreas": {"ad": "andreas", "ayak": Vector2(17.6, 15.8), "on": "-z", "not": ""},
-	"diomedes": {"ad": "diomedes", "ayak": Vector2(11.3, 10.9), "on": "-z", "not": ""},
-	"peribleptos": {"ad": "peribleptos", "ayak": Vector2(24.0, 24.0), "on": "-z", "not": ""},
-	"studios": {"ad": "studios", "ayak": Vector2(30.0, 44.0), "on": "-z", "not": ""},
+	"gul": {"ad": "gul", "ayak": Vector2(18.0, 14.8), "on": "-x", "not": ""},
+	"vefa": {"ad": "vefa", "ayak": Vector2(12.4, 9.4), "on": "-x", "not": ""},
+	"myrelaion": {"ad": "myrelaion", "ayak": Vector2(14.2, 18.3), "on": "-x", "not": ""},
+	"andreas": {"ad": "andreas", "ayak": Vector2(17.6, 15.8), "on": "+z", "not": ""},
+	"diomedes": {"ad": "diomedes", "ayak": Vector2(11.3, 10.9), "on": "+z", "not": ""},
+	"peribleptos": {"ad": "peribleptos", "ayak": Vector2(24.0, 24.0), "on": "-x", "not": ""},
+	"studios": {"ad": "studios", "ayak": Vector2(30.0, 44.0), "on": "+z", "not": ""},
 	"petra": {"ad": "petra", "ayak": Vector2(16.2, 23.4), "on": "-z", "not": ""},
 	"blakhernai_kilise": {"ad": "blakhernai_kilise", "ayak": Vector2(26.2, 23.6), "on": "-z", "not": ""},
 	# --- saray / anıt ---
-	"tekfur": {"ad": "tekfur", "ayak": Vector2(44.2, 32.2), "on": "-z", "not": ""},
-	"bukoleon": {"ad": "bukoleon", "ayak": Vector2(42.1, 28.7), "etek": 0.0, "on": "-z", "not": ""},
+	"tekfur": {"ad": "tekfur", "ayak": Vector2(44.2, 32.2), "boy": 22.0, "on": "-z", "not": ""},
+	"bukoleon": {"ad": "bukoleon", "ayak": Vector2(42.1, 28.7), "etek": 0.0, "on": "-x", "not": ""},
 	"galata_kulesi": {"ad": "galata_kulesi", "uyum": "boy", "boy": 45.0, "on": "-z", "not": ""},
-	"palazzo_comune": {"ad": "palazzo_comune", "ayak": Vector2(23.6, 15.2), "on": "-z", "not": ""},
-	"san_domenico": {"ad": "san_domenico", "ayak": Vector2(21.4, 32.9), "on": "-z", "not": ""},
-	"san_francesco": {"ad": "san_francesco", "ayak": Vector2(14.9, 20.4), "on": "-z", "not": ""},
-	"san_benedetto": {"ad": "san_benedetto", "ayak": Vector2(11.1, 16.0), "on": "-z", "not": ""},
+	"palazzo_comune": {"ad": "palazzo_comune", "ayak": Vector2(23.6, 15.2), "on": "-x", "not": ""},
+	"san_domenico": {"ad": "san_domenico", "ayak": Vector2(21.4, 32.9), "on": "+z", "not": ""},
+	"san_francesco": {"ad": "san_francesco", "ayak": Vector2(14.9, 20.4), "on": "+z", "not": ""},
+	"san_benedetto": {"ad": "san_benedetto", "ayak": Vector2(11.1, 16.0), "on": "+z", "not": ""},
 	"san_michele": {"ad": "san_michele", "ayak": Vector2(9.6, 16.0), "on": "-z", "not": ""},
-	"galata_loca": {"ad": "galata_loca", "ayak": Vector2(12.5, 7.0), "on": "-z", "not": ""},
+	"galata_loca": {"ad": "galata_loca", "ayak": Vector2(12.5, 7.0), "on": "+x", "not": ""},
 	"ceneviz_evi": {"ad": "ceneviz_evi", "ayak": Vector2(9.6, 11.7), "on": "-z", "not": ""},
 	"galata_ambar": {"ad": "galata_ambar", "ayak": Vector2(31.9, 14.7), "on": "-z", "not": ""},
 	"anemodoulion": {"ad": "anemodoulion", "uyum": "boy", "boy": 16.9, "on": "-z", "not": ""},
@@ -64,6 +64,16 @@ const ESLE := {
 	"kopru": {"ad": "kopru", "ayak": Vector2(8.0, 21.1), "etek": 0.0, "on": "-z", "not": ""},
 	"degirmen": {"ad": "degirmen", "ayak": Vector2(8.9, 14.2), "etek": 0.0, "on": "-z", "not": ""},
 	"kayikhane": {"ad": "kayikhane", "ayak": Vector2(20.4, 11.3), "etek": 0.0, "on": "-z", "not": ""},
+}
+
+## Bileşik anıtlar: yalnız bir parça değişir (meydan, döşeme, revak, spina platformu bugünkü gibi). Kimlik → parçalar
+## (ad: model; parca: modülün `govdesiz` anahtarı). Konum ve boy IstSehir._gm_parca_hedef'te modülün kendi ölçülerinden.
+const BILESIK := {
+	"konstantin": [{"ad": "konstantin_sutun", "parca": "konstantin"}],
+	"tauri": [{"ad": "tauri_tak", "parca": "tauri"}],
+	"augustaion": [{"ad": "augustaion_sutun", "parca": "augustaion"}],
+	"hipodrom": [{"ad": "dikili_tas", "parca": "dikili_tas"}, {"ad": "yilanli_sutun", "parca": "yilanli_sutun"},
+		{"ad": "orme_dikili", "parca": "orme_dikili"}],
 }
 
 ## Çıkarılanlar (kimlik → gerekçe; rapora da yazılır): bugünkü kurucu kalır
@@ -81,7 +91,16 @@ static func eslenen_ids() -> Array:
 	for id: String in ESLE:
 		if not CIKAN.has(id):
 			out.append(id)
+	for id: String in BILESIK:
+		if not CIKAN.has(id):
+			out.append(id)
 	return out
+
+
+static func parcalar(id: String) -> Array:
+	if CIKAN.has(id):
+		return []
+	return BILESIK.get(id, [])
 
 
 ## GModel.kur hedefi: tablodaki ayak/boy; yoksa verilen ölçüm (gmodel24_olc)

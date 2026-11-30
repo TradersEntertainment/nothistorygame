@@ -317,6 +317,11 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 		if it.has("gm"):
 			# G24: gövde G-model (aşağıda, paletten ve kurşundan SONRA); kurucunun yerine zemin eteği
 			_gm_etek(n, it, lod)
+		elif it.has("gm_parca"):
+			# G24: bileşik anıt: kurucu, değişen parçası olmadan (modülün govdesiz bayrağı yalnız bu çağrıda)
+			_gm_govdesiz(String(it["id"]), true)
+			(it["script"] as GDScript).call("build_" + String(it["id"]), n, float(it["k"]), lod)
+			_gm_govdesiz(String(it["id"]), false)
 		else:
 			(it["script"] as GDScript).call("build_" + String(it["id"]), n, float(it["k"]), lod)
 		if v2 and MANASTIR.has(String(it["id"])):
@@ -332,6 +337,10 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 		# G24: model kurşun ve palet geçişlerinden sonra eklenir (dokusu kararmasın; DÜZELTME 3); pişirmeye girmez
 		GModel.kur(n, String((it["gm"] as Dictionary)["ad"]), it["gm_hedef"], lod)
 		LoadingScreen.nabiz("sehir_gmodel")
+	elif it.has("gm_parca"):
+		for pr: Array in it["gm_parca"]:
+			GModel.kur(n, String(pr[0]), pr[1], lod)
+			LoadingScreen.nabiz("sehir_gmodel")
 	if v2 and lod == 0 and it.has("glen"):
 		var hw0 := float(IstSurlar.dims(K_SUR)["HW"])
 		_kapi_gecit(n, hw0 - 0.35, hw0 + 0.35)
@@ -2213,6 +2222,22 @@ func _gm_hazirla(it: Dictionary) -> void:
 	if not v2 or not GModel.acik():
 		return
 	var id := String(it["id"])
+	var pl: Array = GModelEsleme.parcalar(id)
+	if not pl.is_empty():
+		var out: Array = []
+		for pr: Dictionary in pl:
+			var ad0 := String(pr["ad"])
+			if not GModel.var_mi(ad0) or GModel.kutu(ad0) == AABB():
+				print("GMODEL yuklenemedi id=%s ad=%s" % [id, ad0])
+				return
+			out.append([ad0, _gm_parca_hedef(id, String(pr["parca"]), float(it["k"]))])
+		it["gm_parca"] = out
+		stats["gm_eslenen"] = int(stats.get("gm_eslenen", 0)) + out.size()
+		if not stats.has("gm_ids"):
+			stats["gm_ids"] = []
+		for pr: Array in out:
+			(stats["gm_ids"] as Array).append(id + "/" + String(pr[0]))
+		return
 	var e: Dictionary = GModelEsleme.kayit(id)
 	if e.is_empty() or e.has("parca"):
 		return
@@ -2231,6 +2256,56 @@ func _gm_hazirla(it: Dictionary) -> void:
 	if not stats.has("gm_ids"):
 		stats["gm_ids"] = []
 	(stats["gm_ids"] as Array).append(id)
+
+
+## Bileşik anıt parçasının hedefi (tutucu yereli): yeri ve boyu modülün kendi ölçülerinden (bugünkü parçanın tabanı ve
+## tepesi; parça kaidesiyle birlikte değişir)
+func _gm_parca_hedef(id: String, parca: String, k: float) -> Dictionary:
+	match parca:
+		"konstantin":
+			var kk := maxf(k * 1.6, 0.95)
+			var o := {"kaide_w": 7.0, "kaide_h": 6.5, "govde_r": 1.6, "govde_h": 27.0, "tambur": 8, "renk": Color.WHITE,
+				"cember": true, "baslik": "hac", "kaide_renk": Color.WHITE, "merdiven_yon": Vector3(0, 0, 1)}
+			var tmp := Node3D.new()
+			var r: Dictionary = IstForumlar.Y.sutun(tmp, Vector3(0, 0.1, 0), kk, o, 2)
+			tmp.free()
+			return {"uyum": "boy", "boy": float(r["ust"]) - 0.1, "ofs": Vector3(0, 0.1, 0), "on": "-z"}
+		"tauri":
+			# tak: _tauri'deki g düğümü (−wx·0,95, 0,1, 0; 90° dönük); orta kemerin tepesi
+			var wx := 60.0 * k
+			var ac := maxf(8.0 * k, 3.6)
+			var yay := maxf(8.0 * k, 3.4)
+			var ust := yay + ac * 0.5 + maxf(3.0 * k, 2.0)
+			return {"uyum": "boy", "boy": ust + 0.4, "ofs": Vector3(-wx * 0.95, 0.1, 0), "on": "-z"}
+		"augustaion":
+			var cp := IstHipoAug._col_params(k)
+			var top := 0.18 + 1.2 + 3.6 + float(cp["h"]) + 1.7 + 2.3
+			return {"uyum": "boy", "boy": top - 0.18, "ofs": Vector3(0, 0.18, 0), "on": "-z"}
+		"dikili_tas":
+			var z := IstHipodrom._spina_z(k)
+			var oh := 19.6 * k + 4.0
+			return {"uyum": "boy", "boy": 4.5 + oh + 0.9 - 1.0, "ofs": Vector3(0, 1.0, float(z["obelisk"])), "on": "-z"}
+		"yilanli_sutun":
+			var z := IstHipodrom._spina_z(k)
+			var sh := maxf(8.0 * k + 3.0, 6.5)
+			return {"uyum": "boy", "boy": 1.7 + sh + 0.4 - 1.0, "ofs": Vector3(0, 1.0, float(z["yilanli"])), "on": "-z"}
+		"orme_dikili":
+			var z := IstHipodrom._spina_z(k)
+			var mh := 32.0 * k * 0.55 + 4.0
+			return {"uyum": "boy", "boy": 2.6 + mh + 0.8 - 1.0, "ofs": Vector3(0, 1.0, float(z["orme"])), "on": "-z"}
+	return {}
+
+
+## Bileşik anıtın modülüne gövdesiz bayrağı (yalnız kurucu çağrısının süresince)
+func _gm_govdesiz(id: String, ac: bool) -> void:
+	var d := {}
+	if ac:
+		for pr: Dictionary in GModelEsleme.parcalar(id):
+			d[String(pr["parca"])] = true
+	match id:
+		"konstantin", "tauri": IstForumlar.govdesiz = d
+		"augustaion": IstHipoAug.govdesiz = d
+		"hipodrom": IstHipodrom.govdesiz = d
 
 
 ## Modelin konma noktası (alan yereli): görsel yüzeyinde (GModel.konma)

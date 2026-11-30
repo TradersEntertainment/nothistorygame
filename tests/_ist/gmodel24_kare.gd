@@ -79,10 +79,16 @@ func _isle() -> void:
 		var it: Dictionary = by[id]
 		var h := it["holder"] as Node3D
 		var R := maxf(float(it["r"]), 8.0)
-		if it.has("gm"):
-			var ab := GModel.donusum(String(it["gm"]["ad"]), it["gm_hedef"]) * GModel.kutu(String(it["gm"]["ad"]))
+		# kamera önce ve sonra AYNI (GMODEL=0'da da eşlemenin model kutusundan)
+		var es: Dictionary = GModelEsleme.kayit(id)
+		var top := R
+		if not es.is_empty() and GModel.var_mi(String(es["ad"])):
+			var ab := GModel.donusum(String(es["ad"]), GModelEsleme.hedef(id)) * GModel.kutu(String(es["ad"]))
 			R = maxf(maxf(ab.size.x, ab.size.z) * 0.5, 6.0)
-		var top := ((it["ust"] as Vector3).y - h.position.y) if it.has("ust") else R
+			top = ab.end.y
+		elif not GModelEsleme.parcalar(id).is_empty():
+			R = maxf(float(it["r"]) * 0.6, 10.0)
+			top = 25.0
 		if kare and shots != "":
 			# göz hizası: ön yüzden (yerel −z), biraz yandan
 			var g := h.global_transform * Vector3(R * 0.7, 0, -R * 2.3)
@@ -90,13 +96,13 @@ func _isle() -> void:
 			cam.global_position = Vector3(g.x, maxf(gy, 0.0) + 1.7, g.z)
 			cam.look_at(h.global_position + Vector3(0, top * 0.45, 0), Vector3.UP)
 			await _bekle()
-			_kaydet("yakin_%s_goz" % id)
+			await _kaydet("yakin_%s_goz" % id)
 			# 3/4 tepeden
 			var t := h.global_transform * Vector3(R * 1.6, 0, -R * 1.9)
 			cam.global_position = Vector3(t.x, h.global_position.y + top + R * 0.9 + 6.0, t.z)
 			cam.look_at(h.global_position + Vector3(0, top * 0.35, 0), Vector3.UP)
 			await _bekle()
-			_kaydet("yakin_%s_tepe" % id)
+			await _kaydet("yakin_%s_tepe" % id)
 		if sonda:
 			hata += await _sonda(s, it)
 	if sonda:
