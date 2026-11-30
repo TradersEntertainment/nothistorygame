@@ -31,6 +31,55 @@ func _ready() -> void:
 	var by := {}
 	for e: Dictionary in IstSehir.catalog_all():
 		by[String(e["id"])] = e
+	if _arg("ucgen", "0") == "1":
+		# eşleme tablosu satırları: bugünkü kurucu (lod 0) ile model (lod 0, önbellekli ikinci kurma) üçgen ve süre
+		for id: String in ids:
+			var e1: Dictionary = by.get(id, {})
+			var es1: Dictionary = GModelEsleme.ESLE.get(id, {})
+			if e1.is_empty() and id != "ayasofya":
+				continue
+			var k1 := IstSehir._k2(id, e1.get("data", {})) if id != "ayasofya" else IstSehir.AYA_K
+			var h1 := Node3D.new()
+			add_child(h1)
+			var t0 := Time.get_ticks_usec()
+			if id == "ayasofya":
+				var off := Node3D.new()
+				off.position = -ByzCity.AYA
+				var sc := Node3D.new()
+				sc.scale = Vector3.ONE * k1
+				h1.add_child(sc)
+				sc.add_child(off)
+				ByzCity.aya_exterior(off)
+				var inner := Node3D.new()
+				inner.position = ByzCity.AYA
+				off.add_child(inner)
+				Ayasofya._shell_walls(inner)
+				Ayasofya._narthex(inner)
+				Ayasofya._apse(inner)
+				Ayasofya._domes(inner)
+			else:
+				(e1["script"] as GDScript).call("build_" + id, h1, k1, 0)
+			var ms_e := (Time.get_ticks_usec() - t0) / 1000.0
+			var tri_e := _ucgen(h1)
+			var h2 := Node3D.new()
+			add_child(h2)
+			var ad := String(es1.get("ad", id))
+			var t1 := Time.get_ticks_usec()
+			GModel.kur(h2, ad, GModelEsleme.hedef(id), 0)
+			var ms_ilk := (Time.get_ticks_usec() - t1) / 1000.0
+			var h3 := Node3D.new()
+			add_child(h3)
+			var t2 := Time.get_ticks_usec()
+			GModel.kur(h3, ad, GModelEsleme.hedef(id), 0)
+			var ms_n := (Time.get_ticks_usec() - t2) / 1000.0
+			print("GMTABLO id=%s ad=%s ucgen_once=%d ucgen_sonra=%d ms_once=%.1f ms_sonra=%.2f ms_ilk_yukleme=%.1f olcek=%.2f" % [
+				id, ad, tri_e, _ucgen(h3), ms_e, ms_n, ms_ilk, GModel.olcek_of(GModel.donusum(ad, GModelEsleme.hedef(id)))])
+			h1.queue_free()
+			h2.queue_free()
+			h3.queue_free()
+			await get_tree().process_frame
+		get_tree().quit(0)
+		return
 	if _arg("dort", "0") == "1":
 		# yalnız model, kendi ekseninde (dönüşsüz), dört yandan: _a (−z'den), _b (+x'ten), _c (+z'den), _d (−x'ten)
 		for id: String in ids:
@@ -147,3 +196,26 @@ func _kutu(n: Node3D, min_h: float) -> AABB:
 		ab = b if ilk else ab.merge(b)
 		ilk = false
 	return ab
+
+
+func _ucgen(n: Node) -> int:
+	var t := 0
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(si)
+			var ix = a[Mesh.ARRAY_INDEX]
+			t += ((ix as PackedInt32Array).size() if ix is PackedInt32Array and (ix as PackedInt32Array).size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+	for c in n.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := (c as MultiMeshInstance3D).multimesh
+		if mm == null or mm.mesh == null:
+			continue
+		var per := 0
+		for si in mm.mesh.get_surface_count():
+			var a := mm.mesh.surface_get_arrays(si)
+			var ix = a[Mesh.ARRAY_INDEX]
+			per += ((ix as PackedInt32Array).size() if ix is PackedInt32Array and (ix as PackedInt32Array).size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+		t += per * mm.instance_count
+	return t
