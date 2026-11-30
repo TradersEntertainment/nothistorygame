@@ -1322,3 +1322,16 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
   - Tüfekçi çekimi nişanla açılıyordu; bot da nişanın ilk karesinde atılıyordu. Kayıtta atılış bitmiş, tüfekçi kadraj dışıydı.
   - Düzeltme yalnız fragmanda: bot önce namluya döner, tepki süresi (≤0,6 sn) sonra atılır. Testteki davranış aynı.
   - Ders: her çekimin %15/%50/%85 karesine ek olarak eylemin kendisi 0,1–0,2 sn aralıklarla incelenir.
+
+- **Köşe rengi olmayan levhada zemin gölgelendiricisi beyaz çıkar (0.99.132, kum ölçüm sahnesi).** `zemin.gdshader` köşe rengini yöre paletine ipucu olarak kullanır; `PlaneMesh`'in köşe rengi yoktur (beyaz), zemin kum/çakıl tonuna kaçıp bembeyaz görünür. Düz levha her zaman `Zemin.kutu_zemin(düğüm, ipucu, yöre)` ile kurulur.
+- **Ölçüm aracı ölçtüğü şeyi bozmasın (0.99.132).**
+  - Canlı gösterge yarım saniyede bir örnek başına üçgen sayıyordu (2000 dönüşüm okuması). O karenin işlem süresine kendi yükü ekleniyordu: donmuş kipte "110 ms işlem" çıktı.
+  - Ölçüm sırasında üçgen yalnız hücre sonunda bir kez sayılır; işlem süresi her karenin ortalamasıdır.
+  - Kurulumdan sonra en az 1,5 sn oturma gerekir: ayrıntı katmanı tablosu kurulumda üretilir ve sıçraması bir süre `Performance.TIME_PROCESS`'te kalır.
+- **Genel adlı sınıf tek taraflı olabilir (0.99.132).** `PoseCrew` yalnız Bizans ve sivil modeli kuruyordu. Osmanlı tarafı verilince Bizans miğferiyle çıktı ve hiçbir test fark etmedi. Kalabalık/figür katmanında her taraf göz hizasında, tam boy karede görülür.
+- **Üçgen sayısı ayrıntı katmanıyla sayılır (0.99.132).**
+  - Pişmiş asker en ayrıntılı katmanda ≈ 20 bin üçgen; en ayrıntılı katmanla sayınca 1000 askerde 40 milyon "üçgen" çıkıyordu.
+  - Godot uzakta kaba katmana iner. Örnek başına uzaklıkla seçilen katman sayılınca 3–6 milyon.
+  - Bütçe tartışmaları bu gerçek sayıyla yapılır.
+- **Uyumluluk çizicisinde binlerce tam karakter gölgelendirici örnek değişkeni sınırını aşar (0.99.132).** Kumaş (`Kumas`) kişi başına örnek değişkeni yazar; 1000 tam karakterde "Too many instances using shader instance variables" hatası çıkar. Kum havuzunda tam karakter yalnız kameraya en yakın N askerdir.
+- **Kurucuları toplu çağırırken imzaya güvenme (0.99.132, varlık envanteri).** v2 kataloğunda kurucular üç ya da dört argüman alıyor. Yanlış sayıda argümanla çağrı `SCRIPT ERROR` verir ve bütün `_ready`'yi keser. Toplu çağrıda yalnız zorunlu argüman verilir (`callv("build_x", [host])`), gerisi kurucunun varsayılanı.

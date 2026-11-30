@@ -4,7 +4,7 @@ extends Node
 ## aralıksız; ana hikâye ve final numaraları sıralı; her kartın başlığı, alt satırı (iç sahne adı değil) ve kapağı var;
 ## kartlar satırı doldurur (1280 genişlikte en az 5 sütun). Çıktı: CREATORCHECK PASS / FAIL + ayrıntı.
 
-const SECTIONS := ["act1", "act2", "siege_B", "siege_O", "finale", "arena"]
+const SECTIONS := ["act1", "act2", "siege_B", "siege_O", "finale", "arena", "kum"]
 
 
 func _ready() -> void:
