@@ -21,7 +21,7 @@ extends RefCounted
 
 const ESLE := {
 	# --- Ayasofya (IstSehir._make_aya; holder ölçeği yok, −103° dönüş korunur) ---
-	"ayasofya": {"ad": "ayasofya", "ayak": Vector2(56.0, 70.0), "on": "+x", "etek": 0.0, "not": ""},
+	"ayasofya": {"ad": "ayasofya", "ayak": Vector2(64.0, 74.0), "on": "+x", "etek": 0.0, "not": ""},
 	# --- kiliseler / manastırlar ---
 	"aya_irini": {"ad": "aya_irini", "ayak": Vector2(28.4, 77.7), "on": "+z", "not": ""},
 	"sergios": {"ad": "sergios", "ayak": Vector2(32.1, 34.6), "on": "-z", "not": ""},

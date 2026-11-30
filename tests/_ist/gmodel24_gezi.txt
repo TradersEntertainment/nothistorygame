@@ -1,0 +1,19 @@
+# G24 önce/sonra şehir kareleri (gezi.tscn liste=): ad e n yukseklik yon egim
+c24_ayasofya_goz -160 -30 1.7 80 4
+c24_ayasofya_tepe -470 -20 28 88 -10
+c24_ayasofya_60m 250 -250 60 315 -20
+c13_city_sur_ici -4700 850 2 100 2
+c23_mese_saray -1100 95 2 80 0
+c7_ucus_tepe -1300 800 @600 90 -35
+c11_ucus_ayasofya 300 -300 120 300 -25
+c31o_romanos_ici -4500 900 2 95 2
+c43o_drone_halic -1000 1300 80 180 -20
+c43o_drone_galata -512 1889 60 205 -14
+c43o_halic_iskele -700 1075 4 205 2
+c27_galata_kule -520 1700 30 20 -8
+c6_sur_sehir_tarafi -4560 830 15 275 -6
+c10h_sur_ic -4600 700 6 280 -2
+c8y_kapidan_sehre -4640 820 1.7 95 0
+c_hipodrom -378 -60 25 190 -18
+c_kuzeybati_khora -3300 2400 40 250 -15
+c_guneybati_studios -4100 -1200 40 250 -15

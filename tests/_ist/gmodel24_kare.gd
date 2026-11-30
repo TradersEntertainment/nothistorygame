@@ -91,15 +91,16 @@ func _isle() -> void:
 			top = 25.0
 		if kare and shots != "":
 			# göz hizası: ön yüzden (yerel −z), biraz yandan
-			var g := h.global_transform * Vector3(R * 0.7, 0, -R * 2.3)
+			var D := maxf(R * 2.4, top * 1.25) + 4.0
+			var g := h.global_transform * Vector3(D * 0.3, 0, -D)
 			var gy := IstGeo.h(g.x, g.z)
 			cam.global_position = Vector3(g.x, maxf(gy, 0.0) + 1.7, g.z)
 			cam.look_at(h.global_position + Vector3(0, top * 0.45, 0), Vector3.UP)
 			await _bekle()
 			await _kaydet("yakin_%s_goz" % id)
 			# 3/4 tepeden
-			var t := h.global_transform * Vector3(R * 1.6, 0, -R * 1.9)
-			cam.global_position = Vector3(t.x, h.global_position.y + top + R * 0.9 + 6.0, t.z)
+			var t := h.global_transform * Vector3(D * 0.55, 0, -D * 0.75)
+			cam.global_position = Vector3(t.x, h.global_position.y + top * 0.9 + D * 0.55, t.z)
 			cam.look_at(h.global_position + Vector3(0, top * 0.35, 0), Vector3.UP)
 			await _bekle()
 			await _kaydet("yakin_%s_tepe" % id)
