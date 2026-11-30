@@ -38,6 +38,13 @@ uniform float olcek = 1.0;          // desen ölçeği (1 = dünya metresi)
 uniform vec4 ipucu : source_color = vec4(1.0);   // köşe rengi olmayan ağlar için ipucu (köşe rengiyle çarpılır)
 uniform vec2 yama_boyut = vec2(1.0);    // yama türevi: düzlemin boyutu (m)
 uniform float yama_kenar = 2.0;          // yama türevi: kenarın gürültüyle eridiği genişlik (m)
+// El boyaması dikişsiz doku dizisi (G-model, 0.99.133): katman 0 ot, 1 kuru ot, 2 toprak, 3 çamur, 4 çakıl, 5 kaya, 6 kum.
+// Paletin rengi korunur; doku yalnız ayrıntı (renk oranı) ve kabartma (normal) ekler. doku_var 0: eski görünüş.
+uniform sampler2DArray d_renk : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray d_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float doku_var = 0.0;
+uniform float doku_guc = 0.85;
+uniform float doku_kabartma = 0.9;
 
 varying vec3 wpos;
 varying vec3 wnor;
@@ -45,6 +52,27 @@ varying float ly;
 varying vec2 lxz;
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+// katmanların sRGB ortalaması (dokunun kendi ortalaması; oran 1 civarında kalsın)
+const vec3 DK_ORT[7] = vec3[7](vec3(0.349, 0.601, 0.171), vec3(0.643, 0.534, 0.246), vec3(0.532, 0.375, 0.223),
+	vec3(0.237, 0.198, 0.166), vec3(0.573, 0.533, 0.479), vec3(0.574, 0.564, 0.534), vec3(0.883, 0.747, 0.458));
+const float DK_OLCEK[7] = float[7](3.0, 3.0, 3.5, 3.0, 2.2, 4.5, 3.2);   // bir döşemenin dünya metresi
+
+// doku oranı (doğrusal uzaya: oran^2.2) ve tanjant normali; iki ölçek + dönük ikinci örnek: tekrar okunmasın
+vec3 dk_oran(int i, vec2 p, float karis) {
+	vec2 u1 = p / DK_OLCEK[i];
+	vec2 u2 = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / (DK_OLCEK[i] * 1.37) + 0.29;
+	vec3 t = mix(texture(d_renk, vec3(u1, float(i))).rgb, texture(d_renk, vec3(u2, float(i))).rgb, karis);
+	return pow(clamp(t / DK_ORT[i], vec3(0.25), vec3(2.2)), vec3(2.2));
+}
+vec3 dk_normal(int i, vec2 p, float karis) {
+	vec2 u1 = p / DK_OLCEK[i];
+	vec2 u2 = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / (DK_OLCEK[i] * 1.37) + 0.29;
+	vec3 a = texture(d_normal, vec3(u1, float(i))).rgb * 2.0 - 1.0;
+	vec3 b = texture(d_normal, vec3(u2, float(i))).rgb * 2.0 - 1.0;
+	b.xy = vec2(b.x * 0.8 + b.y * 0.6, -b.x * 0.6 + b.y * 0.8);   // dönük örneğin eğimini geri döndür
+	return mix(a, b, karis);
+}
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -95,7 +123,14 @@ void fragment() {
 	// ---- ot katmanı (paletten; ipucunun parlaklığına hafif uyar)
 	vec3 ot = mix(c_ot2.rgb, c_ot.rgb, smoothstep(0.35, 0.65, O.y + (T.y - 0.5) * 0.3 * mikro));
 	float uzak = smoothstep(60.0, 350.0, dist);
-	ot = mix(ot, c_kuru.rgb, smoothstep(0.3, 0.85, kur + (Q.x - 0.5) * 0.8) * (1.0 - 0.5 * uzak));
+	float kuru_k = smoothstep(0.3, 0.85, kur + (Q.x - 0.5) * 0.8) * (1.0 - 0.5 * uzak);
+	ot = mix(ot, c_kuru.rgb, kuru_k);
+	// el boyaması doku: yakında tam, uzakta yarı (mipmap ortalamaya iner)
+	float dk = 1.0 - smoothstep(30.0, 140.0, dist);
+	float dg = doku_var * doku_guc * mix(0.45, 1.0, dk);
+	float kar_k = smoothstep(0.3, 0.7, W.x * 0.6 + O.y * 0.4);       // iki örnek arasındaki karışım (tekrar kırıcı)
+	vec3 d_ot = mix(dk_oran(0, p, kar_k), dk_oran(1, p, kar_k), kuru_k);
+	ot *= mix(vec3(1.0), d_ot, dg);
 	ot *= clamp(L / max(lum(c_ot.rgb), 0.01), 0.45, 1.04);    // koyu ipucu (gece bölümleri) koyu kalır
 	ot *= vec3(1.04, 1.0, 0.88);                               // Nisan sıcaklığı (gök ışığında nane rengine kaçmasın)
 	// ipucunun kendi yeşili (tarla parseli, bağ, koru): soldurulmuş hâliyle karışır; uzakta ağırlığı artar (makro renk kalır)
@@ -109,6 +144,9 @@ void fragment() {
 	// toprakta orta ölçek nem/kir lekesi (yumuşak, düzensiz): düz tek renk kalmaz
 	topr *= 1.0 - 0.14 * smoothstep(0.55, 0.8, W.y * 0.5 + (1.0 - O.y) * 0.5) * (1.0 - acik * 0.4);
 	topr = mix(topr, c_cakil.rgb * clamp(L / max(lum(c_cakil.rgb), 0.01), 0.6, 1.3), gri * (1.0 - yesil) * 0.25);
+	vec3 d_cakil = dk_oran(4, p, kar_k);
+	vec3 d_topr = mix(dk_oran(2, p, kar_k), d_cakil, clamp(gri * (1.0 - yesil) * 0.6 + acik * 0.3, 0.0, 1.0));
+	topr *= mix(vec3(1.0), d_topr, dg);
 
 	// ---- ot ↔ toprak sınırı: ipucunun yeşilliği + bükme + çiğnenme + öbekler
 	float otluk = yesil + bukme;
@@ -129,13 +167,14 @@ void fragment() {
 
 	// ---- çamur öbekleri (nemli dipte, çiğnenmiş yerde)
 	float camur_m = smoothstep(0.66, 0.78, nem * 0.6 + (1.0 - Q.y) * 0.45 + cignenme * 0.12 + bukme * 0.25) * (1.0 - ot_m * 0.8);
-	c = mix(c, mix(c_camur.rgb, c, 0.25), camur_m * orta);
+	vec3 d_camur = dk_oran(3, p, kar_k);
+	c = mix(c, mix(c_camur.rgb * mix(vec3(1.0), d_camur, dg), c, 0.25), camur_m * orta);
 	// ---- çakıl öbekleri (renk değil, taneleri sıklaşır; burada yalnız hafif gri ton)
 	float cakil_m = smoothstep(0.66, 0.78, (1.0 - O.y) * 0.55 + W.y * 0.45 + gri * 0.25) * (1.0 - ot_m) * (1.0 - camur_m);
-	c = mix(c, mix(c, c_cakil.rgb, 0.35), cakil_m * 0.5 * orta);
+	c = mix(c, mix(c, c_cakil.rgb * mix(vec3(1.0), d_cakil, dg), 0.35), cakil_m * 0.5 * orta);
 	// ---- dik yamaç kayası
 	float kaya_m = smoothstep(0.45, 0.72, egim + (O.x - 0.5) * 0.3);
-	c = mix(c, c_kaya.rgb * (0.85 + 0.3 * Q.x), kaya_m);
+	c = mix(c, c_kaya.rgb * (0.85 + 0.3 * Q.x) * mix(vec3(1.0), dk_oran(5, p, kar_k), dg), kaya_m);
 
 	// ---- aşınma maskesi
 	vec4 a = vec4(0.0);
@@ -145,11 +184,11 @@ void fragment() {
 			a = texture(asinma, uv);
 		}
 		float yol = smoothstep(0.25, 0.6, a.r + bukme * 0.4);
-		vec3 sik = mix(c_toprak.rgb * 1.06, c_cakil.rgb, 0.22) * (0.92 + 0.16 * O.y);
+		vec3 sik = mix(c_toprak.rgb * 1.06, c_cakil.rgb, 0.22) * (0.92 + 0.16 * O.y) * mix(vec3(1.0), mix(d_topr, d_cakil, 0.5), dg);
 		c = mix(c, sik, yol);
 		ot_m *= 1.0 - yol;
 		float cam = smoothstep(0.25, 0.6, a.g + bukme * 0.3);
-		c = mix(c, c_camur.rgb * (0.9 + 0.2 * T.y), cam * 0.9);
+		c = mix(c, c_camur.rgb * (0.9 + 0.2 * T.y) * mix(vec3(1.0), d_camur, dg), cam * 0.9);
 		ot_m *= 1.0 - cam;
 		float is_m = smoothstep(0.2, 0.7, a.b + (T.x - 0.5) * 0.3);
 		c = mix(c, vec3(0.085, 0.08, 0.075), is_m * 0.85);
@@ -162,7 +201,8 @@ void fragment() {
 	float dy = ly - su_y;          // ağın kendi uzayında (v2 dönüşümlü bağlansa da)
 	if (dy > -0.6 && dy < 3.0) {
 		float serit = 1.0 - smoothstep(0.05, 0.24 + O.x * 0.22 + (W.y - 0.5) * 0.1, dy);
-		c = mix(c, mix(c_kum.rgb, c_cakil.rgb, smoothstep(0.55, 0.72, Q.y)), serit * (1.0 - kaya_m * 0.5));
+		c = mix(c, mix(c_kum.rgb * mix(vec3(1.0), dk_oran(6, p, kar_k), dg), c_cakil.rgb * mix(vec3(1.0), d_cakil, dg),
+			smoothstep(0.55, 0.72, Q.y)), serit * (1.0 - kaya_m * 0.5));
 		ot_m *= 1.0 - serit;
 		float islak = 1.0 - smoothstep(0.03, 0.18 + W.x * 0.12, dy);
 		c *= 1.0 - 0.4 * islak;
@@ -171,7 +211,8 @@ void fragment() {
 		c = mix(c, vec3(0.86, 0.87, 0.84), kopuk * 0.7);
 	}
 
-	// ---- mikro (uzakta söner)
+	// ---- mikro (uzakta söner); el boyaması doku varken eski gürültü taneleri hafifler
+	mikro *= 1.0 - 0.6 * doku_var * dk;
 	// ot: açık uçlar ve koyu aralar; çok yönlü tane (damga yok)
 	float ince = texture(gurultu, vec2(p.x * 0.6 - p.y * 0.8, p.x * 0.8 + p.y * 0.6) / 0.41).r - 0.5;
 	float ince2 = texture(gurultu, vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8) / 0.17 + 0.61).g - 0.5;
@@ -204,6 +245,15 @@ void fragment() {
 		c = mix(c, vec3(0.86, 0.88, 0.9) * (0.94 + 0.08 * T.x), k);
 	}
 
+	if (doku_var > 0.5) {
+		vec3 nt = mix(dk_normal(2, p, kar_k), dk_normal(0, p, kar_k), ot_m);
+		nt = mix(nt, dk_normal(3, p, kar_k), camur_m * orta);
+		nt = mix(nt, dk_normal(4, p, kar_k), cakil_m * 0.5 * orta);
+		nt = mix(nt, dk_normal(5, p, kar_k), kaya_m);
+		float nk = doku_kabartma * dk * (1.0 - kar);
+		vec3 nw = normalize(wnor + vec3(nt.x, 0.0, nt.y) * nk);
+		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	}
 	//YAMA_KENAR
 	ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
 	ROUGHNESS = 1.0;

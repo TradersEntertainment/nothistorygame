@@ -56,6 +56,14 @@ static func malzeme() -> ShaderMaterial:
 		_mat.shader = load("res://assets/shaders/zemin.gdshader")
 		_gurultu = load("res://assets/textures/zemin_gurultu.png")
 		_mat.set_shader_parameter("gurultu", _gurultu)
+		# El boyaması dikişsiz doku dizisi (G-model): ot, kuru ot, toprak, çamur, çakıl, kaya, kum (renk + normal)
+		var dr = load("res://assets/textures/zemin_el/zemin_renk.jpg")
+		var dn = load("res://assets/textures/zemin_el/zemin_normal.jpg")
+		# ZEMIN_DOKU=0: eski görünüş (önce/sonra karşılaştırması için)
+		if dr is TextureLayered and dn is TextureLayered and OS.get_environment("ZEMIN_DOKU") != "0":
+			_mat.set_shader_parameter("d_renk", dr)
+			_mat.set_shader_parameter("d_normal", dn)
+			_mat.set_shader_parameter("doku_var", 1.0)
 		_yore_uygula("trakya")
 	return _mat
 
