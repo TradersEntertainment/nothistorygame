@@ -1,0 +1,663 @@
+{
+ "imparator": {
+  "dosya": "res://assets/models/g/kadro/imparator.glb",
+  "rol": "lider",
+  "tarif": "Byzantine Emperor Constantine XI Palaiologos in 1453, about 49 years old, greying beard, weary dignified face; a golden imperial crown with hanging pearl strings; a mail shirt and lamellar breastplate under a long purple imperial cloak embroidered with golden double-headed eagles; red imperial boots",
+  "ucgen": 10159,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1996376
+ },
+ "giustiniani": {
+  "dosya": "res://assets/models/g/kadro/giustiniani.glb",
+  "rol": "asker",
+  "tarif": "Giovanni Giustiniani Longo, Genoese condottiero in 1453: broad-shouldered, short dark beard, confident grin; full Italian 15th century plate armour with a white tabard bearing the red cross of Genoa, a short red cape, no helmet",
+  "ucgen": 9930,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2346852
+ },
+ "notaras": {
+  "dosya": "res://assets/models/g/kadro/notaras.glb",
+  "rol": "lider",
+  "tarif": "Loukas Notaras, Byzantine grand admiral in 1453, in his fifties, long dark beard, haughty look; a tall stiff Byzantine court hat of red silk with gold bands; a long dark blue silk robe with wide gold borders",
+  "ucgen": 9019,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2223952
+ },
+ "theodoros": {
+  "dosya": "res://assets/models/g/kadro/theodoros.glb",
+  "rol": "sivil",
+  "tarif": "Theodoros, a Byzantine imperial chancellor (logothete) in 1453: middle-aged, neat trimmed beard, tired bureaucrat face; a tall white-and-gold court hat; a long green silk robe with gold trim, a leather scroll case hanging at the belt",
+  "ucgen": 9325,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2217788
+ },
+ "halil": {
+  "dosya": "res://assets/models/g/kadro/halil.glb",
+  "rol": "lider",
+  "tarif": "Candarli Halil Pasha, Ottoman grand vizier in 1453: elderly, long white beard, shrewd cautious face; a very large white pleated turban; a long dark red kaftan trimmed with sable fur, a gold-embroidered sash",
+  "ucgen": 9273,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2183256
+ },
+ "zaganos": {
+  "dosya": "res://assets/models/g/kadro/zaganos.glb",
+  "rol": "asker",
+  "tarif": "Zaganos Pasha, Ottoman commander in 1453: in his forties, black beard, fierce eyes; a large white turban around a red cap; a shirt of scale armour under an open blue kaftan with a fur collar, leather boots",
+  "ucgen": 9576,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1822648
+ },
+ "aksemseddin": {
+  "dosya": "res://assets/models/g/kadro/aksemseddin.glb",
+  "rol": "sivil",
+  "tarif": "Aksemseddin, Ottoman Sufi scholar in 1453: elderly, long white beard, kind wise eyes; a modest white turban wrapped around a tall felt dervish cap; a plain long brown wool cloak over a white tunic, prayer beads at the belt",
+  "ucgen": 9664,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1854808
+ },
+ "urban": {
+  "dosya": "res://assets/models/g/kadro/urban.glb",
+  "rol": "isci",
+  "tarif": "Orban (Urban), Hungarian cannon founder in 1453: a big burly man in his fifties, bushy grey beard, soot on his face; a heavy leather apron over a rough linen shirt with rolled-up sleeves, a felt cap, heavy work boots",
+  "ucgen": 9660,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2796472
+ },
+ "topcubasi": {
+  "dosya": "res://assets/models/g/kadro/topcubasi.glb",
+  "rol": "isci",
+  "tarif": "Ottoman master gunner in 1453: sturdy man with a big black moustache, soot on his cheeks; a red felt cap with a small turban, a leather apron over a blue kaftan, wide sash, baggy trousers, boots",
+  "ucgen": 8138,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2638532
+ },
+ "baltaoglu": {
+  "dosya": "res://assets/models/g/kadro/baltaoglu.glb",
+  "rol": "lider",
+  "tarif": "Baltaoglu Suleyman Bey, Ottoman admiral in 1453: in his fifties, grizzled grey beard, sea-weathered face; a white turban with a gold band; a long navy-blue kaftan with gold buttons",
+  "ucgen": 8376,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2195708
+ },
+ "isidoros": {
+  "dosya": "res://assets/models/g/kadro/isidoros.glb",
+  "rol": "sivil",
+  "tarif": "Cardinal Isidore of Kiev in Constantinople 1453: an elderly Greek cleric with a long grey beard; red cardinal's robes, a red skullcap, a gold pectoral cross",
+  "ucgen": 8455,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2041316
+ },
+ "minotto": {
+  "dosya": "res://assets/models/g/kadro/minotto.glb",
+  "rol": "lider",
+  "tarif": "Girolamo Minotto, Venetian bailo in Constantinople 1453: in his fifties, clean-shaven, proud; a long red Venetian senatorial robe with a black stole over one shoulder, a soft red cap",
+  "ucgen": 8328,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2116408
+ },
+ "tolga": {
+  "dosya": "res://assets/models/g/kadro/tolga.glb",
+  "rol": "sivil",
+  "tarif": "Tolga, a 34-year-old modern Turkish office worker from 2026 who travelled back in time: slightly chubby, short dark hair, stubble, a nervous over-confident grin; he wears a cheap party costume from the WRONG century: a red fez, a black 19th century buttoned frock coat, modern blue jeans underneath, white socks and house slippers, and a TV remote taped to a walkie-talkie hanging on his belt",
+  "ucgen": 9519,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2086136
+ },
+ "nihat": {
+  "dosya": "res://assets/models/g/kadro/nihat.glb",
+  "rol": "sivil",
+  "tarif": "Inspector Nihat of the Time Bureau: a thin stern man in his fifties, neat moustache, round glasses; an old-fashioned 1920s grey three-piece suit with a waistcoat and a pocket-watch chain, a grey fedora hat",
+  "ucgen": 9352,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2070612
+ },
+ "saniye": {
+  "dosya": "res://assets/models/g/kadro/saniye.glb",
+  "rol": "sivil",
+  "tarif": "Chief Inspector Saniye Hanim of the Time Bureau: a strict woman in her sixties, grey hair in a tight bun, cat-eye glasses on a chain; a 1960s brown tweed skirt suit with a brooch, sensible shoes",
+  "ucgen": 8190,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1808684
+ },
+ "leon": {
+  "dosya": "res://assets/models/g/kadro/leon.glb",
+  "rol": "asker",
+  "tarif": "Leon, a young Byzantine archer in 1453: lean, short beard, determined; a quilted red linen jacket, a felt cap, leather bracers, a quiver of arrows on his back, leather boots",
+  "ucgen": 8607,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2170684
+ },
+ "lutfi": {
+  "dosya": "res://assets/models/g/kadro/lutfi.glb",
+  "rol": "sivil",
+  "tarif": "Lutfi, an Ottoman court interpreter in 1453: middle-aged, trimmed beard, nervous polite smile; a medium white turban, a long light-blue kaftan, an inkwell case at the sash",
+  "ucgen": 7982,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2076308
+ },
+ "biz_mizrakci": {
+  "dosya": "res://assets/models/g/kadro/biz_mizrakci.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine infantry soldier defending Constantinople in 1453: a faded red padded linen gambeson, a mail coif, a simple iron conical helmet, leather belt, trousers and leather boots, tired but brave face",
+  "ucgen": 7638,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2042272
+ },
+ "biz_okcu": {
+  "dosya": "res://assets/models/g/kadro/biz_okcu.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine archer in 1453: a quilted brown linen jacket, a felt cap, leather bracers, a quiver of arrows on his back, trousers and boots",
+  "ucgen": 7913,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2135864
+ },
+ "biz_muhafiz": {
+  "dosya": "res://assets/models/g/kadro/biz_muhafiz.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine palace guard in 1453: a lamellar cuirass over a blue tunic, a red cloak, a rounded iron helmet with a mail aventail, leather boots",
+  "ucgen": 7424,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1765588
+ },
+ "ceneviz_asker": {
+  "dosya": "res://assets/models/g/kadro/ceneviz_asker.glb",
+  "rol": "asker",
+  "tarif": "a Genoese crossbowman defending Constantinople in 1453: a padded brigandine jacket in red and white, a wide-brimmed iron kettle hat, a bolt quiver at the belt, hose and boots",
+  "ucgen": 7456,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2075340
+ },
+ "venedik_denizci": {
+  "dosya": "res://assets/models/g/kadro/venedik_denizci.glb",
+  "rol": "sivil",
+  "tarif": "a Venetian sailor in 1453: a striped linen shirt, a red woollen cap, a short brown vest, rolled-up trousers, barefoot, weathered tanned face",
+  "ucgen": 7860,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2146700
+ },
+ "azap": {
+  "dosya": "res://assets/models/g/kadro/azap.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman azap irregular infantryman in 1453: a red felt cap wrapped with a thin white cloth, a short simple kaftan tucked into a sash, baggy trousers, soft leather boots, young eager face",
+  "ucgen": 7910,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2054436
+ },
+ "sipahi": {
+  "dosya": "res://assets/models/g/kadro/sipahi.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman sipahi cavalryman on foot in 1453: a pointed iron helmet with a mail aventail, a mail-and-plate armour shirt over a red kaftan, a round shield on the back, tall riding boots",
+  "ucgen": 8092,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2111760
+ },
+ "osmanli_isci": {
+  "dosya": "res://assets/models/g/kadro/osmanli_isci.glb",
+  "rol": "isci",
+  "tarif": "an Ottoman army labourer in 1453: a simple cloth wrapped around his head, a rough undyed linen shirt with rolled-up sleeves, a wide cloth sash, baggy trousers, sandals, dusty face",
+  "ucgen": 8050,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2660580
+ },
+ "dervis": {
+  "dosya": "res://assets/models/g/kadro/dervis.glb",
+  "rol": "sivil",
+  "tarif": "a wandering Ottoman dervish in 1453: a tall conical felt hat, a long patched wool cloak, a long beard, a begging bowl hanging at the belt, barefoot",
+  "ucgen": 7222,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2044568
+ },
+ "deveci": {
+  "dosya": "res://assets/models/g/kadro/deveci.glb",
+  "rol": "isci",
+  "tarif": "an Ottoman camel driver in 1453: a turban of striped cloth, a short brown kaftan, a wide sash, baggy trousers, leather boots, sun-tanned weathered face, big moustache",
+  "ucgen": 8128,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2324840
+ },
+ "biz_erkek": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek.glb",
+  "rol": "sivil",
+  "tarif": "an ordinary Byzantine townsman of Constantinople in 1453: a knee-length wool tunic in muted blue, a cloak pinned at the shoulder, a soft felt hat, trousers and leather shoes, short beard",
+  "ucgen": 7825,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2074780
+ },
+ "biz_kadin": {
+  "dosya": "res://assets/models/g/kadro/biz_kadin.glb",
+  "rol": "sivil",
+  "tarif": "an ordinary Byzantine townswoman of Constantinople in 1453: a long ochre wool dress, a white head veil wrapped around her hair and shoulders, a simple belt, leather shoes",
+  "ucgen": 7152,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1776116
+ },
+ "biz_papaz": {
+  "dosya": "res://assets/models/g/kadro/biz_papaz.glb",
+  "rol": "sivil",
+  "tarif": "an Orthodox Byzantine priest in 1453: a long black cassock, a tall black cylindrical priest's hat, a long grey beard, a wooden cross on a cord around the neck",
+  "ucgen": 7768,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1954100
+ },
+ "balikci": {
+  "dosya": "res://assets/models/g/kadro/balikci.glb",
+  "rol": "isci",
+  "tarif": "a Byzantine fisherman of Constantinople in 1453: a wide straw hat, a sleeveless linen tunic, rolled-up trousers, barefoot, a fishing net bag on the hip, sun-tanned skin",
+  "ucgen": 7339,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2640728
+ },
+ "edirneli_kadin": {
+  "dosya": "res://assets/models/g/kadro/edirneli_kadin.glb",
+  "rol": "sivil",
+  "tarif": "an Ottoman townswoman of Edirne in winter 1453: a long dark red wool coat (ferace), a white headscarf and a face veil pulled down to the chin, warm shawl, leather boots",
+  "ucgen": 7629,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2070948
+ },
+ "ece": {
+  "dosya": "res://assets/models/g/kadro/ece.glb",
+  "rol": "modern",
+  "tarif": "Ece, a young Turkish sales woman in 2026: wavy brown hair, bright smile, a navy blazer, a patterned scarf, trousers, a phone in her blazer pocket",
+  "ucgen": 7715,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2290976
+ },
+ "asker_yeniceri": {
+  "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
+  "rol": "asker",
+  "tarif": "yeniçeri (silahsız; yatağan R_Hand'e takılır: rot 90,0,0 kayma -0.4)",
+  "ucgen": 7503,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "cheer",
+   "fold_arms",
+   "scratch",
+   "victory_celebration",
+   "wait",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash",
+   "afraid",
+   "agree",
+   "angry_01",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 4669640
+ }
+}
