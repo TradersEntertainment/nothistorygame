@@ -118,3 +118,8 @@ CITYCHECK 31o v2 @(-1632, -363): sivil=19 devriye=1 evde=0 havada=0 suda=0 kopuk
 CITYCHECK 31o v2 @(-1706, -233): sivil=13 devriye=2 evde=0 havada=0 suda=0 kopuk=0 roller={ "child": 3, "porter": 4, "woman": 2, "man": 4 } µs=602 (en uzun kare 4706, 798 kare)
 CITYCHECK 31o v2: kare süresi (en kötü nokta ortalaması) 675 µs
 CITYCHECK PASS
+STREETCHECK PASS
+FOCUSCHECK PASS
+AUTOTEST PASS traversal checks=16
+SHARD 1/4 BITTI fail=0
+rc=0
