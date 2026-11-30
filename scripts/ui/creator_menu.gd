@@ -152,6 +152,8 @@ func _ready() -> void:
 	g = _section("kum", tr("UI_KUM_SECTION"), tr("UI_KUM_SECTION_SUB"), C_KUM)
 	_card(g, {"scene": "res://scenes/kum/asker_olcum.tscn", "setup": {}, "no": "K", "title": tr("UI_KUM_OLCUM"),
 		"sub": tr("UI_KUM_OLCUM_SUB"), "date": "", "cover": "res://assets/art/covers/kum_olcum.png", "color": C_KUM, "section": "kum"})
+	_card(g, {"scene": "res://scenes/kum/editor.tscn", "setup": {}, "no": "K", "title": tr("UI_KUM_ED_KART"),
+		"sub": tr("UI_KUM_ED_KART_SUB"), "date": "", "cover": "res://assets/art/covers/kum_editor.png", "color": C_KUM, "section": "kum"})
 	# Sekmeler: her bölümün başlığına kayar
 	for t: Array in [["act1", "UI_DEV_TAB_ACT1", C_ACT1], ["act2", "UI_DEV_TAB_ACT2", C_ACT2], ["siege_B", "UI_DEV_TAB_B", C_BYZ],
 			["siege_O", "UI_DEV_TAB_O", C_OTT], ["finale", "UI_DEV_TAB_FINALE", C_FIN], ["arena", "UI_MENU_ARENA", C_ARENA],

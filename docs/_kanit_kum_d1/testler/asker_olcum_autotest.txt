@@ -1,0 +1,1 @@
+AUTOTEST PASS chapter=kum_olcum 

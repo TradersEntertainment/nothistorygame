@@ -1,0 +1,32 @@
+{
+  "surum": 1,
+  "set": "ova",
+  "varliklar": [
+    {"kimlik": "v0001", "kayit": "cadir", "konum": [-24.000, 0.000, -14.000], "yaw": 0.000, "olcek": 1.000, "tohum": 11, "ayar": {"renk": "beyaz", "tur": "buyuk"}},
+    {"kimlik": "v0002", "kayit": "ev_sira", "konum": [-10.000, 0.000, -16.000], "yaw": 0.000, "olcek": 1.000, "tohum": 3, "ayar": {"kat": 2.000}},
+    {"kimlik": "v0003", "kayit": "ev_dukkan", "konum": [0.000, 0.000, -16.000], "yaw": 0.000, "olcek": 1.000, "tohum": 5, "ayar": {"kat": 1.000}},
+    {"kimlik": "v0004", "kayit": "ev_kule", "konum": [11.000, 0.000, -16.000], "yaw": 0.000, "olcek": 1.000, "tohum": 2, "ayar": {}},
+    {"kimlik": "v0005", "kayit": "ev_kulube", "konum": [21.000, 0.000, -15.000], "yaw": 345.000, "olcek": 1.000, "tohum": 1, "ayar": {}},
+    {"kimlik": "v0006", "kayit": "agac", "konum": [-17.500, 0.000, -3.000], "yaw": 30.000, "olcek": 1.000, "tohum": 0, "ayar": {"tur": "servi"}},
+    {"kimlik": "v0007", "kayit": "fici", "konum": [-9.000, 0.000, -4.000], "yaw": 0.000, "olcek": 1.000, "tohum": 0, "ayar": {}},
+    {"kimlik": "v0008", "kayit": "sandik", "konum": [-7.500, 0.000, -4.250], "yaw": 15.000, "olcek": 1.000, "tohum": 0, "ayar": {}},
+    {"kimlik": "v0009", "kayit": "tezgah", "konum": [-3.000, 0.000, -4.000], "yaw": 0.000, "olcek": 1.000, "tohum": 0, "ayar": {}},
+    {"kimlik": "v0010", "kayit": "el_arabasi", "konum": [2.500, 0.000, -3.500], "yaw": 330.000, "olcek": 1.000, "tohum": 0, "ayar": {}},
+    {"kimlik": "v0011", "kayit": "sancak", "konum": [6.000, 0.000, -4.000], "yaw": 0.000, "olcek": 1.250, "tohum": 0, "ayar": {"renk": "yesil"}},
+    {"kimlik": "v0012", "kayit": "at", "konum": [10.000, 0.000, -2.500], "yaw": 90.000, "olcek": 1.000, "tohum": 0, "ayar": {"don": "kir", "ortu": "kirmizi"}},
+    {"kimlik": "v0013", "kayit": "merdiven", "konum": [14.000, 0.000, -3.000], "yaw": 0.000, "olcek": 1.000, "tohum": 0, "ayar": {"boy": 6.000, "egim": 90.000}},
+    {"kimlik": "v0014", "kayit": "asker", "konum": [-1.000, 0.000, 3.500], "yaw": 180.000, "olcek": 1.000, "tohum": 2, "ayar": {"silah": "spear", "taraf": "osmanli"}},
+    {"kimlik": "v0015", "kayit": "top", "konum": [5.000, 0.000, 4.000], "yaw": 200.000, "olcek": 1.000, "tohum": 0, "ayar": {}}
+  ],
+  "noktalar": [
+    {"ad": "baslangic", "tur": "baslangic", "konum": [0.000, 0.000, 10.000], "yaw": 180.000},
+    {"ad": "pasa_yeri", "tur": "konusmaci", "konum": [-20.000, 0.000, -7.500], "yaw": 0.000},
+    {"ad": "sancak_bak", "tur": "bakis", "konum": [6.000, 1.500, -4.000], "yaw": 0.000},
+    {"ad": "asker_dogar", "tur": "dogma", "konum": [-6.000, 0.000, 6.000], "yaw": 90.000}
+  ],
+  "tetikler": [
+    {"ad": "kapi_onu", "konum": [0.000, 0.000, -9.000], "boyut": [4.000, 3.000, 3.000], "yaw": 0.000},
+    {"ad": "ordugah_girisi", "konum": [-22.000, 0.000, -6.000], "boyut": [6.000, 3.000, 2.500], "yaw": 15.000}
+  ],
+  "goc": {}
+}

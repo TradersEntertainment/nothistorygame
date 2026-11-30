@@ -108,47 +108,8 @@ func _birak() -> void:
 # --- Dünya ----------------------------------------------------------------------------------------------------------
 
 func _dunya() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("4f86c6")
-	sm.sky_horizon_color = Color("cfd6d8")
-	sm.ground_horizon_color = Color("a99f80")
-	sm.ground_bottom_color = Color("6e6650")
-	sky.sky_material = sm
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.85
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	_gunes = DirectionalLight3D.new()
-	_gunes.light_color = Color("ffe6bd")
-	_gunes.light_energy = 1.2
-	_gunes.rotation_degrees = Vector3(-46, -38, 0)
-	_gunes.shadow_enabled = true
-	_gunes.directional_shadow_max_distance = 160.0
-	add_child(_gunes)
-	# Ova: oyunun ortak zemin malzemesi (ordugâh yöresi); çarpışmalı (Unclip ve yere oturma buradan okur)
-	Zemin.yore("ordugah", self)
-	var g := StaticBody3D.new()
-	g.name = "Ova"
-	var gm := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(900, 900)
-	pm.subdivide_width = 24
-	pm.subdivide_depth = 24
-	gm.mesh = pm
-	gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	g.add_child(gm)
-	# Köşe rengi olmayan levhada gölgelendirici ipucu rengiyle çalışır (yoksa beyaz: kum/çakıl tonuna kaçıyordu)
-	Zemin.kutu_zemin(gm, Color("5f6e36"), "ordugah", {"cignenme": 0.25})
-	var cs := CollisionShape3D.new()
-	var ws := WorldBoundaryShape3D.new()
-	cs.shape = ws
-	g.add_child(cs)
-	add_child(g)
+	# Gök, güneş, 900 m "Ova" levhası ve ordugâh yöresi: ortak ova (scripts/kum/ova.gd; kum editörüyle aynı)
+	_gunes = KumOva.kur(self)["gunes"]
 	_cam = Camera3D.new()
 	_cam.fov = 58.0
 	_cam.far = 1200.0
