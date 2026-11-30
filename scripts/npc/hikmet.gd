@@ -90,6 +90,7 @@ func _ready() -> void:
 	rig = Rig.new(self, {"body": _body, "head": _head, "arm_l": _arm_l, "arm_r": _arm_r, "leg_l": _leg_l,
 		"leg_r": _kick_leg, "eyes": _eyes, "brows": brows, "arm_rest_z": 0.21,
 		"knee_l": knee_l, "knee_r": knee_r, "elbow_l": elbow_l, "elbow_r": elbow_r})
+	preload("res://scripts/npc/g_deri.gd").giydir(self, rig)      # G25: kadro modeli (modeli yoksa eski bebek)
 
 
 func _process(delta: float) -> void:

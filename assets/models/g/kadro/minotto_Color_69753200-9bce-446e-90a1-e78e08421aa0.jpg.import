@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cw62uwlyrot61"
+path="res://.godot/imported/minotto_Color_69753200-9bce-446e-90a1-e78e08421aa0.jpg-c1f575a85a3e404ae47687ecc830c741.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "ea14bd97bdbb015e8f2a9a3eca88643f"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/minotto_Color_69753200-9bce-446e-90a1-e78e08421aa0.jpg"
+dest_files=["res://.godot/imported/minotto_Color_69753200-9bce-446e-90a1-e78e08421aa0.jpg-c1f575a85a3e404ae47687ecc830c741.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

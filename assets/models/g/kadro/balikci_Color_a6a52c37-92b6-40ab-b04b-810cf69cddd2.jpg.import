@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dc1pjw5wpiti1"
+path="res://.godot/imported/balikci_Color_a6a52c37-92b6-40ab-b04b-810cf69cddd2.jpg-116286b15d7a70a22b9b94b976133b9d.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "977bb5e5bb63c7f0eeef147aa2fb181d"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/balikci_Color_a6a52c37-92b6-40ab-b04b-810cf69cddd2.jpg"
+dest_files=["res://.godot/imported/balikci_Color_a6a52c37-92b6-40ab-b04b-810cf69cddd2.jpg-116286b15d7a70a22b9b94b976133b9d.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
