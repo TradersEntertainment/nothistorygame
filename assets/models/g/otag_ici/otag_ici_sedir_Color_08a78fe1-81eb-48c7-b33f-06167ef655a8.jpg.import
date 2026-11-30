@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bxcvsw8c67yjg"
+path="res://.godot/imported/otag_ici_sedir_Color_08a78fe1-81eb-48c7-b33f-06167ef655a8.jpg-ddf550862fb83b915e12e27a68e05ebc.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "6be23257f38693b66c3b8f49df21aa12"
+}
+
+[deps]
+
+source_file="res://assets/models/g/otag_ici/otag_ici_sedir_Color_08a78fe1-81eb-48c7-b33f-06167ef655a8.jpg"
+dest_files=["res://.godot/imported/otag_ici_sedir_Color_08a78fe1-81eb-48c7-b33f-06167ef655a8.jpg-ddf550862fb83b915e12e27a68e05ebc.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

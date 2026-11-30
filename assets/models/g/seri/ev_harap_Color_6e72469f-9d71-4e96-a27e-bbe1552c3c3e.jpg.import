@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c5euni37yis8w"
+path="res://.godot/imported/ev_harap_Color_6e72469f-9d71-4e96-a27e-bbe1552c3c3e.jpg-2f40a58a18e7bc6f83ec1563526f63ad.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "d9cb4cc7eb3cf9515f978f415f08b3bc"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/ev_harap_Color_6e72469f-9d71-4e96-a27e-bbe1552c3c3e.jpg"
+dest_files=["res://.godot/imported/ev_harap_Color_6e72469f-9d71-4e96-a27e-bbe1552c3c3e.jpg-2f40a58a18e7bc6f83ec1563526f63ad.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

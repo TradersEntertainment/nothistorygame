@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://3jhug8brlddp"
+path="res://.godot/imported/ortu_kekik_calisi_Color_9fee7214-fc70-41aa-be7a-111356919769.jpg-96b567421f5788d46658ee9f8ffafdf1.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "67c4406736f9949c9cbd975110925379"
+}
+
+[deps]
+
+source_file="res://assets/models/g/ortu/ortu_kekik_calisi_Color_9fee7214-fc70-41aa-be7a-111356919769.jpg"
+dest_files=["res://.godot/imported/ortu_kekik_calisi_Color_9fee7214-fc70-41aa-be7a-111356919769.jpg-96b567421f5788d46658ee9f8ffafdf1.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

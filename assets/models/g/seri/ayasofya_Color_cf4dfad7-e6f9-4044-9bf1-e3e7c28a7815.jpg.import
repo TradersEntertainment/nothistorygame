@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dr1k4sxne1wwn"
+path="res://.godot/imported/ayasofya_Color_cf4dfad7-e6f9-4044-9bf1-e3e7c28a7815.jpg-47b086bfbde2af3ae682eab3d22e74ca.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "1373318c5b6614e7c1aea4c0b685c41a"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/ayasofya_Color_cf4dfad7-e6f9-4044-9bf1-e3e7c28a7815.jpg"
+dest_files=["res://.godot/imported/ayasofya_Color_cf4dfad7-e6f9-4044-9bf1-e3e7c28a7815.jpg-47b086bfbde2af3ae682eab3d22e74ca.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

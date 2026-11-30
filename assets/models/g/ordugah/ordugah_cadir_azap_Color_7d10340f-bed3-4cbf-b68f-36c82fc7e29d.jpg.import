@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://d1ql2ay4coi7x"
+path="res://.godot/imported/ordugah_cadir_azap_Color_7d10340f-bed3-4cbf-b68f-36c82fc7e29d.jpg-789956b22a1c0c0b23a8343819b5b12e.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "38ae57b8c435e47dedb1eaf714756915"
+}
+
+[deps]
+
+source_file="res://assets/models/g/ordugah/ordugah_cadir_azap_Color_7d10340f-bed3-4cbf-b68f-36c82fc7e29d.jpg"
+dest_files=["res://.godot/imported/ordugah_cadir_azap_Color_7d10340f-bed3-4cbf-b68f-36c82fc7e29d.jpg-789956b22a1c0c0b23a8343819b5b12e.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

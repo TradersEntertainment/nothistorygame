@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://hkne4cp75w5w"
+path="res://.godot/imported/munzevi_kulesi_Color_2d8060a2-1a0e-4e8d-9115-f9067bdf6a71.jpg-829471dba2e95ecb04429112f473da9a.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "af676feb9c4054b23e01a36a24c79dd9"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/munzevi_kulesi_Color_2d8060a2-1a0e-4e8d-9115-f9067bdf6a71.jpg"
+dest_files=["res://.godot/imported/munzevi_kulesi_Color_2d8060a2-1a0e-4e8d-9115-f9067bdf6a71.jpg-829471dba2e95ecb04429112f473da9a.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

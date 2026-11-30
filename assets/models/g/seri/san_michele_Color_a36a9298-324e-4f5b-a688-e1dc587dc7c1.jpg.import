@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://br5nvh05fnwff"
+path="res://.godot/imported/san_michele_Color_a36a9298-324e-4f5b-a688-e1dc587dc7c1.jpg-f63de92a1e66e673595a4c5709e15752.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "36dfefb787b3ced0040f840c4300bdd7"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/san_michele_Color_a36a9298-324e-4f5b-a688-e1dc587dc7c1.jpg"
+dest_files=["res://.godot/imported/san_michele_Color_a36a9298-324e-4f5b-a688-e1dc587dc7c1.jpg-f63de92a1e66e673595a4c5709e15752.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

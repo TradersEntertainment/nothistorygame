@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://do5r4k64iblll"
+path="res://.godot/imported/ortu_yabani_gul_Color_d3b003ba-b588-49d1-bdc3-7e675760b37f.jpg-b9443049d073070fa8f47da51e927f79.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "938c5ee6b5d3fe835558699197fa3ce4"
+}
+
+[deps]
+
+source_file="res://assets/models/g/ortu/ortu_yabani_gul_Color_d3b003ba-b588-49d1-bdc3-7e675760b37f.jpg"
+dest_files=["res://.godot/imported/ortu_yabani_gul_Color_d3b003ba-b588-49d1-bdc3-7e675760b37f.jpg-b9443049d073070fa8f47da51e927f79.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

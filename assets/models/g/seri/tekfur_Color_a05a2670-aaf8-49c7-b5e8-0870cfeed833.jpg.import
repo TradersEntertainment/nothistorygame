@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c7e48dihk4nh2"
+path="res://.godot/imported/tekfur_Color_a05a2670-aaf8-49c7-b5e8-0870cfeed833.jpg-02a0cdc3e59e1148d63eb1e5eb0836fc.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "7cda748337d0bd5a4e4834f80ef982db"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/tekfur_Color_a05a2670-aaf8-49c7-b5e8-0870cfeed833.jpg"
+dest_files=["res://.godot/imported/tekfur_Color_a05a2670-aaf8-49c7-b5e8-0870cfeed833.jpg-02a0cdc3e59e1148d63eb1e5eb0836fc.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

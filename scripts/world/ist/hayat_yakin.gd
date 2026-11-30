@@ -244,6 +244,38 @@ func _kur_ag() -> void:
 		if not _hh.has(hk):
 			_hh[hk] = []
 		(_hh[hk] as Array).append(hi)
+	_kapali_kur()
+
+
+## Yol parçası g → g+1 (aynı sokak) ev hücresinden ya da ev ayak izinden geçiyorsa kapalı: yürüyen (insan, köpek, eşek) bu
+## parçaya girmez, sokak sonundaymış gibi döner ya da kavşaktan sapar. 0.99.132 tam paketi: CITYCHECK 24 "evde=1"; 24'ün
+## ağında 19 690 noktanın 17'si ve 32 parça ev hücresinden geçiyordu; yürüyen oradan geçerken evin içinde görünüyordu
+## (_off_step yolun kendisi geçersizse 2 sn'ye kadar yolda tutar).
+var _Pkap := PackedByteArray()      # 0 bilinmiyor, 1 açık, 2 kapalı (ilk sorulduğunda ölçülür: kurulumda 1,3 sn sürüyordu)
+
+func _kapali_kur() -> void:
+	_Pkap.resize(_P.size())
+	_Pkap.fill(0)
+
+
+## s sokağında i'den i + d'ye giden parça yürünemez mi (sokağın dışı da yürünemez)
+func _parca_kapali(s: int, i: int, d: int) -> bool:
+	var j := i + d
+	if j < 0 or j >= _sn[s]:
+		return true
+	var g := _s0[s] + mini(i, j)
+	if _Pkap[g] == 0:
+		_Pkap[g] = 1
+		var p := _P[g]
+		var q := _P[g + 1]
+		var m := maxi(1, int(ceil(p.distance_to(q))))
+		for k in m + 1:
+			var r := p.lerp(q, float(k) / m)
+			var c := sokak.cell(r.x, r.y)
+			if c == 2 or c == 3 or c == 4 or _in_house(r.x, r.y, 0.0):
+				_Pkap[g] = 2
+				break
+	return _Pkap[g] == 2
 
 
 ## Gerçek ev ayak izi (ızgaradan ince): m payıyla nokta evin içinde mi
@@ -864,7 +896,7 @@ func _spawn_walker(g: int, ref: Agent) -> Agent:
 	ag.d = 1 if (_rng.randf() < 0.5 or i == 0) and i < _sn[s] - 1 else -1
 	if ref != null and ref.s == s:
 		ag.d = ref.d
-	if i + ag.d < 0 or i + ag.d >= _sn[s]:
+	if _parca_kapali(s, i, ag.d):
 		return null
 	var nxt := _P[_s0[s] + i + ag.d]
 	ag.base = _P[g].lerp(nxt, _rng.randf() * 0.85)          # aynı noktaya dizilmesinler
@@ -1227,7 +1259,7 @@ func _spawn_animal() -> bool:
 			h.s = s
 			h.i = i
 			h.d = 1 if (_rng.randf() < 0.5 or i == 0) and i < _sn[s] - 1 else -1
-			if i + h.d < 0 or i + h.d >= _sn[s]:
+			if _parca_kapali(s, i, h.d):
 				return false
 			h.mode = "walk"
 			h.base = pt
@@ -1565,8 +1597,7 @@ func _off_step(ag: Agent, delta: float) -> void:
 ## Bir noktaya varıldı (ag.i yeni nokta). false: yürüme bitti (havuza dön)
 func _arrive(ag: Agent) -> bool:
 	var s := ag.s
-	var nxt := ag.i + ag.d
-	var at_end := nxt < 0 or nxt >= _sn[s]
+	var at_end := _parca_kapali(s, ag.i, ag.d)
 	var try_j := at_end or _rng.randf() < 0.3
 	if try_j:
 		var cs := _cands(ag.base, 4.5)
@@ -1583,7 +1614,7 @@ func _arrive(ag: Agent) -> bool:
 			var bd := -1.0
 			for dd in [-1, 1]:
 				var k: int = j + dd
-				if k < 0 or k >= _sn[t]:
+				if _parca_kapali(t, j, dd):
 					continue
 				var dist := _P[_s0[t] + k].distance_to(ag.prev)
 				if dist > bd:
@@ -1598,7 +1629,7 @@ func _arrive(ag: Agent) -> bool:
 		if at_end:
 			ag.d = -ag.d
 			ag.wait = 0.5
-			if ag.i + ag.d < 0 or ag.i + ag.d >= _sn[s]:
+			if _parca_kapali(s, ag.i, ag.d):
 				return false
 	return true
 

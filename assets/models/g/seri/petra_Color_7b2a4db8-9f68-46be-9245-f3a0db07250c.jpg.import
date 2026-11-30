@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b6gidbpp7f8qf"
+path="res://.godot/imported/petra_Color_7b2a4db8-9f68-46be-9245-f3a0db07250c.jpg-21d886adf7b2374acea170bb41f997ec.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "0f9813e80468814bb6fb41b2d291a86b"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/petra_Color_7b2a4db8-9f68-46be-9245-f3a0db07250c.jpg"
+dest_files=["res://.godot/imported/petra_Color_7b2a4db8-9f68-46be-9245-f3a0db07250c.jpg-21d886adf7b2374acea170bb41f997ec.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b03f52po6t33o"
+path="res://.godot/imported/ortu_cali_1_Color_a19fa456-b1bb-4d42-b696-cfe12061f597.jpg-65dc3b7cd576064c355d6354744364e0.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "adb2614ed8298bddb67c9cfc8a895fc8"
+}
+
+[deps]
+
+source_file="res://assets/models/g/ortu/ortu_cali_1_Color_a19fa456-b1bb-4d42-b696-cfe12061f597.jpg"
+dest_files=["res://.godot/imported/ortu_cali_1_Color_a19fa456-b1bb-4d42-b696-cfe12061f597.jpg-65dc3b7cd576064c355d6354744364e0.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

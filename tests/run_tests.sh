@@ -206,6 +206,19 @@ if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; th
   echo "$out" | grep -q "AUTOTEST PASS" || fail=1
   echo "$out" | grep -q "SCRIPT ERROR" && fail=1
 fi
+# Kum Havuzu D1: katalog (15 varlık tek tek: havada/gömük, çarpışma uyumu, karma), .kum v1 gidiş-dönüş (altın belge bayt
+# bayt, 200 rastgele varlık, KUMREF), editör --autotest (koy/taşı/döndür/sil/geri al/kaydet/yükle/karma). Tek parçada (1).
+# tests/_kum betikleri parse_check'in dışında: SCRIPT ERROR / Parse Error burada aranır. Kasıtlı KUMREF hataları beklenir.
+if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "1" ]; }; then
+  for t in "tests/_kum/katalog_denetim.tscn:KUMKATALOG:" "tests/_kum/belge_gidisdonus.tscn:KUMBELGE:" \
+      "scenes/kum/editor.tscn:AUTOTEST:--autotest"; do
+    k_sahne=${t%%:*}; k_kalan=${t#*:}; k_satir=${k_kalan%%:*}; k_arg=${k_kalan#*:}
+    out=$(IST_ONBELLEK=yok timeout 240 "$GODOT" --headless --path . "res://$k_sahne" -- $k_arg 2>&1)
+    echo "$out" | grep -E "^$k_satir (PASS|FAIL)|^KUMEDITOR (PASS|FAIL)|SCRIPT ERROR|Parse Error"
+    echo "$out" | grep -q "^$k_satir PASS" || fail=1
+    echo "$out" | grep -qE "SCRIPT ERROR|Parse Error" && fail=1
+  done
+fi
 # Vuruş hissi (Fx): donma ve ağır çekim zaman ölçeğini tabana (3× test hızı dahil) geri döndürür
 out=$(timeout 60 "$GODOT" --headless --path . res://tests/fx_check.tscn 2>&1)
 echo "$out" | grep -E "FXCHECK|SCRIPT ERROR|Parse Error"

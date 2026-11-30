@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bxneya0jco1ud"
+path="res://.godot/imported/lips_Color_923a7d43-842e-4e7d-9cab-47172fb5623c.jpg-5cc4a38b868421853585a6a69ba55ccd.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "01ceead790b9b6a1a6674b9e4d0c85a8"
+}
+
+[deps]
+
+source_file="res://assets/models/g/seri/lips_Color_923a7d43-842e-4e7d-9cab-47172fb5623c.jpg"
+dest_files=["res://.godot/imported/lips_Color_923a7d43-842e-4e7d-9cab-47172fb5623c.jpg-5cc4a38b868421853585a6a69ba55ccd.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

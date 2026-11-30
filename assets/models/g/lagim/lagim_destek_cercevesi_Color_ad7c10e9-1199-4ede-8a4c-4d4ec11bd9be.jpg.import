@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cxi4p4n3cvmkk"
+path="res://.godot/imported/lagim_destek_cercevesi_Color_ad7c10e9-1199-4ede-8a4c-4d4ec11bd9be.jpg-330bfc566587e50e38b4f221cb933187.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "538133571a71d0008a3c67fb6c530d98"
+}
+
+[deps]
+
+source_file="res://assets/models/g/lagim/lagim_destek_cercevesi_Color_ad7c10e9-1199-4ede-8a4c-4d4ec11bd9be.jpg"
+dest_files=["res://.godot/imported/lagim_destek_cercevesi_Color_ad7c10e9-1199-4ede-8a4c-4d4ec11bd9be.jpg-330bfc566587e50e38b4f221cb933187.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

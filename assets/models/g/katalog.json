@@ -1,0 +1,4722 @@
+{
+ "ambar": {
+  "dosya": "res://assets/models/g/seri/ambar.glb",
+  "kategori": "seri",
+  "ucgen": 1484,
+  "kutu_min": [
+   -0.4091796875,
+   -0.4990234375,
+   -0.4619140625
+  ],
+  "kutu_max": [
+   0.4091796875,
+   0.4990234375,
+   0.4619140625
+  ],
+  "bayt": 235612,
+  "istem": "wooden granary barn on stone foundations with a tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "andreas": {
+  "dosya": "res://assets/models/g/seri/andreas.glb",
+  "kategori": "seri",
+  "ucgen": 2640,
+  "kutu_min": [
+   -0.4384765625,
+   -0.4990234375,
+   -0.3388671875
+  ],
+  "kutu_max": [
+   0.4384765625,
+   0.4990234375,
+   0.3388671875
+  ],
+  "bayt": 205456,
+  "istem": "Saint Andrew in Krisei church, Constantinople, small Byzantine brick church with a dome and a portico, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "anemodoulion": {
+  "dosya": "res://assets/models/g/seri/anemodoulion.glb",
+  "kategori": "seri",
+  "ucgen": 2805,
+  "kutu_min": [
+   -0.2216796875,
+   -0.4990234375,
+   -0.2197265625
+  ],
+  "kutu_max": [
+   0.2216796875,
+   0.4990234375,
+   0.2197265625
+  ],
+  "bayt": 342840,
+  "istem": "Anemodoulion, Byzantine wind-vane monument in Constantinople: tall bronze pyramid on four columns with reliefs and a wind vane on top, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arkadius": {
+  "dosya": "res://assets/models/g/seri/arkadius.glb",
+  "kategori": "seri",
+  "ucgen": 1834,
+  "kutu_min": [
+   -0.0849609375,
+   -0.4990234375,
+   -0.0830078125
+  ],
+  "kutu_max": [
+   0.0849609375,
+   0.4990234375,
+   0.0830078125
+  ],
+  "bayt": 319664,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "arsiv_belge_sandigi": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_belge_sandigi.glb",
+  "kategori": "arsiv",
+  "ucgen": 869,
+  "kutu_min": [
+   -0.4013671875,
+   -0.4501953125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4013671875,
+   0.4501953125,
+   0.4990234375
+  ],
+  "bayt": 170188,
+  "istem": "iron-bound wooden archive chest, lid open, documents inside (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_harita_masasi": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_harita_masasi.glb",
+  "kategori": "arsiv",
+  "ucgen": 1325,
+  "kutu_min": [
+   -0.3720703125,
+   -0.2216796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3720703125,
+   0.2216796875,
+   0.4990234375
+  ],
+  "bayt": 206620,
+  "istem": "large table with an unrolled parchment map of Constantinople and weights (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_ikona": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_ikona.glb",
+  "kategori": "arsiv",
+  "ucgen": 850,
+  "kutu_min": [
+   -0.1240234375,
+   -0.4970703125,
+   -0.1962890625
+  ],
+  "kutu_max": [
+   0.1162109375,
+   0.4970703125,
+   0.1962890625
+  ],
+  "bayt": 214308,
+  "istem": "Byzantine icon of a saint on a wooden panel with gold background, standing on a small stand (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_kodeks_yigini": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_kodeks_yigini.glb",
+  "kategori": "arsiv",
+  "ucgen": 881,
+  "kutu_min": [
+   -0.4677734375,
+   -0.4541015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4677734375,
+   0.4541015625,
+   0.4990234375
+  ],
+  "bayt": 163556,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "arsiv_kursu": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_kursu.glb",
+  "kategori": "arsiv",
+  "ucgen": 920,
+  "kutu_min": [
+   -0.2919921875,
+   -0.4990234375,
+   -0.2998046875
+  ],
+  "kutu_max": [
+   0.2919921875,
+   0.4990234375,
+   0.2998046875
+  ],
+  "bayt": 152196,
+  "istem": "carved wooden lectern holding an open illuminated manuscript (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_muhur_presi": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_muhur_presi.glb",
+  "kategori": "arsiv",
+  "ucgen": 1068,
+  "kutu_min": [
+   -0.2431640625,
+   -0.4990234375,
+   -0.4248046875
+  ],
+  "kutu_max": [
+   0.2431640625,
+   0.4990234375,
+   0.4248046875
+  ],
+  "bayt": 194444,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "arsiv_raf_tomarlar": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_raf_tomarlar.glb",
+  "kategori": "arsiv",
+  "ucgen": 2008,
+  "kutu_min": [
+   -0.1435546875,
+   -0.4990234375,
+   -0.3076171875
+  ],
+  "kutu_max": [
+   0.1435546875,
+   0.4990234375,
+   0.3076171875
+  ],
+  "bayt": 296096,
+  "istem": "tall wooden shelves full of rolled parchment scrolls in cubby holes (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_samdan": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_samdan.glb",
+  "kategori": "arsiv",
+  "ucgen": 974,
+  "kutu_min": [
+   -0.1591796875,
+   -0.4990234375,
+   -0.1591796875
+  ],
+  "kutu_max": [
+   0.1591796875,
+   0.4990234375,
+   0.1591796875
+  ],
+  "bayt": 133644,
+  "istem": "tall bronze candlestand with burning candles (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_tavan_kandili": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_tavan_kandili.glb",
+  "kategori": "arsiv",
+  "ucgen": 1123,
+  "kutu_min": [
+   -0.3916015625,
+   -0.4990234375,
+   -0.4423828125
+  ],
+  "kutu_max": [
+   0.3916015625,
+   0.4990234375,
+   0.4423828125
+  ],
+  "bayt": 204756,
+  "istem": "hanging bronze polycandelon oil lamp chandelier (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "arsiv_tomar_sepeti": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_tomar_sepeti.glb",
+  "kategori": "arsiv",
+  "ucgen": 1037,
+  "kutu_min": [
+   -0.3935546875,
+   -0.4853515625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3935546875,
+   0.4853515625,
+   0.4990234375
+  ],
+  "bayt": 217380,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "arsiv_yazi_masasi": {
+  "dosya": "res://assets/models/g/arsiv/arsiv_yazi_masasi.glb",
+  "kategori": "arsiv",
+  "ucgen": 1718,
+  "kutu_min": [
+   -0.3447265625,
+   -0.4990234375,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.3447265625,
+   0.4990234375,
+   0.3896484375
+  ],
+  "bayt": 225832,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "at_sipahi": {
+  "dosya": "res://assets/models/g/hayvan/at_sipahi.glb",
+  "kategori": "hayvan",
+  "ucgen": 7561,
+  "kutu_min": [
+   -0.1787109375,
+   -5.960464477539063e-08,
+   -0.49902382493019104
+  ],
+  "kutu_max": [
+   0.1787109375,
+   0.8574219942092896,
+   0.4990237355232239
+  ],
+  "bayt": 831764,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "at_sultan": {
+  "dosya": "res://assets/models/g/hayvan/at_sultan.glb",
+  "kategori": "hayvan",
+  "ucgen": 8528,
+  "kutu_min": [
+   -0.15820318460464478,
+   -2.086162567138672e-07,
+   -0.4990233778953552
+  ],
+  "kutu_max": [
+   0.15820319950580597,
+   0.8339846134185791,
+   0.4990236163139343
+  ],
+  "bayt": 1010680,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "at_yuk": {
+  "dosya": "res://assets/models/g/hayvan/at_yuk.glb",
+  "kategori": "hayvan",
+  "ucgen": 7166,
+  "kutu_min": [
+   -0.29394522309303284,
+   1.4901161193847656e-07,
+   -0.4980465769767761
+  ],
+  "kutu_max": [
+   0.2939452826976776,
+   0.7832030057907104,
+   0.4980470538139343
+  ],
+  "bayt": 896424,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "augustaion_sutun": {
+  "dosya": "res://assets/models/g/seri/augustaion_sutun.glb",
+  "kategori": "seri",
+  "ucgen": 2513,
+  "kutu_min": [
+   -0.1005859375,
+   -0.4990234375,
+   -0.0927734375
+  ],
+  "kutu_max": [
+   0.1005859375,
+   0.4990234375,
+   0.0927734375
+  ],
+  "bayt": 301744,
+  "istem": "Column of Justinian in the Augustaion, Constantinople, tall bronze-clad column with an equestrian bronze statue of emperor Justinian holding an orb on top, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "aya_irini": {
+  "dosya": "res://assets/models/g/seri/aya_irini.glb",
+  "kategori": "seri",
+  "ucgen": 2656,
+  "kutu_min": [
+   -0.4072265625,
+   -0.4990234375,
+   -0.3916015625
+  ],
+  "kutu_max": [
+   0.4072265625,
+   0.4990234375,
+   0.3916015625
+  ],
+  "bayt": 324184,
+  "istem": "Hagia Eirene church, Constantinople, Byzantine brick basilica with a central dome on a tall drum and a lower second dome, arched windows, red brick and stone bands, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ayasofya": {
+  "dosya": "res://assets/models/g/seri/ayasofya.glb",
+  "kategori": "seri",
+  "ucgen": 6534,
+  "kutu_min": [
+   -0.4873046875,
+   -0.2763671875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4873046875,
+   0.2763671875,
+   0.4990234375
+  ],
+  "bayt": 553556,
+  "istem": "cizimden (1453, minaresiz)",
+  "durum": "onayli"
+ },
+ "ayazma": {
+  "dosya": "res://assets/models/g/seri/ayazma.glb",
+  "kategori": "seri",
+  "ucgen": 2090,
+  "kutu_min": [
+   -0.4365234375,
+   -0.4990234375,
+   -0.4091796875
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.4091796875
+  ],
+  "bayt": 291720,
+  "istem": "small Byzantine holy spring shrine (ayazma), vaulted stone chamber with steps down to the water and a cross on top, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "badem": {
+  "dosya": "res://assets/models/g/seri/badem.glb",
+  "kategori": "seri",
+  "ucgen": 1595,
+  "kutu_min": [
+   -0.3955078125,
+   -0.4951171875,
+   -0.4755859375
+  ],
+  "kutu_max": [
+   0.3955078125,
+   0.4912109375,
+   0.4755859375
+  ],
+  "bayt": 295512,
+  "istem": "almond tree in white bloom, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "barut_fici": {
+  "dosya": "res://assets/models/g/seri/barut_fici.glb",
+  "kategori": "seri",
+  "ucgen": 1112,
+  "kutu_min": [
+   -0.4326171875,
+   -0.4951171875,
+   -0.4775390625
+  ],
+  "kutu_max": [
+   0.4326171875,
+   0.4990234375,
+   0.4775390625
+  ],
+  "bayt": 204564,
+  "istem": "wooden gunpowder barrels stacked with a small wooden crate, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "bazilika": {
+  "dosya": "res://assets/models/g/seri/bazilika.glb",
+  "kategori": "seri",
+  "ucgen": 3096,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4052734375,
+   -0.4716796875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4052734375,
+   0.4716796875
+  ],
+  "bayt": 364520,
+  "istem": "early Byzantine three-aisled basilica with a timber gable roof and clerestory windows, stone and brick, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "blakhernai_kilise": {
+  "dosya": "res://assets/models/g/seri/blakhernai_kilise.glb",
+  "kategori": "seri",
+  "ucgen": 2900,
+  "kutu_min": [
+   -0.3642578125,
+   -0.3466796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3642578125,
+   0.3466796875,
+   0.4990234375
+  ],
+  "bayt": 349464,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "bukoleon": {
+  "dosya": "res://assets/models/g/seri/bukoleon.glb",
+  "kategori": "seri",
+  "ucgen": 4082,
+  "kutu_min": [
+   -0.2255859375,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2236328125,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 451804,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_arsiv_rafi": {
+  "dosya": "res://assets/models/g/buro/buro_arsiv_rafi.glb",
+  "kategori": "buro",
+  "ucgen": 1666,
+  "kutu_min": [
+   -0.1279296875,
+   -0.4990234375,
+   -0.3037109375
+  ],
+  "kutu_max": [
+   0.1279296875,
+   0.4990234375,
+   0.3037109375
+  ],
+  "bayt": 232196,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_bekleme_sirasi": {
+  "dosya": "res://assets/models/g/buro/buro_bekleme_sirasi.glb",
+  "kategori": "buro",
+  "ucgen": 1438,
+  "kutu_min": [
+   -0.3544921875,
+   -0.2646484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3544921875,
+   0.2646484375,
+   0.4990234375
+  ],
+  "bayt": 217980,
+  "istem": "row of connected retro waiting room chairs (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_daktilo": {
+  "dosya": "res://assets/models/g/buro/buro_daktilo.glb",
+  "kategori": "buro",
+  "ucgen": 1247,
+  "kutu_min": [
+   -0.4248046875,
+   -0.4990234375,
+   -0.4482421875
+  ],
+  "kutu_max": [
+   0.4248046875,
+   0.4990234375,
+   0.4482421875
+  ],
+  "bayt": 183388,
+  "istem": "old mechanical typewriter on a small metal table (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_dosya_dolabi": {
+  "dosya": "res://assets/models/g/buro/buro_dosya_dolabi.glb",
+  "kategori": "buro",
+  "ucgen": 1167,
+  "kutu_min": [
+   -0.4111328125,
+   -0.4990234375,
+   -0.1884765625
+  ],
+  "kutu_max": [
+   0.4111328125,
+   0.4990234375,
+   0.1884765625
+  ],
+  "bayt": 156532,
+  "istem": "tall grey metal filing cabinet with drawers, some open with folders (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_duvar_saatleri": {
+  "dosya": "res://assets/models/g/buro/buro_duvar_saatleri.glb",
+  "kategori": "buro",
+  "ucgen": 1597,
+  "kutu_min": [
+   -0.0947265625,
+   -0.4970703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0947265625,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 264356,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_evrak_yigini": {
+  "dosya": "res://assets/models/g/buro/buro_evrak_yigini.glb",
+  "kategori": "buro",
+  "ucgen": 1225,
+  "kutu_min": [
+   -0.3583984375,
+   -0.4599609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3583984375,
+   0.4599609375,
+   0.4990234375
+  ],
+  "bayt": 272156,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_gise": {
+  "dosya": "res://assets/models/g/buro/buro_gise.glb",
+  "kategori": "buro",
+  "ucgen": 2564,
+  "kutu_min": [
+   -0.2314453125,
+   -0.4990234375,
+   -0.3330078125
+  ],
+  "kutu_max": [
+   0.2314453125,
+   0.4990234375,
+   0.3330078125
+  ],
+  "bayt": 247352,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_kartotek": {
+  "dosya": "res://assets/models/g/buro/buro_kartotek.glb",
+  "kategori": "buro",
+  "ucgen": 1311,
+  "kutu_min": [
+   -0.3212890625,
+   -0.4990234375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.3212890625,
+   0.4990234375,
+   0.4326171875
+  ],
+  "bayt": 185796,
+  "istem": "wooden card index cabinet with many small drawers (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_memur_masasi": {
+  "dosya": "res://assets/models/g/buro/buro_memur_masasi.glb",
+  "kategori": "buro",
+  "ucgen": 2006,
+  "kutu_min": [
+   -0.3134765625,
+   -0.4599609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3134765625,
+   0.4599609375,
+   0.4990234375
+  ],
+  "bayt": 256256,
+  "istem": "1960s government clerk desk with stamps, papers, a desk lamp and a rotary phone (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_pnomatik_tup": {
+  "dosya": "res://assets/models/g/buro/buro_pnomatik_tup.glb",
+  "kategori": "buro",
+  "ucgen": 1936,
+  "kutu_min": [
+   -0.2216796875,
+   -0.4990234375,
+   -0.2841796875
+  ],
+  "kutu_max": [
+   0.2216796875,
+   0.4990234375,
+   0.2841796875
+  ],
+  "bayt": 275240,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_saksi": {
+  "dosya": "res://assets/models/g/buro/buro_saksi.glb",
+  "kategori": "buro",
+  "ucgen": 802,
+  "kutu_min": [
+   -0.3525390625,
+   -0.4990234375,
+   -0.4130859375
+  ],
+  "kutu_max": [
+   0.3525390625,
+   0.4990234375,
+   0.4130859375
+  ],
+  "bayt": 179812,
+  "istem": "potted rubber plant in a ceramic pot (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_semaver": {
+  "dosya": "res://assets/models/g/buro/buro_semaver.glb",
+  "kategori": "buro",
+  "ucgen": 1159,
+  "kutu_min": [
+   -0.2646484375,
+   -0.4990234375,
+   -0.3779296875
+  ],
+  "kutu_max": [
+   0.2646484375,
+   0.4990234375,
+   0.3779296875
+  ],
+  "bayt": 225924,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_sira_makinesi": {
+  "dosya": "res://assets/models/g/buro/buro_sira_makinesi.glb",
+  "kategori": "buro",
+  "ucgen": 1186,
+  "kutu_min": [
+   -0.2275390625,
+   -0.4990234375,
+   -0.2021484375
+  ],
+  "kutu_max": [
+   0.2275390625,
+   0.4990234375,
+   0.2021484375
+  ],
+  "bayt": 168044,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_su_sebili": {
+  "dosya": "res://assets/models/g/buro/buro_su_sebili.glb",
+  "kategori": "buro",
+  "ucgen": 1242,
+  "kutu_min": [
+   -0.1728515625,
+   -0.4990234375,
+   -0.2138671875
+  ],
+  "kutu_max": [
+   0.1728515625,
+   0.4990234375,
+   0.2294921875
+  ],
+  "bayt": 223028,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_vantilator": {
+  "dosya": "res://assets/models/g/buro/buro_vantilator.glb",
+  "kategori": "buro",
+  "ucgen": 1070,
+  "kutu_min": [
+   -0.2822265625,
+   -0.4990234375,
+   -0.2919921875
+  ],
+  "kutu_max": [
+   0.2822265625,
+   0.4990234375,
+   0.2919921875
+  ],
+  "bayt": 218684,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_zaman_kapisi": {
+  "dosya": "res://assets/models/g/buro/buro_zaman_kapisi.glb",
+  "kategori": "buro",
+  "ucgen": 3393,
+  "kutu_min": [
+   -0.1689453125,
+   -0.4990234375,
+   -0.3095703125
+  ],
+  "kutu_max": [
+   0.1689453125,
+   0.4990234375,
+   0.3095703125
+  ],
+  "bayt": 420644,
+  "istem": "cizimden",
+  "durum": "zayif",
+  "not": "çerçeve iyi; ortadaki girdap 3B'de delikli: oyunda girdap ayrı ışık/shader düzlemiyle"
+ },
+ "cadir_can": {
+  "dosya": "res://assets/models/g/seri/cadir_can.glb",
+  "kategori": "seri",
+  "ucgen": 1487,
+  "kutu_min": [
+   -0.4873046875,
+   -0.3642578125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4873046875,
+   0.3642578125,
+   0.4990234375
+  ],
+  "bayt": 208164,
+  "istem": "Ottoman soldiers' bell tent, round conical off-white canvas tent with a red band at the top, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "cadir_koni": {
+  "dosya": "res://assets/models/g/seri/cadir_koni.glb",
+  "kategori": "seri",
+  "ucgen": 1195,
+  "kutu_min": [
+   -0.4638671875,
+   -0.4423828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4638671875,
+   0.4423828125,
+   0.4990234375
+  ],
+  "bayt": 184220,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "cadir_subay": {
+  "dosya": "res://assets/models/g/ordugah_ornek/cadir_subay.glb",
+  "kategori": "ordugah_ornek",
+  "ucgen": 1896,
+  "kutu_min": [
+   -0.4267578125,
+   -0.4267578125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4267578125,
+   0.4267578125,
+   0.4990234375
+  ],
+  "bayt": 266512,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ceneviz_evi": {
+  "dosya": "res://assets/models/g/seri/ceneviz_evi.glb",
+  "kategori": "seri",
+  "ucgen": 1744,
+  "kutu_min": [
+   -0.4501953125,
+   -0.4990234375,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4501953125,
+   0.4990234375,
+   0.4208984375
+  ],
+  "bayt": 264200,
+  "istem": "Genoese stone and timber merchant house in Galata, 15th century, stone ground floor with shop arches and a timber upper floor, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "cesme": {
+  "dosya": "res://assets/models/g/seri/cesme.glb",
+  "kategori": "seri",
+  "ucgen": 1320,
+  "kutu_min": [
+   -0.2099609375,
+   -0.4990234375,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.2099609375,
+   0.4990234375,
+   0.3896484375
+  ],
+  "bayt": 245660,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "cinar": {
+  "dosya": "res://assets/models/g/seri/cinar.glb",
+  "kategori": "seri",
+  "ucgen": 1700,
+  "kutu_min": [
+   -0.4111328125,
+   -0.4931640625,
+   -0.4970703125
+  ],
+  "kutu_max": [
+   0.4111328125,
+   0.4931640625,
+   0.4970703125
+  ],
+  "bayt": 275960,
+  "istem": "large old plane tree with a wide crown, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "defne": {
+  "dosya": "res://assets/models/g/seri/defne.glb",
+  "kategori": "seri",
+  "ucgen": 1085,
+  "kutu_min": [
+   -0.4189453125,
+   -0.4990234375,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.4189453125,
+   0.4912109375,
+   0.4931640625
+  ],
+  "bayt": 245236,
+  "istem": "bay laurel tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "degirmen": {
+  "dosya": "res://assets/models/g/seri/degirmen.glb",
+  "kategori": "seri",
+  "ucgen": 2404,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4482421875,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4482421875,
+   0.4208984375
+  ],
+  "bayt": 317936,
+  "istem": "small medieval stone water mill with a wooden water wheel and a tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "demirci": {
+  "dosya": "res://assets/models/g/seri/demirci.glb",
+  "kategori": "seri",
+  "ucgen": 2005,
+  "kutu_min": [
+   -0.3330078125,
+   -0.4130859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3330078125,
+   0.4130859375,
+   0.4990234375
+  ],
+  "bayt": 294472,
+  "istem": "medieval blacksmith workshop, open-fronted stone shed with a forge, an anvil and a chimney, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "deve": {
+  "dosya": "res://assets/models/g/hayvan/deve.glb",
+  "kategori": "hayvan",
+  "ucgen": 8042,
+  "kutu_min": [
+   -0.2744140625,
+   -4.172325134277344e-07,
+   -0.49902355670928955
+  ],
+  "kutu_max": [
+   0.2744140625,
+   0.8886724710464478,
+   0.4990237057209015
+  ],
+  "bayt": 955092,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "dikili_tas": {
+  "dosya": "res://assets/models/g/seri/dikili_tas.glb",
+  "kategori": "seri",
+  "ucgen": 1313,
+  "kutu_min": [
+   -0.1240234375,
+   -0.4990234375,
+   -0.1220703125
+  ],
+  "kutu_max": [
+   0.1240234375,
+   0.4990234375,
+   0.1220703125
+  ],
+  "bayt": 253260,
+  "istem": "Obelisk of Theodosius in the Hippodrome of Constantinople, Egyptian granite obelisk with hieroglyphs on a marble base with carved reliefs, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "diomedes": {
+  "dosya": "res://assets/models/g/seri/diomedes.glb",
+  "kategori": "seri",
+  "ucgen": 2125,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4541015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4541015625,
+   0.4990234375
+  ],
+  "bayt": 343320,
+  "istem": "Saint Diomedes church, Constantinople, small ruined Byzantine church with a broken dome, overgrown with weeds, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "dut": {
+  "dosya": "res://assets/models/g/seri/dut.glb",
+  "kategori": "seri",
+  "ucgen": 1592,
+  "kutu_min": [
+   -0.2685546875,
+   -0.4951171875,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.2685546875,
+   0.4951171875,
+   0.4931640625
+  ],
+  "bayt": 320816,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "edirne_dokum_cukuru": {
+  "dosya": "res://assets/models/g/edirne/edirne_dokum_cukuru.glb",
+  "kategori": "edirne",
+  "ucgen": 2384,
+  "kutu_min": [
+   -0.4326171875,
+   -0.2021484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4326171875,
+   0.2021484375,
+   0.4990234375
+  ],
+  "bayt": 265104,
+  "istem": "casting pit lined with stone with a mold half buried in it (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_dokum_ocagi": {
+  "dosya": "res://assets/models/g/edirne/edirne_dokum_ocagi.glb",
+  "kategori": "edirne",
+  "ucgen": 3724,
+  "kutu_min": [
+   -0.3193359375,
+   -0.4990234375,
+   -0.3857421875
+  ],
+  "kutu_max": [
+   0.3193359375,
+   0.4990234375,
+   0.3857421875
+  ],
+  "bayt": 382876,
+  "istem": "large brick smelting furnace of a 15th century Ottoman cannon foundry, glowing opening, chimney (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_edirne_evi": {
+  "dosya": "res://assets/models/g/edirne/edirne_edirne_evi.glb",
+  "kategori": "edirne",
+  "ucgen": 1736,
+  "kutu_min": [
+   -0.4501953125,
+   -0.4990234375,
+   -0.4111328125
+  ],
+  "kutu_max": [
+   0.4501953125,
+   0.4990234375,
+   0.4111328125
+  ],
+  "bayt": 278344,
+  "istem": "15th century Ottoman house in Edirne in winter, stone ground floor, timber upper floor, tiled roof covered with snow (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_karli_agac": {
+  "dosya": "res://assets/models/g/edirne/edirne_karli_agac.glb",
+  "kategori": "edirne",
+  "ucgen": 1359,
+  "kutu_min": [
+   -0.2373046875,
+   -0.4990234375,
+   -0.3642578125
+  ],
+  "kutu_max": [
+   0.2373046875,
+   0.4990234375,
+   0.3642578125
+  ],
+  "bayt": 286332,
+  "istem": "leafless winter plane tree with snow on its branches (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_karli_avlu_duvari": {
+  "dosya": "res://assets/models/g/edirne/edirne_karli_avlu_duvari.glb",
+  "kategori": "edirne",
+  "ucgen": 1482,
+  "kutu_min": [
+   -0.4755859375,
+   -0.2451171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4755859375,
+   0.2451171875,
+   0.4990234375
+  ],
+  "bayt": 308364,
+  "istem": "Ottoman palace courtyard stone wall with a tiled coping covered in snow (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_kil_kalip": {
+  "dosya": "res://assets/models/g/edirne/edirne_kil_kalip.glb",
+  "kategori": "edirne",
+  "ucgen": 2767,
+  "kutu_min": [
+   -0.3623046875,
+   -0.4990234375,
+   -0.3564453125
+  ],
+  "kutu_max": [
+   0.3623046875,
+   0.4990234375,
+   0.3564453125
+  ],
+  "bayt": 346784,
+  "istem": "giant clay mold for casting a cannon barrel, standing upright, bound with iron hoops, wooden scaffolding around it (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_kis_cadiri": {
+  "dosya": "res://assets/models/g/edirne/edirne_kis_cadiri.glb",
+  "kategori": "edirne",
+  "ucgen": 1620,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3916015625,
+   -0.4814453125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3916015625,
+   0.4814453125
+  ],
+  "bayt": 273584,
+  "istem": "foundry workers' shelter: timber frame covered with hides and canvas, snow on the roof (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_komur_yigini": {
+  "dosya": "res://assets/models/g/edirne/edirne_komur_yigini.glb",
+  "kategori": "edirne",
+  "ucgen": 815,
+  "kutu_min": [
+   -0.4541015625,
+   -0.2646484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4541015625,
+   0.2646484375,
+   0.4990234375
+  ],
+  "bayt": 106444,
+  "istem": "heap of charcoal (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_korukler": {
+  "dosya": "res://assets/models/g/edirne/edirne_korukler.glb",
+  "kategori": "edirne",
+  "ucgen": 1668,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3935546875,
+   -0.2744140625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3935546875,
+   0.2744140625
+  ],
+  "bayt": 255360,
+  "istem": "huge leather and wood bellows worked by levers, foundry (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_okuz_boyunduruk": {
+  "dosya": "res://assets/models/g/edirne/edirne_okuz_boyunduruk.glb",
+  "kategori": "edirne",
+  "ucgen": 960,
+  "kutu_min": [
+   -0.0830078125,
+   -0.3095703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0830078125,
+   0.3095703125,
+   0.4990234375
+  ],
+  "bayt": 180724,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "edirne_ors_tezgahi": {
+  "dosya": "res://assets/models/g/edirne/edirne_ors_tezgahi.glb",
+  "kategori": "edirne",
+  "ucgen": 1168,
+  "kutu_min": [
+   -0.3115234375,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3115234375,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 175372,
+  "istem": "blacksmith anvil on a stump with hammers and tongs (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_pota": {
+  "dosya": "res://assets/models/g/edirne/edirne_pota.glb",
+  "kategori": "edirne",
+  "ucgen": 1138,
+  "kutu_min": [
+   -0.3447265625,
+   -0.4658203125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3447265625,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 181780,
+  "istem": "large ceramic crucible with a long iron handle, glowing molten bronze (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_saray_kapisi": {
+  "dosya": "res://assets/models/g/edirne/edirne_saray_kapisi.glb",
+  "kategori": "edirne",
+  "ucgen": 2142,
+  "kutu_min": [
+   -0.2587890625,
+   -0.4990234375,
+   -0.4599609375
+  ],
+  "kutu_max": [
+   0.2587890625,
+   0.4990234375,
+   0.4599609375
+  ],
+  "bayt": 314192,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "edirne_top_kizak_kar": {
+  "dosya": "res://assets/models/g/edirne/edirne_top_kizak_kar.glb",
+  "kategori": "edirne",
+  "ucgen": 1648,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3701171875,
+   -0.3330078125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3701171875,
+   0.3330078125
+  ],
+  "bayt": 253820,
+  "istem": "heavy wooden sledge for hauling a giant cannon over snow (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_tunc_kulce": {
+  "dosya": "res://assets/models/g/edirne/edirne_tunc_kulce.glb",
+  "kategori": "edirne",
+  "ucgen": 854,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2802734375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2802734375,
+   0.4990234375
+  ],
+  "bayt": 185036,
+  "istem": "pile of bronze ingots and copper scrap (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "edirne_vinc": {
+  "dosya": "res://assets/models/g/edirne/edirne_vinc.glb",
+  "kategori": "edirne",
+  "ucgen": 2954,
+  "kutu_min": [
+   -0.2978515625,
+   -0.4990234375,
+   -0.4423828125
+  ],
+  "kutu_max": [
+   0.2978515625,
+   0.4990234375,
+   0.4423828125
+  ],
+  "bayt": 353752,
+  "istem": "medieval wooden treadwheel crane / tripod hoist with ropes and pulley (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "el_arabasi": {
+  "dosya": "res://assets/models/g/seri/el_arabasi.glb",
+  "kategori": "seri",
+  "ucgen": 985,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2900390625,
+   -0.2939453125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2900390625,
+   0.2939453125
+  ],
+  "bayt": 190044,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "erguvan": {
+  "dosya": "res://assets/models/g/seri/erguvan.glb",
+  "kategori": "seri",
+  "ucgen": 1712,
+  "kutu_min": [
+   -0.2841796875,
+   -0.4990234375,
+   -0.4189453125
+  ],
+  "kutu_max": [
+   0.2841796875,
+   0.4990234375,
+   0.4345703125
+  ],
+  "bayt": 259232,
+  "istem": "Judas tree in bloom with pink-purple flowers, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "esek": {
+  "dosya": "res://assets/models/g/hayvan/esek.glb",
+  "kategori": "hayvan",
+  "ucgen": 5894,
+  "kutu_min": [
+   -0.31738290190696716,
+   -2.9802322387695312e-08,
+   -0.4990232586860657
+  ],
+  "kutu_max": [
+   0.31738290190696716,
+   0.8808596134185791,
+   0.4990234375
+  ],
+  "bayt": 701640,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "eugenios_kule": {
+  "dosya": "res://assets/models/g/seri/eugenios_kule.glb",
+  "kategori": "seri",
+  "ucgen": 3424,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4208984375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4208984375,
+   0.4326171875
+  ],
+  "bayt": 416500,
+  "istem": "Tower of Eugenius, Constantinople, massive round Byzantine sea-wall tower with a huge iron chain attached for closing the Golden Horn, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ev_dukkan": {
+  "dosya": "res://assets/models/g/seri/ev_dukkan.glb",
+  "kategori": "seri",
+  "ucgen": 2071,
+  "kutu_min": [
+   -0.4169921875,
+   -0.4990234375,
+   -0.3759765625
+  ],
+  "kutu_max": [
+   0.4169921875,
+   0.4990234375,
+   0.3759765625
+  ],
+  "bayt": 273712,
+  "istem": "Byzantine shop house, ground floor open shop with wooden shutters and an awning, living floor above, tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ev_harap": {
+  "dosya": "res://assets/models/g/seri/ev_harap.glb",
+  "kategori": "seri",
+  "ucgen": 2487,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3466796875,
+   -0.4423828125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3466796875,
+   0.4423828125
+  ],
+  "bayt": 313960,
+  "istem": "abandoned half-ruined Byzantine house with a collapsed roof, broken walls and wooden beams, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ev_kule": {
+  "dosya": "res://assets/models/g/seri/ev_kule.glb",
+  "kategori": "seri",
+  "ucgen": 2684,
+  "kutu_min": [
+   -0.3935546875,
+   -0.4970703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3935546875,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 327368,
+  "istem": "Byzantine tower house, three storeys, stone and brick banded walls, small arched windows, flat roof with a low parapet, outside stone stair, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ev_latin": {
+  "dosya": "res://assets/models/g/seri/ev_latin.glb",
+  "kategori": "seri",
+  "ucgen": 1627,
+  "kutu_min": [
+   -0.2958984375,
+   -0.4990234375,
+   -0.3662109375
+  ],
+  "kutu_max": [
+   0.2958984375,
+   0.4990234375,
+   0.3662109375
+  ],
+  "bayt": 274284,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ev_sira": {
+  "dosya": "res://assets/models/g/seri/ev_sira.glb",
+  "kategori": "seri",
+  "ucgen": 1515,
+  "kutu_min": [
+   -0.4423828125,
+   -0.4990234375,
+   -0.4365234375
+  ],
+  "kutu_max": [
+   0.4423828125,
+   0.4990234375,
+   0.4365234375
+  ],
+  "bayt": 274172,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ev_teras": {
+  "dosya": "res://assets/models/g/seri/ev_teras.glb",
+  "kategori": "seri",
+  "ucgen": 1889,
+  "kutu_min": [
+   -0.3681640625,
+   -0.4990234375,
+   -0.3447265625
+  ],
+  "kutu_max": [
+   0.3681640625,
+   0.4990234375,
+   0.3447265625
+  ],
+  "bayt": 269848,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "fici": {
+  "dosya": "res://assets/models/g/seri/fici.glb",
+  "kategori": "seri",
+  "ucgen": 406,
+  "kutu_min": [
+   -0.4833984375,
+   -0.4228515625,
+   -0.4052734375
+  ],
+  "kutu_max": [
+   0.4833984375,
+   0.4228515625,
+   0.4052734375
+  ],
+  "bayt": 118440,
+  "istem": "wooden barrel with iron hoops, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "firin": {
+  "dosya": "res://assets/models/g/seri/firin.glb",
+  "kategori": "seri",
+  "ucgen": 2087,
+  "kutu_min": [
+   -0.4287109375,
+   -0.4990234375,
+   -0.4912109375
+  ],
+  "kutu_max": [
+   0.4287109375,
+   0.4990234375,
+   0.4912109375
+  ],
+  "bayt": 314256,
+  "istem": "Byzantine bakery, small stone building with a domed brick bread oven, a chimney and a wooden sign board without letters, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "galata_ambar": {
+  "dosya": "res://assets/models/g/seri/galata_ambar.glb",
+  "kategori": "seri",
+  "ucgen": 1690,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3115234375,
+   -0.2724609375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3115234375,
+   0.2724609375
+  ],
+  "bayt": 300440,
+  "istem": "Genoese stone warehouse in Galata, 15th century, long two-storey stone building with arched doors and a tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "galata_kulesi": {
+  "dosya": "res://assets/models/g/seri/galata_kulesi.glb",
+  "kategori": "seri",
+  "ucgen": 3486,
+  "kutu_min": [
+   -0.2568359375,
+   -0.4990234375,
+   -0.2490234375
+  ],
+  "kutu_max": [
+   0.2568359375,
+   0.4990234375,
+   0.2490234375
+  ],
+  "bayt": 418540,
+  "istem": "Galata Tower (Christea Turris) in 1453, tall cylindrical Genoese stone tower with a conical roof and battlements, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "galata_loca": {
+  "dosya": "res://assets/models/g/seri/galata_loca.glb",
+  "kategori": "seri",
+  "ucgen": 2432,
+  "kutu_min": [
+   -0.4521484375,
+   -0.4541015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4443359375,
+   0.4541015625,
+   0.4990234375
+  ],
+  "bayt": 341280,
+  "istem": "Genoese merchants' loggia in Galata, 15th century, open arcaded stone hall with pointed arches and a tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "gul": {
+  "dosya": "res://assets/models/g/seri/gul.glb",
+  "kategori": "seri",
+  "ucgen": 2786,
+  "kutu_min": [
+   -0.3330078125,
+   -0.4990234375,
+   -0.3447265625
+  ],
+  "kutu_max": [
+   0.3330078125,
+   0.4990234375,
+   0.3447265625
+  ],
+  "bayt": 347536,
+  "istem": "Hagia Theodosia church (Gul Mosque before conversion), Constantinople, tall Byzantine church with a high dome and apses, brick walls, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "gulle_yigini": {
+  "dosya": "res://assets/models/g/seri/gulle_yigini.glb",
+  "kategori": "seri",
+  "ucgen": 799,
+  "kutu_min": [
+   -0.4912109375,
+   -0.4716796875,
+   -0.4951171875
+  ],
+  "kutu_max": [
+   0.4912109375,
+   0.4716796875,
+   0.4951171875
+  ],
+  "bayt": 153532,
+  "istem": "pile of round carved stone cannonballs, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "han": {
+  "dosya": "res://assets/models/g/seri/han.glb",
+  "kategori": "seri",
+  "ucgen": 3173,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4326171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4326171875,
+   0.4990234375
+  ],
+  "bayt": 390232,
+  "istem": "Byzantine inn, two-storey stone building around a courtyard with an arched gate and stables, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "harabe_kemer": {
+  "dosya": "res://assets/models/g/seri/harabe_kemer.glb",
+  "kategori": "seri",
+  "ucgen": 1890,
+  "kutu_min": [
+   -0.2021484375,
+   -0.4365234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2021484375,
+   0.4365234375,
+   0.4990234375
+  ],
+  "bayt": 256160,
+  "istem": "single standing ruined Roman stone arch, broken masonry, weeds, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "harabe_sutun": {
+  "dosya": "res://assets/models/g/seri/harabe_sutun.glb",
+  "kategori": "seri",
+  "ucgen": 1614,
+  "kutu_min": [
+   -0.2919921875,
+   -0.3486328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2919921875,
+   0.3486328125,
+   0.4990234375
+  ],
+  "bayt": 295488,
+  "istem": "row of ruined marble Roman columns, some broken, with fallen capitals, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "harabe_tonoz": {
+  "dosya": "res://assets/models/g/seri/harabe_tonoz.glb",
+  "kategori": "seri",
+  "ucgen": 1322,
+  "kutu_min": [
+   -0.3408203125,
+   -0.2802734375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3408203125,
+   0.2802734375,
+   0.4990234375
+  ],
+  "bayt": 250916,
+  "istem": "ruined Byzantine brick barrel vault, half collapsed, overgrown with vines, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "havariyun": {
+  "dosya": "res://assets/models/g/seri/havariyun.glb",
+  "kategori": "seri",
+  "ucgen": 4130,
+  "kutu_min": [
+   -0.4755859375,
+   -0.4833984375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4755859375,
+   0.4833984375,
+   0.4990234375
+  ],
+  "bayt": 414932,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ikona_nisi": {
+  "dosya": "res://assets/models/g/seri/ikona_nisi.glb",
+  "kategori": "seri",
+  "ucgen": 1062,
+  "kutu_min": [
+   -0.2939453125,
+   -0.4990234375,
+   -0.3544921875
+  ],
+  "kutu_max": [
+   0.2978515625,
+   0.4990234375,
+   0.3544921875
+  ],
+  "bayt": 216476,
+  "istem": "roadside Byzantine icon shrine (proskynetarion), small stone niche with a painted icon of the Virgin and a little tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "incir": {
+  "dosya": "res://assets/models/g/seri/incir.glb",
+  "kategori": "seri",
+  "ucgen": 1362,
+  "kutu_min": [
+   -0.1552734375,
+   -0.4736328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1552734375,
+   0.4736328125,
+   0.4990234375
+  ],
+  "bayt": 261604,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_alet_panosu": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_alet_panosu.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1877,
+  "kutu_min": [
+   -0.0849609375,
+   -0.4990234375,
+   -0.3798828125
+  ],
+  "kutu_max": [
+   0.0693359375,
+   0.4990234375,
+   0.3798828125
+  ],
+  "bayt": 271832,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_apartman_kapisi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_apartman_kapisi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1869,
+  "kutu_min": [
+   -0.1767578125,
+   -0.4990234375,
+   -0.3662109375
+  ],
+  "kutu_max": [
+   0.1767578125,
+   0.4990234375,
+   0.3662109375
+  ],
+  "bayt": 231752,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_cay_ocagi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_cay_ocagi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 2043,
+  "kutu_min": [
+   -0.2705078125,
+   -0.4990234375,
+   -0.3779296875
+  ],
+  "kutu_max": [
+   0.2705078125,
+   0.4990234375,
+   0.3779296875
+  ],
+  "bayt": 291816,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_cop_konteyneri": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_cop_konteyneri.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 988,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4052734375,
+   -0.2763671875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4052734375,
+   0.2763671875
+  ],
+  "bayt": 177500,
+  "istem": "grey wheeled municipal garbage container (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_elektrik_direkleri": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_elektrik_direkleri.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1330,
+  "kutu_min": [
+   -0.0810546875,
+   -0.4990234375,
+   -0.4658203125
+  ],
+  "kutu_max": [
+   0.0810546875,
+   0.4990234375,
+   0.4658203125
+  ],
+  "bayt": 260580,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_eski_otomobil": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_eski_otomobil.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 2873,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1728515625,
+   -0.2216796875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1728515625,
+   0.2216796875
+  ],
+  "bayt": 305296,
+  "istem": "old 1990s Turkish family sedan car, boxy shape, faded paint (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_garaj_kapisi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_garaj_kapisi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1129,
+  "kutu_min": [
+   -0.4345703125,
+   -0.4169921875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4345703125,
+   0.4169921875,
+   0.4990234375
+  ],
+  "bayt": 192100,
+  "istem": "metal roll-up garage shutter door in a concrete wall (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_gri_minibus": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_gri_minibus.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 3596,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2451171875,
+   -0.2333984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2451171875,
+   0.2333984375
+  ],
+  "bayt": 309452,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_hirdavat_rafi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_hirdavat_rafi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 2008,
+  "kutu_min": [
+   -0.2763671875,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2763671875,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 286896,
+  "istem": "hardware store shelf packed with boxes, screws, tools and paint cans (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_hirdavat_tezgahi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_hirdavat_tezgahi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1997,
+  "kutu_min": [
+   -0.2333984375,
+   -0.4482421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2333984375,
+   0.4482421875,
+   0.4990234375
+  ],
+  "bayt": 250176,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_kedi_evi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_kedi_evi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1081,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4033203125,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4033203125,
+   0.4208984375
+  ],
+  "bayt": 182044,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_motosiklet": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_motosiklet.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1985,
+  "kutu_min": [
+   -0.2626953125,
+   -0.3505859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2626953125,
+   0.3505859375,
+   0.4990234375
+  ],
+  "bayt": 277632,
+  "istem": "small delivery scooter with a box on the back (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_plastik_tabure": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_plastik_tabure.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 881,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1845703125,
+   -0.4658203125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1845703125,
+   0.4658203125
+  ],
+  "bayt": 172604,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_simit_tezgahi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_simit_tezgahi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 2164,
+  "kutu_min": [
+   -0.2861328125,
+   -0.4931640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2861328125,
+   0.4931640625,
+   0.4990234375
+  ],
+  "bayt": 308056,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_sokak_lambasi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_sokak_lambasi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1014,
+  "kutu_min": [
+   -0.0869140625,
+   -0.4990234375,
+   -0.2001953125
+  ],
+  "kutu_max": [
+   0.0869140625,
+   0.4990234375,
+   0.1923828125
+  ],
+  "bayt": 214348,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_tezgah": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_tezgah.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 2403,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3388671875,
+   -0.2900390625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3388671875,
+   0.2900390625
+  ],
+  "bayt": 290168,
+  "istem": "cluttered garage workbench with a vise, tools and electronics (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_zamanator": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_zamanator.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 3780,
+  "kutu_min": [
+   -0.3994140625,
+   -0.4873046875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3994140625,
+   0.4873046875,
+   0.4990234375
+  ],
+  "bayt": 377180,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "kadirga": {
+  "dosya": "res://assets/models/g/seri/kadirga.glb",
+  "kategori": "seri",
+  "ucgen": 3671,
+  "kutu_min": [
+   -0.2138671875,
+   -0.3212890625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2138671875,
+   0.3212890625,
+   0.4990234375
+  ],
+  "bayt": 436388,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "kalenderhane": {
+  "dosya": "res://assets/models/g/seri/kalenderhane.glb",
+  "kategori": "seri",
+  "ucgen": 3145,
+  "kutu_min": [
+   -0.4306640625,
+   -0.4990234375,
+   -0.4287109375
+  ],
+  "kutu_max": [
+   0.4306640625,
+   0.4990234375,
+   0.4287109375
+  ],
+  "bayt": 371888,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "karaka": {
+  "dosya": "res://assets/models/g/seri/karaka.glb",
+  "kategori": "seri",
+  "ucgen": 3706,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4423828125,
+   -0.2333984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4423828125,
+   0.2333984375
+  ],
+  "bayt": 435660,
+  "istem": "Genoese carrack 15th century, high castled sailing ship with square sails, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "katir": {
+  "dosya": "res://assets/models/g/hayvan/katir.glb",
+  "kategori": "hayvan",
+  "ucgen": 7107,
+  "kutu_min": [
+   -0.35253915190696716,
+   2.384185791015625e-07,
+   -0.4990237355232239
+  ],
+  "kutu_max": [
+   0.35253918170928955,
+   0.9355469942092896,
+   0.4990229606628418
+  ],
+  "bayt": 775476,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "kayik": {
+  "dosya": "res://assets/models/g/seri/kayik.glb",
+  "kategori": "seri",
+  "ucgen": 775,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3544921875,
+   -0.3720703125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3544921875,
+   0.3720703125
+  ],
+  "bayt": 183780,
+  "istem": "small wooden rowing boat with oars, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "kayikhane": {
+  "dosya": "res://assets/models/g/seri/kayikhane.glb",
+  "kategori": "seri",
+  "ucgen": 1868,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4345703125,
+   -0.4833984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4345703125,
+   0.4833984375
+  ],
+  "bayt": 276648,
+  "istem": "stone and timber boathouse with an open front and a tiled roof, Byzantine, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "kazan": {
+  "dosya": "res://assets/models/g/seri/kazan.glb",
+  "kategori": "seri",
+  "ucgen": 1304,
+  "kutu_min": [
+   -0.4150390625,
+   -0.4990234375,
+   -0.4091796875
+  ],
+  "kutu_max": [
+   0.4150390625,
+   0.4990234375,
+   0.4091796875
+  ],
+  "bayt": 198556,
+  "istem": "big copper janissary cauldron on a tripod over a small campfire, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "keci": {
+  "dosya": "res://assets/models/g/hayvan/keci.glb",
+  "kategori": "hayvan",
+  "ucgen": 4833,
+  "kutu_min": [
+   -0.2373046725988388,
+   3.2782554626464844e-07,
+   -0.4990234673023224
+  ],
+  "kutu_max": [
+   0.23730477690696716,
+   0.9238283634185791,
+   0.4990236163139343
+  ],
+  "bayt": 636172,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "kedi": {
+  "dosya": "res://assets/models/g/hayvan/kedi.glb",
+  "kategori": "hayvan",
+  "ucgen": 3641,
+  "kutu_min": [
+   -0.2392578125,
+   -0.4990234375,
+   -0.3173828125
+  ],
+  "kutu_max": [
+   0.2392578125,
+   0.4990234375,
+   0.3173828125
+  ],
+  "bayt": 318116,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "khora": {
+  "dosya": "res://assets/models/g/seri/khora.glb",
+  "kategori": "seri",
+  "ucgen": 2806,
+  "kutu_min": [
+   -0.4189453125,
+   -0.4990234375,
+   -0.4873046875
+  ],
+  "kutu_max": [
+   0.4189453125,
+   0.4990234375,
+   0.4873046875
+  ],
+  "bayt": 367704,
+  "istem": "Chora church (Kariye), Constantinople, small Byzantine monastery church with several domes on drums, banded brick and stone, arcaded narthex, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "kilise_kucuk": {
+  "dosya": "res://assets/models/g/seri/kilise_kucuk.glb",
+  "kategori": "seri",
+  "ucgen": 2536,
+  "kutu_min": [
+   -0.4013671875,
+   -0.4990234375,
+   -0.3994140625
+  ],
+  "kutu_max": [
+   0.4013671875,
+   0.4990234375,
+   0.3994140625
+  ],
+  "bayt": 230992,
+  "istem": "small Byzantine cross-in-square church with a single dome on a drum, banded brick and stone, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "kilise_orta": {
+  "dosya": "res://assets/models/g/seri/kilise_orta.glb",
+  "kategori": "seri",
+  "ucgen": 2987,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4970703125,
+   -0.4755859375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4970703125,
+   0.4755859375
+  ],
+  "bayt": 246336,
+  "istem": "medium Byzantine church with a central dome, four small corner domes, a narthex and three apses, brick and stone banded walls, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "kiraz": {
+  "dosya": "res://assets/models/g/seri/kiraz.glb",
+  "kategori": "seri",
+  "ucgen": 1594,
+  "kutu_min": [
+   -0.3955078125,
+   -0.4990234375,
+   -0.3994140625
+  ],
+  "kutu_max": [
+   0.3955078125,
+   0.4990234375,
+   0.3994140625
+  ],
+  "bayt": 197988,
+  "istem": "cherry tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "konak": {
+  "dosya": "res://assets/models/g/seri/konak.glb",
+  "kategori": "seri",
+  "ucgen": 3649,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3955078125,
+   -0.3271484375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3955078125,
+   0.3271484375
+  ],
+  "bayt": 394284,
+  "istem": "large Byzantine mansion with an inner courtyard, two storeys, an arcaded gallery and tiled roofs, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "konstantin_sutun": {
+  "dosya": "res://assets/models/g/seri/konstantin_sutun.glb",
+  "kategori": "seri",
+  "ucgen": 2061,
+  "kutu_min": [
+   -0.1259765625,
+   -0.4990234375,
+   -0.1240234375
+  ],
+  "kutu_max": [
+   0.1259765625,
+   0.4990234375,
+   0.1240234375
+  ],
+  "bayt": 344592,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "kopek": {
+  "dosya": "res://assets/models/g/hayvan/kopek.glb",
+  "kategori": "hayvan",
+  "ucgen": 4560,
+  "kutu_min": [
+   -0.2685548663139343,
+   0,
+   -0.4990236759185791
+  ],
+  "kutu_max": [
+   0.2685547173023224,
+   0.8339846134185791,
+   0.49902358651161194
+  ],
+  "bayt": 365528,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "kopru": {
+  "dosya": "res://assets/models/g/seri/kopru.glb",
+  "kategori": "seri",
+  "ucgen": 1568,
+  "kutu_min": [
+   -0.4658203125,
+   -0.1982421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4658203125,
+   0.1982421875,
+   0.4990234375
+  ],
+  "bayt": 271112,
+  "istem": "small Byzantine stone arch bridge over a stream, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "koyun": {
+  "dosya": "res://assets/models/g/hayvan/koyun.glb",
+  "kategori": "hayvan",
+  "ucgen": 5086,
+  "kutu_min": [
+   -0.3720703125,
+   -4.470348358154297e-07,
+   -0.4990234673023224
+  ],
+  "kutu_max": [
+   0.3720702528953552,
+   0.916016161441803,
+   0.4990236759185791
+  ],
+  "bayt": 359292,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "kulube": {
+  "dosya": "res://assets/models/g/seri/kulube.glb",
+  "kategori": "seri",
+  "ucgen": 808,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4892578125,
+   -0.4033203125
+  ],
+  "kutu_max": [
+   0.4912109375,
+   0.4892578125,
+   0.4033203125
+  ],
+  "bayt": 253276,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "kusatma_kulesi": {
+  "dosya": "res://assets/models/g/seri/kusatma_kulesi.glb",
+  "kategori": "seri",
+  "ucgen": 2994,
+  "kutu_min": [
+   -0.3017578125,
+   -0.4990234375,
+   -0.2724609375
+  ],
+  "kutu_max": [
+   0.3017578125,
+   0.4990234375,
+   0.2724609375
+  ],
+  "bayt": 386416,
+  "istem": "wooden siege tower on wheels covered with wet animal hides, with a drawbridge at the top, Ottoman siege of 1453, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "kuyu": {
+  "dosya": "res://assets/models/g/seri/kuyu.glb",
+  "kategori": "seri",
+  "ucgen": 1074,
+  "kutu_min": [
+   -0.4716796875,
+   -0.4990234375,
+   -0.4716796875
+  ],
+  "kutu_max": [
+   0.4716796875,
+   0.4990234375,
+   0.4716796875
+  ],
+  "bayt": 219396,
+  "istem": "medieval stone well with a wooden winch roof and a bucket, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "lagim_barut_odasi": {
+  "dosya": "res://assets/models/g/lagim/lagim_barut_odasi.glb",
+  "kategori": "lagim",
+  "ucgen": 1573,
+  "kutu_min": [
+   -0.4228515625,
+   -0.3720703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4228515625,
+   0.3720703125,
+   0.4990234375
+  ],
+  "bayt": 235836,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_destek_cercevesi": {
+  "dosya": "res://assets/models/g/lagim/lagim_destek_cercevesi.glb",
+  "kategori": "lagim",
+  "ucgen": 947,
+  "kutu_min": [
+   -0.1962890625,
+   -0.4951171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1962890625,
+   0.4951171875,
+   0.4990234375
+  ],
+  "bayt": 184028,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_havalandirma_korugu": {
+  "dosya": "res://assets/models/g/lagim/lagim_havalandirma_korugu.glb",
+  "kategori": "lagim",
+  "ucgen": 1273,
+  "kutu_min": [
+   -0.3701171875,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3701171875,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 215076,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_kandil_nisi": {
+  "dosya": "res://assets/models/g/lagim/lagim_kandil_nisi.glb",
+  "kategori": "lagim",
+  "ucgen": 682,
+  "kutu_min": [
+   -0.1962890625,
+   -0.4619140625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2001953125,
+   0.4619140625,
+   0.4990234375
+  ],
+  "bayt": 125976,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_kazma_kurek": {
+  "dosya": "res://assets/models/g/lagim/lagim_kazma_kurek.glb",
+  "kategori": "lagim",
+  "ucgen": 1004,
+  "kutu_min": [
+   -0.3623046875,
+   -0.4716796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3681640625,
+   0.4638671875,
+   0.4990234375
+  ],
+  "bayt": 169340,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_makara": {
+  "dosya": "res://assets/models/g/lagim/lagim_makara.glb",
+  "kategori": "lagim",
+  "ucgen": 1887,
+  "kutu_min": [
+   -0.3857421875,
+   -0.4990234375,
+   -0.4892578125
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.4990234375,
+   0.4892578125
+  ],
+  "bayt": 250464,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_su_kovasi": {
+  "dosya": "res://assets/models/g/lagim/lagim_su_kovasi.glb",
+  "kategori": "lagim",
+  "ucgen": 753,
+  "kutu_min": [
+   -0.4853515625,
+   -0.3330078125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4853515625,
+   0.3017578125,
+   0.4990234375
+  ],
+  "bayt": 173364,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_toprak_sepeti": {
+  "dosya": "res://assets/models/g/lagim/lagim_toprak_sepeti.glb",
+  "kategori": "lagim",
+  "ucgen": 824,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4287109375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4287109375,
+   0.4990234375
+  ],
+  "bayt": 180740,
+  "istem": "woven baskets full of excavated earth (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "lagim_toprak_yigini": {
+  "dosya": "res://assets/models/g/lagim/lagim_toprak_yigini.glb",
+  "kategori": "lagim",
+  "ucgen": 1245,
+  "kutu_min": [
+   -0.4794921875,
+   -0.2412109375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4794921875,
+   0.2412109375,
+   0.4990234375
+  ],
+  "bayt": 201788,
+  "istem": "heap of loose excavated earth and stones (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "lagim_tunel_dilimi": {
+  "dosya": "res://assets/models/g/lagim/lagim_tunel_dilimi.glb",
+  "kategori": "lagim",
+  "ucgen": 2734,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2333984375,
+   -0.2548828125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2333984375,
+   0.2548828125
+  ],
+  "bayt": 222792,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "lagim_tunel_girisi": {
+  "dosya": "res://assets/models/g/lagim/lagim_tunel_girisi.glb",
+  "kategori": "lagim",
+  "ucgen": 2235,
+  "kutu_min": [
+   -0.4521484375,
+   -0.4072265625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4521484375,
+   0.4072265625,
+   0.4990234375
+  ],
+  "bayt": 299432,
+  "istem": "entrance of a siege mine tunnel dug into the ground, timber frame, heaps of excavated earth (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "lips": {
+  "dosya": "res://assets/models/g/seri/lips.glb",
+  "kategori": "seri",
+  "ucgen": 3125,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4580078125,
+   -0.3857421875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4580078125,
+   0.3857421875
+  ],
+  "bayt": 353776,
+  "istem": "Lips Monastery (Fenari Isa), Constantinople, two joined Byzantine churches with domes and apses, brick and stone bands, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "mancinik": {
+  "dosya": "res://assets/models/g/seri/mancinik.glb",
+  "kategori": "seri",
+  "ucgen": 3073,
+  "kutu_min": [
+   -0.2470703125,
+   -0.3779296875,
+   -0.4951171875
+  ],
+  "kutu_max": [
+   0.2470703125,
+   0.3779296875,
+   0.4990234375
+  ],
+  "bayt": 371344,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "manda": {
+  "dosya": "res://assets/models/g/hayvan/manda.glb",
+  "kategori": "hayvan",
+  "ucgen": 5988,
+  "kutu_min": [
+   -0.35839879512786865,
+   2.9802322387695312e-08,
+   -0.49902352690696716
+  ],
+  "kutu_max": [
+   0.35839855670928955,
+   0.712890625,
+   0.4990236163139343
+  ],
+  "bayt": 358856,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "markianos": {
+  "dosya": "res://assets/models/g/seri/markianos.glb",
+  "kategori": "seri",
+  "ucgen": 1544,
+  "kutu_min": [
+   -0.0908203125,
+   -0.4990234375,
+   -0.1279296875
+  ],
+  "kutu_max": [
+   0.0908203125,
+   0.4990234375,
+   0.1279296875
+  ],
+  "bayt": 297880,
+  "istem": "Column of Marcian, Constantinople, granite column on a marble pedestal topped by a Corinthian capital with eagles, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "merdiven": {
+  "dosya": "res://assets/models/g/seri/merdiven.glb",
+  "kategori": "seri",
+  "ucgen": 771,
+  "kutu_min": [
+   -0.1982421875,
+   -0.4990234375,
+   -0.1337890625
+  ],
+  "kutu_max": [
+   0.1982421875,
+   0.4990234375,
+   0.1337890625
+  ],
+  "bayt": 192020,
+  "istem": "long wooden siege ladder, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "mescit": {
+  "dosya": "res://assets/models/g/seri/mescit.glb",
+  "kategori": "seri",
+  "ucgen": 2012,
+  "kutu_min": [
+   -0.3955078125,
+   -0.4052734375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3955078125,
+   0.4052734375,
+   0.4990234375
+  ],
+  "bayt": 267304,
+  "istem": "Ottoman army prayer tent (mescit) 1453, large rectangular tent with a pointed roof, green and white fabric and a crescent finial, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "milion": {
+  "dosya": "res://assets/models/g/seri/milion.glb",
+  "kategori": "seri",
+  "ucgen": 1856,
+  "kutu_min": [
+   -0.2021484375,
+   -0.4990234375,
+   -0.4619140625
+  ],
+  "kutu_max": [
+   0.2021484375,
+   0.4990234375,
+   0.4619140625
+  ],
+  "bayt": 282344,
+  "istem": "Milion monument ruin, Constantinople, partly broken Byzantine marble tetrapylon arch, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "munzevi_kulesi": {
+  "dosya": "res://assets/models/g/seri/munzevi_kulesi.glb",
+  "kategori": "seri",
+  "ucgen": 2502,
+  "kutu_min": [
+   -0.2216796875,
+   -0.4990234375,
+   -0.1884765625
+  ],
+  "kutu_max": [
+   0.2216796875,
+   0.4990234375,
+   0.1884765625
+  ],
+  "bayt": 319600,
+  "istem": "Byzantine hermit's tower, slender stone tower with a small chapel room on top and a wooden ladder, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "myrelaion": {
+  "dosya": "res://assets/models/g/seri/myrelaion.glb",
+  "kategori": "seri",
+  "ucgen": 2576,
+  "kutu_min": [
+   -0.4501953125,
+   -0.4736328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4501953125,
+   0.4736328125,
+   0.4990234375
+  ],
+  "bayt": 242840,
+  "istem": "Myrelaion church, Constantinople, small Byzantine cross-in-square brick church with a single dome and rounded buttresses on a raised substructure, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "nar": {
+  "dosya": "res://assets/models/g/seri/nar.glb",
+  "kategori": "seri",
+  "ucgen": 1215,
+  "kutu_min": [
+   -0.1201171875,
+   -0.4990234375,
+   -0.4541015625
+  ],
+  "kutu_max": [
+   0.1201171875,
+   0.4990234375,
+   0.4541015625
+  ],
+  "bayt": 272388,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "nea": {
+  "dosya": "res://assets/models/g/seri/nea.glb",
+  "kategori": "seri",
+  "ucgen": 3101,
+  "kutu_min": [
+   -0.4931640625,
+   -0.4990234375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.4931640625,
+   0.4990234375,
+   0.4326171875
+  ],
+  "bayt": 405440,
+  "istem": "ruins of the Nea Ekklesia church, Constantinople, broken walls with a partly collapsed dome, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "nymphaion": {
+  "dosya": "res://assets/models/g/seri/nymphaion.glb",
+  "kategori": "seri",
+  "ucgen": 2198,
+  "kutu_min": [
+   -0.3798828125,
+   -0.4990234375,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.3798828125,
+   0.4990234375,
+   0.3896484375
+  ],
+  "bayt": 282456,
+  "istem": "ruined Byzantine nymphaeum fountain, marble basin with columns and a half-dome niche, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "okuz": {
+  "dosya": "res://assets/models/g/hayvan/okuz.glb",
+  "kategori": "hayvan",
+  "ucgen": 6350,
+  "kutu_min": [
+   -0.3291015923023224,
+   -3.2782554626464844e-07,
+   -0.49902331829071045
+  ],
+  "kutu_max": [
+   0.3291016221046448,
+   0.6777346730232239,
+   0.4990237355232239
+  ],
+  "bayt": 371248,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "okuz_arabasi": {
+  "dosya": "res://assets/models/g/seri/okuz_arabasi.glb",
+  "kategori": "seri",
+  "ucgen": 1694,
+  "kutu_min": [
+   -0.4599609375,
+   -0.4970703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4599609375,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 275736,
+  "istem": "wooden ox cart with two large wheels, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_ahir_sundurma": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_ahir_sundurma.glb",
+  "kategori": "ordugah",
+  "ucgen": 1679,
+  "kutu_min": [
+   -0.4775390625,
+   -0.4423828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4775390625,
+   0.4423828125,
+   0.4990234375
+  ],
+  "bayt": 246376,
+  "istem": "open canvas awning on wooden poles sheltering horses' feed troughs, Ottoman camp (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_at_kazigi": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_at_kazigi.glb",
+  "kategori": "ordugah",
+  "ucgen": 1634,
+  "kutu_min": [
+   -0.2080078125,
+   -0.2822265625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2080078125,
+   0.2822265625,
+   0.4990234375
+  ],
+  "bayt": 287288,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ordugah_barut_cadiri": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_barut_cadiri.glb",
+  "kategori": "ordugah",
+  "ucgen": 1539,
+  "kutu_min": [
+   -0.4697265625,
+   -0.4990234375,
+   -0.4345703125
+  ],
+  "kutu_max": [
+   0.4697265625,
+   0.4990234375,
+   0.4345703125
+  ],
+  "bayt": 220636,
+  "istem": "small guarded powder tent with barrels stacked under a canvas roof (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_cadir_azap": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_cadir_azap.glb",
+  "kategori": "ordugah",
+  "ucgen": 1135,
+  "kutu_min": [
+   -0.4892578125,
+   -0.2958984375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4892578125,
+   0.2958984375,
+   0.4990234375
+  ],
+  "bayt": 186068,
+  "istem": "simple Ottoman soldiers' tent of plain off-white canvas, small, ropes and pegs (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_cadir_buyuk": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_cadir_buyuk.glb",
+  "kategori": "ordugah",
+  "ucgen": 2339,
+  "kutu_min": [
+   -0.3837890625,
+   -0.4521484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3837890625,
+   0.4521484375,
+   0.4990234375
+  ],
+  "bayt": 335888,
+  "istem": "large Ottoman officer's tent with a ridge roof, white canvas with red and blue appliqued panels and scalloped valance (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_deve": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_deve.glb",
+  "kategori": "ordugah",
+  "ucgen": 2583,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3681640625,
+   -0.2080078125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3681640625,
+   0.2080078125
+  ],
+  "bayt": 335976,
+  "istem": "standing camel with a loaded saddle and bags, side view (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "zayif",
+  "not": "yerine hayvan/deve (iskeletli, yürüyüşlü)"
+ },
+ "ordugah_kalas_yigini": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_kalas_yigini.glb",
+  "kategori": "ordugah",
+  "ucgen": 1181,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2998046875,
+   -0.4169921875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2998046875,
+   0.4169921875
+  ],
+  "bayt": 192668,
+  "istem": "pile of timber planks and beams (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_kazik_siper": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_kazik_siper.glb",
+  "kategori": "ordugah",
+  "ucgen": 1756,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3564453125,
+   -0.4521484375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3564453125,
+   0.4521484375
+  ],
+  "bayt": 270104,
+  "istem": "palisade of sharpened wooden stakes leaning outward (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_kilim_yatak": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_kilim_yatak.glb",
+  "kategori": "ordugah",
+  "ucgen": 875,
+  "kutu_min": [
+   -0.4150390625,
+   -0.2509765625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4150390625,
+   0.2509765625,
+   0.4990234375
+  ],
+  "bayt": 164620,
+  "istem": "rolled felt bedding and a kilim rug with cushions on the ground (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_mehter_davulu": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_mehter_davulu.glb",
+  "kategori": "ordugah",
+  "ucgen": 1008,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3564453125,
+   -0.4970703125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3564453125,
+   0.4970703125
+  ],
+  "bayt": 208292,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ordugah_odun_yigini": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_odun_yigini.glb",
+  "kategori": "ordugah",
+  "ucgen": 891,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4052734375,
+   -0.4404296875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4208984375,
+   0.4404296875
+  ],
+  "bayt": 166428,
+  "istem": "stack of chopped firewood logs (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_ok_hedefi": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_ok_hedefi.glb",
+  "kategori": "ordugah",
+  "ucgen": 974,
+  "kutu_min": [
+   -0.4560546875,
+   -0.4990234375,
+   -0.4072265625
+  ],
+  "kutu_max": [
+   0.4560546875,
+   0.4990234375,
+   0.4072265625
+  ],
+  "bayt": 231820,
+  "istem": "straw archery target on a wooden stand with arrows stuck in it (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_saha_mutfagi": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_saha_mutfagi.glb",
+  "kategori": "ordugah",
+  "ucgen": 2295,
+  "kutu_min": [
+   -0.4541015625,
+   -0.4990234375,
+   -0.3564453125
+  ],
+  "kutu_max": [
+   0.4541015625,
+   0.4990234375,
+   0.3564453125
+  ],
+  "bayt": 295984,
+  "istem": "Ottoman field kitchen: stone hearth with big copper cauldrons and a wooden work table with bowls (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_saman_yigini": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_saman_yigini.glb",
+  "kategori": "ordugah",
+  "ucgen": 754,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4072265625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4072265625,
+   0.4990234375
+  ],
+  "bayt": 227556,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ordugah_sepet_siper": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_sepet_siper.glb",
+  "kategori": "ordugah",
+  "ucgen": 1608,
+  "kutu_min": [
+   -0.1240234375,
+   -0.2392578125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1240234375,
+   0.2392578125,
+   0.4990234375
+  ],
+  "bayt": 296928,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "ordugah_seyyar_firin": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_seyyar_firin.glb",
+  "kategori": "ordugah",
+  "ucgen": 1504,
+  "kutu_min": [
+   -0.4482421875,
+   -0.3916015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4482421875,
+   0.3916015625,
+   0.4990234375
+  ],
+  "bayt": 235996,
+  "istem": "small domed clay bread oven on a stone base, Ottoman army camp (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_su_arabasi": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_su_arabasi.glb",
+  "kategori": "ordugah",
+  "ucgen": 1591,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4599609375,
+   -0.4521484375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4599609375,
+   0.4521484375
+  ],
+  "bayt": 250276,
+  "istem": "wooden cart carrying a big water barrel, two large wheels (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_tas_gulle_atolyesi": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_tas_gulle_atolyesi.glb",
+  "kategori": "ordugah",
+  "ucgen": 2167,
+  "kutu_min": [
+   -0.3876953125,
+   -0.2646484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3876953125,
+   0.2646484375,
+   0.4990234375
+  ],
+  "bayt": 317040,
+  "istem": "stonemason workspace carving round stone cannonballs: blocks, chisels, finished balls (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_top_kizagi": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_top_kizagi.glb",
+  "kategori": "ordugah",
+  "ucgen": 2249,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2333984375,
+   -0.3017578125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2333984375,
+   0.3017578125
+  ],
+  "bayt": 280336,
+  "istem": "heavy wooden sledge with rollers used to drag a big siege cannon (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ordugah_tug": {
+  "dosya": "res://assets/models/g/ordugah/ordugah_tug.glb",
+  "kategori": "ordugah",
+  "ucgen": 910,
+  "kutu_min": [
+   -0.0849609375,
+   -0.4990234375,
+   -0.1240234375
+  ],
+  "kutu_max": [
+   0.0849609375,
+   0.4990234375,
+   0.1240234375
+  ],
+  "bayt": 246868,
+  "istem": "Ottoman horse-tail standard (tug): tall pole with a golden crescent finial and hanging horsehair tails (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "orme_dikili": {
+  "dosya": "res://assets/models/g/seri/orme_dikili.glb",
+  "kategori": "seri",
+  "ucgen": 1410,
+  "kutu_min": [
+   -0.1630859375,
+   -0.4990234375,
+   -0.1591796875
+  ],
+  "kutu_max": [
+   0.1630859375,
+   0.4990234375,
+   0.1591796875
+  ],
+  "bayt": 197500,
+  "istem": "Walled Obelisk in the Hippodrome of Constantinople, tall rough stone masonry obelisk on a base, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "ortu_bogurtlen": {
+  "dosya": "res://assets/models/g/ortu/ortu_bogurtlen.glb",
+  "kategori": "ortu",
+  "ucgen": 847,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2275390625,
+   -0.4736328125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2275390625,
+   0.4736328125
+  ],
+  "bayt": 123196,
+  "istem": "",
+  "durum": "zayif",
+  "not": "çalı 3B'de topak: oyunda alfa kart"
+ },
+ "ortu_cali_1": {
+  "dosya": "res://assets/models/g/ortu/ortu_cali_1.glb",
+  "kategori": "ortu",
+  "ucgen": 686,
+  "kutu_min": [
+   -0.4775390625,
+   -0.2666015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4775390625,
+   0.2666015625,
+   0.4990234375
+  ],
+  "bayt": 94244,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_dal_yigini": {
+  "dosya": "res://assets/models/g/ortu/ortu_dal_yigini.glb",
+  "kategori": "ortu",
+  "ucgen": 760,
+  "kutu_min": [
+   -0.3876953125,
+   -0.1611328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3876953125,
+   0.1611328125,
+   0.4990234375
+  ],
+  "bayt": 103580,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_devedikeni": {
+  "dosya": "res://assets/models/g/ortu/ortu_devedikeni.glb",
+  "kategori": "ortu",
+  "ucgen": 595,
+  "kutu_min": [
+   -0.4130859375,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4130859375,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 100428,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_gelincik_kumesi": {
+  "dosya": "res://assets/models/g/ortu/ortu_gelincik_kumesi.glb",
+  "kategori": "ortu",
+  "ucgen": 661,
+  "kutu_min": [
+   -0.2998046875,
+   -0.4951171875,
+   -0.3857421875
+  ],
+  "kutu_max": [
+   0.2998046875,
+   0.4951171875,
+   0.3857421875
+  ],
+  "bayt": 95820,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_kekik_calisi": {
+  "dosya": "res://assets/models/g/ortu/ortu_kekik_calisi.glb",
+  "kategori": "ortu",
+  "ucgen": 785,
+  "kutu_min": [
+   -0.3798828125,
+   -0.2080078125,
+   -0.4794921875
+  ],
+  "kutu_max": [
+   0.3798828125,
+   0.2080078125,
+   0.4794921875
+  ],
+  "bayt": 108500,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_kuru_ot_tutami": {
+  "dosya": "res://assets/models/g/ortu/ortu_kuru_ot_tutami.glb",
+  "kategori": "ortu",
+  "ucgen": 384,
+  "kutu_min": [
+   -0.4404296875,
+   -0.3701171875,
+   -0.4873046875
+  ],
+  "kutu_max": [
+   0.4404296875,
+   0.3701171875,
+   0.4873046875
+  ],
+  "bayt": 83848,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_kutuk": {
+  "dosya": "res://assets/models/g/ortu/ortu_kutuk.glb",
+  "kategori": "ortu",
+  "ucgen": 640,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2373046875,
+   -0.4716796875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2373046875,
+   0.4716796875
+  ],
+  "bayt": 96244,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_mantar_kumesi": {
+  "dosya": "res://assets/models/g/ortu/ortu_mantar_kumesi.glb",
+  "kategori": "ortu",
+  "ucgen": 720,
+  "kutu_min": [
+   -0.4951171875,
+   -0.3251953125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4951171875,
+   0.3251953125,
+   0.4990234375
+  ],
+  "bayt": 87340,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_ot_tutami_1": {
+  "dosya": "res://assets/models/g/ortu/ortu_ot_tutami_1.glb",
+  "kategori": "ortu",
+  "ucgen": 336,
+  "kutu_min": [
+   -0.4833984375,
+   -0.1650390625,
+   -0.4892578125
+  ],
+  "kutu_max": [
+   0.4833984375,
+   0.1650390625,
+   0.4892578125
+  ],
+  "bayt": 74352,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_ot_tutami_2": {
+  "dosya": "res://assets/models/g/ortu/ortu_ot_tutami_2.glb",
+  "kategori": "ortu",
+  "ucgen": 547,
+  "kutu_min": [
+   -0.2314453125,
+   -0.4990234375,
+   -0.3193359375
+  ],
+  "kutu_max": [
+   0.2470703125,
+   0.4990234375,
+   0.3193359375
+  ],
+  "bayt": 99188,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_papatya_kumesi": {
+  "dosya": "res://assets/models/g/ortu/ortu_papatya_kumesi.glb",
+  "kategori": "ortu",
+  "ucgen": 583,
+  "kutu_min": [
+   -0.3662109375,
+   -0.3154296875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3349609375,
+   0.3154296875,
+   0.4990234375
+  ],
+  "bayt": 106252,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_sazlik_kumesi": {
+  "dosya": "res://assets/models/g/ortu/ortu_sazlik_kumesi.glb",
+  "kategori": "ortu",
+  "ucgen": 711,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2861328125,
+   -0.4482421875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2861328125,
+   0.4482421875
+  ],
+  "bayt": 110980,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_tas_obegi_1": {
+  "dosya": "res://assets/models/g/ortu/ortu_tas_obegi_1.glb",
+  "kategori": "ortu",
+  "ucgen": 617,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1474609375,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1318359375,
+   0.4189453125
+  ],
+  "bayt": 57544,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_tas_obegi_2": {
+  "dosya": "res://assets/models/g/ortu/ortu_tas_obegi_2.glb",
+  "kategori": "ortu",
+  "ucgen": 546,
+  "kutu_min": [
+   -0.4951171875,
+   -0.0771484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4951171875,
+   0.0771484375,
+   0.4990234375
+  ],
+  "bayt": 67648,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "ortu_yabani_gul": {
+  "dosya": "res://assets/models/g/ortu/ortu_yabani_gul.glb",
+  "kategori": "ortu",
+  "ucgen": 919,
+  "kutu_min": [
+   -0.3408203125,
+   -0.4853515625,
+   -0.4892578125
+  ],
+  "kutu_max": [
+   0.3408203125,
+   0.4853515625,
+   0.4892578125
+  ],
+  "bayt": 125644,
+  "istem": "",
+  "durum": "zayif",
+  "not": "çalı 3B'de topak: oyunda alfa kart"
+ },
+ "otag": {
+  "dosya": "res://assets/models/g/seri/otag.glb",
+  "kategori": "seri",
+  "ucgen": 3342,
+  "kutu_min": [
+   -0.4443359375,
+   -0.4248046875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4443359375,
+   0.4248046875,
+   0.4990234375
+  ],
+  "bayt": 427412,
+  "istem": "Sultan Mehmed II's imperial war tent (otag) 1453, large ornate red and gold Ottoman pavilion tent with a domed roof, tassels and embroidered panels, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "otag_ici_buyuk_hali": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_buyuk_hali.glb",
+  "kategori": "otag_ici",
+  "ucgen": 581,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1416015625,
+   -0.4697265625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1455078125,
+   0.4697265625
+  ],
+  "bayt": 217932,
+  "istem": "large Ottoman Usak carpet laid flat with red field and blue medallions (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "otag_ici_fener": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_fener.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1108,
+  "kutu_min": [
+   -0.2197265625,
+   -0.4990234375,
+   -0.2158203125
+  ],
+  "kutu_max": [
+   0.2197265625,
+   0.4990234375,
+   0.2158203125
+  ],
+  "bayt": 228900,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "otag_ici_harita_sehpasi": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_harita_sehpasi.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1539,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2041015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2041015625,
+   0.4990234375
+  ],
+  "bayt": 295020,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "otag_ici_hazine_sandigi": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_hazine_sandigi.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1006,
+  "kutu_min": [
+   -0.3408203125,
+   -0.3271484375,
+   -0.4873046875
+  ],
+  "kutu_max": [
+   0.3720703125,
+   0.3271484375,
+   0.4873046875
+  ],
+  "bayt": 221708,
+  "istem": "Ottoman inlaid wooden chest with brass fittings (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "otag_ici_ibrik_legen": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_ibrik_legen.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1015,
+  "kutu_min": [
+   -0.3603515625,
+   -0.4541015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3603515625,
+   0.4541015625,
+   0.4990234375
+  ],
+  "bayt": 199932,
+  "istem": "Ottoman copper ewer and basin set (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "otag_ici_kilic_askisi": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_kilic_askisi.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1340,
+  "kutu_min": [
+   -0.2041015625,
+   -0.4990234375,
+   -0.4599609375
+  ],
+  "kutu_max": [
+   0.2041015625,
+   0.4990234375,
+   0.4599609375
+  ],
+  "bayt": 251668,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "otag_ici_mangal": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_mangal.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1135,
+  "kutu_min": [
+   -0.4326171875,
+   -0.3115234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4326171875,
+   0.3115234375,
+   0.4990234375
+  ],
+  "bayt": 224764,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "otag_ici_perde": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_perde.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1002,
+  "kutu_min": [
+   -0.3134765625,
+   -0.4990234375,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.3134765625,
+   0.4990234375,
+   0.4267578125
+  ],
+  "bayt": 244788,
+  "istem": "embroidered Ottoman tent partition curtain hanging from a pole (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "otag_ici_rahle": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_rahle.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1219,
+  "kutu_min": [
+   -0.2939453125,
+   -0.3525390625,
+   -0.4912109375
+  ],
+  "kutu_max": [
+   0.2939453125,
+   0.3525390625,
+   0.4912109375
+  ],
+  "bayt": 173508,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "otag_ici_sedir": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_sedir.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1684,
+  "kutu_min": [
+   -0.2216796875,
+   -0.2060546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2216796875,
+   0.2060546875,
+   0.4990234375
+  ],
+  "bayt": 244224,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "otag_ici_sofra": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_sofra.glb",
+  "kategori": "otag_ici",
+  "ucgen": 1172,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2490234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2490234375,
+   0.4990234375
+  ],
+  "bayt": 195044,
+  "istem": "Ottoman round copper tray table (sini) with bowls and bread on a low stand (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "otag_ici_taht": {
+  "dosya": "res://assets/models/g/otag_ici/otag_ici_taht.glb",
+  "kategori": "otag_ici",
+  "ucgen": 2844,
+  "kutu_min": [
+   -0.3935546875,
+   -0.4033203125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3935546875,
+   0.4033203125,
+   0.4990234375
+  ],
+  "bayt": 333048,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "palazzo_comune": {
+  "dosya": "res://assets/models/g/seri/palazzo_comune.glb",
+  "kategori": "seri",
+  "ucgen": 3141,
+  "kutu_min": [
+   -0.3388671875,
+   -0.4990234375,
+   -0.4248046875
+  ],
+  "kutu_max": [
+   0.3388671875,
+   0.4990234375,
+   0.4248046875
+  ],
+  "bayt": 408272,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "pammakaristos": {
+  "dosya": "res://assets/models/g/seri/pammakaristos.glb",
+  "kategori": "seri",
+  "ucgen": 2866,
+  "kutu_min": [
+   -0.4443359375,
+   -0.4990234375,
+   -0.4365234375
+  ],
+  "kutu_max": [
+   0.4443359375,
+   0.4990234375,
+   0.4365234375
+  ],
+  "bayt": 362608,
+  "istem": "Pammakaristos church, Constantinople, Byzantine church with small domes on high drums, decorative brick patterns and blind arches, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "pantepoptes": {
+  "dosya": "res://assets/models/g/seri/pantepoptes.glb",
+  "kategori": "seri",
+  "ucgen": 2300,
+  "kutu_min": [
+   -0.4521484375,
+   -0.4990234375,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4521484375,
+   0.4990234375,
+   0.4169921875
+  ],
+  "bayt": 327888,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "pantokrator": {
+  "dosya": "res://assets/models/g/seri/pantokrator.glb",
+  "kategori": "seri",
+  "ucgen": 4534,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4560546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4560546875,
+   0.4990234375
+  ],
+  "bayt": 479180,
+  "istem": "Pantokrator Monastery, Constantinople, three adjoining Byzantine churches side by side with several ribbed domes on drums, brick and stone banded walls, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "peribleptos": {
+  "dosya": "res://assets/models/g/seri/peribleptos.glb",
+  "kategori": "seri",
+  "ucgen": 3858,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3798828125,
+   -0.4462890625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3798828125,
+   0.4462890625
+  ],
+  "bayt": 430732,
+  "istem": "Peribleptos Monastery, Constantinople, Byzantine monastery church with a dome surrounded by low monastic buildings and a courtyard wall, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "petra": {
+  "dosya": "res://assets/models/g/seri/petra.glb",
+  "kategori": "seri",
+  "ucgen": 2460,
+  "kutu_min": [
+   -0.4501953125,
+   -0.4990234375,
+   -0.4404296875
+  ],
+  "kutu_max": [
+   0.4501953125,
+   0.4990234375,
+   0.4404296875
+  ],
+  "bayt": 210280,
+  "istem": "Petra monastery church, Constantinople, Byzantine church with a dome, brick and stone banded walls, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "philadelphion": {
+  "dosya": "res://assets/models/g/seri/philadelphion.glb",
+  "kategori": "seri",
+  "ucgen": 2627,
+  "kutu_min": [
+   -0.2373046875,
+   -0.4990234375,
+   -0.4951171875
+  ],
+  "kutu_max": [
+   0.2373046875,
+   0.4990234375,
+   0.4951171875
+  ],
+  "bayt": 344360,
+  "istem": "Philadelphion tetrapylon, Constantinople, four-way Byzantine marble arch with porphyry statues of embracing emperors at one corner, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "polyeuktos": {
+  "dosya": "res://assets/models/g/seri/polyeuktos.glb",
+  "kategori": "seri",
+  "ucgen": 3019,
+  "kutu_min": [
+   -0.3388671875,
+   -0.2607421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3388671875,
+   0.2607421875,
+   0.4990234375
+  ],
+  "bayt": 386432,
+  "istem": "ruins of the church of Saint Polyeuktos, Constantinople, broken marble foundations and fallen carved capitals, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sahi_top": {
+  "dosya": "res://assets/models/g/seri/sahi_top.glb",
+  "kategori": "seri",
+  "ucgen": 2335,
+  "kutu_min": [
+   -0.4033203125,
+   -0.2412109375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4033203125,
+   0.2412109375,
+   0.4990234375
+  ],
+  "bayt": 314120,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "san_benedetto": {
+  "dosya": "res://assets/models/g/seri/san_benedetto.glb",
+  "kategori": "seri",
+  "ucgen": 2599,
+  "kutu_min": [
+   -0.4873046875,
+   -0.4990234375,
+   -0.4619140625
+  ],
+  "kutu_max": [
+   0.4873046875,
+   0.4912109375,
+   0.4619140625
+  ],
+  "bayt": 306016,
+  "istem": "San Benedetto church in Genoese Galata, 15th century, small Latin stone church with a bell tower, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "san_domenico": {
+  "dosya": "res://assets/models/g/seri/san_domenico.glb",
+  "kategori": "seri",
+  "ucgen": 3256,
+  "kutu_min": [
+   -0.4716796875,
+   -0.4990234375,
+   -0.4873046875
+  ],
+  "kutu_max": [
+   0.4716796875,
+   0.4990234375,
+   0.4873046875
+  ],
+  "bayt": 394344,
+  "istem": "Gothic Dominican church of San Domenico in Genoese Galata, 15th century, Italian Gothic stone church with a square bell tower, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "san_francesco": {
+  "dosya": "res://assets/models/g/seri/san_francesco.glb",
+  "kategori": "seri",
+  "ucgen": 3327,
+  "kutu_min": [
+   -0.3056640625,
+   -0.4990234375,
+   -0.4677734375
+  ],
+  "kutu_max": [
+   0.3056640625,
+   0.4990234375,
+   0.4677734375
+  ],
+  "bayt": 354752,
+  "istem": "Franciscan church of San Francesco in Genoese Galata, 15th century, simple Italian Gothic church with a gabled facade and a rose window, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "san_michele": {
+  "dosya": "res://assets/models/g/seri/san_michele.glb",
+  "kategori": "seri",
+  "ucgen": 2017,
+  "kutu_min": [
+   -0.3994140625,
+   -0.4990234375,
+   -0.3935546875
+  ],
+  "kutu_max": [
+   0.3994140625,
+   0.4990234375,
+   0.3935546875
+  ],
+  "bayt": 271600,
+  "istem": "San Michele chapel in Genoese Galata, small Italian chapel with a gabled roof and a bell gable, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sancak": {
+  "dosya": "res://assets/models/g/seri/sancak.glb",
+  "kategori": "seri",
+  "ucgen": 808,
+  "kutu_min": [
+   -0.0263671875,
+   -0.4990234375,
+   -0.3544921875
+  ],
+  "kutu_max": [
+   0.0263671875,
+   0.4990234375,
+   0.3544921875
+  ],
+  "bayt": 166780,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "sandik": {
+  "dosya": "res://assets/models/g/seri/sandik.glb",
+  "kategori": "seri",
+  "ucgen": 430,
+  "kutu_min": [
+   -0.4833984375,
+   -0.4599609375,
+   -0.4912109375
+  ],
+  "kutu_max": [
+   0.4833984375,
+   0.4599609375,
+   0.4912109375
+  ],
+  "bayt": 134780,
+  "istem": "wooden crate with iron bands, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sapel": {
+  "dosya": "res://assets/models/g/seri/sapel.glb",
+  "kategori": "seri",
+  "ucgen": 1735,
+  "kutu_min": [
+   -0.4443359375,
+   -0.4990234375,
+   -0.4794921875
+  ],
+  "kutu_max": [
+   0.4443359375,
+   0.4990234375,
+   0.4794921875
+  ],
+  "bayt": 268216,
+  "istem": "small Byzantine stone chapel with a single dome and an apse, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sergios": {
+  "dosya": "res://assets/models/g/seri/sergios.glb",
+  "kategori": "seri",
+  "ucgen": 2999,
+  "kutu_min": [
+   -0.4384765625,
+   -0.4775390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4384765625,
+   0.4931640625,
+   0.4990234375
+  ],
+  "bayt": 387448,
+  "istem": "Little Hagia Sophia (Church of Saints Sergius and Bacchus), Constantinople, octagonal Byzantine brick church with a pumpkin-ribbed dome and a narthex, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "servi": {
+  "dosya": "res://assets/models/g/seri/servi.glb",
+  "kategori": "seri",
+  "ucgen": 1536,
+  "kutu_min": [
+   -0.1357421875,
+   -0.4990234375,
+   -0.1318359375
+  ],
+  "kutu_max": [
+   0.1357421875,
+   0.4990234375,
+   0.1318359375
+  ],
+  "bayt": 143508,
+  "istem": "tall slender Mediterranean cypress tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "silah_bizans_kalkan": {
+  "dosya": "res://assets/models/g/silah/silah_bizans_kalkan.glb",
+  "kategori": "silah",
+  "ucgen": 720,
+  "kutu_min": [
+   -0.1787109375,
+   -0.4951171875,
+   -0.3212890625
+  ],
+  "kutu_max": [
+   0.1787109375,
+   0.4951171875,
+   0.3212890625
+  ],
+  "bayt": 76672,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "silah_kalkan": {
+  "dosya": "res://assets/models/g/silah/silah_kalkan.glb",
+  "kategori": "silah",
+  "ucgen": 904,
+  "kutu_min": [
+   -0.2783203125,
+   -0.4990234375,
+   -0.4970703125
+  ],
+  "kutu_max": [
+   0.2783203125,
+   0.4990234375,
+   0.4970703125
+  ],
+  "bayt": 129092,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "silah_mizrak": {
+  "dosya": "res://assets/models/g/silah/silah_mizrak.glb",
+  "kategori": "silah",
+  "ucgen": 552,
+  "kutu_min": [
+   -0.0537109375,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0537109375,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 63792,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "silah_sadak": {
+  "dosya": "res://assets/models/g/silah/silah_sadak.glb",
+  "kategori": "silah",
+  "ucgen": 707,
+  "kutu_min": [
+   -0.3525390625,
+   -0.4990234375,
+   -0.4794921875
+  ],
+  "kutu_max": [
+   0.3525390625,
+   0.4990234375,
+   0.4794921875
+  ],
+  "bayt": 102188,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "silah_sehpa": {
+  "dosya": "res://assets/models/g/seri/silah_sehpa.glb",
+  "kategori": "seri",
+  "ucgen": 1563,
+  "kutu_min": [
+   -0.2490234375,
+   -0.4716796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2490234375,
+   0.4091796875,
+   0.4990234375
+  ],
+  "bayt": 252964,
+  "istem": "wooden weapon rack with round Ottoman shields, spears and bows, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "silah_spathion": {
+  "dosya": "res://assets/models/g/silah/silah_spathion.glb",
+  "kategori": "silah",
+  "ucgen": 840,
+  "kutu_min": [
+   -0.0927734375,
+   -0.0966796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0927734375,
+   0.0966796875,
+   0.4990234375
+  ],
+  "bayt": 82192,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "silah_teber": {
+  "dosya": "res://assets/models/g/silah/silah_teber.glb",
+  "kategori": "silah",
+  "ucgen": 978,
+  "kutu_min": [
+   -0.0537109375,
+   -0.4990234375,
+   -0.1708984375
+  ],
+  "kutu_max": [
+   0.0537109375,
+   0.4990234375,
+   0.1708984375
+  ],
+  "bayt": 133660,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "silah_yatagan": {
+  "dosya": "res://assets/models/g/silah/silah_yatagan.glb",
+  "kategori": "silah",
+  "ucgen": 710,
+  "kutu_min": [
+   -0.0966796875,
+   -0.1298828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0966796875,
+   0.1298828125,
+   0.4990234375
+  ],
+  "bayt": 69440,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "silah_yay": {
+  "dosya": "res://assets/models/g/silah/silah_yay.glb",
+  "kategori": "silah",
+  "ucgen": 734,
+  "kutu_min": [
+   -0.0517578125,
+   -0.1298828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0517578125,
+   0.1298828125,
+   0.4990234375
+  ],
+  "bayt": 111796,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "siper": {
+  "dosya": "res://assets/models/g/seri/siper.glb",
+  "kategori": "seri",
+  "ucgen": 1302,
+  "kutu_min": [
+   -0.2138671875,
+   -0.3935546875,
+   -0.4912109375
+  ],
+  "kutu_max": [
+   0.2138671875,
+   0.3935546875,
+   0.4912109375
+  ],
+  "bayt": 226900,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "studios": {
+  "dosya": "res://assets/models/g/seri/studios.glb",
+  "kategori": "seri",
+  "ucgen": 3345,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2880859375,
+   -0.3818359375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2880859375,
+   0.3818359375
+  ],
+  "bayt": 388100,
+  "istem": "Stoudios Monastery basilica of Saint John, Constantinople, early Byzantine three-aisled basilica with a timber gable roof and a columned atrium, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sundurma": {
+  "dosya": "res://assets/models/g/seri/sundurma.glb",
+  "kategori": "seri",
+  "ucgen": 1271,
+  "kutu_min": [
+   -0.4267578125,
+   -0.4814453125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4267578125,
+   0.4814453125,
+   0.4990234375
+  ],
+  "bayt": 236036,
+  "istem": "wooden lean-to shed with a tiled roof and firewood stacked inside, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_ahsap_perde": {
+  "dosya": "res://assets/models/g/sur/sur_ahsap_perde.glb",
+  "kategori": "sur",
+  "ucgen": 1852,
+  "kutu_min": [
+   -0.2841796875,
+   -0.3291015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2841796875,
+   0.3291015625,
+   0.4990234375
+  ],
+  "bayt": 266496,
+  "istem": "wooden hoarding (protective timber gallery) mounted on top of a stone wall, planks and beams (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_altin_kapi": {
+  "dosya": "res://assets/models/g/sur/sur_altin_kapi.glb",
+  "kategori": "sur",
+  "ucgen": 5269,
+  "kutu_min": [
+   -0.1494140625,
+   -0.2685546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1494140625,
+   0.2685546875,
+   0.4990234375
+  ],
+  "bayt": 505964,
+  "istem": "Golden Gate of Constantinople, triumphal marble triple arch gateway flanked by two square marble towers (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_dis_kule": {
+  "dosya": "res://assets/models/g/sur/sur_dis_kule.glb",
+  "kategori": "sur",
+  "ucgen": 3205,
+  "kutu_min": [
+   -0.3662109375,
+   -0.4990234375,
+   -0.3720703125
+  ],
+  "kutu_max": [
+   0.3662109375,
+   0.4990234375,
+   0.3720703125
+  ],
+  "bayt": 362152,
+  "istem": "smaller outer-wall tower of the Theodosian Walls, horseshoe-shaped plan, limestone and brick bands, crenellations (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_dis_sur_dilim": {
+  "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
+  "kategori": "sur",
+  "ucgen": 2561,
+  "kutu_min": [
+   -0.1533203125,
+   -0.2333984375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1533203125,
+   0.2333984375,
+   0.4990234375
+  ],
+  "bayt": 413392,
+  "istem": "straight segment of the Theodosian outer wall, 8 m high curtain wall with crenellations, limestone and brick bands (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_gedik_molozu": {
+  "dosya": "res://assets/models/g/sur/sur_gedik_molozu.glb",
+  "kategori": "sur",
+  "ucgen": 1848,
+  "kutu_min": [
+   -0.4130859375,
+   -0.3369140625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4130859375,
+   0.3369140625,
+   0.4990234375
+  ],
+  "bayt": 340264,
+  "istem": "large rubble heap of broken stone blocks, bricks and earth filling a breach in a city wall (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_hendek_duvari": {
+  "dosya": "res://assets/models/g/sur/sur_hendek_duvari.glb",
+  "kategori": "sur",
+  "ucgen": 1744,
+  "kutu_min": [
+   -0.0458984375,
+   -0.1533203125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0458984375,
+   0.1533203125,
+   0.4990234375
+  ],
+  "bayt": 231176,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "sur_ic_kule_kare": {
+  "dosya": "res://assets/models/g/sur/sur_ic_kule_kare.glb",
+  "kategori": "sur",
+  "ucgen": 3937,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4091796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4091796875,
+   0.4990234375
+  ],
+  "bayt": 410020,
+  "istem": "massive square inner-wall tower of the Theodosian Walls of Constantinople, about 20 m tall, alternating limestone ashlar courses and red brick bands, arched windows, crenellated top platform (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_ic_kule_sekiz": {
+  "dosya": "res://assets/models/g/sur/sur_ic_kule_sekiz.glb",
+  "kategori": "sur",
+  "ucgen": 3762,
+  "kutu_min": [
+   -0.3095703125,
+   -0.4990234375,
+   -0.3232421875
+  ],
+  "kutu_max": [
+   0.3095703125,
+   0.4970703125,
+   0.3232421875
+  ],
+  "bayt": 446404,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "sur_ic_sur_dilim": {
+  "dosya": "res://assets/models/g/sur/sur_ic_sur_dilim.glb",
+  "kategori": "sur",
+  "ucgen": 2214,
+  "kutu_min": [
+   -0.1650390625,
+   -0.3291015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1650390625,
+   0.3291015625,
+   0.4990234375
+  ],
+  "bayt": 401896,
+  "istem": "straight segment of the Theodosian inner wall between two towers, 12 m high curtain wall of limestone and red brick bands with a crenellated wall-walk (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_mazgal_sirasi": {
+  "dosya": "res://assets/models/g/sur/sur_mazgal_sirasi.glb",
+  "kategori": "sur",
+  "ucgen": 1012,
+  "kutu_min": [
+   -0.3349609375,
+   -0.2412109375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3349609375,
+   0.2412109375,
+   0.4990234375
+  ],
+  "bayt": 168628,
+  "istem": "row of stone merlons and crenels (battlement section) of a Byzantine wall top (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_romanos_kapisi": {
+  "dosya": "res://assets/models/g/sur/sur_romanos_kapisi.glb",
+  "kategori": "sur",
+  "ucgen": 5596,
+  "kutu_min": [
+   -0.2001953125,
+   -0.4462890625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2001953125,
+   0.4462890625,
+   0.4990234375
+  ],
+  "bayt": 544708,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "sur_stockade": {
+  "dosya": "res://assets/models/g/sur/sur_stockade.glb",
+  "kategori": "sur",
+  "ucgen": 2658,
+  "kutu_min": [
+   -0.4072265625,
+   -0.2958984375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4072265625,
+   0.2958984375,
+   0.4990234375
+  ],
+  "bayt": 369192,
+  "istem": "emergency wooden stockade built in a wall breach in 1453: timber posts, barrels and baskets filled with earth, planks and hides (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_sur_merdiveni": {
+  "dosya": "res://assets/models/g/sur/sur_sur_merdiveni.glb",
+  "kategori": "sur",
+  "ucgen": 1649,
+  "kutu_min": [
+   -0.4541015625,
+   -0.3427734375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4541015625,
+   0.3427734375,
+   0.4990234375
+  ],
+  "bayt": 274260,
+  "istem": "stone stairway ramp climbing up the inner face of a city wall to the wall-walk (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "sur_yikik_kule": {
+  "dosya": "res://assets/models/g/sur/sur_yikik_kule.glb",
+  "kategori": "sur",
+  "ucgen": 3716,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4716796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4716796875,
+   0.4990234375
+  ],
+  "bayt": 484548,
+  "istem": "Theodosian wall tower half destroyed by cannon fire in 1453, collapsed top, rubble heap at the base, exposed brick core (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "tauri_tak": {
+  "dosya": "res://assets/models/g/seri/tauri_tak.glb",
+  "kategori": "seri",
+  "ucgen": 2695,
+  "kutu_min": [
+   -0.1923828125,
+   -0.3701171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1923828125,
+   0.3701171875,
+   0.4990234375
+  ],
+  "bayt": 402928,
+  "istem": "Triumphal arch of the Forum of Theodosius, Constantinople, marble arch with columns carved like knotted tree trunks, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "tavuk": {
+  "dosya": "res://assets/models/g/hayvan/tavuk.glb",
+  "kategori": "hayvan",
+  "ucgen": 3023,
+  "kutu_min": [
+   -0.2333984375,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2333984375,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 330040,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "tekfur": {
+  "dosya": "res://assets/models/g/seri/tekfur.glb",
+  "kategori": "seri",
+  "ucgen": 4060,
+  "kutu_min": [
+   -0.4052734375,
+   -0.4990234375,
+   -0.4306640625
+  ],
+  "kutu_max": [
+   0.4052734375,
+   0.4990234375,
+   0.4306640625
+  ],
+  "bayt": 422740,
+  "istem": "Palace of the Porphyrogenitus (Tekfur Palace), Constantinople, three-storey Byzantine palace facade with decorative red brick and white marble geometric patterns, arched windows and a balcony, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "tezgah": {
+  "dosya": "res://assets/models/g/seri/tezgah.glb",
+  "kategori": "seri",
+  "ucgen": 1557,
+  "kutu_min": [
+   -0.2783203125,
+   -0.4482421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2744140625,
+   0.4482421875,
+   0.4990234375
+  ],
+  "bayt": 246660,
+  "istem": "market stall with a cloth awning and baskets of fruit and vegetables, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "top_sahra": {
+  "dosya": "res://assets/models/g/ordugah_ornek/top_sahra.glb",
+  "kategori": "ordugah_ornek",
+  "ucgen": 1988,
+  "kutu_min": [
+   -0.2978515625,
+   -0.2587890625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2666015625,
+   0.2587890625,
+   0.4990234375
+  ],
+  "bayt": 292560,
+  "istem": "",
+  "durum": "onayli"
+ },
+ "vefa": {
+  "dosya": "res://assets/models/g/seri/vefa.glb",
+  "kategori": "seri",
+  "ucgen": 2839,
+  "kutu_min": [
+   -0.4169921875,
+   -0.4365234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4169921875,
+   0.4365234375,
+   0.4990234375
+  ],
+  "bayt": 331448,
+  "istem": "Church of Saint Theodore (Vefa), Constantinople, small Byzantine church with three domes over the narthex and a banded brick facade, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "yilanli_sutun": {
+  "dosya": "res://assets/models/g/seri/yilanli_sutun.glb",
+  "kategori": "seri",
+  "ucgen": 1402,
+  "kutu_min": [
+   -0.1142578125,
+   -0.4990234375,
+   -0.2119140625
+  ],
+  "kutu_max": [
+   0.1220703125,
+   0.4990234375,
+   0.2119140625
+  ],
+  "bayt": 233844,
+  "istem": "Serpent Column in the Hippodrome of Constantinople, bronze column of three intertwined snakes with snake heads at the top, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "zeuksippos": {
+  "dosya": "res://assets/models/g/seri/zeuksippos.glb",
+  "kategori": "seri",
+  "ucgen": 3252,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1787109375,
+   -0.2802734375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1787109375,
+   0.2802734375
+  ],
+  "bayt": 371384,
+  "istem": "ruins of the Baths of Zeuxippus, Constantinople, broken brick walls and arches, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "zeytin": {
+  "dosya": "res://assets/models/g/seri/zeytin.glb",
+  "kategori": "seri",
+  "ucgen": 1350,
+  "kutu_min": [
+   -0.2744140625,
+   -0.4521484375,
+   -0.4775390625
+  ],
+  "kutu_max": [
+   0.2744140625,
+   0.4990234375,
+   0.4775390625
+  ],
+  "bayt": 255348,
+  "istem": "gnarled old olive tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ }
+}

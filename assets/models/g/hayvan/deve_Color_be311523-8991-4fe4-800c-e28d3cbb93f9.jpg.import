@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://do04ilw7uq5li"
+path="res://.godot/imported/deve_Color_be311523-8991-4fe4-800c-e28d3cbb93f9.jpg-eb9e29de1b97a3940fb49883aa160aa9.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "2486489b444ffe0e63c0e70f0953b853"
+}
+
+[deps]
+
+source_file="res://assets/models/g/hayvan/deve_Color_be311523-8991-4fe4-800c-e28d3cbb93f9.jpg"
+dest_files=["res://.godot/imported/deve_Color_be311523-8991-4fe4-800c-e28d3cbb93f9.jpg-eb9e29de1b97a3940fb49883aa160aa9.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

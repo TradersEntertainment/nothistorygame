@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b4h5yk0hljvp5"
+path="res://.godot/imported/ordugah_saman_yigini_Color_bd2467aa-eefb-435d-bbf5-69de5c668fb6.jpg-3c8fa7df2ba8b38cc894fd0f7f543417.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "7381ef036a3dc38f875dfe85d993ce9e"
+}
+
+[deps]
+
+source_file="res://assets/models/g/ordugah/ordugah_saman_yigini_Color_bd2467aa-eefb-435d-bbf5-69de5c668fb6.jpg"
+dest_files=["res://.godot/imported/ordugah_saman_yigini_Color_bd2467aa-eefb-435d-bbf5-69de5c668fb6.jpg-3c8fa7df2ba8b38cc894fd0f7f543417.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
