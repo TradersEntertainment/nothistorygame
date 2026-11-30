@@ -9968,3 +9968,50 @@ UI_KUM_BITTI,"Bitti. Sonuç panoya kopyalandı: sohbete yapıştır.","Done. The
 UI_KUM_IPUCU,"Tepeden: WASD kaydır · tekerlek yakınlaş · Q/E döndür","Top-down: WASD pan · wheel zoom · Q/E rotate"
 UI_KUM_BILGI1,"FPS %d · kare %.1f ms (%%95: %.1f) · çizim %d · üçgen %.0f bin","FPS %d · frame %.1f ms (95%%: %.1f) · draw calls %d · triangles %.0fk"
 UI_KUM_BILGI2,"işlem %.2f ms · fizik %.2f ms · düğüm %d · video %d MB · kurulum %.0f ms","process %.2f ms · physics %.2f ms · nodes %d · video %d MB · build %.0f ms"
+UI_KUM_ED_KART,Kum Havuzu (deneme),Sandbox (trial)
+UI_KUM_ED_KART_SUB,"Düz ovada varlık koy, taşı, döndür; adlı nokta, tetik; kaydet ve yükle","Place, move and rotate assets on an open plain; named points, triggers; save and load"
+UI_KUM_ED_SEC,Seç,Select
+UI_KUM_ED_NOKTA,Nokta,Point
+UI_KUM_ED_TETIK,Tetik,Trigger
+UI_KUM_ED_PALET,Varlıklar,Assets
+UI_KUM_ED_KAT_YAPI,Yapı,Buildings
+UI_KUM_ED_KAT_BITKI,Bitki,Plants
+UI_KUM_ED_KAT_ESYA,Eşya,Props
+UI_KUM_ED_KAT_CANLI,Canlı,Living
+UI_KUM_ED_KAT_SAVAS,Savaş,Siege
+UI_KUM_ED_KAYDET,Kaydet (F5),Save (F5)
+UI_KUM_ED_YUKLE,Yükle (F9),Load (F9)
+UI_KUM_ED_FARKLI,Farklı kaydet,Save as
+UI_KUM_ED_AC,Aç,Open
+UI_KUM_ED_GERI,Geri al,Undo
+UI_KUM_ED_YINELE,Yinele,Redo
+UI_KUM_ED_CIK,Çık,Exit
+UI_KUM_ED_CIK_EVET,Kaydetmeden devam,Continue without saving
+UI_KUM_ED_KIRLI_SORU,Kaydedilmemiş değişiklikler var. Kaydetmeden devam edilsin mi?,There are unsaved changes. Continue without saving?
+UI_KUM_ED_IPTAL,Vazgeç,Cancel
+UI_KUM_ED_TAMAM,Tamam,OK
+UI_KUM_ED_DOSYA_AD,Dosya adı,File name
+UI_KUM_ED_KAYDEDILDI,Kaydedildi: %s,Saved: %s
+UI_KUM_ED_KAYIT_HATA,Kaydedilemedi: %s,Could not save: %s
+UI_KUM_ED_YUKLENDI,Yüklendi: %s,Loaded: %s
+UI_KUM_ED_DOSYA_YOK,Dosya yok: %s,No such file: %s
+UI_KUM_ED_BELGE_HATA,Belgede %d hata var (ayrıntı günlükte),The document has %d errors (see the log)
+UI_KUM_ED_IPUCU,WASD/oklar kaydır · tekerlek yakınlaş · Q/E döndür · orta tuş sürükle · F odaklan · G göz hizası · R/Shift+R döndür · Del sil · Ctrl+Z/Y · F5 kaydet · F9 yükle · Esc,WASD/arrows pan · wheel zoom · Q/E rotate · middle drag · F focus · G eye level · R/Shift+R rotate · Del delete · Ctrl+Z/Y · F5 save · F9 load · Esc
+UI_KUM_ED_KOY_IPUCU,Sol tık koyar · Shift ile art arda · R döndürür · Esc bırakır,Left click places · hold Shift to keep placing · R rotates · Esc cancels
+UI_KUM_ED_NOKTA_YENI,Yeni adlı nokta: zemine tıkla,New named point: click the ground
+UI_KUM_ED_TETIK_YENI,Yeni tetik hacmi,New trigger volume
+UI_KUM_ED_TETIK_IPUCU,İki köşeye tıkla ya da sürükle,Click two corners or drag
+UI_KUM_ED_NOKTA_BASLANGIC,Başlangıç,Start
+UI_KUM_ED_NOKTA_KONUSMACI,Konuşmacı yeri,Speaker spot
+UI_KUM_ED_NOKTA_BAKIS,Bakış hedefi,Look target
+UI_KUM_ED_NOKTA_DOGMA,Doğma,Spawn
+UI_KUM_ED_SECIM_YOK,Seçim yok: bir varlığa tıkla ya da paletten seç,Nothing selected: click an asset or pick one from the palette
+UI_KUM_ED_AD,Ad,Name
+UI_KUM_ED_TUR,Tür,Type
+UI_KUM_ED_TOHUM,Tohum,Seed
+UI_KUM_ED_ZAR,Zar,Roll
+UI_KUM_ED_OLCEK,Ölçek,Scale
+UI_KUM_ED_YON,Yön,Heading
+UI_KUM_ED_BOYUT,Boyut,Size
+UI_KUM_ED_SIL,Sil (Del),Delete (Del)
+UI_KUM_ED_VARLIK,varlık,assets

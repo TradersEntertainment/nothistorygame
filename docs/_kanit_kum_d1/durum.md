@@ -1,4 +1,4 @@
-# KUM D1 durum: SÜRÜYOR (2. adım bitti: çekirdek + KUMBELGE + KUMKATALOG)
+# KUM D1 durum: SÜRÜYOR (3–5. adım: editör + --autotest PASS; sırada kareler, kapak, kart, rapor)
 
 Taban: `wip/ist2-birlesik` 45c9bfa6 (D0 + görev yazısı). Dal: `wip/kum_d1`.
 
@@ -20,3 +20,7 @@ Taban: `wip/ist2-birlesik` 45c9bfa6 (D0 + görev yazısı). Dal: `wip/kum_d1`.
 
 ## Sıradaki
 Editör sahnesi (`scenes/kum/editor.tscn`): palet, hayalet, seç/taşı/döndür/sil, geri al, nokta, tetik, F5/F9, --autotest.
+
+## Editör (kayıt 3)
+- `scenes/kum/editor.tscn` + `scripts/kum/editor.gd`: palet (15), hayalet, seç/sürükle-taşı, R/Shift+R, Del, Ctrl+Z/Y (200 adım), adlı nokta (4 tür), tetik (iki tık/sürükle), F5/F9, Farklı kaydet/Aç listesi, kirli uyarısı.
+- `--autotest`: `KUMEDITOR PASS` + `AUTOTEST PASS chapter=kum_editor` (başsız). Dizeler `UI_KUM_ED_*` (47 satır, TR+EN) eklendi.
