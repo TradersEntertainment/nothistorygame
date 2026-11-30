@@ -9945,3 +9945,26 @@ UI_GUNC_N_ADRES,indirme adresi beklenmedik,unexpected download address
 UI_GUNC_NOT_YUKLENIYOR,Sürüm notu yükleniyor…,Loading release notes…
 UI_GUNC_KAPAT,Kapat,Close
 UI_GUNC_AYAR,Güncellemeleri denetle,Check for updates
+UI_KUM_SECTION,Kum Havuzu,Sandbox
+UI_KUM_SECTION_SUB,"Yapım aşamasında: ölçüm ve deneme sahneleri","Work in progress: benchmark and test scenes"
+UI_KUM_OLCUM,Kum Havuzu · Asker ölçümü,Sandbox · Soldier benchmark
+UI_KUM_OLCUM_SUB,"İki ordu, dört çizim yolu: FPS'ini ölç, sonucu gönder","Two armies, four drawing paths: measure your FPS, send the result"
+UI_KUM_KIP_TAM,Tam karakter,Full character
+UI_KUM_KIP_DONUK,Donmuş kopya,Frozen copy
+UI_KUM_KIP_POZ,Poz değiştiren,Pose-switching
+UI_KUM_KIP_KOSU,Koşan,Running
+UI_KUM_KAMERA_RTS,Tepeden,Top-down
+UI_KUM_KAMERA_GOZ,Göz hizası,Eye level
+UI_KUM_GOLGE,Gölge,Shadows
+UI_KUM_DISHAT,Dış hat,Outline
+UI_KUM_YURU,Yürüt,March
+UI_KUM_HEPSI,Hepsini ölç (~6 dk),Measure all (~6 min)
+UI_KUM_KOPYALA,Panoya kopyala,Copy to clipboard
+UI_KUM_KOPYALANDI,Panoya kopyalandı.,Copied to clipboard.
+UI_KUM_CIK,Çık (Esc),Exit (Esc)
+UI_KUM_KURULUYOR,Kuruluyor %d/%d,Building %d/%d
+UI_KUM_OLCULUYOR,Ölçülüyor %d/%d: %s (Esc: durdur),Measuring %d/%d: %s (Esc: stop)
+UI_KUM_BITTI,"Bitti. Sonuç panoya kopyalandı: sohbete yapıştır.","Done. The result is on your clipboard: paste it into the chat."
+UI_KUM_IPUCU,"Tepeden: WASD kaydır · tekerlek yakınlaş · Q/E döndür","Top-down: WASD pan · wheel zoom · Q/E rotate"
+UI_KUM_BILGI1,"FPS %d · kare %.1f ms (%%95: %.1f) · çizim %d · üçgen %.0f bin","FPS %d · frame %.1f ms (95%%: %.1f) · draw calls %d · triangles %.0fk"
+UI_KUM_BILGI2,"işlem %.2f ms · fizik %.2f ms · düğüm %d · video %d MB · kurulum %.0f ms","process %.2f ms · physics %.2f ms · nodes %d · video %d MB · build %.0f ms"

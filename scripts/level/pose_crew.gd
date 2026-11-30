@@ -98,8 +98,16 @@ func build() -> void:
 		var k: Dictionary = _kinds[key]
 		var spec: Dictionary = k["spec"]
 		for pose: String in need[key]:
-			var mesh: ArrayMesh = Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose) if spec.get("side", "B") == "C" \
-				else Crowd.byzantine(spec.get("coat", Color.WHITE), spec.get("arm", ""), pose)
+			# Taraf: "C" sivil, "O" Osmanlı (kum havuzu ölçümü, 0.99.132; eskiden Osmanlı da Bizans miğferiyle çıkıyordu),
+			# yoksa Bizans savunanı (bugüne dek bütün kullanıcılar)
+			var side := str(spec.get("side", "B"))
+			var mesh: ArrayMesh
+			if side == "C":
+				mesh = Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose)
+			elif side == "O":
+				mesh = Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose)
+			else:
+				mesh = Crowd.byzantine(spec.get("coat", Color.WHITE), spec.get("arm", ""), pose)
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = mesh

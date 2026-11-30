@@ -44,6 +44,7 @@ const C_BYZ := Color("c39bff")
 const C_OTT := Color("ff7a64")
 const C_FIN := Color("ffd24a")
 const C_ARENA := Color("ffa040")
+const C_KUM := Color("8fd0a8")
 ## Kart genişliği ekrana göre: sığan sütun sayısı CARD_MIN'den, kartlar satırı tam doldurur (720p'de 5 sütun)
 const CARD_MIN := 216.0
 const CARD_MAX := 300.0
@@ -147,9 +148,14 @@ func _ready() -> void:
 			"title": tr("UI_MENU_ARENA_" + sd), "sub": tr("UI_ARENA_BEST") % int(GameState.stats.get("arena_best_" + sd, 0)),
 			"date": "", "cover": "res://assets/art/covers/%s.png" % ("ch20" if sd == "B" else "ch26o"),
 			"color": C_ARENA, "section": "arena"})
+	# Kum Havuzu (D0, 0.99.132): yapım aşamasındaki ölçüm ve deneme sahneleri; ana menüye D3'ten sonra çıkar
+	g = _section("kum", tr("UI_KUM_SECTION"), tr("UI_KUM_SECTION_SUB"), C_KUM)
+	_card(g, {"scene": "res://scenes/kum/asker_olcum.tscn", "setup": {}, "no": "K", "title": tr("UI_KUM_OLCUM"),
+		"sub": tr("UI_KUM_OLCUM_SUB"), "date": "", "cover": "res://assets/art/covers/kum_olcum.png", "color": C_KUM, "section": "kum"})
 	# Sekmeler: her bölümün başlığına kayar
 	for t: Array in [["act1", "UI_DEV_TAB_ACT1", C_ACT1], ["act2", "UI_DEV_TAB_ACT2", C_ACT2], ["siege_B", "UI_DEV_TAB_B", C_BYZ],
-			["siege_O", "UI_DEV_TAB_O", C_OTT], ["finale", "UI_DEV_TAB_FINALE", C_FIN], ["arena", "UI_MENU_ARENA", C_ARENA]]:
+			["siege_O", "UI_DEV_TAB_O", C_OTT], ["finale", "UI_DEV_TAB_FINALE", C_FIN], ["arena", "UI_MENU_ARENA", C_ARENA],
+			["kum", "UI_KUM_SECTION", C_KUM]]:
 		var tb := _tab(tr(t[1]), t[0], t[2])
 		tabs.add_child(tb)
 		_tabs[t[0]] = tb

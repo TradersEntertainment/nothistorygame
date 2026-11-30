@@ -198,6 +198,14 @@ for v in "" "=osm" "=mods" "=cannon" "=osm_cannon" "=gun" "=osm_gun" "=gunner" "
   echo "$out" | grep -q "AUTOTEST PASS" || fail=1
   echo "$out" | grep -q "SCRIPT ERROR" && fail=1
 done
+# Kum Havuzu D0 (0.99.132): asker ölçüm sahnesi; dört çizim yolu 250 ve 1000 kişiyle kurulur, sayı tutar, NaN yok.
+# Tek parçada (2) koşar
+if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; then
+  out=$(timeout 300 "$GODOT" --headless --path . res://scenes/kum/asker_olcum.tscn -- --autotest 2>&1)
+  echo "$out" | grep -E "AUTOTEST|SCRIPT ERROR|Parse Error"
+  echo "$out" | grep -q "AUTOTEST PASS" || fail=1
+  echo "$out" | grep -q "SCRIPT ERROR" && fail=1
+fi
 # Vuruş hissi (Fx): donma ve ağır çekim zaman ölçeğini tabana (3× test hızı dahil) geri döndürür
 out=$(timeout 60 "$GODOT" --headless --path . res://tests/fx_check.tscn 2>&1)
 echo "$out" | grep -E "FXCHECK|SCRIPT ERROR|Parse Error"
