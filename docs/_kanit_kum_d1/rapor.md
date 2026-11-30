@@ -30,7 +30,8 @@ siliniyor, geri alınıyor; adlı nokta ve tetik hacmi çiziliyor; `.kum` v1 dos
 | `tests/_kum/belge_gidisdonus.tscn` → `KUMBELGE` | TAMAM | |
 | Editör `--autotest` → `KUMEDITOR PASS` + `AUTOTEST PASS chapter=kum_editor` | TAMAM | ×2 PASS (başsız) + pencereli kare koşusu PASS |
 | `run_tests.sh` tek blok (parça 1) | TAMAM | üç test; `SCRIPT ERROR|Parse Error` aranır |
-| Kareler, rapor, durum | TAMAM | `kare/` |
+| Kareler, rapor, durum | TAMAM | `kare/` (41 tam boy JPG; `sahip_1..3`) |
+| Kısa paket `QUICK=1` fail = 0 | KISMEN | 10 dakika sınırına sığmadı; koşulan dört parçada 0 FAIL (aşağıda) |
 
 ## 2. `.kum` v1 şeması
 
@@ -113,9 +114,20 @@ yazılıyor: kule ev 106 ms, asker ilk pişirme 116 ms (sonra disk önbelleğind
 | `tests/_kum/belge_gidisdonus.tscn` | `KUMBELGE PASS` (altın belge bayt bayt, iki kurulum karması, nokta/tetik arayüzü, KUMREF, bilinmeyen kayıt, göç, rastgele 200) |
 | `scenes/kum/editor.tscn -- --autotest` ×2 | `KUMEDITOR PASS` + `AUTOTEST PASS chapter=kum_editor` |
 | `scenes/kum/asker_olcum.tscn -- --autotest` | `AUTOTEST PASS chapter=kum_olcum` |
-| `tests/creator_check.tscn` | bkz. `testler/creator_check.txt` |
+| `tests/creator_check.tscn` | `CREATORCHECK PASS cards=71` (yeni kart, kapak 1920×1080) |
 | Sözleşme üçlüsü | `SURSOZLESME PASS kalem=13 kesim=8`; `SUROYUN nokta=519 havada=0 gomuk=0 katida=0`; `ESYATEST PASS` |
-| `QUICK=1 tests/run_tests.sh` | bkz. `testler/quick_*.txt` |
+| `QUICK=1 tests/run_tests.sh` | **KISMEN**: aşağıya bakın |
+
+**Kısa paket (KISMEN):** görev "arka plan işi ≤ 10 dakika" diyor. `QUICK=1` paketi bu kapta bu sınıra sığmadı:
+- 8 ve 24 parçaya bölündü; her parça baştaki sabit denetimleri (parse, eşya, inline, ses kuralları, portre 200 sn, oyun testi kiti…) yeniden koşuyor;
+- tek parça yüksüzken bile 590 sn'de kesildi (`testler/quick_s24_parca3.txt`).
+
+Kesilene dek koşanlar, dört parça (`testler/quick_s24_parca0..3.txt`):
+- 53 `AUTOTEST PASS` (bölüm, arena, merdiven);
+- PARSECHECK, ESYATEST, INLINECHECK, VOICERULES, EXPORTREFS, FXCHECK, CAMCHECK, PORTRAITCHECK, PLAYTESTCHECK, UIFIT, SMOOTHCHECK, GUNCELLEMECHECK, WORLDCHECK, SNAPCHECK, ROUTECHECK, PLAYCHECK, ACHCHECK hepsi PASS;
+- paket içindeki D1 bloğu: `KUMKATALOG PASS`, `KUMBELGE PASS`, `KUMEDITOR PASS`.
+
+**FAIL, TIMEOUT ya da SCRIPT ERROR satırı: 0.** Tam paket sahibinin makinesinde ya da CI'da koşulmalı. Bu dal yalnız `scripts/kum`, kum testleri, menü kartı ve dizeler ekliyor; bölümlere dokunmuyor.
 
 Editör testi gerçek girdi olaylarıyla (`Viewport.push_input`: fare hareketi, tık, sürükleme, tuşlar) çalışır: 15 varlığı paletten
 seçip Shift ile art arda koyar, 2 nokta + 1 tetik (iki tık), fıçıyı sürükler, R / Shift+R, Del + Ctrl+Z, 55 adım geri al + yinele,
@@ -151,6 +163,7 @@ Dokunulmayan: bölüm dosyaları, `scripts/world/*`, `scripts/level/*`, `scripts
 - **Ayar adları ham** (`tur`, `renk`, `don`…) ve seçenekler iç kimliklerle gösteriliyor; çevrilmedi.
 - **Pencere kapatma** kaydedilmemiş değişikliği sormuyor (yalnız editör içi Çık/Esc/Yükle soruyor).
 - **G göz önizlemesi** çarpışmasız: duvarların içinden geçilir.
+- **Kaydet → yükle karesi** (`kare/10_tepeden` ↔ `kare/40_yuklendi_tepeden`): 2,07 milyon pikselin 950'si farklı (%0,05). Atın ve çadır kumaşının canlanmasından; sahne karması aynı.
 - **Simgeler** her açılışta yeniden üretiliyor (15 SubViewport sırayla, bir iki saniye); başsızda yok.
 - Çadır kumaşı nefes alır; seçim kutusu ve karma duran ağdan (nefes payı kutuda yok).
 
