@@ -1,4 +1,4 @@
-# KUM D1 durum: SÜRÜYOR (1. adım: okuma ve doğrulama)
+# KUM D1 durum: SÜRÜYOR (2. adım bitti: çekirdek + KUMBELGE + KUMKATALOG)
 
 Taban: `wip/ist2-birlesik` 45c9bfa6 (D0 + görev yazısı). Dal: `wip/kum_d1`.
 
@@ -14,5 +14,9 @@ Taban: `wip/ist2-birlesik` 45c9bfa6 (D0 + görev yazısı). Dal: `wip/kum_d1`.
 - Asker: `Crowd.ottoman/byzantine` → `ArrayMesh`, `Crowd.material()`.
 - Top: `arena.gd:349-362` görsel kopyalanacak.
 
+## Bitenler
+- Çekirdek: `katalog.gd` (KumKatalog, 15 kayıt), `belge.gd` (KumBelge, .kum v1), `yukleyici.gd` (KumSahne), `nokta.gd`, `tetik.gd`, `ova.gd` (KumOva; ölçüm sahnesi de kullanıyor), `kamera.gd` (KumKamera).
+- `KUMKATALOG PASS kayit=15`, `KUMBELGE PASS`, ölçüm `AUTOTEST PASS`, ayrıştırma PASS, sözleşme üçlüsü aynı.
+
 ## Sıradaki
-Çekirdek: `scripts/kum/katalog.gd`, `belge.gd`, `yukleyici.gd` + `KUMBELGE`, `KUMKATALOG` (ilk 5 varlık).
+Editör sahnesi (`scenes/kum/editor.tscn`): palet, hayalet, seç/taşı/döndür/sil, geri al, nokta, tetik, F5/F9, --autotest.
