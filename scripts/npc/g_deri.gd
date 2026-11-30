@@ -29,6 +29,9 @@ const RIG_TABAN := 0.0765
 const YURU_ESIK := 0.35
 const KOSU_ESIK := 1.55
 const BOSTA := ["idle", "standing_relax", "look_around"]
+## Seyreltme sınırları (m): yakında her kare, ortada 2, uzakta 4 karede bir
+const SEYREK_YAKIN := 22.0
+const SEYREK_UZAK := 45.0
 
 static var _etkin := -1
 ## >0 iken yeni giydirme yok (kalabalık pişirme, portre ikizi)
@@ -73,6 +76,12 @@ var _kalca_m := 0.44                # model: kalça yüksekliği (model birimi)
 var _kalca_r := 0.66                # bebek: bacak pivotu yüksekliği (gövde uzayı)
 var _yazilan: PackedInt32Array      # katman 2'de dinlenmeye çekilen kemikler
 var _model_y0 := 0.0
+var _seyrek := 1
+var _seyrek_t := 0.0
+var _kare := 0
+var _faz := 0
+var _acc := 0.0
+var _guncel := true
 var _v_walk := 0.9
 var _v_run := 2.2
 var _hip_ort: Dictionary = {}
@@ -118,15 +127,43 @@ func _process(delta: float) -> void:
 		return
 	_kaydet()
 	_dis_t = maxf(0.0, _dis_t - delta)
+	# Seyreltme: kameradan uzaktaki kişide iskelet her karede değil (yarım saniyede bir uzaklık ölçülür); görünmeyende dur
+	_seyrek_t -= delta
+	if _seyrek_t <= 0.0:
+		_seyrek_t = 0.5
+		_seyrek = _seyrek_hesap()
+	_kare += 1
+	_acc += delta
+	_guncel = _seyrek > 0 and (_kare + _faz) % _seyrek == 0
+	if not _guncel:
+		return
+	var dt := _acc
+	_acc = 0.0
 	var k1 := _k1_mi()
 	_k1 = k1
 	var hedef := 0.0 if k1 else 1.0
-	_w2 = move_toward(_w2, hedef, delta / KARISIM)
+	_w2 = move_toward(_w2, hedef, dt / KARISIM)
 	if _w2 >= 1.0:
 		if ap.is_playing():
 			ap.pause()
 		return
-	_animasyon(delta)
+	_animasyon(dt)
+	ap.advance(dt)
+
+
+## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor)
+func _seyrek_hesap() -> int:
+	if not kisi.is_visible_in_tree():
+		return 0
+	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if kam == null:
+		return 1
+	var d := kam.global_position.distance_to(kisi.global_position)
+	if d < SEYREK_YAKIN:
+		return 1
+	if d < SEYREK_UZAK:
+		return 2
+	return 4
 
 
 ## Katman 1 koşulu: yalnız yürüyen/koşan/duran, eli boş, dik, işsiz kişi
@@ -260,12 +297,13 @@ func _kur() -> void:
 	for an in ["idle", "walk", "run", "standing_relax", "look_around"]:
 		if ap.has_animation(an):
 			ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
-	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_rng.seed = hash(Vector3i(roundi(kisi.global_position.x * 10.0), 0, roundi(kisi.global_position.z * 10.0)))
 	_dogal_hiz()
 	ap.play("idle")
 	ap.seek(_rng.randf() * ap.current_animation_length, true)
 	ap.pause()
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_faz = _rng.randi() % 4
 	_w2 = 1.0
 	_hepsi.append(self)
 	if not _bagli:
@@ -457,7 +495,7 @@ func _olc_anim() -> Array:
 func _son() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
-	if not kisi.is_visible_in_tree():
+	if not _guncel or not kisi.is_visible_in_tree():
 		return
 	if _dis_yazar():
 		_dis_t = 0.3
@@ -521,6 +559,8 @@ func _son() -> void:
 			var sonuc := _ik(z, g0, g1, hdf, uzat)
 			g0 = sonuc[0]
 			g1 = sonuc[1]
+			if esya:
+				z["hedef_w"] = skel.global_transform * hdf
 		if z["tur"] == "kol" and (uzat != 1.0 or z.get("uzat", 1.0) != 1.0):
 			z["uzat"] = uzat
 			skel.set_bone_pose_scale(kem[0], Vector3.ONE * uzat)
@@ -544,6 +584,58 @@ func _son() -> void:
 
 func _guncelle() -> void:
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	if GameState.autotest:
+		_denetim_t -= get_process_delta_time()
+		if _denetim_t <= 0.0:
+			_denetim_t = 1.0
+			_denetle()
+
+
+## GDERIAUDIT (aday): mevcut denetimler pivotları ölçer, modeli değil. Satırlar listelenir, testi düşürmez.
+##   ayak: dik duran/yürüyen kişide model tabanı kökün zemininden > 8 cm yukarıda / > 6 cm aşağıda
+##   kalca: katman 1'de Hip'in kökten yatay uzaklığı > 15 cm
+##   el: eşya tutan elin IK hedefinden uzaklığı > 6 cm
+##   bas: modelin baş kemiği rig.head'den > 25 cm
+var _denetim_t := 1.0
+var _denetim_bildi := {}
+
+func _denetle() -> void:
+	var gx := skel.global_transform
+	var ad_k := "%s@%s" % [ad, str(kisi.get_path()).get_file()]
+	if rig.activity == "" and rig.lock == 0 and absf(kisi.rotation.x) < 0.1 and absf(kisi.rotation.z) < 0.1 \
+			and absf(rig.body.rotation.x) < 0.3 and rig.body.position.y > -0.1:
+		var en_alt := 1e9
+		for z: Dictionary in _zincir:
+			if z["tur"] == "bacak":
+				var p := gx * skel.get_bone_global_pose(z["kem"][2]).origin
+				en_alt = minf(en_alt, p.y - _ayak_taban * olcek * kisi.global_basis.get_scale().y)
+		var fark := en_alt - kisi.global_position.y
+		if fark > 0.08:
+			_aday("ayak_havada", ad_k, fark)
+		elif fark < -0.06:
+			_aday("ayak_gomuk", ad_k, fark)
+	if katman() == 1:
+		var h := gx * skel.get_bone_global_pose(_hip_i).origin
+		var d := Vector2(h.x - kisi.global_position.x, h.z - kisi.global_position.z).length()
+		if d > 0.15:
+			_aday("kalca", ad_k, d)
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z.has("hedef_w") and rig._holding[0 if z["yan"] == "l" else 1]:
+			var el := gx * skel.get_bone_global_pose(z["kem"][2]).origin
+			var d := el.distance_to(z["hedef_w"])
+			if d > 0.06:
+				_aday("el", ad_k, d)
+	var bd := (gx * skel.get_bone_global_pose(_bas_i).origin).distance_to(rig.head.global_position)
+	if bd > 0.25:
+		_aday("bas", ad_k, bd)
+
+
+func _aday(tur: String, kim: String, deger: float) -> void:
+	var k := tur + kim
+	if _denetim_bildi.has(k):
+		return
+	_denetim_bildi[k] = true
+	print("GDERIAUDIT_ADAY tur=%s kisi=%s deger=%.3f katman=%d is=%s" % [tur, kim, deger, katman(), rig.activity])
 
 
 ## Eli eşyaya götüren kol işleri (eşyasız da: iki el yükte/kürekte/kazanda)
@@ -558,9 +650,11 @@ func _tutus(z: Dictionary, el: Node3D, hdf: Vector3, skel_inv: Transform3D) -> V
 	var erim: float = (z["a"] + z["b"]) * 0.97
 	if (hdf - s).length() <= erim:
 		return hdf
-	var ab := AABB()
-	var ilk := true
+	# En uzun parçanın kendi (yerel) en uzun ekseni: eğik sapta dünya kutusu ekseni sapın dışına düşer
 	var wr := el.get_node_or_null("Wrist")
+	var en_uz := 0.0
+	var yon := Vector3.ZERO
+	var uclar := PackedVector3Array()
 	for c in el.get_children():
 		if c == wr or not c is Node3D or not (c as Node3D).visible or c.has_meta("not_held") or c is MeshInstance3D and _gizli.has(c):
 			continue
@@ -568,30 +662,26 @@ func _tutus(z: Dictionary, el: Node3D, hdf: Vector3, skel_inv: Transform3D) -> V
 			var mi := m as MeshInstance3D
 			if not mi.visible or _gizli.has(mi) or mi.mesh == null:
 				continue
-			var bb: AABB = skel_inv * mi.global_transform * mi.get_aabb()
-			ab = bb if ilk else ab.merge(bb)
-			ilk = false
-	if ilk:
+			var la := mi.get_aabb()
+			var xf: Transform3D = skel_inv * mi.global_transform
+			for e in 3:
+				var ev := Vector3.ZERO
+				ev[e] = la.size[e]
+				var w := xf.basis * ev
+				if w.length() > en_uz:
+					en_uz = w.length()
+					yon = w.normalized()
+					var o := la.position + la.size * 0.5
+					uclar = PackedVector3Array([xf * (o - ev * 0.5), xf * (o + ev * 0.5)])
+	if en_uz < 0.25 / maxf(olcek, 0.01) or uclar.size() < 2:
 		return hdf
-	var eks := 0
-	if ab.size.y >= ab.size.x and ab.size.y >= ab.size.z:
-		eks = 1
-	elif ab.size.z >= ab.size.x:
-		eks = 2
-	var uz := ab.size[eks]
-	if uz < 0.25 / maxf(olcek, 0.01):
-		return hdf
-	# Eksen: avuç noktasından geçen, kutunun en uzun kenarına paralel doğru; erim küresine en yakın noktası
-	var d := Vector3.ZERO
-	d[eks] = 1.0
-	var lo := ab.position[eks] - hdf[eks]
-	var hi := ab.position[eks] + uz - hdf[eks]
-	var en := hdf
+	# Eksen üstünde, avuç noktasına en yakın yerden erim küresine en yakın nokta
+	var p0 := Geometry3D.get_closest_point_to_segment(hdf, uclar[0], uclar[1])
+	var en := p0
 	var en_f := 1e9
-	for k in 21:
-		var t := lerpf(lo, hi, k / 20.0)
-		var p := hdf + d * t
-		var f := maxf((p - s).length() - erim, 0.0) + absf(t) * 0.05
+	for k in 41:
+		var p := uclar[0].lerp(uclar[1], k / 40.0)
+		var f := maxf((p - s).length() - erim, 0.0) + (p - p0).length() * 0.05
 		if f < en_f:
 			en_f = f
 			en = p
