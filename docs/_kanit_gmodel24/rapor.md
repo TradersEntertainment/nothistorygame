@@ -95,11 +95,72 @@ Bileşik parçalar (kurucu `govdesiz` bayrağıyla yalnız o parça olmadan; kon
 
 ## 3. Testler
 
-__TESTLER__
+Komutlar `tests/_ist/gmodel24_testler.sh` (bolum / denetim), ham çıktılar `testler/`. Hepsi son yapılandırmayla
+(43 model, GorselDil açık) — denetim grubu GorselDil kararından önce koştu (görsel geçiş; ölçütleri etkilemez).
+
+| Test | Sonuç | Çıktı satırı / dosya |
+|---|---|---|
+| Ayrıştırma | PASS | `PARSECHECK PASS scripts=382` |
+| `tests/_model/karsilastir.tscn` | çalışır | `MODELKARE ad=aya_irini ucgen=2656 …`, `MODELKARE BITTI` (model_karsilastir.txt) |
+| `tests/_model/zemin_kare.tscn` | çalışır | `ZEMINKARE BITTI` |
+| `tests/_model/animasyon.tscn` | çalışır (varsayılan iskeletli model pakette yok) | `ANIMKARE yok` — betik hatasız; bu görevin modelleri iskeletsiz |
+| GMODEL ozet (eşitlik) | PASS | `GMODEL ozet eslenen=43 yuklenen=43 istenen=43` (her bölüm koşusunda, sondada) |
+| G24 sondası (pişirme, doku, taban, çarpışma, konma) | PASS | `GMSONDA OZET hata=0`; 37 tekil: pismis=0 dokulu=1 taban=-0.060 carp=4; GMKONMA fark ≤ 0,3 (testler/gmsonda.txt) |
+| Bölümler koşu 1 (`--max-fps 20`) | **68/68 PASS** | `PASS=68 KOSU=68 SCRIPT_ERROR=0 VISAUDIT=0 YUKLEME_KESIN=0` (bolum_kosu1/ozet.txt) |
+| Bölümler koşu 2 | **68/68 PASS** | aynı satır (bolum_kosu2/ozet.txt) |
+| Bölüm listesi | — | 6 (6 çeşit), 7 (10), 10h (7), 11 (10), 12b (5), 13 (2: varsayılan, city), 23 (6, osm dahil), 24 (5), 31o (4), 43o (4), 27 (7), 8y (2) |
+| CITYCHECK 24 / 31o | PASS / PASS | sivil 13–18, evde=0 havada=0 |
+| STREETCHECK | PASS | |
+| WALKCHECK | PASS | `zeminsiz=0` (galata'da `aşağıda=1`, tabanda da var: dünya (−1025, −1275), model yok) |
+| FLIGHTCHECK (+ konma ±0,3) | PASS (ikinci koşu) | İlk koşu FAIL: `perch_galata konma yüzeyi uzak (nokta y 35.4, yüzey y 40.6)` → konma seçimi kabukla uyuşan yere → `noktalar_tamam=43/43`, `FLIGHTCHECK PASS` (denetim_sonra/flightcheck_duzeltme.txt) |
+| MAPCHECK | PASS | |
+| ZFIGHT (24, 13, 31o, 23, 11) | 0 | GLB'ye kör; kanıt yakın kareler |
+| VISAUDIT | 0 | bölüm koşularında 0 (`VISAUDIT_ADAY` yalnız QUICK'te 26'da at, model dışı) |
+| ISTBOS | ölçülmedi | gezi `bos=1` yazılımla çizimde süreye sığmadı; anıt ayak izleri değişmedi (sokak/ev damgası `gercek_olcu × k`), etek ve model ayak izini doldurur |
+| BİRLİK denetimi | PASS (önce ve sonra) | sonra `BIRLIK malzeme=300 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0` (önce malzeme=265) |
+| ISTYAVAS | modelden yavaş iş yok | önce/sonra aynı anahtarlar (kara/0w, kdolgu, meydan, galata/0w, halic/0w, ev, köşe; hepsi tabanda da var); `ISTAKIS ortanca_ms=6.9` iki koşuda |
+| SURSOZLESME | birebir | `SURSOZLESME PASS kalem=13 kesim=8` |
+| SUROYUN | birebir | `SUROYUN nokta=519 havada=0 gomuk=0 katida=0` |
+| WALKTHRU | birebir | `WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0` |
+| ESYATEST | birebir | `ESYATEST PASS` |
+| HALICSONDA | birebir | `HALICSONDA OZET carp=661 karma=3854034809` |
+| MARMARASONDA | birebir | `MARMARASONDA OZET carp=1837 karma=2250736444` |
+| YUKLEMEAUDIT_KESIN | 0 | bölüm koşularında ve load_time'da |
+| Menüye dönüş 24 / 31o (MR_AFTER=60) | PASS / PASS | `MENURETURN PASS from=res://scenes/chapter24.tscn` / 31o |
+| QUICK=1 | __QUICK__ | quick_parca0..3.txt (4 parçaya bölündü) |
 
 ## 4. Başarım ve yükleme
 
-__BASARIM__
+**Yükleme** (`tests/load_time.gd`, ms; "soğuk" = ilk koşu, "ılık" = hemen ardından ikinci koşu; OS önbelleği
+boşaltılamadı): testler/yukleme.txt
+
+| Bölüm | önce soğuk / ılık | sonra soğuk / ılık | fark |
+|---|---|---|---|
+| 24 | 37 160 / 36 925 | 37 971 / 37 969 | +2,2 % / +2,8 % |
+| 13 | 387 / 356 | 355 / 354 | −8 % / −0,6 % |
+| 31o | 36 565 / 34 973 | 35 860 / 35 838 | −1,9 % / +2,5 % |
+| 11 | 34 987 / 35 361 | 36 815 / 37 236 | +5,2 % / +5,3 % |
+
+%15 sınırının çok altında. Model başına ilk yükleme 45–90 ms (GLB + malzeme + kopuk temizliği + kabuk; nabızlı);
+karşılığında eski kurucuların açılıştaki lod 0/1 kurulumu (Ayasofya 144 ms, Aya İrini 134, Peribleptos 145,
+Havariyun 101 …) 0,2–0,3 ms'ye iniyor.
+
+**Çizim / üçgen** — gezi bakışları (1600×900, aynı kamera; testler/basarim_gezi.txt):
+
+| Bakış | önce çizim / üçgen | sonra çizim / üçgen |
+|---|---|---|
+| 24 Ayasofya göz | 700 / 1,39 M | 528 / 1,20 M |
+| 24 Ayasofya 28 m | 834 / 1,47 M | 760 / 1,40 M |
+| 24 Ayasofya 60 m | 825 / 3,05 M | 745 / 2,99 M |
+| 13 sur içi (göz) | 1002 / 3,13 M | 1007 / 3,18 M |
+| 11 uçuş Ayasofya (120 m) | 869 / 2,80 M | 799 / 2,84 M |
+| 7 uçuş tepe (600 m) | 321 / 0,91 M | 336 / 0,95 M |
+| 43o drone Galata | 714 / 2,19 M | 742 / 2,26 M |
+| Kuzeybatı (Khora) | 1102 / 3,40 M | 1002 / 3,24 M |
+
+`tests/perf_run.sh` (bölüm botu, RINFO/RTRI; testler/perf_*_c24.txt, c13): 24'te t=3 çizim 3166 → 3176, gerçek üçgen
+5211k → 5262k; t=10 2011 → 2024, 4018k → 4076k; 13'te t=5 6496 → 6494, 11925k → 11827k. Bütçe aşımı yok
+(`PERF 2 sahne, 0 bütçe aşımı`). Not: `perf_run.sh` `docs/PERF.md`'yi yeniden yazıyor; görev dışı olduğu için geri alındı.
 
 ## 5. Kararlar ve hâlâ kötü olanlar (dürüst)
 
