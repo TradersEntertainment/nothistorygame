@@ -14,6 +14,8 @@ var crew: Array = []             # {node, a, b, t, speed}
 var builders: Array = []         # gedikte iş başındaki işçiler (add_builders)
 var rng := RandomNumberGenerator.new()
 var _t := 0.0
+## Son replikte konuşan (dodge verir): görüş çizgisi replik boyunca onun bugünkü yerinden de ölçülür (_gap)
+var _konusan: Node3D = null
 ## Bölüm bağdaştırıcısı (SurSet): verilirse moloz yamacı yeni setten; null: LandWalls (bugünkü davranış)
 var sur: SurSet = null
 
@@ -356,6 +358,59 @@ func swap_carrier(i: int, p: Person, kind := "barrel") -> Person:
 	return p
 
 
+## Aşama yükselince kurulan katı (kutular: dünya AABB'leri; SurSetSahne._kutudan_cikar verir) taşıyıcıların şeridini keser:
+## şeritlerin teslim ucu gediğin önünde (çitin 2,25 m ötesinde), aşama 4'ün kazık çiti ise aradan geçer. Her şerit katının
+## önünde biter (kmax: _crew_pos o noktada durur, taşıyıcı orada teslim edip döner). Katının içinde ya da ötesinde kalan
+## taşıyıcı (çit tam o anda onun üstüne/önüne kuruldu) şeridinin depo yanına alınır: aynı karede beliren çitin arkasında
+## kaybolur, depoda (en az 1,6 m ötede; yürüyüş denetimi bunu ışınlanma sayar) yeni yükle görünür.
+## Bölüm 20 =late: çit teslim yerindeki taşıyıcının üstüne kuruluyordu (VISAUDIT insolid … Ahsap_GedikCit_Carp); ilk
+## düzeltme taşıyıcıyı şeritte depoya doğru çekiyordu, çitin ötesindeki çitin içinden geçmiş oldu (=idle, WALKTHRU).
+## Kaç taşıyıcının yerinin değiştiğini döndürür.
+func katidan_cikar(kutular: Array) -> int:
+	var icinde := func(g: Vector3) -> bool:
+		for k: AABB in kutular:
+			if g.x > k.position.x - 0.35 and g.x < k.end.x + 0.35 and g.z > k.position.z - 0.35 and g.z < k.end.z + 0.35 \
+					and g.y > k.position.y - 1.9 and g.y < k.end.y:
+				return true
+		return false
+	var n := 0
+	for c: Dictionary in crew:
+		# Şeridin katıya ilk değdiği yerin biraz önü (0 depo … 1 teslim ucu)
+		var kmax := 1.0
+		var k := 0.0
+		while k <= 1.0:
+			var at := (c["a"] as Vector3).lerp(c["b"], k)
+			at.y = _ry(at.x, at.z)
+			if icinde.call(global_transform * at):
+				kmax = maxf(0.0, k - 0.02)
+				break
+			k += 0.01
+		c["kmax"] = kmax
+		var p: Node3D = c["node"]
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			continue
+		var ph0: float = c["t"]
+		var k0 := smoothstep(0.0, 0.45, ph0) if ph0 < 0.5 else 1.0 - smoothstep(0.55, 1.0, ph0)
+		if k0 <= kmax and not icinde.call(p.global_position):
+			continue      # katının önünde: şeridi kısaldı, yeri değişmez
+		# Depo yanında, şimdiki yerinden en az 1,6 m ötede, katının dışında ve kimsenin içinde olmayan ilk yer (yeni yolculuğun
+		# başı: depodan çıkar); bulunamazsa depo
+		var yer := 0.0
+		var ph := 0.0
+		while ph < 0.45:
+			var at := _crew_pos(c, ph)
+			var g := global_transform * at
+			if g.distance_to(p.global_position) > 1.6 and not icinde.call(g) and not Unclip.crowded(p, g, 0.45):
+				yer = ph
+				break
+			ph += 0.01
+		c["t"] = yer
+		c["off"] = Vector3.ZERO
+		p.position = _crew_pos(c, yer)
+		n += 1
+	return n
+
+
 ## Gedikte çalışanlar: kazık çakanlar ve taş dizenler (yerinde; iş hareketi).
 func add_builders(site: Vector3, n: int, seed := 0) -> void:
 	for i in n:
@@ -385,6 +440,7 @@ func set_crew_active(on: bool) -> void:
 ## Şeritteki yeri (evre 0..1: gidiş, dönüş).
 func _crew_pos(c: Dictionary, ph: float) -> Vector3:
 	var k := smoothstep(0.0, 0.45, ph) if ph < 0.5 else 1.0 - smoothstep(0.55, 1.0, ph)
+	k = minf(k, float(c.get("kmax", 1.0)))      # katı (aşama 4 çiti) şeridi kestiyse önünde teslim eder (katidan_cikar)
 	var p := (c["a"] as Vector3).lerp(c["b"], k)
 	p.y = _ry(p.x, p.z)
 	return p
@@ -392,12 +448,37 @@ func _crew_pos(c: Dictionary, ph: float) -> Vector3:
 
 func _gap(hud: Node, c: Dictionary, ph: float) -> float:
 	# Yana çekilmiş (off) yeriyle: şeridin çizgisi açık olsa da kendisi çizgide durabilir
-	return hud.sightline_gap(global_transform * (_crew_pos(c, ph) + (c.get("off", Vector3.ZERO) as Vector3))) if hud else INF
+	return _canli_gap(hud, global_transform * (_crew_pos(c, ph) + (c.get("off", Vector3.ZERO) as Vector3)))
+
+
+## g noktasının konuşmanın görüş çizgisine yatay uzaklığı. Hud'ın çizgisi replik başındaki göz ve baştır; düelloda oyuncu ve
+## konuşan replik boyunca yer değiştirir: çizginin bugünkü hâli (kamera → konuşanın başı) de ölçülür, küçüğü alınır.
+## (20 =hit: D20_G_DUEL sırasında omzunda yükle geçen taşıyıcı Giustiniani'nin önündeydi, VISAUDIT personhidden.)
+func _canli_gap(hud: Node, g: Vector3) -> float:
+	if hud == null:
+		return INF
+	var d: float = hud.sightline_gap(g)
+	if (hud.get("sightline") as PackedVector3Array).size() < 2 or not is_instance_valid(_konusan) or not _konusan.is_inside_tree():
+		return d
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return d
+	var a := Vector2(cam.global_position.x, cam.global_position.z)
+	var b := Vector2(_konusan.global_position.x, _konusan.global_position.z)
+	var ab := b - a
+	if ab.length_squared() < 0.25:
+		return d
+	var q := Vector2(g.x, g.z)
+	var t := (q - a).dot(ab) / ab.length_squared()
+	if t <= 0.05 or t >= 0.95:
+		return d
+	return minf(d, (a + ab * t).distance_to(q))
 
 
 ## Replik başladı (Hud): oyuncuyla konuşanın arasındaki taşıyıcı çizginin dışına geçer (evresini ilerletir),
 ## ötekiler replik bitene dek çizgiye girmeden bekler (_update_crew).
 func dodge(_eye: Vector3, _head: Vector3, _speaker: Node3D) -> void:
+	_konusan = _speaker
 	var hud := get_tree().get_first_node_in_group("hud")
 	if sur != null and not sur.eski_mi:
 		_dodge_builders(hud)
@@ -481,7 +562,9 @@ func _update_crew(delta: float) -> void:
 		if push != Vector3.ZERO:
 			var want := (off + push * delta * 4.0).limit_length(1.1)
 			# ...ve yandaki şeridin taşıyıcısının içine de girmez (22'de depo önünde ikisi iç içe kalıyordu)
-			if not Unclip.in_solid(self, global_transform * (base + want)) and not Unclip.crowded(p, global_transform * (base + want), 0.45):
+			# ...ve konuşmanın görüş çizgisine de itilmez (yana çekilme payı çizgi denetiminden sonra değişiyordu)
+			if not Unclip.in_solid(self, global_transform * (base + want)) and not Unclip.crowded(p, global_transform * (base + want), 0.45) \
+					and _canli_gap(hud, global_transform * (base + want)) >= minf(1.0, _canli_gap(hud, global_transform * (base + off))):
 				off = want
 		else:
 			off = off.lerp(Vector3.ZERO, clampf(delta * 1.5, 0.0, 1.0))

@@ -2447,8 +2447,10 @@ func _vis_audit(speaker_key: String, text_key: String) -> void:
 	if not h2.is_empty():
 		var col = h2["collider"]
 		if col is Node and not who.is_ancestor_of(col) and not _is_person_part(col) and _is_visible_occluder(col) and eye.distance_to(h2["position"]) < d - 0.4:
-			print("VISAUDIT hidden key=%s scene=%s speaker=%s by=%s/%s hit=%s eye=%s head=%s" % [text_key, scene, speaker_key,
-				(col as Node).get_parent().name, (col as Node).name, (h2["position"] as Vector3).snapped(Vector3.ONE * 0.1), eye.snapped(Vector3.ONE * 0.1), head.snapped(Vector3.ONE * 0.1)])
+			# src: kapatan katının ağaçtaki yeri (adsız düğümlerde "@Node3D@2440" kökü göstermiyordu)
+			print("VISAUDIT hidden key=%s scene=%s speaker=%s by=%s/%s hit=%s eye=%s head=%s src=%s" % [text_key, scene, speaker_key,
+				(col as Node).get_parent().name, (col as Node).name, (h2["position"] as Vector3).snapped(Vector3.ONE * 0.1), eye.snapped(Vector3.ONE * 0.1), head.snapped(Vector3.ONE * 0.1),
+				audit_src(col as Node)])
 			return
 	# Başka bir karakter (yoldan geçen işçi, asker) konuşanın önüne girmiş mi: gövde ve baş, göz-baş çizgisine yakın
 	head = _head_of(who)

@@ -87,7 +87,7 @@
   ],
   "bayt": 170188,
   "istem": "iron-bound wooden archive chest, lid open, documents inside (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_harita_masasi": {
   "dosya": "res://assets/models/g/arsiv/arsiv_harita_masasi.glb",
@@ -105,7 +105,7 @@
   ],
   "bayt": 206620,
   "istem": "large table with an unrolled parchment map of Constantinople and weights (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_ikona": {
   "dosya": "res://assets/models/g/arsiv/arsiv_ikona.glb",
@@ -123,25 +123,25 @@
   ],
   "bayt": 214308,
   "istem": "Byzantine icon of a saint on a wooden panel with gold background, standing on a small stand (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_kodeks_yigini": {
   "dosya": "res://assets/models/g/arsiv/arsiv_kodeks_yigini.glb",
   "kategori": "arsiv",
-  "ucgen": 605,
+  "ucgen": 881,
   "kutu_min": [
-   -0.3818359375,
-   -0.4990234375,
-   -0.4208984375
+   -0.4677734375,
+   -0.4541015625,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.3818359375,
-   0.4990234375,
-   0.4208984375
+   0.4677734375,
+   0.4541015625,
+   0.4990234375
   ],
-  "bayt": 165356,
-  "istem": "stack of leather-bound Byzantine codices with metal clasps (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 163556,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "arsiv_kursu": {
   "dosya": "res://assets/models/g/arsiv/arsiv_kursu.glb",
@@ -159,25 +159,25 @@
   ],
   "bayt": 152196,
   "istem": "carved wooden lectern holding an open illuminated manuscript (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_muhur_presi": {
   "dosya": "res://assets/models/g/arsiv/arsiv_muhur_presi.glb",
   "kategori": "arsiv",
-  "ucgen": 914,
+  "ucgen": 1068,
   "kutu_min": [
-   -0.3427734375,
+   -0.2431640625,
    -0.4990234375,
-   -0.3408203125
+   -0.4248046875
   ],
   "kutu_max": [
-   0.3427734375,
+   0.2431640625,
    0.4990234375,
-   0.3408203125
+   0.4248046875
   ],
-  "bayt": 124944,
-  "istem": "Byzantine lead seal press (boulloterion) on a table (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 194444,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "arsiv_raf_tomarlar": {
   "dosya": "res://assets/models/g/arsiv/arsiv_raf_tomarlar.glb",
@@ -195,7 +195,7 @@
   ],
   "bayt": 296096,
   "istem": "tall wooden shelves full of rolled parchment scrolls in cubby holes (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_samdan": {
   "dosya": "res://assets/models/g/arsiv/arsiv_samdan.glb",
@@ -213,7 +213,7 @@
   ],
   "bayt": 133644,
   "istem": "tall bronze candlestand with burning candles (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_tavan_kandili": {
   "dosya": "res://assets/models/g/arsiv/arsiv_tavan_kandili.glb",
@@ -231,43 +231,97 @@
   ],
   "bayt": 204756,
   "istem": "hanging bronze polycandelon oil lamp chandelier (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "arsiv_tomar_sepeti": {
   "dosya": "res://assets/models/g/arsiv/arsiv_tomar_sepeti.glb",
   "kategori": "arsiv",
-  "ucgen": 802,
+  "ucgen": 1037,
   "kutu_min": [
-   -0.4990234375,
-   -0.4267578125,
+   -0.3935546875,
+   -0.4853515625,
    -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.4267578125,
+   0.3935546875,
+   0.4853515625,
    0.4990234375
   ],
-  "bayt": 178020,
-  "istem": "wicker basket full of rolled documents (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 217380,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "arsiv_yazi_masasi": {
   "dosya": "res://assets/models/g/arsiv/arsiv_yazi_masasi.glb",
   "kategori": "arsiv",
-  "ucgen": 1571,
+  "ucgen": 1718,
   "kutu_min": [
+   -0.3447265625,
    -0.4990234375,
-   -0.4365234375,
-   -0.3740234375
+   -0.3896484375
   ],
   "kutu_max": [
+   0.3447265625,
    0.4990234375,
-   0.4365234375,
-   0.3740234375
+   0.3896484375
   ],
-  "bayt": 223988,
-  "istem": "Byzantine scribe's writing desk with inkwell, quills, seals and wax (Byzantine imperial archive, Constantinople 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 225832,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "at_sipahi": {
+  "dosya": "res://assets/models/g/hayvan/at_sipahi.glb",
+  "kategori": "hayvan",
+  "ucgen": 7561,
+  "kutu_min": [
+   -0.1787109375,
+   -5.960464477539063e-08,
+   -0.49902382493019104
+  ],
+  "kutu_max": [
+   0.1787109375,
+   0.8574219942092896,
+   0.4990237355232239
+  ],
+  "bayt": 831764,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "at_sultan": {
+  "dosya": "res://assets/models/g/hayvan/at_sultan.glb",
+  "kategori": "hayvan",
+  "ucgen": 8528,
+  "kutu_min": [
+   -0.15820318460464478,
+   -2.086162567138672e-07,
+   -0.4990233778953552
+  ],
+  "kutu_max": [
+   0.15820319950580597,
+   0.8339846134185791,
+   0.4990236163139343
+  ],
+  "bayt": 1010680,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "at_yuk": {
+  "dosya": "res://assets/models/g/hayvan/at_yuk.glb",
+  "kategori": "hayvan",
+  "ucgen": 7166,
+  "kutu_min": [
+   -0.29394522309303284,
+   1.4901161193847656e-07,
+   -0.4980465769767761
+  ],
+  "kutu_max": [
+   0.2939452826976776,
+   0.7832030057907104,
+   0.4980470538139343
+  ],
+  "bayt": 896424,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
  },
  "augustaion_sutun": {
   "dosya": "res://assets/models/g/seri/augustaion_sutun.glb",
@@ -431,6 +485,24 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "buro_arsiv_rafi": {
+  "dosya": "res://assets/models/g/buro/buro_arsiv_rafi.glb",
+  "kategori": "buro",
+  "ucgen": 1666,
+  "kutu_min": [
+   -0.1279296875,
+   -0.4990234375,
+   -0.3037109375
+  ],
+  "kutu_max": [
+   0.1279296875,
+   0.4990234375,
+   0.3037109375
+  ],
+  "bayt": 232196,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
  "buro_bekleme_sirasi": {
   "dosya": "res://assets/models/g/buro/buro_bekleme_sirasi.glb",
   "kategori": "buro",
@@ -447,7 +519,7 @@
   ],
   "bayt": 217980,
   "istem": "row of connected retro waiting room chairs (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "buro_daktilo": {
   "dosya": "res://assets/models/g/buro/buro_daktilo.glb",
@@ -465,7 +537,7 @@
   ],
   "bayt": 183388,
   "istem": "old mechanical typewriter on a small metal table (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "buro_dosya_dolabi": {
   "dosya": "res://assets/models/g/buro/buro_dosya_dolabi.glb",
@@ -483,61 +555,61 @@
   ],
   "bayt": 156532,
   "istem": "tall grey metal filing cabinet with drawers, some open with folders (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "buro_duvar_saatleri": {
   "dosya": "res://assets/models/g/buro/buro_duvar_saatleri.glb",
   "kategori": "buro",
-  "ucgen": 1240,
+  "ucgen": 1597,
   "kutu_min": [
-   -0.1689453125,
-   -0.4306640625,
+   -0.0947265625,
+   -0.4970703125,
    -0.4990234375
   ],
   "kutu_max": [
-   0.1689453125,
-   0.4306640625,
+   0.0947265625,
+   0.4970703125,
    0.4990234375
   ],
-  "bayt": 227220,
-  "istem": "cluster of several wall clocks showing different times (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 264356,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "buro_evrak_yigini": {
   "dosya": "res://assets/models/g/buro/buro_evrak_yigini.glb",
   "kategori": "buro",
-  "ucgen": 1227,
+  "ucgen": 1225,
   "kutu_min": [
-   -0.3505859375,
-   -0.4990234375,
-   -0.3173828125
+   -0.3583984375,
+   -0.4599609375,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.3505859375,
-   0.4990234375,
-   0.3173828125
+   0.3583984375,
+   0.4599609375,
+   0.4990234375
   ],
-  "bayt": 246756,
-  "istem": "tall towers of stacked paper files and folders tied with string (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 272156,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "buro_gise": {
   "dosya": "res://assets/models/g/buro/buro_gise.glb",
   "kategori": "buro",
-  "ucgen": 1787,
+  "ucgen": 2564,
   "kutu_min": [
-   -0.3740234375,
+   -0.2314453125,
    -0.4990234375,
-   -0.4052734375
+   -0.3330078125
   ],
   "kutu_max": [
-   0.3740234375,
+   0.2314453125,
    0.4990234375,
-   0.4052734375
+   0.3330078125
   ],
-  "bayt": 235896,
-  "istem": "old glass counter window booth of a government office (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 247352,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "buro_kartotek": {
   "dosya": "res://assets/models/g/buro/buro_kartotek.glb",
@@ -555,7 +627,7 @@
   ],
   "bayt": 185796,
   "istem": "wooden card index cabinet with many small drawers (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "buro_memur_masasi": {
   "dosya": "res://assets/models/g/buro/buro_memur_masasi.glb",
@@ -573,79 +645,134 @@
   ],
   "bayt": 256256,
   "istem": "1960s government clerk desk with stamps, papers, a desk lamp and a rotary phone (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "buro_pnomatik_tup": {
   "dosya": "res://assets/models/g/buro/buro_pnomatik_tup.glb",
   "kategori": "buro",
-  "ucgen": 1698,
+  "ucgen": 1936,
   "kutu_min": [
-   -0.2158203125,
+   -0.2216796875,
    -0.4990234375,
-   -0.4716796875
+   -0.2841796875
   ],
   "kutu_max": [
-   0.2158203125,
+   0.2216796875,
    0.4990234375,
-   0.4716796875
+   0.2841796875
   ],
-  "bayt": 229512,
-  "istem": "retro pneumatic tube mail station on a wall with brass pipes and a capsule (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 275240,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_saksi": {
+  "dosya": "res://assets/models/g/buro/buro_saksi.glb",
+  "kategori": "buro",
+  "ucgen": 802,
+  "kutu_min": [
+   -0.3525390625,
+   -0.4990234375,
+   -0.4130859375
+  ],
+  "kutu_max": [
+   0.3525390625,
+   0.4990234375,
+   0.4130859375
+  ],
+  "bayt": 179812,
+  "istem": "potted rubber plant in a ceramic pot (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "buro_semaver": {
+  "dosya": "res://assets/models/g/buro/buro_semaver.glb",
+  "kategori": "buro",
+  "ucgen": 1159,
+  "kutu_min": [
+   -0.2646484375,
+   -0.4990234375,
+   -0.3779296875
+  ],
+  "kutu_max": [
+   0.2646484375,
+   0.4990234375,
+   0.3779296875
+  ],
+  "bayt": 225924,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "buro_sira_makinesi": {
   "dosya": "res://assets/models/g/buro/buro_sira_makinesi.glb",
   "kategori": "buro",
-  "ucgen": 1206,
+  "ucgen": 1186,
   "kutu_min": [
-   -0.2060546875,
+   -0.2275390625,
    -0.4990234375,
-   -0.3076171875
+   -0.2021484375
   ],
   "kutu_max": [
-   0.1982421875,
+   0.2275390625,
    0.4990234375,
-   0.3056640625
+   0.2021484375
   ],
-  "bayt": 197796,
-  "istem": "retro queue ticket machine on a stand (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 168044,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "buro_su_sebili": {
   "dosya": "res://assets/models/g/buro/buro_su_sebili.glb",
   "kategori": "buro",
-  "ucgen": 1069,
+  "ucgen": 1242,
   "kutu_min": [
-   -0.2451171875,
+   -0.1728515625,
    -0.4990234375,
-   -0.2275390625
+   -0.2138671875
   ],
   "kutu_max": [
-   0.2373046875,
+   0.1728515625,
    0.4990234375,
-   0.2275390625
+   0.2294921875
   ],
-  "bayt": 193436,
-  "istem": "retro office water cooler (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 223028,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "buro_vantilator": {
   "dosya": "res://assets/models/g/buro/buro_vantilator.glb",
   "kategori": "buro",
-  "ucgen": 893,
+  "ucgen": 1070,
   "kutu_min": [
-   -0.3720703125,
+   -0.2822265625,
    -0.4990234375,
-   -0.3701171875
+   -0.2919921875
   ],
   "kutu_max": [
-   0.3720703125,
+   0.2822265625,
    0.4990234375,
-   0.3701171875
+   0.2919921875
   ],
-  "bayt": 229260,
-  "istem": "old metal desk fan (Zaman Burosu, a timeless bureaucratic time-travel office with a retro 1960s civil-service look), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 218684,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "buro_zaman_kapisi": {
+  "dosya": "res://assets/models/g/buro/buro_zaman_kapisi.glb",
+  "kategori": "buro",
+  "ucgen": 3393,
+  "kutu_min": [
+   -0.1689453125,
+   -0.4990234375,
+   -0.3095703125
+  ],
+  "kutu_max": [
+   0.1689453125,
+   0.4990234375,
+   0.3095703125
+  ],
+  "bayt": 420644,
+  "istem": "cizimden",
+  "durum": "zayif",
+  "not": "çerçeve iyi; ortadaki girdap 3B'de delikli: oyunda girdap ayrı ışık/shader düzlemiyle"
  },
  "cadir_can": {
   "dosya": "res://assets/models/g/seri/cadir_can.glb",
@@ -807,6 +934,24 @@
   ],
   "bayt": 294472,
   "istem": "medieval blacksmith workshop, open-fronted stone shed with a forge, an anvil and a chimney, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "deve": {
+  "dosya": "res://assets/models/g/hayvan/deve.glb",
+  "kategori": "hayvan",
+  "ucgen": 8042,
+  "kutu_min": [
+   -0.2744140625,
+   -4.172325134277344e-07,
+   -0.49902355670928955
+  ],
+  "kutu_max": [
+   0.2744140625,
+   0.8886724710464478,
+   0.4990237057209015
+  ],
+  "bayt": 955092,
+  "istem": "cizimden + iskelet + yürüyüş",
   "durum": "onayli"
  },
  "dikili_tas": {
@@ -1028,20 +1173,20 @@
  "edirne_okuz_boyunduruk": {
   "dosya": "res://assets/models/g/edirne/edirne_okuz_boyunduruk.glb",
   "kategori": "edirne",
-  "ucgen": 931,
+  "ucgen": 960,
   "kutu_min": [
-   -0.4990234375,
-   -0.2353515625,
-   -0.3154296875
+   -0.0830078125,
+   -0.3095703125,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.2353515625,
-   0.3154296875
+   0.0830078125,
+   0.3095703125,
+   0.4990234375
   ],
-  "bayt": 208932,
-  "istem": "pair of wooden ox yokes with chains (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 180724,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "edirne_ors_tezgahi": {
   "dosya": "res://assets/models/g/edirne/edirne_ors_tezgahi.glb",
@@ -1082,20 +1227,20 @@
  "edirne_saray_kapisi": {
   "dosya": "res://assets/models/g/edirne/edirne_saray_kapisi.glb",
   "kategori": "edirne",
-  "ucgen": 2171,
+  "ucgen": 2142,
   "kutu_min": [
-   -0.3076171875,
-   -0.4951171875,
-   -0.4912109375
+   -0.2587890625,
+   -0.4990234375,
+   -0.4599609375
   ],
   "kutu_max": [
-   0.3076171875,
-   0.4951171875,
-   0.4912109375
+   0.2587890625,
+   0.4990234375,
+   0.4599609375
   ],
-  "bayt": 334464,
-  "istem": "Ottoman palace gate of Edirne, stone arch with a tiled roof eave and wooden doors, snow on top (Edirne, January 1453, winter cannon foundry), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 314192,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "edirne_top_kizak_kar": {
   "dosya": "res://assets/models/g/edirne/edirne_top_kizak_kar.glb",
@@ -1185,6 +1330,24 @@
   ],
   "bayt": 259232,
   "istem": "Judas tree in bloom with pink-purple flowers, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "esek": {
+  "dosya": "res://assets/models/g/hayvan/esek.glb",
+  "kategori": "hayvan",
+  "ucgen": 5894,
+  "kutu_min": [
+   -0.31738290190696716,
+   -2.9802322387695312e-08,
+   -0.4990232586860657
+  ],
+  "kutu_max": [
+   0.31738290190696716,
+   0.8808596134185791,
+   0.4990234375
+  ],
+  "bayt": 701640,
+  "istem": "cizimden + iskelet + yürüyüş",
   "durum": "onayli"
  },
  "eugenios_kule": {
@@ -1568,56 +1731,56 @@
  "istanbul2026_alet_panosu": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_alet_panosu.glb",
   "kategori": "istanbul2026",
-  "ucgen": 1476,
+  "ucgen": 1877,
   "kutu_min": [
-   -0.1357421875,
-   -0.4287109375,
-   -0.4990234375
+   -0.0849609375,
+   -0.4990234375,
+   -0.3798828125
   ],
   "kutu_max": [
-   0.1669921875,
-   0.4130859375,
-   0.4990234375
+   0.0693359375,
+   0.4990234375,
+   0.3798828125
   ],
-  "bayt": 230940,
-  "istem": "pegboard wall of hanging garage tools (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 271832,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_apartman_kapisi": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_apartman_kapisi.glb",
   "kategori": "istanbul2026",
-  "ucgen": 1879,
+  "ucgen": 1869,
   "kutu_min": [
-   -0.2822265625,
-   -0.3310546875,
-   -0.4990234375
+   -0.1767578125,
+   -0.4990234375,
+   -0.3662109375
   ],
   "kutu_max": [
-   0.2822265625,
-   0.3310546875,
-   0.4990234375
+   0.1767578125,
+   0.4990234375,
+   0.3662109375
   ],
-  "bayt": 241784,
-  "istem": "Istanbul apartment building entrance door with intercom panel and steps (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 231752,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_cay_ocagi": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_cay_ocagi.glb",
   "kategori": "istanbul2026",
-  "ucgen": 1646,
+  "ucgen": 2043,
   "kutu_min": [
-   -0.2841796875,
+   -0.2705078125,
    -0.4990234375,
-   -0.4599609375
+   -0.3779296875
   ],
   "kutu_max": [
-   0.2919921875,
+   0.2705078125,
    0.4990234375,
-   0.4599609375
+   0.3779296875
   ],
-  "bayt": 230284,
-  "istem": "small Istanbul tea stall (cay ocagi) with a double teapot on a gas stove and tea glasses (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 291816,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_cop_konteyneri": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_cop_konteyneri.glb",
@@ -1635,7 +1798,25 @@
   ],
   "bayt": 177500,
   "istem": "grey wheeled municipal garbage container (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
+ },
+ "istanbul2026_elektrik_direkleri": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_elektrik_direkleri.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1330,
+  "kutu_min": [
+   -0.0810546875,
+   -0.4990234375,
+   -0.4658203125
+  ],
+  "kutu_max": [
+   0.0810546875,
+   0.4990234375,
+   0.4658203125
+  ],
+  "bayt": 260580,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_eski_otomobil": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_eski_otomobil.glb",
@@ -1653,25 +1834,43 @@
   ],
   "bayt": 305296,
   "istem": "old 1990s Turkish family sedan car, boxy shape, faded paint (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
+ },
+ "istanbul2026_garaj_kapisi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_garaj_kapisi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1129,
+  "kutu_min": [
+   -0.4345703125,
+   -0.4169921875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4345703125,
+   0.4169921875,
+   0.4990234375
+  ],
+  "bayt": 192100,
+  "istem": "metal roll-up garage shutter door in a concrete wall (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
  },
  "istanbul2026_gri_minibus": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_gri_minibus.glb",
   "kategori": "istanbul2026",
-  "ucgen": 2984,
+  "ucgen": 3596,
   "kutu_min": [
    -0.4990234375,
-   -0.2744140625,
-   -0.2587890625
+   -0.2451171875,
+   -0.2333984375
   ],
   "kutu_max": [
    0.4990234375,
-   0.2744140625,
-   0.2587890625
+   0.2451171875,
+   0.2333984375
   ],
-  "bayt": 328040,
-  "istem": "grey government minibus van, retro shape (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 309452,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_hirdavat_rafi": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_hirdavat_rafi.glb",
@@ -1689,61 +1888,115 @@
   ],
   "bayt": 286896,
   "istem": "hardware store shelf packed with boxes, screws, tools and paint cans (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "istanbul2026_hirdavat_tezgahi": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_hirdavat_tezgahi.glb",
   "kategori": "istanbul2026",
-  "ucgen": 1565,
+  "ucgen": 1997,
   "kutu_min": [
-   -0.4287109375,
-   -0.4111328125,
+   -0.2333984375,
+   -0.4482421875,
    -0.4990234375
   ],
   "kutu_max": [
-   0.4287109375,
-   0.4111328125,
+   0.2333984375,
+   0.4482421875,
    0.4990234375
   ],
-  "bayt": 229916,
-  "istem": "small hardware shop counter with a cash register and a display of keys (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 250176,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_kedi_evi": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_kedi_evi.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1081,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4033203125,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4033203125,
+   0.4208984375
+  ],
+  "bayt": 182044,
+  "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "istanbul2026_motosiklet": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_motosiklet.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 1985,
+  "kutu_min": [
+   -0.2626953125,
+   -0.3505859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2626953125,
+   0.3505859375,
+   0.4990234375
+  ],
+  "bayt": 277632,
+  "istem": "small delivery scooter with a box on the back (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "istanbul2026_plastik_tabure": {
+  "dosya": "res://assets/models/g/istanbul2026/istanbul2026_plastik_tabure.glb",
+  "kategori": "istanbul2026",
+  "ucgen": 881,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1845703125,
+   -0.4658203125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1845703125,
+   0.4658203125
+  ],
+  "bayt": 172604,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_simit_tezgahi": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_simit_tezgahi.glb",
   "kategori": "istanbul2026",
-  "ucgen": 1919,
+  "ucgen": 2164,
   "kutu_min": [
-   -0.2548828125,
-   -0.4990234375,
-   -0.3427734375
+   -0.2861328125,
+   -0.4931640625,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.2548828125,
-   0.4990234375,
-   0.3427734375
+   0.2861328125,
+   0.4931640625,
+   0.4990234375
   ],
-  "bayt": 304144,
-  "istem": "red Istanbul simit street cart with sesame bagels (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 308056,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_sokak_lambasi": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_sokak_lambasi.glb",
   "kategori": "istanbul2026",
-  "ucgen": 855,
+  "ucgen": 1014,
   "kutu_min": [
-   -0.1591796875,
+   -0.0869140625,
    -0.4990234375,
-   -0.2119140625
+   -0.2001953125
   ],
   "kutu_max": [
-   0.1572265625,
+   0.0869140625,
    0.4990234375,
-   0.2119140625
+   0.1923828125
   ],
-  "bayt": 208004,
-  "istem": "modern Istanbul street lamp post (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 214348,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "istanbul2026_tezgah": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_tezgah.glb",
@@ -1761,25 +2014,25 @@
   ],
   "bayt": 290168,
   "istem": "cluttered garage workbench with a vise, tools and electronics (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "istanbul2026_zamanator": {
   "dosya": "res://assets/models/g/istanbul2026/istanbul2026_zamanator.glb",
   "kategori": "istanbul2026",
-  "ucgen": 3345,
+  "ucgen": 3780,
   "kutu_min": [
-   -0.3720703125,
-   -0.4990234375,
-   -0.4931640625
+   -0.3994140625,
+   -0.4873046875,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.3720703125,
-   0.4990234375,
-   0.4931640625
+   0.3994140625,
+   0.4873046875,
+   0.4990234375
   ],
-  "bayt": 364564,
-  "istem": "improvised time machine built in a garage: an old armchair wired to a control panel, antennas, a car battery and blinking lights (Istanbul in 2026, everyday modern Turkey), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 377180,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "kadirga": {
   "dosya": "res://assets/models/g/seri/kadirga.glb",
@@ -1835,6 +2088,24 @@
   "istem": "Genoese carrack 15th century, high castled sailing ship with square sails, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "katir": {
+  "dosya": "res://assets/models/g/hayvan/katir.glb",
+  "kategori": "hayvan",
+  "ucgen": 7107,
+  "kutu_min": [
+   -0.35253915190696716,
+   2.384185791015625e-07,
+   -0.4990237355232239
+  ],
+  "kutu_max": [
+   0.35253918170928955,
+   0.9355469942092896,
+   0.4990229606628418
+  ],
+  "bayt": 775476,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
  "kayik": {
   "dosya": "res://assets/models/g/seri/kayik.glb",
   "kategori": "seri",
@@ -1887,6 +2158,42 @@
   ],
   "bayt": 198556,
   "istem": "big copper janissary cauldron on a tripod over a small campfire, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "keci": {
+  "dosya": "res://assets/models/g/hayvan/keci.glb",
+  "kategori": "hayvan",
+  "ucgen": 4833,
+  "kutu_min": [
+   -0.2373046725988388,
+   3.2782554626464844e-07,
+   -0.4990234673023224
+  ],
+  "kutu_max": [
+   0.23730477690696716,
+   0.9238283634185791,
+   0.4990236163139343
+  ],
+  "bayt": 636172,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
+ "kedi": {
+  "dosya": "res://assets/models/g/hayvan/kedi.glb",
+  "kategori": "hayvan",
+  "ucgen": 3641,
+  "kutu_min": [
+   -0.2392578125,
+   -0.4990234375,
+   -0.3173828125
+  ],
+  "kutu_max": [
+   0.2392578125,
+   0.4990234375,
+   0.3173828125
+  ],
+  "bayt": 318116,
+  "istem": "cizimden",
   "durum": "onayli"
  },
  "khora": {
@@ -1997,6 +2304,24 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "kopek": {
+  "dosya": "res://assets/models/g/hayvan/kopek.glb",
+  "kategori": "hayvan",
+  "ucgen": 4560,
+  "kutu_min": [
+   -0.2685548663139343,
+   0,
+   -0.4990236759185791
+  ],
+  "kutu_max": [
+   0.2685547173023224,
+   0.8339846134185791,
+   0.49902358651161194
+  ],
+  "bayt": 365528,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
  "kopru": {
   "dosya": "res://assets/models/g/seri/kopru.glb",
   "kategori": "seri",
@@ -2013,6 +2338,24 @@
   ],
   "bayt": 271112,
   "istem": "small Byzantine stone arch bridge over a stream, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "koyun": {
+  "dosya": "res://assets/models/g/hayvan/koyun.glb",
+  "kategori": "hayvan",
+  "ucgen": 5086,
+  "kutu_min": [
+   -0.3720703125,
+   -4.470348358154297e-07,
+   -0.4990234673023224
+  ],
+  "kutu_max": [
+   0.3720702528953552,
+   0.916016161441803,
+   0.4990236759185791
+  ],
+  "bayt": 359292,
+  "istem": "cizimden + iskelet + yürüyüş",
   "durum": "onayli"
  },
  "kulube": {
@@ -2072,128 +2415,128 @@
  "lagim_barut_odasi": {
   "dosya": "res://assets/models/g/lagim/lagim_barut_odasi.glb",
   "kategori": "lagim",
-  "ucgen": 1436,
+  "ucgen": 1573,
   "kutu_min": [
-   -0.4990234375,
-   -0.4248046875,
-   -0.4404296875
+   -0.4228515625,
+   -0.3720703125,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.4248046875,
-   0.4404296875
+   0.4228515625,
+   0.3720703125,
+   0.4990234375
   ],
-  "bayt": 232892,
-  "istem": "small mine chamber stacked with gunpowder barrels and a fuse line (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 235836,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_destek_cercevesi": {
   "dosya": "res://assets/models/g/lagim/lagim_destek_cercevesi.glb",
   "kategori": "lagim",
-  "ucgen": 642,
+  "ucgen": 947,
   "kutu_min": [
-   -0.4990234375,
-   -0.4052734375,
-   -0.3798828125
+   -0.1962890625,
+   -0.4951171875,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.4052734375,
-   0.3798828125
+   0.1962890625,
+   0.4951171875,
+   0.4990234375
   ],
-  "bayt": 140220,
-  "istem": "timber mine tunnel shoring frame: two posts and a cap beam, rough-hewn wood (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 184028,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_havalandirma_korugu": {
   "dosya": "res://assets/models/g/lagim/lagim_havalandirma_korugu.glb",
   "kategori": "lagim",
-  "ucgen": 916,
+  "ucgen": 1273,
   "kutu_min": [
-   -0.4990234375,
-   -0.3388671875,
-   -0.2841796875
+   -0.3701171875,
+   -0.3857421875,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.3388671875,
-   0.2841796875
+   0.3701171875,
+   0.3857421875,
+   0.4990234375
   ],
-  "bayt": 179956,
-  "istem": "hand bellows with a long leather pipe for ventilating a mine tunnel (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 215076,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_kandil_nisi": {
   "dosya": "res://assets/models/g/lagim/lagim_kandil_nisi.glb",
   "kategori": "lagim",
   "ucgen": 682,
   "kutu_min": [
-   -0.3740234375,
-   -0.4970703125,
-   -0.4873046875
+   -0.1962890625,
+   -0.4619140625,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.3740234375,
-   0.4931640625,
-   0.4873046875
+   0.2001953125,
+   0.4619140625,
+   0.4990234375
   ],
-  "bayt": 106376,
-  "istem": "small clay oil lamp burning in a niche cut into an earth wall (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 125976,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_kazma_kurek": {
   "dosya": "res://assets/models/g/lagim/lagim_kazma_kurek.glb",
   "kategori": "lagim",
-  "ucgen": 818,
+  "ucgen": 1004,
   "kutu_min": [
-   -0.3642578125,
-   -0.4990234375,
+   -0.3623046875,
+   -0.4716796875,
    -0.4990234375
   ],
   "kutu_max": [
-   0.3642578125,
-   0.4990234375,
+   0.3681640625,
+   0.4638671875,
    0.4990234375
   ],
-  "bayt": 124920,
-  "istem": "mining pickaxe, shovel and wooden mallet leaning together (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 169340,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_makara": {
   "dosya": "res://assets/models/g/lagim/lagim_makara.glb",
   "kategori": "lagim",
-  "ucgen": 1936,
+  "ucgen": 1887,
   "kutu_min": [
+   -0.3857421875,
    -0.4990234375,
-   -0.4150390625,
-   -0.2841796875
+   -0.4892578125
   ],
   "kutu_max": [
+   0.3857421875,
    0.4990234375,
-   0.4150390625,
-   0.2841796875
+   0.4892578125
   ],
-  "bayt": 200736,
-  "istem": "wooden winch and rope pulley over a vertical mine shaft (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 250464,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_su_kovasi": {
   "dosya": "res://assets/models/g/lagim/lagim_su_kovasi.glb",
   "kategori": "lagim",
-  "ucgen": 646,
+  "ucgen": 753,
   "kutu_min": [
-   -0.4169921875,
-   -0.3408203125,
+   -0.4853515625,
+   -0.3330078125,
    -0.4990234375
   ],
   "kutu_max": [
-   0.4169921875,
-   0.3408203125,
+   0.4853515625,
+   0.3017578125,
    0.4990234375
   ],
-  "bayt": 161228,
-  "istem": "wooden buckets and a water skin (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 173364,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_toprak_sepeti": {
   "dosya": "res://assets/models/g/lagim/lagim_toprak_sepeti.glb",
@@ -2234,20 +2577,20 @@
  "lagim_tunel_dilimi": {
   "dosya": "res://assets/models/g/lagim/lagim_tunel_dilimi.glb",
   "kategori": "lagim",
-  "ucgen": 2638,
+  "ucgen": 2734,
   "kutu_min": [
    -0.4990234375,
-   -0.4091796875,
-   -0.3193359375
+   -0.2333984375,
+   -0.2548828125
   ],
   "kutu_max": [
    0.4990234375,
-   0.4091796875,
-   0.3193359375
+   0.2333984375,
+   0.2548828125
   ],
-  "bayt": 272648,
-  "istem": "short straight section of a narrow underground mine tunnel lined with timber supports, earthen walls (siege mine tunnel under the walls, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 222792,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "lagim_tunel_girisi": {
   "dosya": "res://assets/models/g/lagim/lagim_tunel_girisi.glb",
@@ -2301,6 +2644,24 @@
   ],
   "bayt": 371344,
   "istem": "cizimden",
+  "durum": "onayli"
+ },
+ "manda": {
+  "dosya": "res://assets/models/g/hayvan/manda.glb",
+  "kategori": "hayvan",
+  "ucgen": 5988,
+  "kutu_min": [
+   -0.35839879512786865,
+   2.9802322387695312e-08,
+   -0.49902352690696716
+  ],
+  "kutu_max": [
+   0.35839855670928955,
+   0.712890625,
+   0.4990236163139343
+  ],
+  "bayt": 358856,
+  "istem": "cizimden + iskelet + yürüyüş",
   "durum": "onayli"
  },
  "markianos": {
@@ -2465,6 +2826,24 @@
   "istem": "ruined Byzantine nymphaeum fountain, marble basin with columns and a half-dome niche, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "okuz": {
+  "dosya": "res://assets/models/g/hayvan/okuz.glb",
+  "kategori": "hayvan",
+  "ucgen": 6350,
+  "kutu_min": [
+   -0.3291015923023224,
+   -3.2782554626464844e-07,
+   -0.49902331829071045
+  ],
+  "kutu_max": [
+   0.3291016221046448,
+   0.6777346730232239,
+   0.4990237355232239
+  ],
+  "bayt": 371248,
+  "istem": "cizimden + iskelet + yürüyüş",
+  "durum": "onayli"
+ },
  "okuz_arabasi": {
   "dosya": "res://assets/models/g/seri/okuz_arabasi.glb",
   "kategori": "seri",
@@ -2504,20 +2883,20 @@
  "ordugah_at_kazigi": {
   "dosya": "res://assets/models/g/ordugah/ordugah_at_kazigi.glb",
   "kategori": "ordugah",
-  "ucgen": 1563,
+  "ucgen": 1634,
   "kutu_min": [
-   -0.2900390625,
-   -0.2001953125,
+   -0.2080078125,
+   -0.2822265625,
    -0.4990234375
   ],
   "kutu_max": [
-   0.2939453125,
-   0.2001953125,
+   0.2080078125,
+   0.2822265625,
    0.4990234375
   ],
-  "bayt": 275152,
-  "istem": "horse tethering line: wooden posts with a rope and a pile of hay (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 287288,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "ordugah_barut_cadiri": {
   "dosya": "res://assets/models/g/ordugah/ordugah_barut_cadiri.glb",
@@ -2589,7 +2968,8 @@
   ],
   "bayt": 335976,
   "istem": "standing camel with a loaded saddle and bags, side view (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "durum": "zayif",
+  "not": "yerine hayvan/deve (iskeletli, yürüyüşlü)"
  },
  "ordugah_kalas_yigini": {
   "dosya": "res://assets/models/g/ordugah/ordugah_kalas_yigini.glb",
@@ -2648,20 +3028,20 @@
  "ordugah_mehter_davulu": {
   "dosya": "res://assets/models/g/ordugah/ordugah_mehter_davulu.glb",
   "kategori": "ordugah",
-  "ucgen": 1232,
+  "ucgen": 1008,
   "kutu_min": [
-   -0.4560546875,
    -0.4990234375,
-   -0.4990234375
+   -0.3564453125,
+   -0.4970703125
   ],
   "kutu_max": [
-   0.4560546875,
    0.4990234375,
-   0.4990234375
+   0.3564453125,
+   0.4970703125
   ],
-  "bayt": 218572,
-  "istem": "big Ottoman military kettle drum (kos) on a wooden frame (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 208292,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "ordugah_odun_yigini": {
   "dosya": "res://assets/models/g/ordugah/ordugah_odun_yigini.glb",
@@ -2720,38 +3100,38 @@
  "ordugah_saman_yigini": {
   "dosya": "res://assets/models/g/ordugah/ordugah_saman_yigini.glb",
   "kategori": "ordugah",
-  "ucgen": 647,
+  "ucgen": 754,
   "kutu_min": [
-   -0.4853515625,
-   -0.4150390625,
+   -0.4990234375,
+   -0.4072265625,
    -0.4990234375
   ],
   "kutu_max": [
-   0.4853515625,
+   0.4990234375,
    0.4072265625,
    0.4990234375
   ],
-  "bayt": 181020,
-  "istem": "haystack pile (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 227556,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "ordugah_sepet_siper": {
   "dosya": "res://assets/models/g/ordugah/ordugah_sepet_siper.glb",
   "kategori": "ordugah",
-  "ucgen": 2087,
+  "ucgen": 1608,
   "kutu_min": [
-   -0.4990234375,
-   -0.3349609375,
-   -0.4091796875
+   -0.1240234375,
+   -0.2392578125,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.3349609375,
-   0.4091796875
+   0.1240234375,
+   0.2392578125,
+   0.4990234375
   ],
-  "bayt": 302200,
-  "istem": "row of wicker gabions (tall woven baskets filled with earth) forming a siege battery parapet (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "zayif (yeniden uretiliyor)"
+  "bayt": 296928,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "ordugah_seyyar_firin": {
   "dosya": "res://assets/models/g/ordugah/ordugah_seyyar_firin.glb",
@@ -2877,7 +3257,8 @@
   ],
   "bayt": 123196,
   "istem": "",
-  "durum": "zayif (yeniden uretiliyor)"
+  "durum": "zayif",
+  "not": "çalı 3B'de topak: oyunda alfa kart"
  },
  "ortu_cali_1": {
   "dosya": "res://assets/models/g/ortu/ortu_cali_1.glb",
@@ -3147,7 +3528,8 @@
   ],
   "bayt": 125644,
   "istem": "",
-  "durum": "zayif (yeniden uretiliyor)"
+  "durum": "zayif",
+  "not": "çalı 3B'de topak: oyunda alfa kart"
  },
  "otag": {
   "dosya": "res://assets/models/g/seri/otag.glb",
@@ -3183,43 +3565,43 @@
   ],
   "bayt": 217932,
   "istem": "large Ottoman Usak carpet laid flat with red field and blue medallions (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "otag_ici_fener": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_fener.glb",
   "kategori": "otag_ici",
-  "ucgen": 930,
+  "ucgen": 1108,
   "kutu_min": [
-   -0.3662109375,
+   -0.2197265625,
    -0.4990234375,
-   -0.3447265625
+   -0.2158203125
   ],
   "kutu_max": [
-   0.3662109375,
+   0.2197265625,
    0.4990234375,
-   0.3603515625
+   0.2158203125
   ],
-  "bayt": 194668,
-  "istem": "Ottoman pierced brass lantern (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 228900,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "otag_ici_harita_sehpasi": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_harita_sehpasi.glb",
   "kategori": "otag_ici",
-  "ucgen": 1276,
+  "ucgen": 1539,
   "kutu_min": [
-   -0.3740234375,
-   -0.4501953125,
+   -0.4990234375,
+   -0.2041015625,
    -0.4990234375
   ],
   "kutu_max": [
-   0.3740234375,
-   0.4501953125,
+   0.4990234375,
+   0.2041015625,
    0.4990234375
   ],
-  "bayt": 218580,
-  "istem": "low Ottoman table with a map of Constantinople and small figurines (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 295020,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "otag_ici_hazine_sandigi": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_hazine_sandigi.glb",
@@ -3237,7 +3619,7 @@
   ],
   "bayt": 221708,
   "istem": "Ottoman inlaid wooden chest with brass fittings (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "otag_ici_ibrik_legen": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_ibrik_legen.glb",
@@ -3255,43 +3637,43 @@
   ],
   "bayt": 199932,
   "istem": "Ottoman copper ewer and basin set (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "otag_ici_kilic_askisi": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_kilic_askisi.glb",
   "kategori": "otag_ici",
-  "ucgen": 1155,
+  "ucgen": 1340,
   "kutu_min": [
-   -0.2900390625,
-   -0.4228515625,
-   -0.4990234375
+   -0.2041015625,
+   -0.4990234375,
+   -0.4599609375
   ],
   "kutu_max": [
-   0.2900390625,
-   0.4228515625,
-   0.4990234375
+   0.2041015625,
+   0.4990234375,
+   0.4599609375
   ],
-  "bayt": 214148,
-  "istem": "weapon stand with a jeweled Ottoman sword, a bow and a shield (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 251668,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "otag_ici_mangal": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_mangal.glb",
   "kategori": "otag_ici",
-  "ucgen": 1119,
+  "ucgen": 1135,
   "kutu_min": [
-   -0.4990234375,
-   -0.3056640625,
-   -0.4169921875
+   -0.4326171875,
+   -0.3115234375,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.3056640625,
-   0.4169921875
+   0.4326171875,
+   0.3115234375,
+   0.4990234375
   ],
-  "bayt": 214076,
-  "istem": "Ottoman brass brazier (mangal) with glowing coals (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 224764,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "otag_ici_perde": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_perde.glb",
@@ -3309,43 +3691,43 @@
   ],
   "bayt": 244788,
   "istem": "embroidered Ottoman tent partition curtain hanging from a pole (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "otag_ici_rahle": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_rahle.glb",
   "kategori": "otag_ici",
-  "ucgen": 900,
+  "ucgen": 1219,
   "kutu_min": [
-   -0.4990234375,
-   -0.4677734375,
-   -0.4306640625
+   -0.2939453125,
+   -0.3525390625,
+   -0.4912109375
   ],
   "kutu_max": [
-   0.4990234375,
-   0.4677734375,
-   0.4306640625
+   0.2939453125,
+   0.3525390625,
+   0.4912109375
   ],
-  "bayt": 147548,
-  "istem": "Ottoman folding wooden book stand (rahle) with an open book (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 173508,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "otag_ici_sedir": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_sedir.glb",
   "kategori": "otag_ici",
-  "ucgen": 1930,
+  "ucgen": 1684,
   "kutu_min": [
-   -0.2802734375,
-   -0.3056640625,
+   -0.2216796875,
+   -0.2060546875,
    -0.4990234375
   ],
   "kutu_max": [
-   0.2802734375,
-   0.3056640625,
+   0.2216796875,
+   0.2060546875,
    0.4990234375
   ],
-  "bayt": 238440,
-  "istem": "low Ottoman divan sofa with cushions along a wall (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 244224,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "otag_ici_sofra": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_sofra.glb",
@@ -3363,25 +3745,25 @@
   ],
   "bayt": 195044,
   "istem": "Ottoman round copper tray table (sini) with bowls and bread on a low stand (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "durum": "onayli"
  },
  "otag_ici_taht": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_taht.glb",
   "kategori": "otag_ici",
-  "ucgen": 2395,
+  "ucgen": 2844,
   "kutu_min": [
-   -0.4931640625,
-   -0.4873046875,
-   -0.3994140625
+   -0.3935546875,
+   -0.4033203125,
+   -0.4990234375
   ],
   "kutu_max": [
-   0.4931640625,
-   0.4873046875,
-   0.3994140625
+   0.3935546875,
+   0.4033203125,
+   0.4990234375
   ],
-  "bayt": 332456,
-  "istem": "Ottoman campaign throne: low gilded wooden platform with cushions and a canopy (inside Sultan Mehmed II's tent, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
-  "durum": "incelenmedi"
+  "bayt": 333048,
+  "istem": "cizimden",
+  "durum": "onayli"
  },
  "palazzo_comune": {
   "dosya": "res://assets/models/g/seri/palazzo_comune.glb",
@@ -3813,7 +4195,7 @@
   ],
   "bayt": 82192,
   "istem": "cizimden",
-  "durum": "zayif (yeniden uretiliyor)"
+  "durum": "onayli"
  },
  "silah_teber": {
   "dosya": "res://assets/models/g/silah/silah_teber.glb",
@@ -3831,7 +4213,7 @@
   ],
   "bayt": 133660,
   "istem": "cizimden",
-  "durum": "zayif (yeniden uretiliyor)"
+  "durum": "onayli"
  },
  "silah_yatagan": {
   "dosya": "res://assets/models/g/silah/silah_yatagan.glb",
@@ -3867,7 +4249,7 @@
   ],
   "bayt": 111796,
   "istem": "cizimden",
-  "durum": "zayif (yeniden uretiliyor)"
+  "durum": "onayli"
  },
  "siper": {
   "dosya": "res://assets/models/g/seri/siper.glb",
@@ -3885,8 +4267,7 @@
   ],
   "bayt": 226900,
   "istem": "cizimden",
-  "durum": "onayli",
-  "not": "Bizans tarafi (haçlı ahşap siperler)"
+  "durum": "onayli"
  },
  "studios": {
   "dosya": "res://assets/models/g/seri/studios.glb",
@@ -4192,6 +4573,24 @@
   ],
   "bayt": 402928,
   "istem": "Triumphal arch of the Forum of Theodosius, Constantinople, marble arch with columns carved like knotted tree trunks, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
+  "durum": "onayli"
+ },
+ "tavuk": {
+  "dosya": "res://assets/models/g/hayvan/tavuk.glb",
+  "kategori": "hayvan",
+  "ucgen": 3023,
+  "kutu_min": [
+   -0.2333984375,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2333984375,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 330040,
+  "istem": "cizimden",
   "durum": "onayli"
  },
  "tekfur": {

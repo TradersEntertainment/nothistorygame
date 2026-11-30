@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cwkstoics0g1i"
+path="res://.godot/imported/buro_su_sebili_Color_0077682a-fd4c-40ca-888d-e2eada312280.jpg-79a00b413ff214609a5499d3adfb675b.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "aed1f35821ab3f31318fc02f8ade3d00"
+}
+
+[deps]
+
+source_file="res://assets/models/g/buro/buro_su_sebili_Color_0077682a-fd4c-40ca-888d-e2eada312280.jpg"
+dest_files=["res://.godot/imported/buro_su_sebili_Color_0077682a-fd4c-40ca-888d-e2eada312280.jpg-79a00b413ff214609a5499d3adfb675b.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

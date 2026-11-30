@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dv2m1asjicxb7"
+path="res://.godot/imported/istanbul2026_elektrik_direkleri_Color_d0aefe78-4a26-4233-8db7-5b9561f083bd.jpg-02abe895813b5c081c515db7040996a2.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "92b10769a9cb1224286af3d0559d373b"
+}
+
+[deps]
+
+source_file="res://assets/models/g/istanbul2026/istanbul2026_elektrik_direkleri_Color_d0aefe78-4a26-4233-8db7-5b9561f083bd.jpg"
+dest_files=["res://.godot/imported/istanbul2026_elektrik_direkleri_Color_d0aefe78-4a26-4233-8db7-5b9561f083bd.jpg-02abe895813b5c081c515db7040996a2.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

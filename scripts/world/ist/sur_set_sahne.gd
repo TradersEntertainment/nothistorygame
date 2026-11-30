@@ -383,8 +383,14 @@ func _kutudan_cikar() -> void:
 		d.global_position = yer
 		d.set("_dodge_to", Vector3.INF)
 		n_tas += 1
-	if GameState.autotest and n_tas > 0:
-		print("GEDIKBOSALT asama=%d tasindi=%d" % [int(gedik_onarim.get("asama_n")), n_tas])
+	# Onarım taşıyıcıları (WallFight ekibi, Person) da: teslim yerinde duranın üstüne kazık çiti kuruluyordu (20 =late,
+	# VISAUDIT insolid Ahsap_GedikCit_Carp). Şeritlerini WallFight yönettiği için yer değiştirme orada (katidan_cikar).
+	var n_ekip := 0
+	for wf in get_tree().current_scene.find_children("*", "WallFight", true, false):
+		if wf.has_method("katidan_cikar"):
+			n_ekip += int(wf.call("katidan_cikar", kutular))
+	if GameState.autotest and n_tas + n_ekip > 0:
+		print("GEDIKBOSALT asama=%d tasindi=%d ekip=%d" % [int(gedik_onarim.get("asama_n")), n_tas, n_ekip])
 
 
 ## Eski setin "sağlam" (28o) ve dolgu (26o) seçenekleri bu sahnede yok: bölüm taşınırken ayrıca bağlanır.

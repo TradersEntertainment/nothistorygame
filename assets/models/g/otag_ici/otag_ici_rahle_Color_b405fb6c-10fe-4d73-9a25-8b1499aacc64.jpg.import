@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bqj42f4m58jkc"
+path="res://.godot/imported/otag_ici_rahle_Color_b405fb6c-10fe-4d73-9a25-8b1499aacc64.jpg-e283d1b970b0c30e061985db47928617.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "6e9380845c2c27d227ccb5d109909a3f"
+}
+
+[deps]
+
+source_file="res://assets/models/g/otag_ici/otag_ici_rahle_Color_b405fb6c-10fe-4d73-9a25-8b1499aacc64.jpg"
+dest_files=["res://.godot/imported/otag_ici_rahle_Color_b405fb6c-10fe-4d73-9a25-8b1499aacc64.jpg-e283d1b970b0c30e061985db47928617.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
