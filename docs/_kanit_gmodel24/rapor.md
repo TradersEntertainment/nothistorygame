@@ -127,7 +127,7 @@ Komutlar `tests/_ist/gmodel24_testler.sh` (bolum / denetim), ham çıktılar `te
 | MARMARASONDA | birebir | `MARMARASONDA OZET carp=1837 karma=2250736444` |
 | YUKLEMEAUDIT_KESIN | 0 | bölüm koşularında ve load_time'da |
 | Menüye dönüş 24 / 31o (MR_AFTER=60) | PASS / PASS | `MENURETURN PASS from=res://scenes/chapter24.tscn` / 31o |
-| QUICK=1 | __QUICK__ | quick_parca0..3.txt (4 parçaya bölündü) |
+| QUICK=1 (4 parça, SHARDS=4, MAXFPS=20) | **PASS** | 118 AUTOTEST PASS (33+27+30+28), FAIL/TIMEOUT/SCRIPT ERROR/VISAUDIT/YUKLEMEAUDIT_KESIN 0, dört parça `rc=0`; PARSECHECK, ESYATEST, SNAPCHECK, WORLDCHECK PASS (quick_parca0..3.txt) |
 
 ## 4. Başarım ve yükleme
 
