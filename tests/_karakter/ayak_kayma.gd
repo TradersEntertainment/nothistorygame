@@ -56,8 +56,13 @@ func _yurut(n: Node3D, ad: String, v: float) -> void:
 	var t := 0.0
 	var dt := 1.0 / 60.0
 	# 0,8 sn ısınma (hız ve katman oturur), 3 sn ölçüm
+	var kam := Camera3D.new()
+	add_child(kam)
+	kam.current = true
 	while t < 3.8:
 		n.position.x += v * dt
+		# Kamera yürüyenin 5 m yanında (uzaktakinde iskelet seyrek güncellenir: ölçüt yakın kişi içindir)
+		kam.global_position = n.global_position + Vector3(0, 1.5, 5.0)
 		await get_tree().process_frame
 		t += dt
 		if t < 0.8:
@@ -66,6 +71,7 @@ func _yurut(n: Node3D, ad: String, v: float) -> void:
 			k1 += 1
 		iz[0].append(g.ayak_konumu("l"))
 		iz[1].append(g.ayak_konumu("r"))
+	kam.queue_free()
 	var en_kotu := 0.0
 	var temas := 0
 	for f in 2:
