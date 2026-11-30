@@ -59,14 +59,16 @@ func _ready() -> void:
 		var kisiler: Array = []
 		var x := -3.0
 		for e in ["surprise", "wave", "facepalm", "shrug", "cheer"]:
-			var p := Soldier.new(Color("b3262d"), "stand", "bork") if e in ["cheer", "shrug"] else Person.new({"hat": "helm", "coat": Color("6a4030")})
+			var p: Node3D = Soldier.new(Color("b3262d"), "stand", "bork") if e in ["cheer", "shrug"] else Person.new({"hat": "helm", "coat": Color("6a4030")})
 			_koy(p, x, 0.0, e)
 			kisiler.append(p)
 			x += 1.5
 		for i in 30:
 			await get_tree().process_frame
+		print("JEST kuruldu")
 		for k in kisiler.size():
 			kisiler[k].emote(["surprise", "wave", "facepalm", "shrug", "cheer"][k])
+		print("JEST emote verildi")
 		for i in 9:
 			await get_tree().process_frame
 		await _cek(dir, "jest_goz_%s" % on, Vector3(0, 1.5, 6.5), Vector3(0, 1.1, 0))

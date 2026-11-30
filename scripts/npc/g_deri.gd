@@ -29,7 +29,7 @@ const RIG_TABAN := 0.0765
 const YURU_ESIK := 0.35
 const KOSU_ESIK := 1.55
 const BOSTA := ["idle", "standing_relax", "look_around"]
-## Seyreltme sınırları (m): yakında her kare, ortada 2, uzakta 4 karede bir
+## Seyreltme sınırları (m): 12 m'ye dek her kare, 22'ye dek 2, 45'e dek 3, 90'a dek 6, ötesi 10 karede bir
 const SEYREK_YAKIN := 22.0
 const SEYREK_UZAK := 45.0
 
@@ -38,6 +38,7 @@ static var _etkin := -1
 static var kapali := 0
 static var _hepsi: Array = []
 static var _bagli := false
+static var _bassiz := DisplayServer.get_name() == "headless"
 static var _sahne: Dictionary = {}
 static var _hiz: Dictionary = {}
 static var _malz: Dictionary = {}
@@ -47,6 +48,20 @@ static var kurulan := 0
 static var kurulum_us := 0
 ## Ölçüm: son karenin aktarım süresi (kare sonu, bütün modeller; µs)
 static var son_us := 0
+static var _son_top := 0
+static var _son_say := 0
+static var _tam_say := 0
+
+
+## Son okumadan beri kare başına ortalama aktarım süresi (ms) ve sıfırlar (ölçüm)
+static func son_ort_ms() -> float:
+	var v := float(_son_top) / maxf(float(_son_say), 1.0) / 1000.0
+	if OS.has_environment("GDERI_DBG"):
+		print("GDERI son: kare=%d tam_hesap/kare=%.1f" % [_son_say, float(_tam_say) / maxf(float(_son_say), 1.0)])
+	_tam_say = 0
+	_son_top = 0
+	_son_say = 0
+	return v
 
 var kisi: Node3D
 var rig: Rig
@@ -85,6 +100,15 @@ var _kare := 0
 var _faz := 0
 var _acc := 0.0
 var _guncel := true
+var _imza := 0.0
+var _son_imza := -1e9
+var _ilk_yazim := true
+var _rest_yazildi := false
+var _hip_rest := false
+var _hip_rest_p := Vector3.ZERO
+var _yazilan_q: Array = []
+var _boyun_q := Quaternion.IDENTITY
+var _bas_rest_q := Quaternion.IDENTITY
 var _v_walk := 0.9
 var _v_run := 2.2
 var _hip_ort: Dictionary = {}
@@ -152,6 +176,8 @@ func _process(delta: float) -> void:
 		return
 	_animasyon(dt)
 	ap.advance(dt)
+	_rest_yazildi = false
+	_hip_rest = false
 
 
 ## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor). Yarım saniyede bir: bebeğin başına sonradan
@@ -170,11 +196,15 @@ func _seyrek_hesap() -> int:
 	if kam == null:
 		return 1
 	var d := kam.global_position.distance_to(kisi.global_position)
-	if d < SEYREK_YAKIN:
+	if d < SEYREK_YAKIN * 0.55:
 		return 1
-	if d < SEYREK_UZAK:
+	if d < SEYREK_YAKIN:
 		return 2
-	return 4
+	if d < SEYREK_UZAK:
+		return 3
+	if d < SEYREK_UZAK * 2.0:
+		return 6
+	return 10
 
 
 ## Katman 1 koşulu: yalnız yürüyen/koşan/duran, eli boş, dik, işsiz kişi
@@ -249,12 +279,17 @@ func _kaydet() -> void:
 
 func _dis_yazar() -> bool:
 	var k := 0
+	var dis := false
+	var imza := 0.0
 	for p: Node3D in _pivs:
 		var q := p.quaternion
-		if absf(_snap[k] - q.x) + absf(_snap[k + 1] - q.y) + absf(_snap[k + 2] - q.z) + absf(_snap[k + 3] - q.w) > 0.002:
-			return true
+		imza += q.x * (k + 1) + q.y * (k + 2) + q.z * (k + 3) + q.w
+		if not dis and absf(_snap[k] - q.x) + absf(_snap[k + 1] - q.y) + absf(_snap[k + 2] - q.z) + absf(_snap[k + 3] - q.w) > 0.002:
+			dis = true
 		k += 4
-	return absf(_snap[k] - rig.body.position.y) > 0.002
+	var by := rig.body.position.y
+	_imza = imza + by * 7.0 + kisi.global_position.y * 3.0
+	return dis or absf(_snap[k] - by) > 0.002
 
 
 ## ---------------------------------------------------------------------------------------------------------------------
@@ -337,6 +372,8 @@ static func _tum() -> void:
 		if is_instance_valid(g):
 			g._son()
 	son_us = Time.get_ticks_usec() - t0
+	_son_top += son_us
+	_son_say += 1
 
 
 ## İskelet uzayındaki nokta → gövde (rig.body) uzayı
@@ -422,6 +459,10 @@ func _hazirla() -> void:
 	for i in skel.get_bone_count():
 		if not zk.has(i):
 			_yazilan.append(i)
+			_yazilan_q.append(skel.get_bone_rest(i).basis.get_rotation_quaternion())
+	_hip_rest_p = skel.get_bone_rest(_hip_i).origin
+	_boyun_q = Quaternion((_grest[_boyun_i] as Transform3D).basis.orthonormalized())
+	_bas_rest_q = Quaternion((_grest[_bas_i] as Transform3D).basis.orthonormalized())
 
 
 func _zincir_kur(tur: String, piv: Array, adlar: Array, asagi: Vector3, yan: String) -> Dictionary:
@@ -518,6 +559,12 @@ func _son() -> void:
 		if _w2 < 1.0 and _k1:
 			pass
 	var w := _w2
+	# Katman 2'de pivotlar (ve eşyalar) son yazımdan beri kıpırdamadıysa kemikler zaten doğru: hesap yok
+	if w >= 1.0 and absf(_imza - _son_imza) < 1e-6 and not _ilk_yazim:
+		return
+	_son_imza = _imza
+	_ilk_yazim = false
+	_tam_say += 1
 	if _dis_t > 0.0 and _k1:
 		# Dış yazar bu karede başladı: karışım buradan başlar (sıçrama yok)
 		w = maxf(w, 0.0)
@@ -535,9 +582,7 @@ func _son() -> void:
 	# Başvuru: gövde uzayındaki pivot dönüşü → iskelet uzayı
 	var qi := _qbs.inverse()
 	var hq := qi * rig.head.quaternion * _qbs
-	var boyun_q := Quaternion((_grest[_boyun_i] as Transform3D).basis.orthonormalized())
-	var bas_rest := Quaternion((_grest[_bas_i] as Transform3D).basis.orthonormalized())
-	hedef[_bas_i] = boyun_q.inverse() * (hq * bas_rest)
+	hedef[_bas_i] = _boyun_q.inverse() * (hq * _bas_rest_q)
 	# Oturan/çömelen: model kalçası bebeğinkinden yüksek; kök aşağı (bacak IK'sı ayağı bebeğin bileğine götürür)
 	var cokus := clampf(-rig.body.position.y / 0.22, 0.0, 1.0)
 	var y_ek := -(_kalca_m * olcek - _kalca_r) * cokus
@@ -555,14 +600,17 @@ func _son() -> void:
 		# IK: el bebeğin avucuna (eşya pivotta), ayak bebeğin bileğine
 		var hdf := Vector3.INF
 		var esya := false
-		if z["tur"] == "kol":
+		if _seyrek > 2:
+			pass
+		elif z["tur"] == "kol":
 			var el: Node3D = piv[1]
 			esya = rig._holding[0 if z["yan"] == "l" else 1]
 			if el.has_meta("hand") and (esya or rig.activity in IS_KOL or kisi.get("_carried") != null):
 				hdf = skel_inv * (el.global_transform * (el.get_meta("hand") as Vector3))
 				if esya:
 					hdf = _tutus(z, el, hdf, skel_inv)
-		elif piv[2] != null:
+		elif piv[2] != null and (cokus > 0.02 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
+				or absf(rig.body.rotation.x) > 0.15 or absf((piv[0] as Node3D).rotation.x) > 0.12):
 			var ank: Node3D = piv[2]
 			var tw := ank.global_transform * Vector3(0, -RIG_TABAN, 0)
 			hdf = skel_inv * tw + Vector3(0, _ayak_taban, 0)
@@ -584,22 +632,35 @@ func _son() -> void:
 		hedef[kem[0]] = (z["par_q"] as Quaternion).inverse() * g0
 		hedef[kem[1]] = g0.inverse() * g1
 		hedef[kem[2]] = g1.inverse() * g2
-	for i in _yazilan:
-		hedef[i] = skel.get_bone_rest(i).basis.get_rotation_quaternion()
+	# Zincir dışı kemikler (omurga, köprücük, bükülme kemikleri) dinlenmeye: tam katman 2'de yalnız bir kez (animasyon
+	# yazmadıkça yerinde kalırlar)
+	if w < 1.0 or not _rest_yazildi:
+		for j in _yazilan.size():
+			var i := _yazilan[j]
+			var q: Quaternion = _yazilan_q[j]
+			if w < 1.0:
+				q = skel.get_bone_pose_rotation(i).slerp(q, w)
+			skel.set_bone_pose_rotation(i, q)
+		_rest_yazildi = w >= 1.0
 	for i: int in hedef:
 		var q: Quaternion = hedef[i]
 		if w < 1.0:
 			q = skel.get_bone_pose_rotation(i).slerp(q, w)
 		skel.set_bone_pose_rotation(i, q)
-	_hip_sabitle(dt)
+	if w < 1.0:
+		_hip_sabitle(dt)
+	elif not _hip_rest:
+		skel.set_bone_pose_position(_hip_i, _hip_rest_p)
+	_hip_rest = w >= 1.0
 	_kilit = [Vector3.INF, Vector3.INF]
-	if w >= 1.0:
-		skel.set_bone_pose_position(_hip_i, skel.get_bone_rest(_hip_i).origin)
 	_guncelle()
 
 
 func _guncelle() -> void:
-	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	# Çizim öncesinde (frame_pre_draw) yazılan poz bu karede çizilsin: iskelet hemen güncellenir. Başsızda aktarım
+	# karenin başında (process_frame): ertelenen güncelleme aynı karede zaten çalışır, ikinci kez yapılmaz.
+	if not _bassiz:
+		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 	if GameState.autotest:
 		_denetim_t -= get_process_delta_time()
 		if _denetim_t <= 0.0:
@@ -666,11 +727,39 @@ func _tutus(z: Dictionary, el: Node3D, hdf: Vector3, skel_inv: Transform3D) -> V
 	var erim: float = (z["a"] + z["b"]) * 0.97
 	if (hdf - s).length() <= erim:
 		return hdf
-	# En uzun parçanın kendi (yerel) en uzun ekseni: eğik sapta dünya kutusu ekseni sapın dışına düşer
+	# Eşyanın ekseni dirsek uzayında önbellekte (dirseğin çocukları değişince yeniden ölçülür)
+	var n := el.get_child_count()
+	if z.get("tut_n", -1) != n:
+		z["tut_n"] = n
+		z["tut_u"] = _esya_ekseni(el)
+	var u: PackedVector3Array = z["tut_u"]
+	if u.size() < 2:
+		return hdf
+	var xf := skel_inv * el.global_transform
+	var a := xf * u[0]
+	var b := xf * u[1]
+	if a.distance_to(b) < 0.25 / maxf(olcek, 0.01):
+		return hdf
+	# Eksen üstünde, avuç noktasına en yakın yerden erim küresine en yakın nokta
+	var p0 := Geometry3D.get_closest_point_to_segment(hdf, a, b)
+	var en := p0
+	var en_f := 1e9
+	for k in 17:
+		var p := a.lerp(b, k / 16.0)
+		var f := maxf((p - s).length() - erim, 0.0) + (p - p0).length() * 0.05
+		if f < en_f:
+			en_f = f
+			en = p
+	return en
+
+
+## Elde tutulan en uzun parçanın kendi (yerel) en uzun ekseninin uçları, dirsek uzayında (eğik sapta dünya kutusu ekseni
+## sapın dışına düşer). Uzun parça yoksa boş.
+func _esya_ekseni(el: Node3D) -> PackedVector3Array:
 	var wr := el.get_node_or_null("Wrist")
 	var en_uz := 0.0
-	var yon := Vector3.ZERO
 	var uclar := PackedVector3Array()
+	var inv := el.global_transform.affine_inverse()
 	for c in el.get_children():
 		if c == wr or not c is Node3D or not (c as Node3D).visible or c.has_meta("not_held") or c is MeshInstance3D and _gizli.has(c):
 			continue
@@ -679,29 +768,16 @@ func _tutus(z: Dictionary, el: Node3D, hdf: Vector3, skel_inv: Transform3D) -> V
 			if not mi.visible or _gizli.has(mi) or mi.mesh == null:
 				continue
 			var la := mi.get_aabb()
-			var xf: Transform3D = skel_inv * mi.global_transform
+			var xf: Transform3D = inv * mi.global_transform
 			for e in 3:
 				var ev := Vector3.ZERO
 				ev[e] = la.size[e]
 				var w := xf.basis * ev
 				if w.length() > en_uz:
 					en_uz = w.length()
-					yon = w.normalized()
 					var o := la.position + la.size * 0.5
 					uclar = PackedVector3Array([xf * (o - ev * 0.5), xf * (o + ev * 0.5)])
-	if en_uz < 0.25 / maxf(olcek, 0.01) or uclar.size() < 2:
-		return hdf
-	# Eksen üstünde, avuç noktasına en yakın yerden erim küresine en yakın nokta
-	var p0 := Geometry3D.get_closest_point_to_segment(hdf, uclar[0], uclar[1])
-	var en := p0
-	var en_f := 1e9
-	for k in 41:
-		var p := uclar[0].lerp(uclar[1], k / 40.0)
-		var f := maxf((p - s).length() - erim, 0.0) + (p - p0).length() * 0.05
-		if f < en_f:
-			en_f = f
-			en = p
-	return en
+	return uclar
 
 
 ## İki kemikli IK (iskelet uzayı): zincirin kökü dinlenmedeki yerinde, uç hedefe; diz/dirsek aktarılan pozun düzleminde

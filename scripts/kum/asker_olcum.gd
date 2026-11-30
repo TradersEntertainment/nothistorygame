@@ -806,6 +806,9 @@ func _otomatik() -> void:
 			if not is_inside_tree():
 				return
 			await _bekle(0.6)
+			preload("res://scripts/npc/g_deri.gd").son_ort_ms()
+			_kareler.clear()
+			await _bekle(1.5)
 			var say := _sayi_denetle()
 			var nan := _nan_var()
 			var o := _olc()
@@ -815,9 +818,9 @@ func _otomatik() -> void:
 			for sk in find_children("*", "Skeleton3D", true, false):
 				gd += 1
 				kemik += (sk as Skeleton3D).get_bone_count()
-			print("KUMOLCUM kip=%s n=%d sayilan=%d cizim=%d ucgen=%d kurulum_ms=%.0f islem_ms=%.2f dugum=%d nan=%s gderi=%d kemik=%d gderi_son_ms=%.2f" % [k, n, say,
+			print("KUMOLCUM kip=%s n=%d sayilan=%d cizim=%d ucgen=%d kurulum_ms=%.0f islem_ms=%.2f dugum=%d nan=%s gderi=%d kemik=%d gderi_ort_ms=%.2f kare_ort_ms=%.2f" % [k, n, say,
 				o["cizim"], o["ucgen"], _kurulum_ms, o["islem"], o["dugum"], nan, gd, kemik,
-				float(preload("res://scripts/npc/g_deri.gd").son_us) / 1000.0])
+				preload("res://scripts/npc/g_deri.gd").son_ort_ms(), o["ms"]])
 			if say != n or nan:
 				ok = false
 				notlar.append("%s/%d sayi=%d nan=%s" % [k, n, say, nan])
