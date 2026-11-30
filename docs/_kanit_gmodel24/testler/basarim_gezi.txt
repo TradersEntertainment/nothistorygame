@@ -1,0 +1,39 @@
+# gezi RINFO (1600x900, aynı kamera): once = GMODEL=0, sonra = açık
+## g_once.log
+RINFO gezi c24_ayasofya_goz cizim=700 ucgen=1394525 kare_ms=9460.4 dunya_tris=136645 dunya_draws=37 lod=[4, 0, 24, 2] kare_us=141
+RINFO gezi c24_ayasofya_tepe cizim=834 ucgen=1465559 kare_ms=12379.3 dunya_tris=146085 dunya_draws=37 lod=[4, 2, 22, 2] kare_us=127
+RINFO gezi c24_ayasofya_60m cizim=825 ucgen=3051137 kare_ms=23469.1 dunya_tris=140255 dunya_draws=37 lod=[4, 2, 22, 2] kare_us=268
+RINFO gezi c13_city_sur_ici cizim=1002 ucgen=3128222 kare_ms=16290.9 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 12, 12] kare_us=131
+RINFO gezi c23_mese_saray cizim=809 ucgen=1824091 kare_ms=8545.2 dunya_tris=136975 dunya_draws=37 lod=[2, 4, 19, 5] kare_us=111
+RINFO gezi c7_ucus_tepe cizim=321 ucgen=909814 kare_ms=8372.3 dunya_tris=102053 dunya_draws=37 lod=[0, 3, 19, 8] kare_us=130
+RINFO gezi c11_ucus_ayasofya cizim=869 ucgen=2796022 kare_ms=10885.9 dunya_tris=106227 dunya_draws=37 lod=[1, 3, 24, 2] kare_us=121
+RINFO gezi c31o_romanos_ici cizim=949 ucgen=2937210 kare_ms=8670.3 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=117
+RINFO gezi c43o_drone_halic cizim=592 ucgen=1571866 kare_ms=10490.3 dunya_tris=144449 dunya_draws=37 lod=[1, 8, 16, 5] kare_us=131
+RINFO gezi c43o_drone_galata cizim=714 ucgen=2188261 kare_ms=10578.9 dunya_tris=168025 dunya_draws=37 lod=[2, 6, 19, 3] kare_us=123
+RINFO gezi c43o_halic_iskele cizim=549 ucgen=1902687 kare_ms=4540.7 dunya_tris=149145 dunya_draws=37 lod=[1, 8, 19, 2] kare_us=126
+RINFO gezi c27_galata_kule cizim=474 ucgen=1720885 kare_ms=4916.3 dunya_tris=146213 dunya_draws=37 lod=[1, 7, 20, 2] kare_us=126
+RINFO gezi c6_sur_sehir_tarafi cizim=585 ucgen=1485655 kare_ms=5313.3 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=132
+RINFO gezi c10h_sur_ic cizim=741 ucgen=1765756 kare_ms=4869.2 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=115
+RINFO gezi c8y_kapidan_sehre cizim=1296 ucgen=4092547 kare_ms=7164.1 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=148
+RINFO gezi c_hipodrom cizim=406 ucgen=939687 kare_ms=5602.1 dunya_tris=146085 dunya_draws=37 lod=[4, 2, 22, 2] kare_us=119
+RINFO gezi c_kuzeybati_khora cizim=1102 ucgen=3396577 kare_ms=7301.9 dunya_tris=171373 dunya_draws=37 lod=[2, 4, 15, 9] kare_us=108
+RINFO gezi c_guneybati_studios cizim=349 ucgen=1191136 kare_ms=3816.7 dunya_tris=142055 dunya_draws=37 lod=[2, 5, 9, 14] kare_us=121
+## g_sonra.log
+RINFO gezi c24_ayasofya_goz cizim=528 ucgen=1199314 kare_ms=8434.2 dunya_tris=136645 dunya_draws=37 lod=[4, 0, 24, 2] kare_us=181
+RINFO gezi c24_ayasofya_tepe cizim=760 ucgen=1398713 kare_ms=9009.6 dunya_tris=146085 dunya_draws=37 lod=[4, 2, 22, 2] kare_us=249
+RINFO gezi c24_ayasofya_60m cizim=745 ucgen=2991866 kare_ms=24713.9 dunya_tris=140255 dunya_draws=37 lod=[4, 2, 22, 2] kare_us=311
+RINFO gezi c13_city_sur_ici cizim=1007 ucgen=3179453 kare_ms=16557.0 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 12, 12] kare_us=118
+RINFO gezi c23_mese_saray cizim=779 ucgen=1834287 kare_ms=10128.8 dunya_tris=136975 dunya_draws=37 lod=[2, 4, 19, 5] kare_us=163
+RINFO gezi c7_ucus_tepe cizim=336 ucgen=947692 kare_ms=8778.0 dunya_tris=102053 dunya_draws=37 lod=[0, 3, 19, 8] kare_us=209
+RINFO gezi c11_ucus_ayasofya cizim=799 ucgen=2842920 kare_ms=29697.4 dunya_tris=106227 dunya_draws=37 lod=[1, 3, 24, 2] kare_us=194
+RINFO gezi c31o_romanos_ici cizim=970 ucgen=3027227 kare_ms=16547.1 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=179
+RINFO gezi c43o_drone_halic cizim=603 ucgen=1604270 kare_ms=18971.1 dunya_tris=144449 dunya_draws=37 lod=[1, 8, 16, 5] kare_us=274
+RINFO gezi c43o_drone_galata cizim=742 ucgen=2258781 kare_ms=17254.7 dunya_tris=168025 dunya_draws=37 lod=[2, 6, 19, 3] kare_us=260
+RINFO gezi c43o_halic_iskele cizim=564 ucgen=1933529 kare_ms=7727.2 dunya_tris=149145 dunya_draws=37 lod=[1, 8, 19, 2] kare_us=297
+RINFO gezi c27_galata_kule cizim=442 ucgen=1718219 kare_ms=7902.3 dunya_tris=146213 dunya_draws=37 lod=[1, 7, 20, 2] kare_us=129
+RINFO gezi c6_sur_sehir_tarafi cizim=575 ucgen=1479531 kare_ms=9621.0 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=113
+RINFO gezi c10h_sur_ic cizim=679 ucgen=1756776 kare_ms=8847.2 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=137
+RINFO gezi c8y_kapidan_sehre cizim=1289 ucgen=4148736 kare_ms=15244.9 dunya_tris=171035 dunya_draws=37 lod=[2, 4, 13, 11] kare_us=116
+RINFO gezi c_hipodrom cizim=368 ucgen=838912 kare_ms=11000.1 dunya_tris=146085 dunya_draws=37 lod=[4, 2, 22, 2] kare_us=122
+RINFO gezi c_kuzeybati_khora cizim=1002 ucgen=3235046 kare_ms=21080.3 dunya_tris=171373 dunya_draws=37 lod=[2, 4, 15, 9] kare_us=244
+RINFO gezi c_guneybati_studios cizim=400 ucgen=1211870 kare_ms=12154.3 dunya_tris=142055 dunya_draws=37 lod=[2, 5, 9, 14] kare_us=159
