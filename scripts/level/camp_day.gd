@@ -79,7 +79,10 @@ func _ready() -> void:
 	_build_tents()
 	Dressing.auto(self, {"style": "camp", "seed": 1453, "rect": Rect2(-30, -58, 60, 84), "y_max": 2.0, "walkers": 8,
 		"open_gap": 6.0, "open_clear": 3.2, "open_chance": 0.85,
-		"reserved": [Rect2(-3.0, -62.0, 6.0, 34.0), Rect2(-7.0, 8.5, 14.0, 6.5), Rect2(-19.5, -2.5, 7.0, 8.0), Rect2(-4.0, -1.0, 8.0, 7.0)],
+		# G26b: mutfaktan (Kadri) pazara (Hikmet, 9 / 8.4) görüş şeridi boş kalır: yeni çarpışma boyları (saman yığını, çadırlar)
+		# otomatik yerleşimi kaydırınca at bağı bu şeride düşüp Hikmet'i saklıyordu (VISAUDIT meshhidden D9_H_HERE, tam koşu 1)
+		"reserved": [Rect2(-3.0, -62.0, 6.0, 34.0), Rect2(-7.0, 8.5, 14.0, 6.5), Rect2(-19.5, -2.5, 7.0, 8.0), Rect2(-4.0, -1.0, 8.0, 7.0),
+			Rect2(-10.5, 1.0, 4.5, 6.0)],
 		"people": CAMP_PEOPLE})
 
 
@@ -627,16 +630,18 @@ func _build_artillery() -> void:
 	cannon.rotation.y = deg_to_rad(-20)
 	add_child(cannon)
 	# G26b (DÜZELTME 13, KARARLARIM 4): namlu `esya_bombard_namlu` (ağzı +z) bugünkü boyunda (7,2 m, z −3,9…+3,3) ve ekseninde
-	# (y ≈ 1,3); kızak `esya_bombard_kizak` ×6 (yatağı 0,47 m'de, kanalı namluyu taşır). Oyun ölçüsü (top). Düğüm adları
+	# (y ≈ 1,3); kızak `esya_bombard_kizak` ×5 (5 × 2,9 m, arka takozu 1,5 m; yatağı 0,39 m'de, kanalı namluyu taşır).
+	# ×6'da kızak 3,5 m ene, takoz 1,84 m'ye çıkıyor, 10b'de fitil başındaki Urban'ı oyuncudan saklıyordu (VISAUDIT
+	# meshhidden D10B_U_FUSE_URBAN_ULIGHTER, tam koşu 1). Oyun ölçüsü (top). Düğüm adları
 	# ("Crack") ve fire_cannon ağzı (+z 3,4, y 1,3) aynı; çatlak ve falya namlunun yüzeyinde.
 	var gm_top := GModel.acik() and GModel.var_mi("esya_bombard_namlu") and GModel.var_mi("esya_bombard_kizak")
 	if gm_top:
-		var hk := {"uyum": "olcek", "olcek": 6.0, "on": "+x", "kat": "ahsap"}
+		var hk := {"uyum": "olcek", "olcek": KIZAK_OLCEK, "on": "+x", "kat": "ahsap"}
 		GModel.koy(cannon, "esya_bombard_kizak", Vector3(0, 0, -0.3), 0.0, hk)
 		var nl := 7.2 / GModel.kutu("esya_bombard_namlu").size.z
 		var hn := {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0}
 		var nr := GModel.kutu("esya_bombard_namlu").size.y * nl * 0.5
-		var yatak := 0.078 * 6.0
+		var yatak := 0.078 * KIZAK_OLCEK
 		GModel.koy(cannon, "esya_bombard_namlu", Vector3(0, yatak - 0.02, -0.32), 0.0, hn)
 		var eks := yatak - 0.02 + nr
 		# çatlak: namlunun sağ üst yüzünde (yüzey ışınla), falya ve fitil arka üstte
@@ -718,6 +723,8 @@ func _build_artillery() -> void:
 	Props.interactable(self, "ev:envoy", Vector3(2.4, 2.0, 1.8), c + Vector3(3.6, 1.0, 4.5))
 	Props.interactable(self, "urban", Vector3(1.3, 2.2, 1.3), urban.position + Vector3(0, 1.1, 0))
 	Props.interactable(self, "cannon", Vector3(2.4, 2.5, 3.0), c + Vector3(0, 1.3, 0))
+
+const KIZAK_OLCEK := 5.0       # G26b: top kızağı ölçeği (bkz. _artillery)
 
 
 ## G26b: döküm yerinin merkezi (kalıbın ortası) ve ocağın merkezi (ağzı +x, kalıba bakar)
