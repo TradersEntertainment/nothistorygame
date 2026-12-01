@@ -139,3 +139,28 @@ istanbul2026_simit_tezgahi	-	-	-	kullanılmadı
 istanbul2026_plastik_tabure	-	-	-	kullanılmadı
 istanbul2026_tezgah	-	-	-	kullanılmadı
 istanbul2026_zamanator	-	-	-	kullanılmadı: Zamanatör canlandırılıyor (KARAR 11)
+sur_dis_sur_dilim2	-z (uzun eksen x)	boy OH + 1,2 + 1 (= 10,7 m) → dilim ≈ 47 m; kesit sayısı yuvarlanır, x'te ±%15	Pilot: Mesoteikhion dış sur perdesi (GMODEL_SUR=1)	pilot (kabul bekliyor)
+sur_dis_kule2	+z	OTW × (zo1+OTP−zo0) × (OTH+1,2+2)	Pilot: dış kuleler	pilot: kule ayrıntıları (ahşap çıkma) havada kalıyor, korkuluk geçidi kapalı görünüyor
+sur_ic_kule_kare2	+z	TW × (T+TP) × (HT+1,2)	Pilot: iç kuleler	pilot: iç sur perdesi prosedürel kaldığı için iki üslup
+sur_mazgal_sirasi2	-	-	-	kullanılmadı (dilim2 dişli)
+sur_sur_merdiveni2	-	-	-	kullanılmadı (pilotta merdiven prosedürel)
+sur_gedik_etek	-	-	-	kullanılmadı (pilot kapsamı; KARAR 6 yalnız etek)
+sur_ic_sur_dilim	-	-	-	kullanılmadı: iki ucunda kule kulesi var, kule aralığına döşenince kule sayısı çoğalıyor; yeniden üret: uçsuz düz iç sur dilimi (T/HW ≈ 0,42)
+sur_dis_sur_dilim	-	-	-	yerine dilim2 (KARAR 2)
+sur_ic_kule_kare	-	-	-	yerine kare2 (KARAR 2)
+sur_dis_kule	-	-	-	yerine dis_kule2 (KARAR 2)
+sur_mazgal_sirasi	-	-	-	yerine mazgal_sirasi2 (KARAR 2)
+sur_sur_merdiveni	-	-	-	yerine merdiveni2 (KARAR 2)
+sur_gedik_molozu	-	-	-	yerine gedik_etek (KARAR 2, 6)
+sur_ic_kule_sekiz	-	-	-	kullanılmadı (pilot kare2 ile)
+sur_yikik_kule	-	-	-	kullanılmadı (gedik kulesi pilot dışı)
+sur_romanos_kapisi	-	-	-	kullanılmadı: kapı çerçevesi gw × gh ile çakışmalı (KARAR 4); pilot kapısız Mesoteikhion
+sur_altin_kapi	-	-	-	kullanılmadı: yalnız şehirde (KARAR 4), şehre yayılım pilot kabulüne bağlı
+sur_ahsap_perde	-	-	-	kullanılmadı
+sur_stockade	-	-	-	kullanılmadı
+sur_hendek_duvari	-	-	-	kullanılmadı
+aya_irini2	+x (apsis)	ayak 28,4 × 77,7, boy ≤ 32,7	İstanbul v2 Aya İrini (G24 eşlemesi güncellendi)	kabul (kare/anit)
+bukoleon2	+x (deniz cephesi)	ayak 42,1 × 28,7, boy ≤ 18,2	İstanbul v2 Bukoleon	kabul (kare/anit)
+tekfur2	+x	ayak 44,2 × 32,2, boy ≤ 19,4	İstanbul v2 Tekfur Sarayı	kabul (kare/anit)
+kopru2	-z	ayak 8 × 21,1, boy ≤ 5,5	İstanbul v2 Lykos köprüsü	kabul; not: eski kurucunun dere şeridi modelin altında görünmüyor
+polyeuktos2	-z	ayak 35,4 × 41,9, boy ≤ 11	İstanbul v2 Polyeuktos harabesi	kabul (kare/anit)

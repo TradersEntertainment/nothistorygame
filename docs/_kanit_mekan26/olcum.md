@@ -1,6 +1,6 @@
 # G26 Faz 0 — ölçüm tablosu
 
-Araç: `tests/_mekan26/olc.tscn` (gmodel24_olc kalıbı; model kendi ekseninde, dört yan kare: a −z'den, b +x'ten, c +z'den, d −x'ten). Ham çıktı `testler/olcum_ham.txt`; dört yan paftaları `kare/olcum/`. Kutu birim (en uzun kenar ≈ 1); gerçek ölçü kullanılan hedeftir (GModel tekdüze ölçek). Ön yüz: modelin kapı/yüz cephesinin kendi eksenindeki yönü (GModel.on).
+Araç: `tests/_mekan26/olc.tscn` (gmodel24_olc kalıbı; model kendi ekseninde, dört yan kare: a −z'den, b +x'ten, c +z'den, d −x'ten). Ham çıktı `testler/olcum_ham.txt`; dört yan paftaları `kare/olcum/`. Kutu birim (en uzun kenar ≈ 1); gerçek ölçü kullanılan hedeftir (GModel tekdüze ölçek). Ön yüz: modelin kapı/yüz cephesinin kendi eksenindeki yönü (GModel.on). `wip/gsur-paket` ile gelen 11 model (sur *2, gedik etek, 5 anıt) Faz A başında ölçüldü.
 
 | model | kat | durum | üçgen | kutu (x × y × z, birim) | oran en:boy:uz | ön yüz | gerçek ölçü (hedef) | yer | karar | ilk yükleme ms | kopuk |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -125,36 +125,47 @@ Araç: `tests/_mekan26/olc.tscn` (gmodel24_olc kalıbı; model kendi ekseninde, 
 | `otag_ici_sedir` | otag_ici | onayli | 1684 | 0.443x0.412x0.998 | 0.44:0.41:1.00 | +x | 3,0 × 1,1 × 1,0 | OtagHall yan duvarlar | kabul | 53 | 0 |
 | `otag_ici_sofra` | otag_ici | onayli | 1172 | 0.998x0.498x0.998 | 1.00:0.50:1.00 | - | boy 0,55 | OtagHall | kabul | 44 | 0 |
 | `otag_ici_taht` | otag_ici | onayli | 2844 | 0.787x0.807x0.998 | 0.79:0.81:1.00 | +x | 3,0 × 1,9 × 1,9 | OtagHall tahtı | kabul | 57 | 0 |
+| `aya_irini2` | seri | onayli | 7874 | 0.998x0.475x0.377 | 1.00:0.48:0.38 | +x (apsis) | ayak 28,4 × 77,7, boy ≤ 32,7 | İstanbul v2 Aya İrini (G24 eşlemesi güncellendi) | kabul (kare/anit) | 83 | 0 |
 | `barut_fici` | seri | onayli | 1112 | 0.865x0.994x0.955 | 0.87:1.00:0.96 | - | - | - | kullanılmadı | 51 | 0 |
+| `bukoleon2` | seri | onayli | 8691 | 0.256x0.330x0.998 | 0.26:0.33:1.00 | +x (deniz cephesi) | ayak 42,1 × 28,7, boy ≤ 18,2 | İstanbul v2 Bukoleon | kabul (kare/anit) | 76 | 0 |
 | `cadir_can` | seri | onayli | 1487 | 0.975x0.729x0.998 | 0.98:0.73:1.00 | +x | ayak çap 2,16 r (r 1,6–3,0) → boy ≈ 1,58 r | Night.tent (bütün bölümler), Scenery.camp yuvarlak, v2 "can" | kabul | 41 | 0 |
 | `cadir_koni` | seri | onayli | 1195 | 0.928x0.885x0.998 | 0.93:0.89:1.00 | -z | ayak çap 1,9 × örnek ölçeği | Scenery.camp sivri, v2 "koni" | kabul | 43 | 0 |
 | `el_arabasi` | seri | onayli | 985 | 0.998x0.580x0.588 | 1.00:0.58:0.59 | - | - | - | kullanılmadı | 43 | 0 |
 | `fici` | seri | onayli | 406 | 0.967x0.846x0.811 | 1.00:0.87:0.84 | - | - | - | kullanılmadı (Kit fıçısı zaten model) | 37 | 0 |
 | `gulle_yigini` | seri | onayli | 799 | 0.982x0.943x0.990 | 0.99:0.95:1.00 | - | 2,6 × 1,6 × 1,4 | CampDay topçu | kabul | 51 | 0 |
 | `kazan` | seri | onayli | 1304 | 0.830x0.998x0.818 | 0.83:1.00:0.82 | - | boy 1,35 | CampDay mutfak ocakları | kabul | 44 | 0 |
+| `kopru2` | seri | onayli | 3987 | 0.264x0.252x0.998 | 0.26:0.25:1.00 | -z | ayak 8 × 21,1, boy ≤ 5,5 | İstanbul v2 Lykos köprüsü | kabul; not: eski kurucunun dere şeridi modelin altında görünmüyor | 60 | 0 |
 | `kusatma_kulesi` | seri | onayli | 2994 | 0.604x0.998x0.545 | 0.60:1.00:0.55 | - | - | - | kullanılmadı | 50 | 0 |
 | `mancinik` | seri | onayli | 3073 | 0.494x0.756x0.994 | 0.50:0.76:1.00 | - | - | - | kullanılmadı | 54 | 0 |
 | `merdiven` | seri | onayli | 771 | 0.396x0.998x0.268 | 0.40:1.00:0.27 | - | - | - | kullanılmadı (sur merdivenleri oynanış) | 47 | 0 |
 | `okuz_arabasi` | seri | onayli | 1694 | 0.920x0.994x0.998 | 0.92:1.00:1.00 | - | - | - | kullanılmadı | 47 | 0 |
 | `otag` | seri | onayli | 3342 | 0.889x0.850x0.998 | 0.89:0.85:1.00 | +x | ayak 14,6, boy ≤ 12,5 | CampDay otağı (9, 10, 11, 25), v2 otağ | kabul | 59 | 0 |
+| `polyeuktos2` | seri | onayli | 8363 | 0.705x0.260x0.998 | 0.71:0.26:1.00 | -z | ayak 35,4 × 41,9, boy ≤ 11 | İstanbul v2 Polyeuktos harabesi | kabul (kare/anit) | 82 | 0 |
 | `sahi_top` | seri | onayli | 2335 | 0.807x0.482x0.998 | 0.81:0.48:1.00 | - | - | - | kullanılmadı: top oynanış parçası; kopuk 88/2335 | 54 | 88/2335 |
 | `sancak` | seri | onayli | 808 | 0.053x0.998x0.709 | 0.05:1.00:0.71 | - | boy 4,4–4,8 (bayrak ≈ 0,7 boy) | otağ yolu, Scenery.camp | kabul | 47 | 0 |
 | `sandik` | seri | onayli | 430 | 0.967x0.920x0.982 | 0.98:0.94:1.00 | - | - | - | kullanılmadı | 45 | 0 |
 | `silah_sehpa` | seri | onayli | 1563 | 0.498x0.881x0.998 | 0.50:0.88:1.00 | - | - | - | kullanılmadı | 48 | 0 |
 | `siper` | seri | onayli | 1302 | 0.428x0.787x0.982 | 0.44:0.80:1.00 | - | - | - | kullanılmadı | 51 | 0 |
 | `sundurma` | seri | onayli | 1271 | 0.854x0.963x0.998 | 0.86:0.96:1.00 | - | - | - | kullanılmadı | 52 | 0 |
+| `tekfur2` | seri | onayli | 8945 | 0.998x0.650x0.756 | 1.00:0.65:0.76 | +x | ayak 44,2 × 32,2, boy ≤ 19,4 | İstanbul v2 Tekfur Sarayı | kabul (kare/anit) | 86 | 0 |
 | `tezgah` | seri | onayli | 1557 | 0.553x0.896x0.998 | 0.55:0.90:1.00 | - | - | - | kullanılmadı: pazar tezgâhlarının malları Kit modelleri, tezgâh üstü hizası | 48 | 0 |
-| `sur_ahsap_perde` | sur | onayli | 1852 | 0.568x0.658x0.998 | 0.57:0.66:1.00 | ? |  |  |  | 74 | 0 |
-| `sur_altin_kapi` | sur | onayli | 5269 | 0.299x0.537x0.998 | 0.30:0.54:1.00 | ? |  |  |  | 66 | 0 |
-| `sur_dis_kule` | sur | onayli | 3205 | 0.732x0.998x0.744 | 0.73:1.00:0.75 | ? |  |  |  | 57 | 0 |
-| `sur_dis_sur_dilim` | sur | onayli | 2561 | 0.307x0.467x0.998 | 0.31:0.47:1.00 | ? |  |  |  | 66 | 0 |
-| `sur_gedik_molozu` | sur | onayli | 1848 | 0.826x0.674x0.998 | 0.83:0.68:1.00 | ? |  |  |  | 56 | 0 |
-| `sur_hendek_duvari` | sur | onayli | 1744 | 0.092x0.307x0.998 | 0.09:0.31:1.00 | ? |  |  |  | 49 | 0 |
-| `sur_ic_kule_kare` | sur | onayli | 3937 | 0.998x0.818x0.998 | 1.00:0.82:1.00 | ? |  |  |  | 51 | 0 |
-| `sur_ic_kule_sekiz` | sur | onayli | 3762 | 0.619x0.996x0.646 | 0.62:1.00:0.65 | ? |  |  |  | 60 | 0 |
-| `sur_ic_sur_dilim` | sur | onayli | 2214 | 0.330x0.658x0.998 | 0.33:0.66:1.00 | ? |  |  |  | 61 | 0 |
-| `sur_mazgal_sirasi` | sur | onayli | 1012 | 0.670x0.482x0.998 | 0.67:0.48:1.00 | ? |  |  |  | 41 | 0 |
-| `sur_romanos_kapisi` | sur | onayli | 5596 | 0.400x0.893x0.998 | 0.40:0.89:1.00 | ? |  |  |  | 71 | 0 |
-| `sur_stockade` | sur | onayli | 2658 | 0.814x0.592x0.998 | 0.82:0.59:1.00 | ? |  |  |  | 54 | 0 |
-| `sur_sur_merdiveni` | sur | onayli | 1649 | 0.908x0.686x0.998 | 0.91:0.69:1.00 | ? |  |  |  | 57 | 0 |
-| `sur_yikik_kule` | sur | onayli | 3716 | 0.998x0.943x0.998 | 1.00:0.95:1.00 | ? |  |  |  | 61 | 0 |
+| `sur_ahsap_perde` | sur | onayli | 1852 | 0.568x0.658x0.998 | 0.57:0.66:1.00 | - | - | - | kullanılmadı | 74 | 0 |
+| `sur_altin_kapi` | sur | onayli | 5269 | 0.299x0.537x0.998 | 0.30:0.54:1.00 | - | - | - | kullanılmadı: yalnız şehirde (KARAR 4), şehre yayılım pilot kabulüne bağlı | 66 | 0 |
+| `sur_dis_kule` | sur | onayli | 3205 | 0.732x0.998x0.744 | 0.73:1.00:0.75 | - | - | - | yerine dis_kule2 (KARAR 2) | 57 | 0 |
+| `sur_dis_kule2` | sur | onayli | 5491 | 0.506x0.998x0.307 | 0.51:1.00:0.31 | +z | OTW × (zo1+OTP−zo0) × (OTH+1,2+2) | Pilot: dış kuleler | pilot: kule ayrıntıları (ahşap çıkma) havada kalıyor, korkuluk geçidi kapalı görünüyor | 61 | 0 |
+| `sur_dis_sur_dilim` | sur | onayli | 2561 | 0.307x0.467x0.998 | 0.31:0.47:1.00 | - | - | - | yerine dilim2 (KARAR 2) | 66 | 0 |
+| `sur_dis_sur_dilim2` | sur | onayli | 4086 | 0.998x0.225x0.053 | 1.00:0.23:0.05 | -z (uzun eksen x) | boy OH + 1,2 + 1 (= 10,7 m) → dilim ≈ 47 m; kesit sayısı yuvarlanır, x'te ±%15 | Pilot: Mesoteikhion dış sur perdesi (GMODEL_SUR=1) | pilot (kabul bekliyor) | 56 | 0 |
+| `sur_gedik_etek` | sur | onayli | 3731 | 0.521x0.178x0.998 | 0.52:0.18:1.00 | - | - | - | kullanılmadı (pilot kapsamı; KARAR 6 yalnız etek) | 57 | 0 |
+| `sur_gedik_molozu` | sur | onayli | 1848 | 0.826x0.674x0.998 | 0.83:0.68:1.00 | - | - | - | yerine gedik_etek (KARAR 2, 6) | 56 | 0 |
+| `sur_hendek_duvari` | sur | onayli | 1744 | 0.092x0.307x0.998 | 0.09:0.31:1.00 | - | - | - | kullanılmadı | 49 | 0 |
+| `sur_ic_kule_kare` | sur | onayli | 3937 | 0.998x0.818x0.998 | 1.00:0.82:1.00 | - | - | - | yerine kare2 (KARAR 2) | 51 | 0 |
+| `sur_ic_kule_kare2` | sur | onayli | 6109 | 0.412x0.998x0.467 | 0.41:1.00:0.47 | +z | TW × (T+TP) × (HT+1,2) | Pilot: iç kuleler | pilot: iç sur perdesi prosedürel kaldığı için iki üslup | 63 | 0 |
+| `sur_ic_kule_sekiz` | sur | onayli | 3762 | 0.619x0.996x0.646 | 0.62:1.00:0.65 | - | - | - | kullanılmadı (pilot kare2 ile) | 60 | 0 |
+| `sur_ic_sur_dilim` | sur | onayli | 2214 | 0.330x0.658x0.998 | 0.33:0.66:1.00 | - | - | - | kullanılmadı: iki ucunda kule kulesi var, kule aralığına döşenince kule sayısı çoğalıyor; yeniden üret: uçsuz düz iç sur dilimi (T/HW ≈ 0,42) | 61 | 0 |
+| `sur_mazgal_sirasi` | sur | onayli | 1012 | 0.670x0.482x0.998 | 0.67:0.48:1.00 | - | - | - | yerine mazgal_sirasi2 (KARAR 2) | 41 | 0 |
+| `sur_mazgal_sirasi2` | sur | onayli | 2797 | 0.088x0.197x0.998 | 0.09:0.20:1.00 | - | - | - | kullanılmadı (dilim2 dişli) | 56 | 0 |
+| `sur_romanos_kapisi` | sur | onayli | 5596 | 0.400x0.893x0.998 | 0.40:0.89:1.00 | - | - | - | kullanılmadı: kapı çerçevesi gw × gh ile çakışmalı (KARAR 4); pilot kapısız Mesoteikhion | 71 | 0 |
+| `sur_stockade` | sur | onayli | 2658 | 0.814x0.592x0.998 | 0.82:0.59:1.00 | - | - | - | kullanılmadı | 54 | 0 |
+| `sur_sur_merdiveni` | sur | onayli | 1649 | 0.908x0.686x0.998 | 0.91:0.69:1.00 | - | - | - | yerine merdiveni2 (KARAR 2) | 57 | 0 |
+| `sur_sur_merdiveni2` | sur | onayli | 4174 | 0.184x0.611x0.998 | 0.18:0.61:1.00 | - | - | - | kullanılmadı (pilotta merdiven prosedürel) | 57 | 0 |
+| `sur_yikik_kule` | sur | onayli | 3716 | 0.998x0.943x0.998 | 1.00:0.95:1.00 | - | - | - | kullanılmadı (gedik kulesi pilot dışı) | 61 | 0 |

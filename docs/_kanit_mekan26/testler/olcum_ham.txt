@@ -152,3 +152,14 @@ M26OLC ad=sur_romanos_kapisi kat=sur durum=onayli ucgen=5596 kutu=0.400x0.893x0.
 M26OLC ad=sur_stockade kat=sur durum=onayli ucgen=2658 kutu=0.814x0.592x0.998 oran=0.82:0.59:1.00 taban_y=-0.296 merkez=(0.000,0.000) ilk_ms=54 kopuk=0
 M26OLC ad=sur_sur_merdiveni kat=sur durum=onayli ucgen=1649 kutu=0.908x0.686x0.998 oran=0.91:0.69:1.00 taban_y=-0.343 merkez=(0.000,0.000) ilk_ms=57 kopuk=0
 M26OLC ad=sur_yikik_kule kat=sur durum=onayli ucgen=3716 kutu=0.998x0.943x0.998 oran=1.00:0.95:1.00 taban_y=-0.472 merkez=(0.000,0.000) ilk_ms=61 kopuk=0
+M26OLC ad=aya_irini2 kat=seri durum=onayli ucgen=7874 kutu=0.998x0.475x0.377 oran=1.00:0.48:0.38 taban_y=-0.237 merkez=(0.000,0.000) ilk_ms=83 kopuk=0
+M26OLC ad=bukoleon2 kat=seri durum=onayli ucgen=8691 kutu=0.256x0.330x0.998 oran=0.26:0.33:1.00 taban_y=-0.165 merkez=(0.000,0.000) ilk_ms=76 kopuk=0
+M26OLC ad=kopru2 kat=seri durum=onayli ucgen=3987 kutu=0.264x0.252x0.998 oran=0.26:0.25:1.00 taban_y=-0.126 merkez=(0.000,0.000) ilk_ms=60 kopuk=0
+M26OLC ad=polyeuktos2 kat=seri durum=onayli ucgen=8363 kutu=0.705x0.260x0.998 oran=0.71:0.26:1.00 taban_y=-0.130 merkez=(0.000,0.000) ilk_ms=82 kopuk=0
+M26OLC ad=sur_dis_kule2 kat=sur durum=onayli ucgen=5491 kutu=0.506x0.998x0.307 oran=0.51:1.00:0.31 taban_y=-0.499 merkez=(0.000,0.000) ilk_ms=61 kopuk=0
+M26OLC ad=sur_dis_sur_dilim2 kat=sur durum=onayli ucgen=4086 kutu=0.998x0.225x0.053 oran=1.00:0.23:0.05 taban_y=-0.112 merkez=(0.000,0.000) ilk_ms=56 kopuk=0
+M26OLC ad=sur_gedik_etek kat=sur durum=onayli ucgen=3731 kutu=0.521x0.178x0.998 oran=0.52:0.18:1.00 taban_y=-0.089 merkez=(0.000,0.000) ilk_ms=57 kopuk=0
+M26OLC ad=sur_ic_kule_kare2 kat=sur durum=onayli ucgen=6109 kutu=0.412x0.998x0.467 oran=0.41:1.00:0.47 taban_y=-0.499 merkez=(0.000,0.000) ilk_ms=63 kopuk=0
+M26OLC ad=sur_mazgal_sirasi2 kat=sur durum=onayli ucgen=2797 kutu=0.088x0.197x0.998 oran=0.09:0.20:1.00 taban_y=-0.099 merkez=(0.000,0.000) ilk_ms=56 kopuk=0
+M26OLC ad=sur_sur_merdiveni2 kat=sur durum=onayli ucgen=4174 kutu=0.184x0.611x0.998 oran=0.18:0.61:1.00 taban_y=-0.306 merkez=(0.001,0.000) ilk_ms=57 kopuk=0
+M26OLC ad=tekfur2 kat=seri durum=onayli ucgen=8945 kutu=0.998x0.650x0.756 oran=1.00:0.65:0.76 taban_y=-0.325 merkez=(0.000,0.000) ilk_ms=86 kopuk=0

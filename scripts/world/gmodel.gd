@@ -286,6 +286,9 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 	var kabuk := bool(hedef.get("kabuk", false))
 	if hedef.has("kat"):
 		root.set_meta("gmodel_kat", String(hedef["kat"]))
+	if hedef.has("esne"):
+		# G26: yalnız host x ekseninde esneme (sur dilimi; KARAR 2: ±%15). Dış hat kalınlığı ihmal edilir kadar değişir.
+		xf = Transform3D(Basis.from_scale(Vector3(float(hedef["esne"]), 1.0, 1.0)) * xf.basis, xf.origin * Vector3(float(hedef["esne"]), 1.0, 1.0))
 	root.transform = xf
 	host.add_child(root)
 	var sk := "%.3f" % s
