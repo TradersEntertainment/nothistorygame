@@ -103,6 +103,7 @@ var _acc := 0.0
 var _guncel := true
 var _ton := 0           # figüran ton çeşidi (Esleme.TONLAR; 0 nötr)
 var _zorla := false     # poz_aktar: görünürlük/seyreltme atlanır
+var _bas_y0 := 0.0      # baş pivotunun ayaktaki (model başına çekilmiş) yüksekliği
 var _imza := 0.0
 var _son_imza := -1e9
 var _ilk_yazim := true
@@ -392,6 +393,7 @@ func _kur() -> void:
 	# Baş pivotu modelin başına: portre/kamera/denetim baş noktası rig.head'i okur
 	var bas_g := _govde((_grest[_bas_i] as Transform3D).origin)
 	rig.head.position = Vector3(rig.head.position.x, bas_g.y + 0.09 * olcek / 1.8, rig.head.position.z)
+	_bas_y0 = rig.head.position.y
 	for an in ["idle", "walk", "run", "standing_relax", "look_around"]:
 		if ap.has_animation(an):
 			ap.get_animation(an).loop_mode = Animation.LOOP_LINEAR
@@ -866,6 +868,7 @@ func _son() -> void:
 		var amin := minf(_hip_ort.get("@ayak_%s_%d" % [_anim, _b["L_Foot"]], _ayak_taban), _hip_ort.get("@ayak_%s_%d" % [_anim, _b["R_Foot"]], _ayak_taban))
 		_ayak_ek = lerpf(_ayak_ek, (_ayak_taban - amin) * olcek, clampf(dt / KARISIM, 0.0, 1.0))
 		model.position.y = _model_y0 + _ayak_ek
+		rig.head.position.y = _bas_y0
 		_guncelle()
 		return
 	var hedef := {}
@@ -878,6 +881,8 @@ func _son() -> void:
 	var cokus := clampf(-rig.body.position.y / 0.22, 0.0, 1.0) if (rig.activity in Rig.SEATED or rig.activity in COKUS_IS) else 0.0
 	var y_ek := -(_kalca_m * olcek - _kalca_r) * cokus
 	model.position.y = lerpf(_model_y0, _model_y0 + y_ek, w)
+	# G25b: baş pivotu modelin inişini izler (oturan/çömelende portre, kamera ve bakış noktası modelin başında)
+	rig.head.position.y = _bas_y0 + y_ek * w
 	var skel_inv := skel.global_transform.affine_inverse()
 	for z: Dictionary in _zincir:
 		var piv: Array = z["piv"]
