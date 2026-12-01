@@ -678,7 +678,10 @@ func _etek_agirlik() -> void:
 		var key := "%s|%s|%d|%.3f" % [ad, mi.name, int(etek), en]
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
-			yeni = _etek_kur(mi, etek, en)
+			yeni = _ag_diskten(key, mi)
+			if yeni == null:
+				yeni = _etek_kur(mi, etek, en)
+				_ag_diske(key, yeni)
 			_etek_ag[key] = yeni
 		mi.mesh = yeni
 
@@ -773,6 +776,42 @@ func _omuz_genislet() -> void:
 		for z: Dictionary in _zincir:
 			if z["tur"] == "kol" and z["kem"][0] == ua:
 				z["s"] = (z["s"] as Vector3) + dv
+
+
+## G27 kurulum maliyeti: yeniden kurulan ağ (en + etek, LOD'lu) user:// önbelleğinde (kalabalık önbelleği gibi); malzemeler
+## kaydedilmez (GLB'nin dokuları kopyalanmasın), yüklenince özgün ağdan atanır. Anahtar: model, ağ, geçişler, SURUM ve bu
+## dosyanın md5'i (kod değişince eski ağ okunmaz).
+const AG_DIZIN := "user://gderi_ag"
+static var _ag_tuz := ""
+
+static func _ag_yol(key: String) -> String:
+	if _ag_tuz == "":
+		_ag_tuz = str(SURUM) + FileAccess.get_md5("res://scripts/npc/g_deri.gd") + str(Engine.get_version_info()["string"])
+	return AG_DIZIN.path_join((key + _ag_tuz).md5_text() + ".res")
+
+
+func _ag_diskten(key: String, mi: MeshInstance3D) -> Mesh:
+	if OS.has_environment("GDERI_AG0"):
+		return null
+	var yol := _ag_yol(key)
+	if not FileAccess.file_exists(yol):
+		return null
+	var m := ResourceLoader.load(yol, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+	if m == null or m.get_surface_count() != mi.mesh.get_surface_count():
+		return null
+	for si in m.get_surface_count():
+		m.surface_set_material(si, mi.mesh.surface_get_material(si))
+	return m
+
+
+static func _ag_diske(key: String, m: Mesh) -> void:
+	if OS.has_environment("GDERI_AG0") or not m is ArrayMesh:
+		return
+	var kopya := (m as ArrayMesh).duplicate() as ArrayMesh
+	for si in kopya.get_surface_count():
+		kopya.surface_set_material(si, null)
+	DirAccess.make_dir_recursive_absolute(AG_DIZIN)
+	ResourceSaver.save(kopya, _ag_yol(key))
 
 
 func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0) -> Mesh:
@@ -1689,14 +1728,16 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 
 func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector3, r_s: float, olc: float, n_ist: Vector3, pole: Vector3) -> Array:
 	var h := Kavrama.el_hedef(b, P, A, fd, r_s, olc, n_ist)
-	var pz := "guc|%.4f" % r_s
-	if z.get("kv_poz", "") != pz:
+	# Parmak pozu yalnız tutuş (yarıçap) değişince (KARAR 7)
+	if z.get("kv_poz", "") != "guc" or absf(float(z.get("kv_rs", -1.0)) - r_s) > 0.0005:
 		Kavrama.parmak_yaz(skel, b, "guc", r_s, olc)
-		z["kv_poz"] = pz
-	z["kv_P"] = skel.global_transform * P
-	z["kv_A"] = (skel.global_basis * A).normalized()
-	z["kv_r"] = r_s * olc
-	z["kv_t"] = Engine.get_process_frames()
+		z["kv_poz"] = "guc"
+		z["kv_rs"] = r_s
+	if GameState.autotest:
+		z["kv_P"] = skel.global_transform * P
+		z["kv_A"] = (skel.global_basis * A).normalized()
+		z["kv_r"] = r_s * olc
+		z["kv_t"] = Engine.get_process_frames()
 	return [h[0], h[1], pole]
 
 
