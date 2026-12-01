@@ -148,6 +148,7 @@ func _ready() -> void:
 	rig = Rig.new(self, {"body": _body, "head": _head, "arm_l": _arm_l, "arm_r": _arm_r, "leg_l": legs[0],
 		"leg_r": legs[1], "eyes": _eyes, "brows": brows, "arm_rest_z": 0.17,
 		"knee_l": knees[0], "knee_r": knees[1], "elbow_l": elbow_l, "elbow_r": elbow_r})
+	preload("res://scripts/npc/g_deri.gd").giydir(self, rig)      # G25: kadro modeli
 	Props.share_meshes = false
 
 

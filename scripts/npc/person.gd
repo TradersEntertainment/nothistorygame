@@ -64,7 +64,11 @@ var armor := ""
 const SKINS := [Color("e8b894"), Color("e0a882"), Color("d9a07a"), Color("c98e6a"), Color("ecc0a0"), Color("b8805c")]
 
 
+## G25: görünüş sözlüğü (GDeri eşlemesi okur: scripts/npc/g_deri_esleme.gd)
+var gderi_p: Dictionary = {}
+
 func _init(p := {}) -> void:
+	gderi_p = p
 	var seed := hash(str(p))
 	var n: int = _look_count.get(seed, 0)
 	_look_count[seed] = n + 1
@@ -115,6 +119,7 @@ func _init(p := {}) -> void:
 
 ## Giysi kumaşı (scripts/npc/kumas.gd); uzun kaftanın bel yüksekliği ve boyu: üstündeki süsler de bununla bükülür
 const Kumas := preload("res://scripts/npc/kumas.gd")
+const GDeri_ := preload("res://scripts/npc/g_deri.gd")
 const ROBE_UST := 0.95
 const ROBE_BOY := 0.78
 
@@ -360,6 +365,7 @@ func _ready() -> void:
 	if pyjama:
 		CharKit.tie(_body, Color("8f2430"))
 	_make_rig()
+	GDeri_.giydir(self, rig)      # G25: kadro modeli (scripts/npc/g_deri.gd)
 	Props.share_meshes = false
 
 

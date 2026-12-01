@@ -206,6 +206,16 @@ if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; th
   echo "$out" | grep -q "AUTOTEST PASS" || fail=1
   echo "$out" | grep -q "SCRIPT ERROR" && fail=1
 fi
+# G25 kadro modelleri (GDeri, scripts/npc/g_deri.gd): el–eşya (< 6 cm) ve kayan ayak (< 6 cm, 5 model × 3 hız).
+# Tek parçada (2) koşar. GDeri yayında varsayılan kapalı (sahibinin kararı): testler --gderi=1 ile açar.
+if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; then
+  for t in "tests/_karakter/el_esya.tscn:ELESYA SONUC" "tests/_karakter/ayak_kayma.tscn:AYAKKAYMA SONUC"; do
+    out=$(timeout 300 "$GODOT" --headless --fixed-fps 60 --path . "res://${t%%:*}" -- --gderi=1 2>&1)
+    echo "$out" | grep -E "${t#*:}|HATA|SCRIPT ERROR|Parse Error"
+    echo "$out" | grep -q "${t#*:} .*hata=0 " || fail=1
+    echo "$out" | grep -q "SCRIPT ERROR" && fail=1
+  done
+fi
 # Kum Havuzu D1: katalog (15 varlık tek tek: havada/gömük, çarpışma uyumu, karma), .kum v1 gidiş-dönüş (altın belge bayt
 # bayt, 200 rastgele varlık, KUMREF), editör --autotest (koy/taşı/döndür/sil/geri al/kaydet/yükle/karma). Tek parçada (1).
 # tests/_kum betikleri parse_check'in dışında: SCRIPT ERROR / Parse Error burada aranır. Kasıtlı KUMREF hataları beklenir.

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c2syc8461toxd"
+path="res://.godot/imported/saniye_Color_4a9a611a-f3b7-4a55-97be-0918b13d1d92.jpg-f92d703bc4fbffcf19dd7795513fda7f.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "6f704a376a95edf721f24bd13464dee9"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/saniye_Color_4a9a611a-f3b7-4a55-97be-0918b13d1d92.jpg"
+dest_files=["res://.godot/imported/saniye_Color_4a9a611a-f3b7-4a55-97be-0918b13d1d92.jpg-f92d703bc4fbffcf19dd7795513fda7f.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

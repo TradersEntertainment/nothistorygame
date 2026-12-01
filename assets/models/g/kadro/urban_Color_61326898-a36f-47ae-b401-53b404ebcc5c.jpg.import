@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://if8evnyod21a"
+path="res://.godot/imported/urban_Color_61326898-a36f-47ae-b401-53b404ebcc5c.jpg-8796c136d19b3c9f73ccc84a06087ef9.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "18f26632928a9ca88b9ccf4240648056"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/urban_Color_61326898-a36f-47ae-b401-53b404ebcc5c.jpg"
+dest_files=["res://.godot/imported/urban_Color_61326898-a36f-47ae-b401-53b404ebcc5c.jpg-8796c136d19b3c9f73ccc84a06087ef9.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

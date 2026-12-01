@@ -95,6 +95,11 @@ static func _col_params(k: float) -> Dictionary:
 	return {"r": r, "h": h, "base": 2.0}
 
 
+## G24: seçmeli gövdesiz kurulum (IstSehir'in G-model bağlaması; kimlik → true): Augustaion'da Iustinianus Sütunu
+## (basamak, kaide, gövde, başlık, atlı heykel) kurulmaz, yerine G-model gelir; meydan ve çevresi bugünkü gibi.
+static var govdesiz := {}
+
+
 static func build_augustaion(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 527
@@ -105,57 +110,59 @@ static func build_augustaion(host: Node3D, k: float = 0.5, lod: int = 0) -> void
 	var D := maxf(90.0 * k, 36.0)
 	if lod >= 2:
 		K.ground_box(host, W, 0.2, D, 0, 0, K.STONE_D)
-		K.sc(host, r, h + 4.0, Vector3(0, (h + 4.0) * 0.5, 0), K.BRICK, 8, r * 0.9, Vector3.ZERO, 1.0)
+		if not govdesiz.has("augustaion"):
+			K.sc(host, r, h + 4.0, Vector3(0, (h + 4.0) * 0.5, 0), K.BRICK, 8, r * 0.9, Vector3.ZERO, 1.0)
 		return
 	# meydan döşemesi: büyük taş levhalar (çimenli aralıklar), 0,18 m yüksek
 	K.ground_box(host, W, 0.18, D, 0, 0, K.STONE_D, "flagstone")
 	if lod == 0:
 		K.scatter(host, Rect2(-W * 0.5, -D * 0.5, W, D), int(120 * k + 40), rng, 0.18, "ot")
 		K.scatter(host, Rect2(-W * 0.5, -D * 0.5, W, D), int(40 * k + 10), rng, 0.18, "moloz")
-	# --- sütun: üç basamaklı kaide ---
-	var by := 0.18
-	for i in 3:
-		var s := 9.0 - i * 2.2
-		K.ground_box(host, s, 0.4, s, 0, 0, K.MARBLE.darkened(0.04 * i), "marble", by + i * 0.4)
-	by += 1.2
-	var pedestal := 3.6
-	K.ground_box(host, 5.2, pedestal, 5.2, 0, 0, K.MARBLE.darkened(0.06), "marble", by)
-	if lod == 0:
-		for f in 4:
-			var dir := Vector3(sin(deg_to_rad(f * 90.0)), 0, cos(deg_to_rad(f * 90.0)))
-			K.vb(host, Vector3(3.6, 1.8, 0.1), Vector3(dir.x * 2.65, by + pedestal * 0.5, dir.z * 2.65), K.LIGHT, Vector3(0, f * 90.0, 0))
-			K.vb(host, Vector3(3.9, 0.15, 0.14), Vector3(dir.x * 2.66, by + pedestal - 0.2, dir.z * 2.66), K.MARBLE, Vector3(0, f * 90.0, 0))
-	by += pedestal
-	# gövde: tuğla çekirdek (bronz kaplama 1204'te sökülmüş, çiviler ve yer yer lekeler kalmış), tepede mermer başlık
-	K.sc(host, r, h, Vector3(0, by + h * 0.5, 0), K.BRICK, 14, r * 0.92, Vector3.ZERO, 1.0)
-	if lod == 0:
-		# tuğla sıraları (yatay koyu halkalar)
-		var rows := int(h / 0.9)
-		for i in rows:
-			var yy := by + 0.5 + i * (h - 0.8) / rows
-			var rr := lerpf(r, r * 0.92, float(i) / rows)
-			K.vb(host, Vector3(rr * 2.0 + 0.06, 0.09, rr * 2.0 + 0.06), Vector3(0, yy, 0), K.BRICK2.darkened(0.2), Vector3(0, i * 21.0, 0))
-		# bronz kaplama kalıntıları: yer yer yamalar
-		for i in 18:
-			var a := rng.randf() * TAU
-			var yy2 := by + rng.randf_range(1.0, h - 1.0)
-			var rr2 := r * lerpf(1.0, 0.92, (yy2 - by) / h) + 0.04
-			K.vb(host, Vector3(rng.randf_range(0.6, 1.4), rng.randf_range(0.5, 1.4), 0.07), Vector3(cos(a) * rr2, yy2, sin(a) * rr2), K.BRONZE.darkened(0.15), Vector3(0, -rad_to_deg(a) + 90.0, 0))
-		# başlık: dörtgen mermer başlık + kare kaide
-	var cap_y := by + h
-	K.sc(host, r * 1.2, 0.8, Vector3(0, cap_y + 0.4, 0), K.MARBLE.darkened(0.08), 12, r * 1.05, Vector3.ZERO, 1.0)
-	K.ground_box(host, r * 2.8, 0.9, r * 2.8, 0, 0, K.MARBLE, "marble", cap_y + 0.8)
-	var top_y := cap_y + 1.7
-	# tepede at ve binici heykel (bronz, küre 1317'de düşmüş: elde küre yok)
-	K.sb(host, Vector3(0.9, 0.9, 2.3), Vector3(0, top_y + 0.5 + 0.45, 0), K.BRONZE, "")
-	K.vb(host, Vector3(0.42, 0.6, 0.5), Vector3(0, top_y + 1.1, 1.3), K.BRONZE)
-	for lx: float in [-0.3, 0.3]:
-		for lz: float in [-0.8, 0.8]:
-			K.vb(host, Vector3(0.16, 0.5, 0.16), Vector3(lx, top_y + 0.25, lz), K.BRONZE.darkened(0.1))
-	K.vb(host, Vector3(0.45, 0.8, 0.35), Vector3(0, top_y + 1.7, -0.1), K.BRONZE.lightened(0.05))
-	Props.ball(host, 0.2, Vector3(0, top_y + 2.25, -0.1), K.BRONZE.lightened(0.1), Vector3.ONE, 6)
-	K.vb(host, Vector3(0.1, 0.1, 0.9), Vector3(0.45, top_y + 2.0, 0.2), K.BRONZE)          # uzatılmış kol
-	K.vb(host, Vector3(0.05, 0.05, 0.04), Vector3(0.45, top_y + 2.0, 0.65), K.BRONZE.darkened(0.2))
+	if not govdesiz.has("augustaion"):
+		# --- sütun: üç basamaklı kaide ---
+		var by := 0.18
+		for i in 3:
+			var s := 9.0 - i * 2.2
+			K.ground_box(host, s, 0.4, s, 0, 0, K.MARBLE.darkened(0.04 * i), "marble", by + i * 0.4)
+		by += 1.2
+		var pedestal := 3.6
+		K.ground_box(host, 5.2, pedestal, 5.2, 0, 0, K.MARBLE.darkened(0.06), "marble", by)
+		if lod == 0:
+			for f in 4:
+				var dir := Vector3(sin(deg_to_rad(f * 90.0)), 0, cos(deg_to_rad(f * 90.0)))
+				K.vb(host, Vector3(3.6, 1.8, 0.1), Vector3(dir.x * 2.65, by + pedestal * 0.5, dir.z * 2.65), K.LIGHT, Vector3(0, f * 90.0, 0))
+				K.vb(host, Vector3(3.9, 0.15, 0.14), Vector3(dir.x * 2.66, by + pedestal - 0.2, dir.z * 2.66), K.MARBLE, Vector3(0, f * 90.0, 0))
+		by += pedestal
+		# gövde: tuğla çekirdek (bronz kaplama 1204'te sökülmüş, çiviler ve yer yer lekeler kalmış), tepede mermer başlık
+		K.sc(host, r, h, Vector3(0, by + h * 0.5, 0), K.BRICK, 14, r * 0.92, Vector3.ZERO, 1.0)
+		if lod == 0:
+			# tuğla sıraları (yatay koyu halkalar)
+			var rows := int(h / 0.9)
+			for i in rows:
+				var yy := by + 0.5 + i * (h - 0.8) / rows
+				var rr := lerpf(r, r * 0.92, float(i) / rows)
+				K.vb(host, Vector3(rr * 2.0 + 0.06, 0.09, rr * 2.0 + 0.06), Vector3(0, yy, 0), K.BRICK2.darkened(0.2), Vector3(0, i * 21.0, 0))
+			# bronz kaplama kalıntıları: yer yer yamalar
+			for i in 18:
+				var a := rng.randf() * TAU
+				var yy2 := by + rng.randf_range(1.0, h - 1.0)
+				var rr2 := r * lerpf(1.0, 0.92, (yy2 - by) / h) + 0.04
+				K.vb(host, Vector3(rng.randf_range(0.6, 1.4), rng.randf_range(0.5, 1.4), 0.07), Vector3(cos(a) * rr2, yy2, sin(a) * rr2), K.BRONZE.darkened(0.15), Vector3(0, -rad_to_deg(a) + 90.0, 0))
+			# başlık: dörtgen mermer başlık + kare kaide
+		var cap_y := by + h
+		K.sc(host, r * 1.2, 0.8, Vector3(0, cap_y + 0.4, 0), K.MARBLE.darkened(0.08), 12, r * 1.05, Vector3.ZERO, 1.0)
+		K.ground_box(host, r * 2.8, 0.9, r * 2.8, 0, 0, K.MARBLE, "marble", cap_y + 0.8)
+		var top_y := cap_y + 1.7
+		# tepede at ve binici heykel (bronz, küre 1317'de düşmüş: elde küre yok)
+		K.sb(host, Vector3(0.9, 0.9, 2.3), Vector3(0, top_y + 0.5 + 0.45, 0), K.BRONZE, "")
+		K.vb(host, Vector3(0.42, 0.6, 0.5), Vector3(0, top_y + 1.1, 1.3), K.BRONZE)
+		for lx: float in [-0.3, 0.3]:
+			for lz: float in [-0.8, 0.8]:
+				K.vb(host, Vector3(0.16, 0.5, 0.16), Vector3(lx, top_y + 0.25, lz), K.BRONZE.darkened(0.1))
+		K.vb(host, Vector3(0.45, 0.8, 0.35), Vector3(0, top_y + 1.7, -0.1), K.BRONZE.lightened(0.05))
+		Props.ball(host, 0.2, Vector3(0, top_y + 2.25, -0.1), K.BRONZE.lightened(0.1), Vector3.ONE, 6)
+		K.vb(host, Vector3(0.1, 0.1, 0.9), Vector3(0.45, top_y + 2.0, 0.2), K.BRONZE)          # uzatılmış kol
+		K.vb(host, Vector3(0.05, 0.05, 0.04), Vector3(0.45, top_y + 2.0, 0.65), K.BRONZE.darkened(0.2))
 	# --- meydan çevresi: stoa sütun kütükleri, kuyu, yıkık duvar ---
 	for i in 8:
 		var sz := -D * 0.5 + 6.0 + i * (D - 12.0) / 7.0

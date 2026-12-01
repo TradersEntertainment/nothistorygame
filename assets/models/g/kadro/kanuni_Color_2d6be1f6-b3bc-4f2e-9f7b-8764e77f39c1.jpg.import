@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dm4g13g183ig4"
+path="res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "9038ee592385d9a613bbb5b7ceb906c6"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg"
+dest_files=["res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
