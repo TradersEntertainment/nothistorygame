@@ -1,0 +1,933 @@
+{
+ "esya_balta": {
+  "dosya": "res://assets/models/g/esya/esya_balta.glb",
+  "kategori": "esya",
+  "ucgen": 4816,
+  "kutu_min": [
+   -0.3369140625,
+   -0.4990234375,
+   -0.3251953125
+  ],
+  "kutu_max": [
+   0.3369140625,
+   0.4990234375,
+   0.3251953125
+  ],
+  "bayt": 289368,
+  "istem": "A 15th-century woodcutter's axe with a forged iron head and a worn ash wood handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_barut_kepcesi": {
+  "dosya": "res://assets/models/g/esya/esya_barut_kepcesi.glb",
+  "kategori": "esya",
+  "ucgen": 4644,
+  "kutu_min": [
+   -0.1025390625,
+   -0.4990234375,
+   -0.4775390625
+  ],
+  "kutu_max": [
+   0.1025390625,
+   0.4990234375,
+   0.4775390625
+  ],
+  "bayt": 335844,
+  "istem": "A medieval artillery ladle: a half-cylinder copper scoop fixed on the end of a long wooden pole.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_barut_torbasi": {
+  "dosya": "res://assets/models/g/esya/esya_barut_torbasi.glb",
+  "kategori": "esya",
+  "ucgen": 3977,
+  "kutu_min": [
+   -0.4150390625,
+   -0.4990234375,
+   -0.4345703125
+  ],
+  "kutu_max": [
+   0.4150390625,
+   0.4990234375,
+   0.4345703125
+  ],
+  "bayt": 449780,
+  "istem": "A tied linen sack filled with fine black grains, the neck tied with string.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_bicak": {
+  "dosya": "res://assets/models/g/esya/esya_bicak.glb",
+  "kategori": "esya",
+  "ucgen": 3508,
+  "kutu_min": [
+   -0.1259765625,
+   -0.3134765625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1259765625,
+   0.3154296875,
+   0.4990234375
+  ],
+  "bayt": 229312,
+  "istem": "A simple medieval utility knife with a single-edged iron blade and a wooden handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_cakmak": {
+  "dosya": "res://assets/models/g/esya/esya_cakmak.glb",
+  "kategori": "esya",
+  "ucgen": 3720,
+  "kutu_min": [
+   -0.1240234375,
+   -0.4990234375,
+   -0.3291015625
+  ],
+  "kutu_max": [
+   0.1240234375,
+   0.4990234375,
+   0.3291015625
+  ],
+  "bayt": 176136,
+  "istem": "A modern brushed steel flip-top lighter, closed.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_cay_bardagi": {
+  "dosya": "res://assets/models/g/esya/esya_cay_bardagi.glb",
+  "kategori": "esya",
+  "ucgen": 5692,
+  "kutu_min": [
+   -0.4794921875,
+   -0.4228515625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4794921875,
+   0.4228515625,
+   0.4990234375
+  ],
+  "bayt": 255392,
+  "istem": "A Turkish tulip-shaped tea glass filled with deep red tea, standing on a small white saucer with a thin teaspoon.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_cekic": {
+  "dosya": "res://assets/models/g/esya/esya_cekic.glb",
+  "kategori": "esya",
+  "ucgen": 3433,
+  "kutu_min": [
+   -0.2587890625,
+   -0.4990234375,
+   -0.3369140625
+  ],
+  "kutu_max": [
+   0.2587890625,
+   0.4990234375,
+   0.3369140625
+  ],
+  "bayt": 251072,
+  "istem": "A blacksmith's hammer with a forged iron head and a smooth wooden handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_el_feneri": {
+  "dosya": "res://assets/models/g/esya/esya_el_feneri.glb",
+  "kategori": "esya",
+  "ucgen": 3864,
+  "kutu_min": [
+   -0.1455078125,
+   -0.1474609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1455078125,
+   0.1474609375,
+   0.4990234375
+  ],
+  "bayt": 265576,
+  "istem": "A modern black aluminium flashlight, switched off.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fener": {
+  "dosya": "res://assets/models/g/esya/esya_fener.glb",
+  "kategori": "esya",
+  "ucgen": 5731,
+  "kutu_min": [
+   -0.2568359375,
+   -0.4990234375,
+   -0.2568359375
+  ],
+  "kutu_max": [
+   0.2568359375,
+   0.4990234375,
+   0.2568359375
+  ],
+  "bayt": 489796,
+  "istem": "A Byzantine bronze lantern with glass panes, a small oil lamp inside and a ring on top.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_firca": {
+  "dosya": "res://assets/models/g/esya/esya_firca.glb",
+  "kategori": "esya",
+  "ucgen": 4321,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1904296875,
+   -0.2802734375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1904296875,
+   0.2802734375
+  ],
+  "bayt": 472636,
+  "istem": "A large whitewash brush with a thick bundle of bristles and a wooden handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fitil_cubugu": {
+  "dosya": "res://assets/models/g/esya/esya_fitil_cubugu.glb",
+  "kategori": "esya",
+  "ucgen": 5781,
+  "kutu_min": [
+   -0.2587890625,
+   -0.4990234375,
+   -0.0693359375
+  ],
+  "kutu_max": [
+   0.2587890625,
+   0.4990234375,
+   0.0693359375
+  ],
+  "bayt": 473060,
+  "istem": "A 15th-century gunner's linstock: a straight wooden staff about 1 m long with a pointed iron foot, topped by a small two-pronged forked iron head shaped like a crescent; a cord of slow match is wound around the staff and its glowing smouldering end is clamped in one prong of the fork. Seen from the ",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fitilli_tufek": {
+  "dosya": "res://assets/models/g/esya/esya_fitilli_tufek.glb",
+  "kategori": "esya",
+  "ucgen": 5136,
+  "kutu_min": [
+   -0.0517578125,
+   -0.1025390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0517578125,
+   0.1025390625,
+   0.4990234375
+  ],
+  "bayt": 330308,
+  "istem": "A LONG 15th-century matchlock arquebus, a shoulder-fired long gun about 1.4 m long: a long straight octagonal iron barrel running almost the whole length, a plain dark wooden stock with a straight butt, an S-shaped iron serpentine lever on the side holding the end of a smouldering match cord over th",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_gulle": {
+  "dosya": "res://assets/models/g/esya/esya_gulle.glb",
+  "kategori": "esya",
+  "ucgen": 5728,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 468220,
+  "istem": "A single plain round granite cannonball from the 15th century: a perfectly round grey stone ball with a rough chiselled surface and small chips, absolutely NO carvings, NO patterns, NO swirls, NO decoration.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_halat": {
+  "dosya": "res://assets/models/g/esya/esya_halat.glb",
+  "kategori": "esya",
+  "ucgen": 4288,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1728515625,
+   -0.4345703125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1728515625,
+   0.4345703125
+  ],
+  "bayt": 453204,
+  "istem": "A neatly coiled thick hemp rope.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_harbi": {
+  "dosya": "res://assets/models/g/esya/esya_harbi.glb",
+  "kategori": "esya",
+  "ucgen": 5433,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3583984375,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3583984375,
+   0.3896484375
+  ],
+  "bayt": 257436,
+  "istem": "A medieval artillery rammer: a VERY LONG thin straight wooden pole about 2.5 m long and only 4 cm thick, so the pole is about sixty times longer than its thickness, ending at one end in a short thick cylindrical wooden rammer head bound with an iron ring. Seen from the side so the whole length is vi",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kalas": {
+  "dosya": "res://assets/models/g/esya/esya_kalas.glb",
+  "kategori": "esya",
+  "ucgen": 2668,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0302734375,
+   -0.1005859375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0302734375,
+   0.1005859375
+  ],
+  "bayt": 237568,
+  "istem": "A long rough-sawn wooden plank with visible grain and a few knots.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kandil": {
+  "dosya": "res://assets/models/g/esya/esya_kandil.glb",
+  "kategori": "esya",
+  "ucgen": 3784,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2529296875,
+   -0.3466796875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2529296875,
+   0.3466796875
+  ],
+  "bayt": 316964,
+  "istem": "A small Byzantine clay oil lamp with a handle and a spout.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kartvizit": {
+  "dosya": "res://assets/models/g/esya/esya_kartvizit.glb",
+  "kategori": "esya",
+  "ucgen": 2884,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2724609375,
+   -0.3876953125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2724609375,
+   0.3876953125
+  ],
+  "bayt": 135532,
+  "istem": "A single thick cream-colored business card, blank, slightly bent.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kazma": {
+  "dosya": "res://assets/models/g/esya/esya_kazma.glb",
+  "kategori": "esya",
+  "ucgen": 4550,
+  "kutu_min": [
+   -0.2666015625,
+   -0.4990234375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.2666015625,
+   0.4990234375,
+   0.4326171875
+  ],
+  "bayt": 266504,
+  "istem": "A pickaxe with a forged iron head and a long wooden handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kepce": {
+  "dosya": "res://assets/models/g/esya/esya_kepce.glb",
+  "kategori": "esya",
+  "ucgen": 3672,
+  "kutu_min": [
+   -0.2255859375,
+   -0.4990234375,
+   -0.4677734375
+  ],
+  "kutu_max": [
+   0.2255859375,
+   0.4990234375,
+   0.4677734375
+  ],
+  "bayt": 239952,
+  "istem": "A large forged iron cooking ladle with a long handle and a hook at the end.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kitap": {
+  "dosya": "res://assets/models/g/esya/esya_kitap.glb",
+  "kategori": "esya",
+  "ucgen": 4403,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1142578125,
+   -0.2978515625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1142578125,
+   0.2978515625
+  ],
+  "bayt": 243388,
+  "istem": "An old closed leather-bound book with brass corner fittings and a cloth bookmark.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_koli_bandi": {
+  "dosya": "res://assets/models/g/esya/esya_koli_bandi.glb",
+  "kategori": "esya",
+  "ucgen": 4541,
+  "kutu_min": [
+   -0.1884765625,
+   -0.4326171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1884765625,
+   0.4326171875,
+   0.4990234375
+  ],
+  "bayt": 200648,
+  "istem": "A roll of brown packing tape, the loose end slightly peeled away from the roll.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kolonya": {
+  "dosya": "res://assets/models/g/esya/esya_kolonya.glb",
+  "kategori": "esya",
+  "ucgen": 4454,
+  "kutu_min": [
+   -0.1455078125,
+   -0.4990234375,
+   -0.2099609375
+  ],
+  "kutu_max": [
+   0.1455078125,
+   0.4990234375,
+   0.2099609375
+  ],
+  "bayt": 299944,
+  "istem": "A clear glass bottle of Turkish lemon cologne with a golden screw cap and pale yellow liquid, no label.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kova": {
+  "dosya": "res://assets/models/g/esya/esya_kova.glb",
+  "kategori": "esya",
+  "ucgen": 5587,
+  "kutu_min": [
+   -0.4443359375,
+   -0.4541015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4443359375,
+   0.4541015625,
+   0.4990234375
+  ],
+  "bayt": 509572,
+  "istem": "A wooden water bucket made of staves with two iron bands and a rope handle, half full of water.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kurek": {
+  "dosya": "res://assets/models/g/esya/esya_kurek.glb",
+  "kategori": "esya",
+  "ucgen": 4723,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2197265625,
+   -0.1181640625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2197265625,
+   0.1181640625
+  ],
+  "bayt": 374508,
+  "istem": "An iron spade shovel with a long wooden handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_leblebi": {
+  "dosya": "res://assets/models/g/esya/esya_leblebi.glb",
+  "kategori": "esya",
+  "ucgen": 5005,
+  "kutu_min": [
+   -0.2587890625,
+   -0.4990234375,
+   -0.2548828125
+  ],
+  "kutu_max": [
+   0.2587890625,
+   0.4990234375,
+   0.2548828125
+  ],
+  "bayt": 427628,
+  "istem": "A paper cone filled to the top with golden roasted chickpeas, the paper folded at the bottom.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_manivela": {
+  "dosya": "res://assets/models/g/esya/esya_manivela.glb",
+  "kategori": "esya",
+  "ucgen": 3215,
+  "kutu_min": [
+   -0.3037109375,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3037109375,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 287032,
+  "istem": "A long wooden handspike lever with an iron-shod tip, used by medieval artillerymen to move heavy guns.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_mektup": {
+  "dosya": "res://assets/models/g/esya/esya_mektup.glb",
+  "kategori": "esya",
+  "ucgen": 3640,
+  "kutu_min": [
+   -0.4130859375,
+   -0.1650390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4130859375,
+   0.1650390625,
+   0.4990234375
+  ],
+  "bayt": 210408,
+  "istem": "A sealed letter of folded thick parchment with a red wax seal in the middle, blank.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_mesale": {
+  "dosya": "res://assets/models/g/esya/esya_mesale.glb",
+  "kategori": "esya",
+  "ucgen": 4524,
+  "kutu_min": [
+   -0.3251953125,
+   -0.4990234375,
+   -0.3037109375
+  ],
+  "kutu_max": [
+   0.3251953125,
+   0.4990234375,
+   0.3037109375
+  ],
+  "bayt": 408668,
+  "istem": "A medieval wooden torch with the top wrapped in dark pitch-soaked cloth, unlit.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_misafir_karti": {
+  "dosya": "res://assets/models/g/esya/esya_misafir_karti.glb",
+  "kategori": "esya",
+  "ucgen": 4807,
+  "kutu_min": [
+   -0.4287109375,
+   -0.4990234375,
+   -0.3193359375
+  ],
+  "kutu_max": [
+   0.4287109375,
+   0.4990234375,
+   0.3193359375
+  ],
+  "bayt": 345204,
+  "istem": "A visitor badge: a clear plastic card holder with a blank white card on a blue fabric lanyard.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_olta": {
+  "dosya": "res://assets/models/g/esya/esya_olta.glb",
+  "kategori": "esya",
+  "ucgen": 4421,
+  "kutu_min": [
+   -0.2119140625,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2119140625,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 431444,
+  "istem": "A simple long wooden fishing rod with a line and a small hook.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_powerbank": {
+  "dosya": "res://assets/models/g/esya/esya_powerbank.glb",
+  "kategori": "esya",
+  "ucgen": 3834,
+  "kutu_min": [
+   -0.3681640625,
+   -0.0810546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3681640625,
+   0.0810546875,
+   0.4990234375
+  ],
+  "bayt": 211632,
+  "istem": "A slim black portable power bank with a short coiled charging cable.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_satir": {
+  "dosya": "res://assets/models/g/esya/esya_satir.glb",
+  "kategori": "esya",
+  "ucgen": 3365,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2998046875,
+   -0.2412109375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2998046875,
+   0.2412109375
+  ],
+  "bayt": 291884,
+  "istem": "A heavy butcher's cleaver with a wide iron blade and a wooden handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_selfie_cubugu": {
+  "dosya": "res://assets/models/g/esya/esya_selfie_cubugu.glb",
+  "kategori": "esya",
+  "ucgen": 4737,
+  "kutu_min": [
+   -0.3544921875,
+   -0.4990234375,
+   -0.1337890625
+  ],
+  "kutu_max": [
+   0.3544921875,
+   0.4990234375,
+   0.1337890625
+  ],
+  "bayt": 357716,
+  "istem": "An extended black telescopic selfie stick with a phone clamp at the top and a rubber grip.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_sepet": {
+  "dosya": "res://assets/models/g/esya/esya_sepet.glb",
+  "kategori": "esya",
+  "ucgen": 5659,
+  "kutu_min": [
+   -0.4638671875,
+   -0.4990234375,
+   -0.4287109375
+  ],
+  "kutu_max": [
+   0.4638671875,
+   0.4990234375,
+   0.4287109375
+  ],
+  "bayt": 574220,
+  "istem": "A woven wicker basket with a single arched handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_supurge": {
+  "dosya": "res://assets/models/g/esya/esya_supurge.glb",
+  "kategori": "esya",
+  "ucgen": 4426,
+  "kutu_min": [
+   -0.3173828125,
+   -0.4990234375,
+   -0.4287109375
+  ],
+  "kutu_max": [
+   0.3173828125,
+   0.4990234375,
+   0.4287109375
+  ],
+  "bayt": 485028,
+  "istem": "A traditional straw broom with a long wooden handle tied with twine.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_tapa": {
+  "dosya": "res://assets/models/g/esya/esya_tapa.glb",
+  "kategori": "esya",
+  "ucgen": 3918,
+  "kutu_min": [
+   -0.3583984375,
+   -0.3447265625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3583984375,
+   0.3447265625,
+   0.4990234375
+  ],
+  "bayt": 491820,
+  "istem": "A cylindrical plug of straw and rags tightly bound with twine.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_tas": {
+  "dosya": "res://assets/models/g/esya/esya_tas.glb",
+  "kategori": "esya",
+  "ucgen": 3128,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 263664,
+  "istem": "A fist-sized rough grey stone with a few sharp facets.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_telefon": {
+  "dosya": "res://assets/models/g/esya/esya_telefon.glb",
+  "kategori": "esya",
+  "ucgen": 4582,
+  "kutu_min": [
+   -0.1279296875,
+   -0.4990234375,
+   -0.2236328125
+  ],
+  "kutu_max": [
+   0.1279296875,
+   0.4990234375,
+   0.2236328125
+  ],
+  "bayt": 273312,
+  "istem": "A modern black smartphone with rounded corners, a dark glass screen and a small camera bump on the back, no brand.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_termos": {
+  "dosya": "res://assets/models/g/esya/esya_termos.glb",
+  "kategori": "esya",
+  "ucgen": 4458,
+  "kutu_min": [
+   -0.1708984375,
+   -0.4990234375,
+   -0.2236328125
+  ],
+  "kutu_max": [
+   0.1708984375,
+   0.4990234375,
+   0.2236328125
+  ],
+  "bayt": 212216,
+  "istem": "A stainless steel tea thermos flask with a dark grey cup lid and a folding handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_testere": {
+  "dosya": "res://assets/models/g/esya/esya_testere.glb",
+  "kategori": "esya",
+  "ucgen": 4759,
+  "kutu_min": [
+   -0.0556640625,
+   -0.3798828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0556640625,
+   0.3798828125,
+   0.4990234375
+  ],
+  "bayt": 290132,
+  "istem": "A medieval carpenter's frame saw with a wooden frame, a twisted cord tensioner and an iron blade.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_tezkire": {
+  "dosya": "res://assets/models/g/esya/esya_tezkire.glb",
+  "kategori": "esya",
+  "ucgen": 4513,
+  "kutu_min": [
+   -0.2998046875,
+   -0.1552734375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2998046875,
+   0.1552734375,
+   0.4990234375
+  ],
+  "bayt": 225744,
+  "istem": "A folded old parchment document tied with a red cord and closed with a dark red wax seal, blank paper.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_tokmak": {
+  "dosya": "res://assets/models/g/esya/esya_tokmak.glb",
+  "kategori": "esya",
+  "ucgen": 3978,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3759765625,
+   -0.3759765625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3759765625,
+   0.3759765625
+  ],
+  "bayt": 279336,
+  "istem": "A wooden mallet with a thick cylindrical head and a short handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_toprak_comlek": {
+  "dosya": "res://assets/models/g/esya/esya_toprak_comlek.glb",
+  "kategori": "esya",
+  "ucgen": 4682,
+  "kutu_min": [
+   -0.4658203125,
+   -0.3681640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4658203125,
+   0.3701171875,
+   0.4990234375
+  ],
+  "bayt": 222176,
+  "istem": "A medieval clay cooking pot with two small handles and a soot-darkened bottom.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_yedek_fes": {
+  "dosya": "res://assets/models/g/esya/esya_yedek_fes.glb",
+  "kategori": "esya",
+  "ucgen": 4981,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4306640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4306640625,
+   0.4990234375
+  ],
+  "bayt": 283984,
+  "istem": "A red felt Ottoman fez hat with a black silk tassel.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_zaman_kupu": {
+  "dosya": "res://assets/models/g/esya/esya_zaman_kupu.glb",
+  "kategori": "esya",
+  "ucgen": 5739,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4501953125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4501953125,
+   0.4990234375
+  ],
+  "bayt": 541012,
+  "istem": "A small mysterious cube device of aged bronze and dark glass with softly glowing blue seams and tiny gears.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_zincir": {
+  "dosya": "res://assets/models/g/esya/esya_zincir.glb",
+  "kategori": "esya",
+  "ucgen": 5262,
+  "kutu_min": [
+   -0.2021484375,
+   -0.1474609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2021484375,
+   0.1474609375,
+   0.4990234375
+  ],
+  "bayt": 291436,
+  "istem": "A short section of heavy forged iron chain with large oval links.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "silah_kilic": {
+  "dosya": "res://assets/models/g/silah/silah_kilic.glb",
+  "kategori": "silah",
+  "ucgen": 5059,
+  "kutu_min": [
+   -0.0771484375,
+   -0.1181640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0771484375,
+   0.1181640625,
+   0.4990234375
+  ],
+  "bayt": 357548,
+  "istem": "Highly detailed 3D game asset render of a real object, true-to-life proportions and materials (wood grain, forged iron, brass, copper, leather, cloth, glass, paper), subtle painterly finish matching a modern animated feature film, isolated on a plain light grey background, three-quarter view, the wh",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "silah_kilic_kin": {
+  "dosya": "res://assets/models/g/silah/silah_kilic_kin.glb",
+  "kategori": "silah",
+  "ucgen": 4671,
+  "kutu_min": [
+   -0.1845703125,
+   -0.4091796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1845703125,
+   0.4091796875,
+   0.4990234375
+  ],
+  "bayt": 366084,
+  "istem": "Highly detailed 3D game asset render of a real object, true-to-life proportions and materials (wood grain, forged iron, brass, copper, leather, cloth, glass, paper), subtle painterly finish matching a modern animated feature film, isolated on a plain light grey background, three-quarter view, the wh",
+  "durum": "onayli",
+  "kalibrasyon": null
+ }
+}
