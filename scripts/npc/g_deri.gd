@@ -1294,6 +1294,17 @@ func _son() -> void:
 	# Başvuru: gövde uzayındaki pivot dönüşü → iskelet uzayı
 	var qi := _qbs.inverse()
 	var hq := qi * rig.head.quaternion * _qbs
+	# G27 (G25b denetimi 2: kazan başındaki yeniçerinin çenesi göğsüne gömülü): bebeğin iri başı gövdesinin önünde
+	# serbestçe eğilir; modelde aynı açı çeneyi göğse sokuyordu. Baş dönüşü BAS_EN'de sınırlanır.
+	# Yalnız eğilme (salınım) sınırlanır; dikey eksen çevresindeki dönüş (bakış) serbest
+	var btw := Quaternion(0.0, hq.y, 0.0, hq.w)
+	if btw.length() > 0.001:
+		btw = btw.normalized()
+		var bsw := hq * btw.inverse()
+		if bsw.w < 0.0:
+			bsw = -bsw
+		if bsw.get_angle() > BAS_EN:
+			hq = Quaternion.IDENTITY.slerp(bsw, BAS_EN / bsw.get_angle()) * btw
 	hedef[_bas_i] = _boyun_q.inverse() * (hq * _bas_rest_q)
 	# Oturan/çömelen: model kalçası bebeğinkinden yüksek; kök aşağı (bacak IK'sı ayağı bebeğin bileğine götürür)
 	# Yalnız oturma/çömelme işinde (Ayak'ın eğimde kalçayı birkaç cm indirmesi çöküş değil)
@@ -1491,6 +1502,8 @@ func _aday(tur: String, kim: String, deger: float) -> void:
 const UZAT_EN := 1.18
 ## Bebeğin kol dinlenme açıklığının (Rig.arm_rest_z) aktarımda geri alınan payı
 const KOL_KAPA := 1.0
+## Modelde baş dönüşünün üst sınırı (rad)
+const BAS_EN := 0.55
 const COKUS_IS := ["crouch", "kneel", "sit_ground", "doze", "lean_down"]
 const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer", "chop", "paint", "haul"]
 
