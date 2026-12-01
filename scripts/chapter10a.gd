@@ -152,7 +152,8 @@ func _build_archive() -> void:
 		MekanDoku.duvar(a, Vector3(8.85, 0, 8.85), Vector3(8.85, 0, -12.85), 0.0, 6.85, "arsiv_duvar", ton, -1.0, 2.0, 0.7, true)
 		MekanDoku.duvar(a, Vector3(-8.85, 0, 8.85), Vector3(8.85, 0, 8.85), 0.0, 6.85, "arsiv_duvar", ton, -1.0, 2.0, 0.5, true)
 		MekanDoku.gizle(tv)
-		MekanDoku.zemin(a, Vector3(0, 6.85, -2), Vector2(18, 26), "ahsap_doseme", Color(0.75, 0.68, 0.6), 1.5, 90.0, true)
+		# tavan kalasları x boyunca (90°): döndürülmüş dikdörtgenin boyu (26, 18) → dünya x 18, z 26 (arka duvarın üstü açık kalıyordu)
+		MekanDoku.zemin(a, Vector3(0, 6.85, -2), Vector2(26, 18), "ahsap_doseme", Color(0.75, 0.68, 0.6), 1.5, 90.0, true)
 		for kb: MeshInstance3D in kirisler:
 			MekanDoku.giydir(kb, "ahsap_doseme", Color(0.8, 0.72, 0.62))
 	# Duvar rafları, rulolar

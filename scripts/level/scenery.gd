@@ -301,11 +301,12 @@ static func _yakin(p: Vector3, avoid: Array) -> bool:
 ## Ordugâh: halka biçiminde yüzlerce çadır, köşkler, ağaçlar, uzak askerler, atlar ve duman sütunları.
 ## avoid: Rect2 listesi (x, z) — oynanan alan ve yollar boş kalır.
 ## solid false: çarpışmasız (uzak dolgu; yürünmeyen yerler: yüklemeyi yavaşlatmaz)
-static var camp_gizle: Array = []      # G26b: çadır kurulmayacak dikdörtgenler (SiegeField._camp: bölümün keep alanı)
-
 static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: int, avoid: Array, height: Callable, seed := 1453, night := false, solid := true) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	# G26b: eski dünyanın (SiegeField) ordugâhında bölümün düz alanı (SiegeField.flat_rects = keep, dünya ekseni; ordugâh
+	# SiegeField'ın alt düğümünde aynı eksende) çadırsız kalır
+	var gizle: Array = SiegeField.flat_rects if parent.get_parent() is SiegeField else []
 	# Bitki boyası tonları (kök boya, çivit, cehri): soluk, organik; düz plastik renk yok
 	var bands := [Color("7a3a2e"), Color("3e4c68"), Color("56603e"), Color("9a7442")]
 	var groups: Array = [[], [], [], []]
@@ -325,9 +326,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var xf := _t(p, Vector3(0, rng.randf() * TAU, 0), Vector3(s, s * rng.randf_range(0.9, 1.1), s))
 		var col: Color = [Color("d4c8aa"), Color("cbbd9c"), Color("bcad8c"), Color("ddd1b6"), Color("a8987a")][rng.randi() % 5]
 		placed += 1
-		# G26b: bölümün düz alanına (camp_gizle; SiegeField keep) düşen çadır kurulmaz: zeminin altında kalıp yalnız tepesi
-		# görünüyordu (CampDay pazarında "diz boyu minyatür çadır", G26 denetimi). Rastgele sayılar çekildikten sonra: rng aynı
-		if _blocked(p, camp_gizle):
+		# G26b: bölümün düz alanına düşen çadır kurulmaz: zeminin altında kalıp yalnız tepesi görünüyordu (CampDay pazarında
+		# "diz boyu minyatür çadır", G26 denetimi). Rastgele sayılar çekildikten sonra: rng ve öteki çadırlar aynı
+		if _blocked(p, gizle):
 			continue
 		groups[g].append(xf)
 		gcols[g].append(col)
