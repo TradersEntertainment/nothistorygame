@@ -1307,6 +1307,10 @@ func _son() -> void:
 		var piv: Array = z["piv"]
 		var d: Array = z["d"]
 		var r0: Quaternion = (piv[0] as Node3D).quaternion.normalized()
+		if z["tur"] == "kol" and not OS.has_environment("GDERI_KAVRAMA0"):
+			# G27 (G25b: Büro konukları A-pozunda): bebeğin kolu iri gövdesinden dinlenmede arm_rest_z kadar açık durur;
+			# modelin gövdesi ince, aynı açı modelde kolları yana açıyordu. Dinlenme açıklığı aktarımda geri alınır.
+			r0 = Quaternion(Vector3.BACK, rig.arm_rest_z * KOL_KAPA * (1.0 if z["yan"] == "l" else -1.0)) * r0
 		var r1: Quaternion = r0 * (piv[1] as Node3D).quaternion.normalized()
 		var r2: Quaternion = r1 * ((piv[2] as Node3D).quaternion.normalized() if piv[2] != null else Quaternion.IDENTITY)
 		var g0: Quaternion = (qi * r0 * _qbs) * d[0]
@@ -1485,6 +1489,8 @@ func _aday(tur: String, kim: String, deger: float) -> void:
 
 ## Eli eşyaya götüren kol işleri (eşyasız da: iki el yükte/kürekte/kazanda)
 const UZAT_EN := 1.18
+## Bebeğin kol dinlenme açıklığının (Rig.arm_rest_z) aktarımda geri alınan payı
+const KOL_KAPA := 1.0
 const COKUS_IS := ["crouch", "kneel", "sit_ground", "doze", "lean_down"]
 const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer", "chop", "paint", "haul"]
 
