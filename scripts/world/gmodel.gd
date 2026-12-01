@@ -14,6 +14,9 @@ extends RefCounted
 ##   - Model düğümü `gmodel` metası taşır: IstSehir pişirmesi (World1453.bake: doku ortalama renge iner) ona girmez;
 ##     GorselDil modeli de kurala çeker (tek görsel dil; gece ay ışığı tabanı onun); GMODEL_BIRLIK=0 ile ağlar `birlik_yok`
 ##     metası taşır (karşılaştırma). Karar ve kareler: docs/_kanit_gmodel24/rapor.md.
+##   - G26: hedef["kabuk"] = true → lod 0 görünüşü (dış hat + gölge) ama çarpışmasız ve `no_walk` (görsel kabuk; çarpışma
+##     kaynağın kutularında). hedef["kat"] → kökte `gmodel_kat` metası (GorselDil kategorisi; ad sezgisi yalnız yedek).
+##     koy(): bayrak + var_mi denetimli yerleştirme; coklu(): MultiMesh (birim ölçekte pişmiş ağ, örnek başına dönüşüm).
 ##   - Gece (yalnız GMODEL_BIRLIK=0): GorselDil'in ay ışığı tabanının karşılığı (albedo × soğuk ay rengi × GECE_TABAN).
 ## Bayrak: GMODEL=0 ortam değişkeni ya da `--gmodel=0` → kapalı (bugünkü görünüş).
 
@@ -280,6 +283,9 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 	root.name = "GModel_" + ad
 	root.set_meta("gmodel", ad)
 	root.set_meta("no_bake", true)
+	var kabuk := bool(hedef.get("kabuk", false))
+	if hedef.has("kat"):
+		root.set_meta("gmodel_kat", String(hedef["kat"]))
 	root.transform = xf
 	host.add_child(root)
 	var sk := "%.3f" % s
@@ -292,12 +298,17 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 		if lod > 0:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)
+		elif kabuk:
+			# G26 kabuk: dış hatlı + gölgeli, çarpışmasız; WorldWalk katılaştırmaz (çarpışma kaynaktaki kutularda)
+			mi.set_meta("no_walk", true)
+			if not bool(hedef.get("golge", true)):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mats: Array = e["mats"]
 		for si in mats.size():
 			var m: Material = mats[si]
 			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si))
 		root.add_child(mi)
-	if lod == 0:
+	if lod == 0 and not kabuk:
 		var body := StaticBody3D.new()
 		body.name = "GModelCarp"
 		body.collision_layer = 1
@@ -491,6 +502,99 @@ static func yuzey_y(ad: String, hedef: Dictionary, x: float, z: float, y0: float
 				if h != null and (h as Vector3).y > hit_y:
 					hit_y = (h as Vector3).y
 	return hit_y
+
+
+## G26: denetimli yerleştirme. Bayrak kapalıysa ya da model yoksa/zayıfsa null (çağıran bugünkü kurucuya döner).
+## pos/yaw ebeveyn yerelinde; hedef GModel.kur hedefi (varsayılan kabuk: çarpışma çağıranın kutularında).
+static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef: Dictionary, lod := 0) -> Node3D:
+	if not acik() or not var_mi(ad):
+		return null
+	var h := Node3D.new()
+	h.name = "GM_" + ad
+	h.position = pos
+	h.rotation.y = deg_to_rad(yaw_deg)
+	parent.add_child(h)
+	var hd := hedef.duplicate()
+	if not hd.has("kabuk"):
+		hd["kabuk"] = true
+	var m := kur(h, ad, hd, lod)
+	if m == null:
+		h.free()
+		return null
+	return h
+
+
+## G26 MultiMesh: hedefe göre ölçeklenmiş ağ bir kez pişirilir (dış hat kalınlığı o ölçeğe göre; örnek ölçeği ~1 kalır,
+## kontur bozulmaz), her şablon parçası için bir MultiMeshInstance3D. xforms: ebeveyn yerelinde örnek dönüşümleri
+## (model tabanı örneğin y'sine oturur). Dönen: kurulan düğümler (boş: bayrak kapalı/model yok).
+static var _mm_ag := {}
+
+static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, golge := false, dis_hat := true, kat := "") -> Array:
+	var out: Array = []
+	if xforms.is_empty() or not acik() or not var_mi(ad):
+		return out
+	istenen[ad] = true
+	var sb := _sablon_of(ad)
+	if sb.is_empty():
+		return out
+	var xf := donusum(ad, hedef)
+	var s := olcek_of(xf)
+	var sk := "%.3f" % s
+	for ei in sb.size():
+		var e: Dictionary = sb[ei]
+		var key := "%s|%s|%d|%.3f|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat]
+		var mesh: ArrayMesh = _mm_ag.get(key)
+		if mesh == null:
+			mesh = ArrayMesh.new()
+			var mxf: Transform3D = xf * (e["xf"] as Transform3D)
+			var src: Mesh = e["mesh"]
+			var mats: Array = e["mats"]
+			for si in src.get_surface_count():
+				var arr := src.surface_get_arrays(si)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var nv := PackedVector3Array()
+				nv.resize(vs.size())
+				for i in vs.size():
+					nv[i] = mxf * vs[i]
+				arr[Mesh.ARRAY_VERTEX] = nv
+				var ns = arr[Mesh.ARRAY_NORMAL]
+				if ns is PackedVector3Array and (ns as PackedVector3Array).size() == vs.size():
+					var nb := mxf.basis.inverse().transposed()
+					var nn := PackedVector3Array()
+					nn.resize(vs.size())
+					for i in vs.size():
+						nn[i] = (nb * (ns as PackedVector3Array)[i]).normalized()
+					arr[Mesh.ARRAY_NORMAL] = nn
+				arr[Mesh.ARRAY_TANGENT] = null
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				var m: Material = mats[si] if si < mats.size() else null
+				var mm2 := _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si) if m != null else null
+				mesh.surface_set_material(si, mm2)
+			_mm_ag[key] = mesh
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = xforms.size()
+		for i in xforms.size():
+			mm.set_instance_transform(i, xforms[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "GModelMM_" + ad
+		mi.multimesh = mm
+		mi.set_meta("gmodel", ad)
+		mi.set_meta("no_bake", true)
+		mi.set_meta("no_walk", true)
+		mi.set_meta("xforms", xforms)
+		if kat != "":
+			mi.set_meta("gmodel_kat", kat)
+		elif hedef.has("kat"):
+			mi.set_meta("gmodel_kat", String(hedef["kat"]))
+		if not _birlik:
+			mi.set_meta("birlik_yok", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+		out.append(mi)
+	ornek_n += xforms.size()
+	return out
 
 
 ## Özet satırı (test: eslenen = yuklenen)

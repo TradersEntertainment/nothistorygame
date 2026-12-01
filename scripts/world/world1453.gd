@@ -448,6 +448,7 @@ static var _tex_avg := {}
 ## altındakiler (insanlar) atılır.
 static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false) -> MeshInstance3D:
 	var groups := {}           # anahtar -> [v, n, c, malzeme]
+	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
 	for n: MeshInstance3D in list:
 		LoadingScreen.nabiz("w1453_bake")
 		if n.mesh == null or not n.visible:
@@ -461,6 +462,12 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 		while cur != null and cur != top:
 			if cur is Person or (cur is Node3D and not (cur as Node3D).visible):
 				skip = true
+				break
+			if cur.has_meta("gmodel"):
+				# G26: G-model pişirmeye girmez (doku ortalama renge inerdi); yakın sürümde kopyası olduğu gibi taşınır
+				skip = true
+				if not flat and not gm_kok.has(cur):
+					gm_kok[cur] = true
 				break
 			if cur is Node3D:
 				rel = (cur as Node3D).transform * rel
@@ -556,6 +563,20 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 	LoadingScreen.nabiz("w1453_lod")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
+	# G26: G-model kökleri pişmiş ağın yanına kopyalanır (aynı paylaşılan ağ ve malzemeler; çarpışmasız, no_walk)
+	for gk: Node3D in gm_kok:
+		var rel := Transform3D.IDENTITY
+		var cur: Node = gk
+		while cur != null and cur != top:
+			if cur is Node3D:
+				rel = (cur as Node3D).transform * rel
+			cur = cur.get_parent()
+		var kop := gk.duplicate() as Node3D
+		kop.transform = xf * rel
+		kop.set_meta("no_walk", true)
+		for c in kop.find_children("*", "MeshInstance3D", true, false):
+			c.set_meta("no_walk", true)
+		mi.add_child(kop)
 	return mi
 
 
