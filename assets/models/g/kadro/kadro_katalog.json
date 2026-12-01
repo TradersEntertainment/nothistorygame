@@ -550,6 +550,25 @@
   ],
   "bayt": 1776116
  },
+ "biz_cocuk": {
+  "dosya": "res://assets/models/g/kadro/biz_cocuk.glb",
+  "rol": "sivil",
+  "tarif": "a Byzantine child of eight in Constantinople 1453: a short linen tunic with a rope belt, bare legs, sandals, messy hair, curious wide eyes",
+  "ucgen": 6706,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2136912
+ },
  "biz_papaz": {
   "dosya": "res://assets/models/g/kadro/biz_papaz.glb",
   "rol": "sivil",
@@ -568,6 +587,44 @@
    "wait"
   ],
   "bayt": 1954100
+ },
+ "biz_kesis": {
+  "dosya": "res://assets/models/g/kadro/biz_kesis.glb",
+  "rol": "sivil",
+  "tarif": "an Orthodox Byzantine monk in 1453: a black hooded monastic habit, a long dark beard, a leather belt, prayer rope at the wrist, sandals",
+  "ucgen": 7321,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2053500
+ },
+ "hamal": {
+  "dosya": "res://assets/models/g/kadro/hamal.glb",
+  "rol": "isci",
+  "tarif": "a Constantinople porter (hamal) in 1453: strong man, a carrying saddle-pad (semer) strapped on his back, a sleeveless tunic, a cloth cap, baggy trousers, sandals",
+  "ucgen": 8208,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2731852
  },
  "balikci": {
   "dosya": "res://assets/models/g/kadro/balikci.glb",
@@ -588,6 +645,25 @@
   ],
   "bayt": 2640728
  },
+ "ceneviz_tuccar": {
+  "dosya": "res://assets/models/g/kadro/ceneviz_tuccar.glb",
+  "rol": "sivil",
+  "tarif": "a Genoese merchant of Galata in 1453: a fitted Italian doublet in dark green, hose, a short cape, a soft velvet hat, a purse at the belt, clean-shaven",
+  "ucgen": 7470,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1767584
+ },
  "edirneli_kadin": {
   "dosya": "res://assets/models/g/kadro/edirneli_kadin.glb",
   "rol": "sivil",
@@ -607,6 +683,44 @@
   ],
   "bayt": 2070948
  },
+ "mudur": {
+  "dosya": "res://assets/models/g/kadro/mudur.glb",
+  "rol": "modern",
+  "tarif": "a middle-aged Turkish insurance company manager in 2026: bald, moustache, a tight grey suit with a too-short tie, a big wristwatch, self-important smile",
+  "ucgen": 7149,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2112408
+ },
+ "deniz": {
+  "dosya": "res://assets/models/g/kadro/deniz.glb",
+  "rol": "modern",
+  "tarif": "Deniz, a young Turkish accountant woman in 2026: long dark hair in a ponytail, glasses, a beige blazer over a white blouse, trousers, lanyard ID badge",
+  "ucgen": 7529,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2255460
+ },
  "ece": {
   "dosya": "res://assets/models/g/kadro/ece.glb",
   "rol": "modern",
@@ -625,6 +739,576 @@
    "wait"
   ],
   "bayt": 2290976
+ },
+ "cemil": {
+  "dosya": "res://assets/models/g/kadro/cemil.glb",
+  "rol": "modern",
+  "tarif": "Cemil, a Turkish hardware store owner in his sixties in 2026: a grey shop coat over a sweater, reading glasses on his forehead, a pencil behind the ear, thick grey moustache",
+  "ucgen": 7343,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2169552
+ },
+ "ajan": {
+  "dosya": "res://assets/models/g/kadro/ajan.glb",
+  "rol": "modern",
+  "tarif": "an agent of the Time Bureau: a man in a 1960s black suit and narrow tie, a black fedora, dark round sunglasses, deadpan face",
+  "ucgen": 7261,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2171336
+ },
+ "cayci": {
+  "dosya": "res://assets/models/g/kadro/cayci.glb",
+  "rol": "modern",
+  "tarif": "Necmi, a Turkish office tea boy (cayci) in 2026: a young man in a white shirt and black vest, a small towel over the shoulder",
+  "ucgen": 7674,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1915036
+ },
+ "kurye": {
+  "dosya": "res://assets/models/g/kadro/kurye.glb",
+  "rol": "modern",
+  "tarif": "Zeki, a Turkish motorcycle courier in 2026: a reflective courier jacket, an open-face helmet pushed up, cargo trousers, sneakers, a delivery bag strap across the chest",
+  "ucgen": 7599,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2244064
+ },
+ "napolyon": {
+  "dosya": "res://assets/models/g/kadro/napolyon.glb",
+  "rol": "lider",
+  "tarif": "Napoleon Bonaparte around 1805, an accurate realistic likeness: a black bicorne hat, a dark blue French imperial military coat with gold buttons and epaulettes, a white waistcoat, white breeches, tall black riding boots, confident commanding expression",
+  "ucgen": 8718,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2242932
+ },
+ "kleopatra": {
+  "dosya": "res://assets/models/g/kadro/kleopatra.glb",
+  "rol": "lider",
+  "tarif": "Cleopatra VII of Egypt, an accurate realistic likeness based on her coin portraits: hair in a melon-style bun with a royal diadem band, a Hellenistic Greek-Egyptian linen chiton with a draped mantle, gold jewellery, sandals, regal expression",
+  "ucgen": 8388,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1950356
+ },
+ "sezar": {
+  "dosya": "res://assets/models/g/kadro/sezar.glb",
+  "rol": "lider",
+  "tarif": "Julius Caesar, an accurate realistic likeness based on his portrait busts: thin face, receding hair, a laurel wreath, a white toga with a purple border over a tunic, sandals, authoritative expression",
+  "ucgen": 8480,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2286552
+ },
+ "leonardo": {
+  "dosya": "res://assets/models/g/kadro/leonardo.glb",
+  "rol": "sivil",
+  "tarif": "Leonardo da Vinci in his sixties, an accurate realistic likeness: long flowing white beard and hair, a soft dark red beret, a long brown Renaissance robe, a leather satchel of notebooks at the hip",
+  "ucgen": 8306,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1827172
+ },
+ "einstein": {
+  "dosya": "res://assets/models/g/kadro/einstein.glb",
+  "rol": "sivil",
+  "tarif": "Albert Einstein in the 1940s, an accurate realistic likeness: wild white hair, bushy grey moustache, a grey wool cardigan over a white shirt, baggy trousers, leather shoes",
+  "ucgen": 8422,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2115420
+ },
+ "cengiz": {
+  "dosya": "res://assets/models/g/kadro/cengiz.glb",
+  "rol": "lider",
+  "tarif": "Genghis Khan, a realistic portrayal based on the Yuan-dynasty portrait: a fur-trimmed Mongol hat, a long moustache and thin beard, a heavy padded silk deel robe, a wide leather belt, felt boots",
+  "ucgen": 8650,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2299372
+ },
+ "kolomb": {
+  "dosya": "res://assets/models/g/kadro/kolomb.glb",
+  "rol": "sivil",
+  "tarif": "Christopher Columbus, a realistic portrayal: shoulder-length grey hair, clean-shaven, a dark Renaissance doublet with a cape, a black hat, hose and boots",
+  "ucgen": 8225,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2071740
+ },
+ "shakespeare": {
+  "dosya": "res://assets/models/g/kadro/shakespeare.glb",
+  "rol": "sivil",
+  "tarif": "William Shakespeare, an accurate realistic likeness based on the Chandos portrait: high forehead, receding hair, small pointed beard and moustache, a plain white collar, a black Elizabethan doublet, a gold earring",
+  "ucgen": 8408,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2102964
+ },
+ "kanuni": {
+  "dosya": "res://assets/models/g/kadro/kanuni.glb",
+  "rol": "lider",
+  "tarif": "Suleiman the Magnificent, a realistic portrayal based on his period portraits: a huge white turban with a jewelled aigrette, thin moustache and short beard, a long gold-embroidered kaftan over a red robe",
+  "ucgen": 8192,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2171644
+ },
+ "rehber_2187": {
+  "dosya": "res://assets/models/g/kadro/rehber_2187.glb",
+  "rol": "sivil",
+  "tarif": "a time tourism guide from the year 2187: sleek silver jumpsuit with glowing blue piping, a holographic badge, a small floating-earpiece headset, cheerful professional smile",
+  "ucgen": 7484,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2051696
+ },
+ "robot_stajyer": {
+  "dosya": "res://assets/models/g/kadro/robot_stajyer.glb",
+  "rol": "sivil",
+  "tarif": "a clumsy humanoid robot intern from the year 2150: a rounded white plastic body with a tablet-screen face showing simple cartoon eyes, a lanyard ID card around its neck, a bow tie",
+  "ucgen": 7714,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2178668
+ },
+ "arkeolog_3024": {
+  "dosya": "res://assets/models/g/kadro/arkeolog_3024.glb",
+  "rol": "sivil",
+  "tarif": "an archaeologist from the year 3024: a dusty futuristic field vest with many pockets, a wide-brimmed hat with a small scanner lens, goggles on the forehead, gloves",
+  "ucgen": 8008,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2233988
+ },
+ "tesla": {
+  "dosya": "res://assets/models/g/kadro/tesla.glb",
+  "rol": "sivil",
+  "tarif": "Nikola Tesla around 1890, an accurate realistic likeness: tall, thin, middle-parted dark hair, thin moustache, an elegant dark three-piece suit with a high collar",
+  "ucgen": 8088,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2043240
+ },
+ "edison": {
+  "dosya": "res://assets/models/g/kadro/edison.glb",
+  "rol": "sivil",
+  "tarif": "Thomas Edison around 1900, an accurate realistic likeness: white hair, clean-shaven, a dark suit with a waistcoat and a bow tie",
+  "ucgen": 8651,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2055776
+ },
+ "sokrates": {
+  "dosya": "res://assets/models/g/kadro/sokrates.glb",
+  "rol": "sivil",
+  "tarif": "Socrates, a realistic portrayal based on ancient busts: bald, snub nose, full grey beard, a simple coarse wool himation over one shoulder, barefoot",
+  "ucgen": 8290,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2127480
+ },
+ "diyojen": {
+  "dosya": "res://assets/models/g/kadro/diyojen.glb",
+  "rol": "sivil",
+  "tarif": "Diogenes of Sinope, a realistic portrayal: long grey beard and hair, a worn brown cloak, barefoot, a small clay oil lamp at his belt",
+  "ucgen": 8615,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2243540
+ },
+ "newton": {
+  "dosya": "res://assets/models/g/kadro/newton.glb",
+  "rol": "sivil",
+  "tarif": "Isaac Newton around 1700, an accurate realistic likeness: a long curly grey periwig, a dark coat with a white cravat, breeches and buckled shoes",
+  "ucgen": 8512,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2215912
+ },
+ "evliya": {
+  "dosya": "res://assets/models/g/kadro/evliya.glb",
+  "rol": "sivil",
+  "tarif": "Evliya Celebi, Ottoman traveller of the 17th century, a realistic portrayal: a tall turban, a travel kaftan with a fur collar, a leather satchel, a curled moustache",
+  "ucgen": 8448,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2151984
+ },
+ "marcopolo": {
+  "dosya": "res://assets/models/g/kadro/marcopolo.glb",
+  "rol": "sivil",
+  "tarif": "Marco Polo, a realistic portrayal: a Venetian merchant traveller with a dark beard, a red travel cloak over an embroidered tunic, a soft cap, a pouch at the belt",
+  "ucgen": 7953,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2052356
+ },
+ "galileo": {
+  "dosya": "res://assets/models/g/kadro/galileo.glb",
+  "rol": "sivil",
+  "tarif": "Galileo Galilei, an accurate realistic likeness based on the Sustermans portrait: a full grey beard, a dark scholarly robe with a white collar",
+  "ucgen": 8658,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1812584
+ },
+ "curie": {
+  "dosya": "res://assets/models/g/kadro/curie.glb",
+  "rol": "sivil",
+  "tarif": "Marie Curie around 1910, an accurate realistic likeness: hair pulled up in a bun, a long dark dress with a high collar",
+  "ucgen": 8205,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2026060
+ },
+ "mozart": {
+  "dosya": "res://assets/models/g/kadro/mozart.glb",
+  "rol": "sivil",
+  "tarif": "Wolfgang Amadeus Mozart, an accurate realistic likeness: a white powdered wig with a ribbon, a red 18th century frock coat with gold trim, a lace jabot, breeches, buckled shoes",
+  "ucgen": 8474,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2228768
+ },
+ "nasreddin": {
+  "dosya": "res://assets/models/g/kadro/nasreddin.glb",
+  "rol": "sivil",
+  "tarif": "Nasreddin Hodja, a realistic portrayal as a 13th century Anatolian scholar: an old man with a white beard, a large white turban, a long striped robe, a sash, leather slippers",
+  "ucgen": 8524,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1874536
+ },
+ "sehzade": {
+  "dosya": "res://assets/models/g/kadro/sehzade.glb",
+  "rol": "sivil",
+  "tarif": "young prince Mehmed at age 12 in Edirne: a slim serious boy, a small white turban on a red cap, a green silk kaftan with gold buttons, soft yellow boots",
+  "ucgen": 7360,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2032452
+ },
+ "radu": {
+  "dosya": "res://assets/models/g/kadro/radu.glb",
+  "rol": "sivil",
+  "tarif": "Radu, Vlad's handsome younger brother at the Ottoman court: wavy brown hair, soft features, a light blue silk kaftan, a small turban",
+  "ucgen": 7562,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2064688
+ },
+ "firuz": {
+  "dosya": "res://assets/models/g/kadro/firuz.glb",
+  "rol": "asker",
+  "tarif": "Firuz Aga, an Ottoman castle commander: grey beard, a turban with a pointed helmet beneath, a mail shirt under a red kaftan, a commanding stance",
+  "ucgen": 7499,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2042708
  },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
