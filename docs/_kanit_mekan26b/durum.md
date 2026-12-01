@@ -30,3 +30,19 @@ Dal `wip/mekan26b` (taban `wip/ist2-birlesik` a7060bb9). Araç: Godot 4.4.1 baş
   `anit_sutun`, Tekfur bileşik (`tekfur3` gövde, sur kesiti/kuleler/avlu eski kurucudan; `kuzeybati_saray.gd`'ye yalnız govdesiz bayrağı,
   KARARLARIM 10), Küçük Ayasofya soldu (doygunluk 0,4). Köprü: `tas_kopru2` kambur güverteli → eski kurucu + su (yeniden üret).
 - Sınama (`testler/fazA/`): Bölüm 9, 10, 11, 25 AUTOTEST PASS, SCRIPT ERROR 0, VISAUDIT 0.
+
+## Faz B: TAMAM
+- `scripts/level/mekan_doku.gd` (MekanDoku): dokulu duvar/zemin/halka/koni dörtgenleri (UV metreyle, toon, mip'li, `no_bake`:
+  Props.bake_static UV'yi atıp dokuyu tek renge indiriyordu); paket dokularının içe aktarması mip'li, kayıplı 0,9 (DÜZELTME 18).
+- Otağ içi (12/10a/13): kumaş halka duvar, desenli koni tavan, ahşap döşeme, kilim halılar (halı modeli 0,2 m kalın → dörtgen),
+  ahşap direkler, zincirli fenerler (alt ucu 2,5 m), `sedir2` ×4, `harita_masasi2`, ibrik 0,3 m sofranın üstünde, `tug2`, taht 0,4 m geri,
+  sancak bezi duvarda.
+- Arşiv (10a): `arsiv_zemin`/`arsiv_duvar`, ahşap tavan/kiriş, `rulo_rafi2` yuva başına 2 × 2, belge panosu rafsız duvarda (FORM_AT x −8,8),
+  şamdan 1,5 m (ışık mum ucunda), kandil 0,8 m zincirli (alt ucu 2,8), masa `ordugah_tezgah`, oynanış rafları ahşap dokulu.
+- Büro: koridor duvarı `buro_duvar_1977` (lambri/krem dilimleri, bugünkü tona çekili), zemin `buro_karo_1977`; bekleme bankı
+  `bekleme_banki_1977` (tek taraflı, duvar önünde, kapı açılma alanı dışında); çay ocağında `semaver_1977` + 2 `tahta_sandalye_1977`.
+  "Somon": sabit sis evresinde GMODEL=0/1 ikisinde de duvar şeftali → çekim (sis döngüsü) farkı; kanıt `kare/ic/somon_*`.
+- 21o: `duvar_kandili2` (0,25 m, 1,5 m'de), turuncu toprak yığını çıktı, tünel moloz desenli, tavan kalası ahşap.
+- 34o: bir `urban_firin` + bir `urban_kalip`; `kis_agaci_1..3` gerçek boy (3 yalnız uzakta).
+- Bölüm 1/5/8 (2026): garaj panosu yazıyı örtmez; sokak lambası ve elektrik direği gerçek ölçüde prosedürel (reddedilen modeller
+  yerine; eski lamba yerine aynı noktaya); Bölüm 5 minibüsü modelli `build_van`; yazı gövde panelinde; dükkân `dukkan_rafi_1977`.

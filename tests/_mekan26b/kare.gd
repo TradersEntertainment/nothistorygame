@@ -6,6 +6,7 @@ extends "res://tests/_mekan26/kare.gd"
 ## Satırlar: M26KARE … · M26B_BEBEK konum=… · M26KARE_BITTI
 
 var bebekler := ""
+var sis := -1.0        # 0..1: Büro sisinin evresi sabitlenir (mor 0 ↔ camgöbeği 1; DÜZELTME 21 "somon" sınaması)
 var anitlar := ""      # "id:mesafe;id2" → IstSehir öğesinin önünden (yerel +z) göz hizası, 3/4 ve tepeden; yanına bebek
 
 
@@ -14,6 +15,8 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		if kv.size() == 2 and kv[0] == "bebek":
 			bebekler = kv[1]
+		elif kv.size() == 2 and kv[0] == "sis":
+			sis = float(kv[1])
 		elif kv.size() == 2 and kv[0] == "anit":
 			anitlar = kv[1]
 	super._ready()
@@ -22,6 +25,8 @@ func _ready() -> void:
 
 
 func _tam_boy() -> void:
+	if sis >= 0.0:
+		_sis_sabit.call_deferred()
 	if anitlar != "":
 		await _anit_hazirla()
 	if bebekler != "":
@@ -114,3 +119,21 @@ func _anit_hazirla() -> void:
 		# yalnız ilk anıt akışla beklenir; ötekiler için de ayrı bekleme (döngü başında)
 	hedefler = ";".join(ek_b) + (";" + hedefler if hedefler != "" else "")
 	bebekler = ";".join(ek_be) + (";" + bebekler if bebekler != "" else "")
+
+
+## Büro sisini sabit evrede tutar (dünya durunca _process işlemez; çekimden önce her karede yeniden yazılır)
+func _sis_sabit() -> void:
+	var env: Environment = null
+	while env == null and is_inside_tree():
+		for n in get_tree().root.find_children("*", "Node3D", true, false):
+			var en = n.get("env_node")
+			if en is WorldEnvironment and (en as WorldEnvironment).environment != null:
+				env = (en as WorldEnvironment).environment
+				break
+		if env == null:
+			for k in 30:
+				await get_tree().process_frame
+	print("M26B_SIS evre=%.2f" % sis)
+	while is_inside_tree():
+		env.fog_light_color = Color("2a2238").lerp(Color("1f3a40"), sis)
+		await get_tree().process_frame

@@ -1540,10 +1540,10 @@ func _cor_wall(side: int, za: float, zb: float) -> void:
 		var xw := side * (COR_W / 2 - 0.002)
 		var a := Vector3(xw, 0, za)
 		var b := Vector3(xw, 0, zb)
-		var ton := Color(1.02, 1.0, 0.95)
-		# u: −z boyunca kesintisiz (bitişik parçalar aynı desende)
-		MekanDoku.duvar(self, a, b, 0.0, 1.1, "buro_duvar_1977", ton, 2.6, 0.0, -za / 2.6, true, 0.545, 1.0)
-		MekanDoku.duvar(self, a, b, 1.1, COR_H, "buro_duvar_1977", ton, 2.6, 0.0, -za / 2.6, true, 0.0, 0.53)
+		# ton: lambri dilimi C_COR_LOW'a (petrol yeşili; dokunun yeşili koridorun sıcak ışığında kahveye kayıyordu), üst
+		# dilim C_COR_WALL'a (krem) çekilir. u: −z boyunca kesintisiz (bitişik parçalar aynı desende)
+		MekanDoku.duvar(self, a, b, 0.0, 1.1, "buro_duvar_1977", Color(0.58, 0.86, 0.96), 2.6, 0.0, -za / 2.6, true, 0.545, 1.0)
+		MekanDoku.duvar(self, a, b, 1.1, COR_H, "buro_duvar_1977", Color(1.0, 0.98, 0.93), 2.6, 0.0, -za / 2.6, true, 0.0, 0.53)
 		return
 	var xi := side * (COR_W / 2 - 0.015)
 	Props.box(self, Vector3(0.03, 1.1, length), Vector3(xi, 0.55, zc), C_COR_LOW)
