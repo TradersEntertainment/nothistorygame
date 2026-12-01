@@ -140,6 +140,7 @@ func _build_people() -> void:
 		w.give_tool("mallet")          # yayma P4: tokmak pozunda eli boştu
 		_workers.append(w)
 	mason = Person.new({"coat": Color("8a7a60"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "hair": Color("b8b4a8"), "skin": Color("c89070")})
+	mason.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 	mason.set_meta("spk", "SPK_MASON")
 	add_child(mason)
 	mason.position = _gy(EdirneYard.CHUTE_TOP + Vector3(1.6, 0, -1.4))

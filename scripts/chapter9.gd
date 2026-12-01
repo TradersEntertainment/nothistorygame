@@ -170,6 +170,7 @@ func _build_extras() -> void:
 	if "miner" in _offers:
 		miner = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
 			"hair": Color("4a3a2a"), "apron": Color("4a3a2a"), "skin": Color("c89070")})
+		miner.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		miner.set_meta("spk", "SPK_MINER")
 		miner.position = MINER_POS + Vector3(0, _ground_y(MINER_POS.z), 0)
 		miner.look_target = player

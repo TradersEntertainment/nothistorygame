@@ -94,6 +94,7 @@ func _variant() -> String:
 
 func _build_people() -> void:
 	mason = Person.new({"coat": Color("8a7a60"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "hair": Color("b8b4a8"), "skin": Color("c89070")})
+	mason.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 	mason.set_meta("spk", "SPK_MASON")
 	add_child(mason)
 	mason.position = Vector3(-6.0, Bogaz.QUAY_Y, -10.0)

@@ -82,6 +82,7 @@ func _build() -> void:
 	ismail.position = c + Vector3(1.5, 0, 1.4)
 	add_child(ismail)
 	aide = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "mustache": true, "robe": Color("a8804a")})
+	aide.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
 	aide.set_meta("no_talk", true)
 	aide.position = c + Vector3(2.3, 0, 2.3)
 	add_child(aide)

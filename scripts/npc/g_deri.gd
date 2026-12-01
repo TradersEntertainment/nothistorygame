@@ -360,6 +360,7 @@ func _kur() -> void:
 	model.set_meta("gderi", ad)
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	ap = model.find_children("*", "AnimationPlayer", true, false)[0]
+	_etek_agirlik()
 	for i in skel.get_bone_count():
 		_b[skel.get_bone_name(i)] = i
 		_grest.append(skel.get_bone_global_rest(i))
@@ -493,6 +494,136 @@ func _kok_esyasi_ele(yan: String) -> void:
 		c.global_transform = g
 
 
+## ---------------------------------------------------------------------------------------------------------------------
+## G25b ETEK AĞIRLIĞI (model kusuru, kodda; model dosyası değişmez): uzun giysili modellerde pelerin/kaftan/cüppe köşelerinin
+## üçte biri–yarısı bacak kemiklerine bağlı; oturunca etek bacaklarla gerilip yere çadır gibi yayılıyor, yürürken bacağın
+## içinden geçiyor. Yükleme anında (model başına bir kez, önbellekli) bacak ekseninden uzak köşelerin bacak ağırlığı
+## kaydırılır: uyluk grubundan Pelvis'e (en çok %65), baldır grubundan aynı yanın uyluğuna (en çok %80). Bacağa yakın
+## köşeler (pantolon, çizme) dokunulmaz. Ölçüt kemik eksenine uzaklık (model birimi; bacak yarıçapı ≈0,05–0,07):
+## uylukta 0,09→0,17, baldırda 0,075→0,15 arası yumuşak geçiş. İçe aktarılmış ağ yerinde değişmez: yeni ArrayMesh
+## (LOD'ları yeniden üretilir).
+const ETEK := ["imparator", "halil", "isidoros", "lutfi", "notaras", "theodoros", "minotto", "aksemseddin", "zaganos",
+	"baltaoglu", "asker_yeniceri", "biz_papaz", "biz_kesis", "dervis", "biz_kadin", "edirneli_kadin", "saniye", "kanuni",
+	"evliya", "nasreddin", "sezar", "sokrates", "diyojen", "galileo", "leonardo", "kleopatra", "curie", "sehzade", "radu",
+	"firuz", "deveci", "urban", "napolyon", "newton", "shakespeare", "mozart", "kolomb", "marcopolo", "cengiz"]
+const ETEK_UYLUK := [0.09, 0.17, 0.65]
+const ETEK_BALDIR := [0.075, 0.15, 0.8]
+static var _etek_ag := {}
+
+
+func _etek_agirlik() -> void:
+	if not ad in ETEK or OS.has_environment("GDERI_ETEK0"):
+		return
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.skin == null:
+			continue
+		var key := "%s|%s" % [ad, mi.name]
+		var yeni: Mesh = _etek_ag.get(key)
+		if yeni == null:
+			yeni = _etek_kur(mi)
+			_etek_ag[key] = yeni
+		mi.mesh = yeni
+
+
+func _etek_kur(mi: MeshInstance3D) -> Mesh:
+	var skin := mi.skin
+	var bind_of := {}            # kemik indeksi → bağ sırası
+	var bone_of: Array = []
+	for b in skin.get_bind_count():
+		var bi := skin.get_bind_bone(b)
+		if bi < 0:
+			bi = skel.find_bone(skin.get_bind_name(b))
+		bind_of[bi] = b
+		bone_of.append(bi)
+	var pelvis_b: int = bind_of.get(skel.find_bone("Pelvis"), bind_of.get(skel.find_bone("Hip"), -1))
+	# Bağ sırası → [tür ("u"/"b"), yan, segment başı, segment sonu, hedef bağ]
+	var grup := {}
+	for yan in ["L_", "R_"]:
+		var th := skel.find_bone(yan + "Thigh")
+		var ca := skel.find_bone(yan + "Calf")
+		var ft := skel.find_bone(yan + "Foot")
+		var p_th := skel.get_bone_global_rest(th).origin
+		var p_ca := skel.get_bone_global_rest(ca).origin
+		var p_ft := skel.get_bone_global_rest(ft).origin
+		for nm in ["Thigh", "ThighTwist01", "ThighTwist02"]:
+			var bi := skel.find_bone(yan + nm)
+			if bind_of.has(bi):
+				grup[bind_of[bi]] = ["u", p_th, p_ca, pelvis_b]
+		for nm in ["Calf", "CalfTwist01", "CalfTwist02"]:
+			var bi := skel.find_bone(yan + nm)
+			if bind_of.has(bi):
+				grup[bind_of[bi]] = ["b", p_ca, p_ft, bind_of.get(th, pelvis_b)]
+	var out := ImporterMesh.new()
+	for si in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var bpv := bo.size() / maxi(v.size(), 1)
+		if pelvis_b >= 0 and bpv > 0:
+			for k in v.size():
+				var w := {}
+				var degisti := false
+				for j in bpv:
+					var bb := bo[k * bpv + j]
+					var ww := we[k * bpv + j]
+					if ww <= 0.0:
+						continue
+					if grup.has(bb):
+						var gr: Array = grup[bb]
+						var esik: Array = ETEK_UYLUK if gr[0] == "u" else ETEK_BALDIR
+						var d := Geometry3D.get_closest_point_to_segment(v[k], gr[1], gr[2]).distance_to(v[k])
+						var f: float = smoothstep(esik[0], esik[1], d) * esik[2]
+						if f > 0.0 and gr[3] >= 0:
+							w[gr[3]] = w.get(gr[3], 0.0) + ww * f
+							ww *= 1.0 - f
+							degisti = true
+					w[bb] = w.get(bb, 0.0) + ww
+				if not degisti:
+					continue
+				var sirali := w.keys()
+				sirali.sort_custom(func(a, b): return w[a] > w[b])
+				var top := 0.0
+				for j in mini(bpv, sirali.size()):
+					top += w[sirali[j]]
+				for j in bpv:
+					if j < sirali.size():
+						bo[k * bpv + j] = sirali[j]
+						we[k * bpv + j] = w[sirali[j]] / maxf(top, 1e-6)
+					else:
+						bo[k * bpv + j] = 0
+						we[k * bpv + j] = 0.0
+		arr[Mesh.ARRAY_BONES] = bo
+		arr[Mesh.ARRAY_WEIGHTS] = we
+		out.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mi.mesh.surface_get_material(si), mi.mesh.surface_get_name(si))
+	out.generate_lods(25.0, 60.0, [])
+	return out.get_mesh()
+
+
+## G25b KOL BOYU (model kusuru, kodda): modellerin omuz–bilek boyu bebeğinkinden ≈%12 kısa (eşyalı oyun pozlarında el eşyaya
+## yetişmiyor, asılı eşyada kol %25'e dek geçici uzuyordu). Kol kemikleri ÖLÇEKLENMEZ (tekdüze ölçek kolu kalınlaştırır):
+## ön kol, el ve bükülme kemiklerinin dinlenme konumu kemik ekseni (+Y) boyunca KOL_UZUN kat ötelenir; deri iki kemik
+## arasında boyuna gerilir, kalınlık değişmez. IK boyları (a, b, off1, off2) aynı katla çarpılır. Animasyonlar yalnız Hip'e
+## konum yazar: öteleme kalıcıdır.
+const KOL_UZUN := 1.12
+
+func _kol_uzat() -> void:
+	if OS.has_environment("GDERI_KOL0"):
+		return
+	for yan in ["L_", "R_"]:
+		for nm in ["UpperarmTwist02", "Forearm", "ForearmTwist02", "Hand"]:
+			var bi := skel.find_bone(yan + nm)
+			if bi >= 0:
+				skel.set_bone_pose_position(bi, skel.get_bone_rest(bi).origin * KOL_UZUN)
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol":
+			z["a"] = z["a"] * KOL_UZUN
+			z["b"] = z["b"] * KOL_UZUN
+			z["off1"] = (z["off1"] as Vector3) * KOL_UZUN
+			z["off2"] = (z["off2"] as Vector3) * KOL_UZUN
+
+
 ## İskelet uzayındaki nokta → gövde (rig.body) uzayı
 func _govde(p: Vector3) -> Vector3:
 	return rig.body.to_local(skel.to_global(p))
@@ -560,6 +691,7 @@ func _hazirla() -> void:
 			_zincir.append(_zincir_kur("kol", [arm, el, el.get_node_or_null("Wrist")], [m + "Upperarm", m + "Forearm", m + "Hand"], asagi, yan))
 		if leg and kn:
 			_zincir.append(_zincir_kur("bacak", [leg, kn, kn.get_node_or_null("Ankle")], [m + "Thigh", m + "Calf", m + "Foot"], asagi, yan))
+	_kol_uzat()
 	_pivs = [rig.head]
 	for z: Dictionary in _zincir:
 		for p in z["piv"]:

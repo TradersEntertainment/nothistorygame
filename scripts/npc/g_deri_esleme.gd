@@ -191,12 +191,17 @@ static func _coz(n: Node3D) -> Array:
 ## Görünüşten çözülen tipler (kuran dosya yalnız tarafı/dönemi söyler, kişinin rolünü görünüşü söyler):
 ##   "biz_sivil": 1453 Bizans şehir halkı (etek → kadın, çocuk → çocuk, kukuleta → keşiş, miğfer/kamelaukion → başlık
 ##                kuralı, öbürü erkek)
+##   "latin_sivil": Galata (Ceneviz) halkı (etek → kadın, tüylü/berretta → Cenevizli tüccar, sarık → Osmanlı esnafı)
 ##   "osm_asker": 1453 Osmanlı ordugâhı (börk → yeniçeri, kızıl börk → azap, sipahi miğferi → sipahi, sarık → azap,
 ##                başı açık → işçi)
 static func _gorunus_tipi(n: Node3D, tip: String) -> String:
-	if tip != "biz_sivil" and tip != "osm_asker":
+	if tip != "biz_sivil" and tip != "osm_asker" and tip != "latin_sivil":
 		return tip
 	var hat := str(n.get("hat"))
+	if tip == "latin_sivil":
+		if n is Person and (n as Person).skirt:
+			return "biz_kadin"
+		return {"plume": "ceneviz_tuccar", "berretta": "ceneviz_tuccar", "turban": "osm_esnaf", "helm": "ceneviz_asker"}.get(hat, "latin_halk")
 	if tip == "biz_sivil":
 		var pr := n as Person
 		if pr == null:
