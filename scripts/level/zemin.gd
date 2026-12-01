@@ -617,7 +617,7 @@ class Ortu extends Node3D:
 		"m_ot2": ["ortu_ot_tutami_2", 0.55, Vector2(0.8, 1.25), 2.0],
 		"m_papatya": ["ortu_papatya_kumesi", 0.32, Vector2(0.8, 1.2), 2.5],
 		"m_gelincik": ["ortu_gelincik_kumesi", 0.45, Vector2(0.8, 1.2), 2.5],
-		"m_tas1": ["ortu_tas_obegi_1", 0.32, Vector2(0.7, 1.4), 3.0],
+		"m_tas1": ["ortu_tas_obegi_1", 0.24, Vector2(0.7, 1.3), 3.0],
 		"m_kutuk": ["ortu_kutuk", 0.45, Vector2(0.85, 1.2), 4.0],
 		"m_dal": ["ortu_dal_yigini", 0.3, Vector2(0.8, 1.2), 3.0],
 		"m_mantar": ["ortu_mantar_kumesi", 0.16, Vector2(0.8, 1.2), 1.5],
@@ -810,7 +810,7 @@ class Ortu extends Node3D:
 				["m_ot1", 0.10 * otp], ["m_ot2", 0.06 * otp * (0.4 + calilik)],
 				["m_papatya", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y <= 0.55 else 0.0],
 				["m_gelincik", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y > 0.55 else 0.0],
-				["m_tas1", 0.035 * (1.25 - otp) * float(ayar.get("tas", 1.0))],
+				["m_tas1", 0.016 * (1.25 - otp) * float(ayar.get("tas", 1.0))],
 				["m_kutuk", 0.006 * float(ayar.get("dal", 1.0))], ["m_dal", 0.012 * float(ayar.get("dal", 1.0))],
 				["m_mantar", 0.006 * otp * calilik], ["m_sazlik", 0.22 if su_yakin else 0.0],
 			]

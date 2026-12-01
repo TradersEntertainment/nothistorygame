@@ -654,9 +654,9 @@ func _build_artillery() -> void:
 		var cb := Props.solid(cannon, spec[0], spec[1], Color.WHITE)
 		cb.get_child(0).visible = false
 		cb.set_meta("no_climb", true)
-	if GModel.koy(self, "gulle_yigini", c + Vector3(4.1, 0, 1.3), 15.0, {"ayak": Vector2(2.6, 1.6), "boy": 1.4, "kat": "metal"}) == null:
-		for i in 5:
-			Props.ball(self, 0.45, c + Vector3(3.2 + (i % 3) * 0.9, 0.45 + (i / 3) * 0.8, 1.5 - (i / 3) * 0.4), Color("6a6a70"), Vector3.ONE, 8)
+	# (G26: gulle_yigini modeli turuncu dokulu, portakal yığını gibi okunuyor: eşlenmedi, rapor "yeniden üret")
+	for i in 5:
+		Props.ball(self, 0.45, c + Vector3(3.2 + (i % 3) * 0.9, 0.45 + (i / 3) * 0.8, 1.5 - (i / 3) * 0.4), Color("6a6a70"), Vector3.ONE, 8)
 	for i in 3:
 		Props.cyl(self, 0.4, 0.9, c + Vector3(-3.5, 0.45, -1.5 + i * 1.0), Color("5a3a24"), Vector3.ZERO, 8)
 	# Gülle yığını ve barut fıçıları da katı
@@ -666,11 +666,16 @@ func _build_artillery() -> void:
 		sb.set_meta("no_climb", true)
 	# Döküm ocağı: tuğla kubbeli ocak (ağzında kor), körük, çukurda dikilmiş kil kalıp ve kızıl tunç akan oluk
 	var f := c + Vector3(-5.6, 0, 2.8)
-	Props.set_pattern(Props.solid(self, Vector3(2.4, 1.6, 2.4), f + Vector3(0, 0.8, 0), Color.WHITE), Color("b8573a"), "brick")
-	Props.ball(self, 1.3, f + Vector3(0, 1.6, 0), Color("a84a30"), Vector3(1, 0.7, 1), 12)
-	Props.cyl(self, 0.3, 1.2, f + Vector3(0, 2.9, 0), Color("8a3a26"), Vector3.ZERO, 8)
-	var mouth := Props.box(self, Vector3(0.7, 0.6, 0.06), f + Vector3(0, 0.6, 1.22), Color("ff8a2a"))
-	mouth.material_override = Props.mat(Color("ff7a1a"), 3.0, false, "", false)
+	var ocb := Props.solid(self, Vector3(2.4, 1.6, 2.4), f + Vector3(0, 0.8, 0), Color.WHITE)
+	Props.set_pattern(ocb, Color("b8573a"), "brick")
+	# G26: Urban'ın döküm ocağı = Edirne döküm ocağı modeli (ağzı +z, bacalı; çarpışma aynı kutu)
+	if GModel.koy(self, "edirne_dokum_ocagi", f, 180.0, {"on": "+x", "ayak": Vector2(2.5, 2.6), "boy": 4.2, "kat": "tas"}) != null:
+		ocb.get_child(0).visible = false
+	else:
+		Props.ball(self, 1.3, f + Vector3(0, 1.6, 0), Color("a84a30"), Vector3(1, 0.7, 1), 12)
+		Props.cyl(self, 0.3, 1.2, f + Vector3(0, 2.9, 0), Color("8a3a26"), Vector3.ZERO, 8)
+		var mouth := Props.box(self, Vector3(0.7, 0.6, 0.06), f + Vector3(0, 0.6, 1.22), Color("ff8a2a"))
+		mouth.material_override = Props.mat(Color("ff7a1a"), 3.0, false, "", false)
 	var fl := OmniLight3D.new()
 	fl.position = f + Vector3(0, 0.8, 1.8)
 	fl.light_color = Color("ff9a40")
@@ -678,8 +683,12 @@ func _build_artillery() -> void:
 	fl.omni_range = 5.0
 	add_child(fl)
 	# Körük
-	Props.make_solid(Props.box(self, Vector3(0.9, 0.35, 0.6), f + Vector3(1.6, 0.4, 0.6), Color("5a3a22"), Vector3(0, 0, 12)))
-	Props.cyl(self, 0.06, 0.8, f + Vector3(1.15, 0.45, 0.6), Color("3a3a3e"), Vector3(0, 0, 90), 6)
+	var kor := Props.box(self, Vector3(0.9, 0.35, 0.6), f + Vector3(1.6, 0.4, 0.6), Color("5a3a22"), Vector3(0, 0, 12))
+	Props.make_solid(kor)
+	if GModel.koy(self, "edirne_korukler", f + Vector3(1.75, 0, 0.6), 90.0, {"ayak": Vector2(1.1, 0.7), "boy": 0.95, "kat": "ahsap"}) != null:
+		kor.visible = false
+	else:
+		Props.cyl(self, 0.06, 0.8, f + Vector3(1.15, 0.45, 0.6), Color("3a3a3e"), Vector3(0, 0, 90), 6)
 	# Oluk ve çukurdaki kil kalıp
 	var ch := Props.box(self, Vector3(0.3, 0.12, 1.8), f + Vector3(0, 0.3, 2.2), Color("ff6a1a"), Vector3(-8, 0, 0))
 	ch.material_override = Props.mat(Color("ff6a1a"), 2.2, false, "", false)
@@ -823,7 +832,10 @@ func _build_archery() -> void:
 			var off := Vector3(-0.3 + i * 0.25, 1.3 + (i % 2) * 0.35, 0.1)
 			Props.cyl(self, 0.012, 0.6, t + off + Vector3(0, 0, 0.3), Color("6a4a2a"), Vector3(80, 0, 0), 4)
 	for k in 3:
-		Props.solid(self, Vector3(1.2, 0.6, 0.7), a + Vector3(-4.4 + k * 0.3, 0.3, -6.5 + k * 1.2), Color("d8b860"))
+		var hb := Props.solid(self, Vector3(1.2, 0.6, 0.7), a + Vector3(-4.4 + k * 0.3, 0.3, -6.5 + k * 1.2), Color("d8b860"))
+		# G26: saman yığını (1453'te balya yok); çarpışma aynı kutu
+		if GModel.koy(self, "ordugah_saman_yigini", a + Vector3(-4.4 + k * 0.3, 0, -6.5 + k * 1.2), k * 60.0, {"ayak": Vector2(1.25, 1.25), "boy": 1.0, "kat": "bitki"}) != null:
+			hb.get_child(0).visible = false
 	# Atış çizgisi, yay sehpası, ok sepeti
 	Props.box(self, Vector3(5.0, 0.03, 0.12), a + Vector3(0, 0.02, 2.2), Color("f2e6c9"))
 	Props.solid(self, Vector3(1.4, 1.0, 0.25), a + Vector3(2.8, 0.5, 2.6), Color("6b4428"))
@@ -946,12 +958,13 @@ func _build_otag() -> void:
 		_otag_cevre(base)
 	else:
 		_otag_eski(base)
-	# Kapı saçağı (sayeban): iki direk, altın saçaklı kırmızı gölgelik
+	# Kapı saçağı (sayeban): iki direk, altın saçaklı kırmızı gölgelik (G26: modelin kendi kapı saçağı var)
 	var door := base + Vector3(0, 0, 7.0)
-	for sx in [-1.6, 1.6]:
+	for sx in ([] if otag_m != null else [-1.6, 1.6]):
 		Props.cyl(self, 0.07, 3.2, door + Vector3(sx, 1.6, 2.6), Color("d8b040"), Vector3.ZERO, 6)
-	Props.box(self, Vector3(3.6, 0.1, 2.8), door + Vector3(0, 3.2, 1.3), Color("c8323a"), Vector3(-8, 0, 0))
-	Props.box(self, Vector3(3.6, 0.3, 0.04), door + Vector3(0, 3.0, 2.72), Color("e0b848"))
+	if otag_m == null:
+		Props.box(self, Vector3(3.6, 0.1, 2.8), door + Vector3(0, 3.2, 1.3), Color("c8323a"), Vector3(-8, 0, 0))
+		Props.box(self, Vector3(3.6, 0.3, 0.04), door + Vector3(0, 3.0, 2.72), Color("e0b848"))
 	for i in 8:
 		if i == 0:
 			continue          # yolun üstündeki çadır kapıyı kapatıyordu
@@ -963,8 +976,9 @@ func _build_otag() -> void:
 			var y := 0.0
 			var dir := Props.cyl(self, 0.05, 4.0, Vector3(side * 2.8, y + 2.0, z), Color("5a4028"), Vector3.ZERO, 5)
 			Props.make_solid(dir)
-			# G26: sancak modeli (direk + çatal uçlu bayrak); direğin çarpışması aynı
-			var sm := GModel.koy(self, "sancak", Vector3(side * 2.8, y, z + 1.3), 0.0, {"uyum": "boy", "boy": 4.4, "on": "-z", "kat": "kumas"})
+			# G26: sancak modeli (direk + çatal uçlu bayrak, yoldan dışa doğru); direk modelin +z ucunda (dört yan karesi),
+			# tutucu direğin yerine gelecek kadar kaydırılır; direğin çarpışması aynı
+			var sm := GModel.koy(self, "sancak", Vector3(side * (2.8 + 0.355 * 3.4), y, z), -90.0 * side, {"uyum": "boy", "boy": 3.4, "on": "-z", "kat": "kumas"})
 			if sm != null:
 				dir.visible = false
 				continue
