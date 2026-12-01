@@ -2365,6 +2365,630 @@
    "sol": true
   }
  },
+ "tolga_pijama": {
+  "dosya": "res://assets/models/g/kadro/tolga_pijama.glb",
+  "rol": "sivil",
+  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: light blue and white striped ",
+  "ucgen": 9237,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2177552,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 584,
+   "sol_kose": 571,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "tolga_fessiz": {
+  "dosya": "res://assets/models/g/kadro/tolga_fessiz.glb",
+  "rol": "sivil",
+  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: the same black 19th-century b",
+  "ucgen": 9276,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2131520,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 725,
+   "sol_kose": 762,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "tolga_kaftan": {
+  "dosya": "res://assets/models/g/kadro/tolga_kaftan.glb",
+  "rol": "sivil",
+  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: a long reddish-brown Ottoman ",
+  "ucgen": 9260,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2125132,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 818,
+   "sol_kose": 774,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "rehber_2187b": {
+  "dosya": "res://assets/models/g/kadro/rehber_2187b.glb",
+  "rol": "sivil",
+  "tarif": "a cheerful time-tourism guide woman from the year 2187 with short bright PINK hair: a sleek silver jumpsuit with glowing blue piping, a holographic badge, a small floating-earpiece headset, a professional smile",
+  "ucgen": 7318,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2063556,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 683,
+   "sol_kose": 694,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_cocuk": {
+  "dosya": "res://assets/models/g/kadro/osm_cocuk.glb",
+  "rol": "sivil",
+  "tarif": "an Ottoman boy of about nine in 1453 with CHILD proportions: a small rounded felt cap (börk) in brown, a simple long cotton shirt with a cloth belt, short baggy trousers, soft leather shoes, curious face",
+  "ucgen": 6619,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1749400,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 195,
+   "sol_kose": 194,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "sehzade2": {
+  "dosya": "res://assets/models/g/kadro/sehzade2.glb",
+  "rol": "sivil",
+  "tarif": "young prince Mehmed at age 12 in Edirne in 1444: a slim serious boy with CHILD proportions (a 12-year-old, not an adult); on his head a large neat WHITE turban (sarık) wrapped all around the head, with only a small dark-green cap top visible in the middle; NO red, NO fur, NO pompom, NO white trim band; a green silk kaftan with gold buttons, a sash, soft yellow boots",
+  "ucgen": 7104,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1798140,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 226,
+   "sol_kose": 223,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "azap2": {
+  "dosya": "res://assets/models/g/kadro/azap2.glb",
+  "rol": "asker",
+  "tarif": "an adult Ottoman azap irregular infantryman in 1453, a lean weathered man of about 25 with a moustache and realistic adult proportions: on his head a plain tall cylindrical DARK RED felt cap (börk) with NO white parts, NO fur, NO pompom, NO tassel, NO ball; a short plain brown kaftan tucked into a cloth sash, baggy trousers, soft leather boots",
+  "ucgen": 7943,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1720836,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 287,
+   "sol_kose": 306,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "galata_balikci": {
+  "dosya": "res://assets/models/g/kadro/galata_balikci.glb",
+  "rol": "isci",
+  "tarif": "a Genoese fishmonger of Galata in 1453: a grey-blue wool tunic with sleeves rolled up, a long off-white linen apron, dark hose, bare head with short dark hair, a big moustache, a friendly loud face",
+  "ucgen": 7691,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2320192,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 249,
+   "sol_kose": 262,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "galata_sarapci": {
+  "dosya": "res://assets/models/g/kadro/galata_sarapci.glb",
+  "rol": "sivil",
+  "tarif": "a plump Genoese wine merchant of Galata in 1453: a burgundy doublet with puffed sleeves, dark hose, a soft beret with a long feather plume, a full beard, ruddy cheeks",
+  "ucgen": 7642,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2085248,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 363,
+   "sol_kose": 342,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "galata_noter": {
+  "dosya": "res://assets/models/g/kadro/galata_noter.glb",
+  "rol": "sivil",
+  "tarif": "a thin elderly Genoese notary of Galata in 1453: a long dark charcoal-blue gown, grey hair, small round spectacles, ink-stained fingers, bare head",
+  "ucgen": 7406,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1796816,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 255,
+   "sol_kose": 221,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "galata_ikiz": {
+  "dosya": "res://assets/models/g/kadro/galata_ikiz.glb",
+  "rol": "sivil",
+  "tarif": "a merchant go-between of Galata in 1453: an ochre-orange kaftan, brown trousers, a white turban, a moustache, a sly smile",
+  "ucgen": 7780,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2103736,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 384,
+   "sol_kose": 432,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "latin_kaptan_c": {
+  "dosya": "res://assets/models/g/kadro/latin_kaptan_c.glb",
+  "rol": "lider",
+  "tarif": "a Genoese ship captain in 1453: a navy-blue doublet with a high collar, dark hose and leather boots, a beret with a feather plume, a full dark beard and moustache, a weathered tanned face",
+  "ucgen": 7620,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2103476,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 429,
+   "sol_kose": 457,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "latin_kaptan_v": {
+  "dosya": "res://assets/models/g/kadro/latin_kaptan_v.glb",
+  "rol": "lider",
+  "tarif": "a Venetian galley captain in 1453: a crimson doublet with a dark blue collar, a short dark cloak, a red berretta cap, dark hose and boots, clean-shaven, a stern face",
+  "ucgen": 7372,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1825188,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 133,
+   "sol_kose": 117,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "latin_halk_1": {
+  "dosya": "res://assets/models/g/kadro/latin_halk_1.glb",
+  "rol": "sivil",
+  "tarif": "a Genoese townsman of Galata in 1453: a brown wool doublet, dark green hose, a simple felt cap, a short beard",
+  "ucgen": 7281,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2023788,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 580,
+   "sol_kose": 588,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "latin_halk_2": {
+  "dosya": "res://assets/models/g/kadro/latin_halk_2.glb",
+  "rol": "sivil",
+  "tarif": "a Genoese townsman of Galata in 1453: an olive-green tunic with a leather belt, grey hose, a short hooded capelet (chaperon), clean-shaven",
+  "ucgen": 7179,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1978528,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 398,
+   "sol_kose": 423,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_saray_1": {
+  "dosya": "res://assets/models/g/kadro/biz_saray_1.glb",
+  "rol": "sivil",
+  "tarif": "a Byzantine court scribe of 1453: a tall dark-red domed hat (skaranikon), a long blue silk robe with a gold border, a belt with an ink case, a short grey beard",
+  "ucgen": 7068,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1774704,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 316,
+   "sol_kose": 305,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_saray_2": {
+  "dosya": "res://assets/models/g/kadro/biz_saray_2.glb",
+  "rol": "lider",
+  "tarif": "a Byzantine nobleman (archon) of 1453: a brimmed white-and-gold skiadion hat, a long patterned crimson silk robe, a wide gold belt, a long dark beard",
+  "ucgen": 7695,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1870180,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 247,
+   "sol_kose": 243,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_riza": {
+  "dosya": "res://assets/models/g/kadro/buro_riza.glb",
+  "rol": "modern",
+  "tarif": "Rıza, a middle-aged Turkish civil servant in 1977: a khaki-brown suit jacket, brown trousers, white shirt with a thin tie, a thick moustache, black-rimmed glasses, slicked-back dark hair",
+  "ucgen": 7380,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2139236,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 631,
+   "sol_kose": 657,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_cemal": {
+  "dosya": "res://assets/models/g/kadro/buro_cemal.glb",
+  "rol": "modern",
+  "tarif": "Cemal, a Turkish office clerk in 1977: a grey-brown cardigan over a shirt and tie, dark trousers, dark side-parted hair, black sleeve protectors",
+  "ucgen": 7290,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1885860,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 381,
+   "sol_kose": 371,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_sabri": {
+  "dosya": "res://assets/models/g/kadro/buro_sabri.glb",
+  "rol": "modern",
+  "tarif": "Sabri, a bored Turkish civil servant in 1977: an ochre-brown suit jacket, grey trousers, glasses, dark hair, a sleepy bored expression",
+  "ucgen": 7697,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2145692,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 666,
+   "sol_kose": 687,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_hatice": {
+  "dosya": "res://assets/models/g/kadro/buro_hatice.glb",
+  "rol": "modern",
+  "tarif": "Hatice, a strict Turkish office lady in 1977: a mauve-purple blouse and a knee-length skirt, greying hair in a bun, glasses on a chain, low-heeled shoes",
+  "ucgen": 7473,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2168024,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 480,
+   "sol_kose": 469,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_nuran": {
+  "dosya": "res://assets/models/g/kadro/buro_nuran.glb",
+  "rol": "modern",
+  "tarif": "Nuran, a young Turkish secretary in 1977: a burgundy dress with a belt, black shoulder-length hair, light makeup, low heels",
+  "ucgen": 7135,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2135076,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 431,
+   "sol_kose": 448,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_ulema": {
+  "dosya": "res://assets/models/g/kadro/osm_ulema.glb",
+  "rol": "lider",
+  "tarif": "an Ottoman ulema scholar and scribe in 1453: a large white turban, a long dark green cüppe robe over a white kaftan, a grey beard, a reed-pen case tucked in the sash",
+  "ucgen": 7300,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2084012,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 577,
+   "sol_kose": 580,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "vezir2": {
+  "dosya": "res://assets/models/g/kadro/vezir2.glb",
+  "rol": "lider",
+  "tarif": "an Ottoman vizier in 1453: a tall white cylindrical vizier turban with a gold band, a fur-trimmed deep blue outer kaftan over a red inner kaftan, a full black beard",
+  "ucgen": 7547,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1854888,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 304,
+   "sol_kose": 281,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",
