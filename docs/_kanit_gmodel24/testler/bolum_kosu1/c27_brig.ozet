@@ -1,0 +1,3 @@
+== 27 =brig (rc=0)
+YUKLEMEAUDIT_ADAY scene=chapter27 evre=acilis toplam_ms=9829 en_uzun_bosluk_ms=1030 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=705 bosalt_ms=-1
+AUTOTEST PASS chapter=27 variant=brig outcome=27.1 stayed=2 brig=true genoese=false

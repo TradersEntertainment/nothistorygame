@@ -97,6 +97,11 @@ static func _spina_z(k: float) -> Dictionary:
 			"bas": -L * 0.26, "son": _sph_cz(k) - 12.0 * k}
 
 
+## G24: seçmeli gövdesiz kurulum (IstSehir'in G-model bağlaması; parça → true): "dikili_tas", "yilanli_sutun",
+## "orme_dikili" spina anıtları (kaideleriyle) kurulmaz, yerine G-model gelir; spina platformu ve meydan bugünkü gibi.
+static var govdesiz := {}
+
+
 static func build_hipodrom(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
@@ -112,7 +117,8 @@ static func build_hipodrom(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	if lod >= 2:
 		K.ground_box(host, out_x * 2.0, top_h + 2.0, cz - z_n, 0, (cz + z_n) * 0.5, K.STONE_D)
 		K.dome(host, out_x, top_h + 2.0, Vector3(0, 0, cz), K.STONE_D, 8)
-		K.ground_box(host, 3.0, 20.0 * k + 6.0, 3.0, 0, -L * 0.16, K.GRANITE)
+		if not govdesiz.has("dikili_tas"):
+			K.ground_box(host, 3.0, 20.0 * k + 6.0, 3.0, 0, -L * 0.16, K.GRANITE)
 		return
 	# ---- pist: kumlu ot döşeme (zemin y=0'ın 3 cm üstünde ince katı) ----
 	# ÇEVRE-4 (1453'te harap): pist kum değil, ot basmış çiğnenmiş toprak; yer yer çıplak toprak ve taş yamaları
@@ -294,50 +300,53 @@ static func _spina(host: Node3D, k: float, rng: RandomNumberGenerator, lod: int)
 	var oz: float = z["obelisk"]
 	var ow := maxf(1.9 * k + 0.8, 1.5)
 	var oh := 19.6 * k + 4.0
-	K.ground_box(host, 7.0 * k + 3.0, 2.4, 7.0 * k + 3.0, 0, oz, K.MARBLE.darkened(0.06), "marble", 1.0)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			K.ground_box(host, 0.9, 0.7, 0.9, sx * 1.0, oz + sz * 1.0, K.BRONZE, "", 3.4)
-	K.ground_box(host, ow * 1.6, 0.4, ow * 1.6, 0, oz, K.BRONZE.darkened(0.1), "", 4.1)
-	var shaft := K.sc(host, ow * 0.5, oh, Vector3(0, 4.5 + oh * 0.5, oz), K.GRANITE, 4, ow * 0.3, Vector3(0, 45, 0), 1.0)
-	var piramid := K.sc(host, ow * 0.3, 0.9, Vector3(0, 4.5 + oh + 0.45, oz), K.GOLD.darkened(0.15), 4, 0.02, Vector3(0, 45, 0), 1.0)
-	if lod == 0:
-		# hiyeroglif şeritleri (koyu, hafif çıkıntı) dört yüzde
-		for yy in 6:
-			var y := 4.5 + oh * (0.18 + 0.13 * yy)
-			var wdt := lerpf(ow * 0.85, ow * 0.6, (y - 4.5) / oh)
-			for f in 4:
-				var ang := f * 90.0 + 45.0
-				var dir := Vector3(sin(deg_to_rad(ang + 45.0)), 0, cos(deg_to_rad(ang + 45.0)))
-				K.vb(host, Vector3(wdt * 0.55, 0.5, 0.05), Vector3(dir.x * wdt * 0.5 * 0.74, y, oz + dir.z * wdt * 0.5 * 0.74), K.GRANITE.darkened(0.3), Vector3(0, ang + 45.0 + 90.0, 0))
+	if not govdesiz.has("dikili_tas"):
+		K.ground_box(host, 7.0 * k + 3.0, 2.4, 7.0 * k + 3.0, 0, oz, K.MARBLE.darkened(0.06), "marble", 1.0)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				K.ground_box(host, 0.9, 0.7, 0.9, sx * 1.0, oz + sz * 1.0, K.BRONZE, "", 3.4)
+		K.ground_box(host, ow * 1.6, 0.4, ow * 1.6, 0, oz, K.BRONZE.darkened(0.1), "", 4.1)
+		var shaft := K.sc(host, ow * 0.5, oh, Vector3(0, 4.5 + oh * 0.5, oz), K.GRANITE, 4, ow * 0.3, Vector3(0, 45, 0), 1.0)
+		var piramid := K.sc(host, ow * 0.3, 0.9, Vector3(0, 4.5 + oh + 0.45, oz), K.GOLD.darkened(0.15), 4, 0.02, Vector3(0, 45, 0), 1.0)
+		if lod == 0:
+			# hiyeroglif şeritleri (koyu, hafif çıkıntı) dört yüzde
+			for yy in 6:
+				var y := 4.5 + oh * (0.18 + 0.13 * yy)
+				var wdt := lerpf(ow * 0.85, ow * 0.6, (y - 4.5) / oh)
+				for f in 4:
+					var ang := f * 90.0 + 45.0
+					var dir := Vector3(sin(deg_to_rad(ang + 45.0)), 0, cos(deg_to_rad(ang + 45.0)))
+					K.vb(host, Vector3(wdt * 0.55, 0.5, 0.05), Vector3(dir.x * wdt * 0.5 * 0.74, y, oz + dir.z * wdt * 0.5 * 0.74), K.GRANITE.darkened(0.3), Vector3(0, ang + 45.0 + 90.0, 0))
 	# --- Yılanlı Sütun: üç yılanın sarılı gövdesi (bronz), üç baş, kaide çukuru ---
 	var yz: float = z["yilanli"]
-	K.ground_box(host, 3.4, 0.7, 3.4, 0, yz, K.STONE.darkened(0.1), "ashlar", 1.0)
-	var sh := maxf(8.0 * k + 3.0, 6.5)
-	K.sc(host, 0.62, sh, Vector3(0, 1.7 + sh * 0.5, yz), K.BRONZE, 10, 0.42, Vector3.ZERO, 1.0)
-	if lod == 0:
-		for i in 9:
-			var y2 := 1.9 + i * (sh - 0.6) / 9.0
-			var rr := lerpf(0.66, 0.46, float(i) / 9.0)
-			K.vb(host, Vector3(rr * 2.0 + 0.1, 0.12, rr * 2.0 + 0.1), Vector3(0, y2, yz), K.BRONZE.lightened(0.12), Vector3(0, i * 33.0, 0))
-		for hh in 3:
-			var a := TAU * hh / 3.0
-			Props.ball(host, 0.3, Vector3(cos(a) * 0.38, 1.7 + sh + 0.1, yz + sin(a) * 0.38), K.BRONZE.darkened(0.12), Vector3(1.2, 0.8, 1.2), 6)
+	if not govdesiz.has("yilanli_sutun"):
+		K.ground_box(host, 3.4, 0.7, 3.4, 0, yz, K.STONE.darkened(0.1), "ashlar", 1.0)
+		var sh := maxf(8.0 * k + 3.0, 6.5)
+		K.sc(host, 0.62, sh, Vector3(0, 1.7 + sh * 0.5, yz), K.BRONZE, 10, 0.42, Vector3.ZERO, 1.0)
+		if lod == 0:
+			for i in 9:
+				var y2 := 1.9 + i * (sh - 0.6) / 9.0
+				var rr := lerpf(0.66, 0.46, float(i) / 9.0)
+				K.vb(host, Vector3(rr * 2.0 + 0.1, 0.12, rr * 2.0 + 0.1), Vector3(0, y2, yz), K.BRONZE.lightened(0.12), Vector3(0, i * 33.0, 0))
+			for hh in 3:
+				var a := TAU * hh / 3.0
+				Props.ball(host, 0.3, Vector3(cos(a) * 0.38, 1.7 + sh + 0.1, yz + sin(a) * 0.38), K.BRONZE.darkened(0.12), Vector3(1.2, 0.8, 1.2), 6)
 	# --- Örme Dikilitaş (Konstantinos Porphyrogennetos): kaba taş, bronz levhaları sökülmüş ---
 	var mz: float = z["orme"]
-	var mw := maxf(3.4 * k + 1.2, 2.4)
-	var mh := 32.0 * k * 0.55 + 4.0
-	K.ground_box(host, mw + 1.4, 1.6, mw + 1.4, 0, mz, K.STONE.darkened(0.12), "ashlar", 1.0)
-	var ob := K.sc(host, mw * 0.5, mh, Vector3(0, 2.6 + mh * 0.5, mz), Color("a89472"), 4, mw * 0.4, Vector3(0, 45, 0), 1.0)
-	if lod == 0:
-		# sıra sıra taş dizisi ve bronz levha çivi delikleri (koyu noktalar)
-		for r in 14:
-			var yy2 := 2.8 + r * (mh - 0.4) / 14.0
-			K.vb(host, Vector3(mw * 0.95, 0.05, mw * 0.95), Vector3(0, yy2, mz), Color("8f7c5c"), Vector3(0, 45, 0))
-		for sp in 8:
-			var sy := 3.0 + rng.randf() * (mh - 1.0)
-			K.vb(host, Vector3(0.35, 0.28, 0.06), Vector3(rng.randf_range(-0.5, 0.5) * mw * 0.5, sy, mz + mw * 0.3), K.DARK.lightened(0.15), Vector3(0, 45, 0))
-		K.sc(host, 0.3, 0.8, Vector3(0, 2.6 + mh + 0.4, mz), K.GOLD.darkened(0.2), 4, 0.02, Vector3(0, 45, 0), 1.0)
+	if not govdesiz.has("orme_dikili"):
+		var mw := maxf(3.4 * k + 1.2, 2.4)
+		var mh := 32.0 * k * 0.55 + 4.0
+		K.ground_box(host, mw + 1.4, 1.6, mw + 1.4, 0, mz, K.STONE.darkened(0.12), "ashlar", 1.0)
+		var ob := K.sc(host, mw * 0.5, mh, Vector3(0, 2.6 + mh * 0.5, mz), Color("a89472"), 4, mw * 0.4, Vector3(0, 45, 0), 1.0)
+		if lod == 0:
+			# sıra sıra taş dizisi ve bronz levha çivi delikleri (koyu noktalar)
+			for r in 14:
+				var yy2 := 2.8 + r * (mh - 0.4) / 14.0
+				K.vb(host, Vector3(mw * 0.95, 0.05, mw * 0.95), Vector3(0, yy2, mz), Color("8f7c5c"), Vector3(0, 45, 0))
+			for sp in 8:
+				var sy := 3.0 + rng.randf() * (mh - 1.0)
+				K.vb(host, Vector3(0.35, 0.28, 0.06), Vector3(rng.randf_range(-0.5, 0.5) * mw * 0.5, sy, mz + mw * 0.3), K.DARK.lightened(0.15), Vector3(0, 45, 0))
+			K.sc(host, 0.3, 0.8, Vector3(0, 2.6 + mh + 0.4, mz), K.GOLD.darkened(0.2), 4, 0.02, Vector3(0, 45, 0), 1.0)
 	# --- birkaç yıkık sütun / kaide ---
 	for key in ["kolon1", "kolon2"]:
 		var cz2: float = z[key]

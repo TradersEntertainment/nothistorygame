@@ -1,0 +1,5 @@
+== 8y  (rc=0)
+GMODEL ozet eslenen=43 yuklenen=43 istenen=43 ornek=129 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,khora,pammakaristos,blakhernai_kilise,petra,kayikhane
+ISTBAGLAMA temizle bolge=gate8y sehir_oge=4 ordugah_oge=5
+YUKLEMEAUDIT_ADAY scene=chapter8y evre=acilis toplam_ms=55103 en_uzun_bosluk_ms=1244 kaynak=doku>avlu_gecit ilk_kare_ms=1129 bosalt_ms=-1
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
