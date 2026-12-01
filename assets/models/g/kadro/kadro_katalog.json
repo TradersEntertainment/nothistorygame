@@ -2365,6 +2365,84 @@
    "sol": true
   }
  },
+ "tolga_pijama": {
+  "dosya": "res://assets/models/g/kadro/tolga_pijama.glb",
+  "rol": "sivil",
+  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: light blue and white striped ",
+  "ucgen": 9237,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2177552,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 584,
+   "sol_kose": 571,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "tolga_fessiz": {
+  "dosya": "res://assets/models/g/kadro/tolga_fessiz.glb",
+  "rol": "sivil",
+  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: the same black 19th-century b",
+  "ucgen": 9276,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2131520,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 725,
+   "sol_kose": 762,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "tolga_kaftan": {
+  "dosya": "res://assets/models/g/kadro/tolga_kaftan.glb",
+  "rol": "sivil",
+  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: a long reddish-brown Ottoman ",
+  "ucgen": 9260,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2125132,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 818,
+   "sol_kose": 774,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",
