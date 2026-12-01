@@ -145,9 +145,11 @@ func _build_tent() -> void:
 		var a := TAU * k / 6.0 + 0.3
 		var lp := Vector3(sin(a) * 5.5, 3.6, cos(a) * 5.5)
 		Props.cyl(self, 0.01, 1.8, lp + Vector3(0, 0.9, 0), Color("3a3a3a"), Vector3.ZERO, 3)
-		Props.cyl(self, 0.16, 0.36, lp, Color("d8b040"), Vector3.ZERO, 8)
-		var glow := Props.ball(self, 0.13, lp, Color("ffc070"), Vector3.ONE, 8, 3.0)
-		glow.material_override = Props.mat(Color("ffc070"), 3.0, false, "", false)
+		# G26: asılı pirinç fener modeli (askı halkası zincirin ucunda); ışık aynı
+		if GModel.koy(self, "otag_ici_fener", lp - Vector3(0, 0.4, 0), rad_to_deg(a), {"uyum": "boy", "boy": 0.82, "kat": "metal", "gd": GD_OTAG}) == null:
+			Props.cyl(self, 0.16, 0.36, lp, Color("d8b040"), Vector3.ZERO, 8)
+			var glow := Props.ball(self, 0.13, lp, Color("ffc070"), Vector3.ONE, 8, 3.0)
+			glow.material_override = Props.mat(Color("ffc070"), 3.0, false, "", false)
 		var l := OmniLight3D.new()
 		l.position = lp
 		l.light_color = Color("ffb870")
@@ -168,7 +170,9 @@ func _build_floor() -> void:
 		Props.box(self, size, pos, r[3])
 		Props.box(self, size - Vector3(0.4, -0.004, 0.4), pos + Vector3(0, 0.003, 0), r[2])
 		Props.box(self, Vector3(size.x * 0.4, 0.028, size.z * 0.3), pos + Vector3(0, 0.006, 0), r[3])
-	# Minderler
+	# Minderler (G26: modeller varsa yerine yan duvarlarda sedirler; bkz. _esya)
+	if _esya():
+		return
 	for k in 6:
 		var x := -3.0 + k * 1.2
 		if absf(x) < 1.2:
@@ -178,21 +182,61 @@ func _build_floor() -> void:
 
 func _build_throne() -> void:
 	var t := THRONE
-	Props.solid(self, Vector3(4.2, 0.4, 2.0), t + Vector3(0, 0.2, -0.6), Color("6a3a24"))
-	Props.solid(self, Vector3(4.0, 0.3, 1.8), t + Vector3(0, 0.55, -0.6), Color("b3262d"))   # minder (Fatih üstünde durur)
-	Props.box(self, Vector3(4.0, 1.2, 0.4), t + Vector3(0, 1.1, -1.4), Color("8a1c24"))
-	for s in [-1, 1]:
-		Props.box(self, Vector3(0.9, 0.5, 0.9), t + Vector3(s * 1.2, 0.95, -0.9), Color("d8b040"))
+	var kursu := Props.solid(self, Vector3(4.2, 0.4, 2.0), t + Vector3(0, 0.2, -0.6), Color("6a3a24"))
+	var minder := Props.solid(self, Vector3(4.0, 0.3, 1.8), t + Vector3(0, 0.55, -0.6), Color("b3262d"))   # minder (Fatih üstünde durur)
+	# G26: oymalı taht modeli kürsünün üstünde, Fatih'in ayakları minderin hizasında (çarpışma kutuları aynı)
+	var taht := GModel.koy(self, "otag_ici_taht", t + Vector3(0, 0.0, -0.85), 180.0, {"on": "+x", "ayak": Vector2(3.0, 1.9), "boy": 1.9, "kat": "ahsap", "gd": GD_OTAG})
+	if taht != null:
+		minder.get_child(0).visible = false
+		kursu.get_child(0).visible = false
+	else:
+		Props.box(self, Vector3(4.0, 1.2, 0.4), t + Vector3(0, 1.1, -1.4), Color("8a1c24"))
+		for s in [-1, 1]:
+			Props.box(self, Vector3(0.9, 0.5, 0.9), t + Vector3(s * 1.2, 0.95, -0.9), Color("d8b040"))
 	# Arkada sancak ve tuğ
 	Props.box(self, Vector3(3.0, 3.0, 0.05), t + Vector3(0, 2.8, -1.9), Color("8a1c24"))
 	Props.ball(self, 0.5, t + Vector3(0, 3.0, -1.86), Color("d8b040"), Vector3(1, 1, 0.1), 10)
-	Props.cyl(self, 0.04, 3.4, t + Vector3(2.4, 1.7, -1.6), Color("5a4028"), Vector3.ZERO, 5)
-	Props.ball(self, 0.3, t + Vector3(2.4, 3.5, -1.6), Color("e8e0cc"), Vector3(1, 1.6, 1), 8)
-	# Katip masası
+	if GModel.koy(self, "ordugah_tug", t + Vector3(2.4, 0, -1.6), 0.0, {"uyum": "boy", "boy": 3.6, "kat": "kumas", "gd": GD_OTAG}) == null:
+		Props.cyl(self, 0.04, 3.4, t + Vector3(2.4, 1.7, -1.6), Color("5a4028"), Vector3.ZERO, 5)
+		Props.ball(self, 0.3, t + Vector3(2.4, 3.5, -1.6), Color("e8e0cc"), Vector3(1, 1.6, 1), 8)
+	# Katip masası (G26: rahle modeli; çarpışma aynı kutu)
 	var d := Vector3(-4.2, 0, -2.5)
-	Props.solid(self, Vector3(1.4, 0.5, 0.8), d + Vector3(0, 0.25, 0), Color("6a4a30"))
+	var km := Props.solid(self, Vector3(1.4, 0.5, 0.8), d + Vector3(0, 0.25, 0), Color("6a4a30"))
+	if GModel.koy(self, "otag_ici_rahle", d, 140.0, {"on": "+x", "uyum": "boy", "boy": 0.72, "kat": "ahsap", "gd": GD_OTAG}) != null:
+		km.get_child(0).visible = false
+		return
 	Props.box(self, Vector3(0.5, 0.02, 0.35), d + Vector3(0, 0.51, 0), Color("efe6cf"), Vector3(0, 10, 0))
 	Props.cyl(self, 0.05, 0.08, d + Vector3(0.4, 0.55, 0.1), Color("1a1a1e"), Vector3.ZERO, 6)
+
+
+## G26: otağın eşyası (G-model): yan duvarlarda sedirler, köşelerde mangal, hazine sandığı, kılıç askısı, ibrik-leğen,
+## harita sehpası, sofra. Oyuncu, iç oğlanı ve divan yolları (merkez |x| < 3,4) açık; her birinin görünmez çarpışma kutusu.
+## Dönen: kuruldu mu (bayrak kapalıysa bugünkü minderler).
+const GD_OTAG := false
+func _esya() -> bool:
+	if not GModel.acik() or not GModel.var_mi("otag_ici_sedir"):
+		return false
+	var liste := [
+		# [model, konum, yaw, hedef, kutu]
+		["otag_ici_sedir", Vector3(-7.75, 0, -3.2), -112.0, {"on": "+x", "ayak": Vector2(3.0, 1.1), "boy": 1.0}, Vector3(3.0, 0.9, 1.0)],
+		["otag_ici_sedir", Vector3(7.75, 0, -3.2), 112.0, {"on": "+x", "ayak": Vector2(3.0, 1.1), "boy": 1.0}, Vector3(3.0, 0.9, 1.0)],
+		["otag_ici_mangal", Vector3(-4.0, 0, 2.9), 0.0, {"uyum": "boy", "boy": 0.75}, Vector3(0.9, 0.75, 0.9)],
+		["otag_ici_hazine_sandigi", Vector3(5.6, 0, -5.4), 134.0, {"on": "-z", "uyum": "boy", "boy": 0.75}, Vector3(1.0, 0.75, 0.7)],
+		["otag_ici_kilic_askisi", Vector3(-5.5, 0, -5.6), -135.0, {"on": "+x", "uyum": "boy", "boy": 1.7}, Vector3(1.4, 1.7, 0.6)],
+		["otag_ici_ibrik_legen", Vector3(4.2, 0, 3.3), 30.0, {"uyum": "boy", "boy": 0.6}, Vector3(0.7, 0.6, 0.7)],
+		["otag_ici_harita_sehpasi", Vector3(-6.4, 0, 3.4), 20.0, {"uyum": "boy", "boy": 0.85}, Vector3(1.6, 0.85, 1.6)],
+		["otag_ici_sofra", Vector3(6.3, 0, 3.2), 0.0, {"uyum": "boy", "boy": 0.55}, Vector3(1.1, 0.55, 1.1)],
+	]
+	for e: Array in liste:
+		var hd: Dictionary = (e[3] as Dictionary).duplicate()
+		hd["gd"] = GD_OTAG
+		if GModel.koy(self, String(e[0]), e[1], float(e[2]), hd) == null:
+			continue
+		var bx: Vector3 = e[4]
+		var b := Props.solid(self, bx, (e[1] as Vector3) + Vector3(0, bx.y * 0.5, 0), Color.WHITE, Vector3(0, float(e[2]), 0))
+		b.get_child(0).visible = false
+		b.set_meta("no_climb", true)
+	return true
 
 
 func _build_people() -> void:

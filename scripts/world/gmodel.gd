@@ -521,13 +521,15 @@ static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef:
 	if m == null:
 		h.free()
 		return null
-	if bool(hd.get("gd", true)):
+	if bool(hd.get("gd", false)):
 		birlik(h, bool(hd.get("gece", false)))
 	return h
 
 
-## G26 (KARAR 8): GorselDil kuralı v2 dışı sahnelerde elle (otağ, Büro, Edirne, arşiv, lağım, 2026, eski ordugâh). v2
-## dünyasının içindeyse GorselDil kendisi uygular (çift geçiş yok). gece: ay ışığı tabanı (GorselDil.GECE payları).
+## G26 (KARAR 8): GorselDil kuralı v2 dışı sahnelerde elle (hedef["gd"] = true; otağ, Büro, Edirne, arşiv, lağım, 2026).
+## v2 dünyasının içindeyse GorselDil kendisi uygular (çift geçiş yok). Varsayılan kapalı: v2 dışı DIŞ mekânda (eski ordugâh)
+## kural modeli çevresindeki kurala girmemiş parçalardan koyu bırakıyor (güneş/ortam ayarı v2'nin; kare kanıtı
+## docs/_kanit_mekan26/kare/birlik_*). gece: ay ışığı tabanı (GorselDil.GECE payları).
 static func birlik(n: Node, gece_ := false) -> void:
 	if not _birlik or n == null:
 		return
@@ -548,11 +550,28 @@ static func birlik(n: Node, gece_ := false) -> void:
 ## (model tabanı örneğin y'sine oturur). Dönen: kurulan düğümler (boş: bayrak kapalı/model yok).
 static var _mm_ag := {}
 
-static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, golge := false, dis_hat := true, kat := "") -> Array:
+static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, golge := false, dis_hat := true, kat := "", hucre := 64.0) -> Array:
 	var out: Array = []
 	if xforms.is_empty() or not acik() or not var_mi(ad):
 		return out
-	for mesh: ArrayMesh in pismis_ag(ad, hedef, dis_hat):
+	# hücrelere böl: her hücre kendi kutusuyla görüş dışında atlanır ve kendi uzaklığına göre LOD seçer (tek dev MultiMesh
+	# kameranın yanında sayıldığı için binlerce örneğin hepsi tam ayrıntıda çiziliyordu)
+	var gruplar := {}
+	for xf: Transform3D in xforms:
+		var ck := Vector2i(floori(xf.origin.x / hucre), floori(xf.origin.z / hucre)) if hucre > 0.0 else Vector2i.ZERO
+		if not gruplar.has(ck):
+			gruplar[ck] = []
+		(gruplar[ck] as Array).append(xf)
+	var ags := pismis_ag(ad, hedef, dis_hat)
+	for ck: Vector2i in gruplar:
+		out.append_array(_coklu_tek(parent, ad, hedef, gruplar[ck], ags, golge, kat))
+	ornek_n += xforms.size()
+	return out
+
+
+static func _coklu_tek(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, ags: Array, golge: bool, kat: String) -> Array:
+	var out: Array = []
+	for mesh: Mesh in ags:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -574,10 +593,9 @@ static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, 
 			mi.set_meta("birlik_yok", true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
-		if bool(hedef.get("gd", true)):
+		if bool(hedef.get("gd", false)):
 			birlik(mi, bool(hedef.get("gece", false)))
 		out.append(mi)
-	ornek_n += xforms.size()
 	return out
 
 
@@ -595,9 +613,9 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 	for ei in sb.size():
 		var e: Dictionary = sb[ei]
 		var key := "%s|%s|%d|%.3f|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin]
-		var mesh: ArrayMesh = _mm_ag.get(key)
+		var mesh: Mesh = _mm_ag.get(key)
 		if mesh == null:
-			mesh = ArrayMesh.new()
+			var im := ImporterMesh.new()
 			var mxf: Transform3D = xf * (e["xf"] as Transform3D)
 			var src: Mesh = e["mesh"]
 			var mats: Array = e["mats"]
@@ -618,10 +636,11 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 						nn[i] = (nb * (ns as PackedVector3Array)[i]).normalized()
 					arr[Mesh.ARRAY_NORMAL] = nn
 				arr[Mesh.ARRAY_TANGENT] = null
-				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 				var m: Material = mats[si] if si < mats.size() else null
-				if m != null:
-					mesh.surface_set_material(si, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si))
+				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si) if m != null else null)
+			# ayrıntı düzeyleri (pişirme köşeleri yeniden kurduğu için içe aktarmanın LOD'ları kalmaz: yeniden üret)
+			im.generate_lods(25.0, 60.0, [])
+			mesh = im.get_mesh()
 			_mm_ag[key] = mesh
 		out.append(mesh)
 	return out

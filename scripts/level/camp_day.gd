@@ -803,7 +803,7 @@ func _build_archery() -> void:
 	for k in 2:
 		var t := a + Vector3(-1.8 + k * 3.6, 0, -5.0)
 		# G26: saman ok hedefi modeli (yüzü +z, atış çizgisine); çarpışma bugünkü dikmeler ve halka (görünmez)
-		var gm := GModel.koy(self, "ordugah_ok_hedefi", t + Vector3(0, 0, 0.1), 180.0, {"on": "+x", "boy": 2.75, "ayak": Vector2(2.3, 1.4), "kat": "bitki"})
+		var gm := GModel.koy(self, "ordugah_ok_hedefi", t + Vector3(0, 0, 0.1), 180.0, {"on": "+x", "boy": 2.75, "ayak": Vector2(2.4, 2.6), "kat": "bitki"})
 		for sx in [-0.45, 0.45]:
 			var dk := Props.cyl(self, 0.06, 2.2, t + Vector3(sx, 1.0, 0.15), Color("5a3a22"), Vector3(-12, 0, sx * 20.0), 5)
 			Props.make_solid(dk)

@@ -70,5 +70,48 @@ func _tam_boy() -> void:
 		if shots != "":
 			get_viewport().get_texture().get_image().save_jpg(shots.path_join("%s%s_%s.jpg" % [onek, bolum, it[0]]), 0.9)
 		print("M26KARE ad=%s%s_%s cizim=%d ucgen=%d goz=%s" % [onek, bolum, it[0], cz, tr, goz])
+	_dokum()
 	print("M26KARE_BITTI bolum=%s" % bolum)
 	_bitir("bak")
+
+
+## Görünür geometri dökümü (üçgen × örnek): G-model düğümleri model adına, ötekiler türüne göre (yalnız sayım)
+func _dokum() -> void:
+	var say := {}
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var mesh: Mesh = null
+		var adet := 1
+		if gi is MeshInstance3D:
+			mesh = (gi as MeshInstance3D).mesh
+		elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			mesh = mm.mesh
+			adet = mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+		if mesh == null:
+			continue
+		var t := 0
+		if mesh is ArrayMesh:
+			for si in mesh.get_surface_count():
+				var il: int = (mesh as ArrayMesh).surface_get_array_index_len(si)
+				t += (il if il > 0 else (mesh as ArrayMesh).surface_get_array_len(si)) / 3
+		else:
+			t = mesh.get_faces().size() / 3
+		var k := "diger"
+		var q: Node = gi
+		for i in 5:
+			if q == null:
+				break
+			if q.has_meta("gmodel"):
+				k = "gm:" + String(q.get_meta("gmodel"))
+				break
+			q = q.get_parent()
+		if k == "diger":
+			k = ("mm:" if gi is MultiMeshInstance3D else "mi:") + String(gi.name).left(14)
+		say[k] = int(say.get(k, 0)) + t * adet
+	var ks := say.keys()
+	ks.sort_custom(func(a, b) -> bool: return int(say[a]) > int(say[b]))
+	for i in mini(25, ks.size()):
+		print("M26DOKUM %s ucgen=%d" % [ks[i], say[ks[i]]])
