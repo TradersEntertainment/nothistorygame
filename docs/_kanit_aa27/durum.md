@@ -1,0 +1,27 @@
+# G27 durum: SÜRÜYOR
+
+## İş bölümü (aynı dalda iki oturum çalışıyor; çakışmasın diye)
+- Oturum `…RAjzxN45…` (bu satırı yazan): Faz 0'ın ilk iki işi (boy/en, silahların parmakla kavranması) ve eşya–el
+  maddeleri: kalkanın içinden geçen kol (4), T-poz okçu (6), eşyaların ele bağlanması (kalkan, yay, kılıç, mızrak, meşale,
+  balta; sırtında kalkanı olan sipahi), Büro eşyaları (bayrak, elma, kitap, tüy kalem, kürek), Bölüm 17 havadaki kare.
+- Oturum `…RAjzxK6P…`: sahne başına ya hep ya hiç (a8c6d7d2). Öbür maddeleri (gece dolgu ışığı, oturma/diz çökme gömülmesi,
+  pelerin/etek, yatma pozu, çekiç kolu, baş göçmesi, renk/yüz çeşidi, kontur, Büro dinlenme pozu) üstlenen oturum burada
+  adını yazsın; yazılmamışsa bu oturum sırayla devam eder.
+
+## Faz 0
+1. Boy ve en — YAPILDI (`g_deri.gd` `model_olcu`, `_kur`, `_en_uygula`, `_omuz_genislet`):
+   - Boy: şapkasız kafa tepesi (92 model ölçüldü: Tripo modelleri en üst nokta 1 birim; şapkasızlarda tepe/Head 1,19–1,23,
+     şapkalıda börk 1,39, kavuk 1,37, fes 1,25; şapkalıda tepe = Head × 1,215, çocuk 1,28) = bebeğin kafa tepesi
+     (baş pivotu + 0,212). Çocuk ve kısa adlıda bebeğin kendi baş pivotu (aynı kural).
+   - En: Hip'ten yukarı gövde ve kollar ağda yatayda (etekle aynı tek geçiş ve önbellek `_etek_ag`); omuz eklemi gövdeyle
+     dışa (poz konumu; IK omuz noktası güncel). Baş ve bacak değişmez. Çarpan: yetişkin erkek 1,15, kadın/çocuk 1,08.
+   - Kareler: `kare/faz0/olcek_*` (önce: `GDERI_OLCEK0=1`).
+2. Silahların kavranması — YAPILDI, kareler alınıyor (`scripts/npc/kavrama.gd`, `g_deri.gd` `_kavrama`):
+   - Parmak kemikleri `_yazilan` dışında; rahat el `_kur`'da bir kez; güç tutuşu açıları kabza yarıçapından (parmak
+     silindire eklem eklem sarılır), başparmak karşıt; tutuş değişince bir kez yazılır.
+   - El kabzaya gider (KARAR 1): avuç ortası (L_|R_Avuc) kabza yüzeyinde, boğum hattı kabza ekseninde, parmak yönü ön
+     kolun izdüşümü. Uzun sapta (mızrak, haç, değnek) dirsek bükük rahat tutuş noktası, dirsek geride.
+   - Kalibrasyon tablosu `Kavrama.TABLO` (eşyanın kendi uzayında; oyun boyu ve gerçek boy ayrı sütun).
+   - Yay, balta, meşale bebekte ön kola koşut: modelde dinlenmede üst ucu öne yatar (görsel; eşya pivotta).
+   - Sipahi (sırtında kendi kalkanı): eldeki bebek kalkanı gizlenir.
+   - Kareler: `kare/faz0/kavrama/*` (8 asker türü × dur/yürü/koş/dövüş; tam boy + el dört açı).
