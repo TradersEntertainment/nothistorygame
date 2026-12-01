@@ -1406,6 +1406,7 @@ func _son() -> void:
 		skel.set_bone_pose_position(_hip_i, _hip_rest_p)
 	_hip_rest = w >= 1.0
 	_kilit = [Vector3.INF, Vector3.INF]
+	_kalk_son = 0.0
 	if cokus > 0.02:
 		_zemin_tut(y_ek * w)
 	_guncelle()
@@ -1415,6 +1416,7 @@ func _son() -> void:
 ## kalça farkı kadar inince diz ve kalça yere giriyordu. Yazımdan sonra dizlerin (yarıçap DIZ_R), ayak tabanlarının ve
 ## kalçanın (KALCA_R) en alçağı kişinin zemininin altındaysa model o kadar kalkar (en çok inişin kendisi kadar).
 const DIZ_R := 0.05
+var _kalk_son := 0.0
 const KALCA_R := 0.1
 
 func _zemin_tut(inis: float) -> void:
@@ -1431,6 +1433,7 @@ func _zemin_tut(inis: float) -> void:
 	var acik := zemin - en
 	if acik > 0.0:
 		var kalk := minf(acik, absf(inis) + 0.02)
+		_kalk_son = kalk
 		model.position.y += kalk
 		rig.head.position.y += kalk
 
@@ -1457,6 +1460,11 @@ const KAVRAMA_UC := 0.01
 
 func _kavrama_denetle() -> void:
 	if _seyrek != 1 or not kisi.is_visible_in_tree():
+		return
+	# Ölçülmez: katman karışımında (animasyonla yarı yarıya), zemin denetimi modeli kaldırdıysa (el IK'dan sonra kayar),
+	# yığılan/düşen/yatan kişide (Yığılma, ölüm: kollar düşüş fiziğinde)
+	if _w2 < 1.0 or _kalk_son > 0.0 or kisi.has_meta("yigilma") or absf(rig.body.rotation.x) > 0.6 or absf(rig.body.rotation.z) > 0.6 \
+			or absf(kisi.rotation.x) > 0.3 or absf(kisi.rotation.z) > 0.3 or (kisi.get_parent() is Duelist and kisi.get_parent().get("state") in [Duelist.St.DEAD, Duelist.St.DOWN]):
 		return
 	var gx := skel.global_transform
 	for z: Dictionary in _zincir:
@@ -1626,6 +1634,11 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 	if e.is_empty() or not is_instance_valid(e[1]):
 		return []
 	var node: Node3D = e[1]
+	if not el.is_ancestor_of(node):
+		# Eşya elden düştü (Duelist.drop_weapons): el bırakır, parmaklar açılır
+		if z.get("kv_poz", "") != "rahat":
+			_rahat(z)
+		return []
 	if e[0] == "shield" and ad in KALKAN_SIRT:
 		node.visible = false
 		z["kv_n"] = -1

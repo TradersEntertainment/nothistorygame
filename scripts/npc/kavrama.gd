@@ -34,6 +34,8 @@ const TABLO := {
 	"spear": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 1.1, "r": 0.024, "sec": "ideal", "boy": 2.7, "gercek": 2.5},
 	# Kılıç (Blades.kilij: kabza -0,10..0,06, balçak 0,07; silah_kilic modeli: kabza -0,10..-0,02, balçak 0,036)
 	"sword": {"tur": "guc", "eksen": Vector3.UP, "a": -0.065, "b": -0.045, "r": 0.021, "sec": "yakin", "boy": 0.95, "gercek": 0.9},
+	# Bizans kılıcı (Blades.spathion: kabza -0,095..0,055, balçak 0,07; silah_spathion: kabza -0,05..0,0, balçak 0,054)
+	"spathion": {"tur": "guc", "eksen": Vector3.UP, "a": -0.035, "b": -0.01, "r": 0.02, "sec": "yakin", "boy": 1.0, "gercek": 0.9},
 	# Balta (Soldier.equip): sap -0,15..0,75, baş üstte
 	"axe": {"tur": "guc", "eksen": Vector3.UP, "a": -0.08, "b": 0.12, "r": 0.025, "sec": "yakin", "egim": 0.9, "boy": 0.9, "gercek": 0.8},
 	# Meşale (Soldier.equip): sap -0,145..0,805, sargı üstte
@@ -262,11 +264,13 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 	for c in el.get_children():
 		if c == wr or not c is Node3D or not (c as Node3D).visible or c.has_meta("not_held") or gizli.has(c):
 			continue
+		# esya_kok: eşyanın asıl düğümü (Duelist: bağlama düğümünün altındaki Blades kılıcı; düşerken o taşınır)
+		var kok: Node3D = c.get_meta("esya_kok", c) if is_instance_valid(c.get_meta("esya_kok", c)) else c
 		if rig != null and c == rig.arm_shield:
-			return ["shield", c]
+			return ["shield", kok]
 		var t := str(c.get_meta("esya_tur", ""))
 		if TABLO.has(t):
-			return [t, c]
+			return [t, kok]
 	return []
 
 
@@ -280,6 +284,7 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 ## Model yok ya da kötü (rapor: "model iste"): mızrak (Tripo mızrağı kısa, kalın ve kendi uzayında çapraz yatık).
 const MODEL := {
 	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
+	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.18, "boy": 1.0},
 	"bow": {"glb": "res://assets/models/g/silah/silah_yay.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(0, -1, 0), "merkez": true, "boy": 0.95},
 	"axe": {"glb": "res://assets/models/g/esya/esya_balta.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.16, "boy": 0.95},
 	"torch": {"glb": "res://assets/models/g/esya/esya_mesale.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.15, "boy": 1.02},
