@@ -1409,7 +1409,8 @@ func _el_hazirla() -> void:
 		if z["tur"] != "kol":
 			continue
 		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
-		var izin := bool(pm.get("sag" if y == "R_" else "sol", true))
+		# GDERI_KAVRAMA0: önce kareleri (G25b: parmaksız el, eski tutuş)
+		var izin := bool(pm.get("sag" if y == "R_" else "sol", true)) and not OS.has_environment("GDERI_KAVRAMA0")
 		z["kv_b"] = Kavrama.el_bilgi(skel, ad, y) if izin else {}
 		z["kv_poz"] = ""
 		_rahat(z)

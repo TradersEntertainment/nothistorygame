@@ -71,7 +71,7 @@ const TIP := {
 	"osm_yeniceri": ["asker_yeniceri"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
 	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
 	# Model yok: rapordaki "model iste" listesi
-	"osm_vezir": ["vezir"], "osm_ulema": [], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": [], "osm_kalpak": [], "biz_saray": [],
+	"osm_vezir": ["vezir"], "osm_ulema": [], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"], "osm_kalpak": [], "biz_saray": [],
 	"latin_kaptan": [], "kukuletali": ["kukuletali"], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
 	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [], "latin_halk": [], "osm_esir": [], "hikmet_genc": [],
 	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
@@ -104,7 +104,20 @@ const PERSON_SAPKA := {
 	"helm": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "priest": ["biz_papaz"],
 }
 ## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
-const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu"]
+const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk"]
+## G27 (G25b görsel denetimi 5, 9, 12, 14): sahibinin yeniden ürettiği modeller. Eskisi kullanılmaz; yenisi pakette
+## yoksa kişi eski bebekte kalır ("model bekleniyor"): rehber (kimlik değiştirmişti), 12 yaşındaki Mehmed (yetişkin
+## boyunda ve sivri kürklü başlıklı), azap (çizgi film çocuğu gibi). 31o'daki "Noel Baba başlıklı" çocuk: osm_cocuk
+## tipi (chapter31o.gd).
+const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2"}
+
+
+## Yeniden üretilen modelin yenisi (yoksa "")
+static func guncel(ad: String) -> String:
+	if not YENISI.has(ad):
+		return ad
+	var y := str(YENISI[ad])
+	return y if var_mi(y) else ""
 
 static var _katalog: Dictionary = {}
 
@@ -124,6 +137,10 @@ static func var_mi(ad: String) -> bool:
 ## Kişinin modeli ("" yok), gerekçesi ve figüran mı (figürana kod tarafında ton çeşidi verilir): [ad, neden, figuran]
 static func coz(n: Node3D) -> Array:
 	var c := _coz(n)
+	if YENISI.has(str(c[0])):
+		var y := guncel(str(c[0]))
+		c[1] = "%s → %s" % [c[1], y if y != "" else str(YENISI[c[0]]) + " model bekleniyor"]
+		c[0] = y
 	var p: Dictionary = n.get("gderi_p") if n is Person and n.get("gderi_p") is Dictionary else {}
 	if bool(p.get("child", false)) and str(c[0]) != "" and not str(c[0]) in COCUK_MODEL:
 		return ["", "child (%s)" % c[1], false]
@@ -255,8 +272,9 @@ static func tohum(n: Node3D) -> int:
 static func _sec(n: Node3D, adaylar: Array) -> String:
 	var var_olan: Array = []
 	for a in adaylar:
-		if var_mi(str(a)):
-			var_olan.append(str(a))
+		var g := guncel(str(a))
+		if var_mi(g):
+			var_olan.append(g)
 	if var_olan.is_empty():
 		return ""
 	return var_olan[tohum(n) % var_olan.size()]
