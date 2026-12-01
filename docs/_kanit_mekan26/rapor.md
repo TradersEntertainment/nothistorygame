@@ -211,7 +211,15 @@ düştü (çok parçalı kutu eşyalar tek modelle değişti), üçgen arttı.
 - **v2 ordugâhı ve gece ordugâhı (Bölüm 4)** için kod yolu (oba çadırları, tek çadırlar) testlerde koştu ama ayrı göz
   karesi alınmadı (yazılımla çizimde v2 bölümü başına 20–40 dk); Bölüm 4 gece kampı `Night.tent`/`Scenery.camp` ile aynı
   kancalardan geçer.
-- **Karakter modelleriyle aynı kare** (`--gderi=1`): §3'te.
+- **Karakter modelleriyle aynı kare** (`GDERI=1`, `kare/gderi/`, 10 kare): modelli adlı kişiler Theodoros ve Nihat (10a),
+  Saniye (3), Urban (34o, 9), Zağanos (21o), Lütfi ve topçubaşı (9), yeniçeriler. Mekân modelleri karakter modelleriyle
+  aynı ölçek ve dış hat dilinde okunuyor. Görülen: Bölüm 12'de Fatih ve vezirler henüz eski bebekte (G25 kapsamı), Bölüm 3'te
+  bekleme salonunda eski bebeklerle model karışık; Bölüm 21o girişi model kandilleriyle bile çok karanlık.
+- **Yükleme bütçesi (KARAR 14)** küçük iç mekânlarda (5, 10a, 12, 34o) hâlâ aşılıyor (+0,15–0,35 sn mutlak), §4.
+- **İzin listesi dışı iki dosya:** `scripts/world/ist/ordugah_oba.gd` ve `ordugah_cadir.gd` (v2 ordugâhının çadır görünüş
+  kancaları; ordugâh görünüşü kapsamında sayıldı, kişi/asker satırlarına dokunulmadı).
+- **GMSONDA** yeni anıt modelleri (`*2`) için `dokulu=0` yazıyor: sonda eski adlarla doku arıyor, görünüşte doku var
+  (`kare/anit/`); sonda aracına dokunulmadı.
 - **ZFIGHT** modele kör (yalnız kutu yüzleri); model yüzleri için göz kontrolü kareleri `kare/ordugah`, `kare/ic`.
 - **ISTBOS** başsız koşmuyor (pencereli gezi); ölçülmedi.
 

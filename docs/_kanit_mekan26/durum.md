@@ -1,4 +1,4 @@
-# G26 durum: SÜRÜYOR
+# G26 durum: BİTTİ
 
 Dal `wip/mekan26`, taban `wip/ist2-birlesik` = 023dfbc4.
 
@@ -20,3 +20,8 @@ Dal `wip/mekan26`, taban `wip/ist2-birlesik` = 023dfbc4.
 - `wip/gsur-paket` birleştirildi (11 model içe aktarıldı ve ölçüldü).
 - G24 anıtları: bukoleon2, tekfur2, kopru2, polyeuktos2, aya_irini2 eşlendi (`kare/anit/`).
 - Sur pilotu (KARAR 1) Mesoteikhion kesiminde, `GMODEL_SUR=1` ile: dış sur perdesi `sur_dis_sur_dilim2` (dilim sayısı yuvarlanır, yalnız x ±%15), dış/iç kuleler model kabuğu; çarpışma kaynakta aynı. Kareler `kare/sur_pilot/` (sol önce, sağ pilot). Kabul düzeyinde değil (iki üslup, havada kalan kule ayrıntıları): şehre yayılmadı, varsayılan kapalı.
+
+## Faz D: TAMAM
+- Tüm bölümler ×2 (459 PASS ×2), mekân bölümleri ×2 (22/22 ×2), sözleşme altılısı birebir, CITYCHECK/STREET/WALK/FLIGHT/MAP/MENU PASS; ayrıntı `rapor.md` §3.
+- Yükleme önce/sonra/sonra2 (önden iş parçacıklı model yükleme eklendi), başarım tablosu `rapor.md` §4; küçük iç mekânlarda bütçe aşımı açıkça yazıldı.
+- Karakter modelleriyle kareler `kare/gderi/` (10 kare). ISTBOS ölçülmedi (başsız koşmuyor); `docs/PERF.md` dokunulmadı.
