@@ -1522,7 +1522,8 @@ func _kavrama_denetle() -> void:
 		var d_av: float = absf(eks.call(av) - r - Kavrama.AVUC_YARI)
 		var d_uc := 0.0
 		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
-		for p in ["Index", "Middle", "Ring", "Pinky"]:
+		var ke: Array = z.get("kv_e", [])
+		for p in ([] if (not ke.is_empty() and str(ke[0]) == "duz") else ["Index", "Middle", "Ring", "Pinky"]):
 			var i := skel.find_bone(y + p + "4")
 			if i >= 0:
 				d_uc = maxf(d_uc, absf(eks.call(gx * skel.get_bone_global_pose(i).origin) - r - Kavrama.PARMAK_YARI))
@@ -1708,6 +1709,27 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 	if t["tur"] == "kalkan":
 		P = xf * (t["nokta"] as Vector3)
 		n_ist = (xf.basis * Vector3.BACK).normalized()
+	elif t["tur"] == "duz":
+		# Eşyanın dünya kutusunun altının ortası; avuç yukarı; boğum hattı ön kola dik ve yatay
+		var kutu := AABB()
+		var ilk := true
+		for c in node.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			if mi.is_visible_in_tree() and mi.mesh:
+				var wa: AABB = mi.global_transform * mi.get_aabb()
+				kutu = wa if ilk else kutu.merge(wa)
+				ilk = false
+		if ilk:
+			return []
+		# Dönen/çapraz eşyada kutunun altı boşlukta kalabilir: ortadan en çok 4 cm aşağısı
+		var alt := kutu.get_center() - Vector3(0, minf(kutu.size.y * 0.5, 0.04), 0)
+		var yuk := (skel_inv.basis * Vector3.UP).normalized()
+		P = skel_inv * alt + yuk * r_s          # silindir merkezi kutunun altının r üstünde: avuç tam altta
+		A = fd.cross(yuk)
+		if A.length() < 0.1:
+			A = (skel_inv.basis * Vector3.RIGHT).normalized()
+		A = A.normalized()
+		n_ist = yuk
 	else:
 		var o: Vector3 = t.get("o", Vector3.ZERO)
 		var pa := xf * (o + ek * float(t["a"]))
