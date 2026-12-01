@@ -52,6 +52,8 @@ const TABLO := {
 	"fanari": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 0.8, "r": 0.02, "sec": "ideal", "boy": 2.3, "gercek": 2.2},
 	# Kalkan (Rig.arm_shield bağlama düğümü; yerel Y önkol boyunca dirseğe, +Z kalkanın yüzü): tutamak kalkanın arka
 	# yüzünde, merkezden ele doğru; yatay (yerel X), avuç kalkana bakar
+	# İş aletleri (Items.tool_model: kök avucun ortası, +Z sap yönü elden işe, -Y vuran ağız)
+	"arac": {"tur": "guc", "eksen": Vector3(0, 0, 1), "a": -0.01, "b": 0.01, "r": 0.017, "sec": "yakin", "boy": 0.4, "gercek": 0.4},
 	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
 }
 
@@ -271,6 +273,9 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 		var t := str(c.get_meta("esya_tur", ""))
 		if TABLO.has(t):
 			return [t, kok]
+		# İş aletleri (Items.attach_tool; kök avucun ortası, +Z sap elden işe): tek elle güç tutuşu
+		if str(c.get_meta("tool_kind", "")) in ARAC and str(c.get_meta("tool_mode", "")) != "two":
+			return ["arac", c]
 	return []
 
 
@@ -282,6 +287,10 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 ## +Y ekseninde modelin dip ucunun yeri, m), boy (oyun boyu, m). Kalkan: yüz normali, yukarı ve çap.
 ## Pişmiş kalabalıkta model doku rengi köşe rengine örneklenir (KARAR 3b; Crowd köşe rengini çarpar).
 ## Model yok ya da kötü (rapor: "model iste"): mızrak (Tripo mızrağı kısa, kalın ve kendi uzayında çapraz yatık).
+## Tek elle güç tutuşuyla tutulan iş aletleri ve modelleri (ip: tutuş noktası, dipten boyun bu kesri)
+const ARAC := {"hammer": ["esya_cekic", 0.2], "mallet": ["esya_tokmak", 0.25], "axe": ["esya_balta", 0.15],
+	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
+	"chisel": ["", 0.0]}
 const MODEL := {
 	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
 	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.18, "boy": 1.0},
@@ -296,10 +305,11 @@ static var _ps: Dictionary = {}
 
 
 ## Modelin kalibrasyonu (GLB başına bir kez): [merkez, ana eksen (uç yönünde), yan, uzunluk, dip noktası]
-static func _kalibre(anahtar: String, n: Node3D) -> Dictionary:
+static var MODEL_ARAC: Dictionary = {}
+
+static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 	if _kal.has(anahtar):
 		return _kal[anahtar]
-	var t: Dictionary = MODEL[anahtar]
 	var pts := PackedVector3Array()
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
@@ -318,7 +328,19 @@ static func _kalibre(anahtar: String, n: Node3D) -> Dictionary:
 		for p in pts:
 			lo = lo.min(p)
 			hi = hi.max(p)
-		o = {"merkez": (lo + hi) * 0.5, "boy": maxf(hi.y - lo.y, hi.z - lo.z)}
+		var mz := (lo + hi) * 0.5
+		var on: Vector3 = t["on"]
+		var boy := maxf(hi.y - lo.y, hi.z - lo.z)
+		# Kavisli kalkan: ortasındaki ön yüz (merkez çevresinde, yüz normali boyunca en öndeki köşe; arkadaki kayış/tutamak
+		# yüzünden arka yüz değil)
+		var on_y := -1e9
+		for p in pts:
+			var d := p - mz
+			if (d - on * d.dot(on)).length() < 0.12 * boy:
+				on_y = maxf(on_y, p.dot(on))
+		if on_y < -1e8:
+			on_y = hi.dot(on)
+		o = {"merkez": mz, "boy": boy, "on_nokta": mz - on * mz.dot(on) + on * on_y}
 	else:
 		# Ana bileşen: kovaryansın güç yinelemesi
 		var cx := Vector3.ZERO
@@ -330,11 +352,30 @@ static func _kalibre(anahtar: String, n: Node3D) -> Dictionary:
 			cy += d * d.y
 			cz += d * d.z
 		var b := Basis(cx, cy, cz)
-		var e: Vector3 = (t["uc"] as Vector3).normalized()
+		var ip: Vector3 = (t["uc"] as Vector3).normalized() if t.has("uc") else Vector3(0.577, 0.577, 0.577)
+		var e: Vector3 = ip
 		for i in 30:
 			e = (b * e).normalized()
-		if e.dot(t["uc"]) < 0.0:
+		if t.has("uc") and e.dot(t["uc"]) < 0.0:
 			e = -e
+		if not t.has("uc"):
+			# Baş (alet ağzı) yanı: eksenden en uzağa taşan köşenin bulunduğu yarı; ağız yönü baş köşelerinin eksen dışı ortalaması
+			var en_r := 0.0
+			var en_s := 1.0
+			for p in pts:
+				var d := p - m
+				var rr := (d - e * d.dot(e)).length()
+				if rr > en_r:
+					en_r = rr
+					en_s = signf(d.dot(e))
+			if en_s < 0.0:
+				e = -e
+			var yv := Vector3.ZERO
+			for p in pts:
+				var d := p - m
+				if d.dot(e) > 0.0:
+					yv += d - e * d.dot(e)
+			t["yan"] = yv.normalized() if yv.length() > 0.0001 else e.cross(Vector3.UP).normalized()
 		var lo := 1e9
 		var hi := -1e9
 		for p in pts:
@@ -350,9 +391,21 @@ static func _kalibre(anahtar: String, n: Node3D) -> Dictionary:
 
 ## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
 static func model_tak(node: Node3D, anahtar: String) -> Node3D:
-	if not MODEL.has(anahtar) or node.has_meta("gderi_silah"):
+	if node.has_meta("gderi_silah"):
 		return null
-	var t: Dictionary = MODEL[anahtar]
+	var t: Dictionary
+	if anahtar == "arac":
+		var tk := str(node.get_meta("tool_kind", ""))
+		var ar: Array = ARAC.get(tk, ["", 0.0])
+		if str(ar[0]) == "":
+			return null
+		anahtar = "arac_" + tk
+		t = {"glb": "res://assets/models/g/esya/%s.glb" % ar[0], "arac": true, "tutus": ar[1], "len": float(node.get_meta("len", 0.4))}
+		MODEL_ARAC[anahtar] = t
+	elif MODEL.has(anahtar):
+		t = MODEL[anahtar]
+	else:
+		return null
 	var ps: PackedScene = _ps.get(t["glb"])
 	if ps == null:
 		if not ResourceLoader.exists(t["glb"]):
@@ -367,14 +420,26 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	var w := ps.instantiate() as Node3D
 	w.name = "GDeriSilah"
 	node.add_child(w)
-	var k := _kalibre(anahtar, w)
-	if t.get("kalkan", false):
+	var k := _kalibre(anahtar, w, t)
+	if t.get("arac", false):
+		# Ana eksen → +Z (elden işe), ağzın yanı → -Y; tutuş noktası köke; tutuştan uca "len"
+		var e: Vector3 = k["eksen"]
+		var yan: Vector3 = k["yan"]
+		var src := Basis(yan.cross(e) * -1.0, -yan, e)
+		var bas := src.inverse()
+		var boy: float = k["boy"]
+		var g: float = t["tutus"]
+		bas = bas.scaled(Vector3.ONE * (float(t["len"]) / maxf(boy * (1.0 - g), 0.01)))
+		var tp: Vector3 = (k["dip"] as Vector3) + e * boy * g
+		w.transform = Transform3D(bas, -(bas * tp))
+	elif t.get("kalkan", false):
 		# Yüz normali yerel +Z (Rig.arm_shield), yukarı +Y; çap oyun boyu
 		var on: Vector3 = t["on"]
 		var bas := Basis(on.cross(Vector3.UP) * -1.0, Vector3.UP, on)
 		var s: float = float(t["cap"]) / float(k["boy"])
 		w.transform = Transform3D(bas.inverse().scaled(Vector3.ONE * s), Vector3.ZERO)
-		w.position = -(w.transform.basis * (k["merkez"] as Vector3))
+		# Ortadaki ön yüz yordamsal kalkanın ön yüzünün önüne (yerel z +0,055; kavisli kalkanda parmak uçları tahtadan taşmasın): tutamak (TABLO) arka yüzün gerisinde
+		w.position = -(w.transform.basis * (k["on_nokta"] as Vector3)) + Vector3(0, 0, 0.055)
 	else:
 		var e: Vector3 = k["eksen"]
 		var yan: Vector3 = k["yan"]
