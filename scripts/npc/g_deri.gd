@@ -1409,6 +1409,8 @@ func _son() -> void:
 						pole = kv[2]
 			if not esya and el.has_meta("hand"):
 				var ie := _iki_el(z, el, skel_inv)
+				if ie.is_empty() and kisi.get("_carried") != null:
+					ie = _kucak(z, el, skel_inv, hdf)
 				if not ie.is_empty():
 					esya = true
 					hdf = ie[0]
@@ -1571,8 +1573,7 @@ func kavrama_olc(z: Dictionary, gx: Transform3D) -> Array:
 	var d_av: float = absf(eks.call(av) - r - Kavrama.AVUC_YARI)
 	var d_uc := 0.0
 	var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
-	var ke: Array = z.get("kv_e", [])
-	for p in ([] if (not ke.is_empty() and str(ke[0]) == "duz") else ["Index", "Middle", "Ring", "Pinky"]):
+	for p in ([] if str(z.get("kv_tur", "")) == "duz" else ["Index", "Middle", "Ring", "Pinky"]):
 		var i := skel.find_bone(y + p + "4")
 		if i >= 0:
 			d_uc = maxf(d_uc, absf(eks.call(gx * skel.get_bone_global_pose(i).origin) - r - Kavrama.PARMAK_YARI))
@@ -1580,8 +1581,7 @@ func kavrama_olc(z: Dictionary, gx: Transform3D) -> Array:
 
 
 func _kavrama_satir(z: Dictionary, d_av: float, d_uc: float) -> void:
-	var e: Array = z.get("kv_e", [])
-	var tur := str(e[0]) if not e.is_empty() else "iki_el"
+	var tur := str(z.get("kv_tur", "iki_el"))
 	var k := "kv|%s|%s|%s" % [tur, z["yan"], str(kisi.get_path()).get_file()]
 	if _denetim_bildi.has(k):
 		return
@@ -1739,6 +1739,7 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		z["kv_n"] = -1
 		return []
 	var t: Dictionary = Kavrama.TABLO[e[0]]
+	z["kv_tur"] = str(e[0])
 	# Hedef 3: eşyanın gerçek modeli (yordamsal ağ gizlenir, model aynı düğümün çocuğu)
 	if not node.has_meta("gderi_silah") and not OS.has_environment("GDERI_KAVRAMA0"):
 		var mk := str(e[0])
@@ -1846,9 +1847,64 @@ func _iki_el(z: Dictionary, el: Node3D, skel_inv: Transform3D) -> Array:
 		var arm: Node3D = z["piv"][0]
 		Pw = Items._grip2_point(tn, arm.global_position)
 	var olc := skel.global_transform.basis.get_scale().x
+	z["kv_tur"] = "iki_el"
 	var A := (skel_inv.basis * tn.global_basis.z).normalized()
 	var fd := (skel_inv.basis * (el.global_basis * Vector3.DOWN)).normalized()
 	return _kavra_son(z, b, skel_inv * Pw, A, fd, IKI_EL_R / olc, olc, Vector3.ZERO, Vector3.ZERO)
+
+
+## G27 Faz C KUCAK TUTUŞU (Hedef 2: çuval, sepet, sandık, fıçı, toprak sepeti): Person.carry yükü gövdenin önünde
+## (bebeğin pivotunda; KARAR 1), kollar yanlarından sarar. Model eli yükün kendi yanında: avuç içe (yükün ortasına), boğum
+## hattı dikey, parmaklar ön kol yönünde yüzeyi izler. Yüzey, yükün o yanına teğet dikey silindir: yuvarlak yükte (sepet,
+## toprak sepeti, çuval) yükün yarıçapı, düz yanlıda (sandık, yan yatık fıçı) büyük yarıçap (parmaklar hafif kıvrık,
+## yüzeye girmez). Yükseklik bebeğin avucundan, yükün yanının orta bölgesine sınırlı. Omuz yükü (kalas) ve iki elin
+## arasında taşınan sini (Person "between_hands") bebeğin avucunda kalır.
+const KUCAK_R := {"basket": 0.21, "earth": 0.24, "sack": 0.2, "crate": 0.5, "barrel": 0.5}
+
+func _kucak(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vector3) -> Array:
+	var b: Dictionary = z.get("kv_b", {})
+	var c = kisi.get("_carried")
+	if b.is_empty() or c == null or not is_instance_valid(c) or (c as Node3D).has_meta("between_hands") or kisi.has_meta("shoulder_load") \
+			or rig.activity != "carry" or hdf_bebek == Vector3.INF:
+		return []
+	var yuk := c as Node3D
+	var kutu := AABB()
+	var ilk := true
+	var yan := rig.body.global_basis.x.normalized()
+	var ileri := rig.body.global_basis.z.normalized()
+	var mer := yuk.global_position
+	# Yükün yanı: köşeleri gövdenin yan eksenine izdüşür (dönük kutuda dünya kutusu yanıltır)
+	var e_yan := 0.0
+	for m in yuk.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var a := mi.get_aabb()
+		for i in 8:
+			var k: Vector3 = mi.global_transform * a.get_endpoint(i)
+			e_yan = maxf(e_yan, absf((k - mer).dot(yan)))
+			kutu = AABB(k, Vector3.ZERO) if ilk else kutu.expand(k)
+			ilk = false
+	if ilk or e_yan < 0.05:
+		return []
+	var gx := skel.global_transform
+	var olc := gx.basis.get_scale().x
+	var el_w := gx * hdf_bebek
+	var isr := signf((el_w - mer).dot(yan))
+	if isr == 0.0:
+		isr = 1.0 if z["yan"] == "l" else -1.0
+	var r := float(KUCAK_R.get(str(yuk.get_meta("yuk_tur", "")), 0.3))
+	# Yanın orta bölgesi (üst ve alt kenardan uzak); ön–arka: yükün ortası ile bebeğin avucu arasında
+	var y := clampf(el_w.y, kutu.position.y + kutu.size.y * 0.3, kutu.end.y - kutu.size.y * 0.3)
+	var on := clampf((el_w - mer).dot(ileri), -0.05, 0.08)
+	var yuzey := mer + yan * isr * e_yan + ileri * on
+	yuzey.y = y
+	var ice := -yan * isr
+	var Pw := yuzey + ice * r
+	z["kv_tur"] = "kucak"
+	var A := (skel_inv.basis * Vector3.UP).normalized()
+	var fd := (skel_inv.basis * (el.global_basis * Vector3.DOWN)).normalized()
+	return _kavra_son(z, b, skel_inv * Pw, A, fd, r / olc, olc, (skel_inv.basis * ice).normalized(), Vector3.ZERO)
 
 
 ## Uzun eşya (mızrak, kürek sapı, sopa): bebeğin avucu modelin kolunun yetmediği yerdeyse el eşyanın ekseni boyunca

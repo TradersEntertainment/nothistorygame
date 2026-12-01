@@ -27,6 +27,12 @@ const TURLER := [
 	["papaz_kandil", "P:papaz", "biz_papaz", "lamp", "r"],
 	["kesis_buhurdan", "P:papaz", "biz_kesis", "censer", "r"],
 	["isci_fener", "P:isci", "osm_isci", "flashlight", "r"],
+	# Faz C: kucak (Person.carry; yük gövdenin önünde, eller yanlarında)
+	["isci_cuval", "P:isci", "osm_isci", "carry:sack", "r"],
+	["isci_sepet", "P:isci", "osm_isci", "carry:basket", "l"],
+	["kadin_sandik", "P:kadin", "biz_kadin", "carry:crate", "r"],
+	["isci_fici", "P:isci", "osm_isci", "carry:barrel", "l"],
+	["isci_toprak", "P:isci", "osm_isci", "carry:earth", "r"],
 ]
 
 var _kam: Camera3D
@@ -72,7 +78,10 @@ func _ready() -> void:
 			s.set_meta("gderi_tip", t[2])
 		add_child(s)
 		s.position = Vector3(x, 0, 0)
-		s.call("equip", t[3])
+		if str(t[3]).begins_with("carry:"):
+			s.call("carry", str(t[3]).substr(6))
+		else:
+			s.call("equip", t[3])
 		_kisiler.append([t, s, Vector3(x, 0, 0)])
 		x += 6.0
 	for i in 6:
