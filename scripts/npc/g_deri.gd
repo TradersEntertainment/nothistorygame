@@ -1442,6 +1442,53 @@ func _guncelle() -> void:
 		if _denetim_t <= 0.0:
 			_denetim_t = 1.0
 			_denetle()
+			_kavrama_denetle()
+
+
+## KAVRAMAAUDIT (KARAR 2; G27): yalnız _seyrek == 1, görünür, bu karede kavrama hedefi yazılmış (IK erim içinde) elde.
+##   avuc: avuç ortasının kabza silindirinin yüzeyinden uzaklığı (avuç yarı kalınlığı çıkarılır) > 1,5 cm
+##   uc: dört parmağın uçlarından birinin silindir yüzeyinden uzaklığı (parmak yarı kalınlığı çıkarılır) > 1 cm
+## Ölçüm kalibrasyon silindirinden (eksen + yarıçap), ağdan değil. Kişi ve tür başına bir satır; susturulmaz.
+const KAVRAMA_AVUC := 0.015
+const KAVRAMA_UC := 0.01
+
+func _kavrama_denetle() -> void:
+	if _seyrek != 1 or not kisi.is_visible_in_tree():
+		return
+	var gx := skel.global_transform
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or not z.has("kv_P") or int(z.get("kv_t", -9)) < Engine.get_process_frames() - 2:
+			continue
+		if float(z.get("uzat", 1.0)) >= UZAT_EN - 0.001:
+			continue          # erim dışı (kol en çok uzadı): el kabzaya yetişemez; GDERIAUDIT_ADAY el ölçer
+		var b: Dictionary = z["kv_b"]
+		var P: Vector3 = z["kv_P"]
+		var A: Vector3 = z["kv_A"]
+		var r: float = z["kv_r"]
+		var eks := func(q: Vector3) -> float:
+			var d := q - P
+			return (d - A * d.dot(A)).length()
+		var av: Vector3 = gx * skel.get_bone_global_pose(b["avuc_i"]).origin
+		var d_av: float = absf(eks.call(av) - r - Kavrama.AVUC_YARI)
+		var d_uc := 0.0
+		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
+		for p in ["Index", "Middle", "Ring", "Pinky"]:
+			var i := skel.find_bone(y + p + "4")
+			if i >= 0:
+				d_uc = maxf(d_uc, absf(eks.call(gx * skel.get_bone_global_pose(i).origin) - r - Kavrama.PARMAK_YARI))
+		if d_av > KAVRAMA_AVUC or d_uc > KAVRAMA_UC:
+			_kavrama_satir(z, d_av, d_uc)
+
+
+func _kavrama_satir(z: Dictionary, d_av: float, d_uc: float) -> void:
+	var e: Array = z.get("kv_e", [])
+	var tur := str(e[0]) if not e.is_empty() else "iki_el"
+	var k := "kv|%s|%s|%s" % [tur, z["yan"], str(kisi.get_path()).get_file()]
+	if _denetim_bildi.has(k):
+		return
+	_denetim_bildi[k] = true
+	print("KAVRAMAAUDIT esya=%s kisi=%s@%s el=%s avuc=%.3f uc=%.3f is=%s" % [tur, ad, str(kisi.get_path()).get_file(), z["yan"],
+		d_av, d_uc, rig.activity])
 
 
 ## GDERIAUDIT (aday): mevcut denetimler pivotları ölçer, modeli değil. Satırlar listelenir, testi düşürmez.
@@ -1618,7 +1665,9 @@ func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector
 		Kavrama.parmak_yaz(skel, b, "guc", r_s, olc)
 		z["kv_poz"] = pz
 	z["kv_P"] = skel.global_transform * P
+	z["kv_A"] = (skel.global_basis * A).normalized()
 	z["kv_r"] = r_s * olc
+	z["kv_t"] = Engine.get_process_frames()
 	return [h[0], h[1], pole]
 
 

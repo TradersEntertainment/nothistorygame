@@ -91,7 +91,8 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 			var gi := sk.get_bone_global_rest(i)
 			var d := (sk.get_bone_global_rest(c).origin - gi.origin)
 			var eks := (gi.basis.orthonormalized().inverse() * d.normalized().cross(nn)).normalized()
-			eklem.append([i, sk.get_bone_rest(i).basis.get_rotation_quaternion(), eks, d.length(), p, j])
+			eklem.append([i, sk.get_bone_rest(i).basis.get_rotation_quaternion(), eks, d.length(), p, j, sk.get_bone_rest(i).origin,
+				sk.get_bone_rest(c).origin])
 	# Başparmak karşıtlığı (güç tutuşunda kabzanın altından dolanır): Thumb1 parmak yönü çevresinde, ucu avuç yanına
 	var karsi := Vector3.ZERO
 	var t1 := sk.find_bone(y + "Thumb1")
@@ -105,6 +106,8 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 	# Parmak kökünün avuç ortasından uzaklığı (f yönünde) ve yüksekliği (n yönünde): sarma hesabı için
 	var m1: Vector3 = (g.call("Middle1") as Transform3D).origin
 	b["id"] = key
+	b["hg"] = Transform3D(hb, hg.origin)
+	b["avuc_g"] = av
 	b["hand_i"] = sk.find_bone(y + "Hand")
 	b["avuc_i"] = sk.find_bone(y + "Avuc")
 	b["k0"] = k0
@@ -183,9 +186,41 @@ static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> P
 				out[k + j] = en
 				yon += deg_to_rad(en)
 				pos += Vector2(cos(yon), sin(yon)) * l
+			_uydur(bilgi, eklem, k, n, out, r_s, av_yari, p_yari)
 		k += n
 	_poz[anahtar] = out
 	return out
+
+
+## 3B ileri kinematikle düzeltme: 2B sarma açıları bir katsayıyla ölçeklenir; parmak ucu (X4) silindirin (eksen: avuç
+## ortasından n0 yönünde av + r, doğrultu k0) yüzeyine (r + parmak yarı kalınlığı) en yakın gelen katsayı seçilir.
+## Dinlenmedeki el çerçevesinde hesaplanır (kavrama el ile birlikte döner).
+static func _uydur(bilgi: Dictionary, eklem: Array, k: int, n: int, out: PackedFloat32Array, r_s: float, av: float, py: float) -> void:
+	var hg: Transform3D = bilgi["hg"]
+	var c0: Vector3 = (bilgi["avuc_g"] as Vector3) + (bilgi["n0"] as Vector3) * (av + r_s)
+	var ax: Vector3 = bilgi["k0"]
+	var hedef := r_s + py
+	var temel: Array = []
+	for j in n:
+		temel.append(out[k + j])
+	var en_s := 1.0
+	var en_f := 1e9
+	for si in range(30, 171, 4):
+		var sc := si / 100.0
+		var g := hg
+		for j in n:
+			var e: Array = eklem[k + j]
+			var a := deg_to_rad(minf(float(temel[j]) * sc, 115.0))
+			g = g * Transform3D(Basis(e[1] as Quaternion) * Basis(e[2] as Vector3, a), e[6])
+		var uc: Vector3 = g * (eklem[k + n - 1][7] as Vector3)
+		var d := uc - c0
+		var dist := (d - ax * d.dot(ax)).length()
+		var f := absf(dist - hedef) + (0.0 if dist >= hedef else 2.0 * (hedef - dist))
+		if f < en_f:
+			en_f = f
+			en_s = sc
+	for j in n:
+		out[k + j] = minf(float(temel[j]) * en_s, 115.0)
 
 
 ## El kemiğinin hedefi (iskelet uzayı): [konum, küresel dönme]. P: kabza noktası, A: kabza ekseni (birim; güçte uç yönü),
