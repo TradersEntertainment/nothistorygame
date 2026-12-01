@@ -40,3 +40,22 @@
    - Büro: konukların A-pozu (bebeğin kol dinlenme açıklığı aktarımda geri alınır); simge eşyalar avuç içinde,
      parmaklar kapalı; sipahinin elindeki ikinci kalkan kaldırıldı.
    - Testler (ara): el_esya olcum=136 hata=0; ayak_kayma hata=0.
+
+## Faz A (sürüyor; kod tamam, test koşusu bekleniyor)
+- Parmaklar: rahat el (`_kur`'da bir kez), kavrama pozu tutuş değişince bir kez; parmak/avuç kemikleri `_yazilan` dışında.
+- Sarma: 2B ön kestirim + 3B ileri kinematikle uydurma (parmak ucu silindir yüzeyinde); başparmak karşıt.
+- KAVRAMAAUDIT (avuç ≤ 1,5 cm, uç ≤ 1 cm; yalnız tam aktarılan, yakın, görünür, erim içindeki el) + `run_tests.sh` süzgeci.
+- Kalibrasyon: `Kavrama.TABLO` (eşya uzayı) ve `Kavrama.MODEL` (PCA ile model ekseni, uç/yan ipucu ya da kendiliğinden
+  baş yanı); profil aracı `tests/_model/silah_profil`.
+- Eksen doğrulaması: zırhlı (muhafız, sipahi), etekli (yeniçeri, papaz), çocuk, kadın, işçi (sol el) — `kare/faza/`.
+- Başarım: yakın 30 kişi aktarım +%15, kurulum (sıcak önbellek) ≈ aynı; KUMOLCUM 250: 3,89 → 3,85 ms.
+
+## Faz B (sürüyor)
+- Düellocu: `duelist.gd` iki meta satırı (esya_tur, esya_kok) + taraf tipi satırı (KARAR 8). Model kılıç/spathion/kalkan,
+  düşen silah modeliyle düşer, el bırakır (parmaklar açılır). Arena (Osmanlı tarafı) kareleri `kare/fazb/arena_osm_*`;
+  arena autotest PASS, KAVRAMAAUDIT 0.
+- Pişmiş kalabalık: model silahlar doku renginde pişer; sırtta kalkanlıda el kalkanı pişmez; kareler `kare/fazb/kalabalik_*`.
+
+## Faz C (sürüyor)
+- İş aletleri (çekiç, tokmak, balta, satır, bıçak, kazma, fırça): tek el güç tutuşu ve gerçek model; iki elli aletler.
+- Kanca (kandil, buhurdan, kova), el feneri, düz (Rig.hold_item belgeleri). el_esya 136/0.
