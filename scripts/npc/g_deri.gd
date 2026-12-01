@@ -882,6 +882,16 @@ func _kol_uzat() -> void:
 			z["off2"] = (z["off2"] as Vector3) * KOL_UZUN
 
 
+## Geçici kol uzaması (eşya kolun eriminin dışında): kalıcı KOL_UZUN üstüne u kat, yalnız kemik konumlarıyla
+func _kol_konum(z: Dictionary, u: float) -> void:
+	var y := skel.get_bone_name(z["kem"][0]).substr(0, 2)
+	var k := (1.0 if OS.has_environment("GDERI_KOL0") else KOL_UZUN) * u
+	for nm in ["UpperarmTwist02", "Forearm", "ForearmTwist02", "Hand"]:
+		var bi := skel.find_bone(y + nm)
+		if bi >= 0:
+			skel.set_bone_pose_position(bi, skel.get_bone_rest(bi).origin * k)
+
+
 ## G25b: Büro konuklarının dirseğe takılı simge eşyası (Edison'un ampulü, Newton'un elması, Sokrates'in asası...): bebeğin eli
 ## o noktadadır, modelin eli değil (katman 1'de kendi animasyonuyla oynar). Eşya modelin avucuna taşınır: bebeğin el
 ## noktasına göre konumu korunur, el kemiğine takılır (elle birlikte gider).
@@ -903,6 +913,25 @@ func _dirsek_esyasi_ele() -> void:
 		var bebek_el: Vector3 = el.global_transform * (el.get_meta("hand") as Vector3)
 		var av: Array = avuc(z["yan"])
 		var model_el: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+		# G27: parmaklı elde eşya avucun içine (avuç ortasından avuç normali yönünde yarıçap + avuç kalınlığı; merkezi
+		# oraya) ve parmaklar çevresine kapanır (G25b denetimi: "eşya açık elde"). Yarıçap eşyanın en kısa yarı boyu.
+		var b: Dictionary = z.get("kv_b", {})
+		if not b.is_empty():
+			var kutu := AABB()
+			for k in parcalar.size():
+				var mi := parcalar[k] as MeshInstance3D
+				var wa: AABB = mi.global_transform * mi.get_aabb()
+				kutu = wa if k == 0 else kutu.merge(wa)
+			var r := clampf(minf(kutu.size.x, minf(kutu.size.y, kutu.size.z)) * 0.5, 0.012, 0.045)
+			var hg := skel.get_bone_global_pose(z["kem"][2])
+			var n_s := (hg.basis.orthonormalized() * (Basis(b["hq0"] as Quaternion).inverse() * (b["n0"] as Vector3))).normalized()
+			var av_g: Vector3 = skel.global_transform * skel.get_bone_global_pose(b["avuc_i"]).origin
+			var n_w := (skel.global_basis * n_s).normalized()
+			model_el = av_g + n_w * (r + Kavrama.AVUC_YARI)
+			bebek_el = kutu.get_center()
+			var olc := skel.global_transform.basis.get_scale().x
+			Kavrama.parmak_yaz(skel, b, "guc", r / olc, olc)
+			z["kv_poz"] = "sabit"
 		var ba := BoneAttachment3D.new()
 		ba.name = "GDeriDirsek" + str(z["yan"])
 		skel.add_child(ba)
@@ -1262,7 +1291,7 @@ func _son() -> void:
 						hdf = kv[0]
 						g2 = kv[1]
 						pole = kv[2]
-			if not esya and z.get("kv_poz", "") != "rahat":
+			if not esya and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 		elif piv[2] != null and (cokus > 0.02 or absf(rig.body.position.y) > 0.01 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
 				or absf(rig.body.rotation.x) > 0.15 or absf((piv[0] as Node3D).rotation.x) > 0.12):
@@ -1272,7 +1301,7 @@ func _son() -> void:
 		var kem: Array = z["kem"]
 		var uzat := 1.0
 		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or (hdf - (z["s"] as Vector3)).length() <= z["a"] + z["b"]):
-			# Eşya kolun eriminin dışında (asılı kova, buhurdan): kol en çok %25 uzar (el eşyadan kopmasın)
+			# Eşya kolun eriminin dışında (asılı kova, buhurdan): kol en çok %18 uzar (el eşyadan kopmasın; konumla, kalınlaşmaz)
 			if esya:
 				uzat = clampf((hdf - (z["s"] as Vector3)).length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
 			var sonuc := _ik(z, g0, g1, hdf, uzat, Vector3.INF, pole)
@@ -1282,9 +1311,10 @@ func _son() -> void:
 				z["hedef_w"] = skel.global_transform * hdf
 		z["ik_bu"] = hdf != Vector3.INF and esya
 		if z["tur"] == "kol" and (uzat != 1.0 or z.get("uzat", 1.0) != 1.0):
+			# G27 (G25b denetimi 1, gerilmiş kol): uzama kemik ölçeğiyle değil (tekdüze ölçek kolu kalınlaştırıyordu: çekiçli
+			# demircinin kolu gövde kalınlığındaydı), KOL_UZUN gibi konumla: ön kol ve el kemik ekseni boyunca ötelenir
 			z["uzat"] = uzat
-			skel.set_bone_pose_scale(kem[0], Vector3.ONE * uzat)
-			skel.set_bone_pose_scale(kem[2], Vector3.ONE / uzat)
+			_kol_konum(z, uzat)
 		hedef[kem[0]] = (z["par_q"] as Quaternion).inverse() * g0
 		hedef[kem[1]] = g0.inverse() * g1
 		hedef[kem[2]] = g1.inverse() * g2
@@ -1381,7 +1411,7 @@ func _aday(tur: String, kim: String, deger: float) -> void:
 
 
 ## Eli eşyaya götüren kol işleri (eşyasız da: iki el yükte/kürekte/kazanda)
-const UZAT_EN := 1.25
+const UZAT_EN := 1.18
 const COKUS_IS := ["crouch", "kneel", "sit_ground", "doze", "lean_down"]
 const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer", "chop", "paint", "haul"]
 
