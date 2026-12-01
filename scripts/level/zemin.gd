@@ -638,6 +638,7 @@ class Ortu extends Node3D:
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS      # bölüm duraklatılsa da (giriş kartı, menü) örtü akar
+		GModel.on_yukle(MODEL.values().map(func(v: Array) -> String: return String(v[0])))      # G26: örtü modelleri iş parçacıklarında önden (yükleme bütçesi)
 		for t: String in TURLER:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D

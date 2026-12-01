@@ -118,6 +118,7 @@ func _make_env() -> void:
 
 ## Bizans arşivi: tavana kadar raflar, rulolar, mum ışığı, pencereden süzülen gün ışığı.
 func _build_archive() -> void:
+	GModel.on_yukle(["arsiv_raf_tomarlar", "arsiv_samdan", "arsiv_tavan_kandili", "arsiv_ikona", "arsiv_kursu", "arsiv_yazi_masasi", "arsiv_muhur_presi", "arsiv_belge_sandigi", "arsiv_kodeks_yigini", "arsiv_tomar_sepeti", "arsiv_harita_masasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	archive = Node3D.new()
 	add_child(archive)
 	Audio.voice_space("hall")

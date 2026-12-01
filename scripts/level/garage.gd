@@ -55,6 +55,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	GModel.on_yukle(["istanbul2026_alet_panosu"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_room()
 	_build_lights()

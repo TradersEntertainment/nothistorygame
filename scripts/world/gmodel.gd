@@ -89,6 +89,30 @@ static func var_mi(ad: String) -> bool:
 	return ResourceLoader.exists(String(k.get("dosya", "")))
 
 
+## G26 (KARAR 14, yükleme bütçesi): sahnenin kullanacağı modellerin GLB'leri iş parçacıklarında önden yüklenir (dört çekirdek
+## paralel; ana iş parçacığı kurucuyu sürdürür). Props.model aynı yolu `load` ile istediğinde süren yüklemeyi bekler (model
+## başına ~45 ms'lik ilk yükleme sıralı yerine paralel). Bayrak kapalıysa ya da şablon zaten varsa bir şey yapmaz.
+static var _istek := {}
+
+static func on_yukle(adlar: Array) -> void:
+	if not acik():
+		return
+	for ad: String in adlar:
+		if _sablon.has(ad) or _istek.has(ad) or not var_mi(ad):
+			continue
+		var p := yol(ad)
+		if ResourceLoader.load_threaded_request(p, "", true) == OK:
+			_istek[ad] = p
+
+
+## Önden istenen modellerin hepsi yüklendi mi (akışlı kurucular: Zemin.Ortu)
+static func hazir_mi(adlar: Array) -> bool:
+	for ad: String in adlar:
+		if _istek.has(ad) and ResourceLoader.load_threaded_get_status(String(_istek[ad])) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+	return true
+
+
 ## Şablon: Props.model'in dönüştürdüğü ağlar ve malzemeler (bir kez)
 static func _sablon_of(ad: String) -> Array:
 	if _sablon.has(ad):
@@ -98,6 +122,10 @@ static func _sablon_of(ad: String) -> Array:
 	if p == "" or not p.begins_with("res://assets/models/") or not p.ends_with(".glb"):
 		return []
 	LoadingScreen.nabiz("gmodel_" + ad)
+	var _tut: Resource = null
+	if _istek.has(ad):
+		_tut = ResourceLoader.load_threaded_get(String(_istek[ad]))      # önden istenen yükleme (Props.model'in load'u önbellekten alır)
+		_istek.erase(ad)
 	var tmp := Node3D.new()
 	var inst := Props.model(tmp, p.trim_prefix("res://assets/models/").trim_suffix(".glb"), Vector3.ZERO)
 	LoadingScreen.nabiz("gmodel_" + ad)

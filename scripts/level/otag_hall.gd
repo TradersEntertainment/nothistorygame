@@ -24,6 +24,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	GModel.on_yukle(["otag_ici_taht", "otag_ici_fener", "otag_ici_rahle", "otag_ici_sedir", "otag_ici_mangal", "otag_ici_hazine_sandigi", "otag_ici_kilic_askisi", "otag_ici_ibrik_legen", "otag_ici_harita_sehpasi", "otag_ici_sofra", "ordugah_tug"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("hall")
 	_build_env()
 	_build_tent()

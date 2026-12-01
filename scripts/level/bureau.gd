@@ -553,6 +553,7 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
+	GModel.on_yukle(["buro_su_sebili", "buro_saksi", "buro_bekleme_sirasi", "buro_semaver", "buro_arsiv_rafi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
 	_build_office()

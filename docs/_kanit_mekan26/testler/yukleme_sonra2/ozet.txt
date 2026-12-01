@@ -1,0 +1,4 @@
+== 3 soguk LOADTIME scene=chapter3 load=368 inst=2 ready=882 frame1=82 total=1336
+== 3 ilik LOADTIME scene=chapter3 load=254 inst=2 ready=869 frame1=110 total=1236
+== 5 soguk LOADTIME scene=chapter5 load=203 inst=1 ready=396 frame1=69 total=671
+== 5 ilik LOADTIME scene=chapter5 load=190 inst=2 ready=352 frame1=68 total=613

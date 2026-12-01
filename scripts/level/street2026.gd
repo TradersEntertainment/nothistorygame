@@ -10,6 +10,7 @@ const PLASTERS := [Color("c9b79c"), Color("b8a58a"), Color("d4c4a8"), Color("a89
 
 
 static func build(parent: Node3D, front_z: float, seed := 2026) -> Node3D:
+	GModel.on_yukle(["istanbul2026_eski_otomobil", "istanbul2026_cop_konteyneri", "istanbul2026_elektrik_direkleri", "istanbul2026_sokak_lambasi", "istanbul2026_motosiklet", "istanbul2026_kedi_evi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var root := Node3D.new()
 	root.name = "Street2026"
 	parent.add_child(root)

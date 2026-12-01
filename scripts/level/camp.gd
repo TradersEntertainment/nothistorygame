@@ -23,6 +23,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	GModel.on_yukle(["cadir_can", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "sancak", "ordugah_tug", "ordugah_saman_yigini", "ordugah_odun_yigini"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	Night.environment(self, 0.014)
 	_build_ground()

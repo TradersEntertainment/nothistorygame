@@ -59,6 +59,7 @@ var _sun: DirectionalLight3D
 
 
 func _ready() -> void:
+	GModel.on_yukle(["otag", "ordugah_tug", "ordugah_mehter_davulu", "ordugah_ok_hedefi", "ordugah_saman_yigini", "ordugah_odun_yigini", "kazan", "edirne_dokum_ocagi", "edirne_korukler", "cadir_can", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "sancak"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	_build_sky()
 	if in_world:

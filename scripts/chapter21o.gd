@@ -64,6 +64,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	GModel.on_yukle(["lagim_kandil_nisi", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi", "lagim_toprak_yigini"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR

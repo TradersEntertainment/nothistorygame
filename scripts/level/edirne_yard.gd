@@ -103,6 +103,7 @@ func floor_y(x: float, z: float) -> float:
 
 
 func _ready() -> void:
+	GModel.on_yukle(["edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "edirne_karli_agac"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	_env()
 	_ground()
 	_pit()

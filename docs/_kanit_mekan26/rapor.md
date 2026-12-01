@@ -122,7 +122,23 @@ WorldWalk örnekleri (`xforms`) eski çoklu ağda kalır (çizilmez, `visible_in
 
 ## 3. Testler
 
-TESTLER
+Ham çıktılar `testler/` altında (dosya adları parantezde).
+
+| Test | Sonuç |
+|---|---|
+| Parse (`res://tests/parse_check.tscn`) | PASS scripts=384 (son değişiklikten sonra yeniden) |
+| Tüm bölümler, koşu 1 (`tests/run_tests.sh`, MAXFPS=20, 4 parça; `tam_kosu1/`) | 459 AUTOTEST PASS, 0 FAIL/TIMEOUT/SCRIPT ERROR. İki bulgu: Bölüm 11 VISAUDIT (yol sancağı yolu örtüyordu → tuğ ile değiştirildi) ve KUMKATALOG (tek çadır taban 0,12 → kök yüksekliği düzeltildi). İkisi de yeniden koşuda PASS (`yeniden/c11.txt`, KUMKATALOG PASS kayit=15) |
+| Tüm bölümler, koşu 2 (`tam_kosu2/`) | 459 PASS (114+115+115+115), 0 FAIL/TIMEOUT/SCRIPT ERROR/YUKLEMEAUDIT_KESIN. 1 VISAUDIT: 26o `turgut` Mesoteikhion StaticBody'si arkasında (sur çarpışması; bu görevde değişmedi). Aynı bölüm iki kez yeniden koşuldu: ikisi de temiz (`yeniden/c26o_turgut_1/2.txt`) → oynak, model kaynaklı değil |
+| Mekân bölümleri ×2 (22 bölüm: 1 3 4 5 8 9 10 10a 11 12 13 14 17 20 21 21o 22 25 26 26o 34o 43o; `mekan_kosu1/`, `mekan_kosu2/`) | İki koşuda da 22/22 PASS, SCRIPT_ERROR 0, VISAUDIT 0, YUKLEMEAUDIT_KESIN 0 |
+| Sözleşme altılısı (`gmodel24_testler.sh denetim mekan26`; `denetim_mekan26/`) | SURSOZLESME PASS (13/8), SUROYUN 519/0/0/0, WALKTHRU 7/7, ESYATEST PASS (kayit=18), HALICSONDA 661 karma 3854034809, MARMARASONDA 1837 karma 2250736444 — tabanla birebir |
+| Sur pilotu açıkken (`GMODEL_SUR=1`; `sur_pilot_acik/`) | SURSOZLESME çarpışma karması aynı (0a707cc62857), SUROYUN 519/0/0/0, WALKTHRU 7/7 |
+| CITYCHECK 24 / 31o | PASS / PASS (havada=0 suda=0 kopuk=0) |
+| STREETCHECK, WALKCHECK, FLIGHTCHECK (43/43), MAPCHECK | PASS |
+| Menüye dönüş (MENURETURN) 24, 31o, 26, 20o | PASS |
+| ZFIGHT | Satır üretmedi (denetim yalnız kutu yüzlerine bakar; model yüzleri için göz kareleri) |
+| ISTBOS | Başsız koşmuyor (pencereli gezi aracı) — **ölçülmedi** |
+| `perf_run.sh` | Koşulmadı; `docs/PERF.md` dokunulmadı (draw/üçgen ölçümü §4'te kare aracıyla) |
+| Karakter modelleriyle kareler (`GDERI=1`) | `kare/gderi/` (§4 sonunda) |
 
 ## 4. Başarım ve yükleme
 
@@ -130,8 +146,57 @@ BASARIM
 
 ## 5. Hâlâ kötü olanlar (dürüst)
 
-KOTU
+- **Sur kiti (en önemli hedef) kabul düzeyinde değil; pilot kapalı.** Mesoteikhion pilotu (`GMODEL_SUR=1`, kareler
+  `kare/sur_pilot/`, sol bugünkü, sağ pilot) üç sorun gösteriyor: (1) iç sur perdesi için uygun model yok (bkz. §6), bu
+  yüzden iç sur prosedürel `sur_doku` taşıyla kalıyor ve model kulelerin açık bantlı taşının yanında aynı karede iki üslup
+  oluşuyor; (2) kule kurucusunun görünür ağı gizlenince ona bağlı ahşap çıkma/ayrıntı parçaları (IstSurlarAyrinti) havada
+  kalıyor (06_peribolostan sağ üst); (3) dış kulelerde sur yolunun geçtiği korkuluk geçidi ve iç kulelerin üst oda kapıları
+  model kabuğunda kapalı görünüyor (oyuncu geçidin içinden geçerken modelin içinde kalır). Çarpışma kaynakta değişmediği
+  için sözleşme ve yürüyüş testleri pilot açıkken de koşuldu (§3); görünüş kabul edilmeden şehre yayılmadı (KARAR 1).
+- **GorselDil v2 dışında (KARAR 8):** kural yalnız modellere uygulanınca model çevresinden koyu ve kahverengi kalıyor
+  (`kare/birlik/birlik_9_meydan_kurala_cekilmis.jpg` ile `..._muaf.jpg`): v2'nin güneş/ortam ayarı o sahnelerde yok, çevredeki
+  prosedürel parçalar kurala girmiyor. Bu yüzden v2 dışında modeller muaf (çevreyle aynı ışık); v2 dünyasında GorselDil
+  modelleri kendisi kurala çeker. Karar sahibinin: ya bu hâl, ya v2 dışı sahnelerin tamamı kurala alınır (ayrı iş).
+- **Bölüm 9 başarımı:** göz hizasında üçgen +%20–25, çizim +%5–13 (yakın çadır modelleri ~1,5 bin üçgen; bugünkü çadır
+  ağı ~100). Uzak çadırlar bugünkü ağda (≤ 140 m kuralı), hücreli MultiMesh ve LOD ile 14 M'den 6,1 M'ye indirildi (§4).
+- **Karlı ağaç modeli (Edirne)** karlı bembeyaz zeminde somon/pembe tonlu okunuyor (doku rengi); bugünkü ince kara
+  çubuk ağaçlardan zengin ama renk tartışmalı (`kare/ic/sonra_34o_agac.jpg`).
+- **Taş öbeği (örtü)** pembe-gri dokulu; sıklık ve boy düşürüldü, yine de çiğnenmiş toprakta göze çarpıyor.
+- **Bölüm 5 minibüsü** `chapter5.gd`'de kendi kutu kurucusuyla duruyor (izinli dosya değil); aynı karede model otomobil
+  ve kutu minibüs. Öneri: `HardwareStore.build_van(out, …)` tek satırı.
+- **Lykos köprüsü (kopru2)** modeli bugünkü kurucunun dere şeridini örtüyor; köprü kuru zeminde duruyor gibi okunuyor.
+- **Ok hedefi, mehter davulu, tuğ** dışında ordugâhın birçok modeli (ahır sundurması, at kazığı, barut çadırı, yığınlar,
+  siperler, su arabası, seyyar fırın, saha mutfağı) oynanış alanında yol/bot dikdörtgenleri dışında boş yer bulunamadığından
+  kullanılmadı; v2 ordugâhında (lod 0/1) yalnız çadır türleri modelle.
+- **v2 ordugâhı ve gece ordugâhı (Bölüm 4)** için kod yolu (oba çadırları, tek çadırlar) testlerde koştu ama ayrı göz
+  karesi alınmadı (yazılımla çizimde v2 bölümü başına 20–40 dk); Bölüm 4 gece kampı `Night.tent`/`Scenery.camp` ile aynı
+  kancalardan geçer.
+- **Karakter modelleriyle aynı kare** (`--gderi=1`): §3'te.
+- **ZFIGHT** modele kör (yalnız kutu yüzleri); model yüzleri için göz kontrolü kareleri `kare/ordugah`, `kare/ic`.
+- **ISTBOS** başsız koşmuyor (pencereli gezi); ölçülmedi.
 
 ## 6. "Yeniden üret" / "model iste" listesi
 
-URET
+**Yeniden üret** (ad · sorun · kare):
+
+| Model | Sorun | Kare |
+|---|---|---|
+| `sur_ic_sur_dilim` (yeni: uçsuz düz iç sur dilimi) | İki ucunda kule var; kule aralığına döşenince fazladan kule. Gereken: düz perde, kesit kalınlık/boy ≈ 0,42 (T 5 / HW 12, korkuluk dahil 13,4), iki yüzünde diş, üstü 5 m yürüme yolu | `kare/olcum/sur_01.jpg` |
+| `sur_dis_kule2` | En/boy 0,51 (bugünkü dış kule 4,5 / 13 = 0,35); sur yolunun geçtiği korkuluk geçidi yok | `kare/sur_pilot/once_pilot_01_ovadan.jpg` |
+| `sur_ic_kule_kare2` | Üst odaya sur yolundan giren iki yan kapı yok (oyuncu kulenin içinden geçiyor) | `kare/sur_pilot/once_pilot_06_peribolostan.jpg` |
+| `gulle_yigini` | Turuncu doku, taş gülle değil portakal yığını gibi | `kare/ordugah/sonra_9_topcu.jpg` (çıkarılmadan önce) |
+| `ortu_tas_obegi_2` | Turuncu doku, toprakta ekmek somunu gibi | `kare/olcum/ordugah_ortu_seri_07.jpg` |
+| `otag_ici_buyuk_hali` | Kutu yüksekliği uzunluğun %29'u (halı eğik/kıvrık) | `kare/olcum/otag_00.jpg` |
+| `lagim_tunel_dilimi` | Dışarıdan görünüş bloğu; iç geçit oyun tünelinden dar (≈ 1,3 × 1,5 / 2,6 × 2,4) | `kare/olcum/lagim_01.jpg` |
+| `edirne_saray_kapisi` | Çatısı karlı: 1444 saray sahnesine konamıyor (karsız sürüm) | `kare/olcum/edirne_02.jpg` |
+| `ordugah_at_kazigi` | Kazık boyu 2 m (gerçek ≈ 1,3) | `kare/olcum/ordugah_ortu_seri_02.jpg` |
+
+**Model iste** (KARAR 5; pakette yok):
+
+| Parça | Adet (ilk set) | Ölçü (k = 1) |
+|---|---|---|
+| Deniz suru perdesi (Marmara/Haliç), iki yüzünde diş, rıhtım tarafı düz | 1 tileable dilim | boy ≈ 10–12 m, kalınlık ≈ 3 m, dilim ≈ 20 m |
+| Deniz suru kulesi (kare + yarım yuvarlak) | 2 | taban 8 × 8, boy ≈ 16 m |
+| Deniz kapısı (kemerli, kanatsız çerçeve) | 1 | açıklık 4 × 5 m |
+| Blakherna suru dilimi ve kulesi | 1 + 1 | boy 14–18 m |
+| Galata suru dilimi ve kulesi (Ceneviz, kırlangıç dişli) | 1 + 1 | boy ≈ 10 m |
