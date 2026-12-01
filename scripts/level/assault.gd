@@ -155,7 +155,8 @@ func _scatter_by_coat(groups: Dictionary) -> Dictionary:
 		var xs: Array = groups[key]
 		if xs.is_empty():
 			continue
-		out[key] = Scenery.scatter(self, Crowd.ottoman(Color(key), "bork", "spear"), xs, [], _mat())   # gerçek asker modeli
+		var om := Crowd.ottoman(Color(key), "bork", "spear")
+		out[key] = Scenery.scatter(self, om, xs, [], Crowd.mat_for(om))   # gerçek asker modeli
 	return out
 
 
@@ -354,7 +355,8 @@ func _wave_runners() -> void:
 		var set_mm: Array = []
 		var hat: String = RUN_HATS.get(key, "bork")
 		for pose in RUN_POSES:
-			set_mm.append(Scenery.scatter(self, Crowd.ottoman(Color(key), hat, "spear", pose), xs, [], _mat()))
+			var om := Crowd.ottoman(Color(key), hat, "spear", pose)
+			set_mm.append(Scenery.scatter(self, om, xs, [], Crowd.mat_for(om)))
 		_runners.append([set_mm, idx[key]])
 	# Gece hücumunda her beş koşandan birinin sol elinde meşale (alev koşanla birlikte gider)
 	if night:
@@ -800,7 +802,8 @@ func _batteries() -> void:
 			var xs: Array = []
 			for k in [c, c + 2]:
 				xs.append(Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.5, 0.5)), Vector3(-2.2 + (k % 2) * 4.4, 0, 1.0 + (k / 2) * 1.5)))
-			Scenery.scatter(g, Crowd.ottoman([Color("b3262d"), Color("6a4a3a")][c], "bork", ""), xs, [], _mat())
+			var om := Crowd.ottoman([Color("b3262d"), Color("6a4a3a")][c], "bork", "")
+			Scenery.scatter(g, om, xs, [], Crowd.mat_for(om))
 		var m := Node3D.new()
 		m.position = Vector3(0, 1.4, -3.9)
 		g.add_child(m)
@@ -929,7 +932,8 @@ func _trebuchet(p: Vector3) -> void:
 	var xs: Array = []
 	for k in 4:
 		xs.append(Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.6, 0.6)), Vector3(-1.9 + (k % 2) * 3.8, 0, 2.2 + (k / 2) * 1.6)))
-	Scenery.scatter(r, Crowd.ottoman(Color("6a5a48"), "turban", ""), xs, [], _mat())
+	var om := Crowd.ottoman(Color("6a5a48"), "turban", "", "", "osmanli_isci")
+	Scenery.scatter(r, om, xs, [], Crowd.mat_for(om))
 	_trebs.append({"arm": arm, "cw": cw, "tip": tip, "t": 0.0, "wait": rng.randf_range(4.0, 14.0), "fired": false})
 
 

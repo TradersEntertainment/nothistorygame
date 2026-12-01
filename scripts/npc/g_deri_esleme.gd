@@ -130,6 +130,10 @@ static func _coz(n: Node3D) -> Array:
 	var spk := str(n.get_meta("spk", "")) if n.has_meta("spk") else ""
 	var p: Dictionary = n.get("gderi_p") if n is Person and n.get("gderi_p") is Dictionary else {}
 	var tip := str(n.get_meta("gderi_tip", "")) if n.has_meta("gderi_tip") else ""
+	# Kalabalık pişirme (Crowd): model spec'ten (silah/başlık/taraf) seçilmiş
+	if n.has_meta("gderi_model"):
+		var zm := str(n.get_meta("gderi_model"))
+		return [zm if var_mi(zm) else "", "model=" + zm, true]
 	# Adlı konuşan önce: tip metası figüran içindir (adlıyı genel tipe düşürmez)
 	if spk != "" and not spk in SPK_GENEL and not SPK_TIPI.has(spk):
 		var ad := str(SPK_AD.get(spk, ""))

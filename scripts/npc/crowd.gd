@@ -14,18 +14,26 @@ const BYZ_COATS := [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("4a
 
 static var _meshes := {}
 static var _mat_cache: StandardMaterial3D
+## G25b: kadro modeli açıkken (GDeri) donmuş kopya modelden pişer (scripts/npc/g_deri_pisir.gd)
+const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 
 
 ## Osmanlı askeri. hat: "bork" ya da "turban"; arm: "spear", "bow", "sword_shield", "" (boş el).
 ## pose: "" (ayakta) ya da bir Rig işi ("sit_ground": ateş başında bağdaş kurmuş).
 ## arm "tool:<alet>" (yayma P0, Stage.station donuk istasyon): iş aleti (Items.TOOLS) pozdan sonra ele verilir,
 ## pişmiş modelde avuçta durur (pose aletin işi olmalı: "tool:mallet" + "hammer").
-static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "") -> ArrayMesh:
-	var key := "O|%s|%s|%s|%s" % [coat.to_html(), hat, arm, pose]
+## model (G25b): kadro modeli zorla ("-": modelsiz, eski bebek); boşsa başlık/silahtan seçilir (_model_sec)
+static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", model := "") -> ArrayMesh:
+	var key := "O|%s|%s|%s|%s" % [coat.to_html(), hat, arm, pose] + ("|" + model if model != "" else "")
 	if arm.begins_with("tool:"):
 		key += "|" + FileAccess.get_md5("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
 	if not _meshes.has(key) and not _from_disk(key):
 		var s := Soldier.new(coat, "stand", hat)
+		var zm := model if model != "" else _model_sec("O", hat, arm)
+		if zm == "-":
+			s.set_meta("gderi_yok", true)
+		elif zm != "":
+			s.set_meta("gderi_model", zm)
 		_meshes[key] = _bake(s, func():
 			if arm != "" and not arm.begins_with("tool:"):
 				s.equip(arm)
@@ -59,6 +67,9 @@ static func byzantine(coat: Color, arm := "spear", pose := "") -> ArrayMesh:
 		var p := Person.new({"coat": coat, "pants": [Color("3a2a22"), Color("2a2a30"), Color("4a3a2a")][maxi(i, 0) % 3], "hat": "helm",
 			"beard": i % 3 != 1, "mustache": i % 2 == 0, "n": 900 + i})
 		p.set_meta("no_talk", true)
+		var zm := _model_sec("B", "helm", arm, i)
+		if zm != "":
+			p.set_meta("gderi_model", zm)
 		_meshes[key] = _bake(p, func():
 			if arm != "":
 				p.equip(arm, BYZ_COATS[(maxi(i, 0) + 2) % BYZ_COATS.size()])
@@ -73,12 +84,19 @@ static func byzantine(coat: Color, arm := "spear", pose := "") -> ArrayMesh:
 
 
 ## Ordugâh ya da şehir halkı (kaftanlı, sarıklı / başı açık).
-static func civilian(coat: Color, hat := "turban", pose := "") -> ArrayMesh:
-	var key := "C|%s|%s|%s" % [coat.to_html(), hat, pose]
+## tip (G25b): kadro modeli tipi (g_deri_esleme.gd TIP; "biz_erkek": şehir halkı); boşsa model yok (sivilin tarafı ve
+## dönemi kişiden okunamaz: kuran yer söyler)
+static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> ArrayMesh:
+	var key := "C|%s|%s|%s" % [coat.to_html(), hat, pose] + ("|" + tip if tip != "" else "")
 	if not _meshes.has(key) and not _from_disk(key):
 		var p := Person.new({"coat": coat, "pants": Color("3a3028"), "hat": hat, "mustache": true, "beard": hat == "turban",
 			"skin": Color("d9a07a"), "n": 700})
 		p.set_meta("no_talk", true)
+		if tip != "":
+			p.set_meta("gderi_tip", tip)
+			p.set_meta("gderi_tohum", hash(coat.to_html()))
+		else:
+			p.set_meta("gderi_yok", true)
 		_meshes[key] = _bake(p, func(): _pose(p, pose))
 		_to_disk(key)
 	return _meshes[key]
@@ -92,12 +110,33 @@ const CACHE_DIR := "user://crowd_cache"
 static var _salt := ""
 
 
+## G25b: kalabalık kopyasının modeli spec'ten (taraf, başlık, silah); Bizans'ta aynı silahlı sıranın üçte biri muhafız
+static func _model_sec(side: String, hat: String, arm: String, i := 0) -> String:
+	if side == "B":
+		match arm:
+			"bow":
+				return "biz_okcu"
+			"spear_shield":
+				return "biz_muhafiz"
+			_:
+				return "biz_muhafiz" if posmod(i, 3) == 2 else "biz_mizrakci"
+	match hat:
+		"bork":
+			return "asker_yeniceri"
+		"turban", "azap":
+			return "azap"
+		"helmet":
+			return "sipahi"
+	return ""
+
+
 static func _cache_path(key: String) -> String:
 	if _salt == "":
 		var parts: String = str(BAKE_VERSION) + str(Engine.get_version_info()["string"])
 		for f in ["res://scripts/npc/soldier.gd", "res://scripts/npc/person.gd", "res://scripts/npc/char_kit.gd", "res://scripts/npc/rig.gd"]:
 			if FileAccess.file_exists(f):
 				parts += FileAccess.get_md5(f)
+		parts += GDeriPisir.tuz()
 		_salt = parts.md5_text()
 	return CACHE_DIR.path_join((key + _salt).md5_text() + ".res")
 
@@ -135,14 +174,17 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 	holder.add_child(n)          # _ready: parçalar kurulur, CharKit.bake birleştirir
 	if after.is_valid():
 		after.call()
+	# G25b: kadro modeli (açıksa): eşzamanlı giydirme + poz aktarımı; bebeğin ağları gizli, eşyalar görünür kalır
+	var g := GDeriPisir.hazirla(n)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var inv := n.global_transform.affine_inverse()
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
-		if mi.mesh == null or not mi.visible:
+		if mi.mesh == null or not mi.visible or (g and g.model.is_ancestor_of(mi)):
 			continue
 		var m := mi.material_override as StandardMaterial3D
 		if m and (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.albedo_color.a < 0.99):
@@ -168,12 +210,18 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 				norms.append((nb * nr[k]).normalized() if nr.size() > k else Vector3.UP)
 				var col := vc[k] if vc.size() > k else Color.WHITE
 				cols.append(Color(col.r * st.r, col.g * st.g, col.b * st.b, 1.0))
+				if g:
+					uvs.append(GDeriPisir.BEYAZ_UV)
 			if ix.is_empty():
 				for k in v.size():
 					idx.append(base + k)
 			else:
 				for k in ix:
 					idx.append(base + k)
+	var gad := ""
+	if g:
+		gad = str(g.ad)
+		GDeriPisir.deri_ekle(g, inv, GDeriPisir.ton_rengi(n), verts, norms, cols, uvs, idx)
 	holder.remove_child(n)
 	n.queue_free()
 	var arrays := []
@@ -181,16 +229,29 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
+	if gad != "":
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
 	# Uzaklığa göre sadeleşen ayrıntı katmanları (LOD): yakında tam model, uzaklaştıkça daha az üçgen
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	im.generate_lods(25.0, 60.0, [])
-	return im.get_mesh()
+	var out := im.get_mesh()
+	if gad != "":
+		out.set_meta("gderi", gad)
+	return out
 
 
 static func material() -> StandardMaterial3D:
 	return CharKit.vc_mat(true)
+
+
+## G25b: pişmiş kalabalık ağının malzemesi: kadro modelinden pişmişse modelin dokulu malzemesi (ağın "gderi" metası),
+## değilse material(). Pişmiş ağı kendi material_override'ıyla çizen her yer bunu kullanır.
+static func mat_for(mesh: Mesh) -> Material:
+	if mesh and mesh.has_meta("gderi"):
+		return GDeriPisir.malzeme(str(mesh.get_meta("gderi")))
+	return material()
 
 
 ## Bir öğenin ağı (yakın) ve uzak silueti.
@@ -199,9 +260,9 @@ static func _near_mesh(spec: Dictionary) -> ArrayMesh:
 		"B":
 			return byzantine(spec.get("coat", BYZ_COATS[0]), str(spec.get("arm", "spear")), str(spec.get("pose", "")))
 		"C":
-			return civilian(spec.get("coat", Color("8a6a4a")), str(spec.get("hat", "turban")), str(spec.get("pose", "")))
+			return civilian(spec.get("coat", Color("8a6a4a")), str(spec.get("hat", "turban")), str(spec.get("pose", "")), str(spec.get("tip", "")))
 		_:
-			return ottoman(spec.get("coat", OTT_COATS[0]), str(spec.get("hat", "bork")), str(spec.get("arm", "spear")), str(spec.get("pose", "")))
+			return ottoman(spec.get("coat", OTT_COATS[0]), str(spec.get("hat", "bork")), str(spec.get("arm", "spear")), str(spec.get("pose", "")), str(spec.get("model", "")))
 
 
 static func _far_mesh(spec: Dictionary) -> ArrayMesh:
@@ -220,8 +281,8 @@ static func place(parent: Node3D, items: Array, far := true, solid := false) -> 
 		var xf: Transform3D = it[0]
 		var spec: Dictionary = it[1]
 		var cell := Vector2i(floori(xf.origin.x / CELL), floori(xf.origin.z / CELL))
-		var key := "%s|%s|%s|%s|%s|%s|%s" % [cell, spec.get("side", "O"), (spec.get("coat", Color.WHITE) as Color).to_html(),
-			spec.get("hat", ""), spec.get("arm", ""), spec.get("pose", ""), far]
+		var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [cell, spec.get("side", "O"), (spec.get("coat", Color.WHITE) as Color).to_html(),
+			spec.get("hat", ""), spec.get("arm", ""), spec.get("pose", ""), far, spec.get("tip", ""), spec.get("model", "")]
 		if not groups.has(key):
 			groups[key] = [spec, []]
 		(groups[key][1] as Array).append(xf)
@@ -230,7 +291,7 @@ static func place(parent: Node3D, items: Array, far := true, solid := false) -> 
 		var spec: Dictionary = groups[key][0]
 		var xs: Array = groups[key][1]
 		var nm := _near_mesh(spec)
-		var near := Scenery.scatter(parent, nm, xs, [], material())
+		var near := Scenery.scatter(parent, nm, xs, [], mat_for(nm))
 		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		near.set_meta("crowd_spec", spec)      # WallCrowd: tüfek sahnesinde figür gerçek askere dönüşebilir
 		out.append(near)
