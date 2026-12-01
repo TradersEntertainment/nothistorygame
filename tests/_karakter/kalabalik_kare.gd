@@ -55,6 +55,15 @@ func _ready() -> void:
 		var pozlar := ["", "sit_ground", "crouch", "kneel", "aim", "run_a", "run_m", "run_b", "doze", "dead"]
 		var items: Array = []
 		for k in pozlar.size():
+			# G27: "dead" oyunda yere yatırılır (battle_extras._lay: kök X'te -90°, 0,13 yukarı); dik dikilince kollar iki
+			# yana açık T-poz gibi görünüyordu (G25b denetimi 6)
+			if pozlar[k] == "dead":
+				var yat := Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO)
+				items.append([Transform3D(yat.basis, Vector3(-9.0 + k * 2.0, 0.13, 0)),
+					{"side": "O", "coat": Crowd.OTT_COATS[k % 6], "hat": "bork", "arm": "spear", "pose": pozlar[k]}])
+				items.append([Transform3D(yat.basis, Vector3(-9.0 + k * 2.0, 0.13, 4.0)),
+					{"side": "B", "coat": Crowd.BYZ_COATS[k % 6], "arm": "bow", "pose": pozlar[k]}])
+				continue
 			items.append([Transform3D(Basis(Vector3.UP, PI), Vector3(-9.0 + k * 2.0, 0, 0)),
 				{"side": "O", "coat": Crowd.OTT_COATS[k % 6], "hat": "bork", "arm": "spear", "pose": pozlar[k]}])
 			items.append([Transform3D(Basis(Vector3.UP, PI), Vector3(-9.0 + k * 2.0, 0, 4.0)),

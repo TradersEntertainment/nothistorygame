@@ -1034,6 +1034,38 @@ static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 	return o
 
 
+## Gece: sahnedeki görünür güneş(ler)in (DirectionalLight3D) yere düşen enerjisi (enerji × aşağı bakış) ve ortam
+## ışığı düşükse. Sahne başına bir kez (sahne örneği kimliğiyle önbellekli).
+const GECE_ESIK := 0.35
+const GECE_DOLGU := 0.32
+static var _gece_s: Dictionary = {}
+
+func _gece() -> bool:
+	if OS.has_environment("GDERI_GECE0"):
+		return false
+	var t := get_tree()
+	var sc := t.current_scene if t else null
+	var sid := sc.get_instance_id() if sc else 0
+	if _gece_s.has(sid):
+		return _gece_s[sid]
+	var gun := 0.0
+	var kok: Node = sc if sc else t.root
+	for n in kok.find_children("*", "DirectionalLight3D", true, false):
+		var dl := n as DirectionalLight3D
+		if dl.is_visible_in_tree() and not dl.sky_mode == DirectionalLight3D.SKY_MODE_SKY_ONLY:
+			gun = maxf(gun, dl.light_energy * maxf(0.0, -dl.global_basis.z.y))
+	var env: Environment = get_viewport().world_3d.environment if get_viewport() and get_viewport().world_3d else null
+	if env == null:
+		for n in kok.find_children("*", "WorldEnvironment", true, false):
+			env = (n as WorldEnvironment).environment
+	var amb := env.ambient_light_energy if env else 1.0
+	var g := gun < GECE_ESIK and amb < 0.9
+	_gece_s[sid] = g
+	if g:
+		print("GDERI gece dolgu sahne=%s gunes=%.2f ortam=%.2f" % [sc.scene_file_path.get_file() if sc else "?", gun, amb])
+	return g
+
+
 ## İskelet uzayındaki nokta → gövde (rig.body) uzayı
 func _govde(p: Vector3) -> Vector3:
 	return rig.body.to_local(skel.to_global(p))
@@ -1041,7 +1073,8 @@ func _govde(p: Vector3) -> Vector3:
 
 func _malzeme() -> void:
 	var sc := olcek * kisi.scale.x
-	var anahtar := "%s|%d|%s|%d" % [ad, roundi(sc * 20.0), Props.outlines, _ton]
+	var gece := _gece()
+	var anahtar := "%s|%d|%s|%d|%d" % [ad, roundi(sc * 20.0), Props.outlines, _ton, int(gece)]
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.set_meta("birlik_yok", true)
@@ -1064,6 +1097,14 @@ func _malzeme() -> void:
 				mm.rim_enabled = true
 				mm.rim = 0.22
 				mm.rim_tint = 0.5
+				# G27 GECE DOLGU IŞIĞI (G25b denetimi 11): bebeğin düz renkleri gecede okunur kalıyor, dokulu model kara
+				# siluete dönüyordu. Gece sahnesinde dokunun kendisi hafif ışır (tek malzeme, ek ışık yok).
+				if gece and mm.albedo_texture != null and not mm.emission_enabled:
+					mm.emission_enabled = true
+					mm.emission = Color.WHITE
+					mm.emission_texture = mm.albedo_texture
+					mm.emission_energy_multiplier = GECE_DOLGU
+					mm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 				if Props.outlines and not mm.emission_enabled:
 					var o := StandardMaterial3D.new()
 					o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1291,6 +1332,12 @@ func _son() -> void:
 						hdf = kv[0]
 						g2 = kv[1]
 						pole = kv[2]
+			if not esya and el.has_meta("hand"):
+				var ie := _iki_el(z, el, skel_inv)
+				if not ie.is_empty():
+					esya = true
+					hdf = ie[0]
+					g2 = ie[1]
 			if not esya and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 		elif piv[2] != null and (cokus > 0.02 or absf(rig.body.position.y) > 0.01 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
@@ -1514,14 +1561,49 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 			fd = (ileri + asagi * 0.6).normalized()
 		else:
 			P = Geometry3D.get_closest_point_to_segment(hdf_bebek, pa, pb)
+	return _kavra_son(z, b, P, A, fd, r_s, olc, n_ist, pole)
+
+
+func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector3, r_s: float, olc: float, n_ist: Vector3, pole: Vector3) -> Array:
 	var h := Kavrama.el_hedef(b, P, A, fd, r_s, olc, n_ist)
 	var pz := "guc|%.4f" % r_s
 	if z.get("kv_poz", "") != pz:
 		Kavrama.parmak_yaz(skel, b, "guc", r_s, olc)
 		z["kv_poz"] = pz
-	z["kv_P"] = gx * P
+	z["kv_P"] = skel.global_transform * P
 	z["kv_r"] = r_s * olc
 	return [h[0], h[1], pole]
+
+
+## G27 (G25b denetimi 2, "kürek sapı ellerde değil"): iki elle tutulan aletler (Items "two": kürek, süpürge, tokmak,
+## barut kepçesi, manivela) kişinin KÖKÜNÜN çocuğudur, dirseğin değil: Rig bunları "eldeki eşya" saymaz (DÜZELTME 8).
+## Üst el aletin kökünde (avucun ortası), alt el sapta Items._grip2_point'te; sap avuçtan geçer, başparmak işe doğru.
+const IKI_EL_R := 0.02
+
+func _iki_el(z: Dictionary, el: Node3D, skel_inv: Transform3D) -> Array:
+	var b: Dictionary = z.get("kv_b", {})
+	if b.is_empty():
+		return []
+	var n := kisi.get_child_count()
+	if z.get("ie_n", -1) != n:
+		z["ie_n"] = n
+		z["ie_t"] = null
+		for c in kisi.get_children():
+			if c is Node3D and str(c.get_meta("tool_mode", "")) == "two":
+				z["ie_t"] = c
+	var t = z["ie_t"]
+	if t == null or not is_instance_valid(t) or not (t as Node3D).is_visible_in_tree():
+		return []
+	var tn := t as Node3D
+	var ust := "l" if bool(tn.get_meta("tool_left", false)) else "r"
+	var Pw := tn.global_position
+	if z["yan"] != ust:
+		var arm: Node3D = z["piv"][0]
+		Pw = Items._grip2_point(tn, arm.global_position)
+	var olc := skel.global_transform.basis.get_scale().x
+	var A := (skel_inv.basis * tn.global_basis.z).normalized()
+	var fd := (skel_inv.basis * (el.global_basis * Vector3.DOWN)).normalized()
+	return _kavra_son(z, b, skel_inv * Pw, A, fd, IKI_EL_R / olc, olc, Vector3.ZERO, Vector3.ZERO)
 
 
 ## Uzun eşya (mızrak, kürek sapı, sopa): bebeğin avucu modelin kolunun yetmediği yerdeyse el eşyanın ekseni boyunca
