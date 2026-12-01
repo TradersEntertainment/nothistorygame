@@ -74,3 +74,12 @@
 ## Faz C (sürüyor)
 - İş aletleri (çekiç, tokmak, balta, satır, bıçak, kazma, fırça): tek el güç tutuşu ve gerçek model; iki elli aletler.
 - Kanca (kandil, buhurdan, kova), el feneri, düz (Rig.hold_item belgeleri). el_esya 136/0.
+- Kucak (Person.carry: çuval, sepet, sandık, fıçı, toprak sepeti): model eli yükün yanında, avuç içe, boğum hattı dikey;
+  yükün yanı dikey silindir (yuvarlakta yükün yarıçapı, düz yanlıda 0,5 m: parmak yüzeye girmez). Omuz yükü (kalas) ve
+  sini bebeğin avucunda. Ölçüm: avuç 0, uç ≤ 0,2 cm. Kareler `kare/fazc/kucak_*` (5 yük, dur + yürü).
+- Çimdik (Rig.hold_item ince yaprak: form, mektup, tezkire; en ince yanı < 1,2 cm): başparmak ile işaretin uçları
+  yaprağın iki yüzünde, bebeğin avucuna en yakın kenarda; öbür parmaklar avuca kıvrık; poz model başına bir kez ileri
+  kinematikle. Ölçüm: çimdik noktası ≤ 1,05 cm, uçlar yüzde ≤ 0,5 cm. Kareler `kare/fazc/cimdik_*` (okurken, gösterirken,
+  mühürlü mektup).
+- KAVRAMAAUDIT düzeltmesi: yalnız son aktarımda yazılmış kabza, o aktarımın iskelet dönüşümüyle ölçülür (iki kare eski
+  kabza ışınlanan kişide metrelerce sahte fark veriyordu: 3, 7 byz, 17, 19 ship_ok).
