@@ -32,8 +32,8 @@ const KARSI_GUC := 45.0
 const TABLO := {
 	# Mızrak (Soldier.equip 2,7 m; Person.equip 2,6 m): sap yerel +Y, sapın elde tutulabilir aralığı
 	"spear": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 1.1, "r": 0.024, "sec": "ideal", "boy": 2.7, "gercek": 2.5},
-	# Kılıç (Blades.kilij; kabza -0,10..0,06, balçak 0,07): kabzanın ortası
-	"sword": {"tur": "guc", "eksen": Vector3.UP, "a": -0.035, "b": -0.015, "r": 0.022, "sec": "yakin", "boy": 0.95, "gercek": 0.9},
+	# Kılıç (Blades.kilij: kabza -0,10..0,06, balçak 0,07; silah_kilic modeli: kabza -0,10..-0,02, balçak 0,036)
+	"sword": {"tur": "guc", "eksen": Vector3.UP, "a": -0.065, "b": -0.045, "r": 0.021, "sec": "yakin", "boy": 0.95, "gercek": 0.9},
 	# Balta (Soldier.equip): sap -0,15..0,75, baş üstte
 	"axe": {"tur": "guc", "eksen": Vector3.UP, "a": -0.08, "b": 0.12, "r": 0.025, "sec": "yakin", "egim": 0.9, "boy": 0.9, "gercek": 0.8},
 	# Meşale (Soldier.equip): sap -0,145..0,805, sargı üstte
@@ -266,3 +266,196 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 		if TABLO.has(t):
 			return [t, c]
 	return []
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## EŞYANIN GERÇEK MODELİ (Hedef 3; KARAR 1, 3, 4, 5): model açıkken tablodaki eşyanın yordamsal ağları gizlenir, aynı
+## düğümün çocuğu olarak GLB modeli takılır (düşen silah, Rig._holding, pişirme ve denetimler aynen çalışır). Oyun boyu
+## hedeflenir (KARAR 5). Kalibrasyon: modelin ana ekseni köşelerin ana bileşeninden (PCA; Tripo bazı aletleri çapraz
+## üretmiş), uç yönü ve yan yönü (kılıcın eğrisi, baltanın ağzı) ipucuyla işaretlenir. Eşya tarafı: dip (eşya yerelinde
+## +Y ekseninde modelin dip ucunun yeri, m), boy (oyun boyu, m). Kalkan: yüz normali, yukarı ve çap.
+## Pişmiş kalabalıkta model doku rengi köşe rengine örneklenir (KARAR 3b; Crowd köşe rengini çarpar).
+## Model yok ya da kötü (rapor: "model iste"): mızrak (Tripo mızrağı kısa, kalın ve kendi uzayında çapraz yatık).
+const MODEL := {
+	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
+	"bow": {"glb": "res://assets/models/g/silah/silah_yay.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(0, -1, 0), "merkez": true, "boy": 0.95},
+	"axe": {"glb": "res://assets/models/g/esya/esya_balta.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.16, "boy": 0.95},
+	"torch": {"glb": "res://assets/models/g/esya/esya_mesale.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.15, "boy": 1.02},
+	"shield_osm": {"glb": "res://assets/models/g/silah/silah_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.52},
+	"shield_biz": {"glb": "res://assets/models/g/silah/silah_bizans_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.62},
+}
+static var _kal: Dictionary = {}
+static var _ps: Dictionary = {}
+
+
+## Modelin kalibrasyonu (GLB başına bir kez): [merkez, ana eksen (uç yönünde), yan, uzunluk, dip noktası]
+static func _kalibre(anahtar: String, n: Node3D) -> Dictionary:
+	if _kal.has(anahtar):
+		return _kal[anahtar]
+	var t: Dictionary = MODEL[anahtar]
+	var pts := PackedVector3Array()
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := n.global_transform.affine_inverse() * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				pts.append(xf * v)
+	var m := Vector3.ZERO
+	for p in pts:
+		m += p
+	m /= maxf(pts.size(), 1)
+	var o := {}
+	if t.get("kalkan", false):
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for p in pts:
+			lo = lo.min(p)
+			hi = hi.max(p)
+		o = {"merkez": (lo + hi) * 0.5, "boy": maxf(hi.y - lo.y, hi.z - lo.z)}
+	else:
+		# Ana bileşen: kovaryansın güç yinelemesi
+		var cx := Vector3.ZERO
+		var cy := Vector3.ZERO
+		var cz := Vector3.ZERO
+		for p in pts:
+			var d := p - m
+			cx += d * d.x
+			cy += d * d.y
+			cz += d * d.z
+		var b := Basis(cx, cy, cz)
+		var e: Vector3 = (t["uc"] as Vector3).normalized()
+		for i in 30:
+			e = (b * e).normalized()
+		if e.dot(t["uc"]) < 0.0:
+			e = -e
+		var lo := 1e9
+		var hi := -1e9
+		for p in pts:
+			var s := (p - m).dot(e)
+			lo = minf(lo, s)
+			hi = maxf(hi, s)
+		var yan: Vector3 = t["yan"]
+		yan = (yan - e * yan.dot(e)).normalized()
+		o = {"merkez": m, "eksen": e, "yan": yan, "boy": hi - lo, "dip": m + e * lo}
+	_kal[anahtar] = o
+	return o
+
+
+## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
+static func model_tak(node: Node3D, anahtar: String) -> Node3D:
+	if not MODEL.has(anahtar) or node.has_meta("gderi_silah"):
+		return null
+	var t: Dictionary = MODEL[anahtar]
+	var ps: PackedScene = _ps.get(t["glb"])
+	if ps == null:
+		if not ResourceLoader.exists(t["glb"]):
+			return null
+		ps = load(t["glb"])
+		_ps[t["glb"]] = ps
+	var gizlenen: Array = []
+	for c in node.find_children("*", "MeshInstance3D", true, false):
+		if (c as MeshInstance3D).visible:
+			(c as MeshInstance3D).visible = false
+			gizlenen.append(c)
+	var w := ps.instantiate() as Node3D
+	w.name = "GDeriSilah"
+	node.add_child(w)
+	var k := _kalibre(anahtar, w)
+	if t.get("kalkan", false):
+		# Yüz normali yerel +Z (Rig.arm_shield), yukarı +Y; çap oyun boyu
+		var on: Vector3 = t["on"]
+		var bas := Basis(on.cross(Vector3.UP) * -1.0, Vector3.UP, on)
+		var s: float = float(t["cap"]) / float(k["boy"])
+		w.transform = Transform3D(bas.inverse().scaled(Vector3.ONE * s), Vector3.ZERO)
+		w.position = -(w.transform.basis * (k["merkez"] as Vector3))
+	else:
+		var e: Vector3 = k["eksen"]
+		var yan: Vector3 = k["yan"]
+		var src := Basis(yan.cross(e), e, yan)          # model: x, ana eksen → +Y, yan → +Z
+		var s: float = float(t["boy"]) / float(k["boy"])
+		var bas := src.inverse().scaled(Vector3.ONE * s)
+		var dip: Vector3 = (k["merkez"] as Vector3) if t.get("merkez", false) else (k["dip"] as Vector3)
+		var hedef := Vector3.ZERO if t.get("merkez", false) else Vector3(0, float(t["dip"]), 0)
+		w.transform = Transform3D(bas, hedef - bas * dip)
+	_renk_ornek(w)
+	node.set_meta("gderi_silah", [w, gizlenen])
+	return w
+
+
+## Model eşyayı söker, yordamsal ağları geri açar (model geri alınınca)
+static func model_sok(node: Node3D) -> void:
+	if not is_instance_valid(node) or not node.has_meta("gderi_silah"):
+		return
+	var m: Array = node.get_meta("gderi_silah")
+	if is_instance_valid(m[0]):
+		(m[0] as Node).queue_free()
+	for c in m[1]:
+		if is_instance_valid(c):
+			(c as MeshInstance3D).visible = true
+	node.remove_meta("gderi_silah")
+
+
+## Doku rengi köşe rengine (pişmiş kalabalık; KARAR 3b) ve karakter malzemesi (toon, kenar ışığı, dış çizgi; tek görsel dil)
+static var _renkli: Dictionary = {}
+static var _malz: Dictionary = {}
+
+static func _renk_ornek(w: Node3D) -> void:
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var key := str(mi.mesh.get_instance_id())
+		var yeni: Mesh = _renkli.get(key)
+		if yeni == null:
+			yeni = ArrayMesh.new()
+			for si in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(si)
+				var mat := mi.mesh.surface_get_material(si) as BaseMaterial3D
+				var img: Image = null
+				if mat and mat.albedo_texture:
+					img = mat.albedo_texture.get_image()
+					if img and img.is_compressed():
+						img.decompress()
+				var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var cols := PackedColorArray()
+				cols.resize(v.size())
+				var tint := mat.albedo_color if mat else Color.WHITE
+				for i in v.size():
+					var col := tint
+					if img and uv.size() > i:
+						var px := Vector2i(clampi(int(fposmod(uv[i].x, 1.0) * img.get_width()), 0, img.get_width() - 1),
+							clampi(int(fposmod(uv[i].y, 1.0) * img.get_height()), 0, img.get_height() - 1))
+						col = img.get_pixelv(px) * tint
+					cols[i] = Color(col.r, col.g, col.b, 1.0)
+				arr[Mesh.ARRAY_COLOR] = cols
+				(yeni as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				(yeni as ArrayMesh).surface_set_material(si, _malzeme(mat))
+			_renkli[key] = yeni
+		mi.mesh = yeni
+		mi.set_meta("birlik_yok", true)
+
+
+static func _malzeme(src: BaseMaterial3D) -> Material:
+	var k := str(src.get_instance_id()) if src else "-"
+	if _malz.has(k):
+		return _malz[k]
+	var mm: StandardMaterial3D = src.duplicate() if src is StandardMaterial3D else StandardMaterial3D.new()
+	mm.vertex_color_use_as_albedo = false
+	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	mm.roughness = 0.85
+	mm.metallic = 0.0
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mm.rim_enabled = true
+	mm.rim = 0.2
+	mm.rim_tint = 0.5
+	if Props.outlines:
+		var o := StandardMaterial3D.new()
+		o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		o.albedo_color = Props.OUTLINE_COLOR
+		o.cull_mode = BaseMaterial3D.CULL_FRONT
+		o.grow = true
+		o.grow_amount = Props.OUTLINE_WIDTH
+		o.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mm.next_pass = o
+	_malz[k] = mm
+	return mm

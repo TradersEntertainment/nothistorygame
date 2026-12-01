@@ -262,6 +262,9 @@ static func _sahne_geri(sid: int, neden: String) -> void:
 func geri_al() -> void:
 	if model == null:
 		return
+	for n in _silahlar:
+		Kavrama.model_sok(n)
+	_silahlar.clear()
 	for k in _gizli.size():
 		var mi = _gizli[k]
 		if is_instance_valid(mi) and k < _gorunur0.size():
@@ -1563,6 +1566,9 @@ const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer"
 ## kalır, el ona gider: KARAR 1).
 ## Sırtında kendi kalkanı olan modeller: elindeki bebek kalkanı kaldırılır (G25b denetimi 14)
 const KALKAN_SIRT := ["sipahi"]
+## Latin/Bizans tarafı (kalkan modeli: Bizans kalkanı; öbürleri Osmanlı söğüt kalkanı)
+const KALKAN_LATIN := ["giustiniani", "ceneviz_asker", "leon", "imparator", "venedik_denizci", "notaras", "theodoros", "minotto"]
+var _silahlar: Array = []
 
 
 static func _parmak_kemigi(nm: String) -> bool:
@@ -1625,6 +1631,13 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		z["kv_n"] = -1
 		return []
 	var t: Dictionary = Kavrama.TABLO[e[0]]
+	# Hedef 3: eşyanın gerçek modeli (yordamsal ağ gizlenir, model aynı düğümün çocuğu)
+	if not node.has_meta("gderi_silah") and not OS.has_environment("GDERI_KAVRAMA0"):
+		var mk := str(e[0])
+		if mk == "shield":
+			mk = "shield_biz" if (ad.begins_with("biz_") or ad in KALKAN_LATIN) else "shield_osm"
+		if Kavrama.model_tak(node, mk) != null:
+			_silahlar.append(node)
 	if t.has("egim") and node.rotation.x < float(t["egim"]):
 		node.rotation.x = float(t["egim"])
 	var gx := skel.global_transform
