@@ -13,8 +13,10 @@ const FUR := Color("5a4030")
 
 
 static func dress(id: String, p: Person) -> void:
-	# G25b: kadro modeli giyecekse kostüm modelin üstünde kalırdı (modelin kendi giysisi var)
+	# G25b: kadro modeli giyecekse giysi modelin üstünde kalırdı (modelin kendi giysisi var): yalnız eldeki simge eşya
+	# (GDeri onu modelin eline taşır) ve Diyojen'in küpü
 	if preload("res://scripts/npc/g_deri.gd").giyecek_mi(p):
+		_el_esyasi(id, p)
 		return
 	match id:
 		"nap":
@@ -55,6 +57,69 @@ static func dress(id: String, p: Person) -> void:
 			_newton(p)
 		"evl":
 			_evliya(p)
+
+
+## G25b: model giyen konuğun yalnız eldeki eşyası (aşağıdaki kostüm işlevlerindeki dirsek parçalarının aynısı)
+static func _el_esyasi(id: String, p: Person) -> void:
+	match id:
+		"shk":
+			var el := _elbow(p, 1)
+			if el:
+				Props.cyl(el, 0.006, 0.28, Vector3(0.0, -0.22, 0.06), Color("f2f0ea"), Vector3(40, 0, 0), 4)
+				Props.box(el, Vector3(0.04, 0.16, 0.008), Vector3(0.0, -0.13, 0.13), Color("f8f6f0"), Vector3(40, 0, 0))
+		"col":
+			var el := _elbow(p, -1)
+			if el:
+				Props.cyl(el, 0.045, 0.45, Vector3(0.0, -0.18, 0.08), Color("e8dcb8"), Vector3(70, 0, 0), 10)
+				Props.cyl(el, 0.047, 0.03, Vector3(0.0, -0.18, 0.28), Color("8a2a2a"), Vector3(70, 0, 0), 10)
+		"cur":
+			var el := _elbow(p, 1)
+			if el:
+				Props.cyl(el, 0.025, 0.09, Vector3(0, -0.25, 0.06), Color("8af0a0"), Vector3.ZERO, 8, -1.0, 1.4)
+				Props.cyl(el, 0.012, 0.03, Vector3(0, -0.19, 0.06), Color("6a5030"), Vector3.ZERO, 6)
+		"gal":
+			var el := _elbow(p, 1)
+			if el:
+				Props.cyl(el, 0.03, 0.34, Vector3(0, -0.22, 0.1), Color("8a6a3a"), Vector3(80, 0, 0), 10, 0.024)
+				Props.cyl(el, 0.034, 0.03, Vector3(0, -0.22, 0.26), GOLD, Vector3(80, 0, 0), 10)
+		"tes":
+			var el := _elbow(p, 1)
+			if el:
+				Props.cyl(el, 0.025, 0.36, Vector3(0, -0.3, 0.08), Color("b8a0ff"), Vector3(70, 0, 0), 10, -1.0, 2.2)
+				Props.cyl(el, 0.03, 0.05, Vector3(0, -0.27, 0.0), Color("3a3a40"), Vector3(70, 0, 0), 8)
+		"edi":
+			var el := _elbow(p, 1)
+			if el:
+				Props.ball(el, 0.055, Vector3(0, -0.33, 0.06), Color("ffe08a"), Vector3(1, 1.25, 1), 10, 2.0)
+				Props.cyl(el, 0.03, 0.05, Vector3(0, -0.27, 0.06), Color("9a8a6a"), Vector3.ZERO, 8)
+		"sok":
+			var el := _elbow(p, -1)
+			if el:
+				Props.cyl(el, 0.018, 1.5, Vector3(0, -0.28, 0.06), Color("6a4a2a"), Vector3.ZERO, 6)
+		"dio":
+			var jar := Node3D.new()
+			jar.name = "Pithos"
+			p.add_child(jar)
+			var clay := Color("b8683a")
+			Props.cyl(jar, 0.42, 0.95, Vector3(0, 0.475, 0), clay, Vector3.ZERO, 16, 0.36)
+			Props.cyl(jar, 0.37, 0.07, Vector3(0, 0.97, 0), clay.darkened(0.15), Vector3.ZERO, 16)
+			for k in 2:
+				Props.cyl(jar, 0.425 - k * 0.02, 0.03, Vector3(0, 0.3 + k * 0.35, 0), clay.darkened(0.25), Vector3.ZERO, 16)
+			var el := _elbow(p, 1)
+			if el:
+				Props.cyl(el, 0.008, 0.12, Vector3(0, -0.3, 0.06), Color("3a3a3a"), Vector3.ZERO, 4)
+				Props.cyl(el, 0.05, 0.12, Vector3(0, -0.42, 0.06), Color("ffd27a"), Vector3.ZERO, 8, 0.04, 1.6)
+				Props.cyl(el, 0.055, 0.02, Vector3(0, -0.35, 0.06), Color("4a3a2a"), Vector3.ZERO, 8)
+		"new":
+			var el := _elbow(p, 1)
+			if el:
+				Props.ball(el, 0.045, Vector3(0, -0.31, 0.07), Color("c42a22"), Vector3(1, 0.95, 1), 8)
+				Props.cyl(el, 0.005, 0.03, Vector3(0, -0.26, 0.07), Color("4a3020"), Vector3.ZERO, 4)
+		"evl":
+			var el := _elbow(p, -1)
+			if el:
+				Props.box(el, Vector3(0.05, 0.22, 0.17), Vector3(0, -0.27, 0.08), Color("5a2a1a"))
+				Props.box(el, Vector3(0.052, 0.2, 0.155), Vector3(0.002, -0.27, 0.08), Color("efe6cc"))
 
 
 static func _knee(p: Person, side: int) -> Node3D:

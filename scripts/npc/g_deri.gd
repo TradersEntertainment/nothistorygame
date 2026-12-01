@@ -387,6 +387,8 @@ func _kur() -> void:
 	var el_yan := str(EL_ESYA.get(str(kisi.get_meta("spk", "")), ""))
 	if el_yan != "":
 		_kok_esyasi_ele(el_yan)
+	if str(kisi.get_meta("spk", "")) in DIRSEK_ESYA:
+		_dirsek_esyasi_ele()
 	# Baş pivotu modelin başına: portre/kamera/denetim baş noktası rig.head'i okur
 	var bas_g := _govde((_grest[_bas_i] as Transform3D).origin)
 	rig.head.position = Vector3(rig.head.position.x, bas_g.y + 0.09 * olcek / 1.8, rig.head.position.z)
@@ -622,6 +624,40 @@ func _kol_uzat() -> void:
 			z["b"] = z["b"] * KOL_UZUN
 			z["off1"] = (z["off1"] as Vector3) * KOL_UZUN
 			z["off2"] = (z["off2"] as Vector3) * KOL_UZUN
+
+
+## G25b: Büro konuklarının dirseğe takılı simge eşyası (Edison'un ampulü, Newton'un elması, Sokrates'in asası...): bebeğin eli
+## o noktadadır, modelin eli değil (katman 1'de kendi animasyonuyla oynar). Eşya modelin avucuna taşınır: bebeğin el
+## noktasına göre konumu korunur, el kemiğine takılır (elle birlikte gider).
+const DIRSEK_ESYA := ["SPK_SHAKESPEARE", "SPK_COLUMBUS", "SPK_CURIE", "SPK_GALILEO", "SPK_TESLA", "SPK_EDISON",
+	"SPK_SOCRATES", "SPK_DIOGENES", "SPK_NEWTON", "SPK_EVLIYA"]
+
+func _dirsek_esyasi_ele() -> void:
+	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or rig._holding[0 if z["yan"] == "l" else 1]:
+			continue
+		var el: Node3D = z["piv"][1]
+		var parcalar: Array = []
+		for c in el.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).visible and not _gizli.has(c):
+				parcalar.append(c)
+		if parcalar.is_empty() or not el.has_meta("hand"):
+			continue
+		var bebek_el: Vector3 = el.global_transform * (el.get_meta("hand") as Vector3)
+		var av: Array = avuc(z["yan"])
+		var model_el: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+		var ba := BoneAttachment3D.new()
+		ba.name = "GDeriDirsek" + str(z["yan"])
+		skel.add_child(ba)
+		ba.bone_idx = z["kem"][2]
+		ba.global_transform = skel.global_transform * skel.get_bone_global_pose(z["kem"][2])
+		for c: MeshInstance3D in parcalar:
+			var g := c.global_transform
+			g.origin += model_el - bebek_el
+			el.remove_child(c)
+			ba.add_child(c)
+			c.global_transform = g
 
 
 ## İskelet uzayındaki nokta → gövde (rig.body) uzayı

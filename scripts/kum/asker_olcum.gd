@@ -275,7 +275,7 @@ func _kosu_kur() -> void:
 			mm.visible_instance_count = 0
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
-			mi.material_override = mat
+			mi.material_override = Crowd.mat_for(mesh) if mesh.has_meta("gderi") else mat
 			_kok.add_child(mi)
 			_mmis.append(mi)
 			mms.append(mm)
