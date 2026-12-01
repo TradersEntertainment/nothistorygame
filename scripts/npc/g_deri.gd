@@ -1737,12 +1737,16 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		z["kv_e"] = Kavrama.esya_bul(el, rig, _gizli)
 	var e: Array = z["kv_e"]
 	if e.is_empty() or not is_instance_valid(e[1]):
+		# 0.99.135: eşya elden çıktı (verildi, bırakıldı): eski kavrama noktası denetime kalmasın (bölüm 3'te Hikmet çay
+		# bardağını verince iki kare boyunca "avuç 38 cm" yanlış KAVRAMAAUDIT)
+		z.erase("kv_P")
 		return []
 	var node: Node3D = e[1]
 	if not el.is_ancestor_of(node):
 		# Eşya elden düştü (Duelist.drop_weapons): el bırakır, parmaklar açılır
 		if z.get("kv_poz", "") != "rahat":
 			_rahat(z)
+		z.erase("kv_P")
 		return []
 	if e[0] == "shield" and ad in KALKAN_SIRT:
 		# Kalkanın ağları gizlenir (kalabalık pişiricisi ağın kendi görünürlüğüne bakar), bağlama düğümü de
@@ -1759,7 +1763,7 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 			mk = "shield_biz" if (ad.begins_with("biz_") or ad in KALKAN_LATIN) else "shield_osm"
 		if Kavrama.model_tak(node, mk) != null:
 			_silahlar.append(node)
-	var x0 = node.get_meta("gd_dinlen", null)
+	var x0 = node.get_meta("gd_dinlen") if node.has_meta("gd_dinlen") else null
 	if x0 != null:
 		node.transform = x0          # bebeğin kendi yeri: dinlenme yönü her yazımda ondan kurulur
 	if t.has("egim") and node.rotation.x < float(t["egim"]):
