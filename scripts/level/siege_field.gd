@@ -1195,6 +1195,8 @@ func _update_walkers(delta: float) -> void:
 # ---------------------------------------------------------------- ordugâh ve otağ
 
 func _camp() -> void:
+	# G26b: bölümün kendi alanına (keep) düşen çadırlar kurulmaz (Scenery.camp_gizle; avoid'e eklemek rng'yi kaydırırdı)
+	Scenery.camp_gizle = keep.duplicate()
 	var avoid := [Rect2(-EXT - 50.0, -100.0, EXT * 2.0 + 100.0, 252.0), Rect2(-20.0, 430.0, 100.0, 100.0)]
 	if assault:
 		avoid.append(Rect2(-100.0, 0.0, 200.0, 175.0))
@@ -1208,6 +1210,7 @@ func _camp() -> void:
 		Scenery.camp(_smoke_root, Vector3(0, 0, 420), 60.0, 300.0, 900, avoid, surf, 24531, true, false)
 		Scenery.camp(_smoke_root, Vector3(-430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24532, true, false)
 		Scenery.camp(_smoke_root, Vector3(430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24533, true, false)
+	Scenery.camp_gizle = []
 	if not assault:
 		_gunners_camp()
 	Scenery.trees(self, Vector3(0, 0, 520), 60.0, 370.0, 300, avoid, surf, 14534)

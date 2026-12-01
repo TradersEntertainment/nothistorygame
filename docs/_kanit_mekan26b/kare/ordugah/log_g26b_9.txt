@@ -1,0 +1,81 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=camp bolum=9 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=131
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+BAKIS_YUKLE bolum=9
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter9 item=remote
+ZEMIN temas=256 ms=94
+ESKISUR akis bitti ms=64630
+M26B_BEBEK konum=(1.5, 0.0, -40.0)
+M26B_BEBEK konum=(0.8, 0.0, -53.5)
+M26B_BEBEK konum=(-4.0, 0.0, -6.0)
+M26B_BEBEK konum=(-9.0, 0.0, -4.0)
+M26B_BEBEK konum=(1.2, 0.0, -14.0)
+M26B_BEBEK konum=(-1.0, 0.0, -12.0)
+M26B_BEBEK konum=(14.0, 2.700006, -12.0)
+WORLDWALK region=camp shapes=8992 boxes=8714 tris=260634 ms=71751
+M26KARE ad=g26b_9_otag cizim=1734 ucgen=3870521 goz=(0.0, 1.6, -36.0)
+M26KARE ad=g26b_9_otagyakin cizim=1398 ucgen=3170671 goz=(3.0, 1.6, -50.0)
+M26KARE ad=g26b_9_meydan cizim=5149 ucgen=9666751 goz=(0.9, 1.6, -6.0)
+M26KARE ad=g26b_9_mutfak cizim=2957 ucgen=6795993 goz=(-6.0, 1.6, -1.0)
+M26KARE ad=g26b_9_topcu cizim=2777 ucgen=5988669 goz=(8.0, 1.7, -10.0)
+M26KARE ad=g26b_9_topcu2 cizim=2589 ucgen=5905737 goz=(-2.0, 1.7, -8.0)
+M26KARE ad=g26b_9_okcu cizim=2543 ucgen=6312491 goz=(12.6, 1.7, -4.8)
+M26KARE ad=g26b_9_tepe cizim=4334 ucgen=6042527 goz=(0.0, 30.0, 30.0)
+M26KARE ad=g26b_9_otagust cizim=1190 ucgen=2559403 goz=(0.0, 25.0, -40.0)
+M26KARE ad=g26b_9_yol cizim=1822 ucgen=4054585 goz=(0.0, 1.6, -31.0)
+M26DOKUM mm:@MultiMeshInst ucgen=325135511
+M26DOKUM gm:asker_cadiri2 ucgen=5617399
+M26DOKUM gm:cadir_subay ucgen=851304
+M26DOKUM mi:@MeshInstance3 ucgen=811688
+M26DOKUM mi:Baked ucgen=621191
+M26DOKUM gm:cadir_koni ucgen=587940
+M26DOKUM mm:Props_FarmCrat ucgen=569158
+M26DOKUM gm:sancak2 ucgen=375530
+M26DOKUM gm:tug2 ucgen=127380
+M26DOKUM gm:saman_yigini2 ucgen=87318
+M26DOKUM mi:Paving2 ucgen=83664
+M26DOKUM mm:Props_Stall_Em ucgen=82280
+M26DOKUM mm:Props_Crate_Wo ucgen=69344
+M26DOKUM gm:ordugah_cadir_buyuk ucgen=67831
+M26DOKUM mm:Props_Bag ucgen=62634
+M26DOKUM gm:tas_grubu_gri ucgen=61240
+M26DOKUM mm:Ortu_tas ucgen=61128
+M26DOKUM gm:kagni2 ucgen=53295
+M26DOKUM mm:Props_Barrel ucgen=37080
+M26DOKUM mi:Paving0 ucgen=28822
+M26DOKUM mm:Props_Barrel_A ucgen=24800
+M26DOKUM mm:Props_Stall_Ca ucgen=23616
+M26DOKUM mi:Paving1 ucgen=22690
+M26DOKUM mi:FarBlakBirlesi ucgen=20468
+M26DOKUM gm:otag3 ucgen=18782
+M26KARE_BITTI bolum=9
+BAKIS_BITTI bolum=9 sebep=bak nokta=0
+ESYAAUDIT OZET kayit=99 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=34.6 uyanikken_us_kare=0.0 en_kotu_us=2252 kare=151 tara_us=2219 dugum_us=3 grup_us=186 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

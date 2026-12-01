@@ -7,6 +7,7 @@ extends "res://tests/_mekan26/kare.gd"
 
 var bebekler := ""
 var sis := -1.0        # 0..1: Büro sisinin evresi sabitlenir (mor 0 ↔ camgöbeği 1; DÜZELTME 21 "somon" sınaması)
+var bul := ""          # "x,z,r": bu dünya noktasının r m çevresindeki görünür ağların yolu (M26B_BUL; kaynak arama)
 var anitlar := ""      # "id:mesafe;id2" → IstSehir öğesinin önünden (yerel +z) göz hizası, 3/4 ve tepeden; yanına bebek
 
 
@@ -17,6 +18,8 @@ func _ready() -> void:
 			bebekler = kv[1]
 		elif kv.size() == 2 and kv[0] == "sis":
 			sis = float(kv[1])
+		elif kv.size() == 2 and kv[0] == "bul":
+			bul = kv[1]
 		elif kv.size() == 2 and kv[0] == "anit":
 			anitlar = kv[1]
 	super._ready()
@@ -48,7 +51,57 @@ func _tam_boy() -> void:
 			print("M26B_BEBEK konum=%s" % p.global_position)
 		for k in 30:
 			await get_tree().process_frame
+	if bul != "":
+		_bul_yakin()
 	await super._tam_boy()
+
+
+func _bul_yakin() -> void:
+	var v := bul.split(",")
+	if v.size() == 6:
+		# ışın kipi: göz (x,y,z) → hedef (x,y,z); ilk çarpan gövdenin yolu
+		var g := Vector3(float(v[0]), float(v[1]), float(v[2]))
+		var h := Vector3(float(v[3]), float(v[4]), float(v[5]))
+		var vs := get_tree().root.get_world_3d().direct_space_state
+		for k in 6:
+			var q := PhysicsRayQueryParameters3D.create(g, g + (h - g) * 1.5)
+			var hit := vs.intersect_ray(q)
+			if hit.is_empty():
+				print("M26B_BUL isin bos")
+				return
+			var cn := hit["collider"] as Node
+			print("M26B_BUL isin %s konum=%s" % [cn.get_path(), hit["position"]])
+			var up := cn.get_parent()
+			if up is MultiMeshInstance3D:
+				var mm := (up as MultiMeshInstance3D).multimesh
+				print("M26B_BUL  mm adet=%d gorunen=%d ag_kutu=%s ust=%s" % [mm.instance_count, mm.visible_instance_count, mm.mesh.get_aabb(), up.get_parent().get_path()])
+				for m in up.get_parent().get_meta_list():
+					print("M26B_BUL  meta %s" % m)
+			g = (hit["position"] as Vector3) + (h - g).normalized() * 0.05
+		return
+	var c := Vector2(float(v[0]), float(v[1]))
+	var r := float(v[2])
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var noktalar: Array = []
+		if gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh != null:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			var nv := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+			for i in nv:
+				noktalar.append(gi.global_transform * mm.get_instance_transform(i).origin)
+		else:
+			# birleşmiş (bake) ağlar: dünya kutusu noktayı kapsıyorsa (merkezi uzakta olsa da) yazılır
+			var gab := gi.global_transform * gi.get_aabb()
+			if gab.size.x < 400.0 and Rect2(gab.position.x - r, gab.position.z - r, gab.size.x + 2.0 * r, gab.size.z + 2.0 * r).has_point(c):
+				print("M26B_BUL %s kutu_icinde dunya=%s" % [gi.get_path(), gab])
+				continue
+			noktalar.append(gi.global_transform * gi.get_aabb().get_center())
+		for q: Vector3 in noktalar:
+			if Vector2(q.x, q.z).distance_to(c) < r:
+				print("M26B_BUL %s konum=%s kutu=%s" % [gi.get_path(), q, gi.get_aabb().size])
+				break
 
 
 func _zemin(x: float, z: float) -> float:

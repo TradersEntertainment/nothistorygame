@@ -59,7 +59,7 @@ var _sun: DirectionalLight3D
 
 
 func _ready() -> void:
-	GModel.on_yukle(["otag3", "tug2", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["otag3", "tug2", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri", "sandik", "ordugah_at_kazigi2"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	_build_sky()
 	if in_world:
@@ -908,7 +908,7 @@ func _build_archery() -> void:
 	for k in 3:
 		var hb := Props.solid(self, Vector3(1.2, 0.6, 0.7), a + Vector3(-4.4 + k * 0.3, 0.3, -6.5 + k * 1.2), Color("d8b860"))
 		# G26: saman yığını (1453'te balya yok); çarpışma aynı kutu
-		if GModel.koy(self, "saman_yigini2", a + Vector3(-4.4 + k * 0.3, 0, -6.5 + k * 1.2), k * 60.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 1.1})) != null:
+		if GModel.koy(self, "saman_yigini2", a + Vector3(-4.4 + k * 0.3, 0, -6.5 + k * 1.2), k * 60.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 1.1, "ton": Scenery.SAMAN_TON})) != null:
 			hb.get_child(0).visible = false
 			hb.scale = Vector3(1.0, 0.85, 1.0)
 	# Atış çizgisi, yay sehpası, ok sepeti
@@ -948,7 +948,12 @@ func _build_market() -> void:
 	dm.at(Vector3.ZERO, 0.0)
 	for i in 5:
 		var p := Vector3(-8.0 + i * 4.0, 0, 17.0)
-		Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		var tz := Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		# G26b (G26 denetimi "kutu tezgâh"): ahşap sehpalı tezgâh `ordugah_tezgah` ×1,2 (2,4 × 1,05 m, üstü 0,9 m; mallar
+		# üstünde, eskisi gibi); kutu yalnız çarpışma
+		if GModel.koy(self, "ordugah_tezgah", p, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
+			tz.get_child(0).visible = false
+			tz.scale = Vector3(1.0, 1.0, 0.9)
 		for k in 4:
 			dm.cyl(0.04, 2.2, p + Vector3(-1.1 + (k % 2) * 2.2, 1.1, -0.55 + (k / 2) * 1.1), Color("4a3020"), Vector3.ZERO, 4)
 		dm.box(Vector3(2.8, 0.05, 1.8), p + Vector3(0, 2.2, 0.2), awning[i], Vector3(-10, 0, 0))
