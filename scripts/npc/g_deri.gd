@@ -1386,7 +1386,33 @@ func _son() -> void:
 		skel.set_bone_pose_position(_hip_i, _hip_rest_p)
 	_hip_rest = w >= 1.0
 	_kilit = [Vector3.INF, Vector3.INF]
+	if cokus > 0.02:
+		_zemin_tut(y_ek * w)
 	_guncelle()
+
+
+## G27 (G25b denetimi 3, diz çökme ve oturmada toprağa gömülme): model kalçası bebeğinkinden yüksek, uyluğu uzun; kök
+## kalça farkı kadar inince diz ve kalça yere giriyordu. Yazımdan sonra dizlerin (yarıçap DIZ_R), ayak tabanlarının ve
+## kalçanın (KALCA_R) en alçağı kişinin zemininin altındaysa model o kadar kalkar (en çok inişin kendisi kadar).
+const DIZ_R := 0.05
+const KALCA_R := 0.1
+
+func _zemin_tut(inis: float) -> void:
+	var gx := skel.global_transform
+	var sc := olcek * kisi.global_basis.get_scale().y
+	var zemin := kisi.global_position.y
+	var en := 1e9
+	for z: Dictionary in _zincir:
+		if z["tur"] != "bacak":
+			continue
+		en = minf(en, (gx * skel.get_bone_global_pose(z["kem"][1]).origin).y - DIZ_R)
+		en = minf(en, (gx * skel.get_bone_global_pose(z["kem"][2]).origin).y - _ayak_taban * sc)
+	en = minf(en, (gx * skel.get_bone_global_pose(_hip_i).origin).y - KALCA_R)
+	var acik := zemin - en
+	if acik > 0.0:
+		var kalk := minf(acik, absf(inis) + 0.02)
+		model.position.y += kalk
+		rig.head.position.y += kalk
 
 
 func _guncelle() -> void:
