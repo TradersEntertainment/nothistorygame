@@ -2209,6 +2209,162 @@
    "sol": true
   }
  },
+ "sfrancis": {
+  "dosya": "res://assets/models/g/kadro/sfrancis.glb",
+  "rol": "lider",
+  "tarif": "George Sphrantzes, Byzantine courtier and close friend of Emperor Constantine XI in 1453, about 50 years old: a trimmed dark beard streaked with grey, intelligent weary eyes, a tall dark Byzantine felt court hat, a long dark blue silk court robe with a gold-embroidered collar and cuffs, a leather belt with a small writing pouch, soft leather boots",
+  "ucgen": 8979,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1917384,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 283,
+   "sol_kose": 309,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "macar_elci": {
+  "dosya": "res://assets/models/g/kadro/macar_elci.glb",
+  "rol": "lider",
+  "tarif": "The Hungarian envoy sent by John Hunyadi to the Ottoman camp in 1453: a Hungarian nobleman about 40 years old with a long drooping moustache and no beard, a fur-trimmed kalpak hat with a crane feather, a long red dolman coat with golden frogging, a fur-lined blue mente cloak hanging from one shoulder, tall yellow leather boots, a curved sabre in its scabbard at the belt",
+  "ucgen": 8799,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2274000,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 559,
+   "sol_kose": 571,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "vezir": {
+  "dosya": "res://assets/models/g/kadro/vezir.glb",
+  "rol": "lider",
+  "tarif": "An Ottoman vizier of 1453: an older dignified statesman with a full grey beard, a very large white cylindrical court turban wrapped around a red felt cap, a long green silk kaftan with short sleeves over a white inner robe with long sleeves ending at the wrists, a wide embroidered sash, yellow leather shoes; both hands bare and clearly visible",
+  "ucgen": 9253,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2167020,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 608,
+   "sol_kose": 642,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "kukuletali": {
+  "dosya": "res://assets/models/g/kadro/kukuletali.glb",
+  "rol": "sivil",
+  "tarif": "A mysterious hooded man in 1453 Constantinople: a long coarse dark brown wool cloak with a deep hood that shadows the upper face, only the lower face with a short dark beard visible, a rope belt, plain leather boots, bare hands visible at the ends of the sleeves",
+  "ucgen": 8784,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2113432,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 520,
+   "sol_kose": 509,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_sarikli_er": {
+  "dosya": "res://assets/models/g/kadro/osm_sarikli_er.glb",
+  "rol": "asker",
+  "tarif": "An Ottoman foot soldier (azap) of 1453: a lean young man with a black moustache, a white wrapped turban around a small red cap, a short red wool kaftan with a sash, a padded leather vest, baggy trousers tucked into short boots, a leather belt with a pouch",
+  "ucgen": 8194,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2042708,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 434,
+   "sol_kose": 428,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_sarikli_sivil": {
+  "dosya": "res://assets/models/g/kadro/osm_sarikli_sivil.glb",
+  "rol": "sivil",
+  "tarif": "An Ottoman townsman of the 15th century: a middle-aged man with a black beard, a modest white turban, a long brown wool robe over a striped shirt, a simple cloth sash, soft leather shoes, sleeves ending at the wrists",
+  "ucgen": 8200,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2030116,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 639,
+   "sol_kose": 653,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",
