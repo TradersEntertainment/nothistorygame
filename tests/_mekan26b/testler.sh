@@ -51,3 +51,30 @@ if [ "$GRUP" = "yukleme" ]; then
   done
   cat "$OUT/ozet.txt"
 fi
+
+if [ "$GRUP" = "denetim" ]; then
+  # sözleşme altılısı + CITYCHECK/STREETCHECK/WALKCHECK/FLIGHTCHECK/MAPCHECK + menüye dönüş (tests/_ist/gmodel24_testler.sh kalıbı)
+  # (ZFIGHT tests/run_tests.sh içinde: tam koşuda)
+  t() { local ad="$1"; shift; timeout 1500 "$@" > "$OUT/$ad.txt" 2>&1; echo "== $ad rc=$?" >> "$OUT/ozet.txt"; }
+  t sursozlesme "$GODOT" --headless --path . res://tests/_ist/sur_sozlesme.tscn &
+  t suroyun "$GODOT" --headless --path . res://tests/_ist/sur_oyun_denetim.tscn &
+  t walkthru "$GODOT" --headless --path . res://tests/_ist/sur_oyun_yuru.tscn &
+  wait
+  t esyatest "$GODOT" --headless --path . res://tests/_ist/esya_fizik.tscn &
+  t halicsonda "$GODOT" --headless --path . res://tests/_ist/tasima11_halic_sonda.tscn &
+  t marmarasonda "$GODOT" --headless --path . res://tests/_ist/tur14_marmara_sonda.tscn &
+  wait
+  CITYCHECK_CH=24 t citycheck24 "$GODOT" --headless --path . res://tests/city_check.tscn &
+  CITYCHECK_CH=31o t citycheck31o "$GODOT" --headless --path . res://tests/city_check.tscn &
+  t streetcheck "$GODOT" --headless --path . res://tests/street_check.tscn &
+  wait
+  t walkcheck "$GODOT" --headless --path . res://tests/walk_check.tscn &
+  t flightcheck "$GODOT" --headless --path . res://tests/flight_check.tscn &
+  t mapcheck "$GODOT" --headless --path . res://tests/map_check.tscn &
+  wait
+  MR_AFTER=60 t menu24 "$GODOT" --headless --path . res://tests/menu_return.tscn -- --chapter=24 &
+  MR_AFTER=60 t menu31o "$GODOT" --headless --path . res://tests/menu_return.tscn -- --chapter=31o &
+  wait
+  grep -hE "SURSOZLESME|SUROYUN|WALKTHRU OZET|ESYATEST|HALICSONDA OZET|MARMARASONDA OZET|CITYCHECK|STREETCHECK|WALKCHECK|FLIGHTCHECK|MAPCHECK|MENURETURN|MR_|ZFIGHT|SCRIPT ERROR|GMODEL ozet" "$OUT"/*.txt | grep -v "^==" | awk '!seen[$0]++' >> "$OUT/ozet.txt"
+  cat "$OUT/ozet.txt"
+fi
