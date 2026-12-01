@@ -510,8 +510,10 @@ func _lod_ucgen(m: Mesh, dmult: float, thr: float) -> int:
 			var sd := RenderingServer.mesh_get_surface(m.get_rid(), s) if m is ArrayMesh else {}
 			var gercek: Array = sd.get("lods", [])
 			var bayt := 2 if int(sd.get("vertex_count", 0)) <= 65535 else 4
-			for l: Dictionary in gercek:
-				lv.append([float(l["edge_length"]), (l["index_data"] as PackedByteArray).size() / bayt / 3])
+			for l in gercek:
+				# Başsız (sahte) çizim sunucusunda LOD kaydı sözlük değil: o zaman tam ağ sayılır
+				if l is Dictionary and (l as Dictionary).has("index_data"):
+					lv.append([float(l["edge_length"]), (l["index_data"] as PackedByteArray).size() / bayt / 3])
 			lv.sort_custom(func(x, y): return x[0] < y[0])
 			tab.append([base, lv])
 		_tris[m] = tab
