@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c0ek8gkafest0"
+path="res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "38db32d490cff0ac8d51774117f78bb8"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg"
+dest_files=["res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
