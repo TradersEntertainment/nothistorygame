@@ -181,6 +181,7 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 				continue   # Tolga'nın yeri
 			var r := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a")][rowers.size() % 4],
 				"pants": Color("3a3028"), "mustache": rowers.size() % 2 == 0})
+			r.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 			r.set_meta("no_talk", true)
 			r.position = Vector3(s * w * 0.45, DECK_Y, z)
 			g.add_child(r)
@@ -797,6 +798,7 @@ func _spawn_swimmers() -> void:
 	var spots := [Vector3(-2.7, 0, -2.6), Vector3(2.7, 0, 1.2), Vector3(-2.6, 0, 3.9)]
 	for i in spots.size():
 		var s := Person.new({"coat": [Color("5a6a7a"), Color("7a4a3a"), Color("6a5a40")][i], "pants": Color("3a3028"), "mustache": i != 1})
+		s.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 		s.set_meta("no_talk", true)
 		add_child(s)
 		s.global_position = boat.to_global(spots[i]) + Vector3(0, -1.25, 0)

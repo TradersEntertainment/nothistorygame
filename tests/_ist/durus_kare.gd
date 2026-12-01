@@ -147,7 +147,7 @@ func _crowd() -> void:
 		var m := Crowd.ottoman(Color("cdbf9a"), "bork", arm, ad)
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
-		mi.material_override = Crowd.material()
+		mi.material_override = Crowd.mat_for(m)
 		mi.position = Vector3(x, 0, 0)
 		mi.name = "crowd_" + ad
 		add_child(mi)

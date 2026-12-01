@@ -103,9 +103,9 @@ func build() -> void:
 			var side := str(spec.get("side", "B"))
 			var mesh: ArrayMesh
 			if side == "C":
-				mesh = Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose)
+				mesh = Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose, str(spec.get("tip", "")))
 			elif side == "O":
-				mesh = Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose)
+				mesh = Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose, str(spec.get("model", "")))
 			else:
 				mesh = Crowd.byzantine(spec.get("coat", Color.WHITE), spec.get("arm", ""), pose)
 			var mm := MultiMesh.new()
@@ -118,7 +118,7 @@ func build() -> void:
 			mm.custom_aabb = box
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
-			mi.material_override = Crowd.material()
+			mi.material_override = Crowd.mat_for(mesh)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visible = false
 			add_child(mi)

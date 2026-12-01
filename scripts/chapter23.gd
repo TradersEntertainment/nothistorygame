@@ -82,6 +82,7 @@ func _build() -> void:
 	ismail.position = c + Vector3(1.5, 0, 1.4)
 	add_child(ismail)
 	aide = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "mustache": true, "robe": Color("a8804a")})
+	aide.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
 	aide.set_meta("no_talk", true)
 	aide.position = c + Vector3(2.3, 0, 2.3)
 	add_child(aide)
@@ -122,6 +123,7 @@ func _build() -> void:
 		var cx := Person.new({"coat": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],
 			"pants": Color("2a2a30"), "hat": "kamelaukion" if i % 2 == 0 else "none", "robe": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],
 			"beard": i != 2, "hair": [Color("6a6a6a"), Color("3a2a1e")][i % 2], "n": i})
+		cx.set_meta("gderi_tip", "biz_saray")      # G25b: kadro modeli tipi
 		cx.set_meta("no_talk", true)
 		cx.set_meta("no_chat", true)
 		cx.position = c + Vector3(1.2 + i * 1.7, 0, -6.4 if i % 2 == 0 else 6.7)

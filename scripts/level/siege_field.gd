@@ -1122,7 +1122,7 @@ func _walkers_build() -> void:
 		mm.instance_count = 18
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = Crowd.material()
+		mi.material_override = Crowd.mat_for(mm.mesh)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		for i in mm.instance_count:

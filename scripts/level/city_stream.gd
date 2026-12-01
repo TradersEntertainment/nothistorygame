@@ -247,6 +247,7 @@ const PEOPLE := [
 
 func _person(parent: Node3D, p: Vector3, yaw: float) -> void:
 	var pr := Person.new(PEOPLE[absi(hash(p)) % PEOPLE.size()])
+	pr.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 	pr.position = p
 	pr.rotation.y = yaw
 	parent.add_child(pr)

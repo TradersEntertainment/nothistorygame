@@ -118,6 +118,7 @@ func _dress_galata() -> void:
 			spec = {"coat": Color("5a4a3c"), "robe": Color("5a4a3c"), "pants": Color("3a3028"), "beard": true, "hair": Color("e8e8e8"),
 				"hat": "none", "skin": Color("e8c0a0"), "face": "cardinal", "n": 64}
 		var p := Person.new(spec)
+		p.set_meta("gderi_tip", "" if isi else ("biz_kadin" if spec.get("skirt", false) else ("ceneviz_tuccar" if spec["hat"] == "plume" else "latin_halk")))      # G25b: kadro modeli tipi
 		if not isi:
 			p.set_meta("no_talk", true)
 			p.set_meta("no_chat", true)
@@ -212,6 +213,7 @@ func _build_ceremony() -> void:
 	for i in 3:
 		var e := Person.new({"coat": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "pants": Color("2a2a30"), "hat": "plume",
 			"beard": i != 1, "hair": Color("6a6a6a"), "robe": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "n": 95 + i})
+		e.set_meta("gderi_tip", "ceneviz_tuccar")      # G25b: kadro modeli tipi
 		e.set_meta("no_talk", true)
 		e.set_meta("no_chat", true)
 		e.position = CER + Vector3(2.4 + i * 0.8, 0, 0.8 + (i % 2) * 0.5)
@@ -222,6 +224,7 @@ func _build_ceremony() -> void:
 	for i in 10:
 		var c := Person.new({"coat": Galata.GAL_PEOPLE[i % 6]["coat"], "pants": Color("3a3a3a"), "skirt": i % 4 == 1,
 			"mustache": i % 2 == 0, "hat": ["none", "plume", "none", "none", "plume"][i % 5], "n": 120 + i})
+		c.set_meta("gderi_tip", "biz_kadin" if i % 4 == 1 else ("ceneviz_tuccar" if i % 5 in [1, 4] else "latin_halk"))      # G25b: kadro modeli tipi
 		c.set_meta("no_talk", true)
 		c.set_meta("no_chat", true)
 		# İki yanda toplanır, ortada oyuncunun durduğu yere doğru bir koridor kalır

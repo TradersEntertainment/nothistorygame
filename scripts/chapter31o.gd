@@ -466,6 +466,7 @@ func _build_burnt_house() -> void:
 	azap.position = Vector3(8.0, ROOM_Y + 0.12, -77.2)
 	azap.rotation = Vector3(-PI * 0.5, PI * 0.5, 0)
 	child = Person.new({"coat": Color("6a5a7a"), "pants": Color("3a3028"), "child": true, "hair": Color("3a2a1e")})
+	child.set_meta("gderi_tip", "biz_cocuk")      # G25b: kadro modeli tipi
 	child.set_meta("no_talk", true)
 	_stage.add_child(child)
 	child.position = Vector3(6.4, ROOM_Y, -79.4)
@@ -973,6 +974,7 @@ func _build_eyup() -> void:
 	dervish.look_target = player
 	for k in 2:
 		var dv := Person.new({"coat": Color("7a6a50"), "pants": Color("4a4038"), "robe": Color("7a6a50"), "hat": "turban", "beard": k == 0, "skin": Color("d8b090")})
+		dv.set_meta("gderi_tip", "osm_dervis")      # G25b: kadro modeli tipi
 		dv.set_meta("no_talk", true)
 		_stage.add_child(dv)
 		dv.position = DIG + Vector3(-3.0 + k * 6.0, 0, 3.0)
@@ -1397,6 +1399,7 @@ var _seats: Array[Vector3] = []     # içeri akan cemaatin seçtiği oturma yerl
 
 func _walker(a: Vector3) -> void:
 	var w := Person.new({"coat": [Color("6a5040"), Color("2e4a7a"), Color("e8e0d0")][randi() % 3], "pants": Color("e8e0d0"), "hat": "turban", "beard": randf() < 0.5})
+	w.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 	w.set_meta("no_talk", true)
 	_stage.add_child(w)
 	# Kapının içinde, payelerin ve önceki gelenlerin dışında bir yerde belirir (eskiden kapının yanındaki payenin içinde doğabiliyordu)
@@ -1454,6 +1457,7 @@ func _fix_mat() -> void:
 	for k in 3:
 		var pr := Person.new({"coat": [Color("e8e0d0"), Color("6a5040"), Color("2e4a7a")][k], "pants": Color("e8e0d0"), "hat": "turban" if k != 1 else "bork",
 			"beard": k == 0, "mustache": true})
+		pr.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 		pr.set_meta("no_talk", true)
 		_stage.add_child(pr)
 		# Kapıdan sırayla (aynı noktada doğup iç içe başlamasınlar), saf yerine yürüyerek (yoldakilerin içinden geçmez)

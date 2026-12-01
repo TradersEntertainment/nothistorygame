@@ -261,6 +261,7 @@ func _scaffold() -> void:
 	for i in 3:
 		var w := Person.new({"coat": [Color("8a6a4a"), Color("6a5040"), Color("7a6a50")][i], "pants": Color("e8e0d0"), "hat": "turban" if i % 2 == 0 else "bork",
 			"mustache": true, "beard": i == 1, "skin": Color("c89070")})
+		w.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		w.set_meta("no_talk", true)
 		if i == 0:
 			w.set_meta("spk", "SPK_SOLDIER")      # merdivene en yakın işçi: "Merdiven gitti! Adam düştü!"

@@ -137,7 +137,8 @@ func _runners() -> void:
 		var meshes: Array = []
 		var poses: Array = ["run_ta", "run_tm", "run_tb", "crouch"] if torch else ["run_a", "run_m", "run_b", "crouch"]
 		for pose in poses:
-			meshes.append(Scenery.scatter(self, Crowd.ottoman(c, h, "torch" if torch else "spear", pose), xs, [], Crowd.material()).multimesh)
+			var om := Crowd.ottoman(c, h, "torch" if torch else "spear", pose)
+			meshes.append(Scenery.scatter(self, om, xs, [], Crowd.mat_for(om)).multimesh)
 		_sets.append([meshes, ids, torch])
 	var fx: Array = []
 	for i in runners:

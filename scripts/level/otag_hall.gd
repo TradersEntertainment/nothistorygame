@@ -208,6 +208,7 @@ func _build_people() -> void:
 	page.set_meta("no_chat", true)
 	add_child(page)
 	scribe = Person.new({"coat": Color("3a4a3a"), "pants": Color("2a2a24"), "hat": "turban", "beard": true, "robe": Color("3a4a3a"), "skin": Color("d9a07a")})
+	scribe.set_meta("gderi_tip", "osm_ulema")      # G25b: kadro modeli tipi
 	scribe.position = Vector3(-4.2, 0, -1.6)
 	scribe.rotation.y = PI * 0.8
 	add_child(scribe)
@@ -222,6 +223,7 @@ func _build_people() -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var v := Person.new({"coat": robes[i], "pants": Color("2a2a30"), "hat": "vizier" if i < 4 else "turban", "beard": true,
 			"mustache": true, "robe": robes[i], "hair": [Color("6a6a6a"), Color("2a1e14"), Color("8a8a8a")][i % 3], "skin": Color("d9a07a"), "n": i})
+		v.set_meta("gderi_tip", "osm_vezir" if i < 4 else "osm_ulema")      # G25b: kadro modeli tipi
 		v.set_meta("no_talk", true)
 		v.set_meta("no_chat", true)     # huzurda sohbet edilmez
 		v.position = Vector3(side * (5.9 + (i / 4) * 0.7), 0, -0.9 + ((i % 4) / 2) * 1.8)      # arka sıra ön sıranın ardında (yan sandıkların içinde değil)

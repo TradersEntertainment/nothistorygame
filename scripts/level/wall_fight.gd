@@ -331,6 +331,7 @@ func add_carriers(a: Vector3, b: Vector3, n: int, seed := 0) -> void:
 		var p := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("4a4a3a"), Color("6a5a48")][i % 5],
 			"pants": Color("3a3028"), "hat": "helm" if i % 3 == 0 else "none", "mustache": i % 2 == 0, "beard": i % 3 == 1,
 			"hair": [Color("3a2a1e"), Color("5a4a3a")][i % 2], "n": seed + i})
+		p.set_meta("gderi_tip", "biz_asker" if i % 3 == 0 else "biz_isci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.set_meta("garrison", true)
 		add_child(p)
@@ -416,6 +417,7 @@ func add_builders(site: Vector3, n: int, seed := 0) -> void:
 	for i in n:
 		var p := Person.new({"coat": [Color("5a4a3a"), Color("6a5a48"), Color("4a3a2e")][i % 3], "pants": Color("3a3028"),
 			"hat": "none", "mustache": true, "beard": i % 2 == 0, "apron": Color("5a4a36"), "n": seed + 40 + i})
+		p.set_meta("gderi_tip", "biz_isci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.set_meta("garrison", true)
 		var x := (-1.0 if i % 2 == 0 else 1.0) * (2.4 + (i / 2) * 1.2)

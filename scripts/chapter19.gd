@@ -139,6 +139,7 @@ func _build_ship() -> void:
 	for i in 5:
 		var c := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a"), Color("4a4a5a")][i], "pants": Color("3a3028"),
 			"hat": "turban", "beard": i % 2 == 0, "mustache": true})
+		c.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		c.set_meta("no_talk", true)
 		c.position = Vector3(-0.8 + (i % 2) * 1.6, DECK_Y, -4.2 + i * 1.2 if i < 4 else 1.8)   # beşincisi oyuncunun koltuğunda (z 0,5) değil, arkasında
 		ship.add_child(c)
@@ -186,6 +187,7 @@ func _build_patrol() -> void:
 		Props.box(patrol, Vector3(1.9, 0.07, 0.28), Vector3(0, 0.62, tz), Color("5a4028"))
 		var rower := Person.new({"coat": [Color("b3262d"), Color("6a4a3a")][k], "pants": Color("e8e0d0"), "hat": "turban",
 			"mustache": true, "skin": Color("d9a07a")})
+		rower.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		rower.set_meta("no_talk", true)
 		rower.position = Vector3(0, 0.4, tz)
 		patrol.add_child(rower)

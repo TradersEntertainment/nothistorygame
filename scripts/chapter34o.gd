@@ -114,6 +114,7 @@ func _gy(p: Vector3) -> Vector3:
 
 func _worker(coat: Color, hat := "bork") -> Person:
 	var w := Person.new({"coat": coat, "pants": Color("e8e0d0"), "hat": hat, "mustache": true, "skin": Color("c89070")})
+	w.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 	w.set_meta("no_talk", true)
 	add_child(w)
 	return w
@@ -139,6 +140,7 @@ func _build_people() -> void:
 		w.give_tool("mallet")          # yayma P4: tokmak pozunda eli boştu
 		_workers.append(w)
 	mason = Person.new({"coat": Color("8a7a60"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "hair": Color("b8b4a8"), "skin": Color("c89070")})
+	mason.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 	mason.set_meta("spk", "SPK_MASON")
 	add_child(mason)
 	mason.position = _gy(EdirneYard.CHUTE_TOP + Vector3(1.6, 0, -1.4))
@@ -843,6 +845,7 @@ func _crowd() -> void:
 		_folk.append({"p": p, "kind": "adult", "who": s[1], "state": "field", "home": s[2], "t": randf() * 6.0})
 	for k in 2:
 		var kid := Person.new({"coat": [Color("b3462d"), Color("3a6a9a")][k], "pants": Color("4a3a2a"), "hat": "bork", "skin": Color("d8a888"), "child": true})
+		kid.set_meta("gderi_tip", "osm_cocuk")      # G25b: kadro modeli tipi
 		kid.set_meta("no_talk", true)
 		add_child(kid)
 		var sled := Node3D.new()

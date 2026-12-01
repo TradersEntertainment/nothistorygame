@@ -471,7 +471,7 @@ static func _kur_asker(g: Node3D, _kimlik: String, a: Dictionary, tohum: int, lo
 	var mi := MeshInstance3D.new()
 	mi.name = "asker"
 	mi.mesh = m
-	mi.material_override = Crowd.material()
+	mi.material_override = Crowd.mat_for(m)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	g.add_child(mi)
 	# Crowd.place(..., solid=true) kutusu: 0,5 × min(boy, 1,75) × 0,44

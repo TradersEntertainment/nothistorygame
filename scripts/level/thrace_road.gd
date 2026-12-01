@@ -594,6 +594,7 @@ func _build_convoy() -> void:
 		for sx: float in [-1.0, 1.0]:
 			var m := Person.new({"coat": mc[(k + int(sx > 0)) % mc.size()], "pants": Color("e8e0d0"), "hat": "bork" if k % 2 == 0 else "turban",
 				"mustache": true, "skin": Color("c89070")})
+			m.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 			m.set_meta("no_talk", true)
 			add_child(m)
 			men.append(m)

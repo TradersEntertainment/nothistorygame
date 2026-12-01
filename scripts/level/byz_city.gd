@@ -348,6 +348,7 @@ func _build_nobet() -> void:
 		g.rotation.y = gq[1]
 		add_child(g)
 	var w := Person.new({"coat": Color("a86a3a"), "pants": Color("5a4028"), "mustache": true, "skin": Color("c89070")})
+	w.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 	w.position = fp + Vector3(2.0, 0, 6.4)
 	w.rotation.y = PI
 	add_child(w)
@@ -1394,6 +1395,7 @@ func _build_ayasofya_climb() -> void:
 	var ep := Vector3(-32.0, 0, -61.0)   # rampa kapısının ve narteksin önünü kapatmasın
 	_build_painter(ep)
 	var painter := Person.new({"coat": Color("3a5a8a"), "pants": Color("2a2a30"), "hat": "kamelaukion", "beard": true, "hair": Color("3a2a1e")})
+	painter.set_meta("gderi_tip", "biz_saray")      # G25b: kadro modeli tipi
 	painter.position = ep
 	painter.rotation.y = PI
 	_k.add_child(painter)
@@ -1890,6 +1892,7 @@ func _build_life() -> void:
 	for k in people.size():
 		var pp: Array = people[k]
 		var person := Person.new(pp[1])
+		person.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		person.position = pp[0]
 		person.rotation.y = randf_range(-PI, PI) if k > 3 else (PI / 2.0 if pp[0].x < 0 else -PI / 2.0)
 		_k.add_child(person)
@@ -1978,6 +1981,7 @@ func _build_chancery() -> void:
 		var robes := [Color("6a3a7a"), Color("2f5fa8"), Color("3a6b3a"), Color("8a6a2a"), Color("7a2a3a"), Color("3a4a6a"), Color("5a2a6a")]
 		var clerk := Person.new({"coat": robes[i], "pants": robes[i].darkened(0.3), "hat": "kamelaukion", "robe": robes[i],
 			"beard": theo or i % 3 == 0, "mustache": true, "hair": Color("8a8a8a") if theo else Color("3a2a1e"), "glasses": theo})
+		clerk.set_meta("gderi_tip", "biz_saray")      # G25b: kadro modeli tipi
 		clerk.set_meta("spk", "SPK_THEODOROS" if theo else "SPK_CLERK")   # yedinci masa (Η) Theodoros'un
 		clerk.position = Vector3(cx, 0, ROOM_Z1 + 1.2)
 		_k.add_child(clerk)

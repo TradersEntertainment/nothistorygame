@@ -1760,6 +1760,7 @@ func _entry_stage() -> Dictionary:
 	for i in 4:
 		var v := Person.new({"coat": [Color("2f4a6a"), Color("3a6b3a"), Color("f0e8d8"), Color("6a4a2c")][i], "pants": Color("2a2a30"),
 			"hat": "turban", "beard": true, "robe": [Color("2f4a6a"), Color("3a6b3a"), Color("f0e8d8"), Color("6a4a2c")][i]})
+		v.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
 		v.set_meta("no_talk", true)
 		v.set_meta("no_chat", true)      # yol boyundaki yeniçerilerle sohbete dönüp yanlış tarafa bakmasın
 		v.position = Vector3(-1.0 + (i % 2) * 2.0, 0, 47.5 + (i / 2) * 1.6)
@@ -1820,6 +1821,7 @@ func _entry_stage_yeni() -> Dictionary:
 	for i in 4:
 		var v := Person.new({"coat": [Color("2f4a6a"), Color("3a6b3a"), Color("f0e8d8"), Color("6a4a2c")][i], "pants": Color("2a2a30"),
 			"hat": "turban", "beard": true, "robe": [Color("2f4a6a"), Color("3a6b3a"), Color("f0e8d8"), Color("6a4a2c")][i]})
+		v.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
 		v.set_meta("no_talk", true)
 		v.set_meta("no_chat", true)
 		v.position = Vector3(-1.0 + (i % 2) * 2.0, 0, z1 + 11.5 + (i / 2) * 1.6)
@@ -2036,6 +2038,7 @@ func _isidore_column() -> void:
 			spec = {"coat": Color("5a4a3c"), "robe": Color("5a4a3c"), "beard": true, "hair": Color("e8e8e8"), "hat": "none", "skin": Color("e8c0a0"),
 				"face": "cardinal", "n": 2983}
 		var p := Person.new(spec)
+		p.set_meta("gderi_tip", "" if i in [0, 3] else "biz_erkek")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.position = Vector3(-1.8 + _co.x, 0, z0 - i * 1.3)
 		if i == 0 and OS.get_cmdline_user_args().has("--sonda8"):
@@ -2320,6 +2323,7 @@ func _refugees() -> void:
 			var p := Person.new({"coat": coats[k % coats.size()], "robe": coats[k % coats.size()], "skirt": k % 2 == 0,
 				"hat": ["hood", "none", "bun", "none"][k % 4], "beard": k % 3 == 1, "hair": [Color("3a2a1e"), Color("6a6a6a"), Color("5a3a1e")][k % 3],
 				"child": child, "n": 2900 + k})
+			p.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 			p.set_meta("no_talk", true)
 			p.set_meta("no_yield", true)
 			if child:

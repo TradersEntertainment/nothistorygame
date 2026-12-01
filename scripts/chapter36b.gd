@@ -218,6 +218,7 @@ func _build_ova(oy: float) -> void:
 	for i in 6:
 		var dg := Person.new({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("7a5a3a")][i % 3], "pants": Color("e8e0d0"), "hat": "turban",
 			"mustache": true, "beard": i % 2 == 0})
+		dg.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		dg.position = Vector3(LANE_X - 10.0 + i * 4.0, oy, TRENCH_Z + 0.6)
 		dg.rotation.y = PI
 		dg.set_meta("no_talk", true)

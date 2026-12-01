@@ -258,6 +258,7 @@ func _waiting_crowd() -> void:
 	]
 	for e in who:
 		var p := Person.new(e[2])
+		p.set_meta("gderi_tip", "cag_hayaleti")      # G25b: kadro modeli tipi
 		p.position = e[0]
 		p.rotation.y = e[1]
 		p.set_meta("no_talk", true)

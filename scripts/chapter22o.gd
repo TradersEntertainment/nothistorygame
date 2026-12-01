@@ -217,6 +217,7 @@ func _build() -> void:
 			var a := TAU * k / 4.0 + rng.randf_range(-0.3, 0.3)
 			var sp := Person.new({"coat": [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("3a6b3a")][k], "pants": Color("e8e0d0"),
 				"hat": "bork" if k % 2 == 0 else "turban", "mustache": true, "beard": k == 1, "skin": Color("d9a07a")})
+			sp.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 			sp.set_meta("no_talk", true)
 			sp.position = fp + Vector3(cos(a), 0, sin(a)) * 1.5
 			sp.rotation.y = atan2(-cos(a), -sin(a))
@@ -236,6 +237,7 @@ func _build() -> void:
 		# Canlı okçu: yayı gerer, nişan alır, oku sura bırakır (eskiden donuk dikiliyordu)
 		var ar := Person.new({"coat": [Color("b3262d"), Color("6a4a3a"), Color("3a6b3a"), Color("8a6a4a")][i % 4], "pants": Color("e8e0d0"),
 			"hat": "bork" if i % 2 == 0 else "turban", "mustache": true, "beard": i % 3 == 1, "skin": Color("d9a07a"), "n": 40 + i})
+		ar.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 		ar.set_meta("no_talk", true)
 		ar.position = Vector3(x + 0.2, O.y, z)
 		ar.rotation.y = PI
@@ -255,6 +257,7 @@ func _build() -> void:
 				var hats: Array = spec[4]
 				var sp := Person.new({"coat": (spec[1] as Color) if k % 4 != 3 else (spec[1] as Color).darkened(0.2), "pants": Color("e8e0d0"),
 					"hat": hats[k % hats.size()], "mustache": true, "beard": k % 3 == 1, "skin": Color("d9a07a"), "n": k + int(c.x)})
+				sp.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 				sp.set_meta("no_talk", true)
 				sp.position = c + Vector3((i - (int(spec[2]) - 1) * 0.5) * 1.3 + rng.randf_range(-0.1, 0.1), 0, j * 1.4 + rng.randf_range(-0.1, 0.1))
 				sp.rotation.y = PI + rng.randf_range(-0.1, 0.1)
@@ -324,6 +327,7 @@ func _build() -> void:
 	for i in 3:
 		var p := Person.new({"coat": [Color("7a6a58"), Color("8a5a3a"), Color("5a6a48")][i], "pants": Color("3a3028"), "hat": "turban",
 			"mustache": true, "apron": Color("6a5a40"), "skin": Color("d9a07a")})
+		p.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.position = TOWER + Vector3(-1.2 + i * 1.2, 0, 3.2)     # kulenin tabanının dışında (içine gömülmeden)
 		p.rotation.y = PI
@@ -451,6 +455,7 @@ func _build_hide_pile() -> void:
 		var p := Person.new({"coat": [Color("6a5a48"), Color("8a6a4a"), Color("5a4a3a"), Color("7a6a58")][i], "pants": Color("3a3028"),
 			"hat": ["turban", "none", "bork", "turban"][i], "mustache": true, "beard": i % 2 == 0, "apron": Color("5a4630"),
 			"skin": Color("d9a07a"), "n": 60 + i})
+		p.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		add_child(p)
 		p.position = c + [Vector3(-1.35, 0, -0.45), Vector3(1.35, 0, -0.5), Vector3(-1.3, 0, 0.75), Vector3(1.3, 0, 0.7)][i]

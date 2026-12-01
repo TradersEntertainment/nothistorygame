@@ -169,6 +169,7 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		var sx := -1.0 if i % 2 == 0 else 1.0
 		var p := Person.new({"coat": [Color("8a8e96"), Color("2f4a6a"), Color("6a2a24"), Color("5a6a7a")][i % 4], "pants": Color("2a2226"),
 			"hat": ["helm", "berretta", "helm", ""][i % 4], "mustache": i % 3 != 0, "beard": i % 2 == 0})
+		p.set_meta("gderi_tip", "ceneviz_asker" if i % 4 in [0, 2] else "venedik_denizci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.position = Vector3(sx * (RAIL_X - 0.42), CARRACK_DECK + STEP_H, -5.6 + (i / 2) * 2.9 + rng.randf_range(-0.3, 0.3))
 		p.rotation.y = sx * PI * 0.5
@@ -250,6 +251,7 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 			continue
 		var r := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("e8e0d0")][(i + int(side)) % 4],
 			"pants": Color("e8e0d0"), "hat": hat if hat != "" else ("bork" if side > 0.0 else "turban"), "mustache": true})
+		r.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		r.set_meta("no_talk", true)
 		r.position = Vector3(side * 1.0, GALLEY_DECK, o.position.z - 0.5)
 		g.add_child(r)

@@ -1,0 +1,204 @@
+extends RefCounted
+## G25b KALABALIK PİŞİRİCİ: Crowd._bake'in modelli yolu. Donmuş kalabalık kişisi (Soldier / Person) kurulup pozu verilince
+## GDeri modeli EŞZAMANLI giydirilir (GDeri.hemen), Rig pozu kemiklere aktarılır (poz_aktar: görünürlüğe bakmaz) ve
+## modelin ağı iskeletsiz tek ağa ELLE derilenir: köşe = Σ ağırlık × (kemik küresel pozu × Skin bağ pozu) × köşe.
+## (bake_mesh_from_current_skeleton_pose başsızda T-poz verebilir; testler başsız pişirip user://crowd_cache'e yazar,
+## pencereli oyun aynı dosyayı okur: ikisi aynı ağı üretmeli.) ARRAY_BONES Skin bağ sırasıdır, kemik indeksi değil.
+##
+## Malzeme: modelin 1024² dokusu altına 16 satır eklenir (4 satır kenar tekrarı + 12 beyaz). Modelin UV'si v × 1024/1040;
+## bebekten kalan eşyalar (mızrak, yay, kalkan, meşale) köşe renkli: UV beyaz şeritte. Tek yüzey, tek malzeme
+## (albedo = doku × köşe rengi): çizim çağrısı eski kalabalıkla aynı. Malzeme önbelleğe YAZILMAZ: ağ "gderi" metasıyla
+## kaydedilir, malzeme her açılışta modelden kurulur (Crowd.mat_for).
+
+const GDeri := preload("res://scripts/npc/g_deri.gd")
+const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
+const DOKU := 1024
+const PAD := 16
+const V_OLCEK := float(DOKU) / float(DOKU + PAD)
+const BEYAZ_UV := Vector2(0.5, (DOKU + 10.0) / float(DOKU + PAD))
+
+static var _malz := {}
+static var _doku := {}
+static var _tuz := ""
+
+
+## Kalabalık önbelleğinin tuzuna eklenen GDeri izi (Crowd._cache_path): model açıkken katman kodu, sürüm ve modellerin
+## bayt değerleri; kapalıyken boş (eski önbellek geçerli kalır, --gderi=0 koşusu modelli ağı okumaz)
+static func tuz() -> String:
+	if not GDeri.acik():
+		return ""
+	if _tuz == "":
+		var s := "G%d" % GDeri.SURUM
+		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd"]:
+			s += FileAccess.get_md5(f)
+		var k := Esleme.katalog()
+		var adlar := k.keys()
+		adlar.sort()
+		for a in adlar:
+			s += "%s%d" % [a, int((k[a] as Dictionary).get("bayt", 0))]
+		_tuz = s.md5_text()
+	return _tuz
+
+
+## Pişirilecek kişiye modeli hemen giydirir ve pozunu aktarır. Model yoksa null (eski pişirme).
+static func hazirla(n: Node3D) -> Node3D:
+	if not GDeri.acik():
+		return null
+	var g = GDeri.hemen(n)
+	if g == null:
+		return null
+	g.poz_aktar()
+	return g
+
+
+## Modelin ağlarını (derilenmiş) dizilere ekler. inv: pişirilen kişinin kökünün tersi (kök uzayına). ton: köşe rengi.
+static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVector3Array, norms: PackedVector3Array,
+		cols: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array) -> void:
+	var skel: Skeleton3D = g.skel
+	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	var sk_xf := inv * skel.global_transform
+	for c in g.model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.skin == null:
+			continue
+		var skin := mi.skin
+		var bx: Array[Transform3D] = []
+		for b in skin.get_bind_count():
+			var bi := skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(skin.get_bind_name(b))
+			bx.append(sk_xf * skel.get_bone_global_pose(maxi(bi, 0)) * skin.get_bind_pose(b))
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var bpv := bo.size() / maxi(v.size(), 1)
+			var base := verts.size()
+			for k in v.size():
+				var p := Vector3.ZERO
+				var nn := Vector3.ZERO
+				var top := 0.0
+				for j in bpv:
+					var w := we[k * bpv + j]
+					if w <= 0.0:
+						continue
+					var t: Transform3D = bx[bo[k * bpv + j]]
+					p += (t * v[k]) * w
+					if nr.size() > k:
+						nn += (t.basis * nr[k]) * w
+					top += w
+				if top <= 0.0:
+					p = sk_xf * v[k]
+					nn = sk_xf.basis * (nr[k] if nr.size() > k else Vector3.UP)
+				elif absf(top - 1.0) > 0.001:
+					p /= top
+				verts.append(p)
+				norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
+				cols.append(ton)
+				uvs.append(Vector2(uv[k].x, uv[k].y * V_OLCEK) if uv.size() > k else BEYAZ_UV)
+			if ix.is_empty():
+				for k in v.size():
+					idx.append(base + k)
+			else:
+				for k in ix:
+					idx.append(base + k)
+
+
+## Kalabalık kopyasının ton rengi (köşe rengi): kaftan renginden deterministik, Esleme.TONLAR'dan
+static func ton_rengi(kisi: Node3D) -> Color:
+	var c = kisi.get("coat")
+	var h := hash((c as Color).to_html()) if c is Color else 0
+	return Esleme.TONLAR[Esleme.ton(h)]
+
+
+## Modelli kalabalık ağının malzemesi: modelin dokusu (beyaz şeritli) × köşe rengi, karakter malzemesi gibi toon, gölge
+## almaz, kenar ışığı, dış çizgi. Model başına bir kez.
+static func malzeme(ad: String) -> Material:
+	var key := "%s|%s" % [ad, Props.outlines]
+	if _malz.has(key):
+		return _malz[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _doku_al(ad)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	m.roughness = 0.9
+	m.metallic = 0.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	m.rim_enabled = true
+	m.rim = 0.22
+	m.rim_tint = 0.5
+	if Props.outlines:
+		m.next_pass = CharKit._outline()
+	_malz[key] = m
+	return m
+
+
+static func _doku_al(ad: String) -> Texture2D:
+	if _doku.has(ad):
+		return _doku[ad]
+	var tex: Texture2D = null
+	var ps := load("res://assets/models/g/kadro/%s.glb" % ad) as PackedScene
+	var im: Image = null
+	if ps:
+		var m := ps.instantiate() as Node3D
+		for c in m.find_children("*", "MeshInstance3D", true, false):
+			var mat := (c as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+			if mat and mat.albedo_texture:
+				im = mat.albedo_texture.get_image()
+				break
+		m.free()
+	if im == null or im.is_empty():
+		im = Image.create(DOKU, DOKU, false, Image.FORMAT_RGB8)
+		im.fill(Color(0.6, 0.6, 0.6))
+	im = im.duplicate()
+	if im.is_compressed():
+		im.decompress()
+	im.clear_mipmaps()
+	im.convert(Image.FORMAT_RGB8)
+	if im.get_width() != DOKU or im.get_height() != DOKU:
+		im.resize(DOKU, DOKU, Image.INTERPOLATE_BILINEAR)
+	var yeni := Image.create(DOKU, DOKU + PAD, false, Image.FORMAT_RGB8)
+	yeni.fill(Color.WHITE)
+	yeni.blit_rect(im, Rect2i(0, 0, DOKU, DOKU), Vector2i.ZERO)
+	for r in 4:
+		yeni.blit_rect(im, Rect2i(0, DOKU - 1, DOKU, 1), Vector2i(0, DOKU + r))
+	yeni.generate_mipmaps()
+	tex = ImageTexture.create_from_image(yeni)
+	_doku[ad] = tex
+	return tex
+
+
+## LOD'lu ağ: Godot'nun LOD üretimi (meshoptimizer) UV dikişlerinde köşeleri kilitliyor; dokulu model ağında yalnız bir basamak
+## çıkıyordu (uzaktaki kalabalıkta 3,6 bin üçgen; eski bebeğin pişmiş ağı 37'ye iniyordu). LOD dizinleri UV'siz (ve köşe
+## rengi/ağırlıksız) kopyada üretilir, köşe sırası aynı olduğu için asıl (dokulu) ağa verilir.
+static func lodlu_ag(arr: Array, mat: Material = null, ad := "") -> ArrayMesh:
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lod_dizinleri(arr))
+	if mat:
+		out.surface_set_material(0, mat)
+	if ad != "":
+		out.surface_set_name(0, ad)
+	return out
+
+
+## Yüzey dizilerinin LOD dizinleri {kenar boyu: dizin} (UV'siz kopyada üretilir)
+static func lod_dizinleri(arr: Array) -> Dictionary:
+	var kopya := []
+	kopya.resize(Mesh.ARRAY_MAX)
+	kopya[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
+	kopya[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+	kopya[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, kopya)
+	im.generate_lods(25.0, 60.0, [])
+	var lods := {}
+	for l in im.get_surface_lod_count(0):
+		lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
+	return lods
