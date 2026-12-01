@@ -81,10 +81,12 @@ static func yol(ad: String) -> String:
 	return String(k.get("dosya", ""))
 
 
-## Model pakette var, onaylı ve dosyası yüklenebilir mi
+## Model pakette var, onaylı ve dosyası yüklenebilir mi. G26b: kullanım koşullu onaylar ("… yakın plan kullanma",
+## "… uzakta kullan"; sahibinin SON DURUM notu) da onaydır, koşulu çağıran uygular; "zayif" ve "şüpheli" değildir.
 static func var_mi(ad: String) -> bool:
 	var k: Dictionary = katalog().get(ad, {})
-	if k.is_empty() or String(k.get("durum", "")) != "onayli":
+	var d := String(k.get("durum", ""))
+	if k.is_empty() or not (d == "onayli" or (d.contains("kullan") and not d.begins_with("şüpheli") and d != "zayif")):
 		return false
 	return ResourceLoader.exists(String(k.get("dosya", "")))
 
@@ -295,6 +297,38 @@ static func donusum(ad: String, hedef: Dictionary) -> Transform3D:
 	return Transform3D(bs, o)
 
 
+## G26b (DÜZELTME 4): katalogdaki gerçek ölçüye göre hedef. Ölçek = gerçek[ref] (m) / model kutusunun o ekseni
+## (ref "boy": y; "uzun": yatayın uzunu; "kisa": yatayın kısası). Gerçek ölçüsü olmayan modelde olcek 1 (çağıran
+## oyun ölçüsünü `ek` ile verir). `ek` hedefin öteki alanları (on, yaw, ofs, kat, ton…); ek["carpan"] ölçeği çarpar
+## (yalnız ölçek istisna tablosundaki ±%15 çeşit için).
+static func gercek_hedef(ad: String, ek := {}) -> Dictionary:
+	var h := {"uyum": "olcek", "olcek": 1.0}
+	var k: Dictionary = katalog().get(ad, {})
+	var g = k.get("gercek")
+	if g is Dictionary and not (g as Dictionary).is_empty():
+		var ref := String(k.get("ref", "boy"))
+		if ref == "" or not (g as Dictionary).has(ref):
+			ref = "boy" if (g as Dictionary).has("boy") else String((g as Dictionary).keys()[0])
+		var ab := kutu(ad)
+		var sz := ab.size.y
+		if ref == "uzun":
+			sz = maxf(ab.size.x, ab.size.z)
+		elif ref == "kisa":
+			sz = minf(ab.size.x, ab.size.z)
+		h["olcek"] = float(g[ref]) / maxf(sz, 1e-4)
+	for key in ek:
+		h[key] = ek[key]
+	h["uyum"] = "olcek"
+	h["olcek"] = float(h["olcek"]) * float(ek.get("carpan", 1.0))
+	return h
+
+
+## Gerçek ölçü kaydı var mı (katalog `gercek`)
+static func gercek_var(ad: String) -> bool:
+	var g = (katalog().get(ad, {}) as Dictionary).get("gercek")
+	return g is Dictionary and not (g as Dictionary).is_empty()
+
+
 static func olcek_of(xf: Transform3D) -> float:
 	return xf.basis.get_scale().x
 
@@ -337,7 +371,7 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 		var mats: Array = e["mats"]
 		for si in mats.size():
 			var m: Material = mats[si]
-			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si))
+			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si, hedef.get("ton", Color.WHITE)))
 		root.add_child(mi)
 	if lod == 0 and not kabuk:
 		var body := StaticBody3D.new()
@@ -354,13 +388,20 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 
 
 ## Malzeme: dış hat ölçekle düzeltilir (lod 0), uzak katmanlarda dış hat yok; gece ay ışığı tabanı
-static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si: int) -> Material:
+static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si: int, ton: Color = Color.WHITE) -> Material:
 	if not (m is BaseMaterial3D):
 		return m
-	var key := "%s|%s|%d|%s|%d|%d" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id()]
+	var key := "%s|%s|%d|%s|%d|%d|%s" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html()]
 	if _mat.has(key):
 		return _mat[key]
 	var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+	# G26b (DÜZELTME 9/23): ton (albedo çarpanı; çadır/sancak çeşidi) ve katalog `doygunluk` (dokunun HSV doygunluğu
+	# bir kez düşürülür, dosya değişmez; aşırı turuncu/pembe modeller)
+	if ton != Color.WHITE:
+		d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
+	var dy := float((katalog().get(ad, {}) as Dictionary).get("doygunluk", 1.0))
+	if dy < 0.999 and d.albedo_texture != null:
+		d.albedo_texture = _soluk_doku(d.albedo_texture, dy)
 	if lod > 0:
 		d.next_pass = null
 	elif d.next_pass != null and d.next_pass is BaseMaterial3D:
@@ -378,6 +419,29 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 			d.emission = Color(AY_RENGI.r * d.albedo_color.r, AY_RENGI.g * d.albedo_color.g, AY_RENGI.b * d.albedo_color.b) * GECE_TABAN
 	_mat[key] = d
 	return d
+
+
+## Doygunluğu düşürülmüş doku (önbellekli; mip'li ImageTexture). Doku dosyası değişmez.
+static var _soluk := {}
+
+static func _soluk_doku(t: Texture2D, dy: float) -> Texture2D:
+	var key := "%d|%.2f" % [t.get_instance_id(), dy]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	img.adjust_bcs(1.0, 1.0, dy)          # motorun kendi doygunluk ayarı (C++; piksel döngüsü yok)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
 
 
 ## Çarpışma: model noktaları (dönüşüm gömülü) yatayda 2×2 bölünür, her çeyreğin dışbükey kabuğu (iç avlu/geçit
@@ -643,7 +707,7 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 	var sk := "%.3f" % s
 	for ei in sb.size():
 		var e: Dictionary = sb[ei]
-		var key := "%s|%s|%d|%.3f|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin]
+		var key := "%s|%s|%d|%.3f|%s|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin, (hedef.get("ton", Color.WHITE) as Color).to_html()]
 		var mesh: Mesh = _mm_ag.get(key)
 		if mesh == null:
 			var im := ImporterMesh.new()
@@ -668,7 +732,7 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 					arr[Mesh.ARRAY_NORMAL] = nn
 				arr[Mesh.ARRAY_TANGENT] = null
 				var m: Material = mats[si] if si < mats.size() else null
-				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si) if m != null else null)
+				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si, hedef.get("ton", Color.WHITE)) if m != null else null)
 			# ayrıntı düzeyleri (pişirme köşeleri yeniden kurduğu için içe aktarmanın LOD'ları kalmaz: yeniden üret)
 			im.generate_lods(25.0, 60.0, [])
 			mesh = im.get_mesh()

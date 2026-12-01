@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c56uwvicwqxo2"
+path="res://.godot/imported/harita_masasi2_Color_6e27eb17-d3ae-4d63-a397-89055b04e232.jpg-fc62e0b35bf4282b8bd8155480b81c26.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "a74b1adee38b80b952891dd991f152e8"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/harita_masasi2_Color_6e27eb17-d3ae-4d63-a397-89055b04e232.jpg"
+dest_files=["res://.godot/imported/harita_masasi2_Color_6e27eb17-d3ae-4d63-a397-89055b04e232.jpg-fc62e0b35bf4282b8bd8155480b81c26.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

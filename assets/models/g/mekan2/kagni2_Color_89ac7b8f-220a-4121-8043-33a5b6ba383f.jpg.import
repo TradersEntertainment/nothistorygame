@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cug84shofj28b"
+path="res://.godot/imported/kagni2_Color_89ac7b8f-220a-4121-8043-33a5b6ba383f.jpg-f043632a80a76155bcb66f72fe33a338.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "5f96b6069fa6618c1afcb7ab7add7156"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/kagni2_Color_89ac7b8f-220a-4121-8043-33a5b6ba383f.jpg"
+dest_files=["res://.godot/imported/kagni2_Color_89ac7b8f-220a-4121-8043-33a5b6ba383f.jpg-f043632a80a76155bcb66f72fe33a338.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
