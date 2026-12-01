@@ -1312,11 +1312,14 @@ func _olc_anim() -> Array:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Kare sonu: aktarım ve karışım
 
+var _son_kare := -1     # son aktarımın karesi (KAVRAMAAUDIT yalnız o aktarımda yazılmış kabzayı ölçer)
+
 func _son() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
 	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
 		return
+	_son_kare = Engine.get_process_frames()
 	if _dis_yazar():
 		_dis_t = 0.3
 		if _w2 < 1.0 and _k1:
@@ -1502,6 +1505,8 @@ func _kol_yeniden(gx0: Transform3D) -> void:
 		if z["tur"] != "kol" or not z.get("ik_bu", false) or not z.has("ik_arg"):
 			continue
 		var a: Array = z["ik_arg"]
+		if z.has("kv_gx"):
+			z["kv_gx"] = skel.global_transform     # denetim kalkmış iskeletle ölçer (kabza dünyada yerinde)
 		var sonuc := _ik(z, a[0], a[1], inv * (gx0 * (a[2] as Vector3)), a[3], Vector3.INF, a[4])
 		var g0: Quaternion = sonuc[0]
 		var g1: Quaternion = sonuc[1]
@@ -1541,11 +1546,14 @@ func _kavrama_denetle() -> void:
 		return
 	var gx := skel.global_transform
 	for z: Dictionary in _zincir:
-		if z["tur"] != "kol" or not z.has("kv_P") or int(z.get("kv_t", -9)) < Engine.get_process_frames() - 2:
+		# Kabza son aktarımda yazılmamışsa (o aktarımda el başka hedefteydi) eski kabza yeni pozla ölçülmez
+		if z["tur"] != "kol" or not z.has("kv_P") or int(z.get("kv_t", -9)) != _son_kare:
 			continue
 		if float(z.get("uzat", 1.0)) >= UZAT_EN - 0.001:
 			continue          # erim dışı (kol en çok uzadı): el kabzaya yetişemez; GDERIAUDIT_ADAY el ölçer
-		var o := kavrama_olc(z, gx)
+		# Kabza kavrama karesinde dünyaya yazıldı: kemikler de o karenin iskelet dönüşümüyle ölçülür (arada betikle
+		# ışınlanan kişide eski kabza yeni yerdeki elle karşılaştırılmasın; 19 ship_ok, 7 byz: metrelerce sahte fark)
+		var o := kavrama_olc(z, z.get("kv_gx", gx))
 		if o[0] > KAVRAMA_AVUC or o[1] > KAVRAMA_UC:
 			_kavrama_satir(z, o[0], o[1])
 
@@ -1805,6 +1813,7 @@ func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector
 		z["kv_A"] = (skel.global_basis * A).normalized()
 		z["kv_r"] = r_s * olc
 		z["kv_t"] = Engine.get_process_frames()
+		z["kv_gx"] = skel.global_transform
 	return [h[0], h[1], pole]
 
 
