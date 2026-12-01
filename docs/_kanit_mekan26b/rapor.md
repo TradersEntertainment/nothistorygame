@@ -145,3 +145,38 @@ Kullanılmayanlar: `otag2` (KARARLARIM 2), `otag_ici_hali2` (0,2 m kalın → d�
 denetimde bir madde yok; Edirne sarayının kapısı `edirne_palace.gd`'de, izinli dosyalar dışında), sur kiti (G26c).
 
 <!-- BOLUM3 -->
+
+## 5. Hâlâ kötü olanlar
+
+- **Ordugâh mutfağı:** yalak ve çit ilkel (çubuk ve ince kutu); pazar tenteleri ve direkleri ilkel (ince donatı). Model yok.
+- **Ordugâh odun yığını** (`ordugah_odun_yigini`, G26): soldurulmuş hâliyle de turuncumsu; yakın planda sırıtıyor (`ordugah/g26b_9_otagyakin` sağ alt).
+- **Otağ (`otag3`):** boyu katalogdan %23 uzun (11,6 m), kapı ≈3 m; sahibin onayladığı ikinci üretim, yerinde bırakıldı.
+- **Urban ocağı (`urban_firin`):** uzun kenarı körükle birlikte 7,5 m (gerçek 5 m'ye göre +%51); çarpışma modelin gövdesine göre.
+- **Köprü:** `tas_kopru2` kullanılamadı (kambur güverte). Eski köprü ve su şeridi yerinde ama şerit kısa, kuru meydanın ortasında (`anit/yakin_kopru_tepe`).
+- **Tekfur:** gövde modelli, avlunun dış duvarı eski kurucunun düz, dokusuz yüksek duvarı (`anit/yakin_tekfur_goz`).
+- **Bukoleon** sura göre hafif açılı; **Küçük Ayasofya** (sergios) köşesi sura yakın ve yamuk (KARARLARIM 9'un "köşe/yamukluk" kısmı yapılmadı).
+- **Aya İrini (`aya_irini3`):** kısa kenarı katalogdan %94 geniş; parselde sığıyor ama kütlesi iri.
+- **Ayasofya ile Aya İrini arasındaki küçük kubbeli yapı** prosedürel (modeli yok).
+- **34o:** uzaktaki bej silindir ve kutu yapılar (Edirne avlusunun uzak dolgusu) değişmedi.
+- **Büro:** koridor tavanında çift armatür değişmedi; "somon" bir sis/çekim farkı (koridorun sıcak sis evresinde lambri yine kahveye kayıyor).
+- **Arkadios sütunu** bugünkü hâlinde (KARARLARIM 9; model isteği 6'da).
+- **v2 kara surları ve Boğaz'daki büyük toplar** (`land_walls.gd` "Carriage"/"Pivot", `edirne_yard.gd` "Shahi") G-modele çevrilmedi: CannonCrew/G28 düğümleri; bu turda dokunulmadı.
+- **İzinli liste dışında dokunulan iki dosya:** `scripts/world/ist/kuzeybati_saray.gd` (yalnız `govdesiz` bayrağı: Tekfur bileşiği, KARARLARIM 10)
+  ve `scripts/chapter5.gd`'de minibüsün yanında sokak lambası satırı (DÜZELTME 22: eski direğin yerine tek lamba). `siege_field.gd`'ye
+  yapılan değişiklik izinli olmadığı için geri alındı; aynı süzgeç `scenery.gd`'de.
+
+## 6. Yeniden üret / model iste
+
+- `otag3` — boy 11,6 m (+%23), kapı ≈3 m — "Ottoman imperial round tent (otağ), 14 m diameter, cylindrical wall 4 m, conical roof to 9.5 m, door opening 2.5 × 1.6 m with closed embroidered curtain, two-pole porch; no finial (added in code)"
+- `urban_firin` — uzun kenar 7,5 m (+%51), körükler gövdeden taşıyor — "15th-century bronze casting furnace, brick, 6 m tall, footprint 5 × 5 m INCLUDING bellows; bellows tucked against the body; furnace mouth facing +x"
+- `tas_kopru2` — güverte kambur (ortada 2,1, uçlarda 1,0 m), oyundaki 1,6 m düz güverteye oturmuyor — "Byzantine stone footbridge over a 6 m canal, single round arch 3 m high, FLAT walkway deck exactly 1.6 m above ground along its whole 8 m length, low parapets, no ramps (ramps are separate)"
+- `aya_irini3` — kısa kenar 62 m (+%94) — "Hagia Irene, Byzantine basilica, 100 × 32 m footprint, 35 m dome height, lead-grey domes, brick and stone bands, no minarets"
+- `bukoleon2b` — boy +%21, deniz cephesi sura göre açılı oturuyor — "Boukoleon palace sea facade as a straight 60 m wall segment, 15 m tall, three-arched loggia windows, built to sit flush on a sea wall (back face flat)"
+- `ordugah_odun_yigini` — doku turuncu (soldurulsa da) — "stack of split firewood logs, 1.1 × 0.9 m, 0.7 m high, natural grey-brown seasoned oak, no orange"
+- `arkadius` (model iste) — minareye benziyor — "Column of Arcadius, Constantinople, 50 m marble column with spiral relief band winding to the top, square pedestal, no balcony, no minaret cap"
+- `biz_kilise_kubbeli` yerine Küçük Ayasofya köşesi için (model iste) — sergios'un sura giren köşesi — "Little Hagia Sophia (Sts Sergius and Bacchus), octagonal domed church, 30 × 30 m, pumpkin dome, compact rectangular outer walls (no protruding corner)"
+- `sokak_lambasi_1977`, `elektrik_diregi_1977`, `beton_direk_2026` — iki üretimde ince gövde arka plan rengiyle beyaz dokulandı; bu turda prosedürel — yeniden üretim gerekmiyor (prosedürel kalabilir); istenirse: "1970s Istanbul street lamp, 6.5 m steel pole, curved arm, sodium lamp head; dark grey painted; texture covers the whole pole"
+- `kis_agaci_3` — dallar tümüyle beyaz (katalog notu); yalnız uzakta kullanıldı — "bare winter deciduous tree, 8 m, dark wet bark, only thin snow on upper sides of branches"
+- `anit_sutun` — üst tamburlar soluk (katalog notu); yakın plan verilmedi — "Column of Constantine (Çemberlitaş), purple porphyry drums with bronze bands, 25 m, uniform porphyry texture to the top"
+
+
