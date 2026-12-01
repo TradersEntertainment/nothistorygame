@@ -142,7 +142,47 @@ Ham çıktılar `testler/` altında (dosya adları parantezde).
 
 ## 4. Başarım ve yükleme
 
-BASARIM
+**Yükleme** (`tests/load_time.tscn --only=chapterX`, toplam ms soğuk / ılık; önce = `GMODEL=0` aynı kod; `testler/yukleme_once`,
+`yukleme_sonra` = önden yüklemesiz, `yukleme_sonra2` = son hâl, modeller `GModel.on_yukle` ile iş parçacıklarında önden):
+
+| Bölüm | Önce | Sonra (ilk) | Sonra2 (son) | Fark (son, ort.) | KARAR 14 (≤ +%15) |
+|---|---|---|---|---|---|
+| 3 Büro | 1308 / 1434 | 1459 / 1412 | 1336 / 1236 | −6 % | uyar |
+| 5 Sokak 2026 | 451 / 536 | 761 / 753 | 671 / 613 | +30 % (+150 ms) | **aşıyor** |
+| 9 Ordugâh | 9949 / 10551 | 10268 / 10355 | 10685 / 9939 | +1 % | uyar |
+| 10a Arşiv | 422 / 476 | 934 / 920 | 697 / 611 | +46 % (+205 ms) | **aşıyor** |
+| 12 Otağ | 491 / 492 | 1034 / 978 | 721 / 929 | +68 % (+330 ms) | **aşıyor** |
+| 21o Lağım | 587 / 830 | 886 / 783 | 703 / 843 | +9 % | uyar |
+| 34o Edirne | 1172 / 1326 | 1789 / 1613 | 1406 / 1633 | +22 % (+270 ms) | **aşıyor** |
+| 26 Kuşatma | 8056 / 7998 | 8761 / 8799 | 7909 / 9470 | +8 % | uyar |
+
+Ölçüm gürültüsü büyük (yazılımla çizim, aynı bölümde ılık koşu ±%20 oynuyor). Küçük iç mekânlarda bütçe göreli olarak
+aşılıyor, mutlak olarak +0,15–0,35 sn. Kaynak: `Props.model` model başına ≈ 45 ms (ilk örnek: içe aktarılan sahnenin
+açılması, kopuk temizliği ≈ 5 ms, malzeme hazırlığı); önden iş parçacıklı yükleme bunun ~%30–40'ını gizledi. Kalan kısım
+ana iş parçacığında (sahne örnekleme). Öneri: modellerin `.scn`/`.res` olarak önceden pişirilmesi (ayrı iş; `assets/models/g/`
+altına yazmak bu görevde yasak).
+
+**Başarım** (kare aracı, göz hizası, `cizim` = draw call, `ucgen` = üçgen; önce → sonra):
+
+| Kare | Önce | Sonra |
+|---|---|---|
+| 9 mutfak | 2537 / 5,08 M | 2866 / 6,14 M |
+| 9 meydan | 3247 / 5,22 M | 3215 / 6,20 M |
+| 9 otağ önü | 1324 / 2,96 M | 1503 / 3,62 M |
+| 9 okçu | 2050 / 4,14 M | 2139 / 5,01 M |
+| 9 topçu | 2591 / 4,21 M | 2903 / 5,27 M |
+| 9 tepe | 3283 / 2,67 M | 2689 / 2,99 M |
+| 12 otağ içi | ≈ 750 / 0,48 M | ≈ 740 / 0,52 M |
+| 10a arşiv giriş | 701 / 112 k | 355 / 154 k |
+| 34o ocak | 309 / 498 k | 150 / 575 k |
+| 21o lağım | ≈ aynı | ≈ aynı |
+| 5 sokak | 1101 / 117 k | 1271 / 176 k |
+| 8 minibüs | 92 / 1,7 k | 68 / 8 k |
+| 1 garaj pano | 240 / 83 k | 228 / 87 k |
+
+Bölüm 9'da ilk sürüm 14,5 M üçgene çıkmıştı (kuşatma ovasındaki bütün çadırlar model); yakın/uzak ayrımı (≤ 140 m),
+64 m hücreli MultiMesh ve `ImporterMesh.generate_lods` ile 6,1 M'ye indirildi. İç mekânlarda çizim çağrısı çoğunlukla
+düştü (çok parçalı kutu eşyalar tek modelle değişti), üçgen arttı.
 
 ## 5. Hâlâ kötü olanlar (dürüst)
 
