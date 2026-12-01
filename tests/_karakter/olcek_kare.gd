@@ -98,14 +98,14 @@ func _ready() -> void:
 		for i in say:
 			var n := _kisi(g, i, false)
 			add_child(n)
-			n.position = Vector3(x0 + 0.7 + i * 0.75, 0, 0)
+			n.position = Vector3(x0 + 0.7 + i * 0.86, 0, 0)       # 0.99.135: saf aralığı ×1,15 (genişleyen gövdelerde eller iç içeydi)
 			if g == "mizrakci":
 				n.equip("spear")
 			kisiler.append([g, n, bb])
 		if g == "mizrakci":
 			bb.equip("spear")
-		merkez[g] = x0 + 0.35 * say - 0.4
-		x0 += 3.0 + say * 0.75 + 2.5
+		merkez[g] = x0 + 0.43 * say - 0.4
+		x0 += 3.0 + say * 0.86 + 2.5
 	for i in 30:
 		await get_tree().process_frame
 	for e: Array in kisiler:

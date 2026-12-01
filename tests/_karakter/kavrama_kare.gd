@@ -112,11 +112,13 @@ func _ready() -> void:
 					olcu += " uzat=%.3f el_hedef=%.3f omuz_hedef=%.3f erim=%.3f kalk=%.3f is=%s" % [float(z.get("uzat", 1.0)),
 						elk.distance_to(z.get("hedef_w", elk)), omz.distance_to(z.get("hedef_w", omz)),
 						(float(z["a"]) + float(z["b"])) * g.olcek * s.global_basis.get_scale().y, g._kalk_son, (s.get("rig") as Rig).activity]
-		print("KAVRAMAKARE tur=%s model=%s esya=%s el_kabza=%s kip=%s" % [t[0], model, t[3], olcu, _kip])
-		# Tam boy (önden 3/4) ve el (dört açı)
+		print("KAVRAMAKARE tur=%s model=%s esya=%s el_kabza=%s kip=%s %s" % [t[0], model, t[3], olcu, _kip, _esya_olc(s, t[4])])
+		# Tam boy (önden 3/4), yandan (eşyanın eğimi) ve el (dört açı)
 		var p: Vector3 = s.global_position
 		var ileri := s.global_basis.z
 		await _cek(dir, "kavrama_%s_%s_boy_%s" % [t[0], _kip, ek], s, p + ileri * 3.2 + s.global_basis.x * 1.4 + Vector3(0, 1.4, 0), p + Vector3(0, 1.0, 0))
+		var yan := s.global_basis.x * (1.0 if t[4] == "r" else -1.0)
+		await _cek(dir, "kavrama_%s_%s_yan_%s" % [t[0], _kip, ek], s, p + yan * 3.4 + ileri * 0.4 + Vector3(0, 1.2, 0), p + Vector3(0, 0.95, 0))
 		var el := _el(s, t[4])
 		var adlar := ["ust", "dis", "on", "arka"]
 		var dis := s.global_basis.x * (1.0 if t[4] == "r" else -1.0)
@@ -126,6 +128,36 @@ func _ready() -> void:
 			el = _el(s, t[4])
 			await _cek(dir, "kavrama_%s_%s_el_%s_%s" % [t[0], _kip, adlar[k], ek], s, el + yonler[k], el)
 	get_tree().quit()
+
+
+## 0.99.135: eldeki eşyanın en alt noktası (yerden, m), en üst noktasının başa uzaklığı ve gövde eksenine yatay uzaklığı
+## (meşale başı yüze/gövdeye girmesin)
+func _esya_olc(s: Node3D, yan: String) -> String:
+	var rg: Rig = s.get("rig")
+	var el: Node3D = rg.elbow_r if yan == "r" else rg.elbow_l
+	var kutu := AABB()
+	var ilk := true
+	var ust := Vector3.ZERO
+	for c in el.get_children():
+		if not c is Node3D or String(c.name) in ["Wrist", "Baked"] or not (c as Node3D).visible:
+			continue
+		for m in c.find_children("*", "MeshInstance3D", true, false) + ([c] if c is MeshInstance3D else []):
+			var mi := m as MeshInstance3D
+			if not mi.is_visible_in_tree() or mi.mesh == null:
+				continue
+			var la := mi.get_aabb()
+			for k in 8:
+				var w: Vector3 = mi.global_transform * la.get_endpoint(k)
+				if ilk or w.y > ust.y:
+					ust = w
+				kutu = AABB(w, Vector3.ZERO) if ilk else kutu.expand(w)
+				ilk = false
+	if ilk:
+		return "esya_alt=- esya_bas=- esya_govde=-"
+	var bas: Vector3 = rg.head.global_position
+	var g := s.global_position
+	var yatay := Vector2(ust.x - g.x, ust.z - g.z).length()
+	return "esya_alt=%.2f esya_bas=%.2f esya_govde=%.2f" % [kutu.position.y - g.y, ust.distance_to(bas), yatay]
 
 
 func _el(s: Node3D, yan: String) -> Vector3:
