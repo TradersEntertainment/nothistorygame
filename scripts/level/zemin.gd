@@ -605,6 +605,27 @@ class Ortu extends Node3D:
 	const HUCRE := 8.0
 	const YARICAP := 48.0
 	const TURLER := ["ot", "papatya", "gelincik", "tas", "dal", "birikinti"]
+	## G26: G-model örtü türleri (assets/models/g/ortu; tamamı çarpışmasız, KARAR 10). tur → [model, boy m, ölçek aralığı,
+	## seyrelme çarpanı]. Ayrı rastgele dizi (tohum …2026): bugünkü ot/çiçek/taş yerleşimi kaymaz. GMODEL=0 / model yoksa
+	## tür hiç kurulmaz (bugünkü görünüş).
+	const MODEL := {
+		"m_cali": ["ortu_cali_1", 0.75, Vector2(0.75, 1.3), 4.0],
+		"m_kekik": ["ortu_kekik_calisi", 0.38, Vector2(0.8, 1.25), 3.0],
+		"m_devedikeni": ["ortu_devedikeni", 0.7, Vector2(0.8, 1.2), 3.0],
+		"m_kuru_ot": ["ortu_kuru_ot_tutami", 0.5, Vector2(0.75, 1.3), 2.5],
+		"m_ot1": ["ortu_ot_tutami_1", 0.3, Vector2(0.8, 1.3), 2.0],
+		"m_ot2": ["ortu_ot_tutami_2", 0.55, Vector2(0.8, 1.25), 2.0],
+		"m_papatya": ["ortu_papatya_kumesi", 0.32, Vector2(0.8, 1.2), 2.5],
+		"m_gelincik": ["ortu_gelincik_kumesi", 0.45, Vector2(0.8, 1.2), 2.5],
+		"m_tas1": ["ortu_tas_obegi_1", 0.32, Vector2(0.7, 1.4), 3.0],
+		"m_tas2": ["ortu_tas_obegi_2", 0.22, Vector2(0.7, 1.4), 3.0],
+		"m_kutuk": ["ortu_kutuk", 0.45, Vector2(0.85, 1.2), 4.0],
+		"m_dal": ["ortu_dal_yigini", 0.3, Vector2(0.8, 1.2), 3.0],
+		"m_mantar": ["ortu_mantar_kumesi", 0.16, Vector2(0.8, 1.2), 1.5],
+		"m_sazlik": ["ortu_sazlik_kumesi", 1.3, Vector2(0.8, 1.2), 4.0],
+	}
+	var _mtur: Array = []           # kurulan model türleri
+	var _mmm := {}                  # model türü -> Array[MultiMesh] (şablon parçası başına)
 	var alan: Rect2
 	var yukseklik: Callable
 	var renk: Callable
@@ -640,6 +661,31 @@ class Ortu extends Node3D:
 				mi.material_override = Nature.rock_material()
 			add_child(mi)
 			_mm[t] = mm
+		if GModel.acik() and ayar.get("model", 1.0) > 0.0:
+			for t: String in MODEL:
+				var e: Array = MODEL[t]
+				if not GModel.var_mi(String(e[0])):
+					continue
+				var ags: Array = GModel.pismis_ag(String(e[0]), {"uyum": "boy", "boy": float(e[1]), "kat": "bitki", "gomme": 0.04}, false)
+				if ags.is_empty():
+					continue
+				var liste: Array = []
+				for ag: ArrayMesh in ags:
+					var mm := MultiMesh.new()
+					mm.transform_format = MultiMesh.TRANSFORM_3D
+					mm.use_colors = true
+					mm.mesh = ag
+					var mi := MultiMeshInstance3D.new()
+					mi.name = "Ortu_" + t
+					mi.multimesh = mm
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					mi.set_meta("gmodel", String(e[0]))
+					mi.set_meta("gmodel_kat", "tas" if t.begins_with("m_tas") else ("ahsap" if t in ["m_kutuk", "m_dal"] else "bitki"))
+					mi.set_meta("no_walk", true)
+					add_child(mi)
+					liste.append(mm)
+				_mmm[t] = liste
+				_mtur.append(t)
 
 	## Örtü otu: rüzgârda salınan çimen gölgelendiricisi, arka ışığı kısık (güneşte "marul yeşili" parlamasın)
 	static var _ot_mat: ShaderMaterial
@@ -714,7 +760,7 @@ class Ortu extends Node3D:
 	func _doldur(m: Vector2i) -> void:
 		var buf := {}
 		var say := {}
-		for t: String in TURLER:
+		for t: String in TURLER + _mtur:
 			buf[t] = PackedFloat32Array()
 			say[t] = 0
 		for k: Vector2i in _etkin:
@@ -724,9 +770,11 @@ class Ortu extends Node3D:
 			var dd := (Vector2(k - m)).length() * HUCRE
 			# uzaklığa göre seyrelme: 13 m'ye kadar tam, 48 m'de %8 (sıra < pay)
 			var pay := 1.0 if dd < 13.0 else lerpf(0.3, 0.08, clampf((dd - 13.0) / 35.0, 0.0, 1.0))
-			for t: String in TURLER:
+			for t: String in TURLER + _mtur:
 				var a: PackedFloat32Array = h.get(t, PackedFloat32Array())
 				var tp := pay if t == "ot" else minf(1.0, pay * 2.5) if t != "birikinti" else 1.0
+				if MODEL.has(t):
+					tp = minf(1.0, pay * float(MODEL[t][3]))
 				var c := a.size() / 17
 				for i in c:
 					if a[i * 17 + 16] >= tp:
@@ -739,6 +787,55 @@ class Ortu extends Node3D:
 			mm.instance_count = say[t]
 			if say[t] > 0:
 				mm.buffer = buf[t]
+		for t: String in _mtur:
+			for mm: MultiMesh in _mmm[t]:
+				mm.instance_count = 0
+				mm.instance_count = say[t]
+				if say[t] > 0:
+					mm.buffer = buf[t]
+
+	## G26: bir alt karede (2 × 2 m) model örtü denemeleri. Bütçe: alt kare başına en çok 2 parça (yakında ~0,5/m²'den az).
+	func _model_ortu(out: Dictionary, r: RandomNumberGenerator, cx: float, cz: float, gy: float, otp: float, obek: Vector2,
+			obk2: Vector2, cig: float, kar: bool, su_y: float, tut: Callable, yog: float) -> void:
+		if cig > 0.25:
+			return                      # çiğnenmiş yol / oyuncu yolu: açık kalır
+		var aday: Array = []            # [tur, olasılık]
+		var su_yakin := gy < su_y + 1.4
+		if kar:
+			aday = [["m_tas1", 0.05], ["m_kutuk", 0.012]]
+		else:
+			var calilik := smoothstep(0.35, 0.75, obek.y)
+			aday = [
+				["m_cali", 0.05 * otp * (0.4 + calilik)], ["m_kekik", 0.04 * otp * (1.0 - obek.x * 0.5)],
+				["m_devedikeni", 0.03 * (0.3 + obek.x) * otp], ["m_kuru_ot", 0.09 * otp * (0.3 + obek.x)],
+				["m_ot1", 0.10 * otp], ["m_ot2", 0.06 * otp * (0.4 + calilik)],
+				["m_papatya", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y <= 0.55 else 0.0],
+				["m_gelincik", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y > 0.55 else 0.0],
+				["m_tas1", 0.035 * (1.25 - otp) * float(ayar.get("tas", 1.0))], ["m_tas2", 0.035 * (1.25 - otp) * float(ayar.get("tas", 1.0))],
+				["m_kutuk", 0.006 * float(ayar.get("dal", 1.0))], ["m_dal", 0.012 * float(ayar.get("dal", 1.0))],
+				["m_mantar", 0.006 * otp * calilik], ["m_sazlik", 0.22 if su_yakin else 0.0],
+			]
+		var n := 0
+		for e: Array in aday:
+			var t: String = e[0]
+			if n >= 2:
+				break
+			if not _mmm.has(t):
+				r.randf()
+				continue
+			if r.randf() >= float(e[1]) * yog:
+				continue
+			var x := cx + r.randf_range(-0.9, 0.9)
+			var z := cz + r.randf_range(-0.9, 0.9)
+			if tut.is_valid() and not tut.call(x, z):
+				continue
+			var y: float = yukseklik.call(x, z)
+			if y < su_y + 0.2:
+				continue
+			var sr: Vector2 = MODEL[t][2]
+			var s := r.randf_range(sr.x, sr.y)
+			_ekle(out[t], Vector3(x, y, z), r.randf() * TAU, Vector3(s, s * r.randf_range(0.9, 1.1), s), Color.WHITE, r.randf())
+			n += 1
 
 	func _ekle(arr: PackedFloat32Array, p: Vector3, yon: float, s: Vector3, c: Color, sira: float) -> void:
 		var b := Basis(Vector3.UP, yon).scaled(s)
@@ -759,8 +856,11 @@ class Ortu extends Node3D:
 
 	func _hucre_kur(k: Vector2i) -> Dictionary:
 		var out := {}
-		for t: String in TURLER:
+		for t: String in TURLER + _mtur:
 			out[t] = PackedFloat32Array()
+		var mrng := RandomNumberGenerator.new()
+		mrng.seed = hash(Vector3i(k.x, k.y, 2026))
+		var myog: float = float(ayar.get("model", 1.0)) * float(ayar.get("yogunluk", 1.0))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(Vector3i(k.x, k.y, 1453))
 		var Z = load("res://scripts/level/zemin.gd")
@@ -830,6 +930,9 @@ class Ortu extends Node3D:
 					if not tut.is_valid() or tut.call(x, z):
 						var s := rng.randf_range(0.6, 1.4)
 						_ekle(out["dal"], Vector3(x, yukseklik.call(x, z), z), rng.randf() * TAU, Vector3(s, s, s), Color.WHITE, rng.randf())
+				# G26 model örtü (ayrı dizi): yol maskesinde (asinma) ve kar altında yok; yoğunluk bütçesi alt kare başına
+				if not _mtur.is_empty() and myog > 0.0:
+					_model_ortu(out, mrng, cx, cz, gy, otp, obek, obk2, cig, kar_var, su_y, tut, myog)
 				# su birikintisi: çamurlu, otsuz, nemli yerde
 				var nem: Vector2 = Z._n2(cx, cz, 17.0, 11.0, 2.3)
 				if (as_.g > 0.5 or (otp < 0.3 and nem.y < 0.3)) and rng.randf() < 0.18 * float(ayar.get("birikinti", 1.0)):

@@ -228,6 +228,32 @@ static func house_mesh() -> ArrayMesh:
 
 # ---------------------------------------------------------------- sahne parçaları
 
+## G26: ordugâh çadırlarının G-model karşılıkları (sıra: yuvarlak, sivri, sırtlı, paşa köşkü). [model, ön yüz, hedef ayak
+## (birim örnek ölçeğinde x, z m), boy üst sınırı (m), tipik örnek ölçeği]. Ölçüm: docs/_kanit_mekan26/olcum.md.
+const CAMP_MODEL := [
+	["cadir_can", "+x", Vector2(2.16, 2.16), 4.0, 2.25],
+	["cadir_koni", "-z", Vector2(1.9, 1.9), 4.2, 2.25],
+	["cadir_subay", "-z", Vector2(1.8, 2.8), 3.0, 2.25],
+	["ordugah_cadir_buyuk", "+x", Vector2(6.4, 4.2), 5.6, 1.0],
+]
+
+## G26: çoğaltılmış eski çadırın yerine model (çarpışma ve WorldWalk örnekleri eski çoklu ağdan: o ağ yerinde kalır, yalnız
+## çizilmez). Model ağı tipik ölçekte pişer (dış hat o ölçeğe göre), örnek dönüşümü o ölçeğe bölünür.
+static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, xforms: Array) -> void:
+	if eski == null or xforms.is_empty() or not GModel.acik() or not GModel.var_mi(String(spec[0])):
+		return
+	var s0: float = spec[4]
+	var hedef := {"ayak": (spec[2] as Vector2) * s0, "boy": float(spec[3]) * s0, "on": String(spec[1]), "kat": "kumas"}
+	var xs: Array = []
+	for xf: Transform3D in xforms:
+		var sc := xf.basis.get_scale()
+		var u := (sc.x + sc.z) * 0.5 / s0
+		xs.append(Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI).scaled(Vector3(u, u * clampf(sc.y / maxf(sc.x, 1e-3), 0.9, 1.1), u)), xf.origin + Vector3(0, 0.1, 0)))
+	var out := GModel.coklu(parent, String(spec[0]), hedef, xs, false)
+	if not out.is_empty():
+		eski.multimesh.visible_instance_count = 0
+
+
 ## Ordugâh: halka biçiminde yüzlerce çadır, köşkler, ağaçlar, uzak askerler, atlar ve duman sütunları.
 ## avoid: Rect2 listesi (x, z) — oynanan alan ve yollar boş kalır.
 ## solid false: çarpışmasız (uzak dolgu; yürünmeyen yerler: yüklemeyi yavaşlatmaz)
@@ -266,7 +292,8 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var meshes := [tent_mesh(bands[g]), tall_tent_mesh(bands[g]), ridge_tent_mesh(bands[g])]
 		for k in 3:
 			if not by_kind[k][0].is_empty():
-				scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				var smi := scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				_camp_model(parent, smi, CAMP_MODEL[k], by_kind[k][0])
 	# Paşa köşkleri
 	var pav: Array = []
 	for i in 8:
@@ -277,7 +304,8 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		p.y = height.call(p.x, p.z) - 0.1
 		pav.append(_t(p, Vector3(0, a, 0)))
 	if not pav.is_empty():
-		scatter(parent, pavilion_mesh(), pav, [], null, 0.85)
+		var pmi := scatter(parent, pavilion_mesh(), pav, [], null, 0.85)
+		_camp_model(parent, pmi, CAMP_MODEL[3], pav)
 	# Sancak direkleri ve tuğlar
 	for i in 18:
 		var a := rng.randf() * TAU

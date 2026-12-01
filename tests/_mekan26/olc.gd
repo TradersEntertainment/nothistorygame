@@ -64,6 +64,7 @@ func _ready() -> void:
 			var tam := Image.create(800, 800, false, Image.FORMAT_RGB8)
 			for i in 4:
 				var p: Image = parca[i]
+				p.convert(Image.FORMAT_RGB8)
 				p.resize(400, 400)
 				tam.blit_rect(p, Rect2i(0, 0, 400, 400), Vector2i((i % 2) * 400, (i / 2) * 400))
 			tam.save_png(dir + "/%s.png" % ad)

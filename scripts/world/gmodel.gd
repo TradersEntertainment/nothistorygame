@@ -521,7 +521,26 @@ static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef:
 	if m == null:
 		h.free()
 		return null
+	if bool(hd.get("gd", true)):
+		birlik(h, bool(hd.get("gece", false)))
 	return h
+
+
+## G26 (KARAR 8): GorselDil kuralı v2 dışı sahnelerde elle (otağ, Büro, Edirne, arşiv, lağım, 2026, eski ordugâh). v2
+## dünyasının içindeyse GorselDil kendisi uygular (çift geçiş yok). gece: ay ışığı tabanı (GorselDil.GECE payları).
+static func birlik(n: Node, gece_ := false) -> void:
+	if not _birlik or n == null:
+		return
+	var GD = load("res://scripts/world/ist/gorsel_dil.gd")
+	var a: Node = GD.aktif
+	if a != null and is_instance_valid(a):
+		var k = a.get("kok")
+		if k is Node and (k as Node).is_ancestor_of(n):
+			return
+	var eski: bool = GD.gece_mod
+	GD.gece_mod = gece_
+	GD.uyumla(n)
+	GD.gece_mod = eski
 
 
 ## G26 MultiMesh: hedefe göre ölçeklenmiş ağ bir kez pişirilir (dış hat kalınlığı o ölçeğe göre; örnek ölçeği ~1 kalır,
@@ -533,44 +552,7 @@ static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, 
 	var out: Array = []
 	if xforms.is_empty() or not acik() or not var_mi(ad):
 		return out
-	istenen[ad] = true
-	var sb := _sablon_of(ad)
-	if sb.is_empty():
-		return out
-	var xf := donusum(ad, hedef)
-	var s := olcek_of(xf)
-	var sk := "%.3f" % s
-	for ei in sb.size():
-		var e: Dictionary = sb[ei]
-		var key := "%s|%s|%d|%.3f|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat]
-		var mesh: ArrayMesh = _mm_ag.get(key)
-		if mesh == null:
-			mesh = ArrayMesh.new()
-			var mxf: Transform3D = xf * (e["xf"] as Transform3D)
-			var src: Mesh = e["mesh"]
-			var mats: Array = e["mats"]
-			for si in src.get_surface_count():
-				var arr := src.surface_get_arrays(si)
-				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-				var nv := PackedVector3Array()
-				nv.resize(vs.size())
-				for i in vs.size():
-					nv[i] = mxf * vs[i]
-				arr[Mesh.ARRAY_VERTEX] = nv
-				var ns = arr[Mesh.ARRAY_NORMAL]
-				if ns is PackedVector3Array and (ns as PackedVector3Array).size() == vs.size():
-					var nb := mxf.basis.inverse().transposed()
-					var nn := PackedVector3Array()
-					nn.resize(vs.size())
-					for i in vs.size():
-						nn[i] = (nb * (ns as PackedVector3Array)[i]).normalized()
-					arr[Mesh.ARRAY_NORMAL] = nn
-				arr[Mesh.ARRAY_TANGENT] = null
-				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-				var m: Material = mats[si] if si < mats.size() else null
-				var mm2 := _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si) if m != null else null
-				mesh.surface_set_material(si, mm2)
-			_mm_ag[key] = mesh
+	for mesh: ArrayMesh in pismis_ag(ad, hedef, dis_hat):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = mesh
@@ -592,8 +574,56 @@ static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, 
 			mi.set_meta("birlik_yok", true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
+		if bool(hedef.get("gd", true)):
+			birlik(mi, bool(hedef.get("gece", false)))
 		out.append(mi)
 	ornek_n += xforms.size()
+	return out
+
+
+## Hedefe göre dönüşümü köşelere gömülü ağlar (şablon parçası başına bir ArrayMesh; malzemeler ölçeğe göre dış hatlı ya da
+## dış hatsız). Önbellekli. MultiMesh ve akışlı örtü (Zemin.Ortu) kullanır.
+static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
+	istenen[ad] = true
+	var sb := _sablon_of(ad)
+	var out: Array = []
+	if sb.is_empty():
+		return out
+	var xf := donusum(ad, hedef)
+	var s := olcek_of(xf)
+	var sk := "%.3f" % s
+	for ei in sb.size():
+		var e: Dictionary = sb[ei]
+		var key := "%s|%s|%d|%.3f|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin]
+		var mesh: ArrayMesh = _mm_ag.get(key)
+		if mesh == null:
+			mesh = ArrayMesh.new()
+			var mxf: Transform3D = xf * (e["xf"] as Transform3D)
+			var src: Mesh = e["mesh"]
+			var mats: Array = e["mats"]
+			var nb := mxf.basis.inverse().transposed()
+			for si in src.get_surface_count():
+				var arr := src.surface_get_arrays(si)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var nv := PackedVector3Array()
+				nv.resize(vs.size())
+				for i in vs.size():
+					nv[i] = mxf * vs[i]
+				arr[Mesh.ARRAY_VERTEX] = nv
+				var ns = arr[Mesh.ARRAY_NORMAL]
+				if ns is PackedVector3Array and (ns as PackedVector3Array).size() == vs.size():
+					var nn := PackedVector3Array()
+					nn.resize(vs.size())
+					for i in vs.size():
+						nn[i] = (nb * (ns as PackedVector3Array)[i]).normalized()
+					arr[Mesh.ARRAY_NORMAL] = nn
+				arr[Mesh.ARRAY_TANGENT] = null
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				var m: Material = mats[si] if si < mats.size() else null
+				if m != null:
+					mesh.surface_set_material(si, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si))
+			_mm_ag[key] = mesh
+		out.append(mesh)
 	return out
 
 

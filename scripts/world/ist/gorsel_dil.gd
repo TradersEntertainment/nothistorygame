@@ -621,7 +621,7 @@ static func _uyumlu_malzeme(gi: GeometryInstance3D, m: Material, kir: bool) -> M
 	if _uyumlu.has(m.get_instance_id()):
 		return m
 	var kat := kategori(gi, m)
-	var key := "%d|%s|%s" % [m.get_instance_id(), kat, kir]
+	var key := "%d|%s|%s|%s" % [m.get_instance_id(), kat, kir, gece_mod]     # G26: gece payı anahtarda (aynı koşuda gündüz/gece)
 	if _cache.has(key):
 		return _cache[key]
 	_say("kaynak", 1)
