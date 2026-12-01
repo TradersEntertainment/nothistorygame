@@ -265,7 +265,8 @@ func geri_al() -> void:
 	if model == null:
 		return
 	for n in _silahlar:
-		Kavrama.model_sok(n)
+		if is_instance_valid(n):      # silahı sahne silmiş olabilir (tipli parametre serbest kalmış nesneyi reddeder)
+			Kavrama.model_sok(n)
 	_silahlar.clear()
 	for k in _gizli.size():
 		var mi = _gizli[k]
