@@ -381,6 +381,12 @@ func _walk_bridge(p: Person, to: Vector3, delay: float, back := false, side := 0
 		pts.assign([sn, y1, y0, on, to] if back else [on, y0, y1, sn, to])
 		if back and sira_z >= 0.0:
 			pts.insert(0, sn + Vector3(0, 0, 0.6 + sira_z))      # sıra yeri: şeridin önünde, köprü ucundan geriye
+		elif back:
+			# Sırasız geri yürüyüş (köprüde durdurulan savunucu, Giustiniani): geçtiği noktalara geri yürümez, eve doğru (−z)
+			# önündeki ilk noktadan sürer (köprüdeki adam ovaya, sıraya inenlerin akışına karşı yürüyordu: CI #351, t36c)
+			var zp := p.global_position.z
+			while pts.size() > 1 and pts[0].z > zp - 0.2:
+				pts.remove_at(0)
 	elif back:
 		pts = [Vector3(lane, 0, BRIDGE_Z1 + 0.6), Vector3(lane, _bridge_y(BRIDGE_Z0), BRIDGE_Z0), Vector3(lane, 0, 16.6), to]
 	else:
@@ -414,6 +420,7 @@ func _walk_bridge(p: Person, to: Vector3, delay: float, back := false, side := 0
 		var d := from.distance_to(q)
 		if d < 0.05:
 			continue
+		_yon[p] = Vector2(q.x - from.x, q.z - from.z).normalized()
 		if phase == "home" and back:
 			if int(_yurume_no.get(p, 0)) == no:
 				_walking.erase(p)
@@ -424,6 +431,11 @@ func _walk_bridge(p: Person, to: Vector3, delay: float, back := false, side := 0
 		tw.tween_method(func(k: float):
 			var at := from.lerp(q, k)
 			at.y = _walk_y(at)
+			# Aynı yöne yürüyenin 0,75 m gerisine girecek adım atılmaz, yerinde beklenir: hızlandırılmış testte yükte bir kare
+			# 0,4–1 m sürüyor; adımdan sonra durmak arkadakini öndekinin 0,17 m yanına bırakıyordu (sonda t36c)
+			if not sur.eski_mi and _takipte_dur(p, at, q - from):
+				tw.set_speed_scale(0.001)
+				return
 			p.global_position = at
 			# Aynı şeritte önündeki adama yetişirse yavaşlar (farklı yerden çıkıp aynı hızla yürüyenler köprünün
 			# dibinde iç içe giriyordu: yükte VISAUDIT overlap). Çıkışta da: şeride varış yolu kişiden kişiye farklı,
@@ -444,6 +456,51 @@ func _walk_bridge(p: Person, to: Vector3, delay: float, back := false, side := 0
 
 var _yurume_no := {}      # kişi → son başlayan köprü yürüyüşünün sırası (eskisi durur)
 var _yurume_tw := {}      # kişi → o yürüyüşün tween'i
+var _yon := {}            # kişi → yürüdüğü bacağın yönü (yerde, birim)
+
+
+## Yürüyen biri (karşıdan gelmeyen) p'nin gideceği yerin 0,75 m önünde, 0,5 m yanında mı: o zaman p adım atmaz, bekler.
+## Hız sıfır değil 0,001: tween'in geri çağrısı sürsün, önü açılınca yürüyüş kendiliğinden devam etsin. Yalnız aynı yöne
+## gidenler sayılınca dolanma bacağında yana yürüyen öndeki atlanıyor, arkadaki köprü başında onun 0,1 m'sine basıyordu
+## (sonda t36c). Karşıdan gelen (yönler 107°'den açık) sayılmaz: ikisi de durup kalırdı, onu _yol_ver çözer. Kesişen
+## yollarda ikisi de birbirini önünde sayarsa listede önce gelen geçer; üst üste olanlardan listede sonra gelen bekler.
+## Yürümeyen sayılmaz (onu _detour dolandırır, _lane_blocked yavaşlatır). "0,45 m içindekine yaklaştıran adım atılmaz"
+## kuralı da denendi: varış yerlerinde yeni yakınlaşmalar doğurdu (40 koşuda eşik altı 0,05 → 0,25 sn), geri alındı.
+func _takipte_dur(p: Person, at: Vector3, dir: Vector3) -> bool:
+	var d := Vector2(dir.x, dir.z)
+	if d.length() < 0.01:
+		return false
+	d = d.normalized()
+	var hep: Array = men + [giust]
+	for o in hep:
+		if o == p or not is_instance_valid(o) or not o.visible or not _walking.has(o):
+			continue
+		var oy: Vector2 = _yon.get(o, Vector2.ZERO)
+		if oy.dot(d) < -0.3:
+			continue
+		var rel := Vector2(o.global_position.x - at.x, o.global_position.z - at.z)
+		if rel.length() < 0.3:
+			if hep.find(o) < hep.find(p):
+				return true
+			continue
+		var along := rel.dot(d)
+		if along <= 0.0 or along >= 0.75 or absf(rel.cross(d)) >= 0.5:
+			continue
+		var ters := -rel
+		var o_along := ters.dot(oy)
+		if o_along > 0.0 and o_along < 0.75 and absf(ters.cross(oy)) < 0.5 and hep.find(p) < hep.find(o):
+			continue
+		return true
+	return false
+
+
+## Süren köprü yürüyüşünü durdurur: kişi yerinde kalır, yürüyüş sırası geçersizleşir (bekleyen çağrı da başlamaz).
+func _yurume_dur(p: Person) -> void:
+	_yurume_no[p] = int(_yurume_no.get(p, 0)) + 1
+	var tw = _yurume_tw.get(p)
+	if tw is Tween and (tw as Tween).is_valid():
+		(tw as Tween).kill()
+	_walking.erase(p)
 
 
 ## Yeni set (TAŞIMA-7): birleşme noktasında yol verme. Geri çekilmede herkes yayıldığı yerden aynı noktaya (köprünün uzak ucu,
@@ -559,6 +616,13 @@ func _foe_specs(n: int, spots: Array) -> Array:
 func _burn_phase() -> void:
 	phase = "burn"
 	player.frozen = true
+	# Giustiniani herkes yerine varınca konuşur: hızlandırılmış testte çıkış yürüyüşü sürerken "yakın" repliği başlıyordu,
+	# köprüden yürüyen savunucu oyuncuyla onun arasından geçti (VISAUDIT personhidden D36_G_BURN, sonda t36c). Normal
+	# oyunda dövüş boyunca hepsi çoktan varmış olur: bekleme yok.
+	var bekle := 0.0
+	while bekle < 8.0 and not _walking.is_empty():
+		bekle += get_process_delta_time()
+		await get_tree().process_frame
 	await hud.say("SPK_GIUST", "D36_G_BURN")
 	await _take_torch()
 	await hud.say("SPK_TOLGA", "D36_T_TORCH")
@@ -707,17 +771,38 @@ func _retreat() -> void:
 	for i in men.size():
 		if men[i] != leon:
 			sira.append(i)
+	# Yeni sette köprüde (ya da surun tarafında) olan ovadaki sıraya geri yürümez. Otomatik testte (zaman ölçeği 3) çıkış
+	# yürüyüşü bitmeden geri çekilme başlıyor: köprünün üstündeki adama uzaklık sırasında sıranın en arkası düşüyordu; ovaya,
+	# sıraya inenlerin akışına karşı aynı şeritte yürüdü, ikisi de öbürüne yol verip yarım metrede kaldı (CI #351 VISAUDIT
+	# overlap (−17,7; 49,8), sonda t36c). Emir anında köprüdekilerin çıkış yürüyüşü durur; onlar surun tarafına yakın olan
+	# önce, sırasız, bulundukları yerden eve gider; ovadakilerin sırası (köprü ucuna yakın olan önce) bunlardan sonra başlar.
+	var yolda := func(m: Node3D) -> bool: return not sur.eski_mi and m.global_position.z < sur.hendek_z1() + 0.5
 	if not sur.eski_mi:
+		# Yalnız köprüdekiler durur: ovada yürürken durdurulan, yanından geçtiği Giustiniani'nin 0,3 m yanında donup
+		# sırasını bekliyordu (sonda t36c, 1/6|5/5). Ovadakiler eskisi gibi yürüyüşlerini sürdürüp sıraya oradan çıkar.
+		for i in sira:
+			if yolda.call(men[i]):
+				_yurume_dur(men[i])
 		var uc := _kopru_sonra()
-		sira.sort_custom(func(a: int, b: int) -> bool: return men[a].global_position.distance_to(uc) < men[b].global_position.distance_to(uc))
+		sira.sort_custom(func(a: int, b: int) -> bool:
+			var ya: bool = yolda.call(men[a])
+			if ya != yolda.call(men[b]):
+				return ya
+			if ya:
+				return men[a].global_position.z < men[b].global_position.z
+			return men[a].global_position.distance_to(uc) < men[b].global_position.distance_to(uc))
+	var sira_no := 0
 	for r in sira.size():
 		var i: int = sira[r]
 		# Savunucular sağa (çıktıkları yere) gider: hepsi sağ şeritten sırayla iner; Giustiniani sola gider, sol şeritten.
 		# Şerit hedefin tarafında: sol şeritten inip sağa dönen, sağ şeritten inenin yolunu kesip içine giriyordu
 		if sur.eski_mi:
 			_walk_bridge(men[i], TOPLAN + Vector3(2.4 + (i % 3) * 1.0, 0, -0.3 + (i / 3) * 0.8), 0.8 * i, true, 0.45)
+		elif yolda.call(men[i]):
+			_walk_bridge(men[i], TOPLAN + Vector3(2.0 + (i % 3) * 1.0, 0, 0.2 + (i / 3) * 0.8), 0.9 * r, true, 0.45)
 		else:
-			_walk_bridge(men[i], TOPLAN + Vector3(2.0 + (i % 3) * 1.0, 0, 0.2 + (i / 3) * 0.8), 0.9 * r, true, 0.45, 1.2 * r)
+			_walk_bridge(men[i], TOPLAN + Vector3(2.0 + (i % 3) * 1.0, 0, 0.2 + (i / 3) * 0.8), 0.9 * r, true, 0.45, 1.2 * sira_no)
+			sira_no += 1
 	# yeni: Giustiniani'nin dönüş yeri savunucuların köprü başından toplanma yerine giden yolunun 1,5 m dışında (eski yeri
 	# TOPLAN + (−0,6; 2,1) o yolun tam üstündeydi: arkadan gelen savunucu yerinde duran Giustiniani'nin içinden geçiyordu,
 	# VISAUDIT overlap (−11,7; 19,4), sonda c36b_s15/s17). TOPLAN + (0; 3,8) de köprü ucundan doğudaki yerlerine çapraz
