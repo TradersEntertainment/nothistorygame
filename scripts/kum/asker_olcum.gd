@@ -505,12 +505,14 @@ func _lod_ucgen(m: Mesh, dmult: float, thr: float) -> int:
 			var ix = a[Mesh.ARRAY_INDEX]
 			var base: int = (ix.size() if ix != null and ix.size() > 0 else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
 			var lv: Array = []
-			if m is ArrayMesh and (RenderingServer.mesh_get_surface(m.get_rid(), s).get("lods", []) as Array).size() > 0:
-				var im := ImporterMesh.new()
-				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
-				im.generate_lods(25.0, 60.0, [])
-				for l in im.get_surface_lod_count(0):
-					lv.append([im.get_surface_lod_size(0, l), im.get_surface_lod_indices(0, l).size() / 3])
+			# G25b: ağın GERÇEK LOD dizinleri okunur (eskiden LOD'lar yeniden üretiliyordu: kadro modelinin dokulu ağında
+			# yeniden üretim tek basamak verir, gerçek ağın LOD'ları UV'siz kopyadan gelir: g_deri_pisir.lodlu_ag)
+			var sd := RenderingServer.mesh_get_surface(m.get_rid(), s) if m is ArrayMesh else {}
+			var gercek: Array = sd.get("lods", [])
+			var bayt := 2 if int(sd.get("vertex_count", 0)) <= 65535 else 4
+			for l: Dictionary in gercek:
+				lv.append([float(l["edge_length"]), (l["index_data"] as PackedByteArray).size() / bayt / 3])
+			lv.sort_custom(func(x, y): return x[0] < y[0])
 			tab.append([base, lv])
 		_tris[m] = tab
 	var t := 0

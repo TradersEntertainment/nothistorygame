@@ -558,7 +558,7 @@ func _etek_kur(mi: MeshInstance3D) -> Mesh:
 			var bi := skel.find_bone(yan + nm)
 			if bind_of.has(bi):
 				grup[bind_of[bi]] = ["b", p_ca, p_ft, bind_of.get(th, pelvis_b)]
-	var out := ImporterMesh.new()
+	var out := ArrayMesh.new()
 	for si in mi.mesh.get_surface_count():
 		var arr := mi.mesh.surface_get_arrays(si)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -600,9 +600,12 @@ func _etek_kur(mi: MeshInstance3D) -> Mesh:
 						we[k * bpv + j] = 0.0
 		arr[Mesh.ARRAY_BONES] = bo
 		arr[Mesh.ARRAY_WEIGHTS] = we
-		out.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mi.mesh.surface_get_material(si), mi.mesh.surface_get_name(si))
-	out.generate_lods(25.0, 60.0, [])
-	return out.get_mesh()
+		# LOD'lar UV'siz kopyada üretilir (dokulu ağda UV dikişi üretimi kilitliyor: g_deri_pisir.lodlu_ag)
+		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri(arr)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
+		out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(si))
+		out.surface_set_name(out.get_surface_count() - 1, mi.mesh.surface_get_name(si))
+	return out
 
 
 ## G25b KOL BOYU (model kusuru, kodda): modellerin omuz–bilek boyu bebeğinkinden ≈%12 kısa (eşyalı oyun pozlarında el eşyaya

@@ -173,3 +173,32 @@ static func _doku_al(ad: String) -> Texture2D:
 	tex = ImageTexture.create_from_image(yeni)
 	_doku[ad] = tex
 	return tex
+
+
+## LOD'lu ağ: Godot'nun LOD üretimi (meshoptimizer) UV dikişlerinde köşeleri kilitliyor; dokulu model ağında yalnız bir basamak
+## çıkıyordu (uzaktaki kalabalıkta 3,6 bin üçgen; eski bebeğin pişmiş ağı 37'ye iniyordu). LOD dizinleri UV'siz (ve köşe
+## rengi/ağırlıksız) kopyada üretilir, köşe sırası aynı olduğu için asıl (dokulu) ağa verilir.
+static func lodlu_ag(arr: Array, mat: Material = null, ad := "") -> ArrayMesh:
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lod_dizinleri(arr))
+	if mat:
+		out.surface_set_material(0, mat)
+	if ad != "":
+		out.surface_set_name(0, ad)
+	return out
+
+
+## Yüzey dizilerinin LOD dizinleri {kenar boyu: dizin} (UV'siz kopyada üretilir)
+static func lod_dizinleri(arr: Array) -> Dictionary:
+	var kopya := []
+	kopya.resize(Mesh.ARRAY_MAX)
+	kopya[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
+	kopya[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+	kopya[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, kopya)
+	im.generate_lods(25.0, 60.0, [])
+	var lods := {}
+	for l in im.get_surface_lod_count(0):
+		lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
+	return lods

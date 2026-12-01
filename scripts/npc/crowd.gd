@@ -233,13 +233,14 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
 	# Uzaklığa göre sadeleşen ayrıntı katmanları (LOD): yakında tam model, uzaklaştıkça daha az üçgen
+	if gad != "":
+		var lm := GDeriPisir.lodlu_ag(arrays)
+		lm.set_meta("gderi", gad)
+		return lm
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	im.generate_lods(25.0, 60.0, [])
-	var out := im.get_mesh()
-	if gad != "":
-		out.set_meta("gderi", gad)
-	return out
+	return im.get_mesh()
 
 
 static func material() -> StandardMaterial3D:
