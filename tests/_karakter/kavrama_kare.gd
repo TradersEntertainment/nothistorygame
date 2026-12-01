@@ -22,6 +22,10 @@ const TURLER := [
 	["cocuk_degnek", "P:cocuk", "biz_cocuk", "rod", "r"],
 	["isci_kazma", "P:isci", "osm_isci", "pick", "l"],
 	["papaz_hac", "P:papaz", "biz_papaz", "cross", "r"],
+	# Faz C: kanca ve el feneri
+	["papaz_kandil", "P:papaz", "biz_papaz", "lamp", "r"],
+	["kesis_buhurdan", "P:papaz", "biz_kesis", "censer", "r"],
+	["isci_fener", "P:isci", "osm_isci", "flashlight", "r"],
 ]
 
 var _kam: Camera3D

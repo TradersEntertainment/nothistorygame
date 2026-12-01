@@ -1709,8 +1709,9 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		P = xf * (t["nokta"] as Vector3)
 		n_ist = (xf.basis * Vector3.BACK).normalized()
 	else:
-		var pa := xf * (ek * float(t["a"]))
-		var pb := xf * (ek * float(t["b"]))
+		var o: Vector3 = t.get("o", Vector3.ZERO)
+		var pa := xf * (o + ek * float(t["a"]))
+		var pb := xf * (o + ek * float(t["b"]))
 		if t["sec"] == "ideal":
 			# Uzun sap: dirsek bükük, el kalça hizasının önünde (sap avuçtan geçer, uç yukarı); dirsek geride ve dışta
 			var asagi := (skel_inv.basis * Vector3.DOWN).normalized()

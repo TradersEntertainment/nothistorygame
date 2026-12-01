@@ -52,6 +52,12 @@ const TABLO := {
 	"fanari": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 0.8, "r": 0.02, "sec": "ideal", "boy": 2.3, "gercek": 2.2},
 	# Kalkan (Rig.arm_shield bağlama düğümü; yerel Y önkol boyunca dirseğe, +Z kalkanın yüzü): tutamak kalkanın arka
 	# yüzünde, merkezden ele doğru; yatay (yerel X), avuç kalkana bakar
+	# Kanca tutuşu (o: eksenin eşya uzayındaki başlangıcı): kandilin kulpu, buhurdanın zincir başı, kovanın sapı (Items
+	# "hang"); parmaklar ince kulpun çevresine kıvrılır. El feneri: güç tutuşu, gövde yerel Y.
+	"lamp": {"tur": "guc", "eksen": Vector3.RIGHT, "o": Vector3(0, 0.035, -0.135), "a": 0.0, "b": 0.0, "r": 0.007, "sec": "yakin", "boy": 0.3, "gercek": 0.2},
+	"censer": {"tur": "guc", "eksen": Vector3.RIGHT, "o": Vector3(0, 0.0, 0.0), "a": 0.0, "b": 0.0, "r": 0.006, "sec": "yakin", "boy": 0.6, "gercek": 0.6},
+	"flashlight": {"tur": "guc", "eksen": Vector3.UP, "o": Vector3(0, -0.03, 0), "a": -0.03, "b": 0.03, "r": 0.022, "sec": "yakin", "boy": 0.2, "gercek": 0.2},
+	"bucket": {"tur": "guc", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.007, "sec": "yakin", "boy": 0.35, "gercek": 0.35},
 	# İş aletleri (Items.tool_model: kök avucun ortası, +Z sap yönü elden işe, -Y vuran ağız)
 	"arac": {"tur": "guc", "eksen": Vector3(0, 0, 1), "a": -0.01, "b": 0.01, "r": 0.017, "sec": "yakin", "boy": 0.4, "gercek": 0.4},
 	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
@@ -276,6 +282,8 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 		# İş aletleri (Items.attach_tool; kök avucun ortası, +Z sap elden işe): tek elle güç tutuşu
 		if str(c.get_meta("tool_kind", "")) in ARAC and str(c.get_meta("tool_mode", "")) != "two":
 			return ["arac", c]
+		if str(c.get_meta("tool_kind", "")) == "bucket":
+			return ["bucket", c]
 	return []
 
 

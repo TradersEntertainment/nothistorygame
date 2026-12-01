@@ -1245,6 +1245,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# Kandil: pişmiş topraktan yağ kandili (gövde, emzik, kulp), emzikte alev ve sıcak ışık
 			var lp := Node3D.new()
 			lp.name = "Lamp"
+			lp.set_meta("esya_tur", "lamp")
 			_elbow_r.add_child(lp)
 			lp.position = Vector3(0, -0.3, 0.1)
 			lp.scale = Vector3.ONE * 1.5
@@ -1266,6 +1267,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# cam). Kol öne kalkar (Rig.beam_arm); sahne ışığı ve koniyi "Flashlight/Lens"e bağlar, ışık elle birlikte döner.
 			var fz := Node3D.new()
 			fz.name = "Flashlight"
+			fz.set_meta("esya_tur", "flashlight")
 			_elbow_r.add_child(fz)
 			fz.position = Vector3(0, -0.27, 0.01)
 			Props.cyl(fz, 0.022, 0.2, Vector3(0, -0.03, 0), Color("2a2a30"), Vector3.ZERO, 8)
@@ -1292,6 +1294,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# Buhurdan: üç zincirle asılı, delikli kapaklı bronz kap; tütsü dumanı
 			var cs := Node3D.new()
 			cs.name = "Censer"
+			cs.set_meta("esya_tur", "censer")
 			_elbow_r.add_child(cs)
 			cs.position = Vector3(0, -0.3, 0.06)
 			for k in 3:
