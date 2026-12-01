@@ -6,3 +6,4 @@ v0.2.1
 # 0.99.128 CI yeniden: CityLife devriye erleri doğuşta yüzeyde (CI #344 38o VISAUDIT float).
 # 0.99.128 CI yeniden (2): EsyaFizik zorla dondurmada zemin, 36b Giustiniani/yürüyüş (CI #345 ESYATEST gomuk, 36b overlap).
 # 0.99.133 CI yeniden: 36b geri çekilmede köprüdeki savunucu sıraya karşı yürümez, arkadaki sürünmez (CI #351 overlap).
+# 0.99.134 CI yeniden: G-model dokuları kayıplı WebP 0,9; macOS paketi GitHub'ın 2 GB sınırını aşıyordu (CI #353 yükleme).

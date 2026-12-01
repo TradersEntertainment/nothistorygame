@@ -56,6 +56,26 @@ jobs:
             templates/windows_release_x86_64.exe templates/linux_release.x86_64 templates/macos.zip templates/version.txt -d "$T"
           sudo apt-get update -qq && sudo apt-get install -y -qq nsis zip
 
+      # G-model dokuları (Tripo, JPEG kaynaklı) kayıplı WebP 0,9 olarak içe aktarılır: kayıpsız hâlleri 425 MB tutup macOS
+      # paketini GitHub'ın dosya başı 2 GB sınırının üstüne çıkarıyordu (0.99.134, CI #353). Fark ölçülemez (PSNR 43–51 dB).
+      # Sonradan eklenen modelin .import'u kayıpsız gelse de burada düzelir (adım tekrarlanabilir).
+      - name: Model dokuları kayıplı (WebP 0,9)
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          fs = [f for f in subprocess.run(["git", "ls-files", "assets/models/g"], capture_output=True, text=True).stdout.split()
+                if f.endswith((".jpg.import", ".jpeg.import", ".png.import", ".webp.import"))]
+          n = 0
+          for f in fs:
+              s = open(f, encoding="utf-8").read()
+              t = re.sub(r"(?m)^compress/mode=\d+$", "compress/mode=1", s)
+              t = re.sub(r"(?m)^compress/lossy_quality=[0-9.]+$", "compress/lossy_quality=0.9", t)
+              t = re.sub(r"(?m)^detect_3d/compress_to=\d+$", "detect_3d/compress_to=0", t)
+              if t != s:
+                  open(f, "w", encoding="utf-8").write(t); n += 1
+          print("model dokusu", len(fs), "duzeltilen", n)
+          PY
+
       # Push ile yayında hızlı test (her bölüm bir kez); tam paket yerelde her sürümden önce koşulur,
       # burada da elle çalıştırmada "full_tests" ile seçilebilir.
       - name: Testler
