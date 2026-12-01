@@ -68,6 +68,14 @@ def main(v1, v3, cikti):
                 yeni_bag.append(B)
                 ebeveyn.append(onceki)
                 onceki = ("yeni", len(yeni_ad) - 1)
+    # avuç ortası işaret kemiği (ağırlıksız): v3 bileği ile orta parmak kökünün ortası, v3 bilek yönelimi.
+    # v1 bileği yen içinde kalmış modellerde (ör. geniş yenli kaftan) kavrama bunu esas alır.
+    for yan, y3, y1 in [("R", "Right", "R_"), ("L", "Left", "L_")]:
+        el1 = ad1.index(y1 + "Hand")
+        H = np.linalg.inv(ibm3[ad3.index("mixamorig:%sHand" % y3)]).copy()
+        M1 = np.linalg.inv(ibm3[ad3.index("mixamorig:%sHandMiddle1" % y3)])
+        H[:3, 3] = s * (0.5 * (H[:3, 3] + M1[:3, 3])) + t
+        yeni_ad.append(y1 + "Avuc"); yeni_bag.append(H); ebeveyn.append(sk1["joints"][el1])
     # düğümleri ekle
     taban = len(j1["nodes"])
     for k, (ad, B, eb) in enumerate(zip(yeni_ad, yeni_bag, ebeveyn)):
@@ -116,6 +124,15 @@ def main(v1, v3, cikti):
         tw = sum(w for _, w in top)
         J[i] = [x for x, _ in top] + [0] * (4 - len(top))
         W[i] = [w / tw for _, w in top] + [0.0] * (4 - len(top))
+    oran = {}
+    for yan, y3 in (("R_", "Right"), ("L_", "Left")):
+        B = lambda n: np.linalg.inv(ibm3[ad3.index("mixamorig:%s%s" % (y3, n))])[:3, 3]
+        o = np.linalg.norm(B("Hand") - B("ForeArm"))
+        oran[yan] = (np.linalg.norm(B("HandMiddle1") - B("Hand")) / o, np.linalg.norm(B("HandMiddle4") - B("HandMiddle1")) / o)
+    el_kose = {}
+    for yan in ("R_", "L_"):
+        kim = [n_eski + k for k, a in enumerate(yeni_ad) if a.startswith(yan) and not a.endswith("Avuc")]
+        el_kose[yan] = int(((np.isin(J, kim)) & (W > 0.2)).any(1).sum())
     jt = 5121 if n_eski + len(yeni_ad) < 256 else 5123
     pr1["attributes"]["JOINTS_0"] = ekle(j1, b1, J.astype(np.uint16 if jt == 5123 else np.uint8), "VEC4", jt, 34962)
     pr1["attributes"]["WEIGHTS_0"] = ekle(j1, b1, W.astype(np.float32), "VEC4", 5126, 34962)
@@ -124,7 +141,7 @@ def main(v1, v3, cikti):
     sk1["inverseBindMatrices"] = ekle(j1, b1, yeni_ibm.transpose(0, 2, 1).reshape(-1, 16).astype(np.float32), "MAT4", 5126)
     sk1["joints"] = sk1["joints"] + list(range(taban, taban + len(yeni_ad)))
     yaz(cikti, j1, b1)
-    print("NAKIL TAMAM fark=%.1e s=%.5f kose=%d parmak_kose=%d yeni_kemik=%d tutarlilik=%.2e esle_disi=%.3f" % (fark, s, len(p1), int(sec.sum()), len(yeni_ad), tut, kayip))
+    print("NAKIL TAMAM fark=%.1e s=%.5f kose=%d parmak_kose=%d sag=%d sol=%d oran_sag=%.2f/%.2f oran_sol=%.2f/%.2f yeni_kemik=%d tutarlilik=%.2e esle_disi=%.3f" % (fark, s, len(p1), int(sec.sum()), el_kose["R_"], el_kose["L_"], oran["R_"][0], oran["R_"][1], oran["L_"][0], oran["L_"][1], len(yeni_ad), tut, kayip))
     return 0
 
 

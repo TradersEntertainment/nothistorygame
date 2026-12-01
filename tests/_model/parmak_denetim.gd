@@ -91,7 +91,7 @@ func _ready() -> void:
 func _yumruk(sk: Skeleton3D, y: String) -> void:
 	var g := func(i: int) -> Transform3D: return sk.get_bone_global_rest(i)
 	var el := sk.find_bone(y + "Hand")
-	var parmak_yon: Vector3 = ((g.call(sk.find_bone(y + "Middle1")) as Transform3D).origin - (g.call(el) as Transform3D).origin).normalized()
+	var parmak_yon: Vector3 = ((g.call(sk.find_bone(y + "Middle4")) as Transform3D).origin - (g.call(sk.find_bone(y + "Middle1")) as Transform3D).origin).normalized()   # parmak zincirinden: v1 bileği yen içinde kalabilir
 	var bogum: Vector3 = ((g.call(sk.find_bone(y + "Pinky1")) as Transform3D).origin - (g.call(sk.find_bone(y + "Index1")) as Transform3D).origin).normalized()
 	var nn := parmak_yon.cross(bogum).normalized()
 	if nn.y > 0.0:
