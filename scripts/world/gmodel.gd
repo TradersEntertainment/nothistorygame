@@ -371,7 +371,7 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 		var mats: Array = e["mats"]
 		for si in mats.size():
 			var m: Material = mats[si]
-			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si, hedef.get("ton", Color.WHITE)))
+			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si, hedef))
 		root.add_child(mi)
 	if lod == 0 and not kabuk:
 		var body := StaticBody3D.new()
@@ -388,10 +388,14 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 
 
 ## Malzeme: dış hat ölçekle düzeltilir (lod 0), uzak katmanlarda dış hat yok; gece ay ışığı tabanı
-static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si: int, ton: Color = Color.WHITE) -> Material:
+static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si: int, hedef := {}) -> Material:
 	if not (m is BaseMaterial3D):
 		return m
-	var key := "%s|%s|%d|%s|%d|%d|%s" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html()]
+	var ton: Color = hedef.get("ton", Color.WHITE)
+	var kirmizi: Color = hedef.get("kirmizi", Color.WHITE)
+	# doygunluk: hedefteki (yerleşime özel; ör. Küçük Ayasofya'nın soldurulması) yoksa katalogdaki
+	var dy := float(hedef.get("doygunluk", (katalog().get(ad, {}) as Dictionary).get("doygunluk", 1.0)))
+	var key := "%s|%s|%d|%s|%d|%d|%s|%s|%.2f" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html(), kirmizi.to_html(), dy]
 	if _mat.has(key):
 		return _mat[key]
 	var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
@@ -399,9 +403,10 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 	# bir kez düşürülür, dosya değişmez; aşırı turuncu/pembe modeller)
 	if ton != Color.WHITE:
 		d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
-	var dy := float((katalog().get(ad, {}) as Dictionary).get("doygunluk", 1.0))
 	if dy < 0.999 and d.albedo_texture != null:
 		d.albedo_texture = _soluk_doku(d.albedo_texture, dy)
+	if kirmizi != Color.WHITE and d.albedo_texture != null:
+		d.albedo_texture = _boya_doku(d.albedo_texture, kirmizi)
 	if lod > 0:
 		d.next_pass = null
 	elif d.next_pass != null and d.next_pass is BaseMaterial3D:
@@ -438,6 +443,40 @@ static func _soluk_doku(t: Texture2D, dy: float) -> Texture2D:
 	img.clear_mipmaps()
 	img.convert(Image.FORMAT_RGBA8)
 	img.adjust_bcs(1.0, 1.0, dy)          # motorun kendi doygunluk ayarı (C++; piksel döngüsü yok)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
+
+
+## G26b (DÜZELTME 9): kırmızı bezin rengi değişir (yeşil sancak). Dokunun kırmızı baskın pikselleri (r > 1,35·g ve
+## r > 1,35·b) hedef renge, parlaklığı korunarak boyanır; öteki pikseller (direk, alem) aynı. 512 px'e indirilir (bir kez,
+## önbellekli; ~0,26 M piksel). Doku dosyası değişmez.
+static func _boya_doku(t: Texture2D, hedef_renk: Color) -> Texture2D:
+	var key := "boya|%d|%s" % [t.get_instance_id(), hedef_renk.to_html()]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGB8)
+	if img.get_width() > 512:
+		img.resize(512, 512 * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
+	var d := img.get_data()
+	var hl := maxf(hedef_renk.r, maxf(hedef_renk.g, hedef_renk.b))
+	for i in range(0, d.size(), 3):
+		var r := d[i]
+		if r > d[i + 1] * 1.35 and r > d[i + 2] * 1.35 and r > 40:
+			var k := r / 255.0 / maxf(hl, 0.05)
+			d[i] = clampi(int(hedef_renk.r * k * 255.0), 0, 255)
+			d[i + 1] = clampi(int(hedef_renk.g * k * 255.0), 0, 255)
+			d[i + 2] = clampi(int(hedef_renk.b * k * 255.0), 0, 255)
+	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
 	img.generate_mipmaps()
 	var it := ImageTexture.create_from_image(img)
 	_soluk[key] = it
@@ -707,7 +746,7 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 	var sk := "%.3f" % s
 	for ei in sb.size():
 		var e: Dictionary = sb[ei]
-		var key := "%s|%s|%d|%.3f|%s|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin, (hedef.get("ton", Color.WHITE) as Color).to_html()]
+		var key := "%s|%s|%d|%.3f|%s|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin, (hedef.get("ton", Color.WHITE) as Color).to_html() + (hedef.get("kirmizi", Color.WHITE) as Color).to_html() + str(hedef.get("doygunluk", ""))]
 		var mesh: Mesh = _mm_ag.get(key)
 		if mesh == null:
 			var im := ImporterMesh.new()
@@ -732,7 +771,7 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 					arr[Mesh.ARRAY_NORMAL] = nn
 				arr[Mesh.ARRAY_TANGENT] = null
 				var m: Material = mats[si] if si < mats.size() else null
-				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si, hedef.get("ton", Color.WHITE)) if m != null else null)
+				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si, hedef) if m != null else null)
 			# ayrıntı düzeyleri (pişirme köşeleri yeniden kurduğu için içe aktarmanın LOD'ları kalmaz: yeniden üret)
 			im.generate_lods(25.0, 60.0, [])
 			mesh = im.get_mesh()

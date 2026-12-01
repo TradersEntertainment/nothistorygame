@@ -230,8 +230,10 @@ static func house_mesh() -> ArrayMesh:
 
 ## G26: ordugâh çadırlarının G-model karşılıkları (sıra: yuvarlak, sivri, sırtlı, paşa köşkü). [model, ön yüz, hedef ayak
 ## (birim örnek ölçeğinde x, z m), boy üst sınırı (m), tipik örnek ölçeği]. Ölçüm: docs/_kanit_mekan26/olcum.md.
+## G26b (DÜZELTME 8): sırık demetli `cadir_can` yerine asker çadırı `asker_cadiri2` (gerçek ölçü 4 m; tipik örnek ölçeği
+## 4 / 2,16 = 1,85, çeşit çarpanı [0,85; 1,15]).
 const CAMP_MODEL := [
-	["cadir_can", "+x", Vector2(2.16, 2.16), 4.0, 2.25],
+	["asker_cadiri2", "+x", Vector2(2.16, 2.16), 4.0, 1.85],
 	["cadir_koni", "-z", Vector2(1.9, 1.9), 4.2, 2.25],
 	["cadir_subay", "-z", Vector2(1.8, 2.8), 3.0, 2.25],
 	["ordugah_cadir_buyuk", "+x", Vector2(6.4, 4.2), 5.6, 1.0],
@@ -248,6 +250,9 @@ static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, 
 		return
 	var s0: float = spec[4]
 	var hedef := {"ayak": (spec[2] as Vector2) * s0, "boy": float(spec[3]) * s0, "on": String(spec[1]), "kat": "kumas"}
+	var gercek := GModel.gercek_var(String(spec[0]))
+	if gercek:
+		hedef = GModel.gercek_hedef(String(spec[0]), {"on": String(spec[1]), "kat": "kumas"})
 	var xs: Array = []
 	var uzak: Array = []
 	var uzak_c: Array = []
@@ -260,12 +265,22 @@ static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, 
 			continue
 		var sc := xf.basis.get_scale()
 		var u := (sc.x + sc.z) * 0.5 / s0
+		if gercek:
+			u = clampf(u, 0.85, 1.15)
 		xs.append(Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI).scaled(Vector3(u, u * clampf(sc.y / maxf(sc.x, 1e-3), 0.9, 1.1), u)), xf.origin + Vector3(0, 0.1, 0)))
 	if xs.is_empty():
 		return
-	var out := GModel.coklu(parent, String(spec[0]), hedef, xs, false)
+	# G26b (DÜZELTME 9): aynı türden yan yana çok çadır → iki bez tonu (dönüş zaten rastgele)
+	var xs_a: Array = []
+	var xs_b: Array = []
+	for i in xs.size():
+		(xs_a if i % 2 == 0 else xs_b).append(xs[i])
+	var out := GModel.coklu(parent, String(spec[0]), hedef, xs_a, false)
 	if out.is_empty():
 		return
+	var hb := hedef.duplicate()
+	hb["ton"] = Color(0.9, 0.86, 0.78)
+	GModel.coklu(parent, String(spec[0]), hb, xs_b, false)
 	eski.multimesh.visible_instance_count = 0
 	if not uzak.is_empty():
 		# uzaktakiler bugünkü ağla, çarpışmasız ve WorldWalk dışı (çarpışma/örnek kaydı yukarıdaki eski ağda)
@@ -344,8 +359,12 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		p.y = height.call(p.x, p.z)
 		# G26: sancak ve tuğ G-modeli (dönüşümlü; çarpışmasız, bugünkü gibi)
-		var smod := "sancak" if i % 3 != 2 else "ordugah_tug"
-		if GModel.koy(parent, smod, p, float(i) * 47.0, {"uyum": "boy", "boy": 4.8 if smod == "sancak" else 4.6, "kat": "kumas", "golge": false}) != null:
+		# G26b: `sancak2` (kırmızı / yeşil) ve `tug2`, gerçek ölçüde; sıra kırmızı, tuğ, yeşil (yan yana iki özdeş yok)
+		var smod := "sancak2" if i % 3 != 1 else "tug2"
+		var shd := GModel.gercek_hedef(smod, {"kat": "kumas", "golge": false})
+		if i % 3 == 2:
+			shd["kirmizi"] = Color("2f6a3a")
+		if GModel.koy(parent, smod, p, float(i) * 47.0, shd) != null:
 			continue
 		Props.cyl(parent, 0.07, 7.0, p + Vector3(0, 3.5, 0), Color("5a4028"), Vector3.ZERO, 5)
 		Props.box(parent, Vector3(0.03, 1.2, 1.8), p + Vector3(0, 6.2, 0.9), [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][i % 3])

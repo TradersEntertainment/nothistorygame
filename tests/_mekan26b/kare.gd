@@ -1,0 +1,116 @@
+extends "res://tests/_mekan26/kare.gd"
+## G26b kare aracı (G26 kare.gd üstüne): aynı bakış/hedef dili, ek olarak ölçek cetveli olarak bebek (çıplak `Person`, tepe
+## ≈ 1,78 m; `--gderi=1` ile model insan) konur. DÜZELTME 32: her bakışın yanında insan.
+##   bebek="x,z[,yaw];x2,z2"   dünya x/z; y aşağı ışınla zemin (fizik) bulunur
+## Kullanım: xvfb-run … res://tests/_mekan26b/kare.tscn -- bolum=9 shots=KLASÖR bas=25 bakislar="…" bebek="0,-52"
+## Satırlar: M26KARE … · M26B_BEBEK konum=… · M26KARE_BITTI
+
+var bebekler := ""
+var anitlar := ""      # "id:mesafe;id2" → IstSehir öğesinin önünden (yerel +z) göz hizası, 3/4 ve tepeden; yanına bebek
+
+
+func _ready() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		if kv.size() == 2 and kv[0] == "bebek":
+			bebekler = kv[1]
+		elif kv.size() == 2 and kv[0] == "anit":
+			anitlar = kv[1]
+	super._ready()
+	if anitlar != "":
+		bak = "m26"
+
+
+func _tam_boy() -> void:
+	if anitlar != "":
+		await _anit_hazirla()
+	if bebekler != "":
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < int(maxf(bas, 1.0) * 1000.0):
+			await get_tree().process_frame
+		bas = 0.0
+		get_tree().paused = true          # otomatik oyun ilerlemesin (bölüm bitip çıkmasın)
+		for e in bebekler.split(";", false):
+			var v := e.split(",")
+			var x := float(v[0])
+			var z := float(v[1])
+			var y := _zemin(x, z)
+			var p := Person.new({"coat": Color("d8d0c0"), "pants": Color("5a5048"), "hat": "none"})
+			p.set_meta("no_talk", true)
+			get_tree().root.add_child(p)
+			p.global_position = Vector3(x, y, z)
+			p.rotation.y = deg_to_rad(float(v[2]) if v.size() > 2 else 0.0)
+			print("M26B_BEBEK konum=%s" % p.global_position)
+		for k in 30:
+			await get_tree().process_frame
+	await super._tam_boy()
+
+
+func _zemin(x: float, z: float) -> float:
+	var w := get_viewport().world_3d
+	if w == null:
+		return 0.0
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 400.0, z), Vector3(x, -100.0, z))
+	var h := w.direct_space_state.intersect_ray(q)
+	return float((h.get("position", Vector3.ZERO) as Vector3).y) if not h.is_empty() else 0.0
+
+
+## Anıt kipi: her anıt için oyuncu önüne ışınlanır, akış (lod 0) yetişsin diye 25 sn beklenir; bakışlar ve bebek eklenir.
+func _anit_hazirla() -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(maxf(bas, 1.0) * 1000.0):
+		await get_tree().process_frame
+	bas = 0.0
+	var sehir: Node = null
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n is IstSehir:
+			sehir = n
+			break
+	if sehir == null:
+		print("M26B_ANIT sehir_yok")
+		return
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	var ek_b: Array = []
+	var ek_be: Array = []
+	for e in anitlar.split(";", false):
+		var p := e.split(":")
+		var id := p[0]
+		var d := float(p[1]) if p.size() > 1 else 45.0
+		var it: Dictionary = {}
+		for x: Dictionary in sehir.get("items"):
+			if String(x.get("id", "")) == id:
+				it = x
+				break
+		if it.is_empty():
+			print("M26B_ANIT yok id=%s" % id)
+			continue
+		var h := it["holder"] as Node3D
+		var o := h.global_position
+		var ileri := (h.global_basis * Vector3(0, 0, 1)).normalized()
+		ileri.y = 0.0
+		ileri = ileri.normalized()
+		var yan := ileri.cross(Vector3.UP)
+		if pl != null:
+			pl.global_position = o + ileri * d + Vector3(0, 2.0, 0)
+		get_tree().paused = false
+		var t1 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t1 < 25000:
+			await get_tree().process_frame
+			if pl != null:
+				pl.global_position = o + ileri * d + Vector3(0, 2.0, 0)
+		get_tree().paused = true
+		var g := o + ileri * d
+		g.y = _zemin(g.x, g.z) + 1.6
+		var g2 := o + (ileri + yan).normalized() * d * 1.1
+		g2.y = _zemin(g2.x, g2.z) + 1.6
+		var hedef_y := o.y + 8.0
+		ek_b.append("%s_goz:%f,%f,%f,%f,%f,%f" % [id, g.x, g.y, g.z, o.x, hedef_y, o.z])
+		ek_b.append("%s_uc:%f,%f,%f,%f,%f,%f" % [id, g2.x, g2.y, g2.z, o.x, hedef_y, o.z])
+		var gt := o + ileri * d * 0.9 + Vector3(0, d * 0.9, 0)
+		ek_b.append("%s_tepe:%f,%f,%f,%f,%f,%f" % [id, gt.x, gt.y, gt.z, o.x, o.y, o.z])
+		var b := o + ileri * (d * 0.55) + yan * 1.5
+		ek_be.append("%f,%f" % [b.x, b.z])
+		print("M26B_ANIT id=%s holder=%s ileri=%s" % [id, o, ileri])
+		# yalnız ilk anıt akışla beklenir; ötekiler için de ayrı bekleme (döngü başında)
+	hedefler = ";".join(ek_b) + (";" + hedefler if hedefler != "" else "")
+	bebekler = ";".join(ek_be) + (";" + bebekler if bebekler != "" else "")

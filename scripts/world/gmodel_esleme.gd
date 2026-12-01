@@ -13,6 +13,7 @@ extends RefCounted
 ##           yüzü yerel −z)
 ##   yaw     ek dönüş (derece)
 ##   ofs     yerel kaydırma (Vector3)
+##   doygunluk  dokunun doygunluk çarpanı (G26b; katalogdakinin yerine, yalnız bu yerleşimde)
 ##   etek    taban eteği (döşeme levhası) payı: ayak izinin bu kadar metre dışına taşar (0: etek yok)
 ##   not     karar notu
 ##
@@ -21,10 +22,13 @@ extends RefCounted
 
 const ESLE := {
 	# --- Ayasofya (IstSehir._make_aya; holder ölçeği yok, −103° dönüş korunur) ---
-	"ayasofya": {"ad": "ayasofya", "ayak": Vector2(64.0, 74.0), "on": "+x", "etek": 0.0, "not": ""},
+	# G26b: minaresiz, kurşun gri kubbeli `ayasofya2` (eski modelden büyük: 64 × 43,7 × 64 m; eski 64 × 35,4 × 62,5)
+	"ayasofya": {"ad": "ayasofya2", "ayak": Vector2(64.0, 74.0), "on": "+x", "etek": 0.0, "not": "G26b: kurşun gri kubbe"},
 	# --- kiliseler / manastırlar ---
-	"aya_irini": {"ad": "aya_irini2", "ayak": Vector2(28.4, 77.7), "boy": 32.7, "on": "+x", "not": "G26: bazilika (yeniden üretildi; apsis −z)"},
-	"sergios": {"ad": "sergios", "ayak": Vector2(32.1, 34.6), "boy": 33.3, "on": "-z", "not": ""},
+	# G26b: `aya_irini3` (kurşun gri kubbe) eski çıkan boyunda (32,7 m; uyum boy): 38,6 × 62,3 m, yuva eninden 5 m taşar
+	"aya_irini": {"ad": "aya_irini3", "uyum": "boy", "boy": 32.7, "on": "+x", "not": "G26b: kurşun gri kubbeli bazilika"},
+	# G26b (KARARLARIM 9): dilimli kubbe tarihe uygun; renk soldurulur
+	"sergios": {"ad": "sergios", "ayak": Vector2(32.1, 34.6), "boy": 33.3, "on": "-z", "doygunluk": 0.4, "not": "G26b: soldu"},
 	"havariyun": {"ad": "havariyun", "ayak": Vector2(40.0, 40.0), "boy": 26.5, "on": "-z", "not": ""},
 	"pantokrator": {"ad": "pantokrator", "ayak": Vector2(42.0, 42.0), "boy": 27.8, "on": "-z", "not": ""},
 	"khora": {"ad": "khora", "ayak": Vector2(20.6, 25.5), "boy": 20.8, "on": "-z", "not": ""},
@@ -42,8 +46,8 @@ const ESLE := {
 	"petra": {"ad": "petra", "ayak": Vector2(16.2, 23.4), "boy": 13.4, "on": "-z", "not": ""},
 	"blakhernai_kilise": {"ad": "blakhernai_kilise", "ayak": Vector2(26.2, 23.6), "boy": 9.6, "on": "-z", "not": ""},
 	# --- saray / anıt ---
-	"tekfur": {"ad": "tekfur2", "ayak": Vector2(44.2, 32.2), "boy": 19.4, "on": "+x", "not": "G26: avlulu saray (yeniden üretildi)"},
-	"bukoleon": {"ad": "bukoleon2", "ayak": Vector2(42.1, 28.7), "boy": 18.2, "etek": 0.0, "on": "+x", "not": "G26: uzun deniz cephesi (yeniden üretildi)"},
+	# G26b: `bukoleon2b` uzun ekseni modelin x'i (deniz cephesi −z): dönüşsüz, 42 m'lik deniz cephesi boyunca
+	"bukoleon": {"ad": "bukoleon2b", "ayak": Vector2(42.1, 28.7), "boy": 18.2, "etek": 0.0, "on": "-z", "not": "G26b: Bizans deniz sarayı cephesi (Rönesans revaksız)"},
 	"galata_kulesi": {"ad": "galata_kulesi", "uyum": "boy", "boy": 45.0, "on": "-z", "not": ""},
 	"palazzo_comune": {"ad": "palazzo_comune", "ayak": Vector2(23.6, 15.2), "boy": 21.2, "on": "-x", "not": ""},
 	"san_domenico": {"ad": "san_domenico", "ayak": Vector2(21.4, 32.9), "boy": 38.5, "on": "+z", "not": ""},
@@ -58,10 +62,10 @@ const ESLE := {
 	"markianos": {"ad": "markianos", "uyum": "boy", "boy": 11.4, "on": "-z", "not": ""},
 	"philadelphion": {"ad": "philadelphion", "ayak": Vector2(18.6, 16.2), "boy": 14.2, "on": "-z", "not": ""},
 	"milion": {"ad": "milion", "ayak": Vector2(12.0, 12.0), "boy": 14.0, "on": "-z", "not": ""},
-	"polyeuktos": {"ad": "polyeuktos2", "ayak": Vector2(35.4, 41.9), "boy": 11.0, "on": "-z", "not": "G26: yayılmış harabe alanı (yeniden üretildi)"},
+	# G26b: `polyeuktos3` parsele sığar (35,4 × 35,4; yola taşmaz), alçak harabe (6,9 m)
+	"polyeuktos": {"ad": "polyeuktos3", "ayak": Vector2(34.0, 40.0), "boy": 11.0, "on": "-z", "not": "G26b: harabe alanı"},
 	"zeuksippos": {"ad": "zeuksippos", "ayak": Vector2(25.0, 39.3), "boy": 11.2, "on": "-z", "not": ""},
 	"nea": {"ad": "nea", "ayak": Vector2(24.7, 45.0), "boy": 28.1, "on": "-z", "not": ""},
-	"kopru": {"ad": "kopru2", "ayak": Vector2(8.0, 21.1), "boy": 5.5, "etek": 0.0, "on": "-z", "not": "G26: tek gözlü taş köprü (yeniden üretildi)"},
 	"degirmen": {"ad": "degirmen", "ayak": Vector2(8.9, 14.2), "boy": 9.2, "etek": 0.0, "on": "-z", "not": ""},
 	"kayikhane": {"ad": "kayikhane", "ayak": Vector2(20.4, 11.3), "boy": 13.6, "etek": 0.0, "on": "-z", "not": ""},
 }
@@ -69,7 +73,10 @@ const ESLE := {
 ## Bileşik anıtlar: yalnız bir parça değişir (meydan, döşeme, revak, spina platformu bugünkü gibi). Kimlik → parçalar
 ## (ad: model; parca: modülün `govdesiz` anahtarı). Konum ve boy IstSehir._gm_parca_hedef'te modülün kendi ölçülerinden.
 const BILESIK := {
-	"konstantin": [{"ad": "konstantin_sutun", "parca": "konstantin"}],
+	# G26b (KARARLARIM 9): Çemberlitaş = mor somaki, tunç kuşaklı `anit_sutun` (üst tamburlar soluk: yakın plan verilmez)
+	"konstantin": [{"ad": "anit_sutun", "parca": "konstantin"}],
+	# G26b (KARARLARIM 10): avlu, sur kesiti ve kuleler eski kurucudan; yalnız saray gövdesi model
+	"tekfur": [{"ad": "tekfur3", "parca": "tekfur"}],
 	"tauri": [{"ad": "tauri_tak", "parca": "tauri"}],
 	"augustaion": [{"ad": "augustaion_sutun", "parca": "augustaion"}],
 	"hipodrom": [{"ad": "dikili_tas", "parca": "dikili_tas"}, {"ad": "yilanli_sutun", "parca": "yilanli_sutun"},
@@ -81,7 +88,7 @@ const BILESIK := {
 const ESKI_CIKAN := {
 	"bukoleon": "kötü: model yalnız ince bir cephe dilimi; bugünkü 42 m'lik deniz sarayının yerinde küçük ve tek başına kalıyor (yakin_bukoleon_tepe)",
 	"tekfur": "kötü: model düz bir küp; surun kulelerine gömülüyor, bugünkü avlulu saray daha iyi okunuyor (yakin_tekfur_tepe)",
-	"kopru": "kötü: model sarı-yeşil lekeli moloz yığını, köprü okunmuyor (yakin_kopru_tepe)",
+	"kopru": "kötü: model sarı-yeşil lekeli moloz yığını, köprü okunmuyor (yakin_kopru_tepe). G26b: `tas_kopru2` kambur güverteli (ortada 2,1 m, uçta 1,0 m; açıklık 8 m'de) → oyunun düz 1,6 m güvertesi, rampaları ve konma noktasıyla örtüşmüyor (yarım metre havada/gömük yürüme); köprü bugünkü kurucuda, su şeridiyle (rapor: yeniden üret)",
 	"polyeuktos": "kötü: harabe alanının döşemesi ve sütun tamburları kalkıyor, geniş boş bir arsanın ortasında küçük bir parça kalıyor (yakin_polyeuktos_tepe)",
 }
 const CIKAN := {}
@@ -122,7 +129,7 @@ static func hedef(id: String, ayak_olc := Vector2.ZERO, boy_olc := 0.0) -> Dicti
 		h["boy"] = e["boy"]
 	elif String(h["uyum"]) == "boy" and boy_olc > 0.0:
 		h["boy"] = boy_olc
-	for a: String in ["yaw", "ofs", "olcek", "gomme"]:
+	for a: String in ["yaw", "ofs", "olcek", "gomme", "doygunluk"]:
 		if e.has(a):
 			h[a] = e[a]
 	return h

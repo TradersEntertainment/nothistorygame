@@ -667,11 +667,14 @@ static func ekle(host: Node3D, kind: String, xf: Transform3D, renk: Color, lod: 
 
 ## G26: tek çadırın G-modeli (lod 0/1; uzak katman bugünkü ağ). Bugünkü ağ yerinde kalır ama görünmez (adıyla arayan
 ## kod ve pişirme düzeni değişmez). [ad, ön yüz, yuvarlak mı]; kapı +z.
+## G26b: "otag" → yuvarlak `otag3` (gerçek ölçü, 14 m), "can" → `asker_cadiri2` (sırık demetli `cadir_can` çıktı; gerçek ölçü
+## 4 m, çeşit çarpanı [0,85; 1,15]).
+const OTAG_CARPAN := 0.93          # v2 otağı: alemin tepesi konma noktasına (11,7 m) gelsin (çap 13 m, sapma −%7)
 const GM_TEK := {
-	"otag": ["otag", "+x", true],
+	"otag": ["otag3", "+x", true],
 	"pasa": ["ordugah_cadir_buyuk", "+x", false],
 	"buyuk": ["ordugah_cadir_buyuk", "+x", false],
-	"can": ["cadir_can", "+x", true],
+	"can": ["asker_cadiri2", "+x", true],
 	"koni": ["cadir_koni", "-z", true],
 	"catma": ["ordugah_cadir_azap", "-z", false],
 }
@@ -690,8 +693,12 @@ static func _gm_tek(host: Node3D, mi: MeshInstance3D, kind: String, xf: Transfor
 	# taban bugünkü ağın tabanında (çağıran ZEMIN kadar aşağı koyar; GModel tabanı −GOMME): kum oturtması kaymaz
 	h.transform = Transform3D(Basis(Vector3.UP, yaw + PI), xf.origin + Vector3(0, ZEMIN + GModel.GOMME, 0))
 	host.add_child(h)
-	var m := GModel.kur(h, String(e[0]), {"ayak": ayak, "on": String(e[1]), "kat": "kumas", "kabuk": true,
-		"boy": maxf(ayak.x, ayak.y) * 1.1}, lod)
+	var hd := {"ayak": ayak, "on": String(e[1]), "kat": "kumas", "kabuk": true, "boy": maxf(ayak.x, ayak.y) * 1.1}
+	if GModel.gercek_var(String(e[0])):
+		var gu := float(((GModel.katalog().get(String(e[0]), {}) as Dictionary).get("gercek", {}) as Dictionary).get("uzun", 4.0))
+		hd = GModel.gercek_hedef(String(e[0]), {"on": String(e[1]), "kat": "kumas", "kabuk": true,
+			"carpan": OTAG_CARPAN if kind == "otag" else clampf(maxf(ayak.x, ayak.y) / gu, 0.85, 1.15)})
+	var m := GModel.kur(h, String(e[0]), hd, lod)
 	if m != null:
 		mi.visible = false
 	else:

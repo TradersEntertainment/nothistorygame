@@ -625,7 +625,9 @@ func shields(p: Vector3) -> void:
 ## Ot yığını (kır yığını): balya yok (1453); ortasında sırık, yayvan dip, sivri tepe; yanında yem çuvalları.
 func hay(p: Vector3) -> void:
 	var c := Color("b8a060").lerp(Color("a89458"), rng.randf())
-	_sessiz = gmodel("ordugah_saman_yigini", p + Vector3(0, 0, 0.45), fposmod(p.x * 37.0 + p.z * 53.0, 360.0), {"ayak": Vector2(1.5, 1.5), "boy": 1.6, "kat": "bitki"})
+	# G26b: saman yığını `saman_yigini2` gerçek ölçüde (≈1,4 m çap, 0,55 m; neon sarı eski yığının yerine); kutu da onun boyunda
+	var gm2 := gmodel("saman_yigini2", p + Vector3(0, 0, 0.45), fposmod(p.x * 37.0 + p.z * 53.0, 360.0), GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 1.15}))
+	_sessiz = gm2
 	cyl(0.7, 0.55, p + Vector3(0, 0.27, 0.45), c, Vector3.ZERO, 10, 0.86)
 	cyl(0.6, 0.75, p + Vector3(0, 0.9, 0.45), c.lightened(0.06), Vector3.ZERO, 10, 0.1)
 	cyl(0.025, 0.5, p + Vector3(0, 1.45, 0.45), Color("5a4028"), Vector3.ZERO, 4)
@@ -633,7 +635,10 @@ func hay(p: Vector3) -> void:
 	_sessiz = false
 	if rng.randf() < 0.6:
 		sack(p + Vector3(0.85, 0, 0.1))
-	solid(Vector3(1.4, 1.2, 1.4), p + Vector3(0, 0.6, 0.45))
+	if gm2:
+		solid(Vector3(1.3, 0.5, 1.3), p + Vector3(0, 0.25, 0.45))
+	else:
+		solid(Vector3(1.4, 1.2, 1.4), p + Vector3(0, 0.6, 0.45))
 
 
 ## Cephane sandıkları: demir bantlı, kapaklı; yanında gülle yığını ve ok demeti.

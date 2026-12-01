@@ -553,7 +553,7 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
-	GModel.on_yukle(["buro_su_sebili", "buro_saksi", "buro_bekleme_sirasi", "buro_semaver", "buro_arsiv_rafi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["buro_su_sebili", "buro_saksi", "bekleme_banki_1977", "semaver_1977", "tahta_sandalye_1977", "buro_arsiv_rafi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
 	_build_office()
@@ -1459,6 +1459,11 @@ func _build_corridor() -> void:
 	var mid := z1 / 2.0
 	# Zemin: sıcak linolyum; ortada oksit kırmızısı kilim şeridi, altın kenarlı (düz siyah-beyaz dama yerine)
 	_floor(Vector2(COR_W, COR_LEN), Vector3(0, 0, mid), Color("c8b88a"), Color("a08a62"), 1.0)
+	if koridor_dokulu():
+		# G26b: koridor zemini `buro_karo_1977` (dama karo, kare 0,25 m) bugünkü linolyum tonunda
+		var fz := get_child(get_child_count() - 1)
+		MekanDoku.gizle(fz)
+		MekanDoku.zemin(self, Vector3(0, 0.002, mid), Vector2(COR_W, COR_LEN), "buro_karo_1977", Color(1.08, 1.05, 0.98))
 	Props.box(self, Vector3(1.4, 0.012, COR_LEN - 0.4), Vector3(0, 0.006, mid), C_RUG)
 	for sx in [-0.72, 0.72]:
 		Props.box(self, Vector3(0.06, 0.02, COR_LEN - 0.4), Vector3(sx, 0.01, mid), C_RUG_EDGE)   # kilimin üstünden 8 mm yüksek: üst yüz kilimle çakışıp titremesin
@@ -1518,10 +1523,28 @@ func _solid_ranges(za: float, zb: float, opens: Array) -> Array:
 
 
 ## Koridor duvarı parçası: krem üst, 1,1 m petrol yeşili lambri, pirinç bant, ceviz süpürgelik
+## G26b (KARARLARIM 7, DÜZELTME 21): koridor duvarı paket dokusuyla (`buro_duvar_1977`: krem üst, petrol yeşili lambri, ahşap
+## bant dokunun içinde): iç yüze iki dörtgen (lambri 0–1,1 m dokunun alt dilimi, üstü krem dilim), ton bugünkü krem/petrol
+## yeşiline çekili; lambri, bant ve süpürgelik kutuları kalkar. Odalar bugünkü desende.
+static func koridor_dokulu() -> bool:
+	return GModel.acik() and MekanDoku.var_mi("buro_duvar_1977") and MekanDoku.var_mi("buro_karo_1977")
+
+
 func _cor_wall(side: int, za: float, zb: float) -> void:
 	var length := za - zb
 	var zc := (za + zb) / 2.0
-	Props.set_pattern(Props.solid(self, Vector3(0.2, COR_H, length), Vector3(side * (COR_W / 2 + 0.1), COR_H / 2, zc), C_COR_WALL), C_COR_WALL, "wall")
+	var wb := Props.solid(self, Vector3(0.2, COR_H, length), Vector3(side * (COR_W / 2 + 0.1), COR_H / 2, zc), C_COR_WALL)
+	Props.set_pattern(wb, C_COR_WALL, "wall")
+	if koridor_dokulu():
+		MekanDoku.gizle(wb)
+		var xw := side * (COR_W / 2 - 0.002)
+		var a := Vector3(xw, 0, za)
+		var b := Vector3(xw, 0, zb)
+		var ton := Color(1.02, 1.0, 0.95)
+		# u: −z boyunca kesintisiz (bitişik parçalar aynı desende)
+		MekanDoku.duvar(self, a, b, 0.0, 1.1, "buro_duvar_1977", ton, 2.6, 0.0, -za / 2.6, true, 0.545, 1.0)
+		MekanDoku.duvar(self, a, b, 1.1, COR_H, "buro_duvar_1977", ton, 2.6, 0.0, -za / 2.6, true, 0.0, 0.53)
+		return
 	var xi := side * (COR_W / 2 - 0.015)
 	Props.box(self, Vector3(0.03, 1.1, length), Vector3(xi, 0.55, zc), C_COR_LOW)
 	Props.box(self, Vector3(0.04, 0.05, length), Vector3(xi, 1.12, zc), C_BRASS)
@@ -2137,9 +2160,11 @@ func _ld_furniture() -> void:
 			Props.box(self, Vector3(0.7, 0.02, 0.14), Vector3(1.55, 1.1, -0.9) + off, Color("3f7a3a"), Vector3(0, rad_to_deg(th), -28))
 	_reg("bur_palm", Vector3(0.7, 1.3, 0.7), Vector3(1.55, 0.65, -0.9), "UI_BUR_LOOK", _ld_palm)
 	# Banklar: duvara yaslı, kapı ve açıklık dışında
+	# G26b: tek taraflı 1,8 m'lik bekleme bankları dolu duvar önünde (kapı açılma alanından ve açıklıklardan uzak)
+	var yeni_bank := GModel.acik() and GModel.var_mi("bekleme_banki_1977")
 	_ld_bench(-1, -10.2)
-	_ld_bench(-1, -14.0)
-	_ld_bench(1, -27.4)
+	_ld_bench(-1, -14.4 if yeni_bank else -14.0)
+	_ld_bench(1, -33.6 if yeni_bank else -27.4)
 	# İki sandalye, birinin sırtında ceket
 	for j in 2:
 		var cz := -20.5 - j * 1.2
@@ -2184,6 +2209,13 @@ func _ld_portrait(pz: float, era: String, bg: Color) -> void:
 
 
 func _ld_bench(e: int, z: float) -> void:
+	# G26b: tek taraflı bekleme bankı `bekleme_banki_1977` gerçek ölçüde (1,8 m; sırtı duvarda, oturağı koridora), arkası
+	# duvarın iç yüzünde (çift taraflı sıra duvara gömülüyordu)
+	if GModel.koy(self, "bekleme_banki_1977", Vector3(e * (COR_W * 0.5 - 0.37), 0, z), 90.0 * e, GModel.gercek_hedef("bekleme_banki_1977", {"on": "+x", "kat": "ahsap"})) != null:
+		var bk := Props.solid(self, Vector3(0.6, 0.5, 1.8), Vector3(e * (COR_W * 0.5 - 0.32), 0.25, z), Color.WHITE)
+		bk.get_child(0).visible = false
+		bk.set_meta("no_climb", true)
+		return
 	# G26: üç kişilik bekleme sırası modeli (sırtı duvarda, oturağı koridora)
 	if GModel.koy(self, "buro_bekleme_sirasi", Vector3(e * 1.66, 0, z), 90.0 * e, {"on": "+x", "uyum": "boy", "boy": 0.95, "kat": "ahsap"}) != null:
 		return
@@ -2536,8 +2568,17 @@ func _rb_tea() -> void:
 	_lbl(self, "ÇAY 1 LİRA", "TEA 1 LIRA", Vector3(6.93, 2.3, -4.6), 52, Color("f0e8d0"), Vector3(0, -90, 0))
 	Props.box(self, Vector3(0.02, 0.05, 1.5), Vector3(6.94, 2.3, -4.6), Color("d8281c"), Vector3(6, 0, 0))
 	_lbl(self, "ÜCRETSİZ (SONSUZA DEK)", "FREE (FOREVER)", Vector3(6.93, 1.93, -4.6), 30, Color("ffd24a"), Vector3(0, -90, 0), 1.6)
-	# G26: köşede ayaklı semaver sehpası (Necmi'nin ve tezgâhın yolundan uzak)
-	if GModel.koy(self, "buro_semaver", Vector3(5.75, 0, -6.45), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.45, "kat": "metal"}) != null:
+	# G26b: 1977 pirinç semaveri `semaver_1977` gerçek ölçüde (0,5 m) tezgâhın üstünde (musluğu −x, koridora), iki hasır
+	# oturaklı tahta sandalye `tahta_sandalye_1977` (0,85 m) arka duvarın önünde, Necmi'nin ve tezgâhın yolundan uzak
+	if GModel.acik() and GModel.var_mi("semaver_1977"):
+		GModel.koy(self, "semaver_1977", Vector3(3.6, 1.06 - GModel.GOMME + 0.005, -4.6), 180.0, GModel.gercek_hedef("semaver_1977", {"on": "-x", "kat": "metal"}))
+		for k in 2:
+			var cp := Vector3(6.45, 0, -2.95 - k * 0.75)
+			if GModel.koy(self, "tahta_sandalye_1977", cp, -90.0 + k * 14.0, GModel.gercek_hedef("tahta_sandalye_1977", {"on": "+x", "kat": "ahsap"})) != null:
+				var cb := Props.solid(self, Vector3(0.45, 0.85, 0.45), cp + Vector3(0, 0.425, 0), Color.WHITE)
+				cb.get_child(0).visible = false
+				cb.set_meta("no_climb", true)
+	elif GModel.koy(self, "buro_semaver", Vector3(5.75, 0, -6.45), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.45, "kat": "metal"}) != null:
 		var sb := Props.solid(self, Vector3(0.8, 1.0, 0.7), Vector3(5.75, 0.5, -6.45), Color.WHITE)
 		sb.get_child(0).visible = false
 	# sıcak ışık

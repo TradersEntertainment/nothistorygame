@@ -25,7 +25,7 @@ const SANCAK := [[Color("a8262b"), 45], [Color("3f6b3d"), 25], [Color("ece4cc"),
 ## kenar x). Modelin ön yüzü yerel −z'ye çevrilir, örnekte +180° (kapı +z). kil (kara çadır) ve barınak bugünkü ağla.
 const GM_CADIR := {
 	"koni": ["cadir_koni", "-z", true],
-	"can": ["cadir_can", "+x", true],
+	"can": ["asker_cadiri2", "+x", true],      # G26b: sırık demetli cadir_can yerine (gerçek ölçü)
 	"catma": ["ordugah_cadir_azap", "-z", false],
 	"buyuk": ["ordugah_cadir_buyuk", "+x", false],
 }
@@ -48,15 +48,30 @@ static func gm_cadir(host: Node3D, ck: String, xs: Array, lod: int) -> void:
 	var m := Vector2(float(ox[ox.size() / 2]), float(oz[oz.size() / 2]))
 	var ayak := Vector2(m.x * 2.16, m.y * 2.16) if yuv else Vector2(m.x * 1.06, m.y * 1.06)
 	var hedef := {"ayak": ayak, "on": String(e[1]), "kat": "kumas", "boy": maxf(ayak.x, ayak.y) * 1.1}
+	var gercek := GModel.gercek_var(String(e[0]))
+	if gercek:
+		# G26b: gerçek ölçü (ortanca örnek çarpanı [0,85; 1,15]); örnek ölçeği ±%10
+		var gu := float(((GModel.katalog().get(String(e[0]), {}) as Dictionary).get("gercek", {}) as Dictionary).get("uzun", 4.0))
+		hedef = GModel.gercek_hedef(String(e[0]), {"on": String(e[1]), "kat": "kumas", "carpan": clampf(maxf(ayak.x, ayak.y) / gu, 0.85, 1.15)})
 	var out: Array = []
 	for i in xs.size():
 		var xf: Transform3D = xs[i]
 		var v: Vector2 = ol[i]
 		var u := sqrt((v.x * v.y) / maxf(m.x * m.y, 1e-4))
+		if gercek:
+			u = clampf(u, 0.9, 1.1)
 		var hy := clampf(xf.basis.y.length(), 0.9, 1.1)
 		var yaw := atan2(-xf.basis.x.z / maxf(v.y, 1e-4), xf.basis.x.x / maxf(v.x, 1e-4))
 		out.append(Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3(u, u * hy, u)), xf.origin + Vector3(0, 0.1, 0)))
-	GModel.coklu(host, String(e[0]), hedef, out, false, lod == 0)
+	# G26b (DÜZELTME 9): yan yana çok çadır → iki bez tonu (yarısı hafif koyu)
+	var out_a: Array = []
+	var out_b: Array = []
+	for i in out.size():
+		(out_a if i % 2 == 0 else out_b).append(out[i])
+	GModel.coklu(host, String(e[0]), hedef, out_a, false, lod == 0)
+	var hb := hedef.duplicate()
+	hb["ton"] = Color(0.9, 0.86, 0.78)
+	GModel.coklu(host, String(e[0]), hb, out_b, false, lod == 0)
 
 
 const TUR := {

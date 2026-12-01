@@ -1,0 +1,165 @@
+class_name MekanDoku
+extends RefCounted
+## G26b (DÜZELTME 18): iç mekânların dokulu duvar, zemin ve tavanı (paket dokuları assets/models/g/mekan2/doku/, dikişsiz
+## 1024 px). BoxMesh'in 3 × 2 atlas UV'si ve Props.mat'ın dünya üç düzlemli desenleri bu dokuları döşeyemez: burada tek
+## yüzlü dörtgen ağlar kurulur, UV metreyle (u = yatay m / karo, v = dikey m / karo_v). Malzeme toon, kontursuz,
+## doku tekrarlı, mip'li; (ad, ton, iki yüz) başına önbellekli. Mevcut çarpışma kutuları yerinde kalır, ağları gizlenir.
+##
+## Karo ölçüleri (DÜZELTME 18): kilim 2 m, ahşap döşeme 1,5, arşiv zemini 2, arşiv duvarı 2, Büro karosu 1 (kare 0,25),
+## otağ kumaşı = beş kemerli pano dizisi (6 m × duvar boyu), Büro duvarı = duvar boyu (altı yeşil lambri, dikeyde tek).
+
+const YOL := "res://assets/models/g/mekan2/doku/%s.jpg"
+const KARO := {"kilim": 2.0, "ahsap_doseme": 1.5, "arsiv_zemin": 2.0, "arsiv_duvar": 2.0, "buro_karo_1977": 1.0,
+	"otag_kumas": 6.0, "otag_tavan": 2.5, "buro_duvar_1977": 2.6}
+
+static var _mat := {}
+
+
+## Malzeme (önbellekli). ton: albedo çarpanı (oda ışığına ve eski renge yaklaştırma). iki_yuz: arkası da çizilir.
+static func mat(ad: String, ton := Color.WHITE, iki_yuz := false) -> StandardMaterial3D:
+	var key := "%s|%s|%s" % [ad, ton.to_html(), iki_yuz]
+	if _mat.has(key):
+		return _mat[key]
+	var m := StandardMaterial3D.new()
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.roughness = 1.0
+	m.albedo_color = ton
+	var p := YOL % ad
+	if ResourceLoader.exists(p):
+		m.albedo_texture = load(p)
+	m.texture_repeat = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if iki_yuz:
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat[key] = m
+	return m
+
+
+static func var_mi(ad: String) -> bool:
+	return ResourceLoader.exists(YOL % ad)
+
+
+static func _mi(parent: Node3D, st: SurfaceTool, m: Material, ad: String) -> MeshInstance3D:
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.name = "Doku_" + ad
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.set_meta("mekan_doku", ad)
+	mi.set_meta("no_bake", true)        # Props.bake_static UV'yi atar (doku tek renge iner): birleşmez
+	parent.add_child(mi)
+	return mi
+
+
+## Var olan bir ağa (kutu, silindir) paket dokusunu giydirir; birleştirmeye girmez (UV'si korunur)
+static func giydir(mi: GeometryInstance3D, ad: String, ton := Color.WHITE) -> GeometryInstance3D:
+	if mi == null:
+		return mi
+	mi.material_override = mat(ad, ton)
+	mi.set_meta("no_bake", true)
+	return mi
+
+
+## Dikey duvar dörtgeni: a → b (yerel x/z), y0 … y1. Yüz, a→b'ye göre SOLA (iç) bakar (iki_yuz ile her iki yana).
+## u0: başlangıç u'su (bitişik duvarlarda desen kesintisiz akar). karo_v ≤ 0: dikeyde tek karo (duvar boyu).
+## v_ust/v_alt ≥ 0: dokunun yalnız bu dikey dilimi (v_ust üstte) duvar boyuna (Büro duvarının lambri/krem dilimleri).
+static func duvar(parent: Node3D, a: Vector3, b: Vector3, y0: float, y1: float, ad: String, ton := Color.WHITE,
+		karo := -1.0, karo_v := 0.0, u0 := 0.0, iki_yuz := false, v_ust := -1.0, v_alt := -1.0) -> MeshInstance3D:
+	var k: float = karo if karo > 0.0 else float(KARO.get(ad, 2.0))
+	var kv: float = karo_v if karo_v > 0.0 else (y1 - y0)
+	var L := Vector2(b.x - a.x, b.z - a.z).length()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p0 := Vector3(a.x, y0, a.z)
+	var p1 := Vector3(b.x, y0, b.z)
+	var p2 := Vector3(b.x, y1, b.z)
+	var p3 := Vector3(a.x, y1, a.z)
+	var u1 := u0 + L / k
+	var vt := (y1 - y0) / kv
+	var vu := 0.0
+	if v_ust >= 0.0 and v_alt >= 0.0:
+		vu = v_ust
+		vt = v_alt
+	for v: Array in [[p0, Vector2(u0, vt)], [p2, Vector2(u1, vu)], [p1, Vector2(u1, vt)], [p0, Vector2(u0, vt)], [p3, Vector2(u0, vu)], [p2, Vector2(u1, vu)]]:
+		st.set_uv(v[1])
+		st.add_vertex(v[0])
+	return _mi(parent, st, mat(ad, ton, iki_yuz), ad)
+
+
+## Yatay zemin (ya da tavan: asagi = true → yüz aşağı bakar) dikdörtgeni: merkez c (yerel), boyut s (x, z), açı (derece).
+static func zemin(parent: Node3D, c: Vector3, s: Vector2, ad: String, ton := Color.WHITE, karo := -1.0, aci := 0.0,
+		asagi := false) -> MeshInstance3D:
+	var k: float = karo if karo > 0.0 else float(KARO.get(ad, 2.0))
+	var bs := Basis(Vector3.UP, deg_to_rad(aci))
+	var hx := s.x * 0.5
+	var hz := s.y * 0.5
+	var q := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sira := [0, 2, 1, 0, 3, 2] if asagi else [0, 1, 2, 0, 2, 3]
+	for i: int in sira:
+		var w: Vector3 = q[i]
+		st.set_uv(Vector2((w.x + hx) / k, (w.z + hz) / k))
+		st.add_vertex(c + bs * w)
+	return _mi(parent, st, mat(ad, ton), ad)
+
+
+## Yuvarlak duvar (silindir halkası, içe bakar): yarıçap r, y0 … y1, n parça; [a0, a1] açı aralığı (radyan; kapı aralığı
+## dışarıda kalır). u yay uzunluğu / karo, dikeyde tek karo.
+static func halka(parent: Node3D, r: float, y0: float, y1: float, n: int, ad: String, ton := Color.WHITE, a0 := 0.0,
+		a1 := TAU, karo := -1.0) -> MeshInstance3D:
+	var k: float = karo if karo > 0.0 else float(KARO.get(ad, 2.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var t0 := a0 + (a1 - a0) * i / n
+		var t1 := a0 + (a1 - a0) * (i + 1) / n
+		var q0 := Vector3(sin(t0) * r, 0, cos(t0) * r)
+		var q1 := Vector3(sin(t1) * r, 0, cos(t1) * r)
+		var u0 := r * (t0 - a0) / k
+		var u1 := r * (t1 - a0) / k
+		# içe bakar: q0 → q1 açı arttıkça saat yönünün tersi; içten bakan yüz için sıra (alt0, üst1, alt1)
+		for v: Array in [[q0 + Vector3(0, y0, 0), Vector2(u0, 1)], [q1 + Vector3(0, y1, 0), Vector2(u1, 0)], [q1 + Vector3(0, y0, 0), Vector2(u1, 1)],
+				[q0 + Vector3(0, y0, 0), Vector2(u0, 1)], [q0 + Vector3(0, y1, 0), Vector2(u0, 0)], [q1 + Vector3(0, y1, 0), Vector2(u1, 0)]]:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	return _mi(parent, st, mat(ad, ton, true), ad)
+
+
+## Koni tavan (altından görünür): taban yarıçapı r0 (y0'da) → tepe yarıçapı r1 (y1'de), n parça. u = çevre boyunca tekrar
+## (karo m), v = eğik boy / karo.
+static func koni(parent: Node3D, r0: float, r1: float, y0: float, y1: float, n: int, ad: String, ton := Color.WHITE,
+		karo := -1.0) -> MeshInstance3D:
+	var k: float = karo if karo > 0.0 else float(KARO.get(ad, 2.0))
+	var eg := Vector2(r0 - r1, y1 - y0).length()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cevre := TAU * r0
+	var tekrar := maxf(1.0, roundf(cevre / k))
+	for i in n:
+		var t0 := TAU * i / n
+		var t1 := TAU * (i + 1) / n
+		var a := Vector3(sin(t0) * r0, y0, cos(t0) * r0)
+		var b := Vector3(sin(t1) * r0, y0, cos(t1) * r0)
+		var c := Vector3(sin(t0) * r1, y1, cos(t0) * r1)
+		var d := Vector3(sin(t1) * r1, y1, cos(t1) * r1)
+		var u0 := tekrar * i / n
+		var u1 := tekrar * (i + 1) / n
+		var vb := eg / k
+		for v: Array in [[a, Vector2(u0, vb)], [b, Vector2(u1, vb)], [d, Vector2(u1, 0)], [a, Vector2(u0, vb)], [d, Vector2(u1, 0)], [c, Vector2(u0, 0)]]:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	return _mi(parent, st, mat(ad, ton, true), ad)
+
+
+## Kutunun görünen ağını gizler (çarpışma yerinde): Props.solid / Props.box dönüşü
+static func gizle(n: Node) -> void:
+	if n == null:
+		return
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).visible = false
+	for c in n.get_children():
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).visible = false

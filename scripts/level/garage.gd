@@ -215,7 +215,8 @@ func _build_furniture() -> void:
 			Props.box(self, Vector3(0.07, 0.82, 0.07), Vector3(x, 0.41, z), C_WOOD_DARK)
 	Props.box(self, Vector3(0.85, 0.05, 3.7), Vector3(-3.5, 0.25, 0.0), C_WOOD_DARK)
 	# Tezgâhın üstünde alet panosu (G26: alet panosu modeli, duvara yaslı, tezgâhın üstünde)
-	if GModel.koy(self, "istanbul2026_alet_panosu", Vector3(-3.88, 0.93, 0.0), -90.0, {"on": "+x", "ayak": Vector2(2.2, 0.24), "boy": 1.55, "kat": "ahsap"}) == null:
+	# G26b (DÜZELTME 22): pano 1,35 m (üstü 2,28 m; mantar panonun altında): "E = mc² (?)" yazısını örtmez
+	if GModel.koy(self, "istanbul2026_alet_panosu", Vector3(-3.88, 0.93, 0.0), -90.0, {"on": "+x", "ayak": Vector2(2.2, 0.24), "boy": 1.33, "kat": "ahsap"}) == null:
 		Props.box(self, Vector3(0.04, 1.0, 2.4), Vector3(-3.97, 1.7, 0.0), Color("b89060"))
 		for i in 7:
 			Props.box(self, Vector3(0.05, 0.3 + (i % 3) * 0.1, 0.05), Vector3(-3.93, 1.75, -1.0 + i * 0.33), C_METAL)

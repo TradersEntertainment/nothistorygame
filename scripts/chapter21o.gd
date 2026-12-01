@@ -64,7 +64,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	GModel.on_yukle(["lagim_kandil_nisi", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi", "lagim_toprak_yigini"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["duvar_kandili2", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -108,7 +108,7 @@ func _build() -> void:
 	GModel.koy(self, "lagim_kazma_kurek", Vector3(0.95, 0, 3.45), -90.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"})
 	GModel.koy(self, "lagim_toprak_sepeti", Vector3(0.9, 0, 0.55), 20.0, {"uyum": "boy", "boy": 0.5, "kat": "bitki"})
 	GModel.koy(self, "lagim_su_kovasi", Vector3(-0.92, 0, 0.7), 60.0, {"uyum": "boy", "boy": 0.45, "kat": "ahsap"})
-	GModel.koy(self, "lagim_toprak_yigini", Vector3(-0.85, 0, 1.65), 0.0, {"ayak": Vector2(0.7, 0.9), "boy": 0.45, "kat": "zemin"})
+	# G26b: turuncu şekilsiz toprak yığını modeli çıktı (DÜZELTME 14; "turuncu topak")
 	dragan = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
 		"hair": Color("4a3a2a"), "apron": Color("4a3a2a"), "skin": Color("c89070")})
 	dragan.set_meta("spk", "SPK_MINER")
@@ -133,10 +133,16 @@ func _build() -> void:
 
 func _segment(i: int) -> void:
 	var z := -SEG * (i + 0.5)
-	Props.solid(self, Vector3(2.6, 0.2, SEG), Vector3(0, -0.1, z), Color("4a3828"))
-	Props.solid(self, Vector3(2.6, 0.2, SEG), Vector3(0, 2.3, z), Color("2a1e14"))
+	# G26b (DÜZELTME 22): tek üslup: taban ve duvarlar kazılmış moloz toprak ("rubble"), tavan kalasları ahşap
+	# dokulu (düz kutu kalaslar)
+	var tb := Props.solid(self, Vector3(2.6, 0.2, SEG), Vector3(0, -0.1, z), Color("4a3828"))
+	var tv := Props.solid(self, Vector3(2.6, 0.2, SEG), Vector3(0, 2.3, z), Color("2a1e14"))
+	var gm := GModel.acik() and MekanDoku.var_mi("ahsap_doseme")
+	if gm:
+		Props.set_pattern(tb, Color("4a3828"), "rubble")
+		MekanDoku.giydir(tv.get_child(0) as MeshInstance3D, "ahsap_doseme", Color(0.55, 0.45, 0.36))
 	for sx: float in [-1.2, 1.2]:
-		Props.set_pattern(Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE), Color("5a4430"), "plaster")
+		Props.set_pattern(Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE), Color("5a4430"), "rubble" if gm else "plaster")
 	if i % 2 == 0 and i < GOAL:
 		var l := OmniLight3D.new()
 		l.position = Vector3(0.9, 1.3, z)
@@ -145,8 +151,10 @@ func _segment(i: int) -> void:
 		l.omni_range = 5.0
 		add_child(l)
 		_lights.append(l)
-		# G26: duvara oyulmuş kandil nişi modeli (kandil ve alevi modelin; ışık aynı)
-		if GModel.koy(self, "lagim_kandil_nisi", Vector3(1.03, 0.75, z), 90.0, {"on": "+x", "uyum": "boy", "boy": 0.85, "kat": "zemin"}) != null:
+		# G26b: duvar kandili `duvar_kandili2` gerçek ölçüde (0,25 m; levhası duvarın iç yüzünde, mumu tünele; ortası 1,5 m);
+		# ışık mumun ucunda (80 cm'lik parlayan taş niş yerine)
+		if GModel.koy(self, "duvar_kandili2", Vector3(1.03, 1.375, z), 90.0, GModel.gercek_hedef("duvar_kandili2", {"on": "+x", "kat": "metal", "gomme": 0.0})) != null:
+			l.position = Vector3(0.93, 1.62, z)
 			return
 		Props.cyl(self, 0.03, 0.18, Vector3(0.95, 1.1, z), Color("f4ecd0"), Vector3.ZERO, 5)
 		# Mum duvara çakılı küçük rafta, ucunda alev (duvardan 15 cm açıkta havada duruyordu)

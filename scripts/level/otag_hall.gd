@@ -24,7 +24,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	GModel.on_yukle(["otag_ici_taht", "otag_ici_fener", "otag_ici_rahle", "otag_ici_sedir", "otag_ici_mangal", "otag_ici_hazine_sandigi", "otag_ici_kilic_askisi", "otag_ici_ibrik_legen", "otag_ici_harita_sehpasi", "otag_ici_sofra", "ordugah_tug"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["otag_ici_taht", "otag_ici_fener", "otag_ici_rahle", "sedir2", "otag_ici_mangal", "otag_ici_hazine_sandigi", "otag_ici_kilic_askisi", "otag_ici_ibrik_legen", "harita_masasi2", "otag_ici_sofra", "tug2"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("hall")
 	_build_env()
 	_build_tent()
@@ -70,7 +70,17 @@ func _inside_mat(color: Color) -> StandardMaterial3D:
 	return m
 
 
+## G26b (DÜZELTME 19): oda tek üslupta, paket dokularıyla: duvar `otag_kumas` (kemerli panolar, yuvarlak halka; kapı aralığı
+## açık), tavan `otag_tavan` (koni), zemin `ahsap_doseme`, halılar `kilim`, direkler ahşap. Süs kutuları (kemer, çintemani,
+## lale, bant) kalkar. Doku yoksa bugünkü kurucu (oda başına ya hep ya hiç).
+static func dokulu() -> bool:
+	return GModel.acik() and MekanDoku.var_mi("otag_kumas") and MekanDoku.var_mi("otag_tavan") and MekanDoku.var_mi("kilim") and MekanDoku.var_mi("ahsap_doseme")
+
+
 func _build_tent() -> void:
+	if dokulu():
+		_tent_dokulu()
+		return
 	var n := 24
 	var red := _inside_mat(Color("a82830"))
 	var red2 := _inside_mat(Color("8a2026"))
@@ -160,7 +170,82 @@ func _build_tent() -> void:
 		lights.append(l)
 
 
+## G26b: dokulu otağ kabuğu (bkz. dokulu())
+func _tent_dokulu() -> void:
+	var ton := Color(1.0, 0.94, 0.9)
+	MekanDoku.halka(self, RADIUS, 0.0, 5.0, 48, "otag_kumas", ton, 0.2, TAU - 0.2)
+	# Çarpışma: yuvarlak duvar yerine dört düz kutu (bugünkü gibi)
+	for s in [-1, 1]:
+		Props.solid(self, Vector3(0.3, 5, RADIUS * 2), Vector3(s * RADIUS * 0.9, 2.5, 0), Color(0, 0, 0, 0)).get_child(0).visible = false
+	Props.solid(self, Vector3(RADIUS * 2, 5, 0.3), Vector3(0, 2.5, -RADIUS * 0.9), Color(0, 0, 0, 0)).get_child(0).visible = false
+	# Tavan: koni (duvarın üst ucundan tepe açıklığına), altından görünür
+	MekanDoku.koni(self, RADIUS + 0.05, 0.6, 5.0, 9.0, 48, "otag_tavan", Color(0.95, 0.9, 0.88))
+	# İki taşıyıcı direk: ahşap (dokulu silindir), tepede yaldızlı topuz (koninin yüzeyine değer)
+	for sx in [-2.6, 2.6]:
+		var top_y := 5.0 + (RADIUS + 0.05 - absf(sx)) / (RADIUS + 0.05 - 0.6) * 4.0
+		var d := Props.cyl(self, 0.16, top_y, Vector3(sx, top_y * 0.5, -1.0), Color("8a6440"), Vector3.ZERO, 12)
+		MekanDoku.giydir(d, "ahsap_doseme", Color(1.25, 1.15, 1.05))
+		Props.ball(self, 0.22, Vector3(sx, top_y - 0.12, -1.0), Color("d8b040"), Vector3.ONE, 8)
+	# Giriş perdesi (açık, iki yana toplanmış): kumaş dokulu, kapı aralığının iki kenarında
+	for s in [-1, 1]:
+		var pb := Props.box(self, Vector3(0.6, 4.6, 0.12), Vector3(s * 1.6, 2.3, RADIUS - 0.1), Color("6a1418"))
+		MekanDoku.giydir(pb, "otag_tavan", Color(0.7, 0.55, 0.55))
+	# Dışarısı (girişten görünen gün ışığı)
+	Props.box(self, Vector3(3.0, 4.6, 0.05), Vector3(0, 2.3, RADIUS + 1.5), Color("f4e8c8"), Vector3.ZERO, 1.2)
+	# Asılı fenerler: zincir (r 0,02) koninin yüzeyinden fenerin askısına; fenerin alt ucu 2,5 m (DÜZELTME 19)
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.3
+		var r := 5.5
+		var tavan_y := 5.0 + (RADIUS + 0.05 - r) / (RADIUS + 0.05 - 0.6) * 4.0
+		var lp := Vector3(sin(a) * r, 2.5, cos(a) * r)
+		var fn := GModel.koy(self, "otag_ici_fener", lp, rad_to_deg(a), {"uyum": "boy", "boy": 0.7, "kat": "metal", "gd": GD_OTAG, "gomme": 0.0})
+		var ust := lp.y + (0.7 if fn != null else 0.4)
+		if fn == null:
+			Props.cyl(self, 0.16, 0.36, lp + Vector3(0, 0.2, 0), Color("d8b040"), Vector3.ZERO, 8)
+			var glow := Props.ball(self, 0.13, lp + Vector3(0, 0.2, 0), Color("ffc070"), Vector3.ONE, 8, 3.0)
+			glow.material_override = Props.mat(Color("ffc070"), 3.0, false, "", false)
+		Props.cyl(self, 0.02, tavan_y - ust + 0.1, Vector3(lp.x, (ust + tavan_y) * 0.5, lp.z), Color("4a3a24"), Vector3.ZERO, 4)
+		var l := OmniLight3D.new()
+		l.position = lp + Vector3(0, 0.35, 0)
+		l.light_color = Color("ffb870")
+		l.light_energy = 1.3
+		l.omni_range = 7.0
+		add_child(l)
+		lights.append(l)
+
+
+## G26b: dokulu zemin (ahşap döşeme) ve kilim halılar (dörtgen; halı modeli 0,2 m kalın çıktı: DÜZELTME 19 "< 3 cm, yoksa
+## dörtgen + kilim"). Kilimin bordürü uzun kenarlarda (v halının eni boyunca tek karo).
+func _floor_dokulu() -> void:
+	var fz := Props.solid(self, Vector3(RADIUS * 2 + 2, 0.1, RADIUS * 2 + 4), Vector3(0, -0.05, 1), Color("5a3a24"))
+	fz.get_child(0).visible = false
+	MekanDoku.zemin(self, Vector3(0, 0.001, 1), Vector2(RADIUS * 2 + 2, RADIUS * 2 + 4), "ahsap_doseme", Color(1.15, 1.05, 0.95))
+	var rugs := [[Vector3(0, 0.012, 0.5), Vector2(9.0, 5.0)], [Vector3(-4.6, 0.014, 0), Vector2(5.0, 2.8)], [Vector3(4.6, 0.014, 0), Vector2(5.0, 2.8)]]
+	for r: Array in rugs:
+		var sz: Vector2 = r[1]
+		var m := MekanDoku.zemin(self, r[0], sz, "kilim", Color.WHITE, 1.0, 90.0)
+		# UV: u uzun kenar boyunca eni kadar karoyla, v en boyunca tek karo (bordür iki uzun kenarda)
+		var st := SurfaceTool.new()
+		st.create_from(m.mesh, 0)
+		var arr := (m.mesh as ArrayMesh).surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv := PackedVector2Array()
+		var c: Vector3 = r[0]
+		for v in vs:
+			var lz := v.z - c.z
+			var lx := v.x - c.x
+			uv.append(Vector2((lz + sz.x * 0.5) / sz.y, (lx + sz.y * 0.5) / sz.y))
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		m.mesh = am
+
+
 func _build_floor() -> void:
+	if dokulu():
+		_floor_dokulu()
+		_esya()
+		return
 	Props.solid(self, Vector3(RADIUS * 2 + 2, 0.1, RADIUS * 2 + 4), Vector3(0, -0.05, 1), Color("5a3a24"))
 	var rugs := [[Vector3(0, 0.01, 0.5), Vector3(5.0, 0.02, 9.0), Color("8a1c24"), Color("d8b040")],
 		[Vector3(-4.6, 0.012, 0), Vector3(2.8, 0.02, 5.0), Color("2a3a6a"), Color("c8a060")],
@@ -186,7 +271,8 @@ func _build_throne() -> void:
 	var kursu := Props.solid(self, Vector3(4.2, 0.4, 2.0), t + Vector3(0, 0.2, -0.6), Color("6a3a24"))
 	var minder := Props.solid(self, Vector3(4.0, 0.3, 1.8), t + Vector3(0, 0.55, -0.6), Color("b3262d"))   # minder (Fatih üstünde durur)
 	# G26: oymalı taht modeli kürsünün üstünde, Fatih'in ayakları minderin hizasında (çarpışma kutuları aynı)
-	var taht := GModel.koy(self, "otag_ici_taht", t + Vector3(0, 0.0, -0.85), 180.0, {"on": "+x", "ayak": Vector2(3.0, 1.9), "boy": 1.9, "kat": "ahsap", "gd": GD_OTAG})
+	# G26b: taht 0,4 m geriye (Fatih tahtın oturağının önünde, minderin üstünde durur; iç içe görünüyordu)
+	var taht := GModel.koy(self, "otag_ici_taht", t + Vector3(0, 0.0, -1.25), 180.0, {"on": "+x", "ayak": Vector2(3.0, 1.9), "boy": 1.9, "kat": "ahsap", "gd": GD_OTAG})
 	if taht != null:
 		minder.get_child(0).visible = false
 		kursu.get_child(0).visible = false
@@ -194,10 +280,16 @@ func _build_throne() -> void:
 		Props.box(self, Vector3(4.0, 1.2, 0.4), t + Vector3(0, 1.1, -1.4), Color("8a1c24"))
 		for s in [-1, 1]:
 			Props.box(self, Vector3(0.9, 0.5, 0.9), t + Vector3(s * 1.2, 0.95, -0.9), Color("d8b040"))
-	# Arkada sancak ve tuğ
-	Props.box(self, Vector3(3.0, 3.0, 0.05), t + Vector3(0, 2.8, -1.9), Color("8a1c24"))
-	Props.ball(self, 0.5, t + Vector3(0, 3.0, -1.86), Color("d8b040"), Vector3(1, 1, 0.1), 10)
-	if GModel.koy(self, "ordugah_tug", t + Vector3(2.4, 0, -1.6), 0.0, {"uyum": "boy", "boy": 3.6, "kat": "kumas", "gd": GD_OTAG}) == null:
+	# Arkada sancak ve tuğ. G26b: sancak bezi tahtın ardındaki duvara asılı (0,9 m önünde havada duruyordu), kumaş dokulu
+	if dokulu():
+		var zw := -sqrt(RADIUS * RADIUS - 1.5 * 1.5) + 0.12
+		var sb := Props.box(self, Vector3(3.0, 3.0, 0.05), Vector3(0, 2.8, zw), Color("8a1c24"))
+		MekanDoku.giydir(sb, "otag_tavan", Color(0.85, 0.75, 0.75))
+		Props.ball(self, 0.5, Vector3(0, 3.0, zw + 0.04), Color("d8b040"), Vector3(1, 1, 0.1), 10)
+	else:
+		Props.box(self, Vector3(3.0, 3.0, 0.05), t + Vector3(0, 2.8, -1.9), Color("8a1c24"))
+		Props.ball(self, 0.5, t + Vector3(0, 3.0, -1.86), Color("d8b040"), Vector3(1, 1, 0.1), 10)
+	if GModel.koy(self, "tug2", t + Vector3(2.4, 0, -1.6), 0.0, GModel.gercek_hedef("tug2", {"kat": "kumas", "gd": GD_OTAG})) == null:
 		Props.cyl(self, 0.04, 3.4, t + Vector3(2.4, 1.7, -1.6), Color("5a4028"), Vector3.ZERO, 5)
 		Props.ball(self, 0.3, t + Vector3(2.4, 3.5, -1.6), Color("e8e0cc"), Vector3(1, 1.6, 1), 8)
 	# Katip masası (G26: rahle modeli; çarpışma aynı kutu)
@@ -215,18 +307,21 @@ func _build_throne() -> void:
 ## Dönen: kuruldu mu (bayrak kapalıysa bugünkü minderler).
 const GD_OTAG := false
 func _esya() -> bool:
-	if not GModel.acik() or not GModel.var_mi("otag_ici_sedir"):
+	if not GModel.acik() or not GModel.var_mi("sedir2"):
 		return false
 	var liste := [
 		# [model, konum, yaw, hedef, kutu]
-		["otag_ici_sedir", Vector3(-7.75, 0, -3.2), -112.0, {"on": "+x", "ayak": Vector2(3.0, 1.1), "boy": 1.0}, Vector3(3.0, 0.9, 1.0)],
-		["otag_ici_sedir", Vector3(7.75, 0, -3.2), 112.0, {"on": "+x", "ayak": Vector2(3.0, 1.1), "boy": 1.0}, Vector3(3.0, 0.9, 1.0)],
+		# G26b: sedirler `sedir2` gerçek ölçüde (2,0 × 0,8 m; yaslığı duvarda), her yan duvarda iki
+		["sedir2", Vector3(-7.9, 0, -2.2), -112.0, GModel.gercek_hedef("sedir2", {"on": "+x"}), Vector3(2.0, 0.6, 0.9)],
+		["sedir2", Vector3(-7.2, 0, -4.4), -127.0, GModel.gercek_hedef("sedir2", {"on": "+x"}), Vector3(2.0, 0.6, 0.9)],
+		["sedir2", Vector3(7.9, 0, -2.2), 112.0, GModel.gercek_hedef("sedir2", {"on": "+x"}), Vector3(2.0, 0.6, 0.9)],
+		["sedir2", Vector3(7.2, 0, -4.4), 127.0, GModel.gercek_hedef("sedir2", {"on": "+x"}), Vector3(2.0, 0.6, 0.9)],
 		["otag_ici_mangal", Vector3(-4.0, 0, 2.9), 0.0, {"uyum": "boy", "boy": 0.75}, Vector3(0.9, 0.75, 0.9)],
 		["otag_ici_hazine_sandigi", Vector3(5.6, 0, -5.4), 134.0, {"on": "-z", "uyum": "boy", "boy": 0.75}, Vector3(1.0, 0.75, 0.7)],
 		["otag_ici_kilic_askisi", Vector3(-5.5, 0, -5.6), -135.0, {"on": "+x", "uyum": "boy", "boy": 1.7}, Vector3(1.4, 1.7, 0.6)],
-		["otag_ici_ibrik_legen", Vector3(4.2, 0, 3.3), 30.0, {"uyum": "boy", "boy": 0.6}, Vector3(0.7, 0.6, 0.7)],
-		["otag_ici_harita_sehpasi", Vector3(-6.4, 0, 3.4), 20.0, {"uyum": "boy", "boy": 0.85}, Vector3(1.6, 0.85, 1.6)],
-		["otag_ici_sofra", Vector3(6.3, 0, 3.2), 0.0, {"uyum": "boy", "boy": 0.55}, Vector3(1.1, 0.55, 1.1)],
+		# G26b: harita masası `harita_masasi2` (kabartma şehir maketi; dikenli kara dağlar yok), gerçek ölçü 1,4 m
+		["harita_masasi2", Vector3(-6.4, 0, 3.4), 20.0, GModel.gercek_hedef("harita_masasi2"), Vector3(1.4, 0.45, 1.4)],
+		["otag_ici_sofra", Vector3(6.3, 0, 3.2), 0.0, {"uyum": "boy", "boy": 0.45}, Vector3(1.1, 0.45, 1.1)],
 	]
 	for e: Array in liste:
 		var hd: Dictionary = (e[3] as Dictionary).duplicate()
@@ -237,6 +332,10 @@ func _esya() -> bool:
 		var b := Props.solid(self, bx, (e[1] as Vector3) + Vector3(0, bx.y * 0.5, 0), Color.WHITE, Vector3(0, float(e[2]), 0))
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
+	# G26b: ibrik ve leğen (0,3 m) sofranın üstünde (havada ve yeniçerinin içinde duruyordu)
+	var sofra_y := GModel.yuzey_y("otag_ici_sofra", {"uyum": "boy", "boy": 0.45}, 0.0, 0.0, 3.0)
+	if sofra_y != -INF:
+		GModel.koy(self, "otag_ici_ibrik_legen", Vector3(6.3, sofra_y - GModel.GOMME + 0.005, 3.2), 30.0, {"uyum": "boy", "boy": 0.3, "gd": GD_OTAG})
 	return true
 
 

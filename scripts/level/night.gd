@@ -168,7 +168,7 @@ static func tent(parent: Node3D, pos: Vector3, radius := 1.8, color := Color("d8
 	color = color.lerp(Color("b8a888"), 0.25)
 	band = band.lerp(Color("6a5a48"), 0.35)
 	# G26: G-model çadır kabuğu (kapı +z; çarpışma aşağıdaki silindir, değişmedi). GMODEL=0 / model yoksa bugünkü çadır.
-	if _tent_model(t, radius):
+	if _tent_model(t, radius, color):
 		_tent_body(t, radius)
 		return t
 	Props.cyl(t, radius, 1.4, Vector3(0, 0.7, 0), color, Vector3.ZERO, 10)
@@ -186,12 +186,19 @@ static func tent(parent: Node3D, pos: Vector3, radius := 1.8, color := Color("d8
 	return t
 
 
-## G26: çadırın model kabuğu. TENT_MODEL ölçüm turunda (docs/_kanit_mekan26/olcum.md) seçildi: yuvarlak gövde, kapı
-## önde; ayak izi bugünkü çadırın çapı (+%8 etek), boy oranı modelin kendi oranı (tekdüze ölçek).
-const TENT_MODEL := "cadir_can"
+## G26: çadırın model kabuğu (kapı +z). G26b (DÜZELTME 8): sırık demetli `cadir_can` çıktı. Yarıçap 1,6–2,15 m → asker
+## çadırı `asker_cadiri2` gerçek ölçüsünde (4 m), çeşit çarpanı r/1,85 ∈ [0,85; 1,15]; daha büyüğü `cadir_koni` (oyun ölçüsü:
+## ayak izi bugünkü çapın %8 eteği; ölçek istisna tablosu "Night.tent yarıçapı"). Bez tonu çadırın kendi renginden (yan
+## yana aynı çadır iki tonda). Çarpışma aşağıdaki silindir (değişmedi).
+const TENT_MODEL := "asker_cadiri2"
 const TENT_ON := "+x"
-static func _tent_model(t: Node3D, radius: float) -> bool:
-	var m := GModel.koy(t, TENT_MODEL, Vector3.ZERO, 180.0, {"ayak": Vector2(radius * 2.16, radius * 2.16), "on": TENT_ON, "kat": "kumas"})
+const TENT_BUYUK := "cadir_koni"
+static func _tent_model(t: Node3D, radius: float, color := Color.WHITE) -> bool:
+	var ton := color.lerp(Color.WHITE, 0.45)
+	if radius <= 2.15 and GModel.var_mi(TENT_MODEL):
+		var h := GModel.gercek_hedef(TENT_MODEL, {"on": TENT_ON, "kat": "kumas", "ton": ton, "carpan": clampf(radius / 1.85, 0.85, 1.15)})
+		return GModel.koy(t, TENT_MODEL, Vector3.ZERO, 180.0, h) != null
+	var m := GModel.koy(t, TENT_BUYUK, Vector3.ZERO, 180.0, {"ayak": Vector2(radius * 2.16, radius * 2.16), "on": "-z", "kat": "kumas", "ton": ton})
 	return m != null
 
 

@@ -617,8 +617,8 @@ class Ortu extends Node3D:
 		"m_ot2": ["ortu_ot_tutami_2", 0.55, Vector2(0.8, 1.25), 2.0],
 		"m_papatya": ["ortu_papatya_kumesi", 0.32, Vector2(0.8, 1.2), 2.5],
 		"m_gelincik": ["ortu_gelincik_kumesi", 0.45, Vector2(0.8, 1.2), 2.5],
-		"m_tas1": ["ortu_tas_obegi_1", 0.24, Vector2(0.7, 1.3), 3.0],
-		"m_kutuk": ["ortu_kutuk", 0.45, Vector2(0.85, 1.2), 4.0],
+		# G26b (DÜZELTME 14): et/pembe taş öbeği yerine gri taş grubu; turuncu "mercan" kütük türü çıktı
+		"m_tas1": ["tas_grubu_gri", 0.3, Vector2(0.7, 1.3), 3.0],
 		"m_dal": ["ortu_dal_yigini", 0.3, Vector2(0.8, 1.2), 3.0],
 		"m_mantar": ["ortu_mantar_kumesi", 0.16, Vector2(0.8, 1.2), 1.5],
 		"m_sazlik": ["ortu_sazlik_kumesi", 1.3, Vector2(0.8, 1.2), 4.0],

@@ -24,7 +24,7 @@ const CAMP_PEOPLE := [
 	{"coat": Color("2f5fa8"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": true},
 	{"coat": Color("3a6b3a"), "pants": Color("3a3a2a"), "hat": "turban", "mustache": true},
 	{"coat": Color("c98a3a"), "pants": Color("4a3a2a"), "hat": "turban", "beard": true},
-	{"coat": Color("8a2b22"), "pants": Color("2a2a2a"), "hat": "helm", "mustache": true},
+	{"coat": Color("8a2b22"), "pants": Color("2a2a2a"), "hat": "bork", "mustache": true},      # G26b: miğferli Avrupalı değil
 	{"coat": Color("d8c8a8"), "pants": Color("5a4028"), "apron": Color("f0e8d8"), "hat": "turban", "mustache": true},
 ]
 
@@ -59,7 +59,7 @@ var _sun: DirectionalLight3D
 
 
 func _ready() -> void:
-	GModel.on_yukle(["otag", "ordugah_tug", "ordugah_mehter_davulu", "ordugah_ok_hedefi", "ordugah_saman_yigini", "ordugah_odun_yigini", "kazan", "edirne_dokum_ocagi", "edirne_korukler", "cadir_can", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "sancak"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["otag3", "tug2", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	_build_sky()
 	if in_world:
@@ -508,19 +508,25 @@ func _build_kitchen() -> void:
 		var kb := Props.solid(self, Vector3(1.1, 1.1, 1.1), p + Vector3(0, 0.55, 0), Color.WHITE)     # kazanın içinden geçilmesin
 		kb.get_child(0).visible = false
 		kb.set_meta("no_climb", true)
-	# Tezgâh, soğan ve nohut çuvalları
-	Props.solid(self, Vector3(3.0, 0.9, 0.8), c + Vector3(0, 0.45, 1.4), Color("8a6440"))
+	# Tezgâh, soğan ve nohut çuvalları. G26b: ahşap sehpalı tezgâh `ordugah_tezgah` (×1,2: 2,4 × 0,9 m, üstü 0,9 m; Kadri'nin
+	# kesme tahtası 0,905'te); çarpışma kutusu modelin boyunda, mallar onun üstünde (×0,84 sıkıştırıldı)
+	var tz := Props.solid(self, Vector3(3.0, 0.9, 0.8), c + Vector3(0, 0.45, 1.4), Color("8a6440"))
+	var gsk := 1.0
+	if GModel.koy(self, "ordugah_tezgah", c + Vector3(0, 0, 1.4), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
+		tz.get_child(0).visible = false
+		tz.scale = Vector3(0.8, 1.0, 1.0)
+		gsk = 0.84
 	if Kit.has_food():
 		# Hazır yiyecekler (Quaternius Ultimate Food, CC0): ekmek, patlıcan, şalgam, tavuk budu, tabaklar, bıçak
 		var goods := ["Bread", "Bread", "Eggplant", "Eggplant", "Turnip", "Carrot", "Mushroom", "Turnip"]
 		# Kadri'nin önü (kesme tahtası, tezgâhın ortası) açık kalır: mallar iki yana (tahta önündeki
 		# patlıcanların ardında kalıyordu)
-		var gx := [-1.38, -1.08, -0.78, 0.48, 0.76, 1.04, -1.23, 0.62]
+		var gx := [-1.38 * gsk, -1.08 * gsk, -0.78 * gsk, 0.48 * gsk, 0.76 * gsk, 1.04 * gsk, -1.23 * gsk, 0.62 * gsk]
 		for i in 8:
 			Kit.food(self, goods[i], c + Vector3(gx[i], 0.9, 1.35 + (i % 2) * 0.12), i * 0.7)
-		Kit.food(self, "Knife", c + Vector3(1.3, 0.9, 1.6), 0.4)
+		Kit.food(self, "Knife", c + Vector3(1.3 * gsk, 0.9, 1.6), 0.4)
 		for i in 3:
-			var px: float = [-1.05, -0.6, 0.6][i]
+			var px: float = [-1.05, -0.6, 0.6][i] * gsk
 			Kit.food(self, "Plate", c + Vector3(px, 0.9, 1.72), 0.0)
 			Kit.food(self, ["ChickenLeg", "Bread_Slice", "Fish"][i], c + Vector3(px, 0.92, 1.72), i * 1.3)
 		# Ocak başında tencereler ve tava
@@ -612,53 +618,51 @@ func _build_interpreter() -> void:
 
 func _build_artillery() -> void:
 	var c := Vector3(3.0, 0, -21.0)
-	_sign(Vector3(-2.0, 0, -15.5), "TOPÇU", 20.0)
+	# G26b: tabela döküm kalıbının yerinden doğuya (kalıp 5 m'lik iskeleyle geldi)
+	_sign(Vector3(1.6, 0, -13.2) if GModel.acik() and GModel.var_mi("urban_kalip") else Vector3(-2.0, 0, -15.5), "TOPÇU", 20.0)
 	# Büyük top (Şahi): iki parçalı tunç namlu (arkada dar barut odası, önde geniş namlu; birleşim yerinde vida
 	# pabuçları), süs halkaları, geniş ağız; kama takozlu, demir kuşaklı ağır ahşap kızak. Namlu ekseni yerel +z.
 	cannon = Node3D.new()
 	cannon.position = c
 	cannon.rotation.y = deg_to_rad(-20)
 	add_child(cannon)
-	var bronze := Color("8c5e26")
-	var wood := Color("6a4a2c")
-	Props.box(cannon, Vector3(2.4, 0.45, 7.4), Vector3(0, 0.22, 0), wood)
-	for sx: float in [-1.0, 1.0]:
-		Props.box(cannon, Vector3(0.35, 0.7, 7.6), Vector3(sx * 1.1, 0.35, 0), wood.darkened(0.15))
-		for z: float in [-2.8, -0.6, 1.6]:
-			Props.box(cannon, Vector3(0.38, 0.74, 0.12), Vector3(sx * 1.1, 0.36, z), Color("3a3a3e"))
-	for z: float in [-2.2, 0.6, 2.6]:
-		Props.prism(cannon, Vector3(1.9, 0.45, 0.6), Vector3(0, 0.62, z), wood.darkened(0.25))
-	# Barut odası (arka, dar) ve namlu (ön, geniş)
-	Props.cyl(cannon, 0.66, 2.3, Vector3(0, 1.25, -2.35), bronze.darkened(0.08), Vector3(90, 0, 0), 14)
-	Props.cyl(cannon, 0.7, 0.3, Vector3(0, 1.25, -3.45), bronze.darkened(0.2), Vector3(90, 0, 0), 14)
-	Props.ball(cannon, 0.35, Vector3(0, 1.25, -3.65), bronze.darkened(0.2), Vector3(1, 1, 0.6), 10)
-	Props.cyl(cannon, 0.92, 4.4, Vector3(0, 1.3, 1.0), bronze, Vector3(90, 0, 0), 16, 0.86)
-	# Birleşim yerinde vida pabuçları (iki parça burada vidalanırdı)
-	Props.cyl(cannon, 1.0, 0.35, Vector3(0, 1.28, -1.2), bronze.darkened(0.12), Vector3(90, 0, 0), 16)
-	for k in 8:
-		var a := TAU * k / 8.0
-		Props.box(cannon, Vector3(0.22, 0.22, 0.4), Vector3(sin(a) * 1.05, 1.28 + cos(a) * 1.05, -1.2), bronze.darkened(0.2), Vector3(0, 0, -rad_to_deg(a)))
-	# Süs halkaları ve yazı kuşağı
-	for z: float in [-0.2, 1.0, 2.2]:
-		Props.cyl(cannon, 0.97, 0.14, Vector3(0, 1.3, z), bronze.lightened(0.12), Vector3(90, 0, 0), 16)
-	Props.cyl(cannon, 0.95, 0.5, Vector3(0, 1.3, 0.4), Color("8a5a1e"), Vector3(90, 0, 0), 16)
-	# Geniş ağız ve karanlık namlu içi
-	Props.cyl(cannon, 1.0, 0.3, Vector3(0, 1.3, 3.1), bronze.lightened(0.05), Vector3(90, 0, 0), 16, 1.08)
-	Props.cyl(cannon, 0.62, 0.05, Vector3(0, 1.3, 3.27), Color("141210"), Vector3(90, 0, 0), 16)
-	# Çatlak (Urban'ın topu gerçekten çatladı; Bölüm 10B'de koli bandıyla sarılabilir, Bölüm 13'te mavi yanar)
-	var crack := Props.box(cannon, Vector3(0.06, 0.5, 0.9), Vector3(0.88, 1.62, -0.6), Color("2a1a10"), Vector3(0, 0, 25))
-	crack.name = "Crack"
-	# Falya deliği ve fitil
-	Props.cyl(cannon, 0.05, 0.12, Vector3(0, 1.93, -2.9), Color("2a2a2e"), Vector3.ZERO, 6)
-	Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, 2.1, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4)
+	# G26b (DÜZELTME 13, KARARLARIM 4): namlu `esya_bombard_namlu` (ağzı +z) bugünkü boyunda (7,2 m, z −3,9…+3,3) ve ekseninde
+	# (y ≈ 1,3); kızak `esya_bombard_kizak` ×6 (yatağı 0,47 m'de, kanalı namluyu taşır). Oyun ölçüsü (top). Düğüm adları
+	# ("Crack") ve fire_cannon ağzı (+z 3,4, y 1,3) aynı; çatlak ve falya namlunun yüzeyinde.
+	var gm_top := GModel.acik() and GModel.var_mi("esya_bombard_namlu") and GModel.var_mi("esya_bombard_kizak")
+	if gm_top:
+		var hk := {"uyum": "olcek", "olcek": 6.0, "on": "+x", "kat": "ahsap"}
+		GModel.koy(cannon, "esya_bombard_kizak", Vector3(0, 0, -0.3), 0.0, hk)
+		var nl := 7.2 / GModel.kutu("esya_bombard_namlu").size.z
+		var hn := {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0}
+		var nr := GModel.kutu("esya_bombard_namlu").size.y * nl * 0.5
+		var yatak := 0.078 * 6.0
+		GModel.koy(cannon, "esya_bombard_namlu", Vector3(0, yatak - 0.02, -0.32), 0.0, hn)
+		var eks := yatak - 0.02 + nr
+		# çatlak: namlunun sağ üst yüzünde (yüzey ışınla), falya ve fitil arka üstte
+		var hn2 := hn.duplicate()
+		hn2["ofs"] = Vector3(0, yatak - 0.02, -0.32)
+		var cy := GModel.yuzey_y("esya_bombard_namlu", hn2, 0.42, -0.6, 5.0)
+		if cy == -INF:
+			cy = eks + nr * 0.88
+		var crack := Props.box(cannon, Vector3(0.05, 0.5, 0.9), Vector3(0.44, cy - 0.06, -0.6), Color("2a1a10"), Vector3(0, 0, 25))
+		crack.name = "Crack"
+		var fy := GModel.yuzey_y("esya_bombard_namlu", hn2, 0.0, -2.9, 5.0)
+		if fy == -INF:
+			fy = eks + nr
+		Props.cyl(cannon, 0.05, 0.08, Vector3(0, fy, -2.9), Color("2a2a2e"), Vector3.ZERO, 6)
+		Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, fy + 0.2, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4)
+	else:
+		_top_eski()
 	# Kızak ve namlu katıdır (eskiden içinden yürünüyordu): görünmez kutular topla birlikte döner
 	for spec: Array in [[Vector3(2.6, 0.8, 7.6), Vector3(0, 0.4, 0)], [Vector3(1.9, 1.3, 7.0), Vector3(0, 1.3, -0.3)]]:
 		var cb := Props.solid(cannon, spec[0], spec[1], Color.WHITE)
 		cb.get_child(0).visible = false
 		cb.set_meta("no_climb", true)
-	# (G26: gulle_yigini modeli turuncu dokulu, portakal yığını gibi okunuyor: eşlenmedi, rapor "yeniden üret")
-	for i in 5:
-		Props.ball(self, 0.45, c + Vector3(3.2 + (i % 3) * 0.9, 0.45 + (i / 3) * 0.8, 1.5 - (i / 3) * 0.4), Color("6a6a70"), Vector3.ONE, 8)
+	# G26b: taş gülle yığını `gulle_yigini2` (köşeli portakal yığını yerine; oyun ölçüsü: 2,4 m piramit, gülle r ≈ 0,3)
+	if GModel.koy(self, "gulle_yigini2", c + Vector3(4.1, 0, 1.3), 15.0, {"uyum": "boy", "boy": 1.3, "kat": "tas"}) == null:
+		for i in 5:
+			Props.ball(self, 0.45, c + Vector3(3.2 + (i % 3) * 0.9, 0.45 + (i / 3) * 0.8, 1.5 - (i / 3) * 0.4), Color("6a6a70"), Vector3.ONE, 8)
 	for i in 3:
 		Props.cyl(self, 0.4, 0.9, c + Vector3(-3.5, 0.45, -1.5 + i * 1.0), Color("5a3a24"), Vector3.ZERO, 8)
 	# Gülle yığını ve barut fıçıları da katı
@@ -666,42 +670,20 @@ func _build_artillery() -> void:
 		var sb := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		sb.get_child(0).visible = false
 		sb.set_meta("no_climb", true)
-	# Döküm ocağı: tuğla kubbeli ocak (ağzında kor), körük, çukurda dikilmiş kil kalıp ve kızıl tunç akan oluk
+	# G26b (DÜZELTME 12): Urban'ın döküm ocağı `urban_firin` (5 × 6 m, bacalı, iki körüklü; ağzı +x) ve döküm çukuru/kalıbı
+	# `urban_kalip` (5 × 5 m iskele) gerçek ölçüde; oynanış alanının batısına ve kuzeyine kaydı. Urban, örsü ve aşınma maskesi
+	# (FOUNDRY_C) kalıpla birlikte. Model yoksa bugünkü kurucu (eski yer).
 	var f := c + Vector3(-5.6, 0, 2.8)
-	var ocb := Props.solid(self, Vector3(2.4, 1.6, 2.4), f + Vector3(0, 0.8, 0), Color.WHITE)
-	Props.set_pattern(ocb, Color("b8573a"), "brick")
-	# G26: Urban'ın döküm ocağı = Edirne döküm ocağı modeli (ağzı +z, bacalı; çarpışma aynı kutu)
-	if GModel.koy(self, "edirne_dokum_ocagi", f, 180.0, {"on": "+x", "ayak": Vector2(2.5, 2.6), "boy": 4.2, "kat": "tas"}) != null:
-		ocb.get_child(0).visible = false
+	if GModel.acik() and GModel.var_mi("urban_firin") and GModel.var_mi("urban_kalip"):
+		f = _dokum_yeni()
 	else:
-		Props.ball(self, 1.3, f + Vector3(0, 1.6, 0), Color("a84a30"), Vector3(1, 0.7, 1), 12)
-		Props.cyl(self, 0.3, 1.2, f + Vector3(0, 2.9, 0), Color("8a3a26"), Vector3.ZERO, 8)
-		var mouth := Props.box(self, Vector3(0.7, 0.6, 0.06), f + Vector3(0, 0.6, 1.22), Color("ff8a2a"))
-		mouth.material_override = Props.mat(Color("ff7a1a"), 3.0, false, "", false)
-	var fl := OmniLight3D.new()
-	fl.position = f + Vector3(0, 0.8, 1.8)
-	fl.light_color = Color("ff9a40")
-	fl.light_energy = 1.4
-	fl.omni_range = 5.0
-	add_child(fl)
-	# Körük
-	var kor := Props.box(self, Vector3(0.9, 0.35, 0.6), f + Vector3(1.6, 0.4, 0.6), Color("5a3a22"), Vector3(0, 0, 12))
-	Props.make_solid(kor)
-	if GModel.koy(self, "edirne_korukler", f + Vector3(1.75, 0, 0.6), 90.0, {"ayak": Vector2(1.1, 0.7), "boy": 0.95, "kat": "ahsap"}) != null:
-		kor.visible = false
-	else:
-		Props.cyl(self, 0.06, 0.8, f + Vector3(1.15, 0.45, 0.6), Color("3a3a3e"), Vector3(0, 0, 90), 6)
-	# Oluk ve çukurdaki kil kalıp
-	var ch := Props.box(self, Vector3(0.3, 0.12, 1.8), f + Vector3(0, 0.3, 2.2), Color("ff6a1a"), Vector3(-8, 0, 0))
-	ch.material_override = Props.mat(Color("ff6a1a"), 2.2, false, "", false)
-	Props.cyl(self, 1.1, 0.25, f + Vector3(0, 0.05, 3.6), Color("4a3a2a"), Vector3.ZERO, 12)
-	Props.make_solid(Props.cyl(self, 0.75, 2.6, f + Vector3(0, 1.3, 3.6), Color("9a6a44"), Vector3.ZERO, 12, 0.55))      # döküm kalıbı
-	for yy: float in [0.6, 1.3, 2.0]:
-		Props.cyl(self, 0.78 - yy * 0.08, 0.08, f + Vector3(0, yy, 3.6), Color("3a3a3e"), Vector3.ZERO, 12)
+		_dokum_eski(f)
 	urban = Person.new({"coat": Color("6a4a2c"), "pants": Color("3a2a1e"), "hat": "kalpak", "face": "urban", "mustache": true, "beard": true, "hair": Color("8a5a2a"), "apron": Color("4a3020"), "skin": Color("e8b894")})
 	# Urban döküm ocağının önünde, kalıbın yanında (URBAN_POS ocağın arkasında kalıyordu: güneyden gelen oyuncu onu
 	# kubbenin ardında görmüyordu). URBAN_POS ize ve sahne noktalarına dayanak olarak kalır.
 	urban.position = f + Vector3(1.5, 0, 3.0)
+	if f == FOUNDRY_C:
+		urban.position = FOUNDRY_C + Vector3(3.3, 0, 1.4)      # kalıbın doğu kenarında, demir kuşağı döver
 	urban.scale = Vector3(1.2, 1.1, 1.2)
 	add_child(urban)
 	urban.set_activity("hammer")
@@ -736,6 +718,86 @@ func _build_artillery() -> void:
 	Props.interactable(self, "ev:envoy", Vector3(2.4, 2.0, 1.8), c + Vector3(3.6, 1.0, 4.5))
 	Props.interactable(self, "urban", Vector3(1.3, 2.2, 1.3), urban.position + Vector3(0, 1.1, 0))
 	Props.interactable(self, "cannon", Vector3(2.4, 2.5, 3.0), c + Vector3(0, 1.3, 0))
+
+
+## G26b: döküm yerinin merkezi (kalıbın ortası) ve ocağın merkezi (ağzı +x, kalıba bakar)
+const FOUNDRY_C := Vector3(-4.2, 0.0, -17.0)
+const FURNACE_C := Vector3(-10.0, 0.0, -22.0)
+
+
+func _dokum_yeni() -> Vector3:
+	var fo := GModel.koy(self, "urban_firin", FURNACE_C, -90.0, GModel.gercek_hedef("urban_firin", {"on": "+x", "kat": "tas"}))
+	if fo != null:
+		var ob := Props.solid(self, Vector3(3.4, 3.0, 6.6), FURNACE_C + Vector3(0, 1.5, 0), Color.WHITE)
+		ob.get_child(0).visible = false
+		ob.set_meta("no_climb", true)
+	var fl := OmniLight3D.new()
+	fl.position = FURNACE_C + Vector3(3.4, 0.9, 0)
+	fl.light_color = Color("ff9a40")
+	fl.light_energy = 1.6
+	fl.omni_range = 6.0
+	add_child(fl)
+	var ka := GModel.koy(self, "urban_kalip", FOUNDRY_C, 0.0, GModel.gercek_hedef("urban_kalip", {"on": "-z", "kat": "ahsap"}))
+	if ka != null:
+		var kb := Props.solid(self, Vector3(4.4, 3.0, 4.6), FOUNDRY_C + Vector3(0, 1.5, 0), Color.WHITE)
+		kb.get_child(0).visible = false
+		kb.set_meta("no_climb", true)
+	return FOUNDRY_C
+
+
+func _dokum_eski(f: Vector3) -> void:
+	# Döküm ocağı: tuğla kubbeli ocak (ağzında kor), körük, çukurda dikilmiş kil kalıp ve kızıl tunç akan oluk
+	var ocb := Props.solid(self, Vector3(2.4, 1.6, 2.4), f + Vector3(0, 0.8, 0), Color.WHITE)
+	Props.set_pattern(ocb, Color("b8573a"), "brick")
+	Props.ball(self, 1.3, f + Vector3(0, 1.6, 0), Color("a84a30"), Vector3(1, 0.7, 1), 12)
+	Props.cyl(self, 0.3, 1.2, f + Vector3(0, 2.9, 0), Color("8a3a26"), Vector3.ZERO, 8)
+	var mouth := Props.box(self, Vector3(0.7, 0.6, 0.06), f + Vector3(0, 0.6, 1.22), Color("ff8a2a"))
+	mouth.material_override = Props.mat(Color("ff7a1a"), 3.0, false, "", false)
+	var fl := OmniLight3D.new()
+	fl.position = f + Vector3(0, 0.8, 1.8)
+	fl.light_color = Color("ff9a40")
+	fl.light_energy = 1.4
+	fl.omni_range = 5.0
+	add_child(fl)
+	var kor := Props.box(self, Vector3(0.9, 0.35, 0.6), f + Vector3(1.6, 0.4, 0.6), Color("5a3a22"), Vector3(0, 0, 12))
+	Props.make_solid(kor)
+	Props.cyl(self, 0.06, 0.8, f + Vector3(1.15, 0.45, 0.6), Color("3a3a3e"), Vector3(0, 0, 90), 6)
+	var ch := Props.box(self, Vector3(0.3, 0.12, 1.8), f + Vector3(0, 0.3, 2.2), Color("ff6a1a"), Vector3(-8, 0, 0))
+	ch.material_override = Props.mat(Color("ff6a1a"), 2.2, false, "", false)
+	Props.cyl(self, 1.1, 0.25, f + Vector3(0, 0.05, 3.6), Color("4a3a2a"), Vector3.ZERO, 12)
+	Props.make_solid(Props.cyl(self, 0.75, 2.6, f + Vector3(0, 1.3, 3.6), Color("9a6a44"), Vector3.ZERO, 12, 0.55))      # döküm kalıbı
+	for yy: float in [0.6, 1.3, 2.0]:
+		Props.cyl(self, 0.78 - yy * 0.08, 0.08, f + Vector3(0, yy, 3.6), Color("3a3a3e"), Vector3.ZERO, 12)
+
+
+## Bugünkü (prosedürel) büyük top: model yoksa
+func _top_eski() -> void:
+	var bronze := Color("8c5e26")
+	var wood := Color("6a4a2c")
+	Props.box(cannon, Vector3(2.4, 0.45, 7.4), Vector3(0, 0.22, 0), wood)
+	for sx: float in [-1.0, 1.0]:
+		Props.box(cannon, Vector3(0.35, 0.7, 7.6), Vector3(sx * 1.1, 0.35, 0), wood.darkened(0.15))
+		for z: float in [-2.8, -0.6, 1.6]:
+			Props.box(cannon, Vector3(0.38, 0.74, 0.12), Vector3(sx * 1.1, 0.36, z), Color("3a3a3e"))
+	for z: float in [-2.2, 0.6, 2.6]:
+		Props.prism(cannon, Vector3(1.9, 0.45, 0.6), Vector3(0, 0.62, z), wood.darkened(0.25))
+	Props.cyl(cannon, 0.66, 2.3, Vector3(0, 1.25, -2.35), bronze.darkened(0.08), Vector3(90, 0, 0), 14)
+	Props.cyl(cannon, 0.7, 0.3, Vector3(0, 1.25, -3.45), bronze.darkened(0.2), Vector3(90, 0, 0), 14)
+	Props.ball(cannon, 0.35, Vector3(0, 1.25, -3.65), bronze.darkened(0.2), Vector3(1, 1, 0.6), 10)
+	Props.cyl(cannon, 0.92, 4.4, Vector3(0, 1.3, 1.0), bronze, Vector3(90, 0, 0), 16, 0.86)
+	Props.cyl(cannon, 1.0, 0.35, Vector3(0, 1.28, -1.2), bronze.darkened(0.12), Vector3(90, 0, 0), 16)
+	for k in 8:
+		var a := TAU * k / 8.0
+		Props.box(cannon, Vector3(0.22, 0.22, 0.4), Vector3(sin(a) * 1.05, 1.28 + cos(a) * 1.05, -1.2), bronze.darkened(0.2), Vector3(0, 0, -rad_to_deg(a)))
+	for z: float in [-0.2, 1.0, 2.2]:
+		Props.cyl(cannon, 0.97, 0.14, Vector3(0, 1.3, z), bronze.lightened(0.12), Vector3(90, 0, 0), 16)
+	Props.cyl(cannon, 0.95, 0.5, Vector3(0, 1.3, 0.4), Color("8a5a1e"), Vector3(90, 0, 0), 16)
+	Props.cyl(cannon, 1.0, 0.3, Vector3(0, 1.3, 3.1), bronze.lightened(0.05), Vector3(90, 0, 0), 16, 1.08)
+	Props.cyl(cannon, 0.62, 0.05, Vector3(0, 1.3, 3.27), Color("141210"), Vector3(90, 0, 0), 16)
+	var crack := Props.box(cannon, Vector3(0.06, 0.5, 0.9), Vector3(0.88, 1.62, -0.6), Color("2a1a10"), Vector3(0, 0, 25))
+	crack.name = "Crack"
+	Props.cyl(cannon, 0.05, 0.12, Vector3(0, 1.93, -2.9), Color("2a2a2e"), Vector3.ZERO, 6)
+	Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, 2.1, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4)
 
 
 ## Büyük top ateşlenir: ağız ateşi ve duman, toz, geri tepme, gülle uzağa uçar. Çatlak mavi yanar (zaman penceresi).
@@ -815,7 +877,9 @@ func _build_archery() -> void:
 	for k in 2:
 		var t := a + Vector3(-1.8 + k * 3.6, 0, -5.0)
 		# G26: saman ok hedefi modeli (yüzü +z, atış çizgisine); çarpışma bugünkü dikmeler ve halka (görünmez)
-		var gm := GModel.koy(self, "ordugah_ok_hedefi", t + Vector3(0, 0, 0.1), 180.0, {"on": "+x", "boy": 2.75, "ayak": Vector2(2.4, 2.6), "kat": "bitki"})
+		# G26b: nişan hedefi `esya_nisan_hedefi` (sehpalı saman hedef, 1,3 m; yüzü +z, atış çizgisine). Oyun ölçüsü: oynanışa bağlı
+		# hedef (ok isabet halkası r 1,02, 1,6 m'de) → hedef yüzü halkayı örtsün diye ×1,6 (2,1 m sehpa)
+		var gm := GModel.koy(self, "esya_nisan_hedefi", t + Vector3(0, 0, 0.1), 180.0, GModel.gercek_hedef("esya_nisan_hedefi", {"on": "+x", "kat": "bitki", "carpan": 1.6}))
 		for sx in [-0.45, 0.45]:
 			var dk := Props.cyl(self, 0.06, 2.2, t + Vector3(sx, 1.0, 0.15), Color("5a3a22"), Vector3(-12, 0, sx * 20.0), 5)
 			Props.make_solid(dk)
@@ -837,8 +901,9 @@ func _build_archery() -> void:
 	for k in 3:
 		var hb := Props.solid(self, Vector3(1.2, 0.6, 0.7), a + Vector3(-4.4 + k * 0.3, 0.3, -6.5 + k * 1.2), Color("d8b860"))
 		# G26: saman yığını (1453'te balya yok); çarpışma aynı kutu
-		if GModel.koy(self, "ordugah_saman_yigini", a + Vector3(-4.4 + k * 0.3, 0, -6.5 + k * 1.2), k * 60.0, {"ayak": Vector2(1.25, 1.25), "boy": 1.0, "kat": "bitki"}) != null:
+		if GModel.koy(self, "saman_yigini2", a + Vector3(-4.4 + k * 0.3, 0, -6.5 + k * 1.2), k * 60.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 1.1})) != null:
 			hb.get_child(0).visible = false
+			hb.scale = Vector3(1.0, 0.85, 1.0)
 	# Atış çizgisi, yay sehpası, ok sepeti
 	Props.box(self, Vector3(5.0, 0.03, 0.12), a + Vector3(0, 0.02, 2.2), Color("f2e6c9"))
 	Props.solid(self, Vector3(1.4, 1.0, 0.25), a + Vector3(2.8, 0.5, 2.6), Color("6b4428"))
@@ -855,6 +920,8 @@ func _build_archery() -> void:
 	Props.interactable(self, "mg:archery", Vector3(1.8, 2.0, 1.4), a + Vector3(2.6, 1.0, 2.6))
 	# Hatıra gülle tezgâhı (Urban)
 	var u := Vector3(-6.8, 0, -17.2)
+	if GModel.acik() and GModel.var_mi("urban_kalip"):
+		u = Vector3(-9.0, 0, -14.4)      # G26b: kalıbın iskelesi eski yere taştı
 	Props.solid(self, Vector3(1.6, 0.8, 0.8), u + Vector3(0, 0.4, 0), Color("5a3a24"))
 	for i in 5:
 		Props.ball(self, 0.1 + (i % 2) * 0.04, u + Vector3(-0.55 + i * 0.27, 0.92, 0.05 * (i % 2)), Color("6a6a70"), Vector3.ONE, 8)
@@ -943,9 +1010,11 @@ func _build_market() -> void:
 func _build_otag() -> void:
 	_sign(Vector3(2.6, 0, ROAD_Z + 2.0), "OTAĞ ↑", 0.0)
 	var base := OTAG_POS
-	# G26: otağ G-modeli (kırmızı-altın, kubbeli çatı, kapı +z); çarpışma aşağıdaki silindir (değişmedi). Model yoksa
-	# bugünkü kurucu.
-	var otag_m := GModel.koy(self, "otag", base, 180.0, {"on": "+x", "ayak": Vector2(14.6, 14.6), "boy": 12.5, "kat": "kumas"})
+	# G26b: yuvarlak otağ `otag3` gerçek ölçüsünde (çap 14 m, kapı +z, kapalı perdeli; KARARLARIM 2); çarpışma aşağıdaki
+	# silindir (r 7,05; değişmedi). Tepeye prosedürel yaldızlı alem. Model yoksa bugünkü kurucu.
+	var otag_m := GModel.koy(self, "otag3", base, 180.0, GModel.gercek_hedef("otag3", {"on": "+x", "kat": "kumas"}))
+	if otag_m != null:
+		otag_alem(self, otag_m, GModel.gercek_hedef("otag3", {"on": "+x"}), "otag3")
 	if otag_m == null:
 		Props.cyl(self, 7.0, 4.0, base + Vector3(0, 2.0, 0), Color("b3262d"), Vector3.ZERO, 16)
 	var wall := StaticBody3D.new()
@@ -974,27 +1043,49 @@ func _build_otag() -> void:
 			continue          # yolun üstündeki çadır kapıyı kapatıyordu
 		var a := TAU * i / 8.0
 		Night.tent(self, base + Vector3(sin(a) * 13.0, 0, cos(a) * 13.0), 2.0, Color("e0d4b8"), Color("d8b040"))
-	# Yol kenarında sancaklar
-	for z in [-34.0, -40.0, -46.0, -52.0]:
+	# Yol kenarında sancaklar. G26b (DÜZELTME 9-10): sıra kırmızı `sancak2`, `tug2`, yeşil `sancak2`, boş; her sırada yan yana
+	# en çok iki kopya. Bayraklı sancak x ±2,8 hattından ±3,6'ya çekilir (bezin alt ucu 1,6 m: Bölüm 11'de konuşanı
+	# göz hizasında örtmesin, VISAUDIT); hatta yalnız tuğ. Direğin çarpışması sancağın yerinde.
+	var sira := [["sancak2", Color.WHITE, 3.6], ["tug2", Color.WHITE, 2.8], ["sancak2", Color("2f6a3a"), 3.6], ["", Color.WHITE, 2.8]]
+	for zi in 4:
+		var z: float = [-34.0, -40.0, -46.0, -52.0][zi]
+		var sm: Array = sira[zi]
 		for side in [-1, 1]:
 			var y := 0.0
+			var x: float = side * float(sm[2])
+			if GModel.acik() and GModel.var_mi("sancak2") and GModel.var_mi("tug2"):
+				if String(sm[0]) == "":
+					continue
+				var hd := GModel.gercek_hedef(String(sm[0]), {"kat": "kumas", "yaw": 90.0 * side})
+				if sm[1] != Color.WHITE:
+					hd["kirmizi"] = sm[1]
+				if GModel.koy(self, String(sm[0]), Vector3(x, y, z), 0.0, hd) != null:
+					_post(Vector3(x, y, z), 3.0)
+					continue
 			var dir := Props.cyl(self, 0.05, 4.0, Vector3(side * 2.8, y + 2.0, z), Color("5a4028"), Vector3.ZERO, 5)
 			Props.make_solid(dir)
-			# G26: yol boyunca tuğ modeli (ince direk + at kılı; sancak modelinin 2,4 m'lik bayrağı Bölüm 11'de konuşanı
-			# göz hizasında kapatıyordu: VISAUDIT meshhidden); direğin çarpışması aynı
-			var sm := GModel.koy(self, "ordugah_tug", Vector3(side * 2.8, y, z), 0.0, {"uyum": "boy", "boy": 4.2, "kat": "kumas"})
-			if sm != null:
-				dir.visible = false
-				continue
 			Props.box(self, Vector3(0.02, 1.2, 0.8), Vector3(side * 2.8, y + 3.4, z + 0.45), Color("c8262f") if side < 0 else Color("3a6b3a"))
 
 
+## G26b: otağ modelinin tepesine yaldızlı alem (≈ 0,8 m: kısa boyun, büyük küre, küçük tepe küresi; v2 otağıyla aynı biçim,
+## hilal yok). Model tepesi `GModel.ust` ile (holder yereli → host). Dönen: alemin tepe noktası (host yereli).
+static func otag_alem(host: Node3D, holder: Node3D, hedef: Dictionary, ad: String) -> Vector3:
+	var tepe: Vector3 = holder.transform * (GModel.ust(ad, hedef)[1] as Vector3)
+	var gold := Color("d8b040")
+	Props.cyl(host, 0.05, 0.42, tepe + Vector3(0, 0.17, 0), gold.darkened(0.1), Vector3.ZERO, 6)
+	Props.ball(host, 0.19, tepe + Vector3(0, 0.5, 0), gold, Vector3.ONE, 10)
+	Props.cyl(host, 0.025, 0.14, tepe + Vector3(0, 0.74, 0), gold.darkened(0.1), Vector3.ZERO, 5)
+	Props.ball(host, 0.065, tepe + Vector3(0, 0.83, 0), gold.lightened(0.1), Vector3.ONE, 8)
+	return tepe + Vector3(0, 0.9, 0)
+
+
 ## G26: model otağın çevresi: kapının iki yanında tuğlar, sağda mehter davulları (yoldan ve kapıdan uzak, çarpışmalı)
+## G26b: tuğ `tug2` gerçek boyda (3 m)
 func _otag_cevre(base: Vector3) -> void:
 	for sx in [-1.0, 1.0]:
 		var tp := base + Vector3(sx * 3.3, 0, 9.4)
-		if GModel.koy(self, "ordugah_tug", tp, 0.0, {"uyum": "boy", "boy": 4.2, "kat": "kumas"}) != null:
-			_post(tp, 4.0)
+		if GModel.koy(self, "tug2", tp, 0.0, GModel.gercek_hedef("tug2", {"kat": "kumas"})) != null:
+			_post(tp, 3.0)
 	for k in 2:
 		var dp := base + Vector3(8.6 + k * 1.5, 0, 6.2 - k * 1.1)
 		if GModel.koy(self, "ordugah_mehter_davulu", dp, 20.0 + k * 35.0, {"ayak": Vector2(1.1, 1.1), "kat": "ahsap"}) != null:
@@ -1223,6 +1314,8 @@ static func _wear_w(x: float, z: float, kind: String) -> float:
 	var yard := Rect2(-19.5, -2.5, 7.0, 8.0).has_point(Vector2(x, z))
 	var market := Rect2(-11.0, 14.5, 22.0, 5.5).has_point(Vector2(x, z))
 	var foundry := Vector2(x + 2.6, z + 18.2).length()               # topçu döküm ocağı (c + (-5.6, 0, 2.8))
+	if GModel.acik() and GModel.var_mi("urban_kalip"):
+		foundry = Vector2(x - FOUNDRY_C.x, z - FOUNDRY_C.z).length() * 0.6      # G26b: kalıp 5 m (eski 1,5 m'lik çukurun ölçeğinde)
 	var mess := Vector2(x - 9.0, z - 6.0).length()                    # yemek molası ocağı
 	var tent_ring := Vector2(x, z + 8.0).length() > 24.0
 	match kind:

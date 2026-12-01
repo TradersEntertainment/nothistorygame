@@ -17,3 +17,16 @@ Dal `wip/mekan26b` (taban `wip/ist2-birlesik` a7060bb9). Araç: Godot 4.4.1 baş
 - Sur pilotu kapalı: `IstSurlar.gm_sur_bayrak()` yalnız `GMODEL_SUR=1` ya da `--gmodel_sur=1` ile açık (`scripts/world/ist/surlar.gd:53-62`);
   bu dalda sur dosyalarına dokunulmadı. Çalışma kanıtı Faz D'de (sur bölümünde `M26DOKUM`'da `gm:sur_*` yok).
 - `GModel.gercek_hedef(ad, ek)` (DÜZELTME 4), malzemede `ton` ve katalog `doygunluk` (dokunun doygunluğu `Image.adjust_bcs` ile bir kez; dosya değişmez).
+
+## Faz A: TAMAM
+- Ordugâh (CampDay): yuvarlak `otag3` gerçek ölçüde (çap 14 m; çarpışma r 7,05 aynı) + prosedürel yaldızlı alem; kapı tuğları ve
+  yol sırası `sancak2` kırmızı / `tug2` / `sancak2` yeşil (doku kırmızısı boyandı) / boş; asker çadırları `asker_cadiri2`
+  (Night.tent, Scenery.camp, v2 `can`; sırık demetli `cadir_can` beş kancadan çıktı), iki bez tonu; mutfak tezgâhı `ordugah_tezgah`;
+  nişan hedefi `esya_nisan_hedefi`; saman `saman_yigini2`; pembe taş öbeği → `tas_grubu_gri`, turuncu kütük türü çıktı; miğferli
+  Avrupalı → börk; büyük top `esya_bombard_namlu` + `esya_bombard_kizak` (oyun boyu, düğümler aynı); `gulle_yigini2`;
+  Urban'ın ocağı `urban_firin` + kalıp `urban_kalip` (batı/kuzeye kaydı; Urban, örs, aşınma maskesi birlikte).
+- v2 otağı `otag3` (×0,93; alem tepesi konma noktası 11,7 m), havada kalacak prosedürel pano/kapı/alem kurulmaz.
+- Anıtlar: `ayasofya2`, `aya_irini3` (kurşun gri kubbe, eskisinden büyük), `bukoleon2b`, `polyeuktos3` (parsele sığar), Çemberlitaş
+  `anit_sutun`, Tekfur bileşik (`tekfur3` gövde, sur kesiti/kuleler/avlu eski kurucudan; `kuzeybati_saray.gd`'ye yalnız govdesiz bayrağı,
+  KARARLARIM 10), Küçük Ayasofya soldu (doygunluk 0,4). Köprü: `tas_kopru2` kambur güverteli → eski kurucu + su (yeniden üret).
+- Sınama (`testler/fazA/`): Bölüm 9, 10, 11, 25 AUTOTEST PASS, SCRIPT ERROR 0, VISAUDIT 0.
