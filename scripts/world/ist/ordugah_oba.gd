@@ -21,6 +21,44 @@ const PALET := {
 ## Sancak oranı §5.2: kırmızı %45, yeşil %25, beyaz %15, sarı %10, lacivert %5 (hilal YOK)
 const SANCAK := [[Color("a8262b"), 45], [Color("3f6b3d"), 25], [Color("ece4cc"), 15], [Color("d0a43c"), 10], [Color("28366a"), 5]]
 
+## G26: çadır türü → G-model [ad, ön yüz, yuvarlak mı]. Birim örnek: yuvarlak yarıçap 1, dikdörtgen ±0,5 (kapı +z, uzun
+## kenar x). Modelin ön yüzü yerel −z'ye çevrilir, örnekte +180° (kapı +z). kil (kara çadır) ve barınak bugünkü ağla.
+const GM_CADIR := {
+	"koni": ["cadir_koni", "-z", true],
+	"can": ["cadir_can", "+x", true],
+	"catma": ["ordugah_cadir_azap", "-z", false],
+	"buyuk": ["ordugah_cadir_buyuk", "+x", false],
+}
+
+
+## G26: bir türün örneklerini G-model çoklu ağıyla çizer. Ağ, grubun ortanca ölçüsünde pişer (dış hat o ölçeğe göre),
+## örnek dönüşümü ortancaya bölünür (tekdüze; boy katsayısı ±%10 içinde).
+static func gm_cadir(host: Node3D, ck: String, xs: Array, lod: int) -> void:
+	var e: Array = GM_CADIR[ck]
+	var yuv: bool = e[2]
+	var ol: Array = []
+	# örnekler Basis(UP, yaw).scaled(ölçü): satır ölçeği (dünya ekseni) → ölçü = satır boyları, yaw = S⁻¹M'nin x sütunu
+	for xf: Transform3D in xs:
+		var b := xf.basis
+		ol.append(Vector2(Vector3(b.x.x, b.y.x, b.z.x).length(), Vector3(b.x.z, b.y.z, b.z.z).length()))
+	var ox: Array = ol.map(func(v: Vector2) -> float: return v.x)
+	var oz: Array = ol.map(func(v: Vector2) -> float: return v.y)
+	ox.sort()
+	oz.sort()
+	var m := Vector2(float(ox[ox.size() / 2]), float(oz[oz.size() / 2]))
+	var ayak := Vector2(m.x * 2.16, m.y * 2.16) if yuv else Vector2(m.x * 1.06, m.y * 1.06)
+	var hedef := {"ayak": ayak, "on": String(e[1]), "kat": "kumas", "boy": maxf(ayak.x, ayak.y) * 1.1}
+	var out: Array = []
+	for i in xs.size():
+		var xf: Transform3D = xs[i]
+		var v: Vector2 = ol[i]
+		var u := sqrt((v.x * v.y) / maxf(m.x * m.y, 1e-4))
+		var hy := clampf(xf.basis.y.length(), 0.9, 1.1)
+		var yaw := atan2(-xf.basis.x.z / maxf(v.y, 1e-4), xf.basis.x.x / maxf(v.x, 1e-4))
+		out.append(Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3(u, u * hy, u)), xf.origin + Vector3(0, 0.1, 0)))
+	GModel.coklu(host, String(e[0]), hedef, out, false, lod == 0)
+
+
 const TUR := {
 	"yeniceri": {"palet": "yeniceri", "oba_ara": 21.0, "oba_r": [11.0, 15.0], "cati": 0.15, "bark": 0.0, "kazan": true,
 		"kisi": ["otur", "otur", "otur2", "nobet", "okcu", "uyuyan", "bileyen"], "sipahi": 0.1},
@@ -444,11 +482,20 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 		var dv := rot.basis_xform(Vector2(0, 1 if r.randf() < 0.5 else -1))
 		kisi.append([Vector3(sw.x, K.gy(sw.x, sw.y), sw.y), atan2(dv.x, dv.y), "saka"])
 	# --- çiziciler (ORDUGÂH-5: kumaş çadır ağları, katmana göre; desen yok: bez rengi köşe renginden)
+	# G26: lod 0/1'de modeli olan türler G-modelle (kendi türüyle: yakın-orta silüet sıçraması yok); uzak (lod 2) bugünkü
+	# pişmiş siluet (KARAR 9). Çarpışma ve leke aynı.
+	var gm_cad := {}
+	if lod <= 1:
+		for ck: String in cad:
+			if GM_CADIR.has(ck) and not (cad[ck][0] as Array).is_empty() and GModel.acik() and GModel.var_mi(String(GM_CADIR[ck][0])):
+				gm_cad[ck] = cad[ck]
 	if lod >= 1:
 		# orta/uzak katmanda türler iki ağda birleşir (çizim bütçesi): yuvarlaklar koni, dikdörtgenler çatma siluetiyle;
 		# kıl çadırı koyu tonla, barınak alçak ve yamalı tonla
 		var birlesik := {"koni": [[], []], "catma": [[], []]}
 		for ck: String in cad:
+			if gm_cad.has(ck):
+				continue
 			var hedef := "koni" if ck in ["koni", "can"] else "catma"
 			var xs2: Array = cad[ck][0]
 			var cs2: Array = cad[ck][1]
@@ -469,9 +516,19 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 			continue
 		# ORDUGÂH-5: kanat çadırları gölge düşürmez (yönlü ışığın 4 bölmesinde ~600 üçgenlik çadır × yüzlerce = milyonlarca
 		# üçgen); yerine her çadırın altında yumuşak koyu "temas gölgesi" lekesi (zs)
+		if lod == 0 and gm_cad.has(ck):
+			continue
 		K.mm(host, K.tent_lod(ck, lod), xs, cad[ck][1], ck, "", false)
 		if lod <= 1:
 			for xf3: Transform3D in xs:
+				var sx3 := xf3.basis.x.length()
+				var sz3 := xf3.basis.z.length()
+				var rr3 := maxf(sx3, sz3) * (1.0 if ck in ["koni", "can"] else 0.5)
+				OC.leke(zs, Vector2(xf3.origin.x, xf3.origin.z), rr3 * 1.15, Color("3e3428"), r5, Transform2D.IDENTITY, 0.42, 8)
+	for ck: String in gm_cad:
+		gm_cadir(host, ck, gm_cad[ck][0], lod)
+		if lod <= 1:
+			for xf3: Transform3D in (gm_cad[ck][0] as Array):
 				var sx3 := xf3.basis.x.length()
 				var sz3 := xf3.basis.z.length()
 				var rr3 := maxf(sx3, sz3) * (1.0 if ck in ["koni", "can"] else 0.5)
@@ -509,6 +566,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 	var ncad := 0
 	for ck: String in cad:
 		ncad += (cad[ck][0] as Array).size()
+	if lod >= 1:
+		for ck: String in gm_cad:            # G26: birleşimden ayrılan model türleri de sayılır (sayı aynı)
+			ncad += (gm_cad[ck][0] as Array).size()
 	if lod <= 1:
 		KS.kur(host, kisi, lod)
 		host.set_meta("hayvanlar", hay)

@@ -228,6 +228,60 @@ static func house_mesh() -> ArrayMesh:
 
 # ---------------------------------------------------------------- sahne parçaları
 
+## G26: ordugâh çadırlarının G-model karşılıkları (sıra: yuvarlak, sivri, sırtlı, paşa köşkü). [model, ön yüz, hedef ayak
+## (birim örnek ölçeğinde x, z m), boy üst sınırı (m), tipik örnek ölçeği]. Ölçüm: docs/_kanit_mekan26/olcum.md.
+const CAMP_MODEL := [
+	["cadir_can", "+x", Vector2(2.16, 2.16), 4.0, 2.25],
+	["cadir_koni", "-z", Vector2(1.9, 1.9), 4.2, 2.25],
+	["cadir_subay", "-z", Vector2(1.8, 2.8), 3.0, 2.25],
+	["ordugah_cadir_buyuk", "+x", Vector2(6.4, 4.2), 5.6, 1.0],
+]
+
+## G26: çoğaltılmış eski çadırın yerine model (çarpışma ve WorldWalk örnekleri eski çoklu ağdan: o ağ yerinde kalır, yalnız
+## çizilmez). Model yalnız oynanan alanlara (avoid dikdörtgenleri) YAKIN_M içindeki çadırlarda; uzaktakiler bugünkü ağla
+## (KARAR 9: uzak katman bugünkü siluet; kuşatma ovasının binlerce çadırı modelle 9 M üçgen ekliyordu). Model ağı tipik
+## ölçekte pişer (dış hat o ölçeğe göre), örnek dönüşümü o ölçeğe bölünür.
+const YAKIN_M := 140.0
+
+static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, xforms: Array, cols: Array, avoid: Array, mesh: Mesh) -> void:
+	if eski == null or xforms.is_empty() or not GModel.acik() or not GModel.var_mi(String(spec[0])):
+		return
+	var s0: float = spec[4]
+	var hedef := {"ayak": (spec[2] as Vector2) * s0, "boy": float(spec[3]) * s0, "on": String(spec[1]), "kat": "kumas"}
+	var xs: Array = []
+	var uzak: Array = []
+	var uzak_c: Array = []
+	for i in xforms.size():
+		var xf: Transform3D = xforms[i]
+		if not _yakin(xf.origin, avoid):
+			uzak.append(xf)
+			if not cols.is_empty():
+				uzak_c.append(cols[i])
+			continue
+		var sc := xf.basis.get_scale()
+		var u := (sc.x + sc.z) * 0.5 / s0
+		xs.append(Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI).scaled(Vector3(u, u * clampf(sc.y / maxf(sc.x, 1e-3), 0.9, 1.1), u)), xf.origin + Vector3(0, 0.1, 0)))
+	if xs.is_empty():
+		return
+	var out := GModel.coklu(parent, String(spec[0]), hedef, xs, false)
+	if out.is_empty():
+		return
+	eski.multimesh.visible_instance_count = 0
+	if not uzak.is_empty():
+		# uzaktakiler bugünkü ağla, çarpışmasız ve WorldWalk dışı (çarpışma/örnek kaydı yukarıdaki eski ağda)
+		var umi := scatter(parent, mesh, uzak, uzak_c, eski.material_override if cols.is_empty() else null)
+		umi.set_meta("no_walk", true)
+		umi.remove_meta("xforms")
+
+
+static func _yakin(p: Vector3, avoid: Array) -> bool:
+	for r: Rect2 in avoid:
+		var q := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.z, r.position.y, r.end.y))
+		if q.distance_to(Vector2(p.x, p.z)) < YAKIN_M:
+			return true
+	return false
+
+
 ## Ordugâh: halka biçiminde yüzlerce çadır, köşkler, ağaçlar, uzak askerler, atlar ve duman sütunları.
 ## avoid: Rect2 listesi (x, z) — oynanan alan ve yollar boş kalır.
 ## solid false: çarpışmasız (uzak dolgu; yürünmeyen yerler: yüklemeyi yavaşlatmaz)
@@ -266,7 +320,8 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var meshes := [tent_mesh(bands[g]), tall_tent_mesh(bands[g]), ridge_tent_mesh(bands[g])]
 		for k in 3:
 			if not by_kind[k][0].is_empty():
-				scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				var smi := scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				_camp_model(parent, smi, CAMP_MODEL[k], by_kind[k][0], by_kind[k][1], avoid, meshes[k])
 	# Paşa köşkleri
 	var pav: Array = []
 	for i in 8:
@@ -277,7 +332,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		p.y = height.call(p.x, p.z) - 0.1
 		pav.append(_t(p, Vector3(0, a, 0)))
 	if not pav.is_empty():
-		scatter(parent, pavilion_mesh(), pav, [], null, 0.85)
+		var pmesh := pavilion_mesh()
+		var pmi := scatter(parent, pmesh, pav, [], null, 0.85)
+		_camp_model(parent, pmi, CAMP_MODEL[3], pav, [], avoid, pmesh)
 	# Sancak direkleri ve tuğlar
 	for i in 18:
 		var a := rng.randf() * TAU
@@ -286,6 +343,10 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		if _blocked(p, avoid):
 			continue
 		p.y = height.call(p.x, p.z)
+		# G26: sancak ve tuğ G-modeli (dönüşümlü; çarpışmasız, bugünkü gibi)
+		var smod := "sancak" if i % 3 != 2 else "ordugah_tug"
+		if GModel.koy(parent, smod, p, float(i) * 47.0, {"uyum": "boy", "boy": 4.8 if smod == "sancak" else 4.6, "kat": "kumas", "golge": false}) != null:
+			continue
 		Props.cyl(parent, 0.07, 7.0, p + Vector3(0, 3.5, 0), Color("5a4028"), Vector3.ZERO, 5)
 		Props.box(parent, Vector3(0.03, 1.2, 1.8), p + Vector3(0, 6.2, 0.9), [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
 	# Uzak askerler ve ordugâh halkı (duran, küçük kümeler hâlinde)

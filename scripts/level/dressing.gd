@@ -25,6 +25,7 @@ static var _mat: StandardMaterial3D
 static var _glow_mat: StandardMaterial3D
 
 
+var _sessiz := false     # G26: parça bir G-modelle değişti; ilkel çizilmez ama rastgele sayı sırası aynı akar
 var _wide_wall := true   # otomatik yerleşimde: şu anki duvar sarmaşık/süs taşıyacak kadar geniş mi
 
 func _init(seed := 1) -> void:
@@ -88,6 +89,8 @@ static func _prim(key: String) -> Array:
 
 
 func _add(key: String, local: Transform3D, color: Color, glow := false) -> void:
+	if _sessiz:
+		return
 	var prim := _prim(key)
 	var xf := _frame * local
 	var nb := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
@@ -182,6 +185,10 @@ func build(parent: Node3D) -> Node3D:
 				Kit.horse(root, xf.origin, xf.basis.get_euler().y, n[2][0], n[2][1])
 			"food":
 				Kit.food(root, n[2], xf.origin, xf.basis.get_euler().y)
+			"gmodel":
+				# G26: G-model kabuğu (çarpışma bu Dressing'in kutularında)
+				var gd: Array = n[2]
+				GModel.koy(root, String(gd[0]), xf.origin, rad_to_deg(xf.basis.get_euler().y), gd[1])
 			"kumas":
 				# TUR-12: banner_pole kumaşı (rüzgârda dalgalanan bayrak; çarpışmasız)
 				preload("res://scripts/world/ist/kumas.gd").bayrak(root, xf.origin, xf.basis.x, n[2][1], n[2][2], n[2][0], n[2][3], 7)
@@ -193,6 +200,14 @@ func build(parent: Node3D) -> Node3D:
 	_shapes.clear()
 	_nodes.clear()
 	return root
+
+
+## G26: G-model kabuğu ister (yerel p, dönüş derece). Bayrak kapalı ya da model yoksa false (çağıran ilkelini çizer).
+func gmodel(ad: String, p: Vector3, yaw_deg: float, hedef: Dictionary) -> bool:
+	if not GModel.acik() or not GModel.var_mi(ad):
+		return false
+	_nodes.append(["gmodel", _frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), p), [ad, hedef]])
+	return true
 
 
 ## Hazır eşya modeli (Kit, Fantasy Props MegaKit): yerel p'ye, dönüş (derece) ve ölçekle. Toplu çizilir.
@@ -453,10 +468,12 @@ func trough(p: Vector3) -> void:
 
 
 func firewood(p: Vector3) -> void:
+	_sessiz = gmodel("ordugah_odun_yigini", p + Vector3(0, 0, 0.3), 0.0, {"ayak": Vector2(1.15, 0.95), "boy": 0.75, "kat": "ahsap"})
 	for row in 3:
 		for k in 5 - row:
 			cyl(0.1, 1.1, p + Vector3(-0.4 + k * 0.2 + row * 0.1, 0.1 + row * 0.18, 0.3), Color("7a5a3a").darkened(rng.randf() * 0.2), Vector3(90, rng.randf_range(-6, 6), 0), 6)
 	box(Vector3(0.9, 0.06, 0.06), p + Vector3(0, 0.3, 0.86), Color("6b4a2e"))
+	_sessiz = false
 	solid(Vector3(1.1, 0.6, 1.1), p + Vector3(0, 0.3, 0.3))
 
 
@@ -608,10 +625,12 @@ func shields(p: Vector3) -> void:
 ## Ot yığını (kır yığını): balya yok (1453); ortasında sırık, yayvan dip, sivri tepe; yanında yem çuvalları.
 func hay(p: Vector3) -> void:
 	var c := Color("b8a060").lerp(Color("a89458"), rng.randf())
+	_sessiz = gmodel("ordugah_saman_yigini", p + Vector3(0, 0, 0.45), fposmod(p.x * 37.0 + p.z * 53.0, 360.0), {"ayak": Vector2(1.5, 1.5), "boy": 1.6, "kat": "bitki"})
 	cyl(0.7, 0.55, p + Vector3(0, 0.27, 0.45), c, Vector3.ZERO, 10, 0.86)
 	cyl(0.6, 0.75, p + Vector3(0, 0.9, 0.45), c.lightened(0.06), Vector3.ZERO, 10, 0.1)
 	cyl(0.025, 0.5, p + Vector3(0, 1.45, 0.45), Color("5a4028"), Vector3.ZERO, 4)
 	ball(0.35, p + Vector3(0.55, 0.06, 0.8), c.darkened(0.1), Vector3(1.3, 0.25, 1.0), 6)
+	_sessiz = false
 	if rng.randf() < 0.6:
 		sack(p + Vector3(0.85, 0, 0.1))
 	solid(Vector3(1.4, 1.2, 1.4), p + Vector3(0, 0.6, 0.45))

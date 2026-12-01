@@ -1,0 +1,239 @@
+== sursozlesme rc=0
+== suroyun rc=0
+== walkthru rc=0
+== halicsonda rc=0
+== marmarasonda rc=0
+== esyatest rc=0
+== citycheck24 rc=0
+== citycheck31o rc=0
+== streetcheck rc=0
+== walkcheck rc=0
+== mapcheck rc=0
+== flightcheck rc=0
+== menu24 rc=0
+== menu31o rc=0
+GMODEL ozet eslenen=47 yuklenen=61 istenen=61 ornek=147 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,kopru,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur,bukoleon,kayikhane
+CITYCHECK 24: kaynak=v2 (IstHayatYakin) gece=false hedef=23 etkin=8
+CITYCHECK 24 v2: açılış yüklemesi 7.6 sn (sakin=30)
+CITYCHECK 24 v2 @(-1248, -271): sivil=13 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 5, "woman": 2, "child": 2, "porter": 2, "priest": 1, "monk": 1 } µs=342 (en uzun kare 1282, 692 kare)
+CITYCHECK 24 v2 @(-1181, -263): sivil=20 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "priest": 1, "man": 6, "woman": 5, "child": 4, "monk": 1, "porter": 3 } µs=799 (en uzun kare 2065, 763 kare)
+CITYCHECK 24 v2 @(-1239, -230): sivil=10 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "priest": 1, "man": 4, "woman": 2, "porter": 2, "child": 1 } µs=378 (en uzun kare 2107, 739 kare)
+CITYCHECK 24 v2: kare süresi (en kötü nokta ortalaması) 799 µs
+CITYCHECK PASS
+CITYCHECK 31o: kaynak=v2 (IstHayatYakin) gece=false hedef=19 etkin=11
+CITYCHECK 31o v2: açılış yüklemesi 10.0 sn (sakin=30)
+CITYCHECK 31o v2 @(-1684, -309): sivil=15 devriye=2 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 5, "woman": 3, "child": 2, "monk": 2, "priest": 2, "porter": 1 } µs=573 (en uzun kare 3645, 796 kare)
+CITYCHECK 31o v2 @(-1703, -229): sivil=17 devriye=2 evde=0 havada=0 suda=0 kopuk=0 roller={ "child": 2, "monk": 1, "priest": 2, "man": 5, "woman": 5, "porter": 2 } µs=658 (en uzun kare 2155, 793 kare)
+CITYCHECK 31o v2 @(-1645, -375): sivil=17 devriye=2 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 6, "porter": 3, "woman": 5, "monk": 1, "child": 2 } µs=666 (en uzun kare 1392, 728 kare)
+CITYCHECK 31o v2: kare süresi (en kötü nokta ortalaması) 666 µs
+ESYATEST kayit=18
+ESYATEST DURUM a_fici_1_once uyuyor (durağan dekor)
+ESYATEST DURUM a_fici_2_03sn yuvarlanıyor/kayıyor v=0.9 m/s, eğik, zemin boşluğu 0.00 m
+ESYATEST DURUM a_fici_3_1sn yuvarlanıyor/kayıyor v=0.0 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM a_fici_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST tekme_fici yol=0.74 dik=0.00 durum=donmus
+ESYATEST DURUM b_sandik_1_once uyuyor (durağan dekor)
+ESYATEST DURUM b_sandik_2_03sn yuvarlanıyor/kayıyor v=2.2 m/s, yan yatık, zemin boşluğu 0.04 m
+ESYATEST DURUM b_sandik_3_1sn yuvarlanıyor/kayıyor v=0.0 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM b_sandik_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST tekme_sandik yol=0.73 durum=donmus
+ESYATEST yigin ust_y=0.30
+ESYATEST DURUM c_yigin_1_once uyuyor (durağan dekor)
+ESYATEST DURUM c_yigin_2_03sn yuvarlanıyor/kayıyor v=1.4 m/s, eğik, zemin boşluğu 0.00 m
+ESYATEST DURUM c_yigin_3_1sn yuvarlanıyor/kayıyor v=0.0 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM c_yigin_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM d_kosu_1_once uyuyor (durağan dekor)
+ESYATEST kosu hiz=5.2 kosu_sayac=1
+ESYATEST DURUM d_kosu_2_03sn yuvarlanıyor/kayıyor v=1.1 m/s, eğik, zemin boşluğu 0.00 m
+ESYATEST DURUM d_kosu_3_1sn yuvarlanıyor/kayıyor v=0.0 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM d_kosu_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM e_egim_1_once uyuyor (durağan dekor)
+ESYATEST DURUM e_egim_a_2_03sn yuvarlanıyor/kayıyor v=0.9 m/s, eğik, zemin boşluğu 0.00 m
+ESYATEST DURUM e_egim_a_3_1sn yuvarlanıyor/kayıyor v=0.1 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM e_egim_a_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST egim_yan dik=0.00 eksen=(-0.999709, -0.000043, 0.024126)
+ESYATEST DURUM e_egim_b_2_03sn yuvarlanıyor/kayıyor v=1.4 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM e_egim_b_3_1sn yuvarlanıyor/kayıyor v=0.4 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM e_egim_b_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST egim dz=15.84 dy=-2.61
+ESYATEST DURUM f_merdiven_1_once uyuyor (durağan dekor)
+ESYATEST DURUM f_merdiven_2_03sn yuvarlanıyor/kayıyor v=0.9 m/s, eğik, zemin boşluğu 0.00 m
+ESYATEST DURUM f_merdiven_3_1sn yuvarlanıyor/kayıyor v=1.9 m/s, eğik, zemin boşluğu 0.07 m
+ESYATEST DURUM f_merdiven_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST merdiven dy=-1.38 dz=3.72
+ESYATEST suryolu esya=true c0=(40.84025, 3.460011, -1.400527) pl=(39.9, 3.0, -0.25) tekme_var=true serbest=true
+ESYATEST DURUM g_suryolu_1_once uyuyor (durağan dekor)
+ESYATEST DURUM g_suryolu_2_03sn yuvarlanıyor/kayıyor v=0.6 m/s, dik, zemin boşluğu 0.00 m
+ESYATEST DURUM g_suryolu_3_1sn yuvarlanıyor/kayıyor v=0.3 m/s, dik, zemin boşluğu 0.00 m
+ESYATEST DURUM g_suryolu_4_durunca durdu ve dondu, dik, zemin boşluğu 0.00 m
+ESYATEST suryolu x=40.73 sol_bos=1.60 sag_bos=0.14 y=3.45
+ESYATEST DURUM h_patlama_1_once uyuyor (durağan dekor)
+ESYATEST DURUM h_patlama_2_03sn yuvarlanıyor/kayıyor v=2.0 m/s, yan yatık, zemin boşluğu 0.04 m
+ESYATEST DURUM h_patlama_3_1sn yuvarlanıyor/kayıyor v=0.3 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM h_patlama_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST patlama uyanan=6
+ESYATEST DURUM i_dusur_1_once eşya yok
+ESYATEST dusur turler=fici,kalas
+ESYATEST DURUM i_dusur_2_03sn yuvarlanıyor/kayıyor v=2.6 m/s, eğik, zemin boşluğu 0.99 m
+ESYATEST DURUM i_dusur_3_1sn yuvarlanıyor/kayıyor v=0.2 m/s, yan yatık, zemin boşluğu 0.00 m
+ESYATEST DURUM i_dusur_4_durunca durdu ve dondu, yan yatık, zemin boşluğu 0.00 m
+ESYATEST dusur fici y=0.27 bosluk=0.000
+ESYATEST dusur kalas y=0.04 bosluk=0.000
+ESYATEST DURUM j_sinir_1_patlama eşya yok
+ESYATEST sinir en_cok=12
+ESYATEST DURUM j_sinir_2_durunca eşya yok
+ESYATEST genel havada=0 dusuk=0 uyanik=0 sorun=0
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+FLIGHTCHECK camp sur_isin=126 bos=0 []
+FLIGHTCHECK camp landmarks=9 forms=12 perches=3
+FLIGHTCHECK walls sur_isin=126 bos=0 []
+FLIGHTCHECK walls landmarks=9 forms=12 perches=3
+GMODEL ozet eslenen=47 yuklenen=74 istenen=74 ornek=4860 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,kopru,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur,bukoleon,kayikhane
+FLIGHTCHECK v2_camp konma=["aya", "column", "galata"] ham=["aya", "ist_blakherna", "ist_konstantin", "ist_tauri", "ist_arkadius", "ist_markianos", "ist_anemodoulion", "ist_galata_kulesi", "ist_galata_sur", "ist_san_domenico", "ist_palazzo_comune", "ist_studios", "ist_mokios", "ist_halic_eugenios", "ist_halic_venedik", "ist_halic_petrion", "ist_hipodrom", "ist_augustaion", "ist_milion", "ist_aya_irini", "ist_sergios", "ist_buyuk_saray", "ist_khalke", "ist_zeuksippos", "ist_nea", "ist_havariyun", "ist_pantokrator", "ist_khora", "ist_pammakaristos", "ist_blakhernai_kilise", "ist_tekfur", "ist_altin_kapi", "ist_pege", "ist_romanos", "ist_kharisios", "ist_kerkoporta", "ist_bozdogan"]
+FLIGHTCHECK v2_camp isaretler=["AYASOFYA(Ayasofya)", "HIPODROM(Hipodrom)", "KONSTANTIN(Konstantin Sütunu)", "HAVARIYUN(Havariyun Kilisesi)", "BOZDOGAN(Bozdoğan Kemeri)", "ZINCIR(Haliç Zinciri)", "GALATA(Galata Kulesi)", "BLAKHERNA(Blakherna Sarayı)", "SURLAR(Theodosius Surları)", "TAURI(Theodosius Forumu)", "ARKADIUS(Arkadius Sütunu)", "MARKIANOS(Kıztaşı)", "ANEMODOULION(Anemodoulion)", "STUDIOS(Studios Manastırı)", "MOKIOS(Mokios Sarnıcı)", "HALIC_VENEDIK(Venedik Mahallesi)", "AUGUSTAION(Augustaion ve Iustinianus Sütunu)", "MILION(Milion)", "AYA_IRINI(Aya İrini)", "SERGIOS(Küçük Ayasofya)", "BUYUK_SARAY(Büyük Saray Harabeleri)", "KHALKE(Khalke Kapısı)", "ZEUKSIPPOS(Zeuksippos Hamamı)", "NEA(Nea Ekklesia)", "PANTOKRATOR(Pantokrator Manastırı)", "KHORA(Kariye (Khora) Manastırı)", "PAMMAKARISTOS(Pammakaristos Manastırı)", "BLAKHERNAI_KILISE(Blakherna Meryem Kilisesi)"]
+FLIGHTCHECK v2_camp landmarks=28 forms=12 perches=3 noktalar_tamam=43/43 halic_su=true
+GMODEL ozet eslenen=47 yuklenen=75 istenen=75 ornek=37650 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,kopru,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur,bukoleon,kayikhane
+FLIGHTCHECK v2_walls konma=["aya", "column", "galata"] ham=["aya", "ist_blakherna", "ist_konstantin", "ist_tauri", "ist_arkadius", "ist_markianos", "ist_anemodoulion", "ist_galata_kulesi", "ist_galata_sur", "ist_san_domenico", "ist_palazzo_comune", "ist_studios", "ist_mokios", "ist_halic_eugenios", "ist_halic_venedik", "ist_halic_petrion", "ist_hipodrom", "ist_augustaion", "ist_milion", "ist_aya_irini", "ist_sergios", "ist_buyuk_saray", "ist_khalke", "ist_zeuksippos", "ist_nea", "ist_havariyun", "ist_pantokrator", "ist_khora", "ist_pammakaristos", "ist_blakhernai_kilise", "ist_tekfur", "ist_altin_kapi", "ist_pege", "ist_romanos", "ist_kharisios", "ist_kerkoporta", "ist_bozdogan"]
+FLIGHTCHECK v2_walls isaretler=["AYASOFYA(Ayasofya)", "HIPODROM(Hipodrom)", "KONSTANTIN(Konstantin Sütunu)", "HAVARIYUN(Havariyun Kilisesi)", "BOZDOGAN(Bozdoğan Kemeri)", "ZINCIR(Haliç Zinciri)", "GALATA(Galata Kulesi)", "BLAKHERNA(Blakherna Sarayı)", "SURLAR(Theodosius Surları)", "TAURI(Theodosius Forumu)", "ARKADIUS(Arkadius Sütunu)", "MARKIANOS(Kıztaşı)", "ANEMODOULION(Anemodoulion)", "STUDIOS(Studios Manastırı)", "MOKIOS(Mokios Sarnıcı)", "HALIC_VENEDIK(Venedik Mahallesi)", "AUGUSTAION(Augustaion ve Iustinianus Sütunu)", "MILION(Milion)", "AYA_IRINI(Aya İrini)", "SERGIOS(Küçük Ayasofya)", "BUYUK_SARAY(Büyük Saray Harabeleri)", "KHALKE(Khalke Kapısı)", "ZEUKSIPPOS(Zeuksippos Hamamı)", "NEA(Nea Ekklesia)", "PANTOKRATOR(Pantokrator Manastırı)", "KHORA(Kariye (Khora) Manastırı)", "PAMMAKARISTOS(Pammakaristos Manastırı)", "BLAKHERNAI_KILISE(Blakherna Meryem Kilisesi)"]
+FLIGHTCHECK v2_walls landmarks=28 forms=12 perches=3 noktalar_tamam=43/43 halic_su=true
+FLIGHTCHECK PASS
+HALICSONDA OZET carp=661 karma=3854034809
+MAPCHECK su uyuşmuyor: piksel (633, 1433) dünya (700, -0) doku=kara dünya=su
+MAPCHECK doku 2267x1600, su/kara uyumu 100.0%
+MAPCHECK 24: alan=byz_walls oyuncu (-1248, -271) piksel (668.0, 652.0) mini=true
+MAPCHECK 20: alan=<null> oyuncu (-1717, -268) piksel (356.0, 654.0) mini=true
+MAPCHECK 27: alan=galata oyuncu (-917, -1300) piksel (1500.0, 355.0) mini=true
+MAPCHECK 14: alan=false mini=false
+MAPCHECK PASS
+MARMARASONDA OZET carp=1837 karma=2250736444
+MENURETURN round=0 mode=main scene=res://scenes/chapter1.tscn nodes=8956 orphans=380
+GMODEL ozet eslenen=47 yuklenen=69 istenen=69 ornek=4343 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,kopru,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur,bukoleon,kayikhane
+MENURETURN round=1 mode=main scene=res://scenes/chapter1.tscn nodes=8975 orphans=760
+MENURETURN PASS from=res://scenes/chapter24.tscn
+MENURETURN round=0 mode=main scene=res://scenes/chapter1.tscn nodes=8953 orphans=57
+GMODEL ozet eslenen=47 yuklenen=70 istenen=70 ornek=7293 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,kopru,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur,bukoleon,kayikhane
+MENURETURN round=1 mode=main scene=res://scenes/chapter1.tscn nodes=8972 orphans=114
+MENURETURN PASS from=res://scenes/chapter31o.tscn
+STREETCHECK (a) havuz: 8976 seçim, hepsi tr+en
+STREETCHECK (a/b) BYZSOL  istem='E · Konuş: Bizans askeri' ["DST_BYZSOL_IDLE_2", "DST_BYZSOL_IDLE_1", "DST_BYZSOL_AGAIN_1", "DST_BYZSOL_AGAIN_2", "DST_BYZSOL_AGAIN"]
+STREETCHECK (a/b) GENMERC istem='E · Konuş: Ceneviz paralı askeri' ["DST_GENMERC_IDLE_5", "DST_GENMERC_IDLE_2", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) OSMSOL  istem='E · Konuş: Asker' ["DST_OSMSOL_IDLE_6", "DST_OSMSOL_IDLE_5", "DST_OSMSOL_AGAIN_1", "DST_OSMSOL_AGAIN_2", "DST_OSMSOL_AGAIN"]
+STREETCHECK (a/b) JAN     istem='E · Konuş: Yeniçeri' ["DST_JAN_IDLE_2", "DST_JAN_IDLE_5", "DST_JAN_AGAIN_1", "DST_JAN_AGAIN", "DST_JAN_AGAIN"]
+STREETCHECK (a/b) AZAP    istem='E · Konuş: Azap' ["DST_AZAP_IDLE_1", "DST_AZAP_IDLE_2", "DST_OSMSOL_AGAIN_1", "DST_OSMSOL_AGAIN_2", "DST_OSMSOL_AGAIN"]
+STREETCHECK (a/b) VENDB   istem='E · Konuş: Satıcı' ["DST_VENDB_IDLE_1", "DST_VENDB_IDLE_5", "DST_VEND_AGAIN", "DST_VEND_AGAIN", "DST_VEND_AGAIN"]
+STREETCHECK (a/b) VENDO   istem='E · Konuş: Satıcı' ["DST_VENDO_IDLE_3", "DST_VENDO_IDLE_4", "DST_VEND_AGAIN", "DST_VEND_AGAIN", "DST_VEND_AGAIN"]
+STREETCHECK (a/b) PORTER  istem='E · Konuş: Hamal' ["DST_PORTER_IDLE_3", "DST_PORTER_IDLE_4", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) WORKER  istem='E · Konuş: İşçi' ["DST_WORKER_IDLE_3", "DST_WORKER_IDLE_1", "DST_OSMSOL_AGAIN_1", "DST_OSMSOL_AGAIN_2", "DST_OSMSOL_AGAIN"]
+STREETCHECK (a/b) PRIEST  istem='E · Konuş: Papaz' ["DST_PRIEST_IDLE_3", "DST_PRIEST_IDLE_1", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN"]
+STREETCHECK (a/b) MONK    istem='E · Konuş: Keşiş' ["DST_MONK_IDLE_2", "DST_MONK_IDLE_1", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN"]
+STREETCHECK (a/b) DERV    istem='E · Konuş: Derviş' ["DST_DERV_IDLE_1", "DST_DERV_IDLE_2", "DST_DERV_AGAIN", "DST_DERV_AGAIN", "DST_DERV_AGAIN"]
+STREETCHECK (a/b) WOMB    istem='E · Konuş: Kadın' ["DST_WOMB_IDLE_2", "DST_WOMB_IDLE_6", "DST_WOMB_AGAIN_1", "DST_WOMB_AGAIN", "DST_WOMB_AGAIN"]
+STREETCHECK (a/b) CHILDB  istem='E · Konuş: Çocuk' ["DST_CHILDB_IDLE_5", "DST_CHILDB_IDLE_3", "DST_CHILDB_AGAIN_1", "DST_CHILDB_AGAIN", "DST_CHILDB_AGAIN"]
+STREETCHECK (a/b) FISHER  istem='E · Konuş: Balıkçı' ["DST_FISHER_IDLE_1", "DST_FISHER_IDLE_2", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) TOWNB   istem='E · Konuş: yoldan geçen' ["NPC_CROWD_BYZ_7", "NPC_CROWD_BYZ_8", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) 16/16 rol konuştu, tırmanma doğru
+STREETCHECK (c) jump    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_2", "DST_ODD_JUMP_B_2", "DST_ODD_JUMP_B_1"]
+STREETCHECK (c) bump    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_BUMP_B_2", "DST_ODD_BUMP_B_1"]
+STREETCHECK (c) phone   kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_PHONE_B_1", "DST_ODD_PHONE_O_1"]
+STREETCHECK (c) selfie  kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_4", "DST_ODD_SELFIE_B_1", "DST_ODD_SELFIE_B_1"]
+STREETCHECK (c) stare   kişi=1 basamaklar=[[1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_STARE_B_1"]
+STREETCHECK (c) spin    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_SPIN_B_1", "DST_ODD_SPIN_B_1"]
+STREETCHECK (c) sword   kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_SWORD_B_1", "DST_ODD_SWORD_O_2"]
+STREETCHECK (c) fez     kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_FEZ_B_1", "DST_ODD_FEZ_B_1"]
+STREETCHECK (c) cologne kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_COLOGNE_O_1", "DST_ODD_COLOGNE_O_1"]
+STREETCHECK (c) lighter kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_LIGHTER_B_1", "DST_ODD_LIGHTER_B_1"]
+STREETCHECK (c) chick   kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_CHICK_B_1", "DST_ODD_CHICK_B_1"]
+STREETCHECK (c) cube    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_CUBE_B_1", "DST_ODD_CUBE_B_1"]
+STREETCHECK (c) crouch  kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_CROUCH_B_1", "DST_ODD_CROUCH_O_1"]
+STREETCHECK (c) 13/13 tuhaflık türü sırayla tepki aldı; uyarı=true ["DST_T_ODD_2", "DST_WARN_B_2", "DST_T_ODD_5", "DST_T_ODD_1"]
+STREETCHECK (f) 100 rastgele olay: söz=40 sessiz=60 ihlal=0 kart_uyumlu=40
+STREETCHECK (g) kart kişiye uyuyor; tek konuşan; kapı altyazı=false replik=false ara_sahne=false boşta=true
+STREETCHECK (c2) gerçek girdi: zıplama olayı=4 (yerde=true) telefon olayı=1
+STREETCHECK (d) gizlilik kipi: 9 kişiden 9 başını çevirdi, gövde/bakış değişen=0, sayaçlar={ "events": 13, "stares": 9, "turns": 0, "stops": 0, "gestures": 0, "barks": 0, "warns": 0, "talks": 0 }
+STREETCHECK (e) v2 açılış yüklemesi 5.3 sn
+STREETCHECK (e) kalabalık=IstHayatYakin (v2)
+STREETCHECK (e) CityLife µs açık=[365.85326953748, 342.748475609756] kapalı=[332.489644970414, 318.860326894502] (ort 354 / 326, fark +8.8%) · StreetEye µs=[40.4673046251994, 40.1692073170732] ort 40
+STREETCHECK (e) CityLife ile konuşma: true istemler={ "TOWNB": "E · Konuş: yoldan geçen" }
+STREETCHECK PASS
+SUROYUN_KUR mesoteikhion ms=1312 { "oyun_ms": 736.198, "yan_ms": 541.023, "uzak_ms": 0.003, "zemin_ms": 0.334, "parca_ms": 33.285, "toplam_ms": 1311.693 }
+SUROYUN_TUR mesoteikhion batarya nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion cikis nokta=12 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dayama_ayak nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dayama_tepe nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dayama_yol nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dogma_ova nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dogma_peribolos nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dogma_sehir nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion dogma_teras nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion gecis_dolgu nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion gecis_kalas nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion gedik_moloz nokta=4 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion hendek_rampa nokta=4 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion mazgal_dis nokta=71 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion mazgal_ic nokta=86 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion poterna nokta=4 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion yol_dis nokta=6 havada=0 gomuk=0 katida=0
+SUROYUN_TUR mesoteikhion yol_ic nokta=8 havada=0 gomuk=0 katida=0
+SUROYUN_YER mesoteikhion xf_origin=(-1717.369, 14.414, -190.372) yaw=-98.4 dy=-3.67 gx=-67.7 gedikler_yerel=[(-67.69989, 0.0, 0.0), (34.87364, 0.0, -11.8728), (146.2244, 0.0, -36.50513)]
+SUROYUN_KUR romanos ms=672 { "oyun_ms": 150.342, "yan_ms": 498.729, "uzak_ms": 0.003, "zemin_ms": 0.27, "parca_ms": 23.02, "toplam_ms": 672.464 }
+SUROYUN_TUR romanos batarya nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos cikis nokta=9 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dayama_ayak nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dayama_tepe nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dayama_yol nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dogma_ova nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dogma_peribolos nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dogma_sehir nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos dogma_teras nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos gecis_dolgu nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos gecis_kalas nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos gecis_kapi_kopru nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos kapi nokta=3 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos mazgal_dis nokta=28 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos mazgal_ic nokta=14 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos poterna nokta=4 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos yol_dis nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR romanos yol_ic nokta=6 havada=0 gomuk=0 katida=0
+SUROYUN_YER romanos xf_origin=(-1691.725, 14.208, -312.337) yaw=-108.1 dy=-3.55 gx=nan gedikler_yerel=[]
+SUROYUN_KUR kharisios ms=710 { "oyun_ms": 155.14, "yan_ms": 529.351, "uzak_ms": 0.003, "zemin_ms": 0.258, "parca_ms": 24.876, "toplam_ms": 710.164 }
+SUROYUN_TUR kharisios batarya nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios cikis nokta=12 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dayama_ayak nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dayama_tepe nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dayama_yol nokta=5 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dogma_ova nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dogma_peribolos nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dogma_sehir nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios dogma_teras nokta=10 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios gecis_dolgu nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios gecis_kalas nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios gecis_kapi_kopru nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios kapi nokta=3 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios mazgal_dis nokta=28 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios mazgal_ic nokta=16 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios poterna nokta=4 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios yol_dis nokta=2 havada=0 gomuk=0 katida=0
+SUROYUN_TUR kharisios yol_ic nokta=6 havada=0 gomuk=0 katida=0
+SUROYUN_YER kharisios xf_origin=(-1276.29, 18.584, -897.641) yaw=-146.2 dy=-11.14 gx=nan gedikler_yerel=[]
+SUROYUN nokta=519 havada=0 gomuk=0 katida=0
+SURSOZLESME kesit T=5.00 HW=12.00 PW=15.00 OT=2.60 OH=8.50 PTW=10.00 MW=20.00 MD=6.00 S=55.00 zo0=17.50 zo1=20.10 zm0=30.10 zm1=50.10
+SURSOZLESME mesoteikhion ic_kule=[-63.0, -1.6, 59.6] dis_kule=[-32.308] gedik=[-67.7, 34.87] merdiven_ic=-57.5..-37.7 dis=-15.5..-1.7 rampa=-60.8/60.8 poterna=-85.6 dayama=[-55.91, -20.02, 5.37, 48.92, 74.31] gecis=[{en:10.000,tur:dolgu,x:-67.700},{en:1.600,tur:kalas,x:-85.600}]
+SURSOZLESME romanos ic_kule=[-10.2, 10.2] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-14.94, -9.62, 8.7, 14.02, 19.34] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:6.200,tur:kapi_kopru,x:0.000}]
+SURSOZLESME pege ic_kule=[-8.8, 8.8] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-14.86, -9.38, 8.3, 13.78, 19.26] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:5.400,tur:kapi_kopru,x:0.000}]
+SURSOZLESME rhegion ic_kule=[-8.3, 8.3] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-14.84, -9.32, 8.2, 13.72, 19.24] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:5.200,tur:kapi_kopru,x:0.000}]
+SURSOZLESME pempton ic_kule=[-7.2, 7.2] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-14.8, -9.2, 8.0, 13.6, 19.2] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:4.800,tur:kapi_kopru,x:0.000}]
+SURSOZLESME kharisios ic_kule=[-9.2, 9.2] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-14.94, -9.62, 8.7, 14.02, 19.34] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:6.200,tur:kapi_kopru,x:0.000}]
+SURSOZLESME altin_kapi ic_kule=[-10.8, 10.8] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-15.08, -10.04, 9.4, 14.44, 19.48] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:7.600,tur:kapi_kopru,x:0.000}]
+SURSOZLESME ksylokerkos ic_kule=[-7.7, 7.7] dis_kule=[] gedik=[] merdiven_ic=nan..nan dis=nan..nan rampa=-19.2/19.2 poterna=-20.6 dayama=[-14.8, -9.2, 8.0, 13.6, 19.2] gecis=[{en:10.000,tur:dolgu,x:10.800},{en:1.600,tur:kalas,x:-14.200},{en:4.800,tur:kapi_kopru,x:0.000}]
+SURSOZLESME ozet carpisma=0a707cc62857 gedik=ff2842e1fc52 gedik_kural=740a4b5db06b hendek=80cbae1fe91f kapi=a0a0816b349d kapi_olcu=9dd579b547ca kapi_yer=b10920d2ef2d kesit=3161a752678d kule=89ea7440e4c6 merdiven=3d67e8869647 oyun=56e50804ceba yan=598103884f39 yer=535891d260ae
+SURSOZLESME PASS kalem=13 kesim=8
+WALKCHECK landwalls noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=118/199 şekil=9383 kutu=8910 üçgen=276728
+WALKCHECK horn_wall_o noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=117/198 şekil=9149 kutu=8875 üçgen=258374
+WALKCHECK byz_aya noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=117/198 şekil=9122 kutu=8848 üçgen=239974
+WALKCHECK yürüyüş: yol=12.6 m, ayak=-4.0 zemin≈-4.0
+WALKCHECK su: dönüş=(-680, 18.5, -900)
+WALKCHECK galata zemin aşağıda: dünya (-1025, -1275) görünen≈26.5 çarpma 22.3
+WALKCHECK galata noktalar=384 zeminsiz=0 aşağıda=1 ev ışını=117/198 şekil=9149 kutu=8879 üçgen=259853
+WALKCHECK PASS
+WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0

@@ -36,6 +36,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	GModel.on_yukle(["istanbul2026_gri_minibus"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
 	_build_street()
@@ -127,6 +128,16 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 	van.position = pos
 	van.rotation_degrees.y = rot_y
 	parent.add_child(van)
+	# G26: gri minibüs G-modeli (önü +z; kasanın iki yanında büro yazısı); çarpışma aynı kutu
+	if GModel.koy(van, "istanbul2026_gri_minibus", Vector3(0, 0, 0.4), 180.0, {"on": "+x", "ayak": Vector2(2.0, 5.3), "boy": 2.3, "kat": "metal", "gece": true}) != null:
+		for side in [-1, 1]:
+			var tx2 := Props.label(van, TranslationServer.translate("UI_SIGN8_VAN"), Vector3(side * 1.02, 0.98, -0.2), 40, Color("1d2330"), Vector3(0, 90 * side, 0), 2.2)
+			tx2.double_sided = false
+			var tx3 := Props.label(van, TranslationServer.translate("UI_SIGN8_VAN_SUB"), Vector3(side * 1.02, 0.74, -0.2), 22, Color("3a3f48"), Vector3(0, 90 * side, 0), 1.8)
+			tx3.double_sided = false
+		var colm := Props.solid(van, Vector3(1.9, 2.0, 5.4), Vector3(0, 1.0, 0.4), Color(0, 0, 0, 0))
+		colm.get_child(0).visible = false
+		return van
 	Props.box(van, Vector3(1.9, 1.7, 4.4), Vector3(0, 1.25, 0), Color("8a8f96"))
 	Props.box(van, Vector3(1.9, 0.9, 0.9), Vector3(0, 0.85, 2.6), Color("8a8f96"))
 	Props.box(van, Vector3(1.8, 0.55, 0.05), Vector3(0, 1.75, 2.24), Color("1a2238"), Vector3(-20, 0, 0))

@@ -10,6 +10,7 @@ const PLASTERS := [Color("c9b79c"), Color("b8a58a"), Color("d4c4a8"), Color("a89
 
 
 static func build(parent: Node3D, front_z: float, seed := 2026) -> Node3D:
+	GModel.on_yukle(["istanbul2026_eski_otomobil", "istanbul2026_cop_konteyneri", "istanbul2026_elektrik_direkleri", "istanbul2026_sokak_lambasi", "istanbul2026_motosiklet", "istanbul2026_kedi_evi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var root := Node3D.new()
 	root.name = "Street2026"
 	parent.add_child(root)
@@ -137,6 +138,27 @@ static func _upper(root: Node3D, cx: float, w: float, base_y: float, floors: int
 			Props.cyl(root, 0.012, 1.4, Vector3(cx + 2.0, top + 2.6 + a * 0.4, z - 3.0), Color("8a8f99"), Vector3(0, a * 60, 90), 3)
 
 
+## G26: sokak eşyası G-modeli (yalnız görsel; sokakta çarpışma yok). Bayrak kapalıysa false: bugünkü kutular kurulur.
+static func _modeller(root: Node3D, car: Node3D, z: float) -> bool:
+	if not GModel.acik() or not GModel.var_mi("istanbul2026_eski_otomobil"):
+		return false
+	GModel.koy(car, "istanbul2026_eski_otomobil", Vector3.ZERO, 0.0, {"on": "-z", "ayak": Vector2(4.4, 1.8), "kat": "metal", "gece": true})
+	GModel.koy(root, "istanbul2026_cop_konteyneri", Vector3(7.2, 0, z + 2.5), 0.0, {"ayak": Vector2(1.5, 1.05), "boy": 1.25, "kat": "metal", "gece": true})
+	# Kedi (konteynerin üstünde)
+	var cat := Vector3(7.0, 1.36, z + 2.5)
+	Props.ball(root, 0.16, cat, Color("d8883a"), Vector3(1.0, 0.7, 1.5), 8)
+	Props.ball(root, 0.1, cat + Vector3(0.22, 0.1, 0), Color("d8883a"), Vector3.ONE, 6)
+	# Elektrik direği (kolları sokak boyunca) ve sarkan kablolar
+	GModel.koy(root, "istanbul2026_elektrik_direkleri", Vector3(5.0, 0, z + 2.0), 90.0, {"uyum": "boy", "boy": 8.0, "kat": "ahsap", "gece": true})
+	for k in 3:
+		Props.cyl(root, 0.01, 14.0, Vector3(-2.0, 7.3 - k * 0.3, z + 2.0 - k * 0.1), Color("1a1a1a"), Vector3(0, 0, 90 - k * 1.5), 3)
+	GModel.koy(root, "istanbul2026_sokak_lambasi", Vector3(-4.6, 0, z + 2.7), 180.0, {"uyum": "boy", "boy": 5.0, "kat": "metal", "gece": true})
+	GModel.koy(root, "istanbul2026_sokak_lambasi", Vector3(13.5, 0, z + 2.7), 180.0, {"uyum": "boy", "boy": 5.0, "kat": "metal", "gece": true})
+	GModel.koy(root, "istanbul2026_motosiklet", Vector3(-14.2, 0, z + 2.5), 70.0, {"uyum": "boy", "boy": 1.15, "kat": "metal", "gece": true})
+	GModel.koy(root, "istanbul2026_kedi_evi", Vector3(8.6, 0, z + 1.2), -20.0, {"ayak": Vector2(0.8, 0.7), "kat": "ahsap", "gece": true})
+	return true
+
+
 ## Sokak: park etmiş araba, çöp konteyneri, kedi, elektrik direği ve kabloları.
 static func _street_life(root: Node3D, z: float, rng: RandomNumberGenerator) -> void:
 	# Araba (garajın solunda, kaldırım kenarında)
@@ -144,6 +166,9 @@ static func _street_life(root: Node3D, z: float, rng: RandomNumberGenerator) -> 
 	car.position = Vector3(-9.5, 0, z + 2.9)
 	root.add_child(car)
 	var cc: Color = [Color("8a2b22"), Color("2f4f7a"), Color("d8d4c8")][rng.randi() % 3]
+	# G26: eski otomobil, çöp konteyneri, elektrik direği G-model; kaldırımda sokak lambası, motosiklet, kedi evi
+	if _modeller(root, car, z):
+		return
 	Props.box(car, Vector3(4.2, 0.7, 1.75), Vector3(0, 0.6, 0), cc)
 	Props.box(car, Vector3(2.3, 0.6, 1.6), Vector3(-0.2, 1.2, 0), cc.darkened(0.05))
 	for sx in [-1, 1]:

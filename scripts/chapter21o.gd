@@ -64,6 +64,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	GModel.on_yukle(["lagim_kandil_nisi", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi", "lagim_toprak_yigini"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -103,6 +104,11 @@ func _build() -> void:
 	for i in 4:
 		Props.cyl(self, 0.08, 2.2, Vector3(1.0, 0.3 + i * 0.17, 2.4 - i * 0.1), Color("6a4a2c"), Vector3(0, 0, 90), 5)
 	Props.interactable(self, "supports", Vector3(1.2, 1.2, 1.2), Vector3(1.0, 0.6, 2.4))
+	# G26: giriş kuyusunda lağımcı eşyası (duvar diplerinde; oyuncunun ve Zağanos'un yeri açık)
+	GModel.koy(self, "lagim_kazma_kurek", Vector3(0.95, 0, 3.45), -90.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"})
+	GModel.koy(self, "lagim_toprak_sepeti", Vector3(0.9, 0, 0.55), 20.0, {"uyum": "boy", "boy": 0.5, "kat": "bitki"})
+	GModel.koy(self, "lagim_su_kovasi", Vector3(-0.92, 0, 0.7), 60.0, {"uyum": "boy", "boy": 0.45, "kat": "ahsap"})
+	GModel.koy(self, "lagim_toprak_yigini", Vector3(-0.85, 0, 1.65), 0.0, {"ayak": Vector2(0.7, 0.9), "boy": 0.45, "kat": "zemin"})
 	dragan = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
 		"hair": Color("4a3a2a"), "apron": Color("4a3a2a"), "skin": Color("c89070")})
 	dragan.set_meta("spk", "SPK_MINER")
@@ -139,6 +145,9 @@ func _segment(i: int) -> void:
 		l.omni_range = 5.0
 		add_child(l)
 		_lights.append(l)
+		# G26: duvara oyulmuş kandil nişi modeli (kandil ve alevi modelin; ışık aynı)
+		if GModel.koy(self, "lagim_kandil_nisi", Vector3(1.03, 0.75, z), 90.0, {"on": "+x", "uyum": "boy", "boy": 0.85, "kat": "zemin"}) != null:
+			return
 		Props.cyl(self, 0.03, 0.18, Vector3(0.95, 1.1, z), Color("f4ecd0"), Vector3.ZERO, 5)
 		# Mum duvara çakılı küçük rafta, ucunda alev (duvardan 15 cm açıkta havada duruyordu)
 		Props.box(self, Vector3(0.22, 0.03, 0.12), Vector3(1.0, 0.995, z), Color("5a3e26"))
@@ -152,9 +161,11 @@ func _support(i: int) -> void:
 	var z := -SEG * (i + 0.2)
 	var s := Node3D.new()
 	add_child(s)
-	for sx: float in [-1.0, 1.0]:
-		Props.cyl(s, 0.08, 2.2, Vector3(sx, 1.1, z), Color("6a4a2c"), Vector3.ZERO, 5)
-	Props.box(s, Vector3(2.2, 0.16, 0.16), Vector3(0, 2.15, z), Color("6a4a2c"))
+	# G26: ahşap destek çerçevesi modeli (iki dikme + başlık; tünelin enine)
+	if GModel.koy(s, "lagim_destek_cercevesi", Vector3(0, 0, z), 90.0, {"ayak": Vector2(2.3, 0.4), "boy": 2.25, "kat": "ahsap"}) == null:
+		for sx: float in [-1.0, 1.0]:
+			Props.cyl(s, 0.08, 2.2, Vector3(sx, 1.1, z), Color("6a4a2c"), Vector3.ZERO, 5)
+		Props.box(s, Vector3(2.2, 0.16, 0.16), Vector3(0, 2.15, z), Color("6a4a2c"))
 	# Direkler yerden kalkıp tavana oturur, kazıcı vurur (tek karede beliriyordu)
 	if not Stage.fast():
 		s.scale = Vector3(1, 0.05, 1)

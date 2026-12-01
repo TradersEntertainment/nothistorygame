@@ -661,4 +661,38 @@ static func ekle(host: Node3D, kind: String, xf: Transform3D, renk: Color, lod: 
 	if ad != "":
 		mi.name = ad
 	host.add_child(mi)
+	_gm_tek(host, mi, kind, xf, lod)
 	return mi
+
+
+## G26: tek çadırın G-modeli (lod 0/1; uzak katman bugünkü ağ). Bugünkü ağ yerinde kalır ama görünmez (adıyla arayan
+## kod ve pişirme düzeni değişmez). [ad, ön yüz, yuvarlak mı]; kapı +z.
+const GM_TEK := {
+	"otag": ["otag", "+x", true],
+	"pasa": ["ordugah_cadir_buyuk", "+x", false],
+	"buyuk": ["ordugah_cadir_buyuk", "+x", false],
+	"can": ["cadir_can", "+x", true],
+	"koni": ["cadir_koni", "-z", true],
+	"catma": ["ordugah_cadir_azap", "-z", false],
+}
+
+static func _gm_tek(host: Node3D, mi: MeshInstance3D, kind: String, xf: Transform3D, lod: int) -> void:
+	if lod > 1 or not GM_TEK.has(kind) or not GModel.acik() or not GModel.var_mi(String(GM_TEK[kind][0])):
+		return
+	var e: Array = GM_TEK[kind]
+	var b := xf.basis
+	var sx := Vector3(b.x.x, b.y.x, b.z.x).length()
+	var sz := Vector3(b.x.z, b.y.z, b.z.z).length()
+	var yaw := atan2(-b.x.z / maxf(sz, 1e-4), b.x.x / maxf(sx, 1e-4))
+	var ayak := Vector2(sx * 2.16, sz * 2.16) if bool(e[2]) else Vector2(sx * 1.06, sz * 1.06)
+	var h := Node3D.new()
+	h.name = "GM_" + kind
+	# taban bugünkü ağın tabanında (çağıran ZEMIN kadar aşağı koyar; GModel tabanı −GOMME): kum oturtması kaymaz
+	h.transform = Transform3D(Basis(Vector3.UP, yaw + PI), xf.origin + Vector3(0, ZEMIN + GModel.GOMME, 0))
+	host.add_child(h)
+	var m := GModel.kur(h, String(e[0]), {"ayak": ayak, "on": String(e[1]), "kat": "kumas", "kabuk": true,
+		"boy": maxf(ayak.x, ayak.y) * 1.1}, lod)
+	if m != null:
+		mi.visible = false
+	else:
+		h.free()

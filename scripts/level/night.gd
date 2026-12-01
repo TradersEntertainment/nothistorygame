@@ -167,6 +167,10 @@ static func tent(parent: Node3D, pos: Vector3, radius := 1.8, color := Color("d8
 	# Keçe ve kalın keten: soluk, organik; bant bitki boyası (düz plastik renk değil)
 	color = color.lerp(Color("b8a888"), 0.25)
 	band = band.lerp(Color("6a5a48"), 0.35)
+	# G26: G-model çadır kabuğu (kapı +z; çarpışma aşağıdaki silindir, değişmedi). GMODEL=0 / model yoksa bugünkü çadır.
+	if _tent_model(t, radius):
+		_tent_body(t, radius)
+		return t
 	Props.cyl(t, radius, 1.4, Vector3(0, 0.7, 0), color, Vector3.ZERO, 10)
 	Props.cyl(t, radius * 1.05, 1.3, Vector3(0, 2.05, 0), color.darkened(0.08), Vector3.ZERO, 10, 0.05)
 	Props.cyl(t, radius * 1.01, 0.18, Vector3(0, 1.3, 0), band, Vector3.ZERO, 10)
@@ -178,6 +182,20 @@ static func tent(parent: Node3D, pos: Vector3, radius := 1.8, color := Color("d8
 	Props.box(t, Vector3(0.02, 0.22, 0.36), Vector3(0, 3.2, 0.2), band)
 	# Kapı aralığı
 	Props.box(t, Vector3(0.9, 1.2, 0.05), Vector3(0, 0.6, radius + 0.01), Color("1a1410"))
+	_tent_body(t, radius)
+	return t
+
+
+## G26: çadırın model kabuğu. TENT_MODEL ölçüm turunda (docs/_kanit_mekan26/olcum.md) seçildi: yuvarlak gövde, kapı
+## önde; ayak izi bugünkü çadırın çapı (+%8 etek), boy oranı modelin kendi oranı (tekdüze ölçek).
+const TENT_MODEL := "cadir_can"
+const TENT_ON := "+x"
+static func _tent_model(t: Node3D, radius: float) -> bool:
+	var m := GModel.koy(t, TENT_MODEL, Vector3.ZERO, 180.0, {"ayak": Vector2(radius * 2.16, radius * 2.16), "on": TENT_ON, "kat": "kumas"})
+	return m != null
+
+
+static func _tent_body(t: Node3D, radius: float) -> void:
 	# Katı: oyuncu ve yürüyen kalabalık çadırın içinden geçmesin
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -188,7 +206,6 @@ static func tent(parent: Node3D, pos: Vector3, radius := 1.8, color := Color("d8
 	cs.position = Vector3(0, 1.35, 0)
 	body.add_child(cs)
 	t.add_child(body)
-	return t
 
 
 ## Titreyen ışıklar: ateş ve meşale ışıklarını hafifçe oynatır (her karede çağrılır).

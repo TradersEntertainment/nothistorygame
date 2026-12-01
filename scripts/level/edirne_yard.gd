@@ -103,6 +103,7 @@ func floor_y(x: float, z: float) -> float:
 
 
 func _ready() -> void:
+	GModel.on_yukle(["edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "edirne_karli_agac"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	_env()
 	_ground()
 	_pit()
@@ -465,13 +466,24 @@ func _furnaces() -> void:
 		var f := Props.cyl(self, 1.6, 3.2, p + Vector3(0, 1.6, 0), C_BRICK, Vector3.ZERO, 10, 1.1)
 		Props.set_pattern(f, C_BRICK, "brick")
 		Props.make_solid(f)
-		Props.box(self, Vector3(0.8, 0.9, 0.3), p + Vector3(0, 0.6, 1.5), Color("1a1410"))
-		Scenery.smoke_column(self, p + Vector3(0, 3.4, 0))
+		# G26: tuğla döküm ocağı modeli (ağzı +z, bacalı); çarpışma bugünkü silindir. Duman bacanın ucundan.
+		var oc := GModel.koy(self, "edirne_dokum_ocagi", p, 180.0, {"on": "+x", "ayak": Vector2(3.0, 3.3), "boy": 5.2, "kat": "tas"})
+		f.visible = oc == null
+		if oc == null:
+			Props.box(self, Vector3(0.8, 0.9, 0.3), p + Vector3(0, 0.6, 1.5), Color("1a1410"))
+		Scenery.smoke_column(self, p + Vector3(0, 5.0 if oc != null else 3.4, 0))
 		# Körük
-		Props.make_solid(Props.box(self, Vector3(0.9, 0.3, 1.4), p + Vector3(1.9, 0.4, 0.4), Color("5a3e2a"), Vector3(0, 30, 10)))
+		var kb := Props.box(self, Vector3(0.9, 0.3, 1.4), p + Vector3(1.9, 0.4, 0.4), Color("5a3e2a"), Vector3(0, 30, 10))
+		Props.make_solid(kb)
+		if GModel.koy(self, "edirne_korukler", p + Vector3(2.05, 0, 0.5), -60.0, {"ayak": Vector2(1.5, 0.9), "boy": 1.3, "kat": "ahsap"}) != null:
+			kb.visible = false
 	# Kömür yığınları
 	for k in 3:
-		Props.make_solid(Props.ball(self, 1.1, FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4), Color("2a2626"), Vector3(1.2, 0.6, 1.0), 7))
+		var kp := FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4)
+		var kt := Props.ball(self, 1.1, kp, Color("2a2626"), Vector3(1.2, 0.6, 1.0), 7)
+		Props.make_solid(kt)
+		if GModel.koy(self, "edirne_komur_yigini", kp, k * 70.0, {"ayak": Vector2(2.3, 2.0), "boy": 0.75, "kat": "tas"}) != null:
+			kt.visible = false
 
 
 func _chute() -> void:
@@ -650,7 +662,16 @@ func _trees() -> void:
 		var t := Node3D.new()
 		add_child(t)
 		t.position = p
-		Props.make_solid(Props.cyl(t, 0.18, h, Vector3(0, h * 0.5, 0), Color("3a2e26"), Vector3.ZERO, 6, 0.1))     # gövde katı
+		var gv := Props.cyl(t, 0.18, h, Vector3(0, h * 0.5, 0), Color("3a2e26"), Vector3.ZERO, 6, 0.1)
+		Props.make_solid(gv)     # gövde katı
+		# G26: karlı çıplak ağaç modeli (Ocak 1453; dallar modelin); rastgele sıra aynı akar (dalların sayıları çekilir)
+		var am := GModel.koy(t, "edirne_karli_agac", Vector3.ZERO, rad_to_deg(p.x * 0.37 + p.z * 0.11), {"uyum": "boy", "boy": h * 1.05, "kat": "bitki", "gomme": 0.1})
+		if am != null:
+			gv.visible = false
+			for b in 4:
+				rng.randf()
+				rng.randf_range(0.5, 0.9)
+			continue
 		for b in 4:
 			var a := rng.randf() * TAU
 			var by := h * rng.randf_range(0.5, 0.9)

@@ -553,6 +553,7 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
+	GModel.on_yukle(["buro_su_sebili", "buro_saksi", "buro_bekleme_sirasi", "buro_semaver", "buro_arsiv_rafi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
 	_build_office()
@@ -2118,20 +2119,22 @@ func _ld_notice(id: String, keys: Array) -> void:
 # ---------------------------------------------------------------- koridor mobilyası
 
 func _ld_furniture() -> void:
-	# Su soğutucusu (doğu duvarı)
-	Props.box(self, Vector3(0.36, 0.95, 0.36), Vector3(1.6, 0.475, -24.5), Color("d8e0e0"))
-	Props.cyl(self, 0.15, 0.42, Vector3(1.6, 1.16, -24.5), Color("7ec0e8"), Vector3.ZERO, 12)
-	Props.box(self, Vector3(0.08, 0.05, 0.07), Vector3(1.4, 0.82, -24.5), Color("b8323a"))
-	var bub := Props.ball(self, 0.035, Vector3(1.47, 1.0, -24.5), Color("ffffff"), Vector3.ONE, 6, 1.0)
-	_bobbers.append([bub, 1.0, 0.14, 2.2, 0.0])
+	# Su soğutucusu (doğu duvarı). G26: su sebili modeli (musluğu koridora, batıya); yoksa bugünkü kutular
+	if GModel.koy(self, "buro_su_sebili", Vector3(1.62, 0, -24.5), 90.0, {"on": "+x", "uyum": "boy", "boy": 1.38, "kat": "metal"}) == null:
+		Props.box(self, Vector3(0.36, 0.95, 0.36), Vector3(1.6, 0.475, -24.5), Color("d8e0e0"))
+		Props.cyl(self, 0.15, 0.42, Vector3(1.6, 1.16, -24.5), Color("7ec0e8"), Vector3.ZERO, 12)
+		Props.box(self, Vector3(0.08, 0.05, 0.07), Vector3(1.4, 0.82, -24.5), Color("b8323a"))
+		var bub := Props.ball(self, 0.035, Vector3(1.47, 1.0, -24.5), Color("ffffff"), Vector3.ONE, 6, 1.0)
+		_bobbers.append([bub, 1.0, 0.14, 2.2, 0.0])
 	_reg("bur_cooler", Vector3(0.5, 1.4, 0.5), Vector3(1.6, 0.7, -24.5), "UI_BUR_USE", _ld_cooler)
-	# Areka palmiyesi
-	Props.cyl(self, 0.2, 0.36, Vector3(1.55, 0.18, -0.9), C_ORANGE.darkened(0.2), Vector3.ZERO, 10, 0.16)
-	Props.cyl(self, 0.035, 0.8, Vector3(1.55, 0.7, -0.9), Color("6a5a30"), Vector3.ZERO, 6)
-	for k in 5:
-		var th := deg_to_rad(k * 72.0 + 20.0)
-		var off := Vector3(cos(th), -0.05, -sin(th)) * 0.3
-		Props.box(self, Vector3(0.7, 0.02, 0.14), Vector3(1.55, 1.1, -0.9) + off, Color("3f7a3a"), Vector3(0, rad_to_deg(th), -28))
+	# Areka palmiyesi (G26: saksı modeli)
+	if GModel.koy(self, "buro_saksi", Vector3(1.55, 0, -0.9), 200.0, {"uyum": "boy", "boy": 1.4, "kat": "bitki"}) == null:
+		Props.cyl(self, 0.2, 0.36, Vector3(1.55, 0.18, -0.9), C_ORANGE.darkened(0.2), Vector3.ZERO, 10, 0.16)
+		Props.cyl(self, 0.035, 0.8, Vector3(1.55, 0.7, -0.9), Color("6a5a30"), Vector3.ZERO, 6)
+		for k in 5:
+			var th := deg_to_rad(k * 72.0 + 20.0)
+			var off := Vector3(cos(th), -0.05, -sin(th)) * 0.3
+			Props.box(self, Vector3(0.7, 0.02, 0.14), Vector3(1.55, 1.1, -0.9) + off, Color("3f7a3a"), Vector3(0, rad_to_deg(th), -28))
 	_reg("bur_palm", Vector3(0.7, 1.3, 0.7), Vector3(1.55, 0.65, -0.9), "UI_BUR_LOOK", _ld_palm)
 	# Banklar: duvara yaslı, kapı ve açıklık dışında
 	_ld_bench(-1, -10.2)
@@ -2181,6 +2184,9 @@ func _ld_portrait(pz: float, era: String, bg: Color) -> void:
 
 
 func _ld_bench(e: int, z: float) -> void:
+	# G26: üç kişilik bekleme sırası modeli (sırtı duvarda, oturağı koridora)
+	if GModel.koy(self, "buro_bekleme_sirasi", Vector3(e * 1.66, 0, z), 90.0 * e, {"on": "+x", "uyum": "boy", "boy": 0.95, "kat": "ahsap"}) != null:
+		return
 	var bl := 1.3
 	Props.box(self, Vector3(0.42, 0.05, bl), Vector3(e * 1.77, 0.46, z), C_WOOD)
 	Props.box(self, Vector3(0.05, 0.42, bl), Vector3(e * 1.96, 0.72, z), C_WOOD_DARK)
@@ -2530,6 +2536,10 @@ func _rb_tea() -> void:
 	_lbl(self, "ÇAY 1 LİRA", "TEA 1 LIRA", Vector3(6.93, 2.3, -4.6), 52, Color("f0e8d0"), Vector3(0, -90, 0))
 	Props.box(self, Vector3(0.02, 0.05, 1.5), Vector3(6.94, 2.3, -4.6), Color("d8281c"), Vector3(6, 0, 0))
 	_lbl(self, "ÜCRETSİZ (SONSUZA DEK)", "FREE (FOREVER)", Vector3(6.93, 1.93, -4.6), 30, Color("ffd24a"), Vector3(0, -90, 0), 1.6)
+	# G26: köşede ayaklı semaver sehpası (Necmi'nin ve tezgâhın yolundan uzak)
+	if GModel.koy(self, "buro_semaver", Vector3(5.75, 0, -6.45), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.45, "kat": "metal"}) != null:
+		var sb := Props.solid(self, Vector3(0.8, 1.0, 0.7), Vector3(5.75, 0.5, -6.45), Color.WHITE)
+		sb.get_child(0).visible = false
 	# sıcak ışık
 	_bulb(Vector3(4.5, 2.6, -4.6), Color("ffb866"), 1.3, 6.5)
 	Props.ball(self, 0.07, Vector3(4.5, 2.72, -4.6), Color("ffd89a"), Vector3.ONE, 6, 3.0)
@@ -2939,9 +2949,18 @@ func _rc_dmat() -> StandardMaterial3D:
 	return m
 
 
-func _rc_cab(size: Vector3, pos: Vector3) -> void:
+func _rc_cab(size: Vector3, pos: Vector3, raf_yaw := -1.0) -> void:
 	var b := Props.solid(self, size, pos, Color("4a5854"))
 	(b.get_child(0) as MeshInstance3D).material_override = _rc_dmat()
+	# G26: duvara yaslı kısa dolaplar yerine iki metal arşiv rafı (çarpışma aynı kutu)
+	if raf_yaw >= 0.0:
+		var n := 0
+		for k in 2:
+			var q := Vector3(pos.x - 0.7 + k * 1.4, 0, pos.z)
+			if GModel.koy(self, "buro_arsiv_rafi", q, raf_yaw, {"on": "+x", "ayak": Vector2(1.4, 0.62), "boy": 2.6, "kat": "metal"}) != null:
+				n += 1
+		if n == 2:
+			b.get_child(0).visible = false
 
 
 ## id için "KEY", "KEY_2", ... n varyantı sırayla söyler (nesne replikleri: Nihat)
@@ -2991,8 +3010,8 @@ func _rc_archive() -> void:
 	_rc_cab(Vector3(0.6, 2.9, 3.2), Vector3(-8.5, 1.45, -15.6))
 	_rc_cab(Vector3(0.6, 2.9, 4.3), Vector3(-10.7, 1.45, -15.75))     # arka duvar boyunca (kapının iki yanı)
 	_rc_cab(Vector3(0.6, 2.9, 4.3), Vector3(-10.7, 1.45, -21.25))
-	_rc_cab(Vector3(2.8, 2.9, 0.6), Vector3(-9.0, 1.45, -23.7))
-	_rc_cab(Vector3(2.8, 2.9, 0.6), Vector3(-9.0, 1.45, -13.3))
+	_rc_cab(Vector3(2.8, 2.9, 0.6), Vector3(-9.0, 1.45, -23.7), 180.0)
+	_rc_cab(Vector3(2.8, 2.9, 0.6), Vector3(-9.0, 1.45, -13.3), 0.0)
 	# yarı açık iki çekmece (yakın sıra)
 	Props.box(self, Vector3(0.4, 0.32, 0.68), Vector3(-6.6, 0.5, -20.2), Color("62736d"))
 	Props.box(self, Vector3(0.04, 0.05, 0.2), Vector3(-6.38, 0.55, -20.2), C_BRASS)

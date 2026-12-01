@@ -119,6 +119,7 @@ func _make_env() -> void:
 
 ## Bizans arşivi: tavana kadar raflar, rulolar, mum ışığı, pencereden süzülen gün ışığı.
 func _build_archive() -> void:
+	GModel.on_yukle(["arsiv_raf_tomarlar", "arsiv_samdan", "arsiv_tavan_kandili", "arsiv_ikona", "arsiv_kursu", "arsiv_yazi_masasi", "arsiv_muhur_presi", "arsiv_belge_sandigi", "arsiv_kodeks_yigini", "arsiv_tomar_sepeti", "arsiv_harita_masasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	archive = Node3D.new()
 	add_child(archive)
 	Audio.voice_space("hall")
@@ -136,11 +137,18 @@ func _build_archive() -> void:
 	rng.seed = 1204
 	for side in [-1, 1]:
 		for z in range(-11, 8, 3):
-			Props.solid(a, Vector3(0.6, 5.6, 2.6), Vector3(side * 8.5, 2.8, z), Color("5a3a24"))      # rafın içine yürünmesin
+			var rb := Props.solid(a, Vector3(0.6, 5.6, 2.6), Vector3(side * 8.5, 2.8, z), Color("5a3a24"))      # rafın içine yürünmesin
+			# G26: tomar rafı modeli (4,3 m; arkası duvara 0,15 m gömülü, önü x = ±7,88); önündeki şerit de katı (görünmez)
+			var gm := GModel.koy(a, "arsiv_raf_tomarlar", Vector3(side * 8.44, 0, z), 90.0 * side, {"on": "+x", "uyum": "boy", "boy": 4.3, "kat": "ahsap"})
+			if gm != null:
+				rb.get_child(0).visible = false
+				var on := Props.solid(a, Vector3(0.34, 4.3, 2.6), Vector3(side * 8.04, 2.15, z), Color.WHITE)
+				on.get_child(0).visible = false
 			for shelf in 5:
 				for k in 4:
 					var col: Color = [Color("efe6cf"), Color("e0d4b0"), Color("d8c8a0")][rng.randi() % 3]
-					Props.cyl(a, 0.12, 0.5, Vector3(side * 8.25, 0.5 + shelf * 1.1, z - 0.9 + k * 0.6), col, Vector3(0, 0, 90), 6)
+					if gm == null:
+						Props.cyl(a, 0.12, 0.5, Vector3(side * 8.25, 0.5 + shelf * 1.1, z - 0.9 + k * 0.6), col, Vector3(0, 0, 90), 6)
 	# Üç renk kodlu raf (Tolga'nın sistemi)
 	# Açık raf: arka pano, yan dikmeler, üç kat; üstlerinde eski dosyalar ve rulolar (boş duvar gibi durmasın)
 	for id in SHELVES:
@@ -184,15 +192,21 @@ func _build_archive() -> void:
 		Props.box(a, Vector3(0.02, 1.3, 0.9), FORM_AT + Vector3(0.05, 0, 0), Color("efe6cf"))
 	# Mumlar ve pencere ışığı
 	for p in [TABLE + Vector3(-1.3, 1.0, 0.5), TABLE + Vector3(1.3, 1.0, -0.5), Vector3(-6.5, 2.2, 4.0), Vector3(6.5, 2.2, 4.0)]:
-		Props.cyl(a, 0.04, 0.2, p, Color("f4f1ea"), Vector3.ZERO, 6)
-		var fl := Props.ball(a, 0.04, p + Vector3(0, 0.14, 0), Color("ffd070"), Vector3(1, 1.6, 1), 6, 3.0)
-		fl.material_override = Props.mat(Color("ffd070"), 3.0, false, "", false)
+		# G26: duvar mumları (havada duruyordu) yerde ayaklı şamdan modeli; mum ucu aynı yükseklikte, ışık aynı
+		var smd: Node3D = null
+		if p.y > 2.0:
+			smd = GModel.koy(a, "arsiv_samdan", Vector3(p.x, 0, p.z), 0.0, {"uyum": "boy", "boy": 2.36, "kat": "metal"})
+		if smd == null:
+			Props.cyl(a, 0.04, 0.2, p, Color("f4f1ea"), Vector3.ZERO, 6)
+			var fl := Props.ball(a, 0.04, p + Vector3(0, 0.14, 0), Color("ffd070"), Vector3(1, 1.6, 1), 6, 3.0)
+			fl.material_override = Props.mat(Color("ffd070"), 3.0, false, "", false)
 		var l := OmniLight3D.new()
 		l.position = p + Vector3(0, 0.3, 0)
 		l.light_color = Color("ffc070")
 		l.light_energy = 1.0
 		l.omni_range = 6.0
 		a.add_child(l)
+	_arsiv_esya(a)
 	var shaft := SpotLight3D.new()
 	shaft.position = Vector3(0, 6.6, -2)
 	shaft.rotation_degrees = Vector3(-90, 0, 0)
@@ -201,6 +215,34 @@ func _build_archive() -> void:
 	shaft.light_energy = 2.0
 	shaft.light_color = Color("fff0d8")
 	a.add_child(shaft)
+
+
+## G26: arşivin eşyası (G-model; bayrak kapalıysa yok). Oyuncu yolları (masa, üç renkli raf, tavuk) açık kalır: eşya duvar
+## diplerinde ve köşelerde; çarpışma görünmez kutular. Tavan kandili kirişe asılı (üst halkası kirişin altında).
+func _arsiv_esya(a: Node3D) -> void:
+	var liste := [
+		# [model, konum, yaw, hedef, çarpışma kutusu (boş: yok)]
+		["arsiv_tavan_kandili", Vector3(2.0, 4.95, -2.0), 0.0, {"uyum": "boy", "boy": 1.55, "kat": "metal"}, Vector3.ZERO],
+		["arsiv_tavan_kandili", Vector3(-2.0, 4.95, 4.0), 30.0, {"uyum": "boy", "boy": 1.55, "kat": "metal"}, Vector3.ZERO],
+		["arsiv_ikona", Vector3(-3.4, 1.45, -12.68), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.5, "kat": "ahsap"}, Vector3.ZERO],
+		["arsiv_ikona", Vector3(3.4, 1.45, -12.68), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.5, "kat": "ahsap"}, Vector3.ZERO],
+		["arsiv_kursu", Vector3(-3.0, 0, 6.6), 0.0, {"on": "+x", "uyum": "boy", "boy": 1.25, "kat": "ahsap"}, Vector3(0.7, 1.25, 0.7)],
+		["arsiv_yazi_masasi", Vector3(4.2, 0, 7.6), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.2, "kat": "ahsap"}, Vector3(1.1, 1.0, 0.9)],
+		["arsiv_muhur_presi", Vector3(-6.6, 0, -12.1), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.7, "kat": "ahsap"}, Vector3(1.0, 1.7, 0.8)],
+		["arsiv_belge_sandigi", Vector3(6.9, 0, -12.2), 180.0, {"on": "+x", "uyum": "boy", "boy": 0.85, "kat": "ahsap"}, Vector3(1.0, 0.7, 0.8)],
+		["arsiv_kodeks_yigini", Vector3(-7.2, 0, 2.6), 0.0, {"uyum": "boy", "boy": 0.8, "kat": "ahsap"}, Vector3(0.7, 0.8, 0.7)],
+		["arsiv_tomar_sepeti", Vector3(7.25, 0, 5.6), 0.0, {"uyum": "boy", "boy": 0.75, "kat": "ahsap"}, Vector3(0.7, 0.75, 0.7)],
+		["arsiv_tomar_sepeti", Vector3(-7.2, 0, -6.5), 70.0, {"uyum": "boy", "boy": 0.7, "kat": "ahsap"}, Vector3(0.7, 0.7, 0.7)],
+		["arsiv_harita_masasi", Vector3(6.3, 0, 1.6), 0.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"}, Vector3(1.1, 0.9, 2.2)],
+	]
+	for e: Array in liste:
+		var h := GModel.koy(a, String(e[0]), e[1], float(e[2]), e[3])
+		if h == null or (e[4] as Vector3) == Vector3.ZERO:
+			continue
+		var bx: Vector3 = e[4]
+		var b := Props.solid(a, bx, (e[1] as Vector3) + Vector3(0, bx.y * 0.5, 0), Color.WHITE, Vector3(0, float(e[2]), 0))
+		b.get_child(0).visible = false
+		b.set_meta("no_climb", true)
 
 
 # ================================================================ ana akış

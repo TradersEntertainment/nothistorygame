@@ -1,0 +1,3 @@
+== 9 (rc=0)
+YUKLEMEAUDIT_ADAY scene=chapter9 evre=acilis toplam_ms=12301 en_uzun_bosluk_ms=1153 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=497 bosalt_ms=-1
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0

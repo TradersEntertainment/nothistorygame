@@ -1,0 +1,32 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=camp bolum=43o dilim=16 lod0=1 lod1=15 akis=15 lykos=true ms=403
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+GMODEL kopuk ad=ordugah_tug atilan_ucgen=12 toplam=910
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter43o item=remote
+ZEMIN temas=276 ms=84
+YUKLEMEAUDIT scene=chapter43o evre=acilis toplam_ms=11590 en_uzun_bosluk_ms=1169 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=425 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter43o evre=acilis toplam_ms=11590 en_uzun_bosluk_ms=1169 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=425 bosalt_ms=-1
+SAYDIST key=D43O_Z_01 scene=chapter43o.tscn speaker=SPK_ZAGANOS d=6.8
+SAYDIST key=D43O_F_01 scene=chapter43o.tscn speaker=SPK_FATIH d=6.6
+SAYDIST key=D43O_F_02 scene=chapter43o.tscn speaker=SPK_FATIH d=6.6
+ESKISUR akis bitti ms=11384
+SAYDIST key=D43O_F_03 scene=chapter43o.tscn speaker=SPK_FATIH d=6.6
+SAYDIST key=D43O_Z_03 scene=chapter43o.tscn speaker=SPK_ZAGANOS d=6.8
+WORLDWALK region=camp shapes=8992 boxes=8714 tris=260634 ms=2043
+CITYLIFE region=camp src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+TESPITBLOCK who=siege43o blocker=Skeleton/Mesh (MeshInstance3D) at=(-0.9, 0.0, -49.3) eye=(-0.9, 1.6, -49.3) dist=2.1
+AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22
+ESYAAUDIT OZET kayit=111 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=15.9 uyanikken_us_kare=0.0 en_kotu_us=2409 kare=2032 tara_us=2370 dugum_us=193 grup_us=337 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
