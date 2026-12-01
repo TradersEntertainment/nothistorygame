@@ -174,3 +174,9 @@ Danışmanın düzeltmeleri: `docs/_ajan/gorev/G26b_duzeltmeler.md` (34 madde, d
   - Sırıtıyorsa: `doygunluk`/ton ayarı ya da küçük prosedürel tepe parçası (alem, kapak).
 - **Evler** (`ev2`, 32 model) bu paketlerde YOK; G29'un işi.
 - **Kredi azaldı.** Yeniden üretim isteğini rapora "yeniden üret: ad — neden — istem önerisi" satırıyla yaz; ben sırayla üretirim. Beklerken o yerleşimi eski kurucuda bırak.
+
+## DÜZELTME (1 Aralık 17:35; SON DURUM'un iki maddesi yanlıştı)
+- Direkler REDDEDİLMEDİ. "Üstü beyaz dokulu" yargısı benim stüdyomun hatasıydı: `Look.apply_env`, stüdyo ortamına parıltı ekliyordu ve açık zeminde ince parçalar beyaza boğuluyordu (`tests/_model/esya_kare.gd` düzeltildi).
+- `sokak_lambasi_1977`, `elektrik_diregi_1977` ve `beton_direk_2026` pakette (`wip/gmekan-paket` 8c9327d7, ikinci üretimler). Modeli kullan; prosedürel kurduysan modelle değiştir.
+- `sur_dis_kule3`'teki kemer tarifteki sur yolu geçidi; `anit_sutun` tam. Tek şüpheli `kis_agaci_3` (kar fazla).
+- "İnce parçaların üst ucu soluk" uyarısı da aynı stüdyo hatasından; oyunun ışığında kendi karene güven.

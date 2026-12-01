@@ -25,6 +25,14 @@ func _ready() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	add_child(env)
+	# Look.apply_env (GameState node_added) parıltı ve renk düzeltmesi ekler: açık zeminde ince parçaları (direk ucu,
+	# dal) beyaza boğuyordu. Stüdyo nötr kalsın: bir kare bekle, Look'un eklediklerini kapat.
+	await get_tree().process_frame
+	e.glow_enabled = false
+	e.fog_enabled = false
+	e.adjustment_enabled = false
+	e.ssil_enabled = false
+	e.tonemap_exposure = 1.0
 	var gunes := DirectionalLight3D.new()
 	gunes.rotation_degrees = Vector3(-48, -35, 0)
 	gunes.light_energy = 1.25
