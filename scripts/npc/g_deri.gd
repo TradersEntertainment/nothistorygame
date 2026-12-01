@@ -712,14 +712,16 @@ const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz",
 
 ## 0.99.135 (G27 Faz 0 denetimi 6: Nihat ve Galata soyluları 1,15 ile hâlâ ince). Asker dışı yetişkin erkeklerde çarpan
 ## modelin kendi gövde eninden: göğüs ve bel bandında (boyun %70–78 ve %58–64'ü) gövde kemiklerine bağlı köşelerin yatay
-## eni / boy = m; çarpan 0,212 / m, en az EN_ERKEK, en çok 1,30 (0,212: 1,15 ile bebek kütlesine oturan mızrakçının eni).
+## eni / boy = m; çarpan 0,222 / m, en az EN_ERKEK, en çok 1,38 (Fable 20:10: 0,212 / 1,30 ile Nihat ve Galata hâlâ dar).
 ## Ölçüm aracı /root/is/kv/govde_en.py (kadro paketi değişince yeniden). Askerler ve listede olmayanlar EN_ERKEK.
-const EN_MODEL := {"ajan": 1.30, "balikci": 1.29, "baltaoglu": 1.18, "biz_saray_1": 1.20, "biz_saray_2": 1.16,
-	"buro_cemal": 1.30, "buro_riza": 1.23, "buro_sabri": 1.23, "ceneviz_tuccar": 1.22, "dervis": 1.22, "evliya": 1.20,
-	"galata_ikiz": 1.23, "galata_noter": 1.28, "huseyin": 1.26, "kurye": 1.30, "latin_halk_1": 1.30, "latin_kaptan_c": 1.25,
-	"lutfi": 1.30, "mozart": 1.19, "mudur": 1.18, "napolyon": 1.22, "nihat": 1.30, "niko": 1.30, "notaras": 1.25,
-	"osm_sarikli_sivil": 1.22, "robot_stajyer": 1.30, "sfrancis": 1.26, "shakespeare": 1.25, "tellal": 1.25, "tesla": 1.22,
-	"theodoros": 1.30, "venedik_denizci": 1.28, "vlad": 1.16}
+const EN_MODEL := {"ajan": 1.38, "asir": 1.21, "balikci": 1.35, "baltaoglu": 1.23, "biz_saray_1": 1.26,
+	"biz_saray_2": 1.22, "buro_cemal": 1.38, "buro_riza": 1.29, "buro_sabri": 1.28, "cayci": 1.17,
+	"ceneviz_tuccar": 1.28, "dervis": 1.28, "deveci": 1.18, "edison": 1.16, "einstein": 1.16, "evliya": 1.26,
+	"galata_ikiz": 1.28, "galata_noter": 1.34, "huseyin": 1.32, "kurye": 1.38, "latin_halk_1": 1.38,
+	"latin_halk_2": 1.19, "latin_kaptan_c": 1.31, "lutfi": 1.37, "mimarsinan": 1.21, "minotto": 1.19, "mozart": 1.25,
+	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "niko": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
+	"osm_ulema": 1.21, "robot_stajyer": 1.38, "sfrancis": 1.32, "shakespeare": 1.31, "tellal": 1.31, "tesla": 1.28,
+	"theodoros": 1.37, "venedik_denizci": 1.35, "vlad": 1.22}
 
 
 func en_carpan() -> float:
@@ -1835,9 +1837,12 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 ## kolu) nokta omza doğru çekilir: kol gerilmez. Ön kol kalktıkça (dövüş, nişan, başın üstünde meşale) bebeğin yönüne
 ## yumuşakça döner; Rig kilitliyse (LimbAnim dövüşü) hiç dönmez. Bebek düğümünün yerel dönüşümü saklanır ve her yazımda
 ## ondan başlanır; geri_al geri koyar.
-## [öne/yukarıdan açı (°), dışa açı (°), uç yukarı mı, mızrak mı]
-const DINLEN := {"sword": [58.0, 12.0, false, false], "spathion": [58.0, 12.0, false, false],
-	"torch": [12.0, 14.0, true, false], "axe": [14.0, 14.0, true, false], "spear": [4.0, 3.0, true, true]}
+## Fable ikinci göz (20:10): koşan yeniçerinin kılıç ucu yere yakındı → 64°; Cenevizlinin kabzası beldeki okluğa değiyordu
+## → kılıç 4 cm dışa; balta başı dikken yüz hizasındaydı → kılıç gibi ağzı öne-aşağı; koşan mızrakçının kolu öne gergin, dibi yere
+## yakındı → yürürken sap omza yakın (12 cm önde) ve dibi yerden en az 35 cm yukarıda.
+## [öne/yukarıdan açı (°), dışa açı (°), uç yukarı mı, mızrak mı, dışa pay (m)]
+const DINLEN := {"sword": [64.0, 12.0, false, false, 0.04], "spathion": [64.0, 12.0, false, false, 0.04],
+	"torch": [12.0, 14.0, true, false, 0.0], "axe": [64.0, 12.0, false, false, 0.03], "spear": [4.0, 3.0, true, true, 0.0]}
 const DINLEN_ERIM := 0.93
 var _dinlenen: Array = []
 
@@ -1891,11 +1896,6 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 			return
 		var dip := node.global_position + eks * alt
 		var yer_y := kisi.global_position.y
-		var hedef_dip := omuz + ileri * 0.22 + dis * 0.07
-		hedef_dip.y = dip.y
-		var yatay := hedef_dip - dip
-		yatay -= eks * yatay.dot(eks)
-		kayma = yatay
 		var dur_w := 0.0 if rig.yuruyor else 1.0
 		var onceki := float(z.get("dn_yer", dur_w))
 		var ms := Time.get_ticks_msec()
@@ -1903,13 +1903,21 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 		z["dn_ms"] = ms
 		var yer_w := move_toward(onceki, dur_w, dt * 3.0)
 		z["dn_yer"] = yer_w
-		kayma += eks * ((yer_y - dip.y) / maxf(eks.y, 0.2)) * yer_w
+		var hedef_dip := omuz + ileri * lerpf(0.12, 0.22, yer_w) + dis * 0.07
+		hedef_dip.y = dip.y
+		var yatay := hedef_dip - dip
+		yatay -= eks * yatay.dot(eks)
+		kayma = yatay
+		# Dururken dibi yerde; yürürken/koşarken en az 35 cm yukarıda (bebeğin yüksekliği daha yukarıdaysa o)
+		var hedef_y := lerpf(maxf(dip.y, yer_y + 0.35), yer_y, yer_w)
+		kayma += eks * ((hedef_y - dip.y) / maxf(eks.y, 0.2))
 	else:
 		# Modelin kolu tutuş noktasına yetişmiyorsa nokta omza doğru çekilir (kol en çok %18 uzuyor, gergin görünüyordu)
 		var erim := (float(z["a"]) + float(z["b"])) * skel.global_transform.basis.get_scale().x * DINLEN_ERIM
 		var v := pg - omuz
 		if v.length() > erim:
 			kayma = omuz + v.normalized() * erim - pg
+		kayma += dis * float(d[4])
 	node.global_position += kayma * w
 
 
