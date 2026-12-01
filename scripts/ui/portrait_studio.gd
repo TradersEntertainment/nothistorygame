@@ -93,7 +93,7 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bo
 	var sig := str(lk["sig"]) + (":soot" if soot else "")
 	var n: Node3D = _cache.get(sig)
 	if n == null or not is_instance_valid(n):
-		n = _build(lk)
+		n = _build(lk, speaker_key)
 		if n == null:
 			return false
 		if soot:
@@ -125,7 +125,7 @@ func prewarm(keys: Array) -> void:
 		var sig := str(lk["sig"])
 		if _cache.has(sig):
 			continue
-		var n := _build(lk)
+		var n := _build(lk, k)
 		if n:
 			_cache[sig] = n
 			_park(n)
@@ -133,7 +133,7 @@ func prewarm(keys: Array) -> void:
 
 
 ## Kurulan kopya: dünyadaki kişiyle aynı sınıf (Person / Hikmet / Tavuk) ya da konuşan bir cihaz
-func _build(lk: Dictionary) -> Node3D:
+func _build(lk: Dictionary, key := "") -> Node3D:
 	var n: Node3D
 	match str(lk["kind"]):
 		"person":
@@ -150,7 +150,13 @@ func _build(lk: Dictionary) -> Node3D:
 	n.set_meta("portrait_double", true)
 	n.set_meta("no_talk", true)
 	n.set_meta("no_unclip", true)
+	# G25b: kadro modeli açıksa kartta da konuşanın modeli (dünyadaki kişiyle aynı eşleme: konuşan anahtarı)
+	if key != "" and not n.has_meta("spk"):
+		n.set_meta("spk", key)
+		n.set_meta("gderi_portre", true)
 	_stage.add_child(n)
+	if n.has_meta("gderi_portre"):
+		preload("res://scripts/npc/g_deri.gd").hemen(n)
 	for g in ["persons", "persons_hikmet", "soldiers", "chickens"]:
 		if n.is_in_group(g):
 			n.remove_from_group(g)

@@ -617,6 +617,7 @@ func _liturgy() -> void:
 		var p := Person.new({"coat": ([Color("5a3a2a"), Color("3a4a5a"), Color("6a5a4a"), Color("4a3a4a")][i % 4]) if not latin else Color("2a3a6a"),
 			"pants": Color("2a2a2a"), "skirt": i % 3 == 1, "hat": "berretta" if latin else "none", "hair": Color("3a2a1e"),
 			"beard": i % 5 == 0, "mustache": i % 2 == 0})
+		p.set_meta("gderi_tip", "latin_halk" if latin else "biz_sivil")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.position = AYA + spots[i]
 		p.rotation.y = PI + rng.randf_range(-0.3, 0.3)

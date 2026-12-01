@@ -200,7 +200,7 @@ func _make_runners() -> void:
 		if cnt > 0:
 			for pose: String in POSES:
 				var mesh: ArrayMesh = Crowd.byzantine(kinds[k][1], kinds[k][2], pose) if kinds[k][0] == "B" \
-					else Crowd.civilian(kinds[k][1], "", pose)
+					else Crowd.civilian(kinds[k][1], "", pose, "biz_erkek" if k % 2 == 0 else "biz_kadin")
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.mesh = mesh
@@ -209,7 +209,7 @@ func _make_runners() -> void:
 					mm.set_instance_transform(j, _hidden)
 				var mi := MultiMeshInstance3D.new()
 				mi.multimesh = mm
-				mi.material_override = Crowd.material()
+				mi.material_override = Crowd.mat_for(mesh)
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				# Dönüşümler her kare değişir: kırpma kutusu bütün kuşağı kapsasın
 				mm.custom_aabb = AABB(Vector3(area.position.x - 2.0, -3.0, area.position.y - 2.0), Vector3(area.size.x + 4.0, 8.0, area.size.y + 4.0))

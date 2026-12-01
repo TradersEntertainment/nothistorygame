@@ -836,6 +836,7 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 static func _st_person(root: Node3D, coat: Color, hat: String, p: Vector3) -> Person:
 	var ps := Person.new({"coat": coat, "pants": Color("3a3028"), "hat": hat if hat in ["turban", "none", "kalpak"] else "turban",
 		"mustache": true, "beard": randf() < 0.4, "skin": Color("d9a07a")})
+	ps.set_meta("gderi_tip", "osm_isci" if ps.hat == "turban" else "")      # G25b: kadro modeli tipi
 	ps.set_meta("no_talk", true)
 	root.add_child(ps)
 	ps.position = p

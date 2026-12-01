@@ -119,6 +119,7 @@ func _build() -> void:
 	yard.add_sparring_pair(Vector3(-7.4, 0, 8.6), [MEN[2], MEN[3]], "spathion")
 	for k in 2:
 		var a := Person.new(MEN[4 + k])
+		a.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		a.set_meta("no_talk", true)
 		add_child(a)
 		a.global_position = yard.at(Vector3(-8.5 + k * 1.2, 0, 4.5 + k * 0.6))
@@ -129,6 +130,7 @@ func _build() -> void:
 		a.add_child(loop)
 	for k in 2:
 		var s := Person.new(MEN[(k + 2) % MEN.size()])
+		s.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		s.set_meta("no_talk", true)
 		add_child(s)
 		s.global_position = yard.at(TrainingYard.RING + Vector3(-TrainingYard.RING_R - 1.6, 0.7, -1.0 + k * 1.0))

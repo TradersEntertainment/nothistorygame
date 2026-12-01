@@ -276,6 +276,7 @@ func _build_stop() -> void:
 	# W8: durakta fötr şapkalı, takım elbiseli bir adam (Büro'dan). Tolga selamı kendine sanmaz.
 	if world == "W8" and not fixed:
 		var agent := Person.new({"coat": Color("3a3a42"), "pants": Color("3a3a42"), "hat": "fedora", "mustache": true, "skin": Color("e0b08a")})
+		agent.set_meta("gderi_tip", "buro_ajan")      # G25b: kadro modeli tipi
 		agent.position = s + Vector3(-3.6, 0, -2.2)
 		add_child(agent)
 	# Gazete standı: manşet dünyaya göre (EXPANSION §2.4)
@@ -450,6 +451,7 @@ func _build_office() -> void:
 		Props.cyl(self, 0.04, 0.42, sp + Vector3(0, 0.21, 0), Color("5a5a60"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(0.06, 0.55, 0.46), sp + Vector3(signf(seats[k].x) * 0.24, 0.74, 0), Color("2a2a30"))
 		var p := Person.new(looks[k])
+		p.set_meta("gderi_tip", "s2026_kadin" if looks[k].get("skirt", false) else "s2026_erkek")      # G25b: kadro modeli tipi
 		p.position = sp
 		p.set_meta("no_talk", true)
 		# Toplantıda konuşan ikisi: tatil fotoğraflarını paylaşan (A) ve gözlüklü yanındaki (B); kartta masadaki kendileri
@@ -475,6 +477,7 @@ func _build_commuters() -> void:
 	]
 	for e in ppl:
 		var p := Person.new(e[1])
+		p.set_meta("gderi_tip", "s2026_kadin" if e[1].get("skirt", false) else "s2026_erkek")      # G25b: kadro modeli tipi
 		p.position = s + (e[0] as Vector3)
 		p.set_meta("no_talk", true)
 		add_child(p)
@@ -508,6 +511,7 @@ func _build_commuters() -> void:
 		Props.ring(self, 0.035, 0.1, sc + Vector3(-0.45 + (k % 6) * 0.18, 1.28 + (k / 6) * 0.2, 0.05 * (k % 2)), Color("c07838"), Vector3(90, 0, 0))
 	Props.label(self, "SİMİT", sc + Vector3(0, 1.0, 0.36), 36, Color("f4f1ea"), Vector3.ZERO, 0.9)
 	var seller := Person.new({"coat": Color("f0ece4"), "pants": Color("3a3a42"), "hair": Color("2a2a2a"), "mustache": true, "skin": Color("d8a070")})
+	seller.set_meta("gderi_tip", "s2026_erkek")      # G25b: kadro modeli tipi
 	seller.position = sc + Vector3(0.9, 0, -0.3)
 	seller.set_meta("no_talk", true)
 	add_child(seller)

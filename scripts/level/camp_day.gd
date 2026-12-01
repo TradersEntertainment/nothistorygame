@@ -451,6 +451,7 @@ func _build_calligrapher() -> void:
 	for k in 3:
 		Props.cyl(self, 0.04, 0.4, p + Vector3(-0.8, 0.05 + k * 0.08, 0.3), Color("efe6cf"), Vector3(0, 0, 90), 6)
 	var h := Person.new({"coat": Color("3a4a6a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "robe": Color("3a4a6a"), "hair": Color("5a5a5a")})
+	h.set_meta("gderi_tip", "osm_ulema")      # G25b: kadro modeli tipi
 	h.position = p
 	add_child(h)
 	h.set_activity("write")
@@ -770,6 +771,7 @@ func _build_mess() -> void:
 	for k in 3:
 		var a := k * TAU / 3.0 + 0.5
 		var s := Person.new({"coat": coats[k], "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": k == 1})
+		s.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
 		s.position = m + Vector3(cos(a), 0, sin(a)) * 1.25
 		s.rotation.y = atan2(-cos(a), -sin(a))
 		add_child(s)
@@ -807,6 +809,7 @@ func _build_archery() -> void:
 	for i in 5:
 		Props.cyl(self, 0.01, 0.5, a + Vector3(-2.66 + i * 0.03, 0.8, 2.6), Color("c8a868"), Vector3(0, 0, -8 + i * 4), 4)
 	var archer := Person.new({"coat": Color("8a2b22"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true})
+	archer.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
 	archer.position = a + Vector3(-1.2, 0, 2.6)
 	archer.rotation.y = PI
 	add_child(archer)

@@ -748,6 +748,7 @@ static func _people(root: Node3D) -> void:
 	]
 	for s in specs:
 		var person := Person.new(s[2])
+		person.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		person.position = s[0]
 		person.rotation.y = s[1]
 		person.set_meta("no_unclip", true)

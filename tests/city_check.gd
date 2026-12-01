@@ -197,8 +197,10 @@ func _chapter_v2(ch: String, yk: IstHayatYakin) -> void:
 			_fail("%s v2 @(%.0f, %.0f): sivil az (%d)" % [ch, at_l.x, at_l.z, civ])
 		if bad > 0:
 			_fail("%s v2 @(%.0f, %.0f): %d karakter yanlış yerde" % [ch, at_l.x, at_l.z, bad])
-		if i == 0:
-			# Ek iki nokta: ilk noktadan 40-85 m ötede sokakta yürüyen kişilerin yerleri, birbirinden 30 m ayrı
+		if pts.size() < 3:
+			# Ek iki nokta: bu noktadan 40-85 m ötede sokakta yürüyen kişilerin yerleri, öbür noktalardan 30 m ayrı.
+			# 0.99.135: yalnız ilk noktada bakılıyordu; o anda erimde tek yürüyen varsa (31o, tam135) ölçüm iki noktada
+			# kalıp "açık nokta yok" diye düşüyordu. Eksik kalırsa sonraki noktadan da aranır (ölçüt aynı: 3 nokta).
 			for ag in yk.active_list():
 				if pts.size() >= 3:
 					break
@@ -208,7 +210,11 @@ func _chapter_v2(ch: String, yk: IstHayatYakin) -> void:
 				if d0 < 40.0 or d0 > 85.0:
 					continue
 				var wp: Vector3 = g * (ag.pos + Vector3(0, 0.05, 0))
-				if pts.size() == 2 and wp.distance_to(pts[1]) < 30.0:
+				var yakin := false
+				for p: Vector3 in pts:
+					if wp.distance_to(p) < 30.0:
+						yakin = true
+				if yakin:
 					continue
 				pts.append(wp)
 		i += 1

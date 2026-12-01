@@ -115,6 +115,7 @@ func _ready() -> void:
 	add_to_group("sight_dodgers")       # konuşanın önünden çekilir (dodge)
 	body.set_meta("no_chat", true)
 	body.set_meta("no_yield", true)
+	if not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", "osm_asker" if String(get_meta("blade")) == "kilij" else "biz_asker")   # G27 KARAR 8: kadro modeli tarafı
 	# Yerleştirildikten sonra zemine otur (StoryDuel konumu oyuncunun yüksekliğinden verir: moloz, set, basamak)
 	(func(): global_position.y = _ground_y()).call_deferred()
 	# Kılıç sağ ön kola, kalkan sol ön kola
@@ -126,12 +127,15 @@ func _ready() -> void:
 		er.add_child(mount)
 		sword = Blades.kilij(mount) if String(get_meta("blade")) == "kilij" else Blades.spathion(mount)
 		sword.scale = Vector3.ONE * 1.25
+		mount.set_meta("esya_tur", "sword" if String(get_meta("blade")) == "kilij" else "spathion")   # G27 kavrama
+		mount.set_meta("esya_kok", sword)
 	var el: Node3D = body.rig.elbow_l if body.rig else null
 	if el and bool(get_meta("with_shield")):
 		# Bağlama düğümünü Rig her karede önkolun dış yüzüne oturtur (el kalkanın arkasında kalır)
 		var sm := Node3D.new()
 		el.add_child(sm)
 		shield = Blades.shield(sm, Color("7a2a24"))
+		sm.set_meta("esya_kok", shield)      # G27 kavrama: model kalkan düşen kalkanla gider
 		_shield_mount = shield
 		body.rig.arm_shield = sm
 	if body.rig:

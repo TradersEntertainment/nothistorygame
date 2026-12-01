@@ -36,6 +36,7 @@ func setup(p_pile: Vector3, p_drops: Array[Vector3], n: int, seed := 0) -> void:
 		var p := Person.new({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("b3262d"), Color("7a6a58"), Color("5a6a48"), Color("a08050")][(i + seed) % 6],
 			"pants": Color("e8e0d0"), "hat": ["azap", "bork", "turban", "none", "azap", "turban"][(i * 5 + seed) % 6],
 			"mustache": true, "beard": i % 3 == 1, "skin": Color("d9a07a")})
+		p.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		add_child(p)
 		var d: Vector3 = drops[i % drops.size()]

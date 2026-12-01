@@ -352,6 +352,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 	match kind:
 		"spear":
 			var sp := Node3D.new()
+			sp.set_meta("esya_tur", "spear")
 			sp.name = "Spear"        # sahne betiği (8y nöbetçisi) işe girişirken yere diker
 			_elbow_r.add_child(sp)
 			sp.position = Vector3(0, -0.28, 0.06)
@@ -360,6 +361,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			Props.cyl(sp, 0.05, 0.28, Vector3(0, 2.4, 0), Color("c8ccd4"), Vector3.ZERO, 5, 0.0)
 		"sword":
 			var sw := Node3D.new()
+			sw.set_meta("esya_tur", "sword")
 			_elbow_r.add_child(sw)
 			sw.position = Vector3(0, -0.28, 0.02)
 			sw.rotation_degrees = Vector3(60, 0, 0)
@@ -378,6 +380,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			equip("shield", shield_color)
 		"bow":
 			var b := Node3D.new()
+			b.set_meta("esya_tur", "bow")
 			_elbow_l.add_child(b)
 			b.position = Vector3(0, -0.28, 0.08)
 			Blades.bow_parts(b)
@@ -395,6 +398,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			# Meşale: sağ elde sap, ucunda zifte batırılmış bez sargı (alev ayrı çizilir: TorchTip noktasında)
 			var tc := Node3D.new()
 			tc.name = "Torch"
+			tc.set_meta("esya_tur", "torch")
 			_elbow_r.add_child(tc)
 			tc.position = Vector3(0, -0.28, 0.06)
 			Props.cyl(tc, 0.026, 0.95, Vector3(0, 0.33, 0), Color("5a3e26"), Vector3.ZERO, 5)
@@ -405,6 +409,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			tip.position = Vector3(0, 0.85, 0)
 		"axe":
 			var ax := Node3D.new()
+			ax.set_meta("esya_tur", "axe")
 			_elbow_r.add_child(ax)
 			ax.position = Vector3(0, -0.28, 0.04)
 			Props.cyl(ax, 0.025, 0.9, Vector3(0, 0.3, 0), Color("6a4a2c"), Vector3.ZERO, 5)

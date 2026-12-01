@@ -12,6 +12,7 @@ const ARMS := ["spear", "bow", "spear_shield", "spear", "bow", ""]
 static func man(parent: Node3D, pos: Vector3, yaw: float, i: int, arm := "spear", act := "") -> Person:
 	var d := Person.new({"coat": COATS[i % COATS.size()], "pants": [Color("3a2a22"), Color("2a2a30"), Color("4a3a2a")][i % 3],
 		"hat": "helm", "beard": i % 3 != 1, "mustache": i % 2 == 0, "n": i})
+	d.set_meta("gderi_tip", "biz_okcu" if arm == "bow" else "biz_asker")      # G25b: kadro modeli tipi
 	d.set_meta("no_talk", true)
 	d.set_meta("garrison", true)
 	d.position = pos

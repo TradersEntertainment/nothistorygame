@@ -113,6 +113,7 @@ func _build() -> void:
 	for spec in [Vector3(-0.55 - 0.42, 0, -1.8), Vector3(0.55 - 0.42, 0, -1.8), Vector3(0.55 - 0.42, 0, 1.8)]:
 		var b := Person.new({"coat": Color("2a2226"), "pants": Color("2a2226"), "robe": Color("2a2226"), "beard": true,
 			"hair": Color("3a3030"), "hat": "none"})
+		b.set_meta("gderi_tip", "biz_kesis")      # G25b: kadro modeli tipi
 		b.position = spec
 		b.set_meta("no_yield", true)
 		b.set_meta("shoulder_load", true)
@@ -139,6 +140,7 @@ func _build() -> void:
 		var priest: bool = c[0] == "censer"
 		var p := Person.new({"coat": c[2], "pants": Color("2a2226"), "robe": c[2], "beard": true,
 			"hair": Color("3a3030").lerp(Color("8a8680"), rng.randf() * 0.6), "hat": "priest" if priest else ("none" if c[0] == "cross" else "hood")})
+		p.set_meta("gderi_tip", "biz_papaz" if priest else "biz_kesis")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.set_meta("no_yield", true)
 		p.set_meta("slot", c[1])
@@ -154,6 +156,7 @@ func _build() -> void:
 		var p := Person.new({"coat": t, "pants": Color("3a3028"), "robe": t.darkened(0.12), "skirt": woman,
 			"hat": "scarf" if woman else ("hood" if i % 2 == 0 else "none"), "scarf": Color("5a4a3a").lerp(Color("8a6a5a"), (i % 4) / 3.0),
 			"hair": Color("3a2a1e"), "mustache": i % 4 == 1, "beard": i % 5 == 2})
+		p.set_meta("gderi_tip", "biz_kadin" if woman else "biz_erkek")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.set_meta("no_yield", true)      # yerini _place_litter verir
 		var row := i / 4

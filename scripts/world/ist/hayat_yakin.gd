@@ -447,7 +447,7 @@ func _ensure_body(ag: Agent) -> bool:
 	var tw := MeshInstance3D.new()
 	tw.name = "Ikiz%d" % ag.idx
 	tw.mesh = IstHayatGovde.twin_mesh(ag.prol, ag.idx, gece)
-	tw.material_override = Crowd.material()
+	tw.material_override = Crowd.mat_for(tw.mesh)
 	tw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tw.visible = false
 	add_child(tw)

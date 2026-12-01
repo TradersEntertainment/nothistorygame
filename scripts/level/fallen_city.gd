@@ -384,6 +384,7 @@ func _people() -> void:
 	for i in (0 if quiet else 4):
 		var p := Person.new({"coat": [Color("b3262d"), Color("2f5fa8"), Color("6a4a3a"), Color("3a6b3a")][i], "pants": Color("e8e0d0"),
 			"hat": "bork" if i % 2 == 0 else "turban", "mustache": true, "beard": i == 3, "skin": Color("d9a07a"), "n": 5290 + i})
+		p.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
 		p.set_meta("walker", true)
 		p.position = doors[i * 2]
@@ -409,6 +410,7 @@ func _people() -> void:
 	for i in 3:
 		var c := Person.new({"coat": [Color("6a5040"), Color("7a8a5a"), Color("5a6a7a")][i], "pants": Color("3a3028"), "skirt": i != 1,
 			"hair": Color("3a2a1e"), "hat": "bun" if i == 0 else "none", "n": 5310 + i})
+		c.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		c.set_meta("no_talk", true)
 		c.position = Vector3(3.9, 0, -45.0 - i * 0.9)
 		c.rotation.y = -PI * 0.5

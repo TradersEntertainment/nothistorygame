@@ -1164,6 +1164,7 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 			w.space_owner = level
 			var look: Dictionary = looks[rng.randi() % looks.size()]
 			var pr := Person.new(look)
+			pr.set_meta("gderi_tip", {"byz": "biz_sivil", "camp": "osm_asker", "galata": "latin_sivil"}.get(str(cfg.get("style", "")), ""))      # G25b: kadro modeli tipi
 			pr.position = start - o
 			pr.set_meta("walker", true)
 			level.add_child(pr)

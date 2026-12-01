@@ -143,7 +143,7 @@ func _ready() -> void:
 func _kivirma_hazirla(yan: String) -> void:
 	var el := _kemik(yan + "Hand")
 	var g := func(i: int) -> Transform3D: return _sk.get_bone_global_rest(i)
-	var parmak_yon: Vector3 = ((g.call(_kemik(yan + "HandMiddle1")) as Transform3D).origin - (g.call(el) as Transform3D).origin).normalized()
+	var parmak_yon: Vector3 = ((g.call(_kemik(yan + "HandMiddle4")) as Transform3D).origin - (g.call(_kemik(yan + "HandMiddle1")) as Transform3D).origin).normalized()   # parmak zincirinden: v1 bileği yen içinde kalabilir
 	var bogum: Vector3 = ((g.call(_kemik(yan + "HandPinky1")) as Transform3D).origin - (g.call(_kemik(yan + "HandIndex1")) as Transform3D).origin).normalized()
 	_avuc_n = parmak_yon.cross(bogum).normalized()
 	if _avuc_n.y > 0.0:

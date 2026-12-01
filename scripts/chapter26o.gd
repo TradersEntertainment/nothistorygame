@@ -378,6 +378,7 @@ func _kadri_water() -> void:
 	kadri.look_target = player
 	var boy := Person.new({"coat": Color("e8e2d4"), "pants": Color("6a5a48"), "hat": "none", "apron": Color("d8d0c0"),
 		"hair": Color("3a2a1e"), "n": 172})
+	boy.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 	boy.set_meta("no_talk", true)
 	boy.position = (SQUADS[0] as Vector3) + Vector3(0, 0, 1.6)
 	boy.rotation.y = PI

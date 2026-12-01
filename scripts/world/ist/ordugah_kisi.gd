@@ -41,6 +41,12 @@ const TIP := {
 	"sohbet": [BEJ, "turban", "", ""],               # ORDUGÂH-5: ocak başında ayakta konuşan (silahsız)
 }
 
+## G25b: tipin kadro modeli (yakın katman; Crowd.ottoman/civilian): işçi işleri Osmanlı işçisi, at tımarı deveci;
+## "-" modelsiz (kâtip, esir, çerçi: model yok, rapordaki "model iste" listesinde). Yoksa başlıktan (Crowd._model_sec).
+const GMODEL := {"asci": "osmanli_isci", "kazma": "osmanli_isci", "saka": "osmanli_isci", "tokmak": "osmanli_isci",
+	"balta": "osmanli_isci", "namaz": "osmanli_isci", "seyis": "deveci", "sipahi": "sipahi", "katip": "-", "esir": "-",
+	"tuccar": "-"}
+
 ## Hafif figürde başlık rengi
 const BASLIK := {"bork": Color("eee8d6"), "azap": Color("a8281f"), "turban": Color("e6dcc2"), "none": Color("3a2a1e")}
 
@@ -67,8 +73,8 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
 			pts.append(k[0])
 		for t: String in groups:
 			var sp: Array = TIP.get(t, TIP["azap"])
-			var m: ArrayMesh = Crowd.civilian(sp[0], sp[1], sp[3]) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3])
-			var mi := Scenery.scatter(host, m, groups[t], [], Crowd.material())
+			var m: ArrayMesh = Crowd.civilian(sp[0], sp[1], sp[3]) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+			var mi := Scenery.scatter(host, m, groups[t], [], Crowd.mat_for(m))
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)
@@ -183,8 +189,8 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) 
 			(fg[fk][2] as Array).append(BASLIK.get(sp[1], BASLIK["azap"]))
 		for t: String in groups:
 			var sp2: Array = TIP.get(t, TIP["azap"])
-			var m: ArrayMesh = Crowd.civilian(sp2[0], sp2[1], sp2[3]) if sp2.size() > 4 else Crowd.ottoman(sp2[0], sp2[1], sp2[2], sp2[3])
-			var mi := Scenery.scatter(node, m, groups[t], [], Crowd.material())
+			var m: ArrayMesh = Crowd.civilian(sp2[0], sp2[1], sp2[3]) if sp2.size() > 4 else Crowd.ottoman(sp2[0], sp2[1], sp2[2], sp2[3], str(GMODEL.get(t, "")))
+			var mi := Scenery.scatter(node, m, groups[t], [], Crowd.mat_for(m))
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)

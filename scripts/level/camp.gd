@@ -231,6 +231,7 @@ func _build_camp() -> void:
 				continue
 			if k == 1:
 				var ps := Person.new({"coat": coat, "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": i % 2 == 1})
+				ps.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
 				ps.position = p + Vector3(cos(a), 0, sin(a)) * 1.3
 				ps.rotation.y = yaw
 				add_child(ps)

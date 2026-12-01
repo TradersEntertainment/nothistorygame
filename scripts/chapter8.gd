@@ -276,6 +276,7 @@ func _spawn_agents() -> void:
 	for k in 2:
 		var a := Person.new({"coat": Color("6a6e76"), "pants": Color("4a4e56"), "hat": "fedora", "glasses": k == 0,
 			"mustache": k == 1, "hair": Color("2a2a2e"), "skin": Color("e8b894") if k == 0 else Color("c89070")})
+		a.set_meta("gderi_tip", "buro_ajan")      # G25b: kadro modeli tipi
 		a.position = Vector3(-0.4 + k * 0.8, 0, 1.2)
 		a.set_meta("speaker", names[k])
 		a.set_meta("no_talk", true)      # hikâye ajanı: "E · Konuş: yoldan geçen" alanı açılmasın (SideEvents)
