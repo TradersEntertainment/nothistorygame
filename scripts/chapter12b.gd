@@ -179,6 +179,7 @@ func _build_wall_walk() -> void:
 		"hair": Color("5a4a3a"), "hat": "skiadion", "skin": Color("e0b894")})
 	sphrantzes.position = SPH_AT
 	sphrantzes.set_meta("no_talk", true)
+	sphrantzes.set_meta("gderi_model", "sfrancis")     # GDeri açıksa kendi modeli (skiadion, koyu mavi cüppe)
 	add_child(sphrantzes)
 	sphrantzes.face_toward(EMP_AT)
 	var arm: Node3D = sphrantzes.rig.arm_r if sphrantzes.rig else null
@@ -227,6 +228,7 @@ func _build_wall_walk_yeni() -> void:
 		"hair": Color("5a4a3a"), "hat": "skiadion", "skin": Color("e0b894")})
 	sphrantzes.position = SPH_AT
 	sphrantzes.set_meta("no_talk", true)
+	sphrantzes.set_meta("gderi_model", "sfrancis")     # GDeri açıksa kendi modeli (skiadion, koyu mavi cüppe)
 	add_child(sphrantzes)
 	sphrantzes.face_toward(EMP_AT)
 	var arm: Node3D = sphrantzes.rig.arm_r if sphrantzes.rig else null

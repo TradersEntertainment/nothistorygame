@@ -26,16 +26,18 @@ const SPK_AD := {
 	"SPK_MARCOPOLO": "marcopolo", "SPK_GALILEO": "galileo", "SPK_CURIE": "curie", "SPK_MOZART": "mozart",
 	"SPK_NASREDDIN": "nasreddin", "SPK_SHAKESPEARE": "shakespeare", "SPK_TESLA": "tesla", "SPK_EDISON": "edison",
 	"SPK_NEWTON": "newton", "SPK_SOCRATES": "sokrates", "SPK_DIOGENES": "diyojen", "SPK_EVLIYA": "evliya",
-	# Kukuletalı adam (Çandarlı kılık değiştirmiş): Halil modeli kocaman sarıklı, kılıkla çelişir (model iste)
-	"SPK_CANDARLI": "",
+	# Kukuletalı adam (Çandarlı kılık değiştirmiş): kendi modeli (kukuletali; Halil modeli kocaman sarıklı, kılıkla çelişirdi)
+	"SPK_CANDARLI": "kukuletali",
+	# 0.99.135: "bekleniyor" adlıların modelleri pakette (yeniden çizilenler + yeni dalga)
+	"SPK_FATIH": "fatih", "SPK_HASAN": "hasan", "SPK_HUSEYIN": "huseyin", "SPK_NIKO": "niko", "SPK_KADRI": "kadri",
+	"SPK_GAGARIN": "gagarin", "SPK_SINAN": "mimarsinan", "SPK_VLAD": "vlad", "SPK_GURANI": "gurani", "SPK_CAVUS": "cavus",
+	"SPK_DRIVER": "servis_soforu", "SPK_HUNGARIAN": "macar_elci", "SPK_ENVOY": "vezir",
 }
 ## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
 ## "model iste" listesinde; "bilerek": hiç olmayacak.
 const SPK_NEDEN := {
-	"SPK_FATIH": "bekleniyor", "SPK_HIKMET": "bekleniyor", "SPK_HASAN": "bekleniyor", "SPK_HUSEYIN": "bekleniyor",
-	"SPK_NIKO": "bekleniyor", "SPK_KADRI": "bekleniyor", "SPK_GAGARIN": "bekleniyor", "SPK_SINAN": "bekleniyor",
-	"SPK_VLAD": "bekleniyor", "SPK_GURANI": "bekleniyor", "SPK_CAVUS": "bekleniyor", "SPK_DRIVER": "bekleniyor",
-	"SPK_HITLER": "bilerek", "SPK_CANDARLI": "iste",
+	"SPK_HIKMET": "bekleniyor",
+	"SPK_HITLER": "bilerek",
 }
 ## Adı olan ama kendi modeli olmayan yan kişiler: giysisi bir genel tipe birebir uyuyorsa o tip (karelerle seçildi).
 ## Uymayanlar SPK_NEDEN'de "iste" (Latin kaptanlar, kalpaklılar, Büro memurları, 1977 esnafı).
@@ -69,8 +71,8 @@ const TIP := {
 	"osm_yeniceri": ["asker_yeniceri"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
 	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
 	# Model yok: rapordaki "model iste" listesi
-	"osm_vezir": [], "osm_ulema": [], "osm_esnaf": [], "osm_cocuk": [], "osm_kalpak": [], "biz_saray": [],
-	"latin_kaptan": [], "kukuletali": [], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
+	"osm_vezir": ["vezir"], "osm_ulema": [], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": [], "osm_kalpak": [], "biz_saray": [],
+	"latin_kaptan": [], "kukuletali": ["kukuletali"], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
 	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [], "latin_halk": [], "osm_esir": [], "hikmet_genc": [],
 	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
 	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
@@ -90,12 +92,12 @@ const YUZ := {
 	# Tolga modeli 1453 kılığıdır (fes + redingot): yalnız fesli, pijamasız, koyu ceketli Tolga
 	"tolga": ["tolga", ["fez"]],
 	# Model sahibinin isteğiyle yeniden çiziliyor: eski bebek
-	"fatih": ["", []], "kadri": ["", []], "niko": ["", []],
+	"fatih": ["fatih", []], "kadri": ["kadri", []], "niko": ["niko", []],
 }
 ## Genel tipler: başlık → aday modeller (kişinin tohumuyla deterministik seçim). Yalnız 1453 askerî/din başlıkları:
 ## başlıksız ya da sarıklı sivil hangi dönemden/taraftan olduğu kişinin kendisinden okunamadığı için tip metası ister.
 const SOLDIER_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap"], "turban": ["azap"], "helmet": ["sipahi"], "helm": ["biz_mizrakci"],
+	"bork": ["asker_yeniceri"], "azap": ["azap"], "turban": ["osm_sarikli_er", "azap"], "helmet": ["sipahi"], "helm": ["biz_mizrakci"],
 }
 const PERSON_SAPKA := {
 	"bork": ["asker_yeniceri"], "azap": ["azap"], "helmet": ["sipahi"], "cicak": ["sipahi"],

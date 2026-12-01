@@ -125,9 +125,9 @@ var _kilit_ek: Array = [Vector3.ZERO, Vector3.ZERO]
 
 static func acik() -> bool:
 	if _etkin < 0:
-		# Varsayılan KAPALI (sahibinin kararı, 1 Aralık: "hepsi bitince açılsın"): adlıların bir kısmı ve figüranlar henüz
-		# eski bebekte, aynı karede iki üslup olmasın. Açmak için GDERI=1 ya da --gderi=1 (G25b son adımı varsayılanı açar).
-		_etkin = 0
+		# Komut satırı (--gderi=0/1) ve ortam (GDERI=0/1) önce gelir (testler bunlarla koşar); yoksa oyuncunun ayarı
+		# (Ayarlar → Yeni karakter modelleri, varsayılan kapalı; sahibinin kararı 1 Aralık: "hepsi bitince açılsın").
+		_etkin = 2
 		if OS.get_environment("GDERI") == "1":
 			_etkin = 1
 		if OS.get_environment("GDERI") == "0":
@@ -137,6 +137,8 @@ static func acik() -> bool:
 				_etkin = 0
 			elif a == "--gderi=1":
 				_etkin = 1
+	if _etkin == 2:
+		return bool(GameState.settings.get("gderi", false))
 	return _etkin == 1
 
 

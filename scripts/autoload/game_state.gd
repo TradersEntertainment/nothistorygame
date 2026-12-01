@@ -88,7 +88,9 @@ var settings := {"master": 1.0, "music": 0.8, "sfx": 0.9, "voice": 1.0, "mouse":
 	# Oyun testi (isteğe bağlı): bölüm sonu anketi ve yerel oturum günlüğü (user://playtest; ağa bir şey gitmez)
 	"playtest": false,
 	# Ana menüde yeni sürüm denetimi (Guncelleyici; yalnız sürüm bildirimi okunur, kullanıcı verisi gitmez)
-	"guncelleme_denetle": true}
+	"guncelleme_denetle": true,
+	# Yeni 3B karakter modelleri (GDeri; deneme): varsayılan kapalı, bölüm yeniden yüklenince geçerli. --gderi=0/1 ya da GDERI ortamı ezer
+	"gderi": false}
 signal settings_changed
 ## Tuşları yeniden atanabilen eylemler (ayarlar sayfasındaki sırayla).
 const REBINDABLE := ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "interact", "use_item",
