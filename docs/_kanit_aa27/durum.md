@@ -40,6 +40,9 @@
    - Büro: konukların A-pozu (bebeğin kol dinlenme açıklığı aktarımda geri alınır); simge eşyalar avuç içinde,
      parmaklar kapalı; sipahinin elindeki ikinci kalkan kaldırıldı.
    - Testler (ara): el_esya olcum=136 hata=0; ayak_kayma hata=0.
+   - Çömelme/eğilme (test koşusunda KAVRAMAAUDIT is=crouch, bölüm 20/26): `_zemin_tut` modeli kol IK'sından sonra
+     kaldırınca el 11–18 cm kabzanın üstünde kalıyordu; kalkıştan sonra eşya tutan kol yeniden çözülür (`_kol_yeniden`).
+     Ölçüm: el–hedef 0,000 m, avuç 0, uç ≤ 0,4 cm. Kareler `kare/faz0/kavrama/kavrama_*_{crouch,lean_down}_sonra.jpg`.
 
 ## Faz A (sürüyor; kod tamam, test koşusu bekleniyor)
 - Parmaklar: rahat el (`_kur`'da bir kez), kavrama pozu tutuş değişince bir kez; parmak/avuç kemikleri `_yazilan` dışında.
