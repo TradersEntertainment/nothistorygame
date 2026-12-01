@@ -13,6 +13,9 @@ const FUR := Color("5a4030")
 
 
 static func dress(id: String, p: Person) -> void:
+	# G25b: kadro modeli giyecekse kostüm modelin üstünde kalırdı (modelin kendi giysisi var)
+	if preload("res://scripts/npc/g_deri.gd").giyecek_mi(p):
+		return
 	match id:
 		"nap":
 			_napoleon(p)

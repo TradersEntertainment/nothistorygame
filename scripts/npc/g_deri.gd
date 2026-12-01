@@ -101,6 +101,8 @@ var _kare := 0
 var _faz := 0
 var _acc := 0.0
 var _guncel := true
+var _ton := 0           # figüran ton çeşidi (Esleme.TONLAR; 0 nötr)
+var _zorla := false     # poz_aktar: görünürlük/seyreltme atlanır
 var _imza := 0.0
 var _son_imza := -1e9
 var _ilk_yazim := true
@@ -142,7 +144,7 @@ static func acik() -> bool:
 static func giydir(n: Node3D, r: Rig) -> void:
 	if not acik() or kapali > 0 or r == null or r.body == null:
 		return
-	if n.has_meta("portrait_double") or n.has_meta("gderi_yok"):
+	if (n.has_meta("portrait_double") and not n.has_meta("gderi_portre")) or n.has_meta("gderi_yok"):
 		return
 	var g = (load("res://scripts/npc/g_deri.gd") as GDScript).new()
 	g.name = "GDeri"
@@ -150,6 +152,40 @@ static func giydir(n: Node3D, r: Rig) -> void:
 	g.rig = r
 	g._gizli = n.find_children("*", "MeshInstance3D", true, false)
 	n.add_child(g)
+
+
+## G25b: kurulumu hemen yap (ilk _process'i beklemeden). Kalabalık pişirme ve portre ikizi için: kişi ağaçta olmalı,
+## görünür olması gerekmez. Model giydiyse GDeri düğümü, yoksa null.
+static func hemen(n: Node3D) -> Node3D:
+	var g = n.get_node_or_null("GDeri")
+	if g == null:
+		return null
+	if not g._hazir:
+		g._kur()
+	return g if is_instance_valid(g) and g.model != null and not g.is_queued_for_deletion() else null
+
+
+## G25b: kişi kurulmadan önce model giyecek mi (kostüm/eşya kararı: fig_costume.gd). Meta add_child'dan önce konmalı.
+static func giyecek_mi(n: Node3D) -> bool:
+	if not acik() or kapali > 0 or n.has_meta("gderi_yok") or (n.has_meta("portrait_double") and not n.has_meta("gderi_portre")):
+		return false
+	return str(Esleme.coz(n)[0]) != ""
+
+
+## G25b pişirme girişi: Rig pivotlarını kemiklere görünürlüğe ve seyreltmeye bakmadan aktarır, iskeleti hemen günceller
+## (kişi görünmez kurulur: _son() görünmeyende döner)
+func poz_aktar() -> void:
+	if model == null:
+		return
+	_guncel = true
+	_seyrek = 1
+	_w2 = 1.0
+	_ilk_yazim = true
+	_rest_yazildi = false
+	_zorla = true
+	_son()
+	_zorla = false
+	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
 
 func _process(delta: float) -> void:
@@ -310,12 +346,10 @@ func _kur() -> void:
 	var c := Esleme.coz(kisi)
 	ad = str(c[0])
 	if ad == "":
-		var anahtar := "%s|%s" % [kisi.get_class(), c[1]]
-		if not _uyarildi.has(anahtar):
-			_uyarildi[anahtar] = true
-			print("GDERI yok %s face=%s hat=%s (%s)" % [kisi.get_class(), str(kisi.get("face_id")), str(kisi.get("hat")), c[1]])
+		_yok_satiri(kisi, str(c[1]))
 		queue_free()
 		return
+	_ton = Esleme.ton(Esleme.tohum(kisi)) if bool(c[2]) else 0
 	var ps: PackedScene = _sahne.get(ad)
 	if ps == null:
 		ps = load("res://assets/models/g/kadro/%s.glb" % ad)
@@ -336,13 +370,22 @@ func _kur() -> void:
 	rig.body.add_child(model)
 	_model_y0 = model.position.y
 	_malzeme()
+	# Kurucunun gizlenen ağlara verdiği görünürlük menzili modele de (Büro konukları: 24 m'den öte çizilmez)
+	var menzil := 0.0
 	for mi in _gizli:
 		if is_instance_valid(mi):
 			(mi as MeshInstance3D).visible = false
+			menzil = maxf(menzil, (mi as MeshInstance3D).visibility_range_end)
+	if menzil > 0.0:
+		for n in model.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).visibility_range_end = menzil
 	# Gizli ağda giysi kumaşı boşa çalışmasın
 	rig.kumas = null
 	rig._kumas_bakti = true
 	_hazirla()
+	var el_yan := str(EL_ESYA.get(str(kisi.get_meta("spk", "")), ""))
+	if el_yan != "":
+		_kok_esyasi_ele(el_yan)
 	# Baş pivotu modelin başına: portre/kamera/denetim baş noktası rig.head'i okur
 	var bas_g := _govde((_grest[_bas_i] as Transform3D).origin)
 	rig.head.position = Vector3(rig.head.position.x, bas_g.y + 0.09 * olcek / 1.8, rig.head.position.z)
@@ -372,6 +415,28 @@ func _kur() -> void:
 	_son()
 
 
+## "GDERI yok" satırı (G25b, K4): eski bebekte kalan kişi; sınıf, düğüm yolu, konuşan, tip, sahne ve neden. Aynı
+## sahnede aynı nedenle aynı adlı (sayı ekleri atılmış) kişiler bir kez yazılır.
+static func _yok_satiri(n: Node3D, neden: String) -> void:
+	var sinif := str(n.get_script().get_global_name()) if n.get_script() else n.get_class()
+	var tree := n.get_tree()
+	var sahne := ""
+	if tree and tree.current_scene:
+		sahne = tree.current_scene.scene_file_path.get_file()
+		if tree.current_scene.get_script():
+			sahne += "/" + str(tree.current_scene.get_script().resource_path.get_file())
+	var bolum := str(GameState.current_chapter)
+	var ad_kok := String(n.name).rstrip("0123456789").trim_suffix("@").replace("@", "")
+	var anahtar := "%s|%s|%s|%s|%s" % [sinif, neden, sahne, bolum, ad_kok]
+	if _uyarildi.has(anahtar):
+		return
+	_uyarildi[anahtar] = true
+	var yol := str(n.get_path()) if n.is_inside_tree() else String(n.name)
+	print("GDERI yok %s yol=%s spk=%s tip=%s face=%s hat=%s bolum=%s sahne=%s (%s)" % [sinif, yol,
+		str(n.get_meta("spk", "")), str(n.get_meta("gderi_tip", "")), str(n.get("face_id")), str(n.get("hat")), bolum,
+		sahne, neden])
+
+
 static func _tum() -> void:
 	var t0 := Time.get_ticks_usec()
 	for g in _hepsi:
@@ -382,6 +447,52 @@ static func _tum() -> void:
 	_son_say += 1
 
 
+## G25b: kurucunun kişinin KÖKÜNE taktığı elde tutulan eşya (Büro: rehberin bayrak sopası, arkeoloğun fırçası; bebeğin
+## eli o noktada durur, modelin eli durmaz): modelin el kemiğine taşınır. Sapın el kemiğine en yakın noktası avuca gelir.
+const EL_ESYA := {"SPK_GUIDE": "r", "SPK_ARCHAEOLOGIST": "r"}
+
+func _kok_esyasi_ele(yan: String) -> void:
+	var parcalar: Array = []
+	for c in kisi.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).visible and not _gizli.has(c):
+			parcalar.append(c)
+	if parcalar.is_empty():
+		return
+	var el_i := -1
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == yan:
+			el_i = z["kem"][2]
+	if el_i < 0:
+		return
+	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	var el_g := skel.global_transform * skel.get_bone_global_pose(el_i).origin
+	# Sap: en uzun parça; avuç noktası sapın eksenine en yakın nokta
+	var sap: MeshInstance3D = parcalar[0]
+	for c: MeshInstance3D in parcalar:
+		if c.get_aabb().get_longest_axis_size() > sap.get_aabb().get_longest_axis_size():
+			sap = c
+	var ab := sap.get_aabb()
+	var ek := ab.get_longest_axis_index()
+	var u := Vector3.ZERO
+	u[ek] = ab.size[ek] * 0.5
+	var o := ab.get_center()
+	var a := sap.global_transform * (o - u)
+	var b := sap.global_transform * (o + u)
+	var tut := Geometry3D.get_closest_point_to_segment(el_g, a, b)
+	var kay := el_g - tut
+	var ba := BoneAttachment3D.new()
+	ba.name = "GDeriEl"
+	skel.add_child(ba)
+	ba.bone_idx = el_i
+	ba.global_transform = skel.global_transform * skel.get_bone_global_pose(el_i)
+	for c: MeshInstance3D in parcalar:
+		var g := c.global_transform
+		g.origin += kay
+		c.get_parent().remove_child(c)
+		ba.add_child(c)
+		c.global_transform = g
+
+
 ## İskelet uzayındaki nokta → gövde (rig.body) uzayı
 func _govde(p: Vector3) -> Vector3:
 	return rig.body.to_local(skel.to_global(p))
@@ -389,7 +500,7 @@ func _govde(p: Vector3) -> Vector3:
 
 func _malzeme() -> void:
 	var sc := olcek * kisi.scale.x
-	var anahtar := "%s|%d|%s" % [ad, roundi(sc * 20.0), Props.outlines]
+	var anahtar := "%s|%d|%s|%d" % [ad, roundi(sc * 20.0), Props.outlines, _ton]
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.set_meta("birlik_yok", true)
@@ -400,6 +511,8 @@ func _malzeme() -> void:
 			if m == null:
 				var src := mi.get_active_material(i) as BaseMaterial3D
 				var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
+				if _ton > 0:
+					mm.albedo_color = mm.albedo_color * (Esleme.TONLAR[_ton] as Color)
 				mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 				mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
 				mm.roughness = 0.9
@@ -558,7 +671,7 @@ func _olc_anim() -> Array:
 func _son() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
-	if not _guncel or not kisi.is_visible_in_tree():
+	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
 		return
 	if _dis_yazar():
 		_dis_t = 0.3
