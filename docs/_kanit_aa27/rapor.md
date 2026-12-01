@@ -1,6 +1,6 @@
 # G27 raporu: AA karakter — boy/en, parmaklar, kavrama, eşyaların gerçek modeli, dövüş
 
-Dal `wip/aa27` (taban `wip/ist2-birlesik` f08281d9f; `wip/gkadro-paket` 9697ba51 tabanda). Kareler `kare/` altında, tam boy.
+Dal `wip/aa27` (taban `wip/ist2-birlesik` f08281d9f; `wip/gkadro-paket` d56a2754 birleştirildi). Kareler `kare/` altında, tam boy.
 GDeri varsayılanı açılmadı (Ayarlar anahtarı kapalı). Replik, ses, denge ve bölüm akışına dokunulmadı.
 
 ## 1. Hedef tablosu
@@ -19,6 +19,9 @@ GDeri varsayılanı açılmadı (Ayarlar anahtarı kapalı). Replik, ses, denge 
 | Dövüş: düellocular model silahla, düşen silah modeliyle düşer | YAPILDI (arena) | `duelist.gd` meta satırları; `kare/fazb/arena_osm_*` |
 | Kanca, çimdik, düz, kucak tutuşları | KALAN | kova/fener/kandil/mektup/kitap/çuval: bugünkü tutuş |
 | Eklem ağırlık düzeltmesi (büyük açıda deri çökmesi) | ÖLÇÜLMEDİ | kalan |
+| Çömelen/eğilen kişide el kabzada (model zeminden kalkınca kol yeniden çözülür) | YAPILDI | `_kol_yeniden`; `kare/faz0/kavrama/*_{crouch,lean_down}_sonra.jpg` |
+| Paketin gelen modelleri eşlendi (rehber_2187b, sehzade2, azap2, osm_cocuk, ilk dalga 17, Hikmet) | YAPILDI | `g_deri_esleme.gd`; `kare/faz0/paket/*` |
+| Çocuk modeli çocuk boyunda (yetişkinin 0,8'i) | YAPILDI | `COCUK_BOY`; `kare/faz0/paket/paket_yeni_*` |
 
 G25b görsel denetimi (Faz 0) maddeleri: `durum.md` → "Faz 0".
 
@@ -60,15 +63,16 @@ GPU deri maliyeti: başsızda ölçülemedi.
 - Yeniçeri kaftan tonu: kodla yalnız bütün dokuya çarpan verilebiliyor (yüz de değişir); 2–3 doku çeşidi gerekir.
 - Oturan imparatorun pelerininde iç kısım koyu (G25b 7) — kısmen.
 - Kanca/çimdik/düz/kucak tutuşları ve 51 eşyanın tam kalibrasyonu: kalan (bkz. 1).
-- Büro: rehber (rehber_2187b), 12 yaşındaki Mehmed (sehzade2), azap (azap2) pakette yok: bu kişiler eski bebekte.
+- 17'de çocuk Vlad (kalpaklı; `vlad` yetişkin modeli çocuğa giymez): Edirne sahnesi ya hep ya hiç ile eski bebekte.
+- 31o'da azap2 için GDERIAUDIT adayları (kalça/baş; kiriş altında yatan, oturan, düşen azaplar): bilgi satırı, kalan.
 
 ## 6. "Model iste" ve "animasyon iste"
 Model iste:
 - `silah_mizrak`: 2,5–2,7 m, ince (sap çapı ~3 cm), düz, uzun ekseni bir koordinat ekseninde.
 - `esya_kepce`, `esya_testere`: tek parça (sap ve çerçeve kopuk).
 - Yeniçeri kaftanı için 2–3 renk/doku çeşidi (aynı model).
-- Tipi olup modeli olmayanlar (bugün eski bebek): `latin_halk`, `osm_ulema`, `osm_kalpak`, `biz_saray`, `latin_kaptan`,
-  `s1977_erkek/kadin/cocuk`, `s2026_erkek/kadin`, `buro_memur/memure`, `osm_esir`, `hikmet_genc`, `cag_hayaleti`.
-- Bekleniyor (sahibin listesi): `rehber_2187b`, `sehzade2`, `azap2`, `osm_cocuk`, Galata ilk dalga (Bölüm 27 sahnesi
-  "SPK_FISHMONGER" yüzünden tek üslupta eski bebek).
+- Tipi olup modeli olmayanlar (bugün eski bebek): `osm_kalpak`, `s1977_erkek/kadin/cocuk`, `s2026_erkek/kadin`,
+  `buro_memur/memure` (adsız memur figüranı), `osm_esir`, `hikmet_genc`, `cag_hayaleti`; çocuk Vlad (çocuk oranlı).
+- Gelenler eşlendi (d56a2754): `rehber_2187b`, `sehzade2`, `azap2`, `osm_cocuk`, ilk dalga 17 kişi, Hikmet. Tolga'nın
+  kıyafetleri (`tolga_fessiz/pijama/kaftan`) G28'in; eşleme kancası değişmedi.
 Animasyon iste: yok (dövüş Rig/LimbAnim aktarımında; KARAR 6).
