@@ -976,9 +976,9 @@ func _build_otag() -> void:
 			var y := 0.0
 			var dir := Props.cyl(self, 0.05, 4.0, Vector3(side * 2.8, y + 2.0, z), Color("5a4028"), Vector3.ZERO, 5)
 			Props.make_solid(dir)
-			# G26: sancak modeli (direk + çatal uçlu bayrak, yoldan dışa doğru); direk modelin +z ucunda (dört yan karesi),
-			# tutucu direğin yerine gelecek kadar kaydırılır; direğin çarpışması aynı
-			var sm := GModel.koy(self, "sancak", Vector3(side * (2.8 + 0.355 * 3.4), y, z), -90.0 * side, {"uyum": "boy", "boy": 3.4, "on": "-z", "kat": "kumas"})
+			# G26: yol boyunca tuğ modeli (ince direk + at kılı; sancak modelinin 2,4 m'lik bayrağı Bölüm 11'de konuşanı
+			# göz hizasında kapatıyordu: VISAUDIT meshhidden); direğin çarpışması aynı
+			var sm := GModel.koy(self, "ordugah_tug", Vector3(side * 2.8, y, z), 0.0, {"uyum": "boy", "boy": 4.2, "kat": "kumas"})
 			if sm != null:
 				dir.visible = false
 				continue

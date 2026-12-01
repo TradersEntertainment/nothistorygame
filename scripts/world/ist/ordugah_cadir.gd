@@ -687,7 +687,8 @@ static func _gm_tek(host: Node3D, mi: MeshInstance3D, kind: String, xf: Transfor
 	var ayak := Vector2(sx * 2.16, sz * 2.16) if bool(e[2]) else Vector2(sx * 1.06, sz * 1.06)
 	var h := Node3D.new()
 	h.name = "GM_" + kind
-	h.transform = Transform3D(Basis(Vector3.UP, yaw + PI), xf.origin + Vector3(0, 0.04, 0))
+	# taban bugünkü ağın tabanında (çağıran ZEMIN kadar aşağı koyar; GModel tabanı −GOMME): kum oturtması kaymaz
+	h.transform = Transform3D(Basis(Vector3.UP, yaw + PI), xf.origin + Vector3(0, ZEMIN + GModel.GOMME, 0))
 	host.add_child(h)
 	var m := GModel.kur(h, String(e[0]), {"ayak": ayak, "on": String(e[1]), "kat": "kumas", "kabuk": true,
 		"boy": maxf(ayak.x, ayak.y) * 1.1}, lod)
