@@ -42,6 +42,8 @@ const TABLO := {
 	# Bebekte yay (balta, meşale) ön kola koşut iner (kol sapın içinden geçer); modelde dinlenmede üst ucu öne yatar (egim:
 	# eşyanın yerel X çevresinde en az bu kadar, rad; nişanda ArcherLoop 1,45 yazar, dokunulmaz). Görsel; eşya pivotta.
 	"bow": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.018, "sec": "yakin", "egim": 1.0, "boy": 0.92, "gercek": 1.0},
+	# Madenci kazması (Person.equip "pick", sol elde): sap -0,27..0,51, demir baş üstte
+	"pick": {"tur": "guc", "eksen": Vector3.UP, "a": -0.12, "b": 0.12, "r": 0.02, "sec": "yakin", "egim": 0.6, "boy": 0.78, "gercek": 0.8},
 	# Değnek, haç sırığı, alay feneri sırığı (Person.equip)
 	"rod": {"tur": "guc", "eksen": Vector3.UP, "a": -0.1, "b": 0.3, "r": 0.016, "sec": "ideal", "boy": 1.0, "gercek": 1.0},
 	"cross": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 0.9, "r": 0.022, "sec": "ideal", "boy": 2.4, "gercek": 2.2},

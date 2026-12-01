@@ -1352,6 +1352,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# Madenci kazması: sap ve iki uçlu demir baş
 			var pk := Node3D.new()
 			pk.name = "Pick"
+			pk.set_meta("esya_tur", "pick")
 			_elbow_l.add_child(pk)
 			pk.position = Vector3(0, -0.3, 0.06)
 			# Sap elde, baş (demir) gövdeden DIŞARI taşır ve kısa: eskiden 0.9'luk sap omuza/başa uzanıyor, baş boyna giriyordu

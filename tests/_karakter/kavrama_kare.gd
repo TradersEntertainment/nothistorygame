@@ -17,6 +17,11 @@ const TURLER := [
 	["ceneviz_kalkan", "helm", "ceneviz_asker", "sword_shield", "r"],
 	["sipahi_kalkan", "helmet", "", "sword_shield", "r"],
 	["sarikli_mesale", "turban", "", "torch", "r"],
+	# Faz A eksen doğrulaması: kadın, çocuk, işçi (Person; "P:" kişi kurulumu)
+	["kadin_degnek", "P:kadin", "biz_kadin", "rod", "r"],
+	["cocuk_degnek", "P:cocuk", "biz_cocuk", "rod", "r"],
+	["isci_kazma", "P:isci", "osm_isci", "pick", "l"],
+	["papaz_hac", "P:papaz", "biz_papaz", "cross", "r"],
 ]
 
 var _kam: Camera3D
@@ -46,30 +51,41 @@ func _ready() -> void:
 	for t: Array in TURLER:
 		if secili != "" and not t[0] in secili.split(","):
 			continue
-		var s := Soldier.new(Crowd.OTT_COATS[_kisiler.size() % 6] if t[1] in ["bork", "azap", "turban"] else Color("6a4030"), "stand", t[1])
+		var s: Node3D
+		match str(t[1]):
+			"P:kadin":
+				s = Person.new({"coat": Color("6a3a5a"), "robe": Color("6a3a5a"), "skirt": true})
+			"P:cocuk":
+				s = Person.new({"coat": Color("4a6a8a"), "child": true})
+			"P:isci":
+				s = Person.new({"coat": Color("8a6a4a"), "hat": "none"})
+			"P:papaz":
+				s = Person.new({"coat": Color("1a1a1e"), "robe": Color("1a1a1e"), "hat": "kamelaukion", "beard": true})
+			_:
+				s = Soldier.new(Crowd.OTT_COATS[_kisiler.size() % 6] if t[1] in ["bork", "azap", "turban"] else Color("6a4030"), "stand", t[1])
 		if t[2] != "":
 			s.set_meta("gderi_tip", t[2])
 		add_child(s)
 		s.position = Vector3(x, 0, 0)
-		s.equip(t[3])
+		s.call("equip", t[3])
 		_kisiler.append([t, s, Vector3(x, 0, 0)])
 		x += 6.0
 	for i in 6:
 		await get_tree().process_frame
 	if _kip == "dovus":
 		for e: Array in _kisiler:
-			var s: Soldier = e[1]
-			s.rig.lock += 1
+			var s: Node3D = e[1]
+			(s.get("rig") as Rig).lock += 1
 			var an := LimbAnim.new()
 			s.add_child(an)
-			an.bind(s.rig)
+			an.bind(s.get("rig"))
 			an.play("Sword_Idle")
 			e.append(an)
 	for i in 50:
 		await _adim(1.0 / 30.0)
 	for e: Array in _kisiler:
 		var t: Array = e[0]
-		var s: Soldier = e[1]
+		var s: Node3D = e[1]
 		var g := s.get_node_or_null("GDeri")
 		var model := str(g.ad) if g and g.giyili() else "YOK"
 		var olcu := "-"
@@ -95,12 +111,13 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _el(s: Soldier, yan: String) -> Vector3:
+func _el(s: Node3D, yan: String) -> Vector3:
 	var g := s.get_node_or_null("GDeri")
 	if g and g.giyili():
 		var av: Array = g.avuc(yan)
 		return ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
-	var el: Node3D = s.rig.elbow_r if yan == "r" else s.rig.elbow_l
+	var rg: Rig = s.get("rig")
+	var el: Node3D = rg.elbow_r if yan == "r" else rg.elbow_l
 	return el.global_transform * (el.get_meta("hand", Vector3(0, -0.27, 0)) as Vector3)
 
 
@@ -108,7 +125,7 @@ func _el(s: Soldier, yan: String) -> Vector3:
 func _adim(dt: float) -> void:
 	var v := {"yuru": 1.2, "kos": 3.6}.get(_kip, 0.0) as float
 	for e: Array in _kisiler:
-		var s: Soldier = e[1]
+		var s: Node3D = e[1]
 		if v > 0.0:
 			s.position += s.global_basis.z * v * dt
 			if s.position.distance_to(e[2]) > 4.0:
