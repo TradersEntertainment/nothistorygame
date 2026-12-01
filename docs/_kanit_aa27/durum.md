@@ -24,4 +24,19 @@
    - Kalibrasyon tablosu `Kavrama.TABLO` (eşyanın kendi uzayında; oyun boyu ve gerçek boy ayrı sütun).
    - Yay, balta, meşale bebekte ön kola koşut: modelde dinlenmede üst ucu öne yatar (görsel; eşya pivotta).
    - Sipahi (sırtında kendi kalkanı): eldeki bebek kalkanı gizlenir.
-   - Kareler: `kare/faz0/kavrama/*` (8 asker türü × dur/yürü/koş/dövüş; tam boy + el dört açı).
+   - Kareler: `kare/faz0/kavrama/*` (8 asker türü × dur/yürü/koş/dövüş; her sayfada üst sıra önce (G25b, parmaksız),
+     alt sıra sonra; tam boy + el dört açı: üst, dış, ön, arka). Avuç–kabza: 8/8 türde 1,4 cm (avuç yarı kalınlığı).
+3. Öbür G25b maddeleri (bu oturum):
+   - Gerilmiş kol (1): uzama kemik ölçeğiyle değil konumla (kalınlaşmaz), en çok %18.
+   - Baş göçmesi (2): modelde baş eğilmesi 0,55 rad ile sınırlı (bakış dönüşü serbest).
+   - Kürek sapı (2): iki elli aletler (kürek, süpürge, tokmak, kepçe, manivela) iki elde kavranır.
+   - Yere gömülme (3): çökme işlerinde yazım sonrası diz/ayak/kalça zemin denetimi; gömülen model kalkar.
+   - Kalkanın içinden geçen kol (4): el tutamakta, kalkanın arkasında (2,5 cm parmak boşluğu).
+   - T-poz okçu (6): "dead" pozunun dik pişirilmesi (test sahnesi kusuru); kalabalık karesi ölüyü oyundaki gibi yatırır.
+   - Kimlik/dönem (5, 9, 12, 14): rehber, 12 yaşındaki Mehmed, azap için yeni modeller (rehber_2187b, sehzade2, azap2)
+     pakette yok: bu kişiler eski bebekte ("model bekleniyor"); 31o çocuğu osm_cocuk tipi (gelene dek eski).
+   - Bölüm 17 Edirne (9): sahnede modelsiz adlı (Mehmed: sehzade2 bekleniyor) → ya hep ya hiç ile sahne eski bebekte.
+   - Gece (11): gece sahnesinde (güneş enerjisi × aşağı bakış < 0,35 ve ortam < 0,9) model dokusu hafif ışır.
+   - Büro: konukların A-pozu (bebeğin kol dinlenme açıklığı aktarımda geri alınır); simge eşyalar avuç içinde,
+     parmaklar kapalı; sipahinin elindeki ikinci kalkan kaldırıldı.
+   - Testler (ara): el_esya olcum=136 hata=0; ayak_kayma hata=0.
