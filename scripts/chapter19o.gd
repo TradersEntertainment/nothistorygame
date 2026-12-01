@@ -152,6 +152,7 @@ func _kayik(ours: bool) -> Node3D:
 			if not mine:
 				var r := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a")][(rowers.size() + int(z)) % 3],
 					"pants": Color("e8e0d0"), "hat": "bork" if s > 0.0 else "turban", "mustache": true})
+				r.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 				r.set_meta("no_talk", true)
 				r.position = Vector3(s * 0.45, DECK_Y, z)
 				g.add_child(r)
@@ -209,6 +210,7 @@ func _build_ship() -> void:
 	for i in 5:
 		var c := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a"), Color("4a4a5a")][i], "pants": Color("3a3028"),
 			"hat": "turban", "beard": i % 2 == 0, "mustache": true})
+		c.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		c.set_meta("no_talk", true)
 		# Reisin (x 1, z 0.6) devriyeye (-X) bakan hattı boş kalır: sonuncusu kıça geçer
 		c.position = Vector3(-0.8 + (i % 2) * 1.6, BRIG_DECK, -4.2 + i * 1.2 if i < 4 else 2.6)

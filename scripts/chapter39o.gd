@@ -1125,6 +1125,7 @@ func _run_shots() -> void:
 		Vfx.fire(city, Vector3(fh.x - 3.0, 6.6, fh.z - 2.4 + k * 2.4), 1.2)
 	Vfx.fire(city, Vector3(fh.x + 0.4, 0.2, fh.z), 0.8)
 	var man := Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "beard": true, "hair": Color("e0e0d8")})
+	man.set_meta("gderi_tip", "biz_erkek")      # G25b: kadro modeli tipi
 	add_child(man)
 	man.global_position = city.lower_window + Vector3(0.6, -1.4, 0)
 	var rope := Props.cyl(self, 0.02, 1.6, city.lower_window + Vector3(0.5, 0.6, 0), Color("b89a6a"), Vector3.ZERO, 4)

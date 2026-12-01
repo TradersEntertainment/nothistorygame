@@ -288,6 +288,7 @@ func _dolmus_body(c: Node3D) -> void:
 	Props.label(c, "TAKSİM–ŞİŞLİ", Vector3(0.92, 0.95, 0.4), 24, Color("1a1a1e"), Vector3(0, 90, 0), 1.6)
 	# Şoför
 	var d := Person.new({"coat": Color("e8e0d0"), "pants": Color("3a3a42"), "mustache": true, "hair": Color("1a1410"), "skin": Color("d8a070")})
+	d.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
 	d.position = Vector3(0.4, 0.15, 0.1)
 	d.set_meta("no_talk", true)
 	d.set_meta("no_unclip", true)
@@ -559,6 +560,7 @@ func _build_people() -> void:
 	]
 	for e in sitters:
 		var p := Person.new(e[2])
+		p.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
 		p.position = e[0]
 		p.rotation.y = e[1]
 		p.set_meta("no_talk", true)
@@ -580,6 +582,7 @@ func _build_people() -> void:
 	add_child(ferit)
 	ferit.set_activity("sit")
 	clerk = Person.new({"coat": Color("c87a4a"), "pants": Color("6a4a3a"), "skirt": true, "hat": "bun", "glasses": true, "hair": Color("4a2a18"), "skin": Color("ecc0a0")})
+	clerk.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
 	clerk.position = Vector3(12.4, 0, -7.6)
 	clerk.rotation.y = PI / 2.0
 	clerk.set_meta("no_unclip", true)
@@ -596,6 +599,7 @@ func _build_people() -> void:
 	]
 	for i in walkers.size():
 		var w := Person.new(walkers[i][1])
+		w.set_meta("gderi_tip", "s1977_cocuk" if walkers[i][1].get("child", false) else ("s1977_kadin" if walkers[i][1].get("skirt", false) else "s1977_erkek"))      # G25b: kadro modeli tipi
 		w.position = walkers[i][0]
 		w.set_meta("no_talk", true)
 		add_child(w)

@@ -107,6 +107,7 @@ func _build_people() -> void:
 	# Çıkrığı çeviren iki işçi (rıhtımda)
 	for sx: float in [-1.0, 1.0]:
 		var w := Person.new({"coat": Color("7a6a50"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "skin": Color("c89070")})
+		w.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		w.set_meta("no_talk", true)
 		add_child(w)
 		w.position = Bogaz.DRUM + Vector3(sx * 1.6, 0, 0.0)
@@ -115,6 +116,7 @@ func _build_people() -> void:
 	# Kule tepesinde iki usta (harç, tokmak)
 	for k in 2:
 		var u := Person.new({"coat": Color("8a6a4a"), "pants": Color("e8e0d0"), "hat": "turban", "beard": k == 0, "skin": Color("c89070")})
+		u.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		u.set_meta("no_talk", true)
 		add_child(u)
 		u.position = Bogaz.TOWER + Vector3(-3.0 + k * 6.0, Bogaz.TOP_Y, Bogaz.TOWER_R - 2.6)
@@ -1276,6 +1278,7 @@ func _coast() -> void:
 	for k in 4:
 		var c := Person.new({"coat": [Color("8a8e96"), Color("2f4a6a"), Color("6a2a24"), Color("5a6a7a")][k], "pants": Color("2a2226"), "hat": "berretta" if k == 0 else "",
 			"mustache": true})
+		c.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 		c.set_meta("no_talk", true)
 		sandal.add_child(c)
 		c.position = Vector3(0, 0.35, -1.5 + k * 1.0)

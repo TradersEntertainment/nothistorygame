@@ -564,6 +564,7 @@ func _build_wedding() -> Person:
 						var nb := Person.new({"coat": [Color("8a4a5a"), Color("4a6a8a"), Color("6a7a4a"), Color("e8e0d0")][rng.randi() % 4],
 							"hat": "scarf" if rng.randf() < 0.5 else "none", "scarf": [Color("d88aa0"), Color("e8e0c8"), Color("7a9ac8")][rng.randi() % 3],
 							"mustache": rng.randf() < 0.4, "skirt": rng.randf() < 0.5})
+						nb.set_meta("gderi_tip", "s1977_kadin" if nb.skirt else "s1977_erkek")      # G25b: kadro modeli tipi
 						nb.position = Vector3(x + rng.randf_range(-0.4, 0.4), y - 0.1, 0.45)
 						nb.set_meta("no_audit", true)
 						nb.set_meta("no_talk", true)
@@ -596,6 +597,7 @@ func _build_wedding() -> Person:
 	for bi in band.size():
 		var mus := Person.new({"coat": [Color("5a3a2a"), Color("3a4a6a"), Color("2a2a30")][bi], "pants": Color("2a2a30"),
 			"mustache": true, "hair": Color("1a1a1a")})
+		mus.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
 		mus.position = Vector3(band[bi][0], 0.3, -8.7)
 		mus.set_meta("no_talk", true)
 		wedding.add_child(mus)
@@ -614,11 +616,13 @@ func _build_wedding() -> Person:
 	for i in 5:
 		Props.ball(wedding, 0.08, gt + Vector3(-0.8 + i * 0.4, 0.82, 0.3), [Color("d8262f"), Color("f4a0b0"), Color("f8f0e0")][i % 3], Vector3.ONE, 6)
 	var bride := Person.new({"coat": Color("f8f6f0"), "pants": Color("f8f6f0"), "skirt": true, "hat": "veil", "hair": Color("3a2414")})
+	bride.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
 	bride.position = gt + Vector3(-0.45, 0, -0.75)
 	bride.set_meta("no_talk", true)
 	wedding.add_child(bride)
 	bride.set_activity("sit")
 	var groom := Person.new({"coat": Color("2a2a34"), "pants": Color("2a2a34"), "mustache": true, "hair": Color("1a1410")})
+	groom.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
 	groom.position = gt + Vector3(0.45, 0, -0.75)
 	groom.set_meta("no_talk", true)
 	wedding.add_child(groom)
@@ -633,6 +637,7 @@ func _build_wedding() -> Person:
 		for k in 2:
 			var g := Person.new({"coat": [Color("7a5a3a"), Color("8a4a5a"), Color("4a5a7a")][(ti + k) % 3], "skirt": (ti + k) % 2 == 0,
 				"hat": "scarf" if (ti + k) % 3 == 0 else "none", "mustache": (ti + k) % 2 == 1})
+			g.set_meta("gderi_tip", "s1977_kadin" if g.skirt else "s1977_erkek")      # G25b: kadro modeli tipi
 			# Masanın arkasında (sahne tarafı), yüzü avluya ve halaya dönük
 			g.position = t + Vector3(-0.6 + k * 1.2, 0, -0.95)
 			g.rotation.y = 0.0
@@ -645,6 +650,7 @@ func _build_wedding() -> Person:
 	for i in 8:
 		var d := Person.new({"coat": coats[i], "pants": Color("3a3a40"), "skirt": i % 2 == 0, "hair": Color("2a1e14"),
 			"mustache": i % 2 == 1, "hat": "scarf" if i == 4 else "none"})
+		d.set_meta("gderi_tip", "s1977_kadin" if d.skirt else "s1977_erkek")      # G25b: kadro modeli tipi
 		d.set_meta("no_unclip", true)
 		d.set_meta("no_audit", true)
 		d.set_meta("no_talk", true)
@@ -659,6 +665,7 @@ func _build_wedding() -> Person:
 	# Koşuşan iki çocuk (halkanın dışında)
 	for ci in 2:
 		var kid := Person.new({"child": true, "coat": [Color("e8c040"), Color("4a9ad8")][ci], "pants": Color("3a3a48")})
+		kid.set_meta("gderi_tip", "s1977_cocuk")      # G25b: kadro modeli tipi
 		kid.set_meta("no_audit", true)
 		kid.set_meta("no_talk", true)
 		wedding.add_child(kid)
@@ -670,6 +677,7 @@ func _build_wedding() -> Person:
 			ktw.tween_property(kid, "position", Vector3(sin(a) * 4.5, 0, -5.4 + cos(a) * 1.3), 0.8)
 	# Fotoğrafçı (flaşlı makine)
 	var ph := Person.new({"coat": Color("6a6a70"), "pants": Color("2a2a30"), "mustache": true, "hat": "fedora"})
+	ph.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
 	ph.position = Vector3(3.6, 0, 3.8)
 	ph.rotation.y = atan2(HALAY_C.x - 3.6, HALAY_C.z - 3.8)
 	ph.set_meta("no_talk", true)
@@ -684,6 +692,7 @@ func _build_wedding() -> Person:
 	# Köşede taburesinde oturan genç Hikmet; halayın kenarında ona bakan sarı elbiseli kız
 	Props.box(wedding, Vector3(0.5, 0.45, 0.5), Vector3(-4.2, 0.225, 4.4), Color("6a4a30"))
 	var young := Person.new({"coat": Color("7fa7d6"), "pants": Color("3a3a48"), "glasses": true, "hair": Color("1a1410"), "skin": Color("e8b894")})
+	young.set_meta("gderi_tip", "hikmet_genc")      # G25b: kadro modeli tipi
 	young.position = Vector3(-4.2, 0.0, 4.4)
 	young.rotation.y = PI * 0.75
 	young.set_meta("no_unclip", true)      # taburede oturur (Unclip onu taburenin üstüne kaldırmasın)
@@ -697,6 +706,7 @@ func _build_wedding() -> Person:
 		for sx: float in [-1.0, 1.0]:
 			Props.box(yh, Vector3(0.05, 0.14, 0.07), Vector3(sx * 0.2, -0.04, 0.05), Color("1a1410"))
 	_girl = Person.new({"coat": Color("f0d040"), "pants": Color("f0d040"), "skirt": true, "hat": "bun", "hair": Color("5a3418"), "skin": Color("ecc0a0")})
+	_girl.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
 	_girl.position = Vector3(-2.4, 0, 1.9)
 	_girl.set_meta("no_talk", true)
 	_girl.set_meta("no_unclip", true)

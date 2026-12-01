@@ -116,6 +116,8 @@ static func body(role: String, idx: int, gece: bool) -> Person:
 			if r.randf() < 0.15:
 				p["hat"] = "hood"
 	var pr := Person.new(p)
+	pr.set_meta("gderi_tip", {"fisher": "biz_balikci", "porter": "hamal", "priest": "biz_papaz", "monk": "biz_kesis", "worker": "biz_isci", "guard": "biz_asker"}.get(role, "biz_sivil"))      # G25b: kadro modeli tipi
+	pr.set_meta("gderi_tohum", idx)      # G25b: havuz gövdesi ve pişmiş ikizi aynı modeli seçsin
 	pr.set_meta("no_chat", true)
 	pr.set_meta("citylife", true)
 	pr.set_meta("street_role", STREET_ROLE.get(role, "TOWNB"))

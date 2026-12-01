@@ -571,6 +571,7 @@ func _build_stalls() -> void:
 		Props.solid_model(Props.model(self, "barrel", bp, randf() * 360.0))
 	# Venedikli çocuk (yan karakter, kedisini arıyor)
 	var kid := Person.new({"coat": Color("c8603a"), "pants": Color("3a3a5a"), "hair": Color("5a3a1e"), "skin": Color("f0c8a0"), "child": true})
+	kid.set_meta("gderi_tip", "biz_cocuk")      # G25b: kadro modeli tipi
 	kid.position = FISH + Vector3(-3.4, 0, -2.6)
 	kid.scale = Vector3.ONE * 0.6
 	kid.add_to_group("cat_owner")
@@ -675,6 +676,7 @@ func _build_rowboat() -> void:
 	Props.box(boat, Vector3(1.2, 0.08, 0.4), Vector3(0, 0.3, -0.6), Color("8a6a44"))
 	Props.box(boat, Vector3(1.2, 0.08, 0.4), Vector3(0, 0.3, 0.8), Color("8a6a44"))
 	var kurekci := Person.new({"coat": Color("3a5a6a"), "pants": Color("3a3a3a"), "hat": "none", "mustache": true, "skin": Color("c89070")})
+	kurekci.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 	kurekci.position = Vector3(0.0, 0.2, 0.2)
 	kurekci.rotation.y = 0.0          # kıça dönük, kürek başında (yayma P2: yan oturuyordu, küreksizdi)
 	boat.add_child(kurekci)
@@ -750,6 +752,7 @@ func _build_people() -> void:
 	for i in 10:
 		var p := Person.new({"coat": [Color("7a5a3a"), Color("5a6a4a"), Color("8a4a3a"), Color("4a5a7a")][i % 4], "pants": Color("3a3a3a"),
 			"hat": ["none", "plume", "turban", "none"][i % 4], "mustache": i % 2 == 0, "skirt": i % 5 == 1})
+		p.set_meta("gderi_tip", "biz_kadin" if i % 5 == 1 else ["latin_halk", "ceneviz_tuccar", "osm_esnaf", "latin_halk"][i % 4])      # G25b: kadro modeli tipi
 		p.position = Vector3(rng.randf_range(-34.0, 30.0), 0, rng.randf_range(-8.0, -3.0))
 		p.rotation.y = rng.randf() * TAU
 		add_child(p)

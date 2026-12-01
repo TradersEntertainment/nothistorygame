@@ -43,7 +43,8 @@ const SPK_TIPI := {
 	"SPK_KID": "biz_cocuk", "SPK_CHILD_BYZ": "biz_cocuk", "SPK_EUDOKIA": "biz_kadin", "SPK_WOMAN_BYZ": "biz_kadin",
 	"SPK_PODESTA": "ceneviz_tuccar", "SPK_GENOESE": "ceneviz_asker", "SPK_DERVISH": "osm_dervis",
 	"SPK_CAMELEER": "osm_deveci", "SPK_DROVER": "osm_deveci", "SPK_PRIEST": "biz_papaz", "SPK_MONK": "biz_kesis",
-	"SPK_STREET_MONK": "biz_kesis", "SPK_DULGER": "osm_isci", "SPK_PORTER": "hamal",
+	"SPK_STREET_MONK": "biz_kesis", "SPK_DULGER": "osm_isci", "SPK_PORTER": "hamal", "SPK_AGENT1": "buro_ajan",
+	"SPK_AGENT2": "buro_ajan",
 }
 ## Genel konuşanlar: adı olmayan figüran; model tip metasından, SPK_TIPI'nden ya da başlık/taraftan çözülür.
 const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", "SPK_CAVUS", "SPK_JANISSARY",
@@ -70,7 +71,10 @@ const TIP := {
 	# Model yok: rapordaki "model iste" listesi
 	"osm_vezir": [], "osm_ulema": [], "osm_esnaf": [], "osm_cocuk": [], "osm_kalpak": [], "biz_saray": [],
 	"latin_kaptan": [], "kukuletali": [], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
-	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [],
+	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [], "latin_halk": [], "osm_esir": [], "hikmet_genc": [],
+	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
+	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
+	"cag_hayaleti": [],
 	# Büro ajanı (1960'lar takım elbise, fötr; Büro'nun "ajan"ları)
 	"buro_ajan": ["ajan"],
 }
@@ -144,6 +148,7 @@ static func _coz(n: Node3D) -> Array:
 		return [ad if var_mi(ad) else "", "spk=" + spk]
 	if tip == "" and SPK_TIPI.has(spk):
 		tip = str(SPK_TIPI[spk])
+	tip = _gorunus_tipi(n, tip)
 	if tip != "":
 		if not TIP.has(tip):
 			push_warning("GDeri: bilinmeyen gderi_tip " + tip)
@@ -181,6 +186,40 @@ static func _coz(n: Node3D) -> Array:
 	if n is Hikmet:
 		return ["", "hikmet bekleniyor"]
 	return ["", n.get_class()]
+
+
+## Görünüşten çözülen tipler (kuran dosya yalnız tarafı/dönemi söyler, kişinin rolünü görünüşü söyler):
+##   "biz_sivil": 1453 Bizans şehir halkı (etek → kadın, çocuk → çocuk, kukuleta → keşiş, miğfer/kamelaukion → başlık
+##                kuralı, öbürü erkek)
+##   "osm_asker": 1453 Osmanlı ordugâhı (börk → yeniçeri, kızıl börk → azap, sipahi miğferi → sipahi, sarık → azap,
+##                başı açık → işçi)
+static func _gorunus_tipi(n: Node3D, tip: String) -> String:
+	if tip != "biz_sivil" and tip != "osm_asker":
+		return tip
+	var hat := str(n.get("hat"))
+	if tip == "biz_sivil":
+		var pr := n as Person
+		if pr == null:
+			return ""
+		if pr.child:
+			return "biz_cocuk"
+		if pr.skirt:
+			return "biz_kadin"
+		if hat in ["helm", "kamelaukion", "priest"]:
+			return ""
+		if hat == "hood":
+			return "biz_kesis"
+		return "biz_erkek"
+	match hat:
+		"bork":
+			return "osm_yeniceri"
+		"azap", "turban":
+			return "osm_azap"
+		"helmet", "cicak":
+			return "osm_sipahi"
+		"none", "":
+			return "osm_isci"
+	return ""
 
 
 static func _tolga_kilik(n: Node3D, p: Dictionary) -> bool:

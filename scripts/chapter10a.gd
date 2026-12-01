@@ -64,6 +64,7 @@ func _ready() -> void:
 	# Kâtipler: yüksek pulpitlerde kopya çıkarırlar (Nihat belirince dönüp bakarlar)
 	for spec in [[TABLE + Vector3(3.2, 0, -1.6), Color("3a4a6a")], [TABLE + Vector3(-4.2, 0, -2.0), Color("6a4a2a")]]:
 		var sc := Person.new({"coat": spec[1], "pants": (spec[1] as Color).darkened(0.3), "robe": spec[1], "hat": "hood", "beard": true})
+		sc.set_meta("gderi_tip", "biz_kesis")      # G25b: kadro modeli tipi
 		sc.position = spec[0]
 		sc.rotation.y = PI
 		archive.add_child(sc)

@@ -923,6 +923,7 @@ func _seal_with_fire() -> void:
 	for i in 2:
 		var m := Person.new({"coat": [Color("5a4a3a"), Color("6a5a48")][i], "pants": Color("3a3028"), "hat": "none", "mustache": true,
 			"beard": i == 0, "apron": Color("4a3a2a"), "n": 2150 + i})
+		m.set_meta("gderi_tip", "biz_isci")      # G25b: kadro modeli tipi
 		m.set_meta("no_talk", true)
 		m.position = TUN + Vector3(0.55, 0, face_z + 11.5 + i * 0.9)
 		m.rotation.y = PI

@@ -586,6 +586,7 @@ func _civ_body(ag: Agent, idx: int) -> Node3D:
 			elif r.randf() < 0.15:
 				p["hat"] = "hood"
 	var pr := Person.new(p)
+	pr.set_meta("gderi_tip", "osm_esnaf" if str(p.get("hat", "")) == "turban" else {"fisher": "biz_balikci", "porter": "hamal", "priest": "biz_papaz", "monk": "biz_kesis", "child": "biz_cocuk"}.get(ag.role, "biz_sivil"))      # G25b: kadro modeli tipi
 	pr.set_meta("no_chat", true)
 	pr.set_meta("citylife", true)
 	return pr
@@ -607,6 +608,7 @@ func _patrol_body(ag: Agent, idx: int) -> Node3D:
 	var coat: Color = Color("a8aeb6") if genoese else Crowd.BYZ_COATS[(squad * 2 + ag.slot) % Crowd.BYZ_COATS.size()]
 	var p := Person.new({"coat": coat, "pants": Color("6a2a2a") if genoese else Color("3a2a22"), "hat": "helm",
 		"beard": (idx % 3) != 1, "mustache": idx % 2 == 0, "n": 4000 + idx, "armor": "mail" if genoese else ""})
+	p.set_meta("gderi_tip", "ceneviz_asker" if genoese else "biz_asker")      # G25b: kadro modeli tipi
 	p.set_meta("no_chat", true)
 	p.set_meta("citylife", true)
 	if lantern:

@@ -69,8 +69,8 @@ func _ready() -> void:
 		if _arg("yakin", "") == "1":
 			for k in pozlar.size():
 				var x := -9.0 + k * 2.0
-				await _cek(dir, "pozO_%s_%s" % [pozlar[k] if pozlar[k] != "" else "ayakta", on], Vector3(x + 0.6, 1.2, -2.3), Vector3(x, 0.55, 0))
-				await _cek(dir, "pozB_%s_%s" % [pozlar[k] if pozlar[k] != "" else "ayakta", on], Vector3(x + 0.6, 1.2, 1.7), Vector3(x, 0.55, 4.0))
+				await _cek(dir, "pozO_%s_%s" % [pozlar[k] if pozlar[k] != "" else "ayakta", on], Vector3(x + 1.3, 1.0, -2.9), Vector3(x, 0.6, 0))
+				await _cek(dir, "pozB_%s_%s" % [pozlar[k] if pozlar[k] != "" else "ayakta", on], Vector3(x + 1.3, 1.0, 1.1), Vector3(x, 0.6, 4.0))
 	get_tree().quit()
 
 

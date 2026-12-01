@@ -270,6 +270,7 @@ func _build_valley_camp(lf: Callable) -> void:
 			var a := TAU * k / 4.0 + rng.randf_range(-0.3, 0.3)
 			var sp := Person.new({"coat": [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("3a6b3a")][k], "pants": Color("e8e0d0"),
 				"hat": "bork" if k % 2 == 0 else "turban", "mustache": true, "beard": k == 1, "skin": Color("d9a07a")})
+			sp.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 			sp.set_meta("no_talk", true)
 			sp.position = fp + Vector3(cos(a), 0, sin(a)) * 1.5
 			sp.rotation.y = atan2(-cos(a), -sin(a))
@@ -310,6 +311,7 @@ func _build_valley_camp(lf: Callable) -> void:
 	for k in 7:
 		var w := Person.new({"coat": [Color("b3262d"), Color("2f5fa8"), Color("6a4a3a"), Color("3a6b3a")][k % 4], "pants": Color("e8e0d0"),
 			"hat": "bork" if k % 2 == 0 else "turban", "mustache": true, "skin": Color("d9a07a")})
+		w.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
 		w.set_meta("no_talk", true)
 		w.position = nodes[k * 3]
 		add_child(w)
@@ -567,6 +569,7 @@ func _wreck_swimmers() -> void:
 	var base := coco_boat.global_position
 	for i in 3:
 		var s := Person.new({"coat": [Color("5a6a7a"), Color("7a4a3a"), Color("6a5a40")][i], "pants": Color("3a3028")})
+		s.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 		s.set_meta("no_talk", true)
 		s.set_meta("no_audit", true)
 		add_child(s)
@@ -713,6 +716,7 @@ func _kadri_arrives() -> void:
 	for k in 2:
 		var y := Person.new({"coat": Color("e8e2d4"), "pants": Color("6a5a48"), "hat": "none", "apron": Color("d8d0c0"),
 			"hair": [Color("3a2a1e"), Color("5a3a1e")][k], "n": 170 + k})
+		y.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		y.set_meta("no_talk", true)
 		add_child(y)
 		y.rotation.y = PI * 0.5
