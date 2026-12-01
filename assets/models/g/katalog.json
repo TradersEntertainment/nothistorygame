@@ -589,6 +589,29 @@
   "ref": "uzun",
   "doygunluk": 1.0
  },
+ "beton_direk_2026": {
+  "dosya": "res://assets/models/g/mekan2/beton_direk_2026.glb",
+  "kategori": "mekan2",
+  "ucgen": 5767,
+  "kutu_min": [
+   -0.1689453125,
+   -0.4990234375,
+   -0.1474609375
+  ],
+  "kutu_max": [
+   0.1689453125,
+   0.4990234375,
+   0.1474609375
+  ],
+  "bayt": 426876,
+  "istem": "A modern Turkish concrete electricity pole 9 m tall, tapered grey concrete, a steel crossarm with grey insulators near the top and a few cables stubs, a small street-number plate without text.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "biz_kilise_kubbeli": {
   "dosya": "res://assets/models/g/mekan2/biz_kilise_kubbeli.glb",
   "kategori": "mekan2",
@@ -1739,6 +1762,29 @@
   "bayt": 190044,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "elektrik_diregi_1977": {
+  "dosya": "res://assets/models/g/mekan2/elektrik_diregi_1977.glb",
+  "kategori": "mekan2",
+  "ucgen": 7583,
+  "kutu_min": [
+   -0.0791015625,
+   -0.4990234375,
+   -0.1845703125
+  ],
+  "kutu_max": [
+   0.0791015625,
+   0.4990234375,
+   0.1845703125
+  ],
+  "bayt": 537540,
+  "istem": "A wooden utility pole 8 m tall and 25 cm thick with one horizontal crossarm 1.5 m long carrying four white ceramic insulators, and a small grey transformer can.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 8
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
  },
  "erguvan": {
   "dosya": "res://assets/models/g/seri/erguvan.glb",
@@ -5226,6 +5272,29 @@
   "bayt": 226900,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "sokak_lambasi_1977": {
+  "dosya": "res://assets/models/g/mekan2/sokak_lambasi_1977.glb",
+  "kategori": "mekan2",
+  "ucgen": 11406,
+  "kutu_min": [
+   -0.13288459181785583,
+   -0.5,
+   -0.19943618774414062
+  ],
+  "kutu_max": [
+   0.13288459181785583,
+   0.5,
+   0.19943618774414062
+  ],
+  "bayt": 467272,
+  "istem": "A 1970s Istanbul street light: a plain grey steel pole 8 m tall and 15 cm thick with a curved arm and a cobra-head mercury lamp at the top.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 8
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
  },
  "studios": {
   "dosya": "res://assets/models/g/seri/studios.glb",
