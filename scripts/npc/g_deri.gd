@@ -1336,7 +1336,9 @@ func _son() -> void:
 		elif z["tur"] == "kol":
 			var el: Node3D = piv[1]
 			esya = _tutuyor(z)
-			if el.has_meta("hand") and (esya or rig.activity in IS_KOL or kisi.get("_carried") != null):
+			# G27 (G25b denetimi 8, yatma pozunda havadaki kollar): duruş pozlarında (DurusKit: el dizde, başın altında,
+			# yerde) el de bebeğin avucuna gider; yalnız dönüş aktarımında modelin uzun kolu başın önünde çaprazlanıyordu
+			if el.has_meta("hand") and (esya or rig.activity in IS_KOL or kisi.get("_carried") != null or not rig._durus.is_empty()):
 				hdf = skel_inv * (el.global_transform * (el.get_meta("hand") as Vector3))
 				if esya:
 					# G27 KAVRAMA: tabloda olan eşyada el kabzaya (avuç ortası, bilek yönü, parmaklar); yoksa eski tutuş
