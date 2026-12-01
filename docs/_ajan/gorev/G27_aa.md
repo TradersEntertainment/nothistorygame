@@ -4,6 +4,30 @@
 
 Depo: `TradersEntertainment/nothistorygame` (yerelde klonla). Taban: `wip/ist2-birlesik`'in şimdiki ucu (399a5a088: G25b + parmaklı paket + ayar anahtarı; üstünde bu görev yazısının kaydı). Kendi dalın: `wip/aa27` (tabandan aç, yalnız buraya gönder). Godot 4.4.1'i kendin kur (başsız; `--import`, sonra `res://tests/parse_check.tscn`).
 
+## FAZ 0'IN İLK İKİ İŞİ — SAHİBİNİN İSTEĞİ (1 Aralık 13:45, en son söz)
+Sahibi: "Nihat ve tüm askerler vs çok ince olmuş, oyuna göre bizim eski karakterlerin yanında ufacık kalmışlar… bir de kılıçları, mızrakları, kalkanları tam tutmuyorlar."
+1. **Boy ve en (her şeyden önce).**
+   - Kök: `g_deri.gd` `_kur`: `olcek = (rig.head.position.y - BAS_ALT) / bas_y` modelin Head kemiğini bebeğin baş noktasının 0,15 m altına koyuyor.
+   - Bebeğin başı iri: baş düğümü 1,58 m, yüz yarıçapı 0,2 m, tepe ≈ 1,78 m (`person.gd:184`, `CharKit.face(..., 0,2 ...)`). Modelin tepesi ≈ 1,65 m'de kalıyor; gerçekçi oranlar yüzünden de ince.
+   - Düzeltme:
+     - **Boy:** modelin kafa tepesi (şapkasız; Head kemiğine ağırlıklı köşelerin en üstü, dinlenme pozunda) bebeğin kafa tepesine eşit olur. Çocuklarda ve kısa adlılarda (bebeğin kendi boyu) aynı kural; çocuk istisnası bebeğin boyunu izler.
+     - **En:** modelin omuz genişliği ve gövde kalınlığı oyunun dünyasına göre ince. Yatay çarpan (x ve z, Hip'ten yukarı tek çarpan ya da yalnız gövde ve kollar) [1,0; 1,25] aralığında seçilir. Kareyle karar ver: bebekle yan yana, kapı, merdiven ve masa yanında, göz hizasında.
+       - Çarpan herkese aynı (gövde tipine göre en çok iki değer).
+       - Yüz basıklaşmamalı: baş kemiği altı çarpanı geri alabilir.
+   - Sonra: ayak tabanı yerde (gömülme/havada yok), el–eşya mesafeleri, kol boyu uzatması (`KOL_UZUN`), IK boyları ve etek ağırlıkları yeni ölçekle yeniden doğrulanır.
+   - Kanıt (`kare/faz0/olcek_*`):
+     - önce/sonra yan yana: Nihat (Büro), yeniçeri sırası, Bizans mızrakçıları, Galata kalabalığı;
+     - her biri bir bebeğin ve bir kapının yanında, göz hizasında ve 3 m'den.
+2. **Kılıç, mızrak, kalkan elde (Faz A'nın asker kısmı Faz 0'a çekildi).**
+   - Bütün askerlerin silahları parmaklarla kavranır:
+     - kılıç ve yatağan: güç tutuşu, başparmak sarar;
+     - mızrak ve teber: iki el ya da tek el, sap avuç içinden geçer, uç yukarı;
+     - kalkan: kayışından ön kolda ve tutamağından avuçta;
+     - yay: sol el kabzada.
+   - Eşya elin önünde havada ya da elin içinden geçerek DURMAZ. Zırhlının sırtındaki model kalkanı varken elinde ikinci kalkan olmaz.
+   - Dinlenme, yürüyüş, koşu, dövüş pozlarında kanıt: yakın plan (el, dört açı) + tam boy, en az 6 asker türü.
+   - Kalibrasyon aracı ve tablosu (Faz A'nın ilk maddesi) bu iş için şimdi yapılır.
+
 ## FAZ 0 — ÖNCE BU (1 Aralık 13:30, en son söz): G25b görsel denetim düzeltmeleri
 Sahibi bir ordugâh karesinde büyütülmüş bir çadırı yakaladı. G25b'nin 96 karesini danışmana tam boy denetlettim; yargı: "bu hâliyle deneme anahtarı arkasında bile sahibine açılmamalı". Liste: `docs/_ajan/gorev/G25b_gorsel_denetim.md` (kareler `docs/_kanit_karakter25b/kare/`). Anahtar (Ayarlar → "Yeni karakter modelleri (deneme)") sahibine sen Faz 0'ı bitirince açılacak (0.99.135); bu yüzden Faz 0 her şeyden önce gelir.
 - Düzeltilecek (listedeki 1–14 ve küçük kusurlar; kendi alanındaki her şey):
