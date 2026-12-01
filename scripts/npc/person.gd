@@ -1279,6 +1279,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# Alay haçı: uzun sırıkta yaldızlı haç (litani başında taşınır)
 			var cr := Node3D.new()
 			cr.name = "Cross"
+			cr.set_meta("esya_tur", "cross")
 			_elbow_r.add_child(cr)
 			cr.position = Vector3(0, -0.28, 0.08)
 			cr.rotation_degrees = Vector3(0, 0, -7)      # elde tutuş noktası sabit, üst uç dışa yatık: geniş başlıklara (kavuk 0.36) girmez
@@ -1326,6 +1327,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# Alay feneri: uzun sırığın ucunda demir kafesli, cam yüzlü kandil (fırtınada da yanar)
 			var fn := Node3D.new()
 			fn.name = "Fanari"
+			fn.set_meta("esya_tur", "fanari")
 			_elbow_r.add_child(fn)
 			fn.position = Vector3(0, -0.28, 0.08)
 			fn.rotation_degrees = Vector3(0, 0, -7)
@@ -1360,12 +1362,14 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# Hocanın değneği: sağ elde dik tutulan ince sopa (elde döndürülen eşya gibi yüzün önünde yatmaz)
 			var rd := Node3D.new()
 			rd.name = "Rod"
+			rd.set_meta("esya_tur", "rod")
 			_elbow_r.add_child(rd)
 			rd.position = Vector3(0, -0.28, 0.06)
 			Props.cyl(rd, 0.014, 1.0, Vector3(0, 0.32, 0), Color("8a6a40"), Vector3.ZERO, 5, 0.008)
 		"spear":
 			var sp := Node3D.new()
 			sp.name = "Spear"
+			sp.set_meta("esya_tur", "spear")
 			_elbow_r.add_child(sp)
 			sp.position = Vector3(0, -0.28, 0.06)
 			sp.rotation_degrees = Vector3(0, 0, -7)      # üst uç dışa yatık: baş/başlığa girmez, tutuş eli sapta kalır
@@ -1374,6 +1378,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 		"bow":
 			var b := Node3D.new()
 			b.name = "Bow"
+			b.set_meta("esya_tur", "bow")
 			_elbow_l.add_child(b)
 			b.position = Vector3(0, -0.28, 0.08)
 			Blades.bow_parts(b)

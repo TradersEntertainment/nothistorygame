@@ -1,0 +1,132 @@
+extends Node3D
+## G27 Faz 0 kavrama kareleri: askerlerin silahı parmaklarla kavraması (kılıç, mızrak, kalkan, yay, balta, meşale). Her asker
+## türü için tam boy ve elin yakın planı (dört açı: üst, avuç, ön, uç), dinlenme / yürüyüş / koşu / dövüş kiplerinde.
+## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/_karakter/kavrama_kare.tscn --
+##   kareler=<dizin> --gderi=1 [kip=dur|yuru|kos|dovus] [turler=a,b] [ek=sonra]
+## Satır: KAVRAMAKARE tur=.. model=.. esya=.. el_kabza=<avuç ortası ile kabza noktası arası, m> kip=..
+
+const GDeri := preload("res://scripts/npc/g_deri.gd")
+
+## [ad, şapka, gderi_tip, kuşanma, yakın plan eli ("r"/"l")]
+const TURLER := [
+	["yeniceri_kilic", "bork", "", "sword", "r"],
+	["mizrakci_mizrak", "helm", "biz_mizrakci", "spear", "r"],
+	["muhafiz_kalkan", "helm", "biz_muhafiz", "sword_shield", "l"],
+	["okcu_yay", "helm", "biz_okcu", "bow", "l"],
+	["azap_balta", "azap", "", "axe", "r"],
+	["ceneviz_kalkan", "helm", "ceneviz_asker", "sword_shield", "r"],
+	["sipahi_kalkan", "helmet", "", "sword_shield", "r"],
+	["sarikli_mesale", "turban", "", "torch", "r"],
+]
+
+var _kam: Camera3D
+var _kip := "dur"
+var _kisiler: Array = []
+
+
+func _arg(ad: String, v := "") -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(ad + "="):
+			return a.substr(ad.length() + 1)
+	return v
+
+
+func _ready() -> void:
+	GameState.autotest = true
+	KumOva.kur(self)
+	var dir := _arg("kareler", "docs/_kanit_aa27/kare/faz0/kavrama")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_kip = _arg("kip", "dur")
+	var ek := _arg("ek", "sonra" if GDeri.acik() else "once")
+	var secili := _arg("turler", "")
+	_kam = Camera3D.new()
+	_kam.fov = 40.0
+	add_child(_kam)
+	var x := 0.0
+	for t: Array in TURLER:
+		if secili != "" and not t[0] in secili.split(","):
+			continue
+		var s := Soldier.new(Crowd.OTT_COATS[_kisiler.size() % 6] if t[1] in ["bork", "azap", "turban"] else Color("6a4030"), "stand", t[1])
+		if t[2] != "":
+			s.set_meta("gderi_tip", t[2])
+		add_child(s)
+		s.position = Vector3(x, 0, 0)
+		s.equip(t[3])
+		_kisiler.append([t, s, Vector3(x, 0, 0)])
+		x += 6.0
+	for i in 6:
+		await get_tree().process_frame
+	if _kip == "dovus":
+		for e: Array in _kisiler:
+			var s: Soldier = e[1]
+			s.rig.lock += 1
+			var an := LimbAnim.new()
+			s.add_child(an)
+			an.bind(s.rig)
+			an.play("Sword_Idle")
+			e.append(an)
+	for i in 50:
+		await _adim(1.0 / 30.0)
+	for e: Array in _kisiler:
+		var t: Array = e[0]
+		var s: Soldier = e[1]
+		var g := s.get_node_or_null("GDeri")
+		var model := str(g.ad) if g and g.giyili() else "YOK"
+		var olcu := "-"
+		if g and g.giyili():
+			for z: Dictionary in g._zincir:
+				if z["tur"] == "kol" and z["yan"] == t[4] and z.has("kv_P"):
+					var av: Dictionary = z["kv_b"]
+					var ap: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(av["avuc_i"]).origin
+					olcu = "%.3f" % (ap.distance_to(z["kv_P"]) - float(z["kv_r"]))
+		print("KAVRAMAKARE tur=%s model=%s esya=%s el_kabza=%s kip=%s" % [t[0], model, t[3], olcu, _kip])
+		# Tam boy (önden 3/4) ve el (dört açı)
+		var p: Vector3 = s.global_position
+		var ileri := s.global_basis.z
+		await _cek(dir, "kavrama_%s_%s_boy_%s" % [t[0], _kip, ek], s, p + ileri * 3.2 + s.global_basis.x * 1.4 + Vector3(0, 1.4, 0), p + Vector3(0, 1.0, 0))
+		var el := _el(s, t[4])
+		var adlar := ["ust", "dis", "on", "arka"]
+		var dis := s.global_basis.x * (1.0 if t[4] == "r" else -1.0)
+		var yonler := [Vector3(0, 0.55, 0.0) + dis * 0.12, dis * 0.5 + Vector3(0, 0.1, 0), ileri * 0.5 + dis * 0.22 + Vector3(0, 0.1, 0),
+			-ileri * 0.5 + dis * 0.25 + Vector3(0, 0.12, 0)]
+		for k in 4:
+			el = _el(s, t[4])
+			await _cek(dir, "kavrama_%s_%s_el_%s_%s" % [t[0], _kip, adlar[k], ek], s, el + yonler[k], el)
+	get_tree().quit()
+
+
+func _el(s: Soldier, yan: String) -> Vector3:
+	var g := s.get_node_or_null("GDeri")
+	if g and g.giyili():
+		var av: Array = g.avuc(yan)
+		return ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+	var el: Node3D = s.rig.elbow_r if yan == "r" else s.rig.elbow_l
+	return el.global_transform * (el.get_meta("hand", Vector3(0, -0.27, 0)) as Vector3)
+
+
+## Kipin hareketi: yürüyüş ve koşuda kişi kendi önüne ilerler (her çekimden önce başlangıç yerine döner)
+func _adim(dt: float) -> void:
+	var v := {"yuru": 1.2, "kos": 3.6}.get(_kip, 0.0) as float
+	for e: Array in _kisiler:
+		var s: Soldier = e[1]
+		if v > 0.0:
+			s.position += s.global_basis.z * v * dt
+			if s.position.distance_to(e[2]) > 4.0:
+				s.position = e[2]
+	await get_tree().process_frame
+
+
+func _cek(dir: String, ad: String, s: Node3D, goz: Vector3, hedef: Vector3) -> void:
+	_kam.fov = 34.0 if ad.contains("_el_") else 40.0
+	var p0 := s.global_position
+	for i in 3:
+		await _adim(1.0 / 30.0)
+		# Yürüyen/koşan kişi kameradan kaçmasın: kamera kişiyle birlikte kayar
+		var d := s.global_position - p0
+		_kam.global_position = goz + d
+		_kam.look_at(hedef + d, Vector3.UP if absf((hedef - goz).normalized().y) < 0.95 else Vector3.BACK)
+		_kam.current = true
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir.path_join(ad + ".png"))
