@@ -1411,10 +1411,11 @@ func _son() -> void:
 			if esya:
 				uzat = clampf((hdf - (z["s"] as Vector3)).length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
 			var sonuc := _ik(z, g0, g1, hdf, uzat, Vector3.INF, pole)
-			g0 = sonuc[0]
-			g1 = sonuc[1]
 			if esya:
 				z["hedef_w"] = skel.global_transform * hdf
+				z["ik_arg"] = [g0, g1, hdf, uzat, pole, g2]
+			g0 = sonuc[0]
+			g1 = sonuc[1]
 		z["ik_bu"] = hdf != Vector3.INF and esya
 		if z["tur"] == "kol" and (uzat != 1.0 or z.get("uzat", 1.0) != 1.0):
 			# G27 (G25b denetimi 1, gerilmiş kol): uzama kemik ölçeğiyle değil (tekdüze ölçek kolu kalınlaştırıyordu: çekiçli
@@ -1447,7 +1448,7 @@ func _son() -> void:
 	_kilit = [Vector3.INF, Vector3.INF]
 	_kalk_son = 0.0
 	if cokus > 0.02:
-		_zemin_tut(y_ek * w)
+		_zemin_tut(y_ek * w, w)
 	_guncelle()
 
 
@@ -1458,7 +1459,7 @@ const DIZ_R := 0.05
 var _kalk_son := 0.0
 const KALCA_R := 0.1
 
-func _zemin_tut(inis: float) -> void:
+func _zemin_tut(inis: float, w: float) -> void:
 	var gx := skel.global_transform
 	var sc := olcek * kisi.global_basis.get_scale().y
 	var zemin := kisi.global_position.y
@@ -1473,8 +1474,28 @@ func _zemin_tut(inis: float) -> void:
 	if acik > 0.0:
 		var kalk := minf(acik, absf(inis) + 0.02)
 		_kalk_son = kalk
+		var gx0 := skel.global_transform
 		model.position.y += kalk
 		rig.head.position.y += kalk
+		if w >= 1.0:
+			_kol_yeniden(gx0)
+
+
+## Model kalkınca eşya tutan kol yeniden çözülür (el kabzada kalır; önceden el kalkış kadar yukarı kayıyordu: çömelen okçu,
+## mızraklı ve kalkanlı, G27 KAVRAMAAUDIT is=crouch)
+func _kol_yeniden(gx0: Transform3D) -> void:
+	var inv := skel.global_transform.affine_inverse()
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or not z.get("ik_bu", false) or not z.has("ik_arg"):
+			continue
+		var a: Array = z["ik_arg"]
+		var sonuc := _ik(z, a[0], a[1], inv * (gx0 * (a[2] as Vector3)), a[3], Vector3.INF, a[4])
+		var g0: Quaternion = sonuc[0]
+		var g1: Quaternion = sonuc[1]
+		var kem: Array = z["kem"]
+		skel.set_bone_pose_rotation(kem[0], (z["par_q"] as Quaternion).inverse() * g0)
+		skel.set_bone_pose_rotation(kem[1], g0.inverse() * g1)
+		skel.set_bone_pose_rotation(kem[2], g1.inverse() * (a[5] as Quaternion))
 
 
 func _guncelle() -> void:
@@ -1500,9 +1521,9 @@ const KAVRAMA_UC := 0.01
 func _kavrama_denetle() -> void:
 	if _seyrek != 1 or not kisi.is_visible_in_tree():
 		return
-	# Ölçülmez: katman karışımında (animasyonla yarı yarıya), zemin denetimi modeli kaldırdıysa (el IK'dan sonra kayar),
+	# Ölçülmez: katman karışımında (animasyonla yarı yarıya),
 	# yığılan/düşen/yatan kişide (Yığılma, ölüm: kollar düşüş fiziğinde)
-	if _w2 < 1.0 or _kalk_son > 0.0 or kisi.has_meta("yigilma") or absf(rig.body.rotation.x) > 0.6 or absf(rig.body.rotation.z) > 0.6 \
+	if _w2 < 1.0 or kisi.has_meta("yigilma") or absf(rig.body.rotation.x) > 0.6 or absf(rig.body.rotation.z) > 0.6 \
 			or absf(kisi.rotation.x) > 0.3 or absf(kisi.rotation.z) > 0.3 or (kisi.get_parent() is Duelist and kisi.get_parent().get("state") in [Duelist.St.DEAD, Duelist.St.DOWN]):
 		return
 	var gx := skel.global_transform
@@ -1511,24 +1532,30 @@ func _kavrama_denetle() -> void:
 			continue
 		if float(z.get("uzat", 1.0)) >= UZAT_EN - 0.001:
 			continue          # erim dışı (kol en çok uzadı): el kabzaya yetişemez; GDERIAUDIT_ADAY el ölçer
-		var b: Dictionary = z["kv_b"]
-		var P: Vector3 = z["kv_P"]
-		var A: Vector3 = z["kv_A"]
-		var r: float = z["kv_r"]
-		var eks := func(q: Vector3) -> float:
-			var d := q - P
-			return (d - A * d.dot(A)).length()
-		var av: Vector3 = gx * skel.get_bone_global_pose(b["avuc_i"]).origin
-		var d_av: float = absf(eks.call(av) - r - Kavrama.AVUC_YARI)
-		var d_uc := 0.0
-		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
-		var ke: Array = z.get("kv_e", [])
-		for p in ([] if (not ke.is_empty() and str(ke[0]) == "duz") else ["Index", "Middle", "Ring", "Pinky"]):
-			var i := skel.find_bone(y + p + "4")
-			if i >= 0:
-				d_uc = maxf(d_uc, absf(eks.call(gx * skel.get_bone_global_pose(i).origin) - r - Kavrama.PARMAK_YARI))
-		if d_av > KAVRAMA_AVUC or d_uc > KAVRAMA_UC:
-			_kavrama_satir(z, d_av, d_uc)
+		var o := kavrama_olc(z, gx)
+		if o[0] > KAVRAMA_AVUC or o[1] > KAVRAMA_UC:
+			_kavrama_satir(z, o[0], o[1])
+
+
+## [avuç, en kötü parmak ucu] kabza silindirinin yüzeyinden (m); denetim ve kavrama_kare ölçümü
+func kavrama_olc(z: Dictionary, gx: Transform3D) -> Array:
+	var b: Dictionary = z["kv_b"]
+	var P: Vector3 = z["kv_P"]
+	var A: Vector3 = z["kv_A"]
+	var r: float = z["kv_r"]
+	var eks := func(q: Vector3) -> float:
+		var d := q - P
+		return (d - A * d.dot(A)).length()
+	var av: Vector3 = gx * skel.get_bone_global_pose(b["avuc_i"]).origin
+	var d_av: float = absf(eks.call(av) - r - Kavrama.AVUC_YARI)
+	var d_uc := 0.0
+	var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
+	var ke: Array = z.get("kv_e", [])
+	for p in ([] if (not ke.is_empty() and str(ke[0]) == "duz") else ["Index", "Middle", "Ring", "Pinky"]):
+		var i := skel.find_bone(y + p + "4")
+		if i >= 0:
+			d_uc = maxf(d_uc, absf(eks.call(gx * skel.get_bone_global_pose(i).origin) - r - Kavrama.PARMAK_YARI))
+	return [d_av, d_uc]
 
 
 func _kavrama_satir(z: Dictionary, d_av: float, d_uc: float) -> void:
@@ -1538,6 +1565,10 @@ func _kavrama_satir(z: Dictionary, d_av: float, d_uc: float) -> void:
 	if _denetim_bildi.has(k):
 		return
 	_denetim_bildi[k] = true
+	if OS.has_environment("GDERI_KVDBG"):
+		var el := skel.global_transform * skel.get_bone_global_pose(z["kem"][2]).origin
+		print("KVDBG uzat=%.3f kalk=%.3f w2=%.2f seyrek=%d kv_t=%d kare=%d el_hedef=%.4f body_rx=%.2f body_y=%.2f kisi_sc=%s olcek=%.3f" % [float(z.get("uzat", 1.0)), _kalk_son, _w2, _seyrek,
+			int(z.get("kv_t", -1)), Engine.get_process_frames(), el.distance_to(z.get("hedef_w", el)), rig.body.rotation.x, rig.body.position.y, kisi.global_basis.get_scale(), olcek])
 	print("KAVRAMAAUDIT esya=%s kisi=%s@%s el=%s avuc=%.3f uc=%.3f is=%s" % [tur, ad, str(kisi.get_path()).get_file(), z["yan"],
 		d_av, d_uc, rig.activity])
 
@@ -1781,7 +1812,10 @@ func _iki_el(z: Dictionary, el: Node3D, skel_inv: Transform3D) -> Array:
 			if c is Node3D and str(c.get_meta("tool_mode", "")) == "two":
 				z["ie_t"] = c
 	var t = z["ie_t"]
-	if t == null or not is_instance_valid(t) or not (t as Node3D).is_visible_in_tree():
+	# Alet başkasına geçtiyse (çocuk sayısı aynı kalabilir) önbellek eskimiştir
+	if t == null or not is_instance_valid(t) or (t as Node3D).get_parent() != kisi or not (t as Node3D).is_visible_in_tree():
+		if t != null:
+			z["ie_n"] = -1
 		return []
 	var tn := t as Node3D
 	var ust := "l" if bool(tn.get_meta("tool_left", false)) else "r"

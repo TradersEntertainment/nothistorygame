@@ -2,7 +2,7 @@ extends Node3D
 ## G27 Faz 0 kavrama kareleri: askerlerin silahı parmaklarla kavraması (kılıç, mızrak, kalkan, yay, balta, meşale). Her asker
 ## türü için tam boy ve elin yakın planı (dört açı: üst, avuç, ön, uç), dinlenme / yürüyüş / koşu / dövüş kiplerinde.
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/_karakter/kavrama_kare.tscn --
-##   kareler=<dizin> --gderi=1 [kip=dur|yuru|kos|dovus] [turler=a,b] [ek=sonra]
+##   kareler=<dizin> --gderi=1 [kip=dur|yuru|kos|dovus|crouch|lean_down] [turler=a,b] [ek=sonra]
 ## Satır: KAVRAMAKARE tur=.. model=.. esya=.. el_kabza=<avuç ortası ile kabza noktası arası, m> kip=..
 
 const GDeri := preload("res://scripts/npc/g_deri.gd")
@@ -17,6 +17,7 @@ const TURLER := [
 	["ceneviz_kalkan", "helm", "ceneviz_asker", "sword_shield", "r"],
 	["sipahi_kalkan", "helmet", "", "sword_shield", "r"],
 	["sarikli_mesale", "turban", "", "torch", "r"],
+	["mizrakci_kalkan", "helm", "biz_mizrakci", "spear_shield", "l"],
 	# Faz A eksen doğrulaması: kadın, çocuk, işçi (Person; "P:" kişi kurulumu)
 	["kadin_degnek", "P:kadin", "biz_kadin", "rod", "r"],
 	["cocuk_degnek", "P:cocuk", "biz_cocuk", "rod", "r"],
@@ -76,6 +77,9 @@ func _ready() -> void:
 		x += 6.0
 	for i in 6:
 		await get_tree().process_frame
+	if _kip in ["crouch", "lean_down"]:
+		for e: Array in _kisiler:
+			(e[1].get("rig") as Rig).activity = _kip
 	if _kip == "dovus":
 		for e: Array in _kisiler:
 			var s: Node3D = e[1]
@@ -92,6 +96,8 @@ func _ready() -> void:
 		var s: Node3D = e[1]
 		var g := s.get_node_or_null("GDeri")
 		var model := str(g.ad) if g and g.giyili() else "YOK"
+		if g and g.giyili():
+			g._kavrama_denetle()       # KAVRAMAAUDIT satırı (avuç/parmak ucu sınırı aşıldıysa)
 		var olcu := "-"
 		if g and g.giyili():
 			for z: Dictionary in g._zincir:
@@ -99,6 +105,13 @@ func _ready() -> void:
 					var av: Dictionary = z["kv_b"]
 					var ap: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(av["avuc_i"]).origin
 					olcu = "%.3f" % (ap.distance_to(z["kv_P"]) - float(z["kv_r"]))
+					var elk: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(z["kem"][2]).origin
+					var omz: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(z["kem"][0]).origin
+					var ko: Array = g.kavrama_olc(z, g.skel.global_transform)
+					olcu += " avuc=%.4f uc=%.4f" % [ko[0], ko[1]]
+					olcu += " uzat=%.3f el_hedef=%.3f omuz_hedef=%.3f erim=%.3f kalk=%.3f is=%s" % [float(z.get("uzat", 1.0)),
+						elk.distance_to(z.get("hedef_w", elk)), omz.distance_to(z.get("hedef_w", omz)),
+						(float(z["a"]) + float(z["b"])) * g.olcek * s.global_basis.get_scale().y, g._kalk_son, (s.get("rig") as Rig).activity]
 		print("KAVRAMAKARE tur=%s model=%s esya=%s el_kabza=%s kip=%s" % [t[0], model, t[3], olcu, _kip])
 		# Tam boy (önden 3/4) ve el (dört açı)
 		var p: Vector3 = s.global_position
