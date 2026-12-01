@@ -378,7 +378,7 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	else:
 		var e: Vector3 = k["eksen"]
 		var yan: Vector3 = k["yan"]
-		var src := Basis(yan.cross(e), e, yan)          # model: x, ana eksen → +Y, yan → +Z
+		var src := Basis(e.cross(yan), e, yan)          # model: x, ana eksen → +Y, yan → +Z (sağ el sistemi: ayna yok)
 		var s: float = float(t["boy"]) / float(k["boy"])
 		var bas := src.inverse().scaled(Vector3.ONE * s)
 		var dip: Vector3 = (k["merkez"] as Vector3) if t.get("merkez", false) else (k["dip"] as Vector3)

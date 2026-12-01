@@ -1640,6 +1640,9 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 			_rahat(z)
 		return []
 	if e[0] == "shield" and ad in KALKAN_SIRT:
+		# Kalkanın ağları gizlenir (kalabalık pişiricisi ağın kendi görünürlüğüne bakar), bağlama düğümü de
+		for c in node.find_children("*", "MeshInstance3D", true, false):
+			(c as MeshInstance3D).visible = false
 		node.visible = false
 		z["kv_n"] = -1
 		return []
