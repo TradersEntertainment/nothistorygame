@@ -1,4 +1,4 @@
-# G25b durum: SÜRÜYOR
+# G25b durum: BİTTİ
 
 - Taban: wip/ist2-birlesik 1d8c5f75 (altı 8f50a61d; origin/wip/gkadro-paket ed3774bb zaten birleşik, katalog 70 kayıt).
 - Godot 4.4.1 kuruldu, `--import` tamam, parse PASS (384 betik).
@@ -21,3 +21,14 @@
 - Etek ağırlığı (bacak ekseninden uzak köşeler Pelvis/uyluğa, önbellekli, LOD yeniden): kare/etek.
 - Kol boyu %12 (konum ötelemesi, kalınlaşmaz; IK boyları): el_esya 136/0, kare/kol.
 - İş animasyonları (dig/shovel/chop/lift_heavy) oyunun aletli işleriyle uyuşmuyor: Rig aktarımında kaldı (kare/is_anim).
+
+## Faz D: TAMAM
+- GDeri varsayılanı DEĞİŞMEDİ (kapalı). Son kod `58b39ab6` ile tam paket ×2 (dört parça):
+  GDERI=1: 459 PASS, FAIL 0, SCRIPT ERROR 0, denetim 1 (26=isidore Duelist VISAUDIT; tek başına 2/2 PASS, aralıklı).
+  GDERI=0: 458 PASS, FAIL 1 (26o=lose; tek başına 2/2 PASS), CITYCHECK 1 parçada FAIL (tek başına 4/4 PASS).
+- Sözleşme altılısı birebir (13/8, SUROYUN 519/0, WALKTHRU 7/7, ESYATEST, HALIC 661, MARMARA 1837) iki kipte; CITYCHECK
+  24/31o, ZFIGHT, menü dönüşü 2/2 PASS. el_esya 136/0, ayak_kayma 0.
+- Başarım: kalabalık kiplerinde çizim çağrısı birebir; LOD düzeltmesiyle üçgen donuk/poz'da azaldı. Yükleme gürültü içinde.
+- Eski bebekte kalanlar, "model iste" listesi ve açmanın beklediği: rapor.md §2, §3, §7.
+
+Ayrıntı: rapor.md

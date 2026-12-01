@@ -266,6 +266,16 @@ Pencereli: xvfb, opengl3, llvmpipe. Başsız: boş makine.
 
 Fark gürültü içinde (13 ms düzeyinde; 26 2. koşu +%11, 1. koşu +%4; 24 ve 31o daha kısa).
 
+## Kanıt dizini (`docs/_kanit_karakter25b/kare/`)
+- `sahip_1..8`: Büro konukları, kalabalık dizisi, ordugâh kalabalık duruşları (pişmiş), oturan imparator (etek), iş yapan
+  (kol), kalabalık pozları, gece suru (22o oyun içi), Galata (27 oyun içi). Romanos meydanı (26) oyun içi koşusu yazılım GL'de
+  40 dk sınırını aştı: yalnız 2 kare (`bolum_26_…`); meydan kalabalığı yerine `sahip_2`/`sahip_6` kalabalık kareleri.
+- `bolum_*`: 9, 10, 12b, 13, 14, 17 (Edirne), 22o, 26, 27, 31o oyun içi diyalog kareleri, sol önce / sağ sonra
+  (`bolum_ozet.txt`). Öteki bölümler için oyun içi kare YOK (süre); onlar `GDERI yok` satırları ve vitrinlerle belgeli.
+- `kalabalik/`, `durus/`, `poz/`, `etek/`, `kol/`, `is_anim/`, `buro/`: vitrin ve sonda kareleri (önce/sonra).
+- Oyun içi karelerde görülen: 22o'da sarıklı iki işçi ve Galata'da balıkçı/halk eski bebek (tipsiz ya da "model iste");
+  aynı karede iki üslup açmadan önce bu listelerle kapanmalı.
+
 ## 6. Hâlâ kötü olanlar (dürüst)
 - **İş animasyonları kullanılmıyor**: modelin dig/shovel/chop/lift_heavy animasyonları oyunun aletleriyle uyuşmuyor
   (`kare/is_anim/`); işler Rig aktarımı + kol IK'sıyla. Ters aktarım (alet pivotunu el kemiğine) yazılmadı.
