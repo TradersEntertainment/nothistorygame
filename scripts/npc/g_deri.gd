@@ -13,7 +13,8 @@ extends Node3D
 ##   sonra pivot yazan tween'ler, OarGrip, Slipway, Yığılma, Gunner... yazdıktan sonra okunur. Kişinin _process'inden
 ##   hemen sonra (bu düğüm kişinin çocuğu) pivotlar kaydedilir; kare sonunda farklıysa dış yazar var: katman 2.
 ##   İki katman arası 0,2 sn karışım.
-## Bayrak: GDERI=0 ortam değişkeni ya da --gderi=0 kullanıcı argümanı: bugünkü bebekler (önce/sonra kareleri).
+## Bayrak: varsayılan KAPALI (bugünkü bebekler). GDERI=1 ortam değişkeni ya da --gderi=1 kullanıcı argümanı modelleri
+## açar; GDERI=0 / --gderi=0 kapatır (önce/sonra kareleri).
 ## Modeli olmayan kişi bugünkü bebekle kalır (uyarı satırı "GDERI yok ...").
 
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
@@ -121,7 +122,11 @@ var _kilit_ek: Array = [Vector3.ZERO, Vector3.ZERO]
 
 static func acik() -> bool:
 	if _etkin < 0:
-		_etkin = 1
+		# Varsayılan KAPALI (sahibinin kararı, 1 Aralık: "hepsi bitince açılsın"): adlıların bir kısmı ve figüranlar henüz
+		# eski bebekte, aynı karede iki üslup olmasın. Açmak için GDERI=1 ya da --gderi=1 (G25b son adımı varsayılanı açar).
+		_etkin = 0
+		if OS.get_environment("GDERI") == "1":
+			_etkin = 1
 		if OS.get_environment("GDERI") == "0":
 			_etkin = 0
 		for a in OS.get_cmdline_user_args():
