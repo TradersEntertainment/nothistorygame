@@ -33,6 +33,8 @@ const RIG_TABAN := 0.0765
 ## modellerinde baş gövdeye göre iri: KAFA_ORAN_COCUK.
 const KAFA_ORAN := 1.215
 const KAFA_ORAN_COCUK := 1.28
+## Çocuk modelinin boyu yetişkin hedefinin bu kadarı (kuran dosyanın kişi ölçeği ayrıca uygulanır: Radu 0,86)
+const COCUK_BOY := 0.8
 const KAFA_SAPKA := 1.235
 ## Bebeğin kafa tepesi baş pivotunun bu kadar üstünde (CharKit.face: r 0,2 × baş y oranı ≈1,06; person.gd)
 const BEBEK_KAFA := 0.212
@@ -514,6 +516,10 @@ func _kur() -> void:
 	else:
 		# G27 BOY: modelin (şapkasız) kafa tepesi bebeğin kafa tepesine (baş pivotu + yüz küresinin üst yarıçapı)
 		olcek = maxf(rig.head.position.y + BEBEK_KAFA, 0.4) / maxf(float(model_olcu(skel, ad)["tepe_kafa"]), 0.1)
+		# G27 (G25b 12, "12 yaşındaki Mehmed yetişkin boyunda"; sahibin notu: sehzade2 çocuk boyu ~0,8): bebeğin çocuğu
+		# yetişkin boyunda, yalnız başı iri (Person child: baş × 1,32). Çocuk modeli yetişkin boyunun COCUK_BOY'u.
+		if ad in Esleme.COCUK_MODEL:
+			olcek *= COCUK_BOY
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
 	rig.body.add_child(model)
@@ -696,7 +702,7 @@ func _etek_agirlik() -> void:
 const EN_ERKEK := 1.15
 const EN_INCE := 1.08
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",
-	"biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "rehber_2187b"]
+	"biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "rehber_2187b", "buro_hatice", "buro_nuran"]
 
 
 func en_carpan() -> float:
@@ -994,6 +1000,11 @@ func _dirsek_esyasi_ele() -> void:
 ## üstü), omuz (iki Upperarm arası), govde_x / govde_z (göğüs hizasında gövde köşelerinin yatay genişlikleri), kalca.
 static var _olcu: Dictionary = {}
 
+## Başlığı alçak ya da Head kemiği yüksek olduğundan oranla seçilemeyen başlıklı modeller (paket d56a2754; katalog
+## tarifinden): tepe/Head 1,20–1,27, şapkasızlar 1,19–1,22. Bunlarda da kafa tepesi Head × oran (en çok ağın tepesi).
+const SAPKALI_MODEL := ["azap2", "biz_saray_2", "galata_ikiz", "galata_sarapci", "latin_kaptan_c", "latin_kaptan_v",
+	"latin_halk_1", "osm_cocuk", "sehzade2"]
+
 static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 	if _olcu.has(ad):
 		return _olcu[ad]
@@ -1070,6 +1081,8 @@ static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 	var tepe_kafa := tepe
 	if tepe > bas_y * maxf(KAFA_SAPKA, oran + 0.02):
 		tepe_kafa = bas_y * oran
+	elif ad in SAPKALI_MODEL:
+		tepe_kafa = minf(tepe, bas_y * oran)
 	var o := {"bas": bas_y, "boyun": boyun_y, "tepe": tepe, "tepe_kafa": tepe_kafa, "ust": ust, "omuz": lu.distance_to(ru),
 		"govde_x": gx.y - gx.x, "govde_z": gz.y - gz.x, "kalca": kalca_y}
 	_olcu[ad] = o

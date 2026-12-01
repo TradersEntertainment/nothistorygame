@@ -32,11 +32,22 @@ const SPK_AD := {
 	"SPK_FATIH": "fatih", "SPK_HASAN": "hasan", "SPK_HUSEYIN": "huseyin", "SPK_NIKO": "niko", "SPK_KADRI": "kadri",
 	"SPK_GAGARIN": "gagarin", "SPK_SINAN": "mimarsinan", "SPK_VLAD": "vlad", "SPK_GURANI": "gurani", "SPK_CAVUS": "cavus",
 	"SPK_DRIVER": "servis_soforu", "SPK_HUNGARIAN": "macar_elci", "SPK_ENVOY": "vezir",
+	# G27: paketin ilk dalgası (wip/gkadro-paket d56a2754; modeller portrait_looks.gd'deki görünüşlerinden çizildi).
+	# Galata (10g, 27): balıkçı, şarapçı Spinola, noter, toptancı (ikiz), kaptan Morosini (lacivert, sorguçlu, sakallı:
+	# Cenevizli kaptan modeli); brigantin kaptanı ve Trevisano Venedik kaptanı (aynı sahnede iki kaptan ayrı görünsün)
+	"SPK_FISHMONGER": "galata_balikci", "SPK_WINE": "galata_sarapci", "SPK_NOTARY": "galata_noter",
+	"SPK_DOUBLE": "galata_ikiz", "SPK_CAPTAIN": "latin_kaptan_c", "SPK_BRIG": "latin_kaptan_v", "SPK_TREVISANO": "latin_kaptan_v",
+	# Büro (1977) memurları
+	"SPK_RIZA": "buro_riza", "SPK_CEMAL": "buro_cemal", "SPK_SABRI": "buro_sabri", "SPK_HATICE": "buro_hatice",
+	"SPK_NURAN": "buro_nuran",
+	# Hikmet Amca (Person olarak kurulduğu yerlerde de; genç Hikmet "hikmet_genc" tipi metasıyla önce çözülür)
+	"SPK_HIKMET": "hikmet",
+	# Bizans memuru (kamelaukionlu, sakallı kâtip): saray kâtibi
+	"SPK_CLERK": "biz_saray_1",
 }
 ## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
 ## "model iste" listesinde; "bilerek": hiç olmayacak.
 const SPK_NEDEN := {
-	"SPK_HIKMET": "bekleniyor",
 	"SPK_HITLER": "bilerek",
 }
 ## Adı olan ama kendi modeli olmayan yan kişiler: giysisi bir genel tipe birebir uyuyorsa o tip (karelerle seçildi).
@@ -71,9 +82,9 @@ const TIP := {
 	"osm_yeniceri": ["asker_yeniceri"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
 	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
 	# Model yok: rapordaki "model iste" listesi
-	"osm_vezir": ["vezir"], "osm_ulema": [], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"], "osm_kalpak": [], "biz_saray": [],
-	"latin_kaptan": [], "kukuletali": ["kukuletali"], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
-	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [], "latin_halk": [], "osm_esir": [], "hikmet_genc": [],
+	"osm_vezir": ["vezir", "vezir2"], "osm_ulema": ["osm_ulema"], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"],
+	"osm_kalpak": [], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
+	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": [], "hikmet_genc": [],
 	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
 	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
 	"cag_hayaleti": [],
@@ -203,7 +214,8 @@ static func _coz(n: Node3D) -> Array:
 			return [_sec(n, SOLDIER_SAPKA[sh]), "soldier hat=" + sh, true]
 		return ["", "soldier hat=" + sh]
 	if n is Hikmet:
-		return ["", "hikmet bekleniyor"]
+		# G27: Hikmet'in modeli (pijama, hırka, gözlük; yüzü sözlük olduğundan YUZ tablosuna düşmez)
+		return [_sec(n, ["hikmet"]) if var_mi("hikmet") else "", "hikmet"]
 	return ["", n.get_class()]
 
 

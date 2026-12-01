@@ -44,6 +44,18 @@
      kaldırınca el 11–18 cm kabzanın üstünde kalıyordu; kalkıştan sonra eşya tutan kol yeniden çözülür (`_kol_yeniden`).
      Ölçüm: el–hedef 0,000 m, avuç 0, uç ≤ 0,4 cm. Kareler `kare/faz0/kavrama/kavrama_*_{crouch,lean_down}_sonra.jpg`.
 
+4. Paket (wip/gkadro-paket d56a2754, Faz 0 sırasında geldi) eşlendi:
+   - Yeniden çizilenler kendiliğinden (YENISI): rehber_2187b, sehzade2, azap2; osm_cocuk (31o, 34o).
+   - Adlılar: Galata (balıkçı, şarapçı Spinola, noter, toptancı → galata_*; kaptan Morosini → latin_kaptan_c, brigantin
+     kaptanı ve Trevisano → latin_kaptan_v), Büro memurları (Rıza/Asır, Cemal, Sabri, Hatice, Nuran → buro_*), Bizans
+     memuru → biz_saray_1, Hikmet → hikmet (Hikmet sınıfı ve SPK_HIKMET).
+   - Tipler: osm_ulema, biz_saray (1, 2), latin_kaptan (c, v), latin_halk (1, 2), osm_vezir (vezir, vezir2).
+   - Boy: alçak başlıklı yeni modeller `SAPKALI_MODEL` (oranla seçilemeyen); çocuk modelleri yetişkin hedefinin 0,8'i
+     (`COCUK_BOY`; bebeğin çocuğu yetişkin boyunda, yalnız başı iri: sehzade2 ve osm_cocuk 1,47 m, yetişkin 1,79 m).
+   - Sonuç: 27 Galata ve 3/13/17 Büro artık tek üslupta modelli (ya hep ya hiç geri almıyor; yalnız "bilerek" Hitler
+     ve 17'de çocuk Vlad eski). 1, 3, 10g, 13, 17, 27, 31o, 34o PASS (GDERI=1).
+   - Kareler `kare/faz0/paket/paket_*` (bebek ve kapı yanında, göz hizası ve çapraz).
+
 ## Faz A (sürüyor; kod tamam, test koşusu bekleniyor)
 - Parmaklar: rahat el (`_kur`'da bir kez), kavrama pozu tutuş değişince bir kez; parmak/avuç kemikleri `_yazilan` dışında.
 - Sarma: 2B ön kestirim + 3B ileri kinematikle uydurma (parmak ucu silindir yüzeyinde); başparmak karşıt.
