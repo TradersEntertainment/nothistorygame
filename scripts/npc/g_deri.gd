@@ -131,6 +131,11 @@ var _ayak_ek := 0.0
 ## Katman 1 ayak kilidi: basan ayağın dünya noktası (yoksa INF) ve bırakılırken kalan fark
 var _kilit: Array = [Vector3.INF, Vector3.INF]
 var _kilit_ek: Array = [Vector3.ZERO, Vector3.ZERO]
+## Geri alma (ya hep ya hiç): gizlenen ağların ilk görünürlüğü, ele taşınan eşyalar [düğüm, eski ebeveyn, yerel xf]
+var _gorunur0: Array = []
+var _tasinan: Array = []
+var _bas_p0 := Vector3.ZERO
+var _kumas0 = null
 
 
 static func acik() -> bool:
@@ -164,7 +169,118 @@ static func giydir(n: Node3D, r: Rig) -> void:
 	g.kisi = n
 	g.rig = r
 	g._gizli = n.find_children("*", "MeshInstance3D", true, false)
+	_kayit.append(g)
 	n.add_child(g)
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## G27 Faz 0 SAHNE BAŞINA YA HEP YA HİÇ (G25b görsel denetim 11): bir sahnede (current_scene) modeli olmayan ADLI bir
+## konuşan varsa o sahnenin bütün kişileri eski bebekte kalır (iki üslup aynı karede olmaz). Adlı: SPK_GENEL/SPK_TIPI
+## dışındaki "spk", tasarlanmış yüz (YUZ) ya da Hikmet. Ayrık: "bilerek" eski kalanlar (Hitler) ve Büro konukları
+## (bekleme salonu kendi grubudur: konuklar model giyer, Hitler kuralı tetiklemez). Karar sahnenin ilk kurulumunda
+## bütün bekleyen GDeri düğümlerine bakılarak verilir; sonradan gelen modelsiz adlı sahneyi geri alır (giyilmiş
+## modeller çıkarılır, bebek ağları geri açılır).
+const BURO_KONUK := ["SPK_NAPOLEON", "SPK_CLEOPATRA", "SPK_CAESAR", "SPK_LEONARDO", "SPK_EINSTEIN", "SPK_GENGHIS",
+	"SPK_COLUMBUS", "SPK_SULEYMAN", "SPK_GUIDE", "SPK_ROBOT", "SPK_ARCHAEOLOGIST", "SPK_MARCOPOLO", "SPK_GALILEO",
+	"SPK_CURIE", "SPK_MOZART", "SPK_NASREDDIN", "SPK_SHAKESPEARE", "SPK_TESLA", "SPK_EDISON", "SPK_NEWTON",
+	"SPK_SOCRATES", "SPK_DIOGENES", "SPK_EVLIYA", "SPK_HITLER", "SPK_SINAN", "SPK_GAGARIN"]
+static var _kayit: Array = []
+## sahne örnek kimliği → "" (modelli) ya da sahneyi eski bırakan adlının satırı
+static var _sahne_karar: Dictionary = {}
+
+
+static func _sahne_id(n: Node) -> int:
+	var t := n.get_tree() if n.is_inside_tree() else Engine.get_main_loop() as SceneTree
+	return t.current_scene.get_instance_id() if t and t.current_scene else 0
+
+
+## Kişi modeli olmayan adlı mı (sahneyi eski bırakır). Dönüş: "" değil ise neden.
+static func _adli_eksik(n: Node3D) -> String:
+	if n.has_meta("gderi_yok") or (n.has_meta("portrait_double") and not n.has_meta("gderi_portre")):
+		return ""
+	var spk := str(n.get_meta("spk", "")) if n.has_meta("spk") else ""
+	if spk in BURO_KONUK:
+		return ""
+	var adli := n is Hikmet
+	if spk != "" and not spk in Esleme.SPK_GENEL and not Esleme.SPK_TIPI.has(spk):
+		adli = true
+	if not adli and n is Person and Esleme.YUZ.has(str((n as Person).face_id)):
+		adli = true
+	if not adli:
+		return ""
+	if str(Esleme.SPK_NEDEN.get(spk, "")) == "bilerek":
+		return ""
+	var c := Esleme.coz(n)
+	if str(c[0]) != "":
+		return ""
+	return "%s@%s (%s)" % [spk if spk != "" else str(n.get("face_id")), String(n.name), str(c[1])]
+
+
+## Bu sahne eski bebekte mi kalır (kalabalık pişirme de sorar: model mi bebek mi pişecek)
+static func sahne_eski(n: Node = null) -> bool:
+	if not acik():
+		return false
+	var t := Engine.get_main_loop() as SceneTree
+	var sid := _sahne_id(n if n else t.root)
+	if not _sahne_karar.has(sid):
+		_sahne_karar[sid] = ""
+		var temiz: Array = []
+		for g in _kayit:
+			if is_instance_valid(g) and is_instance_valid(g.kisi):
+				temiz.append(g)
+				if g.kisi.is_inside_tree() and _sahne_id(g.kisi) == sid and str(_sahne_karar[sid]) == "":
+					_sahne_karar[sid] = _adli_eksik(g.kisi)
+		_kayit = temiz
+		if str(_sahne_karar[sid]) != "":
+			print("GDERI hephic eski sahne=%s neden=%s" % [_sahne_adi(t), _sahne_karar[sid]])
+	return str(_sahne_karar[sid]) != ""
+
+
+static func _sahne_adi(t: SceneTree) -> String:
+	if t == null or t.current_scene == null:
+		return "?"
+	var s := t.current_scene.scene_file_path.get_file()
+	if t.current_scene.get_script():
+		s += "/" + str(t.current_scene.get_script().resource_path.get_file())
+	return s + "#" + str(GameState.current_chapter)
+
+
+## Sonradan gelen modelsiz adlı: sahne eskiye döner, giyilmiş bütün modeller geri alınır
+static func _sahne_geri(sid: int, neden: String) -> void:
+	_sahne_karar[sid] = neden
+	var t := Engine.get_main_loop() as SceneTree
+	var say := 0
+	for g in _hepsi.duplicate():
+		if is_instance_valid(g) and is_instance_valid(g.kisi) and g.kisi.is_inside_tree() and _sahne_id(g.kisi) == sid \
+				and not str(g.kisi.get_meta("spk", "")) in BURO_KONUK:
+			g.geri_al()
+			say += 1
+	print("GDERI hephic geri sahne=%s neden=%s geri_alinan=%d" % [_sahne_adi(t), neden, say])
+
+
+## Modeli çıkarır, bebeği eski hâline döndürür (ya hep ya hiç)
+func geri_al() -> void:
+	if model == null:
+		return
+	for k in _gizli.size():
+		var mi = _gizli[k]
+		if is_instance_valid(mi) and k < _gorunur0.size():
+			(mi as MeshInstance3D).visible = _gorunur0[k]
+	for t: Array in _tasinan:
+		var c: Node3D = t[0]
+		if is_instance_valid(c) and is_instance_valid(t[1]):
+			c.get_parent().remove_child(c)
+			(t[1] as Node).add_child(c)
+			c.transform = t[2]
+	_tasinan.clear()
+	rig.head.position = _bas_p0
+	rig.kumas = _kumas0
+	rig._kumas_bakti = false
+	model.queue_free()
+	model = null
+	_hepsi.erase(self)
+	kisi.set_meta("gderi_yok", true)
+	queue_free()
 
 
 ## G25b: kurulumu hemen yap (ilk _process'i beklemeden). Kalabalık pişirme ve portre ikizi için: kişi ağaçta olmalı,
@@ -245,6 +361,7 @@ func _seyrek_hesap() -> int:
 			if (mi as MeshInstance3D).visible and not _gizli.has(mi):
 				(mi as MeshInstance3D).visible = false
 				_gizli.append(mi)
+				_gorunur0.append(true)
 	if not kisi.is_visible_in_tree():
 		return 0
 	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -360,6 +477,17 @@ func _kur() -> void:
 	ad = str(c[0])
 	if ad == "":
 		_yok_satiri(kisi, str(c[1]))
+		# Ya hep ya hiç: modelsiz adlı sonradan geldiyse sahnedeki modeller geri alınır
+		var eks := _adli_eksik(kisi)
+		if eks != "" and acik():
+			var sid := _sahne_id(kisi)
+			if str(_sahne_karar.get(sid, "")) == "":
+				_sahne_geri(sid, eks)
+		queue_free()
+		return
+	if sahne_eski(kisi) and not str(kisi.get_meta("spk", "")) in BURO_KONUK:
+		_yok_satiri(kisi, "sahne eski: " + str(_sahne_karar.get(_sahne_id(kisi), "")))
+		ad = ""
 		queue_free()
 		return
 	_ton = Esleme.ton(Esleme.tohum(kisi)) if bool(c[2]) else 0
@@ -390,7 +518,10 @@ func _kur() -> void:
 	_malzeme()
 	# Kurucunun gizlenen ağlara verdiği görünürlük menzili modele de (Büro konukları: 24 m'den öte çizilmez)
 	var menzil := 0.0
+	_bas_p0 = rig.head.position
+	_kumas0 = rig.kumas
 	for mi in _gizli:
+		_gorunur0.append(is_instance_valid(mi) and (mi as MeshInstance3D).visible)
 		if is_instance_valid(mi):
 			(mi as MeshInstance3D).visible = false
 			menzil = maxf(menzil, (mi as MeshInstance3D).visibility_range_end)
@@ -509,6 +640,7 @@ func _kok_esyasi_ele(yan: String) -> void:
 	for c: MeshInstance3D in parcalar:
 		var g := c.global_transform
 		g.origin += kay
+		_tasinan.append([c, c.get_parent(), c.transform])
 		c.get_parent().remove_child(c)
 		ba.add_child(c)
 		c.global_transform = g
@@ -779,6 +911,7 @@ func _dirsek_esyasi_ele() -> void:
 		for c: MeshInstance3D in parcalar:
 			var g := c.global_transform
 			g.origin += model_el - bebek_el
+			_tasinan.append([c, el, c.transform])
 			el.remove_child(c)
 			ba.add_child(c)
 			c.global_transform = g
