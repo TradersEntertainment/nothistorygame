@@ -359,6 +359,25 @@
   "istem": "Hagia Eirene church, Constantinople, Byzantine brick basilica with a central dome on a tall drum and a lower second dome, arched windows, red brick and stone bands, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "aya_irini2": {
+  "dosya": "res://assets/models/g/seri/aya_irini2.glb",
+  "kategori": "seri",
+  "ucgen": 7874,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2373046875,
+   -0.1884765625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2373046875,
+   0.1884765625
+  ],
+  "bayt": 642692,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The church of Hagia Eirene in",
+  "durum": "onayli",
+  "not": "G24 aya_irini yerine (bazilika)"
+ },
  "ayasofya": {
   "dosya": "res://assets/models/g/seri/ayasofya.glb",
   "kategori": "seri",
@@ -484,6 +503,25 @@
   "bayt": 451804,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "bukoleon2": {
+  "dosya": "res://assets/models/g/seri/bukoleon2.glb",
+  "kategori": "seri",
+  "ucgen": 8691,
+  "kutu_min": [
+   -0.1279296875,
+   -0.1650390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1279296875,
+   0.1650390625,
+   0.4990234375
+  ],
+  "bayt": 749964,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The Boukoleon Palace of Const",
+  "durum": "onayli",
+  "not": "G24 bukoleon yerine (uzun deniz cephesi)"
  },
  "buro_arsiv_rafi": {
   "dosya": "res://assets/models/g/buro/buro_arsiv_rafi.glb",
@@ -2340,6 +2378,25 @@
   "istem": "small Byzantine stone arch bridge over a stream, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "kopru2": {
+  "dosya": "res://assets/models/g/seri/kopru2.glb",
+  "kategori": "seri",
+  "ucgen": 3987,
+  "kutu_min": [
+   -0.1318359375,
+   -0.1259765625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1318359375,
+   0.1259765625,
+   0.4990234375
+  ],
+  "bayt": 447228,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. A small Byzantine single-arch",
+  "durum": "onayli",
+  "not": "G24 kopru (Lykos) yerine (tek gözlü taş köprü)"
+ },
  "koyun": {
   "dosya": "res://assets/models/g/hayvan/koyun.glb",
   "kategori": "hayvan",
@@ -3909,6 +3966,25 @@
   "istem": "ruins of the church of Saint Polyeuktos, Constantinople, broken marble foundations and fallen carved capitals, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "polyeuktos2": {
+  "dosya": "res://assets/models/g/seri/polyeuktos2.glb",
+  "kategori": "seri",
+  "ucgen": 8363,
+  "kutu_min": [
+   -0.3525390625,
+   -0.1298828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3525390625,
+   0.1298828125,
+   0.4990234375
+  ],
+  "bayt": 765388,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The ruins of the great church",
+  "durum": "onayli",
+  "not": "G24 polyeuktos yerine (yayılmış harabe alanı)"
+ },
  "sahi_top": {
   "dosya": "res://assets/models/g/seri/sahi_top.glb",
   "kategori": "seri",
@@ -4359,6 +4435,25 @@
   "istem": "smaller outer-wall tower of the Theodosian Walls, horseshoe-shaped plan, limestone and brick bands, crenellations (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_dis_kule2": {
+  "dosya": "res://assets/models/g/sur/sur_dis_kule2.glb",
+  "kategori": "sur",
+  "ucgen": 5491,
+  "kutu_min": [
+   -0.2529296875,
+   -0.4990234375,
+   -0.1533203125
+  ],
+  "kutu_max": [
+   0.2529296875,
+   0.4990234375,
+   0.1533203125
+  ],
+  "bayt": 497916,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_dis_kule yerine (oran 0,51 : 1 boy : 0,31)"
+ },
  "sur_dis_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
   "kategori": "sur",
@@ -4376,6 +4471,44 @@
   "bayt": 413392,
   "istem": "straight segment of the Theodosian outer wall, 8 m high curtain wall with crenellations, limestone and brick bands (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "sur_dis_sur_dilim2": {
+  "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim2.glb",
+  "kategori": "sur",
+  "ucgen": 4086,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1123046875,
+   -0.0263671875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1123046875,
+   0.0263671875
+  ],
+  "bayt": 349864,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_dis_sur_dilim yerine (oran 1 : 0,225 boy : 0,053 kalınlık)"
+ },
+ "sur_gedik_etek": {
+  "dosya": "res://assets/models/g/sur/sur_gedik_etek.glb",
+  "kategori": "sur",
+  "ucgen": 3731,
+  "kutu_min": [
+   -0.2607421875,
+   -0.0888671875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2607421875,
+   0.0888671875,
+   0.4990234375
+  ],
+  "bayt": 493004,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. A low, wide, flat pile of fal",
+  "durum": "onayli",
+  "not": "sur_gedik_molozu yerine yalnız yan/etek (0,52 derinlik : 0,18 boy : 1 en)"
  },
  "sur_gedik_molozu": {
   "dosya": "res://assets/models/g/sur/sur_gedik_molozu.glb",
@@ -4431,6 +4564,25 @@
   "istem": "massive square inner-wall tower of the Theodosian Walls of Constantinople, about 20 m tall, alternating limestone ashlar courses and red brick bands, arched windows, crenellated top platform (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_ic_kule_kare2": {
+  "dosya": "res://assets/models/g/sur/sur_ic_kule_kare2.glb",
+  "kategori": "sur",
+  "ucgen": 6109,
+  "kutu_min": [
+   -0.2060546875,
+   -0.4990234375,
+   -0.2333984375
+  ],
+  "kutu_max": [
+   0.2060546875,
+   0.4990234375,
+   0.2333984375
+  ],
+  "bayt": 517932,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_ic_kule_kare yerine (oran 0,41 : 1 boy : 0,47)"
+ },
  "sur_ic_kule_sekiz": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_sekiz.glb",
   "kategori": "sur",
@@ -4485,6 +4637,25 @@
   "istem": "row of stone merlons and crenels (battlement section) of a Byzantine wall top (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_mazgal_sirasi2": {
+  "dosya": "res://assets/models/g/sur/sur_mazgal_sirasi2.glb",
+  "kategori": "sur",
+  "ucgen": 2797,
+  "kutu_min": [
+   -0.0439453125,
+   -0.0986328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0439453125,
+   0.0986328125,
+   0.4990234375
+  ],
+  "bayt": 362656,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_mazgal_sirasi yerine (0,088 kalınlık : 0,197 boy : 1 uzunluk)"
+ },
  "sur_romanos_kapisi": {
   "dosya": "res://assets/models/g/sur/sur_romanos_kapisi.glb",
   "kategori": "sur",
@@ -4538,6 +4709,25 @@
   "bayt": 274260,
   "istem": "stone stairway ramp climbing up the inner face of a city wall to the wall-walk (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "sur_sur_merdiveni2": {
+  "dosya": "res://assets/models/g/sur/sur_sur_merdiveni2.glb",
+  "kategori": "sur",
+  "ucgen": 4174,
+  "kutu_min": [
+   -0.0908203125,
+   -0.3056640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0927734375,
+   0.3056640625,
+   0.4990234375
+  ],
+  "bayt": 383828,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_sur_merdiveni yerine (0,18 en : 0,61 boy : 1 uzunluk)"
  },
  "sur_yikik_kule": {
   "dosya": "res://assets/models/g/sur/sur_yikik_kule.glb",
@@ -4610,6 +4800,25 @@
   "bayt": 422740,
   "istem": "Palace of the Porphyrogenitus (Tekfur Palace), Constantinople, three-storey Byzantine palace facade with decorative red brick and white marble geometric patterns, arched windows and a balcony, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "tekfur2": {
+  "dosya": "res://assets/models/g/seri/tekfur2.glb",
+  "kategori": "seri",
+  "ucgen": 8945,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3251953125,
+   -0.3779296875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3251953125,
+   0.3779296875
+  ],
+  "bayt": 680284,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The Palace of the Porphyrogen",
+  "durum": "onayli",
+  "not": "G24 tekfur yerine (avlulu saray)"
  },
  "tezgah": {
   "dosya": "res://assets/models/g/seri/tezgah.glb",
