@@ -29,8 +29,17 @@ static func tuz() -> String:
 		return ""
 	if _tuz == "":
 		var s := "G%d" % GDeri.SURUM
-		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd"]:
+		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
+		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
+				"res://scripts/npc/kavrama.gd"]:
 			s += FileAccess.get_md5(f)
+		var ek: Dictionary = {}
+		if FileAccess.file_exists("res://assets/models/g/esya/esya_katalog.json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/g/esya/esya_katalog.json"))
+			if d is Dictionary:
+				ek = d
+		for a in ek.keys():
+			s += "%s%d" % [a, int((ek[a] as Dictionary).get("bayt", 0))]
 		var k := Esleme.katalog()
 		var adlar := k.keys()
 		adlar.sort()

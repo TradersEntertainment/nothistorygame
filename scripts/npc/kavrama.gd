@@ -1,0 +1,546 @@
+extends RefCounted
+## G27 KAVRAMA: parmaklı kadro modellerinin (L_|R_ + Thumb|Index|Middle|Ring|Pinky + 1..4, avuç ortası L_Avuc|R_Avuc)
+## eli. KARAR 1: eşya Rig pivotunda kalır, EL EŞYAYA GİDER. Bu dosya üç şey verir:
+##   1. el_bilgi: model ve el başına bir kez (önbellekli) dinlenmedeki el çerçevesi (boğum hattı k0: serçeden işarete,
+##      parmak yönü f0: Middle1→Middle4, avuç normali n0: avucun baktığı yan; T-pozda aşağı), avuç ortasının el kemiği
+##      uzayındaki yeri ve her parmak ekleminin kıvırma ekseni (dünya ekseni = parmak yönü × avuç normali, kemiğin dinlenme
+##      uzayına çevrilir; pozitif açı parmağı avuca büker; Tripo kemiklerinin yerel eksenleri parmaktan parmağa farklı).
+##   2. parmak_yaz: tutuş türüne göre parmak pozu. Güç tutuşunda açılar kabza yarıçapından hesaplanır: parmak, avuç
+##      ortasına dayanan silindirin çevresine (2B, parmak düzleminde) eklem eklem sarılır; başparmak karşıdan kapanır.
+##   3. el_hedef: eşyanın kabza noktası P ve ekseni A (uç yönü) için el kemiğinin iskelet uzayındaki hedef konumu ve
+##      küresel dönmesi: boğum hattı A'ya, parmak yönü ön kolun A'ya dik izdüşümüne hizalanır; avuç ortası kabzanın
+##      yüzeyinde (P − n × (r + avuç kalınlığı)).
+## Kalibrasyon tablosu (TABLO): eşyanın KENDİ uzayında (eşya kök düğümü; metre): eksen (uç yönü), kabza aralığı [a, b]
+## (sabit kabzada a = b), yarıçap r, tutuş türü, seçim ("yakin": bebeğin avucuna en yakın; "ideal": dirsek bükük rahat
+## tutuş noktasına en yakın, uzun saplarda), boy (oyun boyu; KARAR 5) ve gerçek boy (ayrı sütun). Eşya düğümü kuran
+## dosyada set_meta("esya_tur", <anahtar>) alır (DÜZELTME 10); kalkan Rig.arm_shield'den tanınır.
+
+const PARMAK := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
+## Avucun yarı kalınlığı (m): avuç ortası kemiği elin ortasında; kabza avucun yüzeyine dayanır
+const AVUC_YARI := 0.014
+## Parmak yarı kalınlığı (m): sarılan silindirin yarıçapına eklenir
+const PARMAK_YARI := 0.009
+## Rahat el (Hedef 1): kök, orta, uç eklem; başparmak hafif içe
+const RAHAT := [20.0, 26.0, 12.0]
+const RAHAT_BAS := [8.0, 10.0, 6.0]
+## Güç tutuşunda başparmak (kabzayı karşıdan kapar)
+const GUC_BAS := [30.0, 30.0, 25.0]
+## Başparmak karşıtlığı (derece): rahat elde hafif, güç tutuşunda kabzanın altına
+const KARSI_RAHAT := 12.0
+const KARSI_GUC := 45.0
+
+const TABLO := {
+	# Mızrak (Soldier.equip 2,7 m; Person.equip 2,6 m): sap yerel +Y, sapın elde tutulabilir aralığı
+	"spear": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 1.1, "r": 0.024, "sec": "ideal", "boy": 2.7, "gercek": 2.5},
+	# Kılıç (Blades.kilij: kabza -0,10..0,06, balçak 0,07; silah_kilic modeli: kabza -0,10..-0,02, balçak 0,036)
+	"sword": {"tur": "guc", "eksen": Vector3.UP, "a": -0.065, "b": -0.045, "r": 0.021, "sec": "yakin", "boy": 0.95, "gercek": 0.9},
+	# Bizans kılıcı (Blades.spathion: kabza -0,095..0,055, balçak 0,07; silah_spathion: kabza -0,05..0,0, balçak 0,054)
+	"spathion": {"tur": "guc", "eksen": Vector3.UP, "a": -0.035, "b": -0.01, "r": 0.02, "sec": "yakin", "boy": 1.0, "gercek": 0.9},
+	# Balta (Soldier.equip): sap -0,15..0,75, baş üstte
+	"axe": {"tur": "guc", "eksen": Vector3.UP, "a": -0.08, "b": 0.12, "r": 0.025, "sec": "yakin", "egim": 0.9, "boy": 0.9, "gercek": 0.8},
+	# Meşale (Soldier.equip): sap -0,145..0,805, sargı üstte
+	"torch": {"tur": "guc", "eksen": Vector3.UP, "a": -0.06, "b": 0.25, "r": 0.026, "sec": "yakin", "egim": 0.8, "boy": 0.95, "gercek": 0.7},
+	# Yay (Blades.bow_parts): kabza orijinde, kollar ±Y; sol el kabzada, başparmak üst kola
+	# Bebekte yay (balta, meşale) ön kola koşut iner (kol sapın içinden geçer); modelde dinlenmede üst ucu öne yatar (egim:
+	# eşyanın yerel X çevresinde en az bu kadar, rad; nişanda ArcherLoop 1,45 yazar, dokunulmaz). Görsel; eşya pivotta.
+	"bow": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.018, "sec": "yakin", "egim": 1.0, "boy": 0.92, "gercek": 1.0},
+	# Madenci kazması (Person.equip "pick", sol elde): sap -0,27..0,51, demir baş üstte
+	"pick": {"tur": "guc", "eksen": Vector3.UP, "a": -0.12, "b": 0.12, "r": 0.02, "sec": "yakin", "egim": 0.6, "boy": 0.78, "gercek": 0.8},
+	# Değnek, haç sırığı, alay feneri sırığı (Person.equip)
+	"rod": {"tur": "guc", "eksen": Vector3.UP, "a": -0.1, "b": 0.3, "r": 0.016, "sec": "ideal", "boy": 1.0, "gercek": 1.0},
+	"cross": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 0.9, "r": 0.022, "sec": "ideal", "boy": 2.4, "gercek": 2.2},
+	"fanari": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 0.8, "r": 0.02, "sec": "ideal", "boy": 2.3, "gercek": 2.2},
+	# Kalkan (Rig.arm_shield bağlama düğümü; yerel Y önkol boyunca dirseğe, +Z kalkanın yüzü): tutamak kalkanın arka
+	# yüzünde, merkezden ele doğru; yatay (yerel X), avuç kalkana bakar
+	# Kanca tutuşu (o: eksenin eşya uzayındaki başlangıcı): kandilin kulpu, buhurdanın zincir başı, kovanın sapı (Items
+	# "hang"); parmaklar ince kulpun çevresine kıvrılır. El feneri: güç tutuşu, gövde yerel Y.
+	"lamp": {"tur": "guc", "eksen": Vector3.RIGHT, "o": Vector3(0, 0.035, -0.135), "a": 0.0, "b": 0.0, "r": 0.007, "sec": "yakin", "boy": 0.3, "gercek": 0.2},
+	"censer": {"tur": "guc", "eksen": Vector3.RIGHT, "o": Vector3(0, 0.0, 0.0), "a": 0.0, "b": 0.0, "r": 0.006, "sec": "yakin", "boy": 0.6, "gercek": 0.6},
+	"flashlight": {"tur": "guc", "eksen": Vector3.UP, "o": Vector3(0, -0.03, 0), "a": -0.03, "b": 0.03, "r": 0.022, "sec": "yakin", "boy": 0.2, "gercek": 0.2},
+	# Düz tutuş: avuç yukarı bakar, eşya avucun üstünde (kutu altının ortası); parmaklar hafif kıvrık (büyük yarıçap)
+	"duz": {"tur": "duz", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.05, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
+	"bucket": {"tur": "guc", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.007, "sec": "yakin", "boy": 0.35, "gercek": 0.35},
+	# İş aletleri (Items.tool_model: kök avucun ortası, +Z sap yönü elden işe, -Y vuran ağız)
+	"arac": {"tur": "guc", "eksen": Vector3(0, 0, 1), "a": -0.01, "b": 0.01, "r": 0.017, "sec": "yakin", "boy": 0.4, "gercek": 0.4},
+	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
+}
+
+static var _el: Dictionary = {}
+static var _poz: Dictionary = {}
+
+
+## Model ve el ("L_"/"R_") başına el bilgisi; parmak kemiği yoksa boş
+static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
+	var key := ad + "|" + y
+	if _el.has(key):
+		return _el[key]
+	var b := {}
+	_el[key] = b
+	var gerek := [y + "Hand", y + "Avuc", y + "Middle1", y + "Middle4", y + "Index1", y + "Pinky1", y + "Thumb1"]
+	for n in gerek:
+		if sk.find_bone(n) < 0:
+			return b
+	var g := func(n: String) -> Transform3D: return sk.get_bone_global_rest(sk.find_bone(y + n))
+	var hg: Transform3D = g.call("Hand")
+	var f0: Vector3 = ((g.call("Middle4") as Transform3D).origin - (g.call("Middle1") as Transform3D).origin).normalized()
+	var k0: Vector3 = ((g.call("Index1") as Transform3D).origin - (g.call("Pinky1") as Transform3D).origin)
+	k0 = (k0 - f0 * k0.dot(f0)).normalized()
+	# Avuç normali: başparmağın kökü avuç tarafına düşer (T-pozda aşağı); boğum ve parmak yönüne dik
+	var nn := f0.cross(k0).normalized()
+	var th: Vector3 = (g.call("Thumb2") as Transform3D).origin if sk.find_bone(y + "Thumb2") >= 0 else (g.call("Thumb1") as Transform3D).origin
+	var av: Vector3 = (g.call("Avuc") as Transform3D).origin
+	if (th - av).dot(nn) < 0.0 and absf(nn.y) < 0.7:
+		nn = -nn
+	elif absf(nn.y) >= 0.7 and nn.y > 0.0:
+		nn = -nn
+	var s := signf(nn.dot(f0.cross(k0)))
+	var hb := hg.basis.orthonormalized()
+	var eklem: Array = []
+	for p in PARMAK:
+		for j in [1, 2, 3]:
+			var i := sk.find_bone("%s%s%d" % [y, p, j])
+			var c := sk.find_bone("%s%s%d" % [y, p, j + 1])
+			if i < 0 or c < 0:
+				continue
+			var gi := sk.get_bone_global_rest(i)
+			var d := (sk.get_bone_global_rest(c).origin - gi.origin)
+			var eks := (gi.basis.orthonormalized().inverse() * d.normalized().cross(nn)).normalized()
+			eklem.append([i, sk.get_bone_rest(i).basis.get_rotation_quaternion(), eks, d.length(), p, j, sk.get_bone_rest(i).origin,
+				sk.get_bone_rest(c).origin])
+	# Başparmak karşıtlığı (güç tutuşunda kabzanın altından dolanır): Thumb1 parmak yönü çevresinde, ucu avuç yanına
+	var karsi := Vector3.ZERO
+	var t1 := sk.find_bone(y + "Thumb1")
+	var t2 := sk.find_bone(y + "Thumb2")
+	if t1 >= 0 and t2 >= 0:
+		var g1 := sk.get_bone_global_rest(t1)
+		var dt := (sk.get_bone_global_rest(t2).origin - g1.origin).normalized()
+		var isaret := 1.0 if dt.rotated(f0, 0.3).dot(nn) > dt.dot(nn) else -1.0
+		karsi = (g1.basis.orthonormalized().inverse() * f0 * isaret).normalized()
+	b["karsi"] = karsi
+	# Parmak kökünün avuç ortasından uzaklığı (f yönünde) ve yüksekliği (n yönünde): sarma hesabı için
+	var m1: Vector3 = (g.call("Middle1") as Transform3D).origin
+	b["id"] = key
+	b["hg"] = Transform3D(hb, hg.origin)
+	b["avuc_g"] = av
+	b["hand_i"] = sk.find_bone(y + "Hand")
+	b["avuc_i"] = sk.find_bone(y + "Avuc")
+	b["k0"] = k0
+	b["f0"] = f0
+	b["n0"] = nn
+	b["s"] = s
+	b["hq0"] = Quaternion(hb)
+	b["avuc_l"] = hb.inverse() * (av - hg.origin)
+	b["kok_f"] = (m1 - av).dot(f0)
+	b["kok_n"] = (m1 - av).dot(nn)
+	b["eklem"] = eklem
+	return b
+
+
+## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre)
+static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0) -> void:
+	if bilgi.is_empty():
+		return
+	var acilar := _acilar(bilgi, tur, r_s, olc)
+	var eklem: Array = bilgi["eklem"]
+	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
+	for k in eklem.size():
+		var e: Array = eklem[k]
+		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
+		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
+			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(KARSI_RAHAT if tur == "rahat" else KARSI_GUC)) * Quaternion(e[2], deg_to_rad(acilar[k]))
+		sk.set_bone_pose_rotation(e[0], q)
+
+
+## Eklem başına açılar (derece; eklem sırasıyla). Güç tutuşu: parmak düzleminde (x: parmak yönü, y: avuç normali) kökten
+## başlayarak her boğum, ucu silindirin (merkez: avuç ortasından n yönünde AVUC_YARI + r, yarıçap r + PARMAK_YARI)
+## çevresine değdirecek en küçük açıyla bükülür (en çok 105°).
+static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> PackedFloat32Array:
+	var anahtar := "%s|%s|%.4f" % [bilgi["id"], tur, r_s]
+	if _poz.has(anahtar):
+		return _poz[anahtar]
+	var eklem: Array = bilgi["eklem"]
+	var out := PackedFloat32Array()
+	out.resize(eklem.size())
+	var av_yari := AVUC_YARI / olc
+	var p_yari := PARMAK_YARI / olc
+	var merkez := Vector2(0.0, av_yari + r_s)
+	var R := r_s + p_yari
+	var k := 0
+	while k < eklem.size():
+		var e: Array = eklem[k]
+		var p: String = e[4]
+		# Bu parmağın üç eklemi
+		var boylar: Array = []
+		var n := 0
+		while k + n < eklem.size() and eklem[k + n][4] == p:
+			boylar.append(eklem[k + n][3])
+			n += 1
+		for j in n:
+			if tur == "rahat":
+				out[k + j] = (RAHAT_BAS if p == "Thumb" else RAHAT)[mini(j, 2)]
+			elif p == "Thumb":
+				out[k + j] = GUC_BAS[mini(j, 2)]
+		if tur != "rahat" and p != "Thumb":
+			# Kök: avuç ortasından parmak yönünde kok_f, avuç yüzeyinde
+			var pos := Vector2(bilgi["kok_f"], 0.0)
+			var yon := 0.0
+			for j in n:
+				var l: float = boylar[j]
+				var en := 0.0
+				var en_f := 1e9
+				for a in range(0, 106, 3):
+					var q := yon + deg_to_rad(a)
+					var u := pos + Vector2(cos(q), sin(q)) * l
+					# Uç silindire en yakın; içine girmesin (girerse ceza)
+					var dd := u.distance_to(merkez) - R
+					var f := absf(dd) + (0.0 if dd >= 0.0 else 3.0 * -dd)
+					if f < en_f:
+						en_f = f
+						en = float(a)
+				out[k + j] = en
+				yon += deg_to_rad(en)
+				pos += Vector2(cos(yon), sin(yon)) * l
+			_uydur(bilgi, eklem, k, n, out, r_s, av_yari, p_yari)
+		k += n
+	_poz[anahtar] = out
+	return out
+
+
+## 3B ileri kinematikle düzeltme: 2B sarma açıları bir katsayıyla ölçeklenir; parmak ucu (X4) silindirin (eksen: avuç
+## ortasından n0 yönünde av + r, doğrultu k0) yüzeyine (r + parmak yarı kalınlığı) en yakın gelen katsayı seçilir.
+## Dinlenmedeki el çerçevesinde hesaplanır (kavrama el ile birlikte döner).
+static func _uydur(bilgi: Dictionary, eklem: Array, k: int, n: int, out: PackedFloat32Array, r_s: float, av: float, py: float) -> void:
+	var hg: Transform3D = bilgi["hg"]
+	var c0: Vector3 = (bilgi["avuc_g"] as Vector3) + (bilgi["n0"] as Vector3) * (av + r_s)
+	var ax: Vector3 = bilgi["k0"]
+	var hedef := r_s + py
+	var temel: Array = []
+	for j in n:
+		temel.append(out[k + j])
+	var en_s := 1.0
+	var en_f := 1e9
+	for si in range(30, 171, 4):
+		var sc := si / 100.0
+		var g := hg
+		for j in n:
+			var e: Array = eklem[k + j]
+			var a := deg_to_rad(minf(float(temel[j]) * sc, 115.0))
+			g = g * Transform3D(Basis(e[1] as Quaternion) * Basis(e[2] as Vector3, a), e[6])
+		var uc: Vector3 = g * (eklem[k + n - 1][7] as Vector3)
+		var d := uc - c0
+		var dist := (d - ax * d.dot(ax)).length()
+		var f := absf(dist - hedef) + (0.0 if dist >= hedef else 2.0 * (hedef - dist))
+		if f < en_f:
+			en_f = f
+			en_s = sc
+	for j in n:
+		out[k + j] = minf(float(temel[j]) * en_s, 115.0)
+
+
+## El kemiğinin hedefi (iskelet uzayı): [konum, küresel dönme]. P: kabza noktası, A: kabza ekseni (birim; güçte uç yönü),
+## fd: ön kolun doğrultusu (dirsekten ele; parmak yönünün başvurusu), r_s: yarıçap (iskelet birimi), n_ist: avucun bakması
+## istenen yön (kalkan; Vector3.ZERO: serbest). Ekseni simetrik tutuşta (kalkan tutamağı) boğum hattının işareti n_ist'e
+## göre seçilir.
+static func el_hedef(bilgi: Dictionary, P: Vector3, A: Vector3, fd: Vector3, r_s: float, olc: float, n_ist := Vector3.ZERO) -> Array:
+	var k := A.normalized()
+	var f := fd - k * fd.dot(k)
+	if f.length() < 0.25:
+		# Ön kol eksene koşut: parmak yönü eksene dik, ön kolun ve yukarının düzleminden
+		var yedek := k.cross(Vector3.UP)
+		if yedek.length() < 0.1:
+			yedek = k.cross(Vector3.RIGHT)
+		f = f.lerp(yedek.normalized() * signf(yedek.dot(fd) + 0.001), 1.0 - f.length() / 0.25)
+	f = f.normalized()
+	var s: float = bilgi["s"]
+	var n := (f.cross(k) * s).normalized()
+	if n_ist != Vector3.ZERO and n.dot(n_ist) < 0.0:
+		k = -k
+		n = -n
+	var k0: Vector3 = bilgi["k0"]
+	var f0: Vector3 = bilgi["f0"]
+	var n0: Vector3 = bilgi["n0"]
+	var b0 := Basis(k0, f0, n0)
+	var b1 := Basis(k, f, n)
+	var R := (b1 * b0.inverse()).orthonormalized()
+	var q := Quaternion(R) * (bilgi["hq0"] as Quaternion)
+	var C := P - n * (r_s + AVUC_YARI / olc)
+	var H := C - Basis(q) * (bilgi["avuc_l"] as Vector3)
+	return [H, q.normalized(), n]
+
+
+## Elde tutulan eşyanın tutuş tanımı: [anahtar, eşya düğümü] ya da [] (tabloda yok)
+static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
+	var wr := el.get_node_or_null("Wrist")
+	for c in el.get_children():
+		if c == wr or not c is Node3D or not (c as Node3D).visible or c.has_meta("not_held") or gizli.has(c):
+			continue
+		# esya_kok: eşyanın asıl düğümü (Duelist: bağlama düğümünün altındaki Blades kılıcı; düşerken o taşınır)
+		var kok: Node3D = c.get_meta("esya_kok", c) if is_instance_valid(c.get_meta("esya_kok", c)) else c
+		if rig != null and c == rig.arm_shield:
+			return ["shield", kok]
+		var t := str(c.get_meta("esya_tur", ""))
+		if TABLO.has(t):
+			return [t, kok]
+		# İş aletleri (Items.attach_tool; kök avucun ortası, +Z sap elden işe): tek elle güç tutuşu
+		if str(c.get_meta("tool_kind", "")) in ARAC and str(c.get_meta("tool_mode", "")) != "two":
+			return ["arac", c]
+		if str(c.get_meta("tool_kind", "")) == "bucket":
+			return ["bucket", c]
+		# Rig.hold_item kabı (ele verilen belge, kitap, tomar, küçük eşya): düz tutuş, avuç yukarı, eşyanın altında
+		if rig != null and c == rig.get("_held"):
+			return ["duz", c]
+	return []
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## EŞYANIN GERÇEK MODELİ (Hedef 3; KARAR 1, 3, 4, 5): model açıkken tablodaki eşyanın yordamsal ağları gizlenir, aynı
+## düğümün çocuğu olarak GLB modeli takılır (düşen silah, Rig._holding, pişirme ve denetimler aynen çalışır). Oyun boyu
+## hedeflenir (KARAR 5). Kalibrasyon: modelin ana ekseni köşelerin ana bileşeninden (PCA; Tripo bazı aletleri çapraz
+## üretmiş), uç yönü ve yan yönü (kılıcın eğrisi, baltanın ağzı) ipucuyla işaretlenir. Eşya tarafı: dip (eşya yerelinde
+## +Y ekseninde modelin dip ucunun yeri, m), boy (oyun boyu, m). Kalkan: yüz normali, yukarı ve çap.
+## Pişmiş kalabalıkta model doku rengi köşe rengine örneklenir (KARAR 3b; Crowd köşe rengini çarpar).
+## Model yok ya da kötü (rapor: "model iste"): mızrak (Tripo mızrağı kısa, kalın ve kendi uzayında çapraz yatık).
+## Tek elle güç tutuşuyla tutulan iş aletleri ve modelleri (ip: tutuş noktası, dipten boyun bu kesri)
+const ARAC := {"hammer": ["esya_cekic", 0.2], "mallet": ["esya_tokmak", 0.25], "axe": ["esya_balta", 0.15],
+	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
+	"chisel": ["", 0.0]}
+const MODEL := {
+	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
+	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.18, "boy": 1.0},
+	"bow": {"glb": "res://assets/models/g/silah/silah_yay.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(0, -1, 0), "merkez": true, "boy": 0.95},
+	"axe": {"glb": "res://assets/models/g/esya/esya_balta.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.16, "boy": 0.95},
+	"torch": {"glb": "res://assets/models/g/esya/esya_mesale.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.15, "boy": 1.02},
+	"shield_osm": {"glb": "res://assets/models/g/silah/silah_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.52},
+	"shield_biz": {"glb": "res://assets/models/g/silah/silah_bizans_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.62},
+}
+static var _kal: Dictionary = {}
+static var _ps: Dictionary = {}
+
+
+## Modelin kalibrasyonu (GLB başına bir kez): [merkez, ana eksen (uç yönünde), yan, uzunluk, dip noktası]
+static var MODEL_ARAC: Dictionary = {}
+
+static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
+	if _kal.has(anahtar):
+		return _kal[anahtar]
+	var pts := PackedVector3Array()
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := n.global_transform.affine_inverse() * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				pts.append(xf * v)
+	var m := Vector3.ZERO
+	for p in pts:
+		m += p
+	m /= maxf(pts.size(), 1)
+	var o := {}
+	if t.get("kalkan", false):
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for p in pts:
+			lo = lo.min(p)
+			hi = hi.max(p)
+		var mz := (lo + hi) * 0.5
+		var on: Vector3 = t["on"]
+		var boy := maxf(hi.y - lo.y, hi.z - lo.z)
+		# Kavisli kalkan: ortasındaki ön yüz (merkez çevresinde, yüz normali boyunca en öndeki köşe; arkadaki kayış/tutamak
+		# yüzünden arka yüz değil)
+		var on_y := -1e9
+		for p in pts:
+			var d := p - mz
+			if (d - on * d.dot(on)).length() < 0.12 * boy:
+				on_y = maxf(on_y, p.dot(on))
+		if on_y < -1e8:
+			on_y = hi.dot(on)
+		o = {"merkez": mz, "boy": boy, "on_nokta": mz - on * mz.dot(on) + on * on_y}
+	else:
+		# Ana bileşen: kovaryansın güç yinelemesi
+		var cx := Vector3.ZERO
+		var cy := Vector3.ZERO
+		var cz := Vector3.ZERO
+		for p in pts:
+			var d := p - m
+			cx += d * d.x
+			cy += d * d.y
+			cz += d * d.z
+		var b := Basis(cx, cy, cz)
+		var ip: Vector3 = (t["uc"] as Vector3).normalized() if t.has("uc") else Vector3(0.577, 0.577, 0.577)
+		var e: Vector3 = ip
+		for i in 30:
+			e = (b * e).normalized()
+		if t.has("uc") and e.dot(t["uc"]) < 0.0:
+			e = -e
+		if not t.has("uc"):
+			# Baş (alet ağzı) yanı: eksenden en uzağa taşan köşenin bulunduğu yarı; ağız yönü baş köşelerinin eksen dışı ortalaması
+			var en_r := 0.0
+			var en_s := 1.0
+			for p in pts:
+				var d := p - m
+				var rr := (d - e * d.dot(e)).length()
+				if rr > en_r:
+					en_r = rr
+					en_s = signf(d.dot(e))
+			if en_s < 0.0:
+				e = -e
+			var yv := Vector3.ZERO
+			for p in pts:
+				var d := p - m
+				if d.dot(e) > 0.0:
+					yv += d - e * d.dot(e)
+			t["yan"] = yv.normalized() if yv.length() > 0.0001 else e.cross(Vector3.UP).normalized()
+		var lo := 1e9
+		var hi := -1e9
+		for p in pts:
+			var s := (p - m).dot(e)
+			lo = minf(lo, s)
+			hi = maxf(hi, s)
+		var yan: Vector3 = t["yan"]
+		yan = (yan - e * yan.dot(e)).normalized()
+		o = {"merkez": m, "eksen": e, "yan": yan, "boy": hi - lo, "dip": m + e * lo}
+	_kal[anahtar] = o
+	return o
+
+
+## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
+static func model_tak(node: Node3D, anahtar: String) -> Node3D:
+	if node.has_meta("gderi_silah"):
+		return null
+	var t: Dictionary
+	if anahtar == "arac":
+		var tk := str(node.get_meta("tool_kind", ""))
+		var ar: Array = ARAC.get(tk, ["", 0.0])
+		if str(ar[0]) == "":
+			return null
+		anahtar = "arac_" + tk
+		t = {"glb": "res://assets/models/g/esya/%s.glb" % ar[0], "arac": true, "tutus": ar[1], "len": float(node.get_meta("len", 0.4))}
+		MODEL_ARAC[anahtar] = t
+	elif MODEL.has(anahtar):
+		t = MODEL[anahtar]
+	else:
+		return null
+	var ps: PackedScene = _ps.get(t["glb"])
+	if ps == null:
+		if not ResourceLoader.exists(t["glb"]):
+			return null
+		ps = load(t["glb"])
+		_ps[t["glb"]] = ps
+	var gizlenen: Array = []
+	for c in node.find_children("*", "MeshInstance3D", true, false):
+		if (c as MeshInstance3D).visible:
+			(c as MeshInstance3D).visible = false
+			gizlenen.append(c)
+	var w := ps.instantiate() as Node3D
+	w.name = "GDeriSilah"
+	node.add_child(w)
+	var k := _kalibre(anahtar, w, t)
+	if t.get("arac", false):
+		# Ana eksen → +Z (elden işe), ağzın yanı → -Y; tutuş noktası köke; tutuştan uca "len"
+		var e: Vector3 = k["eksen"]
+		var yan: Vector3 = k["yan"]
+		var src := Basis(yan.cross(e) * -1.0, -yan, e)
+		var bas := src.inverse()
+		var boy: float = k["boy"]
+		var g: float = t["tutus"]
+		bas = bas.scaled(Vector3.ONE * (float(t["len"]) / maxf(boy * (1.0 - g), 0.01)))
+		var tp: Vector3 = (k["dip"] as Vector3) + e * boy * g
+		w.transform = Transform3D(bas, -(bas * tp))
+	elif t.get("kalkan", false):
+		# Yüz normali yerel +Z (Rig.arm_shield), yukarı +Y; çap oyun boyu
+		var on: Vector3 = t["on"]
+		var bas := Basis(on.cross(Vector3.UP) * -1.0, Vector3.UP, on)
+		var s: float = float(t["cap"]) / float(k["boy"])
+		w.transform = Transform3D(bas.inverse().scaled(Vector3.ONE * s), Vector3.ZERO)
+		# Ortadaki ön yüz yordamsal kalkanın ön yüzünün önüne (yerel z +0,055; kavisli kalkanda parmak uçları tahtadan taşmasın): tutamak (TABLO) arka yüzün gerisinde
+		w.position = -(w.transform.basis * (k["on_nokta"] as Vector3)) + Vector3(0, 0, 0.055)
+	else:
+		var e: Vector3 = k["eksen"]
+		var yan: Vector3 = k["yan"]
+		var src := Basis(e.cross(yan), e, yan)          # model: x, ana eksen → +Y, yan → +Z (sağ el sistemi: ayna yok)
+		var s: float = float(t["boy"]) / float(k["boy"])
+		var bas := src.inverse().scaled(Vector3.ONE * s)
+		var dip: Vector3 = (k["merkez"] as Vector3) if t.get("merkez", false) else (k["dip"] as Vector3)
+		var hedef := Vector3.ZERO if t.get("merkez", false) else Vector3(0, float(t["dip"]), 0)
+		w.transform = Transform3D(bas, hedef - bas * dip)
+	_renk_ornek(w)
+	node.set_meta("gderi_silah", [w, gizlenen])
+	return w
+
+
+## Model eşyayı söker, yordamsal ağları geri açar (model geri alınınca)
+static func model_sok(node: Node3D) -> void:
+	if not is_instance_valid(node) or not node.has_meta("gderi_silah"):
+		return
+	var m: Array = node.get_meta("gderi_silah")
+	if is_instance_valid(m[0]):
+		(m[0] as Node).queue_free()
+	for c in m[1]:
+		if is_instance_valid(c):
+			(c as MeshInstance3D).visible = true
+	node.remove_meta("gderi_silah")
+
+
+## Doku rengi köşe rengine (pişmiş kalabalık; KARAR 3b) ve karakter malzemesi (toon, kenar ışığı, dış çizgi; tek görsel dil)
+static var _renkli: Dictionary = {}
+static var _malz: Dictionary = {}
+
+static func _renk_ornek(w: Node3D) -> void:
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var key := str(mi.mesh.get_instance_id())
+		var yeni: Mesh = _renkli.get(key)
+		if yeni == null:
+			yeni = ArrayMesh.new()
+			for si in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(si)
+				var mat := mi.mesh.surface_get_material(si) as BaseMaterial3D
+				var img: Image = null
+				if mat and mat.albedo_texture:
+					img = mat.albedo_texture.get_image()
+					if img and img.is_compressed():
+						img.decompress()
+				var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var cols := PackedColorArray()
+				cols.resize(v.size())
+				var tint := mat.albedo_color if mat else Color.WHITE
+				for i in v.size():
+					var col := tint
+					if img and uv.size() > i:
+						var px := Vector2i(clampi(int(fposmod(uv[i].x, 1.0) * img.get_width()), 0, img.get_width() - 1),
+							clampi(int(fposmod(uv[i].y, 1.0) * img.get_height()), 0, img.get_height() - 1))
+						col = img.get_pixelv(px) * tint
+					cols[i] = Color(col.r, col.g, col.b, 1.0)
+				arr[Mesh.ARRAY_COLOR] = cols
+				(yeni as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				(yeni as ArrayMesh).surface_set_material(si, _malzeme(mat))
+			_renkli[key] = yeni
+		mi.mesh = yeni
+		mi.set_meta("birlik_yok", true)
+
+
+static func _malzeme(src: BaseMaterial3D) -> Material:
+	var k := str(src.get_instance_id()) if src else "-"
+	if _malz.has(k):
+		return _malz[k]
+	var mm: StandardMaterial3D = src.duplicate() if src is StandardMaterial3D else StandardMaterial3D.new()
+	mm.vertex_color_use_as_albedo = false
+	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	mm.roughness = 0.85
+	mm.metallic = 0.0
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mm.rim_enabled = true
+	mm.rim = 0.2
+	mm.rim_tint = 0.5
+	if Props.outlines:
+		var o := StandardMaterial3D.new()
+		o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		o.albedo_color = Props.OUTLINE_COLOR
+		o.cull_mode = BaseMaterial3D.CULL_FRONT
+		o.grow = true
+		o.grow_amount = Props.OUTLINE_WIDTH
+		o.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mm.next_pass = o
+	_malz[k] = mm
+	return mm

@@ -466,7 +466,7 @@ func _build_burnt_house() -> void:
 	azap.position = Vector3(8.0, ROOM_Y + 0.12, -77.2)
 	azap.rotation = Vector3(-PI * 0.5, PI * 0.5, 0)
 	child = Person.new({"coat": Color("6a5a7a"), "pants": Color("3a3028"), "child": true, "hair": Color("3a2a1e")})
-	child.set_meta("gderi_tip", "biz_cocuk")      # G25b: kadro modeli tipi
+	child.set_meta("gderi_tip", "osm_cocuk")      # G27: kadro modeli tipi (osm_cocuk pakete gelene dek eski bebek)
 	child.set_meta("no_talk", true)
 	_stage.add_child(child)
 	child.position = Vector3(6.4, ROOM_Y, -79.4)
