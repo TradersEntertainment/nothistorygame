@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://btld84mhtki82"
+path="res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "2385f830a624a699379234376c296514"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg"
+dest_files=["res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
