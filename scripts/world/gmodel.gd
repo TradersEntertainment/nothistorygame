@@ -151,12 +151,16 @@ static func _sablon_of(ad: String) -> Array:
 		for si in mi.mesh.get_surface_count():
 			mats.append(mi.get_active_material(si))
 		var temiz := _kopuk_temizle(ad, mi.mesh)
+		if temiz == null:
+			continue
 		out.append({"mesh": temiz, "xf": xf, "mats": mats})
 		var b := xf * temiz.get_aabb()
 		ab = b if ilk else ab.merge(b)
 		ilk = false
 		for si in temiz.get_surface_count():
 			var arr := temiz.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			for v: Vector3 in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				pts.append(xf * v)
 	tmp.free()
@@ -189,6 +193,10 @@ static func _kopuk_temizle(ad: String, mesh: Mesh) -> Mesh:
 	var toplam := 0
 	for si in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(si)
+		# G26b: yüzey dizisi boş olabilir (yük altında bölüm kapanırken yarım yüklenmiş kaynak; tam koşuda Bölüm 15 sonu):
+		# temizlik yapılmaz, ağ olduğu gibi döner
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			return mesh
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ia = arr[Mesh.ARRAY_INDEX]
 		var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
