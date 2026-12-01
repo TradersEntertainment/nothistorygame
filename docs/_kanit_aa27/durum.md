@@ -71,6 +71,10 @@
   arena autotest PASS, KAVRAMAAUDIT 0.
 - Pişmiş kalabalık: model silahlar doku renginde pişer; sırtta kalkanlıda el kalkanı pişmez; kareler `kare/fazb/kalabalik_*`.
 
+- Dövüş kareleri: bölüm 20 (oyuncunun gerçek bakışı + en yakın modelli silahlı kişinin yakın planı) `kare/fazb/ch20_*`;
+  arena ile 9 kare. `tests/_karakter/dovus_kare` artık bölüm sahnesinde de çeker (sahne=, ad=).
+- Eklem kalitesi: çömelme, bağdaş, oturma kareleri `kare/fazb/eklem_*`; dirsek ve dizde çökme, incelme yok.
+
 ## Faz C (sürüyor)
 - İş aletleri (çekiç, tokmak, balta, satır, bıçak, kazma, fırça): tek el güç tutuşu ve gerçek model; iki elli aletler.
 - Kanca (kandil, buhurdan, kova), el feneri, düz (Rig.hold_item belgeleri). el_esya 136/0.
