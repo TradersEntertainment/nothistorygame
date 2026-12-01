@@ -27,6 +27,16 @@ const TURLER := [
 	["papaz_kandil", "P:papaz", "biz_papaz", "lamp", "r"],
 	["kesis_buhurdan", "P:papaz", "biz_kesis", "censer", "r"],
 	["isci_fener", "P:isci", "osm_isci", "flashlight", "r"],
+	# Faz C: kucak (Person.carry; yük gövdenin önünde, eller yanlarında)
+	["isci_cuval", "P:isci", "osm_isci", "carry:sack", "r"],
+	["isci_sepet", "P:isci", "osm_isci", "carry:basket", "l"],
+	["kadin_sandik", "P:kadin", "biz_kadin", "carry:crate", "r"],
+	["isci_fici", "P:isci", "osm_isci", "carry:barrel", "l"],
+	["isci_toprak", "P:isci", "osm_isci", "carry:earth", "r"],
+	# Faz C: çimdik (Rig.hold_item; form okurken ve gösterirken, mühürlü mektup)
+	["kesis_form_oku", "P:papaz", "biz_kesis", "hold:form:oku", "r"],
+	["isci_form", "P:isci", "osm_isci", "hold:form", "r"],
+	["kadin_mektup", "P:kadin", "biz_kadin", "hold:mektup", "r"],
 ]
 
 var _kam: Camera3D
@@ -72,7 +82,20 @@ func _ready() -> void:
 			s.set_meta("gderi_tip", t[2])
 		add_child(s)
 		s.position = Vector3(x, 0, 0)
-		s.call("equip", t[3])
+		if str(t[3]).begins_with("carry:"):
+			s.call("carry", str(t[3]).substr(6))
+		elif str(t[3]).begins_with("hold:"):
+			pass      # eşya kişi sahnedeyken verilir (Rig.hold_item ağaçta olmayı ister)
+		else:
+			s.call("equip", t[3])
+		if str(t[3]).begins_with("hold:"):
+			var m := Handover.form_model()
+			if str(t[3]).contains("mektup"):
+				m = Node3D.new()
+				Props.box(m, Vector3(0.22, 0.14, 0.006), Vector3.ZERO, Color("efe2c4"))
+				Props.cyl(m, 0.022, 0.008, Vector3(0, -0.01, 0.005), Color("a8182a"), Vector3(90, 0, 0), 12)
+				Props.strip_outlines(m)
+			s.call("hold_item", m, str(t[3]).ends_with(":oku"), false)
 		_kisiler.append([t, s, Vector3(x, 0, 0)])
 		x += 6.0
 	for i in 6:

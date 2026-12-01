@@ -140,15 +140,109 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0) -> void:
 	if bilgi.is_empty():
 		return
-	var acilar := _acilar(bilgi, tur, r_s, olc)
+	var acilar: PackedFloat32Array
+	var karsi_aci := KARSI_RAHAT if tur == "rahat" else KARSI_GUC
+	if tur == "cimdik":
+		var cp := cimdik_poz(bilgi, olc)
+		acilar = cp["acilar"]
+		karsi_aci = cp["karsi"]
+	else:
+		acilar = _acilar(bilgi, tur, r_s, olc)
 	var eklem: Array = bilgi["eklem"]
 	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
 	for k in eklem.size():
 		var e: Array = eklem[k]
 		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
-			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(KARSI_RAHAT if tur == "rahat" else KARSI_GUC)) * Quaternion(e[2], deg_to_rad(acilar[k]))
+			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		sk.set_bone_pose_rotation(e[0], q)
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## ÇİMDİK TUTUŞU (Hedef 2: mektup, form, tezkire, kart): başparmak ile işaret parmağının uçları kâğıdın iki yüzünde
+## buluşur; orta, yüzük ve serçe avuca kıvrılır. Poz model ve el başına bir kez (dinlenmedeki el çerçevesinde ileri
+## kinematikle aranır): işaret ve başparmak açı ölçekleri ile karşıtlık, iki ucun arası iki parmak yarı kalınlığı olacak
+## biçimde. Döner: açılar, karşıtlık, çimdik noktası (iki ucun ortası) ve çimdik ekseni (başparmaktan işarete) el kemiği
+## dinlenme çerçevesinde; parmak yönü.
+const CIMDIK_ISARET := [32.0, 38.0, 22.0]
+const CIMDIK_KIVRIK := [60.0, 70.0, 40.0]
+static var _cimdik: Dictionary = {}
+
+static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
+	var key := "%s|%.4f" % [bilgi["id"], olc]
+	if _cimdik.has(key):
+		return _cimdik[key]
+	var eklem: Array = bilgi["eklem"]
+	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
+	var hg: Transform3D = bilgi["hg"]
+	var bas := {}
+	for k in eklem.size():
+		var p: String = eklem[k][4]
+		if not bas.has(p):
+			bas[p] = [k, 0]
+		bas[p][1] += 1
+	var uc := func(p: String, aci: Array, k_aci: float) -> Vector3:
+		var g := hg
+		var k0: int = bas[p][0]
+		for j in int(bas[p][1]):
+			var e: Array = eklem[k0 + j]
+			var b := Basis(e[1] as Quaternion)
+			if p == "Thumb" and j == 0 and karsi != Vector3.ZERO:
+				b = b * Basis(karsi, deg_to_rad(k_aci))
+			g = g * Transform3D(b * Basis(e[2] as Vector3, deg_to_rad(float(aci[mini(j, 2)]))), e[6])
+		return g * (eklem[k0 + int(bas[p][1]) - 1][7] as Vector3)
+	var hedef := 2.0 * PARMAK_YARI / olc
+	var en := [1e9, 1.0, 1.0, KARSI_GUC]
+	if bas.has("Index") and bas.has("Thumb"):
+		for si in range(0, 31, 2):
+			var ia: Array = CIMDIK_ISARET.map(func(a: float) -> float: return a * si / 10.0)
+			var iu: Vector3 = uc.call("Index", ia, 0.0)
+			for ti in range(0, 26, 2):
+				var ta: Array = GUC_BAS.map(func(a: float) -> float: return a * ti / 10.0)
+				for ka in [15.0, 30.0, 45.0, 60.0, 75.0]:
+					var tu: Vector3 = uc.call("Thumb", ta, ka)
+					# Uçlar buluşsun; parmaklar az bükülsün (eşit uzaklıkta en düz poz)
+					var f: float = absf(iu.distance_to(tu) - hedef) + 0.002 / olc * (si + ti) / 10.0
+					if f < en[0]:
+						en = [f, si / 10.0, ti / 10.0, ka]
+	var out := PackedFloat32Array()
+	out.resize(eklem.size())
+	for k in eklem.size():
+		var p: String = eklem[k][4]
+		var j: int = mini(int(eklem[k][5]) - 1, 2)
+		match p:
+			"Index":
+				out[k] = CIMDIK_ISARET[j] * float(en[1])
+			"Thumb":
+				out[k] = GUC_BAS[j] * float(en[2])
+			_:
+				out[k] = CIMDIK_KIVRIK[j]
+	var ia2: Array = CIMDIK_ISARET.map(func(a: float) -> float: return a * float(en[1]))
+	var ta2: Array = GUC_BAS.map(func(a: float) -> float: return a * float(en[2]))
+	var iu2: Vector3 = uc.call("Index", ia2, 0.0)
+	var tu2: Vector3 = uc.call("Thumb", ta2, float(en[3]))
+	var sonuc := {"acilar": out, "karsi": float(en[3]), "nokta": (iu2 + tu2) * 0.5, "u": (iu2 - tu2).normalized(),
+		"hata": float(en[0]) * olc}
+	_cimdik[key] = sonuc
+	return sonuc
+
+
+## Çimdikte el kemiğinin hedefi (iskelet uzayı): [konum, küresel dönme]. P: kâğıdın kenarına yakın çimdik noktası,
+## N: kâğıdın normali (çimdik ekseni buna hizalanır; işareti burada seçilir), F: kenardan kâğıdın içine (parmak yönü).
+static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3) -> Array:
+	var cp := cimdik_poz(bilgi, olc)
+	var hg: Transform3D = bilgi["hg"]
+	var u0: Vector3 = cp["u"]
+	var f0: Vector3 = bilgi["f0"]
+	f0 = (f0 - u0 * f0.dot(u0)).normalized()
+	var n := N.normalized()
+	var f := (F - n * F.dot(n)).normalized()
+	var b0 := Basis(u0, f0, u0.cross(f0))
+	var b1 := Basis(n, f, n.cross(f))
+	var R := (b1 * b0.inverse()).orthonormalized()
+	var q := Quaternion(R) * (bilgi["hq0"] as Quaternion)
+	var H := P - R * ((cp["nokta"] as Vector3) - hg.origin)
+	return [H, q.normalized()]
 
 
 ## Eklem başına açılar (derece; eklem sırasıyla). Güç tutuşu: parmak düzleminde (x: parmak yönü, y: avuç normali) kökten

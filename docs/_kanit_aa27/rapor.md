@@ -17,7 +17,7 @@ GDeri varsayılanı açılmadı (Ayarlar anahtarı kapalı). Replik, ses, denge 
 | Eşyaların gerçek modeli (silah, iş aleti) | YAPILDI | kılıç→`silah_kilic`, spathion→`silah_spathion`, yay→`silah_yay`, balta/meşale→`esya_balta/mesale`, kalkan→`silah_kalkan`/`silah_bizans_kalkan`, çekiç/tokmak/satır/bıçak/kazma/fırça |
 | Pişmiş kalabalıkta model silah (doku rengi köşe rengine) | YAPILDI | `Kavrama._renk_ornek`; tuz: kavrama + eşya kataloğu |
 | Dövüş: düellocular model silahla, düşen silah modeliyle düşer | YAPILDI (arena) | `duelist.gd` meta satırları; `kare/fazb/arena_osm_*` |
-| Kanca, çimdik, düz, kucak tutuşları | KALAN | kova/fener/kandil/mektup/kitap/çuval: bugünkü tutuş |
+| Kanca, çimdik, düz, kucak tutuşları | YAPILDI | kanca: kandil, buhurdan, kova; düz: kitap, tepsi, küp (`Rig.hold_item`); çimdik: form, mektup (`_cimdik`, `Kavrama.cimdik_poz`); kucak: çuval, sepet, sandık, fıçı, toprak (`_kucak`); `kare/fazc/*` |
 | Eklem ağırlık düzeltmesi (büyük açıda deri çökmesi) | ÖLÇÜLMEDİ | kalan |
 | Çömelen/eğilen kişide el kabzada (model zeminden kalkınca kol yeniden çözülür) | YAPILDI | `_kol_yeniden`; `kare/faz0/kavrama/*_{crouch,lean_down}_sonra.jpg` |
 | Paketin gelen modelleri eşlendi (rehber_2187b, sehzade2, azap2, osm_cocuk, ilk dalga 17, Hikmet) | YAPILDI | `g_deri_esleme.gd`; `kare/faz0/paket/*` |
@@ -41,6 +41,8 @@ Eşyanın kendi uzayında (m). Oyun boyu hedeflenir (KARAR 5); gerçek boy ayrı
 | pick (Person) | güç | +Y | −0,12..0,12 | 0,02 | yakın, eğim 0,6 | — | 0,78 / 0,8 | faza/eksen_* |
 | rod, cross, fanari | güç | +Y | aralık | 0,016–0,022 | ideal | — | — | faza/eksen_* |
 | arac (hammer, mallet, axe, cleaver, knife, pickaxe, brush) | güç | +Z (Items) | kök | 0,017 | yakın | esya_cekic/tokmak/balta/satir/bicak/kazma/firca (tutuş dipten 0,15–0,25) | len | fazc/is_cekic_model |
+| kucak (Person.carry) | kucak | dikey | yükün yanı, bebeğin avucu yüksekliğinde | 0,2–0,5 | — | — | — | fazc/kucak_* |
+| çimdik (ince yaprak) | çimdik | yaprak normali | en yakın kenardan 1,2 cm içeride | yarı kalınlık | yakın | — | — | fazc/cimdik_* |
 | iki el (shovel, broom, rammer, powder_ladle, handspike) | iki el | +Z | üst el kök, alt el grip2 | 0,02 | — | — | — | faz0/poz/is_kurek_* |
 
 ## 3. Testler
@@ -62,7 +64,7 @@ GPU deri maliyeti: başsızda ölçülemedi.
 - Kepçe ve testere modelleri kopuk parçalı: yordamsal kalır.
 - Yeniçeri kaftan tonu: kodla yalnız bütün dokuya çarpan verilebiliyor (yüz de değişir); 2–3 doku çeşidi gerekir.
 - Oturan imparatorun pelerininde iç kısım koyu (G25b 7) — kısmen.
-- Kanca/çimdik/düz/kucak tutuşları ve 51 eşyanın tam kalibrasyonu: kalan (bkz. 1).
+- Eşyaların tam kalibrasyonu: tabloda olmayan küçük eşyalar (kalem, termos, küp) düz tutuşta (avuç üstünde).
 - 17'de çocuk Vlad (kalpaklı; `vlad` yetişkin modeli çocuğa giymez): Edirne sahnesi ya hep ya hiç ile eski bebekte.
 - 31o'da azap2 için GDERIAUDIT adayları (kalça/baş; kiriş altında yatan, oturan, düşen azaplar): bilgi satırı, kalan.
 

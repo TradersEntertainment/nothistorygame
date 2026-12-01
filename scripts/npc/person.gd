@@ -775,6 +775,7 @@ func carry(kind := "crate") -> void:
 	c.position = Vector3(0, 1.02, load_z)
 	_body.add_child(c)
 	_carried = c
+	c.set_meta("yuk_tur", kind)      # G27: kadro modelinin kucak tutuşu (g_deri.gd _kucak) yükün yanının eğriliğini seçer
 	match kind:
 		"basket":
 			Props.cyl(c, 0.2, 0.2, Vector3.ZERO, Color("b8904a"), Vector3.ZERO, 8, 0.24)
