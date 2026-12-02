@@ -54,3 +54,22 @@ Sahibi: "konuşurlarken ağızları oynamıyor", "yüz ifadeleri de yok", "bu ad
 
 ## Süre
 1 gün.
+
+## DÜZELTMELER (danışman incelemesi, kod okuması; yukarıdakilerle çelişirse bunlar geçerli)
+
+1. **Kontur yolu:** kontur `scripts/npc/g_deri.gd:1202-1211`'de `StandardMaterial3D` (`CULL_FRONT`, `grow_amount = OUTLINE_WIDTH/sc`); `grow` tek değer, köşe başına 0 yapılamaz. Kontur geçişi `ShaderMaterial`'a çevrilir: `VERTEX += NORMAL * buyume * maske` (örnek: `assets/shaders/giysi_kumas_hat.gdshader:4-11`, `kumas.gd:76-80`). Yeni `.gdshader` dosyası izinli (`assets/shaders/g_deri_kontur.gdshader`). Ayrı yüzey ya da ayrı MeshInstance YOK (çizim çağrısı artar, sınırda kontur kesilir).
+2. **Maske silüeti bozmasın:** Head ağırlığı saç, şapka, kulak ve çene silüetini de kapsar. Maske araçta nirengiyle sınırlı ön yüz bölgesi (kaş–çene, elmacık içi) ve kenarda 2–3 köşe sırasında yumuşak geçiş.
+3. **Maske kanalı:** G31b'de COLOR_0 alfası sınıf etiketi (250–254 ek, 255 deri). Sürekli maske için alfada ayrı aralık (örn. 0–200 = kontur genişlik oranı, 250–254 = 0, 255 = tam). Alfayı okuyan araç ve denetimler (`kapak_denetim.py`, `tasma_denetim.py`, `yuz_denetim.gd`) bundan etkilenmediği sınanır.
+4. **Gecede kontur zaten yok** (`g_deri.gd:1202`: `not mm.emission_enabled`): kontur ölçütü yalnız gündüz karesinde.
+5. **Gece emisyonu köşe rengini görmez** (`g_deri.gd:1196-1201`: emisyon = albedo dokusu × 0,32; COLOR_0 yalnız albedoyu çarpar). Yol: araç TEXCOORD_1 (UV2) yazar (deri ve kapak = UV, diş/cep/kirpik = dokunun en koyu noktası), `g_deri.gd`'de `emission_on_uv2 = true`; içe aktarmada UV2'nin korunduğu sınanır. Kapak tenle aynı emisyonu alır (kırpmada karanlık leke olmaz); diş bandı gecede ışımaz.
+6. **Konuşma çarpanı:** ağız değeri `lip_sync.gd:50-54` → `person.gd:873` (ikisi dokunulmaz). Çarpan `g_deri_yuz.gd` `_uygula`'da toplam çene sınırından önce, 1'e kırpılarak; değerler `g_deri_yuz_veri.gd`'de. Hem dudak sınırı (araçta `yuz.py`, `cene_ayar.py` ve YUZTEST aralıkları: 0,45 → 0,6) hem çarpan (≈ 1,5) birlikte; YUZTASMA açık pozlarda da 0. Tutmayan modelde sınır 0,45'te kalır, raporda.
+7. **Konuşma ölçütü:** yalnız sesli karelerin (lipsync > 0,05) ortalaması; autotest'te `LipSync` −1 (`lip_sync.gd:21`), ölçüm `sahip.gd` ile gerçek sesle.
+8. **Kapak ΔE ölçüsü kusuru yakalamıyor:** kötü görünen giustiniani2 3,1/2,9, tolga2 1,2/2,8 (`test/kapak.txt:63,138`) şimdiden ≤ 6. Yeni ΔE ÇİZİLMİŞ karede (motor içi, gündüz ve gece), elmacık ve kapak üstü başvuru noktalarına göre; "1 cm" ipd cinsinden. COLOR_0 yalnız koyultur: doku noktası hedeften açık seçilir.
+9. **Fatih ve niko2 ayrı:** fatih örtü 0,67/0,90 (eşik 0,70; `kapak.txt:52`), tek göz silüet düzeltmesi; niko2 örtü 0,44/0,50, kavis −0,002 (`kapak.txt:102`), dinlenme konumu sorunu.
+10. **İmparator:** `perde_kayma=0.076` (sınır 0,08; `yuzaudit.txt:74`); nirengi inince araç yeniden koşar, kayma sınırı gevşetilmez.
+11. **Eksik testler:** yüz maskesinde koyu piksel sayımı (kontur açık/kapalı) ve silüet kontur pikselinin korunması (otomatik); gece kapalı kapak ve konuşma karesi; çizim çağrısı önce/sonra; `GDERI=0` koşuları (1, 3, 9, 13, 26); diş bandı olmayan 34 modelde (niko2, yakovos, cavus, grant, karaca_bey, notaras dahil) madde 3 uygulanmaz, ama ağız içi rengi ve gece kuralı uygulanır.
+
+## KARARLARIM (en son söz bunlardır)
+1. Kontur: gölgelendirici + alfa maskesi (DÜZELTME 1–3).
+2. Gece: UV2 + `emission_on_uv2` (DÜZELTME 5).
+3. Konuşma: dudak sınırı 0,6 + model başına çarpan; ölçü sesli karelerden (DÜZELTME 6–7).
