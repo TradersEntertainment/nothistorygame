@@ -2,7 +2,8 @@
 # G26c test kuyruğu (tests/_mekan26b/testler.sh kalıbı). Kullanım: GODOT=... tests/_sur26c/testler.sh <grup> [etiket]
 #   denetim : sözleşme altılısı (SURSOZLESME, SUROYUN, WALKTHRU, ESYATEST, HALICSONDA, MARMARASONDA); ortam geçer
 #             (GMODEL_SUR=1 ile model sur bayrağı açık koşu; DÜZELTME 8)
-#   bolum   : sur ve mekân bölümleri, bütün çeşitleriyle (tests/run_tests.sh satırlarından), --max-fps 20; PAR paralel
+#   bolum   : sur ve mekân bölümleri, bütün çeşitleriyle (tests/run_tests.sh satırlarından), --max-fps 20; PAR paralel;
+#             TEMEL=1 yalnız varsayılan çeşit; BOLUMLER="…" liste
 #   tam     : tests/run_tests.sh dört parça (SHARD 0..3, SHARDS=4, MAXFPS=20, GDERI=0) paralel
 # Çıktı: docs/_kanit_sur26c/testler/<grup>_<etiket>/
 set -u
@@ -37,6 +38,7 @@ if [ "$GRUP" = "bolum" ]; then
   for b in $BL; do
     # çeşitler run_tests.sh'in o bölüm satırından ("for v in ... ; do run --chapter=B --autotest$v")
     satir=$(grep -E "^for v in .*run --chapter=$b --autotest\\\$v" tests/run_tests.sh | head -1)
+    if [ "${TEMEL:-0}" = "1" ]; then satir=""; fi      # TEMEL=1: yalnız varsayılan çeşit
     if [ -n "$satir" ]; then
       for v in $(echo "$satir" | sed -E 's/^for v in (.*); do run.*/\1/' | tr -d '"'); do echo "$b $v" >> "$OUT/liste.txt"; done
       if echo "$satir" | grep -q 'in ""'; then echo "$b -" >> "$OUT/liste.txt"; fi

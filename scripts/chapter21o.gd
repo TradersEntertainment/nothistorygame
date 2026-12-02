@@ -80,7 +80,12 @@ func _build() -> void:
 	we.environment = env
 	add_child(we)
 	# Giriş kuyusu (gün ışığı sızar) ve ilk bölüm
-	Props.solid(self, Vector3(3.0, 0.2, 5.0), Vector3(0, -0.1, 1.5), Color("4a3828"))
+	var kuyu_taban := Props.solid(self, Vector3(3.0, 0.2, 5.0), Vector3(0, -0.1, 1.5), Color("4a3828"))
+	# G26c (ZFIGHT, G26b'den beri): kuyu tabanı ile ilk tünel tabanı z −1…0'da aynı düzlemdeydi. Kuyu tabanının yalnız görünen
+	# ağı 1,2 cm aşağıda (çarpışma aynı); örtüşmede tünelin toprak tabanı görünür
+	for c in kuyu_taban.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).position.y -= 0.012
 	Props.solid(self, Vector3(3.0, 3.0, 0.3), Vector3(0, 1.5, 4.0), Color("3a2a1e"))
 	for sx: float in [-1.0, 1.0]:     # kuyunun yan duvarları: yana yürüyüp karanlığa düşülmesin
 		Props.solid(self, Vector3(0.3, 3.0, 4.0), Vector3(sx * 1.35, 1.5, 2.0), Color("3a2a1e"))
