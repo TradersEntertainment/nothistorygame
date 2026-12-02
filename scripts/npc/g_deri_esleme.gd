@@ -54,6 +54,9 @@ const SPK_AD := {
 	"SPK_USTA": "usta_mahmud", "SPK_AGA": "sorucu_aga", "SPK_TAILOR": "venedik_terzi", "SPK_RIDER": "ulak",
 	"SPK_RIZZO": "rizzo",
 	"SPK_YAKOVOS": "yakovos",
+	# 6 ordugâh pazarının tüccarı (keçi, yüzük, mektup işleri; kaftanı o verir): ordu pazarcısı modeli (sahne bütün
+	# eski bebeğe dönüyordu: ya hep ya hiç)
+	"SPK_MERCHANT": "ordu_pazarci",
 }
 ## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
 ## "model iste" listesinde; "bilerek": hiç olmayacak.
@@ -191,8 +194,10 @@ static func _coz(n: Node3D) -> Array:
 	# Adlı konuşan önce: tip metası figüran içindir (adlıyı genel tipe düşürmez)
 	if spk != "" and not spk in SPK_GENEL and not SPK_TIPI.has(spk):
 		var ad := str(SPK_AD.get(spk, ""))
-		if ad == "tolga" and not _tolga_kilik(n, p):
-			return ["", "spk=%s kılık" % spk]
+		if ad == "tolga":
+			ad = _tolga_ad(n)
+			if ad == "":
+				return ["", "spk=%s kılık" % spk]
 		if ad == "":
 			return ["", "spk=%s %s" % [spk, SPK_NEDEN.get(spk, "iste")]]
 		return [ad if var_mi(ad) else "", "spk=" + spk]
@@ -210,13 +215,16 @@ static func _coz(n: Node3D) -> Array:
 	if n is Person:
 		var fid := str((n as Person).face_id)
 		var hat := str((n as Person).hat)
+		if fid == "tolga":
+			var ta := _tolga_ad(n)
+			if ta == "":
+				return ["", "face=tolga kılık hat=%s" % hat]
+			return [ta if var_mi(ta) else "", "face=tolga"]
 		if fid != "" and YUZ.has(fid):
 			var y: Array = YUZ[fid]
 			var sapkalar: Array = y[1]
 			if not sapkalar.is_empty() and not hat in sapkalar:
 				return ["", "face=%s hat=%s" % [fid, hat]]
-			if fid == "tolga" and not _tolga_kilik(n, p):
-				return ["", "face=tolga kılık"]
 			if str(y[0]) == "":
 				return ["", "face=%s bekleniyor" % fid]
 			return [str(y[0]) if var_mi(str(y[0])) else "", "face=" + fid]
@@ -279,12 +287,23 @@ static func _gorunus_tipi(n: Node3D, tip: String) -> String:
 	return ""
 
 
-static func _tolga_kilik(n: Node3D, p: Dictionary) -> bool:
+## Tolga yüzlü kişinin kılığına göre modeli (oyuncunun Player._me_model'iyle aynı aile): pijama, kaftan (cüppe), fesli ya
+## da fessiz takım. Önlüğün modeli yok: takımı giyer. Eskiden yalnız fesli takım tutuyordu; 6 → 7'de fessiz hologram
+## modelsiz kalıp "ya hep ya hiç" kuralıyla bütün sahneyi (22 kişi) eski bebeğe çeviriyordu. "" = tutmayan kılık.
+static func _tolga_ad(n: Node3D) -> String:
 	if not n is Person:
-		return false
+		return ""
 	var pr := n as Person
-	return pr.hat == "fez" and not pr.pyjama and pr.robe.a <= 0.0 and pr.apron.a <= 0.0 \
-		and pr.coat.is_equal_approx(Color("23262d"))
+	# 15'in pijamalı kurtarışı Tolga'yı pijama mavisiyle kurar (pyjama bayrağı olmadan)
+	if pr.pyjama or (pr.coat.is_equal_approx(Color("7fa7d6")) and pr.pants.is_equal_approx(Color("7fa7d6"))):
+		return "tolga_pijama"
+	if pr.robe.a > 0.0:
+		return "tolga_kaftan"
+	if not pr.coat.is_equal_approx(Color("23262d")):
+		return ""
+	if pr.hat == "fez":
+		return "tolga"
+	return "tolga_fessiz" if pr.hat in ["none", ""] else ""
 
 
 ## Kişinin kararlı tohumu: "gderi_tohum" metası > Person görünüş tohumu (aynı görünüşteki figüranlar sırayla farklı;
