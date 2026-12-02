@@ -3821,6 +3821,136 @@
    "sol": true
   }
  },
+ "sorucu_aga": {
+  "dosya": "res://assets/models/g/kadro/sorucu_aga.glb",
+  "rol": "lider",
+  "tarif": "The Questioning Agha, an Ottoman officer guarding the Sultan's tent entrance in 1453, about 50 years old: a huge thick black handlebar moustache, a long deep red kaftan with gold-trimmed collar and frog fastenings over a darker red robe, a large white turban wrapped round a tall red cap, a wide sash with a jeweled dagger, holding a tall wooden staff of office in one hand, red leather boots, a loud",
+  "ucgen": 8391,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1893440,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 303,
+   "sol_kose": 290,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "venedik_terzi": {
+  "dosya": "res://assets/models/g/kadro/venedik_terzi.glb",
+  "rol": "sivil",
+  "tarif": "A Venetian tailor visiting the Ottoman camp in 1453, about 45 years old: small round spectacles on the nose, a neat thin moustache, a dark wine-red velvet doublet with slashed sleeves, black hose, a soft black beret with a long white feather plume, a tape measure around the neck and a pincushion on the wrist, pointed leather shoes, a fussy proud face, neutral closed mouth",
+  "ucgen": 7230,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2114436,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 419,
+   "sol_kose": 371,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "usta_mahmud": {
+  "dosya": "res://assets/models/g/kadro/usta_mahmud.glb",
+  "rol": "isci",
+  "tarif": "Master Mahmud, an Ottoman pontoon-bridge builder in 1453, about 55 years old: a grey beard and moustache, a modest off-white work turban, a brown wool work kaftan with rolled sleeves, a leather carpenter's apron, a wide sash with a mallet tucked in, loose trousers and leather shoes, strong weathered hands, a calm experienced face, neutral closed mouth",
+  "ucgen": 7729,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2310432,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 269,
+   "sol_kose": 268,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "ulak": {
+  "dosya": "res://assets/models/g/kadro/ulak.glb",
+  "rol": "asker",
+  "tarif": "An Ottoman imperial messenger (ulak) rider in 1453, about 30 years old: a dark moustache, a blue short riding kaftan belted with a red sash, a small white turban around a red cap, a leather message satchel across the chest, baggy trousers tucked into tall yellow riding boots, a riding whip in the belt, a dusty urgent face, neutral closed mouth",
+  "ucgen": 7858,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2102948,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 432,
+   "sol_kose": 427,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "rizzo": {
+  "dosya": "res://assets/models/g/kadro/rizzo.glb",
+  "rol": "lider",
+  "tarif": "Captain Antonio Rizzo, a Venetian galley commander in 1453, about 45 years old: a short dark beard with grey streaks and a moustache, a dark blue velvet doublet with a high collar under a black sleeveless surcoat with a silver Lion of Saint Mark brooch, a black berretta cap, a sword belt with an empty scabbard, dark hose and tall leather sea boots, a proud defiant weathered face, neutral closed mo",
+  "ucgen": 8532,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1855840,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 234,
+   "sol_kose": 233,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",
