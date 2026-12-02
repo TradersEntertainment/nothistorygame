@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(hud)
 	await get_tree().process_frame
 	hud._fade.color = Color(0, 0, 0, 0)
+	hud._crosshair.color = Color(1, 1, 1, 0)     # ekran ortası nişangâh noktası yüzün üstüne düşüyordu (kanıtta karışmasın)
 	await get_tree().create_timer(0.5).timeout
 	for s in SAHIP:
 		if sira.is_empty() or s[0] in sira:
@@ -97,7 +98,7 @@ func _yaz(kareler: Array, ad: String, etiket: String) -> void:
 	var sayfa := Image.create(BOY.x * 3, BOY.y * 2, false, Image.FORMAT_RGB8)
 	for i in kareler.size():
 		sayfa.blit_rect(kareler[i], Rect2i(Vector2i.ZERO, BOY), Vector2i(BOY.x * (i % 3), BOY.y * (i / 3)))
-	sayfa.save_jpg(cikti.path_join(ad + ".jpg"), 0.88)
+	sayfa.save_jpg(cikti.path_join(("gece_" if gece else "") + ad + ".jpg"), 0.88)
 	print("SAHIP %s %s" % [ad, etiket])
 
 
@@ -139,9 +140,10 @@ func _sahip(s: Array) -> void:
 	await get_tree().process_frame
 
 
-## 08: göz kırpma — konuşmayan Fatih (Rig'in kırpması): açık, yarı, kapalı + 3/4 ve profil kapalı
+## 08: göz kırpma — Giustiniani (giustiniani2; G31b'de Fatih'in kapağı örtü ölçütünü geçmedi, kırpması kapalı):
+## açık | yarı | kapalı, önden ve 3/4 (oyundaki goz_kirp pozu)
 func _sahip_kirp() -> void:
-	var n := _kisi("SPK_FATIH")
+	var n := _kisi("SPK_GIUST")
 	await get_tree().create_timer(1.0).timeout
 	var g = n.get_node_or_null("GDeri")
 	if g == null or g._yuz == null:

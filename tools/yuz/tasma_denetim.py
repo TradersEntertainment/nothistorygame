@@ -4,7 +4,8 @@ taşıyor mu. Yüzlü GLB yüklenir, poz uygulanır (doğrusal deri, oyundaki PO
 tamponuyla 0°, ±45°, ±90° çizilir.
   Ölçüt (a): görünür perde/diş pikseli, izdüşürülmüş dudak açıklığı çokgeninin (+1 px) dışında = 0  (0°, ±45°)
   Ölçüt (b): arka plana (4-komşu) değen perde/diş/kapak pikseli = 0                                    (bütün açılar)
-Pozlar: agiz_ac, agiz_o, agiz_e, agiz_ac+gulumse/uzgun/alay, konuşma (0,7 agiz_ac + 0,8 agiz_o), goz_kirp.
+Pozlar: agiz_ac, agiz_o, agiz_e, agiz_ac+gulumse/uzgun/alay, konuşma (0,7 agiz_ac + 0,8 agiz_o), goz_kirp, ve ağız kapalı
+gulumse / uzgun / alay (G31b: köşeler oynarken diş ve perde deriden sızmamalı; kapalı ağızda dudak çokgeni alansız).
 Satır: YUZTASMA model=<ad> piksel=<N> a=<N> b=<N> [en_kotu=<poz@açı>]; son satır YUZTASMA_TOPLAM.
 Kullanım: tasma_denetim.py [--kare=<klasör>] [--cikti=test/yuztasma.txt] [ad...]"""
 import os, sys, json
@@ -23,6 +24,10 @@ POZLAR = {
     "ac+alay": {"agiz_ac": 1.0, "alay": 1.0},
     "konusma": {"agiz_ac": 0.7, "agiz_o": 0.8},
     "goz_kirp": {"goz_kirp": 1.0},
+    # G31b (motor içi karede bulundu): ağız KAPALIYKEN ifade — köşeler oynar, diş/perde deriden sızmamalı
+    "gulumse": {"gulumse": 1.0},
+    "uzgun": {"uzgun": 1.0},
+    "alay": {"alay": 1.0},
 }
 ACILAR = [0, 45, -45, 90, -90]
 BOY = 256

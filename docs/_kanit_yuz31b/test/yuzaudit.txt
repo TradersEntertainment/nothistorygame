@@ -72,7 +72,7 @@ YUZAUDIT model=hikmet yontem=kemik sekil=9 jaw=1 kemik=7 cene=1.45% dar=false di
 YUZAUDIT model=hikmet_genc yontem=kemik sekil=9 jaw=1 kemik=7 cene=1.22% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=42 perde=16 perde_kayma=0.006 renk=1
 YUZAUDIT model=huseyin yontem=kemik sekil=9 jaw=1 kemik=7 cene=1.42% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.4001, 0.4001] dogrulandi=true ucgen_ek=126 perde=14 perde_kayma=0.032 renk=1
 YUZAUDIT model=imparator yontem=kemik sekil=9 jaw=1 kemik=7 cene=0.88% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.4007, 0.4007] dogrulandi=true ucgen_ek=126 perde=14 perde_kayma=0.071 renk=1
-YUZAUDIT model=isidoros yontem=kemik sekil=9 jaw=1 kemik=7 cene=0.90% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.3913, 0.3913] dogrulandi=false ucgen_ek=120 perde=14 perde_kayma=0.013 renk=1
+YUZAUDIT model=isidoros yontem=kemik sekil=9 jaw=1 kemik=7 cene=0.93% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.3913, 0.3913] dogrulandi=false ucgen_ek=128 perde=14 perde_kayma=0.005 renk=1
 YUZAUDIT model=ismail_hamza yontem=kemik sekil=9 jaw=1 kemik=7 cene=1.45% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.3994, 0.3994] dogrulandi=false ucgen_ek=126 perde=16 perde_kayma=0.010 renk=1
 YUZAUDIT model=kadri yontem=kemik sekil=9 jaw=1 kemik=7 cene=1.06% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.3913, 0.3913] dogrulandi=true ucgen_ek=126 perde=14 perde_kayma=0.016 renk=1
 YUZAUDIT model=kanuni yontem=kemik sekil=9 jaw=1 kemik=7 cene=1.16% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.3931, 0.3931] dogrulandi=true ucgen_ek=122 perde=14 perde_kayma=0.010 renk=1

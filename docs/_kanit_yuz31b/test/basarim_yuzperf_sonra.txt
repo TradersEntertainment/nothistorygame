@@ -1,0 +1,23 @@
+YUZPERF bolum=26 yuz=acik yuz_us_kare=88.0 guncellenen_kare=1.0 islem_ms=1571.58
+YUZPERF bolum=26 yuz=acik yuz_us_kare=398.8 guncellenen_kare=5.4 islem_ms=170.77
+YUZPERF bolum=26 yuz=acik yuz_us_kare=323.8 guncellenen_kare=4.6 islem_ms=74.68
+YUZPERF bolum=26 yuz=acik yuz_us_kare=417.4 guncellenen_kare=5.3 islem_ms=208.22
+YUZPERF bolum=26 yuz=acik yuz_us_kare=336.7 guncellenen_kare=4.9 islem_ms=159.56
+YUZPERF bolum=26 yuz=acik yuz_us_kare=433.9 guncellenen_kare=6.1 islem_ms=129.67
+YUZPERF bolum=26 yuz=acik yuz_us_kare=405.2 guncellenen_kare=6.9 islem_ms=93.48
+YUZPERF bolum=26 yuz=acik yuz_us_kare=185.0 guncellenen_kare=0.4 islem_ms=134.94
+YUZPERF bolum=26 yuz=acik yuz_us_kare=338.3 guncellenen_kare=3.8 islem_ms=101.06
+YUZPERF bolum=26 yuz=acik yuz_us_kare=284.5 guncellenen_kare=3.7 islem_ms=70.01
+YUZPERF bolum=26 yuz=acik yuz_us_kare=567.9 guncellenen_kare=11.9 islem_ms=107.92
+YUZPERF bolum=26 yuz=acik yuz_us_kare=411.1 guncellenen_kare=6.8 islem_ms=93.27
+YUZPERF bolum=26 yuz=acik yuz_us_kare=473.0 guncellenen_kare=8.2 islem_ms=65.31
+YUZPERF bolum=26 yuz=acik yuz_us_kare=620.4 guncellenen_kare=11.7 islem_ms=118.04
+YUZPERF bolum=26 yuz=acik yuz_us_kare=349.3 guncellenen_kare=10.2 islem_ms=466.66
+YUZPERF bolum=26 yuz=acik yuz_us_kare=266.0 guncellenen_kare=9.7 islem_ms=83.46
+YUZPERF bolum=26 yuz=acik yuz_us_kare=148.4 guncellenen_kare=4.4 islem_ms=59.17
+YUZPERF bolum=26 yuz=acik yuz_us_kare=85.5 guncellenen_kare=2.1 islem_ms=16.61
+YUZPERF bolum=26 yuz=acik yuz_us_kare=11.1 guncellenen_kare=0.0 islem_ms=73.59
+YUZPERF bolum=26 yuz=acik yuz_us_kare=23.4 guncellenen_kare=0.2 islem_ms=18.59
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3
+YUZPERF bolum=13 yuz=acik yuz_us_kare=8.0 guncellenen_kare=0.0 islem_ms=16.87
+AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=
