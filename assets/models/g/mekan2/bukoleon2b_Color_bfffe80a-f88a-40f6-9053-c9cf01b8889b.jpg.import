@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://o0727xpfsfol"
+path="res://.godot/imported/bukoleon2b_Color_bfffe80a-f88a-40f6-9053-c9cf01b8889b.jpg-770d1c6d26cfb884b05f9e0122a964da.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "7c703fba2ecae825452eae1211d0e14a"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/bukoleon2b_Color_bfffe80a-f88a-40f6-9053-c9cf01b8889b.jpg"
+dest_files=["res://.godot/imported/bukoleon2b_Color_bfffe80a-f88a-40f6-9053-c9cf01b8889b.jpg-770d1c6d26cfb884b05f9e0122a964da.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dy746shi38kl8"
+path="res://.godot/imported/tas_grubu_gri_Color_ee82e839-c263-467b-bd91-bb2c1e300818.jpg-c8b6197be9ba0d8e2f5dbd36fc5ce1a4.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "c4f40d421ee19750f1623abd6bbf4c25"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/tas_grubu_gri_Color_ee82e839-c263-467b-bd91-bb2c1e300818.jpg"
+dest_files=["res://.godot/imported/tas_grubu_gri_Color_ee82e839-c263-467b-bd91-bb2c1e300818.jpg-c8b6197be9ba0d8e2f5dbd36fc5ce1a4.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

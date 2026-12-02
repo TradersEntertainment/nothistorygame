@@ -1,0 +1,34 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+GMODEL kopuk ad=ordugah_tug atilan_ucgen=12 toplam=910
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter12 item=cube
+SAYDIST key=D12_F_01_RIGHT scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_WHO scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_WHO_C scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_ITEMS scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+YUKLEMEAUDIT scene=chapter12 evre=acilis toplam_ms=1286 en_uzun_bosluk_ms=298 kaynak=props>gmodel_otag_ici_fener ilk_kare_ms=41 bosalt_ms=-1
+SAYDIST key=D12_F_ITEM_CUBE scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_CUBE_2 scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_ITEM_PHONE scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_CANNON scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_CANNON_A scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_KEY scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:594)
+SAYDIST key=D12_END_12_1_1 scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_END_12_1_3 scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+SAYDIST key=D12_F_TEZKIRE scene=chapter12.tscn speaker=SPK_FATIH d=6.1
+ITEM gain tezkire tezkire_12 left=0
+AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+rc=0

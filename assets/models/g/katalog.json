@@ -53,6 +53,29 @@
   "istem": "Anemodoulion, Byzantine wind-vane monument in Constantinople: tall bronze pyramid on four columns with reliefs and a wind vane on top, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "anit_sutun": {
+  "dosya": "res://assets/models/g/mekan2/anit_sutun.glb",
+  "kategori": "mekan2",
+  "ucgen": 4392,
+  "kutu_min": [
+   -0.1064453125,
+   -0.4990234375,
+   -0.1064453125
+  ],
+  "kutu_max": [
+   0.1064453125,
+   0.4990234375,
+   0.1064453125
+  ],
+  "bayt": 267968,
+  "istem": "A Byzantine honorific column 25 m tall and 3 m thick: stacked dark-red porphyry drums with bronze bands on a stepped marble base; no balcony, no statue.",
+  "durum": "üst tamburlar soluk; yakın plan kullanma",
+  "gercek": {
+   "boy": 25
+  },
+  "ref": "boy",
+  "doygunluk": 0.85
+ },
  "arkadius": {
   "dosya": "res://assets/models/g/seri/arkadius.glb",
   "kategori": "seri",
@@ -269,6 +292,31 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "asker_cadiri2": {
+  "dosya": "res://assets/models/g/mekan2/asker_cadiri2.glb",
+  "kategori": "mekan2",
+  "ucgen": 3931,
+  "kutu_min": [
+   -0.3701171875,
+   -0.3408203125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3701171875,
+   0.3408203125,
+   0.4990234375
+  ],
+  "bayt": 367828,
+  "istem": "A 15th-century Ottoman soldier's bell tent: 4 m across and 3.5 m tall, one central pole hidden inside, white canvas cone with one red band near the bottom, NO pole bundle sticking out of the top, a door flap 1.8 m tall, guy ropes to short pegs.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.5,
+   "uzun": 4,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
  "at_sipahi": {
   "dosya": "res://assets/models/g/hayvan/at_sipahi.glb",
   "kategori": "hayvan",
@@ -359,6 +407,50 @@
   "istem": "Hagia Eirene church, Constantinople, Byzantine brick basilica with a central dome on a tall drum and a lower second dome, arched windows, red brick and stone bands, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "aya_irini2": {
+  "dosya": "res://assets/models/g/seri/aya_irini2.glb",
+  "kategori": "seri",
+  "ucgen": 7874,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2373046875,
+   -0.1884765625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2373046875,
+   0.1884765625
+  ],
+  "bayt": 642692,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The church of Hagia Eirene in",
+  "durum": "onayli",
+  "not": "G24 aya_irini yerine (bazilika)"
+ },
+ "aya_irini3": {
+  "dosya": "res://assets/models/g/mekan2/aya_irini3.glb",
+  "kategori": "mekan2",
+  "ucgen": 8772,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2626953125,
+   -0.3095703125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2626953125,
+   0.3095703125
+  ],
+  "bayt": 587868,
+  "istem": "Hagia Eirene in Constantinople in 1453: a Byzantine basilica 100 m long and 32 m wide with a lead-grey dome 35 m high on a low drum, walls of striped red brick and grey stone, arched windows; muted colours.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 35,
+   "uzun": 100,
+   "kisa": 32
+  },
+  "ref": "uzun",
+  "doygunluk": 0.85
+ },
  "ayasofya": {
   "dosya": "res://assets/models/g/seri/ayasofya.glb",
   "kategori": "seri",
@@ -376,6 +468,31 @@
   "bayt": 553556,
   "istem": "cizimden (1453, minaresiz)",
   "durum": "onayli"
+ },
+ "ayasofya2": {
+  "dosya": "res://assets/models/g/mekan2/ayasofya2.glb",
+  "kategori": "mekan2",
+  "ucgen": 14818,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3408203125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3408203125,
+   0.4990234375
+  ],
+  "bayt": 897652,
+  "istem": "Hagia Sophia in Constantinople as it was in 1453, WITHOUT any minarets: 82 m by 73 m, the great central dome 55 m high with a ring of windows at its base, lead-grey domes and semi-domes, massive stepped buttresses, weathered pale plaster and brick walls.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 55,
+   "uzun": 82,
+   "kisa": 73
+  },
+  "ref": "uzun",
+  "doygunluk": 0.85
  },
  "ayazma": {
   "dosya": "res://assets/models/g/seri/ayazma.glb",
@@ -449,6 +566,104 @@
   "istem": "early Byzantine three-aisled basilica with a timber gable roof and clerestory windows, stone and brick, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "bekleme_banki_1977": {
+  "dosya": "res://assets/models/g/mekan2/bekleme_banki_1977.glb",
+  "kategori": "mekan2",
+  "ucgen": 2685,
+  "kutu_min": [
+   -0.1923828125,
+   -0.2685546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1923828125,
+   0.2685546875,
+   0.4990234375
+  ],
+  "bayt": 224064,
+  "istem": "A 1970s Turkish government office waiting bench, single-sided with a flat back for standing against a wall: three seats with tan vinyl pads on a wooden frame, 1.8 m wide, seat height 0.45 m.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 1.8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "biz_kilise_kubbeli": {
+  "dosya": "res://assets/models/g/mekan2/biz_kilise_kubbeli.glb",
+  "kategori": "mekan2",
+  "ucgen": 8223,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4931640625,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4931640625,
+   0.4931640625
+  ],
+  "bayt": 632988,
+  "istem": "A Middle Byzantine cross-in-square church 15 m by 15 m and 16 m tall: walls of banded brick and limestone, a low hemispherical lead-grey dome on a windowed drum, tiled barrel-vaulted arms, small arched windows; muted weathered colours.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 16,
+   "uzun": 15,
+   "kisa": 15
+  },
+  "ref": "boy",
+  "doygunluk": 0.85
+ },
+ "blakherna_dilim": {
+  "dosya": "res://assets/models/g/mekan2/blakherna_dilim.glb",
+  "kategori": "mekan2",
+  "ucgen": 5018,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2666015625,
+   -0.0439453125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2666015625,
+   0.0439453125
+  ],
+  "bayt": 462676,
+  "istem": "The single wall of Blachernae in Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single straight section of a massive tall wall only: 20 m long, 16 m tall and 4 m thick, crenellated top with a wall-wa",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 16,
+   "uzun": 20,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "blakherna_kule": {
+  "dosya": "res://assets/models/g/mekan2/blakherna_kule.glb",
+  "kategori": "mekan2",
+  "ucgen": 5916,
+  "kutu_min": [
+   -0.2529296875,
+   -0.4990234375,
+   -0.2548828125
+  ],
+  "kutu_max": [
+   0.2529296875,
+   0.4990234375,
+   0.2548828125
+  ],
+  "bayt": 545692,
+  "istem": "The walls of Blachernae in Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single massive polygonal (octagonal) tower only: 22 m tall, 10 m across, rows of arched windows, crenellated top. No walls at",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 22,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "blakhernai_kilise": {
   "dosya": "res://assets/models/g/seri/blakhernai_kilise.glb",
   "kategori": "seri",
@@ -484,6 +699,49 @@
   "bayt": 451804,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "bukoleon2": {
+  "dosya": "res://assets/models/g/seri/bukoleon2.glb",
+  "kategori": "seri",
+  "ucgen": 8691,
+  "kutu_min": [
+   -0.1279296875,
+   -0.1650390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1279296875,
+   0.1650390625,
+   0.4990234375
+  ],
+  "bayt": 749964,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The Boukoleon Palace of Const",
+  "durum": "onayli",
+  "not": "G24 bukoleon yerine (uzun deniz cephesi)"
+ },
+ "bukoleon2b": {
+  "dosya": "res://assets/models/g/mekan2/bukoleon2b.glb",
+  "kategori": "mekan2",
+  "ucgen": 9147,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1513671875,
+   -0.0791015625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1513671875,
+   0.0791015625
+  ],
+  "bayt": 743652,
+  "istem": "The sea facade of the Byzantine Boukoleon Palace in 1453: a 60 m long, 15 m tall building standing on top of a sea wall, banded brick and grey stone masonry, three large marble-framed round-arched loggia openings with a stone balcony on corbels, partly ruined and weathered grey-red; NOT Renaissance.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 15,
+   "uzun": 60
+  },
+  "ref": "uzun",
+  "doygunluk": 0.85
  },
  "buro_arsiv_rafi": {
   "dosya": "res://assets/models/g/buro/buro_arsiv_rafi.glb",
@@ -936,6 +1194,106 @@
   "istem": "medieval blacksmith workshop, open-fronted stone shed with a forge, an anvil and a chimney, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "deniz_kapi": {
+  "dosya": "res://assets/models/g/mekan2/deniz_kapi.glb",
+  "kategori": "mekan2",
+  "ucgen": 5374,
+  "kutu_min": [
+   -0.0927734375,
+   -0.3681640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0927734375,
+   0.3681640625,
+   0.4990234375
+  ],
+  "bayt": 366012,
+  "istem": "The Sea Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A short sea-wall section 12 m long, 11 m tall and 3 m thick with one round-arched sea gate through it, the opening 4 m wide and 5 m tall,",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 11,
+   "uzun": 12,
+   "kisa": 3
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "deniz_kule_kare": {
+  "dosya": "res://assets/models/g/mekan2/deniz_kule_kare.glb",
+  "kategori": "mekan2",
+  "ucgen": 5732,
+  "kutu_min": [
+   -0.2314453125,
+   -0.4990234375,
+   -0.2314453125
+  ],
+  "kutu_max": [
+   0.2314453125,
+   0.4990234375,
+   0.2314453125
+  ],
+  "bayt": 541364,
+  "istem": "The Sea Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single square sea-wall tower only: 16 m tall on an 8 m by 8 m footprint, small arched windows, crenellated top. No walls attached.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 16,
+   "uzun": 8,
+   "kisa": 8
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "deniz_kule_yuvarlak": {
+  "dosya": "res://assets/models/g/mekan2/deniz_kule_yuvarlak.glb",
+  "kategori": "mekan2",
+  "ucgen": 5991,
+  "kutu_min": [
+   -0.2998046875,
+   -0.4990234375,
+   -0.3193359375
+  ],
+  "kutu_max": [
+   0.2998046875,
+   0.4990234375,
+   0.3193359375
+  ],
+  "bayt": 398108,
+  "istem": "The Sea Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single half-round (D-shaped) sea-wall tower only: 16 m tall, 8 m wide and 8 m deep, flat at the back and round at the front, small arro",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 16,
+   "uzun": 8,
+   "kisa": 8
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "deniz_sur_dilim": {
+  "dosya": "res://assets/models/g/mekan2/deniz_sur_dilim.glb",
+  "kategori": "mekan2",
+  "ucgen": 4956,
+  "kutu_min": [
+   -0.1083984375,
+   -0.2099609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1083984375,
+   0.2099609375,
+   0.4990234375
+  ],
+  "bayt": 370228,
+  "istem": "The Sea Walls of Constantinople along the Marmara shore in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single straight section of sea wall only: 20 m long, 11 m tall and 3 m thick, square crenellations along both t",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 11,
+   "uzun": 20,
+   "kisa": 3
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
  "deve": {
   "dosya": "res://assets/models/g/hayvan/deve.glb",
   "kategori": "hayvan",
@@ -990,6 +1348,30 @@
   "istem": "Saint Diomedes church, Constantinople, small ruined Byzantine church with a broken dome, overgrown with weeds, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "dukkan_rafi_1977": {
+  "dosya": "res://assets/models/g/mekan2/dukkan_rafi_1977.glb",
+  "kategori": "mekan2",
+  "ucgen": 5323,
+  "kutu_min": [
+   -0.0576171875,
+   -0.4990234375,
+   -0.3232421875
+  ],
+  "kutu_max": [
+   0.0576171875,
+   0.4990234375,
+   0.3232421875
+  ],
+  "bayt": 473684,
+  "istem": "A 1970s Istanbul hardware-shop wooden wall shelf 2 m tall and 1.5 m wide, filled with small boxes, tins, rolls of wire and tools; plain labels without text.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 2.0,
+   "uzun": 1.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "dut": {
   "dosya": "res://assets/models/g/seri/dut.glb",
   "kategori": "seri",
@@ -1007,6 +1389,29 @@
   "bayt": 320816,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "duvar_kandili2": {
+  "dosya": "res://assets/models/g/mekan2/duvar_kandili2.glb",
+  "kategori": "mekan2",
+  "ucgen": 1838,
+  "kutu_min": [
+   -0.1611328125,
+   -0.4990234375,
+   -0.2724609375
+  ],
+  "kutu_max": [
+   0.1611328125,
+   0.4990234375,
+   0.2724609375
+  ],
+  "bayt": 164472,
+  "istem": "A small medieval iron wall sconce 25 cm tall projecting 15 cm from its wall plate, holding a single tallow candle.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.25
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
  },
  "edirne_dokum_cukuru": {
   "dosya": "res://assets/models/g/edirne/edirne_dokum_cukuru.glb",
@@ -1242,6 +1647,27 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "edirne_saray_kapisi2": {
+  "dosya": "res://assets/models/g/mekan2/edirne_saray_kapisi2.glb",
+  "kategori": "mekan2",
+  "ucgen": 7147,
+  "kutu_min": [
+   -0.1689453125,
+   -0.3994140625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1689453125,
+   0.3994140625,
+   0.4990234375
+  ],
+  "bayt": 569276,
+  "istem": "The main gate of the Ottoman palace at Edirne in the 1440s, in summer with NO snow: a tall stone gate building with a big pointed-arch gateway with closed wooden doors, flanked by two small octagonal turrets, crenellated top, carved stone panels.",
+  "durum": "onayli",
+  "gercek": null,
+  "ref": "",
+  "doygunluk": 1.0
+ },
  "edirne_top_kizak_kar": {
   "dosya": "res://assets/models/g/edirne/edirne_top_kizak_kar.glb",
   "kategori": "edirne",
@@ -1349,6 +1775,71 @@
   "bayt": 701640,
   "istem": "cizimden + iskelet + yürüyüş",
   "durum": "onayli"
+ },
+ "esya_bombard_kizak": {
+  "dosya": "res://assets/models/g/mekan2/esya_bombard_kizak.glb",
+  "kategori": "mekan2",
+  "ucgen": 5316,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1533203125,
+   -0.2939453125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1533203125,
+   0.2939453125
+  ],
+  "bayt": 333268,
+  "istem": "A massive timber bed for a giant 15th-century bombard cannon: long heavy squared oak beams joined with iron straps forming a low sledge, a curved trough on top where the barrel would lie, wooden wedges and a thick back block; EMPTY, no cannon on it.",
+  "durum": "onayli",
+  "gercek": null,
+  "ref": "",
+  "doygunluk": 1.0
+ },
+ "esya_bombard_namlu": {
+  "dosya": "res://assets/models/g/mekan2/esya_bombard_namlu.glb",
+  "kategori": "mekan2",
+  "ucgen": 6661,
+  "kutu_min": [
+   -0.1220703125,
+   -0.1181640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1220703125,
+   0.1181640625,
+   0.4990234375
+  ],
+  "bayt": 321188,
+  "istem": "A giant 15th-century Ottoman bronze bombard BARREL ONLY, cast in one piece, 5 m long: a wide muzzle 0.9 m across with a thick reinforcing ring, raised decorative rings along the barrel, a narrower cylindrical powder chamber at the rear end; NO carriage, NO wheels, NO stand, shown lying horizontally.",
+  "durum": "onayli",
+  "gercek": null,
+  "ref": "",
+  "doygunluk": 1.0
+ },
+ "esya_nisan_hedefi": {
+  "dosya": "res://assets/models/g/mekan2/esya_nisan_hedefi.glb",
+  "kategori": "mekan2",
+  "ucgen": 5346,
+  "kutu_min": [
+   -0.2470703125,
+   -0.4990234375,
+   -0.2705078125
+  ],
+  "kutu_max": [
+   0.2470703125,
+   0.4990234375,
+   0.2626953125
+  ],
+  "bayt": 538996,
+  "istem": "A 15th-century archery practice target: a thick round bundle of tied straw, 80 cm across, with a faded painted ring on the front, standing on a simple wooden tripod about 1.3 m tall.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 1.3
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
  },
  "eugenios_kule": {
   "dosya": "res://assets/models/g/seri/eugenios_kule.glb",
@@ -1530,6 +2021,56 @@
   "istem": "Genoese stone warehouse in Galata, 15th century, long two-storey stone building with arched doors and a tiled roof, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "galata_dilim": {
+  "dosya": "res://assets/models/g/mekan2/galata_dilim.glb",
+  "kategori": "mekan2",
+  "ucgen": 4714,
+  "kutu_min": [
+   -0.0419921875,
+   -0.2548828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0419921875,
+   0.2548828125,
+   0.4990234375
+  ],
+  "bayt": 413980,
+  "istem": "The Genoese walls of Galata in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single straight section of wall only: 20 m long, 10 m tall and 2.5 m thick, topped with swallow-tailed (Ghibelline) merlons and a wall-walk",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 10,
+   "uzun": 20,
+   "kisa": 2.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "galata_kule": {
+  "dosya": "res://assets/models/g/mekan2/galata_kule.glb",
+  "kategori": "mekan2",
+  "ucgen": 4686,
+  "kutu_min": [
+   -0.1904296875,
+   -0.4990234375,
+   -0.1904296875
+  ],
+  "kutu_max": [
+   0.1904296875,
+   0.4990234375,
+   0.1904296875
+  ],
+  "bayt": 517300,
+  "istem": "The Genoese walls of Galata in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single square Genoese wall tower only: 15 m tall on a 7 m by 7 m footprint, swallow-tailed merlons on top, a few narrow windows. No walls a",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 15,
+   "uzun": 7,
+   "kisa": 7
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "galata_kulesi": {
   "dosya": "res://assets/models/g/seri/galata_kulesi.glb",
   "kategori": "seri",
@@ -1602,6 +2143,27 @@
   "istem": "pile of round carved stone cannonballs, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "gulle_yigini2": {
+  "dosya": "res://assets/models/g/mekan2/gulle_yigini2.glb",
+  "kategori": "mekan2",
+  "ucgen": 4017,
+  "kutu_min": [
+   -0.4931640625,
+   -0.3994140625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4931640625,
+   0.3994140625,
+   0.4990234375
+  ],
+  "bayt": 393924,
+  "istem": "A neat pyramid stack of about thirty large round STONE cannonballs for a 15th-century bombard, each 60 cm across, carved from grey granite and white marble, chisel marks, natural grey colours (NOT orange).",
+  "durum": "onayli",
+  "gercek": null,
+  "ref": "",
+  "doygunluk": 1.0
+ },
  "han": {
   "dosya": "res://assets/models/g/seri/han.glb",
   "kategori": "seri",
@@ -1673,6 +2235,31 @@
   "bayt": 250916,
   "istem": "ruined Byzantine brick barrel vault, half collapsed, overgrown with vines, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "harita_masasi2": {
+  "dosya": "res://assets/models/g/mekan2/harita_masasi2.glb",
+  "kategori": "mekan2",
+  "ucgen": 4072,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1435546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1435546875,
+   0.4990234375
+  ],
+  "bayt": 401788,
+  "istem": "A low octagonal wooden table 1.4 m wide and 0.5 m high with inlaid borders; on its top lies a flat parchment map of a walled city by the sea with a few small carved wooden markers; NO 3D mountains.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.5,
+   "uzun": 1.4,
+   "kisa": 1.4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  },
  "havariyun": {
   "dosya": "res://assets/models/g/seri/havariyun.glb",
@@ -2052,6 +2639,29 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "kagni2": {
+  "dosya": "res://assets/models/g/mekan2/kagni2.glb",
+  "kategori": "mekan2",
+  "ucgen": 4845,
+  "kutu_min": [
+   -0.2783203125,
+   -0.1455078125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2783203125,
+   0.1455078125,
+   0.4990234375
+  ],
+  "bayt": 442180,
+  "istem": "A 15th-century wooden ox cart (kağnı): two solid round wooden wheels 1.2 m across, a flat plank bed 2.5 m long and 1.2 m wide with low side rails, a long draught pole in front; empty.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 1.3
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "kalenderhane": {
   "dosya": "res://assets/models/g/seri/kalenderhane.glb",
   "kategori": "seri",
@@ -2268,6 +2878,75 @@
   "istem": "cherry tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "kis_agaci_1": {
+  "dosya": "res://assets/models/g/mekan2/kis_agaci_1.glb",
+  "kategori": "mekan2",
+  "ucgen": 4794,
+  "kutu_min": [
+   -0.3564453125,
+   -0.4990234375,
+   -0.4423828125
+  ],
+  "kutu_max": [
+   0.3564453125,
+   0.4990234375,
+   0.4423828125
+  ],
+  "bayt": 546380,
+  "istem": "A bare winter oak tree 7 m tall with a 0.4 m thick trunk, dark grey-brown bark, many thin branching twigs, a light dusting of snow on the upper sides of the branches; natural colours, NOT pink.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "kis_agaci_2": {
+  "dosya": "res://assets/models/g/mekan2/kis_agaci_2.glb",
+  "kategori": "mekan2",
+  "ucgen": 4517,
+  "kutu_min": [
+   -0.3037109375,
+   -0.4990234375,
+   -0.4716796875
+  ],
+  "kutu_max": [
+   0.3037109375,
+   0.4990234375,
+   0.4716796875
+  ],
+  "bayt": 520996,
+  "istem": "A bare winter elm tree 6 m tall, slightly leaning, dark grey bark, a wide crown of thin twigs, a little snow on the branches; natural colours, NOT pink.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "kis_agaci_3": {
+  "dosya": "res://assets/models/g/mekan2/kis_agaci_3.glb",
+  "kategori": "mekan2",
+  "ucgen": 4991,
+  "kutu_min": [
+   -0.1005859375,
+   -0.4990234375,
+   -0.1064453125
+  ],
+  "kutu_max": [
+   0.1005859375,
+   0.4990234375,
+   0.1064453125
+  ],
+  "bayt": 533516,
+  "istem": "A bare young winter poplar tree 8 m tall and slender, grey bark, upright thin branches, light snow on the branches; natural colours, NOT pink.",
+  "durum": "kar fazla beyaz (dalların tamamı); uzakta kullan",
+  "gercek": {
+   "boy": 8
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "konak": {
   "dosya": "res://assets/models/g/seri/konak.glb",
   "kategori": "seri",
@@ -2339,6 +3018,25 @@
   "bayt": 271112,
   "istem": "small Byzantine stone arch bridge over a stream, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "kopru2": {
+  "dosya": "res://assets/models/g/seri/kopru2.glb",
+  "kategori": "seri",
+  "ucgen": 3987,
+  "kutu_min": [
+   -0.1318359375,
+   -0.1259765625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1318359375,
+   0.1259765625,
+   0.4990234375
+  ],
+  "bayt": 447228,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. A small Byzantine single-arch",
+  "durum": "onayli",
+  "not": "G24 kopru (Lykos) yerine (tek gözlü taş köprü)"
  },
  "koyun": {
   "dosya": "res://assets/models/g/hayvan/koyun.glb",
@@ -2898,6 +3596,29 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "ordugah_at_kazigi2": {
+  "dosya": "res://assets/models/g/mekan2/ordugah_at_kazigi2.glb",
+  "kategori": "mekan2",
+  "ucgen": 2070,
+  "kutu_min": [
+   -0.1435546875,
+   -0.4990234375,
+   -0.1181640625
+  ],
+  "kutu_max": [
+   0.1435546875,
+   0.4990234375,
+   0.1181640625
+  ],
+  "bayt": 313080,
+  "istem": "A single wooden horse tethering post 1.3 m tall with an iron ring and a short length of rope, driven into the ground.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 1.3
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "ordugah_barut_cadiri": {
   "dosya": "res://assets/models/g/ordugah/ordugah_barut_cadiri.glb",
   "kategori": "ordugah",
@@ -3186,6 +3907,31 @@
   "bayt": 317040,
   "istem": "stonemason workspace carving round stone cannonballs: blocks, chisels, finished balls (Ottoman siege camp before Constantinople, April 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "ordugah_tezgah": {
+  "dosya": "res://assets/models/g/mekan2/ordugah_tezgah.glb",
+  "kategori": "mekan2",
+  "ucgen": 3038,
+  "kutu_min": [
+   -0.2177734375,
+   -0.1865234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2177734375,
+   0.1865234375,
+   0.4990234375
+  ],
+  "bayt": 305120,
+  "istem": "A rough plank camp work table 2 m long, 0.8 m wide and 0.8 m tall, on trestle legs, weathered wood, a few dents and knife marks; empty.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.8,
+   "uzun": 2.0,
+   "kisa": 0.8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  },
  "ordugah_top_kizagi": {
   "dosya": "res://assets/models/g/ordugah/ordugah_top_kizagi.glb",
@@ -3549,6 +4295,31 @@
   "istem": "Sultan Mehmed II's imperial war tent (otag) 1453, large ornate red and gold Ottoman pavilion tent with a domed roof, tassels and embroidered panels, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "otag3": {
+  "dosya": "res://assets/models/g/mekan2/otag3.glb",
+  "kategori": "mekan2",
+  "ucgen": 18782,
+  "kutu_min": [
+   -0.4814453125,
+   -0.4150390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4814453125,
+   0.4150390625,
+   0.4990234375
+  ],
+  "bayt": 1054784,
+  "istem": "The Ottoman sultan's imperial campaign tent (otağ) of 1453, a ROUND pavilion tent seen from outside, built for people 1.75 m tall: 14 m in diameter, straight cylindrical cloth walls 4 m high, a conical cloth roof rising to 9.5 m on central poles with one gilded finial on top; heavy crimson fabric decorated with white and gold appliqué pointed-arch panels around the wall and a scalloped valance at ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.5,
+   "uzun": 14,
+   "kisa": 14
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
  "otag_ici_buyuk_hali": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_buyuk_hali.glb",
   "kategori": "otag_ici",
@@ -3584,6 +4355,30 @@
   "bayt": 228900,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "otag_ici_hali2": {
+  "dosya": "res://assets/models/g/mekan2/otag_ici_hali2.glb",
+  "kategori": "mekan2",
+  "ucgen": 2684,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0166015625,
+   -0.3154296875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0166015625,
+   0.3134765625
+  ],
+  "bayt": 331368,
+  "istem": "A large Ottoman carpet lying COMPLETELY FLAT, 6 m long and 4 m wide and only 1 cm thick, deep red field with a dark blue border and geometric medallions, short fringes at both ends, seen from above at an angle.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 6,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  },
  "otag_ici_harita_sehpasi": {
   "dosya": "res://assets/models/g/otag_ici/otag_ici_harita_sehpasi.glb",
@@ -3909,6 +4704,75 @@
   "istem": "ruins of the church of Saint Polyeuktos, Constantinople, broken marble foundations and fallen carved capitals, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "polyeuktos2": {
+  "dosya": "res://assets/models/g/seri/polyeuktos2.glb",
+  "kategori": "seri",
+  "ucgen": 8363,
+  "kutu_min": [
+   -0.3525390625,
+   -0.1298828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3525390625,
+   0.1298828125,
+   0.4990234375
+  ],
+  "bayt": 765388,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The ruins of the great church",
+  "durum": "onayli",
+  "not": "G24 polyeuktos yerine (yayılmış harabe alanı)"
+ },
+ "polyeuktos3": {
+  "dosya": "res://assets/models/g/mekan2/polyeuktos3.glb",
+  "kategori": "mekan2",
+  "ucgen": 8713,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0966796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0966796875,
+   0.4990234375
+  ],
+  "bayt": 724988,
+  "istem": "The ruins of the 6th-century Byzantine church of St Polyeuktos in 1453: a square footprint 50 m by 50 m with broken walls only 1 to 3 m high, fallen carved marble blocks and column drums, weathered grey-cream stone with moss and grass between the stones.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3,
+   "uzun": 50,
+   "kisa": 50
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "rulo_rafi2": {
+  "dosya": "res://assets/models/g/mekan2/rulo_rafi2.glb",
+  "kategori": "mekan2",
+  "ucgen": 6357,
+  "kutu_min": [
+   -0.1005859375,
+   -0.4990234375,
+   -0.2880859375
+  ],
+  "kutu_max": [
+   0.1005859375,
+   0.4990234375,
+   0.2880859375
+  ],
+  "bayt": 534476,
+  "istem": "A Byzantine archive shelf of dark wood, 2.2 m tall, 1.2 m wide and 0.4 m deep, with six shelves filled with many small parchment scrolls, each 5 cm across and 30 cm long, stacked neatly, plus a few leather-bound codices; clean texture.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 2.2,
+   "uzun": 1.2,
+   "kisa": 0.4
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sahi_top": {
   "dosya": "res://assets/models/g/seri/sahi_top.glb",
   "kategori": "seri",
@@ -3926,6 +4790,30 @@
   "bayt": 314120,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "saman_yigini2": {
+  "dosya": "res://assets/models/g/mekan2/saman_yigini2.glb",
+  "kategori": "mekan2",
+  "ucgen": 2646,
+  "kutu_min": [
+   -0.4638671875,
+   -0.1962890625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4638671875,
+   0.1962890625,
+   0.4990234375
+  ],
+  "bayt": 455112,
+  "istem": "A loose pile of hay 1.2 m wide and 0.8 m tall, desaturated pale straw beige, natural strands, NO black lines.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.8,
+   "uzun": 1.2
+  },
+  "ref": "uzun",
+  "doygunluk": 0.85
  },
  "san_benedetto": {
   "dosya": "res://assets/models/g/seri/san_benedetto.glb",
@@ -4017,6 +4905,29 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "sancak2": {
+  "dosya": "res://assets/models/g/mekan2/sancak2.glb",
+  "kategori": "mekan2",
+  "ucgen": 4418,
+  "kutu_min": [
+   -0.0673828125,
+   -0.4990234375,
+   -0.1181640625
+  ],
+  "kutu_max": [
+   0.0673828125,
+   0.4990234375,
+   0.1181640625
+  ],
+  "bayt": 308564,
+  "istem": "An Ottoman military banner of 1453: a 4 m tall slender wooden pole with a small gilded crescent finial, and a long crimson silk flag about 2 m long with a narrow swallow-tailed end and a thin gold fringe, hanging down in soft natural cloth folds as in a light breeze; the flag is plain, NO emblem, NO symbols.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.0
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sandik": {
   "dosya": "res://assets/models/g/seri/sandik.glb",
   "kategori": "seri",
@@ -4052,6 +4963,53 @@
   "bayt": 268216,
   "istem": "small Byzantine stone chapel with a single dome and an apse, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "sedir2": {
+  "dosya": "res://assets/models/g/mekan2/sedir2.glb",
+  "kategori": "mekan2",
+  "ucgen": 3408,
+  "kutu_min": [
+   -0.2314453125,
+   -0.1474609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2314453125,
+   0.1474609375,
+   0.4990234375
+  ],
+  "bayt": 303356,
+  "istem": "An Ottoman low divan (sedir) of the 15th century: a wooden platform 0.3 m high, 2 m long and 0.8 m deep covered by a flat red-and-gold patterned mattress with three bolster cushions leaning against the back; NO armrests, NO legs.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 2.0,
+   "kisa": 0.8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "semaver_1977": {
+  "dosya": "res://assets/models/g/mekan2/semaver_1977.glb",
+  "kategori": "mekan2",
+  "ucgen": 2941,
+  "kutu_min": [
+   -0.2939453125,
+   -0.4990234375,
+   -0.2978515625
+  ],
+  "kutu_max": [
+   0.2939453125,
+   0.4990234375,
+   0.2978515625
+  ],
+  "bayt": 330304,
+  "istem": "A 1970s Turkish brass tea samovar 50 cm tall with a teapot sitting on its top, slightly tarnished.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
  },
  "sergios": {
   "dosya": "res://assets/models/g/seri/sergios.glb",
@@ -4341,6 +5299,31 @@
   "istem": "Golden Gate of Constantinople, triumphal marble triple arch gateway flanked by two square marble towers (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_dis_kapi3": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_kapi3.glb",
+  "kategori": "mekan2",
+  "ucgen": 6805,
+  "kutu_min": [
+   -0.1591796875,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1591796875,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 440164,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. The Gate of St Romanus in the inner wall: a short straight wall section 24 m long, 12 m tall and 5 m thick with a single big roun",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 18,
+   "uzun": 24,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
  "sur_dis_kule": {
   "dosya": "res://assets/models/g/sur/sur_dis_kule.glb",
   "kategori": "sur",
@@ -4359,6 +5342,50 @@
   "istem": "smaller outer-wall tower of the Theodosian Walls, horseshoe-shaped plan, limestone and brick bands, crenellations (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_dis_kule2": {
+  "dosya": "res://assets/models/g/sur/sur_dis_kule2.glb",
+  "kategori": "sur",
+  "ucgen": 5491,
+  "kutu_min": [
+   -0.2529296875,
+   -0.4990234375,
+   -0.1533203125
+  ],
+  "kutu_max": [
+   0.2529296875,
+   0.4990234375,
+   0.1533203125
+  ],
+  "bayt": 497916,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_dis_kule yerine (oran 0,51 : 1 boy : 0,31)"
+ },
+ "sur_dis_kule3": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_kule3.glb",
+  "kategori": "mekan2",
+  "ucgen": 4541,
+  "kutu_min": [
+   -0.1982421875,
+   -0.4990234375,
+   -0.1240234375
+  ],
+  "kutu_max": [
+   0.1982421875,
+   0.4990234375,
+   0.1240234375
+  ],
+  "bayt": 342660,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single small OUTER-wall tower only: 13 m tall on a small footprint 4.5 m wide and 4 m deep (about three times taller than wide)",
+  "durum": "şüpheli: ön yüzde açık kemer, arka yüz kesik görünüyor; G26c'de yakından denetle",
+  "gercek": {
+   "boy": 13,
+   "uzun": 4.5,
+   "kisa": 4
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_dis_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
   "kategori": "sur",
@@ -4376,6 +5403,69 @@
   "bayt": 413392,
   "istem": "straight segment of the Theodosian outer wall, 8 m high curtain wall with crenellations, limestone and brick bands (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "sur_dis_sur_dilim2": {
+  "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim2.glb",
+  "kategori": "sur",
+  "ucgen": 4086,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1123046875,
+   -0.0263671875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1123046875,
+   0.0263671875
+  ],
+  "bayt": 349864,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_dis_sur_dilim yerine (oran 1 : 0,225 boy : 0,053 kalınlık)"
+ },
+ "sur_dis_sur_dilim3": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_sur_dilim3.glb",
+  "kategori": "mekan2",
+  "ucgen": 4629,
+  "kutu_min": [
+   -0.0517578125,
+   -0.1826171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0517578125,
+   0.1826171875,
+   0.4990234375
+  ],
+  "bayt": 341108,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single straight section of the OUTER curtain wall only: 20 m long, 8.5 m tall and 2.5 m thick (eight times longer than thick), ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 8.5,
+   "uzun": 20,
+   "kisa": 2.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "sur_gedik_etek": {
+  "dosya": "res://assets/models/g/sur/sur_gedik_etek.glb",
+  "kategori": "sur",
+  "ucgen": 3731,
+  "kutu_min": [
+   -0.2607421875,
+   -0.0888671875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2607421875,
+   0.0888671875,
+   0.4990234375
+  ],
+  "bayt": 493004,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. A low, wide, flat pile of fal",
+  "durum": "onayli",
+  "not": "sur_gedik_molozu yerine yalnız yan/etek (0,52 derinlik : 0,18 boy : 1 en)"
  },
  "sur_gedik_molozu": {
   "dosya": "res://assets/models/g/sur/sur_gedik_molozu.glb",
@@ -4431,6 +5521,50 @@
   "istem": "massive square inner-wall tower of the Theodosian Walls of Constantinople, about 20 m tall, alternating limestone ashlar courses and red brick bands, arched windows, crenellated top platform (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_ic_kule_kare2": {
+  "dosya": "res://assets/models/g/sur/sur_ic_kule_kare2.glb",
+  "kategori": "sur",
+  "ucgen": 6109,
+  "kutu_min": [
+   -0.2060546875,
+   -0.4990234375,
+   -0.2333984375
+  ],
+  "kutu_max": [
+   0.2060546875,
+   0.4990234375,
+   0.2333984375
+  ],
+  "bayt": 517932,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_ic_kule_kare yerine (oran 0,41 : 1 boy : 0,47)"
+ },
+ "sur_ic_kule_kare3": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_kare3.glb",
+  "kategori": "mekan2",
+  "ucgen": 5402,
+  "kutu_min": [
+   -0.1943359375,
+   -0.4990234375,
+   -0.2490234375
+  ],
+  "kutu_max": [
+   0.1943359375,
+   0.4970703125,
+   0.2490234375
+  ],
+  "bayt": 480292,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single SQUARE inner-wall tower only: 19 m tall with a footprint 9 m wide and 11 m deep; two rows of arched windows; a crenellat",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 19,
+   "uzun": 11,
+   "kisa": 9
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_ic_kule_sekiz": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_sekiz.glb",
   "kategori": "sur",
@@ -4467,6 +5601,31 @@
   "istem": "straight segment of the Theodosian inner wall between two towers, 12 m high curtain wall of limestone and red brick bands with a crenellated wall-walk (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_ic_sur_dilim3": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_sur_dilim3.glb",
+  "kategori": "mekan2",
+  "ucgen": 5188,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1826171875,
+   -0.1318359375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1826171875,
+   0.1318359375
+  ],
+  "bayt": 443300,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single straight section of the INNER curtain wall only: 20 m long, 12 m tall and 5 m thick, crenellations (square merlons) alon",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12,
+   "uzun": 20,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
  "sur_mazgal_sirasi": {
   "dosya": "res://assets/models/g/sur/sur_mazgal_sirasi.glb",
   "kategori": "sur",
@@ -4484,6 +5643,25 @@
   "bayt": 168628,
   "istem": "row of stone merlons and crenels (battlement section) of a Byzantine wall top (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "sur_mazgal_sirasi2": {
+  "dosya": "res://assets/models/g/sur/sur_mazgal_sirasi2.glb",
+  "kategori": "sur",
+  "ucgen": 2797,
+  "kutu_min": [
+   -0.0439453125,
+   -0.0986328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0439453125,
+   0.0986328125,
+   0.4990234375
+  ],
+  "bayt": 362656,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_mazgal_sirasi yerine (0,088 kalınlık : 0,197 boy : 1 uzunluk)"
  },
  "sur_romanos_kapisi": {
   "dosya": "res://assets/models/g/sur/sur_romanos_kapisi.glb",
@@ -4539,6 +5717,25 @@
   "istem": "stone stairway ramp climbing up the inner face of a city wall to the wall-walk (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "sur_sur_merdiveni2": {
+  "dosya": "res://assets/models/g/sur/sur_sur_merdiveni2.glb",
+  "kategori": "sur",
+  "ucgen": 4174,
+  "kutu_min": [
+   -0.0908203125,
+   -0.3056640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0927734375,
+   0.3056640625,
+   0.4990234375
+  ],
+  "bayt": 383828,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. Theodosian Walls of Constanti",
+  "durum": "onayli",
+  "not": "sur_sur_merdiveni yerine (0,18 en : 0,61 boy : 1 uzunluk)"
+ },
  "sur_yikik_kule": {
   "dosya": "res://assets/models/g/sur/sur_yikik_kule.glb",
   "kategori": "sur",
@@ -4556,6 +5753,77 @@
   "bayt": 484548,
   "istem": "Theodosian wall tower half destroyed by cannon fire in 1453, collapsed top, rubble heap at the base, exposed brick core (Theodosian Walls of Constantinople, 1453), isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "tahta_sandalye_1977": {
+  "dosya": "res://assets/models/g/mekan2/tahta_sandalye_1977.glb",
+  "kategori": "mekan2",
+  "ucgen": 2202,
+  "kutu_min": [
+   -0.2216796875,
+   -0.4990234375,
+   -0.2412109375
+  ],
+  "kutu_max": [
+   0.2216796875,
+   0.4990234375,
+   0.2412109375
+  ],
+  "bayt": 226688,
+  "istem": "A simple 1970s Turkish wooden tea-house chair with a woven straw seat.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.85
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "tas_grubu_gri": {
+  "dosya": "res://assets/models/g/mekan2/tas_grubu_gri.glb",
+  "kategori": "mekan2",
+  "ucgen": 3062,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3857421875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3857421875,
+   0.4990234375
+  ],
+  "bayt": 280120,
+  "istem": "A natural group of three weathered grey limestone boulders, the largest about 70 cm high, rough surfaces with small lichen patches, natural grey and beige colours (NOT pink, NOT red).",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.7
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "tas_kopru2": {
+  "dosya": "res://assets/models/g/mekan2/tas_kopru2.glb",
+  "kategori": "mekan2",
+  "ucgen": 4121,
+  "kutu_min": [
+   -0.1533203125,
+   -0.1630859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1533203125,
+   0.1630859375,
+   0.4990234375
+  ],
+  "bayt": 315528,
+  "istem": "A small Byzantine single-arch stone bridge 8 m long, 3 m wide and 3 m high, with a low parapet, grey limestone.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3,
+   "uzun": 8,
+   "kisa": 3
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  },
  "tauri_tak": {
   "dosya": "res://assets/models/g/seri/tauri_tak.glb",
@@ -4611,6 +5879,50 @@
   "istem": "Palace of the Porphyrogenitus (Tekfur Palace), Constantinople, three-storey Byzantine palace facade with decorative red brick and white marble geometric patterns, arched windows and a balcony, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "tekfur2": {
+  "dosya": "res://assets/models/g/seri/tekfur2.glb",
+  "kategori": "seri",
+  "ucgen": 8945,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3251953125,
+   -0.3779296875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3251953125,
+   0.3779296875
+  ],
+  "bayt": 680284,
+  "istem": "cizimden: Highly detailed 3D game asset render, stylized hand-painted textures with chunky readable shapes and warm colors, true-to-scale architectural proportions, isolated on a plain light grey background, three-quarter view from slightly above, the whole object fully visible, NO ground, NO terrain, NO base plate, no people, absolutely NO text, NO letters, NO logos. The Palace of the Porphyrogen",
+  "durum": "onayli",
+  "not": "G24 tekfur yerine (avlulu saray)"
+ },
+ "tekfur3": {
+  "dosya": "res://assets/models/g/mekan2/tekfur3.glb",
+  "kategori": "mekan2",
+  "ucgen": 11598,
+  "kutu_min": [
+   -0.4580078125,
+   -0.4990234375,
+   -0.4248046875
+  ],
+  "kutu_max": [
+   0.4580078125,
+   0.4990234375,
+   0.4248046875
+  ],
+  "bayt": 793052,
+  "istem": "The Byzantine Palace of the Porphyrogenitus (Tekfur Palace) in Constantinople as it was in 1453: a tall rectangular three-storey palace block about 20 m wide, 12 m deep and 18 m tall, the facade built of alternating bands of red brick and white limestone with geometric brick-and-marble patterns and chequerboard panels, a ground-floor arcade of four round arches on stone columns, the upper floors w",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 18,
+   "uzun": 20,
+   "kisa": 12
+  },
+  "ref": "boy",
+  "doygunluk": 0.75
+ },
  "tezgah": {
   "dosya": "res://assets/models/g/seri/tezgah.glb",
   "kategori": "seri",
@@ -4646,6 +5958,78 @@
   "bayt": 292560,
   "istem": "",
   "durum": "onayli"
+ },
+ "tug2": {
+  "dosya": "res://assets/models/g/mekan2/tug2.glb",
+  "kategori": "mekan2",
+  "ucgen": 2895,
+  "kutu_min": [
+   -0.0810546875,
+   -0.4990234375,
+   -0.0693359375
+  ],
+  "kutu_max": [
+   0.0810546875,
+   0.4990234375,
+   0.0693359375
+  ],
+  "bayt": 233888,
+  "istem": "An Ottoman tuğ horsetail standard of 1453: a 3 m wooden pole with a gilded ball finial and a long hanging tuft of dark horsehair below it.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.0
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "urban_firin": {
+  "dosya": "res://assets/models/g/mekan2/urban_firin.glb",
+  "kategori": "mekan2",
+  "ucgen": 7698,
+  "kutu_min": [
+   -0.3759765625,
+   -0.3974609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3759765625,
+   0.3974609375,
+   0.4990234375
+  ],
+  "bayt": 581236,
+  "istem": "Urban's great cannon-casting furnace at Edirne in the winter of 1452: a massive brick blast furnace about 6 m tall and 5 m wide, blackened with soot, a glowing arched fire mouth, a tall square chimney, two huge leather bellows on wooden frames at its sides, and a short clay channel running from its tapping hole.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6,
+   "uzun": 5,
+   "kisa": 5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "urban_kalip": {
+  "dosya": "res://assets/models/g/mekan2/urban_kalip.glb",
+  "kategori": "mekan2",
+  "ucgen": 8798,
+  "kutu_min": [
+   -0.3759765625,
+   -0.4990234375,
+   -0.3974609375
+  ],
+  "kutu_max": [
+   0.3759765625,
+   0.4990234375,
+   0.3974609375
+  ],
+  "bayt": 661388,
+  "istem": "The casting pit for a giant 15th-century bronze bombard: a deep square earthen pit lined with timber, inside it the tall clay mould of the cannon standing upright and bound with iron hoops, its top rising 2 m above the pit rim, a wooden scaffold with ladders around it and a clay pouring channel leading to its mouth.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 5,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  },
  "vefa": {
   "dosya": "res://assets/models/g/seri/vefa.glb",

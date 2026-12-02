@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://kslju4e6xtsb"
+path="res://.godot/imported/asker_cadiri2_Color_fd03face-8826-4f46-9870-390abc7c0715.jpg-9d853ce5f3f879a39adf94cd5f4bcffd.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "a0c914e112da76c27c71e2e4160b6e9c"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/asker_cadiri2_Color_fd03face-8826-4f46-9870-390abc7c0715.jpg"
+dest_files=["res://.godot/imported/asker_cadiri2_Color_fd03face-8826-4f46-9870-390abc7c0715.jpg-9d853ce5f3f879a39adf94cd5f4bcffd.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

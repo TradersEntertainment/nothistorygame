@@ -458,6 +458,10 @@ static func kategori(gi: Node, m: Material) -> String:
 		var bm := m as BaseMaterial3D
 		if bm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or bm.emission_enabled and bm.emission_energy_multiplier > 0.6:
 			return "efekt"
+		# G26: G-model kategorisi eşleme tablosundan (`gmodel_kat` metası, kök ya da MultiMesh); ad sezgisi yalnız yedek
+		var gk := _gmodel_kat(gi)
+		if gk != "":
+			return gk
 		if not bm.vertex_color_use_as_albedo and bm.albedo_texture == null and _kumas_rengi(bm.albedo_color):
 			return "kumas"
 		var d := _desen(bm)
@@ -503,6 +507,17 @@ static func kategori(gi: Node, m: Material) -> String:
 		return _renk_kat(c)
 	if m is ShaderMaterial:
 		return "yapi"
+	return ""
+
+
+static func _gmodel_kat(gi: Node) -> String:
+	var n: Node = gi
+	for k in 4:
+		if n == null:
+			break
+		if n.has_meta("gmodel_kat"):
+			return String(n.get_meta("gmodel_kat"))
+		n = n.get_parent()
 	return ""
 
 
@@ -606,7 +621,7 @@ static func _uyumlu_malzeme(gi: GeometryInstance3D, m: Material, kir: bool) -> M
 	if _uyumlu.has(m.get_instance_id()):
 		return m
 	var kat := kategori(gi, m)
-	var key := "%d|%s|%s" % [m.get_instance_id(), kat, kir]
+	var key := "%d|%s|%s|%s" % [m.get_instance_id(), kat, kir, gece_mod]     # G26: gece payı anahtarda (aynı koşuda gündüz/gece)
 	if _cache.has(key):
 		return _cache[key]
 	_say("kaynak", 1)

@@ -1,0 +1,166 @@
+# ad	ön yüz	gerçek ölçü (hedef)	yer	karar
+cadir_can	+x	ayak çap 2,16 r (r 1,6–3,0) → boy ≈ 1,58 r	Night.tent (bütün bölümler), Scenery.camp yuvarlak, v2 "can"	kabul
+cadir_koni	-z	ayak çap 1,9 × örnek ölçeği	Scenery.camp sivri, v2 "koni"	kabul
+cadir_subay	-z (iki ucu kapılı)	1,8 × 2,8 × örnek ölçeği	Scenery.camp sırtlı	kabul
+ordugah_cadir_azap	-z	v2 çatma ölçüsü ×1,06	v2 "catma"	kabul
+ordugah_cadir_buyuk	+x (kapılar ±x)	6,4 × 4,2 (paşa köşkü), v2 buyuk/pasa ölçüsü	Scenery.camp köşk, v2 buyuk/pasa	kabul
+otag	+x	ayak 14,6, boy ≤ 12,5	CampDay otağı (9, 10, 11, 25), v2 otağ	kabul
+ordugah_tug	-	boy 3,6–4,6	otağ kapısı, otağ içi taht yanı, Scenery.camp	kabul
+sancak	-	boy 4,4–4,8 (bayrak ≈ 0,7 boy)	otağ yolu, Scenery.camp	kabul
+ordugah_mehter_davulu	-	ayak 1,1	otağın sağı (CampDay)	kabul
+ordugah_ok_hedefi	+x	boy 2,75	talim alanı (CampDay)	kabul
+ordugah_saman_yigini	-	1,5 × 1,5 × 1,6	Dressing.hay (bütün bölümler)	kabul
+ordugah_odun_yigini	-	1,15 × 0,95 × 0,75	Dressing.firewood (bütün bölümler)	kabul
+kazan	-	boy 1,35	CampDay mutfak ocakları	kabul
+gulle_yigini	-	2,6 × 1,6 × 1,4	CampDay topçu	kabul
+ordugah_ahir_sundurma	-z	≈ 4 × 3,5 × 4	-	kullanılmadı: oynanış alanında boş yer yok (yol/bot); sonraki tur
+ordugah_at_kazigi	-x	uzunluk 3,5 → boy 2,0	-	kullanılmadı: kazıklar 2 m (bugünkü 1,3); atlar Kit modeli, Dressing.picket bugünkü
+ordugah_barut_cadiri	+z	≈ 3 × 3 × 3,2	-	kullanılmadı (yer yok)
+ordugah_kalas_yigini	-	-	-	kullanılmadı (yer yok)
+ordugah_kazik_siper	-	-	-	kullanılmadı: sur önü işi Faz A'ya (bkz. rapor)
+ordugah_kilim_yatak	-	-	-	kullanılmadı (çadır içleri kapalı)
+ordugah_saha_mutfagi	+z	-	-	kullanılmadı: Kadri'nin mutfağı oynanış parçası (tezgâh/tahta/satır hizası); kopuk 134/2295
+ordugah_sepet_siper	-	-	-	kullanılmadı (Faz A sur önü)
+ordugah_seyyar_firin	-	-	-	kullanılmadı (yer yok)
+ordugah_su_arabasi	-	-	-	kullanılmadı (yer yok)
+ordugah_tas_gulle_atolyesi	-	-	-	kullanılmadı; kopuk 250/2167
+ordugah_top_kizagi	-	-	-	kullanılmadı: Şahi topu oynanış parçası (çatlak, ateş)
+ordugah_deve	-	-	-	zayıf (var_mi reddeder)
+top_sahra	-	-	-	kullanılmadı
+barut_fici	-	-	-	kullanılmadı
+el_arabasi	-	-	-	kullanılmadı
+fici	-	-	-	kullanılmadı (Kit fıçısı zaten model)
+kusatma_kulesi	-	-	-	kullanılmadı
+mancinik	-	-	-	kullanılmadı
+merdiven	-	-	-	kullanılmadı (sur merdivenleri oynanış)
+okuz_arabasi	-	-	-	kullanılmadı
+sahi_top	-	-	-	kullanılmadı: top oynanış parçası; kopuk 88/2335
+siper	-	-	-	kullanılmadı
+silah_sehpa	-	-	-	kullanılmadı
+sundurma	-	-	-	kullanılmadı
+sandik	-	-	-	kullanılmadı
+tezgah	-	-	-	kullanılmadı: pazar tezgâhlarının malları Kit modelleri, tezgâh üstü hizası
+ortu_cali_1	-	boy 0,75	Zemin.Ortu (bütün arazi)	kabul
+ortu_kekik_calisi	-	boy 0,38	Zemin.Ortu	kabul
+ortu_devedikeni	-	boy 0,7	Zemin.Ortu	kabul
+ortu_kuru_ot_tutami	-	boy 0,5	Zemin.Ortu	kabul
+ortu_ot_tutami_1	-	boy 0,3	Zemin.Ortu	kabul
+ortu_ot_tutami_2	-	boy 0,55	Zemin.Ortu	kabul
+ortu_papatya_kumesi	-	boy 0,32	Zemin.Ortu	kabul
+ortu_gelincik_kumesi	-	boy 0,45	Zemin.Ortu	kabul
+ortu_tas_obegi_1	-	boy 0,32	Zemin.Ortu	kabul
+ortu_tas_obegi_2	-	boy 0,22	-	çıkarıldı: turuncu doku çiğnenmiş toprakta ekmek somunu gibi okunuyor (kare/9 tepe)
+ortu_kutuk	-	boy 0,45	Zemin.Ortu	kabul
+ortu_dal_yigini	-	boy 0,3	Zemin.Ortu	kabul
+ortu_mantar_kumesi	-	boy 0,16	Zemin.Ortu	kabul
+ortu_sazlik_kumesi	-	boy 1,3	Zemin.Ortu (su kıyısı)	kabul
+ortu_bogurtlen	-	-	-	zayıf
+ortu_yabani_gul	-	-	-	zayıf
+otag_ici_taht	+x	3,0 × 1,9 × 1,9	OtagHall tahtı	kabul
+otag_ici_fener	-	boy 0,82 (asılı)	OtagHall fenerleri	kabul
+otag_ici_rahle	+x	boy 0,72	OtagHall katip masası	kabul
+otag_ici_sedir	+x	3,0 × 1,1 × 1,0	OtagHall yan duvarlar	kabul
+otag_ici_mangal	-	boy 0,75	OtagHall	kabul
+otag_ici_hazine_sandigi	-z	boy 0,75	OtagHall	kabul
+otag_ici_kilic_askisi	+x	boy 1,7	OtagHall	kabul
+otag_ici_ibrik_legen	-	boy 0,6	OtagHall	kabul
+otag_ici_harita_sehpasi	-	boy 0,85	OtagHall	kabul
+otag_ici_sofra	-	boy 0,55	OtagHall	kabul
+otag_ici_buyuk_hali	-	-	-	yeniden üret: kutu yüksekliği uzunluğun %29'u (halı eğik/kıvrık); 9 m halıda 2,6 m yükseliyor
+otag_ici_perde	+x	-	-	kullanılmadı: kendi saçaklı çerçevesi var, çadır kapısına asılamıyor
+buro_su_sebili	+x	boy 1,38	Büro koridoru	kabul
+buro_saksi	-	boy 1,4	Büro koridoru	kabul
+buro_bekleme_sirasi	+x	boy 0,95 (uzunluk 1,8)	Büro koridoru (3 sıra)	kabul
+buro_semaver	+x	boy 1,45	Büro çay ocağı	kabul
+buro_arsiv_rafi	+x	1,4 × 0,62 × 2,6	Büro arşiv odası (4)	kabul
+buro_dosya_dolabi	+x	-	-	kullanılmadı: ofis dolabının çekmecesi etkileşimli (KARAR 11)
+buro_kartotek	+x	-	-	kullanılmadı: derinliği (0,64 boy) çekmece duvarlarına sığmıyor
+buro_daktilo	-z	-	-	kullanılmadı: masadaki daktilo etkileşimli
+buro_memur_masasi	-x	-	-	kullanılmadı (masa etkileşimli)
+buro_gise	+x	-	-	kullanılmadı (yer yok)
+buro_evrak_yigini	-	-	-	kullanılmadı
+buro_pnomatik_tup	+x	-	-	kullanılmadı: kapsül borusu hareketli
+buro_duvar_saatleri	+x	-	-	kullanılmadı: saat kolları hareketli
+buro_sira_makinesi	+x	-	-	kullanılmadı: sıra fişi etkileşimli
+buro_vantilator	+x	-	-	kullanılmadı
+buro_zaman_kapisi	-	-	-	zayıf
+arsiv_raf_tomarlar	+x	boy 4,3 (en 2,6)	Bizans arşivi duvar rafları (14)	kabul
+arsiv_samdan	-	boy 2,36	Bizans arşivi (havada duran duvar mumlarının yerine)	kabul
+arsiv_tavan_kandili	-	boy 1,55 (kirişe asılı)	Bizans arşivi (2)	kabul
+arsiv_ikona	+x	boy 1,5	Bizans arşivi arka duvar (2)	kabul
+arsiv_kursu	+x	boy 1,25	Bizans arşivi	kabul
+arsiv_yazi_masasi	+x	boy 1,2	Bizans arşivi	kabul
+arsiv_muhur_presi	+x	boy 1,7	Bizans arşivi	kabul
+arsiv_belge_sandigi	+x	boy 0,85	Bizans arşivi	kabul
+arsiv_kodeks_yigini	-	boy 0,8	Bizans arşivi	kabul
+arsiv_tomar_sepeti	-	boy 0,7–0,75	Bizans arşivi (2)	kabul
+arsiv_harita_masasi	-z	boy 0,95	Bizans arşivi	kabul
+edirne_dokum_ocagi	+x	3,0 × 3,3 × 5,2	Edirne döküm yeri fırınları (2)	kabul
+edirne_korukler	-	1,5 × 0,9 × 1,3	Edirne fırın körükleri (2)	kabul
+edirne_komur_yigini	-	2,3 × 2,0 × 0,75	Edirne kömür yığınları (3)	kabul
+edirne_karli_agac	-	boy = bugünkü ağaç × 1,05	Edirne ağaçları (Ocak 1453, karlı: uygun)	kabul
+edirne_saray_kapisi	+x	-	-	kullanılmadı: çatısı karlı (KARAR 12; 1444 saray sahnesine konmaz) — doğrulandı
+edirne_karli_avlu_duvari	-	-	-	kullanılmadı (KARAR 12)
+edirne_kil_kalip	-	-	-	kullanılmadı: kil gömlek kırılıyor (KARAR 11)
+edirne_dokum_cukuru	-	-	-	kullanılmadı: çukur oynanış parçası
+edirne_vinc	-	-	-	kullanılmadı: vinç/zincir oynanış parçası
+edirne_edirne_evi	-	-	-	kullanılmadı: 220 uzak ev × 1736 üçgen (uzak şehir kümesi)
+edirne_kis_cadiri	-	-	-	kullanılmadı
+edirne_okuz_boyunduruk	-	-	-	kullanılmadı
+edirne_ors_tezgahi	-	-	-	kullanılmadı
+edirne_pota	-	-	-	kullanılmadı
+edirne_top_kizak_kar	-	-	-	kullanılmadı: kızak oynanış parçası
+edirne_tunc_kulce	-	-	-	kullanılmadı
+lagim_kandil_nisi	+x	boy 0,85	Lağım tüneli mum rafları	kabul
+lagim_destek_cercevesi	-	2,3 × 2,25	Lağım yeni destekleri	kabul
+lagim_kazma_kurek	-	boy 0,95	Lağım girişi	kabul
+lagim_toprak_sepeti	-	boy 0,5	Lağım girişi	kabul
+lagim_su_kovasi	-	boy 0,45	Lağım girişi	kabul
+lagim_toprak_yigini	-	0,7 × 0,9 × 0,45	Lağım girişi	kabul
+lagim_tunel_dilimi	+x	-	-	yeniden üret: dışarıdan görünüş bloğu; iç geçidi (≈ 1,3 × 1,5 m) oyun tünelinden (2,6 × 2,4) dar — içinden görünüş yok
+lagim_tunel_girisi	-	-	-	kullanılmadı (giriş kuyu)
+lagim_barut_odasi	-	-	-	kullanılmadı
+lagim_havalandirma_korugu	-	-	-	kullanılmadı
+lagim_makara	-	-	-	kullanılmadı
+istanbul2026_eski_otomobil	+x	4,4 × 1,8	Sokak 2026 (Bölüm 5)	kabul
+istanbul2026_cop_konteyneri	-	1,5 × 1,05 × 1,25	Sokak 2026	kabul
+istanbul2026_elektrik_direkleri	-	boy 8,0	Sokak 2026	kabul
+istanbul2026_sokak_lambasi	-	boy 5,0	Sokak 2026 (2)	kabul
+istanbul2026_motosiklet	-	boy 1,15	Sokak 2026	kabul
+istanbul2026_kedi_evi	+x	0,8 × 0,7	Sokak 2026	kabul
+istanbul2026_gri_minibus	+x	2,0 × 5,3 × 2,3	Hırdavatçı (Bölüm 8) ve Bölüm 5 minibüsü	kabul
+istanbul2026_alet_panosu	+x	2,2 × 0,24 × 1,55	Garaj (Bölüm 1)	kabul
+istanbul2026_apartman_kapisi	+x	-	-	kullanılmadı: kapı numarası ve lamba yazıları bugünkü cepheye bağlı
+istanbul2026_garaj_kapisi	+x	-	-	kullanılmadı
+istanbul2026_hirdavat_rafi	+x	-	-	kullanılmadı: raflar görüş/yol dikdörtgenleri ve alınan parçalar (KARAR 11)
+istanbul2026_hirdavat_tezgahi	+x	-	-	kullanılmadı: tezgâh üstü (kasa, telefon) etkileşimli hizada
+istanbul2026_cay_ocagi	+x	-	-	kullanılmadı
+istanbul2026_simit_tezgahi	-	-	-	kullanılmadı
+istanbul2026_plastik_tabure	-	-	-	kullanılmadı
+istanbul2026_tezgah	-	-	-	kullanılmadı
+istanbul2026_zamanator	-	-	-	kullanılmadı: Zamanatör canlandırılıyor (KARAR 11)
+sur_dis_sur_dilim2	-z (uzun eksen x)	boy OH + 1,2 + 1 (= 10,7 m) → dilim ≈ 47 m; kesit sayısı yuvarlanır, x'te ±%15	Pilot: Mesoteikhion dış sur perdesi (GMODEL_SUR=1)	pilot (kabul bekliyor)
+sur_dis_kule2	+z	OTW × (zo1+OTP−zo0) × (OTH+1,2+2)	Pilot: dış kuleler	pilot: kule ayrıntıları (ahşap çıkma) havada kalıyor, korkuluk geçidi kapalı görünüyor
+sur_ic_kule_kare2	+z	TW × (T+TP) × (HT+1,2)	Pilot: iç kuleler	pilot: iç sur perdesi prosedürel kaldığı için iki üslup
+sur_mazgal_sirasi2	-	-	-	kullanılmadı (dilim2 dişli)
+sur_sur_merdiveni2	-	-	-	kullanılmadı (pilotta merdiven prosedürel)
+sur_gedik_etek	-	-	-	kullanılmadı (pilot kapsamı; KARAR 6 yalnız etek)
+sur_ic_sur_dilim	-	-	-	kullanılmadı: iki ucunda kule kulesi var, kule aralığına döşenince kule sayısı çoğalıyor; yeniden üret: uçsuz düz iç sur dilimi (T/HW ≈ 0,42)
+sur_dis_sur_dilim	-	-	-	yerine dilim2 (KARAR 2)
+sur_ic_kule_kare	-	-	-	yerine kare2 (KARAR 2)
+sur_dis_kule	-	-	-	yerine dis_kule2 (KARAR 2)
+sur_mazgal_sirasi	-	-	-	yerine mazgal_sirasi2 (KARAR 2)
+sur_sur_merdiveni	-	-	-	yerine merdiveni2 (KARAR 2)
+sur_gedik_molozu	-	-	-	yerine gedik_etek (KARAR 2, 6)
+sur_ic_kule_sekiz	-	-	-	kullanılmadı (pilot kare2 ile)
+sur_yikik_kule	-	-	-	kullanılmadı (gedik kulesi pilot dışı)
+sur_romanos_kapisi	-	-	-	kullanılmadı: kapı çerçevesi gw × gh ile çakışmalı (KARAR 4); pilot kapısız Mesoteikhion
+sur_altin_kapi	-	-	-	kullanılmadı: yalnız şehirde (KARAR 4), şehre yayılım pilot kabulüne bağlı
+sur_ahsap_perde	-	-	-	kullanılmadı
+sur_stockade	-	-	-	kullanılmadı
+sur_hendek_duvari	-	-	-	kullanılmadı
+aya_irini2	+x (apsis)	ayak 28,4 × 77,7, boy ≤ 32,7	İstanbul v2 Aya İrini (G24 eşlemesi güncellendi)	kabul (kare/anit)
+bukoleon2	+x (deniz cephesi)	ayak 42,1 × 28,7, boy ≤ 18,2	İstanbul v2 Bukoleon	kabul (kare/anit)
+tekfur2	+x	ayak 44,2 × 32,2, boy ≤ 19,4	İstanbul v2 Tekfur Sarayı	kabul (kare/anit)
+kopru2	-z	ayak 8 × 21,1, boy ≤ 5,5	İstanbul v2 Lykos köprüsü	kabul; not: eski kurucunun dere şeridi modelin altında görünmüyor
+polyeuktos2	-z	ayak 35,4 × 41,9, boy ≤ 11	İstanbul v2 Polyeuktos harabesi	kabul (kare/anit)

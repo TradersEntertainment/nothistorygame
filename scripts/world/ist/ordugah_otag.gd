@@ -40,23 +40,31 @@ static func build(host: Node3D, k: float, lod: int) -> void:
 	# --- ana otağ (kırmızı-altın, alem küre)
 	# ORDUGÂH-5: kumaş otağ (sarkık kırmızı çatı, taraklı altın saçak, ip-kazık, açık kapı ve içi; ordugah_cadir.gd "otag")
 	CD.ekle(host, "otag", Transform3D(Basis().scaled(Vector3(R, 1.0, R)), Vector3(0, 0.06, 0)), Color.WHITE, lod, "otag_cadiri")
-	cloth.cylp(Vector3(0, 9.6, 0), 0.09, 2.6, K.ALTIN, 6)
-	cloth.sph(Vector3(0, 11.0, 0), 0.4, K.ALTIN, 6)
-	cloth.sph(Vector3(0, 11.62, 0), 0.14, K.ALTIN, 4)
-	cloth.box(Vector3(-1.4, 1.9, R + 0.08), Vector3(0.28, 3.8, 0.12), K.ALTIN)
-	cloth.box(Vector3(1.4, 1.9, R + 0.08), Vector3(0.28, 3.8, 0.12), K.ALTIN)
-	cloth.box(Vector3(0, 3.7, R + 0.08), Vector3(3.1, 0.28, 0.12), K.ALTIN)
-	if lod <= 1:
-		for i in 16:
-			var a := TAU * (i + 0.5) / 16.0
-			if absf(a - PI / 2.0) < 0.28:
-				continue
-			var wp := Vector3(cos(a) * (R + 0.03), 2.6, sin(a) * (R + 0.03))
-			var yaw := -rad_to_deg(a) + 90.0
-			cloth.box(wp, Vector3(1.5, 2.8, 0.06), K.KREM, yaw)
-			cloth.box(wp, Vector3(1.0, 2.0, 0.08), K.LACI, yaw)
-			cloth.box(wp + Vector3(0, 1.0, 0), Vector3(0.7, 0.7, 0.09), K.ALTIN, yaw, Vector3(0, 0, 45))
-	cloth.solid_cyl(Vector3(0, 3.0, 0), R + 0.1, 6.0)
+	# G26b: lod 0/1'de yuvarlak `otag3` (ordugah_cadir GM_TEK; ×0,93 → çap 13 m): prosedürel alem, kapı çerçevesi ve duvar
+	# panoları modelin 1,5 m dışında havada kalırdı → kurulmaz; alem modelin tepesine (CampDay.otag_alem; tepesi konma
+	# noktası 11,7 m'de), çarpışma silindiri model çapında.
+	var gm_h := host.get_node_or_null("GM_otag") as Node3D
+	if gm_h != null and gm_h.get_child_count() > 0:
+		CampDay.otag_alem(host, gm_h, GModel.gercek_hedef("otag3", {"on": "+x", "carpan": CD.OTAG_CARPAN}), "otag3")
+		cloth.solid_cyl(Vector3(0, 3.0, 0), 6.6, 6.0)
+	else:
+		cloth.cylp(Vector3(0, 9.6, 0), 0.09, 2.6, K.ALTIN, 6)
+		cloth.sph(Vector3(0, 11.0, 0), 0.4, K.ALTIN, 6)
+		cloth.sph(Vector3(0, 11.62, 0), 0.14, K.ALTIN, 4)
+		cloth.box(Vector3(-1.4, 1.9, R + 0.08), Vector3(0.28, 3.8, 0.12), K.ALTIN)
+		cloth.box(Vector3(1.4, 1.9, R + 0.08), Vector3(0.28, 3.8, 0.12), K.ALTIN)
+		cloth.box(Vector3(0, 3.7, R + 0.08), Vector3(3.1, 0.28, 0.12), K.ALTIN)
+		if lod <= 1:
+			for i in 16:
+				var a := TAU * (i + 0.5) / 16.0
+				if absf(a - PI / 2.0) < 0.28:
+					continue
+				var wp := Vector3(cos(a) * (R + 0.03), 2.6, sin(a) * (R + 0.03))
+				var yaw := -rad_to_deg(a) + 90.0
+				cloth.box(wp, Vector3(1.5, 2.8, 0.06), K.KREM, yaw)
+				cloth.box(wp, Vector3(1.0, 2.0, 0.08), K.LACI, yaw)
+				cloth.box(wp + Vector3(0, 1.0, 0), Vector3(0.7, 0.7, 0.09), K.ALTIN, yaw, Vector3(0, 0, 45))
+		cloth.solid_cyl(Vector3(0, 3.0, 0), R + 0.1, 6.0)
 	cloth.solid_cyl(Vector3(0, 8.0, 0), 4.0, 4.0)
 	cloth.solid_cyl(Vector3(0, 11.0, 0), 0.5, 1.2)
 	# --- sayebân (önde, 8 × 6 m, altı altın direk, lacivert bordür ve şemse)

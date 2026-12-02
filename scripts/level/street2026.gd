@@ -10,6 +10,7 @@ const PLASTERS := [Color("c9b79c"), Color("b8a58a"), Color("d4c4a8"), Color("a89
 
 
 static func build(parent: Node3D, front_z: float, seed := 2026) -> Node3D:
+	GModel.on_yukle(["istanbul2026_eski_otomobil", "istanbul2026_cop_konteyneri", "istanbul2026_motosiklet", "istanbul2026_kedi_evi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var root := Node3D.new()
 	root.name = "Street2026"
 	parent.add_child(root)
@@ -137,6 +138,88 @@ static func _upper(root: Node3D, cx: float, w: float, base_y: float, floors: int
 			Props.cyl(root, 0.012, 1.4, Vector3(cx + 2.0, top + 2.6 + a * 0.4, z - 3.0), Color("8a8f99"), Vector3(0, a * 60, 90), 3)
 
 
+## G26b: ahşap elektrik direği (gerçek ölçü: 8,5 m, dipte Ø 26 cm, tepede Ø 18 cm; ahşap dokulu), tepede 1,6 m'lik travers,
+## üç porselen izolatör, eğik payanda. Dönen: kabloların yüksekliği (izolatörün üstü).
+static func elektrik_diregi(root: Node3D, p: Vector3, yaw := 0.0) -> float:
+	var h := 8.5
+	var d := Node3D.new()
+	d.position = p
+	d.rotation_degrees.y = yaw
+	root.add_child(d)
+	var g := Props.cyl(d, 0.13, h, Vector3(0, h * 0.5, 0), Color("5a4a3a"), Vector3.ZERO, 10, 0.09)
+	MekanDoku.giydir(g, "ahsap_doseme", Color(0.85, 0.75, 0.62))
+	var t := Props.box(d, Vector3(0.1, 0.12, 1.6), Vector3(0, h - 0.45, 0), Color("5a4a3a"))
+	MekanDoku.giydir(t, "ahsap_doseme", Color(0.85, 0.75, 0.62))
+	# payanda: gövdeden traversin iki ucuna eğik çıta
+	for s in [-1.0, 1.0]:
+		var a := Vector3(0, h - 1.15, 0)
+		var b := Vector3(0, h - 0.5, s * 0.6)
+		var pa := Props.box(d, Vector3(0.05, 0.05, a.distance_to(b)), (a + b) * 0.5, Color("4a3a2a"), Vector3(-rad_to_deg(atan2(b.y - a.y, b.z - a.z)) * s, 0, 0))
+		MekanDoku.giydir(pa, "ahsap_doseme", Color(0.85, 0.75, 0.62))
+	var por := Color("e8e4da")
+	for k in 3:
+		var zz := -0.55 + k * 0.55
+		Props.cyl(d, 0.022, 0.06, Vector3(0, h - 0.36, zz), Color("4a4a4a"), Vector3.ZERO, 6)
+		Props.cyl(d, 0.045, 0.1, Vector3(0, h - 0.28, zz), por, Vector3.ZERO, 8, 0.03)
+	return p.y + h - 0.22
+
+
+## G26b: 2026 sokak lambası (gerçek ölçü: 6,5 m galvaniz çelik konik direk, dipte Ø 14 cm; tepede 1,3 m kavisli kol ve
+## yassı LED başlık). Boyalı çelik malzeme (metalik). Dönen: lamba başının altı (ışık buraya).
+static func sokak_lambasi(root: Node3D, p: Vector3, yaw := 0.0) -> Vector3:
+	var h := 6.5
+	var d := Node3D.new()
+	d.position = p
+	d.rotation_degrees.y = yaw
+	root.add_child(d)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("6e747c")
+	m.metallic = 0.55
+	m.roughness = 0.42
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	Props.cyl(d, 0.07, 0.45, Vector3(0, 0.225, 0), Color("5a5e64"), Vector3.ZERO, 10).material_override = m      # taban
+	Props.cyl(d, 0.065, h, Vector3(0, h * 0.5, 0), Color("6e747c"), Vector3.ZERO, 10, 0.04).material_override = m
+	# kavisli kol: dört kısa parça (−z'ye, yükselerek)
+	var onceki := Vector3(0, h - 0.05, 0)
+	for i in 4:
+		var t := (i + 1) / 4.0
+		var q := Vector3(0, h - 0.05 + sin(t * PI * 0.5) * 0.35, -t * 1.3)
+		var mid := (onceki + q) * 0.5
+		var parca := Props.cyl(d, 0.035, onceki.distance_to(q) + 0.03, mid, Color("6e747c"), Vector3(-rad_to_deg(atan2(q.z - onceki.z, q.y - onceki.y)) - 0.0, 0, 0), 8)
+		parca.rotation = Vector3.ZERO
+		parca.look_at_from_position(mid, q, Vector3.UP if absf((q - onceki).normalized().y) < 0.95 else Vector3.FORWARD)
+		parca.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		parca.material_override = m
+		onceki = q
+	var bas := onceki + Vector3(0, -0.04, -0.15)
+	Props.box(d, Vector3(0.28, 0.08, 0.55), bas, Color("4a4e54")).material_override = m
+	var cam := Props.box(d, Vector3(0.22, 0.01, 0.45), bas + Vector3(0, -0.045, 0), Color("fff1d0"), Vector3.ZERO, 1.6)
+	cam.material_override = Props.mat(Color("fff1d0"), 1.6, false, "", false)
+	return d.transform * (bas + Vector3(0, -0.1, 0))
+
+
+## G26: sokak eşyası G-modeli (yalnız görsel; sokakta çarpışma yok). Bayrak kapalıysa false: bugünkü kutular kurulur.
+static func _modeller(root: Node3D, car: Node3D, z: float) -> bool:
+	if not GModel.acik() or not GModel.var_mi("istanbul2026_eski_otomobil"):
+		return false
+	GModel.koy(car, "istanbul2026_eski_otomobil", Vector3.ZERO, 0.0, {"on": "-z", "ayak": Vector2(4.4, 1.8), "kat": "metal", "gece": true})
+	GModel.koy(root, "istanbul2026_cop_konteyneri", Vector3(7.2, 0, z + 2.5), 0.0, {"ayak": Vector2(1.5, 1.05), "boy": 1.25, "kat": "metal", "gece": true})
+	# Kedi (konteynerin üstünde)
+	var cat := Vector3(7.0, 1.36, z + 2.5)
+	Props.ball(root, 0.16, cat, Color("d8883a"), Vector3(1.0, 0.7, 1.5), 8)
+	Props.ball(root, 0.1, cat + Vector3(0.22, 0.1, 0), Color("d8883a"), Vector3.ONE, 6)
+	# G26b (SON DURUM): elektrik direği ve sokak lambası modelleri reddedildi (ince gövdenin üstü beyaz dokulu; ~1 m kalın
+	# direk, Viktorya feneri) → gerçek ölçüde prosedürel ince donatı (aşağıda). Kablolar travers izolatörlerinden.
+	var tr := elektrik_diregi(root, Vector3(5.0, 0, z + 2.0), 0.0)
+	for k in 3:
+		Props.cyl(root, 0.01, 14.0, Vector3(-2.0, tr - 0.05 - k * 0.0, z + 2.0 - 0.55 + k * 0.55), Color("1a1a1a"), Vector3(0, 0, 90 - k * 1.2), 3)
+	# Bölüm 5'in kendi lambası garajın solunda (chapter5.gd); sokakta ikincisi sağda
+	sokak_lambasi(root, Vector3(13.5, 0, z + 2.7), 180.0)
+	GModel.koy(root, "istanbul2026_motosiklet", Vector3(-14.2, 0, z + 2.5), 70.0, {"uyum": "boy", "boy": 1.15, "kat": "metal", "gece": true})
+	GModel.koy(root, "istanbul2026_kedi_evi", Vector3(8.6, 0, z + 1.2), -20.0, {"ayak": Vector2(0.8, 0.7), "kat": "ahsap", "gece": true})
+	return true
+
+
 ## Sokak: park etmiş araba, çöp konteyneri, kedi, elektrik direği ve kabloları.
 static func _street_life(root: Node3D, z: float, rng: RandomNumberGenerator) -> void:
 	# Araba (garajın solunda, kaldırım kenarında)
@@ -144,6 +227,9 @@ static func _street_life(root: Node3D, z: float, rng: RandomNumberGenerator) -> 
 	car.position = Vector3(-9.5, 0, z + 2.9)
 	root.add_child(car)
 	var cc: Color = [Color("8a2b22"), Color("2f4f7a"), Color("d8d4c8")][rng.randi() % 3]
+	# G26: eski otomobil, çöp konteyneri, elektrik direği G-model; kaldırımda sokak lambası, motosiklet, kedi evi
+	if _modeller(root, car, z):
+		return
 	Props.box(car, Vector3(4.2, 0.7, 1.75), Vector3(0, 0.6, 0), cc)
 	Props.box(car, Vector3(2.3, 0.6, 1.6), Vector3(-0.2, 1.2, 0), cc.darkened(0.05))
 	for sx in [-1, 1]:
@@ -159,8 +245,8 @@ static func _street_life(root: Node3D, z: float, rng: RandomNumberGenerator) -> 
 	var cat := Vector3(7.0, 1.36, z + 2.5)
 	Props.ball(root, 0.16, cat, Color("d8883a"), Vector3(1.0, 0.7, 1.5), 8)
 	Props.ball(root, 0.1, cat + Vector3(0.22, 0.1, 0), Color("d8883a"), Vector3.ONE, 6)
-	# Elektrik direği ve sarkan kablolar
-	Props.cyl(root, 0.12, 8.0, Vector3(5.0, 4.0, z + 2.0), Color("5a4a3a"), Vector3.ZERO, 6)
-	Props.box(root, Vector3(1.6, 0.1, 0.1), Vector3(5.0, 7.6, z + 2.0), Color("5a4a3a"))
+	# Elektrik direği ve sarkan kablolar (G26b: prosedürel gerçek ölçü)
+	var tr2 := elektrik_diregi(root, Vector3(5.0, 0, z + 2.0), 0.0)
+	tr2 = tr2
 	for k in 3:
 		Props.cyl(root, 0.01, 14.0, Vector3(-2.0, 7.3 - k * 0.3, z + 2.0 - k * 0.1), Color("1a1a1a"), Vector3(0, 0, 90 - k * 1.5), 3)

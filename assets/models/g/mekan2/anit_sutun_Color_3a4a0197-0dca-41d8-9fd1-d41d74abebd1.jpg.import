@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://chsruxb2bofoi"
+path="res://.godot/imported/anit_sutun_Color_3a4a0197-0dca-41d8-9fd1-d41d74abebd1.jpg-f9eec523ec9123ffc28ffe1e18988884.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "0fa86e96c408f4abd5e35e2c052e4c01"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/anit_sutun_Color_3a4a0197-0dca-41d8-9fd1-d41d74abebd1.jpg"
+dest_files=["res://.godot/imported/anit_sutun_Color_3a4a0197-0dca-41d8-9fd1-d41d74abebd1.jpg-f9eec523ec9123ffc28ffe1e18988884.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

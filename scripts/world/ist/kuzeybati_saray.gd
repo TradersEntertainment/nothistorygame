@@ -26,8 +26,13 @@ static func catalog() -> Array:
 ## açık cephe, kırmızı tuğla + beyaz mermerle geometrik desen, mermer pencere çerçeveleri ve avlu girişinde mermer
 ## sütunlar. Boyut kestirim (kaynaklar 10×15 iç ölçü ve 17–25 m yükseklik der): 20 × 11 × 17 m.
 
+## G26b (KARARLARIM 10): bileşik Tekfur. govdesiz["tekfur"] iken saray gövdesi (blok, çatı, cephe ayrıntısı) kurulmaz; sur
+## kesiti, uç kuleler, merdiven kulesi, avlu, ağaçlar, kuyu ve tırmanış bugünkü gibi (gövde G-model `tekfur3`).
+static var govdesiz := {}
+
 static func build_tekfur(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var c := IstKbCtx.create(host, "Tekfur", k, lod, 20.0, 61)
+	var gv := govdesiz.has("tekfur")
 	var T := Color("e8d8b4")
 	var W := Color("d8c8a4")
 	# sur kesiti (arkada) ve uç kuleleri
@@ -37,8 +42,9 @@ static func build_tekfur(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	c.gable(-26, -6.5, 7, 7, 17, 2.0, true)
 	c.gable(26, -6.5, 7, 7, 17, 2.0, true)
 	# saray gövdesi: üç kat, "tekfur" deseni (kırmızı-beyaz geometrik)
-	c.block(0, 0, 20, 11, 17, 0, T, "tekfur")
-	c.gable(0, 0, 20, 11, 17, 2.2, false)
+	if not gv:
+		c.block(0, 0, 20, 11, 17, 0, T, "tekfur")
+		c.gable(0, 0, 20, 11, 17, 2.2, false)
 	# doğu merdiven kulesi (sur yürüme yolu ile saray çatısı arasında geçit)
 	c.block(13.0, -3.5, 6, 4, 15, 0, W, "ashlar")
 	# sur yürüme yolu siperliği (kuzey kenarı) ve uç kule tepeleri
@@ -47,7 +53,7 @@ static func build_tekfur(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		c.parapet(-23.0, -5.5, 10.0, -5.5, 13.0 * c.k)
 		c.parapet(23.0, -5.5, 28.0, -5.5, 13.0 * c.k)
 	# cephe: zemin katta beş kemerli revak (mermer sütunlu), iki kat cephe bantları, pencereler, geometrik rozetler
-	if lod == 0:
+	if lod == 0 and not gv:
 		var offs := [-8.0, -4.0, 0.0, 4.0, 8.0]
 		c.windows_on(0, 0, 0, 5.5, offs, 1.7 / c.k, 2.0, 3.2, true, false)
 		c.windows_on(0, 0, 0, 5.5, offs, 8.4, 0.9, 1.9)
@@ -70,6 +76,7 @@ static func build_tekfur(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 				var xx2 := (-9.0 + i * 2.25)
 				var rz := Props.box(c.root, Vector3(0.5, 0.5, 0.05), Vector3(xx2 * k, fl * k, 5.5 * k + 0.02), IstKbCtx.BRICK, Vector3(0, 0, 45))
 				rz.material_override = Props.mat(Color("b8523a"))
+	if lod == 0:
 		c.door_on(13.0, -3.5, 0, 2.0, 0.0, 15.0)
 		c.cypress(-14.0, 11.0, 9.0)
 		c.cypress(15.0, 12.0, 9.5)
