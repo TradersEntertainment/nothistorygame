@@ -5455,6 +5455,31 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_dis_kule_yarim4": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_kule_yarim4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5164,
+  "kutu_min": [
+   -0.2705078125,
+   -0.4990234375,
+   -0.3076171875
+  ],
+  "kutu_max": [
+   0.2705078125,
+   0.4990234375,
+   0.3076171875
+  ],
+  "bayt": 454212,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OUTER-wall tower only, HALF-ROUND (a semicircular D-shaped plan, flat at the back, fully rounded towards the front): 12 ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12,
+   "uzun": 7,
+   "kisa": 5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_dis_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
   "kategori": "sur",
@@ -5572,6 +5597,31 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "sur_ic_kule_alti4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_alti4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5750,
+  "kutu_min": [
+   -0.3369140625,
+   -0.4990234375,
+   -0.3369140625
+  ],
+  "kutu_max": [
+   0.3369140625,
+   0.4990234375,
+   0.3369140625
+  ],
+  "bayt": 379020,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single HEXAGONAL inner-wall tower only: 18 m tall, six faces, 10 m across, the front corner pointing outward; two rows of arche",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 18,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_ic_kule_kare": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_kare.glb",
   "kategori": "sur",
@@ -5652,6 +5702,31 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "sur_ic_kule_sekiz4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_sekiz4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5039,
+  "kutu_min": [
+   -0.2783203125,
+   -0.4990234375,
+   -0.2763671875
+  ],
+  "kutu_max": [
+   0.2783203125,
+   0.4990234375,
+   0.2763671875
+  ],
+  "bayt": 505660,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OCTAGONAL inner-wall tower only: 19 m tall, eight equal faces, 10 m across; two rows of arched windows; a crenellated to",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 19,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_ic_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_ic_sur_dilim.glb",
   "kategori": "sur",
@@ -5693,6 +5768,31 @@
    "kisa": 5
   },
   "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "sur_kapi_kulesi4": {
+  "dosya": "res://assets/models/g/mekan2/sur_kapi_kulesi4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5433,
+  "kutu_min": [
+   -0.2353515625,
+   -0.4990234375,
+   -0.2783203125
+  ],
+  "kutu_max": [
+   0.2353515625,
+   0.4990234375,
+   0.2783203125
+  ],
+  "bayt": 489380,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single massive square GATE TOWER of the inner wall only, the kind that flanks a city gate: 22 m tall, footprint 12 m wide and 1",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 22,
+   "uzun": 12,
+   "kisa": 12
+  },
+  "ref": "boy",
   "doygunluk": 1.0
  },
  "sur_mazgal_sirasi": {
