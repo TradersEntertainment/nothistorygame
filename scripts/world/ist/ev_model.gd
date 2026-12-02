@@ -434,10 +434,14 @@ static func ags(anahtar: String, hat := HAT) -> Array:
 	var ad := taban(anahtar)
 	var out: Array = []
 	if not anahtar.contains("@"):
+		var t0 := Time.get_ticks_usec()
 		out = GModel.pismis_ag(ad, hedef(ad), hat)
+		say["t_pismis_ms"] = float(say.get("t_pismis_ms", 0.0)) + (Time.get_ticks_usec() - t0) / 1000.0
 		if anahtar.contains("!"):
-			# G29b: model çarpışmaya eğilir (IstEvEgme; tablo tests/_ev29b/egme.tscn)
-			out = IstEvEgme.aglar(out, IstEvEgme.kayit(anahtar.get_slice("@", 0)))
+			# G29b: model çarpışmaya eğilir (IstEvEgme; tablo tests/_ev29b/egme.tscn); eğilmiş + LOD'lu ağ diskte önbellekli
+			t0 = Time.get_ticks_usec()
+			out = IstEvEgme.aglar(out, IstEvEgme.kayit(anahtar.get_slice("@", 0)), ck)
+			say["t_egme_ms"] = float(say.get("t_egme_ms", 0.0)) + (Time.get_ticks_usec() - t0) / 1000.0
 	else:
 		var vt := anahtar.get_slice("@", 1).split("|")
 		var hm := IstEvler.mesh(int(vt[0]), vt[1], 1)
@@ -712,7 +716,9 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 					mm_n += 1
 			ornek += (hc["ad"][ad] as Array).size()
 		# G29b: model evlerin prosedürel ekleri (tente/tezgâh, sundurma, dış merdiven): hücre başına birleşik ağ
+		var te := Time.get_ticks_usec()
 		var ekm := _ek_birlesik(hc["ev"], cen)
+		say["t_ek_ms"] = float(say.get("t_ek_ms", 0.0)) + (Time.get_ticks_usec() - te) / 1000.0
 		if ekm:
 			ekm.visibility_range_end = MODEL_M
 			ekm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GOLGE else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -732,6 +738,7 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 	say["ornek"] = ornek
 	say["kur_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("EV29 katman hucre=%d mm=%d ornek=%d kur_ms=%.1f renk_fark_max=%.3f (boyamadan önce, 0..1)" % [hucreler.size(), mm_n, ornek, say["kur_ms"], float(say.get("renk_fark_max", -1.0))])
+	print("EV29B katman_sure pismis_ms=%.0f egme_ms=%.0f ek_ms=%.0f ob_oku=%d ob_yaz=%d ek_ornek=%d doku_model=%d" % [float(say.get("t_pismis_ms", 0.0)), float(say.get("t_egme_ms", 0.0)), float(say.get("t_ek_ms", 0.0)), IstEvEgme.ob_say.get("oku", 0), IstEvEgme.ob_say.get("yaz", 0), int(say.get("ek_ornek", 0)), int(say.get("doku_model", 0))])
 	# G29b: bekleyen _houses katmanları (hazirla'da sayıldı)
 	var bek := _bekleyen
 	_bekleyen = []

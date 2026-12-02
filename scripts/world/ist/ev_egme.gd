@@ -7,8 +7,8 @@ extends RefCounted
 ## noktaları. Çalışma zamanı yalnız tabloyu okur ve GModel.pismis_ag çıktısının köşelerine uygular (DÜZELTME 1).
 ##
 ## Eğme (model yereli → ev yereli), sıra (DÜZELTME 5):
-##   0) ezme (DÜZELTME 8): zemin kat cephesinin 0,25 m'den çok önüne taşan köşeler (tente, sundurma, tezgâh; y 0,25 ile
-##      kat çizgisinin 0,5 altı arası) cephe+0,03'e; saçak altında yan duvarın 0,15 m'den çok dışına taşanlar (modelin
+##   0) ezme (DÜZELTME 8): zemin kat cephesinin 0,25 m'den (ek x aralığında 0,05 m'den) çok önüne taşan köşeler (tente,
+##      sundurma, tezgâh ve direkleri; kat çizgisinin 0,2 m altına dek, ek aralığında kat çizgisine dek) cephe+0,03'e; saçak altında yan duvarın 0,15 m'den çok dışına taşanlar (modelin
 ##      kendi dış merdiveni) yan+0,03'e çekilir. Yerine prosedürel ek ağı ayrı MultiMesh'le gelir (IstEvModel.ek_ag).
 ##   1) y: [0, kat çizgisi, saçak, sırt/dam] parçalı doğrusal; son noktanın üstü ötelenir.
 ##   2) z: y bandına göre (zemin kat / üst kat; sınırda 0,2 m harmanlama) [arka, cephe] parçalı doğrusal; cephe
@@ -85,7 +85,8 @@ static func ez(p: Vector3, e: Dictionary) -> Array:
 		if p.x >= float(b[0]) and p.x <= float(b[1]):
 			ony = maxf(ony, float(b[2]))
 			esik = 0.05
-	if p.y > 0.25 and p.y < ony and p.z > on + esik:
+	# (direk ayakları da: yalnız üstü ezilen direk cepheye eğik çubuk olurdu)
+	if p.y < ony and p.z > on + esik:
 		return [Vector3(p.x, p.y, on + 0.03), 1]
 	var yy := float(ez_.get("yany", -1.0))
 	if p.y < yy:
@@ -140,10 +141,52 @@ static func yuzler(f: PackedVector3Array, e: Dictionary) -> PackedVector3Array:
 	return out
 
 
-## Ağlar (GModel.pismis_ag çıktısı) eğilir: yeni ağ, LOD'lar yeniden üretilir (malzemeler aynı)
-static func aglar(kaynak: Array, e: Dictionary) -> Array:
+## Disk önbelleği (DÜZELTME 7; kalıp evler.gd _ob_*): eğilmiş + LOD'lu ağ user://ist_onbellek/ev3e/ altında, malzemesiz;
+## okurken malzemeler kaynak ağdan (aynı yüzey sırası). İmza: bu dosya, tablo, GModel ve katalog.
+static var ob_say := {}
+static var _ob_imza := ""
+
+static func _ob_yol(ck: String, i: int) -> String:
+	if _ob_imza == "":
+		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/ev_egme.gd", EGME_TABLO, "res://scripts/world/gmodel.gd", GModel.KATALOG])
+		if IstSokak._ob_kip() != "yok":
+			DirAccess.make_dir_recursive_absolute(IstSokak.ONBELLEK_DIR + "ev3e")
+			IstSokak.onbellek_dokun("ev3e", _ob_imza)
+			IstSokak.onbellek_buda("ev3e", _ob_imza, "ev3e/", func(fn: String) -> String:
+				return fn.substr(0, 20) if fn.length() > 21 and fn.ends_with(".res") else "")
+	return IstSokak.ONBELLEK_DIR + "ev3e/%s_%s_%d.res" % [_ob_imza, ck.md5_text().substr(0, 16), i]
+
+
+## Ağlar (GModel.pismis_ag çıktısı) eğilir: yeni ağ, LOD'lar yeniden üretilir (malzemeler aynı). ck: önbellek anahtarı
+static func aglar(kaynak: Array, e: Dictionary, ck := "") -> Array:
 	if e.is_empty():
 		return kaynak
+	if ck != "" and not (IstSokak._ob_kip() in ["yok", "yaz"]):
+		var okunan: Array = []
+		for i in kaynak.size():
+			var yol := _ob_yol(ck, i)
+			var m: ArrayMesh = (ResourceLoader.load(yol, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh) if FileAccess.file_exists(yol) else null
+			if m == null or m.get_surface_count() != (kaynak[i] as Mesh).get_surface_count():
+				okunan.clear()
+				break
+			for si in m.get_surface_count():
+				m.surface_set_material(si, (kaynak[i] as Mesh).surface_get_material(si))
+			okunan.append(m)
+		if okunan.size() == kaynak.size():
+			ob_say["oku"] = int(ob_say.get("oku", 0)) + 1
+			return okunan
+	var out := _aglar(kaynak, e)
+	if ck != "" and IstSokak._ob_kip() != "yok":
+		for i in out.size():
+			var kopya := (out[i] as ArrayMesh).duplicate() as ArrayMesh
+			for si in kopya.get_surface_count():
+				kopya.surface_set_material(si, null)
+			ResourceSaver.save(kopya, _ob_yol(ck, i), ResourceSaver.FLAG_COMPRESS)
+		ob_say["yaz"] = int(ob_say.get("yaz", 0)) + 1
+	return out
+
+
+static func _aglar(kaynak: Array, e: Dictionary) -> Array:
 	var out: Array = []
 	for m: Mesh in kaynak:
 		var im := ImporterMesh.new()

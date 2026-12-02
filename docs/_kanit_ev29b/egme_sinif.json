@@ -1,0 +1,3166 @@
+{
+	"10.0|5.8|12.0|han|0.0|kiremit|-": {
+		"aday": [
+			"ev3_000!10.0|5.8|12.0|han|0.0|kiremit|-",
+			"ev3_005!10.0|5.8|12.0|han|0.0|kiremit|-"
+		],
+		"ev": 2,
+		"model_var": 2,
+		"not": [],
+		"uye": [
+			"80/han",
+			"81/han"
+		]
+	},
+	"10.0|5.8|12.0|konak|0.0|kiremit|-": {
+		"aday": [
+			"ev3_001!10.0|5.8|12.0|konak|0.0|kiremit|-",
+			"ev3_006!10.0|5.8|12.0|konak|0.0|kiremit|-"
+		],
+		"ev": 11,
+		"model_var": 4,
+		"not": [
+			"ev3_002: cikma -0.71m",
+			"ev3_007: cikma -0.90m"
+		],
+		"uye": [
+			"81/konak"
+		]
+	},
+	"10.0|5.8|12.0|konak|0.7|kiremit|-": {
+		"aday": [
+			"ev3_002!10.0|5.8|12.0|konak|0.7|kiremit|-",
+			"ev3_007!10.0|5.8|12.0|konak|0.7|kiremit|-"
+		],
+		"ev": 22,
+		"model_var": 4,
+		"not": [
+			"ev3_001: cati_olcum_yok",
+			"ev3_006: cati_olcum_yok"
+		],
+		"uye": [
+			"79/konak",
+			"80/konak"
+		]
+	},
+	"10.0|5.8|8.0|dukkan|0.0|kiremit|-": {
+		"aday": [
+			"ev3_003!10.0|5.8|8.0|dukkan|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 23,
+		"not": [
+			"ev3_163: x +25% z_zemin -25% z_ust -30% cikma -0.80m",
+			"ev3_169: x +25% cikma -0.69m cati -68%",
+			"ev3_167: x +26% z_zemin +39% z_ust +26% cikma -0.62m",
+			"ev3_143: x +43% z_ust -25% cikma -0.77m",
+			"ev3_147: x +43% z_zemin -31% z_ust -35% cikma -0.58m y2 -49%",
+			"ev3_096: x +62%",
+			"ev3_113: x +66% z_zemin -25% z_ust -26% y1 -32%"
+		],
+		"uye": [
+			"6/dukkan"
+		]
+	},
+	"10.0|5.8|8.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_004!10.0|5.8|8.0|sira|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [
+			"ev3_166: x +23% z_zemin -28% z_ust -27%",
+			"ev3_170: x +27% y2 -46%",
+			"ev3_168: x +24% z_zemin +40% z_ust +36%",
+			"ev3_146: x +41% z_zemin -21%",
+			"ev3_150: x +48% z_zemin -33% z_ust -29% cikma +0.40m y2 -47%",
+			"ev3_100: x +68% z_zemin -21% z_ust -21%",
+			"ev3_102: x +67% z_zemin +25% z_ust +29%"
+		],
+		"uye": [
+			"6/sira"
+		]
+	},
+	"12.0|5.8|12.0|han|0.0|kiremit|-": {
+		"aday": [
+			"ev3_005!12.0|5.8|12.0|han|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 2,
+		"not": [
+			"ev3_000: x +21%"
+		],
+		"uye": [
+			"83/han"
+		]
+	},
+	"12.0|5.8|12.0|konak|0.0|kiremit|-": {
+		"aday": [
+			"ev3_006!12.0|5.8|12.0|konak|0.0|kiremit|-"
+		],
+		"ev": 8,
+		"model_var": 4,
+		"not": [
+			"ev3_001: x +22%",
+			"ev3_007: cikma -0.90m",
+			"ev3_002: cikma -0.71m"
+		],
+		"uye": [
+			"84/konak"
+		]
+	},
+	"12.0|5.8|12.0|konak|0.7|kiremit|-": {
+		"aday": [
+			"ev3_007!12.0|5.8|12.0|konak|0.7|kiremit|-",
+			"ev3_002!12.0|5.8|12.0|konak|0.7|kiremit|-"
+		],
+		"ev": 8,
+		"model_var": 4,
+		"not": [
+			"ev3_006: cati_olcum_yok",
+			"ev3_001: cati_olcum_yok"
+		],
+		"uye": [
+			"82/konak",
+			"83/konak"
+		]
+	},
+	"4.0|2.2|5.0|kulube|0.0|duz|-": {
+		"aday": [
+			"ev3_008!4.0|2.2|5.0|kulube|0.0|duz|-"
+		],
+		"ev": 488,
+		"model_var": 2,
+		"not": [
+			"ev3_027: x -20%"
+		],
+		"uye": [
+			"72/kulube"
+		]
+	},
+	"4.0|2.2|5.0|kulube|0.0|kiremit|-": {
+		"aday": [
+			"ev3_009!4.0|2.2|5.0|kulube|0.0|kiremit|-"
+		],
+		"ev": 924,
+		"model_var": 3,
+		"not": [
+			"ev3_028: x -21%",
+			"ev3_075: x -35%"
+		],
+		"uye": [
+			"70/kulube",
+			"71/kulube"
+		]
+	},
+	"4.0|3.4|6.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_010!4.0|3.4|6.0|sira|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [
+			"ev3_038: x -28% cikma -0.47m y2 +0.50m",
+			"ev3_020: z_zemin -31% cikma +0.98m",
+			"ev3_048: x -20% z_zemin -26% z_ust -25%",
+			"ev3_059: z_zemin -38% z_ust -36%",
+			"ev3_084: x -38% z_ust -23% cikma -0.58m y2 +0.56m",
+			"ev3_094: y_sira_bozuk",
+			"ev3_026: z_zemin -28% z_ust -26% y2 -2.33m"
+		],
+		"uye": [
+			"4/sira"
+		]
+	},
+	"4.0|3.4|8.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_011!4.0|3.4|8.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 1,
+		"model_var": 7,
+		"not": [
+			"ev3_029: x -21% z_zemin +31% z_ust +31%",
+			"ev3_120: x -43% z_zemin -22% z_ust -22%",
+			"ev3_131: x -42%",
+			"ev3_142: x -44% z_zemin -20% z_ust -20% y1 -41%",
+			"ev3_151: x -50%",
+			"ev3_162: x -50% z_zemin -25% z_ust -25% y1 -40%"
+		],
+		"uye": [
+			"7/ambar"
+		]
+	},
+	"4.0|3.4|8.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_012!4.0|3.4|8.0|demirci|0.0|duz|-"
+		],
+		"ev": 3,
+		"model_var": 9,
+		"not": [
+			"ev3_040: x -21%",
+			"ev3_050: x -22%",
+			"ev3_030: x -20% z_zemin +34% z_ust +34%",
+			"ev3_076: x -33%",
+			"ev3_086: x -33%",
+			"ev3_121: x -43% z_zemin -20% z_ust -20%",
+			"ev3_132: x -43% z_zemin +39% z_ust +39%"
+		],
+		"uye": [
+			"8/demirci"
+		]
+	},
+	"4.0|3.4|8.0|demirci|0.0|kiremit|-": {
+		"aday": [
+			"ev3_013!4.0|3.4|8.0|demirci|0.0|kiremit|-",
+			"ev3_041!4.0|3.4|8.0|demirci|0.0|kiremit|-"
+		],
+		"ev": 13,
+		"model_var": 9,
+		"not": [
+			"ev3_051: z_zemin +21% z_ust +21%",
+			"ev3_031: z_zemin +62% z_ust +62%",
+			"ev3_077: x -33% z_zemin +22% z_ust +22%",
+			"ev3_087: x -32% z_zemin +33% z_ust +33% y2 -0.54m cati +198%",
+			"ev3_122: x -42% cati +68%",
+			"ev3_133: y_sira_bozuk"
+		],
+		"uye": [
+			"7/demirci",
+			"9/demirci"
+		]
+	},
+	"4.0|3.4|8.0|dukkan|0.7|duz|-": {
+		"aday": [
+			"ev3_014!4.0|3.4|8.0|dukkan|0.7|duz|-"
+		],
+		"ev": 13,
+		"model_var": 4,
+		"not": [
+			"ev3_052: sonda dam=0.16",
+			"ev3_078: x -34% z_ust +42% cikma +1.62m",
+			"ev3_123: x -42% cikma +1.83m"
+		],
+		"uye": [
+			"9/dukkan"
+		]
+	},
+	"4.0|3.4|8.0|dukkan|0.7|kiremit|-": {
+		"aday": [],
+		"ev": 47,
+		"model_var": 23,
+		"not": [
+			"ev3_015: cikma -0.73m y2 +0.51m",
+			"ev3_042: x -28% cikma -0.54m y2 +0.46m",
+			"ev3_053: x -25% y2 +0.41m",
+			"ev3_032: x -28% z_zemin +30% z_ust +21% cikma -0.37m y2 +0.45m",
+			"ev3_079: x -39% y2 +0.35m",
+			"ev3_088: x -39% cikma -0.51m y2 +0.51m",
+			"ev3_097: x -34% y2 -2.28m",
+			"ev3_101: x -35% z_zemin +40% z_ust +32% y2 -2.40m"
+		],
+		"uye": [
+			"7/dukkan",
+			"8/dukkan"
+		]
+	},
+	"4.0|3.4|8.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_016!4.0|3.4|8.0|firin|0.0|duz|-"
+		],
+		"ev": 2,
+		"model_var": 9,
+		"not": [
+			"ev3_043: x -20%",
+			"ev3_054: x -22%",
+			"ev3_033: x -21% z_zemin +34% z_ust +34%",
+			"ev3_080: x -34%",
+			"ev3_089: x -34%",
+			"ev3_125: x -43%",
+			"ev3_135: x -43%"
+		],
+		"uye": [
+			"8/firin"
+		]
+	},
+	"4.0|3.4|8.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_017!4.0|3.4|8.0|firin|0.0|kiremit|-",
+			"ev3_055!4.0|3.4|8.0|firin|0.0|kiremit|-"
+		],
+		"ev": 5,
+		"model_var": 8,
+		"not": [
+			"ev3_034: z_zemin +33% z_ust +33%",
+			"ev3_081: x -34%",
+			"ev3_090: x -33%",
+			"ev3_126: x -45%",
+			"ev3_136: x -43%",
+			"ev3_156: x -52% z_zemin -21% z_ust -21%"
+		],
+		"uye": [
+			"7/firin",
+			"9/firin"
+		]
+	},
+	"4.0|3.4|8.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_018!4.0|3.4|8.0|harap|0.7|kiremit|-",
+			"ev3_056!4.0|3.4|8.0|harap|0.7|kiremit|-"
+		],
+		"ev": 12,
+		"model_var": 18,
+		"not": [
+			"ev3_045: x -27% cikma -0.53m y2 +0.40m",
+			"ev3_035: x -26% z_zemin +26% z_ust +25%",
+			"ev3_082: x -33%",
+			"ev3_091: x -33%",
+			"ev3_023: y2 -2.50m",
+			"ev3_061: x -20% y2 -2.52m"
+		],
+		"uye": [
+			"7/harap",
+			"8/harap",
+			"9/harap"
+		]
+	},
+	"4.0|3.4|8.0|kule|0.0|mazgal|m": {
+		"aday": [],
+		"ev": 1,
+		"model_var": 11,
+		"not": [
+			"ev3_019: z_zemin +24% z_ust +24%",
+			"ev3_046: x -22% z_zemin +23% z_ust +23%",
+			"ev3_057: x -20%",
+			"ev3_036: z_zemin +69% z_ust +69%",
+			"ev3_083: x -33% z_zemin +41% z_ust +41%",
+			"ev3_092: x -31%",
+			"ev3_128: x -42%",
+			"ev3_138: x -43% z_zemin +43% z_ust +43%"
+		],
+		"uye": [
+			"8/kule",
+			"7/kule",
+			"9/kule"
+		]
+	},
+	"4.0|3.4|8.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_059!4.0|3.4|8.0|sira|0.7|kiremit|-"
+		],
+		"ev": 236,
+		"model_var": 32,
+		"not": [
+			"ev3_020: cikma +0.92m",
+			"ev3_048: x -20%",
+			"ev3_010: z_zemin +27% cikma -0.45m y2 +0.45m",
+			"ev3_038: x -28% z_zemin +27% cikma -0.41m y2 +0.42m",
+			"ev3_084: x -38% cikma -0.50m y2 +0.49m",
+			"ev3_094: x -39% cikma -0.63m y2 +0.51m",
+			"ev3_058: cati_olcum_yok"
+		],
+		"uye": [
+			"7/sira",
+			"8/sira",
+			"9/sira"
+		]
+	},
+	"4.0|3.4|8.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_060!4.0|3.4|8.0|teras|0.0|teras|m"
+		],
+		"ev": 49,
+		"model_var": 9,
+		"not": [
+			"ev3_021: z_zemin +21% z_ust +21%",
+			"ev3_049: x -20% z_zemin +23% z_ust +23% y1 +21%",
+			"ev3_039: z_zemin +77% z_ust +77%",
+			"ev3_085: x -34% z_zemin +36% z_ust +36%",
+			"ev3_095: x -34% y1 +25%",
+			"ev3_130: x -43%",
+			"ev3_141: x -44% z_zemin +35% z_ust +35%"
+		],
+		"uye": [
+			"7/teras",
+			"8/teras",
+			"9/teras"
+		]
+	},
+	"4.0|5.8|6.0|sira|0.0|kiremit|-": {
+		"aday": [
+			"ev3_022!4.0|5.8|6.0|sira|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [
+			"ev3_071: x -23% z_zemin -33% z_ust -33%",
+			"ev3_106: x -34%",
+			"ev3_063: z_zemin -41% z_ust -41%",
+			"ev3_068: x -21% z_ust -22% cikma -0.78m",
+			"ev3_026: z_zemin -28% z_ust -33% cikma -0.68m",
+			"ev3_072: x -21% z_zemin -35% z_ust -40% cikma -0.68m",
+			"ev3_102: x -33% cikma -0.36m"
+		],
+		"uye": [
+			"0/sira"
+		]
+	},
+	"4.0|5.8|8.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_023!4.0|5.8|8.0|harap|0.7|kiremit|-",
+			"ev3_069!4.0|5.8|8.0|harap|0.7|kiremit|-"
+		],
+		"ev": 15,
+		"model_var": 18,
+		"not": [
+			"ev3_061: x -20%",
+			"ev3_065: x -25% z_ust +20%",
+			"ev3_098: x -32% z_zemin -21%",
+			"ev3_104: x -33%",
+			"ev3_110: x -34%",
+			"ev3_144: x -44%"
+		],
+		"uye": [
+			"25/harap",
+			"26/harap",
+			"27/harap"
+		]
+	},
+	"4.0|5.8|8.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_024!4.0|5.8|8.0|latin|0.0|kiremit|-",
+			"ev3_070!4.0|5.8|8.0|latin|0.0|kiremit|-",
+			"ev3_062!4.0|5.8|8.0|latin|0.0|kiremit|-"
+		],
+		"ev": 10,
+		"model_var": 12,
+		"not": [
+			"ev3_066: z_zemin +26% cikma -0.65m"
+		],
+		"uye": [
+			"25/latin",
+			"26/latin",
+			"27/latin"
+		]
+	},
+	"4.0|5.8|8.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_025!4.0|5.8|8.0|sira|0.7|duz|-"
+		],
+		"ev": 1,
+		"model_var": 8,
+		"not": [
+			"ev3_067: x -21%",
+			"ev3_107: x -33%",
+			"ev3_037: x -20% z_zemin +32% z_ust +28% y2 +500%",
+			"ev3_047: x -20% y2 +315%",
+			"ev3_093: x -33% y2 +389%",
+			"ev3_139: x -43% y2 +340%",
+			"ev3_159: x -50% cikma +2.23m y1 +67%"
+		],
+		"uye": [
+			"27/sira~dam"
+		]
+	},
+	"4.0|5.8|8.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_026!4.0|5.8|8.0|sira|0.7|kiremit|-"
+		],
+		"ev": 240,
+		"model_var": 32,
+		"not": [
+			"ev3_064: x -21%",
+			"ev3_068: x -21%",
+			"ev3_072: x -21%",
+			"ev3_074: x -21% z_zemin -20% y2 -46%",
+			"ev3_100: x -33% z_zemin -21% z_ust -21%",
+			"ev3_102: x -33% z_zemin +25% z_ust +29%",
+			"ev3_108: x -33%"
+		],
+		"uye": [
+			"25/sira",
+			"26/sira",
+			"27/sira"
+		]
+	},
+	"5.0|2.2|6.0|kulube|0.0|duz|-": {
+		"aday": [
+			"ev3_027!5.0|2.2|6.0|kulube|0.0|duz|-"
+		],
+		"ev": 0,
+		"model_var": 2,
+		"not": [
+			"ev3_008: x +23% z_zemin +20%"
+		],
+		"uye": [
+			"75/kulube"
+		]
+	},
+	"5.0|2.2|6.0|kulube|0.0|kiremit|-": {
+		"aday": [
+			"ev3_028!5.0|2.2|6.0|kulube|0.0|kiremit|-",
+			"ev3_075!5.0|2.2|6.0|kulube|0.0|kiremit|-"
+		],
+		"ev": 1,
+		"model_var": 3,
+		"not": [
+			"ev3_009: x +26%"
+		],
+		"uye": [
+			"73/kulube",
+			"74/kulube"
+		]
+	},
+	"5.0|3.4|6.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_029!5.0|3.4|6.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 7,
+		"not": [
+			"ev3_011: x +25% z_zemin -26% z_ust -26%",
+			"ev3_131: x -27%",
+			"ev3_120: x -28% z_zemin -41% z_ust -41%",
+			"ev3_151: x -37% z_zemin -39% z_ust -39%",
+			"ev3_142: x -30% z_zemin -40% z_ust -40% y1 -40%",
+			"ev3_162: x -37% z_zemin -44% z_ust -44% y1 -39%"
+		],
+		"uye": [
+			"46/ambar",
+			"47/ambar"
+		]
+	},
+	"5.0|3.4|6.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_030!5.0|3.4|6.0|demirci|0.0|duz|-",
+			"ev3_076!5.0|3.4|6.0|demirci|0.0|duz|-"
+		],
+		"ev": 10,
+		"model_var": 9,
+		"not": [
+			"ev3_012: x +28% z_zemin -25% z_ust -25%",
+			"ev3_040: z_zemin -27% z_ust -27%",
+			"ev3_132: x -28%",
+			"ev3_050: z_zemin -33% z_ust -33%",
+			"ev3_086: z_zemin -34% z_ust -34%",
+			"ev3_121: x -29% z_zemin -40% z_ust -40%"
+		],
+		"uye": [
+			"46/demirci",
+			"48/demirci"
+		]
+	},
+	"5.0|3.4|6.0|demirci|0.0|kiremit|-": {
+		"aday": [
+			"ev3_077!5.0|3.4|6.0|demirci|0.0|kiremit|-"
+		],
+		"ev": 8,
+		"model_var": 9,
+		"not": [
+			"ev3_031: z_zemin +21% z_ust +21%",
+			"ev3_013: x +35% z_zemin -27% z_ust -27%",
+			"ev3_041: z_zemin -20% z_ust -20%",
+			"ev3_133: y_sira_bozuk",
+			"ev3_051: sonda cephe=-0.15",
+			"ev3_087: y2 -0.48m cati +189%",
+			"ev3_122: x -28% z_zemin -27% z_ust -27% cati +61%"
+		],
+		"uye": [
+			"47/demirci"
+		]
+	},
+	"5.0|3.4|6.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_032!5.0|3.4|6.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 247,
+		"model_var": 23,
+		"not": [
+			"ev3_079: x -24% y2 +0.41m",
+			"ev3_015: z_zemin -27% z_ust -32% cikma -0.93m y2 +0.59m",
+			"ev3_042: y_sira_bozuk",
+			"ev3_134: x -32% cikma -0.40m y2 +0.53m",
+			"ev3_053: z_zemin -34% z_ust -34% y2 +0.48m",
+			"ev3_088: y_sira_bozuk",
+			"ev3_124: x -27% z_zemin -39% z_ust -38%"
+		],
+		"uye": [
+			"46/dukkan",
+			"47/dukkan",
+			"48/dukkan"
+		]
+	},
+	"5.0|3.4|6.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_033!5.0|3.4|6.0|firin|0.0|duz|-",
+			"ev3_080!5.0|3.4|6.0|firin|0.0|duz|-"
+		],
+		"ev": 12,
+		"model_var": 9,
+		"not": [
+			"ev3_016: x +23% z_zemin -24% z_ust -24%",
+			"ev3_043: z_zemin -24% z_ust -24%",
+			"ev3_135: x -29%",
+			"ev3_054: z_zemin -34% z_ust -34%",
+			"ev3_089: z_zemin -33% z_ust -33%",
+			"ev3_125: x -29% z_zemin -39% z_ust -39%"
+		],
+		"uye": [
+			"46/firin",
+			"48/firin"
+		]
+	},
+	"5.0|3.4|6.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_034!5.0|3.4|6.0|firin|0.0|kiremit|-",
+			"ev3_081!5.0|3.4|6.0|firin|0.0|kiremit|-"
+		],
+		"ev": 9,
+		"model_var": 8,
+		"not": [
+			"ev3_017: x +24% z_zemin -24% z_ust -24%",
+			"ev3_136: x -28%",
+			"ev3_055: z_zemin -28% z_ust -28%",
+			"ev3_090: z_zemin -33% z_ust -33% y2 +0.35m",
+			"ev3_126: x -31% z_zemin -38% z_ust -38% y2 +0.35m",
+			"ev3_156: x -40% z_zemin -40% z_ust -40%"
+		],
+		"uye": [
+			"47/firin"
+		]
+	},
+	"5.0|3.4|6.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_082!5.0|3.4|6.0|harap|0.7|kiremit|-"
+		],
+		"ev": 29,
+		"model_var": 18,
+		"not": [
+			"ev3_035: sonda ust_kat=-0.37 yan_sag=-0.21 ust_kat=-0.37 yan_sag=-0.21 ust_kat=-0.37 yan_sag=-0.21",
+			"ev3_018: x +24% z_zemin -26% z_ust -25%",
+			"ev3_045: z_zemin -29% z_ust -31% cikma -0.66m y2 +0.59m",
+			"ev3_137: x -33% z_ust -23% cikma -0.52m y2 +0.54m",
+			"ev3_056: z_zemin -36% z_ust -37% cikma -0.53m y2 +0.56m",
+			"ev3_091: z_zemin -34% z_ust -31%",
+			"ev3_127: x -28% z_zemin -41% z_ust -39%"
+		],
+		"uye": [
+			"46/harap",
+			"47/harap",
+			"48/harap"
+		]
+	},
+	"5.0|3.4|6.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_083!5.0|3.4|6.0|kule|0.0|mazgal|m",
+			"ev3_046!5.0|3.4|6.0|kule|0.0|mazgal|m",
+			"ev3_057!5.0|3.4|6.0|kule|0.0|mazgal|m"
+		],
+		"ev": 4,
+		"model_var": 11,
+		"not": [
+			"ev3_036: z_zemin +27% z_ust +27%",
+			"ev3_019: x +24%",
+			"ev3_138: x -29%"
+		],
+		"uye": [
+			"46/kule",
+			"47/kule",
+			"48/kule"
+		]
+	},
+	"5.0|3.4|6.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_037!5.0|3.4|6.0|sira|0.7|duz|-"
+		],
+		"ev": 211,
+		"model_var": 8,
+		"not": [
+			"ev3_047: z_zemin -24% z_ust -23%",
+			"ev3_139: x -28%",
+			"ev3_093: z_zemin -33% z_ust -31%",
+			"ev3_159: x -37% z_zemin -40% cikma +2.66m",
+			"ev3_025: x +23% z_zemin -25% z_ust -22% y2 -2.27m",
+			"ev3_067: y2 -2.35m",
+			"ev3_107: y2 -2.25m"
+		],
+		"uye": [
+			"46/sira~dam",
+			"48/sira",
+			"48/sira~dam"
+		]
+	},
+	"5.0|3.4|6.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_038!5.0|3.4|6.0|sira|0.7|kiremit|-",
+			"ev3_084!5.0|3.4|6.0|sira|0.7|kiremit|-"
+		],
+		"ev": 437,
+		"model_var": 32,
+		"not": [
+			"ev3_010: cikma -0.52m y2 +0.53m",
+			"ev3_020: x +22% z_zemin -31% cikma +0.98m",
+			"ev3_048: z_zemin -26% z_ust -25%",
+			"ev3_140: x -29%",
+			"ev3_059: z_zemin -38% z_ust -36%",
+			"ev3_094: y_sira_bozuk"
+		],
+		"uye": [
+			"46/sira",
+			"47/sira"
+		]
+	},
+	"5.0|3.4|6.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_085!5.0|3.4|6.0|teras|0.0|teras|m",
+			"ev3_060!5.0|3.4|6.0|teras|0.0|teras|m"
+		],
+		"ev": 327,
+		"model_var": 9,
+		"not": [
+			"ev3_039: z_zemin +33% z_ust +33%",
+			"ev3_021: x +27%",
+			"ev3_049: y1 +21%",
+			"ev3_141: x -29%",
+			"ev3_095: y1 +25%",
+			"ev3_130: x -29% z_zemin -30% z_ust -30%"
+		],
+		"uye": [
+			"46/teras",
+			"47/teras",
+			"48/teras"
+		]
+	},
+	"5.0|3.4|8.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_040!5.0|3.4|8.0|demirci|0.0|duz|-",
+			"ev3_050!5.0|3.4|8.0|demirci|0.0|duz|-",
+			"ev3_076!5.0|3.4|8.0|demirci|0.0|duz|-"
+		],
+		"ev": 1,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"12/demirci",
+			"10/demirci"
+		]
+	},
+	"5.0|3.4|8.0|demirci|0.0|kiremit|-": {
+		"aday": [
+			"ev3_041!5.0|3.4|8.0|demirci|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 9,
+		"not": [
+			"ev3_051: z_zemin +21% z_ust +21%",
+			"ev3_077: z_zemin +22% z_ust +22%",
+			"ev3_087: z_zemin +33% z_ust +33% y2 -0.54m cati +198%",
+			"ev3_013: x +35%",
+			"ev3_122: x -28% cati +68%",
+			"ev3_133: y_sira_bozuk",
+			"ev3_031: z_zemin +62% z_ust +62%"
+		],
+		"uye": [
+			"11/demirci"
+		]
+	},
+	"5.0|3.4|8.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_042!5.0|3.4|8.0|dukkan|0.7|kiremit|-",
+			"ev3_053!5.0|3.4|8.0|dukkan|0.7|kiremit|-",
+			"ev3_088!5.0|3.4|8.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 13,
+		"model_var": 23,
+		"not": [
+			"ev3_079: x -24% y2 +0.35m"
+		],
+		"uye": [
+			"10/dukkan",
+			"11/dukkan",
+			"12/dukkan"
+		]
+	},
+	"5.0|3.4|8.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_043!5.0|3.4|8.0|firin|0.0|duz|-",
+			"ev3_054!5.0|3.4|8.0|firin|0.0|duz|-",
+			"ev3_080!5.0|3.4|8.0|firin|0.0|duz|-"
+		],
+		"ev": 4,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"10/firin",
+			"12/firin"
+		]
+	},
+	"5.0|3.4|8.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_055!5.0|3.4|8.0|firin|0.0|kiremit|-",
+			"ev3_090!5.0|3.4|8.0|firin|0.0|kiremit|-",
+			"ev3_081!5.0|3.4|8.0|firin|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 8,
+		"not": [],
+		"uye": [
+			"11/firin"
+		]
+	},
+	"5.0|3.4|8.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_056!5.0|3.4|8.0|harap|0.7|kiremit|-",
+			"ev3_082!5.0|3.4|8.0|harap|0.7|kiremit|-",
+			"ev3_091!5.0|3.4|8.0|harap|0.7|kiremit|-"
+		],
+		"ev": 8,
+		"model_var": 18,
+		"not": [
+			"ev3_045: cikma -0.53m y2 +0.40m"
+		],
+		"uye": [
+			"10/harap",
+			"11/harap",
+			"12/harap"
+		]
+	},
+	"5.0|3.4|8.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_057!5.0|3.4|8.0|kule|0.0|mazgal|m",
+			"ev3_092!5.0|3.4|8.0|kule|0.0|mazgal|m"
+		],
+		"ev": 0,
+		"model_var": 11,
+		"not": [
+			"ev3_046: z_zemin +23% z_ust +23%",
+			"ev3_083: z_zemin +41% z_ust +41%",
+			"ev3_019: x +24% z_zemin +24% z_ust +24%",
+			"ev3_128: x -28%",
+			"ev3_138: x -29% z_zemin +43% z_ust +43%",
+			"ev3_036: z_zemin +69% z_ust +69%"
+		],
+		"uye": [
+			"11/kule"
+		]
+	},
+	"5.0|3.4|8.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_047!5.0|3.4|8.0|sira|0.7|duz|-",
+			"ev3_093!5.0|3.4|8.0|sira|0.7|duz|-"
+		],
+		"ev": 52,
+		"model_var": 8,
+		"not": [
+			"ev3_139: x -28%",
+			"ev3_037: z_zemin +32% z_ust +30%",
+			"ev3_159: x -37% cikma +2.23m",
+			"ev3_025: x +23% y2 -2.27m",
+			"ev3_067: z_ust +21% cikma +0.40m y2 -2.35m",
+			"ev3_107: y2 -2.25m"
+		],
+		"uye": [
+			"12/sira"
+		]
+	},
+	"5.0|3.4|8.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_048!5.0|3.4|8.0|sira|0.7|kiremit|-",
+			"ev3_084!5.0|3.4|8.0|sira|0.7|kiremit|-",
+			"ev3_059!5.0|3.4|8.0|sira|0.7|kiremit|-"
+		],
+		"ev": 98,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"10/sira",
+			"11/sira"
+		]
+	},
+	"5.0|3.4|8.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_060!5.0|3.4|8.0|teras|0.0|teras|m"
+		],
+		"ev": 171,
+		"model_var": 9,
+		"not": [
+			"ev3_049: z_zemin +23% z_ust +23% y1 +21%",
+			"ev3_085: z_zemin +36% z_ust +36%",
+			"ev3_095: y1 +25%",
+			"ev3_021: x +27% z_zemin +21% z_ust +21%",
+			"ev3_130: x -29%",
+			"ev3_141: x -29% z_zemin +35% z_ust +35%",
+			"ev3_039: z_zemin +77% z_ust +77%"
+		],
+		"uye": [
+			"10/teras",
+			"11/teras",
+			"12/teras"
+		]
+	},
+	"5.0|3.4|9.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_050!5.0|3.4|9.0|demirci|0.0|duz|-",
+			"ev3_040!5.0|3.4|9.0|demirci|0.0|duz|-",
+			"ev3_086!5.0|3.4|9.0|demirci|0.0|duz|-"
+		],
+		"ev": 2,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"14/demirci"
+		]
+	},
+	"5.0|3.4|9.0|demirci|0.0|kiremit|-": {
+		"aday": [],
+		"ev": 0,
+		"model_var": 9,
+		"not": [
+			"ev3_051: z_zemin +36% z_ust +36%",
+			"ev3_041: z_zemin +21% z_ust +21%",
+			"ev3_087: z_zemin +49% z_ust +49% y2 -0.55m cati +200%",
+			"ev3_013: x +35%",
+			"ev3_122: x -28% cati +71%",
+			"ev3_077: z_zemin +37% z_ust +37%",
+			"ev3_133: y_sira_bozuk",
+			"ev3_153: x -36% z_zemin +39% z_ust +39% y2 -1.70m cati +228%"
+		],
+		"uye": [
+			"13/demirci",
+			"15/demirci"
+		]
+	},
+	"5.0|3.4|9.0|dukkan|0.7|duz|-": {
+		"aday": [],
+		"ev": 7,
+		"model_var": 4,
+		"not": [
+			"ev3_052: sonda dam=0.17",
+			"ev3_014: x +23%",
+			"ev3_123: x -28% cikma +1.49m",
+			"ev3_078: z_zemin +28% z_ust +56% cikma +1.53m"
+		],
+		"uye": [
+			"15/dukkan"
+		]
+	},
+	"5.0|3.4|9.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_053!5.0|3.4|9.0|dukkan|0.7|kiremit|-",
+			"ev3_042!5.0|3.4|9.0|dukkan|0.7|kiremit|-",
+			"ev3_088!5.0|3.4|9.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 3,
+		"model_var": 23,
+		"not": [],
+		"uye": [
+			"13/dukkan",
+			"14/dukkan"
+		]
+	},
+	"5.0|3.4|9.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_054!5.0|3.4|9.0|firin|0.0|duz|-",
+			"ev3_043!5.0|3.4|9.0|firin|0.0|duz|-",
+			"ev3_089!5.0|3.4|9.0|firin|0.0|duz|-"
+		],
+		"ev": 1,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"14/firin"
+		]
+	},
+	"5.0|3.4|9.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_055!5.0|3.4|9.0|firin|0.0|kiremit|-",
+			"ev3_090!5.0|3.4|9.0|firin|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 8,
+		"not": [
+			"ev3_017: x +24%",
+			"ev3_126: x -31%",
+			"ev3_081: z_zemin +29% z_ust +29%",
+			"ev3_136: x -28% z_zemin +31% z_ust +31%",
+			"ev3_156: x -40%",
+			"ev3_034: z_zemin +50% z_ust +50%"
+		],
+		"uye": [
+			"13/firin",
+			"15/firin"
+		]
+	},
+	"5.0|3.4|9.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_056!5.0|3.4|9.0|harap|0.7|kiremit|-",
+			"ev3_091!5.0|3.4|9.0|harap|0.7|kiremit|-"
+		],
+		"ev": 13,
+		"model_var": 18,
+		"not": [
+			"ev3_045: cikma -0.52m",
+			"ev3_018: x +24%",
+			"ev3_127: x -28%",
+			"ev3_082: z_zemin +25% z_ust +23%",
+			"ev3_137: x -33% z_zemin +22% cikma -0.43m y2 +0.44m",
+			"ev3_157: x -37%"
+		],
+		"uye": [
+			"13/harap",
+			"14/harap",
+			"15/harap"
+		]
+	},
+	"5.0|3.4|9.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_092!5.0|3.4|9.0|kule|0.0|mazgal|m"
+		],
+		"ev": 1,
+		"model_var": 11,
+		"not": [
+			"ev3_057: z_zemin +20% z_ust +20%",
+			"ev3_046: z_zemin +38% z_ust +38%",
+			"ev3_019: x +24% z_zemin +40% z_ust +40%",
+			"ev3_128: x -28%",
+			"ev3_083: z_zemin +59% z_ust +59%",
+			"ev3_138: x -29% z_zemin +61% z_ust +61%",
+			"ev3_158: x -36%"
+		],
+		"uye": [
+			"13/kule"
+		]
+	},
+	"5.0|3.4|9.0|sira|0.0|kiremit|-": {
+		"aday": [
+			"ev3_059!5.0|3.4|9.0|sira|0.0|kiremit|-",
+			"ev3_058!5.0|3.4|9.0|sira|0.0|kiremit|-",
+			"ev3_048!5.0|3.4|9.0|sira|0.0|kiremit|-"
+		],
+		"ev": 38,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"15/sira"
+		]
+	},
+	"5.0|3.4|9.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_059!5.0|3.4|9.0|sira|0.7|kiremit|-",
+			"ev3_048!5.0|3.4|9.0|sira|0.7|kiremit|-",
+			"ev3_094!5.0|3.4|9.0|sira|0.7|kiremit|-"
+		],
+		"ev": 96,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"13/sira",
+			"14/sira"
+		]
+	},
+	"5.0|3.4|9.0|teras|0.0|teras|m": {
+		"aday": [],
+		"ev": 118,
+		"model_var": 9,
+		"not": [
+			"ev3_060: z_zemin +20% z_ust +20%",
+			"ev3_049: z_zemin +38% z_ust +38% y1 +21%",
+			"ev3_095: z_zemin +21% z_ust +21% y1 +25%",
+			"ev3_021: x +27% z_zemin +36% z_ust +36%",
+			"ev3_130: x -29%",
+			"ev3_085: z_zemin +54% z_ust +54%",
+			"ev3_141: x -29% z_zemin +52% z_ust +52%",
+			"ev3_161: x -37%"
+		],
+		"uye": [
+			"13/teras",
+			"14/teras",
+			"15/teras"
+		]
+	},
+	"5.0|5.8|10.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_061!5.0|5.8|10.0|harap|0.7|kiremit|-",
+			"ev3_069!5.0|5.8|10.0|harap|0.7|kiremit|-",
+			"ev3_098!5.0|5.8|10.0|harap|0.7|kiremit|-"
+		],
+		"ev": 13,
+		"model_var": 18,
+		"not": [],
+		"uye": [
+			"43/harap",
+			"44/harap",
+			"45/harap"
+		]
+	},
+	"5.0|5.8|10.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_062!5.0|5.8|10.0|latin|0.0|kiremit|-",
+			"ev3_070!5.0|5.8|10.0|latin|0.0|kiremit|-",
+			"ev3_099!5.0|5.8|10.0|latin|0.0|kiremit|-"
+		],
+		"ev": 6,
+		"model_var": 12,
+		"not": [],
+		"uye": [
+			"43/latin",
+			"44/latin",
+			"45/latin"
+		]
+	},
+	"5.0|5.8|10.0|sira|0.0|kiremit|-": {
+		"aday": [
+			"ev3_063!5.0|5.8|10.0|sira|0.0|kiremit|-",
+			"ev3_071!5.0|5.8|10.0|sira|0.0|kiremit|-"
+		],
+		"ev": 27,
+		"model_var": 32,
+		"not": [
+			"ev3_064: cikma -0.48m",
+			"ev3_072: cikma -0.68m",
+			"ev3_100: cikma -0.81m",
+			"ev3_112: cikma -0.65m",
+			"ev3_106: z_zemin +52% z_ust +52%",
+			"ev3_026: x +26% cikma -0.67m"
+		],
+		"uye": [
+			"45/sira"
+		]
+	},
+	"5.0|5.8|10.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_064!5.0|5.8|10.0|sira|0.7|kiremit|-",
+			"ev3_072!5.0|5.8|10.0|sira|0.7|kiremit|-",
+			"ev3_100!5.0|5.8|10.0|sira|0.7|kiremit|-"
+		],
+		"ev": 55,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"43/sira",
+			"44/sira"
+		]
+	},
+	"5.0|5.8|7.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_065!5.0|5.8|7.0|harap|0.7|kiremit|-",
+			"ev3_104!5.0|5.8|7.0|harap|0.7|kiremit|-"
+		],
+		"ev": 9,
+		"model_var": 18,
+		"not": [
+			"ev3_069: z_zemin -23% z_ust -23%",
+			"ev3_110: z_zemin -21%",
+			"ev3_023: x +26%",
+			"ev3_061: z_zemin -29% z_ust -27%",
+			"ev3_098: z_zemin -31% z_ust -29%",
+			"ev3_144: x -30% z_zemin -30% z_ust -28%"
+		],
+		"uye": [
+			"55/harap",
+			"56/harap",
+			"57/harap"
+		]
+	},
+	"5.0|5.8|7.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_105!5.0|5.8|7.0|latin|0.0|kiremit|-"
+		],
+		"ev": 11,
+		"model_var": 12,
+		"not": [
+			"ev3_066: sonda cephe=-0.3 cephe=-0.3",
+			"ev3_070: z_zemin -23% z_ust -22%",
+			"ev3_111: z_zemin -22% z_ust -25% cikma -0.37m",
+			"ev3_024: x +26%",
+			"ev3_062: z_zemin -26% z_ust -27%",
+			"ev3_099: z_zemin -30% z_ust -29%",
+			"ev3_145: x -30% z_zemin -30% z_ust -31%"
+		],
+		"uye": [
+			"55/latin",
+			"56/latin",
+			"57/latin"
+		]
+	},
+	"5.0|5.8|7.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_067!5.0|5.8|7.0|sira|0.7|duz|-",
+			"ev3_107!5.0|5.8|7.0|sira|0.7|duz|-"
+		],
+		"ev": 6,
+		"model_var": 8,
+		"not": [
+			"ev3_025: x +23%",
+			"ev3_037: y2 +500%",
+			"ev3_047: y2 +315%",
+			"ev3_093: z_zemin -22% z_ust -21% y2 +389%",
+			"ev3_139: x -28% y2 +340%",
+			"ev3_159: x -37% z_zemin -29% cikma +2.42m y1 +67%"
+		],
+		"uye": [
+			"55/sira~dam",
+			"56/sira~dam"
+		]
+	},
+	"5.0|5.8|7.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_068!5.0|5.8|7.0|sira|0.7|kiremit|-",
+			"ev3_102!5.0|5.8|7.0|sira|0.7|kiremit|-",
+			"ev3_108!5.0|5.8|7.0|sira|0.7|kiremit|-"
+		],
+		"ev": 239,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"55/sira",
+			"56/sira",
+			"57/sira"
+		]
+	},
+	"5.0|5.8|9.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_069!5.0|5.8|9.0|harap|0.7|kiremit|-",
+			"ev3_061!5.0|5.8|9.0|harap|0.7|kiremit|-",
+			"ev3_098!5.0|5.8|9.0|harap|0.7|kiremit|-"
+		],
+		"ev": 9,
+		"model_var": 18,
+		"not": [],
+		"uye": [
+			"28/harap",
+			"29/harap",
+			"30/harap"
+		]
+	},
+	"5.0|5.8|9.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_070!5.0|5.8|9.0|latin|0.0|kiremit|-",
+			"ev3_062!5.0|5.8|9.0|latin|0.0|kiremit|-",
+			"ev3_099!5.0|5.8|9.0|latin|0.0|kiremit|-"
+		],
+		"ev": 5,
+		"model_var": 12,
+		"not": [],
+		"uye": [
+			"28/latin",
+			"29/latin",
+			"30/latin"
+		]
+	},
+	"5.0|5.8|9.0|sira|0.0|kiremit|-": {
+		"aday": [
+			"ev3_071!5.0|5.8|9.0|sira|0.0|kiremit|-",
+			"ev3_063!5.0|5.8|9.0|sira|0.0|kiremit|-"
+		],
+		"ev": 34,
+		"model_var": 32,
+		"not": [
+			"ev3_072: cikma -0.68m",
+			"ev3_106: z_zemin +37% z_ust +37%",
+			"ev3_064: cikma -0.48m",
+			"ev3_100: cikma -0.81m",
+			"ev3_112: cikma -0.65m",
+			"ev3_026: x +26% cikma -0.67m"
+		],
+		"uye": [
+			"30/sira"
+		]
+	},
+	"5.0|5.8|9.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_072!5.0|5.8|9.0|sira|0.7|kiremit|-",
+			"ev3_064!5.0|5.8|9.0|sira|0.7|kiremit|-",
+			"ev3_100!5.0|5.8|9.0|sira|0.7|kiremit|-"
+		],
+		"ev": 88,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"28/sira",
+			"29/sira"
+		]
+	},
+	"5.0|8.5|10.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_073!5.0|8.5|10.0|latin|0.0|kiremit|-",
+			"ev3_116!5.0|8.5|10.0|latin|0.0|kiremit|-"
+		],
+		"ev": 6,
+		"model_var": 12,
+		"not": [
+			"ev3_149: x -27%",
+			"ev3_024: x +25% z_zemin +23% z_ust +24% y1 +43%",
+			"ev3_062: y1 +36%",
+			"ev3_066: z_zemin +57% z_ust +43% cikma -0.65m y1 +31%",
+			"ev3_070: y1 +40%",
+			"ev3_099: y1 +44%"
+		],
+		"uye": [
+			"61/latin",
+			"62/latin",
+			"63/latin"
+		]
+	},
+	"5.0|8.5|10.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_074!5.0|8.5|10.0|sira|0.7|kiremit|-",
+			"ev3_117!5.0|8.5|10.0|sira|0.7|kiremit|-"
+		],
+		"ev": 17,
+		"model_var": 32,
+		"not": [
+			"ev3_119: z_zemin +22% z_ust +22%",
+			"ev3_150: x -26% cikma +0.36m",
+			"ev3_170: x -36% z_ust +22%",
+			"ev3_026: x +26% y2 +91%",
+			"ev3_064: y2 +83%",
+			"ev3_068: z_zemin +45% z_ust +40% y2 +94%"
+		],
+		"uye": [
+			"61/sira",
+			"62/sira",
+			"63/sira"
+		]
+	},
+	"6.0|2.2|6.0|kulube|0.0|kiremit|-": {
+		"aday": [
+			"ev3_075!6.0|2.2|6.0|kulube|0.0|kiremit|-",
+			"ev3_028!6.0|2.2|6.0|kulube|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 3,
+		"not": [
+			"ev3_009: x +51%"
+		],
+		"uye": [
+			"76/kulube",
+			"77/kulube"
+		]
+	},
+	"6.0|3.4|7.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_076!6.0|3.4|7.0|demirci|0.0|duz|-",
+			"ev3_040!6.0|3.4|7.0|demirci|0.0|duz|-",
+			"ev3_030!6.0|3.4|7.0|demirci|0.0|duz|-"
+		],
+		"ev": 12,
+		"model_var": 9,
+		"not": [
+			"ev3_132: z_zemin +21% z_ust +21%"
+		],
+		"uye": [
+			"50/demirci"
+		]
+	},
+	"6.0|3.4|7.0|demirci|0.0|kiremit|-": {
+		"aday": [
+			"ev3_077!6.0|3.4|7.0|demirci|0.0|kiremit|-"
+		],
+		"ev": 30,
+		"model_var": 9,
+		"not": [
+			"ev3_133: y_sira_bozuk",
+			"ev3_031: x +21% z_zemin +42% z_ust +42%",
+			"ev3_041: x +21%",
+			"ev3_051: x +23%",
+			"ev3_087: y2 -0.51m cati +192%",
+			"ev3_122: cati +65%",
+			"ev3_153: x -23% y2 -1.65m cati +217%"
+		],
+		"uye": [
+			"49/demirci",
+			"51/demirci"
+		]
+	},
+	"6.0|3.4|7.0|dukkan|0.0|duz|-": {
+		"aday": [
+			"ev3_078!6.0|3.4|7.0|dukkan|0.0|duz|-"
+		],
+		"ev": 68,
+		"model_var": 4,
+		"not": [
+			"ev3_123: z_zemin -28% z_ust -28%",
+			"ev3_052: x +24% z_zemin -22% z_ust -22%",
+			"ev3_014: x +47%"
+		],
+		"uye": [
+			"51/dukkan"
+		]
+	},
+	"6.0|3.4|7.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_079!6.0|3.4|7.0|dukkan|0.7|kiremit|-",
+			"ev3_042!6.0|3.4|7.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 120,
+		"model_var": 23,
+		"not": [
+			"ev3_134: sonda ust_kat=-0.48 ust_kat=-0.48",
+			"ev3_032: cikma -0.50m y2 +0.50m",
+			"ev3_053: z_zemin -24% z_ust -24% y2 +0.44m",
+			"ev3_088: z_zemin -25% z_ust -27% cikma -0.55m y2 +0.54m",
+			"ev3_124: z_zemin -29% z_ust -28%",
+			"ev3_154: x -26% z_zemin -28% z_ust -28%"
+		],
+		"uye": [
+			"49/dukkan",
+			"50/dukkan"
+		]
+	},
+	"6.0|3.4|7.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_080!6.0|3.4|7.0|firin|0.0|duz|-",
+			"ev3_135!6.0|3.4|7.0|firin|0.0|duz|-",
+			"ev3_033!6.0|3.4|7.0|firin|0.0|duz|-"
+		],
+		"ev": 9,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"50/firin"
+		]
+	},
+	"6.0|3.4|7.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_081!6.0|3.4|7.0|firin|0.0|kiremit|-",
+			"ev3_136!6.0|3.4|7.0|firin|0.0|kiremit|-"
+		],
+		"ev": 37,
+		"model_var": 8,
+		"not": [
+			"ev3_034: x +21%",
+			"ev3_055: x +20%",
+			"ev3_090: z_zemin -21% z_ust -21%",
+			"ev3_126: z_zemin -28% z_ust -28%",
+			"ev3_156: x -28% z_zemin -31% z_ust -31%",
+			"ev3_017: x +49%"
+		],
+		"uye": [
+			"49/firin",
+			"51/firin"
+		]
+	},
+	"6.0|3.4|7.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_082!6.0|3.4|7.0|harap|0.7|kiremit|-",
+			"ev3_035!6.0|3.4|7.0|harap|0.7|kiremit|-"
+		],
+		"ev": 7,
+		"model_var": 18,
+		"not": [
+			"ev3_137: cikma -0.47m y2 +0.50m",
+			"ev3_045: z_ust -20% cikma -0.55m y2 +0.45m",
+			"ev3_056: z_zemin -25% z_ust -27% cikma -0.48m y2 +0.52m",
+			"ev3_091: z_zemin -23% z_ust -21%",
+			"ev3_127: z_zemin -31% z_ust -30%",
+			"ev3_157: x -24% z_zemin -32% z_ust -30%"
+		],
+		"uye": [
+			"49/harap",
+			"50/harap",
+			"51/harap"
+		]
+	},
+	"6.0|3.4|7.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_092!6.0|3.4|7.0|kule|0.0|mazgal|m",
+			"ev3_046!6.0|3.4|7.0|kule|0.0|mazgal|m",
+			"ev3_057!6.0|3.4|7.0|kule|0.0|mazgal|m"
+		],
+		"ev": 5,
+		"model_var": 11,
+		"not": [
+			"ev3_083: z_zemin +23% z_ust +23%",
+			"ev3_138: z_zemin +25% z_ust +25%",
+			"ev3_036: x +21% z_zemin +48% z_ust +48%"
+		],
+		"uye": [
+			"49/kule",
+			"50/kule",
+			"51/kule"
+		]
+	},
+	"6.0|3.4|7.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_084!6.0|3.4|7.0|sira|0.7|kiremit|-",
+			"ev3_140!6.0|3.4|7.0|sira|0.7|kiremit|-",
+			"ev3_038!6.0|3.4|7.0|sira|0.7|kiremit|-"
+		],
+		"ev": 197,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"49/sira",
+			"50/sira",
+			"51/sira"
+		]
+	},
+	"6.0|3.4|7.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_130!6.0|3.4|7.0|teras|0.0|teras|m",
+			"ev3_141!6.0|3.4|7.0|teras|0.0|teras|m",
+			"ev3_085!6.0|3.4|7.0|teras|0.0|teras|m"
+		],
+		"ev": 182,
+		"model_var": 9,
+		"not": [
+			"ev3_039: x +24% z_zemin +55% z_ust +55%",
+			"ev3_049: y1 +21%",
+			"ev3_060: x +24%",
+			"ev3_095: y1 +25%"
+		],
+		"uye": [
+			"49/teras",
+			"50/teras",
+			"51/teras"
+		]
+	},
+	"6.0|3.4|9.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_086!6.0|3.4|9.0|demirci|0.0|duz|-",
+			"ev3_121!6.0|3.4|9.0|demirci|0.0|duz|-",
+			"ev3_040!6.0|3.4|9.0|demirci|0.0|duz|-"
+		],
+		"ev": 13,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"16/demirci",
+			"18/demirci"
+		]
+	},
+	"6.0|3.4|9.0|demirci|0.0|kiremit|-": {
+		"aday": [],
+		"ev": 10,
+		"model_var": 9,
+		"not": [
+			"ev3_087: z_zemin +49% z_ust +49% y2 -0.55m cati +200%",
+			"ev3_122: cati +71%",
+			"ev3_041: x +21% z_zemin +21% z_ust +21%",
+			"ev3_051: x +23% z_zemin +36% z_ust +36%",
+			"ev3_153: x -23% z_zemin +39% z_ust +39% y2 -1.70m cati +228%",
+			"ev3_077: z_zemin +37% z_ust +37%",
+			"ev3_133: y_sira_bozuk",
+			"ev3_013: x +62%"
+		],
+		"uye": [
+			"17/demirci"
+		]
+	},
+	"6.0|3.4|9.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_088!6.0|3.4|9.0|dukkan|0.7|kiremit|-",
+			"ev3_124!6.0|3.4|9.0|dukkan|0.7|kiremit|-",
+			"ev3_042!6.0|3.4|9.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 143,
+		"model_var": 23,
+		"not": [],
+		"uye": [
+			"16/dukkan",
+			"17/dukkan",
+			"18/dukkan"
+		]
+	},
+	"6.0|3.4|9.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_089!6.0|3.4|9.0|firin|0.0|duz|-",
+			"ev3_125!6.0|3.4|9.0|firin|0.0|duz|-",
+			"ev3_043!6.0|3.4|9.0|firin|0.0|duz|-"
+		],
+		"ev": 14,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"16/firin",
+			"18/firin"
+		]
+	},
+	"6.0|3.4|9.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_090!6.0|3.4|9.0|firin|0.0|kiremit|-",
+			"ev3_126!6.0|3.4|9.0|firin|0.0|kiremit|-"
+		],
+		"ev": 9,
+		"model_var": 8,
+		"not": [
+			"ev3_055: x +20%",
+			"ev3_156: x -28%",
+			"ev3_081: z_zemin +29% z_ust +29%",
+			"ev3_136: z_zemin +31% z_ust +31%",
+			"ev3_017: x +49%",
+			"ev3_034: x +21% z_zemin +50% z_ust +50%"
+		],
+		"uye": [
+			"17/firin"
+		]
+	},
+	"6.0|3.4|9.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_091!6.0|3.4|9.0|harap|0.7|kiremit|-",
+			"ev3_127!6.0|3.4|9.0|harap|0.7|kiremit|-"
+		],
+		"ev": 7,
+		"model_var": 18,
+		"not": [
+			"ev3_045: cikma -0.52m",
+			"ev3_056: cikma -0.41m y2 +0.45m",
+			"ev3_157: x -24%",
+			"ev3_082: z_zemin +25% z_ust +23%",
+			"ev3_137: z_zemin +22% cikma -0.43m y2 +0.44m",
+			"ev3_061: y2 -2.53m"
+		],
+		"uye": [
+			"16/harap",
+			"17/harap",
+			"18/harap"
+		]
+	},
+	"6.0|3.4|9.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_128!6.0|3.4|9.0|kule|0.0|mazgal|m",
+			"ev3_092!6.0|3.4|9.0|kule|0.0|mazgal|m"
+		],
+		"ev": 0,
+		"model_var": 11,
+		"not": [
+			"ev3_046: z_zemin +38% z_ust +38%",
+			"ev3_057: z_zemin +20% z_ust +20%",
+			"ev3_158: x -23%",
+			"ev3_083: z_zemin +59% z_ust +59%",
+			"ev3_138: z_zemin +61% z_ust +61%",
+			"ev3_019: x +50% z_zemin +40% z_ust +40%"
+		],
+		"uye": [
+			"16/kule",
+			"17/kule",
+			"18/kule"
+		]
+	},
+	"6.0|3.4|9.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_093!6.0|3.4|9.0|sira|0.7|duz|-",
+			"ev3_047!6.0|3.4|9.0|sira|0.7|duz|-"
+		],
+		"ev": 35,
+		"model_var": 8,
+		"not": [
+			"ev3_159: x -25% cikma +2.08m",
+			"ev3_139: z_zemin +29% z_ust +25%",
+			"ev3_067: z_zemin +31% z_ust +36% cikma +0.42m y2 -2.35m",
+			"ev3_107: z_zemin +29% z_ust +26% y2 -2.25m",
+			"ev3_025: x +47% y2 -2.27m",
+			"ev3_037: z_zemin +48% z_ust +45%"
+		],
+		"uye": [
+			"18/sira"
+		]
+	},
+	"6.0|3.4|9.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_094!6.0|3.4|9.0|sira|0.7|kiremit|-",
+			"ev3_129!6.0|3.4|9.0|sira|0.7|kiremit|-"
+		],
+		"ev": 70,
+		"model_var": 32,
+		"not": [
+			"ev3_048: x +20%",
+			"ev3_059: x +21%",
+			"ev3_160: x -25%",
+			"ev3_084: z_zemin +22% cikma -0.48m y2 +0.46m",
+			"ev3_140: z_zemin +25% z_ust +23%",
+			"ev3_058: cati_olcum_yok"
+		],
+		"uye": [
+			"16/sira",
+			"17/sira"
+		]
+	},
+	"6.0|3.4|9.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_130!6.0|3.4|9.0|teras|0.0|teras|m"
+		],
+		"ev": 121,
+		"model_var": 9,
+		"not": [
+			"ev3_095: z_zemin +21% z_ust +21% y1 +25%",
+			"ev3_049: z_zemin +38% z_ust +38% y1 +21%",
+			"ev3_060: x +24% z_zemin +20% z_ust +20%",
+			"ev3_161: x -24%",
+			"ev3_085: z_zemin +54% z_ust +54%",
+			"ev3_141: z_zemin +52% z_ust +52%",
+			"ev3_021: x +53% z_zemin +36% z_ust +36%"
+		],
+		"uye": [
+			"16/teras",
+			"17/teras",
+			"18/teras"
+		]
+	},
+	"6.0|5.8|10.0|dukkan|0.0|kiremit|-": {
+		"aday": [
+			"ev3_096!6.0|5.8|10.0|dukkan|0.0|kiremit|-"
+		],
+		"ev": 41,
+		"model_var": 23,
+		"not": [
+			"ev3_097: cikma -0.74m",
+			"ev3_113: y1 -33%",
+			"ev3_109: cikma -0.71m",
+			"ev3_143: cikma -0.78m",
+			"ev3_003: x -42% z_zemin +32% z_ust +33%",
+			"ev3_163: x -25% cikma -0.91m",
+			"ev3_114: cikma -0.91m y2 -48%"
+		],
+		"uye": [
+			"36/dukkan"
+		]
+	},
+	"6.0|5.8|10.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_097!6.0|5.8|10.0|dukkan|0.7|kiremit|-",
+			"ev3_143!6.0|5.8|10.0|dukkan|0.7|kiremit|-",
+			"ev3_109!6.0|5.8|10.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 76,
+		"model_var": 23,
+		"not": [],
+		"uye": [
+			"34/dukkan",
+			"35/dukkan"
+		]
+	},
+	"6.0|5.8|10.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_098!6.0|5.8|10.0|harap|0.7|kiremit|-",
+			"ev3_110!6.0|5.8|10.0|harap|0.7|kiremit|-",
+			"ev3_144!6.0|5.8|10.0|harap|0.7|kiremit|-"
+		],
+		"ev": 4,
+		"model_var": 18,
+		"not": [],
+		"uye": [
+			"34/harap",
+			"36/harap",
+			"35/harap"
+		]
+	},
+	"6.0|5.8|10.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_099!6.0|5.8|10.0|latin|0.0|kiremit|-",
+			"ev3_111!6.0|5.8|10.0|latin|0.0|kiremit|-",
+			"ev3_145!6.0|5.8|10.0|latin|0.0|kiremit|-"
+		],
+		"ev": 3,
+		"model_var": 12,
+		"not": [],
+		"uye": [
+			"34/latin",
+			"36/latin",
+			"35/latin"
+		]
+	},
+	"6.0|5.8|10.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_100!6.0|5.8|10.0|sira|0.7|kiremit|-",
+			"ev3_112!6.0|5.8|10.0|sira|0.7|kiremit|-",
+			"ev3_146!6.0|5.8|10.0|sira|0.7|kiremit|-"
+		],
+		"ev": 98,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"34/sira",
+			"35/sira",
+			"36/sira"
+		]
+	},
+	"6.0|5.8|6.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_101!6.0|5.8|6.0|dukkan|0.7|kiremit|-",
+			"ev3_103!6.0|5.8|6.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 23,
+		"not": [
+			"ev3_167: x -24%",
+			"ev3_118: y2 -46%",
+			"ev3_169: x -25% z_zemin -22% z_ust -20% cati -69%",
+			"ev3_109: z_zemin -31% z_ust -29%",
+			"ev3_097: z_zemin -38% z_ust -35%",
+			"ev3_143: z_zemin -39% z_ust -37%"
+		],
+		"uye": [
+			"1/dukkan"
+		]
+	},
+	"6.0|5.8|6.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_102!6.0|5.8|6.0|sira|0.7|kiremit|-",
+			"ev3_108!6.0|5.8|6.0|sira|0.7|kiremit|-",
+			"ev3_068!6.0|5.8|6.0|sira|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"1/sira"
+		]
+	},
+	"6.0|5.8|7.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_103!6.0|5.8|7.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 326,
+		"model_var": 23,
+		"not": [
+			"ev3_101: z_zemin +23%",
+			"ev3_109: z_zemin -20%",
+			"ev3_167: x -24% z_zemin +23% z_ust +21%",
+			"ev3_097: z_zemin -27% z_ust -26%",
+			"ev3_143: z_zemin -29% z_ust -28%",
+			"ev3_118: y2 -46%",
+			"ev3_169: x -25% cati -68%"
+		],
+		"uye": [
+			"58/dukkan",
+			"59/dukkan",
+			"60/dukkan"
+		]
+	},
+	"6.0|5.8|7.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_104!6.0|5.8|7.0|harap|0.7|kiremit|-"
+		],
+		"ev": 14,
+		"model_var": 18,
+		"not": [
+			"ev3_065: sonda cephe=0.22",
+			"ev3_069: x +25% z_zemin -23% z_ust -23%",
+			"ev3_110: z_zemin -21%",
+			"ev3_061: z_zemin -29% z_ust -27%",
+			"ev3_098: z_zemin -31% z_ust -29%",
+			"ev3_144: z_zemin -30% z_ust -28%",
+			"ev3_164: x -25% z_zemin -38% z_ust -35%"
+		],
+		"uye": [
+			"58/harap",
+			"59/harap",
+			"60/harap"
+		]
+	},
+	"6.0|5.8|7.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_105!6.0|5.8|7.0|latin|0.0|kiremit|-"
+		],
+		"ev": 9,
+		"model_var": 12,
+		"not": [
+			"ev3_066: x +22% cikma -0.69m",
+			"ev3_070: x +24% z_zemin -23% z_ust -22%",
+			"ev3_111: z_zemin -22% z_ust -25% cikma -0.37m",
+			"ev3_062: x +20% z_zemin -26% z_ust -27%",
+			"ev3_099: z_zemin -30% z_ust -29%",
+			"ev3_145: z_zemin -29% z_ust -31%",
+			"ev3_073: x +21% z_zemin -30% z_ust -32% y1 -32%"
+		],
+		"uye": [
+			"58/latin",
+			"59/latin",
+			"60/latin"
+		]
+	},
+	"6.0|5.8|7.0|sira|0.0|kiremit|-": {
+		"aday": [
+			"ev3_106!6.0|5.8|7.0|sira|0.0|kiremit|-"
+		],
+		"ev": 67,
+		"model_var": 32,
+		"not": [
+			"ev3_108: cikma -0.60m",
+			"ev3_071: z_zemin -22% z_ust -22%",
+			"ev3_063: x +22% z_zemin -31% z_ust -31%",
+			"ev3_102: cikma -0.36m",
+			"ev3_068: cikma -0.77m",
+			"ev3_072: z_zemin -24% z_ust -30% cikma -0.68m",
+			"ev3_112: z_ust -26% cikma -0.65m"
+		],
+		"uye": [
+			"60/sira"
+		]
+	},
+	"6.0|5.8|7.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_107!6.0|5.8|7.0|sira|0.7|duz|-",
+			"ev3_067!6.0|5.8|7.0|sira|0.7|duz|-"
+		],
+		"ev": 3,
+		"model_var": 8,
+		"not": [
+			"ev3_025: x +47%",
+			"ev3_037: y2 +500%",
+			"ev3_047: y2 +315%",
+			"ev3_093: z_zemin -22% z_ust -21% y2 +389%",
+			"ev3_139: y2 +340%",
+			"ev3_159: x -25% z_zemin -29% cikma +2.42m y1 +67%"
+		],
+		"uye": [
+			"58/sira~dam",
+			"59/sira~dam"
+		]
+	},
+	"6.0|5.8|7.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_108!6.0|5.8|7.0|sira|0.7|kiremit|-",
+			"ev3_102!6.0|5.8|7.0|sira|0.7|kiremit|-",
+			"ev3_112!6.0|5.8|7.0|sira|0.7|kiremit|-"
+		],
+		"ev": 131,
+		"model_var": 32,
+		"not": [
+			"ev3_068: sonda ek=0.34",
+			"ev3_106: cati_olcum_yok",
+			"ev3_072: z_zemin -24% z_ust -22%"
+		],
+		"uye": [
+			"58/sira",
+			"59/sira"
+		]
+	},
+	"6.0|5.8|9.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_109!6.0|5.8|9.0|dukkan|0.7|kiremit|-",
+			"ev3_097!6.0|5.8|9.0|dukkan|0.7|kiremit|-",
+			"ev3_143!6.0|5.8|9.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 184,
+		"model_var": 23,
+		"not": [],
+		"uye": [
+			"31/dukkan",
+			"32/dukkan",
+			"33/dukkan"
+		]
+	},
+	"6.0|5.8|9.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_110!6.0|5.8|9.0|harap|0.7|kiremit|-",
+			"ev3_098!6.0|5.8|9.0|harap|0.7|kiremit|-",
+			"ev3_144!6.0|5.8|9.0|harap|0.7|kiremit|-"
+		],
+		"ev": 2,
+		"model_var": 18,
+		"not": [],
+		"uye": [
+			"31/harap",
+			"33/harap",
+			"32/harap"
+		]
+	},
+	"6.0|5.8|9.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_111!6.0|5.8|9.0|latin|0.0|kiremit|-",
+			"ev3_099!6.0|5.8|9.0|latin|0.0|kiremit|-",
+			"ev3_145!6.0|5.8|9.0|latin|0.0|kiremit|-"
+		],
+		"ev": 3,
+		"model_var": 12,
+		"not": [],
+		"uye": [
+			"31/latin",
+			"33/latin",
+			"32/latin"
+		]
+	},
+	"6.0|5.8|9.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_112!6.0|5.8|9.0|sira|0.7|kiremit|-",
+			"ev3_100!6.0|5.8|9.0|sira|0.7|kiremit|-",
+			"ev3_146!6.0|5.8|9.0|sira|0.7|kiremit|-"
+		],
+		"ev": 103,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"31/sira",
+			"32/sira",
+			"33/sira"
+		]
+	},
+	"6.0|8.5|11.0|dukkan|0.0|kiremit|-": {
+		"aday": [],
+		"ev": 12,
+		"model_var": 23,
+		"not": [
+			"ev3_113: sonda ust_kat=0.16",
+			"ev3_114: cikma -0.91m",
+			"ev3_147: cikma -0.60m",
+			"ev3_003: x -42% z_zemin +45% z_ust +44% y1 +41%",
+			"ev3_096: y1 +39%",
+			"ev3_118: z_zemin +49% z_ust +34% cikma -0.82m",
+			"ev3_169: x -25% z_zemin +42% z_ust +29% cikma -0.76m",
+			"ev3_097: cikma -0.74m y2 +97%"
+		],
+		"uye": [
+			"66/dukkan"
+		]
+	},
+	"6.0|8.5|11.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_114!6.0|8.5|11.0|dukkan|0.7|kiremit|-",
+			"ev3_147!6.0|8.5|11.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 22,
+		"model_var": 23,
+		"not": [
+			"ev3_113: z_ust +21% cikma +1.86m y1 +3686% cati -85%",
+			"ev3_118: z_zemin +49% z_ust +43%",
+			"ev3_169: x -25% z_zemin +42% z_ust +38%",
+			"ev3_097: y2 +97%",
+			"ev3_109: z_zemin +26% z_ust +24% y2 +77%",
+			"ev3_143: y2 +95%"
+		],
+		"uye": [
+			"64/dukkan",
+			"65/dukkan"
+		]
+	},
+	"6.0|8.5|11.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_115!6.0|8.5|11.0|kule|0.0|mazgal|m"
+		],
+		"ev": 11,
+		"model_var": 11,
+		"not": [
+			"ev3_148: sonda dam=0.1 dam=0.1 dam=0.1",
+			"ev3_019: x +51% z_zemin +71% z_ust +72% y1 +178%",
+			"ev3_036: x +20% z_zemin +133% z_ust +132% y1 +168%",
+			"ev3_046: z_zemin +69% z_ust +71% y1 +180%",
+			"ev3_057: z_zemin +47% z_ust +47% y1 +168%",
+			"ev3_083: z_zemin +95% z_ust +95% y1 +171%",
+			"ev3_092: z_zemin +45% z_ust +45% y1 +170%"
+		],
+		"uye": [
+			"64/kule",
+			"65/kule",
+			"66/kule"
+		]
+	},
+	"6.0|8.5|11.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_116!6.0|8.5|11.0|latin|0.0|kiremit|-",
+			"ev3_149!6.0|8.5|11.0|latin|0.0|kiremit|-"
+		],
+		"ev": 6,
+		"model_var": 12,
+		"not": [
+			"ev3_073: x +22%",
+			"ev3_062: x +20% y1 +36%",
+			"ev3_070: x +24% z_zemin +21% z_ust +21% y1 +40%",
+			"ev3_099: y1 +44%",
+			"ev3_111: z_zemin +22% y1 +42%",
+			"ev3_145: y1 +40%"
+		],
+		"uye": [
+			"64/latin",
+			"65/latin",
+			"66/latin"
+		]
+	},
+	"6.0|8.5|11.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_117!6.0|8.5|11.0|sira|0.7|kiremit|-",
+			"ev3_150!6.0|8.5|11.0|sira|0.7|kiremit|-",
+			"ev3_074!6.0|8.5|11.0|sira|0.7|kiremit|-"
+		],
+		"ev": 8,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"64/sira",
+			"65/sira",
+			"66/sira"
+		]
+	},
+	"6.0|8.5|8.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_118!6.0|8.5|8.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 23,
+		"not": [
+			"ev3_169: x -25% y2 +99% cati -68%",
+			"ev3_114: z_zemin -23% z_ust -23%",
+			"ev3_147: z_zemin -31% z_ust -29%",
+			"ev3_097: y2 +98%",
+			"ev3_101: z_zemin +41% z_ust +30% y2 +92%",
+			"ev3_103: z_zemin +24% y2 +87%",
+			"ev3_109: y2 +78%"
+		],
+		"uye": [
+			"2/dukkan"
+		]
+	},
+	"6.0|8.5|8.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_119!6.0|8.5|8.0|sira|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [
+			"ev3_074: z_zemin -20%",
+			"ev3_170: x -24%",
+			"ev3_117: z_zemin -26% z_ust -26%",
+			"ev3_150: z_zemin -33% z_ust -29% cikma +0.40m",
+			"ev3_004: x -40% y2 +89%",
+			"ev3_064: y2 +84%",
+			"ev3_068: y2 +95%"
+		],
+		"uye": [
+			"2/sira"
+		]
+	},
+	"7.0|3.4|10.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_120!7.0|3.4|10.0|ambar|0.0|kiremit|-",
+			"ev3_151!7.0|3.4|10.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 7,
+		"not": [
+			"ev3_142: y1 -41%",
+			"ev3_162: y1 -41%",
+			"ev3_131: z_zemin +47% z_ust +47%",
+			"ev3_029: x +38% z_zemin +63% z_ust +63%",
+			"ev3_011: x +75% z_zemin +23% z_ust +23%"
+		],
+		"uye": [
+			"19/ambar",
+			"21/ambar"
+		]
+	},
+	"7.0|3.4|10.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_121!7.0|3.4|10.0|demirci|0.0|duz|-",
+			"ev3_152!7.0|3.4|10.0|demirci|0.0|duz|-",
+			"ev3_086!7.0|3.4|10.0|demirci|0.0|duz|-"
+		],
+		"ev": 7,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"20/demirci"
+		]
+	},
+	"7.0|3.4|10.0|demirci|0.0|kiremit|-": {
+		"aday": [],
+		"ev": 13,
+		"model_var": 9,
+		"not": [
+			"ev3_122: z_zemin +21% z_ust +21% cati +72%",
+			"ev3_153: z_zemin +54% z_ust +54% y2 -1.72m cati +232%",
+			"ev3_087: z_zemin +66% z_ust +66% y2 -0.57m cati +204%",
+			"ev3_041: x +42% z_zemin +35% z_ust +35%",
+			"ev3_051: x +43% z_zemin +52% z_ust +52%",
+			"ev3_077: z_zemin +52% z_ust +52%",
+			"ev3_133: y_sira_bozuk",
+			"ev3_031: x +41% z_zemin +138% z_ust +138% y1 -21% cati +95%"
+		],
+		"uye": [
+			"19/demirci",
+			"21/demirci"
+		]
+	},
+	"7.0|3.4|10.0|dukkan|0.0|duz|-": {
+		"aday": [
+			"ev3_123!7.0|3.4|10.0|dukkan|0.0|duz|-"
+		],
+		"ev": 31,
+		"model_var": 4,
+		"not": [
+			"ev3_078: z_zemin +42% z_ust +42%",
+			"ev3_052: x +44%",
+			"ev3_014: x +71% z_zemin +30% z_ust +30%"
+		],
+		"uye": [
+			"21/dukkan"
+		]
+	},
+	"7.0|3.4|10.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_124!7.0|3.4|10.0|dukkan|0.7|kiremit|-",
+			"ev3_154!7.0|3.4|10.0|dukkan|0.7|kiremit|-",
+			"ev3_088!7.0|3.4|10.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 75,
+		"model_var": 23,
+		"not": [],
+		"uye": [
+			"19/dukkan",
+			"20/dukkan"
+		]
+	},
+	"7.0|3.4|10.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_125!7.0|3.4|10.0|firin|0.0|duz|-",
+			"ev3_155!7.0|3.4|10.0|firin|0.0|duz|-",
+			"ev3_089!7.0|3.4|10.0|firin|0.0|duz|-"
+		],
+		"ev": 6,
+		"model_var": 9,
+		"not": [],
+		"uye": [
+			"20/firin"
+		]
+	},
+	"7.0|3.4|10.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_126!7.0|3.4|10.0|firin|0.0|kiremit|-",
+			"ev3_156!7.0|3.4|10.0|firin|0.0|kiremit|-",
+			"ev3_090!7.0|3.4|10.0|firin|0.0|kiremit|-"
+		],
+		"ev": 12,
+		"model_var": 8,
+		"not": [],
+		"uye": [
+			"19/firin",
+			"21/firin"
+		]
+	},
+	"7.0|3.4|10.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_127!7.0|3.4|10.0|harap|0.7|kiremit|-",
+			"ev3_157!7.0|3.4|10.0|harap|0.7|kiremit|-",
+			"ev3_091!7.0|3.4|10.0|harap|0.7|kiremit|-"
+		],
+		"ev": 6,
+		"model_var": 18,
+		"not": [],
+		"uye": [
+			"19/harap",
+			"20/harap",
+			"21/harap"
+		]
+	},
+	"7.0|3.4|10.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_128!7.0|3.4|10.0|kule|0.0|mazgal|m",
+			"ev3_158!7.0|3.4|10.0|kule|0.0|mazgal|m"
+		],
+		"ev": 0,
+		"model_var": 11,
+		"not": [
+			"ev3_092: x +20% z_zemin +32% z_ust +32%",
+			"ev3_046: x +36% z_zemin +53% z_ust +53%",
+			"ev3_057: x +39% z_zemin +34% z_ust +34%",
+			"ev3_083: z_zemin +76% z_ust +76%",
+			"ev3_138: z_zemin +79% z_ust +79%",
+			"ev3_115: y1 -57%"
+		],
+		"uye": [
+			"19/kule",
+			"20/kule",
+			"21/kule"
+		]
+	},
+	"7.0|3.4|10.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_160!7.0|3.4|10.0|sira|0.7|kiremit|-"
+		],
+		"ev": 78,
+		"model_var": 32,
+		"not": [
+			"ev3_129: cikma -0.61m y2 +0.49m",
+			"ev3_094: sonda ust_kat=-0.24 ust_kat=-0.24 ust_kat=-0.24",
+			"ev3_048: x +40% z_zemin +23%",
+			"ev3_059: x +41%",
+			"ev3_004: x -30% z_zemin +26% z_ust +24% y2 -2.43m",
+			"ev3_064: x +39% y2 -2.53m",
+			"ev3_072: x +38% y2 -2.60m"
+		],
+		"uye": [
+			"19/sira",
+			"20/sira",
+			"21/sira"
+		]
+	},
+	"7.0|3.4|10.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_130!7.0|3.4|10.0|teras|0.0|teras|m",
+			"ev3_161!7.0|3.4|10.0|teras|0.0|teras|m"
+		],
+		"ev": 79,
+		"model_var": 9,
+		"not": [
+			"ev3_095: z_zemin +34% z_ust +34% y1 +25%",
+			"ev3_049: x +40% z_zemin +53% z_ust +53% y1 +21%",
+			"ev3_060: x +45% z_zemin +33% z_ust +33%",
+			"ev3_085: z_zemin +71% z_ust +71%",
+			"ev3_141: z_zemin +69% z_ust +69%",
+			"ev3_039: x +45% z_zemin +121% z_ust +121%"
+		],
+		"uye": [
+			"19/teras",
+			"20/teras",
+			"21/teras"
+		]
+	},
+	"7.0|3.4|7.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_131!7.0|3.4|7.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 1,
+		"model_var": 7,
+		"not": [
+			"ev3_120: z_zemin -31% z_ust -31%",
+			"ev3_151: z_zemin -29% z_ust -29%",
+			"ev3_029: x +38%",
+			"ev3_142: z_zemin -30% z_ust -30% y1 -40%",
+			"ev3_162: z_zemin -35% z_ust -35% y1 -40%",
+			"ev3_011: x +75%"
+		],
+		"uye": [
+			"52/ambar",
+			"53/ambar",
+			"54/ambar"
+		]
+	},
+	"7.0|3.4|7.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_076!7.0|3.4|7.0|demirci|0.0|duz|-"
+		],
+		"ev": 15,
+		"model_var": 9,
+		"not": [
+			"ev3_132: z_zemin +21% z_ust +21%",
+			"ev3_086: z_zemin -23% z_ust -23%",
+			"ev3_121: z_zemin -30% z_ust -30%",
+			"ev3_152: z_zemin -26% z_ust -26%",
+			"ev3_030: x +40%",
+			"ev3_040: x +38%",
+			"ev3_050: x +37% z_zemin -22% z_ust -22%"
+		],
+		"uye": [
+			"52/demirci",
+			"54/demirci"
+		]
+	},
+	"7.0|3.4|7.0|demirci|0.0|kiremit|-": {
+		"aday": [
+			"ev3_077!7.0|3.4|7.0|demirci|0.0|kiremit|-",
+			"ev3_153!7.0|3.4|7.0|demirci|0.0|kiremit|-"
+		],
+		"ev": 6,
+		"model_var": 9,
+		"not": [
+			"ev3_133: y_sira_bozuk",
+			"ev3_087: y2 -0.51m cati +192%",
+			"ev3_122: cati +65%",
+			"ev3_031: x +41% z_zemin +42% z_ust +42%",
+			"ev3_041: x +42%",
+			"ev3_051: x +43%"
+		],
+		"uye": [
+			"53/demirci"
+		]
+	},
+	"7.0|3.4|7.0|dukkan|0.7|kiremit|-": {
+		"aday": [],
+		"ev": 182,
+		"model_var": 23,
+		"not": [
+			"ev3_134: sonda ust_kat=-0.48 ust_kat=-0.48 ust_kat=-0.48",
+			"ev3_079: y2 +0.38m",
+			"ev3_088: y_sira_bozuk",
+			"ev3_124: z_zemin -29% z_ust -28%",
+			"ev3_154: z_zemin -28% z_ust -28%",
+			"ev3_032: x +28% cikma -0.57m y2 +0.51m",
+			"ev3_042: x +30% cikma -0.61m y2 +0.56m",
+			"ev3_053: x +36% z_zemin -24% z_ust -24% y2 +0.45m"
+		],
+		"uye": [
+			"52/dukkan",
+			"53/dukkan",
+			"54/dukkan"
+		]
+	},
+	"7.0|3.4|7.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_135!7.0|3.4|7.0|firin|0.0|duz|-",
+			"ev3_080!7.0|3.4|7.0|firin|0.0|duz|-"
+		],
+		"ev": 20,
+		"model_var": 9,
+		"not": [
+			"ev3_089: z_zemin -22% z_ust -22%",
+			"ev3_125: z_zemin -29% z_ust -29%",
+			"ev3_155: z_zemin -29% z_ust -29%",
+			"ev3_033: x +39%",
+			"ev3_043: x +40%",
+			"ev3_054: x +36% z_zemin -23% z_ust -23%"
+		],
+		"uye": [
+			"52/firin",
+			"54/firin"
+		]
+	},
+	"7.0|3.4|7.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_136!7.0|3.4|7.0|firin|0.0|kiremit|-",
+			"ev3_081!7.0|3.4|7.0|firin|0.0|kiremit|-"
+		],
+		"ev": 12,
+		"model_var": 8,
+		"not": [
+			"ev3_090: z_zemin -21% z_ust -21%",
+			"ev3_126: z_zemin -28% z_ust -28%",
+			"ev3_156: z_zemin -31% z_ust -31%",
+			"ev3_034: x +41%",
+			"ev3_055: x +41%",
+			"ev3_017: x +74%"
+		],
+		"uye": [
+			"53/firin"
+		]
+	},
+	"7.0|3.4|7.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_082!7.0|3.4|7.0|harap|0.7|kiremit|-"
+		],
+		"ev": 7,
+		"model_var": 18,
+		"not": [
+			"ev3_137: cikma -0.47m y2 +0.50m",
+			"ev3_091: z_zemin -23% z_ust -21%",
+			"ev3_127: z_zemin -31% z_ust -30%",
+			"ev3_157: z_zemin -32% z_ust -30%",
+			"ev3_035: x +31%",
+			"ev3_045: x +31% z_ust -20% cikma -0.55m y2 +0.45m",
+			"ev3_056: x +32% z_zemin -25% z_ust -27% cikma -0.48m y2 +0.52m"
+		],
+		"uye": [
+			"53/harap",
+			"54/harap",
+			"52/harap"
+		]
+	},
+	"7.0|3.4|7.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_158!7.0|3.4|7.0|kule|0.0|mazgal|m",
+			"ev3_128!7.0|3.4|7.0|kule|0.0|mazgal|m"
+		],
+		"ev": 4,
+		"model_var": 11,
+		"not": [
+			"ev3_138: z_zemin +25% z_ust +25%",
+			"ev3_083: z_zemin +23% z_ust +23%",
+			"ev3_092: x +20%",
+			"ev3_036: x +41% z_zemin +48% z_ust +48%",
+			"ev3_046: x +37%",
+			"ev3_057: x +39%"
+		],
+		"uye": [
+			"52/kule",
+			"53/kule",
+			"54/kule"
+		]
+	},
+	"7.0|3.4|7.0|sira|0.7|duz|-": {
+		"aday": [
+			"ev3_139!7.0|3.4|7.0|sira|0.7|duz|-"
+		],
+		"ev": 60,
+		"model_var": 8,
+		"not": [
+			"ev3_093: z_zemin -22% z_ust -20%",
+			"ev3_159: z_zemin -29% cikma +2.42m",
+			"ev3_037: x +40%",
+			"ev3_047: x +40%",
+			"ev3_067: x +39% cikma +0.38m y2 -2.35m",
+			"ev3_107: y2 -2.25m",
+			"ev3_025: x +72% y2 -2.27m"
+		],
+		"uye": [
+			"54/sira"
+		]
+	},
+	"7.0|3.4|7.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_140!7.0|3.4|7.0|sira|0.7|kiremit|-",
+			"ev3_084!7.0|3.4|7.0|sira|0.7|kiremit|-"
+		],
+		"ev": 95,
+		"model_var": 32,
+		"not": [
+			"ev3_094: z_zemin -25% z_ust -28% cikma -0.71m y2 +0.56m",
+			"ev3_129: z_zemin -32% z_ust -34% cikma -0.69m y2 +0.55m",
+			"ev3_160: z_zemin -29% z_ust -28%",
+			"ev3_038: x +29% cikma -0.44m y2 +0.46m",
+			"ev3_048: x +40%",
+			"ev3_059: x +41% z_zemin -28% z_ust -27%"
+		],
+		"uye": [
+			"52/sira",
+			"53/sira"
+		]
+	},
+	"7.0|3.4|7.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_130!7.0|3.4|7.0|teras|0.0|teras|m",
+			"ev3_141!7.0|3.4|7.0|teras|0.0|teras|m",
+			"ev3_085!7.0|3.4|7.0|teras|0.0|teras|m"
+		],
+		"ev": 173,
+		"model_var": 9,
+		"not": [
+			"ev3_095: y1 +25%"
+		],
+		"uye": [
+			"52/teras",
+			"53/teras",
+			"54/teras"
+		]
+	},
+	"7.0|5.8|10.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_142!7.0|5.8|10.0|ambar|0.0|kiremit|-",
+			"ev3_162!7.0|5.8|10.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 5,
+		"model_var": 7,
+		"not": [
+			"ev3_029: x +38% z_zemin +63% z_ust +63% y1 +61%",
+			"ev3_120: y1 +61%",
+			"ev3_131: z_zemin +47% z_ust +46% y1 +64%",
+			"ev3_151: y1 +58%",
+			"ev3_011: x +75% z_zemin +23% z_ust +22% y1 +63%"
+		],
+		"uye": [
+			"37/ambar",
+			"38/ambar",
+			"39/ambar"
+		]
+	},
+	"7.0|5.8|10.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_143!7.0|5.8|10.0|dukkan|0.7|kiremit|-",
+			"ev3_163!7.0|5.8|10.0|dukkan|0.7|kiremit|-",
+			"ev3_097!7.0|5.8|10.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 101,
+		"model_var": 23,
+		"not": [],
+		"uye": [
+			"37/dukkan",
+			"38/dukkan",
+			"39/dukkan"
+		]
+	},
+	"7.0|5.8|10.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_144!7.0|5.8|10.0|harap|0.7|kiremit|-",
+			"ev3_164!7.0|5.8|10.0|harap|0.7|kiremit|-",
+			"ev3_098!7.0|5.8|10.0|harap|0.7|kiremit|-"
+		],
+		"ev": 5,
+		"model_var": 18,
+		"not": [],
+		"uye": [
+			"38/harap",
+			"39/harap",
+			"37/harap"
+		]
+	},
+	"7.0|5.8|10.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_145!7.0|5.8|10.0|latin|0.0|kiremit|-",
+			"ev3_165!7.0|5.8|10.0|latin|0.0|kiremit|-",
+			"ev3_099!7.0|5.8|10.0|latin|0.0|kiremit|-"
+		],
+		"ev": 3,
+		"model_var": 12,
+		"not": [],
+		"uye": [
+			"37/latin",
+			"38/latin",
+			"39/latin"
+		]
+	},
+	"7.0|5.8|10.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_146!7.0|5.8|10.0|sira|0.7|kiremit|-",
+			"ev3_166!7.0|5.8|10.0|sira|0.7|kiremit|-",
+			"ev3_100!7.0|5.8|10.0|sira|0.7|kiremit|-"
+		],
+		"ev": 79,
+		"model_var": 32,
+		"not": [],
+		"uye": [
+			"37/sira",
+			"38/sira",
+			"39/sira"
+		]
+	},
+	"7.0|8.5|12.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_147!7.0|8.5|12.0|dukkan|0.7|kiremit|-",
+			"ev3_114!7.0|8.5|12.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 25,
+		"model_var": 23,
+		"not": [
+			"ev3_113: z_ust +30% cikma +1.77m y1 +3732% cati -85%",
+			"ev3_097: z_zemin +25% z_ust +22% y2 +96%",
+			"ev3_109: z_zemin +37% z_ust +34% y2 +77%",
+			"ev3_143: z_zemin +21% y2 +95%",
+			"ev3_163: y2 +109%",
+			"ev3_118: z_zemin +63% z_ust +55%"
+		],
+		"uye": [
+			"67/dukkan",
+			"68/dukkan",
+			"69/dukkan"
+		]
+	},
+	"7.0|8.5|12.0|kule|0.0|mazgal|m": {
+		"aday": [],
+		"ev": 6,
+		"model_var": 11,
+		"not": [
+			"ev3_148: sonda dam=0.1 dam=0.1 dam=0.1",
+			"ev3_115: z_zemin +27% z_ust +27%",
+			"ev3_019: x +77% z_zemin +87% z_ust +87% y1 +178%",
+			"ev3_036: x +40% z_zemin +154% z_ust +153% y1 +168%",
+			"ev3_046: x +36% z_zemin +84% z_ust +86% y1 +180%",
+			"ev3_057: x +39% z_zemin +60% z_ust +61% y1 +168%",
+			"ev3_083: z_zemin +113% z_ust +113% y1 +171%",
+			"ev3_092: z_zemin +58% z_ust +58% y1 +170%"
+		],
+		"uye": [
+			"67/kule",
+			"68/kule",
+			"69/kule"
+		]
+	},
+	"7.0|8.5|12.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_149!7.0|8.5|12.0|latin|0.0|kiremit|-",
+			"ev3_116!7.0|8.5|12.0|latin|0.0|kiremit|-"
+		],
+		"ev": 3,
+		"model_var": 12,
+		"not": [
+			"ev3_073: x +42% z_zemin +20%",
+			"ev3_062: x +41% z_zemin +27% z_ust +26% y1 +36%",
+			"ev3_070: x +45% z_zemin +32% z_ust +32% y1 +40%",
+			"ev3_099: y1 +44%",
+			"ev3_111: z_zemin +34% z_ust +30% y1 +42%",
+			"ev3_145: z_zemin +21% y1 +40%"
+		],
+		"uye": [
+			"67/latin",
+			"69/latin",
+			"68/latin"
+		]
+	},
+	"7.0|8.5|12.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_150!7.0|8.5|12.0|sira|0.7|kiremit|-",
+			"ev3_117!7.0|8.5|12.0|sira|0.7|kiremit|-"
+		],
+		"ev": 9,
+		"model_var": 32,
+		"not": [
+			"ev3_074: x +38%",
+			"ev3_064: x +39% z_zemin +21% z_ust +22% y2 +82%",
+			"ev3_072: x +38% z_zemin +30% z_ust +28% y2 +79%",
+			"ev3_100: y2 +102%",
+			"ev3_112: z_zemin +38% z_ust +35% y2 +92%",
+			"ev3_146: y2 +90%"
+		],
+		"uye": [
+			"67/sira",
+			"68/sira",
+			"69/sira"
+		]
+	},
+	"8.0|3.4|10.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_151!8.0|3.4|10.0|ambar|0.0|kiremit|-",
+			"ev3_120!8.0|3.4|10.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 7,
+		"not": [
+			"ev3_142: y1 -41%",
+			"ev3_162: y1 -41%",
+			"ev3_131: z_zemin +47% z_ust +47%",
+			"ev3_029: x +58% z_zemin +63% z_ust +63%",
+			"ev3_011: x +100% z_zemin +23% z_ust +23%"
+		],
+		"uye": [
+			"22/ambar",
+			"23/ambar",
+			"24/ambar"
+		]
+	},
+	"8.0|3.4|10.0|demirci|0.0|duz|-": {
+		"aday": [
+			"ev3_152!8.0|3.4|10.0|demirci|0.0|duz|-",
+			"ev3_121!8.0|3.4|10.0|demirci|0.0|duz|-"
+		],
+		"ev": 6,
+		"model_var": 9,
+		"not": [
+			"ev3_086: x +33%",
+			"ev3_076: x +34% z_zemin +49% z_ust +49%",
+			"ev3_132: z_zemin +73% z_ust +73%",
+			"ev3_040: x +58% z_zemin +22% z_ust +22%",
+			"ev3_050: x +56%",
+			"ev3_030: x +60% z_zemin +67% z_ust +67%"
+		],
+		"uye": [
+			"22/demirci",
+			"24/demirci"
+		]
+	},
+	"8.0|3.4|10.0|demirci|0.0|kiremit|-": {
+		"aday": [],
+		"ev": 5,
+		"model_var": 9,
+		"not": [
+			"ev3_153: z_zemin +54% z_ust +54% y2 -1.72m cati +232%",
+			"ev3_122: z_zemin +21% z_ust +21% cati +72%",
+			"ev3_087: x +36% z_zemin +66% z_ust +66% y2 -0.57m cati +204%",
+			"ev3_077: x +33% z_zemin +52% z_ust +52%",
+			"ev3_133: y_sira_bozuk",
+			"ev3_041: x +62% z_zemin +35% z_ust +35%",
+			"ev3_051: x +64% z_zemin +52% z_ust +52%",
+			"ev3_031: x +61% z_zemin +138% z_ust +138% y1 -21% cati +95%"
+		],
+		"uye": [
+			"23/demirci"
+		]
+	},
+	"8.0|3.4|10.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_154!8.0|3.4|10.0|dukkan|0.7|kiremit|-",
+			"ev3_124!8.0|3.4|10.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 93,
+		"model_var": 23,
+		"not": [
+			"ev3_088: x +25% cikma -0.37m y2 +0.46m",
+			"ev3_097: x +32% y2 -2.31m",
+			"ev3_109: x +31% y2 -2.63m",
+			"ev3_143: y2 -2.33m",
+			"ev3_163: y2 -2.14m",
+			"ev3_079: x +23% z_zemin +42% z_ust +34%"
+		],
+		"uye": [
+			"22/dukkan",
+			"23/dukkan",
+			"24/dukkan"
+		]
+	},
+	"8.0|3.4|10.0|firin|0.0|duz|-": {
+		"aday": [
+			"ev3_155!8.0|3.4|10.0|firin|0.0|duz|-",
+			"ev3_125!8.0|3.4|10.0|firin|0.0|duz|-"
+		],
+		"ev": 8,
+		"model_var": 9,
+		"not": [
+			"ev3_089: x +32%",
+			"ev3_080: x +31% z_zemin +44% z_ust +44%",
+			"ev3_135: z_zemin +45% z_ust +45%",
+			"ev3_043: x +60% z_zemin +28% z_ust +28%",
+			"ev3_054: x +56%",
+			"ev3_033: x +59% z_zemin +68% z_ust +68%"
+		],
+		"uye": [
+			"22/firin",
+			"24/firin"
+		]
+	},
+	"8.0|3.4|10.0|firin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_156!8.0|3.4|10.0|firin|0.0|kiremit|-",
+			"ev3_126!8.0|3.4|10.0|firin|0.0|kiremit|-"
+		],
+		"ev": 4,
+		"model_var": 8,
+		"not": [
+			"ev3_090: x +34%",
+			"ev3_081: x +32% z_zemin +43% z_ust +43%",
+			"ev3_136: z_zemin +46% z_ust +46%",
+			"ev3_055: x +61% z_zemin +20% z_ust +20%",
+			"ev3_034: x +61% z_zemin +66% z_ust +66%",
+			"ev3_017: x +98% z_zemin +27% z_ust +27%"
+		],
+		"uye": [
+			"23/firin"
+		]
+	},
+	"8.0|3.4|10.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_157!8.0|3.4|10.0|harap|0.7|kiremit|-",
+			"ev3_127!8.0|3.4|10.0|harap|0.7|kiremit|-"
+		],
+		"ev": 4,
+		"model_var": 18,
+		"not": [
+			"ev3_091: x +34%",
+			"ev3_098: x +35% y2 -2.45m",
+			"ev3_110: x +31% y2 -2.58m",
+			"ev3_144: y2 -2.41m",
+			"ev3_164: y2 -2.44m",
+			"ev3_082: x +34% z_zemin +39% z_ust +36%"
+		],
+		"uye": [
+			"22/harap",
+			"24/harap",
+			"23/harap"
+		]
+	},
+	"8.0|3.4|10.0|kule|0.0|mazgal|m": {
+		"aday": [
+			"ev3_128!8.0|3.4|10.0|kule|0.0|mazgal|m",
+			"ev3_158!8.0|3.4|10.0|kule|0.0|mazgal|m"
+		],
+		"ev": 0,
+		"model_var": 11,
+		"not": [
+			"ev3_092: x +38% z_zemin +32% z_ust +32%",
+			"ev3_083: x +36% z_zemin +76% z_ust +76%",
+			"ev3_138: z_zemin +79% z_ust +79%",
+			"ev3_115: x +33% y1 -57%",
+			"ev3_148: y1 -58%",
+			"ev3_046: x +56% z_zemin +53% z_ust +53%"
+		],
+		"uye": [
+			"22/kule",
+			"24/kule"
+		]
+	},
+	"8.0|3.4|10.0|sira|0.7|duz|-": {
+		"aday": [],
+		"ev": 26,
+		"model_var": 8,
+		"not": [
+			"ev3_159: z_ust +24% cikma +1.96m",
+			"ev3_093: x +34%",
+			"ev3_107: x +33% z_zemin +44% z_ust +39% y2 -2.25m",
+			"ev3_139: z_zemin +43% z_ust +38%",
+			"ev3_047: x +60% z_zemin +26% z_ust +24%",
+			"ev3_067: x +59% z_zemin +46% z_ust +50% cikma +0.43m y2 -2.35m",
+			"ev3_037: x +60% z_zemin +65% z_ust +60%",
+			"ev3_025: x +97% z_zemin +25% z_ust +24% y2 -2.27m"
+		],
+		"uye": [
+			"24/sira"
+		]
+	},
+	"8.0|3.4|10.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_160!8.0|3.4|10.0|sira|0.7|kiremit|-",
+			"ev3_129!8.0|3.4|10.0|sira|0.7|kiremit|-"
+		],
+		"ev": 60,
+		"model_var": 32,
+		"not": [
+			"ev3_094: x +25% cikma -0.56m y2 +0.44m",
+			"ev3_004: x -20% z_zemin +26% z_ust +24% y2 -2.43m",
+			"ev3_100: x +34% y2 -2.23m",
+			"ev3_112: x +32% y2 -2.38m",
+			"ev3_146: y2 -2.44m",
+			"ev3_166: y2 -2.07m"
+		],
+		"uye": [
+			"22/sira",
+			"23/sira"
+		]
+	},
+	"8.0|3.4|10.0|teras|0.0|teras|m": {
+		"aday": [
+			"ev3_130!8.0|3.4|10.0|teras|0.0|teras|m",
+			"ev3_161!8.0|3.4|10.0|teras|0.0|teras|m"
+		],
+		"ev": 77,
+		"model_var": 9,
+		"not": [
+			"ev3_095: x +31% z_zemin +34% z_ust +34% y1 +25%",
+			"ev3_085: x +32% z_zemin +71% z_ust +71%",
+			"ev3_141: z_zemin +69% z_ust +69%",
+			"ev3_049: x +60% z_zemin +53% z_ust +53% y1 +21%",
+			"ev3_060: x +65% z_zemin +33% z_ust +33%",
+			"ev3_039: x +66% z_zemin +121% z_ust +121%"
+		],
+		"uye": [
+			"22/teras",
+			"23/teras",
+			"24/teras"
+		]
+	},
+	"8.0|5.8|11.0|ambar|0.0|kiremit|-": {
+		"aday": [
+			"ev3_162!8.0|5.8|11.0|ambar|0.0|kiremit|-",
+			"ev3_142!8.0|5.8|11.0|ambar|0.0|kiremit|-"
+		],
+		"ev": 3,
+		"model_var": 7,
+		"not": [
+			"ev3_120: y1 +61%",
+			"ev3_131: z_zemin +61% z_ust +60% y1 +64%",
+			"ev3_151: y1 +57%",
+			"ev3_029: x +58% z_zemin +80% z_ust +79% y1 +61%",
+			"ev3_011: x +100% z_zemin +35% z_ust +34% y1 +63%"
+		],
+		"uye": [
+			"40/ambar",
+			"41/ambar",
+			"42/ambar"
+		]
+	},
+	"8.0|5.8|11.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_163!8.0|5.8|11.0|dukkan|0.7|kiremit|-",
+			"ev3_143!8.0|5.8|11.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 85,
+		"model_var": 23,
+		"not": [
+			"ev3_147: y2 -50%",
+			"ev3_097: x +32%",
+			"ev3_109: x +31% z_zemin +26% z_ust +24%",
+			"ev3_114: x +32% y2 -49%",
+			"ev3_118: x +33% z_zemin +49% z_ust +43% y2 -47%",
+			"ev3_169: z_zemin +42% z_ust +39% y2 -49%"
+		],
+		"uye": [
+			"40/dukkan",
+			"41/dukkan",
+			"42/dukkan"
+		]
+	},
+	"8.0|5.8|11.0|harap|0.7|kiremit|-": {
+		"aday": [
+			"ev3_164!8.0|5.8|11.0|harap|0.7|kiremit|-",
+			"ev3_144!8.0|5.8|11.0|harap|0.7|kiremit|-"
+		],
+		"ev": 4,
+		"model_var": 18,
+		"not": [
+			"ev3_098: x +35%",
+			"ev3_110: x +31% z_zemin +25% z_ust +22%",
+			"ev3_104: x +35% z_zemin +54% z_ust +49%",
+			"ev3_061: x +60%",
+			"ev3_065: x +50% z_zemin +65% z_ust +62%",
+			"ev3_069: x +67% z_zemin +20%"
+		],
+		"uye": [
+			"40/harap",
+			"41/harap",
+			"42/harap"
+		]
+	},
+	"8.0|5.8|11.0|latin|0.0|kiremit|-": {
+		"aday": [
+			"ev3_165!8.0|5.8|11.0|latin|0.0|kiremit|-",
+			"ev3_145!8.0|5.8|11.0|latin|0.0|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 12,
+		"not": [
+			"ev3_149: y1 -32%",
+			"ev3_099: x +31%",
+			"ev3_111: x +30% z_zemin +23%",
+			"ev3_116: x +32% y1 -32%",
+			"ev3_105: x +34% z_zemin +66% z_ust +67%",
+			"ev3_062: x +61%"
+		],
+		"uye": [
+			"40/latin",
+			"41/latin",
+			"42/latin"
+		]
+	},
+	"8.0|5.8|11.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_166!8.0|5.8|11.0|sira|0.7|kiremit|-",
+			"ev3_146!8.0|5.8|11.0|sira|0.7|kiremit|-"
+		],
+		"ev": 62,
+		"model_var": 32,
+		"not": [
+			"ev3_150: y2 -48%",
+			"ev3_100: x +34%",
+			"ev3_112: x +32% z_zemin +26% z_ust +25%",
+			"ev3_117: x +35% y2 -47%",
+			"ev3_004: x -20% z_zemin +38% z_ust +35%",
+			"ev3_119: x +29% z_zemin +34% z_ust +34% y2 -48%"
+		],
+		"uye": [
+			"40/sira",
+			"41/sira",
+			"42/sira"
+		]
+	},
+	"8.0|5.8|6.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_167!8.0|5.8|6.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 23,
+		"not": [
+			"ev3_169: z_zemin -22% z_ust -20% cati -69%",
+			"ev3_101: x +31%",
+			"ev3_103: x +32%",
+			"ev3_118: x +33% y2 -46%",
+			"ev3_109: x +31% z_zemin -31% z_ust -29%",
+			"ev3_097: x +32% z_zemin -38% z_ust -35%",
+			"ev3_143: z_zemin -39% z_ust -37%"
+		],
+		"uye": [
+			"3/dukkan"
+		]
+	},
+	"8.0|5.8|6.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_168!8.0|5.8|6.0|sira|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [
+			"ev3_004: x -20% z_zemin -25% z_ust -22%",
+			"ev3_170: z_zemin -29% z_ust -24% y2 -46%",
+			"ev3_102: x +33%",
+			"ev3_108: x +33%",
+			"ev3_119: x +29% z_zemin -27% z_ust -23% y2 -46%",
+			"ev3_112: x +32% z_zemin -31% z_ust -29%",
+			"ev3_100: x +34% z_zemin -41% z_ust -39%"
+		],
+		"uye": [
+			"3/sira"
+		]
+	},
+	"8.0|8.5|8.0|dukkan|0.7|kiremit|-": {
+		"aday": [
+			"ev3_169!8.0|8.5|8.0|dukkan|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 23,
+		"not": [
+			"ev3_114: x +32% z_zemin -23% z_ust -23%",
+			"ev3_118: x +33%",
+			"ev3_147: z_zemin -31% z_ust -29%",
+			"ev3_097: x +32% y2 +98%",
+			"ev3_101: x +31% z_zemin +41% z_ust +30% y2 +92%",
+			"ev3_103: x +32% z_zemin +23% y2 +87%",
+			"ev3_109: x +31% y2 +78%"
+		],
+		"uye": [
+			"5/dukkan"
+		]
+	},
+	"8.0|8.5|8.0|sira|0.7|kiremit|-": {
+		"aday": [
+			"ev3_170!8.0|8.5|8.0|sira|0.7|kiremit|-"
+		],
+		"ev": 0,
+		"model_var": 32,
+		"not": [
+			"ev3_117: x +35% z_zemin -26% z_ust -26%",
+			"ev3_119: x +29%",
+			"ev3_150: z_zemin -33% z_ust -29% cikma +0.40m",
+			"ev3_004: x -20% y2 +89%",
+			"ev3_100: x +34% z_zemin -21% z_ust -21% y2 +104%",
+			"ev3_102: x +33% z_zemin +25% z_ust +29% y2 +83%",
+			"ev3_108: x +33% y2 +86%"
+		],
+		"uye": [
+			"5/sira"
+		]
+	},
+	"doku|4.0|4.0|2.2|kulube|duz": {
+		"aday": [
+			"ev3_008!doku|4.0|4.0|2.2|kulube|duz"
+		],
+		"ev": 0,
+		"model_var": 2,
+		"not": [
+			"ev3_027: x -20% z_zemin -34%"
+		],
+		"uye": [
+			"-1/doku:4.0:4.0:2.2:0:kulube"
+		]
+	},
+	"doku|4.0|4.0|2.2|kulube|kiremit": {
+		"aday": [],
+		"ev": 0,
+		"model_var": 27,
+		"not": [
+			"ev3_009: z_zemin -20%",
+			"ev3_028: x -21% z_zemin -34%",
+			"ev3_075: x -35% z_zemin -35%",
+			"ev3_029: x -21% z_zemin -35% y1 -31%",
+			"ev3_131: x -42% z_zemin -41% y1 -30%",
+			"ev3_011: z_zemin -51% y1 -30%",
+			"ev3_058: x -22% z_zemin -55% y1 -28%",
+			"ev3_120: x -43% z_zemin -61% y1 -31%"
+		],
+		"uye": [
+			"-1/doku:4.0:4.0:2.2:1:kulube"
+		]
+	},
+	"doku|7.0|6.0|3.4|kulube|duz": {
+		"aday": [],
+		"ev": 0,
+		"model_var": 2,
+		"not": [
+			"ev3_027: x +40% y1 +54%",
+			"ev3_008: x +73% z_zemin +20% z_ust +20% y1 +52%"
+		],
+		"uye": [
+			"-1/doku:7.0:6.0:3.4:3:kulube"
+		]
+	},
+	"doku|7.0|6.0|3.4|kulube|kiremit": {
+		"aday": [
+			"ev3_131!doku|7.0|6.0|3.4|kulube|kiremit"
+		],
+		"ev": 0,
+		"model_var": 27,
+		"not": [
+			"ev3_029: x +38%",
+			"ev3_058: x +36% z_zemin -33% z_ust -33%",
+			"ev3_120: z_zemin -41% z_ust -41%",
+			"ev3_151: z_zemin -39% z_ust -39%",
+			"ev3_062: x +40% z_zemin -34% z_ust -34% y1 -44%",
+			"ev3_063: x +42% z_zemin -41% z_ust -41% y1 -42%",
+			"ev3_066: x +42% y1 -45%"
+		],
+		"uye": [
+			"-1/doku:7.0:6.0:3.4:1:kulube"
+		]
+	},
+	"doku|7.0|6.0|3.4|teras|teras": {
+		"aday": [
+			"ev3_141!doku|7.0|6.0|3.4|teras|teras",
+			"ev3_085!doku|7.0|6.0|3.4|teras|teras"
+		],
+		"ev": 0,
+		"model_var": 9,
+		"not": [
+			"ev3_095: y1 +25%",
+			"ev3_039: x +45% z_zemin +33% z_ust +33%",
+			"ev3_049: x +40% y1 +21%",
+			"ev3_060: x +45%",
+			"ev3_130: z_zemin -30% z_ust -30%",
+			"ev3_161: z_zemin -30% z_ust -30%"
+		],
+		"uye": [
+			"-1/doku:7.0:6.0:3.4:0:teras"
+		]
+	}
+}

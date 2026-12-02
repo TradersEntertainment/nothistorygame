@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://7xs4uvxpipmx"
+path="res://.godot/imported/ev3_139_Color_4d1f63e4-7672-4d62-9d1f-1f9feef98c47.jpg-1720d4dcc58eeb15e63f6cb6ffde6c2c.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "bc6787da53f95e610c826043b756373b"
+}
+
+[deps]
+
+source_file="res://assets/models/g/ev3/ev3_139_Color_4d1f63e4-7672-4d62-9d1f-1f9feef98c47.jpg"
+dest_files=["res://.godot/imported/ev3_139_Color_4d1f63e4-7672-4d62-9d1f-1f9feef98c47.jpg-1720d4dcc58eeb15e63f6cb6ffde6c2c.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0

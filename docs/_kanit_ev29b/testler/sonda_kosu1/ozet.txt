@@ -1,0 +1,1 @@
+EV29BSONDA_OZET ornek=717 gecen=717 oran=1.000 eski_tanim_gecen=452 vtip=368 ev=8324 ev_gecen=7897 tutmayan={}

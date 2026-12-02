@@ -234,7 +234,9 @@ static func model_olc(ad: String) -> Dictionary:
 	r["zb"] = sec.call(2, -1.0, 0.4, H - 0.3, L * 0.45, -INF, INF, false)[0]
 	var zb := float(r["zb"]) if not is_nan(float(r["zb"])) else -D * 0.5
 	var zf := float(r["zf0"]) if not is_nan(float(r["zf0"])) else D * 0.5
-	r["xr"] = sec.call(0, 1.0, 0.4, H - 0.3, INF, zb + 0.3, zf - 0.3, false)[0]
+	# dış merdivenli modelde sağ yan: merdiven ve korkuluk bandı (+x dış 0,8 m) dışlanır
+	var xm_sag := (hi.x - 0.8) if bool(k["merdiven"]) else INF
+	r["xr"] = sec.call(0, 1.0, 0.4, H - 0.3, xm_sag, zb + 0.3, zf - 0.3, false)[0]
 	r["xl"] = sec.call(0, -1.0, 0.4, H - 0.3, INF, zb + 0.3, zf - 0.3, false)[0]
 	# kat çizgisi: çıkmanın altı (aşağı bakan, cephenin önünde)
 	r["gfm"] = NAN
