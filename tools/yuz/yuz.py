@@ -977,8 +977,7 @@ def yaz_glb(m, Y, cikti):
             W[i] = [v / tw for _, v in sr] + [0.0] * (4 - len(sr))
     C = np.ones((len(P), 4))
     C[nV:] = np.array(Y["ek_C"])
-    # Sarım (ön yüz CCW): ek üçgenler GÖRÜNDÜKLERİ hâlde (kapak kapalı, cep açık) bakana (+X) dönük olmalı. Arka yüzü
-    # gören Godot (cull kapalı) normali çevirir → ışık arkadan, kapak ve ağız içi kapkara görünürdü.
+    # Sarım ve normal: ek üçgenler GÖRÜNDÜKLERİ hâlde (kapak kapalı, cep açık) bakana ARKA yüz, köşe normali içe (sarim.py).
     ek_tri = np.array(Y["ek_tri"], np.int64).copy()
     G_ = np.array(P, float).copy()
     for e, (tur, x) in enumerate(Y["ek_JW"]):
@@ -994,8 +993,11 @@ def yaz_glb(m, Y, cikti):
         elif tur == "kopya" and et in (ETIKET["perde_kenar"], ETIKET["perde_derin"]) and x not in Y["ust_kay"]:
             G_[i] = P[i] - np.array([0, 0.3 * Y["ipd"], 0])
     nr = np.cross(G_[ek_tri[:, 1]] - G_[ek_tri[:, 0]], G_[ek_tri[:, 2]] - G_[ek_tri[:, 0]])
-    ters = nr[:, 0] < 0
+    ters = nr[:, 0] > 0          # görünür hâlde ARKA yüz + içe normal (gerekçe: sarim.py)
     ek_tri[ters] = ek_tri[ters][:, [0, 2, 1]]
+    Nn = Nn.copy()
+    dis_ = Nn[nV:, 0] > 0
+    Nn[nV:][dis_] = -Nn[nV:][dis_]
     I = np.concatenate([Y["I"], ek_tri]).reshape(-1)
     from glb import ekle
     at = pr["attributes"]
@@ -1187,6 +1189,12 @@ def isle(ad, kuru=False, kare=True):
                         if et == ETIKET["dis"]:
                             dis_suclu = True       # diş bandı bütün olarak kısalır/daralır (köşe köşe değil: biçim bozulmaz)
                             continue
+                        if et == ETIKET["perde_kenar"]:
+                            # kenar köşesi kaynağından en çok 0,06 ipd uzaklaşır (YUZTEST perde kayması ≤ 0,08 ipd)
+                            kay_ = Y["ek_JW"][e][1]
+                            kp_ = m["P"][kay_] if kay_ < len(m["P"]) else Y["ek_P"][kay_ - len(m["P"])]
+                            if np.linalg.norm(p - kp_) > 0.06 * Y["ipd"]:
+                                continue
                         p[0] -= 0.02 * Y["ipd"]
                         if et in (ETIKET["perde_kenar"], ETIKET["perde_derin"]):
                             # dudağın içine: üst sıra yukarı, alt sıra aşağı (sıra kimliği: kaynak üst mü alt mı)

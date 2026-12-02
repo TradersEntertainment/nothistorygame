@@ -19,3 +19,7 @@
 9 g0 rc=0 AUTOTEST PASS err=0 gyok=0
 26 g0 rc=0 AUTOTEST PASS err=0 gyok=0
 BITTI
+1 g1 rc=0 AUTOTEST PASS err=0 gyok=0 (son sarım/normal değişikliğinden sonra)
+13 g1 rc=0 AUTOTEST PASS err=0 gyok=0 (son sarım/normal değişikliğinden sonra)
+31o g1 rc=0 AUTOTEST PASS err=0 gyok=0 (son sarım/normal değişikliğinden sonra)
+26 g1 rc=0 AUTOTEST PASS err=0 gyok=0 (son sarım/normal değişikliğinden sonra)

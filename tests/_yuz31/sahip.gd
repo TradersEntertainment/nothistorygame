@@ -1,9 +1,9 @@
 extends "res://tests/_yuz31/konusma.gd"
 ## G31b sahibe 10 kare (DÜZELTME: G31'in sahip_01..10'unun aynısı, yeni hâliyle). Oyun içi (pencereli xvfb), gerçek replik
 ## sesi, 1600×900 tam boy: her konuşma karesi 6 tam boy oyun görüntüsü (3×2 ızgara, küçültmesiz). Giustiniani/Tolga/Niko
-## eşlemeyle (YENISI) giustiniani2/tolga2/niko2 giyer; karede model adı yazılır (DÜZELTME 14).
-## Kullanım: xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --resolution 1600x900 res://tests/_yuz31/sahip.tscn --
-##   --cikti=/mutlak/yol [--sira=01,02,...]
+## eşlemeyle (YENISI) giustiniani2/tolga2/niko2 giyer; model adı SAHIP satırında (kare etiketi kanıt montajında, DÜZELTME 14).
+## Kullanım: GDERI_GECE0=1 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --resolution 1600x900 res://tests/_yuz31/sahip.tscn --
+##   --cikti=/mutlak/yol [--sira=01,02,...]   (gündüz: GDERI_GECE0=1 — portre kartının penceresi gece sanılmasın; gece karesi: --gece)
 
 const BOY := Vector2i(1600, 900)
 ## [no, ad, konuşan, replik, kişi]
@@ -36,7 +36,8 @@ func _ready() -> void:
 	e.background_color = Color(0.32, 0.36, 0.42) if not gece else Color(0.04, 0.05, 0.09)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.8, 0.8, 0.82)
-	e.ambient_light_energy = 0.7 if not gece else 0.15
+	# gündüz: ortam ≥ 0,9 (GDeri gece dolgusu açılmasın — g_deri.gd _gece); gece: karanlık sahne, dolgu açık
+	e.ambient_light_energy = 0.95 if not gece else 0.15
 	env.environment = e
 	add_child(env)
 	var isik := DirectionalLight3D.new()

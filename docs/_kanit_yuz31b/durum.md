@@ -1,4 +1,4 @@
-# G31b durum: SÜRÜYOR
+# G31b durum: BİTTİ
 
 Taban `wip/yuz31b-taban` 546d86a5a; dal `wip/yuz31b`. Görev: `docs/_ajan/gorev/G31b_yuz.md`.
 
@@ -66,7 +66,7 @@ Ağız içi + açıklık + YUZTASMA. (A ve B aynı araç koşusunda; kadro 156 m
   galata_noter, hikmet, hikmet_genc, nihat, saniye, venedik_terzi): kapak geometrisi yok, kırpma kapalı → camda kare yok.
 - **`kapak_denetim.py`**: örtü ≥ %70 (G31 ölçütü; kapak üçgenleri artık dosyada işaretli), kavis (orta sıra göz yüzeyinden
   ≥ 0,03 ipd önde), renk ΔE ≤ 10, taşma 0. `test/kapak.txt`.
-- Sonuç: **113 model kırpma açık** (G31: 120, daha gevşek ölçütle), 23 ret (örtü/kavis: miğfer/derin göz çukuru/boyalı
+- Sonuç (Faz B sonu): **113 model kırpma açık** (Faz D sonu: 112) (G31: 120, daha gevşek ölçütle), 23 ret (örtü/kavis: miğfer/derin göz çukuru/boyalı
   gölgede dinlenme konumu derinin önüne düşüyor), 6 modelde taşma nedeniyle kapak yok (diyojen, ece, s1977_kadin, tuccar,
   novo_madenci, arkeolog_3024), 12 gözlüklü. G31'de reddedilen 27'nin dökümü `rapor.md`.
 - Önce | sonra kırpma (açık | yarı | kapalı; 0°, 45°): `kare/once_sonra/<ad>_kirp.jpg`; hikmet: camda kare yok.
@@ -88,3 +88,23 @@ Ağız içi + açıklık + YUZTASMA. (A ve B aynı araç koşusunda; kadro 156 m
   montaj), `kare/ifade/hepsi/hepsi_00..12.jpg` (154 model). Konuşma dizileri `kare/konusma/` (gerçek ses; kapanış 0,000).
 - `model_iste.md`: başta Tolga'nın üç kılığı (fessiz, kaftan, pijama — `YENISI` yalnız fesli tolga'yı çevirir), sonra G31
   listesinin kalan 24'ü.
+
+## Faz D: TAMAM
+- **Motor içi karede bulunan iki kusur düzeltildi**:
+  1. Ağız KAPALI ifadede (`uzgun` özellikle) köşeler oynarken cep/diş deriden sızıyordu → YUZTASMA'ya kapalı ağızlı
+     `gulumse`/`uzgun`/`alay` pozları eklendi; sızan 77 model araçtan yeniden geçti (karaca_bey 111 → 1, urban 71 → 1,
+     imparator 55 → 0). Perde kenar köşesinin kaynağından uzaklaşmasına 0,06 ipd sınırı (YUZTEST perde kayması).
+  2. Gündüz (kontur açık) gizli kapak/cebin arka yüzleri konturla derinin önüne siyah leke olarak taşıyordu → ek üçgenler
+     görünür hâlde arka yüz + içe normal (`sarim.py`, `yaz_glb`): Godot arka yüzde normali çevirir (ışık doğru), kontur içe şişer.
+- **sahip_01..10** (`kare/`): G31'in 10 karesinin aynısı, oyun içi xvfb, gerçek replik sesi, 1600×900 tam boy (konuşma
+  kareleri 6 tam kare 3×2; model adı karede): 01 hikmet, 02 fatih, 03 **giustiniani2**, 04 **tolga2**, 05 kızgın giustiniani2,
+  06 mutlu fatih, 07 üzgün imparator, 08 göz kırpma (**giustiniani2**: fatih'in kapağı Faz D'de örtü ölçütünü geçmiyor,
+  kırpması kapalı), 09 tolga2 ifadeler, 10 giustiniani2 ifadeler (motor içi, önden + 3/4). Gece: `kare/sahip_gece/`
+  (GECE_DOLGU açık). Danışman gözüyle: düz siyah delik yok (ağız içi koyu kırmızı, dişli), silüet dışına taşma yok, kapak
+  dokulu ve kirpik çizgili (yama değil; derin göz çukurlu modelde koyu — rapor).
+- **Testler**: PARSECHECK PASS; **YUZTEST PASS hata=0 model=156 yuzlu=154**; bölümler GDERI=1 (0, 1, 3, 5, 9, 12, 13, 14,
+  17, 20, 21, 24, 26, 31o, 44b) ve GDERI=0 (1, 3, 9, 13, 26) **hepsi PASS**; hızlı paket (QUICK=1, 4 parça) 118 koşu PASS,
+  tek hata STREETCHECK paralel yükte, tek başına PASS. **YUZTASMA_TOPLAM FAIL** (108 model 0, 40 model 1–6 px, 6 büyük) —
+  ölçüt tutmadı, rapor "hâlâ kötü".
+- **Başarım**: 26'da yüz güncellemesi 0,32 ms/kare (G31 0,37), çizim çağrısı değişmez.
+- Rapor: `rapor.md`.

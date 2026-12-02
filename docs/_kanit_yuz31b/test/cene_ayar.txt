@@ -71,7 +71,7 @@ CENE hikmet aci=0.2023 cene=1.45% dudak/genislik=0.40 dar=False
 CENE hikmet_genc aci=0.2134 cene=1.22% dudak/genislik=0.45 dar=True
 CENE huseyin aci=0.2887 cene=1.42% dudak/genislik=0.45 dar=True
 CENE imparator aci=0.1863 cene=0.88% dudak/genislik=0.45 dar=True
-CENE isidoros aci=0.1330 cene=0.90% dudak/genislik=0.45 dar=True
+CENE isidoros aci=0.1383 cene=0.93% dudak/genislik=0.45 dar=True
 CENE ismail_hamza aci=0.2941 cene=1.45% dudak/genislik=0.32 dar=False
 CENE kadri aci=0.2242 cene=1.06% dudak/genislik=0.45 dar=True
 CENE kanuni aci=0.2815 cene=1.16% dudak/genislik=0.45 dar=True

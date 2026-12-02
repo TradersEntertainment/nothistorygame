@@ -19,7 +19,7 @@ const M := {
 	"biz_cocuk": {"ipd": 0.05900, "kapak": [0.0, 0.0], "boyali": "", "genlik": 0.70, "cene": 0.1793, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 126},
 	"biz_erkek": {"ipd": 0.03448, "kapak": [0.0, 0.0], "boyali": "", "genlik": 0.70, "cene": 0.2819, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 112},
 	"biz_erkek2": {"ipd": 0.03441, "kapak": [0.3982, 0.3982], "boyali": "", "genlik": 0.70, "cene": 0.1937, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 124},
-	"biz_erkek3": {"ipd": 0.03780, "kapak": [0.3978, 0.3978], "boyali": "", "genlik": 0.70, "cene": 0.3335, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 122},
+	"biz_erkek3": {"ipd": 0.03780, "kapak": [0.0, 0.0], "boyali": "", "genlik": 0.70, "cene": 0.3335, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 122},
 	"biz_erkek4": {"ipd": 0.03249, "kapak": [0.4006, 0.4006], "boyali": "", "genlik": 0.70, "cene": 0.1510, "dogrulandi": false, "acik": 0.889, "dar": true, "ucgen_ek": 124},
 	"biz_kadin": {"ipd": 0.04811, "kapak": [0.3994, 0.3994], "boyali": "", "genlik": 1.00, "cene": 0.2308, "dogrulandi": true, "acik": 1.284, "dar": true, "ucgen_ek": 122},
 	"biz_kadin2": {"ipd": 0.03537, "kapak": [0.3994, 0.3994], "boyali": "", "genlik": 0.70, "cene": 0.3211, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 124},

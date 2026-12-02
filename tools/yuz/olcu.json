@@ -98,12 +98,12 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   4,
+   176,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 1,
+   "duzeltme": 5,
    "kapak_kapali": true,
    "perde": 0
   },
@@ -218,23 +218,23 @@
   "kapak_bilgi": [
    {
     "dE": 2.3,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
     "dE": 2.1,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   -0.028,
-   -0.01
+   -0.018,
+   -0.012
   ],
   "kapak_ok": false,
   "kapak_ortu": [
-   0.37,
-   0.32
+   0.42,
+   0.3
   ],
   "kapak_red": "örtü,kavis",
   "kaynak": "78f99aa5a",
@@ -243,14 +243,14 @@
   "neden": "",
   "oto": false,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 128,
@@ -282,12 +282,12 @@
   "kapak_bilgi": [
    {
     "dE": 1.4,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
     "dE": 1.4,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
@@ -297,7 +297,7 @@
   ],
   "kapak_ok": false,
   "kapak_ortu": [
-   0.55,
+   0.6,
    0.64
   ],
   "kapak_red": "örtü",
@@ -345,24 +345,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.4,
-    "orta_on": 0.035,
+    "dE": 1.6,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 1.9,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.033,
-   0.034
+   0.043,
+   0.044
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.83,
-   0.9
+   0.86,
+   0.88
   ],
   "kapak_red": "",
   "kaynak": "a1b2ef877",
@@ -371,7 +371,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -426,24 +426,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
+    "dE": 1.2,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 6.1,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.036
+   0.046,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.85
+   0.94,
+   0.95
   ],
   "kapak_red": "",
   "kaynak": "a1b2ef877",
@@ -459,7 +459,7 @@
   "tasma_ayar": {
    "duzeltme": 4,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 128,
@@ -555,24 +555,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 7.8,
-    "orta_on": 0.035,
+    "dE": 1.6,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 5.6,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.037
+   0.045,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.91
+   0.94,
+   0.93
   ],
   "kapak_red": "",
   "kaynak": "d56a2754f",
@@ -581,7 +581,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -725,12 +725,12 @@
   "kapak_bilgi": [
    {
     "dE": 2.0,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
     "dE": 0.5,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
@@ -814,14 +814,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 2,
+   "duzeltme": 1,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 126,
@@ -853,12 +853,12 @@
   "kapak_bilgi": [
    {
     "dE": 1.5,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
     "dE": 2.1,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
@@ -885,7 +885,7 @@
   "tasma_ayar": {
    "duzeltme": 5,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 3
   },
   "tavan": false,
   "ucgen_ek": 112,
@@ -981,39 +981,39 @@
   "kapak_bilgi": [
    {
     "dE": 1.5,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
     "dE": 1.3,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
    0.075,
-   0.039
+   0.049
   ],
-  "kapak_ok": true,
+  "kapak_ok": false,
   "kapak_ortu": [
-   0.71,
-   0.85
+   0.69,
+   0.89
   ],
-  "kapak_red": "",
+  "kapak_red": "örtü",
   "kaynak": "ea5662073",
   "kose_ek": 107,
   "koyu": 51.4,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   2,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 2,
+   "duzeltme": 1,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 122,
@@ -1044,23 +1044,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 7.7,
-    "orta_on": 0.035,
+    "dE": 0.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 4.3,
-    "orta_on": 0.035,
+    "dE": 1.2,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.036
+   0.046,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.91,
+   0.9,
    0.99
   ],
   "kapak_red": "",
@@ -1075,9 +1075,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 2,
+   "duzeltme": 6,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 124,
@@ -1150,18 +1150,18 @@
   "kapak_bilgi": [
    {
     "dE": 2.3,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
     "dE": 1.4,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.035
+   0.046,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
@@ -1180,7 +1180,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 4,
+   "duzeltme": 7,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -1213,24 +1213,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 1.7,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.7,
-    "orta_on": 0.035,
+    "dE": 0.3,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.037
+   0.044,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.76,
-   0.8
+   0.79,
+   0.84
   ],
   "kapak_red": "",
   "kaynak": "ea5662073",
@@ -1239,14 +1239,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 4,
+   "duzeltme": 1,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 124,
@@ -1469,19 +1469,19 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
+    "dE": 1.7,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 2.0,
-    "orta_on": 0.035,
+    "dE": 0.8,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.035
+   0.044,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
@@ -1702,23 +1702,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 0.6,
-    "orta_on": 0.035,
+    "dE": 1.8,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 4.2,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.035
+   0.045,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.89,
+   0.9,
    0.89
   ],
   "kapak_red": "",
@@ -1735,7 +1735,7 @@
   "tasma_ayar": {
    "duzeltme": 4,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 3
   },
   "tavan": false,
   "ucgen_ek": 126,
@@ -1766,24 +1766,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 4.0,
-    "orta_on": 0.035,
+    "dE": 1.0,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 5.4,
-    "orta_on": 0.035,
+    "dE": 1.3,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.056
+   0.045,
+   0.094
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.76
+   0.95,
+   0.71
   ],
   "kapak_red": "",
   "kaynak": "d56a2754f",
@@ -1792,7 +1792,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -1973,7 +1973,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -2089,7 +2089,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -2206,7 +2206,7 @@
   "neden": "",
   "oto": false,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -2258,7 +2258,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -2482,24 +2482,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
+    "dE": 3.1,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 3.2,
-    "orta_on": 0.035,
+    "dE": 2.6,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.036
+   0.045,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.94,
-   0.85
+   0.86
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -2546,24 +2546,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.1,
-    "orta_on": 0.035,
+    "dE": 0.6,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.1,
-    "orta_on": 0.035,
+    "dE": 0.9,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.033,
-   0.036
+   0.043,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.79,
-   0.77
+   0.8,
+   0.8
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -2577,7 +2577,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 10,
+   "duzeltme": 9,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -2971,24 +2971,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 4.3,
-    "orta_on": 0.035,
+    "dE": 1.8,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 7.5,
-    "orta_on": 0.035,
+    "dE": 3.0,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.036
+   0.046,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.98,
-   0.98
+   0.96,
+   0.97
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -3002,7 +3002,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 7,
+   "duzeltme": 8,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -3048,12 +3048,12 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
-   0,
+   2,
+   2,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 1,
    "kapak_kapali": true,
    "perde": 0
   },
@@ -3117,7 +3117,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 8,
+   "duzeltme": 11,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -3205,7 +3205,7 @@
   "neden": "",
   "oto": false,
   "tasma_arac": [
-   0,
+   1,
    87,
    0
   ],
@@ -3325,23 +3325,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 1.9,
-    "orta_on": 0.035,
+    "dE": 2.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.6,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.035
+   0.046,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.99,
+   0.98,
    0.95
   ],
   "kapak_red": "",
@@ -3583,24 +3583,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.3,
-    "orta_on": 0.035,
+    "dE": 0.8,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
     "dE": 2.3,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.035
+   0.045,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.89,
-   0.88
+   0.89
   ],
   "kapak_red": "",
   "kaynak": "a1b2ef877",
@@ -3609,12 +3609,12 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   25,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 10,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -3881,24 +3881,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 5.1,
-    "orta_on": 0.035,
+    "dE": 0.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.0,
-    "orta_on": 0.035,
+    "dE": 1.7,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.037
+   0.045,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.92,
-   0.92
+   0.95
   ],
   "kapak_red": "",
   "kaynak": "d56a2754f",
@@ -3945,19 +3945,19 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 7.2,
-    "orta_on": 0.035,
+    "dE": 1.8,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 2.3,
-    "orta_on": 0.035,
+    "dE": 1.8,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.037
+   0.046,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
@@ -3976,9 +3976,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 5,
+   "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 120,
@@ -4040,12 +4040,12 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 4,
+   "duzeltme": 7,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -4432,24 +4432,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 3.0,
-    "orta_on": 0.035,
-    "tek_ton": "bant UV adası bölünük"
+    "dE": 1.6,
+    "orta_on": 0.045,
+    "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 1.3,
-    "orta_on": 0.035,
+    "dE": 1.7,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.036
+   0.044,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.92,
-   0.92
+   0.94,
+   0.93
   ],
   "kapak_red": "",
   "kaynak": "a1b2ef877",
@@ -4463,9 +4463,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 9,
+   "duzeltme": 8,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 112,
@@ -4497,12 +4497,12 @@
   "kapak_bilgi": [
    {
     "dE": 0.9,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
     "dE": 0.9,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
@@ -4513,7 +4513,7 @@
   "kapak_ok": true,
   "kapak_ortu": [
    0.8,
-   0.78
+   0.77
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -4527,9 +4527,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 3,
+   "duzeltme": 7,
    "kapak_kapali": false,
-   "perde": 2
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 122,
@@ -4730,24 +4730,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.6,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 1.0,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.033,
-   0.036
+   0.043,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.85,
-   0.9
+   0.93
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -4756,14 +4756,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 3,
+   "duzeltme": 0,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 114,
@@ -4796,24 +4796,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.2,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.7,
-    "orta_on": 0.035,
+    "dE": 2.3,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.037
+   0.045,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.9,
-   0.83
+   0.82
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -5003,24 +5003,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 1.0,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.2,
-    "orta_on": 0.035,
+    "dE": 1.2,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
    0.132,
-   0.044
+   0.064
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.74,
-   0.76
+   0.77
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -5104,23 +5104,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 0.6,
-    "orta_on": 0.035,
+    "dE": 0.4,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 5.3,
-    "orta_on": 0.035,
+    "dE": 0.5,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.035
+   0.044,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.95,
+   0.94,
    0.96
   ],
   "kapak_red": "",
@@ -5135,7 +5135,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 8,
+   "duzeltme": 10,
    "kapak_kapali": false,
    "perde": 1
   },
@@ -5210,14 +5210,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 3,
+   "duzeltme": 4,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 128,
@@ -5314,24 +5314,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 6.1,
-    "orta_on": 0.035,
+    "dE": 0.7,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 4.2,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.037,
-   0.033
+   0.047,
+   0.043
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.94,
-   0.9
+   0.93,
+   0.93
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -5345,7 +5345,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 1,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -5486,24 +5486,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.0,
-    "orta_on": 0.035,
+    "dE": 1.2,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 2.7,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.032,
-   0.036
+   0.042,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.97,
-   0.97
+   0.96,
+   0.96
   ],
   "kapak_red": "",
   "kaynak": "a1b2ef877",
@@ -5519,7 +5519,7 @@
   "tasma_ayar": {
    "duzeltme": 2,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 112,
@@ -5784,23 +5784,23 @@
   "kapak_bilgi": [
    {
     "dE": 1.1,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
     "dE": 1.2,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   -0.065,
-   0.039
+   -0.047,
+   0.049
   ],
   "kapak_ok": false,
   "kapak_ortu": [
-   0.05,
-   0.87
+   0.02,
+   0.89
   ],
   "kapak_red": "örtü,kavis",
   "kaynak": "9697ba51d",
@@ -5814,9 +5814,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 6,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 110,
@@ -5912,23 +5912,23 @@
   "kapak_bilgi": [
    {
     "dE": 0.9,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
     "dE": 1.9,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.035
+   0.045,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.96,
-   0.97
+   0.98
   ],
   "kapak_red": "",
   "kaynak": "d56a2754f",
@@ -5942,7 +5942,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 9,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -6039,24 +6039,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 1.7,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 3.8,
-    "orta_on": 0.035,
-    "tek_ton": ""
+    "dE": 1.0,
+    "orta_on": 0.045,
+    "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.039,
-   0.037
+   0.049,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.89,
-   0.85
+   0.88,
+   0.86
   ],
   "kapak_red": "",
   "kaynak": "d56a2754f",
@@ -6070,7 +6070,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 1,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -6103,23 +6103,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 7.3,
-    "orta_on": 0.035,
+    "dE": 2.3,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.9,
-    "orta_on": 0.035,
+    "dE": 0.9,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.036
+   0.046,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.96,
+   0.93,
    0.96
   ],
   "kapak_red": "",
@@ -6134,9 +6134,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 6,
+   "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 3
   },
   "tavan": false,
   "ucgen_ek": 116,
@@ -6167,23 +6167,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 7.8,
-    "orta_on": 0.035,
+    "dE": 2.0,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.4,
-    "orta_on": 0.035,
+    "dE": 0.9,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.035
+   0.045,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.98,
+   0.97,
    0.95
   ],
   "kapak_red": "",
@@ -6193,7 +6193,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -6338,23 +6338,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 6.7,
-    "orta_on": 0.035,
+    "dE": 1.3,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 5.6,
-    "orta_on": 0.035,
+    "dE": 0.8,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.036
+   0.044,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.88,
+   0.92,
    0.89
   ],
   "kapak_red": "",
@@ -6369,7 +6369,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 3,
+   "duzeltme": 8,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -6723,24 +6723,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 3.5,
-    "orta_on": 0.035,
+    "dE": 1.6,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 3.7,
-    "orta_on": 0.035,
-    "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
+    "dE": 4.1,
+    "orta_on": 0.045,
+    "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.037,
-   0.035
+   0.047,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.91,
-   0.87
+   0.9
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -6754,9 +6754,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 8,
+   "duzeltme": 11,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 122,
@@ -6933,24 +6933,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 8.5,
-    "orta_on": 0.035,
-    "tek_ton": ""
+    "dE": 3.3,
+    "orta_on": 0.045,
+    "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.9,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.059,
+   0.069,
    0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.75,
-   0.76
+   0.76,
+   0.87
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -6964,9 +6964,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 9,
+   "duzeltme": 8,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 124,
@@ -7128,23 +7128,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 1.9,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
-    "dE": 2.6,
-    "orta_on": 0.035,
+    "dE": 1.0,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.039
+   0.044,
+   0.049
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.92,
+   0.94,
    0.89
   ],
   "kapak_red": "",
@@ -7159,7 +7159,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 7,
+   "duzeltme": 8,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -7233,7 +7233,7 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 0.8,
+    "dE": 1.2,
     "orta_on": 0.045,
     "tek_ton": ""
    },
@@ -7244,13 +7244,13 @@
    }
   ],
   "kapak_kavis": [
-   0.034,
+   -0.002,
    -0.002
   ],
   "kapak_ok": false,
   "kapak_ortu": [
-   0.57,
-   0.48
+   0.44,
+   0.5
   ],
   "kapak_red": "örtü,kavis",
   "kaynak": "5ed3bffc2",
@@ -7266,7 +7266,7 @@
   "tasma_ayar": {
    "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 114,
@@ -7299,24 +7299,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 6.6,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.1,
-    "orta_on": 0.035,
+    "dE": 1.3,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.033,
-   0.035
+   0.043,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.92
+   0.94,
+   0.93
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -7325,14 +7325,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 6,
+   "duzeltme": 4,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 112,
@@ -7376,14 +7376,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
-   14,
+   2,
+   3,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 3,
+   "duzeltme": 5,
    "kapak_kapali": true,
-   "perde": 0
+   "perde": 3
   },
   "tavan": false,
   "ucgen_ek": 44,
@@ -7606,24 +7606,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 8.4,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.8,
-    "orta_on": 0.035,
+    "dE": 2.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.033,
-   0.039
+   0.043,
+   0.049
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.93,
-   0.92
+   0.94
   ],
   "kapak_red": "",
   "kaynak": "a1b2ef877",
@@ -7637,7 +7637,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 4,
+   "duzeltme": 5,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -7734,24 +7734,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 4.0,
-    "orta_on": 0.035,
+    "dE": 0.3,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 6.1,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.038,
-   0.038
+   0.048,
+   0.048
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.95,
-   0.99
+   0.93,
+   0.97
   ],
   "kapak_red": "",
   "kaynak": "9697ba51d",
@@ -7760,7 +7760,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   2,
    0,
    0
   ],
@@ -8008,24 +8008,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 3.4,
-    "orta_on": 0.035,
+    "dE": 1.6,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
-    "tek_ton": "bant UV adası bölünük"
+    "dE": 1.1,
+    "orta_on": 0.045,
+    "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.035
+   0.045,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.91,
-   0.97
+   0.9,
+   0.98
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -8034,7 +8034,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   2,
    0,
    0
   ],
@@ -8074,12 +8074,12 @@
   "kapak_bilgi": [
    {
     "dE": 1.6,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
     "dE": 2.0,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
@@ -8099,7 +8099,7 @@
   "neden": "",
   "oto": false,
   "tasma_arac": [
-   0,
+   35,
    0,
    0
   ],
@@ -8275,23 +8275,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 5.9,
-    "orta_on": 0.035,
+    "dE": 0.6,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.3,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.034
+   0.045,
+   0.044
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.92,
+   0.91,
    0.97
   ],
   "kapak_red": "",
@@ -8662,7 +8662,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -8700,24 +8700,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.7,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 3.0,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.036
+   0.046,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
    0.94,
-   0.99
+   0.98
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -8726,14 +8726,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 2,
+   "duzeltme": 1,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 1
   },
   "tavan": false,
   "ucgen_ek": 122,
@@ -8973,24 +8973,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 3.6,
-    "orta_on": 0.035,
+    "dE": 1.0,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 2.7,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.037
+   0.045,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.95,
-   0.95
+   0.94,
+   0.94
   ],
   "kapak_red": "",
   "kaynak": "9697ba51d",
@@ -9037,24 +9037,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.2,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.4,
-    "orta_on": 0.035,
+    "dE": 0.4,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.038
+   0.044,
+   0.048
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.9,
-   0.86
+   0.92,
+   0.89
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -9063,7 +9063,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   3,
    0,
    0
   ],
@@ -9102,12 +9102,12 @@
   "kapak_bilgi": [
    {
     "dE": 1.0,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    },
    {
     "dE": 0.5,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
@@ -9127,7 +9127,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -9165,24 +9165,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.6,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.4,
-    "orta_on": 0.035,
+    "dE": 2.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.06
+   0.045,
+   0.05
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.96,
-   0.75
+   0.95,
+   0.77
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -9191,14 +9191,14 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   4,
    0,
    0
   ],
   "tasma_ayar": {
    "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 124,
@@ -9230,12 +9230,12 @@
   "kapak_bilgi": [
    {
     "dE": 0.9,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
     "dE": 1.7,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
@@ -9260,7 +9260,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 1,
+   "duzeltme": 5,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -9374,24 +9374,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 6.6,
-    "orta_on": 0.035,
+    "dE": 3.1,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.0,
-    "orta_on": 0.035,
+    "dE": 0.1,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.04
+   0.046,
+   0.05
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.87
+   0.92,
+   0.9
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -9647,24 +9647,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.7,
-    "orta_on": 0.035,
+    "dE": 1.2,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 9.9,
-    "orta_on": 0.035,
+    "dE": 2.8,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.038,
-   0.037
+   0.048,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.9
+   0.94,
+   0.92
   ],
   "kapak_red": "",
   "kaynak": "5ed3bffc2",
@@ -9678,9 +9678,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 7,
+   "duzeltme": 3,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 124,
@@ -9712,23 +9712,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.4,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.2,
-    "orta_on": 0.035,
+    "dE": 2.8,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.036
+   0.046,
+   0.046
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.94,
+   0.95,
    0.95
   ],
   "kapak_red": "",
@@ -9743,9 +9743,9 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 5,
+   "duzeltme": 7,
    "kapak_kapali": false,
-   "perde": 0
+   "perde": 2
   },
   "tavan": false,
   "ucgen_ek": 120,
@@ -9777,23 +9777,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 4.0,
-    "orta_on": 0.035,
+    "dE": 1.1,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 2.2,
-    "orta_on": 0.035,
+    "dE": 1.9,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.037,
-   0.035
+   0.047,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.99,
+   0.98,
    0.98
   ],
   "kapak_red": "",
@@ -9906,23 +9906,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.3,
-    "orta_on": 0.035,
+    "dE": 0.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
+    "dE": 1.2,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.036,
-   0.038
+   0.046,
+   0.048
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.78,
+   0.79,
    0.92
   ],
   "kapak_red": "",
@@ -9937,7 +9937,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 6,
+   "duzeltme": 11,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -10022,19 +10022,19 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 4.7,
-    "orta_on": 0.035,
+    "dE": 1.3,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 2.7,
-    "orta_on": 0.035,
+    "dE": 3.1,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.037,
-   0.038
+   0.047,
+   0.048
   ],
   "kapak_ok": true,
   "kapak_ortu": [
@@ -10048,7 +10048,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -10086,24 +10086,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.5,
-    "orta_on": 0.035,
+    "dE": 1.7,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
+    "dE": 1.8,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.042,
-   0.043
+   0.052,
+   0.053
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.74,
-   0.74
+   0.75,
+   0.75
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
@@ -10117,7 +10117,7 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 0,
+   "duzeltme": 2,
    "kapak_kapali": false,
    "perde": 0
   },
@@ -10150,23 +10150,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 3.8,
-    "orta_on": 0.035,
+    "dE": 0.6,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
-    "dE": 3.9,
-    "orta_on": 0.035,
+    "dE": 1.4,
+    "orta_on": 0.045,
     "tek_ton": ""
    }
   ],
   "kapak_kavis": [
-   0.035,
-   0.037
+   0.045,
+   0.047
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.92,
+   0.93,
    0.97
   ],
   "kapak_red": "",
@@ -10176,7 +10176,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   6,
    0,
    0
   ],
@@ -10331,23 +10331,23 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.0,
-    "orta_on": 0.035,
+    "dE": 2.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 2.3,
-    "orta_on": 0.035,
+    "dE": 0.9,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.039,
+   0.049,
    0.048
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.8,
+   0.83,
    0.76
   ],
   "kapak_red": "",
@@ -10357,7 +10357,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
@@ -10396,23 +10396,23 @@
   "kapak_bilgi": [
    {
     "dE": 1.3,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
     "dE": 1.0,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant kaş/kirpik/çerçeveye değiyor"
    }
   ],
   "kapak_kavis": [
-   0.034,
-   0.035
+   0.044,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.93,
-   0.93
+   0.94,
+   0.95
   ],
   "kapak_red": "",
   "kaynak": "d56a2754f",
@@ -10421,7 +10421,7 @@
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   1,
    0,
    0
   ],
