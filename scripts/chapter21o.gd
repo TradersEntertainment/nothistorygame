@@ -80,7 +80,11 @@ func _build() -> void:
 	we.environment = env
 	add_child(we)
 	# Giriş kuyusu (gün ışığı sızar) ve ilk bölüm
-	Props.solid(self, Vector3(3.0, 0.2, 5.0), Vector3(0, -0.1, 1.5), Color("4a3828"))
+	# 0.99.136: kuyu tabanı ilk dilimin başladığı z 0'da biter (eskiden z −1'e uzanıp dilim tabanıyla üst üste biniyordu;
+	# dilim tabanı G26b'de moloz dokulu olunca ZFIGHT). Doku dilimle aynı.
+	var kuyu_taban := Props.solid(self, Vector3(3.0, 0.2, 4.0), Vector3(0, -0.1, 2.0), Color("4a3828"))
+	if GModel.acik() and MekanDoku.var_mi("ahsap_doseme"):
+		Props.set_pattern(kuyu_taban, Color("4a3828"), "rubble")
 	Props.solid(self, Vector3(3.0, 3.0, 0.3), Vector3(0, 1.5, 4.0), Color("3a2a1e"))
 	for sx: float in [-1.0, 1.0]:     # kuyunun yan duvarları: yana yürüyüp karanlığa düşülmesin
 		Props.solid(self, Vector3(0.3, 3.0, 4.0), Vector3(sx * 1.35, 1.5, 2.0), Color("3a2a1e"))

@@ -1,7 +1,7 @@
 class_name EsyaModel
 extends RefCounted
 ## G28: oyuncunun eşyaları (çanta, cep, kumanda, Büro makinesi, top doldurma parçaları, gösterilen eşyalar) Tripo
-## modeliyle. Anahtar `GDeri.acik()` (Ayarlar → "Yeni karakter modelleri (deneme)", GDERI, --gderi=); kapalıyken
+## modeliyle. Anahtar `GModel.acik()` (0.99.136'dan beri varsayılan açık; GMODEL=0, --gmodel=0 kapatır); kapalıyken
 ## bütün çağıranlar bugünkü prosedürel yolu bit bit aynı kurar (bu dosyaya hiç girmez).
 ##
 ## Oturtma (G28 DÜZELTME 19): model, eski prosedürel eşyanın kutusuna oturtulur. Kök düğümün kökeni, eksenleri ve boyu
@@ -13,7 +13,6 @@ extends RefCounted
 ##   y: "taban" (en alt kutu tabanında; köken tabanda olan eşyalar) ya da "merkez" (köken ortada: top parçaları).
 ## Malzeme dokulu, toon, kontursuz (DÜZELTME 20: Props.strip_outlines dokuyu düz renge çeviriyordu; burada kontur yok).
 
-const GDeri_ := preload("res://scripts/npc/g_deri.gd")
 const DIZIN := "res://assets/models/g/esya/%s.glb"
 
 const TABLO := {
@@ -47,7 +46,9 @@ static var _istek := {}       # iş parçacığında yüklenen modeller
 
 
 static func acik() -> bool:
-	return GDeri_.acik()
+	# 0.99.136: eşya modelleri kişi modellerinden (GDeri, deneme anahtarı) bağımsız, öbür gerçek modellerle birlikte
+	# varsayılan açık (GModel: GMODEL=0 / --gmodel=0 kapatır; kapalıyken prosedürel yol bit bit aynı).
+	return GModel.acik()
 
 
 static func dosya(ad: String) -> String:
