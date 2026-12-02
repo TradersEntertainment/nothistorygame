@@ -367,8 +367,33 @@ def kur(m, s, s3, c, tex):
             kenar.append((p + np.array([0.012 * ipd, 0, 0]), uvu, uvk))
         # kapak rengi: göz ile kaş arasındaki ten (tek UV: atlas adaları arasında karışım olmasın)
         if ok:
-            qk = np.array([0, 0.5 * (Gp[1] + gh + K[yan][1]), Gp[2]]) @ ON.T
-            uvt = uv_nokta(m, c, *BUL.ekran(c, qk[0], qk[1]))
+            # Ten başvurusu: gözün altındaki yanak; aday: gözün üstü (kapak derisi) 1,2–2,4 gh ve yanlara; başvuruya en
+            # yakın renk (kaş, kirpik, saç ve gözlük çerçevesi elenir)
+            texa_ = np.asarray(tex).astype(float)
+            def renk(uv):
+                x = int(np.clip((uv[0] % 1.0) * texa_.shape[1], 0, texa_.shape[1] - 1))
+                y = int(np.clip((uv[1] % 1.0) * texa_.shape[0], 0, texa_.shape[0] - 1))
+                return texa_[max(y - 1, 0):y + 2, max(x - 1, 0):x + 2].reshape(-1, 3).mean(0)
+            refs = []
+            for dz in (-0.12, 0.0, 0.12):
+                for dyh in (1.8, 2.4):
+                    q = np.array([0, Gp[1] - dyh * gh, Gp[2] + dz * ipd]) @ ON.T
+                    u = uv_nokta(m, c, *BUL.ekran(c, q[0], q[1]))
+                    if u is not None:
+                        refs.append(renk(u))
+            uvt = None
+            if refs:
+                ref = np.median(np.array(refs), 0)
+                en = 1e9
+                for dz in (-0.15, -0.07, 0.0, 0.07, 0.15):
+                    for dyh in (1.2, 1.5, 1.8, 2.1, 2.4):
+                        q = np.array([0, Gp[1] + dyh * gh, Gp[2] + dz * ipd]) @ ON.T
+                        u = uv_nokta(m, c, *BUL.ekran(c, q[0], q[1]))
+                        if u is None:
+                            continue
+                        dd = np.linalg.norm(renk(u) - ref)
+                        if dd < en:
+                            en = dd; uvt = u
             ok = uvt is not None
         if not ok:
             kapak.append(None)
