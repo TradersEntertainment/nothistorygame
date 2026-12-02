@@ -156,8 +156,9 @@ func _build() -> void:
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, -1.36)
 	pv.add_child(mz)
+	EsyaModel.top_kucuk(gun, pv)      # G28: yeni modeller açıkken kundak ve namlu modelle (nişan, ateş noktası aynı)
 	for k in 3:
-		Props.ball(gun, 0.12, Vector3(0.8, 0.12, 0.8 + k * 0.26), Color("8a8480"), Vector3.ONE, 8)
+		EsyaModel.gulle(Props.ball(gun, 0.12, Vector3(0.8, 0.12, 0.8 + k * 0.26), Color("8a8480"), Vector3.ONE, 8))
 	gunner = Person.new({"coat": Color("7a2a24"), "pants": Color("3a2a22"), "hat": "helm", "beard": true, "mustache": true, "skin": Color("e0b08a")})
 	gunner.set_meta("spk", "SPK_DEFENDER")
 	gunner.position = Vector3(-2.6, WALK_Y, WALL_Z - 0.4)

@@ -169,12 +169,15 @@ func _build() -> void:
 			gun_muzzle.position = Vector3(0, 0, 1.8)
 			gun_muzzle.basis = Basis.looking_at(Vector3(0, 0, 1))
 			pv.add_child(gun_muzzle)
+		EsyaModel.top_bombard(g, pv)      # G28: yeni modeller açıkken kızak ve namlu modelle (nişan, ateş noktası aynı)
 	Props.interactable(self, "gun", Vector3(1.8, 1.6, 2.8), GUN + Vector3(0, 0.8, 0.2))
 	# Barut fıçıları, gülleler
 	for i in 3:
 		Props.make_solid(Props.cyl(self, 0.3, 0.7, GUN + Vector3(-7.0 + i * 0.7, 0.35, -1.8), Color("2e2a26"), Vector3.ZERO, 10))
 	for i in 6:
-		Props.make_solid(Props.ball(self, 0.22, GUN + Vector3(6.5 + (i % 3) * 0.46, 0.22 + (i / 3) * 0.38, -1.6), Color("4e4c4a"), Vector3.ONE, 8))
+		var bl := Props.ball(self, 0.22, GUN + Vector3(6.5 + (i % 3) * 0.46, 0.22 + (i / 3) * 0.38, -1.6), Color("4e4c4a"), Vector3.ONE, 8)
+		Props.make_solid(bl)
+		EsyaModel.gulle(bl)      # G28: taş gülle modeli (katılık aynı)
 	for x: float in [-8.0, 8.0]:
 		Night.torch(self, GUN + Vector3(x, 0, -0.6), 2.2)
 	topcu = Soldier.new(Color("b3262d"), "stand", "bork")

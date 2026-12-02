@@ -360,6 +360,7 @@ func _build_gun(out: float) -> void:
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, -1.36)
 	pv.add_child(mz)
+	EsyaModel.top_kucuk(_gun, pv)      # G28: yeni modeller açıkken kundak ve namlu modelle
 	_crew = CannonCrew.new()
 	add_child(_crew)
 	_crew.player = player
