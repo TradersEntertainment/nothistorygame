@@ -16,6 +16,7 @@ signal swung(dir: int, result: String, e: Duelist)
 signal finished_move(kind: String, e: Duelist)
 
 enum P { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, KICK, FINISH }
+const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const PARRY_WIN := 0.28      # normal zorluk; gerçek pencere parry_win (zorluğa göre)
 var parry_win := PARRY_WIN
 const P_WINDUP := 0.3
@@ -167,6 +168,12 @@ func _adopt_kept() -> void:
 	if is_instance_valid(ks) and (ks as Node3D).get_meta("blade", "") == blade + str(wooden) and not is_instance_valid(sword_pivot):
 		sword_pivot = ks
 		shield_pivot = kh if is_instance_valid(kh) else null
+		# Model eller pivotlarla gelir (dalga arası): her karede yeniden yerleşsinler
+		_kilic_el = sword_pivot.get_node_or_null("KilicEl") as HandRig
+		if shield_pivot:
+			_kalkan_el = shield_pivot.get_node_or_null("KalkanEl") as HandRig
+			_kalkan_tut = shield_pivot.get_meta("kalkan_tut", Vector3.ZERO)
+			_kalkan_eksen = shield_pivot.get_meta("kalkan_eksen", Vector3(-1, 0, 0))
 		return
 	for n in [ks, kh]:
 		if is_instance_valid(n):
@@ -869,9 +876,10 @@ func _build_sword() -> void:
 	if wooden:
 		TrainingYard.woodify(sword)
 	# Tutan el (yumruk)
-	Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
+	var yumruk := Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
 	Props.strip_outlines(sword_pivot)
 	sword_pivot.scale = Vector3.ONE * 0.62
+	_model_kilic_el(yumruk)
 	sword_pivot.position = Vector3(0.28, -0.25, -0.55)
 	# Kalkan: sol elde; sağ tıkla kalkar, yüzü ve gövdeyi örter
 	shield_pivot = Node3D.new()
@@ -881,6 +889,165 @@ func _build_sword() -> void:
 	Props.strip_outlines(shield_pivot)
 	shield_pivot.scale = Vector3.ONE * 0.55
 	shield_pivot.position = Vector3(-0.42, -0.42, -0.6)
+	_model_kalkan(sh)
+
+
+## G28b (KARARLARIM 5, DÜZELTME 6): model kol açıkken kılıç gerçek model (kılıç: silah_kilic, Bizans: silah_spathion;
+## prosedürel kılıcın kutusuna oturur; tahta talim kılıcı prosedürel kalır) ve tutan el oyuncunun kol modeli. El, ölçekli
+## pivotun içinde ama ölçeği 1/0,62 (küresel 1): pivotla döner, boyu küçülmez (duel kamera altındaki öteki düğümleri
+## gizlediği için ayrı bir kamera çocuğu olamaz). Yumruk saplı tutuşla (remote; GRIPS_MODEL) kabzayı sarar, başparmak
+## balçağa doğru. Kalkan eli: kalan (rapor).
+var _kilic_el: HandRig
+
+
+func _model_kilic_el(yumruk: MeshInstance3D) -> void:
+	if not GModel.acik() or player == null:
+		return
+	var ad: String = player._kol_adi()
+	if ad == "":
+		return
+	if not wooden:
+		var m := "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion"
+		var e: Array = [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]
+		EsyaModel.degistir(sword, m, {"e": e, "golge": false})
+	var r := HandRig.new()
+	r.kol = ad
+	sword_pivot.add_child(r)
+	if not r.model_mi():
+		r.queue_free()
+		return
+	r.pose("remote")
+	r.name = "KilicEl"
+	_kilic_el = r
+	yumruk.visible = false
+	# Avuç çerçevesi (pivot yereli): kabza +Y; avucun eni (x) −Y (başparmak balçağa), el sırtı +X, ön kol +Z
+	_kilic_el_yerles()
+	for g in r.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Avuç kabzada sabit (pivot yereli); ön kol her karede kamera uzayında sağ omza doğru (savuruşta kameraya dönüp ekranı
+## kapatıyordu): doğrultu pivot yereline çevrilir.
+const KILIC_P := [Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)]
+const SAG_OMUZ := Vector3(0.22, -0.55, 0.15)
+
+
+func _kilic_el_yerles() -> void:
+	if _kilic_el == null or not is_instance_valid(_kilic_el) or not sword_pivot.is_inside_tree():
+		return
+	var cam := player.camera
+	var bilek: Vector3 = cam.to_local(sword_pivot.global_transform * Vector3(0, -0.06, 0.04))
+	var yon_cam := (SAG_OMUZ - bilek).normalized()
+	var pb := sword_pivot.global_transform.basis
+	var yon := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
+	_kilic_el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, -0.02, 0), 1.0 / 0.62)
+
+
+## Kalkan (sahibi: "sol eldeki kalkan çok kötü"): model açıkken prosedürel kırmızı/yeşil diskin yerine gerçek kalkan
+## modeli (Bizans kılıcıyla silah_bizans_kalkan, Osmanlı kılıcıyla silah_kalkan_osm2; o yoksa silah_kalkan) ve onu
+## arka yüzündeki tutamaktan saplı tutuşla (yatay tutamakta bisiklet gidonu gibi: avuç aşağı, serçe parmak dışta; dikey
+## tutamakta başparmak yukarı) tutan
+## oyuncunun sol kol modeli (aynalı HandRig). El kalkan pivotunun içinde, ölçeği 1/0,55 (küresel 1): kalkanla döner, boyu
+## küçülmez. Ön kol her karede kamera uzayında sol omza doğru. Tutamak modelin kendisinden ölçülür: ortanın çevresinde
+## en arkada (oyuncuya en yakın) kalan köşeler tutamak kayışıdır.
+var _kalkan_el: HandRig
+var _kalkan_tut := Vector3.ZERO           # tutamak, kalkan pivotu yereli
+const KALKAN_OLCEK := 0.55
+## [model, boy (m), tutamak ekseni (kalkan pivotu yereli)]: Bizans kalkanı uzun (damla), tutamağı dikey; Osmanlı kalkanı
+## yuvarlak (çap), tutamağı yatay (üstünde kol kayışı)
+const KALKAN_MODEL := {"spathion": ["silah/silah_bizans_kalkan", 0.85, Vector3(0, -1, 0)],
+	"kilij": ["silah/silah_kalkan_osm2", 0.62, Vector3(-1, 0, 0)]}
+var _kalkan_eksen := Vector3(-1, 0, 0)
+const SOL_OMUZ := Vector3(-0.22, -0.55, 0.15)
+
+
+func _model_kalkan(sh: Node3D) -> void:
+	if not GModel.acik() or player == null or sh == null:
+		return
+	var ks: Array = KALKAN_MODEL.get(blade, KALKAN_MODEL["kilij"])
+	var ad := str(ks[0])
+	if not EsyaModel.var_mi(ad):
+		ad = "silah/silah_kalkan"
+	var H := float(ks[1])
+	_kalkan_eksen = ks[2] if ad == str(ks[0]) else Vector3(-1, 0, 0)
+	# Model: ön yüz +X, yukarı +Y → kalkan yereli: ön yüz +Z (prosedürel diskin göbeği), yukarı +Y; boy H'ye oturur
+	var inst := EsyaModel.degistir(sh, ad, {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "orta",
+		"kutu": AABB(Vector3(-H * 0.5, -H * 0.5, -0.05), Vector3(H, H, 0.1)), "golge": false})
+	if inst == null:
+		return
+	_kalkan_tut = sh.transform * _tutamak(sh, inst)      # sh pivotun doğrudan çocuğu (Blades.shield)
+	shield_pivot.set_meta("kalkan_tut", _kalkan_tut)
+	shield_pivot.set_meta("kalkan_eksen", _kalkan_eksen)
+	var ad_kol: String = player._kol_adi()
+	if ad_kol == "":
+		return
+	var r := HandRig.new()
+	r.kol = ad_kol
+	r.name = "KalkanEl"
+	r.scale = Vector3(-1, 1, 1)
+	shield_pivot.add_child(r)
+	if not r.model_mi():
+		r.queue_free()
+		return
+	r.pose("remote")
+	_kalkan_el = r
+	for g in r.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_kalkan_el_yerles()
+
+
+## Tutamak noktası (kalkan yereli; ön yüz +Z): ortadaki bölgede (en %24, boy %30) en arkadaki köşelerin ortası, kayışın
+## kalınlığı kadar içeride
+func _tutamak(sh: Node3D, inst: Node3D) -> Vector3:
+	var pts := PackedVector3Array()
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for c in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != sh:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var p := xf * v
+				pts.append(p)
+				lo = lo.min(p)
+				hi = hi.max(p)
+	if pts.is_empty():
+		return Vector3(0, 0, -0.06)
+	var m := (lo + hi) * 0.5
+	var w := hi - lo
+	var zmin := INF
+	for p in pts:
+		if absf(p.x - m.x) < w.x * 0.12 and absf(p.y - m.y) < w.y * 0.15:
+			zmin = minf(zmin, p.z)
+	if zmin == INF:
+		return Vector3(m.x, m.y, lo.z - 0.015)
+	var top := Vector3.ZERO
+	var say := 0
+	for p in pts:
+		if absf(p.x - m.x) < w.x * 0.12 and absf(p.y - m.y) < w.y * 0.15 and p.z < zmin + 0.01:
+			top += p
+			say += 1
+	var g := top / maxf(say, 1)
+	return Vector3(m.x, g.y, zmin + 0.012)
+
+
+func _kalkan_el_yerles() -> void:
+	if _kalkan_el == null or not is_instance_valid(_kalkan_el) or shield_pivot == null or not shield_pivot.is_inside_tree():
+		return
+	var cam := player.camera
+	var bilek: Vector3 = cam.to_local(shield_pivot.global_transform * _kalkan_tut)
+	var yon_cam := (SOL_OMUZ - bilek).normalized()
+	var pb := shield_pivot.global_transform.basis
+	var z := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
+	# Avuç çerçevesi (aynalı, det −1): x serçe parmak yanı = tutamak ekseni boyunca (yatay tutamakta dışa: pivotun −X'i,
+	# bisiklet gidonu gibi; dikey tutamakta aşağı: başparmak yukarı), y el sırtı, z ön kol
+	var x := _kalkan_eksen
+	x = (x - z * z.dot(x)).normalized()
+	_kalkan_el.yerlestir(Basis(x, x.cross(z), z), z, _kalkan_tut, 1.0 / KALKAN_OLCEK)
 
 
 ## [konum, açı(derece)] kamera uzayında.
@@ -946,6 +1113,7 @@ func _pose_sword(delta: float) -> void:
 		var ks := clampf(delta * 16.0, 0.0, 1.0)
 		shield_pivot.position = shield_pivot.position.lerp(sp, ks)
 		shield_pivot.rotation_degrees = shield_pivot.rotation_degrees.lerp(sr, ks)
+		_kalkan_el_yerles()
 	_pose_leg()
 	var pose := _sword_pose()
 	var fast := pstate == P.STRIKE or (pstate == P.FINISH and _fin_pose in ["thrust", "slash_l", "slash_r", "down", "bash"])
@@ -953,6 +1121,7 @@ func _pose_sword(delta: float) -> void:
 	sword_pivot.position = sword_pivot.position.lerp(pose[0], k)
 	var r: Vector3 = pose[1]
 	sword_pivot.rotation_degrees = sword_pivot.rotation_degrees.lerp(r, k)
+	_kilic_el_yerles()
 
 
 ## Birinci şahıs tekme bacağı: toplanır (beklenti), hızla açılır (darbe), bir an tutulur (donma), geri iner.
@@ -1452,8 +1621,22 @@ func _make_double() -> void:
 	_double_anim.bind(me.rig)
 	_double_anim.ground_mode = 1
 	_double_anim.play("Sword_Idle")
-	me.process_mode = Node.PROCESS_MODE_DISABLED
 	_double = me
+	# 0.99.137 (sahibi: "eskiler de var arada"; bitirici karesinde Tolga eski bebekti): GDeri modeli kişinin ilk
+	# _process'inde kurulur; ikiz hemen durdurulursa model hiç kurulmuyordu. Gizli ikiz birkaç kare işler (model ve
+	# eşya modelleri kurulsun), sonra bekler. Kılıç ve kalkan da gerçek model (birinci şahıstakilerle aynı).
+	if GModel.acik():
+		if not wooden:
+			EsyaModel.degistir(sw, "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion",
+				{"e": [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
+		for c in sm.get_children():
+			if c is Node3D:
+				Kavrama.model_tak(c as Node3D, "shield_osm" if blade == "kilij" else "shield_biz")
+		get_tree().create_timer(0.25, false).timeout.connect(func():
+			if is_instance_valid(me) and not me.visible:
+				me.process_mode = Node.PROCESS_MODE_DISABLED)
+	else:
+		me.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _double_to(p: Vector3, sec: float) -> void:

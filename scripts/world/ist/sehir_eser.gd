@@ -398,6 +398,9 @@ static func mazgal(st: SurfaceTool, m: Mesh, xf: Transform3D, ymin: float) -> in
 	var col := Color("cbbd9e")
 	for si in m.get_surface_count():
 		var arr := m.surface_get_arrays(si)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ia = arr[Mesh.ARRAY_INDEX]
 		var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()

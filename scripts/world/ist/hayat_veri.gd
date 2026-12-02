@@ -144,7 +144,7 @@ func uret(sokak_: IstSokak, gece_: bool) -> void:
 	if sokak != null and sokak.ob_imza != "":
 		imza = IstSokak.onbellek_imza(["res://scripts/world/ist/hayat_veri.gd", "res://scripts/world/ist/hayat_katman.gd",
 			"res://scripts/world/ist/hayat_uzak_isik.gd", sokak.ob_imza, gece, IstGeo.yerler().size(),
-			IstSokak.arazi_ozeti(Rect2(-4500, -4500, 9000, 9000), 40)])
+			IstSokak.arazi_ozeti(Rect2(-4500, -4500, 9000, 9000), 40), IstEvModel.etkin] + IstEvModel.imza_parcalari())
 		var ob = IstSokak.onbellek_oku("hayat", imza)
 		if ob is Dictionary and ob.has("K"):
 			for k: String in ob["K"]:
@@ -319,16 +319,26 @@ func _evler() -> void:
 		var D := dm.z
 		var sg := -1.0 if rr.randf() < 0.5 else 1.0
 		var cl := Vector3(sg * L * rr.randf_range(0.18, 0.34), H + RISE * 0.45 + 0.55, -D * 0.2)
+		# G29: model evde noktalar modelin yüzeyine (rr çekim sırası aynı: önce çek, sonra eşle)
+		var ad := IstEvModel.ad_ev(v, String(h["tip"]), o3)
+		if ad != "":
+			var uy := IstEvModel.ust_y(ad, cl.x, cl.z)
+			cl.y = uy + 0.75 - 0.2 if not is_nan(uy) else -INF        # baca kutusu (1,5 m) çatıya 0,2 m gömülü
 		if rr.randf() < pd:
 			# evin kendi bacasına ek, dumanı olan ikinci baca (sırtın öbür ucunda)
 			var cp := o3 + bas * cl
-			kutu(cp, Vector3(0.55, 1.5, 0.55), yaw, Color(0.62, 0.52, 0.44) if rr.randf() < 0.5 else Color(0.66, 0.4, 0.3))
-			nb += 1
-			duman(cp + Vector3(0, 0.95, 0), 0, rr.randf_range(0.8, 1.15))
-			nd += 1
+			var bc := Color(0.62, 0.52, 0.44) if rr.randf() < 0.5 else Color(0.66, 0.4, 0.3)
+			var db := rr.randf_range(0.8, 1.15)
+			if cl.y > -INF:           # G29: modelin çatısına değmeyen baca kurulmaz (çekimler yine yapıldı)
+				kutu(cp, Vector3(0.55, 1.5, 0.55), yaw, bc)
+				nb += 1
+				duman(cp + Vector3(0, 0.95, 0), 0, db)
+				nd += 1
 		# fırın (çarşı)
 		if tur == "carsi" and rr.randf() < 0.035:
 			var cp := o3 + bas * Vector3(0, H + RISE * 0.6 + 0.9, -D * 0.1)
+			if ad != "":
+				cp = o3 + bas * Vector3(0, IstEvModel.ust_y_v(ad, 0.0, -D * 0.1, H + RISE * 0.6 - 0.1) + 1.0 - 0.2, -D * 0.1)       # G29: model çatısına
 			kutu(cp, Vector3(0.9, 2.0, 0.9), yaw, Color(0.7, 0.52, 0.4))
 			duman(cp + Vector3(0, 1.3, 0), 1, 1.0)
 			var fp := o3 + bas * Vector3(L * 0.3, 1.0, D * 0.5 + 0.5)
@@ -336,6 +346,8 @@ func _evler() -> void:
 		elif (tur == "carsi" or tur == "liman") and rr.randf() < 0.02:
 			# demirci: ocak ateşi + kapı önünde çekiçleyen usta
 			var cp := o3 + bas * Vector3(-L * 0.3, H + RISE * 0.5 + 0.8, -D * 0.2)
+			if ad != "":
+				cp = o3 + bas * Vector3(-L * 0.3, IstEvModel.ust_y_v(ad, -L * 0.3, -D * 0.2, H + RISE * 0.5 - 0.1) + 0.9 - 0.2, -D * 0.2)
 			kutu(cp, Vector3(0.8, 1.8, 0.8), yaw, Color(0.32, 0.28, 0.26))
 			duman(cp + Vector3(0, 1.1, 0), 2, 1.0)
 			var fw := o3 + bas * Vector3(-L * 0.3, 0.9, D * 0.5 + 0.7)
@@ -386,17 +398,30 @@ func _evler() -> void:
 						if rr.randf() > pl:
 							continue
 						var x := -L * 0.5 + (i + 0.5) * L / wn
-						var wp := o3 + bas * Vector3(x, wy, fz + OVER + 0.06)
+						var wz := fz + OVER + 0.06
+						if ad != "":
+							wz = IstEvModel.cephe_z(ad, x, wy) + 0.03       # G29: modelin cephe yüzü (değmezse NAN: kurulmaz)
+							if is_nan(wz):
+								continue
+						var wp := o3 + bas * Vector3(x, wy, wz)
 						K["pencere"].add(Transform3D(bas, wp), Color(rr.randf_range(0.85, 1.0), rr.randf_range(0.55, 0.72), rr.randf_range(0.2, 0.34)))
 			else:
 				if rr.randf() < pl:
-					var wp := o3 + bas * Vector3(L * 0.25, 1.9, fz + 0.06)
-					K["pencere"].add(Transform3D(bas, wp), Color(1.0, 0.65, 0.28))
+					var wz := fz + 0.06
+					if ad != "":
+						wz = IstEvModel.cephe_z(ad, L * 0.25, 1.9) + 0.03
+					if not is_nan(wz):
+						var wp := o3 + bas * Vector3(L * 0.25, 1.9, wz)
+						K["pencere"].add(Transform3D(bas, wp), Color(1.0, 0.65, 0.28))
 			# DOKU-3: gece sokaklar kandil ve meşaleyle (çarşı/liman sık, mahallede seyrek, sur dibinde nöbet meşalesi)
 			var kp_o: float = {"carsi": 0.34, "liman": 0.3, "sik": 0.22, "sur_dibi": 0.2, "seyrek": 0.1}.get(tur, 0.06)
 			if rr.randf() < kp_o:
-				var kp := o3 + bas * Vector3(-L * 0.35, 2.5, fz + 0.45)
-				alev(kp, 0.16, 0.26, 1.7)
+				var kz := fz + 0.45
+				if ad != "":
+					kz = IstEvModel.cephe_z(ad, -L * 0.35, 2.5) + 0.4          # G29: kandil modelin duvarından 0,4 m önde
+				if not is_nan(kz):
+					var kp := o3 + bas * Vector3(-L * 0.35, 2.5, kz)
+					alev(kp, 0.16, 0.26, 1.7)
 	ist["baca"] = nb
 	ist["duman_sutun"] = nd
 	# çamaşır ipi: dar sokakta iki cephe arasında

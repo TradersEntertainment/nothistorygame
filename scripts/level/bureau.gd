@@ -2724,6 +2724,10 @@ const _RB_ERA := {
 func _rb_ghost(kind: String, pos: Vector3, sit: bool, yaw: float, _tint: Color, _phase: float) -> void:
 	var p := Person.new(_RB_ERA[kind])
 	p.set_meta("gderi_tip", "cag_hayaleti")      # G25b: kadro modeli tipi
+	# kadro7: dönemin kendi modeli (GDeri açıkken; model yoksa eski bebek)
+	var era_m := {"toga": "roma_senator", "legion": "roma_lejyoner", "bork": "asker_yeniceri_mavi", "fedora": "fotrlu_1920",
+		"byz": "biz_saray_2", "astro": "astronot"}
+	p.set_meta("gderi_model", era_m[kind])
 	p.set_meta("no_unclip", true)
 	add_child(p)
 	p.position = Vector3(pos.x, 0.0, pos.z)

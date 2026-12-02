@@ -502,6 +502,9 @@ static func _yerlestir(inst: Node3D, ad: String, hedef: AABB, opts: Dictionary) 
 			var nb := (R * C.basis).inverse().transposed()
 			for si in mi.mesh.get_surface_count():
 				var a := mi.mesh.surface_get_arrays(si)
+				# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+				if a.size() <= Mesh.ARRAY_VERTEX or not (a[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue
 				var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				for i in vv.size():
 					vv[i] = R * (C * vv[i])
@@ -540,6 +543,9 @@ static func _bol(mi: MeshInstance3D, oran: float, key: String) -> void:
 			var m := ArrayMesh.new()
 			for si in src.get_surface_count():
 				var a := src.surface_get_arrays(si)
+				# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+				if a.size() <= Mesh.ARRAY_VERTEX or not (a[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue
 				var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 				var yeni := PackedInt32Array()

@@ -44,6 +44,19 @@ const SPK_AD := {
 	"SPK_HIKMET": "hikmet",
 	# Bizans memuru (kamelaukionlu, sakallı kâtip): saray kâtibi
 	"SPK_CLERK": "biz_saray_1",
+	# kadro7 (0.99.136): Osmanlı komutanları ve Urban'ın yanındakiler, Büro'nun konukları
+	"SPK_KARACA": "karaca_bey", "SPK_GRANT": "grant", "SPK_KASIM": "kasim", "SPK_ISMAIL": "ismail_hamza",
+	# kadro8 (0.99.137): Lağımcı Dragan (9, 10l, 21o) ve Novo Brdo'lu madenci (21) kendi modelleriyle
+	"SPK_MINER": "dragan", "SPK_NOVOMINER": "novo_madenci",
+	# Latin kaptanlar (kadro6): Giacomo Coco Venedikli, Cattaneo Cenevizli
+	"SPK_COCO": "latin_kaptan_v", "SPK_CATTANEO": "latin_kaptan_c",
+	# 0.99.137: Usta Mahmud (18, 32o), Sorucu Ağa ve Venedikli terzi (10), Ulak (10b), Kaptan Rizzo (33o): kadro9
+	"SPK_USTA": "usta_mahmud", "SPK_AGA": "sorucu_aga", "SPK_TAILOR": "venedik_terzi", "SPK_RIDER": "ulak",
+	"SPK_RIZZO": "rizzo",
+	"SPK_YAKOVOS": "yakovos",
+	# 6 ordugâh pazarının tüccarı (keçi, yüzük, mektup işleri; kaftanı o verir): ordu pazarcısı modeli (sahne bütün
+	# eski bebeğe dönüyordu: ya hep ya hiç)
+	"SPK_MERCHANT": "ordu_pazarci",
 }
 ## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
 ## "model iste" listesinde; "bilerek": hiç olmayacak.
@@ -53,7 +66,7 @@ const SPK_NEDEN := {
 ## Adı olan ama kendi modeli olmayan yan kişiler: giysisi bir genel tipe birebir uyuyorsa o tip (karelerle seçildi).
 ## Uymayanlar SPK_NEDEN'de "iste" (Latin kaptanlar, kalpaklılar, Büro memurları, 1977 esnafı).
 const SPK_TIPI := {
-	"SPK_KID": "biz_cocuk", "SPK_CHILD_BYZ": "biz_cocuk", "SPK_EUDOKIA": "biz_kadin", "SPK_WOMAN_BYZ": "biz_kadin",
+	"SPK_TOWNSMAN": "biz_sivil", "SPK_HERALD": "osm_asker", "SPK_KID": "biz_cocuk", "SPK_CHILD_BYZ": "biz_cocuk", "SPK_EUDOKIA": "biz_kadin", "SPK_WOMAN_BYZ": "biz_kadin",
 	"SPK_PODESTA": "ceneviz_tuccar", "SPK_GENOESE": "ceneviz_asker", "SPK_DERVISH": "osm_dervis",
 	"SPK_CAMELEER": "osm_deveci", "SPK_DROVER": "osm_deveci", "SPK_PRIEST": "biz_papaz", "SPK_MONK": "biz_kesis",
 	"SPK_STREET_MONK": "biz_kesis", "SPK_DULGER": "osm_isci", "SPK_PORTER": "hamal", "SPK_AGENT1": "buro_ajan",
@@ -62,9 +75,9 @@ const SPK_TIPI := {
 ## Genel konuşanlar: adı olmayan figüran; model tip metasından, SPK_TIPI'nden ya da başlık/taraftan çözülür.
 const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", "SPK_CAVUS", "SPK_JANISSARY",
 	"SPK_DEFENDER", "SPK_CITY_GUARD", "SPK_PATROL", "SPK_LOOKOUT", "SPK_GENOESE", "SPK_HERALD", "SPK_VOLUNTEER",
-	"SPK_TOWNSMAN", "SPK_WOMAN_BYZ", "SPK_PORTER", "SPK_WORKER", "SPK_SUTLER", "SPK_MINER", "SPK_NOVOMINER",
-	"SPK_ROWER", "SPK_SAILOR", "SPK_SAILOR2", "SPK_MASON", "SPK_USTA", "SPK_TOPCU", "SPK_PRIEST", "SPK_MONK",
-	"SPK_STREET_MONK", "SPK_DERVISH", "SPK_CAMELEER", "SPK_DROVER", "SPK_RIDER", "SPK_WITNESS", "SPK_GUARDS",
+	"SPK_TOWNSMAN", "SPK_WOMAN_BYZ", "SPK_PORTER", "SPK_WORKER", "SPK_SUTLER",
+	"SPK_ROWER", "SPK_SAILOR", "SPK_SAILOR2", "SPK_MASON", "SPK_TOPCU", "SPK_PRIEST", "SPK_MONK",
+	"SPK_STREET_MONK", "SPK_DERVISH", "SPK_CAMELEER", "SPK_DROVER", "SPK_WITNESS", "SPK_GUARDS",
 	"SPK_WOMAN", "SPK_KID", "SPK_CHILD_BYZ"]
 
 ## G25b FİGÜRAN TİPLERİ: kuran dosya kişiye set_meta("gderi_tip", "<tip>") yazar (add_child'dan ÖNCE). Değer tip
@@ -72,19 +85,21 @@ const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", 
 ## bebekte kalır ve GDERI yok satırında "tip=<tip> model iste" yazar).
 const TIP := {
 	# 1453 Bizans
-	"biz_erkek": ["biz_erkek"], "biz_kadin": ["biz_kadin"], "biz_cocuk": ["biz_cocuk"],
+	# kadro8: Bizans sivillerinde çeşit (aynı karede özdeş kopya olmasın: 26 esir kafilesi, 31o kuyruğu, 44b komşular)
+	"biz_erkek": ["biz_erkek", "biz_erkek3", "biz_erkek4"], "biz_kadin": ["biz_kadin", "biz_kadin2", "biz_kadin3"],
+	"biz_kukuleta": ["biz_erkek2"], "biz_cocuk": ["biz_cocuk"], "madenci": ["novo_madenci"],
 	"biz_asker": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "biz_mizrakci": ["biz_mizrakci"],
 	"biz_okcu": ["biz_okcu"], "biz_muhafiz": ["biz_muhafiz"], "biz_papaz": ["biz_papaz"], "biz_kesis": ["biz_kesis"],
 	"biz_balikci": ["balikci"], "hamal": ["hamal"], "biz_isci": ["hamal", "biz_erkek"],
 	# 1453 Latin
 	"ceneviz_asker": ["ceneviz_asker"], "ceneviz_tuccar": ["ceneviz_tuccar"], "venedik_denizci": ["venedik_denizci"],
 	# 1453 Osmanlı
-	"osm_yeniceri": ["asker_yeniceri"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
+	"osm_yeniceri": ["asker_yeniceri", "asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
 	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
 	# Model yok: rapordaki "model iste" listesi
 	"osm_vezir": ["vezir", "vezir2"], "osm_ulema": ["osm_ulema"], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"],
-	"osm_kalpak": [], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": [], "s1977_kadin": [], "s1977_cocuk": [],
-	"s2026_erkek": [], "s2026_kadin": [], "buro_memur": [], "buro_memure": [], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": [], "hikmet_genc": [],
+	"osm_kalpak": ["osm_kalpak"], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": ["s1977_erkek"], "s1977_kadin": ["s1977_kadin"], "s1977_cocuk": ["s1977_cocuk"],
+	"s2026_erkek": ["s2026_erkek"], "s2026_kadin": ["s2026_kadin"], "buro_memur": ["buro_memur"], "buro_memure": ["buro_memure"], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": ["osm_esir"], "hikmet_genc": ["hikmet_genc"],
 	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
 	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
 	"cag_hayaleti": [],
@@ -115,12 +130,17 @@ const PERSON_SAPKA := {
 	"helm": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "priest": ["biz_papaz"],
 }
 ## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
-const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk"]
+const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "vlad_cocuk", "s1977_cocuk"]
+## Adlının çocukluğu (17E Edirne'de 12 yaşındaki Vlad): çocuk boyunda kurulunca yetişkin modelin yerine
+const COCUK_AD := {"vlad": "vlad_cocuk"}
 ## G27 (G25b görsel denetimi 5, 9, 12, 14): sahibinin yeniden ürettiği modeller. Eskisi kullanılmaz; yenisi pakette
 ## yoksa kişi eski bebekte kalır ("model bekleniyor"): rehber (kimlik değiştirmişti), 12 yaşındaki Mehmed (yetişkin
 ## boyunda ve sivri kürklü başlıklı), azap (çizgi film çocuğu gibi). 31o'daki "Noel Baba başlıklı" çocuk: osm_cocuk
 ## tipi (chapter31o.gd).
-const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2"}
+## G31 (sahibi: "bu adam hep sırıtıyor, herkesin ortama göre surat ifadesi olmalı"): dokusunda sırıtma boyalı modellerin
+## nötr yüzlü yenisi (ağız kapalı, düz dudak, rahat kaş; yüz kemikleri ifadeyi kendisi verir)
+const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2",
+	"giustiniani": "giustiniani2", "niko": "niko2", "tolga": "tolga2"}
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")
@@ -153,6 +173,9 @@ static func coz(n: Node3D) -> Array:
 		c[1] = "%s → %s" % [c[1], y if y != "" else str(YENISI[c[0]]) + " model bekleniyor"]
 		c[0] = y
 	var p: Dictionary = n.get("gderi_p") if n is Person and n.get("gderi_p") is Dictionary else {}
+	if bool(p.get("child", false)) and COCUK_AD.has(str(c[0])) and var_mi(str(COCUK_AD[c[0]])):
+		c[1] = "%s → çocukluğu" % c[1]
+		c[0] = str(COCUK_AD[c[0]])
 	if bool(p.get("child", false)) and str(c[0]) != "" and not str(c[0]) in COCUK_MODEL:
 		return ["", "child (%s)" % c[1], false]
 	if c.size() < 3:
@@ -171,8 +194,10 @@ static func _coz(n: Node3D) -> Array:
 	# Adlı konuşan önce: tip metası figüran içindir (adlıyı genel tipe düşürmez)
 	if spk != "" and not spk in SPK_GENEL and not SPK_TIPI.has(spk):
 		var ad := str(SPK_AD.get(spk, ""))
-		if ad == "tolga" and not _tolga_kilik(n, p):
-			return ["", "spk=%s kılık" % spk]
+		if ad == "tolga":
+			ad = _tolga_ad(n)
+			if ad == "":
+				return ["", "spk=%s kılık" % spk]
 		if ad == "":
 			return ["", "spk=%s %s" % [spk, SPK_NEDEN.get(spk, "iste")]]
 		return [ad if var_mi(ad) else "", "spk=" + spk]
@@ -190,13 +215,16 @@ static func _coz(n: Node3D) -> Array:
 	if n is Person:
 		var fid := str((n as Person).face_id)
 		var hat := str((n as Person).hat)
+		if fid == "tolga":
+			var ta := _tolga_ad(n)
+			if ta == "":
+				return ["", "face=tolga kılık hat=%s" % hat]
+			return [ta if var_mi(ta) else "", "face=tolga"]
 		if fid != "" and YUZ.has(fid):
 			var y: Array = YUZ[fid]
 			var sapkalar: Array = y[1]
 			if not sapkalar.is_empty() and not hat in sapkalar:
 				return ["", "face=%s hat=%s" % [fid, hat]]
-			if fid == "tolga" and not _tolga_kilik(n, p):
-				return ["", "face=tolga kılık"]
 			if str(y[0]) == "":
 				return ["", "face=%s bekleniyor" % fid]
 			return [str(y[0]) if var_mi(str(y[0])) else "", "face=" + fid]
@@ -244,7 +272,8 @@ static func _gorunus_tipi(n: Node3D, tip: String) -> String:
 		if hat in ["helm", "kamelaukion", "priest"]:
 			return ""
 		if hat == "hood":
-			return "biz_kesis"
+			# kukuletalı keşiş cüppelidir; cüppesiz kukuletalı kentli (44b komşusu) kukuletalı Bizans erkeği
+			return "biz_kesis" if pr.robe.a > 0.0 else "biz_kukuleta"
 		return "biz_erkek"
 	match hat:
 		"bork":
@@ -258,12 +287,23 @@ static func _gorunus_tipi(n: Node3D, tip: String) -> String:
 	return ""
 
 
-static func _tolga_kilik(n: Node3D, p: Dictionary) -> bool:
+## Tolga yüzlü kişinin kılığına göre modeli (oyuncunun Player._me_model'iyle aynı aile): pijama, kaftan (cüppe), fesli ya
+## da fessiz takım. Önlüğün modeli yok: takımı giyer. Eskiden yalnız fesli takım tutuyordu; 6 → 7'de fessiz hologram
+## modelsiz kalıp "ya hep ya hiç" kuralıyla bütün sahneyi (22 kişi) eski bebeğe çeviriyordu. "" = tutmayan kılık.
+static func _tolga_ad(n: Node3D) -> String:
 	if not n is Person:
-		return false
+		return ""
 	var pr := n as Person
-	return pr.hat == "fez" and not pr.pyjama and pr.robe.a <= 0.0 and pr.apron.a <= 0.0 \
-		and pr.coat.is_equal_approx(Color("23262d"))
+	# 15'in pijamalı kurtarışı Tolga'yı pijama mavisiyle kurar (pyjama bayrağı olmadan)
+	if pr.pyjama or (pr.coat.is_equal_approx(Color("7fa7d6")) and pr.pants.is_equal_approx(Color("7fa7d6"))):
+		return "tolga_pijama"
+	if pr.robe.a > 0.0:
+		return "tolga_kaftan"
+	if not pr.coat.is_equal_approx(Color("23262d")):
+		return ""
+	if pr.hat == "fez":
+		return "tolga"
+	return "tolga_fessiz" if pr.hat in ["none", ""] else ""
 
 
 ## Kişinin kararlı tohumu: "gderi_tohum" metası > Person görünüş tohumu (aynı görünüşteki figüranlar sırayla farklı;

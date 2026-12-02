@@ -79,3 +79,323 @@ static func shotgun(parent: Node3D) -> Node3D:
 		Props.cyl(s, 0.013, 0.6, Vector3(sx, 0.87, 0.06), metal, Vector3.ZERO, 6)            # iki namlu
 	Props.box(s, Vector3(0.04, 0.22, 0.03), Vector3(0, 0.68, 0.035), wood)                     # ön kundak
 	return s
+
+
+## Mızrak (sahibi: "mızrak sapları eski, kara çizgili"): konik ahşap sap, demir yüksük, elmas kesitli yaprak uç, dip
+## sivrisi. Dış çizgi yok, ahşap damarlı, demir metal (yeni modellerle tek görsel dil). Ağlar ve malzemeler bir kez kurulur,
+## bütün askerler paylaşır. Sap +Y boyunca `alt` y'den başlar, `boy` uzunluğunda; alt yarıçap `r` (Kavrama "spear"
+## tutuş yarıçapı aynı kalır: parmaklar sapa oturur), uca doğru %25 incelir. Uç sapın üstünde.
+static var _mz: Dictionary = {}
+
+
+static func mizrak(parent: Node3D, alt: float, boy: float, r: float) -> void:
+	var anahtar := "%.3f|%.3f" % [boy, r]
+	if not _mz.has(anahtar):
+		_mz[anahtar] = _mizrak_ag(boy, r)
+	var ag: Array = _mz[anahtar]
+	for i in ag.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = ag[i][0]
+		mi.position = Vector3(0, alt + float(ag[i][1]), 0)
+		parent.add_child(mi)
+
+
+static func _mizrak_mat(metal: bool) -> StandardMaterial3D:
+	var k := "metal" if metal else "ahsap"
+	if _mz.has(k):
+		return _mz[k]
+	var m := StandardMaterial3D.new()
+	if metal:
+		# Dövme demir: ortam yansıması az olan sahnelerde tam metal kapkara okunuyordu; yarı metal, açık çelik grisi
+		m.albedo_color = Color("aeb3ba")
+		m.metallic = 0.55
+		m.roughness = 0.42
+	else:
+		# Dişbudak sap: sıcak açık kahve, boyuna damar (gürültü dokusu boyuna uzatılmış; çarpanla koyulaşır)
+		m.albedo_color = Color("b48a5a")
+		m.albedo_texture = Props._noise("wood")
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3(1.2, 0.18, 1.2)
+		m.roughness = 0.7
+	_mz[k] = m
+	return m
+
+
+## [[ağ, y], ...]: sap (orta y), yüksük, uç (taban y), dip sivrisi
+static func _mizrak_ag(boy: float, r: float) -> Array:
+	var ahsap := _mizrak_mat(false)
+	var demir := _mizrak_mat(true)
+	var sap := CylinderMesh.new()
+	sap.top_radius = r * 0.75
+	sap.bottom_radius = r
+	sap.height = boy
+	sap.radial_segments = 10
+	sap.rings = 1
+	sap.material = ahsap
+	var yuksuk := CylinderMesh.new()
+	yuksuk.top_radius = r * 0.95
+	yuksuk.bottom_radius = r * 1.2
+	yuksuk.height = 0.12
+	yuksuk.radial_segments = 10
+	yuksuk.rings = 1
+	yuksuk.material = demir
+	var dip := CylinderMesh.new()
+	dip.top_radius = r * 1.05
+	dip.bottom_radius = 0.003
+	dip.height = 0.09
+	dip.radial_segments = 8
+	dip.rings = 1
+	dip.material = demir
+	# Yaprak uç: taban (0), en geniş yer (h1, ±w), sivri uç (H); kesit elmas (ortada sırt ±t, kenarlar keskin)
+	var H := 0.32
+	var h1 := 0.09
+	var w := 0.042
+	var t := 0.011
+	var B := Vector3(0, 0, 0)
+	var T := Vector3(0, H, 0)
+	var L := Vector3(-w, h1, 0)
+	var R := Vector3(w, h1, 0)
+	var F := Vector3(0, h1, t)
+	var K := Vector3(0, h1, -t)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var orta := Vector3(0, h1, 0)
+	for tri: Array in [[B, F, L], [B, R, F], [B, K, R], [B, L, K], [T, L, F], [T, F, R], [T, R, K], [T, K, L]]:
+		# Yüz normali dışa (ucun ekseninden uzağa): sarım yönünden bağımsız
+		var a: Vector3 = tri[0]
+		var b: Vector3 = tri[1]
+		var c: Vector3 = tri[2]
+		var n := (b - a).cross(c - a).normalized()
+		if n.dot((a + b + c) / 3.0 - orta) < 0.0:
+			n = -n
+		for v: Vector3 in tri:
+			st.set_normal(n)
+			st.add_vertex(v)
+	var uc := st.commit()
+	var demir2 := demir.duplicate() as StandardMaterial3D
+	demir2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	uc.surface_set_material(0, demir2)
+	return [[sap, boy * 0.5], [yuksuk, boy - 0.02], [uc, boy + 0.03], [dip, -0.04]]
+
+
+## Ok demeti (sahibi: "ok demeti eski, kara çizgili"; eskisi 18 kalın çubuk + iki kutu bilezikti): 37 ok sıkı demet, iki
+## yerden kenevir iple üçer tur sarılı, düğümlü. Ok boyu yerel Z boyunca, uçlar +Z (BattleExtras.arrow_bundle sözleşmesi);
+## ok z −0,44…+0,48, demet yarıçapı (ip dahil) DEMET_R. Ahşap sap (sekiz yüz, her ok biraz başka ton ve boy), koyu dövme
+## demir temren (dört köşe, 5,5 cm), üç kaz tüyü (mat, iki yüzlü), ip; içte koyu dolgu (aralardan karşı taraf görünmez);
+## dış çizgi yok. Ağ bir kez kurulur (beş yüzey), bütün demetler paylaşır. Fable ilk turu: ip gevşek, temren gök
+## yansıtıp mavi, tüy levha gibi, sap köşeli, demet seyrek → hepsi bu sürümde.
+const DEMET_R := 0.043
+
+
+static func ok_demeti(parent: Node3D) -> Node3D:
+	if not _mz.has("okd"):
+		_mz["okd"] = _ok_demeti_ag()
+	var mi := MeshInstance3D.new()
+	mi.name = "OkDemeti"
+	mi.mesh = _mz["okd"]
+	parent.add_child(mi)
+	return mi
+
+
+static func _ok_mat(tur: String) -> StandardMaterial3D:
+	var k := "ok_" + tur
+	if _mz.has(k):
+		return _mz[k]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	match tur:
+		"sap":
+			m.albedo_texture = Props._noise("wood")
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(6.0, 6.0, 0.25)
+			m.roughness = 0.8
+		"demir":
+			# Dövme demir: koyu, yarı mat (açık çelik gibi gök yansıtıp maviye dönmesin)
+			m.metallic = 0.2
+			m.roughness = 0.62
+		"tuy":
+			m.roughness = 0.95
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		"ip":
+			m.albedo_texture = Props._noise("wood")
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(14.0, 14.0, 14.0)
+			m.roughness = 0.95
+	_mz[k] = m
+	return m
+
+
+static func _ok_demeti_ag() -> ArrayMesh:
+	var sap := SurfaceTool.new()
+	var tem := SurfaceTool.new()
+	var tuy := SurfaceTool.new()
+	var ip := SurfaceTool.new()
+	for s: SurfaceTool in [sap, tem, tuy, ip]:
+		s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1453
+	# Yerleşim: merkez + 6 + 12 + 18 (halkalar 1,08 cm arayla; sap çapı 1,04 cm: saplar birbirine değer)
+	var ara := 0.0108
+	var yer: Array[Vector2] = [Vector2.ZERO]
+	for halka: int in [1, 2, 3]:
+		var n: int = 6 * halka
+		for i in n:
+			var a := TAU * i / n + halka * 0.35
+			yer.append(Vector2(cos(a), sin(a)) * ara * halka)
+	var rs := 0.0052
+	var dis_yuz := ara * 3.0 + rs
+	var tuy_renk: Array[Color] = [Color("ccc3ae"), Color("ccc3ae"), Color("b9ad95"), Color("8a7a66"), Color("5e4e40")]
+	var demir := Color("46484b")
+	# İç dolgu: ikinci halkanın içinde koyu silindir (sap araları boş görünmesin)
+	_boru(sap, Vector3.ZERO, Vector3(0, 0, 1), -0.36, 0.37, ara * 2.0, 8, Color("3a2c20"), true)
+	for p: Vector2 in yer:
+		var z0 := rng.randf_range(-0.035, 0.035)
+		var don := rng.randf() * TAU
+		# Doygunluğu düşük dişbudak/kayın tonu, ok başına ±%8 parlaklık (Fable: tekdüze turuncu plastik gibiydi)
+		var ton := Color("ba9b74").lerp(Color("917351"), rng.randf()) * rng.randf_range(0.92, 1.08)
+		ton.a = 1.0
+		var o := Vector3(p.x, p.y, 0)
+		var z1 := -0.4 + z0
+		var z2 := 0.39 + z0
+		# Sap: sekiz yüzlü, yumuşak normal; dipte koyu boynuz gez kapağı
+		_boru(sap, o, Vector3(0, 0, 1), z1, z2, rs, 8, ton, false)
+		# Gez: 1,2 cm boynuz yüksük ve kiriş çentiği (iki dil, aralarında 2,2 mm yuva)
+		var boynuz := Color("2e2620")
+		_boru(sap, o, Vector3(0, 0, 1), z1, z1 + 0.012, rs * 1.06, 8, boynuz, false)
+		_kapak(sap, o + Vector3(0, 0, z1), Vector3(0, 0, -1), rs * 1.06, 8, boynuz)
+		var cw := Vector3(cos(don), sin(don), 0)
+		var cv := Vector3(-sin(don), cos(don), 0)
+		for sg: float in [-1.0, 1.0]:
+			_prizma(sap, o + cw * (sg * 0.0019) + Vector3(0, 0, z1 - 0.0025), cw, cv, Vector3(0, 0, 1), Vector3(0.0015, rs * 1.7, 0.005), boynuz)
+		# Temren: zırh delen, dört köşe; taban sapın ucunda (yarı en 0,0058), sivri uç 5,5 cm ileride; kısa boyun
+		var tb := Vector3(p.x, p.y, z2)
+		_boru(tem, o, Vector3(0, 0, 1), z2 - 0.012, z2 + 0.004, rs * 1.08, 8, demir, false)
+		var tt := tb + Vector3(0, 0, 0.055)
+		var kose: Array[Vector3] = []
+		for j in 4:
+			var a := don + TAU * j / 4.0
+			kose.append(tb + Vector3(0, 0, 0.004) + Vector3(cos(a), sin(a), 0) * 0.0062)
+		for j in 4:
+			var a: Vector3 = kose[j]
+			var b: Vector3 = kose[(j + 1) % 4]
+			var n := (b - a).cross(tt - a).normalized()
+			if n.dot((a + b) * 0.5 - tb) < 0.0:
+				n = -n
+			_ucgen(tem, demir, [a, b, tt], [n, n, n])
+		# Üç tüy: eksenden dışa yarım yaprak, üst kenarı kavisli (kuyrukta 1,3 cm, öne doğru incelir); iki yüzü ayrı
+		var tuyc: Color = tuy_renk[rng.randi() % tuy_renk.size()]
+		for j in 3:
+			var a := don + TAU * j / 3.0
+			var dis := Vector3(cos(a), sin(a), 0)
+			var yan := Vector3(-sin(a), cos(a), 0)
+			var nk: Array[Vector3] = []
+			for e: Vector2 in [Vector2(0.0, 0.012), Vector2(0.012, 0.02), Vector2(0.0135, 0.06), Vector2(0.009, 0.11), Vector2(0.0, 0.15)]:
+				nk.append(o + dis * (rs + e.x) + Vector3(0, 0, z1 + e.y))
+			for y: float in [1.0, -1.0]:
+				var ny := yan * y
+				var ek := ny * 0.0004
+				for t: Array in [[0, 1, 2], [0, 2, 3], [0, 3, 4]]:
+					_ucgen(tuy, tuyc, [nk[t[0]] + ek, nk[t[1]] + ek, nk[t[2]] + ek], [ny, ny, ny])
+	# İp: iki bağ, her biri üç tur (boru halka 28 dilim × 6 kesit; dış saplara 0,8 mm gömülü: sıkı), bir düğüm ve iki uç
+	var rt := 0.003
+	var R := dis_yuz + rt - 0.0015
+	var ipr := Color("a89070")
+	for zb: float in [-0.17, 0.17]:
+		for t in 3:
+			var zc := zb + (t - 1) * 0.0063
+			var ipt := ipr if t != 1 else ipr.darkened(0.1)
+			for i in 28:
+				var u1 := TAU * i / 28.0
+				var u2 := TAU * (i + 1) / 28.0
+				for k in 8:
+					var v1 := TAU * k / 8.0
+					var v2 := TAU * (k + 1) / 8.0
+					var q: Array = []
+					for uv: Vector2 in [Vector2(u1, v1), Vector2(u2, v1), Vector2(u2, v2), Vector2(u1, v2)]:
+						var d := Vector3(cos(uv.x), sin(uv.x), 0)
+						var nn := d * cos(uv.y) + Vector3(0, 0, sin(uv.y))
+						q.append([d * R + nn * rt + Vector3(0, 0, zc), nn])
+					for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+						_ucgen(ip, ipt, [q[tri[0]][0], q[tri[1]][0], q[tri[2]][0]], [q[tri[0]][1], q[tri[1]][1], q[tri[2]][1]])
+		# Düğüm (ipin üstünde küçük yumru) ve iki kısa uç (demet boyunca, biri öne biri arkaya)
+		var ua := 0.6 if zb < 0.0 else 2.4
+		var du := Vector3(cos(ua), sin(ua), 0)
+		var dk := du * (R + rt * 0.9) + Vector3(0, 0, zb)
+		_boru(ip, dk, Vector3(0, 0, 1), -0.009, 0.009, rt * 1.7, 6, ipr, true)
+		for s: float in [1.0, -1.0]:
+			var yon := (Vector3(0, 0, s) + du * 0.12).normalized()
+			_boru(ip, dk + du * 0.001, yon, 0.0, 0.03 + 0.01 * s, rt * 0.8, 5, ipr, true)
+	var m := ArrayMesh.new()
+	var mats: Array = [_ok_mat("sap"), _ok_mat("demir"), _ok_mat("tuy"), _ok_mat("ip")]
+	var sts: Array = [sap, tem, tuy, ip]
+	for i in 4:
+		(sts[i] as SurfaceTool).commit(m)
+		m.surface_set_material(m.get_surface_count() - 1, mats[i])
+	return m
+
+
+## Eksen boyunca boru (sap, temren boynu, dolgu, ip ucu): merkez `o`, yön `ek`, eksen üzerinde a…b, yarıçap r, n yüz,
+## yumuşak normal. kapakli: iki ucu da kapatılır.
+static func _boru(st: SurfaceTool, o: Vector3, ek: Vector3, a: float, b: float, r: float, n: int, renk: Color, kapakli: bool) -> void:
+	var z := ek.normalized()
+	var x := z.cross(Vector3.UP if absf(z.y) < 0.9 else Vector3.RIGHT).normalized()
+	var y := z.cross(x)
+	for j in n:
+		var a1 := TAU * j / n
+		var a2 := TAU * (j + 1) / n
+		var n1 := x * cos(a1) + y * sin(a1)
+		var n2 := x * cos(a2) + y * sin(a2)
+		var p1 := o + n1 * r + z * a
+		var p2 := o + n2 * r + z * a
+		var q2 := o + n2 * r + z * b
+		var q1 := o + n1 * r + z * b
+		_ucgen(st, renk, [p1, p2, q2], [n1, n2, n2])
+		_ucgen(st, renk, [p1, q2, q1], [n1, n2, n1])
+	if kapakli:
+		_kapak(st, o + z * a, -z, r, n, renk)
+		_kapak(st, o + z * b, z, r, n, renk)
+
+
+## Dikdörtgen prizma: merkez c, eksenler ex/ey/ez (birim), ölçü b (ex, ey, ez boyunca)
+static func _prizma(st: SurfaceTool, c: Vector3, ex: Vector3, ey: Vector3, ez: Vector3, b: Vector3, renk: Color) -> void:
+	var h := b * 0.5
+	for f: Array in [[ex, ey, ez, h.x, h.y, h.z], [ey, ez, ex, h.y, h.z, h.x], [ez, ex, ey, h.z, h.x, h.y]]:
+		var n: Vector3 = f[0]
+		var u: Vector3 = f[1]
+		var w: Vector3 = f[2]
+		for sg: float in [1.0, -1.0]:
+			var m: Vector3 = c + n * (sg * float(f[3]))
+			var nn := n * sg
+			var p1 := m + u * float(f[4]) + w * float(f[5])
+			var p2 := m - u * float(f[4]) + w * float(f[5])
+			var p3 := m - u * float(f[4]) - w * float(f[5])
+			var p4 := m + u * float(f[4]) - w * float(f[5])
+			_ucgen(st, renk, [p1, p2, p3], [nn, nn, nn])
+			_ucgen(st, renk, [p1, p3, p4], [nn, nn, nn])
+
+
+## Daire kapak (yüzü `yon`a bakar)
+static func _kapak(st: SurfaceTool, c: Vector3, yon: Vector3, r: float, n: int, renk: Color) -> void:
+	var z := yon.normalized()
+	var x := z.cross(Vector3.UP if absf(z.y) < 0.9 else Vector3.RIGHT).normalized()
+	var y := z.cross(x)
+	for j in n:
+		var a1 := TAU * j / n
+		var a2 := TAU * (j + 1) / n
+		_ucgen(st, renk, [c, c + (x * cos(a1) + y * sin(a1)) * r, c + (x * cos(a2) + y * sin(a2)) * r], [z, z, z])
+
+
+## Üçgen ekler; sarım, köşe normallerinin ortalamasına göre ön yüz olacak biçimde düzeltilir (Godot: ön yüz saat yönünde)
+static func _ucgen(st: SurfaceTool, renk: Color, v: Array, n: Array) -> void:
+	var a: Vector3 = v[0]
+	var b: Vector3 = v[1]
+	var c: Vector3 = v[2]
+	var ort: Vector3 = n[0] + n[1] + n[2]
+	var sira: Array = [0, 1, 2]
+	if (b - a).cross(c - a).dot(ort) > 0.0:
+		sira = [0, 2, 1]
+	for i: int in sira:
+		st.set_color(renk)
+		st.set_normal(n[i])
+		st.add_vertex(v[i])

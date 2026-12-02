@@ -2989,6 +2989,1046 @@
    "sol": true
   }
  },
+ "karaca_bey": {
+  "dosya": "res://assets/models/g/kadro/karaca_bey.glb",
+  "rol": "lider",
+  "tarif": "Karaca Bey, the Ottoman Rumelian commander (beylerbeyi) in 1453: a long dark blue kaftan with a gold-embroidered collar worn over a mail shirt, a tall dark lambswool kalpak hat, a full dark beard and moustache, a broad sash with a sabre scabbard (no sword in hand), tall leather boots, a stern weathered face",
+  "ucgen": 8442,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2144368,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 484,
+   "sol_kose": 510,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "grant": {
+  "dosya": "res://assets/models/g/kadro/grant.glb",
+  "rol": "sivil",
+  "tarif": "Johannes Grant, a German military engineer in Byzantine service in 1453: a practical grey-brown wool doublet and dark hose, a leather work apron with a belt of measuring tools and a plumb line, bare head with ginger-brown hair and a short full beard, sturdy boots, a clever sceptical face",
+  "ucgen": 7512,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2064012,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 463,
+   "sol_kose": 475,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "kasim": {
+  "dosya": "res://assets/models/g/kadro/kasim.glb",
+  "rol": "isci",
+  "tarif": "Kasım, the Ottoman chief sapper (lağımcıbaşı) in 1453: a dark olive-green wool kaftan tucked up at the waist, a small white turban, a dark beard and moustache, earth-stained baggy trousers, leather knee pads and a leather apron, strong arms, a determined face",
+  "ucgen": 7678,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2555388,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 494,
+   "sol_kose": 449,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "ismail_hamza": {
+  "dosya": "res://assets/models/g/kadro/ismail_hamza.glb",
+  "rol": "lider",
+  "tarif": "İsmail Hamza, the Ottoman Sultan's envoy in 1453: a long dark teal-green silk kaftan with an embroidered sash, a white turban of medium size, a neatly trimmed dark beard, soft leather boots, a dignified diplomatic face",
+  "ucgen": 6820,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1851132,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 271,
+   "sol_kose": 274,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "yakovos": {
+  "dosya": "res://assets/models/g/kadro/yakovos.glb",
+  "rol": "isci",
+  "tarif": "Yakovos, an old Greek fisherman of Constantinople in 1453: a patched brown wool tunic, a rough brown hooded cloak with the hood up, a long grey beard, a weathered tanned face, knee-length trousers, simple leather sandals",
+  "ucgen": 7609,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2611132,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 430,
+   "sol_kose": 385,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "hikmet_genc": {
+  "dosya": "res://assets/models/g/kadro/hikmet_genc.glb",
+  "rol": "sivil",
+  "tarif": "Hikmet as a young man in Istanbul in 1977, about twenty-five years old, an apprentice electrician: thick-rimmed glasses, full dark hair with sideburns, a dark moustache, a kind clever face; a brown corduroy jacket over a patterned shirt with a wide collar, flared trousers, brown leather shoes",
+  "ucgen": 7356,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2096372,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 668,
+   "sol_kose": 657,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "vlad_cocuk": {
+  "dosya": "res://assets/models/g/kadro/vlad_cocuk.glb",
+  "rol": "sivil",
+  "tarif": "Vlad Dracula as a CHILD of about eleven, a hostage at the Ottoman court in Edirne in 1442, with CHILD proportions: a pale thin boy with long straight black hair and intense eyes, a small dark red kaftan of Ottoman cut with a fur collar, soft boots",
+  "ucgen": 7078,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2057964,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 377,
+   "sol_kose": 386,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_kalpak": {
+  "dosya": "res://assets/models/g/kadro/osm_kalpak.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman light cavalryman (akıncı) in 1453: a tall black lambswool kalpak hat, a short red kaftan over a mail shirt, a cloth sash, baggy trousers tucked into tall riding boots, a dark moustache, no weapon in hand",
+  "ucgen": 7343,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1733320,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 158,
+   "sol_kose": 194,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_esir": {
+  "dosya": "res://assets/models/g/kadro/osm_esir.glb",
+  "rol": "sivil",
+  "tarif": "a Byzantine prisoner of war in 1453: a torn dirty off-white linen tunic, bare feet, dishevelled hair, a short unkempt beard, a tired frightened face, no rope, no chains",
+  "ucgen": 6831,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2095884,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 389,
+   "sol_kose": 365,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_erkek": {
+  "dosya": "res://assets/models/g/kadro/s1977_erkek.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul man in 1977: a brown suit jacket with wide lapels, an open-collar patterned shirt, flared trousers, brown shoes, a thick moustache, side-parted dark hair",
+  "ucgen": 6647,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1873840,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 299,
+   "sol_kose": 298,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kadin": {
+  "dosya": "res://assets/models/g/kadro/s1977_kadin.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul woman in 1977: a knee-length A-line dress with an orange and brown pattern, a light beige cardigan, shoulder-length curled brown hair, low-heeled shoes",
+  "ucgen": 6469,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1888552,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 319,
+   "sol_kose": 314,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_cocuk": {
+  "dosya": "res://assets/models/g/kadro/s1977_cocuk.glb",
+  "rol": "modern",
+  "tarif": "an Istanbul boy of about nine in 1977 with CHILD proportions: a striped t-shirt, short shorts, white knee socks, canvas sneakers, a bowl haircut",
+  "ucgen": 6622,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2191024,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 468,
+   "sol_kose": 480,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_erkek": {
+  "dosya": "res://assets/models/g/kadro/s2026_erkek.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul man in 2026: a dark navy puffer jacket, a grey hoodie, slim jeans, white sneakers, a short trimmed beard, short dark hair",
+  "ucgen": 6471,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2151744,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 455,
+   "sol_kose": 453,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_kadin": {
+  "dosya": "res://assets/models/g/kadro/s2026_kadin.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul woman in 2026: a beige trench coat over a black sweater, blue jeans, white sneakers, long dark hair in a ponytail, a canvas tote bag on her shoulder",
+  "ucgen": 6439,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2223996,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 292,
+   "sol_kose": 315,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_memur": {
+  "dosya": "res://assets/models/g/kadro/buro_memur.glb",
+  "rol": "modern",
+  "tarif": "an anonymous male clerk of a 1977 Turkish government office: a grey-brown suit, a beige shirt with a thin dark tie, black sleeve protectors on the forearms, side-parted hair, a moustache, a tired bureaucratic face",
+  "ucgen": 6624,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1859072,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 245,
+   "sol_kose": 250,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_memure": {
+  "dosya": "res://assets/models/g/kadro/buro_memure.glb",
+  "rol": "modern",
+  "tarif": "an anonymous female clerk of a 1977 Turkish government office: a mustard-yellow blouse with a bow at the neck, a knee-length brown skirt, a brown cardigan, glasses on a chain, hair in a neat bun",
+  "ucgen": 6380,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1865188,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 260,
+   "sol_kose": 249,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "roma_senator": {
+  "dosya": "res://assets/models/g/kadro/roma_senator.glb",
+  "rol": "sivil",
+  "tarif": "a Roman senator of the 1st century: a white wool toga with a broad purple stripe, leather sandals, receding grey hair, clean-shaven, a proud face",
+  "ucgen": 6941,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2067564,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 444,
+   "sol_kose": 423,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "roma_lejyoner": {
+  "dosya": "res://assets/models/g/kadro/roma_lejyoner.glb",
+  "rol": "asker",
+  "tarif": "a Roman legionary of the 1st century: a red wool tunic, segmented iron armour (lorica segmentata), an iron galea helmet with cheek guards, a leather belt with apron strips, hobnailed sandals, no weapon in hand",
+  "ucgen": 7837,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2177708,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 400,
+   "sol_kose": 438,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "hacli_sovalye": {
+  "dosya": "res://assets/models/g/kadro/hacli_sovalye.glb",
+  "rol": "asker",
+  "tarif": "a 13th-century crusader knight: a white surcoat with a red cross over chain mail, a mail coif with the face visible, a short brown beard, leather belt, mail leggings, no weapon in hand",
+  "ucgen": 7390,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1811416,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 438,
+   "sol_kose": 418,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "bizans_pecheli": {
+  "dosya": "res://assets/models/g/kadro/bizans_pecheli.glb",
+  "rol": "sivil",
+  "tarif": "a Byzantine noblewoman of the 12th century: a long dark blue silk dress with gold borders, a long white veil covering the hair and shoulders, a calm face",
+  "ucgen": 6468,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2030300,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 232,
+   "sol_kose": 244,
+   "sag": false,
+   "sol": true
+  }
+ },
+ "fotrlu_1920": {
+  "dosya": "res://assets/models/g/kadro/fotrlu_1920.glb",
+  "rol": "sivil",
+  "tarif": "an Istanbul gentleman in the 1920s: a grey felt fedora hat, a brown three-piece wool suit, a white shirt with a dark tie, a pocket-watch chain, a neat moustache, polished shoes",
+  "ucgen": 6540,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1731336,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 257,
+   "sol_kose": 246,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "fesli_efendi": {
+  "dosya": "res://assets/models/g/kadro/fesli_efendi.glb",
+  "rol": "sivil",
+  "tarif": "a late Ottoman effendi around 1900: a red fez with a black tassel, a long dark frock coat (istanbulin) buttoned to the neck, dark trousers, polished shoes, a curled moustache",
+  "ucgen": 6703,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1937796,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "astronot": {
+  "dosya": "res://assets/models/g/kadro/astronot.glb",
+  "rol": "modern",
+  "tarif": "a modern astronaut: a white spacesuit with blue and grey details, the helmet off and clipped at the belt, short hair, a calm smile, no lettering, no flags, white boots",
+  "ucgen": 7512,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1939832,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 255,
+   "sol_kose": 262,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "asker_yeniceri_mavi": {
+  "dosya": "res://assets/models/g/kadro/asker_yeniceri_mavi.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman janissary in 1453: a long dark blue kaftan with the front skirts tucked into a wide orange sash, a tall white felt börk with a long fold falling down the back and a small gold spoon holder in front, baggy blue trousers, red leather boots, a big curled moustache, no weapon in hand",
+  "ucgen": 8300,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1788652,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 248,
+   "sol_kose": 227,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "asker_yeniceri_yesil": {
+  "dosya": "res://assets/models/g/kadro/asker_yeniceri_yesil.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman janissary in 1453: a long dark green kaftan with the front skirts tucked into a wide red sash, a tall white felt börk with a long fold falling down the back and a small gold spoon holder in front, baggy dark trousers, yellow leather boots, a dark beard and moustache, no weapon in hand",
+  "ucgen": 8166,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2084888,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 511,
+   "sol_kose": 443,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "dragan": {
+  "dosya": "res://assets/models/g/kadro/dragan.glb",
+  "rol": "isci",
+  "tarif": "Dragan, a Serbian master silver miner from Novo Brdo serving as a sapper in the Ottoman siege army of 1453, about 45 years old: a stocky broad-shouldered man with a thick dark brown beard and moustache, bare head with short dark brown hair, a coarse brown wool tunic with rolled sleeves, a heavy dark leather miner's apron tied at the waist, a leather belt with a small hammer and a pouch, dark wool ",
+  "ucgen": 8378,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2651640,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 511,
+   "sol_kose": 493,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "novo_madenci": {
+  "dosya": "res://assets/models/g/kadro/novo_madenci.glb",
+  "rol": "isci",
+  "tarif": "A Serbian silver miner from Novo Brdo in 1453, about 35 years old: a dark brown hooded wool cloak with the hood up over the head, a full black beard and moustache, a brown tunic under a dark leather miner's apron, a rope belt, brown wool trousers and leather boots, a dusty soot-smudged face",
+  "ucgen": 8071,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2612920,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 414,
+   "sol_kose": 422,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_erkek2": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek2.glb",
+  "rol": "sivil",
+  "tarif": "A Byzantine Greek townsman of Constantinople in 1453, about 40 years old, a laborer: a grey-blue wool hooded cloak (hood up) over a plain undyed linen tunic reaching the knees, a leather belt, brown wool leggings and simple leather shoes, a short dark moustache, a lean weathered face",
+  "ucgen": 7645,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2053488,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 524,
+   "sol_kose": 358,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_erkek3": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek3.glb",
+  "rol": "sivil",
+  "tarif": "An older Byzantine Greek townsman of Constantinople in 1453, about 60 years old: a long grey beard, bare head with grey hair, a long ochre wool tunic with a simple woven border at the hem and cuffs, a dark brown mantle pinned at the shoulder, a cloth belt, dark leggings and leather shoes, a dignified tired face",
+  "ucgen": 8014,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2081480,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 338,
+   "sol_kose": 332,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_erkek4": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek4.glb",
+  "rol": "sivil",
+  "tarif": "A young Byzantine Greek man of Constantinople in 1453, about 22 years old: short curly dark hair, a short beard, a knee-length dull green wool tunic with rolled sleeves, a leather belt with a small knife sheath, dark brown leggings and leather ankle boots, a slim build",
+  "ucgen": 7654,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1758092,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 209,
+   "sol_kose": 212,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_kadin2": {
+  "dosya": "res://assets/models/g/kadro/biz_kadin2.glb",
+  "rol": "sivil",
+  "tarif": "A Byzantine Greek woman of Constantinople in 1453, about 35 years old: dark brown hair gathered in a bun at the back of the head (no veil), a long ankle-length dusty rose wool dress with long sleeves, a darker woven belt, a plain linen shawl over the shoulders, simple leather shoes, a strong kind face",
+  "ucgen": 7722,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2158592,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 300,
+   "sol_kose": 301,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_kadin3": {
+  "dosya": "res://assets/models/g/kadro/biz_kadin3.glb",
+  "rol": "sivil",
+  "tarif": "An older Byzantine Greek woman of Constantinople in 1453, about 60 years old: a dark brown linen headscarf covering the hair and tied under the chin, a long ankle-length dark blue wool dress with long sleeves, a grey wool mantle, simple leather shoes, a wrinkled face",
+  "ucgen": 7591,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1780032,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 200,
+   "sol_kose": 203,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "sorucu_aga": {
+  "dosya": "res://assets/models/g/kadro/sorucu_aga.glb",
+  "rol": "lider",
+  "tarif": "The Questioning Agha, an Ottoman officer guarding the Sultan's tent entrance in 1453, about 50 years old: a huge thick black handlebar moustache, a long deep red kaftan with gold-trimmed collar and frog fastenings over a darker red robe, a large white turban wrapped round a tall red cap, a wide sash with a jeweled dagger, holding a tall wooden staff of office in one hand, red leather boots, a loud",
+  "ucgen": 8391,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1893440,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 303,
+   "sol_kose": 290,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "venedik_terzi": {
+  "dosya": "res://assets/models/g/kadro/venedik_terzi.glb",
+  "rol": "sivil",
+  "tarif": "A Venetian tailor visiting the Ottoman camp in 1453, about 45 years old: small round spectacles on the nose, a neat thin moustache, a dark wine-red velvet doublet with slashed sleeves, black hose, a soft black beret with a long white feather plume, a tape measure around the neck and a pincushion on the wrist, pointed leather shoes, a fussy proud face, neutral closed mouth",
+  "ucgen": 7230,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2114436,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 419,
+   "sol_kose": 371,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "usta_mahmud": {
+  "dosya": "res://assets/models/g/kadro/usta_mahmud.glb",
+  "rol": "isci",
+  "tarif": "Master Mahmud, an Ottoman pontoon-bridge builder in 1453, about 55 years old: a grey beard and moustache, a modest off-white work turban, a brown wool work kaftan with rolled sleeves, a leather carpenter's apron, a wide sash with a mallet tucked in, loose trousers and leather shoes, strong weathered hands, a calm experienced face, neutral closed mouth",
+  "ucgen": 7729,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2310432,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 269,
+   "sol_kose": 268,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "ulak": {
+  "dosya": "res://assets/models/g/kadro/ulak.glb",
+  "rol": "asker",
+  "tarif": "An Ottoman imperial messenger (ulak) rider in 1453, about 30 years old: a dark moustache, a blue short riding kaftan belted with a red sash, a small white turban around a red cap, a leather message satchel across the chest, baggy trousers tucked into tall yellow riding boots, a riding whip in the belt, a dusty urgent face, neutral closed mouth",
+  "ucgen": 7858,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2102948,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 432,
+   "sol_kose": 427,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "rizzo": {
+  "dosya": "res://assets/models/g/kadro/rizzo.glb",
+  "rol": "lider",
+  "tarif": "Captain Antonio Rizzo, a Venetian galley commander in 1453, about 45 years old: a short dark beard with grey streaks and a moustache, a dark blue velvet doublet with a high collar under a black sleeveless surcoat with a silver Lion of Saint Mark brooch, a black berretta cap, a sword belt with an empty scabbard, dark hose and tall leather sea boots, a proud defiant weathered face, neutral closed mo",
+  "ucgen": 8532,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 1855840,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 234,
+   "sol_kose": 233,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "giustiniani2": {
+  "dosya": "res://assets/models/g/kadro/giustiniani2.glb",
+  "rol": "asker",
+  "tarif": "Giovanni Giustiniani Longo, Genoese condottiero in 1453: broad-shouldered, short dark beard, confident grin; full Italian 15th century plate armour with a white tabard bearing the red cross of Genoa, a short red cape, no helmet",
+  "ucgen": 9430,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2257588,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 502,
+   "sol_kose": 476,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "niko2": {
+  "dosya": "res://assets/models/g/kadro/niko2.glb",
+  "rol": "sivil",
+  "tarif": "Niko, a Byzantine fisher boy of fourteen in 1453: a slim teenager with natural proportions, curly dark hair, a few freckles, a cheeky smile, barefoot; a patched sleeveless linen tunic with a rope belt, rolled-up trousers",
+  "ucgen": 7217,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2139304,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 366,
+   "sol_kose": 366,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "tolga2": {
+  "dosya": "res://assets/models/g/kadro/tolga2.glb",
+  "rol": "sivil",
+  "tarif": "Tolga, a 34-year-old modern Turkish office worker from 2026 who travelled back in time: slightly chubby, short dark hair, stubble, a nervous over-confident grin; he wears a cheap party costume from the WRONG century: a red fez, a black 19th century buttoned frock coat, modern blue jeans underneath, white socks and house slippers, and a TV remote taped to a walkie-talkie hanging on his belt",
+  "ucgen": 9192,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1835016,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 380,
+   "sol_kose": 401,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",

@@ -278,6 +278,9 @@ func _ag(id: String) -> Array:
 				if mat.emission_enabled:
 					tint = tint.lerp(mat.emission, 0.3)
 			var ar := mi.mesh.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if ar.size() <= Mesh.ARRAY_VERTEX or not (ar[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
 			var nr: PackedVector3Array = ar[Mesh.ARRAY_NORMAL] if ar[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 			var vc: PackedColorArray = ar[Mesh.ARRAY_COLOR] if ar[Mesh.ARRAY_COLOR] != null and vcol else PackedColorArray()

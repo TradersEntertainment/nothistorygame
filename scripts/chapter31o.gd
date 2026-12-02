@@ -497,6 +497,7 @@ func _build_street_people() -> void:
 		var q := Person.new({"coat": [Color("6a5040"), Color("4a5a6a"), Color("7a4a3a"), Color("5a5040"), Color("3a5a3a")][i], "pants": Color("2a2a30"),
 			"beard": i % 2 == 0, "skin": Color("d8b090"), "skirt": i == 3, "hat": "bun" if i == 3 else "none"})
 		q.set_meta("no_talk", true)
+		q.set_meta("gderi_tip", "biz_sivil")      # 0.99.137: kazan kuyruğu Bizans halkı (kadro8 çeşitleri)
 		_stage.add_child(q)
 		q.position = pot + Vector3(0.4 + i * 0.75, 0, 1.2 + (i % 2) * 0.3)
 		q.rotation.y = PI * 1.25

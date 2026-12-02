@@ -872,15 +872,23 @@ func _interrogation() -> void:
 ## asansöre yetişmek için süre. Geç kalırsa Saniye Hanım hoparlörden laf sokar (Sadakat −5).
 func _alarm_start() -> void:
 	Audio.sfx("ear_ring", -14.0, 0.6)
-	for z in [3.0, -2.0, -8.0, -14.0, -20.0, -26.0, -32.0]:
+	# G26c (Büro "tavanda çift armatür"): çakarlar tavanın ortasında floresanlarla aynı hatta (z −8'de üstüne biniyor,
+	# −2/−14/−32'de bir metre yanında ikinci armatür) duruyordu. Artık duvarda, lambri üstünde, sırayla iki yanda; floresanların
+	# arasına denk gelir; yükseklik 3,1 (lento ve duvar bandı 2,85–3,4: her z'de arkası dolu). Işık ortada (aynı aydınlatma).
+	var zi := 0
+	for z in [3.0, -0.5, -5.5, -10.5, -15.5, -20.5, -25.5, -30.5]:
 		var l := OmniLight3D.new()
 		l.light_color = Color("ff2a1a")
 		l.omni_range = 9.0
 		l.omni_attenuation = 0.7
 		l.position = Vector3(0, 2.9, z)
-		# Tavanda dönen kırmızı çakar
-		var b := Props.ball(bureau, 0.12, Vector3(0, 3.3, z), Color("ff2a1a"), Vector3(1, 0.6, 1), 8, 3.0)
+		# Duvarda dönen kırmızı çakar (yarım küre duvara yaslı: duvar yüzü x ±COR_W/2) ve pirinç kaidesi
+		var sx := 1.0 if zi % 2 == 0 else -1.0
+		zi += 1
+		var wx: float = sx * Bureau.COR_W * 0.5
+		var b := Props.ball(bureau, 0.12, Vector3(wx - sx * 0.07, 3.1, z), Color("ff2a1a"), Vector3(0.6, 1, 1), 8, 3.0)
 		b.name = "AlarmBeacon"
+		Props.box(bureau, Vector3(0.05, 0.2, 0.2), Vector3(wx - sx * 0.025, 3.1, z), Color("8a6a2a"))
 		bureau.add_child(l)
 		_alarm_lights.append(l)
 	var ch := Chicken.new()

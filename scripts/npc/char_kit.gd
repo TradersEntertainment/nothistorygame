@@ -586,6 +586,9 @@ static func bake(root: Node3D, pivots: Array, keep: Array = [], no_outline: Arra
 			var uni := absf(xf.basis.y.length() - sx) < sx * 0.001 and absf(xf.basis.z.length() - sx) < sx * 0.001
 			for si in mi.mesh.get_surface_count():
 				var arr := mi.mesh.surface_get_arrays(si)
+				# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue
 				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 				var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]

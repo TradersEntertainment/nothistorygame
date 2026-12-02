@@ -142,11 +142,10 @@ var _kumas0 = null
 
 static func acik() -> bool:
 	if _etkin < 0:
-		# Komut satırı (--gderi=0/1) ve ortam (GDERI=0/1) önce gelir (testler bunlarla koşar); yoksa oyuncunun ayarı
-		# (Ayarlar → Yeni karakter modelleri, varsayılan kapalı; sahibinin kararı 1 Aralık: "hepsi bitince açılsın").
-		_etkin = 2
-		if OS.get_environment("GDERI") == "1":
-			_etkin = 1
+		# 0.99.137 (sahibinin kararı 2 Aralık: "oyundan eski karakterleri görmek istemiyorum"): yeni modeller HER ZAMAN
+		# açık; Ayarlar'daki anahtar kalktı. Eski bebekler yalnız iç geri dönüş yolu: GDERI=0 ya da --gderi=0 (testler,
+		# karşılaştırma kareleri). Eski hâl yedek dalda: yedek/eski-karakterler-0.99.136.
+		_etkin = 1
 		if OS.get_environment("GDERI") == "0":
 			_etkin = 0
 		for a in OS.get_cmdline_user_args():
@@ -154,8 +153,6 @@ static func acik() -> bool:
 				_etkin = 0
 			elif a == "--gderi=1":
 				_etkin = 1
-	if _etkin == 2:
-		return bool(GameState.settings.get("gderi", false))
 	return _etkin == 1
 
 
@@ -526,6 +523,8 @@ func _kur() -> void:
 		# yetişkin boyunda, yalnız başı iri (Person child: baş × 1,32). Çocuk modeli yetişkin boyunun COCUK_BOY'u.
 		if ad in Esleme.COCUK_MODEL:
 			olcek *= COCUK_BOY
+		elif ad in ASKER_MODEL:
+			olcek *= BOY_ASKER
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
 	rig.body.add_child(model)
@@ -707,6 +706,14 @@ func _etek_agirlik() -> void:
 ## iki değer: yetişkin erkek EN_ERKEK, kadın ve çocuk EN_INCE.
 const EN_ERKEK := 1.15
 const EN_INCE := 1.08
+## 0.99.137 (sahibi 2 Aralık: "askerler biraz daha geniş olmalı, %10-15 kadar, hâlâ inceler"): asker modelleri EN_ERKEK'in
+## %12 fazlası. Saf aralığı (GDERI=1) aynı oranda açılır (Squad/Crowd dizilimleri: SAF_ARALIK).
+const EN_ASKER := 1.29
+## Sahibi (2 Aralık): "hem genişlemeli hem uzamalılar": asker modelleri bebeğin kafa tepesinden %5 uzun (≈1,79 → 1,88 m)
+const BOY_ASKER := 1.05
+const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "sipahi", "cavus",
+	"biz_mizrakci", "biz_muhafiz", "biz_okcu", "ceneviz_asker", "osm_kalpak", "hacli_sovalye", "roma_lejyoner", "hasan",
+	"giustiniani", "giustiniani2", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",
 	"biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "rehber_2187b", "buro_hatice", "buro_nuran"]
 
@@ -720,7 +727,7 @@ const EN_MODEL := {"ajan": 1.38, "asir": 1.21, "balikci": 1.35, "baltaoglu": 1.2
 	"ceneviz_tuccar": 1.28, "dervis": 1.28, "deveci": 1.18, "edison": 1.16, "einstein": 1.16, "evliya": 1.26,
 	"galata_ikiz": 1.28, "galata_noter": 1.34, "huseyin": 1.32, "kurye": 1.38, "latin_halk_1": 1.38,
 	"latin_halk_2": 1.19, "latin_kaptan_c": 1.31, "lutfi": 1.37, "mimarsinan": 1.21, "minotto": 1.19, "mozart": 1.25,
-	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "niko": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
+	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "niko": 1.38, "niko2": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
 	"osm_ulema": 1.21, "robot_stajyer": 1.38, "sfrancis": 1.32, "shakespeare": 1.31, "tellal": 1.31, "tesla": 1.28,
 	"theodoros": 1.37, "venedik_denizci": 1.35, "vlad": 1.22}
 
@@ -732,6 +739,8 @@ func en_carpan() -> float:
 		return EN_INCE
 	if OS.has_environment("GDERI_EN_TEK"):
 		return EN_ERKEK
+	if ad in ASKER_MODEL:
+		return maxf(EN_ASKER, float(EN_MODEL.get(ad, 0.0)))
 	return float(EN_MODEL.get(ad, EN_ERKEK))
 
 
@@ -881,6 +890,9 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0) -> Mesh:
 	var out := ArrayMesh.new()
 	for si in mi.mesh.get_surface_count():
 		var arr := mi.mesh.surface_get_arrays(si)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
@@ -1075,6 +1087,9 @@ static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 			bx.append(sk.get_bone_global_rest(maxi(bi, 0)) * skin.get_bind_pose(b))
 		for si in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
@@ -1710,7 +1725,7 @@ const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer"
 ## Sırtında kendi kalkanı olan modeller: elindeki bebek kalkanı kaldırılır (G25b denetimi 14)
 const KALKAN_SIRT := ["sipahi"]
 ## Latin/Bizans tarafı (kalkan modeli: Bizans kalkanı; öbürleri Osmanlı söğüt kalkanı)
-const KALKAN_LATIN := ["giustiniani", "ceneviz_asker", "leon", "imparator", "venedik_denizci", "notaras", "theodoros", "minotto"]
+const KALKAN_LATIN := ["giustiniani", "giustiniani2", "ceneviz_asker", "leon", "imparator", "venedik_denizci", "notaras", "theodoros", "minotto"]
 var _silahlar: Array = []
 
 

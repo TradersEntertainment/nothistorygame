@@ -336,6 +336,8 @@ func show_root() -> void:
 				_confirm(tr("UI_MENU_NEW_CONFIRM"), func(): picked.emit("new", 0)))
 		_button(tr("UI_MENU_CHAPTERS"), func(): show_chapters(_auto), GameState.reached_chapters(_auto).size() > 1)
 		_button(tr("UI_MENU_ARENA"), show_arena)
+		# 0.99.137 (sahibi: "yarat yazmak zor, alternatif buton koy"): Yaratıcı Menüsü düğmesi (başlıkta "yarat" kodu da çalışır)
+		_button(tr("UI_MENU_CREATOR"), func(): picked.emit("creator", 0))
 		_button(tr("UI_MENU_LOAD"), func(): show_slots(false), _any_slot())
 		_button(tr("UI_MENU_QUESTS") + "   ·   %d/%d" % [GameState.quests_ever.size(), Quests.LIST.size()], show_quests)
 		_button(tr("UI_MENU_ACH") + "   ·   %d/%d" % [Achievements.unlocked_count(), Achievements.LIST.size()], show_achievements)
@@ -760,14 +762,7 @@ func show_settings() -> void:
 	_set_check(col, "UI_SET_TOGGLE", "toggle_hold")
 	_set_slider(col, "UI_SET_REACT", "react", 1.0, 2.0, 0.25, "%d%%", 100.0)
 	_set_slider(col, "UI_SET_READ", "read_time", 1.0, 2.5, 0.25, "%d%%", 100.0)
-	# Yeni 3B karakter modelleri (deneme; varsayılan kapalı): bölüm yeniden yüklenince geçerli
-	_set_check(col, "UI_SET_GDERI", "gderi")
-	var gnote := Label.new()
-	gnote.text = tr("UI_SET_GDERI_NOTE")
-	gnote.add_theme_font_size_override("font_size", 13)
-	gnote.add_theme_color_override("font_color", C_DIM)
-	gnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(gnote)
+	# 0.99.137: "Yeni karakter modelleri" anahtarı kalktı (yeni modeller her zaman açık; GDeri.acik)
 	# Oyun testi (isteğe bağlı): bölüm sonu anketi ve yerel test günlüğü; veri bilgisayarda kalır
 	_set_header(col, "UI_SET_H_PLAYTEST")
 	_set_check(col, "UI_SET_PLAYTEST", "playtest")

@@ -158,6 +158,9 @@ static func from_glow_boxes(root: Node) -> int:
 		if mi.material_override != gm or mi.mesh == null or mi.mesh.get_surface_count() != 1:
 			continue
 		var arr := mi.mesh.surface_get_arrays(0)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 		if v.size() % 36 != 0 or col.size() != v.size():

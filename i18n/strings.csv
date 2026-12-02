@@ -4995,6 +4995,7 @@ UI_ARENA_OVER,YERE DÜŞTÜN,YOU ARE DOWN
 UI_ARENA_RESULT,Geçilen dalga: %d   ·   Yere serilen: %d   ·   Savuşturma: %d   ·   Rekor: %d,Waves survived: %d   ·   Foes downed: %d   ·   Parries: %d   ·   Record: %d
 UI_ARENA_AGAIN,Enter: yeniden · Esc: ana menü,Enter: again · Esc: main menu
 UI_MENU_ARENA,Sonsuz Kuşatma,Endless Siege
+UI_MENU_CREATOR,Yaratıcı Menüsü,Creator Menu
 UI_MENU_ARENA_B,Sur Savunması (Bizans),Hold the Wall (Byzantine)
 UI_MENU_ARENA_O,Hücum (Osmanlı),The Assault (Ottoman)
 UI_ARENA_BEST,rekor: %d,record: %d

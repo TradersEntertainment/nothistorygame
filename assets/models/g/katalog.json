@@ -1905,6 +1905,5300 @@
   "istem": "Tower of Eugenius, Constantinople, massive round Byzantine sea-wall tower with a huge iron chain attached for closing the Golden Horn, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "ev1_dar_moloz": {
+  "dosya": "res://assets/models/g/ev2/ev1_dar_moloz.glb",
+  "kategori": "ev2",
+  "ucgen": 3233,
+  "kutu_min": [
+   -0.3974609375,
+   -0.4990234375,
+   -0.3271484375
+  ],
+  "kutu_max": [
+   0.3974609375,
+   0.4990234375,
+   0.3271484375
+  ],
+  "bayt": 386712,
+  "istem": "Single-storey narrow house, facade 4 m wide and 8 m deep, rough rubble-stone walls, one small window with a plank shutter, low tiled gable roof, arched wooden door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.3,
+   "uzun": 8,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_genis_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev1_genis_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 3735,
+  "kutu_min": [
+   -0.3857421875,
+   -0.3740234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.3740234375,
+   0.4990234375
+  ],
+  "bayt": 367788,
+  "istem": "Single-storey wide house, facade 8 m wide and 10 m deep, banded limestone and faded brick walls, stone chimney, three arched shuttered windows, low tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 10,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_kerpic_dam": {
+  "dosya": "res://assets/models/g/ev2/ev1_kerpic_dam.glb",
+  "kategori": "ev2",
+  "ucgen": 2682,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3876953125,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3876953125,
+   0.4267578125
+  ],
+  "bayt": 312776,
+  "istem": "Single-storey poor house, footprint 5 m wide and 6 m deep, plastered mud-brick walls with cracks, FLAT earthen roof with a low parapet, one small window, plank door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.6,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "dam"
+ },
+ "ev1_orta_badana": {
+  "dosya": "res://assets/models/g/ev2/ev1_orta_badana.glb",
+  "kategori": "ev2",
+  "ucgen": 2948,
+  "kutu_min": [
+   -0.4169921875,
+   -0.3173828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4169921875,
+   0.3173828125,
+   0.4990234375
+  ],
+  "bayt": 350264,
+  "istem": "Single-storey house, facade 6 m wide and 9 m deep, dirty lime-washed walls, a small wooden porch roof (2.2 m high) on two posts over the door, two shuttered windows, low tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.3,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_orta_dam": {
+  "dosya": "res://assets/models/g/ev2/ev1_orta_dam.glb",
+  "kategori": "ev2",
+  "ucgen": 3276,
+  "kutu_min": [
+   -0.3876953125,
+   -0.3505859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3876953125,
+   0.3505859375,
+   0.4990234375
+  ],
+  "bayt": 286712,
+  "istem": "Single-storey house, footprint 7 m wide and 7 m deep, lime-washed stone walls, FLAT roof with a 1 m stone parapet, wooden ladder against the side wall, two small shuttered windows.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.0,
+   "uzun": 7,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "dam"
+ },
+ "ev2_dar_badana": {
+  "dosya": "res://assets/models/g/ev2/ev2_dar_badana.glb",
+  "kategori": "ev2",
+  "ucgen": 4331,
+  "kutu_min": [
+   -0.4423828125,
+   -0.4990234375,
+   -0.2958984375
+  ],
+  "kutu_max": [
+   0.4423828125,
+   0.4990234375,
+   0.2958984375
+  ],
+  "bayt": 396868,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Narrow two-storey row house, facade 4.5 m wide and 9 m deep, walls of dirty lime-washed rubble, small arched shuttered windows, a little wall lamp beside the arched wooden door, tiled gable roof with a short chimney.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 4.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_dar_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev2_dar_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 4558,
+  "kutu_min": [
+   -0.3798828125,
+   -0.4990234375,
+   -0.2724609375
+  ],
+  "kutu_max": [
+   0.3798828125,
+   0.4990234375,
+   0.2724609375
+  ],
+  "bayt": 462716,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Narrow two-storey row house, facade only 4 m wide and 8 m deep: ground floor of alternating limestone courses and thin faded brick bands, timber-framed upper floor with plaster infill, brick dentil cornice, tiled gable roof, two small arched windows with wooden shutters.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 8,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_genis_balkon": {
+  "dosya": "res://assets/models/g/ev2/ev2_genis_balkon.glb",
+  "kategori": "ev2",
+  "ucgen": 5019,
+  "kutu_min": [
+   -0.3896484375,
+   -0.4345703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3896484375,
+   0.4267578125,
+   0.4990234375
+  ],
+  "bayt": 418484,
+  "istem": "Wide two-storey house, facade 7 m wide and 10 m deep, pale plaster walls, a long wooden balcony on beams across the upper floor with a simple wooden railing, tiled gable roof, arched wooden door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 10,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_genis_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev2_genis_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 4732,
+  "kutu_min": [
+   -0.4033203125,
+   -0.4599609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4033203125,
+   0.4599609375,
+   0.4990234375
+  ],
+  "bayt": 448812,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Wide two-storey house, facade 8 m wide and 11 m deep, banded limestone and faded brick walls, arched ground-floor doorway with a wooden double door, four arched shuttered windows upstairs, brick dentil cornice, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 11,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kisa": {
+  "dosya": "res://assets/models/g/ev2/ev2_kisa.glb",
+  "kategori": "ev2",
+  "ucgen": 3076,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4951171875,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4951171875,
+   0.3896484375
+  ],
+  "bayt": 365240,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Compact two-storey house, footprint 5 m wide and 6 m deep, stone ground floor, plastered timber upper floor, one shuttered window per floor, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kisa_ahsap": {
+  "dosya": "res://assets/models/g/ev2/ev2_kisa_ahsap.glb",
+  "kategori": "ev2",
+  "ucgen": 3236,
+  "kutu_min": [
+   -0.4365234375,
+   -0.4990234375,
+   -0.3955078125
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.3955078125
+  ],
+  "bayt": 385264,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Compact two-storey house, footprint 6 m wide and 7 m deep, dark weathered timber upper floor with vertical planks, stone ground floor, tiled lean-to style gable roof, small wooden shutters.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 7,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kose": {
+  "dosya": "res://assets/models/g/ev2/ev2_kose.glb",
+  "kategori": "ev2",
+  "ucgen": 4681,
+  "kutu_min": [
+   -0.4248046875,
+   -0.4990234375,
+   -0.4521484375
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.4521484375
+  ],
+  "bayt": 441660,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey corner house, footprint 7 m wide and 8 m deep, with overhangs on two sides, banded limestone and brick ground floor, plastered upper floor, tiled hip roof, a small niche with a lamp at the corner.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.4,
+   "uzun": 8,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "kose"
+ },
+ "ev2_orta_ahsap": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_ahsap.glb",
+  "kategori": "ev2",
+  "ucgen": 3587,
+  "kutu_min": [
+   -0.4404296875,
+   -0.4990234375,
+   -0.4599609375
+  ],
+  "kutu_max": [
+   0.4404296875,
+   0.4990234375,
+   0.4599609375
+  ],
+  "bayt": 415060,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 10 m deep, stone ground floor and a dark timber-framed upper floor with lath-and-plaster infill and a row of small shuttered windows, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 10,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_orta_moloz": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_moloz.glb",
+  "kategori": "ev2",
+  "ucgen": 3966,
+  "kutu_min": [
+   -0.4560546875,
+   -0.4990234375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.4560546875,
+   0.4990234375,
+   0.4326171875
+  ],
+  "bayt": 413252,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 9 m deep, unplastered rough rubble-stone walls with a few brick patches, small deep windows with plank shutters, tiled gable roof, a wooden bench beside the door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_orta_siva": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_siva.glb",
+  "kategori": "ev2",
+  "ucgen": 4395,
+  "kutu_min": [
+   -0.4912109375,
+   -0.4990234375,
+   -0.4345703125
+  ],
+  "kutu_max": [
+   0.4912109375,
+   0.4990234375,
+   0.4345703125
+  ],
+  "bayt": 322352,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 9 m deep, pale dusty plaster partly fallen off showing stone underneath, three arched windows upstairs with wooden shutters, tiled gable roof, reused marble block (spolia) as the door lintel.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_teras": {
+  "dosya": "res://assets/models/g/ev2/ev2_teras.glb",
+  "kategori": "ev2",
+  "ucgen": 3795,
+  "kutu_min": [
+   -0.4521484375,
+   -0.4970703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4521484375,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 411580,
+  "istem": "Two-storey house with a FLAT roof terrace instead of a pitched roof, facade 6 m wide and 9 m deep, lime-washed stone walls, a 1 m high stone parapet around the roof terrace, an external stone staircase along the side wall up to the upper floor, small shuttered windows.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6.7,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dam"
+ },
+ "ev2k_ambar_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_ambar_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 2926,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3251953125,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3251953125,
+   0.4208984375
+  ],
+  "bayt": 334832,
+  "istem": "Single-storey storehouse, footprint 8 m wide and 10 m deep, thick stone walls with tiny high windows, big double wooden door with iron straps, a wooden loading platform, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.8,
+   "uzun": 10,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_demirci_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_demirci_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 3676,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3974609375,
+   -0.3935546875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3974609375,
+   0.3935546875
+  ],
+  "bayt": 406564,
+  "istem": "Single-storey blacksmith workshop, footprint 6 m wide and 8 m deep, rubble stone walls, a wide open front under a timber lintel, stone forge chimney, anvil on a stump outside, tiled lean-to roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_dukkan_ev_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_dukkan_ev_1.glb",
+  "kategori": "ev2",
+  "ucgen": 5039,
+  "kutu_min": [
+   -0.3974609375,
+   -0.4990234375,
+   -0.4248046875
+  ],
+  "kutu_max": [
+   0.3974609375,
+   0.4990234375,
+   0.4248046875
+  ],
+  "bayt": 449484,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house with a shop on the ground floor, facade 6 m wide and 9 m deep: wide open shop front whose lower wooden shutter folds down as a counter, a faded cloth awning above it, empty counter, plastered timber upper floor with shuttered windows, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dukkan"
+ },
+ "ev2k_dukkan_ev_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_dukkan_ev_2.glb",
+  "kategori": "ev2",
+  "ucgen": 4869,
+  "kutu_min": [
+   -0.4052734375,
+   -0.4990234375,
+   -0.4169921875
+  ],
+  "kutu_max": [
+   0.4052734375,
+   0.4990234375,
+   0.4169921875
+  ],
+  "bayt": 470276,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house with a workshop on the ground floor, facade 5 m wide and 10 m deep: big arched stone opening with folding wooden doors open, a wooden sign board WITHOUT any text, dark timber upper floor, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 10,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dukkan"
+ },
+ "ev2k_firin": {
+  "dosya": "res://assets/models/g/ev2/ev2k_firin.glb",
+  "kategori": "ev2",
+  "ucgen": 3746,
+  "kutu_min": [
+   -0.4384765625,
+   -0.4111328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4384765625,
+   0.4111328125,
+   0.4990234375
+  ],
+  "bayt": 404396,
+  "istem": "Single-storey bakery, footprint 6 m wide and 8 m deep, stone walls blackened near the top, a domed brick bread oven attached to the side wall, tall brick chimney, open front window with a wooden counter, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_han": {
+  "dosya": "res://assets/models/g/ev2/ev2k_han.glb",
+  "kategori": "ev2",
+  "ucgen": 5703,
+  "kutu_min": [
+   -0.4091796875,
+   -0.4130859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4091796875,
+   0.4130859375,
+   0.4990234375
+  ],
+  "bayt": 467412,
+  "istem": "Two-storey caravanserai inn, footprint 10 m wide and 12 m deep, banded stone and brick walls, big arched entrance gate with heavy wooden doors, a row of small arched windows upstairs, chimneys, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.8,
+   "uzun": 12,
+   "kisa": 10
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "han"
+ },
+ "ev2k_harap_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_harap_1.glb",
+  "kategori": "ev2",
+  "ucgen": 4101,
+  "kutu_min": [
+   -0.4677734375,
+   -0.4990234375,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4677734375,
+   0.4990234375,
+   0.4501953125
+  ],
+  "bayt": 404924,
+  "istem": "Abandoned two-storey house, facade 6 m wide and 9 m deep, plaster fallen off, broken shutters hanging, half of the tiled roof collapsed showing bare rafters, weeds on the walls.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "harap"
+ },
+ "ev2k_harap_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_harap_2.glb",
+  "kategori": "ev2",
+  "ucgen": 3574,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4931640625,
+   -0.3544921875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4931640625,
+   0.3544921875
+  ],
+  "bayt": 412852,
+  "istem": "Ruined single-storey house, footprint 6 m wide and 8 m deep, roofless broken stone walls of uneven height, an empty doorway and window holes, a few fallen roof beams inside, no floor.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "harap"
+ },
+ "ev2k_konak": {
+  "dosya": "res://assets/models/g/ev2/ev2k_konak.glb",
+  "kategori": "ev2",
+  "ucgen": 5815,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2431640625,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2431640625,
+   0.4501953125
+  ],
+  "bayt": 488036,
+  "istem": "Wealthy Byzantine mansion with a courtyard, footprint 12 m by 12 m: two-storey L-shaped house of banded limestone and brick with an overhanging timber upper floor, the rest enclosed by a 2.5 m stone courtyard wall with an arched gate, a small tree and a well inside, tiled gable roofs.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 12,
+   "kisa": 12
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "konak"
+ },
+ "ev2k_kule_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kule_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 4562,
+  "kutu_min": [
+   -0.3701171875,
+   -0.4990234375,
+   -0.3251953125
+  ],
+  "kutu_max": [
+   0.3701171875,
+   0.4990234375,
+   0.3251953125
+  ],
+  "bayt": 541940,
+  "istem": "Three-storey Byzantine tower house, facade 5 m wide and 10 m deep, tall banded limestone and brick walls, an external stone staircase along the side wall up to the first-floor door, small arched windows, low tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 10,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "kule"
+ },
+ "ev2k_kulube_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_1.glb",
+  "kategori": "ev2",
+  "ucgen": 2460,
+  "kutu_min": [
+   -0.4130859375,
+   -0.4990234375,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.4130859375,
+   0.4990234375,
+   0.4931640625
+  ],
+  "bayt": 348248,
+  "istem": "Poor hut, footprint 4 m wide and 5 m deep, a single low room with eaves only 2.2 m high, rough rubble walls patched with timber, patched clay-tile roof, low plank door.",
+  "durum": "kiremitler iri görünür; uzakta ya da kalabalık arkasında kullan",
+  "gercek": {
+   "boy": 3.4,
+   "uzun": 5,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_kulube_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_2.glb",
+  "kategori": "ev2",
+  "ucgen": 2556,
+  "kutu_min": [
+   -0.3857421875,
+   -0.4990234375,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.4990234375,
+   0.4267578125
+  ],
+  "bayt": 383024,
+  "istem": "Poor hut, footprint 5 m wide and 6 m deep, wattle-and-daub walls on a low stone base, plank roof weighed down with stones, eaves 2.2 m high, low doorway with a hanging cloth.",
+  "durum": "kulübeden çok kuleye benzer (sivri çatı, yüksek); uzakta kullan",
+  "gercek": {
+   "boy": 3.4,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_kulube_3": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_3.glb",
+  "kategori": "ev2",
+  "ucgen": 2599,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4130859375,
+   -0.3681640625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4130859375,
+   0.3681640625
+  ],
+  "bayt": 363736,
+  "istem": "Poor lean-to shack, footprint 6 m wide and 6 m deep, eaves 2.2 m high, rubble back wall and plank front, a small shed roof porch on two posts, firewood stacked by the wall.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.2,
+   "uzun": 6,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_latin_evi_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_latin_evi_1.glb",
+  "kategori": "ev2",
+  "ucgen": 4793,
+  "kutu_min": [
+   -0.3193359375,
+   -0.4990234375,
+   -0.2880859375
+  ],
+  "kutu_max": [
+   0.3193359375,
+   0.4990234375,
+   0.2880859375
+  ],
+  "bayt": 487932,
+  "istem": "Three-storey Genoese merchant house in Galata in 1453, facade 6 m wide and 11 m deep, cut-stone walls, an arcaded ground floor with two pointed Gothic arches, pointed-arch windows on the upper floors, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 11,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "latin"
+ },
+ "ev2k_latin_evi_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_latin_evi_2.glb",
+  "kategori": "ev2",
+  "ucgen": 5200,
+  "kutu_min": [
+   -0.3994140625,
+   -0.4990234375,
+   -0.4228515625
+  ],
+  "kutu_max": [
+   0.3994140625,
+   0.4990234375,
+   0.4228515625
+  ],
+  "bayt": 488196,
+  "istem": "Three-storey Latin (Venetian) house, facade 7 m wide and 12 m deep, banded stone and brick walls, small square crenellations along the top of the facade, stone balcony on corbels on the second floor, tiled roof behind the crenellations.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 12,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "latin"
+ },
+ "ev2k_yanik_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_yanik_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 4181,
+  "kutu_min": [
+   -0.3759765625,
+   -0.4775390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3759765625,
+   0.4775390625,
+   0.4990234375
+  ],
+  "bayt": 434100,
+  "istem": "Burned two-storey house after a fire, facade 6 m wide and 9 m deep, soot-blackened stone walls, charred timber upper floor partly collapsed, roof burned away leaving black rafters, empty window holes.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6.5,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "harap"
+ },
+ "ev3_003": {
+  "dosya": "res://assets/models/g/ev3/ev3_003.glb",
+  "kategori": "ev3",
+  "ucgen": 7428,
+  "bayt": 488192,
+  "sinif": "10.0|5.80|8.0|dukkan|0.00|kiremit|false",
+  "uyeler": [
+   [
+    6,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 6,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -5.45,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    10.9,
+    8.7,
+    9.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.029,
+   "z_y": 0.909
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_004": {
+  "dosya": "res://assets/models/g/ev3/ev3_004.glb",
+  "kategori": "ev3",
+  "ucgen": 9469,
+  "bayt": 534320,
+  "sinif": "10.0|5.80|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    6,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 6,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -5.45,
+    -0.005,
+    -4.55
+   ],
+   "boyut": [
+    10.9,
+    7.646245,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.99,
+   "z_y": 1.051
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_010": {
+  "dosya": "res://assets/models/g/ev3/ev3_010.glb",
+  "kategori": "ev3",
+  "ucgen": 6846,
+  "bayt": 430848,
+  "sinif": "4.0|3.40|6.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    4,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 4,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.45,
+    -0.005,
+    -3.55
+   ],
+   "boyut": [
+    4.9,
+    5.246243,
+    7.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.961,
+   "z_y": 1.05
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_014": {
+  "dosya": "res://assets/models/g/ev3/ev3_014.glb",
+  "kategori": "ev3",
+  "ucgen": 7411,
+  "bayt": 561952,
+  "sinif": "4.0|3.40|8.0|dukkan|0.70|duz|false",
+  "uyeler": [
+   [
+    9,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 9,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.1,
+    0.0,
+    -4.1
+   ],
+   "boyut": [
+    4.2,
+    4.08,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.038,
+   "z_y": 1.02
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_015": {
+  "dosya": "res://assets/models/g/ev3/ev3_015.glb",
+  "kategori": "ev3",
+  "ucgen": 7384,
+  "bayt": 450416,
+  "sinif": "4.0|3.40|8.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    7,
+    "dukkan"
+   ],
+   [
+    8,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 7,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.45,
+    -0.005,
+    -4.55
+   ],
+   "boyut": [
+    4.9,
+    5.246243,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.972,
+   "z_y": 1.115
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_018": {
+  "dosya": "res://assets/models/g/ev3/ev3_018.glb",
+  "kategori": "ev3",
+  "ucgen": 7377,
+  "bayt": 427304,
+  "sinif": "4.0|3.40|8.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    7,
+    "harap"
+   ],
+   [
+    8,
+    "harap"
+   ],
+   [
+    9,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 7,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.45,
+    -0.130035,
+    -4.55
+   ],
+   "boyut": [
+    4.9,
+    6.430035,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.015,
+   "z_y": 1.172
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_019": {
+  "dosya": "res://assets/models/g/ev3/ev3_019.glb",
+  "kategori": "ev3",
+  "ucgen": 7154,
+  "bayt": 579232,
+  "sinif": "4.0|3.40|8.0|kule|0.00|mazgal|true",
+  "uyeler": [
+   [
+    7,
+    "kule"
+   ],
+   [
+    8,
+    "kule"
+   ],
+   [
+    9,
+    "kule"
+   ]
+  ],
+  "kaynak_v": 7,
+  "kaynak_tip": "kule",
+  "aabb": {
+   "konum": [
+    -2.05,
+    -1.6,
+    -4.01
+   ],
+   "boyut": [
+    5.05,
+    6.645,
+    8.610001
+   ]
+  },
+  "oran": {
+   "x_y": 0.76,
+   "z_y": 0.652
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_020": {
+  "dosya": "res://assets/models/g/ev3/ev3_020.glb",
+  "kategori": "ev3",
+  "ucgen": 7609,
+  "bayt": 505508,
+  "sinif": "4.0|3.40|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    7,
+    "sira"
+   ],
+   [
+    8,
+    "sira"
+   ],
+   [
+    9,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 7,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.45,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    4.9,
+    6.3,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.038,
+   "z_y": 1.093
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_021": {
+  "dosya": "res://assets/models/g/ev3/ev3_021.glb",
+  "kategori": "ev3",
+  "ucgen": 6843,
+  "bayt": 377884,
+  "sinif": "4.0|3.40|8.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    7,
+    "teras"
+   ],
+   [
+    8,
+    "teras"
+   ],
+   [
+    9,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 7,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -2.1,
+    -1.6,
+    -4.1
+   ],
+   "boyut": [
+    5.1,
+    7.77,
+    8.7
+   ]
+  },
+  "oran": {
+   "x_y": 0.798,
+   "z_y": 0.69
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_022": {
+  "dosya": "res://assets/models/g/ev3/ev3_022.glb",
+  "kategori": "ev3",
+  "ucgen": 7324,
+  "bayt": 503232,
+  "sinif": "4.0|5.80|6.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    0,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 0,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.45,
+    0.0,
+    -3.55
+   ],
+   "boyut": [
+    4.9,
+    8.7,
+    7.105105
+   ]
+  },
+  "oran": {
+   "x_y": 0.956,
+   "z_y": 0.987
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_023": {
+  "dosya": "res://assets/models/g/ev3/ev3_023.glb",
+  "kategori": "ev3",
+  "ucgen": 8329,
+  "bayt": 473588,
+  "sinif": "4.0|5.80|8.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    25,
+    "harap"
+   ],
+   [
+    26,
+    "harap"
+   ],
+   [
+    27,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 25,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.45,
+    -0.160001,
+    -4.55
+   ],
+   "boyut": [
+    4.9,
+    8.860001,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.962,
+   "z_y": 1.08
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_024": {
+  "dosya": "res://assets/models/g/ev3/ev3_024.glb",
+  "kategori": "ev3",
+  "ucgen": 7527,
+  "bayt": 377960,
+  "sinif": "4.0|5.80|8.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    25,
+    "latin"
+   ],
+   [
+    26,
+    "latin"
+   ],
+   [
+    27,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 25,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -2.45,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    4.9,
+    7.641244,
+    9.1
+   ]
+  },
+  "oran": {
+   "x_y": 1.03,
+   "z_y": 1.112
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_025": {
+  "dosya": "res://assets/models/g/ev3/ev3_025.glb",
+  "kategori": "ev3",
+  "ucgen": 6407,
+  "bayt": 366292,
+  "sinif": "4.0|5.80|8.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    27,
+    "sira~dam"
+   ]
+  ],
+  "kaynak_v": 27,
+  "kaynak_tip": "sira~dam",
+  "aabb": {
+   "konum": [
+    -2.1,
+    0.0,
+    -4.1
+   ],
+   "boyut": [
+    4.2,
+    5.98,
+    8.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.014,
+   "z_y": 1.088
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_026": {
+  "dosya": "res://assets/models/g/ev3/ev3_026.glb",
+  "kategori": "ev3",
+  "ucgen": 8309,
+  "bayt": 404100,
+  "sinif": "4.0|5.80|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    25,
+    "sira"
+   ],
+   [
+    26,
+    "sira"
+   ],
+   [
+    27,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 25,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.45,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    4.9,
+    7.641244,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.065,
+   "z_y": 1.155
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_032": {
+  "dosya": "res://assets/models/g/ev3/ev3_032.glb",
+  "kategori": "ev3",
+  "ucgen": 7902,
+  "bayt": 517096,
+  "sinif": "5.0|3.40|6.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    46,
+    "dukkan"
+   ],
+   [
+    47,
+    "dukkan"
+   ],
+   [
+    48,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -3.55
+   ],
+   "boyut": [
+    5.9,
+    5.241243,
+    7.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.978,
+   "z_y": 1.025
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_035": {
+  "dosya": "res://assets/models/g/ev3/ev3_035.glb",
+  "kategori": "ev3",
+  "ucgen": 7759,
+  "bayt": 516480,
+  "sinif": "5.0|3.40|6.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    46,
+    "harap"
+   ],
+   [
+    47,
+    "harap"
+   ],
+   [
+    48,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.166927,
+    -3.55
+   ],
+   "boyut": [
+    5.9,
+    6.466928,
+    7.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.985,
+   "z_y": 1.027
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_036": {
+  "dosya": "res://assets/models/g/ev3/ev3_036.glb",
+  "kategori": "ev3",
+  "ucgen": 7431,
+  "bayt": 438092,
+  "sinif": "5.0|3.40|6.0|kule|0.00|mazgal|true",
+  "uyeler": [
+   [
+    46,
+    "kule"
+   ],
+   [
+    47,
+    "kule"
+   ],
+   [
+    48,
+    "kule"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "kule",
+  "aabb": {
+   "konum": [
+    -2.55,
+    -1.6,
+    -3.01
+   ],
+   "boyut": [
+    6.05,
+    6.645,
+    6.610001
+   ]
+  },
+  "oran": {
+   "x_y": 0.766,
+   "z_y": 0.617
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_037": {
+  "dosya": "res://assets/models/g/ev3/ev3_037.glb",
+  "kategori": "ev3",
+  "ucgen": 7218,
+  "bayt": 405752,
+  "sinif": "5.0|3.40|6.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    46,
+    "sira~dam"
+   ],
+   [
+    48,
+    "sira"
+   ],
+   [
+    48,
+    "sira~dam"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "sira~dam",
+  "aabb": {
+   "konum": [
+    -2.6,
+    -0.005,
+    -3.1
+   ],
+   "boyut": [
+    5.2,
+    3.585,
+    6.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.986,
+   "z_y": 0.991
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_038": {
+  "dosya": "res://assets/models/g/ev3/ev3_038.glb",
+  "kategori": "ev3",
+  "ucgen": 8716,
+  "bayt": 414016,
+  "sinif": "5.0|3.40|6.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    46,
+    "sira"
+   ],
+   [
+    47,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.005,
+    -3.55
+   ],
+   "boyut": [
+    5.9,
+    6.305,
+    7.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.963,
+   "z_y": 1.019
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_039": {
+  "dosya": "res://assets/models/g/ev3/ev3_039.glb",
+  "kategori": "ev3",
+  "ucgen": 7018,
+  "bayt": 401540,
+  "sinif": "5.0|3.40|6.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    46,
+    "teras"
+   ],
+   [
+    47,
+    "teras"
+   ],
+   [
+    48,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -2.6,
+    -1.6,
+    -3.1
+   ],
+   "boyut": [
+    6.1,
+    7.77,
+    6.7
+   ]
+  },
+  "oran": {
+   "x_y": 0.833,
+   "z_y": 0.65
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_042": {
+  "dosya": "res://assets/models/g/ev3/ev3_042.glb",
+  "kategori": "ev3",
+  "ucgen": 8282,
+  "bayt": 520752,
+  "sinif": "5.0|3.40|8.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    10,
+    "dukkan"
+   ],
+   [
+    11,
+    "dukkan"
+   ],
+   [
+    12,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 10,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    5.9,
+    6.3,
+    9.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.015,
+   "z_y": 1.043
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_045": {
+  "dosya": "res://assets/models/g/ev3/ev3_045.glb",
+  "kategori": "ev3",
+  "ucgen": 8825,
+  "bayt": 638464,
+  "sinif": "5.0|3.40|8.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    10,
+    "harap"
+   ],
+   [
+    11,
+    "harap"
+   ],
+   [
+    12,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 10,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.137573,
+    -4.55
+   ],
+   "boyut": [
+    5.9,
+    6.437573,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.937,
+   "z_y": 1.075
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_046": {
+  "dosya": "res://assets/models/g/ev3/ev3_046.glb",
+  "kategori": "ev3",
+  "ucgen": 6678,
+  "bayt": 369016,
+  "sinif": "5.0|3.40|8.0|kule|0.00|mazgal|true",
+  "uyeler": [
+   [
+    11,
+    "kule"
+   ]
+  ],
+  "kaynak_v": 11,
+  "kaynak_tip": "kule",
+  "aabb": {
+   "konum": [
+    -2.55,
+    -1.6,
+    -4.01
+   ],
+   "boyut": [
+    6.05,
+    6.645,
+    8.610001
+   ]
+  },
+  "oran": {
+   "x_y": 0.778,
+   "z_y": 0.626
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_047": {
+  "dosya": "res://assets/models/g/ev3/ev3_047.glb",
+  "kategori": "ev3",
+  "ucgen": 8043,
+  "bayt": 595484,
+  "sinif": "5.0|3.40|8.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    12,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 12,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.6,
+    -0.005,
+    -4.1
+   ],
+   "boyut": [
+    5.2,
+    4.085,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.106,
+   "z_y": 1.019
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_048": {
+  "dosya": "res://assets/models/g/ev3/ev3_048.glb",
+  "kategori": "ev3",
+  "ucgen": 8489,
+  "bayt": 472312,
+  "sinif": "5.0|3.40|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    10,
+    "sira"
+   ],
+   [
+    11,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 10,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    5.9,
+    5.241243,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.013,
+   "z_y": 1.116
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_049": {
+  "dosya": "res://assets/models/g/ev3/ev3_049.glb",
+  "kategori": "ev3",
+  "ucgen": 7126,
+  "bayt": 582676,
+  "sinif": "5.0|3.40|8.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    10,
+    "teras"
+   ],
+   [
+    11,
+    "teras"
+   ],
+   [
+    12,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 10,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -2.6,
+    -1.6,
+    -4.1
+   ],
+   "boyut": [
+    6.1,
+    7.77,
+    8.700001
+   ]
+  },
+  "oran": {
+   "x_y": 0.801,
+   "z_y": 0.673
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_052": {
+  "dosya": "res://assets/models/g/ev3/ev3_052.glb",
+  "kategori": "ev3",
+  "ucgen": 9235,
+  "bayt": 677860,
+  "sinif": "5.0|3.40|9.0|dukkan|0.70|duz|false",
+  "uyeler": [
+   [
+    15,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 15,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.6,
+    0.0,
+    -4.6
+   ],
+   "boyut": [
+    5.2,
+    4.08,
+    10.51
+   ]
+  },
+  "oran": {
+   "x_y": 1.086,
+   "z_y": 1.043
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_053": {
+  "dosya": "res://assets/models/g/ev3/ev3_053.glb",
+  "kategori": "ev3",
+  "ucgen": 7921,
+  "bayt": 572256,
+  "sinif": "5.0|3.40|9.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    13,
+    "dukkan"
+   ],
+   [
+    14,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 13,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    6.3,
+    10.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.013,
+   "z_y": 1.086
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_056": {
+  "dosya": "res://assets/models/g/ev3/ev3_056.glb",
+  "kategori": "ev3",
+  "ucgen": 8194,
+  "bayt": 428244,
+  "sinif": "5.0|3.40|9.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    13,
+    "harap"
+   ],
+   [
+    14,
+    "harap"
+   ],
+   [
+    15,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 13,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.176937,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    5.41818,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.913,
+   "z_y": 0.971
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_057": {
+  "dosya": "res://assets/models/g/ev3/ev3_057.glb",
+  "kategori": "ev3",
+  "ucgen": 7148,
+  "bayt": 558264,
+  "sinif": "5.0|3.40|9.0|kule|0.00|mazgal|true",
+  "uyeler": [
+   [
+    13,
+    "kule"
+   ]
+  ],
+  "kaynak_v": 13,
+  "kaynak_tip": "kule",
+  "aabb": {
+   "konum": [
+    -2.55,
+    -1.6,
+    -4.51
+   ],
+   "boyut": [
+    6.05,
+    6.645,
+    9.610001
+   ]
+  },
+  "oran": {
+   "x_y": 0.795,
+   "z_y": 0.659
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_058": {
+  "dosya": "res://assets/models/g/ev3/ev3_058.glb",
+  "kategori": "ev3",
+  "ucgen": 7202,
+  "bayt": 445688,
+  "sinif": "5.0|3.40|9.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    15,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 15,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    6.518682,
+    6.3,
+    10.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.985,
+   "z_y": 1.067
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_059": {
+  "dosya": "res://assets/models/g/ev3/ev3_059.glb",
+  "kategori": "ev3",
+  "ucgen": 7855,
+  "bayt": 386252,
+  "sinif": "5.0|3.40|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    13,
+    "sira"
+   ],
+   [
+    14,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 13,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    5.241243,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.996,
+   "z_y": 1.052
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_060": {
+  "dosya": "res://assets/models/g/ev3/ev3_060.glb",
+  "kategori": "ev3",
+  "ucgen": 6735,
+  "bayt": 479028,
+  "sinif": "5.0|3.40|9.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    13,
+    "teras"
+   ],
+   [
+    14,
+    "teras"
+   ],
+   [
+    15,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 13,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -2.6,
+    -1.6,
+    -4.6
+   ],
+   "boyut": [
+    6.1,
+    7.77,
+    9.700001
+   ]
+  },
+  "oran": {
+   "x_y": 0.802,
+   "z_y": 0.696
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_061": {
+  "dosya": "res://assets/models/g/ev3/ev3_061.glb",
+  "kategori": "ev3",
+  "ucgen": 8617,
+  "bayt": 573900,
+  "sinif": "5.0|5.80|10.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    43,
+    "harap"
+   ],
+   [
+    44,
+    "harap"
+   ],
+   [
+    45,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 43,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.178481,
+    -5.55
+   ],
+   "boyut": [
+    6.41795,
+    8.878481,
+    11.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.973,
+   "z_y": 0.978
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_062": {
+  "dosya": "res://assets/models/g/ev3/ev3_062.glb",
+  "kategori": "ev3",
+  "ucgen": 7783,
+  "bayt": 545344,
+  "sinif": "5.0|5.80|10.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    43,
+    "latin"
+   ],
+   [
+    44,
+    "latin"
+   ],
+   [
+    45,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 43,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    11.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.958,
+   "z_y": 0.972
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_063": {
+  "dosya": "res://assets/models/g/ev3/ev3_063.glb",
+  "kategori": "ev3",
+  "ucgen": 7493,
+  "bayt": 613008,
+  "sinif": "5.0|5.80|10.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    45,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 45,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.005,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    8.705,
+    11.1
+   ]
+  },
+  "oran": {
+   "x_y": 0.99,
+   "z_y": 1.061
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_064": {
+  "dosya": "res://assets/models/g/ev3/ev3_064.glb",
+  "kategori": "ev3",
+  "ucgen": 7158,
+  "bayt": 454040,
+  "sinif": "5.0|5.80|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    43,
+    "sira"
+   ],
+   [
+    44,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 43,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    7.641244,
+    11.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.01,
+   "z_y": 1.088
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_065": {
+  "dosya": "res://assets/models/g/ev3/ev3_065.glb",
+  "kategori": "ev3",
+  "ucgen": 8808,
+  "bayt": 559828,
+  "sinif": "5.0|5.80|7.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    55,
+    "harap"
+   ],
+   [
+    56,
+    "harap"
+   ],
+   [
+    57,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 55,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.153969,
+    -4.05
+   ],
+   "boyut": [
+    6.501141,
+    8.85397,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.035,
+   "z_y": 1.001
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_066": {
+  "dosya": "res://assets/models/g/ev3/ev3_066.glb",
+  "kategori": "ev3",
+  "ucgen": 7603,
+  "bayt": 482760,
+  "sinif": "5.0|5.80|7.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    55,
+    "latin"
+   ],
+   [
+    56,
+    "latin"
+   ],
+   [
+    57,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 55,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.942,
+   "z_y": 0.943
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_067": {
+  "dosya": "res://assets/models/g/ev3/ev3_067.glb",
+  "kategori": "ev3",
+  "ucgen": 7912,
+  "bayt": 518940,
+  "sinif": "5.0|5.80|7.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    55,
+    "sira~dam"
+   ],
+   [
+    56,
+    "sira~dam"
+   ]
+  ],
+  "kaynak_v": 55,
+  "kaynak_tip": "sira~dam",
+  "aabb": {
+   "konum": [
+    -2.6,
+    0.0,
+    -3.6
+   ],
+   "boyut": [
+    5.2,
+    5.98,
+    8.45
+   ]
+  },
+  "oran": {
+   "x_y": 1.041,
+   "z_y": 1.042
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_068": {
+  "dosya": "res://assets/models/g/ev3/ev3_068.glb",
+  "kategori": "ev3",
+  "ucgen": 9542,
+  "bayt": 513752,
+  "sinif": "5.0|5.80|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    55,
+    "sira"
+   ],
+   [
+    56,
+    "sira"
+   ],
+   [
+    57,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 55,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.028,
+   "z_y": 1.087
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_069": {
+  "dosya": "res://assets/models/g/ev3/ev3_069.glb",
+  "kategori": "ev3",
+  "ucgen": 7605,
+  "bayt": 552380,
+  "sinif": "5.0|5.80|9.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    28,
+    "harap"
+   ],
+   [
+    29,
+    "harap"
+   ],
+   [
+    30,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 28,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.12427,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    7.765514,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.932,
+   "z_y": 1.119
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_070": {
+  "dosya": "res://assets/models/g/ev3/ev3_070.glb",
+  "kategori": "ev3",
+  "ucgen": 8546,
+  "bayt": 537744,
+  "sinif": "5.0|5.80|9.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    28,
+    "latin"
+   ],
+   [
+    29,
+    "latin"
+   ],
+   [
+    30,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 28,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    7.641244,
+    10.10511
+   ]
+  },
+  "oran": {
+   "x_y": 1.017,
+   "z_y": 1.095
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_071": {
+  "dosya": "res://assets/models/g/ev3/ev3_071.glb",
+  "kategori": "ev3",
+  "ucgen": 8020,
+  "bayt": 612692,
+  "sinif": "5.0|5.80|9.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    30,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 30,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    10.10511
+   ]
+  },
+  "oran": {
+   "x_y": 0.964,
+   "z_y": 1.043
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_072": {
+  "dosya": "res://assets/models/g/ev3/ev3_072.glb",
+  "kategori": "ev3",
+  "ucgen": 7680,
+  "bayt": 515396,
+  "sinif": "5.0|5.80|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    28,
+    "sira"
+   ],
+   [
+    29,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 28,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.987,
+   "z_y": 1.071
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_073": {
+  "dosya": "res://assets/models/g/ev3/ev3_073.glb",
+  "kategori": "ev3",
+  "ucgen": 6918,
+  "bayt": 438496,
+  "sinif": "5.0|8.50|10.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    61,
+    "latin"
+   ],
+   [
+    62,
+    "latin"
+   ],
+   [
+    63,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 61,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    11.4,
+    11.1
+   ]
+  },
+  "oran": {
+   "x_y": 0.976,
+   "z_y": 1.089
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_074": {
+  "dosya": "res://assets/models/g/ev3/ev3_074.glb",
+  "kategori": "ev3",
+  "ucgen": 8205,
+  "bayt": 546748,
+  "sinif": "5.0|8.50|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    61,
+    "sira"
+   ],
+   [
+    62,
+    "sira"
+   ],
+   [
+    63,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 61,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    11.4,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.013,
+   "z_y": 1.043
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_078": {
+  "dosya": "res://assets/models/g/ev3/ev3_078.glb",
+  "kategori": "ev3",
+  "ucgen": 7070,
+  "bayt": 490824,
+  "sinif": "6.0|3.40|7.0|dukkan|0.00|duz|false",
+  "uyeler": [
+   [
+    51,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 51,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.1,
+    0.0,
+    -3.6
+   ],
+   "boyut": [
+    6.2,
+    4.08,
+    8.51
+   ]
+  },
+  "oran": {
+   "x_y": 1.009,
+   "z_y": 1.0
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_079": {
+  "dosya": "res://assets/models/g/ev3/ev3_079.glb",
+  "kategori": "ev3",
+  "ucgen": 9099,
+  "bayt": 640444,
+  "sinif": "6.0|3.40|7.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    49,
+    "dukkan"
+   ],
+   [
+    50,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 49,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    5.241243,
+    8.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.991,
+   "z_y": 1.081
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_082": {
+  "dosya": "res://assets/models/g/ev3/ev3_082.glb",
+  "kategori": "ev3",
+  "ucgen": 8472,
+  "bayt": 515824,
+  "sinif": "6.0|3.40|7.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    49,
+    "harap"
+   ],
+   [
+    50,
+    "harap"
+   ],
+   [
+    51,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 49,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.112257,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    6.412257,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.979,
+   "z_y": 0.975
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_084": {
+  "dosya": "res://assets/models/g/ev3/ev3_084.glb",
+  "kategori": "ev3",
+  "ucgen": 9236,
+  "bayt": 569296,
+  "sinif": "6.0|3.40|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    49,
+    "sira"
+   ],
+   [
+    50,
+    "sira"
+   ],
+   [
+    51,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 49,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    6.3,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.974,
+   "z_y": 1.009
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_085": {
+  "dosya": "res://assets/models/g/ev3/ev3_085.glb",
+  "kategori": "ev3",
+  "ucgen": 7406,
+  "bayt": 479828,
+  "sinif": "6.0|3.40|7.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    49,
+    "teras"
+   ],
+   [
+    50,
+    "teras"
+   ],
+   [
+    51,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 49,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -3.1,
+    -1.6,
+    -3.6
+   ],
+   "boyut": [
+    7.1,
+    7.77,
+    7.7
+   ]
+  },
+  "oran": {
+   "x_y": 0.89,
+   "z_y": 0.719
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_088": {
+  "dosya": "res://assets/models/g/ev3/ev3_088.glb",
+  "kategori": "ev3",
+  "ucgen": 7307,
+  "bayt": 517308,
+  "sinif": "6.0|3.40|9.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    16,
+    "dukkan"
+   ],
+   [
+    17,
+    "dukkan"
+   ],
+   [
+    18,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 16,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    5.246243,
+    10.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.995,
+   "z_y": 1.067
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_091": {
+  "dosya": "res://assets/models/g/ev3/ev3_091.glb",
+  "kategori": "ev3",
+  "ucgen": 7236,
+  "bayt": 525604,
+  "sinif": "6.0|3.40|9.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    16,
+    "harap"
+   ],
+   [
+    17,
+    "harap"
+   ],
+   [
+    18,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 16,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.156867,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    5.39811,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.954,
+   "z_y": 1.038
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_093": {
+  "dosya": "res://assets/models/g/ev3/ev3_093.glb",
+  "kategori": "ev3",
+  "ucgen": 7924,
+  "bayt": 432728,
+  "sinif": "6.0|3.40|9.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    18,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 18,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.1,
+    0.0,
+    -4.6
+   ],
+   "boyut": [
+    6.2,
+    4.08,
+    9.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.008,
+   "z_y": 0.954
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_094": {
+  "dosya": "res://assets/models/g/ev3/ev3_094.glb",
+  "kategori": "ev3",
+  "ucgen": 8565,
+  "bayt": 421140,
+  "sinif": "6.0|3.40|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    16,
+    "sira"
+   ],
+   [
+    17,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 16,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    6.3,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.989,
+   "z_y": 1.057
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_095": {
+  "dosya": "res://assets/models/g/ev3/ev3_095.glb",
+  "kategori": "ev3",
+  "ucgen": 7393,
+  "bayt": 521156,
+  "sinif": "6.0|3.40|9.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    16,
+    "teras"
+   ],
+   [
+    17,
+    "teras"
+   ],
+   [
+    18,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 16,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -3.1,
+    -1.6,
+    -4.6
+   ],
+   "boyut": [
+    7.1,
+    7.77,
+    9.700001
+   ]
+  },
+  "oran": {
+   "x_y": 0.817,
+   "z_y": 0.701
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_096": {
+  "dosya": "res://assets/models/g/ev3/ev3_096.glb",
+  "kategori": "ev3",
+  "ucgen": 7746,
+  "bayt": 495720,
+  "sinif": "6.0|5.80|10.0|dukkan|0.00|kiremit|false",
+  "uyeler": [
+   [
+    36,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 36,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    11.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.966,
+   "z_y": 1.052
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_097": {
+  "dosya": "res://assets/models/g/ev3/ev3_097.glb",
+  "kategori": "ev3",
+  "ucgen": 7188,
+  "bayt": 386732,
+  "sinif": "6.0|5.80|10.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    34,
+    "dukkan"
+   ],
+   [
+    35,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 34,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -5.55
+   ],
+   "boyut": [
+    6.9,
+    7.646244,
+    11.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.121,
+   "z_y": 1.16
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_098": {
+  "dosya": "res://assets/models/g/ev3/ev3_098.glb",
+  "kategori": "ev3",
+  "ucgen": 7575,
+  "bayt": 505408,
+  "sinif": "6.0|5.80|10.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    34,
+    "harap"
+   ],
+   [
+    35,
+    "harap"
+   ],
+   [
+    36,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 34,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.124881,
+    -5.55
+   ],
+   "boyut": [
+    6.9,
+    7.766125,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.975,
+   "z_y": 1.073
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_099": {
+  "dosya": "res://assets/models/g/ev3/ev3_099.glb",
+  "kategori": "ev3",
+  "ucgen": 8002,
+  "bayt": 539000,
+  "sinif": "6.0|5.80|10.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    34,
+    "latin"
+   ],
+   [
+    35,
+    "latin"
+   ],
+   [
+    36,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 34,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    11.10511
+   ]
+  },
+  "oran": {
+   "x_y": 1.012,
+   "z_y": 1.132
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_100": {
+  "dosya": "res://assets/models/g/ev3/ev3_100.glb",
+  "kategori": "ev3",
+  "ucgen": 7365,
+  "bayt": 486988,
+  "sinif": "6.0|5.80|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    34,
+    "sira"
+   ],
+   [
+    35,
+    "sira"
+   ],
+   [
+    36,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 34,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    6.9,
+    7.641244,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.028,
+   "z_y": 1.139
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_101": {
+  "dosya": "res://assets/models/g/ev3/ev3_101.glb",
+  "kategori": "ev3",
+  "ucgen": 7927,
+  "bayt": 539780,
+  "sinif": "6.0|5.80|6.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    1,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 1,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -3.55
+   ],
+   "boyut": [
+    6.9,
+    7.646244,
+    7.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.036,
+   "z_y": 1.101
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_102": {
+  "dosya": "res://assets/models/g/ev3/ev3_102.glb",
+  "kategori": "ev3",
+  "ucgen": 7412,
+  "bayt": 464404,
+  "sinif": "6.0|5.80|6.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    1,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 1,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -3.55
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    7.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.932,
+   "z_y": 0.994
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_103": {
+  "dosya": "res://assets/models/g/ev3/ev3_103.glb",
+  "kategori": "ev3",
+  "ucgen": 7411,
+  "bayt": 497832,
+  "sinif": "6.0|5.80|7.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    58,
+    "dukkan"
+   ],
+   [
+    59,
+    "dukkan"
+   ],
+   [
+    60,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    8.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.017,
+   "z_y": 1.026
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_104": {
+  "dosya": "res://assets/models/g/ev3/ev3_104.glb",
+  "kategori": "ev3",
+  "ucgen": 7671,
+  "bayt": 520380,
+  "sinif": "6.0|5.80|7.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    58,
+    "harap"
+   ],
+   [
+    59,
+    "harap"
+   ],
+   [
+    60,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.178506,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    7.81975,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.011,
+   "z_y": 1.037
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_105": {
+  "dosya": "res://assets/models/g/ev3/ev3_105.glb",
+  "kategori": "ev3",
+  "ucgen": 7929,
+  "bayt": 521672,
+  "sinif": "6.0|5.80|7.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    58,
+    "latin"
+   ],
+   [
+    59,
+    "latin"
+   ],
+   [
+    60,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    8.105106
+   ]
+  },
+  "oran": {
+   "x_y": 0.954,
+   "z_y": 0.928
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_106": {
+  "dosya": "res://assets/models/g/ev3/ev3_106.glb",
+  "kategori": "ev3",
+  "ucgen": 7614,
+  "bayt": 453380,
+  "sinif": "6.0|5.80|7.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    60,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 60,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    8.705,
+    8.105106
+   ]
+  },
+  "oran": {
+   "x_y": 0.958,
+   "z_y": 0.931
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_107": {
+  "dosya": "res://assets/models/g/ev3/ev3_107.glb",
+  "kategori": "ev3",
+  "ucgen": 8295,
+  "bayt": 455508,
+  "sinif": "6.0|5.80|7.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    58,
+    "sira~dam"
+   ],
+   [
+    59,
+    "sira~dam"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "sira~dam",
+  "aabb": {
+   "konum": [
+    -3.1,
+    0.0,
+    -3.6
+   ],
+   "boyut": [
+    6.2,
+    5.98,
+    8.181287
+   ]
+  },
+  "oran": {
+   "x_y": 1.08,
+   "z_y": 1.074
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_108": {
+  "dosya": "res://assets/models/g/ev3/ev3_108.glb",
+  "kategori": "ev3",
+  "ucgen": 7224,
+  "bayt": 482148,
+  "sinif": "6.0|5.80|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    58,
+    "sira"
+   ],
+   [
+    59,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.963,
+   "z_y": 1.028
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_109": {
+  "dosya": "res://assets/models/g/ev3/ev3_109.glb",
+  "kategori": "ev3",
+  "ucgen": 8779,
+  "bayt": 538060,
+  "sinif": "6.0|5.80|9.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    31,
+    "dukkan"
+   ],
+   [
+    32,
+    "dukkan"
+   ],
+   [
+    33,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 31,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    8.705,
+    10.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.968,
+   "z_y": 1.087
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_110": {
+  "dosya": "res://assets/models/g/ev3/ev3_110.glb",
+  "kategori": "ev3",
+  "ucgen": 7562,
+  "bayt": 534988,
+  "sinif": "6.0|5.80|9.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    31,
+    "harap"
+   ],
+   [
+    32,
+    "harap"
+   ],
+   [
+    33,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 31,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.114802,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    8.814801,
+    10.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.969,
+   "z_y": 1.013
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_111": {
+  "dosya": "res://assets/models/g/ev3/ev3_111.glb",
+  "kategori": "ev3",
+  "ucgen": 7737,
+  "bayt": 510752,
+  "sinif": "6.0|5.80|9.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    31,
+    "latin"
+   ],
+   [
+    32,
+    "latin"
+   ],
+   [
+    33,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 31,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    7.641244,
+    10.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.023,
+   "z_y": 1.142
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_112": {
+  "dosya": "res://assets/models/g/ev3/ev3_112.glb",
+  "kategori": "ev3",
+  "ucgen": 7362,
+  "bayt": 420348,
+  "sinif": "6.0|5.80|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    31,
+    "sira"
+   ],
+   [
+    32,
+    "sira"
+   ],
+   [
+    33,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 31,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    7.646244,
+    10.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.046,
+   "z_y": 1.096
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_113": {
+  "dosya": "res://assets/models/g/ev3/ev3_113.glb",
+  "kategori": "ev3",
+  "ucgen": 9002,
+  "bayt": 561008,
+  "sinif": "6.0|8.50|11.0|dukkan|0.00|kiremit|false",
+  "uyeler": [
+   [
+    66,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 66,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -6.05
+   ],
+   "boyut": [
+    6.9,
+    10.34124,
+    12.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.028,
+   "z_y": 1.145
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_114": {
+  "dosya": "res://assets/models/g/ev3/ev3_114.glb",
+  "kategori": "ev3",
+  "ucgen": 8563,
+  "bayt": 483368,
+  "sinif": "6.0|8.50|11.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    64,
+    "dukkan"
+   ],
+   [
+    65,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 64,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -6.05
+   ],
+   "boyut": [
+    6.9,
+    10.34124,
+    12.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.03,
+   "z_y": 1.086
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_116": {
+  "dosya": "res://assets/models/g/ev3/ev3_116.glb",
+  "kategori": "ev3",
+  "ucgen": 7753,
+  "bayt": 486072,
+  "sinif": "6.0|8.50|11.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    64,
+    "latin"
+   ],
+   [
+    65,
+    "latin"
+   ],
+   [
+    66,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 64,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -6.05
+   ],
+   "boyut": [
+    6.9,
+    10.34124,
+    12.10511
+   ]
+  },
+  "oran": {
+   "x_y": 1.03,
+   "z_y": 1.171
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_117": {
+  "dosya": "res://assets/models/g/ev3/ev3_117.glb",
+  "kategori": "ev3",
+  "ucgen": 6800,
+  "bayt": 469724,
+  "sinif": "6.0|8.50|11.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    64,
+    "sira"
+   ],
+   [
+    65,
+    "sira"
+   ],
+   [
+    66,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 64,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -6.05
+   ],
+   "boyut": [
+    6.9,
+    11.4,
+    12.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.028,
+   "z_y": 1.123
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_118": {
+  "dosya": "res://assets/models/g/ev3/ev3_118.glb",
+  "kategori": "ev3",
+  "ucgen": 7370,
+  "bayt": 436124,
+  "sinif": "6.0|8.50|8.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    2,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 2,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    6.9,
+    11.4,
+    9.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.988,
+   "z_y": 1.05
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_119": {
+  "dosya": "res://assets/models/g/ev3/ev3_119.glb",
+  "kategori": "ev3",
+  "ucgen": 7972,
+  "bayt": 532924,
+  "sinif": "6.0|8.50|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    2,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 2,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    6.9,
+    10.34124,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.043,
+   "z_y": 1.19
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_123": {
+  "dosya": "res://assets/models/g/ev3/ev3_123.glb",
+  "kategori": "ev3",
+  "ucgen": 7666,
+  "bayt": 520848,
+  "sinif": "7.0|3.40|10.0|dukkan|0.00|duz|false",
+  "uyeler": [
+   [
+    21,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 21,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.6,
+    0.0,
+    -5.1
+   ],
+   "boyut": [
+    7.2,
+    4.08,
+    11.51
+   ]
+  },
+  "oran": {
+   "x_y": 0.989,
+   "z_y": 0.999
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_124": {
+  "dosya": "res://assets/models/g/ev3/ev3_124.glb",
+  "kategori": "ev3",
+  "ucgen": 8785,
+  "bayt": 473376,
+  "sinif": "7.0|3.40|10.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    19,
+    "dukkan"
+   ],
+   [
+    20,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 19,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    5.241244,
+    11.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.984,
+   "z_y": 1.076
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_127": {
+  "dosya": "res://assets/models/g/ev3/ev3_127.glb",
+  "kategori": "ev3",
+  "ucgen": 6956,
+  "bayt": 529676,
+  "sinif": "7.0|3.40|10.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    19,
+    "harap"
+   ],
+   [
+    20,
+    "harap"
+   ],
+   [
+    21,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 19,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.95,
+    -0.140434,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    6.440434,
+    11.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.046,
+   "z_y": 1.045
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_129": {
+  "dosya": "res://assets/models/g/ev3/ev3_129.glb",
+  "kategori": "ev3",
+  "ucgen": 7868,
+  "bayt": 418848,
+  "sinif": "7.0|3.40|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    19,
+    "sira"
+   ],
+   [
+    20,
+    "sira"
+   ],
+   [
+    21,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 19,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    6.3,
+    11.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.077,
+   "z_y": 1.083
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_130": {
+  "dosya": "res://assets/models/g/ev3/ev3_130.glb",
+  "kategori": "ev3",
+  "ucgen": 6760,
+  "bayt": 376900,
+  "sinif": "7.0|3.40|10.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    19,
+    "teras"
+   ],
+   [
+    20,
+    "teras"
+   ],
+   [
+    21,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 19,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -3.6,
+    -1.6,
+    -5.1
+   ],
+   "boyut": [
+    8.1,
+    7.77,
+    10.7
+   ]
+  },
+  "oran": {
+   "x_y": 0.819,
+   "z_y": 0.73
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_134": {
+  "dosya": "res://assets/models/g/ev3/ev3_134.glb",
+  "kategori": "ev3",
+  "ucgen": 7012,
+  "bayt": 477248,
+  "sinif": "7.0|3.40|7.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    52,
+    "dukkan"
+   ],
+   [
+    53,
+    "dukkan"
+   ],
+   [
+    54,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 52,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    7.9,
+    5.241244,
+    8.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.036,
+   "z_y": 1.061
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_137": {
+  "dosya": "res://assets/models/g/ev3/ev3_137.glb",
+  "kategori": "ev3",
+  "ucgen": 9486,
+  "bayt": 631288,
+  "sinif": "7.0|3.40|7.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    52,
+    "harap"
+   ],
+   [
+    53,
+    "harap"
+   ],
+   [
+    54,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 52,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.95,
+    -0.122196,
+    -4.05
+   ],
+   "boyut": [
+    7.9,
+    6.422196,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.969,
+   "z_y": 1.054
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_139": {
+  "dosya": "res://assets/models/g/ev3/ev3_139.glb",
+  "kategori": "ev3",
+  "ucgen": 9214,
+  "bayt": 625404,
+  "sinif": "7.0|3.40|7.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    54,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 54,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.6,
+    0.0,
+    -3.6
+   ],
+   "boyut": [
+    7.2,
+    4.08,
+    7.900001
+   ]
+  },
+  "oran": {
+   "x_y": 0.972,
+   "z_y": 1.004
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_140": {
+  "dosya": "res://assets/models/g/ev3/ev3_140.glb",
+  "kategori": "ev3",
+  "ucgen": 6701,
+  "bayt": 384052,
+  "sinif": "7.0|3.40|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    52,
+    "sira"
+   ],
+   [
+    53,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 52,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    7.9,
+    6.3,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.909,
+   "z_y": 0.992
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_141": {
+  "dosya": "res://assets/models/g/ev3/ev3_141.glb",
+  "kategori": "ev3",
+  "ucgen": 7902,
+  "bayt": 673840,
+  "sinif": "7.0|3.40|7.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    52,
+    "teras"
+   ],
+   [
+    53,
+    "teras"
+   ],
+   [
+    54,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 52,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -3.6,
+    -1.6,
+    -3.6
+   ],
+   "boyut": [
+    8.1,
+    7.77,
+    7.7
+   ]
+  },
+  "oran": {
+   "x_y": 0.829,
+   "z_y": 0.671
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_143": {
+  "dosya": "res://assets/models/g/ev3/ev3_143.glb",
+  "kategori": "ev3",
+  "ucgen": 7858,
+  "bayt": 514936,
+  "sinif": "7.0|5.80|10.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    37,
+    "dukkan"
+   ],
+   [
+    38,
+    "dukkan"
+   ],
+   [
+    39,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 37,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    8.7,
+    11.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.978,
+   "z_y": 1.052
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_144": {
+  "dosya": "res://assets/models/g/ev3/ev3_144.glb",
+  "kategori": "ev3",
+  "ucgen": 7652,
+  "bayt": 551788,
+  "sinif": "7.0|5.80|10.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    37,
+    "harap"
+   ],
+   [
+    38,
+    "harap"
+   ],
+   [
+    39,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 37,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -3.95,
+    -0.173016,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    7.81426,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.017,
+   "z_y": 1.079
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_145": {
+  "dosya": "res://assets/models/g/ev3/ev3_145.glb",
+  "kategori": "ev3",
+  "ucgen": 7167,
+  "bayt": 492872,
+  "sinif": "7.0|5.80|10.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    37,
+    "latin"
+   ],
+   [
+    38,
+    "latin"
+   ],
+   [
+    39,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 37,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    8.7,
+    11.1
+   ]
+  },
+  "oran": {
+   "x_y": 0.994,
+   "z_y": 1.101
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_146": {
+  "dosya": "res://assets/models/g/ev3/ev3_146.glb",
+  "kategori": "ev3",
+  "ucgen": 8023,
+  "bayt": 537088,
+  "sinif": "7.0|5.80|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    37,
+    "sira"
+   ],
+   [
+    38,
+    "sira"
+   ],
+   [
+    39,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 37,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.95,
+    -0.005,
+    -5.55
+   ],
+   "boyut": [
+    7.9,
+    7.646245,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.022,
+   "z_y": 1.066
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_147": {
+  "dosya": "res://assets/models/g/ev3/ev3_147.glb",
+  "kategori": "ev3",
+  "ucgen": 8380,
+  "bayt": 520880,
+  "sinif": "7.0|8.50|12.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    67,
+    "dukkan"
+   ],
+   [
+    68,
+    "dukkan"
+   ],
+   [
+    69,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 67,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -6.55
+   ],
+   "boyut": [
+    7.9,
+    11.4,
+    13.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.016,
+   "z_y": 1.071
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_149": {
+  "dosya": "res://assets/models/g/ev3/ev3_149.glb",
+  "kategori": "ev3",
+  "ucgen": 7008,
+  "bayt": 521704,
+  "sinif": "7.0|8.50|12.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    67,
+    "latin"
+   ],
+   [
+    68,
+    "latin"
+   ],
+   [
+    69,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 67,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -3.95,
+    0.0,
+    -6.55
+   ],
+   "boyut": [
+    7.9,
+    11.4,
+    13.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.995,
+   "z_y": 1.052
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_150": {
+  "dosya": "res://assets/models/g/ev3/ev3_150.glb",
+  "kategori": "ev3",
+  "ucgen": 7011,
+  "bayt": 409508,
+  "sinif": "7.0|8.50|12.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    67,
+    "sira"
+   ],
+   [
+    68,
+    "sira"
+   ],
+   [
+    69,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 67,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.95,
+    -0.005,
+    -6.55
+   ],
+   "boyut": [
+    7.9,
+    11.405,
+    13.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.987,
+   "z_y": 1.057
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_154": {
+  "dosya": "res://assets/models/g/ev3/ev3_154.glb",
+  "kategori": "ev3",
+  "ucgen": 7938,
+  "bayt": 473188,
+  "sinif": "8.0|3.40|10.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    22,
+    "dukkan"
+   ],
+   [
+    23,
+    "dukkan"
+   ],
+   [
+    24,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 22,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.005,
+    -5.55
+   ],
+   "boyut": [
+    8.9,
+    6.305,
+    11.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.947,
+   "z_y": 1.058
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_157": {
+  "dosya": "res://assets/models/g/ev3/ev3_157.glb",
+  "kategori": "ev3",
+  "ucgen": 8768,
+  "bayt": 623740,
+  "sinif": "8.0|3.40|10.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    22,
+    "harap"
+   ],
+   [
+    23,
+    "harap"
+   ],
+   [
+    24,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 22,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.172558,
+    -5.55
+   ],
+   "boyut": [
+    8.9,
+    6.472558,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.01,
+   "z_y": 1.067
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_159": {
+  "dosya": "res://assets/models/g/ev3/ev3_159.glb",
+  "kategori": "ev3",
+  "ucgen": 8683,
+  "bayt": 664576,
+  "sinif": "8.0|3.40|10.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    24,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 24,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -4.1,
+    -0.005,
+    -5.1
+   ],
+   "boyut": [
+    8.2,
+    4.085,
+    10.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.022,
+   "z_y": 0.997
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_160": {
+  "dosya": "res://assets/models/g/ev3/ev3_160.glb",
+  "kategori": "ev3",
+  "ucgen": 7506,
+  "bayt": 468196,
+  "sinif": "8.0|3.40|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    22,
+    "sira"
+   ],
+   [
+    23,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 22,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -4.45,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    8.9,
+    5.241244,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.103,
+   "z_y": 1.176
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_161": {
+  "dosya": "res://assets/models/g/ev3/ev3_161.glb",
+  "kategori": "ev3",
+  "ucgen": 7874,
+  "bayt": 395656,
+  "sinif": "8.0|3.40|10.0|teras|0.00|teras|true",
+  "uyeler": [
+   [
+    22,
+    "teras"
+   ],
+   [
+    23,
+    "teras"
+   ],
+   [
+    24,
+    "teras"
+   ]
+  ],
+  "kaynak_v": 22,
+  "kaynak_tip": "teras",
+  "aabb": {
+   "konum": [
+    -4.1,
+    -1.6,
+    -5.1
+   ],
+   "boyut": [
+    9.1,
+    7.77,
+    10.7
+   ]
+  },
+  "oran": {
+   "x_y": 0.839,
+   "z_y": 0.736
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_163": {
+  "dosya": "res://assets/models/g/ev3/ev3_163.glb",
+  "kategori": "ev3",
+  "ucgen": 9084,
+  "bayt": 580520,
+  "sinif": "8.0|5.80|11.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    40,
+    "dukkan"
+   ],
+   [
+    41,
+    "dukkan"
+   ],
+   [
+    42,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 40,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -4.45,
+    0.0,
+    -6.05
+   ],
+   "boyut": [
+    8.9,
+    7.641244,
+    12.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.051,
+   "z_y": 1.105
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_164": {
+  "dosya": "res://assets/models/g/ev3/ev3_164.glb",
+  "kategori": "ev3",
+  "ucgen": 7853,
+  "bayt": 532872,
+  "sinif": "8.0|5.80|11.0|harap|0.70|kiremit|false",
+  "uyeler": [
+   [
+    40,
+    "harap"
+   ],
+   [
+    41,
+    "harap"
+   ],
+   [
+    42,
+    "harap"
+   ]
+  ],
+  "kaynak_v": 40,
+  "kaynak_tip": "harap",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.179691,
+    -6.05
+   ],
+   "boyut": [
+    8.9,
+    8.879691,
+    12.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.063,
+   "z_y": 1.092
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_165": {
+  "dosya": "res://assets/models/g/ev3/ev3_165.glb",
+  "kategori": "ev3",
+  "ucgen": 7756,
+  "bayt": 495416,
+  "sinif": "8.0|5.80|11.0|latin|0.00|kiremit|false",
+  "uyeler": [
+   [
+    40,
+    "latin"
+   ],
+   [
+    41,
+    "latin"
+   ],
+   [
+    42,
+    "latin"
+   ]
+  ],
+  "kaynak_v": 40,
+  "kaynak_tip": "latin",
+  "aabb": {
+   "konum": [
+    -4.45,
+    0.0,
+    -6.05
+   ],
+   "boyut": [
+    8.9,
+    7.641244,
+    12.10511
+   ]
+  },
+  "oran": {
+   "x_y": 0.968,
+   "z_y": 1.07
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_166": {
+  "dosya": "res://assets/models/g/ev3/ev3_166.glb",
+  "kategori": "ev3",
+  "ucgen": 8157,
+  "bayt": 558968,
+  "sinif": "8.0|5.80|11.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    40,
+    "sira"
+   ],
+   [
+    41,
+    "sira"
+   ],
+   [
+    42,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 40,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.005,
+    -6.05
+   ],
+   "boyut": [
+    8.9,
+    7.646245,
+    12.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.994,
+   "z_y": 1.071
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_167": {
+  "dosya": "res://assets/models/g/ev3/ev3_167.glb",
+  "kategori": "ev3",
+  "ucgen": 7484,
+  "bayt": 520968,
+  "sinif": "8.0|5.80|6.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    3,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 3,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -4.45,
+    0.0,
+    -3.55
+   ],
+   "boyut": [
+    8.9,
+    8.7,
+    7.96
+   ]
+  },
+  "oran": {
+   "x_y": 0.951,
+   "z_y": 0.889
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_168": {
+  "dosya": "res://assets/models/g/ev3/ev3_168.glb",
+  "kategori": "ev3",
+  "ucgen": 6931,
+  "bayt": 475364,
+  "sinif": "8.0|5.80|6.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    3,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 3,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.005,
+    -3.55
+   ],
+   "boyut": [
+    8.9,
+    7.646245,
+    7.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.954,
+   "z_y": 1.0
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_169": {
+  "dosya": "res://assets/models/g/ev3/ev3_169.glb",
+  "kategori": "ev3",
+  "ucgen": 7622,
+  "bayt": 419876,
+  "sinif": "8.0|8.50|8.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    5,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 5,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.005,
+    -4.55
+   ],
+   "boyut": [
+    8.9,
+    10.34624,
+    9.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.001,
+   "z_y": 1.049
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_170": {
+  "dosya": "res://assets/models/g/ev3/ev3_170.glb",
+  "kategori": "ev3",
+  "ucgen": 7650,
+  "bayt": 534800,
+  "sinif": "8.0|8.50|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    5,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 5,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -4.45,
+    -0.005,
+    -4.55
+   ],
+   "boyut": [
+    8.9,
+    10.34624,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.941,
+   "z_y": 1.078
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
  "ev_dukkan": {
   "dosya": "res://assets/models/g/seri/ev_dukkan.glb",
   "kategori": "seri",
@@ -5455,6 +10749,55 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_dis_kule_yarim4": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_kule_yarim4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5164,
+  "kutu_min": [
+   -0.2705078125,
+   -0.4990234375,
+   -0.3076171875
+  ],
+  "kutu_max": [
+   0.2705078125,
+   0.4990234375,
+   0.3076171875
+  ],
+  "bayt": 454212,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OUTER-wall tower only, HALF-ROUND (a semicircular D-shaped plan, flat at the back, fully rounded towards the front): 12 ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12,
+   "uzun": 7,
+   "kisa": 5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "sur_dis_panel4": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_panel4.glb",
+  "kategori": "mekan2",
+  "ucgen": 4724,
+  "kutu_min": [
+   -0.1083984375,
+   -0.4990234375,
+   -0.4189453125
+  ],
+  "kutu_max": [
+   0.1083984375,
+   0.4990234375,
+   0.4189453125
+  ],
+  "bayt": 435980,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single TILEABLE panel of the OUTER curtain wall only, a narrow block: exactly 6 m wide, 8.5 m tall and 2.6 m thick, so it is cl",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 8.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Ölçülen oran (boy 8,5'e): en 7,1, kalınlık 1,84 (hedef 2,6: −%29). İki ucu düz kesik, döşenir; kalınlık ekseninde ×1,4'e dek ölçeklenebilir. Üstte dar sur yolu ve dendan, iki mazgal."
+ },
  "sur_dis_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
   "kategori": "sur",
@@ -5572,6 +10915,31 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "sur_ic_kule_alti4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_alti4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5750,
+  "kutu_min": [
+   -0.3369140625,
+   -0.4990234375,
+   -0.3369140625
+  ],
+  "kutu_max": [
+   0.3369140625,
+   0.4990234375,
+   0.3369140625
+  ],
+  "bayt": 379020,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single HEXAGONAL inner-wall tower only: 18 m tall, six faces, 10 m across, the front corner pointing outward; two rows of arche",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 18,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_ic_kule_kare": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_kare.glb",
   "kategori": "sur",
@@ -5634,6 +11002,31 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_ic_kule_kare3k": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_kare3k.glb",
+  "kategori": "mekan2",
+  "ucgen": 5571,
+  "kutu_min": [
+   -4.835231781005859,
+   0,
+   -2.8320000171661377
+  ],
+  "kutu_max": [
+   4.835231781005859,
+   20.97599983215332,
+   8.682000160217285
+  ],
+  "bayt": 487828,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single SQUARE inner-wall tower only: 19 m tall with a footprint 9 m wide and 11 m deep; two rows of arched windows; a crenellat",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 20.976
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Oyun yuvasına oturtulmuş, metre: k=1 iç kule yuvası (en 9, derinlik 11,15, teras 19). Köken: x kule merkezi, y=0 taban, z oyunun sur ekseni (kulenin şehir yüzü z −2,65, ova yüzü +8,5; +z ova yönü). Sur yolu geçidi iki x yüzünde z −1,1…+1,1, y 12,03–15,03 (2,2 × 3 m, Blender boolean; KULE.ic_kule kapı ölçüsü). Ölçek 1, dönüş 0 ile koy; eksen çarpanı gerekmez. Tür 0 (kare).",
+  "kaynak": "sur_ic_kule_kare3"
+ },
  "sur_ic_kule_sekiz": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_sekiz.glb",
   "kategori": "sur",
@@ -5651,6 +11044,80 @@
   "bayt": 446404,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "sur_ic_kule_sekiz4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_sekiz4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5039,
+  "kutu_min": [
+   -0.2783203125,
+   -0.4990234375,
+   -0.2763671875
+  ],
+  "kutu_max": [
+   0.2783203125,
+   0.4990234375,
+   0.2763671875
+  ],
+  "bayt": 505660,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OCTAGONAL inner-wall tower only: 19 m tall, eight equal faces, 10 m across; two rows of arched windows; a crenellated to",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 19,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "sur_ic_kule_sekiz4k": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_sekiz4k.glb",
+  "kategori": "mekan2",
+  "ucgen": 5203,
+  "kutu_min": [
+   -4.735126972198486,
+   0,
+   -2.945665121078491
+  ],
+  "kutu_max": [
+   4.735126972198486,
+   21.108999252319336,
+   8.79566478729248
+  ],
+  "bayt": 512048,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OCTAGONAL inner-wall tower only: 19 m tall, eight equal faces, 10 m across; two rows of arched windows; a crenellated to",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 21.109
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Oyun yuvasına oturtulmuş, metre: k=1 iç kule yuvası (en 9, derinlik 11,15, teras 19). Köken: x kule merkezi, y=0 taban, z oyunun sur ekseni (kulenin şehir yüzü z −2,65, ova yüzü +8,5; +z ova yönü). Sur yolu geçidi iki x yüzünde z −1,1…+1,1, y 12,03–15,03 (2,2 × 3 m, Blender boolean; KULE.ic_kule kapı ölçüsü). Ölçek 1, dönüş 0 ile koy; eksen çarpanı gerekmez. Tür 1 (sekizgen); tür 2 (altıgen) için de kullanılabilir (altıgen model yuvaya ancak %28 bozularak sığıyordu).",
+  "kaynak": "sur_ic_kule_sekiz4"
+ },
+ "sur_ic_panel4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_panel4.glb",
+  "kategori": "mekan2",
+  "ucgen": 6601,
+  "kutu_min": [
+   -0.1552734375,
+   -0.4990234375,
+   -0.4736328125
+  ],
+  "kutu_max": [
+   0.1552734375,
+   0.4990234375,
+   0.4736328125
+  ],
+  "bayt": 447868,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single TILEABLE panel of the INNER curtain wall only, a tall narrow block: exactly 6 m wide, 12 m tall and 5 m thick, so it is ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Ölçülen oran (boy 12'ye): en 11,4, kalınlık 3,7 (hedef 5: −%26). İki ucu düz kesik, döşenir; kalınlık ekseninde ×1,35'e dek ölçeklenebilir (yan yüzler paneller arasında saklı). Üstte sur yolu, dışta dendanlı korkuluk, içte alçak korkuluk."
  },
  "sur_ic_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_ic_sur_dilim.glb",
@@ -5693,6 +11160,31 @@
    "kisa": 5
   },
   "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "sur_kapi_kulesi4": {
+  "dosya": "res://assets/models/g/mekan2/sur_kapi_kulesi4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5433,
+  "kutu_min": [
+   -0.2353515625,
+   -0.4990234375,
+   -0.2783203125
+  ],
+  "kutu_max": [
+   0.2353515625,
+   0.4990234375,
+   0.2783203125
+  ],
+  "bayt": 489380,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single massive square GATE TOWER of the inner wall only, the kind that flanks a city gate: 22 m tall, footprint 12 m wide and 1",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 22,
+   "uzun": 12,
+   "kisa": 12
+  },
+  "ref": "boy",
   "doygunluk": 1.0
  },
  "sur_mazgal_sirasi": {
@@ -6171,5 +11663,26 @@
   "bayt": 255348,
   "istem": "gnarled old olive tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "esya_ok_sandigi": {
+  "dosya": "res://assets/models/g/esya/esya_ok_sandigi.glb",
+  "kategori": "esya",
+  "ucgen": 4886,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2568359375,
+   -0.2236328125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2568359375,
+   0.2236328125
+  ],
+  "bayt": 461996,
+  "istem": "A 15th-century wooden arrow crate 1 m long made of rough planks with rope handles, the lid open, full of arrows with grey feather fletching.",
+  "durum": "onayli",
+  "gercek": null,
+  "ref": "",
+  "doygunluk": 1.0
  }
 }

@@ -1,0 +1,650 @@
+{
+ "kol_tolga": {
+  "ad": "kol_tolga",
+  "sag_mi": true,
+  "olcek": 0.3995760962820523,
+  "avuc_en_birim": 0.19520687229733946,
+  "parmak_sayisi": 4,
+  "kemik": [
+   "Kol",
+   "El",
+   "Isaret1",
+   "Isaret2",
+   "Isaret3",
+   "Orta1",
+   "Orta2",
+   "Orta3",
+   "Yuzuk1",
+   "Yuzuk2",
+   "Yuzuk3",
+   "Serce1",
+   "Serce2",
+   "Serce3",
+   "Bas1",
+   "Bas2",
+   "Bas3"
+  ],
+  "kol_boyu": 0.25338935794821715,
+  "komsu_parmak_agirlik_max": 0.0,
+  "bilek_yontem": "en dar deri kesiti",
+  "manset_z": -0.007991521925641043,
+  "Isaret": {
+   "mcp": [
+    -0.0357,
+    -0.0058,
+    -0.0991
+   ],
+   "boy": [
+    0.0441,
+    0.0276,
+    0.0117
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.028,
+    0.0
+   ]
+  },
+  "Orta": {
+   "mcp": [
+    -0.0091,
+    -0.0058,
+    -0.0991
+   ],
+   "boy": [
+    0.036,
+    0.0387,
+    0.0149
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.04,
+    0.0
+   ]
+  },
+  "Yuzuk": {
+   "mcp": [
+    0.0127,
+    -0.0058,
+    -0.0991
+   ],
+   "boy": [
+    0.0388,
+    0.0286,
+    0.0119
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.099,
+    0.0
+   ]
+  },
+  "Serce": {
+   "mcp": [
+    0.0297,
+    -0.0058,
+    -0.0991
+   ],
+   "boy": [
+    0.0291,
+    0.0229,
+    0.009
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.047,
+    0.0
+   ]
+  },
+  "Bas": {
+   "cmc": [
+    -0.03,
+    -0.0068,
+    -0.0218
+   ],
+   "boy": [
+    0.0677,
+    0.0438,
+    0.012
+   ],
+   "yontem": [
+    "IP oran"
+   ]
+  },
+  "avuc_boyu": 0.09909487187794905,
+  "avuc_ic_y": -0.02842590331304349,
+  "avuc_sirt_y": 0.02053826874117361,
+  "avuc_kalinlik": 0.051479889070779
+ },
+ "kol_tolga_pijama": {
+  "ad": "kol_tolga_pijama",
+  "sag_mi": true,
+  "olcek": 0.22940504777766785,
+  "avuc_en_birim": 0.340009955123547,
+  "parmak_sayisi": 4,
+  "kemik": [
+   "Kol",
+   "El",
+   "Isaret1",
+   "Isaret2",
+   "Isaret3",
+   "Orta1",
+   "Orta2",
+   "Orta3",
+   "Yuzuk1",
+   "Yuzuk2",
+   "Yuzuk3",
+   "Serce1",
+   "Serce2",
+   "Serce3",
+   "Bas1",
+   "Bas2",
+   "Bas3"
+  ],
+  "kol_boyu": 0.1743897214156699,
+  "komsu_parmak_agirlik_max": 0.0,
+  "bilek_yontem": "en dar deri kesiti",
+  "manset_z": -0.0011764361424495746,
+  "Isaret": {
+   "mcp": [
+    -0.0259,
+    -0.0007,
+    -0.0631
+   ],
+   "boy": [
+    0.0406,
+    0.0209,
+    0.0111
+   ],
+   "yontem": [
+    "DIP oran",
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.0
+   ]
+  },
+  "Orta": {
+   "mcp": [
+    0.0003,
+    -0.0007,
+    -0.0631
+   ],
+   "boy": [
+    0.0342,
+    0.0333,
+    0.0135
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.044,
+    0.0
+   ]
+  },
+  "Yuzuk": {
+   "mcp": [
+    0.0229,
+    -0.0007,
+    -0.0631
+   ],
+   "boy": [
+    0.0422,
+    0.0206,
+    0.0096
+   ],
+   "yontem": [
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.1,
+    0.31
+   ]
+  },
+  "Serce": {
+   "mcp": [
+    0.0417,
+    -0.0007,
+    -0.0631
+   ],
+   "boy": [
+    0.0249,
+    0.0174,
+    0.0091
+   ],
+   "yontem": [
+    "DIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.068
+   ]
+  },
+  "Bas": {
+   "cmc": [
+    -0.0193,
+    -0.005,
+    -0.0139
+   ],
+   "boy": [
+    0.0437,
+    0.0311,
+    0.0081
+   ],
+   "yontem": [
+    "IP oran"
+   ]
+  },
+  "avuc_boyu": 0.06311579904241994,
+  "avuc_ic_y": -0.021916013051622742,
+  "avuc_sirt_y": 0.026137439252266907,
+  "avuc_kalinlik": 0.049572691260707076
+ },
+ "kol_tolga_kaftan": {
+  "ad": "kol_tolga_kaftan",
+  "sag_mi": true,
+  "olcek": 0.38163571280698,
+  "avuc_en_birim": 0.20438338809096224,
+  "parmak_sayisi": 4,
+  "kemik": [
+   "Kol",
+   "El",
+   "Isaret1",
+   "Isaret2",
+   "Isaret3",
+   "Orta1",
+   "Orta2",
+   "Orta3",
+   "Yuzuk1",
+   "Yuzuk2",
+   "Yuzuk3",
+   "Serce1",
+   "Serce2",
+   "Serce3",
+   "Bas1",
+   "Bas2",
+   "Bas3"
+  ],
+  "kol_boyu": 0.29709116321907303,
+  "komsu_parmak_agirlik_max": 0.0,
+  "bilek_yontem": "en dar deri kesiti",
+  "manset_z": -0.0076327142561396066,
+  "Isaret": {
+   "mcp": [
+    0.0004,
+    0.0011,
+    -0.0191
+   ],
+   "boy": [
+    0.0509,
+    0.03,
+    0.0157
+   ],
+   "yontem": [
+    "DIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.084
+   ]
+  },
+  "Orta": {
+   "mcp": [
+    0.0221,
+    0.0011,
+    -0.0191
+   ],
+   "boy": [
+    0.0487,
+    0.028,
+    0.025
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.234,
+    0.0
+   ]
+  },
+  "Yuzuk": {
+   "mcp": [
+    0.0429,
+    0.0011,
+    -0.0191
+   ],
+   "boy": [
+    0.0526,
+    0.0211,
+    0.0169
+   ],
+   "yontem": [
+    "DIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.001,
+    0.207
+   ]
+  },
+  "Serce": {
+   "mcp": [
+    0.0627,
+    0.0011,
+    -0.0191
+   ],
+   "boy": [
+    0.0293,
+    0.0225,
+    0.0126
+   ],
+   "yontem": [
+    "DIP oran",
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.0
+   ]
+  },
+  "Bas": {
+   "cmc": [
+    -0.022,
+    -0.0061,
+    -0.0042
+   ],
+   "boy": [
+    0.0218,
+    0.0499,
+    0.0143
+   ],
+   "yontem": [
+    "IP oran"
+   ]
+  },
+  "avuc_boyu": 0.019081785640349017,
+  "avuc_ic_y": -0.011067341065189648,
+  "avuc_sirt_y": 0.02518940971338828,
+  "avuc_kalinlik": 0.04336519606687633
+ },
+ "kol_hikmet": {
+  "ad": "kol_hikmet",
+  "sag_mi": false,
+  "olcek": 0.4046558594932068,
+  "avuc_en_birim": 0.19275638340610618,
+  "parmak_sayisi": 4,
+  "kemik": [
+   "Kol",
+   "El",
+   "Isaret1",
+   "Isaret2",
+   "Isaret3",
+   "Orta1",
+   "Orta2",
+   "Orta3",
+   "Yuzuk1",
+   "Yuzuk2",
+   "Yuzuk3",
+   "Serce1",
+   "Serce2",
+   "Serce3",
+   "Bas1",
+   "Bas2",
+   "Bas3"
+  ],
+  "kol_boyu": 0.22909001540925084,
+  "komsu_parmak_agirlik_max": 0.0,
+  "bilek_yontem": "en dar deri kesiti",
+  "manset_z": -0.008093117189864132,
+  "Isaret": {
+   "mcp": [
+    -0.0372,
+    -0.0061,
+    -0.0809
+   ],
+   "boy": [
+    0.0422,
+    0.0315,
+    0.0103
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.019,
+    0.0
+   ]
+  },
+  "Orta": {
+   "mcp": [
+    -0.016,
+    -0.0061,
+    -0.0809
+   ],
+   "boy": [
+    0.0506,
+    0.0299,
+    0.0182
+   ],
+   "yontem": [
+    "DIP oran",
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.0
+   ]
+  },
+  "Yuzuk": {
+   "mcp": [
+    0.005,
+    -0.0061,
+    -0.0809
+   ],
+   "boy": [
+    0.0612,
+    0.0182,
+    0.016
+   ],
+   "yontem": [
+    "DIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.009,
+    0.03
+   ]
+  },
+  "Serce": {
+   "mcp": [
+    0.0256,
+    -0.0061,
+    -0.0809
+   ],
+   "boy": [
+    0.0393,
+    0.019,
+    0.0206
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.166,
+    0.0
+   ]
+  },
+  "Bas": {
+   "cmc": [
+    -0.0303,
+    -0.0175,
+    -0.0178
+   ],
+   "boy": [
+    0.0582,
+    0.029,
+    0.0139
+   ],
+   "yontem": [
+    "IP oran"
+   ]
+  },
+  "avuc_boyu": 0.08093117189864142,
+  "avuc_ic_y": -0.035138864422304524,
+  "avuc_sirt_y": 0.020693165452821297,
+  "avuc_kalinlik": 0.0555504516224444
+ },
+ "kol_nihat": {
+  "ad": "kol_nihat",
+  "sag_mi": true,
+  "olcek": 0.39725863873950534,
+  "avuc_en_birim": 0.19634563579911724,
+  "parmak_sayisi": 4,
+  "kemik": [
+   "Kol",
+   "El",
+   "Isaret1",
+   "Isaret2",
+   "Isaret3",
+   "Orta1",
+   "Orta2",
+   "Orta3",
+   "Yuzuk1",
+   "Yuzuk2",
+   "Yuzuk3",
+   "Serce1",
+   "Serce2",
+   "Serce3",
+   "Bas1",
+   "Bas2",
+   "Bas3"
+  ],
+  "kol_boyu": 0.22584101678884808,
+  "komsu_parmak_agirlik_max": 0.0,
+  "bilek_yontem": "en dar deri kesiti",
+  "manset_z": 0.03403182338535099,
+  "Isaret": {
+   "mcp": [
+    -0.0201,
+    0.005,
+    -0.084
+   ],
+   "boy": [
+    0.0465,
+    0.0278,
+    0.0158
+   ],
+   "yontem": [
+    "DIP oran",
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.0
+   ]
+  },
+  "Orta": {
+   "mcp": [
+    0.0041,
+    0.005,
+    -0.084
+   ],
+   "boy": [
+    0.0407,
+    0.0382,
+    0.0165
+   ],
+   "yontem": [
+    "PIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.063,
+    0.0
+   ]
+  },
+  "Yuzuk": {
+   "mcp": [
+    0.0258,
+    0.005,
+    -0.084
+   ],
+   "boy": [
+    0.0497,
+    0.017,
+    0.0122
+   ],
+   "yontem": [
+    "DIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.066
+   ]
+  },
+  "Serce": {
+   "mcp": [
+    0.0452,
+    0.005,
+    -0.084
+   ],
+   "boy": [
+    0.0358,
+    0.0139,
+    0.0097
+   ],
+   "yontem": [
+    "DIP oran",
+    "MCP: x ağ ortası, z oran"
+   ],
+   "belirginlik": [
+    0.0,
+    0.048
+   ]
+  },
+  "Bas": {
+   "cmc": [
+    -0.0179,
+    -0.0097,
+    -0.0185
+   ],
+   "boy": [
+    0.063,
+    0.051,
+    0.0163
+   ],
+   "yontem": [
+    "IP oran"
+   ]
+  },
+  "avuc_boyu": 0.0839539923202822,
+  "avuc_ic_y": -0.02817164167908678,
+  "avuc_sirt_y": 0.022728645995334078,
+  "avuc_kalinlik": 0.05207743735964756
+ }
+}

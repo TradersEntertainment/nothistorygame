@@ -170,7 +170,22 @@ func _look_key() -> String:
 	var style := str(pl.hand_style)
 	var fez: bool = style == "tolga" and bool(pl.wears_fez())
 	var kaftan: bool = style == "tolga" and bool(pl.wears_kaftan())
-	return "%s|%s|%s" % [style, fez, kaftan]
+	var kol := ""
+	for r in [_el_rig(0), _el_rig(1)]:
+		if r != null:
+			kol += str(r.kol)
+	return "%s|%s|%s|%s" % [style, fez, kaftan, kol]
+
+
+## G28b: model kol açıkken el kemiği model elin boyunda (bilek → orta parmak ucu), bilek modelin bileğinde.
+func _el_rig(side: int) -> HandRig:
+	var r: HandRig = pl.free_rig if side == 0 else pl.rig
+	return r if r != null and r.model_mi() else null
+
+
+func _el_boy(side: int) -> float:
+	var r := _el_rig(side)
+	return float(HandRig.KOL_OLCU.get(r.kol, {}).get("boy", HAND)) if r else HAND
 
 
 func _build(key: String) -> void:
@@ -212,7 +227,7 @@ func _build(key: String) -> void:
 		var sy := hip + SH_UP
 		_tube(B_UARM + s, sy, sy - UARM, 0.052, 0.045, 6, 0.04, 0.0, 1.0, 1.0, x2)
 		_tube(B_FARM + s, sy - UARM, sy - UARM - FARM, 0.045, 0.036, 6, 0.0, 0.0, 1.0, 1.0, x2)
-		_tube(B_HAND + s, sy - UARM - FARM, sy - UARM - FARM - HAND, 0.04, 0.03, 6, 0.0, 0.04, 1.0, 1.0, x2)
+		_tube(B_HAND + s, sy - UARM - FARM, sy - UARM - FARM - _el_boy(s), 0.04, 0.03, 6, 0.0, 0.04, 1.0, 1.0, x2)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _v
@@ -370,6 +385,10 @@ func _pose(delta: float) -> void:
 		if node != null:
 			wrist = to_local(node.global_position)
 			hdir = to_local(node.global_position - node.global_transform.basis.z) - wrist
+			var er := _el_rig(side)
+			if er != null and er.palm != null and er.is_inside_tree():
+				wrist = to_local(er.palm.global_position)
+				hdir = to_local(er.palm.global_position - er.palm.global_transform.basis.z.normalized()) - wrist
 			# Eşya/tutuş sırasında dirsek aşağı ve hafifçe dışa
 		else:
 			var swing := sin(_ph + (PI if side == 0 else 0.0)) * 0.12 * _k
