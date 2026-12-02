@@ -956,7 +956,7 @@ func _mesh_for(key: String, lod: int) -> Mesh:
 			_tas_mesh = _unit_box(Color("b8ae9c"), "flagstone")
 		return _tas_mesh
 	if p[0] == "ev":
-		return IstEvler.mesh(int(p[1]), p[2], lod)
+		return IstEvModel.uzak_ag(int(p[1]), p[2], lod)          # G29: model evin uzak ağı modelin rengine boyanır
 	if p.size() > 1 and KITS.has(p[1]):
 		if lod >= 2:
 			return null                     # ağaçlar uzakta çizilmez (orta katman MID'in 3/4'ünde biter)

@@ -11,3 +11,28 @@ Dal `wip/ev29` (taban `wip/ist2-birlesik` 17301c64 = f5bbf0f7 + görev yazısı)
 - ev2 → eski dünya (±%12, ya hep ya hiç): hiçbir yer tutmuyor (CityHouses 2/7, ByzCity 0/4, fallen_city 4/6, galata 3/10, petrion 1/2) → Faz C'de hepsi prosedürel kalır (rapor).
 - Eşleme tablosu (varyant → model): ev3 olmadığından boş; kod hazır (`scripts/world/ist/ev_model.gd`: `uyeler` → aynı sınıf → en yakın sınıf ±%8 → prosedürel + `EV29 model_iste`).
 - Pilot planı: ev3 dalgası gelince Bölüm 24 Ayasofya yolu (sokak göz hizası, 70 m tepe, 300 m, gece) + `tests/_ev29` sonda (dam/teras/sundurma üst yüzeyi ≤ 8 cm, cephe ≤ 15 cm) + başarım (önce|sonra). ev3 yokken v2 bayrağı kural gereği kapalı (KARARLARIM 5): `EV29 v2 etkin=false … eksik_anahtar=299`.
+
+## Faz A: TAMAM (boru hattı; görsel pilot ev3 gelince)
+
+ev3 olmadığından pilot GERÇEK modelle yapılamadı. Boru hattı, yalnız teste özel **vekil kip** (`EVMODEL_VEKIL=1`: her sınıfa adına göre bir ev2 modeli, prosedürel evin AABB'sine eksen başına gerili; sınıf başına tek model = ev3 ile aynı çizim yapısı) ile sınandı. Vekil kareler görsel sonuç DEĞİLDİR (ev2 oranı/cephe yönü tutmuyor).
+
+Yer: Bölüm 24 dünyası (IstDunya), Ayasofya yolu; seçilen ev v=58 dükkân (sınıf `6.0|5.8|7.0|dukkan|0.7|kiremit|-`). Araç `tests/_ev29/ev_kare.tscn` (xvfb + opengl3, 1600×900), ayar koşucusu `tests/_ev29/ayar_kosu.sh`. Kareler `docs/_kanit_ev29/kare/{pilot,ayar,gece}/`, sayılar `docs/_kanit_ev29/basarim/*.txt`.
+
+Başarım (çizim / üçgen / video MB; önce = aynı kod `EVMODEL=0`):
+
+| bakış | önce | a: gölgesiz+hatsız, orta lod1 | b: 128 m hücre | c: orta lod2, gölgesiz | d: varsayılan (64 m, yakın 0–70 gölge+hat, orta 70–200 sade, 200 m ötesi lod2) |
+|---|---|---|---|---|---|
+| sokak göz 1,6 m | 748 / 2,79 M / 761 | 945 / 3,48 M | 1110 / 5,69 M | 840 / 3,43 M | 842 / 3,83 M / 877 |
+| cephe 0,5 m | 820 / 3,06 M / 771 | 1091 | 1115 | 874 | 898 / 3,94 M / 885 |
+| köşe | 751 / 3,04 M / 779 | 962 | 1096 | 838 | 857 / 4,08 M / 893 |
+| 70 m tepe | 468 / 0,79 M / 783 | 543 | 763 | 551 | 519 / 1,29 M / 900 |
+| 200 m geçiş | 829 / 2,96 M / 782 | 1033 | 957 | 849 | 826 / 3,08 M / 900 |
+| 300 m uzak | 744 / 2,73 M / 778 | 966 | 926 | 782 | 787 / 2,95 M / 897 |
+
+Varsayılan (d): çizim +78…+94 (bütçe +250), üçgen ×1,04…×1,64 (bütçe ×3), video belleği +100…+120 MB (bütçe +300). Dokulu orta ağ (lod1) 64 m hücrede malzeme başına yüzey çizdiği için +200…+270'e çıkıyordu (a); 200 m ötesi bu yüzden tek yüzeyli lod2 ağı (görünen renk kuralı aynı) — `EVMODEL_ORTA_LOD=1` eski seçenek.
+
+- Gece (`kare/gece/`): pencere levhaları model evde modelin cephe yüzüne ışınla çekiliyor (`IstEvModel.isik_duzelt`); hayat_veri pencere/kandil/baca da modele (rr çekim sırası korunur). Önce 705–856 çizim, vekil 469–870.
+- Renk kuralı: model evlerin uzak (lod2) ve 200–430 m ağları modelin ölçülen ortalama çatı/duvar rengine boyanır (`IstEvModel.uzak_ag`; vekilde boyamadan önceki fark en çok 0,274 = %27).
+- Sonda (`ev_kare --sonda`, `sonda_olc`): vekilde beklendiği gibi tutmuyor (cephe +1,17 m, saçak +2,81 m); ölçüt kodda hazır, ev3 gelince sınıf başına koşulacak.
+- Hedef 4: ardışık aynı model (vekil, sınıf başına tek model) 818/8420; sınıfta birden çok model gelirse `_sira_sec` önler. Ayna yapılmadı (rapor).
+- Yükleme: model katmanı kurulumu 1,0–3,0 sn (8420 örnek, 444 hücre); `_cell_up` en uzun dilim önce 13,7, vekil 10,9–15,4 ms (önce de 6 ms üstü: mevcut durum).

@@ -16,8 +16,15 @@ extends RefCounted
 ## GMODEL=0 hepsini kapatır (eski prosedürel kit bozulmadan).
 
 const KATEGORI := "ev3"
-const MODEL_M := 200.0          # model en çok bu uzaklıkta (KARARLARIM 3)
-const HUCRE := 64.0             # model MultiMesh hücresi
+## Ayarlar (başarım ölçümü için ortamdan değiştirilebilir: EVMODEL_M, EVMODEL_HUCRE, EVMODEL_GOLGE, EVMODEL_HAT, EVMODEL_YAKIN)
+static var MODEL_M := float(OS.get_environment("EVMODEL_M")) if OS.get_environment("EVMODEL_M") != "" else 200.0       # model en çok bu uzaklıkta (KARARLARIM 3)
+static var HUCRE := float(OS.get_environment("EVMODEL_HUCRE")) if OS.get_environment("EVMODEL_HUCRE") != "" else 64.0  # model MultiMesh hücresi
+static var GOLGE := OS.get_environment("EVMODEL_GOLGE") != "0"
+static var HAT := OS.get_environment("EVMODEL_HAT") != "0"
+static var YAKIN := float(OS.get_environment("EVMODEL_YAKIN")) if OS.get_environment("EVMODEL_YAKIN") != "" else 70.0      # gölge + dış hat bandı (IstSehir.NEAR)
+## 200 m ötesi prosedürel katman: 2 = tek yüzeyli düz renk (uzak katmanın ağı; görünen renk orta katmanla aynı kural,
+## hücre başına 1 çizim). 1 = dokulu orta ağ (64 m hücrede malzeme başına yüzey: ölçümde +250 çizimi aştı; docs/_kanit_ev29/basarim)
+static var ORTA_LOD := 1 if OS.get_environment("EVMODEL_ORTA_LOD") == "1" else 2
 const TON := 0.05               # örnek başına ton farkı (palet içinde ±%5)
 const TON_KADEME := 3           # 2–3 kademeli ton (DÜZELTME 4)
 const SAPMA := 0.08             # en yakın sınıf: eksen başına ±%8
@@ -31,6 +38,10 @@ static var etkin := false       # bu kuruluşta v2 model evleri açık mı (hazi
 static var eksik := {}          # "v|tip" → örnek sayısı (model iste)
 static var say := {}            # sayaçlar (rapor)
 static var _bayrak := ""
+## YALNIZ TEST (Faz A boru hattı sınaması, ev3 yokken): EVMODEL_VEKIL=1 her (v, tip)'ye adına göre bir ev2 modeli
+## verir ve onu prosedürel evin AABB'sine eksen başına gerer. Görsel sonuç DEĞİL (ev2 oranları tutmuyor; cephe yönü
+## bilinmiyor); yalnız MultiMesh/görünürlük/ışık/başarım ölçümü için. Varsayılan kapalı.
+static var vekil := OS.get_environment("EVMODEL_VEKIL") == "1"
 
 
 ## EVMODEL ortam/komut bayrağı: "0" kapalı, "1" zorla açık (eksik sınıf varken de), "" kural (tam kapsama)
@@ -103,7 +114,9 @@ static func adaylar(v: int, tip: String) -> Array:
 		return _cozum[key]
 	_katalog()
 	var out: Array = []
-	if _uye.has(key):
+	if vekil:
+		out = _vekil_aday(v, tip)
+	elif _uye.has(key):
 		out = _uye[key]
 	else:
 		var s := sinif(v, tip)
@@ -163,8 +176,10 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 		else:
 			var_n += int(sayi[key])
 	etkin = eksik.is_empty() or bayrak() == "1"
-	if model_sayisi() == 0:
+	if model_sayisi() == 0 and not vekil:
 		etkin = false
+	if vekil:
+		print("EV29 VEKIL kipi (yalniz test: ev2 modelleri prosedurel kutuya gerili; gorsel sonuc degil)")
 	say["ev"] = ev_n
 	say["modelli"] = var_n
 	say["anahtar"] = sayi.size()
@@ -175,26 +190,143 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 	for key: String in ks:
 		var p := key.split("|")
 		print("EV29 model_iste v=%s tip=%s sinif=%s sayi=%d" % [p[1], p[2], sinif(int(p[1]), p[2]), int(eksik[key])])
+	_secim.clear()
 	if etkin:
+		_sira_sec()
 		var adlar := {}
 		for key: String in sayi:
 			var p := key.split("|")
-			for ad in adaylar(int(p[1]), p[2]):
-				adlar[ad] = true
+			for ad: String in adaylar(int(p[1]), p[2]):
+				adlar[ad.get_slice("@", 0)] = true
 		GModel.on_yukle(adlar.keys())
 	isik_duzelt(isik)
 
 
 ## Örneğin modeli: birden çok aday varsa konumdan tohumla (Hedef 1). Ardışık özdeşlik (Hedef 4) sokak dizicisinin
 ## (v, tip) çeşidinden gelir; tests/_ev29 sayar (EV29 ardisik).
+static var _secim := {}         # Vector2i(konum × 2) → ad (sıra bilinçli seçim)
+
 static func sec(v: int, tip: String, pos: Vector3) -> String:
 	var a := adaylar(v, tip)
 	if a.is_empty():
 		return ""
-	if a.size() == 1:
-		return a[0]
-	var h := absi(hash(Vector2i(floori(pos.x * 2.0), floori(pos.z * 2.0))))
-	return a[h % a.size()]
+	var pk := Vector2i(floori(pos.x * 2.0), floori(pos.z * 2.0))
+	var ad: String = _secim.get(pk, "")
+	if ad == "" or not a.has(ad):
+		ad = a[0] if a.size() == 1 else a[absi(hash(pk)) % a.size()]
+	return ad + ("@" + _temsilci(v, tip) if vekil else "")
+
+
+## Hedef 4: sokak sırası boyunca (sokak.houses, "sira") ardışık iki evde aynı model olmasın: adayı birden çoksa
+## öncekiyle aynı çıkan bir sonrakine kaydırılır. Tek adaylı sınıfta önlenemez (rapor: EV29ARDISIK; ton farkı var).
+static func _sira_sec() -> void:
+	var s := IstSehir.active
+	if s == null or s.sokak == null:
+		return
+	var onceki := {}
+	for h: Dictionary in s.sokak.houses:
+		var a := adaylar(int(h["v"]), String(h["tip"]))
+		if a.is_empty():
+			continue
+		var c: Vector2 = h["c"]
+		var pk := Vector2i(floori(c.x * 2.0), floori(c.y * 2.0))
+		var i := absi(hash(pk))
+		var k := str(h.get("sira", -1))
+		var ad: String = a[i % a.size()]
+		if a.size() > 1 and String(onceki.get(k, "")) == ad:
+			ad = a[(i + 1) % a.size()]
+		_secim[pk] = ad
+		onceki[k] = ad
+
+
+## Vekil adaylar: ev2 adlarından tipe göre (yalnız test)
+static func _vekil_aday(v: int, tip: String) -> Array:
+	var t := IstEvler.taban_tip(tip)
+	var kat := GModel.katalog()
+	var hepsi: Array = []
+	for ad: String in kat:
+		if String((kat[ad] as Dictionary).get("kategori", "")) == "ev2" and GModel.var_mi(ad):
+			hepsi.append(ad)
+	hepsi.sort()
+	var ara := {"dukkan": "dukkan", "kule": "kule", "kulube": "kulube", "konak": "konak", "han": "han", "firin": "firin",
+		"demirci": "demirci", "ambar": "ambar", "latin": "latin", "harap": "harap", "teras": "teras"}
+	var out: Array = []
+	if ara.has(t):
+		for ad: String in hepsi:
+			if ad.contains(String(ara[t])):
+				out.append(ad)
+	if out.is_empty():
+		var d := IstEvler.dims(v)
+		var on := "ev1_" if d.y < 4.0 else "ev2_"
+		for ad: String in hepsi:
+			if ad.begins_with(on) and not ad.contains("teras") and (ad.contains("dam") == IstEvler.ek(tip).contains("dam")):
+				out.append(ad)
+	if out.is_empty():
+		out = hepsi
+	# ev3 gibi sınıf başına tek model (çizim sayısı ev3'le kıyaslanabilir olsun)
+	return [out[absi(hash(sinif(v, tip))) % out.size()]]
+
+
+static var _temsil := {}
+
+## Vekil: sınıfın temsilci (v, tip)'si (aynı sınıf aynı gerili ağı paylaşır; ev3'te bir model = bir sınıf)
+static func _temsilci(v: int, tip: String) -> String:
+	var s := sinif(v, tip)
+	if not _temsil.has(s):
+		_temsil[s] = "%d|%s" % [v, tip]
+	return _temsil[s]
+
+
+static var _ag := {}
+
+## Anahtarın (sec) pişmiş ağları ev yerelinde: oturtulmuş ev3 → GModel.pismis_ag (kimlik hedef); vekil → kutuya gerili
+static func ags(anahtar: String, hat := HAT) -> Array:
+	var ck := anahtar + ("|hat" if hat else "")
+	if _ag.has(ck):
+		return _ag[ck]
+	var ad := anahtar.get_slice("@", 0)
+	var out: Array = []
+	if not anahtar.contains("@"):
+		out = GModel.pismis_ag(ad, hedef(ad), hat)
+	else:
+		var vt := anahtar.get_slice("@", 1).split("|")
+		var hm := IstEvler.mesh(int(vt[0]), vt[1], 1)
+		var t := hm.get_aabb() if hm else AABB(Vector3(-3, 0, -4), Vector3(6, 6, 8))
+		var taban := GModel.pismis_ag(ad, {"uyum": "olcek", "olcek": 1.0, "gomme": 0.0}, hat)
+		var a := AABB()
+		for i in taban.size():
+			a = (taban[i] as Mesh).get_aabb() if i == 0 else a.merge((taban[i] as Mesh).get_aabb())
+		var k := Vector3(t.size.x / maxf(a.size.x, 1e-3), t.size.y / maxf(a.size.y, 1e-3), t.size.z / maxf(a.size.z, 1e-3))
+		for m: Mesh in taban:
+			var im := ImporterMesh.new()
+			for si in m.get_surface_count():
+				var arr := m.surface_get_arrays(si)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				for i in vs.size():
+					vs[i] = (vs[i] - a.position) * k + t.position
+				arr[Mesh.ARRAY_VERTEX] = vs
+				var ns = arr[Mesh.ARRAY_NORMAL]
+				if ns is PackedVector3Array:
+					var nn: PackedVector3Array = ns
+					for i in nn.size():
+						nn[i] = (nn[i] / k).normalized()
+					arr[Mesh.ARRAY_NORMAL] = nn
+				arr[Mesh.ARRAY_TANGENT] = null
+				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_material(si))
+			im.generate_lods(25.0, 60.0, [])
+			out.append(im.get_mesh())
+	# örnek tonu için malzemeler örnek rengini albedoya katar (vertex_color_use_as_albedo; DÜZELTME 4)
+	var tonlu: Array = []
+	for m: Mesh in out:
+		var c := m.duplicate() as ArrayMesh
+		if c == null:
+			tonlu.append(m)
+			continue
+		for si in c.get_surface_count():
+			c.surface_set_material(si, _ton_mat(c.surface_get_material(si)))
+		tonlu.append(c)
+	_ag[ck] = tonlu
+	return tonlu
 
 
 ## Model yerel kutusu ve noktaları (GModel şablonundan; ölçek 1, model ekseni = ev yereli)
@@ -221,11 +353,8 @@ static func _yuzler(ad: String) -> PackedVector3Array:
 	if _yuz.has(ad):
 		return _yuz[ad]
 	var out := PackedVector3Array()
-	for e: Dictionary in GModel._sablon_of(ad):
-		var m: Mesh = e["mesh"]
-		var xf: Transform3D = e["xf"]
-		for q: Vector3 in m.get_faces():
-			out.append(xf * q)
+	for m: Mesh in ags(ad):
+		out.append_array(m.get_faces())
 	_yuz[ad] = out
 	return out
 
@@ -395,38 +524,38 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 		kok.position = cen
 		host.add_child(kok)
 		for ad: String in hc["ad"]:
-			var xs: Array = hc["ad"][ad]
-			var ags := GModel.pismis_ag(ad, hedef(ad), true)
-			for mesh: Mesh in ags:
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.use_colors = true
-				mm.mesh = mesh
-				mm.instance_count = xs.size()
-				var local: Array = []
-				for i in xs.size():
-					var xf: Transform3D = xs[i]
-					var lx := Transform3D(xf.basis, xf.origin - cen)
-					local.append(lx)
-					mm.set_instance_transform(i, lx)
-					mm.set_instance_color(i, ton(xf.origin))
-				var mi := MultiMeshInstance3D.new()
-				mi.name = "EvMM_" + ad
-				mi.multimesh = mm
-				for si in mesh.get_surface_count():
-					mi.set_surface_override_material(si, _ton_mat(mesh.surface_get_material(si)))
-				mi.set_meta("gmodel", ad)
-				mi.set_meta("no_bake", true)
-				mi.set_meta("no_walk", true)
-				mi.set_meta("xforms", local)
-				mi.visibility_range_end = MODEL_M
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-				kok.add_child(mi)
-				mm_n += 1
-			ornek += xs.size()
+			for bant: Array in _bantlar():
+				var xs: Array = hc["ad"][ad]
+				for mesh: Mesh in ags(ad, bool(bant[2])):
+					var mm := MultiMesh.new()
+					mm.transform_format = MultiMesh.TRANSFORM_3D
+					mm.use_colors = true
+					mm.mesh = mesh
+					mm.instance_count = xs.size()
+					var local: Array = []
+					for i in xs.size():
+						var xf: Transform3D = xs[i]
+						var lx := Transform3D(xf.basis, xf.origin - cen)
+						local.append(lx)
+						mm.set_instance_transform(i, lx)
+						mm.set_instance_color(i, ton(xf.origin))
+					var mi := MultiMeshInstance3D.new()
+					mi.name = ("EvMM_" + ad).validate_node_name()
+					mi.multimesh = mm
+					mi.set_meta("gmodel", ad)
+					mi.set_meta("no_bake", true)
+					mi.set_meta("no_walk", true)
+					mi.set_meta("xforms", local)
+					mi.visibility_range_begin = float(bant[0])
+					mi.visibility_range_end = float(bant[1])
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(bant[3]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					kok.add_child(mi)
+					mm_n += 1
+			ornek += (hc["ad"][ad] as Array).size()
 		# aynı evlerin prosedürel orta katmanı (MODEL_M–mid): birleşik tek ağ (malzeme başına yüzey)
 		var orta := _birlesik(hc["ev"], cen)
 		if orta:
+			IstSehir._cizgisiz(orta)
 			orta.visibility_range_begin = MODEL_M
 			orta.visibility_range_end = mid
 			orta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -435,7 +564,15 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 	say["mm"] = mm_n
 	say["ornek"] = ornek
 	say["kur_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
-	print("EV29 katman hucre=%d mm=%d ornek=%d kur_ms=%.1f" % [hucreler.size(), mm_n, ornek, say["kur_ms"]])
+	print("EV29 katman hucre=%d mm=%d ornek=%d kur_ms=%.1f renk_fark_max=%.3f (boyamadan önce, 0..1)" % [hucreler.size(), mm_n, ornek, say["kur_ms"], float(say.get("renk_fark_max", -1.0))])
+
+
+## Model bantları: [başla, bit, dış hat, gölge]. Yakın bant (0–YAKIN) prosedürel yakın katman gibi gölgeli ve dış hatlı,
+## orta bant (YAKIN–MODEL_M) prosedürel orta katman gibi gölgesiz ve dış hatsız (aynı düğüm: geçişte delik yok)
+static func _bantlar() -> Array:
+	if YAKIN <= 0.0:
+		return [[0.0, MODEL_M, HAT, GOLGE]]
+	return [[0.0, YAKIN, HAT, GOLGE], [YAKIN, MODEL_M, false, false]]
 
 
 ## Prosedürel orta ağların (IstEvler.mesh lod 1) tek ağa toplanışı; konum düğüm yereli (kok konumu cen)
@@ -443,7 +580,7 @@ static func _birlesik(gruplar: Dictionary, cen: Vector3) -> MeshInstance3D:
 	var by_mat := {}
 	for key: String in gruplar:
 		var p := key.split("|")
-		var m := IstEvler.mesh(int(p[1]), p[2], 1)
+		var m := uzak_ag(int(p[1]), p[2], ORTA_LOD)
 		if m == null:
 			continue
 		for si in m.get_surface_count():
@@ -466,6 +603,121 @@ static func _birlesik(gruplar: Dictionary, cen: Vector3) -> MeshInstance3D:
 	mi.mesh = am
 	mi.set_meta("no_walk", true)
 	return mi
+
+
+# ---------------------------------------------------------------- renk kuralı (Hedef 5: uzak katmanın GÖRÜNEN rengi = modelin)
+
+static var _renk := {}
+static var _uzak := {}
+
+## Modelin ortalama albedo rengi: [çatı, duvar] (üçgen ortasındaki doku örneği × albedo, alan ağırlıklı; çatı: normal.y > 0,35).
+## Doku okunamazsa (başsız sürücü) [].
+static func model_renk(anahtar: String) -> Array:
+	if _renk.has(anahtar):
+		return _renk[anahtar]
+	var top := [Vector4.ZERO, Vector4.ZERO]
+	var imgs := {}
+	for m: Mesh in ags(anahtar, false):
+		for si in m.get_surface_count():
+			var mt := m.surface_get_material(si) as BaseMaterial3D
+			var img: Image = null
+			var ac := Color.WHITE
+			if mt != null:
+				ac = mt.albedo_color
+				if mt.albedo_texture != null:
+					if not imgs.has(mt.albedo_texture):
+						var im := mt.albedo_texture.get_image()
+						if im != null:
+							if im.is_compressed():
+								im.decompress()
+							if im.get_width() > 256:
+								im.resize(256, 256 * im.get_height() / im.get_width(), Image.INTERPOLATE_BILINEAR)
+						imgs[mt.albedo_texture] = im
+					img = imgs[mt.albedo_texture]
+					if img == null:
+						_renk[anahtar] = []
+						return []
+			var arr := m.surface_get_arrays(si)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var uv = arr[Mesh.ARRAY_TEX_UV]
+			var ix = arr[Mesh.ARRAY_INDEX]
+			var n := (ix as PackedInt32Array).size() if ix is PackedInt32Array else vs.size()
+			var t := 0
+			while t + 2 < n:
+				var i0: int = ix[t] if ix is PackedInt32Array else t
+				var i1: int = ix[t + 1] if ix is PackedInt32Array else t + 1
+				var i2: int = ix[t + 2] if ix is PackedInt32Array else t + 2
+				t += 3
+				var cr := (vs[i1] - vs[i0]).cross(vs[i2] - vs[i0])
+				var alan := cr.length() * 0.5
+				if alan < 1e-5:
+					continue
+				var c := ac
+				if img != null and uv is PackedVector2Array:
+					var u: Vector2 = ((uv as PackedVector2Array)[i0] + (uv as PackedVector2Array)[i1] + (uv as PackedVector2Array)[i2]) / 3.0
+					var px := Vector2i(posmod(int(u.x * img.get_width()), img.get_width()), posmod(int(u.y * img.get_height()), img.get_height()))
+					var tc := img.get_pixelv(px)
+					c = Color(tc.r * ac.r, tc.g * ac.g, tc.b * ac.b)
+				var k := 0 if absf(cr.normalized().y) > 0.35 else 1
+				top[k] += Vector4(c.r * alan, c.g * alan, c.b * alan, alan)
+	var out: Array = []
+	for v4: Vector4 in top:
+		out.append(Color(v4.x / v4.w, v4.y / v4.w, v4.z / v4.w) if v4.w > 0.0 else Color(0.6, 0.55, 0.5))
+	_renk[anahtar] = out
+	return out
+
+
+## Prosedürel ağın (lod 2: tek yüzey, köşe renkli) model evleri için yeniden boyanmış kopyası: çatı ve duvar köşeleri
+## modelin ortalamasına oranla (desen içi tonlar korunur). Model yoksa ya da etkin değilse IstEvler.mesh aynen.
+static func uzak_ag(v: int, tip: String, lod: int) -> Mesh:
+	var m := IstEvler.mesh(v, tip, lod)
+	if lod < 2 or not etkin or m == null or not model_mi("ev|%d|%s" % [v, tip]):
+		return m
+	var key := "%d|%s|%d" % [v, tip, lod]
+	if _uzak.has(key):
+		return _uzak[key]
+	var an := sec(v, tip, Vector3.ZERO)
+	var mr := model_renk(an)
+	if mr.is_empty() or not (m is ArrayMesh):
+		_uzak[key] = m
+		return m
+	var am := ArrayMesh.new()
+	var once := [Vector4.ZERO, Vector4.ZERO]
+	var surf: Array = []
+	for si in m.get_surface_count():
+		var arr := m.surface_get_arrays(si)
+		surf.append(arr)
+		var ns = arr[Mesh.ARRAY_NORMAL]
+		var cs = arr[Mesh.ARRAY_COLOR]
+		if not (cs is PackedColorArray) or not (ns is PackedVector3Array):
+			continue
+		for i in (cs as PackedColorArray).size():
+			var c: Color = cs[i]
+			var k := 0 if absf((ns[i] as Vector3).y) > 0.35 else 1
+			once[k] += Vector4(c.r, c.g, c.b, 1.0)
+	var oran: Array = []
+	for k in 2:
+		var o: Vector4 = once[k]
+		var pc := Color(o.x / o.w, o.y / o.w, o.z / o.w) if o.w > 0.0 else Color(1, 1, 1)
+		var hc: Color = mr[k]
+		oran.append(Vector3(hc.r / maxf(pc.r, 0.02), hc.g / maxf(pc.g, 0.02), hc.b / maxf(pc.b, 0.02)))
+		var fark := maxf(absf(hc.r - pc.r), maxf(absf(hc.g - pc.g), absf(hc.b - pc.b)))
+		say["renk_fark_max"] = maxf(float(say.get("renk_fark_max", 0.0)), fark)
+	for si in surf.size():
+		var arr: Array = surf[si]
+		var ns = arr[Mesh.ARRAY_NORMAL]
+		var cs = arr[Mesh.ARRAY_COLOR]
+		if cs is PackedColorArray and ns is PackedVector3Array:
+			var yeni := PackedColorArray(cs)
+			for i in yeni.size():
+				var r: Vector3 = oran[0 if absf((ns[i] as Vector3).y) > 0.35 else 1]
+				var c: Color = yeni[i]
+				yeni[i] = Color(clampf(c.r * r.x, 0.0, 1.0), clampf(c.g * r.y, 0.0, 1.0), clampf(c.b * r.z, 0.0, 1.0), c.a)
+			arr[Mesh.ARRAY_COLOR] = yeni
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(si, m.surface_get_material(si))
+	_uzak[key] = am
+	return am
 
 
 ## Disk önbelleği imzasına girecek parçalar (DÜZELTME 3): eşleme dosyası, katalog ve bayraklar
