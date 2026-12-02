@@ -3862,6 +3862,16 @@ func main_menu() -> int:
 		"arena":
 			GameState.flags["arena_side"] = "O" if arg == 1 else "B"
 			GameState.change_scene("res://scenes/arena.tscn")
+		"creator":
+			# Ana menüdeki Yaratıcı Menüsü düğmesi (başlıktaki "yarat" koduyla aynı menü): seçilen bölümü kendisi açar
+			var cm := CreatorMenu.new(_title_font)
+			add_child(cm)
+			var cres: Array = await cm.picked
+			cm.queue_free()
+			if String(cres[0]) != "":
+				CreatorMenu.launch(cres[0], cres[1])
+				return -1
+			return await main_menu()
 		"quit":
 			# Oyun testi: gönderilmemiş cevap varsa önce "Kopyala / Çık / Geri" kartı; Geri'de menü yeniden açılır
 			if not await GameState.quit_game():

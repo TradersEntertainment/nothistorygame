@@ -336,6 +336,8 @@ func show_root() -> void:
 				_confirm(tr("UI_MENU_NEW_CONFIRM"), func(): picked.emit("new", 0)))
 		_button(tr("UI_MENU_CHAPTERS"), func(): show_chapters(_auto), GameState.reached_chapters(_auto).size() > 1)
 		_button(tr("UI_MENU_ARENA"), show_arena)
+		# 0.99.137 (sahibi: "yarat yazmak zor, alternatif buton koy"): Yaratıcı Menüsü düğmesi (başlıkta "yarat" kodu da çalışır)
+		_button(tr("UI_MENU_CREATOR"), func(): picked.emit("creator", 0))
 		_button(tr("UI_MENU_LOAD"), func(): show_slots(false), _any_slot())
 		_button(tr("UI_MENU_QUESTS") + "   ·   %d/%d" % [GameState.quests_ever.size(), Quests.LIST.size()], show_quests)
 		_button(tr("UI_MENU_ACH") + "   ·   %d/%d" % [Achievements.unlocked_count(), Achievements.LIST.size()], show_achievements)

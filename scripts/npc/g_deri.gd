@@ -523,6 +523,8 @@ func _kur() -> void:
 		# yetişkin boyunda, yalnız başı iri (Person child: baş × 1,32). Çocuk modeli yetişkin boyunun COCUK_BOY'u.
 		if ad in Esleme.COCUK_MODEL:
 			olcek *= COCUK_BOY
+		elif ad in ASKER_MODEL:
+			olcek *= BOY_ASKER
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
 	rig.body.add_child(model)
@@ -704,6 +706,14 @@ func _etek_agirlik() -> void:
 ## iki değer: yetişkin erkek EN_ERKEK, kadın ve çocuk EN_INCE.
 const EN_ERKEK := 1.15
 const EN_INCE := 1.08
+## 0.99.137 (sahibi 2 Aralık: "askerler biraz daha geniş olmalı, %10-15 kadar, hâlâ inceler"): asker modelleri EN_ERKEK'in
+## %12 fazlası. Saf aralığı (GDERI=1) aynı oranda açılır (Squad/Crowd dizilimleri: SAF_ARALIK).
+const EN_ASKER := 1.29
+## Sahibi (2 Aralık): "hem genişlemeli hem uzamalılar": asker modelleri bebeğin kafa tepesinden %5 uzun (≈1,79 → 1,88 m)
+const BOY_ASKER := 1.05
+const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "sipahi", "cavus",
+	"biz_mizrakci", "biz_muhafiz", "biz_okcu", "ceneviz_asker", "osm_kalpak", "hacli_sovalye", "roma_lejyoner", "hasan",
+	"giustiniani", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",
 	"biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "rehber_2187b", "buro_hatice", "buro_nuran"]
 
@@ -729,6 +739,8 @@ func en_carpan() -> float:
 		return EN_INCE
 	if OS.has_environment("GDERI_EN_TEK"):
 		return EN_ERKEK
+	if ad in ASKER_MODEL:
+		return maxf(EN_ASKER, float(EN_MODEL.get(ad, 0.0)))
 	return float(EN_MODEL.get(ad, EN_ERKEK))
 
 
