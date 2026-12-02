@@ -41,6 +41,31 @@ static func attach(dunya_: Node3D, gece_ := false) -> IstHayat:
 	return h
 
 
+## G30: tür modelinin katman malzemesi (ist_hayvan: doku, dört don, adım uzunluğu, yakında kaybolma)
+func _sh_hayvan(t: String) -> ShaderMaterial:
+	var key := "hayvan|" + t
+	if _mats.has(key):
+		return _mats[key]
+	var HP = load("res://scripts/npc/hayvan_pisir.gd")
+	var m := ShaderMaterial.new()
+	m.shader = load(SH + "ist_hayvan.gdshader")
+	var ad: String = HayvanModel.MODEL[t]
+	m.set_shader_parameter("doku", HP._doku(ad))
+	m.set_shader_parameter("gece", 0.32 if gece else 0.0)
+	var o := HayvanModel.olcum(ad)
+	var H := float(preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["H"])
+	# iki kare = yarım döngü: yarım döngüde gövdenin aldığı yol (kayma × uzunluk / 2, gerçek ölçekte)
+	m.set_shader_parameter("adim", float(o["kayma"]) * float(o["uzunluk"]) * 0.5 * H / maxf(float(o["cidago"]), 0.01))
+	var post: Array = preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["post"]
+	for i in 4:
+		var c: Color = HayvanModel.boya_carpani(ad, post[i % post.size()]) if t != "keci" else Color.WHITE
+		m.set_shader_parameter("don%d" % i, Vector3(clampf(pow(c.r, 2.2), 0.03, 3.0), clampf(pow(c.g, 2.2), 0.03, 3.0), clampf(pow(c.b, 2.2), 0.03, 3.0)))
+	if _yakin_olacak:
+		m.set_shader_parameter("yakin_bos", float(YAKIN_BOS.get(1, 0.0)))
+	_mats[key] = m
+	return m
+
+
 func _sh(ad: String, mode := 0) -> ShaderMaterial:
 	var key := "%s|%d" % [ad, mode]
 	if _mats.has(key):
@@ -79,6 +104,16 @@ func _kur() -> void:
 	(K["insan"] as IstHayatKatman).gorunum(IstHayatMesh.insan_uzak(), mi, YAKIN, UZAK, 3200)
 	(K["hayvan"] as IstHayatKatman).gorunum(IstHayatMesh.hayvan(false), _sh("ist_insan", 1), 0.0, 520.0, 500)
 	(K["yuklu"] as IstHayatKatman).gorunum(IstHayatMesh.hayvan(true), _sh("ist_insan", 1), 0.0, 520.0, 300)
+	# G30: modele geçen türler kendi katmanında: yakında (≤ 140 m) ≤ 400 üçgenlik, uzakta ≤ 120 üçgenlik iki kareli ağ
+	for t: String in IstHayatVeri.MODEL_TUR:
+		if HayvanModel.var_mi(t):
+			var HP = load("res://scripts/npc/hayvan_pisir.gd")
+			var H := float(preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["H"])
+			var k0 := "dur" if t == "keci" else "yuru0"
+			var k1 := "otla" if t == "keci" else "yuru1"
+			var cap := 300 if t == "esek" else 200
+			(K["m_" + t] as IstHayatKatman).gorunum(HP.ag_kareli(t, H, k0, k1, 1), _sh_hayvan(t), 0.0, 140.0, cap)
+			(K["m_" + t] as IstHayatKatman).gorunum(HP.ag_kareli(t, H, k0, k1, 2), _sh_hayvan(t), 140.0, 520.0, cap)
 	(K["tavuk"] as IstHayatKatman).gorunum(IstHayatMesh.tavuk(), _sh("ist_insan", 2), 0.0, 170.0, 200)
 	(K["marti"] as IstHayatKatman).gorunum(IstHayatMesh.kus(false), _sh("ist_kus"), 0.0, 1500.0, 400)
 	(K["guvercin"] as IstHayatKatman).gorunum(IstHayatMesh.kus(true), _sh("ist_kus"), 0.0, 900.0, 220)

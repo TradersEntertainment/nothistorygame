@@ -1146,6 +1146,9 @@ func _herd_show(on: bool) -> void:
 
 ## Canlı öküzün parçaları (gövde, baş, bacaklar, kuyruk) kendi içinde tek ağ: canlandırma sürer, çizim azalır
 func _bake_ox(o: Ox) -> void:
+	# G30: gerçek model (derili ağ) pişirilmez: tek ağdır, iskeletle canlanır (bake_static derili ağı bağ pozuna dondururdu)
+	if o.get("_hm") != null:
+		return
 	var body: Node3D = o.get("_body")
 	var parts: Array = [o.get("_head"), o.get("_tail")]
 	parts.append_array(o.get("_legs"))

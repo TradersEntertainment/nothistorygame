@@ -2618,6 +2618,16 @@ func _fray(parent: Node3D, tip: Vector3, dir: Vector3, col: Color) -> Node3D:
 ## halkalı gövde: omuz yüksek, sağrı alçalan, karın sarkık; geniş alınlı baş, lir boynuz, gerdan, diz/bilek eklemli
 ## bacaklar, püsküllü kuyruk); kutu parça yok. Gövde gölge atar, küçük parçalar atmaz (eskisi gibi).
 func _ox_model(parent: Node3D, coat: Color, rng: RandomNumberGenerator) -> Dictionary:
+	# G30: gerçek öküz modeli (HayvanModel; yürüme animasyonu takımın hızıyla ayak kaymasız, böğürmede baş kalkar)
+	if HayvanModel.var_mi("okuz"):
+		var kok := Node3D.new()
+		kok.name = "Okuz"
+		parent.add_child(kok)
+		var hm := HayvanModel.yeni("okuz", 1.5, {"renk": coat})
+		kok.add_child(hm)
+		var az := hm.ayak_z()
+		var ahm = preload("res://scripts/npc/ayak_hayvan.gd").kur(kok, [hm], az.x, az.y)
+		return {"root": kok, "hm": hm, "legs": [], "head": null, "tail": null, "bellow": 0.0, "w": rng.randf() * TAU, "ah": ahm}
 	var kit: Dictionary = preload("res://scripts/world/ist/canli_kit.gd").dugum("okuz", {"renk": coat, "H": 1.5, "lod": 0, "birlestir": ["kulak"]})
 	var root: Node3D = kit["root"]
 	parent.add_child(root)
@@ -2641,6 +2651,16 @@ func _tick_ox(o: Dictionary, delta: float) -> void:
 		o["ah"].guncelle(delta)
 	var tm: Dictionary = o.get("team", {})
 	var moving: bool = tm.get("moving", false)
+	if o.has("hm"):
+		var hm: HayvanModel = o["hm"]
+		hm.hiz = 0.7 if moving else 0.0          # takımın yokuştaki hızı (_tick_oxen: 0,7 m/sn)
+		o["t"] = float(o["t"]) - delta
+		if float(o["t"]) <= 0.0:
+			o["t"] = randf_range(8.0, 18.0)
+			o["bellow"] = 1.2
+		o["bellow"] = maxf(0.0, float(o["bellow"]) - delta)
+		hm.bas_kalk = sin(clampf(float(o["bellow"]) / 1.2, 0.0, 1.0) * PI) if float(o["bellow"]) > 0.0 else 0.0
+		return
 	o["w"] = float(o["w"]) + delta
 	var w: float = o["w"]
 	var legs: Array = o["legs"]

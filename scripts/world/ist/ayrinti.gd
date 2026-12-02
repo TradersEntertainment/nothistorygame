@@ -76,6 +76,25 @@ static func build(id: String, host: Node3D, k: float = 0.5, lod: int = 0) -> Nod
 	root.name = id
 	host.add_child(root)
 	L.lod = lod
+	# G30: gerçek modele geçen hayvan bütün katmanlarda modelden (pişmiş ağ: yakın dokulu ≤ 1 500, orta ≤ 400, uzak ≤ 120
+	# üçgen); kutu ve prosedürel gövde yalnız HAYVAN=0. Öğeler başı −z'ye bakar: model 180° döner.
+	if r[6] == "hayvan" and HayvanModel.var_mi(id):
+		var HP = load("res://scripts/npc/hayvan_pisir.gd")
+		var mi := MeshInstance3D.new()
+		mi.name = "HayvanModel_" + id
+		var kat := clampi(lod, 0, 2)
+		mi.mesh = HP.ag(id, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(id)["H"]), "dur", kat)
+		mi.material_override = HP.malzeme(id, kat == 0)
+		mi.rotation.y = PI
+		mi.set_meta("birlik_yok", true)
+		if kat > 0:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+		mi.add_to_group("hayvanlar")     # zemin denetimi (testte)
+		if r[5] == "kutu" and lod == 0:
+			L.col_box(root, Vector3(r[2], r[3], r[4]), Vector3(0, r[3] * 0.5, 0))
+		L.lod = 0
+		return root
 	if lod >= 2:
 		var col: Color = GROUP_COLOR.get(r[6], Color("8a5a35"))
 		if r[6] == "bahce" or r[6] == "bitki":

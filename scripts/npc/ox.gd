@@ -3,6 +3,8 @@ extends Node3D
 ## Öküz: canli_kit gövdesi (kesit halkalı gövde, geniş alınlı baş, lir boynuz, eklemli bacak), dört bacak (yürürken çapraz adım), kuyruk, boyunda çan.
 ## +Z'ye bakar. Hızı kendi konum değişiminden çıkar (dışarıdan taşınsa da yürür). bellow(): baş kalkar.
 ## lie(true): bacaklar katlanır, gövde yere iner (gece konağı).
+## G30: HayvanModel açıkken gövde gerçek modeldir (okuz.glb; post rengi çağrının renginden): yürüme animasyonu konum
+## farkından çıkan hızla ayak kaymasız, durunca dört ayak yerde; lie/bellow/lean ve OxBody aynı.
 
 const CK = preload("res://scripts/world/ist/canli_kit.gd")
 
@@ -20,6 +22,9 @@ var _bellow := 0.0
 var lying := false
 var lean := 0.0          # yokuş aşağı geriye yaslanma (−1..1)
 var name_key := ""
+var _hm: HayvanModel
+## Etkin cidago (m, DÜZELTME 2)
+const H := 1.48
 const AyakHayvan := preload("res://scripts/npc/ayak_hayvan.gd")
 var _ah    # AyakHayvan: gövdenin zemine uyumu (eğim, yükseklik)
 
@@ -31,6 +36,9 @@ func _init(p_coat := Color("8a5a36")) -> void:
 func _ready() -> void:
 	_body = Node3D.new()
 	add_child(_body)
+	if HayvanModel.var_mi("okuz"):
+		_model_kur()
+		return
 	# CANLI (kalite notu 32): gövde, boyun, baş, bacak, kuyruk kesit halkalarından (canli_kit); kutu parça yok.
 	# Arayüz aynı: _body (yatınca iner), _head (boyun kökünden döner), _tail, _legs[4] (omuz/kalça); _knees görünüş içindir.
 	var kit: Dictionary = CK.dugum("okuz", {"renk": coat, "H": 1.48, "lod": 0})
@@ -60,6 +68,31 @@ func _ready() -> void:
 		(to_local(_legs[2].global_position).z + to_local(_legs[3].global_position).z) * 0.5)
 
 
+## G30: gerçek model; _head/_tail baş ve kuyruk kemiğine bağlı düğümler (eski alanlar boş kalmaz), _legs/_knees boş.
+## Prosedürel çan takılmaz (modelde yok; aynı karede iki görsel dil olmasın).
+func _model_kur() -> void:
+	_hm = HayvanModel.yeni("okuz", H, {"renk": coat})
+	_body.add_child(_hm)
+	_head = _hm.kemik_dugumu("bas")
+	_tail = _hm.kemik_dugumu("kuyruk")
+	_govde_carpisma()
+	var az := _hm.ayak_z()
+	_ah = AyakHayvan.kur(self, [_body], az.x, az.y)
+
+
+## Gövde katı (eski yolla aynı ölçü): oyuncu öküzün içinden geçmesin
+func _govde_carpisma() -> void:
+	var col := StaticBody3D.new()
+	col.name = "OxBody"
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.0, 1.1, 2.5)
+	cs.shape = bs
+	cs.position = Vector3(0, 1.1, 0.05)
+	col.add_child(cs)
+	add_child(col)
+
+
 func bellow() -> void:
 	_bellow = 1.2
 
@@ -70,6 +103,9 @@ func lie(on: bool) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _hm:
+		_model_process(delta)
+		return
 	var eg := 0.0
 	if _ah and not lying:
 		_ah.guncelle(delta)
@@ -117,3 +153,20 @@ func _process(delta: float) -> void:
 		for i in 4:
 			var bend := maxf(0.0, -_legs[i].rotation.x if i < 2 else _legs[i].rotation.x) * 1.4
 			_knees[i].rotation.x = bend if i < 2 else -bend
+
+
+func _model_process(delta: float) -> void:
+	if _ah and not lying:
+		_ah.guncelle(delta)
+	var p := global_position
+	var spd := 0.0
+	if _last != Vector3.INF and delta > 0.0:
+		spd = Vector2(p.x - _last.x, p.z - _last.z).length() / delta
+	_last = p
+	# konum farkı titrek: hız yumuşatılır (adım temposu sıçramasın)
+	_hm.hiz = lerpf(_hm.hiz, spd if spd > 0.15 else 0.0, clampf(delta * 6.0, 0.0, 1.0))
+	_hm.yat = lying
+	_bellow = maxf(0.0, _bellow - delta)
+	_hm.bas_kalk = sin(clampf(_bellow / 1.2, 0.0, 1.0) * PI) if _bellow > 0.0 else 0.0
+	if not lying:
+		_body.rotation.x = lerpf(_body.rotation.x, -lean * 0.12, minf(1.0, delta * 3.0))

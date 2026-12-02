@@ -776,7 +776,12 @@ static func _xf(parts: Dictionary, ad: String, pz: Dictionary, memo: Dictionary)
 
 
 ## Durağan birleşik ağ birikimcisi (model uzayı)
+## G30: tür gerçek modele geçtiyse (HayvanModel.var_mi) ağ modelden pişer (HayvanPisir.renkli: doku köşe rengine,
+## katman tavanı 1500/400/120 üçgen) ve renk dokuyu boyar; prosedürel gövde yalnız HAYVAN=0 / model yokken.
 static func birikim(tur: String, lod: int, opt := {}) -> Acc:
+	var mb := _model_birikim(tur, lod, opt)
+	if mb != null:
+		return mb
 	var parts := parcalar(tur, opt)
 	var pz := poz(tur, String(opt.get("poz", "dur")), opt)
 	var memo := {}
@@ -784,6 +789,39 @@ static func birikim(tur: String, lod: int, opt := {}) -> Acc:
 	for ad: String in parts:
 		var a := _parca_acc(parts[ad], lod)
 		acc.add(a, _xf(parts, ad, pz, memo))
+	return acc
+
+
+static var _HP: Script
+
+## Modelden pişmiş birikim (renkli kopya) ya da null
+static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
+	if not HayvanModel.var_mi(tur):
+		return null
+	if _HP == null:
+		_HP = load("res://scripts/npc/hayvan_pisir.gd")
+	var H := float(opt.get("H", tanim(tur)["H"]))
+	var pz := String(opt.get("poz", "dur"))
+	var poz := pz
+	if pz == "yuru":
+		poz = "yuru0" if fposmod(float(opt.get("adim", 0.25)), 1.0) < 0.5 else "yuru1"
+	elif not (pz in ["dur", "otla", "yat"]):
+		poz = "dur"
+	var src: Acc = _HP.renkli(tur, H, poz, clampi(lod, 0, 2))
+	var acc := Acc.new()
+	acc.v = src.v.duplicate()
+	acc.n = src.n.duplicate()
+	var c := PackedColorArray()
+	c.resize(src.c.size())
+	var boya := Color.WHITE
+	if opt.has("renk") and not (tur in HayvanModel.BOYASIZ):
+		boya = HayvanModel.boya_carpani(String(HayvanModel.MODEL[tur]), opt["renk"])
+	for i in src.c.size():
+		var k := src.c[i]
+		# doygun piksel (eyer, örtü) boyanmaz; post boyanır (hayvan_boya gölgelendiricisiyle aynı kural)
+		var w := 1.0 - smoothstep(0.5, 0.75, k.s)
+		c[i] = Color(lerpf(k.r, minf(k.r * boya.r, 1.0), w), lerpf(k.g, minf(k.g * boya.g, 1.0), w), lerpf(k.b, minf(k.b * boya.b, 1.0), w))
+	acc.c = c
 	return acc
 
 

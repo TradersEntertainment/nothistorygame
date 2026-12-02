@@ -33,6 +33,9 @@ func _init() -> void:
 	K["insan"] = IstHayatKatman.new("insan", true, true)
 	K["hayvan"] = IstHayatKatman.new("hayvan", true, true)
 	K["yuklu"] = IstHayatKatman.new("yuklu", true, true)
+	# G30: gerçek modele geçen türün kendi katmanı (IstHayat: ist_hayvan gölgelendiricisi, iki kareli pişmiş ağ)
+	for t: String in MODEL_TUR:
+		K["m_" + t] = IstHayatKatman.new("m_" + t, true, true)
 	K["tavuk"] = IstHayatKatman.new("tavuk", true, true)
 	K["marti"] = IstHayatKatman.new("marti", true, true)
 	K["guvercin"] = IstHayatKatman.new("guvercin", true, true)
@@ -88,13 +91,33 @@ func insan(p0: Vector2, d: Vector2, L: float, spd: float, beh: int, rol: Array, 
 	K["insan"].add(Transform3D(b, Vector3(p0.x, ya + 0.02, p0.y)), Color.WHITE, Color(cx, L, spd, cw))
 
 
+## G30: katmanın türleri ve eski eşek ağındaki ölçekleri (tür = ölçekten: yüklü eşek, at 1,12, köpek < 0,45, keçi/koyun)
+const MODEL_TUR := {"esek": 1.0, "at": 1.12, "kopek": 0.38, "keci": 0.54}
+
+
+static func model_turu(olcek: float, yuklu: bool) -> String:
+	if yuklu:
+		return "esek"
+	if olcek >= 0.9:
+		return "at"
+	if olcek < 0.45:
+		return "kopek"
+	return "keci"
+
+
 func hayvan(p0: Vector2, d: Vector2, L: float, spd: float, beh: int, renk: int, olcek: float, yuklu := false, ph := -1.0, y0 := -1000.0) -> void:
 	var ya := _h(p0) if y0 < -999.0 else y0
 	var slope := 0.0
 	if L > 0.05 and y0 < -999.0:
 		slope = clampf((_h(p0 + d * L) - ya) / L, -0.44, 0.44)
+	var kat := "yuklu" if yuklu else "hayvan"
+	var mt := model_turu(olcek, yuklu)
+	if HayvanModel.var_mi(mt):
+		# gerçek boy modelin ağında (CanliKit H): ölçek yalnız bireysel fark
+		kat = "m_" + mt
+		olcek = olcek / float(MODEL_TUR[mt])
 	var b := Basis(Vector3.UP, _yaw(d)).scaled(Vector3.ONE * olcek)
-	K["yuklu" if yuklu else "hayvan"].add(Transform3D(b, Vector3(p0.x, ya + 0.02, p0.y)), Color.WHITE,
+	K[kat].add(Transform3D(b, Vector3(p0.x, ya + 0.02, p0.y)), Color.WHITE,
 		Color(float(renk) + (rng.randf() * 0.99 if ph < 0.0 else ph), L, spd, float(beh) + 0.5 + slope))
 
 

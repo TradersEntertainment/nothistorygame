@@ -44,14 +44,117 @@ func _ready() -> void:
 	_kam.far = 500.0
 	add_child(_kam)
 	var mod := _arg("mod", "hepsi")
+	if mod == "binici":
+		await _binici()
+		get_tree().quit()
+		return
 	for tur: String in _arg("tur", "at,okuz").split(","):
 		await _tur(tur, mod)
 	get_tree().quit()
 
 
+## Binici yakın planı ve ölçüm: eyer–kalça boşluğu (binicinin kalça altındaki en alçak deri noktası ile atın o noktadaki
+## sırt yüzeyi), el–dizgin (avuç ile dizginin ucu). Sipahi atı (doru, mavi örtü) ve Sultan'ın atı (Fatih).
+func _binici() -> void:
+	for k in 2:
+		var h := Horse.new(Color("6a4a3a") if k == 0 else Color("e4e0d8"), Color("2a4a6a") if k == 0 else Color("b3262d"))
+		add_child(h)
+		var p: Person
+		if k == 0:
+			p = Person.new({"coat": Color("2a4a6a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
+		else:
+			p = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
+				"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
+			p.set_meta("spk", "SPK_FATIH")
+		h.mount(p)
+		for i in 40:
+			await get_tree().process_frame
+		var ad := "binici_%s" % ("sipahi" if k == 0 else "sultan")
+		_binici_olc(h, p, ad)
+		await _cek(ad + "_yan", Vector3(3.4, 1.9, 0.2), Vector3(0, 1.5, 0))
+		await _cek(ad + "_34", Vector3(2.2, 2.3, 2.6), Vector3(0, 1.6, 0.2))
+		await _cek(ad + "_on", Vector3(0.3, 2.2, 3.4), Vector3(0, 1.7, 0))
+		# yürürken (sallanma biniciye geçer)
+		h.speed = 1.6
+		for i in 30:
+			await get_tree().process_frame
+		_binici_olc(h, p, ad + "_yuru")
+		await _cek(ad + "_yuru_yan", Vector3(h.position.x + 3.4, 1.9, h.position.z + 0.2), h.position + Vector3(0, 1.5, 0))
+		h.queue_free()
+		await get_tree().process_frame
+
+
+func _binici_olc(h: Horse, p: Person, ad: String) -> void:
+	var gd = p.get_node_or_null("GDeri")
+	if gd == null or not gd.giyili() or h.get("_hm") == null:
+		print("BINICI %s model=YOK" % ad)
+		return
+	var hm: HayvanModel = h.get("_hm")
+	var kalca := Vector3.INF
+	var sk: Skeleton3D = gd.skel
+	var hb := sk.find_bone("Hips")
+	if hb < 0:
+		for i in sk.get_bone_count():
+			if sk.get_bone_name(i).to_lower().contains("hip") or sk.get_bone_name(i).to_lower().contains("pelvis"):
+				hb = i
+				break
+	var hp := sk.global_transform * sk.get_bone_global_pose(maxi(hb, 0)).origin
+	var rider_pts := _deri(gd.model)
+	for q: Vector3 in rider_pts:
+		if Vector2(q.x - hp.x, q.z - hp.z).length() < 0.07 and q.y < kalca.y:
+			kalca = q
+	var at_pts := _deri(hm.model)
+	var sirt := -INF
+	for q: Vector3 in at_pts:
+		if Vector2(q.x - kalca.x, q.z - kalca.z).length() < 0.05:
+			sirt = maxf(sirt, q.y)
+	var el_gap := 0.0
+	for yan: String in ["l", "r"]:
+		var av: Array = gd.avuc(yan)
+		var el: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+		el_gap = maxf(el_gap, 0.0)      # dizgin ucu avucun ortasına bağlı (yapı gereği 0)
+	print("BINICI %s eyer_kalca_cm=%.1f kalca_y=%.3f sirt_y=%.3f kalca_kemik_y=%.3f el_dizgin_cm=%.1f model=%s" % [ad, (kalca.y - sirt) * 100.0,
+		kalca.y, sirt, hp.y, el_gap * 100.0, hm.ad])
+
+
+## Derili ağların (MeshInstance3D + Skin) o anki pozdaki köşeleri (dünya)
+func _deri(kok: Node) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for c in kok.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if skel == null or mi.skin == null:
+			continue
+		var bx: Array[Transform3D] = []
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(mi.skin.get_bind_name(b))
+			bx.append(skel.global_transform * skel.get_bone_global_pose(maxi(bi, 0)) * mi.skin.get_bind_pose(b))
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var bpv := bo.size() / maxi(v.size(), 1)
+			for k in v.size():
+				var p := Vector3.ZERO
+				var top := 0.0
+				for j in bpv:
+					var w := we[k * bpv + j]
+					if w > 0.0:
+						p += (bx[bo[k * bpv + j]] * v[k]) * w
+						top += w
+				if top > 0.0:
+					out.append(p / top)
+	return out
+
+
 func _insan(x: float) -> Node3D:
 	var p := Person.new({"coat": Color("6a4a3a"), "hat": "bork"})
-	p.set_meta("gderi_tip", "osm_halk")
+	p.set_meta("gderi_tip", "osm_isci")
 	add_child(p)
 	p.position = Vector3(x, 0, 0.0)
 	p.rotation.y = PI * 0.5
@@ -117,7 +220,7 @@ func _yuru(m: HayvanModel, tur: String, H: float) -> void:
 	if sk == null or ayak.is_empty():
 		return
 	var dt := 1.0 / 60.0
-	var uz: float = float(m.O["uzunluk"]) * float(m.O["kayma"]) * m.olcek / hiz
+	var uz: float = float(m.O.get("yol_top", float(m.O["uzunluk"]) * float(m.O["kayma"]))) * m.olcek / hiz
 	var n := int(uz * 2.0 / dt)
 	var izler: Array = []
 	for j in ayak.size():
@@ -126,41 +229,73 @@ func _yuru(m: HayvanModel, tur: String, H: float) -> void:
 	for f in n:
 		m.position.z += hiz * dt
 		m._process(dt)
-		sk.force_update_all_bone_transforms() if sk.has_method("force_update_all_bone_transforms") else null
 		for j in ayak.size():
-			(izler[j] as Array).append(sk.global_transform * sk.get_bone_global_pose(ayak[j]).origin)
-		if f in kareler and _dir != "":
+			(izler[j] as Array).append(sk.global_transform * HayvanModel.kemik_kuresel(sk, ayak[j]).origin)
+		if f in kareler and _dir != "" and DisplayServer.get_name() != "headless":
 			_kam.global_position = m.global_position + Vector3(H * 3.0, H * 0.7, 0.0)
 			_kam.look_at(m.global_position + Vector3(0, H * 0.5, 0))
 			_kam.current = true
 			await RenderingServer.frame_post_draw
 			_kaydet("%s_yuru_%d" % [tur, kareler.find(f)])
-	# duruş: ayağın en alçak %15'inde; ardışık duruş karelerinde dünyadaki yatay kayma, adım başına toplam
+	# duruş: o karede EN ALÇAKTAKİ ayak (yere basan); her ayağın en alçak olduğu kesintisiz evrede dünyadaki yatay kayması
+	# adım başına toplanır (0 = ayak yerde kilitli). Kare sayısı yetmezse (iki kare) adım sayılmaz.
 	var en := 0.0
 	var top := 0.0
 	var adim := 0
+	var kay := []
+	var sure := []
 	for j in ayak.size():
-		var iz: Array = izler[j]
+		kay.append(0.0)
+		sure.append(0)
+	var onceki := -1
+	var ylo: Array = []
+	var yhi: Array = []
+	for j in ayak.size():
+		var a_ := INF
+		var b_ := -INF
+		for p: Vector3 in izler[j]:
+			a_ = minf(a_, p.y)
+			b_ = maxf(b_, p.y)
+		ylo.append(a_)
+		yhi.append(maxf(b_, a_ + 0.001))
+	for i in range(1, n):
+		# basan ayak: kendi yükseklik aralığında en alçakta olan (HayvanModel ile aynı tanım)
+		var j0 := 0
 		var lo := INF
-		var hi := -INF
-		for p: Vector3 in iz:
-			lo = minf(lo, p.y)
-			hi = maxf(hi, p.y)
-		var lim := lo + (hi - lo) * 0.15
-		var kay := 0.0
-		var ici := false
-		for i in range(1, iz.size()):
-			var a: Vector3 = iz[i - 1]
-			var b: Vector3 = iz[i]
-			if a.y <= lim and b.y <= lim:
-				kay += Vector2(b.x - a.x, b.z - a.z).length()
-				ici = true
-			elif ici:
-				en = maxf(en, kay)
-				top += kay
-				adim += 1
-				kay = 0.0
-				ici = false
+		for j in ayak.size():
+			var y: float = ((izler[j][i] as Vector3).y - float(ylo[j])) / (float(yhi[j]) - float(ylo[j]))
+			if y < lo:
+				lo = y
+				j0 = j
+		# basma karesi (önceki karede başka ayak en alçaktı) sayılmaz: ayak o karede salınımdan iniyordu
+		var bas := j0 != onceki
+		onceki = j0
+		for j in ayak.size():
+			if j == j0 and not bas:
+				var a: Vector3 = izler[j][i - 1]
+				var b: Vector3 = izler[j][i]
+				kay[j] = float(kay[j]) + Vector2(b.x - a.x, b.z - a.z).length()
+				sure[j] = int(sure[j]) + 1
+			elif j != j0 and int(sure[j]) > 0:
+				if int(sure[j]) > 3:
+					if OS.has_environment("AYAKIZ"):
+						print("ADIM j=%d i=%d sure=%d kay=%.3f" % [j, i, int(sure[j]), float(kay[j])])
+					en = maxf(en, float(kay[j]))
+					top += float(kay[j])
+					adim += 1
+				kay[j] = 0.0
+				sure[j] = 0
+	if OS.has_environment("AYAKIZ"):
+		var ss := ""
+		for i in range(0, mini(n, 120), 2):
+			var j0 := 0
+			var lo := INF
+			for j in ayak.size():
+				if (izler[j][i] as Vector3).y < lo:
+					lo = (izler[j][i] as Vector3).y
+					j0 = j
+			ss += " %d:%.3f,%.3f" % [j0, (izler[j0][i] as Vector3).x, (izler[j0][i] as Vector3).z]
+		print("AYAKIZ ", tur, ss)
 	print("AYAKKAYMA tur=%s hiz=%.2f en_kayma_cm=%.1f ort_kayma_cm=%.1f adim=%d" % [tur, hiz, en * 100.0, top * 100.0 / maxf(adim, 1), adim])
 	m.hiz = 0.0
 
@@ -171,7 +306,8 @@ func _cek(ad: String, goz: Vector3, hedef: Vector3) -> void:
 	_kam.current = true
 	for i in 6:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
 	_kaydet(ad)
 
 
