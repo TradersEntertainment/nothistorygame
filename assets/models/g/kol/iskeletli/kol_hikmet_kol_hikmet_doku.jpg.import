@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b1mtijoih1hg3"
+path.s3tc="res://.godot/imported/kol_hikmet_kol_hikmet_doku.jpg-c7a5a89492b86418be517ddcd5a7be2b.s3tc.ctex"
+path.etc2="res://.godot/imported/kol_hikmet_kol_hikmet_doku.jpg-c7a5a89492b86418be517ddcd5a7be2b.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "1b2f4d7bf36b2813980dc3c4f939c375"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kol/iskeletli/kol_hikmet_kol_hikmet_doku.jpg"
+dest_files=["res://.godot/imported/kol_hikmet_kol_hikmet_doku.jpg-c7a5a89492b86418be517ddcd5a7be2b.s3tc.ctex", "res://.godot/imported/kol_hikmet_kol_hikmet_doku.jpg-c7a5a89492b86418be517ddcd5a7be2b.etc2.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

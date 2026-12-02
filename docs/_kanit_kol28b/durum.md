@@ -56,3 +56,32 @@ Görev: `docs/_ajan/gorev/G28b_kol.md` (taban `wip/aa27fix` 3d594709). Dal: `wip
   ölçüldü: 5 kolda 0,00); bilek geçişi ±1,2 cm; boğum yakını avuç iki komşu kök kemiği arasında. Avuç dönüşü burulma
   (bütün ön kol) + bükülme (bilek) olarak ayrılır (DÜZELTME 4). Dirsek ucunda 0,30 m kol borusu (KARARLARIM 3), dokusu
   kolun son bandından aynalı tekrar.
+
+## Faz A: TAMAM
+
+- İskelet: `tools/kol/iskelet.py --doku=2048` → `assets/models/g/kol/iskeletli/<kol>.glb` (5 kol; 17 kemik, kaftanda 20;
+  `JOINTS_0/1` + `WEIGHTS_0/1`: 8 etki — 4'e kırpmak komşu köşelerde farklı kemik düşürüp ağda süreksizlik yapıyordu).
+  Ağırlık: parmak kümeleri kendi zincirine sabit, kumaş ve bilek gerisi Kol'a, avuç çekirdeği El'e; arası harmonik
+  (Laplace). Parmak MCP'leri ortak eksende (doğrusal deri karışımı ağda yırtılmasın). Ölçüm (`tools/kol/poz_dene.py`,
+  Godot'daki deri hesabıyla birebir aynı çıktı: 6,05/4,59/6,22): komşu parmak ağırlığı 0,00 (5 kol); bilek kesiti z 180
+  tutuşlarında ≥ %98 (ölçüt ≥ %85; burulma bütün ön kola). Kenar uzaması: en büyük 2,5–12× (yalnız başparmak–işaret ağı
+  ve parmak araları; yüzde 99'luk 1,9–3,4×) — ölçüt 1,5× TUTMADI, raporda "hâlâ kötü".
+- Dirsek uzantısı (KARARLARIM 3): kolun dirseğe yakın son 6,3 cm'lik dış bandının kendi üçgenleri aynalı kopyalarla
+  0,30 m uzatılır (doku adası bozulmaz; ilk denemede boru + en yakın UV doku adalarını karıştırıyordu).
+- `HandRig` model kipi (`scripts/player/hand_rig.gd`): `palm/socket/fingers/thumb` düğümleri ve `GRIPS` aynen; model
+  kemikleri her karede düğümlerden (`_senkron`, `process_priority` 100). `GRIPS_MODEL` kol başına yalnız `at`, `fingers`,
+  `thumb` farkı (`s`, `grip` yok). Sol el: aynalı ağ + bağ pozları + rest'ler çalışma anında bir kez (önbellek), model
+  düğümü x −1 ile HandRig'in aynasını götürür (küresel determinant +1). GMODEL=0: prosedürel el aynı (`tutus()` GRIPS'i
+  döndürür, model yok).
+- Tutuş uydurma ölçümü (`tests/_kol28b/el_galeri.gd --uydur --olc`): soket avuç normali boyunca (avuç ya da açık el
+  ≤ 1 mm, iki kuraldan puanı iyi olan), parmaklar dışbükey kabuğa ≤ 1,5 mm girene kadar (anatomik sınır kök 105°, uç
+  110°), başparmak yönü 7×7 ızgara. Sonuç (5 kol × 11 tutuş): iç içe en çok 1,9 mm (ölçüt ≤ 2) — hepsi TUTTU. Uç–yüzey:
+  temas eden parmaklarda ≤ 4 mm; eşyaya erişemeyen parmaklar (çakmakta yüzük/serçe, selfie çubuğunda serçe vb.)
+  yumrukta "boşta" (listesi raporda).
+- Oyuncu: `rig.kol`/`free_rig.kol` = `_kol_adi()` (tolga/pijama/kaftan, hikmet, nihat), `_kol_guncelle()` pijama
+  değişiminde ve 4 Hz `_kol_denetle` (autotest'te de; kaftan kancası DÜZELTME 3). Model kolda FreeSleeve/BothSleeve gizli.
+  Tolga'nın üç kolu bölüm başında iş parçacığında ön yüklenir.
+- Kanıt: `kare/tutus/<kol>_<tutuş>.jpg` (önce prosedürel | sonra model; üst oyuncu kamerası 1920×1080 72°, alt 0,3 m
+  yan), `kare/sol/<kol>_sol.jpg` (açık, kulaç, tutunma, yumruk).
+- Test: parse PASS; garaj `--autotest` GMODEL=1 ve 0 PASS (ilk koşuda yakalanan `_prosedurel` serbest bırakılmış nesne
+  hatası düzeltildi).

@@ -51,6 +51,111 @@ const GRIPS := {
 		"thumb": [10, 10, -10, -10], "at": Vector3.ZERO, "rot": Vector3.ZERO, "s": 1.0, "grip": Vector3.ZERO},
 }
 
+## G28b: model kipi (GModel.acik() ve kol modeli varken). Görünen el gerçek ön kol + el modeli (tools/kol/iskelet.py:
+## parmak iskeletli GLB). palm/fingers/thumb/socket düğümleri aynen kurulur ve sürülür (bölümler, oyuncu, GRIPS onları
+## okur/yazar); model kemikleri her karede onlardan okunur: avucun dönüşü burulma (Z) + bükülme olarak ayrılır, burulma
+## bütün ön kola (bilek kesiti korunur, şeker sarması yok), bükülme bileğe; parmak kemikleri düğümlerin dönüşünü kendi
+## eksenlerinde alır (kök → kök, uç → orta boğum, üçüncü boğum ortanın UC_ORAN'ı); başparmak yön düğümünün nötrden farkını.
+## Sol el (ölçeği x −1 olan HandRig) modeli çalışma anında aynalanmış ağ ve iskeletle kurar (önbellekli; negatif ölçek
+## kalmaz). Kapalıyken (GMODEL=0) bugünkü prosedürel el bit bit aynı.
+const KOL_DIZIN := "res://assets/models/g/kol/iskeletli/"
+const UC_ORAN := 0.67
+## Kol modelinin ölçüleri (tools/kol/iskeletli/olcu.json): avucun iç yüzü (y, avuç ortası). Tutulan eşya avucun iç yüzüne
+## göre oturur: prosedürel avucun iç yüzü −PALM_T/2; model avucu kalın olduğundan soket o kadar aşağı iner.
+## boy: bilekten orta parmak ucuna (ShadowBody el kemiği).
+const KOL_OLCU := {
+	"kol_tolga": {"ic": -0.0284, "boy": 0.189},
+	"kol_tolga_pijama": {"ic": -0.0219, "boy": 0.144},
+	"kol_tolga_kaftan": {"ic": -0.028, "boy": 0.159},
+	"kol_hikmet": {"ic": -0.0351, "boy": 0.18},
+	"kol_nihat": {"ic": -0.0282, "boy": 0.179},
+}
+## Model elde GRIPS'ten farklı alanlar, kol başına (yalnız fark; "s" ve "grip" asla: eşyanın boyu ve oturtması değişmez).
+## Model parmaklar prosedürelden uzun ve avuç kalın: aynı açılarla eşyanın içine giriyordu. Değerler ölçümle uydurulur
+## (tests/_kol28b/el_galeri.gd --uydur: soket avuç normali boyunca açık elin eşyaya ≤ 1 mm girdiği en yakın yere, her
+## parmak eşyanın dışbükey kabuğuna ≤ 1,5 mm girene kadar kıvrılır, başparmak yönü ızgarayla). Burada olmayan tutuşta
+## soket model avucunun iç yüzüne iner (KOL_OLCU "ic").
+const GRIPS_MODEL := {
+	"kol_tolga": {
+		"remote": {"at": Vector3(0, -0.053, -0.06), "fingers": [[-63, -65], [-56, -56], [-61, -59], [-59, -56]], "thumb": [-60, -10, 0, 0]},
+		"phone": {"at": Vector3(0, -0.027, -0.11), "fingers": [[-4, -8], [-1, -3], [0, -1], [-4, -6]], "thumb": [-40, 10, -6, -6]},
+		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-84, -81], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -15, -90, -75]},
+		"book": {"at": Vector3(0.008, -0.031, -0.095), "fingers": [[-16, -32], [-11, -22], [-8, -14], [0, -1]], "thumb": [-40, 10, -11, -11]},
+		"chickpeas": {"at": Vector3(0, -0.033, -0.065), "fingers": [[-58, -58], [-45, -45], [-45, -45], [-37, -37]], "thumb": [-55, 10, -15, -15]},
+		"powerbank": {"at": Vector3(0, -0.027, -0.088), "fingers": [[-31, -108], [-21, -65], [-20, -56], [-25, -65]], "thumb": [-55, 10, -14, -14]},
+		"tape": {"at": Vector3(0, -0.024, -0.07), "fingers": [[-44, -66], [-34, -48], [-33, -45], [-23, -30]], "thumb": [-55, 10, -15, -15]},
+		"thermos": {"at": Vector3(0, -0.051, -0.058), "fingers": [[-72, -67], [-61, -56], [-63, -56], [-56, -49]], "thumb": [-75, 5, -38, -33]},
+		"selfie": {"at": Vector3(0, -0.063, -0.058), "fingers": [[-29, -27], [-46, -43], [-103, -94], [-101, -90]], "thumb": [-45, -28, 0, 0]},
+		"cologne": {"at": Vector3(0, -0.056, -0.058), "fingers": [[-64, -60], [-53, -49], [-55, -49], [-47, -41]], "thumb": [-60, 5, -42, -36]},
+		"cube": {"at": Vector3(0, -0.023, -0.05), "fingers": [[-85, -108], [-58, -70], [-60, -70], [-96, -108]], "thumb": [-60, 10, -56, -42]},
+	},
+	"kol_tolga_pijama": {
+		"remote": {"at": Vector3(0, -0.031, -0.06), "fingers": [[-24, -25], [-31, -31], [-29, -28], [-16, -15]], "thumb": [-30, 20, -7, -6]},
+		"phone": {"at": Vector3(0, -0.019, -0.11), "fingers": [[-5, -10], [0, -1], [-2, -4], [-24, -36]], "thumb": [-40, 10, 0, 0]},
+		"lighter": {"at": Vector3(0, -0.013, -0.058), "fingers": [[-70, -68], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, 0, 0]},
+		"book": {"at": Vector3(0.008, -0.025, -0.095), "fingers": [[-7, -13], [-4, -8], [-3, -6], [-6, -9]], "thumb": [-40, 10, 0, 0]},
+		"chickpeas": {"at": Vector3(0, -0.021, -0.065), "fingers": [[-22, -22], [-17, -17], [-12, -12], [-62, -62]], "thumb": [-70, 25, -15, -15]},
+		"powerbank": {"at": Vector3(0, -0.023, -0.088), "fingers": [[-16, -56], [-4, -12], [-8, -22], [-42, -108]], "thumb": [-40, 10, 0, 0]},
+		"tape": {"at": Vector3(0, -0.019, -0.07), "fingers": [[-14, -21], [-10, -15], [-7, -9], [-83, -108]], "thumb": [-40, 10, 0, 0]},
+		"thermos": {"at": Vector3(0, -0.07, -0.058), "fingers": [[-52, -49], [-45, -41], [-46, -41], [-34, -30]], "thumb": [-30, -25, 0, 0]},
+		"selfie": {"at": Vector3(0, -0.011, -0.058), "fingers": [[0, 0], [-25, -23], [-64, -58], [-101, -90]], "thumb": [-75, -43, 0, 0]},
+		"cologne": {"at": Vector3(0, -0.075, -0.058), "fingers": [[-44, -41], [-37, -34], [-38, -34], [-103, -90]], "thumb": [-30, -25, 0, 0]},
+		"cube": {"at": Vector3(0, -0.01, -0.05), "fingers": [[-49, -63], [-35, -42], [-42, -49], [-62, -70]], "thumb": [-60, 25, -28, -21]},
+	},
+	"kol_tolga_kaftan": {
+		"remote": {"at": Vector3(0, -0.044, -0.06), "fingers": [[-36, -37], [-46, -46], [-45, -43], [-49, -46]], "thumb": [-75, -25, -38, -33]},
+		"phone": {"at": Vector3(0, -0.038, -0.11), "fingers": [[-9, -18], [-2, -4], [-1, -1], [-15, -23]], "thumb": [-40, 10, -11, -11]},
+		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, -42, -35]},
+		"book": {"at": Vector3(0.008, -0.036, -0.095), "fingers": [[-6, -13], [-3, -6], [-1, -1], [-6, -8]], "thumb": [-40, 10, 0, 0]},
+		"chickpeas": {"at": Vector3(0, -0.032, -0.065), "fingers": [[-28, -28], [-28, -28], [-22, -22], [-28, -28]], "thumb": [-40, 10, 0, 0]},
+		"powerbank": {"at": Vector3(0, -0.033, -0.088), "fingers": [[-14, -50], [-9, -28], [-5, -15], [-24, -62]], "thumb": [-40, 10, 0, 0]},
+		"tape": {"at": Vector3(0, -0.028, -0.07), "fingers": [[-16, -24], [-17, -24], [-11, -15], [-9, -12]], "thumb": [-40, 10, 0, 0]},
+		"thermos": {"at": Vector3(0, -0.051, -0.058), "fingers": [[-44, -41], [-49, -45], [-42, -37], [-34, -30]], "thumb": [-30, 5, 0, 0]},
+		"selfie": {"at": Vector3(0, -0.047, -0.058), "fingers": [[-16, -16], [-34, -31], [-103, -94], [-101, -90]], "thumb": [-45, -28, 0, 0]},
+		"cologne": {"at": Vector3(0, -0.056, -0.058), "fingers": [[-36, -34], [-37, -34], [-34, -30], [-26, -23]], "thumb": [-30, 20, -35, -30]},
+		"cube": {"at": Vector3(0, -0.024, -0.05), "fingers": [[-44, -56], [-43, -52], [-39, -45], [-68, -77]], "thumb": [-60, 10, -12, -9]},
+	},
+	"kol_hikmet": {
+		"remote": {"at": Vector3(0, -0.056, -0.06), "fingers": [[-48, -50], [-50, -50], [-61, -59], [-49, -46]], "thumb": [-30, 5, -21, -18]},
+		"phone": {"at": Vector3(0, -0.034, -0.11), "fingers": [[-18, -36], [-4, -8], [0, -1], [-2, -3]], "thumb": [-40, 10, 0, 0]},
+		"lighter": {"at": Vector3(0, -0.059, -0.058), "fingers": [[-66, -64], [-64, -60], [-105, -94], [-103, -89]], "thumb": [-45, 0, -72, -60]},
+		"book": {"at": Vector3(0.008, -0.034, -0.095), "fingers": [[-18, -36], [-9, -18], [-7, -11], [-1, -1]], "thumb": [-70, 25, 0, 0]},
+		"chickpeas": {"at": Vector3(0, -0.038, -0.065), "fingers": [[-50, -50], [-43, -43], [-43, -43], [-30, -30]], "thumb": [-40, 10, -15, -15]},
+		"powerbank": {"at": Vector3(0, -0.03, -0.088), "fingers": [[-31, -108], [-29, -90], [-15, -43], [-10, -25]], "thumb": [-70, 25, 0, 0]},
+		"tape": {"at": Vector3(0, -0.029, -0.07), "fingers": [[-38, -57], [-29, -42], [-24, -33], [-11, -15]], "thumb": [-40, 10, 0, 0]},
+		"thermos": {"at": Vector3(0, -0.06, -0.058), "fingers": [[-60, -56], [-57, -53], [-59, -53], [-43, -37]], "thumb": [-30, -10, 0, 0]},
+		"selfie": {"at": Vector3(0, -0.078, -0.058), "fingers": [[-102, -97], [-34, -31], [-103, -94], [-101, -90]], "thumb": [-45, -28, 0, 0]},
+		"cologne": {"at": Vector3(0, -0.065, -0.058), "fingers": [[-48, -45], [-49, -45], [-50, -45], [-39, -34]], "thumb": [-45, 5, -49, -42]},
+		"cube": {"at": Vector3(0, -0.033, -0.05), "fingers": [[-85, -108], [-52, -63], [-54, -63], [-46, -52]], "thumb": [-45, -5, -56, -42]},
+	},
+	"kol_nihat": {
+		"remote": {"at": Vector3(0, -0.046, -0.06), "fingers": [[-51, -53], [-46, -46], [-58, -56], [-53, -50]], "thumb": [-30, 5, -52, -45]},
+		"phone": {"at": Vector3(0, -0.021, -0.11), "fingers": [[-4, -8], [0, 0], [-4, -7], [-24, -36]], "thumb": [-40, 10, -12, -12]},
+		"lighter": {"at": Vector3(0, -0.054, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-45, -30, 0, 0]},
+		"book": {"at": Vector3(0.008, -0.023, -0.095), "fingers": [[-10, -20], [-6, -12], [-3, -6], [-4, -5]], "thumb": [-55, 10, -13, -13]},
+		"chickpeas": {"at": Vector3(0, -0.03, -0.065), "fingers": [[-43, -43], [-35, -35], [-40, -40], [-105, -105]], "thumb": [-85, -5, -15, -15]},
+		"powerbank": {"at": Vector3(0, -0.021, -0.088), "fingers": [[-28, -96], [-11, -34], [-29, -81], [-42, -108]], "thumb": [-40, 10, -15, -15]},
+		"tape": {"at": Vector3(0, -0.02, -0.07), "fingers": [[-32, -48], [-25, -36], [-29, -39], [-28, -36]], "thumb": [-85, -5, -15, -15]},
+		"thermos": {"at": Vector3(0, -0.066, -0.058), "fingers": [[-56, -53], [-49, -45], [-59, -53], [-52, -45]], "thumb": [-30, -25, 0, 0]},
+		"selfie": {"at": Vector3(0, -0.017, -0.058), "fingers": [[-20, -19], [-50, -47], [-103, -94], [-101, -90]], "thumb": [-75, -28, -18, -15]},
+		"cologne": {"at": Vector3(0, -0.056, -0.058), "fingers": [[-48, -45], [-41, -37], [-46, -41], [-34, -30]], "thumb": [0, -10, -3, -3]},
+		"cube": {"at": Vector3(0, -0.023, -0.05), "fingers": [[-55, -70], [-43, -52], [-66, -77], [-96, -108]], "thumb": [-75, -5, -36, -27]},
+	},
+}
+
+var kol := ""                    # kol modeli adı (boş: prosedürel); kol_kur() ile değişir
+var _model: Node3D
+var _iskelet: Skeleton3D
+var _kem := {}                   # kemik adı → indeks
+var _rest := {}                  # kemik adı → rest yerel dönüş (aynalanmamış)
+var _rest_p := {}                # kemik adı → rest yerel konum (aynalanmamış)
+var _ayna := false
+var _prosedurel: Array = []      # prosedürel ağlar (model kipinde gizli)
+static var _sahneler := {}       # ad → PackedScene
+static var _istek := {}          # ad → yol (önden yükleme)
+static var _ayna_onbellek := {}  # ad → [ArrayMesh, Skin, rests: Array[Transform3D]]
+static var _malz := {}           # ad → Material
+
 var skin := Color("e6ad88")
 var sleeve := Color("2b2f38")
 var cuff := Color("f4f1ea")
@@ -71,6 +176,14 @@ func _init(p_skin := Color("e6ad88"), p_sleeve := Color("2b2f38"), p_cuff := Col
 
 func _ready() -> void:
 	_build()
+	var ss0 := get_node_or_null("SleeveSet")
+	for n in find_children("*", "MeshInstance3D", true, false):
+		if ss0 == null or not ss0.is_ancestor_of(n):       # kolluk ayrı (restyle yeniden kurar)
+			_prosedurel.append(n)
+	if kol != "":
+		_kur_model()
+	if _model == null:
+		set_process(false)
 	pose("open")
 
 
@@ -98,6 +211,7 @@ func _build_sleeve() -> void:
 		for z: float in [0.06, 0.11, 0.16]:
 			Props.cyl(set, 0.0455, 0.014, Vector3(0, 0.002, z), stripe, Vector3(90, 0, 0), 8)
 	Props.strip_outlines(set)
+	set.visible = _model == null
 
 
 ## Kolu sonradan değiştirir (Tolga pijamayı çıkarıp takıma geçer): yeni renkler ve çizgi.
@@ -154,7 +268,7 @@ var rig_override := Vector3.INF        # galeri: avucun dönüşünü denemek i�
 
 
 func pose(g: String) -> void:
-	var d: Dictionary = GRIPS.get(g, GRIPS["open"])
+	var d: Dictionary = tutus(g)
 	grip = g
 	palm.rotation_degrees = d["rig"] if rig_override == Vector3.INF else rig_override
 	# Bazı tutuşlarda el bütünüyle kayar (telefon ve kitap ortaya, göz hizasına kalkar: ekran bakana döner)
@@ -179,7 +293,7 @@ func pose(g: String) -> void:
 
 ## Kırmızı düğmeye basma (0..1): başparmak tutuşun üstüne bir miktar daha bükülür.
 func press(v: float) -> void:
-	var d: Dictionary = GRIPS.get(grip, GRIPS["open"])
+	var d: Dictionary = tutus(grip)
 	var t: Array = d["thumb"]
 	(thumb[1] as Node3D).rotation_degrees = Vector3(t[2] - 22.0 * v, 0, 0)
 	(thumb[2] as Node3D).rotation_degrees = Vector3(t[3] - 15.0 * v, 0, 0)
@@ -203,6 +317,253 @@ func attach(model: Node3D) -> void:
 	if model.get_parent():
 		model.get_parent().remove_child(model)
 	socket.add_child(model)
-	model.position = -(GRIPS.get(grip, GRIPS["open"])["grip"] as Vector3)
+	model.position = -(tutus(grip)["grip"] as Vector3)
 	model.rotation = Vector3.ZERO
 	model.scale = Vector3.ONE
+
+
+## Tutuşun o anki verisi: GRIPS, model kipinde GRIPS_MODEL farkları ve soketin model avucunun iç yüzüne inmesi.
+func tutus(g: String) -> Dictionary:
+	var d: Dictionary = GRIPS.get(g, GRIPS["open"])
+	if _model == null:
+		return d
+	d = d.duplicate()
+	var f: Dictionary = (GRIPS_MODEL.get(kol, {}) as Dictionary).get(g, {})
+	for k: String in f:
+		if k != "s" and k != "grip":
+			d[k] = f[k]
+	if g != "open" and not f.has("at"):
+		d["at"] = (d["at"] as Vector3) + Vector3(0, float(KOL_OLCU.get(kol, {}).get("ic", -PALM_T * 0.5)) + PALM_T * 0.5, 0)
+	return d
+
+
+## Model kipi açık mı (görünen el kol modeli)
+func model_mi() -> bool:
+	return _model != null
+
+
+## Kol modelini değiştirir (kıyafet, kişi). Boş ya da yüklenemezse prosedürel el. Tutulan eşya yerinde kalır.
+func kol_kur(ad: String) -> void:
+	if ad == kol and (ad == "" or _model != null):
+		return
+	kol = ad
+	if not is_node_ready():
+		return
+	_kaldir_model()
+	if ad != "":
+		_kur_model()
+	if _model == null:
+		for n in _prosedurel:
+			if is_instance_valid(n):
+				(n as Node3D).visible = true
+		var ss := get_node_or_null("SleeveSet") as Node3D
+		if ss:
+			ss.visible = true
+	pose(grip)
+
+
+static func var_mi(ad: String) -> bool:
+	return ad != "" and ResourceLoader.exists(KOL_DIZIN + ad + ".glb")
+
+
+## Bölüm başında kıyafet kollarını önden yükler (iş parçacığında; değişim karesinde takılma olmasın).
+static func on_yukle(adlar: Array) -> void:
+	for ad: String in adlar:
+		if _sahneler.has(ad) or _istek.has(ad) or not var_mi(ad):
+			continue
+		var p := KOL_DIZIN + ad + ".glb"
+		if ResourceLoader.load_threaded_request(p, "", true) == OK:
+			_istek[ad] = p
+
+
+static func _sahne(ad: String) -> PackedScene:
+	if _sahneler.has(ad):
+		return _sahneler[ad]
+	var ps: PackedScene = null
+	if _istek.has(ad):
+		ps = ResourceLoader.load_threaded_get(String(_istek[ad])) as PackedScene
+		_istek.erase(ad)
+	if ps == null and var_mi(ad):
+		LoadingScreen.nabiz("kol_" + ad)
+		ps = load(KOL_DIZIN + ad + ".glb") as PackedScene
+		LoadingScreen.nabiz("kol_" + ad)
+	_sahneler[ad] = ps
+	return ps
+
+
+func _kaldir_model() -> void:
+	if _model:
+		remove_child(_model)
+		_model.queue_free()
+	_model = null
+	_iskelet = null
+	_kem.clear()
+	_rest.clear()
+	_rest_p.clear()
+	set_process(false)
+
+
+func _kur_model() -> void:
+	var ps := _sahne(kol)
+	if ps == null:
+		return
+	var inst := ps.instantiate() as Node3D
+	var sk := inst.find_children("*", "Skeleton3D", true, false)
+	var mis := inst.find_children("*", "MeshInstance3D", true, false)
+	if sk.is_empty() or mis.is_empty():
+		inst.free()
+		return
+	_iskelet = sk[0] as Skeleton3D
+	var mi := mis[0] as MeshInstance3D
+	for i in _iskelet.get_bone_count():
+		var r := _iskelet.get_bone_rest(i)
+		_kem[_iskelet.get_bone_name(i)] = i
+		_rest[_iskelet.get_bone_name(i)] = r.basis.get_rotation_quaternion()
+		_rest_p[_iskelet.get_bone_name(i)] = r.origin
+	_ayna = scale.x < 0.0
+	if _ayna:
+		_aynala(mi)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # kolun gölgesini ShadowBody atar
+	mi.extra_cull_margin = 0.6                                            # kemikler ağı rest kutusunun dışına taşır
+	mi.set_meta("birlik_yok", true)                                       # eşyalar gibi dokulu toon (tek görsel dil)
+	mi.set_meta("kol_model", kol)
+	var m: Material = _malz.get(kol)
+	if m == null:
+		var src := mi.get_active_material(0) as BaseMaterial3D
+		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
+		mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		mm.roughness = 0.9
+		mm.metallic = 0.0
+		mm.next_pass = null
+		m = mm
+		_malz[kol] = m
+	for i in mi.mesh.get_surface_count():
+		mi.set_surface_override_material(i, m)
+	_model = Node3D.new()
+	_model.name = "KolModel"
+	if _ayna:
+		_model.scale = Vector3(-1, 1, 1)     # HandRig'in x aynası ile çarpılınca küresel ölçek +1 (ağ zaten aynalı)
+	_model.add_child(inst)
+	add_child(_model)
+	for n in _prosedurel:
+		if is_instance_valid(n):
+			(n as Node3D).visible = false
+	var ss := get_node_or_null("SleeveSet") as Node3D
+	if ss:
+		ss.visible = false
+	process_priority = 100          # oyuncu düğümleri (curl, palm) bu karede yazdıktan sonra kemiklere geçir
+	set_process(true)
+	_senkron()
+
+
+## Aynalı ağ ve iskelet (bir kez; önbellek): köşe x, normal x, teğet, sargı; bağ pozları ve rest'ler S·M·S.
+func _aynala(mi: MeshInstance3D) -> void:
+	var c: Array = _ayna_onbellek.get(kol, [])
+	if c.is_empty():
+		var src := mi.mesh as ArrayMesh
+		var am := ArrayMesh.new()
+		for si in src.get_surface_count():
+			var ar := src.surface_get_arrays(si)
+			var v := ar[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			for i in v.size():
+				v[i] = Vector3(-v[i].x, v[i].y, v[i].z)
+			ar[Mesh.ARRAY_VERTEX] = v
+			if ar[Mesh.ARRAY_NORMAL] != null:
+				var nn := ar[Mesh.ARRAY_NORMAL] as PackedVector3Array
+				for i in nn.size():
+					nn[i] = Vector3(-nn[i].x, nn[i].y, nn[i].z)
+				ar[Mesh.ARRAY_NORMAL] = nn
+			if ar[Mesh.ARRAY_TANGENT] != null:
+				var tg := ar[Mesh.ARRAY_TANGENT] as PackedFloat32Array
+				for i in range(0, tg.size(), 4):
+					tg[i] = -tg[i]
+					tg[i + 3] = -tg[i + 3]
+				ar[Mesh.ARRAY_TANGENT] = tg
+			var ix := ar[Mesh.ARRAY_INDEX] as PackedInt32Array
+			for i in range(0, ix.size(), 3):
+				var t := ix[i + 1]
+				ix[i + 1] = ix[i + 2]
+				ix[i + 2] = t
+			ar[Mesh.ARRAY_INDEX] = ix
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+			am.surface_set_material(si, src.surface_get_material(si))
+		var sk := (mi.skin.duplicate() as Skin) if mi.skin else Skin.new()
+		for i in sk.get_bind_count():
+			sk.set_bind_pose(i, _ayna_t(sk.get_bind_pose(i)))
+		var rests: Array = []
+		for i in _iskelet.get_bone_count():
+			rests.append(_ayna_t(_iskelet.get_bone_rest(i)))
+		c = [am, sk, rests]
+		_ayna_onbellek[kol] = c
+	mi.mesh = c[0]
+	mi.skin = c[1]
+	for i in _iskelet.get_bone_count():
+		_iskelet.set_bone_rest(i, c[2][i])
+		_iskelet.reset_bone_pose(i)
+
+
+static func _ayna_t(t: Transform3D) -> Transform3D:
+	var S := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1))
+	return Transform3D(S * t.basis * S, Vector3(-t.origin.x, t.origin.y, t.origin.z))
+
+
+func _process(_delta: float) -> void:
+	if _iskelet != null and is_visible_in_tree():
+		_senkron()
+
+
+const PARMAK_AD := ["Isaret", "Orta", "Yuzuk", "Serce"]
+static var _N0 := Quaternion.from_euler(Vector3(deg_to_rad(-20), deg_to_rad(10), deg_to_rad(-30)))
+
+
+func _kemik(ad: String, q: Quaternion, p := Vector3.INF) -> void:
+	var i: int = _kem.get(ad, -1)
+	if i < 0:
+		return
+	var r: Quaternion = (_rest[ad] as Quaternion) * q
+	if _ayna:
+		r = Quaternion(r.x, -r.y, -r.z, r.w)
+	_iskelet.set_bone_pose_rotation(i, r)
+	if p != Vector3.INF:
+		_iskelet.set_bone_pose_position(i, Vector3(-p.x, p.y, p.z) if _ayna else p)
+
+
+## Kemikleri düğümlerden okur (her kare).
+func _senkron() -> void:
+	if palm == null:
+		return
+	var q := palm.quaternion
+	var tw := Quaternion(0, 0, q.z, q.w)
+	tw = tw.normalized() if tw.length_squared() > 1e-8 else Quaternion.IDENTITY
+	var kol_p: Vector3 = _rest_p.get("Kol", Vector3.ZERO)
+	_kemik("Kol", tw)
+	# El: küreseli palm olsun → yerel = tw⁻¹·q, konum = tw⁻¹·(palm.position − kol)
+	_kemik("El", tw.inverse() * q, tw.inverse() * (palm.position - kol_p))
+	for i in 4:
+		var f: Array = fingers[i]
+		var k := (f[0] as Node3D).quaternion
+		var u := (f[1] as Node3D).quaternion
+		var ux := (f[1] as Node3D).rotation.x
+		var adlar: Array = [PARMAK_AD[i]] + (["Altinci"] if i == 3 else [])
+		for a: String in adlar:
+			_kemik(a + "1", k)
+			_kemik(a + "2", u)
+			_kemik(a + "3", Quaternion(Vector3.RIGHT, ux * UC_ORAN))
+	_kemik("Bas1", _N0.inverse() * (thumb[0] as Node3D).quaternion)
+	_kemik("Bas2", (thumb[1] as Node3D).quaternion)
+	_kemik("Bas3", (thumb[2] as Node3D).quaternion)
+
+
+## G28b (tüfek, düello): eli verilen avuç çerçevesine yerleştirir. P: avucun ebeveyn uzayındaki çerçevesi (sol elde
+## aynalı, determinantı −1), kol: ön kolun bilekten dirseğe doğrultusu (ebeveyn uzayı), hedef: soketin gelmesi istenen
+## nokta. Kök (bilek) ön kola bakar, avuç bükülmeyi bilekte alır (model kipinde _senkron burulma/bükülme ayırır).
+func yerlestir(P: Basis, kol_yon: Vector3, hedef: Vector3) -> void:
+	var S := Basis.from_scale(Vector3(-1, 1, 1)) if P.determinant() < 0.0 else Basis.IDENTITY
+	var z := kol_yon.normalized()
+	var x := Vector3.UP.cross(z)
+	x = x.normalized() if x.length() > 0.05 else Vector3.RIGHT
+	var B := Basis(x, z.cross(x).normalized(), z)
+	transform.basis = B * S
+	palm.basis = S * B.transposed() * P
+	position = hedef - P * socket.position

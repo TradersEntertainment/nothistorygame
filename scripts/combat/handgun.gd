@@ -145,6 +145,14 @@ func _build() -> void:
 	serp.add_child(smoke)
 	serp.set_meta("rest", serp.rotation)
 	serp.name = "Serpentine"
+	# G28b (KARARLARIM 5): model açıkken tüfek gerçek model (esya_fitilli_tufek; prosedürel kundak + namlunun kutusuna
+	# oturur). Modelin kendi horozu var: prosedürel horozun demirleri gizlenir, yanan fitil ve dumanı kalır.
+	if EsyaModel.acik() and EsyaModel.var_mi("esya_fitilli_tufek"):
+		if EsyaModel.degistir(_vm, "esya_fitilli_tufek", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "keep": ["Serpentine"],
+				"golge": false}) != null:
+			for c in serp.get_children():
+				if c is MeshInstance3D and c != _match:
+					(c as MeshInstance3D).visible = false
 	# Eller: sol el namlunun altında, sağ el kundakta; doldururken sol el boynuzu ve gülleyi getirir, sağ el harbiyi
 	# tutar. Kollar (kol yeni) dirsekten ele uzanır.
 	_hand_l = Node3D.new()
@@ -191,6 +199,7 @@ func _build() -> void:
 	_muzzle = Node3D.new()
 	_muzzle.position = Vector3(0, 0.035, -0.68)
 	_vm.add_child(_muzzle)
+	_model_eller()
 	Props.strip_outlines(_vm)
 	Props.strip_outlines(_arms)
 	_vm.scale = Vector3.ONE * 0.8
@@ -406,9 +415,74 @@ static func _keys(t: float, keys: Array) -> Vector3:
 	return keys[-1][1]
 
 
+## G28b (DÜZELTME 6, KARARLARIM 5): model kol açıkken tüfeği tutan iki el oyuncunun kol modeli (HandRig, ölçekli
+## _vm'nin DIŞINDA, _arms altında; ölçek 1). Top eller ve silindir kollar gizlenir. Sağ el kundağın bileğini sağdan sarar
+## (avuç sola, parmaklar altından dolanır, başparmak kundak boyunca öne), sol el namlunun altında avuç yukarı. Parmaklar
+## termos tutuşunda (6 cm silindire uydurulmuş). Doldururken eller eski yollarını izler (boynuz, harbi: kalan).
+var _rig_l: HandRig
+var _rig_r: HandRig
+const P_SAG := [Vector3(0, 0, 1), Vector3(0.8, -0.6, 0), Vector3(0.6, 0.8, 0)]         # avuç çerçevesi (x, y, z), tüfek yereli
+const P_SOL := [Vector3(0, 0, 1), Vector3(0.26, -0.966, 0), Vector3(-0.966, -0.26, 0)]  # sol el (aynalı: det −1)
+const KOL_SAG := Vector3(0.35, -0.3, 0.9)
+const KOL_SOL := Vector3(-0.3, -0.5, 0.8)
+const TUT_SAG := Vector3(0, -0.02, 0.22)        # kundağın bileği (sağ elin tuttuğu nokta)
+const TUT_SOL := Vector3(0, 0.03, -0.2)         # namlu altı
+
+
+func _model_eller() -> void:
+	if player == null or not GModel.acik():
+		return
+	var ad := player._kol_adi()
+	if ad == "":
+		return
+	for i in 2:
+		var r := HandRig.new()
+		r.kol = ad
+		if i == 0:
+			r.scale = Vector3(-1, 1, 1)
+		_arms.add_child(r)
+		if not r.model_mi():
+			r.queue_free()
+			return
+		r.pose("thermos")
+		if i == 0:
+			_rig_l = r
+		else:
+			_rig_r = r
+	for h: Node3D in [_hand_l, _hand_r]:
+		for c in h.get_children():
+			if c is GeometryInstance3D:
+				(c as GeometryInstance3D).visible = false
+	for c in _arms.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+
+
+func _model_eller_yerles() -> void:
+	if _rig_r == null or not is_instance_valid(_rig_r):
+		return
+	var vb := _vm.global_transform.basis.orthonormalized()
+	var ab := _arms.global_transform.basis.orthonormalized().inverse()
+	var A := ab * vb
+	for i in 2:
+		var r: HandRig = _rig_l if i == 0 else _rig_r
+		var pc: Array = P_SOL if i == 0 else P_SAG
+		var P := A * Basis(pc[0], pc[1], pc[2])
+		var hn: Node3D = _hand_l if i == 0 else _hand_r
+		var rest: Vector3 = HL_REST if i == 0 else HR_REST
+		var tut: Vector3 = TUT_SOL if i == 0 else TUT_SAG
+		# el dinlenme yerindeyken tüfeğin tutma noktası; doldururken el düğümünü izler
+		var yerel := hn.position + (tut - rest)
+		var hedef := _arms.to_local(_vm.global_transform * yerel)
+		r.yerlestir(P, A * (KOL_SOL if i == 0 else KOL_SAG), hedef)
+
+
 ## Önkollar: elden omuza doğru (ekranın altına ve geriye) 26 cm kol yeni
 func _place_arms() -> void:
 	if not is_instance_valid(_arms):
+		return
+	if _rig_r != null and is_instance_valid(_rig_r):
+		_model_eller_yerles()
 		return
 	var cam := player.camera
 	# Önkol elden aşağı ve biraz geriye iner (kameraya doğru uzansa ekranı kütük gibi kapatıyordu)

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/_kol28b/el_galeri.gd" id="1"]
+
+[node name="ElGaleri" type="Node3D"]
+script = ExtResource("1")

@@ -251,6 +251,7 @@ func _process(_delta: float) -> void:
 func _kare_adim(_delta: float) -> void:
 	_interpolate_camera()
 	_vm_sync(_delta)
+	_kol_denetle(_delta)
 	if _cam != null and not _cam_pocket and (combat or ladder != null or is_down \
 			or (pinned and not _cam_up and Time.get_ticks_msec() > _cam_keep_ms)):
 		_cam_stow(true)                      # dövüşte, merdivende, yerdeyken makine cepte; kürekteyken yalnız kadrajda
@@ -1597,6 +1598,58 @@ func set_pyjama(on: bool) -> void:
 	var both := hand.get_node_or_null("BothSleeve") if hand else null
 	if both:
 		both.queue_free()
+	_kol_guncelle()
+
+
+## G28b: oynanan kişinin ve kıyafetin kol modeli (GModel kapalıysa ya da model yoksa boş: prosedürel el).
+func _kol_adi() -> String:
+	if not GModel.acik():
+		return ""
+	var ad := "kol_tolga"
+	if hand_style == "hikmet":
+		ad = "kol_hikmet"
+	elif hand_style == "nihat":
+		ad = "kol_nihat"
+	elif pyjama:
+		ad = "kol_tolga_pijama"
+	elif wears_kaftan():
+		ad = "kol_tolga_kaftan"
+	return ad if HandRig.var_mi(ad) else ""
+
+
+## Kıyafet değişti: iki el yeni kol modeliyle yeniden kurulur (önden yüklenmiş sahneden; eşya elde kalır).
+func _kol_guncelle() -> void:
+	var ad := _kol_adi()
+	for r: HandRig in [rig, free_rig]:
+		if r != null and r.kol != ad:
+			r.kol_kur(ad)
+	_kol_model_kipi()
+
+
+## Model kolda prosedürel kolluk uzantıları (FreeSleeve, BothSleeve) gizlenir: model kolun kendi dirsek uzantısı var.
+func _kol_model_kipi() -> void:
+	var m := free_rig != null and free_rig.model_mi()
+	var fs := free_hand.get_node_or_null("FreeSleeve") as Node3D if free_hand else null
+	if fs:
+		fs.visible = not m
+	var bs := hand.get_node_or_null("BothSleeve") as Node3D if hand else null
+	if bs:
+		bs.visible = not (rig != null and rig.model_mi())
+
+
+## Kaftan, fes ve kişi kendi bayraklarından değişir (bölüm kodu, HUD): kol modelini 4 Hz'de denetler. Autotest ve kare
+## çekiminde de çalışır (outfit_view görünüşü atlanır, kol yine değişir).
+var _kol_t := 0.0
+func _kol_denetle(delta: float) -> void:
+	_kol_t -= delta
+	if _kol_t > 0.0:
+		return
+	_kol_t = 0.25
+	if rig == null and free_rig == null:
+		return
+	var ad := _kol_adi()
+	if (rig != null and rig.kol != ad) or (free_rig != null and free_rig.kol != ad):
+		_kol_guncelle()
 
 
 func _sleeve_color() -> Color:
@@ -1627,6 +1680,7 @@ func _build_free_sleeve() -> void:
 		for z: float in [0.2, 0.26, 0.32, 0.38, 0.44]:
 			Props.cyl(set, 0.0475, 0.014, Vector3(-0.02, -0.048, z), PJ_STRIPE, Vector3(90, 0, 0), 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Props.strip_outlines(set)
+	_kol_model_kipi()
 
 
 func _build_free_hand() -> void:
@@ -1643,11 +1697,13 @@ func _build_free_hand() -> void:
 	free_rig = HandRig.new(skin, sleeve, cuff)
 	free_rig.position = Vector3(-0.02, -0.05, 0.0)
 	free_rig.scale = Vector3(-1, 1, 1)
+	free_rig.kol = _kol_adi()       # model kipinde aynalı ağ (negatif ölçek modelde kalmaz: HandRig._aynala)
 	free_hand.add_child(free_rig)
 	(func():
 		free_rig.palm.rotation_degrees = Vector3.ZERO
 		free_rig.curl(-15.0)).call_deferred()
 	Props.strip_outlines(free_hand)
+	_kol_model_kipi()
 
 
 ## Koşu bölümü için zıplama (otomatik test de kullanır).
@@ -1814,7 +1870,10 @@ func _build_hand() -> void:
 	# yanında üç boncuktu, eşya elin önünde havada duruyordu
 	var hikmet := hand_style == "hikmet"
 	rig = HandRig.new(Color("e0a57e") if hikmet else Color("e6ad88"), _sleeve_color(), _cuff_color())
+	rig.kol = _kol_adi()            # G28b: GModel açıkken görünen el gerçek kol modeli (parmak iskeletli)
 	hand.add_child(rig)
+	if rig.kol != "" and hand_style == "tolga":
+		HandRig.on_yukle(["kol_tolga", "kol_tolga_pijama", "kol_tolga_kaftan"])     # kıyafet değişiminde takılma olmasın
 
 	_remote_model = Node3D.new()
 	_remote_model.name = "Remote"
@@ -3204,6 +3263,7 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 			var sc := _sleeve_color()
 			Props.cyl(sl, 0.042, 0.36, Vector3(0, 0.002, 0.36), sc, Vector3(90, 0, 0), 8).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # HandRig kolluğunun devamı (gölgeyi ShadowBody atar)
 			Props.strip_outlines(sl)
+			_kol_model_kipi()
 	_both_l = left
 	_both_r = right
 	_both_target = weakref(target) if target else null

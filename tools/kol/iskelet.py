@@ -213,6 +213,12 @@ def kur(ad, ciz_yol=None):
         pip = noktada(p, p["pip_d"]); dip = noktada(p, p["dip_d"])
         p["yontem"].append("MCP: x ağ ortası, z oran")
         p.update(J=[mcp, pip, dip, Q[p["uc"]]], P1=P1)
+    # MCP'ler ortak eksende (ortalama y, z): kıvrım eksenleri paralel ve eş merkezli olunca parmak arası ağ köşesindeki
+    # iki kök kemiği karışımı aynı noktaya düşer (doğrusal deri karışımının ağda yırtılma yapmaması için; anatomideki
+    # boğum yayı ~5 mm, görünmez)
+    my = np.mean([p["J"][0][1] for p in parmaklar]); mzz = np.mean([p["J"][0][2] for p in parmaklar])
+    for p in parmaklar:
+        p["J"][0] = np.array([p["J"][0][0], my, mzz])
     # başparmak: MCP = ağ hizası, CMC = eksen uzantısında bileğe en yakın nokta (bilek bulununca)
     c, u = dogru(bpd)
     bpd["u"] = u
@@ -359,54 +365,60 @@ def kur(ad, ciz_yol=None):
         Wk[s0, ad2i["El"]] += 1 - a0
         W[kume] = Wk
     for i, p in enumerate(parmaklar):
-        zincir(p["Jm"], [f"{PARMAK_AD[i]}{b + 1}" for b in range(3)], p["kume"], 0.2)
-    # avuç köşeleri (parmak kümesi dışı) boğum yakınında: iki komşu parmak kökü arasında yanal karışım
+        zincir(p["Jm"], [f"{PARMAK_AD[i]}{b + 1}" for b in range(3)], p["kume"], 0.0)
+    zincir(bpd["Jm"], ["Bas1", "Bas2", "Bas3"], bpd["kume"], 0.0)
     pk = np.zeros(n, bool)
     for p in parmaklar:
         pk[p["kume"]] = True
     pk[bpd["kume"]] = True
-    av = (~pk) & (~kumas) & (zm < 0)
-    mx = np.array([p["Jm"][0][0] for p in parmaklar[:4]])
-    mz = np.array([p["Jm"][0][2] for p in parmaklar[:4]])
-    for v in np.where(av)[0]:
-        x, zz = Qm[v, 0], Qm[v, 2]
-        # boğum hizasından bileğe doğru 2 cm'de söner; boğumun önünde tam
-        zk = np.interp(x, mx, mz)
-        k_ = np.clip((zk + 0.02 - zz) / 0.02, 0, 1) * np.clip((zz - zk + 0.03) / 0.01, 0, 1) if zz > zk else 1.0
-        k_ = float(np.clip((zk + 0.022 - zz) / 0.022, 0, 1))
-        if k_ <= 0:
-            continue
-        k_ = k_ * k_ * 0.85
-        j = int(np.clip(np.searchsorted(mx, x), 1, 3))
-        a_ = float(np.clip((x - mx[j - 1]) / (mx[j] - mx[j - 1]), 0, 1))
-        sol = ad2i[f"{PARMAK_AD[j - 1]}1"]; sag = ad2i[f"{PARMAK_AD[j]}1"]
-        W[v] *= (1 - k_)
-        W[v, sol] += k_ * (1 - a_); W[v, sag] += k_ * a_
-    # altıncı parmak varsa serçeyi izler: kemikleri ayrı (aynı açılar), avuç karışımı serçeyle
-    # başparmak: kümesi zincir; tenar (kümesi dışı, başparmak tarafında, CMC–MCP arası) Bas1'e
-    zincir(bpd["Jm"], ["Bas1", "Bas2", "Bas3"], bpd["kume"], 0.0)
+    # Harmonik ağırlık (Laplace, eşit kenar): sabit kümeler arasında yüzey boyunca yumuşak geçiş. Sabitler:
+    #   parmak/başparmak kümeleri (kendi zinciri: komşu parmak ağırlığı = 0), kumaş ve bilek gerisi deri (Kol),
+    #   avuç çekirdeği (boğum yayının 2,5 cm bilek tarafı, bilekten 1,2 cm ileri, başparmak tarak kemiğinden uzak: El),
+    #   başparmak tarak kemiği çevresi (CMC–MCP doğrusuna 1,2 cm, MCP yarısı: Bas1).
+    # başparmak kümesinin ağa yakın bandı (ağdan jeodezik 1,5 cm) serbest: başparmak–avuç geçişi geniş (ağ gerilmesin)
+    bk = bpd["kume"]
+    d_web = dijkstra(G, indices=bpd["web"], limit=0.04 / olcek)
+    bant = bk[d_web[bk] * olcek < 0.015]
+    pk_sabit = pk.copy(); pk_sabit[bant] = False
+    # manşet ağzı bandı (ağızdan 1,5 cm) serbest: bilek bükülünce ağız biraz esner, deri–kumaş sınırı yırtılmaz
+    manset_m = (manset_z - bilek[2]) * olcek
+    kumas_sabit = kumas & (zm > manset_m + 0.015)
+    sabit = pk_sabit | kumas_sabit
+    bg = (zm > max(0.012, manset_m + 0.015)) & ~pk_sabit
+    W[bg, :] = 0; W[bg, ad2i["Kol"]] = 1
+    sabit |= bg
+    mx = np.array([p["Jm"][0][0] for p in parmaklar])
+    mz = np.array([p["Jm"][0][2] for p in parmaklar])
+    zk = np.interp(Qm[:, 0], mx, mz)
     cm, mc = bpd["Jm"][0], bpd["Jm"][1]
     d_ = mc - cm; l2 = d_ @ d_
-    for v in np.where(av)[0]:
-        t_ = np.clip(((Qm[v] - cm) @ d_) / l2, 0, 1)
-        dist = np.linalg.norm(Qm[v] - (cm + t_ * d_))
-        r = 0.022
-        if dist < r and t_ > 0.05:
-            k_ = (1 - dist / r) ** 1.5 * min(1.0, t_ / 0.4) * 0.9
-            W[v] *= (1 - k_)
-            W[v, ad2i["Bas1"]] += k_
-    # düzleştirme: avuç ve bilek köşelerinde 3 tur komşu ortalaması (parmak kümeleri sabit: komşu parmak ağırlığı = 0)
-    E = o["E"]
-    sabit = pk.copy()
-    A = G.copy(); A.data[:] = 1
-    deg = np.asarray(A.sum(1)).ravel()
-    for _ in range(3):
-        Wn = (A @ W) / np.maximum(deg, 1)[:, None]
-        W = np.where(sabit[:, None] | kumas[:, None], W, 0.5 * W + 0.5 * Wn)
+    tb = np.clip(((Qm - cm) @ d_) / l2, 0, 1)
+    db = np.linalg.norm(Qm - (cm + tb[:, None] * d_), axis=1)
+    from scipy.spatial import cKDTree
+    uz_pk = cKDTree(Qm[pk]).query(Qm)[0]
+    uz_bp = cKDTree(Qm[bk]).query(Qm)[0]                 # parmak kümelerine uzaklık (çekirdek onlara değmez)
+    cek = (~sabit) & (zm < -0.012) & (zm > zk + 0.025) & (db > 0.026) & (uz_pk > 0.02) & (uz_bp > 0.03)
+    W[cek, :] = 0; W[cek, ad2i["El"]] = 1
+    tar = (~sabit) & (~cek) & (db < 0.012) & (tb > 0.5)
+    W[tar, :] = 0; W[tar, ad2i["Bas1"]] = 1
+    sabit = sabit | cek | tar
+    from scipy.sparse import diags
+    from scipy.sparse.linalg import splu
+    A = G.copy().tocsr(); A.data[:] = 1.0
+    Lp = (diags(np.asarray(A.sum(1)).ravel()) - A).tocsc()
+    serbest = np.where(~sabit)[0]; sab = np.where(sabit)[0]
+    if len(serbest):
+        Lff = Lp[serbest][:, serbest].tocsc()
+        Lfc = Lp[serbest][:, sab]
+        lu = splu(Lff)
+        W[serbest] = lu.solve(-(Lfc @ W[sab]))
+    W[np.abs(W) < 1e-4] = 0
     # en büyük 4
     W = np.maximum(W, 0)
-    J4 = np.argsort(-W, 1)[:, :4]
+    # 8 etki (glTF JOINTS_0/1): 4'e kırpmak komşu köşelerde farklı kemik düşürüp ağda süreksizlik yapıyordu
+    J4 = np.argsort(-W, 1)[:, :8]
     W4 = np.take_along_axis(W, J4, 1)
+    W4[W4 < 0.005] = 0
     W4 /= W4.sum(1, keepdims=True)
     # ---- ölçütler (DÜZELTME 14a): parmak köşesinde komşu parmak kemiği ağırlığı
     komsu_max = 0.0
@@ -437,71 +449,46 @@ def kur(ad, ciz_yol=None):
                 parmaklar=parmaklar, bpd=bpd, olcek=olcek, bilek=bilek)
 
 
-def uzanti(r, tex):
-    """Dirsek ucundan devam eden boru: son kol bandının köşeleri (açı, z) → UV; aynalı tekrarla UZANTI boyunca."""
-    Qm = r["Qm"]; kid = r["kid"]; m = r["o"]["m"]
-    zm = Qm[:, 2]
-    zmax = zm.max()
+def uzanti(r, P, N, UV, I):
+    """Dirsek ucundan devam eden kol (KARARLARIM 3): kolun dirseğe yakın son bandının kendi üçgenleri (UV'leriyle; doku
+    adası bozulmaz) dirsek düzleminde aynalanarak art arda kopyalanır (aynalı, düz, aynalı...: bitişik kopyaların sınırı
+    aynı eğri). Her kopya biraz geniş (üst kola doğru açılır) ve boyca %8 uzun: bir sonraki öncekinin ağzını örter, ek
+    yeri açılmaz. P, N, UV, I: yazılacak tam ağ (HandRig yereli)."""
+    zmax = P[:, 2].max()
     bant_a, bant_b = zmax - 0.075, zmax - 0.012
-    # tam köşelerde (UV için)
-    P = Qm[kid]
-    uv = m["UV"]
-    sec = np.where((P[:, 2] > bant_a) & (P[:, 2] < bant_b))[0]
-    # dış yüzey: eksenden uzak olanlar (iç astar değil): açı kovasında en uzak %40
-    c = P[sec, :2].mean(0)
-    ang = np.arctan2(P[sec, 1] - c[1], P[sec, 0] - c[0])
-    rad = np.linalg.norm(P[sec, :2] - c, axis=1)
-    NA = 48
-    kova = ((ang + np.pi) / (2 * np.pi) * NA).astype(int) % NA
-    dis = np.zeros(len(sec), bool)
-    ra = np.zeros(NA)
-    for k in range(NA):
-        s = kova == k
-        if s.sum() == 0:
-            continue
-        th = np.percentile(rad[s], 55)
-        dis[s] = rad[s] >= th
-        ra[k] = np.percentile(rad[s], 90)
-    sec = sec[dis]; ang = ang[dis]; zz = P[sec, 2]
-    # boru: NA × NZ halka
-    NZ = 24
-    halka = []
-    uvs = []
-    for iz in range(NZ + 1):
-        s_ = iz / NZ
-        zb = bant_b + s_ * UZANTI + (-0.01)
-        # aynalı tekrar: bant içindeki z'
-        bl = bant_b - bant_a
-        q = (s_ * UZANTI) % (2 * bl)
-        zq = bant_b - (q if q < bl else 2 * bl - q)
-        gen = 1.0 + 0.18 * s_            # üst kola doğru hafif genişler
-        for k in range(NA + 1):
-            a_ = -np.pi + 2 * np.pi * k / NA
-            rr = ra[k % NA] * 1.015 * gen
-            halka.append([c[0] + rr * np.cos(a_), c[1] + rr * np.sin(a_), zb])
-            # UV: (açı, zq) en yakın bant köşesi
-            da = np.abs(((ang - a_) + np.pi) % (2 * np.pi) - np.pi) * 0.04 + np.abs(zz - zq)
-            j = int(np.argmin(da))
-            uvs.append(uv[sec[j]])
-    V = np.array(halka); UVt = np.array(uvs)
-    Nn = np.zeros_like(V)
-    Nn[:, 0] = V[:, 0] - c[0]; Nn[:, 1] = V[:, 1] - c[1]
-    Nn /= np.linalg.norm(Nn, axis=1, keepdims=True)
-    I = []
-    W_ = NA + 1
-    for iz in range(NZ):
-        for k in range(NA):
-            a0 = iz * W_ + k; a1 = a0 + 1; b0 = a0 + W_; b1 = b0 + 1
-            # dışa bakan sargı (CCW dışarıdan)
-            I += [[a0, b0, a1], [a1, b0, b1]]
-    I = np.array(I)
-    # sargı denetimi: normal dışa
-    t = V[I]
-    nn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    if (nn[:, :2] * (t[:, 0, :2] - c)).sum(1).mean() < 0:
-        I = I[:, ::-1]
-    return V, Nn, UVt, I
-
+    c = P[(P[:, 2] > bant_a) & (P[:, 2] < bant_b), :2].mean(0)
+    # dış yüzey: bant içindeki, normali eksenden dışa bakan üçgenler (iç astar ve ağız kapağı içe/eksene bakar)
+    t3 = P[I]
+    bantta = ((t3[:, :, 2] > bant_a) & (t3[:, :, 2] < bant_b)).all(1)
+    nn = np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0])
+    nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12
+    dr = t3.mean(1)[:, :2] - c
+    dr /= np.linalg.norm(dr, axis=1, keepdims=True) + 1e-12
+    tri = I[bantta & ((nn[:, :2] * dr).sum(1) > 0.2)]
+    kul = np.unique(tri)
+    yeni_i = -np.ones(len(P), np.int64); yeni_i[kul] = np.arange(len(kul))
+    V0 = P[kul]; N0 = N[kul]; U0 = UV[kul]; T0 = yeni_i[tri]
+    L = bant_b - bant_a
+    Vs, Ns, Us, Ts = [], [], [], []
+    n0 = 0
+    adet = int(np.ceil(UZANTI / L)) + 1
+    for k in range(adet):
+        V = V0.copy(); Nn = N0.copy(); T = T0.copy()
+        if k % 2 == 0:                     # aynalı: z' = bant_b + (bant_b − z)
+            V[:, 2] = 2 * bant_b - V[:, 2]
+            Nn[:, 2] = -Nn[:, 2]
+            T = T[:, ::-1]
+            z0 = bant_b + k * L
+            V[:, 2] += k * L
+        else:
+            V[:, 2] += (k + 1) * L
+        orta = bant_b + (k + 0.5) * L
+        V[:, 2] = orta + (V[:, 2] - orta) * 1.08
+        gen = 1.01 + 0.035 * (k + 1)
+        V[:, :2] = c + (V[:, :2] - c) * gen
+        Vs.append(V); Ns.append(Nn); Us.append(U0); Ts.append(T + n0)
+        n0 += len(V)
+    return np.vstack(Vs), np.vstack(Ns), np.vstack(Us), np.vstack(Ts)
 
 def yaz_glb(r, yol, doku_boyu=None):
     o = r["o"]; m = o["m"]; kid = r["kid"]
@@ -517,13 +504,13 @@ def yaz_glb(r, yol, doku_boyu=None):
     UV = m["UV"]
     J4 = r["J4"][kid]; W4 = r["W4"][kid]
     # dirsek uzantısı
-    V2, N2, UV2, I2 = uzanti(r, r["tex"])
+    V2, N2, UV2, I2 = uzanti(r, P.astype(np.float64), N, UV, I)
     base = len(P)
     P = np.vstack([P, V2]).astype(np.float32)
     N = np.vstack([N, N2]).astype(np.float32)
     UV = np.vstack([UV, UV2]).astype(np.float32)
     I = np.vstack([I, I2 + base])
-    j2 = np.zeros((len(V2), 4), np.int64); w2 = np.zeros((len(V2), 4)); w2[:, 0] = 1
+    j2 = np.zeros((len(V2), 8), np.int64); w2 = np.zeros((len(V2), 8)); w2[:, 0] = 1
     J4 = np.vstack([J4, j2]); W4 = np.vstack([W4, w2])
     j, b = oku(os.path.join(KOK, "assets", "models", "g", "kol", r["o"]["ad"] + ".glb"))
     # görüntüyü koru, geri kalan veriyi yeniden yaz
@@ -541,8 +528,10 @@ def yaz_glb(r, yol, doku_boyu=None):
     ip = ekle(jn, bn, P, "VEC3", 5126, 34962)
     inn = ekle(jn, bn, N, "VEC3", 5126, 34962)
     iuv = ekle(jn, bn, UV, "VEC2", 5126, 34962)
-    ij = ekle(jn, bn, J4.astype(np.uint16), "VEC4", 5123, 34962)
-    iw = ekle(jn, bn, W4.astype(np.float32), "VEC4", 5126, 34962)
+    ij = ekle(jn, bn, J4[:, :4].astype(np.uint16), "VEC4", 5123, 34962)
+    iw = ekle(jn, bn, W4[:, :4].astype(np.float32), "VEC4", 5126, 34962)
+    ij1 = ekle(jn, bn, J4[:, 4:8].astype(np.uint16), "VEC4", 5123, 34962)
+    iw1 = ekle(jn, bn, W4[:, 4:8].astype(np.float32), "VEC4", 5126, 34962)
     ii = ekle(jn, bn, I.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)
     while len(bn) % 4:
         bn.append(0)
@@ -554,7 +543,8 @@ def yaz_glb(r, yol, doku_boyu=None):
     jn["materials"] = [{"name": r["o"]["ad"], "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0,
                                                                      "roughnessFactor": 0.9}}]
     jn["meshes"] = [{"name": r["o"]["ad"], "primitives": [{"attributes": {"POSITION": ip, "NORMAL": inn, "TEXCOORD_0": iuv,
-                                                                        "JOINTS_0": ij, "WEIGHTS_0": iw}, "indices": ii, "material": 0}]}]
+                                                                        "JOINTS_0": ij, "WEIGHTS_0": iw,
+                                                                        "JOINTS_1": ij1, "WEIGHTS_1": iw1}, "indices": ii, "material": 0}]}]
     # düğümler: 0 = kök (Kol düzeni), kemikler 1.., mesh düğümü son
     kem = r["kem"]
     nodes = [{"name": r["o"]["ad"], "children": []}]
