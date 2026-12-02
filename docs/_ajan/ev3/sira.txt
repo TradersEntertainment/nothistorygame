@@ -1,0 +1,7 @@
+ev3_004	v=6	tip=sira
+ev3_010	v=4	tip=sira
+ev3_020	v=7	tip=sira
+ev3_022	v=0	tip=sira
+ev3_025	v=27	tip=sira-dam
+ev3_026	v=25	tip=sira
+ev3_037	v=46	tip=sira-dam
