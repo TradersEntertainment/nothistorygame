@@ -5480,6 +5480,30 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_dis_panel4": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_panel4.glb",
+  "kategori": "mekan2",
+  "ucgen": 4724,
+  "kutu_min": [
+   -0.1083984375,
+   -0.4990234375,
+   -0.4189453125
+  ],
+  "kutu_max": [
+   0.1083984375,
+   0.4990234375,
+   0.4189453125
+  ],
+  "bayt": 435980,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single TILEABLE panel of the OUTER curtain wall only, a narrow block: exactly 6 m wide, 8.5 m tall and 2.6 m thick, so it is cl",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 8.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Ölçülen oran (boy 8,5'e): en 7,1, kalınlık 1,84 (hedef 2,6: −%29). İki ucu düz kesik, döşenir; kalınlık ekseninde ×1,4'e dek ölçeklenebilir. Üstte dar sur yolu ve dendan, iki mazgal."
+ },
  "sur_dis_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
   "kategori": "sur",
@@ -5726,6 +5750,30 @@
   },
   "ref": "boy",
   "doygunluk": 1.0
+ },
+ "sur_ic_panel4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_panel4.glb",
+  "kategori": "mekan2",
+  "ucgen": 6601,
+  "kutu_min": [
+   -0.1552734375,
+   -0.4990234375,
+   -0.4736328125
+  ],
+  "kutu_max": [
+   0.1552734375,
+   0.4990234375,
+   0.4736328125
+  ],
+  "bayt": 447868,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single TILEABLE panel of the INNER curtain wall only, a tall narrow block: exactly 6 m wide, 12 m tall and 5 m thick, so it is ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Ölçülen oran (boy 12'ye): en 11,4, kalınlık 3,7 (hedef 5: −%26). İki ucu düz kesik, döşenir; kalınlık ekseninde ×1,35'e dek ölçeklenebilir (yan yüzler paneller arasında saklı). Üstte sur yolu, dışta dendanlı korkuluk, içte alçak korkuluk."
  },
  "sur_ic_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_ic_sur_dilim.glb",
