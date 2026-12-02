@@ -212,8 +212,12 @@ func _build_archive() -> void:
 					Props.box(a, Vector3(0.08, 0.34, 0.5), p + Vector3(x, py + 0.2, 0), [Color("8a6a44"), Color("6a4a30"), Color("a88a5a")][rng.randi() % 3], Vector3(0, 0, rng.randf_range(-8, 8)))
 				else:
 					Props.cyl(a, 0.08, 0.5, p + Vector3(x, py + 0.11, 0), Color("efe6cf"), Vector3(90, 0, 0), 6)
-		var lbl := Props.box(a, Vector3(3.1, 0.35, 0.05), p + Vector3(0, 3.35, 0.42), SHELF_COLORS[id])
-		lbl.material_override = Props.mat(SHELF_COLORS[id], 0.6)
+		# 0.99.136 (Fable ikinci göz: "neon şerit, kutu"): renk kodu oynanış işareti olarak kalır, ama ışımayan, boyası
+		# hafif solmuş ahşap levha; arkasında koyu ahşap çerçeve
+		Props.box(a, Vector3(3.22, 0.45, 0.04), p + Vector3(0, 3.35, 0.395), Color("3e2c1c"))
+		var renk: Color = (SHELF_COLORS[id] as Color).lerp(Color("6a5a48"), 0.22)
+		var lbl := Props.box(a, Vector3(3.06, 0.33, 0.05), p + Vector3(0, 3.35, 0.42), renk)
+		lbl.material_override = Props.mat(renk, 0.0)
 		Props.interactable(a, "shelf_" + id, Vector3(3.0, 3.0, 1.4), p + Vector3(0, 1.5, 0.5))
 	# 1204'ten beri rafta oturan tavuk
 	var hen := Chicken.new()

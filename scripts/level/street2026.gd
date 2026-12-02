@@ -141,6 +141,11 @@ static func _upper(root: Node3D, cx: float, w: float, base_y: float, floors: int
 ## G26b: ahşap elektrik direği (gerçek ölçü: 8,5 m, dipte Ø 26 cm, tepede Ø 18 cm; ahşap dokulu), tepede 1,6 m'lik travers,
 ## üç porselen izolatör, eğik payanda. Dönen: kabloların yüksekliği (izolatörün üstü).
 static func elektrik_diregi(root: Node3D, p: Vector3, yaw := 0.0) -> float:
+	# 0.99.136: paketin `elektrik_diregi_1977` modeli (ahşap direk, travers yerel z boyunca, dört porselen izolatör, trafo;
+	# gerçek boy 8 m; nötr stüdyoda sınandı, 17:00'deki "beyaz uç" yargısı stüdyo parıltısıydı). İzolatörlerin üstü boyun
+	# %96'sında: kablolar oradan. Model yoksa ya da G-model kapalıysa aşağıdaki prosedürel direk.
+	if GModel.koy(root, "elektrik_diregi_1977", p, yaw, GModel.gercek_hedef("elektrik_diregi_1977", {"kat": "ahsap", "gece": true})) != null:
+		return p.y + 8.0 * 0.96
 	var h := 8.5
 	var d := Node3D.new()
 	d.position = p
@@ -208,8 +213,8 @@ static func _modeller(root: Node3D, car: Node3D, z: float) -> bool:
 	var cat := Vector3(7.0, 1.36, z + 2.5)
 	Props.ball(root, 0.16, cat, Color("d8883a"), Vector3(1.0, 0.7, 1.5), 8)
 	Props.ball(root, 0.1, cat + Vector3(0.22, 0.1, 0), Color("d8883a"), Vector3.ONE, 6)
-	# G26b (SON DURUM): elektrik direği ve sokak lambası modelleri reddedildi (ince gövdenin üstü beyaz dokulu; ~1 m kalın
-	# direk, Viktorya feneri) → gerçek ölçüde prosedürel ince donatı (aşağıda). Kablolar travers izolatörlerinden.
+	# Elektrik direği: paket modeli (`elektrik_diregi`; yoksa prosedürel). Sokak lambası 2026'nın LED başlıklı çelik direği
+	# (prosedürel; paketteki `sokak_lambasi_1977` dönemi tutmaz). Kablolar travers izolatörlerinden.
 	var tr := elektrik_diregi(root, Vector3(5.0, 0, z + 2.0), 0.0)
 	for k in 3:
 		Props.cyl(root, 0.01, 14.0, Vector3(-2.0, tr - 0.05 - k * 0.0, z + 2.0 - 0.55 + k * 0.55), Color("1a1a1a"), Vector3(0, 0, 90 - k * 1.2), 3)
