@@ -103,3 +103,20 @@ Görev: `docs/_ajan/gorev/G28b_kol.md` (taban `wip/aa27fix` 3d594709). Dal: `wip
   cepte. `kare/oyun/nihat_b3_tarayici.jpg`, `kare/tutus/kol_nihat_scanner.jpg`. Bölüm 3 autotest PASS.
 - Hikmet: `kare/oyun/hikmet_b5.jpg`, Bölüm 5 autotest PASS.
 - Testler: 1, 6, 12, 8y autotest PASS (GMODEL açık); garaj GMODEL=0 PASS.
+
+## Faz C: TAMAM
+
+- Fitilli tüfek (`handgun.gd`): model açıkken tüfek `esya_fitilli_tufek` (prosedürel kundak + namlu kutusuna oturur;
+  modelin horozu sabit, prosedürel horozun demirleri gizli, yanan fitil ve dumanı kalır). Tutan iki el oyuncunun kol
+  modeli (`HandRig`, ölçekli `_vm`'nin DIŞINDA, `_arms` altında): sağ el kundağın bileğini sağdan sarar, sol el namlunun
+  altında avuç yukarı; `HandRig.yerlestir(P, kol, hedef)` avuç çerçevesini, soketi ve ön kol doğrultusunu kurar (sol elde
+  aynalı çerçeve). Top eller ve silindir kollar gizli. Doldurmada eller eski yollarında (boynuz, harbi: kalan).
+- Düello (`duel.gd`): kılıç `silah_kilic` / `silah_spathion` (eksen eşlemesi kavrama.gd'nin uç/yan verisiyle; tahta
+  talim kılıcı prosedürel), tutan el model (pivotun içinde, ölçeği 1/0,62: küresel 1). Ön kol her karede kamera uzayında
+  sağ omza doğru (ilk denemede savuruşta kameraya dönüp ekranı kapatıyordu). Kalkan eli: kalan.
+- İki el tutuşları (gülle, harbi; `cannon_crew` hold_both): iki model el (`kare/oyun/top_iki_el_once_sonra.jpg`).
+- Gölge (`shadow_body.gd`, DÜZELTME 17): model kolda bilek noktası modelin bileği (rig.palm), el kemiği model elin boyu
+  (`KOL_OLCU.boy` 0,144–0,189 m; prosedürel 0,10), kol değişince gölge ağı yeniden kurulur.
+- Kanıt: `kare/oyun/tufek_arena.jpg`, `gece_b20.jpg` (Bölüm 20 gece), `duello_arena.jpg`, `top_iki_el_once_sonra.jpg`,
+  `ic_buro_b3.jpg`.
+- Testler: arena `""` ve `=gun` GMODEL 1 ve 0 PASS; arena `=cannon` bot PASS (karelerle).
