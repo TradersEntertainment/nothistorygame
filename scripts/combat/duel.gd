@@ -869,9 +869,10 @@ func _build_sword() -> void:
 	if wooden:
 		TrainingYard.woodify(sword)
 	# Tutan el (yumruk)
-	Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
+	var yumruk := Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
 	Props.strip_outlines(sword_pivot)
 	sword_pivot.scale = Vector3.ONE * 0.62
+	_model_kilic_el(yumruk)
 	sword_pivot.position = Vector3(0.28, -0.25, -0.55)
 	# Kalkan: sol elde; sağ tıkla kalkar, yüzü ve gövdeyi örter
 	shield_pivot = Node3D.new()
@@ -881,6 +882,56 @@ func _build_sword() -> void:
 	Props.strip_outlines(shield_pivot)
 	shield_pivot.scale = Vector3.ONE * 0.55
 	shield_pivot.position = Vector3(-0.42, -0.42, -0.6)
+
+
+## G28b (KARARLARIM 5, DÜZELTME 6): model kol açıkken kılıç gerçek model (kılıç: silah_kilic, Bizans: silah_spathion;
+## prosedürel kılıcın kutusuna oturur; tahta talim kılıcı prosedürel kalır) ve tutan el oyuncunun kol modeli. El, ölçekli
+## pivotun içinde ama ölçeği 1/0,62 (küresel 1): pivotla döner, boyu küçülmez (duel kamera altındaki öteki düğümleri
+## gizlediği için ayrı bir kamera çocuğu olamaz). Yumruk saplı tutuşla (remote; GRIPS_MODEL) kabzayı sarar, başparmak
+## balçağa doğru. Kalkan eli: kalan (rapor).
+var _kilic_el: HandRig
+
+
+func _model_kilic_el(yumruk: MeshInstance3D) -> void:
+	if not GModel.acik() or player == null:
+		return
+	var ad: String = player._kol_adi()
+	if ad == "":
+		return
+	if not wooden:
+		var m := "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion"
+		var e: Array = [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]
+		EsyaModel.degistir(sword, m, {"e": e, "golge": false})
+	var r := HandRig.new()
+	r.kol = ad
+	sword_pivot.add_child(r)
+	if not r.model_mi():
+		r.queue_free()
+		return
+	r.pose("remote")
+	_kilic_el = r
+	yumruk.visible = false
+	# Avuç çerçevesi (pivot yereli): kabza +Y; avucun eni (x) −Y (başparmak balçağa), el sırtı +X, ön kol +Z
+	_kilic_el_yerles()
+	for g in r.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Avuç kabzada sabit (pivot yereli); ön kol her karede kamera uzayında sağ omza doğru (savuruşta kameraya dönüp ekranı
+## kapatıyordu): doğrultu pivot yereline çevrilir.
+const KILIC_P := [Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)]
+const SAG_OMUZ := Vector3(0.22, -0.55, 0.15)
+
+
+func _kilic_el_yerles() -> void:
+	if _kilic_el == null or not is_instance_valid(_kilic_el) or not sword_pivot.is_inside_tree():
+		return
+	var cam := player.camera
+	var bilek: Vector3 = cam.to_local(sword_pivot.global_transform * Vector3(0, -0.06, 0.04))
+	var yon_cam := (SAG_OMUZ - bilek).normalized()
+	var pb := sword_pivot.global_transform.basis
+	var yon := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
+	_kilic_el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, -0.02, 0), 1.0 / 0.62)
 
 
 ## [konum, açı(derece)] kamera uzayında.
@@ -953,6 +1004,7 @@ func _pose_sword(delta: float) -> void:
 	sword_pivot.position = sword_pivot.position.lerp(pose[0], k)
 	var r: Vector3 = pose[1]
 	sword_pivot.rotation_degrees = sword_pivot.rotation_degrees.lerp(r, k)
+	_kilic_el_yerles()
 
 
 ## Birinci şahıs tekme bacağı: toplanır (beklenti), hızla açılır (darbe), bir an tutulur (donma), geri iner.
