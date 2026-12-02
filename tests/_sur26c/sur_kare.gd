@@ -68,7 +68,9 @@ func _kaydet(ad: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.save_jpg("%s/%s%s.jpg" % [shots, onek, ad], 0.9)
-	print("SURKITKARE %s%s" % [onek, ad])
+	var vp := get_viewport()
+	print("SURKITKARE %s%s cizim=%d ucgen=%d" % [onek, ad, vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)])
 
 
 func _isle() -> void:
