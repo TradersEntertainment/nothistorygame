@@ -23,6 +23,11 @@ const PARAPET_H := 1.2
 static var _mat_cache := {}
 
 
+## G26 sur pilotu (KARAR 1): true iken kulelerin görünen ağı kurulmaz; çarpışmaları (_carp_*) aynı kurulur.
+class SurKuleGizle:
+	static var acik := false
+
+
 # ------------------------------------------------------------------ malzeme
 
 ## lod 0–1: köşe rengi (onarım yaması) × taban rengi, "ashlar" desenli (şehir kurucusu sur taşı gölgelendiricisine çevirir).
@@ -82,8 +87,8 @@ class Ag:
 		if alt:
 			quad(a, b, b + f, a + f, Vector3.DOWN, col)
 	func mesh_ekle(p: Node3D, mat: Material, ad: String, golge := true) -> MeshInstance3D:
-		if n == 0:
-			return null
+		if n == 0 or SurKuleGizle.acik:
+			return null      # G26 sur pilotu: görünüş G-model kabuğundan (çarpışma ayrı kurulur, değişmez)
 		var mi := MeshInstance3D.new()
 		mi.name = ad
 		mi.mesh = st.commit()

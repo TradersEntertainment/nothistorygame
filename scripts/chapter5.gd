@@ -177,11 +177,11 @@ func _build_outside() -> void:
 			var lit := rng.randf() < 0.3
 			var win := Props.box(out, Vector3(0.8, 0.9, 0.05), Vector3(x - 1.3 + (k % 2) * 2.6, 1.8 + (k / 2) * 2.6, z0 + 14.47), Color("ffd08a") if lit else Color("1a1e28"), Vector3.ZERO, 1.2 if lit else 0.0)
 			win.material_override = Props.mat(Color("ffd08a") if lit else Color("1a1e28"), 1.2 if lit else 0.0, false, "", false)
-	# Sokak lambası
-	Props.cyl(out, 0.07, 5.0, Vector3(-5.0, 2.5, z0 + 2.2), Color("3a3f48"), Vector3.ZERO, 6)
-	Props.box(out, Vector3(0.6, 0.12, 0.3), Vector3(-4.75, 5.0, z0 + 2.2), Color("3a3f48"))
+	# Sokak lambası. G26b: gerçek ölçüde prosedürel 2026 lambası (6,5 m konik çelik direk, kavisli kol; Street2026); ışık
+	# lamba başında
+	var lb := Street2026.sokak_lambasi(out, Vector3(-5.0, 0, z0 + 2.2), 90.0)
 	var sl := OmniLight3D.new()
-	sl.position = Vector3(-4.6, 4.8, z0 + 2.2)
+	sl.position = lb
 	sl.light_color = Color("ffb870")
 	sl.light_energy = 2.0
 	sl.omni_range = 9.0
@@ -193,30 +193,8 @@ func _build_outside() -> void:
 	fill.light_energy = 1.6
 	fill.omni_range = 14.0
 	out.add_child(fill)
-	# Minibüs
-	var van := Node3D.new()
-	van.position = Vector3(1.8, 0, z0 + 6.5)
-	van.rotation_degrees.y = 90
-	out.add_child(van)
-	Props.box(van, Vector3(1.9, 1.7, 4.4), Vector3(0, 1.25, 0), Color("8a8f96"))
-	Props.box(van, Vector3(1.9, 0.9, 0.9), Vector3(0, 0.85, 2.6), Color("8a8f96"))
-	Props.box(van, Vector3(1.8, 0.55, 0.05), Vector3(0, 1.75, 2.24), Color("1a2238"), Vector3(-20, 0, 0))
-	for side in [-1, 1]:
-		Props.box(van, Vector3(0.05, 0.5, 1.2), Vector3(side * 0.96, 1.6, 1.2), Color("1a2238"))
-		for wz in [-1.5, 1.7]:
-			Props.cyl(van, 0.36, 0.25, Vector3(side * 0.9, 0.36, wz), Color("15171c"), Vector3(0, 0, 90), 10)
-		var tx := Props.label(van, "ZAMAN BÜROSU", Vector3(side * 0.97, 1.35, -0.4), 40, Color("1d2330"), Vector3(0, 90 * side, 0), 2.6)
-		tx.double_sided = false
-		Props.label(van, "Size zaman ayırıyoruz", Vector3(side * 0.97, 1.0, -0.4), 22, Color("3a3f48"), Vector3(0, 90 * side, 0), 2.2)
-	for hx in [-0.65, 0.65]:
-		var hl := Props.box(van, Vector3(0.3, 0.16, 0.05), Vector3(hx, 0.95, 3.06), Color("fff4d0"), Vector3.ZERO, 3.0)
-		hl.material_override = Props.mat(Color("fff4d0"), 3.0, false, "", false)
-	# Tavanda projektör ve periskop
-	Props.cyl(van, 0.2, 0.3, Vector3(0, 2.25, 0.6), Color("3a3f48"), Vector3(90, 0, 0), 10)
-	# Periskop: açık metal, ucunda camı parlar (koyu griydi, gecede seçilmiyordu)
-	Props.cyl(van, 0.05, 0.7, Vector3(-0.5, 2.45, -1.2), Color("8a929e"), Vector3.ZERO, 6)
-	Props.box(van, Vector3(0.14, 0.1, 0.22), Vector3(-0.5, 2.82, -1.15), Color("8a929e"))
-	Props.box(van, Vector3(0.1, 0.07, 0.02), Vector3(-0.5, 2.82, -1.04), Color("9fd8ff"), Vector3.ZERO, 1.5)
+	# Minibüs. G26b (DÜZELTME 22): Bölüm 8'deki modelli minibüsün aynısı (HardwareStore.build_van; kutu minibüs yerine)
+	HardwareStore.build_van(out, Vector3(1.8, 0, z0 + 6.5), 90.0)
 	_van_light = SpotLight3D.new()
 	_van_light.position = Vector3(1.8, 2.3, z0 + 5.8)
 	_van_light.rotation_degrees = Vector3(-8, 0, 0)

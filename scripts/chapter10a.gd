@@ -15,7 +15,7 @@ const TABLE := Vector3(0.0, 0.0, -2.0)
 const SHELVES := {"red": Vector3(-6.2, 0.0, -8.0), "blue": Vector3(0.0, 0.0, -10.6), "green": Vector3(6.2, 0.0, -8.0)}
 const SHELF_COLORS := {"red": Color("c8323a"), "blue": Color("2f5fa8"), "green": Color("3a8a4a")}
 const DOCS := ["red", "blue", "green", "blue", "red", "green"]
-const FORM_AT := Vector3(-7.9, 2.2, -2.0)
+const FORM_AT := Vector3(-8.8, 2.2, -2.0)       # G26b: rafsız duvar aralığında, duvara asılı (rafın içinden geçiyordu)
 const SHELF_PLANKS := [0.9, 1.8, 2.7]    # renk kodlu rafların kat yükseklikleri
 const HEN_AT := Vector3(0.6, 3.53, -10.2) # "Rafta bir tavuk var": mavi rafın tepesinde, 1204'ten beri
 const OTAG_OFFSET := Vector3(300.0, 0.0, 0.0)
@@ -119,39 +119,91 @@ func _make_env() -> void:
 
 ## Bizans arşivi: tavana kadar raflar, rulolar, mum ışığı, pencereden süzülen gün ışığı.
 func _build_archive() -> void:
+	GModel.on_yukle(["rulo_rafi2", "ordugah_tezgah", "arsiv_samdan", "arsiv_tavan_kandili", "arsiv_ikona", "arsiv_kursu", "arsiv_yazi_masasi", "arsiv_muhur_presi", "arsiv_belge_sandigi", "arsiv_kodeks_yigini", "arsiv_tomar_sepeti", "arsiv_harita_masasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	archive = Node3D.new()
 	add_child(archive)
 	Audio.voice_space("hall")
 	_make_env()
 	var a := archive
-	Props.set_pattern(Props.solid(a, Vector3(18, 0.2, 26), Vector3(0, -0.1, -2), Color.WHITE), Color("b8a888"), "marble")
+	# G26b (DÜZELTME 20): oda tek üslupta: zemin `arsiv_zemin`, duvarlar `arsiv_duvar` (dokulu dörtgenler; kutular çarpışma
+	# için yerinde, ağları gizli), tavan ve kirişler ahşap; tomar rafları `rulo_rafi2` (gerçek ölçü). Doku/model yoksa
+	# bugünkü oda (oda başına ya hep ya hiç).
+	var dk := _dokulu()
+	var zb := Props.solid(a, Vector3(18, 0.2, 26), Vector3(0, -0.1, -2), Color.WHITE)
+	Props.set_pattern(zb, Color("b8a888"), "marble")
+	var duvarlar: Array = []
 	for w in [[Vector3(18, 7, 0.3), Vector3(0, 3.5, -13)], [Vector3(0.3, 7, 26), Vector3(-9, 3.5, -2)], [Vector3(0.3, 7, 26), Vector3(9, 3.5, -2)],
 			[Vector3(18, 7, 0.3), Vector3(0, 3.5, 9)]]:
-		Props.set_pattern(Props.solid(a, w[0], w[1], Color.WHITE), Color("d8c8a8"), "plaster")
-	Props.box(a, Vector3(18, 0.3, 26), Vector3(0, 7.0, -2), Color("6a4a30"))
+		var wb := Props.solid(a, w[0], w[1], Color.WHITE)
+		Props.set_pattern(wb, Color("d8c8a8"), "plaster")
+		duvarlar.append(wb)
+	var tv := Props.box(a, Vector3(18, 0.3, 26), Vector3(0, 7.0, -2), Color("6a4a30"))
+	var kirisler: Array = []
 	for x in [-6.0, -2.0, 2.0, 6.0]:
-		Props.box(a, Vector3(0.3, 0.4, 26), Vector3(x, 6.7, -2), Color("4a3020"))
+		kirisler.append(Props.box(a, Vector3(0.3, 0.4, 26), Vector3(x, 6.7, -2), Color("4a3020")))
+	if dk:
+		MekanDoku.gizle(zb)
+		MekanDoku.zemin(a, Vector3(0, 0.002, -2), Vector2(18, 26), "arsiv_zemin", Color(1.05, 1.0, 0.95))
+		for wb: Node in duvarlar:
+			MekanDoku.gizle(wb)
+		var ton := Color(1.05, 1.0, 0.94)
+		MekanDoku.duvar(a, Vector3(8.85, 0, -12.85), Vector3(-8.85, 0, -12.85), 0.0, 6.85, "arsiv_duvar", ton, -1.0, 2.0, 0.0, true)
+		MekanDoku.duvar(a, Vector3(-8.85, 0, -12.85), Vector3(-8.85, 0, 8.85), 0.0, 6.85, "arsiv_duvar", ton, -1.0, 2.0, 0.3, true)
+		MekanDoku.duvar(a, Vector3(8.85, 0, 8.85), Vector3(8.85, 0, -12.85), 0.0, 6.85, "arsiv_duvar", ton, -1.0, 2.0, 0.7, true)
+		MekanDoku.duvar(a, Vector3(-8.85, 0, 8.85), Vector3(8.85, 0, 8.85), 0.0, 6.85, "arsiv_duvar", ton, -1.0, 2.0, 0.5, true)
+		MekanDoku.gizle(tv)
+		# tavan kalasları x boyunca (90°): döndürülmüş dikdörtgenin boyu (26, 18) → dünya x 18, z 26 (arka duvarın üstü açık kalıyordu)
+		MekanDoku.zemin(a, Vector3(0, 6.85, -2), Vector2(26, 18), "ahsap_doseme", Color(0.75, 0.68, 0.6), 1.5, 90.0, true)
+		for kb: MeshInstance3D in kirisler:
+			MekanDoku.giydir(kb, "ahsap_doseme", Color(0.8, 0.72, 0.62))
 	# Duvar rafları, rulolar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
 	for side in [-1, 1]:
 		for z in range(-11, 8, 3):
-			Props.solid(a, Vector3(0.6, 5.6, 2.6), Vector3(side * 8.5, 2.8, z), Color("5a3a24"))      # rafın içine yürünmesin
+			if dk and side == -1 and z == -2:
+				continue          # G26b: belge panosunun duvarı (FORM_AT): rafsız
+			var rb := Props.solid(a, Vector3(0.6, 5.6, 2.6), Vector3(side * 8.5, 2.8, z), Color("5a3a24"))      # rafın içine yürünmesin
+			if dk:
+				# G26b: yuva (0,6 × 5,6 × 2,6) başına 2 × 2 `rulo_rafi2` (2,2 × 1,2 × 0,4 m; yan yana iki, üst üste iki kat),
+				# arkası duvarda (iç yüz ±8,85), sıra ve ton farkı (yan yana özdeş görünmesin)
+				rb.get_child(0).visible = false
+				rb.scale = Vector3(0.75, 1.0, 1.0)
+				rb.position.x = side * 8.6
+				for kat in 2:
+					for yn in 2:
+						var tn: Color = [Color.WHITE, Color(0.9, 0.86, 0.8), Color(0.95, 0.92, 0.88)][(kat + yn * 2 + absi(int(z))) % 3]
+						var hd := GModel.gercek_hedef("rulo_rafi2", {"on": "+x", "kat": "ahsap", "ton": tn})
+						GModel.koy(a, "rulo_rafi2", Vector3(side * 8.64, kat * 2.2, z - 0.61 + yn * 1.22), 90.0 * side, hd)
+				continue
+			# G26: tomar rafı modeli (4,3 m; arkası duvara 0,15 m gömülü, önü x = ±7,88); önündeki şerit de katı (görünmez)
+			var gm := GModel.koy(a, "arsiv_raf_tomarlar", Vector3(side * 8.44, 0, z), 90.0 * side, {"on": "+x", "uyum": "boy", "boy": 4.3, "kat": "ahsap"})
+			if gm != null:
+				rb.get_child(0).visible = false
+				var on := Props.solid(a, Vector3(0.34, 4.3, 2.6), Vector3(side * 8.04, 2.15, z), Color.WHITE)
+				on.get_child(0).visible = false
 			for shelf in 5:
 				for k in 4:
 					var col: Color = [Color("efe6cf"), Color("e0d4b0"), Color("d8c8a0")][rng.randi() % 3]
-					Props.cyl(a, 0.12, 0.5, Vector3(side * 8.25, 0.5 + shelf * 1.1, z - 0.9 + k * 0.6), col, Vector3(0, 0, 90), 6)
+					if gm == null:
+						Props.cyl(a, 0.12, 0.5, Vector3(side * 8.25, 0.5 + shelf * 1.1, z - 0.9 + k * 0.6), col, Vector3(0, 0, 90), 6)
 	# Üç renk kodlu raf (Tolga'nın sistemi)
 	# Açık raf: arka pano, yan dikmeler, üç kat; üstlerinde eski dosyalar ve rulolar (boş duvar gibi durmasın)
 	for id in SHELVES:
 		var p: Vector3 = SHELVES[id]
 		var wood := Color("6a4a2c")
+		var parcalar: Array = []
 		var body := Props.solid(a, Vector3(3.0, 3.2, 0.1), p + Vector3(0, 1.6, -0.35), wood.darkened(0.25))
+		parcalar.append(body.get_child(0))
 		for sx in [-1.45, 1.45]:
-			Props.box(a, Vector3(0.1, 3.2, 0.8), p + Vector3(sx, 1.6, 0), wood)
+			parcalar.append(Props.box(a, Vector3(0.1, 3.2, 0.8), p + Vector3(sx, 1.6, 0), wood))
 		for py: float in SHELF_PLANKS:
-			Props.box(a, Vector3(2.9, 0.06, 0.75), p + Vector3(0, py, 0), wood.lightened(0.05))
-		Props.box(a, Vector3(3.0, 0.08, 0.8), p + Vector3(0, 3.2, 0), wood)
+			parcalar.append(Props.box(a, Vector3(2.9, 0.06, 0.75), p + Vector3(0, py, 0), wood.lightened(0.05)))
+		parcalar.append(Props.box(a, Vector3(3.0, 0.08, 0.8), p + Vector3(0, 3.2, 0), wood))
+		if dk:
+			# G26b: oynanış rafı (kat yükseklikleri ve etkileşim kutusu değişmez) ahşap dokulu (tek görsel dil; KARARLARIM 6)
+			for pc: MeshInstance3D in parcalar:
+				MekanDoku.giydir(pc, "ahsap_doseme", Color(0.95, 0.85, 0.72))
 		# Alt ve üst katlarda eski dosyalar, rulolar; orta kat Tolga'nın sistemine boş bırakılır
 		for py: float in [SHELF_PLANKS[0], SHELF_PLANKS[2]]:
 			for k in 7:
@@ -160,8 +212,12 @@ func _build_archive() -> void:
 					Props.box(a, Vector3(0.08, 0.34, 0.5), p + Vector3(x, py + 0.2, 0), [Color("8a6a44"), Color("6a4a30"), Color("a88a5a")][rng.randi() % 3], Vector3(0, 0, rng.randf_range(-8, 8)))
 				else:
 					Props.cyl(a, 0.08, 0.5, p + Vector3(x, py + 0.11, 0), Color("efe6cf"), Vector3(90, 0, 0), 6)
-		var lbl := Props.box(a, Vector3(3.1, 0.35, 0.05), p + Vector3(0, 3.35, 0.42), SHELF_COLORS[id])
-		lbl.material_override = Props.mat(SHELF_COLORS[id], 0.6)
+		# 0.99.136 (Fable ikinci göz: "neon şerit, kutu"): renk kodu oynanış işareti olarak kalır, ama ışımayan, boyası
+		# hafif solmuş ahşap levha; arkasında koyu ahşap çerçeve
+		Props.box(a, Vector3(3.22, 0.45, 0.04), p + Vector3(0, 3.35, 0.395), Color("3e2c1c"))
+		var renk: Color = (SHELF_COLORS[id] as Color).lerp(Color("6a5a48"), 0.22)
+		var lbl := Props.box(a, Vector3(3.06, 0.33, 0.05), p + Vector3(0, 3.35, 0.42), renk)
+		lbl.material_override = Props.mat(renk, 0.0)
 		Props.interactable(a, "shelf_" + id, Vector3(3.0, 3.0, 1.4), p + Vector3(0, 1.5, 0.5))
 	# 1204'ten beri rafta oturan tavuk
 	var hen := Chicken.new()
@@ -170,8 +226,12 @@ func _build_archive() -> void:
 	hen.scale = Vector3.ONE * 1.5
 	a.add_child(hen)
 	# Masa, mühür, dosya yığını
-	Props.solid(a, Vector3(3.2, 0.9, 1.6), TABLE + Vector3(0, 0.45, 0), Color("6a4a30"))
-	Props.cyl(a, 0.1, 0.12, TABLE + Vector3(1.1, 0.96, 0.3), Color("8a2b22"), Vector3.ZERO, 8)
+	var ms := Props.solid(a, Vector3(3.2, 0.9, 1.6), TABLE + Vector3(0, 0.45, 0), Color("6a4a30"))
+	# G26b: masa sehpalı ahşap tezgâh (`ordugah_tezgah` ×1,2: 2,4 × 0,87 m, üstü 0,9 m; belge yığını ve mühür üstünde)
+	if dk and GModel.koy(a, "ordugah_tezgah", TABLE, 0.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
+		ms.get_child(0).visible = false
+		ms.scale = Vector3(0.75, 1.0, 0.55)
+	Props.cyl(a, 0.1, 0.12, TABLE + Vector3(0.9 if dk else 1.1, 0.96, 0.3), Color("8a2b22"), Vector3.ZERO, 8)
 	for i in DOCS.size():
 		var d := Props.box(a, Vector3(0.55, 0.06, 0.4), TABLE + Vector3(-0.5, 0.94 + i * 0.07, -0.1), SHELF_COLORS[DOCS[i]].lightened(0.25))
 		_pile.append(d)
@@ -183,16 +243,27 @@ func _build_archive() -> void:
 	else:
 		Props.box(a, Vector3(0.02, 1.3, 0.9), FORM_AT + Vector3(0.05, 0, 0), Color("efe6cf"))
 	# Mumlar ve pencere ışığı
-	for p in [TABLE + Vector3(-1.3, 1.0, 0.5), TABLE + Vector3(1.3, 1.0, -0.5), Vector3(-6.5, 2.2, 4.0), Vector3(6.5, 2.2, 4.0)]:
-		Props.cyl(a, 0.04, 0.2, p, Color("f4f1ea"), Vector3.ZERO, 6)
-		var fl := Props.ball(a, 0.04, p + Vector3(0, 0.14, 0), Color("ffd070"), Vector3(1, 1.6, 1), 6, 3.0)
-		fl.material_override = Props.mat(Color("ffd070"), 3.0, false, "", false)
+	var mumlar := [TABLE + Vector3(-1.3, 1.0, 0.5), TABLE + Vector3(1.3, 1.0, -0.5), Vector3(-6.5, 2.2, 4.0), Vector3(6.5, 2.2, 4.0)]
+	if dk:
+		# G26b: masa mumları tezgâhın üstünde; ayaklı şamdan gerçek boyda (1,5 m; mum ucu ve ışık 1,5 m'de), kitap
+		# yığınından uzak
+		mumlar = [TABLE + Vector3(-1.0, 0.92, 0.25), TABLE + Vector3(1.0, 0.92, -0.25), Vector3(-6.0, 1.5, 5.0), Vector3(6.0, 1.5, 4.2)]
+	for p in mumlar:
+		# G26: duvar mumları (havada duruyordu) yerde ayaklı şamdan modeli; mum ucu aynı yükseklikte, ışık aynı
+		var smd: Node3D = null
+		if p.y > 1.2:
+			smd = GModel.koy(a, "arsiv_samdan", Vector3(p.x, 0, p.z), 0.0, {"uyum": "boy", "boy": p.y, "kat": "metal"})
+		if smd == null:
+			Props.cyl(a, 0.04, 0.2, p, Color("f4f1ea"), Vector3.ZERO, 6)
+			var fl := Props.ball(a, 0.04, p + Vector3(0, 0.14, 0), Color("ffd070"), Vector3(1, 1.6, 1), 6, 3.0)
+			fl.material_override = Props.mat(Color("ffd070"), 3.0, false, "", false)
 		var l := OmniLight3D.new()
 		l.position = p + Vector3(0, 0.3, 0)
 		l.light_color = Color("ffc070")
 		l.light_energy = 1.0
 		l.omni_range = 6.0
 		a.add_child(l)
+	_arsiv_esya(a)
 	var shaft := SpotLight3D.new()
 	shaft.position = Vector3(0, 6.6, -2)
 	shaft.rotation_degrees = Vector3(-90, 0, 0)
@@ -201,6 +272,44 @@ func _build_archive() -> void:
 	shaft.light_energy = 2.0
 	shaft.light_color = Color("fff0d8")
 	a.add_child(shaft)
+
+
+## G26b: oda dokulu mu (paket dokuları ve raf modeli var; bayrak açık)
+func _dokulu() -> bool:
+	return GModel.acik() and MekanDoku.var_mi("arsiv_duvar") and MekanDoku.var_mi("arsiv_zemin") and GModel.var_mi("rulo_rafi2") and GModel.var_mi("ordugah_tezgah")
+
+
+## G26: arşivin eşyası (G-model; bayrak kapalıysa yok). Oyuncu yolları (masa, üç renkli raf, tavuk) açık kalır: eşya duvar
+## diplerinde ve köşelerde; çarpışma görünmez kutular. Tavan kandili kirişe asılı (üst halkası kirişin altında).
+func _arsiv_esya(a: Node3D) -> void:
+	var liste := [
+		# [model, konum, yaw, hedef, çarpışma kutusu (boş: yok)]
+		# G26b: tavan kandili ≤ 0,8 m, alt ucu 2,8 m; kirişe zincirle (aşağıda)
+		["arsiv_tavan_kandili", Vector3(2.0, 2.8, -2.0), 0.0, {"uyum": "boy", "boy": 0.8, "kat": "metal", "gomme": 0.0}, Vector3.ZERO],
+		["arsiv_tavan_kandili", Vector3(-2.0, 2.8, 4.0), 30.0, {"uyum": "boy", "boy": 0.8, "kat": "metal", "gomme": 0.0}, Vector3.ZERO],
+		["arsiv_ikona", Vector3(-3.4, 1.45, -12.68), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.5, "kat": "ahsap"}, Vector3.ZERO],
+		["arsiv_ikona", Vector3(3.4, 1.45, -12.68), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.5, "kat": "ahsap"}, Vector3.ZERO],
+		["arsiv_kursu", Vector3(-3.0, 0, 6.6), 0.0, {"on": "+x", "uyum": "boy", "boy": 1.25, "kat": "ahsap"}, Vector3(0.7, 1.25, 0.7)],
+		["arsiv_yazi_masasi", Vector3(4.2, 0, 7.6), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.2, "kat": "ahsap"}, Vector3(1.1, 1.0, 0.9)],
+		["arsiv_muhur_presi", Vector3(-6.6, 0, -12.1), 180.0, {"on": "+x", "uyum": "boy", "boy": 1.7, "kat": "ahsap"}, Vector3(1.0, 1.7, 0.8)],
+		["arsiv_belge_sandigi", Vector3(6.9, 0, -12.2), 180.0, {"on": "+x", "uyum": "boy", "boy": 0.85, "kat": "ahsap"}, Vector3(1.0, 0.7, 0.8)],
+		["arsiv_kodeks_yigini", Vector3(-7.2, 0, 2.6), 0.0, {"uyum": "boy", "boy": 0.8, "kat": "ahsap"}, Vector3(0.7, 0.8, 0.7)],
+		["arsiv_tomar_sepeti", Vector3(7.25, 0, 5.6), 0.0, {"uyum": "boy", "boy": 0.75, "kat": "ahsap"}, Vector3(0.7, 0.75, 0.7)],
+		["arsiv_tomar_sepeti", Vector3(-7.2, 0, -6.5), 70.0, {"uyum": "boy", "boy": 0.7, "kat": "ahsap"}, Vector3(0.7, 0.7, 0.7)],
+		["arsiv_harita_masasi", Vector3(6.3, 0, 1.6), 0.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"}, Vector3(1.1, 0.9, 2.2)],
+	]
+	for e: Array in liste:
+		var h := GModel.koy(a, String(e[0]), e[1], float(e[2]), e[3])
+		if h != null and String(e[0]) == "arsiv_tavan_kandili":
+			# zincir (r 0,02) kandilin tepesinden kirişin altına (6,5 m)
+			var ky: float = (e[1] as Vector3).y + 0.8
+			Props.cyl(a, 0.02, 6.5 - ky, Vector3((e[1] as Vector3).x, (ky + 6.5) * 0.5, (e[1] as Vector3).z), Color("3a3a3a"), Vector3.ZERO, 4)
+		if h == null or (e[4] as Vector3) == Vector3.ZERO:
+			continue
+		var bx: Vector3 = e[4]
+		var b := Props.solid(a, bx, (e[1] as Vector3) + Vector3(0, bx.y * 0.5, 0), Color.WHITE, Vector3(0, float(e[2]), 0))
+		b.get_child(0).visible = false
+		b.set_meta("no_climb", true)
 
 
 # ================================================================ ana akış

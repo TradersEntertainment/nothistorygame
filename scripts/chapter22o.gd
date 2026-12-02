@@ -955,6 +955,11 @@ func _take(kind: String) -> void:
 		Props.cyl(_carry, 0.18, 0.3, Vector3(0, 0, 0), Color("6a4a2c"), Vector3.ZERO, 8, 0.2)
 		Props.cyl(_carry, 0.17, 0.02, Vector3(0, 0.14, 0), Color("3a5a78"), Vector3.ZERO, 8)
 	Props.strip_outlines(_carry)
+	# G28: yeni modeller açıkken taşınan sepet ve kova Tripo modeli (aynı yerde, aynı boyda)
+	if kind == "basket":
+		EsyaModel.degistir(_carry, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "golge": false})
+	elif kind != "hide":
+		EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})
 	player.free_hold = _carry.position + Vector3(-0.14, 0.14, 0.06)    # sol el yükü tutar
 	player.speed_mult = _carry_mult
 	Carry.attach(player, _carry, {"weight": 0.75, "balance": kind == "bucket"})

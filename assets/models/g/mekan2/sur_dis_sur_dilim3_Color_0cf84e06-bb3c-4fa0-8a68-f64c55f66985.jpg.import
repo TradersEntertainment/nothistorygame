@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dovml7lwhkjr0"
+path="res://.godot/imported/sur_dis_sur_dilim3_Color_0cf84e06-bb3c-4fa0-8a68-f64c55f66985.jpg-d315e022f376066d7db8500a3bc82f50.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "c8015705ea11f22cb1d7ccbce21e3eb5"
+}
+
+[deps]
+
+source_file="res://assets/models/g/mekan2/sur_dis_sur_dilim3_Color_0cf84e06-bb3c-4fa0-8a68-f64c55f66985.jpg"
+dest_files=["res://.godot/imported/sur_dis_sur_dilim3_Color_0cf84e06-bb3c-4fa0-8a68-f64c55f66985.jpg-d315e022f376066d7db8500a3bc82f50.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

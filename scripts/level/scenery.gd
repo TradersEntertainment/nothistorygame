@@ -228,12 +228,85 @@ static func house_mesh() -> ArrayMesh:
 
 # ---------------------------------------------------------------- sahne parçaları
 
+## G26: ordugâh çadırlarının G-model karşılıkları (sıra: yuvarlak, sivri, sırtlı, paşa köşkü). [model, ön yüz, hedef ayak
+## (birim örnek ölçeğinde x, z m), boy üst sınırı (m), tipik örnek ölçeği]. Ölçüm: docs/_kanit_mekan26/olcum.md.
+## G26b (DÜZELTME 8): sırık demetli `cadir_can` yerine asker çadırı `asker_cadiri2` (gerçek ölçü 4 m; tipik örnek ölçeği
+## 4 / 2,16 = 1,85, çeşit çarpanı [0,85; 1,15]).
+const CAMP_MODEL := [
+	["asker_cadiri2", "+x", Vector2(2.16, 2.16), 4.0, 1.85],
+	["cadir_koni", "-z", Vector2(1.9, 1.9), 4.2, 2.25],
+	["cadir_subay", "-z", Vector2(1.8, 2.8), 3.0, 2.25],
+	["ordugah_cadir_buyuk", "+x", Vector2(6.4, 4.2), 5.6, 1.0],
+]
+
+## G26: çoğaltılmış eski çadırın yerine model (çarpışma ve WorldWalk örnekleri eski çoklu ağdan: o ağ yerinde kalır, yalnız
+## çizilmez). Model yalnız oynanan alanlara (avoid dikdörtgenleri) YAKIN_M içindeki çadırlarda; uzaktakiler bugünkü ağla
+## (KARAR 9: uzak katman bugünkü siluet; kuşatma ovasının binlerce çadırı modelle 9 M üçgen ekliyordu). Model ağı tipik
+## ölçekte pişer (dış hat o ölçeğe göre), örnek dönüşümü o ölçeğe bölünür.
+const YAKIN_M := 140.0
+
+static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, xforms: Array, cols: Array, avoid: Array, mesh: Mesh) -> void:
+	if eski == null or xforms.is_empty() or not GModel.acik() or not GModel.var_mi(String(spec[0])):
+		return
+	var s0: float = spec[4]
+	var hedef := {"ayak": (spec[2] as Vector2) * s0, "boy": float(spec[3]) * s0, "on": String(spec[1]), "kat": "kumas"}
+	var gercek := GModel.gercek_var(String(spec[0]))
+	if gercek:
+		hedef = GModel.gercek_hedef(String(spec[0]), {"on": String(spec[1]), "kat": "kumas"})
+	var xs: Array = []
+	var uzak: Array = []
+	var uzak_c: Array = []
+	for i in xforms.size():
+		var xf: Transform3D = xforms[i]
+		if not _yakin(xf.origin, avoid):
+			uzak.append(xf)
+			if not cols.is_empty():
+				uzak_c.append(cols[i])
+			continue
+		var sc := xf.basis.get_scale()
+		var u := (sc.x + sc.z) * 0.5 / s0
+		# G26b (G26 denetimi "meydan: diz boyu minyatür çadır"): örnek ölçeği 1,5–3 → tipik ölçeğe göre 0,67…1,33; küçük uçta
+		# koni ve subay çadırı da diz boyuna iniyordu. Her türde çeşit çarpanı [0,85; 1,15] (yerleşim ve rng aynı)
+		u = clampf(u, 0.85, 1.15)
+		xs.append(Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI).scaled(Vector3(u, u * clampf(sc.y / maxf(sc.x, 1e-3), 0.9, 1.1), u)), xf.origin + Vector3(0, 0.1, 0)))
+	if xs.is_empty():
+		return
+	# G26b (DÜZELTME 9): aynı türden yan yana çok çadır → iki bez tonu (dönüş zaten rastgele)
+	var xs_a: Array = []
+	var xs_b: Array = []
+	for i in xs.size():
+		(xs_a if i % 2 == 0 else xs_b).append(xs[i])
+	var out := GModel.coklu(parent, String(spec[0]), hedef, xs_a, false)
+	if out.is_empty():
+		return
+	var hb := hedef.duplicate()
+	hb["ton"] = Color(0.9, 0.86, 0.78)
+	GModel.coklu(parent, String(spec[0]), hb, xs_b, false)
+	eski.multimesh.visible_instance_count = 0
+	if not uzak.is_empty():
+		# uzaktakiler bugünkü ağla, çarpışmasız ve WorldWalk dışı (çarpışma/örnek kaydı yukarıdaki eski ağda)
+		var umi := scatter(parent, mesh, uzak, uzak_c, eski.material_override if cols.is_empty() else null)
+		umi.set_meta("no_walk", true)
+		umi.remove_meta("xforms")
+
+
+static func _yakin(p: Vector3, avoid: Array) -> bool:
+	for r: Rect2 in avoid:
+		var q := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.z, r.position.y, r.end.y))
+		if q.distance_to(Vector2(p.x, p.z)) < YAKIN_M:
+			return true
+	return false
+
+
 ## Ordugâh: halka biçiminde yüzlerce çadır, köşkler, ağaçlar, uzak askerler, atlar ve duman sütunları.
 ## avoid: Rect2 listesi (x, z) — oynanan alan ve yollar boş kalır.
 ## solid false: çarpışmasız (uzak dolgu; yürünmeyen yerler: yüklemeyi yavaşlatmaz)
 static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: int, avoid: Array, height: Callable, seed := 1453, night := false, solid := true) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	# G26b: eski dünyanın (SiegeField) ordugâhında bölümün düz alanı (SiegeField.flat_rects = keep, dünya ekseni; ordugâh
+	# SiegeField'ın alt düğümünde aynı eksende) çadırsız kalır
+	var gizle: Array = SiegeField.flat_rects if parent.get_parent() is SiegeField else []
 	# Bitki boyası tonları (kök boya, çivit, cehri): soluk, organik; düz plastik renk yok
 	var bands := [Color("7a3a2e"), Color("3e4c68"), Color("56603e"), Color("9a7442")]
 	var groups: Array = [[], [], [], []]
@@ -250,9 +323,15 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		p.y = height.call(p.x, p.z) - 0.1
 		var s := rng.randf_range(1.5, 3.0)
 		var g := rng.randi() % 4
-		groups[g].append(_t(p, Vector3(0, rng.randf() * TAU, 0), Vector3(s, s * rng.randf_range(0.9, 1.1), s)))
-		gcols[g].append([Color("d4c8aa"), Color("cbbd9c"), Color("bcad8c"), Color("ddd1b6"), Color("a8987a")][rng.randi() % 5])
+		var xf := _t(p, Vector3(0, rng.randf() * TAU, 0), Vector3(s, s * rng.randf_range(0.9, 1.1), s))
+		var col: Color = [Color("d4c8aa"), Color("cbbd9c"), Color("bcad8c"), Color("ddd1b6"), Color("a8987a")][rng.randi() % 5]
 		placed += 1
+		# G26b: bölümün düz alanına düşen çadır kurulmaz: zeminin altında kalıp yalnız tepesi görünüyordu (CampDay pazarında
+		# "diz boyu minyatür çadır", G26 denetimi). Rastgele sayılar çekildikten sonra: rng ve öteki çadırlar aynı
+		if _blocked(p, gizle):
+			continue
+		groups[g].append(xf)
+		gcols[g].append(col)
 	for g in 4:
 		if groups[g].is_empty():
 			continue
@@ -266,7 +345,8 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var meshes := [tent_mesh(bands[g]), tall_tent_mesh(bands[g]), ridge_tent_mesh(bands[g])]
 		for k in 3:
 			if not by_kind[k][0].is_empty():
-				scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				var smi := scatter(parent, meshes[k], by_kind[k][0], by_kind[k][1], null, 0.97 if solid else 0.0, solid)
+				_camp_model(parent, smi, CAMP_MODEL[k], by_kind[k][0], by_kind[k][1], avoid, meshes[k])
 	# Paşa köşkleri
 	var pav: Array = []
 	for i in 8:
@@ -277,7 +357,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		p.y = height.call(p.x, p.z) - 0.1
 		pav.append(_t(p, Vector3(0, a, 0)))
 	if not pav.is_empty():
-		scatter(parent, pavilion_mesh(), pav, [], null, 0.85)
+		var pmesh := pavilion_mesh()
+		var pmi := scatter(parent, pmesh, pav, [], null, 0.85)
+		_camp_model(parent, pmi, CAMP_MODEL[3], pav, [], avoid, pmesh)
 	# Sancak direkleri ve tuğlar
 	for i in 18:
 		var a := rng.randf() * TAU
@@ -286,6 +368,14 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		if _blocked(p, avoid):
 			continue
 		p.y = height.call(p.x, p.z)
+		# G26: sancak ve tuğ G-modeli (dönüşümlü; çarpışmasız, bugünkü gibi)
+		# G26b: `sancak2` (kırmızı / yeşil) ve `tug2`, gerçek ölçüde; sıra kırmızı, tuğ, yeşil (yan yana iki özdeş yok)
+		var smod := "sancak2" if i % 3 != 1 else "tug2"
+		var shd := GModel.gercek_hedef(smod, {"kat": "kumas", "golge": false})
+		if i % 3 == 2:
+			shd["kirmizi"] = Color("2f6a3a")
+		if GModel.koy(parent, smod, p, float(i) * 47.0, shd) != null:
+			continue
 		Props.cyl(parent, 0.07, 7.0, p + Vector3(0, 3.5, 0), Color("5a4028"), Vector3.ZERO, 5)
 		Props.box(parent, Vector3(0.03, 1.2, 1.8), p + Vector3(0, 6.2, 0.9), [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
 	# Uzak askerler ve ordugâh halkı (duran, küçük kümeler hâlinde)
@@ -612,6 +702,10 @@ static func ground_detail(parent: Node3D, area: Rect2, count: int, height: Calla
 			ri.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+## G26b: `saman_yigini2` dokusu oyunun ışığında kirli beyaz (çakıl yığını gibi) okunuyordu: kuru ot sarısına çekilir
+const SAMAN_TON := Color(1.0, 0.86, 0.6)
+
+
 ## Ordugâh eşyası: ot yığınları, sandıklar, el arabaları, çuval yığınları (çarpışmasız dekor).
 ## Ot, 15. yüzyılda balya değil yığındır: ortasında sırık, üstü sivri, dibi yayvan (kır yığını).
 static func camp_clutter(parent: Node3D, spots: Array, seed := 5) -> void:
@@ -651,9 +745,28 @@ static func camp_clutter(parent: Node3D, spots: Array, seed := 5) -> void:
 	for p in spots:
 		var k := rng.randi() % 5
 		(sets[k][1] as Array).append(_t(p, Vector3(0, rng.randf() * TAU, 0)))
-	for st in sets:
-		if not (st[1] as Array).is_empty():
-			scatter(parent, st[0], st[1], [], null, st[2], st[3])
+	# G26b (G26 denetimi "ordugâh: kutu araba, sarı koni ot yığını, kutu sandık"): G-modeller gerçek ölçüde (`saman_yigini2`,
+	# `sandik`, `kagni2` ×0,85, `kazan`); ilkel ağın çarpışması ve yürüyüş kaydı yerinde, görünüşü kapanır (eski ağ yedek)
+	var gm := [["saman_yigini2", GModel.gercek_hedef("saman_yigini2", {"carpan": 1.15, "ton": SAMAN_TON}), Vector3.ZERO, "bitki"],
+		["sandik", {"uyum": "ayak", "ayak": Vector2(0.8, 0.8), "boy": 0.75, "doygunluk": 0.3, "ton": Color(0.85, 0.75, 0.62)}, Vector3.ZERO, "ahsap"],
+		["kagni2", GModel.gercek_hedef("kagni2", {"carpan": 0.85}), Vector3(0, 0, 0.75), "ahsap"],
+		["sandik", {"uyum": "ayak", "ayak": Vector2(1.1, 0.7), "boy": 0.65, "doygunluk": 0.3, "ton": Color(0.85, 0.75, 0.62)}, Vector3.ZERO, "ahsap"],
+		["kazan", {"uyum": "ayak", "ayak": Vector2(1.4, 1.4), "boy": 1.0}, Vector3.ZERO, "metal"]]
+	for i in sets.size():
+		var st: Array = sets[i]
+		if (st[1] as Array).is_empty():
+			continue
+		var g: Array = gm[i]
+		var gx: Array = []
+		for xf: Transform3D in st[1]:
+			gx.append(xf * Transform3D(Basis.IDENTITY, g[2]))
+		var gh: Dictionary = (g[1] as Dictionary).duplicate()
+		gh["kat"] = g[3]
+		var var_gm := not GModel.coklu(parent, String(g[0]), gh, gx, false).is_empty()
+		# ot yığını alçak (0,55 m) ve dar: çarpışma kutusu ona göre daralır
+		var mi := scatter(parent, st[0], st[1], [], null, 0.6 if var_gm and i == 0 else st[2], st[3])
+		if var_gm:
+			mi.multimesh.visible_instance_count = 0
 
 
 ## Gündüz dumanlarını geceye uygun koyu tona çevirir (CampDay.make_night).

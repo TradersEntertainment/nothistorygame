@@ -14,6 +14,9 @@ extends RefCounted
 ##   - Model düğümü `gmodel` metası taşır: IstSehir pişirmesi (World1453.bake: doku ortalama renge iner) ona girmez;
 ##     GorselDil modeli de kurala çeker (tek görsel dil; gece ay ışığı tabanı onun); GMODEL_BIRLIK=0 ile ağlar `birlik_yok`
 ##     metası taşır (karşılaştırma). Karar ve kareler: docs/_kanit_gmodel24/rapor.md.
+##   - G26: hedef["kabuk"] = true → lod 0 görünüşü (dış hat + gölge) ama çarpışmasız ve `no_walk` (görsel kabuk; çarpışma
+##     kaynağın kutularında). hedef["kat"] → kökte `gmodel_kat` metası (GorselDil kategorisi; ad sezgisi yalnız yedek).
+##     koy(): bayrak + var_mi denetimli yerleştirme; coklu(): MultiMesh (birim ölçekte pişmiş ağ, örnek başına dönüşüm).
 ##   - Gece (yalnız GMODEL_BIRLIK=0): GorselDil'in ay ışığı tabanının karşılığı (albedo × soğuk ay rengi × GECE_TABAN).
 ## Bayrak: GMODEL=0 ortam değişkeni ya da `--gmodel=0` → kapalı (bugünkü görünüş).
 
@@ -78,12 +81,38 @@ static func yol(ad: String) -> String:
 	return String(k.get("dosya", ""))
 
 
-## Model pakette var, onaylı ve dosyası yüklenebilir mi
+## Model pakette var, onaylı ve dosyası yüklenebilir mi. G26b: kullanım koşullu onaylar ("… yakın plan kullanma",
+## "… uzakta kullan"; sahibinin SON DURUM notu) da onaydır, koşulu çağıran uygular; "zayif" ve "şüpheli" değildir.
 static func var_mi(ad: String) -> bool:
 	var k: Dictionary = katalog().get(ad, {})
-	if k.is_empty() or String(k.get("durum", "")) != "onayli":
+	var d := String(k.get("durum", ""))
+	if k.is_empty() or not (d == "onayli" or (d.contains("kullan") and not d.begins_with("şüpheli") and d != "zayif")):
 		return false
 	return ResourceLoader.exists(String(k.get("dosya", "")))
+
+
+## G26 (KARAR 14, yükleme bütçesi): sahnenin kullanacağı modellerin GLB'leri iş parçacıklarında önden yüklenir (dört çekirdek
+## paralel; ana iş parçacığı kurucuyu sürdürür). Props.model aynı yolu `load` ile istediğinde süren yüklemeyi bekler (model
+## başına ~45 ms'lik ilk yükleme sıralı yerine paralel). Bayrak kapalıysa ya da şablon zaten varsa bir şey yapmaz.
+static var _istek := {}
+
+static func on_yukle(adlar: Array) -> void:
+	if not acik():
+		return
+	for ad: String in adlar:
+		if _sablon.has(ad) or _istek.has(ad) or not var_mi(ad):
+			continue
+		var p := yol(ad)
+		if ResourceLoader.load_threaded_request(p, "", true) == OK:
+			_istek[ad] = p
+
+
+## Önden istenen modellerin hepsi yüklendi mi (akışlı kurucular: Zemin.Ortu)
+static func hazir_mi(adlar: Array) -> bool:
+	for ad: String in adlar:
+		if _istek.has(ad) and ResourceLoader.load_threaded_get_status(String(_istek[ad])) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+	return true
 
 
 ## Şablon: Props.model'in dönüştürdüğü ağlar ve malzemeler (bir kez)
@@ -95,6 +124,10 @@ static func _sablon_of(ad: String) -> Array:
 	if p == "" or not p.begins_with("res://assets/models/") or not p.ends_with(".glb"):
 		return []
 	LoadingScreen.nabiz("gmodel_" + ad)
+	var _tut: Resource = null
+	if _istek.has(ad):
+		_tut = ResourceLoader.load_threaded_get(String(_istek[ad]))      # önden istenen yükleme (Props.model'in load'u önbellekten alır)
+		_istek.erase(ad)
 	var tmp := Node3D.new()
 	var inst := Props.model(tmp, p.trim_prefix("res://assets/models/").trim_suffix(".glb"), Vector3.ZERO)
 	LoadingScreen.nabiz("gmodel_" + ad)
@@ -118,12 +151,16 @@ static func _sablon_of(ad: String) -> Array:
 		for si in mi.mesh.get_surface_count():
 			mats.append(mi.get_active_material(si))
 		var temiz := _kopuk_temizle(ad, mi.mesh)
+		if temiz == null:
+			continue
 		out.append({"mesh": temiz, "xf": xf, "mats": mats})
 		var b := xf * temiz.get_aabb()
 		ab = b if ilk else ab.merge(b)
 		ilk = false
 		for si in temiz.get_surface_count():
 			var arr := temiz.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			for v: Vector3 in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				pts.append(xf * v)
 	tmp.free()
@@ -156,6 +193,10 @@ static func _kopuk_temizle(ad: String, mesh: Mesh) -> Mesh:
 	var toplam := 0
 	for si in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(si)
+		# G26b: yüzey dizisi boş olabilir (yük altında bölüm kapanırken yarım yüklenmiş kaynak; tam koşuda Bölüm 15 sonu):
+		# temizlik yapılmaz, ağ olduğu gibi döner
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			return mesh
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ia = arr[Mesh.ARRAY_INDEX]
 		var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
@@ -264,6 +305,38 @@ static func donusum(ad: String, hedef: Dictionary) -> Transform3D:
 	return Transform3D(bs, o)
 
 
+## G26b (DÜZELTME 4): katalogdaki gerçek ölçüye göre hedef. Ölçek = gerçek[ref] (m) / model kutusunun o ekseni
+## (ref "boy": y; "uzun": yatayın uzunu; "kisa": yatayın kısası). Gerçek ölçüsü olmayan modelde olcek 1 (çağıran
+## oyun ölçüsünü `ek` ile verir). `ek` hedefin öteki alanları (on, yaw, ofs, kat, ton…); ek["carpan"] ölçeği çarpar
+## (yalnız ölçek istisna tablosundaki ±%15 çeşit için).
+static func gercek_hedef(ad: String, ek := {}) -> Dictionary:
+	var h := {"uyum": "olcek", "olcek": 1.0}
+	var k: Dictionary = katalog().get(ad, {})
+	var g = k.get("gercek")
+	if g is Dictionary and not (g as Dictionary).is_empty():
+		var ref := String(k.get("ref", "boy"))
+		if ref == "" or not (g as Dictionary).has(ref):
+			ref = "boy" if (g as Dictionary).has("boy") else String((g as Dictionary).keys()[0])
+		var ab := kutu(ad)
+		var sz := ab.size.y
+		if ref == "uzun":
+			sz = maxf(ab.size.x, ab.size.z)
+		elif ref == "kisa":
+			sz = minf(ab.size.x, ab.size.z)
+		h["olcek"] = float(g[ref]) / maxf(sz, 1e-4)
+	for key in ek:
+		h[key] = ek[key]
+	h["uyum"] = "olcek"
+	h["olcek"] = float(h["olcek"]) * float(ek.get("carpan", 1.0))
+	return h
+
+
+## Gerçek ölçü kaydı var mı (katalog `gercek`)
+static func gercek_var(ad: String) -> bool:
+	var g = (katalog().get(ad, {}) as Dictionary).get("gercek")
+	return g is Dictionary and not (g as Dictionary).is_empty()
+
+
 static func olcek_of(xf: Transform3D) -> float:
 	return xf.basis.get_scale().x
 
@@ -280,6 +353,12 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 	root.name = "GModel_" + ad
 	root.set_meta("gmodel", ad)
 	root.set_meta("no_bake", true)
+	var kabuk := bool(hedef.get("kabuk", false))
+	if hedef.has("kat"):
+		root.set_meta("gmodel_kat", String(hedef["kat"]))
+	if hedef.has("esne"):
+		# G26: yalnız host x ekseninde esneme (sur dilimi; KARAR 2: ±%15). Dış hat kalınlığı ihmal edilir kadar değişir.
+		xf = Transform3D(Basis.from_scale(Vector3(float(hedef["esne"]), 1.0, 1.0)) * xf.basis, xf.origin * Vector3(float(hedef["esne"]), 1.0, 1.0))
 	root.transform = xf
 	host.add_child(root)
 	var sk := "%.3f" % s
@@ -292,12 +371,17 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 		if lod > 0:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)
+		elif kabuk:
+			# G26 kabuk: dış hatlı + gölgeli, çarpışmasız; WorldWalk katılaştırmaz (çarpışma kaynaktaki kutularda)
+			mi.set_meta("no_walk", true)
+			if not bool(hedef.get("golge", true)):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var mats: Array = e["mats"]
 		for si in mats.size():
 			var m: Material = mats[si]
-			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si))
+			mi.set_surface_override_material(si, _mat_of(ad, m, sk, s, lod, si, hedef))
 		root.add_child(mi)
-	if lod == 0:
+	if lod == 0 and not kabuk:
 		var body := StaticBody3D.new()
 		body.name = "GModelCarp"
 		body.collision_layer = 1
@@ -312,13 +396,25 @@ static func kur(host: Node3D, ad: String, hedef: Dictionary, lod := 0) -> Node3D
 
 
 ## Malzeme: dış hat ölçekle düzeltilir (lod 0), uzak katmanlarda dış hat yok; gece ay ışığı tabanı
-static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si: int) -> Material:
+static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si: int, hedef := {}) -> Material:
 	if not (m is BaseMaterial3D):
 		return m
-	var key := "%s|%s|%d|%s|%d|%d" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id()]
+	var ton: Color = hedef.get("ton", Color.WHITE)
+	var kirmizi: Color = hedef.get("kirmizi", Color.WHITE)
+	# doygunluk: hedefteki (yerleşime özel; ör. Küçük Ayasofya'nın soldurulması) yoksa katalogdaki
+	var dy := float(hedef.get("doygunluk", (katalog().get(ad, {}) as Dictionary).get("doygunluk", 1.0)))
+	var key := "%s|%s|%d|%s|%d|%d|%s|%s|%.2f" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html(), kirmizi.to_html(), dy]
 	if _mat.has(key):
 		return _mat[key]
 	var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+	# G26b (DÜZELTME 9/23): ton (albedo çarpanı; çadır/sancak çeşidi) ve katalog `doygunluk` (dokunun HSV doygunluğu
+	# bir kez düşürülür, dosya değişmez; aşırı turuncu/pembe modeller)
+	if ton != Color.WHITE:
+		d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
+	if dy < 0.999 and d.albedo_texture != null:
+		d.albedo_texture = _soluk_doku(d.albedo_texture, dy)
+	if kirmizi != Color.WHITE and d.albedo_texture != null:
+		d.albedo_texture = _boya_doku(d.albedo_texture, kirmizi)
 	if lod > 0:
 		d.next_pass = null
 	elif d.next_pass != null and d.next_pass is BaseMaterial3D:
@@ -336,6 +432,63 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 			d.emission = Color(AY_RENGI.r * d.albedo_color.r, AY_RENGI.g * d.albedo_color.g, AY_RENGI.b * d.albedo_color.b) * GECE_TABAN
 	_mat[key] = d
 	return d
+
+
+## Doygunluğu düşürülmüş doku (önbellekli; mip'li ImageTexture). Doku dosyası değişmez.
+static var _soluk := {}
+
+static func _soluk_doku(t: Texture2D, dy: float) -> Texture2D:
+	var key := "%d|%.2f" % [t.get_instance_id(), dy]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	img.adjust_bcs(1.0, 1.0, dy)          # motorun kendi doygunluk ayarı (C++; piksel döngüsü yok)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
+
+
+## G26b (DÜZELTME 9): kırmızı bezin rengi değişir (yeşil sancak). Dokunun kırmızı baskın pikselleri (r > 1,35·g ve
+## r > 1,35·b) hedef renge, parlaklığı korunarak boyanır; öteki pikseller (direk, alem) aynı. 512 px'e indirilir (bir kez,
+## önbellekli; ~0,26 M piksel). Doku dosyası değişmez.
+static func _boya_doku(t: Texture2D, hedef_renk: Color) -> Texture2D:
+	var key := "boya|%d|%s" % [t.get_instance_id(), hedef_renk.to_html()]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGB8)
+	if img.get_width() > 512:
+		img.resize(512, 512 * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
+	var d := img.get_data()
+	var hl := maxf(hedef_renk.r, maxf(hedef_renk.g, hedef_renk.b))
+	for i in range(0, d.size(), 3):
+		var r := d[i]
+		if r > d[i + 1] * 1.35 and r > d[i + 2] * 1.35 and r > 40:
+			var k := r / 255.0 / maxf(hl, 0.05)
+			d[i] = clampi(int(hedef_renk.r * k * 255.0), 0, 255)
+			d[i + 1] = clampi(int(hedef_renk.g * k * 255.0), 0, 255)
+			d[i + 2] = clampi(int(hedef_renk.b * k * 255.0), 0, 255)
+	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
 
 
 ## Çarpışma: model noktaları (dönüşüm gömülü) yatayda 2×2 bölünür, her çeyreğin dışbükey kabuğu (iç avlu/geçit
@@ -412,6 +565,8 @@ static func konma(ad: String, hedef: Dictionary) -> Vector3:
 		var mesh: Mesh = e["mesh"]
 		for si in mesh.get_surface_count():
 			var arr := mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ia = arr[Mesh.ARRAY_INDEX]
 			var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
@@ -479,6 +634,8 @@ static func yuzey_y(ad: String, hedef: Dictionary, x: float, z: float, y0: float
 		var mesh: Mesh = e["mesh"]
 		for si in mesh.get_surface_count():
 			var arr := mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ia = arr[Mesh.ARRAY_INDEX]
 			var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
@@ -491,6 +648,150 @@ static func yuzey_y(ad: String, hedef: Dictionary, x: float, z: float, y0: float
 				if h != null and (h as Vector3).y > hit_y:
 					hit_y = (h as Vector3).y
 	return hit_y
+
+
+## G26: denetimli yerleştirme. Bayrak kapalıysa ya da model yoksa/zayıfsa null (çağıran bugünkü kurucuya döner).
+## pos/yaw ebeveyn yerelinde; hedef GModel.kur hedefi (varsayılan kabuk: çarpışma çağıranın kutularında).
+static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef: Dictionary, lod := 0) -> Node3D:
+	if not acik() or not var_mi(ad):
+		return null
+	var h := Node3D.new()
+	h.name = "GM_" + ad
+	h.position = pos
+	h.rotation.y = deg_to_rad(yaw_deg)
+	parent.add_child(h)
+	var hd := hedef.duplicate()
+	if not hd.has("kabuk"):
+		hd["kabuk"] = true
+	var m := kur(h, ad, hd, lod)
+	if m == null:
+		h.free()
+		return null
+	if bool(hd.get("gd", false)):
+		birlik(h, bool(hd.get("gece", false)))
+	return h
+
+
+## G26 (KARAR 8): GorselDil kuralı v2 dışı sahnelerde elle (hedef["gd"] = true; otağ, Büro, Edirne, arşiv, lağım, 2026).
+## v2 dünyasının içindeyse GorselDil kendisi uygular (çift geçiş yok). Varsayılan kapalı: v2 dışı DIŞ mekânda (eski ordugâh)
+## kural modeli çevresindeki kurala girmemiş parçalardan koyu bırakıyor (güneş/ortam ayarı v2'nin; kare kanıtı
+## docs/_kanit_mekan26/kare/birlik_*). gece: ay ışığı tabanı (GorselDil.GECE payları).
+static func birlik(n: Node, gece_ := false) -> void:
+	if not _birlik or n == null:
+		return
+	var GD = load("res://scripts/world/ist/gorsel_dil.gd")
+	var a: Node = GD.aktif
+	if a != null and is_instance_valid(a):
+		var k = a.get("kok")
+		if k is Node and (k as Node).is_ancestor_of(n):
+			return
+	var eski: bool = GD.gece_mod
+	GD.gece_mod = gece_
+	GD.uyumla(n)
+	GD.gece_mod = eski
+
+
+## G26 MultiMesh: hedefe göre ölçeklenmiş ağ bir kez pişirilir (dış hat kalınlığı o ölçeğe göre; örnek ölçeği ~1 kalır,
+## kontur bozulmaz), her şablon parçası için bir MultiMeshInstance3D. xforms: ebeveyn yerelinde örnek dönüşümleri
+## (model tabanı örneğin y'sine oturur). Dönen: kurulan düğümler (boş: bayrak kapalı/model yok).
+static var _mm_ag := {}
+
+static func coklu(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, golge := false, dis_hat := true, kat := "", hucre := 64.0) -> Array:
+	var out: Array = []
+	if xforms.is_empty() or not acik() or not var_mi(ad):
+		return out
+	# hücrelere böl: her hücre kendi kutusuyla görüş dışında atlanır ve kendi uzaklığına göre LOD seçer (tek dev MultiMesh
+	# kameranın yanında sayıldığı için binlerce örneğin hepsi tam ayrıntıda çiziliyordu)
+	var gruplar := {}
+	for xf: Transform3D in xforms:
+		var ck := Vector2i(floori(xf.origin.x / hucre), floori(xf.origin.z / hucre)) if hucre > 0.0 else Vector2i.ZERO
+		if not gruplar.has(ck):
+			gruplar[ck] = []
+		(gruplar[ck] as Array).append(xf)
+	var ags := pismis_ag(ad, hedef, dis_hat)
+	for ck: Vector2i in gruplar:
+		out.append_array(_coklu_tek(parent, ad, hedef, gruplar[ck], ags, golge, kat))
+	ornek_n += xforms.size()
+	return out
+
+
+static func _coklu_tek(parent: Node3D, ad: String, hedef: Dictionary, xforms: Array, ags: Array, golge: bool, kat: String) -> Array:
+	var out: Array = []
+	for mesh: Mesh in ags:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = xforms.size()
+		for i in xforms.size():
+			mm.set_instance_transform(i, xforms[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "GModelMM_" + ad
+		mi.multimesh = mm
+		mi.set_meta("gmodel", ad)
+		mi.set_meta("no_bake", true)
+		mi.set_meta("no_walk", true)
+		mi.set_meta("xforms", xforms)
+		if kat != "":
+			mi.set_meta("gmodel_kat", kat)
+		elif hedef.has("kat"):
+			mi.set_meta("gmodel_kat", String(hedef["kat"]))
+		if not _birlik:
+			mi.set_meta("birlik_yok", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+		if bool(hedef.get("gd", false)):
+			birlik(mi, bool(hedef.get("gece", false)))
+		out.append(mi)
+	return out
+
+
+## Hedefe göre dönüşümü köşelere gömülü ağlar (şablon parçası başına bir ArrayMesh; malzemeler ölçeğe göre dış hatlı ya da
+## dış hatsız). Önbellekli. MultiMesh ve akışlı örtü (Zemin.Ortu) kullanır.
+static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
+	istenen[ad] = true
+	var sb := _sablon_of(ad)
+	var out: Array = []
+	if sb.is_empty():
+		return out
+	var xf := donusum(ad, hedef)
+	var s := olcek_of(xf)
+	var sk := "%.3f" % s
+	for ei in sb.size():
+		var e: Dictionary = sb[ei]
+		var key := "%s|%s|%d|%.3f|%s|%s|%s" % [ad, sk, ei, xf.basis.get_euler().y, dis_hat, xf.origin, (hedef.get("ton", Color.WHITE) as Color).to_html() + (hedef.get("kirmizi", Color.WHITE) as Color).to_html() + str(hedef.get("doygunluk", ""))]
+		var mesh: Mesh = _mm_ag.get(key)
+		if mesh == null:
+			var im := ImporterMesh.new()
+			var mxf: Transform3D = xf * (e["xf"] as Transform3D)
+			var src: Mesh = e["mesh"]
+			var mats: Array = e["mats"]
+			var nb := mxf.basis.inverse().transposed()
+			for si in src.get_surface_count():
+				var arr := src.surface_get_arrays(si)
+				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var nv := PackedVector3Array()
+				nv.resize(vs.size())
+				for i in vs.size():
+					nv[i] = mxf * vs[i]
+				arr[Mesh.ARRAY_VERTEX] = nv
+				var ns = arr[Mesh.ARRAY_NORMAL]
+				if ns is PackedVector3Array and (ns as PackedVector3Array).size() == vs.size():
+					var nn := PackedVector3Array()
+					nn.resize(vs.size())
+					for i in vs.size():
+						nn[i] = (nb * (ns as PackedVector3Array)[i]).normalized()
+					arr[Mesh.ARRAY_NORMAL] = nn
+				arr[Mesh.ARRAY_TANGENT] = null
+				var m: Material = mats[si] if si < mats.size() else null
+				im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _mat_of(ad, m, sk, s, 0 if dis_hat else 1, si, hedef) if m != null else null)
+			# ayrıntı düzeyleri (pişirme köşeleri yeniden kurduğu için içe aktarmanın LOD'ları kalmaz: yeniden üret)
+			im.generate_lods(25.0, 60.0, [])
+			mesh = im.get_mesh()
+			_mm_ag[key] = mesh
+		out.append(mesh)
+	return out
 
 
 ## Özet satırı (test: eslenen = yuklenen)

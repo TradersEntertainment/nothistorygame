@@ -103,6 +103,7 @@ func floor_y(x: float, z: float) -> float:
 
 
 func _ready() -> void:
+	GModel.on_yukle(["urban_firin", "urban_kalip", "edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "kis_agaci_1", "kis_agaci_2", "kis_agaci_3"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	_env()
 	_ground()
 	_pit()
@@ -460,18 +461,55 @@ func add_nick(local_z: float) -> void:
 # ---------------------------------------------------------------- fırınlar, oluk, ateş
 
 func _furnaces() -> void:
+	# G26b (DÜZELTME 12): iki özdeş tuğla ocak yerine bir döküm ocağı `urban_firin` (5 × 6 m, bacalı, iki körüklü; ağzı +z,
+	# avluya) ve bir döküm çukuru/kalıbı `urban_kalip` (5 × 5 m iskele), gerçek ölçüde; çarpışma model ayak izinde. Duman
+	# bacanın ucundan; kömür yığınları aynı.
+	if GModel.acik() and GModel.var_mi("urban_firin") and GModel.var_mi("urban_kalip"):
+		var fp := FURNACE + Vector3(-0.5, 0, -1.5)
+		fp.y = ground_y(fp.x, fp.z)
+		var hf := GModel.gercek_hedef("urban_firin", {"on": "+x", "kat": "tas"})
+		GModel.koy(self, "urban_firin", fp, 180.0, hf)
+		var fb := Props.solid(self, Vector3(6.6, 3.0, 3.4), fp + Vector3(0, 1.5, 0), Color.WHITE)
+		fb.get_child(0).visible = false
+		fb.set_meta("no_climb", true)
+		var u: Array = GModel.ust("urban_firin", hf)
+		var tepe: Vector3 = u[1]
+		Scenery.smoke_column(self, fp + Vector3(-tepe.x, tepe.y, -tepe.z))
+		var kp0 := FURNACE + Vector3(7.5, 0, 0)
+		kp0.y = ground_y(kp0.x, kp0.z)
+		GModel.koy(self, "urban_kalip", kp0, 0.0, GModel.gercek_hedef("urban_kalip", {"on": "-z", "kat": "ahsap"}))
+		var kb2 := Props.solid(self, Vector3(4.4, 3.0, 4.6), kp0 + Vector3(0, 1.5, 0), Color.WHITE)
+		kb2.get_child(0).visible = false
+		kb2.set_meta("no_climb", true)
+		_komur()
+		return
 	for k in 2:
 		var p := FURNACE + Vector3(k * 5.0, 0, 0)
 		var f := Props.cyl(self, 1.6, 3.2, p + Vector3(0, 1.6, 0), C_BRICK, Vector3.ZERO, 10, 1.1)
 		Props.set_pattern(f, C_BRICK, "brick")
 		Props.make_solid(f)
-		Props.box(self, Vector3(0.8, 0.9, 0.3), p + Vector3(0, 0.6, 1.5), Color("1a1410"))
-		Scenery.smoke_column(self, p + Vector3(0, 3.4, 0))
+		# G26: tuğla döküm ocağı modeli (ağzı +z, bacalı); çarpışma bugünkü silindir. Duman bacanın ucundan.
+		var oc := GModel.koy(self, "edirne_dokum_ocagi", p, 180.0, {"on": "+x", "ayak": Vector2(3.0, 3.3), "boy": 5.2, "kat": "tas"})
+		f.visible = oc == null
+		if oc == null:
+			Props.box(self, Vector3(0.8, 0.9, 0.3), p + Vector3(0, 0.6, 1.5), Color("1a1410"))
+		Scenery.smoke_column(self, p + Vector3(0, 5.0 if oc != null else 3.4, 0))
 		# Körük
-		Props.make_solid(Props.box(self, Vector3(0.9, 0.3, 1.4), p + Vector3(1.9, 0.4, 0.4), Color("5a3e2a"), Vector3(0, 30, 10)))
+		var kb := Props.box(self, Vector3(0.9, 0.3, 1.4), p + Vector3(1.9, 0.4, 0.4), Color("5a3e2a"), Vector3(0, 30, 10))
+		Props.make_solid(kb)
+		if GModel.koy(self, "edirne_korukler", p + Vector3(2.05, 0, 0.5), -60.0, {"ayak": Vector2(1.5, 0.9), "boy": 1.3, "kat": "ahsap"}) != null:
+			kb.visible = false
+	_komur()
+
+
+func _komur() -> void:
 	# Kömür yığınları
 	for k in 3:
-		Props.make_solid(Props.ball(self, 1.1, FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4), Color("2a2626"), Vector3(1.2, 0.6, 1.0), 7))
+		var kp := FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4)
+		var kt := Props.ball(self, 1.1, kp, Color("2a2626"), Vector3(1.2, 0.6, 1.0), 7)
+		Props.make_solid(kt)
+		if GModel.koy(self, "edirne_komur_yigini", kp, k * 70.0, {"ayak": Vector2(2.3, 2.0), "boy": 0.75, "kat": "tas"}) != null:
+			kt.visible = false
 
 
 func _chute() -> void:
@@ -650,7 +688,25 @@ func _trees() -> void:
 		var t := Node3D.new()
 		add_child(t)
 		t.position = p
-		Props.make_solid(Props.cyl(t, 0.18, h, Vector3(0, h * 0.5, 0), Color("3a2e26"), Vector3.ZERO, 6, 0.1))     # gövde katı
+		var gv := Props.cyl(t, 0.18, h, Vector3(0, h * 0.5, 0), Color("3a2e26"), Vector3.ZERO, 6, 0.1)
+		Props.make_solid(gv)     # gövde katı
+		# G26: karlı çıplak ağaç modeli (Ocak 1453; dallar modelin); rastgele sıra aynı akar (dalların sayıları çekilir)
+		# G26b: üç kış ağacı `kis_agaci_1..3` gerçek boyda (6–8 m, çeşit ±%10); dalları bembeyaz üçüncüsü yalnız uzakta (avludan
+		# ≥ 60 m; katalog notu)
+		var uzak := Vector2(p.x, p.z - 40.0).length() > 60.0
+		var tur := (i * 7 + int(absf(p.x))) % (3 if uzak else 2)
+		var ad := "kis_agaci_%d" % (tur + 1)
+		var am: Node3D = null
+		if GModel.var_mi(ad):
+			am = GModel.koy(t, ad, Vector3.ZERO, rad_to_deg(p.x * 0.37 + p.z * 0.11), GModel.gercek_hedef(ad, {"kat": "bitki", "gomme": 0.1, "carpan": lerpf(0.9, 1.1, (h - 4.0) / 3.5)}))
+		else:
+			am = GModel.koy(t, "edirne_karli_agac", Vector3.ZERO, rad_to_deg(p.x * 0.37 + p.z * 0.11), {"uyum": "boy", "boy": h * 1.05, "kat": "bitki", "gomme": 0.1})
+		if am != null:
+			gv.visible = false
+			for b in 4:
+				rng.randf()
+				rng.randf_range(0.5, 0.9)
+			continue
 		for b in 4:
 			var a := rng.randf() * TAU
 			var by := h * rng.randf_range(0.5, 0.9)

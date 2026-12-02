@@ -270,7 +270,8 @@ func geri_al() -> void:
 			n.remove_meta("gd_dinlen")
 	_dinlenen.clear()
 	for n in _silahlar:
-		Kavrama.model_sok(n)
+		if is_instance_valid(n):      # silahı sahne silmiş olabilir (tipli parametre serbest kalmış nesneyi reddeder)
+			Kavrama.model_sok(n)
 	_silahlar.clear()
 	for k in _gizli.size():
 		var mi = _gizli[k]
@@ -1532,7 +1533,13 @@ func _kol_yeniden(gx0: Transform3D) -> void:
 		var a: Array = z["ik_arg"]
 		if z.has("kv_gx"):
 			z["kv_gx"] = skel.global_transform     # denetim kalkmış iskeletle ölçer (kabza dünyada yerinde)
-		var sonuc := _ik(z, a[0], a[1], inv * (gx0 * (a[2] as Vector3)), a[3], Vector3.INF, a[4])
+		# Model kalkınca kabza omuza göre aşağıda kalır: kolun erimi yeniden (eski uzama ile el kabzaya yetişmiyordu)
+		var hdf: Vector3 = inv * (gx0 * (a[2] as Vector3))
+		var uzat := clampf((hdf - (z["s"] as Vector3)).length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
+		if absf(uzat - float(a[3])) > 1e-4:
+			z["uzat"] = uzat
+			_kol_konum(z, uzat)
+		var sonuc := _ik(z, a[0], a[1], hdf, uzat, Vector3.INF, a[4])
 		var g0: Quaternion = sonuc[0]
 		var g1: Quaternion = sonuc[1]
 		var kem: Array = z["kem"]

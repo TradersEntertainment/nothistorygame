@@ -36,6 +36,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	GModel.on_yukle(["istanbul2026_gri_minibus", "dukkan_rafi_1977"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
 	_build_street()
@@ -127,6 +128,17 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 	van.position = pos
 	van.rotation_degrees.y = rot_y
 	parent.add_child(van)
+	# G26: gri minibüs G-modeli (önü +z; kasanın iki yanında büro yazısı); çarpışma aynı kutu
+	if GModel.koy(van, "istanbul2026_gri_minibus", Vector3(0, 0, 0.4), 180.0, {"on": "+x", "ayak": Vector2(2.0, 5.3), "boy": 2.3, "kat": "metal", "gece": true}) != null:
+		for side in [-1, 1]:
+			# G26b: yazı camın değil kasanın gövde panelinin üstünde (y 0,6–0,9; DÜZELTME 22)
+			var tx2 := Props.label(van, TranslationServer.translate("UI_SIGN8_VAN"), Vector3(side * 1.02, 0.84, -0.2), 40, Color("1d2330"), Vector3(0, 90 * side, 0), 2.2)
+			tx2.double_sided = false
+			var tx3 := Props.label(van, TranslationServer.translate("UI_SIGN8_VAN_SUB"), Vector3(side * 1.02, 0.64, -0.2), 22, Color("3a3f48"), Vector3(0, 90 * side, 0), 1.8)
+			tx3.double_sided = false
+		var colm := Props.solid(van, Vector3(1.9, 2.0, 5.4), Vector3(0, 1.0, 0.4), Color(0, 0, 0, 0))
+		colm.get_child(0).visible = false
+		return van
 	Props.box(van, Vector3(1.9, 1.7, 4.4), Vector3(0, 1.25, 0), Color("8a8f96"))
 	Props.box(van, Vector3(1.9, 0.9, 0.9), Vector3(0, 0.85, 2.6), Color("8a8f96"))
 	Props.box(van, Vector3(1.8, 0.55, 0.05), Vector3(0, 1.75, 2.24), Color("1a2238"), Vector3(-20, 0, 0))
@@ -209,17 +221,23 @@ func _build_shelves() -> void:
 	for i in SHELVES.size():
 		var r: Rect2 = SHELVES[i]
 		var c := Vector3(r.position.x + r.size.x / 2.0, 0, r.position.y + r.size.y / 2.0)
-		Props.solid(self, Vector3(r.size.x, 2.2, r.size.y), c + Vector3(0, 1.1, 0), Color("6a7078"))
-		for y in [0.35, 0.95, 1.55, 2.15]:
-			Props.box(self, Vector3(r.size.x + 0.12, 0.05, r.size.y), c + Vector3(0, y, 0), Color("8d949e"))
-			# İki yüzde ürünler
+		var gb := Props.solid(self, Vector3(r.size.x, 2.2, r.size.y), c + Vector3(0, 1.1, 0), Color("6a7078"))
+		# G26b: 1977 dükkân rafı `dukkan_rafi_1977` (2,0 m; ön yüzü +x) gondolun iki yüzünde sırtsırta, gerçek ölçüde; kutu
+		# gövde, kat tahtaları ve kutu ürünler kalkar (rafın kendi malı var). Tabelalar ve çarpışma aynı.
+		if GModel.acik() and GModel.var_mi("dukkan_rafi_1977"):
+			gb.get_child(0).visible = false
+			var hd := GModel.gercek_hedef("dukkan_rafi_1977", {"on": "+x", "kat": "ahsap"})
+			var en := (GModel.donusum("dukkan_rafi_1977", hd) * GModel.kutu("dukkan_rafi_1977")).size
+			var n := maxi(1, int(floor(r.size.y / en.x)))
 			for s in [-1, 1]:
-				var z := r.position.y + 0.3
-				while z < r.end.y - 0.3:
-					var w := rng.randf_range(0.2, 0.45)
-					var h := rng.randf_range(0.18, 0.42)
-					Props.box(self, Vector3(0.36, h, w), Vector3(c.x + s * 0.35, y + 0.03 + h / 2.0, z + w / 2.0), box_cols[rng.randi() % box_cols.size()])
-					z += w + 0.05
+				for k in n:
+					var z0 := r.position.y + (r.size.y - n * en.x) * 0.5 + (k + 0.5) * en.x
+					var tn: Color = [Color.WHITE, Color(0.94, 0.92, 0.88)][(k + (1 if s > 0 else 0)) % 2]
+					var hk := hd.duplicate()
+					hk["ton"] = tn
+					GModel.koy(self, "dukkan_rafi_1977", Vector3(c.x + s * (r.size.x * 0.5 - en.z * 0.5), 0, z0), -90.0 * s, hk)
+		else:
+			_raf_eski(r, c, rng, box_cols)
 		for s in [-1, 1]:
 			var end_z: float = r.position.y - 0.02 if s < 0 else r.end.y + 0.02
 			Props.box(self, Vector3(0.9, 0.3, 0.04), Vector3(c.x, 2.45, end_z), Color("20252e"))
@@ -240,6 +258,20 @@ func _build_shelves() -> void:
 			Props.box(self, Vector3(0.05, 0.83, 0.05), Vector3(-5.9 + s * 0.34, 0.415, -2.2 + t * 0.24), Color("4a3a2a"))
 	Props.box(self, Vector3(0.2, 0.14, 0.16), Vector3(-6.18, 0.96, -2.4), Color("c8603a"))
 	Props.box(self, Vector3(0.16, 0.1, 0.2), Vector3(-5.6, 0.94, -1.98), Color("3a7ab8"))
+
+
+## Bugünkü gondol: kat tahtaları ve iki yüzde kutu ürünler (model yoksa)
+func _raf_eski(r: Rect2, c: Vector3, rng: RandomNumberGenerator, box_cols: Array) -> void:
+	for y in [0.35, 0.95, 1.55, 2.15]:
+		Props.box(self, Vector3(r.size.x + 0.12, 0.05, r.size.y), c + Vector3(0, y, 0), Color("8d949e"))
+		# İki yüzde ürünler
+		for s in [-1, 1]:
+			var z := r.position.y + 0.3
+			while z < r.end.y - 0.3:
+				var w := rng.randf_range(0.2, 0.45)
+				var h := rng.randf_range(0.18, 0.42)
+				Props.box(self, Vector3(0.36, h, w), Vector3(c.x + s * 0.35, y + 0.03 + h / 2.0, z + w / 2.0), box_cols[rng.randi() % box_cols.size()])
+				z += w + 0.05
 
 
 func _build_counter() -> void:

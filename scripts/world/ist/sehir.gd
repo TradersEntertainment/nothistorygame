@@ -2289,6 +2289,15 @@ func _gm_parca_hedef(id: String, parca: String, k: float) -> Dictionary:
 			var z := IstHipodrom._spina_z(k)
 			var sh := maxf(8.0 * k + 3.0, 6.5)
 			return {"uyum": "boy", "boy": 1.7 + sh + 0.4 - 1.0, "ofs": Vector3(0, 1.0, float(z["yilanli"])), "on": "-z"}
+		"tekfur":
+			# G26b: saray gövdesi (kurucuda 20 × 11 m, 17 m + çatı 2,2; cephe +z). `tekfur3` revaklı cephesi +x → on "-x"
+			# (cephe +z); boyu gövde + çatı. Arkası sur kesitinin önünde (z ≥ −5,5·k), merdiven kulesinden (x 10·k) 2 m ayrık:
+			# kule tarafının tersine kayar.
+			var b := (17.0 + 2.2) * k
+			var hd := {"uyum": "boy", "boy": b, "on": "-x"}
+			var ab := GModel.donusum("tekfur3", hd) * GModel.kutu("tekfur3")
+			hd["ofs"] = Vector3(minf(0.0, 10.0 * k - 2.0 - ab.end.x), 0.0, maxf(0.0, -5.5 * k + 0.3 - ab.position.z))
+			return hd
 		"orme_dikili":
 			var z := IstHipodrom._spina_z(k)
 			var mh := 32.0 * k * 0.55 + 4.0
@@ -2306,6 +2315,7 @@ func _gm_govdesiz(id: String, ac: bool) -> void:
 		"konstantin", "tauri": IstForumlar.govdesiz = d
 		"augustaion": IstHipoAug.govdesiz = d
 		"hipodrom": IstHipodrom.govdesiz = d
+		"tekfur": IstKbSaray.govdesiz = d
 
 
 ## Modelin konma noktası (alan yereli): görsel yüzeyinde (GModel.konma)
