@@ -6212,6 +6212,101 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "kol_hikmet": {
+  "dosya": "res://assets/models/g/kol/kol_hikmet.glb",
+  "kategori": "kol",
+  "ucgen": 29404,
+  "kutu_min": [
+   -0.17161042988300323,
+   -0.12343518435955048,
+   -0.5
+  ],
+  "kutu_max": [
+   0.17161042988300323,
+   0.12343518435955048,
+   0.5
+  ],
+  "bayt": 3372664,
+  "istem": "A single realistic adult human RIGHT forearm and hand only, cut cleanly a little below the elbow, lying straight along one axis, the palm facing down, the fingers straight, relaxed and slightly apart, the thumb slightly apart (rest pose for rigging); natural skin with visible knuckles, tendons, skin folds and fingernails; the sleeve of a brown knitted wool cardigan over a striped pyjama cuff ends ",
+  "durum": "onayli",
+  "not": "birinci şahıs ön kol + el (iskeletsiz, düz açık el, dinlenme pozu); doku küçültülmedi (2048); G28b iskelet ve bağlama"
+ },
+ "kol_nihat": {
+  "dosya": "res://assets/models/g/kol/kol_nihat.glb",
+  "kategori": "kol",
+  "ucgen": 28186,
+  "kutu_min": [
+   -0.1816180944442749,
+   -0.14086785912513733,
+   -0.5
+  ],
+  "kutu_max": [
+   0.1816180944442749,
+   0.14086785912513733,
+   0.5
+  ],
+  "bayt": 3195780,
+  "istem": "A single realistic adult human RIGHT forearm and hand only, cut cleanly a little below the elbow, lying straight along one axis, the palm facing down, the fingers straight, relaxed and slightly apart, the thumb slightly apart (rest pose for rigging); natural skin with visible knuckles, tendons, skin folds and fingernails; the sleeve of a grey 1920s wool suit jacket over a white shirt cuff with a c",
+  "durum": "onayli",
+  "not": "birinci şahıs ön kol + el (iskeletsiz, düz açık el, dinlenme pozu); doku küçültülmedi (2048); G28b iskelet ve bağlama"
+ },
+ "kol_tolga": {
+  "dosya": "res://assets/models/g/kol/kol_tolga.glb",
+  "kategori": "kol",
+  "ucgen": 29414,
+  "kutu_min": [
+   -0.19358955323696136,
+   -0.3188973665237427,
+   -0.5
+  ],
+  "kutu_max": [
+   0.19358955323696136,
+   0.3188973665237427,
+   0.5
+  ],
+  "bayt": 2594524,
+  "istem": "A single realistic adult human RIGHT forearm and hand only, cut cleanly a little below the elbow, lying straight along one axis, the palm facing down, the fingers straight, relaxed and slightly apart, the thumb slightly apart (rest pose for rigging); natural skin with visible knuckles, tendons, skin folds and fingernails; the sleeve of a black 19th-century wool frock coat with two small buttons at",
+  "durum": "onayli",
+  "not": "birinci şahıs ön kol + el (iskeletsiz, düz açık el, dinlenme pozu); doku küçültülmedi (2048); G28b iskelet ve bağlama"
+ },
+ "kol_tolga_kaftan": {
+  "dosya": "res://assets/models/g/kol/kol_tolga_kaftan.glb",
+  "kategori": "kol",
+  "ucgen": 29184,
+  "kutu_min": [
+   -0.1341976672410965,
+   -0.1898324340581894,
+   -0.5
+  ],
+  "kutu_max": [
+   0.1341976672410965,
+   0.1898324340581894,
+   0.5
+  ],
+  "bayt": 2983648,
+  "istem": "A single realistic adult human RIGHT forearm and hand only, cut cleanly a little below the elbow, lying straight along one axis, the palm facing down, the fingers straight, relaxed and slightly apart, the thumb slightly apart (rest pose for rigging); natural skin with visible knuckles, tendons, skin folds and fingernails; a wide sleeve of a reddish-brown Ottoman kaftan robe over the black sleeve o",
+  "durum": "onayli",
+  "not": "birinci şahıs ön kol + el (iskeletsiz, düz açık el, dinlenme pozu); doku küçültülmedi (2048); G28b iskelet ve bağlama"
+ },
+ "kol_tolga_pijama": {
+  "dosya": "res://assets/models/g/kol/kol_tolga_pijama.glb",
+  "kategori": "kol",
+  "ucgen": 29702,
+  "kutu_min": [
+   -0.4681369662284851,
+   -0.4207240045070648,
+   -0.5
+  ],
+  "kutu_max": [
+   0.4681369662284851,
+   0.4207240045070648,
+   0.5
+  ],
+  "bayt": 2739836,
+  "istem": "A single realistic adult human RIGHT forearm and hand only, cut cleanly a little below the elbow, lying straight along one axis, the palm facing down, the fingers straight, relaxed and slightly apart, the thumb slightly apart (rest pose for rigging); natural skin with visible knuckles, tendons, skin folds and fingernails; the sleeve of light blue and white striped cotton pyjamas ends at the wrist ",
+  "durum": "onayli",
+  "not": "birinci şahıs ön kol + el (iskeletsiz, düz açık el, dinlenme pozu); doku küçültülmedi (2048); G28b iskelet ve bağlama"
+ },
  "konak": {
   "dosya": "res://assets/models/g/seri/konak.glb",
   "kategori": "seri",
