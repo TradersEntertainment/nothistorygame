@@ -1,6 +1,7 @@
 // G30: hayvan modelinin malzemesi (HayvanModel). Karakter malzemesi gibi toon + kenar ışığı; doku deseni korunarak boyanır:
-//  - don: dokunun post pikselleri (az doygun) `don` çarpanıyla (istenen renk / dokunun post rengi) boyanır; doygun
-//    pikseller (eyer, örtü, püskül, yular) boyanmaz.
+//  - don: dokunun post pikselleri (az doygun) istenen renge çevrilir: renk = don_renk × (pikselin parlaklığı / dokunun post
+//    parlaklığı); desen ve gölgelenme (parlaklık farkı) kalır, ton ve doygunluk istenen renginki olur, açık renkte taşma
+//    olmaz. don_ac = 0: boyanmaz. Doygun pikseller (eyer, örtü, püskül, yular) boyanmaz.
 //  - örtü: kırmızı tonlu doygun pikseller (modelin kendi örtüsü) parlaklıkları korunarak `ortu` rengine çevrilir
 //    (ortu_ac = 0 ise dokunulmaz).
 //  - gece: dokunun kendisi hafif ışır (GDeri gece dolgusu gibi).
@@ -8,7 +9,9 @@ shader_type spatial;
 render_mode diffuse_toon, specular_toon, cull_back;
 
 uniform sampler2D doku : source_color, filter_linear_mipmap, repeat_enable;
-uniform vec3 don = vec3(1.0);
+uniform vec3 don_renk = vec3(1.0);
+uniform float don_ac = 0.0;
+uniform float post_lum = 0.2;
 uniform vec3 ortu = vec3(0.7, 0.15, 0.17);
 uniform float ortu_ac = 0.0;
 uniform float gece = 0.0;
@@ -27,8 +30,9 @@ void fragment() {
 	vec3 c = texture(doku, UV).rgb;
 	vec3 h = hsv(c);
 	// post: doygunluk düşük-orta (kahve, gri, beyaz, siyah). Doygun eyer/örtü boyanmaz.
-	float w_post = 1.0 - smoothstep(0.5, 0.75, h.y);
-	vec3 out_c = mix(c, c * don, w_post);
+	float w_post = (1.0 - smoothstep(0.5, 0.75, h.y)) * don_ac;
+	float lum0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	vec3 out_c = mix(c, don_renk * clamp(lum0 / max(post_lum, 0.005), 0.25, 1.4), w_post);
 	// örtü: kırmızı tonu (h ~ 0 ya da ~1), doygun, koyu olmayan
 	float kirmizi = max(1.0 - smoothstep(0.03, 0.07, h.x), smoothstep(0.93, 0.97, h.x));
 	float w_ortu = ortu_ac * kirmizi * smoothstep(0.45, 0.65, h.y) * smoothstep(0.12, 0.25, h.z);

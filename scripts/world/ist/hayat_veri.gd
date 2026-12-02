@@ -91,8 +91,9 @@ func insan(p0: Vector2, d: Vector2, L: float, spd: float, beh: int, rol: Array, 
 	K["insan"].add(Transform3D(b, Vector3(p0.x, ya + 0.02, p0.y)), Color.WHITE, Color(cx, L, spd, cw))
 
 
-## G30: katmanın türleri ve eski eşek ağındaki ölçekleri (tür = ölçekten: yüklü eşek, at 1,12, köpek < 0,45, keçi/koyun)
-const MODEL_TUR := {"esek": 1.0, "at": 1.12, "kopek": 0.38, "keci": 0.54}
+## G30: katmanın türleri ve eski eşek ağındaki ölçekleri (tür = ölçekten: yüklü eşek, at 1,12, köpek < 0,45, otlayan
+## küçükbaş "keçi/koyun" → koyun: keçi modeli KAL, HayvanModel.GIT)
+const MODEL_TUR := {"esek": 1.0, "at": 1.12, "kopek": 0.38, "koyun": 0.54}
 
 
 static func model_turu(olcek: float, yuklu: bool) -> String:
@@ -102,7 +103,7 @@ static func model_turu(olcek: float, yuklu: bool) -> String:
 		return "at"
 	if olcek < 0.45:
 		return "kopek"
-	return "keci"
+	return "koyun"
 
 
 func hayvan(p0: Vector2, d: Vector2, L: float, spd: float, beh: int, renk: int, olcek: float, yuklu := false, ph := -1.0, y0 := -1000.0) -> void:

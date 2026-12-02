@@ -67,7 +67,7 @@ func _binici() -> void:
 				"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
 			p.set_meta("spk", "SPK_FATIH")
 		h.mount(p)
-		for i in 40:
+		for i in 90:
 			await get_tree().process_frame
 		var ad := "binici_%s" % ("sipahi" if k == 0 else "sultan")
 		_binici_olc(h, p, ad)
@@ -90,31 +90,90 @@ func _binici_olc(h: Horse, p: Person, ad: String) -> void:
 		print("BINICI %s model=YOK" % ad)
 		return
 	var hm: HayvanModel = h.get("_hm")
-	var kalca := Vector3.INF
+	# Eyer–kalça boşluğu: atın üst yüzü (3 cm'lik ızgarada en yüksek köşe) ile binicinin kalça/uyluk kemiklerine bağlı
+	# köşeleri arasındaki en küçük dikey fark, yalnız atın gövdesinin üstündeki (ızgarada karşılığı olan) köşelerde.
+	# + = havada, − = içine girmiş. Ölçüt |boşluk| ≤ 2 cm.
 	var sk: Skeleton3D = gd.skel
-	var hb := sk.find_bone("Hips")
-	if hb < 0:
-		for i in sk.get_bone_count():
-			if sk.get_bone_name(i).to_lower().contains("hip") or sk.get_bone_name(i).to_lower().contains("pelvis"):
-				hb = i
-				break
-	var hp := sk.global_transform * sk.get_bone_global_pose(maxi(hb, 0)).origin
-	var rider_pts := _deri(gd.model)
-	for q: Vector3 in rider_pts:
-		if Vector2(q.x - hp.x, q.z - hp.z).length() < 0.07 and q.y < kalca.y:
-			kalca = q
-	var at_pts := _deri(hm.model)
-	var sirt := -INF
-	for q: Vector3 in at_pts:
-		if Vector2(q.x - kalca.x, q.z - kalca.z).length() < 0.05:
-			sirt = maxf(sirt, q.y)
+	var ust := {}
+	for q: Array in _deri_kemik(hm.model):
+		var v: Vector3 = q[0]
+		var key := Vector2i(roundi(v.x / 0.03), roundi(v.z / 0.03))
+		ust[key] = maxf(float(ust.get(key, -INF)), v.y)
+	# Oturma kemiği: uyluk eklemleri (L_Thigh/R_Thigh kökü) oturma yüzünün ~9 cm üstündedir (yetişkin uyluk kalınlığının
+	# yarısı). Kaftan/etek köşeleri kalçaya bağlı aşağı sarktığı için köşe ölçümü kullanılmaz.
+	const UYLUK_YARI := 0.09
+	var bosluk := INF
+	var kalca := Vector3.ZERO
+	var es := 0
+	for i in sk.get_bone_count():
+		var bn := sk.get_bone_name(i).to_lower()
+		if not (bn.ends_with("thigh") or bn.ends_with("upleg") or bn.ends_with("up_leg")):
+			continue
+		var j := sk.global_transform * sk.get_bone_global_pose(i).origin
+		# atın o noktadaki (±4,5 cm) üst yüzü
+		var top := -INF
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var key := Vector2i(roundi(j.x / 0.03) + dx, roundi(j.z / 0.03) + dz)
+				top = maxf(top, float(ust.get(key, -INF)))
+		if top == -INF:
+			continue
+		var d := (j.y - UYLUK_YARI) - top
+		es += 1
+		if d < bosluk:
+			bosluk = d
+			kalca = j
+	var sirt: float = kalca.y - UYLUK_YARI - bosluk
 	var el_gap := 0.0
 	for yan: String in ["l", "r"]:
 		var av: Array = gd.avuc(yan)
 		var el: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
 		el_gap = maxf(el_gap, 0.0)      # dizgin ucu avucun ortasına bağlı (yapı gereği 0)
-	print("BINICI %s eyer_kalca_cm=%.1f kalca_y=%.3f sirt_y=%.3f kalca_kemik_y=%.3f el_dizgin_cm=%.1f model=%s" % [ad, (kalca.y - sirt) * 100.0,
-		kalca.y, sirt, hp.y, el_gap * 100.0, hm.ad])
+	print("BINICI %s eyer_kalca_cm=%.1f kalca=%s sirt_y=%.3f eslesen=%d el_dizgin_cm=%.1f model=%s eyer_y=%.3f eyer_z=%.3f" % [ad, bosluk * 100.0,
+		kalca, sirt, es, el_gap * 100.0, hm.ad, h.eyer, h.eyer_z])
+
+
+## Derili köşeler ve en ağır kemikleri: [[dünya konumu, kemik]]
+func _deri_kemik(kok: Node) -> Array:
+	var out: Array = []
+	for c in kok.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if skel == null or mi.skin == null:
+			continue
+		var bx: Array[Transform3D] = []
+		var bb: Array = []
+		var G := HayvanModel.kuresel(skel)
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(mi.skin.get_bind_name(b))
+			bb.append(bi)
+			bx.append(skel.global_transform * G[maxi(bi, 0)] * mi.skin.get_bind_pose(b))
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var bpv := bo.size() / maxi(v.size(), 1)
+			for k in v.size():
+				var p := Vector3.ZERO
+				var top := 0.0
+				var bw := -1.0
+				var bm := 0
+				for j in bpv:
+					var w := we[k * bpv + j]
+					if w > 0.0:
+						p += (bx[bo[k * bpv + j]] * v[k]) * w
+						top += w
+					if w > bw:
+						bw = w
+						bm = bo[k * bpv + j]
+				if top > 0.0:
+					out.append([p / top, bb[bm]])
+	return out
 
 
 ## Derili ağların (MeshInstance3D + Skin) o anki pozdaki köşeleri (dünya)
@@ -221,7 +280,7 @@ func _yuru(m: HayvanModel, tur: String, H: float) -> void:
 		return
 	var dt := 1.0 / 60.0
 	var uz: float = float(m.O.get("yol_top", float(m.O["uzunluk"]) * float(m.O["kayma"]))) * m.olcek / hiz
-	var n := int(uz * 2.0 / dt)
+	var n := int(uz * 2.0 / dt) + int(0.6 / dt)
 	var izler: Array = []
 	for j in ayak.size():
 		izler.append([])
@@ -258,7 +317,9 @@ func _yuru(m: HayvanModel, tur: String, H: float) -> void:
 			b_ = maxf(b_, p.y)
 		ylo.append(a_)
 		yhi.append(maxf(b_, a_ + 0.001))
-	for i in range(1, n):
+	# ilk 0,6 sn dinlenme pozundan yürüyüşe karışma evresi (ayrı sayılmaz; kararlı yürüyüş ölçülür)
+	var bas_i := int(0.6 / dt)
+	for i in range(bas_i, n):
 		# basan ayak: kendi yükseklik aralığında en alçakta olan (HayvanModel ile aynı tanım)
 		var j0 := 0
 		var lo := INF

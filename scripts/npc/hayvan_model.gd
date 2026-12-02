@@ -6,7 +6,8 @@ extends Node3D
 ##   kedi ve tavuk iskeletsiz: KARAR 2 gereği prosedürel kalır (bu katman onları kurmaz).
 ## - Ölçek: çağrı yerindeki etkin H (cidago = omuz yüksekliği, CanliKit.tanim "H"si ya da çağıranın ezdiği değer) modelin
 ##   ön bacak üstündeki sırt yüksekliğinden ölçülür (bağ pozu; OLC). Aynı tür aynı boyda: eyer, araba oku, ağıl ölçüleri.
-## - Yön: +Z ileri (Person gibi). Modelin başı −Z'deyse 180° döner.
+## - Yön: +Z ileri (Person gibi). Tripo modelinin gövde ekseni dönük (öküz ~24°, at ~12°): ön ve arka ayak çiftinin
+##   ortalarından eksen bulunur, model bu eksen +Z olacak biçimde döndürülüp ortalanır (OLC "hiza").
 ## - Yürüme: animasyon hızı ayak kaymasız: duruş evresindeki ayağın gövdeye göre geri kayma hızı (model birimi/sn) ×
 ##   ölçek = yürüme hızı → speed_scale = hız / (kayma × ölçek).
 ## - Durma: yürüme döngüsünün dört ayak yerde karesi (en yüksek ayağın en alçak olduğu kare); üstüne kemiklere küçük ek
@@ -20,8 +21,13 @@ const DIZIN := "res://assets/models/g/hayvan/%s.glb"
 ## tür → model adı
 const MODEL := {"at": "at_sipahi", "at_sultan": "at_sultan", "at_yuk": "at_yuk", "okuz": "okuz", "manda": "manda",
 	"deve": "deve", "katir": "katir", "esek": "esek", "keci": "keci", "koyun": "koyun", "kopek": "kopek"}
-## Modele geçen türler (git/kal tablosu, rapor §2). Burada olmayan tür prosedürel kalır.
-const GIT := ["at", "at_sultan", "at_yuk", "okuz"]
+## Modele geçen türler (git/kal tablosu: docs/_kanit_hayvan30/olcum.md, rapor §2). Burada olmayan tür prosedürel kalır
+## (KARAR 1: yakın + uzak + ayrıntı kitaplığı birlikte). KAL: keçi ve köpek (yürüyüş klibi bozuk: gövde yumağa dönüyor),
+## eşek (iskelette bir bacak yok: o bacak yürürken kayıyor, adımda 6 cm), yük atı (adımda 8 cm; oyunda kullanılmıyor);
+## kedi, tavuk iskeletsiz (KARAR 2). Deve yalnız durağan kullanılır (yürüyüşü bozuk; oyunda yürüyen deve yok).
+const GIT := ["at", "at_sultan", "okuz", "manda", "katir", "koyun", "deve"]
+## Yürümeyen (yalnız durağan/yatan kullanılır) modeller: hiz verilse de yürüyüş klibi oynamaz
+const DURAGAN := ["deve"]
 ## Boyanmayan modeller (KARAR 3: Sultan'ın atı kendi dokusuyla)
 const BOYASIZ := ["at_sultan"]
 
@@ -107,11 +113,9 @@ func _kur() -> void:
 	model.name = "Model"
 	O = olcum(ad)
 	olcek = H / maxf(float(O["cidago"]), 0.01)
-	model.scale = Vector3.ONE * olcek
-	if float(O["ileri"]) < 0.0:
-		model.rotation.y = PI
-	# dört ayak yerde karesinde en alçak köşe y = 0 (ayak zeminde; havada ya da gömük değil)
-	model.position.y = -float(O["taban"]) * olcek
+	# hizalı (gövde ekseni +Z, ayak çiftlerinin ortası 0) ve gerçek ölçekte; en alçak köşe y = 0 (zeminde)
+	var hz: Transform3D = O.get("hiza", Transform3D.IDENTITY)
+	model.transform = Transform3D(Basis.from_scale(Vector3.ONE * olcek), Vector3(0, -float(O["taban"]) * olcek, 0)) * hz
 	add_child(model)
 	skel = _ilk(model, "Skeleton3D") as Skeleton3D
 	ap = _ilk(model, "AnimationPlayer") as AnimationPlayer
@@ -125,7 +129,7 @@ func _kur() -> void:
 		_w = 0.0
 		_poz_kur()
 		# eyer kemiği: sırt zincirinde eyerin z'sine en yakın kemik
-		var ez := lerpf(float(O["on_z"]), float(O["arka_z"]), 0.35)
+		var ez := lerpf(float(O["on_z"]), float(O["arka_z"]), float(O.get("eyer_u", 0.45)))
 		var en := INF
 		var kx := _kok_xf()
 		for b: int in O.get("sirt", []):
@@ -135,6 +139,7 @@ func _kur() -> void:
 				_eyer_b = b
 		if _eyer_b >= 0:
 			_eyer0 = kemik_kuresel(skel, _eyer_b).origin
+			_eyer_x0 = model.transform * _kok_xf() * kemik_kuresel(skel, _eyer_b)
 
 
 func _enter_tree() -> void:
@@ -169,7 +174,7 @@ func eyer_y() -> float:
 
 ## Eyerin host yerelindeki z'si (cidago ile sağrı arasının %35'i)
 func eyer_z() -> float:
-	return lerpf(float(O["on_z"]), float(O["arka_z"]), 0.35) * olcek * signf(float(O["ileri"]))
+	return lerpf(float(O["on_z"]), float(O["arka_z"]), float(O.get("eyer_u", 0.45))) * olcek * signf(float(O["ileri"]))
 
 
 ## Eyer kemiğinin (sırt zincirinde eyere en yakın kemik) durma pozuna göre o anki kayması (host yereli): adımda inip kalkma
@@ -182,6 +187,16 @@ func eyer_kayma() -> Vector3:
 
 var _eyer_b := -1
 var _eyer0 := Vector3.ZERO
+var _eyer_x0 := Transform3D.IDENTITY
+
+
+## Eyer kemiğinin dinlenme pozuna göre o anki katı hareketi (bu düğümün yerelinde): binici bununla taşınır (adımda
+## inip kalkma ve sırtın eğilmesi biniciye geçer)
+func eyer_delta() -> Transform3D:
+	if skel == null or _eyer_b < 0:
+		return Transform3D.IDENTITY
+	var x := model.transform * _kok_xf() * kemik_kuresel(skel, _eyer_b)
+	return Transform3D(x.basis.orthonormalized(), x.origin) * Transform3D(_eyer_x0.basis.orthonormalized(), _eyer_x0.origin).affine_inverse()
 
 
 ## Gem noktası (dünya): ağzın en ön köşesinin biraz gerisi ve altı, baş kemiğiyle birlikte; yan: −1 sol, +1 sağ
@@ -194,8 +209,9 @@ func gem_konumu(yan: float) -> Vector3:
 	var kok_xf := model.global_transform
 	var kem := _kok_xf() * kemik_kuresel(skel, b)
 	var p := kem * ag
-	var ileri: float = O["ileri"]
-	p += Vector3(yan * 0.035 / olcek * ileri, -0.03 / olcek, -0.07 / olcek * ileri)
+	# kayma hizalı uzayda (yan, aşağı, geri) → kök uzayına
+	var hz: Transform3D = O.get("hiza", Transform3D.IDENTITY)
+	p += hz.basis.inverse() * Vector3(yan * 0.035 / olcek, -0.03 / olcek, -0.07 / olcek)
 	return kok_xf * p
 
 
@@ -275,9 +291,52 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 		o["uzunluk"] = an.length
 		izl = iz_listesi(sk, an)
 	var ayaklar: Array = []
+	var zin_ad: Array = []
 	for z: String in bacak:
 		ayaklar.append((bacak[z] as Array)[-1])
+		zin_ad.append(z)
 	o["ayak"] = ayaklar
+	# HİZA: Tripo modelinin gövde ekseni +Z'ye hizalı değil (öküz ~24°, at ~12° dönük; ön ve arka toynak çiftinin ortası
+	# farklı x'te). Dinlenme pozunda ön çift (başa en yakın iki ayak) ve arka çiftin ortaları bulunur; model bu eksen
+	# +Z olacak ve iki ortanın ortası x = z = 0'a gelecek biçimde döndürülüp kaydırılır. Bundan sonra her ölçü hizalı uzayda.
+	sk.reset_bone_poses()
+	var G0 := kuresel(sk)
+	var bas_p := Vector3(0, 0, 1)
+	if not (o["bas"] as Array).is_empty():
+		bas_p = kok_inv * G0[(o["bas"] as Array)[-1]].origin
+	var sira: Array = []
+	for j in ayaklar.size():
+		var pj := kok_inv * G0[ayaklar[j]].origin
+		sira.append([Vector2(pj.x - bas_p.x, pj.z - bas_p.z).length(), j, pj])
+	sira.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var on: Array = []
+	var arka: Array = []
+	var Fc := Vector3.ZERO
+	var Hc := Vector3.ZERO
+	for i in sira.size():
+		var j: int = sira[i][1]
+		if i < mini(2, sira.size() - 1):
+			on.append(zin_ad[j])
+			Fc += sira[i][2]
+		else:
+			arka.append(zin_ad[j])
+			Hc += sira[i][2]
+	Fc /= maxf(on.size(), 1)
+	Hc /= maxf(arka.size(), 1)
+	var eks := Vector2(Fc.x - Hc.x, Fc.z - Hc.z)
+	if eks.length() < 0.05:
+		eks = Vector2(bas_p.x, bas_p.z)
+	var yaw := atan2(eks.x, eks.y)
+	var hb := Basis(Vector3.UP, -yaw)
+	var orta := hb * ((Fc + Hc) * 0.5)
+	var hiza := Transform3D(hb, Vector3(-orta.x, 0.0, -orta.z))
+	o["hiza"] = hiza
+	o["hiza_yaw"] = rad_to_deg(yaw)
+	kok_inv = hiza * kok_inv
+	o["ileri"] = 1.0
+	var ileri := 1.0
+	o["on"] = on
+	o["arka"] = arka
 	var N := 48
 	var iz: Array = []            # kare → [ayak kök uzayı konumları]
 	if an:
@@ -312,31 +371,15 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	# dört ayağın birden yerde olduğu kare yok, en iyisinde bir ayak 4-9 cm havada). Ölçüler bu pozda.
 	sk.reset_bone_poses()
 	var G := kuresel(sk)
-	# baş yönü (kök uzayı): baş zincirinin sonu gövdenin hangi z tarafında
-	var bas_z := 0.0
-	if not (o["bas"] as Array).is_empty():
-		bas_z = (kok_inv * G[(o["bas"] as Array)[-1]].origin).z
-	var ileri := 1.0 if bas_z >= 0.0 else -1.0
-	o["ileri"] = ileri
-	# ön/arka bacak: zincirin ilk kemiği başın tarafında mı
-	var on: Array = []
-	var arka: Array = []
+	# ön/arka çift z'si (hizalı uzayda; çift ortalarının z'si)
 	var oz := 0.0
 	var az := 0.0
-	for z: String in bacak:
-		var r0 := kok_inv * G[(bacak[z] as Array)[0]].origin
-		var r1 := kok_inv * G[(bacak[z] as Array)[-1]].origin
-		var zz := (r0.z + r1.z) * 0.5
-		if zz * ileri > 0.0:
-			on.append(z)
-			oz += zz
-		else:
-			arka.append(z)
-			az += zz
-	o["on"] = on
-	o["arka"] = arka
-	o["on_z"] = oz / maxf(on.size(), 1) if not on.is_empty() else 0.3 * ileri
-	o["arka_z"] = az / maxf(arka.size(), 1) if not arka.is_empty() else -0.3 * ileri
+	for z: String in on:
+		oz += (kok_inv * G[(bacak[z] as Array)[-1]].origin).z
+	for z: String in arka:
+		az += (kok_inv * G[(bacak[z] as Array)[-1]].origin).z
+	o["on_z"] = oz / maxf(on.size(), 1) if not on.is_empty() else 0.3
+	o["arka_z"] = az / maxf(arka.size(), 1) if not arka.is_empty() else -0.3
 	# derili köşeler (kök uzayı, durma karesi): taban, cidago, eyer, ağız
 	var bas_set := {}
 	for b: int in o["bas"]:
@@ -346,10 +389,12 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	var L := absf(oz_ - az_)
 	var taban := INF
 	var cid := 0.0
-	var eyer := 0.0
 	var agiz := Vector3(0, 0, -100.0 * ileri)
 	var agiz_b := -1
 	var agiz_yerel := Vector3.ZERO
+	var profil := PackedFloat32Array()
+	profil.resize(40)
+	profil.fill(-INF)
 	for c in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
@@ -396,11 +441,55 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 					continue
 				if absf(p.z - oz_) < L * 0.06:
 					cid = maxf(cid, p.y)
-				if absf(p.z - lerpf(oz_, az_, 0.35)) < L * 0.06 and absf(p.x) < 0.06:
-					eyer = maxf(eyer, p.y)
+				# sırt profili (orta hat): eyerin ön/arka kaşı ve oturma çukuru
+				if absf(p.x) < 0.04:
+					var u := (p.z - oz_) / (az_ - oz_) if absf(az_ - oz_) > 0.01 else 0.5
+					if u > 0.1 and u < 0.95:
+						var bi := clampi(int(u * 40.0), 0, 39)
+						profil[bi] = maxf(profil[bi], p.y)
 	o["taban"] = taban if taban < INF else 0.0
 	o["cidago"] = (cid - float(o["taban"])) if cid > 0.0 else 1.0
-	o["eyer"] = (eyer - float(o["taban"])) if eyer > 0.0 else o["cidago"]
+	# Eyer (oturma) noktası: sırt profilinde ön bacak ile sağrı arasının %20-75'inde en yüksek iki tepe (ön/arka kaş) arasındaki
+	# en alçak nokta; tepe yoksa (eyersiz) profilin %45'i
+	var ey_u := 0.45
+	var ey_y := -INF
+	# seyrek orta hat: bölmeye yalnız karın köşesi düşmüş olabilir (ortancanın %85'inin altı boş sayılır)
+	var gecerli: Array = []
+	for i in 40:
+		if profil[i] > -INF:
+			gecerli.append(profil[i])
+	gecerli.sort()
+	var ortanca: float = gecerli[gecerli.size() / 2] if not gecerli.is_empty() else 0.0
+	for i in 40:
+		if profil[i] < ortanca * 0.85:
+			profil[i] = -INF
+	var t1 := -1
+	var t2 := -1
+	for i in range(8, 30):
+		if profil[i] > -INF and (t1 < 0 or profil[i] > profil[t1]):
+			t1 = i
+	for i in range(8, 30):
+		if absi(i - t1) >= 4 and profil[i] > -INF and (t2 < 0 or profil[i] > profil[t2]):
+			t2 = i
+	if t1 >= 0 and t2 >= 0:
+		var a0 := mini(t1, t2)
+		var a1 := maxi(t1, t2)
+		var en := INF
+		for i in range(a0 + 1, a1):
+			if profil[i] > -INF and profil[i] < en:
+				en = profil[i]
+				ey_u = (i + 0.5) / 40.0
+		ey_y = en if en < INF else maxf(profil[t1], profil[t2])
+	else:
+		ey_y = profil[18] if profil[18] > -INF else cid
+	o["eyer_u"] = ey_u
+	o["eyer"] = (ey_y - float(o["taban"])) if ey_y > -INF else o["cidago"]
+	o["profil"] = profil
+	if OS.has_environment("HAYVANPROFIL"):
+		var ps := ""
+		for i in 40:
+			ps += " %.2f" % profil[i]
+		print("HAYVANPROFIL %s t1=%d t2=%d u=%.2f:%s" % [p_ad, t1, t2, ey_u, ps])
 	o["agiz"] = agiz
 	o["agiz_b"] = agiz_b
 	o["agiz_yerel"] = agiz_yerel
@@ -486,8 +575,8 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 				tab.append(-((konum[f][j] as Vector3).x - xm) / maxf(Lb, 0.05))
 			yan_tab.append([ust, tab])
 		o["yan_tab"] = yan_tab
-	print("HAYVANOLC %s ileri=%+d cidago=%.3f eyer=%.3f taban=%.3f on_z=%.3f arka_z=%.3f kayma=%.3f anim=%.2f dur_t=%.2f kalkik=%.3f on=%s arka=%s bas=%d sirt=%d kuyruk=%d" % [
-		p_ad, int(o["ileri"]), o["cidago"], o["eyer"], o["taban"], o["on_z"], o["arka_z"], o["kayma"], o["uzunluk"], o["dur_t"],
+	print("HAYVANOLC %s yaw=%.1f ileri=%+d cidago=%.3f eyer=%.3f taban=%.3f on_z=%.3f arka_z=%.3f kayma=%.3f anim=%.2f dur_t=%.2f kalkik=%.3f on=%s arka=%s bas=%d sirt=%d kuyruk=%d" % [
+		p_ad, float(o.get("hiza_yaw", 0.0)), int(o["ileri"]), o["cidago"], o["eyer"], o["taban"], o["on_z"], o["arka_z"], o["kayma"], o["uzunluk"], o["dur_t"],
 		float(o.get("dur_kalkik", 0.0)), on, arka, (o["bas"] as Array).size(), (o["sirt"] as Array).size(), (o["kuyruk"] as Array).size()])
 	_olc[p_ad] = o
 	inst.free()
@@ -568,9 +657,7 @@ static func anim_uygula(sk: Skeleton3D, an: Animation, izl: Array, t: float) -> 
 
 ## Toon + kenar ışığı + ölçekli dış hat (GDeri malzemesi gibi); don ve örtü hayvan_boya gölgelendiricisinde (desen kalır)
 func _malzeme() -> void:
-	var boya: Color = Color.WHITE
-	if renk is Color and not (tur in BOYASIZ):
-		boya = boya_carpani(ad, renk)
+	var boya: Color = renk if (renk is Color and not (tur in BOYASIZ)) else Color(0, 0, 0, 0)
 	var ortu_ac := ortu is Color and not (tur in BOYASIZ)
 	var gece := gece_mi(self)
 	var key := "%s|%s|%s|%d|%s|%d" % [ad, boya.to_html(), (ortu as Color).to_html() if ortu_ac else "-", roundi(olcek * 20.0), Props.outlines, int(gece)]
@@ -586,8 +673,16 @@ func _malzeme() -> void:
 				var sm := ShaderMaterial.new()
 				sm.shader = _shader()
 				sm.set_shader_parameter("doku", src.albedo_texture if src else null)
-				# çarpan sRGB değerlerin oranı; doku gölgelendiricide doğrusal okunur: oran 2,2 üssüyle doğrusala
-				sm.set_shader_parameter("don", Vector3(clampf(pow(boya.r, 2.2), 0.03, 3.0), clampf(pow(boya.g, 2.2), 0.03, 3.0), clampf(pow(boya.b, 2.2), 0.03, 3.0)))
+				# istenen post rengi (doğrusal) ve dokunun post parlaklığı (doğrusal): renk = hedef × parlaklık oranı
+				if boya.a > 0.0:
+					# Ton: oyunun canlı renkleri köşe rengi olarak sRGB değeriyle (doğrusal sayılıp) kullanılır: açık ve az
+					# doygun görünür. Doğrusala çevrilen hedef sahnede turuncuya, çevrilmeyen gece dolgusuyla beyaza kaçıyordu
+					# (35o, 2 kareleri): ikisinin ortası
+					var bl := boya.srgb_to_linear().lerp(boya, 0.5)
+					var pl := post_rengi(ad).srgb_to_linear()
+					sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+					sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+					sm.set_shader_parameter("don_ac", 1.0)
 				sm.set_shader_parameter("ortu_ac", 1.0 if ortu_ac else 0.0)
 				if ortu_ac:
 					var oc: Color = ortu
@@ -728,7 +823,7 @@ func _process(delta: float) -> void:
 	var kayma: float = float(O["kayma"]) * olcek
 	var dur_t: float = O["dur_t"]
 	var uz: float = O["uzunluk"]
-	var yuru := hiz > 0.05 and not yat
+	var yuru := hiz > 0.05 and not yat and not (tur in DURAGAN)
 	if yuru:
 		_yuruyor = true
 		_w = minf(1.0, _w + delta / 0.3)
@@ -812,7 +907,8 @@ func _ek_uygula() -> void:
 	# yanal düzeltme (ayak düz hatta; OLC yan_tab): kök uzayının ileri ekseni çevresinde bacağın üst kemiği
 	var yt: Array = O.get("yan_tab", [])
 	if not yt.is_empty() and _w > 0.0:
-		var ileri_ek := (_kok_xf().basis.inverse() * Vector3.BACK).normalized()
+		var ileri_ek := ((O.get("hiza", Transform3D.IDENTITY) as Transform3D).basis * _kok_xf().basis).inverse() * Vector3.BACK
+		ileri_ek = ileri_ek.normalized()
 		var uz: float = O["uzunluk"]
 		for e: Array in yt:
 			var tab: PackedFloat32Array = e[1]

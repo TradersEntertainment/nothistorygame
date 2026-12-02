@@ -412,7 +412,14 @@ func set_plank(i: int, node: Node3D = null, solid := true) -> void:
 	bs.size = Vector3(2.9, 0.1, PLANK_LEN - 0.08)
 	cs.shape = bs
 	body.add_child(cs)
-	p.add_child(body)
+	# G30: gövde kalasın görünen ağının çocuğu (Unclip.standable: görünen yüzey). Kardeşken basılamaz sayılıyordu: öküzler
+	# (AyakHayvan) kalasın 10 cm içine, alttaki kirişe/iskele tahtasına iniyordu
+	var gorunen: Node = null
+	for c in p.get_children():
+		if c is GeometryInstance3D:
+			gorunen = c
+			break
+	(gorunen if gorunen else p).add_child(body)
 	p.set_meta("body", body)
 
 

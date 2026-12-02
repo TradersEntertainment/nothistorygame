@@ -813,14 +813,19 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 	acc.n = src.n.duplicate()
 	var c := PackedColorArray()
 	c.resize(src.c.size())
-	var boya := Color.WHITE
-	if opt.has("renk") and not (tur in HayvanModel.BOYASIZ):
-		boya = HayvanModel.boya_carpani(String(HayvanModel.MODEL[tur]), opt["renk"])
+	var boya := opt.has("renk") and not (tur in HayvanModel.BOYASIZ)
+	var hedef: Color = opt.get("renk", Color.WHITE)
+	var post := HayvanModel.post_rengi(String(HayvanModel.MODEL[tur]))
+	var plum := maxf(post.get_luminance(), 0.02)
 	for i in src.c.size():
 		var k := src.c[i]
-		# doygun piksel (eyer, örtü) boyanmaz; post boyanır (hayvan_boya gölgelendiricisiyle aynı kural)
+		if not boya:
+			c[i] = k
+			continue
+		# doygun piksel (eyer, örtü) boyanmaz; post istenen renge (parlaklık oranıyla; hayvan_boya gölgelendiricisi gibi)
 		var w := 1.0 - smoothstep(0.5, 0.75, k.s)
-		c[i] = Color(lerpf(k.r, minf(k.r * boya.r, 1.0), w), lerpf(k.g, minf(k.g * boya.g, 1.0), w), lerpf(k.b, minf(k.b * boya.b, 1.0), w))
+		var o := clampf(k.get_luminance() / plum, 0.0, 2.0)
+		c[i] = Color(lerpf(k.r, minf(hedef.r * o, 1.0), w), lerpf(k.g, minf(hedef.g * o, 1.0), w), lerpf(k.b, minf(hedef.b * o, 1.0), w))
 	acc.c = c
 	return acc
 

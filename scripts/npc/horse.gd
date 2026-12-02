@@ -108,13 +108,16 @@ func mount(p: Person) -> void:
 	if p.get_parent():
 		p.get_parent().remove_child(p)
 	add_child(p)
-	p.position = Vector3(0, eyer - RIDE_DY, eyer_z)
+	p.position = Vector3(0, eyer - RIDE_DY, eyer_z - (RIDE_DZ if _hm else 0.0))
 	p.rotation = Vector3.ZERO
 	p.set_activity("ride")
 
 
 ## Binicinin kökü eyerin bu kadar altında ("ride" pozunda kalça eyere oturur)
 const RIDE_DY := 0.38
+## G30 (model): "ride" pozunda uyluk eklemleri kökün bu kadar önünde: kök eyerin oturma noktasının bu kadar gerisinde
+## (ölçüm: tests/_hayvan30/studyo.gd mod=binici, BINICI satırı)
+const RIDE_DZ := 0.2
 
 
 func _process(delta: float) -> void:
@@ -161,9 +164,43 @@ func _model_process(delta: float) -> void:
 	_hm.hiz = speed
 	# Binici kökün çocuğu (eğime girmez): eyer kemiği inip kalktıkça (adım) ve gövde eğildikçe eyerde kalır
 	if rider and is_instance_valid(rider) and rider.get_parent() == self:
-		var ek := _hm.eyer_kayma()
-		rider.position = Vector3(0, eyer - RIDE_DY + dy + ek.y + sin(eg) * -eyer_z, eyer_z + ek.z)
+		# eyer kemiğinin katı hareketi (adım, sırt eğimi) × modelin AyakEgim'deki yeri (zemin eğimi, iniş) × oturuş yeri
+		_oturus_olc()
+		var a := global_transform.affine_inverse() * _hm.global_transform
+		rider.transform = a * _hm.eyer_delta() * Transform3D(Basis.IDENTITY, Vector3(0, eyer - _ride_dy, eyer_z - _ride_dz))
 	_dizgin_guncelle()
+
+
+## Oturuş (G30): binicinin modeli (GDeri) giyilip "ride" pozu oturunca bir kez: uyluk eklemlerinin kökün yerelindeki
+## yeri ölçülür; kök, eklemler eyerin oturma noktasının UYLUK_YARI üstünde (oturma kemiği eyere değer) olacak yere konur.
+## Model yoksa sabit RIDE_DY / RIDE_DZ.
+const UYLUK_YARI := 0.09
+var _ride_dy := RIDE_DY
+var _ride_dz := RIDE_DZ
+var _oturus_t := 0.0
+var _oturus_ok := false
+
+func _oturus_olc() -> void:
+	if _oturus_ok:
+		return
+	_oturus_t += get_process_delta_time()
+	var gd = rider.get_node_or_null("GDeri")
+	if gd == null or not gd.giyili() or _oturus_t < 0.6:
+		return
+	var sk: Skeleton3D = gd.skel
+	var top := Vector3.ZERO
+	var n := 0
+	for i in sk.get_bone_count():
+		var bn := sk.get_bone_name(i).to_lower()
+		if bn.ends_with("thigh") or bn.ends_with("upleg"):
+			top += rider.to_local(sk.global_transform * sk.get_bone_global_pose(i).origin)
+			n += 1
+	_oturus_ok = true
+	if n == 0:
+		return
+	top /= n
+	_ride_dy = clampf(top.y - UYLUK_YARI, 0.2, 0.7)
+	_ride_dz = clampf(top.z, -0.1, 0.4)
 
 
 ## Dizgin (G30): gemden binicinin avuçlarına iki ince deri kayış (hafif sarkık). Modelde dizgin yok; kutu değil, yuvarlak

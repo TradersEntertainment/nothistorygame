@@ -58,8 +58,11 @@ func _sh_hayvan(t: String) -> ShaderMaterial:
 	m.set_shader_parameter("adim", float(o["kayma"]) * float(o["uzunluk"]) * 0.5 * H / maxf(float(o["cidago"]), 0.01))
 	var post: Array = preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["post"]
 	for i in 4:
-		var c: Color = HayvanModel.boya_carpani(ad, post[i % post.size()]) if t != "keci" else Color.WHITE
-		m.set_shader_parameter("don%d" % i, Vector3(clampf(pow(c.r, 2.2), 0.03, 3.0), clampf(pow(c.g, 2.2), 0.03, 3.0), clampf(pow(c.b, 2.2), 0.03, 3.0)))
+		var c: Color = (post[i % post.size()] as Color).srgb_to_linear().lerp(post[i % post.size()], 0.5)   # hayvan_model ile aynı ton
+		m.set_shader_parameter("don%d" % i, Vector3(c.r, c.g, c.b))
+	var pl := HayvanModel.post_rengi(ad).srgb_to_linear()
+	m.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+	m.set_shader_parameter("don_ac", 1.0)
 	if _yakin_olacak:
 		m.set_shader_parameter("yakin_bos", float(YAKIN_BOS.get(1, 0.0)))
 	_mats[key] = m
@@ -109,8 +112,8 @@ func _kur() -> void:
 		if HayvanModel.var_mi(t):
 			var HP = load("res://scripts/npc/hayvan_pisir.gd")
 			var H := float(preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["H"])
-			var k0 := "dur" if t == "keci" else "yuru0"
-			var k1 := "otla" if t == "keci" else "yuru1"
+			var k0 := "dur" if t == "koyun" else "yuru0"
+			var k1 := "otla" if t == "koyun" else "yuru1"
 			var cap := 300 if t == "esek" else 200
 			(K["m_" + t] as IstHayatKatman).gorunum(HP.ag_kareli(t, H, k0, k1, 1), _sh_hayvan(t), 0.0, 140.0, cap)
 			(K["m_" + t] as IstHayatKatman).gorunum(HP.ag_kareli(t, H, k0, k1, 2), _sh_hayvan(t), 140.0, 520.0, cap)
