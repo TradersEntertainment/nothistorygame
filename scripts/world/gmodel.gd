@@ -565,6 +565,8 @@ static func konma(ad: String, hedef: Dictionary) -> Vector3:
 		var mesh: Mesh = e["mesh"]
 		for si in mesh.get_surface_count():
 			var arr := mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ia = arr[Mesh.ARRAY_INDEX]
 			var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
@@ -632,6 +634,8 @@ static func yuzey_y(ad: String, hedef: Dictionary, x: float, z: float, y0: float
 		var mesh: Mesh = e["mesh"]
 		for si in mesh.get_surface_count():
 			var arr := mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ia = arr[Mesh.ARRAY_INDEX]
 			var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
@@ -764,6 +768,8 @@ static func pismis_ag(ad: String, hedef: Dictionary, dis_hat := true) -> Array:
 			var nb := mxf.basis.inverse().transposed()
 			for si in src.get_surface_count():
 				var arr := src.surface_get_arrays(si)
+				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue          # 0.99.136: yarım yüklenmiş kaynak (yük altında bölüm kapanırken; tam136 Bölüm 6/16)
 				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				var nv := PackedVector3Array()
 				nv.resize(vs.size())
