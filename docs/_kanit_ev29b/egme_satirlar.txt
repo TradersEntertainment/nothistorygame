@@ -6,21 +6,21 @@ EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_166 x +23% z_zemin -28% z_
 EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_170 x +27% y2 -46%
 EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_168 x +24% z_zemin +40% z_ust +36%
 EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_146 x +41% z_zemin -21%
-EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_150 x +48% z_zemin -33% z_ust -29% cikma +0.40m y2 -47%
+EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_150 x +48% z_zemin -33% z_ust -29% y2 -47%
 EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_100 x +68% z_zemin -21% z_ust -21%
 EGME red sinif=10.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_102 x +67% z_zemin +25% z_ust +29%
 EGME_SINIF 10.0|5.8|8.0|sira|0.7|kiremit|- ev=0 aday=1 denenen=8 
 EGME GECTI sinif=4.0|2.2|5.0|kulube|0.0|duz|- ad=ev3_008 en=0.013 duz={"x":-0.013,"y1":0.01,"z_zemin":0.003} 
 EGME red sinif=4.0|2.2|5.0|kulube|0.0|duz|- ad=ev3_027 x -20%
 EGME_SINIF 4.0|2.2|5.0|kulube|0.0|duz|- ev=488 aday=1 denenen=2 
-EGME GECTI sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_012 en=0.021 duz={"cikma_m":0.0,"x":0.021,"y1":-0.007,"z_ust":-0.005,"z_zemin":-0.005} 
+EGME GECTI sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_012 en=0.021 duz={"cikma_m":0.0,"x":0.021,"y1":-0.007,"z_ust":-0.007,"z_zemin":-0.007} 
 EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_040 x -21%
 EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_050 x -22%
 EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_030 x -20% z_zemin +34% z_ust +34%
 EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_076 x -33%
 EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_086 x -33%
 EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_121 x -43% z_zemin -20% z_ust -20%
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_132 x -43% z_zemin +39% z_ust +39%
+EGME red sinif=4.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_132 x -43%
 EGME_SINIF 4.0|3.4|8.0|demirci|0.0|duz|- ev=3 aday=1 denenen=8 
 EGME GECTI sinif=4.0|3.4|8.0|firin|0.0|duz|- ad=ev3_016 en=0.021 duz={"cikma_m":0.0,"x":-0.016,"y1":-0.021,"z_ust":0.02,"z_zemin":0.02} 
 EGME red sinif=4.0|3.4|8.0|firin|0.0|duz|- ad=ev3_043 x -20%
@@ -31,76 +31,71 @@ EGME red sinif=4.0|3.4|8.0|firin|0.0|duz|- ad=ev3_089 x -34%
 EGME red sinif=4.0|3.4|8.0|firin|0.0|duz|- ad=ev3_125 x -43%
 EGME red sinif=4.0|3.4|8.0|firin|0.0|duz|- ad=ev3_135 x -43%
 EGME_SINIF 4.0|3.4|8.0|firin|0.0|duz|- ev=2 aday=1 denenen=8 
-EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_020 cikma +0.92m
+EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_020 cikma +0.91m
 EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_048 x -20%
-EGME GECTI sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_059 en=0.194 duz={"cikma_m":-0.094,"sacak_m":3.47,"sirt_m":5.23,"x":-0.194,"y1":-0.011,"y2":0.34,"y3":-0.198,"z_ust":-0.169,"z_zemin":-0.174} 
-EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_010 z_zemin +27% cikma -0.45m y2 +0.45m
-EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_038 x -28% z_zemin +27% cikma -0.41m y2 +0.42m
-EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_084 x -38% cikma -0.50m y2 +0.49m
-EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_094 x -39% cikma -0.63m y2 +0.51m
+EGME GECTI sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_059 en=0.194 duz={"cikma_m":-0.093,"sacak_m":3.47,"sirt_m":5.2,"x":-0.194,"y1":-0.011,"y2":0.341,"y3":-0.186,"z_ust":-0.102,"z_zemin":-0.101} 
+EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_010 z_zemin +33% z_ust +22% cikma -0.44m y2 +0.45m
+EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_038 x -21% z_zemin +34% z_ust +23% cikma -0.40m y2 +0.41m
+EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_084 x -32% cikma -0.50m y2 +0.49m
+EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_094 x -33% cikma -0.61m y2 +0.50m
 EGME red sinif=4.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_058 cati_olcum_yok
 EGME_SINIF 4.0|3.4|8.0|sira|0.7|kiremit|- ev=236 aday=1 denenen=8 
 EGME GECTI sinif=4.0|5.8|8.0|latin|0.0|kiremit|- ad=ev3_024 en=0.017 duz={"cikma_m":0.114,"sacak_m":6.05,"sirt_m":7.64,"x":0.006,"y1":-0.007,"y2":-0.124,"z_ust":-0.003,"z_zemin":-0.017} 
 EGME GECTI sinif=4.0|5.8|8.0|latin|0.0|kiremit|- ad=ev3_062 en=0.197 duz={"cikma_m":-0.149,"sacak_m":6.37,"sirt_m":7.76,"x":-0.197,"y1":-0.057,"y2":0.002,"z_ust":-0.165,"z_zemin":-0.152} 
-EGME red sinif=4.0|5.8|8.0|latin|0.0|kiremit|- ad=ev3_066 z_zemin +26% cikma -0.65m
+EGME red sinif=4.0|5.8|8.0|latin|0.0|kiremit|- ad=ev3_066 z_zemin +24% cikma -0.54m
 EGME GECTI sinif=4.0|5.8|8.0|latin|0.0|kiremit|- ad=ev3_070 en=0.173 duz={"cikma_m":0.115,"sacak_m":6.18,"sirt_m":7.47,"x":-0.173,"y1":-0.028,"y2":0.08,"z_ust":-0.111,"z_zemin":-0.123} 
 EGME_SINIF 4.0|5.8|8.0|latin|0.0|kiremit|- ev=10 aday=3 denenen=8 
 EGME GECTI sinif=5.0|2.2|6.0|kulube|0.0|kiremit|- ad=ev3_028 en=0.027 duz={"sacak_m":2.53,"sirt_m":4.04,"x":-0.017,"y1":-0.027,"y2":-0.115,"z_zemin":-0.003} 
 EGME GECTI sinif=5.0|2.2|6.0|kulube|0.0|kiremit|- ad=ev3_075 en=0.183 duz={"sacak_m":2.62,"sirt_m":4.04,"x":-0.183,"y1":-0.058,"y2":-0.063,"z_zemin":-0.032} 
 EGME red sinif=5.0|2.2|6.0|kulube|0.0|kiremit|- ad=ev3_009 x +26%
 EGME_SINIF 5.0|2.2|6.0|kulube|0.0|kiremit|- ev=1 aday=2 denenen=3 
-EGME GECTI sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_032 en=0.072 duz={"cikma_m":0.212,"kat_cizgisi_y":false,"sacak_m":3.76,"sirt_m":5.24,"x":-0.028,"y1":-0.032,"y2":-0.082,"z_ust":0.072,"z_zemin":0.042} 
-EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_079 x -24% y2 +0.41m
-EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_015 z_zemin -27% z_ust -32% cikma -0.93m y2 +0.59m
+EGME SONDA sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_032 en=0.042 duz={"cikma_m":-0.206,"kat_cizgisi_y":false,"sacak_m":3.6,"sirt_m":5.19,"x":-0.028,"y1":0.011,"y2":-0.147,"z_ust":0.005,"z_zemin":0.042} ust_kat=-0.53 ust_kat=-0.53 ust_kat=-0.53
+EGME SONDA sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_079 en=0.188 duz={"cikma_m":0.013,"kat_cizgisi_y":false,"sacak_m":3.67,"sirt_m":5.23,"x":-0.188,"y1":-0.007,"y2":-0.131,"z_ust":-0.11,"z_zemin":-0.123} ust_kat=-0.61 ust_kat=-0.61 ust_kat=-0.61
+EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_015 x +27% z_zemin -24% z_ust -28% cikma -0.73m y2 +0.56m
 EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_042 y_sira_bozuk
-EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_134 x -32% cikma -0.40m y2 +0.53m
-EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_053 z_zemin -34% z_ust -34% y2 +0.48m
-EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_088 y_sira_bozuk
+EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_134 x -31% cikma -0.38m y2 +0.52m
+EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_053 z_zemin -32% z_ust -32% y2 +0.48m
+EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_088 z_zemin -33% z_ust -35% cikma -0.64m y2 +0.52m
 EGME red sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- ad=ev3_124 x -27% z_zemin -39% z_ust -38%
-EGME_SINIF 5.0|3.4|6.0|dukkan|0.7|kiremit|- ev=247 aday=1 denenen=8 
+EGME_SINIF 5.0|3.4|6.0|dukkan|0.7|kiremit|- ev=247 aday=0 denenen=8 MODEL_ISTE
 EGME red sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_036 z_zemin +27% z_ust +27%
-EGME GECTI sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_083 en=0.154 duz={"cikma_m":0.0,"x":-0.154,"y1":0.121,"y2":-0.208,"z_ust":0.058,"z_zemin":0.058} 
-EGME red sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_019 x +24%
+EGME GECTI sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_083 en=0.147 duz={"cikma_m":0.0,"x":-0.147,"y1":0.121,"y2":-0.208,"z_ust":0.058,"z_zemin":0.058} 
+EGME red sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_019 x +25%
 EGME GECTI sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_046 en=0.158 duz={"cikma_m":0.0,"x":-0.027,"y1":0.158,"y2":-0.241,"z_ust":-0.08,"z_zemin":-0.08} 
 EGME red sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_138 x -29%
 EGME GECTI sinif=5.0|3.4|6.0|kule|0.0|mazgal|m ad=ev3_057 en=0.197 duz={"cikma_m":0.0,"x":-0.006,"y1":0.108,"y2":-0.184,"z_ust":-0.197,"z_zemin":-0.197} 
 EGME_SINIF 5.0|3.4|6.0|kule|0.0|mazgal|m ev=4 aday=3 denenen=8 
-EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_040 en=0.023 duz={"cikma_m":0.0,"x":-0.017,"y1":0.012,"z_ust":-0.023,"z_zemin":-0.023} 
-EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_050 en=0.108 duz={"cikma_m":0.0,"x":-0.024,"y1":-0.004,"z_ust":-0.108,"z_zemin":-0.108} 
-EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_076 en=0.192 duz={"cikma_m":0.0,"x":-0.162,"y1":0.016,"z_ust":0.192,"z_zemin":0.192} 
+EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_040 en=0.031 duz={"cikma_m":0.0,"x":-0.017,"y1":0.012,"z_ust":-0.031,"z_zemin":-0.031} 
+EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_050 en=0.112 duz={"cikma_m":0.0,"x":-0.024,"y1":-0.004,"z_ust":-0.112,"z_zemin":-0.112} 
+EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|duz|- ad=ev3_076 en=0.162 duz={"cikma_m":0.0,"x":-0.162,"y1":0.016,"z_ust":0.119,"z_zemin":0.119} 
 EGME_SINIF 5.0|3.4|8.0|demirci|0.0|duz|- ev=1 aday=3 denenen=8 
+EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_044 en=0.016 duz={"cikma_m":0.0,"sacak_m":3.58,"sirt_m":5.01,"x":0.016,"y1":0.008,"y2":-0.026,"z_ust":0.003,"z_zemin":0.003} 
 EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_055 en=0.058 duz={"cikma_m":0.0,"sacak_m":3.83,"sirt_m":5.6,"x":0.004,"y1":-0.058,"y2":-0.215,"z_ust":-0.039,"z_zemin":-0.039} 
-EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_081 en=0.173 duz={"cikma_m":0.0,"sacak_m":3.65,"sirt_m":5.24,"x":-0.173,"y1":-0.011,"y2":-0.124,"z_ust":0.142,"z_zemin":0.142} 
-EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_090 en=0.165 duz={"cikma_m":0.0,"sacak_m":3.5,"sirt_m":4.91,"x":-0.165,"y1":-0.061,"y2":0.982,"y3":-0.01,"z_ust":-0.102,"z_zemin":-0.102} 
+EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_081 en=0.172 duz={"cikma_m":0.0,"sacak_m":3.67,"sirt_m":5.23,"x":-0.172,"y1":-0.018,"y2":-0.105,"z_ust":0.152,"z_zemin":0.152} 
 EGME_SINIF 5.0|3.4|8.0|firin|0.0|kiremit|- ev=0 aday=3 denenen=8 
 EGME GECTI sinif=5.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_048 en=0.067 duz={"cikma_m":-0.113,"sacak_m":3.58,"sirt_m":5.08,"x":0.003,"y1":-0.067,"y2":0.65,"y3":-0.064,"z_ust":-0.029,"z_zemin":-0.018} 
-EGME GECTI sinif=5.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_059 en=0.174 duz={"cikma_m":-0.094,"sacak_m":3.47,"sirt_m":5.23,"x":0.008,"y1":-0.011,"y2":0.34,"y3":-0.198,"z_ust":-0.169,"z_zemin":-0.174} 
-EGME GECTI sinif=5.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_084 en=0.153 duz={"cikma_m":0.232,"kat_cizgisi_y":false,"sacak_m":3.68,"sirt_m":5.23,"x":-0.153,"y1":-0.025,"y2":-0.088,"z_ust":0.127,"z_zemin":0.103} 
+EGME GECTI sinif=5.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_059 en=0.102 duz={"cikma_m":-0.093,"sacak_m":3.47,"sirt_m":5.2,"x":0.008,"y1":-0.011,"y2":0.341,"y3":-0.186,"z_ust":-0.102,"z_zemin":-0.101} 
+EGME GECTI sinif=5.0|3.4|8.0|sira|0.7|kiremit|- ad=ev3_084 en=0.158 duz={"cikma_m":0.251,"kat_cizgisi_y":false,"sacak_m":3.69,"sirt_m":5.26,"x":-0.153,"y1":-0.027,"y2":-0.102,"z_ust":0.158,"z_zemin":0.132} 
 EGME_SINIF 5.0|3.4|8.0|sira|0.7|kiremit|- ev=98 aday=3 denenen=8 
 EGME SONDA sinif=5.0|3.4|9.0|dukkan|0.7|duz|- ad=ev3_052 en=0.029 duz={"cikma_m":-0.135,"x":0.029,"y1":-0.021,"y2":1.03,"z_ust":-0.004,"z_zemin":0.011} dam=0.17
-EGME red sinif=5.0|3.4|9.0|dukkan|0.7|duz|- ad=ev3_014 x +23%
+EGME red sinif=5.0|3.4|9.0|dukkan|0.7|duz|- ad=ev3_014 x +22%
 EGME red sinif=5.0|3.4|9.0|dukkan|0.7|duz|- ad=ev3_123 x -28% cikma +1.49m
 EGME red sinif=5.0|3.4|9.0|dukkan|0.7|duz|- ad=ev3_078 z_zemin +28% z_ust +56% cikma +1.53m
 EGME_SINIF 5.0|3.4|9.0|dukkan|0.7|duz|- ev=7 aday=0 denenen=4 MODEL_ISTE
-EGME GECTI sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_056 en=0.018 duz={"cikma_m":0.281,"kat_cizgisi_y":false,"sacak_m":3.6,"sirt_m":5.23,"x":0.004,"y1":-0.006,"y2":-0.127,"z_ust":0.012,"z_zemin":-0.018} 
-EGME red sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_045 cikma -0.52m
-EGME GECTI sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_091 en=0.164 duz={"cikma_m":0.037,"sacak_m":3.51,"sirt_m":5.24,"x":-0.164,"y1":0.027,"y2":-0.018,"y3":-0.179,"z_ust":-0.007,"z_zemin":-0.012} 
-EGME red sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_018 x +24%
-EGME red sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_127 x -28%
-EGME red sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_082 z_zemin +25% z_ust +23%
-EGME red sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_137 x -33% z_zemin +22% cikma -0.43m y2 +0.44m
-EGME red sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_157 x -37%
-EGME_SINIF 5.0|3.4|9.0|harap|0.7|kiremit|- ev=13 aday=2 denenen=8 
+EGME GECTI sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_056 en=0.045 duz={"cikma_m":0.294,"kat_cizgisi_y":false,"sacak_m":3.6,"sirt_m":5.04,"x":0.016,"y1":-0.007,"y2":-0.009,"z_ust":0.045,"z_zemin":0.014} 
+EGME GECTI sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_045 en=0.104 duz={"cikma_m":-0.189,"kat_cizgisi_y":false,"sacak_m":3.64,"sirt_m":5.34,"x":0.007,"y1":-0.017,"y2":-0.165,"z_ust":0.073,"z_zemin":0.104} 
+EGME GECTI sinif=5.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_091 en=0.163 duz={"cikma_m":0.037,"sacak_m":3.5,"sirt_m":5.24,"x":-0.163,"y1":0.027,"y2":-0.017,"y3":-0.179,"z_ust":-0.006,"z_zemin":-0.01} 
+EGME_SINIF 5.0|3.4|9.0|harap|0.7|kiremit|- ev=13 aday=3 denenen=8 
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_060 z_zemin +20% z_ust +20%
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_049 z_zemin +38% z_ust +38% y1 +21%
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_095 z_zemin +21% z_ust +21% y1 +25%
-EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_021 x +27% z_zemin +36% z_ust +36%
+EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_021 x +28% z_zemin +36% z_ust +36%
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_130 x -29%
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_085 z_zemin +54% z_ust +54%
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_141 x -29% z_zemin +52% z_ust +52%
 EGME red sinif=5.0|3.4|9.0|teras|0.0|teras|m ad=ev3_161 x -37%
 EGME_SINIF 5.0|3.4|9.0|teras|0.0|teras|m ev=118 aday=0 denenen=8 MODEL_ISTE
-EGME GECTI sinif=5.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_064 en=0.043 duz={"cikma_m":0.231,"sacak_m":6.07,"sirt_m":7.43,"x":-0.006,"y1":0.008,"y2":-0.043,"y3":0.057,"z_ust":0.028,"z_zemin":0.006} 
+EGME GECTI sinif=5.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_064 en=0.043 duz={"cikma_m":0.221,"sacak_m":6.07,"sirt_m":7.43,"x":-0.006,"y1":0.008,"y2":-0.043,"y3":0.057,"z_ust":0.028,"z_zemin":0.007} 
 EGME GECTI sinif=5.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_072 en=0.080 duz={"cikma_m":0.023,"sacak_m":6.17,"sirt_m":7.79,"x":-0.014,"y1":-0.004,"y2":-0.063,"y3":-0.108,"z_ust":0.077,"z_zemin":0.08} 
 EGME GECTI sinif=5.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_100 en=0.161 duz={"cikma_m":-0.113,"sacak_m":6.15,"sirt_m":7.41,"x":-0.161,"y1":-0.108,"y2":0.062,"y3":0.149,"z_ust":-0.025,"z_zemin":-0.016} 
 EGME_SINIF 5.0|5.8|10.0|sira|0.7|kiremit|- ev=55 aday=3 denenen=8 
@@ -112,22 +107,21 @@ EGME GECTI sinif=5.0|5.8|9.0|sira|0.7|kiremit|- ad=ev3_072 en=0.059 duz={"cikma_
 EGME GECTI sinif=5.0|5.8|9.0|sira|0.7|kiremit|- ad=ev3_064 en=0.094 duz={"cikma_m":0.221,"sacak_m":6.07,"sirt_m":7.43,"x":-0.006,"y1":0.008,"y2":-0.038,"y3":0.047,"z_ust":-0.068,"z_zemin":-0.094} 
 EGME GECTI sinif=5.0|5.8|9.0|sira|0.7|kiremit|- ad=ev3_100 en=0.161 duz={"cikma_m":-0.112,"sacak_m":6.15,"sirt_m":7.41,"x":-0.161,"y1":-0.108,"y2":0.067,"y3":0.138,"z_ust":-0.116,"z_zemin":-0.114} 
 EGME_SINIF 5.0|5.8|9.0|sira|0.7|kiremit|- ev=88 aday=3 denenen=8 
-EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_076 en=0.042 duz={"cikma_m":0.0,"x":0.006,"y1":0.016,"z_ust":0.042,"z_zemin":0.042} 
-EGME red sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_132 z_zemin +21% z_ust +21%
-EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_030 en=0.199 duz={"cikma_m":0.0,"x":0.199,"y1":0.006,"z_ust":0.172,"z_zemin":0.172} 
-EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_040 en=0.180 duz={"cikma_m":0.0,"x":0.18,"y1":0.012,"z_ust":-0.145,"z_zemin":-0.145} 
+EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_076 en=0.022 duz={"cikma_m":0.0,"x":0.006,"y1":0.016,"z_ust":-0.022,"z_zemin":-0.022} 
+EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_132 en=0.139 duz={"cikma_m":0.0,"x":-0.139,"y1":0.036,"z_ust":-0.008,"z_zemin":-0.008} 
+EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_030 en=0.199 duz={"cikma_m":0.0,"x":0.199,"y1":0.006,"z_ust":0.162,"z_zemin":0.162} 
 EGME_SINIF 6.0|3.4|7.0|demirci|0.0|duz|- ev=12 aday=3 denenen=8 
 EGME GECTI sinif=6.0|3.4|7.0|firin|0.0|duz|- ad=ev3_080 en=0.117 duz={"cikma_m":0.0,"x":-0.015,"y1":0.117,"z_ust":0.006,"z_zemin":0.006} 
 EGME GECTI sinif=6.0|3.4|7.0|firin|0.0|duz|- ad=ev3_135 en=0.150 duz={"cikma_m":0.0,"x":-0.15,"y1":-0.021,"z_ust":0.012,"z_zemin":0.012} 
 EGME GECTI sinif=6.0|3.4|7.0|firin|0.0|duz|- ad=ev3_033 en=0.192 duz={"cikma_m":0.0,"x":0.192,"y1":-0.031,"z_ust":0.173,"z_zemin":0.173} 
 EGME_SINIF 6.0|3.4|7.0|firin|0.0|duz|- ev=9 aday=3 denenen=8 
-EGME GECTI sinif=6.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_084 en=0.037 duz={"cikma_m":0.285,"kat_cizgisi_y":false,"sacak_m":3.71,"sirt_m":5.17,"x":0.017,"y1":-0.026,"y2":-0.049,"z_ust":0.002,"z_zemin":-0.037} 
-EGME GECTI sinif=6.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_140 en=0.145 duz={"cikma_m":-0.001,"sacak_m":3.59,"sirt_m":5.18,"x":-0.145,"y1":0.011,"y2":-0.008,"y3":-0.131,"z_ust":-0.028,"z_zemin":-0.031} 
-EGME GECTI sinif=6.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_038 en=0.188 duz={"cikma_m":0.146,"kat_cizgisi_y":false,"sacak_m":3.68,"sirt_m":5.31,"x":0.188,"y1":-0.018,"y2":-0.148,"z_ust":0.142,"z_zemin":0.132} 
+EGME GECTI sinif=6.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_084 en=0.031 duz={"cikma_m":0.296,"kat_cizgisi_y":false,"sacak_m":3.71,"sirt_m":5.26,"x":0.017,"y1":-0.027,"y2":-0.102,"z_ust":0.031,"z_zemin":-0.009} 
+EGME GECTI sinif=6.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_140 en=0.136 duz={"cikma_m":-0.001,"sacak_m":3.59,"sirt_m":4.99,"x":-0.136,"y1":0.011,"y2":-0.008,"y3":-0.015,"z_ust":-0.013,"z_zemin":-0.014} 
+EGME GECTI sinif=6.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_038 en=0.188 duz={"cikma_m":0.165,"kat_cizgisi_y":false,"sacak_m":3.69,"sirt_m":5.24,"x":0.188,"y1":-0.02,"y2":-0.108,"z_ust":0.188,"z_zemin":0.177} 
 EGME_SINIF 6.0|3.4|7.0|sira|0.7|kiremit|- ev=197 aday=3 denenen=8 
-EGME GECTI sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.046 duz={"cikma_m":0.075,"kat_cizgisi_y":false,"sacak_m":3.75,"sirt_m":5.21,"x":-0.014,"y1":-0.046,"y2":-0.029,"z_ust":0.014,"z_zemin":0.007} 
+EGME GECTI sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.047 duz={"cikma_m":0.085,"kat_cizgisi_y":false,"sacak_m":3.75,"sirt_m":5.21,"x":-0.014,"y1":-0.047,"y2":-0.026,"z_ust":0.015,"z_zemin":0.007} 
 EGME GECTI sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_124 en=0.127 duz={"cikma_m":-0.173,"sacak_m":3.52,"sirt_m":5.16,"x":-0.127,"y1":0.014,"y2":0.031,"y3":-0.133,"z_ust":-0.098,"z_zemin":-0.089} 
-EGME GECTI sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.193 duz={"cikma_m":0.14,"kat_cizgisi_y":false,"sacak_m":3.63,"sirt_m":5.22,"x":0.193,"y1":-0.014,"y2":-0.108,"z_ust":0.157,"z_zemin":0.15} 
+EGME GECTI sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.193 duz={"cikma_m":0.158,"kat_cizgisi_y":false,"sacak_m":3.65,"sirt_m":5.23,"x":0.193,"y1":-0.02,"y2":-0.1,"z_ust":0.159,"z_zemin":0.15} 
 EGME_SINIF 6.0|3.4|9.0|dukkan|0.7|kiremit|- ev=143 aday=3 denenen=8 
 EGME GECTI sinif=6.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_092 en=0.187 duz={"cikma_m":0.0,"x":0.032,"y1":0.116,"y2":-0.175,"z_ust":0.187,"z_zemin":0.187} 
 EGME GECTI sinif=6.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_128 en=0.135 duz={"cikma_m":0.0,"x":-0.135,"y1":0.103,"y2":-0.179,"z_ust":0.04,"z_zemin":0.04} 
@@ -148,24 +142,24 @@ EGME red sinif=6.0|5.8|10.0|dukkan|0.0|kiremit|- ad=ev3_163 x -25% cikma -0.91m
 EGME red sinif=6.0|5.8|10.0|dukkan|0.0|kiremit|- ad=ev3_114 cikma -0.91m y2 -48%
 EGME_SINIF 6.0|5.8|10.0|dukkan|0.0|kiremit|- ev=41 aday=1 denenen=8 
 EGME GECTI sinif=6.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_100 en=0.108 duz={"cikma_m":-0.113,"sacak_m":6.15,"sirt_m":7.41,"x":0.006,"y1":-0.108,"y2":0.062,"y3":0.149,"z_ust":-0.025,"z_zemin":-0.016} 
-EGME GECTI sinif=6.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_112 en=0.144 duz={"cikma_m":0.048,"sacak_m":6.01,"sirt_m":7.63,"x":-0.009,"y1":-0.023,"y2":0.007,"y3":-0.114,"z_ust":0.139,"z_zemin":0.144} 
+EGME GECTI sinif=6.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_112 en=0.152 duz={"cikma_m":-0.013,"sacak_m":6.01,"sirt_m":7.63,"x":-0.009,"y1":-0.023,"y2":0.007,"y3":-0.114,"z_ust":0.139,"z_zemin":0.152} 
 EGME GECTI sinif=6.0|5.8|10.0|sira|0.7|kiremit|- ad=ev3_146 en=0.155 duz={"cikma_m":0.041,"sacak_m":5.92,"sirt_m":7.4,"x":-0.155,"y1":0.02,"y2":-0.005,"y3":-0.03,"z_ust":0.0,"z_zemin":-0.004} 
 EGME_SINIF 6.0|5.8|10.0|sira|0.7|kiremit|- ev=98 aday=3 denenen=8 
 EGME GECTI sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_104 en=0.017 duz={"cikma_m":-0.011,"sacak_m":5.97,"sirt_m":7.63,"x":0.01,"y1":0.014,"y2":-0.001,"y3":-0.163,"z_ust":-0.017,"z_zemin":-0.017} 
-EGME SONDA sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_065 en=0.123 duz={"cikma_m":0.144,"sacak_m":6.14,"sirt_m":7.77,"x":0.123,"y1":0.038,"y2":-0.072,"y3":-0.153,"z_ust":0.063,"z_zemin":0.047} cephe=0.22
+EGME GECTI sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_065 en=0.123 duz={"cikma_m":0.144,"sacak_m":6.14,"sirt_m":7.77,"x":0.123,"y1":0.038,"y2":-0.072,"y3":-0.153,"z_ust":0.063,"z_zemin":0.047} 
 EGME red sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_069 x +25% z_zemin -23% z_ust -23%
 EGME red sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_110 z_zemin -21%
 EGME red sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_061 z_zemin -29% z_ust -27%
 EGME red sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_098 z_zemin -31% z_ust -29%
 EGME red sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_144 z_zemin -30% z_ust -28%
 EGME red sinif=6.0|5.8|7.0|harap|0.7|kiremit|- ad=ev3_164 x -25% z_zemin -38% z_ust -35%
-EGME_SINIF 6.0|5.8|7.0|harap|0.7|kiremit|- ev=14 aday=1 denenen=8 
+EGME_SINIF 6.0|5.8|7.0|harap|0.7|kiremit|- ev=14 aday=2 denenen=8 
 EGME GECTI sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_108 en=0.072 duz={"cikma_m":0.103,"sacak_m":6.3,"sirt_m":7.88,"x":0.0,"y1":-0.072,"y2":-0.016,"y3":-0.125,"z_ust":0.01,"z_zemin":-0.004} 
 EGME GECTI sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_102 en=0.140 duz={"cikma_m":0.344,"sacak_m":6.04,"sirt_m":7.67,"x":0.001,"y1":0.024,"y2":-0.032,"y3":-0.146,"z_ust":0.14,"z_zemin":0.094} 
 EGME SONDA sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_068 en=0.192 duz={"cikma_m":-0.075,"sacak_m":6.08,"sirt_m":7.54,"x":0.192,"y1":-0.051,"y2":0.031,"y3":-0.051,"z_ust":0.006,"z_zemin":0.017} ek=0.34
 EGME red sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_106 cati_olcum_yok
 EGME red sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_072 z_zemin -24% z_ust -22%
-EGME GECTI sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_112 en=0.200 duz={"cikma_m":0.049,"sacak_m":6.01,"sirt_m":7.63,"x":-0.009,"y1":-0.023,"y2":0.025,"y3":-0.145,"z_ust":-0.181,"z_zemin":-0.2} 
+EGME GECTI sinif=6.0|5.8|7.0|sira|0.7|kiremit|- ad=ev3_112 en=0.194 duz={"cikma_m":-0.013,"sacak_m":6.01,"sirt_m":7.63,"x":-0.009,"y1":-0.023,"y2":0.025,"y3":-0.145,"z_ust":-0.181,"z_zemin":-0.194} 
 EGME_SINIF 6.0|5.8|7.0|sira|0.7|kiremit|- ev=131 aday=3 denenen=8 
 EGME GECTI sinif=6.0|5.8|9.0|sira|0.7|kiremit|- ad=ev3_112 en=0.037 duz={"cikma_m":-0.013,"sacak_m":6.01,"sirt_m":7.64,"x":-0.009,"y1":-0.023,"y2":0.012,"y3":-0.123,"z_ust":0.033,"z_zemin":0.037} 
 EGME GECTI sinif=6.0|5.8|9.0|sira|0.7|kiremit|- ad=ev3_100 en=0.116 duz={"cikma_m":-0.112,"sacak_m":6.15,"sirt_m":7.41,"x":0.006,"y1":-0.108,"y2":0.067,"y3":0.138,"z_ust":-0.116,"z_zemin":-0.114} 
@@ -177,8 +171,8 @@ EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_073 x +22%
 EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_062 x +20% y1 +36%
 EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_070 x +24% z_zemin +21% z_ust +21% y1 +40%
 EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_099 y1 +44%
-EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_111 z_zemin +22% y1 +42%
-EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_145 y1 +40%
+EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_111 z_zemin +23% y1 +42%
+EGME red sinif=6.0|8.5|11.0|latin|0.0|kiremit|- ad=ev3_145 y1 +41%
 EGME_SINIF 6.0|8.5|11.0|latin|0.0|kiremit|- ev=6 aday=2 denenen=8 
 EGME GECTI sinif=7.0|3.4|10.0|ambar|0.0|kiremit|- ad=ev3_120 en=0.035 duz={"cikma_m":0.0,"sacak_m":3.7,"sirt_m":5.09,"x":0.005,"y1":-0.035,"y2":0.026,"z_ust":-0.021,"z_zemin":-0.021} 
 EGME GECTI sinif=7.0|3.4|10.0|ambar|0.0|kiremit|- ad=ev3_151 en=0.118 duz={"cikma_m":0.0,"sacak_m":3.79,"sirt_m":5.35,"x":-0.118,"y1":-0.057,"y2":-0.085,"z_ust":0.01,"z_zemin":0.01} 
@@ -189,8 +183,8 @@ EGME red sinif=7.0|3.4|10.0|ambar|0.0|kiremit|- ad=ev3_029 x +38% z_zemin +63% z
 EGME red sinif=7.0|3.4|10.0|ambar|0.0|kiremit|- ad=ev3_011 x +75% z_zemin +23% z_ust +23%
 EGME_SINIF 7.0|3.4|10.0|ambar|0.0|kiremit|- ev=0 aday=2 denenen=7 
 EGME GECTI sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_124 en=0.019 duz={"cikma_m":-0.165,"sacak_m":3.52,"sirt_m":5.17,"x":0.019,"y1":0.014,"y2":0.002,"y3":-0.127,"z_ust":-0.004,"z_zemin":0.013} 
-EGME GECTI sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_154 en=0.132 duz={"cikma_m":-0.167,"sacak_m":3.52,"sirt_m":5.0,"x":-0.132,"y1":0.014,"y2":0.007,"y3":-0.032,"z_ust":0.004,"z_zemin":0.021} 
-EGME GECTI sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.151 duz={"cikma_m":0.036,"kat_cizgisi_y":false,"sacak_m":3.74,"sirt_m":5.22,"x":0.151,"y1":-0.047,"y2":-0.031,"z_ust":0.114,"z_zemin":0.119} 
+EGME GECTI sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_154 en=0.132 duz={"cikma_m":-0.167,"sacak_m":3.52,"sirt_m":5.0,"x":-0.132,"y1":0.014,"y2":0.007,"y3":-0.032,"z_ust":0.005,"z_zemin":0.022} 
+EGME GECTI sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.151 duz={"cikma_m":0.055,"kat_cizgisi_y":false,"sacak_m":3.74,"sirt_m":5.22,"x":0.151,"y1":-0.048,"y2":-0.026,"z_ust":0.116,"z_zemin":0.119} 
 EGME_SINIF 7.0|3.4|10.0|dukkan|0.7|kiremit|- ev=75 aday=3 denenen=8 
 EGME GECTI sinif=7.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_128 en=0.155 duz={"cikma_m":0.0,"x":0.01,"y1":0.103,"y2":-0.179,"z_ust":0.155,"z_zemin":0.155} 
 EGME GECTI sinif=7.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_158 en=0.178 duz={"cikma_m":0.0,"x":-0.105,"y1":0.093,"y2":-0.162,"z_ust":0.178,"z_zemin":0.178} 
@@ -201,32 +195,32 @@ EGME red sinif=7.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_083 z_zemin +76% z_ust +76%
 EGME red sinif=7.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_138 z_zemin +79% z_ust +79%
 EGME red sinif=7.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_115 y1 -57%
 EGME_SINIF 7.0|3.4|10.0|kule|0.0|mazgal|m ev=0 aday=2 denenen=8 
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_132 z_zemin +21% z_ust +21%
-EGME GECTI sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_076 en=0.174 duz={"cikma_m":0.0,"x":0.174,"y1":0.016,"z_ust":0.042,"z_zemin":0.042} 
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_086 z_zemin -23% z_ust -23%
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_121 z_zemin -30% z_ust -30%
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_152 z_zemin -26% z_ust -26%
+EGME GECTI sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_132 en=0.036 duz={"cikma_m":0.0,"x":0.004,"y1":0.036,"z_ust":-0.008,"z_zemin":-0.008} 
+EGME GECTI sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_076 en=0.174 duz={"cikma_m":0.0,"x":0.174,"y1":0.016,"z_ust":-0.022,"z_zemin":-0.022} 
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_086 z_zemin -24% z_ust -24%
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_121 z_zemin -31% z_ust -31%
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_152 z_zemin -27% z_ust -27%
 EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_030 x +40%
 EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_040 x +38%
 EGME red sinif=7.0|3.4|7.0|demirci|0.0|duz|- ad=ev3_050 x +37% z_zemin -22% z_ust -22%
-EGME_SINIF 7.0|3.4|7.0|demirci|0.0|duz|- ev=15 aday=1 denenen=8 
+EGME_SINIF 7.0|3.4|7.0|demirci|0.0|duz|- ev=15 aday=2 denenen=8 
 EGME GECTI sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_136 en=0.078 duz={"cikma_m":0.0,"sacak_m":3.94,"sirt_m":5.49,"x":0.004,"y1":-0.078,"y2":-0.119,"z_ust":0.021,"z_zemin":0.021} 
-EGME GECTI sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_081 en=0.159 duz={"cikma_m":0.0,"sacak_m":3.65,"sirt_m":5.24,"x":0.159,"y1":-0.004,"y2":-0.138,"z_ust":-0.001,"z_zemin":-0.001} 
+EGME GECTI sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_081 en=0.159 duz={"cikma_m":0.0,"sacak_m":3.68,"sirt_m":5.23,"x":0.159,"y1":-0.012,"y2":-0.119,"z_ust":0.008,"z_zemin":0.008} 
 EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_090 z_zemin -21% z_ust -21%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_126 z_zemin -28% z_ust -28%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_156 z_zemin -31% z_ust -31%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_034 x +41%
+EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_044 x +42%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_055 x +41%
-EGME red sinif=7.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_017 x +74%
 EGME_SINIF 7.0|3.4|7.0|firin|0.0|kiremit|- ev=12 aday=2 denenen=8 
-EGME GECTI sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_140 en=0.031 duz={"cikma_m":-0.001,"sacak_m":3.59,"sirt_m":5.18,"x":-0.001,"y1":0.011,"y2":-0.008,"y3":-0.131,"z_ust":-0.028,"z_zemin":-0.031} 
-EGME GECTI sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_084 en=0.186 duz={"cikma_m":0.285,"kat_cizgisi_y":false,"sacak_m":3.71,"sirt_m":5.17,"x":0.186,"y1":-0.026,"y2":-0.049,"z_ust":0.002,"z_zemin":-0.037} 
-EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_094 z_zemin -25% z_ust -28% cikma -0.71m y2 +0.56m
-EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_129 z_zemin -32% z_ust -34% cikma -0.69m y2 +0.55m
+EGME GECTI sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_140 en=0.014 duz={"cikma_m":-0.001,"sacak_m":3.59,"sirt_m":4.99,"x":0.009,"y1":0.011,"y2":-0.008,"y3":-0.015,"z_ust":-0.013,"z_zemin":-0.014} 
+EGME GECTI sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_084 en=0.186 duz={"cikma_m":0.296,"kat_cizgisi_y":false,"sacak_m":3.71,"sirt_m":5.26,"x":0.186,"y1":-0.027,"y2":-0.102,"z_ust":0.031,"z_zemin":-0.009} 
+EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_094 z_zemin -22% z_ust -25% cikma -0.61m y2 +0.51m
+EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_129 z_zemin -29% z_ust -31% cikma -0.60m y2 +0.52m
 EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_160 z_zemin -29% z_ust -28%
-EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_038 x +29% cikma -0.44m y2 +0.46m
+EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_038 x +39% cikma -0.43m y2 +0.45m
 EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_048 x +40%
-EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_059 x +41% z_zemin -28% z_ust -27%
+EGME red sinif=7.0|3.4|7.0|sira|0.7|kiremit|- ad=ev3_059 x +41% z_zemin -21% z_ust -21%
 EGME_SINIF 7.0|3.4|7.0|sira|0.7|kiremit|- ev=95 aday=2 denenen=8 
 EGME GECTI sinif=7.0|5.8|10.0|harap|0.7|kiremit|- ad=ev3_144 en=0.021 duz={"cikma_m":-0.081,"sacak_m":5.95,"sirt_m":7.44,"x":-0.021,"y1":0.009,"y2":-0.005,"y3":-0.035,"z_ust":-0.008,"z_zemin":0.0} 
 EGME GECTI sinif=7.0|5.8|10.0|harap|0.7|kiremit|- ad=ev3_164 en=0.127 duz={"cikma_m":0.154,"sacak_m":5.84,"sirt_m":7.36,"x":-0.127,"y1":0.053,"y2":-0.012,"y3":-0.049,"z_ust":-0.092,"z_zemin":-0.11} 
@@ -241,27 +235,27 @@ EGME red sinif=7.0|8.5|12.0|kule|0.0|mazgal|m ad=ev3_057 x +39% z_zemin +60% z_u
 EGME red sinif=7.0|8.5|12.0|kule|0.0|mazgal|m ad=ev3_083 z_zemin +113% z_ust +113% y1 +171%
 EGME red sinif=7.0|8.5|12.0|kule|0.0|mazgal|m ad=ev3_092 z_zemin +58% z_ust +58% y1 +170%
 EGME_SINIF 7.0|8.5|12.0|kule|0.0|mazgal|m ev=6 aday=0 denenen=8 MODEL_ISTE
-EGME GECTI sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_152 en=0.053 duz={"cikma_m":0.0,"x":-0.007,"y1":-0.001,"z_ust":0.053,"z_zemin":0.053} 
-EGME GECTI sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_121 en=0.140 duz={"cikma_m":0.0,"x":0.14,"y1":0.005,"z_ust":-0.006,"z_zemin":-0.006} 
+EGME GECTI sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_152 en=0.049 duz={"cikma_m":0.0,"x":-0.007,"y1":-0.001,"z_ust":0.049,"z_zemin":0.049} 
+EGME GECTI sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_121 en=0.140 duz={"cikma_m":0.0,"x":0.14,"y1":0.005,"z_ust":-0.012,"z_zemin":-0.012} 
 EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_086 x +33%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_076 x +34% z_zemin +49% z_ust +49%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_132 z_zemin +73% z_ust +73%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_040 x +58% z_zemin +22% z_ust +22%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_076 x +34% z_zemin +40% z_ust +40%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_132 z_zemin +42% z_ust +42%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_040 x +58% z_zemin +21% z_ust +21%
 EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_050 x +56%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_030 x +60% z_zemin +67% z_ust +67%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_030 x +60% z_zemin +66% z_ust +66%
 EGME_SINIF 8.0|3.4|10.0|demirci|0.0|duz|- ev=6 aday=2 denenen=8 
 EGME GECTI sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_156 en=0.040 duz={"cikma_m":0.0,"sacak_m":3.67,"sirt_m":5.37,"x":-0.04,"y1":-0.028,"y2":-0.156,"z_ust":-0.008,"z_zemin":-0.008} 
 EGME GECTI sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_126 en=0.107 duz={"cikma_m":0.0,"sacak_m":3.51,"sirt_m":4.91,"x":0.107,"y1":-0.062,"y2":0.853,"y3":0.02,"z_ust":0.028,"z_zemin":0.028} 
 EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_090 x +34%
-EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_081 x +32% z_zemin +43% z_ust +43%
+EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_081 x +32% z_zemin +44% z_ust +44%
 EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_136 z_zemin +46% z_ust +46%
+EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_044 x +63% z_zemin +25% z_ust +25%
 EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_055 x +61% z_zemin +20% z_ust +20%
 EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_034 x +61% z_zemin +66% z_ust +66%
-EGME red sinif=8.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_017 x +98% z_zemin +27% z_ust +27%
 EGME_SINIF 8.0|3.4|10.0|firin|0.0|kiremit|- ev=4 aday=2 denenen=8 
-EGME GECTI sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_160 en=0.020 duz={"cikma_m":-0.095,"sacak_m":3.63,"sirt_m":5.05,"x":-0.001,"y1":-0.02,"y2":-0.02,"y3":0.017,"z_ust":0.006,"z_zemin":0.017} 
-EGME GECTI sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_129 en=0.140 duz={"cikma_m":0.189,"kat_cizgisi_y":false,"sacak_m":3.4,"sirt_m":4.85,"x":0.14,"y1":0.047,"y2":-0.006,"z_ust":0.028,"z_zemin":0.01} 
-EGME red sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_094 x +25% cikma -0.56m y2 +0.44m
+EGME GECTI sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_160 en=0.020 duz={"cikma_m":-0.095,"sacak_m":3.63,"sirt_m":5.05,"x":-0.002,"y1":-0.02,"y2":-0.02,"y3":0.017,"z_ust":0.006,"z_zemin":0.017} 
+EGME GECTI sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_129 en=0.140 duz={"cikma_m":0.25,"kat_cizgisi_y":false,"sacak_m":3.43,"sirt_m":4.88,"x":0.14,"y1":0.039,"y2":-0.007,"z_ust":0.034,"z_zemin":0.01} 
+EGME red sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_094 x +34% cikma -0.56m y2 +0.44m
 EGME red sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_004 x -20% z_zemin +26% z_ust +24% y2 -2.43m
 EGME red sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_100 x +34% y2 -2.23m
 EGME red sinif=8.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_112 x +32% y2 -2.38m
@@ -295,7 +289,7 @@ EGME red sinif=doku|4.0|4.0|2.2|kulube|kiremit ad=ev3_011 z_zemin -51% y1 -30%
 EGME red sinif=doku|4.0|4.0|2.2|kulube|kiremit ad=ev3_058 x -22% z_zemin -55% y1 -28%
 EGME red sinif=doku|4.0|4.0|2.2|kulube|kiremit ad=ev3_120 x -43% z_zemin -61% y1 -31%
 EGME_SINIF doku|4.0|4.0|2.2|kulube|kiremit ev=0 aday=0 denenen=8 MODEL_ISTE
-EGME_OZET sinif=44 kapsanan_sinif=40 ev=2648 kapsanan_ev=2517 oran=0.951 egme=87 cift=253 red={"cati_olcum_yok":2,"cikma":6,"sonda":4,"x":101,"y1":6,"y2":2,"y_sira_bozuk":2,"z_zemin":43} sure_s=232
+EGME_OZET sinif=44 kapsanan_sinif=39 ev=2648 kapsanan_ev=2270 oran=0.857 egme=89 cift=247 red={"cati_olcum_yok":2,"cikma":5,"sonda":5,"x":97,"y1":6,"y2":2,"y_sira_bozuk":1,"z_zemin":40} sure_s=383
 EGME GECTI sinif=10.0|5.8|12.0|konak|0.0|kiremit|- ad=ev3_001 en=0.018 duz={"cikma_m":0.062,"sacak_m":5.84,"sirt_m":7.42,"x":0.017,"y1":0.018,"y2":-0.077,"z_ust":-0.003,"z_zemin":-0.008} 
 EGME GECTI sinif=10.0|5.8|12.0|konak|0.0|kiremit|- ad=ev3_006 en=0.177 duz={"cikma_m":0.047,"sacak_m":6.11,"sirt_m":7.64,"x":-0.177,"y1":-0.027,"y2":-0.047,"z_ust":0.026,"z_zemin":0.021} 
 EGME red sinif=10.0|5.8|12.0|konak|0.0|kiremit|- ad=ev3_002 cikma -0.71m
@@ -309,23 +303,13 @@ EGME red sinif=4.0|2.2|5.0|kulube|0.0|kiremit|- ad=ev3_028 x -21%
 EGME red sinif=4.0|2.2|5.0|kulube|0.0|kiremit|- ad=ev3_075 x -35%
 EGME_SINIF 4.0|2.2|5.0|kulube|0.0|kiremit|- ev=924 aday=1 denenen=3 
 EGME GECTI sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_013 en=0.076 duz={"cikma_m":0.0,"sacak_m":3.69,"sirt_m":5.03,"x":0.076,"y1":-0.023,"y2":0.04,"z_ust":-0.027,"z_zemin":-0.027} 
-EGME GECTI sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_041 en=0.191 duz={"cikma_m":0.0,"sacak_m":4.06,"sirt_m":5.19,"x":-0.191,"y1":-0.112,"y2":0.238,"z_ust":0.072,"z_zemin":0.072} 
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_051 z_zemin +21% z_ust +21%
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_031 z_zemin +62% z_ust +62%
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_077 x -33% z_zemin +22% z_ust +22%
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_087 x -32% z_zemin +33% z_ust +33% y2 -0.54m cati +198%
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_122 x -42% cati +68%
-EGME red sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME_SINIF 4.0|3.4|8.0|demirci|0.0|kiremit|- ev=13 aday=2 denenen=8 
-EGME GECTI sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_017 en=0.013 duz={"cikma_m":0.0,"sacak_m":3.57,"sirt_m":5.0,"x":-0.009,"y1":0.012,"y2":-0.031,"z_ust":0.013,"z_zemin":0.013} 
+EGME GECTI sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_041 en=0.191 duz={"cikma_m":0.0,"sacak_m":3.79,"sirt_m":5.14,"x":-0.191,"y1":-0.048,"y2":0.029,"z_ust":-0.03,"z_zemin":-0.03} 
+EGME GECTI sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_051 en=0.181 duz={"cikma_m":0.0,"sacak_m":3.81,"sirt_m":5.32,"x":-0.181,"y1":-0.054,"y2":-0.073,"z_ust":-0.039,"z_zemin":-0.039} 
+EGME_SINIF 4.0|3.4|8.0|demirci|0.0|kiremit|- ev=13 aday=3 denenen=8 
+EGME GECTI sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_017 en=0.016 duz={"cikma_m":0.0,"sacak_m":3.57,"sirt_m":5.0,"x":-0.009,"y1":0.01,"y2":-0.028,"z_ust":0.016,"z_zemin":0.016} 
+EGME GECTI sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_044 en=0.187 duz={"cikma_m":0.0,"sacak_m":3.58,"sirt_m":5.01,"x":-0.187,"y1":0.008,"y2":-0.026,"z_ust":0.003,"z_zemin":0.003} 
 EGME GECTI sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_055 en=0.197 duz={"cikma_m":0.0,"sacak_m":3.83,"sirt_m":5.6,"x":-0.197,"y1":-0.058,"y2":-0.215,"z_ust":-0.039,"z_zemin":-0.039} 
-EGME red sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_034 z_zemin +33% z_ust +33%
-EGME red sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_081 x -34%
-EGME red sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_090 x -33%
-EGME red sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_126 x -45%
-EGME red sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_136 x -43%
-EGME red sinif=4.0|3.4|8.0|firin|0.0|kiremit|- ad=ev3_156 x -52% z_zemin -21% z_ust -21%
-EGME_SINIF 4.0|3.4|8.0|firin|0.0|kiremit|- ev=5 aday=2 denenen=8 
+EGME_SINIF 4.0|3.4|8.0|firin|0.0|kiremit|- ev=5 aday=3 denenen=8 
 EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_021 z_zemin +21% z_ust +21%
 EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_049 x -20% z_zemin +23% z_ust +23% y1 +21%
 EGME GECTI sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_060 en=0.172 duz={"cikma_m":0.0,"x":-0.172,"y1":0.143,"y2":-0.22,"z_ust":0.067,"z_zemin":0.067} 
@@ -333,7 +317,7 @@ EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_039 z_zemin +77% z_ust +77%
 EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_085 x -34% z_zemin +36% z_ust +36%
 EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_095 x -34% y1 +25%
 EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_130 x -43%
-EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_141 x -44% z_zemin +35% z_ust +35%
+EGME red sinif=4.0|3.4|8.0|teras|0.0|teras|m ad=ev3_141 x -43% z_zemin +35% z_ust +35%
 EGME_SINIF 4.0|3.4|8.0|teras|0.0|teras|m ev=49 aday=1 denenen=8 
 EGME GECTI sinif=4.0|5.8|8.0|sira|0.7|duz|- ad=ev3_025 en=0.045 duz={"cikma_m":0.037,"x":-0.017,"y1":-0.026,"y2":0.045,"z_ust":0.007,"z_zemin":0.003} 
 EGME red sinif=4.0|5.8|8.0|sira|0.7|duz|- ad=ev3_067 x -21%
@@ -357,7 +341,7 @@ EGME GECTI sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_080 en=0.179 duz={"cikma_m":
 EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_016 x +23% z_zemin -24% z_ust -24%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_043 z_zemin -24% z_ust -24%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_135 x -29%
-EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_054 z_zemin -34% z_ust -34%
+EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_054 z_zemin -33% z_ust -33%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_089 z_zemin -33% z_ust -33%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|duz|- ad=ev3_125 x -29% z_zemin -39% z_ust -39%
 EGME_SINIF 5.0|3.4|6.0|firin|0.0|duz|- ev=12 aday=2 denenen=8 
@@ -370,37 +354,32 @@ EGME red sinif=5.0|3.4|6.0|sira|0.7|duz|- ad=ev3_025 x +23% z_zemin -25% z_ust -
 EGME red sinif=5.0|3.4|6.0|sira|0.7|duz|- ad=ev3_067 y2 -2.35m
 EGME red sinif=5.0|3.4|6.0|sira|0.7|duz|- ad=ev3_107 y2 -2.25m
 EGME_SINIF 5.0|3.4|6.0|sira|0.7|duz|- ev=211 aday=1 denenen=8 
-EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_041 en=0.112 duz={"cikma_m":0.0,"sacak_m":4.06,"sirt_m":5.19,"x":0.012,"y1":-0.112,"y2":0.238,"z_ust":0.072,"z_zemin":0.072} 
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_051 z_zemin +21% z_ust +21%
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_077 z_zemin +22% z_ust +22%
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin +33% z_ust +33% y2 -0.54m cati +198%
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_013 x +35%
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_122 x -28% cati +68%
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME red sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_031 z_zemin +62% z_ust +62%
-EGME_SINIF 5.0|3.4|8.0|demirci|0.0|kiremit|- ev=0 aday=1 denenen=8 
+EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_041 en=0.045 duz={"cikma_m":0.0,"sacak_m":3.78,"sirt_m":5.14,"x":0.012,"y1":-0.045,"y2":0.025,"z_ust":-0.035,"z_zemin":-0.035} 
+EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_051 en=0.051 duz={"cikma_m":0.0,"sacak_m":3.8,"sirt_m":5.31,"x":0.024,"y1":-0.051,"y2":-0.078,"z_ust":-0.044,"z_zemin":-0.044} 
+EGME GECTI sinif=5.0|3.4|8.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.168 duz={"cikma_m":0.0,"sacak_m":3.81,"sirt_m":5.49,"x":-0.168,"y1":-0.053,"y2":-0.173,"z_ust":0.087,"z_zemin":0.087} 
+EGME_SINIF 5.0|3.4|8.0|demirci|0.0|kiremit|- ev=0 aday=3 denenen=8 
 EGME red sinif=5.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_045 cikma -0.53m y2 +0.40m
-EGME GECTI sinif=5.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_056 en=0.129 duz={"cikma_m":0.298,"kat_cizgisi_y":false,"sacak_m":3.61,"sirt_m":5.24,"x":0.004,"y1":-0.005,"y2":-0.134,"z_ust":-0.092,"z_zemin":-0.129} 
+EGME GECTI sinif=5.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_056 en=0.098 duz={"cikma_m":0.312,"kat_cizgisi_y":false,"sacak_m":3.61,"sirt_m":5.04,"x":0.016,"y1":-0.005,"y2":-0.016,"z_ust":-0.06,"z_zemin":-0.098} 
 EGME GECTI sinif=5.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_082 en=0.162 duz={"cikma_m":0.014,"sacak_m":3.5,"sirt_m":4.94,"x":-0.162,"y1":0.025,"y2":0.03,"y3":-0.02,"z_ust":0.106,"z_zemin":0.114} 
-EGME GECTI sinif=5.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_091 en=0.164 duz={"cikma_m":0.037,"sacak_m":3.51,"sirt_m":5.24,"x":-0.164,"y1":0.027,"y2":0.009,"y3":-0.188,"z_ust":-0.109,"z_zemin":-0.121} 
+EGME GECTI sinif=5.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_091 en=0.163 duz={"cikma_m":0.037,"sacak_m":3.51,"sirt_m":5.24,"x":-0.163,"y1":0.027,"y2":0.01,"y3":-0.189,"z_ust":-0.109,"z_zemin":-0.121} 
 EGME_SINIF 5.0|3.4|8.0|harap|0.7|kiremit|- ev=8 aday=3 denenen=8 
 EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_049 z_zemin +23% z_ust +23% y1 +21%
 EGME GECTI sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_060 en=0.143 duz={"cikma_m":0.0,"x":0.034,"y1":0.143,"y2":-0.22,"z_ust":0.067,"z_zemin":0.067} 
 EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_085 z_zemin +36% z_ust +36%
 EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_095 y1 +25%
-EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_021 x +27% z_zemin +21% z_ust +21%
+EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_021 x +28% z_zemin +21% z_ust +21%
 EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_130 x -29%
 EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_141 x -29% z_zemin +35% z_ust +35%
 EGME red sinif=5.0|3.4|8.0|teras|0.0|teras|m ad=ev3_039 z_zemin +77% z_ust +77%
 EGME_SINIF 5.0|3.4|8.0|teras|0.0|teras|m ev=171 aday=1 denenen=8 
-EGME GECTI sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_053 en=0.060 duz={"cikma_m":0.243,"kat_cizgisi_y":false,"sacak_m":3.52,"sirt_m":4.93,"x":0.06,"y1":0.015,"y2":0.015,"z_ust":0.037,"z_zemin":0.012} 
-EGME GECTI sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.157 duz={"cikma_m":0.14,"kat_cizgisi_y":false,"sacak_m":3.63,"sirt_m":5.22,"x":-0.005,"y1":-0.014,"y2":-0.108,"z_ust":0.157,"z_zemin":0.15} 
-EGME GECTI sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.178 duz={"cikma_m":0.075,"kat_cizgisi_y":false,"sacak_m":3.75,"sirt_m":5.21,"x":-0.178,"y1":-0.046,"y2":-0.029,"z_ust":0.014,"z_zemin":0.007} 
+EGME GECTI sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_053 en=0.060 duz={"cikma_m":0.227,"kat_cizgisi_y":false,"sacak_m":3.51,"sirt_m":4.92,"x":0.06,"y1":0.017,"y2":0.012,"z_ust":0.038,"z_zemin":0.014} 
+EGME GECTI sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.159 duz={"cikma_m":0.158,"kat_cizgisi_y":false,"sacak_m":3.65,"sirt_m":5.23,"x":-0.005,"y1":-0.02,"y2":-0.1,"z_ust":0.159,"z_zemin":0.15} 
+EGME GECTI sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.178 duz={"cikma_m":0.085,"kat_cizgisi_y":false,"sacak_m":3.75,"sirt_m":5.21,"x":-0.178,"y1":-0.047,"y2":-0.026,"z_ust":0.015,"z_zemin":0.007} 
 EGME_SINIF 5.0|3.4|9.0|dukkan|0.7|kiremit|- ev=3 aday=3 denenen=8 
 EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_057 z_zemin +20% z_ust +20%
 EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_046 z_zemin +38% z_ust +38%
 EGME GECTI sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_092 en=0.187 duz={"cikma_m":0.0,"x":-0.14,"y1":0.116,"y2":-0.175,"z_ust":0.187,"z_zemin":0.187} 
-EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_019 x +24% z_zemin +40% z_ust +40%
+EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_019 x +25% z_zemin +40% z_ust +40%
 EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_128 x -28%
 EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_083 z_zemin +59% z_ust +59%
 EGME red sinif=5.0|3.4|9.0|kule|0.0|mazgal|m ad=ev3_138 x -29% z_zemin +61% z_ust +61%
@@ -428,31 +407,31 @@ EGME GECTI sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_116 en=0.176 duz={"cikm
 EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_149 x -27%
 EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_024 x +25% z_zemin +23% z_ust +24% y1 +43%
 EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_062 y1 +36%
-EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_066 z_zemin +57% z_ust +43% cikma -0.65m y1 +31%
+EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_066 z_zemin +55% z_ust +43% cikma -0.57m y1 +31%
 EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_070 y1 +40%
 EGME red sinif=5.0|8.5|10.0|latin|0.0|kiremit|- ad=ev3_099 y1 +44%
 EGME_SINIF 5.0|8.5|10.0|latin|0.0|kiremit|- ev=6 aday=2 denenen=8 
-EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.122 duz={"cikma_m":0.0,"sacak_m":4.14,"sirt_m":5.49,"x":-0.002,"y1":-0.122,"y2":0.01,"z_ust":0.064,"z_zemin":0.064} 
+EGME GECTI sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.050 duz={"cikma_m":0.0,"sacak_m":3.81,"sirt_m":5.49,"x":-0.002,"y1":-0.047,"y2":-0.188,"z_ust":-0.05,"z_zemin":-0.05} 
 EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_031 x +21% z_zemin +42% z_ust +42%
+EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_031 x +21%
 EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_041 x +21%
 EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_051 x +23%
-EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_087 y2 -0.51m cati +192%
-EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_122 cati +65%
-EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_153 x -23% y2 -1.65m cati +217%
+EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin -23% z_ust -23% y2 +0.37m
+EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_122 z_zemin -32% z_ust -32%
+EGME red sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_153 x -23% y2 -1.65m cati +209%
 EGME_SINIF 6.0|3.4|7.0|demirci|0.0|kiremit|- ev=30 aday=1 denenen=8 
-EGME GECTI sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_081 en=0.008 duz={"cikma_m":0.0,"sacak_m":3.65,"sirt_m":5.24,"x":-0.008,"y1":-0.005,"y2":-0.138,"z_ust":-0.001,"z_zemin":-0.001} 
+EGME GECTI sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_081 en=0.012 duz={"cikma_m":0.0,"sacak_m":3.68,"sirt_m":5.23,"x":-0.006,"y1":-0.012,"y2":-0.119,"z_ust":0.008,"z_zemin":0.008} 
 EGME GECTI sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_136 en=0.139 duz={"cikma_m":0.0,"sacak_m":3.94,"sirt_m":5.49,"x":-0.139,"y1":-0.078,"y2":-0.119,"z_ust":0.021,"z_zemin":0.021} 
 EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_034 x +21%
+EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_044 x +22%
 EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_055 x +20%
 EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_090 z_zemin -21% z_ust -21%
 EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_126 z_zemin -28% z_ust -28%
 EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_156 x -28% z_zemin -31% z_ust -31%
-EGME red sinif=6.0|3.4|7.0|firin|0.0|kiremit|- ad=ev3_017 x +49%
 EGME_SINIF 6.0|3.4|7.0|firin|0.0|kiremit|- ev=37 aday=2 denenen=8 
 EGME GECTI sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_085 en=0.194 duz={"cikma_m":0.0,"x":-0.006,"y1":0.113,"y2":-0.096,"z_ust":0.194,"z_zemin":0.194} 
-EGME GECTI sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_141 en=0.185 duz={"cikma_m":0.0,"x":-0.149,"y1":0.133,"y2":-0.159,"z_ust":0.185,"z_zemin":0.185} 
-EGME red sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_039 x +24% z_zemin +55% z_ust +55%
+EGME GECTI sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_141 en=0.185 duz={"cikma_m":0.0,"x":-0.145,"y1":0.133,"y2":-0.159,"z_ust":0.185,"z_zemin":0.185} 
+EGME red sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_039 x +25% z_zemin +55% z_ust +55%
 EGME red sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_049 y1 +21%
 EGME red sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_060 x +24%
 EGME red sinif=6.0|3.4|7.0|teras|0.0|teras|m ad=ev3_095 y1 +25%
@@ -466,7 +445,7 @@ EGME GECTI sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_093 en=0.008 duz={"cikma_m":0
 EGME GECTI sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_047 en=0.197 duz={"cikma_m":-0.033,"x":0.197,"y1":0.047,"y2":-0.191,"z_ust":0.121,"z_zemin":0.136} 
 EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_159 x -25% cikma +2.08m
 EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_139 z_zemin +29% z_ust +25%
-EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_067 z_zemin +31% z_ust +36% cikma +0.42m y2 -2.35m
+EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_067 z_zemin +31% z_ust +35% cikma +0.42m y2 -2.35m
 EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_107 z_zemin +29% z_ust +26% y2 -2.25m
 EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_025 x +47% y2 -2.27m
 EGME red sinif=6.0|3.4|9.0|sira|0.7|duz|- ad=ev3_037 z_zemin +48% z_ust +45%
@@ -485,7 +464,7 @@ EGME red sinif=6.0|5.8|6.0|dukkan|0.7|kiremit|- ad=ev3_097 z_zemin -38% z_ust -3
 EGME red sinif=6.0|5.8|6.0|dukkan|0.7|kiremit|- ad=ev3_143 z_zemin -39% z_ust -37%
 EGME_SINIF 6.0|5.8|6.0|dukkan|0.7|kiremit|- ev=0 aday=2 denenen=8 
 EGME GECTI sinif=6.0|5.8|7.0|latin|0.0|kiremit|- ad=ev3_105 en=0.064 duz={"cikma_m":0.061,"sacak_m":6.32,"sirt_m":7.7,"x":0.001,"y1":-0.045,"y2":-0.011,"z_ust":0.064,"z_zemin":0.054} 
-EGME red sinif=6.0|5.8|7.0|latin|0.0|kiremit|- ad=ev3_066 x +22% cikma -0.69m
+EGME red sinif=6.0|5.8|7.0|latin|0.0|kiremit|- ad=ev3_066 x +22% cikma -0.57m
 EGME red sinif=6.0|5.8|7.0|latin|0.0|kiremit|- ad=ev3_070 x +24% z_zemin -23% z_ust -22%
 EGME red sinif=6.0|5.8|7.0|latin|0.0|kiremit|- ad=ev3_111 z_zemin -22% z_ust -25% cikma -0.37m
 EGME red sinif=6.0|5.8|7.0|latin|0.0|kiremit|- ad=ev3_062 x +20% z_zemin -26% z_ust -27%
@@ -497,7 +476,7 @@ EGME GECTI sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- ad=ev3_109 en=0.067 duz={"cikm
 EGME GECTI sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- ad=ev3_097 en=0.077 duz={"cikma_m":-0.038,"sacak_m":6.12,"sirt_m":7.63,"x":-0.007,"y1":-0.077,"y2":0.036,"y3":-0.054,"z_ust":-0.064,"z_zemin":-0.065} 
 EGME GECTI sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- ad=ev3_143 en=0.141 duz={"cikma_m":-0.074,"sacak_m":6.09,"sirt_m":7.45,"x":-0.141,"y1":-0.061,"y2":0.029,"y3":0.042,"z_ust":-0.091,"z_zemin":-0.091} 
 EGME_SINIF 6.0|5.8|9.0|dukkan|0.7|kiremit|- ev=184 aday=3 denenen=8 
-EGME SONDA sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_113 en=0.038 duz={"cikma_m":-0.3,"sacak_m":8.88,"sirt_m":10.34,"x":-0.003,"y1":-0.026,"y2":-0.005,"z_ust":0.01,"z_zemin":0.038} ust_kat=0.16
+EGME SONDA sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_113 en=0.038 duz={"cikma_m":-0.3,"sacak_m":8.88,"sirt_m":10.34,"x":-0.003,"y1":-0.026,"y2":-0.005,"z_ust":0.01,"z_zemin":0.038} ust_kat=0.16 ek=0.28
 EGME red sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_114 cikma -0.91m
 EGME red sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_147 cikma -0.60m
 EGME red sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_003 x -42% z_zemin +45% z_ust +44% y1 +41%
@@ -507,45 +486,45 @@ EGME red sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_169 x -25% z_zemin +42% 
 EGME red sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- ad=ev3_097 cikma -0.74m y2 +97%
 EGME_SINIF 6.0|8.5|11.0|dukkan|0.0|kiremit|- ev=12 aday=0 denenen=8 MODEL_ISTE
 EGME GECTI sinif=6.0|8.5|11.0|sira|0.7|kiremit|- ad=ev3_117 en=0.013 duz={"cikma_m":-0.124,"sacak_m":8.6,"sirt_m":10.14,"x":0.011,"y1":-0.008,"y2":0.013,"y3":-0.059,"z_ust":0.0,"z_zemin":0.012} 
-EGME GECTI sinif=6.0|8.5|11.0|sira|0.7|kiremit|- ad=ev3_150 en=0.117 duz={"cikma_m":0.338,"sacak_m":8.51,"sirt_m":9.75,"x":-0.117,"y1":0.052,"y2":-0.001,"y3":0.168,"z_ust":-0.046,"z_zemin":-0.076} 
+EGME GECTI sinif=6.0|8.5|11.0|sira|0.7|kiremit|- ad=ev3_150 en=0.117 duz={"cikma_m":0.284,"sacak_m":8.51,"sirt_m":9.75,"x":-0.117,"y1":0.052,"y2":-0.001,"y3":0.168,"z_ust":-0.046,"z_zemin":-0.072} 
 EGME GECTI sinif=6.0|8.5|11.0|sira|0.7|kiremit|- ad=ev3_074 en=0.183 duz={"cikma_m":0.022,"sacak_m":8.77,"sirt_m":10.44,"x":0.183,"y1":-0.073,"y2":0.019,"y3":-0.128,"z_ust":0.092,"z_zemin":0.096} 
 EGME_SINIF 6.0|8.5|11.0|sira|0.7|kiremit|- ev=8 aday=3 denenen=8 
-EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_121 en=0.006 duz={"cikma_m":0.0,"x":-0.002,"y1":0.005,"z_ust":-0.006,"z_zemin":-0.006} 
-EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_152 en=0.131 duz={"cikma_m":0.0,"x":-0.131,"y1":-0.001,"z_ust":0.053,"z_zemin":0.053} 
-EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_086 en=0.168 duz={"cikma_m":0.0,"x":0.168,"y1":0.016,"z_ust":0.103,"z_zemin":0.103} 
+EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_121 en=0.012 duz={"cikma_m":0.0,"x":-0.002,"y1":0.005,"z_ust":-0.012,"z_zemin":-0.012} 
+EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_152 en=0.131 duz={"cikma_m":0.0,"x":-0.131,"y1":-0.001,"z_ust":0.049,"z_zemin":0.049} 
+EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|duz|- ad=ev3_086 en=0.168 duz={"cikma_m":0.0,"x":0.168,"y1":0.016,"z_ust":0.095,"z_zemin":0.095} 
 EGME_SINIF 7.0|3.4|10.0|demirci|0.0|duz|- ev=7 aday=3 denenen=8 
 EGME GECTI sinif=7.0|3.4|10.0|firin|0.0|duz|- ad=ev3_125 en=0.015 duz={"cikma_m":0.0,"x":-0.002,"y1":-0.003,"z_ust":0.015,"z_zemin":0.015} 
 EGME GECTI sinif=7.0|3.4|10.0|firin|0.0|duz|- ad=ev3_155 en=0.131 duz={"cikma_m":0.0,"x":-0.131,"y1":0.057,"z_ust":0.008,"z_zemin":0.008} 
 EGME GECTI sinif=7.0|3.4|10.0|firin|0.0|duz|- ad=ev3_089 en=0.154 duz={"cikma_m":0.0,"x":0.154,"y1":0.096,"z_ust":0.109,"z_zemin":0.109} 
 EGME_SINIF 7.0|3.4|10.0|firin|0.0|duz|- ev=6 aday=3 denenen=8 
-EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_129 cikma -0.61m y2 +0.49m
+EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_129 cikma -0.55m y2 +0.46m
 EGME GECTI sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_160 en=0.127 duz={"cikma_m":-0.095,"sacak_m":3.63,"sirt_m":5.05,"x":-0.127,"y1":-0.02,"y2":-0.02,"y3":0.017,"z_ust":0.006,"z_zemin":0.017} 
-EGME SONDA sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_094 en=0.168 duz={"cikma_m":0.196,"kat_cizgisi_y":false,"sacak_m":3.55,"sirt_m":5.05,"x":0.168,"y1":0.004,"y2":-0.04,"z_ust":0.128,"z_zemin":0.113} ust_kat=-0.24 ust_kat=-0.24 ust_kat=-0.24
+EGME SONDA sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_094 en=0.168 duz={"cikma_m":0.205,"kat_cizgisi_y":false,"sacak_m":3.55,"sirt_m":5.05,"x":0.168,"y1":0.003,"y2":-0.041,"z_ust":0.129,"z_zemin":0.113} ust_kat=-0.25 ust_kat=-0.25 ust_kat=-0.25
 EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_048 x +40% z_zemin +23%
 EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_059 x +41%
 EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_004 x -30% z_zemin +26% z_ust +24% y2 -2.43m
 EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_064 x +39% y2 -2.53m
-EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_072 x +38% y2 -2.60m
+EGME red sinif=7.0|3.4|10.0|sira|0.7|kiremit|- ad=ev3_072 x +40% y2 -2.60m
 EGME_SINIF 7.0|3.4|10.0|sira|0.7|kiremit|- ev=78 aday=1 denenen=8 
 EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME GECTI sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.164 duz={"cikma_m":0.0,"sacak_m":4.14,"sirt_m":5.49,"x":0.164,"y1":-0.122,"y2":0.01,"z_ust":0.064,"z_zemin":0.064} 
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_087 y2 -0.51m cati +192%
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_122 cati +65%
-EGME GECTI sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_153 en=0.185 duz={"cikma_m":0.0,"kat_cizgisi_y":false,"sacak_m":4.12,"sirt_m":5.1,"x":-0.104,"y1":-0.117,"y2":0.392,"z_ust":-0.185,"z_zemin":-0.185} 
-EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_031 x +41% z_zemin +42% z_ust +42%
+EGME GECTI sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.164 duz={"cikma_m":0.0,"sacak_m":3.81,"sirt_m":5.49,"x":0.164,"y1":-0.047,"y2":-0.188,"z_ust":-0.05,"z_zemin":-0.05} 
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin -23% z_ust -23% y2 +0.37m
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_122 z_zemin -32% z_ust -32%
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_153 y2 -1.65m cati +211%
+EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_031 x +41%
 EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_041 x +42%
 EGME red sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- ad=ev3_051 x +43%
-EGME_SINIF 7.0|3.4|7.0|demirci|0.0|kiremit|- ev=6 aday=2 denenen=8 
-EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_137 cikma -0.47m y2 +0.50m
+EGME_SINIF 7.0|3.4|7.0|demirci|0.0|kiremit|- ev=6 aday=1 denenen=8 
+EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_137 cikma -0.47m y2 +0.49m
 EGME GECTI sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_082 en=0.174 duz={"cikma_m":0.014,"sacak_m":3.5,"sirt_m":4.94,"x":0.174,"y1":0.025,"y2":0.065,"y3":-0.034,"z_ust":-0.022,"z_zemin":-0.026} 
 EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_091 z_zemin -23% z_ust -21%
-EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_127 z_zemin -31% z_ust -30%
-EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_157 z_zemin -32% z_ust -30%
-EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_035 x +31%
-EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_045 x +31% z_ust -20% cikma -0.55m y2 +0.45m
-EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_056 x +32% z_zemin -25% z_ust -27% cikma -0.48m y2 +0.52m
+EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_127 z_zemin -30% z_ust -29%
+EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_157 z_zemin -31% z_ust -29%
+EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_035 x +39%
+EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_045 x +41% cikma -0.54m y2 +0.43m
+EGME red sinif=7.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_056 x +42% z_zemin -21% z_ust -23% cikma -0.40m y2 +0.47m
 EGME_SINIF 7.0|3.4|7.0|harap|0.7|kiremit|- ev=7 aday=1 denenen=8 
-EGME GECTI sinif=7.0|3.4|7.0|teras|0.0|teras|m ad=ev3_141 en=0.185 duz={"cikma_m":0.0,"x":-0.006,"y1":0.133,"y2":-0.159,"z_ust":0.185,"z_zemin":0.185} 
+EGME GECTI sinif=7.0|3.4|7.0|teras|0.0|teras|m ad=ev3_141 en=0.185 duz={"cikma_m":0.0,"x":-0.002,"y1":0.133,"y2":-0.159,"z_ust":0.185,"z_zemin":0.185} 
 EGME GECTI sinif=7.0|3.4|7.0|teras|0.0|teras|m ad=ev3_085 en=0.194 duz={"cikma_m":0.0,"x":0.159,"y1":0.113,"y2":-0.096,"z_ust":0.194,"z_zemin":0.194} 
 EGME red sinif=7.0|3.4|7.0|teras|0.0|teras|m ad=ev3_095 y1 +25%
 EGME GECTI sinif=7.0|3.4|7.0|teras|0.0|teras|m ad=ev3_130 en=0.183 duz={"cikma_m":0.0,"x":-0.009,"y1":0.093,"y2":-0.182,"z_ust":-0.183,"z_zemin":-0.183} 
@@ -561,21 +540,21 @@ EGME red sinif=7.0|8.5|12.0|latin|0.0|kiremit|- ad=ev3_062 x +41% z_zemin +27% z
 EGME red sinif=7.0|8.5|12.0|latin|0.0|kiremit|- ad=ev3_070 x +45% z_zemin +32% z_ust +32% y1 +40%
 EGME red sinif=7.0|8.5|12.0|latin|0.0|kiremit|- ad=ev3_099 y1 +44%
 EGME red sinif=7.0|8.5|12.0|latin|0.0|kiremit|- ad=ev3_111 z_zemin +34% z_ust +30% y1 +42%
-EGME red sinif=7.0|8.5|12.0|latin|0.0|kiremit|- ad=ev3_145 z_zemin +21% y1 +40%
+EGME red sinif=7.0|8.5|12.0|latin|0.0|kiremit|- ad=ev3_145 y1 +40%
 EGME_SINIF 7.0|8.5|12.0|latin|0.0|kiremit|- ev=3 aday=2 denenen=8 
 EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_153 z_zemin +54% z_ust +54% y2 -1.72m cati +232%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_122 z_zemin +21% z_ust +21% cati +72%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_087 x +36% z_zemin +66% z_ust +66% y2 -0.57m cati +204%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_077 x +33% z_zemin +52% z_ust +52%
+EGME GECTI sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_122 en=0.159 duz={"cikma_m":0.0,"sacak_m":3.67,"sirt_m":5.33,"x":0.159,"y1":-0.027,"y2":-0.137,"z_ust":-0.024,"z_zemin":-0.024} 
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_087 x +36%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_077 x +33% z_zemin +36% z_ust +36%
 EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_041 x +62% z_zemin +35% z_ust +35%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_051 x +64% z_zemin +52% z_ust +52%
-EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_031 x +61% z_zemin +138% z_ust +138% y1 -21% cati +95%
-EGME_SINIF 8.0|3.4|10.0|demirci|0.0|kiremit|- ev=5 aday=0 denenen=8 MODEL_ISTE
-EGME GECTI sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_157 en=0.117 duz={"cikma_m":0.021,"sacak_m":3.22,"sirt_m":4.85,"x":0.013,"y1":0.117,"y2":0.048,"y3":-0.116,"z_ust":-0.023,"z_zemin":-0.027} 
-EGME GECTI sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_127 en=0.148 duz={"cikma_m":-0.2,"sacak_m":3.31,"sirt_m":4.78,"x":0.148,"y1":0.063,"y2":0.142,"y3":-0.018,"z_ust":-0.029,"z_zemin":-0.012} 
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_041 x +62% z_zemin +21% z_ust +21%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_051 x +64%
+EGME red sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_031 x +61% z_zemin +66% z_ust +66%
+EGME_SINIF 8.0|3.4|10.0|demirci|0.0|kiremit|- ev=5 aday=1 denenen=8 
+EGME GECTI sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_157 en=0.117 duz={"cikma_m":0.027,"sacak_m":3.56,"sirt_m":4.79,"x":0.016,"y1":0.117,"y2":-0.36,"y3":0.175,"z_ust":-0.01,"z_zemin":-0.013} 
+EGME GECTI sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_127 en=0.148 duz={"cikma_m":-0.203,"sacak_m":3.31,"sirt_m":4.76,"x":0.148,"y1":0.063,"y2":0.142,"y3":-0.005,"z_ust":-0.015,"z_zemin":0.003} 
 EGME red sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_091 x +34%
-EGME red sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_098 x +35% y2 -2.45m
+EGME red sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_098 x +36% y2 -2.45m
 EGME red sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_110 x +31% y2 -2.58m
 EGME red sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_144 y2 -2.41m
 EGME red sinif=8.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_164 y2 -2.44m
@@ -588,7 +567,7 @@ EGME red sinif=8.0|3.4|10.0|teras|0.0|teras|m ad=ev3_085 x +32% z_zemin +71% z_u
 EGME red sinif=8.0|3.4|10.0|teras|0.0|teras|m ad=ev3_141 z_zemin +69% z_ust +69%
 EGME red sinif=8.0|3.4|10.0|teras|0.0|teras|m ad=ev3_049 x +60% z_zemin +53% z_ust +53% y1 +21%
 EGME red sinif=8.0|3.4|10.0|teras|0.0|teras|m ad=ev3_060 x +65% z_zemin +33% z_ust +33%
-EGME red sinif=8.0|3.4|10.0|teras|0.0|teras|m ad=ev3_039 x +66% z_zemin +121% z_ust +121%
+EGME red sinif=8.0|3.4|10.0|teras|0.0|teras|m ad=ev3_039 x +67% z_zemin +121% z_ust +121%
 EGME_SINIF 8.0|3.4|10.0|teras|0.0|teras|m ev=77 aday=2 denenen=8 
 EGME GECTI sinif=8.0|5.8|11.0|latin|0.0|kiremit|- ad=ev3_165 en=0.036 duz={"cikma_m":-0.079,"sacak_m":5.98,"sirt_m":7.59,"x":-0.016,"y1":-0.004,"y2":-0.103,"z_ust":0.029,"z_zemin":0.036} 
 EGME GECTI sinif=8.0|5.8|11.0|latin|0.0|kiremit|- ad=ev3_145 en=0.124 duz={"cikma_m":-0.281,"sacak_m":6.18,"sirt_m":7.55,"x":0.124,"y1":-0.037,"y2":0.058,"z_ust":0.078,"z_zemin":0.109} 
@@ -611,7 +590,7 @@ EGME_SINIF 8.0|8.5|8.0|dukkan|0.7|kiremit|- ev=0 aday=1 denenen=8
 EGME red sinif=doku|7.0|6.0|3.4|kulube|duz ad=ev3_027 x +40% y1 +54%
 EGME red sinif=doku|7.0|6.0|3.4|kulube|duz ad=ev3_008 x +73% z_zemin +20% z_ust +20% y1 +52%
 EGME_SINIF doku|7.0|6.0|3.4|kulube|duz ev=0 aday=0 denenen=2 MODEL_ISTE
-EGME_OZET sinif=44 kapsanan_sinif=41 ev=2402 kapsanan_ev=2385 oran=0.993 egme=81 cift=271 red={"cati":2,"cikma":8,"sonda":2,"x":109,"y1":10,"y2":7,"y_sira_bozuk":5,"z_zemin":47} sure_s=259
+EGME_OZET sinif=44 kapsanan_sinif=42 ev=2402 kapsanan_ev=2390 oran=0.995 egme=85 cift=256 red={"cikma":8,"sonda":2,"x":99,"y1":11,"y2":6,"y_sira_bozuk":3,"z_zemin":42} sure_s=401
 EGME GECTI sinif=10.0|5.8|12.0|konak|0.7|kiremit|- ad=ev3_002 en=0.084 duz={"cikma_m":-0.008,"sacak_m":5.58,"sirt_m":7.21,"x":-0.027,"y1":0.084,"y2":0.045,"y3":-0.103,"z_ust":0.002,"z_zemin":0.003} 
 EGME GECTI sinif=10.0|5.8|12.0|konak|0.7|kiremit|- ad=ev3_007 en=0.160 duz={"cikma_m":-0.196,"sacak_m":5.97,"sirt_m":7.64,"x":-0.16,"y1":-0.03,"y2":0.022,"y3":-0.125,"z_ust":0.011,"z_zemin":0.029} 
 EGME red sinif=10.0|5.8|12.0|konak|0.7|kiremit|- ad=ev3_001 cati_olcum_yok
@@ -622,24 +601,24 @@ EGME red sinif=12.0|5.8|12.0|konak|0.0|kiremit|- ad=ev3_001 x +22%
 EGME red sinif=12.0|5.8|12.0|konak|0.0|kiremit|- ad=ev3_007 cikma -0.90m
 EGME red sinif=12.0|5.8|12.0|konak|0.0|kiremit|- ad=ev3_002 cikma -0.71m
 EGME_SINIF 12.0|5.8|12.0|konak|0.0|kiremit|- ev=8 aday=1 denenen=4 
-EGME GECTI sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_010 en=0.035 duz={"cikma_m":0.248,"kat_cizgisi_y":false,"sacak_m":3.76,"sirt_m":5.23,"x":-0.002,"y1":-0.03,"y2":-0.078,"z_ust":0.005,"z_zemin":-0.035} 
-EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_038 x -28% cikma -0.47m y2 +0.50m
-EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_020 z_zemin -31% cikma +0.98m
+EGME GECTI sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_010 en=0.041 duz={"cikma_m":0.262,"kat_cizgisi_y":false,"sacak_m":3.76,"sirt_m":5.23,"x":-0.002,"y1":-0.031,"y2":-0.077,"z_ust":0.041,"z_zemin":0.0} 
+EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_038 x -21% cikma -0.45m y2 +0.50m
+EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_020 z_zemin -28% cikma +0.97m
 EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_048 x -20% z_zemin -26% z_ust -25%
-EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_059 z_zemin -38% z_ust -36%
-EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_084 x -38% z_ust -23% cikma -0.58m y2 +0.56m
+EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_059 z_zemin -33% z_ust -31%
+EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_084 x -32% cikma -0.48m y2 +0.51m
 EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_094 y_sira_bozuk
 EGME red sinif=4.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_026 z_zemin -28% z_ust -26% y2 -2.33m
 EGME_SINIF 4.0|3.4|6.0|sira|0.7|kiremit|- ev=0 aday=1 denenen=8 
 EGME GECTI sinif=4.0|3.4|8.0|dukkan|0.7|duz|- ad=ev3_014 en=0.049 duz={"cikma_m":0.232,"x":-0.022,"y1":0.028,"y2":-0.037,"z_ust":0.049,"z_zemin":0.023} 
 EGME SONDA sinif=4.0|3.4|8.0|dukkan|0.7|duz|- ad=ev3_052 en=0.177 duz={"cikma_m":-0.056,"x":-0.177,"y1":-0.021,"y2":1.03,"z_ust":-0.106,"z_zemin":-0.108} dam=0.16
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|duz|- ad=ev3_078 x -34% z_ust +42% cikma +1.62m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|duz|- ad=ev3_078 x -34% z_ust +42% cikma +1.61m
 EGME red sinif=4.0|3.4|8.0|dukkan|0.7|duz|- ad=ev3_123 x -42% cikma +1.83m
 EGME_SINIF 4.0|3.4|8.0|dukkan|0.7|duz|- ev=13 aday=1 denenen=4 
-EGME GECTI sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_018 en=0.029 duz={"cikma_m":-0.077,"sacak_m":3.5,"sirt_m":4.81,"x":-0.011,"y1":0.029,"y2":0.019,"y3":0.073,"z_ust":-0.021,"z_zemin":-0.014} 
-EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_045 x -27% cikma -0.53m y2 +0.40m
-EGME GECTI sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_056 en=0.198 duz={"cikma_m":0.298,"kat_cizgisi_y":false,"sacak_m":3.61,"sirt_m":5.24,"x":-0.198,"y1":-0.005,"y2":-0.134,"z_ust":-0.092,"z_zemin":-0.129} 
-EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_035 x -26% z_zemin +26% z_ust +25%
+EGME GECTI sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_018 en=0.029 duz={"cikma_m":-0.077,"sacak_m":3.5,"sirt_m":4.81,"x":-0.001,"y1":0.029,"y2":0.019,"y3":0.073,"z_ust":-0.021,"z_zemin":-0.014} 
+EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_045 cikma -0.53m y2 +0.40m
+EGME GECTI sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_056 en=0.188 duz={"cikma_m":0.312,"kat_cizgisi_y":false,"sacak_m":3.61,"sirt_m":5.04,"x":-0.188,"y1":-0.005,"y2":-0.016,"z_ust":-0.06,"z_zemin":-0.098} 
+EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_035 x -21% z_zemin +30% z_ust +28%
 EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_082 x -33%
 EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_091 x -33%
 EGME red sinif=4.0|3.4|8.0|harap|0.7|kiremit|- ad=ev3_023 y2 -2.50m
@@ -663,52 +642,52 @@ EGME red sinif=4.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_100 x -33% z_zemin -21% z_u
 EGME red sinif=4.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_102 x -33% z_zemin +25% z_ust +29%
 EGME red sinif=4.0|5.8|8.0|sira|0.7|kiremit|- ad=ev3_108 x -33%
 EGME_SINIF 4.0|5.8|8.0|sira|0.7|kiremit|- ev=240 aday=1 denenen=8 
-EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_030 en=0.006 duz={"cikma_m":0.0,"x":-0.001,"y1":0.006,"z_ust":0.005,"z_zemin":0.005} 
-EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_076 en=0.162 duz={"cikma_m":0.0,"x":-0.162,"y1":0.016,"z_ust":-0.108,"z_zemin":-0.108} 
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_012 x +28% z_zemin -25% z_ust -25%
+EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_030 en=0.006 duz={"cikma_m":0.0,"x":-0.001,"y1":0.006,"z_ust":-0.005,"z_zemin":-0.005} 
+EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_076 en=0.162 duz={"cikma_m":0.0,"x":-0.162,"y1":0.016,"z_ust":-0.162,"z_zemin":-0.162} 
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_012 x +28% z_zemin -26% z_ust -26%
 EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_040 z_zemin -27% z_ust -27%
 EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_132 x -28%
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_050 z_zemin -33% z_ust -33%
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_086 z_zemin -34% z_ust -34%
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_121 x -29% z_zemin -40% z_ust -40%
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_050 z_zemin -34% z_ust -34%
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_086 z_zemin -35% z_ust -35%
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|duz|- ad=ev3_121 x -29% z_zemin -41% z_ust -41%
 EGME_SINIF 5.0|3.4|6.0|demirci|0.0|duz|- ev=10 aday=2 denenen=8 
 EGME GECTI sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_034 en=0.011 duz={"cikma_m":0.0,"sacak_m":3.63,"sirt_m":4.98,"x":0.006,"y1":0.011,"y2":-0.014,"z_ust":-0.002,"z_zemin":-0.002} 
-EGME GECTI sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_081 en=0.173 duz={"cikma_m":0.0,"sacak_m":3.66,"sirt_m":5.24,"x":-0.173,"y1":0.003,"y2":-0.157,"z_ust":-0.144,"z_zemin":-0.144} 
+EGME GECTI sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_081 en=0.173 duz={"cikma_m":0.0,"sacak_m":3.68,"sirt_m":5.23,"x":-0.173,"y1":-0.004,"y2":-0.138,"z_ust":-0.137,"z_zemin":-0.137} 
 EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_017 x +24% z_zemin -24% z_ust -24%
+EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_044 z_zemin -25% z_ust -25%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_136 x -28%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_055 z_zemin -28% z_ust -28%
 EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_090 z_zemin -33% z_ust -33% y2 +0.35m
 EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_126 x -31% z_zemin -38% z_ust -38% y2 +0.35m
-EGME red sinif=5.0|3.4|6.0|firin|0.0|kiremit|- ad=ev3_156 x -40% z_zemin -40% z_ust -40%
 EGME_SINIF 5.0|3.4|6.0|firin|0.0|kiremit|- ev=9 aday=2 denenen=8 
-EGME GECTI sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_038 en=0.035 duz={"cikma_m":0.202,"kat_cizgisi_y":false,"sacak_m":3.7,"sirt_m":5.31,"x":-0.01,"y1":-0.015,"y2":-0.156,"z_ust":-0.002,"z_zemin":-0.035} 
-EGME GECTI sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_084 en=0.175 duz={"cikma_m":0.331,"kat_cizgisi_y":false,"sacak_m":3.74,"sirt_m":5.1,"x":-0.153,"y1":-0.025,"y2":-0.008,"z_ust":-0.123,"z_zemin":-0.175} 
-EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_010 cikma -0.52m y2 +0.53m
-EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_020 x +22% z_zemin -31% cikma +0.98m
+EGME GECTI sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_038 en=0.042 duz={"cikma_m":0.222,"kat_cizgisi_y":false,"sacak_m":3.7,"sirt_m":5.27,"x":-0.01,"y1":-0.016,"y2":-0.135,"z_ust":0.042,"z_zemin":0.008} 
+EGME GECTI sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_084 en=0.153 duz={"cikma_m":0.343,"kat_cizgisi_y":false,"sacak_m":3.74,"sirt_m":5.25,"x":-0.153,"y1":-0.026,"y2":-0.099,"z_ust":-0.097,"z_zemin":-0.151} 
+EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_010 x +25% cikma -0.50m y2 +0.53m
+EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_020 x +22% z_zemin -28% cikma +0.97m
 EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_048 z_zemin -26% z_ust -25%
-EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_140 x -29%
-EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_059 z_zemin -38% z_ust -36%
+EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_140 x -28%
+EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_059 z_zemin -33% z_ust -31%
 EGME red sinif=5.0|3.4|6.0|sira|0.7|kiremit|- ad=ev3_094 y_sira_bozuk
 EGME_SINIF 5.0|3.4|6.0|sira|0.7|kiremit|- ev=437 aday=2 denenen=8 
-EGME GECTI sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.044 duz={"cikma_m":0.194,"kat_cizgisi_y":false,"sacak_m":3.66,"sirt_m":5.23,"x":-0.005,"y1":-0.018,"y2":-0.108,"z_ust":0.044,"z_zemin":0.022} 
-EGME GECTI sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_053 en=0.101 duz={"cikma_m":0.29,"kat_cizgisi_y":false,"sacak_m":3.54,"sirt_m":4.94,"x":0.06,"y1":0.016,"y2":0.005,"z_ust":-0.066,"z_zemin":-0.101} 
-EGME red sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_079 x -24% y2 +0.35m
-EGME GECTI sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.178 duz={"cikma_m":0.122,"kat_cizgisi_y":false,"sacak_m":3.76,"sirt_m":5.21,"x":-0.178,"y1":-0.044,"y2":-0.029,"z_ust":-0.087,"z_zemin":-0.106} 
+EGME GECTI sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.047 duz={"cikma_m":0.214,"kat_cizgisi_y":false,"sacak_m":3.66,"sirt_m":5.23,"x":-0.005,"y1":-0.019,"y2":-0.106,"z_ust":0.047,"z_zemin":0.022} 
+EGME GECTI sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_053 en=0.099 duz={"cikma_m":0.273,"kat_cizgisi_y":false,"sacak_m":3.53,"sirt_m":4.92,"x":0.06,"y1":0.018,"y2":0.009,"z_ust":-0.065,"z_zemin":-0.099} 
+EGME red sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_079 y2 +0.35m
+EGME GECTI sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_088 en=0.178 duz={"cikma_m":0.133,"kat_cizgisi_y":false,"sacak_m":3.76,"sirt_m":5.21,"x":-0.178,"y1":-0.045,"y2":-0.026,"z_ust":-0.086,"z_zemin":-0.106} 
 EGME_SINIF 5.0|3.4|8.0|dukkan|0.7|kiremit|- ev=13 aday=3 denenen=8 
 EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_046 z_zemin +23% z_ust +23%
 EGME GECTI sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_057 en=0.108 duz={"cikma_m":0.0,"x":-0.006,"y1":0.108,"y2":-0.184,"z_ust":0.07,"z_zemin":0.07} 
 EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_083 z_zemin +41% z_ust +41%
 EGME GECTI sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_092 en=0.140 duz={"cikma_m":0.0,"x":-0.14,"y1":0.116,"y2":-0.175,"z_ust":0.055,"z_zemin":0.055} 
-EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_019 x +24% z_zemin +24% z_ust +24%
+EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_019 x +25% z_zemin +24% z_ust +24%
 EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_128 x -28%
 EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_138 x -29% z_zemin +43% z_ust +43%
 EGME red sinif=5.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_036 z_zemin +69% z_ust +69%
 EGME_SINIF 5.0|3.4|8.0|kule|0.0|mazgal|m ev=0 aday=2 denenen=8 
-EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_050 en=0.024 duz={"cikma_m":0.0,"x":-0.024,"y1":-0.004,"z_ust":0.004,"z_zemin":0.004} 
-EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_040 en=0.100 duz={"cikma_m":0.0,"x":-0.017,"y1":0.012,"z_ust":0.1,"z_zemin":0.1} 
-EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_086 en=0.167 duz={"cikma_m":0.0,"x":-0.167,"y1":0.016,"z_ust":-0.007,"z_zemin":-0.007} 
+EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_050 en=0.024 duz={"cikma_m":0.0,"x":-0.024,"y1":-0.004,"z_ust":-0.001,"z_zemin":-0.001} 
+EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_040 en=0.091 duz={"cikma_m":0.0,"x":-0.017,"y1":0.012,"z_ust":0.091,"z_zemin":0.091} 
+EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_086 en=0.167 duz={"cikma_m":0.0,"x":-0.167,"y1":0.016,"z_ust":-0.016,"z_zemin":-0.016} 
 EGME_SINIF 5.0|3.4|9.0|demirci|0.0|duz|- ev=2 aday=3 denenen=8 
-EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|duz|- ad=ev3_054 en=0.032 duz={"cikma_m":0.0,"x":-0.027,"y1":0.032,"z_ust":-0.006,"z_zemin":-0.006} 
+EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|duz|- ad=ev3_054 en=0.032 duz={"cikma_m":0.0,"x":-0.027,"y1":0.032,"z_ust":-0.002,"z_zemin":-0.002} 
 EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|duz|- ad=ev3_043 en=0.148 duz={"cikma_m":0.0,"x":-0.001,"y1":-0.017,"z_ust":0.148,"z_zemin":0.148} 
 EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|duz|- ad=ev3_089 en=0.176 duz={"cikma_m":0.0,"x":-0.176,"y1":0.096,"z_ust":-0.002,"z_zemin":-0.002} 
 EGME_SINIF 5.0|3.4|9.0|firin|0.0|duz|- ev=1 aday=3 denenen=8 
@@ -736,46 +715,46 @@ EGME_SINIF 5.0|5.8|9.0|latin|0.0|kiremit|- ev=5 aday=3 denenen=8
 EGME GECTI sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_074 en=0.073 duz={"cikma_m":0.022,"sacak_m":8.78,"sirt_m":10.44,"x":-0.014,"y1":-0.073,"y2":0.022,"y3":-0.135,"z_ust":-0.002,"z_zemin":-0.004} 
 EGME GECTI sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_117 en=0.158 duz={"cikma_m":-0.123,"sacak_m":8.6,"sirt_m":10.14,"x":-0.158,"y1":-0.008,"y2":0.015,"y3":-0.067,"z_ust":-0.085,"z_zemin":-0.08} 
 EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_119 z_zemin +22% z_ust +22%
-EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_150 x -26% cikma +0.36m
+EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_150 x -26%
 EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_170 x -36% z_ust +22%
 EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_026 x +26% y2 +91%
 EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_064 y2 +83%
 EGME red sinif=5.0|8.5|10.0|sira|0.7|kiremit|- ad=ev3_068 z_zemin +45% z_ust +40% y2 +94%
 EGME_SINIF 5.0|8.5|10.0|sira|0.7|kiremit|- ev=17 aday=2 denenen=8 
 EGME GECTI sinif=6.0|3.4|7.0|dukkan|0.0|duz|- ad=ev3_078 en=0.012 duz={"cikma_m":0.0,"x":-0.003,"y1":0.012,"z_ust":-0.001,"z_zemin":-0.001} 
-EGME red sinif=6.0|3.4|7.0|dukkan|0.0|duz|- ad=ev3_123 z_zemin -28% z_ust -28%
+EGME red sinif=6.0|3.4|7.0|dukkan|0.0|duz|- ad=ev3_123 z_zemin -29% z_ust -29%
 EGME red sinif=6.0|3.4|7.0|dukkan|0.0|duz|- ad=ev3_052 x +24% z_zemin -22% z_ust -22%
 EGME red sinif=6.0|3.4|7.0|dukkan|0.0|duz|- ad=ev3_014 x +47%
 EGME_SINIF 6.0|3.4|7.0|dukkan|0.0|duz|- ev=68 aday=1 denenen=4 
 EGME GECTI sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_082 en=0.026 duz={"cikma_m":0.014,"sacak_m":3.5,"sirt_m":4.94,"x":0.006,"y1":0.025,"y2":0.065,"y3":-0.034,"z_ust":-0.022,"z_zemin":-0.026} 
-EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_137 cikma -0.47m y2 +0.50m
-EGME GECTI sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_035 en=0.118 duz={"cikma_m":0.033,"sacak_m":3.95,"sirt_m":5.12,"x":0.118,"y1":-0.082,"y2":-0.105,"y3":0.19,"z_ust":0.091,"z_zemin":0.095} 
-EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_045 z_ust -20% cikma -0.55m y2 +0.45m
-EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_056 z_zemin -25% z_ust -27% cikma -0.48m y2 +0.52m
+EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_137 cikma -0.47m y2 +0.49m
+EGME GECTI sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_035 en=0.189 duz={"cikma_m":0.045,"sacak_m":3.95,"sirt_m":5.16,"x":0.189,"y1":-0.082,"y2":-0.105,"y3":0.149,"z_ust":0.131,"z_zemin":0.138} 
+EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_045 x +21% cikma -0.54m y2 +0.43m
+EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_056 x +22% z_zemin -21% z_ust -23% cikma -0.40m y2 +0.47m
 EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_091 z_zemin -23% z_ust -21%
-EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_127 z_zemin -31% z_ust -30%
-EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_157 x -24% z_zemin -32% z_ust -30%
+EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_127 z_zemin -30% z_ust -29%
+EGME red sinif=6.0|3.4|7.0|harap|0.7|kiremit|- ad=ev3_157 x -24% z_zemin -31% z_ust -29%
 EGME_SINIF 6.0|3.4|7.0|harap|0.7|kiremit|- ev=7 aday=2 denenen=8 
-EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_086 en=0.016 duz={"cikma_m":0.0,"x":0.002,"y1":0.016,"z_ust":-0.007,"z_zemin":-0.007} 
-EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_121 en=0.145 duz={"cikma_m":0.0,"x":-0.145,"y1":0.005,"z_ust":-0.105,"z_zemin":-0.105} 
-EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_040 en=0.180 duz={"cikma_m":0.0,"x":0.18,"y1":0.012,"z_ust":0.1,"z_zemin":0.1} 
+EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_086 en=0.016 duz={"cikma_m":0.0,"x":0.002,"y1":0.016,"z_ust":-0.016,"z_zemin":-0.016} 
+EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_121 en=0.145 duz={"cikma_m":0.0,"x":-0.145,"y1":0.005,"z_ust":-0.111,"z_zemin":-0.111} 
+EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|duz|- ad=ev3_040 en=0.180 duz={"cikma_m":0.0,"x":0.18,"y1":0.012,"z_ust":0.091,"z_zemin":0.091} 
 EGME_SINIF 6.0|3.4|9.0|demirci|0.0|duz|- ev=13 aday=3 denenen=8 
 EGME GECTI sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_090 en=0.061 duz={"cikma_m":0.0,"sacak_m":3.5,"sirt_m":4.91,"x":0.003,"y1":-0.061,"y2":0.927,"y3":0.004,"z_ust":0.01,"z_zemin":0.01} 
 EGME GECTI sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_126 en=0.170 duz={"cikma_m":0.0,"sacak_m":3.51,"sirt_m":4.91,"x":-0.17,"y1":-0.062,"y2":0.899,"y3":0.009,"z_ust":-0.075,"z_zemin":-0.075} 
+EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_044 x +22%
 EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_055 x +20%
 EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_156 x -28%
-EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_081 z_zemin +29% z_ust +29%
+EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_081 z_zemin +30% z_ust +30%
 EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_136 z_zemin +31% z_ust +31%
 EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_017 x +49%
-EGME red sinif=6.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_034 x +21% z_zemin +50% z_ust +50%
 EGME_SINIF 6.0|3.4|9.0|firin|0.0|kiremit|- ev=9 aday=2 denenen=8 
 EGME GECTI sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_094 en=0.035 duz={"cikma_m":-0.144,"kat_cizgisi_y":false,"sacak_m":3.45,"sirt_m":4.86,"x":0.002,"y1":0.035,"y2":0.013,"z_ust":-0.013,"z_zemin":0.002} 
-EGME GECTI sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_129 en=0.145 duz={"cikma_m":0.264,"kat_cizgisi_y":false,"sacak_m":3.43,"sirt_m":4.88,"x":-0.145,"y1":0.042,"y2":-0.019,"z_ust":-0.061,"z_zemin":-0.091} 
+EGME GECTI sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_129 en=0.145 duz={"cikma_m":0.287,"kat_cizgisi_y":false,"sacak_m":3.43,"sirt_m":4.89,"x":-0.145,"y1":0.041,"y2":-0.019,"z_ust":-0.059,"z_zemin":-0.091} 
 EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_048 x +20%
 EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_059 x +21%
 EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_160 x -25%
-EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_084 z_zemin +22% cikma -0.48m y2 +0.46m
-EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_140 z_zemin +25% z_ust +23%
+EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_084 z_zemin +27% cikma -0.47m y2 +0.46m
+EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_140 z_zemin +27% z_ust +24%
 EGME red sinif=6.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_058 cati_olcum_yok
 EGME_SINIF 6.0|3.4|9.0|sira|0.7|kiremit|- ev=70 aday=2 denenen=8 
 EGME GECTI sinif=6.0|5.8|10.0|harap|0.7|kiremit|- ad=ev3_098 en=0.027 duz={"cikma_m":0.05,"sacak_m":5.93,"sirt_m":7.41,"x":0.014,"y1":0.027,"y2":-0.015,"y3":-0.03,"z_ust":-0.008,"z_zemin":-0.013} 
@@ -793,7 +772,7 @@ EGME red sinif=6.0|5.8|7.0|sira|0.0|kiremit|- ad=ev3_063 x +22% z_zemin -31% z_u
 EGME red sinif=6.0|5.8|7.0|sira|0.0|kiremit|- ad=ev3_102 cikma -0.36m
 EGME red sinif=6.0|5.8|7.0|sira|0.0|kiremit|- ad=ev3_068 cikma -0.77m
 EGME red sinif=6.0|5.8|7.0|sira|0.0|kiremit|- ad=ev3_072 z_zemin -24% z_ust -30% cikma -0.68m
-EGME red sinif=6.0|5.8|7.0|sira|0.0|kiremit|- ad=ev3_112 z_ust -26% cikma -0.65m
+EGME red sinif=6.0|5.8|7.0|sira|0.0|kiremit|- ad=ev3_112 z_ust -26% cikma -0.71m
 EGME_SINIF 6.0|5.8|7.0|sira|0.0|kiremit|- ev=67 aday=1 denenen=8 
 EGME GECTI sinif=6.0|5.8|9.0|harap|0.7|kiremit|- ad=ev3_110 en=0.052 duz={"cikma_m":-0.048,"sacak_m":6.13,"sirt_m":7.53,"x":-0.017,"y1":0.001,"y2":-0.052,"y3":0.018,"z_ust":0.013,"z_zemin":0.02} 
 EGME GECTI sinif=6.0|5.8|9.0|harap|0.7|kiremit|- ad=ev3_098 en=0.113 duz={"cikma_m":0.06,"sacak_m":5.93,"sirt_m":7.41,"x":0.014,"y1":0.027,"y2":-0.011,"y3":-0.038,"z_ust":-0.101,"z_zemin":-0.113} 
@@ -801,7 +780,7 @@ EGME GECTI sinif=6.0|5.8|9.0|harap|0.7|kiremit|- ad=ev3_144 en=0.162 duz={"cikma
 EGME_SINIF 6.0|5.8|9.0|harap|0.7|kiremit|- ev=2 aday=3 denenen=8 
 EGME GECTI sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_114 en=0.060 duz={"cikma_m":-0.214,"sacak_m":8.85,"sirt_m":10.33,"x":-0.013,"y1":-0.037,"y2":-0.016,"y3":-0.018,"z_ust":0.036,"z_zemin":0.06} 
 EGME GECTI sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_147 en=0.143 duz={"cikma_m":0.1,"sacak_m":8.86,"sirt_m":10.14,"x":-0.143,"y1":0.005,"y2":-0.038,"y3":0.134,"z_ust":-0.044,"z_zemin":-0.055} 
-EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_113 z_ust +21% cikma +1.86m y1 +3686% cati -85%
+EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_113 cati_olcum_yok
 EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_118 z_zemin +49% z_ust +43%
 EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_169 x -25% z_zemin +42% z_ust +38%
 EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_097 y2 +97%
@@ -809,7 +788,7 @@ EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_109 z_zemin +26% z_ust +
 EGME red sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- ad=ev3_143 y2 +95%
 EGME_SINIF 6.0|8.5|11.0|dukkan|0.7|kiremit|- ev=22 aday=2 denenen=8 
 EGME GECTI sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_118 en=0.084 duz={"cikma_m":-0.121,"sacak_m":8.76,"sirt_m":10.28,"x":-0.003,"y1":-0.047,"y2":0.015,"y3":-0.077,"z_ust":0.061,"z_zemin":0.084} 
-EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_169 x -25% y2 +99% cati -68%
+EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_169 x -25% y2 +98% cati -68%
 EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_114 z_zemin -23% z_ust -23%
 EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_147 z_zemin -31% z_ust -29%
 EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_097 y2 +98%
@@ -817,15 +796,15 @@ EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_101 z_zemin +41% z_ust +3
 EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_103 z_zemin +24% y2 +87%
 EGME red sinif=6.0|8.5|8.0|dukkan|0.7|kiremit|- ad=ev3_109 y2 +78%
 EGME_SINIF 6.0|8.5|8.0|dukkan|0.7|kiremit|- ev=0 aday=1 denenen=8 
-EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_122 z_zemin +21% z_ust +21% cati +72%
+EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_122 en=0.027 duz={"cikma_m":0.0,"sacak_m":3.67,"sirt_m":5.33,"x":0.015,"y1":-0.027,"y2":-0.137,"z_ust":-0.024,"z_zemin":-0.024} 
 EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_153 z_zemin +54% z_ust +54% y2 -1.72m cati +232%
-EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin +66% z_ust +66% y2 -0.57m cati +204%
-EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_041 x +42% z_zemin +35% z_ust +35%
-EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_051 x +43% z_zemin +52% z_ust +52%
-EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_077 z_zemin +52% z_ust +52%
+EGME GECTI sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_087 en=0.192 duz={"cikma_m":0.0,"sacak_m":3.42,"sirt_m":4.76,"x":0.192,"y1":-0.05,"y2":1.207,"y3":0.062,"z_ust":0.099,"z_zemin":0.099} 
+EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_041 x +42% z_zemin +21% z_ust +21%
+EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_051 x +43%
+EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_077 z_zemin +36% z_ust +36%
 EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_031 x +41% z_zemin +138% z_ust +138% y1 -21% cati +95%
-EGME_SINIF 7.0|3.4|10.0|demirci|0.0|kiremit|- ev=13 aday=0 denenen=8 MODEL_ISTE
+EGME red sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- ad=ev3_031 x +41% z_zemin +66% z_ust +66%
+EGME_SINIF 7.0|3.4|10.0|demirci|0.0|kiremit|- ev=13 aday=2 denenen=8 
 EGME GECTI sinif=7.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_126 en=0.062 duz={"cikma_m":0.0,"sacak_m":3.51,"sirt_m":4.91,"x":-0.031,"y1":-0.062,"y2":0.853,"y3":0.02,"z_ust":0.028,"z_zemin":0.028} 
 EGME GECTI sinif=7.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_156 en=0.160 duz={"cikma_m":0.0,"sacak_m":3.67,"sirt_m":5.37,"x":-0.16,"y1":-0.028,"y2":-0.156,"z_ust":-0.008,"z_zemin":-0.008} 
 EGME GECTI sinif=7.0|3.4|10.0|firin|0.0|kiremit|- ad=ev3_090 en=0.170 duz={"cikma_m":0.0,"sacak_m":3.5,"sirt_m":4.91,"x":0.17,"y1":-0.061,"y2":0.886,"y3":0.014,"z_ust":0.122,"z_zemin":0.122} 
@@ -837,16 +816,16 @@ EGME red sinif=7.0|3.4|10.0|teras|0.0|teras|m ad=ev3_049 x +40% z_zemin +53% z_u
 EGME red sinif=7.0|3.4|10.0|teras|0.0|teras|m ad=ev3_060 x +45% z_zemin +33% z_ust +33%
 EGME red sinif=7.0|3.4|10.0|teras|0.0|teras|m ad=ev3_085 z_zemin +71% z_ust +71%
 EGME red sinif=7.0|3.4|10.0|teras|0.0|teras|m ad=ev3_141 z_zemin +69% z_ust +69%
-EGME red sinif=7.0|3.4|10.0|teras|0.0|teras|m ad=ev3_039 x +45% z_zemin +121% z_ust +121%
+EGME red sinif=7.0|3.4|10.0|teras|0.0|teras|m ad=ev3_039 x +46% z_zemin +121% z_ust +121%
 EGME_SINIF 7.0|3.4|10.0|teras|0.0|teras|m ev=79 aday=2 denenen=8 
-EGME SONDA sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_134 en=0.039 duz={"cikma_m":-0.043,"kat_cizgisi_y":false,"sacak_m":3.6,"sirt_m":5.03,"x":-0.039,"y1":0.003,"y2":-0.031,"z_ust":0.0,"z_zemin":0.007} ust_kat=-0.48 ust_kat=-0.48 ust_kat=-0.48
+EGME SONDA sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_134 en=0.039 duz={"cikma_m":-0.034,"kat_cizgisi_y":false,"sacak_m":3.61,"sirt_m":5.2,"x":-0.039,"y1":0.002,"y2":-0.13,"z_ust":0.029,"z_zemin":0.037} ust_kat=-0.52 ust_kat=-0.52 ust_kat=-0.52
 EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_079 y2 +0.38m
-EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_088 y_sira_bozuk
+EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_088 z_zemin -22% z_ust -25% cikma -0.56m y2 +0.47m
 EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_124 z_zemin -29% z_ust -28%
 EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_154 z_zemin -28% z_ust -28%
-EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_032 x +28% cikma -0.57m y2 +0.51m
-EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_042 x +30% cikma -0.61m y2 +0.56m
-EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_053 x +36% z_zemin -24% z_ust -24% y2 +0.45m
+EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_032 x +36% z_zemin +21% cikma -0.56m y2 +0.50m
+EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_042 x +39% cikma -0.56m y2 +0.51m
+EGME red sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_053 x +48% z_zemin -21% z_ust -22% y2 +0.45m
 EGME_SINIF 7.0|3.4|7.0|dukkan|0.7|kiremit|- ev=182 aday=0 denenen=8 MODEL_ISTE
 EGME red sinif=7.0|3.4|7.0|kule|0.0|mazgal|m ad=ev3_138 z_zemin +25% z_ust +25%
 EGME red sinif=7.0|3.4|7.0|kule|0.0|mazgal|m ad=ev3_083 z_zemin +23% z_ust +23%
@@ -878,19 +857,19 @@ EGME red sinif=7.0|8.5|12.0|sira|0.7|kiremit|- ad=ev3_100 y2 +102%
 EGME red sinif=7.0|8.5|12.0|sira|0.7|kiremit|- ad=ev3_112 z_zemin +38% z_ust +35% y2 +92%
 EGME red sinif=7.0|8.5|12.0|sira|0.7|kiremit|- ad=ev3_146 y2 +90%
 EGME_SINIF 7.0|8.5|12.0|sira|0.7|kiremit|- ev=9 aday=2 denenen=8 
-EGME GECTI sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_154 en=0.021 duz={"cikma_m":-0.167,"sacak_m":3.52,"sirt_m":5.0,"x":-0.008,"y1":0.014,"y2":0.007,"y3":-0.032,"z_ust":0.004,"z_zemin":0.021} 
+EGME GECTI sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_154 en=0.022 duz={"cikma_m":-0.167,"sacak_m":3.52,"sirt_m":5.0,"x":-0.008,"y1":0.014,"y2":0.007,"y3":-0.032,"z_ust":0.005,"z_zemin":0.022} 
 EGME GECTI sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_124 en=0.164 duz={"cikma_m":-0.165,"sacak_m":3.52,"sirt_m":5.17,"x":0.164,"y1":0.014,"y2":0.002,"y3":-0.127,"z_ust":-0.004,"z_zemin":0.013} 
-EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_088 x +25% cikma -0.37m y2 +0.46m
+EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_088 x +32% cikma -0.57m y2 +0.44m
 EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_097 x +32% y2 -2.31m
 EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_109 x +31% y2 -2.63m
 EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_143 y2 -2.33m
 EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_163 y2 -2.14m
-EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_079 x +23% z_zemin +42% z_ust +34%
+EGME red sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- ad=ev3_079 x +30% z_zemin +46% z_ust +37%
 EGME_SINIF 8.0|3.4|10.0|dukkan|0.7|kiremit|- ev=93 aday=2 denenen=8 
 EGME GECTI sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_158 en=0.178 duz={"cikma_m":0.0,"x":0.022,"y1":0.093,"y2":-0.162,"z_ust":0.178,"z_zemin":0.178} 
 EGME GECTI sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_128 en=0.155 duz={"cikma_m":0.0,"x":0.154,"y1":0.103,"y2":-0.179,"z_ust":0.155,"z_zemin":0.155} 
 EGME red sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_092 x +38% z_zemin +32% z_ust +32%
-EGME red sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_083 x +36% z_zemin +76% z_ust +76%
+EGME red sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_083 x +37% z_zemin +76% z_ust +76%
 EGME red sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_138 z_zemin +79% z_ust +79%
 EGME red sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_115 x +33% y1 -57%
 EGME red sinif=8.0|3.4|10.0|kule|0.0|mazgal|m ad=ev3_148 y1 -58%
@@ -908,7 +887,7 @@ EGME GECTI sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_166 en=0.107 duz={"cikma
 EGME GECTI sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_146 en=0.126 duz={"cikma_m":0.036,"sacak_m":5.91,"sirt_m":7.4,"x":0.126,"y1":0.02,"y2":-0.009,"y3":-0.024,"z_ust":0.093,"z_zemin":0.096} 
 EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_150 y2 -48%
 EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_100 x +34%
-EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_112 x +32% z_zemin +26% z_ust +25%
+EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_112 x +32% z_zemin +27% z_ust +25%
 EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_117 x +35% y2 -47%
 EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_004 x -20% z_zemin +38% z_ust +35%
 EGME red sinif=8.0|5.8|11.0|sira|0.7|kiremit|- ad=ev3_119 x +29% z_zemin +34% z_ust +34% y2 -48%
@@ -916,7 +895,7 @@ EGME_SINIF 8.0|5.8|11.0|sira|0.7|kiremit|- ev=62 aday=2 denenen=8
 EGME GECTI sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_170 en=0.049 duz={"cikma_m":0.324,"sacak_m":8.75,"sirt_m":10.29,"x":0.019,"y1":-0.049,"y2":0.018,"y3":-0.09,"z_ust":-0.009,"z_zemin":-0.048} 
 EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_117 x +35% z_zemin -26% z_ust -26%
 EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_119 x +29%
-EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_150 z_zemin -33% z_ust -29% cikma +0.40m
+EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_150 z_zemin -33% z_ust -29%
 EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_004 x -20% y2 +89%
 EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_100 x +34% z_zemin -21% z_ust -21% y2 +104%
 EGME red sinif=8.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_102 x +33% z_zemin +25% z_ust +29% y2 +83%
@@ -927,17 +906,17 @@ EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_029 x +38%
 EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_058 x +36% z_zemin -33% z_ust -33%
 EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_120 z_zemin -41% z_ust -41%
 EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_151 z_zemin -39% z_ust -39%
-EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_062 x +40% z_zemin -34% z_ust -34% y1 -44%
+EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_062 x +40% z_zemin -35% z_ust -35% y1 -43%
 EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_063 x +42% z_zemin -41% z_ust -41% y1 -42%
-EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_066 x +42% y1 -45%
+EGME red sinif=doku|7.0|6.0|3.4|kulube|kiremit ad=ev3_066 x +42% y1 -44%
 EGME_SINIF doku|7.0|6.0|3.4|kulube|kiremit ev=0 aday=1 denenen=8 
-EGME_OZET sinif=44 kapsanan_sinif=42 ev=1647 kapsanan_ev=1452 oran=0.882 egme=85 cift=275 red={"cati_olcum_yok":3,"cikma":7,"sonda":3,"x":98,"y1":5,"y2":12,"y_sira_bozuk":4,"z_ust":3,"z_zemin":55} sure_s=275
+EGME_OZET sinif=44 kapsanan_sinif=43 ev=1647 kapsanan_ev=1465 oran=0.889 egme=87 cift=275 red={"cati_olcum_yok":4,"cikma":7,"sonda":3,"x":98,"y1":5,"y2":13,"y_sira_bozuk":3,"z_ust":1,"z_zemin":54} sure_s=439
 EGME GECTI sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_003 en=0.069 duz={"cikma_m":0.112,"sacak_m":6.13,"sirt_m":7.93,"x":-0.029,"y1":-0.02,"y2":-0.224,"z_ust":0.069,"z_zemin":0.053} 
 EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_163 x +25% z_zemin -25% z_ust -30% cikma -0.80m
-EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_169 x +25% cikma -0.69m cati -68%
+EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_169 x +25% cikma -0.70m cati -68%
 EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_167 x +26% z_zemin +39% z_ust +26% cikma -0.62m
 EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_143 x +43% z_ust -25% cikma -0.77m
-EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_147 x +43% z_zemin -31% z_ust -35% cikma -0.58m y2 -49%
+EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_147 x +43% z_zemin -31% z_ust -35% cikma -0.60m y2 -49%
 EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_096 x +62%
 EGME red sinif=10.0|5.8|8.0|dukkan|0.0|kiremit|- ad=ev3_113 x +66% z_zemin -25% z_ust -26% y1 -32%
 EGME_SINIF 10.0|5.8|8.0|dukkan|0.0|kiremit|- ev=0 aday=1 denenen=8 
@@ -954,20 +933,20 @@ EGME red sinif=4.0|3.4|8.0|ambar|0.0|kiremit|- ad=ev3_142 x -44% z_zemin -20% z_
 EGME red sinif=4.0|3.4|8.0|ambar|0.0|kiremit|- ad=ev3_151 x -50%
 EGME red sinif=4.0|3.4|8.0|ambar|0.0|kiremit|- ad=ev3_162 x -50% z_zemin -25% z_ust -25% y1 -40%
 EGME_SINIF 4.0|3.4|8.0|ambar|0.0|kiremit|- ev=1 aday=1 denenen=7 
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_015 cikma -0.73m y2 +0.51m
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_042 x -28% cikma -0.54m y2 +0.46m
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_053 x -25% y2 +0.41m
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_032 x -28% z_zemin +30% z_ust +21% cikma -0.37m y2 +0.45m
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_079 x -39% y2 +0.35m
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_088 x -39% cikma -0.51m y2 +0.51m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_015 cikma -0.71m y2 +0.51m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_042 x -20% cikma -0.53m y2 +0.44m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_053 y2 +0.42m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_032 x -22% z_zemin +36% z_ust +25% cikma -0.37m y2 +0.45m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_079 x -35% y2 +0.35m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_088 x -34% cikma -0.50m y2 +0.42m
 EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_097 x -34% y2 -2.28m
-EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_101 x -35% z_zemin +40% z_ust +32% y2 -2.40m
+EGME red sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- ad=ev3_101 x -35% z_zemin +41% z_ust +32% y2 -2.40m
 EGME_SINIF 4.0|3.4|8.0|dukkan|0.7|kiremit|- ev=47 aday=0 denenen=8 MODEL_ISTE
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_019 z_zemin +24% z_ust +24%
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_046 x -22% z_zemin +23% z_ust +23%
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_057 x -20%
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_036 z_zemin +69% z_ust +69%
-EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_083 x -33% z_zemin +41% z_ust +41%
+EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_083 x -32% z_zemin +41% z_ust +41%
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_092 x -31%
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_128 x -42%
 EGME red sinif=4.0|3.4|8.0|kule|0.0|mazgal|m ad=ev3_138 x -43% z_zemin +43% z_ust +43%
@@ -984,27 +963,27 @@ EGME_SINIF 4.0|5.8|8.0|harap|0.7|kiremit|- ev=15 aday=2 denenen=8
 EGME GECTI sinif=5.0|2.2|6.0|kulube|0.0|duz|- ad=ev3_027 en=0.025 duz={"x":-0.001,"y1":0.025,"z_zemin":-0.003} 
 EGME red sinif=5.0|2.2|6.0|kulube|0.0|duz|- ad=ev3_008 x +23% z_zemin +20%
 EGME_SINIF 5.0|2.2|6.0|kulube|0.0|duz|- ev=0 aday=1 denenen=2 
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_031 z_zemin +21% z_ust +21%
-EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.168 duz={"cikma_m":0.0,"sacak_m":4.15,"sirt_m":5.49,"x":-0.168,"y1":-0.115,"y2":-0.01,"z_ust":-0.087,"z_zemin":-0.087} 
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_013 x +35% z_zemin -27% z_ust -27%
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_041 z_zemin -20% z_ust -20%
+EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_031 en=0.011 duz={"cikma_m":0.0,"sacak_m":3.71,"sirt_m":5.27,"x":0.004,"y1":-0.011,"y2":-0.144,"z_ust":-0.007,"z_zemin":-0.007} 
+EGME GECTI sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_077 en=0.186 duz={"cikma_m":0.0,"sacak_m":3.81,"sirt_m":5.49,"x":-0.168,"y1":-0.038,"y2":-0.207,"z_ust":-0.186,"z_zemin":-0.186} 
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_013 x +34% z_zemin -27% z_ust -27%
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_041 z_zemin -28% z_ust -28%
 EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME SONDA sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_051 en=0.173 duz={"cikma_m":0.0,"sacak_m":4.43,"sirt_m":5.55,"x":0.024,"y1":-0.173,"y2":0.194,"z_ust":-0.1,"z_zemin":-0.1} cephe=-0.15
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_087 y2 -0.48m cati +189%
-EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_122 x -28% z_zemin -27% z_ust -27% cati +61%
-EGME_SINIF 5.0|3.4|6.0|demirci|0.0|kiremit|- ev=8 aday=1 denenen=8 
-EGME SONDA sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_035 en=0.079 duz={"cikma_m":0.14,"kat_cizgisi_y":false,"sacak_m":3.56,"sirt_m":5.19,"x":-0.074,"y1":0.023,"y2":-0.168,"z_ust":-0.053,"z_zemin":-0.079} ust_kat=-0.37 yan_sag=-0.21 ust_kat=-0.37 yan_sag=-0.21 ust_kat=-0.37 yan_sag=-0.21
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_051 z_zemin -28% z_ust -28%
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin -34% z_ust -34% y2 +0.41m
+EGME red sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- ad=ev3_122 x -28% z_zemin -42% z_ust -42%
+EGME_SINIF 5.0|3.4|6.0|demirci|0.0|kiremit|- ev=8 aday=2 denenen=8 
+EGME GECTI sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_035 en=0.081 duz={"cikma_m":0.06,"kat_cizgisi_y":false,"sacak_m":3.96,"sirt_m":5.15,"x":-0.009,"y1":-0.081,"y2":0.144,"z_ust":-0.009,"z_zemin":-0.02} 
 EGME GECTI sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_082 en=0.164 duz={"cikma_m":0.014,"sacak_m":3.51,"sirt_m":4.94,"x":-0.162,"y1":0.025,"y2":0.109,"y3":-0.051,"z_ust":-0.148,"z_zemin":-0.164} 
-EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_018 x +24% z_zemin -26% z_ust -25%
-EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_045 z_zemin -29% z_ust -31% cikma -0.66m y2 +0.59m
-EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_137 x -33% z_ust -23% cikma -0.52m y2 +0.54m
-EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_056 z_zemin -36% z_ust -37% cikma -0.53m y2 +0.56m
+EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_018 x +25% z_zemin -26% z_ust -25%
+EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_045 z_zemin -26% z_ust -29% cikma -0.58m y2 +0.51m
+EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_137 x -26% cikma -0.44m y2 +0.49m
+EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_056 z_zemin -32% z_ust -33% cikma -0.46m y2 +0.53m
 EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_091 z_zemin -34% z_ust -31%
-EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_127 x -28% z_zemin -41% z_ust -39%
-EGME_SINIF 5.0|3.4|6.0|harap|0.7|kiremit|- ev=29 aday=1 denenen=8 
+EGME red sinif=5.0|3.4|6.0|harap|0.7|kiremit|- ad=ev3_127 x -28% z_zemin -40% z_ust -38%
+EGME_SINIF 5.0|3.4|6.0|harap|0.7|kiremit|- ev=29 aday=2 denenen=8 
 EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_039 z_zemin +33% z_ust +33%
 EGME GECTI sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_085 en=0.172 duz={"cikma_m":0.0,"x":-0.172,"y1":0.113,"y2":-0.096,"z_ust":0.023,"z_zemin":0.023} 
-EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_021 x +27%
+EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_021 x +28%
 EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_049 y1 +21%
 EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_141 x -29%
 EGME GECTI sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_060 en=0.200 duz={"cikma_m":0.0,"x":0.034,"y1":0.143,"y2":-0.22,"z_ust":-0.2,"z_zemin":-0.2} 
@@ -1012,7 +991,7 @@ EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_095 y1 +25%
 EGME red sinif=5.0|3.4|6.0|teras|0.0|teras|m ad=ev3_130 x -29% z_zemin -30% z_ust -30%
 EGME_SINIF 5.0|3.4|6.0|teras|0.0|teras|m ev=327 aday=2 denenen=8 
 EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|duz|- ad=ev3_043 en=0.021 duz={"cikma_m":0.0,"x":-0.001,"y1":-0.017,"z_ust":0.021,"z_zemin":0.021} 
-EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|duz|- ad=ev3_054 en=0.117 duz={"cikma_m":0.0,"x":-0.027,"y1":0.032,"z_ust":-0.117,"z_zemin":-0.117} 
+EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|duz|- ad=ev3_054 en=0.112 duz={"cikma_m":0.0,"x":-0.027,"y1":0.032,"z_ust":-0.112,"z_zemin":-0.112} 
 EGME GECTI sinif=5.0|3.4|8.0|firin|0.0|duz|- ad=ev3_080 en=0.179 duz={"cikma_m":0.0,"x":-0.179,"y1":0.117,"z_ust":0.15,"z_zemin":0.15} 
 EGME_SINIF 5.0|3.4|8.0|firin|0.0|duz|- ev=4 aday=3 denenen=8 
 EGME GECTI sinif=5.0|3.4|8.0|sira|0.7|duz|- ad=ev3_047 en=0.047 duz={"cikma_m":-0.035,"x":-0.002,"y1":0.047,"y2":-0.191,"z_ust":0.005,"z_zemin":0.01} 
@@ -1024,34 +1003,24 @@ EGME red sinif=5.0|3.4|8.0|sira|0.7|duz|- ad=ev3_025 x +23% y2 -2.27m
 EGME red sinif=5.0|3.4|8.0|sira|0.7|duz|- ad=ev3_067 z_ust +21% cikma +0.40m y2 -2.35m
 EGME red sinif=5.0|3.4|8.0|sira|0.7|duz|- ad=ev3_107 y2 -2.25m
 EGME_SINIF 5.0|3.4|8.0|sira|0.7|duz|- ev=52 aday=2 denenen=8 
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_051 z_zemin +36% z_ust +36%
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_041 z_zemin +21% z_ust +21%
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin +49% z_ust +49% y2 -0.55m cati +200%
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_013 x +35%
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_122 x -28% cati +71%
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_077 z_zemin +37% z_ust +37%
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
-EGME red sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_153 x -36% z_zemin +39% z_ust +39% y2 -1.70m cati +228%
-EGME_SINIF 5.0|3.4|9.0|demirci|0.0|kiremit|- ev=0 aday=0 denenen=8 MODEL_ISTE
+EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_051 en=0.076 duz={"cikma_m":0.0,"sacak_m":3.8,"sirt_m":5.31,"x":0.024,"y1":-0.056,"y2":-0.066,"z_ust":0.076,"z_zemin":0.076} 
+EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_041 en=0.086 duz={"cikma_m":0.0,"sacak_m":3.78,"sirt_m":5.14,"x":0.012,"y1":-0.05,"y2":0.038,"z_ust":0.086,"z_zemin":0.086} 
+EGME GECTI sinif=5.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_087 en=0.149 duz={"cikma_m":0.0,"sacak_m":3.42,"sirt_m":4.76,"x":-0.149,"y1":-0.05,"y2":1.268,"y3":0.051,"z_ust":-0.011,"z_zemin":-0.011} 
+EGME_SINIF 5.0|3.4|9.0|demirci|0.0|kiremit|- ev=0 aday=3 denenen=8 
 EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_055 en=0.081 duz={"cikma_m":0.0,"sacak_m":3.83,"sirt_m":5.6,"x":0.004,"y1":-0.062,"y2":-0.205,"z_ust":0.081,"z_zemin":0.081} 
+EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_044 en=0.128 duz={"cikma_m":0.0,"sacak_m":3.58,"sirt_m":5.01,"x":0.016,"y1":0.003,"y2":-0.012,"z_ust":0.128,"z_zemin":0.128} 
 EGME GECTI sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_090 en=0.165 duz={"cikma_m":0.0,"sacak_m":3.5,"sirt_m":4.91,"x":-0.165,"y1":-0.061,"y2":0.933,"y3":0.003,"z_ust":0.01,"z_zemin":0.01} 
-EGME red sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_017 x +24%
-EGME red sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_126 x -31%
-EGME red sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_081 z_zemin +29% z_ust +29%
-EGME red sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_136 x -28% z_zemin +31% z_ust +31%
-EGME red sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_156 x -40%
-EGME red sinif=5.0|3.4|9.0|firin|0.0|kiremit|- ad=ev3_034 z_zemin +50% z_ust +50%
-EGME_SINIF 5.0|3.4|9.0|firin|0.0|kiremit|- ev=0 aday=2 denenen=8 
-EGME GECTI sinif=5.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_059 en=0.074 duz={"cikma_m":-0.093,"sacak_m":3.47,"sirt_m":5.23,"x":0.008,"y1":-0.011,"y2":0.301,"y3":-0.188,"z_ust":-0.074,"z_zemin":-0.07} 
+EGME_SINIF 5.0|3.4|9.0|firin|0.0|kiremit|- ev=0 aday=3 denenen=8 
+EGME GECTI sinif=5.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_059 en=0.011 duz={"cikma_m":-0.092,"sacak_m":3.47,"sirt_m":5.2,"x":0.008,"y1":-0.011,"y2":0.304,"y3":-0.176,"z_ust":0.001,"z_zemin":0.011} 
 EGME GECTI sinif=5.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_048 en=0.104 duz={"cikma_m":-0.11,"sacak_m":3.57,"sirt_m":5.08,"x":0.003,"y1":-0.067,"y2":0.604,"y3":-0.052,"z_ust":0.082,"z_zemin":0.104} 
 EGME GECTI sinif=5.0|3.4|9.0|sira|0.7|kiremit|- ad=ev3_094 en=0.165 duz={"cikma_m":-0.144,"kat_cizgisi_y":false,"sacak_m":3.45,"sirt_m":4.86,"x":-0.165,"y1":0.035,"y2":0.013,"z_ust":-0.013,"z_zemin":0.002} 
 EGME_SINIF 5.0|3.4|9.0|sira|0.7|kiremit|- ev=96 aday=3 denenen=8 
 EGME GECTI sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_063 en=0.054 duz={"cikma_m":0.009,"sacak_m":6.31,"sirt_m":8.11,"x":0.015,"y1":-0.054,"y2":-0.207,"z_ust":-0.009,"z_zemin":-0.01} 
 EGME GECTI sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_071 en=0.114 duz={"cikma_m":-0.006,"sacak_m":6.34,"sirt_m":7.87,"x":-0.038,"y1":-0.058,"y2":-0.066,"z_ust":0.113,"z_zemin":0.114} 
-EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_064 cikma -0.48m
+EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_064 cikma -0.49m
 EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_072 cikma -0.68m
 EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_100 cikma -0.81m
-EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_112 cikma -0.65m
+EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_112 cikma -0.71m
 EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_106 z_zemin +52% z_ust +52%
 EGME red sinif=5.0|5.8|10.0|sira|0.0|kiremit|- ad=ev3_026 x +26% cikma -0.67m
 EGME_SINIF 5.0|5.8|10.0|sira|0.0|kiremit|- ev=27 aday=2 denenen=8 
@@ -1068,21 +1037,21 @@ EGME GECTI sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_071 en=0.055 duz={"cikma_
 EGME GECTI sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_063 en=0.109 duz={"cikma_m":0.009,"sacak_m":6.31,"sirt_m":8.11,"x":0.015,"y1":-0.051,"y2":-0.217,"z_ust":-0.109,"z_zemin":-0.109} 
 EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_072 cikma -0.68m
 EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_106 z_zemin +37% z_ust +37%
-EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_064 cikma -0.48m
+EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_064 cikma -0.49m
 EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_100 cikma -0.81m
-EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_112 cikma -0.65m
+EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_112 cikma -0.71m
 EGME red sinif=5.0|5.8|9.0|sira|0.0|kiremit|- ad=ev3_026 x +26% cikma -0.67m
 EGME_SINIF 5.0|5.8|9.0|sira|0.0|kiremit|- ev=34 aday=2 denenen=8 
 EGME GECTI sinif=6.0|2.2|6.0|kulube|0.0|kiremit|- ad=ev3_075 en=0.058 duz={"sacak_m":2.62,"sirt_m":4.04,"x":-0.02,"y1":-0.058,"y2":-0.063,"z_zemin":-0.032} 
 EGME GECTI sinif=6.0|2.2|6.0|kulube|0.0|kiremit|- ad=ev3_028 en=0.179 duz={"sacak_m":2.53,"sirt_m":4.04,"x":0.179,"y1":-0.027,"y2":-0.115,"z_zemin":-0.003} 
 EGME red sinif=6.0|2.2|6.0|kulube|0.0|kiremit|- ad=ev3_009 x +51%
 EGME_SINIF 6.0|2.2|6.0|kulube|0.0|kiremit|- ev=0 aday=2 denenen=3 
-EGME GECTI sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_079 en=0.072 duz={"cikma_m":0.279,"kat_cizgisi_y":false,"sacak_m":3.77,"sirt_m":5.16,"x":-0.029,"y1":-0.042,"y2":-0.002,"z_ust":0.072,"z_zemin":0.035} 
-EGME SONDA sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_134 en=0.176 duz={"cikma_m":-0.148,"kat_cizgisi_y":false,"sacak_m":3.59,"sirt_m":5.04,"x":-0.176,"y1":0.008,"y2":-0.043,"z_ust":-0.003,"z_zemin":0.018} ust_kat=-0.48 ust_kat=-0.48
-EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_032 cikma -0.50m y2 +0.50m
-EGME GECTI sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.193 duz={"cikma_m":0.251,"kat_cizgisi_y":false,"sacak_m":3.67,"sirt_m":5.23,"x":0.193,"y1":-0.015,"y2":-0.115,"z_ust":-0.07,"z_zemin":-0.106} 
-EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_053 z_zemin -24% z_ust -24% y2 +0.44m
-EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_088 z_zemin -25% z_ust -27% cikma -0.55m y2 +0.54m
+EGME GECTI sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_079 en=0.070 duz={"cikma_m":0.246,"kat_cizgisi_y":false,"sacak_m":3.77,"sirt_m":5.19,"x":-0.029,"y1":-0.04,"y2":-0.026,"z_ust":0.07,"z_zemin":0.038} 
+EGME SONDA sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_134 en=0.176 duz={"cikma_m":-0.138,"kat_cizgisi_y":false,"sacak_m":3.59,"sirt_m":5.2,"x":-0.176,"y1":0.007,"y2":-0.14,"z_ust":0.025,"z_zemin":0.049} ust_kat=-0.49 ust_kat=-0.49
+EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_032 z_zemin +20% cikma -0.49m y2 +0.50m
+EGME GECTI sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_042 en=0.193 duz={"cikma_m":0.274,"kat_cizgisi_y":false,"sacak_m":3.67,"sirt_m":5.23,"x":0.193,"y1":-0.016,"y2":-0.112,"z_ust":-0.067,"z_zemin":-0.106} 
+EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_053 x +27% z_zemin -22% z_ust -22% y2 +0.44m
+EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_088 z_zemin -22% z_ust -25% cikma -0.56m y2 +0.47m
 EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_124 z_zemin -29% z_ust -28%
 EGME red sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- ad=ev3_154 x -26% z_zemin -28% z_ust -28%
 EGME_SINIF 6.0|3.4|7.0|dukkan|0.7|kiremit|- ev=120 aday=2 denenen=8 
@@ -1093,22 +1062,22 @@ EGME GECTI sinif=6.0|3.4|7.0|kule|0.0|mazgal|m ad=ev3_046 en=0.170 duz={"cikma_m
 EGME GECTI sinif=6.0|3.4|7.0|kule|0.0|mazgal|m ad=ev3_057 en=0.193 duz={"cikma_m":0.0,"x":0.193,"y1":0.108,"y2":-0.184,"z_ust":-0.064,"z_zemin":-0.064} 
 EGME GECTI sinif=6.0|3.4|7.0|kule|0.0|mazgal|m ad=ev3_092 en=0.116 duz={"cikma_m":0.0,"x":0.032,"y1":0.116,"y2":-0.175,"z_ust":-0.077,"z_zemin":-0.077} 
 EGME_SINIF 6.0|3.4|7.0|kule|0.0|mazgal|m ev=5 aday=3 denenen=8 
-EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_087 z_zemin +49% z_ust +49% y2 -0.55m cati +200%
-EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_122 cati +71%
-EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_041 x +21% z_zemin +21% z_ust +21%
-EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_051 x +23% z_zemin +36% z_ust +36%
+EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_087 en=0.050 duz={"cikma_m":0.0,"sacak_m":3.42,"sirt_m":4.76,"x":0.022,"y1":-0.05,"y2":1.268,"y3":0.051,"z_ust":-0.011,"z_zemin":-0.011} 
+EGME GECTI sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_122 en=0.130 duz={"cikma_m":0.0,"sacak_m":3.67,"sirt_m":5.33,"x":-0.13,"y1":-0.023,"y2":-0.146,"z_ust":-0.122,"z_zemin":-0.122} 
+EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_041 x +21%
+EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_051 x +23%
 EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_153 x -23% z_zemin +39% z_ust +39% y2 -1.70m cati +228%
-EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_077 z_zemin +37% z_ust +37%
+EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_077 z_zemin +22% z_ust +22%
 EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_133 y_sira_bozuk
 EGME red sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- ad=ev3_013 x +62%
-EGME_SINIF 6.0|3.4|9.0|demirci|0.0|kiremit|- ev=10 aday=0 denenen=8 MODEL_ISTE
-EGME GECTI sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_091 en=0.027 duz={"cikma_m":0.037,"sacak_m":3.51,"sirt_m":5.24,"x":0.003,"y1":0.027,"y2":-0.018,"y3":-0.179,"z_ust":-0.007,"z_zemin":-0.012} 
-EGME GECTI sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_127 en=0.139 duz={"cikma_m":-0.2,"sacak_m":3.31,"sirt_m":4.78,"x":-0.139,"y1":0.063,"y2":0.172,"y3":-0.029,"z_ust":-0.122,"z_zemin":-0.113} 
-EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_045 cikma -0.52m
-EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_056 cikma -0.41m y2 +0.45m
+EGME_SINIF 6.0|3.4|9.0|demirci|0.0|kiremit|- ev=10 aday=2 denenen=8 
+EGME GECTI sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_091 en=0.027 duz={"cikma_m":0.037,"sacak_m":3.51,"sirt_m":5.24,"x":0.005,"y1":0.027,"y2":-0.018,"y3":-0.179,"z_ust":-0.006,"z_zemin":-0.01} 
+EGME GECTI sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_127 en=0.139 duz={"cikma_m":-0.203,"sacak_m":3.31,"sirt_m":4.76,"x":-0.139,"y1":0.063,"y2":0.172,"y3":-0.015,"z_ust":-0.108,"z_zemin":-0.097} 
+EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_045 x +21% cikma -0.51m
+EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_056 x +22% cikma -0.40m y2 +0.44m
 EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_157 x -24%
 EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_082 z_zemin +25% z_ust +23%
-EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_137 z_zemin +22% cikma -0.43m y2 +0.44m
+EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_137 z_zemin +27% cikma -0.43m y2 +0.43m
 EGME red sinif=6.0|3.4|9.0|harap|0.7|kiremit|- ad=ev3_061 y2 -2.53m
 EGME_SINIF 6.0|3.4|9.0|harap|0.7|kiremit|- ev=7 aday=2 denenen=8 
 EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_095 z_zemin +21% z_ust +21% y1 +25%
@@ -1118,7 +1087,7 @@ EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_060 x +24% z_zemin +20% z_us
 EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_161 x -24%
 EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_085 z_zemin +54% z_ust +54%
 EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_141 z_zemin +52% z_ust +52%
-EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_021 x +53% z_zemin +36% z_ust +36%
+EGME red sinif=6.0|3.4|9.0|teras|0.0|teras|m ad=ev3_021 x +54% z_zemin +36% z_ust +36%
 EGME_SINIF 6.0|3.4|9.0|teras|0.0|teras|m ev=121 aday=1 denenen=8 
 EGME GECTI sinif=6.0|5.8|10.0|latin|0.0|kiremit|- ad=ev3_099 en=0.020 duz={"cikma_m":0.131,"sacak_m":6.02,"sirt_m":7.45,"x":-0.02,"y1":-0.008,"y2":0.001,"z_ust":0.007,"z_zemin":-0.007} 
 EGME GECTI sinif=6.0|5.8|10.0|latin|0.0|kiremit|- ad=ev3_111 en=0.118 duz={"cikma_m":-0.293,"sacak_m":6.09,"sirt_m":7.63,"x":-0.022,"y1":-0.019,"y2":-0.075,"z_ust":0.083,"z_zemin":0.118} 
@@ -1159,19 +1128,19 @@ EGME GECTI sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_119 en=0.060 duz={"cikma_
 EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_074 z_zemin -20%
 EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_170 x -24%
 EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_117 z_zemin -26% z_ust -26%
-EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_150 z_zemin -33% z_ust -29% cikma +0.40m
+EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_150 z_zemin -33% z_ust -29%
 EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_004 x -40% y2 +89%
 EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_064 y2 +84%
 EGME red sinif=6.0|8.5|8.0|sira|0.7|kiremit|- ad=ev3_068 y2 +95%
 EGME_SINIF 6.0|8.5|8.0|sira|0.7|kiremit|- ev=0 aday=1 denenen=8 
-EGME GECTI sinif=7.0|3.4|10.0|dukkan|0.0|duz|- ad=ev3_123 en=0.033 duz={"cikma_m":0.0,"x":0.006,"y1":0.021,"z_ust":0.033,"z_zemin":0.033} 
+EGME SONDA sinif=7.0|3.4|10.0|dukkan|0.0|duz|- ad=ev3_123 en=0.033 duz={"cikma_m":0.0,"x":0.006,"y1":0.021,"z_ust":0.033,"z_zemin":0.033} ek=0.19
 EGME red sinif=7.0|3.4|10.0|dukkan|0.0|duz|- ad=ev3_078 z_zemin +42% z_ust +42%
 EGME red sinif=7.0|3.4|10.0|dukkan|0.0|duz|- ad=ev3_052 x +44%
 EGME red sinif=7.0|3.4|10.0|dukkan|0.0|duz|- ad=ev3_014 x +71% z_zemin +30% z_ust +30%
-EGME_SINIF 7.0|3.4|10.0|dukkan|0.0|duz|- ev=31 aday=1 denenen=4 
-EGME GECTI sinif=7.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_127 en=0.063 duz={"cikma_m":-0.2,"sacak_m":3.31,"sirt_m":4.78,"x":0.005,"y1":0.063,"y2":0.142,"y3":-0.018,"z_ust":-0.029,"z_zemin":-0.012} 
-EGME GECTI sinif=7.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_157 en=0.117 duz={"cikma_m":0.021,"sacak_m":3.22,"sirt_m":4.85,"x":-0.113,"y1":0.117,"y2":0.048,"y3":-0.116,"z_ust":-0.023,"z_zemin":-0.027} 
-EGME GECTI sinif=7.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_091 en=0.171 duz={"cikma_m":0.037,"sacak_m":3.5,"sirt_m":5.24,"x":0.171,"y1":0.027,"y2":-0.041,"y3":-0.171,"z_ust":0.095,"z_zemin":0.098} 
+EGME_SINIF 7.0|3.4|10.0|dukkan|0.0|duz|- ev=31 aday=0 denenen=4 MODEL_ISTE
+EGME GECTI sinif=7.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_127 en=0.063 duz={"cikma_m":-0.203,"sacak_m":3.31,"sirt_m":4.76,"x":0.005,"y1":0.063,"y2":0.142,"y3":-0.005,"z_ust":-0.015,"z_zemin":0.003} 
+EGME GECTI sinif=7.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_157 en=0.117 duz={"cikma_m":0.027,"sacak_m":3.56,"sirt_m":4.79,"x":-0.112,"y1":0.117,"y2":-0.36,"y3":0.175,"z_ust":-0.01,"z_zemin":-0.013} 
+EGME GECTI sinif=7.0|3.4|10.0|harap|0.7|kiremit|- ad=ev3_091 en=0.174 duz={"cikma_m":0.037,"sacak_m":3.5,"sirt_m":5.24,"x":0.174,"y1":0.027,"y2":-0.042,"y3":-0.171,"z_ust":0.096,"z_zemin":0.099} 
 EGME_SINIF 7.0|3.4|10.0|harap|0.7|kiremit|- ev=6 aday=3 denenen=8 
 EGME GECTI sinif=7.0|3.4|7.0|ambar|0.0|kiremit|- ad=ev3_131 en=0.027 duz={"cikma_m":0.0,"sacak_m":3.64,"sirt_m":5.04,"x":0.021,"y1":-0.003,"y2":-0.024,"z_ust":0.027,"z_zemin":0.027} 
 EGME red sinif=7.0|3.4|7.0|ambar|0.0|kiremit|- ad=ev3_120 z_zemin -31% z_ust -31%
@@ -1188,7 +1157,7 @@ EGME red sinif=7.0|3.4|7.0|firin|0.0|duz|- ad=ev3_125 z_zemin -29% z_ust -29%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|duz|- ad=ev3_155 z_zemin -29% z_ust -29%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|duz|- ad=ev3_033 x +39%
 EGME red sinif=7.0|3.4|7.0|firin|0.0|duz|- ad=ev3_043 x +40%
-EGME red sinif=7.0|3.4|7.0|firin|0.0|duz|- ad=ev3_054 x +36% z_zemin -23% z_ust -23%
+EGME red sinif=7.0|3.4|7.0|firin|0.0|duz|- ad=ev3_054 x +36% z_zemin -22% z_ust -22%
 EGME_SINIF 7.0|3.4|7.0|firin|0.0|duz|- ev=20 aday=2 denenen=8 
 EGME GECTI sinif=7.0|3.4|7.0|sira|0.7|duz|- ad=ev3_139 en=0.044 duz={"cikma_m":-0.057,"x":0.001,"y1":0.044,"y2":-0.144,"z_ust":-0.007,"z_zemin":0.0} 
 EGME red sinif=7.0|3.4|7.0|sira|0.7|duz|- ad=ev3_093 z_zemin -22% z_ust -20%
@@ -1204,8 +1173,8 @@ EGME GECTI sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- ad=ev3_163 en=0.123 duz={"cik
 EGME GECTI sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- ad=ev3_097 en=0.159 duz={"cikma_m":-0.039,"sacak_m":6.12,"sirt_m":7.63,"x":0.159,"y1":-0.077,"y2":0.031,"y3":-0.044,"z_ust":0.032,"z_zemin":0.039} 
 EGME_SINIF 7.0|5.8|10.0|dukkan|0.7|kiremit|- ev=101 aday=3 denenen=8 
 EGME GECTI sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_147 en=0.040 duz={"cikma_m":0.099,"sacak_m":8.85,"sirt_m":10.14,"x":0.001,"y1":0.005,"y2":-0.04,"y3":0.142,"z_ust":0.038,"z_zemin":0.031} 
-EGME GECTI sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_114 en=0.156 duz={"cikma_m":-0.216,"sacak_m":8.85,"sirt_m":10.33,"x":0.152,"y1":-0.037,"y2":-0.018,"y3":-0.011,"z_ust":0.124,"z_zemin":0.156} 
-EGME red sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_113 z_ust +30% cikma +1.77m y1 +3732% cati -85%
+EGME GECTI sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_114 en=0.154 duz={"cikma_m":-0.138,"sacak_m":8.85,"sirt_m":10.33,"tur":"onceki","x":0.154,"y1":-0.037,"y2":-0.018,"y3":-0.011,"z_ust":0.124,"z_zemin":0.147} 
+EGME red sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_113 cati_olcum_yok
 EGME red sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_097 z_zemin +25% z_ust +22% y2 +96%
 EGME red sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_109 z_zemin +37% z_ust +34% y2 +77%
 EGME red sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- ad=ev3_143 z_zemin +21% y2 +95%
@@ -1234,7 +1203,7 @@ EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_093 x +34%
 EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_107 x +33% z_zemin +44% z_ust +39% y2 -2.25m
 EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_139 z_zemin +43% z_ust +38%
 EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_047 x +60% z_zemin +26% z_ust +24%
-EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_067 x +59% z_zemin +46% z_ust +50% cikma +0.43m y2 -2.35m
+EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_067 x +59% z_zemin +45% z_ust +50% cikma +0.43m y2 -2.35m
 EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_037 x +60% z_zemin +65% z_ust +60%
 EGME red sinif=8.0|3.4|10.0|sira|0.7|duz|- ad=ev3_025 x +97% z_zemin +25% z_ust +24% y2 -2.27m
 EGME_SINIF 8.0|3.4|10.0|sira|0.7|duz|- ev=26 aday=0 denenen=8 MODEL_ISTE
@@ -1259,13 +1228,13 @@ EGME_SINIF 8.0|5.8|6.0|dukkan|0.7|kiremit|- ev=0 aday=1 denenen=8
 EGME GECTI sinif=doku|4.0|4.0|2.2|kulube|duz ad=ev3_008 en=0.197 duz={"x":-0.013,"y1":0.01,"z_zemin":-0.197} 
 EGME red sinif=doku|4.0|4.0|2.2|kulube|duz ad=ev3_027 x -20% z_zemin -34%
 EGME_SINIF doku|4.0|4.0|2.2|kulube|duz ev=0 aday=1 denenen=2 
-EGME GECTI sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_141 en=0.133 duz={"cikma_m":0.0,"x":-0.006,"y1":0.133,"y2":-0.159,"z_ust":0.016,"z_zemin":0.016} 
+EGME GECTI sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_141 en=0.133 duz={"cikma_m":0.0,"x":-0.002,"y1":0.133,"y2":-0.159,"z_ust":0.016,"z_zemin":0.016} 
 EGME GECTI sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_085 en=0.159 duz={"cikma_m":0.0,"x":0.159,"y1":0.113,"y2":-0.096,"z_ust":0.023,"z_zemin":0.023} 
 EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_095 y1 +25%
-EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_039 x +45% z_zemin +33% z_ust +33%
+EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_039 x +46% z_zemin +33% z_ust +33%
 EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_049 x +40% y1 +21%
 EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_060 x +45%
 EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_130 z_zemin -30% z_ust -30%
 EGME red sinif=doku|7.0|6.0|3.4|teras|teras ad=ev3_161 z_zemin -30% z_ust -30%
 EGME_SINIF doku|7.0|6.0|3.4|teras|teras ev=0 aday=2 denenen=8 
-EGME_OZET sinif=44 kapsanan_sinif=39 ev=1627 kapsanan_ev=1543 oran=0.948 egme=71 cift=292 red={"cati":1,"cati_olcum_yok":2,"cikma":12,"sonda":4,"x":112,"y1":5,"y2":14,"y_sira_bozuk":3,"z_ust":3,"z_zemin":65} sure_s=266
+EGME_OZET sinif=44 kapsanan_sinif=40 ev=1627 kapsanan_ev=1522 oran=0.935 egme=78 cift=282 red={"cati_olcum_yok":3,"cikma":9,"sonda":3,"x":107,"y1":5,"y2":14,"y_sira_bozuk":2,"z_ust":2,"z_zemin":59} sure_s=431

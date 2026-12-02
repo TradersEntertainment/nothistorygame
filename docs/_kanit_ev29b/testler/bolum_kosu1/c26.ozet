@@ -1,0 +1,3 @@
+== 26 (rc=0)
+VISAUDIT_ADAY float scene=chapter26.tscn who=Horse/Canli_at feet=(-0.2,0.4,19.2) floor=-0.21 gap=0.66 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3

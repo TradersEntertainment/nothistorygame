@@ -51,10 +51,10 @@
 		"model_var": 23,
 		"not": [
 			"ev3_163: x +25% z_zemin -25% z_ust -30% cikma -0.80m",
-			"ev3_169: x +25% cikma -0.69m cati -68%",
+			"ev3_169: x +25% cikma -0.70m cati -68%",
 			"ev3_167: x +26% z_zemin +39% z_ust +26% cikma -0.62m",
 			"ev3_143: x +43% z_ust -25% cikma -0.77m",
-			"ev3_147: x +43% z_zemin -31% z_ust -35% cikma -0.58m y2 -49%",
+			"ev3_147: x +43% z_zemin -31% z_ust -35% cikma -0.60m y2 -49%",
 			"ev3_096: x +62%",
 			"ev3_113: x +66% z_zemin -25% z_ust -26% y1 -32%"
 		],
@@ -73,7 +73,7 @@
 			"ev3_170: x +27% y2 -46%",
 			"ev3_168: x +24% z_zemin +40% z_ust +36%",
 			"ev3_146: x +41% z_zemin -21%",
-			"ev3_150: x +48% z_zemin -33% z_ust -29% cikma +0.40m y2 -47%",
+			"ev3_150: x +48% z_zemin -33% z_ust -29% y2 -47%",
 			"ev3_100: x +68% z_zemin -21% z_ust -21%",
 			"ev3_102: x +67% z_zemin +25% z_ust +29%"
 		],
@@ -160,11 +160,11 @@
 		"ev": 0,
 		"model_var": 32,
 		"not": [
-			"ev3_038: x -28% cikma -0.47m y2 +0.50m",
-			"ev3_020: z_zemin -31% cikma +0.98m",
+			"ev3_038: x -21% cikma -0.45m y2 +0.50m",
+			"ev3_020: z_zemin -28% cikma +0.97m",
 			"ev3_048: x -20% z_zemin -26% z_ust -25%",
-			"ev3_059: z_zemin -38% z_ust -36%",
-			"ev3_084: x -38% z_ust -23% cikma -0.58m y2 +0.56m",
+			"ev3_059: z_zemin -33% z_ust -31%",
+			"ev3_084: x -32% cikma -0.48m y2 +0.51m",
 			"ev3_094: y_sira_bozuk",
 			"ev3_026: z_zemin -28% z_ust -26% y2 -2.33m"
 		],
@@ -203,7 +203,7 @@
 			"ev3_076: x -33%",
 			"ev3_086: x -33%",
 			"ev3_121: x -43% z_zemin -20% z_ust -20%",
-			"ev3_132: x -43% z_zemin +39% z_ust +39%"
+			"ev3_132: x -43%"
 		],
 		"uye": [
 			"8/demirci"
@@ -212,18 +212,12 @@
 	"4.0|3.4|8.0|demirci|0.0|kiremit|-": {
 		"aday": [
 			"ev3_013!4.0|3.4|8.0|demirci|0.0|kiremit|-",
+			"ev3_051!4.0|3.4|8.0|demirci|0.0|kiremit|-",
 			"ev3_041!4.0|3.4|8.0|demirci|0.0|kiremit|-"
 		],
 		"ev": 13,
 		"model_var": 9,
-		"not": [
-			"ev3_051: z_zemin +21% z_ust +21%",
-			"ev3_031: z_zemin +62% z_ust +62%",
-			"ev3_077: x -33% z_zemin +22% z_ust +22%",
-			"ev3_087: x -32% z_zemin +33% z_ust +33% y2 -0.54m cati +198%",
-			"ev3_122: x -42% cati +68%",
-			"ev3_133: y_sira_bozuk"
-		],
+		"not": [],
 		"uye": [
 			"7/demirci",
 			"9/demirci"
@@ -237,7 +231,7 @@
 		"model_var": 4,
 		"not": [
 			"ev3_052: sonda dam=0.16",
-			"ev3_078: x -34% z_ust +42% cikma +1.62m",
+			"ev3_078: x -34% z_ust +42% cikma +1.61m",
 			"ev3_123: x -42% cikma +1.83m"
 		],
 		"uye": [
@@ -249,14 +243,14 @@
 		"ev": 47,
 		"model_var": 23,
 		"not": [
-			"ev3_015: cikma -0.73m y2 +0.51m",
-			"ev3_042: x -28% cikma -0.54m y2 +0.46m",
-			"ev3_053: x -25% y2 +0.41m",
-			"ev3_032: x -28% z_zemin +30% z_ust +21% cikma -0.37m y2 +0.45m",
-			"ev3_079: x -39% y2 +0.35m",
-			"ev3_088: x -39% cikma -0.51m y2 +0.51m",
+			"ev3_015: cikma -0.71m y2 +0.51m",
+			"ev3_042: x -20% cikma -0.53m y2 +0.44m",
+			"ev3_053: y2 +0.42m",
+			"ev3_032: x -22% z_zemin +36% z_ust +25% cikma -0.37m y2 +0.45m",
+			"ev3_079: x -35% y2 +0.35m",
+			"ev3_088: x -34% cikma -0.50m y2 +0.42m",
 			"ev3_097: x -34% y2 -2.28m",
-			"ev3_101: x -35% z_zemin +40% z_ust +32% y2 -2.40m"
+			"ev3_101: x -35% z_zemin +41% z_ust +32% y2 -2.40m"
 		],
 		"uye": [
 			"7/dukkan",
@@ -285,18 +279,12 @@
 	"4.0|3.4|8.0|firin|0.0|kiremit|-": {
 		"aday": [
 			"ev3_017!4.0|3.4|8.0|firin|0.0|kiremit|-",
+			"ev3_044!4.0|3.4|8.0|firin|0.0|kiremit|-",
 			"ev3_055!4.0|3.4|8.0|firin|0.0|kiremit|-"
 		],
 		"ev": 5,
-		"model_var": 8,
-		"not": [
-			"ev3_034: z_zemin +33% z_ust +33%",
-			"ev3_081: x -34%",
-			"ev3_090: x -33%",
-			"ev3_126: x -45%",
-			"ev3_136: x -43%",
-			"ev3_156: x -52% z_zemin -21% z_ust -21%"
-		],
+		"model_var": 9,
+		"not": [],
 		"uye": [
 			"7/firin",
 			"9/firin"
@@ -310,8 +298,8 @@
 		"ev": 12,
 		"model_var": 18,
 		"not": [
-			"ev3_045: x -27% cikma -0.53m y2 +0.40m",
-			"ev3_035: x -26% z_zemin +26% z_ust +25%",
+			"ev3_045: cikma -0.53m y2 +0.40m",
+			"ev3_035: x -21% z_zemin +30% z_ust +28%",
 			"ev3_082: x -33%",
 			"ev3_091: x -33%",
 			"ev3_023: y2 -2.50m",
@@ -332,7 +320,7 @@
 			"ev3_046: x -22% z_zemin +23% z_ust +23%",
 			"ev3_057: x -20%",
 			"ev3_036: z_zemin +69% z_ust +69%",
-			"ev3_083: x -33% z_zemin +41% z_ust +41%",
+			"ev3_083: x -32% z_zemin +41% z_ust +41%",
 			"ev3_092: x -31%",
 			"ev3_128: x -42%",
 			"ev3_138: x -43% z_zemin +43% z_ust +43%"
@@ -350,12 +338,12 @@
 		"ev": 236,
 		"model_var": 32,
 		"not": [
-			"ev3_020: cikma +0.92m",
+			"ev3_020: cikma +0.91m",
 			"ev3_048: x -20%",
-			"ev3_010: z_zemin +27% cikma -0.45m y2 +0.45m",
-			"ev3_038: x -28% z_zemin +27% cikma -0.41m y2 +0.42m",
-			"ev3_084: x -38% cikma -0.50m y2 +0.49m",
-			"ev3_094: x -39% cikma -0.63m y2 +0.51m",
+			"ev3_010: z_zemin +33% z_ust +22% cikma -0.44m y2 +0.45m",
+			"ev3_038: x -21% z_zemin +34% z_ust +23% cikma -0.40m y2 +0.41m",
+			"ev3_084: x -32% cikma -0.50m y2 +0.49m",
+			"ev3_094: x -33% cikma -0.61m y2 +0.50m",
 			"ev3_058: cati_olcum_yok"
 		],
 		"uye": [
@@ -377,7 +365,7 @@
 			"ev3_085: x -34% z_zemin +36% z_ust +36%",
 			"ev3_095: x -34% y1 +25%",
 			"ev3_130: x -43%",
-			"ev3_141: x -44% z_zemin +35% z_ust +35%"
+			"ev3_141: x -43% z_zemin +35% z_ust +35%"
 		],
 		"uye": [
 			"7/teras",
@@ -434,7 +422,7 @@
 		"ev": 10,
 		"model_var": 12,
 		"not": [
-			"ev3_066: z_zemin +26% cikma -0.65m"
+			"ev3_066: z_zemin +24% cikma -0.54m"
 		],
 		"uye": [
 			"25/latin",
@@ -537,12 +525,12 @@
 		"ev": 10,
 		"model_var": 9,
 		"not": [
-			"ev3_012: x +28% z_zemin -25% z_ust -25%",
+			"ev3_012: x +28% z_zemin -26% z_ust -26%",
 			"ev3_040: z_zemin -27% z_ust -27%",
 			"ev3_132: x -28%",
-			"ev3_050: z_zemin -33% z_ust -33%",
-			"ev3_086: z_zemin -34% z_ust -34%",
-			"ev3_121: x -29% z_zemin -40% z_ust -40%"
+			"ev3_050: z_zemin -34% z_ust -34%",
+			"ev3_086: z_zemin -35% z_ust -35%",
+			"ev3_121: x -29% z_zemin -41% z_ust -41%"
 		],
 		"uye": [
 			"46/demirci",
@@ -551,36 +539,35 @@
 	},
 	"5.0|3.4|6.0|demirci|0.0|kiremit|-": {
 		"aday": [
+			"ev3_031!5.0|3.4|6.0|demirci|0.0|kiremit|-",
 			"ev3_077!5.0|3.4|6.0|demirci|0.0|kiremit|-"
 		],
 		"ev": 8,
 		"model_var": 9,
 		"not": [
-			"ev3_031: z_zemin +21% z_ust +21%",
-			"ev3_013: x +35% z_zemin -27% z_ust -27%",
-			"ev3_041: z_zemin -20% z_ust -20%",
+			"ev3_013: x +34% z_zemin -27% z_ust -27%",
+			"ev3_041: z_zemin -28% z_ust -28%",
 			"ev3_133: y_sira_bozuk",
-			"ev3_051: sonda cephe=-0.15",
-			"ev3_087: y2 -0.48m cati +189%",
-			"ev3_122: x -28% z_zemin -27% z_ust -27% cati +61%"
+			"ev3_051: z_zemin -28% z_ust -28%",
+			"ev3_087: z_zemin -34% z_ust -34% y2 +0.41m",
+			"ev3_122: x -28% z_zemin -42% z_ust -42%"
 		],
 		"uye": [
 			"47/demirci"
 		]
 	},
 	"5.0|3.4|6.0|dukkan|0.7|kiremit|-": {
-		"aday": [
-			"ev3_032!5.0|3.4|6.0|dukkan|0.7|kiremit|-"
-		],
+		"aday": [],
 		"ev": 247,
 		"model_var": 23,
 		"not": [
-			"ev3_079: x -24% y2 +0.41m",
-			"ev3_015: z_zemin -27% z_ust -32% cikma -0.93m y2 +0.59m",
+			"ev3_032: sonda ust_kat=-0.53 ust_kat=-0.53 ust_kat=-0.53",
+			"ev3_079: sonda ust_kat=-0.61 ust_kat=-0.61 ust_kat=-0.61",
+			"ev3_015: x +27% z_zemin -24% z_ust -28% cikma -0.73m y2 +0.56m",
 			"ev3_042: y_sira_bozuk",
-			"ev3_134: x -32% cikma -0.40m y2 +0.53m",
-			"ev3_053: z_zemin -34% z_ust -34% y2 +0.48m",
-			"ev3_088: y_sira_bozuk",
+			"ev3_134: x -31% cikma -0.38m y2 +0.52m",
+			"ev3_053: z_zemin -32% z_ust -32% y2 +0.48m",
+			"ev3_088: z_zemin -33% z_ust -35% cikma -0.64m y2 +0.52m",
 			"ev3_124: x -27% z_zemin -39% z_ust -38%"
 		],
 		"uye": [
@@ -600,7 +587,7 @@
 			"ev3_016: x +23% z_zemin -24% z_ust -24%",
 			"ev3_043: z_zemin -24% z_ust -24%",
 			"ev3_135: x -29%",
-			"ev3_054: z_zemin -34% z_ust -34%",
+			"ev3_054: z_zemin -33% z_ust -33%",
 			"ev3_089: z_zemin -33% z_ust -33%",
 			"ev3_125: x -29% z_zemin -39% z_ust -39%"
 		],
@@ -615,14 +602,14 @@
 			"ev3_081!5.0|3.4|6.0|firin|0.0|kiremit|-"
 		],
 		"ev": 9,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [
 			"ev3_017: x +24% z_zemin -24% z_ust -24%",
+			"ev3_044: z_zemin -25% z_ust -25%",
 			"ev3_136: x -28%",
 			"ev3_055: z_zemin -28% z_ust -28%",
 			"ev3_090: z_zemin -33% z_ust -33% y2 +0.35m",
-			"ev3_126: x -31% z_zemin -38% z_ust -38% y2 +0.35m",
-			"ev3_156: x -40% z_zemin -40% z_ust -40%"
+			"ev3_126: x -31% z_zemin -38% z_ust -38% y2 +0.35m"
 		],
 		"uye": [
 			"47/firin"
@@ -630,18 +617,18 @@
 	},
 	"5.0|3.4|6.0|harap|0.7|kiremit|-": {
 		"aday": [
+			"ev3_035!5.0|3.4|6.0|harap|0.7|kiremit|-",
 			"ev3_082!5.0|3.4|6.0|harap|0.7|kiremit|-"
 		],
 		"ev": 29,
 		"model_var": 18,
 		"not": [
-			"ev3_035: sonda ust_kat=-0.37 yan_sag=-0.21 ust_kat=-0.37 yan_sag=-0.21 ust_kat=-0.37 yan_sag=-0.21",
-			"ev3_018: x +24% z_zemin -26% z_ust -25%",
-			"ev3_045: z_zemin -29% z_ust -31% cikma -0.66m y2 +0.59m",
-			"ev3_137: x -33% z_ust -23% cikma -0.52m y2 +0.54m",
-			"ev3_056: z_zemin -36% z_ust -37% cikma -0.53m y2 +0.56m",
+			"ev3_018: x +25% z_zemin -26% z_ust -25%",
+			"ev3_045: z_zemin -26% z_ust -29% cikma -0.58m y2 +0.51m",
+			"ev3_137: x -26% cikma -0.44m y2 +0.49m",
+			"ev3_056: z_zemin -32% z_ust -33% cikma -0.46m y2 +0.53m",
 			"ev3_091: z_zemin -34% z_ust -31%",
-			"ev3_127: x -28% z_zemin -41% z_ust -39%"
+			"ev3_127: x -28% z_zemin -40% z_ust -38%"
 		],
 		"uye": [
 			"46/harap",
@@ -659,7 +646,7 @@
 		"model_var": 11,
 		"not": [
 			"ev3_036: z_zemin +27% z_ust +27%",
-			"ev3_019: x +24%",
+			"ev3_019: x +25%",
 			"ev3_138: x -29%"
 		],
 		"uye": [
@@ -697,11 +684,11 @@
 		"ev": 437,
 		"model_var": 32,
 		"not": [
-			"ev3_010: cikma -0.52m y2 +0.53m",
-			"ev3_020: x +22% z_zemin -31% cikma +0.98m",
+			"ev3_010: x +25% cikma -0.50m y2 +0.53m",
+			"ev3_020: x +22% z_zemin -28% cikma +0.97m",
 			"ev3_048: z_zemin -26% z_ust -25%",
-			"ev3_140: x -29%",
-			"ev3_059: z_zemin -38% z_ust -36%",
+			"ev3_140: x -28%",
+			"ev3_059: z_zemin -33% z_ust -31%",
 			"ev3_094: y_sira_bozuk"
 		],
 		"uye": [
@@ -718,7 +705,7 @@
 		"model_var": 9,
 		"not": [
 			"ev3_039: z_zemin +33% z_ust +33%",
-			"ev3_021: x +27%",
+			"ev3_021: x +28%",
 			"ev3_049: y1 +21%",
 			"ev3_141: x -29%",
 			"ev3_095: y1 +25%",
@@ -746,19 +733,13 @@
 	},
 	"5.0|3.4|8.0|demirci|0.0|kiremit|-": {
 		"aday": [
-			"ev3_041!5.0|3.4|8.0|demirci|0.0|kiremit|-"
+			"ev3_041!5.0|3.4|8.0|demirci|0.0|kiremit|-",
+			"ev3_051!5.0|3.4|8.0|demirci|0.0|kiremit|-",
+			"ev3_077!5.0|3.4|8.0|demirci|0.0|kiremit|-"
 		],
 		"ev": 0,
 		"model_var": 9,
-		"not": [
-			"ev3_051: z_zemin +21% z_ust +21%",
-			"ev3_077: z_zemin +22% z_ust +22%",
-			"ev3_087: z_zemin +33% z_ust +33% y2 -0.54m cati +198%",
-			"ev3_013: x +35%",
-			"ev3_122: x -28% cati +68%",
-			"ev3_133: y_sira_bozuk",
-			"ev3_031: z_zemin +62% z_ust +62%"
-		],
+		"not": [],
 		"uye": [
 			"11/demirci"
 		]
@@ -772,7 +753,7 @@
 		"ev": 13,
 		"model_var": 23,
 		"not": [
-			"ev3_079: x -24% y2 +0.35m"
+			"ev3_079: y2 +0.35m"
 		],
 		"uye": [
 			"10/dukkan",
@@ -796,12 +777,12 @@
 	},
 	"5.0|3.4|8.0|firin|0.0|kiremit|-": {
 		"aday": [
+			"ev3_044!5.0|3.4|8.0|firin|0.0|kiremit|-",
 			"ev3_055!5.0|3.4|8.0|firin|0.0|kiremit|-",
-			"ev3_090!5.0|3.4|8.0|firin|0.0|kiremit|-",
 			"ev3_081!5.0|3.4|8.0|firin|0.0|kiremit|-"
 		],
 		"ev": 0,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [],
 		"uye": [
 			"11/firin"
@@ -834,7 +815,7 @@
 		"not": [
 			"ev3_046: z_zemin +23% z_ust +23%",
 			"ev3_083: z_zemin +41% z_ust +41%",
-			"ev3_019: x +24% z_zemin +24% z_ust +24%",
+			"ev3_019: x +25% z_zemin +24% z_ust +24%",
 			"ev3_128: x -28%",
 			"ev3_138: x -29% z_zemin +43% z_ust +43%",
 			"ev3_036: z_zemin +69% z_ust +69%"
@@ -865,8 +846,8 @@
 	"5.0|3.4|8.0|sira|0.7|kiremit|-": {
 		"aday": [
 			"ev3_048!5.0|3.4|8.0|sira|0.7|kiremit|-",
-			"ev3_084!5.0|3.4|8.0|sira|0.7|kiremit|-",
-			"ev3_059!5.0|3.4|8.0|sira|0.7|kiremit|-"
+			"ev3_059!5.0|3.4|8.0|sira|0.7|kiremit|-",
+			"ev3_084!5.0|3.4|8.0|sira|0.7|kiremit|-"
 		],
 		"ev": 98,
 		"model_var": 32,
@@ -886,7 +867,7 @@
 			"ev3_049: z_zemin +23% z_ust +23% y1 +21%",
 			"ev3_085: z_zemin +36% z_ust +36%",
 			"ev3_095: y1 +25%",
-			"ev3_021: x +27% z_zemin +21% z_ust +21%",
+			"ev3_021: x +28% z_zemin +21% z_ust +21%",
 			"ev3_130: x -29%",
 			"ev3_141: x -29% z_zemin +35% z_ust +35%",
 			"ev3_039: z_zemin +77% z_ust +77%"
@@ -911,19 +892,14 @@
 		]
 	},
 	"5.0|3.4|9.0|demirci|0.0|kiremit|-": {
-		"aday": [],
+		"aday": [
+			"ev3_051!5.0|3.4|9.0|demirci|0.0|kiremit|-",
+			"ev3_041!5.0|3.4|9.0|demirci|0.0|kiremit|-",
+			"ev3_087!5.0|3.4|9.0|demirci|0.0|kiremit|-"
+		],
 		"ev": 0,
 		"model_var": 9,
-		"not": [
-			"ev3_051: z_zemin +36% z_ust +36%",
-			"ev3_041: z_zemin +21% z_ust +21%",
-			"ev3_087: z_zemin +49% z_ust +49% y2 -0.55m cati +200%",
-			"ev3_013: x +35%",
-			"ev3_122: x -28% cati +71%",
-			"ev3_077: z_zemin +37% z_ust +37%",
-			"ev3_133: y_sira_bozuk",
-			"ev3_153: x -36% z_zemin +39% z_ust +39% y2 -1.70m cati +228%"
-		],
+		"not": [],
 		"uye": [
 			"13/demirci",
 			"15/demirci"
@@ -935,7 +911,7 @@
 		"model_var": 4,
 		"not": [
 			"ev3_052: sonda dam=0.17",
-			"ev3_014: x +23%",
+			"ev3_014: x +22%",
 			"ev3_123: x -28% cikma +1.49m",
 			"ev3_078: z_zemin +28% z_ust +56% cikma +1.53m"
 		],
@@ -973,18 +949,12 @@
 	"5.0|3.4|9.0|firin|0.0|kiremit|-": {
 		"aday": [
 			"ev3_055!5.0|3.4|9.0|firin|0.0|kiremit|-",
+			"ev3_044!5.0|3.4|9.0|firin|0.0|kiremit|-",
 			"ev3_090!5.0|3.4|9.0|firin|0.0|kiremit|-"
 		],
 		"ev": 0,
-		"model_var": 8,
-		"not": [
-			"ev3_017: x +24%",
-			"ev3_126: x -31%",
-			"ev3_081: z_zemin +29% z_ust +29%",
-			"ev3_136: x -28% z_zemin +31% z_ust +31%",
-			"ev3_156: x -40%",
-			"ev3_034: z_zemin +50% z_ust +50%"
-		],
+		"model_var": 9,
+		"not": [],
 		"uye": [
 			"13/firin",
 			"15/firin"
@@ -993,18 +963,12 @@
 	"5.0|3.4|9.0|harap|0.7|kiremit|-": {
 		"aday": [
 			"ev3_056!5.0|3.4|9.0|harap|0.7|kiremit|-",
+			"ev3_045!5.0|3.4|9.0|harap|0.7|kiremit|-",
 			"ev3_091!5.0|3.4|9.0|harap|0.7|kiremit|-"
 		],
 		"ev": 13,
 		"model_var": 18,
-		"not": [
-			"ev3_045: cikma -0.52m",
-			"ev3_018: x +24%",
-			"ev3_127: x -28%",
-			"ev3_082: z_zemin +25% z_ust +23%",
-			"ev3_137: x -33% z_zemin +22% cikma -0.43m y2 +0.44m",
-			"ev3_157: x -37%"
-		],
+		"not": [],
 		"uye": [
 			"13/harap",
 			"14/harap",
@@ -1020,7 +984,7 @@
 		"not": [
 			"ev3_057: z_zemin +20% z_ust +20%",
 			"ev3_046: z_zemin +38% z_ust +38%",
-			"ev3_019: x +24% z_zemin +40% z_ust +40%",
+			"ev3_019: x +25% z_zemin +40% z_ust +40%",
 			"ev3_128: x -28%",
 			"ev3_083: z_zemin +59% z_ust +59%",
 			"ev3_138: x -29% z_zemin +61% z_ust +61%",
@@ -1065,7 +1029,7 @@
 			"ev3_060: z_zemin +20% z_ust +20%",
 			"ev3_049: z_zemin +38% z_ust +38% y1 +21%",
 			"ev3_095: z_zemin +21% z_ust +21% y1 +25%",
-			"ev3_021: x +27% z_zemin +36% z_ust +36%",
+			"ev3_021: x +28% z_zemin +36% z_ust +36%",
 			"ev3_130: x -29%",
 			"ev3_085: z_zemin +54% z_ust +54%",
 			"ev3_141: x -29% z_zemin +52% z_ust +52%",
@@ -1115,10 +1079,10 @@
 		"ev": 27,
 		"model_var": 32,
 		"not": [
-			"ev3_064: cikma -0.48m",
+			"ev3_064: cikma -0.49m",
 			"ev3_072: cikma -0.68m",
 			"ev3_100: cikma -0.81m",
-			"ev3_112: cikma -0.65m",
+			"ev3_112: cikma -0.71m",
 			"ev3_106: z_zemin +52% z_ust +52%",
 			"ev3_026: x +26% cikma -0.67m"
 		],
@@ -1257,9 +1221,9 @@
 		"not": [
 			"ev3_072: cikma -0.68m",
 			"ev3_106: z_zemin +37% z_ust +37%",
-			"ev3_064: cikma -0.48m",
+			"ev3_064: cikma -0.49m",
 			"ev3_100: cikma -0.81m",
-			"ev3_112: cikma -0.65m",
+			"ev3_112: cikma -0.71m",
 			"ev3_026: x +26% cikma -0.67m"
 		],
 		"uye": [
@@ -1291,7 +1255,7 @@
 			"ev3_149: x -27%",
 			"ev3_024: x +25% z_zemin +23% z_ust +24% y1 +43%",
 			"ev3_062: y1 +36%",
-			"ev3_066: z_zemin +57% z_ust +43% cikma -0.65m y1 +31%",
+			"ev3_066: z_zemin +55% z_ust +43% cikma -0.57m y1 +31%",
 			"ev3_070: y1 +40%",
 			"ev3_099: y1 +44%"
 		],
@@ -1310,7 +1274,7 @@
 		"model_var": 32,
 		"not": [
 			"ev3_119: z_zemin +22% z_ust +22%",
-			"ev3_150: x -26% cikma +0.36m",
+			"ev3_150: x -26%",
 			"ev3_170: x -36% z_ust +22%",
 			"ev3_026: x +26% y2 +91%",
 			"ev3_064: y2 +83%",
@@ -1340,14 +1304,12 @@
 	"6.0|3.4|7.0|demirci|0.0|duz|-": {
 		"aday": [
 			"ev3_076!6.0|3.4|7.0|demirci|0.0|duz|-",
-			"ev3_040!6.0|3.4|7.0|demirci|0.0|duz|-",
+			"ev3_132!6.0|3.4|7.0|demirci|0.0|duz|-",
 			"ev3_030!6.0|3.4|7.0|demirci|0.0|duz|-"
 		],
 		"ev": 12,
 		"model_var": 9,
-		"not": [
-			"ev3_132: z_zemin +21% z_ust +21%"
-		],
+		"not": [],
 		"uye": [
 			"50/demirci"
 		]
@@ -1360,12 +1322,12 @@
 		"model_var": 9,
 		"not": [
 			"ev3_133: y_sira_bozuk",
-			"ev3_031: x +21% z_zemin +42% z_ust +42%",
+			"ev3_031: x +21%",
 			"ev3_041: x +21%",
 			"ev3_051: x +23%",
-			"ev3_087: y2 -0.51m cati +192%",
-			"ev3_122: cati +65%",
-			"ev3_153: x -23% y2 -1.65m cati +217%"
+			"ev3_087: z_zemin -23% z_ust -23% y2 +0.37m",
+			"ev3_122: z_zemin -32% z_ust -32%",
+			"ev3_153: x -23% y2 -1.65m cati +209%"
 		],
 		"uye": [
 			"49/demirci",
@@ -1379,7 +1341,7 @@
 		"ev": 68,
 		"model_var": 4,
 		"not": [
-			"ev3_123: z_zemin -28% z_ust -28%",
+			"ev3_123: z_zemin -29% z_ust -29%",
 			"ev3_052: x +24% z_zemin -22% z_ust -22%",
 			"ev3_014: x +47%"
 		],
@@ -1395,10 +1357,10 @@
 		"ev": 120,
 		"model_var": 23,
 		"not": [
-			"ev3_134: sonda ust_kat=-0.48 ust_kat=-0.48",
-			"ev3_032: cikma -0.50m y2 +0.50m",
-			"ev3_053: z_zemin -24% z_ust -24% y2 +0.44m",
-			"ev3_088: z_zemin -25% z_ust -27% cikma -0.55m y2 +0.54m",
+			"ev3_134: sonda ust_kat=-0.49 ust_kat=-0.49",
+			"ev3_032: z_zemin +20% cikma -0.49m y2 +0.50m",
+			"ev3_053: x +27% z_zemin -22% z_ust -22% y2 +0.44m",
+			"ev3_088: z_zemin -22% z_ust -25% cikma -0.56m y2 +0.47m",
 			"ev3_124: z_zemin -29% z_ust -28%",
 			"ev3_154: x -26% z_zemin -28% z_ust -28%"
 		],
@@ -1426,14 +1388,14 @@
 			"ev3_136!6.0|3.4|7.0|firin|0.0|kiremit|-"
 		],
 		"ev": 37,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [
 			"ev3_034: x +21%",
+			"ev3_044: x +22%",
 			"ev3_055: x +20%",
 			"ev3_090: z_zemin -21% z_ust -21%",
 			"ev3_126: z_zemin -28% z_ust -28%",
-			"ev3_156: x -28% z_zemin -31% z_ust -31%",
-			"ev3_017: x +49%"
+			"ev3_156: x -28% z_zemin -31% z_ust -31%"
 		],
 		"uye": [
 			"49/firin",
@@ -1448,12 +1410,12 @@
 		"ev": 7,
 		"model_var": 18,
 		"not": [
-			"ev3_137: cikma -0.47m y2 +0.50m",
-			"ev3_045: z_ust -20% cikma -0.55m y2 +0.45m",
-			"ev3_056: z_zemin -25% z_ust -27% cikma -0.48m y2 +0.52m",
+			"ev3_137: cikma -0.47m y2 +0.49m",
+			"ev3_045: x +21% cikma -0.54m y2 +0.43m",
+			"ev3_056: x +22% z_zemin -21% z_ust -23% cikma -0.40m y2 +0.47m",
 			"ev3_091: z_zemin -23% z_ust -21%",
-			"ev3_127: z_zemin -31% z_ust -30%",
-			"ev3_157: x -24% z_zemin -32% z_ust -30%"
+			"ev3_127: z_zemin -30% z_ust -29%",
+			"ev3_157: x -24% z_zemin -31% z_ust -29%"
 		],
 		"uye": [
 			"49/harap",
@@ -1504,7 +1466,7 @@
 		"ev": 182,
 		"model_var": 9,
 		"not": [
-			"ev3_039: x +24% z_zemin +55% z_ust +55%",
+			"ev3_039: x +25% z_zemin +55% z_ust +55%",
 			"ev3_049: y1 +21%",
 			"ev3_060: x +24%",
 			"ev3_095: y1 +25%"
@@ -1530,16 +1492,17 @@
 		]
 	},
 	"6.0|3.4|9.0|demirci|0.0|kiremit|-": {
-		"aday": [],
+		"aday": [
+			"ev3_087!6.0|3.4|9.0|demirci|0.0|kiremit|-",
+			"ev3_122!6.0|3.4|9.0|demirci|0.0|kiremit|-"
+		],
 		"ev": 10,
 		"model_var": 9,
 		"not": [
-			"ev3_087: z_zemin +49% z_ust +49% y2 -0.55m cati +200%",
-			"ev3_122: cati +71%",
-			"ev3_041: x +21% z_zemin +21% z_ust +21%",
-			"ev3_051: x +23% z_zemin +36% z_ust +36%",
+			"ev3_041: x +21%",
+			"ev3_051: x +23%",
 			"ev3_153: x -23% z_zemin +39% z_ust +39% y2 -1.70m cati +228%",
-			"ev3_077: z_zemin +37% z_ust +37%",
+			"ev3_077: z_zemin +22% z_ust +22%",
 			"ev3_133: y_sira_bozuk",
 			"ev3_013: x +62%"
 		],
@@ -1582,14 +1545,14 @@
 			"ev3_126!6.0|3.4|9.0|firin|0.0|kiremit|-"
 		],
 		"ev": 9,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [
+			"ev3_044: x +22%",
 			"ev3_055: x +20%",
 			"ev3_156: x -28%",
-			"ev3_081: z_zemin +29% z_ust +29%",
+			"ev3_081: z_zemin +30% z_ust +30%",
 			"ev3_136: z_zemin +31% z_ust +31%",
-			"ev3_017: x +49%",
-			"ev3_034: x +21% z_zemin +50% z_ust +50%"
+			"ev3_017: x +49%"
 		],
 		"uye": [
 			"17/firin"
@@ -1603,11 +1566,11 @@
 		"ev": 7,
 		"model_var": 18,
 		"not": [
-			"ev3_045: cikma -0.52m",
-			"ev3_056: cikma -0.41m y2 +0.45m",
+			"ev3_045: x +21% cikma -0.51m",
+			"ev3_056: x +22% cikma -0.40m y2 +0.44m",
 			"ev3_157: x -24%",
 			"ev3_082: z_zemin +25% z_ust +23%",
-			"ev3_137: z_zemin +22% cikma -0.43m y2 +0.44m",
+			"ev3_137: z_zemin +27% cikma -0.43m y2 +0.43m",
 			"ev3_061: y2 -2.53m"
 		],
 		"uye": [
@@ -1647,7 +1610,7 @@
 		"not": [
 			"ev3_159: x -25% cikma +2.08m",
 			"ev3_139: z_zemin +29% z_ust +25%",
-			"ev3_067: z_zemin +31% z_ust +36% cikma +0.42m y2 -2.35m",
+			"ev3_067: z_zemin +31% z_ust +35% cikma +0.42m y2 -2.35m",
 			"ev3_107: z_zemin +29% z_ust +26% y2 -2.25m",
 			"ev3_025: x +47% y2 -2.27m",
 			"ev3_037: z_zemin +48% z_ust +45%"
@@ -1667,8 +1630,8 @@
 			"ev3_048: x +20%",
 			"ev3_059: x +21%",
 			"ev3_160: x -25%",
-			"ev3_084: z_zemin +22% cikma -0.48m y2 +0.46m",
-			"ev3_140: z_zemin +25% z_ust +23%",
+			"ev3_084: z_zemin +27% cikma -0.47m y2 +0.46m",
+			"ev3_140: z_zemin +27% z_ust +24%",
 			"ev3_058: cati_olcum_yok"
 		],
 		"uye": [
@@ -1689,7 +1652,7 @@
 			"ev3_161: x -24%",
 			"ev3_085: z_zemin +54% z_ust +54%",
 			"ev3_141: z_zemin +52% z_ust +52%",
-			"ev3_021: x +53% z_zemin +36% z_ust +36%"
+			"ev3_021: x +54% z_zemin +36% z_ust +36%"
 		],
 		"uye": [
 			"16/teras",
@@ -1830,12 +1793,12 @@
 	},
 	"6.0|5.8|7.0|harap|0.7|kiremit|-": {
 		"aday": [
-			"ev3_104!6.0|5.8|7.0|harap|0.7|kiremit|-"
+			"ev3_104!6.0|5.8|7.0|harap|0.7|kiremit|-",
+			"ev3_065!6.0|5.8|7.0|harap|0.7|kiremit|-"
 		],
 		"ev": 14,
 		"model_var": 18,
 		"not": [
-			"ev3_065: sonda cephe=0.22",
 			"ev3_069: x +25% z_zemin -23% z_ust -23%",
 			"ev3_110: z_zemin -21%",
 			"ev3_061: z_zemin -29% z_ust -27%",
@@ -1856,7 +1819,7 @@
 		"ev": 9,
 		"model_var": 12,
 		"not": [
-			"ev3_066: x +22% cikma -0.69m",
+			"ev3_066: x +22% cikma -0.57m",
 			"ev3_070: x +24% z_zemin -23% z_ust -22%",
 			"ev3_111: z_zemin -22% z_ust -25% cikma -0.37m",
 			"ev3_062: x +20% z_zemin -26% z_ust -27%",
@@ -1883,7 +1846,7 @@
 			"ev3_102: cikma -0.36m",
 			"ev3_068: cikma -0.77m",
 			"ev3_072: z_zemin -24% z_ust -30% cikma -0.68m",
-			"ev3_112: z_ust -26% cikma -0.65m"
+			"ev3_112: z_ust -26% cikma -0.71m"
 		],
 		"uye": [
 			"60/sira"
@@ -1992,7 +1955,7 @@
 		"ev": 12,
 		"model_var": 23,
 		"not": [
-			"ev3_113: sonda ust_kat=0.16",
+			"ev3_113: sonda ust_kat=0.16 ek=0.28",
 			"ev3_114: cikma -0.91m",
 			"ev3_147: cikma -0.60m",
 			"ev3_003: x -42% z_zemin +45% z_ust +44% y1 +41%",
@@ -2013,7 +1976,7 @@
 		"ev": 22,
 		"model_var": 23,
 		"not": [
-			"ev3_113: z_ust +21% cikma +1.86m y1 +3686% cati -85%",
+			"ev3_113: cati_olcum_yok",
 			"ev3_118: z_zemin +49% z_ust +43%",
 			"ev3_169: x -25% z_zemin +42% z_ust +38%",
 			"ev3_097: y2 +97%",
@@ -2058,8 +2021,8 @@
 			"ev3_062: x +20% y1 +36%",
 			"ev3_070: x +24% z_zemin +21% z_ust +21% y1 +40%",
 			"ev3_099: y1 +44%",
-			"ev3_111: z_zemin +22% y1 +42%",
-			"ev3_145: y1 +40%"
+			"ev3_111: z_zemin +23% y1 +42%",
+			"ev3_145: y1 +41%"
 		],
 		"uye": [
 			"64/latin",
@@ -2089,7 +2052,7 @@
 		"ev": 0,
 		"model_var": 23,
 		"not": [
-			"ev3_169: x -25% y2 +99% cati -68%",
+			"ev3_169: x -25% y2 +98% cati -68%",
 			"ev3_114: z_zemin -23% z_ust -23%",
 			"ev3_147: z_zemin -31% z_ust -29%",
 			"ev3_097: y2 +98%",
@@ -2111,7 +2074,7 @@
 			"ev3_074: z_zemin -20%",
 			"ev3_170: x -24%",
 			"ev3_117: z_zemin -26% z_ust -26%",
-			"ev3_150: z_zemin -33% z_ust -29% cikma +0.40m",
+			"ev3_150: z_zemin -33% z_ust -29%",
 			"ev3_004: x -40% y2 +89%",
 			"ev3_064: y2 +84%",
 			"ev3_068: y2 +95%"
@@ -2153,18 +2116,19 @@
 		]
 	},
 	"7.0|3.4|10.0|demirci|0.0|kiremit|-": {
-		"aday": [],
+		"aday": [
+			"ev3_122!7.0|3.4|10.0|demirci|0.0|kiremit|-",
+			"ev3_087!7.0|3.4|10.0|demirci|0.0|kiremit|-"
+		],
 		"ev": 13,
 		"model_var": 9,
 		"not": [
-			"ev3_122: z_zemin +21% z_ust +21% cati +72%",
 			"ev3_153: z_zemin +54% z_ust +54% y2 -1.72m cati +232%",
-			"ev3_087: z_zemin +66% z_ust +66% y2 -0.57m cati +204%",
-			"ev3_041: x +42% z_zemin +35% z_ust +35%",
-			"ev3_051: x +43% z_zemin +52% z_ust +52%",
-			"ev3_077: z_zemin +52% z_ust +52%",
+			"ev3_041: x +42% z_zemin +21% z_ust +21%",
+			"ev3_051: x +43%",
+			"ev3_077: z_zemin +36% z_ust +36%",
 			"ev3_133: y_sira_bozuk",
-			"ev3_031: x +41% z_zemin +138% z_ust +138% y1 -21% cati +95%"
+			"ev3_031: x +41% z_zemin +66% z_ust +66%"
 		],
 		"uye": [
 			"19/demirci",
@@ -2172,12 +2136,11 @@
 		]
 	},
 	"7.0|3.4|10.0|dukkan|0.0|duz|-": {
-		"aday": [
-			"ev3_123!7.0|3.4|10.0|dukkan|0.0|duz|-"
-		],
+		"aday": [],
 		"ev": 31,
 		"model_var": 4,
 		"not": [
+			"ev3_123: sonda ek=0.19",
 			"ev3_078: z_zemin +42% z_ust +42%",
 			"ev3_052: x +44%",
 			"ev3_014: x +71% z_zemin +30% z_ust +30%"
@@ -2220,7 +2183,7 @@
 			"ev3_090!7.0|3.4|10.0|firin|0.0|kiremit|-"
 		],
 		"ev": 12,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [],
 		"uye": [
 			"19/firin",
@@ -2270,13 +2233,13 @@
 		"ev": 78,
 		"model_var": 32,
 		"not": [
-			"ev3_129: cikma -0.61m y2 +0.49m",
-			"ev3_094: sonda ust_kat=-0.24 ust_kat=-0.24 ust_kat=-0.24",
+			"ev3_129: cikma -0.55m y2 +0.46m",
+			"ev3_094: sonda ust_kat=-0.25 ust_kat=-0.25 ust_kat=-0.25",
 			"ev3_048: x +40% z_zemin +23%",
 			"ev3_059: x +41%",
 			"ev3_004: x -30% z_zemin +26% z_ust +24% y2 -2.43m",
 			"ev3_064: x +39% y2 -2.53m",
-			"ev3_072: x +38% y2 -2.60m"
+			"ev3_072: x +40% y2 -2.60m"
 		],
 		"uye": [
 			"19/sira",
@@ -2297,7 +2260,7 @@
 			"ev3_060: x +45% z_zemin +33% z_ust +33%",
 			"ev3_085: z_zemin +71% z_ust +71%",
 			"ev3_141: z_zemin +69% z_ust +69%",
-			"ev3_039: x +45% z_zemin +121% z_ust +121%"
+			"ev3_039: x +46% z_zemin +121% z_ust +121%"
 		],
 		"uye": [
 			"19/teras",
@@ -2327,15 +2290,15 @@
 	},
 	"7.0|3.4|7.0|demirci|0.0|duz|-": {
 		"aday": [
+			"ev3_132!7.0|3.4|7.0|demirci|0.0|duz|-",
 			"ev3_076!7.0|3.4|7.0|demirci|0.0|duz|-"
 		],
 		"ev": 15,
 		"model_var": 9,
 		"not": [
-			"ev3_132: z_zemin +21% z_ust +21%",
-			"ev3_086: z_zemin -23% z_ust -23%",
-			"ev3_121: z_zemin -30% z_ust -30%",
-			"ev3_152: z_zemin -26% z_ust -26%",
+			"ev3_086: z_zemin -24% z_ust -24%",
+			"ev3_121: z_zemin -31% z_ust -31%",
+			"ev3_152: z_zemin -27% z_ust -27%",
 			"ev3_030: x +40%",
 			"ev3_040: x +38%",
 			"ev3_050: x +37% z_zemin -22% z_ust -22%"
@@ -2347,16 +2310,16 @@
 	},
 	"7.0|3.4|7.0|demirci|0.0|kiremit|-": {
 		"aday": [
-			"ev3_077!7.0|3.4|7.0|demirci|0.0|kiremit|-",
-			"ev3_153!7.0|3.4|7.0|demirci|0.0|kiremit|-"
+			"ev3_077!7.0|3.4|7.0|demirci|0.0|kiremit|-"
 		],
 		"ev": 6,
 		"model_var": 9,
 		"not": [
 			"ev3_133: y_sira_bozuk",
-			"ev3_087: y2 -0.51m cati +192%",
-			"ev3_122: cati +65%",
-			"ev3_031: x +41% z_zemin +42% z_ust +42%",
+			"ev3_087: z_zemin -23% z_ust -23% y2 +0.37m",
+			"ev3_122: z_zemin -32% z_ust -32%",
+			"ev3_153: y2 -1.65m cati +211%",
+			"ev3_031: x +41%",
 			"ev3_041: x +42%",
 			"ev3_051: x +43%"
 		],
@@ -2369,14 +2332,14 @@
 		"ev": 182,
 		"model_var": 23,
 		"not": [
-			"ev3_134: sonda ust_kat=-0.48 ust_kat=-0.48 ust_kat=-0.48",
+			"ev3_134: sonda ust_kat=-0.52 ust_kat=-0.52 ust_kat=-0.52",
 			"ev3_079: y2 +0.38m",
-			"ev3_088: y_sira_bozuk",
+			"ev3_088: z_zemin -22% z_ust -25% cikma -0.56m y2 +0.47m",
 			"ev3_124: z_zemin -29% z_ust -28%",
 			"ev3_154: z_zemin -28% z_ust -28%",
-			"ev3_032: x +28% cikma -0.57m y2 +0.51m",
-			"ev3_042: x +30% cikma -0.61m y2 +0.56m",
-			"ev3_053: x +36% z_zemin -24% z_ust -24% y2 +0.45m"
+			"ev3_032: x +36% z_zemin +21% cikma -0.56m y2 +0.50m",
+			"ev3_042: x +39% cikma -0.56m y2 +0.51m",
+			"ev3_053: x +48% z_zemin -21% z_ust -22% y2 +0.45m"
 		],
 		"uye": [
 			"52/dukkan",
@@ -2397,7 +2360,7 @@
 			"ev3_155: z_zemin -29% z_ust -29%",
 			"ev3_033: x +39%",
 			"ev3_043: x +40%",
-			"ev3_054: x +36% z_zemin -23% z_ust -23%"
+			"ev3_054: x +36% z_zemin -22% z_ust -22%"
 		],
 		"uye": [
 			"52/firin",
@@ -2410,14 +2373,14 @@
 			"ev3_081!7.0|3.4|7.0|firin|0.0|kiremit|-"
 		],
 		"ev": 12,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [
 			"ev3_090: z_zemin -21% z_ust -21%",
 			"ev3_126: z_zemin -28% z_ust -28%",
 			"ev3_156: z_zemin -31% z_ust -31%",
 			"ev3_034: x +41%",
-			"ev3_055: x +41%",
-			"ev3_017: x +74%"
+			"ev3_044: x +42%",
+			"ev3_055: x +41%"
 		],
 		"uye": [
 			"53/firin"
@@ -2430,13 +2393,13 @@
 		"ev": 7,
 		"model_var": 18,
 		"not": [
-			"ev3_137: cikma -0.47m y2 +0.50m",
+			"ev3_137: cikma -0.47m y2 +0.49m",
 			"ev3_091: z_zemin -23% z_ust -21%",
-			"ev3_127: z_zemin -31% z_ust -30%",
-			"ev3_157: z_zemin -32% z_ust -30%",
-			"ev3_035: x +31%",
-			"ev3_045: x +31% z_ust -20% cikma -0.55m y2 +0.45m",
-			"ev3_056: x +32% z_zemin -25% z_ust -27% cikma -0.48m y2 +0.52m"
+			"ev3_127: z_zemin -30% z_ust -29%",
+			"ev3_157: z_zemin -31% z_ust -29%",
+			"ev3_035: x +39%",
+			"ev3_045: x +41% cikma -0.54m y2 +0.43m",
+			"ev3_056: x +42% z_zemin -21% z_ust -23% cikma -0.40m y2 +0.47m"
 		],
 		"uye": [
 			"53/harap",
@@ -2492,12 +2455,12 @@
 		"ev": 95,
 		"model_var": 32,
 		"not": [
-			"ev3_094: z_zemin -25% z_ust -28% cikma -0.71m y2 +0.56m",
-			"ev3_129: z_zemin -32% z_ust -34% cikma -0.69m y2 +0.55m",
+			"ev3_094: z_zemin -22% z_ust -25% cikma -0.61m y2 +0.51m",
+			"ev3_129: z_zemin -29% z_ust -31% cikma -0.60m y2 +0.52m",
 			"ev3_160: z_zemin -29% z_ust -28%",
-			"ev3_038: x +29% cikma -0.44m y2 +0.46m",
+			"ev3_038: x +39% cikma -0.43m y2 +0.45m",
 			"ev3_048: x +40%",
-			"ev3_059: x +41% z_zemin -28% z_ust -27%"
+			"ev3_059: x +41% z_zemin -21% z_ust -21%"
 		],
 		"uye": [
 			"52/sira",
@@ -2609,7 +2572,7 @@
 		"ev": 25,
 		"model_var": 23,
 		"not": [
-			"ev3_113: z_ust +30% cikma +1.77m y1 +3732% cati -85%",
+			"ev3_113: cati_olcum_yok",
 			"ev3_097: z_zemin +25% z_ust +22% y2 +96%",
 			"ev3_109: z_zemin +37% z_ust +34% y2 +77%",
 			"ev3_143: z_zemin +21% y2 +95%",
@@ -2655,7 +2618,7 @@
 			"ev3_070: x +45% z_zemin +32% z_ust +32% y1 +40%",
 			"ev3_099: y1 +44%",
 			"ev3_111: z_zemin +34% z_ust +30% y1 +42%",
-			"ev3_145: z_zemin +21% y1 +40%"
+			"ev3_145: y1 +40%"
 		],
 		"uye": [
 			"67/latin",
@@ -2713,11 +2676,11 @@
 		"model_var": 9,
 		"not": [
 			"ev3_086: x +33%",
-			"ev3_076: x +34% z_zemin +49% z_ust +49%",
-			"ev3_132: z_zemin +73% z_ust +73%",
-			"ev3_040: x +58% z_zemin +22% z_ust +22%",
+			"ev3_076: x +34% z_zemin +40% z_ust +40%",
+			"ev3_132: z_zemin +42% z_ust +42%",
+			"ev3_040: x +58% z_zemin +21% z_ust +21%",
 			"ev3_050: x +56%",
-			"ev3_030: x +60% z_zemin +67% z_ust +67%"
+			"ev3_030: x +60% z_zemin +66% z_ust +66%"
 		],
 		"uye": [
 			"22/demirci",
@@ -2725,18 +2688,19 @@
 		]
 	},
 	"8.0|3.4|10.0|demirci|0.0|kiremit|-": {
-		"aday": [],
+		"aday": [
+			"ev3_122!8.0|3.4|10.0|demirci|0.0|kiremit|-"
+		],
 		"ev": 5,
 		"model_var": 9,
 		"not": [
 			"ev3_153: z_zemin +54% z_ust +54% y2 -1.72m cati +232%",
-			"ev3_122: z_zemin +21% z_ust +21% cati +72%",
-			"ev3_087: x +36% z_zemin +66% z_ust +66% y2 -0.57m cati +204%",
-			"ev3_077: x +33% z_zemin +52% z_ust +52%",
+			"ev3_087: x +36%",
+			"ev3_077: x +33% z_zemin +36% z_ust +36%",
 			"ev3_133: y_sira_bozuk",
-			"ev3_041: x +62% z_zemin +35% z_ust +35%",
-			"ev3_051: x +64% z_zemin +52% z_ust +52%",
-			"ev3_031: x +61% z_zemin +138% z_ust +138% y1 -21% cati +95%"
+			"ev3_041: x +62% z_zemin +21% z_ust +21%",
+			"ev3_051: x +64%",
+			"ev3_031: x +61% z_zemin +66% z_ust +66%"
 		],
 		"uye": [
 			"23/demirci"
@@ -2750,12 +2714,12 @@
 		"ev": 93,
 		"model_var": 23,
 		"not": [
-			"ev3_088: x +25% cikma -0.37m y2 +0.46m",
+			"ev3_088: x +32% cikma -0.57m y2 +0.44m",
 			"ev3_097: x +32% y2 -2.31m",
 			"ev3_109: x +31% y2 -2.63m",
 			"ev3_143: y2 -2.33m",
 			"ev3_163: y2 -2.14m",
-			"ev3_079: x +23% z_zemin +42% z_ust +34%"
+			"ev3_079: x +30% z_zemin +46% z_ust +37%"
 		],
 		"uye": [
 			"22/dukkan",
@@ -2789,14 +2753,14 @@
 			"ev3_126!8.0|3.4|10.0|firin|0.0|kiremit|-"
 		],
 		"ev": 4,
-		"model_var": 8,
+		"model_var": 9,
 		"not": [
 			"ev3_090: x +34%",
-			"ev3_081: x +32% z_zemin +43% z_ust +43%",
+			"ev3_081: x +32% z_zemin +44% z_ust +44%",
 			"ev3_136: z_zemin +46% z_ust +46%",
+			"ev3_044: x +63% z_zemin +25% z_ust +25%",
 			"ev3_055: x +61% z_zemin +20% z_ust +20%",
-			"ev3_034: x +61% z_zemin +66% z_ust +66%",
-			"ev3_017: x +98% z_zemin +27% z_ust +27%"
+			"ev3_034: x +61% z_zemin +66% z_ust +66%"
 		],
 		"uye": [
 			"23/firin"
@@ -2811,7 +2775,7 @@
 		"model_var": 18,
 		"not": [
 			"ev3_091: x +34%",
-			"ev3_098: x +35% y2 -2.45m",
+			"ev3_098: x +36% y2 -2.45m",
 			"ev3_110: x +31% y2 -2.58m",
 			"ev3_144: y2 -2.41m",
 			"ev3_164: y2 -2.44m",
@@ -2832,7 +2796,7 @@
 		"model_var": 11,
 		"not": [
 			"ev3_092: x +38% z_zemin +32% z_ust +32%",
-			"ev3_083: x +36% z_zemin +76% z_ust +76%",
+			"ev3_083: x +37% z_zemin +76% z_ust +76%",
 			"ev3_138: z_zemin +79% z_ust +79%",
 			"ev3_115: x +33% y1 -57%",
 			"ev3_148: y1 -58%",
@@ -2853,7 +2817,7 @@
 			"ev3_107: x +33% z_zemin +44% z_ust +39% y2 -2.25m",
 			"ev3_139: z_zemin +43% z_ust +38%",
 			"ev3_047: x +60% z_zemin +26% z_ust +24%",
-			"ev3_067: x +59% z_zemin +46% z_ust +50% cikma +0.43m y2 -2.35m",
+			"ev3_067: x +59% z_zemin +45% z_ust +50% cikma +0.43m y2 -2.35m",
 			"ev3_037: x +60% z_zemin +65% z_ust +60%",
 			"ev3_025: x +97% z_zemin +25% z_ust +24% y2 -2.27m"
 		],
@@ -2869,7 +2833,7 @@
 		"ev": 60,
 		"model_var": 32,
 		"not": [
-			"ev3_094: x +25% cikma -0.56m y2 +0.44m",
+			"ev3_094: x +34% cikma -0.56m y2 +0.44m",
 			"ev3_004: x -20% z_zemin +26% z_ust +24% y2 -2.43m",
 			"ev3_100: x +34% y2 -2.23m",
 			"ev3_112: x +32% y2 -2.38m",
@@ -2894,7 +2858,7 @@
 			"ev3_141: z_zemin +69% z_ust +69%",
 			"ev3_049: x +60% z_zemin +53% z_ust +53% y1 +21%",
 			"ev3_060: x +65% z_zemin +33% z_ust +33%",
-			"ev3_039: x +66% z_zemin +121% z_ust +121%"
+			"ev3_039: x +67% z_zemin +121% z_ust +121%"
 		],
 		"uye": [
 			"22/teras",
@@ -2995,7 +2959,7 @@
 		"not": [
 			"ev3_150: y2 -48%",
 			"ev3_100: x +34%",
-			"ev3_112: x +32% z_zemin +26% z_ust +25%",
+			"ev3_112: x +32% z_zemin +27% z_ust +25%",
 			"ev3_117: x +35% y2 -47%",
 			"ev3_004: x -20% z_zemin +38% z_ust +35%",
 			"ev3_119: x +29% z_zemin +34% z_ust +34% y2 -48%"
@@ -3072,7 +3036,7 @@
 		"not": [
 			"ev3_117: x +35% z_zemin -26% z_ust -26%",
 			"ev3_119: x +29%",
-			"ev3_150: z_zemin -33% z_ust -29% cikma +0.40m",
+			"ev3_150: z_zemin -33% z_ust -29%",
 			"ev3_004: x -20% y2 +89%",
 			"ev3_100: x +34% z_zemin -21% z_ust -21% y2 +104%",
 			"ev3_102: x +33% z_zemin +25% z_ust +29% y2 +83%",
@@ -3136,9 +3100,9 @@
 			"ev3_058: x +36% z_zemin -33% z_ust -33%",
 			"ev3_120: z_zemin -41% z_ust -41%",
 			"ev3_151: z_zemin -39% z_ust -39%",
-			"ev3_062: x +40% z_zemin -34% z_ust -34% y1 -44%",
+			"ev3_062: x +40% z_zemin -35% z_ust -35% y1 -43%",
 			"ev3_063: x +42% z_zemin -41% z_ust -41% y1 -42%",
-			"ev3_066: x +42% y1 -45%"
+			"ev3_066: x +42% y1 -44%"
 		],
 		"uye": [
 			"-1/doku:7.0:6.0:3.4:1:kulube"
@@ -3153,7 +3117,7 @@
 		"model_var": 9,
 		"not": [
 			"ev3_095: y1 +25%",
-			"ev3_039: x +45% z_zemin +33% z_ust +33%",
+			"ev3_039: x +46% z_zemin +33% z_ust +33%",
 			"ev3_049: x +40% y1 +21%",
 			"ev3_060: x +45%",
 			"ev3_130: z_zemin -30% z_ust -30%",

@@ -314,6 +314,7 @@ static func _egme_kur(ad: String, v: int, tip: String, iter: int, gf_y: bool) ->
 	ez["bolge"] = bol
 	var f0 := IstEvModel._yuzler(ad)
 	var duz := {}
+	var en_iyi := {}
 	for it in iter:
 		# y: kat çizgisi + saçak/sırt ya da dam (xz eğilmiş yüzde ölçülür: eğilmiş noktanın yüksekliği eğmeyle eşlenir)
 		var ym: Array = [0.0]
@@ -370,7 +371,11 @@ static func _egme_kur(ad: String, v: int, tip: String, iter: int, gf_y: bool) ->
 		e["y"] = [ym, yt]
 		# sonda kalıntısıyla düzeltme (aynı tanım; düzlem kestirimi ışının gördüğü yüzeye çekilir)
 		if it < iter - 1:
-			var r := sonda2(v, tip, IstEvEgme.yuzler(f0, e), PackedVector3Array())
+			var r := sonda2(v, tip, IstEvEgme.yuzler(f0, e), ek_yuz(v, tip))
+			if bool(r.get("gecti", false)):
+				en_iyi = e.duplicate(true)
+			if OS.get_environment("EGME_IZ") == "1":
+				print("IZ it=%d gf_y=%s x=%s z0=%s r=%s" % [it, gf_y, str(e["x"]), str(e["z0"]), JSON.stringify(r)])
 			var X: Array = e["x"]
 			var Z0: Array = e["z0"]
 			var sx := (float(X[1][1]) - float(X[1][0])) / maxf(float(X[0][1]) - float(X[0][0]), 1e-3)
@@ -393,9 +398,11 @@ static func _egme_kur(ad: String, v: int, tip: String, iter: int, gf_y: bool) ->
 				X[0][1] = float(X[0][1]) + float(r["yan_sag_fark"]) / sx
 			if r.get("yan_sol_fark") != null:
 				X[0][0] = float(X[0][0]) - float(r["yan_sol_fark"]) / sx
-			ez["on"] = float(Z0[0][1])
-			ez["sag"] = float(X[0][1])
-			ez["sol"] = float(X[0][0])
+			# ezme düzlemleri ölçülen düzlemlerde kalır (kalıntı düzeltmesi onları kaydırırsa ezme duvarın kendisini iter)
+	# son tur sondadan geçmiyorsa geçen son tur kullanılır (y yeniden ölçülünce kısa bantta salınım olabiliyor)
+	if not en_iyi.is_empty() and not bool(sonda2(v, tip, IstEvEgme.yuzler(f0, e), ek_yuz(v, tip)).get("gecti", false)):
+		e = en_iyi
+		duz["tur"] = "onceki"
 	# bant düzeltmeleri ve sınır (KARARLARIM 2)
 	var X2: Array = e["x"]
 	var Z02: Array = e["z0"]
@@ -487,6 +494,12 @@ static func sonda2(v: int, tip: String, yuz: PackedVector3Array, ek: PackedVecto
 	var over: float = T["over"]
 	var cati := String(T["cati"])
 	var iw = Isin.new(yuz)
+	# cephe bileşik yüzde (model + ek: dükkân/atölye ağzının koyu levhası görünen cephedir; DÜZELTME 8–9)
+	var ic = iw
+	if not ek.is_empty():
+		var cf := yuz.duplicate()
+		cf.append_array(ek)
+		ic = Isin.new(cf)
 	var r := {}
 	var ok := func(ad: String, fark: float, tol: float) -> void:
 		r[ad + "_fark"] = snappedf(fark, 0.01) if not is_nan(fark) else null
@@ -535,7 +548,7 @@ static func sonda2(v: int, tip: String, yuz: PackedVector3Array, ek: PackedVecto
 	for y in [yc - 0.4, yc, yc + 0.4]:
 		if y > 0.3 and y < gf - 0.3:
 			for x: float in xs:
-				hc.append(iw.on(x, y))
+				hc.append(ic.on(x, y))
 	ok.call("cephe", Isin.orta(hc) - D * 0.5, 0.15)
 	var yb := 1.5 if not T["ust"] else 1.5
 	var ys := [minf(yb, H * 0.5)]
@@ -548,7 +561,9 @@ static func sonda2(v: int, tip: String, yuz: PackedVector3Array, ek: PackedVecto
 			for x: float in xs4:
 				hu.append(iw.on(x, y))
 		ok.call("ust_kat", Isin.orta(hu) - (D * 0.5 + over), 0.15)
-		ys.append(yu)
+		# yan/arka üst bantta yalnız bant ≥ 1 m ise (daha incesinde ışın saçak taşmasına değer; KARARLARIM 1 kalibrasyonu)
+		if H - gf >= 1.0:
+			ys.append(yu)
 	# yan duvarlar ve arka yüz (DÜZELTME 4: ±0,15)
 	for sd in [1.0, -1.0]:
 		var hs: Array = []

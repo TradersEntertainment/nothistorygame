@@ -789,7 +789,7 @@ static func ek_ag(v: int, tip: String, anahtar := "") -> Mesh:
 		return _ek[key]
 	var d := IstEvler.dims(v)
 	var shp := IstEvler.shapes(v, tip)
-	if _ek_kutular(d, shp).is_empty():
+	if _ek_kutular(d, shp).is_empty() and IstEvler.taban_tip(tip) != "demirci":
 		_ek[key] = null
 		return null
 	var tmp := Node3D.new()
@@ -817,6 +817,9 @@ static func ek_kur(host: Node3D, d: Vector3, tohum: int, tip: String, sx: float)
 	rng.seed = tohum * 97 + 13
 	if String(p["tip"]) == "dukkan":
 		IstEvler._shop(host, d.x, fz, rng, 0)
+	elif String(p["tip"]) == "demirci":
+		# açık atölye ağzının koyu levhası ve ocak (çarpışma cephesi tam: model girintisi levhanın arkasında kalır)
+		IstEvler._demirci(host, p, 0)
 	if bool(p["sundurma"]):
 		IstEvler._sundurma(host, sx, 2.6, 1.3, fz, 0)
 	if bool(p["merdiven"]):
