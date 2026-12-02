@@ -9,6 +9,8 @@ extends Node3D
 ## Perde (DÜZELTME 2): COLOR_0 alfasıyla etiketli perde kenar köşesi kaynak dudak köşesine (aynı ağırlık, dinlenmede en
 ## yakın) göre 9 pozda en çok 0,08 ipd kayar. COLOR_0 var ve malzeme köşe rengini kullanıyor (renk=1).
 ## Verisi olmayan model hata (Veri.YUZ_YOK'taki bilinçli yüzsüzler hariç). POZ tablosu = tools/yuz/sayfa.py POZ.
+## G31c: UV2 (gece emisyonu, TEXCOORD_1) korunmuş (uv2=1) ve kontur maskesi (COLOR_0 alfası 0–200) var (maske > 0);
+## perde kaynağı "etiketsiz" = alfa 250–254 dışı.
 ## Son satır YUZTEST PASS|FAIL hata=N.
 ## Seçim: -- --model=a,b (yoksa bütün kadro).
 
@@ -94,6 +96,14 @@ func _model(ad: String) -> bool:
 	var renk := 0
 	if CO is PackedColorArray and (CO as PackedColorArray).size() == V.size():
 		renk = 1
+	# G31c (DÜZELTME 5): gece emisyonu UV2'den — içe aktarmada TEXCOORD_1 korunmalı; kontur maskesi (alfa 0–200) ön yüzde
+	var UV2 = arr[Mesh.ARRAY_TEX_UV2]
+	var uv2 := 1 if (UV2 is PackedVector2Array and (UV2 as PackedVector2Array).size() == V.size()) else 0
+	var maske := 0
+	if renk == 1:
+		for c: Color in (CO as PackedColorArray):
+			if roundi(c.a * 255.0) <= 200:
+				maske += 1
 	var skin := mi.skin
 	var bind_bone: Array = []
 	for b in skin.get_bind_count():
@@ -130,7 +140,8 @@ func _model(ad: String) -> bool:
 				var en := -1
 				var ed := 1e9
 				for j in V.size():
-					if roundi(C[j].a * 255.0) != 255:
+					var aj := roundi(C[j].a * 255.0)
+					if aj >= 250 and aj <= 254:       # G31c: etiketsiz = deri (255 ya da 0–200 kontur maskesi)
 						continue
 					var esit := true
 					for k in bpv:
@@ -215,6 +226,10 @@ func _model(ad: String) -> bool:
 		sorun.append("ucgen_ek")
 	if renk == 0 or perde.is_empty():
 		sorun.append("renk/perde")
+	if uv2 == 0:
+		sorun.append("uv2")
+	if maske == 0:
+		sorun.append("kontur_maske")
 	if kayma > 0.08:
 		sorun.append("perde_kayma")
 	if dikis > 0:
@@ -225,9 +240,9 @@ func _model(ad: String) -> bool:
 		sorun.append("kapanis")
 	if poz_say != 9:
 		sorun.append("sekil")
-	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d%s" % [
+	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d uv2=%d maske=%d%s" % [
 		ad, poz_say, kemik, cene_y, str(veri.get("dar", false)), dikis, head05, kapanis, str(veri.get("kapak")), str(dogr), ucg,
-		perde.size(), kayma, renk,
+		perde.size(), kayma, renk, uv2, maske,
 		"" if sorun.is_empty() else " HATA=" + ",".join(sorun)])
 	if not sorun.is_empty():
 		hata += 1

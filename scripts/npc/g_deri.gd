@@ -1154,6 +1154,7 @@ static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 ## ışığı düşükse. Sahne başına bir kez (sahne örneği kimliğiyle önbellekli).
 const GECE_ESIK := 0.35
 const GECE_DOLGU := 0.32
+const KONTUR := preload("res://assets/shaders/g_deri_kontur.gdshader")
 static var _gece_s: Dictionary = {}
 
 func _gece() -> bool:
@@ -1221,15 +1222,17 @@ func _malzeme() -> void:
 					mm.emission_texture = mm.albedo_texture
 					mm.emission_energy_multiplier = GECE_DOLGU
 					mm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+					# G31c (DÜZELTME 5): yüzlü kadro ağı emisyonu UV2'den okur (tools/yuz/yuz.py: deri/kapak = UV, ağız içi
+					# ve diş = ağız içi doku noktası, kirpik = en koyu nokta): diş bandı gecede ışımaz
+					if mi.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV2:
+						mm.emission_on_uv2 = true
 				if Props.outlines and not mm.emission_enabled:
-					var o := StandardMaterial3D.new()
-					o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-					o.albedo_color = Props.OUTLINE_COLOR
-					o.cull_mode = BaseMaterial3D.CULL_FRONT
-					o.grow = true
+					# G31c (DÜZELTME 1): kontur gölgelendiricide; köşe başına genişlik maskesi (COLOR_0 alfası; yüz bölgesi 0)
+					var o := ShaderMaterial.new()
+					o.shader = KONTUR
+					o.set_shader_parameter("renk", Props.OUTLINE_COLOR)
 					# Kontur nesne uzayında büyür: ölçekli modelde kalınlık ölçeğe bölünür
-					o.grow_amount = Props.OUTLINE_WIDTH / maxf(sc, 0.01)
-					o.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+					o.set_shader_parameter("buyume", Props.OUTLINE_WIDTH / maxf(sc, 0.01))
 					mm.next_pass = o
 				m = mm
 				_malz[k] = m

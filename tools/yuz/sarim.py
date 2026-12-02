@@ -38,7 +38,8 @@ if __name__ == "__main__":
             say += int(ters.sum())
         j, bb = m["j"], m["b"]
         # normaller: etiketli (alfa < 255) köşelerde x < 0
-        et = np.round(m["C"][:, 3] * 255) < 255
+        a_ = np.round(m["C"][:, 3] * 255)
+        et = (a_ >= 250) & (a_ <= 254)        # G31c: 0–200 kontur maskesi (deri), 250–254 ek sınıf etiketi
         N = m["N"].copy()
         cev = et & (N[:, 0] > 0)
         N[cev] = -N[cev]

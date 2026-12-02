@@ -19,18 +19,18 @@ const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
 
 const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
 const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
-## Pozlar (tools/yuz/sayfa.py POZ ile aynı): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
+## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: gülümse/üzgün/kızgın/alay genliği büyüdü): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
 ## uzayı: x ön, y yukarı, z sağ yan; sol kemikte z ters), ic kaşın ön eksen çevresinde dönmesi (iç uç).
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
 	"agiz_o": {"Jaw": {"rz": -0.14}, "Agiz": {"t": Vector3(0.05, 0.0, -0.18)}},
 	"agiz_e": {"Jaw": {"rz": -0.08}, "Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
-	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.02, 0)}},
-	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.03, 0), "ic": 0.25}},
+	"gulumse": {"Agiz": {"t": Vector3(-0.04, 0.20, 0.12)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
+	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.16, -0.04)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
 	"kas_kalk": {"Kas": {"t": Vector3(0.01, 0.18, 0)}},
-	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.11, -0.06), "ic": -0.35}},
+	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
-	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.07, 0)}},
+	"alay": {"Agiz_R": {"t": Vector3(-0.04, 0.20, 0.12)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
 }
 ## Rig.mood → ifade ağırlıkları
 const DUYGU := {
@@ -57,6 +57,7 @@ var var_mi := false
 var ipd := 0.03
 var kapak := [0.0, 0.0]
 var cene := 0.30         # tam açık çene açısı (veri, G31b: min(çene ucu boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği))
+var konusma := 1.0       # G31c: konuşma çarpanı (veri; dar ağızda büyük): ağız ağırlığı × konusma, 1'e kırpılır
 var boyali_agiz := false   # dokuda boyalı sırıtma/gülümseme (model_iste.md)
 var boyali_kas := false    # dokuda boyalı çatık/kalkık kaş
 var _ki := {}            # kemik adı → indeks
@@ -125,6 +126,7 @@ func kur(gd) -> bool:
 	ipd = float(v.get("ipd", 0.03)) * float(v.get("genlik", 1.0))
 	kapak = v.get("kapak", [0.0, 0.0])
 	cene = float(v.get("cene", 0.30))
+	konusma = float(v.get("konusma", 1.0))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
@@ -396,6 +398,9 @@ func _uygula() -> void:
 		var a: float = w[ifd]
 		if a <= 0.001:
 			continue
+		# G31c (DÜZELTME 6): ağız ağırlığı model başına konuşma çarpanıyla, toplam çene sınırından önce, 1'e kırpılarak
+		if ifd == "agiz_ac" or ifd == "agiz_o" or ifd == "agiz_e":
+			a = minf(a * konusma, 1.0)
 		var p: Dictionary = POZ[ifd]
 		for kn in p:
 			var v: Dictionary = p[kn]

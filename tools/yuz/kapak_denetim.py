@@ -3,7 +3,7 @@
 (göz ortası ± 0,2 ipd yatay, ± 0,08 ipd dikey) en az %70'i kapak üçgenleriyle örtülmeli (önde görünür). Geçen modelde
 olcu.json "kapak_ok" = true (oyunda kırpma açık); geçmeyende kırpma yok.
 G31b kavis ölçüsü: kapalı kapağın orta sırası (orta sütun) göz yüzeyinin ≥ 0,03 ipd önünde ("kavis"); renk farkı
-(kapak ortalaması ↔ göz üstü deri) ΔE ≤ 10 (araç ölçer: kapak_bilgi.dE). İkisi de kapak_ok koşulu.
+(kapak ortalaması ↔ göz üstü deri) G31c'de motor içi KAPAKTEST'te (DÜZELTME 8); burada kavis ve örtü kapak_ok koşulu.
 Kullanım: kapak_denetim.py [ad...]"""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -88,8 +88,8 @@ if __name__ == "__main__":
             nedenler.append("örtü")
         if any(k is None or k < 0.03 for k in kavis):
             nedenler.append("kavis")
-        if any(d is None or d > 10 for d in dE):
-            nedenler.append("renk")
+        # G31c (DÜZELTME 8): araç içi doku ΔE'si kusuru yakalamıyordu; renk ölçütü motor içi çizilmiş karede
+        # (tests/_yuz31/yuz_kapak_olc.gd KAPAKTEST: ΔE ≤ 6, L ≤ 8, kenar ≤ %10, kirpik ≤ 2 px). Burada yalnız bilgi.
         if (r.get("tasma_arac") or [0, 0, 0])[2] > 0:
             nedenler.append("taşma")
         ok = not nedenler

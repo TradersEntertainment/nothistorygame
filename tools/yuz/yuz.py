@@ -205,12 +205,60 @@ def koyu_uv(tex):
 
 
 def uv_nokta(m, c, px, py):
-    t = c["tid"][int(round(py)), int(round(px))]
+    px = int(round(px)); py = int(round(py))
+    if not (0 <= px < c["boy"] and 0 <= py < c["boy"]):
+        return None
+    t = c["tid"][py, px]
     if t < 0:
         return None
-    bb = c["bar"][int(round(py)), int(round(px))]
+    bb = c["bar"][py, px]
     I = m["I"][t]
     return bb[0] * m["UV"][I[0]] + bb[1] * m["UV"][I[1]] + bb[2] * m["UV"][I[2]]
+
+
+def normal_nokta(m, c, px, py):
+    """G31c: piksel → deri yüzeyinin (köşe normallerinden) birim normali ya da None"""
+    px = int(round(px)); py = int(round(py))
+    if not (0 <= px < c["boy"] and 0 <= py < c["boy"]):
+        return None
+    t = c["tid"][py, px]
+    if t < 0:
+        return None
+    bb = c["bar"][py, px]
+    I = m["I"][t]
+    n = bb[0] * m["N"][I[0]] + bb[1] * m["N"][I[1]] + bb[2] * m["N"][I[2]]
+    return n / max(np.linalg.norm(n), 1e-9)
+
+
+def ten_uv(m0, c, F, hedef, y0, y1, z0, z1, adim=2):
+    """G31c (DÜZELTME 8): kapak tonu için doku noktası. Yüzün ten bölgesinde (önden çizimin y0..y1 × z0..z1 alanı) 9×9
+    filtreli, düzgün (sd ≤ max(12, bölgenin %20'lik sd'si): dokusu gürültülü modelde de nokta bulunur), her kanalda HEDEFTEN
+    AÇIK (köşe rengi yalnız koyultur) ve hedefe en yakın nokta (puan = ΔE + sd). Dönüş: (uv, doku rengi, açık mı)."""
+    f, sd = F
+    h, w = f.shape[:2]
+    hl = lab(np.asarray(hedef, float))
+    hlin = lin(hedef)
+    p0 = BUL.ekran(c, -z1, y1); p1 = BUL.ekran(c, -z0, y0)
+    ad = []
+    for py in np.arange(min(p0[1], p1[1]), max(p0[1], p1[1]), adim):
+        for px in np.arange(min(p0[0], p1[0]), max(p0[0], p1[0]), adim):
+            u = uv_nokta(m0, c, px, py)
+            if u is None:
+                continue
+            x = int(np.clip((u[0] % 1.0) * w, 0, w - 1)); y = int(np.clip((u[1] % 1.0) * h, 0, h - 1))
+            ad.append((float(sd[y, x]), u.copy(), f[y, x].copy()))
+    if not ad:
+        return None, None, False
+    esik = max(12.0, float(np.percentile([a[0] for a in ad], 20)))
+    en = None
+    for sdv, u, col in ad:
+        if sdv > esik:
+            continue
+        acik = bool((lin(col) >= hlin * 0.995).all())
+        k = (0 if acik else 1, float(np.linalg.norm(lab(col) - hl)) + sdv)
+        if en is None or k < en[0]:
+            en = (k, u, col)
+    return en[1], en[2], en[0][0] == 0
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -222,9 +270,13 @@ ETIKET = dict(normal=255, perde_kenar=254, perde_derin=253, dis=252, kapak=251, 
 IC_KENAR = (74, 26, 20)
 IC_DERIN = (44, 13, 10)
 IC_HEDEF = (58, 20, 16)            # #3a1410
-DIS_UST = (216, 207, 192)          # #d8cfc0
-DIS_ALT = (196, 186, 168)
+DIS_UST = (216, 207, 192)          # #d8cfc0 (doku noktası seçimi için başvuru)
+DIS_RENK = (207, 196, 176)         # G31c: diş en açık #cfc4b0 (kirli beyaz)
+DUDAK_SINIR = 0.6                  # G31c: tam açık dudak açıklığı / dudak genişliği sınırı (G31b 0,45)
+ORTA_KONTUR = float(os.environ.get("YUZ_ORTA", "0"))   # G31c: yüz orta çizgisinde konturun kaldığı yarı genişlik (ipd)
+DIS_YAR = 0.55                     # G31c: diş bandı yarı genişliği (dudak yarı genişliği; açıklığın ≤ %60'ı)
 KIRPIK = (42, 28, 24)
+KIRPIK_KAL = 0.008  # G31c: kirpik sırası kalınlığı (ipd; G31b 0,025 — sahip karesinde ≈ 5 px'lik koyu çizgiydi)
 D0 = 0.015      # perde kenar sırası içe (ipd)
 D1 = 0.10       # perde derin sırası içe (ipd)
 DIS_D = 0.035   # diş bandı içe (ipd)
@@ -235,7 +287,7 @@ PERDE = dict(yuk0=0.02, yuk1=0.02, derin=0.12, dar=0.7)
 PERDE_DENE = [dict(yuk0=0.02, yuk1=0.06, derin=0.15, dar=0.65), dict(yuk0=0.04, yuk1=0.12, derin=0.25, dar=0.55),
               dict(yuk0=0.05, yuk1=0.16, derin=0.32, dar=0.5), dict(yuk0=0.06, yuk1=0.2, derin=0.4, dar=0.45)]
 KAPAK = dict(gw=0.27, bombe=1.0)
-SAKAK = float(os.environ.get("YUZ_SAKAK", "0.82"))    # kapak şakak yanı genişlik çarpanı
+SAKAK = float(os.environ.get("YUZ_SAKAK", "0.92"))   # G31c: 0,82 → 0,92 (3/4 bakışta şakak ucu kısa kalmasın; silüete değen köşe ayrıca kısalır)    # kapak şakak yanı genişlik çarpanı
 DUZ_IT = int(os.environ.get("YUZ_DUZ_IT", "12"))     # perde düzeltme döngüsü en çok yineleme
 KAPAK_DENE = [dict(gw=0.27, bombe=1.0), dict(gw=0.25, bombe=0.9), dict(gw=0.23, bombe=0.8), dict(gw=0.21, bombe=0.75)]
 
@@ -374,7 +426,7 @@ def mercek(az, agiz_yar):
 
 
 def kur(m, s, s3, c, tex):
-    m0 = dict(P=m["P"].copy(), I=m["I"].copy(), UV=m["UV"].copy())     # önden çizimin (c) üçgen kimlikleri bu ağa göre
+    m0 = dict(P=m["P"].copy(), I=m["I"].copy(), UV=m["UV"].copy(), N=m["N"].copy())     # önden çizimin (c) üçgen kimlikleri bu ağa göre
     n_tri0 = len(m["I"])
     P = m["P"]; nV = len(P)
     adl = m["adlar"]
@@ -512,12 +564,14 @@ def kur(m, s, s3, c, tex):
     pay["Jaw"] = wj * gecerli
     for kn, Ap in (("Agiz_R", A[0]), ("Agiz_L", A[2])):
         d = PP - Ap
-        r = np.sqrt((d[:, 2] / (agiz_yar * 0.95)) ** 2 + (d[:, 1] / (burun_agiz * 0.75)) ** 2 + (d[:, 0] / (0.6 * ipd)) ** 2)
+        # G31c (madde 6): köşe payı biraz daha geniş (gülümsemede yanakta ince koyu çizik — gerilen dar üçgen — olmasın)
+        r = np.sqrt((d[:, 2] / (agiz_yar * 1.15)) ** 2 + (d[:, 1] / (burun_agiz * 0.9)) ** 2 + (d[:, 0] / (0.7 * ipd)) ** 2)
         pay[kn] = (1 - smooth(0.0, 1.0, r)) * gecerli * 0.9
     for kn, Kp, Gp in (("Kas_R", K[0], G[0]), ("Kas_L", K[1], G[1])):
         d = PP - Kp
-        r = np.sqrt((d[:, 2] / (0.42 * ipd)) ** 2 + (d[:, 1] / (0.3 * ipd)) ** 2 + (d[:, 0] / (0.5 * ipd)) ** 2)
-        ust = smooth(Gp[1] + 0.05 * ipd, Gp[1] + 0.2 * ipd, PP[:, 1])
+        # G31c (madde 6): kaş payı daha geniş ve yumuşak (iç uç üzgün/kızgında oynasın; kaş altı/göz üstü geçişinde çentik olmasın)
+        r = np.sqrt((d[:, 2] / (0.55 * ipd)) ** 2 + (d[:, 1] / (0.34 * ipd)) ** 2 + (d[:, 0] / (0.55 * ipd)) ** 2)
+        ust = smooth(Gp[1] + 0.02 * ipd, Gp[1] + 0.26 * ipd, PP[:, 1])
         pay[kn] = (1 - smooth(0.0, 1.0, r)) * ust * gecerli
     # --- çene açısı (DÜZELTME 7): tam açık = min(çene ucu inişi boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği)
     wjv = pay["Jaw"]
@@ -539,7 +593,8 @@ def kur(m, s, s3, c, tex):
                 hi_ = mid
         return 0.5 * (lo + hi_), False
     t_cene, tav1 = coz(lambda t: ini(t, sec), 0.015 * boy)
-    t_dudak, tav2 = coz(lambda t: ini(t, dup_i), 0.45 * 2 * agiz_yar)
+    # G31c (madde 5, DÜZELTME 6): dudak sınırı 0,45 → 0,6 (olcu.json "dudak_sinir" ile model başına; tutmayan modelde 0,45)
+    t_dudak, tav2 = coz(lambda t: ini(t, dup_i), float(s.get("dudak_sinir") or DUDAK_SINIR) * 2 * agiz_yar)
     jaw_aci = min(t_cene, t_dudak)
     dar = t_dudak < t_cene
     tavan = (tav1 and tav2) or jaw_aci >= 0.4999
@@ -608,28 +663,39 @@ def kur(m, s, s3, c, tex):
     # yüksekliği tam açıklığın 1/4'ü. Dinlenmede dudak/çene derisinin arkasında kalır (yüzeyden en az 0,02 ipd geride).
     tb0 = len(ek_tri)
     dis_var = dn["dis_uv"] is not None
-    dis_ust = []; dis_alt = []
+    dis_ust = []; dis_alt = []; dis_orta = []
     if dis_var:
+        # G31c (madde 3; KUTU YASAĞI): kirli beyaz (en çok #cfc4b0), uçlara doğru %40 koyulaşır, üst sırada dudak gölgesi;
+        # 9 sütun (8 parça) — alt kenar kavisli, uçlar elips biçiminde yuvarlak; genişlik açıklığın %55'i (≤ %60)
         h_d = 0.25 * acik_dudak
-        vc_u = renk_carpan(DIS_UST, dn["dis_renk"]); vc_a = renk_carpan(DIS_ALT, dn["dis_renk"])
         yxs = np.array([PP[i][0] for i in ust_kay])
-        ust_d = []; alt_d = []
-        for f in np.linspace(-0.6, 0.6, 7):
+        ust_d = []; orta_d = []; alt_d = []
+        FU = DIS_YAR
+        for f in np.linspace(-FU, FU, 9):
             z = zc + f * agiz_yar
             y = float(yol_y(z))
             # cebin arka duvarının hemen önünde, köşe düzleminin gerisinde: profilde yanak örter, önden açıklıktan görünür
             x = min(float(np.interp(z, yz[sr], yxs[sr])) - DIS_D * ipd, x_duvar + 0.012 * ipd)
             src = ust_kay[int(np.argmin(np.abs(np.array([PP[i][2] for i in ust_kay]) - z)))]
-            hb = h_d * (1 - 0.35 * f * f)
+            e = float(np.sqrt(max(0.0, 1.0 - (f / (FU * 1.06)) ** 2)))     # uçta yuvarlak (elips)
+            hb = h_d * (0.25 + 0.75 * e)
+            y_ust = y + 0.004 * ipd - 0.2 * h_d * (1 - e)
             # dinlenmede yüzeyin arkasında: alt kenar noktasında önden yüzey derinliği
-            q = np.array([0, y - hb, z]) @ ON.T
+            q = np.array([0, y_ust - hb, z]) @ ON.T
             sp = BUL.geri(m0, c, *BUL.ekran(c, q[0], q[1]))
             xa = x if sp is None else min(x, sp[0] - 0.02 * ipd)
-            dis_ust.append(len(ek_P)); dis_alt.append(len(ek_P) + 1)
-            ust_d.append(yeni([min(x, xa + 0.01 * ipd), y + 0.004 * ipd, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_u, "dis"))
-            alt_d.append(yeni([xa, y - hb, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_a, "dis"))
-        for k in range(len(ust_d) - 1):
-            ek_tri.append([ust_d[k], alt_d[k], ust_d[k + 1]]); ek_tri.append([ust_d[k + 1], alt_d[k], alt_d[k + 1]])
+            kf = 1.0 - 0.4 * (abs(f) / FU) ** 1.5
+            renk = np.array(DIS_RENK, float) * kf
+            vc_u = renk_carpan(renk * 0.55, dn["dis_renk"])        # üst: dudak gölgesi
+            vc_o = renk_carpan(renk, dn["dis_renk"])
+            vc_a = renk_carpan(renk * 0.93, dn["dis_renk"])
+            dis_ust.append(len(ek_P)); dis_orta.append(len(ek_P) + 1); dis_alt.append(len(ek_P) + 2)
+            ust_d.append(yeni([min(x, xa + 0.01 * ipd), y_ust, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_u, "dis"))
+            orta_d.append(yeni([min(x, xa + 0.007 * ipd), y_ust - 0.3 * hb, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_o, "dis"))
+            alt_d.append(yeni([xa, y_ust - hb, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_a, "dis"))
+        for A_, B_ in ((ust_d, orta_d), (orta_d, alt_d)):
+            for k in range(len(A_) - 1):
+                ek_tri.append([A_[k], B_[k], A_[k + 1]]); ek_tri.append([A_[k + 1], B_[k], B_[k + 1]])
     alanlar["dis"] = (tb0, len(ek_tri))
     # --- göz kapakları (DÜZELTME 11): 5 sütun × 3 sıra + kirpik sırası, kavisli
     kapak = []; kapak_bilgi = []
@@ -650,7 +716,15 @@ def kur(m, s, s3, c, tex):
         gor.append((R_, q_, zb_, bant_))
     def kapak_coz(kk):
         """kapalı hedef q = q0 + off·ipd·x̂ → dinlenme konumu (menteşe LBS'inin tersi); dinlenmede görünürse geri itilir"""
-        q = kk["q0"] + np.array([kk["off"] * ipd, 0, 0])
+        q0 = kk["q0"]
+        if kk.get("dz", 0.0) > 0:
+            # G31c: silüete değen şakak ucu önce göz ortasına doğru kısalır (geri itilmez: örtü korunur); yeni yerde göz
+            # yüzeyi önden yeniden okunur
+            z = q0[2] - np.sign(q0[2] - kk["gz"]) * kk["dz"] * ipd
+            qz = np.array([0, q0[1], z]) @ ON.T
+            sz = BUL.geri(m0, c, *BUL.ekran(c, qz[0], qz[1]))
+            q0 = sz if sz is not None else np.array([q0[0], q0[1], z])
+        q = q0 + np.array([kk["off"] * ipd, 0, 0])
         w = kk["w"]; Rk_ = kk["Rk"]; pv = kk["piv"]
         M = (1 - w) * np.eye(3) + w * Rk_
         p = np.linalg.solve(M, q - w * (pv - Rk_ @ pv))
@@ -668,10 +742,12 @@ def kur(m, s, s3, c, tex):
             if 0 <= x < 256 and 0 <= y < 256 and bant_[y, x] and Q[2] > zb_[y, x] - 0.01 * ipd:
                 return True
         return False
+    y_alt_yuz = N[1] - 0.25 * burun_agiz
+    y_ust_yuz = max(K[0][1], K[1][1]) + 0.25 * ipd
     for yan, Gp, kn in ((0, G[0], "Kapak_R"), (1, G[1], "Kapak_L")):
         if kapak_yok:
             kapak.append(None); kapak_bilgi.append(dict(neden=str(kapak_yok))); continue
-        r_ = 0.55 * ipd
+        r_ = float(s.get("kapak_r") or 0.55) * ipd      # G31c: menteşe yarıçapı model başına (niko2: dinlenme konumu)
         piv = np.array([Gp[0] - r_, Gp[1], Gp[2]])
         gw = KAPAK["gw"] * ipd; gh = 0.12 * ipd
         T = []
@@ -693,72 +769,65 @@ def kur(m, s, s3, c, tex):
         Rk = np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1]])        # rotz(−aci)
         def kapali(p, w):
             return p + w * ((Rk @ (p - piv) + piv) - p)
-        # UV: göz–kaş arası dar bant, önden izdüşüm (satır 0 göze yakın, son satır kaşa doğru)
-        bant = min(0.16 * ipd, 0.45 * max(0.5 * (K[yan][1] - ust_y), 0.05 * ipd))
-        SIRA = [(0.0, 0.0, 0.0), (0.5, 0.5, 0.045), (0.92, 1.0, 0.02), (1.0, 1.0, 0.02)]   # (ağırlık, bant payı, öne en az)
-        uvs = []; renkler = []; ekr = []
-        for (wr, sb, _) in SIRA:
-            sat_uv = []
-            for k in range(KAPAK_SEG + 1):
-                q = np.array([0, T[k][1] + 0.06 * ipd + sb * bant, T[k][2]]) @ ON.T     # kırışık/kirpik gölgesinin üstü
-                px = BUL.ekran(c, q[0], q[1])
-                u = uv_nokta(m0, c, *px)
-                sat_uv.append(u); ekr.append(px)
-                if u is not None:
-                    renkler.append(doku_renk(F[0], u))
-            uvs.append(sat_uv)
-        # başvuru ten: bandın hemen üstü ve gözün altı (yanak)
-        ref = []
-        for k in (1, 2, 3):
-            for yy_ in (-2.0 * gh, -2.5 * gh):
-                q = np.array([0, Gp[1] + yy_, T[k][2]]) @ ON.T
-                u = uv_nokta(m0, c, *BUL.ekran(c, q[0], q[1]))
-                if u is not None:
-                    ref.append(doku_renk(F[0], u))
+        # G31c (madde 1, DÜZELTME 8): kapak rengi göz çukurundan/boyalı kapak gölgesinden DEĞİL; hedef = kaş altı–üst kapak
+        # derisi (kapağın ≈ 1 cm = 0,16 ipd üstü) ile elmacık teninin ortalaması. Doku noktası yüzün ten bölgesinden, 9×9
+        # düzgün ve hedeften açık seçilir; köşe rengi (COLOR_0, yalnız koyultur) tam hedefe indirir.
+        def ornek(y, z):
+            q = np.array([0, y, z]) @ ON.T
+            u = uv_nokta(m0, c, *BUL.ekran(c, q[0], q[1]))
+            return None if u is None else doku_renk(F[0], u)
+        dis_yon = 1.0 if Gp[2] > zc else -1.0
+        yan_r = []; yan_p = []
+        for dy in (-0.36, -0.42, -0.48):
+            for dz in (-0.05, 0.0, 0.05, 0.1):
+                r = ornek(Gp[1] + dy * ipd, Gp[2] + dz * ipd * dis_yon)
+                if r is not None:
+                    yan_r.append(r); yan_p.append((Gp[1] + dy * ipd, Gp[2] + dz * ipd * dis_yon))
+        if not yan_r:
+            kapak.append(None); kapak_bilgi.append(dict(neden="başvuru teni yüzeyde değil")); continue
+        def acik_yari(R):
+            R = np.array(R); L = lab(R)[:, 0]
+            return np.median(R[L >= np.median(L)], 0)      # açık yarı: kırışık gölgesi, kaş kılı, kirpik dışarıda
+        ref_yan = acik_yari(yan_r)
+        # kapak üstü: kapağın üst kenarından (0,12 ipd) yukarı, kapağa EN YAKIN ten (elmacık L'sinden en çok 15 koyu; çoğu
+        # modelde kaş altı derisi; kaş altı dokuda boyalı gölgeyse kaş kemiği/alın derisi) — boyalı gölge başvuru olmaz
+        Ly = lab(ref_yan)[0]
+        ref_ust = None; ust_y = None
+        for dy in np.arange(0.14, 0.75, 0.02):
+            rr = []
+            for dz in (-0.08, -0.04, 0.0, 0.04, 0.08):
+                r = ornek(Gp[1] + dy * ipd, Gp[2] + dz * ipd)
+                if r is not None and lab(r)[0] >= Ly - 15:
+                    rr.append(r)
+            if len(rr) >= 3:
+                ref_ust = np.median(np.array(rr), 0); ust_y = float(dy); break
+        if ref_ust is None:
+            ref_ust = ref_yan; ust_y = None
+        hedef_ten = srgb(0.5 * (lin(ref_ust) + lin(ref_yan)))
+        uvt, tc_t, acik_ok = ten_uv(m0, c, F, srgb(np.maximum(lin(hedef_ten), lin(ref_yan))), y_alt_yuz, y_ust_yuz, zc - 0.9 * ipd, zc + 0.9 * ipd)
+        if uvt is None:
+            kapak.append(None); kapak_bilgi.append(dict(neden="kapak rengi yok")); continue
+        vc_ten = renk_carpan(hedef_ten, tc_t)
+        # kapağın içi (orta ve alt sıra) elmacık tenine yakın: motor içi karede kapak, ışıklı elmacıktan 30–45 L koyu
+        # kalıyordu ("oyuk" görünüş); kenarlar çevreye karışır (aşağıda)
+        ic_ten = srgb(0.25 * lin(ref_ust) + 0.75 * lin(ref_yan))
         tek_ton = None
-        bant_r = np.array(renkler) if renkler else None
-        # göz üstü deri: bant örneklerinin açık yarısı (kırışık gölgesi, kaş ve kirpik dışarıda)
-        if bant_r is not None:
-            Lb = lab(bant_r)[:, 0]
-            komsu = np.median(bant_r, 0)
-        else:
-            komsu = np.median(np.array(ref), 0) if ref else None
-        if any(u is None for su in uvs for u in su) or not renkler:
-            tek_ton = "bant yüzeyde değil"
-        else:
-            L = lab(bant_r)
-            med = np.median(L, 0)
-            if np.linalg.norm(L - med, axis=1).max() > 18:
-                tek_ton = "bant kaş/kirpik/çerçeveye değiyor"
-            else:
-                # aynı UV adası: komşu örneklerin UV uzaklığı ekran uzaklığıyla orantılı
-                oran = []
-                for su in uvs[:3]:
-                    for k in range(KAPAK_SEG):
-                        oran.append(np.linalg.norm(su[k + 1] - su[k]))
-                oran = np.array(oran)
-                if oran.max() > 4 * max(np.median(oran), 1e-6):
-                    tek_ton = "bant UV adası bölünük"
-        if tek_ton:
-            # tek ton: göz üstü derinin (bant ortancası) rengine en yakın bant noktası; gölge köşe rengiyle
-            uvt = None; en = 1e9
-            if komsu is not None:
-                kl = lab(komsu)
-                for su in uvs[:3]:
-                    for u in su:
-                        if u is None:
-                            continue
-                        dd = np.linalg.norm(lab(doku_renk(F[0], u)) - kl)
-                        if dd < en:
-                            en = dd; uvt = u
-            if uvt is None:
-                kapak.append(None); kapak_bilgi.append(dict(neden="kapak rengi yok")); continue
-            uvs = [[uvt] * (KAPAK_SEG + 1) for _ in SIRA]
+        SIRA = [(0.0, 0.0, 0.0), (0.5, 0.5, 0.045), (0.92, 1.0, 0.02), (1.0, 1.0, 0.02)]   # (ağırlık, bant payı, öne en az)
+        uvs = [[uvt] * (KAPAK_SEG + 1) for _ in SIRA]
+        komsu = hedef_ten
+        # G31c: kapak normali kapağın hemen üstündeki derinin normaliyle karışık (kapalıyken üst deriyle aynı ışığı alır;
+        # menteşe dönmesi geri çözülür: n_dinlenme = Rkᵀ·n_kapalı)
+        n_ust = []
+        for k in range(KAPAK_SEG + 1):
+            q = np.array([0, T[k][1] + 0.06 * ipd, T[k][2]]) @ ON.T
+            nn = normal_nokta(m0, c, *BUL.ekran(c, q[0], q[1]))
+            n_ust.append(nn if nn is not None else np.array([1.0, 0, 0]))
         # sıralar (G31b): kapalı hâldeki HEDEF, göz yüzeyinin (önden izdüşüm) `on_min` önü — kapak göz küresine oturur,
         # orta sıra öne bombeli. Dinlenme konumu menteşe dönmesinden geri çözülür (p = M⁻¹(q − w(I−R)piv)); dinlenmede
         # derinin arkasında kalmayan köşe geri itilir (dinlenmede kapak görünmez).
         izgara = []
         orta_on = []
+        cevre_ust = {}
         alt_kenar = lambda f: Gp[1] - 1.1 * gh * (1 - 0.55 * f * f)
         for ri, (wr, sb, on_min) in enumerate(SIRA):
             sat = []
@@ -768,13 +837,19 @@ def kur(m, s, s3, c, tex):
                 n_ = T[k] - piv; n_ = n_ / np.linalg.norm(n_)
                 if ri:
                     yb = alt_kenar(f)
-                    yh = T[k][1] + (yb - T[k][1]) * (0.5 if ri == 1 else 1.0) - (0.025 * ipd if ri == 3 else 0.0)
+                    yh = T[k][1] + (yb - T[k][1]) * (0.5 if ri == 1 else 1.0) - (KIRPIK_KAL * ipd if ri == 3 else 0.0)
+                    # kapalıyken normal = altındaki göz/deri yüzeyinin normali (açık göz nasıl ışık alıyorsa kapak da;
+                    # toon ışığında kapak gölge tarafına düşüp "oyuk" görünmesin) + üst derinin normaliyle karışım
+                    qn = np.array([0, yh, T[k][2]]) @ ON.T
+                    n_alt = normal_nokta(m0, c, *BUL.ekran(c, qn[0], qn[1]))
+                    nk = (0.6 * n_alt if n_alt is not None else 0.6 * n_ust[k]) + 0.4 * n_ust[k]
+                    n_ = Rk.T @ (nk / np.linalg.norm(nk))
                     qq = np.array([0, yh, T[k][2]]) @ ON.T
                     sp = BUL.geri(m0, c, *BUL.ekran(c, qq[0], qq[1]))
                     if sp is None:
                         sp = np.array([T[k][0], yh, T[k][2]])
                     off = on_min * KAPAK["bombe"] * float(np.interp(abs(f), [0, 0.34, 0.67, 1.0], [1.0, 0.95, 0.75, 0.25]))
-                    kk = dict(i=None, q0=sp.copy(), off=off, w=w, piv=piv.copy(), Rk=Rk.copy(), T=T[k].copy())
+                    kk = dict(i=None, q0=sp.copy(), off=off, w=w, piv=piv.copy(), Rk=Rk.copy(), T=T[k].copy(), gz=float(Gp[2]), kol=k)
                     p = kapak_coz(kk)
                     if ri == 1 and k == KAPAK_SEG // 2:
                         orta_on.append(round(off, 3))
@@ -785,8 +860,23 @@ def kur(m, s, s3, c, tex):
                 if ri == 3:
                     col = renk_carpan(KIRPIK, tc); et = "kirpik"
                 else:
-                    gol = (1.0, 0.985, 0.96)[ri] if not tek_ton else (1.0, 0.97, 0.94)[ri]
-                    col = lin(np.array([gol, gol, gol]) * 255); et = "kapak"
+                    # G31c: kenar köşeleri (üst sıra, iki uç sütun) kapağın hemen dışındaki dokunun rengini alır (kenar
+                    # çevreye karışır: "oyulmuş göz"/"yama" kenarı yok); orta sıra %35 çevre + %65 ten; alt sıra ten (×0,96)
+                    kenar_k = ri == 0 or k in (0, KAPAK_SEG)
+                    if kenar_k:
+                        if ri == 0:
+                            cv = ornek(T[k][1] + 0.04 * ipd, T[k][2])
+                        else:
+                            cv = ornek(yh, T[k][2] + np.sign(f) * 0.05 * ipd)
+                        hedef_k = cv if cv is not None else hedef_ten
+                        if ri == 0:
+                            cevre_ust[k] = hedef_k
+                    elif ri == 1:
+                        cu = cevre_ust.get(k)
+                        hedef_k = srgb(0.25 * lin(cu) + 0.75 * lin(ic_ten)) if cu is not None else ic_ten
+                    else:
+                        hedef_k = np.asarray(ic_ten, float) * 0.97
+                    col = renk_carpan(hedef_k, tc); et = "kapak"
                 jw = ("kapk", (kn, w, None)) if ri else ("kapk", (kn, 0.0, None))
                 sat.append(yeni(p, n_, u, jw, col, et))
                 if ri:
@@ -806,7 +896,11 @@ def kur(m, s, s3, c, tex):
                 kap_r.append(srgb(lin(tc) * ek_C[ci][:3]))
         dE = float(np.linalg.norm(lab(np.mean(kap_r, 0)) - lab(komsu))) if komsu is not None else None
         kapak.append(dict(piv=piv, aci=aci))
-        kapak_bilgi.append(dict(tek_ton=tek_ton or "", dE=None if dE is None else round(dE, 1),
+        kapak_bilgi.append(dict(tek_ton=tek_ton or "", dE=None if dE is None else round(dE, 1), acik_nokta=bool(acik_ok),
+                                dE_ust=round(float(np.linalg.norm(lab(hedef_ten) - lab(ref_ust))), 1),
+                                dE_yan=round(float(np.linalg.norm(lab(hedef_ten) - lab(ref_yan))), 1),
+                                ref_ust_dy=ust_y, ref_ust=[round(float(x)) for x in ref_ust], ref_yan=[round(float(x)) for x in ref_yan],
+                                goz=[round(float(x), 5) for x in Gp], piv=[round(float(x), 5) for x in piv],
                                 orta_on=orta_on[0] if orta_on else None, sira=[izgara[1], izgara[2], izgara[3]]))
     alanlar["kapak"] = (tb0, len(ek_tri))
     # silüet düzeltmesi: kapalı kapak ±45°/±90° görünümde arka plana değiyorsa değen üçgenlerin köşeleri içe çekilir
@@ -831,8 +925,10 @@ def kur(m, s, s3, c, tex):
                 tt = tid_[kom & (tid_ >= len(m0["I"]))] - len(m0["I"])
                 if os.environ.get("KAPAK_AYRINTI"):
                     print("KAPAKSIL it=%d aci=%s piksel=%d" % (it_k, R_[2].round(2).tolist(), len(tt)))
+                ks = set()
                 for t in set(tt.tolist()):
-                    kac.update(kt[t].tolist())
+                    ks.update(kt[t].tolist())
+                kac.update(ks)
             # örtü (kapak_denetim ölçütü): önden göz kutusu (±0,2 ipd × ±0,08 ipd) kapakla örtülü olmalı; göz yüzeyinin
             # içinden göründüğü piksellerin altındaki kapak üçgenlerinin köşeleri öne
             ileri = set()
@@ -857,7 +953,13 @@ def kur(m, s, s3, c, tex):
                 break
             for kk in kapak_kose:
                 if kk["i"] in kac:
-                    kk["off"] = max(kk["off"] - 0.012, -0.1); kapak_coz(kk); kk["sil"] = True
+                    # G31c (madde 1, DÜZELTME 9): silüete değen DIŞ SÜTUN köşesi önce göz ortasına doğru kısalır (en çok 0,1 ipd; iç köşeler kısalmaz: örtü), sonra geri
+                    dz_en = 0.1 if kk.get("kol") in (0, KAPAK_SEG) else 0.0     # yalnız dış sütun (örtü kutusu ±0,2 ipd)
+                    if kk.get("dz", 0.0) < dz_en - 1e-9:
+                        kk["dz"] = kk.get("dz", 0.0) + 0.02       # kısalan köşe örtü için yine öne itilebilir
+                    else:
+                        kk["off"] = max(kk["off"] - 0.012, -0.1); kk["sil"] = True
+                    kapak_coz(kk)
                 elif kk["i"] in ileri and not kk.get("sil"):
                     kk["off"] = min(kk["off"] + 0.01, 0.12); kapak_coz(kk)
         for kk in kapak_kose:
@@ -869,11 +971,16 @@ def kur(m, s, s3, c, tex):
             idx = np.nonzero(agirlik(m, "Head") >= 0.5)[0]
             src = int(idx[np.argmin(np.linalg.norm(P[idx] - p, axis=1))])
             ek_JW[e] = ("kapk", (x[0], x[1], src))
-    return dict(jaw_aci=jaw_aci, dar=bool(dar), tavan=bool(tavan), acik_dudak=acik_dudak, acik_cene=acik_cene, boy=boy,
+    fV = F[0].max(-1)
+    hh, ww_ = fV.shape
+    kk_ = np.full_like(fV, 1e9); kk_[5:-5, 5:-5] = np.where(F[1][5:-5, 5:-5] < 8, fV[5:-5, 5:-5], 1e9)
+    yk, xk = np.unravel_index(np.argmin(kk_), kk_.shape)
+    uv2_koyu = np.array([(xk + 0.5) / ww_, (yk + 0.5) / hh])
+    return dict(uv2_ic=np.asarray(dn["ic_uv"], float), uv2_koyu=uv2_koyu, jaw_aci=jaw_aci, dar=bool(dar), tavan=bool(tavan), acik_dudak=acik_dudak, acik_cene=acik_cene, boy=boy,
                 I=I, ek_P=ek_P, ek_N=ek_N, ek_UV=ek_UV, ek_JW=ek_JW, ek_C=ek_C, ek_tri=ek_tri, pay=pay, jaw_p=jaw_p,
                 G=G, K=K, A=A, N=N, ipd=ipd, zc=zc, agiz_yar=agiz_yar, burun_agiz=burun_agiz, kapak=kapak, kapak_bilgi=kapak_bilgi,
                 yol=len(yol), yol_ilk=yol_ilk, koyu=dn["ic_V"], ic_yedek=dn["ic_yedek"], dis_var=dis_var, alanlar=alanlar,
-                ust_kay=ust_kay, alt_kay=alt_kay, nV=nV, dis_ust=dis_ust, dis_alt=dis_alt, n_tri0=n_tri0, m_P=P), ""
+                ust_kay=ust_kay, alt_kay=alt_kay, nV=nV, dis_ust=dis_ust, dis_alt=dis_alt, dis_orta=dis_orta, n_tri0=n_tri0, m_P=P), ""
 
 
 def doku_renk(f, uv):
@@ -977,6 +1084,28 @@ def yaz_glb(m, Y, cikti):
             W[i] = [v / tw for _, v in sr] + [0.0] * (4 - len(sr))
     C = np.ones((len(P), 4))
     C[nV:] = np.array(Y["ek_C"])
+    # G31c (madde 4, DÜZELTME 1–3): kontur genişlik maskesi COLOR_0 alfasında. 0–200 = kontur genişlik oranı (alfa/200),
+    # 250–254 = ek sınıf etiketi (kontur 0), 255 = tam kontur. Ön yüz bölgesi (kaş–alt dudak altı, elmacık içi, Head
+    # ağırlıklı, ön yarı) 0; kenarda 2–3 köşe sırası (≈ 0,25 ipd) yumuşak geçiş. Saç/şapka/kulak/çene silüeti tam kalır.
+    etiket = np.zeros(len(P), bool)
+    etiket[nV:] = np.round(np.array(Y["ek_C"])[:, 3] * 255) < 255
+    wh_t = agirlik(m, "Head")
+    whT = np.concatenate([wh_t, np.array([wh_t[x] if t_ == "dup" else 1.0 for t_, x in Y["ek_JW"]])])
+    km = kontur_maske(P, whT, Y)
+    Y["kontur_maske"] = km
+    tam = (km > 0.995) & ~etiket
+    C[~etiket & ~tam, 3] = np.round(np.clip(km[~etiket & ~tam], 0, 1) * 200) / 255.0
+    C[tam, 3] = 1.0
+    # G31c (madde 7, DÜZELTME 5): gece emisyonu TEXCOORD_1'den (g_deri.gd emission_on_uv2). Deri ve kapak = UV; ağız içi
+    # cebi ve diş bandı = ağız içi doku noktası (koyu kırmızı-kahve: gecede ışımaz ama kapkara da değil); kirpik = dokunun
+    # en koyu noktası.
+    UV2 = UV.copy()
+    for e in range(len(Y["ek_C"])):
+        et = round(Y["ek_C"][e][3] * 255)
+        if et in (ETIKET["perde_kenar"], ETIKET["perde_derin"], ETIKET["dis"]):
+            UV2[nV + e] = Y["uv2_ic"]
+        elif et == ETIKET["kirpik"]:
+            UV2[nV + e] = Y["uv2_koyu"]
     # Sarım ve normal: ek üçgenler GÖRÜNDÜKLERİ hâlde (kapak kapalı, cep açık) bakana ARKA yüz, köşe normali içe (sarim.py).
     ek_tri = np.array(Y["ek_tri"], np.int64).copy()
     G_ = np.array(P, float).copy()
@@ -1004,6 +1133,7 @@ def yaz_glb(m, Y, cikti):
     at["POSITION"] = ekle(j, b, P.astype(np.float32), "VEC3", 5126, 34962)
     at["NORMAL"] = ekle(j, b, Nn.astype(np.float32), "VEC3", 5126, 34962)
     at["TEXCOORD_0"] = ekle(j, b, UV.astype(np.float32), "VEC2", 5126, 34962)
+    at["TEXCOORD_1"] = ekle(j, b, UV2.astype(np.float32), "VEC2", 5126, 34962)
     njt = n_eski + len(YUZ_KEMIK)
     jt = 5121 if njt < 256 else 5123
     at["JOINTS_0"] = ekle(j, b, J.astype(np.uint8 if jt == 5121 else np.uint16), "VEC4", jt, 34962)
@@ -1030,6 +1160,24 @@ def yaz_glb(m, Y, cikti):
     _doku(m3)
     assert len(m3["P"]) == len(P) and len(m3["I"]) * 3 == len(I) and len(m3["C"]) == len(P), "GLB öz denetimi"
     return dict(kose_ek=len(P) - len(m["P0"]), ucgen_ek=len(I) // 3 - Y["n_tri0"], dort_kayip=float(maks_kayip))
+
+
+def kontur_maske(P, wh, Y):
+    """G31c: köşe başına kontur genişlik oranı (1 tam, 0 yok). Ön yüz bölgesi (nirengiyle sınırlı) 0, kenarda yumuşak."""
+    ipd = Y["ipd"]; zc = Y["zc"]; G = Y["G"]; K = Y["K"]; A = Y["A"]
+    bant = 0.25 * ipd
+    y_ust = max(K[0][1], K[1][1]) + 0.2 * ipd
+    y_alt = A[1][1] - 0.35 * ipd
+    zl = 0.8 * ipd
+    x_on = 0.5 * (G[0][0] + G[1][0]) - 0.45 * ipd
+    s1 = smooth(y_alt - bant, y_alt, P[:, 1]) * (1 - smooth(y_ust, y_ust + bant, P[:, 1]))
+    s2 = 1 - smooth(zl, zl + bant, np.abs(P[:, 2] - zc))
+    s3 = smooth(x_on - bant, x_on, P[:, 0])
+    # orta çizgi (burun sırtı, burun ucu, dudak ortası): 3/4 ve profilde yüzün silüetidir; orada kontur kalır
+    # (denendi: ORTA_KONTUR > 0 burun altı çizgisini geri getirdi; varsayılan kapalı)
+    orta = smooth(ORTA_KONTUR * ipd, (ORTA_KONTUR + 0.1) * ipd, np.abs(P[:, 2] - zc)) if ORTA_KONTUR > 0 else 1.0
+    ic = s1 * s2 * s3 * smooth(0.35, 0.6, wh) * orta
+    return 1.0 - ic
 
 
 def sikistir(j, b):
@@ -1133,6 +1281,8 @@ def isle(ad, kuru=False, kare=True):
         return dict(ad=ad, yuz=False, neden=kay["yuz_yok_elle"])
     s, s3, c = nirengi3(m, elle)
     s["kapak_yok_elle"] = kay.get("kapak_yok_elle")
+    s["kapak_r"] = kay.get("kapak_r")
+    s["dudak_sinir"] = kay.get("dudak_sinir")
     ok, neden = denetle(s, s3, m)
     Y = None
     tasma = None; ayar = None
@@ -1202,10 +1352,11 @@ def isle(ad, kuru=False, kare=True):
                             p[1] += (0.012 if src in Y["ust_kay"] else -0.012) * Y["ipd"]
                         oynat += 1
                 if dis_suclu and Y["dis_ust"]:
-                    for eu, ea in zip(Y["dis_ust"], Y["dis_alt"]):
-                        pu_, pa_ = Y["ek_P"][eu], Y["ek_P"][ea]
+                    for eu, eo, ea in zip(Y["dis_ust"], Y["dis_orta"], Y["dis_alt"]):
+                        pu_, po_, pa_ = Y["ek_P"][eu], Y["ek_P"][eo], Y["ek_P"][ea]
                         pa_[1] = pa_[1] + 0.2 * (pu_[1] - pa_[1])
-                        for q_ in (pu_, pa_):
+                        po_[1] = pu_[1] + 0.3 * (pa_[1] - pu_[1])
+                        for q_ in (pu_, po_, pa_):
                             q_[2] = Y["zc"] + (q_[2] - Y["zc"]) * 0.92
                     oynat += 1
                 if oynat == 0:
@@ -1245,7 +1396,9 @@ def isle(ad, kuru=False, kare=True):
                  acik_cene_yuzde=round(100 * Y["acik_cene"] / boy, 3), acik_dudak_yuzde=round(100 * Y["acik_dudak"] / boy, 3),
                  acik_oran=round(Y["acik_dudak"] / (2 * Y["agiz_yar"]), 3),
                  kapak_bilgi=[{k: v for k, v in kb.items() if k != "sira"} for kb in Y["kapak_bilgi"]],
-                 tasma_ayar=ayar, tasma_arac=None if tasma is None else list(tasma))
+                 tasma_ayar=ayar, tasma_arac=None if tasma is None else list(tasma),
+                 goz3=[[round(float(x), 5) for x in g] for g in Y["G"]], agiz3=[[round(float(x), 5) for x in a] for a in Y["A"]],
+                 kas3=[[round(float(x), 5) for x in k] for k in Y["K"]])
     if Y["tavan"]:
         print("YUZTOOL UYARI %s çene açısı 0,5 rad tavanında (hedef açıklığa ulaşılamadı)" % ad)
     if not kuru:
@@ -1276,7 +1429,7 @@ def main(argv):
             import traceback; traceback.print_exc()
             r = dict(ad=ad, yuz=False, neden="hata: %s" % e)
         kay = olc.get(ad, {})
-        for k in ("elle", "yuz_yok_elle", "kapak_yok_elle", "boyali", "dogrulandi"):
+        for k in ("elle", "yuz_yok_elle", "kapak_yok_elle", "boyali", "dogrulandi", "kapak_r", "konusma_carpan", "dudak_sinir"):
             if k in kay:
                 r[k] = kay[k]
         olc[ad] = r

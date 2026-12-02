@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """G31b DÜZELTME 7: tam açık çene açısı, YAZILMIŞ GLB'nin gerçek derisiyle (son ağırlıklar, oyundaki doğrusal deri) ölçülerek
 ayarlanır: çene ucu inişi (bütün köşelerin en büyük inişi, YUZTEST'in ölçtüğü) boyun %1,45'i (ölçüt %1,2–1,6), ama dudak
-açıklığı (alt dudak ortası − üst dudak ortası) 0,45 × dudak genişliğini geçmez (dar ağız; ölçüt alt sınırı %0,6).
+açıklığı (alt dudak ortası − üst dudak ortası) 0,6 × dudak genişliğini (G31c; G31b 0,45; olcu.json dudak_sinir) geçmez (dar ağız; ölçüt alt sınırı %0,6).
 Açı yalnız veride (olcu.json jaw_aci → g_deri_yuz_veri.gd cene); GLB değişmez. 0,5 rad tavanı raporlanır (sessiz kırpma yok).
 Kullanım: cene_ayar.py [ad...]"""
 import os, sys, json
@@ -49,7 +49,8 @@ if __name__ == "__main__":
         boy = float(m["P"][:, 1].max())
         gen = 2 * r["agiz_yar"]
         t1, tav1 = coz(lambda t: olc(m, r, t)[0], HEDEF * boy)
-        t2, tav2 = coz(lambda t: olc(m, r, t)[1], 0.45 * gen)
+        sinir = float(r.get("dudak_sinir") or 0.6)     # G31c: 0,45 → 0,6 (model başına geçersiz kılınabilir)
+        t2, tav2 = coz(lambda t: olc(m, r, t)[1], sinir * gen)
         t = min(t1, t2); dar = t2 < t1
         dar_alt = False
         if dar and olc(m, r, t)[0] < DAR_ALT * boy:
