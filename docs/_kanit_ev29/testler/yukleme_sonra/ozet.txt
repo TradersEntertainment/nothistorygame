@@ -1,0 +1,8 @@
+== 13 soguk LOADTIME scene=chapter13 load=213 inst=2 ready=62 frame1=12 total=291 
+== 13 ilik LOADTIME scene=chapter13 load=322 inst=3 ready=67 frame1=13 total=407 
+== 23 soguk LOADTIME scene=chapter23 load=153 inst=2 ready=35909 frame1=839 total=36905 EV29 v2 etkin=true bayrak=1 model=61 anahtar=299 eksik_anaht
+== 23 ilik LOADTIME scene=chapter23 load=121 inst=1 ready=33607 frame1=918 total=34649 EV29 v2 etkin=true bayrak=1 model=61 anahtar=299 eksik_anaht
+== 24 soguk LOADTIME scene=chapter24 load=189 inst=2 ready=38744 frame1=994 total=39930 EV29 v2 etkin=true bayrak=1 model=61 anahtar=299 eksik_anaht
+== 24 ilik LOADTIME scene=chapter24 load=166 inst=1 ready=35725 frame1=1274 total=37167 EV29 v2 etkin=true bayrak=1 model=61 anahtar=299 eksik_anaht
+== 31o soguk LOADTIME scene=chapter31o load=832 inst=10 ready=35439 frame1=515 total=36797 EV29 v2 etkin=true bayrak=1 model=61 anahtar=301 eksik_anaht
+== 31o ilik LOADTIME scene=chapter31o load=578 inst=9 ready=32575 frame1=656 total=33820 EV29 v2 etkin=true bayrak=1 model=61 anahtar=301 eksik_anaht

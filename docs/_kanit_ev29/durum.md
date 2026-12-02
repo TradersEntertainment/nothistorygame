@@ -1,4 +1,4 @@
-# G29 durum: SÜRÜYOR
+# G29 durum: BİTTİ
 
 Dal `wip/ev29` (taban `wip/ist2-birlesik` 17301c64 = f5bbf0f7 + görev yazısı). Araç: Godot 4.4.1 başsız (`--import`, `tests/parse_check.tscn`).
 
@@ -55,3 +55,11 @@ Varsayılan (d): çizim +78…+94 (bütçe +250), üçgen ×1,04…×1,64 (büt�
 - Sonda (`tests/_ev29/sonda.tscn` → `scripts/world/ist/ev29_sonda.json`, `sonda.md`): 60 (model, v, tip) örneğinin 16'sı geçti; geçmeyen eşlenmez (prosedürel). Kalibrasyon: prosedürel kiremit saçağı çarpışmanın +0,19…+0,27 üstünde → kiremit saçağı görünen prosedürel saçağa göre ±0,15.
 - Pilot (gerçek ev3, `EVMODEL=1`, Bölüm 24 dünyası, `kare/ev3/`): `modelli=340` ev; renk geçişi gündüz ΔRGB 0,018, gece 0,014 (TUTAR). Pilot kareleri sonda tablosunun ek kontrolünden önceki sürümüyle alındı (seçilen ev ev3_067 v=55 o sürümde geçiyordu; son tabloda sundurma yüzünden prosedürel).
 - Ayar değişkenleri `G29EV_*` (check_keys `EV…_…` dizgelerini metin anahtarı sayıyordu).
+
+## Faz D: TAMAM
+
+- ev3 üçüncü dalga birleşti (`wip/gmekan-paket` 684999db + 24a40d09: 61 model, ayrıca kol modelleri). Sonda: 140 örnek / 20 geçen / 4 model tam (`sonda.md`).
+- Testler (rapor §3): parse PASS; sözleşme altılısı birebir (13/8, 519/0/0/0, 7/7, ESYATEST PASS, 661, 1837); CITYCHECK 24/31o, STREET/WALK/FLIGHT/MAPCHECK PASS; ev bölümleri ×2 16/16 + 16/16; GMODEL=0 16/16; ZFIGHT 0 (ev bölümleri); tam paket 459 PASS, FAIL/TIMEOUT/VISAUDIT/YÜKLEME_KESİN 0 (rc=1'ler önceden var: 21o ZFIGHT, Bölüm 15 yük altı SCRIPT ERROR; ikisi de G26b koşularında aynı). ISTBOS şehir içi %0,9 (önceki durum).
+- Başarım ve yükleme: rapor §4 (bütçe tutuyor; yükleme ılık +%2…+%10).
+- Ayna eklendi (simetrik sınıflar), ardışık aynı model ev3'te 0.
+- Rapor: `docs/_kanit_ev29/rapor.md`. Varsayılan: v2 model katmanı kural gereği KAPALI (ev3 kapsaması eksik), eski dünya prosedürel.
