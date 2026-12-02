@@ -709,6 +709,9 @@ static func bake_detail(st: SurfaceTool, mi: MultiMeshInstance3D, cols: Array, s
 	var mesh := mi.multimesh.mesh
 	for s in mesh.get_surface_count():
 		var a := mesh.surface_get_arrays(s)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if a.size() <= Mesh.ARRAY_VERTEX or not (a[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 		var c: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray()

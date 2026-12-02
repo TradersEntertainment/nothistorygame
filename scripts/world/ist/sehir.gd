@@ -640,6 +640,9 @@ static func _yukari_normal(m: Mesh) -> Mesh:
 	var am := ArrayMesh.new()
 	for si in m.get_surface_count():
 		var arr := m.surface_get_arrays(si)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns = arr[Mesh.ARRAY_NORMAL]
 		if not (ns is PackedVector3Array) or (ns as PackedVector3Array).size() != vs.size():
@@ -4058,6 +4061,9 @@ func _ust_nokta(it: Dictionary, dy := 0.0) -> Vector3:
 			xf = layer.transform * xf
 			for si in mi.mesh.get_surface_count():
 				var arr := mi.mesh.surface_get_arrays(si)
+				# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue
 				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				for v in vs:
 					var w := xf * v

@@ -79,6 +79,9 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 			bx.append(sk_xf * skel.get_bone_global_pose(maxi(bi, 0)) * skin.get_bind_pose(b))
 		for si in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()

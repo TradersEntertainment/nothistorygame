@@ -228,6 +228,9 @@ func _floor_dokulu() -> void:
 		var st := SurfaceTool.new()
 		st.create_from(m.mesh, 0)
 		var arr := (m.mesh as ArrayMesh).surface_get_arrays(0)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var uv := PackedVector2Array()
 		var c: Vector3 = r[0]

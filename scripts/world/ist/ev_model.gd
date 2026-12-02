@@ -376,6 +376,9 @@ static func ags(anahtar: String, hat := HAT) -> Array:
 			var im := ImporterMesh.new()
 			for si in m.get_surface_count():
 				var arr := m.surface_get_arrays(si)
+				# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+				if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+					continue
 				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				for i in vs.size():
 					vs[i] = (vs[i] - a.position) * k + t.position
@@ -658,6 +661,9 @@ static func _aynala(kaynak: Array) -> Array:
 		var im := ImporterMesh.new()
 		for si in m.get_surface_count():
 			var arr := m.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			for i in vs.size():
 				vs[i] = Vector3(-vs[i].x, vs[i].y, vs[i].z)
@@ -760,6 +766,9 @@ static func model_renk(anahtar: String) -> Array:
 						_renk[anahtar] = []
 						return []
 			var arr := m.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var uv = arr[Mesh.ARRAY_TEX_UV]
 			var ix = arr[Mesh.ARRAY_INDEX]

@@ -533,6 +533,9 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				groups[key] = [nst, gmat if gmat else Dressing._material()]
 			var st: SurfaceTool = groups[key][0]
 			var arr := n.mesh.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var sv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var sn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var ia = arr[Mesh.ARRAY_INDEX]

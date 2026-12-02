@@ -890,6 +890,9 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0) -> Mesh:
 	var out := ArrayMesh.new()
 	for si in mi.mesh.get_surface_count():
 		var arr := mi.mesh.surface_get_arrays(si)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
@@ -1084,6 +1087,9 @@ static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 			bx.append(sk.get_bone_global_rest(maxi(bi, 0)) * skin.get_bind_pose(b))
 		for si in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(si)
+			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]

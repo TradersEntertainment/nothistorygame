@@ -220,6 +220,9 @@ func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
 		if mi.material_override == null and _skip_mat(mi.mesh.surface_get_material(s)):
 			continue
 		var arr := mi.mesh.surface_get_arrays(s)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		if idx.is_empty():

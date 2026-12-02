@@ -15,6 +15,9 @@ static func merged(parts: Array) -> ArrayMesh:
 		var xf: Transform3D = part[1]
 		var col: Color = part[2]
 		var arrays := mesh.surface_get_arrays(0)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arrays.size() <= Mesh.ARRAY_VERTEX or not (arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]

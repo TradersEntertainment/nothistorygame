@@ -552,6 +552,9 @@ static func _etek_mesh(src: ArrayMesh, rg: Rig) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in src.get_surface_count():
 		var arr := src.surface_get_arrays(si)
+		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			continue
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nr = arr[Mesh.ARRAY_NORMAL]
 		var has_n: bool = nr != null and (nr as PackedVector3Array).size() == v.size()
