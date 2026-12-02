@@ -1160,6 +1160,10 @@ func _animate_hands(delta: float, horiz: float) -> void:
 		var k := clampf(_flail_t * 3.0, 0.0, 1.0)
 		pos += Vector3(-0.04, 0.15 + sin(_hand_t * 19.0) * 0.03, 0.04) * k
 		rot += Vector3(35.0 + sin(_hand_t * 17.0) * 18.0, 0.0, sin(_hand_t * 13.0) * 20.0) * k
+	if hand_tuck:
+		# Boş el kadrajdan iner (top başında: eşya cepte, el boşta "bant tutar" pozunda havada açık kalıyordu)
+		pos += Vector3(0.06, -0.55, 0.12)
+		rot.x -= 35.0
 	if _both_r != Vector3.INF:
 		_hold_both_tick(delta)          # iki el nesnede (hold_both): sağ el de noktasında
 	elif hand and hand.visible and _hand_shown and not (_hand_tween and _hand_tween.is_running()):
@@ -1389,6 +1393,8 @@ func hold_model(model: Node3D) -> void:
 ## Bir el aynı anda iki şey tutmaz: kâğıt, form, mektup gösterilirken (show_prop, hold_model) eldeki eşya ve kumanda
 ## gizlenir, kâğıt gidince geri gelir (telefonla form aynı elde yan yana görünüyordu). İç içe çağrılar sayılır.
 var _stow_n := 0
+## Sağ el (eşya eli) kadrajın altına iner; hold_both etkinken el yine nesnede (iki el taşıma önceliklidir)
+var hand_tuck := false
 var _remote_vis_saved := false
 
 

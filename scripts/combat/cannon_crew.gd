@@ -187,6 +187,7 @@ func _stow_hands(on: bool) -> void:
 		return
 	_stowed = on
 	player.stow_hands(on)
+	player.hand_tuck = on        # boş el kadrajdan iner (gülle ve tokmakta hold_both eli yine nesneye götürür)
 
 
 func _exit_tree() -> void:
