@@ -16,15 +16,15 @@ extends RefCounted
 ## GMODEL=0 hepsini kapatır (eski prosedürel kit bozulmadan).
 
 const KATEGORI := "ev3"
-## Ayarlar (başarım ölçümü için ortamdan değiştirilebilir: EVMODEL_M, EVMODEL_HUCRE, EVMODEL_GOLGE, EVMODEL_HAT, EVMODEL_YAKIN)
-static var MODEL_M := float(OS.get_environment("EVMODEL_M")) if OS.get_environment("EVMODEL_M") != "" else 200.0       # model en çok bu uzaklıkta (KARARLARIM 3)
-static var HUCRE := float(OS.get_environment("EVMODEL_HUCRE")) if OS.get_environment("EVMODEL_HUCRE") != "" else 64.0  # model MultiMesh hücresi
-static var GOLGE := OS.get_environment("EVMODEL_GOLGE") != "0"
-static var HAT := OS.get_environment("EVMODEL_HAT") != "0"
-static var YAKIN := float(OS.get_environment("EVMODEL_YAKIN")) if OS.get_environment("EVMODEL_YAKIN") != "" else 70.0      # gölge + dış hat bandı (IstSehir.NEAR)
+## Ayarlar (başarım ölçümü için ortamdan değiştirilebilir: G29EV_M, G29EV_HUCRE, G29EV_GOLGE, G29EV_HAT, G29EV_YAKIN)
+static var MODEL_M := float(OS.get_environment("G29EV_M")) if OS.get_environment("G29EV_M") != "" else 200.0       # model en çok bu uzaklıkta (KARARLARIM 3)
+static var HUCRE := float(OS.get_environment("G29EV_HUCRE")) if OS.get_environment("G29EV_HUCRE") != "" else 64.0  # model MultiMesh hücresi
+static var GOLGE := OS.get_environment("G29EV_GOLGE") != "0"
+static var HAT := OS.get_environment("G29EV_HAT") != "0"
+static var YAKIN := float(OS.get_environment("G29EV_YAKIN")) if OS.get_environment("G29EV_YAKIN") != "" else 70.0      # gölge + dış hat bandı (IstSehir.NEAR)
 ## 200 m ötesi prosedürel katman: 2 = tek yüzeyli düz renk (uzak katmanın ağı; görünen renk orta katmanla aynı kural,
 ## hücre başına 1 çizim). 1 = dokulu orta ağ (64 m hücrede malzeme başına yüzey: ölçümde +250 çizimi aştı; docs/_kanit_ev29/basarim)
-static var ORTA_LOD := 1 if OS.get_environment("EVMODEL_ORTA_LOD") == "1" else 2
+static var ORTA_LOD := 1 if OS.get_environment("G29EV_ORTA_LOD") == "1" else 2
 const TON := 0.05               # örnek başına ton farkı (palet içinde ±%5)
 const TON_KADEME := 3           # 2–3 kademeli ton (DÜZELTME 4)
 const SAPMA := 0.08             # en yakın sınıf: eksen başına ±%8
@@ -38,10 +38,10 @@ static var etkin := false       # bu kuruluşta v2 model evleri açık mı (hazi
 static var eksik := {}          # "v|tip" → örnek sayısı (model iste)
 static var say := {}            # sayaçlar (rapor)
 static var _bayrak := ""
-## YALNIZ TEST (Faz A boru hattı sınaması, ev3 yokken): EVMODEL_VEKIL=1 her (v, tip)'ye adına göre bir ev2 modeli
+## YALNIZ TEST (Faz A boru hattı sınaması, ev3 yokken): G29EV_VEKIL=1 her (v, tip)'ye adına göre bir ev2 modeli
 ## verir ve onu prosedürel evin AABB'sine eksen başına gerer. Görsel sonuç DEĞİL (ev2 oranları tutmuyor; cephe yönü
 ## bilinmiyor); yalnız MultiMesh/görünürlük/ışık/başarım ölçümü için. Varsayılan kapalı.
-static var vekil := OS.get_environment("EVMODEL_VEKIL") == "1"
+static var vekil := OS.get_environment("G29EV_VEKIL") == "1"
 ## Hedef 2: sondadan (tests/_ev29/sonda.tscn → SONDA_TABLO) geçmeyen ya da sınanmamış (model, v, tip) eşlenmez
 ## (o örnek prosedürel kalır). Sonda aracı kendisi kapatır; EVMODEL=1 de süzer (yalnız eksik varken açar).
 static var sonda_suz := true

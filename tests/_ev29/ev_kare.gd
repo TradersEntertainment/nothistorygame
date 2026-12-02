@@ -5,7 +5,7 @@ extends Node3D
 ## Bakışlar (seçilen evin önünden, Ayasofya yolu varsayılan): sokak göz hizası 1,6 m, cephe 0,5 m, köşe başı,
 ## 70 m tepe, 300 m uzak, 200 m geçiş (lod sınırı).
 ## Satırlar: EV29KARE ad cizim= ucgen= vram_mb= · EV29SONDA … · EV29ARDISIK … · EV29KARE BITTI
-## Önce/sonra: aynı araç; önce EVMODEL=0 (ya da GMODEL=0), sonra varsayılan (ev3 gelince) ya da EVMODEL_VEKIL=1 (yalnız boru hattı).
+## Önce/sonra: aynı araç; önce EVMODEL=0 (ya da GMODEL=0), sonra varsayılan (ev3 gelince) ya da G29EV_VEKIL=1 (yalnız boru hattı).
 
 var out := "user://ev29_kare"
 var onek := ""
@@ -245,6 +245,35 @@ static func sonda_olc(v: int, tip: String, ad: String, yuz := PackedVector3Array
 	var cz := _orta(xs.map(func(x: float) -> float: return _cep(f, x, minf(1.2, gf * 0.4))))
 	r["cephe_fark"] = snappedf(cz - d.z * 0.5, 0.01) if not is_nan(cz) else null
 	r["cephe_ok"] = not is_nan(cz) and absf(cz - d.z * 0.5) <= 0.15
+	# Ekler (sundurma, tente, sandık, dış merdiven basamağı): çarpışma kutusunun üstünde modelin yüzeyi var mı (görünmez
+	# platform olmasın). Gövdenin önünde (z > D/2) ya da yanında (|x| > L/2) duran kutular; üst ortasından 0,6 m yukarıdan
+	# aşağı ışın. Düz üst ≤ 0,08, merdiven basamağı ±0,05 (KARARLARIM 2).
+	var ek_en := 0.0
+	var ek_n := 0
+	var ek_ok := true
+	for sh: Array in IstEvler.shapes(v, tip):
+		if not (sh[0] is BoxShape3D):
+			continue
+		var bx := sh[0] as BoxShape3D
+		var o: Vector3 = (sh[1] as Transform3D).origin
+		if o.z <= d.z * 0.5 + 0.05 and absf(o.x) <= d.x * 0.5 + 0.05:
+			continue
+		var top := o.y + bx.size.y * 0.5
+		if top < 0.2:
+			continue
+		var merd := absf(o.x) > d.x * 0.5 and bx.size.x <= 1.05
+		var tol := 0.05 if merd else 0.08
+		var t := IstEvModel._isin(f, Vector3(o.x, top + 0.6, o.z), Vector3(0, -1, 0))
+		var y := top + 0.6 - t if t < INF else -INF
+		var fark := y - top
+		ek_n += 1
+		ek_en = maxf(ek_en, absf(fark)) if y > -INF else 99.0
+		if y == -INF or absf(fark) > tol:
+			ek_ok = false
+	if ek_n > 0:
+		r["ek_n"] = ek_n
+		r["ek_fark"] = snappedf(ek_en, 0.01)
+		r["ek_ok"] = ek_ok
 	if d.y > gf + 0.1:
 		var yu := gf + (d.y - gf) * 0.5
 		var cu := _orta(xs.map(func(x: float) -> float: return _cep(f, x, yu)))

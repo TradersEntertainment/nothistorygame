@@ -14,7 +14,7 @@ Dal `wip/ev29` (taban `wip/ist2-birlesik` 17301c64 = f5bbf0f7 + görev yazısı)
 
 ## Faz A: TAMAM (boru hattı; görsel pilot ev3 gelince)
 
-ev3 olmadığından pilot GERÇEK modelle yapılamadı. Boru hattı, yalnız teste özel **vekil kip** (`EVMODEL_VEKIL=1`: her sınıfa adına göre bir ev2 modeli, prosedürel evin AABB'sine eksen başına gerili; sınıf başına tek model = ev3 ile aynı çizim yapısı) ile sınandı. Vekil kareler görsel sonuç DEĞİLDİR (ev2 oranı/cephe yönü tutmuyor).
+ev3 olmadığından pilot GERÇEK modelle yapılamadı. Boru hattı, yalnız teste özel **vekil kip** (`G29EV_VEKIL=1`: her sınıfa adına göre bir ev2 modeli, prosedürel evin AABB'sine eksen başına gerili; sınıf başına tek model = ev3 ile aynı çizim yapısı) ile sınandı. Vekil kareler görsel sonuç DEĞİLDİR (ev2 oranı/cephe yönü tutmuyor).
 
 Yer: Bölüm 24 dünyası (IstDunya), Ayasofya yolu; seçilen ev v=58 dükkân (sınıf `6.0|5.8|7.0|dukkan|0.7|kiremit|-`). Araç `tests/_ev29/ev_kare.tscn` (xvfb + opengl3, 1600×900), ayar koşucusu `tests/_ev29/ayar_kosu.sh`. Kareler `docs/_kanit_ev29/kare/{pilot,ayar,gece}/`, sayılar `docs/_kanit_ev29/basarim/*.txt`.
 
@@ -29,7 +29,7 @@ Başarım (çizim / üçgen / video MB; önce = aynı kod `EVMODEL=0`):
 | 200 m geçiş | 829 / 2,96 M / 782 | 1033 | 957 | 849 | 826 / 3,08 M / 900 |
 | 300 m uzak | 744 / 2,73 M / 778 | 966 | 926 | 782 | 787 / 2,95 M / 897 |
 
-Varsayılan (d): çizim +78…+94 (bütçe +250), üçgen ×1,04…×1,64 (bütçe ×3), video belleği +100…+120 MB (bütçe +300). Dokulu orta ağ (lod1) 64 m hücrede malzeme başına yüzey çizdiği için +200…+270'e çıkıyordu (a); 200 m ötesi bu yüzden tek yüzeyli lod2 ağı (görünen renk kuralı aynı) — `EVMODEL_ORTA_LOD=1` eski seçenek.
+Varsayılan (d): çizim +78…+94 (bütçe +250), üçgen ×1,04…×1,64 (bütçe ×3), video belleği +100…+120 MB (bütçe +300). Dokulu orta ağ (lod1) 64 m hücrede malzeme başına yüzey çizdiği için +200…+270'e çıkıyordu (a); 200 m ötesi bu yüzden tek yüzeyli lod2 ağı (görünen renk kuralı aynı) — `G29EV_ORTA_LOD=1` eski seçenek.
 
 - Gece (`kare/gece/`): pencere levhaları model evde modelin cephe yüzüne ışınla çekiliyor (`IstEvModel.isik_duzelt`); hayat_veri pencere/kandil/baca da modele (rr çekim sırası korunur). Önce 705–856 çizim, vekil 469–870.
 - Renk kuralı: model evlerin uzak (lod2) ve 200–430 m ağları modelin ölçülen ortalama çatı/duvar rengine boyanır (`IstEvModel.uzak_ag`; vekilde boyamadan önceki fark en çok 0,274 = %27).
@@ -48,3 +48,10 @@ Varsayılan (d): çizim +78…+94 (bütçe +250), üçgen ×1,04…×1,64 (büt�
 ## Faz C: TAMAM (eski dünya ve özel yerler prosedürel kalır)
 
 Ölçüm (`olcum.md`, ±%12 eksen başına, ya hep ya hiç): CityHouses 2/7, ByzCity 0/4, fallen_city 4/6, galata 3/10, petrion 1/2 ölçü tutar → hiçbir yer "hep" değil. Ayrıca petrion yanan evi ve 31o yanık evi oyun odalı setler (iç oda, pencere/delik ölçüleri oyuna bağlı): model konamaz. Karar: `CityHouses`/`CityPlan` (uzak şehir, Haliç, Galata görünüşü, Khalkedon), `ByzCity._house`, `galata.gd`, `fallen_city.gd`, `chapter31o` yanık ev, `petrion.gd`, `horn_world.gd` **prosedürel / bugünkü Kit evleri**; kod değişmedi. Gereken modeller rapor "model iste" listesinde.
+
+## ev3 dalgaları (Faz A/B'ye ek; gerçek modelle)
+
+- `wip/gmekan-paket` eaf4f88c birleştirildi: ev3 ilk iki dalga, 27 oturtulmuş model (hepsi sıra evi sınıfları; v 0–63; kit v'si oyunun v'siyle aynı, sınıf anahtarı `IstEvModel.sinif` ile tutuyor).
+- Sonda (`tests/_ev29/sonda.tscn` → `scripts/world/ist/ev29_sonda.json`, `sonda.md`): 60 (model, v, tip) örneğinin 16'sı geçti; geçmeyen eşlenmez (prosedürel). Kalibrasyon: prosedürel kiremit saçağı çarpışmanın +0,19…+0,27 üstünde → kiremit saçağı görünen prosedürel saçağa göre ±0,15.
+- Pilot (gerçek ev3, `EVMODEL=1`, Bölüm 24 dünyası, `kare/ev3/`): `modelli=340` ev; renk geçişi gündüz ΔRGB 0,018, gece 0,014 (TUTAR). Pilot kareleri sonda tablosunun ek kontrolünden önceki sürümüyle alındı (seçilen ev ev3_067 v=55 o sürümde geçiyordu; son tabloda sundurma yüzünden prosedürel).
+- Ayar değişkenleri `G29EV_*` (check_keys `EV…_…` dizgelerini metin anahtarı sayıyordu).
