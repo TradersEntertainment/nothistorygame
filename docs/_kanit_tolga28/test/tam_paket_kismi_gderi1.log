@@ -1,0 +1,63 @@
+PARSECHECK PASS scripts=388
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+AUTOTEST PASS variant=red outcome=1.3 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true
+AUTOTEST PASS chapter=2 variant=chainfail outcome=2.4 stumbles=0 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=6126 en_uzun_bosluk_ms=4426 kaynak=kare>kare ilk_kare_ms=4426 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free
+YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=3559 en_uzun_bosluk_ms=1955 kaynak=kare>kare ilk_kare_ms=1955 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant=lie outcome=3.4 sadakat=60 rel=0 baski=1 machine=free
+AUTOTEST PASS chapter=4 variant=caught branch=4a start=tent outcome=4a.3 catches=2 fez=true telsiz=3
+AUTOTEST PASS chapter=4 variant=fall branch=4b start=chain outcome=4b.3 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=5 variant=call machine=free outcome=5.3 telsiz=4 rel=1
+AUTOTEST PASS chapter=6 variant= branch=6a outcome=6a.1 paradox=10 mistakes=0 telsiz=4
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=13757 en_uzun_bosluk_ms=1242 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=541 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant=letter branch=6a outcome=6a.1 paradox=20 mistakes=0 telsiz=4
+PARSECHECK PASS scripts=388
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+YUKLEMEAUDIT_ADAY scene=chapter0 evre=acilis toplam_ms=8964 en_uzun_bosluk_ms=1126 kaynak=kare>kare ilk_kare_ms=1126 bosalt_ms=-1
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=12602 en_uzun_bosluk_ms=1009 kaynak=horn.city.arazi>horn.city.plan ilk_kare_ms=721 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3
+AUTOTEST PASS chapter=2 variant=red outcome=2.5 stumbles=0 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=3262 en_uzun_bosluk_ms=1710 kaynak=kare>kare ilk_kare_ms=1710 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant=tea outcome=3.5 sadakat=50 rel=1 baski=0 machine=free
+YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=3837 en_uzun_bosluk_ms=2186 kaynak=kare>kare ilk_kare_ms=2186 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant=radio outcome=3.3 sadakat=55 rel=0 baski=0 machine=free
+AUTOTEST PASS chapter=4 variant=market branch=4a start=market outcome=4a.1 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=4 variant=fez branch=4a start=tent outcome=4a.2 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=5 variant=confiscated machine=confiscated outcome=5.2 telsiz=4 rel=0
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=11568 en_uzun_bosluk_ms=1026 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=498 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant=b branch=6a outcome=6a.2 paradox=0 mistakes=0 telsiz=4
+PARSECHECK PASS scripts=388
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=13004 en_uzun_bosluk_ms=1053 kaynak=horn.water>horn.city.plan ilk_kare_ms=745 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant=perfect outcome=2.2 stumbles=0 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=10834 en_uzun_bosluk_ms=1200 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=696 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant=swimshore outcome=2.2 stumbles=0 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=3424 en_uzun_bosluk_ms=1810 kaynak=kare>kare ilk_kare_ms=1810 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant=confiscate outcome=3.1 sadakat=70 rel=-2 baski=0 machine=confiscated
+AUTOTEST PASS chapter=4 variant= branch=4a start=tent outcome=4a.1 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=4 variant=chain branch=4b start=chain outcome=4b.1 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=4 variant=wet branch=4a start=tent outcome=4a.2 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=5 variant=sealed machine=sealed outcome=5.1 telsiz=4 rel=0
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=10605 en_uzun_bosluk_ms=1018 kaynak=siegefield:_wall_extension()>horn.city.plan ilk_kare_ms=440 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant=c branch=6a outcome=6a.3 paradox=5 mistakes=0 telsiz=4
+PARSECHECK PASS scripts=388
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+AUTOTEST PASS variant=kick outcome=1.2 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=3 bed=true
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=12981 en_uzun_bosluk_ms=1609 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=692 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant=chain outcome=2.3 stumbles=0 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=10626 en_uzun_bosluk_ms=1137 kaynak=siegefield:_wall_extension()>horn.city.plan ilk_kare_ms=697 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant=swimchain outcome=2.3 stumbles=0 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=3448 en_uzun_bosluk_ms=1935 kaynak=kare>kare ilk_kare_ms=1935 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant=seal outcome=3.2 sadakat=60 rel=-1 baski=0 machine=sealed
+AUTOTEST PASS chapter=4 variant=item branch=4a start=tent outcome=4a.2 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=4 variant=nofez branch=4b start=chain outcome=4b.2 catches=0 fez=false telsiz=3
+AUTOTEST PASS chapter=5 variant= machine=free outcome=5.1 telsiz=4 rel=0
+AUTOTEST PASS chapter=5 variant=noradio machine=free outcome=5.4 telsiz=1 rel=0
+AUTOTEST PASS chapter=6 variant=y branch=6a outcome=6a.4 paradox=0 mistakes=0 telsiz=4

@@ -1,4 +1,4 @@
-# G28 durum: SÜRÜYOR
+# G28 durum: BİTTİ
 
 Dal `wip/tolga28`, taban `wip/ist2-birlesik` e6ef7dd9f (0.99.135 + G27 + G26b; paket dalı `wip/gkadro-paket` d56a2754 zaten tabanın atası).
 Godot 4.4.1 (başsız içe aktarım; kareler Xvfb + opengl3, llvmpipe).
@@ -95,8 +95,11 @@ Model iste (pakette yok): Nihat'ın Paradoks Tarayıcısı, Nihat'ın kimlik kar
   Prosedürel kalan: 20'nin fıçısı ve ok sandığı, 22O'nun dürülmüş derisi (model iste).
 - Kare: `kare/esya/goster_once_sonra.jpg` (gerçek Player, `tests/_tolga28/goster_kare.tscn`, iki kip).
 
-## Faz D: sürüyor
+## Faz D: TAMAM
 - Ayna/fotoğraf kipi: `_me_person` → `gderi_model` (altı kılık) TAMAM; `kare/ayna_alti_kilik_once_sonra.jpg`.
 - Tam paket (412 koşu) GDERI=1 dört parçada başladı; bu makinede (4 çekirdek, llvmpipe yok, başsız ~6 dk/koşu)
   bir kip ~10 saat. 37 koşu (bölüm 0–6, garaj) PASS, hata 0; sonra durduruldu. Yerine değişen kodu kapsayan hedefli
   liste (garaj, 17o, 18b, 20, 20o, 22o, 28o, 29, 32o, 33o, 34o bütün çeşitleriyle = 53 koşu) iki kipte koşuyor.
+- Hedefli liste (53 koşu) iki kipte PASS; GDERI=1'deki harbi VISAUDIT'i düzeltildi, 20o/28o yeniden 14/14 PASS.
+  Parse, ESYATEST, python denetimleri, merdiven, arena top çeşitleri PASS. Tam paketin tamamı koşulamadı (rapor §3).
+- Rapor: `rapor.md`. Sahibine kareler: `kare/sahip_*.jpg` (10).

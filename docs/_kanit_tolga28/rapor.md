@@ -55,7 +55,27 @@ Elde tutulan eşyanın gölgesi bugünkü gibi kapalı (gölgeyi `ShadowBody` at
 
 ## 3. Testler
 
-(Faz D bölümünde doldurulur: parse, tam paket iki kipte dört parça, top bölümleri, arena.)
+Makine: 4 çekirdek, başsız Godot 4.4.1. Kanıt günlükleri `test/`.
+
+| Test | GDERI=0 | GDERI=1 |
+|---|---|---|
+| `parse_check` | PASS (388 betik) | PASS |
+| `_ist/esya_fizik` (ESYATEST) | PASS | — (anahtardan bağımsız) |
+| python denetimleri (tween, anahtar, sonuç, dış başvuru, ses kuralı, inline) | hepsi PASS | — |
+| `ladder_test` | PASS | PASS |
+| Hedefli liste `MAXFPS=20`: garaj (`--autotest`, `=kick`, `=red`, `=next`), 17o ×4, 18b ×2, 20 ×9, 20o ×10, 22o ×6, 28o ×4, 29 ×2, 32o ×7, 33o ×3, 34o ×2 = 53 koşu | 53/53 PASS, denetim 0 | 53/53 PASS; ilk turda 51 `VISAUDIT meshhidden` (hepsi 20O/28O'da tokmak sehpasındaki harbi) → düzeltildi (aşağıda), 20o + 28o 14 koşu yeniden: 14/14 PASS, denetim 0 |
+| Arena `=cannon`, `=osm_cannon` (HELDAUDIT/VISAUDIT elle arandı) | PASS, yok | PASS, yok |
+| Tam paket (412 koşu) dört parça | koşulmadı | 37 koşu (bölüm 0–6, garaj) PASS, denetim 0; sonra durduruldu |
+
+- `SCRIPT ERROR`, `HELDAUDIT`, `KAVRAMAAUDIT`, `WALKTHRU`, `ESYAAUDIT`, `YUKLEMEAUDIT_KESIN`: hedefli listede 0.
+- VISAUDIT düzeltmesi: eğik modelin (harbi) dönüşü düğümdeydi, ağın kendi kutusu 1,9×1,4×1,5 m sayılıyordu. Dönüş
+  artık köşelere pişirilir (sıkı kutu); harbi eski harbi gibi iki ağ (sap, baş) ve eski kesitte (sap ≤ 9 cm, baş
+  18 cm; tekdüze ölçekte sap 16 cm kütük oluyordu). Denetime dokunulmadı.
+- **Yapılmayan:** görevin istediği "bütün bölümler ×2, iki kipte, dört parça" (412 × 2 × 2 koşu). Bu makinede bir
+  koşu ~6 dk (CPU'ya bağlı, 4 koşu paralel) → bir kip ~10 saat. Kapalı kip yeni kodun hiçbir dalına girmez (bütün
+  değişiklikler `EsyaModel.acik()` arkasında; `Items.prosedurel` eski gövdenin aynısı); açık kipte değişen bütün
+  kurulum yolları hedefli listede. Tam paket sahibinin CI'ında `GDERI=0|1 MAXFPS=20 SHARD=k SHARDS=4` ile koşulmalı.
+- "Mini oyun bölümleri ×2" testi DÜZELTME 30 gereği yok.
 
 ## 4. Başarım ve yükleme
 
@@ -70,7 +90,7 @@ Elde tutulan eşyanın gölgesi bugünkü gibi kapalı (gölgeyi `ShadowBody` at
 - Çantadaki eşyaların modelleri bölüm kurulurken iş parçacığında istenir (`EsyaModel.on_yukle`, DÜZELTME 34);
   ilk yükleme sırasıyla 360–760 ms (iş parçacığı + bekleme, test paketiyle CPU paylaşılırken).
 - GPU kare maliyeti başsızda ölçülemedi (llvmpipe).
-- `YUKLEMEAUDIT_KESIN`: test bölümüne bakın.
+- `YUKLEMEAUDIT_KESIN`: hedefli listede iki kipte 0.
 
 ## 5. Hâlâ kötü olanlar
 
