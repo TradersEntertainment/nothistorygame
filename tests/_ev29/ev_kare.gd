@@ -13,6 +13,7 @@ var gece := false
 var yer := Vector2(-150, 10)         # IstGeo.w2 doğu/kuzey (Ayasofya)
 var sonda := false
 var renk := false
+var evc := Vector2(INF, INF)          # --evc=x,z: bu dünya noktasına en yakın ev (önce/sonra aynı ev)
 var cam: Camera3D
 var root: Node3D
 
@@ -29,6 +30,9 @@ func _ready() -> void:
 			sonda = true
 		elif a == "--renk":
 			renk = true
+		elif a.begins_with("--evc="):
+			var q := a.substr(6).split(",")
+			evc = Vector2(float(q[0]), float(q[1]))
 		elif a.begins_with("--yer="):
 			var v := a.substr(6).split(",")
 			yer = Vector2(float(v[0]), float(v[1]))
@@ -62,7 +66,14 @@ func _ev_sec(w: Vector3) -> Dictionary:
 	for h: Dictionary in s.sokak.houses:
 		var c: Vector2 = h["c"]
 		var d := Vector2(w.x, w.z).distance_to(c)
-		if d < en and String(h["tip"]) in ["sira", "dukkan"] and IstEvler.dims(int(h["v"])).y > 5.0:
+		var uygun := String(h["tip"]) in ["sira", "dukkan"] and IstEvler.dims(int(h["v"])).y > 5.0
+		if evc.x < INF:
+			d = evc.distance_to(c)
+			uygun = true
+		if IstEvModel.etkin and evc.x == INF:
+			# model katmanı açıksa (ev3 / vekil) modelli, iki katlı ev
+			uygun = IstEvModel.ad_ev(int(h["v"]), String(h["tip"]), Vector3(c.x, 0, c.y)) != "" and IstEvler.dims(int(h["v"])).y > 5.0
+		if d < en and uygun:
 			en = d
 			sec = h
 	return sec
@@ -128,9 +139,10 @@ func _shot(name: String, at: Vector3, look: Vector3, fov := 62.0) -> void:
 	print("EV29KARE %s%s at=(%.0f,%.0f,%.0f) cizim=%d ucgen=%d vram_mb=%.0f bekleme=%d kur_ms_max=%.1f" % [onek, name, at.x, at.y, at.z, draws, tris, vram / 1048576.0, guard, s.stats["kur_ms_max"] if s else 0.0])
 
 
-## Renk kuralı (Hedef 5): aynı kameradan (evden 170 m, fov 8°) iki kare: (1) model bandı (2) aynı hücrede model gizli,
-## 200 m ötesinin prosedürel katmanı açık. Evin ekrandaki kutusunun iç %50'sinin ortalaması; ΔRGB = kanal başına en
-## büyük fark (0..1), eşik 0,06. Gece de aynı (--gece). Model katmanı yoksa (EVMODEL=0) ölçülmez.
+## Renk kuralı (Hedef 5): aynı kameradan (evden 170 m, fov 8°) üç kare: (0) model bandı, (1) aynı hücrelerde model gizli
+## ve 200 m ötesinin prosedürel katmanı açık, (2) ikisi de gizli (arka plan). Her temsilin kapsadığı pikseller arka
+## plandan farkla bulunur; ortalama renkler kıyaslanır. ΔRGB = kanal başına en büyük fark (0..1), eşik 0,06. Gece de
+## aynı (--gece). Model katmanı yoksa ölçülmez.
 func _renk_olc(h: Dictionary, ev: Vector3, dis: Vector2, dm: Vector3) -> void:
 	var orta := ev + Vector3(0, dm.y * 0.6, 0)
 	var at := orta + Vector3(dis.x * 170.0, 42.0, dis.y * 170.0)
@@ -140,44 +152,42 @@ func _renk_olc(h: Dictionary, ev: Vector3, dis: Vector2, dm: Vector3) -> void:
 	if kokler.is_empty():
 		print("EV29RENK model katmani yok (etkin=%s)" % IstEvModel.etkin)
 		return
-	var sonuc: Array = []
-	for kip in 2:
+	var imgs: Array = []
+	for kip in 3:
 		for k: Node in kokler:
 			for c in k.get_children():
 				if c is MultiMeshInstance3D:
 					(c as GeometryInstance3D).visible = kip == 0
 				elif c is MeshInstance3D:
+					(c as GeometryInstance3D).visible = kip != 2
 					(c as GeometryInstance3D).visibility_range_begin = IstEvModel.MODEL_M if kip == 0 else 0.0
-		await _shot("renk_%s" % ["model", "prosedurel"][kip], at, orta, 8.0)
-		var img := get_viewport().get_texture().get_image()
-		var r := Rect2()
-		var ilk := true
-		for ox in [-0.5, 0.5]:
-			for oy in [0.0, 1.0]:
-				for oz in [-0.5, 0.5]:
-					var q := ev + Basis(Vector3.UP, float(h["yaw"])) * Vector3(ox * dm.x, oy * (dm.y + IstEvler.RISE), oz * dm.z)
-					var sp := cam.unproject_position(q)
-					r = Rect2(sp, Vector2.ZERO) if ilk else r.expand(sp)
-					ilk = false
-		r = r.grow_individual(-r.size.x * 0.25, -r.size.y * 0.25, -r.size.x * 0.25, -r.size.y * 0.25)
-		var top := Vector3.ZERO
-		var n := 0
-		for x in range(maxi(0, int(r.position.x)), mini(img.get_width(), int(r.end.x))):
-			for y in range(maxi(0, int(r.position.y)), mini(img.get_height(), int(r.end.y))):
-				var c := img.get_pixel(x, y)
-				top += Vector3(c.r, c.g, c.b)
-				n += 1
-		sonuc.append(top / maxf(n, 1))
+		await _shot("renk_%s" % ["model", "prosedurel", "arka"][kip], at, orta, 8.0)
+		imgs.append(get_viewport().get_texture().get_image())
 	for k: Node in kokler:
 		for c in k.get_children():
-			if c is MultiMeshInstance3D:
-				(c as GeometryInstance3D).visible = true
-			elif c is MeshInstance3D:
+			(c as GeometryInstance3D).visible = true
+			if c is MeshInstance3D:
 				(c as GeometryInstance3D).visibility_range_begin = IstEvModel.MODEL_M
-	var a: Vector3 = sonuc[0]
-	var b: Vector3 = sonuc[1]
-	var f := maxf(absf(a.x - b.x), maxf(absf(a.y - b.y), absf(a.z - b.z)))
-	print("EV29RENK gece=%s model=(%.3f,%.3f,%.3f) prosedurel=(%.3f,%.3f,%.3f) fark=%.3f esik=0.06 %s" % [gece, a.x, a.y, a.z, b.x, b.y, b.z, f, "TUTAR" if f <= 0.06 else "TUTMAZ"])
+	var bg: Image = imgs[2]
+	var ort: Array = []
+	var say_: Array = []
+	for kip in 2:
+		var im: Image = imgs[kip]
+		var top := Vector3.ZERO
+		var n := 0
+		for x in range(0, im.get_width(), 2):
+			for y in range(0, im.get_height(), 2):
+				var c := im.get_pixel(x, y)
+				var b := bg.get_pixel(x, y)
+				if maxf(absf(c.r - b.r), maxf(absf(c.g - b.g), absf(c.b - b.b))) > 0.03:
+					top += Vector3(c.r, c.g, c.b)
+					n += 1
+		ort.append(top / maxf(n, 1))
+		say_.append(n)
+	var a: Vector3 = ort[0]
+	var b2: Vector3 = ort[1]
+	var f := maxf(absf(a.x - b2.x), maxf(absf(a.y - b2.y), absf(a.z - b2.z)))
+	print("EV29RENK gece=%s model=(%.3f,%.3f,%.3f) px=%d prosedurel=(%.3f,%.3f,%.3f) px=%d fark=%.3f esik=0.06 %s" % [gece, a.x, a.y, a.z, say_[0], b2.x, b2.y, b2.z, say_[1], f, "TUTAR" if f <= 0.06 else "TUTMAZ"])
 
 
 ## Sonda (Hedef 2): evin çarpışma üstleri (IstEvler.shapes) ile modelin görünen yüzeyi arasındaki fark
@@ -191,35 +201,77 @@ func _sonda(h: Dictionary) -> void:
 	print("EV29SONDA ", JSON.stringify(sonda_olc(v, tip, ad)))
 
 
-## Bir (v, tip) için çarpışma ↔ model farkları: dam/teras üstü (aşağı ışın: model üstü − şekil üstü), cephe (+z ışını),
-## kiremitte saçak ve sırt (KARARLARIM 2: düz ≤ 8 cm, saçak ±15, sırt ±30, cephe ≤ 15)
-static func sonda_olc(v: int, tip: String, ad: String) -> Dictionary:
+## Bir (v, tip) için çarpışma ↔ görünen yüzey farkları (KARARLARIM 2: düz üst ≤ 8 cm, kiremit saçak ±15, sırt ±30,
+## cephe ≤ 15). yuz: üçgenler (ev yereli); boşsa modelin (IstEvModel). Cephe ve çıkma: kapıdan kaçınan dört x'te ortanca.
+static func sonda_olc(v: int, tip: String, ad: String, yuz := PackedVector3Array(), yuz_ref := PackedVector3Array()) -> Dictionary:
+	var f := yuz if not yuz.is_empty() else IstEvModel._yuzler(ad)
 	var d := IstEvler.dims(v)
 	var p := IstEvler.plan(d.x, d.z, d.y, IstEvler._tohum(v, tip), tip)
 	var cati := String(p["cati"])
 	var over: float = p["over"]
+	var gf: float = p["gf"]
 	var r := {"v": v, "tip": tip, "ad": ad, "cati": cati}
-	var ust := IstEvModel.ust_y(ad, 0.0, 0.0)
 	if cati in ["duz", "teras", "mazgal"]:
 		var sek := d.y + (0.18 if cati != "mazgal" else 0.2)
-		r["dam_fark"] = snappedf(ust - sek, 0.01) if not is_nan(ust) else null
-		r["dam_ok"] = not is_nan(ust) and absf(ust - sek) <= 0.08
+		var us: Array = []
+		for q: Vector2 in [Vector2(0, 0), Vector2(-0.2 * d.x, -0.2 * d.z), Vector2(0.2 * d.x, 0.1 * d.z)]:
+			var u := _ust(f, q.x, q.y)
+			if not is_nan(u):
+				us.append(u)
+		var um := _orta(us)
+		r["dam_fark"] = snappedf(um - sek, 0.01) if not is_nan(um) else null
+		r["dam_ok"] = not is_nan(um) and absf(um - sek) <= 0.08
 	else:
-		var zm := (-d.z * 0.5 + d.z * 0.5 + over) * 0.5
-		var sirt := IstEvModel.ust_y(ad, 0.0, zm)
-		r["sirt_fark"] = snappedf(sirt - (d.y + IstEvler.RISE - 0.1), 0.01) if not is_nan(sirt) else null
-		r["sirt_ok"] = not is_nan(sirt) and absf(sirt - (d.y + IstEvler.RISE - 0.1)) <= 0.30
-		var sac := IstEvModel.ust_y(ad, 0.0, d.z * 0.5 + over - 0.05)
+		var z0 := -d.z * 0.5
+		var z1 := d.z * 0.5 + over
+		var en := -INF
+		for k in 21:
+			en = maxf(en, _ust(f, 0.0, lerpf(z0, z1, k / 20.0)) if not is_nan(_ust(f, 0.0, lerpf(z0, z1, k / 20.0))) else -INF)
+		var sirt := d.y + IstEvler.RISE - 0.1
+		r["sirt_fark"] = snappedf(en - sirt, 0.01) if en > -INF else null
+		r["sirt_ok"] = en > -INF and absf(en - sirt) <= 0.30
+		var sac := _orta([_ust(f, -0.25 * d.x, z1 - 0.05), _ust(f, 0.25 * d.x, z1 - 0.05)])
 		r["sacak_fark"] = snappedf(sac - d.y, 0.01) if not is_nan(sac) else null
-		r["sacak_ok"] = not is_nan(sac) and absf(sac - d.y) <= 0.15
-	var cz := IstEvModel.cephe_z(ad, 0.0, 1.2)
+		# Kiremit saçak çizgisi (KARARLARIM 2, ±15 cm) prosedürel evin GÖRÜNEN saçağına göre: prosedürel kiremit de
+		# çarpışma prizmasının (H) 19–27 cm üstünde (kalınlık; tests/_ev29/sonda kalibrasyonu). Ham fark da yazılır.
+		var ref := d.y
+		if not yuz_ref.is_empty():
+			var ps := _orta([_ust(yuz_ref, -0.25 * d.x, z1 - 0.05), _ust(yuz_ref, 0.25 * d.x, z1 - 0.05)])
+			if not is_nan(ps):
+				ref = ps
+		r["sacak_gorunen_fark"] = snappedf(sac - ref, 0.01) if not is_nan(sac) else null
+		r["sacak_ok"] = not is_nan(sac) and absf(sac - ref) <= 0.15
+	var xs := [-0.4 * d.x, -0.3 * d.x, 0.3 * d.x, 0.4 * d.x]
+	var cz := _orta(xs.map(func(x: float) -> float: return _cep(f, x, minf(1.2, gf * 0.4))))
 	r["cephe_fark"] = snappedf(cz - d.z * 0.5, 0.01) if not is_nan(cz) else null
 	r["cephe_ok"] = not is_nan(cz) and absf(cz - d.z * 0.5) <= 0.15
-	if d.y > 3.2 and over > 0.0:
-		var cu := IstEvModel.cephe_z(ad, 0.0, d.y - 0.6)
-		r["cumba_fark"] = snappedf(cu - (d.z * 0.5 + over), 0.01) if not is_nan(cu) else null
-		r["cumba_ok"] = not is_nan(cu) and absf(cu - (d.z * 0.5 + over)) <= 0.15
+	if d.y > gf + 0.1:
+		var yu := gf + (d.y - gf) * 0.5
+		var cu := _orta(xs.map(func(x: float) -> float: return _cep(f, x, yu)))
+		r["ust_kat_fark"] = snappedf(cu - (d.z * 0.5 + over), 0.01) if not is_nan(cu) else null
+		r["ust_kat_ok"] = not is_nan(cu) and absf(cu - (d.z * 0.5 + over)) <= 0.15
 	return r
+
+
+static func _ust(f: PackedVector3Array, x: float, z: float) -> float:
+	var t := IstEvModel._isin(f, Vector3(x, 80.0, z), Vector3(0, -1, 0))
+	return 80.0 - t if t < INF else NAN
+
+
+static func _cep(f: PackedVector3Array, x: float, y: float) -> float:
+	var t := IstEvModel._isin(f, Vector3(x, y, 60.0), Vector3(0, 0, -1))
+	return 60.0 - t if t < INF else NAN
+
+
+static func _orta(a: Array) -> float:
+	var b: Array = []
+	for x in a:
+		if not is_nan(float(x)):
+			b.append(float(x))
+	if b.is_empty():
+		return NAN
+	b.sort()
+	return b[b.size() / 2]
 
 
 ## Hedef 4: aynı sokak sırasında ardışık iki evin modeli aynı mı (sokak.houses "sira" alanı)

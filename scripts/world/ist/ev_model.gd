@@ -42,6 +42,12 @@ static var _bayrak := ""
 ## verir ve onu prosedürel evin AABB'sine eksen başına gerer. Görsel sonuç DEĞİL (ev2 oranları tutmuyor; cephe yönü
 ## bilinmiyor); yalnız MultiMesh/görünürlük/ışık/başarım ölçümü için. Varsayılan kapalı.
 static var vekil := OS.get_environment("EVMODEL_VEKIL") == "1"
+## Hedef 2: sondadan (tests/_ev29/sonda.tscn → SONDA_TABLO) geçmeyen ya da sınanmamış (model, v, tip) eşlenmez
+## (o örnek prosedürel kalır). Sonda aracı kendisi kapatır; EVMODEL=1 de süzer (yalnız eksik varken açar).
+static var sonda_suz := true
+const SONDA_TABLO := "res://scripts/world/ist/ev29_sonda.json"
+static var _sonda := {}
+static var _sonda_ok := false
 
 
 ## EVMODEL ortam/komut bayrağı: "0" kapalı, "1" zorla açık (eksik sınıf varken de), "" kural (tam kapsama)
@@ -138,8 +144,25 @@ static func adaylar(v: int, tip: String) -> Array:
 				if tut and fark < en:
 					en = fark
 					out = _sinif_ad[s2]
+	if sonda_suz and not vekil:
+		var gecen: Array = []
+		for ad: String in out:
+			if sonda_gecti(ad, v, tip):
+				gecen.append(ad)
+		out = gecen
 	_cozum[key] = out
 	return out
+
+
+static func sonda_gecti(ad: String, v: int, tip: String) -> bool:
+	if not _sonda_ok:
+		_sonda_ok = true
+		var f := FileAccess.open(SONDA_TABLO, FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary and (d as Dictionary).get("sonuc") is Dictionary:
+				_sonda = d["sonuc"]
+	return bool(_sonda.get("%s|%d|%s" % [ad, v, tip], false))
 
 
 ## Kendi prosedürel evleri aynı karede kalan bağlama bölgeleri (IstBaglama.aktif_bolge → kurucu)
@@ -752,4 +775,4 @@ static func uzak_ag(v: int, tip: String, lod: int) -> Mesh:
 
 ## Disk önbelleği imzasına girecek parçalar (DÜZELTME 3): eşleme dosyası, katalog ve bayraklar
 static func imza_parcalari() -> Array:
-	return ["res://scripts/world/ist/ev_model.gd", GModel.KATALOG, "gm=%s|ev=%s" % [GModel.acik(), bayrak()]]
+	return ["res://scripts/world/ist/ev_model.gd", GModel.KATALOG, SONDA_TABLO, "gm=%s|ev=%s" % [GModel.acik(), bayrak()]]
