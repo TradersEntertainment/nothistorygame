@@ -404,7 +404,8 @@ const MODEL := {
 	"bow": {"glb": "res://assets/models/g/silah/silah_yay.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(0, -1, 0), "merkez": true, "boy": 0.95},
 	"axe": {"glb": "res://assets/models/g/esya/esya_balta.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.16, "boy": 0.95},
 	"torch": {"glb": "res://assets/models/g/esya/esya_mesale.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.15, "boy": 1.02},
-	"shield_osm": {"glb": "res://assets/models/g/silah/silah_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.52},
+	# 0.99.137: Osmanlı kalkanı yeni model (kırmızı-altın ipek sarmallı hasır, çelik göbek; eski hasır modelde delikler vardı)
+	"shield_osm": {"glb": "res://assets/models/g/silah/silah_kalkan_osm2.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.56},
 	"shield_biz": {"glb": "res://assets/models/g/silah/silah_bizans_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.62},
 }
 static var _kal: Dictionary = {}
