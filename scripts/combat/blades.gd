@@ -79,3 +79,100 @@ static func shotgun(parent: Node3D) -> Node3D:
 		Props.cyl(s, 0.013, 0.6, Vector3(sx, 0.87, 0.06), metal, Vector3.ZERO, 6)            # iki namlu
 	Props.box(s, Vector3(0.04, 0.22, 0.03), Vector3(0, 0.68, 0.035), wood)                     # ön kundak
 	return s
+
+
+## Mızrak (sahibi: "mızrak sapları eski, kara çizgili"): konik ahşap sap, demir yüksük, elmas kesitli yaprak uç, dip
+## sivrisi. Dış çizgi yok, ahşap damarlı, demir metal (yeni modellerle tek görsel dil). Ağlar ve malzemeler bir kez kurulur,
+## bütün askerler paylaşır. Sap +Y boyunca `alt` y'den başlar, `boy` uzunluğunda; alt yarıçap `r` (Kavrama "spear"
+## tutuş yarıçapı aynı kalır: parmaklar sapa oturur), uca doğru %25 incelir. Uç sapın üstünde.
+static var _mz: Dictionary = {}
+
+
+static func mizrak(parent: Node3D, alt: float, boy: float, r: float) -> void:
+	var anahtar := "%.3f|%.3f" % [boy, r]
+	if not _mz.has(anahtar):
+		_mz[anahtar] = _mizrak_ag(boy, r)
+	var ag: Array = _mz[anahtar]
+	for i in ag.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = ag[i][0]
+		mi.position = Vector3(0, alt + float(ag[i][1]), 0)
+		parent.add_child(mi)
+
+
+static func _mizrak_mat(metal: bool) -> StandardMaterial3D:
+	var k := "metal" if metal else "ahsap"
+	if _mz.has(k):
+		return _mz[k]
+	var m := StandardMaterial3D.new()
+	if metal:
+		# Dövme demir: ortam yansıması az olan sahnelerde tam metal kapkara okunuyordu; yarı metal, açık çelik grisi
+		m.albedo_color = Color("aeb3ba")
+		m.metallic = 0.55
+		m.roughness = 0.42
+	else:
+		# Dişbudak sap: sıcak açık kahve, boyuna damar (gürültü dokusu boyuna uzatılmış; çarpanla koyulaşır)
+		m.albedo_color = Color("b48a5a")
+		m.albedo_texture = Props._noise("wood")
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3(1.2, 0.18, 1.2)
+		m.roughness = 0.7
+	_mz[k] = m
+	return m
+
+
+## [[ağ, y], ...]: sap (orta y), yüksük, uç (taban y), dip sivrisi
+static func _mizrak_ag(boy: float, r: float) -> Array:
+	var ahsap := _mizrak_mat(false)
+	var demir := _mizrak_mat(true)
+	var sap := CylinderMesh.new()
+	sap.top_radius = r * 0.75
+	sap.bottom_radius = r
+	sap.height = boy
+	sap.radial_segments = 10
+	sap.rings = 1
+	sap.material = ahsap
+	var yuksuk := CylinderMesh.new()
+	yuksuk.top_radius = r * 0.95
+	yuksuk.bottom_radius = r * 1.2
+	yuksuk.height = 0.12
+	yuksuk.radial_segments = 10
+	yuksuk.rings = 1
+	yuksuk.material = demir
+	var dip := CylinderMesh.new()
+	dip.top_radius = r * 1.05
+	dip.bottom_radius = 0.003
+	dip.height = 0.09
+	dip.radial_segments = 8
+	dip.rings = 1
+	dip.material = demir
+	# Yaprak uç: taban (0), en geniş yer (h1, ±w), sivri uç (H); kesit elmas (ortada sırt ±t, kenarlar keskin)
+	var H := 0.32
+	var h1 := 0.09
+	var w := 0.042
+	var t := 0.011
+	var B := Vector3(0, 0, 0)
+	var T := Vector3(0, H, 0)
+	var L := Vector3(-w, h1, 0)
+	var R := Vector3(w, h1, 0)
+	var F := Vector3(0, h1, t)
+	var K := Vector3(0, h1, -t)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var orta := Vector3(0, h1, 0)
+	for tri: Array in [[B, F, L], [B, R, F], [B, K, R], [B, L, K], [T, L, F], [T, F, R], [T, R, K], [T, K, L]]:
+		# Yüz normali dışa (ucun ekseninden uzağa): sarım yönünden bağımsız
+		var a: Vector3 = tri[0]
+		var b: Vector3 = tri[1]
+		var c: Vector3 = tri[2]
+		var n := (b - a).cross(c - a).normalized()
+		if n.dot((a + b + c) / 3.0 - orta) < 0.0:
+			n = -n
+		for v: Vector3 in tri:
+			st.set_normal(n)
+			st.add_vertex(v)
+	var uc := st.commit()
+	var demir2 := demir.duplicate() as StandardMaterial3D
+	demir2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	uc.surface_set_material(0, demir2)
+	return [[sap, boy * 0.5], [yuksuk, boy - 0.02], [uc, boy + 0.03], [dip, -0.04]]

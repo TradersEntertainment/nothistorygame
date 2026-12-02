@@ -357,8 +357,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			_elbow_r.add_child(sp)
 			sp.position = Vector3(0, -0.28, 0.06)
 			sp.rotation_degrees = Vector3(0, 0, -7)      # üst uç dışa yatık (başlığa girmez)
-			Props.cyl(sp, 0.025, 2.7, Vector3(0, 0.95, 0), Color("6a4a2c"), Vector3.ZERO, 5)
-			Props.cyl(sp, 0.05, 0.28, Vector3(0, 2.4, 0), Color("c8ccd4"), Vector3.ZERO, 5, 0.0)
+			Blades.mizrak(sp, -0.4, 2.7, 0.025)        # sap −0,40..2,30 (eskisiyle aynı), demir uç üstte
 		"sword":
 			var sw := Node3D.new()
 			sw.set_meta("esya_tur", "sword")
