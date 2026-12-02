@@ -1905,6 +1905,870 @@
   "istem": "Tower of Eugenius, Constantinople, massive round Byzantine sea-wall tower with a huge iron chain attached for closing the Golden Horn, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "ev1_dar_moloz": {
+  "dosya": "res://assets/models/g/ev2/ev1_dar_moloz.glb",
+  "kategori": "ev2",
+  "ucgen": 3233,
+  "kutu_min": [
+   -0.3974609375,
+   -0.4990234375,
+   -0.3271484375
+  ],
+  "kutu_max": [
+   0.3974609375,
+   0.4990234375,
+   0.3271484375
+  ],
+  "bayt": 386712,
+  "istem": "Single-storey narrow house, facade 4 m wide and 8 m deep, rough rubble-stone walls, one small window with a plank shutter, low tiled gable roof, arched wooden door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.3,
+   "uzun": 8,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_genis_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev1_genis_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 3735,
+  "kutu_min": [
+   -0.3857421875,
+   -0.3740234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.3740234375,
+   0.4990234375
+  ],
+  "bayt": 367788,
+  "istem": "Single-storey wide house, facade 8 m wide and 10 m deep, banded limestone and faded brick walls, stone chimney, three arched shuttered windows, low tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 10,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_kerpic_dam": {
+  "dosya": "res://assets/models/g/ev2/ev1_kerpic_dam.glb",
+  "kategori": "ev2",
+  "ucgen": 2682,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3876953125,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3876953125,
+   0.4267578125
+  ],
+  "bayt": 312776,
+  "istem": "Single-storey poor house, footprint 5 m wide and 6 m deep, plastered mud-brick walls with cracks, FLAT earthen roof with a low parapet, one small window, plank door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.6,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "dam"
+ },
+ "ev1_orta_badana": {
+  "dosya": "res://assets/models/g/ev2/ev1_orta_badana.glb",
+  "kategori": "ev2",
+  "ucgen": 2948,
+  "kutu_min": [
+   -0.4169921875,
+   -0.3173828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4169921875,
+   0.3173828125,
+   0.4990234375
+  ],
+  "bayt": 350264,
+  "istem": "Single-storey house, facade 6 m wide and 9 m deep, dirty lime-washed walls, a small wooden porch roof (2.2 m high) on two posts over the door, two shuttered windows, low tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.3,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_orta_dam": {
+  "dosya": "res://assets/models/g/ev2/ev1_orta_dam.glb",
+  "kategori": "ev2",
+  "ucgen": 3276,
+  "kutu_min": [
+   -0.3876953125,
+   -0.3505859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3876953125,
+   0.3505859375,
+   0.4990234375
+  ],
+  "bayt": 286712,
+  "istem": "Single-storey house, footprint 7 m wide and 7 m deep, lime-washed stone walls, FLAT roof with a 1 m stone parapet, wooden ladder against the side wall, two small shuttered windows.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.0,
+   "uzun": 7,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "dam"
+ },
+ "ev2_dar_badana": {
+  "dosya": "res://assets/models/g/ev2/ev2_dar_badana.glb",
+  "kategori": "ev2",
+  "ucgen": 4331,
+  "kutu_min": [
+   -0.4423828125,
+   -0.4990234375,
+   -0.2958984375
+  ],
+  "kutu_max": [
+   0.4423828125,
+   0.4990234375,
+   0.2958984375
+  ],
+  "bayt": 396868,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Narrow two-storey row house, facade 4.5 m wide and 9 m deep, walls of dirty lime-washed rubble, small arched shuttered windows, a little wall lamp beside the arched wooden door, tiled gable roof with a short chimney.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 4.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_dar_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev2_dar_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 4558,
+  "kutu_min": [
+   -0.3798828125,
+   -0.4990234375,
+   -0.2724609375
+  ],
+  "kutu_max": [
+   0.3798828125,
+   0.4990234375,
+   0.2724609375
+  ],
+  "bayt": 462716,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Narrow two-storey row house, facade only 4 m wide and 8 m deep: ground floor of alternating limestone courses and thin faded brick bands, timber-framed upper floor with plaster infill, brick dentil cornice, tiled gable roof, two small arched windows with wooden shutters.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 8,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_genis_balkon": {
+  "dosya": "res://assets/models/g/ev2/ev2_genis_balkon.glb",
+  "kategori": "ev2",
+  "ucgen": 5019,
+  "kutu_min": [
+   -0.3896484375,
+   -0.4345703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3896484375,
+   0.4267578125,
+   0.4990234375
+  ],
+  "bayt": 418484,
+  "istem": "Wide two-storey house, facade 7 m wide and 10 m deep, pale plaster walls, a long wooden balcony on beams across the upper floor with a simple wooden railing, tiled gable roof, arched wooden door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 10,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_genis_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev2_genis_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 4732,
+  "kutu_min": [
+   -0.4033203125,
+   -0.4599609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4033203125,
+   0.4599609375,
+   0.4990234375
+  ],
+  "bayt": 448812,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Wide two-storey house, facade 8 m wide and 11 m deep, banded limestone and faded brick walls, arched ground-floor doorway with a wooden double door, four arched shuttered windows upstairs, brick dentil cornice, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 11,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kisa": {
+  "dosya": "res://assets/models/g/ev2/ev2_kisa.glb",
+  "kategori": "ev2",
+  "ucgen": 3076,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4951171875,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4951171875,
+   0.3896484375
+  ],
+  "bayt": 365240,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Compact two-storey house, footprint 5 m wide and 6 m deep, stone ground floor, plastered timber upper floor, one shuttered window per floor, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kisa_ahsap": {
+  "dosya": "res://assets/models/g/ev2/ev2_kisa_ahsap.glb",
+  "kategori": "ev2",
+  "ucgen": 3236,
+  "kutu_min": [
+   -0.4365234375,
+   -0.4990234375,
+   -0.3955078125
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.3955078125
+  ],
+  "bayt": 385264,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Compact two-storey house, footprint 6 m wide and 7 m deep, dark weathered timber upper floor with vertical planks, stone ground floor, tiled lean-to style gable roof, small wooden shutters.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 7,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kose": {
+  "dosya": "res://assets/models/g/ev2/ev2_kose.glb",
+  "kategori": "ev2",
+  "ucgen": 4681,
+  "kutu_min": [
+   -0.4248046875,
+   -0.4990234375,
+   -0.4521484375
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.4521484375
+  ],
+  "bayt": 441660,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey corner house, footprint 7 m wide and 8 m deep, with overhangs on two sides, banded limestone and brick ground floor, plastered upper floor, tiled hip roof, a small niche with a lamp at the corner.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.4,
+   "uzun": 8,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "kose"
+ },
+ "ev2_orta_ahsap": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_ahsap.glb",
+  "kategori": "ev2",
+  "ucgen": 3587,
+  "kutu_min": [
+   -0.4404296875,
+   -0.4990234375,
+   -0.4599609375
+  ],
+  "kutu_max": [
+   0.4404296875,
+   0.4990234375,
+   0.4599609375
+  ],
+  "bayt": 415060,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 10 m deep, stone ground floor and a dark timber-framed upper floor with lath-and-plaster infill and a row of small shuttered windows, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 10,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_orta_moloz": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_moloz.glb",
+  "kategori": "ev2",
+  "ucgen": 3966,
+  "kutu_min": [
+   -0.4560546875,
+   -0.4990234375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.4560546875,
+   0.4990234375,
+   0.4326171875
+  ],
+  "bayt": 413252,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 9 m deep, unplastered rough rubble-stone walls with a few brick patches, small deep windows with plank shutters, tiled gable roof, a wooden bench beside the door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_orta_siva": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_siva.glb",
+  "kategori": "ev2",
+  "ucgen": 4395,
+  "kutu_min": [
+   -0.4912109375,
+   -0.4990234375,
+   -0.4345703125
+  ],
+  "kutu_max": [
+   0.4912109375,
+   0.4990234375,
+   0.4345703125
+  ],
+  "bayt": 322352,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 9 m deep, pale dusty plaster partly fallen off showing stone underneath, three arched windows upstairs with wooden shutters, tiled gable roof, reused marble block (spolia) as the door lintel.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_teras": {
+  "dosya": "res://assets/models/g/ev2/ev2_teras.glb",
+  "kategori": "ev2",
+  "ucgen": 3795,
+  "kutu_min": [
+   -0.4521484375,
+   -0.4970703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4521484375,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 411580,
+  "istem": "Two-storey house with a FLAT roof terrace instead of a pitched roof, facade 6 m wide and 9 m deep, lime-washed stone walls, a 1 m high stone parapet around the roof terrace, an external stone staircase along the side wall up to the upper floor, small shuttered windows.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6.7,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dam"
+ },
+ "ev2k_ambar_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_ambar_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 2926,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3251953125,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3251953125,
+   0.4208984375
+  ],
+  "bayt": 334832,
+  "istem": "Single-storey storehouse, footprint 8 m wide and 10 m deep, thick stone walls with tiny high windows, big double wooden door with iron straps, a wooden loading platform, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.8,
+   "uzun": 10,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_demirci_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_demirci_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 3676,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3974609375,
+   -0.3935546875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3974609375,
+   0.3935546875
+  ],
+  "bayt": 406564,
+  "istem": "Single-storey blacksmith workshop, footprint 6 m wide and 8 m deep, rubble stone walls, a wide open front under a timber lintel, stone forge chimney, anvil on a stump outside, tiled lean-to roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_dukkan_ev_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_dukkan_ev_1.glb",
+  "kategori": "ev2",
+  "ucgen": 5039,
+  "kutu_min": [
+   -0.3974609375,
+   -0.4990234375,
+   -0.4248046875
+  ],
+  "kutu_max": [
+   0.3974609375,
+   0.4990234375,
+   0.4248046875
+  ],
+  "bayt": 449484,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house with a shop on the ground floor, facade 6 m wide and 9 m deep: wide open shop front whose lower wooden shutter folds down as a counter, a faded cloth awning above it, empty counter, plastered timber upper floor with shuttered windows, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dukkan"
+ },
+ "ev2k_dukkan_ev_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_dukkan_ev_2.glb",
+  "kategori": "ev2",
+  "ucgen": 4869,
+  "kutu_min": [
+   -0.4052734375,
+   -0.4990234375,
+   -0.4169921875
+  ],
+  "kutu_max": [
+   0.4052734375,
+   0.4990234375,
+   0.4169921875
+  ],
+  "bayt": 470276,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house with a workshop on the ground floor, facade 5 m wide and 10 m deep: big arched stone opening with folding wooden doors open, a wooden sign board WITHOUT any text, dark timber upper floor, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 10,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dukkan"
+ },
+ "ev2k_firin": {
+  "dosya": "res://assets/models/g/ev2/ev2k_firin.glb",
+  "kategori": "ev2",
+  "ucgen": 3746,
+  "kutu_min": [
+   -0.4384765625,
+   -0.4111328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4384765625,
+   0.4111328125,
+   0.4990234375
+  ],
+  "bayt": 404396,
+  "istem": "Single-storey bakery, footprint 6 m wide and 8 m deep, stone walls blackened near the top, a domed brick bread oven attached to the side wall, tall brick chimney, open front window with a wooden counter, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_han": {
+  "dosya": "res://assets/models/g/ev2/ev2k_han.glb",
+  "kategori": "ev2",
+  "ucgen": 5703,
+  "kutu_min": [
+   -0.4091796875,
+   -0.4130859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4091796875,
+   0.4130859375,
+   0.4990234375
+  ],
+  "bayt": 467412,
+  "istem": "Two-storey caravanserai inn, footprint 10 m wide and 12 m deep, banded stone and brick walls, big arched entrance gate with heavy wooden doors, a row of small arched windows upstairs, chimneys, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.8,
+   "uzun": 12,
+   "kisa": 10
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "han"
+ },
+ "ev2k_harap_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_harap_1.glb",
+  "kategori": "ev2",
+  "ucgen": 4101,
+  "kutu_min": [
+   -0.4677734375,
+   -0.4990234375,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4677734375,
+   0.4990234375,
+   0.4501953125
+  ],
+  "bayt": 404924,
+  "istem": "Abandoned two-storey house, facade 6 m wide and 9 m deep, plaster fallen off, broken shutters hanging, half of the tiled roof collapsed showing bare rafters, weeds on the walls.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "harap"
+ },
+ "ev2k_harap_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_harap_2.glb",
+  "kategori": "ev2",
+  "ucgen": 3574,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4931640625,
+   -0.3544921875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4931640625,
+   0.3544921875
+  ],
+  "bayt": 412852,
+  "istem": "Ruined single-storey house, footprint 6 m wide and 8 m deep, roofless broken stone walls of uneven height, an empty doorway and window holes, a few fallen roof beams inside, no floor.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "harap"
+ },
+ "ev2k_konak": {
+  "dosya": "res://assets/models/g/ev2/ev2k_konak.glb",
+  "kategori": "ev2",
+  "ucgen": 5815,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2431640625,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2431640625,
+   0.4501953125
+  ],
+  "bayt": 488036,
+  "istem": "Wealthy Byzantine mansion with a courtyard, footprint 12 m by 12 m: two-storey L-shaped house of banded limestone and brick with an overhanging timber upper floor, the rest enclosed by a 2.5 m stone courtyard wall with an arched gate, a small tree and a well inside, tiled gable roofs.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 12,
+   "kisa": 12
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "konak"
+ },
+ "ev2k_kule_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kule_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 4562,
+  "kutu_min": [
+   -0.3701171875,
+   -0.4990234375,
+   -0.3251953125
+  ],
+  "kutu_max": [
+   0.3701171875,
+   0.4990234375,
+   0.3251953125
+  ],
+  "bayt": 541940,
+  "istem": "Three-storey Byzantine tower house, facade 5 m wide and 10 m deep, tall banded limestone and brick walls, an external stone staircase along the side wall up to the first-floor door, small arched windows, low tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 10,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "kule"
+ },
+ "ev2k_kulube_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_1.glb",
+  "kategori": "ev2",
+  "ucgen": 2460,
+  "kutu_min": [
+   -0.4130859375,
+   -0.4990234375,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.4130859375,
+   0.4990234375,
+   0.4931640625
+  ],
+  "bayt": 348248,
+  "istem": "Poor hut, footprint 4 m wide and 5 m deep, a single low room with eaves only 2.2 m high, rough rubble walls patched with timber, patched clay-tile roof, low plank door.",
+  "durum": "kiremitler iri görünür; uzakta ya da kalabalık arkasında kullan",
+  "gercek": {
+   "boy": 3.4,
+   "uzun": 5,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_kulube_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_2.glb",
+  "kategori": "ev2",
+  "ucgen": 2556,
+  "kutu_min": [
+   -0.3857421875,
+   -0.4990234375,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.4990234375,
+   0.4267578125
+  ],
+  "bayt": 383024,
+  "istem": "Poor hut, footprint 5 m wide and 6 m deep, wattle-and-daub walls on a low stone base, plank roof weighed down with stones, eaves 2.2 m high, low doorway with a hanging cloth.",
+  "durum": "kulübeden çok kuleye benzer (sivri çatı, yüksek); uzakta kullan",
+  "gercek": {
+   "boy": 3.4,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_kulube_3": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_3.glb",
+  "kategori": "ev2",
+  "ucgen": 2599,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4130859375,
+   -0.3681640625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4130859375,
+   0.3681640625
+  ],
+  "bayt": 363736,
+  "istem": "Poor lean-to shack, footprint 6 m wide and 6 m deep, eaves 2.2 m high, rubble back wall and plank front, a small shed roof porch on two posts, firewood stacked by the wall.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.2,
+   "uzun": 6,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_latin_evi_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_latin_evi_1.glb",
+  "kategori": "ev2",
+  "ucgen": 4793,
+  "kutu_min": [
+   -0.3193359375,
+   -0.4990234375,
+   -0.2880859375
+  ],
+  "kutu_max": [
+   0.3193359375,
+   0.4990234375,
+   0.2880859375
+  ],
+  "bayt": 487932,
+  "istem": "Three-storey Genoese merchant house in Galata in 1453, facade 6 m wide and 11 m deep, cut-stone walls, an arcaded ground floor with two pointed Gothic arches, pointed-arch windows on the upper floors, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 11,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "latin"
+ },
+ "ev2k_latin_evi_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_latin_evi_2.glb",
+  "kategori": "ev2",
+  "ucgen": 5200,
+  "kutu_min": [
+   -0.3994140625,
+   -0.4990234375,
+   -0.4228515625
+  ],
+  "kutu_max": [
+   0.3994140625,
+   0.4990234375,
+   0.4228515625
+  ],
+  "bayt": 488196,
+  "istem": "Three-storey Latin (Venetian) house, facade 7 m wide and 12 m deep, banded stone and brick walls, small square crenellations along the top of the facade, stone balcony on corbels on the second floor, tiled roof behind the crenellations.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 12,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "latin"
+ },
+ "ev2k_yanik_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_yanik_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 4181,
+  "kutu_min": [
+   -0.3759765625,
+   -0.4775390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3759765625,
+   0.4775390625,
+   0.4990234375
+  ],
+  "bayt": 434100,
+  "istem": "Burned two-storey house after a fire, facade 6 m wide and 9 m deep, soot-blackened stone walls, charred timber upper floor partly collapsed, roof burned away leaving black rafters, empty window holes.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6.5,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "harap"
+ },
  "ev_dukkan": {
   "dosya": "res://assets/models/g/seri/ev_dukkan.glb",
   "kategori": "seri",
@@ -5455,6 +6319,55 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_dis_kule_yarim4": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_kule_yarim4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5164,
+  "kutu_min": [
+   -0.2705078125,
+   -0.4990234375,
+   -0.3076171875
+  ],
+  "kutu_max": [
+   0.2705078125,
+   0.4990234375,
+   0.3076171875
+  ],
+  "bayt": 454212,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OUTER-wall tower only, HALF-ROUND (a semicircular D-shaped plan, flat at the back, fully rounded towards the front): 12 ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12,
+   "uzun": 7,
+   "kisa": 5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "sur_dis_panel4": {
+  "dosya": "res://assets/models/g/mekan2/sur_dis_panel4.glb",
+  "kategori": "mekan2",
+  "ucgen": 4724,
+  "kutu_min": [
+   -0.1083984375,
+   -0.4990234375,
+   -0.4189453125
+  ],
+  "kutu_max": [
+   0.1083984375,
+   0.4990234375,
+   0.4189453125
+  ],
+  "bayt": 435980,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single TILEABLE panel of the OUTER curtain wall only, a narrow block: exactly 6 m wide, 8.5 m tall and 2.6 m thick, so it is cl",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 8.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Ölçülen oran (boy 8,5'e): en 7,1, kalınlık 1,84 (hedef 2,6: −%29). İki ucu düz kesik, döşenir; kalınlık ekseninde ×1,4'e dek ölçeklenebilir. Üstte dar sur yolu ve dendan, iki mazgal."
+ },
  "sur_dis_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_dis_sur_dilim.glb",
   "kategori": "sur",
@@ -5572,6 +6485,31 @@
   "istem": "cizimden",
   "durum": "onayli"
  },
+ "sur_ic_kule_alti4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_alti4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5750,
+  "kutu_min": [
+   -0.3369140625,
+   -0.4990234375,
+   -0.3369140625
+  ],
+  "kutu_max": [
+   0.3369140625,
+   0.4990234375,
+   0.3369140625
+  ],
+  "bayt": 379020,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single HEXAGONAL inner-wall tower only: 18 m tall, six faces, 10 m across, the front corner pointing outward; two rows of arche",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 18,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
  "sur_ic_kule_kare": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_kare.glb",
   "kategori": "sur",
@@ -5634,6 +6572,31 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_ic_kule_kare3k": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_kare3k.glb",
+  "kategori": "mekan2",
+  "ucgen": 5571,
+  "kutu_min": [
+   -4.835231781005859,
+   0,
+   -2.8320000171661377
+  ],
+  "kutu_max": [
+   4.835231781005859,
+   20.97599983215332,
+   8.682000160217285
+  ],
+  "bayt": 487828,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single SQUARE inner-wall tower only: 19 m tall with a footprint 9 m wide and 11 m deep; two rows of arched windows; a crenellat",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 20.976
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Oyun yuvasına oturtulmuş, metre: k=1 iç kule yuvası (en 9, derinlik 11,15, teras 19). Köken: x kule merkezi, y=0 taban, z oyunun sur ekseni (kulenin şehir yüzü z −2,65, ova yüzü +8,5; +z ova yönü). Sur yolu geçidi iki x yüzünde z −1,1…+1,1, y 12,03–15,03 (2,2 × 3 m, Blender boolean; KULE.ic_kule kapı ölçüsü). Ölçek 1, dönüş 0 ile koy; eksen çarpanı gerekmez. Tür 0 (kare).",
+  "kaynak": "sur_ic_kule_kare3"
+ },
  "sur_ic_kule_sekiz": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_sekiz.glb",
   "kategori": "sur",
@@ -5651,6 +6614,80 @@
   "bayt": 446404,
   "istem": "cizimden",
   "durum": "onayli"
+ },
+ "sur_ic_kule_sekiz4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_sekiz4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5039,
+  "kutu_min": [
+   -0.2783203125,
+   -0.4990234375,
+   -0.2763671875
+  ],
+  "kutu_max": [
+   0.2783203125,
+   0.4990234375,
+   0.2763671875
+  ],
+  "bayt": 505660,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OCTAGONAL inner-wall tower only: 19 m tall, eight equal faces, 10 m across; two rows of arched windows; a crenellated to",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 19,
+   "uzun": 10,
+   "kisa": 10
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "sur_ic_kule_sekiz4k": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_sekiz4k.glb",
+  "kategori": "mekan2",
+  "ucgen": 5203,
+  "kutu_min": [
+   -4.735126972198486,
+   0,
+   -2.945665121078491
+  ],
+  "kutu_max": [
+   4.735126972198486,
+   21.108999252319336,
+   8.79566478729248
+  ],
+  "bayt": 512048,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OCTAGONAL inner-wall tower only: 19 m tall, eight equal faces, 10 m across; two rows of arched windows; a crenellated to",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 21.109
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Oyun yuvasına oturtulmuş, metre: k=1 iç kule yuvası (en 9, derinlik 11,15, teras 19). Köken: x kule merkezi, y=0 taban, z oyunun sur ekseni (kulenin şehir yüzü z −2,65, ova yüzü +8,5; +z ova yönü). Sur yolu geçidi iki x yüzünde z −1,1…+1,1, y 12,03–15,03 (2,2 × 3 m, Blender boolean; KULE.ic_kule kapı ölçüsü). Ölçek 1, dönüş 0 ile koy; eksen çarpanı gerekmez. Tür 1 (sekizgen); tür 2 (altıgen) için de kullanılabilir (altıgen model yuvaya ancak %28 bozularak sığıyordu).",
+  "kaynak": "sur_ic_kule_sekiz4"
+ },
+ "sur_ic_panel4": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_panel4.glb",
+  "kategori": "mekan2",
+  "ucgen": 6601,
+  "kutu_min": [
+   -0.1552734375,
+   -0.4990234375,
+   -0.4736328125
+  ],
+  "kutu_max": [
+   0.1552734375,
+   0.4990234375,
+   0.4736328125
+  ],
+  "bayt": 447868,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single TILEABLE panel of the INNER curtain wall only, a tall narrow block: exactly 6 m wide, 12 m tall and 5 m thick, so it is ",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 12
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Ölçülen oran (boy 12'ye): en 11,4, kalınlık 3,7 (hedef 5: −%26). İki ucu düz kesik, döşenir; kalınlık ekseninde ×1,35'e dek ölçeklenebilir (yan yüzler paneller arasında saklı). Üstte sur yolu, dışta dendanlı korkuluk, içte alçak korkuluk."
  },
  "sur_ic_sur_dilim": {
   "dosya": "res://assets/models/g/sur/sur_ic_sur_dilim.glb",
@@ -5693,6 +6730,31 @@
    "kisa": 5
   },
   "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "sur_kapi_kulesi4": {
+  "dosya": "res://assets/models/g/mekan2/sur_kapi_kulesi4.glb",
+  "kategori": "mekan2",
+  "ucgen": 5433,
+  "kutu_min": [
+   -0.2353515625,
+   -0.4990234375,
+   -0.2783203125
+  ],
+  "kutu_max": [
+   0.2353515625,
+   0.4990234375,
+   0.2783203125
+  ],
+  "bayt": 489380,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single massive square GATE TOWER of the inner wall only, the kind that flanks a city gate: 22 m tall, footprint 12 m wide and 1",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 22,
+   "uzun": 12,
+   "kisa": 12
+  },
+  "ref": "boy",
   "doygunluk": 1.0
  },
  "sur_mazgal_sirasi": {
