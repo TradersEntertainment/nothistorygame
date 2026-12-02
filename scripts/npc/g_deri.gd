@@ -142,11 +142,10 @@ var _kumas0 = null
 
 static func acik() -> bool:
 	if _etkin < 0:
-		# Komut satırı (--gderi=0/1) ve ortam (GDERI=0/1) önce gelir (testler bunlarla koşar); yoksa oyuncunun ayarı
-		# (Ayarlar → Yeni karakter modelleri, varsayılan kapalı; sahibinin kararı 1 Aralık: "hepsi bitince açılsın").
-		_etkin = 2
-		if OS.get_environment("GDERI") == "1":
-			_etkin = 1
+		# 0.99.137 (sahibinin kararı 2 Aralık: "oyundan eski karakterleri görmek istemiyorum"): yeni modeller HER ZAMAN
+		# açık; Ayarlar'daki anahtar kalktı. Eski bebekler yalnız iç geri dönüş yolu: GDERI=0 ya da --gderi=0 (testler,
+		# karşılaştırma kareleri). Eski hâl yedek dalda: yedek/eski-karakterler-0.99.136.
+		_etkin = 1
 		if OS.get_environment("GDERI") == "0":
 			_etkin = 0
 		for a in OS.get_cmdline_user_args():
@@ -154,8 +153,6 @@ static func acik() -> bool:
 				_etkin = 0
 			elif a == "--gderi=1":
 				_etkin = 1
-	if _etkin == 2:
-		return bool(GameState.settings.get("gderi", false))
 	return _etkin == 1
 
 

@@ -89,7 +89,7 @@ var settings := {"master": 1.0, "music": 0.8, "sfx": 0.9, "voice": 1.0, "mouse":
 	"playtest": false,
 	# Ana menüde yeni sürüm denetimi (Guncelleyici; yalnız sürüm bildirimi okunur, kullanıcı verisi gitmez)
 	"guncelleme_denetle": true,
-	# Yeni 3B karakter modelleri (GDeri; deneme): varsayılan kapalı, bölüm yeniden yüklenince geçerli. --gderi=0/1 ya da GDERI ortamı ezer
+	# 0.99.136'ya dek "Yeni karakter modelleri" anahtarı; 0.99.137'den beri okunmaz (modeller her zaman açık, GDeri.acik)
 	"gderi": false}
 signal settings_changed
 ## Tuşları yeniden atanabilen eylemler (ayarlar sayfasındaki sırayla).
