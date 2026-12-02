@@ -137,13 +137,20 @@ func _cls(n: Node) -> String:
 	return str(n.name)
 
 
-## Gövdenin dünyadaki en alçak noktası (ayak uçları): her ağın yerelindeki en alçak köşeler bir kez, sonra dönüştürülür
+## Gövdenin dünyadaki en alçak noktası (ayak uçları): her ağın yerelindeki en alçak köşeler bir kez, sonra dönüştürülür.
+## G30: iskeletli (derili) model ağında bağ pozu değil, o anki kemik pozu ölçülür (CPU derileme: aday köşeler ağın alt
+## %25'i, her biri kendi kemik ağırlıklarıyla). Yürürken kalkan toynak havada sayılmaz: en alçak nokta yere basandır.
 func _lowest(a: Node3D) -> Vector3:
 	var best := Vector3.INF
 	var meshes: Array = [a] if a is MeshInstance3D else a.find_children("*", "MeshInstance3D", true, false)
 	for m in meshes:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		if mi.skin != null and mi.get_node_or_null(mi.skeleton) is Skeleton3D:
+			var w := _lowest_skinned(mi)
+			if w.y < best.y:
+				best = w
 			continue
 		var pts: PackedVector3Array = _bot_cache.get(mi.mesh, PackedVector3Array())
 		if pts.is_empty():
@@ -168,6 +175,71 @@ func _lowest(a: Node3D) -> Vector3:
 			var w := xf * v
 			if w.y < best.y:
 				best = w
+	return best
+
+
+var _skin_cache := {}          # Mesh -> [köşeler, kemik dizinleri, ağırlıklar, kemik/köşe]
+
+## Derili ağın o anki pozunda en alçak noktası (dünya). Aday köşeler (bağ pozunda ağın alt %25'i; en çok 96) bir kez.
+func _lowest_skinned(mi: MeshInstance3D) -> Vector3:
+	var c: Array = _skin_cache.get(mi.mesh, [])
+	if c.is_empty():
+		var v0 := PackedVector3Array()
+		var b0 := PackedInt32Array()
+		var w0 := PackedFloat32Array()
+		var bpv := 4
+		var ab := mi.mesh.get_aabb()
+		var lim := ab.position.y + ab.size.y * 0.25
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_WEIGHTS or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array) or arr[Mesh.ARRAY_BONES] == null:
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			bpv = bo.size() / maxi(v.size(), 1)
+			var idx: Array = []
+			for k in v.size():
+				if v[k].y <= lim:
+					idx.append(k)
+			var step := maxf(1.0, idx.size() / 96.0)
+			var f := 0.0
+			while int(f) < idx.size():
+				var k: int = idx[int(f)]
+				v0.append(v[k])
+				for j in bpv:
+					b0.append(bo[k * bpv + j])
+					w0.append(we[k * bpv + j])
+				f += step
+		c = [v0, b0, w0, bpv]
+		_skin_cache[mi.mesh] = c
+	var skel := mi.get_node(mi.skeleton) as Skeleton3D
+	var skin := mi.skin
+	var bx: Array[Transform3D] = []
+	for b in skin.get_bind_count():
+		var bi := skin.get_bind_bone(b)
+		if bi < 0:
+			bi = skel.find_bone(skin.get_bind_name(b))
+		bx.append(skel.global_transform * skel.get_bone_global_pose(maxi(bi, 0)) * skin.get_bind_pose(b))
+	var best := Vector3.INF
+	var vv: PackedVector3Array = c[0]
+	var bb: PackedInt32Array = c[1]
+	var ww: PackedFloat32Array = c[2]
+	var n: int = c[3]
+	for k in vv.size():
+		var p := Vector3.ZERO
+		var top := 0.0
+		for j in n:
+			var w := ww[k * n + j]
+			if w <= 0.0 or bb[k * n + j] >= bx.size():
+				continue
+			p += (bx[bb[k * n + j]] * vv[k]) * w
+			top += w
+		if top <= 0.0:
+			continue
+		p /= top
+		if p.y < best.y:
+			best = p
 	return best
 
 
@@ -262,10 +334,15 @@ func _hayvan(pl: Node, eyes: Array[Vector3], now: int) -> void:
 			continue
 		var gap := low.y - fy
 		var kind := ""
+		var ic := ""
 		if gap > 0.15 and not Unclip.on_mesh(a, low) and not _gorunen_alt(low):
 			kind = "float"
 		elif gap < -0.10 and not Unclip.under(a, low, fy):
 			kind = "sunk"
+		else:
+			ic = _icice(a, own)
+			if ic != "":
+				kind = "icice"
 		if kind == "":
 			_hy_since.erase(id)
 			continue
@@ -277,8 +354,73 @@ func _hayvan(pl: Node, eyes: Array[Vector3], now: int) -> void:
 			continue
 		_hy_seen[id] = true
 		var col: Node = fr[1]
+		if kind == "icice":
+			_say("hayvan", "VISAUDIT icice scene=%s who=%s/%s at=%s %s src=%s" % [_sc_name(), _cls(own), a.name, _g(a.global_position), ic, Hud.audit_src(own)])
+			continue
 		_say("hayvan", "VISAUDIT %s scene=%s who=%s/%s feet=%s floor=%.2f gap=%.2f by=%s src=%s" % [kind, _sc_name(), _cls(own), a.name,
 			_g(low), fy, gap, Hud.audit_src(col) if col else "?", Hud.audit_src(own)])
+
+
+var _govde_cache := {}         # hayvan kökü id -> AABB (kökün yerelinde, görünen ağların birleşimi)
+
+## G30 İÇ İÇE: hayvanın gövdesi (kutusunun orta yüksekliğinde, boyunun ön/arka %30'u ve ortası) bir katının içinde ya da
+## başka bir hayvanın gövdesinde mi. Katı: çarpışma katmanı 1'deki gövde (hayvanın kendi gövdesi, binicisi, kişiler
+## sayılmaz); nokta sorgusu yalnız hacimli şekilleri bulur (duvar, kutu, dışbükey). Döner: açıklama ya da "".
+func _icice(a: Node3D, own: Node) -> String:
+	var ab: AABB = _govde_cache.get(a.get_instance_id(), AABB())
+	if not ab.has_volume():
+		var ilk := true
+		var inv := a.global_transform.affine_inverse()
+		for m in ([a] if a is MeshInstance3D else a.find_children("*", "MeshInstance3D", true, false)):
+			var mi := m as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			var b := (inv * mi.global_transform) * mi.get_aabb()
+			ab = b if ilk else ab.merge(b)
+			ilk = false
+		if ilk:
+			return ""
+		_govde_cache[a.get_instance_id()] = ab
+	var uzun_z := ab.size.z >= ab.size.x
+	var pts: Array[Vector3] = []
+	var c := ab.get_center()
+	c.y = ab.position.y + ab.size.y * 0.55
+	for f: float in [-0.3, 0.0, 0.3]:
+		var p := c
+		if uzun_z:
+			p.z += ab.size.z * f
+		else:
+			p.x += ab.size.x * f
+		pts.append(a.global_transform * p)
+	var space := a.get_world_3d().direct_space_state
+	for p in pts:
+		var q := PhysicsPointQueryParameters3D.new()
+		q.position = p
+		q.collision_mask = 1
+		for h in space.intersect_point(q, 8):
+			var col: Object = h["collider"]
+			if not (col is Node) or own.is_ancestor_of(col) or col == own or a.is_ancestor_of(col):
+				continue
+			if col is CharacterBody3D or col is RigidBody3D or _is_char_part(col) or (col as Node).has_meta("no_audit"):
+				continue
+			return "in=katı by=%s p=%s" % [Hud.audit_src(col), _g(p)]
+	for n in get_tree().get_nodes_in_group("hayvanlar"):
+		var b2 := n as Node3D
+		if b2 == null or b2 == a or not b2.is_visible_in_tree() or b2.global_position.distance_to(a.global_position) > 4.0:
+			continue
+		var o2 := _owner_of(b2)
+		if o2 == own or own.is_ancestor_of(b2) or b2.is_ancestor_of(a):
+			continue
+		var ab2: AABB = _govde_cache.get(b2.get_instance_id(), AABB())
+		if not ab2.has_volume():
+			continue
+		# öbürünün gövdesi: kutusunun yatayda orta %60'ı, yüksekliğin %35-85'i
+		var core := AABB(ab2.position + Vector3(ab2.size.x * 0.2, ab2.size.y * 0.35, ab2.size.z * 0.2), Vector3(ab2.size.x * 0.6, ab2.size.y * 0.5, ab2.size.z * 0.6))
+		var inv2 := b2.global_transform.affine_inverse()
+		for p in pts:
+			if core.has_point(inv2 * p):
+				return "in=hayvan by=%s/%s p=%s" % [_cls(o2), b2.name, _g(p)]
+	return ""
 
 
 ## Pişmiş hayvanlar (ordugâhın birleşik ağı): kurulumdan 3 sn sonra bir kez, her nokta için zemin farkı
