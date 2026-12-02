@@ -76,6 +76,18 @@ jobs:
           print("model dokusu", len(fs), "duzeltilen", n)
           PY
 
+      # Seslendirme pakette 64 kbps mono (kaynak 128 kbps mono, 44,1 kHz; ~11.600 dosya, 1,01 GB → ~0,5 GB). 0.99.137'de yeni
+      # karakter, kol ve ev modelleriyle Windows exe'si NSIS'in dosya başı 2 GB sınırını aştı (CI 46967421689: "failed
+      # creating mmap"); macOS/Linux zip'leri de GitHub'ın 2 GB sınırına yaklaşıyordu. Konuşmada fark duyulmaz (dudak
+      # oynatma çalışma anında ses şiddetinden; seviye tablosu bayt ölçmez). Depodaki dosyalar değişmez, yalnız bu koşu.
+      - name: Seslendirme 64 kbps (yalnız paket)
+        run: |
+          sudo apt-get install -y -qq ffmpeg
+          du -sh assets/audio/voice
+          find assets/audio/voice -name '*.mp3' -size +0 -print0 | \
+            xargs -0 -P 4 -I{} sh -c 'ffmpeg -nostdin -v error -y -i "$1" -ac 1 -ar 44100 -b:a 64k "$1.64.mp3" && mv "$1.64.mp3" "$1"' _ {}
+          du -sh assets/audio/voice
+
       # Push ile yayında hızlı test (her bölüm bir kez); tam paket yerelde her sürümden önce koşulur,
       # burada da elle çalıştırmada "full_tests" ile seçilebilir.
       - name: Testler
