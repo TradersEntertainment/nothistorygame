@@ -123,6 +123,9 @@ static func adaylar(v: int, tip: String) -> Array:
 	var out: Array = []
 	if vekil:
 		out = _vekil_aday(v, tip)
+	elif IstEvEgme.aday_var():
+		# G29b (DÜZELTME 6): eğme tablosunun adayları ("ad!sınıf"; aynı sınıf ya da eğme sınırı içinde en yakın sınıf)
+		out = IstEvEgme.aday(v, tip)
 	elif _uye.has(key):
 		out = _uye[key]
 	else:
@@ -251,7 +254,7 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 		for key: String in sayi:
 			var p := key.split("|")
 			for ad: String in adaylar(int(p[1]), p[2]):
-				adlar[ad.get_slice("@", 0)] = true
+				adlar[taban(ad)] = true
 		GModel.on_yukle(adlar.keys())
 	isik_duzelt(isik)
 
@@ -339,6 +342,11 @@ static func _vekil_aday(v: int, tip: String) -> Array:
 	return [out[absi(hash(sinif(v, tip))) % out.size()]]
 
 
+## Anahtardan katalog adı ("ad!sınıf@temsilci#ayna" → "ad")
+static func taban(anahtar: String) -> String:
+	return anahtar.get_slice("#", 0).get_slice("@", 0).get_slice("!", 0)
+
+
 static var _temsil := {}
 
 ## Vekil: sınıfın temsilci (v, tip)'si (aynı sınıf aynı gerili ağı paylaşır; ev3'te bir model = bir sınıf)
@@ -359,10 +367,13 @@ static func ags(anahtar: String, hat := HAT) -> Array:
 	if anahtar.ends_with("#ayna"):
 		_ag[ck] = _aynala(ags(anahtar.trim_suffix("#ayna"), hat))
 		return _ag[ck]
-	var ad := anahtar.get_slice("@", 0)
+	var ad := taban(anahtar)
 	var out: Array = []
 	if not anahtar.contains("@"):
 		out = GModel.pismis_ag(ad, hedef(ad), hat)
+		if anahtar.contains("!"):
+			# G29b: model çarpışmaya eğilir (IstEvEgme; tablo tests/_ev29b/egme.tscn)
+			out = IstEvEgme.aglar(out, IstEvEgme.kayit(anahtar.get_slice("@", 0)))
 	else:
 		var vt := anahtar.get_slice("@", 1).split("|")
 		var hm := IstEvler.mesh(int(vt[0]), vt[1], 1)
@@ -617,7 +628,7 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 					var mi := MultiMeshInstance3D.new()
 					mi.name = ("EvMM_" + ad).validate_node_name()
 					mi.multimesh = mm
-					mi.set_meta("gmodel", ad)
+					mi.set_meta("gmodel", taban(ad))
 					mi.set_meta("no_bake", true)
 					mi.set_meta("no_walk", true)
 					mi.set_meta("xforms", local)
@@ -627,6 +638,13 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 					kok.add_child(mi)
 					mm_n += 1
 			ornek += (hc["ad"][ad] as Array).size()
+		# G29b: model evlerin prosedürel ekleri (tente/tezgâh, sundurma, dış merdiven): hücre başına birleşik ağ
+		var ekm := _ek_birlesik(hc["ev"], cen)
+		if ekm:
+			ekm.visibility_range_end = MODEL_M
+			ekm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GOLGE else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			kok.add_child(ekm)
+			say["ek_hucre"] = int(say.get("ek_hucre", 0)) + 1
 		# aynı evlerin prosedürel orta katmanı (MODEL_M–mid): birleşik tek ağ (malzeme başına yüzey)
 		var orta := _birlesik(hc["ev"], cen)
 		if orta:
@@ -640,6 +658,110 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 	say["ornek"] = ornek
 	say["kur_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("EV29 katman hucre=%d mm=%d ornek=%d kur_ms=%.1f renk_fark_max=%.3f (boyamadan önce, 0..1)" % [hucreler.size(), mm_n, ornek, say["kur_ms"], float(say.get("renk_fark_max", -1.0))])
+
+
+## G29b Hedef 2 (DÜZELTME 8–9): evin prosedürel ekleri (dükkân ağzı koyu levhası, tente, tezgâh ve malı; sundurma ve
+## yanındaki 1,0 m sıra; dış taş merdiven ve korkuluğu) ayrı ağ: IstEvler.ev() lod 0'ının, gövde dışında duran ve
+## ek çarpışma kutularına (IstEvler.shapes) değen düğümleri, ev yereli. Modelin kendi eki eğmede ezilir
+## (IstEvEgme.ez); bunlar onun yerine, çarpışmanın tam üstünde. Dış merdiven taşı modelin duvar rengine boyanır
+## (ΔRGB; aynı desen dili: IstEvler "ashlar"). Ek yoksa null.
+static var _ek := {}
+static var ek_bilgi := {}       # "v|tip|ad" → {"merdiven_renk": [önce, sonra, model]}
+
+static func ek_ag(v: int, tip: String, anahtar := "") -> Mesh:
+	var ad := taban(anahtar) if anahtar != "" else ""
+	var key := "%d|%s|%s" % [v, tip, ad]
+	if _ek.has(key):
+		return _ek[key]
+	var d := IstEvler.dims(v)
+	var kutular: Array = []
+	for sh: Array in IstEvler.shapes(v, tip):
+		if not (sh[0] is BoxShape3D):
+			continue
+		var o: Vector3 = (sh[1] as Transform3D).origin
+		if o.z <= d.z * 0.5 + 0.05 and absf(o.x) <= d.x * 0.5 + 0.05:
+			continue
+		var sz := (sh[0] as BoxShape3D).size
+		kutular.append([AABB(o - sz * 0.5, sz).grow(0.12), o.y + sz.y * 0.5 <= IstEvler.CRATE + 0.05])
+	if kutular.is_empty():
+		_ek[key] = null
+		return null
+	var tmp := Node3D.new()
+	IstEvler.ev(tmp, d.x, d.z, d.y, IstEvler._tohum(v, tip), 0, tip)
+	var list: Array = []
+	for n: MeshInstance3D in tmp.find_children("*", "MeshInstance3D", true, false):
+		if n.mesh == null:
+			continue
+		var rel := Transform3D.IDENTITY
+		var cur: Node = n
+		while cur != null and cur != tmp:
+			if cur is Node3D:
+				rel = (cur as Node3D).transform * rel
+			cur = cur.get_parent()
+		var ab := rel * n.mesh.get_aabb()
+		var c := ab.get_center()
+		if c.z <= d.z * 0.5 + 0.01 and absf(c.x) <= d.x * 0.5 + 0.01:
+			continue
+		var deg := false
+		var alt := false
+		for k: Array in kutular:
+			if (k[0] as AABB).intersects(ab):
+				deg = true
+				alt = alt or bool(k[1])
+		# cephe üstündeki ince levhalar (pencere, kapı) yalnız tezgâh/sıra kutusuna değiyorsa (dükkân ağzı) alınır
+		if deg and ab.size.z < 0.1 and c.z < d.z * 0.5 + 0.1 and not alt:
+			deg = false
+		if deg:
+			list.append(n)
+	var m: Mesh = null
+	if not list.is_empty():
+		var holder := Node3D.new()
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ek", 0.03, 0, false)
+		m = mi.mesh if mi else null
+		holder.free()
+	tmp.free()
+	if m != null and ad != "" and bool(IstEvler.plan(d.x, d.z, d.y, IstEvler._tohum(v, tip), tip)["merdiven"]):
+		m = _ek_boya(m, anahtar, key)
+	_ek[key] = m
+	return m
+
+
+## Dış merdiven taşı: köşe renkleri modelin ortalama duvar rengine oranlanır (desen içi tonlar korunur)
+static func _ek_boya(m: Mesh, anahtar: String, key: String) -> Mesh:
+	var mr := model_renk(anahtar)
+	if mr.is_empty() or not (m is ArrayMesh):
+		return m
+	var top := Vector4.ZERO
+	var surf: Array = []
+	for si in m.get_surface_count():
+		var arr := m.surface_get_arrays(si)
+		surf.append(arr)
+		var cs = arr[Mesh.ARRAY_COLOR]
+		if cs is PackedColorArray:
+			for c: Color in cs:
+				top += Vector4(c.r, c.g, c.b, 1.0)
+	if top.w <= 0.0:
+		return m
+	var once := Color(top.x / top.w, top.y / top.w, top.z / top.w)
+	var hc: Color = mr[1]
+	var o := Vector3(hc.r / maxf(once.r, 0.02), hc.g / maxf(once.g, 0.02), hc.b / maxf(once.b, 0.02))
+	var am := ArrayMesh.new()
+	var sonra := Vector4.ZERO
+	for si in surf.size():
+		var arr: Array = surf[si]
+		var cs = arr[Mesh.ARRAY_COLOR]
+		if cs is PackedColorArray:
+			var yeni := PackedColorArray(cs)
+			for i in yeni.size():
+				var c: Color = yeni[i]
+				yeni[i] = Color(clampf(c.r * o.x, 0.0, 1.0), clampf(c.g * o.y, 0.0, 1.0), clampf(c.b * o.z, 0.0, 1.0), c.a)
+				sonra += Vector4(yeni[i].r, yeni[i].g, yeni[i].b, 1.0)
+			arr[Mesh.ARRAY_COLOR] = yeni
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(si, m.surface_get_material(si))
+	if sonra.w > 0.0:
+		ek_bilgi[key] = {"merdiven_renk": [once, Color(sonra.x / sonra.w, sonra.y / sonra.w, sonra.z / sonra.w), hc]}
+	return am
 
 
 ## Model bantları: [başla, bit, dış hat, gölge]. Yakın bant (0–YAKIN) prosedürel yakın katman gibi gölgeli ve dış hatlı,
@@ -695,6 +817,40 @@ static func _aynala(kaynak: Array) -> Array:
 		im.generate_lods(25.0, 60.0, [])
 		out.append(im.get_mesh())
 	return out
+
+
+## Hücrenin model evlerinin ek ağları tek ağa (malzeme başına yüzey)
+static func _ek_birlesik(gruplar: Dictionary, cen: Vector3) -> MeshInstance3D:
+	var by_mat := {}
+	var n := 0
+	for key: String in gruplar:
+		var p := key.split("|")
+		for xf: Transform3D in gruplar[key]:
+			var m := ek_ag(int(p[1]), p[2], sec(int(p[1]), p[2], xf.origin))
+			if m == null:
+				continue
+			for si in m.get_surface_count():
+				var sm: Material = m.surface_get_material(si)
+				var mk := IstSehir._mat_key(sm)
+				if not by_mat.has(mk):
+					var nst := SurfaceTool.new()
+					nst.begin(Mesh.PRIMITIVE_TRIANGLES)
+					by_mat[mk] = [nst, sm]
+				(by_mat[mk][0] as SurfaceTool).append_from(m, si, Transform3D(xf.basis, xf.origin - cen))
+			n += 1
+	if by_mat.is_empty():
+		return null
+	var am := ArrayMesh.new()
+	for mk in by_mat:
+		(by_mat[mk][0] as SurfaceTool).commit(am)
+		am.surface_set_material(am.get_surface_count() - 1, by_mat[mk][1])
+	var mi := MeshInstance3D.new()
+	mi.name = "EvEk"
+	mi.mesh = am
+	mi.set_meta("no_walk", true)
+	mi.set_meta("no_bake", true)
+	say["ek_ornek"] = int(say.get("ek_ornek", 0)) + n
+	return mi
 
 
 ## Prosedürel orta ağların (IstEvler.mesh lod 1) tek ağa toplanışı; konum düğüm yereli (kok konumu cen)
@@ -844,4 +1000,4 @@ static func uzak_ag(v: int, tip: String, lod: int) -> Mesh:
 
 ## Disk önbelleği imzasına girecek parçalar (DÜZELTME 3): eşleme dosyası, katalog ve bayraklar
 static func imza_parcalari() -> Array:
-	return ["res://scripts/world/ist/ev_model.gd", GModel.KATALOG, SONDA_TABLO, "gm=%s|ev=%s" % [GModel.acik(), bayrak()]]
+	return ["res://scripts/world/ist/ev_model.gd", GModel.KATALOG, SONDA_TABLO, "res://scripts/world/ist/ev_egme.gd", IstEvEgme.EGME_TABLO, "gm=%s|ev=%s" % [GModel.acik(), bayrak()]]
