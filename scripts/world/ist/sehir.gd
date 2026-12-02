@@ -939,6 +939,7 @@ func _layers(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 		var cz := (ck.y + 0.5) * CELL0
 		var cell := {"c": Vector3(cx, _hh(cx, cz), cz), "groups": g0[ck], "mm": [], "col": null, "up": false}
 		_cells0.append(cell)
+	IstEvModel.katmanlar_houses(self, g1, MID)          # G29b (DÜZELTME 11): _houses evleri model eşlemesine
 
 
 ## Grup anahtarı: "ev|örnek|tip" ya da "ag|tür" (IstBitki ağacı)

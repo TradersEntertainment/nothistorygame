@@ -26,6 +26,8 @@ static var YAKIN := float(OS.get_environment("G29EV_YAKIN")) if OS.get_environme
 ## hücre başına 1 çizim). 1 = dokulu orta ağ (64 m hücrede malzeme başına yüzey: ölçümde +250 çizimi aştı; docs/_kanit_ev29/basarim)
 static var AYNA_KAPALI := OS.get_environment("G29EV_AYNA") == "0"
 static var ORTA_LOD := 1 if OS.get_environment("G29EV_ORTA_LOD") == "1" else 2
+## G29b Faz C: yakın plan ayrıntı katmanı (GorselDil "ev3"); G29B_AYRINTI=0 yalnız önce/sonra karesi için
+static var AYRINTI := OS.get_environment("G29B_AYRINTI") != "0"
 const TON := 0.05               # örnek başına ton farkı (palet içinde ±%5)
 const TON_KADEME := 3           # 2–3 kademeli ton (DÜZELTME 4)
 const SAPMA := 0.08             # en yakın sınıf: eksen başına ±%8
@@ -194,19 +196,71 @@ static func model_mi(key: String) -> bool:
 
 
 ## Kuruluş başında (sehir.gd _layers2): kullanılan bütün (v, tip)'lerin modeli var mı; yoksa kapalı + eksik listesi
+## G29b (DÜZELTME 11): IstSehir._houses evleri (_layers) — hazirla'dan önce kurulursa bekler, anahtarları kurala girer,
+## katmanları _layers2'nin katmanlar'ından sonra kurulur; hazirla'dan sonra kurulursa hemen (anahtarı modelsizse o ev
+## prosedürel kalır: _cell_up model_mi'ye bakar — görünmez ev olmaz).
+static var _bekleyen: Array = []        # [weakref(host), g1, mid]
+static var _hazir_id := 0
+
+static func katmanlar_houses(host: Node3D, g1: Dictionary, mid: float) -> void:
+	# _layers'ın orta MultiMesh'leri (NEAR–MID, lod 1): model evlerinkiler MODEL_M'den başlar (0–MODEL_M modelin)
+	var ag_key := {}
+	for ck in g1:
+		for key: String in g1[ck]:
+			if key.begins_with("ev|"):
+				var p := key.split("|")
+				var m := IstEvler.mesh(int(p[1]), p[2], 1)
+				if m != null:
+					ag_key[m] = key
+	var orta: Array = []
+	for c in host.get_children():
+		if c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh != null and ag_key.has((c as MultiMeshInstance3D).multimesh.mesh):
+			orta.append([weakref(c), ag_key[(c as MultiMeshInstance3D).multimesh.mesh]])
+	g1 = g1.duplicate()
+	g1["_orta"] = orta
+	if IstSehir.active != null and IstSehir.active.get_instance_id() == _hazir_id:
+		var n := 0
+		for ck in g1:
+			if not (g1[ck] is Dictionary):
+				continue
+			for key: String in g1[ck]:
+				if key.begins_with("ev|") and not model_mi(key) and etkin:
+					n += 1
+		if n > 0:
+			print("EV29B houses_sonra modelsiz_anahtar=%d (prosedurel kalir)" % n)
+		katmanlar(host, g1, mid)
+		return
+	_bekleyen.append([weakref(host), g1, mid])
+
+
 static func hazirla(g1: Dictionary, isik := {}) -> void:
 	etkin = false
 	eksik.clear()
 	say.clear()
+	_hazir_id = IstSehir.active.get_instance_id() if IstSehir.active != null else 0
+	var bek: Array = []
+	for b: Array in _bekleyen:
+		if (b[0] as WeakRef).get_ref() != null:
+			bek.append(b)
+	_bekleyen.clear()
 	if not IstSehir.v2 or not GModel.acik() or bayrak() == "0":
 		print("EV29 v2 kapali (bayrak=%s gmodel=%s)" % [bayrak(), GModel.acik()])
 		_isik_kayit.clear()
 		return
 	var sayi := {}
-	for ck in g1:
-		for key: String in g1[ck]:
-			if key.begins_with("ev|") and not key.split("|")[2].begins_with("c_"):
-				sayi[key] = int(sayi.get(key, 0)) + (g1[ck][key] as Array).size()
+	for gg: Dictionary in [g1] + bek.map(func(b: Array) -> Dictionary: return b[1]):
+		for ck in gg:
+			if not (gg[ck] is Dictionary):
+				continue
+			for key: String in gg[ck]:
+				if key.begins_with("ev|") and not key.split("|")[2].begins_with("c_"):
+					sayi[key] = int(sayi.get(key, 0)) + (gg[ck][key] as Array).size()
+	say["houses_bekleyen"] = bek.size()
+	if OS.get_environment("G29B_LISTE") == "1":
+		# araç: kurulan bütün (v, tip)'ler ve sayıları (tests/_ev29b/vtip.json'u tamamlamak için)
+		for key: String in sayi:
+			print("EV29B anahtar %s %d" % [key, int(sayi[key])])
+	_bekleyen = bek
 	var var_n := 0
 	var ev_n := 0
 	for key: String in sayi:
@@ -219,7 +273,17 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 	# mahalle dokusunun YENI dışı evleri (mahalle_doku.gd _oge_kur: çiftlik 7×6×3,4 teras/kulübe, bağ kulübesi
 	# 4×4×2,2): aynı karede iki üslup olmasın diye onların da ölçüsünde (cephe|saçak|derin|tip) model gerekir
 	for dk: String in DOKU_EVLERI:
-		if not vekil and not _olcu_var(dk):
+		if vekil:
+			continue
+		if IstEvEgme.aday_var():
+			# G29b: doku evinin eğilmiş modeli tabloda var mı (çatı tohuma bağlı: kulübede düz ve kiremit ikisi de)
+			var q := dk.split("|")
+			var catilar := ["teras"] if q[3] == "teras" else ["duz", "kiremit"]
+			for c: String in catilar:
+				var k := doku_anahtar(float(q[0]), float(q[2]), float(q[1]), q[3], c)
+				if IstEvEgme.aday_k(k).is_empty():
+					eksik["doku|" + k.substr(5)] = 0
+		elif not _olcu_var(dk):
 			eksik["doku|" + dk] = 0
 	# Hedef 6 / DÜZELTME 11: bölümün kendi prosedürel evleri aynı karede kalan bölgelerde (hub meydanı, 31o sokağı)
 	# v2 evleri de modelsiz (ya hep ya hiç); eski dünya kurucuları için ev2 ±%12 tutmadı (docs/_kanit_ev29/olcum.md)
@@ -573,9 +637,16 @@ static func _ton_mat(m: Material) -> Material:
 static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 	if not etkin:
 		return
+	var houses_orta: Array = g1.get("_orta", [])
+	for o: Array in houses_orta:
+		var mmi: GeometryInstance3D = (o[0] as WeakRef).get_ref()
+		if mmi != null and model_mi(String(o[1])):
+			mmi.visibility_range_begin = MODEL_M
 	var t0 := Time.get_ticks_usec()
 	var hucreler := {}          # Vector2i → {"ad": {ad: [xf]}, "ev": {key: [xf]}}
 	for ck in g1:
+		if not (g1[ck] is Dictionary):
+			continue
 		for key: String in g1[ck]:
 			if not model_mi(key):
 				continue
@@ -629,6 +700,8 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 					mi.name = ("EvMM_" + ad).validate_node_name()
 					mi.multimesh = mm
 					mi.set_meta("gmodel", taban(ad))
+					if AYRINTI:
+						mi.set_meta("gmodel_kat", KATEGORI)      # G29b Faz C: GorselDil KURAL "ev3" (yakın plan ayrıntısı)
 					mi.set_meta("no_bake", true)
 					mi.set_meta("no_walk", true)
 					mi.set_meta("xforms", local)
@@ -646,7 +719,8 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 			kok.add_child(ekm)
 			say["ek_hucre"] = int(say.get("ek_hucre", 0)) + 1
 		# aynı evlerin prosedürel orta katmanı (MODEL_M–mid): birleşik tek ağ (malzeme başına yüzey)
-		var orta := _birlesik(hc["ev"], cen)
+		# (_houses evlerinde orta katman _layers'ın kendi MultiMesh'i: MODEL_M'den başlatıldı)
+		var orta := _birlesik(hc["ev"], cen) if not g1.has("_orta") else null
 		if orta:
 			IstSehir._cizgisiz(orta)
 			orta.visibility_range_begin = MODEL_M
@@ -658,6 +732,13 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 	say["ornek"] = ornek
 	say["kur_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("EV29 katman hucre=%d mm=%d ornek=%d kur_ms=%.1f renk_fark_max=%.3f (boyamadan önce, 0..1)" % [hucreler.size(), mm_n, ornek, say["kur_ms"], float(say.get("renk_fark_max", -1.0))])
+	# G29b: bekleyen _houses katmanları (hazirla'da sayıldı)
+	var bek := _bekleyen
+	_bekleyen = []
+	for b: Array in bek:
+		var h: Node3D = (b[0] as WeakRef).get_ref()
+		if h != null and h.is_inside_tree():
+			katmanlar(h, b[1], float(b[2]))
 
 
 ## G29b Hedef 2 (DÜZELTME 8–9): evin prosedürel ekleri (dükkân ağzı koyu levhası, tente, tezgâh ve malı; sundurma ve
@@ -674,8 +755,45 @@ static func ek_ag(v: int, tip: String, anahtar := "") -> Mesh:
 	if _ek.has(key):
 		return _ek[key]
 	var d := IstEvler.dims(v)
+	var shp := IstEvler.shapes(v, tip)
+	if _ek_kutular(d, shp).is_empty():
+		_ek[key] = null
+		return null
+	var tmp := Node3D.new()
+	ek_kur(tmp, d, IstEvler._tohum(v, tip), tip, IstEvler._sundurma_x(v, tip))
+	var list: Array = tmp.find_children("*", "MeshInstance3D", true, false)
+	var m: Mesh = null
+	if not list.is_empty():
+		var holder := Node3D.new()
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ek", 0.03, 0, false)
+		m = mi.mesh if mi else null
+		holder.free()
+	tmp.free()
+	if m != null and ad != "" and bool(IstEvler.plan(d.x, d.z, d.y, IstEvler._tohum(v, tip), tip)["merdiven"]):
+		m = _ek_boya(m, anahtar, key)
+	_ek[key] = m
+	return m
+
+
+## Ekleri çarpışmalarının tam yerinde kurar (IstEvler'in kendi ek kurucuları, lod 0). Sundurma x'i çarpışmanınki
+## (IstEvler._sundurma_x): prosedürel ev() pencere rng'si yüzünden görüntüyü başka x'e koyabiliyor (G29b bulgusu).
+static func ek_kur(host: Node3D, d: Vector3, tohum: int, tip: String, sx: float) -> void:
+	var p := IstEvler.plan(d.x, d.z, d.y, tohum, tip)
+	var fz := d.z * 0.5
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum * 97 + 13
+	if String(p["tip"]) == "dukkan":
+		IstEvler._shop(host, d.x, fz, rng, 0)
+	if bool(p["sundurma"]):
+		IstEvler._sundurma(host, sx, 2.6, 1.3, fz, 0)
+	if bool(p["merdiven"]):
+		IstEvler._dis_merdiven(host, p, 0)
+
+
+## Ek çarpışma kutuları (gövde dışında): [AABB (0,12 büyütülmüş), yer kutusu mu (tezgâh/sıra)]
+static func _ek_kutular(d: Vector3, shp: Array) -> Array:
 	var kutular: Array = []
-	for sh: Array in IstEvler.shapes(v, tip):
+	for sh: Array in shp:
 		if not (sh[0] is BoxShape3D):
 			continue
 		var o: Vector3 = (sh[1] as Transform3D).origin
@@ -683,12 +801,15 @@ static func ek_ag(v: int, tip: String, anahtar := "") -> Mesh:
 			continue
 		var sz := (sh[0] as BoxShape3D).size
 		kutular.append([AABB(o - sz * 0.5, sz).grow(0.12), o.y + sz.y * 0.5 <= IstEvler.CRATE + 0.05])
-	if kutular.is_empty():
-		_ek[key] = null
-		return null
-	var tmp := Node3D.new()
-	IstEvler.ev(tmp, d.x, d.z, d.y, IstEvler._tohum(v, tip), 0, tip)
+	return kutular
+
+
+## IstEvler.ev() ile kurulmuş evin (tmp kökü, ev yereli) ek düğümleri
+static func ek_dugumleri(tmp: Node3D, d: Vector3, shp: Array) -> Array:
+	var kutular := _ek_kutular(d, shp)
 	var list: Array = []
+	if kutular.is_empty():
+		return list
 	for n: MeshInstance3D in tmp.find_children("*", "MeshInstance3D", true, false):
 		if n.mesh == null:
 			continue
@@ -713,17 +834,99 @@ static func ek_ag(v: int, tip: String, anahtar := "") -> Mesh:
 			deg = false
 		if deg:
 			list.append(n)
-	var m: Mesh = null
-	if not list.is_empty():
-		var holder := Node3D.new()
-		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ek", 0.03, 0, false)
-		m = mi.mesh if mi else null
-		holder.free()
-	tmp.free()
-	if m != null and ad != "" and bool(IstEvler.plan(d.x, d.z, d.y, IstEvler._tohum(v, tip), tip)["merdiven"]):
-		m = _ek_boya(m, anahtar, key)
-	_ek[key] = m
-	return m
+	return list
+
+
+## Ölçüden çarpışma (mahalle dokusu evleri; IstEvler.shapes ile aynı kurallar: gövde, çıkma, çatı, dış merdiven —
+## doku tipleri teras/kulübe: dükkân ve sundurma yok)
+static func shapes_olcu(d: Vector3, tohum: int, tip: String) -> Array:
+	var p := IstEvler.plan(d.x, d.z, d.y, tohum, tip)
+	var L := d.x
+	var D := d.z
+	var H := d.y
+	var over: float = p["over"]
+	var gf: float = p["gf"]
+	var out: Array = []
+	out.append([IstEvler._bs(Vector3(L, gf, D)), Transform3D(Basis.IDENTITY, Vector3(0, gf * 0.5, 0))])
+	if H > gf + 0.1:
+		out.append([IstEvler._bs(Vector3(L, H - gf, D + over)), Transform3D(Basis.IDENTITY, Vector3(0, gf + (H - gf) * 0.5, over * 0.5))])
+	match String(p["cati"]):
+		"duz", "teras":
+			var mr := bool(p["merdiven"])
+			out.append([IstEvler._bs(Vector3(L + (0.1 if mr else 0.2), 0.18, D + over + 0.2)), Transform3D(Basis.IDENTITY, Vector3(-0.05 if mr else 0.0, H + 0.09, over * 0.5))])
+			if String(p["cati"]) == "teras":
+				out.append([IstEvler._bs(Vector3(L - 0.4, 1.0, 0.3)), Transform3D(Basis.IDENTITY, Vector3(-0.2, H + 0.68, D * 0.5 + over - 0.15))])
+				for sd in [-1, 1]:
+					out.append([IstEvler._bs(Vector3(0.3, 1.0, D * 0.6)), Transform3D(Basis.IDENTITY, Vector3(sd * (L * 0.5 - 0.25), H + 0.68, D * 0.2 + over * 0.5))])
+		"kiremit", "harap":
+			var conv := ConvexPolygonShape3D.new()
+			var z0 := -D * 0.5
+			var z1 := D * 0.5 + over
+			var zm := (z0 + z1) * 0.5
+			conv.points = PackedVector3Array([Vector3(-L * 0.5, H, z0), Vector3(-L * 0.5, H, z1), Vector3(-L * 0.5, H + IstEvler.RISE - 0.1, zm),
+				Vector3(L * 0.5, H, z0), Vector3(L * 0.5, H, z1), Vector3(L * 0.5, H + IstEvler.RISE - 0.1, zm)])
+			out.append([conv, Transform3D.IDENTITY])
+	if bool(p["merdiven"]):
+		var top: float = H + (0.18 if String(p["cati"]) == "teras" else 0.2)
+		var n := int(ceil(top / 0.30))
+		var rise := top / n
+		var run := D - 0.6
+		var stepd := run / n
+		for k in 2:
+			var ust := -0.02 - k * 0.3
+			out.append([IstEvler._bs(Vector3(1.0, ust + 1.6, 0.3)), Transform3D(Basis.IDENTITY, Vector3(L * 0.5 + 0.5, (ust - 1.6) * 0.5, D * 0.5 + 0.15 + k * 0.3))])
+		for i in n:
+			var hh := (i + 1) * rise
+			out.append([IstEvler._bs(Vector3(1.0, hh, stepd + 0.02)), Transform3D(Basis.IDENTITY, Vector3(L * 0.5 + 0.5, hh * 0.5, D * 0.5 - 0.2 - (i + 0.5) * stepd))])
+			out.append([IstEvler._bs(Vector3(0.16, hh + 1.0, stepd + 0.02)), Transform3D(Basis.IDENTITY, Vector3(L * 0.5 + 0.92, (hh + 1.0) * 0.5, D * 0.5 - 0.2 - (i + 0.5) * stepd))])
+	return out
+
+
+## Mahalle dokusu evinin tablo anahtarı ("doku|L|D|H|tip|çatı")
+static func doku_anahtar(L: float, D: float, H: float, tip: String, cati: String) -> String:
+	return "doku|%.1f|%.1f|%.1f|%s|%s" % [L, D, H, tip, cati]
+
+
+## G29b (DÜZELTME 10): mahalle dokusunun YENI dışı evleri (mahalle_doku.gd _oge_kur: çiftlik 7×6×3,4 teras/kulübe, bağ
+## kulübesi 4×4×2,2). v2 model katmanı açıksa ve bu ölçüye eğilmiş model varsa: prosedürel ev kurulur (çarpışma aynı),
+## gövde görüntüsü gizlenir (ek düğümleri kalır: dış merdiven), yerine eğilmiş model (tek örnekli MultiMesh; mahalle
+## dokusu MultiMesh'leri olduğu gibi taşır). Döner: model kondu mu (değilse çağıran prosedürel kurar).
+static func doku_ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int, tip: String) -> bool:
+	if not etkin:
+		return false
+	var p := IstEvler.plan(L, D, H, tohum, tip)
+	var a := IstEvEgme.aday_k(doku_anahtar(L, D, H, String(p["tip"]), String(p["cati"])))
+	if a.is_empty():
+		return false
+	var an: String = a[absi(tohum * 7 + 3) % a.size()]
+	var ev := Node3D.new()
+	host.add_child(ev)
+	IstEvler.ev(ev, L, D, H, tohum, lod, tip)
+	var d := Vector3(L, H, D)
+	var kalir := {}
+	for n in ek_dugumleri(ev, d, shapes_olcu(d, tohum, tip)):
+		kalir[n] = true
+	for n: MeshInstance3D in ev.find_children("*", "MeshInstance3D", true, false):
+		if not kalir.has(n):
+			n.visible = false
+	for mesh: Mesh in ags(an, HAT):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		mm.set_instance_color(0, ton(host.position))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = ("EvDoku_" + taban(an)).validate_node_name()
+		mi.multimesh = mm
+		mi.set_meta("gmodel", taban(an))
+		if AYRINTI:
+			mi.set_meta("gmodel_kat", KATEGORI)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		host.add_child(mi)
+	say["doku_model"] = int(say.get("doku_model", 0)) + 1
+	return true
 
 
 ## Dış merdiven taşı: köşe renkleri modelin ortalama duvar rengine oranlanır (desen içi tonlar korunur)

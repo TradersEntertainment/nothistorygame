@@ -74,6 +74,10 @@ const KURAL := {
 		"kir_h": 0.3, "gunes": 0.0, "karsit": 0.8, "ton": Color(1, 1, 1)},
 	"yapi": {"sat": 0.42, "v0": 0.12, "v1": 0.78, "detay": "siva", "olcek": 3.2, "guc": 0.10, "oge": 0.8, "kir": 0.0,
 		"kir_h": 1.0, "gunes": 0.06, "karsit": 0.75, "ton": Color(1, 1, 1)},
+	# G29b (DÜZELTME 13): ev3 model evleri (EvMM `gmodel_kat`="ev3"). Renk sınırları "yapi" ile aynı (uzak katmanla renk
+	# kuralı bozulmasın); yalnız yakın plan ayrıntısı: izotropik sıva+taş, 512 px, ~1,2 m, yalnız parlaklık, 70 m'de söner.
+	"ev3": {"sat": 0.42, "v0": 0.12, "v1": 0.78, "detay": "ev3", "olcek": 1.2, "guc": 0.16, "oge": 0.8, "kir": 0.0,
+		"kir_h": 1.0, "gunes": 0.06, "karsit": 0.75, "ton": Color(1, 1, 1)},
 }
 ## Kurala girmeyen ama sınıflı olanlar (ışık/efekt/su/gök): dokunulmaz, "kategorisiz" sayılmaz
 const MUAF := ["efekt", "su", "gok"]
@@ -655,7 +659,7 @@ static func _say(k: String, n: int) -> void:
 ## 0,18 → 0,07'ye indirmişti (toon + taban sıkıştırması ay ışığında koyu tarafı eziyordu).
 static var gece_mod := false
 const GECE := {"kumas": 0.16, "zemin": 0.42, "tas": 0.16, "siva": 0.14, "kiremit": 0.12, "ahsap": 0.14, "bitki": 0.12,
-	"kisi": 0.14, "metal": 0.1, "yapi": 0.14}
+	"kisi": 0.14, "metal": 0.1, "yapi": 0.14, "ev3": 0.14}
 
 static func _kural_ver(sm: ShaderMaterial, kat: String, kir: bool, dokulu := true) -> void:
 	var r: Dictionary = KURAL[kat]
@@ -990,6 +994,13 @@ static func _kapanis(code: String, a: int) -> int:
 static func detay_doku(tur: String) -> Texture2D:
 	if _detay.has(tur):
 		return _detay[tur]
+	if tur == "ev3":
+		# G29b: önceden üretilmiş 512 px döşenebilir doku (tools/ev3/ayrinti_doku.py; ortalama 0,5, mip'li)
+		var t3 := load("res://assets/textures/ev3_ayrinti.png") as Texture2D
+		if t3 != null:
+			_detay[tur] = t3
+			return t3
+		tur = "siva"
 	var N := 128
 	var img := Image.create(N, N, false, Image.FORMAT_L8)
 	for y in N:

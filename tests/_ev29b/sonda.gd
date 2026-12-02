@@ -23,18 +23,22 @@ func _ready() -> void:
 	var ev_top := 0.0
 	var ev_gecen := 0.0
 	var tut := {}
+	for dt: String in ["doku:7.0:6.0:3.4:0:teras", "doku:7.0:6.0:3.4:1:kulube", "doku:7.0:6.0:3.4:3:kulube", "doku:4.0:4.0:2.2:1:kulube", "doku:4.0:4.0:2.2:0:kulube"]:
+		rows.append([-1, dt, "", 0.0])
 	for r: Array in rows:
 		var v := int(r[0])
 		var tip := String(r[1])
-		var adl := IstEvModel.adaylar(v, tip)
+		var adl := IstEvModel.adaylar(v, tip) if v >= 0 else IstEvEgme.aday_k(Olc.doku_anahtar(tip))
 		var vt_ok := false
 		for an: String in adl:
 			var yw := IstEvModel._yuzler(an)
-			var ekm := IstEvModel.ek_ag(v, tip, an)
-			var ef := ekm.get_faces() if ekm != null else PackedVector3Array()
+			var ef := Olc.ek_yuz(v, tip) if v < 0 else PackedVector3Array()
+			if v >= 0:
+				var ekm := IstEvModel.ek_ag(v, tip, an)
+				ef = ekm.get_faces() if ekm != null else PackedVector3Array()
 			var s2 := Olc.sonda2(v, tip, yw, ef)
 			var satir := {"anahtar": an, "v": v, "tip": tip, "yeni": s2}
-			if eski:
+			if eski and v >= 0:
 				var bil := yw.duplicate()
 				bil.append_array(ef)
 				var pm := IstEvler.mesh(v, tip, 0)
@@ -48,7 +52,7 @@ func _ready() -> void:
 				if og:
 					eski_gecen += 1
 			print("EV29BSONDA ", JSON.stringify(satir))
-			tablo["%s|%d|%s" % [an, v, tip]] = bool(s2["gecti"])
+			tablo[("%s|%d|%s" % [an, v, tip]) if v >= 0 else ("%s|%s" % [an, Olc.doku_anahtar(tip)])] = bool(s2["gecti"])
 			n += 1
 			if bool(s2["gecti"]):
 				gecen += 1

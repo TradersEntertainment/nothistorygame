@@ -18,14 +18,70 @@ static var _pref := {}
 static func pros_isin(v: int, tip: String) -> Object:
 	var k := "%d|%s" % [v, tip]
 	if not _pref.has(k):
-		var pm := IstEvler.mesh(v, tip, 0)
-		_pref[k] = Isin.new(pm.get_faces() if pm != null else PackedVector3Array())
+		var f := PackedVector3Array()
+		if v >= 0:
+			var pm := IstEvler.mesh(v, tip, 0)
+			if pm != null:
+				f = pm.get_faces()
+		else:
+			f = _doku_yuz(tip, false)
+		_pref[k] = Isin.new(f)
 	return _pref[k]
 
 
+## Mahalle dokusunun YENI dışı evleri (DÜZELTME 10): v = −1, tip = "doku:L:D:H:tohum:tip" (mahalle_doku.gd _oge_kur)
+static func doku_coz(tip: String) -> Array:
+	var q := tip.split(":")
+	return [Vector3(float(q[1]), float(q[3]), float(q[2])), int(q[4]), q[5]]
+
+
+## Doku evinin anahtarı (çalışma zamanı IstEvModel.doku_anahtar ile aynı)
+static func doku_anahtar(tip: String) -> String:
+	var c := doku_coz(tip)
+	var d: Vector3 = c[0]
+	var p := IstEvler.plan(d.x, d.z, d.y, int(c[1]), String(c[2]))
+	return IstEvModel.doku_anahtar(d.x, d.z, d.y, String(p["tip"]), String(p["cati"]))
+
+
+## Doku evinin prosedürel yüzü (ek: yalnız ek düğümleri)
+static func _doku_yuz(tip: String, ek: bool) -> PackedVector3Array:
+	var c := doku_coz(tip)
+	var d: Vector3 = c[0]
+	var tmp := Node3D.new()
+	IstEvler.ev(tmp, d.x, d.z, d.y, int(c[1]), 0, String(c[2]))
+	var list: Array = IstEvModel.ek_dugumleri(tmp, d, _shapes(-1, tip)) if ek else tmp.find_children("*", "MeshInstance3D", true, false)
+	var out := PackedVector3Array()
+	if not list.is_empty():
+		var holder := Node3D.new()
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "D", 0.03, 0, false)
+		if mi and mi.mesh:
+			out = mi.mesh.get_faces()
+		holder.free()
+	tmp.free()
+	return out
+
+
+## Ek yüzü (sonda bileşik yüzü için)
+static func ek_yuz(v: int, tip: String) -> PackedVector3Array:
+	if v >= 0:
+		var m := IstEvModel.ek_ag(v, tip)
+		return m.get_faces() if m != null else PackedVector3Array()
+	return _doku_yuz(tip, true)
+
+
+## Çarpışma şekilleri: v2 evinde IstEvler.shapes; doku evinde aynı kurallar (gövde, çatı, dış merdiven; doku tipleri
+## teras/kulübe: dükkân ve sundurma yok)
+static func _shapes(v: int, tip: String) -> Array:
+	if v >= 0:
+		return IstEvler.shapes(v, tip)
+	var c := doku_coz(tip)
+	return IstEvModel.shapes_olcu(c[0], int(c[1]), String(c[2]))
+
+
 static func hedef(v: int, tip: String) -> Dictionary:
-	var d := IstEvler.dims(v)
-	var p := IstEvler.plan(d.x, d.z, d.y, IstEvler._tohum(v, tip), tip)
+	var d := IstEvler.dims(v) if v >= 0 else (doku_coz(tip)[0] as Vector3)
+	var tohum := IstEvler._tohum(v, tip) if v >= 0 else int(doku_coz(tip)[1])
+	var p := IstEvler.plan(d.x, d.z, d.y, tohum, tip if v >= 0 else String(doku_coz(tip)[2]))
 	var t := {"L": d.x, "D": d.z, "H": d.y, "gf": float(p["gf"]), "over": float(p["over"]), "cati": String(p["cati"]),
 		"tip": String(p["tip"]), "merdiven": bool(p["merdiven"]), "sundurma": bool(p["sundurma"])}
 	t["ust"] = d.y > float(p["gf"]) + 0.1
@@ -35,7 +91,7 @@ static func hedef(v: int, tip: String) -> Dictionary:
 		var w := minf(d.x - 2.6, 3.4)
 		var cx := d.x * 0.5 - 0.6 - w * 0.5
 		ekx.append([cx - w * 0.5 - 0.35, cx + w * 0.5 + 0.35])
-	if bool(p["sundurma"]):
+	if bool(p["sundurma"]) and v >= 0:
 		var sx := IstEvler._sundurma_x(v, tip)
 		ekx.append([sx - 1.45, sx + 2.5])
 	t["ekx"] = ekx
@@ -70,6 +126,44 @@ static func _kip(vals: PackedFloat32Array, ws: PackedFloat32Array) -> Array:
 	var ag := 0.0
 	for i in vals.size():
 		if absf(vals[i] - eb * 0.02) <= 0.05:
+			top += vals[i] * ws[i]
+			ag += ws[i]
+	return [top / maxf(ag, 1e-9), ag]
+
+
+## Dıştaki kip: yön işaretine göre en dıştaki, en güçlü tepenin ≥ %30'u alanlı tepe (girintili dükkân/atölye ağzında
+## iç duvar ya da arka duvar seçilmesin). sgn: +1 en büyük değer dış, −1 en küçük.
+static func _kip_dis(vals: PackedFloat32Array, ws: PackedFloat32Array, sgn: float) -> Array:
+	if vals.is_empty():
+		return [NAN, 0.0]
+	var h := {}
+	for i in vals.size():
+		var b := roundi(vals[i] / 0.02)
+		h[b] = float(h.get(b, 0.0)) + ws[i]
+	var yum := {}
+	var en := 0.0
+	for b: int in h:
+		var s := 0.0
+		for k in range(-2, 3):
+			s += float(h.get(b + k, 0.0))
+		yum[b] = s
+		en = maxf(en, s)
+	var sec := 0
+	var bul := false
+	for b: int in yum:
+		var s: float = yum[b]
+		if s < en * 0.3:
+			continue
+		# yerel tepe
+		if s < float(yum.get(b - 1, 0.0)) or s < float(yum.get(b + 1, 0.0)):
+			continue
+		if not bul or b * sgn > sec * sgn:
+			sec = b
+			bul = true
+	var top := 0.0
+	var ag := 0.0
+	for i in vals.size():
+		if absf(vals[i] - sec * 0.02) <= 0.05:
 			top += vals[i] * ws[i]
 			ag += ws[i]
 	return [top / maxf(ag, 1e-9), ag]
@@ -130,7 +224,7 @@ static func model_olc(ad: String) -> Dictionary:
 				continue
 			vs.append(c[ax])
 			ws.append(ar[i])
-		return _kip(vs, ws)
+		return _kip_dis(vs, ws, sgn) if ax != 1 else _kip(vs, ws)
 	var ust := H > gf + 0.1
 	r["zf0"] = sec.call(2, 1.0, 0.4, (gf if ust else H) * 0.8, L * 0.45, -INF, INF, true)[0]
 	if is_nan(float(r["zf0"])):
@@ -145,7 +239,8 @@ static func model_olc(ad: String) -> Dictionary:
 	# kat çizgisi: çıkmanın altı (aşağı bakan, cephenin önünde)
 	r["gfm"] = NAN
 	if ust and not is_nan(float(r["zf1"])) and float(r["zf1"]) - zf > 0.2:
-		r["gfm"] = sec.call(1, -1.0, gf - 0.8, gf + 0.8, L * 0.45, zf + 0.1, INF, false)[0]
+		# yalnız çıkmanın derinliğinde (cephe ile çıkma yüzü arası): tente/saçak altı seçilmesin
+		r["gfm"] = sec.call(1, -1.0, gf - 0.5, gf + 0.8, L * 0.45, zf + 0.1, float(r["zf1"]) + 0.05, false)[0]
 	# düz dam / teras döşemesi ve korkuluk üstü
 	if String(k["cati"]) in ["duz", "teras", "mazgal"]:
 		r["yd"] = sec.call(1, 1.0, H - 0.6, H + 0.8, L * 0.4, -D * 0.4, D * 0.4, false)[0]
@@ -192,18 +287,29 @@ static func _egme_kur(ad: String, v: int, tip: String, iter: int, gf_y: bool) ->
 	var xr := _f(M["xr"])
 	var zf1 := _f(M.get("zf1"))
 	var ust: bool = T["ust"]
-	if ust and is_nan(zf1):
-		zf1 = zf0
+	if ust and (is_nan(zf1) or absf(zf1 - zf0) > 1.2):
+		zf1 = zf0 + (over if absf(zf1 - zf0) > 1.2 and over > 0.0 else 0.0) if not is_nan(zf1) else zf0
 	var gfm := _f(M.get("gfm"))
 	if ust and is_nan(gfm):
 		gfm = gf if zf1 - zf0 > 0.2 else -1.0
 	if not ust:
 		gfm = -1.0
-	var ez := {"on": zf0, "ony": (gfm if gfm > 0.0 else gf) - 0.5, "sag": xr, "sol": xl, "yany": -1.0}
+	var ez := {"on": zf0, "ony": (gfm if gfm > 0.0 else gf) - 0.2, "sag": xr, "sol": xl, "yany": -1.0}
 	var e := {"x": [[xl, xr], [-L * 0.5, L * 0.5]], "z0": [[zb, zf0], [-D * 0.5, D * 0.5]], "gfm": gfm, "ez": ez,
 		"y": [[0.0], [0.0]]}
+	# kısa, çıkmasız üst bant (< 0,6 m: saçak altı şeridi) zemin cephesinin devamı (KARARLARIM 1 kalibrasyonu)
+	var kisa := ust and over == 0.0 and H - gf < 0.6
+	if kisa:
+		zf1 = zf0
 	if ust:
 		e["z1"] = [[zb, zf1], [-D * 0.5, D * 0.5 + over]]
+	# ek x aralıkları model ekseninde (x eşlemesinin tersi): orada ezme kat çizgisine dek
+	var bol: Array = []
+	var gtop := (gfm if gfm > 0.0 else gf) - 0.02
+	for rx: Array in T["ekx"]:
+		var sxx := L / maxf(xr - xl, 1e-3)
+		bol.append([xl + (float(rx[0]) + L * 0.5) / sxx, xl + (float(rx[1]) + L * 0.5) / sxx, gtop])
+	ez["bolge"] = bol
 	var f0 := IstEvModel._yuzler(ad)
 	var duz := {}
 	for it in iter:
@@ -271,7 +377,11 @@ static func _egme_kur(ad: String, v: int, tip: String, iter: int, gf_y: bool) ->
 				Z0[0][1] = float(Z0[0][1]) + float(r["cephe_fark"]) / sz
 			if r.get("arka_fark") != null:
 				Z0[0][0] = float(Z0[0][0]) - float(r["arka_fark"]) / sz
-			if ust:
+			if ust and kisa:
+				var Z1k: Array = e["z1"]
+				Z1k[0][0] = Z0[0][0]
+				Z1k[0][1] = Z0[0][1]
+			elif ust:
 				var Z1: Array = e["z1"]
 				Z1[0][0] = Z0[0][0]
 				var sz1 := (float(Z1[1][1]) - float(Z1[1][0])) / maxf(float(Z1[0][1]) - float(Z1[0][0]), 1e-3)
@@ -427,7 +537,7 @@ static func sonda2(v: int, tip: String, yuz: PackedVector3Array, ek: PackedVecto
 	ok.call("cephe", Isin.orta(hc) - D * 0.5, 0.15)
 	var yb := 1.5 if not T["ust"] else 1.5
 	var ys := [minf(yb, H * 0.5)]
-	if T["ust"]:
+	if T["ust"] and not (over == 0.0 and H - gf < 0.6):
 		var yu := gf + (H - gf) * 0.5
 		var xs4 := [-0.4 * L, -0.3 * L, 0.3 * L, 0.4 * L]
 		var hu: Array = []
@@ -457,7 +567,7 @@ static func sonda2(v: int, tip: String, yuz: PackedVector3Array, ek: PackedVecto
 		var en := 0.0
 		var n := 0
 		var eok := true
-		for sh: Array in IstEvler.shapes(v, tip):
+		for sh: Array in _shapes(v, tip):
 			if not (sh[0] is BoxShape3D):
 				continue
 			var bx := sh[0] as BoxShape3D

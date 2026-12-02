@@ -79,7 +79,13 @@ static func ez(p: Vector3, e: Dictionary) -> Array:
 		return [p, 0]
 	var on := float(ez_.get("on", 99.0))
 	var ony := float(ez_.get("ony", -1.0))
-	if p.y > 0.25 and p.y < ony and p.z > on + 0.25:
+	# ek x aralıklarında (tente/sundurma üstü) ezme kat çizgisine dek: modelin payandası ek üstündeki duruş yerine girmesin
+	var esik := 0.25
+	for b in ez_.get("bolge", []):
+		if p.x >= float(b[0]) and p.x <= float(b[1]):
+			ony = maxf(ony, float(b[2]))
+			esik = 0.05
+	if p.y > 0.25 and p.y < ony and p.z > on + esik:
 		return [Vector3(p.x, p.y, on + 0.03), 1]
 	var yy := float(ez_.get("yany", -1.0))
 	if p.y < yy:
@@ -196,8 +202,12 @@ static func _aday_ok() -> bool:
 
 
 static func aday(v: int, tip: String) -> Array:
+	return aday_k("%d|%s" % [v, tip])
+
+
+static func aday_k(k: String) -> Array:
 	_aday_ok()
-	return (_ad.get("%d|%s" % [v, tip], []) as Array).duplicate()
+	return (_ad.get(k, []) as Array).duplicate()
 
 
 ## Araç: aday tablosunu bellekte kur

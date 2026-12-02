@@ -1234,13 +1234,13 @@ func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 		"agil":
 			_agil(host, tohum, lod)
 		"ciftlik":
-			IstEvler.ev(host, 7.0, 6.0, 3.4, tohum, lod, "teras" if tohum % 2 == 0 else "kulube")
+			if not IstEvModel.doku_ev(host, 7.0, 6.0, 3.4, tohum, lod, "teras" if tohum % 2 == 0 else "kulube"): IstEvler.ev(host, 7.0, 6.0, 3.4, tohum, lod, "teras" if tohum % 2 == 0 else "kulube")
 			var n2 := Node3D.new()
 			n2.position = Vector3(9.0, 0, 2.0)
 			host.add_child(n2)
 			_agil(n2, tohum + 1, lod)
 		"kulube_bag":
-			IstEvler.ev(host, 4.0, 4.0, IstEvler.KULUBE_H, tohum, lod, "kulube")
+			if not IstEvModel.doku_ev(host, 4.0, 4.0, IstEvler.KULUBE_H, tohum, lod, "kulube"): IstEvler.ev(host, 4.0, 4.0, IstEvler.KULUBE_H, tohum, lod, "kulube")
 		"mezarlik":
 			IstKiliseler.build("mezarlik", host, 0.5, lod)
 		"manastir":

@@ -69,6 +69,12 @@ func _ready() -> void:
 		if not siniflar.has(S):
 			siniflar[S] = []
 		(siniflar[S] as Array).append([int(r[0]), String(r[1]), float(r[3])])
+	# mahalle dokusu evleri (DÜZELTME 10): çiftlik 7×6×3,4 teras / kulübe (düz, kiremit), bağ kulübesi 4×4×2,2 (düz, kiremit)
+	for dt: String in ["doku:7.0:6.0:3.4:0:teras", "doku:7.0:6.0:3.4:1:kulube", "doku:7.0:6.0:3.4:3:kulube", "doku:4.0:4.0:2.2:1:kulube", "doku:4.0:4.0:2.2:0:kulube"]:
+		var S := Olc.doku_anahtar(dt)
+		if suz != "" and not S.contains(suz):
+			continue
+		siniflar[S] = [[-1, dt, 0.0]]
 	var egme := {}
 	var aday := {}
 	var red_say := {}
@@ -88,8 +94,12 @@ func _ready() -> void:
 		var adaylar: Array = []
 		for ad: String in modeller:
 			var m: Dictionary = mt[ad]
-			if m["tip"] != T["tip"] or m["cati"] != T["cati"]:
+			if m["cati"] != T["cati"]:
 				continue
+			if m["tip"] != T["tip"]:
+				# doku kulübesi: çarpışması aynı (çıkmasız gövde + çatı) taşra/sıra evleri de aday
+				if not (v0 < 0 and T["tip"] == "kulube" and m["tip"] in ["kulube", "sira", "latin", "ambar", "harap"] and float(m["over"]) == 0.0):
+					continue
 			var sk := 0.0
 			for ax in ["L", "D", "H"]:
 				sk = maxf(sk, absf(float(T[ax]) / maxf(float(m[ax]), 0.01) - 1.0))
@@ -117,8 +127,7 @@ func _ready() -> void:
 			var hepsi := true
 			var son: Array = []
 			for u: Array in uy:
-				var ekm := IstEvModel.ek_ag(int(u[0]), String(u[1]))
-				var ef := ekm.get_faces() if ekm != null else PackedVector3Array()
+				var ef := Olc.ek_yuz(int(u[0]), String(u[1]))
 				var r := Olc.sonda2(int(u[0]), String(u[1]), yw, ef)
 				son.append(r)
 				if not bool(r["gecti"]):
@@ -141,7 +150,7 @@ func _ready() -> void:
 		for g: Array in gecen:
 			al.append(g[1])
 		for u: Array in uy:
-			aday["%d|%s" % [int(u[0]), String(u[1])]] = al
+			aday["%d|%s" % [int(u[0]), String(u[1])] if int(u[0]) >= 0 else S] = al
 		var n_ev := 0.0
 		for u: Array in uy:
 			n_ev += float(u[2])
