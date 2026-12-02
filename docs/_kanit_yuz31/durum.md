@@ -59,7 +59,7 @@ Taban `wip/b137` 18036cdd9; dal `wip/yuz31`.
 - Motor içi ifade sayfaları (`tests/_yuz31/ifade_sayfa.tscn`): `kare/ifade/onemli20/` (20 karakter tek tek +
   montaj), `kare/ifade/hepsi/` (146 model montajı).
 
-## Faz B: SÜRÜYOR
+## Faz B: TAMAM
 - Duygu (yeni kural yok, DÜZELTME 7): `rig.mood` (hud'un `Rig.mood_of`: sahne notu, noktalama, sert karakter) →
   ifade ağırlıkları (`g_deri_yuz.gd` DUYGU). Elle tablo `scripts/npc/yuz_duygu.gd` (pişmiş): 524 satır = önemli
   sahneler (elle kalıp 79: Konstantin 25–26, Giustiniani 26, Fatih 12, Nihat 11/14, Hikmet 1/13, Tolga 31o) +
@@ -71,3 +71,13 @@ Taban `wip/b137` 18036cdd9; dal `wip/yuz31`.
 - Bölümler GDERI=1 ×1 (0, 1, 3, 5, 9, 12, 13, 14, 17, 21, 24, 26, 31o, 44b): **hepsi AUTOTEST PASS**, SCRIPT
   ERROR 0 (3. bölüm ilk koşuda motor çökmesi sinyal 11, yeniden koşuda PASS; raporda). GDERI=0 (1, 3, 9, 13, 26):
   hepsi PASS.
+- Kanıt: `kare/konusma/konusma_duygu_{kizgin,mutlu,uzgun,saskin}_*.jpg` (satır tablosu / Rig.mood ile ifade, 6 kare),
+  `kare/konusma/kirpma_fatih.jpg` (Rig kırpması: 5,5 sn'de 2 kırpma, ≈ 2,7 sn aralık; açık | kapalı).
+- Sahibe 10 kare: `kare/sahip_01..10_*.jpg`.
+
+## Faz C: SÜRÜYOR
+- Başarım (YUZ_OLC=1, başsız; önce = GDERI_YUZ0=1): 26'da yüz güncellemesi kare başına 0,013 → 0,374 ms (ortalama
+  5,6 yüz güncelleniyor, ≈ 65 µs/yüz); işlem süresi 183 → 177 ms (yazılım çizimli başsız koşu, gürültü içinde).
+  13'te 0 → 0,009 ms. Çizim çağrısı değişmez (kemik yöntemi, ek geçiş yok); üçgen model başına +20..+36 (dejenere,
+  dinlenmede alanı 0).
+
