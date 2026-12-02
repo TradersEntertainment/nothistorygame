@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## Birinci şahıs oyuncu (Tolga). Yürür, koşar, zıplar, bakar ve
 ## E ile önündeki etkileşim alanıyla (katman 2) etkileşir.
+const GDeri_ := preload("res://scripts/npc/g_deri.gd")      # G28: yeni karakter modelleri anahtarı (GDeri_.acik())
 
 signal interacted(id: String)
 signal focus_changed(id: String)
@@ -1829,6 +1830,12 @@ func _build_hand() -> void:
 		Props.box(_remote_model, Vector3(0.008, 0.004, 0.008), Vector3(-0.012 + i * 0.012, 0.0, -0.035), Color("9aa0a8"))
 	_red_light = Props.cyl(_remote_model, 0.011, 0.008, Vector3(0, 0.001, -0.125), Color("ff3b30"), Vector3.ZERO, 8, -1.0, 1.5)
 	Props.strip_outlines(_remote_model)
+	# G28: yeni modeller açıkken kumanda Tripo modeli (aynı kutu, aynı tutuş); kırmızı ışık modelin düğmesinde
+	if EsyaModel.acik():
+		var rl := EsyaModel.kumanda(_remote_model)
+		if rl:
+			_red_light = rl
+		EsyaModel.on_yukle(GameState.bag)
 	(func():
 		rig.attach(_remote_model)
 		rig.pose("remote")
@@ -2036,6 +2043,28 @@ func wears_kaftan() -> bool:
 ## Oynanan karakterin üçüncü şahıs modeli (ayna, fotoğraf modu): Nihat, Hikmet ya da Tolga (kıyafet ve fes duruma göre).
 ## fez: -1 o anki hâli (wears_fez), 0/1 fotoğraf modunda oyuncunun seçtiği.
 func _me_person(fez := -1) -> Person:
+	var me := _me_person_kur(fez)
+	# G28: yeni modeller açıkken oyuncunun kendisi (ayna, fotoğraf kipi, ara sahne) o anki kıyafetinin Tripo modeliyle.
+	# GDeri modeli "gderi_model" metasıyla doğrudan seçer (add_child'dan önce; scripts/npc'ye dokunmadan).
+	if GDeri_.acik():
+		var ad := _me_model(fez)
+		if GDeri_.Esleme.var_mi(ad):
+			me.set_meta("gderi_model", ad)
+	return me
+
+
+## Oyuncunun o anki kıyafetinin kadro modeli: Nihat, Hikmet; Tolga pijama, kaftan, fesli, fessiz.
+func _me_model(fez := -1) -> String:
+	if hand_style in ["nihat", "hikmet"]:
+		return hand_style
+	if pyjama:
+		return "tolga_pijama"
+	if wears_kaftan():
+		return "tolga_kaftan"
+	return "tolga" if (wears_fez() if fez < 0 else fez == 1) else "tolga_fessiz"
+
+
+func _me_person_kur(fez := -1) -> Person:
 	if hand_style == "nihat":
 		return Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true,
 			"hair": Color("3a2a1e"), "skin": Color("ecb892")})
@@ -2317,6 +2346,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 				if tall:
 					# Uzun şişe ve termos sağ altta, daha küçük: ekranın ortasını boydan boya kapatıyordu (Bölüm 9 kapı)
 					target = Vector3(0.06, -0.11, -0.32)
+	EsyaModel.goster(item, kind)          # G28: yeni modeller açıkken modeli olan türler Tripo modeliyle
 	Props.strip_outlines(item)
 	Audio.sfx("paper_tear" if kind != "tea" else "land_pot", -18.0, 1.6)
 	var tw := create_tween()

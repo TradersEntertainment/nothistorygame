@@ -85,7 +85,18 @@ static func comment_key(id: String) -> String:
 
 
 ## Eşyanın modelini kurar. Dönen düğümün kökeni eşyanın tabanıdır.
+## G28: yeni karakter modelleri açıkken (GDeri.acik) Tripo modeli eski eşyanın kutusuna oturtulmuş olarak döner
+## (EsyaModel); kök adı, kökeni, eksenleri ve boyu aynı, kökte "esya_tur" metası (katalog adı). Kapalıyken bugünkü yol.
 static func build(id: String) -> Node3D:
+	if EsyaModel.acik():
+		var g := EsyaModel.esya(id)
+		if g:
+			return g
+	return prosedurel(id)
+
+
+## Bugünkü (prosedürel) eşya. EsyaModel modelin oturacağı kutuyu bundan ölçer.
+static func prosedurel(id: String) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Item_" + id
 	match id:
@@ -192,7 +203,7 @@ static func hit_size(id: String) -> Vector3:
 ## sayfalar +Y'ye bakar. "Flip" düğümü sırt çevresinde döndürülünce bir sayfa soldan sağa çevrilir (flip_pages).
 static func open_book() -> Node3D:
 	var n := Node3D.new()
-	var cover := Color("2f5fa8")
+	var cover := Color("2f5fa8") if not EsyaModel.acik() else EsyaModel.KITAP_KAPAK      # G28: kapak kapalı kitap modeliyle aynı renk
 	for sx: float in [-1.0, 1.0]:
 		Props.box(n, Vector3(0.2, 0.008, 0.27), Vector3(sx * 0.1, 0.0, 0), cover, Vector3(0, 0, sx * -4.0))
 		Props.box(n, Vector3(0.19, 0.022, 0.26), Vector3(sx * 0.097, 0.014, 0), Color("f1ead8"), Vector3(0, 0, sx * -4.0))
@@ -250,6 +261,7 @@ static func bureau_camera() -> Node3D:
 	Props.label(n, "Z-0", Vector3(0.05, 0.031, -0.0436), 28, Color("8a2b22"), Vector3(0, 180, 0), 0.03)
 	Props.label(n, "ZAMAN BÜROSU", Vector3(0.0, -0.016, -0.0436), 18, Color("e9dfc6"), Vector3(0, 180, 0), 0.075)
 	Props.label(n, "Z-0 · TESPİT", Vector3(0.02, 0.031, 0.0436), 18, Color("6a5230"), Vector3.ZERO, 0.06)
+	EsyaModel.buro_makinesi(n)        # G28: yeni modeller açıkken Tripo modeli (Flash, yazılar, eksenler aynı)
 	return n
 
 
