@@ -58,7 +58,7 @@ telefon (0, −0,027, −0,11) (−0,016), termos (0, −0,051, −0,058) (−0,
   - parça 1: `SHARD 1/4 BITTI fail=0` (143 PASS satırı)
   - parça 2: `SHARD 2/4 BITTI fail=0` (140)
   - parça 3: `SHARD 3/4 BITTI fail=0` (140)
-  - parça 0: 140 PASS satırı; paket sonu denetimleri (menü dönüşü 5 × `MENURETURN PASS`, 62 bölümde z-titreşme: `ZFIGHT` satırı 0); hata işareti 0 (bu parça betiğin sonunda "BITTI" basmaz)
+  - parça 0: 140 PASS satırı; paket sonu denetimleri (menü dönüşü 2 × `MENURETURN PASS`, 62 bölümde z-titreşme: `ZFIGHT` satırı 0); hata işareti 0 (bu parça betiğin sonunda "BITTI" basmaz)
   Denetimler: `VISAUDIT`, `HELDAUDIT`, `ESYAAUDIT` (sorunlu sınıflar), `ALETAUDIT`, `HAREKETAUDIT`, `WALKTHRU`, `ARMAUDIT`,
   `YUKLEMEAUDIT_KESIN`: dört parçada 0 satır. `YUKLEMEAUDIT_ADAY` satırları (dört parça aynı anda, CPU paylaşımlı) dünya
   kurulumundan (`horn.north_shore` vb.), kolla ilgisiz.
