@@ -1,9 +1,15 @@
 extends Node3D
 ## G31 yüz denetimi (başsız): her kadro modelinde yüz kemikleri ve ölçütler. Satır başına:
 ##   YUZAUDIT model=<ad> yontem=kemik sekil=<poz sayısı> jaw=1 kemik=7 cene=<çene inişi / boy %> dikis=<açılan> head05=<fark>
-##   kapanis=<0,15 sn sonra ağırlık> ucgen_ek=<+üçgen>   ya da   YUZAUDIT model=<ad> yuz_yok neden=...
-## Ölçütler (DÜZELTME 13): çene inişi boyun %1,5–3'ü (elle doğrulanmışta; otomatikte genlik düşük: %1–3), dikiş 0,
-## Head ağırlığı < 0,5 köşede fark 0, 0,15 sn'de ağırlık < 0,02, üçgen eki ≤ 60. Son satır YUZTEST PASS|FAIL hata=N.
+##   kapanis=<0,15 sn sonra ağırlık> ucgen_ek=<+üçgen> perde=<köşe> perde_kayma=<ipd> renk=<0|1>
+##   ya da   YUZAUDIT model=<ad> yuz_yok neden=...
+## Ölçütler (G31b, bilinçli değişiklik DÜZELTME 7/13): tam açık çene inişi boyun %1,2–1,6'sı (elle doğrulanmışta; otomatikte
+## ≥ %0,8; dar ağızda — dudak sınırı 0,45 × dudak genişliği bağlayıcı — alt sınır %0,6), dikiş 0, Head ağırlığı < 0,5
+## köşede fark 0, 0,15 sn'de ağırlık < 0,02, üçgen eki ≤ 160 (G31b: ağız içi cebi, diş, kavisli kapak).
+## Perde (DÜZELTME 2): COLOR_0 alfasıyla etiketli perde kenar köşesi kaynak dudak köşesine (aynı ağırlık, dinlenmede en
+## yakın) göre 9 pozda en çok 0,08 ipd kayar. COLOR_0 var ve malzeme köşe rengini kullanıyor (renk=1).
+## Verisi olmayan model hata (Veri.YUZ_YOK'taki bilinçli yüzsüzler hariç). POZ tablosu = tools/yuz/sayfa.py POZ.
+## Son satır YUZTEST PASS|FAIL hata=N.
 ## Seçim: -- --model=a,b (yoksa bütün kadro).
 
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
@@ -32,6 +38,10 @@ func _ready() -> void:
 	for ad in adlar:
 		if _model(str(ad)):
 			yuzlu += 1
+	# POZ tablosu iki yerde (g_deri_yuz.gd ve tools/yuz/sayfa.py): eşit olmalı (DÜZELTME 18)
+	if str(Yuz.POZ) != str(Yuz.Veri.POZ_PY):
+		print("YUZAUDIT HATA POZ tablosu tools/yuz/sayfa.py ile farklı")
+		hata += 1
 	print("YUZTEST %s hata=%d model=%d yuzlu=%d" % ["PASS" if hata == 0 else "FAIL", hata, adlar.size(), yuzlu])
 	get_tree().quit()
 
@@ -52,8 +62,9 @@ func _model(ad: String) -> bool:
 		if sk.find_bone(k) >= 0:
 			kemik += 1
 	if veri.is_empty():
-		var ok := kemik == 0
-		print("YUZAUDIT model=%s yuz_yok kemik=%d%s" % [ad, kemik, "" if ok else " HATA: veri yok ama yüz kemiği var"])
+		var ok := kemik == 0 and Yuz.Veri.YUZ_YOK.has(ad)
+		print("YUZAUDIT model=%s yuz_yok kemik=%d neden=%s%s" % [ad, kemik, str(Yuz.Veri.YUZ_YOK.get(ad, "")),
+			"" if ok else (" HATA: veri yok ama yüz kemiği var" if kemik > 0 else " HATA: yüz verisi yok (araçtan geçmemiş)")])
 		if not ok:
 			hata += 1
 		m.queue_free()
@@ -77,7 +88,12 @@ func _model(ad: String) -> bool:
 	var UV: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 	var BO: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 	var WE: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var CO = arr[Mesh.ARRAY_COLOR]
 	var bpv := BO.size() / V.size()
+	# köşe rengi: dizi var mı, malzeme kullanıyor mu (GDeri malzemesi gibi: içe aktarıcı ya da g_deri.gd açar)
+	var renk := 0
+	if CO is PackedColorArray and (CO as PackedColorArray).size() == V.size():
+		renk = 1
 	var skin := mi.skin
 	var bind_bone: Array = []
 	for b in skin.get_bind_count():
@@ -104,6 +120,33 @@ func _model(ad: String) -> bool:
 	for p in dinlen:
 		boy = maxf(boy, p.y)
 	# Head ağırlığı < 0,5 köşeler (yüz kemiği ağırlığı Head'den geldiği için Head + yüz toplamı) — fark 0 olmalı
+	# perde kenar köşeleri (alfa 254) ve kaynakları (aynı kemik/ağırlık, etiketsiz, dinlenmede en yakın)
+	var perde: Array = []
+	var kaynak: Array = []
+	if renk == 1:
+		var C: PackedColorArray = CO
+		for i in V.size():
+			if absi(roundi(C[i].a * 255.0) - 254) == 0:
+				var en := -1
+				var ed := 1e9
+				for j in V.size():
+					if roundi(C[j].a * 255.0) != 255:
+						continue
+					var esit := true
+					for k in bpv:
+						if BO[i * bpv + k] != BO[j * bpv + k] or absf(WE[i * bpv + k] - WE[j * bpv + k]) > 2e-3:
+							esit = false
+							break
+					if not esit:
+						continue
+					var d := dinlen_on(V, i, j)
+					if d < ed:
+						ed = d
+						en = j
+				perde.append(i)
+				kaynak.append(en)
+	var ipd_s: float = float(veri.get("ipd", 0.03))
+	var kayma := 0.0
 	var head05 := 0.0
 	var cene := 0.0
 	var dikis := 0
@@ -126,6 +169,16 @@ func _model(ad: String) -> bool:
 		if ifd == "agiz_ac":
 			for i in V.size():
 				cene = maxf(cene, dinlen[i].y - p[i].y)
+		for n in perde.size():
+			var src: int = kaynak[n]
+			if src < 0:
+				kayma = 9.0
+				continue
+			var d0: Vector3 = dinlen[perde[n]] - dinlen[src]
+			var d1: Vector3 = p[perde[n]] - p[src]
+			# iskelet uzayı → ağ uzayı ölçeği (ipd ağ biriminde)
+			var olc := dinlen[src].distance_to(dinlen[perde[n]]) / maxf(V[src].distance_to(V[perde[n]]), 1e-9)
+			kayma = maxf(kayma, d1.distance_to(d0) / maxf(olc, 1e-6) / ipd_s)
 		# dikiş: aynı konum, farklı UV (doku dikişi) köşeler birlikte gitmeli
 		var es := {}
 		for i in V.size():
@@ -151,10 +204,19 @@ func _model(ad: String) -> bool:
 	var kapanis: float = y.w["agiz_ac"]
 	var cene_y := cene / maxf(boy, 0.01) * 100.0
 	var dogr: bool = veri.get("dogrulandi", false)
-	var alt := 1.5 if dogr else 1.0
+	var alt := 1.2 if dogr else 0.8
+	if veri.get("dar", false):
+		alt = 0.6
 	var sorun := []
-	if cene_y < alt or cene_y > 3.0:
+	if cene_y < alt or cene_y > 1.6:
 		sorun.append("cene")
+	var ucg: int = int(veri.get("ucgen_ek", 0))
+	if ucg > 160 or ucg <= 0:
+		sorun.append("ucgen_ek")
+	if renk == 0 or perde.is_empty():
+		sorun.append("renk/perde")
+	if kayma > 0.08:
+		sorun.append("perde_kayma")
 	if dikis > 0:
 		sorun.append("dikis")
 	if head05 > 1e-4:
@@ -163,13 +225,18 @@ func _model(ad: String) -> bool:
 		sorun.append("kapanis")
 	if poz_say != 9:
 		sorun.append("sekil")
-	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s%s" % [
-		ad, poz_say, kemik, cene_y, dikis, head05, kapanis, str(veri.get("kapak")), str(dogr),
+	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d%s" % [
+		ad, poz_say, kemik, cene_y, str(veri.get("dar", false)), dikis, head05, kapanis, str(veri.get("kapak")), str(dogr), ucg,
+		perde.size(), kayma, renk,
 		"" if sorun.is_empty() else " HATA=" + ",".join(sorun)])
 	if not sorun.is_empty():
 		hata += 1
 	m.queue_free()
 	return true
+
+
+func dinlen_on(V: PackedVector3Array, i: int, j: int) -> float:
+	return V[i].distance_to(V[j])
 
 
 ## Yazılım derisi (iskeletin şimdiki pozu, iskelet uzayı)

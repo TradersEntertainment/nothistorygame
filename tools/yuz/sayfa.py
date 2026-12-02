@@ -61,6 +61,40 @@ def kemik_matris(ad, olc, poz, agirlik=1.0):
     return M
 
 
+def poz_karisim(ad, olc, agirliklar):
+    """Birden çok ifadenin bileşimi (oyundaki _uygula gibi): öteleme toplanır, dönmeler çarpılır; toplam çene açısı
+    tam açık çene açısıyla sınırlı (DÜZELTME 8)."""
+    ipd = olc["ipd"]
+    rot = {k: np.eye(3) for k in YUZ_KEMIK}; tr = {k: np.zeros(3) for k in YUZ_KEMIK}
+    jaw = 0.0
+    cene = olc.get("jaw_aci", 0.30)
+    for ifd, a in agirliklar.items():
+        if a <= 0.001:
+            continue
+        for kn, v in POZ[ifd].items():
+            for h in ([kn] if kn in YUZ_KEMIK else [kn + "_R", kn + "_L"]):
+                sag = h.endswith("_R")
+                if "rz" in v:
+                    if h == "Jaw":
+                        jaw += v["rz"] * cene / 0.30 * a
+                    else:
+                        rot[h] = rotz(v["rz"] * a) @ rot[h]
+                if "t" in v:
+                    t = np.array(v["t"], float) * ipd * a
+                    if not sag:
+                        t[2] = -t[2]
+                    tr[h] = tr[h] + t
+                if "ic" in v:
+                    rot[h] = rotx((v["ic"] if sag else -v["ic"]) * a) @ rot[h]
+                if "kapa" in v:
+                    ka = (olc.get("kapak") or [None, None])[0 if sag else 1]
+                    if ka:
+                        rot[h] = rotz(-ka * v["kapa"] * a) @ rot[h]
+    jaw = max(jaw, -cene)
+    rot["Jaw"] = rotz(jaw) @ rot["Jaw"]
+    return {k: (rot[k], tr[k]) for k in YUZ_KEMIK}
+
+
 def uygula(m, Mk):
     adl = m["adlar"]
     P = m["P"]
@@ -78,7 +112,7 @@ def uygula(m, Mk):
     return out + kal[:, None] * P
 
 
-def sayfa(ad, olc, yol=None, boy=300):
+def sayfa(ad, olc, yol=None, boy=300, acilar=(0, 35), ifadeler=None):
     m = yukle(ad)
     tex = doku(m)
     from ortak import agirlik as ag
@@ -91,7 +125,7 @@ def sayfa(ad, olc, yol=None, boy=300):
     ph = m["P"][sel]
     G = olc.get("G")
     satirlar = []
-    for aci in (0, 35):
+    for aci in acilar:
         R = ON @ rot_y(aci).T if aci else ON
         Q = ph @ R.T
         # yakın: yüz (göz–çene) karenin yarısı
@@ -99,9 +133,9 @@ def sayfa(ad, olc, yol=None, boy=300):
         cx = (Q[:, 0].min() + Q[:, 0].max()) / 2
         ol = (Q[:, 1].max() - Q[:, 1].min()) * 0.42
         sat = []
-        for ifd in IFADE:
-            P2 = m["P"] if ifd == "notr" else uygula(m, kemik_matris(ad, olc, POZ[ifd]))
-            img, _, _ = cizdoku(P2, tri, m["UV"], tex, R, (cx, cy), ol, boy=boy)
+        for ifd in (ifadeler or IFADE):
+            P2 = m["P"] if ifd == "notr" else uygula(m, poz_karisim(ad, olc, {ifd: 1.0}))
+            img, _, _ = cizdoku(P2, tri, m["UV"], tex, R, (cx, cy), ol, boy=boy, vc=m["C"])
             from PIL import Image, ImageDraw
             im = Image.fromarray(img); d = ImageDraw.Draw(im)
             d.text((4, 4), ifd, fill=(255, 255, 255))
@@ -118,6 +152,8 @@ def sayfa(ad, olc, yol=None, boy=300):
 if __name__ == "__main__":
     olc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "olcu.json")))
     ims = [sayfa(a, olc[a]) for a in sys.argv[2:] if olc.get(a, {}).get("yuz")]
+    if not ims:
+        sys.exit(0)
     from PIL import Image
     W = max(i.width for i in ims); H = sum(i.height for i in ims)
     out = Image.new("RGB", (W, H))

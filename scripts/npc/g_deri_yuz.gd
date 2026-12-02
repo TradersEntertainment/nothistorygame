@@ -56,7 +56,7 @@ var ad := ""
 var var_mi := false
 var ipd := 0.03
 var kapak := [0.0, 0.0]
-var cene := 0.30         # tam açık çene açısı (veri: çene ucu boyun %2'si)
+var cene := 0.30         # tam açık çene açısı (veri, G31b: min(çene ucu boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği))
 var boyali_agiz := false   # dokuda boyalı sırıtma/gülümseme (model_iste.md)
 var boyali_kas := false    # dokuda boyalı çatık/kalkık kaş
 var _ki := {}            # kemik adı → indeks
@@ -390,6 +390,8 @@ func _uygula() -> void:
 	for k in KEMIKLER:
 		rot[k] = Quaternion.IDENTITY
 		tr[k] = Vector3.ZERO
+	# G31b (DÜZELTME 8): agiz_ac + agiz_o + agiz_e çene dönmeleri toplanır; toplam tam açık çene açısıyla sınırlı
+	var jaw := 0.0
 	for ifd in IFADE:
 		var a: float = w[ifd]
 		if a <= 0.001:
@@ -401,8 +403,10 @@ func _uygula() -> void:
 			for h: String in hedefler:
 				var sag := h.ends_with("_R")
 				if v.has("rz"):
-					var rz := float(v["rz"]) * (cene / 0.30 if h == "Jaw" else 1.0)
-					rot[h] = Quaternion(Vector3(0, 0, 1), rz * a) * rot[h]
+					if h == "Jaw":
+						jaw += float(v["rz"]) * cene / 0.30 * a
+					else:
+						rot[h] = Quaternion(Vector3(0, 0, 1), float(v["rz"]) * a) * rot[h]
 				if v.has("t"):
 					var t: Vector3 = v["t"] * ipd * a
 					if not sag:
@@ -413,6 +417,7 @@ func _uygula() -> void:
 				if v.has("kapa"):
 					var ac: float = float(kapak[0 if sag else 1])
 					rot[h] = Quaternion(Vector3(0, 0, 1), -ac * float(v["kapa"]) * a) * rot[h]
+	rot["Jaw"] = Quaternion(Vector3(0, 0, 1), maxf(jaw, -cene)) * rot["Jaw"]
 	for k in KEMIKLER:
 		var i: int = _ki[k]
 		var r0: Transform3D = _rest[i]

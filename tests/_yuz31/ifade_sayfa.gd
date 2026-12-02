@@ -2,11 +2,13 @@ extends Node3D
 ## G31 ifade sayfası (oyun motorunda, pencereli: xvfb-run): model başına nötr + 9 ifade (+ alay), önden ve 3/4, yakın (yüz
 ## ekranın yarısı). Malzeme oyundakiyle aynı ayarlar (toon, kenar ışığı). Çıktı: <cikti>/<ad>.png ve montaj sayfaları.
 ## Kullanım: xvfb-run godot --path . res://tests/_yuz31/ifade_sayfa.tscn -- --model=a,b --cikti=/mutlak/yol [--montaj=ad]
+##   [--aci=0,45,90] (satır başına bakış açısı, derece; varsayılan 0,35) [--kare=512] [--ifade=notr,agiz_ac,...]
 
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const KADRO := "res://assets/models/g/kadro/"
-const SIRA := ["notr", "agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
-const KARE := 256
+var SIRA: Array = ["notr", "agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
+var KARE := 256
+var ACILAR: Array = [0.0, 35.0]
 
 class SahteG:
 	var skel: Skeleton3D
@@ -28,6 +30,14 @@ func _ready() -> void:
 			cikti = a.substr(8)
 		elif a.begins_with("--montaj="):
 			montaj = a.substr(9)
+		elif a.begins_with("--kare="):
+			KARE = int(a.substr(7))
+		elif a.begins_with("--aci="):
+			ACILAR = []
+			for x in a.substr(6).split(","):
+				ACILAR.append(float(x))
+		elif a.begins_with("--ifade="):
+			SIRA = Array(a.substr(8).split(","))
 	if adlar.is_empty():
 		for k in Yuz.Veri.M:
 			adlar.append(k)
@@ -93,6 +103,8 @@ func _model(ad: String) -> Image:
 			mm.rim_enabled = true
 			mm.rim = 0.22
 			mm.rim_tint = 0.5
+			# G31b: ağız içi / diş / kirpik köşe rengi (COLOR_0) — oyundaki malzemeyle aynı (g_deri.gd)
+			mm.vertex_color_use_as_albedo = mi.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR != 0
 			mi.set_surface_override_material(i, mm)
 	var ap := m.find_children("*", "AnimationPlayer", true, false)
 	if not ap.is_empty():
@@ -112,17 +124,20 @@ func _model(ad: String) -> Image:
 	# yüz (kaş–çene ≈ 2,3 ipd) karenin yarısı
 	var olc := sk.global_transform.basis.get_scale().y
 	kam.size = float(Yuz.Veri.M[ad]["ipd"]) * olc * 4.6
-	var sayfa := Image.create(KARE * SIRA.size(), KARE * 2, false, Image.FORMAT_RGB8)
-	for sat in 2:
-		var aci := 0.0 if sat == 0 else deg_to_rad(35.0)
+	var sayfa := Image.create(KARE * SIRA.size(), KARE * ACILAR.size(), false, Image.FORMAT_RGB8)
+	for sat in ACILAR.size():
+		var aci := deg_to_rad(float(ACILAR[sat]))
 		var yon := Vector3(cos(aci), 0.0, sin(aci))
 		kam.global_position = mer + yon * 1.0
 		kam.look_at(mer, Vector3.UP)
 		for s in SIRA.size():
 			for k in Yuz.IFADE:
 				y.w[k] = 0.0
-			if SIRA[s] != "notr":
-				y.w[SIRA[s]] = 1.0
+			# "ifade" ya da "ifade:ağırlık" ya da "a+b" (bileşim)
+			for parca in str(SIRA[s]).split("+"):
+				var ad_ := str(parca).get_slice(":", 0)
+				if ad_ != "notr" and y.w.has(ad_):
+					y.w[ad_] = float(str(parca).get_slice(":", 1)) if ":" in str(parca) else 1.0
 			y._uygula()
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw

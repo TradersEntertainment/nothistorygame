@@ -21,6 +21,14 @@ def yukle(ad, yol=None):
     m["I"] = acc(j, b, pr["indices"]).reshape(-1, 3).astype(np.int64)
     m["J"] = acc(j, b, pr["attributes"]["JOINTS_0"]).astype(np.int64)
     m["W"] = acc(j, b, pr["attributes"]["WEIGHTS_0"]).astype(np.float64)
+    if "COLOR_0" in pr["attributes"]:
+        c = acc(j, b, pr["attributes"]["COLOR_0"]).astype(np.float64)
+        if j["accessors"][pr["attributes"]["COLOR_0"]]["componentType"] == 5121:
+            c = c / 255.0
+        m["C"] = c
+    else:
+        m["C"] = np.ones((len(m["P"]), 4))
+    m["g31b"] = j.get("extras", {}).get("g31b", {})
     sk = j["skins"][0]
     m["adlar"] = [j["nodes"][x]["name"] for x in sk["joints"]]
     ibm = acc(j, b, sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
@@ -56,9 +64,10 @@ def rot_y(deg):
     return np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
 
 
-def cizdoku(P, I, UV, tex, R, merkez, olcek, boy=512, isik=True, renk_tri=None):
+def cizdoku(P, I, UV, tex, R, merkez, olcek, boy=512, isik=True, renk_tri=None, vc=None, zdon=False):
     """Dokulu z-tampon çizimi. R: satırlar ekran x, y, derinlik (+ bakana yakın). merkez (x,y), olcek: yarı genişlik.
-    Dönüş: (H,W,3) uint8 ve piksel başına üçgen kimliği (-1 boş) ve barisentrik."""
+    vc: köşe başına doğrusal renk çarpanı (COLOR_0; oyundaki gibi doğrusal uzayda doku × renk).
+    Dönüş: (H,W,3) uint8 ve piksel başına üçgen kimliği (-1 boş) ve barisentrik (zdon: + derinlik tamponu)."""
     tex = np.asarray(tex).astype(np.float32) / 255.0
     th, tw = tex.shape[:2]
     Q = P @ R.T
@@ -71,7 +80,10 @@ def cizdoku(P, I, UV, tex, R, merkez, olcek, boy=512, isik=True, renk_tri=None):
     bar = np.zeros((boy, boy, 3), np.float32)
     nrm = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]])
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-    for t in range(len(I)):
+    # pencere dışındaki üçgenler baştan elenir (hız)
+    tx = sx[I]; ty = sy[I]
+    aday = np.nonzero((tx.max(1) >= -1) & (tx.min(1) <= boy + 1) & (ty.max(1) >= -1) & (ty.min(1) <= boy + 1))[0]
+    for t in aday:
         a, b_, c = I[t]
         x0, x1, x2 = sx[a], sx[b_], sx[c]
         y0, y1, y2 = sy[a], sy[b_], sy[c]
@@ -108,8 +120,14 @@ def cizdoku(P, I, UV, tex, R, merkez, olcek, boy=512, isik=True, renk_tri=None):
         u = np.clip((uv[:, 0] % 1.0) * tw, 0, tw - 1).astype(int)
         v = np.clip((uv[:, 1] % 1.0) * th, 0, th - 1).astype(int)
         col = tex[v, u]
+        if vc is not None:
+            cv = vc[I[tt, 0]] * bb[:, :1] + vc[I[tt, 1]] * bb[:, 1:2] + vc[I[tt, 2]] * bb[:, 2:3]
+            cl = np.where(col <= 0.04045, col / 12.92, ((col + 0.055) / 1.055) ** 2.4) * cv[:, :3]
+            col = np.where(cl <= 0.0031308, cl * 12.92, 1.055 * np.maximum(cl, 0) ** (1 / 2.4) - 0.055)
     if isik:
         k = 0.55 + 0.45 * np.clip(np.abs(nrm[tt, 2]), 0, 1)
         col = col * k[:, None]
     img[m] = col
+    if zdon:
+        return (np.clip(img, 0, 1) * 255).astype(np.uint8), tid, bar, zb
     return (np.clip(img, 0, 1) * 255).astype(np.uint8), tid, bar
