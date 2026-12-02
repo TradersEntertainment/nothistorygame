@@ -5,6 +5,7 @@ extends Node3D
 ## Kullanım: var b := BattleExtras.new(); parent.add_child(b); b.populate(a, b, genişlik, koşan, ölü, küme, tohum)
 ##   b.assault = assault   (varsa koşanların çevresine de ok iner)
 
+const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const LOOKS := [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("6a4a30"), Color("4a5a3a")]
 
 var assault: Assault
@@ -127,6 +128,10 @@ static func overhead_shield(p: Person, color: Color, one_hand := false, wicker :
 		kalkan(n, color).scale = Vector3.ONE * 1.2
 	else:
 		Blades.shield(n, color, Color("9aa0a8")).scale = Vector3.ONE * 1.2
+	# 0.99.137 (sahibi: "eskiler de var arada"): yeni karakterler her zaman açık; başın üstündeki kalkan da gerçek model
+	# (Osmanlı hasırı → silah_kalkan_osm2, Bizans → silah_bizans_kalkan; prosedürel ağlar gizlenir, kalkan düğümü aynı)
+	if GModel.acik():
+		Kavrama.model_tak(n, "shield_osm" if wicker else "shield_biz")
 	if p.rig:
 		p.rig.shield_up = 1 if one_hand else 2
 		p.rig.shield_node = n
@@ -174,6 +179,8 @@ func _person(i: int, pos: Vector3) -> Person:
 		"hat": "helm" if i % 4 != 3 else "", "beard": i % 2 == 0, "mustache": true, "n": 900 + i}
 	var p := Person.new(look)
 	p.set_meta("no_talk", true)
+	# 0.99.137: kadro modeli tipi (Bizans yanında her dördüncüsü miğfersizdi: tipi yoktu, eski bebek kalıyordu; Bölüm 0, 26)
+	p.set_meta("gderi_tip", "osm_asker" if side == "osm" else "biz_asker")
 	add_child(p)
 	p.global_position = pos
 	return p

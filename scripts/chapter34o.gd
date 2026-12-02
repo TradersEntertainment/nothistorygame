@@ -833,6 +833,9 @@ func _crowd() -> void:
 	for s: Array in specs:
 		var p := Person.new(s[0])
 		p.set_meta("no_talk", true)
+		# 0.99.137: Edirne halkı (Osmanlı): kadın, sarıklı ihtiyar esnaf, arabacı, delikanlı (kadro modeli tipi; Kentli
+		# konuşanı burada Bizans sivili değil)
+		p.set_meta("gderi_tip", {"woman": "osm_kadin", "old": "osm_esnaf", "carter": "osm_isci", "boy": "osm_isci"}[s[1]])
 		if s[1] == "woman":
 			p.set_meta("spk", "SPK_WOMAN")
 			p.equip("basket")

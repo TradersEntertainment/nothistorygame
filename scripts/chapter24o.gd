@@ -120,6 +120,7 @@ func _build() -> void:
 			var s := Person.new({"coat": [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(i + k) % 3], "pants": Color("e8e0d0"),
 				"hat": "bork" if k == 0 else "turban", "mustache": true, "beard": k == 1, "skin": Color("d9a07a")})
 			s.set_meta("no_talk", true)
+			s.set_meta("gderi_tip", "osm_asker")      # 0.99.137: kadro modeli tipi (sarıklı ateş başı askeri tipsizdi)
 			if k == 0:
 				s.set_meta("spk", "SPK_SOLDIER")    # ateş başında konuşan (oyuncu ona döner)
 			s.position = _gy((FIRES[i] as Vector3) + Vector3(cos(a), 0, sin(a)) * 1.4)

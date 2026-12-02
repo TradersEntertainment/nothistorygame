@@ -16,6 +16,7 @@ signal swung(dir: int, result: String, e: Duelist)
 signal finished_move(kind: String, e: Duelist)
 
 enum P { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, KICK, FINISH }
+const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const PARRY_WIN := 0.28      # normal zorluk; gerçek pencere parry_win (zorluğa göre)
 var parry_win := PARRY_WIN
 const P_WINDUP := 0.3
@@ -1620,8 +1621,22 @@ func _make_double() -> void:
 	_double_anim.bind(me.rig)
 	_double_anim.ground_mode = 1
 	_double_anim.play("Sword_Idle")
-	me.process_mode = Node.PROCESS_MODE_DISABLED
 	_double = me
+	# 0.99.137 (sahibi: "eskiler de var arada"; bitirici karesinde Tolga eski bebekti): GDeri modeli kişinin ilk
+	# _process'inde kurulur; ikiz hemen durdurulursa model hiç kurulmuyordu. Gizli ikiz birkaç kare işler (model ve
+	# eşya modelleri kurulsun), sonra bekler. Kılıç ve kalkan da gerçek model (birinci şahıstakilerle aynı).
+	if GModel.acik():
+		if not wooden:
+			EsyaModel.degistir(sw, "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion",
+				{"e": [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
+		for c in sm.get_children():
+			if c is Node3D:
+				Kavrama.model_tak(c as Node3D, "shield_osm" if blade == "kilij" else "shield_biz")
+		get_tree().create_timer(0.25, false).timeout.connect(func():
+			if is_instance_valid(me) and not me.visible:
+				me.process_mode = Node.PROCESS_MODE_DISABLED)
+	else:
+		me.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _double_to(p: Vector3, sec: float) -> void:

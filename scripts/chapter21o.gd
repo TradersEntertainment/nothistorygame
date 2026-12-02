@@ -120,6 +120,7 @@ func _build() -> void:
 	dragan.look_target = player
 	digger = Person.new({"coat": Color("7a6a58"), "pants": Color("3a3028"), "hat": "none", "mustache": true, "apron": Color("4a3a2a"), "skin": Color("d9a07a")})
 	digger.set_meta("no_talk", true)
+	digger.set_meta("gderi_tip", "madenci")      # 0.99.137: Dragan'ın yanındaki kazıcı Novo Brdo madencisi
 	add_child(digger)
 	digger.set_activity("chop")
 	zaganos = Person.new({"coat": Color("2f4a6a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true, "robe": Color("2f4a6a"),
