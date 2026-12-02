@@ -419,6 +419,20 @@ def bol_yol(m, kimlik, yol, temsil, en_az=EN_AZ_PARCA):
     return yol, temsil, kimlik
 
 
+def kas_pay(PP, Kp, Gp, ipd, gecerli):
+    """G31c (madde 6): kaş kemiği payı. Elipsoit (yan 0,55, dikey 0,34, derinlik 0,55 ipd) — seyrek ağda kaş noktasına en
+    yakın köşe bile uzak kalıyordu (imparator: en yakın r = 0,6 → pay en çok 0,14, kaş oynamıyordu): uzaklık en yakın
+    geçerli köşeye göre kaydırılır (en yakın köşe r ≈ 0,2). Alt sınır göz ile kaş arasının %60'ı (kaş nirengisi göze yakın
+    modelde kaş da tam pay alır); geçiş yumuşak (çentik olmasın)."""
+    d = PP - Kp
+    r = np.sqrt((d[:, 2] / (0.55 * ipd)) ** 2 + (d[:, 1] / (0.34 * ipd)) ** 2 + (d[:, 0] / (0.55 * ipd)) ** 2)
+    g = np.asarray(gecerli, bool)
+    rmin = float(r[g].min()) if g.any() else 0.0
+    r = np.maximum(r - max(rmin - 0.2, 0.0), 0.0)
+    ust = smooth(Gp[1] + 0.02 * ipd, Gp[1] + max(0.6 * (Kp[1] - Gp[1]), 0.08 * ipd), PP[:, 1])
+    return (1 - smooth(0.0, 1.0, r)) * ust * g
+
+
 def mercek(az, agiz_yar):
     """Alt dudağın çene payı: ortada tam, köşeye doğru elips biçiminde söner (yamuk değil)"""
     u = np.clip(np.asarray(az, float) / (agiz_yar * 1.02), 0, 1)
@@ -564,15 +578,11 @@ def kur(m, s, s3, c, tex):
     pay["Jaw"] = wj * gecerli
     for kn, Ap in (("Agiz_R", A[0]), ("Agiz_L", A[2])):
         d = PP - Ap
-        # G31c (madde 6): köşe payı biraz daha geniş (gülümsemede yanakta ince koyu çizik — gerilen dar üçgen — olmasın)
-        r = np.sqrt((d[:, 2] / (agiz_yar * 1.15)) ** 2 + (d[:, 1] / (burun_agiz * 0.9)) ** 2 + (d[:, 0] / (0.7 * ipd)) ** 2)
+        # (G31c denendi: köşe payını genişletmek ağız kapalı ifadede cep/diş sızıntısını büyüttü — YUZTASMA; G31b payı kaldı)
+        r = np.sqrt((d[:, 2] / (agiz_yar * 0.95)) ** 2 + (d[:, 1] / (burun_agiz * 0.75)) ** 2 + (d[:, 0] / (0.6 * ipd)) ** 2)
         pay[kn] = (1 - smooth(0.0, 1.0, r)) * gecerli * 0.9
     for kn, Kp, Gp in (("Kas_R", K[0], G[0]), ("Kas_L", K[1], G[1])):
-        d = PP - Kp
-        # G31c (madde 6): kaş payı daha geniş ve yumuşak (iç uç üzgün/kızgında oynasın; kaş altı/göz üstü geçişinde çentik olmasın)
-        r = np.sqrt((d[:, 2] / (0.55 * ipd)) ** 2 + (d[:, 1] / (0.34 * ipd)) ** 2 + (d[:, 0] / (0.55 * ipd)) ** 2)
-        ust = smooth(Gp[1] + 0.02 * ipd, Gp[1] + 0.26 * ipd, PP[:, 1])
-        pay[kn] = (1 - smooth(0.0, 1.0, r)) * ust * gecerli
+        pay[kn] = kas_pay(PP, Kp, Gp, ipd, gecerli)
     # --- çene açısı (DÜZELTME 7): tam açık = min(çene ucu inişi boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği)
     wjv = pay["Jaw"]
     boy = float(P[:, 1].max())
@@ -680,18 +690,20 @@ def kur(m, s, s3, c, tex):
             e = float(np.sqrt(max(0.0, 1.0 - (f / (FU * 1.06)) ** 2)))     # uçta yuvarlak (elips)
             hb = h_d * (0.25 + 0.75 * e)
             y_ust = y + 0.004 * ipd - 0.2 * h_d * (1 - e)
-            # dinlenmede yüzeyin arkasında: alt kenar noktasında önden yüzey derinliği
-            q = np.array([0, y_ust - hb, z]) @ ON.T
-            sp = BUL.geri(m0, c, *BUL.ekran(c, q[0], q[1]))
-            xa = x if sp is None else min(x, sp[0] - 0.02 * ipd)
+            # dinlenmede yüzeyin arkasında: HER sıranın kendi noktasında önden yüzey derinliğinin en az 0,02 ipd gerisi
+            def arkasi(yy, x_):
+                q = np.array([0, yy, z]) @ ON.T
+                sp = BUL.geri(m0, c, *BUL.ekran(c, q[0], q[1]))
+                return x_ if sp is None else min(x_, sp[0] - 0.02 * ipd)
+            xa = arkasi(y_ust - hb, x)
             kf = 1.0 - 0.4 * (abs(f) / FU) ** 1.5
             renk = np.array(DIS_RENK, float) * kf
             vc_u = renk_carpan(renk * 0.55, dn["dis_renk"])        # üst: dudak gölgesi
             vc_o = renk_carpan(renk, dn["dis_renk"])
             vc_a = renk_carpan(renk * 0.93, dn["dis_renk"])
             dis_ust.append(len(ek_P)); dis_orta.append(len(ek_P) + 1); dis_alt.append(len(ek_P) + 2)
-            ust_d.append(yeni([min(x, xa + 0.01 * ipd), y_ust, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_u, "dis"))
-            orta_d.append(yeni([min(x, xa + 0.007 * ipd), y_ust - 0.3 * hb, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_o, "dis"))
+            ust_d.append(yeni([arkasi(y_ust, min(x, xa + 0.01 * ipd)), y_ust, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_u, "dis"))
+            orta_d.append(yeni([arkasi(y_ust - 0.3 * hb, min(x, xa + 0.007 * ipd)), y_ust - 0.3 * hb, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_o, "dis"))
             alt_d.append(yeni([xa, y_ust - hb, z], [1, 0, 0], dn["dis_uv"], ("kopya", src), vc_a, "dis"))
         for A_, B_ in ((ust_d, orta_d), (orta_d, alt_d)):
             for k in range(len(A_) - 1):
@@ -1313,6 +1325,13 @@ def isle(ad, kuru=False, kare=True):
             secim = None
             for it in range(DUZ_IT):
                 yaz_kopya(m, Y, gecici)
+                if it == 0:
+                    # G31c: denetlenen çene açısı = oyundaki açı (cene_ayar.py, yazılmış derinin gerçek ölçüsü); aracın kendi
+                    # kestirimi ~%10 küçük kalıyordu, dudak sınırı 0,6'yla büyük açıda perde taşıyordu
+                    import cene_ayar as CA
+                    from ortak import yukle as _yk
+                    Y["jaw_aci"] = CA.ayarla(_yk(ad, gecici), dict(ad=ad, ipd=Y["ipd"], agiz_yar=Y["agiz_yar"],
+                                                                     dudak_sinir=s.get("dudak_sinir")))[0]
                 o_ = dict(ipd=Y["ipd"], jaw_aci=Y["jaw_aci"], kapak=[None if k is None else k["aci"] for k in Y["kapak"]])
                 su = {}
                 kotu = set()
@@ -1359,6 +1378,8 @@ def isle(ad, kuru=False, kare=True):
                         for q_ in (pu_, po_, pa_):
                             q_[2] = Y["zc"] + (q_[2] - Y["zc"]) * 0.92
                     oynat += 1
+                if os.environ.get("YUZ_DBG"):
+                    print("TASMADBG pi=%d it=%d t=%s su=%d oynat=%d dis=%s" % (pi, it, (ta, tbm, tbk), len(su), oynat, dis_suclu))
                 if oynat == 0:
                     break
             if en_iyi[0] == 0:

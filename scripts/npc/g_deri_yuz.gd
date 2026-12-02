@@ -19,18 +19,18 @@ const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
 
 const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
 const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
-## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: gülümse/üzgün/kızgın/alay genliği büyüdü): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
+## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: kaşlar büyüdü; ağız köşesi G31b): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
 ## uzayı: x ön, y yukarı, z sağ yan; sol kemikte z ters), ic kaşın ön eksen çevresinde dönmesi (iç uç).
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
 	"agiz_o": {"Jaw": {"rz": -0.14}, "Agiz": {"t": Vector3(0.05, 0.0, -0.18)}},
 	"agiz_e": {"Jaw": {"rz": -0.08}, "Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
-	"gulumse": {"Agiz": {"t": Vector3(-0.04, 0.20, 0.12)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
-	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.16, -0.04)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
+	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
+	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
 	"kas_kalk": {"Kas": {"t": Vector3(0.01, 0.18, 0)}},
 	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
-	"alay": {"Agiz_R": {"t": Vector3(-0.04, 0.20, 0.12)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
+	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
 }
 ## Rig.mood → ifade ağırlıkları
 const DUYGU := {

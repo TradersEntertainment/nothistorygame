@@ -38,6 +38,24 @@ def coz(f, hedef):
     return 0.5 * (lo + hi), False
 
 
+def ayarla(m, r):
+    """Yazılmış GLB (m) ve ölçü (r: ad, ipd, agiz_yar, [dudak_sinir]) → (açı, dar, dar_alt, tavan, çene inişi, dudak açıklığı).
+    G31c: yuz.py taşma döngüsü de bunu kullanır (denetlenen açı = oyundaki açı)."""
+    boy = float(m["P"][:, 1].max())
+    gen = 2 * r["agiz_yar"]
+    t1, tav1 = coz(lambda t: olc(m, r, t)[0], HEDEF * boy)
+    sinir = float(r.get("dudak_sinir") or 0.6)     # G31c: 0,45 → 0,6 (model başına geçersiz kılınabilir)
+    t2, tav2 = coz(lambda t: olc(m, r, t)[1], sinir * gen)
+    t = min(t1, t2); dar = t2 < t1
+    dar_alt = False
+    if dar and olc(m, r, t)[0] < DAR_ALT * boy:
+        # çok dar ağız: ölçüt alt sınırı (%0,6) için dudak sınırı biraz aşılır (raporlanır)
+        t, _ = coz(lambda t_: olc(m, r, t_)[0], DAR_ALT * boy); dar_alt = True
+    tavan = t >= 0.4999
+    c, a = olc(m, r, t)
+    return t, dar, dar_alt, tavan, c, a
+
+
 if __name__ == "__main__":
     o = json.load(open(OLCU))
     adlar = sys.argv[1:] or sorted(a for a, r in o.items() if r.get("yuz"))
@@ -48,16 +66,7 @@ if __name__ == "__main__":
         m = yukle(ad)
         boy = float(m["P"][:, 1].max())
         gen = 2 * r["agiz_yar"]
-        t1, tav1 = coz(lambda t: olc(m, r, t)[0], HEDEF * boy)
-        sinir = float(r.get("dudak_sinir") or 0.6)     # G31c: 0,45 → 0,6 (model başına geçersiz kılınabilir)
-        t2, tav2 = coz(lambda t: olc(m, r, t)[1], sinir * gen)
-        t = min(t1, t2); dar = t2 < t1
-        dar_alt = False
-        if dar and olc(m, r, t)[0] < DAR_ALT * boy:
-            # çok dar ağız: ölçüt alt sınırı (%0,6) için dudak sınırı biraz aşılır (raporlanır)
-            t, _ = coz(lambda t_: olc(m, r, t_)[0], DAR_ALT * boy); dar_alt = True
-        tavan = t >= 0.4999
-        c, a = olc(m, r, t)
+        t, dar, dar_alt, tavan, c, a = ayarla(m, r)
         r.update(jaw_aci=round(t, 4), dar=bool(dar), dar_alt=dar_alt, tavan=bool(tavan),
                  acik_cene_yuzde=round(100 * c / boy, 3), acik_dudak_yuzde=round(100 * a / boy, 3), acik_oran=round(a / gen, 3))
         print("CENE %s aci=%.4f cene=%.2f%% dudak/genislik=%.2f dar=%s%s%s" % (ad, t, 100 * c / boy, a / gen, dar,

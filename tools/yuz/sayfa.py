@@ -10,17 +10,18 @@ from ortak import yukle, doku, cizdoku, ON, rot_y, KADRO
 IFADE = ["notr", "agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
 # Poz: kemik → (dönme ekseni (model uzayı), açı, öteleme (ipd biriminde, model uzayı x ön, y yukarı, z sağ))
 # Köşe ve kaşlarda yan işareti: "+z" ötelemesi sağ kemikte +, sol kemikte − (dışa) — "dis" anahtarıyla.
-# G31c (madde 6): gülümse/üzgün/kızgın/alay genliği büyüdü (G31b: ifadeler nötrden ayırt edilmiyordu)
+# G31c (madde 6): kaş (üzgün iç uç 0,25 → 0,7 rad, kızgın) büyüdü; ağız köşesi pozları G31b
+# değerinde (büyütülünce cep/diş dudak dışından taşıyordu — YUZTASMA)
 POZ = {
     "agiz_ac": {"Jaw": {"rz": -0.30}},
     "agiz_o": {"Jaw": {"rz": -0.14}, "Agiz": {"t": [0.05, 0.0, -0.18]}},
     "agiz_e": {"Jaw": {"rz": -0.08}, "Agiz": {"t": [-0.02, 0.03, 0.12]}},
-    "gulumse": {"Agiz": {"t": [-0.04, 0.2, 0.12]}, "Kas": {"t": [0, 0.03, 0]}},
-    "uzgun": {"Agiz": {"t": [0.0, -0.16, -0.04]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},
+    "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
+    "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},
     "kas_kalk": {"Kas": {"t": [0.01, 0.18, 0]}},
     "kas_cat": {"Kas": {"t": [0.0, -0.12, -0.07], "ic": -0.4}},
     "goz_kirp": {"Kapak": {"kapa": 1.0}},
-    "alay": {"Agiz_R": {"t": [-0.04, 0.2, 0.12]}, "Kas_L": {"t": [0, 0.09, 0]}},
+    "alay": {"Agiz_R": {"t": [-0.03, 0.14, 0.08]}, "Kas_L": {"t": [0, 0.09, 0]}},
 }
 YUZ_KEMIK = ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
 
