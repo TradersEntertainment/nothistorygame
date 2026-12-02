@@ -1,4 +1,4 @@
-# G29b durum: SÜRÜYOR
+# G29b durum: BİTTİ
 
 Dal `wip/ev29b` (taban `wip/ev29` 83617819f + görev yazısı). Araç: Godot 4.4.1 başsız.
 
@@ -44,3 +44,10 @@ Dal `wip/ev29b` (taban `wip/ev29` 83617819f + görev yazısı). Araç: Godot 4.4
 ## Faz C: TAMAM
 - `GorselDil.KURAL["ev3"]` (yalnız yeni satır; ORTAK gölgelendirici aynı): `gmodel_kat="ev3"` EvMM/doku model düğümlerinde; ayrıntı `assets/textures/ev3_ayrinti.res` (512 px döşenebilir izotropik sıva + taş derzi + ince tane, ortalama 0,5, std 0,10, mip'li; kaynak `tools/ev3/ayrinti_doku.py`, `tests/_ev29b/ayrinti_res.gd`), 1,2 m, güç 0,22, yalnız parlaklık, 70 m'de söner (b9_d1). Renk sınırları "yapi" ile aynı (renk kuralı bozulmaz: ΔRGB 0,040).
 - Kareler `kare/ayrinti/`: `ayrintisiz_*` (G29B_AYRINTI=0) / `ayrintili_*`, yakın kırpım `kiyas_kose_yakin.jpg`. Ortalama piksel farkı: köşe 0,84/255, 300 m 0,83/255 (uzakta parıltı yok: ayrıntı söner).
+
+## Faz D: TAMAM
+- Son eğme tablosu: 164 / 176 sınıf, 339 kayıt; Bölüm 24 evlerinin 7647 / 8324'ü (%91,9). Sonda (`testler/sonda_son/`): **745 / 745** (yeni tanım), eski tanım 483. Hedef %97 (ev kapsaması) TUTMADI → v2 bayrağı kural gereği KAPALI; `model_iste.md` (10 v2 sınıfı, 677 ev + 2 doku ölçüsü).
+- Son düzeltmeler: demirci açık ağzına prosedürel koyu levha (cephe bileşik yüzde ölçülür); ezme düzlemi ölçülen cephede kalır (kalıntı düzeltmesiyle kaymaz); ince (< 1 m) üst bantta yan/arka ışını yok; kalıntı turları salınırsa geçen tur.
+- Testler (`testler/`): parse PASS; sözleşme altılısı birebir (SURSOZLESME 13/8, SUROYUN 519/0/0/0, WALKTHRU 7/7, ESYATEST, HALICSONDA 661, MARMARASONDA 1837); CITYCHECK 24/31o, STREETCHECK, WALKCHECK, FLIGHTCHECK, MAPCHECK PASS; ISTBOS şehir içi %0,9; BIRLIK kategorisiz 0; bölümler ×2 16/16 + 16/16; GMODEL=0 16/16; ZFIGHT 0; tam paket GDERI=0 457 PASS / 0 FAIL, GDERI=1 459 PASS / 0 FAIL (rc=1'ler: önceden var ch21o ZFIGHT; GDERI=0'da yük altında ch19 VISAUDIT ve parça 1'de çıktısız iki koşu — tek başına PASS).
+- Yükleme (kural kipi) önce/sonra aynı; model katmanı açıkken ılık +5 sn, soğuk +32 sn (`rapor.md` §4).
+- Rapor: `rapor.md`.

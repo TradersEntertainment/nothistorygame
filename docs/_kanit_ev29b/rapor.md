@@ -56,7 +56,7 @@ Bütün koşular Godot 4.4.1 başsız, bu dalın son kodunda (v2 bayrağı kural
 | ZFIGHT (6, 13, 23, 24, 27, 31o) | 0 satır |
 | GORUNMEZZEMIN | 0 (iki bölüm koşusunda ve GMODEL=0 koşusunda hiç `GORUNMEZZEMIN` satırı yok) |
 | Tam paket `tests/run_tests.sh` 4 parça GDERI=0 (MAXFPS=20) | PASS 114 + 113 + 115 + 115 = 457; FAIL 0, TIMEOUT 0, SCRIPT ERROR 0, YÜKLEME_KESİN 0. rc=1 iki parçada: parça 0 `ZFIGHT chapter21o.tscn … area=2.60` (G26b/G29'da birebir aynı satır, önceden var) ve `VISAUDIT float scene=chapter19` (ev dışı kişi, 0,94 m; tek başına iki kez yeniden koşuda çıkmadı); parça 1'de iki koşu (15 `newmodel`, 17 `edirne_policy`) hiç çıktı vermedi — o sırada aynı makinede gece kareleri çiziliyordu (bellek baskısı; oturumda çekirdek bellek öldürmesi bildirildi); ikisi tek başına PASS. |
-| Tam paket GDERI=1 | TAM1_YER |
+| Tam paket GDERI=1 (MAXFPS=20) | PASS 114 + 115 + 115 + 115 = 459; FAIL 0, TIMEOUT 0, SCRIPT ERROR 0, VISAUDIT 0, YÜKLEME_KESİN 0, KAVRAMAAUDIT 0. rc=1 yalnız parça 0: aynı önceden var `ZFIGHT chapter21o … area=2.60`. (İlk GDERI=1 koşusu arka plan süre sınırında kesildi; yeniden tek başına koşuldu.) |
 
 
 ## 4. Başarım, yükleme, disk
@@ -87,6 +87,7 @@ Disk: `ev29b_egme.json` 0,3 MB, `ev29_sonda.json` 0,05 MB, `ev3_ayrinti.res` 0,3
 - Soğuk ilk yükleme +32 sn (eğme + LOD); ılık +5 sn.
 - İçe aktarma: başsız `--import` bu makinede her seferinde 19 000 varlığı yeniden içe aktarıp son adımda ("Finalizing") bellekten ölüyor (16 GB); varlıklar yazılıyor ama dosya sistemi önbelleği kaydedilmiyor. Oyuncu/geliştirici düzenleyicisinde sorun beklenmez.
 - `_houses`: Bölüm 24 v2 dünyasında çağrılmıyor; kabul karesi alınamadı.
+- Gece kareleri `kare/gece/{once,sonra}_gece_*` (pencere ışıkları modelin pencerelerine oturuyor).
 - Kanıt eksikleri: hub (6, 13), Galata (27), 31o, 23, 24 Ayasofya yolu hub bakışı, 43o drone — bu yerlerde katman kural gereği kapalı (görünüş G29 sonuyla aynı); GDERI=1 karakterli kare ve dam/saçak üstünde oyuncu kareleri alınmadı (sonda sayısal).
 
 ## 6. "Model iste" listesi
