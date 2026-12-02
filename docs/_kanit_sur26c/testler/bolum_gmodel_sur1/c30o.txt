@@ -1,0 +1,53 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+BLAKSET bolum=30o set=yeni
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=blachernae bolum=30o dilim=16 lod0=2 lod1=14 akis=14 lykos=true ms=443
+DENIZSET hornworld DenizSurUzak_740 bolge=blachernae ucgen=1824
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+BLAKSET birlestir sur=25 saray=326
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter30o item=bos
+POSEAUDIT tilt @Node3D@33578 80  (root/Chapter30o)
+T9SURE evre=intro sure=0.90 set=yeni
+YUKLEMEAUDIT scene=chapter30o evre=acilis toplam_ms=12335 en_uzun_bosluk_ms=1274 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=187 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter30o evre=acilis toplam_ms=12335 en_uzun_bosluk_ms=1274 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=187 bosalt_ms=-1
+ESKISUR akis bitti ms=10911
+WORLDWALK region=blachernae shapes=9130 boxes=8865 tris=255025 ms=1723
+CITYLIFE region=blachernae src=plan era=siege night=true density=0.50 nodes=1026 plazas=19 landmarks=23
+T9SURE evre=carry sure=7.83 set=yeni
+T9SURE evre=climb sure=14.25 set=yeni
+HANDS stowed=@Node3D@84,@Node3D@127
+HANDS stowed=@Node3D@84
+RALLY scene=chapter30o.tscn allies=0 foes=1 cands=2
+KICK result=stagger
+FINISHER kind=thrust cam=third
+KICK result=down
+FINISHER kind=ground cam=third
+FINISHER kind=slash cam=third
+WAVERUNNER wave=1/2 won=true t=11.3 pw=0.28 foe_dmg=18.0 allies=0+2 rally_foes=1 thrown=0
+HANDS stowed=@Node3D@84
+RALLY scene=chapter30o.tscn allies=0 foes=1 cands=1
+WAVERUNNER wave=2/2 won=true t=9.2 pw=0.28 foe_dmg=18.0 allies=0+2 rally_foes=1 thrown=0
+T9SURE evre=fight sure=25.54 set=yeni
+GUNNER shots=3 dodged=3 hits=0
+HANDS stowed=@Node3D@84
+RALLY scene=chapter30o.tscn allies=0 foes=0 cands=0
+GORUNMEZSINIR scene=chapter30o.tscn at=(15.7,15.0,4.6) collider=Chapter30o>Blachernae>StaticBody3D/@CollisionShape3D@27816
+STORYDUEL won=true kills=1 parries=0 hits_taken=0 t=2.5 allies=0+0 thrown=0
+TESPITBLOCK who=siege30o blocker=@Node3D@44740/@Node3D@44739 (person) at=(8.400001, 12.0, 3.0) eye=(13.3, 13.7, 3.3) dist=16.4
+T9SURE evre=tower sure=10.71 set=yeni
+SAYDIST key=D30O_S_WOUNDED scene=chapter30o.tscn speaker=SPK_SOLDIER d=4.9
+GRADE chapter=30o letter=A points=103 { "kills": 7, "hits_taken": 2, "parries": 3, "gunner_shots": 3, "dodged": 3 }
+AUTOTEST PASS chapter=30o variant= outcome=30O.1 stones=4/4 gunner=3/3 tower=true fell=false guards=10 pokes=0 flee=ride pushed=true
+ESYAAUDIT OZET kayit=127 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=19.5 uyanikken_us_kare=0.0 en_kotu_us=2772 kare=2086 tara_us=2749 dugum_us=507 grup_us=678 liste_n=14
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

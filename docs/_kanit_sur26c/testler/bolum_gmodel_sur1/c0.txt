@@ -1,0 +1,22 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+SURSET kesim=mesoteikhion kurulum_ms=5492 sur_ms=1934 set_ms=3549
+TASIMA0ENGEL OZET nokta=14 engelde=0
+TASIMA0KURULUM sur=yeni set_ms=5634 bolum_ms=2572 toplam_ms=8206
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter0.tscn node=/root/Chapter0/@Node3D@177/@Node3D@178/Ova/@Node3D@2495/@MeshInstance3D@2497
+SIEGECHAOS segs=42 runners=96 static=45
+YUKLEMEAUDIT scene=chapter0 evre=acilis toplam_ms=10223 en_uzun_bosluk_ms=679 kaynak=props>kare ilk_kare_ms=194 bosalt_ms=-1
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni
+ESYAAUDIT OZET kayit=69 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=20.0 uyanikken_us_kare=0.0 en_kotu_us=1108 kare=142 tara_us=1080 dugum_us=1059 grup_us=0 liste_n=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

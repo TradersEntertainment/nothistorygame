@@ -633,28 +633,28 @@ func _town() -> void:
 	var bank := Props.solid(self, Vector3(1200.0, 8.0, 1.0), Vector3(0, 1.0, -79.5), Color.WHITE)
 	bank.get_child(0).visible = false
 	bank.set_meta("no_climb", true)
-	# Üç Şerefeli Cami: kubbe, dört minare (biri üç şerefeli)
-	var d := Dressing.new(3401)
+	# Üç Şerefeli Cami (1438–47; 1452'de var, Selimiye değil): kubbe, dört minare (biri üç şerefeli). G26c: siluet ve ölçüler
+	# aynı; düz renkli kutu/küre yerine dokulu: beden ve minare gövdeleri kesme taş ("ashlar"; şerefeler mermer), kubbeler ve
+	# külahlar kurşun ("concrete": soğuk gri, levha dokusu). Uzak dekor (≥ 200 m), çarpışmasız.
 	var cami := Vector3(-60.0, 0.0, -230.0)
-	d.box(Vector3(46.0, 16.0, 40.0), cami + Vector3(0, 8.0, 0), Color("e0d8c8"))
-	d.ball(13.0, cami + Vector3(0, 16.0, 0), Color("6a7480"), Vector3(1.0, 0.75, 1.0), 14)
+	_dokulu_kutu(Vector3(46.0, 16.0, 40.0), cami + Vector3(0, 8.0, 0), Color("d6cdb8"), "ashlar")
+	_dokulu_kure(13.0, cami + Vector3(0, 16.0, 0), Color("7a8490"), Vector3(1.0, 0.75, 1.0), 20)
 	for k in 4:
-		d.ball(5.0, cami + Vector3(-14.0 + (k % 2) * 28.0, 16.0, -12.0 + (k / 2) * 24.0), Color("6a7480"), Vector3(1.0, 0.7, 1.0), 10)
+		_dokulu_kure(5.0, cami + Vector3(-14.0 + (k % 2) * 28.0, 16.0, -12.0 + (k / 2) * 24.0), Color("7a8490"), Vector3(1.0, 0.7, 1.0), 14)
 	var mins := [[Vector3(-26, 0, -22), 3, 68.0], [Vector3(26, 0, -22), 2, 56.0], [Vector3(-26, 0, 22), 1, 50.0], [Vector3(26, 0, 22), 1, 50.0]]
 	for m: Array in mins:
 		var mp: Vector3 = cami + (m[0] as Vector3)
 		var h: float = m[2]
-		d.cyl(1.4, h, mp + Vector3(0, h * 0.5, 0), Color("e8e0d0"), Vector3.ZERO, 10)
-		d.cyl(1.5, 6.0, mp + Vector3(0, h + 3.0, 0), Color("5a6470"), Vector3.ZERO, 10, 0.05)
+		_dokulu_silindir(1.4, 1.4, h, mp + Vector3(0, h * 0.5, 0), Color("ddd4c2"), "ashlar", 12)
+		_dokulu_silindir(1.5, 0.08, 6.0, mp + Vector3(0, h + 3.0, 0), Color("6a7480"), "concrete", 12)
 		for b in int(m[1]):
-			d.cyl(2.2, 0.8, mp + Vector3(0, h * (0.62 + b * 0.13), 0), Color("d8d0c0"), Vector3.ZERO, 10)
-	# Yeni saray (yapımı süren): uzun duvar, burçlar, iskeleler
+			_dokulu_silindir(2.2, 2.2, 0.8, mp + Vector3(0, h * (0.62 + b * 0.13), 0), Color("d8d2c4"), "marble", 12)
+	# Yeni saray (yapımı süren): uzun duvar, burçlar, iskeleler (G26c: kesme taş dokulu)
 	var saray := Vector3(140.0, 0.0, -170.0)
-	d.box(Vector3(160.0, 10.0, 3.0), saray + Vector3(0, 5.0, 0), Color("c8bca8"))
+	_dokulu_kutu(Vector3(160.0, 10.0, 3.0), saray + Vector3(0, 5.0, 0), Color("c8bca8"), "ashlar")
 	for k in 6:
-		d.cyl(4.0, 14.0, saray + Vector3(-80.0 + k * 32.0, 7.0, 0), Color("c0b4a0"), Vector3.ZERO, 10)
-	d.box(Vector3(40.0, 18.0, 30.0), saray + Vector3(10.0, 9.0, -30.0), Color("d8ccb8"))
-	d.build(self)
+		_dokulu_silindir(4.0, 4.0, 14.0, saray + Vector3(-80.0 + k * 32.0, 7.0, 0), Color("c0b4a0"), "ashlar", 14)
+	_dokulu_kutu(Vector3(40.0, 18.0, 30.0), saray + Vector3(10.0, 9.0, -30.0), Color("d0c4b0"), "ashlar")
 	# Damlar ve kubbeler: şehir kümesi
 	var xs: Array = []
 	var rng := RandomNumberGenerator.new()
@@ -669,6 +669,45 @@ func _town() -> void:
 	for k in 8:
 		var p := Vector3(rng.randf_range(-260.0, 260.0), 6.0, rng.randf_range(-300.0, -160.0))
 		Scenery.smoke_column(self, p)
+
+
+## G26c: Edirne uzak dekoru (cami, yeni saray) dokulu yapı parçaları: Props deseni (dünya üç düzlemli; kesme taş, mermer,
+## kurşun), gölgesiz, çarpışmasız.
+func _dokulu_kutu(size: Vector3, pos: Vector3, col: Color, pat: String) -> void:
+	var m := Props.box(self, size, pos, col)
+	m.material_override = Props.mat(col, 0.0, false, pat)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _dokulu_silindir(r0: float, r1: float, h: float, pos: Vector3, col: Color, pat: String, seg: int) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = r0
+	cm.top_radius = r1
+	cm.height = h
+	cm.radial_segments = seg
+	cm.rings = 1
+	mi.mesh = cm
+	mi.position = pos
+	mi.material_override = Props.mat(col, 0.0, false, pat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _dokulu_kure(r: float, pos: Vector3, col: Color, scl: Vector3, seg: int) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = seg
+	sm.rings = seg / 2
+	sm.is_hemisphere = true
+	mi.mesh = sm
+	mi.position = pos
+	mi.scale = scl
+	mi.material_override = Props.mat(col, 0.0, false, "concrete")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _trees() -> void:

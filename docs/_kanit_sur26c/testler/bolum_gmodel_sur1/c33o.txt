@@ -1,0 +1,23 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter33o item=tape
+LORE key=33o placed=3
+YUKLEMEAUDIT scene=chapter33o evre=acilis toplam_ms=2590 en_uzun_bosluk_ms=440 kaynak=bas:acilis>kare ilk_kare_ms=27 bosalt_ms=-1
+CREW impact hit=false at=(-69.7, 0.0, 173.1) target=(-61.8, 0.1, 170.0) t=2.14 speed=91.9 elev=6.0 yaw=-26.3
+WARN ok
+CREW impact hit=false at=(-101.8, 0.0, 173.2) target=(-86.8, 0.0, 170.0) t=2.33 speed=95.6 elev=6.0 yaw=-36.8
+BIG hit
+TESPITBLOCK who=siege33o blocker=Skeleton/Mesh (MeshInstance3D) at=(36.0, 1.4, -6.6) eye=(36.0, 3.0, -6.6) dist=220.5
+GRADE chapter=33o letter=A points=100 {  }
+AUTOTEST PASS chapter=33o variant= outcome=33O.1 stones=4 hits=0 falls=0 water=0 hidden=true gift=refuse warn=ok big=true
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
