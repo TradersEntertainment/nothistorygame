@@ -31,13 +31,43 @@ Taban `wip/b137` 18036cdd9; dal `wip/yuz31`.
   `kas_cat` ≤ 0,5; boyalı kaşta `kas_cat` ≤ 0,5, `kas_kalk` ≤ 0,6.
 - Ölçülen: Python önizlemede pilotlarda `agiz_ac` tam açık çene inişi boyun ≈ %2'si (Godot denetimi Faz A'da).
 
-## Faz A: SÜRÜYOR
-- Bütün kadro (148): 146 yüzlü, 2 yüz yok (`robot_stajyer`: ekran yüz; `aksemseddin`: ağız bölgesi boyun ağırlıklı,
-  Head < 0,5). Elle doğrulanan/düzeltilen 37 model (önemli 20 dahil); 120 modelde kapak denetimi geçti (kırpma açık),
-  26'da kırpma yok (kötü kırpma hiç olmamasından kötü).
-- GDeri kancaları (`g_deri.gd`): yüz kemikleri dinlenmeye çekilmez (`zk`), `_process` başında yüz güncellemesi
-  (seyreltme ve "pivot kıpırdamadı" dönüşünden önce), ağ önbelleği anahtarına GLB imzası (boyut + md5) ve yüklemede köşe
-  sayısı karşılaştırması (DÜZELTME 3). Çalışma kodu `g_deri_yuz.gd` (DÜZELTME 14).
+## Faz A: TAMAM
+- Bütün kadro (148): **146 yüzlü, 2 yüz yok** (`robot_stajyer`: ekran yüz; `aksemseddin`: ağız bölgesi boyun
+  ağırlıklı, Head < 0,5). Elle doğrulanan/düzeltilen 37 model (önemli 20 dahil); 120 modelde kapak denetimi geçti
+  (kırpma açık), 26'da kırpma yok (KARAR 2: kötü kırpma hiç olmamasından kötü). Önemli 20'nin hepsinde kırpma var.
+- Çene açısı model başına (`cene`): tam açık ağızda çene ucu boyun %2'si iner (ortanca 0,40 rad).
+- Kapak rengi: gözün altındaki yanak teninin rengine en yakın göz-üstü noktası (kaş/kirpik/gözlük elenir).
+- **Godot denetimi** `tests/_yuz31/yuz_denetim.tscn` (pakete eklendi, `run_tests.sh` parça 2): her modelde
+  `YUZAUDIT model=… yontem=kemik sekil=9 jaw=1 kemik=7 cene=…% dikis=0 head05=0 kapanis=0.000`. Sonuç
+  **YUZTEST PASS hata=0 model=148 yuzlu=146** (`test/yuzaudit.txt`). Ölçütler: çene inişi %1,5–3 (otomatikte ≥ %1),
+  doku dikişi açılması 0 (kasıtlı dudak yarığı ayrı sayılır), Head < 0,5 köşede fark 0, 0,15 sn'de ağırlık < 0,02.
+- GDeri kancaları (`g_deri.gd`): yüz kemikleri dinlenmeye çekilmez (`zk`); `_process` başında yüz güncellemesi
+  (seyreltme ve "pivot kıpırdamadı" dönüşünden önce; yalnız kameraya ≤ 22 m'deki seyreltme kademelerinde çağrılır,
+  yüzün kendi kapısı 15 m + ekranda); ağ önbelleği anahtarında GLB imzası + yüklemede köşe sayısı (DÜZELTME 3).
+  Blend shape olmadığından morph taşıma gerekmedi (DÜZELTME 2 konusuz).
 - `hud.gd` tek ek: `simdiki` (konuşan kişi, anahtar, süre, sesli mi) + `satir_konum()` (DÜZELTME 6).
-- Bekleyen: Godot içe aktarımı (ilk tam içe aktarma bellek yüzünden kesildi; ses ve belge klasörleri geçici
-  `.gdignore` ile dışarıda), oyun motorunda ifade sayfası ve konuşma kareleri, testler.
+- Ağız: sesin şiddeti (`LipSync.level`) × metnin hece ritmi (ünlü dizisi satır süresine yayılır; o/ö/u/ü → `agiz_o`,
+  e/i/ı → `agiz_e`); ses yoksa yalnız hece ritmi; en yakın-kişi yedeğinde (konuşan sahnede yok) ritmik, duygusuz;
+  sohbet eden figüran hafif. Satır bitince 0,15 sn'de kapanır (ölçülen 0,000).
+- Göz: Rig'in kırpması (`rig.eyes` ölçeği, 2,2–5,5 sn) → kapak; konuşurken 1,6–3,5 sn'de ek kırpma; ölü/uyuyan kapalı;
+  mutlu/kızgın kısık göz (≤ %30 kapak).
+- Portre kartı (DÜZELTME 9): ikiz GDeri giyiyor, yüz ikizin SubViewport kamerasına göre kapılanır; ikiz satırın
+  sahibi sayılır (ağız + duygu: `Rig.mood_of` + tablo); park dönüşünde (> 0,5 sn ara) ağırlıklar sıfırlanır.
+- Oyun içi konuşma dizileri (xvfb, gerçek ses, `tests/_yuz31/konusma.tscn`): `kare/konusma/` 1 Hikmet, 3 Nihat,
+  9 Fatih + Halil, 26 Giustiniani + İmparator, 31o Tolga — 6 kare 0,17 sn arayla; ağız ağırlıkları satırda
+  (ör. Hikmet [0.74,0.46,0.69,0.65,0.52,0.31]); kapanış 0,000.
+- Motor içi ifade sayfaları (`tests/_yuz31/ifade_sayfa.tscn`): `kare/ifade/onemli20/` (20 karakter tek tek +
+  montaj), `kare/ifade/hepsi/` (146 model montajı).
+
+## Faz B: SÜRÜYOR
+- Duygu (yeni kural yok, DÜZELTME 7): `rig.mood` (hud'un `Rig.mood_of`: sahne notu, noktalama, sert karakter) →
+  ifade ağırlıkları (`g_deri_yuz.gd` DUYGU). Elle tablo `scripts/npc/yuz_duygu.gd` (pişmiş): 524 satır = önemli
+  sahneler (elle kalıp 79: Konstantin 25–26, Giustiniani 26, Fatih 12, Nihat 11/14, Hikmet 1/13, Tolga 31o) +
+  VOICE_MAP ton_elle 140 + INLINE.json etiketleri 314; satır anahtarıyla `rig.mood`'un üstüne yazar.
+- Sahne kipi (4c): bölüm → kip (rahat/gergin/savaş/yas/korku/zafer), görünür Assault ya da `_alarm_on` → savaş;
+  konuşma yokken herkesin (figüran dahil) varsayılan yüzü; rahat sahnede ara ara gülümseme.
+- Dinleyici: konuşana bakan kişi satır başında 1/3 olasılıkla hafif tepki (gülümseme ya da kaş kalkar).
+- Jest uyumu (DÜZELTME 8): `rig.mood` üzerinden (laugh/angry animasyonları oyunda yok).
+- Bölümler GDERI=1 ×1 (0, 1, 3, 5, 9, 12, 13, 14, 17, 21, 24, 26, 31o, 44b): **hepsi AUTOTEST PASS**, SCRIPT
+  ERROR 0 (3. bölüm ilk koşuda motor çökmesi sinyal 11, yeniden koşuda PASS; raporda). GDERI=0 (1, 3, 9, 13, 26):
+  hepsi PASS.

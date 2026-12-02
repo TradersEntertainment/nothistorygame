@@ -336,7 +336,7 @@ func _process(delta: float) -> void:
 		return
 	_kaydet()
 	# G31: yüz kendi uzaklık/görünürlük kapısıyla, seyreltmeden ve "pivot kıpırdamadı" dönüşünden bağımsız
-	if _yuz != null:
+	if _yuz != null and (_seyrek == 1 or _seyrek == 2 or not _yuz._sifir):
 		_yuz.guncelle(delta)
 	_dis_t = maxf(0.0, _dis_t - delta)
 	# Seyreltme: kameradan uzaktaki kişide iskelet her karede değil (yarım saniyede bir uzaklık ölçülür); görünmeyende dur
@@ -552,10 +552,9 @@ func _kur() -> void:
 	rig.kumas = null
 	rig._kumas_bakti = true
 	_hazirla()
-	if not OS.has_environment("GDERI_YUZ0"):
-		_yuz = Yuz.new()
-		if not _yuz.kur(self):
-			_yuz = null
+	_yuz = Yuz.new()
+	if not _yuz.kur(self) and not Yuz._olc:
+		_yuz = null
 	var el_yan := str(EL_ESYA.get(str(kisi.get_meta("spk", "")), ""))
 	if el_yan != "":
 		_kok_esyasi_ele(el_yan)

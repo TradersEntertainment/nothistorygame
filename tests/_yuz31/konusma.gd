@@ -14,6 +14,11 @@ const SAHNE := [
 	["26", "SPK_GIUST", "D26_G_HURT", "giustiniani"],
 	["26b", "SPK_EMPEROR", "D26_K_HOLD_1", "imparator"],
 	["31o", "SPK_TOLGA", "D31O_T_TOP", "tolga"],
+	# Faz B: duygu (satır tablosu / Rig.mood): kızgın, mutlu, üzgün, şaşkın
+	["duygu_kizgin", "SPK_GIUST", "D26_G_WAVE1", "giustiniani"],
+	["duygu_mutlu", "SPK_FATIH", "D12_END_12_2_1", "fatih"],
+	["duygu_uzgun", "SPK_EMPEROR", "D25_K_2", "imparator"],
+	["duygu_saskin", "SPK_HIKMET", "D13_H3_OPEN", "hikmet"],
 ]
 
 var hud: Hud
@@ -59,6 +64,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.5).timeout
 	for s in SAHNE:
 		await _sahne(s)
+	await _kirpma()
 	print("YUZKONUS BITTI")
 	get_tree().quit()
 
@@ -117,3 +123,43 @@ func _sahne(s: Array) -> void:
 	print("YUZKONUS kapanis kisi=%s agiz=%.3f" % [spk, float(g._yuz.w["agiz_ac"]) if g._yuz else -1.0])
 	n.queue_free()
 	await get_tree().process_frame
+
+
+## Göz kırpma anı: konuşmayan kişi (Rig'in kırpması), açık ve kapalı kare
+func _kirpma() -> void:
+	var n := Person.new({"coat": Color("5a4a3a"), "pants": Color("2a2a2a")})
+	n.set_meta("spk", "SPK_FATIH")
+	add_child(n)
+	await get_tree().create_timer(1.0).timeout
+	var g = n.get_node_or_null("GDeri")
+	if g == null or g._yuz == null:
+		print("YUZKIRP HATA")
+		return
+	var bas: Vector3 = (n.get("rig") as Rig).head.global_position
+	kam.global_position = bas + n.global_basis.z * 0.7
+	kam.look_at(bas, Vector3.UP)
+	var acik: Image = null
+	var kapali: Image = null
+	var t := 0.0
+	var say := 0
+	var son := false
+	while t < 12.0 and (acik == null or kapali == null or say < 2):
+		await RenderingServer.frame_post_draw
+		t += get_process_delta_time()
+		var k: float = g._yuz.w["goz_kirp"]
+		if k > 0.9 and not son:
+			say += 1
+			if kapali == null:
+				kapali = get_viewport().get_texture().get_image()
+		elif k < 0.05 and acik == null and t > 0.5:
+			acik = get_viewport().get_texture().get_image()
+		son = k > 0.9
+	if acik and kapali:
+		acik.convert(Image.FORMAT_RGB8)
+		kapali.convert(Image.FORMAT_RGB8)
+		var im := Image.create(KARE.x * 2, KARE.y, false, Image.FORMAT_RGB8)
+		im.blit_rect(acik, Rect2i(Vector2i.ZERO, KARE), Vector2i.ZERO)
+		im.blit_rect(kapali, Rect2i(Vector2i.ZERO, KARE), Vector2i(KARE.x, 0))
+		im.save_png(cikti.path_join("kirpma_fatih.png"))
+	print("YUZKIRP kirpma=%d sure=%.1f sn (aralik ≈ %.1f sn)" % [say, t, t / maxf(say, 1)])
+	n.queue_free()

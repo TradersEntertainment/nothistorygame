@@ -75,6 +75,7 @@ var _satir := ""         # dinleyici tepkisinin verildiği satır
 var _tepki := {}
 var _sahne_t := 0.0
 var _sahne := ""
+var _son_imza := -1.0
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
 static var guncellenen := 0
@@ -106,6 +107,8 @@ static func yuz_kemigi(nm: String) -> bool:
 
 func kur(gd) -> bool:
 	g = gd
+	if OS.has_environment("GDERI_YUZ0"):
+		return false
 	skel = gd.skel
 	kisi = gd.kisi
 	rig = gd.rig
@@ -137,27 +140,34 @@ func kur(gd) -> bool:
 
 ## Kare başına (GDeri._process, seyreltmeden önce). Kapı kapalıysa kemikler bir kez dinlenmeye döner.
 func guncelle(dt: float) -> void:
-	if not var_mi:
+	if not _olc:
+		if var_mi:
+			_guncelle(dt)
 		return
-	if _olc:
-		var t0 := Time.get_ticks_usec()
+	var t0 := Time.get_ticks_usec()
+	if var_mi:
 		_guncelle(dt)
-		_olc_us += Time.get_ticks_usec() - t0
-		var f := Engine.get_process_frames()
-		if f != _olc_son:
-			_olc_son = f
-			_olc_kare += 1
-			_olc_proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
-			if Time.get_ticks_msec() - _olc_t > 5000:
-				_olc_t = Time.get_ticks_msec()
-				print("YUZPERF bolum=%s yuz_us_kare=%.1f guncellenen_kare=%.1f islem_ms=%.2f" % [str(GameState.current_chapter),
-					float(_olc_us) / maxf(_olc_kare, 1), float(guncellenen) / maxf(_olc_kare, 1), _olc_proc / maxf(_olc_kare, 1)])
-				_olc_us = 0
-				_olc_kare = 0
-				guncellenen = 0
-				_olc_proc = 0.0
+	_olc_us += Time.get_ticks_usec() - t0
+	_olc_kare_say()
+
+
+## YUZ_OLC: kare başına bir kez sayaç; beş saniyede bir YUZPERF satırı (GDERI_YUZ0=1 iken yüz yok, yalnız ölçüm: "önce")
+static func _olc_kare_say() -> void:
+	var f := Engine.get_process_frames()
+	if f == _olc_son:
 		return
-	_guncelle(dt)
+	_olc_son = f
+	_olc_kare += 1
+	_olc_proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	if Time.get_ticks_msec() - _olc_t > 5000:
+		_olc_t = Time.get_ticks_msec()
+		print("YUZPERF bolum=%s yuz=%s yuz_us_kare=%.1f guncellenen_kare=%.1f islem_ms=%.2f" % [str(GameState.current_chapter),
+			"kapali" if OS.has_environment("GDERI_YUZ0") else "acik", float(_olc_us) / maxf(_olc_kare, 1),
+			float(guncellenen) / maxf(_olc_kare, 1), _olc_proc / maxf(_olc_kare, 1)])
+		_olc_us = 0
+		_olc_kare = 0
+		guncellenen = 0
+		_olc_proc = 0.0
 
 
 func _guncelle(dt: float) -> void:
@@ -177,7 +187,15 @@ func _guncelle(dt: float) -> void:
 	_t += dt
 	guncellenen += 1
 	_karistir(_hedefler(dt), dt)
-	_uygula()
+	# Ağırlıklar son yazımdan beri değişmediyse kemikler zaten doğru (iskelet kirlenmez, yeniden hesaplanmaz)
+	var imza := 0.0
+	var k := 1.0
+	for x in IFADE:
+		imza += float(w[x]) * k
+		k *= 1.731
+	if absf(imza - _son_imza) > 1e-4 or _sifir:
+		_son_imza = imza
+		_uygula()
 	_sifir = false
 
 
