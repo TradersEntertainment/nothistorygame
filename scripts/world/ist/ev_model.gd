@@ -429,7 +429,8 @@ static func ags(anahtar: String, hat := HAT) -> Array:
 	if _ag.has(ck):
 		return _ag[ck]
 	if anahtar.ends_with("#ayna"):
-		_ag[ck] = _aynala(ags(anahtar.trim_suffix("#ayna"), hat))
+		var kay := ags(anahtar.trim_suffix("#ayna"), hat)
+		_ag[ck] = IstEvEgme.ob_ag(ck if anahtar.contains("!") else "", kay, func() -> Array: return _aynala(kay))
 		return _ag[ck]
 	var ad := taban(anahtar)
 	var out: Array = []
@@ -483,6 +484,26 @@ static func ags(anahtar: String, hat := HAT) -> Array:
 	return tonlu
 
 
+## Dış hatlı malzeme (GModel'in dış hatlı kipindeki malzemesi, örnek tonlu): tek yüzeyli ev3 ağının yakın bandı için
+static var _hm := {}
+
+static func _hat_mat(anahtar: String) -> Material:
+	var ad := taban(anahtar)
+	if _hm.has(ad):
+		return _hm[ad]
+	var mt: Material = null
+	var sb := GModel._sablon_of(ad)
+	if sb.size() == 1:
+		var mats: Array = (sb[0] as Dictionary)["mats"]
+		if mats.size() == 1 and mats[0] != null:
+			var h := hedef(ad)
+			var xf := GModel.donusum(ad, h)
+			var sc := GModel.olcek_of(xf)
+			mt = _ton_mat(GModel._mat_of(ad, mats[0], "%.3f" % sc, sc, 0, 0, h))
+	_hm[ad] = mt
+	return mt
+
+
 ## Model yerel kutusu ve noktaları (GModel şablonundan; ölçek 1, model ekseni = ev yereli)
 static func bilgi(ad: String) -> Dictionary:
 	if _bilgi.has(ad):
@@ -507,7 +528,7 @@ static func _yuzler(ad: String) -> PackedVector3Array:
 	if _yuz.has(ad):
 		return _yuz[ad]
 	var out := PackedVector3Array()
-	for m: Mesh in ags(ad):
+	for m: Mesh in ags(ad, false):
 		out.append_array(m.get_faces())
 	_yuz[ad] = out
 	return out
@@ -687,7 +708,8 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 		for ad: String in hc["ad"]:
 			for bant: Array in _bantlar():
 				var xs: Array = hc["ad"][ad]
-				for mesh: Mesh in ags(ad, bool(bant[2])):
+				# G29b (DÜZELTME 7): geometri tek (dış hatsız ağ); dış hat yakın bantta material_override ile
+				for mesh: Mesh in ags(ad, false):
 					var mm := MultiMesh.new()
 					mm.transform_format = MultiMesh.TRANSFORM_3D
 					mm.use_colors = true
@@ -703,6 +725,10 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 					var mi := MultiMeshInstance3D.new()
 					mi.name = ("EvMM_" + ad).validate_node_name()
 					mi.multimesh = mm
+					if bool(bant[2]) and mesh.get_surface_count() == 1:
+						var hm := _hat_mat(ad)
+						if hm != null:
+							mi.material_override = hm
 					mi.set_meta("gmodel", taban(ad))
 					if AYRINTI:
 						mi.set_meta("gmodel_kat", KATEGORI)      # G29b Faz C: GorselDil KURAL "ev3" (yakın plan ayrıntısı)
@@ -916,7 +942,7 @@ static func doku_ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod:
 	for n: MeshInstance3D in ev.find_children("*", "MeshInstance3D", true, false):
 		if not kalir.has(n):
 			n.visible = false
-	for mesh: Mesh in ags(an, HAT):
+	for mesh: Mesh in ags(an, false):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -927,6 +953,8 @@ static func doku_ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod:
 		var mi := MultiMeshInstance3D.new()
 		mi.name = ("EvDoku_" + taban(an)).validate_node_name()
 		mi.multimesh = mm
+		if HAT and lod == 0 and mesh.get_surface_count() == 1 and _hat_mat(an) != null:
+			mi.material_override = _hat_mat(an)
 		mi.set_meta("gmodel", taban(an))
 		if AYRINTI:
 			mi.set_meta("gmodel_kat", KATEGORI)

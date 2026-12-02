@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## Eğme (model yereli → ev yereli), sıra (DÜZELTME 5):
 ##   0) ezme (DÜZELTME 8): zemin kat cephesinin 0,25 m'den (ek x aralığında 0,05 m'den) çok önüne taşan köşeler (tente,
-##      sundurma, tezgâh ve direkleri; kat çizgisinin 0,2 m altına dek, ek aralığında kat çizgisine dek) cephe+0,03'e; saçak altında yan duvarın 0,15 m'den çok dışına taşanlar (modelin
+##      sundurma, tezgâh ve direkleri; kat çizgisinin 0,2 m altına dek, ek aralığında kat çizgisine dek) cephenin 0,06 m
+##      ARKASINA (duvar örter; +0,03'te ezilmiş bez/direk cephede lacivert şerit olarak görünüyordu: kare kanıtı); saçak altında yan duvarın 0,15 m'den çok dışına taşanlar (modelin
 ##      kendi dış merdiveni) yan+0,03'e çekilir. Yerine prosedürel ek ağı ayrı MultiMesh'le gelir (IstEvModel.ek_ag).
 ##   1) y: [0, kat çizgisi, saçak, sırt/dam] parçalı doğrusal; son noktanın üstü ötelenir.
 ##   2) z: y bandına göre (zemin kat / üst kat; sınırda 0,2 m harmanlama) [arka, cephe] parçalı doğrusal; cephe
@@ -87,7 +88,7 @@ static func ez(p: Vector3, e: Dictionary) -> Array:
 			esik = 0.05
 	# (direk ayakları da: yalnız üstü ezilen direk cepheye eğik çubuk olurdu)
 	if p.y < ony and p.z > on + esik:
-		return [Vector3(p.x, p.y, on + 0.03), 1]
+		return [Vector3(p.x, p.y, on - 0.06), 1]
 	var yy := float(ez_.get("yany", -1.0))
 	if p.y < yy:
 		var sag := float(ez_.get("sag", 99.0))
@@ -161,6 +162,11 @@ static func _ob_yol(ck: String, i: int) -> String:
 static func aglar(kaynak: Array, e: Dictionary, ck := "") -> Array:
 	if e.is_empty():
 		return kaynak
+	return ob_ag(ck, kaynak, func() -> Array: return _aglar(kaynak, e))
+
+
+## Önbellekli ağ üretimi: ck boşsa doğrudan kur; kaynak: malzemelerin alınacağı (aynı yüzey sıralı) ağlar
+static func ob_ag(ck: String, kaynak: Array, kur: Callable) -> Array:
 	if ck != "" and not (IstSokak._ob_kip() in ["yok", "yaz"]):
 		var okunan: Array = []
 		for i in kaynak.size():
@@ -175,7 +181,7 @@ static func aglar(kaynak: Array, e: Dictionary, ck := "") -> Array:
 		if okunan.size() == kaynak.size():
 			ob_say["oku"] = int(ob_say.get("oku", 0)) + 1
 			return okunan
-	var out := _aglar(kaynak, e)
+	var out: Array = kur.call()
 	if ck != "" and IstSokak._ob_kip() != "yok":
 		for i in out.size():
 			var kopya := (out[i] as ArrayMesh).duplicate() as ArrayMesh

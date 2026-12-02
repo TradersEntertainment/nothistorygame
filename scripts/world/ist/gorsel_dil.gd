@@ -76,7 +76,7 @@ const KURAL := {
 		"kir_h": 1.0, "gunes": 0.06, "karsit": 0.75, "ton": Color(1, 1, 1)},
 	# G29b (DÜZELTME 13): ev3 model evleri (EvMM `gmodel_kat`="ev3"). Renk sınırları "yapi" ile aynı (uzak katmanla renk
 	# kuralı bozulmasın); yalnız yakın plan ayrıntısı: izotropik sıva+taş, 512 px, ~1,2 m, yalnız parlaklık, 70 m'de söner.
-	"ev3": {"sat": 0.42, "v0": 0.12, "v1": 0.78, "detay": "ev3", "olcek": 1.2, "guc": 0.16, "oge": 0.8, "kir": 0.0,
+	"ev3": {"sat": 0.42, "v0": 0.12, "v1": 0.78, "detay": "ev3", "olcek": 1.2, "guc": 0.22, "oge": 0.8, "kir": 0.0,
 		"kir_h": 1.0, "gunes": 0.06, "karsit": 0.75, "ton": Color(1, 1, 1)},
 }
 ## Kurala girmeyen ama sınıflı olanlar (ışık/efekt/su/gök): dokunulmaz, "kategorisiz" sayılmaz
@@ -996,7 +996,7 @@ static func detay_doku(tur: String) -> Texture2D:
 		return _detay[tur]
 	if tur == "ev3":
 		# G29b: önceden üretilmiş 512 px döşenebilir doku (tools/ev3/ayrinti_doku.py; ortalama 0,5, mip'li)
-		var t3 := load("res://assets/textures/ev3_ayrinti.png") as Texture2D
+		var t3 := load("res://assets/textures/ev3_ayrinti.res") as Texture2D
 		if t3 != null:
 			_detay[tur] = t3
 			return t3

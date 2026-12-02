@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cousagpbmj648"
-path="res://.godot/imported/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg-5c99f4f5768b65c63fd561da6ecc234f.ctex"
+path.s3tc="res://.godot/imported/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg-5c99f4f5768b65c63fd561da6ecc234f.s3tc.ctex"
+path.etc2="res://.godot/imported/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg-5c99f4f5768b65c63fd561da6ecc234f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b5dded12d450dc529901ea3257154a26"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/ev3/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg"
-dest_files=["res://.godot/imported/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg-5c99f4f5768b65c63fd561da6ecc234f.ctex"]
+dest_files=["res://.godot/imported/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg-5c99f4f5768b65c63fd561da6ecc234f.s3tc.ctex", "res://.godot/imported/ev3_010_Color_d7ed5ee1-a69c-49f5-9eb5-c30defa8e4fb.jpg-5c99f4f5768b65c63fd561da6ecc234f.etc2.ctex"]
 
 [params]
 
