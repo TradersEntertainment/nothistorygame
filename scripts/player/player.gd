@@ -1620,10 +1620,13 @@ func _kol_adi() -> String:
 ## Kıyafet değişti: iki el yeni kol modeliyle yeniden kurulur (önden yüklenmiş sahneden; eşya elde kalır).
 func _kol_guncelle() -> void:
 	var ad := _kol_adi()
+	var t0 := Time.get_ticks_usec()
 	for r: HandRig in [rig, free_rig]:
 		if r != null and r.kol != ad:
 			r.kol_kur(ad)
 	_kol_model_kipi()
+	if GameState.autotest:
+		print("KOLDEGIS %s ms=%.1f" % [ad, (Time.get_ticks_usec() - t0) / 1000.0])     # ölçüt ≤ 50 ms (DÜZELTME 13)
 
 
 ## Model kolda prosedürel kolluk uzantıları (FreeSleeve, BothSleeve) gizlenir: model kolun kendi dirsek uzantısı var.
@@ -1864,7 +1867,10 @@ func _build_hand() -> void:
 	hand.visible = false
 	camera.add_child(hand)
 	if hand_style == "nihat":
-		_build_scanner()
+		if _kol_adi() != "":
+			_build_scanner_model()
+		else:
+			_build_scanner()
 		return
 	# El (v0.99.70): avuç, iki boğumlu parmaklar, başparmak; her eşyanın kendi tutuşu (HandRig). Eskiden bir top ve
 	# yanında üç boncuktu, eşya elin önünde havada duruyordu
@@ -1920,6 +1926,63 @@ func _build_scanner() -> void:
 	Props.cyl(_thumb, 0.012, 0.07, Vector3(0.012, 0, -0.035), Color("ecb892"), Vector3(90, -20, 0), 6)
 	_red_light = Props.cyl(hand, 0.001, 0.001, Vector3(0, -0.05, 0), Color("000000"))
 	Props.strip_outlines(hand)
+
+
+## G28b (KARARLARIM 2): model kol açıkken Nihat'ın eli gerçek kol modeli (HandRig, kol_nihat) ve Paradoks Tarayıcısı
+## avucunda düz tutulur (ekran bakana; tutuş "scanner", HandRig.GRIPS_MODEL). Tarayıcının gövdesi modelle
+## (esya_paradoks_tarayici; prosedürel gövdenin kutusuna oturur), yeşil ekran (scanner_screen) gövdenin üst yüzünde kalır.
+var _scanner: Node3D
+static func tarayici_kur() -> Array:
+	var sc := Node3D.new()
+	sc.name = "Scanner"
+	var govde := Node3D.new()
+	govde.name = "Govde"
+	sc.add_child(govde)
+	Props.box(govde, Vector3(0.09, 0.05, 0.13), Vector3.ZERO, Color("a8864a"))
+	Props.box(govde, Vector3(0.094, 0.012, 0.135), Vector3(0, 0.024, 0), Color("6a5230"))
+	for i in 3:
+		Props.cyl(govde, 0.007, 0.006, Vector3(-0.025 + i * 0.025, 0.032, 0.04), Color("d8b070"), Vector3.ZERO, 6)
+	Props.cyl(govde, 0.004, 0.14, Vector3(0.035, 0.07, -0.05), Color("2b2f3a"), Vector3(-25, 0, 0), 4)
+	Props.ball(govde, 0.01, Vector3(0.035, 0.135, -0.08), Color("ff5a4a"), Vector3.ONE, 5, 1.5)
+	Props.strip_outlines(govde)
+	var ust := 0.032
+	var ekran_z := -0.015
+	# Modelin ekranı +X yüzünde, anteni +Y'de: eşya Y ← model +X (ekran bakana), eşya −Z ← model +Y (anten öne). Boy
+	# gövdenin eninden (10 cm; anten kutuya katılmaz)
+	if EsyaModel.degistir(govde, "esya_paradoks_tarayici", {"e": [Vector3(0, 0, -1), Vector3(1, 0, 0)], "golge": false,
+			"kutu": AABB(Vector3(-0.05, -0.03, -0.12), Vector3(0.1, 0.06, 0.2)), "k": Vector3(1, 0, 0), "y": "merkez"}) != null:
+		# Modelin ekranı gövdenin bakana yakın yarısında, çerçevesinin içinde gömük: o bölgede üst yüzün en alçak düz yeri
+		var en := INF
+		var ez := 0.02
+		for i in 9:
+			var zz := -0.068 + i * 0.006
+			var y := EsyaModel.ust_yuz(govde, 0.0, zz, 0.008)
+			if y != INF and y < en:
+				en = y
+				ez = zz
+		if en != INF:
+			ust = en
+			ekran_z = ez
+	var ekran := Props.box(sc, Vector3(0.042, 0.002, 0.036), Vector3(0, ust + 0.0012, ekran_z), Color("3aff9a"), Vector3.ZERO, 1.2)
+	ekran.name = "Screen"
+	Props.strip_outlines(sc)
+	for g in sc.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return [sc, ekran]
+
+
+func _build_scanner_model() -> void:
+	rig = HandRig.new(Color("ecb892"), _sleeve_color(), _cuff_color())
+	rig.kol = _kol_adi()
+	hand.add_child(rig)
+	var r := tarayici_kur()
+	_scanner = r[0]
+	scanner_screen = r[1]
+	_red_light = Props.cyl(hand, 0.001, 0.001, Vector3(0, -0.05, 0), Color("000000"))
+	(func():
+		rig.attach(_scanner)
+		rig.pose("scanner")
+		_thumb = rig.thumb[1]).call_deferred()
 
 
 ## Tarayıcı ekranı: 0 (iz yok, sönük) .. 1 (iz çok yakın, parlak ve kırmızıya döner).
@@ -3252,6 +3315,8 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 		release_both()
 		return
 	if _both_r == Vector3.INF and rig and rig.palm:
+		if _scanner:
+			_scanner.visible = false          # Nihat: iki el tutarken tarayıcı cepte (parmaklar içinden geçmesin)
 		_both_grip = rig.grip
 		rig.pose("open")
 		rig.palm.rotation_degrees = Vector3.ZERO
@@ -3283,6 +3348,8 @@ func release_both() -> void:
 		bs.queue_free()
 	if rig and rig.palm:
 		rig.pose(_both_grip if _both_grip != "" else "open")
+	if _scanner:
+		_scanner.visible = true
 	_sync_remote()
 
 

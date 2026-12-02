@@ -85,3 +85,21 @@ Görev: `docs/_ajan/gorev/G28b_kol.md` (taban `wip/aa27fix` 3d594709). Dal: `wip
   yan), `kare/sol/<kol>_sol.jpg` (açık, kulaç, tutunma, yumruk).
 - Test: parse PASS; garaj `--autotest` GMODEL=1 ve 0 PASS (ilk koşuda yakalanan `_prosedurel` serbest bırakılmış nesne
   hatası düzeltildi).
+
+## Faz B: TAMAM
+
+- Beş kol × 11 tutuş uyduruldu ve tabloyla yeniden ölçüldü (Faz A satırı): iç içe ≤ 1,9 mm her yerde (kaftanın altıncı
+  parmağı ilk turda 7,4 mm'ydi: serçeyle birlikte denetlenince 1,4). İlk kurulum 17–59 ms (galeri), kareler
+  `kare/tutus/`, `kare/sol/`.
+- Kıyafet geçişleri (`KOLDEGIS`, autotest): Bölüm 1 pijama 33,4 ms, takım 0,7 ms; Bölüm 12 kaftan 24,4 ms (ölçüt ≤ 50).
+  Tolga'nın üç kolu bölüm başında iş parçacığında ön yüklenir; Hikmet ve Nihat tek kol.
+- Kol salınımı: bugünkü el hareketi (player.gd `_hand_t`/`_bob`) model kola aynen uygulanır (yalnız el düğümü oynar,
+  baş dönmez). `kare/oyun/salinim_b2_6kare.jpg` (Bölüm 2 koşu, 6 ardışık kare).
+- Tırmanma, tutunma, kulaç, savrulma: `_animate_free_hand` sol modeli sürer (`kare/sol/`). `ladder_test` PASS (GMODEL
+  1 ve 0).
+- Nihat (KARARLARIM 2): `kol_nihat` + Paradoks Tarayıcısı modeli (`esya_paradoks_tarayici`; eksen eşlemesi ölçüldü:
+  ekran modelin +X yüzünde, anten +Y'de; boy gövde eninden 10 cm), `scanner_screen` modelin ekran oyuğunda (üst yüzün en
+  alçak düz yeri ölçülür), tutuş `GRIPS_MODEL.kol_nihat.scanner` (uydurma: iç içe 1,5 mm). İki el tutarken tarayıcı
+  cepte. `kare/oyun/nihat_b3_tarayici.jpg`, `kare/tutus/kol_nihat_scanner.jpg`. Bölüm 3 autotest PASS.
+- Hikmet: `kare/oyun/hikmet_b5.jpg`, Bölüm 5 autotest PASS.
+- Testler: 1, 6, 12, 8y autotest PASS (GMODEL açık); garaj GMODEL=0 PASS.

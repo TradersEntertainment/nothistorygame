@@ -129,7 +129,11 @@ func _run() -> void:
 	side.near = 0.01
 	cam.add_child(side)
 	await get_tree().process_frame
-	for id in ITEMS:
+	var liste: Array = ITEMS.duplicate()
+	for x in only:
+		if not x in liste:
+			liste.append(x)          # tabloda olmayan tutuş (scanner)
+	for id in liste:
 		if not only.is_empty() and not id in only:
 			continue
 		if sol:
@@ -195,6 +199,8 @@ func _run() -> void:
 
 
 func _model(id: String) -> Node3D:
+	if id == "scanner":
+		return Player.tarayici_kur()[0]
 	if id == "cube":
 		return Items.build(id)
 	if id != "remote":

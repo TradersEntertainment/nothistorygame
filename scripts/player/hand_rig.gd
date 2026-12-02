@@ -129,6 +129,10 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.033, -0.05), "fingers": [[-85, -108], [-52, -63], [-54, -63], [-46, -52]], "thumb": [-45, -5, -56, -42]},
 	},
 	"kol_nihat": {
+		# Paradoks Tarayıcısı (Player.tarayici_kur; yalnız Nihat): telefonun düz tutuşu, ekran bakana
+		"scanner": {"rig": Vector3(50, 20, 180), "root": [Vector3(-0.1, 0.07, 0.04), Vector3(0, 0, 0)], "spread": [3, 0, -3, -6],
+			"rot": Vector3(0, 0, 180), "at": Vector3(0, -0.06, -0.1), "fingers": [[-5, -7], [-2, -3], [0, 0], [-7, -11]],
+			"thumb": [-40, 10, -14, -14]},
 		"remote": {"at": Vector3(0, -0.046, -0.06), "fingers": [[-51, -53], [-46, -46], [-58, -56], [-53, -50]], "thumb": [-30, 5, -52, -45]},
 		"phone": {"at": Vector3(0, -0.021, -0.11), "fingers": [[-4, -8], [0, 0], [-4, -7], [-24, -36]], "thumb": [-40, 10, -12, -12]},
 		"lighter": {"at": Vector3(0, -0.054, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-45, -30, 0, 0]},
@@ -558,12 +562,12 @@ func _senkron() -> void:
 ## G28b (tüfek, düello): eli verilen avuç çerçevesine yerleştirir. P: avucun ebeveyn uzayındaki çerçevesi (sol elde
 ## aynalı, determinantı −1), kol: ön kolun bilekten dirseğe doğrultusu (ebeveyn uzayı), hedef: soketin gelmesi istenen
 ## nokta. Kök (bilek) ön kola bakar, avuç bükülmeyi bilekte alır (model kipinde _senkron burulma/bükülme ayırır).
-func yerlestir(P: Basis, kol_yon: Vector3, hedef: Vector3) -> void:
+func yerlestir(P: Basis, kol_yon: Vector3, hedef: Vector3, olcek := 1.0) -> void:
 	var S := Basis.from_scale(Vector3(-1, 1, 1)) if P.determinant() < 0.0 else Basis.IDENTITY
 	var z := kol_yon.normalized()
 	var x := Vector3.UP.cross(z)
 	x = x.normalized() if x.length() > 0.05 else Vector3.RIGHT
 	var B := Basis(x, z.cross(x).normalized(), z)
-	transform.basis = B * S
+	transform.basis = B * S * Basis.from_scale(Vector3.ONE * olcek)       # olcek: ölçekli ebeveyni götürür (düello pivotu)
 	palm.basis = S * B.transposed() * P
-	position = hedef - P * socket.position
+	position = hedef - (P * socket.position) * olcek
