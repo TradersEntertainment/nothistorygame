@@ -10168,6 +10168,49 @@
   "durum": "onayli",
   "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
  },
+ "ev3_212": {
+  "dosya": "res://assets/models/g/ev3/ev3_212.glb",
+  "kategori": "ev3",
+  "ucgen": 7587,
+  "bayt": 459496,
+  "sinif": "5.0|3.40|6.0|dukkan|0.70|kiremit|false",
+  "uyeler": [
+   [
+    46,
+    "dukkan"
+   ],
+   [
+    47,
+    "dukkan"
+   ],
+   [
+    48,
+    "dukkan"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "dukkan",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -3.55
+   ],
+   "boyut": [
+    5.9,
+    5.241243,
+    7.96
+   ]
+  },
+  "oran": {
+   "x_y": 1.009,
+   "z_y": 1.025
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
  "ev_dukkan": {
   "dosya": "res://assets/models/g/seri/ev_dukkan.glb",
   "kategori": "seri",

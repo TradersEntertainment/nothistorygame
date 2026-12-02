@@ -23,6 +23,9 @@ saçak, çıkma 0,7, sırt +1,6) verildi. Kıyas sayfaları `docs/_ajan/ev3/sayf
 | ev3_209 | 8.0\|3.40\|10.0\|demirci\|0.00\|kiremit\|false | 23/demirci | ev3_153 |
 | ev3_210 | 4.0\|3.40\|8.0\|kule\|0.00\|mazgal\|true | 7/kule | ev3_019 |
 | ev3_211 | 5.0\|3.40\|9.0\|demirci\|0.00\|kiremit\|false | 13/demirci | ev3_051 |
+| ev3_212 | 5.0\|3.40\|6.0\|dukkan\|0.70\|kiremit\|false | 46/dukkan (47, 48 de) | ev3_212 (yeni üretim, 247 ev) |
+
+Yapılmayan: `7.0|3.40|10.0|dukkan` (21/dükkân, 31 ev): Tripo kredisi bitti. Prosedürel kalır; kredi gelince üretilir.
 
 ## Faz A: mahalle dokusu kulübeleri (kategori `ev3`)
 | ad | sınıf | uyeler | AABB (konum / boyut) |
