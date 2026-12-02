@@ -1055,6 +1055,118 @@
   "durum": "zayif",
   "not": "çerçeve iyi; ortadaki girdap 3B'de delikli: oyunda girdap ayrı ışık/shader düzlemiyle"
  },
+ "byz_ev_62": {
+  "dosya": "res://assets/models/g/byzev/byz_ev_62.glb",
+  "kategori": "byzev",
+  "ucgen": 7964,
+  "bayt": 582092,
+  "kaynak": "byz_city.gd _house idx 0 (heights[0]=6.2): zemin kat 5,5×3,0×5,0, cumba +0,7, saçak 6.2, sırt +1,8",
+  "aabb": {
+   "konum": [
+    -3.15,
+    0.0,
+    -3.0
+   ],
+   "boyut": [
+    6.3,
+    8.1,
+    6.7
+   ]
+  },
+  "oran": {
+   "oran_x": 0.991,
+   "oran_y": 1.0,
+   "oran_z": 1.054
+  },
+  "yaw": -90,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası (zemin kat kutusunun ortası), zemin y≈0, cephe +z (cumba +z'ye taşar); ölçek 1. AABB çatı saçağı ve bacayı içerir"
+ },
+ "byz_ev_66": {
+  "dosya": "res://assets/models/g/byzev/byz_ev_66.glb",
+  "kategori": "byzev",
+  "ucgen": 8307,
+  "bayt": 639028,
+  "kaynak": "byz_city.gd _house idx 2 (heights[2]=6.6): zemin kat 5,5×3,0×5,0, cumba +0,7, saçak 6.6, sırt +1,8",
+  "aabb": {
+   "konum": [
+    -3.15,
+    0.0,
+    -3.0
+   ],
+   "boyut": [
+    6.3,
+    8.4,
+    6.7
+   ]
+  },
+  "oran": {
+   "oran_x": 1.006,
+   "oran_y": 1.0,
+   "oran_z": 1.081
+  },
+  "yaw": -90,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası (zemin kat kutusunun ortası), zemin y≈0, cephe +z (cumba +z'ye taşar); ölçek 1. AABB çatı saçağı ve bacayı içerir"
+ },
+ "byz_ev_70": {
+  "dosya": "res://assets/models/g/byzev/byz_ev_70.glb",
+  "kategori": "byzev",
+  "ucgen": 8448,
+  "bayt": 640172,
+  "kaynak": "byz_city.gd _house idx 1 (heights[1]=7.0): zemin kat 5,5×3,0×5,0, cumba +0,7, saçak 7.0, sırt +1,8",
+  "aabb": {
+   "konum": [
+    -3.15,
+    0.0,
+    -3.0
+   ],
+   "boyut": [
+    6.3,
+    8.9,
+    6.7
+   ]
+  },
+  "oran": {
+   "oran_x": 0.98,
+   "oran_y": 1.0,
+   "oran_z": 1.02
+  },
+  "yaw": -90,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası (zemin kat kutusunun ortası), zemin y≈0, cephe +z (cumba +z'ye taşar); ölçek 1. AABB çatı saçağı ve bacayı içerir"
+ },
+ "byz_ev_74": {
+  "dosya": "res://assets/models/g/byzev/byz_ev_74.glb",
+  "kategori": "byzev",
+  "ucgen": 8396,
+  "bayt": 618708,
+  "kaynak": "byz_city.gd _house idx 3 (heights[3]=7.4): zemin kat 5,5×3,0×5,0, cumba +0,7, saçak 7.4, sırt +1,8",
+  "aabb": {
+   "konum": [
+    -3.15,
+    0.0,
+    -3.0
+   ],
+   "boyut": [
+    6.3,
+    9.3,
+    6.7
+   ]
+  },
+  "oran": {
+   "oran_x": 0.998,
+   "oran_y": 1.0,
+   "oran_z": 1.061
+  },
+  "yaw": -90,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası (zemin kat kutusunun ortası), zemin y≈0, cephe +z (cumba +z'ye taşar); ölçek 1. AABB çatı saçağı ve bacayı içerir"
+ },
  "cadir_can": {
   "dosya": "res://assets/models/g/seri/cadir_can.glb",
   "kategori": "seri",
