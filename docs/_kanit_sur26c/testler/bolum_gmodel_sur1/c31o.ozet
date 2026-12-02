@@ -1,0 +1,4 @@
+== 31o - (rc=0)
+GMODEL ozet eslenen=46 yuklenen=60 istenen=60 ornek=317 acik=true kimlik=ayasofya,konstantin/anit_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur/tekfur3,bukoleon,kayikhane
+YUKLEMEAUDIT_ADAY scene=chapter31o evre=eyup toplam_ms=9732 en_uzun_bosluk_ms=1249 kaynak=sehir_923>horn.city.plan ilk_kare_ms=266 bosalt_ms=-1
+AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(162) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=1

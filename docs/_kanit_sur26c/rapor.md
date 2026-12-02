@@ -8,7 +8,7 @@ açık (181 kule, v2 şehri). Kara surları, Haliç geçitli kuleleri, Blakherna
 oturan parça yok (ölçü ±%10 dışı ya da sur yolu kapısı/teras korkuluğu/oda çarpışmayla çelişiyor); oralar tek üslup
 prosedürel kalır, eski G26 pilotu (ret sebeplerinin kökeni) kaldırıldı, "model iste" listesi kesin ölçülerle aşağıda (§6).
 Mekân kalanlarından Edirne camisi, 21o lağımı ve Büro tavanı yapıldı; otağ, Lykos, Tekfur, ordugâh meydanı, Bukoleon ve
-Küçük Ayasofya yapılmadı (gerekçe §5).
+Küçük Ayasofya yapılmadı (gerekçe §5). Sahibine on kare: `kare/sahip_01…10_*.jpg`.
 
 ## 1. Hedef tablosu
 
@@ -51,17 +51,52 @@ Küçük Ayasofya yapılmadı (gerekçe §5).
 
 ## 3. Testler
 
-(Faz D sonunda dolduruldu; çıktılar `testler/`.)
+Çıktılar `docs/_kanit_sur26c/testler/`.
 
-- Parse: `PARSECHECK PASS scripts=388`.
-- Sözleşme altılısı, varsayılan (`testler/denetim_varsayilan/ozet.txt`) ve `GMODEL_SUR=1` (`testler/denetim_gmodel_sur1/ozet.txt`):
-  `SURSOZLESME PASS kalem=13 kesim=8` · `SUROYUN nokta=519 havada=0 gomuk=0 katida=0` · `WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0` ·
-  `ESYATEST PASS` · `HALICSONDA OZET carp=661 karma=3854034809` · `MARMARASONDA OZET carp=1837 karma=2250736444` (ikisinde de birebir).
-- SURKITSONDA (Marmara): `PASS teras_fark=0.001 yan_fark=0.082 taban=0.000`; SURKITTON gündüz %4,4 PASS, gece 0,000 PASS.
+| test | koşu | sonuç |
+|---|---|---|
+| Parse | son kod | `PARSECHECK PASS scripts=388` |
+| Sözleşme altılısı, varsayılan | `denetim_varsayilan/`, son kodla tekrar `denetim_son/` | `SURSOZLESME PASS kalem=13 kesim=8` · `SUROYUN nokta=519 havada=0 gomuk=0 katida=0` · `WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0` · `ESYATEST PASS` · `HALICSONDA OZET carp=661 karma=3854034809` · `MARMARASONDA OZET carp=1837 karma=2250736444` (birebir) |
+| Sözleşme altılısı, `GMODEL_SUR=1` | `denetim_gmodel_sur1/` | aynı altı satır, birebir |
+| Tam paket `tests/run_tests.sh` dört parça (`MAXFPS=20`, `GDERI=0`) | `tam_kosu1/` (ozet.txt) | 454 AUTOTEST PASS, FAIL 0, TIMEOUT 0, VISAUDIT 0, WALKTHRU 0, GORUNMEZZEMIN 0, YUKLEMEAUDIT_KESIN 0; CITYCHECK/STREETCHECK/WALKCHECK/FLIGHTCHECK/MAPCHECK/MENURETURN/WORLDCHECK/PLAYCHECK PASS. Bulgular: (1) ZFIGHT `chapter21o` (giriş kuyusu tabanı ↔ ilk tünel tabanı; G26b'nin ilk tam koşusunda da aynı satır) → düzeltildi; (2) SCRIPT ERROR "Nil → PackedVector3Array" iki kez (Bölüm 16 `late`, Bölüm 9 `cube`) |
+| Düzeltme sonrası | `bolum_duzeltme_21o/`, `tekrar_script_error/`, `zfight/` | 21o dört çeşit PASS; Bölüm 16 `late`, 9 `cube`, 9 `fatih` PASS, SCRIPT ERROR 0; ZFIGHT taraması 62 sahne, bulgu 0 |
+| Sur ve mekân bölümleri, `GMODEL_SUR=1` (varsayılan çeşit; DÜZELTME 14 listesi: 0 6 7 8y 10h 12b 13 17 17o 18b 19 19o 20 20o 21 21o 22 22o 23 24 25 26 26o 27 28o 29 29o 30 30o 31o 32o 33o 34o 36b 37o 38o 41o 42b 43o 3 9 10a 12) | `bolum_gmodel_sur1/` | `KOSU=43 PASS=43 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 WALKTHRU_HATA=0 GORUNMEZZEMIN=0 YUKLEME_KESIN=0` |
+| Sonda / ton | `kare/marmara/` | `SURKITSONDA PASS teras_fark=0.001 yan_fark=0.082 taban=0.000`; SURKITTON gündüz %4,4 PASS, gece mutlak 0,000 PASS |
+
+Sapmalar (dürüst kayıt):
+- "Sur bölümleri bütün çeşitleriyle ×2" tam karşılanmadı: bütün çeşitler bir kez (tam paket, varsayılan bayrak), ikinci koşu
+  yalnız varsayılan çeşitlerle ve `GMODEL_SUR=1` ile (43 koşu). Bayrak açıkken kara kesimindeki tek fark kitin elemesi (model
+  kurulmuyor); Marmara iki koşuda da açık.
+- SCRIPT ERROR "Nil → PackedVector3Array": tam paketin yük altında iki kez, ZFIGHT taramasında (sahne 6 sn'de değiştirilirken)
+  Bölüm 3'te bir kez çıktı; tek başına ve dörtlü paralel 8 tekrarda çıkmadı, yığın izi yakalanamadı. G26b'nin ilk tam koşusunda
+  (`docs/_kanit_mekan26b/testler/tam_kosu0_ilk/`) aynı satır var: önceden var olan, bölüm kapanırken yarım yüklenmiş kaynak
+  yarışı. `GModel.pismis_ag/konma/yuzey_y`'ye G26b korumasının eşi eklendi (imza aynı); Bölüm 3'teki tekrar bu korumadan
+  sonra olduğundan kaynak başka bir köşe dizisi okuması (adaylar: `World1453.bake` normal dizisi, `Dressing`, `Scenery`).
+  Açık kalem.
+- Tam paket sarmalayıcısı 2 saatlik arka plan sınırında durduruldu; dört parçanın bölüm koşuları ve paket sonu denetimleri
+  (MENURETURN) tamamlanmıştı, ZFIGHT döngüsü 21o'da kesilmiş olabileceğinden ayrıca bütün sahnelerde koşuldu (`zfight/`).
 
 ## 4. Başarım ve yükleme
 
-(Faz D sonunda dolduruldu.)
+Marmara dilimi (v2, `marmara_suru_73`), aynı kamera, önce = taban kodu (`marmara_sur.gd` 359e2dac4), sonra = bu dal
+(`tests/_sur26c/sur_kare.tscn`, 1600 × 900, opengl3):
+
+| bakış | çizim önce → sonra | üçgen önce → sonra |
+|---|---|---|
+| ova (46 m) | 534 → 536 (+%0,4) | 2,68 M → 2,70 M (+%0,9) |
+| kıyı | 770 → 778 (+%1,0) | 2,11 M → 2,20 M (+%4,4) |
+| şehir yanı | 214 → 214 | 0,59 M → 0,60 M (+%1,7) |
+| sur yolu | 632 → 646 (+%2,2) | 1,30 M → 1,39 M (+%6,7) |
+| kule dibi | 158 → 162 (+%2,5) | 0,43 M → 0,44 M (+%2,4) |
+| tepe 70 m | 257 → 255 | 0,56 M → 0,59 M (+%5,1) |
+| uzak 420 m | 412 → 412 | 2,36 M → 2,39 M (+%0,9) |
+| uzak 300 m | 500 → 502 | 2,46 M → 2,50 M (+%1,4) |
+
+Bütçe (DÜZELTME 12: çizim ≤ önce + %15, üçgen ≤ 2×): tutuyor. Kule 181 örnek; lod 0 `kur` (kule başına bir ağ örneği), lod 1
+hücreli `coklu`, lod 2 prosedürel dişli siluet (pişmiş uzak hücre).
+
+Yükleme (`tests/load_time.tscn --only=chapter24`, iki koşu; makinede ZFIGHT taraması da koşuyordu): önce 43,6 / 43,7 s,
+sonra 47,2 / 44,0 s (ilk koşuda modelin şablonu ve dokusu; ikinci koşuda +0,3 s). Tam pakette YUKLEMEAUDIT_KESIN 0.
 
 ## 5. Hâlâ kötü olanlar
 

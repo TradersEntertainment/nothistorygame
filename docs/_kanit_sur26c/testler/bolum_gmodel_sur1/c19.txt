@@ -1,0 +1,42 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+DENIZSET bolum=19 set=yeni in_world=true
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=horn_chain bolum=19 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=20
+DENIZSET hornworld DenizSurUzak_740 bolge=horn_chain ucgen=1740
+DENIZSET hornworld DenizSurUzak_2360 bolge=horn_chain ucgen=716
+DENIZSET hornworld DenizSurUzak_714 bolge=horn_chain ucgen=1858
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+DENIZSET birlestir=21
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter19 item=remote
+YUKLEMEAUDIT scene=chapter19 evre=acilis toplam_ms=12914 en_uzun_bosluk_ms=1503 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=273 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter19 evre=acilis toplam_ms=12914 en_uzun_bosluk_ms=1503 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=273 bosalt_ms=-1
+ESKISUR akis bitti ms=12230
+WORLDWALK region=horn_chain shapes=9145 boxes=8878 tris=256356 ms=2183
+CITYLIFE region=horn_chain src=plan era=siege night=true density=0.50 nodes=1026 plazas=19 landmarks=23
+SAYFACE key=D19_P_01 scene=chapter19.tscn speaker=SPK_PATROL d=5.2 dot=-0.41
+TESPITBLOCK who=siege19 blocker=@Node3D@26644/@Node3D@27063 (person) at=(1.0, 1.0, -1.5) eye=(1.1, 2.7, 1.1) dist=401.1
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+DENIZSET bolum=19 set=yeni in_world=true
+ESKISUR region=horn_chain bolum=19 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=8
+DENIZSET hornworld DenizSurUzak_740 bolge=horn_chain ucgen=1740
+DENIZSET hornworld DenizSurUzak_2360 bolge=horn_chain ucgen=716
+DENIZSET hornworld DenizSurUzak_714 bolge=horn_chain ucgen=1858
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+DENIZSET birlestir=21
+SAYDIST key=D19_NK_01 scene=chapter19.tscn speaker=SPK_NIKO d=5.7
+SAYDIST key=D19_NK_02 scene=chapter19.tscn speaker=SPK_NIKO d=5.7
+AUTOTEST PASS chapter=19 variant= outcome=19.1 suspicion=0 tezkire=false saved=false grain=0
+ESYAAUDIT OZET kayit=186 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=34.3 uyanikken_us_kare=0.0 en_kotu_us=2201 kare=416 tara_us=2177 dugum_us=3 grup_us=149 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

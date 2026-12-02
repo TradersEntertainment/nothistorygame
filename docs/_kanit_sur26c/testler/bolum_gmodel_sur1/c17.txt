@@ -1,0 +1,40 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+YUKLEMEAUDIT scene=chapter17 evre=acilis toplam_ms=2811 en_uzun_bosluk_ms=715 kaynak=bas:acilis>kare ilk_kare_ms=55 bosalt_ms=-1
+TESPITBLOCK who=siege_test blocker=Skeleton/Mesh (MeshInstance3D) at=(0.0, 0.0, 1.6) eye=(0.0, 1.6, 1.6) dist=0.9
+SAYDIST key=D17E_H_DIVAN_2 scene=chapter17.tscn speaker=SPK_HALIL d=5.9
+AYAKAUDIT yakin scene=chapter17.tscn who=Person/@Node3D@8740(@Node3D@8293) ayak=L fark=-0.12 d=2.3 at=(3000.7, 0.2, 11.4) durum=anim act= ik=w0.0/m0/pel+0.00/g1/gy-0.00/zemin-0.00
+ITEM use cube cube_sehzade left=1
+LOOKAUDIT raw Person[SPK_RADU] chapter17.tscn 146 kind=walk act= pose=<null> look=@CharacterBody3D@80 talking=true pos=(2986.4, 0.0, -2.2)
+DENIZSET bolum=17 set=yeni in_world=true
+ESKISUR region=horn_chain bolum=17 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=15
+DENIZSET hornworld DenizSurUzak_740 bolge=horn_chain ucgen=1740
+DENIZSET hornworld DenizSurUzak_2360 bolge=horn_chain ucgen=716
+DENIZSET hornworld DenizSurUzak_714 bolge=horn_chain ucgen=1858
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+DENIZSET birlestir=21
+ESKISUR akis bitti ms=9655
+WORLDWALK region=horn_chain shapes=9145 boxes=8878 tris=256356 ms=1733
+CITYLIFE region=horn_chain src=plan era=siege night=true density=0.50 nodes=1026 plazas=19 landmarks=23
+TESPITBLOCK who=siege17 blocker=Skeleton/Mesh (MeshInstance3D) at=(-47.1, 1.1, 63.6) eye=(-47.1, 2.3, 63.6) dist=132.3
+HELDDEFAULT scene=chapter17 item=tape
+LOOKAUDIT raw Person chapter17.tscn 114 kind=grip act= pose=<null> look=- talking=false pos=(-85.5, 0.2, 132.2)
+LOOKAUDIT raw Person chapter17.tscn 143 kind=grip act= pose=<null> look=- talking=false pos=(-87.0, 0.2, 128.0)
+LOOKAUDIT raw Person chapter17.tscn 158 kind=grip act= pose=<null> look=- talking=false pos=(-83.1, 0.3, 127.9)
+LOOKAUDIT backturn Person chapter17.tscn 115 kind=grip act= pose=<null> look=- talking=false pos=(-86.6, 0.9, 132.0)
+LOOKAUDIT backturn Person chapter17.tscn 144 kind=grip act= pose=<null> look=- talking=false pos=(-86.9, 0.9, 129.7)
+LOOKAUDIT backturn Person chapter17.tscn 159 kind=grip act= pose=<null> look=- talking=false pos=(-85.0, 0.9, 129.2)
+AUTOTEST PASS chapter=17 variant= outcome=17.1 saved=3 fell=false lost=false next=chapter18b.tscn shot=true chain=false rescue_t=40 genoese=0
+ESYAAUDIT OZET kayit=93 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=26.2 uyanikken_us_kare=0.0 en_kotu_us=2305 kare=664 tara_us=2268 dugum_us=3 grup_us=195 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

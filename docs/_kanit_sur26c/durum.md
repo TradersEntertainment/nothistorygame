@@ -1,4 +1,4 @@
-# G26c durum: SÜRÜYOR
+# G26c durum: BİTTİ
 
 Dal `wip/sur26c` (taban `wip/ist2-birlesik` 359e2dac4). Rapor: `rapor.md` (Faz D).
 
@@ -39,3 +39,10 @@ Dal `wip/sur26c` (taban `wip/ist2-birlesik` 359e2dac4). Rapor: `rapor.md` (Faz D
 - Lağım (21o): kazılmış toprak duvar (çarpışma yüzünün ardında eğri, kabarık), toprak taban, tavan kalasları ve boyuna kirişler.
 - Büro (Bölüm 3): "tavanda çift armatür" = alarm çakarları floresanlarla aynı hatta; çakarlar duvara, floresanların arasına.
 - Otağ, Lykos köprüsü, Tekfur, ordugâh meydanı, Bukoleon açısı, Küçük Ayasofya köşesi: yapılmadı (gerekçe ve öneri rapor §5).
+
+## Faz D: TAMAM
+- Tam paket dört parça: 454 AUTOTEST PASS, FAIL 0, VISAUDIT 0, YUKLEMEAUDIT_KESIN 0; bulunan ZFIGHT (21o, G26b'den) giderildi;
+  aralıklı SCRIPT ERROR "Nil → PackedVector3Array" (önceden var olan yükleme yarışı) açık kalem, tekrarlarda temiz.
+- Sözleşme altılısı (varsayılan, `GMODEL_SUR=1`, son kod) birebir; bayrak açık 43 sur/mekân bölümü PASS; ZFIGHT 62 sahne 0.
+- Başarım: Marmara çizim +%0…2,5, üçgen +%0,9…6,7; yükleme chapter24 +0,3…3,5 s.
+- Rapor `rapor.md` (hedef tablosu, kesim/parça/ölçü, testler, başarım, kalanlar, model iste); sahibine on kare `kare/sahip_*`.

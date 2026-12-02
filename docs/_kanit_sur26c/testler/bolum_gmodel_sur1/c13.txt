@@ -1,0 +1,22 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+YUKLEMEAUDIT scene=chapter13 evre=acilis toplam_ms=1513 en_uzun_bosluk_ms=575 kaynak=kare>props ilk_kare_ms=16 bosalt_ms=-1
+ESKISUR region=camp bolum=13 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=327
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+ZEMIN temas=270 ms=88
+YUKLEMEAUDIT scene=chapter13 evre=tolga_camp toplam_ms=12937 en_uzun_bosluk_ms=1317 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=744 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter13 evre=tolga_camp toplam_ms=12937 en_uzun_bosluk_ms=1317 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=744 bosalt_ms=-1
+AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=
+ESYAAUDIT OZET kayit=95 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=89.7 uyanikken_us_kare=0.0 en_kotu_us=2298 kare=65 tara_us=2262 dugum_us=3 grup_us=211 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
