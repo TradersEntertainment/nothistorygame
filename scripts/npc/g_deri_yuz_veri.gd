@@ -78,7 +78,7 @@ const M := {
 	"hikmet_genc": {"ipd": 0.02701, "kapak": [0.0, 0.0], "boyali": "", "genlik": 0.70, "cene": 0.2134, "dogrulandi": false, "acik": 1.225, "dar": true, "ucgen_ek": 42},
 	"huseyin": {"ipd": 0.03161, "kapak": [0.4001, 0.4001], "boyali": "", "genlik": 1.00, "cene": 0.2887, "dogrulandi": true, "acik": 1.425, "dar": true, "ucgen_ek": 126},
 	"imparator": {"ipd": 0.02397, "kapak": [0.4007, 0.4007], "boyali": "", "genlik": 1.00, "cene": 0.1863, "dogrulandi": true, "acik": 0.882, "dar": true, "ucgen_ek": 126},
-	"isidoros": {"ipd": 0.03025, "kapak": [0.3913, 0.3913], "boyali": "", "genlik": 0.70, "cene": 0.1330, "dogrulandi": false, "acik": 0.902, "dar": true, "ucgen_ek": 120},
+	"isidoros": {"ipd": 0.03025, "kapak": [0.3913, 0.3913], "boyali": "", "genlik": 0.70, "cene": 0.1383, "dogrulandi": false, "acik": 0.927, "dar": true, "ucgen_ek": 128},
 	"ismail_hamza": {"ipd": 0.03890, "kapak": [0.3994, 0.3994], "boyali": "", "genlik": 0.70, "cene": 0.2941, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 126},
 	"kadri": {"ipd": 0.03407, "kapak": [0.3913, 0.3913], "boyali": "", "genlik": 1.00, "cene": 0.2242, "dogrulandi": true, "acik": 1.061, "dar": true, "ucgen_ek": 126},
 	"kanuni": {"ipd": 0.03572, "kapak": [0.3931, 0.3931], "boyali": "", "genlik": 1.00, "cene": 0.2815, "dogrulandi": true, "acik": 1.158, "dar": true, "ucgen_ek": 122},

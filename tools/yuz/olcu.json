@@ -3519,24 +3519,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 1.7,
-    "orta_on": 0.035,
+    "dE": 1.5,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 1.6,
-    "orta_on": 0.035,
+    "dE": 1.7,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
    0.084,
-   0.036
+   0.046
   ],
   "kapak_ok": false,
   "kapak_ortu": [
-   0.64,
-   0.94
+   0.67,
+   0.9
   ],
   "kapak_red": "örtü",
   "kaynak": "78f99aa5a",
@@ -5145,51 +5145,67 @@
   "yuz": true
  },
  "isidoros": {
-  "acik_cene_yuzde": 0.902,
-  "acik_dudak_yuzde": 0.864,
+  "acik_cene_yuzde": 0.927,
+  "acik_dudak_yuzde": 0.903,
   "acik_oran": 0.45,
   "ad": "isidoros",
-  "agiz_yar": 0.00951,
-  "burun_agiz": 0.00821,
+  "agiz_yar": 0.00994,
+  "burun_agiz": 0.01945,
   "dar": true,
   "dar_alt": false,
   "dis": false,
   "dis_bandi": true,
-  "dort_kayip": 0.06351236533373594,
+  "dort_kayip": 0.05435683950781822,
   "dudak_yol": 7,
-  "dudak_yol_ilk": 7,
-  "elle_var": false,
+  "dudak_yol_ilk": 3,
+  "elle": {
+   "agiz2": [
+    [
+     232,
+     315
+    ],
+    [
+     255,
+     317
+    ],
+    [
+     278,
+     315
+    ]
+   ]
+  },
+  "elle_var": true,
   "ic_yedek": false,
   "ipd": 0.03025,
-  "jaw_aci": 0.133,
+  "jaw_aci": 0.1383,
   "kapak": [
    0.3913,
    0.3913
   ],
   "kapak_bilgi": [
    {
-    "dE": 2.8,
-    "orta_on": 0.035,
+    "dE": 2.6,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    },
    {
-    "dE": 4.0,
-    "orta_on": 0.035,
+    "dE": 2.9,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   0.037,
-   0.035
+   0.047,
+   0.045
   ],
   "kapak_ok": true,
   "kapak_ortu": [
-   0.92,
-   0.93
+   0.94,
+   0.95
   ],
   "kapak_red": "",
   "kaynak": "78f99aa5a",
-  "kose_ek": 106,
+  "kose_ek": 111,
   "koyu": 58.6,
   "neden": "",
   "oto": true,
@@ -5199,12 +5215,12 @@
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 6,
+   "duzeltme": 3,
    "kapak_kapali": false,
    "perde": 0
   },
   "tavan": false,
-  "ucgen_ek": 120,
+  "ucgen_ek": 128,
   "yontem": "kemik",
   "yuz": true
  },
@@ -7217,24 +7233,24 @@
   ],
   "kapak_bilgi": [
    {
-    "dE": 1.2,
-    "orta_on": 0.035,
+    "dE": 0.8,
+    "orta_on": 0.045,
     "tek_ton": ""
    },
    {
     "dE": 1.3,
-    "orta_on": 0.035,
+    "orta_on": 0.045,
     "tek_ton": "bant UV adası bölünük"
    }
   ],
   "kapak_kavis": [
-   -0.0,
-   -0.012
+   0.034,
+   -0.002
   ],
   "kapak_ok": false,
   "kapak_ortu": [
-   0.45,
-   0.47
+   0.57,
+   0.48
   ],
   "kapak_red": "örtü,kavis",
   "kaynak": "5ed3bffc2",

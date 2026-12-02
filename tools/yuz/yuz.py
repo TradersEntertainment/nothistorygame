@@ -235,6 +235,7 @@ PERDE = dict(yuk0=0.02, yuk1=0.02, derin=0.12, dar=0.7)
 PERDE_DENE = [dict(yuk0=0.02, yuk1=0.06, derin=0.15, dar=0.65), dict(yuk0=0.04, yuk1=0.12, derin=0.25, dar=0.55),
               dict(yuk0=0.05, yuk1=0.16, derin=0.32, dar=0.5), dict(yuk0=0.06, yuk1=0.2, derin=0.4, dar=0.45)]
 KAPAK = dict(gw=0.27, bombe=1.0)
+SAKAK = float(os.environ.get("YUZ_SAKAK", "0.82"))    # kapak şakak yanı genişlik çarpanı
 DUZ_IT = int(os.environ.get("YUZ_DUZ_IT", "12"))     # perde düzeltme döngüsü en çok yineleme
 KAPAK_DENE = [dict(gw=0.27, bombe=1.0), dict(gw=0.25, bombe=0.9), dict(gw=0.23, bombe=0.8), dict(gw=0.21, bombe=0.75)]
 
@@ -679,7 +680,7 @@ def kur(m, s, s3, c, tex):
         sakak = 1.0 if Gp[2] > zc else -1.0
         for k in range(KAPAK_SEG + 1):
             f = -1 + 2 * k / KAPAK_SEG
-            q = np.array([0, Gp[1] + gh * (1 - 0.55 * f * f), Gp[2] + f * gw * (0.82 if f * sakak > 0 else 1.0)]) @ ON.T
+            q = np.array([0, Gp[1] + gh * (1 - 0.55 * f * f), Gp[2] + f * gw * (SAKAK if f * sakak > 0 else 1.0)]) @ ON.T
             p = BUL.geri(m0, c, *BUL.ekran(c, q[0], q[1]))
             if p is None:
                 ok = False; break

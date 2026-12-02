@@ -70,3 +70,21 @@ Ağız içi + açıklık + YUZTASMA. (A ve B aynı araç koşusunda; kadro 156 m
   gölgede dinlenme konumu derinin önüne düşüyor), 6 modelde taşma nedeniyle kapak yok (diyojen, ece, s1977_kadin, tuccar,
   novo_madenci, arkeolog_3024), 12 gözlüklü. G31'de reddedilen 27'nin dökümü `rapor.md`.
 - Önce | sonra kırpma (açık | yarı | kapalı; 0°, 45°): `kare/once_sonra/<ad>_kirp.jpg`; hikmet: camda kare yok.
+
+## Faz C: TAMAM
+- **Paket dalı** (`wip/gkadro-paket`, 2808991d): yeni `<ad>2` yok (156 model, bizdekiyle aynı ad kümesi).
+- **Üç yeni model** `giustiniani2`, `niko2`, `tolga2`: elle nirengi (`olcu.json` "elle": göz, kaş, burun, ağız; gözle
+  doğrulandı, `kare/nirengi/`), `dogrulandi: true`, `boyali` YOK (tam ifade, genlik 1,0). Eşleme değişmedi (`YENISI`).
+  YUZTEST'te: tolga2 %1,45, giustiniani2/niko2 dar ağız (%1,18–1,2). Kırpma: tolga2 ve giustiniani2 açık; **niko2 ret**
+  (örtü %48–57: dinlenme konumu kaş altı derisinin önüne düşüyor, geri itilince kapak göz yüzeyinin arkasında kalıyor).
+- **kadro9** (`rizzo`, `sorucu_aga`, `ulak`, `usta_mahmud`, `venedik_terzi`): araçtan geçti, yüzlü; venedik_terzi gözlüklü
+  (kapak yok), sorucu_aga kapak ret.
+- **Bıyık altı / önemli 20 gözle denetim** (`kare/nirengi/`): `cemil`, `ceneviz_tuccar`, `cengiz` (G31 raporundakiler) ve
+  `isidoros` ağız çizgisi bıyığın üstündeydi → elle ağız nirengisi; `yakovos` ve önemli 20'nin hepsi doğru (bıyık/sakal
+  altında). `isidoros` yeniden: taşma 0, kapak geçti.
+- **Bütün kadro aracı**: 156 model → 154 yüzlü (aksemseddin, robot_stajyer bilerek yüzsüz; `Veri.YUZ_YOK`).
+  `cene_ayar.py` hepsine. YUZTEST **PASS hata=0 model=156 yuzlu=154**.
+- **İfade sayfaları** (motor içi, yeni ağız ve kapak; `kanit.sh` ONEMLI listesi `<ad>2`): `kare/ifade/onemli20/` (20 tek tek +
+  montaj), `kare/ifade/hepsi/hepsi_00..12.jpg` (154 model). Konuşma dizileri `kare/konusma/` (gerçek ses; kapanış 0,000).
+- `model_iste.md`: başta Tolga'nın üç kılığı (fessiz, kaftan, pijama — `YENISI` yalnız fesli tolga'yı çevirir), sonra G31
+  listesinin kalan 24'ü.
