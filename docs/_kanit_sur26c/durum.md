@@ -23,3 +23,19 @@ Dal `wip/sur26c` (taban `wip/ist2-birlesik` 359e2dac4). Rapor: `rapor.md` (Faz D
 - Ret ölçütleri kareleri (G26 pilotunun 01–10 açıları, `GMODEL_SUR=1`): `kare/ret/` — kara surları tek üslup prosedürel,
   asılı/havada parça yok.
 - Mekân: Edirne camisi ve yeni saray dokulu (siluet aynı), 21o lağım tüneli toprak yüz + tavan kalası (Faz C'de kareyle).
+
+## Faz B: TAMAM
+- Paket `wip/gmekan-paket` f50af6c2 birleştirildi (yuvaya oturtulmuş iç kuleler `sur_ic_kule_kare3k`, `sur_ic_kule_sekiz4k`;
+  ev kiti). İç kuleler doğrulandı (sur yolu kapısı açık, teras 19,00 / 18,88) ama teras korkuluğu gövdenin İÇİNDE (1,35 /
+  0,75 m), oyunun çarpışma korkuluğu DIŞINDA (+0,46): kule tepesi eşyaları ve yürüyen oyuncu model korkuluğuna girerdi;
+  çarpışmadaki oda 7,6 × 9,75, modeldeki tünel 2,2 m → kurulmaz, kit `yan_kapi_12+teras_dis` şartıyla eler (`olcum.md` §2c).
+- Kesim durumu (KARARLARIM 5): Marmara AÇIK (kabul); kara surları (yeni set, v2, eski dünya), Haliç geçitli kuleleri, bölüm deniz
+  setleri, Blakherna, Galata KAPALI/prosedürel — uyan model yok ya da kare/yol doğrulaması yapılmadı (rapor §1–2, §6).
+- k ≠ 1'de kit sınanmaz (DÜZELTME 3): `surlar.gd` `_kit_*`, `marmara_sur.gd` `_k`.
+- Sözleşme altılısı varsayılan ve `GMODEL_SUR=1` koşularında birebir (testler/denetim_*).
+
+## Faz C: TAMAM (kısmi; kalanlar raporda)
+- Edirne (34o): Üç Şerefeli camisi ve yeni saray dokulu (kesme taş, mermer şerefe, kurşun kubbe/külah), siluet aynı.
+- Lağım (21o): kazılmış toprak duvar (çarpışma yüzünün ardında eğri, kabarık), toprak taban, tavan kalasları ve boyuna kirişler.
+- Büro (Bölüm 3): "tavanda çift armatür" = alarm çakarları floresanlarla aynı hatta; çakarlar duvara, floresanların arasına.
+- Otağ, Lykos köprüsü, Tekfur, ordugâh meydanı, Bukoleon açısı, Küçük Ayasofya köşesi: yapılmadı (gerekçe ve öneri rapor §5).

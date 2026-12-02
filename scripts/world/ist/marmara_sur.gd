@@ -148,6 +148,7 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 	if _yeni:
 		for b: StaticBody3D in _gizlenecek:
 			DENIZ.gizle(b)
+		_k = k
 		_yeni_gorunus(root, length, d, xs, gates, gap_x0, gap_x1, lod)
 	_yeni = false
 	_gizlenecek = []
@@ -155,6 +156,9 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 
 const DENIZ := preload("res://scripts/world/ist/deniz_set.gd")
 const SurKit := preload("res://scripts/world/ist/sur_kit.gd")
+
+## Kurulan parçanın k'si (alt sınırlar oranı bozar: model yalnız k = 1'de; DÜZELTME 3)
+static var _k := 1.0
 
 
 ## G26c: uzak katman silueti (lod 2): gövde + korkuluk + diş sırası (DENIZ.uzak_parca) ve kuleler (DENIZ.uzak_kule) tek ağ.
@@ -293,7 +297,7 @@ static func _yeni_gorunus(root: Node3D, length: float, d: Dictionary, xs: Array,
 	# ya da bayrağı kapalı kesimde deniz suru kalemi. Çarpışma _tower'ın kutuları (gizli), değişmez.
 	var ti := 0
 	var mm: Array = []
-	var km := SurKit.acik("marmara")
+	var km := SurKit.acik("marmara") and is_equal_approx(_k, 1.0)
 	for x: float in xs:
 		ti += 1
 		if not IstMk._ic(x):

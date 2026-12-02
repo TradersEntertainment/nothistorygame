@@ -47,6 +47,25 @@ taraması, dikey ışınla teras kotu). Ham çıktı `olcum_ham.txt`. Uyum tablo
 | `sur_ic_panel4` | 12 | 11,39 | 3,59 (hedef 5) | 10,86 (oyun HW 12) | dış: yalnız dendan 10,87→11,95, aralar yol düzeyine iner; iç: alçak 11,6 | kalınlık 1,393, boy 1,104 → sapma %12,3 | UYMAZ + çarpışma korkuluğu sürekli 1,2 m (dendan aralığında görünmez duvar) |
 | `sur_dis_panel4` | 8,5 | 7,10 | 1,60 (hedef 2,6) | ≈ 6,97, yol eni ≈ 0,6 m (oyun 1,7) | dendan 7,64–8,46 | kalınlık 1,63 | UYMAZ |
 
+## 2c. Yuvaya oturtulmuş iç kuleler (paket 9aa70893, Faz B başında geldi)
+
+`sur_ic_kule_kare3k`, `sur_ic_kule_sekiz4k` (ölçek 1, köken oyunun kule yereli). Işın taramasıyla doğrulandı:
+
+| model | gövde x | gövde z | teras | sur yolu kapısı (x yüzleri) | teras korkuluğu | oyun yuvası | sonuç |
+|---|---|---|---|---|---|---|---|
+| `sur_ic_kule_kare3k` | ±4,45…4,54 | −2,56…8,46 | 19,00 | 12,03–15,03, z ±1,1: kulenin içinden geçen tünel (ışın iki yandan geçiyor) | gövdenin ÜSTÜNDE, içe 1,35 m (teras x ±3,0, z −1,4…7,0) | teras bütün plan (9 × 11,15), korkuluk DIŞARIDA konsollu (+0,46; `KULE._carp_oda`) | UYMAZ |
+| `sur_ic_kule_sekiz4k` | ±4,47 | −2,62…8,47 | 18,88 (−0,12) | aynı | içe 0,75 m (teras x ±3,6, z −1,4…7,4) | aynı | UYMAZ |
+
+Neden kurulmaz (DÜZELTME 6: "görünen model üstü ile çarpışma üstü ≤ 5 cm, yol eni ≤ 10 cm"; HAVADA/GÖMÜK eşya):
+- Teras: çarpışmada yürünür alan gövdenin tamamı, korkuluk dışarıda; modelde korkuluk içeride. Kule tepesi eşyaları
+  (`surlar_ayrinti.gd`: gülleler z1 − 1,3 = 7,35, bayrak z0 + 1,1, kulübe) model korkuluğunun içine gömülür; yürüyen oyuncu
+  1,35 m'ye dek korkuluğun içine girer. Eşya noktaları SUROYUN sözleşmesinde (519), kaydırılamaz.
+- Oda: modelde 2,2 m'lik tünel, çarpışmada 7,6 × 9,75 m'lik oda (`_carp_oda`, iç yüz 0,7 m içeride): odada yana yürüyen
+  oyuncu tünel duvarının içinden geçer.
+- Sekizgen modeli altıgen yuvaya (tur 2) koymak ön köşelerde 0,54–0,62 m plan farkı verir (±0,15 sınırı).
+Model iste: aynı gövde, teras korkuluğu gövdenin dışında 0,46 m konsollu (iç yüzü gövde hattında), içi 7,6 × 9,75 oda
+(0,7 m duvar, iki yan kapı 2,2 × 3, tavan 18,5).
+
 ## 3. Uyum (eksen başına gereken çarpan; DÜZELTME 2 ±%10, DÜZELTME 4 sabit kule ölçeği, DÜZELTME 9 ±0,15 m)
 
 Tekdüze ölçek u serbest (modelin kendi oranı korunur), eksen başına host ölçeği kalan farkı karşılar; sapma = √(max r / min r) − 1.

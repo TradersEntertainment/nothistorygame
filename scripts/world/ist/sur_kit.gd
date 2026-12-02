@@ -35,6 +35,11 @@ const OLCU := {
 	"deniz_kule_kare": {"en": 7.18, "derin": 7.20, "teras": 14.12, "boy": 16.0, "acik": "yok"},
 	"deniz_kule_yuvarlak": {"en": 9.55, "derin": 10.24, "teras": 14.07, "boy": 16.0, "acik": "yok"},
 	"sur_ic_kule_kare3": {"en": 6.90, "derin": 9.20, "teras": 17.21, "boy": 19.0, "acik": "yok"},
+	# paket 9aa70893: oyun yuvasına oturtulmuş (metre, ölçek 1), sur yolu kapısı kesilmiş; ama teras korkuluğu gövdenin
+	# ÜSTÜNDE ve İÇERİDE (kare3k 1,35 m, sekiz4k 0,75 m), oyunun çarpışma korkuluğu gövdenin DIŞINDA (+0,46, konsollu):
+	# teras eşyaları (fıçı, gülle, kulübe) ve yürüyen oyuncu model korkuluğunun içine girer (olcum.md §2c)
+	"sur_ic_kule_kare3k": {"en": 9.0, "derin": 11.15, "teras": 19.0, "boy": 20.976, "acik": "yan_kapi_12+teras_ic"},
+	"sur_ic_kule_sekiz4k": {"en": 8.94, "derin": 11.09, "teras": 18.88, "boy": 21.109, "acik": "yan_kapi_12+teras_ic"},
 	"sur_ic_kule_sekiz4": {"en": 10.00, "derin": 9.93, "teras": 16.99, "boy": 19.0, "acik": "yok"},
 	"sur_ic_kule_alti4": {"en": 11.90, "derin": 11.90, "teras": 15.29, "boy": 18.0, "acik": "yok"},
 	"sur_kapi_kulesi4": {"en": 10.00, "derin": 11.90, "teras": 19.50, "boy": 22.0, "acik": "zemin_gecit_x"},

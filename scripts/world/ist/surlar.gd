@@ -47,27 +47,29 @@ static var gedik_dunya: Array = []
 ## G26c SUR KİTİ (SurKit; docs/_kanit_sur26c/olcum.md): G26 pilotu (eski `*2` dilim/kule kabuğu: asılı mazgal, dendansız perde,
 ## eğik levha kule, havada sandık, iki renk) kaldırıldı. Kara surlarının kule yuvaları yeni kitle sınanır (kule tipi kurucunun
 ## formülünden: iç [0,1,0,2], büyük kapı kulesi, dış kare/U): model ancak ölçü (±%10) ve yol şartı (iç kulede sur yolu
-## kapısı 12,03 m, dış kulede teras ağzı) tutarsa kurulur; bugünkü paketteki modellerin hiçbiri tutmuyor → hepsi prosedürel,
-## SurKit.kalan'a yazılır (bayrak açıkken). Gövde panelleri (`sur_*_panel4`) ölçüde değil (KARARLARIM 1): prosedürel.
+## kapısı 12,03 m ve terasın tamamı yürünür: korkuluk gövdenin dışında konsollu; dış kulede teras ağzı) tutarsa kurulur;
+## bugünkü paketteki modellerin hiçbiri tutmuyor → hepsi prosedürel, SurKit.kalan'a yazılır (bayrak açıkken). Gövde
+## panelleri (`sur_*_panel4`) ölçüde değil (KARARLARIM 1): prosedürel. k ≠ 1'de kit sınanmaz (DÜZELTME 3).
 const GM_KESIM := "kara"
-const GM_IC := ["sur_ic_kule_kare3", "sur_ic_kule_sekiz4", "sur_ic_kule_alti4"]
+## tur 0 kare, 1 sekizgen, 2 altıgen (paket notu: altıgen yuvaya sekizgen oturtulmuş model; altıgen model %28 bozuluyordu)
+const GM_IC := ["sur_ic_kule_kare3k", "sur_ic_kule_sekiz4k", "sur_ic_kule_sekiz4k"]
 const GM_DIS := ["sur_dis_kule3", "sur_dis_kule_yarim4"]
 
 
 ## Kara kulesi yuvası: model kurulabiliyorsa yuva sözlüğü (SurKit.kule_yuva), yoksa {} (prosedürel kalır)
 static func _kit_ic(d: Dictionary, tw: Dictionary, tur: int, buyuk: bool) -> Dictionary:
-	if not SurKit.acik(GM_KESIM):
+	if not SurKit.acik(GM_KESIM) or not is_equal_approx(float(d["k"]), 1.0):
 		return {}
 	var T: float = d["T"]
 	var ad: String = "sur_kapi_kulesi4" if buyuk else GM_IC[clampi(tur, 0, 2)]
 	var x := float(tw["x"])
 	var w := float(tw["w"])
 	return SurKit.kule_yuva(GM_KESIM, "ic_buyuk" if buyuk else "ic_%d" % tur, ad, x - w * 0.5, x + w * 0.5, -T * 0.5 - 0.15, T * 0.5 + float(tw["p"]),
-		float(d["HT"]), -1.0, "yan_kapi_12" if not buyuk else "yan_kapi_12_zemin_dolu")
+		float(d["HT"]), -1.0, "yan_kapi_12+teras_dis" if not buyuk else "yan_kapi_12+teras_dis+zemin_dolu")
 
 
 static func _kit_dis(d: Dictionary, cx: float, tur: int) -> Dictionary:
-	if not SurKit.acik(GM_KESIM):
+	if not SurKit.acik(GM_KESIM) or not is_equal_approx(float(d["k"]), 1.0):
 		return {}
 	return SurKit.kule_yuva(GM_KESIM, "dis_%d" % tur, GM_DIS[clampi(tur, 0, 1)], cx - float(d["OTW"]) * 0.5, cx + float(d["OTW"]) * 0.5,
 		float(d["zo0"]), float(d["zo1"]) + float(d["OTP"]), float(d["OTH"]), float(d.get("dis_dy", 0.0)) - 2.0, "teras_agiz_x")

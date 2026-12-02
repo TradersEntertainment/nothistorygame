@@ -139,7 +139,7 @@ func _segment(i: int) -> void:
 	var tv := Props.solid(self, Vector3(2.6, 0.2, SEG), Vector3(0, 2.3, z), Color("2a1e14"))
 	var gm := GModel.acik() and MekanDoku.var_mi("ahsap_doseme")
 	if gm:
-		Props.set_pattern(tb, Color("4a3828"), "rubble")
+		Props.set_pattern(tb, Color("4a3828"), "dirt")       # G26c: kazılmış toprak taban (taş döşeme deseni değil)
 		MekanDoku.giydir(tv.get_child(0) as MeshInstance3D, "ahsap_doseme", Color(0.55, 0.45, 0.36))
 	for sx: float in [-1.2, 1.2]:
 		var dv := Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE)
@@ -176,7 +176,7 @@ func _segment(i: int) -> void:
 
 ## G26c (lağım, 1453): kazılmış toprak duvar yüzü. Segment boyunca 0,25 m'lik ızgara, yüzey çarpışma düzleminin (x ±1,1)
 ## ardında 0,02–0,22 m geride dalgalanır (kazma izleri, eğri hat: segmentten segmente kayan uzun dalga); dipte hafif şev.
-## Malzeme toprak/moloz ("rubble" deseni, kahverengi). Tek ağ.
+## Malzeme toprak ("dirt" deseni: düzensiz, taş sırası okunmaz). Tek ağ.
 func _toprak_yuz(sx: float, z: float, i: int) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -202,30 +202,33 @@ func _toprak_yuz(sx: float, z: float, i: int) -> void:
 			var p2: Vector3 = pts[a + 1][b + 1]
 			var p3: Vector3 = pts[a][b + 1]
 			for t: Array in [[p0, p1, p2], [p0, p2, p3]]:
-				var n := ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).normalized()
-				if n.x * sgn > 0.0:
-					n = -n
+				# yüz tünele (−sgn x) bakar. Godot'da ön yüz, normal tarafından bakınca saat yönü: köşe sırasının vektörel
+				# çarpımı istenen normalin TERSİ olmalı
+				var cr := ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3))
+				if cr.x * -sgn > 0.0:
 					t = [t[0], t[2], t[1]]
+					cr = -cr
+				var n := -cr.normalized()
 				for v: Vector3 in t:
 					st.set_normal(n)
 					st.add_vertex(v)
 	var mi := MeshInstance3D.new()
 	mi.name = "LagimToprak_%d" % i
 	mi.mesh = st.commit()
-	mi.material_override = Props.mat(Color("5a4430"), 0.0, false, "rubble")
+	mi.material_override = Props.mat(Color("6a5238"), 0.0, false, "dirt")
 	add_child(mi)
 
 
 ## G26c: tavan kalasları (enine ahşap, 0,6 m arayla, tavanın altında 2,08–2,2) ve iki yanda boyuna başlık kirişi
 func _tavan_kalas(z: float, i: int) -> void:
-	var ah := Props.mat(Color("6a4a2c"), 0.0, false, "wood")
+	var ah := Props.mat(Color("4a3424"), 0.0, false, "wood")
 	for k in 4:
 		var kz := z + SEG * 0.5 - 0.3 - k * 0.62
 		var b := Props.box(self, Vector3(2.5, 0.12, 0.26), Vector3(0, 2.135 - 0.01 * float((i + k) % 3), kz), Color("6a4a2c"))
 		b.material_override = ah
 		b.rotation_degrees = Vector3(0, 2.5 * sin(float(i * 4 + k) * 1.7), 0)
 	for sx: float in [-1.0, 1.0]:
-		var kk := Props.box(self, Vector3(0.18, 0.16, SEG), Vector3(sx * 1.16, 2.12, z), Color("5a3e26"))
+		var kk := Props.box(self, Vector3(0.18, 0.16, SEG), Vector3(sx * 1.16, 2.12, z), Color("3a2a1a"))
 		kk.material_override = ah
 
 

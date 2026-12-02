@@ -1,2 +1,12 @@
 == sursozlesme rc=0
 == suroyun rc=0
+== walkthru rc=0
+== halicsonda rc=0
+== marmarasonda rc=0
+== esyatest rc=0
+ESYATEST PASS
+HALICSONDA OZET carp=661 karma=3854034809
+MARMARASONDA OZET carp=1837 karma=2250736444
+SUROYUN nokta=519 havada=0 gomuk=0 katida=0
+SURSOZLESME PASS kalem=13 kesim=8
+WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0
