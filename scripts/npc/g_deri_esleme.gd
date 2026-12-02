@@ -46,6 +46,8 @@ const SPK_AD := {
 	"SPK_CLERK": "biz_saray_1",
 	# kadro7 (0.99.136): Osmanlı komutanları ve Urban'ın yanındakiler, Büro'nun konukları
 	"SPK_KARACA": "karaca_bey", "SPK_GRANT": "grant", "SPK_KASIM": "kasim", "SPK_ISMAIL": "ismail_hamza",
+	# kadro8 (0.99.137): Lağımcı Dragan (9, 10l, 21o) ve Novo Brdo'lu madenci (21) kendi modelleriyle
+	"SPK_MINER": "dragan", "SPK_NOVOMINER": "novo_madenci",
 	"SPK_YAKOVOS": "yakovos",
 }
 ## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
@@ -56,7 +58,7 @@ const SPK_NEDEN := {
 ## Adı olan ama kendi modeli olmayan yan kişiler: giysisi bir genel tipe birebir uyuyorsa o tip (karelerle seçildi).
 ## Uymayanlar SPK_NEDEN'de "iste" (Latin kaptanlar, kalpaklılar, Büro memurları, 1977 esnafı).
 const SPK_TIPI := {
-	"SPK_KID": "biz_cocuk", "SPK_CHILD_BYZ": "biz_cocuk", "SPK_EUDOKIA": "biz_kadin", "SPK_WOMAN_BYZ": "biz_kadin",
+	"SPK_TOWNSMAN": "biz_sivil", "SPK_KID": "biz_cocuk", "SPK_CHILD_BYZ": "biz_cocuk", "SPK_EUDOKIA": "biz_kadin", "SPK_WOMAN_BYZ": "biz_kadin",
 	"SPK_PODESTA": "ceneviz_tuccar", "SPK_GENOESE": "ceneviz_asker", "SPK_DERVISH": "osm_dervis",
 	"SPK_CAMELEER": "osm_deveci", "SPK_DROVER": "osm_deveci", "SPK_PRIEST": "biz_papaz", "SPK_MONK": "biz_kesis",
 	"SPK_STREET_MONK": "biz_kesis", "SPK_DULGER": "osm_isci", "SPK_PORTER": "hamal", "SPK_AGENT1": "buro_ajan",
@@ -65,7 +67,7 @@ const SPK_TIPI := {
 ## Genel konuşanlar: adı olmayan figüran; model tip metasından, SPK_TIPI'nden ya da başlık/taraftan çözülür.
 const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", "SPK_CAVUS", "SPK_JANISSARY",
 	"SPK_DEFENDER", "SPK_CITY_GUARD", "SPK_PATROL", "SPK_LOOKOUT", "SPK_GENOESE", "SPK_HERALD", "SPK_VOLUNTEER",
-	"SPK_TOWNSMAN", "SPK_WOMAN_BYZ", "SPK_PORTER", "SPK_WORKER", "SPK_SUTLER", "SPK_MINER", "SPK_NOVOMINER",
+	"SPK_TOWNSMAN", "SPK_WOMAN_BYZ", "SPK_PORTER", "SPK_WORKER", "SPK_SUTLER",
 	"SPK_ROWER", "SPK_SAILOR", "SPK_SAILOR2", "SPK_MASON", "SPK_USTA", "SPK_TOPCU", "SPK_PRIEST", "SPK_MONK",
 	"SPK_STREET_MONK", "SPK_DERVISH", "SPK_CAMELEER", "SPK_DROVER", "SPK_RIDER", "SPK_WITNESS", "SPK_GUARDS",
 	"SPK_WOMAN", "SPK_KID", "SPK_CHILD_BYZ"]
@@ -75,7 +77,9 @@ const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", 
 ## bebekte kalır ve GDERI yok satırında "tip=<tip> model iste" yazar).
 const TIP := {
 	# 1453 Bizans
-	"biz_erkek": ["biz_erkek"], "biz_kadin": ["biz_kadin"], "biz_cocuk": ["biz_cocuk"],
+	# kadro8: Bizans sivillerinde çeşit (aynı karede özdeş kopya olmasın: 26 esir kafilesi, 31o kuyruğu, 44b komşular)
+	"biz_erkek": ["biz_erkek", "biz_erkek3", "biz_erkek4"], "biz_kadin": ["biz_kadin", "biz_kadin2", "biz_kadin3"],
+	"biz_kukuleta": ["biz_erkek2"], "biz_cocuk": ["biz_cocuk"],
 	"biz_asker": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "biz_mizrakci": ["biz_mizrakci"],
 	"biz_okcu": ["biz_okcu"], "biz_muhafiz": ["biz_muhafiz"], "biz_papaz": ["biz_papaz"], "biz_kesis": ["biz_kesis"],
 	"biz_balikci": ["balikci"], "hamal": ["hamal"], "biz_isci": ["hamal", "biz_erkek"],
@@ -252,7 +256,8 @@ static func _gorunus_tipi(n: Node3D, tip: String) -> String:
 		if hat in ["helm", "kamelaukion", "priest"]:
 			return ""
 		if hat == "hood":
-			return "biz_kesis"
+			# kukuletalı keşiş cüppelidir; cüppesiz kukuletalı kentli (44b komşusu) kukuletalı Bizans erkeği
+			return "biz_kesis" if pr.robe.a > 0.0 else "biz_kukuleta"
 		return "biz_erkek"
 	match hat:
 		"bork":
