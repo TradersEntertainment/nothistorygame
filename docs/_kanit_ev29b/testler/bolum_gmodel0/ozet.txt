@@ -1,0 +1,48 @@
+== 10h (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=10h variant= outcome=10H.1 truth=3 direnc=0 paradox=0
+== 12b (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=12b variant= outcome=12B.1 world= honest=true
+== 13 (rc=0)
+AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=
+== 17o (rc=0)
+AUTOTEST PASS chapter=17o variant= outcome=17O.1 acc=1.00 water=4 pours=10.0 kadri=true
+== 21o (rc=0)
+AUTOTEST PASS chapter=21o variant= outcome=21O.1 dug=6 raid=true ear=false
+== 23 (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=23 variant= outcome=23.1 deviation=0 card=true singed=false letter=false
+== 24 (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4
+== 26 (rc=0)
+VISAUDIT_ADAY float scene=chapter26.tscn who=Horse/Canli_at feet=(0.2,0.7,18.5) floor=0.22 gap=0.52 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3
+== 27 (rc=0)
+AUTOTEST PASS chapter=27 variant= outcome=27.1 stayed=3 brig=false genoese=false
+== 31o (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(162) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=1
+== 41o (rc=0)
+AUTOTEST PASS chapter=41 variant= outcome=41O.1 dir=4 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 bags=0/1 water=0
+== 42b (rc=0)
+AUTOTEST PASS chapter=42 variant= outcome=42.1 dir=3 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=4/0 pushed=2 late=0
+== 43o (rc=0)
+AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22
+== 6 (rc=0)
+AUTOTEST PASS chapter=6 variant= branch=6a outcome=6a.1 paradox=10 mistakes=0 telsiz=4
+== 7 (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+== 8y (rc=0)
+EV29 v2 kapali (bayrak=kural gmodel=false)
+GMODEL ozet eslenen=0 yuklenen=0 istenen=0 ornek=0 acik=false kimlik=
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+PASS=16 KOSU=16 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 YUKLEME_KESIN=0

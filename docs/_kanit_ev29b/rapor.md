@@ -35,7 +35,28 @@ Sonda (`tests/_ev29b/sonda.tscn` → `scripts/world/ist/ev29_sonda.json`, çalı
 
 ## 3. Testler
 
-TESTLER_YER
+Bütün koşular Godot 4.4.1 başsız, bu dalın son kodunda (v2 bayrağı kural gereği kapalı; model katmanı açıkken davranış ayrıca `EVMODEL=1` ev_kare/sonda koşularıyla). Koşucu `tests/_ev29b/testler.sh`, çıktılar `docs/_kanit_ev29b/testler/`.
+
+| test | sonuç |
+|---|---|
+| Parse | `PARSECHECK PASS scripts=389` |
+| SURSOZLESME | `SURSOZLESME PASS kalem=13 kesim=8` |
+| SUROYUN | `SUROYUN nokta=519 havada=0 gomuk=0 katida=0` |
+| WALKTHRU | `WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0` |
+| ESYATEST | `ESYATEST PASS` |
+| HALICSONDA | `HALICSONDA OZET carp=661` |
+| MARMARASONDA | `MARMARASONDA OZET carp=1837` |
+| CITYCHECK 24 / 31o | PASS / PASS (evde=0, havada=0, kopuk=0) |
+| STREETCHECK, WALKCHECK, FLIGHTCHECK, MAPCHECK | PASS |
+| ISTBOS (gezi `bos=1`) | karşı kıyı %0,2, sur dışı %0,5, şehir içi %0,9, Galata %0 (G29 ile aynı; ev yerleşimi değişmedi) |
+| BIRLIK (`tests/_ist/birlik_denetim.tscn`) | `malzeme=621 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0` |
+| Sonda (`EV29BSONDA_OZET`) | `ornek=745 gecen=745 oran=1.000 eski_tanim_gecen=483`; ev kapsaması 7647 / 8324 (%91,9) — hedef %97 TUTMADI (model iste) |
+| Ev bölümleri ×2 (6, 7, 8y, 10h, 12b, 13, 17o, 21o, 23, 24, 26, 27, 31o, 41o, 42b, 43o; `--max-fps 20`) | koşu 1: PASS 16/16; koşu 2: PASS 16/16; FAIL/TIMEOUT/SCRIPT ERROR/VISAUDIT/YÜKLEME_KESİN 0 |
+| `GMODEL=0` ev bölümleri ×1 | PASS 16/16, hata 0 |
+| ZFIGHT (6, 13, 23, 24, 27, 31o) | 0 satır |
+| GORUNMEZZEMIN | 0 (iki bölüm koşusunda ve GMODEL=0 koşusunda hiç `GORUNMEZZEMIN` satırı yok) |
+| Tam paket `tests/run_tests.sh` 4 parça GDERI=0 / GDERI=1 | TAM_YER |
+
 
 ## 4. Başarım, yükleme, disk
 
@@ -52,7 +73,7 @@ TESTLER_YER
 
 Bütçe (G29 KARARLARIM 3): çizim ≤ +250 **TUTAR** (en çok +160), üçgen ≤ ×3 **TUTAR** (×1,33), video ≤ +300 MB **TUTAR** (+264). Video belleği ilk ölçümde +840 MB idi: ev3 dokuları kayıpsız içe aktarılıyordu (`compress/mode=0`; `detect_3d` yalnız düzenleyicide çevirir) → 171 `*.jpg.import` VRAM sıkıştırmalı (S3TC/ETC2). Renk ΔRGB 0,033–0,040.
 
-Dünya kuruluşu (ev_kare, ms): önce 34 359 | sonra soğuk 66 218 (eğme + LOD üretimi + diske yazma; katman 12,8 sn) | sonra ılık 39 807 (394 ağ diskten; katman 2,75 sn, `pismis_ag` 4,0 sn). Bölüm yükleme (`load_time`): YUKLEME_YER
+Dünya kuruluşu (ev_kare, ms): önce 34 359 | sonra soğuk 66 218 (eğme + LOD üretimi + diske yazma; katman 12,8 sn) | sonra ılık 39 807 (394 ağ diskten; katman 2,75 sn, `pismis_ag` 4,0 sn). Bölüm yükleme (`load_time`): kural kipinde (v2 kapalı) önce | sonra soğuk/ılık ms: 13: 294/324 | 316/268; 23: 31 920/29 923 | 30 279/29 925; 24: 30 960/30 314 | 29 728/32 445; 31o: 29 843/30 372 | 29 929/29 504 (fark gürültü içinde; `testler/yukleme_{once,sonra}/ozet.txt`). Model katmanı açıkken (EVMODEL=1, ev_kare dünyası):
 
 Disk: `ev29b_egme.json` 0,3 MB, `ev29_sonda.json` 0,05 MB, `ev3_ayrinti.res` 0,3 MB (+ kaynak PNG 0,2 MB); GLB kopyası yok (DÜZELTME 1). Dışa aktarılan paket büyümesi ≈ 0,9 MB (≤ 150 MB); ev3 dokuları sıkıştırmalı içe aktarımla paket içinde 1024² DXT1/ETC2 (~0,7 MB/doku) — kayıpsız ~5,6 MB/dokudan küçük. Çalışma diski: `user://ist_onbellek/ev3e/` ~ 394 dosya.
 

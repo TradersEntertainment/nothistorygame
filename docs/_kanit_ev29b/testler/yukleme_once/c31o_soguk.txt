@@ -1,0 +1,87 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+ISTBAGLAMA deniz_yok=[P: (-1787.522, -437.9024), S: (280.0, 280.0)] gercek_deniz_nokta=0
+ISTDUNYA karsi_kiyilar oge=31768 kare=12841 ms=364
+ISTDUNYA kurulum_ms=701
+ISTHATKAY halic_fener 2 m
+ISTHATDIZI halic_suru halic_petrion,halic_fener
+ISTHATKAY altin_kapi 40 m
+ISTHATKAY ksylokerkos 29 m
+ISTHATKAY pege 40 m
+ISTHATDIZI kara_suru mermerkule,altin_kapi,ksylokerkos,pege,rhegion,romanos,pempton,kharisios
+ISTHATKAY kerkoporta 40 m
+ISTHATDIZI blakherna_suru kerkoporta
+ISTCAKISMA galata_rihtim kaydi=7 m · galata_ambar kaydi=3 m · peribleptos kaydi=11 m · halic_fener kaydi=2 m · hipodrom kaydi=17 m · augustaion kaydi=32 m · milion kaydi=31 m · aya_irini kaydi=36 m · sergios kaydi=16 m · buyuk_saray kaydi=59 m · khalke kaydi=43 m · zeuksippos kaydi=30 m · nea kaydi=63 m · blakhernai_kilise kaydi=8 m · anemas kaydi=13 m · altin_kapi kaydi=36 m · ksylokerkos kaydi=29 m · pege kaydi=40 m · kerkoporta kaydi=35 m
+GMODEL kopuk ad=sergios atilan_ucgen=30 toplam=2999
+GMODEL kopuk ad=pantepoptes atilan_ucgen=20 toplam=2300
+ISTBAGLAMA sil_hub place=(-1660.161, 14.088, -296.2439) olcut=(-1660.161, 14.088, -296.2439) ayni=true
+OTURTMA kur oge=51 duz=1951 bant=88 ms=9.9
+OTURTMA maske karsi=0
+CATI ev=12 red=0 parca=12 rota=3
+ISTDOKU2 { "zemin_onbellek": "arka_plan", "avlu": 1023, "duvar_hucre": 65, "bahce_agac": 2293, "avlu_onbellek": "okundu", "oge": 407, "oge_hucre": 371, "zemin_ms": 301, "avlu_ms": 1278, "oge_ms": 588 }
+ISTDOKU3 sokak_esyasi { "meydan_oge": 428, "oge": 6700, "dolgu_oge": 0, "hucre": 735, "tur": 0, "kur_ms": 11, "onbellek": "okundu" }
+ISTSOKAK { "taban": 96, "izgara_ms": 369, "oyun_yol": 20, "saray": { "c": (-1269.657, -290.4881), "yol_parca": 1 }, "dolgu_0": 468, "dolgu_1": 27, "dolgu_2": 20, "sokak": 1097, "sokak_ms": 1404, "kilise_yeri": 39, "eser_meydan": 38, "red_ortusme_ayni_sokak": 592, "red_dar_10": 153, "avlu_red_aralik": 1901, "avlu_red_hucre": 609, "red_dar_0": 50, "red_dar_6": 66, "red_dar_13": 158, "avlu_red_egim": 247, "red_dar_1": 78, "red_dar_11": 127, "red_dar_4": 61, "red_dar_12": 76, "red_dar_9": 135, "red_dar_2": 70, "red_dar_3": 55, "red_dar_7": 97, "red_dar_5": 86, "red_dar_8": 97, "ev": 8514, "sira": 3416, "avlu": 1023, "patrikhane": 3, "eser_oge": 119, "kilise": 0, "meydan": 36, "oge_dolgu": 11, "doku": 109, "oge": 407, "hesap_ms": 4224, "onbellek": "okundu", "ms": 88 }
+EV29 v2 kapali (bayrak=0 gmodel=true)
+ISTEVLER2 ev=8529 doku=109 meydan=96 hucre=753
+ISTONPISIR ms=9184 adet=104 kursun=133
+GMODEL ozet eslenen=46 yuklenen=59 istenen=59 ornek=144 acik=true kimlik=ayasofya,konstantin/anit_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur/tekfur3,bukoleon,kayikhane
+ISTORDU uzak_hucre=25 ms=7950
+ISTGEMILER ertelendi kurulum_ms=0
+ISTONBELLEK yaz ad=hayat arka=false ms=14
+ISTHAYAT kur_ms=251 { "aday": 920, "ret_hucre": 29, "yuruyen": 933, "baca": 1996, "duman_sutun": 1996, "camasir": 104, "doku_isi": 63, "alay": 16, "nobetci": 74, "isci": 82, "cadir": 196, "ordu_ates": 65, "ordu_asker": 259, "siginmaci_kamp": 2, "kesis": 21, "tas_su_tasiyan": 66, "dua": 314, "cocuk": 576, "yigin": 19, "liman_isi": 28, "kus_suru": 35, "insan": 4145, "hayvan": 66, "yuklu": 137, "tavuk": 191, "marti": 164, "guvercin": 582, "duman": 8188, "bez": 322, "kutu": 2279, "pencere": 0, "alev": 118, "parilti": 118, "ms": 244 }
+ISTEVONBELLEK { "okundu": 843, "us": 393325, "kuruldu": 87 }
+ISTKISI kur noktalar=19566 sokak=1097 meydan=96 kiyi=14 havuz=58 hayvan=10 kur_ms=221
+ISTHAYAT yakin_kur_ms=221
+ISTPARCA { "IstOrdugah": "7950 ms", "IstGemiler": "0 ms", "IstHayat": "475 ms" }
+ISTOYUN alan dunya_merkez=(-1645, -297) boyut=(98.33911, 59.28845) gercek=(-4700, 849)
+ISTOYUN alan dunya_merkez=(-90, 0) boyut=(55.0, 50.0) gercek=(-259, -0)
+ISTOYUN alan dunya_merkez=(-1230, -279) boyut=(87.61206, 91.45303) gercek=(-3515, 797)
+ISTSEHIR2 yer=844 hat=550 kur_ms=4324 hat_ms=1300 doku_ms=12827 parca_ms=8426
+ISTBAGLAMA hub_sehir dondu yaw=161.9
+ISTBAGLAMA temizle bolge=fallen31o sehir_oge=2 ordugah_oge=0
+ISTBAGLAMA sil_atlanan=2
+ISTBAGLAMA bolge=fallen31o bolum=31o gece=false xf=(-1693.2, 14.1, -312.8) yaw=-108.1 kurulum_ms=28243
+LOADTIME scene=chapter31o load=580 inst=8 ready=28742 frame1=512 total=29843
+TUR6 kuru_hendek piksel=101607 alan=[P: (-1817.262, -1280.093), S: (769.0342, 1901.821)]
+BIRLIK hayat kaldirilan=85 cadir_boyanan=154 topuz_kutu=12
+ISTBAGLAMA bosalt dugum=895
+ISTPROF hayat { "n": 1, "ust16": 0, "ust33": 0, "en_ms": 0.6 }
+ISTPROF hayat_yakin en_ms=18.4 ort_ms=18.42
+ISTPROF mahalle_doku { "n": 1, "ust16": 1, "ust33": 1, "en_ms": 68.1 }
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+ERROR: 13 RID allocations of type 'P11GodotBody3D' were leaked at exit.
+ERROR: 17 RID allocations of type 'P12GodotShape3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 14 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 5 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 14 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 32 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 15 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 18 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 16 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

@@ -1,0 +1,102 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+SURSET kesim=mesoteikhion kurulum_ms=3607 sur_ms=971 set_ms=2630
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+T12_42B meydan=[P: (-29.0, -37.0), S: (26.0, 30.0)] cakisma=0 sehir_ofs=(0.0, 0.0, -2.0) ic_yuz_z=-6.00
+TERRAIN_SOLIDIFIED scene=chapter42b.tscn node=/root/Chapter42b/@Node3D@177/Ova/@Node3D@2381/@MeshInstance3D@2383
+HELDDEFAULT scene=chapter42b item=chickpeas
+YUKLEMEAUDIT scene=chapter42b evre=acilis toplam_ms=4624 en_uzun_bosluk_ms=292 kaynak=bas:acilis>kare ilk_kare_ms=88 bosalt_ms=-1
+DRILL phase=dir
+HANDS stowed=@Node3D@84
+SAYDIST key=D42B_H_DIR_1 scene=chapter42b.tscn speaker=SPK_GIUST d=5.2
+SAYDIST key=D42B_H_DIR_2 scene=chapter42b.tscn speaker=SPK_GIUST d=5.2
+DRILL swing phase=dir dir=0 result=hit on=kukla
+DRILL swing phase=dir dir=0 result=hit on=kukla
+DRILL swing phase=dir dir=1 result=hit on=kukla
+DRILL phase=block
+HANDS stowed=@Node3D@84
+KICK result=stagger
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+KICK result=down
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+KICK result=stagger
+DRILL swing phase=block dir=0 result=miss on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=miss on=partner
+SAYDIST key=D42B_H_BLOCK_OK scene=chapter42b.tscn speaker=SPK_GIUST d=8.7
+SAYDIST key=D42B_H_BLOCK_TURTLE scene=chapter42b.tscn speaker=SPK_GIUST d=8.7
+DRILL phase=parry
+SAYDIST key=D42B_H_PARRY_1 scene=chapter42b.tscn speaker=SPK_GIUST d=8.7
+DRILL swing phase=parry dir=0 result=hit on=partner
+SAYDIST key=D42B_H_PARRY_2 scene=chapter42b.tscn speaker=SPK_GIUST d=8.7
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=miss on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+KICK result=down
+DRILL phase=kick
+HANDS stowed=@Node3D@84
+KICK result=stagger
+DRILL swing phase=kick dir=1 result=hit on=partner
+DRILL swing phase=kick dir=2 result=hit on=partner
+DRILL swing phase=kick dir=0 result=hit on=partner
+KICK result=down
+DRILL kick ok=true follow=true kicks=6 t=2.9
+SAYDIST key=D42B_H_KICK_FOLLOW_OK scene=chapter42b.tscn speaker=SPK_GIUST d=6.5
+DRILL swing phase=kick dir=1 result=hit on=partner
+SAYDIST key=D42B_H_KICK_DOWN_1 scene=chapter42b.tscn speaker=SPK_GIUST d=6.5
+DRILL swing phase=kick dir=0 result=hit on=partner
+DRILL swing phase=kick dir=0 result=hit on=partner
+DRILL swing phase=kick dir=0 result=hit on=partner
+KICK result=down
+DRILL kick_down ok=true tries=1 t=4.2
+SAYDIST key=D42B_H_KICK_DOWN_OK scene=chapter42b.tscn speaker=SPK_GIUST d=7.9
+DRILL phase=finish
+DRILL swing phase=finish dir=0 result=miss on=partner
+KICK result=stagger
+FINISHER kind=thrust cam=third
+DRILL finisher step=thrust kind=thrust wrong=0
+SAYDIST key=D42B_H_FIN_SLASH scene=chapter42b.tscn speaker=SPK_GIUST d=6.3
+DRILL swing phase=finish dir=0 result=hit on=partner
+FINISHER kind=slash cam=third
+DRILL finisher step=slash kind=slash wrong=0
+SAYDIST key=D42B_H_FIN_GROUND scene=chapter42b.tscn speaker=SPK_GIUST d=7.1
+KICK result=down
+FINISHER kind=ground cam=third
+DRILL finisher step=ground kind=ground wrong=0
+SAYDIST key=D42B_H_FIN_OK scene=chapter42b.tscn speaker=SPK_GIUST d=9.0
+KICK result=stagger
+SAYDIST key=D42B_H_PUSH_OK scene=chapter42b.tscn speaker=SPK_GIUST d=15.6
+SAYDIST key=D42B_H_PUSH_TWO scene=chapter42b.tscn speaker=SPK_GIUST d=15.6
+DRILL phase=spar
+HANDS stowed=@Node3D@84
+DRILL swing phase=spar dir=0 result=hit on=partner
+DRILL swing phase=spar dir=1 result=hit on=partner
+DRILL swing phase=spar dir=2 result=hit on=partner
+FINISHER kind=thrust cam=third
+DRILL spar won=true hits=3 fin=thrust taken=0 t=4.0
+SAYDIST key=D42B_P_SPAR_WIN scene=chapter42b.tscn speaker=SPK_LEON d=5.3
+TESPITBLOCK who=siege42 blocker=Skeleton/Mesh (MeshInstance3D) at=(-17.6, 0.0, -27.1) eye=(-17.6, 1.6, -27.1) dist=2.1
+AUTOTEST PASS chapter=42 variant= outcome=42.1 dir=3 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 pushed=2 late=0
+ESYAAUDIT OZET kayit=89 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=10.5 uyanikken_us_kare=0.0 en_kotu_us=1010 kare=2681 tara_us=990 dugum_us=721 grup_us=777 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
