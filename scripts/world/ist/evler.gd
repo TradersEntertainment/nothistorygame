@@ -714,7 +714,7 @@ static var _ob_dokundu := false
 static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
-			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", Props.outlines])
+			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
 	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.res" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 

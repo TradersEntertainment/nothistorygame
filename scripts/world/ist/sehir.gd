@@ -956,7 +956,7 @@ func _mesh_for(key: String, lod: int) -> Mesh:
 			_tas_mesh = _unit_box(Color("b8ae9c"), "flagstone")
 		return _tas_mesh
 	if p[0] == "ev":
-		return IstEvler.mesh(int(p[1]), p[2], lod)
+		return IstEvModel.uzak_ag(int(p[1]), p[2], lod)          # G29: model evin uzak ağı modelin rengine boyanır
 	if p.size() > 1 and KITS.has(p[1]):
 		if lod >= 2:
 			return null                     # ağaçlar uzakta çizilmez (orta katman MID'in 3/4'ünde biter)
@@ -1026,7 +1026,7 @@ func _cell_up(c: Dictionary, bol := false) -> void:
 			mi.visibility_range_end = NEAR
 			c["mm"].append(mi)
 	for key: String in c["groups"]:
-		if not (v2 and _mergeable(key)):
+		if not (v2 and (_mergeable(key) or IstEvModel.model_mi(key))):          # G29: model evler ev_model.gd'nin MultiMesh'inde
 			var mm := _mm(_mesh_for(key, 0), c["groups"][key])
 			mm.visibility_range_end = NEAR
 			c["mm"].append(mm)
@@ -1559,7 +1559,8 @@ func _on_pisir() -> void:
 			anahtar[key] = true
 	for key: String in anahtar:
 		LoadingScreen.nabiz("on_pisir")
-		_mesh_for(key, 0)
+		if not IstEvModel.model_mi(key):             # G29: model evin yakın prosedürel ağı çizilmez (ön yükleme hazirla'da)
+			_mesh_for(key, 0)
 	stats["isin_ev_n"] = anahtar.size()
 	# Isınma: her sur kurucusunun yakın katmanı bir kez (desen dokuları, paylaşılan ağlar ve malzemeler önbelleğe girer;
 	# oyunda ilk dilimin ilk penceresi bunları üretirken 40–70 ms sürüyordu). Kurulan atılır.
@@ -3575,6 +3576,7 @@ func _sehir_dokusu_v2() -> void:
 			if not _isik.has(ck):
 				_isik[ck] = []
 			_isik[ck].append(Transform3D(bas, wp))
+			IstEvModel.isik_kaydet(ck, _isik[ck].size() - 1, v, String(h["tip"]), xf, wx, IstEvler.pencere_y(IstEvler.GF, dm.y, 0))
 		if y - lo > 0.15:
 			var drop := y - lo + 0.3
 			_add(g0, g1, g2, "kaide", Transform3D(bas.scaled(Vector3(dm.x, drop, dm.z)), Vector3(c.x, y - drop * 0.5 + 0.02, c.y)))
@@ -3785,6 +3787,7 @@ static func _box_st(st: SurfaceTool, base: Vector3, bas: Basis, sz: Vector3, col
 
 ## v2 katmanları: uzak (lod 2) hücre başına TEK ağ (bütün ev örnekleri birleşik), orta MultiMesh, yakın akışla
 func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
+	IstEvModel.hazirla(g1, _isik)            # G29: ev3 model eşlemesi (ya hep ya hiç) + gece pencere levhaları modele
 	for ck: Vector2i in g2:
 		LoadingScreen.nabiz("sehir_3481")
 		var st := SurfaceTool.new()
@@ -3823,7 +3826,7 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 		var cen := Vector3((ck.x + 0.5) * CELL1, 0, (ck.y + 0.5) * CELL1)
 		for key: String in g1[ck]:
 			LoadingScreen.nabiz("sehir_3517")
-			if _mergeable(key):
+			if _mergeable(key) or IstEvModel.model_mi(key):
 				continue
 			var m1 := _mesh_for(key, 1)
 			if m1 == null:
@@ -3837,6 +3840,7 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			_cizgisiz(mi)
 			mi.visibility_range_begin = NEAR
 			mi.visibility_range_end = MID
+	IstEvModel.katmanlar(self, g1, MID)      # G29: model evler (64 m hücre MultiMesh, 0–200 m) + prosedürel orta (200 m–MID)
 	for ck: Vector2i in g0:
 		LoadingScreen.nabiz("sehir_3533")
 		var cx := (ck.x + 0.5) * CELL0
@@ -3845,7 +3849,7 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 
 
 static func _mergeable(key: String) -> bool:
-	return key.begins_with("ev|") or key == "kaide" or key == "tas"
+	return (key.begins_with("ev|") and not IstEvModel.model_mi(key)) or key == "kaide" or key == "tas"      # G29: model ev birleşmez
 
 
 ## Grupların (ev, kaide, taş) örneklerini tek ağa toplar: malzeme başına bir yüzey. cen: ağın dünya konumu.

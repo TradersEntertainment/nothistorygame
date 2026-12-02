@@ -1,0 +1,12 @@
+EV29 v2 kapali (bayrak=0 gmodel=true)
+EV29KUR ms=38379
+EV29EV v=55 tip=sira~dam c=(-58.0,15.5) yaw=-1.57 model= sinif=5.0|5.8|7.0|sira|0.7|duz|-
+EV29KARE once_sokak_goz at=(-66,15,10) cizim=424 ucgen=881870 vram_mb=757 bekleme=24 kur_ms_max=12.3
+EV29KARE once_cephe_05m at=(-63,15,16) cizim=523 ucgen=1264456 vram_mb=765 bekleme=0 kur_ms_max=12.3
+EV29KARE once_kose at=(-64,15,10) cizim=449 ucgen=992250 vram_mb=773 bekleme=0 kur_ms_max=12.3
+EV29KARE once_tepe_70m at=(-98,83,16) cizim=565 ucgen=1033941 vram_mb=781 bekleme=0 kur_ms_max=12.3
+EV29KARE once_gecis_200m at=(-258,53,16) cizim=585 ucgen=1280568 vram_mb=786 bekleme=16 kur_ms_max=12.3
+EV29KARE once_uzak_300m at=(-358,73,16) cizim=522 ucgen=1200449 vram_mb=785 bekleme=3 kur_ms_max=12.3
+EV29SONDA model yok v=55 tip=sira~dam
+EV29ARDISIK ev=8420 ardisik_ayni=0 etkin=false
+EV29KARE BITTI
