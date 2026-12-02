@@ -43,6 +43,7 @@ static var _ps := {}          # model adı -> PackedScene
 static var _ag := {}          # model adı -> [PackedVector3Array köşeler (model kökü uzayında)]
 static var _malz := {}        # model adı|yüzey -> Material
 static var yukleme_us := 0    # ilk yüklemelerin toplam süresi (rapor)
+static var _istek := {}       # iş parçacığında yüklenen modeller
 
 
 static func acik() -> bool:
@@ -66,16 +67,17 @@ static func esya_var(id: String) -> bool:
 static func on_yukle(adlar: Array) -> void:
 	for a in adlar:
 		var ad := str(TABLO[a]["m"]) if TABLO.has(a) else str(a)
-		if var_mi(ad):
-			_sahne(ad)
-			_koseler(ad)
+		# İş parçacığında (ana iş parçacığı kurucuyu sürdürür; load() süren yüklemeyi bekler)
+		if var_mi(ad) and not _ps.has(ad) and not _istek.has(ad):
+			_istek[ad] = true
+			ResourceLoader.load_threaded_request(dosya(ad), "", true)
 
 
 static func _sahne(ad: String) -> PackedScene:
 	var ps: PackedScene = _ps.get(ad)
 	if ps == null:
 		var t0 := Time.get_ticks_usec()
-		ps = load(dosya(ad))
+		ps = ResourceLoader.load_threaded_get(dosya(ad)) if _istek.has(ad) else load(dosya(ad))
 		_ps[ad] = ps
 		yukleme_us += Time.get_ticks_usec() - t0
 	return ps

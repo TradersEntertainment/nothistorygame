@@ -151,6 +151,11 @@ func _update_me(p: Player, active: bool) -> void:
 		get_tree().process_frame.connect(func():
 			if is_instance_valid(_me):
 				_set_layers(_me), CONNECT_ONE_SHOT)
+	# G28: yeni karakter modeli (GDeri) kişinin ilk _process'inde sonradan eklenir; katmanı o gelince bir kez daha
+	# (yoksa model oyuncunun kamerasında, başının içinde görünür)
+	if not _me.has_meta("g28_katman") and _me.find_child("GDeriModel", true, false) != null:
+		_me.set_meta("g28_katman", true)
+		_set_layers(_me)
 	_me.visible = true
 	_me.global_position = p.global_position
 	_me.rotation.y = p.rotation.y + PI
