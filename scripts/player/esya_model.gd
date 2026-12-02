@@ -131,6 +131,24 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 				w_lo = maxf(w_lo, dik)
 			elif t > hi - (hi - lo) * 0.12:
 				w_hi = maxf(w_hi, dik)
+		# Eksen iki uç diliminin ağırlık merkezlerinden (temel bileşen kalın başa doğru eğilir: 2,7 m'lik sapta birkaç
+		# derece, kutu 20 cm kalınlaşıyordu)
+		var c_lo := Vector3.ZERO
+		var c_hi := Vector3.ZERO
+		var n_lo := 0
+		var n_hi := 0
+		for q in _koseler(ad):
+			var t := q.dot(u)
+			var f := (t - lo) / maxf(hi - lo, 1e-6)
+			# Uçlardaki baş ve topuz dışında, sapın iki yerindeki kesit merkezleri
+			if f > 0.15 and f < 0.3:
+				c_lo += q
+				n_lo += 1
+			elif f > 0.7 and f < 0.85:
+				c_hi += q
+				n_hi += 1
+		if n_lo > 0 and n_hi > 0:
+			u = (c_hi / n_hi - c_lo / n_lo).normalized()
 		if (w_lo > w_hi) != (str(opts_eksen) == "-y"):      # "-y": ince uç (bıçağın ucu) +Y'de
 			u = -u
 		var side := Vector3.UP.cross(u)
@@ -359,7 +377,7 @@ static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 	var inst := _sahne(ad).instantiate() as Node3D
 	inst.name = "GModel"
 	n.add_child(inst)
-	inst.transform = oturt(ad, hedef, opts)
+	_yerlestir(inst, ad, hedef, opts)
 	_malzeme(inst, ad)
 	n.set_meta("esya_tur", ad)
 	n.set_meta("esya_model", true)
@@ -406,7 +424,7 @@ static func kur(ad: String, hedef: AABB, opts := {}) -> Node3D:
 	var inst := _sahne(ad).instantiate() as Node3D
 	inst.name = "GModel"
 	root.add_child(inst)
-	inst.transform = oturt(ad, hedef, opts)
+	_yerlestir(inst, ad, hedef, opts)
 	_malzeme(inst, ad)
 	root.set_meta("esya_tur", ad)
 	root.set_meta("esya_model", true)
@@ -454,6 +472,118 @@ static func oturt(ad: String, hedef: AABB, opts := {}) -> Transform3D:
 	return Transform3D(b, o)
 
 
+## Modeli oturtur. Eksen dönüşü birim değilse dönüş ağın köşelerine pişirilir (önbellekli): ağın kendi kutusu eşyaya
+## sıkı oturur (eğik modelin dönük kutusu görünürlük denetiminde koca bir kutu sayılıyordu: 20O tokmak sehpası), düğüm
+## dönüşü yalnız ölçek ve öteleme olur.
+static var _pisik := {}
+
+
+static func _yerlestir(inst: Node3D, ad: String, hedef: AABB, opts: Dictionary) -> void:
+	var T := oturt(ad, hedef, opts)
+	inst.set_meta("tam", T)            # model uzayı → kök (on_yuz, ust_yuz köşeleri bununla taşır)
+	var R := _donus(opts.get("e", []), ad, str(opts.get("ana", "")))
+	if R.is_equal_approx(Basis.IDENTITY):
+		inst.transform = T
+		return
+	var S := T.basis * R.inverse()
+	var rk := "%s|%s" % [ad, R]
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var C := Transform3D.IDENTITY
+		var p: Node = mi
+		while p != null and p != inst:
+			C = (p as Node3D).transform * C
+			p = p.get_parent()
+		var key := "%s|%s" % [rk, mi.name]
+		var m: ArrayMesh = _pisik.get(key)
+		if m == null:
+			m = ArrayMesh.new()
+			var nb := (R * C.basis).inverse().transposed()
+			for si in mi.mesh.get_surface_count():
+				var a := mi.mesh.surface_get_arrays(si)
+				var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				for i in vv.size():
+					vv[i] = R * (C * vv[i])
+				a[Mesh.ARRAY_VERTEX] = vv
+				if a[Mesh.ARRAY_NORMAL] != null:
+					var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+					for i in nn.size():
+						nn[i] = (nb * nn[i]).normalized()
+					a[Mesh.ARRAY_NORMAL] = nn
+				a[Mesh.ARRAY_TANGENT] = null
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+				m.surface_set_material(si, mi.mesh.surface_get_material(si))
+			_pisik[key] = m
+		mi.mesh = m
+		mi.transform = (C * mi.transform.affine_inverse()).affine_inverse()      # zincirin geri kalanını sıfırla
+		if opts.has("bol"):
+			_bol(mi, float(opts["bol"]), key)
+	inst.transform = Transform3D(S, T.origin)
+
+
+## Uzun saplı modeli iki ağa böler (eski prosedürel harbi gibi: sap ve baş ayrı): eşya Y'sinde üstteki `oran` kadarı
+## baş. Her parçanın kutusu kendi boyunda kalır (tek ağın kutusu bütün sapı kalın bir kutu sayıyordu).
+static func _bol(mi: MeshInstance3D, oran: float, key: String) -> void:
+	var k2 := key + "|bol%s" % oran
+	var parca: Array = _pisik.get(k2, [])
+	if parca.is_empty():
+		var src := mi.mesh
+		var lo := INF
+		var hi := -INF
+		for si in src.get_surface_count():
+			for v in (src.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				lo = minf(lo, v.y)
+				hi = maxf(hi, v.y)
+		var esik := hi - (hi - lo) * oran
+		for bas in [false, true]:
+			var m := ArrayMesh.new()
+			for si in src.get_surface_count():
+				var a := src.surface_get_arrays(si)
+				var vv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+				var yeni := PackedInt32Array()
+				for t in range(0, ix.size(), 3):
+					var y := maxf(vv[ix[t]].y, maxf(vv[ix[t + 1]].y, vv[ix[t + 2]].y))
+					if (y > esik) == bas:
+						yeni.append(ix[t])
+						yeni.append(ix[t + 1])
+						yeni.append(ix[t + 2])
+				if yeni.is_empty():
+					continue
+				# Kullanılan köşeler sıkıştırılır (ağın kutusu yalnız bu parçanın köşelerinden)
+				var eski_yeni := {}
+				var sira := PackedInt32Array()
+				for i in yeni.size():
+					var o := yeni[i]
+					if not eski_yeni.has(o):
+						eski_yeni[o] = sira.size()
+						sira.append(o)
+					yeni[i] = eski_yeni[o]
+				for ai in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+					var arr = a[ai]
+					if arr == null:
+						continue
+					var out = arr.duplicate()
+					out.resize(sira.size())
+					for i in sira.size():
+						out[i] = arr[sira[i]]
+					a[ai] = out
+				for ai in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1,
+						Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+					a[ai] = null
+				a[Mesh.ARRAY_INDEX] = yeni
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+				m.surface_set_material(m.get_surface_count() - 1, src.surface_get_material(si))
+			parca.append(m)
+		_pisik[k2] = parca
+	mi.mesh = parca[0]
+	var b := MeshInstance3D.new()
+	b.name = str(mi.name) + "_bas"
+	b.mesh = parca[1]
+	b.transform = mi.transform
+	mi.get_parent().add_child(b)
+
+
 ## Dokulu toon malzeme, kontursuz (eldeki eşyada kontur soyuluyordu; dünyada da konturuz: tek malzeme).
 static func _malzeme(inst: Node3D, ad: String) -> void:
 	for n in inst.find_children("*", "MeshInstance3D", true, false):
@@ -498,7 +628,7 @@ static func on_yuz(root: Node3D, x: float, y: float, r := 0.012, yon := 1.0) -> 
 	if inst == null:
 		return INF
 	var ad := str(root.get_meta("esya_tur", ""))
-	var t := inst.transform
+	var t: Transform3D = inst.get_meta("tam", inst.transform)
 	var best := -INF
 	for q in _koseler(ad):
 		var p := t * q
@@ -536,7 +666,7 @@ static func ust_yuz(root: Node3D, x: float, z: float, r := 0.008) -> float:
 	if inst == null:
 		return INF
 	var ad := str(root.get_meta("esya_tur", ""))
-	var t := inst.transform
+	var t: Transform3D = inst.get_meta("tam", inst.transform)
 	var best := -INF
 	for q in _koseler(ad):
 		var p := t * q

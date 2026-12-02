@@ -1065,9 +1065,11 @@ func _rammer_mesh() -> Node3D:
 	var n := Node3D.new()
 	Props.cyl(n, 0.035, 2.6, Vector3(0, 0, 0), Color("7a5a38"), Vector3.ZERO, 6)
 	Props.cyl(n, 0.13, 0.22, Vector3(0, 1.3, 0), Color("5a4028"), Vector3.ZERO, 10)
-	# G28: harbi modeli (ana ekseni Y, tokmak başı +Y'de; boyu eski sapla aynı 2,6 m)
+	# G28: harbi modeli (ana ekseni Y, tokmak başı +Y'de; boyu eski harbiyle aynı 2,71 m), sap ve baş iki ağ
 	if EsyaModel.acik():
-		EsyaModel.degistir(n, "esya_harbi", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"})
+		# Kesit eski harbiyle aynı sınıfta: baş 18 cm, sap ≤ 9 cm (tekdüze ölçekte sap 16 cm kütük oluyordu; istem 4 cm)
+		EsyaModel.degistir(n, "esya_harbi", {"ana": "y", "k": Vector3(1, 1, 1), "y": "merkez", "bol": 0.12,
+			"kutu": AABB(Vector3(-0.09, -1.3, -0.09), Vector3(0.18, 2.71, 0.18))})
 	return n
 
 
@@ -1115,15 +1117,16 @@ func _supply_model(b: Node3D, kind: String) -> void:
 					t.rotation_degrees = Vector3(0, spec[1], 90)
 					t.position.y = 0.18 * float(spec[2]) / 0.5
 		"wad":
-			if EsyaModel.degistir(b, "esya_sepet", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1),
-					"kutu": AABB(Vector3(-0.42, 0, -0.42), Vector3(0.84, 0.7, 0.84))}) == null:
+			# Sepet eski yığının boyunda (0,58 m; kulpu dahil): uzaktan bakışı kapatmasın
+			if EsyaModel.degistir(b, "esya_sepet", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0),
+					"kutu": AABB(Vector3(-0.35, 0, -0.35), Vector3(0.7, 0.58, 0.7))}) == null:
 				return
-			# Sepetin içinde tapalar: dibi sepetin tabanına yakın, ağızdan taşan üst sıra
-			for k in 5:
-				var t := EsyaModel.kur("esya_tapa", AABB(Vector3(-0.13, -0.13, -0.11), Vector3(0.26, 0.26, 0.22)),
+			# Sepetin içinde tapalar (ağızdan biraz taşar)
+			for k in 3:
+				var t := EsyaModel.kur("esya_tapa", AABB(Vector3(-0.09, -0.09, -0.08), Vector3(0.18, 0.18, 0.16)),
 					{"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})
 				b.add_child(t)
-				t.position = Vector3(-0.15 + (k % 3) * 0.15, 0.3 + (k / 3) * 0.14, -0.08 + (k / 3) * 0.16)
+				t.position = Vector3(-0.08 + k * 0.08, 0.2 + (k % 2) * 0.05, -0.04 + (k % 2) * 0.08)
 				t.rotation_degrees = Vector3(90 if k % 2 == 0 else 0, k * 37, 0)
 
 
