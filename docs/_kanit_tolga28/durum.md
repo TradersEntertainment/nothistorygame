@@ -94,3 +94,9 @@ Model iste (pakette yok): Nihat'ın Paradoks Tarayıcısı, Nihat'ın kimlik kar
   `esya_kova`; 20 toprak küfesi → `esya_sepet`, kalas → `esya_kalas`; 20O yağ testisi → `esya_toprak_comlek`.
   Prosedürel kalan: 20'nin fıçısı ve ok sandığı, 22O'nun dürülmüş derisi (model iste).
 - Kare: `kare/esya/goster_once_sonra.jpg` (gerçek Player, `tests/_tolga28/goster_kare.tscn`, iki kip).
+
+## Faz D: sürüyor
+- Ayna/fotoğraf kipi: `_me_person` → `gderi_model` (altı kılık) TAMAM; `kare/ayna_alti_kilik_once_sonra.jpg`.
+- Tam paket (412 koşu) GDERI=1 dört parçada başladı; bu makinede (4 çekirdek, llvmpipe yok, başsız ~6 dk/koşu)
+  bir kip ~10 saat. 37 koşu (bölüm 0–6, garaj) PASS, hata 0; sonra durduruldu. Yerine değişen kodu kapsayan hedefli
+  liste (garaj, 17o, 18b, 20, 20o, 22o, 28o, 29, 32o, 33o, 34o bütün çeşitleriyle = 53 koşu) iki kipte koşuyor.
