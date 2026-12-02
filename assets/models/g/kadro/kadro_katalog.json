@@ -3639,6 +3639,188 @@
    "sol": true
   }
  },
+ "dragan": {
+  "dosya": "res://assets/models/g/kadro/dragan.glb",
+  "rol": "isci",
+  "tarif": "Dragan, a Serbian master silver miner from Novo Brdo serving as a sapper in the Ottoman siege army of 1453, about 45 years old: a stocky broad-shouldered man with a thick dark brown beard and moustache, bare head with short dark brown hair, a coarse brown wool tunic with rolled sleeves, a heavy dark leather miner's apron tied at the waist, a leather belt with a small hammer and a pouch, dark wool ",
+  "ucgen": 8378,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2651640,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 511,
+   "sol_kose": 493,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "novo_madenci": {
+  "dosya": "res://assets/models/g/kadro/novo_madenci.glb",
+  "rol": "isci",
+  "tarif": "A Serbian silver miner from Novo Brdo in 1453, about 35 years old: a dark brown hooded wool cloak with the hood up over the head, a full black beard and moustache, a brown tunic under a dark leather miner's apron, a rope belt, brown wool trousers and leather boots, a dusty soot-smudged face",
+  "ucgen": 8071,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2612920,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 414,
+   "sol_kose": 422,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_erkek2": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek2.glb",
+  "rol": "sivil",
+  "tarif": "A Byzantine Greek townsman of Constantinople in 1453, about 40 years old, a laborer: a grey-blue wool hooded cloak (hood up) over a plain undyed linen tunic reaching the knees, a leather belt, brown wool leggings and simple leather shoes, a short dark moustache, a lean weathered face",
+  "ucgen": 7645,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2053488,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 524,
+   "sol_kose": 358,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_erkek3": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek3.glb",
+  "rol": "sivil",
+  "tarif": "An older Byzantine Greek townsman of Constantinople in 1453, about 60 years old: a long grey beard, bare head with grey hair, a long ochre wool tunic with a simple woven border at the hem and cuffs, a dark brown mantle pinned at the shoulder, a cloth belt, dark leggings and leather shoes, a dignified tired face",
+  "ucgen": 8014,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2081480,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 338,
+   "sol_kose": 332,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_erkek4": {
+  "dosya": "res://assets/models/g/kadro/biz_erkek4.glb",
+  "rol": "sivil",
+  "tarif": "A young Byzantine Greek man of Constantinople in 1453, about 22 years old: short curly dark hair, a short beard, a knee-length dull green wool tunic with rolled sleeves, a leather belt with a small knife sheath, dark brown leggings and leather ankle boots, a slim build",
+  "ucgen": 7654,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1758092,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 209,
+   "sol_kose": 212,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_kadin2": {
+  "dosya": "res://assets/models/g/kadro/biz_kadin2.glb",
+  "rol": "sivil",
+  "tarif": "A Byzantine Greek woman of Constantinople in 1453, about 35 years old: dark brown hair gathered in a bun at the back of the head (no veil), a long ankle-length dusty rose wool dress with long sleeves, a darker woven belt, a plain linen shawl over the shoulders, simple leather shoes, a strong kind face",
+  "ucgen": 7722,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2158592,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 300,
+   "sol_kose": 301,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_kadin3": {
+  "dosya": "res://assets/models/g/kadro/biz_kadin3.glb",
+  "rol": "sivil",
+  "tarif": "An older Byzantine Greek woman of Constantinople in 1453, about 60 years old: a dark brown linen headscarf covering the hair and tied under the chin, a long ankle-length dark blue wool dress with long sleeves, a grey wool mantle, simple leather shoes, a wrinkled face",
+  "ucgen": 7591,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1780032,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 200,
+   "sol_kose": 203,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",
