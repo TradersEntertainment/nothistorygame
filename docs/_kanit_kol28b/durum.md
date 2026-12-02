@@ -1,4 +1,4 @@
-# G28b durum: sürüyor
+# G28b durum: BİTTI
 
 Görev: `docs/_ajan/gorev/G28b_kol.md` (taban `wip/aa27fix` 3d594709). Dal: `wip/kol28b`.
 
@@ -120,3 +120,11 @@ Görev: `docs/_ajan/gorev/G28b_kol.md` (taban `wip/aa27fix` 3d594709). Dal: `wip
 - Kanıt: `kare/oyun/tufek_arena.jpg`, `gece_b20.jpg` (Bölüm 20 gece), `duello_arena.jpg`, `top_iki_el_once_sonra.jpg`,
   `ic_buro_b3.jpg`.
 - Testler: arena `""` ve `=gun` GMODEL 1 ve 0 PASS; arena `=cannon` bot PASS (karelerle).
+
+## Faz D: TAMAM
+
+- Tam paket dört parça (GDERI=0): parça 1/2/3 `BITTI fail=0`, parça 0 140 PASS + paket sonu denetimleri temiz; dört
+  parçada SCRIPT ERROR, TIMEOUT, FAIL ve düşüren denetim satırı 0.
+- Hedefli koşular MAXFPS=20: varsayılan 51/51, GMODEL=0 51/51 PASS (liste rapor §3).
+- Başarım (`tests/_kol28b/basarim.gd`): rapor §4.
+- Rapor: `rapor.md`. Sahibine 10 kare: `kare/sahip_*.jpg`.

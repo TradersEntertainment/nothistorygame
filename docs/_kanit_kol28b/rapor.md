@@ -52,7 +52,24 @@ telefon (0, −0,027, −0,11) (−0,016), termos (0, −0,051, −0,058) (−0,
 
 (Faz D sonuçları aşağıda; çıktı satırları `durum.md`.)
 
-TESTLER_YER
+- Parse: `PARSECHECK PASS scripts=389`. ESYATEST: `ESYATEST PASS` (her parçada). `ladder_test`: PASS (GMODEL 1 ve 0).
+  `traversal_test`: PASS (`checks=16`, iki kipte).
+- Tam paket `GDERI=0 SHARD=k SHARDS=4 tests/run_tests.sh` (dört parça, 103'er koşu + paket testleri):
+  - parça 1: `SHARD 1/4 BITTI fail=0` (143 PASS satırı)
+  - parça 2: `SHARD 2/4 BITTI fail=0` (140)
+  - parça 3: `SHARD 3/4 BITTI fail=0` (140)
+  - parça 0: 140 PASS satırı; paket sonu denetimleri (menü dönüşü 5 × `MENURETURN PASS`, 62 bölümde z-titreşme: `ZFIGHT` satırı 0); hata işareti 0 (bu parça betiğin sonunda "BITTI" basmaz)
+  Denetimler: `VISAUDIT`, `HELDAUDIT`, `ESYAAUDIT` (sorunlu sınıflar), `ALETAUDIT`, `HAREKETAUDIT`, `WALKTHRU`, `ARMAUDIT`,
+  `YUKLEMEAUDIT_KESIN`: dört parçada 0 satır. `YUKLEMEAUDIT_ADAY` satırları (dört parça aynı anda, CPU paylaşımlı) dünya
+  kurulumundan (`horn.north_shore` vb.), kolla ilgisiz.
+- Hedefli koşular `MAXFPS=20`, varsayılan (GMODEL açık) ve `GMODEL=0`: garaj (`--autotest`, `=kick`, `=red`, `=next`),
+  0, 2, 3, 5, 6, 8y, 10a, 11, 12, 13, 14, 17o ×4, 18b ×2, 19o, 20 ×9 (7 değişke + zorluk 0/2), 20o, 22o, 26, 26o, 28o,
+  29, 29o, 30, 30o, 32o, 33o, 34o, arena (`""`, `=osm`, `=cannon`, `=osm_cannon`, `=gun`, `=osm_gun`), traversal,
+  ladder: varsayılan 51/51 PASS, GMODEL=0 51/51 PASS; SCRIPT ERROR 0, TIMEOUT 0, denetim satırı 0. Bilgi: iki kipte de
+  `VISAUDIT_ADAY float` Bölüm 26/26o'daki at (sur set sahnesi; kolla ilgisiz, aday sınıfı düşürmez).
+- Kıyafet değişimi (`KOLDEGIS`, autotest): ≤ 33,4 ms.
+- Kol ölçüleri: `tools/kol/poz_dene.py` (numpy, Godot'daki deri hesabıyla birebir) ve `tests/_kol28b/el_galeri.gd --olc`
+  (5 kol × 11 tutuş + sol el 4 duruş; iç içe ≤ 1,9 mm).
 
 ## 4. Başarım
 
