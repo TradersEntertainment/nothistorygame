@@ -34,7 +34,7 @@ fi
 if [ "$GRUP" = "zfight" ]; then
   for b in 6 13 23 24 27 31o; do
     timeout 900 "$GODOT" --headless --path . -s tests/zfight_check.gd -- res://scenes/chapter$b.tscn > "$OUT/z$b.txt" 2>&1
-    echo "== $b rc=$? $(grep -E 'ZFIGHT' "$OUT/z$b.txt" | tail -1)" >> "$OUT/ozet.txt"
+    echo "== $b rc=$? ZFIGHT_satir=$(grep -c '^ZFIGHT' "$OUT/z$b.txt")" >> "$OUT/ozet.txt"
   done
   cat "$OUT/ozet.txt"
 fi

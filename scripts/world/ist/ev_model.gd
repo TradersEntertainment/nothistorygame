@@ -24,6 +24,7 @@ static var HAT := OS.get_environment("G29EV_HAT") != "0"
 static var YAKIN := float(OS.get_environment("G29EV_YAKIN")) if OS.get_environment("G29EV_YAKIN") != "" else 70.0      # gölge + dış hat bandı (IstSehir.NEAR)
 ## 200 m ötesi prosedürel katman: 2 = tek yüzeyli düz renk (uzak katmanın ağı; görünen renk orta katmanla aynı kural,
 ## hücre başına 1 çizim). 1 = dokulu orta ağ (64 m hücrede malzeme başına yüzey: ölçümde +250 çizimi aştı; docs/_kanit_ev29/basarim)
+static var AYNA_KAPALI := OS.get_environment("G29EV_AYNA") == "0"
 static var ORTA_LOD := 1 if OS.get_environment("G29EV_ORTA_LOD") == "1" else 2
 const TON := 0.05               # örnek başına ton farkı (palet içinde ±%5)
 const TON_KADEME := 3           # 2–3 kademeli ton (DÜZELTME 4)
@@ -255,8 +256,8 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 	isik_duzelt(isik)
 
 
-## Örneğin modeli: birden çok aday varsa konumdan tohumla (Hedef 1). Ardışık özdeşlik (Hedef 4) sokak dizicisinin
-## (v, tip) çeşidinden gelir; tests/_ev29 sayar (EV29 ardisik).
+## Örneğin modeli (anahtar: ad [+ "@temsilci" vekilde] [+ "#ayna"]): birden çok aday varsa konumdan tohumla (Hedef 1);
+## sokak sırası seçimi (_sira_sec) ardışık iki evde aynı anahtarı önler (aday ya da ayna ile; EV29ARDISIK sayar).
 static var _secim := {}         # Vector2i(konum × 2) → ad (sıra bilinçli seçim)
 
 static func sec(v: int, tip: String, pos: Vector3) -> String:
@@ -264,10 +265,23 @@ static func sec(v: int, tip: String, pos: Vector3) -> String:
 	if a.is_empty():
 		return ""
 	var pk := Vector2i(floori(pos.x * 2.0), floori(pos.z * 2.0))
-	var ad: String = _secim.get(pk, "")
+	var sc: String = _secim.get(pk, "")
+	var ad := sc.get_slice("#", 0)
+	var ayna := sc.ends_with("#ayna")
 	if ad == "" or not a.has(ad):
 		ad = a[0] if a.size() == 1 else a[absi(hash(pk)) % a.size()]
-	return ad + ("@" + _temsilci(v, tip) if vekil else "")
+		ayna = ayna_olur(v, tip) and (absi(hash(pk)) / 7) % 2 == 1
+	return ad + ("@" + _temsilci(v, tip) if vekil else "") + ("#ayna" if ayna else "")
+
+
+## Ayna (Hedef 4; DÜZELTME 4): yalnız çarpışması x'te simetrik sınıfta (dış merdiven, sundurma, tente/dükkân olanlarda
+## YASAK). Gövde, çıkma ve dam/kiremit çarpışması x'te simetrik; ekler değil.
+static func ayna_olur(v: int, tip: String) -> bool:
+	if AYNA_KAPALI:
+		return false
+	var d := IstEvler.dims(v)
+	var p := IstEvler.plan(d.x, d.z, d.y, IstEvler._tohum(v, tip), tip)
+	return String(p["tip"]) in ["sira", "kulube", "latin", "harap", "ambar"] and not bool(p["sundurma"]) and not bool(p["merdiven"])
 
 
 ## Hedef 4: sokak sırası boyunca (sokak.houses, "sira") ardışık iki evde aynı model olmasın: adayı birden çoksa
@@ -285,9 +299,14 @@ static func _sira_sec() -> void:
 		var pk := Vector2i(floori(c.x * 2.0), floori(c.y * 2.0))
 		var i := absi(hash(pk))
 		var k := str(h.get("sira", -1))
-		var ad: String = a[i % a.size()]
-		if a.size() > 1 and String(onceki.get(k, "")) == ad:
-			ad = a[(i + 1) % a.size()]
+		var secenek: Array = []
+		for x: String in a:
+			secenek.append(x)
+			if ayna_olur(int(h["v"]), String(h["tip"])):
+				secenek.append(x + "#ayna")
+		var ad: String = secenek[i % secenek.size()]
+		if secenek.size() > 1 and String(onceki.get(k, "")) == ad:
+			ad = secenek[(i + 1) % secenek.size()]
 		_secim[pk] = ad
 		onceki[k] = ad
 
@@ -336,6 +355,9 @@ static var _ag := {}
 static func ags(anahtar: String, hat := HAT) -> Array:
 	var ck := anahtar + ("|hat" if hat else "")
 	if _ag.has(ck):
+		return _ag[ck]
+	if anahtar.ends_with("#ayna"):
+		_ag[ck] = _aynala(ags(anahtar.trim_suffix("#ayna"), hat))
 		return _ag[ck]
 	var ad := anahtar.get_slice("@", 0)
 	var out: Array = []
@@ -626,6 +648,53 @@ static func _bantlar() -> Array:
 	if YAKIN <= 0.0:
 		return [[0.0, MODEL_M, HAT, GOLGE]]
 	return [[0.0, YAKIN, HAT, GOLGE], [YAKIN, MODEL_M, false, false]]
+
+
+## Aynalanmış ağ (yerel x → −x): köşeler ve normaller aynalanır, üçgen sargısı çevrilir (negatif ölçekli MultiMesh
+## yerine ayrı pişmiş ağ; DÜZELTME 4). LOD'lar yeniden üretilir.
+static func _aynala(kaynak: Array) -> Array:
+	var out: Array = []
+	for m: Mesh in kaynak:
+		var im := ImporterMesh.new()
+		for si in m.get_surface_count():
+			var arr := m.surface_get_arrays(si)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in vs.size():
+				vs[i] = Vector3(-vs[i].x, vs[i].y, vs[i].z)
+			arr[Mesh.ARRAY_VERTEX] = vs
+			if arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+				var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+				for i in ns.size():
+					ns[i] = Vector3(-ns[i].x, ns[i].y, ns[i].z)
+				arr[Mesh.ARRAY_NORMAL] = ns
+			arr[Mesh.ARRAY_TANGENT] = null
+			if arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
+				var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+				var t := 0
+				while t + 2 < ix.size():
+					var tmp := ix[t + 1]
+					ix[t + 1] = ix[t + 2]
+					ix[t + 2] = tmp
+					t += 3
+				arr[Mesh.ARRAY_INDEX] = ix
+			else:
+				# indekssiz: üçgen başına köşe sırası çevrilir (2. ve 3. köşe)
+				var n := vs.size()
+				for key in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+					var dz = arr[key]
+					if dz == null or dz.size() != n:
+						continue
+					var t2 := 0
+					while t2 + 2 < n:
+						var tmp2 = dz[t2 + 1]
+						dz[t2 + 1] = dz[t2 + 2]
+						dz[t2 + 2] = tmp2
+						t2 += 3
+					arr[key] = dz
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m.surface_get_material(si))
+		im.generate_lods(25.0, 60.0, [])
+		out.append(im.get_mesh())
+	return out
 
 
 ## Prosedürel orta ağların (IstEvler.mesh lod 1) tek ağa toplanışı; konum düğüm yereli (kok konumu cen)

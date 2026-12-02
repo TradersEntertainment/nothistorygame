@@ -1,0 +1,373 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ISTBAGLAMA deniz_yok=[P: (-2256.983, -831.1085), S: (660.0, 660.0)] gercek_deniz_nokta=0
+ISTDUNYA karsi_kiyilar oge=31647 kare=12729 ms=546
+ISTDUNYA kurulum_ms=962
+ISTHATKAY halic_fener 2 m
+ISTHATDIZI halic_suru halic_petrion,halic_fener
+ISTHATKAY altin_kapi 40 m
+ISTHATKAY ksylokerkos 29 m
+ISTHATKAY pege 40 m
+ISTHATDIZI kara_suru mermerkule,altin_kapi,ksylokerkos,pege,rhegion,romanos,pempton,kharisios
+ISTHATKAY kerkoporta 40 m
+ISTHATDIZI blakherna_suru kerkoporta
+ISTCAKISMA galata_rihtim kaydi=7 m · galata_ambar kaydi=3 m · peribleptos kaydi=11 m · halic_fener kaydi=2 m · hipodrom kaydi=17 m · augustaion kaydi=32 m · milion kaydi=31 m · aya_irini kaydi=36 m · sergios kaydi=16 m · buyuk_saray kaydi=59 m · khalke kaydi=43 m · zeuksippos kaydi=30 m · nea kaydi=63 m · blakhernai_kilise kaydi=8 m · anemas kaydi=13 m · altin_kapi kaydi=36 m · ksylokerkos kaydi=29 m · pege kaydi=40 m · kerkoporta kaydi=35 m
+GMODEL kopuk ad=sergios atilan_ucgen=30 toplam=2999
+GMODEL kopuk ad=pantepoptes atilan_ucgen=20 toplam=2300
+ISTBAGLAMA sil_hub place=(-1660.161, 14.088, -296.2439) olcut=(-1660.161, 14.088, -296.2439) ayni=true
+OTURTMA kur oge=51 duz=1951 bant=88 ms=9.9
+OTURTMA maske karsi=0
+ISTONBELLEK oku_bekle ad=sokak ms=75
+CATI ev=12 red=0 parca=12 rota=3
+ISTONBELLEK oku_bekle ad=avlu ms=1794
+ISTDOKU2 { "zemin_onbellek": "arka_plan", "avlu": 1054, "duvar_hucre": 64, "bahce_agac": 2192, "avlu_onbellek": "okundu", "oge": 498, "oge_hucre": 367, "zemin_ms": 538, "avlu_ms": 1921, "oge_ms": 631 }
+ISTDOKU3 sokak_esyasi { "meydan_oge": 371, "oge": 6452, "dolgu_oge": 1, "hucre": 740, "tur": 0, "kur_ms": 12, "onbellek": "okundu" }
+ISTSOKAK { "taban": 96, "izgara_ms": 381, "oyun_yol": 17, "saray": { "c": (-1269.657, -290.4881), "yol_parca": 1 }, "dolgu_0": 464, "dolgu_1": 43, "dolgu_2": 11, "sokak": 1098, "sokak_ms": 1526, "kilise_yeri": 34, "eser_meydan": 38, "red_ortusme_ayni_sokak": 677, "red_dar_5": 147, "avlu_red_aralik": 2163, "avlu_red_egim": 97, "avlu_red_hucre": 635, "red_dar_3": 88, "red_dar_8": 125, "red_dar_12": 105, "red_dar_2": 74, "red_dar_7": 89, "red_dar_4": 88, "red_dar_1": 73, "red_dar_6": 99, "red_dar_10": 127, "red_dar_0": 85, "red_dar_9": 127, "red_dar_13": 162, "red_dar_11": 97, "ev": 8399, "sira": 3390, "avlu": 1053, "patrikhane": 3, "eser_oge": 117, "kilise": 2, "meydan": 25, "oge_dolgu": 10, "hub_dolgu": { "taban": { "streets": 1098, "houses": 8402, "doku": 126, "oge": 391, "avlu": 1053, "meydan": 85, "sira": 3390, "zemin_ek": 138 }, "hucre": 1601, "uc": (-1593.421, -292.578), "J": (-1603.421, -292.578), "toprak": 227, "meydan": (-12.0, -1.5), "ev": 6, "harap": ["harabe_kemer", (-28.0, 24.0)], "yama": 6, "kume": 30, "saray_agiz": [(-1293.918, -293.913), (-1269.657, -290.4881), (-1262.527, -288.1599)], "saray_hucre": 1400, "saray_yama": 7, "saray_kume": 55, "degisen": 1714 }, "doku": 140, "oge": 498, "hesap_ms": 4777, "onbellek": "okundu", "ms": 106 }
+EV29 v2 etkin=false bayrak=kural model=27 anahtar=303 eksik_anahtar=299 ev=8420 modelli=298
+EV29 model_iste yer=mahalle_doku olcu=4.0|2.2|4.0|kulube (cephe|saçak|derin|tip; YENI dışı)
+EV29 model_iste yer=mahalle_doku olcu=7.0|3.4|6.0|kulube (cephe|saçak|derin|tip; YENI dışı)
+EV29 model_iste yer=mahalle_doku olcu=7.0|3.4|6.0|teras (cephe|saçak|derin|tip; YENI dışı)
+EV29 model_iste v=10 tip=dukkan sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=3
+EV29 model_iste v=10 tip=firin sinif=5.0|3.4|8.0|firin|0.0|duz|- sayi=1
+EV29 model_iste v=10 tip=harap sinif=5.0|3.4|8.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=10 tip=sira sinif=5.0|3.4|8.0|sira|0.7|kiremit|- sayi=54
+EV29 model_iste v=10 tip=teras sinif=5.0|3.4|8.0|teras|0.0|teras|m sayi=63
+EV29 model_iste v=11 tip=dukkan sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=5
+EV29 model_iste v=11 tip=firin sinif=5.0|3.4|8.0|firin|0.0|kiremit|- sayi=1
+EV29 model_iste v=11 tip=harap sinif=5.0|3.4|8.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=11 tip=sira sinif=5.0|3.4|8.0|sira|0.7|kiremit|- sayi=60
+EV29 model_iste v=11 tip=teras sinif=5.0|3.4|8.0|teras|0.0|teras|m sayi=55
+EV29 model_iste v=12 tip=demirci sinif=5.0|3.4|8.0|demirci|0.0|duz|- sayi=1
+EV29 model_iste v=12 tip=dukkan sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=4
+EV29 model_iste v=12 tip=firin sinif=5.0|3.4|8.0|firin|0.0|duz|- sayi=1
+EV29 model_iste v=12 tip=harap sinif=5.0|3.4|8.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=12 tip=teras sinif=5.0|3.4|8.0|teras|0.0|teras|m sayi=58
+EV29 model_iste v=13 tip=dukkan sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=2
+EV29 model_iste v=13 tip=harap sinif=5.0|3.4|9.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=13 tip=kule sinif=5.0|3.4|9.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=13 tip=sira sinif=5.0|3.4|9.0|sira|0.7|kiremit|- sayi=36
+EV29 model_iste v=13 tip=teras sinif=5.0|3.4|9.0|teras|0.0|teras|m sayi=34
+EV29 model_iste v=14 tip=dukkan sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=2
+EV29 model_iste v=14 tip=harap sinif=5.0|3.4|9.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=14 tip=sira sinif=5.0|3.4|9.0|sira|0.7|kiremit|- sayi=37
+EV29 model_iste v=14 tip=teras sinif=5.0|3.4|9.0|teras|0.0|teras|m sayi=57
+EV29 model_iste v=15 tip=dukkan sinif=5.0|3.4|9.0|dukkan|0.7|duz|- sayi=3
+EV29 model_iste v=15 tip=harap sinif=5.0|3.4|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=15 tip=sira sinif=5.0|3.4|9.0|sira|0.0|kiremit|- sayi=39
+EV29 model_iste v=15 tip=teras sinif=5.0|3.4|9.0|teras|0.0|teras|m sayi=41
+EV29 model_iste v=16 tip=demirci sinif=6.0|3.4|9.0|demirci|0.0|duz|- sayi=10
+EV29 model_iste v=16 tip=dukkan sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=39
+EV29 model_iste v=16 tip=firin sinif=6.0|3.4|9.0|firin|0.0|duz|- sayi=7
+EV29 model_iste v=16 tip=harap sinif=6.0|3.4|9.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=16 tip=sira sinif=6.0|3.4|9.0|sira|0.7|kiremit|- sayi=54
+EV29 model_iste v=16 tip=teras sinif=6.0|3.4|9.0|teras|0.0|teras|m sayi=37
+EV29 model_iste v=17 tip=demirci sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- sayi=6
+EV29 model_iste v=17 tip=dukkan sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=34
+EV29 model_iste v=17 tip=firin sinif=6.0|3.4|9.0|firin|0.0|kiremit|- sayi=10
+EV29 model_iste v=17 tip=sira sinif=6.0|3.4|9.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=17 tip=teras sinif=6.0|3.4|9.0|teras|0.0|teras|m sayi=55
+EV29 model_iste v=18 tip=demirci sinif=6.0|3.4|9.0|demirci|0.0|duz|- sayi=8
+EV29 model_iste v=18 tip=dukkan sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=49
+EV29 model_iste v=18 tip=firin sinif=6.0|3.4|9.0|firin|0.0|duz|- sayi=9
+EV29 model_iste v=18 tip=harap sinif=6.0|3.4|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=18 tip=teras sinif=6.0|3.4|9.0|teras|0.0|teras|m sayi=38
+EV29 model_iste v=19 tip=demirci sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- sayi=6
+EV29 model_iste v=19 tip=dukkan sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=34
+EV29 model_iste v=19 tip=firin sinif=7.0|3.4|10.0|firin|0.0|kiremit|- sayi=6
+EV29 model_iste v=19 tip=sira sinif=7.0|3.4|10.0|sira|0.7|kiremit|- sayi=33
+EV29 model_iste v=19 tip=teras sinif=7.0|3.4|10.0|teras|0.0|teras|m sayi=36
+EV29 model_iste v=20 tip=demirci sinif=7.0|3.4|10.0|demirci|0.0|duz|- sayi=10
+EV29 model_iste v=20 tip=dukkan sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=43
+EV29 model_iste v=20 tip=firin sinif=7.0|3.4|10.0|firin|0.0|duz|- sayi=4
+EV29 model_iste v=20 tip=harap sinif=7.0|3.4|10.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=20 tip=kule sinif=7.0|3.4|10.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=20 tip=sira sinif=7.0|3.4|10.0|sira|0.7|kiremit|- sayi=27
+EV29 model_iste v=20 tip=teras sinif=7.0|3.4|10.0|teras|0.0|teras|m sayi=33
+EV29 model_iste v=21 tip=demirci sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- sayi=3
+EV29 model_iste v=21 tip=dukkan sinif=7.0|3.4|10.0|dukkan|0.0|duz|- sayi=25
+EV29 model_iste v=21 tip=firin sinif=7.0|3.4|10.0|firin|0.0|kiremit|- sayi=8
+EV29 model_iste v=21 tip=harap sinif=7.0|3.4|10.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=21 tip=sira sinif=7.0|3.4|10.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=21 tip=teras sinif=7.0|3.4|10.0|teras|0.0|teras|m sayi=20
+EV29 model_iste v=22 tip=demirci sinif=8.0|3.4|10.0|demirci|0.0|duz|- sayi=4
+EV29 model_iste v=22 tip=dukkan sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=21
+EV29 model_iste v=22 tip=firin sinif=8.0|3.4|10.0|firin|0.0|duz|- sayi=7
+EV29 model_iste v=22 tip=harap sinif=8.0|3.4|10.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=22 tip=sira sinif=8.0|3.4|10.0|sira|0.7|kiremit|- sayi=18
+EV29 model_iste v=22 tip=teras sinif=8.0|3.4|10.0|teras|0.0|teras|m sayi=24
+EV29 model_iste v=23 tip=demirci sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- sayi=6
+EV29 model_iste v=23 tip=dukkan sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=26
+EV29 model_iste v=23 tip=firin sinif=8.0|3.4|10.0|firin|0.0|kiremit|- sayi=5
+EV29 model_iste v=23 tip=harap sinif=8.0|3.4|10.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=23 tip=sira sinif=8.0|3.4|10.0|sira|0.7|kiremit|- sayi=20
+EV29 model_iste v=23 tip=teras sinif=8.0|3.4|10.0|teras|0.0|teras|m sayi=28
+EV29 model_iste v=24 tip=demirci sinif=8.0|3.4|10.0|demirci|0.0|duz|- sayi=2
+EV29 model_iste v=24 tip=dukkan sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=35
+EV29 model_iste v=24 tip=firin sinif=8.0|3.4|10.0|firin|0.0|duz|- sayi=6
+EV29 model_iste v=24 tip=sira sinif=8.0|3.4|10.0|sira|0.7|duz|- sayi=20
+EV29 model_iste v=24 tip=teras sinif=8.0|3.4|10.0|teras|0.0|teras|m sayi=28
+EV29 model_iste v=25 tip=harap sinif=4.0|5.8|8.0|harap|0.7|kiremit|- sayi=8
+EV29 model_iste v=25 tip=latin sinif=4.0|5.8|8.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=25 tip=sira sinif=4.0|5.8|8.0|sira|0.7|kiremit|- sayi=87
+EV29 model_iste v=26 tip=harap sinif=4.0|5.8|8.0|harap|0.7|kiremit|- sayi=7
+EV29 model_iste v=26 tip=latin sinif=4.0|5.8|8.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=26 tip=sira sinif=4.0|5.8|8.0|sira|0.7|kiremit|- sayi=64
+EV29 model_iste v=27 tip=harap sinif=4.0|5.8|8.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=27 tip=latin sinif=4.0|5.8|8.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=27 tip=sira sinif=4.0|5.8|8.0|sira|0.7|kiremit|- sayi=94
+EV29 model_iste v=28 tip=harap sinif=5.0|5.8|9.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=28 tip=latin sinif=5.0|5.8|9.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=28 tip=sira sinif=5.0|5.8|9.0|sira|0.7|kiremit|- sayi=37
+EV29 model_iste v=29 tip=harap sinif=5.0|5.8|9.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=29 tip=latin sinif=5.0|5.8|9.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=29 tip=sira sinif=5.0|5.8|9.0|sira|0.7|kiremit|- sayi=53
+EV29 model_iste v=30 tip=harap sinif=5.0|5.8|9.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=30 tip=sira sinif=5.0|5.8|9.0|sira|0.0|kiremit|- sayi=40
+EV29 model_iste v=31 tip=dukkan sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- sayi=48
+EV29 model_iste v=31 tip=harap sinif=6.0|5.8|9.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=31 tip=latin sinif=6.0|5.8|9.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=31 tip=sira sinif=6.0|5.8|9.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=32 tip=dukkan sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- sayi=71
+EV29 model_iste v=32 tip=harap sinif=6.0|5.8|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=32 tip=latin sinif=6.0|5.8|9.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=32 tip=sira sinif=6.0|5.8|9.0|sira|0.7|kiremit|- sayi=37
+EV29 model_iste v=33 tip=dukkan sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- sayi=52
+EV29 model_iste v=33 tip=harap sinif=6.0|5.8|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=33 tip=latin sinif=6.0|5.8|9.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=33 tip=sira sinif=6.0|5.8|9.0|sira|0.7|kiremit|- sayi=35
+EV29 model_iste v=34 tip=dukkan sinif=6.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=31
+EV29 model_iste v=34 tip=harap sinif=6.0|5.8|10.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=34 tip=latin sinif=6.0|5.8|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=34 tip=sira sinif=6.0|5.8|10.0|sira|0.7|kiremit|- sayi=32
+EV29 model_iste v=35 tip=dukkan sinif=6.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=41
+EV29 model_iste v=35 tip=harap sinif=6.0|5.8|10.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=35 tip=latin sinif=6.0|5.8|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=35 tip=sira sinif=6.0|5.8|10.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=36 tip=dukkan sinif=6.0|5.8|10.0|dukkan|0.0|kiremit|- sayi=60
+EV29 model_iste v=36 tip=latin sinif=6.0|5.8|10.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=36 tip=sira sinif=6.0|5.8|10.0|sira|0.7|kiremit|- sayi=24
+EV29 model_iste v=37 tip=ambar sinif=7.0|5.8|10.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=37 tip=dukkan sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=40
+EV29 model_iste v=37 tip=harap sinif=7.0|5.8|10.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=37 tip=sira sinif=7.0|5.8|10.0|sira|0.7|kiremit|- sayi=21
+EV29 model_iste v=38 tip=ambar sinif=7.0|5.8|10.0|ambar|0.0|kiremit|- sayi=3
+EV29 model_iste v=38 tip=dukkan sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=33
+EV29 model_iste v=38 tip=harap sinif=7.0|5.8|10.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=38 tip=latin sinif=7.0|5.8|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=38 tip=sira sinif=7.0|5.8|10.0|sira|0.7|kiremit|- sayi=21
+EV29 model_iste v=39 tip=ambar sinif=7.0|5.8|10.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=39 tip=dukkan sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=44
+EV29 model_iste v=39 tip=harap sinif=7.0|5.8|10.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=39 tip=sira sinif=7.0|5.8|10.0|sira|0.7|kiremit|- sayi=24
+EV29 model_iste v=40 tip=ambar sinif=8.0|5.8|11.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=40 tip=dukkan sinif=8.0|5.8|11.0|dukkan|0.7|kiremit|- sayi=34
+EV29 model_iste v=40 tip=sira sinif=8.0|5.8|11.0|sira|0.7|kiremit|- sayi=17
+EV29 model_iste v=41 tip=ambar sinif=8.0|5.8|11.0|ambar|0.0|kiremit|- sayi=2
+EV29 model_iste v=41 tip=dukkan sinif=8.0|5.8|11.0|dukkan|0.7|kiremit|- sayi=29
+EV29 model_iste v=41 tip=sira sinif=8.0|5.8|11.0|sira|0.7|kiremit|- sayi=18
+EV29 model_iste v=42 tip=dukkan sinif=8.0|5.8|11.0|dukkan|0.7|kiremit|- sayi=36
+EV29 model_iste v=42 tip=harap sinif=8.0|5.8|11.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=42 tip=latin sinif=8.0|5.8|11.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=42 tip=sira sinif=8.0|5.8|11.0|sira|0.7|kiremit|- sayi=18
+EV29 model_iste v=43 tip=harap sinif=5.0|5.8|10.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=43 tip=latin sinif=5.0|5.8|10.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=43 tip=sira sinif=5.0|5.8|10.0|sira|0.7|kiremit|- sayi=32
+EV29 model_iste v=44 tip=harap sinif=5.0|5.8|10.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=44 tip=latin sinif=5.0|5.8|10.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=44 tip=sira sinif=5.0|5.8|10.0|sira|0.7|kiremit|- sayi=34
+EV29 model_iste v=45 tip=harap sinif=5.0|5.8|10.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=45 tip=latin sinif=5.0|5.8|10.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=45 tip=sira sinif=5.0|5.8|10.0|sira|0.0|kiremit|- sayi=36
+EV29 model_iste v=46 tip=demirci sinif=5.0|3.4|6.0|demirci|0.0|duz|- sayi=3
+EV29 model_iste v=46 tip=dukkan sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- sayi=80
+EV29 model_iste v=46 tip=firin sinif=5.0|3.4|6.0|firin|0.0|duz|- sayi=4
+EV29 model_iste v=46 tip=harap sinif=5.0|3.4|6.0|harap|0.7|kiremit|- sayi=13
+EV29 model_iste v=46 tip=kule sinif=5.0|3.4|6.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=46 tip=sira sinif=5.0|3.4|6.0|sira|0.7|kiremit|- sayi=233
+EV29 model_iste v=46 tip=teras sinif=5.0|3.4|6.0|teras|0.0|teras|m sayi=109
+EV29 model_iste v=47 tip=ambar sinif=5.0|3.4|6.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=47 tip=demirci sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- sayi=10
+EV29 model_iste v=47 tip=dukkan sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- sayi=80
+EV29 model_iste v=47 tip=firin sinif=5.0|3.4|6.0|firin|0.0|kiremit|- sayi=8
+EV29 model_iste v=47 tip=harap sinif=5.0|3.4|6.0|harap|0.7|kiremit|- sayi=15
+EV29 model_iste v=47 tip=kule sinif=5.0|3.4|6.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=47 tip=sira sinif=5.0|3.4|6.0|sira|0.7|kiremit|- sayi=231
+EV29 model_iste v=47 tip=teras sinif=5.0|3.4|6.0|teras|0.0|teras|m sayi=124
+EV29 model_iste v=48 tip=demirci sinif=5.0|3.4|6.0|demirci|0.0|duz|- sayi=12
+EV29 model_iste v=48 tip=dukkan sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- sayi=92
+EV29 model_iste v=48 tip=firin sinif=5.0|3.4|6.0|firin|0.0|duz|- sayi=10
+EV29 model_iste v=48 tip=harap sinif=5.0|3.4|6.0|harap|0.7|kiremit|- sayi=10
+EV29 model_iste v=48 tip=teras sinif=5.0|3.4|6.0|teras|0.0|teras|m sayi=116
+EV29 model_iste v=49 tip=demirci sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- sayi=13
+EV29 model_iste v=49 tip=dukkan sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=67
+EV29 model_iste v=49 tip=firin sinif=6.0|3.4|7.0|firin|0.0|kiremit|- sayi=10
+EV29 model_iste v=49 tip=harap sinif=6.0|3.4|7.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=49 tip=kule sinif=6.0|3.4|7.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=49 tip=sira sinif=6.0|3.4|7.0|sira|0.7|kiremit|- sayi=51
+EV29 model_iste v=49 tip=teras sinif=6.0|3.4|7.0|teras|0.0|teras|m sayi=68
+EV29 model_iste v=50 tip=demirci sinif=6.0|3.4|7.0|demirci|0.0|duz|- sayi=14
+EV29 model_iste v=50 tip=dukkan sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=66
+EV29 model_iste v=50 tip=firin sinif=6.0|3.4|7.0|firin|0.0|duz|- sayi=8
+EV29 model_iste v=50 tip=harap sinif=6.0|3.4|7.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=50 tip=kule sinif=6.0|3.4|7.0|kule|0.0|mazgal|m sayi=4
+EV29 model_iste v=50 tip=sira sinif=6.0|3.4|7.0|sira|0.7|kiremit|- sayi=49
+EV29 model_iste v=50 tip=teras sinif=6.0|3.4|7.0|teras|0.0|teras|m sayi=59
+EV29 model_iste v=51 tip=demirci sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- sayi=9
+EV29 model_iste v=51 tip=dukkan sinif=6.0|3.4|7.0|dukkan|0.0|duz|- sayi=68
+EV29 model_iste v=51 tip=firin sinif=6.0|3.4|7.0|firin|0.0|kiremit|- sayi=15
+EV29 model_iste v=51 tip=harap sinif=6.0|3.4|7.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=51 tip=kule sinif=6.0|3.4|7.0|kule|0.0|mazgal|m sayi=5
+EV29 model_iste v=51 tip=sira sinif=6.0|3.4|7.0|sira|0.7|kiremit|- sayi=54
+EV29 model_iste v=51 tip=teras sinif=6.0|3.4|7.0|teras|0.0|teras|m sayi=53
+EV29 model_iste v=52 tip=demirci sinif=7.0|3.4|7.0|demirci|0.0|duz|- sayi=11
+EV29 model_iste v=52 tip=dukkan sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=65
+EV29 model_iste v=52 tip=firin sinif=7.0|3.4|7.0|firin|0.0|duz|- sayi=14
+EV29 model_iste v=52 tip=harap sinif=7.0|3.4|7.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=52 tip=kule sinif=7.0|3.4|7.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=52 tip=sira sinif=7.0|3.4|7.0|sira|0.7|kiremit|- sayi=48
+EV29 model_iste v=52 tip=teras sinif=7.0|3.4|7.0|teras|0.0|teras|m sayi=49
+EV29 model_iste v=53 tip=demirci sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- sayi=8
+EV29 model_iste v=53 tip=dukkan sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=52
+EV29 model_iste v=53 tip=firin sinif=7.0|3.4|7.0|firin|0.0|kiremit|- sayi=9
+EV29 model_iste v=53 tip=harap sinif=7.0|3.4|7.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=53 tip=sira sinif=7.0|3.4|7.0|sira|0.7|kiremit|- sayi=46
+EV29 model_iste v=53 tip=teras sinif=7.0|3.4|7.0|teras|0.0|teras|m sayi=35
+EV29 model_iste v=54 tip=ambar sinif=7.0|3.4|7.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=54 tip=demirci sinif=7.0|3.4|7.0|demirci|0.0|duz|- sayi=14
+EV29 model_iste v=54 tip=dukkan sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=65
+EV29 model_iste v=54 tip=firin sinif=7.0|3.4|7.0|firin|0.0|duz|- sayi=11
+EV29 model_iste v=54 tip=harap sinif=7.0|3.4|7.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=54 tip=kule sinif=7.0|3.4|7.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=54 tip=sira sinif=7.0|3.4|7.0|sira|0.7|duz|- sayi=63
+EV29 model_iste v=54 tip=teras sinif=7.0|3.4|7.0|teras|0.0|teras|m sayi=48
+EV29 model_iste v=55 tip=harap sinif=5.0|5.8|7.0|harap|0.7|kiremit|- sayi=6
+EV29 model_iste v=55 tip=latin sinif=5.0|5.8|7.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=55 tip=sira sinif=5.0|5.8|7.0|sira|0.7|kiremit|- sayi=73
+EV29 model_iste v=55 tip=sira~dam sinif=5.0|5.8|7.0|sira|0.7|duz|- sayi=3
+EV29 model_iste v=56 tip=harap sinif=5.0|5.8|7.0|harap|0.7|kiremit|- sayi=6
+EV29 model_iste v=56 tip=latin sinif=5.0|5.8|7.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=56 tip=sira sinif=5.0|5.8|7.0|sira|0.7|kiremit|- sayi=81
+EV29 model_iste v=57 tip=harap sinif=5.0|5.8|7.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=57 tip=latin sinif=5.0|5.8|7.0|latin|0.0|kiremit|- sayi=4
+EV29 model_iste v=57 tip=sira sinif=5.0|5.8|7.0|sira|0.7|kiremit|- sayi=72
+EV29 model_iste v=58 tip=dukkan sinif=6.0|5.8|7.0|dukkan|0.7|kiremit|- sayi=120
+EV29 model_iste v=58 tip=harap sinif=6.0|5.8|7.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=58 tip=latin sinif=6.0|5.8|7.0|latin|0.0|kiremit|- sayi=6
+EV29 model_iste v=58 tip=sira sinif=6.0|5.8|7.0|sira|0.7|kiremit|- sayi=59
+EV29 model_iste v=58 tip=sira~dam sinif=6.0|5.8|7.0|sira|0.7|duz|- sayi=2
+EV29 model_iste v=59 tip=dukkan sinif=6.0|5.8|7.0|dukkan|0.7|kiremit|- sayi=104
+EV29 model_iste v=59 tip=harap sinif=6.0|5.8|7.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=59 tip=latin sinif=6.0|5.8|7.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=59 tip=sira sinif=6.0|5.8|7.0|sira|0.7|kiremit|- sayi=61
+EV29 model_iste v=59 tip=sira~dam sinif=6.0|5.8|7.0|sira|0.7|duz|- sayi=1
+EV29 model_iste v=60 tip=dukkan sinif=6.0|5.8|7.0|dukkan|0.7|kiremit|- sayi=92
+EV29 model_iste v=60 tip=harap sinif=6.0|5.8|7.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=60 tip=latin sinif=6.0|5.8|7.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=60 tip=sira sinif=6.0|5.8|7.0|sira|0.0|kiremit|- sayi=65
+EV29 model_iste v=61 tip=latin sinif=5.0|8.5|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=61 tip=sira sinif=5.0|8.5|10.0|sira|0.7|kiremit|- sayi=6
+EV29 model_iste v=62 tip=latin sinif=5.0|8.5|10.0|latin|0.0|kiremit|- sayi=4
+EV29 model_iste v=62 tip=sira sinif=5.0|8.5|10.0|sira|0.7|kiremit|- sayi=3
+EV29 model_iste v=63 tip=latin sinif=5.0|8.5|10.0|latin|0.0|kiremit|- sayi=4
+EV29 model_iste v=63 tip=sira sinif=5.0|8.5|10.0|sira|0.7|kiremit|- sayi=5
+EV29 model_iste v=64 tip=dukkan sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- sayi=5
+EV29 model_iste v=64 tip=kule sinif=6.0|8.5|11.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=64 tip=latin sinif=6.0|8.5|11.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=64 tip=sira sinif=6.0|8.5|11.0|sira|0.7|kiremit|- sayi=1
+EV29 model_iste v=65 tip=dukkan sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- sayi=15
+EV29 model_iste v=65 tip=kule sinif=6.0|8.5|11.0|kule|0.0|mazgal|m sayi=3
+EV29 model_iste v=65 tip=latin sinif=6.0|8.5|11.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=65 tip=sira sinif=6.0|8.5|11.0|sira|0.7|kiremit|- sayi=1
+EV29 model_iste v=66 tip=dukkan sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- sayi=15
+EV29 model_iste v=66 tip=kule sinif=6.0|8.5|11.0|kule|0.0|mazgal|m sayi=3
+EV29 model_iste v=66 tip=sira sinif=6.0|8.5|11.0|sira|0.7|kiremit|- sayi=2
+EV29 model_iste v=67 tip=dukkan sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- sayi=8
+EV29 model_iste v=67 tip=kule sinif=7.0|8.5|12.0|kule|0.0|mazgal|m sayi=5
+EV29 model_iste v=67 tip=latin sinif=7.0|8.5|12.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=67 tip=sira sinif=7.0|8.5|12.0|sira|0.7|kiremit|- sayi=1
+EV29 model_iste v=68 tip=dukkan sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- sayi=10
+EV29 model_iste v=68 tip=kule sinif=7.0|8.5|12.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=68 tip=sira sinif=7.0|8.5|12.0|sira|0.7|kiremit|- sayi=5
+EV29 model_iste v=69 tip=dukkan sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- sayi=9
+EV29 model_iste v=69 tip=kule sinif=7.0|8.5|12.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=69 tip=latin sinif=7.0|8.5|12.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=69 tip=sira sinif=7.0|8.5|12.0|sira|0.7|kiremit|- sayi=3
+EV29 model_iste v=70 tip=kulube sinif=4.0|2.2|5.0|kulube|0.0|kiremit|- sayi=522
+EV29 model_iste v=71 tip=kulube sinif=4.0|2.2|5.0|kulube|0.0|kiremit|- sayi=520
+EV29 model_iste v=72 tip=kulube sinif=4.0|2.2|5.0|kulube|0.0|duz|- sayi=461
+EV29 model_iste v=79 tip=konak sinif=10.0|5.8|12.0|konak|0.7|kiremit|- sayi=11
+EV29 model_iste v=7 tip=demirci sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- sayi=4
+EV29 model_iste v=7 tip=dukkan sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=30
+EV29 model_iste v=7 tip=firin sinif=4.0|3.4|8.0|firin|0.0|kiremit|- sayi=4
+EV29 model_iste v=7 tip=harap sinif=4.0|3.4|8.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=7 tip=kule sinif=4.0|3.4|8.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=7 tip=sira sinif=4.0|3.4|8.0|sira|0.7|kiremit|- sayi=84
+EV29 model_iste v=7 tip=teras sinif=4.0|3.4|8.0|teras|0.0|teras|m sayi=13
+EV29 model_iste v=80 tip=han sinif=10.0|5.8|12.0|han|0.0|kiremit|- sayi=1
+EV29 model_iste v=80 tip=konak sinif=10.0|5.8|12.0|konak|0.7|kiremit|- sayi=9
+EV29 model_iste v=81 tip=han sinif=10.0|5.8|12.0|han|0.0|kiremit|- sayi=1
+EV29 model_iste v=81 tip=konak sinif=10.0|5.8|12.0|konak|0.0|kiremit|- sayi=13
+EV29 model_iste v=82 tip=konak sinif=12.0|5.8|12.0|konak|0.7|kiremit|- sayi=3
+EV29 model_iste v=83 tip=konak sinif=12.0|5.8|12.0|konak|0.7|kiremit|- sayi=3
+EV29 model_iste v=84 tip=konak sinif=12.0|5.8|12.0|konak|0.0|kiremit|- sayi=7
+EV29 model_iste v=8 tip=demirci sinif=4.0|3.4|8.0|demirci|0.0|duz|- sayi=5
+EV29 model_iste v=8 tip=dukkan sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=21
+EV29 model_iste v=8 tip=firin sinif=4.0|3.4|8.0|firin|0.0|duz|- sayi=4
+EV29 model_iste v=8 tip=harap sinif=4.0|3.4|8.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=8 tip=kule sinif=4.0|3.4|8.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=8 tip=sira sinif=4.0|3.4|8.0|sira|0.7|kiremit|- sayi=76
+EV29 model_iste v=8 tip=teras sinif=4.0|3.4|8.0|teras|0.0|teras|m sayi=12
+EV29 model_iste v=9 tip=demirci sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- sayi=3
+EV29 model_iste v=9 tip=dukkan sinif=4.0|3.4|8.0|dukkan|0.7|duz|- sayi=28
+EV29 model_iste v=9 tip=firin sinif=4.0|3.4|8.0|firin|0.0|kiremit|- sayi=3
+EV29 model_iste v=9 tip=harap sinif=4.0|3.4|8.0|harap|0.7|kiremit|- sayi=8
+EV29 model_iste v=9 tip=sira sinif=4.0|3.4|8.0|sira|0.7|kiremit|- sayi=88
+EV29 model_iste v=9 tip=teras sinif=4.0|3.4|8.0|teras|0.0|teras|m sayi=18
+ISTEVLER2 ev=8420 doku=140 meydan=86 hucre=752
+ISTONPISIR ms=12254 adet=112 kursun=133
+GMODEL ozet eslenen=46 yuklenen=59 istenen=59 ornek=144 acik=true kimlik=ayasofya,konstantin/anit_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur/tekfur3,bukoleon,kayikhane
+ISTORDU uzak_hucre=24 ms=7689
+ISTGEMILER ertelendi kurulum_ms=0
+ISTONBELLEK yaz ad=hayat arka=false ms=15
+ISTHAYAT kur_ms=258 { "aday": 904, "ret_hucre": 41, "yuruyen": 910, "baca": 1944, "duman_sutun": 1944, "camasir": 83, "doku_isi": 84, "alay": 16, "nobetci": 81, "isci": 80, "cadir": 203, "ordu_ates": 68, "ordu_asker": 273, "siginmaci_kamp": 2, "kesis": 17, "tas_su_tasiyan": 55, "dua": 312, "cocuk": 512, "yigin": 17, "liman_isi": 26, "kus_suru": 35, "insan": 3986, "hayvan": 60, "yuklu": 120, "tavuk": 222, "marti": 150, "guvercin": 547, "duman": 7920, "bez": 261, "kutu": 2189, "pencere": 0, "alev": 106, "parilti": 106, "ms": 250 }
+ISTEVONBELLEK { "okundu": 936, "us": 261671 }
+ISTKISI kur noktalar=19690 sokak=1101 meydan=86 kiyi=14 havuz=58 hayvan=10 kur_ms=241
+ISTHAYAT yakin_kur_ms=242
+ISTPARCA { "IstOrdugah": "7690 ms", "IstGemiler": "0 ms", "IstHayat": "504 ms" }
+ISTOYUN alan dunya_merkez=(-1691, -293) boyut=(45.78564, 77.79443) gercek=(-4831, 836)
+ISTOYUN alan dunya_merkez=(-90, 0) boyut=(55.0, 50.0) gercek=(-259, -0)
+ISTOYUN alan dunya_merkez=(-1230, -279) boyut=(87.61206, 91.45303) gercek=(-3515, 797)
+ISTSEHIR2 yer=865 hat=550 kur_ms=5822 hat_ms=1183 doku_ms=17170 parca_ms=8194
+ISTBAGLAMA hub_sehir dondu yaw=161.9
+ISTBAGLAMA temizle bolge=camp sehir_oge=0 ordugah_oge=30
+ISTBAGLAMA sil_atlanan=0
+ISTBAGLAMA bolge=camp bolum=7 gece=false xf=(-1909.5, 12.5, -491.5) yaw=61.1 kurulum_ms=34288
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TUR6 kuru_hendek piksel=101607 alan=[P: (-1817.262, -1280.093), S: (769.0342, 1901.821)]
+BIRLIK hayat kaldirilan=96 cadir_boyanan=161 topuz_kutu=12
+LORE key=7 placed=3
+ISTBAGLAMA sahne_uzaklik=351
+ZEMIN temas=296 ms=51
+YUKLEMEAUDIT scene=chapter7 evre=acilis toplam_ms=40049 en_uzun_bosluk_ms=954 kaynak=props>baglama_deniz ilk_kare_ms=1243 bosalt_ms=-1
+ISTGEMILER gemi=313 ertelendi
+AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+ESYAAUDIT OZET kayit=6 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=30.3 uyanikken_us_kare=0.0 en_kotu_us=483 kare=194 tara_us=457 dugum_us=225 grup_us=254 liste_n=6
+ISTBAGLAMA bosalt dugum=956
+ISTPROF hayat { "n": 30, "ust16": 0, "ust33": 0, "en_ms": 0.7 }
+ISTPROF hayat_yakin en_ms=19.2 ort_ms=6.92
+ISTPROF mahalle_doku { "n": 30, "ust16": 13, "ust33": 10, "en_ms": 86.6 }
+ERROR: 1 RID allocations of type 'P11GodotBody3D' were leaked at exit.
+ERROR: 6 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 13 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 5 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

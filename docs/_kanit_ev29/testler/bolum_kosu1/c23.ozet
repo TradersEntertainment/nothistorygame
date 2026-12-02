@@ -1,0 +1,5 @@
+== 23 (rc=0)
+EV29 v2 bolge=byz_walls prosedurel kalir (ByzCity._house modelsiz; ya hep ya hic)
+EV29 v2 etkin=false bayrak=kural model=27 anahtar=299 eksik_anahtar=296 ev=8324 modelli=302
+GMODEL ozet eslenen=46 yuklenen=59 istenen=59 ornek=144 acik=true kimlik=ayasofya,konstantin/anit_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur/tekfur3,bukoleon,kayikhane
+AUTOTEST PASS chapter=23 variant= outcome=23.1 deviation=0 card=true singed=false letter=false
