@@ -3951,6 +3951,84 @@
    "sol": true
   }
  },
+ "giustiniani2": {
+  "dosya": "res://assets/models/g/kadro/giustiniani2.glb",
+  "rol": "asker",
+  "tarif": "Giovanni Giustiniani Longo, Genoese condottiero in 1453: broad-shouldered, short dark beard, confident grin; full Italian 15th century plate armour with a white tabard bearing the red cross of Genoa, a short red cape, no helmet",
+  "ucgen": 9430,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 2257588,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 502,
+   "sol_kose": 476,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "niko2": {
+  "dosya": "res://assets/models/g/kadro/niko2.glb",
+  "rol": "sivil",
+  "tarif": "Niko, a Byzantine fisher boy of fourteen in 1453: a slim teenager with natural proportions, curly dark hair, a few freckles, a cheeky smile, barefoot; a patched sleeveless linen tunic with a rope belt, rolled-up trousers",
+  "ucgen": 7217,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2139304,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 366,
+   "sol_kose": 366,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "tolga2": {
+  "dosya": "res://assets/models/g/kadro/tolga2.glb",
+  "rol": "sivil",
+  "tarif": "Tolga, a 34-year-old modern Turkish office worker from 2026 who travelled back in time: slightly chubby, short dark hair, stubble, a nervous over-confident grin; he wears a cheap party costume from the WRONG century: a red fez, a black 19th century buttoned frock coat, modern blue jeans underneath, white socks and house slippers, and a TV remote taped to a walkie-talkie hanging on his belt",
+  "ucgen": 9192,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 1835016,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 380,
+   "sol_kose": 401,
+   "sag": true,
+   "sol": true
+  }
+ },
  "asker_yeniceri": {
   "dosya": "res://assets/models/g/kadro/asker_yeniceri.glb",
   "rol": "asker",
