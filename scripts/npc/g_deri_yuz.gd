@@ -140,6 +140,8 @@ func kur(gd) -> bool:
 
 ## Kare başına (GDeri._process, seyreltmeden önce). Kapı kapalıysa kemikler bir kez dinlenmeye döner.
 func guncelle(dt: float) -> void:
+	if var_mi and (not is_instance_valid(skel) or not is_instance_valid(kisi)):
+		var_mi = false            # model geri alındı (ya hep ya hiç) ya da kişi silindi
 	if not _olc:
 		if var_mi:
 			_guncelle(dt)

@@ -205,6 +205,19 @@ Sütunlar: nirengi (elle = gözle doğrulanıp gerekirse elle düzeltildi; oto =
   yeniden koşuda PASS. Yığın izinde betik satırı yok (motor). "GDERI yok" satırları tabandakiyle aynı türden (Hitler
   bilerek, Coco "iste", `hat=` boş figüran).
 - **GDERI=0 ×1** (eski bebek): 1, 3, 9, 13, 26 — **hepsi PASS**.
+- **Paket `tests/run_tests.sh` (QUICK=1)**: bu kapta tam paketin dört parçası (~440 koşu, bölüm başına 3–5 dk) gün
+  sürerdi; hızlı paket koşuldu. 70 bölüm koşusu (`--autotest`, `=byz`, `=osm`, `12/12b --autotest=next`):
+  **70/70 AUTOTEST PASS**, SCRIPT ERROR 1 (10 byz, bir kez; tek başına yeniden koşuda yok), YUKLEMEAUDIT_KESIN 2
+  (3 ve 14, makinede 2–3 ağır koşu birlikteyken; tek başına 3: 2,6 sn, 14: 2,6 sn ve `GDERI_YUZ0=1` ile 2,3 / 2,7 sn →
+  yüzden değil, paralel yükten). Bölüm dışı bütün denetimler PASS: PARSECHECK, ESYATEST, anahtar/ses/çıkış denetimleri,
+  JOURNEY, arena/merdiven, asker ölçümü, ELESYA hata=0, AYAKKAYMA hata=0, **YUZTEST PASS**, KUM (katalog, belge,
+  editör), FX, CAM, PORTRAIT (140 konuşan), PLAYTEST, SMOOTH, UIFIT, GUNCELLEME, PLAY35O, ACH, ROUTE, SNAP, WORLD,
+  FLIGHT, WALK, MAP, QUIP, CREATOR, CITY, STREET, FOCUS, traversal, MENURETURN. Paket sonu `rc=1` yalnız sarmalayıcının
+  bilerek atladığı (ayrıca koşulan) bölüm koşularından. PACE 8y (yalnız QUICK dışı) koşulmadı. Kayıtlar `test/`.
+
+Not: bölüm koşularında motor içi çökme (sinyal 11) iki kez görüldü (3 kesin, 14 olası), ikisi de makinede birden çok
+ağır koşu varken; 3 ve 14 tek başına toplam 6 yeniden koşuda çökmedi. Yığın izinde betik satırı yok. Önlem olarak yüz
+güncellemesi iskelet/kişi geçerliliğini denetliyor (model geri alınınca yüz durur).
 
 ## Başarım
 Ölçüm `YUZ_OLC=1` (beş saniyede bir `YUZPERF`), başsız autotest, önce = `GDERI_YUZ0=1` (yüz yok, yalnız sayaç):

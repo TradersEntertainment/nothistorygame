@@ -1,4 +1,4 @@
-# G31 durum: SÜRÜYOR
+# G31 durum: BİTTİ
 
 Taban `wip/b137` 18036cdd9; dal `wip/yuz31`.
 
@@ -75,9 +75,13 @@ Taban `wip/b137` 18036cdd9; dal `wip/yuz31`.
   `kare/konusma/kirpma_fatih.jpg` (Rig kırpması: 5,5 sn'de 2 kırpma, ≈ 2,7 sn aralık; açık | kapalı).
 - Sahibe 10 kare: `kare/sahip_01..10_*.jpg`.
 
-## Faz C: SÜRÜYOR
-- Başarım (YUZ_OLC=1, başsız; önce = GDERI_YUZ0=1): 26'da yüz güncellemesi kare başına 0,013 → 0,374 ms (ortalama
-  5,6 yüz güncelleniyor, ≈ 65 µs/yüz); işlem süresi 183 → 177 ms (yazılım çizimli başsız koşu, gürültü içinde).
-  13'te 0 → 0,009 ms. Çizim çağrısı değişmez (kemik yöntemi, ek geçiş yok); üçgen model başına +20..+36 (dejenere,
-  dinlenmede alanı 0).
-
+## Faz C: TAMAM
+- Son modeller (badem biçimli kapak, ten rengi kapak, model başına çene açısı) Godot'ya aktarıldı; **YUZTEST PASS
+  hata=0 model=148 yuzlu=146** (`test/yuzaudit.txt`), PARSECHECK PASS (393 betik).
+- Bölümler GDERI=1 ×1 (0, 1, 3, 5, 9, 12, 13, 14, 17, 21, 24, 26, 31o, 44b) hepsi PASS; GDERI=0 (1, 3, 9, 13, 26)
+  hepsi PASS (`test/bolumler_gderi.txt`).
+- Hızlı paket: 70/70 bölüm koşusu PASS; bölüm dışı bütün denetimler PASS (YUZTEST dahil). Ayrıntı ve notlar
+  (iki YUKLEMEAUDIT_KESIN paralel yükten; 10 byz'de bir kez tekrar etmeyen SCRIPT ERROR; paralel yükte iki motor
+  çökmesi) `rapor.md` Testler.
+- Başarım (YUZ_OLC): 26'da yüz güncellemesi 0,37 ms/kare (≈ 65 µs/yüz, 5,6 yüz), çizim çağrısı değişmez.
+- Rapor: `rapor.md` (hedef tablosu, model → yüz, testler, başarım, hâlâ kötü olanlar, model iste).
