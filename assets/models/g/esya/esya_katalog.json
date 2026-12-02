@@ -1,4 +1,23 @@
 {
+ "esya_acik_kitap_kirmizi": {
+  "dosya": "res://assets/models/g/esya/esya_acik_kitap_kirmizi.glb",
+  "kategori": "esya",
+  "ucgen": 3910,
+  "kutu_min": [
+   -0.3330078125,
+   -0.1044921875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3330078125,
+   0.1044921875,
+   0.4990234375
+  ],
+  "bayt": 258416,
+  "istem": "An old book lying open, red leather cover, aged cream pages with faint blank grey lines instead of text, 30 by 22 cm open; no readable letters.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
  "esya_ahize": {
   "dosya": "res://assets/models/g/esya/esya_ahize.glb",
   "kategori": "esya",
@@ -34,6 +53,25 @@
   ],
   "bayt": 289368,
   "istem": "A 15th-century woodcutter's axe with a forged iron head and a worn ash wood handle.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_barut_fici": {
+  "dosya": "res://assets/models/g/esya/esya_barut_fici.glb",
+  "kategori": "esya",
+  "ucgen": 3672,
+  "kutu_min": [
+   -0.3330078125,
+   -0.4990234375,
+   -0.3330078125
+  ],
+  "kutu_max": [
+   0.3330078125,
+   0.4990234375,
+   0.3330078125
+  ],
+  "bayt": 374100,
+  "istem": "A 15th-century gunpowder keg: a small oak barrel 60 cm tall with dark iron hoops, darkened aged wood, a wooden bung on top, a little black powder dust around the top.",
   "durum": "onayli",
   "kalibrasyon": null
  },
@@ -132,6 +170,25 @@
   "durum": "onayli",
   "kalibrasyon": null
  },
+ "esya_buro_formu": {
+  "dosya": "res://assets/models/g/esya/esya_buro_formu.glb",
+  "kategori": "esya",
+  "ucgen": 1962,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0341796875,
+   -0.3818359375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0341796875,
+   0.3818359375
+  ],
+  "bayt": 135868,
+  "istem": "A single official 1970s government form on cream paper, A4 size, lying flat, printed with grey boxes and ruled lines and an empty round stamp area; no readable text.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
  "esya_cakmak": {
   "dosya": "res://assets/models/g/esya/esya_cakmak.glb",
   "kategori": "esya",
@@ -208,6 +265,44 @@
   "durum": "onayli",
   "kalibrasyon": null
  },
+ "esya_dokum_kepcesi": {
+  "dosya": "res://assets/models/g/esya/esya_dokum_kepcesi.glb",
+  "kategori": "esya",
+  "ucgen": 3610,
+  "kutu_min": [
+   -0.1650390625,
+   -0.2451171875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1650390625,
+   0.2451171875,
+   0.4990234375
+  ],
+  "bayt": 214952,
+  "istem": "A 15th-century foundry casting ladle: a deep forged iron bowl 30 cm across filled with molten glowing orange bronze, a long straight iron handle 1.5 m long ending in a wooden grip.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_durulmus_deri": {
+  "dosya": "res://assets/models/g/esya/esya_durulmus_deri.glb",
+  "kategori": "esya",
+  "ucgen": 2498,
+  "kutu_min": [
+   -0.1572265625,
+   -0.1494140625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1572265625,
+   0.1494140625,
+   0.4990234375
+  ],
+  "bayt": 260240,
+  "istem": "A rolled-up tanned animal hide 90 cm long tied with two leather thongs, light brown leather with a little fur at the edges.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
  "esya_el_feneri": {
   "dosya": "res://assets/models/g/esya/esya_el_feneri.glb",
   "kategori": "esya",
@@ -243,6 +338,25 @@
   ],
   "bayt": 489796,
   "istem": "A Byzantine bronze lantern with glass panes, a small oil lamp inside and a ring on top.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fici": {
+  "dosya": "res://assets/models/g/esya/esya_fici.glb",
+  "kategori": "esya",
+  "ucgen": 3626,
+  "kutu_min": [
+   -0.3623046875,
+   -0.4990234375,
+   -0.3662109375
+  ],
+  "kutu_max": [
+   0.3623046875,
+   0.4990234375,
+   0.3662109375
+  ],
+  "bayt": 326692,
+  "istem": "A 15th-century oak barrel 90 cm tall with dark iron hoops, weathered grey-brown wood, a closed wooden lid.",
   "durum": "onayli",
   "kalibrasyon": null
  },
@@ -319,6 +433,25 @@
   ],
   "bayt": 315364,
   "istem": "A boxy retro instant camera about 16 cm wide, 10 cm tall and 8.5 cm deep: cream-coloured plastic body with a black lower band, a round black lens with blue glass on the front, a small viewfinder on top at the left, a white flash window at the upper front corner, a red shutter button on top at the ri",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_gazete": {
+  "dosya": "res://assets/models/g/esya/esya_gazete.glb",
+  "kategori": "esya",
+  "ucgen": 2927,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0771484375,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0771484375,
+   0.3896484375
+  ],
+  "bayt": 212272,
+  "istem": "A folded newspaper from 1977, slightly crumpled, greyish newsprint with blank grey column blocks and an empty photo rectangle; no readable text, no letters.",
   "durum": "onayli",
   "kalibrasyon": null
  },
@@ -436,6 +569,25 @@
   "durum": "onayli",
   "kalibrasyon": null
  },
+ "esya_katli_kaftan": {
+  "dosya": "res://assets/models/g/esya/esya_katli_kaftan.glb",
+  "kategori": "esya",
+  "ucgen": 3866,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2041015625,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2041015625,
+   0.4501953125
+  ],
+  "bayt": 390900,
+  "istem": "A neatly folded Ottoman kaftan, reddish-brown silk brocade with a small gold pattern, folded into a rectangle 45 by 35 by 8 cm.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
  "esya_kayik_kuregi": {
   "dosya": "res://assets/models/g/esya/esya_kayik_kuregi.glb",
   "kategori": "esya",
@@ -509,6 +661,44 @@
   ],
   "bayt": 239952,
   "istem": "A large forged iron cooking ladle with a long handle and a hook at the end.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kiliclik_mizrak_sapi": {
+  "dosya": "res://assets/models/g/esya/esya_kiliclik_mizrak_sapi.glb",
+  "kategori": "esya",
+  "ucgen": 1900,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4287109375,
+   -0.3095703125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4287109375,
+   0.3095703125
+  ],
+  "bayt": 138708,
+  "istem": "A straight smooth ash-wood pole 2 m long and 4 cm thick, plain, one single piece.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_kimlik_karti": {
+  "dosya": "res://assets/models/g/esya/esya_kimlik_karti.glb",
+  "kategori": "esya",
+  "ucgen": 2946,
+  "kutu_min": [
+   -0.1630859375,
+   -0.1904296875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1630859375,
+   0.1904296875,
+   0.4990234375
+  ],
+  "bayt": 207528,
+  "istem": "An open brown leather ID card holder (bifold wallet), 21 by 14 cm when open, lying flat; on the right side a blank cream-coloured identity card with a blue band across the top and an empty grey photo square; no text, no letters.",
   "durum": "onayli",
   "kalibrasyon": null
  },
@@ -816,6 +1006,25 @@
   "durum": "onayli",
   "kalibrasyon": null
  },
+ "esya_ok_sandigi": {
+  "dosya": "res://assets/models/g/esya/esya_ok_sandigi.glb",
+  "kategori": "esya",
+  "ucgen": 4886,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2568359375,
+   -0.2236328125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2568359375,
+   0.2236328125
+  ],
+  "bayt": 461996,
+  "istem": "A 15th-century wooden arrow crate 1 m long made of rough planks with rope handles, the lid open, full of arrows with grey feather fletching.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
  "esya_olta": {
   "dosya": "res://assets/models/g/esya/esya_olta.glb",
   "kategori": "esya",
@@ -832,6 +1041,82 @@
   ],
   "bayt": 431444,
   "istem": "A simple long wooden fishing rod with a line and a small hook.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_onluk": {
+  "dosya": "res://assets/models/g/esya/esya_onluk.glb",
+  "kategori": "esya",
+  "ucgen": 2819,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2236328125,
+   -0.4384765625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2236328125,
+   0.4384765625
+  ],
+  "bayt": 207688,
+  "istem": "A leather work apron lying flat, dark brown worn leather, with a neck strap and waist ties, 80 cm long.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_paradoks_tarayici": {
+  "dosya": "res://assets/models/g/esya/esya_paradoks_tarayici.glb",
+  "kategori": "esya",
+  "ucgen": 3905,
+  "kutu_min": [
+   -0.2724609375,
+   -0.4990234375,
+   -0.3017578125
+  ],
+  "kutu_max": [
+   0.2724609375,
+   0.4990234375,
+   0.3017578125
+  ],
+  "bayt": 278940,
+  "istem": "A retro 1970s handheld detector device: a brass and dark brown leather casing 13 cm long, 9 cm wide and 5 cm thick with rounded edges, a small square glowing green glass screen on top, three small brass knobs, a thin telescopic antenna with a small red glass bulb on its tip; plain, no text.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_pestemal": {
+  "dosya": "res://assets/models/g/esya/esya_pestemal.glb",
+  "kategori": "esya",
+  "ucgen": 2744,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0869140625,
+   -0.3115234375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0869140625,
+   0.3076171875
+  ],
+  "bayt": 486632,
+  "istem": "A folded Turkish hammam towel (pestemal), red and white striped cotton with fringed ends, folded into a neat rectangle 40 by 25 cm.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_police": {
+  "dosya": "res://assets/models/g/esya/esya_police.glb",
+  "kategori": "esya",
+  "ucgen": 2642,
+  "kutu_min": [
+   -0.4814453125,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4814453125,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 190480,
+  "istem": "An insurance policy document: a few stapled A4 sheets with a light blue header band and empty grey line blocks, slightly curled at the corners; no readable text.",
   "durum": "onayli",
   "kalibrasyon": null
  },
@@ -984,6 +1269,25 @@
   ],
   "bayt": 491820,
   "istem": "A cylindrical plug of straw and rags tightly bound with twine.",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_tapa_sepeti": {
+  "dosya": "res://assets/models/g/esya/esya_tapa_sepeti.glb",
+  "kategori": "esya",
+  "ucgen": 4739,
+  "kutu_min": [
+   -0.4052734375,
+   -0.3740234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4052734375,
+   0.3740234375,
+   0.4990234375
+  ],
+  "bayt": 515932,
+  "istem": "A woven wicker basket 45 cm wide filled with round bundles of tightly bound straw and cloth used as cannon wads, each wad about 15 cm across and tied with twine.",
   "durum": "onayli",
   "kalibrasyon": null
  },
@@ -1383,6 +1687,25 @@
   ],
   "bayt": 366084,
   "istem": "Highly detailed 3D game asset render of a real object, true-to-life proportions and materials (wood grain, forged iron, brass, copper, leather, cloth, glass, paper), subtle painterly finish matching a modern animated feature film, isolated on a plain light grey background, three-quarter view, the wh",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "silah_mizrak": {
+  "dosya": "res://assets/models/g/esya/silah_mizrak.glb",
+  "kategori": "esya",
+  "ucgen": 2806,
+  "kutu_min": [
+   -0.0439453125,
+   -0.4990234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0439453125,
+   0.4990234375,
+   0.4990234375
+  ],
+  "bayt": 193024,
+  "istem": "A 15th-century infantry spear lying straight: a single long straight smooth ash-wood shaft 2.6 m long and only 3 cm thick, a narrow leaf-shaped forged iron spearhead 30 cm long with a socket and two rivets, a small iron butt cap at the other end; the shaft is perfectly straight along one axis; one s",
   "durum": "onayli",
   "kalibrasyon": null
  }
