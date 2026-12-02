@@ -76,7 +76,7 @@ func _sahne(s: Array) -> void:
 		n.queue_free()
 		return
 	var bas: Vector3 = (n.get("rig") as Rig).head.global_position
-	var ileri := -n.global_basis.z
+	var ileri := n.global_basis.z     # model +X → gövde +Z (GDeri: model.rotation.y = −π/2)
 	# model kişinin önüne bakar: yüzün önünde, hafif yandan
 	kam.global_position = bas + (ileri.rotated(Vector3.UP, 0.25)) * 0.95 + Vector3(0, -0.02, 0)
 	kam.look_at(bas + Vector3(0, -0.04, 0), Vector3.UP)

@@ -56,6 +56,7 @@ var ad := ""
 var var_mi := false
 var ipd := 0.03
 var kapak := [0.0, 0.0]
+var cene := 0.30         # tam açık çene açısı (veri: çene ucu boyun %2'si)
 var boyali_agiz := false   # dokuda boyalı sırıtma/gülümseme (model_iste.md)
 var boyali_kas := false    # dokuda boyalı çatık/kalkık kaş
 var _ki := {}            # kemik adı → indeks
@@ -120,6 +121,7 @@ func kur(gd) -> bool:
 		return false
 	ipd = float(v.get("ipd", 0.03)) * float(v.get("genlik", 1.0))
 	kapak = v.get("kapak", [0.0, 0.0])
+	cene = float(v.get("cene", 0.30))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
@@ -378,7 +380,8 @@ func _uygula() -> void:
 			for h: String in hedefler:
 				var sag := h.ends_with("_R")
 				if v.has("rz"):
-					rot[h] = Quaternion(Vector3(0, 0, 1), float(v["rz"]) * a) * rot[h]
+					var rz := float(v["rz"]) * (cene / 0.30 if h == "Jaw" else 1.0)
+					rot[h] = Quaternion(Vector3(0, 0, 1), rz * a) * rot[h]
 				if v.has("t"):
 					var t: Vector3 = v["t"] * ipd * a
 					if not sag:

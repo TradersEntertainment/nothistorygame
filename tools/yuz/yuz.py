@@ -312,8 +312,13 @@ def kur(m, s, s3, c, tex):
     yol_raw = np.isin(kimlik, list(set(yol)))
     wj[:nV][yol_raw] = 0.0                       # üst dudak kenarı (yol) kıpırdamaz
     wj[nV:] = lens[nV:] * arka[nV:]              # alt dudak kenarı (kopyalar): mercek
-    whT = np.concatenate([wh, np.array([wh[i] for _, i in ek_JW])]) if ek_JW else wh
-    gecerli = whT >= 0.5
+    # Geçerlilik kaynaşık köşe grubunun EN KÜÇÜK Head ağırlığıyla (doku dikişinin kopyaları farklı ağırlıklı olabilir:
+    # biri yüz ağırlığı alıp öteki almazsa dikiş açılır)
+    wh_g = np.full(kimlik.max() + 1, 9.0)
+    np.minimum.at(wh_g, kimlik, wh)
+    wh_k = wh_g[kimlik]
+    whT = np.concatenate([wh_k, np.array([wh_k[i] for _, i in ek_JW])]) if ek_JW else wh_k
+    gecerli = whT >= 0.6      # 4 etki kırpması ve normalleşmeden sonra da Head + yüz ≥ 0,5 kalsın
     pay["Jaw"] = wj * gecerli
     # Dudak köşeleri: köşe çevresi (yanak dahil)
     for kn, Ap in (("Agiz_R", A[0]), ("Agiz_L", A[2])):
@@ -381,7 +386,24 @@ def kur(m, s, s3, c, tex):
         ust_y = np.mean([p[1] for p, _, _ in kenar]); alt_y = Gp[1] - gh * 1.1
         aci = np.arcsin(np.clip((ust_y - Gp[1]) / r_, -1, 1)) - np.arcsin(np.clip((alt_y - Gp[1]) / r_, -1, 1))
         kapak.append(dict(piv=piv, aci=float(aci)))
-    return dict(I=I, ek_P=ek_P, ek_N=ek_N, ek_UV=ek_UV, ek_JW=ek_JW, ek_tri=ek_tri, pay=pay, jaw_p=jaw_p, G=G, K=K, A=A, N=N,
+    # çene açısı: Jaw ağırlıklı köşelerin en çok inişi (ağırlıkla) boyun %2'si olsun (DÜZELTME 13: %1,5–3)
+    wjv = pay["Jaw"][:nV]
+    jaw_aci = 0.30
+    sec = wjv > 0.05
+    if sec.any():
+        d = P[:nV][sec] - jaw_p
+        boy = float(P[:, 1].max())
+        def ini(t):
+            return float((wjv[sec] * (d[:, 0] * np.sin(t) + d[:, 1] * (1 - np.cos(t)))).max())
+        lo, hi_ = 0.12, 0.5
+        for _ in range(40):
+            mid = 0.5 * (lo + hi_)
+            if ini(mid) < 0.02 * boy:
+                lo = mid
+            else:
+                hi_ = mid
+        jaw_aci = float(0.5 * (lo + hi_))
+    return dict(jaw_aci=jaw_aci, I=I, ek_P=ek_P, ek_N=ek_N, ek_UV=ek_UV, ek_JW=ek_JW, ek_tri=ek_tri, pay=pay, jaw_p=jaw_p, G=G, K=K, A=A, N=N,
                 ipd=ipd, zc=zc, agiz_yar=agiz_yar, burun_agiz=burun_agiz, kapak=kapak, yol=len(yol), koyu=koyu_d,
                 nV=nV), ""
 
@@ -595,7 +617,7 @@ def isle(ad, kuru=False, kare=True):
                  oto=bool(s["oto_guven"]), dis=bool(s["dis"]))
     if not ok:
         return sonuc
-    sonuc.update(ipd=round(float(Y["ipd"]), 5), agiz_yar=round(float(Y["agiz_yar"]), 5), burun_agiz=round(float(Y["burun_agiz"]), 5),
+    sonuc.update(jaw_aci=round(float(Y["jaw_aci"]), 4), ipd=round(float(Y["ipd"]), 5), agiz_yar=round(float(Y["agiz_yar"]), 5), burun_agiz=round(float(Y["burun_agiz"]), 5),
                  kapak=[None if k is None else round(k["aci"], 4) for k in Y["kapak"]], dudak_yol=Y["yol"],
                  koyu=round(Y["koyu"], 1))
     if not kuru:

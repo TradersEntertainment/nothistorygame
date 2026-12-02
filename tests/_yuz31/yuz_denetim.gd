@@ -89,6 +89,15 @@ func _model(ad: String) -> bool:
 	var yuz_k := {}
 	for k in Yuz.KEMIKLER:
 		yuz_k[sk.find_bone(k)] = true
+	var jw_i := sk.find_bone("Jaw")
+	var jaw_w := PackedFloat32Array()
+	jaw_w.resize(V.size())
+	for i in V.size():
+		var t := 0.0
+		for j in bpv:
+			if bind_bone[BO[i * bpv + j]] == jw_i:
+				t += WE[i * bpv + j]
+		jaw_w[i] = t
 	# dinlenme konumları
 	var dinlen := _deri(sk, skin, bind_bone, V, BO, WE, bpv)
 	var boy := 0.0
@@ -124,7 +133,11 @@ func _model(ad: String) -> bool:
 			if es.has(key):
 				var o: int = es[key]
 				if UV[o].distance_to(UV[i]) > 1e-4 and p[o].distance_to(p[i]) > 1e-4:
-					dikis += 1
+					# Kasıtlı dudak yarığı: üst dudak (Jaw'sız) ile alt dudak kopyası (Jaw'lı) ayrılır; doku dikişi değil
+					var ja: float = jaw_w[o]
+					var jb: float = jaw_w[i]
+					if not (absf(ja - jb) > 1e-3 and minf(ja, jb) < 0.02):
+						dikis += 1
 			else:
 				es[key] = i
 	# kapanış: tam açık ağız, hedef 0, 0,15 sn

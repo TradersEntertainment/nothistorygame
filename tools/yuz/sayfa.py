@@ -44,7 +44,7 @@ def kemik_matris(ad, olc, poz, agirlik=1.0):
             sag = h.endswith("_R")
             R = np.eye(3); t = np.zeros(3)
             if "rz" in v:
-                R = rotz(v["rz"] * agirlik)
+                R = rotz(v["rz"] * agirlik * (olc.get("jaw_aci", 0.30) / 0.30 if h == "Jaw" else 1.0))
             if "t" in v:
                 t = np.array(v["t"], float) * ipd * agirlik
                 if not sag:

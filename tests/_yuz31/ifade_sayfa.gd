@@ -109,8 +109,9 @@ func _model(ad: String) -> Image:
 	var kas := (gx * sk.get_bone_global_rest(sk.find_bone("Kas_R")).origin + gx * sk.get_bone_global_rest(sk.find_bone("Kas_L")).origin) * 0.5
 	var agz := (gx * sk.get_bone_global_rest(sk.find_bone("Agiz_R")).origin + gx * sk.get_bone_global_rest(sk.find_bone("Agiz_L")).origin) * 0.5
 	var mer := (kas + agz) * 0.5 + Vector3(0, -0.005, 0)
-	var yuz_boy := (kas.y - agz.y) * 2.6
-	kam.size = yuz_boy * 2.0
+	# yüz (kaş–çene ≈ 2,3 ipd) karenin yarısı
+	var olc := sk.global_transform.basis.get_scale().y
+	kam.size = float(Yuz.Veri.M[ad]["ipd"]) * olc * 4.6
 	var sayfa := Image.create(KARE * SIRA.size(), KARE * 2, false, Image.FORMAT_RGB8)
 	for sat in 2:
 		var aci := 0.0 if sat == 0 else deg_to_rad(35.0)
