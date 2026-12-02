@@ -120,7 +120,7 @@ Sütunlar: nirengi (elle = gözle doğrulanıp gerekirse elle düzeltildi; oto =
 | karaca_bey | evet | elle | var | +24 | 0.43 | kızgın kaş |
 | kasim | evet | oto | var | +20 | 0.46 |  |
 | kleopatra | evet | oto | var | +24 | 0.34 |  |
-| kolomb | evet | oto | var | +20 | 0.42 |  |
+| kolomb | evet | oto | yok | +20 | 0.42 |  |
 | kukuletali | evet | elle | yok | +26 | 0.41 |  |
 | kurye | evet | oto | var | +22 | 0.48 |  |
 | latin_halk_1 | evet | oto | var | +26 | 0.38 |  |
@@ -188,6 +188,7 @@ Sütunlar: nirengi (elle = gözle doğrulanıp gerekirse elle düzeltildi; oto =
 | vlad_cocuk | evet | elle | var | +22 | 0.50 |  |
 | yakovos | evet | elle | var | +20 | 0.37 |  |
 | zaganos | evet | elle | var | +24 | 0.36 | kızgın kaş |
+
 ## Testler
 - **Parse**: PARSECHECK PASS (393 betik).
 - **Yeni test** `tests/_yuz31/yuz_denetim.tscn` (pakette, `run_tests.sh` parça 2): her kadro modeli için
@@ -204,6 +205,21 @@ Sütunlar: nirengi (elle = gözle doğrulanıp gerekirse elle düzeltildi; oto =
   yeniden koşuda PASS. Yığın izinde betik satırı yok (motor). "GDERI yok" satırları tabandakiyle aynı türden (Hitler
   bilerek, Coco "iste", `hat=` boş figüran).
 - **GDERI=0 ×1** (eski bebek): 1, 3, 9, 13, 26 — **hepsi PASS**.
+
+## Başarım
+Ölçüm `YUZ_OLC=1` (beş saniyede bir `YUZPERF`), başsız autotest, önce = `GDERI_YUZ0=1` (yüz yok, yalnız sayaç):
+
+| Bölüm | Yüz güncellemesi (µs/kare) önce → sonra | Güncellenen yüz/kare | İşlem süresi (ms/kare) önce → sonra |
+|---|---|---|---|
+| 13 | 0 → 9 | 0 | 19,6 → 23,6 (tek örnek, gürültü) |
+| 26 | 13 → 374 | 5,6 | 183 → 177 (gürültü içinde) |
+
+- Yüz başına ≈ 65 µs (yalnız ≤ 15 m + ekranda); uzaktaki kişiye (> 22 m seyreltme kademesi) hiç çağrı yok;
+  ağırlık değişmediyse kemiğe yazılmaz (iskelet kirlenmez).
+- Çizim çağrısı ve malzeme sayısı değişmez (kemik yöntemi; blend shape yok → gl_compatibility'de ek geçiş yok).
+  Üçgen: model başına +20..+36 dejenere üçgen (dinlenmede alanı 0; ağız içi perdesi ve kapak).
+- Başsız koşu yazılım çizimli olduğundan işlem süresi farkı ölçüm gürültüsünün altında; asıl maliyet yüz
+  güncellemesinin kendisi (26'da kare başına 0,37 ms).
 
 ## Hâlâ kötü olanlar / bilinen sınırlar
 - **Boyalı ifade (30 model)**: dokudaki sırıtma/çatık kaş kemikle silinemez; `model_iste.md`'deki nötr yüzlü

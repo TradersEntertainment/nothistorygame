@@ -400,9 +400,11 @@ def kur(m, s, s3, c, tex):
             continue
         kenar = [(p, uvt, uvt) for p, _, _ in kenar]
         t_i = []; b_i = []
-        for p, uvu, uvk in kenar:
+        for ki, (p, uvu, uvk) in enumerate(kenar):
+            # alt kenar: ortada tam, uçlarda yarım iner (badem biçimli kapanış; dikdörtgen bant değil)
+            f = -1 + 2 * ki / KAPAK_SEG
             t_i.append(nV + len(ek_P)); ek_P.append(p.copy()); ek_N.append(np.array([1.0, 0, 0])); ek_UV.append(uvu); ek_JW.append(("bas", None))
-            b_i.append(nV + len(ek_P)); ek_P.append(p.copy()); ek_N.append(np.array([1.0, 0, 0])); ek_UV.append(uvk); ek_JW.append(("kap", kn))
+            b_i.append(nV + len(ek_P)); ek_P.append(p.copy()); ek_N.append(np.array([1.0, 0, 0])); ek_UV.append(uvk); ek_JW.append(("kap", (kn, 1.0 - 0.5 * f * f)))
         for k in range(KAPAK_SEG):
             ek_tri.append([t_i[k], b_i[k], t_i[k + 1]]); ek_tri.append([t_i[k + 1], b_i[k], b_i[k + 1]])
         # kapak kemiği: göz ortasının gerisinde; üst kenar alt kenara inene dek döner
@@ -477,7 +479,7 @@ def yaz_glb(m, Y, cikti):
         elif tur == "jaw":
             J[i] = [kemik_i["Jaw"], hi, 0, 0]; W[i] = [x, 1 - x, 0, 0]
         elif tur == "kap":
-            J[i] = [kemik_i[x], 0, 0, 0]; W[i] = [1, 0, 0, 0]
+            J[i] = [kemik_i[x[0]], hi, 0, 0]; W[i] = [x[1], 1 - x[1], 0, 0]
     # paylar: Head ağırlığından aktarılır (ek perde/kapak köşeleri hariç: onlar elle)
     perde_bas = nV + sum(1 for t, _ in Y["ek_JW"] if t == "dup")
     pay = Y["pay"]

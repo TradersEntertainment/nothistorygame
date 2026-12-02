@@ -83,7 +83,7 @@ const M := {
 	"karaca_bey": {"ipd": 0.03432, "kapak": [0.3934, 0.3934], "boyali": "kızgın kaş", "genlik": 1.00, "cene": 0.4322, "dogrulandi": true},
 	"kasim": {"ipd": 0.03062, "kapak": [0.3892, 0.3892], "boyali": "", "genlik": 0.70, "cene": 0.4595, "dogrulandi": false},
 	"kleopatra": {"ipd": 0.03317, "kapak": [0.3912, 0.3912], "boyali": "", "genlik": 0.70, "cene": 0.3417, "dogrulandi": false},
-	"kolomb": {"ipd": 0.02524, "kapak": [0.3849, 0.3849], "boyali": "", "genlik": 0.70, "cene": 0.4233, "dogrulandi": false},
+	"kolomb": {"ipd": 0.02524, "kapak": [0.0, 0.0], "boyali": "", "genlik": 0.70, "cene": 0.4233, "dogrulandi": false},
 	"kukuletali": {"ipd": 0.02820, "kapak": [0.0, 0.0], "boyali": "", "genlik": 1.00, "cene": 0.4121, "dogrulandi": true},
 	"kurye": {"ipd": 0.03587, "kapak": [0.3875, 0.3875], "boyali": "", "genlik": 0.70, "cene": 0.4845, "dogrulandi": false},
 	"latin_halk_1": {"ipd": 0.03176, "kapak": [0.3866, 0.3866], "boyali": "", "genlik": 0.70, "cene": 0.3750, "dogrulandi": false},
