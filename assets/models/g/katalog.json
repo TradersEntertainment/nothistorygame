@@ -1905,6 +1905,870 @@
   "istem": "Tower of Eugenius, Constantinople, massive round Byzantine sea-wall tower with a huge iron chain attached for closing the Golden Horn, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
  },
+ "ev1_dar_moloz": {
+  "dosya": "res://assets/models/g/ev2/ev1_dar_moloz.glb",
+  "kategori": "ev2",
+  "ucgen": 3233,
+  "kutu_min": [
+   -0.3974609375,
+   -0.4990234375,
+   -0.3271484375
+  ],
+  "kutu_max": [
+   0.3974609375,
+   0.4990234375,
+   0.3271484375
+  ],
+  "bayt": 386712,
+  "istem": "Single-storey narrow house, facade 4 m wide and 8 m deep, rough rubble-stone walls, one small window with a plank shutter, low tiled gable roof, arched wooden door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.3,
+   "uzun": 8,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_genis_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev1_genis_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 3735,
+  "kutu_min": [
+   -0.3857421875,
+   -0.3740234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.3740234375,
+   0.4990234375
+  ],
+  "bayt": 367788,
+  "istem": "Single-storey wide house, facade 8 m wide and 10 m deep, banded limestone and faded brick walls, stone chimney, three arched shuttered windows, low tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 10,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_kerpic_dam": {
+  "dosya": "res://assets/models/g/ev2/ev1_kerpic_dam.glb",
+  "kategori": "ev2",
+  "ucgen": 2682,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3876953125,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3876953125,
+   0.4267578125
+  ],
+  "bayt": 312776,
+  "istem": "Single-storey poor house, footprint 5 m wide and 6 m deep, plastered mud-brick walls with cracks, FLAT earthen roof with a low parapet, one small window, plank door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.6,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "dam"
+ },
+ "ev1_orta_badana": {
+  "dosya": "res://assets/models/g/ev2/ev1_orta_badana.glb",
+  "kategori": "ev2",
+  "ucgen": 2948,
+  "kutu_min": [
+   -0.4169921875,
+   -0.3173828125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4169921875,
+   0.3173828125,
+   0.4990234375
+  ],
+  "bayt": 350264,
+  "istem": "Single-storey house, facade 6 m wide and 9 m deep, dirty lime-washed walls, a small wooden porch roof (2.2 m high) on two posts over the door, two shuttered windows, low tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.3,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "sira"
+ },
+ "ev1_orta_dam": {
+  "dosya": "res://assets/models/g/ev2/ev1_orta_dam.glb",
+  "kategori": "ev2",
+  "ucgen": 3276,
+  "kutu_min": [
+   -0.3876953125,
+   -0.3505859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3876953125,
+   0.3505859375,
+   0.4990234375
+  ],
+  "bayt": 286712,
+  "istem": "Single-storey house, footprint 7 m wide and 7 m deep, lime-washed stone walls, FLAT roof with a 1 m stone parapet, wooden ladder against the side wall, two small shuttered windows.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.0,
+   "uzun": 7,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "dam"
+ },
+ "ev2_dar_badana": {
+  "dosya": "res://assets/models/g/ev2/ev2_dar_badana.glb",
+  "kategori": "ev2",
+  "ucgen": 4331,
+  "kutu_min": [
+   -0.4423828125,
+   -0.4990234375,
+   -0.2958984375
+  ],
+  "kutu_max": [
+   0.4423828125,
+   0.4990234375,
+   0.2958984375
+  ],
+  "bayt": 396868,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Narrow two-storey row house, facade 4.5 m wide and 9 m deep, walls of dirty lime-washed rubble, small arched shuttered windows, a little wall lamp beside the arched wooden door, tiled gable roof with a short chimney.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 4.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_dar_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev2_dar_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 4558,
+  "kutu_min": [
+   -0.3798828125,
+   -0.4990234375,
+   -0.2724609375
+  ],
+  "kutu_max": [
+   0.3798828125,
+   0.4990234375,
+   0.2724609375
+  ],
+  "bayt": 462716,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Narrow two-storey row house, facade only 4 m wide and 8 m deep: ground floor of alternating limestone courses and thin faded brick bands, timber-framed upper floor with plaster infill, brick dentil cornice, tiled gable roof, two small arched windows with wooden shutters.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 8,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_genis_balkon": {
+  "dosya": "res://assets/models/g/ev2/ev2_genis_balkon.glb",
+  "kategori": "ev2",
+  "ucgen": 5019,
+  "kutu_min": [
+   -0.3896484375,
+   -0.4345703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3896484375,
+   0.4267578125,
+   0.4990234375
+  ],
+  "bayt": 418484,
+  "istem": "Wide two-storey house, facade 7 m wide and 10 m deep, pale plaster walls, a long wooden balcony on beams across the upper floor with a simple wooden railing, tiled gable roof, arched wooden door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 10,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_genis_tastugla": {
+  "dosya": "res://assets/models/g/ev2/ev2_genis_tastugla.glb",
+  "kategori": "ev2",
+  "ucgen": 4732,
+  "kutu_min": [
+   -0.4033203125,
+   -0.4599609375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4033203125,
+   0.4599609375,
+   0.4990234375
+  ],
+  "bayt": 448812,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Wide two-storey house, facade 8 m wide and 11 m deep, banded limestone and faded brick walls, arched ground-floor doorway with a wooden double door, four arched shuttered windows upstairs, brick dentil cornice, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 11,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kisa": {
+  "dosya": "res://assets/models/g/ev2/ev2_kisa.glb",
+  "kategori": "ev2",
+  "ucgen": 3076,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4951171875,
+   -0.3896484375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4951171875,
+   0.3896484375
+  ],
+  "bayt": 365240,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Compact two-storey house, footprint 5 m wide and 6 m deep, stone ground floor, plastered timber upper floor, one shuttered window per floor, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kisa_ahsap": {
+  "dosya": "res://assets/models/g/ev2/ev2_kisa_ahsap.glb",
+  "kategori": "ev2",
+  "ucgen": 3236,
+  "kutu_min": [
+   -0.4365234375,
+   -0.4990234375,
+   -0.3955078125
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.3955078125
+  ],
+  "bayt": 385264,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Compact two-storey house, footprint 6 m wide and 7 m deep, dark weathered timber upper floor with vertical planks, stone ground floor, tiled lean-to style gable roof, small wooden shutters.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 7,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_kose": {
+  "dosya": "res://assets/models/g/ev2/ev2_kose.glb",
+  "kategori": "ev2",
+  "ucgen": 4681,
+  "kutu_min": [
+   -0.4248046875,
+   -0.4990234375,
+   -0.4521484375
+  ],
+  "kutu_max": [
+   0.4365234375,
+   0.4990234375,
+   0.4521484375
+  ],
+  "bayt": 441660,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey corner house, footprint 7 m wide and 8 m deep, with overhangs on two sides, banded limestone and brick ground floor, plastered upper floor, tiled hip roof, a small niche with a lamp at the corner.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.4,
+   "uzun": 8,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "kose"
+ },
+ "ev2_orta_ahsap": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_ahsap.glb",
+  "kategori": "ev2",
+  "ucgen": 3587,
+  "kutu_min": [
+   -0.4404296875,
+   -0.4990234375,
+   -0.4599609375
+  ],
+  "kutu_max": [
+   0.4404296875,
+   0.4990234375,
+   0.4599609375
+  ],
+  "bayt": 415060,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 10 m deep, stone ground floor and a dark timber-framed upper floor with lath-and-plaster infill and a row of small shuttered windows, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 10,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_orta_moloz": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_moloz.glb",
+  "kategori": "ev2",
+  "ucgen": 3966,
+  "kutu_min": [
+   -0.4560546875,
+   -0.4990234375,
+   -0.4326171875
+  ],
+  "kutu_max": [
+   0.4560546875,
+   0.4990234375,
+   0.4326171875
+  ],
+  "bayt": 413252,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 9 m deep, unplastered rough rubble-stone walls with a few brick patches, small deep windows with plank shutters, tiled gable roof, a wooden bench beside the door.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_orta_siva": {
+  "dosya": "res://assets/models/g/ev2/ev2_orta_siva.glb",
+  "kategori": "ev2",
+  "ucgen": 4395,
+  "kutu_min": [
+   -0.4912109375,
+   -0.4990234375,
+   -0.4345703125
+  ],
+  "kutu_max": [
+   0.4912109375,
+   0.4990234375,
+   0.4345703125
+  ],
+  "bayt": 322352,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house, facade 6 m wide and 9 m deep, pale dusty plaster partly fallen off showing stone underneath, three arched windows upstairs with wooden shutters, tiled gable roof, reused marble block (spolia) as the door lintel.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "sira"
+ },
+ "ev2_teras": {
+  "dosya": "res://assets/models/g/ev2/ev2_teras.glb",
+  "kategori": "ev2",
+  "ucgen": 3795,
+  "kutu_min": [
+   -0.4521484375,
+   -0.4970703125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4521484375,
+   0.4970703125,
+   0.4990234375
+  ],
+  "bayt": 411580,
+  "istem": "Two-storey house with a FLAT roof terrace instead of a pitched roof, facade 6 m wide and 9 m deep, lime-washed stone walls, a 1 m high stone parapet around the roof terrace, an external stone staircase along the side wall up to the upper floor, small shuttered windows.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6.7,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dam"
+ },
+ "ev2k_ambar_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_ambar_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 2926,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3251953125,
+   -0.4208984375
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3251953125,
+   0.4208984375
+  ],
+  "bayt": 334832,
+  "istem": "Single-storey storehouse, footprint 8 m wide and 10 m deep, thick stone walls with tiny high windows, big double wooden door with iron straps, a wooden loading platform, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.8,
+   "uzun": 10,
+   "kisa": 8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_demirci_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_demirci_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 3676,
+  "kutu_min": [
+   -0.4990234375,
+   -0.3974609375,
+   -0.3935546875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.3974609375,
+   0.3935546875
+  ],
+  "bayt": 406564,
+  "istem": "Single-storey blacksmith workshop, footprint 6 m wide and 8 m deep, rubble stone walls, a wide open front under a timber lintel, stone forge chimney, anvil on a stump outside, tiled lean-to roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_dukkan_ev_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_dukkan_ev_1.glb",
+  "kategori": "ev2",
+  "ucgen": 5039,
+  "kutu_min": [
+   -0.3974609375,
+   -0.4990234375,
+   -0.4248046875
+  ],
+  "kutu_max": [
+   0.3974609375,
+   0.4990234375,
+   0.4248046875
+  ],
+  "bayt": 449484,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house with a shop on the ground floor, facade 6 m wide and 9 m deep: wide open shop front whose lower wooden shutter folds down as a counter, a faded cloth awning above it, empty counter, plastered timber upper floor with shuttered windows, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dukkan"
+ },
+ "ev2k_dukkan_ev_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_dukkan_ev_2.glb",
+  "kategori": "ev2",
+  "ucgen": 4869,
+  "kutu_min": [
+   -0.4052734375,
+   -0.4990234375,
+   -0.4169921875
+  ],
+  "kutu_max": [
+   0.4052734375,
+   0.4990234375,
+   0.4169921875
+  ],
+  "bayt": 470276,
+  "istem": "The upper floor projects 0.7 m over the street on wooden brackets (overhang). Two-storey house with a workshop on the ground floor, facade 5 m wide and 10 m deep: big arched stone opening with folding wooden doors open, a wooden sign board WITHOUT any text, dark timber upper floor, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.2,
+   "uzun": 10,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "dukkan"
+ },
+ "ev2k_firin": {
+  "dosya": "res://assets/models/g/ev2/ev2k_firin.glb",
+  "kategori": "ev2",
+  "ucgen": 3746,
+  "kutu_min": [
+   -0.4384765625,
+   -0.4111328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4384765625,
+   0.4111328125,
+   0.4990234375
+  ],
+  "bayt": 404396,
+  "istem": "Single-storey bakery, footprint 6 m wide and 8 m deep, stone walls blackened near the top, a domed brick bread oven attached to the side wall, tall brick chimney, open front window with a wooden counter, tiled gable roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "zanaat"
+ },
+ "ev2k_han": {
+  "dosya": "res://assets/models/g/ev2/ev2k_han.glb",
+  "kategori": "ev2",
+  "ucgen": 5703,
+  "kutu_min": [
+   -0.4091796875,
+   -0.4130859375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4091796875,
+   0.4130859375,
+   0.4990234375
+  ],
+  "bayt": 467412,
+  "istem": "Two-storey caravanserai inn, footprint 10 m wide and 12 m deep, banded stone and brick walls, big arched entrance gate with heavy wooden doors, a row of small arched windows upstairs, chimneys, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.8,
+   "uzun": 12,
+   "kisa": 10
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "han"
+ },
+ "ev2k_harap_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_harap_1.glb",
+  "kategori": "ev2",
+  "ucgen": 4101,
+  "kutu_min": [
+   -0.4677734375,
+   -0.4990234375,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4677734375,
+   0.4990234375,
+   0.4501953125
+  ],
+  "bayt": 404924,
+  "istem": "Abandoned two-storey house, facade 6 m wide and 9 m deep, plaster fallen off, broken shutters hanging, half of the tiled roof collapsed showing bare rafters, weeds on the walls.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.0,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "harap"
+ },
+ "ev2k_harap_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_harap_2.glb",
+  "kategori": "ev2",
+  "ucgen": 3574,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4931640625,
+   -0.3544921875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4931640625,
+   0.3544921875
+  ],
+  "bayt": 412852,
+  "istem": "Ruined single-storey house, footprint 6 m wide and 8 m deep, roofless broken stone walls of uneven height, an empty doorway and window holes, a few fallen roof beams inside, no floor.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.5,
+   "uzun": 8,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "harap"
+ },
+ "ev2k_konak": {
+  "dosya": "res://assets/models/g/ev2/ev2k_konak.glb",
+  "kategori": "ev2",
+  "ucgen": 5815,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2431640625,
+   -0.4501953125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2431640625,
+   0.4501953125
+  ],
+  "bayt": 488036,
+  "istem": "Wealthy Byzantine mansion with a courtyard, footprint 12 m by 12 m: two-storey L-shaped house of banded limestone and brick with an overhanging timber upper floor, the rest enclosed by a 2.5 m stone courtyard wall with an arched gate, a small tree and a well inside, tiled gable roofs.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 7.5,
+   "uzun": 12,
+   "kisa": 12
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "konak"
+ },
+ "ev2k_kule_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kule_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 4562,
+  "kutu_min": [
+   -0.3701171875,
+   -0.4990234375,
+   -0.3251953125
+  ],
+  "kutu_max": [
+   0.3701171875,
+   0.4990234375,
+   0.3251953125
+  ],
+  "bayt": 541940,
+  "istem": "Three-storey Byzantine tower house, facade 5 m wide and 10 m deep, tall banded limestone and brick walls, an external stone staircase along the side wall up to the first-floor door, small arched windows, low tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 10,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "kule"
+ },
+ "ev2k_kulube_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_1.glb",
+  "kategori": "ev2",
+  "ucgen": 2460,
+  "kutu_min": [
+   -0.4130859375,
+   -0.4990234375,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.4130859375,
+   0.4990234375,
+   0.4931640625
+  ],
+  "bayt": 348248,
+  "istem": "Poor hut, footprint 4 m wide and 5 m deep, a single low room with eaves only 2.2 m high, rough rubble walls patched with timber, patched clay-tile roof, low plank door.",
+  "durum": "kiremitler iri görünür; uzakta ya da kalabalık arkasında kullan",
+  "gercek": {
+   "boy": 3.4,
+   "uzun": 5,
+   "kisa": 4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_kulube_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_2.glb",
+  "kategori": "ev2",
+  "ucgen": 2556,
+  "kutu_min": [
+   -0.3857421875,
+   -0.4990234375,
+   -0.4267578125
+  ],
+  "kutu_max": [
+   0.3857421875,
+   0.4990234375,
+   0.4267578125
+  ],
+  "bayt": 383024,
+  "istem": "Poor hut, footprint 5 m wide and 6 m deep, wattle-and-daub walls on a low stone base, plank roof weighed down with stones, eaves 2.2 m high, low doorway with a hanging cloth.",
+  "durum": "kulübeden çok kuleye benzer (sivri çatı, yüksek); uzakta kullan",
+  "gercek": {
+   "boy": 3.4,
+   "uzun": 6,
+   "kisa": 5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_kulube_3": {
+  "dosya": "res://assets/models/g/ev2/ev2k_kulube_3.glb",
+  "kategori": "ev2",
+  "ucgen": 2599,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4130859375,
+   -0.3681640625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4130859375,
+   0.3681640625
+  ],
+  "bayt": 363736,
+  "istem": "Poor lean-to shack, footprint 6 m wide and 6 m deep, eaves 2.2 m high, rubble back wall and plank front, a small shed roof porch on two posts, firewood stacked by the wall.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.2,
+   "uzun": 6,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 1,
+  "tur": "kulube"
+ },
+ "ev2k_latin_evi_1": {
+  "dosya": "res://assets/models/g/ev2/ev2k_latin_evi_1.glb",
+  "kategori": "ev2",
+  "ucgen": 4793,
+  "kutu_min": [
+   -0.3193359375,
+   -0.4990234375,
+   -0.2880859375
+  ],
+  "kutu_max": [
+   0.3193359375,
+   0.4990234375,
+   0.2880859375
+  ],
+  "bayt": 487932,
+  "istem": "Three-storey Genoese merchant house in Galata in 1453, facade 6 m wide and 11 m deep, cut-stone walls, an arcaded ground floor with two pointed Gothic arches, pointed-arch windows on the upper floors, tiled hip roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 11,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "latin"
+ },
+ "ev2k_latin_evi_2": {
+  "dosya": "res://assets/models/g/ev2/ev2k_latin_evi_2.glb",
+  "kategori": "ev2",
+  "ucgen": 5200,
+  "kutu_min": [
+   -0.3994140625,
+   -0.4990234375,
+   -0.4228515625
+  ],
+  "kutu_max": [
+   0.3994140625,
+   0.4990234375,
+   0.4228515625
+  ],
+  "bayt": 488196,
+  "istem": "Three-storey Latin (Venetian) house, facade 7 m wide and 12 m deep, banded stone and brick walls, small square crenellations along the top of the facade, stone balcony on corbels on the second floor, tiled roof behind the crenellations.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9.8,
+   "uzun": 12,
+   "kisa": 7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 3,
+  "tur": "latin"
+ },
+ "ev2k_yanik_ev": {
+  "dosya": "res://assets/models/g/ev2/ev2k_yanik_ev.glb",
+  "kategori": "ev2",
+  "ucgen": 4181,
+  "kutu_min": [
+   -0.3759765625,
+   -0.4775390625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3759765625,
+   0.4775390625,
+   0.4990234375
+  ],
+  "bayt": 434100,
+  "istem": "Burned two-storey house after a fire, facade 6 m wide and 9 m deep, soot-blackened stone walls, charred timber upper floor partly collapsed, roof burned away leaving black rafters, empty window holes.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 6.5,
+   "uzun": 9,
+   "kisa": 6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0,
+  "kat": 2,
+  "tur": "harap"
+ },
  "ev3_004": {
   "dosya": "res://assets/models/g/ev3/ev3_004.glb",
   "kategori": "ev3",
@@ -2168,6 +3032,774 @@
   "oran": {
    "x_y": 0.986,
    "z_y": 0.991
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_038": {
+  "dosya": "res://assets/models/g/ev3/ev3_038.glb",
+  "kategori": "ev3",
+  "ucgen": 8716,
+  "bayt": 414016,
+  "sinif": "5.0|3.40|6.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    46,
+    "sira"
+   ],
+   [
+    47,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 46,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.005,
+    -3.55
+   ],
+   "boyut": [
+    5.9,
+    6.305,
+    7.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.963,
+   "z_y": 1.019
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_047": {
+  "dosya": "res://assets/models/g/ev3/ev3_047.glb",
+  "kategori": "ev3",
+  "ucgen": 8043,
+  "bayt": 595484,
+  "sinif": "5.0|3.40|8.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    12,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 12,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.6,
+    -0.005,
+    -4.1
+   ],
+   "boyut": [
+    5.2,
+    4.085,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.106,
+   "z_y": 1.019
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_048": {
+  "dosya": "res://assets/models/g/ev3/ev3_048.glb",
+  "kategori": "ev3",
+  "ucgen": 8489,
+  "bayt": 472312,
+  "sinif": "5.0|3.40|8.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    10,
+    "sira"
+   ],
+   [
+    11,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 10,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -4.55
+   ],
+   "boyut": [
+    5.9,
+    5.241243,
+    9.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.013,
+   "z_y": 1.116
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_058": {
+  "dosya": "res://assets/models/g/ev3/ev3_058.glb",
+  "kategori": "ev3",
+  "ucgen": 7202,
+  "bayt": 445688,
+  "sinif": "5.0|3.40|9.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    15,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 15,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    6.518682,
+    6.3,
+    10.9
+   ]
+  },
+  "oran": {
+   "x_y": 0.985,
+   "z_y": 1.067
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_059": {
+  "dosya": "res://assets/models/g/ev3/ev3_059.glb",
+  "kategori": "ev3",
+  "ucgen": 7855,
+  "bayt": 386252,
+  "sinif": "5.0|3.40|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    13,
+    "sira"
+   ],
+   [
+    14,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 13,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    5.241243,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.996,
+   "z_y": 1.052
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_063": {
+  "dosya": "res://assets/models/g/ev3/ev3_063.glb",
+  "kategori": "ev3",
+  "ucgen": 7493,
+  "bayt": 613008,
+  "sinif": "5.0|5.80|10.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    45,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 45,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    -0.005,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    8.705,
+    11.1
+   ]
+  },
+  "oran": {
+   "x_y": 0.99,
+   "z_y": 1.061
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_064": {
+  "dosya": "res://assets/models/g/ev3/ev3_064.glb",
+  "kategori": "ev3",
+  "ucgen": 7158,
+  "bayt": 454040,
+  "sinif": "5.0|5.80|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    43,
+    "sira"
+   ],
+   [
+    44,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 43,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    7.641244,
+    11.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.01,
+   "z_y": 1.088
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_067": {
+  "dosya": "res://assets/models/g/ev3/ev3_067.glb",
+  "kategori": "ev3",
+  "ucgen": 7912,
+  "bayt": 518940,
+  "sinif": "5.0|5.80|7.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    55,
+    "sira~dam"
+   ],
+   [
+    56,
+    "sira~dam"
+   ]
+  ],
+  "kaynak_v": 55,
+  "kaynak_tip": "sira~dam",
+  "aabb": {
+   "konum": [
+    -2.6,
+    0.0,
+    -3.6
+   ],
+   "boyut": [
+    5.2,
+    5.98,
+    8.45
+   ]
+  },
+  "oran": {
+   "x_y": 1.041,
+   "z_y": 1.042
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_068": {
+  "dosya": "res://assets/models/g/ev3/ev3_068.glb",
+  "kategori": "ev3",
+  "ucgen": 9542,
+  "bayt": 513752,
+  "sinif": "5.0|5.80|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    55,
+    "sira"
+   ],
+   [
+    56,
+    "sira"
+   ],
+   [
+    57,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 55,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    8.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.028,
+   "z_y": 1.087
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_071": {
+  "dosya": "res://assets/models/g/ev3/ev3_071.glb",
+  "kategori": "ev3",
+  "ucgen": 8020,
+  "bayt": 612692,
+  "sinif": "5.0|5.80|9.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    30,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 30,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    10.10511
+   ]
+  },
+  "oran": {
+   "x_y": 0.964,
+   "z_y": 1.043
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_072": {
+  "dosya": "res://assets/models/g/ev3/ev3_072.glb",
+  "kategori": "ev3",
+  "ucgen": 7680,
+  "bayt": 515396,
+  "sinif": "5.0|5.80|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    28,
+    "sira"
+   ],
+   [
+    29,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 28,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    5.9,
+    8.7,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.987,
+   "z_y": 1.071
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_074": {
+  "dosya": "res://assets/models/g/ev3/ev3_074.glb",
+  "kategori": "ev3",
+  "ucgen": 8205,
+  "bayt": 546748,
+  "sinif": "5.0|8.50|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    61,
+    "sira"
+   ],
+   [
+    62,
+    "sira"
+   ],
+   [
+    63,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 61,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -2.95,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    5.9,
+    11.4,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.013,
+   "z_y": 1.043
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_084": {
+  "dosya": "res://assets/models/g/ev3/ev3_084.glb",
+  "kategori": "ev3",
+  "ucgen": 9236,
+  "bayt": 569296,
+  "sinif": "6.0|3.40|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    49,
+    "sira"
+   ],
+   [
+    50,
+    "sira"
+   ],
+   [
+    51,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 49,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    6.3,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.974,
+   "z_y": 1.009
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_093": {
+  "dosya": "res://assets/models/g/ev3/ev3_093.glb",
+  "kategori": "ev3",
+  "ucgen": 7924,
+  "bayt": 432728,
+  "sinif": "6.0|3.40|9.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    18,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 18,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.1,
+    0.0,
+    -4.6
+   ],
+   "boyut": [
+    6.2,
+    4.08,
+    9.9
+   ]
+  },
+  "oran": {
+   "x_y": 1.008,
+   "z_y": 0.954
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_094": {
+  "dosya": "res://assets/models/g/ev3/ev3_094.glb",
+  "kategori": "ev3",
+  "ucgen": 8565,
+  "bayt": 421140,
+  "sinif": "6.0|3.40|9.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    16,
+    "sira"
+   ],
+   [
+    17,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 16,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.05
+   ],
+   "boyut": [
+    6.9,
+    6.3,
+    10.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.989,
+   "z_y": 1.057
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_100": {
+  "dosya": "res://assets/models/g/ev3/ev3_100.glb",
+  "kategori": "ev3",
+  "ucgen": 7365,
+  "bayt": 486988,
+  "sinif": "6.0|5.80|10.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    34,
+    "sira"
+   ],
+   [
+    35,
+    "sira"
+   ],
+   [
+    36,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 34,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -5.55
+   ],
+   "boyut": [
+    6.9,
+    7.641244,
+    11.8
+   ]
+  },
+  "oran": {
+   "x_y": 1.028,
+   "z_y": 1.139
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_102": {
+  "dosya": "res://assets/models/g/ev3/ev3_102.glb",
+  "kategori": "ev3",
+  "ucgen": 7412,
+  "bayt": 464404,
+  "sinif": "6.0|5.80|6.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    1,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 1,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -3.55
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    7.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.932,
+   "z_y": 0.994
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_106": {
+  "dosya": "res://assets/models/g/ev3/ev3_106.glb",
+  "kategori": "ev3",
+  "ucgen": 7614,
+  "bayt": 453380,
+  "sinif": "6.0|5.80|7.0|sira|0.00|kiremit|false",
+  "uyeler": [
+   [
+    60,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 60,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    -0.005,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    8.705,
+    8.105106
+   ]
+  },
+  "oran": {
+   "x_y": 0.958,
+   "z_y": 0.931
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_107": {
+  "dosya": "res://assets/models/g/ev3/ev3_107.glb",
+  "kategori": "ev3",
+  "ucgen": 8295,
+  "bayt": 455508,
+  "sinif": "6.0|5.80|7.0|sira|0.70|duz|false",
+  "uyeler": [
+   [
+    58,
+    "sira~dam"
+   ],
+   [
+    59,
+    "sira~dam"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "sira~dam",
+  "aabb": {
+   "konum": [
+    -3.1,
+    0.0,
+    -3.6
+   ],
+   "boyut": [
+    6.2,
+    5.98,
+    8.181287
+   ]
+  },
+  "oran": {
+   "x_y": 1.08,
+   "z_y": 1.074
+  },
+  "yaw": -90.0,
+  "oturtulmus": true,
+  "durum": "onayli",
+  "not": "oyun ev yereli: taban ortası, cephe +z; evin xf'iyle ölçek 1, dönüş 0 konur"
+ },
+ "ev3_108": {
+  "dosya": "res://assets/models/g/ev3/ev3_108.glb",
+  "kategori": "ev3",
+  "ucgen": 7224,
+  "bayt": 482148,
+  "sinif": "6.0|5.80|7.0|sira|0.70|kiremit|false",
+  "uyeler": [
+   [
+    58,
+    "sira"
+   ],
+   [
+    59,
+    "sira"
+   ]
+  ],
+  "kaynak_v": 58,
+  "kaynak_tip": "sira",
+  "aabb": {
+   "konum": [
+    -3.45,
+    0.0,
+    -4.05
+   ],
+   "boyut": [
+    6.9,
+    8.7,
+    8.8
+   ]
+  },
+  "oran": {
+   "x_y": 0.963,
+   "z_y": 1.028
   },
   "yaw": -90.0,
   "oturtulmus": true,
