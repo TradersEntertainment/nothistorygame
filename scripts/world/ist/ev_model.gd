@@ -142,6 +142,20 @@ static func adaylar(v: int, tip: String) -> Array:
 	return out
 
 
+## Kendi prosedürel evleri aynı karede kalan bağlama bölgeleri (IstBaglama.aktif_bolge → kurucu)
+const PROSEDUREL_BOLGE := {"byz_walls": "ByzCity._house", "fallen31o": "fallen_city._house"}
+
+const DOKU_EVLERI := ["7.0|3.4|6.0|teras", "7.0|3.4|6.0|kulube", "4.0|2.2|4.0|kulube"]
+
+## Ölçüsü (sınıf anahtarının ilk dört alanı) tutan ev3 modeli var mı
+static func _olcu_var(olcu: String) -> bool:
+	_katalog()
+	for s2: String in _sinif_ad:
+		if s2.begins_with(olcu + "|"):
+			return true
+	return false
+
+
 ## Bir anahtar ("ev|v|tip") bu kuruluşta modelle mi çiziliyor
 static func model_mi(key: String) -> bool:
 	if not etkin or not key.begins_with("ev|"):
@@ -175,6 +189,17 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 			eksik[key] = sayi[key]
 		else:
 			var_n += int(sayi[key])
+	# mahalle dokusunun YENI dışı evleri (mahalle_doku.gd _oge_kur: çiftlik 7×6×3,4 teras/kulübe, bağ kulübesi
+	# 4×4×2,2): aynı karede iki üslup olmasın diye onların da ölçüsünde (cephe|saçak|derin|tip) model gerekir
+	for dk: String in DOKU_EVLERI:
+		if not vekil and not _olcu_var(dk):
+			eksik["doku|" + dk] = 0
+	# Hedef 6 / DÜZELTME 11: bölümün kendi prosedürel evleri aynı karede kalan bölgelerde (hub meydanı, 31o sokağı)
+	# v2 evleri de modelsiz (ya hep ya hiç); eski dünya kurucuları için ev2 ±%12 tutmadı (docs/_kanit_ev29/olcum.md)
+	var bolge := IstBaglama.aktif_bolge
+	if PROSEDUREL_BOLGE.has(bolge) and bayrak() != "1":
+		print("EV29 v2 bolge=%s prosedurel kalir (%s modelsiz; ya hep ya hic)" % [bolge, PROSEDUREL_BOLGE[bolge]])
+		eksik["bolge|" + bolge] = 0
 	etkin = eksik.is_empty() or bayrak() == "1"
 	if model_sayisi() == 0 and not vekil:
 		etkin = false
@@ -189,6 +214,11 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 	ks.sort()
 	for key: String in ks:
 		var p := key.split("|")
+		if p[0] == "bolge":
+			continue
+		if p[0] == "doku":
+			print("EV29 model_iste yer=mahalle_doku olcu=%s (cephe|saçak|derin|tip; YENI dışı)" % key.substr(5))
+			continue
 		print("EV29 model_iste v=%s tip=%s sinif=%s sayi=%d" % [p[1], p[2], sinif(int(p[1]), p[2]), int(eksik[key])])
 	_secim.clear()
 	if etkin:

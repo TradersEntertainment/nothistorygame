@@ -128,14 +128,27 @@ func _shot(name: String, at: Vector3, look: Vector3, fov := 62.0) -> void:
 	print("EV29KARE %s%s at=(%.0f,%.0f,%.0f) cizim=%d ucgen=%d vram_mb=%.0f bekleme=%d kur_ms_max=%.1f" % [onek, name, at.x, at.y, at.z, draws, tris, vram / 1048576.0, guard, s.stats["kur_ms_max"] if s else 0.0])
 
 
-## Renk kuralı (Hedef 5): aynı ev 170 m (model bandı) ve 240 m (prosedürel bant) uzaktan, dar açıyla (fov 8°); evin
-## ekrandaki kutusunun iç %50'sinin ortalama rengi. ΔRGB = kanal başına en büyük fark (0..1). Gece de aynı (--gece).
+## Renk kuralı (Hedef 5): aynı kameradan (evden 170 m, fov 8°) iki kare: (1) model bandı (2) aynı hücrede model gizli,
+## 200 m ötesinin prosedürel katmanı açık. Evin ekrandaki kutusunun iç %50'sinin ortalaması; ΔRGB = kanal başına en
+## büyük fark (0..1), eşik 0,06. Gece de aynı (--gece). Model katmanı yoksa (EVMODEL=0) ölçülmez.
 func _renk_olc(h: Dictionary, ev: Vector3, dis: Vector2, dm: Vector3) -> void:
 	var orta := ev + Vector3(0, dm.y * 0.6, 0)
+	var at := orta + Vector3(dis.x * 170.0, 42.0, dis.y * 170.0)
+	var kokler: Array = []
+	for n in get_tree().root.find_children("EvModel_*", "Node3D", true, false):
+		kokler.append(n)
+	if kokler.is_empty():
+		print("EV29RENK model katmani yok (etkin=%s)" % IstEvModel.etkin)
+		return
 	var sonuc: Array = []
-	for d: float in [170.0, 240.0]:
-		var at := orta + Vector3(dis.x * d, d * 0.25, dis.y * d)
-		await _shot("renk_%dm" % int(d), at, orta, 8.0)
+	for kip in 2:
+		for k: Node in kokler:
+			for c in k.get_children():
+				if c is MultiMeshInstance3D:
+					(c as GeometryInstance3D).visible = kip == 0
+				elif c is MeshInstance3D:
+					(c as GeometryInstance3D).visibility_range_begin = IstEvModel.MODEL_M if kip == 0 else 0.0
+		await _shot("renk_%s" % ["model", "prosedurel"][kip], at, orta, 8.0)
 		var img := get_viewport().get_texture().get_image()
 		var r := Rect2()
 		var ilk := true
@@ -155,10 +168,16 @@ func _renk_olc(h: Dictionary, ev: Vector3, dis: Vector2, dm: Vector3) -> void:
 				top += Vector3(c.r, c.g, c.b)
 				n += 1
 		sonuc.append(top / maxf(n, 1))
+	for k: Node in kokler:
+		for c in k.get_children():
+			if c is MultiMeshInstance3D:
+				(c as GeometryInstance3D).visible = true
+			elif c is MeshInstance3D:
+				(c as GeometryInstance3D).visibility_range_begin = IstEvModel.MODEL_M
 	var a: Vector3 = sonuc[0]
 	var b: Vector3 = sonuc[1]
 	var f := maxf(absf(a.x - b.x), maxf(absf(a.y - b.y), absf(a.z - b.z)))
-	print("EV29RENK gece=%s model170=(%.3f,%.3f,%.3f) uzak240=(%.3f,%.3f,%.3f) fark=%.3f esik=0.06 %s" % [gece, a.x, a.y, a.z, b.x, b.y, b.z, f, "TUTAR" if f <= 0.06 else "TUTMAZ"])
+	print("EV29RENK gece=%s model=(%.3f,%.3f,%.3f) prosedurel=(%.3f,%.3f,%.3f) fark=%.3f esik=0.06 %s" % [gece, a.x, a.y, a.z, b.x, b.y, b.z, f, "TUTAR" if f <= 0.06 else "TUTMAZ"])
 
 
 ## Sonda (Hedef 2): evin çarpışma üstleri (IstEvler.shapes) ile modelin görünen yüzeyi arasındaki fark

@@ -36,3 +36,15 @@ Varsayılan (d): çizim +78…+94 (bütçe +250), üçgen ×1,04…×1,64 (büt�
 - Sonda (`ev_kare --sonda`, `sonda_olc`): vekilde beklendiği gibi tutmuyor (cephe +1,17 m, saçak +2,81 m); ölçüt kodda hazır, ev3 gelince sınıf başına koşulacak.
 - Hedef 4: ardışık aynı model (vekil, sınıf başına tek model) 818/8420; sınıfta birden çok model gelirse `_sira_sec` önler. Ayna yapılmadı (rapor).
 - Yükleme: model katmanı kurulumu 1,0–3,0 sn (8420 örnek, 444 hücre); `_cell_up` en uzun dilim önce 13,7, vekil 10,9–15,4 ms (önce de 6 ms üstü: mevcut durum).
+
+## Faz B: TAMAM (kod bütün v2 şehrinde; varsayılan kapalı: ev3 yok)
+
+- Kapsam: `IstSehir` v2 ev hücrelerinin hepsi (`_layers2` → `IstEvModel.hazirla/katmanlar`; `_cell_up`, `_mergeable`, ısınma, uzak katman `_mesh_for` → `uzak_ag`). Çarpışma `_cell_col`/`IstEvler.shapes` değişmedi. Çatı rotası parçaları (c_*) kapsam dışı (DÜZELTME 8).
+- Mahalle dokusu: `mahalle_doku.gd` çiftlik (7×6×3,4 teras/kulübe) ve bağ kulübesi (4×4×2,2) YENI dışı; ya hep ya hiç kuralına katıldı (`DOKU_EVLERI`: ölçüsünde ev3 modeli yoksa v2 bayrağı kapalı + `EV29 model_iste yer=mahalle_doku`).
+- Bağlama bölgeleri: hub (`byz_walls`: ByzCity evleri) ve 31o (`fallen31o`: fallen_city evleri) prosedürel kaldığı için o bölümlerde v2 evleri de modelsiz (`PROSEDUREL_BOLGE`; DÜZELTME 11).
+- Gece ışıkları: `sehir.gd` pencere levhaları + `hayat_veri.gd` pencere/kandil/ikinci baca/fırın/demirci bacası model yüzeyine (ışın), `rr` sırası korunur; ölçülemeyen noktada ışık/baca kurulmaz. `hayat_uzak_isik.gd` uzak nokta ışıkları bugünkü gibi (KARARLARIM 4). Disk önbellek imzaları (`evler.gd _ob_yol`, `hayat_veri.gd`) eşleme dosyası + katalog + bayrakla.
+- Bölüm 24 (ev3 yokken): `EV29 v2 etkin=false … eksik_anahtar=299` — davranış öncekiyle aynı (kanıt: Faz D testleri).
+
+## Faz C: TAMAM (eski dünya ve özel yerler prosedürel kalır)
+
+Ölçüm (`olcum.md`, ±%12 eksen başına, ya hep ya hiç): CityHouses 2/7, ByzCity 0/4, fallen_city 4/6, galata 3/10, petrion 1/2 ölçü tutar → hiçbir yer "hep" değil. Ayrıca petrion yanan evi ve 31o yanık evi oyun odalı setler (iç oda, pencere/delik ölçüleri oyuna bağlı): model konamaz. Karar: `CityHouses`/`CityPlan` (uzak şehir, Haliç, Galata görünüşü, Khalkedon), `ByzCity._house`, `galata.gd`, `fallen_city.gd`, `chapter31o` yanık ev, `petrion.gd`, `horn_world.gd` **prosedürel / bugünkü Kit evleri**; kod değişmedi. Gereken modeller rapor "model iste" listesinde.
