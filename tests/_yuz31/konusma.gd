@@ -52,6 +52,10 @@ func _ready() -> void:
 	kam.current = true
 	hud = Hud.new()
 	add_child(hud)
+	# Tolga'nın kartı fesli kılıkla (fessiz Tolga modelsiz: sahne ya hep ya hiç kuralıyla eskiye dönerdi)
+	hud.fez.visible = true
+	await get_tree().process_frame
+	hud._fade.color = Color(0, 0, 0, 0)      # açılış karartması
 	await get_tree().create_timer(0.5).timeout
 	for s in SAHNE:
 		await _sahne(s)
@@ -64,6 +68,8 @@ func _sahne(s: Array) -> void:
 	var n: Node3D
 	if spk == "SPK_HIKMET":
 		n = Hikmet.new()
+	elif spk == "SPK_TOLGA":
+		n = Person.new({"face": "tolga", "hat": "fez", "coat": Color("23262d"), "pants": Color("23262d")})
 	else:
 		n = Person.new({"coat": Color("5a4a3a"), "pants": Color("2a2a2a")})
 	n.set_meta("spk", spk)
@@ -82,7 +88,9 @@ func _sahne(s: Array) -> void:
 	kam.look_at(bas + Vector3(0, -0.04, 0), Vector3.UP)
 	await get_tree().create_timer(0.3).timeout
 	hud.say(spk, s[2])
-	await get_tree().create_timer(0.25).timeout
+	# Bölümlerin _h/_t yardımcıları gibi: oynanabilir karakterin (Tolga, Hikmet, Nihat) ağzını bölüm açar
+	n.set("talking", true)
+	await get_tree().create_timer(0.6).timeout
 	var kareler: Array = []
 	var agz: Array = []
 	for i in 6:
@@ -91,7 +99,7 @@ func _sahne(s: Array) -> void:
 		im.convert(Image.FORMAT_RGB8)
 		kareler.append(im)
 		agz.append("%.2f" % float(g._yuz.w["agiz_ac"] if g._yuz else -1.0))
-		await get_tree().create_timer(0.15).timeout
+		await get_tree().create_timer(0.17).timeout
 	var sayfa := Image.create(KARE.x * 6, KARE.y, false, Image.FORMAT_RGB8)
 	for i in 6:
 		sayfa.blit_rect(kareler[i], Rect2i(Vector2i.ZERO, KARE), Vector2i(KARE.x * i, 0))

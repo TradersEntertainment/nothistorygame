@@ -238,7 +238,8 @@ func _hedefler(dt: float) -> Dictionary:
 			unlu = r[0]
 			hece = r[1]
 		if lv >= 0.0:
-			ac = clampf(lv * 1.15, 0.0, 1.0)
+			# Sesin şiddeti × hece ritmi (metnin ünlü dizisi): şiddet tek başına düzdür, ağız açık kalırdı
+			ac = clampf(lv * 1.1, 0.0, 1.0) * (0.35 + 0.65 * hece if benim else 0.55 + 0.45 * absf(sin(_t * 11.0)))
 		elif benim:
 			ac = hece
 		else:
