@@ -47,7 +47,7 @@ fi
 
 if [ "$GRUP" = "tam" ]; then
   for k in 0 1 2 3; do
-    ( GDERI=0 MAXFPS=20 SHARD=$k SHARDS=4 GODOT="$GODOT" bash tests/run_tests.sh > "$OUT/parca$k.txt" 2>&1; echo "rc=$?" >> "$OUT/parca$k.txt" ) &
+    ( GDERI=${GDERI:-0} MAXFPS=20 SHARD=$k SHARDS=4 GODOT="$GODOT" bash tests/run_tests.sh > "$OUT/parca$k.txt" 2>&1; echo "rc=$?" >> "$OUT/parca$k.txt" ) &
   done
   wait
   for k in 0 1 2 3; do
