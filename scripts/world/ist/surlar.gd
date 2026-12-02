@@ -24,6 +24,7 @@ const ZEMIN := preload("res://scripts/world/ist/sur_zemin.gd")
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 const OTAG := preload("res://scripts/world/ist/sur_oturtma_ag.gd")
+const SurKit := preload("res://scripts/world/ist/sur_kit.gd")
 const C_DARK := Color("1c1814")
 
 const PARAPET_H := 1.2
@@ -43,33 +44,33 @@ const GEDIK_W := 8.0
 const POTERNA_W := 1.4
 const POTERNA_H := 2.3
 static var gedik_dunya: Array = []
-## G26 SUR PİLOTU (KARAR 1): Mesoteikhion oyun kesiminde dış sur perdesi, dış ve iç kuleler G-model kabuğu; çarpışma kutuları
-## kaynakta (_s → yalnız çarpışma, kuleler _carp_*) birebir aynı. Şehre yayılmadan önce kareyle kabul bekler: varsayılan
-## KAPALI, GMODEL_SUR=1 / --gmodel_sur=1 açar. _gm_gizle true iken _s görünen ağ kurmaz.
-static var _gm_gizle := false
-const GM_PILOT := ["mesoteikhion"]
-
-static func gm_sur_bayrak() -> bool:
-	if not GModel.acik():
-		return false
-	if OS.get_environment("GMODEL_SUR") == "1":
-		return true
-	for a: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
-		if a == "--gmodel_sur=1":
-			return true
-	return false
+## G26c SUR KİTİ (SurKit; docs/_kanit_sur26c/olcum.md): G26 pilotu (eski `*2` dilim/kule kabuğu: asılı mazgal, dendansız perde,
+## eğik levha kule, havada sandık, iki renk) kaldırıldı. Kara surlarının kule yuvaları yeni kitle sınanır (kule tipi kurucunun
+## formülünden: iç [0,1,0,2], büyük kapı kulesi, dış kare/U): model ancak ölçü (±%10) ve yol şartı (iç kulede sur yolu
+## kapısı 12,03 m, dış kulede teras ağzı) tutarsa kurulur; bugünkü paketteki modellerin hiçbiri tutmuyor → hepsi prosedürel,
+## SurKit.kalan'a yazılır (bayrak açıkken). Gövde panelleri (`sur_*_panel4`) ölçüde değil (KARARLARIM 1): prosedürel.
+const GM_KESIM := "kara"
+const GM_IC := ["sur_ic_kule_kare3", "sur_ic_kule_sekiz4", "sur_ic_kule_alti4"]
+const GM_DIS := ["sur_dis_kule3", "sur_dis_kule_yarim4"]
 
 
-static func _gm_pilot(host: Node) -> bool:
-	if not gm_sur_bayrak() or not GModel.var_mi("sur_dis_sur_dilim2"):
-		return false
-	var q := host
-	while q != null:
-		var ad := String(q.name)
-		if ad.begins_with("SurOyun_"):
-			return ad.trim_prefix("SurOyun_") in GM_PILOT
-		q = q.get_parent()
-	return false
+## Kara kulesi yuvası: model kurulabiliyorsa yuva sözlüğü (SurKit.kule_yuva), yoksa {} (prosedürel kalır)
+static func _kit_ic(d: Dictionary, tw: Dictionary, tur: int, buyuk: bool) -> Dictionary:
+	if not SurKit.acik(GM_KESIM):
+		return {}
+	var T: float = d["T"]
+	var ad: String = "sur_kapi_kulesi4" if buyuk else GM_IC[clampi(tur, 0, 2)]
+	var x := float(tw["x"])
+	var w := float(tw["w"])
+	return SurKit.kule_yuva(GM_KESIM, "ic_buyuk" if buyuk else "ic_%d" % tur, ad, x - w * 0.5, x + w * 0.5, -T * 0.5 - 0.15, T * 0.5 + float(tw["p"]),
+		float(d["HT"]), -1.0, "yan_kapi_12" if not buyuk else "yan_kapi_12_zemin_dolu")
+
+
+static func _kit_dis(d: Dictionary, cx: float, tur: int) -> Dictionary:
+	if not SurKit.acik(GM_KESIM):
+		return {}
+	return SurKit.kule_yuva(GM_KESIM, "dis_%d" % tur, GM_DIS[clampi(tur, 0, 1)], cx - float(d["OTW"]) * 0.5, cx + float(d["OTW"]) * 0.5,
+		float(d["zo0"]), float(d["zo1"]) + float(d["OTP"]), float(d["OTH"]), float(d.get("dis_dy", 0.0)) - 2.0, "teras_agiz_x")
 
 static func _ic(x: float) -> bool:
 	return x >= pencere.x and x < pencere.y
@@ -196,7 +197,7 @@ static func _s(p: Node3D, lo: Vector3, hi: Vector3, col: Color, pat := "ashlar",
 	if size.x < 0.001 or size.y < 0.001 or size.z < 0.001 or not _ic((lo.x + hi.x) * 0.5):
 		return null
 	var pos := (lo + hi) * 0.5
-	if carp_only or _gm_gizle:
+	if carp_only:
 		# SUR-5: yalnız çarpışma (görünen ağ ayrı kurulur: hendek kesiti, yıkık korkuluk)
 		if lod >= 2:
 			return null
@@ -383,12 +384,18 @@ static func _inner_tower(p: Node3D, d: Dictionary, tw: Dictionary, lod: int, _me
 		tur = 1 if bool(o.get("mermer", false)) == false and String(o.get("ad", "")) in ["AzizRomanos", "Kharisios"] else 0
 	if o.has("_kuleler"):
 		(o["_kuleler"] as Array).append([KULE.plan_ic(cx, float(tw["w"]), -T * 0.5 - 0.15, T * 0.5 + float(tw["p"]), tur), 0.0, T * 0.5, 1.0])
+	# G26c: kit yuvası (uyan model yoksa {}: prosedürel görünüş). Uyarsa görünen ağ modelden, çarpışma KULE'nin (_carp_*)
+	var yv := _kit_ic(d, tw, tur, buyuk) if lod <= 1 else {}
+	KULE.SurKuleGizle.acik = not yv.is_empty()
 	KULE.ic_kule(p, {
 		"cx": cx, "w": float(tw["w"]), "zb": -T * 0.5 - 0.15, "zf": T * 0.5 + float(tw["p"]), "zi1": T * 0.5,
 		"yf": float(d["HW"]) + 0.03, "HT": float(d["HT"]), "yc": float(d["HT"]) - 0.5, "tur": tur,
 		"tohum": int(absf(cx * 13.7)) + sira * 31, "hasar": float(o.get("hasar", 1.0)),
 		"cati": kid == 1, "yazit": kid == 3 or kid == 6, "tas": o.get("tas", C_STONE),
 	}, lod)
+	KULE.SurKuleGizle.acik = false
+	if not yv.is_empty():
+		SurKit.kur(p, "sur_kapi_kulesi4" if buyuk else GM_IC[clampi(tur, 0, 2)], yv, lod)
 
 
 static func _outer_tower(p: Node3D, d: Dictionary, cx: float, lod: int, _mer: Array, o: Dictionary, sira := 0) -> void:
@@ -398,12 +405,17 @@ static func _outer_tower(p: Node3D, d: Dictionary, cx: float, lod: int, _mer: Ar
 	var zo1: float = d["zo1"]
 	if o.has("_kuleler"):
 		(o["_kuleler"] as Array).append([KULE.plan_dis(cx, float(d["OTW"]), zo0, zo1 + float(d["OTP"]), (sira + int(absf(cx))) % 2, 7), float(d.get("dis_dy", 0.0)), zo1, 1.0])
+	var yv := _kit_dis(d, cx, (sira + int(absf(cx))) % 2) if lod <= 1 else {}
+	KULE.SurKuleGizle.acik = not yv.is_empty()
 	KULE.dis_kule(p, {
 		"cx": cx, "w": float(d["OTW"]), "z0": zo0, "zf": zo1 + float(d["OTP"]), "y0": float(d.get("dis_dy", 0.0)) - 2.0,
 		"OH": float(d["OH"]), "OTH": float(d["OTH"]), "tur": (sira + int(absf(cx))) % 2, "tohum": int(absf(cx * 11.3)) + sira * 17,
 		"hasar": float(o.get("hasar", 1.0)), "tas": (o.get("tas", C_STONE) as Color).darkened(0.04),
 		"gap_z": (zo0 + zo1) * 0.5, "gap_w": 1.8,
 	}, lod)
+	KULE.SurKuleGizle.acik = false
+	if not yv.is_empty():
+		SurKit.kur(p, GM_DIS[(sira + int(absf(cx))) % 2], yv, lod)
 
 
 # ------------------------------------------------------------------ sur dilimi
@@ -577,28 +589,19 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	var sade_g: Array = o.get("gedik_sade", [])
 	for gx in gedikler:
 		_gedik(root, lay, float(gx), lod, stone, sade_g.has(gx), gwg)
-	var gm := lod == 0 and _gm_pilot(host)
-	_gm_gizle = gm
 	if o.has("poterna"):
 		var ptx := float(o["poterna"])
 		out_cut.append([ptx - POTERNA_W * 0.5, ptx + POTERNA_W * 0.5])
 		_s(root, Vector3(ptx - POTERNA_W * 0.5, POTERNA_H, zo0), Vector3(ptx + POTERNA_W * 0.5, OH, zo1), stone.darkened(0.04), "ashlar", lod, true)
 	for s in _segs(x0, x1, out_cut):
 		_s(root, Vector3(s[0], -1.0, zo0), Vector3(s[1], OH, zo1), stone.darkened(0.04), "ashlar", lod, true)
-		if gm:
-			_gm_perde(root, s[0], s[1], (zo0 + zo1) * 0.5, -1.0, OH)
 	if open_gate:
 		_s(root, Vector3(-gw * 0.5, gh, zo0), Vector3(gw * 0.5, OH, zo1), stone.darkened(0.04), "ashlar", lod, true)
-	_gm_gizle = false
 	# ---- kuleler
 	var itx: Array = lay["itx"]
 	var otx: Array = lay["otx"]
 	for ti in itx.size():
-		KULE.SurKuleGizle.acik = gm
 		_inner_tower(root, d, itx[ti], lod, mer, o, ti)
-		KULE.SurKuleGizle.acik = false
-		if gm and _ic(float(itx[ti]["x"])):
-			_gm_kule(root, "sur_ic_kule_kare2", float(itx[ti]["x"]), float(itx[ti]["w"]), d["zi0"] - 0.15, d["zi1"] + float(itx[ti]["p"]), 0.0, float(d["HT"]) + PARAPET_H)
 	for ti in otx.size():
 		var yakin := false
 		for gx in gedikler:
@@ -606,11 +609,7 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 				yakin = true
 		if yakin:
 			continue                      # gedikte dış kule de yıkık (moloz yığınının içinde)
-		KULE.SurKuleGizle.acik = gm
 		_outer_tower(root, d, float(otx[ti]), lod, mer, o, ti)
-		KULE.SurKuleGizle.acik = false
-		if gm and _ic(float(otx[ti])):
-			_gm_kule(root, "sur_dis_kule2", float(otx[ti]), float(d["OTW"]), zo0, zo1 + float(d["OTP"]), dy - 2.0, float(d["OTH"]) + PARAPET_H)
 	# ---- iç sur üstü: korkuluklar (kule aralarında)
 	if lod == 0:
 		var tcut: Array = []
@@ -638,16 +637,10 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 		for gx in gedikler:
 			gcut.append([float(gx) - gwg * 0.5, float(gx) + gwg * 0.5])
 		o_cut2.append_array(gcut)
-		# G26 pilot: dış surun korkulukları ve dişleri modelin (yalnız çarpışma kurulur, dişler MultiMesh'e girmez)
-		var mer_n := mer.size()
-		_gm_gizle = gm
 		for s in _segs(x0, x1, ocut + gcut + ([[-gw * 0.5, gw * 0.5]] if open_gate else [])):
 			_parapet_x(root, s[0], s[1], zo1 - PARAPET_T * 0.5, OH, stone.darkened(0.06), lod, mer)
 		for s in _segs(x0, x1, o_cut2):
 			_parapet_x(root, s[0], s[1], zo0 + PARAPET_T * 0.5, OH, stone.darkened(0.06), lod, mer)
-		_gm_gizle = false
-		if gm:
-			mer.resize(mer_n)
 		for cx3 in otx:
 			var ow: float = d["OTW"]
 			var zc := (zo0 + zo1) * 0.5
@@ -736,42 +729,6 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 		if bake and root.is_inside_tree():
 			Props.bake_static(root, [root])
 	return root
-
-
-## G26 pilot: dış sur perdesi [xa, xb] boyunca `sur_dis_sur_dilim2` döşenir. Dilim sayısı yuvarlanır; yalnız boy ekseninde
-## (x) ±%15 esneme (KARAR 2); daha kısa kesitte tek dilim tekdüze küçülür. Yükseklik: y0'dan korkuluk tepesine (OH + 1,2).
-static func _gm_perde(root: Node3D, xa: float, xb: float, zc: float, y0: float, OH: float) -> void:
-	var Ls := xb - xa
-	if Ls < 0.5:
-		return
-	var H := OH + PARAPET_H - y0
-	var ab := GModel.kutu("sur_dis_sur_dilim2")
-	if ab.size.y <= 0.0:
-		return
-	var Lt := H * ab.size.x / ab.size.y          # bir dilimin doğal boyu (en uzun eksen x)
-	var n := maxi(1, roundi(Ls / Lt))
-	var e := Ls / (n * Lt)
-	var s_boy := H
-	if e < 0.85 and n == 1:
-		s_boy = H * e / 0.85                         # kısa kesit: tekdüze küçült, kalanı en çok %15 esnet
-		e = 0.85
-	e = clampf(e, 0.85, 1.15)
-	for i in n:
-		var cx := xa + (i + 0.5) * Ls / n
-		var h := Node3D.new()
-		h.name = "GMSur_perde"
-		h.position = Vector3(cx, y0 + 0.06, zc)
-		root.add_child(h)
-		GModel.kur(h, "sur_dis_sur_dilim2", {"uyum": "boy", "boy": s_boy, "on": "-z", "kabuk": true, "kat": "tas", "esne": e})
-
-
-## G26 pilot: kule kabuğu (plan kutusu [cx ± w/2] × [z0, z1], taban y0, tepe yt); modelin yatay kutusu plana sığar.
-static func _gm_kule(root: Node3D, ad: String, cx: float, w: float, z0: float, z1: float, y0: float, yt: float) -> void:
-	var h := Node3D.new()
-	h.name = "GMSur_kule"
-	h.position = Vector3(cx, y0 + 0.06, (z0 + z1) * 0.5)
-	root.add_child(h)
-	GModel.kur(h, ad, {"ayak": Vector2(w * 1.12, (z1 - z0) * 1.12), "boy": yt - y0, "on": "+z", "kabuk": true, "kat": "tas"})
 
 
 ## TUR-13 — İÇ POTERNA OYUĞU (Bölüm 26; tasima8 "kemerli ahşap kulübe" sorunu). Kapı surun önüne konmuyor, surun içine

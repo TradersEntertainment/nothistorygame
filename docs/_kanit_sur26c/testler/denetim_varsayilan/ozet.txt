@@ -1,0 +1,2 @@
+== sursozlesme rc=0
+== suroyun rc=0

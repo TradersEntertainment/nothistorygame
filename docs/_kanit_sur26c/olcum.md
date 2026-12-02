@@ -40,6 +40,13 @@ taraması, dikey ışınla teras kotu). Ham çıktı `olcum_ham.txt`. Uyum tablo
 | `galata_kule` | 5,72 × 15,00 × 5,72 | 4,90 × 5,05 | 12,06 | yok |
 | `galata_dilim` | 1,68 × 10,22 × 20,00 | 1,4–1,6 (tarif 2,5: −%40) | 8,5–10,0 | — |
 
+## 2b. Döşenebilir paneller (paket f51705a6, Faz A başında geldi)
+
+| model | katalog (boy) | uzunluk (z) | kalınlık (x) | sur yolu kotu | korkuluk | gereken çarpan (oyun) | karar |
+|---|---|---|---|---|---|---|---|
+| `sur_ic_panel4` | 12 | 11,39 | 3,59 (hedef 5) | 10,86 (oyun HW 12) | dış: yalnız dendan 10,87→11,95, aralar yol düzeyine iner; iç: alçak 11,6 | kalınlık 1,393, boy 1,104 → sapma %12,3 | UYMAZ + çarpışma korkuluğu sürekli 1,2 m (dendan aralığında görünmez duvar) |
+| `sur_dis_panel4` | 8,5 | 7,10 | 1,60 (hedef 2,6) | ≈ 6,97, yol eni ≈ 0,6 m (oyun 1,7) | dendan 7,64–8,46 | kalınlık 1,63 | UYMAZ |
+
 ## 3. Uyum (eksen başına gereken çarpan; DÜZELTME 2 ±%10, DÜZELTME 4 sabit kule ölçeği, DÜZELTME 9 ±0,15 m)
 
 Tekdüze ölçek u serbest (modelin kendi oranı korunur), eksen başına host ölçeği kalan farkı karşılar; sapma = √(max r / min r) − 1.

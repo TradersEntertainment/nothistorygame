@@ -96,9 +96,20 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 	_yeni = lod < 2 and not SurSet.eski_istendi("")
 	_gizlenecek = []
 	if lod >= 2:
-		IstMk.S(root, Vector3(length, H, T), Vector3(0, 0, 0), IstMk.STONE, "ashlar")
+		var b0 := IstMk.S(root, Vector3(length, H, T), Vector3(0, 0, 0), IstMk.STONE, "ashlar")
+		var kb: Array = []
 		for x: float in xs:
-			IstMk.S(root, Vector3(TW, TH, T + PROJ), Vector3(x, 0, PROJ * 0.5), IstMk.STONE_DK, "ashlar")
+			kb.append(IstMk.S(root, Vector3(TW, TH, T + PROJ), Vector3(x, 0, PROJ * 0.5), IstMk.STONE_DK, "ashlar"))
+		# G26c (KARARLARIM 3): uzak katmanda düz kutu kalmaz: kutular yalnız çarpışma (görünen ağ gizli), görünüş dişli uzak
+		# siluet (deniz suru kalemi: kaide, korkuluk, diş sırası; kuleler mazgallı teraslı). Aynı taş tonu.
+		# (kutunun görünen ağı silinir, gizlenmez: v2 uzak hücre pişirmesi gizli ağları da toplar)
+		for b1 in [b0] + kb:
+			if b1 != null and (b1 as Node).get_parent() == root:
+				for c in (b1 as Node).get_children():
+					if c is MeshInstance3D:
+						c.free()
+				(b1 as Node).set_meta("wall", true)
+		_uzak_siluet(root, length, d, xs)
 		return
 	# --- sur gövdesi: kapı aralıklarında bölünür; kapı üstü lento
 	var cuts: Array = [x0]
@@ -143,6 +154,69 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 
 
 const DENIZ := preload("res://scripts/world/ist/deniz_set.gd")
+const SurKit := preload("res://scripts/world/ist/sur_kit.gd")
+
+
+## G26c: uzak katman silueti (lod 2): gövde + korkuluk + diş sırası (DENIZ.uzak_parca) ve kuleler (DENIZ.uzak_kule) tek ağ.
+## Deniz +z. Kule ayak izi TW × (T + PROJ), teras TH (kutunun tepesi); gövde H. Pencere (IstMk) dışındaki parça kurulmaz.
+static func _uzak_siluet(root: Node3D, length: float, d: Dictionary, xs: Array) -> void:
+	var H: float = d["H"]
+	var T: float = d["T"]
+	var TW: float = d["TW"]
+	var PROJ: float = d["PROJ"]
+	var TH: float = d["TH"]
+	var ag = DENIZ.SURKULE.Ag.new()
+	var kg := _kirp(-length * 0.5, length * 0.5)
+	if kg.y - kg.x > 0.5:
+		_uzak_govde(ag, kg.x, kg.y, T, H, xs, TW)
+	for x: float in xs:
+		if not IstMk._ic(x):
+			continue
+		# uzak_kule kare plan (w × w): ayak izinin ortasında, en TW; derinlik farkı (T + PROJ − TW) uzakta seçilmez
+		DENIZ.uzak_kule(ag, Vector3(x, 0, PROJ * 0.5), minf(TW, T + PROJ), TH, -0.6, 0.0)
+	ag.mesh_ekle(root, DENIZ._mat(2), "MarmaraUzak", false)
+
+
+## Uzak gövde (DENIZ.uzak_parca'nın Marmara eşi): deniz yüzü kaideli, korkuluk + 2,5 m adımlı dişler deniz yanında,
+## şehir yanında alçak korkuluk. Sur yolu üstü 1,6 m'den dar şeritlerle örülür (v2 uzak hücre pişirmesi geniş düz üstlere
+## kendi dişini ekliyor: ESER.mazgal; çift diş olmasın). Kule aralıkları (ayak izi) atlanmaz: kule gövdeyi örter.
+static func _uzak_govde(ag, x0: float, x1: float, T: float, H: float, xs: Array, TW: float) -> void:
+	var zf := T * 0.5
+	var zb := -T * 0.5
+	var dip := -0.6
+	var N := Vector3.BACK
+	ag.quad(Vector3(x0, dip, zf + 0.35), Vector3(x1, dip, zf + 0.35), Vector3(x1, 0.6, zf + 0.35), Vector3(x0, 0.6, zf + 0.35), N)
+	ag.quad(Vector3(x0, 0.6, zf + 0.35), Vector3(x1, 0.6, zf + 0.35), Vector3(x1, 0.9, zf), Vector3(x0, 0.9, zf), (N + Vector3.UP).normalized())
+	ag.quad(Vector3(x0, 0.9, zf), Vector3(x1, 0.9, zf), Vector3(x1, H + 1.0, zf), Vector3(x0, H + 1.0, zf), N)
+	ag.quad(Vector3(x0, dip, zb), Vector3(x1, dip, zb), Vector3(x1, H + 0.6, zb), Vector3(x0, H + 0.6, zb), -N)
+	# şehir korkuluğu (0,6 m) üstü ve iç yüzü
+	ag.quad(Vector3(x0, H + 0.6, zb), Vector3(x1, H + 0.6, zb), Vector3(x1, H + 0.6, zb + 0.4), Vector3(x0, H + 0.6, zb + 0.4), Vector3.UP)
+	ag.quad(Vector3(x0, H, zb + 0.4), Vector3(x1, H, zb + 0.4), Vector3(x1, H + 0.6, zb + 0.4), Vector3(x0, H + 0.6, zb + 0.4), N)
+	# sur yolu: dar şeritler
+	var zi := zf - 0.5
+	var nsr := maxi(2, ceili((zi - (zb + 0.4)) / 1.4))
+	for k in nsr:
+		var za := lerpf(zb + 0.4, zi, float(k) / nsr)
+		var zc := lerpf(zb + 0.4, zi, float(k + 1) / nsr)
+		ag.quad(Vector3(x0, H, za), Vector3(x1, H, za), Vector3(x1, H, zc), Vector3(x0, H, zc), Vector3.UP)
+	# deniz korkuluğu (1,0 m) iç yüzü ve üstü, dişler
+	ag.quad(Vector3(x0, H, zi), Vector3(x1, H, zi), Vector3(x1, H + 1.0, zi), Vector3(x0, H + 1.0, zi), -N)
+	ag.quad(Vector3(x0, H + 1.0, zi), Vector3(x1, H + 1.0, zi), Vector3(x1, H + 1.0, zf), Vector3(x0, H + 1.0, zf), Vector3.UP)
+	var m := int((x1 - x0) / 2.5)
+	for i in m:
+		var cx := x0 + 2.5 * (i + 0.5)
+		var kule := false
+		for tx: float in xs:
+			if absf(cx - tx) < TW * 0.5 + 0.6:
+				kule = true
+		if kule:
+			continue
+		var y1 := H + 1.6 + 0.08 * sin(cx * 3.1)
+		ag.quad(Vector3(cx - 0.6, H + 1.0, zf), Vector3(cx + 0.6, H + 1.0, zf), Vector3(cx + 0.6, y1, zf), Vector3(cx - 0.6, y1, zf), N)
+		ag.quad(Vector3(cx - 0.6, H + 1.0, zi), Vector3(cx + 0.6, H + 1.0, zi), Vector3(cx + 0.6, y1, zi), Vector3(cx - 0.6, y1, zi), -N)
+		ag.quad(Vector3(cx - 0.6, y1, zi), Vector3(cx + 0.6, y1, zi), Vector3(cx + 0.6, y1, zf), Vector3(cx - 0.6, y1, zf), Vector3.UP)
+		ag.quad(Vector3(cx - 0.6, H + 1.0, zi), Vector3(cx - 0.6, H + 1.0, zf), Vector3(cx - 0.6, y1, zf), Vector3(cx - 0.6, y1, zi), Vector3.LEFT)
+		ag.quad(Vector3(cx + 0.6, H + 1.0, zi), Vector3(cx + 0.6, H + 1.0, zf), Vector3(cx + 0.6, y1, zf), Vector3(cx + 0.6, y1, zi), Vector3.RIGHT)
 
 
 ## Pencere (IstMk.pencere) ile x0…x1'in kesişimi; boşsa Vector2(1, 0)
@@ -205,7 +279,8 @@ static func _yeni_gorunus(root: Node3D, length: float, d: Dictionary, xs: Array,
 		if k2.y - k2.x > 0.05:
 			DENIZ.korkuluk(root, k2.x, k2.y, g, [], "MarmaraKorkulukDeniz")
 			DENIZ.korkuluk(root, k2.x, k2.y, gs, [Vector2(gap_x0, gap_x1)], "MarmaraKorkulukSehir")
-		if lod == 0:
+		# G26c (KARARLARIM 3): orta katmanda da diş sırası (düz üstlü kutu sur kalmaz; orta katman pişirilir: ek çizim yok)
+		if lod <= 1:
 			var n := int(floor((b - a) / 1.7))
 			var mx: Array = []
 			for i in n:
@@ -214,13 +289,27 @@ static func _yeni_gorunus(root: Node3D, length: float, d: Dictionary, xs: Array,
 					mx.append(px)
 			DENIZ.disler(root, mx, 0.95, 0.8, g, 2110 + si)
 	# kuleler (eski kutu kulenin ayak izi: x ± TW/2, z −T/2 … T/2 + PROJ; tepe TH)
+	# G26c: görünüş SurKit modeli (`deniz_kule_kare`; ayak izi ve teras kotu aynı, eksen başına ölçek ±%10, tek ton); uymayan
+	# ya da bayrağı kapalı kesimde deniz suru kalemi. Çarpışma _tower'ın kutuları (gizli), değişmez.
 	var ti := 0
+	var mm: Array = []
+	var km := SurKit.acik("marmara")
 	for x: float in xs:
 		ti += 1
 		if not IstMk._ic(x):
 			continue
+		if km:
+			var yv := SurKit.kule_yuva("marmara", "kule", "deniz_kule_kare", x - TW * 0.5, x + TW * 0.5, -T * 0.5, T * 0.5 + float(d["PROJ"]), float(d["TH"]), -0.6)
+			if not yv.is_empty():
+				if lod == 0:
+					if SurKit.kur(root, "deniz_kule_kare", yv) != null:
+						continue
+				else:
+					mm.append(yv)
+					continue
 		DENIZ.kule(root, {"cx": x, "w": TW, "zi": -T * 0.5, "zo": T * 0.5 + float(d["PROJ"]), "HT": float(d["TH"]), "yb": H,
 			"pah": 0.0, "bat": 0.0, "tohum": 2130 + ti * 13, "yarik": 3}, g, "MarmaraKule")
+	SurKit.coklu(root, "deniz_kule_kare", mm)
 	if lod == 0:
 		for gx: float in gates:
 			if not IstMk._ic(gx):
@@ -403,7 +492,8 @@ static func _parapets(root: Node3D, d: Dictionary, x0: float, x1: float, xs: Arr
 		# deniz parapeti (kalın, mazgallı)
 		var hsea := 1.9 if lod == 0 else 1.4
 		_S(root, Vector3(b - a, hsea, 0.5), Vector3(cx, H, T * 0.5 - 0.25), IstMk.STONE, "ashlar")
-		if lod == 0:
+		# G26c (KARARLARIM 3): orta katmanda da diş sırası (düz üstlü kutu sur kalmaz; orta katman pişirilir: ek çizim yok)
+		if lod <= 1:
 			var n := int(floor((b - a) / 1.7))
 			for i in n:
 				merl.append([Vector3(a + (i + 0.5) * (b - a) / n, H + 1.9 + 0.4, T * 0.5 - 0.25), 0.0])

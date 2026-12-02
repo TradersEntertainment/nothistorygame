@@ -142,7 +142,17 @@ func _segment(i: int) -> void:
 		Props.set_pattern(tb, Color("4a3828"), "rubble")
 		MekanDoku.giydir(tv.get_child(0) as MeshInstance3D, "ahsap_doseme", Color(0.55, 0.45, 0.36))
 	for sx: float in [-1.2, 1.2]:
-		Props.set_pattern(Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE), Color("5a4430"), "rubble" if gm else "plaster")
+		var dv := Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE)
+		Props.set_pattern(dv, Color("5a4430"), "rubble" if gm else "plaster")
+		if gm:
+			# G26c: kazılmış toprak yüzü: düz kutu duvar yerine eğri, kabarık toprak (çarpışma yüzünün ARDINDA: x ±1,1 … ±1,32;
+			# yürüme yolu aynı). Kutunun görünen ağı gizlenir.
+			for c in dv.get_children():
+				if c is MeshInstance3D:
+					(c as MeshInstance3D).visible = false
+			_toprak_yuz(sx, z, i)
+	if gm:
+		_tavan_kalas(z, i)
 	if i % 2 == 0 and i < GOAL:
 		var l := OmniLight3D.new()
 		l.position = Vector3(0.9, 1.3, z)
@@ -162,6 +172,61 @@ func _segment(i: int) -> void:
 		Props.box(self, Vector3(0.03, 0.1, 0.08), Vector3(1.085, 0.93, z), Color("5a3e26"))
 		var fl := Props.ball(self, 0.03, Vector3(0.95, 1.22, z), Color("ffc860"), Vector3(1, 1.6, 1), 5, 3.0)
 		fl.material_override = Props.mat(Color("ffc860"), 3.0, false, "", false)
+
+
+## G26c (lağım, 1453): kazılmış toprak duvar yüzü. Segment boyunca 0,25 m'lik ızgara, yüzey çarpışma düzleminin (x ±1,1)
+## ardında 0,02–0,22 m geride dalgalanır (kazma izleri, eğri hat: segmentten segmente kayan uzun dalga); dipte hafif şev.
+## Malzeme toprak/moloz ("rubble" deseni, kahverengi). Tek ağ.
+func _toprak_yuz(sx: float, z: float, i: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nz := 10
+	var ny := 10
+	var sgn := signf(sx)
+	var pts: Array = []
+	for a in nz + 1:
+		var row: Array = []
+		for b in ny + 1:
+			var zz := z + SEG * 0.5 - SEG * float(a) / nz
+			var yy := -0.05 + 2.45 * float(b) / ny
+			# uzun dalga (tünelin eğrisi) + kazma izi (kısa) + dipte şev
+			var dalga := 0.11 + 0.08 * sin(zz * 0.55 + sgn * 1.3) + 0.04 * sin(zz * 3.1 + yy * 2.3 + sgn) * cos(yy * 4.7 - zz * 1.7)
+			var sev := clampf(0.35 - yy, 0.0, 0.35) * -0.25
+			var xx := sgn * (1.1 + clampf(dalga + sev, 0.02, 0.22))
+			row.append(Vector3(xx, yy, zz))
+		pts.append(row)
+	for a in nz:
+		for b in ny:
+			var p0: Vector3 = pts[a][b]
+			var p1: Vector3 = pts[a + 1][b]
+			var p2: Vector3 = pts[a + 1][b + 1]
+			var p3: Vector3 = pts[a][b + 1]
+			for t: Array in [[p0, p1, p2], [p0, p2, p3]]:
+				var n := ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3)).normalized()
+				if n.x * sgn > 0.0:
+					n = -n
+					t = [t[0], t[2], t[1]]
+				for v: Vector3 in t:
+					st.set_normal(n)
+					st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "LagimToprak_%d" % i
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("5a4430"), 0.0, false, "rubble")
+	add_child(mi)
+
+
+## G26c: tavan kalasları (enine ahşap, 0,6 m arayla, tavanın altında 2,08–2,2) ve iki yanda boyuna başlık kirişi
+func _tavan_kalas(z: float, i: int) -> void:
+	var ah := Props.mat(Color("6a4a2c"), 0.0, false, "wood")
+	for k in 4:
+		var kz := z + SEG * 0.5 - 0.3 - k * 0.62
+		var b := Props.box(self, Vector3(2.5, 0.12, 0.26), Vector3(0, 2.135 - 0.01 * float((i + k) % 3), kz), Color("6a4a2c"))
+		b.material_override = ah
+		b.rotation_degrees = Vector3(0, 2.5 * sin(float(i * 4 + k) * 1.7), 0)
+	for sx: float in [-1.0, 1.0]:
+		var kk := Props.box(self, Vector3(0.18, 0.16, SEG), Vector3(sx * 1.16, 2.12, z), Color("5a3e26"))
+		kk.material_override = ah
 
 
 ## Yeni destek: kazılmış bölümün tavanına direk
