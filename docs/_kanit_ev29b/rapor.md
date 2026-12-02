@@ -55,7 +55,8 @@ Bütün koşular Godot 4.4.1 başsız, bu dalın son kodunda (v2 bayrağı kural
 | `GMODEL=0` ev bölümleri ×1 | PASS 16/16, hata 0 |
 | ZFIGHT (6, 13, 23, 24, 27, 31o) | 0 satır |
 | GORUNMEZZEMIN | 0 (iki bölüm koşusunda ve GMODEL=0 koşusunda hiç `GORUNMEZZEMIN` satırı yok) |
-| Tam paket `tests/run_tests.sh` 4 parça GDERI=0 / GDERI=1 | TAM_YER |
+| Tam paket `tests/run_tests.sh` 4 parça GDERI=0 (MAXFPS=20) | PASS 114 + 113 + 115 + 115 = 457; FAIL 0, TIMEOUT 0, SCRIPT ERROR 0, YÜKLEME_KESİN 0. rc=1 iki parçada: parça 0 `ZFIGHT chapter21o.tscn … area=2.60` (G26b/G29'da birebir aynı satır, önceden var) ve `VISAUDIT float scene=chapter19` (ev dışı kişi, 0,94 m; tek başına iki kez yeniden koşuda çıkmadı); parça 1'de iki koşu (15 `newmodel`, 17 `edirne_policy`) hiç çıktı vermedi — o sırada aynı makinede gece kareleri çiziliyordu (bellek baskısı; oturumda çekirdek bellek öldürmesi bildirildi); ikisi tek başına PASS. |
+| Tam paket GDERI=1 | TAM1_YER |
 
 
 ## 4. Başarım, yükleme, disk
