@@ -134,7 +134,10 @@ const COCUK_AD := {"vlad": "vlad_cocuk"}
 ## yoksa kişi eski bebekte kalır ("model bekleniyor"): rehber (kimlik değiştirmişti), 12 yaşındaki Mehmed (yetişkin
 ## boyunda ve sivri kürklü başlıklı), azap (çizgi film çocuğu gibi). 31o'daki "Noel Baba başlıklı" çocuk: osm_cocuk
 ## tipi (chapter31o.gd).
-const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2"}
+## G31 (sahibi: "bu adam hep sırıtıyor, herkesin ortama göre surat ifadesi olmalı"): dokusunda sırıtma boyalı modellerin
+## nötr yüzlü yenisi (ağız kapalı, düz dudak, rahat kaş; yüz kemikleri ifadeyi kendisi verir)
+const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2",
+	"giustiniani": "giustiniani2", "niko": "niko2", "tolga": "tolga2"}
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")

@@ -713,7 +713,7 @@ const EN_ASKER := 1.29
 const BOY_ASKER := 1.05
 const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "sipahi", "cavus",
 	"biz_mizrakci", "biz_muhafiz", "biz_okcu", "ceneviz_asker", "osm_kalpak", "hacli_sovalye", "roma_lejyoner", "hasan",
-	"giustiniani", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
+	"giustiniani", "giustiniani2", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",
 	"biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "rehber_2187b", "buro_hatice", "buro_nuran"]
 
@@ -727,7 +727,7 @@ const EN_MODEL := {"ajan": 1.38, "asir": 1.21, "balikci": 1.35, "baltaoglu": 1.2
 	"ceneviz_tuccar": 1.28, "dervis": 1.28, "deveci": 1.18, "edison": 1.16, "einstein": 1.16, "evliya": 1.26,
 	"galata_ikiz": 1.28, "galata_noter": 1.34, "huseyin": 1.32, "kurye": 1.38, "latin_halk_1": 1.38,
 	"latin_halk_2": 1.19, "latin_kaptan_c": 1.31, "lutfi": 1.37, "mimarsinan": 1.21, "minotto": 1.19, "mozart": 1.25,
-	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "niko": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
+	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "niko": 1.38, "niko2": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
 	"osm_ulema": 1.21, "robot_stajyer": 1.38, "sfrancis": 1.32, "shakespeare": 1.31, "tellal": 1.31, "tesla": 1.28,
 	"theodoros": 1.37, "venedik_denizci": 1.35, "vlad": 1.22}
 
@@ -1719,7 +1719,7 @@ const IS_KOL := ["carry", "push", "row", "dig", "sweep", "saw", "stir", "hammer"
 ## Sırtında kendi kalkanı olan modeller: elindeki bebek kalkanı kaldırılır (G25b denetimi 14)
 const KALKAN_SIRT := ["sipahi"]
 ## Latin/Bizans tarafı (kalkan modeli: Bizans kalkanı; öbürleri Osmanlı söğüt kalkanı)
-const KALKAN_LATIN := ["giustiniani", "ceneviz_asker", "leon", "imparator", "venedik_denizci", "notaras", "theodoros", "minotto"]
+const KALKAN_LATIN := ["giustiniani", "giustiniani2", "ceneviz_asker", "leon", "imparator", "venedik_denizci", "notaras", "theodoros", "minotto"]
 var _silahlar: Array = []
 
 
