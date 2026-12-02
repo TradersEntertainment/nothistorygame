@@ -138,22 +138,10 @@ static func overhead_shield(p: Person, color: Color, one_hand := false, wicker :
 	return n
 
 
-## Ok demeti: iple iki yerden bağlı ~18 ok (uzunluk yerel Z boyunca, uçlar +Z).
+## Ok demeti: iple iki yerden bağlı 37 ok (uzunluk yerel Z boyunca, uçlar +Z; yarıçap Blades.DEMET_R). 0.99.137: gerçek
+## görünüş (Blades.ok_demeti: ahşap sap, demir temren, tüy, ip; dış çizgi yok); eskisi 18 kalın çubuk + iki kutu bilezikti.
 static func arrow_bundle(parent: Node3D) -> Node3D:
-	var n := Node3D.new()
-	parent.add_child(n)
-	var am := Assault.arrow_mesh()
-	for k in 18:
-		var a := k * 2.4
-		var r := 0.02 + (k % 3) * 0.022
-		var mi := MeshInstance3D.new()
-		mi.mesh = am
-		n.add_child(mi)
-		mi.position = Vector3(cos(a) * r, sin(a) * r, (k % 4) * 0.02 - 0.03)
-		mi.rotation.z = a
-	for z: float in [-0.18, 0.2]:
-		Props.cyl(n, 0.075, 0.035, Vector3(0, 0, z), Color("8a7048"), Vector3(90, 0, 0), 10)
-	return n
+	return Blades.ok_demeti(parent)
 
 
 const AZAP_COATS := [Color("8a3a2e"), Color("7a5a38"), Color("a07a48"), Color("5a4a3a")]

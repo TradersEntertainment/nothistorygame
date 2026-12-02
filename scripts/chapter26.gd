@@ -438,16 +438,52 @@ func _build_walls_scene() -> void:
 		defenders.append(d)
 	# Ok deposu: açık sandık ve üst üste ok demetleri (29 Mayıs gecesi gedikteki okçuların oku tükeniyordu; demetler
 	# buradan alınıp okçulara taşınır). Etkileşim adı eskisi gibi "well".
-	Props.solid(self, Vector3(1.2, 0.6, 0.8), WELL + Vector3(0, 0.3, 0), Color("6a4a2c"))      # sandığın içinden yürünmesin
-	Props.box(self, Vector3(1.24, 0.06, 0.84), WELL + Vector3(0, 0.62, 0), Color("4a3422"))
-	for k in 5:
-		var bd := BattleExtras.arrow_bundle(self)
-		bd.position = WELL + Vector3(-0.4 + (k % 3) * 0.4, 0.72 + floorf(k / 3.0) * 0.14, 0.0)
-		bd.rotation = Vector3(0, 0.1 * k, 0)
-	for k in 3:
-		var bd := BattleExtras.arrow_bundle(self)
-		bd.position = WELL + Vector3(0.85, 0.3, -0.3 + k * 0.3)
-		bd.rotation = Vector3(-1.2, 0, 0)
+	# 0.99.137: gerçek sandık modeli (açık kapak, içi ok dolu; KUTU YASAĞI: eskiden düz kahverengi kutu ve kara çizgi).
+	# Çarpışma görünmez kutu, modelin ölçüsünde. Demetler: beşi sandığın yanında yığın (alt sırada üç, üstte iki, yuvalarına
+	# oturur), üçü öbür uçta ikinci yığın. Model yoksa eski sandık ve dizilim (yandakiler kapağa yaslı, temren yerde).
+	var dr := Blades.DEMET_R
+	var eg := 0.3
+	var sandik := GModel.koy(self, "esya_ok_sandigi", WELL, 0.0, {"uyum": "boy", "boy": 0.55, "kat": "ahsap", "gomme": 0.02})
+	if sandik != null:
+		Props.solid_model(sandik, 1.0)
+		# Sandığın dış hattı kalkar: demetler, mızraklar ve karakter modelleriyle tek görsel dil (Fable ikinci tur)
+		for n: Node in (sandik.find_children("*", "MeshInstance3D", true, false) if sandik != null else []):
+			var gm := n as MeshInstance3D
+			for si in gm.mesh.get_surface_count():
+				var sm := gm.get_surface_override_material(si) as BaseMaterial3D
+				if sm != null and sm.next_pass != null:
+					sm = sm.duplicate() as BaseMaterial3D
+					sm.next_pass = null
+					gm.set_surface_override_material(si, sm)
+		# Ölçü (katalog kutusu 1,0 × 0,514 × 0,447, boy 0,55'e ölçekli): kulplar dahil uç x 0,534
+		var ux := 0.534
+		for k in 5:
+			var bd := BattleExtras.arrow_bundle(self)
+			var ust := k >= 3
+			var z := (float(k) - 1.0) * dr * 2.0 if not ust else (float(k) - 3.5) * dr * 2.0
+			var y := dr + (dr * sqrt(3.0) if ust else 0.0)
+			bd.position = WELL + Vector3(-ux - 0.1 - 0.48, y, z)
+			bd.rotation = Vector3(0, PI * 0.5, k * 1.3)      # tümü sandığa dönük; kendi ekseninde döndürülür (aynı görünmesin)
+		# Öbür uçta üç demetlik ikinci yığın (altta iki, üstte bir; uçlar sandığa dönük). Sandığın gövdesi alçak (kenar
+		# 0,255 m, kalkık kapak 0,53): uca yaslanan demetin ağırlık merkezi dayanağın üstünde kalıp içeri devrilirdi
+		for k in 3:
+			var bd := BattleExtras.arrow_bundle(self)
+			var ust := k == 2
+			bd.position = WELL + Vector3(ux + 0.1 + 0.48, dr + (dr * sqrt(3.0) if ust else 0.0), 0.0 if ust else (k * 2.0 - 1.0) * dr)
+			bd.rotation = Vector3(0, -PI * 0.5, k * 2.1)
+	else:
+		Props.solid(self, Vector3(1.2, 0.6, 0.8), WELL + Vector3(0, 0.3, 0), Color("6a4a2c"))      # sandığın içinden yürünmesin
+		Props.box(self, Vector3(1.24, 0.06, 0.84), WELL + Vector3(0, 0.62, 0), Color("4a3422"))
+		for k in 5:
+			var bd := BattleExtras.arrow_bundle(self)
+			bd.position = WELL + Vector3(-0.4 + (k % 3) * 0.4, 0.65 + dr + floorf(k / 3.0) * dr * 2.0, 0.0)
+			bd.rotation = Vector3(0, 0.1 * k, 0)
+		var yas := Basis(Vector3(0, 0, -1), Vector3(cos(eg), sin(eg), 0), Vector3(sin(eg), -cos(eg), 0))
+		var my := 0.48 * cos(eg)
+		var mx := 0.62 + dr / cos(eg) + (0.65 - my) * tan(eg)
+		for k in 3:
+			var bd := BattleExtras.arrow_bundle(self)
+			bd.transform = Transform3D(yas, WELL + Vector3(mx, my, -0.28 + k * 0.28))
 	Props.interactable(self, "well", Vector3(1.8, 1.6, 1.8), WELL + Vector3(0.2, 0.8, 0))
 	# Poterna yolunu kapatan fıçılar (3. dalgada çekilir)
 	for i in BLOCKS.size():
@@ -2608,7 +2644,7 @@ func _pick(kind: String) -> void:
 	if kind == "water":
 		# Sol kolun altında iki ok demeti ("water" adı sayaçlar ve testler için korunur)
 		_carry.position = Vector3(-0.32, -0.5, -0.75)
-		player.free_hold = Vector3(-0.3, -0.42, -0.7)
+		player.free_hold = Vector3(-0.297, -0.463, -0.718)   # avuç demetin üstünde (yeni demet daha ince: yarıçap 4,3 cm)
 		_carry.rotation = Vector3(0.2, 0.9, 0.35)
 		_carry.scale = Vector3.ONE
 		for k in 2:

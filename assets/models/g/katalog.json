@@ -11663,5 +11663,26 @@
   "bayt": 255348,
   "istem": "gnarled old olive tree, isolated single asset, stylized hand-painted game asset, chunky readable shapes, warm colors",
   "durum": "onayli"
+ },
+ "esya_ok_sandigi": {
+  "dosya": "res://assets/models/g/esya/esya_ok_sandigi.glb",
+  "kategori": "esya",
+  "ucgen": 4886,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2568359375,
+   -0.2236328125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2568359375,
+   0.2236328125
+  ],
+  "bayt": 461996,
+  "istem": "A 15th-century wooden arrow crate 1 m long made of rough planks with rope handles, the lid open, full of arrows with grey feather fletching.",
+  "durum": "onayli",
+  "gercek": null,
+  "ref": "",
+  "doygunluk": 1.0
  }
 }
