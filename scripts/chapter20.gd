@@ -874,7 +874,6 @@ func _pick(kind: String) -> void:
 	Audio.sfx("land_pot", -10.0, 0.8)
 	_update_objective()
 
-
 ## fall: top oyuncuyu devirdiğinde yük sessizce silinmez; elden fırlar, yere düşer, "güm" diye yatar, birkaç sn sonra kalkar.
 func _drop(fall := false) -> void:
 	carrying = ""
@@ -933,8 +932,11 @@ func _deliver() -> void:
 		var tw := create_tween()
 		tw.tween_property(n, "global_position", gt.origin.lerp(_teslim(), 0.5) - Vector3(0, 0.4, 0), 0.05 if (GameState.autotest and not GameState.pace) else 0.3)
 		tw.tween_callback(n.queue_free)
-	player.reach_grab(_teslim())
-	get_tree().create_timer(0.05 if (GameState.autotest and not GameState.pace) else 0.5, false).timeout.connect(player.release_grab)
+	# Otomatik testin anlık kipinde uzanma atlanır: bölüm birkaç gerçek kareyle geçtiği için bırakma zamanlayıcısı
+	# sonraki yük alınmadan dolmuyor, sol el gözün önünde "yumruk" olarak donup kalıyordu (kare çekimlerinde)
+	if not (GameState.autotest and not GameState.pace):
+		player.reach_grab(_teslim())
+		get_tree().create_timer(0.5, false).timeout.connect(player.release_grab)
 	_drop()
 	repair += 1
 	walls.set_repair(repair)
