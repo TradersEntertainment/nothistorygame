@@ -5708,6 +5708,31 @@
   "ref": "boy",
   "doygunluk": 1.0
  },
+ "sur_ic_kule_kare3k": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_kare3k.glb",
+  "kategori": "mekan2",
+  "ucgen": 5571,
+  "kutu_min": [
+   -4.835231781005859,
+   0,
+   -2.8320000171661377
+  ],
+  "kutu_max": [
+   4.835231781005859,
+   20.97599983215332,
+   8.682000160217285
+  ],
+  "bayt": 487828,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single SQUARE inner-wall tower only: 19 m tall with a footprint 9 m wide and 11 m deep; two rows of arched windows; a crenellat",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 20.976
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Oyun yuvasına oturtulmuş, metre: k=1 iç kule yuvası (en 9, derinlik 11,15, teras 19). Köken: x kule merkezi, y=0 taban, z oyunun sur ekseni (kulenin şehir yüzü z −2,65, ova yüzü +8,5; +z ova yönü). Sur yolu geçidi iki x yüzünde z −1,1…+1,1, y 12,03–15,03 (2,2 × 3 m, Blender boolean; KULE.ic_kule kapı ölçüsü). Ölçek 1, dönüş 0 ile koy; eksen çarpanı gerekmez. Tür 0 (kare).",
+  "kaynak": "sur_ic_kule_kare3"
+ },
  "sur_ic_kule_sekiz": {
   "dosya": "res://assets/models/g/sur/sur_ic_kule_sekiz.glb",
   "kategori": "sur",
@@ -5750,6 +5775,31 @@
   },
   "ref": "boy",
   "doygunluk": 1.0
+ },
+ "sur_ic_kule_sekiz4k": {
+  "dosya": "res://assets/models/g/mekan2/sur_ic_kule_sekiz4k.glb",
+  "kategori": "mekan2",
+  "ucgen": 5203,
+  "kutu_min": [
+   -4.735126972198486,
+   0,
+   -2.945665121078491
+  ],
+  "kutu_max": [
+   4.735126972198486,
+   21.108999252319336,
+   8.79566478729248
+  ],
+  "bayt": 512048,
+  "istem": "Theodosian Land Walls of Constantinople in 1453. Muted, weathered palette of 1453: pale grey-beige limestone ashlar with thin faded red-brown brick bands, aged and dusty, dirt and moss streaks near the bottom, desaturated colours, NO bright stripes, NO saturated orange. A single OCTAGONAL inner-wall tower only: 19 m tall, eight equal faces, 10 m across; two rows of arched windows; a crenellated to",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 21.109
+  },
+  "ref": "boy",
+  "doygunluk": 1.0,
+  "not": "Oyun yuvasına oturtulmuş, metre: k=1 iç kule yuvası (en 9, derinlik 11,15, teras 19). Köken: x kule merkezi, y=0 taban, z oyunun sur ekseni (kulenin şehir yüzü z −2,65, ova yüzü +8,5; +z ova yönü). Sur yolu geçidi iki x yüzünde z −1,1…+1,1, y 12,03–15,03 (2,2 × 3 m, Blender boolean; KULE.ic_kule kapı ölçüsü). Ölçek 1, dönüş 0 ile koy; eksen çarpanı gerekmez. Tür 1 (sekizgen); tür 2 (altıgen) için de kullanılabilir (altıgen model yuvaya ancak %28 bozularak sığıyordu).",
+  "kaynak": "sur_ic_kule_sekiz4"
  },
  "sur_ic_panel4": {
   "dosya": "res://assets/models/g/mekan2/sur_ic_panel4.glb",
