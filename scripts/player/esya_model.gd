@@ -112,7 +112,7 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 		y = z.cross(x).normalized()
 		return Basis(x, y, z).transposed()
 	var R := _ana_eksen(_koseler(ad))
-	if str(opts_eksen) == "y":
+	if str(opts_eksen) in ["y", "-y"]:
 		# Ana eksen eşyanın Y'si (dik sap: harbi), kalın uç +Y'de
 		var u := Vector3(R.x.x, R.y.x, R.z.x)
 		var lo := INF
@@ -129,7 +129,7 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 				w_lo = maxf(w_lo, dik)
 			elif t > hi - (hi - lo) * 0.12:
 				w_hi = maxf(w_hi, dik)
-		if w_lo > w_hi:
+		if (w_lo > w_hi) != (str(opts_eksen) == "-y"):      # "-y": ince uç (bıçağın ucu) +Y'de
 			u = -u
 		var side := Vector3.UP.cross(u)
 		if side.length() < 0.1:
@@ -615,21 +615,23 @@ static func gulle(mi: MeshInstance3D) -> Node3D:
 
 ## Player.show_prop'un elle kurulmuş türlerinden modeli olanlar (DÜZELTME 24, KARAR 4). Kalanlar ("card",
 ## "tolga_card": kartvizit modeli bükük ve yazı oturmaz; "newspaper", "policy", "form", "towel", "apron", "kaftan",
-## "pole", "towel_pole", "book", "sehzade_notebook": model iste) prosedürel kalır. Işıyan parçalar (meşale alevi,
+## "pole", "towel_pole", "book", "sehzade_notebook": model iste; "ladle": esya_kepce çorba kepçesi, döküm kepçesi değil)
+## prosedürel kalır. Işıyan parçalar (meşale alevi,
 ## kepçedeki erimiş tunç) ve ışıklar kalır.
 const GOSTER := {
 	"letter": ["esya_mektup", {"e": [Vector3(1, 0, 0), Vector3(0, 0, -1)], "k": Vector3(1, 1, 0), "y": "merkez"}],
-	"knife": ["esya_bicak", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"}],
+	"knife": ["esya_bicak", {"ana": "-y", "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"torch": ["esya_mesale", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"}],
-	"hammer": ["esya_cekic", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
-	"ladle": ["esya_kepce", {"e": [Vector3(-1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 0, 1), "y": "merkez"}],
+	# 28O'nun kazık tokmağı ahşap: demir çekiç değil ahşap tokmak modeli (başı X'te, sap aşağıda)
+	"hammer": ["esya_tokmak", {"e": [Vector3(0, 0, 1), Vector3(-0.707, 0.707, 0)], "k": Vector3(1, 0, 0), "y": "merkez"}],
 	"plank": ["esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}],
 	"tea": ["esya_cay_bardagi", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
-	"fez": ["esya_yedek_fes", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
+	"fez": ["esya_yedek_fes", {"e": [Vector3(1, 0, 0), Vector3(0, 0.94, 0.342)], "k": Vector3(0, 1, 0), "y": "merkez",
+		"kutu": AABB(Vector3(-0.075, -0.07, -0.075), Vector3(0.15, 0.14, 0.15))}],
 	"ring": ["esya_yuzuk", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"handset": ["esya_ahize", {"e": [Vector3(0, 1, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"screwdriver": ["esya_tornavida", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
-	"slipper": ["esya_terlik", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez"}],
+	"slipper": ["esya_terlik", {"e": [Vector3(0, 0, -1), Vector3(-0.94, 0.342, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"powder": ["esya_barut_torbasi", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
 }
 

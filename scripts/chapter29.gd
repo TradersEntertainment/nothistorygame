@@ -558,6 +558,7 @@ func _pick() -> void:
 	_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 	Props.cyl(_carry, 0.16, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 8, 0.19)
 	Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("4a7aa8"), Vector3.ZERO, 8)
+	EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})      # G28: kova modeli
 	Props.strip_outlines(_carry)
 	Audio.sfx("splash", -14.0, 1.6)
 	# Kova fıçıya daldırılınca fıçının suyu dalgalanır (yayma P3)

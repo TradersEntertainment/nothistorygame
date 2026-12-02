@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/_tolga28/goster_kare.gd" id="1"]
+
+[node name="GosterKare" type="Node3D"]
+script = ExtResource("1")

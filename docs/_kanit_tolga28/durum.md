@@ -78,3 +78,19 @@ Model iste (pakette yok): Nihat'ın Paradoks Tarayıcısı, Nihat'ın kimlik kar
 - Testler: 17o ve 18b PASS (iki kip), arena `=cannon`, `=osm_cannon` PASS (iki kip; cannon_hits=3).
 - Tekme bacağı: kol kararı (c) olduğu için prosedürel kaldı (KARAR 9; model kolu gelince birlikte).
 - Fitilli tüfek, düello eli ve kılıcı: KARAR 10'a göre G28b (kalan listesinde).
+
+## Faz C: TAMAM
+- KARAR 7: mini oyunlar (okçuluk, kazan, mangala, pazarlık) bu görevde kapsam dışı; kürek G27'nin. Faz C: `show_prop`
+  eşlemesi ve taşıma yükleri.
+- `show_prop` (`EsyaModel.goster`, ağlar bir alt düğümdeyse orada değişir; ışıyan parçalar ve ışık kalır):
+  letter → `esya_mektup`, knife → `esya_bicak` (ucu yukarı), torch → `esya_mesale` (alev ve ışık aynı),
+  hammer → `esya_tokmak` (28O'nun ahşap kazık tokmağı; `esya_cekic` demir çekiç olduğu için değil), plank → `esya_kalas`,
+  tea → `esya_cay_bardagi`, fez → `esya_yedek_fes`, ring → `esya_yuzuk`, handset → `esya_ahize`,
+  screwdriver → `esya_tornavida`, slipper → `esya_terlik`, powder → `esya_barut_torbasi`; çanta/cep türleri `Items.build`.
+  Prosedürel kalan (model iste ya da uymuyor): card / tolga_card (`esya_kartvizit` bükük, yazı oturmaz), ladle
+  (`esya_kepce` çorba kepçesi; döküm kepçesi değil), newspaper, policy, form, towel, apron, kaftan, pole, towel_pole,
+  book (kırmızı kapaklı açık kitap), sehzade_notebook (sayfaları çizimli; `esya_sehzade_defteri` kapalı defter), cube.
+- Taşıma yükleri (yalnız oyuncunun yükünü kuran satırlar): 22O sepet → `esya_sepet`, kova → `esya_kova`; 29 kova →
+  `esya_kova`; 20 toprak küfesi → `esya_sepet`, kalas → `esya_kalas`; 20O yağ testisi → `esya_toprak_comlek`.
+  Prosedürel kalan: 20'nin fıçısı ve ok sandığı, 22O'nun dürülmüş derisi (model iste).
+- Kare: `kare/esya/goster_once_sonra.jpg` (gerçek Player, `tests/_tolga28/goster_kare.tscn`, iki kip).
