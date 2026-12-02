@@ -61,6 +61,9 @@ var yaw := 0.0                    # derece, dinlenmeye göre
 var elev := 0.0                   # derece, yatayla
 var speed := 60.0
 var _held: Node3D
+var _two_hands := false           # G28: taşınan şey iki elde (hold_both)
+var _ram_tw: Tween
+var _ram_p0 := Vector3.INF        # G28: eldeki harbinin dinlenme yeri (vuruşlar üst üste binmesin)
 var _rammer_prop: Node3D
 var _marker: MeshInstance3D
 var _sight: MeshInstance3D
@@ -215,6 +218,7 @@ func end() -> void:
 		_held.queue_free()
 	_held = null
 	if player:
+		_release_two()
 		player.free_hold = Vector3.INF
 	if _hoist_ball and is_instance_valid(_hoist_ball):
 		_hoist_ball.queue_free()
@@ -405,10 +409,28 @@ func _take(item: String) -> void:
 		_held.position = Vector3(-0.06, -0.42, -0.8)
 		player.free_hold = _held.position + Vector3(-0.07, 0.03, 0.06)   # sol el taşıdığını tutar
 	player.speed_mult = 0.6 if item == "ball" else 1.0
+	# G28 (DÜZELTME 25): model açıkken gülle ve harbi iki elle (Player.hold_both: sağ el de tutar, eller eşyanın
+	# yerelindeki noktalarda ve onunla gider). Gülle göğüs önünde, harbi sapından iki yerden.
+	if EsyaModel.acik() and item in ["ball", "rammer"]:
+		_two_hands = true
+		if item == "ball":
+			_held.position = Vector3(0.0, -0.32, -0.64)
+			player.hold_both(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), _held)
+		else:
+			_held.position = Vector3(0.05, -0.22, -0.8)
+			player.hold_both(Vector3(0, -0.12, 0), Vector3(0, -0.47, 0), _held)
 	_update_marker()
 
 
+## G28: iki el tutuşunu bırakır (yalnız biz başlattıysak).
+func _release_two() -> void:
+	if _two_hands and player and is_instance_valid(player):
+		player.release_both()
+	_two_hands = false
+
+
 func _load() -> void:
+	_release_two()
 	var item := carrying
 	carrying = ""
 	_cooldown = 0.3
@@ -446,6 +468,21 @@ func _ram_stroke() -> void:
 	_update_marker()
 	Audio.sfx("land_thud", -6.0, 0.9 + ram_good * 0.1)
 	player.shake(0.12)
+	# G28: model açıkken eldeki harbi kamera uzayında ileri sürülür ve geri çekilir (kopya yok; eller sapta onunla gider)
+	# (son vuruşta eskisi gibi hemen biter)
+	if _two_hands and _held:
+		if ram_good >= ram_needed:
+			_ram_done()
+			return
+		if _ram_p0 == Vector3.INF:
+			_ram_p0 = _held.position
+		var ax := (_held.basis * Vector3.UP).normalized()
+		if _ram_tw and _ram_tw.is_valid():
+			_ram_tw.kill()
+		_ram_tw = create_tween()
+		_ram_tw.tween_property(_held, "position", _ram_p0 + ax * 0.4, 0.15)
+		_ram_tw.tween_property(_held, "position", _ram_p0, 0.25)
+		return
 	# Tokmak namluya girer, çıkar: eldeki tokmak o sırada namluda (elde ikinci bir tokmak duruyordu)
 	if _held:
 		_held.visible = false
@@ -462,14 +499,22 @@ func _ram_stroke() -> void:
 	tw.tween_property(r, "global_position", muzzle.global_position + fwd * 1.2, 0.25)
 	tw.tween_callback(r.queue_free)
 	if ram_good >= ram_needed:
-		if _held:
-			_held.queue_free()
-			_held = null
-		player.free_hold = Vector3.INF
-		carrying = ""
-		if _rammer_prop:
-			_rammer_prop.visible = true
-		_advance()
+		_ram_done()
+
+
+func _ram_done() -> void:
+	if _ram_tw and _ram_tw.is_valid():
+		_ram_tw.kill()
+	_release_two()
+	_ram_p0 = Vector3.INF
+	if _held:
+		_held.queue_free()
+		_held = null
+	player.free_hold = Vector3.INF
+	carrying = ""
+	if _rammer_prop:
+		_rammer_prop.visible = true
+	_advance()
 
 
 ## Makara: gülle namlu ağzının üstünden iner, ağza girer ve içeri kayar (E basılı tuttukça)
@@ -653,7 +698,7 @@ func _fire() -> void:
 		tw.tween_property(recoil_node, "position", _rest_root + recoil_node.get_parent().global_basis.inverse() * back, 0.08)
 		tw.tween_property(recoil_node, "position", _rest_root, 1.4).set_trans(Tween.TRANS_SINE)
 	_pred_fire = _predict()[1]
-	_ball = Props.ball(get_parent(), 0.2, Vector3.ZERO, Color("2a2624"), Vector3.ONE, 8)
+	_ball = _ball_node(get_parent(), 0.2, Color("2a2624"))
 	_trail_t = 0.0
 	_ball.global_position = muzzle.global_position + d * 0.7
 	_vel = d * speed * power
@@ -866,16 +911,22 @@ func _auto_paced() -> void:
 				await get_tree().process_frame
 			continue
 		await _walk_to(supplies.get(item, front), 1.2)
+		await _snap("%s_yigin" % item)
 		_take(item)
 		await _pause(0.12)
+		await _snap("%s_tasi" % item)
 		await _walk_to(front, 0.0, false)
 		player.face(muzzle.global_position + Vector3(0, -0.3, 0))
 		if item == "rammer":
 			for i in ram_needed:
 				ram_phase = 0.5
 				_ram_stroke()
+				if i == 0:
+					await _pause(0.1)
+					await _snap("rammer_vurus")
 				await _pause(0.32)
 		else:
+			await _snap("%s_namlu" % item)
 			_load()
 			await _pause(0.4)
 	if master_aims:
@@ -899,7 +950,23 @@ func _auto_paced() -> void:
 		elev = lerpf(e0, e1, k)
 		_apply_aim()
 	await _pause(0.3)
+	await _snap("nisan")
 	_fire()
+	await _pause(0.7)
+	await _snap("ates")
+
+
+## G28 kanıt karesi (--flag=topsnap:KLASÖR, yalnız fragman botuyla): doldurmanın her adımında oyuncunun gözünden kare.
+## Oyunda hiçbir şey yapmaz.
+func _snap(name: String) -> void:
+	var d := str(GameState.flags.get("topsnap", ""))
+	if d == "":
+		return
+	DirAccess.make_dir_recursive_absolute(d)
+	await RenderingServer.frame_post_draw
+	var sc := get_tree().current_scene
+	get_viewport().get_texture().get_image().save_png(d.path_join("%s_%s_%s.png" % [sc.name if sc else "top",
+		"yeni" if EsyaModel.acik() else "eski", name]))
 
 
 func _pause(sec: float) -> void:
@@ -977,16 +1044,30 @@ func _item_mesh(item: String) -> Node3D:
 			Props.cyl(n, 0.16, 0.12, Vector3.ZERO, Color("c8b060"), Vector3(90, 0, 0), 8)
 		"ball":
 			Props.ball(n, 0.13, Vector3.ZERO, Color("4a4846"), Vector3.ONE, 10)
-	for c in n.get_children():
-		if c is GeometryInstance3D:
-			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# G28: yeni modeller açıkken barut torbası, saman tapa ve taş gülle Tripo modeli (aynı kutu, köken ortada)
+	if EsyaModel.acik():
+		EsyaModel.degistir(n, ITEM_MODEL[item][0], ITEM_MODEL[item][1])
+	for c in n.find_children("*", "GeometryInstance3D", true, false):
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
+
+
+## G28 model eşlemesi: [model, oturtma] (EsyaModel.degistir). Torba ağzı +Z'de (eski torbanın boynu), tapa ekseni Z.
+const ITEM_MODEL := {
+	"powder": ["esya_barut_torbasi", {"e": [Vector3(1, 0, 0), Vector3(0, 0, -1)], "k": Vector3(0, 0, 1), "y": "merkez"}],
+	"wad": ["esya_tapa", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez",
+		"kutu": AABB(Vector3(-0.16, -0.16, -0.14), Vector3(0.32, 0.32, 0.28))}],
+	"ball": ["esya_gulle", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0), "y": "merkez"}],
+}
 
 
 func _rammer_mesh() -> Node3D:
 	var n := Node3D.new()
 	Props.cyl(n, 0.035, 2.6, Vector3(0, 0, 0), Color("7a5a38"), Vector3.ZERO, 6)
 	Props.cyl(n, 0.13, 0.22, Vector3(0, 1.3, 0), Color("5a4028"), Vector3.ZERO, 10)
+	# G28: harbi modeli (ana ekseni Y, tokmak başı +Y'de; boyu eski sapla aynı 2,6 m)
+	if EsyaModel.acik():
+		EsyaModel.degistir(n, "esya_harbi", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"})
 	return n
 
 
@@ -1008,6 +1089,52 @@ func _spawn_supply(kind: String, p: Vector3) -> void:
 		"ball":
 			for k in 6:
 				Props.ball(b, 0.2, Vector3(-0.22 + (k % 3) * 0.22, 0.2 + (k / 3) * 0.3, (k / 3) * 0.1), Color("4e4c4a"), Vector3.ONE, 8)
+	if EsyaModel.acik():
+		_supply_model(b, kind)
+
+
+## G28: malzeme yığını modelle (yere oturur, eski yığının yerinde ve boyunda). Gülle: taş gülle yığını (G26b'nin
+## ordugâhtaki yığını); barut: ağzı bağlı barut torbaları; tapa: hasır sepet ve içinde saman tapalar (tapa sepeti modeli yok).
+func _supply_model(b: Node3D, kind: String) -> void:
+	match kind:
+		"ball":
+			EsyaModel.degistir(b, "mekan2/gulle_yigini2", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0)})
+		"powder":
+			if EsyaModel.degistir(b, "esya_barut_torbasi", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0),
+					"kutu": AABB(Vector3(-0.62, 0, -0.3), Vector3(0.55, 0.62, 0.55))}) == null:
+				return
+			# Yanına iki torba daha (yerde, biri yatık)
+			for spec: Array in [[Vector3(0.25, 0, -0.05), 0.0, 0.5], [Vector3(0.05, 0, 0.5), 80.0, 0.42]]:
+				var t := EsyaModel.kur("esya_barut_torbasi", AABB(Vector3(-0.25, 0, -0.25), Vector3(0.5, 0.5, 0.5)),
+					{"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0)})
+				b.add_child(t)
+				t.position = spec[0]
+				t.rotation_degrees = Vector3(0, spec[1], 0)
+				t.scale = Vector3.ONE * float(spec[2]) / 0.5
+				if float(spec[1]) > 45.0:
+					t.rotation_degrees = Vector3(0, spec[1], 90)
+					t.position.y = 0.18 * float(spec[2]) / 0.5
+		"wad":
+			if EsyaModel.degistir(b, "esya_sepet", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1),
+					"kutu": AABB(Vector3(-0.42, 0, -0.42), Vector3(0.84, 0.7, 0.84))}) == null:
+				return
+			# Sepetin içinde tapalar: dibi sepetin tabanına yakın, ağızdan taşan üst sıra
+			for k in 5:
+				var t := EsyaModel.kur("esya_tapa", AABB(Vector3(-0.13, -0.13, -0.11), Vector3(0.26, 0.26, 0.22)),
+					{"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})
+				b.add_child(t)
+				t.position = Vector3(-0.15 + (k % 3) * 0.15, 0.3 + (k / 3) * 0.14, -0.08 + (k / 3) * 0.16)
+				t.rotation_degrees = Vector3(90 if k % 2 == 0 else 0, k * 37, 0)
+
+
+## Taş gülle (uçan, makaradaki): model açıkken esya_gulle, değilse bugünkü top.
+func _ball_node(parent: Node3D, r: float, c: Color) -> Node3D:
+	if EsyaModel.acik() and EsyaModel.var_mi("esya_gulle"):
+		var n := EsyaModel.kur("esya_gulle", AABB(Vector3(-r, -r, -r), Vector3.ONE * r * 2.0),
+			{"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0), "y": "merkez", "golge": true})
+		parent.add_child(n)
+		return n
+	return Props.ball(parent, r, Vector3.ZERO, c, Vector3.ONE, 8)
 
 
 # ---------------------------------------------------------------- yardımcı tayfa (yayma P0)
@@ -1130,6 +1257,8 @@ func _crew_fetch_ball(c: Dictionary, sp: Dictionary, extra: Vector3) -> void:
 	w.add_child(b)
 	b.position = Vector3(0, 1.0, 0.36)
 	Props.ball(b, 0.13, Vector3.ZERO, Color("3a3a3e"), Vector3.ONE, 10)
+	if EsyaModel.acik():
+		EsyaModel.degistir(b, "esya_gulle", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0), "y": "merkez"})
 	c["ball"] = b
 	Stage.grip_hold(w, b, [Vector3(-0.13, 0.0, 0.0), Vector3(0.13, 0.0, 0.0)], -1.0, 0.05)
 	if state in ["powder", "wad", "ball", "ram"]:

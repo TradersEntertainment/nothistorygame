@@ -60,3 +60,21 @@ Model iste (pakette yok): Nihat'ın Paradoks Tarayıcısı, Nihat'ın kimlik kar
 - Açık kitap prosedürel; kapak rengi kitap modelinin dokusundan (`5584b8`).
 - Kareler: `kare/esya/*_once_sonra.png` (oyuncu bakışı 1920×1080'den sağ yarı kırpık, dinlenme + kullanma),
   `kare/esya/studyo_eski_yeni_13_esya.png`.
+
+## Faz B: TAMAM
+- `cannon_crew.gd`: oyuncunun taşıdığı barut torbası (`esya_barut_torbasi`), tapa (`esya_tapa`), gülle (`esya_gulle`),
+  harbi (`esya_harbi`, ana ekseni Y, tokmak başı +Y); uçan gülle, makara güllesi, tayfanın `CrewBall`'u modelle.
+  Malzeme yığınları: gülle → `mekan2/gulle_yigini2` (G26b'nin taş gülle yığını; `seri/gulle_yigini` çizgi film turuncusu
+  olduğu için kullanılmadı), barut → ağzı bağlı barut torbaları, tapa → hasır sepet (`esya_sepet`) içinde tapalar.
+  Tokmak sehpası prosedürel (iki direk, kiriş: silindir).
+- Gülle ve harbi iki elde (`Player.hold_both`, DÜZELTME 25); vuruşta eldeki harbi kamera uzayında 0,4 m ileri
+  sürülüp çekilir (0,15 + 0,25 sn, bugünkü süreler; dünyadaki kopya yok). Son vuruşta eskisi gibi hemen biter.
+  Yalnız anahtar açıkken; kapalıyken sol el + kopya tokmak (bugünkü yol).
+- Toplar: 17O'daki üç bombard `esya_bombard_kizak` + `esya_bombard_namlu`; 18B'deki Bizans topu ve arena topu
+  `esya_top_kundak_kucuk` + `esya_top_namlu_kucuk` (`Pivot`, `Muzzle`, katı kutular aynı; namlu ağzı modelin ağzında).
+  17O'nun altı yerdeki güllesi ve 18B'nin üç güllesi `esya_gulle`.
+- Kanıt kareleri: `kare/top/18b_adimlar_once_sonra.png` (barut, tapa, gülle, tokmak, nişan, ateş; iki kip),
+  `kare/top/17o_*` (`--flag=trailer:true --flag=topsnap:DİZİN`).
+- Testler: 17o ve 18b PASS (iki kip), arena `=cannon`, `=osm_cannon` PASS (iki kip; cannon_hits=3).
+- Tekme bacağı: kol kararı (c) olduğu için prosedürel kaldı (KARAR 9; model kolu gelince birlikte).
+- Fitilli tüfek, düello eli ve kılıcı: KARAR 10'a göre G28b (kalan listesinde).
