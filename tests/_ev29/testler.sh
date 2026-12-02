@@ -50,11 +50,12 @@ if [ "$GRUP" = "tam" ]; then
 fi
 
 if [ "$GRUP" = "yukleme" ]; then
-  if [ "$ET" = "once" ]; then export EVMODEL=0; fi
+  # once: model katmanı kapalı (EVMODEL=0, bugünkü görünüş); sonra: EVMODEL=1 (eldeki ev3 modelleri, eksik varken zorla)
+  if [ "$ET" = "once" ]; then export EVMODEL=0; else export EVMODEL=1; fi
   for b in 13 23 24 31o; do
     for t in soguk ilik; do
       timeout 900 "$GODOT" --headless --path . res://tests/load_time.tscn -- --only=chapter$b > "$OUT/c${b}_$t.txt" 2>&1
-      echo "== $b $t $(grep -E 'LOADTIME|ms' "$OUT/c${b}_$t.txt" | grep -i chapter | tail -1)" >> "$OUT/ozet.txt"
+      echo "== $b $t $(grep -E '^LOADTIME' "$OUT/c${b}_$t.txt" | tail -1) $(grep -E '^EV29 v2 etkin' "$OUT/c${b}_$t.txt" | tail -1 | cut -c1-60)" >> "$OUT/ozet.txt"
     done
   done
   cat "$OUT/ozet.txt"
