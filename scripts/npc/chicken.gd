@@ -108,9 +108,40 @@ func _wild(delta: float) -> void:
 			_wild_pick()
 		_body.position.y = 0.0
 		return
-	global_position += to.normalized() * minf(to.length(), delta * speed)
+	var yeni := global_position + to.normalized() * minf(to.length(), delta * speed)
+	# G30 (iç içe denetimi): kümesteki öbür tavuğa 0,35 m'den çok sokulmaz; iç içe kalırsa ondan uzaklaşır
+	for o in get_parent().get_children():
+		if o == self or not (o is Chicken):
+			continue
+		var fark := yeni - (o as Node3D).global_position
+		fark.y = 0.0
+		if fark.length() < 0.35:
+			if fark.length() < 0.001:
+				fark = Vector3(randf() - 0.5, 0, randf() - 0.5)
+			yeni = (o as Node3D).global_position + fark.normalized() * 0.35
+			yeni.y = global_position.y
+			_wild_pick()
+	# G30 (iç içe denetimi): kümesin içindeki katıya (tünek kulübesi) girmez; önü doluysa başka yere yönelir
+	if _dolu(yeni):
+		_wild_pick()
+		return
+	global_position = yeni
 	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
 	_body.position.y = absf(sin(_t * (18.0 if speed > 1.0 else 9.0))) * (0.12 if speed > 1.0 else 0.03)
+
+
+## Nokta (gövde hizası, 0,25 m) bir katının içinde mi (çarpışma katmanı 1; kişiler ve kendisi sayılmaz)
+func _dolu(p: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = p + Vector3(0, 0.25, 0)
+	q.collision_mask = 1
+	for h in get_world_3d().direct_space_state.intersect_point(q, 4):
+		var col: Object = h["collider"]
+		if col is StaticBody3D and not is_ancestor_of(col):
+			return true
+	return false
 
 
 func _caught(pl: Player) -> void:

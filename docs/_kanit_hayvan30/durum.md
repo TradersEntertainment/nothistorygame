@@ -33,4 +33,22 @@ dosyası var (18 156 `.import`, eksik 0), oyun ve testler bununla koşuyor.
 - Açık: boyunduruk/araba hâlâ kutu ve modelli öküzün boynunun üstünde havada (Faz B, KARAR 4); İstanbul katmanı ve
   hipodrom kareleri Faz B'de.
 
-## Faz A: SÜRÜYOR
+## Faz A: TAMAM
+- Binek: at (sipahi, Sultan), binici oturuşu ve dizgin; 32o, 34o, 35o, 36b, 29 PASS, VISAUDIT 0. Kareler `kare/bolum/34o_*`,
+  `29_*`, `26_kapi_sultan_*`. Deve (10, ordugâh) durağan model; 10 PASS.
+- Yük: katır modeli GİT ama oyunda kullanım yeri yok; eşek ve yük atı KAL (iskelet/kayma) → `model_iste.md`.
+- Denetim genişletmesi Faz 0'da (derili ağ, iç içe).
+
+## Faz B: TAMAM
+- Öküz/manda/koyun GİT; keçi, köpek KAL (yürüyüş klibi bozuk).
+- Boyunduruk modeli (`edirne_okuz_boyunduruk`) boyun üstünde: 35o konvoy, 28o takımları, kızak (2). Boyun noktası ön
+  profilden (üçgen kesişimi).
+- 35o arabaları `kagni2` (dönen tekerlek; bölümün kullandığı noktalar metada). 35o kalas gövdesi görünen ağa bağlandı.
+- Uzak/çoklu: canli_kit birikimi modele yönlenir (ordugâh, hipodrom, Scenery, 28o sürü); İstanbul katmanı `m_at`,
+  `m_koyun` (iki kareli dokulu ağ, `ist_hayvan`); ayrıntı kitaplığı. Başarım: rapor §4 (çizim hiçbir bakışta artmadı).
+
+## Faz C: SÜRÜYOR
+- Ayrıntı kitaplığında KAL türler canli_kit gövdesi (kutu kalktı).
+- `KESIN["hayvan"] = true`. Tam paket 1. tur: 26/26o gedik rampasında at havada (3), kum katalog atı (bağ kutusu),
+  yük altında boş yüzey dizisi (1). Düzeltmeler: toynak teması, gerçek custom_aabb, korumalar; tekil koşular temiz.
+  Tam paket 2. tur sürüyor.
