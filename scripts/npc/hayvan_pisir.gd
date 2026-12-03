@@ -110,7 +110,13 @@ static func renkli(tur: String, H: float, poz: String, katman: int) -> CK.Acc:
 		Crowd._meshes[mk] = m
 		Crowd._to_disk(mk)
 	var acc := CK.Acc.new()
+	if m.get_surface_count() == 0:
+		return acc
 	var a := m.surface_get_arrays(0)
+	# yarım yüklenmiş önbellek ağı (yük altında): boş birikim, önbelleğe alınmaz
+	if a.size() <= Mesh.ARRAY_INDEX or not (a[Mesh.ARRAY_VERTEX] is PackedVector3Array) or not (a[Mesh.ARRAY_COLOR] is PackedColorArray) \
+			or not (a[Mesh.ARRAY_INDEX] is PackedInt32Array):
+		return acc
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -316,6 +322,8 @@ static func _renge_pisir(m: ArrayMesh, tur: String) -> ArrayMesh:
 			im.decompress()
 		im.resize(256, 256, Image.INTERPOLATE_BILINEAR)
 	var a := m.surface_get_arrays(0)
+	if not (a[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
+		return m
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var c := PackedColorArray()
 	for u in uv:

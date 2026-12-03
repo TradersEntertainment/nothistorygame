@@ -94,6 +94,11 @@ func _en_alcak(kok: Node3D) -> float:
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree() or KumKatalog._yardimci_mi(mi, kok):
 			continue
+		# G30: derili ağ (HayvanModel) o anki kemik pozundan (bağ pozu iskelet kaymasını bilmez)
+		if mi.skin != null:
+			for v in HayvanModel.derili_koseler(mi):
+				en = minf(en, v.y)
+			continue
 		var xf := mi.global_transform
 		for i in mi.mesh.get_surface_count():
 			var vs: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]

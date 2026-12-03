@@ -683,6 +683,8 @@ static func _teker_ayir(mi: MeshInstance3D, esik: float) -> Array:
 	if mi.mesh == null or mi.mesh.get_surface_count() != 1:
 		return []
 	var arr := mi.mesh.surface_get_arrays(0)
+	if arr.size() <= Mesh.ARRAY_INDEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return []
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 	if ix.is_empty():
