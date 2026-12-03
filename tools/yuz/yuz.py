@@ -273,6 +273,8 @@ IC_HEDEF = (58, 20, 16)            # #3a1410
 DIS_UST = (216, 207, 192)          # #d8cfc0 (doku noktası seçimi için başvuru)
 DIS_RENK = (207, 196, 176)         # G31c: diş en açık #cfc4b0 (kirli beyaz)
 DUDAK_SINIR = 0.6                  # G31c: tam açık dudak açıklığı / dudak genişliği sınırı (G31b 0,45)
+MASKE_YAN = 0.95   # G31c: kontur maskesinin yan sınırı (göz ortasından, ipd; bıyık uçları, yanak)
+MASKE_ALT = 0.5    # G31c: alt sınır (alt dudağın altı, ipd)
 ORTA_KONTUR = float(os.environ.get("YUZ_ORTA", "0"))   # G31c: yüz orta çizgisinde konturun kaldığı yarı genişlik (ipd)
 DIS_YAR = 0.55                     # G31c: diş bandı yarı genişliği (dudak yarı genişliği; açıklığın ≤ %60'ı)
 KIRPIK = (42, 28, 24)
@@ -1179,8 +1181,8 @@ def kontur_maske(P, wh, Y):
     ipd = Y["ipd"]; zc = Y["zc"]; G = Y["G"]; K = Y["K"]; A = Y["A"]
     bant = 0.25 * ipd
     y_ust = max(K[0][1], K[1][1]) + 0.2 * ipd
-    y_alt = A[1][1] - 0.35 * ipd
-    zl = 0.8 * ipd
+    y_alt = A[1][1] - MASKE_ALT * ipd
+    zl = MASKE_YAN * ipd
     x_on = 0.5 * (G[0][0] + G[1][0]) - 0.45 * ipd
     s1 = smooth(y_alt - bant, y_alt, P[:, 1]) * (1 - smooth(y_ust, y_ust + bant, P[:, 1]))
     s2 = 1 - smooth(zl, zl + bant, np.abs(P[:, 2] - zc))

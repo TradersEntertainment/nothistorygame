@@ -18,8 +18,8 @@ void vertex() {
 }
 
 void fragment() {
-	// maske ≈ 0: kontur hiç çizilmez (büyümesiz arka yüz yüzeyle aynı derinlikte kalıp z-çekişmesiyle koyu benek yapardı)
-	if (maske < 0.03) {
+	// maske < 0,3: kontur çizilmez (az büyümüş arka yüz yüzeye çok yakın kalıp z-çekişmesiyle koyu benek yapardı)
+	if (maske < 0.3) {
 		discard;
 	}
 	ALBEDO = renk.rgb;

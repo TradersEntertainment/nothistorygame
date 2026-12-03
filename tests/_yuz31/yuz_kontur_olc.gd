@@ -6,7 +6,8 @@ extends Node3D
 ##     uzak göz ortasına dek) koyu (kontur) olup
 ##     kontursuz çizimde (b) olmayan piksel sayısı (= yüze taşan siyah çizgi/leke). Ölçüt: yuz_koyu_a = 0 (önden ve 3/4).
 ##   silue_a / silue_c: kontursuz çizimde arka plan olan ama kontur renginde piksel (= dış silüet konturu), yüz ön bölgesi
-##     DIŞINDA (saç, şapka, kulak, çene, gövde; DÜZELTME 2). Ölçüt: silue_a ≥ 0,95 × silue_c (silüet konturu yerinde).
+##     DIŞINDA (saç, şapka, kulak, çene, gövde; DÜZELTME 2). cizim_a / cizim_c: karedeki çizim çağrısı (yeni | eski kontur).
+## Ölçüt: silue_a ≥ 0,95 × silue_c (silüet konturu yerinde).
 ##   yuz_profil_a / _c: aynı, yüz ön bölgesinin İÇİNDE (3/4'te burun/dudak profili): maskeyle bilerek inceldi, bilgi.
 ## Satır: KONTUROLC model=<ad> aci=<0|46> yuz_koyu_a= yuz_koyu_c= silue_a= silue_c= oran= [HATA=...]
 ## Son satır: KONTURTEST PASS|FAIL hata=N model=M. Kare: --cikti verilirse [c | a] yan yana (önce | sonra).
@@ -140,9 +141,11 @@ func _model(ad: String) -> void:
 		kam.global_position = hedef + ileri.rotated(Vector3.UP, aci) * uzak
 		kam.look_at(hedef, Vector3.UP)
 		var ims: Array = []
+		var cagri := []
 		for tur in [0, 1, 2]:
 			_malzeme(m, tur, olc)
 			ims.append(await _kare())
+			cagri.append(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 		# yüz bölgesi (ekranda): kaş üstü – alt dudak altı, göz dış köşeleri arası (göz ortası ± 0,45 ipd)
 		var pk := _ekran(kust + Vector3(0, 0.1 * ipd, 0))
 		var pa := _ekran(a1 + Vector3(0, -0.3 * ipd, 0))
@@ -211,8 +214,8 @@ func _model(ad: String) -> void:
 			sorun.append("yuz_koyu")
 		if oran < 0.95:
 			sorun.append("silue")
-		print("KONTUROLC model=%s aci=%d yuz_koyu_a=%d yuz_koyu_c=%d silue_a=%d silue_c=%d oran=%.3f yuz_profil_a=%d yuz_profil_c=%d%s" % [ad,
-			roundi(rad_to_deg(aci)), koyu_a, koyu_c, sil_a, sil_c, oran, syuz_a, syuz_c, "" if sorun.is_empty() else " HATA=" + ",".join(sorun)])
+		print("KONTUROLC model=%s aci=%d yuz_koyu_a=%d yuz_koyu_c=%d silue_a=%d silue_c=%d oran=%.3f yuz_profil_a=%d yuz_profil_c=%d cizim_a=%d cizim_c=%d%s" % [ad,
+			roundi(rad_to_deg(aci)), koyu_a, koyu_c, sil_a, sil_c, oran, syuz_a, syuz_c, cagri[0], cagri[2], "" if sorun.is_empty() else " HATA=" + ",".join(sorun)])
 		if not sorun.is_empty():
 			hata += 1
 		if cikti != "":

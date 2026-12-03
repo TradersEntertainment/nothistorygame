@@ -17,10 +17,11 @@ for ad in sorted(olc):
     kok = bool(r.get("kapak_ok"))
     kap = [round(x, 4) if (x is not None and kok) else 0.0 for x in kap]
     genlik = 1.0 if r.get("dogrulandi") else 0.7
-    # G31c (madde 5, DÜZELTME 6): konuşma çarpanı — sesli karelerin ağız ağırlığı ortalaması ≈ 0,5 (G31b ölçüsü); hedef
-    # konuşma ortalaması %1,0 → çarpan = 1 / (0,5 × tam açık %), 1–2 arası; elle ölçülmüş model olcu.json konusma_carpan
+    # G31c (madde 5, DÜZELTME 6–7): konuşma çarpanı — sesli karelerde (LipSync > 0,05) ağız ağırlığı ortalaması ≈ 0,27
+    # (sahip.gd ölçüsü, gerçek ses); hedef konuşma ortalaması %1,0 → çarpan = 1 / (0,27 × tam açık %), 1–3 arası (ağırlık
+    # 1'e kırpılır: tepede ağız tam açık). Sesle ölçülmüş model: olcu.json konusma_carpan
     acik_ = float(r.get("acik_cene_yuzde") or 1.45)
-    konusma = float(r.get("konusma_carpan") or min(max(1.0 / (0.5 * max(acik_, 0.3)), 1.0), 2.0))
+    konusma = float(r.get("konusma_carpan") or min(max(1.0 / (0.27 * max(acik_, 0.3)), 1.0), 3.0))
     sat.append('\t"%s": {"ipd": %.5f, "kapak": [%s, %s], "boyali": "%s", "genlik": %.2f, "cene": %.4f, "dogrulandi": %s, '
                '"acik": %.3f, "dar": %s, "ucgen_ek": %d, "konusma": %.2f},' % (
         ad, r["ipd"], kap[0], kap[1], r.get("boyali") or "", genlik, r.get("jaw_aci", 0.30), "true" if r.get("dogrulandi") else "false",

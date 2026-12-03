@@ -1,0 +1,643 @@
+KAPAKOLC model=asir yan=R aci=0 gece=0 dE_ust=17.8 dE_yan=30.0 dL_ust=-15.0 dL_yan=-23.9 kenar=0.056 kirpik=0 piksel=3538 HATA=ust,yan
+KAPAKOLC model=asir yan=L aci=0 gece=0 dE_ust=7.5 dE_yan=25.2 dL_ust=-6.5 dL_yan=-24.2 kenar=0.107 kirpik=0 piksel=2587 HATA=ust,yan,kenar
+KAPAKOLC model=asir yan=R aci=46 gece=0 dE_ust=20.7 dE_yan=19.8 dL_ust=-18.1 dL_yan=19.6 kenar=0.174 kirpik=0 piksel=694
+KAPAKOLC model=asir yan=L aci=46 gece=0 dE_ust=19.5 dE_yan=30.2 dL_ust=-18.8 dL_yan=-27.5 kenar=0.060 kirpik=0 piksel=2444
+KAPAKOLC model=asir yan=R aci=0 gece=1 dE_ust=6.5 dE_yan=12.9 dL_ust=-4.7 dL_yan=-12.3 kenar=0.246 kirpik=0 piksel=3604
+KAPAKOLC model=asir yan=L aci=0 gece=1 dE_ust=2.5 dE_yan=9.7 dL_ust=2.1 dL_yan=-9.3 kenar=0.338 kirpik=0 piksel=2457
+KAPAKOLC model=asker_yeniceri_yesil yan=R aci=0 gece=0 dE_ust=17.4 dE_yan=27.2 dL_ust=-17.2 dL_yan=-25.2 kenar=0.100 kirpik=1 piksel=3844 HATA=ust,yan,kenar
+KAPAKOLC model=asker_yeniceri_yesil yan=L aci=0 gece=0 dE_ust=12.3 dE_yan=34.5 dL_ust=-12.2 dL_yan=-31.7 kenar=0.254 kirpik=0 piksel=3810 HATA=ust,yan,kenar
+KAPAKOLC model=asker_yeniceri_yesil yan=R aci=46 gece=0 dE_ust=17.9 dE_yan=8.0 dL_ust=-14.1 dL_yan=1.3 kenar=0.167 kirpik=0 piksel=1309
+KAPAKOLC model=asker_yeniceri_yesil yan=L aci=46 gece=0 dE_ust=6.0 dE_yan=35.5 dL_ust=-5.4 dL_yan=-32.4 kenar=0.272 kirpik=0 piksel=3678
+KAPAKOLC model=asker_yeniceri_yesil yan=R aci=0 gece=1 dE_ust=7.6 dE_yan=13.6 dL_ust=-7.2 dL_yan=-12.8 kenar=1.059 kirpik=1 piksel=3828
+KAPAKOLC model=asker_yeniceri_yesil yan=L aci=0 gece=1 dE_ust=3.2 dE_yan=13.8 dL_ust=-3.2 dL_yan=-12.6 kenar=5.987 kirpik=0 piksel=3910
+KAPAKOLC model=astronot yan=R aci=0 gece=0 dE_ust=9.2 dE_yan=26.4 dL_ust=-8.9 dL_yan=-23.8 kenar=0.070 kirpik=1 piksel=3780 HATA=ust,yan
+KAPAKOLC model=astronot yan=L aci=0 gece=0 dE_ust=22.1 dE_yan=38.8 dL_ust=-21.0 dL_yan=-36.4 kenar=0.038 kirpik=0 piksel=3209 HATA=ust,yan
+KAPAKOLC model=astronot yan=R aci=46 gece=0 dE_ust=13.7 dE_yan=16.3 dL_ust=-12.8 dL_yan=-15.0 kenar=0.068 kirpik=1 piksel=1513
+KAPAKOLC model=astronot yan=L aci=46 gece=0 dE_ust=13.0 dE_yan=37.7 dL_ust=-11.2 dL_yan=-35.0 kenar=0.034 kirpik=1 piksel=3162
+KAPAKOLC model=astronot yan=R aci=0 gece=1 dE_ust=2.3 dE_yan=13.0 dL_ust=-1.8 dL_yan=-12.0 kenar=1.171 kirpik=0 piksel=3871
+KAPAKOLC model=astronot yan=L aci=0 gece=1 dE_ust=3.8 dE_yan=13.3 dL_ust=-3.5 dL_yan=-12.7 kenar=1.733 kirpik=0 piksel=3271
+KAPAKOLC model=azap yan=R aci=0 gece=0 dE_ust=16.3 dE_yan=24.4 dL_ust=-14.1 dL_yan=-22.3 kenar=0.125 kirpik=0 piksel=3973 HATA=ust,yan,kenar
+KAPAKOLC model=azap yan=L aci=0 gece=0 dE_ust=28.9 dE_yan=28.9 dL_ust=-23.8 dL_yan=-23.8 kenar=0.102 kirpik=0 piksel=3946 HATA=ust,yan,kenar
+KAPAKOLC model=azap yan=R aci=46 gece=0 dE_ust=15.4 dE_yan=24.7 dL_ust=-14.1 dL_yan=-21.8 kenar=0.280 kirpik=0 piksel=1155
+KAPAKOLC model=azap yan=L aci=46 gece=0 dE_ust=29.5 dE_yan=29.5 dL_ust=-24.4 dL_yan=-24.4 kenar=0.077 kirpik=0 piksel=4181
+KAPAKOLC model=azap yan=R aci=0 gece=1 dE_ust=5.5 dE_yan=13.3 dL_ust=-3.1 dL_yan=-10.6 kenar=0.750 kirpik=0 piksel=3980
+KAPAKOLC model=azap yan=L aci=0 gece=1 dE_ust=12.5 dE_yan=12.5 dL_ust=-11.2 dL_yan=-11.2 kenar=0.686 kirpik=0 piksel=4015
+KAPAKOLC model=azap2 yan=R aci=0 gece=0 dE_ust=27.0 dE_yan=28.2 dL_ust=-26.2 dL_yan=-26.2 kenar=0.085 kirpik=0 piksel=3659 HATA=ust,yan
+KAPAKOLC model=azap2 yan=L aci=0 gece=0 dE_ust=14.0 dE_yan=30.1 dL_ust=14.0 dL_yan=-28.3 kenar=0.440 kirpik=0 piksel=3371 HATA=ust,yan,kenar
+KAPAKOLC model=azap2 yan=R aci=46 gece=0 dE_ust=20.5 dE_yan=3.7 dL_ust=-19.3 dL_yan=-2.4 kenar=0.006 kirpik=0 piksel=1251
+KAPAKOLC model=azap2 yan=L aci=46 gece=0 dE_ust=17.7 dE_yan=31.4 dL_ust=17.5 dL_yan=-29.6 kenar=0.457 kirpik=0 piksel=3696
+KAPAKOLC model=azap2 yan=R aci=0 gece=1 dE_ust=11.4 dE_yan=13.1 dL_ust=-11.4 dL_yan=-12.0 kenar=1.731 kirpik=0 piksel=3675
+KAPAKOLC model=azap2 yan=L aci=0 gece=1 dE_ust=16.5 dE_yan=10.7 dL_ust=15.2 dL_yan=-9.9 kenar=3.797 kirpik=0 piksel=3448
+KAPAKOLC model=balikci yan=R aci=0 gece=0 dE_ust=24.1 dE_yan=24.1 dL_ust=-20.8 dL_yan=-20.8 kenar=0.157 kirpik=2 piksel=3733 HATA=ust,yan,kenar
+KAPAKOLC model=balikci yan=L aci=0 gece=0 dE_ust=25.3 dE_yan=25.3 dL_ust=-23.0 dL_yan=-23.0 kenar=0.100 kirpik=0 piksel=3727 HATA=ust,yan,kenar
+KAPAKOLC model=balikci yan=R aci=46 gece=0 dE_ust=27.2 dE_yan=27.2 dL_ust=-19.0 dL_yan=-19.0 kenar=0.050 kirpik=2 piksel=1763
+KAPAKOLC model=balikci yan=L aci=46 gece=0 dE_ust=23.8 dE_yan=23.8 dL_ust=-21.4 dL_yan=-21.4 kenar=0.093 kirpik=1 piksel=3429
+KAPAKOLC model=balikci yan=R aci=0 gece=1 dE_ust=13.6 dE_yan=13.6 dL_ust=-11.5 dL_yan=-11.5 kenar=0.536 kirpik=0 piksel=3623
+KAPAKOLC model=balikci yan=L aci=0 gece=1 dE_ust=10.0 dE_yan=10.0 dL_ust=-8.8 dL_yan=-8.8 kenar=1.783 kirpik=0 piksel=3836
+KAPAKOLC model=biz_erkek2 yan=R aci=0 gece=0 dE_ust=2.4 dE_yan=35.9 dL_ust=-0.9 dL_yan=-33.2 kenar=0.124 kirpik=0 piksel=3445 HATA=yan,kenar
+KAPAKOLC model=biz_erkek2 yan=L aci=0 gece=0 dE_ust=23.7 dE_yan=23.7 dL_ust=-22.5 dL_yan=-22.5 kenar=0.025 kirpik=1 piksel=3845 HATA=ust,yan
+KAPAKOLC model=biz_erkek2 yan=R aci=46 gece=0 dE_ust=35.1 dE_yan=52.2 dL_ust=-31.5 dL_yan=-50.5 kenar=0.151 kirpik=0 piksel=692
+KAPAKOLC model=biz_erkek2 yan=L aci=46 gece=0 dE_ust=25.1 dE_yan=25.1 dL_ust=-23.9 dL_yan=-23.9 kenar=0.022 kirpik=0 piksel=4308
+KAPAKOLC model=biz_erkek2 yan=R aci=0 gece=1 dE_ust=4.2 dE_yan=15.5 dL_ust=4.1 dL_yan=-14.7 kenar=0.802 kirpik=0 piksel=2884
+KAPAKOLC model=biz_erkek2 yan=L aci=0 gece=1 dE_ust=9.9 dE_yan=9.9 dL_ust=-9.3 dL_yan=-9.3 kenar=2.427 kirpik=1 piksel=3942
+KAPAKOLC model=biz_erkek4 yan=R aci=0 gece=0 dE_ust=17.8 dE_yan=28.1 dL_ust=-17.1 dL_yan=-25.2 kenar=0.100 kirpik=1 piksel=3508 HATA=ust,yan
+KAPAKOLC model=biz_erkek4 yan=L aci=0 gece=0 dE_ust=28.6 dE_yan=31.0 dL_ust=-28.6 dL_yan=-28.7 kenar=0.119 kirpik=0 piksel=4065 HATA=ust,yan,kenar
+KAPAKOLC model=biz_erkek4 yan=R aci=46 gece=0 dE_ust=34.8 dE_yan=39.7 dL_ust=-33.9 dL_yan=-39.3 kenar=0.195 kirpik=0 piksel=1544
+KAPAKOLC model=biz_erkek4 yan=L aci=46 gece=0 dE_ust=16.9 dE_yan=31.6 dL_ust=-16.9 dL_yan=-29.2 kenar=0.171 kirpik=0 piksel=4102
+KAPAKOLC model=biz_erkek4 yan=R aci=0 gece=1 dE_ust=4.6 dE_yan=10.5 dL_ust=-4.4 dL_yan=-9.2 kenar=2.226 kirpik=0 piksel=3652
+KAPAKOLC model=biz_erkek4 yan=L aci=0 gece=1 dE_ust=11.9 dE_yan=12.1 dL_ust=-11.3 dL_yan=-11.2 kenar=0.985 kirpik=0 piksel=4262
+KAPAKOLC model=biz_kadin yan=R aci=0 gece=0 dE_ust=16.4 dE_yan=32.2 dL_ust=-16.4 dL_yan=-29.4 kenar=0.162 kirpik=1 piksel=3971 HATA=ust,yan,kenar
+KAPAKOLC model=biz_kadin yan=L aci=0 gece=0 dE_ust=24.6 dE_yan=28.7 dL_ust=-24.5 dL_yan=-26.6 kenar=0.349 kirpik=0 piksel=4015 HATA=ust,yan,kenar
+KAPAKOLC model=biz_kadin yan=R aci=46 gece=0 dE_ust=19.1 dE_yan=30.4 dL_ust=-17.9 dL_yan=-27.3 kenar=0.188 kirpik=1 piksel=1812
+KAPAKOLC model=biz_kadin yan=L aci=46 gece=0 dE_ust=25.1 dE_yan=28.5 dL_ust=-25.0 dL_yan=-26.6 kenar=0.307 kirpik=0 piksel=3967
+KAPAKOLC model=biz_kadin yan=R aci=0 gece=1 dE_ust=5.5 dE_yan=14.6 dL_ust=-4.3 dL_yan=-12.5 kenar=1.401 kirpik=0 piksel=3912
+KAPAKOLC model=biz_kadin yan=L aci=0 gece=1 dE_ust=8.6 dE_yan=11.3 dL_ust=-8.5 dL_yan=-10.5 kenar=2.912 kirpik=0 piksel=3916
+KAPAKOLC model=biz_kadin3 yan=R aci=0 gece=0 dE_ust=15.7 dE_yan=33.3 dL_ust=15.0 dL_yan=-31.9 kenar=0.125 kirpik=0 piksel=2988 HATA=ust,yan,kenar
+KAPAKOLC model=biz_kadin3 yan=L aci=0 gece=0 dE_ust=17.1 dE_yan=28.1 dL_ust=14.5 dL_yan=-27.0 kenar=0.116 kirpik=0 piksel=2957 HATA=ust,yan,kenar
+KAPAKOLC model=biz_kadin3 yan=R aci=46 gece=0 dE_ust=24.5 dE_yan=16.2 dL_ust=-23.4 dL_yan=-15.2 kenar=0.028 kirpik=0 piksel=608
+KAPAKOLC model=biz_kadin3 yan=L aci=46 gece=0 dE_ust=12.3 dE_yan=36.7 dL_ust=11.9 dL_yan=-35.5 kenar=0.055 kirpik=0 piksel=4439
+KAPAKOLC model=biz_kadin3 yan=R aci=0 gece=1 dE_ust=15.9 dE_yan=12.5 dL_ust=15.8 dL_yan=-11.6 kenar=0.937 kirpik=0 piksel=3126
+KAPAKOLC model=biz_kadin3 yan=L aci=0 gece=1 dE_ust=14.7 dE_yan=10.6 dL_ust=14.0 dL_yan=-10.2 kenar=0.300 kirpik=0 piksel=2584
+KAPAKOLC model=biz_mizrakci yan=R aci=0 gece=0 dE_ust=26.8 dE_yan=26.4 dL_ust=21.8 dL_yan=-24.1 kenar=0.305 kirpik=0 piksel=2982 HATA=ust,yan,kenar
+KAPAKOLC model=biz_mizrakci yan=L aci=0 gece=0 dE_ust=19.5 dE_yan=29.9 dL_ust=-19.4 dL_yan=-28.0 kenar=0.146 kirpik=0 piksel=3582 HATA=ust,yan,kenar
+KAPAKOLC model=biz_mizrakci yan=R aci=46 gece=0 dE_ust=13.4 dE_yan=27.5 dL_ust=-12.0 dL_yan=-26.7 kenar=0.117 kirpik=0 piksel=441
+KAPAKOLC model=biz_mizrakci yan=L aci=46 gece=0 dE_ust=8.4 dE_yan=27.0 dL_ust=-8.2 dL_yan=-25.4 kenar=0.129 kirpik=0 piksel=4450
+KAPAKOLC model=biz_mizrakci yan=R aci=0 gece=1 dE_ust=18.9 dE_yan=7.4 dL_ust=11.6 dL_yan=-5.9 kenar=0.583 kirpik=0 piksel=3163
+KAPAKOLC model=biz_mizrakci yan=L aci=0 gece=1 dE_ust=6.8 dE_yan=12.0 dL_ust=-6.7 dL_yan=-11.4 kenar=1.586 kirpik=0 piksel=3652
+KAPAKOLC model=biz_muhafiz yan=R aci=0 gece=0 dE_ust=28.2 dE_yan=46.8 dL_ust=28.0 dL_yan=-36.2 kenar=0.142 kirpik=0 piksel=2397 HATA=ust,yan,kenar
+KAPAKOLC model=biz_muhafiz yan=L aci=0 gece=0 dE_ust=2.4 dE_yan=26.1 dL_ust=-0.5 dL_yan=-20.7 kenar=0.021 kirpik=0 piksel=3091 HATA=yan
+KAPAKOLC model=biz_muhafiz yan=R aci=46 gece=0 dE_ust=99.0 dE_yan=99.0 dL_ust=99.0 dL_yan=99.0 kenar=9.000 kirpik=99 piksel=0
+KAPAKOLC model=biz_muhafiz yan=L aci=46 gece=0 dE_ust=12.6 dE_yan=25.6 dL_ust=8.1 dL_yan=-20.4 kenar=0.092 kirpik=0 piksel=2805
+KAPAKOLC model=biz_muhafiz yan=R aci=0 gece=1 dE_ust=23.7 dE_yan=19.3 dL_ust=17.7 dL_yan=-15.3 kenar=0.616 kirpik=0 piksel=2407
+KAPAKOLC model=biz_muhafiz yan=L aci=0 gece=1 dE_ust=13.4 dE_yan=7.5 dL_ust=5.8 dL_yan=-4.8 kenar=4.196 kirpik=0 piksel=3610
+KAPAKOLC model=biz_okcu yan=R aci=0 gece=0 dE_ust=19.8 dE_yan=19.8 dL_ust=-16.8 dL_yan=-16.8 kenar=0.185 kirpik=1 piksel=3602 HATA=ust,yan,kenar
+KAPAKOLC model=biz_okcu yan=L aci=0 gece=0 dE_ust=18.4 dE_yan=31.3 dL_ust=-18.1 dL_yan=-28.4 kenar=0.018 kirpik=1 piksel=3640 HATA=ust,yan
+KAPAKOLC model=biz_okcu yan=R aci=46 gece=0 dE_ust=17.8 dE_yan=17.8 dL_ust=-17.3 dL_yan=-17.3 kenar=0.249 kirpik=2 piksel=924
+KAPAKOLC model=biz_okcu yan=L aci=46 gece=0 dE_ust=12.4 dE_yan=31.5 dL_ust=-12.0 dL_yan=-28.8 kenar=0.011 kirpik=1 piksel=4404
+KAPAKOLC model=biz_okcu yan=R aci=0 gece=1 dE_ust=10.3 dE_yan=10.3 dL_ust=-8.3 dL_yan=-8.3 kenar=2.071 kirpik=1 piksel=3609
+KAPAKOLC model=biz_okcu yan=L aci=0 gece=1 dE_ust=5.2 dE_yan=11.4 dL_ust=-4.3 dL_yan=-10.4 kenar=2.431 kirpik=0 piksel=3665
+KAPAKOLC model=biz_papaz yan=R aci=0 gece=0 dE_ust=15.4 dE_yan=30.9 dL_ust=-15.3 dL_yan=-29.9 kenar=0.184 kirpik=0 piksel=3579 HATA=ust,yan,kenar
+KAPAKOLC model=biz_papaz yan=L aci=0 gece=0 dE_ust=6.5 dE_yan=28.0 dL_ust=-4.5 dL_yan=-23.8 kenar=0.070 kirpik=0 piksel=3636 HATA=ust,yan
+KAPAKOLC model=biz_papaz yan=R aci=46 gece=0 dE_ust=28.2 dE_yan=28.7 dL_ust=-25.5 dL_yan=-26.0 kenar=0.302 kirpik=2 piksel=667
+KAPAKOLC model=biz_papaz yan=L aci=46 gece=0 dE_ust=29.0 dE_yan=27.6 dL_ust=-28.4 dL_yan=-22.5 kenar=0.121 kirpik=0 piksel=3658
+KAPAKOLC model=biz_papaz yan=R aci=0 gece=1 dE_ust=3.9 dE_yan=12.9 dL_ust=-2.2 dL_yan=-11.8 kenar=0.298 kirpik=0 piksel=3392
+KAPAKOLC model=biz_papaz yan=L aci=0 gece=1 dE_ust=6.7 dE_yan=12.2 dL_ust=3.3 dL_yan=-10.7 kenar=0.337 kirpik=0 piksel=3619
+KAPAKOLC model=biz_saray_1 yan=R aci=0 gece=0 dE_ust=13.4 dE_yan=36.9 dL_ust=13.2 dL_yan=-33.7 kenar=0.230 kirpik=0 piksel=3182 HATA=ust,yan,kenar
+KAPAKOLC model=biz_saray_1 yan=L aci=0 gece=0 dE_ust=24.5 dE_yan=35.0 dL_ust=-24.4 dL_yan=-33.5 kenar=0.171 kirpik=0 piksel=3051 HATA=ust,yan,kenar
+KAPAKOLC model=biz_saray_1 yan=R aci=46 gece=0 dE_ust=43.7 dE_yan=48.7 dL_ust=-41.2 dL_yan=-43.5 kenar=0.582 kirpik=0 piksel=325
+KAPAKOLC model=biz_saray_1 yan=L aci=46 gece=0 dE_ust=16.4 dE_yan=35.4 dL_ust=-15.6 dL_yan=-33.9 kenar=0.116 kirpik=0 piksel=3672
+KAPAKOLC model=biz_saray_1 yan=R aci=0 gece=1 dE_ust=18.6 dE_yan=12.4 dL_ust=15.7 dL_yan=-11.1 kenar=1.894 kirpik=0 piksel=3239
+KAPAKOLC model=biz_saray_1 yan=L aci=0 gece=1 dE_ust=7.4 dE_yan=13.1 dL_ust=-7.2 dL_yan=-12.6 kenar=4.194 kirpik=0 piksel=3159
+KAPAKOLC model=biz_saray_2 yan=R aci=0 gece=0 dE_ust=19.1 dE_yan=27.6 dL_ust=-15.4 dL_yan=-26.9 kenar=0.097 kirpik=0 piksel=3702 HATA=ust,yan
+KAPAKOLC model=biz_saray_2 yan=L aci=0 gece=0 dE_ust=29.3 dE_yan=30.7 dL_ust=-28.0 dL_yan=-29.2 kenar=0.298 kirpik=1 piksel=2842 HATA=ust,yan,kenar
+KAPAKOLC model=biz_saray_2 yan=R aci=46 gece=0 dE_ust=18.8 dE_yan=14.7 dL_ust=-18.2 dL_yan=-13.7 kenar=0.070 kirpik=0 piksel=1067
+KAPAKOLC model=biz_saray_2 yan=L aci=46 gece=0 dE_ust=25.8 dE_yan=30.8 dL_ust=-24.5 dL_yan=-29.4 kenar=0.488 kirpik=1 piksel=2948
+KAPAKOLC model=biz_saray_2 yan=R aci=0 gece=1 dE_ust=6.7 dE_yan=13.6 dL_ust=-4.2 dL_yan=-12.3 kenar=2.328 kirpik=0 piksel=3769
+KAPAKOLC model=biz_saray_2 yan=L aci=0 gece=1 dE_ust=10.6 dE_yan=12.3 dL_ust=-10.0 dL_yan=-11.3 kenar=3.582 kirpik=0 piksel=2891
+KAPAKOLC model=buro_cemal yan=R aci=0 gece=0 dE_ust=16.6 dE_yan=24.5 dL_ust=-16.3 dL_yan=-23.0 kenar=0.117 kirpik=1 piksel=3734 HATA=ust,yan,kenar
+KAPAKOLC model=buro_cemal yan=L aci=0 gece=0 dE_ust=21.7 dE_yan=24.8 dL_ust=-21.5 dL_yan=-22.4 kenar=0.446 kirpik=1 piksel=3743 HATA=ust,yan,kenar
+KAPAKOLC model=buro_cemal yan=R aci=46 gece=0 dE_ust=29.1 dE_yan=16.1 dL_ust=-26.2 dL_yan=-12.7 kenar=0.018 kirpik=0 piksel=1022
+KAPAKOLC model=buro_cemal yan=L aci=46 gece=0 dE_ust=9.5 dE_yan=28.5 dL_ust=-9.5 dL_yan=-23.6 kenar=0.312 kirpik=1 piksel=3963
+KAPAKOLC model=buro_cemal yan=R aci=0 gece=1 dE_ust=5.7 dE_yan=12.7 dL_ust=-5.3 dL_yan=-10.9 kenar=1.024 kirpik=0 piksel=3726
+KAPAKOLC model=buro_cemal yan=L aci=0 gece=1 dE_ust=5.8 dE_yan=7.0 dL_ust=-5.4 dL_yan=-6.4 kenar=4.187 kirpik=0 piksel=3728
+KAPAKOLC model=buro_memur yan=R aci=0 gece=0 dE_ust=20.2 dE_yan=29.4 dL_ust=-19.6 dL_yan=-27.2 kenar=0.110 kirpik=1 piksel=3470 HATA=ust,yan,kenar
+KAPAKOLC model=buro_memur yan=L aci=0 gece=0 dE_ust=14.1 dE_yan=20.8 dL_ust=-13.1 dL_yan=-19.2 kenar=0.147 kirpik=1 piksel=3497 HATA=ust,yan,kenar
+KAPAKOLC model=buro_memur yan=R aci=46 gece=0 dE_ust=21.8 dE_yan=25.6 dL_ust=-20.6 dL_yan=-24.3 kenar=0.245 kirpik=1 piksel=1414
+KAPAKOLC model=buro_memur yan=L aci=46 gece=0 dE_ust=26.0 dE_yan=20.5 dL_ust=-25.8 dL_yan=-19.0 kenar=0.133 kirpik=0 piksel=2899
+KAPAKOLC model=buro_memur yan=R aci=0 gece=1 dE_ust=7.5 dE_yan=12.6 dL_ust=-6.6 dL_yan=-12.3 kenar=0.295 kirpik=1 piksel=3462
+KAPAKOLC model=buro_memur yan=L aci=0 gece=1 dE_ust=5.6 dE_yan=7.6 dL_ust=-1.8 dL_yan=-6.4 kenar=0.285 kirpik=0 piksel=3405
+KAPAKOLC model=buro_nuran yan=R aci=0 gece=0 dE_ust=27.4 dE_yan=27.4 dL_ust=-20.8 dL_yan=-20.8 kenar=0.397 kirpik=0 piksel=2690 HATA=ust,yan,kenar
+KAPAKOLC model=buro_nuran yan=L aci=0 gece=0 dE_ust=23.3 dE_yan=19.1 dL_ust=-22.7 dL_yan=-18.9 kenar=0.062 kirpik=0 piksel=2971 HATA=ust,yan
+KAPAKOLC model=buro_nuran yan=R aci=46 gece=0 dE_ust=34.9 dE_yan=34.9 dL_ust=-23.3 dL_yan=-23.3 kenar=0.356 kirpik=0 piksel=1400
+KAPAKOLC model=buro_nuran yan=L aci=46 gece=0 dE_ust=10.1 dE_yan=18.7 dL_ust=-7.6 dL_yan=-18.6 kenar=0.044 kirpik=0 piksel=2719
+KAPAKOLC model=buro_nuran yan=R aci=0 gece=1 dE_ust=13.1 dE_yan=13.1 dL_ust=-12.1 dL_yan=-12.1 kenar=1.486 kirpik=0 piksel=2606
+KAPAKOLC model=buro_nuran yan=L aci=0 gece=1 dE_ust=9.8 dE_yan=8.2 dL_ust=-9.5 dL_yan=-7.8 kenar=0.685 kirpik=0 piksel=3088
+KAPAKOLC model=cavus yan=R aci=0 gece=0 dE_ust=27.9 dE_yan=38.6 dL_ust=-23.3 dL_yan=-34.8 kenar=0.663 kirpik=1 piksel=3735 HATA=ust,yan,kenar
+KAPAKOLC model=cavus yan=L aci=0 gece=0 dE_ust=18.1 dE_yan=37.9 dL_ust=-17.8 dL_yan=-34.1 kenar=0.518 kirpik=1 piksel=3555 HATA=ust,yan,kenar
+KAPAKOLC model=cavus yan=R aci=46 gece=0 dE_ust=27.3 dE_yan=40.5 dL_ust=26.3 dL_yan=-38.5 kenar=0.042 kirpik=0 piksel=570
+KAPAKOLC model=cavus yan=L aci=46 gece=0 dE_ust=11.5 dE_yan=38.2 dL_ust=-10.8 dL_yan=-35.3 kenar=0.609 kirpik=0 piksel=4043
+KAPAKOLC model=cavus yan=R aci=0 gece=1 dE_ust=9.4 dE_yan=15.4 dL_ust=-7.3 dL_yan=-13.9 kenar=8.798 kirpik=0 piksel=3837
+KAPAKOLC model=cavus yan=L aci=0 gece=1 dE_ust=5.0 dE_yan=13.4 dL_ust=-5.0 dL_yan=-11.9 kenar=4.147 kirpik=1 piksel=3513
+KAPAKOLC model=cayci yan=R aci=0 gece=0 dE_ust=6.3 dE_yan=27.3 dL_ust=0.0 dL_yan=-25.9 kenar=0.316 kirpik=0 piksel=3173 HATA=ust,yan,kenar
+KAPAKOLC model=cayci yan=L aci=0 gece=0 dE_ust=9.7 dE_yan=24.2 dL_ust=9.4 dL_yan=-22.9 kenar=0.034 kirpik=1 piksel=3429 HATA=ust,yan
+KAPAKOLC model=cayci yan=R aci=46 gece=0 dE_ust=31.0 dE_yan=28.9 dL_ust=-28.9 dL_yan=-27.5 kenar=0.319 kirpik=0 piksel=1158
+KAPAKOLC model=cayci yan=L aci=46 gece=0 dE_ust=4.5 dE_yan=23.5 dL_ust=2.7 dL_yan=-22.0 kenar=0.015 kirpik=0 piksel=3404
+KAPAKOLC model=cayci yan=R aci=0 gece=1 dE_ust=6.1 dE_yan=14.7 dL_ust=5.5 dL_yan=-12.1 kenar=0.234 kirpik=0 piksel=3112
+KAPAKOLC model=cayci yan=L aci=0 gece=1 dE_ust=12.5 dE_yan=11.1 dL_ust=12.0 dL_yan=-10.0 kenar=0.525 kirpik=0 piksel=3463
+KAPAKOLC model=cemil yan=R aci=0 gece=0 dE_ust=11.4 dE_yan=32.1 dL_ust=3.2 dL_yan=-25.8 kenar=0.126 kirpik=0 piksel=3332 HATA=ust,yan,kenar
+KAPAKOLC model=cemil yan=L aci=0 gece=0 dE_ust=12.0 dE_yan=36.3 dL_ust=4.2 dL_yan=-35.5 kenar=0.016 kirpik=0 piksel=2672 HATA=ust,yan
+KAPAKOLC model=cemil yan=R aci=46 gece=0 dE_ust=30.1 dE_yan=32.2 dL_ust=-27.3 dL_yan=-32.0 kenar=0.236 kirpik=0 piksel=969
+KAPAKOLC model=cemil yan=L aci=46 gece=0 dE_ust=2.0 dE_yan=32.4 dL_ust=1.6 dL_yan=-30.8 kenar=0.007 kirpik=0 piksel=2247
+KAPAKOLC model=cemil yan=R aci=0 gece=1 dE_ust=12.1 dE_yan=11.2 dL_ust=8.2 dL_yan=-8.8 kenar=0.108 kirpik=0 piksel=3214
+KAPAKOLC model=cemil yan=L aci=0 gece=1 dE_ust=15.5 dE_yan=15.2 dL_ust=11.3 dL_yan=-14.2 kenar=0.670 kirpik=0 piksel=2579
+KAPAKOLC model=ceneviz_asker yan=R aci=0 gece=0 dE_ust=45.9 dE_yan=45.9 dL_ust=-43.5 dL_yan=-43.5 kenar=0.005 kirpik=0 piksel=2732 HATA=ust,yan
+KAPAKOLC model=ceneviz_asker yan=L aci=0 gece=0 dE_ust=36.5 dE_yan=36.5 dL_ust=-31.8 dL_yan=-31.8 kenar=0.412 kirpik=0 piksel=2773 HATA=ust,yan,kenar
+KAPAKOLC model=ceneviz_asker yan=R aci=46 gece=0 dE_ust=37.2 dE_yan=37.2 dL_ust=-35.2 dL_yan=-35.2 kenar=0.014 kirpik=0 piksel=101
+KAPAKOLC model=ceneviz_asker yan=L aci=46 gece=0 dE_ust=34.9 dE_yan=34.9 dL_ust=-31.4 dL_yan=-31.4 kenar=0.582 kirpik=0 piksel=3429
+KAPAKOLC model=ceneviz_asker yan=R aci=0 gece=1 dE_ust=19.6 dE_yan=19.6 dL_ust=-16.6 dL_yan=-16.6 kenar=3.003 kirpik=0 piksel=2845
+KAPAKOLC model=ceneviz_asker yan=L aci=0 gece=1 dE_ust=12.4 dE_yan=12.4 dL_ust=-10.4 dL_yan=-10.4 kenar=3.608 kirpik=0 piksel=2896
+KAPAKOLC model=ceneviz_tuccar yan=R aci=0 gece=0 dE_ust=28.6 dE_yan=29.2 dL_ust=-25.4 dL_yan=-25.6 kenar=0.195 kirpik=1 piksel=3185 HATA=ust,yan,kenar
+KAPAKOLC model=ceneviz_tuccar yan=L aci=0 gece=0 dE_ust=6.0 dE_yan=26.0 dL_ust=-4.4 dL_yan=-23.2 kenar=0.036 kirpik=0 piksel=2728 HATA=yan
+KAPAKOLC model=ceneviz_tuccar yan=R aci=46 gece=0 dE_ust=45.0 dE_yan=7.1 dL_ust=-44.8 dL_yan=-5.9 kenar=0.223 kirpik=0 piksel=436
+KAPAKOLC model=ceneviz_tuccar yan=L aci=46 gece=0 dE_ust=4.3 dE_yan=26.4 dL_ust=3.8 dL_yan=-23.4 kenar=0.026 kirpik=0 piksel=3887
+KAPAKOLC model=ceneviz_tuccar yan=R aci=0 gece=1 dE_ust=12.2 dE_yan=13.6 dL_ust=-11.6 dL_yan=-13.1 kenar=0.042 kirpik=1 piksel=3098
+KAPAKOLC model=ceneviz_tuccar yan=L aci=0 gece=1 dE_ust=6.9 dE_yan=9.8 dL_ust=4.4 dL_yan=-8.5 kenar=0.259 kirpik=0 piksel=2677
+KAPAKOLC model=curie yan=R aci=0 gece=0 dE_ust=11.3 dE_yan=35.2 dL_ust=-7.7 dL_yan=-32.4 kenar=0.005 kirpik=1 piksel=3428 HATA=ust,yan
+KAPAKOLC model=curie yan=L aci=0 gece=0 dE_ust=6.0 dE_yan=32.1 dL_ust=-4.5 dL_yan=-30.4 kenar=0.215 kirpik=1 piksel=3442 HATA=ust,yan,kenar
+KAPAKOLC model=curie yan=R aci=46 gece=0 dE_ust=17.3 dE_yan=22.8 dL_ust=-16.2 dL_yan=-22.7 kenar=0.133 kirpik=0 piksel=1281
+KAPAKOLC model=curie yan=L aci=46 gece=0 dE_ust=4.4 dE_yan=36.0 dL_ust=-3.0 dL_yan=-34.6 kenar=0.212 kirpik=1 piksel=3299
+KAPAKOLC model=curie yan=R aci=0 gece=1 dE_ust=6.3 dE_yan=13.6 dL_ust=2.9 dL_yan=-13.0 kenar=0.858 kirpik=1 piksel=3385
+KAPAKOLC model=curie yan=L aci=0 gece=1 dE_ust=3.8 dE_yan=12.6 dL_ust=3.5 dL_yan=-11.7 kenar=2.286 kirpik=1 piksel=3615
+KAPAKOLC model=deveci yan=R aci=0 gece=0 dE_ust=12.6 dE_yan=28.3 dL_ust=4.8 dL_yan=-23.6 kenar=0.080 kirpik=0 piksel=3726 HATA=ust,yan
+KAPAKOLC model=deveci yan=L aci=0 gece=0 dE_ust=16.0 dE_yan=28.7 dL_ust=-15.5 dL_yan=-24.9 kenar=0.091 kirpik=0 piksel=3429 HATA=ust,yan
+KAPAKOLC model=deveci yan=R aci=46 gece=0 dE_ust=34.2 dE_yan=33.7 dL_ust=-31.0 dL_yan=-26.6 kenar=0.240 kirpik=0 piksel=335
+KAPAKOLC model=deveci yan=L aci=46 gece=0 dE_ust=19.0 dE_yan=29.4 dL_ust=-19.0 dL_yan=-25.5 kenar=0.097 kirpik=0 piksel=3418
+KAPAKOLC model=deveci yan=R aci=0 gece=1 dE_ust=15.3 dE_yan=10.5 dL_ust=8.2 dL_yan=-8.6 kenar=0.711 kirpik=0 piksel=3828
+KAPAKOLC model=deveci yan=L aci=0 gece=1 dE_ust=4.9 dE_yan=10.1 dL_ust=-1.8 dL_yan=-9.4 kenar=0.556 kirpik=0 piksel=3822
+KAPAKOLC model=edirneli_kadin yan=R aci=0 gece=0 dE_ust=23.3 dE_yan=24.0 dL_ust=-23.2 dL_yan=-23.5 kenar=0.003 kirpik=0 piksel=3744 HATA=ust,yan
+KAPAKOLC model=edirneli_kadin yan=L aci=0 gece=0 dE_ust=32.6 dE_yan=27.9 dL_ust=-32.4 dL_yan=-25.6 kenar=0.006 kirpik=0 piksel=3648 HATA=ust,yan
+KAPAKOLC model=edirneli_kadin yan=R aci=46 gece=0 dE_ust=27.8 dE_yan=17.9 dL_ust=-24.1 dL_yan=-16.0 kenar=0.105 kirpik=0 piksel=1033
+KAPAKOLC model=edirneli_kadin yan=L aci=46 gece=0 dE_ust=28.4 dE_yan=29.0 dL_ust=26.5 dL_yan=-26.4 kenar=0.004 kirpik=0 piksel=3841
+KAPAKOLC model=edirneli_kadin yan=R aci=0 gece=1 dE_ust=9.5 dE_yan=12.1 dL_ust=-8.9 dL_yan=-10.9 kenar=1.411 kirpik=0 piksel=3816
+KAPAKOLC model=edirneli_kadin yan=L aci=0 gece=1 dE_ust=13.8 dE_yan=11.5 dL_ust=-13.6 dL_yan=-10.0 kenar=1.215 kirpik=0 piksel=3780
+KAPAKOLC model=edison yan=R aci=0 gece=0 dE_ust=13.1 dE_yan=35.9 dL_ust=-10.8 dL_yan=-33.5 kenar=0.321 kirpik=0 piksel=3971 HATA=ust,yan,kenar
+KAPAKOLC model=edison yan=L aci=0 gece=0 dE_ust=16.9 dE_yan=26.4 dL_ust=-16.3 dL_yan=-24.2 kenar=0.164 kirpik=0 piksel=3925 HATA=ust,yan,kenar
+KAPAKOLC model=edison yan=R aci=46 gece=0 dE_ust=41.8 dE_yan=49.9 dL_ust=-41.1 dL_yan=-49.4 kenar=0.371 kirpik=0 piksel=1526
+KAPAKOLC model=edison yan=L aci=46 gece=0 dE_ust=7.1 dE_yan=32.0 dL_ust=-4.7 dL_yan=-30.4 kenar=0.203 kirpik=0 piksel=4178
+KAPAKOLC model=edison yan=R aci=0 gece=1 dE_ust=3.6 dE_yan=11.8 dL_ust=1.9 dL_yan=-10.9 kenar=0.950 kirpik=1 piksel=4030
+KAPAKOLC model=edison yan=L aci=0 gece=1 dE_ust=2.1 dE_yan=8.5 dL_ust=-1.9 dL_yan=-6.6 kenar=1.641 kirpik=1 piksel=3941
+KAPAKOLC model=einstein yan=R aci=0 gece=0 dE_ust=10.7 dE_yan=31.7 dL_ust=6.7 dL_yan=-30.4 kenar=0.123 kirpik=0 piksel=3758 HATA=ust,yan,kenar
+KAPAKOLC model=einstein yan=L aci=0 gece=0 dE_ust=5.6 dE_yan=26.7 dL_ust=-1.9 dL_yan=-26.2 kenar=0.079 kirpik=0 piksel=3513 HATA=yan
+KAPAKOLC model=einstein yan=R aci=46 gece=0 dE_ust=32.1 dE_yan=25.9 dL_ust=-30.6 dL_yan=-23.1 kenar=0.128 kirpik=1 piksel=1248
+KAPAKOLC model=einstein yan=L aci=46 gece=0 dE_ust=6.9 dE_yan=27.0 dL_ust=-5.6 dL_yan=-26.5 kenar=0.075 kirpik=1 piksel=4109
+KAPAKOLC model=einstein yan=R aci=0 gece=1 dE_ust=12.4 dE_yan=10.5 dL_ust=11.8 dL_yan=-10.1 kenar=0.391 kirpik=0 piksel=3312
+KAPAKOLC model=einstein yan=L aci=0 gece=1 dE_ust=5.3 dE_yan=10.8 dL_ust=4.9 dL_yan=-10.7 kenar=0.889 kirpik=0 piksel=3414
+KAPAKOLC model=evliya yan=R aci=0 gece=0 dE_ust=8.6 dE_yan=38.3 dL_ust=-8.4 dL_yan=-37.0 kenar=0.180 kirpik=0 piksel=2688 HATA=ust,yan,kenar
+KAPAKOLC model=evliya yan=L aci=0 gece=0 dE_ust=21.6 dE_yan=41.4 dL_ust=-21.6 dL_yan=-38.7 kenar=0.263 kirpik=0 piksel=2586 HATA=ust,yan,kenar
+KAPAKOLC model=evliya yan=R aci=46 gece=0 dE_ust=25.5 dE_yan=37.8 dL_ust=-23.9 dL_yan=-37.0 kenar=0.318 kirpik=0 piksel=543
+KAPAKOLC model=evliya yan=L aci=46 gece=0 dE_ust=10.7 dE_yan=40.2 dL_ust=-10.3 dL_yan=-37.7 kenar=0.231 kirpik=0 piksel=2917
+KAPAKOLC model=evliya yan=R aci=0 gece=1 dE_ust=2.4 dE_yan=16.0 dL_ust=1.7 dL_yan=-14.8 kenar=2.289 kirpik=0 piksel=2912
+KAPAKOLC model=evliya yan=L aci=0 gece=1 dE_ust=5.2 dE_yan=14.3 dL_ust=-4.3 dL_yan=-13.3 kenar=2.404 kirpik=0 piksel=2818
+KAPAKOLC model=fesli_efendi yan=R aci=0 gece=0 dE_ust=19.8 dE_yan=32.6 dL_ust=17.6 dL_yan=-27.7 kenar=0.187 kirpik=0 piksel=3244 HATA=ust,yan,kenar
+KAPAKOLC model=fesli_efendi yan=L aci=0 gece=0 dE_ust=27.3 dE_yan=33.9 dL_ust=-26.7 dL_yan=-32.2 kenar=0.056 kirpik=0 piksel=2991 HATA=ust,yan
+KAPAKOLC model=fesli_efendi yan=R aci=46 gece=0 dE_ust=33.8 dE_yan=33.7 dL_ust=-30.4 dL_yan=-27.7 kenar=0.039 kirpik=0 piksel=666
+KAPAKOLC model=fesli_efendi yan=L aci=46 gece=0 dE_ust=9.2 dE_yan=35.9 dL_ust=-8.2 dL_yan=-33.0 kenar=0.054 kirpik=0 piksel=4292
+KAPAKOLC model=fesli_efendi yan=R aci=0 gece=1 dE_ust=21.5 dE_yan=12.2 dL_ust=13.3 dL_yan=-10.0 kenar=0.577 kirpik=0 piksel=3099
+KAPAKOLC model=fesli_efendi yan=L aci=0 gece=1 dE_ust=9.1 dE_yan=11.6 dL_ust=-7.3 dL_yan=-11.0 kenar=1.865 kirpik=0 piksel=3057
+KAPAKOLC model=fotrlu_1920 yan=R aci=0 gece=0 dE_ust=30.5 dE_yan=36.1 dL_ust=-30.0 dL_yan=-33.9 kenar=0.008 kirpik=0 piksel=3879 HATA=ust,yan
+KAPAKOLC model=fotrlu_1920 yan=L aci=0 gece=0 dE_ust=30.7 dE_yan=33.0 dL_ust=-30.5 dL_yan=-31.1 kenar=0.087 kirpik=0 piksel=3957 HATA=ust,yan
+KAPAKOLC model=fotrlu_1920 yan=R aci=46 gece=0 dE_ust=35.2 dE_yan=41.4 dL_ust=-34.4 dL_yan=-40.1 kenar=0.064 kirpik=2 piksel=1417
+KAPAKOLC model=fotrlu_1920 yan=L aci=46 gece=0 dE_ust=26.4 dE_yan=34.5 dL_ust=-26.3 dL_yan=-32.8 kenar=0.085 kirpik=1 piksel=3588
+KAPAKOLC model=fotrlu_1920 yan=R aci=0 gece=1 dE_ust=9.4 dE_yan=15.1 dL_ust=-9.3 dL_yan=-12.7 kenar=4.011 kirpik=0 piksel=4029
+KAPAKOLC model=fotrlu_1920 yan=L aci=0 gece=1 dE_ust=10.7 dE_yan=11.4 dL_ust=-10.5 dL_yan=-10.7 kenar=1.859 kirpik=0 piksel=4049
+KAPAKOLC model=gagarin yan=R aci=0 gece=0 dE_ust=4.6 dE_yan=37.2 dL_ust=-1.6 dL_yan=-35.8 kenar=0.026 kirpik=0 piksel=3944 HATA=yan
+KAPAKOLC model=gagarin yan=L aci=0 gece=0 dE_ust=12.4 dE_yan=30.6 dL_ust=10.6 dL_yan=-30.3 kenar=0.075 kirpik=1 piksel=3866 HATA=ust,yan
+KAPAKOLC model=gagarin yan=R aci=46 gece=0 dE_ust=34.1 dE_yan=45.6 dL_ust=-33.6 dL_yan=-44.3 kenar=0.092 kirpik=1 piksel=1771
+KAPAKOLC model=gagarin yan=L aci=46 gece=0 dE_ust=5.6 dE_yan=29.7 dL_ust=5.0 dL_yan=-29.4 kenar=0.114 kirpik=2 piksel=3487
+KAPAKOLC model=gagarin yan=R aci=0 gece=1 dE_ust=9.2 dE_yan=11.2 dL_ust=9.1 dL_yan=-10.5 kenar=0.952 kirpik=0 piksel=4121
+KAPAKOLC model=gagarin yan=L aci=0 gece=1 dE_ust=12.6 dE_yan=12.7 dL_ust=12.1 dL_yan=-12.6 kenar=0.670 kirpik=0 piksel=3911
+KAPAKOLC model=galata_balikci yan=R aci=0 gece=0 dE_ust=13.5 dE_yan=26.3 dL_ust=13.0 dL_yan=-24.5 kenar=0.055 kirpik=2 piksel=3803 HATA=ust,yan
+KAPAKOLC model=galata_balikci yan=L aci=0 gece=0 dE_ust=5.8 dE_yan=35.9 dL_ust=3.1 dL_yan=-34.5 kenar=0.134 kirpik=0 piksel=3609 HATA=yan,kenar
+KAPAKOLC model=galata_balikci yan=R aci=46 gece=0 dE_ust=28.8 dE_yan=10.6 dL_ust=-26.8 dL_yan=-0.7 kenar=0.186 kirpik=0 piksel=1004
+KAPAKOLC model=galata_balikci yan=L aci=46 gece=0 dE_ust=16.1 dE_yan=36.6 dL_ust=-15.9 dL_yan=-35.2 kenar=0.156 kirpik=0 piksel=3375
+KAPAKOLC model=galata_balikci yan=R aci=0 gece=1 dE_ust=12.1 dE_yan=14.1 dL_ust=11.6 dL_yan=-13.1 kenar=0.713 kirpik=1 piksel=3801
+KAPAKOLC model=galata_balikci yan=L aci=0 gece=1 dE_ust=9.9 dE_yan=14.3 dL_ust=9.3 dL_yan=-13.9 kenar=0.843 kirpik=0 piksel=3917
+KAPAKOLC model=galata_ikiz yan=R aci=0 gece=0 dE_ust=11.4 dE_yan=29.2 dL_ust=-11.0 dL_yan=-28.0 kenar=0.163 kirpik=0 piksel=3626 HATA=ust,yan,kenar
+KAPAKOLC model=galata_ikiz yan=L aci=0 gece=0 dE_ust=15.3 dE_yan=35.3 dL_ust=-14.9 dL_yan=-34.6 kenar=0.156 kirpik=0 piksel=3623 HATA=ust,yan,kenar
+KAPAKOLC model=galata_ikiz yan=R aci=46 gece=0 dE_ust=23.3 dE_yan=23.2 dL_ust=-23.2 dL_yan=-23.0 kenar=0.205 kirpik=1 piksel=1479
+KAPAKOLC model=galata_ikiz yan=L aci=46 gece=0 dE_ust=22.0 dE_yan=34.9 dL_ust=22.0 dL_yan=-34.3 kenar=0.152 kirpik=0 piksel=3918
+KAPAKOLC model=galata_ikiz yan=R aci=0 gece=1 dE_ust=3.5 dE_yan=13.5 dL_ust=-1.7 dL_yan=-12.6 kenar=0.441 kirpik=0 piksel=3664
+KAPAKOLC model=galata_ikiz yan=L aci=0 gece=1 dE_ust=2.9 dE_yan=14.5 dL_ust=-2.3 dL_yan=-14.4 kenar=0.474 kirpik=0 piksel=3632
+KAPAKOLC model=galata_sarapci yan=R aci=0 gece=0 dE_ust=26.4 dE_yan=27.1 dL_ust=25.9 dL_yan=-25.5 kenar=0.121 kirpik=0 piksel=3472 HATA=ust,yan,kenar
+KAPAKOLC model=galata_sarapci yan=L aci=0 gece=0 dE_ust=21.5 dE_yan=29.2 dL_ust=21.1 dL_yan=-26.3 kenar=0.105 kirpik=0 piksel=3233 HATA=ust,yan,kenar
+KAPAKOLC model=galata_sarapci yan=R aci=46 gece=0 dE_ust=16.9 dE_yan=17.4 dL_ust=-13.9 dL_yan=15.8 kenar=0.231 kirpik=0 piksel=805
+KAPAKOLC model=galata_sarapci yan=L aci=46 gece=0 dE_ust=15.6 dE_yan=25.9 dL_ust=14.8 dL_yan=-22.7 kenar=0.102 kirpik=0 piksel=3262
+KAPAKOLC model=galata_sarapci yan=R aci=0 gece=1 dE_ust=20.9 dE_yan=12.1 dL_ust=20.6 dL_yan=-11.3 kenar=0.247 kirpik=0 piksel=3469
+KAPAKOLC model=galata_sarapci yan=L aci=0 gece=1 dE_ust=20.7 dE_yan=10.5 dL_ust=19.1 dL_yan=-9.9 kenar=0.424 kirpik=0 piksel=3523
+KAPAKOLC model=giustiniani yan=R aci=0 gece=0 dE_ust=37.1 dE_yan=28.1 dL_ust=-29.5 dL_yan=-23.9 kenar=0.171 kirpik=0 piksel=3854 HATA=ust,yan,kenar
+KAPAKOLC model=giustiniani yan=L aci=0 gece=0 dE_ust=10.9 dE_yan=43.1 dL_ust=10.6 dL_yan=-40.3 kenar=0.346 kirpik=0 piksel=3904 HATA=ust,yan,kenar
+KAPAKOLC model=giustiniani yan=R aci=46 gece=0 dE_ust=36.2 dE_yan=30.5 dL_ust=-25.2 dL_yan=-21.9 kenar=0.216 kirpik=1 piksel=2194
+KAPAKOLC model=giustiniani yan=L aci=46 gece=0 dE_ust=15.2 dE_yan=45.3 dL_ust=14.1 dL_yan=-42.6 kenar=0.305 kirpik=0 piksel=3833
+KAPAKOLC model=giustiniani yan=R aci=0 gece=1 dE_ust=16.7 dE_yan=14.0 dL_ust=-16.4 dL_yan=-13.2 kenar=1.565 kirpik=0 piksel=3862
+KAPAKOLC model=giustiniani yan=L aci=0 gece=1 dE_ust=26.8 dE_yan=9.2 dL_ust=20.5 dL_yan=-8.8 kenar=2.478 kirpik=0 piksel=3984
+KAPAKOLC model=giustiniani2 yan=R aci=0 gece=0 dE_ust=10.0 dE_yan=31.1 dL_ust=9.8 dL_yan=-28.8 kenar=0.253 kirpik=1 piksel=3999 HATA=ust,yan,kenar
+KAPAKOLC model=giustiniani2 yan=L aci=0 gece=0 dE_ust=4.8 dE_yan=26.5 dL_ust=-2.2 dL_yan=-24.8 kenar=0.053 kirpik=1 piksel=3812 HATA=yan
+KAPAKOLC model=giustiniani2 yan=R aci=46 gece=0 dE_ust=17.0 dE_yan=18.8 dL_ust=-10.4 dL_yan=-10.9 kenar=0.296 kirpik=0 piksel=653
+KAPAKOLC model=giustiniani2 yan=L aci=46 gece=0 dE_ust=14.5 dE_yan=26.2 dL_ust=13.2 dL_yan=-24.3 kenar=0.077 kirpik=0 piksel=4815
+KAPAKOLC model=giustiniani2 yan=R aci=0 gece=1 dE_ust=15.4 dE_yan=7.5 dL_ust=15.3 dL_yan=-6.9 kenar=1.129 kirpik=1 piksel=3965
+KAPAKOLC model=giustiniani2 yan=L aci=0 gece=1 dE_ust=7.7 dE_yan=6.9 dL_ust=7.3 dL_yan=-6.9 kenar=3.770 kirpik=0 piksel=3895
+KAPAKOLC model=grant yan=R aci=0 gece=0 dE_ust=8.1 dE_yan=37.6 dL_ust=6.1 dL_yan=-37.1 kenar=0.292 kirpik=0 piksel=3589 HATA=ust,yan,kenar
+KAPAKOLC model=grant yan=L aci=0 gece=0 dE_ust=19.6 dE_yan=16.9 dL_ust=19.5 dL_yan=-16.3 kenar=0.506 kirpik=0 piksel=3614 HATA=ust,yan,kenar
+KAPAKOLC model=grant yan=R aci=46 gece=0 dE_ust=13.7 dE_yan=18.8 dL_ust=-10.1 dL_yan=-17.7 kenar=0.076 kirpik=0 piksel=1219
+KAPAKOLC model=grant yan=L aci=46 gece=0 dE_ust=24.4 dE_yan=19.6 dL_ust=23.4 dL_yan=-19.1 kenar=0.565 kirpik=1 piksel=4473
+KAPAKOLC model=grant yan=R aci=0 gece=1 dE_ust=12.3 dE_yan=13.7 dL_ust=11.5 dL_yan=-12.8 kenar=1.347 kirpik=0 piksel=3638
+KAPAKOLC model=grant yan=L aci=0 gece=1 dE_ust=17.2 dE_yan=5.4 dL_ust=13.2 dL_yan=-5.3 kenar=3.619 kirpik=0 piksel=3656
+KAPAKOLC model=halil yan=R aci=0 gece=0 dE_ust=10.0 dE_yan=30.9 dL_ust=-8.3 dL_yan=-29.4 kenar=0.104 kirpik=0 piksel=3067 HATA=ust,yan,kenar
+KAPAKOLC model=halil yan=L aci=0 gece=0 dE_ust=8.8 dE_yan=26.6 dL_ust=-5.4 dL_yan=-24.1 kenar=0.030 kirpik=0 piksel=3217 HATA=ust,yan
+KAPAKOLC model=halil yan=R aci=46 gece=0 dE_ust=9.9 dE_yan=29.8 dL_ust=3.2 dL_yan=-26.0 kenar=0.081 kirpik=1 piksel=836
+KAPAKOLC model=halil yan=L aci=46 gece=0 dE_ust=8.2 dE_yan=28.5 dL_ust=3.8 dL_yan=-26.4 kenar=0.021 kirpik=1 piksel=3677
+KAPAKOLC model=halil yan=R aci=0 gece=1 dE_ust=5.4 dE_yan=16.7 dL_ust=-0.2 dL_yan=-15.7 kenar=0.790 kirpik=0 piksel=3264
+KAPAKOLC model=halil yan=L aci=0 gece=1 dE_ust=7.2 dE_yan=9.2 dL_ust=3.6 dL_yan=-8.2 kenar=0.708 kirpik=0 piksel=3689
+KAPAKOLC model=hamal yan=R aci=0 gece=0 dE_ust=6.9 dE_yan=30.7 dL_ust=5.6 dL_yan=-27.8 kenar=0.226 kirpik=0 piksel=2812 HATA=ust,yan,kenar
+KAPAKOLC model=hamal yan=L aci=0 gece=0 dE_ust=24.8 dE_yan=22.9 dL_ust=23.6 dL_yan=-18.7 kenar=0.101 kirpik=0 piksel=2011 HATA=ust,yan,kenar
+KAPAKOLC model=hamal yan=R aci=46 gece=0 dE_ust=27.8 dE_yan=6.4 dL_ust=-26.2 dL_yan=2.6 kenar=0.405 kirpik=6 piksel=345
+KAPAKOLC model=hamal yan=L aci=46 gece=0 dE_ust=24.8 dE_yan=20.3 dL_ust=24.6 dL_yan=-16.6 kenar=0.108 kirpik=0 piksel=2404
+KAPAKOLC model=hamal yan=R aci=0 gece=1 dE_ust=7.8 dE_yan=16.1 dL_ust=7.6 dL_yan=-12.8 kenar=0.312 kirpik=0 piksel=1899
+KAPAKOLC model=hamal yan=L aci=0 gece=1 dE_ust=25.1 dE_yan=7.3 dL_ust=20.8 dL_yan=-4.1 kenar=1.290 kirpik=0 piksel=2728
+KAPAKOLC model=hasan yan=R aci=0 gece=0 dE_ust=10.3 dE_yan=30.8 dL_ust=-9.8 dL_yan=-28.3 kenar=0.273 kirpik=0 piksel=3467 HATA=ust,yan,kenar
+KAPAKOLC model=hasan yan=L aci=0 gece=0 dE_ust=11.3 dE_yan=27.8 dL_ust=-10.7 dL_yan=-25.8 kenar=0.060 kirpik=1 piksel=3332 HATA=ust,yan
+KAPAKOLC model=hasan yan=R aci=46 gece=0 dE_ust=4.1 dE_yan=30.7 dL_ust=-3.1 dL_yan=-27.6 kenar=0.045 kirpik=1 piksel=1878
+KAPAKOLC model=hasan yan=L aci=46 gece=0 dE_ust=16.2 dE_yan=28.2 dL_ust=-16.1 dL_yan=-26.4 kenar=0.051 kirpik=1 piksel=3338
+KAPAKOLC model=hasan yan=R aci=0 gece=1 dE_ust=1.1 dE_yan=10.8 dL_ust=0.7 dL_yan=-10.0 kenar=0.262 kirpik=0 piksel=3385
+KAPAKOLC model=hasan yan=L aci=0 gece=1 dE_ust=4.4 dE_yan=9.5 dL_ust=0.1 dL_yan=-9.0 kenar=0.366 kirpik=1 piksel=3369
+KAPAKOLC model=huseyin yan=R aci=0 gece=0 dE_ust=15.1 dE_yan=21.0 dL_ust=14.9 dL_yan=-19.1 kenar=0.290 kirpik=0 piksel=3192 HATA=ust,yan,kenar
+KAPAKOLC model=huseyin yan=L aci=0 gece=0 dE_ust=8.2 dE_yan=27.0 dL_ust=-7.5 dL_yan=-23.9 kenar=0.746 kirpik=1 piksel=3338 HATA=ust,yan,kenar
+KAPAKOLC model=huseyin yan=R aci=46 gece=0 dE_ust=12.2 dE_yan=39.2 dL_ust=-11.9 dL_yan=-38.2 kenar=0.160 kirpik=0 piksel=1485
+KAPAKOLC model=huseyin yan=L aci=46 gece=0 dE_ust=8.2 dE_yan=26.7 dL_ust=-6.4 dL_yan=-23.6 kenar=0.568 kirpik=1 piksel=2628
+KAPAKOLC model=huseyin yan=R aci=0 gece=1 dE_ust=16.4 dE_yan=6.8 dL_ust=14.4 dL_yan=-6.3 kenar=1.647 kirpik=0 piksel=3318
+KAPAKOLC model=huseyin yan=L aci=0 gece=1 dE_ust=2.6 dE_yan=10.5 dL_ust=0.9 dL_yan=-8.9 kenar=4.645 kirpik=0 piksel=3315
+KAPAKOLC model=imparator yan=R aci=0 gece=0 dE_ust=7.7 dE_yan=22.3 dL_ust=-6.9 dL_yan=-19.4 kenar=0.049 kirpik=0 piksel=3286 HATA=ust,yan
+KAPAKOLC model=imparator yan=L aci=0 gece=0 dE_ust=2.5 dE_yan=27.6 dL_ust=-0.3 dL_yan=-26.2 kenar=0.275 kirpik=1 piksel=3697 HATA=yan,kenar
+KAPAKOLC model=imparator yan=R aci=46 gece=0 dE_ust=24.9 dE_yan=49.1 dL_ust=-22.2 dL_yan=-48.8 kenar=0.098 kirpik=0 piksel=692
+KAPAKOLC model=imparator yan=L aci=46 gece=0 dE_ust=4.3 dE_yan=27.7 dL_ust=1.4 dL_yan=-26.2 kenar=0.259 kirpik=1 piksel=3378
+KAPAKOLC model=imparator yan=R aci=0 gece=1 dE_ust=3.6 dE_yan=8.9 dL_ust=-0.9 dL_yan=-7.7 kenar=0.959 kirpik=0 piksel=3529
+KAPAKOLC model=imparator yan=L aci=0 gece=1 dE_ust=5.3 dE_yan=10.5 dL_ust=5.3 dL_yan=-10.1 kenar=5.074 kirpik=0 piksel=3835
+KAPAKOLC model=isidoros yan=R aci=0 gece=0 dE_ust=12.1 dE_yan=22.2 dL_ust=11.0 dL_yan=-15.1 kenar=0.059 kirpik=0 piksel=3494 HATA=ust,yan
+KAPAKOLC model=isidoros yan=L aci=0 gece=0 dE_ust=13.9 dE_yan=24.0 dL_ust=-10.0 dL_yan=-19.7 kenar=0.112 kirpik=0 piksel=3683 HATA=ust,yan,kenar
+KAPAKOLC model=isidoros yan=R aci=46 gece=0 dE_ust=20.5 dE_yan=40.5 dL_ust=10.8 dL_yan=-38.2 kenar=0.069 kirpik=1 piksel=1465
+KAPAKOLC model=isidoros yan=L aci=46 gece=0 dE_ust=22.3 dE_yan=24.6 dL_ust=-21.3 dL_yan=-21.1 kenar=0.124 kirpik=2 piksel=3289
+KAPAKOLC model=isidoros yan=R aci=0 gece=1 dE_ust=12.2 dE_yan=7.5 dL_ust=12.1 dL_yan=-2.4 kenar=0.389 kirpik=0 piksel=3388
+KAPAKOLC model=isidoros yan=L aci=0 gece=1 dE_ust=9.5 dE_yan=6.6 dL_ust=1.2 dL_yan=-4.8 kenar=0.365 kirpik=0 piksel=3885
+KAPAKOLC model=ismail_hamza yan=R aci=0 gece=0 dE_ust=19.8 dE_yan=29.9 dL_ust=-18.6 dL_yan=-27.7 kenar=0.233 kirpik=1 piksel=2895 HATA=ust,yan,kenar
+KAPAKOLC model=ismail_hamza yan=L aci=0 gece=0 dE_ust=22.8 dE_yan=30.5 dL_ust=-22.8 dL_yan=-28.2 kenar=0.008 kirpik=1 piksel=3681 HATA=ust,yan
+KAPAKOLC model=ismail_hamza yan=R aci=46 gece=0 dE_ust=25.5 dE_yan=33.5 dL_ust=-24.8 dL_yan=-33.2 kenar=0.053 kirpik=0 piksel=1356
+KAPAKOLC model=ismail_hamza yan=L aci=46 gece=0 dE_ust=17.3 dE_yan=29.3 dL_ust=-17.3 dL_yan=-26.9 kenar=0.018 kirpik=1 piksel=3638
+KAPAKOLC model=ismail_hamza yan=R aci=0 gece=1 dE_ust=6.3 dE_yan=12.3 dL_ust=-6.0 dL_yan=-11.5 kenar=2.632 kirpik=0 piksel=2982
+KAPAKOLC model=ismail_hamza yan=L aci=0 gece=1 dE_ust=8.2 dE_yan=11.7 dL_ust=-7.7 dL_yan=-11.0 kenar=0.881 kirpik=1 piksel=3873
+KAPAKOLC model=kadri yan=R aci=0 gece=0 dE_ust=17.0 dE_yan=31.7 dL_ust=14.7 dL_yan=-31.2 kenar=0.280 kirpik=0 piksel=3601 HATA=ust,yan,kenar
+KAPAKOLC model=kadri yan=L aci=0 gece=0 dE_ust=22.9 dE_yan=23.7 dL_ust=21.6 dL_yan=-20.1 kenar=0.194 kirpik=0 piksel=3331 HATA=ust,yan,kenar
+KAPAKOLC model=kadri yan=R aci=46 gece=0 dE_ust=10.4 dE_yan=11.2 dL_ust=-9.1 dL_yan=-6.5 kenar=0.251 kirpik=0 piksel=1016
+KAPAKOLC model=kadri yan=L aci=46 gece=0 dE_ust=25.4 dE_yan=28.9 dL_ust=23.4 dL_yan=-26.3 kenar=0.187 kirpik=0 piksel=4012
+KAPAKOLC model=kadri yan=R aci=0 gece=1 dE_ust=16.6 dE_yan=13.2 dL_ust=16.2 dL_yan=-12.1 kenar=0.351 kirpik=0 piksel=3579
+KAPAKOLC model=kadri yan=L aci=0 gece=1 dE_ust=22.0 dE_yan=8.2 dL_ust=15.4 dL_yan=-7.2 kenar=0.419 kirpik=0 piksel=3093
+KAPAKOLC model=kanuni yan=R aci=0 gece=0 dE_ust=12.1 dE_yan=27.5 dL_ust=-11.9 dL_yan=-25.9 kenar=0.095 kirpik=0 piksel=3214 HATA=ust,yan
+KAPAKOLC model=kanuni yan=L aci=0 gece=0 dE_ust=20.5 dE_yan=36.6 dL_ust=-17.9 dL_yan=-35.5 kenar=0.150 kirpik=1 piksel=3733 HATA=ust,yan,kenar
+KAPAKOLC model=kanuni yan=R aci=46 gece=0 dE_ust=5.8 dE_yan=34.0 dL_ust=-2.2 dL_yan=-28.9 kenar=0.115 kirpik=1 piksel=1180
+KAPAKOLC model=kanuni yan=L aci=46 gece=0 dE_ust=17.1 dE_yan=37.1 dL_ust=-16.3 dL_yan=-36.0 kenar=0.144 kirpik=2 piksel=3937
+KAPAKOLC model=kanuni yan=R aci=0 gece=1 dE_ust=3.5 dE_yan=12.7 dL_ust=-3.4 dL_yan=-12.6 kenar=0.297 kirpik=0 piksel=3131
+KAPAKOLC model=kanuni yan=L aci=0 gece=1 dE_ust=5.4 dE_yan=13.3 dL_ust=-4.4 dL_yan=-13.3 kenar=0.774 kirpik=0 piksel=3769
+KAPAKOLC model=karaca_bey yan=R aci=0 gece=0 dE_ust=26.1 dE_yan=34.9 dL_ust=-20.9 dL_yan=-33.2 kenar=0.108 kirpik=1 piksel=3744 HATA=ust,yan,kenar
+KAPAKOLC model=karaca_bey yan=L aci=0 gece=0 dE_ust=7.8 dE_yan=38.2 dL_ust=6.9 dL_yan=-34.1 kenar=0.282 kirpik=1 piksel=3670 HATA=ust,yan,kenar
+KAPAKOLC model=karaca_bey yan=R aci=46 gece=0 dE_ust=35.7 dE_yan=32.8 dL_ust=-35.6 dL_yan=-32.4 kenar=0.180 kirpik=1 piksel=1429
+KAPAKOLC model=karaca_bey yan=L aci=46 gece=0 dE_ust=29.1 dE_yan=36.7 dL_ust=29.1 dL_yan=-32.8 kenar=0.232 kirpik=0 piksel=4545
+KAPAKOLC model=karaca_bey yan=R aci=0 gece=1 dE_ust=8.3 dE_yan=15.2 dL_ust=-5.9 dL_yan=-14.1 kenar=5.728 kirpik=1 piksel=3975
+KAPAKOLC model=karaca_bey yan=L aci=0 gece=1 dE_ust=12.0 dE_yan=15.0 dL_ust=12.0 dL_yan=-13.4 kenar=3.923 kirpik=1 piksel=3873
+KAPAKOLC model=kleopatra yan=R aci=0 gece=0 dE_ust=14.0 dE_yan=34.1 dL_ust=-13.6 dL_yan=-31.1 kenar=0.052 kirpik=0 piksel=3904 HATA=ust,yan
+KAPAKOLC model=kleopatra yan=L aci=0 gece=0 dE_ust=8.1 dE_yan=38.0 dL_ust=-8.0 dL_yan=-37.3 kenar=0.345 kirpik=0 piksel=3846 HATA=ust,yan,kenar
+KAPAKOLC model=kleopatra yan=R aci=46 gece=0 dE_ust=48.0 dE_yan=31.7 dL_ust=-47.2 dL_yan=-28.7 kenar=0.248 kirpik=1 piksel=873
+KAPAKOLC model=kleopatra yan=L aci=46 gece=0 dE_ust=7.1 dE_yan=39.6 dL_ust=5.9 dL_yan=-38.8 kenar=0.395 kirpik=0 piksel=4061
+KAPAKOLC model=kleopatra yan=R aci=0 gece=1 dE_ust=3.0 dE_yan=12.6 dL_ust=-2.1 dL_yan=-11.6 kenar=3.194 kirpik=0 piksel=3946
+KAPAKOLC model=kleopatra yan=L aci=0 gece=1 dE_ust=1.8 dE_yan=17.3 dL_ust=1.4 dL_yan=-16.7 kenar=3.898 kirpik=0 piksel=3862
+KAPAKOLC model=kolomb yan=R aci=0 gece=0 dE_ust=12.8 dE_yan=22.2 dL_ust=5.8 dL_yan=-17.3 kenar=0.280 kirpik=0 piksel=2801 HATA=ust,yan,kenar
+KAPAKOLC model=kolomb yan=L aci=0 gece=0 dE_ust=14.4 dE_yan=22.5 dL_ust=11.4 dL_yan=-21.0 kenar=0.003 kirpik=0 piksel=2785 HATA=ust,yan
+KAPAKOLC model=kolomb yan=R aci=46 gece=0 dE_ust=52.3 dE_yan=38.3 dL_ust=-50.7 dL_yan=-35.6 kenar=0.326 kirpik=0 piksel=384
+KAPAKOLC model=kolomb yan=L aci=46 gece=0 dE_ust=5.7 dE_yan=24.4 dL_ust=-0.3 dL_yan=-23.0 kenar=0.005 kirpik=0 piksel=2619
+KAPAKOLC model=kolomb yan=R aci=0 gece=1 dE_ust=15.3 dE_yan=6.0 dL_ust=14.7 dL_yan=2.2 kenar=0.276 kirpik=0 piksel=2473
+KAPAKOLC model=kolomb yan=L aci=0 gece=1 dE_ust=13.8 dE_yan=8.1 dL_ust=13.4 dL_yan=-7.5 kenar=0.452 kirpik=0 piksel=2366
+KAPAKOLC model=kurye yan=R aci=0 gece=0 dE_ust=20.3 dE_yan=20.3 dL_ust=-18.6 dL_yan=-18.6 kenar=0.133 kirpik=0 piksel=2678 HATA=ust,yan,kenar
+KAPAKOLC model=kurye yan=L aci=0 gece=0 dE_ust=22.9 dE_yan=22.9 dL_ust=-18.9 dL_yan=-18.9 kenar=0.082 kirpik=0 piksel=2617 HATA=ust,yan
+KAPAKOLC model=kurye yan=R aci=46 gece=0 dE_ust=21.7 dE_yan=21.7 dL_ust=-10.8 dL_yan=-10.8 kenar=0.256 kirpik=0 piksel=104
+KAPAKOLC model=kurye yan=L aci=46 gece=0 dE_ust=24.8 dE_yan=24.8 dL_ust=-21.4 dL_yan=-21.4 kenar=0.052 kirpik=0 piksel=3270
+KAPAKOLC model=kurye yan=R aci=0 gece=1 dE_ust=12.5 dE_yan=12.5 dL_ust=-9.5 dL_yan=-9.5 kenar=0.052 kirpik=0 piksel=2477
+KAPAKOLC model=kurye yan=L aci=0 gece=1 dE_ust=8.3 dE_yan=8.3 dL_ust=-6.8 dL_yan=-6.8 kenar=0.151 kirpik=0 piksel=2480
+KAPAKOLC model=latin_halk_1 yan=R aci=0 gece=0 dE_ust=23.9 dE_yan=27.4 dL_ust=-22.4 dL_yan=-24.3 kenar=0.255 kirpik=1 piksel=4044 HATA=ust,yan,kenar
+KAPAKOLC model=latin_halk_1 yan=L aci=0 gece=0 dE_ust=31.3 dE_yan=32.8 dL_ust=-31.0 dL_yan=-31.8 kenar=0.259 kirpik=0 piksel=3970 HATA=ust,yan,kenar
+KAPAKOLC model=latin_halk_1 yan=R aci=46 gece=0 dE_ust=31.4 dE_yan=38.1 dL_ust=-24.3 dL_yan=-27.3 kenar=0.185 kirpik=1 piksel=1718
+KAPAKOLC model=latin_halk_1 yan=L aci=46 gece=0 dE_ust=30.3 dE_yan=33.7 dL_ust=-30.1 dL_yan=-32.7 kenar=0.242 kirpik=2 piksel=3650
+KAPAKOLC model=latin_halk_1 yan=R aci=0 gece=1 dE_ust=10.7 dE_yan=12.6 dL_ust=-9.8 dL_yan=-12.1 kenar=1.282 kirpik=1 piksel=4093
+KAPAKOLC model=latin_halk_1 yan=L aci=0 gece=1 dE_ust=13.2 dE_yan=13.4 dL_ust=-12.5 dL_yan=-13.1 kenar=1.579 kirpik=0 piksel=4028
+KAPAKOLC model=latin_kaptan_c yan=R aci=0 gece=0 dE_ust=10.9 dE_yan=32.1 dL_ust=-8.1 dL_yan=-28.7 kenar=0.242 kirpik=0 piksel=3701 HATA=ust,yan,kenar
+KAPAKOLC model=latin_kaptan_c yan=L aci=0 gece=0 dE_ust=12.9 dE_yan=26.8 dL_ust=-12.5 dL_yan=-23.0 kenar=0.277 kirpik=0 piksel=3460 HATA=ust,yan,kenar
+KAPAKOLC model=latin_kaptan_c yan=R aci=46 gece=0 dE_ust=38.8 dE_yan=43.8 dL_ust=-37.8 dL_yan=-37.0 kenar=0.177 kirpik=0 piksel=605
+KAPAKOLC model=latin_kaptan_c yan=L aci=46 gece=0 dE_ust=14.6 dE_yan=21.5 dL_ust=-13.1 dL_yan=-17.4 kenar=0.282 kirpik=1 piksel=3678
+KAPAKOLC model=latin_kaptan_c yan=R aci=0 gece=1 dE_ust=2.1 dE_yan=13.7 dL_ust=-0.5 dL_yan=-12.0 kenar=6.191 kirpik=0 piksel=3799
+KAPAKOLC model=latin_kaptan_c yan=L aci=0 gece=1 dE_ust=2.2 dE_yan=10.4 dL_ust=-1.7 dL_yan=-8.6 kenar=4.106 kirpik=0 piksel=3575
+KAPAKOLC model=latin_kaptan_v yan=R aci=0 gece=0 dE_ust=13.1 dE_yan=31.8 dL_ust=-12.4 dL_yan=-23.1 kenar=0.267 kirpik=0 piksel=3926 HATA=ust,yan,kenar
+KAPAKOLC model=latin_kaptan_v yan=L aci=0 gece=0 dE_ust=15.3 dE_yan=47.9 dL_ust=-15.1 dL_yan=-43.9 kenar=0.397 kirpik=0 piksel=3376 HATA=ust,yan,kenar
+KAPAKOLC model=latin_kaptan_v yan=R aci=46 gece=0 dE_ust=21.8 dE_yan=13.4 dL_ust=-15.9 dL_yan=-0.7 kenar=0.306 kirpik=0 piksel=1295
+KAPAKOLC model=latin_kaptan_v yan=L aci=46 gece=0 dE_ust=12.5 dE_yan=48.5 dL_ust=12.1 dL_yan=-44.3 kenar=0.407 kirpik=0 piksel=3090
+KAPAKOLC model=latin_kaptan_v yan=R aci=0 gece=1 dE_ust=6.7 dE_yan=11.7 dL_ust=-1.4 dL_yan=-7.4 kenar=0.699 kirpik=0 piksel=3902
+KAPAKOLC model=latin_kaptan_v yan=L aci=0 gece=1 dE_ust=6.4 dE_yan=12.6 dL_ust=5.2 dL_yan=-11.3 kenar=2.530 kirpik=0 piksel=3945
+KAPAKOLC model=leon yan=R aci=0 gece=0 dE_ust=18.4 dE_yan=38.9 dL_ust=-17.9 dL_yan=-37.4 kenar=0.123 kirpik=0 piksel=3700 HATA=ust,yan,kenar
+KAPAKOLC model=leon yan=L aci=0 gece=0 dE_ust=16.0 dE_yan=31.3 dL_ust=-15.2 dL_yan=-28.3 kenar=0.068 kirpik=0 piksel=3741 HATA=ust,yan
+KAPAKOLC model=leon yan=R aci=46 gece=0 dE_ust=39.7 dE_yan=39.4 dL_ust=-38.5 dL_yan=-37.9 kenar=0.209 kirpik=0 piksel=976
+KAPAKOLC model=leon yan=L aci=46 gece=0 dE_ust=42.7 dE_yan=33.7 dL_ust=39.8 dL_yan=-31.0 kenar=0.005 kirpik=1 piksel=4589
+KAPAKOLC model=leon yan=R aci=0 gece=1 dE_ust=8.2 dE_yan=16.7 dL_ust=-6.9 dL_yan=-16.1 kenar=4.155 kirpik=0 piksel=3800
+KAPAKOLC model=leon yan=L aci=0 gece=1 dE_ust=5.4 dE_yan=10.7 dL_ust=-2.2 dL_yan=-9.7 kenar=2.121 kirpik=0 piksel=3863
+KAPAKOLC model=leonardo yan=R aci=0 gece=0 dE_ust=6.2 dE_yan=29.1 dL_ust=5.3 dL_yan=-28.3 kenar=0.053 kirpik=0 piksel=3557 HATA=ust,yan
+KAPAKOLC model=leonardo yan=L aci=0 gece=0 dE_ust=5.5 dE_yan=31.0 dL_ust=3.3 dL_yan=-30.7 kenar=0.027 kirpik=1 piksel=3890 HATA=yan
+KAPAKOLC model=leonardo yan=R aci=46 gece=0 dE_ust=4.2 dE_yan=37.8 dL_ust=-1.4 dL_yan=-37.6 kenar=0.148 kirpik=1 piksel=1245
+KAPAKOLC model=leonardo yan=L aci=46 gece=0 dE_ust=3.0 dE_yan=30.4 dL_ust=0.8 dL_yan=-30.1 kenar=0.029 kirpik=1 piksel=3946
+KAPAKOLC model=leonardo yan=R aci=0 gece=1 dE_ust=6.4 dE_yan=13.5 dL_ust=6.1 dL_yan=-13.1 kenar=0.343 kirpik=0 piksel=3444
+KAPAKOLC model=leonardo yan=L aci=0 gece=1 dE_ust=9.4 dE_yan=11.5 dL_ust=9.0 dL_yan=-11.5 kenar=0.444 kirpik=1 piksel=4035
+KAPAKOLC model=lutfi yan=R aci=0 gece=0 dE_ust=7.5 dE_yan=33.9 dL_ust=-7.0 dL_yan=-30.7 kenar=0.129 kirpik=2 piksel=3900 HATA=ust,yan,kenar
+KAPAKOLC model=lutfi yan=L aci=0 gece=0 dE_ust=26.8 dE_yan=46.9 dL_ust=-26.5 dL_yan=-45.4 kenar=0.002 kirpik=0 piksel=3687 HATA=ust,yan
+KAPAKOLC model=lutfi yan=R aci=46 gece=0 dE_ust=9.0 dE_yan=28.9 dL_ust=-6.2 dL_yan=-24.2 kenar=0.000 kirpik=0 piksel=1474
+KAPAKOLC model=lutfi yan=L aci=46 gece=0 dE_ust=19.5 dE_yan=45.8 dL_ust=-19.3 dL_yan=-43.3 kenar=0.060 kirpik=0 piksel=3977
+KAPAKOLC model=lutfi yan=R aci=0 gece=1 dE_ust=2.7 dE_yan=16.7 dL_ust=0.8 dL_yan=-16.2 kenar=3.218 kirpik=1 piksel=3926
+KAPAKOLC model=lutfi yan=L aci=0 gece=1 dE_ust=3.8 dE_yan=16.1 dL_ust=-3.4 dL_yan=-14.2 kenar=4.268 kirpik=0 piksel=3660
+KAPAKOLC model=macar_elci yan=R aci=0 gece=0 dE_ust=27.5 dE_yan=27.5 dL_ust=-26.2 dL_yan=-26.2 kenar=0.092 kirpik=2 piksel=3760 HATA=ust,yan
+KAPAKOLC model=macar_elci yan=L aci=0 gece=0 dE_ust=22.0 dE_yan=33.9 dL_ust=-20.0 dL_yan=-30.8 kenar=0.025 kirpik=1 piksel=3870 HATA=ust,yan
+KAPAKOLC model=macar_elci yan=R aci=46 gece=0 dE_ust=36.3 dE_yan=36.3 dL_ust=-34.8 dL_yan=-34.8 kenar=0.070 kirpik=0 piksel=1358
+KAPAKOLC model=macar_elci yan=L aci=46 gece=0 dE_ust=11.1 dE_yan=32.5 dL_ust=-8.7 dL_yan=-26.7 kenar=0.019 kirpik=1 piksel=4676
+KAPAKOLC model=macar_elci yan=R aci=0 gece=1 dE_ust=14.6 dE_yan=14.6 dL_ust=-13.4 dL_yan=-13.4 kenar=6.500 kirpik=2 piksel=3818
+KAPAKOLC model=macar_elci yan=L aci=0 gece=1 dE_ust=5.1 dE_yan=13.4 dL_ust=-4.1 dL_yan=-11.1 kenar=2.935 kirpik=0 piksel=3959
+KAPAKOLC model=marcopolo yan=R aci=0 gece=0 dE_ust=9.5 dE_yan=29.8 dL_ust=7.0 dL_yan=-27.1 kenar=0.094 kirpik=0 piksel=3554 HATA=ust,yan
+KAPAKOLC model=marcopolo yan=L aci=0 gece=0 dE_ust=15.6 dE_yan=30.8 dL_ust=-15.6 dL_yan=-28.0 kenar=0.020 kirpik=0 piksel=3821 HATA=ust,yan
+KAPAKOLC model=marcopolo yan=R aci=46 gece=0 dE_ust=14.7 dE_yan=31.4 dL_ust=-10.8 dL_yan=-28.8 kenar=0.263 kirpik=1 piksel=1751
+KAPAKOLC model=marcopolo yan=L aci=46 gece=0 dE_ust=5.7 dE_yan=32.3 dL_ust=-5.1 dL_yan=-29.9 kenar=0.004 kirpik=1 piksel=3669
+KAPAKOLC model=marcopolo yan=R aci=0 gece=1 dE_ust=12.1 dE_yan=11.8 dL_ust=9.2 dL_yan=-11.2 kenar=3.870 kirpik=0 piksel=3695
+KAPAKOLC model=marcopolo yan=L aci=0 gece=1 dE_ust=5.4 dE_yan=11.0 dL_ust=-4.1 dL_yan=-9.9 kenar=1.311 kirpik=0 piksel=4030
+KAPAKOLC model=mimarsinan yan=R aci=0 gece=0 dE_ust=6.9 dE_yan=32.4 dL_ust=3.7 dL_yan=-30.1 kenar=0.096 kirpik=0 piksel=3378 HATA=ust,yan
+KAPAKOLC model=mimarsinan yan=L aci=0 gece=0 dE_ust=8.8 dE_yan=28.7 dL_ust=7.8 dL_yan=-27.4 kenar=0.159 kirpik=0 piksel=3555 HATA=ust,yan,kenar
+KAPAKOLC model=mimarsinan yan=R aci=46 gece=0 dE_ust=36.2 dE_yan=37.6 dL_ust=-35.7 dL_yan=-37.3 kenar=0.185 kirpik=0 piksel=1436
+KAPAKOLC model=mimarsinan yan=L aci=46 gece=0 dE_ust=6.9 dE_yan=29.1 dL_ust=6.1 dL_yan=-27.7 kenar=0.154 kirpik=0 piksel=3222
+KAPAKOLC model=mimarsinan yan=R aci=0 gece=1 dE_ust=8.8 dE_yan=12.0 dL_ust=8.5 dL_yan=-11.0 kenar=0.939 kirpik=0 piksel=3434
+KAPAKOLC model=mimarsinan yan=L aci=0 gece=1 dE_ust=10.7 dE_yan=10.6 dL_ust=10.5 dL_yan=-9.9 kenar=2.211 kirpik=0 piksel=3514
+KAPAKOLC model=minotto yan=R aci=0 gece=0 dE_ust=10.3 dE_yan=29.1 dL_ust=2.7 dL_yan=-26.9 kenar=0.306 kirpik=0 piksel=2430 HATA=ust,yan,kenar
+KAPAKOLC model=minotto yan=L aci=0 gece=0 dE_ust=9.6 dE_yan=17.1 dL_ust=2.2 dL_yan=-16.8 kenar=0.190 kirpik=0 piksel=2717 HATA=ust,yan,kenar
+KAPAKOLC model=minotto yan=R aci=46 gece=0 dE_ust=8.9 dE_yan=28.7 dL_ust=-6.4 dL_yan=-25.1 kenar=0.393 kirpik=0 piksel=566
+KAPAKOLC model=minotto yan=L aci=46 gece=0 dE_ust=17.1 dE_yan=20.0 dL_ust=16.0 dL_yan=-18.4 kenar=0.174 kirpik=0 piksel=2671
+KAPAKOLC model=minotto yan=R aci=0 gece=1 dE_ust=8.7 dE_yan=12.1 dL_ust=7.6 dL_yan=-11.5 kenar=0.117 kirpik=0 piksel=2283
+KAPAKOLC model=minotto yan=L aci=0 gece=1 dE_ust=7.8 dE_yan=7.3 dL_ust=5.7 dL_yan=-7.1 kenar=0.069 kirpik=0 piksel=2536
+KAPAKOLC model=mozart yan=R aci=0 gece=0 dE_ust=16.6 dE_yan=17.3 dL_ust=15.8 dL_yan=-17.1 kenar=0.025 kirpik=2 piksel=3931 HATA=ust,yan
+KAPAKOLC model=mozart yan=L aci=0 gece=0 dE_ust=7.2 dE_yan=21.1 dL_ust=-0.3 dL_yan=-19.3 kenar=0.154 kirpik=0 piksel=3791 HATA=ust,yan,kenar
+KAPAKOLC model=mozart yan=R aci=46 gece=0 dE_ust=12.7 dE_yan=29.9 dL_ust=11.9 dL_yan=-24.1 kenar=0.138 kirpik=1 piksel=1673
+KAPAKOLC model=mozart yan=L aci=46 gece=0 dE_ust=8.9 dE_yan=20.3 dL_ust=1.0 dL_yan=-19.2 kenar=0.168 kirpik=0 piksel=3646
+KAPAKOLC model=mozart yan=R aci=0 gece=1 dE_ust=13.0 dE_yan=7.8 dL_ust=12.3 dL_yan=-7.6 kenar=0.376 kirpik=0 piksel=3885
+KAPAKOLC model=mozart yan=L aci=0 gece=1 dE_ust=6.0 dE_yan=7.5 dL_ust=3.4 dL_yan=-7.0 kenar=1.204 kirpik=0 piksel=3995
+KAPAKOLC model=mudur yan=R aci=0 gece=0 dE_ust=12.3 dE_yan=20.0 dL_ust=-11.7 dL_yan=-18.6 kenar=0.004 kirpik=0 piksel=3511 HATA=ust,yan
+KAPAKOLC model=mudur yan=L aci=0 gece=0 dE_ust=9.7 dE_yan=17.4 dL_ust=-8.2 dL_yan=-15.2 kenar=0.002 kirpik=0 piksel=3410 HATA=ust,yan
+KAPAKOLC model=mudur yan=R aci=46 gece=0 dE_ust=4.9 dE_yan=13.3 dL_ust=-3.3 dL_yan=-12.6 kenar=0.006 kirpik=0 piksel=315
+KAPAKOLC model=mudur yan=L aci=46 gece=0 dE_ust=10.9 dE_yan=20.4 dL_ust=-10.4 dL_yan=-16.1 kenar=0.014 kirpik=1 piksel=2424
+KAPAKOLC model=mudur yan=R aci=0 gece=1 dE_ust=7.4 dE_yan=8.8 dL_ust=-6.7 dL_yan=-8.0 kenar=0.120 kirpik=0 piksel=3290
+KAPAKOLC model=mudur yan=L aci=0 gece=1 dE_ust=4.0 dE_yan=8.1 dL_ust=-2.2 dL_yan=-8.0 kenar=0.305 kirpik=0 piksel=3394
+KAPAKOLC model=napolyon yan=R aci=0 gece=0 dE_ust=21.9 dE_yan=35.0 dL_ust=-21.0 dL_yan=-34.6 kenar=0.947 kirpik=1 piksel=3539 HATA=ust,yan,kenar
+KAPAKOLC model=napolyon yan=L aci=0 gece=0 dE_ust=9.7 dE_yan=25.0 dL_ust=8.6 dL_yan=-24.1 kenar=0.749 kirpik=2 piksel=3230 HATA=ust,yan,kenar
+KAPAKOLC model=napolyon yan=R aci=46 gece=0 dE_ust=32.2 dE_yan=34.2 dL_ust=-32.1 dL_yan=-34.1 kenar=0.417 kirpik=0 piksel=1033
+KAPAKOLC model=napolyon yan=L aci=46 gece=0 dE_ust=9.0 dE_yan=25.0 dL_ust=7.3 dL_yan=-24.1 kenar=0.692 kirpik=1 piksel=4072
+KAPAKOLC model=napolyon yan=R aci=0 gece=1 dE_ust=6.8 dE_yan=13.2 dL_ust=-5.0 dL_yan=-12.6 kenar=8.762 kirpik=1 piksel=3572
+KAPAKOLC model=napolyon yan=L aci=0 gece=1 dE_ust=11.5 dE_yan=9.2 dL_ust=11.0 dL_yan=-8.5 kenar=3.558 kirpik=2 piksel=3410
+KAPAKOLC model=nasreddin yan=R aci=0 gece=0 dE_ust=8.0 dE_yan=33.5 dL_ust=7.4 dL_yan=-30.7 kenar=0.118 kirpik=1 piksel=3236 HATA=ust,yan,kenar
+KAPAKOLC model=nasreddin yan=L aci=0 gece=0 dE_ust=3.3 dE_yan=36.2 dL_ust=-1.9 dL_yan=-33.9 kenar=0.153 kirpik=1 piksel=3282 HATA=yan,kenar
+KAPAKOLC model=nasreddin yan=R aci=46 gece=0 dE_ust=16.2 dE_yan=31.9 dL_ust=-15.4 dL_yan=-30.6 kenar=0.152 kirpik=2 piksel=1994
+KAPAKOLC model=nasreddin yan=L aci=46 gece=0 dE_ust=7.4 dE_yan=35.7 dL_ust=-7.0 dL_yan=-33.6 kenar=0.156 kirpik=1 piksel=2661
+KAPAKOLC model=nasreddin yan=R aci=0 gece=1 dE_ust=11.7 dE_yan=11.9 dL_ust=11.2 dL_yan=-11.1 kenar=0.356 kirpik=0 piksel=3262
+KAPAKOLC model=nasreddin yan=L aci=0 gece=1 dE_ust=6.7 dE_yan=13.8 dL_ust=6.5 dL_yan=-13.1 kenar=1.208 kirpik=0 piksel=3627
+KAPAKOLC model=newton yan=R aci=0 gece=0 dE_ust=21.2 dE_yan=17.1 dL_ust=20.7 dL_yan=17.0 kenar=0.016 kirpik=2 piksel=3311 HATA=ust,yan
+KAPAKOLC model=newton yan=L aci=0 gece=0 dE_ust=3.0 dE_yan=9.4 dL_ust=0.8 dL_yan=9.4 kenar=0.026 kirpik=2 piksel=2588 HATA=yan
+KAPAKOLC model=newton yan=R aci=46 gece=0 dE_ust=4.6 dE_yan=16.8 dL_ust=1.1 dL_yan=16.6 kenar=0.052 kirpik=1 piksel=672
+KAPAKOLC model=newton yan=L aci=46 gece=0 dE_ust=5.0 dE_yan=23.0 dL_ust=-2.1 dL_yan=22.4 kenar=0.021 kirpik=1 piksel=3382
+KAPAKOLC model=newton yan=R aci=0 gece=1 dE_ust=15.0 dE_yan=12.7 dL_ust=14.5 dL_yan=12.6 kenar=0.028 kirpik=2 piksel=2785
+KAPAKOLC model=newton yan=L aci=0 gece=1 dE_ust=0.7 dE_yan=7.5 dL_ust=0.6 dL_yan=7.4 kenar=0.049 kirpik=0 piksel=2278
+KAPAKOLC model=niko yan=R aci=0 gece=0 dE_ust=25.5 dE_yan=25.5 dL_ust=-24.0 dL_yan=-24.0 kenar=0.182 kirpik=1 piksel=3391 HATA=ust,yan,kenar
+KAPAKOLC model=niko yan=L aci=0 gece=0 dE_ust=19.5 dE_yan=19.5 dL_ust=-18.1 dL_yan=-18.1 kenar=0.106 kirpik=0 piksel=3547 HATA=ust,yan,kenar
+KAPAKOLC model=niko yan=R aci=46 gece=0 dE_ust=33.4 dE_yan=33.4 dL_ust=-26.2 dL_yan=-26.2 kenar=0.114 kirpik=1 piksel=1412
+KAPAKOLC model=niko yan=L aci=46 gece=0 dE_ust=15.2 dE_yan=15.2 dL_ust=-13.7 dL_yan=-13.7 kenar=0.079 kirpik=1 piksel=3856
+KAPAKOLC model=niko yan=R aci=0 gece=1 dE_ust=14.6 dE_yan=14.6 dL_ust=-14.4 dL_yan=-14.4 kenar=0.310 kirpik=0 piksel=2998
+KAPAKOLC model=niko yan=L aci=0 gece=1 dE_ust=8.2 dE_yan=8.2 dL_ust=-7.5 dL_yan=-7.5 kenar=1.211 kirpik=0 piksel=3628
+KAPAKOLC model=notaras yan=R aci=0 gece=0 dE_ust=11.0 dE_yan=50.9 dL_ust=9.8 dL_yan=-48.9 kenar=0.436 kirpik=0 piksel=3191 HATA=ust,yan,kenar
+KAPAKOLC model=notaras yan=L aci=0 gece=0 dE_ust=11.2 dE_yan=31.2 dL_ust=10.4 dL_yan=-30.2 kenar=0.098 kirpik=0 piksel=3528 HATA=ust,yan
+KAPAKOLC model=notaras yan=R aci=46 gece=0 dE_ust=22.3 dE_yan=45.5 dL_ust=-21.2 dL_yan=-43.5 kenar=0.214 kirpik=0 piksel=941
+KAPAKOLC model=notaras yan=L aci=46 gece=0 dE_ust=30.9 dE_yan=31.4 dL_ust=30.8 dL_yan=-30.4 kenar=0.078 kirpik=0 piksel=4530
+KAPAKOLC model=notaras yan=R aci=0 gece=1 dE_ust=19.7 dE_yan=18.4 dL_ust=18.5 dL_yan=-16.9 kenar=0.763 kirpik=0 piksel=3368
+KAPAKOLC model=notaras yan=L aci=0 gece=1 dE_ust=12.1 dE_yan=12.2 dL_ust=11.5 dL_yan=-12.0 kenar=0.680 kirpik=0 piksel=3553
+KAPAKOLC model=osm_esir yan=R aci=0 gece=0 dE_ust=10.3 dE_yan=23.6 dL_ust=10.3 dL_yan=-21.4 kenar=0.060 kirpik=0 piksel=3865 HATA=ust,yan
+KAPAKOLC model=osm_esir yan=L aci=0 gece=0 dE_ust=7.6 dE_yan=31.8 dL_ust=7.6 dL_yan=-27.9 kenar=0.138 kirpik=0 piksel=3775 HATA=ust,yan,kenar
+KAPAKOLC model=osm_esir yan=R aci=46 gece=0 dE_ust=16.6 dE_yan=46.5 dL_ust=-15.4 dL_yan=-44.4 kenar=0.135 kirpik=0 piksel=1621
+KAPAKOLC model=osm_esir yan=L aci=46 gece=0 dE_ust=7.9 dE_yan=32.6 dL_ust=-6.5 dL_yan=-28.6 kenar=0.232 kirpik=0 piksel=3935
+KAPAKOLC model=osm_esir yan=R aci=0 gece=1 dE_ust=12.9 dE_yan=9.8 dL_ust=6.9 dL_yan=-8.3 kenar=1.569 kirpik=0 piksel=3712
+KAPAKOLC model=osm_esir yan=L aci=0 gece=1 dE_ust=16.0 dE_yan=8.9 dL_ust=13.5 dL_yan=-7.4 kenar=2.091 kirpik=0 piksel=3938
+KAPAKOLC model=osm_kalpak yan=R aci=0 gece=0 dE_ust=17.2 dE_yan=29.2 dL_ust=-17.1 dL_yan=-27.4 kenar=0.091 kirpik=1 piksel=4225 HATA=ust,yan
+KAPAKOLC model=osm_kalpak yan=L aci=0 gece=0 dE_ust=28.4 dE_yan=28.4 dL_ust=-26.7 dL_yan=-26.7 kenar=0.150 kirpik=1 piksel=3958 HATA=ust,yan,kenar
+KAPAKOLC model=osm_kalpak yan=R aci=46 gece=0 dE_ust=32.8 dE_yan=24.4 dL_ust=-31.6 dL_yan=-24.0 kenar=0.294 kirpik=0 piksel=755
+KAPAKOLC model=osm_kalpak yan=L aci=46 gece=0 dE_ust=26.8 dE_yan=26.8 dL_ust=-25.2 dL_yan=-25.2 kenar=0.108 kirpik=0 piksel=4321
+KAPAKOLC model=osm_kalpak yan=R aci=0 gece=1 dE_ust=5.7 dE_yan=12.7 dL_ust=-5.0 dL_yan=-11.4 kenar=1.830 kirpik=0 piksel=4161
+KAPAKOLC model=osm_kalpak yan=L aci=0 gece=1 dE_ust=11.3 dE_yan=11.3 dL_ust=-10.5 dL_yan=-10.5 kenar=5.284 kirpik=0 piksel=4077
+KAPAKOLC model=osm_sarikli_er yan=R aci=0 gece=0 dE_ust=27.8 dE_yan=29.4 dL_ust=-27.6 dL_yan=-28.1 kenar=0.247 kirpik=2 piksel=4084 HATA=ust,yan,kenar
+KAPAKOLC model=osm_sarikli_er yan=L aci=0 gece=0 dE_ust=16.6 dE_yan=30.1 dL_ust=16.4 dL_yan=-25.8 kenar=0.132 kirpik=1 piksel=3975 HATA=ust,yan,kenar
+KAPAKOLC model=osm_sarikli_er yan=R aci=46 gece=0 dE_ust=18.7 dE_yan=14.4 dL_ust=-17.7 dL_yan=-5.7 kenar=0.339 kirpik=2 piksel=1846
+KAPAKOLC model=osm_sarikli_er yan=L aci=46 gece=0 dE_ust=11.3 dE_yan=31.3 dL_ust=10.2 dL_yan=-26.8 kenar=0.148 kirpik=1 piksel=3912
+KAPAKOLC model=osm_sarikli_er yan=R aci=0 gece=1 dE_ust=12.9 dE_yan=15.3 dL_ust=-12.9 dL_yan=-14.0 kenar=0.927 kirpik=1 piksel=3941
+KAPAKOLC model=osm_sarikli_er yan=L aci=0 gece=1 dE_ust=20.3 dE_yan=10.1 dL_ust=14.0 dL_yan=-8.1 kenar=2.201 kirpik=0 piksel=3988
+KAPAKOLC model=osm_sarikli_sivil yan=R aci=0 gece=0 dE_ust=23.8 dE_yan=40.2 dL_ust=-22.3 dL_yan=-38.0 kenar=0.438 kirpik=0 piksel=3744 HATA=ust,yan,kenar
+KAPAKOLC model=osm_sarikli_sivil yan=L aci=0 gece=0 dE_ust=20.0 dE_yan=36.3 dL_ust=-19.9 dL_yan=-33.0 kenar=0.293 kirpik=0 piksel=4042 HATA=ust,yan,kenar
+KAPAKOLC model=osm_sarikli_sivil yan=R aci=46 gece=0 dE_ust=33.2 dE_yan=37.6 dL_ust=-31.3 dL_yan=-33.3 kenar=0.442 kirpik=1 piksel=1609
+KAPAKOLC model=osm_sarikli_sivil yan=L aci=46 gece=0 dE_ust=14.9 dE_yan=37.2 dL_ust=-14.8 dL_yan=-34.1 kenar=0.293 kirpik=0 piksel=3811
+KAPAKOLC model=osm_sarikli_sivil yan=R aci=0 gece=1 dE_ust=5.3 dE_yan=15.6 dL_ust=-5.1 dL_yan=-14.8 kenar=1.323 kirpik=0 piksel=4028
+KAPAKOLC model=osm_sarikli_sivil yan=L aci=0 gece=1 dE_ust=4.4 dE_yan=13.4 dL_ust=-4.0 dL_yan=-12.0 kenar=1.238 kirpik=0 piksel=4046
+KAPAKOLC model=osm_ulema yan=R aci=0 gece=0 dE_ust=18.9 dE_yan=39.9 dL_ust=-18.4 dL_yan=-37.6 kenar=0.262 kirpik=1 piksel=4027 HATA=ust,yan,kenar
+KAPAKOLC model=osm_ulema yan=L aci=0 gece=0 dE_ust=28.7 dE_yan=31.7 dL_ust=-28.4 dL_yan=-31.2 kenar=0.028 kirpik=0 piksel=3694 HATA=ust,yan
+KAPAKOLC model=osm_ulema yan=R aci=46 gece=0 dE_ust=37.1 dE_yan=19.1 dL_ust=-34.2 dL_yan=-14.2 kenar=0.381 kirpik=0 piksel=500
+KAPAKOLC model=osm_ulema yan=L aci=46 gece=0 dE_ust=21.4 dE_yan=30.4 dL_ust=-21.3 dL_yan=-30.2 kenar=0.014 kirpik=0 piksel=3905
+KAPAKOLC model=osm_ulema yan=R aci=0 gece=1 dE_ust=5.7 dE_yan=19.4 dL_ust=-5.3 dL_yan=-18.5 kenar=0.568 kirpik=0 piksel=3954
+KAPAKOLC model=osm_ulema yan=L aci=0 gece=1 dE_ust=10.2 dE_yan=11.7 dL_ust=-10.1 dL_yan=-11.3 kenar=2.198 kirpik=0 piksel=3930
+KAPAKOLC model=osmanli_isci yan=R aci=0 gece=0 dE_ust=13.2 dE_yan=30.0 dL_ust=-9.9 dL_yan=-26.3 kenar=0.131 kirpik=0 piksel=2995 HATA=ust,yan,kenar
+KAPAKOLC model=osmanli_isci yan=L aci=0 gece=0 dE_ust=13.0 dE_yan=22.2 dL_ust=9.0 dL_yan=-21.4 kenar=0.025 kirpik=0 piksel=3035 HATA=ust,yan
+KAPAKOLC model=osmanli_isci yan=R aci=46 gece=0 dE_ust=30.9 dE_yan=30.9 dL_ust=29.0 dL_yan=-28.6 kenar=0.128 kirpik=0 piksel=920
+KAPAKOLC model=osmanli_isci yan=L aci=46 gece=0 dE_ust=21.8 dE_yan=26.3 dL_ust=-17.0 dL_yan=-25.0 kenar=0.018 kirpik=0 piksel=3732
+KAPAKOLC model=osmanli_isci yan=R aci=0 gece=1 dE_ust=6.6 dE_yan=10.7 dL_ust=0.4 dL_yan=-8.8 kenar=0.324 kirpik=0 piksel=2773
+KAPAKOLC model=osmanli_isci yan=L aci=0 gece=1 dE_ust=12.5 dE_yan=9.7 dL_ust=10.5 dL_yan=-9.4 kenar=0.285 kirpik=0 piksel=3150
+KAPAKOLC model=radu yan=R aci=0 gece=0 dE_ust=29.8 dE_yan=29.8 dL_ust=-28.4 dL_yan=-28.4 kenar=0.170 kirpik=1 piksel=3755 HATA=ust,yan,kenar
+KAPAKOLC model=radu yan=L aci=0 gece=0 dE_ust=4.0 dE_yan=22.9 dL_ust=-3.4 dL_yan=-22.2 kenar=0.129 kirpik=1 piksel=3757 HATA=yan,kenar
+KAPAKOLC model=radu yan=R aci=46 gece=0 dE_ust=34.7 dE_yan=34.7 dL_ust=-34.5 dL_yan=-34.5 kenar=0.212 kirpik=2 piksel=1371
+KAPAKOLC model=radu yan=L aci=46 gece=0 dE_ust=6.0 dE_yan=22.5 dL_ust=5.4 dL_yan=-21.8 kenar=0.115 kirpik=2 piksel=4035
+KAPAKOLC model=radu yan=R aci=0 gece=1 dE_ust=12.5 dE_yan=12.5 dL_ust=-11.8 dL_yan=-11.8 kenar=0.869 kirpik=0 piksel=3778
+KAPAKOLC model=radu yan=L aci=0 gece=1 dE_ust=4.2 dE_yan=8.3 dL_ust=3.5 dL_yan=-8.0 kenar=0.131 kirpik=0 piksel=3699
+KAPAKOLC model=rehber_2187 yan=R aci=0 gece=0 dE_ust=20.9 dE_yan=31.1 dL_ust=-19.6 dL_yan=-30.7 kenar=0.174 kirpik=0 piksel=3841 HATA=ust,yan,kenar
+KAPAKOLC model=rehber_2187 yan=L aci=0 gece=0 dE_ust=15.6 dE_yan=30.1 dL_ust=-15.4 dL_yan=-29.9 kenar=0.021 kirpik=0 piksel=3999 HATA=ust,yan
+KAPAKOLC model=rehber_2187 yan=R aci=46 gece=0 dE_ust=25.8 dE_yan=27.7 dL_ust=-25.2 dL_yan=-27.0 kenar=0.193 kirpik=0 piksel=2100
+KAPAKOLC model=rehber_2187 yan=L aci=46 gece=0 dE_ust=10.2 dE_yan=29.6 dL_ust=8.9 dL_yan=-29.4 kenar=0.063 kirpik=0 piksel=3671
+KAPAKOLC model=rehber_2187 yan=R aci=0 gece=1 dE_ust=6.7 dE_yan=14.5 dL_ust=-5.9 dL_yan=-14.1 kenar=3.239 kirpik=0 piksel=3866
+KAPAKOLC model=rehber_2187 yan=L aci=0 gece=1 dE_ust=5.2 dE_yan=12.8 dL_ust=-4.8 dL_yan=-12.7 kenar=1.019 kirpik=0 piksel=4026
+KAPAKOLC model=rizzo yan=R aci=0 gece=0 dE_ust=8.5 dE_yan=29.9 dL_ust=-8.3 dL_yan=-29.2 kenar=0.140 kirpik=1 piksel=3989 HATA=ust,yan,kenar
+KAPAKOLC model=rizzo yan=L aci=0 gece=0 dE_ust=15.3 dE_yan=28.2 dL_ust=-15.2 dL_yan=-26.3 kenar=0.051 kirpik=2 piksel=3538 HATA=ust,yan
+KAPAKOLC model=rizzo yan=R aci=46 gece=0 dE_ust=19.2 dE_yan=22.6 dL_ust=-18.9 dL_yan=-22.5 kenar=0.054 kirpik=1 piksel=2090
+KAPAKOLC model=rizzo yan=L aci=46 gece=0 dE_ust=6.9 dE_yan=29.7 dL_ust=-6.8 dL_yan=-27.8 kenar=0.030 kirpik=1 piksel=3350
+KAPAKOLC model=rizzo yan=R aci=0 gece=1 dE_ust=1.0 dE_yan=13.3 dL_ust=0.5 dL_yan=-12.7 kenar=0.689 kirpik=1 piksel=3993
+KAPAKOLC model=rizzo yan=L aci=0 gece=1 dE_ust=4.8 dE_yan=10.9 dL_ust=-4.5 dL_yan=-10.2 kenar=1.371 kirpik=2 piksel=3684
+KAPAKOLC model=roma_senator yan=R aci=0 gece=0 dE_ust=12.1 dE_yan=24.9 dL_ust=-11.0 dL_yan=-22.3 kenar=0.032 kirpik=1 piksel=3638 HATA=ust,yan
+KAPAKOLC model=roma_senator yan=L aci=0 gece=0 dE_ust=3.5 dE_yan=20.9 dL_ust=-1.3 dL_yan=-20.4 kenar=0.093 kirpik=0 piksel=3255 HATA=yan
+KAPAKOLC model=roma_senator yan=R aci=46 gece=0 dE_ust=9.2 dE_yan=12.8 dL_ust=-8.5 dL_yan=-12.2 kenar=0.092 kirpik=1 piksel=1718
+KAPAKOLC model=roma_senator yan=L aci=46 gece=0 dE_ust=3.0 dE_yan=24.4 dL_ust=-2.2 dL_yan=-24.0 kenar=0.083 kirpik=0 piksel=3225
+KAPAKOLC model=roma_senator yan=R aci=0 gece=1 dE_ust=3.8 dE_yan=10.6 dL_ust=-2.2 dL_yan=-10.3 kenar=0.574 kirpik=0 piksel=3804
+KAPAKOLC model=roma_senator yan=L aci=0 gece=1 dE_ust=5.2 dE_yan=6.7 dL_ust=5.0 dL_yan=-6.4 kenar=0.294 kirpik=0 piksel=3492
+KAPAKOLC model=s1977_cocuk yan=R aci=0 gece=0 dE_ust=16.9 dE_yan=16.9 dL_ust=-15.2 dL_yan=-15.2 kenar=0.098 kirpik=1 piksel=3962 HATA=ust,yan
+KAPAKOLC model=s1977_cocuk yan=L aci=0 gece=0 dE_ust=20.4 dE_yan=20.4 dL_ust=-19.9 dL_yan=-19.9 kenar=0.065 kirpik=1 piksel=3919 HATA=ust,yan
+KAPAKOLC model=s1977_cocuk yan=R aci=46 gece=0 dE_ust=16.7 dE_yan=16.7 dL_ust=-12.7 dL_yan=-12.7 kenar=0.121 kirpik=1 piksel=2004
+KAPAKOLC model=s1977_cocuk yan=L aci=46 gece=0 dE_ust=18.8 dE_yan=18.8 dL_ust=-18.5 dL_yan=-18.5 kenar=0.075 kirpik=1 piksel=3704
+KAPAKOLC model=s1977_cocuk yan=R aci=0 gece=1 dE_ust=7.8 dE_yan=7.8 dL_ust=-7.5 dL_yan=-7.5 kenar=0.251 kirpik=0 piksel=3894
+KAPAKOLC model=s1977_cocuk yan=L aci=0 gece=1 dE_ust=8.7 dE_yan=8.7 dL_ust=-8.3 dL_yan=-8.3 kenar=0.126 kirpik=1 piksel=3759
+KAPAKOLC model=s1977_erkek yan=R aci=0 gece=0 dE_ust=19.7 dE_yan=30.3 dL_ust=-19.0 dL_yan=-28.5 kenar=0.145 kirpik=1 piksel=3662 HATA=ust,yan,kenar
+KAPAKOLC model=s1977_erkek yan=L aci=0 gece=0 dE_ust=16.3 dE_yan=30.3 dL_ust=-16.1 dL_yan=-28.6 kenar=0.158 kirpik=0 piksel=3379 HATA=ust,yan,kenar
+KAPAKOLC model=s1977_erkek yan=R aci=46 gece=0 dE_ust=28.2 dE_yan=27.3 dL_ust=-27.6 dL_yan=-26.6 kenar=0.168 kirpik=1 piksel=1289
+KAPAKOLC model=s1977_erkek yan=L aci=46 gece=0 dE_ust=8.2 dE_yan=29.7 dL_ust=-7.7 dL_yan=-28.1 kenar=0.125 kirpik=0 piksel=3598
+KAPAKOLC model=s1977_erkek yan=R aci=0 gece=1 dE_ust=5.4 dE_yan=12.1 dL_ust=-5.1 dL_yan=-10.6 kenar=0.302 kirpik=0 piksel=3397
+KAPAKOLC model=s1977_erkek yan=L aci=0 gece=1 dE_ust=4.8 dE_yan=11.4 dL_ust=-4.7 dL_yan=-10.7 kenar=0.406 kirpik=0 piksel=3443
+KAPAKOLC model=s2026_erkek yan=R aci=0 gece=0 dE_ust=19.9 dE_yan=32.5 dL_ust=-19.3 dL_yan=-29.8 kenar=0.768 kirpik=0 piksel=3303 HATA=ust,yan,kenar
+KAPAKOLC model=s2026_erkek yan=L aci=0 gece=0 dE_ust=24.6 dE_yan=31.1 dL_ust=-24.1 dL_yan=-28.9 kenar=0.889 kirpik=1 piksel=3250 HATA=ust,yan,kenar
+KAPAKOLC model=s2026_erkek yan=R aci=46 gece=0 dE_ust=31.3 dE_yan=38.7 dL_ust=-29.8 dL_yan=-37.1 kenar=0.051 kirpik=0 piksel=1396
+KAPAKOLC model=s2026_erkek yan=L aci=46 gece=0 dE_ust=17.4 dE_yan=30.0 dL_ust=-17.3 dL_yan=-27.9 kenar=1.060 kirpik=0 piksel=2884
+KAPAKOLC model=s2026_erkek yan=R aci=0 gece=1 dE_ust=5.8 dE_yan=14.2 dL_ust=-5.7 dL_yan=-12.4 kenar=9.447 kirpik=0 piksel=3314
+KAPAKOLC model=s2026_erkek yan=L aci=0 gece=1 dE_ust=8.6 dE_yan=14.5 dL_ust=-8.2 dL_yan=-12.3 kenar=6.034 kirpik=1 piksel=3301
+KAPAKOLC model=s2026_kadin yan=R aci=0 gece=0 dE_ust=24.1 dE_yan=33.1 dL_ust=-22.9 dL_yan=-31.6 kenar=0.048 kirpik=0 piksel=3897 HATA=ust,yan
+KAPAKOLC model=s2026_kadin yan=L aci=0 gece=0 dE_ust=18.5 dE_yan=25.7 dL_ust=-14.9 dL_yan=-24.3 kenar=0.043 kirpik=2 piksel=3913 HATA=ust,yan
+KAPAKOLC model=s2026_kadin yan=R aci=46 gece=0 dE_ust=28.6 dE_yan=31.5 dL_ust=-27.0 dL_yan=-29.4 kenar=0.050 kirpik=0 piksel=1725
+KAPAKOLC model=s2026_kadin yan=L aci=46 gece=0 dE_ust=39.6 dE_yan=23.2 dL_ust=36.0 dL_yan=-22.0 kenar=0.249 kirpik=1 piksel=3232
+KAPAKOLC model=s2026_kadin yan=R aci=0 gece=1 dE_ust=7.8 dE_yan=15.6 dL_ust=-7.7 dL_yan=-14.4 kenar=0.907 kirpik=0 piksel=3901
+KAPAKOLC model=s2026_kadin yan=L aci=0 gece=1 dE_ust=6.4 dE_yan=12.5 dL_ust=-4.3 dL_yan=-11.0 kenar=0.879 kirpik=0 piksel=3957
+KAPAKOLC model=sehzade yan=R aci=0 gece=0 dE_ust=4.7 dE_yan=29.2 dL_ust=1.0 dL_yan=-27.9 kenar=0.056 kirpik=2 piksel=3570 HATA=yan
+KAPAKOLC model=sehzade yan=L aci=0 gece=0 dE_ust=13.8 dE_yan=30.0 dL_ust=-13.3 dL_yan=-28.6 kenar=0.013 kirpik=1 piksel=3871 HATA=ust,yan
+KAPAKOLC model=sehzade yan=R aci=46 gece=0 dE_ust=32.4 dE_yan=32.6 dL_ust=-32.1 dL_yan=-32.1 kenar=0.115 kirpik=0 piksel=1102
+KAPAKOLC model=sehzade yan=L aci=46 gece=0 dE_ust=3.5 dE_yan=29.7 dL_ust=-3.3 dL_yan=-28.1 kenar=0.020 kirpik=1 piksel=4109
+KAPAKOLC model=sehzade yan=R aci=0 gece=1 dE_ust=6.9 dE_yan=11.2 dL_ust=6.0 dL_yan=-10.7 kenar=1.017 kirpik=0 piksel=3609
+KAPAKOLC model=sehzade yan=L aci=0 gece=1 dE_ust=2.2 dE_yan=11.1 dL_ust=-2.1 dL_yan=-10.7 kenar=0.549 kirpik=0 piksel=3989
+KAPAKOLC model=sehzade2 yan=R aci=0 gece=0 dE_ust=19.3 dE_yan=26.7 dL_ust=-19.0 dL_yan=-25.3 kenar=0.317 kirpik=1 piksel=3069 HATA=ust,yan,kenar
+KAPAKOLC model=sehzade2 yan=L aci=0 gece=0 dE_ust=26.2 dE_yan=21.5 dL_ust=-25.8 dL_yan=-20.7 kenar=0.219 kirpik=1 piksel=3637 HATA=ust,yan,kenar
+KAPAKOLC model=sehzade2 yan=R aci=46 gece=0 dE_ust=29.0 dE_yan=31.9 dL_ust=-27.5 dL_yan=-29.4 kenar=0.141 kirpik=1 piksel=1418
+KAPAKOLC model=sehzade2 yan=L aci=46 gece=0 dE_ust=10.2 dE_yan=19.0 dL_ust=7.7 dL_yan=-18.4 kenar=0.254 kirpik=2 piksel=3351
+KAPAKOLC model=sehzade2 yan=R aci=0 gece=1 dE_ust=8.1 dE_yan=11.6 dL_ust=-7.0 dL_yan=-10.8 kenar=1.867 kirpik=0 piksel=3138
+KAPAKOLC model=sehzade2 yan=L aci=0 gece=1 dE_ust=9.6 dE_yan=8.9 dL_ust=-9.4 dL_yan=-8.4 kenar=0.877 kirpik=1 piksel=3626
+KAPAKOLC model=servis_soforu yan=R aci=0 gece=0 dE_ust=11.1 dE_yan=31.0 dL_ust=-11.1 dL_yan=-30.6 kenar=0.007 kirpik=1 piksel=3572 HATA=ust,yan
+KAPAKOLC model=servis_soforu yan=L aci=0 gece=0 dE_ust=1.7 dE_yan=20.8 dL_ust=0.6 dL_yan=-19.7 kenar=0.026 kirpik=0 piksel=2842 HATA=yan
+KAPAKOLC model=servis_soforu yan=R aci=46 gece=0 dE_ust=14.4 dE_yan=31.0 dL_ust=-14.1 dL_yan=-29.6 kenar=0.036 kirpik=0 piksel=1886
+KAPAKOLC model=servis_soforu yan=L aci=46 gece=0 dE_ust=9.5 dE_yan=23.2 dL_ust=9.4 dL_yan=-22.0 kenar=0.001 kirpik=0 piksel=2483
+KAPAKOLC model=servis_soforu yan=R aci=0 gece=1 dE_ust=1.9 dE_yan=14.5 dL_ust=-1.7 dL_yan=-14.3 kenar=0.483 kirpik=0 piksel=3571
+KAPAKOLC model=servis_soforu yan=L aci=0 gece=1 dE_ust=6.8 dE_yan=5.8 dL_ust=6.7 dL_yan=-5.1 kenar=0.567 kirpik=0 piksel=2933
+KAPAKOLC model=sezar yan=R aci=0 gece=0 dE_ust=7.5 dE_yan=24.7 dL_ust=6.4 dL_yan=-24.3 kenar=0.008 kirpik=1 piksel=3461 HATA=ust,yan
+KAPAKOLC model=sezar yan=L aci=0 gece=0 dE_ust=9.3 dE_yan=25.5 dL_ust=5.3 dL_yan=-25.2 kenar=0.119 kirpik=1 piksel=3652 HATA=ust,yan,kenar
+KAPAKOLC model=sezar yan=R aci=46 gece=0 dE_ust=12.6 dE_yan=32.2 dL_ust=11.7 dL_yan=-29.2 kenar=0.055 kirpik=1 piksel=1437
+KAPAKOLC model=sezar yan=L aci=46 gece=0 dE_ust=9.2 dE_yan=24.0 dL_ust=5.9 dL_yan=-23.7 kenar=0.066 kirpik=1 piksel=3523
+KAPAKOLC model=sezar yan=R aci=0 gece=1 dE_ust=7.3 dE_yan=11.2 dL_ust=6.8 dL_yan=-11.0 kenar=0.616 kirpik=0 piksel=3505
+KAPAKOLC model=sezar yan=L aci=0 gece=1 dE_ust=11.3 dE_yan=8.4 dL_ust=10.2 dL_yan=-8.3 kenar=2.013 kirpik=0 piksel=3651
+KAPAKOLC model=sfrancis yan=R aci=0 gece=0 dE_ust=14.6 dE_yan=28.4 dL_ust=-14.1 dL_yan=-26.4 kenar=0.198 kirpik=1 piksel=3776 HATA=ust,yan,kenar
+KAPAKOLC model=sfrancis yan=L aci=0 gece=0 dE_ust=21.3 dE_yan=26.7 dL_ust=-21.3 dL_yan=-25.9 kenar=0.051 kirpik=1 piksel=3755 HATA=ust,yan
+KAPAKOLC model=sfrancis yan=R aci=46 gece=0 dE_ust=12.1 dE_yan=32.2 dL_ust=-12.0 dL_yan=-30.9 kenar=0.187 kirpik=1 piksel=1333
+KAPAKOLC model=sfrancis yan=L aci=46 gece=0 dE_ust=19.4 dE_yan=27.9 dL_ust=-19.3 dL_yan=-27.1 kenar=0.107 kirpik=2 piksel=3976
+KAPAKOLC model=sfrancis yan=R aci=0 gece=1 dE_ust=4.1 dE_yan=11.6 dL_ust=-3.6 dL_yan=-10.7 kenar=0.670 kirpik=0 piksel=3881
+KAPAKOLC model=sfrancis yan=L aci=0 gece=1 dE_ust=6.9 dE_yan=10.6 dL_ust=-6.6 dL_yan=-10.3 kenar=0.768 kirpik=1 piksel=3872
+KAPAKOLC model=shakespeare yan=R aci=0 gece=0 dE_ust=11.0 dE_yan=30.3 dL_ust=-8.0 dL_yan=-28.8 kenar=0.143 kirpik=0 piksel=3603 HATA=ust,yan,kenar
+KAPAKOLC model=shakespeare yan=L aci=0 gece=0 dE_ust=7.4 dE_yan=24.4 dL_ust=6.2 dL_yan=-23.2 kenar=0.010 kirpik=0 piksel=3004 HATA=ust,yan
+KAPAKOLC model=shakespeare yan=R aci=46 gece=0 dE_ust=29.7 dE_yan=31.0 dL_ust=-29.2 dL_yan=-30.4 kenar=0.121 kirpik=0 piksel=839
+KAPAKOLC model=shakespeare yan=L aci=46 gece=0 dE_ust=5.0 dE_yan=23.2 dL_ust=2.0 dL_yan=-22.1 kenar=0.004 kirpik=0 piksel=3367
+KAPAKOLC model=shakespeare yan=R aci=0 gece=1 dE_ust=3.5 dE_yan=12.6 dL_ust=-0.3 dL_yan=-11.9 kenar=0.350 kirpik=0 piksel=3290
+KAPAKOLC model=shakespeare yan=L aci=0 gece=1 dE_ust=9.4 dE_yan=9.3 dL_ust=9.0 dL_yan=-8.9 kenar=0.389 kirpik=0 piksel=3037
+KAPAKOLC model=tellal yan=R aci=0 gece=0 dE_ust=19.7 dE_yan=35.8 dL_ust=-19.5 dL_yan=-32.9 kenar=0.082 kirpik=2 piksel=3468 HATA=ust,yan
+KAPAKOLC model=tellal yan=L aci=0 gece=0 dE_ust=11.5 dE_yan=29.4 dL_ust=10.0 dL_yan=-26.7 kenar=0.083 kirpik=0 piksel=3384 HATA=ust,yan
+KAPAKOLC model=tellal yan=R aci=46 gece=0 dE_ust=28.5 dE_yan=13.6 dL_ust=-28.1 dL_yan=-7.7 kenar=0.215 kirpik=0 piksel=635
+KAPAKOLC model=tellal yan=L aci=46 gece=0 dE_ust=17.0 dE_yan=29.8 dL_ust=16.4 dL_yan=-27.1 kenar=0.066 kirpik=0 piksel=3799
+KAPAKOLC model=tellal yan=R aci=0 gece=1 dE_ust=6.1 dE_yan=16.9 dL_ust=-6.0 dL_yan=-16.3 kenar=0.681 kirpik=1 piksel=3383
+KAPAKOLC model=tellal yan=L aci=0 gece=1 dE_ust=14.8 dE_yan=10.7 dL_ust=13.3 dL_yan=-9.8 kenar=2.417 kirpik=0 piksel=3637
+KAPAKOLC model=tesla yan=R aci=0 gece=0 dE_ust=17.6 dE_yan=30.7 dL_ust=-17.6 dL_yan=-29.5 kenar=0.043 kirpik=1 piksel=3652 HATA=ust,yan
+KAPAKOLC model=tesla yan=L aci=0 gece=0 dE_ust=3.7 dE_yan=24.0 dL_ust=2.0 dL_yan=-22.9 kenar=0.109 kirpik=1 piksel=3481 HATA=yan,kenar
+KAPAKOLC model=tesla yan=R aci=46 gece=0 dE_ust=18.7 dE_yan=32.0 dL_ust=-16.9 dL_yan=-30.0 kenar=0.050 kirpik=0 piksel=1562
+KAPAKOLC model=tesla yan=L aci=46 gece=0 dE_ust=20.5 dE_yan=23.1 dL_ust=20.5 dL_yan=-22.2 kenar=0.114 kirpik=0 piksel=4259
+KAPAKOLC model=tesla yan=R aci=0 gece=1 dE_ust=4.8 dE_yan=12.6 dL_ust=-4.7 dL_yan=-11.6 kenar=1.259 kirpik=1 piksel=3794
+KAPAKOLC model=tesla yan=L aci=0 gece=1 dE_ust=6.9 dE_yan=9.0 dL_ust=6.8 dL_yan=-8.7 kenar=1.652 kirpik=0 piksel=3813
+KAPAKOLC model=theodoros yan=R aci=0 gece=0 dE_ust=10.6 dE_yan=44.0 dL_ust=9.8 dL_yan=-38.5 kenar=0.201 kirpik=0 piksel=3244 HATA=ust,yan,kenar
+KAPAKOLC model=theodoros yan=L aci=0 gece=0 dE_ust=22.6 dE_yan=29.2 dL_ust=22.3 dL_yan=-28.6 kenar=0.120 kirpik=0 piksel=3093 HATA=ust,yan,kenar
+KAPAKOLC model=theodoros yan=R aci=46 gece=0 dE_ust=25.6 dE_yan=20.9 dL_ust=-25.1 dL_yan=-20.0 kenar=0.374 kirpik=0 piksel=865
+KAPAKOLC model=theodoros yan=L aci=46 gece=0 dE_ust=9.4 dE_yan=26.8 dL_ust=9.2 dL_yan=-26.2 kenar=0.114 kirpik=0 piksel=2788
+KAPAKOLC model=theodoros yan=R aci=0 gece=1 dE_ust=13.7 dE_yan=17.5 dL_ust=13.7 dL_yan=-17.3 kenar=0.392 kirpik=0 piksel=3265
+KAPAKOLC model=theodoros yan=L aci=0 gece=1 dE_ust=21.1 dE_yan=11.9 dL_ust=20.0 dL_yan=-11.5 kenar=0.526 kirpik=0 piksel=2933
+KAPAKOLC model=tolga yan=R aci=0 gece=0 dE_ust=24.2 dE_yan=31.1 dL_ust=-23.4 dL_yan=-29.7 kenar=0.201 kirpik=1 piksel=3900 HATA=ust,yan,kenar
+KAPAKOLC model=tolga yan=L aci=0 gece=0 dE_ust=16.6 dE_yan=28.8 dL_ust=-16.6 dL_yan=-27.3 kenar=0.174 kirpik=1 piksel=3842 HATA=ust,yan,kenar
+KAPAKOLC model=tolga yan=R aci=46 gece=0 dE_ust=11.1 dE_yan=30.6 dL_ust=-7.4 dL_yan=-28.9 kenar=0.302 kirpik=0 piksel=1546
+KAPAKOLC model=tolga yan=L aci=46 gece=0 dE_ust=26.5 dE_yan=31.4 dL_ust=-26.1 dL_yan=-29.3 kenar=0.170 kirpik=0 piksel=3248
+KAPAKOLC model=tolga yan=R aci=0 gece=1 dE_ust=7.1 dE_yan=13.2 dL_ust=-6.6 dL_yan=-12.0 kenar=0.209 kirpik=1 piksel=3587
+KAPAKOLC model=tolga yan=L aci=0 gece=1 dE_ust=6.4 dE_yan=14.0 dL_ust=-6.2 dL_yan=-13.6 kenar=0.252 kirpik=0 piksel=3802
+KAPAKOLC model=tolga2 yan=R aci=0 gece=0 dE_ust=8.1 dE_yan=33.6 dL_ust=-6.3 dL_yan=-32.1 kenar=0.108 kirpik=1 piksel=3720 HATA=ust,yan,kenar
+KAPAKOLC model=tolga2 yan=L aci=0 gece=0 dE_ust=18.4 dE_yan=30.4 dL_ust=-17.8 dL_yan=-29.8 kenar=0.005 kirpik=1 piksel=3290 HATA=ust,yan
+KAPAKOLC model=tolga2 yan=R aci=46 gece=0 dE_ust=25.2 dE_yan=41.1 dL_ust=-24.9 dL_yan=-37.5 kenar=0.237 kirpik=1 piksel=1336
+KAPAKOLC model=tolga2 yan=L aci=46 gece=0 dE_ust=14.9 dE_yan=31.1 dL_ust=-14.7 dL_yan=-30.3 kenar=0.011 kirpik=1 piksel=3245
+KAPAKOLC model=tolga2 yan=R aci=0 gece=1 dE_ust=6.3 dE_yan=14.6 dL_ust=2.7 dL_yan=-13.8 kenar=0.572 kirpik=1 piksel=3530
+KAPAKOLC model=tolga2 yan=L aci=0 gece=1 dE_ust=4.7 dE_yan=13.0 dL_ust=-3.9 dL_yan=-12.7 kenar=0.446 kirpik=1 piksel=3443
+KAPAKOLC model=tolga_fessiz yan=R aci=0 gece=0 dE_ust=16.4 dE_yan=39.0 dL_ust=-16.3 dL_yan=-38.1 kenar=0.300 kirpik=0 piksel=3261 HATA=ust,yan,kenar
+KAPAKOLC model=tolga_fessiz yan=L aci=0 gece=0 dE_ust=14.7 dE_yan=35.1 dL_ust=13.5 dL_yan=-34.4 kenar=0.167 kirpik=0 piksel=3370 HATA=ust,yan,kenar
+KAPAKOLC model=tolga_fessiz yan=R aci=46 gece=0 dE_ust=15.7 dE_yan=33.2 dL_ust=-14.8 dL_yan=-33.0 kenar=0.411 kirpik=0 piksel=924
+KAPAKOLC model=tolga_fessiz yan=L aci=46 gece=0 dE_ust=23.2 dE_yan=36.5 dL_ust=-22.6 dL_yan=-35.3 kenar=0.158 kirpik=0 piksel=3542
+KAPAKOLC model=tolga_fessiz yan=R aci=0 gece=1 dE_ust=1.6 dE_yan=15.7 dL_ust=0.1 dL_yan=-14.7 kenar=0.152 kirpik=0 piksel=3143
+KAPAKOLC model=tolga_fessiz yan=L aci=0 gece=1 dE_ust=15.8 dE_yan=15.5 dL_ust=15.1 dL_yan=-15.3 kenar=0.088 kirpik=0 piksel=3334
+KAPAKOLC model=tolga_kaftan yan=R aci=0 gece=0 dE_ust=9.9 dE_yan=43.5 dL_ust=3.0 dL_yan=-43.1 kenar=0.191 kirpik=0 piksel=4065 HATA=ust,yan,kenar
+KAPAKOLC model=tolga_kaftan yan=L aci=0 gece=0 dE_ust=12.7 dE_yan=33.6 dL_ust=-10.3 dL_yan=-32.8 kenar=0.095 kirpik=1 piksel=4100 HATA=ust,yan
+KAPAKOLC model=tolga_kaftan yan=R aci=46 gece=0 dE_ust=31.0 dE_yan=43.9 dL_ust=-30.1 dL_yan=-43.2 kenar=0.286 kirpik=0 piksel=1706
+KAPAKOLC model=tolga_kaftan yan=L aci=46 gece=0 dE_ust=23.3 dE_yan=33.7 dL_ust=-22.7 dL_yan=-33.1 kenar=0.183 kirpik=1 piksel=3655
+KAPAKOLC model=tolga_kaftan yan=R aci=0 gece=1 dE_ust=15.2 dE_yan=17.1 dL_ust=14.0 dL_yan=-15.1 kenar=1.249 kirpik=0 piksel=3887
+KAPAKOLC model=tolga_kaftan yan=L aci=0 gece=1 dE_ust=5.7 dE_yan=14.1 dL_ust=1.0 dL_yan=-13.4 kenar=1.511 kirpik=2 piksel=4125
+KAPAKOLC model=tolga_pijama yan=R aci=0 gece=0 dE_ust=24.9 dE_yan=32.3 dL_ust=-22.6 dL_yan=-29.6 kenar=0.293 kirpik=0 piksel=3695 HATA=ust,yan,kenar
+KAPAKOLC model=tolga_pijama yan=L aci=0 gece=0 dE_ust=15.6 dE_yan=27.6 dL_ust=-15.4 dL_yan=-27.1 kenar=0.226 kirpik=0 piksel=3698 HATA=ust,yan,kenar
+KAPAKOLC model=tolga_pijama yan=R aci=46 gece=0 dE_ust=14.8 dE_yan=30.2 dL_ust=-14.6 dL_yan=-28.2 kenar=0.288 kirpik=0 piksel=1343
+KAPAKOLC model=tolga_pijama yan=L aci=46 gece=0 dE_ust=31.4 dE_yan=30.6 dL_ust=-31.2 dL_yan=-29.3 kenar=0.220 kirpik=0 piksel=3791
+KAPAKOLC model=tolga_pijama yan=R aci=0 gece=1 dE_ust=8.7 dE_yan=14.5 dL_ust=-6.4 dL_yan=-12.6 kenar=0.542 kirpik=0 piksel=3682
+KAPAKOLC model=tolga_pijama yan=L aci=0 gece=1 dE_ust=4.9 dE_yan=13.0 dL_ust=-3.3 dL_yan=-12.0 kenar=0.296 kirpik=0 piksel=3701
+KAPAKOLC model=topcubasi yan=R aci=0 gece=0 dE_ust=22.6 dE_yan=25.0 dL_ust=-22.4 dL_yan=-21.8 kenar=0.237 kirpik=0 piksel=3078 HATA=ust,yan,kenar
+KAPAKOLC model=topcubasi yan=L aci=0 gece=0 dE_ust=25.6 dE_yan=33.4 dL_ust=-24.8 dL_yan=-32.3 kenar=0.029 kirpik=0 piksel=3245 HATA=ust,yan
+KAPAKOLC model=topcubasi yan=R aci=46 gece=0 dE_ust=24.0 dE_yan=26.2 dL_ust=-24.0 dL_yan=-13.2 kenar=0.388 kirpik=1 piksel=1122
+KAPAKOLC model=topcubasi yan=L aci=46 gece=0 dE_ust=13.3 dE_yan=31.6 dL_ust=-10.6 dL_yan=-29.6 kenar=0.043 kirpik=0 piksel=3764
+KAPAKOLC model=topcubasi yan=R aci=0 gece=1 dE_ust=10.1 dE_yan=10.6 dL_ust=-10.0 dL_yan=-9.1 kenar=1.868 kirpik=0 piksel=3001
+KAPAKOLC model=topcubasi yan=L aci=0 gece=1 dE_ust=10.6 dE_yan=14.0 dL_ust=-8.4 dL_yan=-13.5 kenar=1.698 kirpik=0 piksel=3263
+KAPAKOLC model=ulak yan=R aci=0 gece=0 dE_ust=15.2 dE_yan=27.6 dL_ust=-15.1 dL_yan=-26.7 kenar=0.176 kirpik=1 piksel=3822 HATA=ust,yan,kenar
+KAPAKOLC model=ulak yan=L aci=0 gece=0 dE_ust=22.8 dE_yan=27.3 dL_ust=-22.7 dL_yan=-24.7 kenar=0.167 kirpik=0 piksel=3666 HATA=ust,yan,kenar
+KAPAKOLC model=ulak yan=R aci=46 gece=0 dE_ust=26.0 dE_yan=26.0 dL_ust=-25.0 dL_yan=-17.2 kenar=0.100 kirpik=0 piksel=1255
+KAPAKOLC model=ulak yan=L aci=46 gece=0 dE_ust=16.5 dE_yan=26.3 dL_ust=-16.1 dL_yan=-24.3 kenar=0.139 kirpik=1 piksel=4049
+KAPAKOLC model=ulak yan=R aci=0 gece=1 dE_ust=6.8 dE_yan=15.1 dL_ust=-6.5 dL_yan=-14.7 kenar=2.820 kirpik=0 piksel=3861
+KAPAKOLC model=ulak yan=L aci=0 gece=1 dE_ust=8.6 dE_yan=9.8 dL_ust=-7.2 dL_yan=-9.0 kenar=3.859 kirpik=0 piksel=3790
+KAPAKOLC model=urban yan=R aci=0 gece=0 dE_ust=12.1 dE_yan=31.9 dL_ust=-0.6 dL_yan=-31.2 kenar=0.316 kirpik=0 piksel=2411 HATA=ust,yan,kenar
+KAPAKOLC model=urban yan=L aci=0 gece=0 dE_ust=12.0 dE_yan=27.1 dL_ust=2.9 dL_yan=-26.2 kenar=0.081 kirpik=0 piksel=2409 HATA=ust,yan
+KAPAKOLC model=urban yan=R aci=46 gece=0 dE_ust=11.7 dE_yan=26.5 dL_ust=-3.1 dL_yan=-25.6 kenar=0.399 kirpik=0 piksel=612
+KAPAKOLC model=urban yan=L aci=46 gece=0 dE_ust=9.3 dE_yan=27.6 dL_ust=-2.9 dL_yan=-27.3 kenar=0.072 kirpik=0 piksel=2534
+KAPAKOLC model=urban yan=R aci=0 gece=1 dE_ust=12.0 dE_yan=9.1 dL_ust=8.8 dL_yan=-8.9 kenar=0.053 kirpik=0 piksel=2292
+KAPAKOLC model=urban yan=L aci=0 gece=1 dE_ust=11.3 dE_yan=9.8 dL_ust=8.5 dL_yan=-9.6 kenar=0.184 kirpik=0 piksel=2218
+KAPAKOLC model=usta_mahmud yan=R aci=0 gece=0 dE_ust=13.3 dE_yan=26.9 dL_ust=-12.7 dL_yan=-25.6 kenar=0.163 kirpik=1 piksel=3961 HATA=ust,yan,kenar
+KAPAKOLC model=usta_mahmud yan=L aci=0 gece=0 dE_ust=8.9 dE_yan=36.5 dL_ust=6.9 dL_yan=-35.0 kenar=0.023 kirpik=0 piksel=3856 HATA=ust,yan
+KAPAKOLC model=usta_mahmud yan=R aci=46 gece=0 dE_ust=26.5 dE_yan=29.4 dL_ust=-25.2 dL_yan=-28.7 kenar=0.174 kirpik=0 piksel=980
+KAPAKOLC model=usta_mahmud yan=L aci=46 gece=0 dE_ust=14.9 dE_yan=35.2 dL_ust=14.0 dL_yan=-33.6 kenar=0.006 kirpik=0 piksel=4071
+KAPAKOLC model=usta_mahmud yan=R aci=0 gece=1 dE_ust=2.8 dE_yan=12.3 dL_ust=-2.7 dL_yan=-10.9 kenar=1.125 kirpik=0 piksel=4013
+KAPAKOLC model=usta_mahmud yan=L aci=0 gece=1 dE_ust=13.1 dE_yan=13.3 dL_ust=13.0 dL_yan=-13.1 kenar=1.727 kirpik=0 piksel=4091
+KAPAKOLC model=venedik_denizci yan=R aci=0 gece=0 dE_ust=16.9 dE_yan=28.6 dL_ust=-16.3 dL_yan=-26.6 kenar=0.289 kirpik=0 piksel=2860 HATA=ust,yan,kenar
+KAPAKOLC model=venedik_denizci yan=L aci=0 gece=0 dE_ust=8.4 dE_yan=29.6 dL_ust=0.9 dL_yan=-24.1 kenar=0.035 kirpik=0 piksel=2718 HATA=ust,yan
+KAPAKOLC model=venedik_denizci yan=R aci=46 gece=0 dE_ust=34.0 dE_yan=23.0 dL_ust=-33.6 dL_yan=-13.0 kenar=0.219 kirpik=0 piksel=797
+KAPAKOLC model=venedik_denizci yan=L aci=46 gece=0 dE_ust=20.7 dE_yan=39.4 dL_ust=16.5 dL_yan=-33.9 kenar=0.017 kirpik=0 piksel=3430
+KAPAKOLC model=venedik_denizci yan=R aci=0 gece=1 dE_ust=7.5 dE_yan=14.3 dL_ust=-5.9 dL_yan=-12.9 kenar=0.104 kirpik=0 piksel=2037
+KAPAKOLC model=venedik_denizci yan=L aci=0 gece=1 dE_ust=10.6 dE_yan=12.3 dL_ust=6.0 dL_yan=-9.9 kenar=0.460 kirpik=0 piksel=2613
+KAPAKOLC model=vezir yan=R aci=0 gece=0 dE_ust=15.1 dE_yan=33.0 dL_ust=-14.5 dL_yan=-32.2 kenar=0.026 kirpik=0 piksel=3498 HATA=ust,yan
+KAPAKOLC model=vezir yan=L aci=0 gece=0 dE_ust=4.5 dE_yan=34.4 dL_ust=0.2 dL_yan=-31.7 kenar=0.463 kirpik=0 piksel=2900 HATA=yan,kenar
+KAPAKOLC model=vezir yan=R aci=46 gece=0 dE_ust=28.5 dE_yan=29.2 dL_ust=-26.2 dL_yan=-28.4 kenar=0.066 kirpik=0 piksel=1001
+KAPAKOLC model=vezir yan=L aci=46 gece=0 dE_ust=7.4 dE_yan=34.4 dL_ust=6.4 dL_yan=-31.6 kenar=0.559 kirpik=1 piksel=2751
+KAPAKOLC model=vezir yan=R aci=0 gece=1 dE_ust=4.8 dE_yan=15.4 dL_ust=-2.8 dL_yan=-14.9 kenar=1.026 kirpik=0 piksel=3435
+KAPAKOLC model=vezir yan=L aci=0 gece=1 dE_ust=7.0 dE_yan=13.3 dL_ust=5.8 dL_yan=-12.3 kenar=5.833 kirpik=0 piksel=3222
+KAPAKOLC model=vezir2 yan=R aci=0 gece=0 dE_ust=23.5 dE_yan=26.1 dL_ust=-21.3 dL_yan=-22.8 kenar=0.240 kirpik=0 piksel=3944 HATA=ust,yan,kenar
+KAPAKOLC model=vezir2 yan=L aci=0 gece=0 dE_ust=42.5 dE_yan=38.9 dL_ust=-42.1 dL_yan=-37.4 kenar=0.105 kirpik=0 piksel=3952 HATA=ust,yan,kenar
+KAPAKOLC model=vezir2 yan=R aci=46 gece=0 dE_ust=21.2 dE_yan=7.7 dL_ust=-15.2 dL_yan=-6.5 kenar=0.374 kirpik=0 piksel=1441
+KAPAKOLC model=vezir2 yan=L aci=46 gece=0 dE_ust=38.6 dE_yan=40.5 dL_ust=-38.4 dL_yan=-39.1 kenar=0.114 kirpik=0 piksel=4376
+KAPAKOLC model=vezir2 yan=R aci=0 gece=1 dE_ust=10.8 dE_yan=12.4 dL_ust=-10.6 dL_yan=-12.0 kenar=0.670 kirpik=0 piksel=3944
+KAPAKOLC model=vezir2 yan=L aci=0 gece=1 dE_ust=13.4 dE_yan=13.7 dL_ust=-13.3 dL_yan=-12.9 kenar=2.994 kirpik=0 piksel=4115
+KAPAKOLC model=vlad_cocuk yan=R aci=0 gece=0 dE_ust=25.0 dE_yan=30.4 dL_ust=-24.6 dL_yan=-29.7 kenar=0.306 kirpik=0 piksel=3984 HATA=ust,yan,kenar
+KAPAKOLC model=vlad_cocuk yan=L aci=0 gece=0 dE_ust=31.1 dE_yan=29.4 dL_ust=-31.0 dL_yan=-29.2 kenar=0.042 kirpik=0 piksel=3869 HATA=ust,yan
+KAPAKOLC model=vlad_cocuk yan=R aci=46 gece=0 dE_ust=26.7 dE_yan=33.2 dL_ust=-26.1 dL_yan=-30.9 kenar=0.110 kirpik=0 piksel=1275
+KAPAKOLC model=vlad_cocuk yan=L aci=46 gece=0 dE_ust=26.1 dE_yan=30.5 dL_ust=-26.1 dL_yan=-30.2 kenar=0.108 kirpik=0 piksel=4187
+KAPAKOLC model=vlad_cocuk yan=R aci=0 gece=1 dE_ust=9.8 dE_yan=13.6 dL_ust=-9.7 dL_yan=-13.4 kenar=1.562 kirpik=0 piksel=3985
+KAPAKOLC model=vlad_cocuk yan=L aci=0 gece=1 dE_ust=11.8 dE_yan=11.3 dL_ust=-11.7 dL_yan=-11.1 kenar=1.013 kirpik=0 piksel=3927
+KAPAKOLC model=yakovos yan=R aci=0 gece=0 dE_ust=16.3 dE_yan=29.3 dL_ust=15.4 dL_yan=-23.1 kenar=0.325 kirpik=0 piksel=3746 HATA=ust,yan,kenar
+KAPAKOLC model=yakovos yan=L aci=0 gece=0 dE_ust=6.2 dE_yan=32.8 dL_ust=5.8 dL_yan=-30.4 kenar=0.196 kirpik=0 piksel=3783 HATA=ust,yan,kenar
+KAPAKOLC model=yakovos yan=R aci=46 gece=0 dE_ust=12.1 dE_yan=40.7 dL_ust=7.3 dL_yan=-38.5 kenar=0.301 kirpik=0 piksel=1347
+KAPAKOLC model=yakovos yan=L aci=46 gece=0 dE_ust=4.7 dE_yan=35.5 dL_ust=4.7 dL_yan=-33.4 kenar=0.178 kirpik=0 piksel=4871
+KAPAKOLC model=yakovos yan=R aci=0 gece=1 dE_ust=17.4 dE_yan=10.0 dL_ust=13.0 dL_yan=-7.9 kenar=0.486 kirpik=0 piksel=3846
+KAPAKOLC model=yakovos yan=L aci=0 gece=1 dE_ust=11.0 dE_yan=12.7 dL_ust=10.4 dL_yan=-12.1 kenar=0.585 kirpik=0 piksel=3796
+KAPAKOLC model=zaganos yan=R aci=0 gece=0 dE_ust=31.3 dE_yan=24.1 dL_ust=29.3 dL_yan=-21.8 kenar=2.928 kirpik=0 piksel=3548 HATA=ust,yan,kenar
+KAPAKOLC model=zaganos yan=L aci=0 gece=0 dE_ust=27.4 dE_yan=26.7 dL_ust=-27.2 dL_yan=-23.7 kenar=1.024 kirpik=1 piksel=3541 HATA=ust,yan,kenar
+KAPAKOLC model=zaganos yan=R aci=46 gece=0 dE_ust=36.2 dE_yan=35.2 dL_ust=-35.3 dL_yan=-33.2 kenar=2.109 kirpik=0 piksel=983
+KAPAKOLC model=zaganos yan=L aci=46 gece=0 dE_ust=30.8 dE_yan=28.6 dL_ust=30.7 dL_yan=-25.8 kenar=0.539 kirpik=0 piksel=4176
+KAPAKOLC model=zaganos yan=R aci=0 gece=1 dE_ust=22.8 dE_yan=9.6 dL_ust=17.3 dL_yan=-8.4 kenar=12.766 kirpik=0 piksel=3543
+KAPAKOLC model=zaganos yan=L aci=0 gece=1 dE_ust=11.7 dE_yan=8.7 dL_ust=-10.0 dL_yan=-7.8 kenar=7.350 kirpik=1 piksel=3538
+KAPAKTEST FAIL hata=214 model=107

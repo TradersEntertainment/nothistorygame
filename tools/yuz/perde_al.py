@@ -3,7 +3,7 @@
 köşeleri (COLOR_0 alfası 253/254), sayı ve sıra aynıysa ve kaynak köşeleri (kopya ağırlık) aynıysa. Neden: araç içi taşma
 düzeltme döngüsü yola duyarlı; G31b'nin aracı aynı kaynakla bugün koşunca da farklı (daha kötü) sonuç veriyor, G31b'nin
 bulduğu yerleşim bazı modellerde daha az sızıyor. Yalnız YUZTASMA'yı iyileştirdiğinde tutulur (karşılaştırma bu betikte).
-Kullanım: perde_al.py <eski_kadro_klasörü> ad...   → PERDEAL satırları; olcu.json tasma_arac/perde_kaynak güncellenir."""
+Kullanım: perde_al.py <eski_kadro_klasörü> [--parca=<dosya>] ad...   → PERDEAL satırları; olcu.json tasma_arac/perde_kaynak güncellenir."""
 import os, sys, json, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -36,8 +36,13 @@ def perde_yaz(ad, eski_yol, cikti):
 
 if __name__ == "__main__":
     eski = sys.argv[1]
+    parca = None
+    argv = [a for a in sys.argv[2:] if not a.startswith("--parca=")]
+    for a in sys.argv[2:]:
+        if a.startswith("--parca="):
+            parca = a[8:]        # paralel koşu: sonuç yalnız bu dosyaya (birlestir.py)
     olc = json.load(open(OLCU))
-    for ad in sys.argv[2:]:
+    for ad in argv:
         r = olc[ad]
         once = TD.denetle(ad, r, ayrinti=True)
         gec = os.path.join(KADRO, "." + ad + ".perde.glb")
@@ -52,4 +57,7 @@ if __name__ == "__main__":
         else:
             os.remove(gec)
             print("PERDEAL %s tutulmadi tasma %s (G31b perdesiyle %s)" % (ad, list(once), list(sonra)))
-    json.dump(olc, open(OLCU, "w"), ensure_ascii=False, indent=1, sort_keys=True)
+    if parca:
+        json.dump({a: olc[a] for a in argv}, open(parca, "w"), ensure_ascii=False, indent=1, sort_keys=True)
+    else:
+        json.dump(olc, open(OLCU, "w"), ensure_ascii=False, indent=1, sort_keys=True)
