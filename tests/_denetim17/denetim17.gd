@@ -8,8 +8,10 @@ extends Node
 ##   3. ALETAUDIT: Stage.station işçisinin aletinin ucu işin noktasında mı ("is_noktasi"/"is_yaricap" metası).
 ##   4. DONUKAUDIT (yalnız PACE): oyuncu donuk, meşru sebep yok, konumu ve kamerası kıpırdamıyor, > 4 sn (gerçek zaman).
 ## Satırlar önce "_ADAY" ekiyle basılır (paketi düşürmez); bir türün sayımı 0 olunca KESIN'de true yapılır.
+## G30: hayvan denetimi derili ağda o anki kemik pozundan ölçer, iç içe (katı ya da başka hayvanın gövdesi) denetimi
+## eklendi (`VISAUDIT icice`); hayvan KESIN (tam paket: docs/_kanit_hayvan30/rapor.md).
 
-const KESIN := {"hayvan": false, "zemin": true, "alet": true, "donuk": true}
+const KESIN := {"hayvan": true, "zemin": true, "alet": true, "donuk": true}
 
 var hud: Node
 var _scene: Node

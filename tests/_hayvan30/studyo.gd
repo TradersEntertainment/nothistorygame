@@ -250,6 +250,14 @@ func _tur(tur: String, mod: String) -> void:
 		await _cekim(tur + "_sonra", H)
 	# ---- yürüyüş: 4 kare + ayak kayması
 	await _yuru(m, tur, H)
+	if mod in ["hepsi", "yat"]:
+		m.position = Vector3.ZERO
+		m.yat = true
+		for i in 150:
+			await get_tree().process_frame
+		await _cek(tur + "_yat_yan", Vector3(maxf(3.2, H * 3.0), H * 0.6, 0.0), Vector3(0, H * 0.35, 0))
+		await _cek(tur + "_yat_34", Vector3(H * 2.2, H * 0.9, H * 2.2), Vector3(0, H * 0.3, 0))
+		m.yat = false
 	m.queue_free()
 	insan.queue_free()
 	await get_tree().process_frame
