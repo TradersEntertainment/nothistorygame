@@ -239,11 +239,56 @@ func kemik_dugumu(hangi: String) -> Node3D:
 	return ba
 
 
+## Boyunduruğun oturduğu yer (bu düğümün yereli, dinlenme pozu): boynun üstü, ön bacak çiftinin %20 boy önünde
+func boyunduruk_noktasi() -> Vector3:
+	var b: Vector2 = O.get("boyun", Vector2(float(O["on_z"]) + 0.12, float(O["cidago"]) * 0.95))
+	return Vector3(0, b.y * olcek, b.x * olcek)
+
+
 ## Ön ve arka ayak çiftinin host yerelindeki z'si (AyakHayvan)
 func ayak_z() -> Vector2:
 	var f: float = float(O["on_z"]) * olcek * signf(float(O["ileri"]))
 	var r: float = float(O["arka_z"]) * olcek * signf(float(O["ileri"]))
 	return Vector2(f, r)
+
+
+# ================================================================ koşum (boyunduruk)
+
+const BOYUNDURUK := "edirne_okuz_boyunduruk"
+## Modelde U kayışların z ortası (±; model birimi), kirişin alt yüzü ve kayışların dibi (merkezden y), boyu
+const BY_KAYIS := 0.329
+const BY_KIRIS_ALT := 0.19
+const BY_DIP := -0.31
+## Kayışın kiriş altından dibine derinliği (m): öküz boynunun kalınlığı kadar
+const BY_DERIN := 0.62
+
+
+## Boyunduruk modeli (KARAR 4, DÜZELTME 9): iki U kayışın arası `aralik` (öküzlerin x aralığı, m), kiriş `boyun`
+## noktasında boynun üstüne oturur (öküzün boyunduruk_noktasi; parent yerelinde). Kalınlık ve derinlik boyun ölçüsünde
+## (boy ve derinlik ayrı ölçek). Görsel kabuk (çarpışmasız; eski kutu da çarpışmasızdı). Model yoksa null.
+static func boyunduruk(parent: Node3D, aralik: float, boyun: Vector3) -> Node3D:
+	if not GModel.acik() or not GModel.var_mi(BOYUNDURUK):
+		return null
+	var kok := Node3D.new()
+	kok.name = "Boyunduruk"
+	kok.position = boyun
+	kok.rotation.y = PI * 0.5            # modelin uzun ekseni z → çağıranın x'i
+	parent.add_child(kok)
+	var s_boy := aralik / (2.0 * BY_KAYIS)
+	var s_y := BY_DERIN / (BY_KIRIS_ALT - BY_DIP)
+	var olc := Node3D.new()
+	olc.scale = Vector3(s_y, s_y, s_boy)
+	# kirişin alt yüzü kökün y'sinde
+	olc.position = Vector3(0, -BY_KIRIS_ALT * s_y, 0)
+	kok.add_child(olc)
+	# GModel tabanı y = −gömme'ye koyar: gömmesiz ve yarı boy aşağı (model merkezi olc'un kökünde)
+	var gm := GModel.kur(olc, BOYUNDURUK, {"uyum": "olcek", "olcek": 1.0, "gomme": 0.0, "ofs": Vector3(0, BY_DIP, 0), "kabuk": true, "kat": "ahsap"}, 0)
+	if gm == null:
+		kok.queue_free()
+		return null
+	if OS.has_environment("HAYVANDEBUG"):
+		print("BOYUNDURUK_KUR parent=%s boyun=%s gm=%s cocuk=%d" % [parent.name, boyun, gm.name, gm.get_child_count()])
+	return kok
 
 
 # ================================================================ ölçüm (model başına bir kez)
@@ -395,6 +440,9 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	var profil := PackedFloat32Array()
 	profil.resize(40)
 	profil.fill(-INF)
+	var boyun_prof := PackedFloat32Array()
+	boyun_prof.resize(40)
+	boyun_prof.fill(-INF)
 	for c in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
@@ -414,6 +462,10 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 			var bpv := bo.size() / maxi(v.size(), 1)
+			var sv := PackedVector3Array()
+			sv.resize(v.size())
+			var s_bas := PackedByteArray()
+			s_bas.resize(v.size())
 			for k in v.size():
 				var p := Vector3.ZERO
 				var top := 0.0
@@ -430,8 +482,10 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 				if top <= 0.0:
 					continue
 				p /= top
+				sv[k] = p
 				taban = minf(taban, p.y)
 				var kem: int = bind_bone[bb] if bb < bind_bone.size() else -1
+				s_bas[k] = 1 if bas_set.has(kem) else 0
 				if bas_set.has(kem):
 					if p.z * ileri > agiz.z * ileri:
 						agiz = p
@@ -441,12 +495,32 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 					continue
 				if absf(p.z - oz_) < L * 0.06:
 					cid = maxf(cid, p.y)
-				# sırt profili (orta hat): eyerin ön/arka kaşı ve oturma çukuru
-				if absf(p.x) < 0.04:
-					var u := (p.z - oz_) / (az_ - oz_) if absf(az_ - oz_) > 0.01 else 0.5
-					if u > 0.1 and u < 0.95:
-						var bi := clampi(int(u * 40.0), 0, 39)
-						profil[bi] = maxf(profil[bi], p.y)
+			# Orta hat profilleri üçgenlerden (köşe seyrek: x = 0 düşey hattının üçgenlerle kesişiminin en yükseği)
+			#  - ön profil (ön çiftin %10 L gerisinden %60 L önüne; baş dahil): hörgüç, boyun çukuru, baş
+			#  - sırt profili (ön çiftten sağrıya; baş hariç): eyerin ön/arka kaşı ve oturma çukuru
+			var ixs: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			for t in range(0, ixs.size() - 2, 3):
+				var ta: Vector3 = sv[ixs[t]]
+				var tb: Vector3 = sv[ixs[t + 1]]
+				var c3: Vector3 = sv[ixs[t + 2]]
+				if minf(ta.x, minf(tb.x, c3.x)) > 0.0 or maxf(ta.x, maxf(tb.x, c3.x)) < 0.0:
+					continue
+				var zmin := minf(ta.z, minf(tb.z, c3.z))
+				var zmax := maxf(ta.z, maxf(tb.z, c3.z))
+				var bas_tri := s_bas[ixs[t]] == 1 and s_bas[ixs[t + 1]] == 1 and s_bas[ixs[t + 2]] == 1
+				for i in 40:
+					var zb := oz_ - L * 0.1 + L * 0.7 * (i + 0.5) / 40.0
+					if zb >= zmin and zb <= zmax:
+						var yy := _ucgen_y(ta, tb, c3, zb)
+						if yy > -INF:
+							boyun_prof[i] = maxf(boyun_prof[i], yy)
+					if not bas_tri and absf(az_ - oz_) > 0.01:
+						var zs := lerpf(oz_, az_, (i + 0.5) / 40.0)
+						if zs >= zmin and zs <= zmax and i >= 4 and i <= 37:
+							var y2 := _ucgen_y(ta, tb, c3, zs)
+							if y2 > -INF:
+								profil[i] = maxf(profil[i], y2)
+
 	o["taban"] = taban if taban < INF else 0.0
 	o["cidago"] = (cid - float(o["taban"])) if cid > 0.0 else 1.0
 	# Eyer (oturma) noktası: sırt profilinde ön bacak ile sağrı arasının %20-75'inde en yüksek iki tepe (ön/arka kaş) arasındaki
@@ -483,6 +557,38 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	else:
 		ey_y = profil[18] if profil[18] > -INF else cid
 	o["eyer_u"] = ey_u
+	# Boyunduruk yeri: ön profilde hörgücün/cidagonun (ilk %40'taki en yüksek) önündeki boyun çukuru: hörgüçten sonra,
+	# profil hörgüç yüksekliğinin %70'inin üstünde kaldığı sürece en alçak bölme (baş alçakta tutulsa da boynun üstü)
+	var hm_i := -1
+	for i in 16:
+		if boyun_prof[i] > -INF and (hm_i < 0 or boyun_prof[i] > boyun_prof[hm_i]):
+			hm_i = i
+	if hm_i >= 0:
+		var son := hm_i
+		for i in range(hm_i + 1, 40):
+			if boyun_prof[i] == -INF:
+				continue
+			if boyun_prof[i] < boyun_prof[hm_i] * 0.7:
+				break
+			son = i
+		var en := hm_i
+		for i in range(hm_i + 1, son + 1):
+			if boyun_prof[i] > -INF and boyun_prof[i] <= boyun_prof[en]:
+				en = i
+		# çukur yoksa (boyun hörgüçten başa sürekli iniyor: boğa duruşu, baş alçakta) boynun ortası: hörgüçten başa inişin %40'ı
+		if en == son and son > hm_i:
+			var hedef_y: float = boyun_prof[hm_i] - (boyun_prof[hm_i] - boyun_prof[son]) * 0.4
+			for i in range(hm_i + 1, son + 1):
+				if boyun_prof[i] > -INF and boyun_prof[i] <= hedef_y:
+					en = i
+					break
+		var zb := oz_ - L * 0.1 + L * 0.7 * (en + 0.5) / 40.0
+		o["boyun"] = Vector2(zb, boyun_prof[en] - float(o.get("taban", 0.0)))
+	if OS.has_environment("HAYVANPROFIL"):
+		var ps2 := ""
+		for i in 40:
+			ps2 += " %.2f" % boyun_prof[i]
+		print("HAYVANBOYUN %s hm=%d boyun=%s:%s" % [p_ad, hm_i, o.get("boyun"), ps2])
 	o["eyer"] = (ey_y - float(o["taban"])) if ey_y > -INF else o["cidago"]
 	o["profil"] = profil
 	if OS.has_environment("HAYVANPROFIL"):
@@ -581,6 +687,26 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	_olc[p_ad] = o
 	inst.free()
 	return o
+
+
+## Üçgenin (x, z) = (0, z) noktasındaki y'si (nokta üçgenin xz izdüşümünde değilse −INF)
+static func _ucgen_y(a: Vector3, b: Vector3, c: Vector3, z: float) -> float:
+	var v0 := Vector2(c.x - a.x, c.z - a.z)
+	var v1 := Vector2(b.x - a.x, b.z - a.z)
+	var v2 := Vector2(0.0 - a.x, z - a.z)
+	var d00 := v0.dot(v0)
+	var d01 := v0.dot(v1)
+	var d02 := v0.dot(v2)
+	var d11 := v1.dot(v1)
+	var d12 := v1.dot(v2)
+	var den := d00 * d11 - d01 * d01
+	if absf(den) < 1e-12:
+		return -INF
+	var u := (d11 * d02 - d01 * d12) / den
+	var w := (d00 * d12 - d01 * d02) / den
+	if u < -1e-4 or w < -1e-4 or u + w > 1.0001:
+		return -INF
+	return a.y + u * (c.y - a.y) + w * (b.y - a.y)
 
 
 ## İskelet uzayı → kök uzayı (ata dönüşümlerinin çarpımı; ağaç dışı da)

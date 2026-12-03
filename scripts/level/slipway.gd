@@ -2530,17 +2530,30 @@ func _build_crews() -> void:
 				ox["t"] = rng.randf_range(4.0, 14.0)
 				ox["ph"] = rng.randf() * TAU + (PI * 0.5 if sx > 0.0 else 0.0)
 				_oxen.append(ox)
-			var still: Array = [Props.box(team, Vector3(2.3, 0.13, 0.15), Vector3(0, 1.66, -0.92), Color("5a3a22"))]
-			for sx: float in [-0.75, 0.75]:
-				for dx: float in [-0.3, 0.3]:
-					still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.38, -0.95), Color("6a4a2c"), Vector3.ZERO, 4))
+			var still: Array = []
+			# G30: modelli öküzde boyunduruk modeli boyun üstünde (öküzler 180° dönük: boyun −z'de)
+			var yhm = (_oxen[-1] as Dictionary).get("hm")
+			var zy := 1.55
+			var zz := -0.95
+			if yhm != null:
+				var bn: Vector3 = (yhm as HayvanModel).boyunduruk_noktasi()
+				if HayvanModel.boyunduruk(team, 1.5, Vector3(0, bn.y, -bn.z)) != null:
+					zy = bn.y - 0.12
+					zz = -bn.z
+				else:
+					yhm = null
+			if yhm == null:
+				still.append(Props.box(team, Vector3(2.3, 0.13, 0.15), Vector3(0, 1.66, -0.92), Color("5a3a22")))
+				for sx: float in [-0.75, 0.75]:
+					for dx: float in [-0.3, 0.3]:
+						still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.38, -0.95), Color("6a4a2c"), Vector3.ZERO, 4))
 			var sl := Node3D.new()
 			team.add_child(sl)
 			_sled_model(sl)
 			still.append(sl)
 			sl.position = Vector3(0, 0, 3.7)
 			# Zincir: boyunduruğun ortasından iki öküzün arasından kızağın kancasına (koyu, hafif sarkık)
-			Stage.rope(team, Vector3(0, 1.55, -0.95), sl.position + Vector3(0, 0.3, -1.32), 0.25, 0.028, Color("4a4d52"), 8)
+			Stage.rope(team, Vector3(0, zy, zz), sl.position + Vector3(0, 0.3, -1.32), 0.25, 0.028, Color("4a4d52"), 8)
 			Props.bake_static(team, still)      # boyunduruk, kızak ve kütükleri tek parça (öküzler canlı kalır)
 			var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 			herder.set_meta("no_talk", true)

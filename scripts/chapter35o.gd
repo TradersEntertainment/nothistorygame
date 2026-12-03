@@ -804,7 +804,8 @@ func _mud() -> void:
 
 func _front_wheel() -> Vector3:
 	var w: Node3D = level.wagons[0]
-	return w.global_position + Vector3(-1.2, 0.0, 1.6)
+	# G30: kağnı modelinde tekerlek yeri arabanın metasında (iki tekerlekli, dingil ortada)
+	return w.global_position + (w.get_meta("on_teker", Vector3(-1.2, 0.0, 1.6)) as Vector3)
 
 
 func _take_bundle() -> void:
@@ -932,7 +933,7 @@ func _brake_lay(held: bool, squeeze: bool) -> void:
 	if not is_instance_valid(_brake_rope):
 		return
 	var rear: Node3D = level.wagons[5]
-	var axle := rear.to_global(Vector3(0, 0.55, -0.95))
+	var axle := rear.to_global(rear.get_meta("arka_dingil", Vector3(0, 0.55, -0.95)) as Vector3)
 	var post := _post_pos()
 	var to_w := Vector3(axle.x - post.x, 0, axle.z - post.z).normalized()
 	var pp := player.global_position

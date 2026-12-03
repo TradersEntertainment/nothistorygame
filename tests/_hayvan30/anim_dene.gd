@@ -1,30 +1,44 @@
 extends Node3D
-## G30 geçici yoklama: dinlenme ve yürüyüş pozunda toynak köşelerinin (y < 4 cm) x aralığı, host uzayında
+## G30 geçici yoklama: okuz_arabasi modelinin tekerlek (|x| büyük köşeler) merkezi/yarıçapı, kasa üstü, ok ucu
 func _ready() -> void:
-	for tur in ["okuz", "at"]:
-		var hm := HayvanModel.yeni(tur, 1.48 if tur == "okuz" else 1.66, {})
-		add_child(hm)
-		for k in 2:
-			if k == 1:
-				hm.poz_hemen("yuru", 0.3)
-			var HP = load("res://scripts/npc/hayvan_pisir.gd")
-			var arr: Array = HP._derile(tur, hm.H, "dur" if k == 0 else "yuru0")
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var xs := []
-			var lo := INF
-			for p in v:
-				lo = minf(lo, p.y)
-			var ab := AABB(v[0], Vector3.ZERO)
-			var kume := {}
-			for p in v:
-				ab = ab.expand(p)
-				if p.y < lo + 0.04:
-					xs.append(snappedf(p.x, 0.05))
-					var key := Vector2i(roundi(p.x / 0.15), roundi(p.z / 0.15))
-					kume[key] = int(kume.get(key, 0)) + 1
-			print("KUME ", tur, " ", kume)
-			var u := {}
-			for x in xs:
-				u[x] = true
-			print("TOYNAK %s %s lo=%.3f xs=%s kutu=%s" % [tur, "dur" if k == 0 else "yuru", lo, str(u.keys()), ab])
+	var m := (load("res://assets/models/g/mekan2/kagni2.glb") as PackedScene).instantiate() as Node3D
+	var pts := PackedVector3Array()
+	for c in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := HayvanModel.zincir_xf(mi, m)
+		for p in mi.mesh.get_faces():
+			pts.append(xf * p)
+	var ab := AABB(pts[0], Vector3.ZERO)
+	for p in pts:
+		ab = ab.expand(p)
+	print("ARABA kutu=", ab)
+	for esik in [0.17, 0.2, 0.23]:
+		var c := Vector3.ZERO
+		var n := 0
+		var zlo := INF
+		var zhi := -INF
+		var ylo := INF
+		var yhi := -INF
+		for p in pts:
+			if p.x > esik:
+				c += p
+				n += 1
+				zlo = minf(zlo, p.z)
+				zhi = maxf(zhi, p.z)
+				ylo = minf(ylo, p.y)
+				yhi = maxf(yhi, p.y)
+		print("ARABA teker esik=%.2f n=%d orta=%s z=%.2f..%.2f y=%.2f..%.2f" % [esik, n, c / maxf(n, 1), zlo, zhi, ylo, yhi])
+	# kasa üstü (|x| < 0.2, z −0.3..0.3) ve ok ucu (en uç z)
+	var kasa := -INF
+	var ok := Vector3(0, 0, -INF)
+	var ok2 := Vector3(0, 0, INF)
+	for p in pts:
+		if absf(p.x) < 0.2 and absf(p.z) < 0.3:
+			kasa = maxf(kasa, p.y)
+		if p.z > ok.z:
+			ok = p
+		if p.z < ok2.z:
+			ok2 = p
+	print("ARABA kasa_ust=%.3f ok+z=%s ok-z=%s" % [kasa, ok, ok2])
+	m.free()
 	get_tree().quit()
