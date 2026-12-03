@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """G31c (madde 6): ifade ölçüsü (yazılmış GLB'nin gerçek derisi, oyundaki genlikle: ipd × genlik). Ağız köşesi (dudak yolunun
 uç köşeleri) kayması ve kaş iç ucu (kaş nirengisinden göz ortasına doğru 0,2 ipd, deri köşesi) kayması, ipd biriminde.
-Ağırlık: oyundaki duygu ağırlığı (DUYGU). Ölçüt: gülümse köşe ≥ 0,06 ipd (yukarı + yana), üzgün köşe ≥ 0,06 ipd (aşağı), kaş iç ucu üzgün/kızgın ≥ 0,05 ipd
+Ağırlık: oyundaki duygu ağırlığı (DUYGU); IFADE_TAM=1 ile pozun kendisi (1,0). Ölçüt: gülümse köşe ≥ 0,06 ipd (yukarı + yana), üzgün köşe ≥ 0,06 ipd (aşağı), kaş iç ucu üzgün/kızgın ≥ 0,05 ipd
 (üzgün yukarı-içe, kızgın = kas_cat aşağı-içe).
 Kullanım: ifade_olc.py [ad...]  → IFADEOLC satırları, son satır IFADETEST PASS|FAIL"""
 import os, sys, json
@@ -32,7 +32,9 @@ def olc(ad, r):
         ic.append(int(aday[np.argmin(np.linalg.norm(m["P"][aday] - hedef, axis=1))]) if len(aday) else -1)
     sonuc = {}
     # oyundaki duygu ağırlığıyla (g_deri_yuz.gd DUYGU: happy gülümse 0,75, sad üzgün 0,75, angry kas_cat 0,85, skeptic alay 0,7)
+    tam = os.environ.get("IFADE_TAM") == "1"       # 1: pozun kendisi (ağırlık 1,0)
     for ifd, a in (("gulumse", 0.75), ("uzgun", 0.75), ("kas_cat", 0.85), ("alay", 0.7)):
+        a = 1.0 if tam else a
         P2 = uygula(m, poz_karisim(ad, o, {ifd: a}))
         dk = [(P2[k] - m["P"][k]) / ipd for k in kose]
         di = [(P2[k] - m["P"][k]) / ipd if k >= 0 else np.zeros(3) for k in ic]

@@ -1,4 +1,4 @@
-# G31c durum: SÜRÜYOR
+# G31c durum: BİTTİ
 
 Taban `wip/yuz31c-taban` (cb67df83); dal `wip/yuz31c`. Görev: `docs/_ajan/gorev/G31c_yuz.md`.
 
@@ -39,3 +39,12 @@ Taban `wip/yuz31c-taban` (cb67df83); dal `wip/yuz31c`. Görev: `docs/_ajan/gorev
 - YUZTASMA: araç döngüsünde çene açısı = oyundaki açı; `perde_al.py` (G31b perdesi, yalnız iyileştirirse; 86 model).
   Toplam 509 → 362 piksel: 103 model 0, 46 küçük (1–6), 5 büyük (arkeolog_3024 178, rehber_2187b 34, fesli_efendi 25,
   s1977_kadin 24, tuccar 14).
+
+## Faz D: TAMAM
+- Kanıt: `kare/sahip_01..10` (G31b ile aynı replik/açı, gündüz; `kare/sahip_gece/` 01..08), `kare/once_sonra/` (G31b | G31c),
+  `kare/kirpma/kirpma_hepsi_*.jpg` (107 kırpmalı model: önden kapalı | 3/4 kapalı | gece), `kare/ifade/onemli20/` (10 poz ×
+  2 açı), `kare/duygu_karsilastirma.jpg` (tolga2, giustiniani2, fatih × kızgın | mutlu | üzgün, aynı replik), `kare/kontur/`.
+- Testler: PARSECHECK PASS; YUZTEST PASS hata=0 model=156 yuzlu=154; YUZTASMA FAIL 362 px; KAPAKTEST FAIL; KONTURTEST FAIL
+  (29/40); bölümler 24/25 PASS (31o `=next` önceden de FAIL, GDERI=0'da da); başarım `test/basarim_*`.
+- Rapor: `rapor.md` (hedef tablosu, model tablosu, hâlâ kötü olanlar).
+- Not: kap bir kez yeniden başladı; gönderilmiş kayıt etkilenmedi, kalan bölüm koşuları yeniden koşuldu.
