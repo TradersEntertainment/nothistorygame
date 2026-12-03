@@ -8,3 +8,4 @@ v0.2.1
 # 0.99.133 CI yeniden: 36b geri çekilmede köprüdeki savunucu sıraya karşı yürümez, arkadaki sürünmez (CI #351 overlap).
 # 0.99.134 CI yeniden: G-model dokuları kayıplı WebP 0,9; macOS paketi GitHub'ın 2 GB sınırını aşıyordu (CI #353 yükleme).
 # 0.99.137 CI yeniden: seslendirme pakette 64 kbps; Windows exe NSIS'in 2 GB dosya sınırını aşıyordu (CI 46967421689 mmap).
+# 0.99.137 CI yeniden (2): 42b bitirici adımları arasında Leon ve oyuncu yerine (merdiven balyası Leon'u kapatıyordu, CI 46984897047).

@@ -592,6 +592,7 @@ func finishing() -> void:
 	var cb := func(k: String, _e: Duelist): got["kind"] = k
 	duel.finished_move.connect(cb)
 	for step: String in FIN_STEPS:
+		await _yeniden_diz()
 		player.frozen = true
 		await _say_h("fin_" + step)
 		player.frozen = false
@@ -636,6 +637,7 @@ func finishing() -> void:
 				break
 			wrong += 1
 			await _wait_up()
+			await _yeniden_diz()
 			_bark_h("fin_wrong_" + step, 3.0)
 		hud.set_objective("")
 		if kind != "":
@@ -660,6 +662,28 @@ func finishing() -> void:
 	if duel.active:
 		duel.stop()
 	partner.target = null          # ders dışında oyuncunun peşine takılmaz
+
+
+## Bitirici adımları arasında arkadaş yerine, oyuncu karşısına (kararmayla; düello sürer). Arkadaş her yere serilişte
+## ~1,5 m geri kayıyor, adımlar arasında yerine dönmüyordu: üç adım sonra 42b'de kulenin önündeki merdiven balyalarına
+## varıyor, yerde yatarken söylediği replik balyanın ardında kalıyordu (0.99.137 CI: VISAUDIT meshhidden D42B_P_FIN_GROUND).
+func _yeniden_diz() -> void:
+	if partner == null or not is_instance_valid(partner):
+		return
+	var home := yard.at(TrainingYard.PARTNER)
+	var to := yard.at(_partner_front()) + Vector3(0, 0.05, 0)
+	if partner.global_position.distance_to(home) < 1.0 and player.global_position.distance_to(to) < 1.0:
+		return
+	var kararti := not GameState.autotest
+	if kararti:
+		hud.set_fade(0.0)
+		await hud.fade_to(1.0, 0.25)
+	partner.global_position = home
+	player.global_position = to
+	player.velocity = Vector3.ZERO
+	player.face(partner.global_position + Vector3(0, 1.45, 0))
+	if kararti:
+		await hud.fade_to(0.0, 0.3)
 
 
 ## Yere serilen talim arkadaşı kalkana dek bekler
