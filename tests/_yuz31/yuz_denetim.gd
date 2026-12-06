@@ -85,6 +85,8 @@ func _model(ad: String) -> bool:
 		print("YUZAUDIT model=%s HATA kur" % ad)
 		hata += 1
 		return false
+	# 0.99.138: oyundaki konuşma sınırı (Yuz.AGIZ_SINIR) dışında: verinin tam açıklığı ölçülür; sınır aşağıda ayrıca
+	y.sinirsiz = true
 	var arr := mi.mesh.surface_get_arrays(0)
 	var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var UV: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
@@ -160,6 +162,7 @@ func _model(ad: String) -> bool:
 	var kayma := 0.0
 	var head05 := 0.0
 	var cene := 0.0
+	var cene_s := 0.0
 	var dikis := 0
 	var poz_say := 0
 	for ifd in Yuz.IFADE:
@@ -180,6 +183,13 @@ func _model(ad: String) -> bool:
 		if ifd == "agiz_ac":
 			for i in V.size():
 				cene = maxf(cene, dinlen[i].y - p[i].y)
+			# Oyundaki sınırla (konuşma): çene inişi sınır oranında (Fable: tam açık ağız iri; dar ağızda köşe temiz)
+			y.sinirsiz = false
+			y._uygula()
+			var p_s := _deri(sk, skin, bind_bone, V, BO, WE, bpv)
+			for i in V.size():
+				cene_s = maxf(cene_s, dinlen[i].y - p_s[i].y)
+			y.sinirsiz = true
 		for n in perde.size():
 			var src: int = kaynak[n]
 			if src < 0:
@@ -238,11 +248,16 @@ func _model(ad: String) -> bool:
 		sorun.append("head05")
 	if kapanis >= 0.02:
 		sorun.append("kapanis")
+	var sinir := Yuz.agiz_sinir(ad)
+	var oran := cene_s / maxf(cene, 1e-9)
+	# iniş açıyla tam orantılı değil (çene ucu yay çizer: yarım açıda inişin ~%55'i)
+	if oran < sinir * 0.85 or oran > sinir * 1.15:
+		sorun.append("sinir")
 	if poz_say != 9:
 		sorun.append("sekil")
-	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d uv2=%d maske=%d%s" % [
+	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d uv2=%d maske=%d sinir=%.2f oran=%.2f%s" % [
 		ad, poz_say, kemik, cene_y, str(veri.get("dar", false)), dikis, head05, kapanis, str(veri.get("kapak")), str(dogr), ucg,
-		perde.size(), kayma, renk, uv2, maske,
+		perde.size(), kayma, renk, uv2, maske, sinir, oran,
 		"" if sorun.is_empty() else " HATA=" + ",".join(sorun)])
 	if not sorun.is_empty():
 		hata += 1

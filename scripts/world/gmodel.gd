@@ -99,6 +99,11 @@ static var _istek := {}
 static func on_yukle(adlar: Array) -> void:
 	if not acik():
 		return
+	# 0.99.138: başsız kipte (testler, CI) iş parçacığında yükleme yok: sahte çizicinin ağ kaydı (RID_Owner) iş parçacığına
+	# dayanıklı değil; ana iş parçacığı bölümü kurarken yükleyici ağ ayırınca çöküyordu (15 =sealed altı koşuda bir,
+	# "Attempting to initialize the wrong RID"). Gerçek çizicide kayıt korumalı; oyunda önden yükleme sürer.
+	if DisplayServer.get_name() == "headless":
+		return
 	for ad: String in adlar:
 		if _sablon.has(ad) or _istek.has(ad) or not var_mi(ad):
 			continue

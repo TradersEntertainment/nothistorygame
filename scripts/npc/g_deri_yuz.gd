@@ -58,6 +58,7 @@ var ipd := 0.03
 var kapak := [0.0, 0.0]
 var cene := 0.30         # tam açık çene açısı (veri, G31b: min(çene ucu boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği))
 var konusma := 1.0       # G31c: konuşma çarpanı (veri; dar ağızda büyük): ağız ağırlığı × konusma, 1'e kırpılır
+var sinirsiz := false    # 0.99.138: AGIZ_SINIR uygulanmaz (yalnız tests/_yuz31/yuz_denetim: verinin tam açıklığı ölçülür)
 var boyali_agiz := false   # dokuda boyalı sırıtma/gülümseme (model_iste.md)
 var boyali_kas := false    # dokuda boyalı çatık/kalkık kaş
 var _ki := {}            # kemik adı → indeks
@@ -371,6 +372,11 @@ const AGIZ_SINIR_TOLGA := 0.5
 const AGIZ_DAR := ["tolga", "giustiniani"]
 
 
+## Konuşmada ağız ağırlığının üst sınırı (modele göre)
+static func agiz_sinir(model_ad: String) -> float:
+	return AGIZ_SINIR_TOLGA if agiz_dar(model_ad) else AGIZ_SINIR
+
+
 static func agiz_dar(model_ad: String) -> bool:
 	for on in AGIZ_DAR:
 		if model_ad.begins_with(on):
@@ -421,7 +427,7 @@ func _uygula() -> void:
 			continue
 		# G31c (DÜZELTME 6): ağız ağırlığı model başına konuşma çarpanıyla, toplam çene sınırından önce, 1'e kırpılarak
 		if ifd == "agiz_ac" or ifd == "agiz_o" or ifd == "agiz_e":
-			a = minf(a * konusma, AGIZ_SINIR_TOLGA if agiz_dar(ad) else AGIZ_SINIR)
+			a = minf(a * konusma, 1.0 if sinirsiz else agiz_sinir(ad))
 		var p: Dictionary = POZ[ifd]
 		for kn in p:
 			var v: Dictionary = p[kn]
