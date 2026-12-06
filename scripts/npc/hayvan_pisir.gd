@@ -169,10 +169,37 @@ static func _doku(ad: String) -> Texture2D:
 	return t
 
 
+## Çöken (devenin göğüs üstü yatışı) türler: ağ dinlenme pozundan çöktürülür (_cok)
+const COKER := ["deve"]
+const COK_BACAK := 0.14
+
+
+## DEVE ÇÖKMESİ (G30b): karın çizgisinin (OLC karin, host metresi) altı (bacaklar) yüksekliğinin %14'üne ezilir, üstü
+## (gövde, hörgüç, boyun, baş) karın yere değecek kadar iner: bacaklar gövdenin altında katlı, dizler ve tabanlar yanlardan
+## görünür (devenin çöküşü), hiçbir köşe zemine gömülmez. İskeletin bacak zincirleri karışık (olcum.md): kemik pozuyla
+## yatış bacakları gövdeden dışarı savuruyordu.
+static func _cok(v: PackedVector3Array, n: PackedVector3Array, kb: float) -> void:
+	if kb <= 0.05:
+		return
+	for i in v.size():
+		var p := v[i]
+		if p.y < kb:
+			p.y = p.y * COK_BACAK
+			if i < n.size():
+				n[i] = Vector3(n[i].x, n[i].y / COK_BACAK, n[i].z).normalized()
+		else:
+			p.y = p.y - kb * (1.0 - COK_BACAK)
+		v[i] = p
+
+
 ## Modeli poza koyup host uzayında derilenmiş yüzey dizileri (köşe, normal, uv, dizin)
 static func _derile(tur: String, H: float, poz: String) -> Array:
 	# ağaç dışında (sahne kurulurken kök meşgul olabilir): poz ve derileme ata dönüşümlerinin çarpımıyla
 	var hm := HayvanModel.yeni(tur, H, {})
+	# G30b: devenin bacak zincirleri karışık (kemikle yatırılamaz): yatışı dinlenme pozundan ağ üstünde (aşağıda) çöktürülür
+	var cok := tur in COKER and poz == "yat"
+	if cok:
+		poz = "dur"
 	match poz:
 		"yuru0":
 			hm.poz_hemen("yuru", 0.25)
@@ -241,6 +268,8 @@ static func _derile(tur: String, H: float, poz: String) -> Array:
 				else:
 					for k in ix:
 						idx.append(base + k)
+	if cok:
+		_cok(verts, norms, float(hm.O.get("karin", 0.3)) * hm.olcek)
 	hm.free()
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)

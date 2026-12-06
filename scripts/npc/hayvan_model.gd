@@ -766,6 +766,25 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	for b: int in ayaklar:
 		ayak_y.append((kok_inv * G[b].origin).y)
 	o["ayak_y"] = ayak_y
+	# G30b: adsız kuyruk kemikleri (Tail zinciri olmayan modellerde: sağrının gerisindeki adsız `bone_n` zinciri). Yatışta
+	# kuyruk yere uzanır (sarkık kalınca ucu zemine gömülüyordu)
+	if (o["kuyruk"] as Array).is_empty():
+		var kq: Array = []
+		var az0 := INF
+		for z: String in arka:
+			az0 = minf(az0, (kok_inv * G[(bacak[z] as Array)[0]]).origin.z)
+		for i in sk.get_bone_count():
+			var nm := sk.get_bone_name(i).trim_prefix("tripo__").trim_prefix("tripo::")
+			if not nm.begins_with("bone"):
+				continue
+			var pp := (kok_inv * G[i]).origin
+			if az0 < INF and pp.z < az0 - 0.02 and pp.y > float(o.get("taban", 0.0)) + 0.3:
+				kq.append([pp.y, i])
+		kq.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+		var kl: Array = []
+		for e: Array in kq:
+			kl.append(e[1])
+		o["kuyruk_adsiz"] = kl
 	o["on_z"] = oz / maxf(on.size(), 1) if not on.is_empty() else 0.3
 	o["arka_z"] = az / maxf(arka.size(), 1) if not arka.is_empty() else -0.3
 	# derili köşeler (kök uzayı, durma karesi): taban, cidago, eyer, ağız
@@ -778,6 +797,7 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 		for b: int in bacak[z]:
 			bacak_set[b] = true
 	var karin := INF
+	var karin_l: Array = []
 	var oz_: float = o["on_z"]
 	var az_: float = o["arka_z"]
 	var L := absf(oz_ - az_)
@@ -848,6 +868,7 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 				s_bas[k] = 1 if bas_set.has(kem) else 0
 				if not bas_set.has(kem) and not bacak_set.has(kem):
 					karin = minf(karin, p.y)
+					karin_l.append(p)
 				if bas_set.has(kem):
 					if p.z * ileri > agiz.z * ileri:
 						agiz = p
@@ -885,6 +906,15 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 
 	o["taban"] = taban if taban < INF else 0.0
 	o["karin"] = (karin - float(o["taban"])) if karin < INF else 0.0
+	# G30b: karın çizgisi (gövdenin ön ve arka bacak arasındaki alt yüzü; sarkık gerdan/kese sayılmaz): bu bölgedeki gövde
+	# köşelerinin y'sinin %8'lik dilimi. Yatışta gövde bu kadar iner (en alçak köşeyle inmek gövdeyi havada bırakıyordu).
+	var ky: Array = []
+	for q: Vector3 in karin_l:
+		if q.z > float(o["arka_z"]) * 0.8 and q.z < float(o["on_z"]) * 0.8:
+			ky.append(q.y)
+	ky.sort()
+	if ky.size() > 20:
+		o["karin"] = float(ky[int(ky.size() * 0.08)]) - float(o["taban"])
 	o["ab_iskelet"] = ab_sk
 	o["cidago"] = (cid - float(o["taban"])) if cid > 0.0 else 1.0
 	# Eyer (oturma) noktası: sırt profilinde ön bacak ile sağrı arasının %20-75'inde en yüksek iki tepe (ön/arka kaş) arasındaki
@@ -1733,9 +1763,9 @@ func _don(b: int, eksen: Vector3, aci: float) -> void:
 ## Gövde karnı yere değecek kadar iner (OLC "karin": dinlenme pozunda bacak ve baş dışı en alçak köşe): G30'da cidagonun
 ## %42'si sabit iniyordu, karın ve bacaklar zemine gömülüyordu (bacaksız yumak).
 const YAT := {
-	"okuz": {"on": [0.25, -1.25, 2.75, -0.55], "arka": [-0.55, 1.75, -1.65, 0.35], "acik": 0.45, "pay": 0.0},
-	"manda": {"on": [0.25, -1.25, 2.75, -0.55], "arka": [-0.55, 1.75, -1.65, 0.35], "acik": 0.45, "pay": 0.0},
-	"koyun": {"on": [0.2, -1.2, 2.7, -0.5], "arka": [-0.5, 1.7, -1.6, 0.3], "acik": 0.3, "pay": 0.0},
+	"okuz": {"on": [0.15, -1.7, 2.9, -0.4], "arka": [-0.55, 1.75, -1.65, 0.35], "acik": 0.45, "pay": -0.025, "kuyruk": 0.5},
+	"manda": {"on": [0.15, -1.7, 2.9, -0.4], "arka": [-0.55, 1.75, -1.65, 0.35], "acik": 0.45, "pay": -0.025, "kuyruk": 0.5},
+	"koyun": {"on": [0.2, -1.5, 2.8, -0.5], "arka": [-0.5, 1.7, -1.6, 0.3], "kisa": [0.6, -1.2], "acik": 0.3, "pay": 0.0, "kuyruk": 0.5},
 	"deve": {"on": [0.1, -1.35, 2.9, -0.5], "arka": [-0.35, 1.9, -2.1, 0.3], "acik": 0.0, "pay": 0.0},
 }
 
@@ -1744,6 +1774,13 @@ func _yat_poz(yan: Vector3, ileri_y: float) -> void:
 	var y := _yat_k
 	var bacak: Dictionary = O.get("bacak", {})
 	var t: Dictionary = YAT.get(tur, YAT["okuz"])
+	if OS.has_environment("YAT_DENE"):
+		# ayar denemesi: YAT_DENE="on:a,b,c,d;arka:a,b,c,d;acik:x"
+		t = t.duplicate()
+		for par in OS.get_environment("YAT_DENE").split(";"):
+			var kv := par.split(":")
+			if kv.size() == 2:
+				t[kv[0]] = Array(kv[1].split_floats(",")) if not (kv[0] in ["acik", "pay", "kuyruk"]) else kv[1].to_float()
 	var ileri_ek := (((O.get("hiza", Transform3D.IDENTITY) as Transform3D).basis * _kok_xf().basis).inverse() * Vector3.BACK).normalized()
 	var i_arka := 0
 	for z: String in bacak:
@@ -1752,6 +1789,8 @@ func _yat_poz(yan: Vector3, ileri_y: float) -> void:
 			continue
 		var onde: bool = z in (O.get("on", []) as Array)
 		var aci: Array = t["on"] if onde else t["arka"]
+		if ch.size() < 5 and t.has("kisa"):
+			aci = t["kisa"]              # eksik kemikli zincir (koyunun sol arka bacağı: 3 kemik)
 		for j in mini(aci.size(), ch.size() - 1):
 			_don(ch[j], yan, float(aci[j]) * y)
 		if not onde:
@@ -1761,6 +1800,12 @@ func _yat_poz(yan: Vector3, ileri_y: float) -> void:
 				var sg := signf(((O.get("hiza", Transform3D.IDENTITY) as Transform3D).basis * _kok_xf().basis * p0).x)
 				_don(ch[0], ileri_ek, float(t["acik"]) * y * (sg if sg != 0.0 else 1.0))
 			i_arka += 1
+	# kuyruk yere uzanır: kökü geriye kalkar (kuyruk zinciri ya da adsız kuyruk kemikleri)
+	var kz: Array = O.get("kuyruk", [])
+	if kz.is_empty():
+		kz = O.get("kuyruk_adsiz", [])
+	if not kz.is_empty():
+		_don(kz[0], yan, float(t.get("kuyruk", 1.2)) * y)
 	# gövde karnı yere değecek kadar iner (model birimi; kök uzayında aşağı → iskelet uzayı)
 	var drop := maxf(float(O.get("karin", float(O["cidago"]) * 0.42)) + float(t.get("pay", 0.0)), 0.0) * y
 	if _taban_poz.has(0):

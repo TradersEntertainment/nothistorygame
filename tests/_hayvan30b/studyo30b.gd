@@ -189,7 +189,19 @@ func _yat() -> void:
 	ox.position = Vector3(0, 0, 0)
 	ox.lie(true)
 	var hl: Array = []
-	for t: Array in [["koyun", 0.7, Vector3(2.6, 0, 0.6)], ["deve", 1.78, Vector3(-3.6, 0, -0.5)]]:
+	# deve: oyunda yatan deve yalnız pişmiş (ordugâh): canli_kit birikimi (köşe renkli pişmiş model, katman 0)
+	if HayvanModel.var_mi("deve"):
+		var CKs = load("res://scripts/world/ist/canli_kit.gd")
+		var dm := MeshInstance3D.new()
+		# ordugâhın yolu: canli_kit birikimi modele yönlenir (pişmiş, köşe renkli)
+		dm.mesh = CKs.birikim("deve", 0, {"poz": "yat", "renk": Color("b49a6c"), "H": 1.78}).mesh()
+		dm.material_override = CKs.mat()
+		dm.name = "DevePismis"
+		kok.add_child(dm)
+		dm.position = Vector3(-3.6, 0, -0.5)
+		var ab: AABB = dm.get_aabb()
+		print("YATIS tur=deve_pismis en_alt_cm=%.1f boy_cm=%.1f" % [ab.position.y * 100.0, ab.size.y * 100.0])
+	for t: Array in [["koyun", 0.7, Vector3(2.6, 0, 0.6)]]:
 		if not HayvanModel.var_mi(t[0]):
 			continue
 		var hm := HayvanModel.yeni(t[0], t[1], {"poz": "yat"})
@@ -204,12 +216,15 @@ func _yat() -> void:
 		hl.push_front(oh)
 	for hm: HayvanModel in hl:
 		var y: Dictionary = OLCU.yatis(hm, 0.0)
-		print("YATIS tur=%s bacak_ustte=%.1f en_alt_cm=%.1f bacak_gorunur=%.1f n=%d" % [hm.tur, y["bacak_ustte"], y["en_alt_cm"], y["bacak_gorunur"], y["n"]])
-	await _cek(_onek + "yat_okuz_yan", Vector3(0.3, 1.2, 4.2), Vector3(0, 0.5, 0))
-	await _cek(_onek + "yat_okuz_34", Vector3(3.0, 1.6, 3.0), Vector3(0, 0.45, 0))
-	await _cek(_onek + "yat_okuz_on", Vector3(0.0, 1.3, -3.6), Vector3(0, 0.5, 0))
-	await _cek(_onek + "yat_koyun_34", Vector3(4.4, 1.0, 2.6), Vector3(2.6, 0.25, 0.6))
-	await _cek(_onek + "yat_deve_34", Vector3(-0.5, 1.8, 4.0), Vector3(-3.6, 0.6, -0.5))
+		print("YATIS tur=%s bacak_ustte=%.1f en_alt_cm=%.1f govde_alt_cm=%.1f bacak_gorunur=%.1f n=%d zincir:%s" % [hm.tur, y["bacak_ustte"], y["en_alt_cm"],
+			y.get("govde_alt_cm", 0.0), y["bacak_gorunur"], y["n"], y.get("zincir", "")])
+	# öküz +z'ye bakar: yan = +x'ten
+	await _cek(_onek + "yat_okuz_yan", Vector3(4.4, 1.0, 0.3), Vector3(0, 0.45, 0.1))
+	await _cek(_onek + "yat_okuz_34", Vector3(3.2, 1.5, 3.0), Vector3(0, 0.45, 0.2))
+	await _cek(_onek + "yat_okuz_arka34", Vector3(-3.0, 1.4, -3.0), Vector3(0, 0.4, 0))
+	await _cek(_onek + "yat_koyun_yan", Vector3(4.6, 0.7, 0.8), Vector3(2.6, 0.25, 0.6))
+	await _cek(_onek + "yat_koyun_34", Vector3(4.2, 1.0, 2.4), Vector3(2.6, 0.25, 0.6))
+	await _cek(_onek + "yat_deve_yan", Vector3(-0.4, 1.4, -0.2), Vector3(-3.6, 0.5, -0.5))
 	await _cek(_onek + "yat_hepsi", Vector3(0.0, 2.6, 8.0), Vector3(-0.4, 0.5, 0))
 	kok.queue_free()
 	await get_tree().process_frame

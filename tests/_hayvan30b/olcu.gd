@@ -406,4 +406,23 @@ static func yatis(hm: Node3D, zemin: float) -> Dictionary:
 				ust += 1
 			if p.y < karin + 0.02:
 				gor += 1
-	return {"bacak_ustte": 100.0 * ust / maxf(n, 1), "en_alt_cm": (en_alt - zemin) * 100.0, "bacak_gorunur": 100.0 * gor / maxf(n, 1), "n": n}
+	# zincir başına en alçak köşe (cm) ve gövdenin (bacak dışı) en alçağı
+	var zin := {}
+	var bz := {}
+	for z: String in O.get("bacak", {}):
+		for b: int in O["bacak"][z]:
+			bz[b] = z
+	var govde_alt := INF
+	for q: Array in dk:
+		var p: Vector3 = q[0]
+		if bz.has(q[1]):
+			zin[bz[q[1]]] = minf(float(zin.get(bz[q[1]], INF)), (p.y - zemin) * 100.0)
+		else:
+			if (p.y - zemin) * 100.0 < govde_alt and OS.has_environment("HAYVANDEBUG"):
+				print("GOVDEALT y=%.1f yerel=%s kemik=%d" % [(p.y - zemin) * 100.0, hm.to_local(p), q[1]])
+			govde_alt = minf(govde_alt, (p.y - zemin) * 100.0)
+	var zs := ""
+	for z: String in zin:
+		zs += " %s=%.0f" % [z, zin[z]]
+	return {"bacak_ustte": 100.0 * ust / maxf(n, 1), "en_alt_cm": (en_alt - zemin) * 100.0, "bacak_gorunur": 100.0 * gor / maxf(n, 1), "n": n,
+		"zincir": zs, "govde_alt_cm": govde_alt}
