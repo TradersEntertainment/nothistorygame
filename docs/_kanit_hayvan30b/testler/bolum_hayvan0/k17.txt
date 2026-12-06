@@ -1,0 +1,31 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=camp bolum=10 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=301
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+HAYVAN bayrak acik=0
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter10 item=remote
+GDERI hephic eski sahne=chapter10.tscn/chapter10.gd#10 neden=SPK_AGA@@Node3D@29471 (spk=SPK_AGA)
+GDERI yok Person yol=/root/Chapter10/@Node3D@217/@Node3D@25558 spk= tip= face=kadri hat=cook bolum=10 sahne=chapter10.tscn/chapter10.gd (sahne eski: SPK_AGA@@Node3D@29471 (spk=SPK_AGA))
+GDERI yok Soldier yol=/root/Chapter10/@Node3D@217/@Node3D@27129 spk=SPK_SOLDIER tip= face=<null> hat=bork bolum=10 sahne=chapter10.tscn/chapter10.gd (sahne eski: SPK_AGA@@Node3D@29471 (spk=SPK_AGA))
+GDERI yok Person yol=/root/Chapter10/@Node3D@29471 spk=SPK_AGA tip= face= hat=turban bolum=10 sahne=chapter10.tscn/chapter10.gd (spk=SPK_AGA)
+LORE key=10 placed=3
+ZEMIN temas=265 ms=88
+YUKLEMEAUDIT scene=chapter10 evre=acilis toplam_ms=14293 en_uzun_bosluk_ms=1293 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=328 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter10 evre=acilis toplam_ms=14293 en_uzun_bosluk_ms=1293 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=328 bosalt_ms=-1
+ESKISUR akis bitti ms=13472
+WORLDWALK region=camp shapes=8992 boxes=8714 tris=260634 ms=3247
+CITYLIFE region=camp src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+AUTOTEST PASS chapter=10 variant=retry outcome=10O.1 tries=1 envoy=false merak=0
+ESYAAUDIT OZET kayit=95 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=28.9 uyanikken_us_kare=0.0 en_kotu_us=2210 kare=192 tara_us=2183 dugum_us=3 grup_us=156 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
