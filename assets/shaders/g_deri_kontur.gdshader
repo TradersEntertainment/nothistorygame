@@ -8,6 +8,10 @@ render_mode unshaded, cull_front, depth_draw_never;
 
 uniform vec4 renk : source_color = vec4(0.0784, 0.0941, 0.1294, 1.0);
 uniform float buyume = 0.012;
+// 0.99.138 (Fable: Fatih'in sarığında ortadan alına inen kara "çatlak"): kontur kameradan bakış ışını boyunca bu kadar
+// (dünya metresi) geri itilir. Silüette arkasında yüzey olmadığı için görünür kalır; iç kıvrımlarda (sarık ortası, sorguç
+// yuvası, miğfer içi) ön yüzeyin arkasında kalır.
+uniform float itme = 0.03;
 varying float maske;
 
 void vertex() {
@@ -15,6 +19,9 @@ void vertex() {
 	float m = a > 254.5 ? 1.0 : (a > 249.5 ? 0.0 : clamp(a / 200.0, 0.0, 1.0));
 	maske = m;
 	VERTEX += NORMAL * buyume * m;
+	vec4 vp = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vp.xyz += normalize(vp.xyz) * itme;
+	POSITION = PROJECTION_MATRIX * vp;
 }
 
 void fragment() {

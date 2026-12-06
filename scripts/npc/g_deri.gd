@@ -724,19 +724,20 @@ static func _glb_imza(a: String) -> String:
 func _etek_agirlik() -> void:
 	var etek := ad in ETEK and not OS.has_environment("GDERI_ETEK0")
 	var en := en_carpan()
-	if not etek and en == 1.0:
+	var dissiz := Yuz.agiz_dar(ad)
+	if not etek and en == 1.0 and not dissiz:
 		return
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
 			continue
 		# G31 (DÜZELTME 3): anahtar GLB içeriğini de kapsar (yüz aracı GLB'yi yerinde değiştirir)
-		var key := "%s|%s|%d|%.3f|%s" % [ad, mi.name, int(etek), en, _glb_imza(ad)]
+		var key := "%s|%s|%d|%.3f|%s|%d" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz)]
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
 			if yeni == null:
-				yeni = _etek_kur(mi, etek, en)
+				yeni = _etek_kur(mi, etek, en, dissiz)
 				_ag_diske(key, yeni)
 			_etek_ag[key] = yeni
 		mi.mesh = yeni
@@ -902,7 +903,9 @@ static func _ag_diske(key: String, m: Mesh) -> void:
 	ResourceSaver.save(kopya, _ag_yol(key))
 
 
-func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0) -> Mesh:
+## dissiz (0.99.138, Fable: Tolga yüzlülerde ağız açılınca tek tük beyaz "diş kırığı"): diş bandı köşelerinin (COLOR_0
+## alfası 252) dokusu ağız içi köşelerinin (253) ortalama doku noktasına çekilir; diş ağız içi rengine karışır.
+func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false) -> Mesh:
 	var skin := mi.skin
 	var bind_of := {}            # kemik indeksi → bağ sırası
 	var bone_of: Array = []
@@ -984,6 +987,21 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0) -> Mesh:
 						we[k * bpv + j] = 0.0
 		arr[Mesh.ARRAY_BONES] = bo
 		arr[Mesh.ARRAY_WEIGHTS] = we
+		if dissiz and arr[Mesh.ARRAY_COLOR] is PackedColorArray and arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
+			var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+			var ic := Vector2.ZERO
+			var ic_n := 0
+			for k in cl.size():
+				if absi(roundi(cl[k].a * 255.0) - 253) == 0:
+					ic += uv[k]
+					ic_n += 1
+			if ic_n > 0:
+				ic /= float(ic_n)
+				for k in cl.size():
+					if roundi(cl[k].a * 255.0) == 252:
+						uv[k] = ic
+				arr[Mesh.ARRAY_TEX_UV] = uv
 		# LOD'lar UV'siz kopyada üretilir (dokulu ağda UV dikişi üretimi kilitliyor: g_deri_pisir.lodlu_ag)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri(arr)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)

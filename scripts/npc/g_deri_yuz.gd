@@ -359,7 +359,28 @@ func _unlu(satir: Dictionary, hud) -> Array:
 	return [u, clampf(acik * 0.9, 0.0, 1.0)]
 
 
+## 0.99.138 (Fable denetimi): kapalı kapak çevresinden açık, kirpiksiz düz bir yama; gözler boş/beyaz görünüyordu
+## (gece daha kötü). Kapak rengi çevre teninden alınıp kirpik çizgisi gelene dek göz kırpma ve kapalı göz yok.
+const KIRPMA := false
+## Konuşmada ağız açıklığının üst sınırı (Fable: tam açık ağız iri; Tolga yüzlülerde köşede lacivert üçgen ve tek tük
+## diş görünüyor, %50'de temiz)
+const AGIZ_SINIR := 0.8
+const AGIZ_SINIR_TOLGA := 0.5
+## Ağız cebi köşeleri temiz olmayan modeller (Tolga yüzlüler: lacivert üçgen; Giustiniani: kara üçgen ve köşede sivri
+## diş): açıklık AGIZ_SINIR_TOLGA, diş bandı gizli (GDeri._etek_kur dissiz)
+const AGIZ_DAR := ["tolga", "giustiniani"]
+
+
+static func agiz_dar(model_ad: String) -> bool:
+	for on in AGIZ_DAR:
+		if model_ad.begins_with(on):
+			return true
+	return false
+
+
 func _goz(dt: float, konusan: bool) -> float:
+	if not KIRPMA:
+		return 0.0
 	var akt := str(rig.activity)
 	if akt in ["sleep", "doze", "dead"] or rig.head.has_node("DeadEyes"):
 		return 1.0
@@ -400,7 +421,7 @@ func _uygula() -> void:
 			continue
 		# G31c (DÜZELTME 6): ağız ağırlığı model başına konuşma çarpanıyla, toplam çene sınırından önce, 1'e kırpılarak
 		if ifd == "agiz_ac" or ifd == "agiz_o" or ifd == "agiz_e":
-			a = minf(a * konusma, 1.0)
+			a = minf(a * konusma, AGIZ_SINIR_TOLGA if agiz_dar(ad) else AGIZ_SINIR)
 		var p: Dictionary = POZ[ifd]
 		for kn in p:
 			var v: Dictionary = p[kn]
