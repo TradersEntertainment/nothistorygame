@@ -2305,6 +2305,17 @@ func show_prop(kind: String, hold := 2.4) -> void:
 		"pole":
 			Props.cyl(item, 0.008, 1.1, Vector3.ZERO, Color("8a8f99"), Vector3(0, 0, 90), 6)
 			target = Vector3(0.0, -0.18, -0.45)
+		"selfie_up":
+			# 0.99.139: selfie çekerken çubuk sağ alttan yukarı-öne uzanır, ucundaki bantlı kamera oyuncuya bakar (çanta
+			# eşyasının kendi modeli). 17e "pole" (denge sırığı: 1,1 m yatay gri silindir) gösteriyordu: ekranı boydan boya kesen
+			# beyaz çubuk
+			var sm := Items.build("selfie")
+			item.add_child(sm)
+			var d := Vector3(0.05, 0.75, -0.66).normalized()      # kamera ucu sağ üstte, gösterilen kâğıdın üstünde
+			var lens := Vector3(0, 0, 1)
+			lens = (lens - d * lens.dot(d)).normalized()
+			sm.transform = Transform3D(Basis(d, (-lens).cross(d).normalized(), -lens), d * 0.42)
+			target = Vector3(0.2, -0.3, -0.32)
 		"sehzade_notebook", "sehzade_notebook_tolga":
 			# Şehzadenin defteri (Topkapı'daki "çocukluk defteri"nden): meşin cilt, iki sayfa (NotebookArt: solda tuğra
 			# denemeleri, sağda surlu Kostantiniyye; Tolga'lı sürümde köşede fesli, ıslak adam)

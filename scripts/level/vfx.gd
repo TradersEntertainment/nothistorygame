@@ -129,12 +129,25 @@ static func sparks(parent: Node, pos: Vector3, size := 1.0) -> void:
 static func splash(parent: Node, pos: Vector3, size := 1.0) -> void:
 	if parent == null:
 		return
-	var drop := _sphere(0.09 * size, _mat(Color(1, 1, 1, 0.9)), 5)
-	_burst(parent, pos, 30, drop, _grad([Color("f4f8ff"), Color("c8dcea"), Color(0.8, 0.88, 0.95, 0.0)]),
-		1.2, Vector2(3.0, 7.5) * size, 28.0, Vector3(0, -12.0, 0), Vector2(0.8, 1.6))
-	var foam := _sphere(0.4 * size, _mat(Color(1, 1, 1, 0.85)))
-	_burst(parent, pos + Vector3(0, 0.1, 0), 12, foam, _grad([Color("ffffff"), Color("dfeaf2"), Color(0.85, 0.9, 0.95, 0.0)]),
-		1.6, Vector2(0.8, 2.2) * size, 85.0, Vector3(0, -0.5, 0), Vector2(1.0, 2.0))
+	# 0.99.139: damla ve köpük yuvarlak (yeterli dilim), saydam; kameraya 1,5 m'den yakın olan solar. Düşen oyuncunun
+	# önünde metre boyunda köşeli beyaz kürelerin ekranı kaplıyordu (17e havuza düşüş karesi)
+	var dm := _mat(Color(0.92, 0.96, 1.0, 0.7))
+	_yakin_sol(dm)
+	var drop := _sphere(0.05 * size, dm, 10)
+	_burst(parent, pos, 40, drop, _grad([Color("f4f8ff"), Color("c8dcea"), Color(0.8, 0.88, 0.95, 0.0)]),
+		1.2, Vector2(3.0, 7.5) * size, 28.0, Vector3(0, -12.0, 0), Vector2(0.7, 1.4))
+	var fm := _mat(Color(1, 1, 1, 0.55))
+	_yakin_sol(fm)
+	var foam := _sphere(0.2 * size, fm, 16)
+	_burst(parent, pos + Vector3(0, 0.1, 0), 14, foam, _grad([Color("ffffff"), Color("dfeaf2"), Color(0.85, 0.9, 0.95, 0.0)]),
+		1.6, Vector2(0.8, 2.2) * size, 85.0, Vector3(0, -0.5, 0), Vector2(1.0, 1.8))
+
+
+## Kameraya yakın parçacık solar (piksel saydamlığı: 0,4 m'de görünmez, 1,5 m'de tam).
+static func _yakin_sol(m: StandardMaterial3D) -> void:
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.4
+	m.distance_fade_max_distance = 1.5
 
 
 ## Mazgaldan atlayan, merdivenden çıkan: kenardan dökülen birkaç küçük taş ve harç tozu (gülle izi değil, hafif).

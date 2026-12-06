@@ -428,6 +428,7 @@ func _enter_palace() -> void:
 	mehmed = _person({"face": "fatih", "child": true, "coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "turban",
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")}, "SPK_SEHZADE",
 		EdirnePalace.READ_SPOT, EdirnePalace.POOL)
+	mehmed.set_meta("okuma_kitabi", "kirmizi")      # 0.99.139: İskendernâme kırmızı meşin (açık kitap modeli)
 	mehmed.set_activity("read_ground")    # çınarın altında bağdaş kurmuş, kucağında İskendernâme
 	gurani = _person({"face": {"nose": "long", "nose_s": 1.1, "eye_s": 0.85, "lid": 0.35, "brow": 1.5, "brow_tilt": 10.0,
 		"wrinkles": true, "beard": "full", "mustache": "walrus", "head": Vector3(1.0, 1.1, 1.0)}, "coat": Color("2e2a36"),
@@ -610,7 +611,15 @@ func _arrive() -> void:
 
 
 ## Kapalı kitap (kırmızı meşin cilt, sırtı altın şeritli): koltuk altında taşınır.
+## 0.99.139: şehzade defteri modeli (kırmızı meşin, altın bezek, kayışlı). Üç kutudan yapılmış eski kitabın sayfa kutusu
+## kitabın ucunda ayrı bir beyaz kare gibi görünüyordu (17e yürüyüş karesi). Model yoksa eski kitap.
 func _closed_book() -> Node3D:
+	if EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):
+		# Modelde uzun kenar X, en Z, kalınlık Y: eşyanın en'i X'e, kalınlığı Y'ye, boyu Z'ye (eski kitapla aynı eksenler)
+		var m := EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
+			{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})
+		m.name = "Iskendername"
+		return m
 	var b := Node3D.new()
 	Props.box(b, Vector3(0.2, 0.05, 0.27), Vector3.ZERO, Color("8a1c24"))
 	Props.box(b, Vector3(0.19, 0.04, 0.005), Vector3(0, 0, 0.136), Color("efe6cf"))
@@ -849,7 +858,7 @@ func _library() -> void:
 	await _walk(mehmed, [EdirnePalace.MEHMED_LIB], 0.9)
 	# Masada açar: koltuk altından ele, sayfalar açılır
 	mehmed.untuck_free()
-	var book := Items.open_book()
+	var book := Items.open_book("kirmizi")
 	mehmed.hold_item(book, true)
 	mehmed.face_toward(player.global_position)
 	mehmed.look_target = player
@@ -979,7 +988,7 @@ func _library() -> void:
 		GameState.flags["edirne_cube"] = true
 	if GameState.has_item("selfie"):
 		await hud.say("SPK_TOLGA", "D17E_T_SELFIE")
-		player.show_prop("pole", 2.2)
+		player.show_prop("selfie_up", 2.2)
 		await hud.say("SPK_SEHZADE", "D17E_M_SELFIE")
 		mehmed.emote("cheer")
 		await _beat(0.4)
