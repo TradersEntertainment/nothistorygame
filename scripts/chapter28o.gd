@@ -1082,10 +1082,8 @@ func _build_oxen() -> void:
 			else:
 				hm = null
 		if hm == null:
-			still.append(Props.box(team, Vector3(2.0, 0.12, 0.14), Vector3(0, 1.62, 0.95), Color("5a3a22")))
-			for sx: float in [-0.75, 0.75]:
-				for dx: float in [-0.27, 0.27]:
-					still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.36, 0.95), Color("6a4a2c"), Vector3.ZERO, 4))
+			# G30b (KARARLARIM 1): yedekte kutu kiriş ve çubuk dikmeler yerine canli_kit'in boru boyunduruğu
+			still.append(HayvanModel.boyunduruk_yedek(team, 1.5, 1.6, 0.95))
 		# Kütük kızağı (arkada): iki kızak ayağı, çapraz kalaslar, üç kütük
 		var sz := -3.9
 		for kx: float in [-0.45, 0.45]:
@@ -1093,7 +1091,9 @@ func _build_oxen() -> void:
 		for p: Vector3 in [Vector3(-0.22, 0.42, sz), Vector3(0.22, 0.42, sz), Vector3(0, 0.72, sz)]:
 			still.append(Props.cyl(team, 0.18, 2.3, p, Color("8a6a44"), Vector3(90, 0, 0), 8))
 		Props.bake_static(team, still)
-		Stage.chain(team, Vector3(0, by, bz), Vector3(0, 0.3, sz + 1.3), 0.35, 0.08, Color("3a3a40"))
+		# G30b: zincir kirişin altındaki halkadan (model boyunduruk: meta) kızağın ucuna, sarkık; halka 5 cm (en) × 7,8 cm
+		var zn: Vector3 = team.get_meta("zincir_nokta", Vector3(0, by, bz))
+		Stage.chain(team, zn, Vector3(0, 0.3, sz + 1.3), 0.4, 0.05, Color("3a3a40"))
 		var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 		herder.set_meta("no_talk", true)
 		add_child(herder)
@@ -1139,9 +1139,12 @@ func _herd_pair_mesh() -> ArrayMesh:
 	for sx: float in [-0.75, 0.75]:
 		var o: Dictionary = {"renk": Color(0.74, 0.62, 0.48), "H": 1.48, "poz": "dur", "bas_yaw": -sx * 8.0, "tohum": int(sx > 0.0) + 1}
 		acc.add(ck.birikim("okuz", 1, o), Transform3D(Basis.IDENTITY, Vector3(sx, 0, 0)))
-	var yk = ck.Acc.new()
-	ck._tube(yk, [[Vector3(-1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)], [Vector3(0, 1.64, 0.95), 0.075, 0.08, 0.08, Color(0.6, 0.42, 0.26)],
-		[Vector3(1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)]], 5, true, true, 0.5, [], 0.0, Vector3.BACK)
+	# G30b: modelli öküzlerin çiftinde boyunduruk da model (köşe renkli, zincirsiz; boyun noktasında), yoksa boru
+	var yk = HayvanModel.boyunduruk_acc(1.5, HayvanModel.boyun_noktasi_tur("okuz", 1.48)) if HayvanModel.var_mi("okuz") else null
+	if yk == null:
+		yk = ck.Acc.new()
+		ck._tube(yk, [[Vector3(-1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)], [Vector3(0, 1.64, 0.95), 0.075, 0.08, 0.08, Color(0.6, 0.42, 0.26)],
+			[Vector3(1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)]], 5, true, true, 0.5, [], 0.0, Vector3.BACK)
 	acc.add(yk, Transform3D.IDENTITY)
 	return acc.mesh()
 

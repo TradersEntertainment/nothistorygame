@@ -556,14 +556,9 @@ func _build_convoy() -> void:
 				yoke.set_meta("zincir_y", bn.y - 0.12)
 				convoy.append({"n": yoke, "d": 3.4 + k * 2.9 + bn.z, "x": 0.0, "kind": "yoke"})
 				continue
-		# 3. tur: boyunduruk hörgücün içinde kalıyordu; yukarıda, kalın ve açık renk (karede seçilsin)
-		Props.box(yoke, Vector3(2.1, 0.16, 0.18), Vector3(0, 1.8, 0), Color("8a6a44"))
-		# Boyunduruk dikmeleri: her öküzün boynunun iki yanından inen çubuklar, altta kayış; ortada zincir halkası
-		# (yayma P4: boyunduruk boynun üstünde havada duran bir kalastı)
-		for sx: float in [-0.75, 0.75]:
-			for dx: float in [-0.27, 0.27]:
-				Props.cyl(yoke, 0.03, 0.62, Vector3(sx + dx, 1.45, 0.0), Color("6a4a2c"), Vector3.ZERO, 4)
-			Props.box(yoke, Vector3(0.58, 0.05, 0.08), Vector3(sx, 1.12, 0.0), Color("3a2a1e"))
+		# G30b (KARARLARIM 1): yedekte (HAYVAN=0 / GMODEL=0) kutu kiriş ve çubuk dikmeler yerine canli_kit'in boru
+		# boyunduruğu (yuvarlak kiriş, boyun yayları); zincir halkası kirişin altında
+		HayvanModel.boyunduruk_yedek(yoke, 1.5, 1.75, 0.0)
 		Props.ring(yoke, 0.05, 0.08, Vector3(0, 1.52, 0.0), Color("3a3a40"), Vector3(90, 0, 0))
 		Props.bake_static(yoke, yoke.get_children())
 		convoy.append({"n": yoke, "d": 3.4 + k * 2.9 + 0.95, "x": 0.0, "kind": "yoke"})
@@ -604,6 +599,36 @@ func _build_convoy() -> void:
 	# Şahi: kızakta, arabaların üstünde (zincirle bağlı)
 	gun = Node3D.new()
 	add_child(gun)
+	# G30b: Şahi modeli (oyunun topu, camp_day gibi): tunç namlu `esya_bombard_namlu` 7,2 m (ağzı +z, ekseni kökün 0,8 m
+	# üstünde: foto hedefi aynı), iki ağır ahşap yatakta (`esya_bombard_kizak`, namlu boyunca ön ve arkada; altı kökün
+	# 0,125 m altında: arabaların kasasına oturur). Düz gölgeli silindir ve kutu kızak yalnız model yokken (GMODEL=0).
+	if _top_model():
+		convoy.append({"n": gun, "d": -7.9, "x": 0.0, "kind": "gun"})
+	else:
+		_top_eski()
+	# İki yanda ip tutan adamlar
+	_ip_adamlari()
+
+
+## G30b: Şahi namlusu ve iki yatağı model (bkz. _build_convoy). false: model yok (eski düz silindir kurulur).
+func _top_model() -> bool:
+	if not (GModel.acik() and GModel.var_mi("esya_bombard_namlu") and GModel.var_mi("esya_bombard_kizak")):
+		return false
+	var nk := GModel.kutu("esya_bombard_namlu")
+	var nl := 7.2 / nk.size.z
+	var nr := nk.size.y * nl * 0.5
+	# namlunun altı ekseninden nr aşağıda; model GModel.koy'da tabanı konuma oturur
+	GModel.koy(gun, "esya_bombard_namlu", Vector3(0, 0.8 - nr, 0.0), 0.0, {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0, "kabuk": true})
+	# yatak: tabanı kasada (−0,125), oluğu namlunun altında (yatak yüksekliği modelde 0,078 × ölçek; camp_day ölçüsü)
+	var alt := 0.8 - nr + 0.02
+	var ks := clampf((alt + 0.125) / 0.078, 0.6, 2.4)
+	for z: float in [-2.2, 2.0]:
+		GModel.koy(gun, "esya_bombard_kizak", Vector3(0, -0.125, z), 0.0, {"uyum": "olcek", "olcek": ks, "on": "+x", "kat": "ahsap", "gomme": 0.0, "kabuk": true})
+	return true
+
+
+## Eski Şahi (GMODEL=0): kutu kızak, düz silindir namlu
+func _top_eski() -> void:
 	Props.box(gun, Vector3(1.6, 0.25, 9.0), Vector3(0, 0.0, 0), C_WOOD.darkened(0.15))
 	Props.cyl(gun, 0.62, 7.2, Vector3(0, 0.8, 0), C_BRONZE, Vector3(90, 0, 0), 16)
 	Props.cyl(gun, 0.73, 0.5, Vector3(0, 0.8, 3.35), C_BRONZE.darkened(0.12), Vector3(90, 0, 0), 16)
@@ -612,7 +637,9 @@ func _build_convoy() -> void:
 		Props.cyl(gun, 0.67, 0.18, Vector3(0, 0.8, z), C_BRONZE.darkened(0.2), Vector3(90, 0, 0), 16)
 		Props.box(gun, Vector3(1.7, 0.05, 0.08), Vector3(0, 0.15, z + 0.5), Color("4a4a50"))
 	convoy.append({"n": gun, "d": -7.9, "x": 0.0, "kind": "gun"})
-	# İki yanda ip tutan adamlar
+
+
+func _ip_adamlari() -> void:
 	var mc := [Color("7a6a50"), Color("8a6a4a"), Color("6a5040"), Color("5a4a3a")]
 	for k in 6:
 		for sx: float in [-1.0, 1.0]:
@@ -627,7 +654,8 @@ func _build_convoy() -> void:
 			var hd := Node3D.new()
 			add_child(hd)
 			_man_handles.append(hd)
-	_yoke_chain = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.12, Color("6a6a72"))
+	# G30b: halka 5 cm en, 7,8 cm boy (gerçek koşum zinciri; 12 cm'lik halka baş büyüklüğünde görünüyordu)
+	_yoke_chain = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("5a5a62"))
 	drover = Person.new({"coat": Color("5a4a36"), "pants": Color("4a3a2a"), "hat": "bork", "beard": true, "hair": Color("c8c4b8"), "skin": Color("c08868")})
 	drover.set_meta("spk", "SPK_DROVER")
 	add_child(drover)
@@ -726,10 +754,13 @@ func _lay_chain() -> void:
 		if it["kind"] == "yoke":
 			var y: Node3D = it["n"]
 			var q := y.global_position + Vector3(0, float(y.get_meta("zincir_y", 1.5)), 0)
+			# G30b: model boyunduruğun kökü öküzlerin boynunu izler: zincir kirişin altındaki halkaya (kökün 3 cm altı)
+			var kk = y.get_meta("boyunduruk_kok", null)
+			if kk is Node3D and is_instance_valid(kk):
+				q = (kk as Node3D).global_position + Vector3(0, -0.03, 0)
 			var a: Vector3 = pts[-1]
-			var mid := a.lerp(q, 0.5)
-			mid.y = minf(a.y, q.y) - 0.3
-			pts.append_array([a.lerp(mid, 0.5) + Vector3(0, -0.08, 0), mid, mid.lerp(q, 0.5) + Vector3(0, -0.08, 0), q])
+			# sarkık zincir (zincir eğrisi; iki öküzün arasından yere doğru sarkar, havada yatay durmaz)
+			pts.append_array(Stage.sag_points(a, q, 0.42, 10).slice(1))
 	Stage.chain_to(_yoke_chain, pts)
 
 

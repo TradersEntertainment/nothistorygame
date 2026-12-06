@@ -11,12 +11,12 @@ uniform float gece = 0.0;
 uniform float yakin_bos = 0.0;
 // Adım uzunluğu (m): yürüyüş temposu hızdan (iki kare = bir adım)
 uniform float adim = 0.9;
-// dört post rengi (doğrusal; örnek renk dizininden) ve dokunun post parlaklığı; don_ac = 0: boyanmaz (hayvan_boya kuralı)
+// dört don çarpanı (doğrusal; örnek renk dizininden, HayvanModel.don_carpan); don_ac = 0: boyanmaz (hayvan_boya kuralı:
+// doku × çarpan, desen kalır)
 uniform vec3 don0 = vec3(1.0);
 uniform vec3 don1 = vec3(1.0);
 uniform vec3 don2 = vec3(1.0);
 uniform vec3 don3 = vec3(1.0);
-uniform float post_lum = 0.2;
 uniform float don_ac = 0.0;
 
 varying vec3 v_don;
@@ -74,8 +74,7 @@ void fragment() {
 	float mx = max(c.r, max(c.g, c.b));
 	float sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, 1e-4);
 	float w = (1.0 - smoothstep(0.5, 0.75, sat)) * don_ac;
-	float lum0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	vec3 o = mix(c, v_don * clamp(lum0 / max(post_lum, 0.005), 0.25, 1.4), w);
+	vec3 o = mix(c, c * v_don, w);
 	ALBEDO = o;
 	ROUGHNESS = 0.9;
 	EMISSION = o * gece;

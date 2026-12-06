@@ -97,7 +97,8 @@ static func build(id: String, host: Node3D, k: float = 0.5, lod: int = 0) -> Nod
 		return root
 	# G30 (KARAR 1, DÜZELTME 10): modele geçmeyen hayvan (kedi, tavuk, köpek, keçi, eşek) yakın plandaki sınıflarıyla aynı
 	# canli_kit gövdesinden (kesit halkalı; katman 0/1/2); kutu/küre ayrıntı gövdesi (üçüncü görsel dil) kalktı
-	if r[6] == "hayvan" and id in ["kedi", "tavuk", "kopek", "keci", "esek"]:
+	# G30b: öküz, koyun ve at da (model yokken: HAYVAN=0 ya da GIT dışı) canli_kit gövdesi; kutu öküz/koyun kalktı
+	if r[6] == "hayvan" and id in ["kedi", "tavuk", "kopek", "keci", "esek", "okuz", "koyun", "at"]:
 		var CKt = preload("res://scripts/world/ist/canli_kit.gd")
 		var mi := MeshInstance3D.new()
 		mi.name = "Canli_" + id

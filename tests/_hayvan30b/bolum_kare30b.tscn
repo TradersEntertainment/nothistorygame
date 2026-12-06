@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/_hayvan30b/bolum_kare30b.gd" id="1"]
+
+[node name="HayvanBolumKare30b" type="Node"]
+script = ExtResource("1")

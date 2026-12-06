@@ -434,11 +434,12 @@ func cart(p: Vector3) -> void:
 	var ok_a := rad_to_deg(atan2(-ok_d.y, ok_d.z))
 	box(Vector3(1.24, 0.08, 0.08), p + Vector3(0, 0.66, 1.02), wk)              # ön travers (okun bağlandığı)
 	box(Vector3(0.09, 0.09, ok_d.length()), (ok_bas + ok_uc) * 0.5, wk, Vector3(ok_a, 0, 0))
-	box(Vector3(1.3, 0.09, 0.11), ok_uc + Vector3(0, 0.0, 0.08), wk.darkened(0.1))
+	# G30b (KUTU YASAĞI): yerdeki boyunduruk yuvarlak kiriş (yere yatık), boyun yayları yuvarlak çubuk parçaları
+	cyl(0.05, 1.3, ok_uc + Vector3(0, 0.0, 0.08), wk.darkened(0.1), Vector3(0, 0, 90), 7)
 	for s in [-0.36, 0.36]:
 		for k in 4:
 			var a := PI * (k + 0.5) / 4.0
-			box(Vector3(0.14, 0.035, 0.035), ok_uc + Vector3(s + cos(a) * 0.17, 0.045 + sin(a) * 0.17, 0.08), wk.darkened(0.2), Vector3(0, 0, rad_to_deg(a) + 90.0))
+			cyl(0.018, 0.14, ok_uc + Vector3(s + cos(a) * 0.17, 0.045 + sin(a) * 0.17, 0.08), wk.darkened(0.2), Vector3(0, 0, rad_to_deg(a)), 5)
 	var load := rng.randi() % 3
 	for k in 3:
 		match load:

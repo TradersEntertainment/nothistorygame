@@ -21,7 +21,8 @@ static var _acc := {}
 static func tuz() -> String:
 	if _tuz == "":
 		var s := ""
-		for f in ["res://scripts/npc/hayvan_pisir.gd", "res://scripts/npc/hayvan_model.gd", "res://assets/shaders/hayvan_boya.gdshader"]:
+		for f in ["res://scripts/npc/hayvan_pisir.gd", "res://scripts/npc/hayvan_model.gd", "res://assets/shaders/hayvan_boya.gdshader",
+				"res://assets/shaders/ist_hayvan.gdshader", "res://scripts/world/ist/canli_kit.gd"]:
 			s += FileAccess.get_md5(f)
 		var k := GModel.katalog()
 		var adlar := HayvanModel.MODEL.values()

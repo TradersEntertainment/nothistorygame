@@ -58,10 +58,9 @@ func _sh_hayvan(t: String) -> ShaderMaterial:
 	m.set_shader_parameter("adim", float(o["kayma"]) * float(o["uzunluk"]) * 0.5 * H / maxf(float(o["cidago"]), 0.01))
 	var post: Array = preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["post"]
 	for i in 4:
-		var c: Color = (post[i % post.size()] as Color).srgb_to_linear().lerp(post[i % post.size()], 0.5)   # hayvan_model ile aynı ton
+		# G30b don kuralı (HayvanModel.don_carpan, yakın modelle aynı): doku × çarpan, desen kalır
+		var c: Color = HayvanModel.don_carpan(ad, post[i % post.size()] as Color, true)
 		m.set_shader_parameter("don%d" % i, Vector3(c.r, c.g, c.b))
-	var pl := HayvanModel.post_rengi(ad).srgb_to_linear()
-	m.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
 	m.set_shader_parameter("don_ac", 1.0)
 	if _yakin_olacak:
 		m.set_shader_parameter("yakin_bos", float(YAKIN_BOS.get(1, 0.0)))
