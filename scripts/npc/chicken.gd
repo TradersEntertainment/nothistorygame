@@ -77,8 +77,19 @@ func peck() -> void:
 		_peck_tw.tween_property(_body, "rotation:x", 0.0, 0.16)
 
 
+## 0.99.138 CI (10b, 43o VISAUDIT icice): tavuğun gezdiği alan kümesin çitinden ÇIT_PAY içeride. Hedef çitin tam
+## üstüne düşebiliyordu; nokta sorgusu (gövde ortası) çitin 12 cm'lik katısını kaçırıyor, baş ya da kuyruk çite giriyordu.
+const CIT_PAY := 0.35
+const GOVDE_R := 0.2
+
+
+func _alan() -> Rect2:
+	return yard.grow(-CIT_PAY)
+
+
 func _wild_pick() -> void:
-	_wild_target = Vector3(randf_range(yard.position.x, yard.end.x), global_position.y, randf_range(yard.position.y, yard.end.y))
+	var a := _alan()
+	_wild_target = Vector3(randf_range(a.position.x, a.end.x), global_position.y, randf_range(a.position.y, a.end.y))
 
 
 ## Kümes davranışı: gezinir, oyuncu 3 m'ye girince kanat çırparak kaçar; 0.9 m'de yakalanır (Tolga ise sayılır).
@@ -99,8 +110,9 @@ func _wild(delta: float) -> void:
 			speed = 3.1
 			flapping = true
 			_wild_target = global_position + away.normalized() * 1.5
-			_wild_target.x = clampf(_wild_target.x, yard.position.x, yard.end.x)
-			_wild_target.z = clampf(_wild_target.z, yard.position.y, yard.end.y)
+			var a := _alan()
+			_wild_target.x = clampf(_wild_target.x, a.position.x, a.end.x)
+			_wild_target.z = clampf(_wild_target.z, a.position.y, a.end.y)
 	var to := _wild_target - global_position
 	to.y = 0.0
 	if to.length() < 0.2:
@@ -130,14 +142,18 @@ func _wild(delta: float) -> void:
 	_body.position.y = absf(sin(_t * (18.0 if speed > 1.0 else 9.0))) * (0.12 if speed > 1.0 else 0.03)
 
 
-## Nokta (gövde hizası, 0,25 m) bir katının içinde mi (çarpışma katmanı 1; kişiler ve kendisi sayılmaz)
+## Tavuğun gövdesi (0,30 m yükseklikte GOVDE_R yarıçaplı küre: baştan kuyruğa ~40 cm) bir katıya değiyor mu
+## (çarpışma katmanı 1; kişiler ve kendisi sayılmaz). Küre zeminden 10 cm yukarıda kalır.
 func _dolu(p: Vector3) -> bool:
 	if not is_inside_tree():
 		return false
-	var q := PhysicsPointQueryParameters3D.new()
-	q.position = p + Vector3(0, 0.25, 0)
+	var q := PhysicsShapeQueryParameters3D.new()
+	var kure := SphereShape3D.new()
+	kure.radius = GOVDE_R
+	q.shape = kure
+	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.30, 0))
 	q.collision_mask = 1
-	for h in get_world_3d().direct_space_state.intersect_point(q, 4):
+	for h in get_world_3d().direct_space_state.intersect_shape(q, 4):
 		var col: Object = h["collider"]
 		if col is StaticBody3D and not is_ancestor_of(col):
 			return true
@@ -147,8 +163,14 @@ func _dolu(p: Vector3) -> bool:
 func _caught(pl: Player) -> void:
 	_catch_cd = 4.0
 	Audio.sfx("cartoon_boing", -8.0)
-	# Kanat çırpıp kümesin öbür ucuna kaçar
-	var far := Vector3(yard.position.x + yard.size.x * randf(), global_position.y, yard.position.y + yard.size.y * randf())
+	# Kanat çırpıp kümesin öbür ucuna kaçar (çitten ve kulübeden uzakta boş bir yere; bulamazsa yerinde kalır)
+	var a := _alan()
+	var far := global_position
+	for k in 12:
+		var aday := Vector3(a.position.x + a.size.x * randf(), global_position.y, a.position.y + a.size.y * randf())
+		if not _dolu(aday):
+			far = aday
+			break
 	var tw := create_tween()
 	tw.tween_property(self, "global_position", global_position + Vector3(0, 0.8, 0), 0.2)
 	tw.tween_property(self, "global_position", far, 0.5)
