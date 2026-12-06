@@ -130,7 +130,8 @@ func _man_rope(i: int) -> void:
 	var side := signf(m.global_position.x - w.global_position.x)
 	if side == 0.0:
 		side = 1.0
-	var ring := w.to_global(Vector3(side * 1.12, 1.12, 0.35))
+	var hk: Vector3 = w.get_meta("halka", Vector3(1.12, 1.12, 0.35))
+	var ring := w.to_global(Vector3(side * hk.x, hk.y, hk.z))
 	var fwd := Vector3(sin(m.global_rotation.y), 0, cos(m.global_rotation.y))
 	var inb := Vector3(-side, 0, 0)
 	var h := m.global_position + Vector3(0, 0.98, 0) + inb * 0.3 + fwd * 0.22
@@ -412,7 +413,14 @@ func set_plank(i: int, node: Node3D = null, solid := true) -> void:
 	bs.size = Vector3(2.9, 0.1, PLANK_LEN - 0.08)
 	cs.shape = bs
 	body.add_child(cs)
-	p.add_child(body)
+	# G30: gövde kalasın görünen ağının çocuğu (Unclip.standable: görünen yüzey). Kardeşken basılamaz sayılıyordu: öküzler
+	# (AyakHayvan) kalasın 10 cm içine, alttaki kirişe/iskele tahtasına iniyordu
+	var gorunen: Node = null
+	for c in p.get_children():
+		if c is GeometryInstance3D:
+			gorunen = c
+			break
+	(gorunen if gorunen else p).add_child(body)
 	p.set_meta("body", body)
 
 
@@ -539,6 +547,15 @@ func _build_convoy() -> void:
 			convoy.append({"n": o, "d": 3.4 + k * 2.9, "x": sx, "kind": "ox"})
 		var yoke := Node3D.new()
 		add_child(yoke)
+		# G30: gerçek öküz modeli varken boyunduruk da model (edirne_okuz_boyunduruk): kiriş öküzlerin boyun üstünde,
+		# U kayışlar boyunları sarar (kutu kiriş modelli öküzün başının üstünde havada kalıyordu)
+		var hm = oxen[-1].get("_hm")
+		if hm != null:
+			var bn: Vector3 = (hm as HayvanModel).boyunduruk_noktasi()
+			if HayvanModel.boyunduruk(yoke, 1.5, Vector3(0, bn.y, 0)) != null:
+				yoke.set_meta("zincir_y", bn.y - 0.12)
+				convoy.append({"n": yoke, "d": 3.4 + k * 2.9 + bn.z, "x": 0.0, "kind": "yoke"})
+				continue
 		# 3. tur: boyunduruk hörgücün içinde kalıyordu; yukarıda, kalın ve açık renk (karede seçilsin)
 		Props.box(yoke, Vector3(2.1, 0.16, 0.18), Vector3(0, 1.8, 0), Color("8a6a44"))
 		# Boyunduruk dikmeleri: her öküzün boynunun iki yanından inen çubuklar, altta kayış; ortada zincir halkası
@@ -551,9 +568,16 @@ func _build_convoy() -> void:
 		Props.bake_static(yoke, yoke.get_children())
 		convoy.append({"n": yoke, "d": 3.4 + k * 2.9 + 0.95, "x": 0.0, "kind": "yoke"})
 	# Arabalar: bağlı altı araba
+	# G30 (KARAR 4): modelli öküzlerle araba da model: kagni2 (15. yy kağnısı, gerçek boy 1,3 m: tekerlek 1,2 m, kasa
+	# 2,5 × 1,2 m, ok). okuz_arabasi katalogda 1:1:1 oranlı iri bir çizgi araba (2,9 m'lik arabada 2,7 m boy): seçilmedi.
+	var kagni := HayvanModel.var_mi("okuz") and GModel.var_mi("kagni2")
 	for k in 6:
 		var w := Node3D.new()
 		add_child(w)
+		if kagni and _kagni_kur(w, k == 0):
+			wagons.append(w)
+			convoy.append({"n": w, "d": -1.6 - k * 3.15, "x": 0.0, "kind": "wagon"})
+			continue
 		Props.box(w, Vector3(2.2, 0.22, 2.9), Vector3(0, 0.95, 0), C_WOOD)
 		for sx: float in [-1.0, 1.0]:
 			Props.box(w, Vector3(0.1, 0.35, 2.9), Vector3(sx * 1.05, 1.2, 0), C_WOOD.darkened(0.1))
@@ -610,16 +634,98 @@ func _build_convoy() -> void:
 	convoy.append({"n": drover, "d": 20.6, "x": -1.9, "kind": "man"})
 
 
+## G30: kağnı modeli (kagni2) arabanın düğümüne: tekerlek dingili kökün z'sinde, ok önde (+z). Birinci arabanın
+## tekerlekleri ağdan ayrılıp dingil çevresinde döner (spin_wheels). Bölümün kullandığı noktalar metada:
+## on_teker (ön/sol tekerlek), arka_dingil, halka_y/halka_x (ip halkası), ok_ucu (çeki zinciri), kasa_ust (Şahi kızağı).
+const KAGNI_OLCEK := 1.3 / 0.291          # katalog gerçek boy 1,3 m / model kutusunun boyu
+const KAGNI_TEKER_Z := -0.206             # model biriminde tekerlek (dingil) z'si, y'si; tekerlek |x| > 0,2
+const KAGNI_TEKER_Y := -0.035
+const KAGNI_TEKER_X := 0.2
+
+func _kagni_kur(w: Node3D, donen: bool) -> bool:
+	var s := KAGNI_OLCEK
+	var ab := GModel.kutu("kagni2")
+	var m := GModel.kur(w, "kagni2", {"uyum": "olcek", "olcek": s, "on": "-z", "gomme": 0.0,
+		"ofs": Vector3(0, 0, -KAGNI_TEKER_Z * s), "kabuk": true, "kat": "ahsap"}, 0)
+	if m == null:
+		return false
+	var dingil := Vector3(0, (KAGNI_TEKER_Y - ab.position.y) * s, 0)
+	w.set_meta("on_teker", Vector3(-ab.end.x * s * 0.85, 0.0, 0.0))
+	w.set_meta("arka_dingil", dingil)
+	w.set_meta("halka", Vector3(0.62, (0.134 - ab.position.y) * s - 0.05, 0.35))
+	w.set_meta("ok_ucu", Vector3(0, (-0.112 - ab.position.y) * s + 0.1, (ab.end.z - KAGNI_TEKER_Z) * s))
+	w.set_meta("kasa_ust", (0.134 - ab.position.y) * s)
+	w.set_meta("teker_r", (KAGNI_TEKER_Y - ab.position.y) * s)
+	if donen:
+		# tekerlek üçgenleri (bütün köşeleri |x| > 0,2 model birimi) ayrı ağa; dingil çevresinde döner
+		for c in m.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			var parca := _teker_ayir(mi, KAGNI_TEKER_X / ab.size.x * (mi.get_aabb().size.x))
+			if parca.is_empty():
+				continue
+			mi.mesh = parca[0]
+			for yan in 2:
+				var piv := Node3D.new()
+				w.add_child(piv)
+				piv.position = dingil
+				var tm := MeshInstance3D.new()
+				tm.mesh = parca[1 + yan]
+				tm.material_override = mi.get_active_material(0)
+				piv.add_child(tm)
+				# teker ağının köşeleri mi'nin yerelinde: pivotun tersi × mi'nin w'ye göre dönüşümü
+				tm.transform = Transform3D(Basis.IDENTITY, -dingil) * HayvanModel.zincir_xf(mi, w)
+				wheels.append(piv)
+	return true
+
+
+## Ağdan tekerlek üçgenlerini ayırır (yerel x eşiği): [gövde ağı, sol teker, sağ teker] ya da [] (tek yüzeyli değilse)
+static func _teker_ayir(mi: MeshInstance3D, esik: float) -> Array:
+	if mi.mesh == null or mi.mesh.get_surface_count() != 1:
+		return []
+	var arr := mi.mesh.surface_get_arrays(0)
+	if arr.size() <= Mesh.ARRAY_INDEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return []
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if ix.is_empty():
+		return []
+	var cx := mi.mesh.get_aabb().get_center().x
+	var govde := PackedInt32Array()
+	var sol := PackedInt32Array()
+	var sag := PackedInt32Array()
+	for t in range(0, ix.size() - 2, 3):
+		var a := v[ix[t]].x - cx
+		var b := v[ix[t + 1]].x - cx
+		var c := v[ix[t + 2]].x - cx
+		if a > esik and b > esik and c > esik:
+			sag.append_array([ix[t], ix[t + 1], ix[t + 2]])
+		elif a < -esik and b < -esik and c < -esik:
+			sol.append_array([ix[t], ix[t + 1], ix[t + 2]])
+		else:
+			govde.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	if sol.is_empty() or sag.is_empty():
+		return []
+	var out: Array = []
+	for d: PackedInt32Array in [govde, sol, sag]:
+		var a2 := arr.duplicate()
+		a2[Mesh.ARRAY_INDEX] = d
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+		am.surface_set_material(0, mi.mesh.surface_get_material(0))
+		out.append(am)
+	return out
+
+
 ## Çeki zinciri: öndeki arabanın ok ucundaki halkadan birinci boyunduruğa, oradan her boyunduruğa (iki öküzün
 ## arasından, sarkarak). Tek çoklu ağ.
 func _lay_chain() -> void:
 	if _yoke_chain == null or wagons.is_empty():
 		return
-	var pts: Array = [wagons[0].to_global(Vector3(0, 0.62, 2.07))]
+	var pts: Array = [wagons[0].to_global(wagons[0].get_meta("ok_ucu", Vector3(0, 0.62, 2.07)))]
 	for it: Dictionary in convoy:
 		if it["kind"] == "yoke":
 			var y: Node3D = it["n"]
-			var q := y.global_position + Vector3(0, 1.5, 0)
+			var q := y.global_position + Vector3(0, float(y.get_meta("zincir_y", 1.5)), 0)
 			var a: Vector3 = pts[-1]
 			var mid := a.lerp(q, 0.5)
 			mid.y = minf(a.y, q.y) - 0.3
@@ -676,7 +782,8 @@ func update_convoy(s: float, tilt := 0.0) -> void:
 				var pitch := atan2(ya - yb, half * 2.0)
 				var base := (ya + yb) * 0.5
 				if kind == "gun":
-					base += 1.2
+					# kızağın altı arabaların kasasının üstünde (G30 kağnı: kasa_ust metası; kutu arabada 1,075)
+					base += float(wagons[0].get_meta("kasa_ust", 1.075)) + 0.125 if not wagons.is_empty() else 1.2
 				elif n == wagons[0]:
 					base -= sink
 				n.position = Vector3(x, base, z)
@@ -695,8 +802,9 @@ func update_convoy(s: float, tilt := 0.0) -> void:
 
 
 func spin_wheels(delta_m: float) -> void:
+	var r := float(wagons[0].get_meta("teker_r", 0.55)) if not wagons.is_empty() else 0.55
 	for w in wheels:
-		w.rotation.x += delta_m / 0.55
+		w.rotation.x += delta_m / r
 
 # ---------------------------------------------------------------- yakın plan ip (yayma P4, 3. tur)
 static var _tube_mat: StandardMaterial3D

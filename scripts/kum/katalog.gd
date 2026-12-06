@@ -224,7 +224,9 @@ static func gorsel_aabb(kok: Node3D, olcekli := true) -> AABB:
 			continue
 		if vi is MeshInstance3D and (vi as MeshInstance3D).mesh == null:
 			continue
-		var b := _goreli(vi, kok, olcekli) * vi.get_aabb()
+		# G30: derili ağda (HayvanModel) bağ kutusu iskelet kaymasını bilmez; dinlenme pozunun gerçek kutusu custom_aabb'de
+		var gab := (vi as GeometryInstance3D).custom_aabb if (vi as GeometryInstance3D).custom_aabb.has_volume() else vi.get_aabb()
+		var b := _goreli(vi, kok, olcekli) * gab
 		ab = b if ilk else ab.merge(b)
 		ilk = false
 	return ab

@@ -1069,10 +1069,23 @@ func _build_oxen() -> void:
 			o.position = Vector3(sx, 0, 0)
 			_bake_ox(o)
 			oxen.append(o)
-		var still: Array = [Props.box(team, Vector3(2.0, 0.12, 0.14), Vector3(0, 1.62, 0.95), Color("5a3a22"))]
-		for sx: float in [-0.75, 0.75]:
-			for dx: float in [-0.27, 0.27]:
-				still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.36, 0.95), Color("6a4a2c"), Vector3.ZERO, 4))
+		var still: Array = []
+		# G30: modelli öküzde boyunduruk modeli boyun üstünde (kutu kiriş başın üstünde havada kalıyordu)
+		var hm = oxen[0].get("_hm")
+		var by := 1.5
+		var bz := 0.95
+		if hm != null:
+			var bn: Vector3 = (hm as HayvanModel).boyunduruk_noktasi()
+			if HayvanModel.boyunduruk(team, 1.5, bn) != null:
+				by = bn.y - 0.12
+				bz = bn.z
+			else:
+				hm = null
+		if hm == null:
+			still.append(Props.box(team, Vector3(2.0, 0.12, 0.14), Vector3(0, 1.62, 0.95), Color("5a3a22")))
+			for sx: float in [-0.75, 0.75]:
+				for dx: float in [-0.27, 0.27]:
+					still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.36, 0.95), Color("6a4a2c"), Vector3.ZERO, 4))
 		# Kütük kızağı (arkada): iki kızak ayağı, çapraz kalaslar, üç kütük
 		var sz := -3.9
 		for kx: float in [-0.45, 0.45]:
@@ -1080,7 +1093,7 @@ func _build_oxen() -> void:
 		for p: Vector3 in [Vector3(-0.22, 0.42, sz), Vector3(0.22, 0.42, sz), Vector3(0, 0.72, sz)]:
 			still.append(Props.cyl(team, 0.18, 2.3, p, Color("8a6a44"), Vector3(90, 0, 0), 8))
 		Props.bake_static(team, still)
-		Stage.chain(team, Vector3(0, 1.5, 0.95), Vector3(0, 0.3, sz + 1.3), 0.35, 0.08, Color("3a3a40"))
+		Stage.chain(team, Vector3(0, by, bz), Vector3(0, 0.3, sz + 1.3), 0.35, 0.08, Color("3a3a40"))
 		var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 		herder.set_meta("no_talk", true)
 		add_child(herder)
@@ -1146,6 +1159,9 @@ func _herd_show(on: bool) -> void:
 
 ## Canlı öküzün parçaları (gövde, baş, bacaklar, kuyruk) kendi içinde tek ağ: canlandırma sürer, çizim azalır
 func _bake_ox(o: Ox) -> void:
+	# G30: gerçek model (derili ağ) pişirilmez: tek ağdır, iskeletle canlanır (bake_static derili ağı bağ pozuna dondururdu)
+	if o.get("_hm") != null:
+		return
 	var body: Node3D = o.get("_body")
 	var parts: Array = [o.get("_head"), o.get("_tail")]
 	parts.append_array(o.get("_legs"))
