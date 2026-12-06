@@ -1,8 +1,8 @@
-extends SceneTree
+extends Node
 ## G30b: öküz/koyun/deve iskeletinin bacak zincirleri (hizalı kök uzayında dinlenme pozu, model birimi) ve ölçüm özeti.
-## godot --headless --path . -s res://tests/_hayvan30b/iskelet_probe.gd -- okuz,koyun,deve
+## godot --headless --path . res://tests/_hayvan30b/iskelet_probe.tscn -- okuz,koyun,deve
 
-func _init() -> void:
+func _ready() -> void:
 	var turler := "okuz,koyun,deve"
 	for a in OS.get_cmdline_user_args():
 		turler = a
@@ -32,4 +32,4 @@ func _init() -> void:
 			ps += " %.2f" % pr[i]
 		print("BOYUNPROF z0=%.3f dz=%.4f hm_i=%s boyun_i=%s:%s" % [float(O.get("boyun_z0", 0)), float(O.get("boyun_dz", 0)), O.get("hm_i"), O.get("boyun_i"), ps])
 		hm.free()
-	quit()
+	get_tree().quit()

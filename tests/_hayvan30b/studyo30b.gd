@@ -47,48 +47,49 @@ func _ready() -> void:
 # ---------------------------------------------------------------- boya
 
 func _boya() -> void:
-	var kok := Node3D.new()
-	add_child(kok)
-	var at := Horse.new(Color("6a4a3a"), Color("2a4a6a"))
-	kok.add_child(at)
-	at.position = Vector3(-3.6, 0, 0)
-	var ox := Ox.new(Color("8a5a36"))
-	kok.add_child(ox)
-	ox.position = Vector3(0, 0, 0)
-	var ox2 := Ox.new(Color("c8a878"))
-	kok.add_child(ox2)
-	ox2.position = Vector3(3.2, 0, 0)
-	var hl: Array = []
-	for t: Array in [["deve", 1.78, Color("c8a060"), Vector3(-3.0, 0, -5.0)], ["koyun", 0.7, null, Vector3(1.2, 0, -4.2)], ["okuz", 1.48, Color("4a3a2a"), Vector3(4.6, 0, -5.0)]]:
-		if not HayvanModel.var_mi(t[0]):
+	# Her tür (don) bir sipahi atıyla aynı karede, ikisi de yandan (6,5 m): doku sapması aynı ışıkta at gövdesiyle oranlanır
+	var liste: Array = [["okuz_8a5a36", "okuz", 1.48, Color("8a5a36")], ["okuz_6a4a2a", "okuz", 1.48, Color("6a4a2a")],
+		["okuz_c8a878", "okuz", 1.48, Color("c8a878")], ["okuz_4a3a2a", "okuz", 1.48, Color("4a3a2a")],
+		["deve_c8a060", "deve", 1.78, Color("c8a060")], ["koyun_e8e0d0", "koyun", 0.7, Color("e8e0d0")], ["koyun_esas", "koyun", 0.7, null]]
+	for e: Array in liste:
+		if not HayvanModel.var_mi(e[1]):
+			print("DOKU tur=%s model=YOK" % e[0])
 			continue
-		var hm := HayvanModel.yeni(t[0], t[1], {"renk": t[2]} if t[2] is Color else {})
+		var kok := Node3D.new()
+		add_child(kok)
+		var at := Horse.new(Color("6a4a3a"), Color("2a4a6a"))
+		kok.add_child(at)
+		at.position = Vector3(-1.6, 0, 0)
+		at.rotation.y = PI * 0.5
+		var hm := HayvanModel.yeni(e[1], e[2], {"renk": e[3]} if e[3] is Color else {})
 		kok.add_child(hm)
-		hm.position = t[3]
-		hl.append(hm)
-	for i in 60:
-		await get_tree().process_frame
-	# yan: hepsi yandan (+x'ten bakan değil: −z yönünden ışığın yanından)
-	for ac: Array in [["yan", Vector3(0.5, 1.5, 11.0), Vector3(0.5, 0.9, -2.0)], ["34", Vector3(8.0, 2.2, 8.0), Vector3(0.0, 0.8, -2.0)]]:
-		await _cek("%sboya_%s" % [_onek, ac[0]], ac[1], ac[2])
+		hm.position = Vector3(1.6 if e[1] != "koyun" else 1.3, 0, 0.3)
+		hm.rotation.y = PI * 0.5
+		for i in 40:
+			await get_tree().process_frame
+		await _cek("%sboya_%s" % [_onek, e[0]], Vector3(0.0, 1.4, 6.5), Vector3(0.0, 0.85, 0.0))
+		get_tree().paused = true          # canlandırma durur: maske yalnız görünürlük farkı
+		await _cek("%sboya_%s" % [_onek, e[0]], Vector3(0.0, 1.4, 6.5), Vector3(0.0, 0.85, 0.0))
 		var im := get_viewport().get_texture().get_image()
-		var at_s := -1.0
-		var liste: Array = [["at", at.get("_hm")], ["okuz_8a5a36", ox.get("_hm")], ["okuz_c8a878", ox2.get("_hm")]]
-		for hm: HayvanModel in hl:
-			liste.append([hm.tur + ("_4a3a2a" if hm.tur == "okuz" else ""), hm])
-		for e: Array in liste:
-			if e[1] == null:
-				print("DOKU kare=%s tur=%s model=YOK" % [ac[0], e[0]])
-				continue
-			var r := OLCU.govde_rect(_kam, e[1])
-			var d: Array = OLCU.doku(im, r)
-			if e[0] == "at":
-				at_s = d[0]
-			print("DOKU kare=%s tur=%s sapma=%.4f doygunluk=%.3f parlaklik=%.3f rect=%s" % [ac[0], e[0], d[0], d[1], d[2], r])
-			if e[0] != "at" and at_s > 0.0:
-				print("DOKUORAN kare=%s tur=%s at=%.4f oran=%.2f" % [ac[0], e[0], at_s, float(d[0]) / at_s])
-	kok.queue_free()
-	await get_tree().process_frame
+		# maske: önce at, sonra tür gizlenerek boş kare (gölge de fark eder: gövde bölgesi silüetin üst yarısında)
+		hm.visible = false
+		await _cek("", Vector3(0.0, 1.4, 6.5), Vector3(0.0, 0.85, 0.0))
+		var bos_hm := get_viewport().get_texture().get_image()
+		hm.visible = true
+		at.visible = false
+		await _cek("", Vector3(0.0, 1.4, 6.5), Vector3(0.0, 0.85, 0.0))
+		var bos_at := get_viewport().get_texture().get_image()
+		at.visible = true
+		get_tree().paused = false
+		# yan bakış, baş +x'te: gövdenin arka yarısının yanı (eyer/semer/hörgüç dışı)
+		var d: Array = OLCU.doku_maske(im, bos_hm, 0.18, 0.42, 0.3, 0.55)
+		var da: Array = OLCU.doku_maske(im, bos_at, 0.1, 0.3, 0.38, 0.6)
+		print("DOKU tur=%s sapma=%.4f doygunluk=%.3f parlaklik=%.3f n=%d kutu=%s | at sapma=%.4f doygunluk=%.3f n=%d" % [e[0], d[0], d[1], d[2], d[3], d[4], da[0], da[1], da[3]])
+		# göreli: sapma / parlaklık (koyu donun mutlak sapması doğal olarak küçük)
+		var gor := (float(d[0]) / maxf(float(d[2]), 0.01)) / maxf(float(da[0]) / maxf(float(da[2]), 0.01), 1e-4)
+		print("DOKUORAN tur=%s oran=%.2f goreli=%.2f at_parlaklik=%.3f" % [e[0], float(d[0]) / maxf(float(da[0]), 1e-4), gor, da[2]])
+		kok.queue_free()
+		await get_tree().process_frame
 
 
 # ---------------------------------------------------------------- takım
@@ -156,7 +157,21 @@ func _takim_olc(durum: String, by: Node3D, oxen: Array, ch: MultiMeshInstance3D)
 			hms.append(hm)
 	if by != null and not hms.is_empty():
 		var g: Dictionary = OLCU.boyunduruk_girme(by, hms)
-		print("BOYUNDURUK durum=%s kiris_cm=%.1f kayis_cm=%.1f n=%d" % [durum, g["kiris_cm"], g["kayis_cm"], g["n"]])
+		var ko: Array = OLCU.kiris_oturma(by, hms)
+		var gs := ""
+		for e: Array in ko:
+			gs += " %.1f" % float(e[0])
+		print("BOYUNDURUK durum=%s girme_cm=%s kayis_cm=%.1f (hücre: kiris_cm=%.1f n=%d)" % [durum, gs, g["kayis_cm"], g["kiris_cm"], g["n"]])
+		if OS.has_environment("HAYVANDEBUG"):
+			for hm: HayvanModel in hms:
+				var dk: Array = OLCU.deri_kemik(hm)
+				var bn := hm.global_transform * hm.boyunduruk_noktasi()
+				var ust := -INF
+				for q: Array in dk:
+					var pp: Vector3 = q[0]
+					if absf(pp.x - bn.x) < 0.15 and absf(pp.z - bn.z) < 0.08:
+						ust = maxf(ust, pp.y)
+				print("BYDEBUG kok=%s bn=%s deri_ust=%.3f hm_y=%.3f" % [by.global_position, bn, ust, hm.position.y])
 	var taban := OLCU.bas_acisi_taban("okuz") if HayvanModel.var_mi("okuz") else 0.0
 	for hm: HayvanModel in hms:
 		print("BASACI tur=okuz durum=%s derece=%.1f" % [durum, OLCU.bas_acisi(hm) - taban])
@@ -210,6 +225,8 @@ func _cek(ad: String, goz: Vector3, hedef: Vector3) -> void:
 		await RenderingServer.frame_post_draw
 	if DisplayServer.get_name() == "headless":
 		print("HAYVANKARE %s (başsız)" % ad)
+		return
+	if ad == "":
 		return
 	var im := get_viewport().get_texture().get_image()
 	im.save_png("%s/%s.png" % [_dir, ad])

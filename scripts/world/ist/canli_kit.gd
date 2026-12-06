@@ -814,8 +814,12 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 	var c := PackedColorArray()
 	c.resize(src.c.size())
 	var boya := opt.has("renk") and not (tur in HayvanModel.BOYASIZ)
-	# G30b don kuralı (HayvanModel.don_carpan, hayvan_boya ile aynı): köşe rengi (doku örneği, sRGB) × çarpan; desen kalır
-	var dc := HayvanModel.don_carpan(String(HayvanModel.MODEL[tur]), opt.get("renk", Color.WHITE)) if boya else Color.WHITE
+	# G30b don kuralı (HayvanModel.don_carpan, hayvan_boya ile aynı): köşe rengi (doku örneği, sRGB) × çarpan; desen kalır.
+	# Atlar G30 kuralında (post istenen renge, parlaklık oranıyla).
+	var yeni := tur in HayvanModel.DON_CARPMA
+	var dc := HayvanModel.don_carpan(tur, opt.get("renk", Color.WHITE)) if boya and yeni else Color.WHITE
+	var hedef: Color = opt.get("renk", Color.WHITE)
+	var plum := maxf(HayvanModel.post_rengi(String(HayvanModel.MODEL[tur])).get_luminance(), 0.02)
 	for i in src.c.size():
 		var k := src.c[i]
 		if not boya:
@@ -823,7 +827,11 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 			continue
 		# doygun piksel (eyer, örtü) boyanmaz
 		var w := 1.0 - smoothstep(0.5, 0.75, k.s)
-		c[i] = Color(lerpf(k.r, minf(k.r * dc.r, 1.0), w), lerpf(k.g, minf(k.g * dc.g, 1.0), w), lerpf(k.b, minf(k.b * dc.b, 1.0), w))
+		if yeni:
+			c[i] = Color(lerpf(k.r, minf(k.r * dc.r, 1.0), w), lerpf(k.g, minf(k.g * dc.g, 1.0), w), lerpf(k.b, minf(k.b * dc.b, 1.0), w))
+		else:
+			var o := clampf(k.get_luminance() / plum, 0.0, 2.0)
+			c[i] = Color(lerpf(k.r, minf(hedef.r * o, 1.0), w), lerpf(k.g, minf(hedef.g * o, 1.0), w), lerpf(k.b, minf(hedef.b * o, 1.0), w))
 	acc.c = c
 	return acc
 

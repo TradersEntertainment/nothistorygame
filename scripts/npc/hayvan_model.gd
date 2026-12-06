@@ -269,17 +269,9 @@ static func boyun_noktasi_tur(p_tur: String, p_H: float) -> Vector3:
 
 
 static func boyun_noktasi_olc(o: Dictionary, s: float) -> Vector3:
+	# boyun: (z, kirişin kalınlığı boyunca (±%3 L) sırt çizgisinin en yükseği) — kiriş boyna girmez; 1 cm pay
 	var b: Vector2 = o.get("boyun", Vector2(float(o["on_z"]) + 0.12, float(o["cidago"]) * 0.95))
-	var y := b.y
-	var pr: PackedFloat32Array = o.get("boyun_prof", PackedFloat32Array())
-	var dz := float(o.get("boyun_dz", 0.0))
-	if pr.size() == 40 and dz > 0.0:
-		var t := (BY_KALIN * 0.5 + 0.02) / s           # kirişin yarı kalınlığı ve pay (model birimi)
-		for i in 40:
-			var z := float(o["boyun_z0"]) + dz * (i + 0.5)
-			if absf(z - b.x) <= t and pr[i] > -INF:
-				y = maxf(y, pr[i] - float(o.get("taban", 0.0)))
-	return Vector3(0, y * s + 0.01, b.x * s)
+	return Vector3(0, b.y * s + 0.01, b.x * s)
 
 
 ## Ön ve arka ayak çiftinin host yerelindeki z'si (AyakHayvan)
@@ -321,14 +313,21 @@ const BOYUNDURUK_BAS := 0.26
 # ================================================================ koşum (boyunduruk)
 
 const BOYUNDURUK := "edirne_okuz_boyunduruk"
-## Modelde (model birimi; GLB'nin kendi ekseni: uzun eksen z, kalınlık x) U kayışların z ortası (±), kirişin alt yüzü,
-## kayışların dibi; kayış parçası |z| > BY_KAYIS_Z0 ve y < BY_KIRIS_ALT − 0,02 (kayış ve çevresi); zincir |z| < BY_ZINCIR_Z ve
-## y < BY_KIRIS_ALT − 0,02 (ortadaki demir zincir: ağdan atılır, yerine sarkık Stage.chain)
+## Modelde (model birimi; GLB'nin kendi ekseni: uzun eksen z, kalınlık x; ölçüm tests/_hayvan30b/yoke_probe.gd):
+## U kayışların z ortası (±0,329; dış genişlik 0,225..0,449), kirişin kayış üstündeki alt yüzü (0,13; ortada 0,08'e
+## iner), kayışların dibi (−0,146). Parçalar: kayış |z| > BY_KAYIS_Z0 ve y < BY_KAYIS_UST; zincir |z| < BY_ZINCIR_Z ve
+## y < BY_ZINCIR_UST (ortadaki demir zincir: ağdan atılır, yerine sarkık Stage.chain); kalan kiriş (çivileriyle).
+## G30'un 0,19 / −0,31 değerleri modelin kutusundandı (kiriş boynun 6 cm içine, kayışlar zincirin dibine ölçekleniyordu).
 const BY_KAYIS := 0.329
-const BY_KIRIS_ALT := 0.19
-const BY_DIP := -0.31
+const BY_KIRIS_ALT := 0.13
+const BY_DIP := -0.146
 const BY_KAYIS_Z0 := 0.17
+const BY_KAYIS_UST := 0.12
 const BY_ZINCIR_Z := 0.12
+const BY_ZINCIR_UST := 0.06
+## Kayışın iç yarı genişliği (kolların iç yüzü, kayış ortasından; dış yarı genişlik 0,112) ve kayışın derinliği (üstten dibe)
+const BY_KAYIS_IC := 0.08
+const BY_KAYIS_DER := 0.266
 ## Kirişin gerçek kesiti (m): kalınlık (öküzün boyu yönünde) ve kayışın kol kalınlığı ölçeği
 const BY_KALIN := 0.2
 ## Kayışın iç yüzü ile boyun arasında pay (m)
@@ -483,33 +482,21 @@ static func _boyunduruk_parcalar(aralik: float, kesit: Vector3) -> Dictionary:
 		ilk = false
 	var merkez := ab.get_center()
 	# ölçekler: kiriş boyda aralığa (kayış ortaları ±aralık/2), kesitte BY_KALIN / modelin kalınlığı (x); kayışlar kendi
-	# ortalarında: genişlik (model z) boynun genişliği + pay, derinlik (model y) kirişten boynun altının %85'ine, kalınlık kiriş gibi
+	# ortalarında: genişlik (model z) boynun genişliği + pay, derinlik (model y) kirişten boynun (gerdanın) altına + pay
 	var s_boy := aralik / (2.0 * BY_KAYIS)
 	var s_k := BY_KALIN / maxf(ab.size.x, 0.01)
 	var neck_w := maxf(kesit.x * 2.0, 0.2) + BY_PAY * 2.0
-	var neck_d := maxf((kesit.y - kesit.z) * 0.85, 0.3)
+	var neck_d := maxf((kesit.y - kesit.z) + BY_PAY, 0.3)
 	var out := {"Kiris": [PackedInt32Array(), []], "KayisL": [PackedInt32Array(), []], "KayisR": [PackedInt32Array(), []]}
 	var parca_ag := {}
 	for ad: String in out:
 		parca_ag[ad] = SurfaceTool.new()
 		(parca_ag[ad] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 	var mats := {}
-	# kayışın modeldeki iç genişliği ve derinliği: kayış köşelerinden (ilk geçişte ölçülür)
-	var ky_zlo := INF
-	var ky_zhi := -INF
-	for e: Array in mis:
-		var mi: MeshInstance3D = e[0]
-		var xf: Transform3D = e[1]
-		var arr := mi.mesh.surface_get_arrays(0)
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		for q in v:
-			var m := xf * q - merkez
-			if m.z > BY_KAYIS_Z0 and m.y < BY_KIRIS_ALT - 0.02:
-				ky_zlo = minf(ky_zlo, m.z)
-				ky_zhi = maxf(ky_zhi, m.z)
-	var ky_w := maxf(ky_zhi - ky_zlo, 0.05)          # kayışın dış genişliği (model z)
-	var s_kw := neck_w / maxf(ky_w * 0.7, 0.02)       # iç genişlik ≈ dış genişliğin %70'i
-	var s_kd := neck_d / maxf(BY_KIRIS_ALT - BY_DIP, 0.05)
+	# kayışın iç yarı genişliği ve iç derinliği (model) s_k ölçeğinde; boynu sarmak için kollar ek_w kadar açılır, dip ek_d
+	# kadar iner
+	var ek_w := maxf(neck_w * 0.5 - BY_KAYIS_IC * s_k, 0.0)
+	var ek_d := maxf(neck_d - (BY_KAYIS_UST - BY_DIP) * s_k, 0.0)
 	for e: Array in mis:
 		var mi: MeshInstance3D = e[0]
 		var xf: Transform3D = e[1]
@@ -531,11 +518,10 @@ static func _boyunduruk_parcalar(aralik: float, kesit: Vector3) -> Dictionary:
 				var m2 := xf * v[ix[t + 2]] - merkez
 				var cc := (m0 + m1 + m2) / 3.0
 				var ad := "Kiris"
-				if cc.y < BY_KIRIS_ALT - 0.02:
-					if absf(cc.z) < BY_ZINCIR_Z:
-						continue                     # GLB zinciri: atılır
-					if absf(cc.z) > BY_KAYIS_Z0:
-						ad = "KayisR" if cc.z > 0.0 else "KayisL"
+				if absf(cc.z) < BY_ZINCIR_Z and cc.y < BY_ZINCIR_UST:
+					continue                         # GLB zinciri: atılır
+				if absf(cc.z) > BY_KAYIS_Z0 and cc.y < BY_KAYIS_UST:
+					ad = "KayisR" if cc.z > 0.0 else "KayisL"
 				var st: SurfaceTool = parca_ag[ad]
 				if not mats.has(ad):
 					mats[ad] = mat
@@ -549,9 +535,14 @@ static func _boyunduruk_parcalar(aralik: float, kesit: Vector3) -> Dictionary:
 						sc = Vector3(s_k, s_k, s_boy)
 						p = Vector3(m.x * s_k, (m.y - BY_KIRIS_ALT) * s_k, m.z * s_boy)
 					else:
+						# kayış: kolları kendi kalınlığında (s_k) kalır, U genişler ve derinleşir (kollar ayrılır, alt kavis
+						# uzar): ince bükme ağaç görünür (tek ölçekle yassı geniş tahtaya dönüyordu)
 						var z0 := BY_KAYIS * signf(cc.z)
-						sc = Vector3(s_k, s_kd, s_kw)
-						p = Vector3(m.x * s_k, (m.y - BY_KIRIS_ALT) * s_kd, z0 * s_boy + (m.z - z0) * s_kw)
+						var dzk := m.z - z0
+						var dd := BY_KAYIS_UST - m.y
+						sc = Vector3(s_k, s_k, s_k)
+						p = Vector3(m.x * s_k, (m.y - BY_KIRIS_ALT) * s_k - ek_d * clampf(dd / BY_KAYIS_DER, 0.0, 1.0),
+							z0 * s_boy + dzk * s_k + signf(dzk) * ek_w * smoothstep(0.0, BY_KAYIS_IC, absf(dzk)))
 					# kök uzayına: model z → kök x, model x → kök −z (kök y ekseni çevresinde +90°)
 					var pk := Vector3(p.z, p.y, -p.x)
 					var nn := Vector3(n.z / sc.z, n.y / sc.y, -n.x / sc.x).normalized()
@@ -963,6 +954,28 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	o["boyun_prof"] = boyun_prof
 	o["boyun_z0"] = oz_ - L * 0.1
 	o["boyun_dz"] = L * 0.7 / 40.0
+	# G30b BOYUNDURUK YERİ: boynun en ince yeri, ön bacakların önünde ensenin (baş zincirinin ikinci kemiği) gerisinde
+	# (aralığın %35..%85'i). G30 hörgüç profilinden seçiyordu: kiriş omuzda/hörgüçte kalıyor, kesit omuz genişliğinde
+	# (0,8 m) ölçülüyordu (sahip_07: kiriş hörgüce giriyor).
+	var basz: Array = o["bas"]
+	if basz.size() >= 2 and not tum.is_empty():
+		var ense := (kok_inv * G[basz[1]]).origin
+		var z0 := oz_ + (ense.z - oz_) * 0.35
+		var z1 := oz_ + (ense.z - oz_) * 0.85
+		if z1 > z0 + 0.02:
+			var en_z := (z0 + z1) * 0.5
+			var en_w := INF
+			for i in 12:
+				var zc := lerpf(z0, z1, (i + 0.5) / 12.0)
+				var k := _boyun_kesit(tum, zc, L * 0.5, 0.0)
+				if OS.has_environment("HAYVANPROFIL"):
+					print("BOYUNKESIT %s z=%.3f yari=%.3f ust=%.3f alt=%.3f" % [p_ad, zc, k.x, k.y, k.z])
+				if k.x > 0.0 and k.x < en_w:
+					en_w = k.x
+					en_z = zc
+			var ks := _boyun_kesit(tum, en_z, L, float(o.get("taban", 0.0)))
+			o["boyun_kesit"] = ks
+			o["boyun"] = Vector2(en_z, ks.y)
 	if OS.has_environment("HAYVANPROFIL"):
 		var ps2 := ""
 		for i in 40:
@@ -1068,8 +1081,9 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	return o
 
 
-## G30b boyun kesiti (boyunduruğun kayışları): z çevresindeki (±%3 L) köşelerin yarı genişliği, üstü ve altı (taban
-## çıkarılmış; model birimi): Vector3(yarı genişlik, üst, alt). Kayış bu kesiti sarar.
+## G30b boyun kesiti (boyunduruğun kayışları): z çevresindeki (±%3 L) köşelerin yarı genişliği ve altı; üstü kirişin
+## kalınlığı boyunca (±0,035 model birimi ≈ ±8 cm: kirişin yarı kalınlığı) orta şeridin en yükseği (taban çıkarılmış; model birimi):
+## Vector3(yarı genişlik, üst, alt). Kayış bu kesiti sarar, kiriş üstüne oturur.
 static func _boyun_kesit(tum: PackedVector3Array, z: float, L: float, taban: float) -> Vector3:
 	var kg := 0.0
 	var ku := -INF
@@ -1077,8 +1091,15 @@ static func _boyun_kesit(tum: PackedVector3Array, z: float, L: float, taban: flo
 	for q in tum:
 		if absf(q.z - z) < L * 0.03:
 			kg = maxf(kg, absf(q.x))
-			ku = maxf(ku, q.y)
+	# alt: boynun yanlarının en alçağı (gırtlak; ortadaki sarkık gerdan sayılmaz: kayış onun gerisinden geçer, dibi ön
+	# bacakların salınımına inmez)
+	for q in tum:
+		if absf(q.z - z) < L * 0.03 and absf(q.x) > kg * 0.55:
 			ka = minf(ka, q.y)
+	# üst: kirişin oturduğu sırt çizgisi (yarı genişliğin ortasındaki köşeler; boynuz/kulak yanlarda kalır)
+	for q in tum:
+		if absf(q.z - z) < maxf(L * 0.03, 0.035) and absf(q.x) < kg * 0.5:
+			ku = maxf(ku, q.y)
 	if ku == -INF:
 		return Vector3.ZERO
 	return Vector3(kg, ku - taban, ka - taban)
@@ -1235,9 +1256,18 @@ func _malzeme() -> void:
 				sm.set_shader_parameter("doku", src.albedo_texture if src else null)
 				# istenen post rengi (doğrusal) ve dokunun post parlaklığı (doğrusal): renk = hedef × parlaklık oranı
 				if boya.a > 0.0:
-					# G30b don kuralı (don_carpan): doku × çarpan (±%35, S ≤ 0,55); desen kalır
-					var dc := don_carpan(ad, boya, true)
-					sm.set_shader_parameter("don_carpan", Vector3(dc.r, dc.g, dc.b))
+					if tur in DON_CARPMA:
+						# G30b don kuralı (don_carpan): doku × çarpan (±%35, S ≤ 0,55); desen kalır
+						var dc := don_carpan(tur, boya, true)
+						sm.set_shader_parameter("don_carpan", Vector3(dc.r, dc.g, dc.b))
+						sm.set_shader_parameter("don_eski", 0.0)
+					else:
+						# atlar (G30, denetimden geçti): post istenen renge (ara ton), desen parlaklık oranıyla
+						var bl := boya.srgb_to_linear().lerp(boya, 0.5)
+						var pl := post_rengi(ad).srgb_to_linear()
+						sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+						sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+						sm.set_shader_parameter("don_eski", 1.0)
 					sm.set_shader_parameter("don_ac", 1.0)
 				sm.set_shader_parameter("ortu_ac", 1.0 if ortu_ac else 0.0)
 				if ortu_ac:
@@ -1245,6 +1275,11 @@ func _malzeme() -> void:
 					var ol := oc.srgb_to_linear()
 					sm.set_shader_parameter("ortu", Vector3(ol.r, ol.g, ol.b))
 				sm.set_shader_parameter("gece", GECE_DOLGU if gece else 0.0)
+				# G30b: koyunda yün deseni (nesne uzayı: model birimi; koyun ~1 birim boy → 1,5-2,5 cm'lik kıvrım)
+				sm.set_shader_parameter("yun", 1.0 if tur == "koyun" else 0.0)
+				sm.set_shader_parameter("keskin", float(KESKIN.get(tur, 0.0)))
+				sm.set_shader_parameter("kil", float(KIL.get(tur, 0.0)))
+				sm.set_shader_parameter("doy", float(DOY.get(tur, 1.0)))
 				if Props.outlines:
 					# G30b: dış hat köşe başına ağırlıkla (COLOR.r; _kenar_ag): ince kulak/boynuz kabuğunda %30 (iri kulak
 					# konturu), gövdede tam
@@ -1282,8 +1317,14 @@ void fragment() {
 ## Ağın içe aktarmada üretilmiş LOD dizinleri (kopyada kaybolmasın: uzak canlı hayvanın üçgeni artmasın)
 static func _lod_dizinleri(m: Mesh, si: int, nv: int) -> Dictionary:
 	var out := {}
-	var sd: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), si)
-	for l: Dictionary in sd.get("lods", []):
+	var sdv = RenderingServer.mesh_get_surface(m.get_rid(), si)
+	if not (sdv is Dictionary):
+		return out                       # başsız (dummy) sunucu
+	var sd: Dictionary = sdv
+	for lv in sd.get("lods", []):
+		if not (lv is Dictionary):
+			continue
+		var l: Dictionary = lv
 		var bd: PackedByteArray = l.get("index_data", PackedByteArray())
 		var ix := PackedInt32Array()
 		if nv <= 65535:
@@ -1419,13 +1460,26 @@ static func post_rengi(p_ad: String) -> Color:
 	return c
 
 
-## G30b DON KURALI (tek kural; yakın gölgelendirici hayvan_boya, pişmiş köşe rengi CanliKit._model_birikim, İstanbul
-## katmanı ist_hayvan/hayat.gd hep bundan): dokunun kendisi ÇARPMAYLA boyanır, deri dokusunun ışık-gölge deseni kalır.
-##  - hedef: çağrının rengi, doygunluğu %30 düşük ve HSV S ≤ DON_S (çağrı renkleri değişmez; prosedürel yol aynı kalır).
-##  - çarpan: hedef / dokunun post rengi (sRGB), kanal başına 1 ± DON_PAY'e kırpılır (en çok %35 boyama).
+## G30b DON KURALI (sığır, manda, deve, koyun; tek kural: yakın gölgelendirici hayvan_boya, pişmiş köşe rengi
+## CanliKit._model_birikim, İstanbul katmanı ist_hayvan/hayat.gd hep bundan): dokunun kendisi ÇARPMAYLA boyanır, deri
+## dokusunun ışık-gölge deseni kalır.
+##  - Doku türün ESAS donunu taşır (CanliKit.tanim(tür)["coat"]: öküz 8a6a4c, deve b49a6c, koyun e4dccb, manda 34302e):
+##    esas donla çağrılan hayvan dokusuyla aynı görünür; başka don esasa göre oranlanır (koyu öküz koyu, açık öküz açık).
+##  - hedef ve esas: doygunluğu %30 düşük ve HSV S ≤ DON_S (çağrı renkleri değişmez; prosedürel yol aynı kalır).
+##  - çarpan: hedef / esas (sRGB), kanal başına [1 − DON_PAY, 1 + DON_PAY_UST]'e kırpılır (koyultma en çok %35, açma %20).
 ## dogrusal: gölgelendirici doğrusal renkte çarpar (sRGB çarpanının 2,2 kuvveti: aynı algılanan oran).
 ## G30'da piksel istenen renge çevriliyordu (renk = hedef × parlaklık oranı): ton ve doygunluk düz, desen silik (düz plastik).
+## Atlar G30 kuralında kalır (denetimden geçti; koyu doru doku ±%35'le kır/ak donlara varamaz).
+const DON_CARPMA := ["okuz", "manda", "deve", "koyun"]
+## Deri dokusunun keskinleştirilmesi (hayvan_boya "keskin"): sığırın ve devenin dokusu yumuşak boyalı; ince desen görünsün
+const KESKIN := {"okuz": 1.6, "manda": 1.6, "deve": 1.2, "koyun": 0.8}
+## Kısa kıl / deri lekesi deseni gücü (hayvan_boya "kil")
+const KIL := {"okuz": 1.3, "manda": 1.3, "deve": 1.0}
+## Dokunun doygunluk ayarı (hayvan_boya "doy"; deve dokusu doygun sarı: S ~0,55 → ~0,42)
+const DOY := {"deve": 0.75}
 const DON_PAY := 0.35
+## açmada en çok %20 (açık doku ışıkta beyaza patlamasın; desen kalsın)
+const DON_PAY_UST := 0.2
 const DON_S := 0.55
 const DON_S_KAT := 0.7
 
@@ -1434,11 +1488,17 @@ static func don_hedef(r: Color) -> Color:
 	return Color.from_hsv(r.h, minf(r.s * DON_S_KAT, DON_S), r.v)
 
 
-static func don_carpan(p_ad: String, r: Color, dogrusal := false) -> Color:
+## Türün esas donu (dokunun taşıdığı don): CanliKit tanımı
+static func don_esas(p_tur: String) -> Color:
+	var t: Dictionary = load("res://scripts/world/ist/canli_kit.gd").tanim(p_tur)
+	return t.get("coat", Color(0.5, 0.45, 0.4))
+
+
+static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 	var h := don_hedef(r)
-	var p := post_rengi(p_ad)
-	var m := Color(clampf(h.r / maxf(p.r, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY), clampf(h.g / maxf(p.g, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY),
-		clampf(h.b / maxf(p.b, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY))
+	var p := don_hedef(don_esas(p_tur))
+	var m := Color(clampf(h.r / maxf(p.r, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST), clampf(h.g / maxf(p.g, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST),
+		clampf(h.b / maxf(p.b, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST))
 	if dogrusal:
 		m = Color(pow(m.r, 2.2), pow(m.g, 2.2), pow(m.b, 2.2))
 	return m

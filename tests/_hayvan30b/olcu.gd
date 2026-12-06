@@ -49,7 +49,69 @@ static func doku(im: Image, r: Rect2i) -> Array:
 	return [top / maxf(n, 1), sat / maxf(n, 1), lum / maxf(n, 1)]
 
 
-## Hayvanın gövde bölgesi (ekranda): gövde ortasının çevresinde (cidagonun %45..%75'i yükseklik, ön-arka arasının %25..%75'i)
+## Doku sapması maske ile (hayvan görünür/gizli iki kare farkı): hayvanın pikselleri; dış hattan 6 piksel içeride,
+## silüet kutusunun gövde bölgesinde (fx0..fx1, fy0..fy1 oranları: yandan bakışta gövdenin yanı). Döner
+## [sapma, doygunluk, parlaklık, piksel sayısı, kutu]
+static func doku_maske(im: Image, bos: Image, fx0: float, fx1: float, fy0: float, fy1: float) -> Array:
+	var W := im.get_width()
+	var Hh := im.get_height()
+	var m := PackedByteArray()
+	m.resize(W * Hh)
+	var x0 := W
+	var y0 := Hh
+	var x1 := 0
+	var y1 := 0
+	for y in Hh:
+		for x in W:
+			var a := im.get_pixel(x, y)
+			var b := bos.get_pixel(x, y)
+			# gölge değil (yalnız aynı oranda kararmış zemin): hayvanın kendi pikseli
+			var golge := false
+			if b.r > 0.02 and b.g > 0.02 and b.b > 0.02:
+				var kr := a.r / b.r
+				var kg := a.g / b.g
+				var kb := a.b / b.b
+				golge = kr < 0.97 and absf(kr - kg) < 0.06 and absf(kg - kb) < 0.06
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.06 and not golge:
+				m[y * W + x] = 1
+				x0 = mini(x0, x)
+				y0 = mini(y0, y)
+				x1 = maxi(x1, x)
+				y1 = maxi(y1, y)
+	if x1 <= x0 or y1 <= y0:
+		return [0.0, 0.0, 0.0, 0, Rect2i()]
+	var r := Rect2i(int(lerpf(x0, x1, fx0)), int(lerpf(y0, y1, fy0)), int((x1 - x0) * (fx1 - fx0)), int((y1 - y0) * (fy1 - fy0)))
+	var E := 6
+	var K := 4
+	var top := 0.0
+	var sat := 0.0
+	var lum := 0.0
+	var n := 0
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			# aşınmış maske: çevresi (E piksel) tümüyle hayvan
+			var ic := true
+			for d: Vector2i in [Vector2i(E, 0), Vector2i(-E, 0), Vector2i(0, E), Vector2i(0, -E)]:
+				var q := Vector2i(x, y) + d
+				if q.x < 0 or q.y < 0 or q.x >= W or q.y >= Hh or m[q.y * W + q.x] == 0:
+					ic = false
+					break
+			if not ic or m[y * W + x] == 0:
+				continue
+			var L := im.get_pixel(x, y).get_luminance()
+			var ort := 0.0
+			for dy in range(-K, K + 1):
+				for dx in range(-K, K + 1):
+					ort += im.get_pixel(clampi(x + dx, 0, W - 1), clampi(y + dy, 0, Hh - 1)).get_luminance()
+			ort /= float((2 * K + 1) * (2 * K + 1))
+			top += absf(L - ort)
+			sat += im.get_pixel(x, y).s
+			lum += L
+			n += 1
+	return [top / maxf(n, 1), sat / maxf(n, 1), lum / maxf(n, 1), n, r]
+
+
+## Hayvanın gövde bölgesi (ekranda): yan yüzün arka yarısı (cidagonun %40..%62'si yükseklik, arka-ön arasının %12..%42'si)
 ## kameraya görünen noktaların izdüşümlerinin kutusu, kenardan %15 içeride. hm: HayvanModel.
 static func govde_rect(cam: Camera3D, hm: Node3D) -> Rect2i:
 	var O: Dictionary = hm.get("O")
@@ -58,8 +120,9 @@ static func govde_rect(cam: Camera3D, hm: Node3D) -> Rect2i:
 	var arka_z: float = float(O["arka_z"]) * olcek
 	var cid: float = float(O["cidago"]) * olcek
 	var pts: Array = []
-	for u: float in [0.3, 0.7]:
-		for v: float in [0.5, 0.72]:
+	# gövdenin arka yarısı (sağrı ile eyer/semer arası) ve yan yüzün ortası: eyer, örtü, semer ve hörgüç dışında
+	for u: float in [0.12, 0.42]:
+		for v: float in [0.4, 0.62]:
 			pts.append(hm.to_global(Vector3(0, cid * v, lerpf(arka_z, on_z, u))))
 	var r := Rect2()
 	var ilk := true
@@ -73,6 +136,12 @@ static func govde_rect(cam: Camera3D, hm: Node3D) -> Rect2i:
 		else:
 			r = r.expand(s)
 	r = r.grow_individual(-r.size.x * 0.1, -r.size.y * 0.1, -r.size.x * 0.1, -r.size.y * 0.1)
+	# unproject görünür dikdörtgen biriminde (projenin taban çözünürlüğü); kare görüntüsü gerçek piksel: ölçekle
+	var vs := cam.get_viewport().get_visible_rect().size
+	var ts := Vector2(cam.get_viewport().get_texture().get_size())
+	if vs.x > 0.0 and vs.y > 0.0:
+		var k := ts / vs
+		r = Rect2(r.position * k, r.size * k)
 	return Rect2i(r)
 
 
@@ -124,7 +193,10 @@ static func deri_kemik(kok: Node) -> Array:
 ## Görünür ağların dünya köşeleri (derisiz; boyunduruk parçaları)
 static func ag_koseler(kok: Node) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for c in kok.find_children("*", "MeshInstance3D", true, false):
+	var l: Array = kok.find_children("*", "MeshInstance3D", true, false)
+	if kok is MeshInstance3D:
+		l.push_front(kok)
+	for c in l:
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree() or mi.skin != null:
 			continue
@@ -185,6 +257,12 @@ static func boyunduruk_girme(by: Node3D, okuzler: Array) -> Dictionary:
 			else:
 				e[1] = minf(e[1], p.x)
 			ic[k] = e
+		# yalnız iki kolun ayrı olduğu dilimler (alt kavis dilimlerinde aralık kapanır: orada ölçülen gerdan, ayrı satır)
+		var en_ara := 0.0
+		for k2 in ic:
+			var e2: Array = ic[k2]
+			if e2[0] > -INF and e2[1] < INF:
+				en_ara = maxf(en_ara, float(e2[1]) - float(e2[0]))
 		for q: Array in deri:
 			var p: Vector3 = q[0]
 			if p.z < ab.position.z or p.z > ab.end.z:
@@ -193,13 +271,43 @@ static func boyunduruk_girme(by: Node3D, okuzler: Array) -> Dictionary:
 			if not ic.has(k):
 				continue
 			var e: Array = ic[k]
-			if e[0] == -INF or e[1] == INF:
+			if e[0] == -INF or e[1] == INF or float(e[1]) - float(e[0]) < en_ara * 0.6:
 				continue
 			# yalnız bu kayışın öküzü (x kayışın içinde ya da hemen yanında)
 			if absf(p.x - cx) > (float(e[1]) - float(e[0])) * 0.5 + 0.06:
 				continue
 			kayis = maxf(kayis, maxf(float(e[0]) - p.x, p.x - float(e[1])))
 	return {"kiris_cm": kiris * 100.0 if kiris > -INF else -999.0, "kayis_cm": kayis * 100.0, "n": n}
+
+
+## Boyunduruk girmesi, öküz başına (m → cm): öküzün boyun noktasının çevresinde (yanlara boyun yarı genişliği, öne/arkaya
+## kirişin yarı kalınlığı 9 cm) kirişin alt yüzü (Kiris köşelerinin en alçağı) ile derinin üstü (en yüksek köşe).
+## + = kiriş deriye girmiş, − = kiriş deriden yukarıda (havada). Döner [[girme_cm, kiris_alt, deri_ust], ...]
+static func kiris_oturma(by: Node3D, okuzler: Array) -> Array:
+	var out: Array = []
+	var kv := by.get_node_or_null("Kiris")
+	if kv == null:
+		return out
+	var kp := ag_koseler(kv)
+	for hm: Node3D in okuzler:
+		var bn: Vector3 = hm.global_transform * (hm.call("boyunduruk_noktasi") as Vector3)
+		var yan: Vector3 = hm.global_basis.x.normalized()
+		var on: Vector3 = hm.global_basis.z.normalized()
+		var O: Dictionary = hm.get("O")
+		var hw: float = float((O.get("boyun_kesit", Vector3(0.12, 0, 0)) as Vector3).x) * float(hm.get("olcek"))
+		var alt := INF
+		for p: Vector3 in kp:
+			var d := p - bn
+			if absf(d.dot(yan)) < hw * 0.6 and absf(d.dot(on)) < 0.09:
+				alt = minf(alt, p.y)
+		var ust := -INF
+		for q: Array in deri_kemik(hm):
+			var p: Vector3 = q[0]
+			var d := p - bn
+			if absf(d.dot(yan)) < hw * 0.6 and absf(d.dot(on)) < 0.09:
+				ust = maxf(ust, p.y)
+		out.append([(ust - alt) * 100.0, alt, ust])
+	return out
 
 
 ## Başın gövdeye göre eğimi (derece): baş zincirinin ilk kemiğinden son kemiğine doğrultunun gövde eksenine göre dikey

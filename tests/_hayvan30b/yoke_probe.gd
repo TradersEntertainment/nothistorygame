@@ -1,8 +1,8 @@
-extends SceneTree
+extends Node
 ## G30b: boyunduruk GLB'sinin ağ dağılımı (model birimi): z dilimlerinde y aralığı, koyu (zincir) üçgenler.
-## godot --headless --path . -s res://tests/_hayvan30b/yoke_probe.gd
+## godot --headless --path . res://tests/_hayvan30b/yoke_probe.tscn
 
-func _init() -> void:
+func _ready() -> void:
 	var ps := load("res://assets/models/g/edirne/edirne_okuz_boyunduruk.glb") as PackedScene
 	var inst := ps.instantiate() as Node3D
 	for c in inst.find_children("*", "MeshInstance3D", true, false):
@@ -71,4 +71,4 @@ func _init() -> void:
 				xhi = maxf(xhi, cc.x)
 			print("YSAG %.2f..%.2f n=%d z=%.3f..%.3f x=%.3f..%.3f" % [y0, y0 + 0.05, n, zlo, zhi, xlo, xhi])
 	inst.free()
-	quit()
+	get_tree().quit()
