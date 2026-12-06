@@ -1051,8 +1051,13 @@ const DIRSEK_ESYA := ["SPK_SHAKESPEARE", "SPK_COLUMBUS", "SPK_CURIE", "SPK_GALIL
 
 func _dirsek_esyasi_ele() -> void:
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	# 0.99.138: oturan konukta Rig._holding'e bakılmaz. Dirsekteki simge eşyası bebeği zaten "tutuyor" yapar (Rig ilk
+	# karede işlenince) ve taşıma atlanır; ayaktakinde eşya bebeğin dirseğinde kalır, kavrama (IK) modelin elini oraya
+	# götürür (Kolomb'un haritası, Shakespeare'in tüyü böyle iyi). Oturanda el kendi oturuşunda kalıyordu: Galileo'nun
+	# dürbünü avuçtan 23 cm (ESYAEL taraması). Oturanın eşyası modelin eline taşınır.
+	var otur := str(rig.activity).begins_with("sit")
 	for z: Dictionary in _zincir:
-		if z["tur"] != "kol" or rig._holding[0 if z["yan"] == "l" else 1]:
+		if z["tur"] != "kol" or (rig._holding[0 if z["yan"] == "l" else 1] and not otur):
 			continue
 		var el: Node3D = z["piv"][1]
 		var parcalar: Array = []
