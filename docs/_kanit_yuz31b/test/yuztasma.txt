@@ -1,0 +1,155 @@
+YUZTASMA model=ajan piksel=0 a=0 b=0
+YUZTASMA model=arkeolog_3024 piksel=176 a=176 b=0 en_kotu=uzgun@-45
+YUZTASMA model=asir piksel=0 a=0 b=0
+YUZTASMA model=asker_yeniceri piksel=1 a=1 b=0 en_kotu=alay@0
+YUZTASMA model=asker_yeniceri_mavi piksel=1 a=1 b=0 en_kotu=agiz_o@0
+YUZTASMA model=asker_yeniceri_yesil piksel=2 a=1 b=1 en_kotu=ac+gulumse@90
+YUZTASMA model=astronot piksel=0 a=0 b=0
+YUZTASMA model=azap piksel=0 a=0 b=0
+YUZTASMA model=azap2 piksel=1 a=1 b=0 en_kotu=alay@45
+YUZTASMA model=balikci piksel=0 a=0 b=0
+YUZTASMA model=baltaoglu piksel=0 a=0 b=0
+YUZTASMA model=biz_cocuk piksel=1 a=1 b=0 en_kotu=gulumse@-45
+YUZTASMA model=biz_erkek piksel=0 a=0 b=0
+YUZTASMA model=biz_erkek2 piksel=0 a=0 b=0
+YUZTASMA model=biz_erkek3 piksel=2 a=2 b=0 en_kotu=gulumse@0
+YUZTASMA model=biz_erkek4 piksel=0 a=0 b=0
+YUZTASMA model=biz_kadin piksel=0 a=0 b=0
+YUZTASMA model=biz_kadin2 piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=biz_kadin3 piksel=0 a=0 b=0
+YUZTASMA model=biz_kesis piksel=0 a=0 b=0
+YUZTASMA model=biz_mizrakci piksel=0 a=0 b=0
+YUZTASMA model=biz_muhafiz piksel=2 a=2 b=0 en_kotu=ac+gulumse@45
+YUZTASMA model=biz_okcu piksel=0 a=0 b=0
+YUZTASMA model=biz_papaz piksel=0 a=0 b=0
+YUZTASMA model=biz_saray_1 piksel=0 a=0 b=0
+YUZTASMA model=biz_saray_2 piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=bizans_pecheli piksel=0 a=0 b=0
+YUZTASMA model=buro_cemal piksel=0 a=0 b=0
+YUZTASMA model=buro_hatice piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=buro_memur piksel=0 a=0 b=0
+YUZTASMA model=buro_memure piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=buro_nuran piksel=0 a=0 b=0
+YUZTASMA model=buro_riza piksel=1 a=1 b=0 en_kotu=alay@0
+YUZTASMA model=buro_sabri piksel=1 a=1 b=0 en_kotu=alay@-45
+YUZTASMA model=cavus piksel=0 a=0 b=0
+YUZTASMA model=cayci piksel=0 a=0 b=0
+YUZTASMA model=cemil piksel=0 a=0 b=0
+YUZTASMA model=ceneviz_asker piksel=0 a=0 b=0
+YUZTASMA model=ceneviz_tuccar piksel=0 a=0 b=0
+YUZTASMA model=cengiz piksel=0 a=0 b=0
+YUZTASMA model=curie piksel=0 a=0 b=0
+YUZTASMA model=deniz piksel=0 a=0 b=0
+YUZTASMA model=dervis piksel=0 a=0 b=0
+YUZTASMA model=deveci piksel=0 a=0 b=0
+YUZTASMA model=diyojen piksel=4 a=2 b=2 en_kotu=uzgun@-90
+YUZTASMA model=dragan piksel=0 a=0 b=0
+YUZTASMA model=ece piksel=88 a=1 b=87 en_kotu=ac+gulumse@-90
+YUZTASMA model=edirneli_kadin piksel=0 a=0 b=0
+YUZTASMA model=edison piksel=1 a=0 b=1 en_kotu=ac+gulumse@90
+YUZTASMA model=einstein piksel=0 a=0 b=0
+YUZTASMA model=evliya piksel=0 a=0 b=0
+YUZTASMA model=fatih piksel=0 a=0 b=0
+YUZTASMA model=fesli_efendi piksel=25 a=25 b=0 en_kotu=uzgun@45
+YUZTASMA model=firuz piksel=0 a=0 b=0
+YUZTASMA model=fotrlu_1920 piksel=0 a=0 b=0
+YUZTASMA model=gagarin piksel=0 a=0 b=0
+YUZTASMA model=galata_balikci piksel=3 a=3 b=0 en_kotu=agiz_e@0
+YUZTASMA model=galata_ikiz piksel=0 a=0 b=0
+YUZTASMA model=galata_noter piksel=1 a=1 b=0 en_kotu=alay@0
+YUZTASMA model=galata_sarapci piksel=0 a=0 b=0
+YUZTASMA model=galileo piksel=0 a=0 b=0
+YUZTASMA model=giustiniani piksel=0 a=0 b=0
+YUZTASMA model=giustiniani2 piksel=0 a=0 b=0
+YUZTASMA model=grant piksel=0 a=0 b=0
+YUZTASMA model=gurani piksel=0 a=0 b=0
+YUZTASMA model=hacli_sovalye piksel=0 a=0 b=0
+YUZTASMA model=halil piksel=0 a=0 b=0
+YUZTASMA model=hamal piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=hasan piksel=0 a=0 b=0
+YUZTASMA model=hikmet piksel=0 a=0 b=0
+YUZTASMA model=hikmet_genc piksel=0 a=0 b=0
+YUZTASMA model=huseyin piksel=0 a=0 b=0
+YUZTASMA model=imparator piksel=0 a=0 b=0
+YUZTASMA model=isidoros piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=ismail_hamza piksel=0 a=0 b=0
+YUZTASMA model=kadri piksel=0 a=0 b=0
+YUZTASMA model=kanuni piksel=0 a=0 b=0
+YUZTASMA model=karaca_bey piksel=1 a=0 b=1 en_kotu=ac+gulumse@90
+YUZTASMA model=kasim piksel=0 a=0 b=0
+YUZTASMA model=kleopatra piksel=0 a=0 b=0
+YUZTASMA model=kolomb piksel=0 a=0 b=0
+YUZTASMA model=kukuletali piksel=0 a=0 b=0
+YUZTASMA model=kurye piksel=0 a=0 b=0
+YUZTASMA model=latin_halk_1 piksel=0 a=0 b=0
+YUZTASMA model=latin_halk_2 piksel=0 a=0 b=0
+YUZTASMA model=latin_kaptan_c piksel=0 a=0 b=0
+YUZTASMA model=latin_kaptan_v piksel=0 a=0 b=0
+YUZTASMA model=leon piksel=1 a=1 b=0 en_kotu=gulumse@-45
+YUZTASMA model=leonardo piksel=0 a=0 b=0
+YUZTASMA model=lutfi piksel=0 a=0 b=0
+YUZTASMA model=macar_elci piksel=0 a=0 b=0
+YUZTASMA model=marcopolo piksel=0 a=0 b=0
+YUZTASMA model=mimarsinan piksel=0 a=0 b=0
+YUZTASMA model=minotto piksel=0 a=0 b=0
+YUZTASMA model=mozart piksel=0 a=0 b=0
+YUZTASMA model=mudur piksel=0 a=0 b=0
+YUZTASMA model=napolyon piksel=0 a=0 b=0
+YUZTASMA model=nasreddin piksel=0 a=0 b=0
+YUZTASMA model=newton piksel=0 a=0 b=0
+YUZTASMA model=nihat piksel=0 a=0 b=0
+YUZTASMA model=niko piksel=1 a=1 b=0 en_kotu=agiz_o@-45
+YUZTASMA model=niko2 piksel=0 a=0 b=0
+YUZTASMA model=notaras piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=novo_madenci piksel=5 a=2 b=3 en_kotu=ac+gulumse@90
+YUZTASMA model=ordu_pazarci piksel=0 a=0 b=0
+YUZTASMA model=osm_cocuk piksel=0 a=0 b=0
+YUZTASMA model=osm_esir piksel=0 a=0 b=0
+YUZTASMA model=osm_kalpak piksel=0 a=0 b=0
+YUZTASMA model=osm_sarikli_er piksel=0 a=0 b=0
+YUZTASMA model=osm_sarikli_sivil piksel=2 a=2 b=0 en_kotu=gulumse@0
+YUZTASMA model=osm_ulema piksel=0 a=0 b=0
+YUZTASMA model=osmanli_isci piksel=0 a=0 b=0
+YUZTASMA model=radu piksel=0 a=0 b=0
+YUZTASMA model=rehber_2187 piksel=2 a=2 b=0 en_kotu=gulumse@0
+YUZTASMA model=rehber_2187b piksel=35 a=35 b=0 en_kotu=uzgun@45
+YUZTASMA model=rizzo piksel=0 a=0 b=0
+YUZTASMA model=roma_lejyoner piksel=0 a=0 b=0
+YUZTASMA model=roma_senator piksel=1 a=0 b=1 en_kotu=ac+gulumse@-90
+YUZTASMA model=s1977_cocuk piksel=0 a=0 b=0
+YUZTASMA model=s1977_erkek piksel=0 a=0 b=0
+YUZTASMA model=s1977_kadin piksel=92 a=0 b=92 en_kotu=ac+gulumse@90
+YUZTASMA model=s2026_erkek piksel=0 a=0 b=0
+YUZTASMA model=s2026_kadin piksel=0 a=0 b=0
+YUZTASMA model=saniye piksel=1 a=1 b=0 en_kotu=gulumse@-45
+YUZTASMA model=sehzade piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=sehzade2 piksel=0 a=0 b=0
+YUZTASMA model=servis_soforu piksel=0 a=0 b=0
+YUZTASMA model=sezar piksel=0 a=0 b=0
+YUZTASMA model=sfrancis piksel=0 a=0 b=0
+YUZTASMA model=shakespeare piksel=3 a=3 b=0 en_kotu=alay@0
+YUZTASMA model=sipahi piksel=1 a=1 b=0 en_kotu=alay@0
+YUZTASMA model=sokrates piksel=4 a=4 b=0 en_kotu=gulumse@-45
+YUZTASMA model=sorucu_aga piksel=0 a=0 b=0
+YUZTASMA model=tellal piksel=0 a=0 b=0
+YUZTASMA model=tesla piksel=1 a=0 b=1 en_kotu=ac+gulumse@-90
+YUZTASMA model=theodoros piksel=0 a=0 b=0
+YUZTASMA model=tolga piksel=0 a=0 b=0
+YUZTASMA model=tolga2 piksel=0 a=0 b=0
+YUZTASMA model=tolga_fessiz piksel=0 a=0 b=0
+YUZTASMA model=tolga_kaftan piksel=1 a=0 b=1 en_kotu=ac+gulumse@90
+YUZTASMA model=tolga_pijama piksel=0 a=0 b=0
+YUZTASMA model=topcubasi piksel=0 a=0 b=0
+YUZTASMA model=tuccar piksel=28 a=0 b=28 en_kotu=ac+gulumse@90
+YUZTASMA model=ulak piksel=1 a=1 b=0 en_kotu=gulumse@45
+YUZTASMA model=urban piksel=1 a=0 b=1 en_kotu=ac+gulumse@-90
+YUZTASMA model=usta_mahmud piksel=6 a=6 b=0 en_kotu=alay@0
+YUZTASMA model=venedik_denizci piksel=0 a=0 b=0
+YUZTASMA model=venedik_terzi piksel=2 a=0 b=2 en_kotu=ac+gulumse@-90
+YUZTASMA model=vezir piksel=1 a=1 b=0 en_kotu=gulumse@45
+YUZTASMA model=vezir2 piksel=1 a=1 b=0 en_kotu=gulumse@0
+YUZTASMA model=vlad piksel=0 a=0 b=0
+YUZTASMA model=vlad_cocuk piksel=0 a=0 b=0
+YUZTASMA model=yakovos piksel=0 a=0 b=0
+YUZTASMA model=zaganos piksel=0 a=0 b=0
+YUZTASMA_TOPLAM FAIL model=154 piksel=509 sifir=108 kucuk_1_6=40 buyuk=6

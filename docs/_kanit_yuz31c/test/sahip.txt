@@ -1,0 +1,19 @@
+SAHIP sahip_01_konusma_hikmet model=hikmet anahtar=D1_H_04 agiz=[0.50,0.59,0.47,0.33,0.84,0.39] ort=0.52 tam_acik=1.45% konusma_ort=0.75% konusma_sesli=1.29% sesli_kare=23 konusma_carpan=2.25 ses=true
+SAHIP sahip_02_konusma_fatih model=fatih anahtar=D12_END_12_4_3 agiz=[0.74,0.83,0.47,0.38,0.43,0.20] ort=0.51 tam_acik=1.45% konusma_ort=0.74% konusma_sesli=0.97% sesli_kare=41 konusma_carpan=2.55 ses=true
+SAHIP sahip_03_konusma_giustiniani model=giustiniani2 anahtar=D26_G_HURT agiz=[0.63,0.28,0.25,0.09,0.00,0.00] ort=0.21 tam_acik=1.38% konusma_ort=0.29% konusma_sesli=1.04% sesli_kare=38 konusma_carpan=2.68 ses=true
+SAHIP sahip_04_konusma_tolga model=tolga2 anahtar=D31O_T_TOP agiz=[0.81,0.12,0.04,0.17,0.59,0.49] ort=0.37 tam_acik=1.45% konusma_ort=0.54% konusma_sesli=1.18% sesli_kare=45 konusma_carpan=2.35 ses=true
+SAHIP sahip_05_kizgin_giustiniani model=giustiniani2 anahtar=D26_G_WAVE1 agiz=[0.71,0.41,0.13,0.01,0.78,0.75] ort=0.46 tam_acik=1.38% konusma_ort=0.64% konusma_sesli=1.16% sesli_kare=35 konusma_carpan=2.68 ses=true
+SAHIP sahip_06_mutlu_fatih model=fatih anahtar=D12_END_12_2_1 agiz=[0.35,0.05,0.00,0.35,0.68,0.26] ort=0.28 tam_acik=1.45% konusma_ort=0.41% konusma_sesli=1.24% sesli_kare=23 konusma_carpan=2.55 ses=true
+SAHIP sahip_07_uzgun_imparator model=imparator anahtar=D25_K_2 agiz=[0.93,0.71,0.53,0.18,0.41,0.46] ort=0.54 tam_acik=1.45% konusma_ort=0.78% konusma_sesli=1.27% sesli_kare=44 konusma_carpan=2.35 ses=true
+SAHIP sahip_08_goz_kirpma model=giustiniani2 açık|yarı|kapalı (önden, 3/4)
+SAHIP duygu_karsilastirma satir=kisi sutun=kizgin|mutlu|uzgun anahtar=D20_G_STAGE_8 tolga2:angry(gulumse=0.00,uzgun=0.15,kas_cat=0.85,kas_kalk=0.00) tolga2:happy(gulumse=0.75,uzgun=0.00,kas_cat=0.00,kas_kalk=0.15) tolga2:sad(gulumse=0.00,uzgun=0.75,kas_cat=0.00,kas_kalk=0.10) giustiniani2:angry(gulumse=0.00,uzgun=0.15,kas_cat=0.85,kas_kalk=0.00) giustiniani2:happy(gulumse=0.75,uzgun=0.00,kas_cat=0.00,kas_kalk=0.15) giustiniani2:sad(gulumse=0.00,uzgun=0.75,kas_cat=0.00,kas_kalk=0.10) fatih:angry(gulumse=0.00,uzgun=0.15,kas_cat=0.85,kas_kalk=0.00) fatih:happy(gulumse=0.75,uzgun=0.00,kas_cat=0.00,kas_kalk=0.15) fatih:sad(gulumse=0.00,uzgun=0.75,kas_cat=0.00,kas_kalk=0.10)
+SAHIP BITTI
+GECE SAHIP sahip_01_konusma_hikmet model=hikmet anahtar=D1_H_04 agiz=[0.74,0.90,0.88,0.65,0.26,0.64] ort=0.68 tam_acik=1.45% konusma_ort=0.98% konusma_sesli=1.24% sesli_kare=23 konusma_carpan=2.25 ses=true
+GECE SAHIP sahip_02_konusma_fatih model=fatih anahtar=D12_END_12_4_3 agiz=[0.74,0.60,0.93,0.83,0.86,0.73] ort=0.78 tam_acik=1.45% konusma_ort=1.13% konusma_sesli=0.92% sesli_kare=43 konusma_carpan=2.55 ses=true
+GECE SAHIP sahip_03_konusma_giustiniani model=giustiniani2 anahtar=D26_G_HURT agiz=[0.63,0.78,0.22,0.08,0.01,0.00] ort=0.29 tam_acik=1.38% konusma_ort=0.40% konusma_sesli=1.01% sesli_kare=35 konusma_carpan=2.68 ses=true
+GECE SAHIP sahip_04_konusma_tolga model=tolga2 anahtar=D31O_T_TOP agiz=[0.08,0.14,0.03,0.55,0.49,0.27] ort=0.26 tam_acik=1.45% konusma_ort=0.38% konusma_sesli=1.14% sesli_kare=46 konusma_carpan=2.35 ses=true
+GECE SAHIP sahip_05_kizgin_giustiniani model=giustiniani2 anahtar=D26_G_WAVE1 agiz=[0.78,0.44,0.14,0.01,0.76,0.76] ort=0.48 tam_acik=1.38% konusma_ort=0.67% konusma_sesli=1.13% sesli_kare=38 konusma_carpan=2.68 ses=true
+GECE SAHIP sahip_06_mutlu_fatih model=fatih anahtar=D12_END_12_2_1 agiz=[0.12,0.01,0.00,0.29,0.57,0.28] ort=0.21 tam_acik=1.45% konusma_ort=0.31% konusma_sesli=1.30% sesli_kare=23 konusma_carpan=2.55 ses=true
+GECE SAHIP sahip_07_uzgun_imparator model=imparator anahtar=D25_K_2 agiz=[0.73,0.78,0.53,0.53,0.62,0.40] ort=0.60 tam_acik=1.45% konusma_ort=0.87% konusma_sesli=1.23% sesli_kare=48 konusma_carpan=2.35 ses=true
+GECE SAHIP sahip_08_goz_kirpma model=giustiniani2 açık|yarı|kapalı (önden, 3/4)
+GECE SAHIP BITTI

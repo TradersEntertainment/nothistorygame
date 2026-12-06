@@ -1,0 +1,20 @@
+1 g0 rc=0 AUTOTEST PASS err=0 gyok=0
+3 g0 rc=0 AUTOTEST PASS err=0 gyok=0
+13 g0 rc=0 AUTOTEST PASS err=0 gyok=0
+9 g0 rc=0 AUTOTEST PASS err=0 gyok=0
+26 g0 rc=0 AUTOTEST PASS err=0 gyok=0
+3 g1 rc=134  err=0 gyok=0
+1 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+5 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+12 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+0 g1 rc=0 AUTOTEST PASS err=0 gyok=1
+9 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+14 g1 rc=0 AUTOTEST PASS err=0 gyok=1
+13 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+21 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+17 g1 rc=0 AUTOTEST PASS err=0 gyok=3
+24 g1 rc=0 AUTOTEST PASS err=0 gyok=0
+26 g1 rc=0 AUTOTEST PASS err=0 gyok=1
+44b g1 rc=0 AUTOTEST PASS err=0 gyok=0
+31o g1 rc=0 AUTOTEST PASS err=0 gyok=0
+3 g1 (yeniden, tek başına) rc=0 AUTOTEST PASS err=0 gyok=1

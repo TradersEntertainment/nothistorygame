@@ -1,0 +1,63 @@
+PARSECHECK PASS scripts=393
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+bayrak: 202 yalnız kendi bölümünde okunan: 61 okunmayan: 21 izinli: 21 sorun: 0
+INLINECHECK PASS (725 anahtar, 0 sorun)
+VOICERULES PASS (9929 anahtar, 0 sorun)
+EXPORTREFS PASS
+kuşatma sonucu: 76  okunan: 76  okunmayan: 0  izinli: 1  hiç iz bırakmayan bölüm: 0 ()
+JOURNEY ok: 68 kart
+VOICEGAIN: 0 seslendirilmiş replik seviye tablosunda yok
+YUKLEMEAUDIT_ADAY scene=chapter0 evre=acilis toplam_ms=21895 en_uzun_bosluk_ms=1430 kaynak=kare>kare ilk_kare_ms=1430 bosalt_ms=-1
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni
+GDERISAYIM yok=1 aday=2 :: --chapter=0 --autotest
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true
+GDERISAYIM yok=0 aday=1 :: --autotest
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=13455 en_uzun_bosluk_ms=1491 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=764 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3
+GDERISAYIM yok=0 aday=16 :: --chapter=2 --autotest
+YUKLEMEAUDIT_KESIN scene=chapter3 evre=acilis toplam_ms=7291 en_uzun_bosluk_ms=5297 kaynak=kare>kare ilk_kare_ms=5297 bosalt_ms=-1
+AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free
+GDERISAYIM yok=1 aday=1 :: --chapter=3 --autotest
+AUTOTEST PASS chapter=4 variant= branch=4a start=tent outcome=4a.1 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=5 variant= machine=free outcome=5.1 telsiz=4 rel=0
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=13838 en_uzun_bosluk_ms=1378 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=489 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant= branch=6a outcome=6a.1 paradox=10 mistakes=0 telsiz=4
+GDERISAYIM yok=3 aday=0 :: --chapter=6 --autotest
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=55622 en_uzun_bosluk_ms=2262 kaynak=props>kare ilk_kare_ms=2711 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant=byz branch=6b outcome=6b.1 paradox=0 mistakes=0 telsiz=4
+GDERISAYIM yok=0 aday=8 :: --chapter=6 --autotest=byz
+YUKLEMEAUDIT_ADAY scene=chapter7 evre=acilis toplam_ms=65549 en_uzun_bosluk_ms=2298 kaynak=props>props ilk_kare_ms=2684 bosalt_ms=-1
+AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+GDERISAYIM yok=1 aday=1 :: --chapter=7 --autotest
+YUKLEMEAUDIT_ADAY scene=chapter7 evre=acilis toplam_ms=52345 en_uzun_bosluk_ms=2602 kaynak=sehir_289>props ilk_kare_ms=3055 bosalt_ms=-1
+AUTOTEST PASS chapter=7 variant=byz branch=7b outcome=7.1 extras=["7.3"] sadakat=50 baski=0 hour=14.0
+GDERISAYIM yok=0 aday=3 :: --chapter=7 --autotest=byz
+AUTOTEST PASS chapter=8 variant= machine=free outcome=8.1 parts=["capacitor", "antenna", "tape"] catches=0 called=false solid=0
+YUKLEMEAUDIT_ADAY scene=chapter8y evre=acilis toplam_ms=65465 en_uzun_bosluk_ms=2859 kaynak=sehir_289>kare ilk_kare_ms=3142 bosalt_ms=-1
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+YUKLEMEAUDIT_ADAY scene=chapter9 evre=acilis toplam_ms=15002 en_uzun_bosluk_ms=2433 kaynak=kare>kare ilk_kare_ms=2433 bosalt_ms=-1
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0
+GDERISAYIM yok=0 aday=2 :: --chapter=9 --autotest
+YUKLEMEAUDIT_ADAY scene=chapter10 evre=acilis toplam_ms=14492 en_uzun_bosluk_ms=1378 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=576 bosalt_ms=-1
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0
+GDERISAYIM yok=4 aday=0 :: --chapter=10 --autotest
+SCRIPT ERROR: Trying to assign value of type 'Nil' to a variable of type 'PackedVector3Array'.
+YUKLEMEAUDIT_ADAY scene=chapter10 evre=acilis toplam_ms=13036 en_uzun_bosluk_ms=1215 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=429 bosalt_ms=-1
+AUTOTEST PASS chapter=10 variant=byz outcome=10O.1 tries=0 envoy=true merak=0
+GDERISAYIM yok=4 aday=0 :: --chapter=10 --autotest=byz
+YUKLEMEAUDIT_ADAY scene=chapter11 evre=acilis toplam_ms=54398 en_uzun_bosluk_ms=2240 kaynak=props>kare ilk_kare_ms=2464 bosalt_ms=-1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+GDERISAYIM yok=0 aday=2 :: --chapter=11 --autotest
+AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+YUKLEMEAUDIT_ADAY scene=chapter13 evre=tolga_camp toplam_ms=12858 en_uzun_bosluk_ms=1361 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=1607 bosalt_ms=-1
+AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=
+GDERISAYIM yok=0 aday=1 :: --chapter=13 --autotest
+YUKLEMEAUDIT_ADAY scene=chapter10b evre=acilis toplam_ms=13489 en_uzun_bosluk_ms=1705 kaynak=kare>kare ilk_kare_ms=1705 bosalt_ms=-1
+AUTOTEST PASS chapter=10b variant= outcome=10B.1 quality=0 risk=1 calc=phone paradox=15
+GDERISAYIM yok=1 aday=2 :: --chapter=10b --autotest
+YUKLEMEAUDIT_ADAY scene=chapter10z evre=acilis toplam_ms=13024 en_uzun_bosluk_ms=1209 kaynak=kare>kare ilk_kare_ms=1209 bosalt_ms=-1
+AUTOTEST PASS chapter=10z variant= outcome=10Z.1 good=3 burnt=0 leblebi=true
+YUKLEMEAUDIT_ADAY scene=chapter10g evre=acilis toplam_ms=14034 en_uzun_bosluk_ms=2546 kaynak=eskisur>kare ilk_kare_ms=2822 bosalt_ms=-1
+AUTOTEST PASS chapter=10g variant= outcome=10G.1 step=3 merak=0
+GDERISAYIM yok=0 aday=1 :: --chapter=10g --autotest

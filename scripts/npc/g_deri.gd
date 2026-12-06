@@ -19,6 +19,8 @@ extends Node3D
 
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
+const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 ## Model malzemesi/ölçü sürümü (kalabalık önbelleği bunu okur: Faz C)
 const SURUM := 2
 ## Katmanlar arası karışım süresi (sn)
@@ -138,6 +140,7 @@ var _gorunur0: Array = []
 var _tasinan: Array = []
 var _bas_p0 := Vector3.ZERO
 var _kumas0 = null
+var _yuz = null          # G31 yüz (Yuz) ya da null (yüz yok)
 
 
 static func acik() -> bool:
@@ -342,6 +345,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(kisi) or model == null:
 		return
 	_kaydet()
+	# G31: yüz kendi uzaklık/görünürlük kapısıyla, seyreltmeden ve "pivot kıpırdamadı" dönüşünden bağımsız
+	if _yuz != null and (_seyrek == 1 or _seyrek == 2 or not _yuz._sifir):
+		_yuz.guncelle(delta)
 	_dis_t = maxf(0.0, _dis_t - delta)
 	# Seyreltme: kameradan uzaktaki kişide iskelet her karede değil (yarım saniyede bir uzaklık ölçülür); görünmeyende dur
 	_seyrek_t -= delta
@@ -567,6 +573,9 @@ func _kur() -> void:
 	rig.kumas = null
 	rig._kumas_bakti = true
 	_hazirla()
+	_yuz = Yuz.new()
+	if not _yuz.kur(self) and not Yuz._olc:
+		_yuz = null
 	var el_yan := str(EL_ESYA.get(str(kisi.get_meta("spk", "")), ""))
 	if el_yan != "":
 		_kok_esyasi_ele(el_yan)
@@ -698,6 +707,20 @@ const ETEK_BALDIR := [0.075, 0.15, 0.8]
 static var _etek_ag := {}
 
 
+static var _glb_md5 := {}
+
+## G31: modelin GLB imzası (boyut + md5; dışa aktarılmış oyunda kaynak yoksa yüz verisinin özeti)
+static func _glb_imza(a: String) -> String:
+	if not _glb_md5.has(a):
+		var yol := "res://assets/models/g/kadro/%s.glb" % a
+		var f := FileAccess.open(yol, FileAccess.READ)
+		var s := str(Yuz.Veri.M.get(a, {})).md5_text()
+		if f:
+			s = "%d-%s" % [f.get_length(), FileAccess.get_md5(yol)]
+		_glb_md5[a] = s
+	return _glb_md5[a]
+
+
 func _etek_agirlik() -> void:
 	var etek := ad in ETEK and not OS.has_environment("GDERI_ETEK0")
 	var en := en_carpan()
@@ -707,7 +730,8 @@ func _etek_agirlik() -> void:
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
 			continue
-		var key := "%s|%s|%d|%.3f" % [ad, mi.name, int(etek), en]
+		# G31 (DÜZELTME 3): anahtar GLB içeriğini de kapsar (yüz aracı GLB'yi yerinde değiştirir)
+		var key := "%s|%s|%d|%.3f|%s" % [ad, mi.name, int(etek), en, _glb_imza(ad)]
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
@@ -859,6 +883,10 @@ func _ag_diskten(key: String, mi: MeshInstance3D) -> Mesh:
 	var m := ResourceLoader.load(yol, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
 	if m == null or m.get_surface_count() != mi.mesh.get_surface_count():
 		return null
+	# G31: köşe sayısı kaynakla aynı değilse (eski GLB'nin ağı) okunmaz
+	for si in m.get_surface_count():
+		if m.surface_get_array_len(si) != mi.mesh.surface_get_array_len(si):
+			return null
 	for si in m.get_surface_count():
 		m.surface_set_material(si, mi.mesh.surface_get_material(si))
 	return m
@@ -1153,6 +1181,7 @@ static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 ## ışığı düşükse. Sahne başına bir kez (sahne örneği kimliğiyle önbellekli).
 const GECE_ESIK := 0.35
 const GECE_DOLGU := 0.32
+const KONTUR := preload("res://assets/shaders/g_deri_kontur.gdshader")
 static var _gece_s: Dictionary = {}
 
 func _gece() -> bool:
@@ -1220,15 +1249,17 @@ func _malzeme() -> void:
 					mm.emission_texture = mm.albedo_texture
 					mm.emission_energy_multiplier = GECE_DOLGU
 					mm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+					# G31c (DÜZELTME 5): yüzlü kadro ağı emisyonu UV2'den okur (tools/yuz/yuz.py: deri/kapak = UV, ağız içi
+					# ve diş = ağız içi doku noktası, kirpik = en koyu nokta): diş bandı gecede ışımaz
+					if mi.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV2:
+						mm.emission_on_uv2 = true
 				if Props.outlines and not mm.emission_enabled:
-					var o := StandardMaterial3D.new()
-					o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-					o.albedo_color = Props.OUTLINE_COLOR
-					o.cull_mode = BaseMaterial3D.CULL_FRONT
-					o.grow = true
+					# G31c (DÜZELTME 1): kontur gölgelendiricide; köşe başına genişlik maskesi (COLOR_0 alfası; yüz bölgesi 0)
+					var o := ShaderMaterial.new()
+					o.shader = KONTUR
+					o.set_shader_parameter("renk", Props.OUTLINE_COLOR)
 					# Kontur nesne uzayında büyür: ölçekli modelde kalınlık ölçeğe bölünür
-					o.grow_amount = Props.OUTLINE_WIDTH / maxf(sc, 0.01)
-					o.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+					o.set_shader_parameter("buyume", Props.OUTLINE_WIDTH / maxf(sc, 0.01))
 					mm.next_pass = o
 				m = mm
 				_malz[k] = m
@@ -1275,6 +1306,10 @@ func _hazirla() -> void:
 		for i in z["kem"]:
 			zk[i] = true
 	zk[_bas_i] = true
+	# G31: yüz kemikleri dinlenmeye çekilmez (g_deri_yuz yazar)
+	for i in skel.get_bone_count():
+		if Yuz.yuz_kemigi(skel.get_bone_name(i)):
+			zk[i] = true
 	# G27 (DÜZELTME 2): parmak ve avuç kemikleri dinlenmeye çekilmez (rahat el ve kavrama pozu ayrı yazılır, kalır)
 	for i in skel.get_bone_count():
 		if _parmak_kemigi(skel.get_bone_name(i)):

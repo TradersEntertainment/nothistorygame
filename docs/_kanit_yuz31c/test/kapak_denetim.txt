@@ -1,0 +1,154 @@
+KAPAK ajan kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK arkeolog_3024 kapak yok (taşma; taşma)
+KAPAK asir ortu=[0.97, 0.79] kavis=[0.044, 0.045] dE=[7.8, 8.5] ok=True
+KAPAK asker_yeniceri kapak yok (taşma; taşma)
+KAPAK asker_yeniceri_mavi ortu=[0.62, 0.64] kavis=[0.042, 0.053] dE=[18.0, 11.4] ok=False neden=örtü
+KAPAK asker_yeniceri_yesil ortu=[0.85, 0.93] kavis=[0.043, 0.044] dE=[13.5, 14.4] ok=True
+KAPAK astronot ortu=[0.95, 0.93] kavis=[0.046, 0.046] dE=[12.3, 11.4] ok=True
+KAPAK azap ortu=[0.94, 0.97] kavis=[0.045, 0.045] dE=[10.3, 14.0] ok=True
+KAPAK azap2 ortu=[0.95, 0.91] kavis=[0.045, 0.047] dE=[11.9, 7.0] ok=True
+KAPAK balikci ortu=[0.92, 0.93] kavis=[0.048, 0.047] dE=[18.4, 14.9] ok=True
+KAPAK baltaoglu kapak yok (taşma; taşma)
+KAPAK biz_cocuk ortu=[0.75, 0.79] kavis=[0.021, 0.0] dE=[17.6, 7.9] ok=False neden=kavis
+KAPAK biz_erkek ortu=[0.11, 0.09] kavis=[-0.008, 0.002] dE=[1.8, 1.0] ok=False neden=örtü,kavis
+KAPAK biz_erkek2 ortu=[0.92, 0.98] kavis=[0.047, 0.048] dE=[10.1, 20.8] ok=True
+KAPAK biz_erkek3 ortu=[0.69, 0.89] kavis=[0.075, 0.049] dE=[9.5, 10.4] ok=False neden=örtü
+KAPAK biz_erkek4 ortu=[0.88, 0.99] kavis=[0.046, 0.046] dE=[11.9, 13.5] ok=True
+KAPAK biz_kadin ortu=[0.98, 0.99] kavis=[0.046, 0.045] dE=[14.8, 13.2] ok=True
+KAPAK biz_kadin2 kapak yok (taşma; taşma)
+KAPAK biz_kadin3 ortu=[0.91, 0.92] kavis=[0.046, 0.045] dE=[13.5, 6.6] ok=True
+KAPAK biz_kesis ortu=[0.07, 0.04] kavis=[-0.032, -0.044] dE=[1.3, 1.6] ok=False neden=örtü,kavis
+KAPAK biz_mizrakci ortu=[0.96, 0.96] kavis=[0.039, 0.046] dE=[3.2, 12.0] ok=True
+KAPAK biz_muhafiz ortu=[0.72, 0.95] kavis=[0.119, 0.045] dE=[10.4, 8.2] ok=True
+KAPAK biz_okcu ortu=[0.87, 0.86] kavis=[0.045, 0.047] dE=[17.4, 14.3] ok=True
+KAPAK biz_papaz ortu=[0.91, 0.92] kavis=[0.047, 0.046] dE=[14.2, 9.7] ok=True
+KAPAK biz_saray_1 ortu=[0.9, 0.9] kavis=[0.045, 0.045] dE=[8.4, 15.4] ok=True
+KAPAK biz_saray_2 ortu=[0.95, 0.72] kavis=[0.045, 0.094] dE=[15.8, 14.9] ok=True
+KAPAK bizans_pecheli ortu=[0.75, 0.76] kavis=[0.028, 0.014] dE=[10.6, 13.1] ok=False neden=kavis
+KAPAK buro_cemal ortu=[0.93, 0.91] kavis=[0.045, 0.049] dE=[18.3, 12.4] ok=True
+KAPAK buro_hatice kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK buro_memur ortu=[0.93, 0.95] kavis=[0.047, 0.045] dE=[9.3, 11.6] ok=True
+KAPAK buro_memure kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK buro_nuran ortu=[0.78, 0.89] kavis=[0.044, 0.045] dE=[23.5, 14.1] ok=True
+KAPAK buro_riza kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK buro_sabri kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK cavus ortu=[0.91, 0.86] kavis=[0.046, 0.046] dE=[14.7, 13.1] ok=True
+KAPAK cayci ortu=[0.93, 0.93] kavis=[0.045, 0.044] dE=[15.1, 11.9] ok=True
+KAPAK cemil ortu=[0.96, 0.85] kavis=[0.045, 0.046] dE=[3.6, 7.0] ok=True
+KAPAK ceneviz_asker ortu=[0.82, 0.8] kavis=[0.043, 0.046] dE=[20.3, 24.2] ok=True
+KAPAK ceneviz_tuccar ortu=[0.88, 0.81] kavis=[0.043, 0.045] dE=[10.2, 6.7] ok=True
+KAPAK cengiz ortu=[0.01, 0.01] kavis=[-0.036, -0.06] dE=[9.0, 2.0] ok=False neden=örtü,kavis
+KAPAK curie ortu=[0.76, 0.87] kavis=[0.043, 0.043] dE=[11.4, 11.3] ok=True
+KAPAK deniz kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK dervis ortu=[0.0, 0.0] kavis=[-0.054, -0.055] dE=[2.7, 2.6] ok=False neden=örtü,kavis
+KAPAK deveci ortu=[0.98, 0.97] kavis=[0.046, 0.046] dE=[5.7, 8.5] ok=True
+KAPAK diyojen kapak yok (taşma; taşma)
+KAPAK dragan ortu=[0.94, 0.81] kavis=[0.032, 0.023] dE=[10.3, 9.6] ok=False neden=kavis
+KAPAK ece kapak yok (taşma; taşma)
+KAPAK edirneli_kadin ortu=[0.94, 0.97] kavis=[0.043, 0.045] dE=[16.7, 16.6] ok=True
+KAPAK edison ortu=[0.99, 0.96] kavis=[0.046, 0.045] dE=[12.3, 15.4] ok=True
+KAPAK einstein ortu=[0.97, 0.9] kavis=[0.046, 0.046] dE=[9.5, 9.8] ok=True
+KAPAK evliya ortu=[0.8, 0.77] kavis=[0.043, 0.046] dE=[12.6, 12.5] ok=True
+KAPAK fatih ortu=[0.68, 0.96] kavis=[0.094, 0.046] dE=[13.4, 12.2] ok=False neden=örtü
+KAPAK fesli_efendi ortu=[0.91, 0.91] kavis=[0.045, 0.045] dE=[9.1, 14.9] ok=True
+KAPAK firuz ortu=[0.65, 0.89] kavis=[0.022, 0.052] dE=[14.5, 11.4] ok=False neden=örtü,kavis
+KAPAK fotrlu_1920 ortu=[0.94, 0.93] kavis=[0.047, 0.046] dE=[15.8, 17.2] ok=True
+KAPAK gagarin ortu=[0.96, 0.94] kavis=[0.047, 0.047] dE=[5.7, 8.2] ok=True
+KAPAK galata_balikci ortu=[0.93, 0.95] kavis=[0.045, 0.047] dE=[11.8, 13.8] ok=True
+KAPAK galata_ikiz ortu=[0.95, 0.98] kavis=[0.046, 0.047] dE=[11.2, 12.1] ok=True
+KAPAK galata_noter kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK galata_sarapci ortu=[0.96, 0.96] kavis=[0.042, 0.043] dE=[4.3, 8.8] ok=True
+KAPAK galileo ortu=[0.62, 0.38] kavis=[0.01, 0.017] dE=[4.9, 2.5] ok=False neden=örtü,kavis
+KAPAK giustiniani ortu=[0.92, 0.96] kavis=[0.048, 0.045] dE=[17.1, 12.0] ok=True
+KAPAK giustiniani2 ortu=[0.96, 0.96] kavis=[0.046, 0.051] dE=[10.1, 11.3] ok=True
+KAPAK grant ortu=[0.94, 0.94] kavis=[0.044, 0.046] dE=[13.3, 5.2] ok=True
+KAPAK gurani kapak yok (taşma; taşma)
+KAPAK hacli_sovalye ortu=[0.77, 0.44] kavis=[0.033, 0.004] dE=[5.3, 0.5] ok=False neden=örtü,kavis
+KAPAK halil ortu=[0.86, 0.95] kavis=[0.049, 0.048] dE=[9.8, 9.6] ok=True
+KAPAK hamal ortu=[0.87, 0.9] kavis=[0.043, 0.046] dE=[7.0, 4.3] ok=True
+KAPAK hasan ortu=[0.92, 0.83] kavis=[0.045, 0.047] dE=[11.4, 8.5] ok=True
+KAPAK hikmet kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK hikmet_genc kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK huseyin ortu=[0.73, 0.77] kavis=[0.132, 0.054] dE=[8.0, 9.8] ok=True
+KAPAK imparator ortu=[0.96, 0.97] kavis=[0.044, 0.045] dE=[5.4, 15.3] ok=True
+KAPAK isidoros ortu=[0.94, 0.96] kavis=[0.047, 0.045] dE=[5.0, 9.1] ok=True
+KAPAK ismail_hamza ortu=[0.78, 0.96] kavis=[0.054, 0.044] dE=[15.9, 12.7] ok=True
+KAPAK kadri ortu=[0.94, 0.94] kavis=[0.047, 0.043] dE=[10.1, 7.4] ok=True
+KAPAK kanuni ortu=[0.87, 0.92] kavis=[0.045, 0.047] dE=[8.1, 11.1] ok=True
+KAPAK karaca_bey ortu=[0.97, 0.97] kavis=[0.042, 0.046] dE=[15.4, 11.0] ok=True
+KAPAK kasim kapak yok (taşma; taşma)
+KAPAK kleopatra ortu=[0.93, 0.94] kavis=[0.045, 0.049] dE=[13.7, 14.4] ok=True
+KAPAK kolomb ortu=[0.9, 0.81] kavis=[0.044, 0.044] dE=[1.7, 5.0] ok=True
+KAPAK kukuletali ortu=[0.02, 0.89] kavis=[-0.047, 0.049] dE=[2.4, 4.6] ok=False neden=örtü,kavis
+KAPAK kurye ortu=[0.86, 0.85] kavis=[0.044, 0.046] dE=[13.4, 12.2] ok=True
+KAPAK latin_halk_1 ortu=[0.98, 0.98] kavis=[0.045, 0.045] dE=[20.6, 18.3] ok=True
+KAPAK latin_halk_2 ortu=[0.27, 0.5] kavis=[-0.045, -0.01] dE=[15.1, 12.5] ok=False neden=örtü,kavis
+KAPAK latin_kaptan_c ortu=[0.89, 0.87] kavis=[0.049, 0.047] dE=[19.2, 16.2] ok=True
+KAPAK latin_kaptan_v ortu=[0.96, 0.97] kavis=[0.046, 0.046] dE=[11.8, 12.7] ok=True
+KAPAK leon ortu=[0.97, 0.96] kavis=[0.045, 0.045] dE=[17.0, 14.5] ok=True
+KAPAK leonardo ortu=[0.97, 0.99] kavis=[0.047, 0.047] dE=[6.1, 8.0] ok=True
+KAPAK lutfi ortu=[0.94, 0.9] kavis=[0.044, 0.046] dE=[18.8, 18.9] ok=True
+KAPAK macar_elci ortu=[0.9, 0.94] kavis=[0.044, 0.048] dE=[22.2, 18.5] ok=True
+KAPAK marcopolo ortu=[0.89, 0.97] kavis=[0.046, 0.047] dE=[9.8, 10.0] ok=True
+KAPAK mimarsinan ortu=[0.95, 0.95] kavis=[0.045, 0.045] dE=[7.7, 9.9] ok=True
+KAPAK minotto ortu=[0.77, 0.76] kavis=[0.044, 0.052] dE=[9.5, 6.8] ok=True
+KAPAK mozart ortu=[0.95, 0.98] kavis=[0.045, 0.045] dE=[8.6, 3.3] ok=True
+KAPAK mudur ortu=[0.93, 0.91] kavis=[0.047, 0.045] dE=[4.2, 8.4] ok=True
+KAPAK napolyon ortu=[0.86, 0.77] kavis=[0.046, 0.076] dE=[13.3, 10.7] ok=True
+KAPAK nasreddin ortu=[0.86, 0.9] kavis=[0.048, 0.048] dE=[7.1, 7.6] ok=True
+KAPAK newton ortu=[0.75, 0.77] kavis=[0.059, 0.077] dE=[1.8, 1.4] ok=True
+KAPAK nihat kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK niko ortu=[0.95, 0.9] kavis=[0.044, 0.049] dE=[12.7, 15.4] ok=True
+KAPAK niko2 ortu=[0.46, 0.49] kavis=[-0.002, -0.002] dE=[12.1, 14.8] ok=False neden=örtü,kavis
+KAPAK notaras ortu=[0.93, 0.94] kavis=[0.043, 0.045] dE=[12.3, 13.1] ok=True
+KAPAK novo_madenci kapak yok (taşma; taşma)
+KAPAK ordu_pazarci ortu=[0.64, 0.79] kavis=[0.035, 0.048] dE=[9.0, 8.3] ok=False neden=örtü
+KAPAK osm_cocuk ortu=[0.58, 0.89] kavis=[0.031, 0.046] dE=[17.9, 9.0] ok=False neden=örtü
+KAPAK osm_esir ortu=[0.98, 0.98] kavis=[0.045, 0.047] dE=[8.2, 12.7] ok=True
+KAPAK osm_kalpak ortu=[0.95, 0.96] kavis=[0.043, 0.049] dE=[12.8, 20.4] ok=True
+KAPAK osm_sarikli_er ortu=[0.96, 0.98] kavis=[0.048, 0.048] dE=[14.7, 8.9] ok=True
+KAPAK osm_sarikli_sivil ortu=[0.96, 0.98] kavis=[0.048, 0.048] dE=[14.2, 13.3] ok=True
+KAPAK osm_ulema ortu=[0.97, 0.96] kavis=[0.045, 0.047] dE=[11.9, 19.2] ok=True
+KAPAK osmanli_isci ortu=[0.93, 0.86] kavis=[0.045, 0.045] dE=[11.4, 13.7] ok=True
+KAPAK radu ortu=[0.96, 0.96] kavis=[0.045, 0.046] dE=[15.4, 6.3] ok=True
+KAPAK rehber_2187 ortu=[0.91, 0.98] kavis=[0.045, 0.045] dE=[21.1, 12.6] ok=True
+KAPAK rehber_2187b kapak yok (taşma; taşma)
+KAPAK rizzo ortu=[0.94, 0.87] kavis=[0.045, 0.045] dE=[14.6, 14.8] ok=True
+KAPAK roma_lejyoner ortu=[0.86, 0.77] kavis=[0.037, 0.019] dE=[7.5, 8.2] ok=False neden=kavis
+KAPAK roma_senator ortu=[0.92, 0.98] kavis=[0.045, 0.044] dE=[7.7, 8.5] ok=True
+KAPAK s1977_cocuk ortu=[0.99, 0.98] kavis=[0.045, 0.046] dE=[12.4, 11.9] ok=True
+KAPAK s1977_erkek ortu=[0.93, 0.92] kavis=[0.047, 0.047] dE=[12.0, 11.0] ok=True
+KAPAK s1977_kadin kapak yok (taşma; taşma)
+KAPAK s2026_erkek ortu=[0.79, 0.83] kavis=[0.047, 0.047] dE=[16.6, 15.9] ok=True
+KAPAK s2026_kadin ortu=[0.94, 0.95] kavis=[0.043, 0.047] dE=[15.2, 20.3] ok=True
+KAPAK saniye kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK sehzade ortu=[0.96, 0.99] kavis=[0.046, 0.046] dE=[9.5, 9.6] ok=True
+KAPAK sehzade2 ortu=[0.78, 0.94] kavis=[0.047, 0.046] dE=[12.4, 10.5] ok=True
+KAPAK servis_soforu ortu=[0.88, 0.73] kavis=[0.047, 0.034] dE=[6.3, 5.9] ok=True
+KAPAK sezar ortu=[0.92, 0.9] kavis=[0.047, 0.049] dE=[11.2, 9.6] ok=True
+KAPAK sfrancis ortu=[0.95, 0.95] kavis=[0.045, 0.047] dE=[11.8, 12.5] ok=True
+KAPAK shakespeare ortu=[0.94, 0.9] kavis=[0.044, 0.048] dE=[10.1, 8.6] ok=True
+KAPAK sipahi ortu=[0.65, 0.63] kavis=[0.078, 0.078] dE=[15.9, 13.2] ok=False neden=örtü
+KAPAK sokrates kapak yok (taşma; taşma)
+KAPAK sorucu_aga kapak yok (taşma; taşma)
+KAPAK tellal ortu=[0.89, 0.93] kavis=[0.044, 0.049] dE=[11.6, 8.5] ok=True
+KAPAK tesla ortu=[0.94, 0.92] kavis=[0.046, 0.05] dE=[12.5, 10.6] ok=True
+KAPAK theodoros ortu=[0.95, 0.93] kavis=[0.045, 0.045] dE=[10.2, 10.3] ok=True
+KAPAK tolga ortu=[0.94, 0.97] kavis=[0.046, 0.044] dE=[13.6, 12.9] ok=True
+KAPAK tolga2 ortu=[0.95, 0.94] kavis=[0.048, 0.047] dE=[11.8, 10.1] ok=True
+KAPAK tolga_fessiz ortu=[0.96, 0.97] kavis=[0.046, 0.046] dE=[12.2, 8.6] ok=True
+KAPAK tolga_kaftan ortu=[0.99, 0.99] kavis=[0.047, 0.045] dE=[12.9, 16.8] ok=True
+KAPAK tolga_pijama ortu=[0.96, 0.95] kavis=[0.048, 0.045] dE=[19.0, 12.6] ok=True
+KAPAK topcubasi ortu=[0.8, 0.88] kavis=[0.046, 0.048] dE=[12.6, 11.9] ok=True
+KAPAK tuccar kapak yok (taşma; taşma)
+KAPAK ulak ortu=[0.93, 0.94] kavis=[0.047, 0.048] dE=[15.3, 16.4] ok=True
+KAPAK urban ortu=[0.76, 0.75] kavis=[0.052, 0.053] dE=[6.0, 4.9] ok=True
+KAPAK usta_mahmud ortu=[0.94, 0.98] kavis=[0.045, 0.047] dE=[15.2, 9.3] ok=True
+KAPAK venedik_denizci ortu=[0.84, 0.81] kavis=[0.043, 0.046] dE=[8.4, 6.6] ok=True
+KAPAK venedik_terzi kapak yok (gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10); gözlük: göz camın arkasında, cama boyalı (DÜZELTME 10))
+KAPAK vezir ortu=[0.83, 0.76] kavis=[0.049, 0.048] dE=[13.1, 12.0] ok=True
+KAPAK vezir2 ortu=[0.95, 0.96] kavis=[0.044, 0.045] dE=[17.8, 16.8] ok=True
+KAPAK vlad ortu=[0.3, 0.76] kavis=[-0.044, 0.041] dE=[22.3, 17.3] ok=False neden=örtü,kavis
+KAPAK vlad_cocuk ortu=[0.98, 0.96] kavis=[0.045, 0.045] dE=[17.2, 14.6] ok=True
+KAPAK yakovos ortu=[0.98, 0.99] kavis=[0.044, 0.046] dE=[7.4, 9.9] ok=True
+KAPAK zaganos ortu=[0.79, 0.78] kavis=[0.048, 0.059] dE=[9.6, 16.5] ok=True
