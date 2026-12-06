@@ -25,11 +25,12 @@ const MODEL := {"at": "at_sipahi", "at_sultan": "at_sultan", "at_yuk": "at_yuk",
 ## (KARAR 1: yakın + uzak + ayrıntı kitaplığı birlikte). KAL: keçi ve köpek (yürüyüş klibi bozuk: gövde yumağa dönüyor),
 ## eşek (iskelette bir bacak yok: o bacak yürürken kayıyor, adımda 6 cm), yük atı (adımda 8 cm; oyunda kullanılmıyor);
 ## kedi, tavuk iskeletsiz (KARAR 2). Deve yalnız durağan kullanılır (yürüyüşü bozuk; oyunda yürüyen deve yok).
-## 0.99.138 (Fable denetimi): yalnız atlar. Öküz/manda (don boyaması düz plastik, 28o'da eski kutu boyunduruk, 2'de
-## boyunduruk başlardan geçiyor, yatan öküz bacaksız), koyun (yünsüz) ve deve (düz sarı) G30b'de düzelince eklenir.
-## HAYVAN_TUM=1: G30'un tam listesi (G30b ve karşılaştırma kareleri için).
+## 0.99.138 (Fable denetimi): yalnız atlar. G30b: öküz (don çarpmayla, deri deseni; boyunduruk boynun en ince yerinde,
+## parçalı ölçek, küçük sarkık zincir, öküzü izler; yatışta bacaklar katlı ve görünür), deve (don, doygunluk; çökme
+## pişmiş ağda) ve koyun (yün deseni) eklendi. Manda ve katır oyunda kullanılmıyor (KARARLARIM 3): eklenmez.
+## HAYVAN_TUM=1: G30'un tam listesi (karşılaştırma kareleri için).
 const GIT_TUM := ["at", "at_sultan", "okuz", "manda", "katir", "koyun", "deve"]
-const GIT_138 := ["at", "at_sultan"]
+const GIT_138 := ["at", "at_sultan", "okuz", "deve", "koyun"]
 static var GIT: Array = GIT_TUM if OS.get_environment("HAYVAN_TUM") == "1" else GIT_138
 ## Yürümeyen (yalnız durağan/yatan kullanılır) modeller: hiz verilse de yürüyüş klibi oynamaz
 const DURAGAN := ["deve"]
