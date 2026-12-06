@@ -1431,15 +1431,23 @@ func tuck(model: Node3D) -> void:
 	_arm_l.add_child(model)
 	model.position = Vector3(0.06, -0.27, 0.03)
 	model.rotation_degrees = Vector3(0, 0, 90)
+	# Eşya tutulan sayılmaz (Rig'in el bileği kontrolü yalnız dirseğin çocuklarına bakar); kol pozu Rig.tuck_l'de,
+	# modelli kişide eşyayı GDeri modelin koluyla gövdesinin arasına koyar
+	model.set_meta("not_held", true)
 	_tucked = model
+	if rig:
+		rig.tuck_l = true
 
 
 ## Koltuk altındakini bırakır: dünyada olduğu yerde kalır ve döner (sahne onu bir yere koyar ya da eline alır).
 func untuck() -> Node3D:
 	var m := _tucked
 	_tucked = null
+	if rig:
+		rig.tuck_l = false
 	if not is_instance_valid(m):
 		return null
+	m.remove_meta("not_held")
 	var gt := m.global_transform
 	m.get_parent().remove_child(m)
 	get_parent().add_child(m)
@@ -1451,6 +1459,8 @@ func untuck_free() -> void:
 	if is_instance_valid(_tucked):
 		_tucked.queue_free()
 	_tucked = null
+	if rig:
+		rig.tuck_l = false
 
 
 ## El değiştiren eşya: from (dünya) noktasından bu kişinin eline uçar, sonra tutar.

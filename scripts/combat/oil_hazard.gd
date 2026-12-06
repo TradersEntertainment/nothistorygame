@@ -38,6 +38,10 @@ static func make(parent: Node, p_fight: WallFight, p_cauldron: Dictionary, p_lad
 	o.player = p_player
 	o.hud = p_hud
 	o.budget = p_budget
+	# 0.99.138: kazan bu tehlikeye ayrılır. Bölümün dalga döngüsü (Chapter26._pour_loop) kazanları sırayla devirirken
+	# bunu da deviriyordu; uyarı o sırada gelirse kazan doluydu (WallFight.pour 0 döner): uyarı çıkıyor, yağ inmiyordu
+	# (26o =lose dört koşuda bir yanmadı)
+	p_cauldron["ayrik"] = true
 	parent.add_child(o)
 	return o
 

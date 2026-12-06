@@ -1,6 +1,7 @@
 class_name Goat
 extends Node3D
 ## Pazarın kaçak keçisi: ortalıkta dolaşır, yaklaşınca kaçar, köşeye sıkışınca yakalanır.
+## G30: HayvanModel açıkken gövde gerçek keçi modeli (kara kıl keçisi; yürüme animasyonu hızla ayak kaymasız). Arayüz aynı.
 
 const CK = preload("res://scripts/world/ist/canli_kit.gd")
 
@@ -17,6 +18,8 @@ var _ah    # AyakHayvan: gövdenin zemine uyumu (eğim, yükseklik)
 ## Zemin yüksekliği (ebeveyn yereli x, z → y). Boşsa zemin y 0 (eski davranış). 0.99.126: 8y'nin ovası yeni surda 3,5 m
 ## aşağıda, keçiler y 0'da havada yürüyordu.
 var zemin := Callable()
+var _hm: HayvanModel
+const H := 0.72
 
 
 func _taban() -> float:
@@ -26,6 +29,14 @@ func _taban() -> float:
 func _ready() -> void:
 	if zemin.is_valid():
 		position.y = _taban()
+	if HayvanModel.var_mi("keci"):
+		_hm = HayvanModel.yeni("keci", H, {})
+		_hm.name = "Body"
+		add_child(_hm)
+		var az := _hm.ayak_z()
+		_ah = AyakHayvan.kur(self, [_hm], az.x, az.y)
+		_pick_target()
+		return
 	# CANLI (kalite notu 32): keçi canli_kit'ten (kesit halkalı gövde, geriye kıvrık boynuz, sakal, eklemli bacak); kutu yok.
 	var kit: Dictionary = CK.dugum("keci", {"lod": 0, "birlestir": ["kulak"]})
 	var body: Node3D = kit["root"]
@@ -48,6 +59,8 @@ var _bleat_t := randf_range(6.0, 14.0)
 
 func _process(delta: float) -> void:
 	if caught:
+		if _hm:
+			_hm.hiz = 0.0
 		return
 	_t += delta
 	var eg := 0.0
@@ -73,6 +86,8 @@ func _process(delta: float) -> void:
 			position.y = lerpf(position.y, _taban(), clampf(delta * 8.0, 0.0, 1.0))
 			for leg in _legs:
 				leg.rotation.x = lerpf(leg.rotation.x, eg, clampf(delta * 8.0, 0.0, 1.0))
+			if _hm:
+				_hm.hiz = 0.0
 			return
 	elif chase:
 		var away := global_position - chase.global_position
@@ -92,6 +107,8 @@ func _process(delta: float) -> void:
 	global_position += to.normalized() * minf(to.length(), delta * speed)
 	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0.0, 1.0))
 	var fleeing := speed > 2.0
+	if _hm:
+		_hm.hiz = speed
 	for i in _legs.size():
 		_legs[i].rotation.x = sin(_t * (20.0 if fleeing else 12.0) + i * PI) * (0.7 if fleeing else 0.4) + eg
 	# Kaçarken sekerek koşar, arkasında toz bırakır

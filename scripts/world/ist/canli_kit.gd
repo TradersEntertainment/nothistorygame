@@ -776,7 +776,12 @@ static func _xf(parts: Dictionary, ad: String, pz: Dictionary, memo: Dictionary)
 
 
 ## Durağan birleşik ağ birikimcisi (model uzayı)
+## G30: tür gerçek modele geçtiyse (HayvanModel.var_mi) ağ modelden pişer (HayvanPisir.renkli: doku köşe rengine,
+## katman tavanı 1500/400/120 üçgen) ve renk dokuyu boyar; prosedürel gövde yalnız HAYVAN=0 / model yokken.
 static func birikim(tur: String, lod: int, opt := {}) -> Acc:
+	var mb := _model_birikim(tur, lod, opt)
+	if mb != null:
+		return mb
 	var parts := parcalar(tur, opt)
 	var pz := poz(tur, String(opt.get("poz", "dur")), opt)
 	var memo := {}
@@ -784,6 +789,44 @@ static func birikim(tur: String, lod: int, opt := {}) -> Acc:
 	for ad: String in parts:
 		var a := _parca_acc(parts[ad], lod)
 		acc.add(a, _xf(parts, ad, pz, memo))
+	return acc
+
+
+static var _HP: Script
+
+## Modelden pişmiş birikim (renkli kopya) ya da null
+static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
+	if not HayvanModel.var_mi(tur):
+		return null
+	if _HP == null:
+		_HP = load("res://scripts/npc/hayvan_pisir.gd")
+	var H := float(opt.get("H", tanim(tur)["H"]))
+	var pz := String(opt.get("poz", "dur"))
+	var poz := pz
+	if pz == "yuru":
+		poz = "yuru0" if fposmod(float(opt.get("adim", 0.25)), 1.0) < 0.5 else "yuru1"
+	elif not (pz in ["dur", "otla", "yat"]):
+		poz = "dur"
+	var src: Acc = _HP.renkli(tur, H, poz, clampi(lod, 0, 2))
+	var acc := Acc.new()
+	acc.v = src.v.duplicate()
+	acc.n = src.n.duplicate()
+	var c := PackedColorArray()
+	c.resize(src.c.size())
+	var boya := opt.has("renk") and not (tur in HayvanModel.BOYASIZ)
+	var hedef: Color = opt.get("renk", Color.WHITE)
+	var post := HayvanModel.post_rengi(String(HayvanModel.MODEL[tur]))
+	var plum := maxf(post.get_luminance(), 0.02)
+	for i in src.c.size():
+		var k := src.c[i]
+		if not boya:
+			c[i] = k
+			continue
+		# doygun piksel (eyer, örtü) boyanmaz; post istenen renge (parlaklık oranıyla; hayvan_boya gölgelendiricisi gibi)
+		var w := 1.0 - smoothstep(0.5, 0.75, k.s)
+		var o := clampf(k.get_luminance() / plum, 0.0, 2.0)
+		c[i] = Color(lerpf(k.r, minf(hedef.r * o, 1.0), w), lerpf(k.g, minf(hedef.g * o, 1.0), w), lerpf(k.b, minf(hedef.b * o, 1.0), w))
+	acc.c = c
 	return acc
 
 

@@ -754,8 +754,16 @@ func _pour_loop(wave: String) -> void:
 	_arrow_loop(wave)
 	while is_inside_tree() and phase == wave and is_instance_valid(fight):
 		var d: Dictionary = fight.cauldrons[k % fight.cauldrons.size()]
+		# Kızgın yağ tehlikesine ayrılmış kazan (OilHazard, 26o) bu sıraya girmez: uyarı geldiğinde dolu olmalı
+		var n := 0
+		while bool(d.get("ayrik", false)) and n < fight.cauldrons.size():
+			k += 1
+			n += 1
+			d = fight.cauldrons[k % fight.cauldrons.size()]
 		var px := (d["pos"] as Vector3).x + randf_range(-1.0, 1.0)
-		if sur.eski_mi:
+		if bool(d.get("ayrik", false)):
+			pass
+		elif sur.eski_mi:
 			fight.pour(d, Vector3(px, 0.0, 18.0), 2)
 		else:
 			# sur dibi: dış yüzün 1,4 m önü, terasta (eski z 18 = dış yüz 16 + 2)

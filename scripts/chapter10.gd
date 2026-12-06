@@ -205,6 +205,10 @@ func _camel(pos: Vector3) -> void:
 	c.position = pos
 	c.rotation.y = PI * 0.5
 	add_child(c)
+	# G30: gerçek deve modeli (HayvanModel: durma pozu, soluma, kuyruk; post rengi boyanır)
+	if HayvanModel.var_mi("deve"):
+		c.add_child(HayvanModel.yeni("deve", 1.78, {"renk": Color("c8a060"), "ortu": Color("b3262d")}))
+		return
 	var kit: Dictionary = preload("res://scripts/world/ist/canli_kit.gd").dugum("deve", {"renk": Color("c8a060"), "lod": 0, "takim": ["cul", "yular"], "cul_renk": Color("b3262d")})
 	c.add_child(kit["root"])
 

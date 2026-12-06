@@ -269,6 +269,13 @@ static func animal(kind: String, seed: int) -> Node3D:
 			tur = "esek"
 			opt["takim"] = ["yuk", "yular"]
 	opt["renk"] = fur
+	# G30: gerçek modele geçen tür (eşek, köpek) modelle; yürüme hızı konum farkından (animate), ayak kaymasız
+	if HayvanModel.var_mi(tur):
+		var hm := HayvanModel.yeni(tur, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur)["H"]), {"renk": fur})
+		n.add_child(hm)
+		n.set_meta("hm", hm)
+		n.set_meta("legs", [])
+		return n
 	var kit: Dictionary = preload("res://scripts/world/ist/canli_kit.gd").dugum(tur, opt)
 	n.add_child(kit["root"])
 	var kp: Dictionary = kit["p"]
@@ -281,6 +288,17 @@ static func animal(kind: String, seed: int) -> Node3D:
 
 ## Adım: moving iken çapraz bacaklar sallanır; kuyruk hafif oynar
 static func animate(n: Node3D, t: float, moving: bool) -> void:
+	var hm = n.get_meta("hm", null)
+	if hm != null:
+		var lp: Vector3 = n.get_meta("lp", n.position)
+		var lt: float = n.get_meta("lt", t)
+		var dt := t - lt
+		if dt > 0.0:
+			var v := Vector2(n.position.x - lp.x, n.position.z - lp.z).length() / dt if moving else 0.0
+			(hm as HayvanModel).hiz = lerpf((hm as HayvanModel).hiz, v, 0.35)
+		n.set_meta("lp", n.position)
+		n.set_meta("lt", t)
+		return
 	var legs: Array = n.get_meta("legs", [])
 	for i in legs.size():
 		var leg := legs[i] as Node3D
@@ -356,6 +374,16 @@ static func prop(kind: String, seed: int) -> Node3D:
 
 
 static func animal_twin(kind: String, idx: int) -> ArrayMesh:
+	# G30: modele geçen türün ikizi modelden pişer (canli_kit birikimi modele yönlenir); anahtar bayrağı ve tuzu taşır
+	var tur := {"dog": "kopek", "cat": "kedi", "donkey": "esek"}.get(kind, "") as String
+	if tur != "" and HayvanModel.var_mi(tur):
+		var HP = load("res://scripts/npc/hayvan_pisir.gd")
+		return _cached(_key("hayvanM|%s|%d|%s" % [kind, idx, HP.tuz()]), func() -> ArrayMesh:
+			var r := RandomNumberGenerator.new()
+			r.seed = 733 + idx * 17
+			var fur: Color = ([Color("8a6a46"), Color("a89a80"), Color("5a4a3a"), Color("c8a468")][r.randi() % 4]) if kind == "dog" else ([Color("7a6e62"), Color("8a7a66"), Color("5e5650")][r.randi() % 3])
+			return preload("res://scripts/world/ist/canli_kit.gd").birikim(tur, 1, {"renk": fur}).mesh()
+		)
 	return _cached(_key("hayvan|%s|%d" % [kind, idx]), func() -> ArrayMesh:
 		return Crowd._bake(animal(kind, idx), Callable())
 	)

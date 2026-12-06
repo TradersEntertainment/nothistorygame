@@ -824,9 +824,20 @@ func _build_sides() -> void:
 		for i in 12:
 			var ps := rng.randf_range(4, LENGTH - 6)
 			var pd := rng.randf_range(0.9, 3.0)
-			# İş alanına (kızak yolu, halat ekibi, yoldan sıçrayanın ineceği yer) düşen eşya biraz öteye kayar
-			if _reserved(ps, side, pd, 1.0):
-				ps += -3.6 if not _reserved(ps - 3.6, side, pd, 1.0) else 3.6
+			# İş alanına (kızak yolu, halat ekibi, yoldan sıçrayanın ineceği yer) düşen eşya biraz öteye kayar. Pay eşyanın
+			# yarı boyu kadar (0.99.138: 2,4 m'lik kütük yığını 1 m payla öküz takımının gövdesine giriyordu, VISAUDIT icice);
+			# yer bulunamazsa eşya konmaz (rastgele sayı sırası aynı kalsın diye dönüş sayısı yine çekilir)
+			var pay: float = [0.75, 0.9, 0.55, 1.6][i % 4]
+			if _reserved(ps, side, pd, pay):
+				var bos := false
+				for kay: float in [-3.6, 3.6, -7.2, 7.2, -10.8, 10.8]:
+					if ps + kay > 2.0 and ps + kay < LENGTH - 2.0 and not _reserved(ps + kay, side, pd, pay):
+						ps += kay
+						bos = true
+						break
+				if not bos:
+					rng.randf_range(0, 360)
+					continue
 			var xz5 := _side_xz(ps, side, pd)
 			var prop := Node3D.new()
 			match i % 4:
@@ -2530,17 +2541,30 @@ func _build_crews() -> void:
 				ox["t"] = rng.randf_range(4.0, 14.0)
 				ox["ph"] = rng.randf() * TAU + (PI * 0.5 if sx > 0.0 else 0.0)
 				_oxen.append(ox)
-			var still: Array = [Props.box(team, Vector3(2.3, 0.13, 0.15), Vector3(0, 1.66, -0.92), Color("5a3a22"))]
-			for sx: float in [-0.75, 0.75]:
-				for dx: float in [-0.3, 0.3]:
-					still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.38, -0.95), Color("6a4a2c"), Vector3.ZERO, 4))
+			var still: Array = []
+			# G30: modelli öküzde boyunduruk modeli boyun üstünde (öküzler 180° dönük: boyun −z'de)
+			var yhm = (_oxen[-1] as Dictionary).get("hm")
+			var zy := 1.55
+			var zz := -0.95
+			if yhm != null:
+				var bn: Vector3 = (yhm as HayvanModel).boyunduruk_noktasi()
+				if HayvanModel.boyunduruk(team, 1.5, Vector3(0, bn.y, -bn.z)) != null:
+					zy = bn.y - 0.12
+					zz = -bn.z
+				else:
+					yhm = null
+			if yhm == null:
+				still.append(Props.box(team, Vector3(2.3, 0.13, 0.15), Vector3(0, 1.66, -0.92), Color("5a3a22")))
+				for sx: float in [-0.75, 0.75]:
+					for dx: float in [-0.3, 0.3]:
+						still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.38, -0.95), Color("6a4a2c"), Vector3.ZERO, 4))
 			var sl := Node3D.new()
 			team.add_child(sl)
 			_sled_model(sl)
 			still.append(sl)
 			sl.position = Vector3(0, 0, 3.7)
 			# Zincir: boyunduruğun ortasından iki öküzün arasından kızağın kancasına (koyu, hafif sarkık)
-			Stage.rope(team, Vector3(0, 1.55, -0.95), sl.position + Vector3(0, 0.3, -1.32), 0.25, 0.028, Color("4a4d52"), 8)
+			Stage.rope(team, Vector3(0, zy, zz), sl.position + Vector3(0, 0.3, -1.32), 0.25, 0.028, Color("4a4d52"), 8)
 			Props.bake_static(team, still)      # boyunduruk, kızak ve kütükleri tek parça (öküzler canlı kalır)
 			var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 			herder.set_meta("no_talk", true)
@@ -2618,6 +2642,16 @@ func _fray(parent: Node3D, tip: Vector3, dir: Vector3, col: Color) -> Node3D:
 ## halkalı gövde: omuz yüksek, sağrı alçalan, karın sarkık; geniş alınlı baş, lir boynuz, gerdan, diz/bilek eklemli
 ## bacaklar, püsküllü kuyruk); kutu parça yok. Gövde gölge atar, küçük parçalar atmaz (eskisi gibi).
 func _ox_model(parent: Node3D, coat: Color, rng: RandomNumberGenerator) -> Dictionary:
+	# G30: gerçek öküz modeli (HayvanModel; yürüme animasyonu takımın hızıyla ayak kaymasız, böğürmede baş kalkar)
+	if HayvanModel.var_mi("okuz"):
+		var kok := Node3D.new()
+		kok.name = "Okuz"
+		parent.add_child(kok)
+		var hm := HayvanModel.yeni("okuz", 1.5, {"renk": coat})
+		kok.add_child(hm)
+		var az := hm.ayak_z()
+		var ahm = preload("res://scripts/npc/ayak_hayvan.gd").kur(kok, [hm], az.x, az.y)
+		return {"root": kok, "hm": hm, "legs": [], "head": null, "tail": null, "bellow": 0.0, "w": rng.randf() * TAU, "ah": ahm}
 	var kit: Dictionary = preload("res://scripts/world/ist/canli_kit.gd").dugum("okuz", {"renk": coat, "H": 1.5, "lod": 0, "birlestir": ["kulak"]})
 	var root: Node3D = kit["root"]
 	parent.add_child(root)
@@ -2641,6 +2675,16 @@ func _tick_ox(o: Dictionary, delta: float) -> void:
 		o["ah"].guncelle(delta)
 	var tm: Dictionary = o.get("team", {})
 	var moving: bool = tm.get("moving", false)
+	if o.has("hm"):
+		var hm: HayvanModel = o["hm"]
+		hm.hiz = 0.7 if moving else 0.0          # takımın yokuştaki hızı (_tick_oxen: 0,7 m/sn)
+		o["t"] = float(o["t"]) - delta
+		if float(o["t"]) <= 0.0:
+			o["t"] = randf_range(8.0, 18.0)
+			o["bellow"] = 1.2
+		o["bellow"] = maxf(0.0, float(o["bellow"]) - delta)
+		hm.bas_kalk = sin(clampf(float(o["bellow"]) / 1.2, 0.0, 1.0) * PI) if float(o["bellow"]) > 0.0 else 0.0
+		return
 	o["w"] = float(o["w"]) + delta
 	var w: float = o["w"]
 	var legs: Array = o["legs"]

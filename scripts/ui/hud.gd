@@ -1731,6 +1731,14 @@ func think(speaker_key: String, text_key: String, voiced := false) -> void:
 	_inner_voiced = false
 
 
+## G31: şimdiki satır (g_deri_yuz okur) ve sesin konumu (sn; ses yoksa satır başından beri geçen)
+var simdiki := {}
+func satir_konum() -> float:
+	if simdiki.get("ses", false) and _voice.playing:
+		return _voice.get_playback_position() / GameState.voice_speed()
+	return (Time.get_ticks_msec() - int(simdiki.get("t0", 0))) / 1000.0
+
+
 func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	if not _from_chain:
 		while _chain_running > 0:
@@ -1803,6 +1811,9 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		dur = clampf(GameState.voice_len(vs) * 0.85, 0.4, 12.0)
 	elif not _inner and not _is_note(text_key):
 		mumble.speak(dur, VOICE.get(speaker_key, 180.0))
+	# G31: okunabilir şimdiki satır (yüz: konuşan kişi, anahtar, süre; ses konumu satir_konum())
+	simdiki = {"kisi": find_speaker(speaker_key), "spk": speaker_key, "anahtar": text_key, "t0": Time.get_ticks_msec(),
+		"sure": GameState.voice_len(vs) if vs else dur, "ses": vs != null}
 	if GameState.pace:
 		# Ölçüm: başsız sürücüde ses çalmaz; replik sesi (ya da okuma süresi) ve ardındaki soluk kadar sürer
 		var hold := (GameState.voice_len(vs) if vs else maxf(dur, clampf(text_len * 0.045 + 0.8, 1.4, 8.0))) + line_gap(vs != null)
