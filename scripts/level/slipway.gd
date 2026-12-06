@@ -824,9 +824,20 @@ func _build_sides() -> void:
 		for i in 12:
 			var ps := rng.randf_range(4, LENGTH - 6)
 			var pd := rng.randf_range(0.9, 3.0)
-			# İş alanına (kızak yolu, halat ekibi, yoldan sıçrayanın ineceği yer) düşen eşya biraz öteye kayar
-			if _reserved(ps, side, pd, 1.0):
-				ps += -3.6 if not _reserved(ps - 3.6, side, pd, 1.0) else 3.6
+			# İş alanına (kızak yolu, halat ekibi, yoldan sıçrayanın ineceği yer) düşen eşya biraz öteye kayar. Pay eşyanın
+			# yarı boyu kadar (0.99.138: 2,4 m'lik kütük yığını 1 m payla öküz takımının gövdesine giriyordu, VISAUDIT icice);
+			# yer bulunamazsa eşya konmaz (rastgele sayı sırası aynı kalsın diye dönüş sayısı yine çekilir)
+			var pay: float = [0.75, 0.9, 0.55, 1.6][i % 4]
+			if _reserved(ps, side, pd, pay):
+				var bos := false
+				for kay: float in [-3.6, 3.6, -7.2, 7.2, -10.8, 10.8]:
+					if ps + kay > 2.0 and ps + kay < LENGTH - 2.0 and not _reserved(ps + kay, side, pd, pay):
+						ps += kay
+						bos = true
+						break
+				if not bos:
+					rng.randf_range(0, 360)
+					continue
 			var xz5 := _side_xz(ps, side, pd)
 			var prop := Node3D.new()
 			match i % 4:

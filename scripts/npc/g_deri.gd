@@ -2031,6 +2031,9 @@ func _esya_denetle(gx: Transform3D, ad_k: String) -> void:
 				continue
 			var kem: Array = z["kem"]
 			var el := gx * skel.get_bone_global_pose(kem[2]).origin
+			# El: bilekten parmak uçlarına (avuç boyunca 9 cm, ölçekli) en yakın nokta
+			var hg := gx * skel.get_bone_global_pose(kem[2])
+			var el_uc := el + (hg.basis * (z["el_yon"] as Vector3)).normalized() * 0.09 * k
 			var piv: Array = z["piv"]
 			for kok: Node3D in [piv[0], piv[1]]:
 				for c in kok.get_children():
@@ -2047,7 +2050,9 @@ func _esya_denetle(gx: Transform3D, ad_k: String) -> void:
 						for i in 9:
 							d = minf(d, _kutu_uzak(ab, s.lerp(e, i / 8.0)))
 					else:
-						d = _kutu_uzak(ab, el)
+						d = 1e9
+						for i in 5:
+							d = minf(d, _kutu_uzak(ab, el.lerp(el_uc, i / 4.0)))
 					if d > ESYAEL_ESIK * k:
 						simdi["%s/%s" % [ad_k, _esya_adi(c)]] = d
 		if okuma != null:
