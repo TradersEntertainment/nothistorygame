@@ -51,6 +51,25 @@ var _look_yaw := 0.0
 var _look_pitch := 0.0
 var _gesture_t := 0.0
 var _gesture := Vector4.ZERO      # sağ kol x, sağ kol z, sol kol x, sol kol z
+var _gesture_el := Vector2.ZERO   # model jestinde dirsekler (sağ, sol)
+## 0.99.138 (sahibi: "kollar açık, A-pozunda"): kişiye GDeri modeli giydirildi. Bebeğin konuşma jestleri iri, yuvarlak
+## gövdesi için kolları yana açıyordu (0,6 rad); ince modelde aynı açı kolları T/A pozuna kaldırıyordu. Modelde jestler
+## elleri gövdenin önüne getirir: kol az açılır, dirsek bükülür (JEST_MODEL).
+var model_kol := false
+## Koltuğun altında eşya (Person.tuck): sol kol gövdeye yakın, hafif açık (eşyanın kalınlığı kadar), ön kol biraz önde;
+## yürürken az sallanır, konuşurken jest yalnız sağ kolla
+var tuck_l := false
+const TUCK_Z := 0.16
+const TUCK_EL := -0.55
+## Model jestleri: [sağ kol x, sağ kol z, sol kol x, sol kol z, sağ dirsek, sol dirsek]. z dinlenme açıklığı (arm_rest_z)
+## dahil; GDeri aktarımda dinlenme açıklığını geri alır, kalan açılma ≤ 0,12 rad (eller gövdenin önünde, dışında değil)
+const JEST_MODEL := [
+	[-0.45, 0.16, -0.06, -0.12, -1.15, -0.3],     # sağ el açıklar
+	[-0.35, 0.22, -0.35, -0.22, -1.1, -1.1],      # iki el önde, avuçlar yukarı
+	[-0.06, 0.12, -0.45, -0.16, -0.3, -1.15],     # sol el açıklar
+	[-0.95, 0.12, -0.05, -0.12, -0.4, -0.3],      # sağ elle ileriyi gösterir
+	[-0.2, 0.14, -0.2, -0.14, -0.75, -0.75],      # küçük, elleri bel önünde
+]
 var _brow_y0 := 0.0
 ## Yüz ifadesi (konuşulan repliğe göre, bkz. mood_of): "", "happy", "angry", "surprised", "sad", "worried", "skeptic".
 var mood := ""
@@ -449,12 +468,16 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		# Elinde mızrak/kazma/kılıç olan kolunu az sallar ve dirseğini az bükür: uzun eşya dirsekle birlikte döner, tam
 		# sallanınca (koşuda dirsek 1,2 rad) sap gövdeyi ve başı deliyordu
 		var held := 0.3 if owner != null and owner.has_meta("armed") else 1.0
-		if arm_l and not carrying:
+		if arm_l and not carrying and tuck_l:
+			_set_xz(arm_l, -sw * 0.08 * amp, lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, k))
+		elif arm_l and not carrying:
 			_set_xz(arm_l, -sw * (0.45 + run * 0.25) * amp * held, lerpf(arm_l.rotation.z, -arm_rest_z - 0.02, k))
 		if arm_r and not beam_arm and not carrying:
 			_set_xz(arm_r, sw * (0.45 + run * 0.25) * amp * held, lerpf(arm_r.rotation.z, arm_rest_z + 0.02, k))
 		# Dirsek: yürürken hafif, koşarken belirgin bükük; öne salınan kol biraz daha bükülür
-		if not carrying:
+		if not carrying and tuck_l:
+			_elbow(elbow_l, TUCK_EL, k)
+		elif not carrying:
 			_elbow(elbow_l, -(0.25 + run * 1.0 + maxf(0.0, -sw) * 0.25) * amp * held, k)
 			if not beam_arm:
 				_elbow(elbow_r, -(0.25 + run * 1.0 + maxf(0.0, sw) * 0.25) * amp * held, k)
@@ -508,12 +531,18 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		_gesture_t -= delta
 		if _gesture_t <= 0.0:
 			_gesture_t = randf_range(0.9, 2.0)
-			match randi() % 5:
-				0: _gesture = Vector4(-0.9, 0.25, 0.0, -0.1)
-				1: _gesture = Vector4(-0.5, 0.6, -0.5, -0.6)
-				2: _gesture = Vector4(0.0, 0.1, -0.8, -0.3)
-				3: _gesture = Vector4(-1.3, 0.1, 0.0, -0.1)
-				_: _gesture = Vector4(-0.2, 0.15, -0.2, -0.15)
+			var gi := randi() % 5
+			if model_kol:
+				var j: Array = JEST_MODEL[gi]
+				_gesture = Vector4(j[0], j[1], j[2], j[3])
+				_gesture_el = Vector2(j[4], j[5])
+			else:
+				match gi:
+					0: _gesture = Vector4(-0.9, 0.25, 0.0, -0.1)
+					1: _gesture = Vector4(-0.5, 0.6, -0.5, -0.6)
+					2: _gesture = Vector4(0.0, 0.1, -0.8, -0.3)
+					3: _gesture = Vector4(-1.3, 0.1, 0.0, -0.1)
+					_: _gesture = Vector4(-0.2, 0.15, -0.2, -0.15)
 		var bob := sin(_t * 6.0) * 0.08
 		var g := clampf(delta * 5.0, 0.0, 1.0)
 		var ge := _gesture
@@ -524,9 +553,13 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		if not beam_arm:
 			_set_xz(arm_r, lerpf(arm_r.rotation.x, ge.x + bob, g), lerpf(arm_r.rotation.z, ge.y, g))
 			# Jestte dirsek: kol öne gidince önkol kalkar (açıklayan bir el)
-			_elbow(elbow_r, -0.35 + ge.x * 0.6 + bob, g)
-		_set_xz(arm_l, lerpf(arm_l.rotation.x, ge.z - bob, g), lerpf(arm_l.rotation.z, ge.w, g))
-		_elbow(elbow_l, -0.35 + ge.z * 0.6 - bob, g)
+			_elbow(elbow_r, (_gesture_el.x if model_kol else -0.35 + ge.x * 0.6) + bob, g)
+		if tuck_l:
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, 0.0, g), lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, g))
+			_elbow(elbow_l, TUCK_EL, g)
+		else:
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, ge.z - bob, g), lerpf(arm_l.rotation.z, ge.w, g))
+			_elbow(elbow_l, (_gesture_el.y if model_kol else -0.35 + ge.z * 0.6) - bob, g)
 	else:
 		var sway := sin(_t * 1.8) * 0.05
 		var fg := _fidget(delta)            # arada kıpırdanma: Vector4(sağ x, sağ z, sol x, sol z) + dirsekler
@@ -534,8 +567,12 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		if not beam_arm:
 			_set_xz(arm_r, lerpf(arm_r.rotation.x, sway + fg[0], kf), lerpf(arm_r.rotation.z, arm_rest_z + fg[1], kf))
 			_elbow(elbow_r, -0.14 - sway + fg[4], kf)
-		_set_xz(arm_l, lerpf(arm_l.rotation.x, -sway + fg[2], kf), lerpf(arm_l.rotation.z, -arm_rest_z + fg[3], kf))
-		_elbow(elbow_l, -0.14 + sway + fg[5], kf)
+		if tuck_l:
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, -sway * 0.3, kf), lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, kf))
+			_elbow(elbow_l, TUCK_EL, kf)
+		else:
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, -sway + fg[2], kf), lerpf(arm_l.rotation.z, -arm_rest_z + fg[3], kf))
+			_elbow(elbow_l, -0.14 + sway + fg[5], kf)
 	_shield_arms(k)
 	_beam_arm(k)
 
@@ -1412,6 +1449,8 @@ func emote(kind: String) -> void:
 ## eşya elde yavaşça döner; read: mektup gibi yüzünün önünde düz tutulur. release_item() bırakır.
 var _held: Node3D
 var _held_tw: Tween
+## Elde okunan (read): GDeri modelin iki elini kitabın iki kenarına götürür (0.99.138)
+var _held_read := false
 
 
 ## Gözler bir süre kapalı kalır (flaş patlarken gözünü kapatan).
@@ -1437,6 +1476,7 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	model.position = Vector3.ZERO
 	model.rotation = Vector3(deg_to_rad(-55), 0, 0) if read else Vector3.ZERO
 	_held = n
+	_held_read = read
 	var tw := owner.create_tween().set_parallel(true)
 	# Okurken kol yarıya kalkar, ön kol yatay: kitap göğüs hizasında (kol -1,2'ye kalkınca kitap yine çeneyi örtüyordu)
 	tw.tween_property(arm_r, "rotation", Vector3(-0.8 if read else -1.15, 0, -0.35), 0.35)
@@ -1457,6 +1497,7 @@ func release_item() -> void:
 	if is_instance_valid(_held):
 		_held.queue_free()
 	_held = null
+	_held_read = false
 	lock = maxi(0, lock - 1)
 
 
