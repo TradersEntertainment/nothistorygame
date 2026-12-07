@@ -1244,12 +1244,12 @@ static func suru_yerlesim(xs: Array, engeller: Array, taban_z: float) -> Array:
 	var out: Array = []
 	# ızgaranın dışındaki boş yuvalar (hücre: x −6 − sütun × 3,8, z taban + sıra × 3,8): önce yakın sütunlarda geri sıralar
 	var yuvalar: Array = []
-	for row in range(0, 8):
-		for col in range(0, 11):
+	for row in range(-1, 10):
+		for col in range(0, 16):
 			if row < 4 and col < 7:
 				continue
 			yuvalar.append(Vector2i(col, row))
-	yuvalar.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + a.y * 1.2 < b.x + b.y * 1.2)
+	yuvalar.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + absf(a.y) * 1.2 + (2.0 if a.y < 0 else 0.0) < b.x + absf(b.y) * 1.2 + (2.0 if b.y < 0 else 0.0))
 	for i in xs.size():
 		var t: Transform3D = xs[i]
 		var row := i / 7
@@ -1269,11 +1269,14 @@ static func suru_yerlesim(xs: Array, engeller: Array, taban_z: float) -> Array:
 			continue
 		var kondu := false
 		for y: Vector2i in yuvalar:
-			var tt := Transform3D(b2, Vector3(-6.0 - y.x * 3.8 + sx * 0.5, t.origin.y, taban_z + y.y * 3.8 + sz * 0.5))
-			if suru_cakisir(tt, engeller, out) == "":
-				out.append(tt)
+			for ofs: Vector2 in [Vector2.ZERO, Vector2(1.9, 0.0), Vector2(0.0, 1.9)]:
+				var tt := Transform3D(b2, Vector3(-6.0 - y.x * 3.8 - ofs.x, t.origin.y, taban_z + y.y * 3.8 + ofs.y))
+				if suru_cakisir(tt, engeller, out) == "":
+					out.append(tt)
+					kondu = true
+					break
+			if kondu:
 				yuvalar.erase(y)
-				kondu = true
 				break
 		if not kondu:
 			push_warning("SURU yer bulunamadı: çift %d" % i)
