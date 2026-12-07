@@ -672,6 +672,13 @@ class BoyundurukKok extends Node3D:
 			return
 		var hedef := top / n
 		hedef.x = _taban.x + yan / n
+		# G30c: yatan öküzde boyunduruk 4 cm yukarıda kalır (alt çıta gerdanın altından dolandığı için yatınca yere değiyordu)
+		var yk := 0.0
+		for hm: HayvanModel in _ox:
+			if is_instance_valid(hm):
+				yk = maxf(yk, float(hm.get("_yat_k")))
+		var kalk := 0.04 * yk
+		hedef.y += kalk
 		position = hedef
 		# G30c: her kayış (U) kendi öküzünün boynunu izler (kökten farkı: iki öküz ayrı salınır; kiriş ortalamada kalır)
 		for hm: HayvanModel in _ox:
@@ -682,7 +689,7 @@ class BoyundurukKok extends Node3D:
 			var ks := get_node_or_null("KayisR" if w2.x > _taban.x else "KayisL") as Node3D
 			if ks:
 				var fark := w2 - hedef
-				ks.position = Vector3(fark.x - (aralik * 0.5 * signf(w2.x - _taban.x)), clampf(fark.y, -0.08, 0.08), 0.0)
+				ks.position = Vector3(fark.x - (aralik * 0.5 * signf(w2.x - _taban.x)), clampf(fark.y + kalk, -0.08, 0.08), 0.0)
 
 
 # ================================================================ ölçüm (model başına bir kez)
@@ -1589,15 +1596,15 @@ const KESKIN := {"okuz": 1.6, "manda": 1.6, "deve": 1.2, "koyun": 0.8}
 ## Kısa kıl / deri lekesi deseni gücü (hayvan_boya "kil")
 const KIL := {"okuz": 1.3, "manda": 1.3, "deve": 1.0}
 ## Dokunun doygunluk ayarı (hayvan_boya "doy"; deve dokusu doygun sarı: S ~0,55 → ~0,42)
-const DOY := {"deve": 0.75}
+const DOY := {"deve": 0.64}
 ## G30c: albedo parlaklık tavanı (doğrusal; yumuşak dirsek): açık don ve koyun sırtı güneşte beyaza patlamasın (en
 ## parlak %5 piksel L* ≤ 88). Pişmiş köşe rengi de aynı eğriyle (don_tavan).
-const TAVAN := {"okuz": 0.34, "manda": 0.34, "deve": 0.4, "koyun": 0.42}
-const DON_PAY := 0.35
+const TAVAN := {"okuz": 0.45, "manda": 0.45, "deve": 0.5, "koyun": 0.47}
+const DON_PAY := 0.45
 ## açmada en çok %20 (açık doku ışıkta beyaza patlamasın; desen kalsın)
 const DON_PAY_UST := 0.2
 const DON_S := 0.55
-const DON_S_KAT := 0.7
+const DON_S_KAT := 0.66
 
 
 ## Tavan eğrisi sRGB köşe rengine (pişmiş ağ; gölgelendiricideki eğrinin aynısı, doğrusal parlaklıkta)
@@ -1630,6 +1637,10 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 	var p := don_hedef(don_esas(p_tur))
 	var m := Color(clampf(h.r / maxf(p.r, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST), clampf(h.g / maxf(p.g, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST),
 		clampf(h.b / maxf(p.b, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST))
+	# G30c: koyu donda kahve tonu (ışıkta koyu doku sarıya/griye kayıyordu: 4a3a2a ton 38°, gri): kırmızı hafif artar,
+	# mavi azalır (hedef ne kadar koyuysa o kadar; en çok %18)
+	var kr := 1.0 + 0.18 * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
+	m = Color(m.r * kr, m.g, m.b / kr)
 	if dogrusal:
 		m = Color(pow(m.r, 2.2), pow(m.g, 2.2), pow(m.b, 2.2))
 	return m

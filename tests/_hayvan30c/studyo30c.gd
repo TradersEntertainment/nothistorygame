@@ -103,10 +103,20 @@ func _deve_olc() -> void:
 			y["karin_cm"], y["toynak_cm"], y["sagri_oran"], y["en_alt_cm"], y["alt_n"], y["ters"], y["yoz"]])
 
 
-## Gerçek süre bekler (yatış 1,5/sn ile yumuşar: kare sayısı hızlı kare hızında yetmiyordu)
+## Gerçek süre bekler (yatış 1,5/sn ile yumuşar: kare sayısı hızlı kare hızında yetmiyordu); sonra sahnedeki bütün
+## yatan modellerin yatışı tamamlanana (_yat_k ≥ 0,995) kadar, en çok 40 sn
 func _bekle_sn(sn: float) -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < int(sn * 1000.0):
+		await get_tree().process_frame
+	while Time.get_ticks_msec() - t0 < 40000:
+		var tamam := true
+		for n in get_tree().root.find_children("*", "HayvanModel", true, false):
+			var h := n as HayvanModel
+			if h.yat and float(h.get("_yat_k")) < 0.995:
+				tamam = false
+		if tamam:
+			break
 		await get_tree().process_frame
 
 

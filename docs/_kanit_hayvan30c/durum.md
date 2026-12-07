@@ -29,3 +29,25 @@ varmadı → `35o_once_yat_*` gündüz karesi; koşumlu yatış stüdyoda `once_
 | 8 | Top ucu ilk kağnının korkuluğunda; işçi topun içinde (`35o_once_kagni_top`) | Namlu (7,2 m) konvoy düğümünün ortasında; ön ucu ilk arabanın arka korkuluğuna kadar uzanıyor. |
 | 9 | Stüdyoda pürüzsüz sarı plastik öküz, bölümde tüylü | aynı işlev (`studyo30b.gd:207`); fark ışık (stüdyo KumOva güneşi) ve keskin/kıl deseninin uzaklık sönümü (bkz. Faz B ölçüsü). |
 | 10 | 24'te kutu öküz | 7b ile aynı kök (sur seti, `_gunners_camp`): `24_once_*` HAYVANDOKUM kutu=1. |
+
+## Faz A: TAMAM
+Ölçüler stüdyoda (`studyo30c`, `testler/sonra_studyo.txt`); önce değerleri `testler/once_studyo.txt`.
+- **Yatan deve (1):** `HayvanPisir._cok` yeniden yazıldı: bacaklar (yalnız alçak dilimdeki dört sütunun 14 cm yakınındaki
+  köşeler; yük ve semer saçağı bacak sayılmaz) dizden KATLANIR (üst parça yatık, alt parça altında geriye; kesit korunur),
+  karın çizgisinin altına sarkan yük yere oturur; LOD basamağı ayaktaki köşelerden seçilir; ters sarımlı üçgenler çevrilir
+  (`sarim_duzelt`). Katman 0/1/2: karın 0,3 cm, toynak 1,1 cm, en alçak 0,0, zemin altı 0, ters 0, yozlaşmış 0
+  (önce: karın 13,9 cm, ters 61/36/12).
+- **Yatan öküz (2):** kuyruk birikme hatası düzeltildi (adsız kuyruk kemikleri `_ek_kemikler`'de); YAT tablosu sağ/sol ayrı
+  (`on_r`, `arka_r`), `kuyruk_yan`; yatarken kuyruk sallanmaz. Karın 1,3 cm, toynaklar ≤ 4,4 cm, sağrı/cidago 0,59, kuyruk
+  ucu 8,2 cm, zemin altı 0 (önce: −1,4 / 7,0 (ön −8,2) / 0,56 / 115 cm / 58 köşe). Koşumlu yatış aynı (boyunduruk yatınca
+  4 cm kalkar: alt çıta yerden 3,1 cm yukarıda, kol girmesi 0, alt çıta gerdanın altında; `sonra_kosum_yat_*`). Ters üçgen 37 (dinlenmede 0): diz/dirsek kıvrımının içi
+  (bkz. rapor "hâlâ kötü").
+- **Zincir (3):** `Stage.chain(..., tel)` isteğe bağlı (varsayılan çıktı aynı); koşum zincirleri tel 0,25 → halka 7,8 cm boy,
+  1,25 cm tel; sarkma açıklığın %14'ü (`ThraceRoad.zincir_sarkma`); zincir boyunduruktan boyunduruğa (ok uzantısından
+  sonra); öküz kutusunun içinde örnek 0. 28o kızak zinciri aynı tel ve sarkma.
+- **Ok (4):** `ThraceRoad.ok_uzat`/`ok_yonelt`: ilk kağnının oku en arkadaki çiftin boyunduruk halkasına uzanır (kağnının kendi
+  ahşap dokusu, nesne uzayı üç düzlemli), her karede yönelir (yatınca boyunduruk iner). Uç–boyunduruk 0,0-0,1 m (önce 2,9 m).
+- **Boyunduruk (5):** yer ön bacak–ense aralığının %30-60'ında (omza yakın boyun); kesit boynun kendi ortasına göre (Tripo
+  boynu eksenin yanında) ve alt çıta sarkık gerdanın altından (+5 cm); her kayış kendi öküzünün boynunu izler (yükseklik ve
+  yana salınım); doku doygunluğu 0,45, ton kağnıya. Dur: kayış girmesi 0,2 cm, çerçeve/boyun 1,26, alt çıta gerdanın 4,6 cm
+  altında; yürü: ≤ 2,6 cm; kiriş hiç girmiyor; renk ΔE 1,1 (önce: 18 cm, alt çıta gerdanın 17 cm üstünde, ΔE 20).
