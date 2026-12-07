@@ -1256,13 +1256,16 @@ func _malzeme() -> void:
 					mm.albedo_color = mm.albedo_color * (Esleme.TONLAR[_ton] as Color)
 				mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 				mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+				# 0.99.139: parıltı yarı yarıya (0,5 → 0,2). Çizgi film parıltısı güneşe dönük ten yüzeyini (avuç, el sırtı)
+				# beyaza patlatıyordu: el yüzden belirgin beyaz, "eldiven gibi" (17e Fable denetimi); doku rengi tendi
+				mm.metallic_specular = 0.2
 				mm.roughness = 0.9
 				mm.metallic = 0.0
 				mm.cull_mode = BaseMaterial3D.CULL_DISABLED
 				# Karakter malzemesi gibi: gölge almaz (şapka gölgesinde yüz kararmasın), hafif kenar ışığı
 				mm.disable_receive_shadows = true
 				mm.rim_enabled = true
-				mm.rim = 0.22
+				mm.rim = 0.12          # 0.99.139: 0,22 ince parmakları baştan sona açıyordu (el yüzden soluk)
 				mm.rim_tint = 0.5
 				# G27 GECE DOLGU IŞIĞI (G25b denetimi 11): bebeğin düz renkleri gecede okunur kalıyor, dokulu model kara
 				# siluete dönüyordu. Gece sahnesinde dokunun kendisi hafif ışır (tek malzeme, ek ışık yok).
@@ -1522,12 +1525,35 @@ func _son() -> void:
 			var isaret := 1.0 if (ux.dot(yanw) > 0.0) == (z["yan"] == "l") else -1.0
 			var hx := Vector3(hb.x * 0.46 * isaret, -hb.y * 0.15, -hb.z * 0.1)
 			hdf = skel_inv * (hn.global_transform * (hc + hx))
+			# 0.99.139: eller kitabın iki dış kenarını kavrar (başparmak sayfada, parmaklar kapağın altında): eller kitabın
+			# alt köşelerinde boşta sarkıyordu (17e Fable denetimi). Kenar, kitabın kendi uzayında (eğik çocuk düğümü)
+			var kb: Dictionary = z.get("kv_b", {})
+			var kit := hn.get_child(0) as Node3D if hn.get_child_count() > 0 else null
+			if not kb.is_empty() and kit != null:
+				var kk := _esya_kutu(kit)
+				var kc: Vector3 = kk[0]
+				var ks: Vector3 = kk[1]
+				var kx := kit.global_basis.x.normalized()
+				var isr := 1.0 if (kx.dot(yanw) > 0.0) == (z["yan"] == "l") else -1.0
+				var olc := skel.global_transform.basis.get_scale().x
+				var r_k := clampf(ks.y * kit.global_basis.get_scale().y * 0.5, 0.008, 0.03)
+				var kenar := kit.global_transform * (kc + Vector3(ks.x * 0.5 * isr, 0.0, -ks.z * 0.08))
+				var P := kenar - kx * isr * r_k
+				var A := kit.global_basis.z.normalized() * -1.0
+				var s_w := skel.global_transform * (z["s"] as Vector3)
+				var fd := (P - (s_w + Vector3.DOWN * 0.25 * olc + kx * isr * 0.08 * olc)).normalized()
+				z["kv_tur"] = "okuma"
+				var hkv := _kavra_son(z, kb, skel_inv * P, (skel_inv.basis * A).normalized(), (skel_inv.basis * fd).normalized(),
+					r_k / maxf(olc, 0.0001), olc, (skel_inv.basis * (-kx * isr)).normalized(), Vector3.ZERO)
+				if ((hkv[0] as Vector3) - (z["s"] as Vector3)).length() <= (z["a"] + z["b"]) * 0.99:
+					hdf = hkv[0]
+					g2 = hkv[1]
 			# 0.99.139: dirsek aşağıda ve hafif geride (okuyan kollarını gövdesine yaslar); dirseği yana çeken kutup "tavuk
 			# kanadı" yapıyordu (17e kütüphane karesi)
 			var bb := rig.body.global_basis
 			pole = skel_inv.basis * (ux * isaret * 0.3 - bb.y.normalized() - bb.z.normalized() * 0.3)
 			esya = true
-			if not z.get("kv_poz", "") in ["rahat", "sabit"]:
+			if z.get("kv_tur", "") != "okuma" and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 		elif z["tur"] == "kol" and _okuma_kitabi() != null:
 			# Bağdaşta kucakta açık kitap: kitap modelin inişi kadar iner (_okuma_yerlestir), iki el kitabın iki kenarında

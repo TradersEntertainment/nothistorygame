@@ -627,6 +627,18 @@ func _closed_book() -> Node3D:
 	return b
 
 
+## Basamakta bir çift ayakkabı (eşya modeli; modelde boy Z, en X, taban y=0): boyut (en, yükseklik, boy), konum sarayın
+## yerelinde (taban), dönüş derece. Model yoksa null.
+func _cift(ad: String, boy: Vector3, at: Vector3, yaw: float) -> Node3D:
+	if not EsyaModel.acik() or not EsyaModel.var_mi(ad):
+		return null
+	var m := EsyaModel.kur(ad, AABB(Vector3(-boy.x * 0.5, 0.0, -boy.z * 0.5), boy), {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1)})
+	palace.add_child(m)
+	m.position = at
+	m.rotation_degrees = Vector3(0, yaw, 0)
+	return m
+
+
 ## Halil kapıya varınca görünmez olur (kütüphanede ve kaçışta yeniden gelir).
 func _hide_when(who: Person, r: Run) -> void:
 	await _until(r, 30.0)
@@ -658,9 +670,20 @@ func _wade_out() -> void:
 func _lesson() -> void:
 	# Pabuçlar basamakta kalır: şehzadenin kırmızı pabuçları ve Tolga'nın ıslak ayakkabıları (çıkarken giyilir)
 	_shoes.clear()
-	for sx in [-0.09, 0.09]:
-		_shoes.append(Props.box(palace, Vector3(0.09, 0.05, 0.2), Vector3(0.4 + sx, 0.175, 11.15), Color("a8262f"), Vector3(0, 8, 0)))
-		_shoes.append(Props.box(palace, Vector3(0.11, 0.07, 0.27), Vector3(-0.9 + sx * 1.2, 0.185, 11.12), Color("2a2622"), Vector3(0, -12, 0)))
+	# 0.99.139: çift modeller (şehzadenin kırmızı meşin pabuçları, Tolga'nın ıslak ayakkabıları); liste sırası aynı (çift
+	# sıra şehzadenin, tek sıra Tolga'nın). Kutu pabuçlar "düz kırmızı kutu, altında kara kutular" görünüyordu (17e)
+	var pab := _cift("esya_kirmizi_pabuc", Vector3(0.15, 0.06, 0.22), Vector3(0.4, 0.15, 11.15), 188.0)
+	var ayk := _cift("esya_tolga_islak_ayakkabi", Vector3(0.24, 0.1, 0.29), Vector3(-0.9, 0.15, 11.12), 168.0)
+	if pab and ayk:
+		_shoes.append(pab)
+		_shoes.append(ayk)
+	else:
+		for n in [pab, ayk]:
+			if n:
+				n.queue_free()
+		for sx in [-0.09, 0.09]:
+			_shoes.append(Props.box(palace, Vector3(0.09, 0.05, 0.2), Vector3(0.4 + sx, 0.175, 11.15), Color("a8262f"), Vector3(0, 8, 0)))
+			_shoes.append(Props.box(palace, Vector3(0.11, 0.07, 0.27), Vector3(-0.9 + sx * 1.2, 0.185, 11.12), Color("2a2622"), Vector3(0, -12, 0)))
 	mehmed.set_activity("")
 	mehmed.face_toward(gurani.global_position)
 	gurani.look_target = player
@@ -758,7 +781,7 @@ func _lesson() -> void:
 		var sh := _shoes[i]
 		if not is_instance_valid(sh):
 			continue
-		var side := -0.1 if i < 2 else 0.1
+		var side := (-0.1 if i < 2 else 0.1) if _shoes.size() > 2 else 0.0
 		var feet := mehmed.global_position + Vector3(side, 0.03, 0) if i % 2 == 0 else player.global_position + Vector3(side, 0.04, 0.1)
 		tw.tween_property(sh, "global_position", feet, 0.45).set_trans(Tween.TRANS_SINE)
 	await tw.finished
@@ -947,6 +970,7 @@ func _library() -> void:
 			await hud.say("SPK_TOLGA", "D17E_T_TELL_2")
 			await hud.say("SPK_SEHZADE", "D17E_M_TELL_2")
 		"book":
+			player.drop_prop()             # 0.99.139: şehzadenin defteri iner, sonra tarih kitabı (defter önde kalıyordu)
 			player.show_prop("book", 1.0)
 			await hud.say("SPK_TOLGA", "D17E_T_BOOK")
 			var b := Items.build("book")
@@ -999,6 +1023,7 @@ func _library() -> void:
 		mehmed.emote("write")
 		await _beat(1.2)
 		await hud.say("SPK_SEHZADE", "D17E_M_SELFIE_2")
+		player.drop_prop()             # 0.99.139: selfie çubuğu iner, sonra defter (ikisi aynı anda ekrandaydı)
 		player.show_prop("sehzade_notebook_tolga", 2.6)
 		await _snap("18_selfie_note", 0.45)
 		await _beat(1.0)
@@ -1585,7 +1610,8 @@ func _aftermath() -> void:
 	await bureau.open_lift()
 	await _wait(0.4)
 	await hud.fade_to(1.0, 0.2)
-	player.global_position = bureau.to_global(Bureau.LIFT_OUT) + Vector3(0, 0.05, 0)
+	# 0.99.139: asansör kapısının 60 cm önünde (kapı kasası kadrajın sağ üçte birini kapatıyordu: havlu karesi)
+	player.global_position = bureau.to_global(Bureau.LIFT_OUT + Vector3(0.6, 0, 0)) + Vector3(0, 0.05, 0)
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.3)
 	# Damlar: sırılsıklam Tolga'nın ayağının dibine su damlar

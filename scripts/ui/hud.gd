@@ -539,7 +539,8 @@ func _relayout() -> void:
 	_keypad_box.position = Vector2((vs.x - 452) * 0.5, vs.y * 0.5 - 130)
 	_controls.position = Vector2(24, vs.y - 34)
 	var c := vs * 0.5
-	_qte.position = c + Vector2(-450, -150)
+	# 0.99.139: ortanın altında (altyazının üstünde): ortanın üstünde konuşanın yüzüne biniyordu (17e değnek)
+	_qte.position = c + Vector2(-450, 120)
 	# Fesin kenarının ve "Elde" satırının altında (fes takılıyken üst şerit fesle kaplı; "KADIRGA" yazısı onun üstünde okunmuyordu)
 	_chase_box.position = Vector2(c.x - 180, 112)
 	_place_chase()

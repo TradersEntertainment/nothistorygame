@@ -131,15 +131,15 @@ static func splash(parent: Node, pos: Vector3, size := 1.0) -> void:
 		return
 	# 0.99.139: damla ve köpük yuvarlak (yeterli dilim), saydam; kameraya 1,5 m'den yakın olan solar. Düşen oyuncunun
 	# önünde metre boyunda köşeli beyaz kürelerin ekranı kaplıyordu (17e havuza düşüş karesi)
-	var dm := _mat(Color(0.92, 0.96, 1.0, 0.7))
+	var dm := _mat(Color(0.92, 0.96, 1.0, 0.55))
 	_yakin_sol(dm)
 	var drop := _sphere(0.05 * size, dm, 10)
 	_burst(parent, pos, 40, drop, _grad([Color("f4f8ff"), Color("c8dcea"), Color(0.8, 0.88, 0.95, 0.0)]),
 		1.2, Vector2(3.0, 7.5) * size, 28.0, Vector3(0, -12.0, 0), Vector2(0.7, 1.4))
-	var fm := _mat(Color(1, 1, 1, 0.55))
+	var fm := _mat(Color(1, 1, 1, 0.32))
 	_yakin_sol(fm)
-	var foam := _sphere(0.2 * size, fm, 16)
-	_burst(parent, pos + Vector3(0, 0.1, 0), 14, foam, _grad([Color("ffffff"), Color("dfeaf2"), Color(0.85, 0.9, 0.95, 0.0)]),
+	var foam := _sphere(0.055 * size, fm, 12)
+	_burst(parent, pos + Vector3(0, 0.1, 0), 22, foam, _grad([Color("ffffff"), Color("dfeaf2"), Color(0.85, 0.9, 0.95, 0.0)]),
 		1.6, Vector2(0.8, 2.2) * size, 85.0, Vector3(0, -0.5, 0), Vector2(1.0, 1.8))
 
 
