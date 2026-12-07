@@ -2069,7 +2069,7 @@ func _cati_kontrol() -> void:
 ## kendi boşta/yürüme animasyonunda (Tripo iskeleti) üst kol gövdeden 25-35° yana açık; bebek aktarımında da iri bebeğin
 ## dinlenme açıklığı kalabiliyor. Boşta ayakta/yürürken (iş, el hareketi, eşya, IK yok) üst kolun gövde düzlemindeki
 ## yana açıklığı KOL_SARK_EN'i aşarsa omuzdan o kadar gövdeye döndürülür (öne-arkaya salınım korunur).
-const KOL_SARK_EN := 0.24          # ≈14°: geniş kaftanın/kürkün yanından geçer (gövde EN'le genişletildi, omuz da dışa)
+const KOL_SARK_EN := 0.18          # ≈10° (0.99.140: 0,24 Vlad'ı ve Radu'yu A-pozuna yakın bırakıyordu; 0,15 altı uzun giysilide denendi, el kaftana girmiyor)
 
 func _kol_sark(katman1: bool) -> void:
 	if rig.lock > 0 or rig.activity != "" or rig.tuck_l or rig._held_read or OS.has_environment("GDERI_SARK0"):
