@@ -726,19 +726,20 @@ func _etek_agirlik() -> void:
 	var etek := ad in ETEK and not OS.has_environment("GDERI_ETEK0")
 	var en := en_carpan()
 	var dissiz := Yuz.agiz_dar(ad)
-	if not etek and en == 1.0 and not dissiz:
+	var el := not OS.has_environment("GDERI_EL0")
+	if not etek and en == 1.0 and not dissiz and not el:
 		return
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
 			continue
 		# G31 (DÜZELTME 3): anahtar GLB içeriğini de kapsar (yüz aracı GLB'yi yerinde değiştirir)
-		var key := "%s|%s|%d|%.3f|%s|%d" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz)]
+		var key := "%s|%s|%d|%.3f|%s|%d|%d" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz), int(el)]
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
 			if yeni == null:
-				yeni = _etek_kur(mi, etek, en, dissiz)
+				yeni = _etek_kur(mi, etek, en, dissiz, el)
 				_ag_diske(key, yeni)
 			_etek_ag[key] = yeni
 		mi.mesh = yeni
@@ -906,7 +907,14 @@ static func _ag_diske(key: String, m: Mesh) -> void:
 
 ## dissiz (0.99.138, Fable: Tolga yüzlülerde ağız açılınca tek tük beyaz "diş kırığı"): diş bandı köşelerinin (COLOR_0
 ## alfası 252) dokusu ağız içi köşelerinin (253) ortalama doku noktasına çekilir; diş ağız içi rengine karışır.
-func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false) -> Mesh:
+## 0.99.140 EL TENİ (17e: hocanın, Vlad'ın, şehzadenin elleri güneşte bembeyaz; Fable: "eldiven gibi"): Tripo dokusunda el
+## açık pembe ten (L* ≈ 58, yüz ≈ 45: yüzde doku gölgesi var). Güneşte toon ışığı açık teni doyuruyor (güneşsiz kare ten
+## rengi, güneşli kare beyaz: deneme sahnesi tests/_karakter/el_beyaz). El ve parmak kemiklerine ağırlıklı köşelerin rengi
+## EL_TON'a çekilir (köşe rengi albedoyu çarpar; ağırlıkla yumuşak, bilekte geçiş dikişsiz; alfa = kontur maskesi korunur).
+const EL_TON := Color(0.78, 0.72, 0.68)
+const EL_KEMIK := ["Hand", "Finger", "Thumb", "Index", "Middle", "Ring", "Pinky"]
+
+func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el := false) -> Mesh:
 	var skin := mi.skin
 	var bind_of := {}            # kemik indeksi → bağ sırası
 	var bone_of: Array = []
@@ -1003,6 +1011,31 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false) -> 
 					if roundi(cl[k].a * 255.0) == 252:
 						uv[k] = ic
 				arr[Mesh.ARRAY_TEX_UV] = uv
+		if el and bpv > 0:
+			var el_b := {}
+			for b in skin.get_bind_count():
+				var bn := skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b))
+				for e in EL_KEMIK:
+					if bn.contains(e):
+						el_b[b] = true
+						break
+			var cl: PackedColorArray
+			if arr[Mesh.ARRAY_COLOR] is PackedColorArray and (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() == v.size():
+				cl = arr[Mesh.ARRAY_COLOR]
+			else:
+				cl = PackedColorArray()
+				cl.resize(v.size())
+				cl.fill(Color(1, 1, 1, 1))
+			for k in v.size():
+				var h := 0.0
+				for j in bpv:
+					if el_b.has(bo[k * bpv + j]):
+						h += we[k * bpv + j]
+				if h > 0.001:
+					var t := Color(1, 1, 1).lerp(EL_TON, minf(h, 1.0))
+					var c := cl[k]
+					cl[k] = Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a)
+			arr[Mesh.ARRAY_COLOR] = cl
 		# LOD'lar UV'siz kopyada üretilir (dokulu ağda UV dikişi üretimi kilitliyor: g_deri_pisir.lodlu_ag)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri(arr)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
@@ -1256,6 +1289,7 @@ func _malzeme() -> void:
 				if _ton > 0:
 					mm.albedo_color = mm.albedo_color * (Esleme.TONLAR[_ton] as Color)
 				mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+				mm.vertex_color_use_as_albedo = true      # 0.99.140: el teni (EL_TON) köşe renginde; rengi olmayan ağda beyaz
 				mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
 				# 0.99.139: parıltı yarı yarıya (0,5 → 0,2). Çizgi film parıltısı güneşe dönük ten yüzeyini (avuç, el sırtı)
 				# beyaza patlatıyordu: el yüzden belirgin beyaz, "eldiven gibi" (17e Fable denetimi); doku rengi tendi
@@ -1753,6 +1787,8 @@ func _cati_kontrol() -> void:
 			break
 	if not ic and not _catida:
 		return
+	if ic != _catida:
+		print("GDERICATI %s ic=%s" % [ad, str(ic)])
 	_catida = ic
 	for g in kisi.find_children("*", "GeometryInstance3D", true, false):
 		var gi := g as GeometryInstance3D
