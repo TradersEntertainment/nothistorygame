@@ -332,6 +332,15 @@ static func _cok_yay(v: PackedVector3Array, n: PackedVector3Array, kb: float, ba
 		return lerpf(xa_, xb_, f - a)
 	var sk := kb * COK_DIZ
 	var drop := kb - COK_KARIN
+	# karın çizgisinin altında bacak sütununun hemen yanındaki (sütun yarıçapı + 10 cm) bacak sayılmamış köşeler de bacakla
+	# katlanır: yerinde kalınca katlanan komşularına doğru uzun sivri üçgenler geriliyordu (kenar uzaması 9×)
+	for i in v.size():
+		var p := v[i]
+		if bacak[i] == 1 or p.y >= kb:
+			continue
+		var g0 := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		if cm.has(g0) and Vector2(p.x, p.z).distance_to(cm[g0]) < float(cr.get(g0, 0.1)) * 1.6 + 0.13:
+			bacak[i] = 1
 	for i in v.size():
 		var p := v[i]
 		var nn := n[i] if i < n.size() else Vector3.UP
@@ -363,7 +372,8 @@ static func _cok_yay(v: PackedVector3Array, n: PackedVector3Array, kb: float, ba
 			continue
 		var zh := float(eksen.call(g, kb))
 		var xa := float(eksen_x.call(g, p.y))
-		var dz := p.z - float(eksen.call(g, p.y))
+		# kesit yayın iç yarıçapını aşmaz (yay içinde ters dönme olmasın)
+		var dz := clampf(p.z - float(eksen.call(g, p.y)), -R1 * 0.9, R1 * 0.9)
 		var dx := p.x - xa
 		var s := kb - p.y
 		var sg := signf(xa) if absf(xa) > 0.001 else 1.0

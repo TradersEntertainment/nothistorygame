@@ -335,7 +335,7 @@ const BY_KALIN := 0.2
 const BY_PAY := 0.035
 ## G30c: boyunduruk dokusunun doygunluk çarpanı ve albedo tonu (kağnı ahşabına ΔE ≤ 15; studyo30c KOLRENK)
 const BY_DOY := 0.45
-const BY_YAT_KALK := -0.09
+const BY_YAT_KALK := -0.075
 ## G30c: alt çıtanın sarkık gerdanın altındaki payı (m; yürürken gerdan sallanır)
 const BY_PAY_ALT := 0.05
 const BY_TON := Color(1.45, 1.55, 1.62)
@@ -1838,7 +1838,7 @@ const DON_PAY := 0.45
 ## açmada en çok %20 (açık doku ışıkta beyaza patlamasın; desen kalsın)
 const DON_PAY_UST := 0.2
 ## G30d: açmada parlaklık oranının sıkıştırma payı (oran 1 + A'ya yaklaşır; açık donlar ayrışır)
-const DON_ACMA_A := 0.6
+const DON_ACMA_A := 0.45
 const DON_ACMA_TON := 0.2
 ## G30d: koyu donda kırmızı artışı (G30c %18: kahve turuncuya, S 0,54'e kaydı)
 const DON_KR := 0.08
@@ -1871,6 +1871,15 @@ static func don_esas(p_tur: String) -> Color:
 	return t.get("coat", Color(0.5, 0.45, 0.4))
 
 
+## Ayar denemesi (yalnız araç): DON_DENE="a,ton,kr"
+static func _don_ayar(i: int, v: float) -> float:
+	if OS.has_environment("DON_DENE"):
+		var f := OS.get_environment("DON_DENE").split_floats(",")
+		if i < f.size():
+			return f[i]
+	return v
+
+
 static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 	var h := don_hedef(r)
 	var p := don_hedef(don_esas(p_tur))
@@ -1883,14 +1892,15 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 	var lp := maxf(0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b, 0.02)
 	var l_ham := lh / lp
 	if l_ham > 1.0:
-		var l2 := 1.0 + DON_ACMA_A * (1.0 - exp(-(l_ham - 1.0) / DON_ACMA_A))
+		var l2 := 1.0 + (l_ham - 1.0) * _don_ayar(0, DON_ACMA_A)
 		# kanalların parlaklığa göre oranı (ton, doygunluk farkı) DON_ACMA_TON kadar korunur: tam oran dokunun turuncu esas
 		# donunu (8a6a4c) açık donda maviye/yeşile çeviriyordu (doğrusal üs 2,2 farkı büyütür)
-		var kt := func(c: float, e: float) -> float: return l2 * (1.0 + (c / maxf(e, 0.02) / l_ham - 1.0) * DON_ACMA_TON)
+		var ton := _don_ayar(1, DON_ACMA_TON)
+		var kt := func(c: float, e: float) -> float: return l2 * (1.0 + (c / maxf(e, 0.02) / l_ham - 1.0) * ton)
 		m = Color(kt.call(h.r, p.r), kt.call(h.g, p.g), kt.call(h.b, p.b))
 	# G30c: koyu donda kahve tonu (ışıkta koyu doku sarıya/griye kayıyordu: 4a3a2a ton 38°, gri): kırmızı hafif artar,
 	# mavi azalır (hedef ne kadar koyuysa o kadar; en çok %18)
-	var kr := 1.0 + DON_KR * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
+	var kr := 1.0 + _don_ayar(2, DON_KR) * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
 	m = Color(m.r * kr, m.g, m.b / kr)
 	# açık donda (krem, bej) ton sarıya: kırmızı ve mavi azıcık iner (dokunun kendisi pembeye çalıyor, güneşte "derisi
 	# yüzülmüş" pembe görünüyordu)

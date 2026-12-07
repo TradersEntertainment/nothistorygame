@@ -390,7 +390,7 @@ func _renk() -> void:
 		get_tree().paused = false
 		var r: Dictionary = O30C.renk_lab(im, bos)
 		if int(r.get("n", 0)) > 0:
-			print("RENK tur=%s L95=%.1f L50=%.1f ton=%.1f hab=%.1f S50=%.3f S_ort=%.3f gurultu=%.2f n=%d" % [e[0], r["L95"], r["L50"], r["ton"], r["hab"], r["S50"], r["S_ort"], r["gurultu"], r["n"]])
+			print("RENK tur=%s L95=%.1f L50=%.1f ton=%.1f hab=%.1f S50=%.3f S_ort=%.3f gurultu=%.2f n=%d ort=%s" % [e[0], r["L95"], r["L50"], r["ton"], r["hab"], r["S50"], r["S_ort"], r["gurultu"], r["n"], (r["ort"] as Color).to_html(false) if r.has("ort") else "-"])
 		kok.queue_free()
 		await get_tree().process_frame
 

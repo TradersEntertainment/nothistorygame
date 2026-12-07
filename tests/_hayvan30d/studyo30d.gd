@@ -331,7 +331,37 @@ func _kivrim(ad: String, hm: HayvanModel, goz: Vector3, hedef: Vector3) -> void:
 	var H := A.get_height()
 	var sat := int(_kam.unproject_position(hm.global_position + Vector3(0, 0.45, 0)).y * float(H) / get_viewport().get_visible_rect().size.y)
 	var r: Dictionary = O30D.ic_koyu(A2, m, sat)
-	print("KIVRIM kare=%s bant_px=%d koyu_px=%d oran=%.4f" % [ad, r["n"], r["koyu"], r["oran"]])
+	# dış hat ayrımı: hayvanın dış hat malzemesi geçici olarak saf magenta; maskenin içinde (kenardan 3 px içeride) magenta
+	# piksel = derinin içinden dışarı taşan ters kabuk (koyu donun kendi koyu pikselleri sayılmaz)
+	var eski: Array = []
+	for c in hm.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for si in mi.mesh.get_surface_count():
+			var mt := mi.get_active_material(si)
+			if mt and mt.next_pass is ShaderMaterial:
+				var np := mt.next_pass as ShaderMaterial
+				eski.append([np, np.get_shader_parameter("renk")])
+				np.set_shader_parameter("renk", Color(1, 0, 1))
+	for n: Node3D in digerleri:
+		n.visible = false
+	var M := await _goruntu()
+	for n: Node3D in digerleri:
+		n.visible = true
+	for e: Array in eski:
+		(e[0] as ShaderMaterial).set_shader_parameter("renk", e[1])
+	M.save_png("%s/%stani_kivrim_%s.png" % [_dir, _onek, ad.trim_prefix(_onek)])
+	var W := M.get_width()
+	var nb := 0
+	var nm := 0
+	for y in range(maxi(sat, 3), H - 3):
+		for x in range(3, W - 3):
+			if m[y * W + x] == 0 or m[y * W + x - 3] == 0 or m[y * W + x + 3] == 0 or m[(y - 3) * W + x] == 0 or m[(y + 3) * W + x] == 0:
+				continue
+			nb += 1
+			var c := M.get_pixel(x, y)
+			if c.r > 0.8 and c.g < 0.25 and c.b > 0.8:
+				nm += 1
+	print("KIVRIM kare=%s bant_px=%d koyu_px=%d koyu_oran=%.4f dishat_ic_px=%d oran=%.4f" % [ad, r["n"], r["koyu"], r["oran"], nm, float(nm) / maxf(nb, 1.0)])
 
 
 # ---------------------------------------------------------------- yatan deve (pişmiş ağ)

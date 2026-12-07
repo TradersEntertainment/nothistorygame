@@ -461,4 +461,4 @@ static func renk_lab(im: Image, bos: Image, kutu := Rect2i()) -> Dictionary:
 	# ton: ortalama rengin HSV tonu (derece; kahve 20-35°), hab: CIELAB ton açısı
 	var ort := Color(rgb.x / n, rgb.y / n, rgb.z / n)
 	var hab := fposmod(rad_to_deg(atan2(B / n, A / n)), 360.0)
-	return {"n": n, "L95": Ls[int(Ls.size() * 0.95)], "L50": Ls[Ls.size() / 2], "ton": ort.h * 360.0, "hab": hab, "S_ort": ort.s, "S50": S[S.size() / 2], "gurultu": gurultu / n}
+	return {"n": n, "ort": ort, "L95": Ls[int(Ls.size() * 0.95)], "L50": Ls[Ls.size() / 2], "ton": ort.h * 360.0, "hab": hab, "S_ort": ort.s, "S50": S[S.size() / 2], "gurultu": gurultu / n}
