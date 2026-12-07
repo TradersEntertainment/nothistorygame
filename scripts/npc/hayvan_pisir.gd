@@ -43,7 +43,7 @@ static func ag(tur: String, H: float, poz := "dur", katman := 1) -> ArrayMesh:
 	if Crowd._meshes.has(key) or Crowd._from_disk(key):
 		return Crowd._meshes[key]
 	var arr := _derile(tur, H, poz)
-	var m := _katman_ag(arr, katman)
+	var m := _katman_ag(arr, katman, true)
 	Crowd._meshes[key] = m
 	Crowd._to_disk(key)
 	return m
@@ -57,7 +57,7 @@ static func ag_kareli(tur: String, H: float, kare0: String, kare1: String, katma
 		return Crowd._meshes[key]
 	var a0 := _derile(tur, H, kare0)
 	var a1 := _derile(tur, H, kare1)
-	var sec := _katman_dizin(a0, katman)
+	var sec := _katman_dizin(a0, katman, true)
 	var v0: PackedVector3Array = a0[Mesh.ARRAY_VERTEX]
 	var v1: PackedVector3Array = a1[Mesh.ARRAY_VERTEX]
 	var n0: PackedVector3Array = a0[Mesh.ARRAY_NORMAL]
@@ -405,9 +405,9 @@ static func _derile(tur: String, H: float, poz: String) -> Array:
 
 ## Katmanın ağı: LOD basamaklarından tavanın altındaki en ayrıntılısı (ilk basamak tavanın altındaysa tam ağ);
 ## kullanılmayan köşeler atılır. Köşe rengi beyaz (MultiMesh örnek rengi çarpar).
-static func _katman_ag(arr: Array, katman: int) -> ArrayMesh:
+static func _katman_ag(arr: Array, katman: int, uv := false) -> ArrayMesh:
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var sec := _katman_dizin(arr, katman)
+	var sec := _katman_dizin(arr, katman, uv)
 	var tavan: int = KATMAN_TAVAN[clampi(katman, 0, 2)]
 	# sıkıştır
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -443,7 +443,7 @@ static func _katman_ag(arr: Array, katman: int) -> ArrayMesh:
 
 
 ## Katmanın dizini: LOD basamaklarından tavanın altındaki en ayrıntılısı (ilk basamak tavanın altındaysa tam ağ)
-static func _katman_dizin(arr: Array, katman: int) -> PackedInt32Array:
+static func _katman_dizin(arr: Array, katman: int, uv := false) -> PackedInt32Array:
 	var tavan: int = KATMAN_TAVAN[clampi(katman, 0, 2)]
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var sec := ix
@@ -453,7 +453,20 @@ static func _katman_dizin(arr: Array, katman: int) -> PackedInt32Array:
 			kay = arr.slice(0, Mesh.ARRAY_MAX)
 			kay[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_MAX]
 			kay[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_MAX + 1]
-		var lods := lod_dizinleri_uv(kay)
+		# G30c: dokulu ağda UV dikişlerini koruyan basamaklar (tavanı tutturan varsa); köşe renkli ağda ve UV'li basamak tavana
+		# inmezse (at, deve: dikiş çok) UV'siz basamaklar (G30 yolu; üçgen tavanı korunur)
+		var lods := {}
+		if uv:
+			lods = lod_dizinleri_uv(kay)
+			var tutar := false
+			for k in lods:
+				if (lods[k] as PackedInt32Array).size() / 3 <= tavan:
+					tutar = true
+					break
+			if not tutar:
+				lods = {}
+		if lods.is_empty():
+			lods = GDeriPisir.lod_dizinleri(kay)
 		var en_iyi := -1
 		for k in lods:
 			var n: int = (lods[k] as PackedInt32Array).size() / 3
