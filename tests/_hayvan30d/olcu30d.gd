@@ -200,9 +200,9 @@ static func ok(ok_node: Node3D, w: Node3D, halka: Vector3, okuzler: Array) -> Di
 		zmax = maxf(zmax, q[ek])
 	for q in V:
 		if q[ek] < zmin + (zmax - zmin) * 0.1:
-			var w := q
-			w[ek] = 0.0
-			r_l = maxf(r_l, w.length())
+			var qq := q
+			qq[ek] = 0.0
+			r_l = maxf(r_l, qq.length())
 	out["kalinlik_oran"] = r0 / maxf(r_l, 1e-4)
 	out["kalinlik_cm"] = r0 * 200.0
 	out["uc_halka_cm"] = u.distance_to(halka) * 100.0
