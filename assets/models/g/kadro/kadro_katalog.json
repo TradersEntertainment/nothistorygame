@@ -4069,5 +4069,31 @@
    "sag": true,
    "sol": true
   }
+ },
+ "nihat2": {
+  "dosya": "res://assets/models/g/kadro/nihat2.glb",
+  "rol": "sivil",
+  "tarif": "Inspector Nihat of the Time Bureau, a friendly comic guide: a warm, kind-faced man in his fifties with a healthy, slightly plump build, full round rosy cheeks, a gentle smile with laugh lines, bright friendly eyes, a neat dark moustache, round wire glasses; an old-fashioned 1920s grey three-piece suit with a waistcoat and a pocket-watch chain, a grey fedora hat; approachable and likeable, not gaun",
+  "ucgen": 9070,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait"
+  ],
+  "bayt": 2338676,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 729,
+   "sol_kose": 782,
+   "sag": true,
+   "sol": true
+  }
  }
 }

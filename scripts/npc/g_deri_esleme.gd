@@ -140,7 +140,9 @@ const COCUK_AD := {"vlad": "vlad_cocuk"}
 ## G31 (sahibi: "bu adam hep sırıtıyor, herkesin ortama göre surat ifadesi olmalı"): dokusunda sırıtma boyalı modellerin
 ## nötr yüzlü yenisi (ağız kapalı, düz dudak, rahat kaş; yüz kemikleri ifadeyi kendisi verir)
 const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2",
-	"giustiniani": "giustiniani2", "niko": "niko2", "tolga": "tolga2"}
+	"giustiniani": "giustiniani2", "niko": "niko2", "tolga": "tolga2",
+	# Sahibi 7 Ara: "nihat çok korkunç, çok ince" → yeni çizim (dolgun, sevimli, bıyıklı, fötr)
+	"nihat": "nihat2"}
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")

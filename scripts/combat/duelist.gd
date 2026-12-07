@@ -1576,6 +1576,12 @@ func _retreat_step(p: Vector3) -> void:
 	set_meta("retreat_stop", true)
 
 
+## Varılacak yer bir katının içinde mi, ya da şimdi değilen katıya (giriş d0) daha derin mi (2 mm pay: duvar boyunca kayar)
+func _derine(p: Vector3, d0: float) -> bool:
+	var d := Unclip.solid_depth(self, p, 0.2)
+	return d > 0.0 and (d0 <= 0.0 or d > d0 + 0.002)
+
+
 ## Adım boyunca gövde (dizden başa ince kapsül) bir katıya çarpmıyor mu: yalnız varılan yere bakmak ince bir duvarın
 ## (kasara perdesi, 0,2 m) öbür yanına geçirebiliyordu (29'da yenilen oyuncudan çekilen düellocu perdenin içinde kaldı).
 func _swept_free(from: Vector3, m: Vector3) -> bool:
@@ -1669,6 +1675,8 @@ func _walk(d: Vector3) -> void:
 		_step_q.collision_mask = 1
 	_step_q.exclude = _excl()
 	var space := get_world_3d().direct_space_state
+	# Şimdi bir katıya değiyorsa (0,2) ne kadar içinde: o katıya daha derin giren adım atılmaz (aşağıda)
+	var d0 := Unclip.solid_depth(self, global_position, 0.2)
 	# Önce doğrudan, sonra eksenler boyunca kayarak, sonra engelin yanından (45°, 90°) dolanarak. Her yön önce yerden,
 	# sonra 0,3 m yukarıdan denenir: moloz basamağına, eşiğe çıkar (gedikteki 0,5 m'lik basamaklarda ve barikatın
 	# önünde takılıp kalıyordu)
@@ -1684,13 +1692,16 @@ func _walk(d: Vector3) -> void:
 		if body and Unclip.blocks_step(body, global_position, global_position + m, 0.5):
 			continue
 		# Görünen bir katının (siper, sandık, sur) içine girmez: süpürme sorgusu gövde zaten bir katıya değerken adımı
-		# serbest sayıyordu, düellocu siperin tahtasına yavaş yavaş gömülüyordu
-		if Unclip.in_solid(self, global_position + m, 0.2) and not Unclip.in_solid(self, global_position, 0.2):
+		# serbest sayıyordu, düellocu siperin tahtasına yavaş yavaş gömülüyordu. Zaten değiyorsa yalnız girişi artırmayan
+		# (çıkan ya da duvar boyunca kayan) adım atılır: eskiden "şimdi de katıdaysa serbest" sayılıyordu, süpürme sorgusu
+		# da başta değdiği katıyı saymadığından duvara değen (Unclip.spread 0,16'ya, geri çekilme 0,18'e koyabiliyor)
+		# düellocu adım adım içine yürüyordu (tam143 26 council_bad: sur diliminin köşesinde 0,24 m içeride, VISAUDIT insolid).
+		if _derine(global_position + m, d0):
 			continue
 		# Basamaktan, katmanın kenarından inerken vardığı zeminde bir katının (hendeğin karşı duvarı) içine düşmez
 		# (eskiden katmanın kenarından hendeğin dibine, karşı duvarın içine iniyordu)
 		var gy := _ground_y_at(global_position + m)
-		if Unclip.in_solid(self, Vector3(global_position.x + m.x, gy, global_position.z + m.z), 0.2) and not Unclip.in_solid(self, global_position, 0.2):
+		if _derine(Vector3(global_position.x + m.x, gy, global_position.z + m.z), d0):
 			continue
 		for lift: float in [0.0, 0.3]:
 			# Yukarıdan geçiş yalnız gerçekten bir basamağa çıkarken: alçak bir katının (gemide borda basamağı, sandık)

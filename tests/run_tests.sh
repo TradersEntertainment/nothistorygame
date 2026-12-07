@@ -85,7 +85,7 @@ run() {
   # Ağır çekim/donma takılı kaldıysa (Fx bekçisi sıfırladı) bu bir hata
   echo "$out" | grep -q "WARN_FX_STUCK" && fail=1
   # G27 KAVRAMAAUDIT (GDERI=1): avuç kabzadan > 1,5 cm ya da parmak ucu kabza yüzeyinden > 1 cm (g_deri.gd _kavrama_denetle)
-  echo "$out" | grep -E "^KAVRAMAAUDIT " | awk '!seen[$0]++'
+  echo "$out" | grep -E "^(KAVRAMAAUDIT|KVDBG) " | awk '!seen[$0]++'
   echo "$out" | grep -q "^KAVRAMAAUDIT " && fail=1
   # Eşya uzaktakine havada uçarak geçti (kol boyundan uzun): biri taşır ya da veren yaklaşır (Handover.audit_distance)
   echo "$out" | grep -q "^WARN_FLY_ITEM " && fail=1

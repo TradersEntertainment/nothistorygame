@@ -3974,14 +3974,9 @@ func _fg_build() -> void:
 				Props.cyl(p, 0.012, 0.22, Vector3(0.3, 0.86, 0.16), C_WOOD, Vector3(40, 0, 0), 6)
 				Props.box(p, Vector3(0.05, 0.06, 0.03), Vector3(0.3, 0.95, 0.25), Color("e8d8b0"), Vector3(40, 0, 0))
 		FigCostume.dress(id, p)      # kostümler (fig_costume.gd): Napolyon'un şapkası, Cengiz Han'ın zırhı, Kanuni'nin kavuğu...
-		# İsim kartı (göğüste, sol): Büro herkese takar. Gövdeye takılır: oturan kişinin gövdesi çöker, kişiye
-		# takılı kart ayakta göğüs yüksekliğinde kalıp çeneye biniyordu (Marco Polo, Mozart)
-		var bz := 0.27 if not f[4].has("robe") else 0.3
-		var tb: Node3D = p._body
-		Props.box(tb, Vector3(0.15, 0.1, 0.008), Vector3(-0.09, 1.2, bz), Color("f6f2e6"), Vector3(0, -12, 0))
-		Props.box(tb, Vector3(0.15, 0.026, 0.009), Vector3(-0.09, 1.243, bz + 0.001), Color("b8323a"), Vector3(0, -12, 0))
-		# Yazı kartın içine sığar (0,15 m kart, 0,13 m yazı): "Marco Polo", "Leonardo da Vinci" kartın dışına taşıyordu
-		_lbl(tb, f[5], f[6], Vector3(-0.09, 1.19, bz + 0.006), 7, Color("1a1a1a"), Vector3(0, -12, 0), 0.13)
+		# 0.99.140: isim kartı kalktı (sahibi: "tarihî karakterlerin üstünde isimleri yazmasın ya da kaliteli yazsın"). Kart
+		# bebeğin gövdesine takılıydı: gerçek modelin ince gövdesinden havada kalıyor, 7 puntoluk yazı okunmuyordu. Kim olduğu
+		# konuşma isteminde ve altyazıda yazılı.
 		var sits: bool = id in _FG_SIT
 		if sits:
 			p.set_activity(_FG_POSE.get(id, "sit"))
@@ -4208,6 +4203,8 @@ var _amb_run := ""           # şu an oynayan grup
 var _amb_tok := 0            # kesilince eski döngü kendini bırakır
 var _amb_snd: AudioStreamPlayer3D
 var _amb_bub: Label3D
+var _amb_bub_on := false     # atışma yazısı gösterilmeli mi (uzaklık ayrıca denetlenir)
+const AMB_YAZI_EN := 7.0     # bu uzaklıktan ötede yazı gizli, ses sürer
 var _amb_who: Person
 var _amb_looked: Array = []  # bakışı karşısındakine çevrilenler (atışma bitince serbest)
 var _wait_said := false      # bekleme salonuna ilk girişte Nihat'ın açıklaması (ziyaret başına bir kez)
@@ -4224,12 +4221,16 @@ func _amb_setup() -> void:
 	_amb_bub = Label3D.new()
 	_amb_bub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_amb_bub.font_size = 30
-	_amb_bub.pixel_size = 0.0016
+	# 0.99.140: ekranda sabit boy (fixed_size): 4-5 m'deki konuşanın üstünde yazı 8 piksel, okunmayan küçük satırlar gibi havada
+	# duruyordu (c20 34_mufide). Sabit boyda her uzaklıkta ≈20 piksel; AMB_YAZI_EN'den ötede gizli.
+	_amb_bub.fixed_size = true
+	_amb_bub.pixel_size = 0.0011
 	_amb_bub.outline_size = 10
 	_amb_bub.modulate = Color("fffaf0")
 	_amb_bub.outline_modulate = Color("1a1a22")
 	_amb_bub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_amb_bub.width = 560.0
+	# 0.99.140: uzaktaki atışmanın yazısı AMB_YAZI_EN'den ötede gizlenir, ses sürer (_amb_yazi_uzak)
 	_amb_bub.visible = false
 	add_child(_amb_bub)
 	_amb_on = true
@@ -4262,6 +4263,7 @@ func _amb_center(g: String) -> Vector3:
 func _amb_tick(delta: float) -> void:
 	if not _amb_on:
 		return
+	_amb_yazi_uzak()
 	_amb_t -= delta
 	if _amb_t > 0.0:
 		return
@@ -4330,7 +4332,8 @@ func _amb_say(who: Person, key: String, other: Person) -> float:
 		_amb_snd.play()
 	_amb_bub.text = tr(key)
 	_amb_bub.global_position = who._head.global_position + Vector3(0, 0.55, 0)
-	_amb_bub.visible = true
+	_amb_bub_on = true
+	_amb_yazi_uzak()
 	if is_instance_valid(_amb_who) and _amb_who != who:
 		_amb_who.talking = false
 	_amb_who = who
@@ -4340,6 +4343,22 @@ func _amb_say(who: Person, key: String, other: Person) -> float:
 		if not who in _amb_looked:
 			_amb_looked.append(who)
 	return secs
+
+
+## Atışma yazısı yalnız yakında: kameradan AMB_YAZI_EN'den uzaktaysa gizli. Ekranın kenar şeritlerine düşen yazı da gizli
+## (sabit boy yazı ~600 piksel; ekranın kenarındaki konuşanın üstünde yarısı ekran dışında kesik kalıyordu, c23 34_mufide)
+func _amb_yazi_uzak() -> void:
+	if _amb_bub == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var acik := _amb_bub_on
+	if acik and cam != null:
+		acik = cam.global_position.distance_to(_amb_bub.global_position) <= AMB_YAZI_EN and not cam.is_position_behind(_amb_bub.global_position)
+		if acik:
+			var ek := get_viewport().get_visible_rect().size
+			var sp := cam.unproject_position(_amb_bub.global_position)
+			acik = sp.x > ek.x * 0.22 and sp.x < ek.x * 0.78 and sp.y > ek.y * 0.06
+	_amb_bub.visible = acik
 
 
 func _amb_stop() -> void:
@@ -4353,6 +4372,7 @@ func _amb_stop() -> void:
 func _amb_quiet() -> void:
 	if _amb_snd:
 		_amb_snd.stop()
+	_amb_bub_on = false
 	if _amb_bub:
 		_amb_bub.visible = false
 	if is_instance_valid(_amb_who):

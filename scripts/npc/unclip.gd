@@ -408,6 +408,40 @@ static func in_solid(ctx: Node3D, p: Vector3, r := 0.16) -> bool:
 	return false
 
 
+## Gövde kapsülünün (in_solid'in aynısı) görünen katılara en derin girişi (m); katıda değilse 0. Değen birinin adımı
+## girişi artırıyor mu diye bakılır: "zaten katıdaysa serbest" kuralı duvara değeni adım adım içine yürütüyordu.
+static func solid_depth(ctx: Node3D, p: Vector3, r := 0.16) -> float:
+	if ctx == null or not ctx.is_inside_tree():
+		return 0.0
+	var cap: CapsuleShape3D = _caps.get(r)
+	if cap == null:
+		cap = CapsuleShape3D.new()
+		cap.radius = r
+		cap.height = 0.9
+		_caps[r] = cap
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.05, 0))
+	q.collision_mask = 1
+	var space := ctx.get_world_3d().direct_space_state
+	var ex: Array[RID] = []
+	var var_mi := false
+	for h in space.intersect_shape(q, 8):
+		var col = h["collider"]
+		if col is StaticBody3D and visible_body(col):
+			var_mi = true
+		elif col is CollisionObject3D:
+			ex.append((col as CollisionObject3D).get_rid())
+	if not var_mi:
+		return 0.0
+	q.exclude = ex
+	var d := 0.0
+	var pts := space.collide_shape(q, 16)
+	for i in range(0, pts.size() - 1, 2):
+		d = maxf(d, (pts[i] - pts[i + 1]).length())
+	return maxf(d, 0.001)
+
+
 ## Görünen ama çarpışmasız bir eşyanın (güverte tahtası, araba tablası, iskele kalası, sandık) tam üstünde mi duruyor:
 ## ayağın 4 cm altı bir görünür ağın (kendi ekseninde) kutusunun içinde, 25 cm üstü dışında. Karakterler sayılmaz.
 static var _stand_frame := -1

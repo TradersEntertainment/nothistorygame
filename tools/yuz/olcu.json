@@ -15088,6 +15088,175 @@
   "yontem": "kemik",
   "yuz": true
  },
+ "nihat2": {
+  "acik_cene_yuzde": 1.5,
+  "acik_dudak_yuzde": 1.565,
+  "acik_oran": 0.4,
+  "ad": "nihat2",
+  "agiz3": [
+   [
+    0.08466,
+    0.82069,
+    0.01959
+   ],
+   [
+    0.0901,
+    0.82027,
+    0.00076
+   ],
+   [
+    0.08538,
+    0.82069,
+    -0.01807
+   ]
+  ],
+  "agiz_yar": 0.01883,
+  "burun_agiz": 0.01926,
+  "dar": false,
+  "dis": false,
+  "dis_bandi": true,
+  "dogrulandi": true,
+  "dort_kayip": 0.10039246082305908,
+  "dudak_yol": 7,
+  "dudak_yol_ilk": 5,
+  "elle": {
+   "agiz2": [
+    [
+     212,
+     355
+    ],
+    [
+     256,
+     356
+    ],
+    [
+     300,
+     355
+    ]
+   ]
+  },
+  "elle_var": true,
+  "goz3": [
+   [
+    0.07324,
+    0.86564,
+    0.01917
+   ],
+   [
+    0.07324,
+    0.86478,
+    -0.01935
+   ]
+  ],
+  "ic_yedek": false,
+  "ipd": 0.03852,
+  "jaw_aci": 0.2386,
+  "kapak": [
+   0.3988,
+   0.3988
+  ],
+  "kapak_bilgi": [
+   {
+    "acik_nokta": true,
+    "dE": 5.6,
+    "dE_ust": 9.2,
+    "dE_yan": 7.3,
+    "goz": [
+     0.07324,
+     0.86564,
+     0.01917
+    ],
+    "orta_on": 0.045,
+    "piv": [
+     0.05206,
+     0.86564,
+     0.01917
+    ],
+    "ref_ust": [
+     125,
+     82,
+     66
+    ],
+    "ref_ust_dy": 0.16,
+    "ref_yan": [
+     171,
+     114,
+     86
+    ],
+    "tek_ton": ""
+   },
+   {
+    "acik_nokta": true,
+    "dE": 8.7,
+    "dE_ust": 8.7,
+    "dE_yan": 7.2,
+    "goz": [
+     0.07324,
+     0.86478,
+     -0.01935
+    ],
+    "orta_on": 0.045,
+    "piv": [
+     0.05206,
+     0.86478,
+     -0.01935
+    ],
+    "ref_ust": [
+     166,
+     123,
+     98
+    ],
+    "ref_ust_dy": 0.6199999999999998,
+    "ref_yan": [
+     215,
+     154,
+     120
+    ],
+    "tek_ton": ""
+   }
+  ],
+  "kapak_kavis": [
+   0.045,
+   0.045
+  ],
+  "kapak_ok": true,
+  "kapak_ortu": [
+   0.95,
+   0.97
+  ],
+  "kapak_red": "",
+  "kas3": [
+   [
+    0.07653,
+    0.88276,
+    0.01917
+   ],
+   [
+    0.07649,
+    0.88276,
+    -0.01935
+   ]
+  ],
+  "kaynak": "disk",
+  "kose_ek": 120,
+  "koyu": 46.2,
+  "neden": "",
+  "oto": true,
+  "tasma_arac": [
+   21,
+   6,
+   0
+  ],
+  "tasma_ayar": {
+   "duzeltme": 5,
+   "kapak_kapali": false,
+   "perde": 3
+  },
+  "tavan": false,
+  "ucgen_ek": 144,
+  "yontem": "kemik",
+  "yuz": true
+ },
  "niko": {
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,

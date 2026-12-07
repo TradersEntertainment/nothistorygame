@@ -135,7 +135,17 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 	b["kok_f"] = (m1 - av).dot(f0)
 	b["kok_n"] = (m1 - av).dot(nn)
 	b["eklem"] = eklem
+	b["el_k"] = float(sk.get_meta("el_k", 1.0))      # GDeri._el_iskelet: küçültülmüş elin avucu ve parmakları da incelir
 	return b
+
+
+## Avuç ve parmak yarı kalınlığı (m): küçültülmüş elde (GDeri oranı) aynı katla
+static func avuc_yari(bilgi: Dictionary) -> float:
+	return AVUC_YARI * float(bilgi.get("el_k", 1.0))
+
+
+static func parmak_yari(bilgi: Dictionary) -> float:
+	return PARMAK_YARI * float(bilgi.get("el_k", 1.0))
 
 
 ## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre)
@@ -193,7 +203,7 @@ static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 				b = b * Basis(karsi, deg_to_rad(k_aci))
 			g = g * Transform3D(b * Basis(e[2] as Vector3, deg_to_rad(float(aci[mini(j, 2)]))), e[6])
 		return g * (eklem[k0 + int(bas[p][1]) - 1][7] as Vector3)
-	var hedef := 2.0 * PARMAK_YARI / olc
+	var hedef := 2.0 * parmak_yari(bilgi) / olc
 	var en := [1e9, 1.0, 1.0, KARSI_GUC]
 	if bas.has("Index") and bas.has("Thumb"):
 		for si in range(0, 31, 2):
@@ -257,8 +267,8 @@ static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> P
 	var eklem: Array = bilgi["eklem"]
 	var out := PackedFloat32Array()
 	out.resize(eklem.size())
-	var av_yari := AVUC_YARI / olc
-	var p_yari := PARMAK_YARI / olc
+	var av_yari := avuc_yari(bilgi) / olc
+	var p_yari := parmak_yari(bilgi) / olc
 	var merkez := Vector2(0.0, av_yari + r_s)
 	var R := r_s + p_yari
 	var k := 0
@@ -359,7 +369,7 @@ static func el_hedef(bilgi: Dictionary, P: Vector3, A: Vector3, fd: Vector3, r_s
 	var b1 := Basis(k, f, n)
 	var R := (b1 * b0.inverse()).orthonormalized()
 	var q := Quaternion(R) * (bilgi["hq0"] as Quaternion)
-	var C := P - n * (r_s + AVUC_YARI / olc)
+	var C := P - n * (r_s + avuc_yari(bilgi) / olc)
 	var H := C - Basis(q) * (bilgi["avuc_l"] as Vector3)
 	return [H, q.normalized(), n]
 
@@ -398,12 +408,15 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 ## Model yok ya da kötü (rapor: "model iste"): mızrak (Tripo mızrağı kısa, kalın ve kendi uzayında çapraz yatık).
 ## Tek elle güç tutuşuyla tutulan iş aletleri ve modelleri (ip: tutuş noktası, dipten boyun bu kesri)
 const ARAC := {"hammer": ["esya_cekic", 0.2], "mallet": ["esya_tokmak", 0.25], "axe": ["esya_balta", 0.15],
-	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
+	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2, Vector3(0, 0, 1)], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
 	"chisel": ["", 0.0]}
 const MODEL := {
 	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
 	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.18, "boy": 1.0},
-	"bow": {"glb": "res://assets/models/g/silah/silah_yay.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(0, -1, 0), "merkez": true, "boy": 0.95},
+	# Yan: yayın sırtı (kabzanın kirişten uzak yüzü) düğümün +Z'sine (yordamsal yay: kiriş ve kol uçları -Z, okçu yanı). Eskiden
+	# (0, -1, 0): kollar hedefe doğru kıvrık, yay ters tutuluyordu (sahibi 7 Ara: "herkes oku ters tutuyor"; ölçü: kabza
+	# z −0,07, uçlar +0,11). Modelde kiriş yok: model_tak uçların arasına kiriş gerer (_kiris).
+	"bow": {"glb": "res://assets/models/g/silah/silah_yay.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(0, 1, 0), "merkez": true, "boy": 0.95, "kiris": true},
 	"axe": {"glb": "res://assets/models/g/esya/esya_balta.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.16, "boy": 0.95},
 	"torch": {"glb": "res://assets/models/g/esya/esya_mesale.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.15, "boy": 1.02},
 	# 0.99.137: Osmanlı kalkanı yeni model (kırmızı-altın ipek sarmallı hasır, çelik göbek; eski hasır modelde delikler vardı)
@@ -480,6 +493,8 @@ static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 					en_s = signf(d.dot(e))
 			if en_s < 0.0:
 				e = -e
+		if not t.has("yan"):
+			# Ağzın yanı: uç yarısının eksen dışı ortalaması (uç ipucu verilen iş aletinde de)
 			var yv := Vector3.ZERO
 			for p in pts:
 				var d := p - m
@@ -511,6 +526,8 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 			return null
 		anahtar = "arac_" + tk
 		t = {"glb": "res://assets/models/g/esya/%s.glb" % ar[0], "arac": true, "tutus": ar[1], "len": float(node.get_meta("len", 0.4))}
+		if ar.size() > 2:
+			t["uc"] = ar[2]          # 0.99.140: modelin uç (iş) yönü; verilmezse baş en geniş uçtan seçilir
 		MODEL_ARAC[anahtar] = t
 	elif MODEL.has(anahtar):
 		t = MODEL[anahtar]
@@ -560,8 +577,64 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 		var hedef := Vector3.ZERO if t.get("merkez", false) else Vector3(0, float(t["dip"]), 0)
 		w.transform = Transform3D(bas, hedef - bas * dip)
 	_renk_ornek(w)
+	if t.get("kiris", false):
+		_kiris(w, k)
 	node.set_meta("gderi_silah", [w, gizlenen])
 	return w
+
+
+## Yay modelinde kiriş yok (Tripo); yordamsal kiriş model takılınca gizleniyor, okçular kirişsiz yay tutuyordu. Kiriş iki
+## kol ucunun (ana eksen boyunca en uç köşeler) arasına gerilir: kollar okçuya doğru kıvrık olduğundan okçu yanında kalır.
+## Kara dış çizgi eklenmez (3 mm'lik kirişte kalın kara çizgi olurdu).
+static func _kiris(w: Node3D, k: Dictionary) -> void:
+	var e: Vector3 = k["eksen"]
+	var ust := Vector3.ZERO
+	var alt := Vector3.ZERO
+	var u_ust := -INF
+	var u_alt := INF
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := mi.transform
+		var pp: Node = mi.get_parent()
+		while pp != w and pp is Node3D:
+			xf = (pp as Node3D).transform * xf
+			pp = pp.get_parent()
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var q := xf * v
+				var u := q.dot(e)
+				if u > u_ust:
+					u_ust = u
+					ust = q
+				if u < u_alt:
+					u_alt = u
+					alt = q
+	if u_ust - u_alt < 0.01:
+		return
+	var a := ust.lerp(alt, 0.02)
+	var b := alt.lerp(ust, 0.02)
+	var s := maxf(w.transform.basis.get_scale().x, 0.001)
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0028 / s
+	cm.bottom_radius = 0.0028 / s
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 5
+	cm.rings = 1
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("e8e0cc")
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mat.roughness = 0.9
+	cm.material = mat
+	var ki := MeshInstance3D.new()
+	ki.name = "Kiris"
+	ki.mesh = cm
+	ki.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ki.set_meta("birlik_yok", true)
+	var yv := (a - b).normalized()
+	var tmp := Vector3.UP if absf(yv.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+	var xv := tmp.cross(yv).normalized()
+	ki.transform = Transform3D(Basis(xv, yv, xv.cross(yv)), (a + b) * 0.5)
+	w.add_child(ki)
 
 
 ## Model eşyayı söker, yordamsal ağları geri açar (model geri alınınca)

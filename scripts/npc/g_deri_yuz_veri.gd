@@ -106,6 +106,7 @@ const M := {
 	"nasreddin": {"ipd": 0.03565, "kapak": [0.3945, 0.3945], "boyali": "", "genlik": 0.70, "cene": 0.3241, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 146, "konusma": 2.55},
 	"newton": {"ipd": 0.07492, "kapak": [0.4008, 0.4008], "boyali": "kızgın kaş", "genlik": 0.70, "cene": 0.2932, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 144, "konusma": 2.55},
 	"nihat": {"ipd": 0.04079, "kapak": [0.0, 0.0], "boyali": "", "genlik": 1.00, "cene": 0.2140, "dogrulandi": true, "acik": 1.164, "dar": true, "ucgen_ek": 76, "konusma": 3.00},
+	"nihat2": {"ipd": 0.03852, "kapak": [0.3988, 0.3988], "boyali": "", "genlik": 1.00, "cene": 0.2386, "dogrulandi": true, "acik": 1.500, "dar": false, "ucgen_ek": 144, "konusma": 2.47},
 	"niko": {"ipd": 0.04359, "kapak": [0.3994, 0.3994], "boyali": "gülümseme", "genlik": 1.00, "cene": 0.2546, "dogrulandi": true, "acik": 1.450, "dar": false, "ucgen_ek": 110, "konusma": 2.55},
 	"niko2": {"ipd": 0.04113, "kapak": [0.0, 0.0], "boyali": "", "genlik": 1.00, "cene": 0.2435, "dogrulandi": true, "acik": 1.450, "dar": false, "ucgen_ek": 114, "konusma": 2.55},
 	"notaras": {"ipd": 0.02979, "kapak": [0.3883, 0.3883], "boyali": "", "genlik": 1.00, "cene": 0.3002, "dogrulandi": true, "acik": 1.450, "dar": false, "ucgen_ek": 112, "konusma": 2.55},

@@ -591,18 +591,24 @@ func set_activity(a: String) -> void:
 		return
 	match a:
 		"write":
+			# 0.99.140: defter kucakta açık (okuma kitabı gibi: GDeri dizlerin üstüne indirir, sol el kenarında), kamış kalem
+			# sağ elde, ucu sağ sayfada. Eskiden defter bebeğin sol dirseğine, kalem sağ dirseğine bebek ölçüsünde bağlıydı:
+			# modelin elleri başka yerde, defter ve kalem ellerin arasında havada (17e ders karesi)
+			var book := Items.open_book(str(get_meta("okuma_kitabi", "kirmizi")))
+			_body.add_child(book)
+			book.position = Vector3(0, 0.8, 0.33)
+			book.rotation_degrees = Vector3(-34, 22, 0)      # sol dizde, yüzü sol arkaya hafif dönük (GDeri yerleştirir)
+			book.scale = Vector3.ONE * 0.62      # defter: 40 cm'lik açık cilt çocuğun kucağından taşıyordu (kenarı yanında)
 			var pen := Node3D.new()
+			pen.name = "Kalem"
 			_elbow_r.add_child(pen)
 			pen.position = Vector3(0, -0.29, 0.05)
-			Props.cyl(pen, 0.006, 0.16, Vector3(0, -0.01, 0.04), Color("3a2a1e"), Vector3(70, 0, 0), 5)
-			Props.box(pen, Vector3(0.012, 0.05, 0.004), Vector3(0, 0.06, -0.005), Color("f2ead8"), Vector3(70, 0, 0))
-			var book := Node3D.new()
-			_elbow_l.add_child(book)
-			book.position = Vector3(0.06, -0.3, 0.1)
-			book.rotation_degrees = Vector3(-70, -20, 0)
-			Props.box(book, Vector3(0.16, 0.012, 0.22), Vector3.ZERO, Color("8a2b22"))
-			Props.box(book, Vector3(0.15, 0.004, 0.21), Vector3(0, 0.008, 0), Color("f2ead8"))
-			_tools = [pen, book]
+			# Kamış kalem: ucu -Y'de (GDeri avuçtan sayfaya doğrultur); bebekte eski açısı
+			var pc := Props.cyl(pen, 0.005, 0.16, Vector3(0, -0.04, 0), Color("6a4a2c"), Vector3.ZERO, 6, 0.0015)
+			pc.name = "Kamis"
+			pen.rotation_degrees = Vector3(70, 0, 0)
+			Props.strip_outlines(pen)
+			_tools = [book, pen]
 		"whittle":
 			# Çakı: sağ elde; sopa: sol elde, ucu kendinden öteye. 0.99.139: bıçak oyunun iş aleti (Items.attach_tool: bıçak
 			# modeli ve modelin avuç kavraması); sopa kavrama tablosunda "sopa" (avuç dibinde). Önceki elle kurulan çakı ve
@@ -631,6 +637,9 @@ func set_activity(a: String) -> void:
 
 
 var _tools: Array[Node3D] = []
+var _uzan_w := 0.0                 # reach_to ağırlığı (GDeri el IK'sı)
+var _uzan_hedef := Vector3.ZERO
+var _uzan_sol := false
 var _tip: Node3D
 var _shave_t := 0.0
 
@@ -776,12 +785,18 @@ func reach_to(target: Vector3, hold := 0.4, left := false) -> void:
 	# Otomatik testte hızlı; ara bölümün canlı çekiminde (shots17) gerçek hızda: uzanış karede görünsün
 	var fast := GameState.autotest and not GameState.flags.has("shots17")
 	var tw := create_tween()
+	# 0.99.140: model eli uzanılan noktaya IK ile gider (GDeri; bebeğin kol açısı modelde eli 10-20 cm yana düşürüyordu)
+	_uzan_hedef = target
+	_uzan_sol = left
 	tw.tween_property(arm, "rotation", r1, 0.05 if fast else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e1, 0.05 if fast else 0.35)
+	tw.parallel().tween_property(self, "_uzan_w", 1.0, 0.05 if fast else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.05 if fast else hold)
 	tw.tween_property(arm, "rotation", r0, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e0, 0.05 if fast else 0.3)
+	tw.parallel().tween_property(self, "_uzan_w", 0.0, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+	_uzan_w = 0.0
 	rig.lock = maxi(0, rig.lock - 1)
 	if turned:
 		Stage.work_end(self)
@@ -1391,7 +1406,8 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			rd.set_meta("esya_tur", "rod")
 			_elbow_r.add_child(rd)
 			rd.position = Vector3(0, -0.28, 0.06)
-			Props.cyl(rd, 0.014, 1.0, Vector3(0, 0.32, 0), Color("8a6a40"), Vector3.ZERO, 5, 0.008)
+			Props.cyl(rd, 0.012, 1.0, Vector3(0, 0.32, 0), Color("7a5a36"), Vector3.ZERO, 8, 0.007)
+			Props.strip_outlines(rd)      # 0.99.140: kara kontur yakında değneği altın kenarlı kalın tahta gibi gösteriyordu
 		"spear":
 			var sp := Node3D.new()
 			sp.name = "Spear"

@@ -410,6 +410,15 @@ func _ready() -> void:
 
 	# QTE uyarısı (büyük, sarı)
 	_qte = _label("", 40, Color("ffd60a"))
+	_outline(_qte, 6)
+	var qsb := StyleBoxFlat.new()
+	qsb.bg_color = Color(0.05, 0.05, 0.06, 0.62)
+	qsb.set_corner_radius_all(10)
+	qsb.content_margin_left = 18
+	qsb.content_margin_right = 18
+	qsb.content_margin_top = 6
+	qsb.content_margin_bottom = 8
+	_qte.add_theme_stylebox_override("normal", qsb)
 	_qte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_qte.custom_minimum_size = Vector2(900, 60)
 	# Uzun uyarı iki satıra iner (eskiden tek satırda sağa taşıp ekranın kenarında kesiliyordu: "…geri çık")
@@ -541,6 +550,7 @@ func _relayout() -> void:
 	var c := vs * 0.5
 	# 0.99.139: ortanın altında (altyazının üstünde): ortanın üstünde konuşanın yüzüne biniyordu (17e değnek)
 	_qte.position = c + Vector2(-450, 120)
+	_qte_yerles()
 	# Fesin kenarının ve "Elde" satırının altında (fes takılıyken üst şerit fesle kaplı; "KADIRGA" yazısı onun üstünde okunmuyordu)
 	_chase_box.position = Vector2(c.x - 180, 112)
 	_place_chase()
@@ -973,6 +983,25 @@ func set_qte(text: String) -> void:
 	text = GameState.pad_text(text)        # kolda yırtma tuşu X, Space → A
 	_qte.text = text
 	_qte.visible = text != ""
+	_qte_yerles()
+
+
+## 0.99.140: koyu zemin yazıyı sarar (900 px'lik sabit şerit kısa uyarıda boş kalıyordu); en çok 900 px, uzun uyarı iki
+## satıra iner. Ortası ekranın ortasında, ortanın 120 px altında.
+func _qte_yerles() -> void:
+	if _qte == null or _qte.text == "":
+		return
+	var f := _qte.get_theme_font("font")
+	var fs := _qte.get_theme_font_size("font_size")
+	var w := 36.0
+	for satir in _qte.text.split("\n"):
+		w = maxf(w, f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36.0 + 12.0)
+	w = minf(w, 900.0)
+	_qte.custom_minimum_size = Vector2(w, 60)
+	_qte.size = Vector2(w, 0)
+	_qte.reset_size()
+	var c := get_viewport().get_visible_rect().size * 0.5
+	_qte.position = c + Vector2(-w * 0.5, 120)
 
 
 ## Kovalayanın yakınlığı: 0 (uzak) .. 1 (yakaladı)
@@ -3550,6 +3579,7 @@ func wet(secs := 3.0) -> void:
 		d.stretch_mode = TextureRect.STRETCH_SCALE
 		var r := randf_range(9.0, 22.0) * olc
 		d.size = Vector2(r, r * 1.3)
+		d.material = _damla_mat()
 		# Damlalar ekranın kenarlarında: konuşanın yüzünü kapatmasın
 		var edge := randf_range(0.0, 0.22) if i % 2 == 0 else randf_range(0.78, 1.0)
 		d.position = Vector2(vp.x * edge, randf_range(-40.0, vp.y * 0.55))
@@ -3564,6 +3594,36 @@ func wet(secs := 3.0) -> void:
 
 
 static var _damla_tex: Texture2D
+static var _damla_m: ShaderMaterial
+
+
+## 0.99.140: camdaki damla arkadaki görüntüyü kırar (küçük ters mercek: ekran dokusu damlanın ortasına göre ters ve
+## büyütülmüş örneklenir), kenarı hafif koyu, altında toplanan ışık, sol üstte parıltı. Önceki yarı saydam halka dokusu
+## ekranın önünde uçuşan sabun köpüğü gibi duruyordu (17e havuz ve Büro kareleri).
+static func _damla_mat() -> ShaderMaterial:
+	if _damla_m:
+		return _damla_m
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform sampler2D ekran : hint_screen_texture, filter_linear_mipmap;
+varying vec4 renk;
+void vertex() { renk = COLOR; }
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float d = length(p);
+	if (d > 1.0) { discard; }
+	float maske = 1.0 - smoothstep(0.82, 1.0, d);
+	vec2 px = SCREEN_PIXEL_SIZE * 28.0;
+	vec3 c = texture(ekran, SCREEN_UV - p * px * (1.0 - 0.6 * d * d)).rgb;
+	c *= 1.0 - 0.28 * smoothstep(0.55, 1.0, d);
+	c += vec3(0.18) * (1.0 - smoothstep(0.0, 0.4, length(p - vec2(0.0, 0.55))));
+	c = mix(c, vec3(1.0), 0.85 * (1.0 - smoothstep(0.0, 0.13, length(p - vec2(-0.3, -0.36)))));
+	COLOR = vec4(c, maske * renk.a);
+}
+"""
+	_damla_m = ShaderMaterial.new()
+	_damla_m.shader = sh
+	return _damla_m
 
 
 ## Su damlası dokusu (bir kez üretilir): kenarı koyu-saydam halka, ortası çok saydam, sol üstte parıltı.

@@ -837,13 +837,20 @@ func _pull(i: int) -> void:
 	Audio.sfx("cloth", -8.0, 0.8)                 # ıslak giysiden tutup çeker
 	Audio.sfx("wood_creak", -12.0, 1.3)           # küpeşte yük alır
 	get_tree().create_timer(0.85, false).timeout.connect(func(): Audio.sfx("land_thud", -10.0, 0.9))   # kayığa düşer
-	# Kurtarılanlar pruvaya doğru sıralanır (üçüncüsü Tolga'nın yarım metre önüne oturup kamerayı kapatıyordu)
-	var seat := boat.to_global(Vector3(0.0, DECK_Y, -4.6 + _saved * 0.95))
+	# Kurtarılanlar pruvaya doğru sıralanır (üçüncüsü Tolga'nın yarım metre önüne oturup kamerayı kapatıyordu).
+	# Yol kayığın kendi ekseninde (kayığa bağlanır: _dawn kayığı yola taşıyınca kurtarılanlar da gelir; çekilirken kayık
+	# sallanır): önce bordanın dışında küpeşte üstüne kalkar, sonra küpeştenin üstünden aşar, en son sırasına iner.
+	# Eskiden suyla oturağın orta noktasından geçen tek yay, ayakları güverte altında, küpeştenin hizasında kalıyordu:
+	# denizcinin bacakları küpeştenin içinden geçiyordu (tam143 17 two: VISAUDIT insolid, küpeşte 0,12 × 0,55).
+	s.reparent(boat, true)
+	var yan := signf(s.position.x) if absf(s.position.x) > 0.05 else 1.0
+	var ust := DECK_Y + 0.62                     # ayak küpeştenin tepesinin (DECK_Y + 0,555) üstünde
+	var seat := Vector3(0.0, DECK_Y, -4.6 + _saved * 0.95)
 	var tw := create_tween()
-	tw.tween_property(s, "global_position", s.global_position.lerp(seat, 0.5) + Vector3(0, 1.05, 0), 0.5).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "global_position", seat, 0.4).set_ease(Tween.EASE_IN)
+	tw.tween_property(s, "position", Vector3(yan * 1.85, ust, s.position.z), 0.45).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "position", Vector3(yan * 0.8, ust, s.position.z), 0.3)
+	tw.tween_property(s, "position", seat, 0.35).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
-		s.reparent(boat, true)      # kayığa bağlanır: _dawn kayığı yola taşıyınca kurtarılanlar da gelir
 		s.set_activity("sit")
 		s.emote("nod"))
 	hud.set_objective(tr("UI_OBJ17_RESCUE") % [_saved, swimmers.size()], _nearest_swimmer, 0.6)
