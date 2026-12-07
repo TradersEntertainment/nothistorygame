@@ -99,7 +99,7 @@ var _voice: AudioStreamPlayer
 var fez: FezOverlay
 var bag_locked := false
 
-var _crosshair: ColorRect
+var _crosshair: Control
 var _prompt: Label
 var _objective_box: PanelContainer
 var _legend: HFlowContainer          # seçimli görevde renkli seçenek satırı (işaretlerle aynı renkler)
@@ -238,8 +238,17 @@ func _ready() -> void:
 	fez.visible = false
 	add_child(fez)
 
-	_crosshair = ColorRect.new()
-	_crosshair.color = Color(1, 1, 1, 0.8)
+	# 0.99.139: nişangâh yuvarlak küçük nokta (ince koyu kenarlı: açık zeminde de görünür). Kare beyaz nokta karelerde
+	# karakterin göğsünde "beyaz kare" gibi duruyordu (17e); altyazı açıkken ve kare çekiminde saydamlaşır (_process).
+	var nokta := Panel.new()
+	var nsb := StyleBoxFlat.new()
+	nsb.bg_color = Color(1, 1, 1, 0.75)
+	nsb.border_color = Color(0, 0, 0, 0.35)
+	nsb.set_border_width_all(1)
+	nsb.set_corner_radius_all(3)
+	nsb.anti_aliasing = true
+	nokta.add_theme_stylebox_override("panel", nsb)
+	_crosshair = nokta
 	_crosshair.size = Vector2(6, 6)
 	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
 	_crosshair.position = Vector2(-3, -3)
@@ -530,7 +539,8 @@ func _relayout() -> void:
 	_keypad_box.position = Vector2((vs.x - 452) * 0.5, vs.y * 0.5 - 130)
 	_controls.position = Vector2(24, vs.y - 34)
 	var c := vs * 0.5
-	_qte.position = c + Vector2(-450, -150)
+	# 0.99.139: ortanın altında (altyazının üstünde): ortanın üstünde konuşanın yüzüne biniyordu (17e değnek)
+	_qte.position = c + Vector2(-450, 120)
 	# Fesin kenarının ve "Elde" satırının altında (fes takılıyken üst şerit fesle kaplı; "KADIRGA" yazısı onun üstünde okunmuyordu)
 	_chase_box.position = Vector2(c.x - 180, 112)
 	_place_chase()
@@ -884,6 +894,15 @@ func set_fez(on: bool) -> void:
 
 ## Sinematik: çanta, telsiz ve nişangâh gizlenir.
 var _fez_before_cine := false
+
+
+## 0.99.139: konuşma sürerken (altyazı açık) ve kare çekiminde nişangâh saydamlaşır; görünürlüğü (visible) öbür yerler
+## yönetir, bu yalnız saydamlıktır (çakışmaz).
+func _process(delta: float) -> void:
+	if _crosshair == null:
+		return
+	var gizle := line_open or GameState.shots_dir != "" or GameState.dialog_shots_dir != ""
+	_crosshair.modulate.a = move_toward(_crosshair.modulate.a, 0.0 if gizle else 1.0, delta * 6.0)
 
 
 func set_cinematic(on: bool) -> void:
@@ -3519,17 +3538,18 @@ func wet(secs := 3.0) -> void:
 	fog.color = Color(0.72, 0.86, 1.0, 0.1)
 	layer.add_child(fog)
 	var vp := get_viewport().get_visible_rect().size
+	# 0.99.139: damla çerçevesiz, ortası saydam, kenarı hafif koyu, üst yanında küçük parıltı (camdaki su damlası).
+	# Kalın beyaz çerçeveli yuvarlak panel çizgi film balonu gibi duruyordu (17e karesi). Boyut ekran yüksekliğine göre.
+	var dt := _damla_doku()
+	var olc := vp.y / 900.0
 	for i in 16:
-		var d := Panel.new()
+		var d := TextureRect.new()
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.86, 0.94, 1.0, 0.28)
-		sb.border_color = Color(1, 1, 1, 0.55)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(40)
-		d.add_theme_stylebox_override("panel", sb)
-		var r := randf_range(12.0, 30.0)
-		d.size = Vector2(r, r * 1.35)
+		d.texture = dt
+		d.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		d.stretch_mode = TextureRect.STRETCH_SCALE
+		var r := randf_range(9.0, 22.0) * olc
+		d.size = Vector2(r, r * 1.3)
 		# Damlalar ekranın kenarlarında: konuşanın yüzünü kapatmasın
 		var edge := randf_range(0.0, 0.22) if i % 2 == 0 else randf_range(0.78, 1.0)
 		d.position = Vector2(vp.x * edge, randf_range(-40.0, vp.y * 0.55))
@@ -3541,6 +3561,37 @@ func wet(secs := 3.0) -> void:
 	fade.tween_interval(secs * 0.65)
 	fade.tween_property(layer, "modulate:a", 0.0, secs * 0.35)
 	fade.tween_callback(layer.queue_free)
+
+
+static var _damla_tex: Texture2D
+
+
+## Su damlası dokusu (bir kez üretilir): kenarı koyu-saydam halka, ortası çok saydam, sol üstte parıltı.
+static func _damla_doku() -> Texture2D:
+	if _damla_tex:
+		return _damla_tex
+	var n := 48
+	var im := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	var c := Vector2(n, n) * 0.5
+	for y in n:
+		for x in n:
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5) - c) / (n * 0.5)
+			var d := p.length()
+			if d > 1.0:
+				im.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			# Gövde: ortası neredeyse saydam açık mavi, kenara doğru koyulaşan kırılma halkası, en dışta yumuşak geçiş
+			var kenar := smoothstep(0.55, 0.95, d) * (1.0 - smoothstep(0.95, 1.0, d))
+			var col := Color(0.55, 0.62, 0.68, 0.06 + 0.32 * kenar)
+			# Alt yanda ışığın kırılıp toplandığı açık hilal
+			var alt := (1.0 - smoothstep(0.0, 0.35, (p - Vector2(0.0, 0.55)).length())) * 0.5
+			col = col.lerp(Color(0.95, 0.98, 1.0, 0.45), alt)
+			# Sol üstte küçük parıltı
+			var par := 1.0 - smoothstep(0.0, 0.16, (p - Vector2(-0.32, -0.38)).length())
+			col = col.lerp(Color(1, 1, 1, 0.85), par)
+			im.set_pixel(x, y, col)
+	_damla_tex = ImageTexture.create_from_image(im)
+	return _damla_tex
 
 
 ## Işınlanma girdabı (v0.99.6): j = {"from", "to", "caption", "glitch"}; beyaz parlamadan sonra siyaha döner.

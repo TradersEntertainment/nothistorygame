@@ -201,7 +201,15 @@ static func hit_size(id: String) -> Vector3:
 
 ## Açık lise tarih kitabı (Bölüm 12 ve fragman: Fatih'in sorusunda Tolga kitabı karıştırır). Sırt yerel Z ekseninde,
 ## sayfalar +Y'ye bakar. "Flip" düğümü sırt çevresinde döndürülünce bir sayfa soldan sağa çevrilir (flip_pages).
-static func open_book() -> Node3D:
+## renk "kirmizi": açık kırmızı meşin kitap modeli (İskendernâme, 17e); model yoksa ya da kapalıysa eski kitap.
+## Modelde Flip sayfası yok (flip_pages sessizce geçer): düz bir kâğıt kutusu eğri sayfaların üstünde ayrı görünürdü.
+static func open_book(renk := "") -> Node3D:
+	if renk == "kirmizi" and EsyaModel.acik() and EsyaModel.var_mi("esya_acik_kitap_kirmizi"):
+		# Modelde açık sayfaların eni Z (en uzun), boy X, yükseklik Y: eşyada en X'e, boy Z'ye (eski açık kitap gibi)
+		var m := EsyaModel.kur("esya_acik_kitap_kirmizi", AABB(Vector3(-0.2, -0.005, -0.135), Vector3(0.4, 0.06, 0.27)),
+			{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1)})
+		m.name = "OpenBookRed"
+		return m
 	var n := Node3D.new()
 	var cover := Color("2f5fa8") if not EsyaModel.acik() else EsyaModel.KITAP_KAPAK      # G28: kapak kapalı kitap modeliyle aynı renk
 	for sx: float in [-1.0, 1.0]:

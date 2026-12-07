@@ -62,6 +62,8 @@ const TABLO := {
 	"bucket": {"tur": "guc", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.007, "sec": "yakin", "boy": 0.35, "gercek": 0.35},
 	# İş aletleri (Items.tool_model: kök avucun ortası, +Z sap yönü elden işe, -Y vuran ağız)
 	"arac": {"tur": "guc", "eksen": Vector3(0, 0, 1), "a": -0.01, "b": 0.01, "r": 0.017, "sec": "yakin", "boy": 0.4, "gercek": 0.4},
+	# 0.99.139: yontulan sopa (Person "whittle", sol el): sap yerel +Y, avuç dibinde (ucu öbür elin bıçağına doğru)
+	"sopa": {"tur": "guc", "eksen": Vector3.UP, "a": -0.04, "b": 0.08, "r": 0.016, "sec": "yakin", "boy": 0.62, "gercek": 0.62},
 	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
 }
 

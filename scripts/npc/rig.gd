@@ -639,6 +639,11 @@ func _savrulma(k: float) -> void:
 
 func _set_xz(n: Node3D, x: float, z: float) -> void:
 	var r := n.rotation
+	if absf(r.y) > 0.01:
+		# 0.99.139: bağdaştan kalkış (bacak Y'de büyük açıda): Euler bileşenleri tek tek sıfırlanırsa bacak garip
+		# ara pozlardan geçer; kuaterniyonla hedefe yumuşakça döner
+		n.quaternion = n.quaternion.slerp(Quaternion.from_euler(Vector3(x, 0.0, z)), 0.3)
+		return
 	if absf(r.x - x) + absf(r.z - z) > 0.0004:
 		n.rotation = Vector3(x, r.y, z)
 
@@ -695,6 +700,11 @@ func _beam_arm(k: float) -> void:
 ## köşesindeki (Hitler; konuşma jestiyle kolları önündeki duvara giriyordu)
 ## Oturuş etkinlikleri (konuşma jesti bunlarda kısıtlanır: el koltuğa/banka girmesin)
 const SEATED := ["sit", "sit_ground", "write", "row", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]
+## Yerde bağdaş kuranlar (bacak pivotlarının bağdaş açıları; _activity)
+const BAGDAS := ["sit_ground", "write", "read_ground"]
+const BAGDAS_L := Vector3(-0.310813, -2.38778, 1.465995)
+const BAGDAS_R := Vector3(-0.310813, 2.38778, -1.465995)
+const BAGDAS_DIZ := 2.629
 const HOLD_WHILE_TALKING := ["hold_paper", "push", "hands_behind", "doze", "sit_astride"]
 
 
@@ -720,12 +730,23 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		if activity == "doze":
 			body.position.y = lerpf(body.position.y, drop + 0.69 * (1.0 - cos(lean)), k)
 			body.position.z = lerpf(body.position.z, -0.69 * sin(lean), k)
-		if leg_l:
-			leg_l.rotation = leg_l.rotation.lerp(Vector3(-1.45, 0, -0.6 if activity == "sit_astride" else (-0.18 if not activity in ["sit", "whittle", "doze", "write_desk"] else -0.1)), k)
-		if leg_r:
-			leg_r.rotation = leg_r.rotation.lerp(Vector3(-1.45, 0, 0.6 if activity == "sit_astride" else (0.18 if not activity in ["sit", "whittle", "doze", "write_desk"] else 0.1)), k)
+		var bagdas := activity in BAGDAS
+		if bagdas:
+			# 0.99.139 BAĞDAŞ: uyluklar dışa-öne neredeyse yatay, baldırlar öbür uyluğun altına yatay girer (dizler dışta,
+			# ayaklar karşı dizin altında). Eski poz uyluğu öne yatay, baldırı dik geri katlıyordu: diz üstü/çömelme; modelli
+			# kişi ayaklarının üstünde, minderden havada çömelmiş görünüyordu (17e ders: şehzade ve Gürânî). Açılar
+			# gövde uzayında uyluk (±0,75; -0,1; 0,66), baldır (∓0,92; -0,06; -0,22) yönünden çözüldü (YXZ).
+			if leg_l:
+				leg_l.quaternion = leg_l.quaternion.slerp(Quaternion.from_euler(BAGDAS_L), k)
+			if leg_r:
+				leg_r.quaternion = leg_r.quaternion.slerp(Quaternion.from_euler(BAGDAS_R), k)
+		else:
+			if leg_l:
+				leg_l.rotation = leg_l.rotation.lerp(Vector3(-1.45, 0, -0.6 if activity == "sit_astride" else (-0.18 if not activity in ["sit", "whittle", "doze", "write_desk"] else -0.1)), k)
+			if leg_r:
+				leg_r.rotation = leg_r.rotation.lerp(Vector3(-1.45, 0, 0.6 if activity == "sit_astride" else (0.18 if not activity in ["sit", "whittle", "doze", "write_desk"] else 0.1)), k)
 		# Taburede baldırlar aşağı sarkar; yerde bağdaş: dizler katlanır
-		var kb := 1.45 if activity in ["sit", "row", "whittle", "doze", "write_desk", "sit_astride"] else 2.3
+		var kb := 1.45 if activity in ["sit", "row", "whittle", "doze", "write_desk", "sit_astride"] else (BAGDAS_DIZ if bagdas else 2.3)
 		_knee(knee_l, kb, k)
 		_knee(knee_r, kb, k)
 	if (talking and not activity in HOLD_WHILE_TALKING) or arm_l == null or arm_r == null:
@@ -862,11 +883,13 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(sin(t * 0.5) * 0.04, sin(t * 0.3) * 0.25, 0), clampf(delta * 2.0, 0.0, 1.0))
 		"sit", "sit_ground":
-			# Eller dizlerde
-			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.35, 0, 0.15), k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.35, 0, -0.15), k)
-			_elbow(elbow_r, -0.9, k)
-			_elbow(elbow_l, -0.9, k)
+			# Eller dizlerde. 0.99.139: bağdaşta dizler dışta ve önde (sit_ground): kol aşağı-öne-dışa, dirsek hafif bükük;
+			# taburede dizler önde (eski poz). Bağdaşta eski poz elleri dizlerin arasında boşlukta öne uzatıyordu (17e ders)
+			var yer := activity == "sit_ground"
+			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.5, 0, 0.22) if yer else Vector3(-0.35, 0, 0.15), k)
+			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.5, 0, -0.22) if yer else Vector3(-0.35, 0, -0.15), k)
+			_elbow(elbow_r, -0.25 if yer else -0.9, k)
+			_elbow(elbow_l, -0.25 if yer else -0.9, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(sin(t * 0.5) * 0.05, sin(t * 0.37) * 0.3, 0), clampf(delta * 2.0, 0.0, 1.0))
 		"doze":

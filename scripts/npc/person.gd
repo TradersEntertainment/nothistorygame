@@ -604,13 +604,13 @@ func set_activity(a: String) -> void:
 			Props.box(book, Vector3(0.15, 0.004, 0.21), Vector3(0, 0.008, 0), Color("f2ead8"))
 			_tools = [pen, book]
 		"whittle":
-			# Çakı: kısa ahşap sap, parlak ağız (sağ el); sopa: sol elde, ucu kendinden öteye
-			var knife := Node3D.new()
-			_elbow_r.add_child(knife)
-			knife.position = Vector3(0, -0.3, 0.04)
-			knife.rotation_degrees = Vector3(60, 0, -20)
-			Props.cyl(knife, 0.014, 0.08, Vector3(0, -0.01, 0), Color("5a3a22"), Vector3.ZERO, 6)
-			Props.box(knife, Vector3(0.012, 0.075, 0.004), Vector3(0, 0.065, 0), Color("c8ccd4"))
+			# Çakı: sağ elde; sopa: sol elde, ucu kendinden öteye. 0.99.139: bıçak oyunun iş aleti (Items.attach_tool: bıçak
+			# modeli ve modelin avuç kavraması); sopa kavrama tablosunda "sopa" (avuç dibinde). Önceki elle kurulan çakı ve
+			# sopa tabloda yoktu: modelin eli sopanın altında açık, bıçak elsiz duruyordu (17e Fable denetimi)
+			var knife := Items.attach_tool(self, "knife", {"hand": "r", "mode": "fix"})
+			if knife == null:
+				knife = Node3D.new()
+				_elbow_r.add_child(knife)
 			var stick := Node3D.new()
 			_elbow_l.add_child(stick)
 			stick.position = Vector3(0, -0.3, 0.05)
@@ -618,10 +618,12 @@ func set_activity(a: String) -> void:
 			Props.cyl(stick, 0.016, 0.62, Vector3(0, 0.22, 0), Color("b89a6a"), Vector3.ZERO, 6)
 			_tip = Props.cyl(stick, 0.016, 0.1, Vector3(0, 0.58, 0), Color("e8d8b0"), Vector3.ZERO, 6, 0.004)
 			_tip.scale = Vector3(1.0, 0.4, 1.0)
+			Props.strip_outlines(stick)       # 0.99.139: soyulmuş dal; kara dış çizgi eski üsluptu (gerçek modeller arasında)
+			stick.set_meta("esya_tur", "sopa")
 			_tools = [knife, stick]
 		"read_ground":
 			# Kucakta açık kitap (bağdaş kurmuş okur): sayfalar yüze doğru eğik; arada bir sayfa çevrilir
-			var book := Items.open_book()
+			var book := Items.open_book(str(get_meta("okuma_kitabi", "")))
 			_body.add_child(book)
 			book.position = Vector3(0, 0.8, 0.33)
 			book.rotation_degrees = Vector3(-38, 0, 0)
@@ -684,8 +686,27 @@ func _whittle_tick(delta: float) -> void:
 	var par := get_parent() as Node3D
 	if par == null:
 		return
-	var from := (_tools[0] as Node3D).global_position
-	var curl := Props.box(par, Vector3(0.05, 0.006, 0.02), par.to_local(from), Color("efe2c0"), Vector3(randf() * 90, randf() * 180, 0))
+	# 0.99.139: talaş bıçağın ağzından kopar (bıçak modelinin ağız ucu: aletin +Y'si) ve kıvrık bir halkadır; düz beyaz
+	# kutu, gizli bebeğin elinden doğup modelin göğsünün önünde havada görünüyordu (17e Vlad karesi)
+	var kn := _tools[0] as Node3D
+	# Bıçağın ağzı iş aletinin +Z'sinde (Items.attach_tool: sap avuçta, ağız ileride)
+	var from := kn.global_position + kn.global_basis.z.normalized() * 0.12 * global_basis.get_scale().y
+	var curl := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.006
+	tm.outer_radius = 0.011
+	tm.rings = 8
+	tm.ring_segments = 5
+	curl.mesh = tm
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color("b89568")       # taze ahşap talaşı (güneşte beyaz çizgi gibi parlamasın)
+	cm.roughness = 0.9
+	curl.material_override = cm
+	curl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	par.add_child(curl)
+	curl.position = par.to_local(from)
+	curl.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+	curl.scale = Vector3(1.0, 0.45, 1.0)
 	curl.set_meta("transient", true)
 	var land := par.to_local(Vector3(from.x + randf_range(-0.15, 0.15), global_position.y + 0.004, from.z + randf_range(-0.15, 0.15)))
 	var tw := curl.create_tween()

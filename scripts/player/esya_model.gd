@@ -775,6 +775,8 @@ const GOSTER := {
 	"ring": ["esya_yuzuk", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"handset": ["esya_ahize", {"e": [Vector3(0, 1, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"screwdriver": ["esya_tornavida", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
+	# 0.99.139: katlı peştemal (çizgili, saçaklı) ekrana dönük: altı kutu şeritli düz dikdörtgen yerine (17e havlu)
+	"towel": ["esya_pestemal", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(1, 1, 0), "y": "merkez"}],
 	"slipper": ["esya_terlik", {"e": [Vector3(0, 0, -1), Vector3(-0.94, 0.342, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"powder": ["esya_barut_torbasi", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
 }

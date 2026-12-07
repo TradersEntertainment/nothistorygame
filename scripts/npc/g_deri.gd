@@ -1256,13 +1256,16 @@ func _malzeme() -> void:
 					mm.albedo_color = mm.albedo_color * (Esleme.TONLAR[_ton] as Color)
 				mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 				mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+				# 0.99.139: parıltı yarı yarıya (0,5 → 0,2). Çizgi film parıltısı güneşe dönük ten yüzeyini (avuç, el sırtı)
+				# beyaza patlatıyordu: el yüzden belirgin beyaz, "eldiven gibi" (17e Fable denetimi); doku rengi tendi
+				mm.metallic_specular = 0.2
 				mm.roughness = 0.9
 				mm.metallic = 0.0
 				mm.cull_mode = BaseMaterial3D.CULL_DISABLED
 				# Karakter malzemesi gibi: gölge almaz (şapka gölgesinde yüz kararmasın), hafif kenar ışığı
 				mm.disable_receive_shadows = true
 				mm.rim_enabled = true
-				mm.rim = 0.22
+				mm.rim = 0.12          # 0.99.139: 0,22 ince parmakları baştan sona açıyordu (el yüzden soluk)
 				mm.rim_tint = 0.5
 				# G27 GECE DOLGU IŞIĞI (G25b denetimi 11): bebeğin düz renkleri gecede okunur kalıyor, dokulu model kara
 				# siluete dönüyordu. Gece sahnesinde dokunun kendisi hafif ışır (tek malzeme, ek ışık yok).
@@ -1522,9 +1525,35 @@ func _son() -> void:
 			var isaret := 1.0 if (ux.dot(yanw) > 0.0) == (z["yan"] == "l") else -1.0
 			var hx := Vector3(hb.x * 0.46 * isaret, -hb.y * 0.15, -hb.z * 0.1)
 			hdf = skel_inv * (hn.global_transform * (hc + hx))
-			pole = skel_inv.basis * (ux * isaret - rig.body.global_basis.y * 0.6)
+			# 0.99.139: eller kitabın iki dış kenarını kavrar (başparmak sayfada, parmaklar kapağın altında): eller kitabın
+			# alt köşelerinde boşta sarkıyordu (17e Fable denetimi). Kenar, kitabın kendi uzayında (eğik çocuk düğümü)
+			var kb: Dictionary = z.get("kv_b", {})
+			var kit := hn.get_child(0) as Node3D if hn.get_child_count() > 0 else null
+			if not kb.is_empty() and kit != null:
+				var kk := _esya_kutu(kit)
+				var kc: Vector3 = kk[0]
+				var ks: Vector3 = kk[1]
+				var kx := kit.global_basis.x.normalized()
+				var isr := 1.0 if (kx.dot(yanw) > 0.0) == (z["yan"] == "l") else -1.0
+				var olc := skel.global_transform.basis.get_scale().x
+				var r_k := clampf(ks.y * kit.global_basis.get_scale().y * 0.5, 0.008, 0.03)
+				var kenar := kit.global_transform * (kc + Vector3(ks.x * 0.5 * isr, 0.0, -ks.z * 0.08))
+				var P := kenar - kx * isr * r_k
+				var A := kit.global_basis.z.normalized() * -1.0
+				var s_w := skel.global_transform * (z["s"] as Vector3)
+				var fd := (P - (s_w + Vector3.DOWN * 0.25 * olc + kx * isr * 0.08 * olc)).normalized()
+				z["kv_tur"] = "okuma"
+				var hkv := _kavra_son(z, kb, skel_inv * P, (skel_inv.basis * A).normalized(), (skel_inv.basis * fd).normalized(),
+					r_k / maxf(olc, 0.0001), olc, (skel_inv.basis * (-kx * isr)).normalized(), Vector3.ZERO)
+				if ((hkv[0] as Vector3) - (z["s"] as Vector3)).length() <= (z["a"] + z["b"]) * 0.99:
+					hdf = hkv[0]
+					g2 = hkv[1]
+			# 0.99.139: dirsek aşağıda ve hafif geride (okuyan kollarını gövdesine yaslar); dirseği yana çeken kutup "tavuk
+			# kanadı" yapıyordu (17e kütüphane karesi)
+			var bb := rig.body.global_basis
+			pole = skel_inv.basis * (ux * isaret * 0.3 - bb.y.normalized() - bb.z.normalized() * 0.3)
 			esya = true
-			if not z.get("kv_poz", "") in ["rahat", "sabit"]:
+			if z.get("kv_tur", "") != "okuma" and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 		elif z["tur"] == "kol" and _okuma_kitabi() != null:
 			# Bağdaşta kucakta açık kitap: kitap modelin inişi kadar iner (_okuma_yerlestir), iki el kitabın iki kenarında
@@ -1545,7 +1574,13 @@ func _son() -> void:
 			var kh := _koltuk_hedef(z)
 			hdf = kh[0]
 			pole = kh[1]
-			if not z.get("kv_poz", "") in ["rahat", "sabit"]:
+			var kt: Array = kh[2]
+			if not kt.is_empty():
+				# 0.99.139: avuç kitabın ön yüzünde, parmaklar uzak kenara (bebeğin sarkık bileğinin yönü değil: el kitabın
+				# altından aşağı sarkıyordu, 17e)
+				hdf = kt[0]
+				g2 = kt[1]
+			elif not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 		elif z["tur"] == "kol":
 			var el: Node3D = piv[1]
@@ -1708,10 +1743,12 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 			omuz.append(gx * skel.get_bone_global_pose(z["kem"][0]).origin)
 	if omuz.size() < 2:
 		return
-	var k := rig.body.global_basis.get_scale().y
 	var orta: Vector3 = ((omuz[0] as Vector3) + (omuz[1] as Vector3)) * 0.5
 	var gb := rig.body.global_basis
-	var hedef := orta - gb.y.normalized() * 0.3 * k + gb.z.normalized() * 0.3 * k
+	# 0.99.139: iniş ve öne uzaklık omuz yüksekliğiyle orantılı (göğsün altı, bir karış önde). Sabit 0,3 m çocukta kitabı
+	# bele indiriyordu, kollar aşağı uzanıp dirsekler açılıyordu (17e 12_read)
+	var oy := maxf(orta.y - kisi.global_position.y, 0.6)
+	var hedef := orta - gb.y.normalized() * 0.15 * oy + gb.z.normalized() * 0.25 * oy
 	hn.global_transform = Transform3D(gb, hedef)
 
 
@@ -1769,52 +1806,69 @@ func _koltuk_cati() -> Array:
 	return [yan, on, hp, en * 0.5, float(o["omuz"]) * 0.12]
 
 
+## 0.99.139: koltuktaki kitap göğse bastırılır (_gogus_kitap); sol ön kol kitabın alt yarısını önden sarar, el öbür
+## kenarı kavrar, dirsek gövdenin yanında aşağıda.
 func _koltuk_hedef(z: Dictionary) -> Array:
+	var g := _gogus_kitap(_koltuk_esya())
+	if g.is_empty():
+		return [Vector3.INF, Vector3.ZERO, []]
+	var yan: Vector3 = g["yan"]
+	var on: Vector3 = g["on"]
+	var L: Vector3 = g["L"]
+	var C: Vector3 = g["C"]
+	var r: float = g["r"]
+	var gw: float = g["w"]
+	var gt: float = g["t"]
+	var gl: float = g["l"]
+	var H: Vector3 = C - yan * (gw * 0.42) + on * (gt * 0.5 + r * 0.9) - L * (gl * 0.18)
+	var s: Vector3 = z["s"]
+	var erim: float = (z["a"] + z["b"]) * 0.97
+	if (H - s).length() > erim:
+		H = s + (H - s).normalized() * erim
+	var pole := yan * 0.7 - Vector3.UP - on * 0.2
+	# Avuç kitabın ön yüzünde, uzak kenara yakın: _kucak'taki düz yan gibi yüzeye teğet büyük yarıçaplı silindir (parmaklar
+	# hafif kıvrık, yüzeye girmez); eksen kitabın boyu (başparmak yukarı), avuç kitaba, parmaklar ön kolun yönünde uzak kenara
+	var b: Dictionary = z.get("kv_b", {})
+	if b.is_empty():
+		return [H, pole, []]
+	var olc := skel.global_transform.basis.get_scale().x
+	var R := 0.4 / maxf(olc, 0.0001)
+	var yuzey := C + on * (gt * 0.5) - yan * (gw * 0.3) - L * (gl * 0.1)
+	var fd := (-yan + on * 0.4 + L * 0.25).normalized()
+	z["kv_tur"] = "koltuk"
+	var h := _kavra_son(z, b, yuzey - on * R, L, fd, R, olc, -on, Vector3.ZERO)
+	if ((h[0] as Vector3) - s).length() > erim:
+		return [H, pole, []]
+	return [H, pole, [h[0], h[1]]]
+
+
+## Göğse bastırılan kitabın yeri (iskelet uzayında): kapağı öne, uzun kenarı dik ve tepesi hafif gövdeye yatık, bebeğin
+## sol yanına kaymış, arka kapağı göğsün önünde. Kol ile gövde arasına dik konan kitap önden ince kırmızı bir çubuk gibi
+## görünüyordu (17e yürüyüş karesi). Döner: {xf (dünya), C, yan, on, L, t, w, l, r} ya da boş.
+func _gogus_kitap(esya: Node3D) -> Dictionary:
+	if esya == null:
+		return {}
+	var z := {}
+	for zz: Dictionary in _zincir:
+		if zz["tur"] == "kol" and zz["yan"] == "l":
+			z = zz
+	if z.is_empty():
+		return {}
 	var c := _koltuk_cati()
 	var yan: Vector3 = c[0]
 	var on: Vector3 = c[1]
 	var hp: Vector3 = c[2]
 	var h: float = c[3]
 	var r: float = c[4]
-	var esya := _koltuk_esya()
-	var ks: float = maxf(skel.global_basis.get_scale().x, 0.0001)
-	var kutu := _esya_kutu(esya)
-	var bo: Vector3 = (kutu[1] as Vector3) * esya.global_basis.get_scale()
-	var t := minf(bo.x, minf(bo.y, bo.z)) / ks
+	var o := model_olcu(skel, ad)
+	var der: float = float(o["govde_z"] if absf(yan.x) >= absf(yan.z) else o["govde_x"]) * 0.5
 	var s: Vector3 = z["s"]
-	var H := Vector3(hp.x, lerpf(hp.y, s.y, 0.12), hp.z) + yan * (h + t + r * 1.1) + on * (r * 1.5)
-	var erim: float = (z["a"] + z["b"]) * 0.97
-	if (H - s).length() > erim:
-		H = s + (H - s).normalized() * erim
-	return [H, yan - on * 0.6]
-
-
-func _koltuk_yerlestir() -> void:
-	var esya := _koltuk_esya()
-	if esya == null:
-		return
-	var z := {}
-	for zz: Dictionary in _zincir:
-		if zz["tur"] == "kol" and zz["yan"] == "l":
-			z = zz
-	if z.is_empty():
-		return
-	if not esya.has_meta("gd_koltuk"):
-		esya.set_meta("gd_koltuk", esya.transform)
-	var c := _koltuk_cati()
-	var yan: Vector3 = c[0]
-	var on: Vector3 = c[1]
-	var hp: Vector3 = c[2]
-	var h: float = c[3]
-	var kem: Array = z["kem"]
-	var sp := skel.get_bone_global_pose(kem[0]).origin
-	var ep := skel.get_bone_global_pose(kem[1]).origin
 	var isc := esya.global_basis.get_scale()
 	var kutu := _esya_kutu(esya)
 	var c_loc: Vector3 = kutu[0]
 	var boy: Vector3 = kutu[1]
 	var ks: float = maxf(skel.global_basis.get_scale().x, 0.0001)
-	# Eşyanın eksenleri: en ince = kalınlık (yana), en uzun = boy (üst kol boyunca), orta = en (öne)
+	# Eşyanın eksenleri: en ince = kalınlık (öne), en uzun = boy (yukarı), orta = en (yana)
 	var ix := [0, 1, 2]
 	ix.sort_custom(func(a: int, b: int) -> bool: return boy[a] * isc[a] < boy[b] * isc[b])
 	var ti: int = ix[0]
@@ -1823,30 +1877,33 @@ func _koltuk_yerlestir() -> void:
 	var t := boy[ti] * isc[ti] / ks
 	var w := boy[wi] * isc[wi] / ks
 	var l := boy[li] * isc[li] / ks
-	var L := ep - sp
-	L = L - yan * L.dot(yan)
-	if L.length() < 0.0001:
-		L = Vector3.DOWN
-	L = L.normalized()
-	# Üst kenar koltuğun dibinde (üst kolun dörtte biri aşağıda), eşya kol boyunca aşağı uzanır
-	var P := sp + L * (sp.distance_to(ep) * 0.25 + l * 0.5)
-	var A := Vector3(hp.x, P.y, hp.z)
-	var C := A + yan * (h + t * 0.5 + 0.003 / ks) + on * ((P - A).dot(on) + w * 0.12)
-	C.y = P.y
+	var egim := deg_to_rad(12.0)
+	var L := (Vector3.UP * cos(egim) - on * sin(egim)).normalized()
+	var T := (on * cos(egim) + Vector3.UP * sin(egim)).normalized()
+	var W := L.cross(T).normalized()
+	var C := Vector3(hp.x, lerpf(hp.y, s.y, 0.6), hp.z) + on * (der + t * 0.5 + 0.015 / ks) + yan * (h * 0.3)
 	var gb := skel.global_basis.orthonormalized()
-	var Tw := (gb * yan).normalized()
-	var Lw := (gb * L).normalized()
-	var Ww := Lw.cross(Tw).normalized()
 	var cols := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-	cols[ti] = Tw * isc[ti]
-	cols[wi] = Ww * isc[wi]
-	cols[li] = Lw * isc[li]
+	cols[ti] = (gb * T).normalized() * isc[ti]
+	cols[wi] = (gb * W).normalized() * isc[wi]
+	cols[li] = (gb * L).normalized() * isc[li]
 	var B := Basis(cols[0], cols[1], cols[2])
 	if B.determinant() < 0.0:
 		cols[wi] = -cols[wi]
 		B = Basis(cols[0], cols[1], cols[2])
 	var Cw := skel.global_transform * C
-	esya.global_transform = Transform3D(B, Cw - B * c_loc)
+	return {"xf": Transform3D(B, Cw - B * c_loc), "C": C, "yan": yan, "on": T, "L": L, "t": t, "w": w, "l": l, "r": r}
+
+
+func _koltuk_yerlestir() -> void:
+	var esya := _koltuk_esya()
+	if esya == null:
+		return
+	if not esya.has_meta("gd_koltuk"):
+		esya.set_meta("gd_koltuk", esya.transform)
+	var g := _gogus_kitap(esya)
+	if not g.is_empty():
+		esya.global_transform = g["xf"]
 
 
 ## Model kalkınca eşya tutan kol yeniden çözülür (el kabzada kalır; önceden el kalkış kadar yukarı kayıyordu: çömelen okçu,
