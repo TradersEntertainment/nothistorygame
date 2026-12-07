@@ -35,7 +35,7 @@ func _ready() -> void:
 			hi = hi.max(q)
 		print("OLCU_ESYA %s kutu=%s" % [ad, hi - lo])
 	# Modellerin yatay kesitleri: y dilimlerinde (10 cm) kutu genişliği (raf, mangal ağzı, nişan göbeği, usturlap levhası)
-	for ad: String in ["edirne_kitaplik", "otag_ici_mangal", "esya_nisan_hedefi", "edirne_usturlap_askisi", "edirne_kandillik",
+	for ad: String in ["edirne_cinar", "edirne_kitaplik", "otag_ici_mangal", "esya_nisan_hedefi", "edirne_usturlap_askisi", "edirne_kandillik",
 			"edirne_rehine_odalari", "edirne_yontma_kutugu", "edirne_sopa_demeti", "otag_ici_rahle", "edirne_saray_kapisi"]:
 		_kesit(ad)
 	print("OLCU BITTI")

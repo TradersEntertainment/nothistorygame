@@ -57,3 +57,44 @@ Dal `wip/edirne32` (taban `wip/edirne32-taban` 29ddff3b). Godot 4.4.1 (resmî ik
 | otag_ici_sedir | — | 0,44 × 0,41 × 1,0 (birim) | derinlik 0,55, boy 2,3 | önü +x |
 | otag_ici_mangal | — | 0,87 × 0,62 × 1,0 (birim) | boy 0,56 (ağız) | iç tabanı boyun %60'ında |
 | esya_kitap / esya_sehzade_defteri / esya_acik_kitap_kirmizi | (EsyaModel) | uzun ekseni x / x / z | eşya kutusuna | DÜZELTME 15 |
+
+## Faz A: TAMAM
+Bahçe + havuz + duvarlar + zemin (`scripts/level/edirne_palace.gd` `_zemin`, `_duvarlar`, `_havuz`, `_bahce`).
+- Zemin: `zemin.gd` trakya kopyası (bahçe çimi, kuru dış ova) + aşınma maskesi (yollar, yürüme çizgileri, ağaç dipleri,
+  yapı dipleri, duvar dipleri, rehine avlusu çiğnenmiş toprak, mangal isi). Taş yollar Props flagstone kontursuz + kir
+  katmanı; havuz çevresi dört şerit (havuzun içini örtmez).
+- Duvarlar `edirne_avlu_duvari` (boy 4,6'ya tekdüze; kenar başına eşit parçalar, uçlar 6'şar cm bindirir, tek sıradakiler
+  1,6 cm kalın / 3 mm yüksek: birleşimde aralık çizgisi ve eş düzlem yüz yok); gölgeyi çarpışma kutusu atar (yalnız gölge).
+  Kapı `edirne_saray_kapisi` (boy 6,2; duvar uçları gövdenin içinde).
+- Havuz: mermer kenar, üretilen dip dokusu, lale ağızlı mermer fıskiye başı + parçacık damlalar (`_jet` kalktı).
+- Bahçe: 4 çınar (kuzeydekiler ×0,8, köşk saçaklarından uzak), servi (aralık 2,4–3,2, boy ve dönüş tohumlu), 7 elma,
+  10 gül + 5 lale tarhı, şimşir parçaları, çardak + yastıklı sedir + bakır sini (ibrik modelde), taş sekiler, süs havuzu
+  (`edirne_fiskiye`, en 3 m, (−8,8, 11,4)), okuma halısı (hali2, 2 cm) ve minder.
+- Kareler: `kare/sonda_sonra/` (havuz_kenari, havuz_yakin, cinar_alti, cinar_yakin, simsir, okuma_halisi, gul_tarhlari,
+  lale_tarhi, cardak, sus_havuzu, kapi, kapi_ust, duvar_kose, servi_dizisi, genel_*).
+
+## Faz B: TAMAM
+Dershane + kütüphane (`_dershane_yeni`, `_kutuphane`).
+- Kabuklar: ahşap döşeme (Props wood + MekanDoku ahsap_doseme tahtaları), sıva duvar, ahşap dikmeler, saçak, kiremit çatı
+  (Props tiles), hepsi kontursuz; boyalı tavan tek düzlem (üretilen kalem işi dokusu), kütüphanede madalyon düzlemi;
+  İznik çini kuşağı ve bordürü (üretilen doku, düzlem); kafesli pencereler (cam + alfa kafes düzlemi, ahşap çerçeve);
+  9 + 1 revzen (alfa, ışıyan düzlem). Köşe duvarları bindirmesiz.
+- Dershane: halı (buyuk_hali, doygunluk 0,72), minderler ve post (edirne_minder basık), 3 rahle (otag_ici_rahle 0,35;
+  açık mushaf modelde), köşe kitaplığı, kandillik, hat levhası (etiket kalktı), değnek iki ahşap çivide.
+- Kütüphane: 6 kitaplık birimi, İskendernâme (`shelf_book`, esya_sehzade_defteri) güney dolabının rafında (0,93 m),
+  masa (K-G, tabla 0,72), Şehnâme (esya_kitap ×2), açık kitap, divit-hokka, defter (`notebook`, esya_sehzade_defteri),
+  usturlap askısı (`astro` Rete/Rule ayrı pivot, levhanın önünde), gök küresi, harita levhası (eski harita dokusu ve
+  `_process` güncellemesi yeni kalemde yok), kürsüde mushaf, sedir (derinlik 0,55), kandillik, halı.
+- Kareler: `kare/sonda_sonra/` dershane_*, kutuphane_*, usturlap, harita_kursu.
+
+## Faz C: TAMAM
+Rehine avlusu + ufuk (`_avlu`, `_ufuk`); yarasa dokunulmadı, yalnız `_bat_shadow` içindeki `wall_x` ve `bat.position`
+satırları rehine odaları modelinin ön duvarına (x −19,61; düz yüz z −6,7, y 1,45) alındı (DÜZELTME 19 izni).
+- Rehine odaları (sundurma kenarı −18,4; sırtı avlu duvarının ardına gömülü), Vlad'ın taburesi 0,34, yontma kütüğü iki
+  takoz üstünde (üstü 0,66, derinlik 0,49), sopa demeti kütüğe yaslı, mangal (ağız 0,56; köz: üretilen ışıyan doku diski),
+  nişan hedefi (göbek 1,0, yüzü kuzeye), ok sadağı çite yaslı; talaş kutuları kalktı.
+- Ufuk: Üç Şerefeli ve Eski Cami modelleri (uzak katman), Muradiye dokulu uzak siluet, tepeler ortak zemin malzemeli,
+  damlar `edirne_edirne_evi` ve serviler MultiMesh.
+- Kareler: `kare/sonda_sonra/` vlad_kosesi, vlad_yakin, mangal, nisan, rehine_odalari, rehine_on, avlu_ust, ufuk_*.
+- Testler (ara): ZFIGHT32 43 → 0; 17 edirne_policy / edirne_none / edirne_legend PASS (VISAUDIT, WALKTHRU, HELDAUDIT
+  satırı yok); GMODEL=0 ile eski kalem PASS.

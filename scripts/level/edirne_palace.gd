@@ -26,7 +26,8 @@ const RIM_H := 0.36             # havuz kenarı: basamak boyu (çıkılabilir)
 const WATER_Y := 0.27
 ## Şehzade çınarın altında okur (yere serili halı)
 const READ_SPOT := Vector3(6.1, 0.0, 4.4)
-const TREES := [Vector3(8.0, 0.0, 6.0), Vector3(-8.0, 0.0, 6.0), Vector3(8.0, 0.0, -6.0), Vector3(-8.0, 0.0, -6.0)]
+## G32: kuzeydeki iki çınar yarım metre köşklerden uzakta (13 m'lik modelin tacı köşk saçaklarına giriyordu: DÜZELTME 35)
+const TREES := [Vector3(7.5, 0.0, 6.5), Vector3(-7.5, 0.0, 6.5), Vector3(8.0, 0.0, -6.0), Vector3(-8.0, 0.0, -6.0)]
 ## Dershâne: yükseltilmiş döşeme (0,3 m), güneye açık
 const DERS := Vector3(0.0, 0.0, 14.5)
 const DERS_SIZE := Vector2(9.0, 6.0)
@@ -1401,7 +1402,10 @@ func _bahce() -> void:
 	# Çınarlar
 	for i in TREES.size():
 		var tp: Vector3 = TREES[i]
-		_koy("edirne_cinar", tp, rng.randf_range(0.0, 360.0), {"kat": "bitki", "gomme": 0.12, "carpan": rng.randf_range(0.92, 1.05)})
+		# kuzeydekiler (köşklerin yanında) ×0,78–0,82: taç saçak yüksekliğinde köşklerden ≥ 0,1 m uzak (kesit: taç 0,25 boyda
+		# başlar, saçak hizasında yarıçap boyun %40–45'i); güneydekiler ×0,92–1,05
+		var cc := rng.randf_range(0.78, 0.82) if tp.z > 0.0 else rng.randf_range(0.92, 1.05)
+		_koy("edirne_cinar", tp, rng.randf_range(0.0, 360.0), {"kat": "bitki", "gomme": 0.12, "carpan": cc})
 		_kati(Vector3(0.8, 4.0, 0.8), tp + Vector3(0, 2.0, 0))
 		_asin_daire(Vector2(tp.x, tp.z), 1.6, Zemin.TEMAS, 0.7)
 		_asin_daire(Vector2(tp.x, tp.z), 2.6, Zemin.YOL, 0.35)
