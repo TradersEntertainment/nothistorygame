@@ -418,6 +418,12 @@ func _enter_palace() -> void:
 	palace = EdirnePalace.new()
 	palace.position = ORIGIN
 	host.add_child(palace)
+	# 0.99.140: köşklerin içi çatı altı: oradaki karakterlere doğrudan güneş vurmaz (avuçlar beyaza patlıyordu)
+	var gd := preload("res://scripts/npc/g_deri.gd")
+	gd.cati_ekle(palace, AABB(palace.to_global(EdirnePalace.DERS + Vector3(-EdirnePalace.DERS_SIZE.x * 0.5, 0.0,
+		-EdirnePalace.DERS_SIZE.y * 0.5)), Vector3(EdirnePalace.DERS_SIZE.x, 3.4, EdirnePalace.DERS_SIZE.y)), palace.sun)
+	gd.cati_ekle(palace, AABB(palace.to_global(EdirnePalace.LIB + Vector3(-EdirnePalace.LIB_SIZE.x * 0.5, 0.0,
+		-EdirnePalace.LIB_SIZE.y * 0.5)), Vector3(EdirnePalace.LIB_SIZE.x, EdirnePalace.LIB_H, EdirnePalace.LIB_SIZE.y)), palace.sun)
 	# Tek WorldEnvironment kalsın: Büro'nun ortamı 1444 yazıyla değişir (Büro gizlenir, sahnede kalır)
 	_bureau_env = bureau.env_node.environment
 	bureau.env_node.environment = EdirnePalace.make_env()

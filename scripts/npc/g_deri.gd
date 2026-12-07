@@ -354,6 +354,7 @@ func _process(delta: float) -> void:
 	if _seyrek_t <= 0.0:
 		_seyrek_t = 0.5
 		_seyrek = _seyrek_hesap()
+		_cati_kontrol()
 	_kare += 1
 	_acc += delta
 	_guncel = _seyrek > 0 and (_kare + _faz) % _seyrek == 0
@@ -1724,6 +1725,44 @@ func _okuma_kitabi() -> Node3D:
 	if tl is Array and not (tl as Array).is_empty() and is_instance_valid(tl[0]) and (tl[0] as Node3D).visible:
 		return tl[0]
 	return null
+
+
+## 0.99.140 ÇATI ALTI (17e: hocanın değnekli eli, şehzadenin kitaplı eli bembeyaz): karakter malzemesi gölge almaz (şapka
+## gölgesi yüzü karartmasın), bu yüzden köşkün çatısı altında da tam güneş görüyordu; güneşe dönük avuç beyaza patlıyordu.
+## Sahne çatılı iç mekânları kaydeder (cati_ekle); kişi oradayken ağları CATI_KATMAN'a geçer ve güneş o katmanı aydınlatmaz
+## (lambalar ve ortam ışığı aydınlatır); dışarı çıkınca geri döner.
+const CATI_KATMAN := 1 << 16
+static var _cati: Array = []          # [WeakRef sahip, AABB dünya]
+var _catida := false
+
+static func cati_ekle(sahip: Node, kutu: AABB, gunes: DirectionalLight3D) -> void:
+	_cati.append([weakref(sahip), kutu])
+	if gunes:
+		gunes.light_cull_mask &= ~CATI_KATMAN
+
+
+func _cati_kontrol() -> void:
+	if _cati.is_empty() and not _catida:
+		return
+	_cati = _cati.filter(func(c): return (c[0] as WeakRef).get_ref() != null)
+	var p := kisi.global_position + Vector3.UP
+	var ic := false
+	for c in _cati:
+		if (c[1] as AABB).has_point(p):
+			ic = true
+			break
+	if not ic and not _catida:
+		return
+	_catida = ic
+	for g in kisi.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if ic:
+			if gi.layers == 1:
+				gi.layers = CATI_KATMAN
+				gi.set_meta("cati", true)
+		elif gi.has_meta("cati"):
+			gi.layers = 1
+			gi.remove_meta("cati")
 
 
 ## 0.99.140 SARKIK KOL (sahibi, 17e: "kollar açık A-pozu"; Radu ve Vlad'ın boşta duruşu, Vlad'ın yürüyüşü): bazı modellerin
