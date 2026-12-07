@@ -51,3 +51,29 @@ varmadı → `35o_once_yat_*` gündüz karesi; koşumlu yatış stüdyoda `once_
   boynu eksenin yanında) ve alt çıta sarkık gerdanın altından (+5 cm); her kayış kendi öküzünün boynunu izler (yükseklik ve
   yana salınım); doku doygunluğu 0,45, ton kağnıya. Dur: kayış girmesi 0,2 cm, çerçeve/boyun 1,26, alt çıta gerdanın 4,6 cm
   altında; yürü: ≤ 2,6 cm; kiriş hiç girmiyor; renk ΔE 1,1 (önce: 18 cm, alt çıta gerdanın 17 cm üstünde, ΔE 20).
+
+## Faz B: TAMAM
+Ölçüler: `testler/sonra_renk.txt` (önce `once_studyo.txt` RENK satırları), `testler/{once,sonra}_dokum.txt` (tek üslup),
+`testler/sonra_stud.txt`, `testler/basarim.txt`.
+- **Renk (6):** `hayvan_boya.gdshader` `tavan` (albedo parlaklığına yumuşak dirsekli tavan; öküz 0,45, deve 0,5, koyun 0,47;
+  pişmiş köşe rengi `HayvanModel.don_tavan` ile aynı eğri) ve keskinleştirme yalnız parlaklıkta (renk gürültüsü yok);
+  `don_carpan`: koyultma payı %45, koyu donda kırmızı +%18'e kadar / mavi −, açık sığır donunda hafif sarıya; S katsayısı
+  0,66. En parlak %5 L*: c8a878 99,0 → 81,5; koyun 99,0 → 84,9; deve → 85,5. Kahve donlar ton 25,9° (8a5a36), 29,5°
+  (6a4a2a), 29,7° (4a3a2a; önce 37,8° gri), S 0,46-0,54. a*/b* yerel sapması c8a878 3,92 → 1,97 (G30'un ayakta öküz değeri
+  ölçülemedi: G30 kodu bu ağaçta öküzü kurmuyor; G30b'ye göre yarıya indi).
+- **İki üslup (7):** 28o uzak sürü dokulu pişmiş model (`HayvanPisir.ag` katman 0, UV'yi taşıyan LOD `lod_dizinleri_uv` —
+  katman 1 ve UV'siz LOD dokuyu kaydırıyordu; örnek rengi don çarpanı; boyunduruk modeli ikinci çoklu ağ; `birlik_yok`).
+  Kutu öküz (`siege_field._gunners_camp`): modelden pişmiş öküz çifti + model boyunduruk + boyunduruğa uzanan ok, aynı
+  Dressing ağına (düğüm sırası ve rng aynı, çarpışma yok); tarama önce 28o'da 8 kutu öküz (karelerde 2-8), sonra 0. Bölüm 2
+  at sırası: `Kit.horse` modelli türde G30 at modelinin pişmiş dokulu ağı (`AtPismis`; kazık ve çarpışma kutusu aynı), önce
+  Quaternius (`HAYVANDOKUM prosedurel=1`), sonra 0. Kızak kütükleri `Slipway.kutuk`: kağnı modelinin (`kagni2`) ahşap
+  dokusu, üç düzlemli eşleme (bölüm 2 ve 28o). Bütün sonra karelerinde `prosedurel=0 kutu=0`.
+- **Top (8):** Şahi ve yatakları konvoy düğümünde 0,7 m geri (`TOP_Z`): ağız ilk kağnının korkuluğunda değil, işçiler dışarıda
+  (`35o_sonra_kagni_top`).
+- **Stüdyo (9):** aynı işlev; fark ışık: stüdyo güneşi öküzün bir yanını gölgede bırakıyor, toon gölgelendirme gölgeli yüzü
+  düzleştiriyor (stüdyo sağ yan 0,014; sol/güneşli yan 0,027). Aynı uzaklıkta (≈5 m) maskeli doku sapması: 8a5a36 stüdyo
+  0,0274 / bölüm 2 0,0333 (fark %18); 6a4a2a stüdyo 0,0192 / 28o 0,0324 (mutlak %41, parlaklığa oranlı %2: 28o sahnesi çok
+  daha aydınlık). Boynuz uçları tavanla sınırlı.
+- **24 (10):** `24_{once,sonra}_*`: iki kodda da karelerde prosedürel/kutu hayvan 0; taban 24'te kutu öküz taraması 0 (24'te
+  topçu ordugâhı yok). Sonra 24 taramasındaki 3 aday `IstOrdugah/OrduUzak_*` birleşik ağında (modelden pişmiş hayvanların
+  doku renkleri tesadüfen eşleşiyor), karede değil.

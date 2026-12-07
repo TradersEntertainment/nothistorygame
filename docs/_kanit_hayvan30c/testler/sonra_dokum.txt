@@ -1,0 +1,60 @@
+2 HAYVANDOKUM kare=sonra_oyuncu prosedurel=0 kutu=0 model=4
+2 HAYVANDOKUM kare=sonra_hayvan0_yan prosedurel=0 kutu=0 model=2
+2 MASKEDOKU kare=sonra_hayvan0_yan renk=b89868 sapma=0.0254 doygunluk=0.314 parlaklik=0.768 n=27781 uzak=5.6
+2 HAYVANDOKUM kare=sonra_hayvan0_34 prosedurel=0 kutu=0 model=6
+2 HAYVANDOKUM kare=sonra_hayvan1_yan prosedurel=0 kutu=0 model=6
+2 MASKEDOKU kare=sonra_hayvan1_yan renk=8a5a36 sapma=0.0333 doygunluk=0.535 parlaklik=0.423 n=46292 uzak=4.6
+2 HAYVANDOKUM kare=sonra_hayvan1_34 prosedurel=0 kutu=0 model=6
+2 HAYVANDOKUM kare=sonra_kizak_on prosedurel=0 kutu=0 model=2
+2 HAYVANDOKUM kare=sonra_kizak_arka prosedurel=0 kutu=0 model=12
+2 HAYVANDOKUM kare=sonra_kizak_yan prosedurel=0 kutu=0 model=4
+2 HAYVANDOKUM kare=sonra_at_sirasi prosedurel=0 kutu=0 model=2
+2 HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=2
+28o KUTUOKUZ_TARAMA n=0 []
+28o HAYVANDOKUM kare=sonra_oyuncu prosedurel=0 kutu=0 model=0
+28o HAYVANDOKUM kare=sonra_hayvan0_yan prosedurel=0 kutu=0 model=4
+28o MASKEDOKU kare=sonra_hayvan0_yan renk=6a4a2a sapma=0.0325 doygunluk=0.606 parlaklik=0.586 n=18574 uzak=5.2
+28o HAYVANDOKUM kare=sonra_hayvan0_34 prosedurel=0 kutu=0 model=4
+28o HAYVANDOKUM kare=sonra_hayvan1_yan prosedurel=0 kutu=0 model=4
+28o MASKEDOKU kare=sonra_hayvan1_yan renk=6a4a2a sapma=0.0341 doygunluk=0.637 parlaklik=0.535 n=53237 uzak=3.8
+28o HAYVANDOKUM kare=sonra_hayvan1_34 prosedurel=0 kutu=0 model=4
+28o HAYVANDOKUM kare=sonra_uzak_70 prosedurel=0 kutu=0 model=4
+28o HAYVANDOKUM kare=sonra_uzak_300 prosedurel=0 kutu=0 model=0
+28o HAYVANDOKUM kare=sonra_suru prosedurel=0 kutu=0 model=0
+28o HAYVANDOKUM kare=sonra_suru_yakin prosedurel=0 kutu=0 model=0
+28o HAYVANDOKUM kare=sonra_topcu_araba0 prosedurel=0 kutu=0 model=0
+28o HAYVANDOKUM kare=sonra_topcu_araba1 prosedurel=0 kutu=0 model=4
+28o HAYVANDOKUM kare=sonra_topcu_araba2 prosedurel=0 kutu=0 model=4
+28o HAYVANDOKUM kare=sonra_arka_plan prosedurel=0 kutu=0 model=4
+28o HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=4
+35o HAYVANDOKUM kare=sonra_oyuncu prosedurel=0 kutu=0 model=0
+35o HAYVANDOKUM kare=sonra_hayvan0_yan prosedurel=0 kutu=0 model=4
+35o MASKEDOKU kare=sonra_hayvan0_yan renk=b89870 sapma=0.0259 doygunluk=0.320 parlaklik=0.793 n=37264 uzak=3.8
+35o HAYVANDOKUM kare=sonra_hayvan0_34 prosedurel=0 kutu=0 model=12
+35o HAYVANDOKUM kare=sonra_hayvan1_yan prosedurel=0 kutu=0 model=5
+35o MASKEDOKU kare=sonra_hayvan1_yan renk=b89870 sapma=0.0292 doygunluk=0.315 parlaklik=0.801 n=6764 uzak=5.2
+35o HAYVANDOKUM kare=sonra_hayvan1_34 prosedurel=0 kutu=0 model=12
+35o HAYVANDOKUM kare=sonra_kagni_top prosedurel=0 kutu=0 model=0
+35o HAYVANDOKUM kare=sonra_kagni_zincir prosedurel=0 kutu=0 model=2
+35o HAYVANDOKUM kare=sonra_boyunduruk_yakin prosedurel=0 kutu=0 model=4
+35o HAYVANDOKUM kare=sonra_boyunduruk_yan prosedurel=0 kutu=0 model=5
+35o HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5
+35o_yat HAYVANDOKUM kare=sonra_yat_oyuncu prosedurel=0 kutu=0 model=0
+35o_yat HAYVANDOKUM kare=sonra_yat_kagni_top prosedurel=0 kutu=0 model=0
+35o_yat HAYVANDOKUM kare=sonra_yat_kagni_zincir prosedurel=0 kutu=0 model=2
+35o_yat HAYVANDOKUM kare=sonra_yat_boyunduruk_yakin prosedurel=0 kutu=0 model=4
+35o_yat HAYVANDOKUM kare=sonra_yat_boyunduruk_yan prosedurel=0 kutu=0 model=5
+35o_yat HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5
+24 KUTUOKUZ_TARAMA n=3 [(421.9186, 1.002114, 756.5319), (418.3726, 2.431702, 761.5901), (414.817, 1.369791, 765.7434)]
+24 HAYVANDOKUM kare=sonra_oyuncu prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_hayvan0_yan prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_hayvan0_34 prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_uzak_70 prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_uzak_300 prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_topcu_araba0 prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_topcu_araba1 prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=sonra_topcu_araba2 prosedurel=0 kutu=0 model=0
+24 HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=0
+KUTUOKUZ_AG yol=/root/Chapter24/@Node3D@179/IstBaglamaKok/IstDunya/IstOrdugah/OrduUzak_-5_-4 ag= konum=(421.9186, 1.002114, 756.5319)
+KUTUOKUZ_AG yol=/root/Chapter24/@Node3D@179/IstBaglamaKok/IstDunya/IstOrdugah/OrduUzak_-5_-4 ag= konum=(418.3726, 2.431702, 761.5901)
+KUTUOKUZ_AG yol=/root/Chapter24/@Node3D@179/IstBaglamaKok/IstDunya/IstOrdugah/OrduUzak_-5_-4 ag= konum=(414.817, 1.369791, 765.7434)

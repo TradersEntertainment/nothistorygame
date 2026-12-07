@@ -269,6 +269,7 @@ func _kutu_okuzler() -> Array:
 						break
 				if not var_:
 					_kutu_liste.append(p)
+					print("KUTUOKUZ_AG yol=%s ag=%s konum=%s" % [mi.get_path(), mi.mesh.resource_name, p])
 	print("KUTUOKUZ_TARAMA n=%d %s" % [(_kutu_liste as Array).size(), _kutu_liste])
 	return _kutu_liste
 
