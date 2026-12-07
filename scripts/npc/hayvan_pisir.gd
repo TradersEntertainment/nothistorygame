@@ -171,25 +171,138 @@ static func _doku(ad: String) -> Texture2D:
 
 ## Çöken (devenin göğüs üstü yatışı) türler: ağ dinlenme pozundan çöktürülür (_cok)
 const COKER := ["deve"]
-const COK_BACAK := 0.14
+## G30c: karın çizgisinin iniş payı (m; karnın kendisi 2-3 cm, çizginin altına sarkan yük ve gövde yerde); dizin bacak boyundaki yeri (0 karın çizgisi, 1 zemin)
+const COK_KARIN := -0.015
+const COK_DIZ := 0.5
 
 
-## DEVE ÇÖKMESİ (G30b): karın çizgisinin (OLC karin, host metresi) altı (bacaklar) yüksekliğinin %14'üne ezilir, üstü
-## (gövde, hörgüç, boyun, baş) karın yere değecek kadar iner: bacaklar gövdenin altında katlı, dizler ve tabanlar yanlardan
-## görünür (devenin çöküşü), hiçbir köşe zemine gömülmez. İskeletin bacak zincirleri karışık (olcum.md): kemik pozuyla
-## yatış bacakları gövdeden dışarı savuruyordu.
-static func _cok(v: PackedVector3Array, n: PackedVector3Array, kb: float) -> void:
+## DEVE ÇÖKMESİ (G30b; G30c yeniden): bacaklar ezilmez, KATLANIR. Karın çizgisinin (OLC karin, host metresi kb) altındaki
+## köşeler dört bacağa ayrılır (x işareti × ön/arka), her bacağın ekseni yükseklik dilimlerinde köşelerin ortalaması. Bacak
+## dizden iki parça: üst parça yere yatırılır (aşağı → ileri, 90°; ön yüz yukarı bakar), alt parça dizden geriye katlanır
+## (üst parçanın altında, yerde). Kesit korunur (yarıçap kalınlığında): diz göğsün önünde ve yanlarda görünür, taban yerde.
+## Gövde karnı COK_KARIN'a iner. G30b'de bacak katmanı yüksekliğin %14'üne eziliyor (ince, sıfır kalınlığa yakın yüzeyler:
+## sivri köşegen, patlamış yük, kara üçgenler) ve gövde karnı 14 cm havada kalıyordu.
+static func _cok(v: PackedVector3Array, n: PackedVector3Array, kb: float, on_z := 0.3, arka_z := -0.3) -> void:
 	if kb <= 0.05:
 		return
+	var orta := (on_z + arka_z) * 0.5
+	const DIL := 8
+	# bacak sütunları: karın çizgisinin %30'unun altındaki köşeler (yalnız bacaklar) dört kümeye; sütunun yatay merkezi ve
+	# yarıçapı. Karın çizgisinin altındaki köşe yalnız bir sütunun içindeyse bacaktır (yük torbaları ve semer saçağı da
+	# karın çizgisinin altına sarkıyor: G30b onları da bacak sayıp ezip "patlamış yük" yapıyordu)
+	var cm := {}
+	var cn := {}
+	for p in v:
+		if p.y < kb * 0.3:
+			var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+			cm[g] = (cm.get(g, Vector2.ZERO) as Vector2) + Vector2(p.x, p.z)
+			cn[g] = int(cn.get(g, 0)) + 1
+	for g in cm:
+		cm[g] = (cm[g] as Vector2) / float(cn[g])
+	var cr := {}
+	for p in v:
+		if p.y < kb * 0.3:
+			var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+			cr[g] = maxf(float(cr.get(g, 0.0)), Vector2(p.x, p.z).distance_to(cm[g]))
+	var bacak := PackedByteArray()
+	bacak.resize(v.size())
 	for i in v.size():
 		var p := v[i]
-		if p.y < kb:
-			p.y = p.y * COK_BACAK
-			if i < n.size():
-				n[i] = Vector3(n[i].x, n[i].y / COK_BACAK, n[i].z).normalized()
+		if p.y >= kb:
+			continue
+		var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		if cm.has(g) and Vector2(p.x, p.z).distance_to(cm[g]) < float(cr[g]) * 1.6 + 0.03:
+			bacak[i] = 1
+	# G30c: bacak sütunundan kesitte 14 cm'den uzak köşe bacak değildir (göğüs, yük saçağı; katlanınca sivri yaprak oluyordu)
+	const BACAK_R := 0.14
+	# bacak ekseni (z ortalaması) dilim başına
+	var top := {}
+	var say := {}
+	for i in v.size():
+		if bacak[i] == 0:
+			continue
+		var p := v[i]
+		var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		var k := g * DIL + clampi(int(p.y / kb * DIL), 0, DIL - 1)
+		top[k] = float(top.get(k, 0.0)) + p.z
+		say[k] = int(say.get(k, 0)) + 1
+	var za := {}
+	for k in top:
+		za[k] = float(top[k]) / float(say[k])
+	# eksen dilimler arasında doğrusal (dilim sınırında kesme olmasın)
+	var eksen := func(g: int, y: float) -> float:
+		var f := clampf(y / kb * DIL - 0.5, 0.0, DIL - 1.0)
+		var a := int(f)
+		var b := mini(a + 1, DIL - 1)
+		var za_a := float(za.get(g * DIL + a, za.get(g * DIL + b, (cm.get(g, Vector2.ZERO) as Vector2).y)))
+		var za_b := float(za.get(g * DIL + b, za_a))
+		return lerpf(za_a, za_b, f - a)
+	for i in v.size():
+		if bacak[i] == 1:
+			var p := v[i]
+			var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+			if absf(p.z - float(eksen.call(g, p.y))) > BACAK_R:
+				bacak[i] = 0
+	# yarıçap dilim başına (yerel; yere değen yüz her dilimde zeminde) ve alt parçanın en büyüğü (üst parça onun üstünde)
+	var rd := {}
+	for i in v.size():
+		if bacak[i] == 0:
+			continue
+		var p := v[i]
+		var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		var k := g * DIL + clampi(int(p.y / kb * DIL), 0, DIL - 1)
+		rd[k] = maxf(float(rd.get(k, 0.0)), absf(p.z - float(eksen.call(g, p.y))))
+	var rr := {}
+	for k in rd:
+		var g: int = k / DIL
+		if (k % DIL) < int(DIL * (1.0 - COK_DIZ)):
+			rr[g] = maxf(float(rr.get(g, 0.0)), float(rd[k]))
+	for i in v.size():
+		var p := v[i]
+		var nn := n[i] if i < n.size() else Vector3.UP
+		if bacak[i] == 0:
+			# gövde, boyun, baş, yük: karın COK_KARIN'a iner; karın çizgisinin altına sarkan yük yere oturur
+			v[i] = Vector3(p.x, maxf(p.y - kb + COK_KARIN, 0.003) if p.y >= kb else 0.003 + maxf(p.y, 0.0) * 0.04, p.z)
+			continue
+		var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		var r: float = float(rd.get(g * DIL + clampi(int(p.y / kb * DIL), 0, DIL - 1), 0.06))
+		var r_alt: float = float(rr.get(g, 0.08))
+		var zh := float(eksen.call(g, kb))                       # menteşe: karın çizgisindeki eksen
+		var dz := p.z - float(eksen.call(g, p.y))
+		var s := kb - p.y                                        # bacak boyunca uzaklık (menteşeden)
+		var sk := kb * COK_DIZ
+		var q := Vector3(p.x + signf(p.x) * 0.03, 0, 0)
+		if s <= sk:
+			# üst parça: yatık, alt parçanın üstünde (ön yüz yukarı)
+			q.y = 2.0 * r_alt + r + dz
+			q.z = zh + s
+			nn = Vector3(nn.x, nn.z, -nn.y)
 		else:
-			p.y = p.y - kb * (1.0 - COK_BACAK)
-		v[i] = p
+			# alt parça: dizden geriye, yerde (ön yüz aşağı)
+			q.y = r - dz
+			q.z = zh + sk - (s - sk)
+			nn = Vector3(nn.x, -nn.z, nn.y)
+		v[i] = q
+		if i < n.size():
+			n[i] = nn.normalized()
+
+
+## G30c: sarımı köşe normallerine ters düşen üçgenler çevrilir (Godot önyüzü saat yönü). Modelin kendisinde de (dinlenmede
+## 39) var; arka yüz ayıklamasında delik olup dış hattın karası görünüyordu ("kara üçgen delikler").
+static func sarim_duzelt(v: PackedVector3Array, n: PackedVector3Array, ix: PackedInt32Array) -> int:
+	var say := 0
+	for t in range(0, ix.size() - 2, 3):
+		var a := v[ix[t]]
+		var fn := (v[ix[t + 1]] - a).cross(v[ix[t + 2]] - a)
+		if fn.length_squared() < 1e-14:
+			continue
+		var nn := n[ix[t]] + n[ix[t + 1]] + n[ix[t + 2]]
+		if nn.length() > 0.5 and fn.normalized().dot(nn.normalized()) > 0.3:
+			var k := ix[t + 1]
+			ix[t + 1] = ix[t + 2]
+			ix[t + 2] = k
+			say += 1
+	return say
 
 
 ## Modeli poza koyup host uzayında derilenmiş yüzey dizileri (köşe, normal, uv, dizin)
@@ -268,8 +381,13 @@ static func _derile(tur: String, H: float, poz: String) -> Array:
 				else:
 					for k in ix:
 						idx.append(base + k)
+	var dur_v := PackedVector3Array()
+	var dur_n := PackedVector3Array()
 	if cok:
-		_cok(verts, norms, float(hm.O.get("karin", 0.3)) * hm.olcek)
+		dur_v = verts.duplicate()
+		dur_n = norms.duplicate()
+		var ileri := signf(float(hm.O["ileri"]))
+		_cok(verts, norms, float(hm.O.get("karin", 0.3)) * hm.olcek, float(hm.O["on_z"]) * hm.olcek * ileri, float(hm.O["arka_z"]) * hm.olcek * ileri)
 	hm.free()
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
@@ -277,6 +395,11 @@ static func _derile(tur: String, H: float, poz: String) -> Array:
 	out[Mesh.ARRAY_NORMAL] = norms
 	out[Mesh.ARRAY_TEX_UV] = uvs
 	out[Mesh.ARRAY_INDEX] = idx
+	# G30c: çöken ağın LOD basamakları dinlenme (ayakta) köşelerinden seçilir (ezik ağda sadeleştirme bacak/yük
+	# katmanını buruşturuyordu): ek öğe
+	if not dur_v.is_empty():
+		out.append(dur_v)
+		out.append(dur_n)
 	return out
 
 
@@ -325,7 +448,12 @@ static func _katman_dizin(arr: Array, katman: int) -> PackedInt32Array:
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var sec := ix
 	if ix.size() / 3 > tavan:
-		var lods := GDeriPisir.lod_dizinleri(arr)
+		var kay := arr
+		if arr.size() > Mesh.ARRAY_MAX:
+			kay = arr.slice(0, Mesh.ARRAY_MAX)
+			kay[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_MAX]
+			kay[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_MAX + 1]
+		var lods := GDeriPisir.lod_dizinleri(kay)
 		var en_iyi := -1
 		for k in lods:
 			var n: int = (lods[k] as PackedInt32Array).size() / 3
@@ -339,6 +467,10 @@ static func _katman_dizin(arr: Array, katman: int) -> PackedInt32Array:
 				if (lods[k] as PackedInt32Array).size() < en_az:
 					en_az = (lods[k] as PackedInt32Array).size()
 					sec = lods[k]
+	# G30c: çöken ağda sarım çöken köşelere göre düzeltilir (seçilen basamağın kopyasında)
+	if arr.size() > Mesh.ARRAY_MAX:
+		sec = sec.duplicate()
+		sarim_duzelt(arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_NORMAL], sec)
 	return sec
 
 

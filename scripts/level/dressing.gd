@@ -183,7 +183,7 @@ func build(parent: Node3D) -> Node3D:
 			"prop":
 				props.append([n[2], xf])
 			"horse":
-				Kit.horse(root, xf.origin, xf.basis.get_euler().y, n[2][0], n[2][1])
+				Kit.horse(root, xf.origin, xf.basis.get_euler().y, n[2][0], n[2][1], true, n[2][2] if n[2].size() > 2 else Color(0, 0, 0, 0))
 			"food":
 				Kit.food(root, n[2], xf.origin, xf.basis.get_euler().y)
 			"gmodel":
@@ -816,7 +816,7 @@ func figure(p: Vector3, coat: Color, sitting := false, hat := Color("f0ece0"), y
 func horse(p: Vector3, color: Color) -> void:
 	if Kit.has_horse():
 		# Hazır model (Quaternius, iskeletli, boşta döngüsü); kazık ve yem torbası bizden
-		_nodes.append(["horse", _frame * Transform3D(Basis.IDENTITY, p), ["Idle", Color.WHITE.lerp(color, 0.45)]])
+		_nodes.append(["horse", _frame * Transform3D(Basis.IDENTITY, p), ["Idle", Color.WHITE.lerp(color, 0.45), color]])
 		cyl(0.06, 1.2, p + Vector3(0.8, 0.6, 1.4), Color("5a3a22"), Vector3.ZERO, 5)
 		solid(Vector3(0.6, 1.6, 2.2), p + Vector3(0, 0.8, 0.2))      # hazır modelli atın içinden de yürünmesin
 		return

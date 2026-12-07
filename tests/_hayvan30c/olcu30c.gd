@@ -84,15 +84,19 @@ static func ucgen_bozuk(P: PackedVector3Array, N: PackedVector3Array, ix: Packed
 		var c := P[ix[t + 2]]
 		var fn := (b - a).cross(c - a)
 		var alan := fn.length() * 0.5
-		var alan0 := 1.0
+		var alan0 := 0.0               # dinlenme yoksa yozlaşma yalnız sıfır alan (1e-8 m²)
+		if P0.is_empty() and alan < 1e-8:
+			yoz += 1
+			continue
 		if not P0.is_empty():
 			alan0 = (P0[ix[t + 1]] - P0[ix[t]]).cross(P0[ix[t + 2]] - P0[ix[t]]).length() * 0.5
 		if alan0 > 2e-6 and alan < alan0 * 0.04:
 			yoz += 1
 			continue
+		# Godot önyüzü saat yönü: sarım normali (b−a)×(c−a) köşe normalinin TERSİ yönündedir; aynı yöndeyse üçgen ters dönmüş
 		if N.size() > 0 and alan > 1e-9:
 			var nn := N[ix[t]] + N[ix[t + 1]] + N[ix[t + 2]]
-			if nn.length() > 0.5 and fn.normalized().dot(nn.normalized()) < -0.3:
+			if nn.length() > 0.5 and fn.normalized().dot(nn.normalized()) > 0.3:
 				ters += 1
 	return Vector2i(ters, yoz)
 
@@ -124,6 +128,15 @@ static func yatis2(hm: HayvanModel, zemin: float) -> Dictionary:
 	for b: int in kz:
 		kuy[b] = true
 	var kuy_son: int = kz[-1] if not kz.is_empty() else -1
+	# kuyruk zincirinin çocukları (adsız kuyrukta ucun kemiği zincirde değil): en derindeki uç
+	var degisti := true
+	while degisti and hm.skel:
+		degisti = false
+		for b in hm.skel.get_bone_count():
+			if not kuy.has(b) and kuy.has(hm.skel.get_bone_parent(b)) and not bz.has(b):
+				kuy[b] = true
+				kuy_son = b
+				degisti = true
 	var ab := deri_ucgen(hm)
 	var on_z: float = float(O["on_z"]) * hm.olcek * signf(float(O["ileri"]))
 	var arka_z: float = float(O["arka_z"]) * hm.olcek * signf(float(O["ileri"]))
@@ -132,6 +145,7 @@ static func yatis2(hm: HayvanModel, zemin: float) -> Dictionary:
 	var sagri := -INF
 	var kuyruk := INF
 	var alt_n := 0
+	var alt_g := {}
 	var ters := 0
 	var yoz := 0
 	for s: Dictionary in ab:
@@ -141,12 +155,14 @@ static func yatis2(hm: HayvanModel, zemin: float) -> Dictionary:
 			var w := P[k]
 			var l := hm.to_local(w)
 			var y := w.y - zemin
+			var b := K[k]
 			if y < -0.005:
 				alt_n += 1
-			var b := K[k]
+				var g := "bacak" if bz.has(b) else ("bas" if bas.has(b) else ("kuyruk" if kuy.has(b) else "govde"))
+				alt_g[g] = int(alt_g.get(g, 0)) + 1
 			if son.has(b):
 				toy[son[b]] = minf(float(toy.get(son[b], INF)), y)
-			if b == kuy_son or (kuy.has(b) and kz.size() == 1):
+			if b == kuy_son:
 				kuyruk = minf(kuyruk, y)
 			if bz.has(b) or bas.has(b) or kuy.has(b):
 				continue
@@ -164,7 +180,7 @@ static func yatis2(hm: HayvanModel, zemin: float) -> Dictionary:
 		tmax = maxf(tmax, float(toy[z]))
 		ts += " %s=%.1f" % [z.replace("Limb", "").replace("_", ""), float(toy[z]) * 100.0]
 	return {"karin_cm": karin * 100.0, "toynak_cm": tmax * 100.0, "toynaklar": ts, "sagri_oran": sagri / maxf(hm.H, 0.01),
-		"sagri_cm": sagri * 100.0, "kuyruk_cm": kuyruk * 100.0 if kuyruk < INF else -1.0, "alt_n": alt_n, "ters": ters, "yoz": yoz}
+		"sagri_cm": sagri * 100.0, "kuyruk_cm": kuyruk * 100.0 if kuyruk < INF else -1.0, "alt_n": alt_n, "alt_g": alt_g, "ters": ters, "yoz": yoz}
 
 
 ## Pişmiş (iskeletsiz) yatan ağ: P yat köşeleri, P0 aynı sıradaki dinlenme (dur) köşeleri, sınıflama dinlenmeden: bacak
@@ -307,10 +323,15 @@ static func kol(by: Node3D, okuzler: Array) -> Array:
 		# deri kesiti (kayışın z diliminde)
 		var dw := 0.0
 		var dalt := INF
-		var dk := OLCU.deri_kemik(hm)
-		var bas := {}
-		for b: int in hm.O.get("bas", []):
-			bas[b] = true
+		var dk0 := OLCU.deri_kemik(hm)
+		var bacak := {}
+		for z: String in hm.O.get("bacak", {}):
+			for b: int in hm.O["bacak"][z]:
+				bacak[b] = true
+		var dk: Array = []
+		for q: Array in dk0:
+			if not bacak.has(q[1]):
+				dk.append(q)
 		for q: Array in dk:
 			var p: Vector3 = q[0]
 			if absf(p.z - cz) > maxf(kab.size.z * 0.5, 0.04):

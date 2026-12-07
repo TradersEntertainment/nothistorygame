@@ -1257,18 +1257,40 @@ func _gunners_camp() -> void:
 		for sx: float in [-1.0, 1.0]:
 			d.box(Vector3(0.12, 0.5, 3.0), Vector3(sx * 0.9, 1.15, 0), WOOD.darkened(0.2))
 			d.cyl(0.62, 0.14, Vector3(sx * 1.05, 0.62, 0), Color("4a3020"), Vector3(0, 0, 90), 10)
-		d.box(Vector3(0.12, 0.12, 2.4), Vector3(0, 0.8, -2.6), WOOD.darkened(0.3))
+		# G30c (DÜZELTME 9): öküzler kutu gövde + çubuk bacak değil, gerçek modelden pişmiş öküz (CanliKit birikimi: modelli
+		# türde HayvanPisir köşe renkli ağı) ve model boyunduruk; ok boyunduruğa uzanır. Aynı Dressing ağına katılır (düğüm
+		# sırası, rng çağrıları aynı; çarpışma yok). Model yoksa (HAYVAN=0) canli_kit'in prosedürel öküzü (kutu değil).
+		var CKs = load("res://scripts/world/ist/canli_kit.gd")
+		var bn: Vector3 = HayvanModel.boyun_noktasi_tur("okuz", 1.48) if HayvanModel.var_mi("okuz") else Vector3(0, 1.45, 0.95)
+		var oz := -3.7 - 0.95                       # öküzlerin kökü: sağrı ok ucunun önünde (+Z ileri, burada −z'ye bakar)
+		var yz := oz - bn.z                         # boyunduruk (yerel z)
+		var ekle := func(acc, lxf: Transform3D) -> void:
+			var xf: Transform3D = d._frame * lxf
+			var ck := "%d|%d|%s" % [floori(xf.origin.x / d.chunk), floori(xf.origin.z / d.chunk), false]
+			if not d._chunks.has(ck):
+				d._chunks[ck] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "glow": false}
+			var cd: Dictionary = d._chunks[ck]
+			var nb := xf.basis.inverse().transposed()
+			for i in acc.v.size():
+				cd["v"].append(xf * acc.v[i])
+				cd["n"].append((nb * acc.n[i]).normalized())
+				cd["c"].append((acc.c[i] as Color).srgb_to_linear())
+		# ok: arabadan boyunduruğun altındaki halkaya (yuvarlak sırık)
+		var o0 := Vector3(0, 0.8, -1.4)
+		var o1 := Vector3(0, bn.y - 0.08, yz)
+		var od := o1 - o0
+		d.cyl(0.06, od.length(), (o0 + o1) * 0.5, WOOD.darkened(0.3), Vector3(rad_to_deg(atan2(od.z, od.y)), 0, 0), 6)
 		for b in 4:
 			d.ball(0.3, Vector3(-0.4 + (b % 2) * 0.8, 1.3, -0.6 + (b / 2) * 1.2), Color("8a8478"))
 		for ox in 2:
-			var o := Vector3(-0.5 + ox * 1.0, 0, -4.2)
-			d.box(Vector3(0.8, 0.9, 2.0), o + Vector3(0, 1.1, 0), Color("6a5a4a") if ox == 0 else Color("8a7a66"))
-			d.box(Vector3(0.45, 0.5, 0.7), o + Vector3(0, 1.3, -1.2), Color("5a4a3a"))
-			d.cyl(0.06, 0.4, o + Vector3(0.15, 1.7, -1.2), Color("e8e0cc"), Vector3(0, 0, -30), 4)
-			d.cyl(0.06, 0.4, o + Vector3(-0.15, 1.7, -1.2), Color("e8e0cc"), Vector3(0, 0, 30), 4)
-			for l in 4:
-				d.cyl(0.08, 0.7, o + Vector3(-0.25 + (l % 2) * 0.5, 0.35, -0.7 + (l / 2) * 1.4), Color("4a3a2e"), Vector3.ZERO, 5)
-		d.box(Vector3(2.0, 0.12, 0.12), Vector3(0, 1.4, -3.6), WOOD.darkened(0.3))
+			var sx := -0.75 + ox * 1.5
+			ekle.call(CKs.birikim("okuz", 1, {"renk": Color("6a4a2a") if ox == 0 else Color("8a5a36"), "H": 1.48, "poz": "dur", "tohum": k * 2 + ox}),
+				Transform3D(Basis(Vector3.UP, PI), Vector3(sx, 0, oz)))
+		var yk = HayvanModel.boyunduruk_acc(1.5, Vector3.ZERO) if HayvanModel.var_mi("okuz") else null
+		if yk != null:
+			ekle.call(yk, Transform3D(Basis(Vector3.UP, PI), Vector3(0, bn.y, yz)))
+		else:
+			d.cyl(0.07, 2.4, Vector3(0, bn.y + 0.05, yz), WOOD.darkened(0.3), Vector3(0, 0, 90), 6)
 	d.build(self)
 	# Ateş başı: oturan topçular
 	var fires := Dressing.new(85)

@@ -190,7 +190,11 @@ static func produce(parent: Node3D, pos: Vector3, w: float, d: float, rng: Rando
 # ---------------------------------------------------------------- at
 
 ## İskeletli at modeli. anim: "Idle", "Walk", "WalkSlow", "Run", "Jump", "Death". coat: tüy rengi (boş: modelin kendi).
-static func horse(parent: Node3D, pos: Vector3, yaw := 0.0, anim := "Idle", coat := Color(1, 1, 1, 0), solid := true) -> Node3D:
+## G30c: HayvanModel açıkken (at modelde) G30'un at modeli PİŞMİŞ (HayvanPisir.ag, dokulu, durma pozu; derili değil):
+## aynı karede iki üslup olmasın (bölüm 2 kızağın ardındaki at sırası). don: çağıranın istediği don (boş: coat'tan).
+static func horse(parent: Node3D, pos: Vector3, yaw := 0.0, anim := "Idle", coat := Color(1, 1, 1, 0), solid := true, don := Color(0, 0, 0, 0)) -> Node3D:
+	if HayvanModel.var_mi("at"):
+		return _horse_pismis(parent, pos, yaw, don if don.a > 0.0 else (coat if coat.a > 0.0 else Color("6a4a3a")), solid)
 	var ps := _load(HORSE_PATH) as PackedScene
 	if ps == null:
 		return null
@@ -219,6 +223,43 @@ static func horse(parent: Node3D, pos: Vector3, yaw := 0.0, anim := "Idle", coat
 		bs.size = Vector3(0.7, 1.7, 2.3) / _horse_scale
 		cs.shape = bs
 		cs.position = Vector3(0, 0.85, 0) / _horse_scale
+		body.add_child(cs)
+		h.add_child(body)
+	return h
+
+
+static var _at_mat := {}
+
+
+## G30c pişmiş at (Kit.horse; dokulu tek ağ, katman 0, dış hatlı). Don G30 at kuralıyla (post rengi istenen dona,
+## parlaklık oranıyla: dokunun albedo çarpanı = don / post, kanal başına 0,45..1,6). Çarpışma kutusu eski atınkiyle aynı.
+static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, solid: bool) -> Node3D:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	const CKs := preload("res://scripts/world/ist/canli_kit.gd")
+	var H := float(CKs.tanim("at").get("H", 1.6))
+	var h := Node3D.new()
+	h.name = "AtPismis"
+	parent.add_child(h)
+	h.position = pos
+	h.rotation.y = yaw
+	var mi := MeshInstance3D.new()
+	mi.name = "Ag"
+	mi.mesh = HP.ag("at", H, "dur", 0)
+	var key := don.to_html(false)
+	if not _at_mat.has(key):
+		var m := (HP.malzeme("at", true) as BaseMaterial3D).duplicate() as BaseMaterial3D
+		var p := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"]))
+		m.albedo_color = Color(clampf(don.r / maxf(p.r, 0.02), 0.45, 1.6), clampf(don.g / maxf(p.g, 0.02), 0.45, 1.6), clampf(don.b / maxf(p.b, 0.02), 0.45, 1.6))
+		_at_mat[key] = m
+	mi.material_override = _at_mat[key]
+	h.add_child(mi)
+	if solid:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.7, 1.7, 2.3)
+		cs.shape = bs
+		cs.position = Vector3(0, 0.85, 0)
 		body.add_child(cs)
 		h.add_child(body)
 	return h

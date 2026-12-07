@@ -1105,12 +1105,14 @@ func _build_oxen() -> void:
 	# Uzak sıralar (yayma P4, 5. tur): 28 boyunduruk çifti (56 öküz), çift başına tek düşük ayrıntılı ağ (iki öküz:
 	# gövde, hörgüç, baş, dört bacak, iki boynuz kutusu + boyunduruk; öküz başına ~100 üçgen), tek çoklu ağ, gölgesiz.
 	# Eskiden canlı öküz modeli (binlerce üçgen) uzakta siyah benek gibi okunuyordu ve çekmede üçgen +%11..28 idi.
-	var pair := _herd_pair_mesh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2808
 	var xs: Array = []
 	var cs: Array = []
 	var tints := [Color("f2e6d0"), Color("d8b890"), Color("b88a5c"), Color("e8d4b0")]
+	# G30c: modelli sürüde gerçek don tonları (yakın takımlarla aynı palet; krem çizgi film tonları değil); rng çağrıları aynı
+	var donlar := [Color("8a5a36"), Color("b89868"), Color("6a4a2a"), Color("9a6a40")]
+	var ds: Array = []
 	for i in 28:
 		var row := i / 7
 		var col := i % 7
@@ -1118,7 +1120,13 @@ func _build_oxen() -> void:
 		var yaw := PI * 0.5 + rng.randf_range(-0.5, 0.5) + (PI if row % 2 == 1 and rng.randf() < 0.3 else 0.0)
 		c.y = gy(c.x, c.z)
 		xs.append(Transform3D(Basis(Vector3.UP, yaw), c))
-		cs.append(tints[rng.randi() % tints.size()])
+		var ti := rng.randi() % tints.size()
+		cs.append(tints[ti])
+		ds.append(donlar[ti])
+	if HayvanModel.var_mi("okuz") and _herd_model(xs, ds):
+		_herd_show(false)
+		return
+	var pair := _herd_pair_mesh()
 	var hm := Scenery._vc_mat()
 	hm.vertex_color_is_srgb = true
 	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1127,6 +1135,44 @@ func _build_oxen() -> void:
 	mm.visibility_range_end = 160.0
 	_herd.append(mm)
 	_herd_show(false)
+
+
+## G30c (DÜZELTME 8): uzak sürü modelli öküzde DOKULU pişmiş ağdan (HayvanPisir.ag, katman 1 ≤ 400 üçgen; derili model
+## değil): öküzler tek çoklu ağ (örnek rengi = don çarpanı, HayvanModel.don_carpan: yakındaki öküzlerle aynı kural), boyunduruk
+## modeli (kiriş + iki kayış, kendi dokusuyla) ikinci çoklu ağ. Eskiden köşe renkli ağ krem tonlarla boyanıyordu (aynı
+## karede çizgi film öküz). false: model kurulamadı (eski yol).
+func _herd_model(xs: Array, cs: Array) -> bool:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	var ag := HP.ag("okuz", Ox.H, "dur", 1)
+	if ag == null or ag.get_surface_count() == 0:
+		return false
+	var bn := HayvanModel.boyun_noktasi_tur("okuz", Ox.H)
+	var yk := HayvanModel.boyunduruk_ag(1.5)
+	var oxf: Array = []
+	var ocs: Array = []
+	var yxf: Array = []
+	for i in xs.size():
+		var t: Transform3D = xs[i]
+		for k in 2:
+			var sx := -0.75 if k == 0 else 0.75
+			oxf.append(t * Transform3D(Basis(Vector3.UP, deg_to_rad(-sx * 4.0)), Vector3(sx, 0, 0)))
+			var don: Color = cs[i] if k == 0 else cs[(i + 1) % cs.size()]
+			ocs.append(HayvanModel.don_carpan("okuz", don))
+		yxf.append(t * Transform3D(Basis.IDENTITY, bn))
+	var mat := (HP.malzeme("okuz", false) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	var mm := Scenery.scatter(self, ag, oxf, ocs, mat)
+	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mm.visibility_range_end = 160.0
+	mm.name = "SuruOkuz"
+	_herd.append(mm)
+	if yk != null:
+		var ym := Scenery.scatter(self, yk, yxf, [], null)
+		ym.material_override = null                    # yüzeylerin kendi (ahşap dokulu) malzemesi
+		ym.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ym.visibility_range_end = 160.0
+		ym.name = "SuruBoyunduruk"
+		_herd.append(ym)
+	return true
 
 
 ## Uzak öküz çifti: iki düşük ayrıntılı öküz (+Z ileri, x ±0,75) ve boyunduruk; köşe rengi (açık gövde, koyu

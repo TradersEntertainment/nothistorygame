@@ -115,6 +115,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# G30c: boyunduruklar öküzlerin boynunu izler (yatınca iner): zincir ve ok her karede onlara
+	_lay_chain()
 	# Adamların ipleri (yayma P4): arabanın yan tahtasındaki halkadan adamın iki eline sarkarak gelir, ellerin ardından
 	# kalçanın yanından yere iner, ucu yerde sürünür. Eller ipte (Stage.grip_hold, her adamın tutamak düğümü ipin
 	# üstünde). Eskiden göğüsten arabaya gergin düz çubuktu, eller boştaydı.
@@ -655,7 +657,8 @@ func _ip_adamlari() -> void:
 			add_child(hd)
 			_man_handles.append(hd)
 	# G30b: halka 5 cm en, 7,8 cm boy (gerçek koşum zinciri; 12 cm'lik halka baş büyüklüğünde görünüyordu)
-	_yoke_chain = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("5a5a62"))
+	# G30c: tel 1,25 cm (uzaktan okunur; halka boyu 7,8 cm aynı)
+	_yoke_chain = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("4a4a50"), 0.25)
 	drover = Person.new({"coat": Color("5a4a36"), "pants": Color("4a3a2a"), "hat": "bork", "beard": true, "hair": Color("c8c4b8"), "skin": Color("c08868")})
 	drover.set_meta("spk", "SPK_DROVER")
 	add_child(drover)
@@ -746,10 +749,13 @@ static func _teker_ayir(mi: MeshInstance3D, esik: float) -> Array:
 
 ## Çeki zinciri: öndeki arabanın ok ucundaki halkadan birinci boyunduruğa, oradan her boyunduruğa (iki öküzün
 ## arasından, sarkarak). Tek çoklu ağ.
+## G30c: kağnının oku en arkadaki çiftin boyunduruğuna kadar uzar (ok_uzat; ok sağrıda/yerde bitmiyordu, zincir oktan
+## öküzün kuyruğuna gidiyor gibiydi): zincir yalnız boyunduruktan boyunduruğa, her açıklıkta açıklığın %14'ü sarkar.
 func _lay_chain() -> void:
 	if _yoke_chain == null or wagons.is_empty():
 		return
 	var pts: Array = [wagons[0].to_global(wagons[0].get_meta("ok_ucu", Vector3(0, 0.62, 2.07)))]
+	var ilk := true
 	for it: Dictionary in convoy:
 		if it["kind"] == "yoke":
 			var y: Node3D = it["n"]
@@ -758,10 +764,81 @@ func _lay_chain() -> void:
 			var kk = y.get_meta("boyunduruk_kok", null)
 			if kk is Node3D and is_instance_valid(kk):
 				q = (kk as Node3D).global_position + Vector3(0, -0.03, 0)
+			if ilk:
+				ilk = false
+				if _ok_ek == null and wagons[0].has_meta("ok_ucu"):
+					_ok_ek = ok_uzat(wagons[0], wagons[0].get_meta("ok_ucu"), wagons[0].to_local(q))
+				if _ok_ek != null:
+					ok_yonelt(_ok_ek, wagons[0].to_local(q))
+					pts = [q]
+					continue
 			var a: Vector3 = pts[-1]
 			# sarkık zincir (zincir eğrisi; iki öküzün arasından yere doğru sarkar, havada yatay durmaz)
-			pts.append_array(Stage.sag_points(a, q, 0.42, 10).slice(1))
+			pts.append_array(Stage.sag_points(a, q, zincir_sarkma(a, q), 10).slice(1))
 	Stage.chain_to(_yoke_chain, pts)
+
+
+var _ok_ek: Node3D
+
+
+## Zincir açıklığının sarkması (m): açıklığın %14'ü (en az 0,25 m): ağır demir zincir yere doğru belirgin sarkar
+static func zincir_sarkma(a: Vector3, b: Vector3) -> float:
+	return maxf(a.distance_to(b) * 0.14, 0.25)
+
+
+## G30c (madde 4): kağnı okunun uzantısı (dokulu ahşap: kağnı modelinin kendi ahşap dokusu, nesne uzayında üç düzlemli
+## eşleme): arabanın ok ucundan (25 cm bindirmeli) boyunduruğun altındaki halkaya. w: araba düğümü, ok_ucu ve hedef
+## w yerelinde. Dönen düğümün "uc" metası (kendi yerelinde) okun ucu: zincir/çeki buradan.
+static func ok_uzat(w: Node3D, ok_ucu: Vector3, hedef: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.name = "OkUzanti"
+	n.set_meta("ok_ucu", ok_ucu)
+	n.set_meta("no_walk", true)
+	w.add_child(n)
+	var mi := MeshInstance3D.new()
+	mi.name = "Ok"
+	mi.set_meta("no_walk", true)
+	mi.set_meta("gmodel_kat", "ahsap")
+	var mat: Material = null
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var m := (c as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+		if m and m.albedo_texture:
+			var d := m.duplicate() as BaseMaterial3D
+			d.uv1_triplanar = true
+			d.uv1_scale = Vector3(1.6, 1.6, 1.6)
+			mat = d
+			break
+	if mat == null:
+		mat = Props.mat(C_WOOD.darkened(0.2))
+	mi.material_override = mat
+	n.add_child(mi)
+	ok_yonelt(n, hedef)
+	return n
+
+
+## Uzantıyı hedefe çevirir (boy 3 cm'den çok değiştiyse ağ yeniden örülür)
+static func ok_yonelt(n: Node3D, hedef: Vector3) -> void:
+	var a: Vector3 = n.get_meta("ok_ucu")
+	var mi := n.get_node("Ok") as MeshInstance3D
+	var d := hedef - a
+	var dz := Vector3(d.x, 0, d.z).normalized()
+	a -= dz * 0.25
+	d = hedef - a
+	var L := d.length()
+	if mi.mesh == null or absf(float(n.get_meta("boy", 0.0)) - L) > 0.03:
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.055
+		cm.bottom_radius = 0.07
+		cm.height = L
+		cm.radial_segments = 8
+		cm.rings = 2
+		mi.mesh = cm
+		n.set_meta("boy", L)
+	var y := d.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	var b := Basis(x, y, x.cross(y).normalized())
+	n.transform = Transform3D(b, (a + hedef) * 0.5)
+	n.set_meta("uc", Vector3(0, L * 0.5, 0))
 
 
 ## Zemin ayrıntısı (yayma P4): yolda çamur, tekerlek ve toynak izi, kenarlarda ayak izi; tarlada ot ve taş; dere

@@ -30,6 +30,8 @@ func _ready() -> void:
 				await _takim30c()
 			"renk":
 				await _renk()
+			"deveolc":
+				_deve_olc()
 	print("STUDYO30C_BITTI")
 	get_tree().quit()
 
@@ -56,11 +58,12 @@ func _yat30c() -> void:
 		kok.add_child(dm)
 		dm.position = Vector3(-3.6, 0, -2.5)
 		_deve_olc()
-	for i in 200:
-		await get_tree().process_frame
+	await _bekle_sn(5.0)
 	var oh = ox.get("_hm")
 	if oh != null:
 		_yat_satir("okuz", oh)
+	if ayak.get("_hm") != null:
+		_yat_satir("okuz_ayakta_taban", ayak.get("_hm"))     # ters/yoz tabanı (ayaktaki öküzde de sıfır alanlı üçgen var)
 	await _cek(_onek + "yat_okuz_yan", Vector3(4.4, 1.0, 0.3), Vector3(0, 0.45, 0.1))
 	await _cek(_onek + "yat_okuz_34", Vector3(3.2, 1.5, 3.0), Vector3(0, 0.45, 0.2))
 	await _cek(_onek + "yat_okuz_arka34", Vector3(-3.0, 1.4, -3.0), Vector3(0, 0.4, 0))
@@ -90,12 +93,21 @@ func _deve_olc() -> void:
 	var arka_z: float = float(o["arka_z"]) * s * signf(float(o["ileri"]))
 	var a1: Array = HP._derile("deve", H, "yat")
 	var a0: Array = HP._derile("deve", H, "dur")
-	for kat: int in [-1, 0, 1]:
-		var ix: PackedInt32Array = a1[Mesh.ARRAY_INDEX] if kat < 0 else HP._katman_dizin(a1, kat)
+	var bz0 := O30C.ucgen_bozuk(a0[Mesh.ARRAY_VERTEX], a0[Mesh.ARRAY_NORMAL], a0[Mesh.ARRAY_INDEX], PackedVector3Array())
+	print("YATISAG_TABAN tur=deve poz=dur ters=%d yoz=%d" % [bz0.x, bz0.y])
+	for kat: int in [0, 1, 2]:
+		var ix: PackedInt32Array = HP._katman_dizin(a1, kat)
 		var y: Dictionary = O30C.yatis_ag(a1[Mesh.ARRAY_VERTEX], a0[Mesh.ARRAY_VERTEX], a1[Mesh.ARRAY_NORMAL], ix, on_z, arka_z, H,
 			float(o.get("karin", 0.3)) * s)
 		print("YATISAG tur=deve katman=%d ucgen=%d karin_cm=%.1f toynak_cm=%.1f sagri_oran=%.2f en_alt_cm=%.1f alt_n=%d ters=%d yoz=%d" % [kat, ix.size() / 3,
 			y["karin_cm"], y["toynak_cm"], y["sagri_oran"], y["en_alt_cm"], y["alt_n"], y["ters"], y["yoz"]])
+
+
+## Gerçek süre bekler (yatış 1,5/sn ile yumuşar: kare sayısı hızlı kare hızında yetmiyordu)
+func _bekle_sn(sn: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(sn * 1000.0):
+		await get_tree().process_frame
 
 
 # ---------------------------------------------------------------- koşumlu yatan öküz (35o gece konağı)
@@ -116,13 +128,14 @@ func _kosum_yat() -> void:
 		HayvanModel.boyunduruk(team, 1.5, bn)
 	for o: Ox in oxen:
 		o.lie(true)
-	for i in 220:
-		await get_tree().process_frame
+	await _bekle_sn(5.0)
 	var hms: Array = []
 	for o: Ox in oxen:
 		if o.get("_hm") != null:
 			hms.append(o.get("_hm"))
-			_yat_satir("okuz_kosumlu", o.get("_hm"))
+			var h: HayvanModel = o.get("_hm")
+			print("KOSUMDEBUG hm=%s ox=%s yat_k=%.2f boyunduruklu=%s" % [h.global_position, o.global_position, float(h.get("_yat_k")), h.boyunduruklu])
+			_yat_satir("okuz_kosumlu", h)
 	var by := team.get_meta("boyunduruk_kok", null) as Node3D
 	if by:
 		for k: Dictionary in O30C.kol(by, hms):
