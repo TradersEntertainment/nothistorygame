@@ -11684,5 +11684,694 @@
   "gercek": null,
   "ref": "",
   "doygunluk": 1.0
+ },
+ "edirne_cinar": {
+  "dosya": "res://assets/models/g/edirne/edirne_cinar.glb",
+  "kategori": "edirne",
+  "ucgen": 9304,
+  "kutu_min": [
+   -0.4541015625,
+   -0.4990234375,
+   -0.4716796875
+  ],
+  "kutu_max": [
+   0.4541015625,
+   0.4990234375,
+   0.4716796875
+  ],
+  "bayt": 712644,
+  "istem": "A mature oriental plane tree (Platanus orientalis) in summer, 13 m tall, thick mottled grey-cream bark trunk 1 m wide, broad dense canopy of large five-lobed green leaves in many separate clumps with visible branches between them, the old palace garden tree of Edirne in 1444.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 13
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_servi": {
+  "dosya": "res://assets/models/g/edirne/edirne_servi.glb",
+  "kategori": "edirne",
+  "ucgen": 4441,
+  "kutu_min": [
+   -0.0966796875,
+   -0.4990234375,
+   -0.0927734375
+  ],
+  "kutu_max": [
+   0.0966796875,
+   0.4990234375,
+   0.0927734375
+  ],
+  "bayt": 460628,
+  "istem": "A single tall Italian cypress tree, 9 m tall and 1.4 m wide, narrow dark green flame-shaped column of dense scale foliage with natural irregular texture, short brown trunk visible at the bottom.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 9
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_elma_agaci": {
+  "dosya": "res://assets/models/g/edirne/edirne_elma_agaci.glb",
+  "kategori": "edirne",
+  "ucgen": 5132,
+  "kutu_min": [
+   -0.3916015625,
+   -0.4990234375,
+   -0.4599609375
+  ],
+  "kutu_max": [
+   0.3916015625,
+   0.4990234375,
+   0.4599609375
+  ],
+  "bayt": 612660,
+  "istem": "A small apple tree in an Ottoman palace garden, 3.8 m tall, short gnarled trunk, rounded green canopy with many small red and green apples.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.8
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_simsir_bordur": {
+  "dosya": "res://assets/models/g/edirne/edirne_simsir_bordur.glb",
+  "kategori": "edirne",
+  "ucgen": 2508,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1142578125,
+   -0.0966796875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1142578125,
+   0.0966796875
+  ],
+  "bayt": 340480,
+  "istem": "A clipped boxwood hedge border segment, 2 m long, 0.55 m tall and 0.5 m wide, dense small dark green leaves, softly rounded top, natural slightly uneven clipped surface, ends rounded.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.55,
+   "uzun": 2.0,
+   "kisa": 0.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_lale_tarhi": {
+  "dosya": "res://assets/models/g/edirne/edirne_lale_tarhi.glb",
+  "kategori": "edirne",
+  "ucgen": 3914,
+  "kutu_min": [
+   -0.3017578125,
+   -0.1181640625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3017578125,
+   0.1181640625,
+   0.4990234375
+  ],
+  "bayt": 521180,
+  "istem": "An oval Ottoman tulip flower bed 2.6 m by 1.4 m with a low carved white limestone kerb, dark soil mound, about forty slender tulips with pointed almond-shaped petals in red, yellow and white, a few hyacinths.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 2.6,
+   "kisa": 1.4
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_gul_tarhi": {
+  "dosya": "res://assets/models/g/edirne/edirne_gul_tarhi.glb",
+  "kategori": "edirne",
+  "ucgen": 4664,
+  "kutu_min": [
+   -0.1689453125,
+   -0.1044921875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1689453125,
+   0.1044921875,
+   0.4990234375
+  ],
+  "bayt": 520116,
+  "istem": "An oval rose bed 3 m by 1.2 m with a low white stone kerb, dark soil, five old-fashioned damask rose bushes 0.9 m tall with pink and deep red blooms.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 3.0,
+   "kisa": 1.2
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_asma_cardagi": {
+  "dosya": "res://assets/models/g/edirne/edirne_asma_cardagi.glb",
+  "kategori": "edirne",
+  "ucgen": 4873,
+  "kutu_min": [
+   -0.4501953125,
+   -0.3466796875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4501953125,
+   0.3466796875,
+   0.4990234375
+  ],
+  "bayt": 527596,
+  "istem": "An Ottoman garden vine arbour (asma çardağı): four turned wooden posts 2.6 m tall on a 3.5 m by 3.5 m square, a flat wooden lattice roof covered by grapevine leaves with hanging green and purple grape bunches, open sides, nothing underneath.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 2.7,
+   "uzun": 3.5,
+   "kisa": 3.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_tas_seki": {
+  "dosya": "res://assets/models/g/edirne/edirne_tas_seki.glb",
+  "kategori": "edirne",
+  "ucgen": 2634,
+  "kutu_min": [
+   -0.1591796875,
+   -0.1396484375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.1591796875,
+   0.1396484375,
+   0.4990234375
+  ],
+  "bayt": 250320,
+  "istem": "A plain Ottoman white limestone garden bench 2 m long, 0.45 m tall and 0.45 m deep, a solid block seat with a slightly moulded edge on two short carved feet, weathered stone.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.45,
+   "uzun": 2.0,
+   "kisa": 0.45
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_fiskiye": {
+  "dosya": "res://assets/models/g/edirne/edirne_fiskiye.glb",
+  "kategori": "edirne",
+  "ucgen": 7178,
+  "kutu_min": [
+   -0.4990234375,
+   -0.2646484375,
+   -0.4970703125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2646484375,
+   0.4970703125
+  ],
+  "bayt": 526820,
+  "istem": "A small Ottoman white marble fountain: a round carved basin 0.9 m wide on a fluted pedestal 0.7 m tall, with a small upper bowl and a short bronze spout, no water.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.9
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_bakir_sini": {
+  "dosya": "res://assets/models/g/edirne/edirne_bakir_sini.glb",
+  "kategori": "edirne",
+  "ucgen": 2573,
+  "kutu_min": [
+   -0.4970703125,
+   -0.4365234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.4970703125,
+   0.4365234375,
+   0.4990234375
+  ],
+  "bayt": 244912,
+  "istem": "A round hammered copper tray (sini) 0.8 m wide resting on a low folding wooden stand 0.35 m tall, with a copper jug and two small cups on the tray.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 0.8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_kitaplik": {
+  "dosya": "res://assets/models/g/edirne/edirne_kitaplik.glb",
+  "kategori": "edirne",
+  "ucgen": 4776,
+  "kutu_min": [
+   -0.1259765625,
+   -0.4990234375,
+   -0.4970703125
+  ],
+  "kutu_max": [
+   0.1259765625,
+   0.4990234375,
+   0.4970703125
+  ],
+  "bayt": 407484,
+  "istem": "An Ottoman wooden book cupboard of 1440, 1.8 m wide, 2.3 m tall and 0.4 m deep, walnut frame with four open shelves; Ottoman manuscripts stored lying flat in small stacks (not standing), leather bindings in red, brown and dark green with gilded flap covers, a few rolled scrolls, carved cornice on top.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 2.3,
+   "uzun": 1.8,
+   "kisa": 0.4
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_yazi_masasi": {
+  "dosya": "res://assets/models/g/edirne/edirne_yazi_masasi.glb",
+  "kategori": "edirne",
+  "ucgen": 3013,
+  "kutu_min": [
+   -0.2333984375,
+   -0.2041015625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2333984375,
+   0.2041015625,
+   0.4990234375
+  ],
+  "bayt": 323080,
+  "istem": "An Ottoman reading and writing table of 1440, 1.6 m long, 0.7 m wide and 0.72 m tall, walnut wood with mother-of-pearl inlay borders on the top edge, four carved legs, empty top.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.72,
+   "uzun": 1.6,
+   "kisa": 0.7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_gok_kuresi": {
+  "dosya": "res://assets/models/g/edirne/edirne_gok_kuresi.glb",
+  "kategori": "edirne",
+  "ucgen": 3813,
+  "kutu_min": [
+   -0.2822265625,
+   -0.4990234375,
+   -0.2822265625
+  ],
+  "kutu_max": [
+   0.2822265625,
+   0.4990234375,
+   0.2822265625
+  ],
+  "bayt": 356924,
+  "istem": "A medieval Islamic brass celestial globe 0.45 m wide with engraved star constellation figures and silver star points, a brass meridian ring and horizon ring, held on a carved wooden tripod stand, total height 1.2 m.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 1.2
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_usturlap_askisi": {
+  "dosya": "res://assets/models/g/edirne/edirne_usturlap_askisi.glb",
+  "kategori": "edirne",
+  "ucgen": 4256,
+  "kutu_min": [
+   -0.2666015625,
+   -0.4990234375,
+   -0.1591796875
+  ],
+  "kutu_max": [
+   0.2666015625,
+   0.4990234375,
+   0.1591796875
+  ],
+  "bayt": 433140,
+  "istem": "A large brass astrolabe 0.35 m wide with an openwork star map rete, hanging by a ring from a carved wooden floor stand 1.5 m tall shaped like an inverted L.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 1.5
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_kandillik": {
+  "dosya": "res://assets/models/g/edirne/edirne_kandillik.glb",
+  "kategori": "edirne",
+  "ucgen": 3195,
+  "kutu_min": [
+   -0.3837890625,
+   -0.4990234375,
+   -0.4404296875
+  ],
+  "kutu_max": [
+   0.3837890625,
+   0.4990234375,
+   0.4404296875
+  ],
+  "bayt": 431016,
+  "istem": "An Ottoman brass hanging lamp holder: two concentric brass rings 0.9 m wide hanging from three chains, holding eight small clear glass oil lamps, chains 1 m long.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 0.9
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_harita_levhasi": {
+  "dosya": "res://assets/models/g/edirne/edirne_harita_levhasi.glb",
+  "kategori": "edirne",
+  "ucgen": 2306,
+  "kutu_min": [
+   -0.0205078125,
+   -0.3623046875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0205078125,
+   0.3623046875,
+   0.4990234375
+  ],
+  "bayt": 210144,
+  "istem": "A Ptolemaic world map of the 1440s painted on a parchment sheet 1.2 m wide and 0.9 m tall, hung between two turned wooden rods with a cord, map of Europe, Africa and Asia in brown and green ink with blue sea.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.9,
+   "uzun": 1.2
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_kursu_mushaf": {
+  "dosya": "res://assets/models/g/edirne/edirne_kursu_mushaf.glb",
+  "kategori": "edirne",
+  "ucgen": 3354,
+  "kutu_min": [
+   -0.2001953125,
+   -0.4990234375,
+   -0.2021484375
+  ],
+  "kutu_max": [
+   0.2001953125,
+   0.4990234375,
+   0.2021484375
+  ],
+  "bayt": 348380,
+  "istem": "A tall Ottoman walnut lectern (kürsü) 1.3 m tall with a slanted top holding a large open illuminated manuscript book with gold and blue page borders, hexagonal carved base.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 1.3
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_divit_hokka": {
+  "dosya": "res://assets/models/g/edirne/edirne_divit_hokka.glb",
+  "kategori": "edirne",
+  "ucgen": 2282,
+  "kutu_min": [
+   -0.3369140625,
+   -0.1513671875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3369140625,
+   0.1513671875,
+   0.4990234375
+  ],
+  "bayt": 237016,
+  "istem": "An Ottoman brass pen case (divit) 0.3 m long with a small attached inkwell, two reed pens, and a separate round glazed blue inkwell, lying together as a small writing set.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 0.3
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_minder": {
+  "dosya": "res://assets/models/g/edirne/edirne_minder.glb",
+  "kategori": "edirne",
+  "ucgen": 2408,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1337890625,
+   -0.4931640625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.1337890625,
+   0.4931640625
+  ],
+  "bayt": 208624,
+  "istem": "A square Ottoman floor cushion 0.7 m by 0.7 m and 0.18 m thick, red silk velvet with gold-thread woven pattern and small tassels at the corners.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.18,
+   "uzun": 0.7,
+   "kisa": 0.7
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_sedir_yastikli": {
+  "dosya": "res://assets/models/g/edirne/edirne_sedir_yastikli.glb",
+  "kategori": "edirne",
+  "ucgen": 4188,
+  "kutu_min": [
+   -0.2001953125,
+   -0.2001953125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2001953125,
+   0.2001953125,
+   0.4990234375
+  ],
+  "bayt": 326172,
+  "istem": "An Ottoman low sofa (sedir) 2.2 m long, 0.8 m deep and 0.4 m high seat, red-patterned woven upholstered mattress on a low wooden base, three large back cushions leaning on the back in dark red and gold, two cylindrical bolsters.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 2.2,
+   "kisa": 0.8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_hat_levhasi": {
+  "dosya": "res://assets/models/g/edirne/edirne_hat_levhasi.glb",
+  "kategori": "edirne",
+  "ucgen": 2537,
+  "kutu_min": [
+   -0.0244140625,
+   -0.2490234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0244140625,
+   0.2490234375,
+   0.4990234375
+  ],
+  "bayt": 234256,
+  "istem": "An Ottoman calligraphy panel 0.9 m wide and 0.5 m tall in a gilded wooden frame, gold thuluth script on dark green ground.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.5,
+   "uzun": 0.9
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_kutuk_tabure": {
+  "dosya": "res://assets/models/g/edirne/edirne_kutuk_tabure.glb",
+  "kategori": "edirne",
+  "ucgen": 3078,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4677734375,
+   -0.4892578125
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4677734375,
+   0.4892578125
+  ],
+  "bayt": 317848,
+  "istem": "A sawn section of an oak log used as a stool, 0.45 m tall and 0.42 m wide, rough bark sides, pale flat cut top with growth rings and a few axe marks.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.45
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_yontma_kutugu": {
+  "dosya": "res://assets/models/g/edirne/edirne_yontma_kutugu.glb",
+  "kategori": "edirne",
+  "ucgen": 2908,
+  "kutu_min": [
+   -0.2392578125,
+   -0.2060546875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2392578125,
+   0.2060546875,
+   0.4990234375
+  ],
+  "bayt": 421240,
+  "istem": "A horizontal oak log 1 m long and 0.45 m thick lying on the ground as a work block, rough bark, one flat axe-cut working face on top with knife marks, a few pale wood shavings stuck around it.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 1.0,
+   "kisa": 0.45
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_sopa_demeti": {
+  "dosya": "res://assets/models/g/edirne/edirne_sopa_demeti.glb",
+  "kategori": "edirne",
+  "ucgen": 3008,
+  "kutu_min": [
+   -0.1474609375,
+   -0.4990234375,
+   -0.1982421875
+  ],
+  "kutu_max": [
+   0.1474609375,
+   0.4990234375,
+   0.1982421875
+  ],
+  "bayt": 285864,
+  "istem": "A bundle of about twelve straight peeled wooden sticks 1.2 m long, each whittled to a sharp point at one end, pale fresh wood, loosely tied with a twine cord in the middle, leaning together.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 1.2
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_ok_sadagi": {
+  "dosya": "res://assets/models/g/edirne/edirne_ok_sadagi.glb",
+  "kategori": "edirne",
+  "ucgen": 2771,
+  "kutu_min": [
+   -0.1767578125,
+   -0.4990234375,
+   -0.4833984375
+  ],
+  "kutu_max": [
+   0.1767578125,
+   0.4990234375,
+   0.4677734375
+  ],
+  "bayt": 348752,
+  "istem": "A 15th-century Ottoman leather quiver 0.75 m long, tooled red-brown leather with brass fittings and a strap, holding about fifteen arrows with grey feather fletching.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 0.75
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_avlu_duvari": {
+  "dosya": "res://assets/models/g/edirne/edirne_avlu_duvari.glb",
+  "kategori": "edirne",
+  "ucgen": 3911,
+  "kutu_min": [
+   -0.0693359375,
+   -0.3388671875,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.0673828125,
+   0.3388671875,
+   0.4990234375
+  ],
+  "bayt": 339512,
+  "istem": "A straight segment of an Ottoman palace courtyard wall of 1440, 4 m long, 4.6 m tall and 0.6 m thick, alternating courses of cut cream limestone and thin red brick bands (cloisonné masonry), stone coping on top, both faces finished, flat ends.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 4.6,
+   "uzun": 4.0,
+   "kisa": 0.6
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_rehine_odalari": {
+  "dosya": "res://assets/models/g/edirne/edirne_rehine_odalari.glb",
+  "kategori": "edirne",
+  "ucgen": 5041,
+  "kutu_min": [
+   -0.3388671875,
+   -0.2236328125,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3388671875,
+   0.2236328125,
+   0.4990234375
+  ],
+  "bayt": 444708,
+  "istem": "A low single-storey Ottoman stone building 8 m long, 4 m deep and 3.5 m tall with a timber-framed wooden porch along the front, two plain wooden doors and two small grilled windows, red clay tile roof.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 3.5,
+   "uzun": 8.0,
+   "kisa": 4.0
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_eski_cami": {
+  "dosya": "res://assets/models/g/edirne/edirne_eski_cami.glb",
+  "kategori": "edirne",
+  "ucgen": 5886,
+  "kutu_min": [
+   -0.4033203125,
+   -0.4990234375,
+   -0.4111328125
+  ],
+  "kutu_max": [
+   0.4033203125,
+   0.4990234375,
+   0.4111328125
+  ],
+  "bayt": 489604,
+  "istem": "The Old Mosque of Edirne (Eski Cami, 1414) as a distant landmark: a square stone mosque with nine lead-covered domes in three rows of three, cut stone walls with arched windows, one tall slender minaret at a corner.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 40.0
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_uc_serefeli_insaat": {
+  "dosya": "res://assets/models/g/edirne/edirne_uc_serefeli_insaat.glb",
+  "kategori": "edirne",
+  "ucgen": 6735,
+  "kutu_min": [
+   -0.4658203125,
+   -0.4990234375,
+   -0.3837890625
+  ],
+  "kutu_max": [
+   0.4658203125,
+   0.4990234375,
+   0.3837890625
+  ],
+  "bayt": 607252,
+  "istem": "An Ottoman great mosque under construction in 1440: a large stone cube with a huge central dome half built, wooden scaffolding with ladders around the drum and around one very tall unfinished minaret, lead not yet on the dome.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 60.0
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  }
 }
