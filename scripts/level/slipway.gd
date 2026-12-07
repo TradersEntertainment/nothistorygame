@@ -2810,6 +2810,8 @@ static func kizak_kur(sl: Node3D, kutuk_L := 2.2) -> void:
 static var _kutuk_mat: StandardMaterial3D = null
 static var _kutuk_doku: ImageTexture = null
 const KUTUK_SEG := 12
+## Ahşap tonu (yıpranmış koyu ahşap; boyunduruk ve kağnı ailesi: 28o güneşinde ΔE ≤ 15)
+const KUTUK_TON := 0.82
 ## Kütük dokusunun bölgeleri (u): kabuk (yan yüz, boyuna lif) 0..1/3, alın (yıllık halka) 1/3..2/3, rendelenmiş tahta
 ## (kızak tabanı, kalas) 2/3..1
 const KD_KABUK := 0.0
@@ -2832,7 +2834,7 @@ static func kutuk_xf(parent: Node3D, r: float, L: float, xf: Transform3D, renk :
 	if not GModel.acik():
 		return null
 	var acc := _kutuk_acc(parent)
-	var tint := Color(renk.r / C_LOG.r, renk.g / C_LOG.g, renk.b / C_LOG.b)
+	var tint := Color(renk.r / C_LOG.r, renk.g / C_LOG.g, renk.b / C_LOG.b) * KUTUK_TON
 	var nb := xf.basis.inverse().transposed()
 	var ek: Array = acc.get_meta("ek")
 	var r1 := r * 0.94
@@ -2879,7 +2881,7 @@ static func kalas_xf(parent: Node3D, boyut: Vector3, xf: Transform3D, renk := C_
 	if not GModel.acik():
 		return null
 	var acc := _kutuk_acc(parent)
-	var tint := Color(renk.r / C_LOG.r, renk.g / C_LOG.g, renk.b / C_LOG.b)
+	var tint := Color(renk.r / C_LOG.r, renk.g / C_LOG.g, renk.b / C_LOG.b) * KUTUK_TON
 	# uzun eksen: kesit öbür ikisi
 	var eks := 0
 	for i in 3:
