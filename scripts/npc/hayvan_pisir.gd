@@ -408,7 +408,8 @@ static func _cok_yay(v: PackedVector3Array, n: PackedVector3Array, kb: float, ba
 				T = Vector3.FORWARD
 				L = Vector3.LEFT
 			N = Vector3.UP
-		v[i] = C + L * dx + N * dz
+		var q := C + L * dx + N * dz
+		v[i] = Vector3(q.x, maxf(q.y, 0.003), q.z)        # zemin altı yok
 		if i < n.size():
 			n[i] = (L * nn.x - T * nn.y + N * nn.z).normalized()
 
