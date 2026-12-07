@@ -499,7 +499,8 @@ func _build_ground_detail() -> void:
 	var seed := 50
 	# İki yan tek alanda (her tür tek çoklu ağ): yol şeridi (kenardan 0,3-2,1 m) ve yamaçlar (2,1-29 m)
 	var band_keep := func(x: float, z: float) -> bool: return absf(x) > 4.75 and absf(x) < 6.6 and bool(dry.call(x, z))
-	var slope_keep := func(x: float, z: float) -> bool: return absf(x) >= 6.6 and bool(dry.call(x, z))
+	# G30d (DÜZELTME 23): bağlı atların 1,2 m çevresine çalı/ot konmaz (ön bacaklar çalının içindeydi)
+	var slope_keep := func(x: float, z: float) -> bool: return absf(x) >= 6.6 and bool(dry.call(x, z)) and not _at_yakin(x, z)
 	for kd: Array in [["mud", 0.9], ["footprint", 0.4], ["chips", 0.55], ["grease", 0.14], ["stone", 0.12]]:
 		Nature.ground_detail(self, Rect2(-6.6, z0, 13.2, z1 - z0), kd[0], kd[1] * 13.2 / 3.7, seed, hf, band_keep)
 		seed += 1
@@ -815,8 +816,10 @@ func _build_sides() -> void:
 					var fwd5 := sol.global_basis.z.normalized()
 					var wk := sol.global_position + fwd5 * 0.62
 					wk.y = surface_h(wk.x, wk.z)
-					var lgn := Props.cyl(self, 0.2, 1.8, wk + Vector3(0, 0.2, 0), C_LOG, Vector3(90, rad_to_deg(atan2(fwd5.x, fwd5.z)) + 90.0, 0), 8)
-					lgn.rotation = Vector3(0, atan2(fwd5.x, fwd5.z), PI * 0.5)
+					# G30d: kütük tek ahşap dilinde (kutuk_xf); GMODEL=0 ilkel silindir
+					if kutuk_xf(self, 0.2, 1.8, Transform3D(Basis.from_euler(Vector3(0, atan2(fwd5.x, fwd5.z), PI * 0.5)), wk + Vector3(0, 0.2, 0))) == null:
+						var lgn := Props.cyl(self, 0.2, 1.8, wk + Vector3(0, 0.2, 0), C_LOG, Vector3(90, rad_to_deg(atan2(fwd5.x, fwd5.z)) + 90.0, 0), 8)
+						lgn.rotation = Vector3(0, atan2(fwd5.x, fwd5.z), PI * 0.5)
 					Props.prism(self, Vector3(0.22, 0.14, 0.2), wk + Vector3(0, 0.07, 0) - fwd5 * 0.18, Color("b08a5c"), Vector3(0, rad_to_deg(atan2(fwd5.x, fwd5.z)), 0))
 					_spotters.append({"sol": sol, "blown": false, "rot": sol.global_rotation.y, "mallet": ml})
 		# Öküz takımları: _build_crews (koşumlu, kütük kızağına bağlı; eskiden kutu öküzler boşta duruyordu)
@@ -854,7 +857,8 @@ func _build_sides() -> void:
 				3:
 					for r in 3:
 						for c in 3 - r:
-							Props.cyl(prop, 0.2, 2.4, Vector3(-0.4 + c * 0.42 + r * 0.21, 0.2 + r * 0.36, 0), C_LOG, Vector3(90, 0, 0), 8)
+							if kutuk(prop, 0.2, 2.4, Vector3(-0.4 + c * 0.42 + r * 0.21, 0.2 + r * 0.36, 0), Vector3(90, 0, 0)) == null:
+								Props.cyl(prop, 0.2, 2.4, Vector3(-0.4 + c * 0.42 + r * 0.21, 0.2 + r * 0.36, 0), C_LOG, Vector3(90, 0, 0), 8)
 			prop.rotation_degrees.y = rng.randf_range(0, 360)
 			_place_on_ground(prop, xz5.x, xz5.y)
 			Props.solid_model(prop, 0.9)      # fıçı, sandık, kova, kütük yığını: içinden yürünmesin
@@ -864,6 +868,19 @@ func _build_sides() -> void:
 		Nature._scatter_at(self, "footprint", _deck_mud.slice(0, _deck_mud.size() / 2), 78, func(x: float, z: float) -> float: return surface_h(x, z))
 	_build_side_dressing()
 	_build_work_stations()
+
+
+## G30d: bağlı atların dünya noktaları (yamaç süsü; zemin ayrıntısı bunların çevresini boş bırakır)
+var _at_nok: Array = []
+const AT_ARA := 2.1
+
+
+func _at_yakin(x: float, z: float) -> bool:
+	for p: Vector3 in _at_nok:
+		# atın gövdesi kendi z'si boyunca ±1,2 m (kazık ve baş dahil): 1,2 m çevresi
+		if Vector2(x - p.x, z - p.z).length() < 2.4:
+			return true
+	return false
 
 
 ## Yamaçlar boş kalmasın: yokuş boyunca iki yanda yağ kazanları (katran kaynatan ocaklar), çuval ve sandık
@@ -928,7 +945,11 @@ func _build_side_dressing() -> void:
 				5:
 					var hc := [Color("6a4028"), Color("3a2a1e"), Color("c8b8a0"), Color("8a5a38")]
 					for k in 2:
-						d.horse(Vector3(k * 1.3, 0, rng.randf_range(-0.3, 0.3)), hc[rng.randi() % hc.size()])
+						# G30d (DÜZELTME 23): iki at 2,1 m arayla (1,3 m'de gerçek ölçülü at modelleri iç içe giriyordu); rng
+						# çağrıları aynı sırada; atın noktası yamaç çalılarının dışında kalsın diye kaydedilir
+						var hp := Vector3(k * AT_ARA, 0, rng.randf_range(-0.3, 0.3))
+						d.horse(hp, hc[rng.randi() % hc.size()])
+						_at_nok.append(d._frame * hp)
 				_:
 					# İş başında küçük ekip (eskiden üç asker yan yana, aynı duruşta, kollar yanda bekliyordu)
 					var along := Vector3(0, 0, -1).rotated(Vector3.UP, rng.randf_range(-0.4, 0.4))
@@ -1002,6 +1023,12 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, col: Color, seg := 6
 	var d := b - a
 	if d.length() < 0.01:
 		return
+	# G30d: kütük rengindeki kalın çubuk kütüktür (tek ahşap dili; kutuk_xf)
+	if col == C_LOG and r >= 0.15:
+		var yk := d.normalized()
+		var xk := yk.cross(Vector3.UP if absf(yk.y) < 0.95 else Vector3.RIGHT).normalized()
+		if kutuk_xf(parent, r, d.length(), Transform3D(Basis(xk, yk, xk.cross(yk)), (a + b) * 0.5)) != null:
+			return
 	var mi := Props.cyl(parent, r, d.length(), (a + b) * 0.5, col, Vector3.ZERO, seg)
 	var y := d.normalized()
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
@@ -1241,7 +1268,9 @@ func _build_work_stations() -> void:
 				# Kütük yığını: ikisi bir kütüğü birlikte taşır, biri baltayla yonar
 				for r in 2:
 					for cc in 2 - r:
-						Props.cyl(props, 0.18, 2.2, gp + along * 0.2 + to_track * (-0.3 + cc * 0.37 + r * 0.18) + Vector3(0, 0.18 + r * 0.32, 0), C_LOG, Vector3(90, 0, 0), 8)
+						var kp := gp + along * 0.2 + to_track * (-0.3 + cc * 0.37 + r * 0.18) + Vector3(0, 0.18 + r * 0.32, 0)
+						if kutuk(props, 0.18, 2.2, kp, Vector3(90, 0, 0)) == null:
+							Props.cyl(props, 0.18, 2.2, kp, C_LOG, Vector3(90, 0, 0), 8)
 				_job_log_pair(items, props, gp - along * 1.6 - to_track * 0.9, along, rng)
 				_job_chop(items, props, gp + along * 1.7 - to_track * 0.7, to_track, rng)
 			2:
@@ -1412,7 +1441,8 @@ func _build_ship() -> void:
 	Props.cyl(body, 0.03, 1.0, Vector3(0, 3.2, 6.8), Color("3a2a1a"), Vector3.ZERO, 4)
 	# Kızak kütükleri
 	for i in 5:
-		Props.cyl(body, 0.2, 4.0, Vector3(0, 0.2, -6.0 + i * 3.0), C_LOG, Vector3(0, 0, 90), 8)
+		if kutuk(body, 0.2, 4.0, Vector3(0, 0.2, -6.0 + i * 3.0), Vector3(0, 0, 90)) == null:
+			Props.cyl(body, 0.2, 4.0, Vector3(0, 0.2, -6.0 + i * 3.0), C_LOG, Vector3(0, 0, 90), 8)
 	# Kıçta fren babaları (kalın, tepesi geniş): yokuşun başındaki kazıklara giden iki fren halatı bunlara volta edilir
 	for sx: float in [-0.62, 0.62]:
 		Props.cyl(body, 0.08, 0.4, Vector3(sx, 3.05, 7.25), Color("4a3422"), Vector3.ZERO, 6)
@@ -1708,8 +1738,9 @@ func _build_obstacles() -> void:
 					var lg := Node3D.new()
 					node.add_child(lg)
 					lg.position = Vector3(LANES[l], 0.42, 0)
-					Props.cyl(lg, 0.42, 2.6, Vector3.ZERO, C_LOG, Vector3(0, 0, 90), 8)
-					Props.cyl(lg, 0.2, 0.02, Vector3(1.31, 0, 0), Color("c9a878"), Vector3(0, 0, 90), 8)
+					if kutuk(lg, 0.42, 2.6, Vector3.ZERO, Vector3(0, 0, 90)) == null:
+						Props.cyl(lg, 0.42, 2.6, Vector3.ZERO, C_LOG, Vector3(0, 0, 90), 8)
+						Props.cyl(lg, 0.2, 0.02, Vector3(1.31, 0, 0), Color("c9a878"), Vector3(0, 0, 90), 8)
 					var to := -1.0 if l == 0 or (l == 1 and lanes.has(2)) else 1.0
 					_logs.append({"n": lg, "o": o, "home": lg.position, "to": to, "kicked": false})
 			"block":
@@ -1957,7 +1988,8 @@ func _build_chain_and_boat() -> void:
 		var p := a.lerp(b, t)
 		var dir := (b - a).normalized()
 		var yaw := rad_to_deg(atan2(dir.x, dir.z))
-		Props.cyl(self, 0.35, 2.6, p + Vector3(0, 0.1, 0), C_LOG, Vector3(90, yaw, 0), 8)
+		if kutuk(self, 0.35, 2.6, p + Vector3(0, 0.1, 0), Vector3(90, yaw, 0)) == null:
+			Props.cyl(self, 0.35, 2.6, p + Vector3(0, 0.1, 0), C_LOG, Vector3(90, yaw, 0), 8)
 		Props.ring(self, 0.12, 0.2, p + dir * 1.6 + Vector3(0, 0.25, 0), Color("4a4d52"), Vector3(0, yaw, 90))
 	# Kayık ve kayıkçı
 	boat = Node3D.new()
@@ -2187,11 +2219,13 @@ func _build_swim_scenery() -> void:
 		add_child(node)
 		if swim_debris.size() % 2 == 0:
 			var lyaw := rng.randf() * 180.0
-			Props.cyl(node, 0.3, 2.6, Vector3.ZERO, C_LOG, Vector3(90, lyaw, 0), 10)
 			# Açık renkli kesik uçlar ve bir dal güdüğü: sualtından bakınca kütük düz koyu bir levha gibi görünüyordu (tur 3)
+			# G30d: dokulu kütüğün alnı halkalı (ayrı açık disk gerekmez)
 			var ax := Basis.from_euler(Vector3(deg_to_rad(90.0), deg_to_rad(lyaw), 0.0)) * Vector3.UP
-			for e: float in [-1.0, 1.0]:
-				Props.cyl(node, 0.25, 0.03, ax * 1.3 * e, Color("d8b98a"), Vector3(90, lyaw, 0), 10)
+			if kutuk(node, 0.3, 2.6, Vector3.ZERO, Vector3(90, lyaw, 0)) == null:
+				Props.cyl(node, 0.3, 2.6, Vector3.ZERO, C_LOG, Vector3(90, lyaw, 0), 10)
+				for e: float in [-1.0, 1.0]:
+					Props.cyl(node, 0.25, 0.03, ax * 1.3 * e, Color("d8b98a"), Vector3(90, lyaw, 0), 10)
 			Props.cyl(node, 0.06, 0.35, ax * 0.4 + Vector3(0, -0.3, 0), Color("6a4c2c"), Vector3(0, 0, 25), 5)
 		else:
 			var bm := Props.model(node, "barrel", Vector3(0, -0.2, 0), rng.randf() * 360.0)
@@ -2564,7 +2598,10 @@ func _build_crews() -> void:
 			# Zincir: boyunduruğun ortasından iki öküzün arasından kızağın kancasına (koyu, hafif sarkık)
 			# G30b: model boyunduruğun kirişinin altındaki halkadan (meta)
 			var zn: Vector3 = team.get_meta("zincir_nokta", Vector3(0, zy, zz))
-			Stage.rope(team, zn, sl.position + Vector3(0, 0.3, -1.32), 0.25, 0.028, Color("4a4d52"), 8)
+			# G30d (DÜZELTME 14): kenevir ip (koyu burgulu düz çubuk "damalı" görünüyordu), açıklığın %13'ü sarkık; üst ucu her
+			# karede boyunduruğun halkasında (boyunduruk kökü boynu izler: yürürken kopuk görünmesin; _tick_oxen)
+			var ib := sl.position + Vector3(0, 0.3, -1.32)
+			var ip := Stage.rope(team, zn, ib, zn.distance_to(ib) * KIZAK_IP_SARK, 0.028, Color("b89a6a"), 8)
 			Props.bake_static(team, still)      # boyunduruk, kızak ve kütükleri tek parça (öküzler canlı kalır)
 			var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 			herder.set_meta("no_talk", true)
@@ -2572,7 +2609,8 @@ func _build_crews() -> void:
 			add_child(herder)
 			_goad(herder)
 			_grips.append({"who": herder, "frame": team, "pts": [Vector3(1.28, 1.12, -0.5)]})
-			var tdict := {"team": team, "herder": herder, "side": side, "s0": s0, "s": s0 + 3.0, "start": s0 + 3.0, "end": s0 - 3.0, "moving": false}
+			var tdict := {"team": team, "herder": herder, "side": side, "s0": s0, "s": s0 + 3.0, "start": s0 + 3.0, "end": s0 - 3.0, "moving": false,
+				"ip": ip, "ip_b": ib}
 			_teams.append(tdict)
 			_oxen[-1]["team"] = tdict
 			_oxen[-2]["team"] = tdict
@@ -2733,46 +2771,214 @@ func _place_team(t: Dictionary) -> void:
 
 ## Kütük kızağı (-Z önü): iki kızak ayağı, çapraz kalaslar, üç kütük, önde halat kancası.
 func _sled_model(sl: Node3D) -> void:
+	kizak_kur(sl)
+
+
+## Kütük kızağı (-Z önü; bölüm 2 ve 28o aynı kızak): iki kızak ayağı (önü kalkık), üç çapraz kalas, üç kütük, kütüklerin
+## üstünden dolanan iki bağ ipi, önde halat halkası. G30d: ayak/kalas/kütük tek ahşap dilinde tek ağ (kalas_xf, kutuk);
+## eski açık renkli düz çıtalar bağ ipiydi: kütüklerin üstünden dolanan kenevir ip. GMODEL=0: eski ilkel kızak aynen.
+static func kizak_kur(sl: Node3D, kutuk_L := 2.2) -> void:
 	var wood := Color("6b4a2e")
+	if not GModel.acik():
+		for sx: float in [-0.45, 0.45]:
+			Props.box(sl, Vector3(0.12, 0.16, 2.5), Vector3(sx, 0.08, 0.05), wood.darkened(0.2))
+			Props.box(sl, Vector3(0.12, 0.14, 0.45), Vector3(sx, 0.2, -1.3), wood.darkened(0.2), Vector3(35, 0, 0))
+		for z: float in [-0.85, 0.0, 0.85]:
+			Props.box(sl, Vector3(1.15, 0.08, 0.16), Vector3(0, 0.2, z), wood)
+		for p: Vector3 in [Vector3(-0.22, 0.42, 0), Vector3(0.22, 0.42, 0), Vector3(0, 0.72, 0)]:
+			Props.cyl(sl, 0.18, kutuk_L, p, C_LOG, Vector3(90, 0, 0), 8)
+		for z: float in [-0.6, 0.6]:
+			Props.box(sl, Vector3(0.7, 0.04, 0.05), Vector3(0, 0.92, z), Color("b89a6a"))
+		Props.ring(sl, 0.06, 0.1, Vector3(0, 0.3, -1.32), Color("4a4d52"), Vector3(90, 0, 0))
+		return
 	for sx: float in [-0.45, 0.45]:
-		Props.box(sl, Vector3(0.12, 0.16, 2.5), Vector3(sx, 0.08, 0.05), wood.darkened(0.2))
-		Props.box(sl, Vector3(0.12, 0.14, 0.45), Vector3(sx, 0.2, -1.3), wood.darkened(0.2), Vector3(35, 0, 0))
+		kalas_xf(sl, Vector3(0.12, 0.16, 2.5), Transform3D(Basis.IDENTITY, Vector3(sx, 0.08, 0.05)), wood.darkened(0.2))
+		kalas_xf(sl, Vector3(0.12, 0.14, 0.45), Transform3D(Basis.from_euler(Vector3(deg_to_rad(35.0), 0, 0)), Vector3(sx, 0.2, -1.3)), wood.darkened(0.2))
 	for z: float in [-0.85, 0.0, 0.85]:
-		Props.box(sl, Vector3(1.15, 0.08, 0.16), Vector3(0, 0.2, z), wood)
+		kalas_xf(sl, Vector3(1.15, 0.08, 0.16), Transform3D(Basis.IDENTITY, Vector3(0, 0.2, z)), wood)
 	for p: Vector3 in [Vector3(-0.22, 0.42, 0), Vector3(0.22, 0.42, 0), Vector3(0, 0.72, 0)]:
-		# G30c: dokulu kütük (kütük malzemesi; dokusuz düz silindir yalnız model yokken)
-		if kutuk(sl, 0.18, 2.2, p, Vector3(90, 0, 0)) == null:
-			Props.cyl(sl, 0.18, 2.2, p, C_LOG, Vector3(90, 0, 0), 8)
+		kutuk(sl, 0.18, kutuk_L, p, Vector3(90, 0, 0))
+	# bağ ipi: alttaki kalasın ucundan kütüklerin üstünden öbür uca (kütüklerin yüzeyini izler)
 	for z: float in [-0.6, 0.6]:
-		Props.box(sl, Vector3(0.7, 0.04, 0.05), Vector3(0, 0.92, z), Color("b89a6a"))
+		var pts: Array = [Vector3(-0.5, 0.24, z), Vector3(-0.43, 0.42, z), Vector3(-0.34, 0.62, z), Vector3(-0.17, 0.86, z), Vector3(0, 0.92, z),
+			Vector3(0.17, 0.86, z), Vector3(0.34, 0.62, z), Vector3(0.43, 0.42, z), Vector3(0.5, 0.24, z)]
+		var ip := Stage.rope(sl, pts[0], pts[-1], 0.0, 0.018, Color("b89a6a"), 8)
+		Stage.rope_to(ip, pts)
 	Props.ring(sl, 0.06, 0.1, Vector3(0, 0.3, -1.32), Color("4a4d52"), Vector3(90, 0, 0))
 
 
-static var _kutuk_mat: Material = null
-static var _kutuk_agi := {}
+static var _kutuk_mat: StandardMaterial3D = null
+static var _kutuk_doku: ImageTexture = null
+const KUTUK_SEG := 12
+## Kütük dokusunun bölgeleri (u): kabuk (yan yüz, boyuna lif) 0..1/3, alın (yıllık halka) 1/3..2/3, rendelenmiş tahta
+## (kızak tabanı, kalas) 2/3..1
+const KD_KABUK := 0.0
+const KD_ALIN := 1.0 / 3.0
+const KD_TAHTA := 2.0 / 3.0
 
 
-## G30c (DÜZELTME 11): dokulu kütük. Oyunun kağnı modelinin (`kagni2`, G-model) el boyaması ahşap dokusu nesne uzayında
-## üç düzlemli eşlemeyle silindire (12 dilimli, kapaklı), kütük rengiyle (C_LOG) çarpılmış; toon + dış hat (oyunun
-## öteki ahşap modelleriyle aynı dil). Model yoksa null (çağıran düz silindiri kurar). Çarpışmasız görsel.
-static func kutuk(parent: Node3D, r: float, L: float, pos: Vector3, rot_deg := Vector3.ZERO) -> MeshInstance3D:
-	if not GModel.acik() or not GModel.var_mi("kagni2"):
+## G30d (madde 5; DÜZELTME 12-13): kütük, kızak tabanı ve kalas TEK ahşap dili: gerçek UV'li ağ (yan yüz: u çevre, v boy;
+## alın: kutupsal) ve bir kez üretilen tek paylaşılan doku (boyuna lifli kabuk, eşmerkezli yıllık halkalı alın, boyuna
+## damarlı rendelenmiş tahta). G30c'de kağnı atlası (döşenebilir değil) nesne uzayında üç düzlemli eşleniyor ve
+## Props.bake_static UV'yi atıyordu: yan yüzde enine "kaplan" şeridi, alında benek, kızak yolunda düz turuncu kütük.
+## Bir ebeveynin bütün kütük/kalas parçaları TEK ağda (düğüm "Kutukler", no_bake: birleştirmeye girmez; çizim sayısı
+## artmaz). GModel kapalıysa (GMODEL=0) null: çağıran ilkel silindiri kurar (yedek yol aynı).
+static func kutuk(parent: Node3D, r: float, L: float, pos: Vector3, rot_deg := Vector3.ZERO, renk := C_LOG) -> MeshInstance3D:
+	return kutuk_xf(parent, r, L, Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), pos), renk)
+
+
+## Silindir ekseni xf'nin y ekseni (Props.cyl gibi), xf ebeveynin yerelinde
+static func kutuk_xf(parent: Node3D, r: float, L: float, xf: Transform3D, renk := C_LOG) -> MeshInstance3D:
+	if not GModel.acik():
 		return null
+	var acc := _kutuk_acc(parent)
+	var tint := Color(renk.r / C_LOG.r, renk.g / C_LOG.g, renk.b / C_LOG.b)
+	var nb := xf.basis.inverse().transposed()
+	var ek: Array = acc.get_meta("ek")
+	var r1 := r * 0.94
+	var tur := 2.0 * PI * r
+	var hal: Array = []
+	for j in 2:
+		var y := -L * 0.5 + L * j
+		var rr := r if j == 0 else r1
+		var halka: Array = []
+		for k in KUTUK_SEG + 1:
+			var a := TAU * k / KUTUK_SEG
+			var nn := Vector3(cos(a), (r - r1) / L, sin(a)).normalized()
+			halka.append([Vector3(cos(a) * rr, y, sin(a) * rr), nn, Vector2(KD_KABUK + 0.01 + (1.0 / 3.0 - 0.02) * k / KUTUK_SEG, (y + L * 0.5) / tur)])
+		hal.append(halka)
+	for k in KUTUK_SEG:
+		var a0: Array = hal[0][k]
+		var a1: Array = hal[0][k + 1]
+		var b0: Array = hal[1][k]
+		var b1: Array = hal[1][k + 1]
+		for q: Array in [a0, b0, a1, a1, b0, b1]:
+			ek.append([xf * (q[0] as Vector3), (nb * (q[1] as Vector3)).normalized(), q[2], tint])
+	# alınlar (kutupsal: halka bölgesinin ortası merkez)
+	for j in 2:
+		var y := -L * 0.5 + L * j
+		var rr := r if j == 0 else r1
+		var nn := Vector3(0, -1 if j == 0 else 1, 0)
+		var mrk := [xf * Vector3(0, y, 0), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0, 0.5), tint]
+		for k in KUTUK_SEG:
+			var aa := TAU * k / KUTUK_SEG
+			var ab := TAU * (k + 1) / KUTUK_SEG
+			var pa := [xf * Vector3(cos(aa) * rr, y, sin(aa) * rr), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0 + cos(aa) * 0.155, 0.5 + sin(aa) * 0.465), tint]
+			var pb := [xf * Vector3(cos(ab) * rr, y, sin(ab) * rr), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0 + cos(ab) * 0.155, 0.5 + sin(ab) * 0.465), tint]
+			if j == 0:
+				ek.append_array([mrk, pa, pb])
+			else:
+				ek.append_array([mrk, pb, pa])
+	_kutuk_yenile(acc)
+	return acc
+
+
+## Rendelenmiş kalas (kızak tabanı, ayak, çapraz kalas): pahlı dikdörtgen kesit (8 köşe), boyuna damarlı tahta bölgesi.
+## Boyutlar Props.box gibi (x, y, z; uzun eksen hangisiyse damar onun boyunca), xf ebeveynin yerelinde
+static func kalas_xf(parent: Node3D, boyut: Vector3, xf: Transform3D, renk := C_LOG) -> MeshInstance3D:
+	if not GModel.acik():
+		return null
+	var acc := _kutuk_acc(parent)
+	var tint := Color(renk.r / C_LOG.r, renk.g / C_LOG.g, renk.b / C_LOG.b)
+	# uzun eksen: kesit öbür ikisi
+	var eks := 0
+	for i in 3:
+		if boyut[i] > boyut[eks]:
+			eks = i
+	var e1 := (eks + 1) % 3
+	var e2 := (eks + 2) % 3
+	var L := boyut[eks]
+	var w := boyut[e1] * 0.5
+	var h := boyut[e2] * 0.5
+	var pah := minf(w, h) * 0.3
+	var kes: Array = [Vector2(w - pah, h), Vector2(-w + pah, h), Vector2(-w, h - pah), Vector2(-w, -h + pah), Vector2(-w + pah, -h), Vector2(w - pah, -h),
+		Vector2(w, -h + pah), Vector2(w, h - pah)]
+	var cevre := 0.0
+	for i in kes.size():
+		cevre += (kes[i] as Vector2).distance_to(kes[(i + 1) % kes.size()])
+	var nb := xf.basis.inverse().transposed()
+	var ek: Array = acc.get_meta("ek")
+	var u := 0.0
+	var v3 := func(a: float, b: float, c: float) -> Vector3:
+		var o := Vector3.ZERO
+		o[eks] = a
+		o[e1] = b
+		o[e2] = c
+		return o
+	for i in kes.size():
+		var p: Vector2 = kes[i]
+		var q: Vector2 = kes[(i + 1) % kes.size()]
+		var d := q - p
+		var n2 := Vector2(d.y, -d.x).normalized()
+		var nn: Vector3 = v3.call(0.0, n2.x, n2.y)
+		var u0 := KD_TAHTA + 0.01 + fmod(u / maxf(cevre, 0.01), 1.0) * (1.0 / 3.0 - 0.02)
+		u += p.distance_to(q)
+		var u1 := KD_TAHTA + 0.01 + minf(u / maxf(cevre, 0.01), 1.0) * (1.0 / 3.0 - 0.02)
+		var A: Array = [xf * (v3.call(-L * 0.5, p.x, p.y) as Vector3), (nb * nn).normalized(), Vector2(u0, 0.0), tint]
+		var B: Array = [xf * (v3.call(L * 0.5, p.x, p.y) as Vector3), (nb * nn).normalized(), Vector2(u0, L / 0.6), tint]
+		var C: Array = [xf * (v3.call(-L * 0.5, q.x, q.y) as Vector3), (nb * nn).normalized(), Vector2(u1, 0.0), tint]
+		var D: Array = [xf * (v3.call(L * 0.5, q.x, q.y) as Vector3), (nb * nn).normalized(), Vector2(u1, L / 0.6), tint]
+		ek.append_array(_sarim([A, B, C], (nb * nn).normalized()))
+		ek.append_array(_sarim([C, B, D], (nb * nn).normalized()))
+	# uçlar (alın: halka bölgesinin kenarı, kesik uç)
+	for j in 2:
+		var x := -L * 0.5 + L * j
+		var nn: Vector3 = v3.call(-1.0 if j == 0 else 1.0, 0.0, 0.0)
+		var mrk := [xf * (v3.call(x, 0.0, 0.0) as Vector3), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0, 0.5), tint]
+		for i in kes.size():
+			var p: Vector2 = kes[i]
+			var q: Vector2 = kes[(i + 1) % kes.size()]
+			var pa := [xf * (v3.call(x, p.x, p.y) as Vector3), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0 + p.x * 0.5, 0.5 + p.y * 1.5), tint]
+			var pb := [xf * (v3.call(x, q.x, q.y) as Vector3), (nb * nn).normalized(), Vector2(KD_ALIN + 1.0 / 6.0 + q.x * 0.5, 0.5 + q.y * 1.5), tint]
+			ek.append_array(_sarim([mrk, pa, pb], (nb * nn).normalized()))
+	_kutuk_yenile(acc)
+	return acc
+
+
+## Üçgenin sarımı Godot önyüzüne (saat yönü: (b−a)×(c−a) dış normalin tersi)
+static func _sarim(t: Array, dis: Vector3) -> Array:
+	var fn := ((t[1][0] as Vector3) - (t[0][0] as Vector3)).cross((t[2][0] as Vector3) - (t[0][0] as Vector3))
+	return t if fn.dot(dis) <= 0.0 else [t[0], t[2], t[1]]
+
+
+static func _kutuk_acc(parent: Node3D) -> MeshInstance3D:
+	var acc := parent.get_node_or_null("Kutukler") as MeshInstance3D
+	if acc == null:
+		acc = MeshInstance3D.new()
+		acc.name = "Kutukler"
+		acc.set_meta("no_bake", true)
+		acc.set_meta("gmodel_kat", "ahsap")
+		acc.set_meta("no_walk", true)
+		acc.set_meta("birlik_yok", true)
+		acc.set_meta("ek", [])
+		acc.material_override = _kutuk_malzeme()
+		parent.add_child(acc)
+	return acc
+
+
+static func _kutuk_yenile(acc: MeshInstance3D) -> void:
+	var ek: Array = acc.get_meta("ek")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sira: Array = []
+	# kütük üçgenleri ekleme sırasıyla (her üçlü bir üçgen); yan yüz dörtgenleri [a0, b0, a1, a1, b0, b1] sırasıyla geldi:
+	# sarım dış normale göre düzeltilir
+	for t in range(0, ek.size() - 2, 3):
+		sira.append_array(_sarim([ek[t], ek[t + 1], ek[t + 2]], ((ek[t][1] as Vector3) + (ek[t + 1][1] as Vector3) + (ek[t + 2][1] as Vector3)).normalized()))
+	for q: Array in sira:
+		st.set_normal(q[1])
+		st.set_uv(q[2])
+		st.set_color(q[3])
+		st.add_vertex(q[0])
+	acc.mesh = st.commit()
+
+
+static func _kutuk_malzeme() -> StandardMaterial3D:
 	if _kutuk_mat == null:
-		var tmp := Node3D.new()
-		GModel.kur(tmp, "kagni2", {"uyum": "olcek", "olcek": 1.0, "kabuk": true}, 0)
-		var tex: Texture2D = null
-		for c in tmp.find_children("*", "MeshInstance3D", true, false):
-			var m := (c as MeshInstance3D).get_active_material(0) as BaseMaterial3D
-			if m and m.albedo_texture:
-				tex = m.albedo_texture
-				break
-		tmp.free()
 		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = tex
-		mat.albedo_color = Color(C_LOG.r / 0.62, C_LOG.g / 0.5, C_LOG.b / 0.4).clamp(Color(0, 0, 0), Color(1.4, 1.4, 1.4))
-		mat.uv1_triplanar = true
-		mat.uv1_scale = Vector3(1.3, 1.3, 1.3)
+		mat.albedo_texture = _kutuk_doku_uret()
+		mat.vertex_color_use_as_albedo = true
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		mat.specular_mode = BaseMaterial3D.SPECULAR_TOON
 		mat.roughness = 0.9
@@ -2782,25 +2988,68 @@ static func kutuk(parent: Node3D, r: float, L: float, pos: Vector3, rot_deg := V
 		if Props.outlines:
 			mat.next_pass = Props._outline_mat()
 		_kutuk_mat = mat
-	var key := "%.3f|%.3f" % [r, L]
-	if not _kutuk_agi.has(key):
-		var cm := CylinderMesh.new()
-		cm.top_radius = r * 0.94
-		cm.bottom_radius = r
-		cm.height = L
-		cm.radial_segments = 12
-		cm.rings = 2
-		_kutuk_agi[key] = cm
-	var mi := MeshInstance3D.new()
-	mi.name = "Kutuk"
-	mi.mesh = _kutuk_agi[key]
-	mi.material_override = _kutuk_mat
-	mi.set_meta("gmodel_kat", "ahsap")
-	mi.set_meta("no_walk", true)
-	parent.add_child(mi)
-	mi.position = pos
-	mi.rotation_degrees = rot_deg
-	return mi
+	return _kutuk_mat
+
+
+## Tek paylaşılan ahşap dokusu (768 × 256, bir kez): [kabuk | alın | tahta]. Kabuk: boyuna sırtlar ve çatlaklar (v'de
+## dönemli: boyda tekrar eder), koyu gri-kahve; alın: açık sarımsı kahve, eşmerkezli yıllık halkalar, ortada öz, kenarda
+## kabuk halkası; tahta: açık kahve, boyuna ince damar. Renkler C_LOG ailesi (köşe rengi tonu çarpar).
+static func _kutuk_doku_uret() -> ImageTexture:
+	if _kutuk_doku != null:
+		return _kutuk_doku
+	var W := 256
+	var im := Image.create(W * 3, W, false, Image.FORMAT_RGBA8)
+	var h1 := func(i: int) -> float: return fposmod(sin(float(i) * 12.9898 + 4.1) * 43758.5453, 1.0)
+	# kabuk: sütun başına sırt profili (yumuşatılmış rastgele), satırda dönemli dalga
+	var sirt := PackedFloat32Array()
+	sirt.resize(W)
+	for x in W:
+		var s := 0.0
+		for k in range(-3, 4):
+			s += float(h1.call((x + k + W) % W * 7 + 3)) * (1.0 - absf(k) / 4.0)
+		sirt[x] = s / 4.0
+	var kabuk := Color("5e4a36")
+	var kabuk_k := Color("3a2c20")
+	for y in W:
+		for x in W:
+			var r := sirt[x]
+			# çatlak: sırt profilinin dip çizgileri (boyuna koyu çizgiler), boyda dönemli kesintiler
+			var catlak := 1.0 - smoothstep(0.18, 0.32, r)
+			var dalga := 0.5 + 0.5 * sin(TAU * (float(y) / W * 3.0 + float(h1.call(x / 9)) * 2.0))
+			var c := kabuk.lerp(kabuk_k, clampf(catlak * (0.6 + 0.4 * dalga), 0.0, 1.0))
+			c = c.lightened(clampf((r - 0.5) * 0.35, 0.0, 0.25)).darkened(clampf((0.5 - r) * 0.2, 0.0, 0.2))
+			im.set_pixel(x, y, c)
+	# alın: halkalar
+	var alin := Color("c49a64")
+	var halka_k := Color("8a6440")
+	var cx := W * 0.5
+	for y in W:
+		for x in W:
+			var dx := (x - cx) / (W * 0.5)
+			var dy := (y - cx) / (W * 0.5)
+			var rr := sqrt(dx * dx + dy * dy)
+			var ang := atan2(dy, dx)
+			var bozuk := rr + 0.02 * sin(ang * 3.0 + 1.3) + 0.012 * sin(ang * 7.0)
+			var h := 0.5 + 0.5 * cos(bozuk * TAU * 7.5)
+			var c := alin.lerp(halka_k, pow(h, 6.0) * 0.85)
+			if rr < 0.05:
+				c = halka_k.darkened(0.2)
+			if rr > 0.9:
+				c = kabuk.lerp(kabuk_k, 0.4)
+			# kuruma çatlağı (merkezden dışa iki ince yarık)
+			if absf(fposmod(ang + 0.4, PI) - 1.2) < 0.02 and rr > 0.1 and rr < 0.8:
+				c = c.darkened(0.35)
+			im.set_pixel(W + x, y, c)
+	# tahta: boyuna damar (v boyunca), sütunda ince açık/koyu çizgiler
+	var tahta := Color("9a7048")
+	for y in W:
+		for x in W:
+			var d := 0.5 + 0.5 * sin(float(x) * 0.9 + 3.0 * sin(float(y) / W * TAU + float(x) * 0.05))
+			var c := tahta.darkened(pow(d, 8.0) * 0.3).lightened(float(h1.call(x * 31 + 7)) * 0.08)
+			im.set_pixel(2 * W + x, y, c)
+	im.generate_mipmaps()
+	_kutuk_doku = ImageTexture.create_from_image(im)
+	return _kutuk_doku
 
 
 ## Sürücünün üvendiresi: sağ elde, ucunda küçük demir mıh
@@ -2864,8 +3113,16 @@ func _work_tick(delta: float) -> void:
 
 ## Öküz takımları kızağı yokuş yukarı ağır ağır çeker (0,7 m/sn): oyuncu yaklaşınca yürümeye başlar, yolunun
 ## sonunda durur (soluklanır); oyuncu çok uzaktayken (geri sarma, başka yer) başa döner.
+const KIZAK_IP_SARK := 0.13
+
 func _tick_oxen(delta: float, cam_s: float) -> void:
 	for t: Dictionary in _teams:
+		# G30d: kızak ipinin üst ucu boyunduruğun halkasında (kök boynu izler)
+		var kk = (t["team"] as Node3D).get_meta("boyunduruk_kok", null)
+		if t.has("ip") and kk is Node3D and is_instance_valid(kk) and (kk as Node3D).is_inside_tree():
+			var a: Vector3 = (t["team"] as Node3D).to_local((kk as Node3D).global_position + Vector3(0, -0.03, 0))
+			var b: Vector3 = t["ip_b"]
+			Stage.rope_to(t["ip"], Stage.sag_points(a, b, a.distance_to(b) * KIZAK_IP_SARK, 8))
 		var s: float = t["s"]
 		var near := cam_s > s - 45.0 and cam_s < s + 6.0
 		t["moving"] = near and s > float(t["end"])

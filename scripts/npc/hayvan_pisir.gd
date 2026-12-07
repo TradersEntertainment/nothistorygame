@@ -253,10 +253,16 @@ static func _cok(v: PackedVector3Array, n: PackedVector3Array, kb: float, on_z :
 		var k := g * DIL + clampi(int(p.y / kb * DIL), 0, DIL - 1)
 		rd[k] = maxf(float(rd.get(k, 0.0)), absf(p.z - float(eksen.call(g, p.y))))
 	var rr := {}
+	var ru := {}
 	for k in rd:
 		var g: int = k / DIL
 		if (k % DIL) < int(DIL * (1.0 - COK_DIZ)):
 			rr[g] = maxf(float(rr.get(g, 0.0)), float(rd[k]))
+		else:
+			ru[g] = maxf(float(ru.get(g, 0.0)), float(rd[k]))
+	if COK_YAY and not OS.has_environment("COK_YAY0"):
+		_cok_yay(v, n, kb, bacak, eksen, cm, cr, rr, ru, DIL, orta)
+		return
 	for i in v.size():
 		var p := v[i]
 		var nn := n[i] if i < n.size() else Vector3.UP
@@ -285,6 +291,122 @@ static func _cok(v: PackedVector3Array, n: PackedVector3Array, kb: float, on_z :
 		v[i] = q
 		if i < n.size():
 			n[i] = nn.normalized()
+
+
+## G30d (madde 6; DÜZELTME 15): sürekli katlama. G30c'de menteşede (karın çizgisi) bacak köşesi 2·r_alt + r yükseğe,
+## komşu gövde köşesi yere iniyordu: arada dik gerilmiş üçgenler (göğsün önünde kara yüzlü "levha", gövdede kara üçgen
+## boşluk), bacak x'te 3 cm itiliyordu (yırtık), karın çizgisinin altındaki bacak dışı köşeler %4'e eziliyordu (sıfır
+## kalınlık, "sivri üçgen"). Şimdi her bacak bir eğri boyunca bükülür (deri tüp gibi; kesit korunur):
+##  - kalça/omuz: karın çizgisinden (menteşe) yarıçapı R1 olan çeyrek yayla aşağıdan öne döner; üst parça yerde öne yatar
+##    (ekseni r yükseklikte: alt yüzü zeminde)
+##  - diz: yarıçapı R2 olan yatay U dönüşüyle dışa ve geriye; alt parça üst parçanın yanında, yerde geriye yatar (diz öne,
+##    ayak geride, ikisi ayrı okunur)
+##  - menteşede gövde eşlemesi ile bacak eşlemesi aynı noktayı verir: karın çizgisinin üstündeki BANT içinde, bacak
+##    sütununun yakınındaki gövde köşeleri yayın başının yüksekliğine yumuşakça kalkar (dirsek/diz çıkıntısı)
+##  - karın çizgisinin altına sarkan bacak dışı köşeler (yük torbaları, semer saçağı) gövdeyle iner, zeminin altına
+##    düşecek olanlar yumuşak tabana oturur (ezme değil: kesit kalınlığı ≥ 1 cm)
+const COK_YAY := true
+const COK_BANT := 0.14
+const COK_TABAN := 0.05
+
+static func _cok_yay(v: PackedVector3Array, n: PackedVector3Array, kb: float, bacak: PackedByteArray, eksen: Callable, cm: Dictionary,
+		cr: Dictionary, rr: Dictionary, ru: Dictionary, DIL: int, orta: float) -> void:
+	# sütun başına eksenin x'i (dilim ortalaması; bacak eğik olabilir) ve üst/alt yarıçap
+	var xt := {}
+	var xs := {}
+	for i in v.size():
+		if bacak[i] == 0:
+			continue
+		var p := v[i]
+		var g := (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		var k := g * DIL + clampi(int(p.y / kb * DIL), 0, DIL - 1)
+		xt[k] = float(xt.get(k, 0.0)) + p.x
+		xs[k] = int(xs.get(k, 0)) + 1
+	var eksen_x := func(g: int, y: float) -> float:
+		var f := clampf(y / kb * DIL - 0.5, 0.0, DIL - 1.0)
+		var a := int(f)
+		var b := mini(a + 1, DIL - 1)
+		var c0 := (cm.get(g, Vector2.ZERO) as Vector2).x
+		var xa_ := float(xt.get(g * DIL + a, c0)) / float(xs.get(g * DIL + a, 1)) if xs.has(g * DIL + a) else c0
+		var xb_ := float(xt.get(g * DIL + b, c0)) / float(xs.get(g * DIL + b, 1)) if xs.has(g * DIL + b) else xa_
+		return lerpf(xa_, xb_, f - a)
+	var sk := kb * COK_DIZ
+	var drop := kb - COK_KARIN
+	for i in v.size():
+		var p := v[i]
+		var nn := n[i] if i < n.size() else Vector3.UP
+		var g := _cok_g(p, cm) if bacak[i] == 0 else (1 if p.x > 0.0 else 0) + (2 if p.z > orta else 0)
+		var r_u: float = maxf(float(ru.get(g, 0.06)), 0.03)
+		var r_a: float = maxf(float(rr.get(g, 0.06)), 0.03)
+		var R1 := r_u * 1.3
+		var y_s := r_u + R1                                    # yayın başı (menteşe) yüksekliği, çöküşten sonra
+		if bacak[i] == 0:
+			var y := p.y - drop
+			# menteşe bandı: bacak sütununun yakınındaki gövde köşesi yayın başına doğru kalkar
+			if p.y >= kb and p.y < kb + COK_BANT and cm.has(g):
+				var yat := Vector2(p.x, p.z).distance_to(cm[g])
+				var ic := float(cr.get(g, 0.1)) * 1.6 + 0.03
+				var wy := 1.0 - smoothstep(0.0, COK_BANT, p.y - kb)
+				var wr := 1.0 - smoothstep(ic, ic + 0.12, yat)
+				y += (y_s - COK_KARIN) * wy * wr
+			elif p.y < kb:
+				# sarkan yük: yumuşak taban (zeminin altına düşmez; kesit inceltilir ama sıfırlanmaz)
+				if y < COK_TABAN:
+					y = COK_TABAN * exp((y - COK_TABAN) / COK_TABAN) + 0.003
+			v[i] = Vector3(p.x, maxf(y, 0.003), p.z)
+			continue
+		var zh := float(eksen.call(g, kb))
+		var xa := float(eksen_x.call(g, p.y))
+		var dz := p.z - float(eksen.call(g, p.y))
+		var dx := p.x - xa
+		var s := kb - p.y
+		var sg := signf(xa) if absf(xa) > 0.001 else 1.0
+		var sA := PI * 0.5 * R1
+		var R2 := maxf(r_u, r_a) + 0.012
+		var C: Vector3
+		var T: Vector3
+		var N: Vector3
+		var L := Vector3.RIGHT
+		if s <= sA and s <= sk:
+			var f := s / R1
+			C = Vector3(xa, y_s - R1 * sin(f), zh + R1 - R1 * cos(f))
+			T = Vector3(0, -cos(f), sin(f))
+			N = Vector3(0, sin(f), cos(f))
+		elif s <= sk:
+			C = Vector3(xa, r_u, zh + R1 + (s - sA))
+			T = Vector3.BACK
+			N = Vector3.UP
+		else:
+			var sA2 := minf(sA, sk)
+			var zk := zh + (R1 - R1 * cos(sA2 / R1) if sk < sA else R1 + (sk - sA))
+			var yk := (y_s - R1 * sin(sA2 / R1)) if sk < sA else r_u
+			var u := s - sk
+			if u <= PI * R2:
+				var ps := u / R2
+				var yy := lerpf(yk, r_a, ps / PI)
+				C = Vector3(xa + sg * R2 * (1.0 - cos(ps)), yy, zk + R2 * sin(ps))
+				T = Vector3(sg * sin(ps), 0, cos(ps))
+				L = Vector3(cos(ps), 0, -sg * sin(ps))
+			else:
+				C = Vector3(xa + 2.0 * sg * R2, r_a, zk - (u - PI * R2))
+				T = Vector3.FORWARD
+				L = Vector3.LEFT
+			N = Vector3.UP
+		v[i] = C + L * dx + N * dz
+		if i < n.size():
+			n[i] = (L * nn.x - T * nn.y + N * nn.z).normalized()
+
+
+static func _cok_g(p: Vector3, cm: Dictionary) -> int:
+	# en yakın bacak sütunu (dört küme: x işareti × ön/arka); küme yoksa x işaretine göre
+	var en := -1
+	var ed := INF
+	for g in cm:
+		var d := Vector2(p.x, p.z).distance_to(cm[g])
+		if d < ed:
+			ed = d
+			en = g
+	return en
 
 
 ## G30c: sarımı köşe normallerine ters düşen üçgenler çevrilir (Godot önyüzü saat yönü). Modelin kendisinde de (dinlenmede

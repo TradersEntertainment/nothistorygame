@@ -255,10 +255,21 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 	mi.mesh = ag
 	var key := don.to_html(false)
 	if not _at_mat.has(key):
-		var m := (HP.malzeme("at", true) as BaseMaterial3D).duplicate() as BaseMaterial3D
-		var p := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"]))
-		m.albedo_color = Color(clampf(don.r / maxf(p.r, 0.02), 0.45, 1.6), clampf(don.g / maxf(p.g, 0.02), 0.45, 1.6), clampf(don.b / maxf(p.b, 0.02), 0.45, 1.6))
-		_at_mat[key] = m
+		# G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
+		# koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
+		# dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
+		var src := HP.malzeme("at", true) as BaseMaterial3D
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
+		sm.set_shader_parameter("doku", src.albedo_texture)
+		var bl := don.srgb_to_linear().lerp(don, 0.5)
+		var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
+		sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+		sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+		sm.set_shader_parameter("don_eski", 1.0)
+		sm.set_shader_parameter("don_ac", 1.0)
+		sm.next_pass = src.next_pass
+		_at_mat[key] = sm
 	mi.material_override = _at_mat[key]
 	h.add_child(mi)
 	if solid:

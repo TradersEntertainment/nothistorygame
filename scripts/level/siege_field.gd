@@ -1250,9 +1250,22 @@ func _gunners_camp() -> void:
 		d.at(sp[0], rng.randf() * TAU)
 		d.call(sp[1])
 	# Gülle arabaları (iki tekerlek, üstünde taş gülleler) ve önlerinde öküz
+	# G30d (madde 3; DÜZELTME 9-10): gerçek kağnı modeli (`kagni2`, G26b ordugâh kağnısı kalıbı, ok −z'ye: öküzlere) ve gülle
+	# yığını modeli; ilkeller sessiz (rng aynı akar), çarpışma yok (şimdi de yoktu). Öküzler ve boyunduruk Dressing'in kökünün
+	# çocuğu: 28o sürüsüyle AYNI dokulu pişmiş ağ ve malzeme, gölgeli (ThraceRoad.gulle_arabasi_kos). Model yoksa ilkel yol aynen.
+	var arabalar: Array = []
+	var gm_ok := GModel.acik() and GModel.var_mi("kagni2") and HayvanModel.var_mi("okuz")
 	for k in 3:
 		var p := Vector3([-20.0, 24.0, 48.0][k], 0, [140.0, 139.0, 138.0][k])
 		d.at(p, rng.randf_range(-0.4, 0.4))
+		var gk := gm_ok and d.gmodel("kagni2", Vector3(0, 0, -0.85), 180.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85, "kabuk": true}))
+		if gk:
+			arabalar.append(d._frame)
+			var gu := d.gmodel("gulle_yigini2", Vector3(0, 0.78, 0.15), 0.0, {"uyum": "boy", "boy": 0.5, "kat": "tas", "kabuk": true}) if GModel.var_mi("gulle_yigini2") \
+				else d.gmodel("esya_gulle", Vector3(0, 0.78, 0.15), 0.0, {"uyum": "boy", "boy": 0.5, "kat": "tas", "kabuk": true})
+			if not gu:
+				push_warning("G30d: gülle modeli yok (model_iste.md)")
+		d._sessiz = gk
 		d.box(Vector3(1.8, 0.2, 3.0), Vector3(0, 0.9, 0), WOOD)
 		for sx: float in [-1.0, 1.0]:
 			d.box(Vector3(0.12, 0.5, 3.0), Vector3(sx * 0.9, 1.15, 0), WOOD.darkened(0.2))
@@ -1282,6 +1295,9 @@ func _gunners_camp() -> void:
 		d.cyl(0.06, od.length(), (o0 + o1) * 0.5, WOOD.darkened(0.3), Vector3(rad_to_deg(atan2(od.z, od.y)), 0, 0), 6)
 		for b in 4:
 			d.ball(0.3, Vector3(-0.4 + (b % 2) * 0.8, 1.3, -0.6 + (b / 2) * 1.2), Color("8a8478"))
+		d._sessiz = false
+		if gk:
+			continue
 		for ox in 2:
 			var sx := -0.75 + ox * 1.5
 			ekle.call(CKs.birikim("okuz", 1, {"renk": Color("6a4a2a") if ox == 0 else Color("8a5a36"), "H": 1.48, "poz": "dur", "tohum": k * 2 + ox}),
@@ -1291,7 +1307,9 @@ func _gunners_camp() -> void:
 			ekle.call(yk, Transform3D(Basis(Vector3.UP, PI), Vector3(0, bn.y, yz)))
 		else:
 			d.cyl(0.07, 2.4, Vector3(0, bn.y + 0.05, yz), WOOD.darkened(0.3), Vector3(0, 0, 90), 6)
-	d.build(self)
+	var kok := d.build(self)
+	if not arabalar.is_empty():
+		ThraceRoad.gulle_arabasi_kos(kok, arabalar)
 	# Ateş başı: oturan topçular
 	var fires := Dressing.new(85)
 	fires.chunk = 160.0

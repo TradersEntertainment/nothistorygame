@@ -97,16 +97,6 @@ void fragment() {
 	vec3 ortu_c = ortu * clamp(lum / 0.2, 0.3, 1.8);
 	out_c = mix(out_c, ortu_c, w_ortu);
 	out_c *= carpan.rgb;
-	if (kil > 0.0) {
-		// kısa kıl ve deri: nesne uzayında boy yönünde (z) uzamış ince gürültü (kıl yatışı) ve orta ölçekli leke; dokuyla
-		// çarpılır (renk dokudan), post piksellerinde; uzakta söner
-		vec3 kp = v_pos * vec3(160.0, 160.0, 48.0);
-		float kn = _gurultu(kp) * 0.6 + _gurultu(kp * 2.07 + vec3(4.1, 2.3, 7.7)) * 0.4;
-		float lk = _gurultu(v_pos * 9.0 + vec3(1.3, 5.1, 2.7));
-		float pd = length(fwidth(kp));
-		float wk = kil * w_post * (1.0 - smoothstep(0.5, 1.2, pd));
-		out_c *= 1.0 + wk * ((kn - 0.5) * 0.55 + (lk - 0.5) * 0.25);
-	}
 	if (yun > 0.0) {
 		vec3 yp = v_pos * yun_sik;
 		float hy = _yun(yp);
@@ -134,6 +124,18 @@ void fragment() {
 			float l2 = diz + (tavan - diz) * tanh((lf - diz) / (tavan - diz));
 			out_c *= l2 / lf;
 		}
+	}
+	// G30d (madde 8): kıl deseni tavandan SONRA (tavan açık donda desenin kontrastını da sıkıştırıyordu: c8a878 yakından
+	// düz krem)
+	if (kil > 0.0) {
+		// kısa kıl ve deri: nesne uzayında boy yönünde (z) uzamış ince gürültü (kıl yatışı) ve orta ölçekli leke; dokuyla
+		// çarpılır (renk dokudan), post piksellerinde; uzakta söner
+		vec3 kp = v_pos * vec3(160.0, 160.0, 48.0);
+		float kn = _gurultu(kp) * 0.6 + _gurultu(kp * 2.07 + vec3(4.1, 2.3, 7.7)) * 0.4;
+		float lk = _gurultu(v_pos * 9.0 + vec3(1.3, 5.1, 2.7));
+		float pd = length(fwidth(kp));
+		float wk = kil * w_post * (1.0 - smoothstep(0.5, 1.2, pd));
+		out_c *= 1.0 + wk * ((kn - 0.5) * 0.55 + (lk - 0.5) * 0.25);
 	}
 	ALBEDO = out_c;
 	ROUGHNESS = 0.9;
