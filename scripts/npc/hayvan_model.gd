@@ -1641,6 +1641,10 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 	# mavi azalır (hedef ne kadar koyuysa o kadar; en çok %18)
 	var kr := 1.0 + 0.18 * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
 	m = Color(m.r * kr, m.g, m.b / kr)
+	# açık donda (krem, bej) ton sarıya: kırmızı ve mavi azıcık iner (dokunun kendisi pembeye çalıyor, güneşte "derisi
+	# yüzülmüş" pembe görünüyordu)
+	var ka := clampf((r.v - 0.6) / 0.25, 0.0, 1.0) if p_tur in ["okuz", "manda"] else 0.0
+	m = Color(m.r * (1.0 - 0.02 * ka), m.g, m.b * (1.0 - 0.04 * ka))
 	if dogrusal:
 		m = Color(pow(m.r, 2.2), pow(m.g, 2.2), pow(m.b, 2.2))
 	return m

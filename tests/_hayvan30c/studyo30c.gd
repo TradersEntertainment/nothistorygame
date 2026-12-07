@@ -32,6 +32,8 @@ func _ready() -> void:
 				await _renk()
 			"deveolc":
 				_deve_olc()
+			"stud":
+				await _stud()
 	print("STUDYO30C_BITTI")
 	get_tree().quit()
 
@@ -391,3 +393,31 @@ func _renk() -> void:
 			print("RENK tur=%s L95=%.1f L50=%.1f ton=%.1f hab=%.1f S50=%.3f S_ort=%.3f gurultu=%.2f n=%d" % [e[0], r["L95"], r["L50"], r["ton"], r["hab"], r["S50"], r["S_ort"], r["gurultu"], r["n"]])
 		kok.queue_free()
 		await get_tree().process_frame
+
+
+# ---------------------------------------------------------------- stüdyo ↔ bölüm (madde 9)
+
+## Bölüm kare aracının yan bakışıyla aynı: öküz (Ox, oyundaki gibi) 5 m yandan, göz 1,6 m; DOKU (govde_rect, olcu.doku)
+func _stud() -> void:
+	for don: Color in [Color("8a5a36"), Color("6a4a2a"), Color("c8a878"), Color("4a3a2a")]:
+		var o := Ox.new(don)
+		add_child(o)
+		for i in 30:
+			await get_tree().process_frame
+		var hm: HayvanModel = o.get("_hm")
+		if hm == null:
+			o.queue_free()
+			continue
+		var p := o.global_position
+		_kam.fov = 60.0
+		await _cek("%sstud_%s" % [_onek, don.to_html(false)], p + o.global_basis.x.normalized() * 5.0 + Vector3(0, 1.6, 0), p + Vector3(0, 1.0, 0))
+		var im := get_viewport().get_texture().get_image()
+		hm.visible = false
+		await _cek("", p + o.global_basis.x.normalized() * 5.0 + Vector3(0, 1.6, 0), p + Vector3(0, 1.0, 0))
+		var bos := get_viewport().get_texture().get_image()
+		hm.visible = true
+		var d: Array = OLCU.doku_maske(im, bos, 0.2, 0.8, 0.25, 0.6)
+		print("STUD renk=%s sapma=%.4f doygunluk=%.3f parlaklik=%.3f n=%d uzak=%.1f" % [don.to_html(false), d[0], d[1], d[2], d[3], _kam.global_position.distance_to(hm.global_position)])
+		o.queue_free()
+		await get_tree().process_frame
+	_kam.fov = 45.0

@@ -126,6 +126,36 @@ func _bolum24() -> Array:
 func _kaydet(ad: String) -> void:
 	await super._kaydet(ad)
 	await _dokum(ad)
+	if ad.contains("hayvan") and ad.ends_with("_yan"):
+		await _maske_doku(ad)
+
+
+## Madde 9 (stüdyo ↔ bölüm): kameraya en yakın modelli öküz gizlenip boş kare alınır, maskeli doku sapması (studyo30c
+## "stud" ile aynı yöntem: olcu.doku_maske, gövde bölgesi)
+func _maske_doku(ad: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var en: HayvanModel = null
+	var ed := INF
+	for n in get_tree().root.find_children("*", "HayvanModel", true, false):
+		var h := n as HayvanModel
+		if h.tur != "okuz" or not h.is_visible_in_tree():
+			continue
+		var d := h.global_position.distance_to(cam.global_position)
+		if d < ed:
+			ed = d
+			en = h
+	if en == null:
+		return
+	var im := get_viewport().get_texture().get_image()
+	en.visible = false
+	for k in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var bos := get_viewport().get_texture().get_image()
+	en.visible = true
+	var d: Array = OLCU.doku_maske(im, bos, 0.2, 0.8, 0.25, 0.6)
+	print("MASKEDOKU kare=%s renk=%s sapma=%.4f doygunluk=%.3f parlaklik=%.3f n=%d uzak=%.1f" % [ad, (en.renk as Color).to_html(false) if en.renk is Color else "-",
+		d[0], d[1], d[2], d[3], ed])
 
 
 ## Tek üslup dökümü: kameranın görüş konisindeki (≤ 200 m) hayvan düğümleri. Prosedürel: canli_kit düğümü (Canli_*),

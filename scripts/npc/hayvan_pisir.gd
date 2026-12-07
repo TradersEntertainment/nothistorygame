@@ -453,7 +453,7 @@ static func _katman_dizin(arr: Array, katman: int) -> PackedInt32Array:
 			kay = arr.slice(0, Mesh.ARRAY_MAX)
 			kay[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_MAX]
 			kay[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_MAX + 1]
-		var lods := GDeriPisir.lod_dizinleri(kay)
+		var lods := lod_dizinleri_uv(kay)
 		var en_iyi := -1
 		for k in lods:
 			var n: int = (lods[k] as PackedInt32Array).size() / 3
@@ -472,6 +472,25 @@ static func _katman_dizin(arr: Array, katman: int) -> PackedInt32Array:
 		sec = sec.duplicate()
 		sarim_duzelt(arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_NORMAL], sec)
 	return sec
+
+
+## G30c: LOD basamakları UV'yi de taşıyarak (GDeriPisir.lod_dizinleri yalnız köşe/normal veriyordu: sadeleştirme UV
+## dikişlerini kaynaştırıyor, dokulu pişmiş ağda doku kayıyordu — 28o sürüsü, katman 0/1). Aynı ayarlar (25°, 60).
+static func lod_dizinleri_uv(arr: Array) -> Dictionary:
+	var kopya := []
+	kopya.resize(Mesh.ARRAY_MAX)
+	kopya[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
+	kopya[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+	if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array and (arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size() == (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		kopya[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_TEX_UV]
+	kopya[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, kopya)
+	im.generate_lods(25.0, 60.0, [])
+	var lods := {}
+	for l in im.get_surface_lod_count(0):
+		lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
+	return lods
 
 
 ## Dokuyu köşe rengine örnekler (UV'deki piksel; küçük üçgende doku ortalaması yeter). Yüzey: köşe, normal, renk, dizin.

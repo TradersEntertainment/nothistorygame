@@ -1141,13 +1141,14 @@ func _build_oxen() -> void:
 	_herd_show(false)
 
 
-## G30c (DÜZELTME 8): uzak sürü modelli öküzde DOKULU pişmiş ağdan (HayvanPisir.ag, katman 1 ≤ 400 üçgen; derili model
+## G30c (DÜZELTME 8): uzak sürü modelli öküzde DOKULU pişmiş ağdan (HayvanPisir.ag, katman 0 ≤ 1500 üçgen: katman 1 dokuyu
+## kaydırıyordu; derili model
 ## değil): öküzler tek çoklu ağ (örnek rengi = don çarpanı, HayvanModel.don_carpan: yakındaki öküzlerle aynı kural), boyunduruk
 ## modeli (kiriş + iki kayış, kendi dokusuyla) ikinci çoklu ağ. Eskiden köşe renkli ağ krem tonlarla boyanıyordu (aynı
 ## karede çizgi film öküz). false: model kurulamadı (eski yol).
 func _herd_model(xs: Array, cs: Array) -> bool:
 	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
-	var ag := HP.ag("okuz", Ox.H, "dur", 1)
+	var ag := HP.ag("okuz", Ox.H, "dur", 0)
 	if ag == null or ag.get_surface_count() == 0:
 		return false
 	var bn := HayvanModel.boyun_noktasi_tur("okuz", Ox.H)
@@ -1161,13 +1162,17 @@ func _herd_model(xs: Array, cs: Array) -> bool:
 			var sx := -0.75 if k == 0 else 0.75
 			oxf.append(t * Transform3D(Basis(Vector3.UP, deg_to_rad(-sx * 4.0)), Vector3(sx, 0, 0)))
 			var don: Color = cs[i] if k == 0 else cs[(i + 1) % cs.size()]
-			ocs.append(HayvanModel.don_carpan("okuz", don))
+			# pişmiş malzemede keskinleştirme/kıl deseni yok (yakın öküzün gölgelendiricisi koyu desen ekliyor): aynı ortalama
+			# ton için %25 koyu
+			ocs.append(HayvanModel.don_carpan("okuz", don) * Color(0.75, 0.75, 0.75))
 		yxf.append(t * Transform3D(Basis.IDENTITY, bn))
 	var mat := (HP.malzeme("okuz", false) as BaseMaterial3D).duplicate() as BaseMaterial3D
 	var mm := Scenery.scatter(self, ag, oxf, ocs, mat)
 	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mm.visibility_range_end = 160.0
 	mm.name = "SuruOkuz"
+	mm.set_meta("birlik_yok", true)            # GorselDil dokunmaz (HayvanModel gibi; malzeme burada kurulur)
+	mm.set_meta("hayvan_model", "okuz")
 	_herd.append(mm)
 	if yk != null:
 		var ym := Scenery.scatter(self, yk, yxf, [], null)
@@ -1175,6 +1180,7 @@ func _herd_model(xs: Array, cs: Array) -> bool:
 		ym.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ym.visibility_range_end = 160.0
 		ym.name = "SuruBoyunduruk"
+		ym.set_meta("gmodel", HayvanModel.BOYUNDURUK)
 		_herd.append(ym)
 	return true
 
