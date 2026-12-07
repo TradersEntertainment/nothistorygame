@@ -3,7 +3,7 @@ extends Node3D
 ## sahne dosyalarını tarar, sarayı görmez: burada EdirnePalace.new() ağaca eklenir, görünen her MeshInstance3D'nin
 ## üçgenleri saray yerelinde toplanır. Aynı yöne bakan (normaller ±%1), aynı düzlemde (±2 mm) iki AYRI görünür yüzeyin
 ## üçgenleri iz düşümde örtüşüyorsa hata (titreşen yüzey). Küçük üçgenler (< 25 cm²) atlanır (modellerin iç ayrıntısı).
-## Çıktı: "ZFIGHT32 <a> <b> düzlem=... alan=..." satırları ve "ZFIGHT32 SONUC hata=N". Koşu:
+## Zemin altına bakan taban yüzleri (y ≤ 2 cm) atlanır. Çıktı: "ZFIGHT32 <a> <b> düzlem=... alan=..." satırları ve "ZFIGHT32 SONUC hata=N". Koşu:
 ##   godot --headless --path . res://tests/_edirne32/zfight.tscn
 
 const TOL := 0.002
@@ -67,9 +67,9 @@ func _topla(kok: Node3D, n: Node) -> void:
 	if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
 		return       # saydam su ve damlalar
 	var xf := kok.global_transform.affine_inverse() * mi.global_transform
-	var ad := "%s#%d" % [mi.name, mi.get_instance_id()]
+	var ad := "%s#%d" % [str(kok.get_path_to(mi)).right(60), mi.get_instance_id() % 100000]
 	for s in mi.mesh.get_surface_count():
-		if mi.mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
 		var arr := mi.mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -84,6 +84,9 @@ func _topla(kok: Node3D, n: Node) -> void:
 			if alan < MIN_ALAN:
 				continue
 			var nn := cr.normalized()
+			# zeminin altına bakan taban yüzleri (y ≤ 2 cm, aşağı bakan) görünmez: atlanır
+			if nn.y < -0.9 and maxf(a.y, maxf(b.y, c2.y)) <= 0.02:
+				continue
 			_ucgen.append([ad, nn, nn.dot(a), a, b, c2])
 
 
