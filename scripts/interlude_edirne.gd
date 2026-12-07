@@ -827,12 +827,25 @@ func _fetch_rod() -> void:
 	gurani.look_target = null
 	gurani.set_activity("")
 	await _beat(0.4)
-	await _walk(gurani, [ROD_STAND], 0.9)
+	# 0.99.140: duruş yeri değneğin önünde, odanın ortasına doğru 0,45 m (sabit ROD_STAND'dan değnek 0,8 m ötedeydi: tam
+	# uzanmada el değneğe 46 cm uzak kalıyordu, c19). Değnek nerede asılıysa orası.
+	var rl := palace.to_local(palace.rod.global_position)
+	var yon := Vector3(EdirnePalace.DERS.x - rl.x, 0.0, EdirnePalace.DERS.z - rl.z).normalized()
+	var dur := Vector3(rl.x, ROD_STAND.y, rl.z) + yon * 0.45
+	await _walk(gurani, [dur], 0.9)
 	gurani.face_toward(palace.rod.global_position)
 	# 0.99.140: kol önce kalkar (dönüş + 0,35 sn), değnek elde duvardan alınır; kare kol kalkınca (eskiden 0,3 sn'de: kollar
 	# daha aşağıdaydı, değnek başının hizasında başından geçiyor gibiydi)
 	gurani.reach_to(palace.rod.global_position, 0.9)
-	await _snap("07_rod_reach", 0.75, gurani, 1.5)
+	# Kare uzanma tamamlanınca (önce hocanın değneğe dönüşü sürer; sabit 0,75 sn'de el yolun ortasındaydı)
+	var tu := 0.0
+	while float(gurani.get("_uzan_w")) < 0.97 and tu < 2.5:
+		await get_tree().process_frame
+		tu += get_process_delta_time()
+	var gdu = gurani.get_node_or_null("GDeri")
+	if gdu and gdu.has_method("el_konumu"):
+		print("UZANMA degnek el_mesafe=%.3f w=%.2f" % [(gdu.el_konumu("r") as Vector3).distance_to(palace.rod.global_position), float(gurani.get("_uzan_w"))])
+	await _snap("07_rod_reach", 0.05, gurani, 1.5)
 	await _wait(0.2 if GameState.autotest else 0.35)
 	palace.rod.visible = false
 	gurani.equip("rod")
@@ -1592,7 +1605,8 @@ func _escape() -> void:
 	_turn_to(mehmed)
 	mehmed.emote("wave")
 	radu.emote("wave")
-	await _snap("32_kids_wave", 0.3, mehmed, 0.6)
+	# Kare koşudan duruşa geçiş bitince (0,3 sn'de Vlad'ın kolları koşunun açıklığında yakalanıyordu, c19)
+	await _snap("32_kids_wave", 0.9, mehmed, 0.6)
 	var bye_line: Array = BYE_LINE.get(who, BYE_LINE["hizir"])
 	await hud.say(bye_line[0], bye_line[1])
 	vlad.emote("arms_cross")

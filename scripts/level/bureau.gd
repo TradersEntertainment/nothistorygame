@@ -4208,6 +4208,8 @@ var _amb_run := ""           # şu an oynayan grup
 var _amb_tok := 0            # kesilince eski döngü kendini bırakır
 var _amb_snd: AudioStreamPlayer3D
 var _amb_bub: Label3D
+var _amb_bub_on := false     # atışma yazısı gösterilmeli mi (uzaklık ayrıca denetlenir)
+const AMB_YAZI_EN := 7.0     # bu uzaklıktan ötede yazı gizli, ses sürer
 var _amb_who: Person
 var _amb_looked: Array = []  # bakışı karşısındakine çevrilenler (atışma bitince serbest)
 var _wait_said := false      # bekleme salonuna ilk girişte Nihat'ın açıklaması (ziyaret başına bir kez)
@@ -4224,17 +4226,16 @@ func _amb_setup() -> void:
 	_amb_bub = Label3D.new()
 	_amb_bub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_amb_bub.font_size = 30
-	_amb_bub.pixel_size = 0.0016
+	# 0.99.140: ekranda sabit boy (fixed_size): 4-5 m'deki konuşanın üstünde yazı 8 piksel, okunmayan küçük satırlar gibi havada
+	# duruyordu (c20 34_mufide). Sabit boyda her uzaklıkta ≈20 piksel; AMB_YAZI_EN'den ötede gizli.
+	_amb_bub.fixed_size = true
+	_amb_bub.pixel_size = 0.0011
 	_amb_bub.outline_size = 10
 	_amb_bub.modulate = Color("fffaf0")
 	_amb_bub.outline_modulate = Color("1a1a22")
 	_amb_bub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_amb_bub.width = 560.0
-	# 0.99.140: uzaktaki atışmanın yazısı okunmayan küçük satırlar olarak havada duruyordu (17e Büro koridoru): 8 m'den uzakta
-	# yazı solar, ses sürer
-	_amb_bub.visibility_range_end = 8.0
-	_amb_bub.visibility_range_end_margin = 1.5
-	_amb_bub.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	# 0.99.140: uzaktaki atışmanın yazısı AMB_YAZI_EN'den ötede gizlenir, ses sürer (_amb_yazi_uzak)
 	_amb_bub.visible = false
 	add_child(_amb_bub)
 	_amb_on = true
@@ -4267,6 +4268,7 @@ func _amb_center(g: String) -> Vector3:
 func _amb_tick(delta: float) -> void:
 	if not _amb_on:
 		return
+	_amb_yazi_uzak()
 	_amb_t -= delta
 	if _amb_t > 0.0:
 		return
@@ -4335,7 +4337,8 @@ func _amb_say(who: Person, key: String, other: Person) -> float:
 		_amb_snd.play()
 	_amb_bub.text = tr(key)
 	_amb_bub.global_position = who._head.global_position + Vector3(0, 0.55, 0)
-	_amb_bub.visible = true
+	_amb_bub_on = true
+	_amb_yazi_uzak()
 	if is_instance_valid(_amb_who) and _amb_who != who:
 		_amb_who.talking = false
 	_amb_who = who
@@ -4345,6 +4348,14 @@ func _amb_say(who: Person, key: String, other: Person) -> float:
 		if not who in _amb_looked:
 			_amb_looked.append(who)
 	return secs
+
+
+## Atışma yazısı yalnız yakında: kameradan AMB_YAZI_EN'den uzaktaysa gizli
+func _amb_yazi_uzak() -> void:
+	if _amb_bub == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	_amb_bub.visible = _amb_bub_on and (cam == null or cam.global_position.distance_to(_amb_bub.global_position) <= AMB_YAZI_EN)
 
 
 func _amb_stop() -> void:
@@ -4358,6 +4369,7 @@ func _amb_stop() -> void:
 func _amb_quiet() -> void:
 	if _amb_snd:
 		_amb_snd.stop()
+	_amb_bub_on = false
 	if _amb_bub:
 		_amb_bub.visible = false
 	if is_instance_valid(_amb_who):

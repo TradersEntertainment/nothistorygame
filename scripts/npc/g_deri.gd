@@ -702,7 +702,10 @@ func _kok_esyasi_ele(yan: String) -> void:
 const ETEK := ["imparator", "halil", "isidoros", "lutfi", "notaras", "theodoros", "minotto", "aksemseddin", "zaganos",
 	"baltaoglu", "asker_yeniceri", "biz_papaz", "biz_kesis", "dervis", "biz_kadin", "edirneli_kadin", "saniye", "kanuni",
 	"evliya", "nasreddin", "sezar", "sokrates", "diyojen", "galileo", "leonardo", "kleopatra", "curie", "sehzade", "radu",
-	"firuz", "deveci", "urban", "napolyon", "newton", "shakespeare", "mozart", "kolomb", "marcopolo", "cengiz"]
+	"firuz", "deveci", "urban", "napolyon", "newton", "shakespeare", "mozart", "kolomb", "marcopolo", "cengiz",
+	# 0.99.140: sonradan gelen uzun giysililer (liste eski adlarla kalmıştı: şehzadenin yeni modeli sehzade2 ve Gürânî
+	# oturunca kaftan bacaklarla açılıp çadır gibi geriliyor, Tripo'nun kara boyadığı iç yüz görünüyordu: 17e ders karesi)
+	"gurani", "fatih", "vezir", "osm_ulema", "mimarsinan", "tolga_kaftan", "roma_senator", "sfrancis"]
 const ETEK_UYLUK := [0.09, 0.17, 0.65]
 const ETEK_BALDIR := [0.075, 0.15, 0.8]
 static var _etek_ag := {}
@@ -722,8 +725,19 @@ static func _glb_imza(a: String) -> String:
 	return _glb_md5[a]
 
 
+## Uzun giysili mi: yeniden üretilen modelin adı eskisinin adıyla da aranır (sehzade2 → sehzade, rehber_2187b → rehber_2187)
+static func etekli(a: String) -> bool:
+	if a in ETEK:
+		return true
+	for e: String in Esleme.YENISI:
+		if str(Esleme.YENISI[e]) == a and e in ETEK:
+			return true
+	var kok := a.rstrip("0123456789")
+	return kok != a and kok in ETEK
+
+
 func _etek_agirlik() -> void:
-	var etek := ad in ETEK and not OS.has_environment("GDERI_ETEK0")
+	var etek := etekli(ad) and not OS.has_environment("GDERI_ETEK0")
 	var en := en_carpan()
 	var dissiz := Yuz.agiz_dar(ad)
 	var el := not OS.has_environment("GDERI_EL0")
@@ -942,6 +956,11 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 			var bi := skel.find_bone(yan + nm)
 			if bind_of.has(bi):
 				grup[bind_of[bi]] = ["b", p_ca, p_ft, bind_of.get(th, pelvis_b)]
+	var ayak_bag := {}              # astar: ayakkabı/çizme köşeleri dokunulmaz
+	for b in skin.get_bind_count():
+		var bn := skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b))
+		if bn.contains("Foot") or bn.contains("Toe"):
+			ayak_bag[b] = true
 	# Ağ uzayı → iskelet uzayı (dinlenme: her bağ için aynı)
 	var m := Transform3D.IDENTITY
 	for b in skin.get_bind_count():
@@ -961,6 +980,8 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 		if en != 1.0:
 			_en_uygula(v, bo, we, bone_of, m, en)
 			arr[Mesh.ARRAY_VERTEX] = v
+		var bo0 := bo.duplicate()        # astar için yeniden ağırlıklamadan önceki bacak bağı
+		var we0 := we.duplicate()
 		if etek and pelvis_b >= 0 and bpv > 0:
 			for k in v.size():
 				var w := {}
@@ -1036,12 +1057,175 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 					var c := cl[k]
 					cl[k] = Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a)
 			arr[Mesh.ARRAY_COLOR] = cl
+		# Astar en son (köşe çoğaltır: öbür adımların köşe dizileri eski boyda kalmasın)
+		if etek and bpv > 0 and not OS.has_environment("GDERI_ASTAR0"):
+			_etek_astar(arr, mi.mesh.surface_get_material(si), grup, bpv, bo0, we0, pelvis_b, ayak_bag)
 		# LOD'lar UV'siz kopyada üretilir (dokulu ağda UV dikişi üretimi kilitliyor: g_deri_pisir.lodlu_ag)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri(arr)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 		out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(si))
 		out.surface_set_name(out.get_surface_count() - 1, mi.mesh.surface_get_name(si))
 	return out
+
+
+## 0.99.140 ETEK ASTARI (model kusuru, kodda): Tripo eteğin görünmeyen iç yüzünü (eteğin altı, bacaklar arası kapak) kara
+## boyamış (bacaklar arasındaki kıvrımı da gölgede); oturunca, bağdaşta ya da diz çökünce bu yüz açılıp kucakta kara bir
+## çanak gibi görünüyordu (17e ders). Kalçanın altında bacak/leğen kemiğine bağlı ve dokusu eteğin dış yüzünün ortancasından
+## çok koyu köşeler kumaşın kendi renginde, biraz koyu (astar) olur: UV dış yüzün ortanca parlaklıktaki noktasına, köşe rengi
+## %80. Ayağa bağlı ve bileğin altındaki köşeler (ayakkabı, çizme) dokunulmaz.
+const ASTAR_KOYU := 0.45
+const ASTAR_TON := 0.8
+const ASTAR_TABAN := 0.15      # kalça yüksekliğinin bu kesrinin altı (bilek) seçilmez
+const ASTAR_KUMAS := 0.1       # astar rengi bacak ekseninden bu kadar uzak dış yüzden (etek kumaşı)
+
+static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, bo: PackedInt32Array, we: PackedFloat32Array,
+		pelvis_b: int, ayak_bag: Dictionary) -> void:
+	if not (malz is BaseMaterial3D) or (malz as BaseMaterial3D).albedo_texture == null:
+		return
+	if not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array) or not (arr[Mesh.ARRAY_NORMAL] is PackedVector3Array):
+		return
+	var img := (malz as BaseMaterial3D).albedo_texture.get_image()
+	if img == null or img.is_empty():
+		return
+	if img.is_compressed():
+		img.decompress()
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	# Bacak eksenleri (uyluk ve baldır parçaları) ve kalça yüksekliği
+	var parca: Array = []
+	var kalca_y := -INF
+	for bb in grup:
+		var gr: Array = grup[bb]
+		var pr := [gr[1], gr[2]]
+		if not parca.has(pr):
+			parca.append(pr)
+		if gr[0] == "u":
+			kalca_y = maxf(kalca_y, (gr[1] as Vector3).y)
+	var aday: Array[int] = []        # kalçanın altında, bacak ya da leğen kemiğine bağlı köşeler
+	var lum := PackedFloat32Array()
+	var dis_l: Array = []             # dış yüz: [parlaklık, köşe]
+	for k in v.size():
+		if v[k].y > kalca_y:
+			continue
+		var gw := 0.0
+		var aw := 0.0
+		for j in bpv:
+			var bb := bo[k * bpv + j]
+			if grup.has(bb) or bb == pelvis_b:
+				gw += we[k * bpv + j]
+			elif ayak_bag.has(bb):
+				aw += we[k * bpv + j]
+		if gw < 0.5 or aw > 0.05 or v[k].y < kalca_y * ASTAR_TABAN:
+			continue
+		var eks := Vector3.INF
+		var enk := INF
+		for pr: Array in parca:
+			var q := Geometry3D.get_closest_point_to_segment(v[k], pr[0], pr[1])
+			var dq := q.distance_squared_to(v[k])
+			if dq < enk:
+				enk = dq
+				eks = q
+		var t := Vector2(fposmod(uv[k].x, 1.0) * (iw - 1), fposmod(uv[k].y, 1.0) * (ih - 1))
+		var c := img.get_pixel(int(t.x), int(t.y))
+		var l := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+		var eksen_yon := (eks - v[k]).normalized()
+		var iceri := nr[k].y < -0.35 or nr[k].dot(eksen_yon) > 0.35
+		# Kalçanın altında bacak/leğen kemiğine bağlı her koyu köşe: dış yüzde de olsa (bacaklar arası kıvrım, Tripo gölgede
+		# boyamış) oturunca kucak olur. Ayak bileğinin altı ve ayağa bağlı köşeler (ayakkabı, çizme) seçilmez.
+		aday.append(k)
+		lum.append(l)
+		if not iceri and nr[k].dot(eksen_yon) < -0.3 and enk > ASTAR_KUMAS * ASTAR_KUMAS:
+			dis_l.append([l, k, int(c.r * 3.99) * 16 + int(c.g * 3.99) * 4 + int(c.b * 3.99)])      # eteğin dış yüzü (bacak ekseninden uzak: şalvar değil)
+	if dis_l.size() < 20:
+		return
+	dis_l.sort_custom(func(a, b): return a[0] < b[0])
+	var orta: Array = dis_l[dis_l.size() / 2]
+	var esik: float = float(orta[0]) * ASTAR_KOYU
+	# Astar rengi eteğin baskın renginden (kaba renk kutusu en kalabalık olan; içinde ortanca parlaklık): ortanca parlaklık
+	# tek başına kuşağa ya da kürk yakaya düşebiliyordu (Halil'in kucağı ahşap gibi kahverengi)
+	var say := {}
+	for d: Array in dis_l:
+		say[d[2]] = int(say.get(d[2], 0)) + 1
+	var bas_kutu: int = dis_l[0][2]
+	for kt in say:
+		if int(say[kt]) > int(say[bas_kutu]):
+			bas_kutu = kt
+	var secilen: Array = []
+	for d: Array in dis_l:
+		if d[2] == bas_kutu:
+			secilen.append(d)
+	var astar_uv := uv[int((secilen[secilen.size() / 2] as Array)[1])]
+	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array):
+		return
+	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() != v.size():
+		var c1 := PackedColorArray()
+		c1.resize(v.size())
+		c1.fill(Color(1, 1, 1, 1))
+		arr[Mesh.ARRAY_COLOR] = c1
+	var koyu := {}
+	for i in aday.size():
+		if lum[i] < esik:
+			koyu[aday[i]] = true
+	# Astar üçgen başına: köşelerinin en az ikisi koyu olan üçgen astar olur. Köşe başına UV değiştirmek karışık üçgende
+	# UV'yi dokunun öbür ucuna dek süpürüyordu (cüppe eteğinde desen lekeleri). Astar üçgeniyle başka üçgenin paylaştığı
+	# köşe çoğaltılır: sınır keskin, doku bozulmaz.
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var astar_ucg := PackedByteArray()
+	astar_ucg.resize(ix.size() / 3)
+	var baska := {}         # astar olmayan üçgende de kullanılan köşe
+	for t in ix.size() / 3:
+		var say_k := int(koyu.has(ix[t * 3])) + int(koyu.has(ix[t * 3 + 1])) + int(koyu.has(ix[t * 3 + 2]))
+		astar_ucg[t] = 1 if say_k >= 2 else 0
+		if say_k < 2:
+			for j in 3:
+				baska[ix[t * 3 + j]] = true
+	var vn := v.size()
+	var kopya := {}         # özgün köşe → astar köşesi (kendisi ya da sona eklenen kopyası)
+	var yeni: Array[int] = []
+	for t in ix.size() / 3:
+		if astar_ucg[t] == 0:
+			continue
+		for j in 3:
+			var k := ix[t * 3 + j]
+			if not kopya.has(k):
+				if baska.has(k):
+					kopya[k] = vn + yeni.size()
+					yeni.append(k)
+				else:
+					kopya[k] = k
+			ix[t * 3 + j] = kopya[k]
+	if kopya.is_empty():
+		return
+	# Çoğaltılan köşeler her köşe dizisinin sonuna eklenir (adım = dizi boyu / köşe sayısı)
+	for ai in Mesh.ARRAY_MAX:
+		if ai == Mesh.ARRAY_INDEX or arr[ai] == null:
+			continue
+		var dz = arr[ai]
+		if not (dz is PackedVector3Array or dz is PackedVector2Array or dz is PackedColorArray or dz is PackedFloat32Array \
+				or dz is PackedInt32Array or dz is PackedByteArray):
+			continue
+		if dz.size() % vn != 0:
+			continue
+		var adim: int = dz.size() / vn
+		for k in yeni:
+			for st in adim:
+				dz.append(dz[k * adim + st])
+		arr[ai] = dz
+	arr[Mesh.ARRAY_INDEX] = ix
+	var uv2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	for k in kopya:
+		var h: int = kopya[k]
+		uv2[h] = astar_uv
+		var c0 := cl[h]
+		cl[h] = Color(c0.r * ASTAR_TON, c0.g * ASTAR_TON, c0.b * ASTAR_TON, c0.a)
+	arr[Mesh.ARRAY_TEX_UV] = uv2
+	arr[Mesh.ARRAY_COLOR] = cl
+	if OS.has_environment("GDERI_ASTARIZ"):
+		print("ASTARIZ aday=%d koyu=%d astar=%d yeni=%d dis=%d" % [aday.size(), koyu.size(), kopya.size(), yeni.size(), dis_l.size()])
 
 
 ## G25b KOL BOYU (model kusuru, kodda): modellerin omuz–bilek boyu bebeğinkinden ≈%12 kısa (eşyalı oyun pozlarında el eşyaya
@@ -1666,6 +1850,18 @@ func _son() -> void:
 			var ank: Node3D = piv[2]
 			var tw := ank.global_transform * Vector3(0, -RIG_TABAN, 0)
 			hdf = skel_inv * tw + Vector3(0, _ayak_taban, 0)
+			if z["tur"] == "bacak" and cokus > 0.3 and not OS.has_environment("GDERI_DIZ0"):
+				# 0.99.140: oturuşta diz bebeğin dizinin yönünde. Bağdaşta bebeğin bileği modelin kalçasının dibine düşüyordu
+				# (modelin uyluğu uzun, baldırı uyluğundan da uzun): iki kemikli çözüm dizi kalçanın arkasına ve havaya atıyor,
+				# kaftan arkaya gerilip Tripo'nun kara boyadığı iç yüzü açılıyordu (17e ders karesi). Bağdaşta ayak, bebeğin uyluk
+				# ve baldır yönleri modelin kendi kemik boylarıyla izlenerek bulunur; diz o yönde.
+				var kn_g := (piv[1] as Node3D).global_position
+				var ut := skel_inv.basis * (kn_g - (piv[0] as Node3D).global_position)
+				pole = ut
+				if rig.activity in Rig.BAGDAS:
+					var bt := skel_inv.basis * (tw - kn_g)
+					if ut.length() > 0.0001 and bt.length() > 0.0001:
+						hdf = (z["s"] as Vector3) + ut.normalized() * float(z["a"]) * 0.97 + bt.normalized() * float(z["b"]) * 0.97
 		var kem: Array = z["kem"]
 		var uzat := 1.0
 		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or (hdf - (z["s"] as Vector3)).length() <= z["a"] + z["b"]):
@@ -1773,6 +1969,36 @@ func _okuma_kitabi() -> Node3D:
 
 ## 0.99.140: ayaklar (Foot/Toe kemiklerine ağırlıklı köşeler) köşe rengiyle boyanır (17e: şehzade kırmızı pabuçlarını giyer;
 ## pabuç modeli tek parça çift olduğundan ayağa takılamıyor). Ağ bir kez kopyalanır; ağırlıkla yumuşak geçiş.
+static func _ayak_boya(m: Mesh, ayak_b: Dictionary, ton: Color) -> ArrayMesh:
+	var yeni := ArrayMesh.new()
+	for si in m.get_surface_count():
+		var arr := m.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var bpv := bo.size() / maxi(v.size(), 1)
+		var cl: PackedColorArray
+		if arr[Mesh.ARRAY_COLOR] is PackedColorArray and (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() == v.size():
+			cl = arr[Mesh.ARRAY_COLOR]
+		else:
+			cl = PackedColorArray()
+			cl.resize(v.size())
+			cl.fill(Color(1, 1, 1, 1))
+		for k in v.size():
+			var h := 0.0
+			for j in bpv:
+				if ayak_b.has(bo[k * bpv + j]):
+					h += we[k * bpv + j]
+			if h > 0.001:
+				var t := Color(1, 1, 1).lerp(ton, minf(h * 1.4, 1.0))
+				var cc := cl[k]
+				cl[k] = Color(cc.r * t.r, cc.g * t.g, cc.b * t.b, cc.a)
+		arr[Mesh.ARRAY_COLOR] = cl
+		yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		yeni.surface_set_material(yeni.get_surface_count() - 1, m.surface_get_material(si))
+	return yeni
+
+
 func ayak_ton(ton: Color) -> void:
 	if model == null or skel == null:
 		return
@@ -1788,33 +2014,7 @@ func ayak_ton(ton: Color) -> void:
 				ayak_b[b] = true
 		if ayak_b.is_empty():
 			continue
-		var yeni := ArrayMesh.new()
-		for si in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(si)
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-			var bpv := bo.size() / maxi(v.size(), 1)
-			var cl: PackedColorArray
-			if arr[Mesh.ARRAY_COLOR] is PackedColorArray and (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() == v.size():
-				cl = arr[Mesh.ARRAY_COLOR]
-			else:
-				cl = PackedColorArray()
-				cl.resize(v.size())
-				cl.fill(Color(1, 1, 1, 1))
-			for k in v.size():
-				var h := 0.0
-				for j in bpv:
-					if ayak_b.has(bo[k * bpv + j]):
-						h += we[k * bpv + j]
-				if h > 0.001:
-					var t := Color(1, 1, 1).lerp(ton, minf(h * 1.4, 1.0))
-					var cc := cl[k]
-					cl[k] = Color(cc.r * t.r, cc.g * t.g, cc.b * t.b, cc.a)
-			arr[Mesh.ARRAY_COLOR] = cl
-			yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			yeni.surface_set_material(yeni.get_surface_count() - 1, mi.mesh.surface_get_material(si))
-		mi.mesh = yeni
+		mi.mesh = _ayak_boya(mi.mesh, ayak_b, ton)
 
 
 ## Person.reach_to ağırlığı bu kol için (0: uzanmıyor)
@@ -1940,22 +2140,23 @@ func _okuma_yerlestir(ok: Node3D) -> void:
 		ok.set_meta("gd_okuma", ok.position)
 	var gx := skel.global_transform
 	var dizler: Array = []
-	var sol_diz := Vector3.INF
 	for z: Dictionary in _zincir:
 		if z["tur"] == "bacak":
-			var dz: Vector3 = gx * skel.get_bone_global_pose(z["kem"][1]).origin
-			dizler.append(dz)
-			if z["yan"] == "l":
-				sol_diz = dz
+			dizler.append(gx * skel.get_bone_global_pose(z["kem"][1]).origin)
 	if dizler.size() < 2:
 		return
 	var k := rig.body.global_basis.get_scale().y
 	var orta: Vector3 = ((dizler[0] as Vector3) + (dizler[1] as Vector3)) * 0.5
-	if rig.activity == "write" and sol_diz != Vector3.INF:
-		# 0.99.140: yazan defteri sol dizinin üstünde tutar (dizde yazma; sağ el gövdenin önünden uzanır): kucağın ortasında
-		# arkadan bakana hiç görünmüyordu (17e: Tolga şehzadenin sol arkasında oturur)
-		orta = orta.lerp(sol_diz, 0.6)
 	var hedef := orta + rig.body.global_basis.y.normalized() * 0.07 * k + rig.body.global_basis.z.normalized() * 0.05 * k
+	if rig.activity == "write":
+		# 0.99.140: yazan defteri kucağının önünde, hafif solunda tutar (sağ el sayfaya yetişir). Dizler bağdaşta yanda: diz
+		# ortası ya da sol diz defteri gövdenin yanına, eller arkaya gidiyordu (17e ders karesi)
+		var gb := rig.body.global_basis
+		var ust := gb.y.normalized()
+		var govde := rig.body.global_position
+		var yer := govde - ust * (govde - kisi.global_position).dot(ust)      # gövdenin altında zemin
+		hedef = yer + gb.z.normalized() * 0.24 * k + ust * (maxf((orta - yer).dot(ust), 0.0) + 0.1 * k) \
+			+ gb.x.normalized() * 0.04 * k
 	ok.position = rig.body.to_local(hedef)
 
 
