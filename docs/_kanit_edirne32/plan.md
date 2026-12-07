@@ -30,7 +30,7 @@ görev yazısının DÜZELTMELER maddeleri (numaralar parantezde).
 | öğe | model | not |
 |---|---|---|
 | avlu duvarı | edirne_avlu_duvari 4 m parça | kenar başına eşit parça (3,9–4,1 m), kalınlık 0,8, köşede bindirme; çarpışma eski kutular (25) |
-| kapı | edirne_saray_kapisi | kemer 5,6 × 6,2, duvar ortasında; içeri ≤ 0,6 m taşar (18, 34) |
+| kapı | edirne_saray_kapisi2 (Faz D; ilk plan edirne_saray_kapisi, çatısı karlı) | boy 6,2, en ≈ 7,75, duvar ortasında; içeri ≈ 0,5 m taşar (18, 34) |
 
 ## Dershâne (Faz B)
 | öğe | çözüm |

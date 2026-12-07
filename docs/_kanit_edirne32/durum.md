@@ -49,7 +49,8 @@ Dal `wip/edirne32` (taban `wip/edirne32-taban` 29ddff3b). Godot 4.4.1 (resmî ik
 | esya_nisan_hedefi | boy 1,3 | 0,64 × 1,3 × 0,69 | ×1,14 (göbek 1,0 m) | yüzü +x |
 | edirne_eski_cami | uzun 40 | 39 × 49 × 40 | aynı, uzak katman | |
 | edirne_uc_serefeli_insaat | uzun 60 | 60 × 64 × 49 | aynı, uzak katman | |
-| edirne_saray_kapisi | — | 0,52 × 1,0 × 0,92 (birim) | boy 6,2 → 5,7 × 6,2 × 3,2 | kiremit örtülü kapı yapısı; yüzü +x |
+| edirne_saray_kapisi | — | 0,52 × 1,0 × 0,92 (birim) | boy 6,2 → 5,7 × 6,2 × 3,2 | kiremit örtülü kapı yapısı; yüzü +x; çatısı karlı → Faz D'de bırakıldı |
+| edirne_saray_kapisi2 | — | 0,85 × 2,0 × 2,5 (stüdyo) | boy 6,2 → 2,6 × 6,2 × 7,75 | yaz, karsız; iki kubbeli kule; yüzü +x |
 | edirne_edirne_evi | — | 0,90 × 1,0 × 0,82 (birim) | boy 7 | çatısı açık renk (uzakta) |
 | otag_ici_rahle | — | 0,59 × 0,71 × 0,98 (birim) | boy 0,35 | X ayaklı, açık mushaf modelde |
 | otag_ici_buyuk_hali | — | 1,0 × 0,29 × 0,94 (birim) | ayak izine; 2 cm'ye basık | |

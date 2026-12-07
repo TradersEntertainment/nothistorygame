@@ -82,7 +82,7 @@ const EdirneDoku := preload("res://scripts/level/edirne_doku.gd")
 const M_BAHCE := ["edirne_cinar", "edirne_servi", "edirne_elma_agaci", "edirne_simsir_bordur", "edirne_lale_tarhi",
 	"edirne_gul_tarhi", "edirne_asma_cardagi", "edirne_tas_seki", "edirne_fiskiye", "edirne_bakir_sini",
 	"edirne_sedir_yastikli", "edirne_minder", "otag_ici_hali2"]
-const M_DUVAR := ["edirne_avlu_duvari", "edirne_saray_kapisi"]
+const M_DUVAR := ["edirne_avlu_duvari", "edirne_saray_kapisi2"]
 const M_DERS := ["otag_ici_buyuk_hali", "edirne_minder", "otag_ici_rahle", "edirne_hat_levhasi", "edirne_kitaplik",
 	"edirne_kandillik"]
 const M_KUTUP := ["edirne_kitaplik", "edirne_yazi_masasi", "edirne_gok_kuresi", "edirne_usturlap_askisi", "edirne_kandillik",
@@ -1232,7 +1232,8 @@ func _zemin() -> void:
 
 ## Avlu duvarı parçaları (edirne_avlu_duvari 4 m: ara taş + tuğla şerit, kiremit başlıklı): her kenar eşit parçalara
 ## bölünür (3,4–4,6 m, ±%15), kalınlık 0,8; köşelerde kenarlar birbirinin içine biner (bindirme duvarın içinde gizli).
-## Çarpışma bugünkü kutular (görünmez katı). Kapı edirne_saray_kapisi: kemer 5,6 × 6,2, açıklık 3,6 × 3,4.
+## Çarpışma bugünkü kutular (görünmez katı). Kapı edirne_saray_kapisi2 (yaz, karsız; iki kuleli taş kapı): boy 6,2,
+## en ≈ 7,75, derinlik ≈ 2,6; açıklık ≈ 2,1 × 3,2 (kanatlar kapalı).
 func _duvarlar() -> void:
 	var x0 := -WALL_X
 	var x1 := WALL_X
@@ -1256,10 +1257,11 @@ func _duvarlar() -> void:
 	_duvar_dizisi(Vector3(x1, 0, WALL_Z0 - 0.385), Vector3(x1, 0, WALL_Z1 - 0.4), 3)
 	_duvar_dizisi(Vector3(KAPI_GOVDE, 0, WALL_Z0), Vector3(x1 + 0.36, 0, WALL_Z0), 4)
 	_duvar_dizisi(Vector3(-KAPI_GOVDE, 0, WALL_Z0), Vector3(x0 - 0.36, 0, WALL_Z0), 5)
-	# Kapı: kemerli taş kapı (iki ahşap kanat modelde, kiremit örtülü); gövdesi duvarın içinde, saçağı içeri en çok 1 m taşar
-	var ad := "edirne_saray_kapisi"
+	# Kapı: sivri kemerli taş kapı, iki yanda kubbeli kule (kanatlar modelde). edirne_saray_kapisi'nin çatısı karlı
+	# (yaz sahnesinde kar gibi görünüyordu); bu model yaz için üretilmiş. Duvar uçları kulelerin içinde, içeri ≈ 0,5 m taşar.
+	var ad := "edirne_saray_kapisi2"
 	var yaw := 0.0 if _uzun_x(ad) else 90.0
-	var h := {"ayak": Vector2(5.8, 4.0), "boy": 6.2, "kat": "tas", "gomme": 0.06}
+	var h := {"uyum": "boy", "boy": 6.2, "kat": "tas", "gomme": 0.06}
 	var gm := GModel.koy(self, ad, GATE + Vector3(0, 0, -0.8), yaw + KAPI_YAW, h)
 	# Kapı kanadının çarpışması (kapalı; Halil ile muhafızlar içeriden gelir) ve kemerin yan ayakları
 	var door := _kati(Vector3(3.6, 3.4, 0.25), GATE + Vector3(0, 1.7, -0.8))
@@ -1272,7 +1274,7 @@ func _duvarlar() -> void:
 
 ## Kapı modelinin ön yüzünü avluya (+z) çeviren ek dönüş (stüdyo karesine göre)
 const KAPI_YAW := 180.0
-## Duvarın kapı yapısına girdiği yer (kapı gövdesinin yarı eni ≈ 2,4: duvar ucu gövdenin içinde gizli)
+## Duvarın kapı yapısına girdiği yer (orta gövdenin yarı eni ≈ 1,6, kuleler ±1,6..±3,9: duvar ucu kulenin içinde gizli)
 const KAPI_GOVDE := 1.9
 
 

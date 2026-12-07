@@ -17,7 +17,7 @@ Kareler `docs/_kanit_edirne32/kare/` (tam boy 1600×900):
 |---|---|---|
 | Zemin | `zemin.gd` trakya kopyası (bahçe çimi, kuru dış ova); aşınma maskesi: yollar, yürüme çizgileri, ağaç/yapı/duvar dipleri, rehine avlusunun çiğnenmiş toprağı, mangal isi. Taş yollar flagstone kontursuz + kir katmanı. | `sonda_*/sonda_genel_kuzey`, `sonda_genel_bati` |
 | Avlu duvarları | `edirne_avlu_duvari` (boy 4,6'ya tekdüze, parça ≈ 6,8 m), kenar başına eşit parça; uçlar 6 cm bindirir, tek sıradakiler 1,6 cm kalın / 3 mm yüksek (birleşimde aralık çizgisi ve eş düzlem yok). Gölgeyi yalnız-gölge çarpışma kutusu atar. | `sonda_duvar_kose`, `once|sonra/…_02_splash` |
-| Kapı | `edirne_saray_kapisi` boy 6,2, duvar uçları gövdenin içinde; çarpışma kapı + iki yan ayak. | `sonda_kapi`, `sonda_kapi_ust` |
+| Kapı | `edirne_saray_kapisi2` (yaz için üretilmiş, karsız; sivri kemer, iki kubbeli kule) boy 6,2 (en ≈ 7,75), duvar uçları kulelerin içinde; çarpışma kapı + iki yan ayak. Faz D'de değişti: ilk seçilen `edirne_saray_kapisi`nin çatısı karlıydı (eski hali 9b896576'daki `sonda_sonra/sonda_kapi.png`). | `sonda_kapi`, `sonda_kapi_ust` |
 | Havuz | mermer kenar kontursuz, üretilen `havuz_dibi` dokulu dip, mermer fıskiye başı (6 yaprak) + parçacık damlalar (eski `_jet` kutuları yok); dört şerit havuz çevresi. | `sonda_havuz_kenari`, `sonda_havuz_yakin`, `…_03_mehmed_walk` |
 | Bahçe | 4 çınar (kuzeydekiler ×0,8, köşk saçaklarından uzak), servi dizileri (aralık 2,4–3,2, tohumlu boy/dönüş), 7 elma ağacı (nar yerine), 10 gül + 5 lale tarhı, şimşir parçaları, asma çardağı + yastıklı sedir + bakır sini, iki taş seki, süs havuzu (`edirne_fiskiye`, (−8,8, 11,4)), okuma halısı (hali2, 2 cm) + minder. | `sonda_cinar_alti`, `sonda_cinar_yakin`, `sonda_simsir`, `sonda_gul_tarhlari`, `sonda_lale_tarhi`, `sonda_cardak`, `sonda_sus_havuzu`, `sonda_okuma_halisi`, `sonda_servi_dizisi` |
 | Dershane | dokulu kontursuz kabuk (ahşap döşeme tahtaları, sıva, dikme, saçak, kiremit), boyalı tavan tek düzlem (117 yıldız kutusu yerine), İznik çini kuşağı + bordür düzlemi, kafesli pencereler (cam + alfa kafes), halı (buyuk_hali, doygunluk 0,72, 2 cm), minderler/post (basık minder), 3 rahle (mushaf modelde), köşe kitaplığı, kandillik, hat levhası (etiket kalktı), değnek iki ahşap çivide. | `sonda_dershane_dis`, `_ic`, `_pencere`, `_rahle`, `_tavan`; `…_05_walk_ders`, `_06_seated`, `_07_rod_reach`, `_08_write`, `_09_swing`, `_10_*` |
@@ -30,9 +30,9 @@ Sahne noktaları, replikler, akış ve denge değişmedi: bütün sabit noktalar
 
 ## 2. Modeller
 
-**Kullanıldı (31 Edirne modeli + 5 başka küme):** edirne_asma_cardagi, avlu_duvari, bakir_sini, cinar, divit_hokka,
+**Kullanıldı (30 edirne kümesi modeli + mekan2'den edirne_saray_kapisi2 + 5 otag_ici + eşya):** edirne_asma_cardagi, avlu_duvari, bakir_sini, cinar, divit_hokka,
 edirne_evi, elma_agaci, eski_cami, fiskiye, gok_kuresi, gul_tarhi, harita_levhasi, hat_levhasi, kandillik, kitaplik,
-kursu_mushaf, kutuk_tabure, lale_tarhi, minder, ok_sadagi, rehine_odalari, saray_kapisi, sedir_yastikli, servi,
+kursu_mushaf, kutuk_tabure, lale_tarhi, minder, ok_sadagi, rehine_odalari, saray_kapisi2, sedir_yastikli, servi,
 simsir_bordur, sopa_demeti, tas_seki, uc_serefeli_insaat, usturlap_askisi, yazi_masasi, yontma_kutugu; otag_ici_rahle,
 otag_ici_buyuk_hali, otag_ici_hali2, otag_ici_sedir, otag_ici_mangal; esya_nisan_hedefi; eşya modelleri esya_kitap,
 esya_sehzade_defteri, esya_acik_kitap_kirmizi. Ölçü tablosu `durum.md` Faz 0'da.
@@ -42,7 +42,7 @@ esya_sehzade_defteri, esya_acik_kitap_kirmizi. Ölçü tablosu `durum.md` Faz 0'
 |---|---|
 | edirne_karli_agac, edirne_karli_avlu_duvari, edirne_kis_cadiri, edirne_top_kizak_kar | kış/kar sahnesine ait; 17e yaz sonu |
 | edirne_dokum_cukuru, dokum_ocagi, kil_kalip, komur_yigini, korukler, ors_tezgahi, pota, tunc_kulce, vinc, okuz_boyunduruk | Urban'ın top dökümhanesi takımı; sarayda yeri yok |
-| edirne_saray_kapisi2 (mekan2) | `edirne_saray_kapisi` (edirne kümesi, kiremit örtülü, duvar yüksekliğine oturuyor) seçildi; ikincisi stüdyoda karşılaştırılmadı |
+| edirne_saray_kapisi | çatısı karlı (kış modeli); yaz sahnesinde kar gibi görünüyordu. Yerine katalogda "summer, NO snow" diye üretilmiş `edirne_saray_kapisi2` (stüdyo: `studyo/studyo_edirne_saray_kapisi2_*`) |
 | (nar ağacı) | modeli yok; elma ağacı kondu, `model_iste.md` |
 
 ## 3. Testler
@@ -64,11 +64,11 @@ esya_sehzade_defteri, esya_acik_kitap_kirmizi. Ölçü tablosu `durum.md` Faz 0'
 
 | ölçü | önce (taban) | sonra |
 |---|---|---|
-| saray kurulumu (`yakin.gd`, başsız, önden yükleme yok) | 289 ms | 2798 ms (son ölçüm; 2730–3141) |
+| saray kurulumu (`yakin.gd`, başsız, önden yükleme yok) | 289 ms | 2904 ms (son ölçüm; 2730–3141 arası koşular) |
 | oyunda kurulum | — | modeller ara bölümün başında `GModel.on_yukle` ile önden yüklenir (başsızda yükleme yapılmaz, ölçüm bu yüzden üst sınır); saray asansör geçişinde (`_enter_palace`) kurulur. Bu an YUKLEMEAUDIT kapsamında değil ve oyunda ayrıca ölçülmedi: geçişte takılma olabilir. Ara `LoadingScreen.nabiz` çağrıları yalnız açık bir yükleme penceresi varsa işler |
 | 17 açılışı ilk kare (YUKLEMEAUDIT, ×9 ort.) | 2358 ms | 2374 ms |
-| genel_kuzey karesi çizim / üçgen | 418 / 826 bin | 516 / 1,65 M |
-| genel_bati karesi çizim / üçgen | 329 / 753 bin | 360 / 1,18 M |
+| genel_kuzey karesi çizim / üçgen | 418 / 826 bin | 516 / 1,67 M |
+| genel_bati karesi çizim / üçgen | 329 / 753 bin | 360 / 1,20 M |
 
 Üçgen artışı çınar (≈ 12 m taç) ve uzak cami modellerinden; uzak katman (lod > 0) dış hatsız ve gölgesiz, damlar ve
 serviler MultiMesh.
@@ -77,7 +77,8 @@ serviler MultiMesh.
 
 - Çınar taçları yuvarlak yaprak öbeklerinden; yakında (`sonda_cinar_yakin`, `sonda_genel_kuzey`) öbekler iri ve sert.
   Model böyle; ölçek indirmek görsel indirim olurdu.
-- Kapı modelinin çatısı açık renkli, uzaktan karlı gibi görünüyor (`sonda_kapi_ust`).
+- Kapının (`edirne_saray_kapisi2`) kemer üstünde modelin kendi iki beyaz kabartma parçası var; biçimsiz duruyor (`sonda_kapi`).
+  Kapı kuleli ve mazgallı: Osmanlı'dan çok masal kalesine yakın; ama karsız ve tek dilde.
 - Köşk kabukları (dershane, kütüphane) dokulu prosedürel: kontursuz ve tek dilde, ama model değil (`model_iste.md`).
 - Muradiye uzak silueti dokulu prosedürel (modeli yok).
 - Usturlap halkası (`astro`, Rete/Rule) modelin levhasıyla iki katman gibi duruyor; yakından ayrık görünüyor.

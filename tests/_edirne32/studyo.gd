@@ -37,7 +37,11 @@ func _ready() -> void:
 
 
 func _tur() -> void:
-	for ad: String in ADLAR:
+	var adlar: Array = ADLAR
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--ad="):
+			adlar = a.substr(5).split(",")
+	for ad: String in adlar:
 		if not GModel.var_mi(ad):
 			continue
 		var h := Node3D.new()
