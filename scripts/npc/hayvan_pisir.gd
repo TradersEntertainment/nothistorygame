@@ -405,9 +405,9 @@ static func _derile(tur: String, H: float, poz: String) -> Array:
 
 ## Katmanın ağı: LOD basamaklarından tavanın altındaki en ayrıntılısı (ilk basamak tavanın altındaysa tam ağ);
 ## kullanılmayan köşeler atılır. Köşe rengi beyaz (MultiMesh örnek rengi çarpar).
-static func _katman_ag(arr: Array, katman: int, uv := false) -> ArrayMesh:
+static func _katman_ag(arr: Array, katman: int, uv_lod := false) -> ArrayMesh:
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var sec := _katman_dizin(arr, katman, uv)
+	var sec := _katman_dizin(arr, katman, uv_lod)
 	var tavan: int = KATMAN_TAVAN[clampi(katman, 0, 2)]
 	# sıkıştır
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
