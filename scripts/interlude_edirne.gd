@@ -1497,7 +1497,9 @@ func _escape() -> void:
 	# Halil Paşa ve muhafızlar kapıdan koşarak gelir; Halil parmağıyla gösterir
 	halil.visible = true
 	halil.position = GATE_IN
-	var spots := [EdirnePalace.TOLGA_AVLU + Vector3(2.2, 0, -4.6), EdirnePalace.TOLGA_AVLU + Vector3(4.4, 0, -4.2)]
+	# 0.99.140: muhafızlar Halil'in iki yanında, biraz geride (Tolga'nın bakış çizgisine dik): ikincisi tam arkasındaydı, kavuğu
+	# Halil'in sarığıyla birleşiyor, mızrağı omzundan çıkıyordu (17e karesi)
+	var spots := [EdirnePalace.TOLGA_AVLU + Vector3(2.85, 0, -4.95), EdirnePalace.TOLGA_AVLU + Vector3(4.75, 0, -3.15)]
 	var runs: Array[Run] = []
 	for i in guards.size():
 		guards[i].set_meta("no_audit", true)

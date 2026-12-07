@@ -4230,6 +4230,11 @@ func _amb_setup() -> void:
 	_amb_bub.outline_modulate = Color("1a1a22")
 	_amb_bub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_amb_bub.width = 560.0
+	# 0.99.140: uzaktaki atışmanın yazısı okunmayan küçük satırlar olarak havada duruyordu (17e Büro koridoru): 8 m'den uzakta
+	# yazı solar, ses sürer
+	_amb_bub.visibility_range_end = 8.0
+	_amb_bub.visibility_range_end_margin = 1.5
+	_amb_bub.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_amb_bub.visible = false
 	add_child(_amb_bub)
 	_amb_on = true

@@ -1203,7 +1203,9 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		var kb: AABB = _prop_item.get_meta("kutu", AABB())
 		if kb.size.x > 0.01:
 			# El alt kenarın altında, parmak uçları kenarın önünde (alttan tutar): daha yukarıda parmaklar sayfayı örtüyordu
-			pos = _prop_item.position + Vector3(kb.position.x + 0.012, kb.position.y - 0.052, kb.end.z + 0.035)
+			# Yumruk sol alt köşeyi içine alır: eşyanın orta düzlemi yumruğun ortasından geçer (kenar parmakların arasında);
+			# önde dursa sayfayı örter, altta dursa eşya parmak eklemlerinde dengede gibi okunuyordu
+			pos = _prop_item.position + Vector3(kb.position.x + 0.035, kb.position.y - 0.03, kb.get_center().z + 0.012)
 		else:
 			pos = _prop_item.position + Vector3(-0.05, -0.065, 0.05)
 		roll = 10.0
@@ -2369,10 +2371,12 @@ func show_prop(kind: String, hold := 2.4) -> void:
 				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				q.material_override = mat
-				q.position = Vector3(sx * 0.0605, 0, 0.002)
+				# 0.99.140: sayfa 6° dönükken iç kenarı altın astarın (z -0,0015) arkasına giriyordu: çizimleri altın şerit
+				# kesiyordu (17e defter karesi). Sayfa önde, iç kenarı da astarın önünde
+				q.position = Vector3(sx * 0.0605, 0, 0.009)
 				q.rotation_degrees = Vector3(0, -sx * 6, 0)
 				item.add_child(q)
-			Props.label(item, "Kostantiniyye", Vector3(0.062, -0.066, 0.006), 14, Color("2a2018"), Vector3(0, -6, 0), 0.09)
+			Props.label(item, "Kostantiniyye", Vector3(0.066, -0.066, 0.0125), 14, Color("2a2018"), Vector3(0, -6, 0), 0.085)
 			target = Vector3(0.0, -0.04, -0.27)
 		"newspaper":
 			# Katlanmış gazete (1977 kioskundan): gri kâğıt, manşet şeridi

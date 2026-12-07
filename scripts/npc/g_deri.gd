@@ -1468,7 +1468,7 @@ func _son() -> void:
 		_ayak_ek = lerpf(_ayak_ek, (_ayak_taban - amin) * olcek, clampf(dt / KARISIM, 0.0, 1.0))
 		model.position.y = _model_y0 + _ayak_ek
 		rig.head.position.y = _bas_y0
-		_kol_sark()
+		_kol_sark(true)
 		_guncelle()
 		return
 	var hedef := {}
@@ -1667,7 +1667,7 @@ func _son() -> void:
 	_kalk_son = 0.0
 	if cokus > 0.02:
 		_zemin_tut(y_ek * w, w)
-	_kol_sark()
+	_kol_sark(false)
 	_guncelle()
 	if rig.tuck_l:
 		_koltuk_yerlestir()
@@ -1771,7 +1771,7 @@ func _cati_kontrol() -> void:
 ## yana açıklığı KOL_SARK_EN'i aşarsa omuzdan o kadar gövdeye döndürülür (öne-arkaya salınım korunur).
 const KOL_SARK_EN := 0.24          # ≈14°: geniş kaftanın/kürkün yanından geçer (gövde EN'le genişletildi, omuz da dışa)
 
-func _kol_sark() -> void:
+func _kol_sark(katman1: bool) -> void:
 	if rig.lock > 0 or rig.activity != "" or rig.tuck_l or rig._held_read or OS.has_environment("GDERI_SARK0"):
 		return
 	var skel_inv := skel.global_transform.affine_inverse()
@@ -1779,7 +1779,8 @@ func _kol_sark() -> void:
 	var fwd := (skel_inv.basis * rig.body.global_basis.z).normalized()
 	var hip: Vector3 = skel.get_bone_global_pose(_hip_i).origin
 	for z: Dictionary in _zincir:
-		if z["tur"] != "kol" or rig._holding[0 if z["yan"] == "l" else 1] or z.get("ik_bu", false):
+		# Katman 1'de IK yok: ik_bu son katman 2 yazımından kalmış olabilir (Vlad yontmadan kalkınca kolları açık kalıyordu)
+		if z["tur"] != "kol" or rig._holding[0 if z["yan"] == "l" else 1] or (not katman1 and z.get("ik_bu", false)):
 			continue
 		var ua: int = z["kem"][0]
 		var gp := skel.get_bone_global_pose(ua)
