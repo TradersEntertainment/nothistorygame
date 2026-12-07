@@ -1,7 +1,7 @@
 Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
 
 GMODEL bayrak acik=true birlik=true
-SUROYUN_KUR mesoteikhion ms=1691 { "oyun_ms": 1021.058, "yan_ms": 628.491, "uzak_ms": 0.003, "zemin_ms": 0.5, "parca_ms": 39.811, "toplam_ms": 1691.196 }
+SUROYUN_KUR mesoteikhion ms=1872 { "oyun_ms": 1054.182, "yan_ms": 744.538, "uzak_ms": 0.003, "zemin_ms": 0.403, "parca_ms": 71.482, "toplam_ms": 1871.948 }
 SUROYUN_TUR mesoteikhion batarya nokta=2 havada=0 gomuk=0 katida=0
 SUROYUN_TUR mesoteikhion cikis nokta=12 havada=0 gomuk=0 katida=0
 SUROYUN_TUR mesoteikhion dayama_ayak nokta=5 havada=0 gomuk=0 katida=0
@@ -21,7 +21,7 @@ SUROYUN_TUR mesoteikhion poterna nokta=4 havada=0 gomuk=0 katida=0
 SUROYUN_TUR mesoteikhion yol_dis nokta=6 havada=0 gomuk=0 katida=0
 SUROYUN_TUR mesoteikhion yol_ic nokta=8 havada=0 gomuk=0 katida=0
 SUROYUN_YER mesoteikhion xf_origin=(-1717.369, 14.414, -190.372) yaw=-98.4 dy=-3.67 gx=-67.7 gedikler_yerel=[(-67.69989, 0.0, 0.0), (34.87364, 0.0, -11.8728), (146.2244, 0.0, -36.50513)]
-SUROYUN_KUR romanos ms=729 { "oyun_ms": 159.226, "yan_ms": 544.22, "uzak_ms": 0.003, "zemin_ms": 0.264, "parca_ms": 24.328, "toplam_ms": 728.141 }
+SUROYUN_KUR romanos ms=872 { "oyun_ms": 216.749, "yan_ms": 623.301, "uzak_ms": 0.005, "zemin_ms": 0.371, "parca_ms": 31.254, "toplam_ms": 871.834 }
 SUROYUN_TUR romanos batarya nokta=2 havada=0 gomuk=0 katida=0
 SUROYUN_TUR romanos cikis nokta=9 havada=0 gomuk=0 katida=0
 SUROYUN_TUR romanos dayama_ayak nokta=5 havada=0 gomuk=0 katida=0
@@ -41,7 +41,7 @@ SUROYUN_TUR romanos poterna nokta=4 havada=0 gomuk=0 katida=0
 SUROYUN_TUR romanos yol_dis nokta=2 havada=0 gomuk=0 katida=0
 SUROYUN_TUR romanos yol_ic nokta=6 havada=0 gomuk=0 katida=0
 SUROYUN_YER romanos xf_origin=(-1691.725, 14.208, -312.337) yaw=-108.1 dy=-3.55 gx=nan gedikler_yerel=[]
-SUROYUN_KUR kharisios ms=913 { "oyun_ms": 200.698, "yan_ms": 680.265, "uzak_ms": 0.003, "zemin_ms": 0.259, "parca_ms": 31.03, "toplam_ms": 912.94 }
+SUROYUN_KUR kharisios ms=833 { "oyun_ms": 169.332, "yan_ms": 618.259, "uzak_ms": 0.005, "zemin_ms": 0.344, "parca_ms": 43.136, "toplam_ms": 832.166 }
 SUROYUN_TUR kharisios batarya nokta=2 havada=0 gomuk=0 katida=0
 SUROYUN_TUR kharisios cikis nokta=12 havada=0 gomuk=0 katida=0
 SUROYUN_TUR kharisios dayama_ayak nokta=5 havada=0 gomuk=0 katida=0

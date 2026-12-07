@@ -1,0 +1,42 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SURSET kesim=mesoteikhion kurulum_ms=6138 sur_ms=1639 set_ms=4488
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter36b.tscn node=/root/Chapter36b/@Node3D@179/Ova/@Node3D@2378/@MeshInstance3D@2380
+GDERI gece dolgu sahne=chapter36b.tscn gunes=0.00 ortam=0.46
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi giustiniani2 (face=giustiniani → giustiniani2)
+GDERI giydi biz_muhafiz (hat=helm)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi leon (spk=SPK_LEON)
+GDERI giydi biz_okcu (tip=biz_okcu)
+LORE key=36b placed=3
+HANDS stowed=@Node3D@84
+HANDS stowed=@Node3D@84
+YUKLEMEAUDIT scene=chapter36b evre=acilis toplam_ms=10013 en_uzun_bosluk_ms=905 kaynak=bas:acilis>kare ilk_kare_ms=756 bosalt_ms=-1
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi tolga_fessiz (model=tolga_fessiz)
+FINISHER kind=bash cam=third
+GDERIAUDIT_ADAY tur=ayak_havada kisi=giustiniani2@@Node3D@19997 deger=0.121 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=giustiniani2@@Node3D@19997 deger=0.184 katman=1 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@22547 deger=0.341 katman=2 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@23673 deger=0.293 katman=2 is=
+WAVERUNNER wave=1/1 won=true t=21.4 pw=0.28 foe_dmg=18.0 allies=0+3 rally_foes=0 thrown=0
+TESPITBLOCK who=siege36 blocker=Skeleton/Mesh (MeshInstance3D) at=(-10.9, -3.6, 55.4) eye=(-10.9, -2.0, 55.4) dist=8.7
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+GDERIAUDIT_ADAY tur=kalca kisi=leon@@Node3D@20797 deger=0.977 katman=1 is=dead
+AUTOTEST PASS chapter=36 variant=leave outcome=36.2 burned=3 fights=1 kills=5 sur=yeni
+ESYAAUDIT OZET kayit=89 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=18.9 uyanikken_us_kare=0.0 en_kotu_us=1632 kare=974 tara_us=1606 dugum_us=1186 grup_us=1268 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

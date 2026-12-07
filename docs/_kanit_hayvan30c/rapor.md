@@ -51,7 +51,39 @@ katmanda), ordugâhtaki bütün pişmiş at/deve büyüyordu. UV'li LOD yalnız 
 katmanlar yeniden 1500/400/120 tavanında (`tests/_hayvan30c/ucgen_say`: at 1274/320/80, deve 1149/291/74).
 
 ## 3. Testler
-TESTLER
+Çıktılar `testler/<grup>_<etiket>/` (her koşunun tam metni ve `ozet.txt`). Kuyruk `tests/_hayvan30b/testler.sh` (G30c:
+`OUT_KOK` çıktı kökü; bölüm listesine 24 ×5, 17o ×4, 4 ×9 eklendi; ZFIGHT listesine 4, 17o), tam paket içe aktarmayı atlayan
+sarmalayıcıyla (`tests/_hayvan30c/godot_iceaktarmasiz.sh`; ilk içe aktarma tek süreçte yapıldı).
+- **Ayrıştırma:** `PARSECHECK PASS scripts=395`.
+- **Sözleşme altılısı (birebir, G30b ile aynı):** `SURSOZLESME PASS kalem=13 kesim=8` · `SUROYUN nokta=519 havada=0 gomuk=0
+  katida=0` · `WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0` · `ESYATEST PASS` · `HALICSONDA OZET carp=661
+  karma=3854034809` · `MARMARASONDA OZET carp=1837 karma=2250736444`.
+- **Hayvanlı bölümler (84 koşu: G30b'nin 66'sı + 24, 17o, 4), --max-fps 20, PAR 3:**
+  - 1. tur `PASS=83 KOSU=84 FAIL=1 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=1`: FAIL `26o=lose` (`gunner=0/1`; aşağıda), VISAUDIT
+    `8y=sinerji` prosedürel tavuk kapı rampasında 26 cm (bu turun dokunmadığı kod; tavuk kararsızlığı).
+  - 2. tur `PASS=84 KOSU=84 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 VISAUDIT_ADAY=0`.
+  - `HAYVAN=0` `PASS=83 KOSU=84 FAIL=1 VISAUDIT=15`: 15 satırın hepsi prosedürel at (`Horse/Canli_at`) 26/26o gedik moloz
+    rampasında (DÜZELTME 15'te kabul edilen G30b tabanı; yeni satır 0); FAIL yine `26o=lose`.
+  - **26o=lose:** test botu ~5 sn'de düşüyor, topçunun ilk atışı 3,5 sn'de (chapter26o.gd'nin kendi yorumu); yarış. Tek
+    başına koşu: güncel kod 2/2 FAIL, **taban kodu (23af155a) 2/2 FAIL** aynı satırla — bu turun gerilemesi değil.
+  - İlk koşuda bulunan ve düzeltilen: 26'nın ilk (soğuk önbellek, üç paralel süreç) koşusunda `props.gd:642 bake_static`
+    betik hatası ve ardından 30 VISAUDIT (birleştirme yarıda kesildiği için surdaki kişiler havada): diskten yarım okunan
+    pişmiş at ağı (`Kit.horse`). Pişmiş at `no_bake` ve ağ doğrulaması (yarım okunduysa yeniden pişirilir); sonraki bütün
+    koşularda 0.
+- **ZFIGHT (hayvanlı bölümler: 2, 4, 10, 16, 17o, 24, 26, 28o, 35o):** hepsi 0.
+- **Tam paket (dört parça, MAXFPS=20):**
+  - parça0 `rc=1 PASS=113 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=1 VISAUDIT=0 ZFIGHT=0`; MENURETURN 26 ve 20o PASS; paketin kendi bütün
+    bölüm ZFIGHT taraması (64 sahne) 0.
+  - parça1 `rc=1 PASS=115 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=1 VISAUDIT=0 ZFIGHT=0`
+  - parça2 `rc=1 PASS=115 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=2 VISAUDIT=0 ZFIGHT=0`; ayrıca `YUZTEST FAIL hata=27` (karakter yüz
+    denetimi; G30b'nin tam paketinde de FAIL, hata=32: bu turun dokunmadığı `g_deri` yolu) ve `STREETCHECK FAIL` (StreetEye
+    kare süresi 165 µs > 150, dört parça paralelken; aynı denetim parça 3'te PASS).
+  - parça3 `rc=1 PASS=115 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=3 VISAUDIT=1 ZFIGHT=0`: VISAUDIT `chapter43o` prosedürel tavuk
+    (`CampDay` içinde, G30b'nin bölüm 7 tavuk kararsızlığıyla aynı tür; bu turun dokunmadığı kod).
+  - **Bütün SCRIPT_ERROR satırları (7) bölüm 5'te** `Cannot call method 'instantiate' on a null value`: `street2026.gd`'nin
+    `istanbul2026_eski_otomobil.glb` modeli bu makinede içe aktarılamadı (içe aktarma süreci bellek yüzünden öldürüldü;
+    §4). Kod değil ortam; hayvan kodu bölüm 5'te yok.
+  - Toplam 458 PASS / 0 FAIL / 0 TIMEOUT.
 
 ## 4. Hâlâ kötü olanlar
 - **Yatan öküzde ters üçgen 37** (dinlenmede 0): diz ve dirsek kıvrımının içi (derinin kendi üstüne katlandığı yerler; dışarıdan

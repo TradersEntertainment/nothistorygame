@@ -1,0 +1,4 @@
+== --chapter=8y --autotest=sinerji (rc=0)
+HAYVAN bayrak acik=1
+VISAUDIT float scene=chapter8y.tscn who=Chicken/Canli_tavuk feet=(-1.3,-1.3,24.1) floor=-1.54 gap=0.26 by=Chapter8y>SurHub>SurOyun_romanos>OyunParcalari>Ahsap_KapiKopru>Toprak_KapiRampasi_Carp src=Chapter8y>Chicken
+AUTOTEST PASS chapter=8y variant=sinerji outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true

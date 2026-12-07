@@ -1,0 +1,4 @@
+== --chapter=8y --autotest=next (rc=0)
+HAYVAN bayrak acik=0
+AUTOTEST chapter=8y -> 9 outcome=8Y.1
+AUTOTEST PASS chapter=9 variant=arch route= byz=true offers=["theodoros"] outcome=9.5 telsiz=4 merak=0

@@ -1,4 +1,4 @@
-# G30c durum: SÜRÜYOR
+# G30c durum: BİTTİ
 
 Dal: `wip/hayvan30c` (taban `wip/hayvan30c-taban` = 23af155a). Godot 4.4.1 (resmî paket), xvfb + `--rendering-driver opengl3`, 1600×900.
 Önce kareleri: taban kodu (`git checkout 23af155a -- scripts assets/shaders`, aynı içe aktarım), `HAYVAN_TUM` YOK (DÜZELTME 14).
@@ -77,3 +77,9 @@ varmadı → `35o_once_yat_*` gündüz karesi; koşumlu yatış stüdyoda `once_
 - **24 (10):** `24_{once,sonra}_*`: iki kodda da karelerde prosedürel/kutu hayvan 0; taban 24'te kutu öküz taraması 0 (24'te
   topçu ordugâhı yok). Sonra 24 taramasındaki 3 aday `IstOrdugah/OrduUzak_*` birleşik ağında (modelden pişmiş hayvanların
   doku renkleri tesadüfen eşleşiyor), karede değil.
+
+## Faz C: TAMAM
+Testler (`testler/`, rapor §3): ayrıştırma PASS 395; sözleşme altılısı birebir; hayvanlı bölümler 84 koşu ×2 (83/84 — `26o=lose`
+tabanda da FAIL, zamanlama yarışı — ve 84/84) ve HAYVAN=0 (83/84, VISAUDIT 15 = kabul edilen prosedürel at tabanı); ZFIGHT 0;
+tam paket dört parça 458 PASS / 0 FAIL (SCRIPT_ERROR'ların hepsi bölüm 5'te içe aktarılamayan 2026 modeli). Başarım: çizim en
+çok +%6,7, üçgen en çok +%4,4. Rapor: `rapor.md`.

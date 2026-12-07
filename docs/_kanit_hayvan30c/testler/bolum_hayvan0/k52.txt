@@ -1,0 +1,40 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=0
+SURSET kesim=mesoteikhion kurulum_ms=5958 sur_ms=1728 set_ms=4212
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter28o.tscn node=/root/Chapter28o/@Node3D@180/Ova/@Node3D@2379/@MeshInstance3D@2381
+HELDDEFAULT scene=chapter28o item=bos
+GDERI gece dolgu sahne=chapter28o.tscn gunes=0.00 ortam=0.36
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi fatih (spk=SPK_FATIH)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi biz_muhafiz (hat=helm)
+YUKLEMEAUDIT scene=chapter28o evre=acilis toplam_ms=9188 en_uzun_bosluk_ms=914 kaynak=bas:acilis>kare ilk_kare_ms=907 bosalt_ms=-1
+SAYDIST key=D28O_U_STAKES scene=chapter28o.tscn speaker=SPK_URBAN d=6.5
+SAYDIST key=D28O_U_ROAD_BAD scene=chapter28o.tscn speaker=SPK_URBAN d=6.6
+WARN_PORTRAIT_STUDIO speaker=SPK_SOLDIER key=D28O_S_BALL scene=chapter28o.tscn
+LOOKAUDIT raw Person(urban)[SPK_URBAN] chapter28o.tscn 164 kind=walk act= pose=<null> look=@CharacterBody3D@80 talking=false pos=(11.7, -3.6, 138.7)
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@19023 deger=0.152 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_havada kisi=urban@@Node3D@19023 deger=0.144 katman=1 is=
+SAYDIST key=D28O_U_PLACED scene=chapter28o.tscn speaker=SPK_URBAN d=7.8
+SAYDIST key=D28O_F_01 scene=chapter28o.tscn speaker=SPK_FATIH d=9.5
+CREW impact hit=true at=(-0.1, 4.4, 18.7) target=(0.0, 4.0, 15.3) t=0.82 speed=127.8 elev=5.0 yaw=4.7
+TESPITBLOCK who=siege28o blocker=Skeleton/Mesh (MeshInstance3D) at=(12.0, -3.5, 134.6) eye=(12.0, -1.9, 134.6) dist=116.8
+SAYDIST key=D28O_F_02 scene=chapter28o.tscn speaker=SPK_FATIH d=9.5
+AUTOTEST PASS chapter=28o variant=edirne outcome=28O.1 stakes=4 slips=0 hit=true master=true roller_every=3.0 rollers=3 sur=yeni
+ESYAAUDIT OZET kayit=89 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=17.9 uyanikken_us_kare=0.0 en_kotu_us=1411 kare=589 tara_us=1386 dugum_us=996 grup_us=1074 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

@@ -1,0 +1,5 @@
+== --chapter=26o --autotest=lose (rc=1)
+HAYVAN bayrak acik=0
+VISAUDIT float scene=chapter26o.tscn who=Horse/Canli_at feet=(-0.2,0.0,19.9) floor=-0.66 gap=0.66 by=Chapter26o>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26o>Horse
+AUTOTEST: beklenen 26.2, gelen 26.2 (su=3 merdiven=3 sancak=true turgut=false)
+AUTOTEST FAIL chapter=26o variant=lose outcome=26.2 water=3 ladders=3 gun=3/4 stones=1/1 gunner=0/1 oil=1/1 turgut=no

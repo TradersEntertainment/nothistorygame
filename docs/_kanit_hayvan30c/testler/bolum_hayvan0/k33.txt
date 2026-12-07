@@ -1,0 +1,146 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+SURSET govde_gorunur=357
+HAYVAN bayrak acik=0
+SURSET kesim=mesoteikhion kurulum_ms=4945 sur_ms=1483 set_ms=3446
+GMODEL kopuk ad=esya_ok_sandigi atilan_ucgen=285 toplam=4886
+TASIMA8 stauroma=[-75.13999273628, -41.2912539206445, -10.6567935943604, 61.4831957817078, 71.5499773025513, 135.123022317886, 150.19281411171, 173.447597503662, 195.761451721191, 246.184123039246]
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter26.tscn node=/root/Chapter26/@Node3D@179/Ova/@Node3D@2510/@MeshInstance3D@2512
+HELDDEFAULT scene=chapter26 item=bos
+ICPOTERNA x=-53.45 oyuk=true etek_y=0.01 oturma=0.10
+SIEGECHAOS segs=48 runners=96 static=13
+GDERI gece dolgu sahne=chapter26.tscn gunes=0.00 ortam=0.45
+GDERI giydi giustiniani2 (face=giustiniani → giustiniani2)
+GDERI giydi biz_muhafiz (hat=helm)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi sipahi (soldier hat=helmet)
+GDERI giydi biz_okcu (tip=biz_okcu)
+GDERI giydi biz_erkek (tip=biz_isci)
+GDERI giydi hamal (tip=biz_isci)
+GDERI giydi imparator (face=emperor)
+LORE key=26 placed=3
+YUKLEMEAUDIT scene=chapter26 evre=acilis toplam_ms=12090 en_uzun_bosluk_ms=1567 kaynak=kare>kare ilk_kare_ms=1567 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter26 evre=acilis toplam_ms=12090 en_uzun_bosluk_ms=1567 kaynak=kare>kare ilk_kare_ms=1567 bosalt_ms=-1
+HANDS stowed=@Node3D@84
+HANDS stowed=@Node3D@84
+RALLY scene=chapter26.tscn allies=3 foes=0 cands=4
+GDERI giydi tolga_fessiz (model=tolga_fessiz)
+THROWN by=player at=(-14.1, 4.0, 18.8)
+THROWN by=player at=(-14.1, 0.8, 19.7)
+THROWN by=player at=(-14.1, -2.3, 20.6)
+LADDER pushed at=(-14.1, -3.6, 21.0)
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@39830 deger=0.361 katman=2 is=
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@39830(@Node3D@39831) at=(-14.1, -3.7, 22.0) bas=+0.10 govde=+0.14 govde=+0.51 el_l=+0.10 ayak_l=+0.14 ayak_r=+0.16
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@39701(@Node3D@39702) at=(-14.1, -2.7, 21.8) bas=+1.08 govde=+0.87 govde=+1.17 el_l=+0.45 el_r=+0.47 ayak_l=+0.78 ayak_r=+0.80
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@39701 deger=0.484 katman=2 is=
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@39575(@Node3D@39576) at=(-14.1, -3.0, 21.7) bas=+0.29 govde=+0.19 el_l=+0.16 el_r=+0.10 ayak_l=+0.15
+GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri@@Node3D@21679 deger=0.354 katman=2 is=fall
+FINISHER kind=thrust cam=third
+GDERIAUDIT_ADAY tur=bas kisi=sipahi@@Node3D@22190 deger=0.489 katman=2 is=fall
+GDERIAUDIT_ADAY tur=bas kisi=sipahi@@Node3D@21802 deger=0.314 katman=2 is=fall
+GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri@@Node3D@22067 deger=0.464 katman=2 is=fall
+WAVERUNNER wave=1/1 won=true t=36.9 pw=0.28 foe_dmg=18.0 allies=3+0 rally_foes=0 thrown=3
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@41412 deger=0.375 katman=2 is=
+YIGILMAAUDIT fizik scene=Chapter26 who=Soldier/@Node3D@21923(@Node3D@19882) at=(-12.0, -3.9, 17.9) govde=+0.26 govde=+0.10 el_r=+0.09
+GDERIAUDIT_ADAY tur=bas kisi=osm_sarikli_er@@Node3D@21923 deger=0.406 katman=2 is=fall
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@41412(@Node3D@41413) at=(-12.5, 8.6, 15.3) bas=+0.08 govde=+0.11 el_l=+1.09 ayak_l=-0.15
+HANDS stowed=@Node3D@84
+HANDS stowed=@Node3D@84
+RALLY scene=chapter26.tscn allies=5 foes=0 cands=16
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@47440 deger=0.641 katman=1 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@48924 deger=0.349 katman=2 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@49193 deger=0.339 katman=2 is=
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@48924(@Node3D@48925) at=(-3.8, 0.4, 13.8) bas=+1.43 govde=-0.09 el_l=+1.03 el_r=-0.31
+AYAKAUDIT yakin scene=chapter26.tscn who=Soldier/@Node3D@46841(Chapter26) ayak=L fark=+0.18 d=21.8 at=(-6.1, -7.6, 31.3) durum=dur act= ik=w1.0/m1/pel-0.50/g1/gy-0.69/zemin-0.70
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@47675 deger=0.613 katman=1 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@49053 deger=0.456 katman=2 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@51330 deger=0.394 katman=2 is=
+WAVERUNNER wave=1/1 won=true t=18.0 pw=0.28 foe_dmg=18.0 allies=5+0 rally_foes=0 thrown=0
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@49053(@Node3D@49054) at=(-3.1, 0.7, 13.5) bas=+1.48
+SAYFACE key=D26_G_WAVE3 scene=chapter26.tscn speaker=SPK_GIUST d=6.5 dot=-0.57
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@51330(@Node3D@51331) at=(-3.5, 0.6, 14.0) ayak_l=+0.36 ayak_r=+0.36
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@55422 deger=0.797 katman=1 is=
+AYAKAUDIT yakin scene=chapter26.tscn who=Person/@Node3D@27519(@Node3D@27369) ayak=L fark=-0.15 d=2.7 at=(-8.1, 8.5, 15.4) durum=anim act=crouch ik=w0.0/m0/pel+0.00/g1/gy+0.00/zemin+0.00
+AYAKAUDIT yakin scene=chapter26.tscn who=Person/@Node3D@27519(@Node3D@27369) ayak=R fark=-0.20 d=2.7 at=(-7.9, 8.400001, 15.5) durum=anim act=crouch ik=w0.0/m0/pel+0.00/g1/gy+0.00/zemin+0.00
+GDERIAUDIT_ADAY tur=kalca kisi=biz_muhafiz@@Node3D@19501 deger=0.173 katman=1 is=
+AYAKAUDIT uzak scene=chapter26.tscn who=Soldier/@Node3D@54803(Chapter26) ayak=R fark=+0.96 d=28.0 at=(5.8, -6.3, 31.4) durum=dur act= ik=w0.0/m0/pel+0.00/g0/gy+6.24/zemin-0.98
+GUN shots=4 hits=3 missed=1
+GUN extra=1
+HANDS stowed=@Node3D@84
+HANDS stowed=@Node3D@84
+RALLY scene=chapter26.tscn allies=2 foes=0 cands=2
+FINISHER kind=slash cam=third
+GDERIAUDIT_ADAY tur=kalca kisi=biz_muhafiz@@Node3D@18844 deger=0.214 katman=1 is=
+WAVERUNNER wave=1/2 won=true t=9.2 pw=0.28 foe_dmg=18.0 allies=2+0 rally_foes=0 thrown=0
+HANDS stowed=@Node3D@84
+GDERI giydi asker_yeniceri_mavi (tip=osm_yeniceri)
+GDERI giydi asker_yeniceri_yesil (tip=osm_yeniceri)
+RALLY scene=chapter26.tscn allies=3 foes=0 cands=1
+FINISHER kind=slash cam=third
+GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri_mavi@@Node3D@62811 deger=0.449 katman=2 is=
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@62811(@Node3D@62812) at=(4.0, 0.3, 13.7) govde=+1.43 govde=+0.35 el_l=+1.35 el_r=+0.61 ayak_l=+0.61
+GDERIAUDIT_ADAY tur=bas kisi=biz_muhafiz@@Node3D@60715 deger=0.305 katman=2 is=
+KICK result=stagger
+GDERIAUDIT_ADAY tur=bas kisi=osm_sarikli_er@@Node3D@22700 deger=0.408 katman=2 is=fall
+KICK result=down
+FINISHER kind=ground cam=third
+GDERIAUDIT_ADAY tur=kalca kisi=biz_mizrakci@@Node3D@27782 deger=0.163 katman=1 is=
+YIGILMAAUDIT fizik scene=Chapter26 who=Person/@Node3D@63093(@Node3D@63094) at=(3.5, 0.6, 13.9) bas=+0.56 govde=+0.38 govde=+0.53 el_l=+0.32 el_r=+0.64 ayak_l=+0.23 ayak_r=+0.11
+FINISHER kind=slash cam=third
+WAVERUNNER wave=2/2 won=true t=27.9 pw=0.28 foe_dmg=18.0 allies=3+0 rally_foes=0 thrown=0
+GUNNER shots=3 dodged=3 hits=0
+GDERI giydi buro_riza (spk=SPK_RIZA)
+GDERI giydi saniye (spk=SPK_MUFIDE)
+GDERI giydi cayci (spk=SPK_NECMI)
+GDERI giydi buro_sabri (spk=SPK_SABRI)
+GDERI giydi buro_hatice (spk=SPK_HATICE)
+GDERI giydi buro_nuran (spk=SPK_NURAN)
+GDERI giydi napolyon (spk=SPK_NAPOLEON)
+GDERI giydi kleopatra (spk=SPK_CLEOPATRA)
+GDERI giydi sezar (spk=SPK_CAESAR)
+GDERI giydi leonardo (spk=SPK_LEONARDO)
+GDERI giydi einstein (spk=SPK_EINSTEIN)
+GDERI yok Person yol=/root/Chapter26/@Node3D@68555/@Node3D@73258 spk=SPK_HITLER tip= face= hat=none bolum=26 sahne=chapter26.tscn/chapter26.gd (spk=SPK_HITLER bilerek)
+GDERI giydi cengiz (spk=SPK_GENGHIS)
+GDERI giydi kolomb (spk=SPK_COLUMBUS)
+GDERI giydi kanuni (spk=SPK_SULEYMAN)
+GDERI giydi rehber_2187b (spk=SPK_GUIDE → rehber_2187b)
+GDERI giydi robot_stajyer (spk=SPK_ROBOT)
+GDERI giydi arkeolog_3024 (spk=SPK_ARCHAEOLOGIST)
+GDERI giydi marcopolo (spk=SPK_MARCOPOLO)
+GDERI giydi galileo (spk=SPK_GALILEO)
+GDERI giydi curie (spk=SPK_CURIE)
+GDERI giydi mozart (spk=SPK_MOZART)
+GDERI giydi mimarsinan (spk=SPK_SINAN)
+GDERI giydi nasreddin (spk=SPK_NASREDDIN)
+GDERI giydi gagarin (spk=SPK_GAGARIN)
+GDERI giydi shakespeare (spk=SPK_SHAKESPEARE)
+GDERI giydi tesla (spk=SPK_TESLA)
+GDERI giydi edison (spk=SPK_EDISON)
+GDERI giydi newton (spk=SPK_NEWTON)
+GDERI giydi sokrates (spk=SPK_SOCRATES)
+GDERI giydi diyojen (spk=SPK_DIOGENES)
+GDERI giydi evliya (spk=SPK_EVLIYA)
+GDERI giydi buro_cemal (spk=SPK_CEMAL)
+GDERI giydi kurye (spk=SPK_ZEKI)
+GDERI giydi nihat (face=nihat)
+GDERIAUDIT_ADAY tur=el kisi=newton@@Node3D@75283 deger=0.099 katman=2 is=
+TESPITBLOCK who=siege26 blocker=Skeleton/Mesh (MeshInstance3D) at=(-0.6, 0.4, 9.0) eye=(-0.6, 2.0, 9.0) dist=2.2
+GRADE chapter=26 letter=A points=100 { "kills": 12, "thrown": 3, "parries": 9, "hits_taken": 7, "gun_shots": 4, "gun_hits": 3, "gunner_shots": 3, "dodged": 3 }
+AUTOTEST PASS chapter=26 variant=hold23 outcome=26.3 water=3 repaired=3 cleared=0 world=W12 gun=3/4 gunner=3/3
+ESYAAUDIT OZET kayit=69 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=2 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=12.9 uyanikken_us_kare=0.0 en_kotu_us=1082 kare=3712 tara_us=1059 dugum_us=1036 grup_us=0 liste_n=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
