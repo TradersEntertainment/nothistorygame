@@ -204,9 +204,19 @@ func _minderde_otur(p: Person, geri := MINDER_GERI) -> void:
 	ileri.y = 0.0
 	if ileri.length() > 0.01:
 		p.position -= ileri.normalized() * geri
+		p.set_meta("minder_geri", ileri.normalized() * geri)
 	var y0 := p.position.y
 	if absf(y0 - EdirnePalace.FLOOR_H) < 0.02:
 		p.position.y = EdirnePalace.FLOOR_H + EdirnePalace.MINDER_UST
+
+
+## Minderden kalkar: oturuşta geri alınan pay geri verilir (ayaklar minderin ön kenarında). Geri alınmış yerde kalkan
+## şehzadenin sağ ayağı minderin kabarık ortasına gömülüyordu (Fable c28, 10_ders_down)
+func _minderden_kalk(p: Person) -> void:
+	p.set_activity("")
+	if p.has_meta("minder_geri"):
+		p.position += p.get_meta("minder_geri") as Vector3
+		p.remove_meta("minder_geri")
 
 
 func _person(look: Dictionary, spk: String, at: Vector3, face: Vector3) -> Person:
@@ -815,7 +825,7 @@ func _lesson() -> void:
 	await hud.say("SPK_GURANI", "D17E_G_END")
 	gurani.look_target = null
 	mehmed.look_target = null
-	mehmed.set_activity("")
+	_minderden_kalk(mehmed)
 	player.sit_view(false)
 	await _beat(0.4)
 	await _snap("10_ders_down", 0.5, mehmed, 0.9)
@@ -1471,7 +1481,8 @@ func _legend() -> void:
 	player.hand_gesture("show")
 	var bat := _bat_shadow()
 	# Gölge ile Vlad arası: ikisi de kadrajda (G32: gölge odaların duvarında, Vlad kütükte; yalnız gölgeye dönünce Vlad dışarıda)
-	_turn(bat.global_position.lerp(vlad.global_position + Vector3(0, 1.0, 0), 0.45), 0.6)
+	# Vlad kadrajın köşesinde belden kesiliyordu (Fable c28): bakış Vlad'a biraz daha yakın ve alçak
+	_turn(bat.global_position.lerp(vlad.global_position + Vector3(0, 0.8, 0), 0.58), 0.6)
 	radu.emote("surprise")
 	await _snap("28_bat", 0.7)
 	await hud.say("SPK_RADU", "D17E_R_LEG_0")
