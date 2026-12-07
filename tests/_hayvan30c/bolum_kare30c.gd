@@ -158,7 +158,7 @@ func _dokum(ad: String) -> void:
 			continue
 		if q.name.begins_with("Canli_"):
 			tur = "prosedurel"
-		elif q.name == "Horse" and q.find_children("*", "Skeleton3D", true, false).size() > 0 and q.find_children("*", "HayvanModel", true, false).is_empty():
+		elif String(q.name).begins_with("Horse") and q.find_children("*", "Skeleton3D", true, false).size() > 0 and q.find_children("*", "HayvanModel", true, false).is_empty():
 			tur = "prosedurel_quaternius"
 		elif gn in ["Ox", "Horse", "Camel", "Sheep", "Dog", "Donkey", "Goat"] and q.find_children("*", "HayvanModel", true, false).is_empty() and q.get("_hm") == null:
 			tur = "prosedurel_" + gn
@@ -202,7 +202,7 @@ func _kutu_okuz_var(p: Vector3) -> bool:
 			var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 			for i in mini(v.size(), c.size()):
 				var w := mi.global_transform * v[i]
-				if Vector2(w.x - p.x, w.z - (p.z - 4.2)).length() > 2.2 or w.y - p.y > 2.5:
+				if Vector2(w.x - p.x, w.z - p.z).length() > 6.0 or w.y - p.y > 3.0:
 					continue
 				for h: Color in hedef:
 					if absf(c[i].r - h.r) + absf(c[i].g - h.g) + absf(c[i].b - h.b) < 0.03:
