@@ -195,14 +195,15 @@ const MINDER_GERI := 0.12
 
 ## Derste minderine (hocada postuna) bağdaş kurar: kişi minderin üstüne kalkar. Minder kutusu kişinin zemininin 5 cm
 ## üstünde; zeminde oturan modelin bacakları minderin içinde kalıyor, bel altı görünmüyordu (17e 06_seated).
-func _minderde_otur(p: Person) -> void:
+func _minderde_otur(p: Person, geri := MINDER_GERI) -> void:
 	p.set_activity("sit_ground")
 	# 0.99.140 (G32 minderleri): bağdaşta modelin kalçası bebeğinkinin önünde (Halil 16 cm, şehzade 6 cm): kişi minderin
-	# ön kenarına ilişip rahleye giriyordu. Kişi bakış yönünün tersine MINDER_GERI kadar alınır.
+	# ön kenarına ilişip rahleye giriyordu. Kişi bakış yönünün tersine kendi payı kadar alınır (şehzade 6 cm: 12 cm'de
+	# Tolga'nın oturuş karesinde kameraya yaklaşıp yüzü kadrajın kenarında kesiliyordu, c28 06_seated).
 	var ileri := p.transform.basis.z
 	ileri.y = 0.0
 	if ileri.length() > 0.01:
-		p.position -= ileri.normalized() * MINDER_GERI
+		p.position -= ileri.normalized() * geri
 	var y0 := p.position.y
 	if absf(y0 - EdirnePalace.FLOOR_H) < 0.02:
 		p.position.y = EdirnePalace.FLOOR_H + EdirnePalace.MINDER_UST
@@ -761,7 +762,7 @@ func _lesson() -> void:
 	await hud.say("SPK_GURANI", "D17E_G_01")
 	# İkisi de minderine oturur: şehzade kitabını rahlesine bırakıp bağdaş kurar, Tolga'nın göz hizası iner
 	mehmed.untuck_free()
-	_minderde_otur(mehmed)
+	_minderde_otur(mehmed, 0.06)
 	player.sit_view(true)
 	await _beat(0.5)
 	_turn_to(gurani)
