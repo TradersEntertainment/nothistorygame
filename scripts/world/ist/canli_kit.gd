@@ -828,7 +828,7 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 		# doygun piksel (eyer, örtü) boyanmaz
 		var w := 1.0 - smoothstep(0.5, 0.75, k.s)
 		if yeni:
-			c[i] = Color(lerpf(k.r, minf(k.r * dc.r, 1.0), w), lerpf(k.g, minf(k.g * dc.g, 1.0), w), lerpf(k.b, minf(k.b * dc.b, 1.0), w))
+			c[i] = HayvanModel.don_tavan(tur, Color(lerpf(k.r, minf(k.r * dc.r, 1.0), w), lerpf(k.g, minf(k.g * dc.g, 1.0), w), lerpf(k.b, minf(k.b * dc.b, 1.0), w)))
 		else:
 			var o := clampf(k.get_luminance() / plum, 0.0, 2.0)
 			c[i] = Color(lerpf(k.r, minf(hedef.r * o, 1.0), w), lerpf(k.g, minf(hedef.g * o, 1.0), w), lerpf(k.b, minf(hedef.b * o, 1.0), w))

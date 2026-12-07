@@ -1379,6 +1379,7 @@ func _malzeme() -> void:
 				sm.set_shader_parameter("keskin", float(KESKIN.get(tur, 0.0)))
 				sm.set_shader_parameter("kil", float(KIL.get(tur, 0.0)))
 				sm.set_shader_parameter("doy", float(DOY.get(tur, 1.0)))
+				sm.set_shader_parameter("tavan", float(TAVAN.get(tur, 1.0)))
 				if Props.outlines:
 					# G30b: dış hat köşe başına ağırlıkla (COLOR.r; _kenar_ag): ince kulak/boynuz kabuğunda %30 (iri kulak
 					# konturu), gövdede tam
@@ -1576,11 +1577,29 @@ const KESKIN := {"okuz": 1.6, "manda": 1.6, "deve": 1.2, "koyun": 0.8}
 const KIL := {"okuz": 1.3, "manda": 1.3, "deve": 1.0}
 ## Dokunun doygunluk ayarı (hayvan_boya "doy"; deve dokusu doygun sarı: S ~0,55 → ~0,42)
 const DOY := {"deve": 0.75}
+## G30c: albedo parlaklık tavanı (doğrusal; yumuşak dirsek): açık don ve koyun sırtı güneşte beyaza patlamasın (en
+## parlak %5 piksel L* ≤ 88). Pişmiş köşe rengi de aynı eğriyle (don_tavan).
+const TAVAN := {"okuz": 0.34, "manda": 0.34, "deve": 0.4, "koyun": 0.42}
 const DON_PAY := 0.35
 ## açmada en çok %20 (açık doku ışıkta beyaza patlamasın; desen kalsın)
 const DON_PAY_UST := 0.2
 const DON_S := 0.55
 const DON_S_KAT := 0.7
+
+
+## Tavan eğrisi sRGB köşe rengine (pişmiş ağ; gölgelendiricideki eğrinin aynısı, doğrusal parlaklıkta)
+static func don_tavan(p_tur: String, c: Color) -> Color:
+	var tv := float(TAVAN.get(p_tur, 1.0))
+	if tv >= 0.999:
+		return c
+	var l := c.srgb_to_linear()
+	var lf := 0.2126 * l.r + 0.7152 * l.g + 0.0722 * l.b
+	var diz := tv * 0.6
+	if lf <= diz:
+		return c
+	var l2 := diz + (tv - diz) * tanh((lf - diz) / (tv - diz))
+	var k := l2 / lf
+	return Color(l.r * k, l.g * k, l.b * k).linear_to_srgb()
 
 
 static func don_hedef(r: Color) -> Color:

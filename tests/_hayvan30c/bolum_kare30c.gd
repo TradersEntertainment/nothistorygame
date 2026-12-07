@@ -7,6 +7,7 @@ extends "res://tests/_hayvan30b/bolum_kare30b.gd"
 ## "Önce" kareleri HAYVAN_TUM OLMADAN (G30b karıştırmıştı).
 
 var ek_kare := ""
+var yat_bekle := false       # yat=1: yalnız yatan öküzler (35o gece konağı; koşumlu yatış kabul karesi)
 
 
 func _ready() -> void:
@@ -14,7 +15,20 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		if kv.size() == 2 and kv[0] == "kare":
 			ek_kare = kv[1]
+		if kv.size() == 2 and kv[0] == "yat":
+			yat_bekle = kv[1] == "1"
 	super._ready()
+
+
+func _hayvanlar() -> Array:
+	var out: Array = super._hayvanlar()
+	if not yat_bekle:
+		return out
+	var s: Array = []
+	for n: Node3D in out:
+		if n is Ox and (n as Ox).lying:
+			s.append(n)
+	return s
 
 
 func _ek_kareler() -> void:
@@ -44,9 +58,20 @@ func _ek_kareler() -> void:
 func _bolum2() -> Array:
 	var out: Array = []
 	var team: Node3D = null
-	for n in get_tree().root.find_children("*", "Ox", true, false):
-		team = (n as Node3D).get_parent() as Node3D
-		break
+	# kızak takımı: modelli öküzün (HayvanModel) "no_bake" işaretli atası (slipway takım düğümü); prosedürel yolda Ox'un atası
+	for n in get_tree().root.find_children("*", "HayvanModel", true, false):
+		if (n as HayvanModel).tur != "okuz":
+			continue
+		var q: Node = n
+		while q != null and not q.has_meta("no_bake"):
+			q = q.get_parent()
+		if q is Node3D:
+			team = q
+			break
+	if team == null:
+		for n in get_tree().root.find_children("*", "Ox", true, false):
+			team = (n as Node3D).get_parent() as Node3D
+			break
 	if team == null:
 		return out
 	var p := team.global_position

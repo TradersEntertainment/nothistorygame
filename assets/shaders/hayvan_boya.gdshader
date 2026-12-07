@@ -11,6 +11,8 @@
 //    lekesi nesne uzayında ince gürültüyle (kil; yakında, uzakta söner). Sığırın dokusu yumuşak boyalı (ince desen yok).
 //  - yün (G30b, koyun): açık ve az doygun (yün) piksellerde nesne uzayında kıvırcık yün deseni: parlaklık ve yüzey
 //    eğimi (türev tabanlı kabartma) değişir; uzakta (piksel başına desen hücresinden büyük) söner.
+//  - tavan (G30c, sığır/deve/koyun): albedonun parlaklığı yumuşak dirsekle sınırlanır (açık don ve koyun sırtı güneşte
+//    beyaza patlıyordu); keskinleştirme yalnız parlaklıkta (renk gürültüsü yok).
 shader_type spatial;
 render_mode diffuse_toon, specular_toon, cull_back;
 
@@ -30,6 +32,8 @@ uniform float keskin = 0.0;
 uniform float kil = 0.0;
 uniform float doy = 1.0;
 uniform float yun_sik = 42.0;
+// G30c: açık donun parlaklık tavanı (doğrusal; 1 = yok): dokunun açık yerleri güneşte beyaza patlamasın, yumuşak dirsekle
+uniform float tavan = 1.0;
 
 varying vec3 v_pos;
 
@@ -74,7 +78,9 @@ void fragment() {
 	if (keskin > 0.0) {
 		// yalnız ince ölçek (bulanık mip dokunun ada sınırlarını karıştırır: orta ölçek dikiş lekesi yapıyordu)
 		vec3 cb = texture(doku, UV, 1.5).rgb;
-		c = max(c + (c - cb) * keskin, vec3(0.0));
+		// G30c: yalnız parlaklık keskinleşir (kanal başına keskinleştirme açık donda mor-yeşil renk gürültüsü yapıyordu)
+		float dl = dot(c - cb, vec3(0.2126, 0.7152, 0.0722));
+		c = max(c * (1.0 + dl * keskin / max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.02)), vec3(0.0));
 	}
 	// doygunluk (tür ayarı; devenin dokusu doygun sarı)
 	c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, doy);
@@ -120,6 +126,14 @@ void fragment() {
 		float bt = dFdy(hy) * wy * 0.035;
 		vec3 gr = sign(det) * (bs * r1 + bt * r2);
 		NORMAL = normalize(abs(det) * NORMAL - gr);
+	}
+	if (tavan < 0.999) {
+		float lf = dot(out_c, vec3(0.2126, 0.7152, 0.0722));
+		float diz = tavan * 0.6;
+		if (lf > diz) {
+			float l2 = diz + (tavan - diz) * tanh((lf - diz) / (tavan - diz));
+			out_c *= l2 / lf;
+		}
 	}
 	ALBEDO = out_c;
 	ROUGHNESS = 0.9;

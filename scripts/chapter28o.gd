@@ -1089,11 +1089,15 @@ func _build_oxen() -> void:
 		for kx: float in [-0.45, 0.45]:
 			still.append(Props.box(team, Vector3(0.12, 0.16, 2.5), Vector3(kx, 0.08, sz), Color("5a3e26")))
 		for p: Vector3 in [Vector3(-0.22, 0.42, sz), Vector3(0.22, 0.42, sz), Vector3(0, 0.72, sz)]:
-			still.append(Props.cyl(team, 0.18, 2.3, p, Color("8a6a44"), Vector3(90, 0, 0), 8))
+			# G30c: dokulu kütük (Slipway.kutuk); düz silindir yalnız model yokken
+			if Slipway.kutuk(team, 0.18, 2.3, p, Vector3(90, 0, 0)) == null:
+				still.append(Props.cyl(team, 0.18, 2.3, p, Color("8a6a44"), Vector3(90, 0, 0), 8))
 		Props.bake_static(team, still)
 		# G30b: zincir kirişin altındaki halkadan (model boyunduruk: meta) kızağın ucuna, sarkık; halka 5 cm (en) × 7,8 cm
 		var zn: Vector3 = team.get_meta("zincir_nokta", Vector3(0, by, bz))
-		Stage.chain(team, zn, Vector3(0, 0.3, sz + 1.3), 0.4, 0.05, Color("3a3a40"))
+		# G30c: tel 1,25 cm (uzaktan okunur), sarkma açıklığın %14'ü (ThraceRoad.zincir_sarkma)
+		var zb := Vector3(0, 0.3, sz + 1.3)
+		Stage.chain(team, zn, zb, ThraceRoad.zincir_sarkma(zn, zb), 0.05, Color("3a3a40"), 0.25)
 		var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 		herder.set_meta("no_talk", true)
 		add_child(herder)

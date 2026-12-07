@@ -612,6 +612,10 @@ func _build_convoy() -> void:
 	_ip_adamlari()
 
 
+## G30c: Şahi'nin (model) konvoy düğümündeki z kaydırması (m)
+const TOP_Z := -0.7
+
+
 ## G30b: Şahi namlusu ve iki yatağı model (bkz. _build_convoy). false: model yok (eski düz silindir kurulur).
 func _top_model() -> bool:
 	if not (GModel.acik() and GModel.var_mi("esya_bombard_namlu") and GModel.var_mi("esya_bombard_kizak")):
@@ -620,12 +624,13 @@ func _top_model() -> bool:
 	var nl := 7.2 / nk.size.z
 	var nr := nk.size.y * nl * 0.5
 	# namlunun altı ekseninden nr aşağıda; model GModel.koy'da tabanı konuma oturur
-	GModel.koy(gun, "esya_bombard_namlu", Vector3(0, 0.8 - nr, 0.0), 0.0, {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0, "kabuk": true})
+	# G30c (madde 8): namlu ve yatakları konvoy içinde TOP_Z kadar geride (ön ucu ilk kağnının korkuluğuna giriyordu)
+	GModel.koy(gun, "esya_bombard_namlu", Vector3(0, 0.8 - nr, TOP_Z), 0.0, {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0, "kabuk": true})
 	# yatak: tabanı kasada (−0,125), oluğu namlunun altında (yatak yüksekliği modelde 0,078 × ölçek; camp_day ölçüsü)
 	var alt := 0.8 - nr + 0.02
 	var ks := clampf((alt + 0.125) / 0.078, 0.6, 2.4)
 	for z: float in [-2.2, 2.0]:
-		GModel.koy(gun, "esya_bombard_kizak", Vector3(0, -0.125, z), 0.0, {"uyum": "olcek", "olcek": ks, "on": "+x", "kat": "ahsap", "gomme": 0.0, "kabuk": true})
+		GModel.koy(gun, "esya_bombard_kizak", Vector3(0, -0.125, z + TOP_Z), 0.0, {"uyum": "olcek", "olcek": ks, "on": "+x", "kat": "ahsap", "gomme": 0.0, "kabuk": true})
 	return true
 
 

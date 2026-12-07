@@ -2740,10 +2740,67 @@ func _sled_model(sl: Node3D) -> void:
 	for z: float in [-0.85, 0.0, 0.85]:
 		Props.box(sl, Vector3(1.15, 0.08, 0.16), Vector3(0, 0.2, z), wood)
 	for p: Vector3 in [Vector3(-0.22, 0.42, 0), Vector3(0.22, 0.42, 0), Vector3(0, 0.72, 0)]:
-		Props.cyl(sl, 0.18, 2.2, p, C_LOG, Vector3(90, 0, 0), 8)
+		# G30c: dokulu kütük (kütük malzemesi; dokusuz düz silindir yalnız model yokken)
+		if kutuk(sl, 0.18, 2.2, p, Vector3(90, 0, 0)) == null:
+			Props.cyl(sl, 0.18, 2.2, p, C_LOG, Vector3(90, 0, 0), 8)
 	for z: float in [-0.6, 0.6]:
 		Props.box(sl, Vector3(0.7, 0.04, 0.05), Vector3(0, 0.92, z), Color("b89a6a"))
 	Props.ring(sl, 0.06, 0.1, Vector3(0, 0.3, -1.32), Color("4a4d52"), Vector3(90, 0, 0))
+
+
+static var _kutuk_mat: Material = null
+static var _kutuk_agi := {}
+
+
+## G30c (DÜZELTME 11): dokulu kütük. Oyunun kağnı modelinin (`kagni2`, G-model) el boyaması ahşap dokusu nesne uzayında
+## üç düzlemli eşlemeyle silindire (12 dilimli, kapaklı), kütük rengiyle (C_LOG) çarpılmış; toon + dış hat (oyunun
+## öteki ahşap modelleriyle aynı dil). Model yoksa null (çağıran düz silindiri kurar). Çarpışmasız görsel.
+static func kutuk(parent: Node3D, r: float, L: float, pos: Vector3, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+	if not GModel.acik() or not GModel.var_mi("kagni2"):
+		return null
+	if _kutuk_mat == null:
+		var tmp := Node3D.new()
+		GModel.kur(tmp, "kagni2", {"uyum": "olcek", "olcek": 1.0, "kabuk": true}, 0)
+		var tex: Texture2D = null
+		for c in tmp.find_children("*", "MeshInstance3D", true, false):
+			var m := (c as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+			if m and m.albedo_texture:
+				tex = m.albedo_texture
+				break
+		tmp.free()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.albedo_color = Color(C_LOG.r / 0.62, C_LOG.g / 0.5, C_LOG.b / 0.4).clamp(Color(0, 0, 0), Color(1.4, 1.4, 1.4))
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(1.3, 1.3, 1.3)
+		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mat.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		mat.roughness = 0.9
+		mat.rim_enabled = true
+		mat.rim = 0.2
+		mat.rim_tint = 0.6
+		if Props.outlines:
+			mat.next_pass = Props._outline_mat()
+		_kutuk_mat = mat
+	var key := "%.3f|%.3f" % [r, L]
+	if not _kutuk_agi.has(key):
+		var cm := CylinderMesh.new()
+		cm.top_radius = r * 0.94
+		cm.bottom_radius = r
+		cm.height = L
+		cm.radial_segments = 12
+		cm.rings = 2
+		_kutuk_agi[key] = cm
+	var mi := MeshInstance3D.new()
+	mi.name = "Kutuk"
+	mi.mesh = _kutuk_agi[key]
+	mi.material_override = _kutuk_mat
+	mi.set_meta("gmodel_kat", "ahsap")
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	return mi
 
 
 ## Sürücünün üvendiresi: sağ elde, ucunda küçük demir mıh
