@@ -1467,6 +1467,7 @@ func _son() -> void:
 		_ayak_ek = lerpf(_ayak_ek, (_ayak_taban - amin) * olcek, clampf(dt / KARISIM, 0.0, 1.0))
 		model.position.y = _model_y0 + _ayak_ek
 		rig.head.position.y = _bas_y0
+		_kol_sark()
 		_guncelle()
 		return
 	var hedef := {}
@@ -1563,6 +1564,13 @@ func _son() -> void:
 			var kb: Vector3 = kk[1]
 			var kx := Vector3.ZERO
 			kx[0] = kb.x * 0.42 * (-1.0 if z["yan"] == "l" else 1.0)
+			if rig.activity == "write" and z["yan"] == "r":
+				# Yazan el: kalemin ucu sağ sayfanın ortasında küçük satırlar çizer, el kalem boyu kadar yukarıda
+				var tz := Time.get_ticks_msec() * 0.001
+				kx[0] = kb.x * (0.2 + 0.05 * sin(tz * 1.3))
+				kx[2] = kb.z * 0.12 * sin(tz * 0.45)
+				_yazi_ucu = ok.global_transform * (kc + kx + Vector3(0, kb.y * 0.5, 0))
+				kx[1] = kb.y * 0.5 + 0.1
 			# Kitabın yerel x'i kişinin sağına bakar (bebeğin gövdesinde kurulu): sol el -x kenarında
 			hdf = skel_inv * (ok.global_transform * (kc + kx))
 			pole = skel_inv.basis * (rig.body.global_basis.x * (-1.0 if z["yan"] == "l" else 1.0) - rig.body.global_basis.y * 0.5)
@@ -1658,12 +1666,15 @@ func _son() -> void:
 	_kalk_son = 0.0
 	if cokus > 0.02:
 		_zemin_tut(y_ek * w, w)
+	_kol_sark()
 	_guncelle()
 	if rig.tuck_l:
 		_koltuk_yerlestir()
 	var okk := _okuma_kitabi()
 	if okk != null:
 		_okuma_yerlestir(okk)
+		if rig.activity == "write":
+			_kalem_yerlestir()
 	if rig._held_read and is_instance_valid(rig._held):
 		_okunan_yerlestir(rig._held)
 
@@ -1707,12 +1718,78 @@ func _zemin_tut(inis: float, w: float) -> void:
 
 ## Bağdaş kurmuş okuyanın kucağındaki açık kitap (Person.set_activity("read_ground") kurar; bebeğin gövdesinde)
 func _okuma_kitabi() -> Node3D:
-	if rig.activity != "read_ground":
+	if not rig.activity in ["read_ground", "write"]:      # 0.99.140: yazarken de defter kucakta
 		return null
 	var tl = kisi.get("_tools")
 	if tl is Array and not (tl as Array).is_empty() and is_instance_valid(tl[0]) and (tl[0] as Node3D).visible:
 		return tl[0]
 	return null
+
+
+## 0.99.140 SARKIK KOL (sahibi, 17e: "kollar açık A-pozu"; Radu ve Vlad'ın boşta duruşu, Vlad'ın yürüyüşü): bazı modellerin
+## kendi boşta/yürüme animasyonunda (Tripo iskeleti) üst kol gövdeden 25-35° yana açık; bebek aktarımında da iri bebeğin
+## dinlenme açıklığı kalabiliyor. Boşta ayakta/yürürken (iş, el hareketi, eşya, IK yok) üst kolun gövde düzlemindeki
+## yana açıklığı KOL_SARK_EN'i aşarsa omuzdan o kadar gövdeye döndürülür (öne-arkaya salınım korunur).
+const KOL_SARK_EN := 0.24          # ≈14°: geniş kaftanın/kürkün yanından geçer (gövde EN'le genişletildi, omuz da dışa)
+
+func _kol_sark() -> void:
+	if rig.lock > 0 or rig.activity != "" or rig.tuck_l or rig._held_read or OS.has_environment("GDERI_SARK0"):
+		return
+	var skel_inv := skel.global_transform.affine_inverse()
+	var down := -(skel_inv.basis * rig.body.global_basis.y).normalized()
+	var fwd := (skel_inv.basis * rig.body.global_basis.z).normalized()
+	var hip: Vector3 = skel.get_bone_global_pose(_hip_i).origin
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or rig._holding[0 if z["yan"] == "l" else 1] or z.get("ik_bu", false):
+			continue
+		var ua: int = z["kem"][0]
+		var gp := skel.get_bone_global_pose(ua)
+		var d := skel.get_bone_global_pose(z["kem"][1]).origin - gp.origin
+		var dp := d - fwd * d.dot(fwd)
+		if dp.length() < 0.001:
+			continue
+		dp = dp.normalized()
+		var dis := gp.origin - hip
+		dis -= fwd * dis.dot(fwd) + down * dis.dot(down)
+		if dis.length() < 0.001 or dp.dot(dis.normalized()) <= 0.0:
+			continue                  # kol gövdeye doğru ya da önde/arkada: dokunma
+		var a := dp.angle_to(down)
+		if a <= KOL_SARK_EN:
+			continue
+		var eks := dp.cross(down)
+		if eks.length() < 0.0001:
+			continue
+		var q := Quaternion(eks.normalized(), a - KOL_SARK_EN)
+		var yeni := q * gp.basis.orthonormalized().get_rotation_quaternion()
+		var par := skel.get_bone_parent(ua)
+		var pq := skel.get_bone_global_pose(par).basis.orthonormalized().get_rotation_quaternion() if par >= 0 else Quaternion.IDENTITY
+		skel.set_bone_pose_rotation(ua, (pq.inverse() * yeni).normalized())
+
+
+## 0.99.140 YAZMA: kalem modelin sağ avucunda, ucu sayfadaki yazı noktasında (avuçtan sayfaya doğrultulur). Kalem bebeğin
+## dirseğinde kurulur; burada dünyada serbest bırakılıp her yazımda avuca konur.
+var _yazi_ucu := Vector3.INF
+
+func _kalem_yerlestir() -> void:
+	var tl = kisi.get("_tools")
+	if not (tl is Array) or (tl as Array).size() < 2 or not is_instance_valid(tl[1]):
+		return
+	var pen := tl[1] as Node3D
+	var av: Array = avuc("r")
+	if (av[0] as Vector3) == Vector3.INF or _yazi_ucu == Vector3.INF:
+		return
+	pen.top_level = true
+	var avuc_o: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+	var y := (avuc_o - _yazi_ucu)
+	if y.length() < 0.01:
+		return
+	y = y.normalized()
+	var x := y.cross(rig.body.global_basis.z.normalized())
+	if x.length() < 0.01:
+		x = y.cross(Vector3.FORWARD)
+	x = x.normalized()
+	var sc := rig.body.global_basis.get_scale().y
+	pen.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * sc), avuc_o)
 
 
 ## Kitap modelin dizlerinin üstünde, biraz önde (model bebekten alçakta oturur; kitap bebeğin kucağında havada kalıyordu).

@@ -591,18 +591,23 @@ func set_activity(a: String) -> void:
 		return
 	match a:
 		"write":
+			# 0.99.140: defter kucakta açık (okuma kitabı gibi: GDeri dizlerin üstüne indirir, sol el kenarında), kamış kalem
+			# sağ elde, ucu sağ sayfada. Eskiden defter bebeğin sol dirseğine, kalem sağ dirseğine bebek ölçüsünde bağlıydı:
+			# modelin elleri başka yerde, defter ve kalem ellerin arasında havada (17e ders karesi)
+			var book := Items.open_book(str(get_meta("okuma_kitabi", "kirmizi")))
+			_body.add_child(book)
+			book.position = Vector3(0, 0.8, 0.33)
+			book.rotation_degrees = Vector3(-38, 0, 0)
 			var pen := Node3D.new()
+			pen.name = "Kalem"
 			_elbow_r.add_child(pen)
 			pen.position = Vector3(0, -0.29, 0.05)
-			Props.cyl(pen, 0.006, 0.16, Vector3(0, -0.01, 0.04), Color("3a2a1e"), Vector3(70, 0, 0), 5)
-			Props.box(pen, Vector3(0.012, 0.05, 0.004), Vector3(0, 0.06, -0.005), Color("f2ead8"), Vector3(70, 0, 0))
-			var book := Node3D.new()
-			_elbow_l.add_child(book)
-			book.position = Vector3(0.06, -0.3, 0.1)
-			book.rotation_degrees = Vector3(-70, -20, 0)
-			Props.box(book, Vector3(0.16, 0.012, 0.22), Vector3.ZERO, Color("8a2b22"))
-			Props.box(book, Vector3(0.15, 0.004, 0.21), Vector3(0, 0.008, 0), Color("f2ead8"))
-			_tools = [pen, book]
+			# Kamış kalem: ucu -Y'de (GDeri avuçtan sayfaya doğrultur); bebekte eski açısı
+			var pc := Props.cyl(pen, 0.005, 0.16, Vector3(0, -0.04, 0), Color("6a4a2c"), Vector3.ZERO, 6, 0.0015)
+			pc.name = "Kamis"
+			pen.rotation_degrees = Vector3(70, 0, 0)
+			Props.strip_outlines(pen)
+			_tools = [book, pen]
 		"whittle":
 			# Çakı: sağ elde; sopa: sol elde, ucu kendinden öteye. 0.99.139: bıçak oyunun iş aleti (Items.attach_tool: bıçak
 			# modeli ve modelin avuç kavraması); sopa kavrama tablosunda "sopa" (avuç dibinde). Önceki elle kurulan çakı ve

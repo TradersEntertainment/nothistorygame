@@ -525,8 +525,10 @@ func _arrive() -> void:
 		palace.add_child(fez)
 		fez.position = Vector3(-1.4, EdirnePalace.WATER_Y + 0.05, -0.4)
 		fez.rotation_degrees = Vector3(0, 0, 160)
-		Props.cyl(fez, 0.11, 0.15, Vector3.ZERO, Color("b3262d"), Vector3.ZERO, 8, 0.09)
-		Props.cyl(fez, 0.006, 0.12, Vector3(0.05, -0.06, 0), Color("141414"), Vector3(0, 0, 30), 4)
+		# 0.99.140: suda yüzen fes Tolga'nın elindekiyle aynı model (yedek fes): düz kırmızı sekizgen silindir değil
+		var fm := Items.build("spare_fez")
+		fez.add_child(fm)
+		fm.position = Vector3(0, -0.07, 0)
 		var ft := fez.create_tween().set_loops(4)
 		ft.tween_property(fez, "position:y", EdirnePalace.WATER_Y + 0.08, 0.5).set_trans(Tween.TRANS_SINE)
 		ft.tween_property(fez, "position:y", EdirnePalace.WATER_Y + 0.03, 0.5).set_trans(Tween.TRANS_SINE)
@@ -817,9 +819,11 @@ func _fetch_rod() -> void:
 	await _beat(0.4)
 	await _walk(gurani, [ROD_STAND], 0.9)
 	gurani.face_toward(palace.rod.global_position)
-	gurani.reach_to(palace.rod.global_position, 0.3)
-	await _snap("07_rod_reach", 0.3, gurani, 1.5)
-	await _wait(0.3 if GameState.autotest else 0.5)
+	# 0.99.140: kol önce kalkar (dönüş + 0,35 sn), değnek elde duvardan alınır; kare kol kalkınca (eskiden 0,3 sn'de: kollar
+	# daha aşağıdaydı, değnek başının hizasında başından geçiyor gibiydi)
+	gurani.reach_to(palace.rod.global_position, 0.9)
+	await _snap("07_rod_reach", 0.75, gurani, 1.5)
+	await _wait(0.2 if GameState.autotest else 0.35)
 	palace.rod.visible = false
 	gurani.equip("rod")
 	Audio.sfx("cloth", -10.0, 1.2)
@@ -1411,33 +1415,69 @@ func _legend() -> void:
 
 
 ## Rehine odalarının duvarına düşen yarasa gölgesi: mangalın ışığında kanat çırpar (Tolga'nın el gölgesi).
+## Yarasa silueti (256×128, alfa): gövde, kulaklı baş, üç tırtıllı kanat kenarı; kenarlar 3×3 örneklemeyle yumuşak.
+static var _bat_tex: ImageTexture
+static func _bat_doku() -> ImageTexture:
+	if _bat_tex:
+		return _bat_tex
+	var W := 256
+	var H := 128
+	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
+	for py in H:
+		for px in W:
+			var kap := 0
+			for sy in 3:
+				for sx in 3:
+					var u := ((px + (sx + 0.5) / 3.0) / W) * 2.0 - 1.0
+					var v := 1.0 - ((py + (sy + 0.5) / 3.0) / H) * 2.0
+					var au := absf(u)
+					var ic := false
+					if (u / 0.07) * (u / 0.07) + ((v + 0.05) / 0.42) * ((v + 0.05) / 0.42) <= 1.0:
+						ic = true          # gövde
+					elif u * u / 0.0036 + (v - 0.42) * (v - 0.42) / 0.0081 <= 1.0:
+						ic = true          # baş
+					elif au < 0.075 and au > 0.02 and v > 0.42 and v < 0.62 - (au - 0.02) * 2.0:
+						ic = true          # kulaklar
+					elif au >= 0.05 and au <= 1.0:
+						var t := (au - 0.05) / 0.95
+						var ust := 0.28 + 0.38 * sin(t * PI * 0.8) - 0.3 * t * t
+						var alt := -0.35 + 0.55 * t + 0.16 * absf(sin(t * PI * 3.0))
+						ic = v <= ust and v >= alt
+					if ic:
+						kap += 1
+			img.set_pixel(px, py, Color(1, 1, 1, kap / 9.0))
+	img.generate_mipmaps()
+	_bat_tex = ImageTexture.create_from_image(img)
+	return _bat_tex
+
+
 func _bat_shadow() -> Node3D:
 	var bat := Node3D.new()
 	palace.add_child(bat)
 	var wall_x := -EdirnePalace.WALL_X + 3.42
 	bat.position = Vector3(wall_x, 2.0, -5.6)
 	bat.rotation_degrees = Vector3(0, 90, 0)
-	var shade := Color(0.05, 0.04, 0.06)
-	var body := Props.ball(bat, 0.12, Vector3.ZERO, shade, Vector3(0.7, 1.0, 0.05), 8)
-	body.material_override = Props.mat(Color(0.05, 0.04, 0.06, 0.62), 0.0, true, "", false)
-	var wings: Array[Node3D] = []
-	for sx in [-1, 1]:
-		var w := Node3D.new()
-		bat.add_child(w)
-		w.position = Vector3(sx * 0.06, 0.04, 0)
-		for k in 3:
-			var seg := Props.box(w, Vector3(0.22, 0.12 - k * 0.025, 0.01), Vector3(sx * (0.11 + k * 0.08), -k * 0.035, 0), shade, Vector3(0, 0, -sx * (10 + k * 12)))
-			seg.material_override = body.material_override
-		wings.append(w)
+	# 0.99.140: duvardaki el gölgesi düz bir yarasa silueti (yumuşak kenarlı, saydam koyu): kutulardan kurulmuş kanatlar
+	# duvarın önünde havada duran 3B parçalar gibi görünüyordu (17e karesi). Kanat çırpışı silüetin dikey basılmasıyla.
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.8, 0.4)
+	q.mesh = qm
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color(0.05, 0.04, 0.06, 0.62)
+	mt.albedo_texture = _bat_doku()
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material_override = mt
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bat.add_child(q)
 	bat.scale = Vector3.ONE * 0.01
 	var grow := bat.create_tween()
 	grow.tween_property(bat, "scale", Vector3.ONE * 2.2, 0.6).set_trans(Tween.TRANS_BACK)
-	for i in 2:
-		var w: Node3D = wings[i]
-		var sx := -1.0 if i == 0 else 1.0
-		var tw := w.create_tween().set_loops(14)
-		tw.tween_property(w, "rotation:z", sx * 0.55, 0.22).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(w, "rotation:z", -sx * 0.25, 0.22).set_trans(Tween.TRANS_SINE)
+	var tw := q.create_tween().set_loops(14)
+	tw.tween_property(q, "scale", Vector3(1.0, 0.45, 1.0), 0.22).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(q, "scale", Vector3(0.92, 1.0, 1.0), 0.22).set_trans(Tween.TRANS_SINE)
 	var drift := bat.create_tween()
 	drift.tween_property(bat, "position:z", -4.2, 5.0).set_trans(Tween.TRANS_SINE)
 	drift.tween_property(bat, "scale", Vector3.ONE * 0.01, 0.8)

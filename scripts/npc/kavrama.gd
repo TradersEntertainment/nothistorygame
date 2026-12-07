@@ -398,7 +398,7 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 ## Model yok ya da kötü (rapor: "model iste"): mızrak (Tripo mızrağı kısa, kalın ve kendi uzayında çapraz yatık).
 ## Tek elle güç tutuşuyla tutulan iş aletleri ve modelleri (ip: tutuş noktası, dipten boyun bu kesri)
 const ARAC := {"hammer": ["esya_cekic", 0.2], "mallet": ["esya_tokmak", 0.25], "axe": ["esya_balta", 0.15],
-	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
+	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2, Vector3(0, 0, 1)], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
 	"chisel": ["", 0.0]}
 const MODEL := {
 	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
@@ -480,6 +480,8 @@ static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 					en_s = signf(d.dot(e))
 			if en_s < 0.0:
 				e = -e
+		if not t.has("yan"):
+			# Ağzın yanı: uç yarısının eksen dışı ortalaması (uç ipucu verilen iş aletinde de)
 			var yv := Vector3.ZERO
 			for p in pts:
 				var d := p - m
@@ -511,6 +513,8 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 			return null
 		anahtar = "arac_" + tk
 		t = {"glb": "res://assets/models/g/esya/%s.glb" % ar[0], "arac": true, "tutus": ar[1], "len": float(node.get_meta("len", 0.4))}
+		if ar.size() > 2:
+			t["uc"] = ar[2]          # 0.99.140: modelin uç (iş) yönü; verilmezse baş en geniş uçtan seçilir
 		MODEL_ARAC[anahtar] = t
 	elif MODEL.has(anahtar):
 		t = MODEL[anahtar]

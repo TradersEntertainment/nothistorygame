@@ -1198,8 +1198,13 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 	var tilt := 0.0
 	var curl := 0.0
 	if holding:
-		# Eşyanın sol alt köşesinden tutar; eşya inince el de onunla iner
-		pos = _prop_item.position + Vector3(-0.05, -0.065, 0.05)
+		# Eşyanın sol alt köşesinden tutar; eşya inince el de onunla iner. 0.99.140: köşe eşyanın kendi kutusundan (sabit
+		# -0,05 küçük kâğıda göreydi: 21 cm'lik kitapta ve defterde yumruk sayfanın ortasında, önünde kalıyordu)
+		var kb: AABB = _prop_item.get_meta("kutu", AABB())
+		if kb.size.x > 0.01:
+			pos = _prop_item.position + Vector3(kb.position.x + 0.02, kb.position.y - 0.02, kb.end.z + 0.045)
+		else:
+			pos = _prop_item.position + Vector3(-0.05, -0.065, 0.05)
 		roll = 10.0
 		tilt = -10.0
 		curl = -70.0
@@ -2244,6 +2249,21 @@ func show_badge(hold := 2.6) -> void:
 	tw.tween_callback(card.queue_free)
 
 
+## Eşyanın ağlarının (yazı ve ışık hariç) eşya kökü uzayındaki kutusu.
+func _yerel_kutu(item: Node3D) -> AABB:
+	var ters := item.global_transform.affine_inverse()
+	var kb := AABB()
+	var ilk := true
+	for n in item.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.visible or mi.mesh == null:
+			continue
+		var b: AABB = (ters * mi.global_transform) * mi.get_aabb()
+		kb = b if ilk else kb.merge(b)
+		ilk = false
+	return kb
+
+
 ## Elde bir eşya göster (kameraya uzatılır, bekler, geri çekilir): replikte geçen eşya gerçekten görünsün.
 ## kind: "badge" (Büro kimliği), "card" (kartvizit), "book" (tarih kitabı, 29 Mayıs sayfası),
 ## "letter" (mühürlü mektup), "cube" (Rubik küpü), "pole" (selfie çubuğu), "tea" (ince belli bardakta çay; yudumlanır),
@@ -2285,12 +2305,27 @@ func show_prop(kind: String, hold := 2.4) -> void:
 				Props.label(item, spec[0], spec[1], 32, spec[2], Vector3.ZERO, spec[3])
 			target = Vector3(0.06, -0.09, -0.42)
 		"book":
-			for sx in [-1, 1]:
-				Props.box(item, Vector3(0.1, 0.14, 0.006), Vector3(sx * 0.051, 0, 0), Color("f2ead8"), Vector3(0, -sx * 8, 0))
-				for k in 6:
-					Props.box(item, Vector3(0.075, 0.003, 0.001), Vector3(sx * 0.051, 0.03 - k * 0.012, 0.0045), Color("8a8a8a"))
-			Props.box(item, Vector3(0.21, 0.15, 0.004), Vector3(0, 0, -0.004), Color("8a2b22"))
-			Props.label(item, tr("UI_BOOK_COVER_DATE").replace("\\n", "\n"), Vector3(0.051, 0.05, 0.005), 32, Color("8a2b22"), Vector3.ZERO, 0.07)
+			if EsyaModel.acik() and EsyaModel.var_mi("esya_acik_tarih_kitabi"):
+				# 0.99.140: açık tarih kitabı modeli (solda başlık ve fetih gravürü, sağda sütunlar; mavi cilt = çantadaki
+				# kapalı kitap). Modelde sayfa sağı -Z, sayfa üstü -X, sayfalar +Y'ye bakar (tepeden çekilip okunarak
+				# bulundu). Tarih sağ sayfanın üst boşluğunda, kırmızı başlık satırı olarak sayfanın yüzeyinde.
+				var bk := EsyaModel.kur("esya_acik_tarih_kitabi", AABB(Vector3(-0.105, -0.075, -0.02), Vector3(0.21, 0.15, 0.04)),
+					{"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(1, 1, 0), "y": "merkez"})
+				item.add_child(bk)
+				var lx := 0.054
+				var ly := 0.066
+				var lz := EsyaModel.on_yuz(bk, lx, ly, 0.008)
+				if lz == INF:
+					lz = 0.02
+				var tarih := tr("UI_BOOK_COVER_DATE").replace("\\n", " ").replace("\n", " ")      # çeviri gerçek satır sonu da verir
+				Props.label(item, tarih, Vector3(lx, ly, lz + 0.0015), 32, Color("8a2b22"), Vector3.ZERO, 0.06)
+			else:
+				for sx in [-1, 1]:
+					Props.box(item, Vector3(0.1, 0.14, 0.006), Vector3(sx * 0.051, 0, 0), Color("f2ead8"), Vector3(0, -sx * 8, 0))
+					for k in 6:
+						Props.box(item, Vector3(0.075, 0.003, 0.001), Vector3(sx * 0.051, 0.03 - k * 0.012, 0.0045), Color("8a8a8a"))
+				Props.box(item, Vector3(0.21, 0.15, 0.004), Vector3(0, 0, -0.004), Color("8a2b22"))
+				Props.label(item, tr("UI_BOOK_COVER_DATE").replace("\\n", "\n"), Vector3(0.051, 0.05, 0.0062), 32, Color("8a2b22"), Vector3(0, -8, 0), 0.07)
 			target = Vector3(0.0, -0.04, -0.3)
 		"letter":
 			Props.box(item, Vector3(0.14, 0.09, 0.004), Vector3.ZERO, Color("efe2c4"))
@@ -2487,6 +2522,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 					target = Vector3(0.06, -0.11, -0.32)
 	EsyaModel.goster(item, kind)          # G28: yeni modeller açıkken modeli olan türler Tripo modeliyle
 	Props.strip_outlines(item)
+	item.set_meta("kutu", _yerel_kutu(item))      # 0.99.140: sol el eşyanın kendi sol alt köşesinden tutar
 	Audio.sfx("paper_tear" if kind != "tea" else "land_pot", -18.0, 1.6)
 	var tw := create_tween()
 	tw.tween_property(item, "position", target, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
