@@ -239,12 +239,20 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 	var H := float(CKs.tanim("at").get("H", 1.6))
 	var h := Node3D.new()
 	h.name = "AtPismis"
+	# Props.bake_static'e girmez (dokulu ağ kendi malzemesiyle; köşe renkli birleşik ağa katılmaz)
+	h.set_meta("no_bake", true)
 	parent.add_child(h)
 	h.position = pos
 	h.rotation.y = yaw
 	var mi := MeshInstance3D.new()
 	mi.name = "Ag"
-	mi.mesh = HP.ag("at", H, "dur", 0)
+	var ag: ArrayMesh = HP.ag("at", H, "dur", 0)
+	# yük altında başka süreç yazarken diskten yarım okunan önbellek ağı (köşe dizisi boş): yeniden pişirilir (G30c tam
+	# paketi: 26'nın ilk koşusu)
+	var sa := ag.surface_get_arrays(0) if ag != null and ag.get_surface_count() > 0 else []
+	if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		ag = HP._katman_ag(HP._derile("at", H, "dur"), 0, true)
+	mi.mesh = ag
 	var key := don.to_html(false)
 	if not _at_mat.has(key):
 		var m := (HP.malzeme("at", true) as BaseMaterial3D).duplicate() as BaseMaterial3D

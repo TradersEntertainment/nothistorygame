@@ -1151,6 +1151,10 @@ func _herd_model(xs: Array, cs: Array) -> bool:
 	var ag := HP.ag("okuz", Ox.H, "dur", 0)
 	if ag == null or ag.get_surface_count() == 0:
 		return false
+	# yarım okunan önbellek ağı (yük altında): yeniden pişirilir
+	var sa := ag.surface_get_arrays(0)
+	if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		ag = HP._katman_ag(HP._derile("okuz", Ox.H, "dur"), 0, true)
 	var bn := HayvanModel.boyun_noktasi_tur("okuz", Ox.H)
 	var yk := HayvanModel.boyunduruk_ag(1.5)
 	var oxf: Array = []
