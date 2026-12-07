@@ -36,6 +36,12 @@ if [ "${EK30C:-1}" = "1" ]; then
   for v in "" "=slow" "=kadri" "=alone"; do KOSULAR+=("--chapter=17o --autotest$v"); done
   for v in "" "=item" "=caught" "=market" "=chain" "=nofez" "=fall" "=fez" "=wet"; do KOSULAR+=("--chapter=4 --autotest$v"); done
 fi
+# G30d (DÜZELTME 25): sur setinin gülle arabası ve 28o sürü yerleşimi değişti: _gunners_camp'in girdiği (LandWalls /
+# SurSetSahne / World1453 bağlamasıyla sur setini kuran, assault olmayan) ama listede olmayan bölümler, varsayılan çeşit
+# (EK30D=0 ile kapalı)
+if [ "${EK30D:-1}" = "1" ]; then
+  for c in 7 11 12b 20 20o 21 22 22o 25 31o 37o 41o 42b; do KOSULAR+=("--chapter=$c --autotest"); done
+fi
 if [ "$ET" = "hayvan0" ]; then export HAYVAN=0; fi
 
 if [ "$GRUP" = "sozlesme" ]; then
@@ -78,7 +84,7 @@ if [ "$GRUP" = "gezi" ]; then
 fi
 
 if [ "$GRUP" = "zfight" ]; then
-  for b in 2 4 10 16 17o 24 26 28o 35o; do
+  for b in 2 4 10 16 17o 24 26 28o 35o 20o 41o; do
     timeout 900 "$GODOT" --headless --path . -s tests/zfight_check.gd -- res://scenes/chapter$b.tscn > "$OUT/z$b.txt" 2>&1
     echo "== $b rc=$? ZFIGHT_satir=$(grep -c '^ZFIGHT' "$OUT/z$b.txt")" >> "$OUT/ozet.txt"
   done
