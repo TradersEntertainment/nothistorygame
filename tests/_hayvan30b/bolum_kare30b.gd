@@ -40,12 +40,14 @@ func _tam_boy() -> void:
 	var ref: Vector3 = pl.global_position if pl else Vector3.ZERO
 	hl.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ref) < b.global_position.distance_to(ref))
 	var i := 0
-	for h: Node3D in hl:
+	for h in hl:
 		if i >= en_cok:
 			break
-		var p := h.global_position
-		var yan := h.global_basis.x.normalized()
-		var on := h.global_basis.z.normalized()
+		if not is_instance_valid(h):
+			continue
+		var p := (h as Node3D).global_position
+		var yan := (h as Node3D).global_basis.x.normalized()
+		var on := (h as Node3D).global_basis.z.normalized()
 		_kam.global_position = p + yan * 5.0 + Vector3(0, 1.6, 0)
 		_kam.look_at(p + Vector3(0, 1.0, 0))
 		await _kaydet("%shayvan%d_yan" % [onek, i])
@@ -55,7 +57,8 @@ func _tam_boy() -> void:
 		if i == 0 and secim != Vector2.ZERO:
 			_isin(secim)
 		i += 1
-	if uzak and pl:
+	# G30c: bölüm akışı oyuncuyu/hayvanı serbest bırakmış olabilir (24: şehir sahnesi değişiyor)
+	if uzak and is_instance_valid(pl):
 		var ileri := -(pl.global_basis.z).normalized()
 		for d: float in [70.0, 300.0]:
 			_kam.global_position = pl.global_position - ileri * d + Vector3(0, 1.6 + d * 0.08, 0)

@@ -195,17 +195,82 @@ func _dokum(ad: String) -> void:
 		if tur != "":
 			pr += 1
 			satir.append("HAYVANDOKUM_SATIR kare=%s tur=%s yol=%s d=%.1f" % [ad, tur, q.get_path(), gp.distance_to(cam.global_position)])
-	# kutu öküz (siege_field._gunners_camp): Dressing ağlarında bu renklerde köşe (6a5a4a / 8a7a66 kutu gövde) arabaların önünde
-	for k in 3:
-		var p := Vector3([-20.0, 24.0, 48.0][k], 0.0, [140.0, 139.0, 138.0][k])
-		if bolum in ["24", "28o", "16", "26", "26o", "29", "32o", "34o", "36b", "20o"] and _kutu_okuz_var(p):
-			var w := p + Vector3(0, 1.1, -4.2)
-			if not cam.is_position_behind(w) and w.distance_to(cam.global_position) < 200.0:
+	# kutu öküz (siege_field._gunners_camp; sur seti 28o, 24, 16, 26…): koordinattan bağımsız, köşe renkli ağlarda kutu
+	# öküzün bacak (4a3a2e) ve boynuz (e8e0cc) renkleri 2,5 m içinde birlikte (tek renk eşleşmesi tuğla/çadırda yanlış
+	# pozitif veriyordu)
+	for w: Vector3 in _kutu_okuzler():
+		if not cam.is_position_behind(w) and w.distance_to(cam.global_position) < 200.0:
+			var sp2 := cam.unproject_position(w)
+			var vs2 := get_viewport().get_visible_rect().size
+			if sp2.x > -50 and sp2.y > -50 and sp2.x < vs2.x + 50 and sp2.y < vs2.y + 50:
 				ku += 1
 				satir.append("HAYVANDOKUM_SATIR kare=%s tur=kutu_okuz konum=%s d=%.1f" % [ad, w, w.distance_to(cam.global_position)])
 	for s: String in satir.slice(0, 12):
 		print(s)
 	print("HAYVANDOKUM kare=%s prosedurel=%d kutu=%d model=%d" % [ad, pr, ku, md])
+
+
+var _kutu_liste = null
+
+## Kutu öküzlerin dünya konumları (bir kez taranır): köşe renkli ağlarda bacak rengi (4a3a2e) köşeleri, 2,5 m içinde boynuz
+## rengi (e8e0cc) ve 2 m içinde kutu gövde/baş rengi (6a5a4a, 8a7a66, 5a4a3a) olanların 1,5 m'lik kümeleri (yalnız bacak +
+## boynuz şehir kalabalığında yanlış pozitif veriyordu: Bizans paltosu 4a3a2e)
+func _kutu_okuzler() -> Array:
+	if _kutu_liste != null:
+		return _kutu_liste
+	_kutu_liste = []
+	var bacak := Color("4a3a2e")
+	var boynuz := Color("e8e0cc")
+	var govde := [Color("6a5a4a"), Color("8a7a66"), Color("5a4a3a")]
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_COLOR or not (arr[Mesh.ARRAY_COLOR] is PackedColorArray):
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var bl: Array = []
+			var bo: Array = []
+			var gv: Array = []
+			for i in mini(v.size(), c.size()):
+				var k := c[i]
+				if absf(k.r - bacak.r) + absf(k.g - bacak.g) + absf(k.b - bacak.b) < 0.02:
+					bl.append(mi.global_transform * v[i])
+				elif absf(k.r - boynuz.r) + absf(k.g - boynuz.g) + absf(k.b - boynuz.b) < 0.02:
+					bo.append(mi.global_transform * v[i])
+				else:
+					for g: Color in govde:
+						if absf(k.r - g.r) + absf(k.g - g.g) + absf(k.b - g.b) < 0.02:
+							gv.append(mi.global_transform * v[i])
+							break
+			if bl.is_empty() or bo.is_empty() or gv.is_empty():
+				continue
+			for p: Vector3 in bl:
+				var yakin := false
+				for q: Vector3 in bo:
+					if p.distance_to(q) < 2.5:
+						yakin = true
+						break
+				if yakin:
+					yakin = false
+					for q: Vector3 in gv:
+						if p.distance_to(q) < 2.0:
+							yakin = true
+							break
+				if not yakin:
+					continue
+				var var_ := false
+				for e: Vector3 in _kutu_liste:
+					if Vector2(e.x - p.x, e.z - p.z).length() < 1.5:
+						var_ = true
+						break
+				if not var_:
+					_kutu_liste.append(p)
+	print("KUTUOKUZ_TARAMA n=%d %s" % [(_kutu_liste as Array).size(), _kutu_liste])
+	return _kutu_liste
 
 
 static var _kutu_onbellek := {}

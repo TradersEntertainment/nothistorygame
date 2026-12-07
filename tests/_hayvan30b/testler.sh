@@ -11,7 +11,8 @@ cd "$(dirname "$0")/../.."
 GODOT="${GODOT:-godot}"
 GRUP="${1:-sozlesme}"
 ET="${2:-kosu1}"
-OUT="docs/_kanit_hayvan30b/testler/${GRUP}_${ET}"
+# G30c: OUT_KOK ile çıktı kökü (varsayılan G30b'ninki)
+OUT="${OUT_KOK:-docs/_kanit_hayvan30b/testler}/${GRUP}_${ET}"
 mkdir -p "$OUT"
 PAR="${PAR:-3}"
 SUZ='AUTOTEST|SCRIPT ERROR|Parse Error|VISAUDIT|WALKTHRU|^GORUNMEZZEMIN|^YUKLEMEAUDIT_KESIN |^HAYVAN bayrak'
@@ -29,6 +30,12 @@ for v in "" "=lose"; do KOSULAR+=("--chapter=29 --autotest$v"); done
 for v in "" "=late" "=cracked" "=gunner" "=named" "=council_ok" "=council_bad"; do KOSULAR+=("--chapter=32o --autotest$v"); done
 for v in "" "=bad"; do KOSULAR+=("--chapter=34o --autotest$v"); done
 for v in "" "=slip"; do KOSULAR+=("--chapter=35o --autotest$v"); done
+# G30c (DÜZELTME 9-10): kutu öküz (sur seti, 24) ve Dressing atı (camp: 4, 17o) değişti: bu bölümler de (EK30C=0 ile kapalı)
+if [ "${EK30C:-1}" = "1" ]; then
+  for v in "" "=late" "=niko" "=niko_slow" "=eclipse"; do KOSULAR+=("--chapter=24 --autotest$v"); done
+  for v in "" "=slow" "=kadri" "=alone"; do KOSULAR+=("--chapter=17o --autotest$v"); done
+  for v in "" "=item" "=caught" "=market" "=chain" "=nofez" "=fall" "=fez" "=wet"; do KOSULAR+=("--chapter=4 --autotest$v"); done
+fi
 if [ "$ET" = "hayvan0" ]; then export HAYVAN=0; fi
 
 if [ "$GRUP" = "sozlesme" ]; then
@@ -71,7 +78,7 @@ if [ "$GRUP" = "gezi" ]; then
 fi
 
 if [ "$GRUP" = "zfight" ]; then
-  for b in 2 10 16 24 26 28o 35o; do
+  for b in 2 4 10 16 17o 24 26 28o 35o; do
     timeout 900 "$GODOT" --headless --path . -s tests/zfight_check.gd -- res://scenes/chapter$b.tscn > "$OUT/z$b.txt" 2>&1
     echo "== $b rc=$? ZFIGHT_satir=$(grep -c '^ZFIGHT' "$OUT/z$b.txt")" >> "$OUT/ozet.txt"
   done

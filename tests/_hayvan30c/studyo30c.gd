@@ -410,14 +410,18 @@ func _stud() -> void:
 			continue
 		var p := o.global_position
 		_kam.fov = 60.0
-		await _cek("%sstud_%s" % [_onek, don.to_html(false)], p + o.global_basis.x.normalized() * 5.0 + Vector3(0, 1.6, 0), p + Vector3(0, 1.0, 0))
-		var im := get_viewport().get_texture().get_image()
-		hm.visible = false
-		await _cek("", p + o.global_basis.x.normalized() * 5.0 + Vector3(0, 1.6, 0), p + Vector3(0, 1.0, 0))
-		var bos := get_viewport().get_texture().get_image()
-		hm.visible = true
-		var d: Array = OLCU.doku_maske(im, bos, 0.2, 0.8, 0.25, 0.6)
-		print("STUD renk=%s sapma=%.4f doygunluk=%.3f parlaklik=%.3f n=%d uzak=%.1f" % [don.to_html(false), d[0], d[1], d[2], d[3], _kam.global_position.distance_to(hm.global_position)])
+		# iki yandan (stüdyo güneşi bir yanı gölgede bırakır; toon gölgelendirme gölgeli yüzü düzleştirir): bölüm karesinin
+		# ışık yönü bölüme göre değişir, karşılaştırma güneşli yanla
+		for yan: float in [1.0, -1.0]:
+			var goz := p + o.global_basis.x.normalized() * 5.0 * yan + Vector3(0, 1.6, 0)
+			await _cek("%sstud_%s_%s" % [_onek, don.to_html(false), "sag" if yan > 0.0 else "sol"], goz, p + Vector3(0, 1.0, 0))
+			var im := get_viewport().get_texture().get_image()
+			hm.visible = false
+			await _cek("", goz, p + Vector3(0, 1.0, 0))
+			var bos := get_viewport().get_texture().get_image()
+			hm.visible = true
+			var d: Array = OLCU.doku_maske(im, bos, 0.2, 0.8, 0.25, 0.6)
+			print("STUD renk=%s yan=%s sapma=%.4f doygunluk=%.3f parlaklik=%.3f n=%d uzak=%.1f" % [don.to_html(false), "sag" if yan > 0.0 else "sol", d[0], d[1], d[2], d[3], 5.2])
 		o.queue_free()
 		await get_tree().process_frame
 	_kam.fov = 45.0
