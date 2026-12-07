@@ -1080,6 +1080,15 @@ func _sally() -> void:
 	hud.set_objective(tr("UI_OBJ37O_SALLY"))
 	var lose := GameState.autotest and GameState.autotest_variant == "lose"
 	var crest := LandWalls.on_rubble(LandWalls.BREACH + Vector3(0, 0, 1.2)) if sur.eski_mi else sur.moloz_sirti()
+	# Kaybetme testinde bölük azapları dövüşe kalkmaz (WaveRunner ally_cap 0): oyuncunun ardında (x −1,6/0/1,6, z 24)
+	# dikilirlerse oyuncuyu geri iten Cenevizli ortadakinin içinde duruyordu (tam142, VISAUDIT overlap 37o =lose). Düellonun
+	# yolundan iki yana çekilirler; sıraları korunur (biri ötekinin içinden geçmez), ip çekenlerin arka yerlerinden ≥ 1,5 m.
+	if lose:
+		for i in 3:
+			var s := squad[3 + i]
+			var sx: float = [-3.8, 2.8, 4.2][i]
+			var sz: float = s.position.z
+			Stage.walk_on_ground(s, Vector3(sx, _floor_y(sx, sz), sz), _floor_y, 1.6, crest + Vector3(0, 1.4, 0))
 	var specs := []
 	for k in 3:
 		specs.append({"pos": crest + Vector3(-1.2 + k * 1.2, 0, -0.6), "blade": "spathion", "shield": k != 1, "name": "SPK_GENOESE",

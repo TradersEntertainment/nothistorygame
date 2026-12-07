@@ -1615,7 +1615,7 @@ func _dershane_yeni() -> void:
 	# Rahleler (öğrencilerin önünde; hocanınki kendi önünde, ters yöne)
 	for rx: float in [0.7, -1.3]:
 		_koy("otag_ici_rahle", Vector3(rx, FLOOR_H, 14.6), RAHLE_YAW, {"uyum": "boy", "boy": 0.35, "kat": "ahsap", "gomme": 0.0})
-	_koy("otag_ici_rahle", HOCA_SPOT + Vector3(0, 0, -0.75), RAHLE_YAW + 180.0, {"uyum": "boy", "boy": 0.35, "kat": "ahsap", "gomme": 0.0})
+	_koy("otag_ici_rahle", HOCA_SPOT + Vector3(0, 0, -0.95), RAHLE_YAW + 180.0, {"uyum": "boy", "boy": 0.35, "kat": "ahsap", "gomme": 0.0})
 	# Köşe kitaplığı (arka duvarın batı ucu)
 	var kd := _olcu("edirne_kitaplik", KITAPLIK_EK)
 	_raf(c + Vector3(-hx + 0.3 + maxf(kd.x, kd.z) * 0.5 + 0.05, FLOOR_H, hz - 0.3 - minf(kd.x, kd.z) * 0.5 - 0.02), Vector3(0, 0, -1))

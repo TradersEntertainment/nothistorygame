@@ -190,10 +190,19 @@ func _cn() -> void:
 	tw.tween_callback(l.queue_free)
 
 
+const MINDER_GERI := 0.12
+
+
 ## Derste minderine (hocada postuna) bağdaş kurar: kişi minderin üstüne kalkar. Minder kutusu kişinin zemininin 5 cm
 ## üstünde; zeminde oturan modelin bacakları minderin içinde kalıyor, bel altı görünmüyordu (17e 06_seated).
 func _minderde_otur(p: Person) -> void:
 	p.set_activity("sit_ground")
+	# 0.99.140 (G32 minderleri): bağdaşta modelin kalçası bebeğinkinin önünde (Halil 16 cm, şehzade 6 cm): kişi minderin
+	# ön kenarına ilişip rahleye giriyordu. Kişi bakış yönünün tersine MINDER_GERI kadar alınır.
+	var ileri := p.transform.basis.z
+	ileri.y = 0.0
+	if ileri.length() > 0.01:
+		p.position -= ileri.normalized() * MINDER_GERI
 	var y0 := p.position.y
 	if absf(y0 - EdirnePalace.FLOOR_H) < 0.02:
 		p.position.y = EdirnePalace.FLOOR_H + EdirnePalace.MINDER_UST
@@ -1460,7 +1469,8 @@ func _legend() -> void:
 	Audio.sfx("fire_crackle", -8.0)
 	player.hand_gesture("show")
 	var bat := _bat_shadow()
-	_turn(bat.global_position, 0.6)
+	# Gölge ile Vlad arası: ikisi de kadrajda (G32: gölge odaların duvarında, Vlad kütükte; yalnız gölgeye dönünce Vlad dışarıda)
+	_turn(bat.global_position.lerp(vlad.global_position + Vector3(0, 1.0, 0), 0.45), 0.6)
 	radu.emote("surprise")
 	await _snap("28_bat", 0.7)
 	await hud.say("SPK_RADU", "D17E_R_LEG_0")
@@ -1571,14 +1581,14 @@ func _escape() -> void:
 	halil.position = GATE_IN
 	# 0.99.140: muhafızlar Halil'in iki yanında, biraz geride (Tolga'nın bakış çizgisine dik): ikincisi tam arkasındaydı, kavuğu
 	# Halil'in sarığıyla birleşiyor, mızrağı omzundan çıkıyordu (17e karesi)
-	var spots := [EdirnePalace.TOLGA_AVLU + Vector3(2.85, 0, -4.95), EdirnePalace.TOLGA_AVLU + Vector3(4.75, 0, -3.15)]
+	var spots := [EdirnePalace.TOLGA_AVLU + Vector3(1.85, 0, -5.45), EdirnePalace.TOLGA_AVLU + Vector3(3.75, 0, -3.65)]
 	var runs: Array[Run] = []
 	for i in guards.size():
 		guards[i].set_meta("no_audit", true)
 		# Önce kuzeye (gül tarhlarının arasından değil, yanından), sonra avluya
 		var gp := palace.to_local(guards[i].global_position)
 		runs.append(_walk_bg(guards[i], [Vector3(gp.x, 0.0, -12.6), spots[i]], 3.4))
-	await _walk(halil, [EdirnePalace.TOLGA_AVLU + Vector3(3.2, 0, -3.4)], 3.0)
+	await _walk(halil, [EdirnePalace.TOLGA_AVLU + Vector3(2.2, 0, -3.9)], 3.0)      # G32 çınarı (-8, -6): bir metre batıda
 	for r in runs:
 		await _until(r, 8.0)
 	halil.face_toward(player.global_position)

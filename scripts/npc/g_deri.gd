@@ -754,7 +754,9 @@ func _etek_agirlik() -> void:
 			yeni = _ag_diskten(key, mi)
 			if yeni == null:
 				yeni = _etek_kur(mi, etek, en, dissiz, el)
-				_ag_diske(key, yeni)
+				_ag_diske(key, yeni, mi.mesh)
+				# Soğuk önbellekte (güncellemeden sonraki ilk yükleme) model başına ~0,3–0,6 sn: pencere iletileri işlensin
+				LoadingScreen.nabiz("gderi")
 			_etek_ag[key] = yeni
 		mi.mesh = yeni
 
@@ -900,21 +902,29 @@ func _ag_diskten(key: String, mi: MeshInstance3D) -> Mesh:
 	var m := ResourceLoader.load(yol, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
 	if m == null or m.get_surface_count() != mi.mesh.get_surface_count():
 		return null
-	# G31: köşe sayısı kaynakla aynı değilse (eski GLB'nin ağı) okunmaz
+	# G31: köşe sayısı kaynakla aynı değilse (eski GLB'nin ağı) okunmaz. Etek astarı köşe ekler (kopya köşeler dizinin
+	# sonunda): kayıtlı ağın kaynak köşe sayısı üst veride ("kaynak_len"). Eskiden uzun giysili her modelde ağ sayısı tutmuyor,
+	# önbellek hiç okunmuyor, etek her yüklemede yeniden kuruluyordu (tam142: ilk kare 1,9 → 4,8 sn, YUKLEMEAUDIT_KESIN)
+	var kaynak: PackedInt32Array = m.get_meta("kaynak_len", PackedInt32Array())
 	for si in m.get_surface_count():
-		if m.surface_get_array_len(si) != mi.mesh.surface_get_array_len(si):
+		var n: int = kaynak[si] if si < kaynak.size() else m.surface_get_array_len(si)
+		if n != mi.mesh.surface_get_array_len(si):
 			return null
 	for si in m.get_surface_count():
 		m.surface_set_material(si, mi.mesh.surface_get_material(si))
 	return m
 
 
-static func _ag_diske(key: String, m: Mesh) -> void:
+static func _ag_diske(key: String, m: Mesh, kaynak: Mesh) -> void:
 	if OS.has_environment("GDERI_AG0") or not m is ArrayMesh:
 		return
 	var kopya := (m as ArrayMesh).duplicate() as ArrayMesh
 	for si in kopya.get_surface_count():
 		kopya.surface_set_material(si, null)
+	var n := PackedInt32Array()
+	for si in kaynak.get_surface_count():
+		n.append(kaynak.surface_get_array_len(si))
+	kopya.set_meta("kaynak_len", n)
 	DirAccess.make_dir_recursive_absolute(AG_DIZIN)
 	ResourceSaver.save(kopya, _ag_yol(key))
 
