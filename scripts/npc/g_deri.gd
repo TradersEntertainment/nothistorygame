@@ -789,7 +789,7 @@ const EN_MODEL := {"ajan": 1.38, "asir": 1.21, "balikci": 1.35, "baltaoglu": 1.2
 	"ceneviz_tuccar": 1.28, "dervis": 1.28, "deveci": 1.18, "edison": 1.16, "einstein": 1.16, "evliya": 1.26,
 	"galata_ikiz": 1.28, "galata_noter": 1.34, "huseyin": 1.32, "kurye": 1.38, "latin_halk_1": 1.38,
 	"latin_halk_2": 1.19, "latin_kaptan_c": 1.31, "lutfi": 1.37, "mimarsinan": 1.21, "minotto": 1.19, "mozart": 1.25,
-	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "niko": 1.38, "niko2": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
+	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "nihat2": 1.0, "niko": 1.38, "niko2": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
 	"osm_ulema": 1.21, "robot_stajyer": 1.38, "sfrancis": 1.32, "shakespeare": 1.31, "tellal": 1.31, "tesla": 1.28,
 	"theodoros": 1.37, "venedik_denizci": 1.35, "vlad": 1.22}
 
