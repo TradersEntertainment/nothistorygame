@@ -955,7 +955,9 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 		for nm in ["Calf", "CalfTwist01", "CalfTwist02"]:
 			var bi := skel.find_bone(yan + nm)
 			if bind_of.has(bi):
-				grup[bind_of[bi]] = ["b", p_ca, p_ft, bind_of.get(th, pelvis_b)]
+				# Baldırdan aktarılan etek ağırlığı uyluğun diz ucundaki bükülme kemiğine (yoksa uyluğa): bağdaşta o kemik sarkar
+				# (_baldir_sarkit); ana uyluğa giden etek ucu oturuşta uylukla öne fırlıyordu (Radu, Lütfi: kucağın önünde kopuk parça)
+				grup[bind_of[bi]] = ["b", p_ca, p_ft, bind_of.get(skel.find_bone(yan + "ThighTwist02"), bind_of.get(th, pelvis_b))]
 	var ayak_bag := {}              # astar: ayakkabı/çizme köşeleri dokunulmaz
 	for b in skin.get_bind_count():
 		var bn := skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b))
@@ -2039,6 +2041,7 @@ func _son() -> void:
 		if w < 1.0:
 			q = skel.get_bone_pose_rotation(i).slerp(q, w)
 		skel.set_bone_pose_rotation(i, q)
+	_baldir_sarkit(smoothstep(0.3, 0.8, cokus) * w if rig.activity in Rig.BAGDAS and etekli(ad) else 0.0)
 	if w < 1.0:
 		_hip_sabitle(dt)
 	elif not _hip_rest:
@@ -2063,6 +2066,45 @@ func _son() -> void:
 		_yont_bitir()
 	if rig._held_read and is_instance_valid(rig._held):
 		_okunan_yerlestir(rig._held)
+
+
+## 0.99.140 BAĞDAŞTA ETEK (17e 06_seated, 08_write; Fable c21/c24): uzun giysilide baldırın önünde sarkan kumaş baldır
+## bükülme kemiklerine bağlı; bağdaşta baldır yatay dönünce kumaşın "önü" yukarı döner, kucakta duvar gibi kalkıyor, iç
+## yüzü (gölgede) koyu levhalar gibi görünüyordu. Bağdaşta bu kemikler ayaktaki duruşlarında (dik) kalır: kumaş dizden
+## aşağı sarkar, kucakta kabarmaz. Baldırın kendisi ve ayak gerçek pozda (ayak kumaşın altından görünür). Kalkınca dinlenmeye.
+const SARK_KEMIK := ["CalfTwist01", "CalfTwist02"]
+const SARK_UYLUK := 1.0           # uyluğun diz ucundaki bükülme kemiği de sarkar (leğen ucundaki kucağı taşır, kalır)
+var _sarkik := false
+
+func _baldir_sarkit(k: float) -> void:
+	if OS.has_environment("GDERI_SARKIK0"):
+		k = 0.0
+	var ku := float(OS.get_environment("GDERI_SARK_U")) if OS.get_environment("GDERI_SARK_U") != "" else SARK_UYLUK
+	var adlar: Array = []
+	for yan in ["L_", "R_"]:
+		for nm in SARK_KEMIK:
+			adlar.append([yan + nm, 1.0])
+		if ku > 0.0:
+			for nm in ["ThighTwist02"]:
+				adlar.append([yan + nm, ku])
+	if k <= 0.0:
+		if _sarkik:
+			for a: Array in adlar:
+				var bi := skel.find_bone(a[0])
+				if bi >= 0:
+					skel.set_bone_pose_rotation(bi, skel.get_bone_rest(bi).basis.get_rotation_quaternion())
+			_sarkik = false
+		return
+	_sarkik = true
+	for a: Array in adlar:
+		var bi := skel.find_bone(a[0])
+		if bi < 0:
+			continue
+		var par := skel.get_bone_parent(bi)
+		var par_q := skel.get_bone_global_pose(par).basis.orthonormalized().get_rotation_quaternion()
+		var hedef_q := skel.get_bone_global_rest(bi).basis.orthonormalized().get_rotation_quaternion()
+		var rest_l := skel.get_bone_rest(bi).basis.get_rotation_quaternion()
+		skel.set_bone_pose_rotation(bi, rest_l.slerp(par_q.inverse() * hedef_q, k * float(a[1])))
 
 
 ## G27 (G25b denetimi 3, diz çökme ve oturmada toprağa gömülme): model kalçası bebeğinkinden yüksek, uyluğu uzun; kök

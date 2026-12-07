@@ -159,6 +159,23 @@ func calistir() -> void:
 		p.set_activity(OS.get_environment("DIZI_ETK") if OS.get_environment("DIZI_ETK") != "" else "sit_ground")
 	for i in 90:
 		await get_tree().process_frame
+	if OS.get_environment("DIZI_KEMIK") != "":
+		# Tanı: oturuşta bacak kemiklerinin dünya konumu (kişinin ayak tabanına göre, metre)
+		for p in kisiler:
+			var g = p.get_node_or_null("GDeri")
+			if g == null:
+				continue
+			var sk: Skeleton3D = g.skel
+			var o: Vector3 = (p as Node3D).global_position
+			var sat := "KEMIK %s" % g.ad
+			for nm in ["Pelvis", "L_Thigh", "L_Calf", "L_Foot", "R_Thigh", "R_Calf", "R_Foot", "Spine01"]:
+				var bi := sk.find_bone(nm)
+				if bi >= 0:
+					var w: Vector3 = sk.global_transform * sk.get_bone_global_pose(bi).origin - o
+					sat += " %s=(%.2f,%.2f,%.2f)" % [nm, w.x, w.y, w.z]
+			print(sat)
+	if OS.get_environment("DIZI_KANAT") != "":
+		_kanat(kisiler[0] as Person)
 	if OS.get_environment("DIZI_YAKIN") != "":
 		var o: Vector3 = (kisiler[0] as Node3D).global_position
 		if OS.get_environment("DIZI_ISARET") != "":
@@ -227,3 +244,68 @@ func calistir() -> void:
 	for p in kisiler:
 		print("DIZI %s ad=%s" % [p.get_meta("spk"), str(p.get_node("GDeri").ad) if p.get_node_or_null("GDeri") else "-"])
 	get_tree().quit()
+
+
+## Tanı: oturuşta deri dönüşümü işlemcide; kucağın üstünde (kişi yerelinde önde, y 0,22–0,5) kalan köşelerin baskın kemikleri
+func _kanat(p: Person) -> void:
+	var g = p.get_node_or_null("GDeri")
+	var sk: Skeleton3D = g.skel
+	var inv: Transform3D = p.global_transform.affine_inverse()
+	for c in g.model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.skin == null or mi.mesh == null:
+			continue
+		var bind_m: Array = []
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = sk.find_bone(mi.skin.get_bind_name(b))
+			bind_m.append([bi, sk.global_transform * sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(b)])
+		var arr := mi.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var bpv := bo.size() / v.size()
+		var say := {}
+		var n := 0
+		var ornek := 0
+		for k in v.size():
+			var q := Vector3.ZERO
+			var enb := -1
+			var enw := 0.0
+			for j in bpv:
+				var w := we[k * bpv + j]
+				if w <= 0.0:
+					continue
+				var bm: Array = bind_m[bo[k * bpv + j]]
+				q += ((bm[1] as Transform3D) * v[k]) * w
+				if w > enw:
+					enw = w
+					enb = bm[0]
+			var l: Vector3 = inv * q
+			var bnm := sk.get_bone_name(enb)
+			if bnm.contains("Calf") or bnm.contains("Thigh") or bnm == "Pelvis":
+				var kova := "%s_y%d" % [bnm.substr(0, 6), int(l.y * 10.0)]
+				say[kova] = int(say.get(kova, 0)) + 1
+			if OS.get_environment("DIZI_KANAT") == "on" and l.z > float(OS.get_environment("DIZI_KANAT_Z")) if OS.get_environment("DIZI_KANAT_Z") != "" else false:
+				n += 1
+				if ornek < 25:
+					ornek += 1
+					var ws2 := ""
+					for j in bpv:
+						if we[k * bpv + j] > 0.02:
+							ws2 += "%s:%.2f " % [sk.get_bone_name(bind_m[bo[k * bpv + j]][0]), we[k * bpv + j]]
+					print("KANAT on yerel=%s dinlenme=%s %s" % [str(l), str(v[k]), ws2])
+				continue
+			if l.z > 0.1 and l.y > 0.22 and l.y < 0.5 and absf(l.x) < 0.3:
+				n += 1
+				var nm := sk.get_bone_name(enb)
+				say[nm] = int(say.get(nm, 0)) + 1
+				if ornek < 12 and (nm.contains("Calf") or nm.contains("Thigh") or nm == "Pelvis"):
+					ornek += 1
+					var ws := ""
+					for j in bpv:
+						if we[k * bpv + j] > 0.02:
+							ws += "%s:%.2f " % [sk.get_bone_name(bind_m[bo[k * bpv + j]][0]), we[k * bpv + j]]
+					print("KANAT ornek yerel=%s dinlenme=%s %s" % [str(l), str(v[k]), ws])
+		print("KANAT %s yuzey0 kose=%d kucak_ustu=%d %s" % [g.ad, v.size(), n, str(say)])
