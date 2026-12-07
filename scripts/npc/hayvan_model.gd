@@ -334,11 +334,12 @@ const BY_KALIN := 0.2
 ## Kayışın iç yüzü ile boyun arasında pay (m)
 const BY_PAY := 0.035
 ## G30c: boyunduruk dokusunun doygunluk çarpanı ve albedo tonu (kağnı ahşabına ΔE ≤ 15; studyo30c KOLRENK)
-const BY_DOY := 0.45
+const BY_DOY := 0.55
 const BY_YAT_KALK := -0.075
 ## G30c: alt çıtanın sarkık gerdanın altındaki payı (m; yürürken gerdan sallanır)
 const BY_PAY_ALT := 0.05
-const BY_TON := Color(1.45, 1.55, 1.62)
+## G30d (DÜZELTME 4): hiçbir kanal > 1,0 değil (G30c'nin 1,45/1,55/1,62 açması güneşte kemik beyazı yapıyordu: 28o L* 72)
+const BY_TON := Color(0.9, 0.85, 0.78)
 
 
 ## Boyunduruk modeli (KARAR 4; G30b): iki U kayışın arası `aralik` (öküzlerin x aralığı, m), kirişin alt yüzü `boyun`

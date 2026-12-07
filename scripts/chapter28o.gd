@@ -1232,8 +1232,10 @@ static func suru_cakisir(t: Transform3D, engeller: Array, kabul: Array) -> Strin
 	for e: Dictionary in engeller:
 		if _kes(k, e):
 			return String(e.get("ad", "engel"))
+	# iki yönde (bu çiftin payı ve öbürünün payı): ölçü aracıyla aynı
+	var k0 := suru_kutu(t)
 	for u: Transform3D in kabul:
-		if _kutu_kes(k, suru_kutu(u)):
+		if _kutu_kes(k, suru_kutu(u)) or _kutu_kes(k0, suru_kutu(u, SURU_PAY)):
 			return "cift"
 	return ""
 
