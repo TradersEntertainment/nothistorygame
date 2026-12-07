@@ -349,10 +349,16 @@ static func _cok_yay(v: PackedVector3Array, n: PackedVector3Array, kb: float, ba
 				var wy := 1.0 - smoothstep(0.0, COK_BANT, p.y - kb)
 				var wr := 1.0 - smoothstep(ic, ic + 0.12, yat)
 				y += (y_s - COK_KARIN) * wy * wr
-			elif p.y < kb:
-				# sarkan yük: yumuşak taban (zeminin altına düşmez; kesit inceltilir ama sıfırlanmaz)
-				if y < COK_TABAN:
-					y = COK_TABAN * exp((y - COK_TABAN) / COK_TABAN) + 0.003
+			elif p.y < kb and y < 0.003:
+				# sarkan yük: zemine değdiği çizgiden DIŞA yatar (torba yere oturup yana yığılır): zeminin altındaki kısmı
+				# x'te dışa döner (kenar boyu ve kesit korunur; ezme/ters üçgen yok)
+				var dis := 0.003 - y
+				v[i] = Vector3(p.x + signf(p.x if absf(p.x) > 0.001 else 1.0) * dis, 0.003 + dis * 0.08, p.z)
+				if i < n.size():
+					# normal de aynı 90° dönüşle (aşağı → dışa)
+					var sx := signf(p.x if absf(p.x) > 0.001 else 1.0)
+					n[i] = Vector3(-sx * nn.y, sx * nn.x, nn.z).normalized()
+				continue
 			v[i] = Vector3(p.x, maxf(y, 0.003), p.z)
 			continue
 		var zh := float(eksen.call(g, kb))

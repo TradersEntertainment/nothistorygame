@@ -131,6 +131,8 @@ func _takim30d() -> void:
 			await _cek("%stakim_yuru_%d" % [_onek, ki], p + Vector3(5.5, 1.6, 0.4), p + Vector3(0, 1.2, 0))
 			ki += 1
 	team.queue_free()
+	if ch:
+		ch.queue_free()          # zincir stüdyo kökünde: sonraki karelere girmesin
 	await get_tree().process_frame
 
 
@@ -295,8 +297,8 @@ func _yat30d() -> void:
 			ah.visible = false
 			bos_hepsi = await _goruntu()
 			ah.visible = true
-			var r1: Dictionary = O30D.ort_renk(A, O30D.maske(A, B), true)
-			var r2: Dictionary = O30D.ort_renk(B, O30D.maske(B, bos_hepsi), true)
+			var r1: Dictionary = O30D.ort_renk(A, O30D.maske(A, B), false)
+			var r2: Dictionary = O30D.ort_renk(B, O30D.maske(B, bos_hepsi), false)
 			if int(r1.get("n", 0)) > 0 and int(r2.get("n", 0)) > 0:
 				print("YATRENK yatan=%s ayakta=%s dE=%.1f n=%d/%d" % [(r1["renk"] as Color).to_html(false), (r2["renk"] as Color).to_html(false),
 					O30C.delta_e(r1["renk"], r2["renk"]), r1["n"], r2["n"]])

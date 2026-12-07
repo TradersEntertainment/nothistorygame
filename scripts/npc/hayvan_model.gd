@@ -335,6 +335,7 @@ const BY_KALIN := 0.2
 const BY_PAY := 0.035
 ## G30c: boyunduruk dokusunun doygunluk çarpanı ve albedo tonu (kağnı ahşabına ΔE ≤ 15; studyo30c KOLRENK)
 const BY_DOY := 0.45
+const BY_YAT_KALK := -0.09
 ## G30c: alt çıtanın sarkık gerdanın altındaki payı (m; yürürken gerdan sallanır)
 const BY_PAY_ALT := 0.05
 const BY_TON := Color(1.45, 1.55, 1.62)
@@ -855,7 +856,9 @@ class BoyundurukKok extends Node3D:
 		for hm: HayvanModel in _ox:
 			if is_instance_valid(hm):
 				yk = maxf(yk, float(hm.get("_yat_k")))
-		var kalk := 0.04 * yk
+		# G30d: yatan öküzde kiriş boynun üstüne iner (alt bağ gırtlakta, yerden uzak; G30c +4 cm kalkıyordu, kiriş boynun
+		# 11-12 cm üstündeydi)
+		var kalk := BY_YAT_KALK * yk
 		hedef.y += kalk
 		position = hedef
 		# G30c: her kayış (U) kendi öküzünün boynunu izler (kökten farkı: iki öküz ayrı salınır; kiriş ortalamada kalır)
@@ -1836,6 +1839,9 @@ const DON_PAY := 0.45
 const DON_PAY_UST := 0.2
 ## G30d: açmada parlaklık oranının sıkıştırma payı (oran 1 + A'ya yaklaşır; açık donlar ayrışır)
 const DON_ACMA_A := 0.6
+const DON_ACMA_TON := 0.2
+## G30d: koyu donda kırmızı artışı (G30c %18: kahve turuncuya, S 0,54'e kaydı)
+const DON_KR := 0.08
 const DON_S := 0.55
 const DON_S_KAT := 0.66
 
@@ -1878,11 +1884,13 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 	var l_ham := lh / lp
 	if l_ham > 1.0:
 		var l2 := 1.0 + DON_ACMA_A * (1.0 - exp(-(l_ham - 1.0) / DON_ACMA_A))
-		var k := l2 / l_ham
-		m = Color(h.r / maxf(p.r, 0.02) * k, h.g / maxf(p.g, 0.02) * k, h.b / maxf(p.b, 0.02) * k)
+		# kanalların parlaklığa göre oranı (ton, doygunluk farkı) DON_ACMA_TON kadar korunur: tam oran dokunun turuncu esas
+		# donunu (8a6a4c) açık donda maviye/yeşile çeviriyordu (doğrusal üs 2,2 farkı büyütür)
+		var kt := func(c: float, e: float) -> float: return l2 * (1.0 + (c / maxf(e, 0.02) / l_ham - 1.0) * DON_ACMA_TON)
+		m = Color(kt.call(h.r, p.r), kt.call(h.g, p.g), kt.call(h.b, p.b))
 	# G30c: koyu donda kahve tonu (ışıkta koyu doku sarıya/griye kayıyordu: 4a3a2a ton 38°, gri): kırmızı hafif artar,
 	# mavi azalır (hedef ne kadar koyuysa o kadar; en çok %18)
-	var kr := 1.0 + 0.18 * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
+	var kr := 1.0 + DON_KR * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
 	m = Color(m.r * kr, m.g, m.b / kr)
 	# açık donda (krem, bej) ton sarıya: kırmızı ve mavi azıcık iner (dokunun kendisi pembeye çalıyor, güneşte "derisi
 	# yüzülmüş" pembe görünüyordu)
