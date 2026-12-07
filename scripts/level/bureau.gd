@@ -4350,12 +4350,20 @@ func _amb_say(who: Person, key: String, other: Person) -> float:
 	return secs
 
 
-## Atışma yazısı yalnız yakında: kameradan AMB_YAZI_EN'den uzaktaysa gizli
+## Atışma yazısı yalnız yakında: kameradan AMB_YAZI_EN'den uzaktaysa gizli. Ekranın kenar şeritlerine düşen yazı da gizli
+## (sabit boy yazı ~600 piksel; ekranın kenarındaki konuşanın üstünde yarısı ekran dışında kesik kalıyordu, c23 34_mufide)
 func _amb_yazi_uzak() -> void:
 	if _amb_bub == null:
 		return
 	var cam := get_viewport().get_camera_3d()
-	_amb_bub.visible = _amb_bub_on and (cam == null or cam.global_position.distance_to(_amb_bub.global_position) <= AMB_YAZI_EN)
+	var acik := _amb_bub_on
+	if acik and cam != null:
+		acik = cam.global_position.distance_to(_amb_bub.global_position) <= AMB_YAZI_EN and not cam.is_position_behind(_amb_bub.global_position)
+		if acik:
+			var ek := get_viewport().get_visible_rect().size
+			var sp := cam.unproject_position(_amb_bub.global_position)
+			acik = sp.x > ek.x * 0.22 and sp.x < ek.x * 0.78 and sp.y > ek.y * 0.06
+	_amb_bub.visible = acik
 
 
 func _amb_stop() -> void:

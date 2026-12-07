@@ -188,6 +188,15 @@ func _cn() -> void:
 	tw.tween_callback(l.queue_free)
 
 
+## Derste minderine (hocada postuna) bağdaş kurar: kişi minderin üstüne kalkar. Minder kutusu kişinin zemininin 5 cm
+## üstünde; zeminde oturan modelin bacakları minderin içinde kalıyor, bel altı görünmüyordu (17e 06_seated).
+func _minderde_otur(p: Person) -> void:
+	p.set_activity("sit_ground")
+	var y0 := p.position.y
+	if absf(y0 - EdirnePalace.FLOOR_H) < 0.02:
+		p.position.y = EdirnePalace.FLOOR_H + EdirnePalace.MINDER_UST
+
+
 func _person(look: Dictionary, spk: String, at: Vector3, face: Vector3) -> Person:
 	var p := Person.new(look)
 	if spk != "":
@@ -356,7 +365,7 @@ func _turn_to(who: Node3D, secs := 0.45) -> void:
 
 
 ## Canlı çekimde bir kare: kısa bir bekleyişten sonra (hareket otursun), istenirse kamera birine döner. Oyunda hiçbir şey yapmaz.
-func _snap(name: String, settle := 0.35, look: Node3D = null, look_y := -1.0) -> void:
+func _snap(name: String, settle := 0.35, look: Node3D = null, look_y := -1.0, fov := 0.0) -> void:
 	if not _shot.is_valid():
 		return
 	await get_tree().create_timer(settle).timeout
@@ -365,7 +374,19 @@ func _snap(name: String, settle := 0.35, look: Node3D = null, look_y := -1.0) ->
 			player.face(look.global_position + Vector3(0, look_y, 0))
 		else:
 			_look(look)
+	# Yalnız çekimde (shots17): küçük eşyanın karesi dar açıyla (küp 4 m'de 25 piksel kalıyordu); oyunda kamera değişmez
+	var cam := get_viewport().get_camera_3d()
+	var fov0 := cam.fov if cam else 0.0
+	if fov > 0.0 and cam:
+		cam.fov = fov
+	# Çekim süresince oyun zamanı durur: kare 4 kare sonra alınıyor, yazılımla çizimde (kap, xvfb) o 4 kare 0,4–0,8 sn
+	# oyun zamanı ediyor; kısa hareketler (değnek savurma, el sallama) karede çoktan bitmiş oluyordu (0.99.140)
+	var ts := Engine.time_scale
+	Engine.time_scale = 0.0
 	await _shot.call("c17L_" + GameState.autotest_variant + "_" + name + ".png")
+	Engine.time_scale = ts
+	if fov > 0.0 and cam and is_instance_valid(cam):
+		cam.fov = fov0
 
 
 # ================================================================ 0 kalibrasyon
@@ -441,7 +462,7 @@ func _enter_palace() -> void:
 		"pants": Color("23202a"), "hat": "turban", "robe": Color("3a3442"), "beard": true, "mustache": true,
 		"hair": Color("4a4038"), "skin": Color("c8946a")}, "SPK_GURANI", EdirnePalace.HOCA_SPOT,
 		EdirnePalace.HOCA_SPOT + Vector3(0, 0, -3))
-	gurani.set_activity("sit_ground")
+	_minderde_otur(gurani)
 	# Vlad taburesinde, kütüğün başında: elinde çakı ve sopa, talaş düşer
 	vlad = _person({"face": {"nose": "long", "nose_s": 1.2, "eye_s": 1.2, "eye_gap": 0.36, "brow": 1.6, "brow_tilt": 20.0,
 		"head": Vector3(0.95, 1.12, 0.98), "blush": false}, "child": true, "coat": Color("5a1820"), "pants": Color("2a2026"),
@@ -477,8 +498,18 @@ func _radu_archery() -> void:
 		if not _archery or not is_instance_valid(radu) or palace == null:
 			return
 		radu.face_toward(_p(EdirnePalace.BUTT))
-		radu.emote("point")
-		await _wait(0.25)
+		# 0.99.140: yayı gerer (Rig "aim", surdaki okçu archer_loop kalıbı: yay kalkar, bir an nişan) sonra bırakır. Eskiden
+		# yalnız işaret ediyordu: yay elde aşağı sarkık, ok kendiliğinden uçuyordu (17e 20_archery)
+		radu.rig.activity = "aim"
+		var yay := radu.find_child("Bow", true, false) as Node3D
+		if yay:
+			yay.create_tween().tween_property(yay, "rotation:x", 1.45, 0.25).set_trans(Tween.TRANS_SINE)
+		await _wait(0.45 if GameState.autotest else 0.8)
+		if not is_instance_valid(radu):
+			return
+		radu.rig.activity = ""
+		if yay and is_instance_valid(yay):
+			yay.create_tween().tween_property(yay, "rotation:x", 0.0, 0.3).set_delay(0.2)
 		var arrow := Node3D.new()
 		palace.add_child(arrow)
 		Props.cyl(arrow, 0.008, 0.6, Vector3.ZERO, Color("c8a878"), Vector3(90, 0, 0), 5)
@@ -539,7 +570,7 @@ func _arrive() -> void:
 		ft.tween_property(fez, "position:y", EdirnePalace.WATER_Y + 0.08, 0.5).set_trans(Tween.TRANS_SINE)
 		ft.tween_property(fez, "position:y", EdirnePalace.WATER_Y + 0.03, 0.5).set_trans(Tween.TRANS_SINE)
 		fez.create_tween().tween_property(fez, "position:x", -0.9, 3.0)
-	await _snap("02_splash", 0.4)
+	await _snap("02_splash", 0.4, fez, 0.0)      # suya düşen fes kadrajın ortasında (düşüş anlaşılsın)
 	# Şehzade sesi duyar: başını kaldırır, kitabını kapatır, kalkar ve havuza yürür
 	mehmed.look_target = player
 	await _beat(0.6)
@@ -551,7 +582,7 @@ func _arrive() -> void:
 	await _beat(0.5)
 	mehmed.look_target = null
 	var meet := _walk_bg(mehmed, [Vector3(4.6, 0.0, 4.4), POOL_MEET], 1.1)
-	_snap("03_mehmed_walk", 0.5, mehmed, 0.9)
+	_snap("03_mehmed_walk", 1.3, mehmed, 0.9)      # adım ortasında (0,5 sn'de yürüyüş henüz başlamamıştı, ayaklar bitişik)
 	if fez:
 		await hud.say("SPK_TOLGA", "D17E_T_FEZ")
 		Audio.sfx("splash", -14.0, 1.6)
@@ -717,7 +748,7 @@ func _lesson() -> void:
 	await hud.say("SPK_GURANI", "D17E_G_01")
 	# İkisi de minderine oturur: şehzade kitabını rahlesine bırakıp bağdaş kurar, Tolga'nın göz hizası iner
 	mehmed.untuck_free()
-	mehmed.set_activity("sit_ground")
+	_minderde_otur(mehmed)
 	player.sit_view(true)
 	await _beat(0.5)
 	_turn_to(gurani)
@@ -761,7 +792,7 @@ func _lesson() -> void:
 			var back := _walk_bg(gurani, GURANI_BACK, 1.0)
 			await _until(back, 8.0)
 			gurani.face_toward(_p(EdirnePalace.HOCA_SPOT + Vector3(0, 0, -3)))
-			gurani.set_activity("sit_ground")
+			_minderde_otur(gurani)
 		_:
 			await hud.say("SPK_TOLGA", "D17E_T_DUNNO")
 			await hud.say("SPK_GURANI", "D17E_G_DUNNO")
@@ -773,11 +804,11 @@ func _lesson() -> void:
 	mehmed.set_activity("")
 	player.sit_view(false)
 	await _beat(0.4)
-	_snap("10_ders_down", 0.5, mehmed, 0.7)
+	await _snap("10_ders_down", 0.5, mehmed, 0.9)
 	# Çıkarken basamakta pabuçlar giyilir (eskiden basamakta kalıyordu): şehzade eğilip giyer, Tolga da kendininkini
 	await _walk(mehmed, PATH_TO_LIB.slice(0, 2), 1.0)
 	await _settle_player(Vector3(-0.9, FLOOR_STEP, 11.4), null)
-	player.face(_p(Vector3(-0.2, FLOOR_STEP + 0.25, 10.3)))      # basamağa, iki çift pabuca bakar
+	player.face(_p(Vector3(-0.25, FLOOR_STEP, 10.9)))      # basamağa, iki çift pabuca bakar (pabuçlar kadrajın ortasında)
 	mehmed.emote("lean")
 	player.sit_view(false, -0.3)
 	await _snap("10_shoes", 0.35)
@@ -797,10 +828,10 @@ func _lesson() -> void:
 		if is_instance_valid(sh):
 			sh.queue_free()
 	_shoes.clear()
-	# 0.99.140: şehzadenin ayakları kırmızı pabuçlu (sarı mestin üstüne): pabuç ayağa kayıp kayboluyordu, ayak sarı kalıyordu
+	# 0.99.140: şehzadenin ayaklarında kırmızı pabuç (sarı mestin üstüne): pabuç ayağa kayıp kayboluyordu, ayak sarı kalıyordu
 	var gd_m = mehmed.get_node_or_null("GDeri")
-	if gd_m and gd_m.has_method("ayak_ton"):
-		gd_m.ayak_ton(Color(0.72, 0.2, 0.2))
+	if gd_m and gd_m.has_method("pabuc_giy"):
+		gd_m.pabuc_giy(Color("a8262f"))
 	Audio.sfx("cloth", -12.0)
 	await _snap("10_shoes_on", 0.2, mehmed, 0.9)
 	player.sit_view(false)
@@ -827,15 +858,16 @@ func _fetch_rod() -> void:
 	gurani.look_target = null
 	gurani.set_activity("")
 	await _beat(0.4)
-	# 0.99.140: duruş yeri değneğin önünde, odanın ortasına doğru 0,45 m (sabit ROD_STAND'dan değnek 0,8 m ötedeydi: tam
-	# uzanmada el değneğe 46 cm uzak kalıyordu, c19). Değnek nerede asılıysa orası.
+	# 0.99.140: hoca duvara dönük, değnek sağ omzunun üstünde (değneğin 0,4 m solunda, duvardan 0,38 m önde): eli değneğe
+	# yandan uzanır, arkadan (Tolga'nın yerinden) kol ve el görünür. Önceki duruşta değnek tam önündeydi; uzanan el sarığın
+	# arkasında kalıyor, değnek başına saplı gibi görünüyordu (c21 07_rod_reach). Değnek nerede asılıysa orası.
 	var rl := palace.to_local(palace.rod.global_position)
-	var yon := Vector3(EdirnePalace.DERS.x - rl.x, 0.0, EdirnePalace.DERS.z - rl.z).normalized()
-	var dur := Vector3(rl.x, ROD_STAND.y, rl.z) + yon * 0.45
+	var oda := Vector3(0, 0, signf(EdirnePalace.DERS.z - rl.z))       # duvardan odaya
+	var bak := -oda                                                   # duvara dönük
+	var sag := bak.cross(Vector3.UP)
+	var dur := Vector3(rl.x, ROD_STAND.y, rl.z) - sag * 0.4 + oda * 0.38
 	await _walk(gurani, [dur], 0.9)
-	gurani.face_toward(palace.rod.global_position)
-	# 0.99.140: kol önce kalkar (dönüş + 0,35 sn), değnek elde duvardan alınır; kare kol kalkınca (eskiden 0,3 sn'de: kollar
-	# daha aşağıdaydı, değnek başının hizasında başından geçiyor gibiydi)
+	gurani.face_toward(_p(dur + bak))
 	gurani.reach_to(palace.rod.global_position, 0.9)
 	# Kare uzanma tamamlanınca (önce hocanın değneğe dönüşü sürer; sabit 0,75 sn'de el yolun ortasındaydı)
 	var tu := 0.0
@@ -852,7 +884,7 @@ func _fetch_rod() -> void:
 	Audio.sfx("cloth", -10.0, 1.2)
 	await _walk(gurani, [EdirnePalace.HOCA_SPOT], 0.9)
 	gurani.face_toward(_p(EdirnePalace.HOCA_SPOT + Vector3(0, 0, -3)))
-	gurani.set_activity("sit_ground")
+	_minderde_otur(gurani)
 	_rod_done = true
 
 
@@ -864,7 +896,12 @@ func _rod_qte() -> bool:
 	var swung := false
 	if GameState.autotest:
 		gurani.emote("swing")
-		await _snap("09_swing", 0.12, gurani, 1.3)
+		# Kare kol başın üstündeyken (0,28–0,46 sn tepede bekler): sabit beklemede kare ya kalkıştan önce ya inişten sonraydı
+		var tq := 0.0
+		while _shot.is_valid() and gurani.rig.arm_r.rotation.x > -2.3 and tq < 0.8:
+			await get_tree().process_frame
+			tq += get_process_delta_time()
+		await _snap("09_swing", 0.0, gurani, 1.3)
 		await _wait(0.2)
 		ok = GameState.autotest_variant == "edirne_policy"
 	else:
@@ -900,7 +937,12 @@ func _library() -> void:
 	await _walk(mehmed, [SHELF_STAND], 0.9)
 	mehmed.face_toward(palace.shelf_book.global_position)
 	mehmed.reach_to(palace.shelf_book.global_position, 0.3)
-	await _snap("11_shelf", 0.3, mehmed, 1.0)
+	# Kare el kitaba varınca (sabit 0,3 sn'de kollar aşağıdaydı: rafa uzanış okunmuyordu)
+	var tr_ := 0.0
+	while _shot.is_valid() and float(mehmed.get("_uzan_w")) < 0.97 and tr_ < 2.0:
+		await get_tree().process_frame
+		tr_ += get_process_delta_time()
+	await _snap("11_shelf", 0.02, mehmed, 1.0)
 	await _wait(0.3 if GameState.autotest else 0.5)
 	palace.shelf_book.visible = false
 	Audio.sfx("paper_tear", -16.0, 0.7)
@@ -1023,13 +1065,13 @@ func _library() -> void:
 		await hud.say("SPK_TOLGA", "D17E_T_CUBE")
 		var c := _cube(false)
 		await mehmed.receive_item(c, player.global_position + Vector3(0, 1.3, 0))
-		await _snap("16_cube", 4.4, mehmed, 0.9)
+		await _snap("16_cube", 4.4, mehmed, 0.9, 30.0)
 		await _beat(1.6)
 		mehmed.release_item()
 		c.queue_free()
 		var solved := _cube(true)
 		mehmed.hold_item(solved)
-		await _snap("17_cube_solved", 0.3, mehmed, 0.9)
+		await _snap("17_cube_solved", 0.3, mehmed, 0.9, 30.0)
 		Audio.sfx("ui_confirm", -10.0, 1.2)
 		await hud.say("SPK_SEHZADE", "D17E_M_CUBE_2")
 		mehmed.release_item()
@@ -1104,7 +1146,12 @@ func _hostages() -> void:
 	await _settle_player(EdirnePalace.TOLGA_AVLU, vlad)
 	if _shot.is_valid():
 		player.face(_p(EdirnePalace.BUTT + Vector3(0, 1.0, 0)))
-		await _snap("20_archery", 1.2)
+		# Kare Radu yayı gerince (ok döngüsünün nişan anı)
+		var ta := 0.0
+		while is_instance_valid(radu) and radu.rig.activity != "aim" and ta < 3.0:
+			await get_tree().process_frame
+			ta += get_process_delta_time()
+		await _snap("20_archery", 0.3, radu, 1.0, 38.0)      # dar açı: Radu 9 m'de 150 piksel kalıyordu
 		await _snap("21_vlad_whittle", 0.1, vlad, 0.55)
 	_archery = false
 	# Radu yayını çimene bırakıp koşar
@@ -1420,7 +1467,10 @@ func _legend() -> void:
 	vlad.look_target = player
 	await hud.say("SPK_TOLGA", "D17E_T_LEG_2")
 	await _until(hide, 4.0)
-	await _snap("29_radu_hide", 0.2, vlad, 0.8)
+	# Radu ağabeyinin arkasına çömelir (eskiden açık alanda dik duruyordu: "saklanmıyor")
+	radu.face_toward(vlad.global_position)
+	radu.set_activity("crouch")
+	await _snap("29_radu_hide", 0.6, vlad, 0.8)
 	radu.face_toward(player.global_position)
 	radu.look_target = bat if is_instance_valid(bat) else player
 	# Vlad not alır: çakısıyla kütüğe kazır (pelerin, yarasa, sarımsak); kütükte üç çentik kalır
@@ -1433,6 +1483,7 @@ func _legend() -> void:
 		await _beat(0.35)
 	await hud.say("SPK_VLAD", "D17E_V_LEG_2")
 	radu.look_target = vlad
+	radu.set_activity("")         # saklandığı yerden kalkar, sevinçle sıçrar
 	radu.emote("cheer")
 	await hud.say("SPK_RADU", "D17E_R_LEG")
 
@@ -1606,7 +1657,7 @@ func _escape() -> void:
 	mehmed.emote("wave")
 	radu.emote("wave")
 	# Kare koşudan duruşa geçiş bitince (0,3 sn'de Vlad'ın kolları koşunun açıklığında yakalanıyordu, c19)
-	await _snap("32_kids_wave", 0.9, mehmed, 0.6)
+	await _snap("32_kids_wave", 0.5, mehmed, 0.6)      # el sallama 0,2–1,05 sn arası
 	var bye_line: Array = BYE_LINE.get(who, BYE_LINE["hizir"])
 	await hud.say(bye_line[0], bye_line[1])
 	vlad.emote("arms_cross")
@@ -1688,7 +1739,7 @@ func _aftermath() -> void:
 	await hud.say("SPK_TOLGA", "D17E_T_BACK_1")
 	nihat.emote("offer2")
 	player.show_prop("towel", 2.2)
-	await _snap("33_towel", 0.45)
+	await _snap("33_towel", 1.3)      # Nihat uzatmayı bitirmiş, havlu Tolga'nın elinde (0,45 sn'de iki elin arasında yüzüyordu)
 	await hud.say("SPK_NIHAT", "D17E_N_TOWEL")
 	# Saniye masasından koşar
 	var mu := bureau.mufide
@@ -1700,7 +1751,7 @@ func _aftermath() -> void:
 			Vector3(0.7, 0, Bureau.LIFT_Z + 2.1)]:
 		await _bureau_walk(mu, pt, 3.0)
 	mu.face_toward(nihat.global_position)
-	await _snap("34_mufide", 0.1, mu, 1.4)
+	await _snap("34_mufide", 0.7, mu, 1.4)      # yürüyüşten duruşa geçiş bitince (0,1 sn'de kollar salınımın açıklığındaydı)
 	await hud.say("SPK_MUFIDE", "D17E_MU_01")
 	await hud.say("SPK_NIHAT", "D17E_N_OFFICE")
 	# Ofise: Vikipedi ekranında değişiklik farkı

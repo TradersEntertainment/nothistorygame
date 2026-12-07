@@ -26,6 +26,7 @@ const DERS_SIZE := Vector2(9.0, 6.0)
 const FLOOR_H := 0.3
 const HOCA_SPOT := Vector3(0.0, FLOOR_H, 16.5)
 const MEHMED_DERS := Vector3(0.7, FLOOR_H, 13.6)
+const MINDER_UST := 0.05             # minder ve postun üstü, döşemeden (derste oturan bunun üstünde)
 const TOLGA_DERS := Vector3(-1.3, FLOOR_H, 12.7)
 ## Kütüphane köşkü (doğu): batıya açık, girişi havuzdan gelen taş yolun ucunda. v0.99.17'de 5×6 m'den 7×8 m'ye
 ## büyüdü: doğu duvarının ortasında kafesli büyük pencere, iki yanında ayaklı usturlap ve gök küresi; masa pencerenin
@@ -444,7 +445,7 @@ func _dershane() -> void:
 	Props.box(self, Vector3(0.7, 0.04, 0.6), TOLGA_DERS + Vector3(0, 0.03, 0.0), Color("2a5a7a"))
 	for rx in [0.7, -1.3]:
 		_rahle(Vector3(rx, FLOOR_H, 14.6), 0.0)
-	_rahle(HOCA_SPOT + Vector3(0, 0, -0.75), PI)
+	_rahle(HOCA_SPOT + Vector3(0, 0, -0.95), PI)        # 0.99.140: bağdaşta modelin dizleri öne uzun (rahle kucağından geçiyordu)
 	# İçeride: İznik çinisi kuşak (beyaz zeminde lacivert, firuze kenar), kafesli pencereler, boyalı tavan, köşede
 	# kitaplık, tavandan kandil (eskiden çıplak sıva duvarlar, boş oda)
 	var dd := Dressing.new(1443)

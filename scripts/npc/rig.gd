@@ -1162,10 +1162,17 @@ func _idle_head(delta: float) -> bool:
 
 ## Tepki animasyonları: "surprise", "laugh", "shrug", "wave", "nod", "facepalm", "cheer", "point" (işaret),
 ## "arms_cross" (kol kavuşturma), "swing" (değnek savurma) ve ötekiler (aşağıda).
+## Yalnız gövdeyi/başı oynatan tepkiler (kollar serbest; GDeri boşta kol sarkıklığını bunlarda da uygular)
+const GOVDE_EMOTE := ["bow", "lean", "nod"]
+var emote_govde := 0          # süren gövde tepkisi sayısı (lock'un bu kadarı kolları tutmaz)
+
 func emote(kind: String) -> void:
 	if not owner.is_inside_tree() or arm_l == null or arm_r == null:
 		return
 	lock += 1
+	var govde := kind in GOVDE_EMOTE
+	if govde:
+		emote_govde += 1
 	var tw := owner.create_tween()
 	match kind:
 		"surprise":
@@ -1465,6 +1472,8 @@ func emote(kind: String) -> void:
 			tw.tween_interval(0.1)
 	await tw.finished
 	lock -= 1
+	if govde:
+		emote_govde -= 1
 
 
 ## Hareket sırasında elde küçük bir eşya: "cup" (bardak), "bite" (lokma), "paper" (kâğıt), "pen" (kalem).
