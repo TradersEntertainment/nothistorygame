@@ -352,7 +352,7 @@ const BY_TON := Color(1.45, 1.55, 1.62)
 static func boyunduruk(parent: Node3D, aralik: float, boyun: Vector3) -> Node3D:
 	if not GModel.acik() or not GModel.var_mi(BOYUNDURUK):
 		return null
-	var parca := _boyunduruk_parcalar(aralik, boyun_kesit_m(parent, aralik, boyun), boyun_cx_m(parent))
+	var parca := _boyunduruk_parcalar(aralik, boyun_kesit_m(parent, aralik, boyun), boyun_cx_m(parent), boyun_girtlak_m(parent))
 	if parca.is_empty():
 		return null
 	var kok := BoyundurukKok.new()
@@ -410,7 +410,8 @@ static func boyunduruk_acc(aralik: float, boyun: Vector3):
 		return null
 	var o := olcum(String(MODEL["okuz"]))
 	var kesit: Vector3 = (o.get("boyun_kesit", Vector3(0.11, 0.55, 0.35)) as Vector3) * (1.48 / maxf(float(o["cidago"]), 0.01))
-	var parca := _boyunduruk_parcalar(aralik, kesit, float(o.get("boyun_cx", 0.0)) * (1.48 / maxf(float(o["cidago"]), 0.01)))
+	var parca := _boyunduruk_parcalar(aralik, kesit, float(o.get("boyun_cx", 0.0)) * (1.48 / maxf(float(o["cidago"]), 0.01)),
+		float(o.get("boyun_girtlak", -1.0)) * (1.48 / maxf(float(o["cidago"]), 0.01)))
 	if parca.is_empty():
 		return null
 	var acc = load("res://scripts/world/ist/canli_kit.gd").Acc.new()
@@ -451,7 +452,8 @@ static func boyunduruk_ag(aralik: float) -> ArrayMesh:
 		return null
 	var o := olcum(String(MODEL["okuz"]))
 	var kesit: Vector3 = (o.get("boyun_kesit", Vector3(0.11, 0.55, 0.35)) as Vector3) * (1.48 / maxf(float(o["cidago"]), 0.01))
-	var parca := _boyunduruk_parcalar(aralik, kesit, float(o.get("boyun_cx", 0.0)) * (1.48 / maxf(float(o["cidago"]), 0.01)))
+	var parca := _boyunduruk_parcalar(aralik, kesit, float(o.get("boyun_cx", 0.0)) * (1.48 / maxf(float(o["cidago"]), 0.01)),
+		float(o.get("boyun_girtlak", -1.0)) * (1.48 / maxf(float(o["cidago"]), 0.01)))
 	if parca.is_empty():
 		return null
 	var out := ArrayMesh.new()
@@ -487,6 +489,17 @@ static func boyun_kesit_m(parent: Node3D, _aralik: float, _boyun: Vector3) -> Ve
 
 
 ## G30c: boyun kesitinin yatay ortası (m; parent altındaki modelli öküzden, yoksa türün ölçümünden)
+## G30d: gırtlak yüksekliği (m; parent altındaki modelli öküzden, yoksa türün ölçümünden); yoksa −1
+static func boyun_girtlak_m(parent: Node3D) -> float:
+	for c in parent.find_children("*", "HayvanModel", true, false):
+		var hm := c as HayvanModel
+		var g := float(hm.O.get("boyun_girtlak", -1.0))
+		return g * hm.olcek if g > 0.0 else -1.0
+	var o := olcum(String(MODEL["okuz"]))
+	var g2 := float(o.get("boyun_girtlak", -1.0))
+	return g2 * (1.48 / maxf(float(o["cidago"]), 0.01)) if g2 > 0.0 else -1.0
+
+
 static func boyun_cx_m(parent: Node3D) -> float:
 	for c in parent.find_children("*", "HayvanModel", true, false):
 		var hm := c as HayvanModel
@@ -499,8 +512,8 @@ static var _by_parca := {}
 
 ## Boyunduruğun parçaları (önbellekli; kök uzayında, metre): {"Kiris": [ArrayMesh, [mats]], "KayisL", "KayisR"}.
 ## Kök uzayı: x boyunca (öküzden öküze), y yukarı (kirişin alt yüzü y = 0), z öküzlerin ileri yönü.
-static func _boyunduruk_parcalar(aralik: float, kesit: Vector3, cx := 0.0) -> Dictionary:
-	var key := "%.3f|%.3f|%.3f|%.3f|%.3f|%s|%s" % [aralik, kesit.x, kesit.y, kesit.z, cx, Props.outlines, ZEGLEN and not OS.has_environment("ZEGLEN0")]
+static func _boyunduruk_parcalar(aralik: float, kesit: Vector3, cx := 0.0, girtlak := -1.0) -> Dictionary:
+	var key := "%.3f|%.3f|%.3f|%.3f|%.3f|%s|%s|%.3f" % [aralik, kesit.x, kesit.y, kesit.z, cx, Props.outlines, ZEGLEN and not OS.has_environment("ZEGLEN0"), girtlak]
 	if _by_parca.has(key):
 		return _by_parca[key]
 	var tmp := Node3D.new()
@@ -545,7 +558,7 @@ static func _boyunduruk_parcalar(aralik: float, kesit: Vector3, cx := 0.0) -> Di
 	var zeglen := ZEGLEN and not OS.has_environment("ZEGLEN0")
 	var kay_uv: Array = []
 	var kay_uv_alan := 0.0
-	var zx := _zeglen_x(aralik, kesit, cx)
+	var zx := _zeglen_x(aralik, kesit, cx, girtlak)
 	var civi := _civi_kaydir(mis, merkez, s_boy, zx) if zeglen else {}
 	for e: Array in mis:
 		var mi: MeshInstance3D = e[0]
@@ -648,10 +661,11 @@ const BAG_SARK := 0.025          # alt bağın ortadaki sarkması
 const CIVI_Y := 0.225            # model biriminde kirişin üst yüzünün üstü (yoke_probe30d: kiriş üstü ≈ 0,21-0,22, çiviler 0,23-0,31)
 
 ## Zeğlenlerin kök uzayındaki yeri: {"KayisL"/"KayisR": {"xc": boynun ortası, "x": [iç, dış], "y0": üst, "y1": alt}}
-static func _zeglen_x(aralik: float, kesit: Vector3, cx: float) -> Dictionary:
+static func _zeglen_x(aralik: float, kesit: Vector3, cx: float, girtlak := -1.0) -> Dictionary:
 	var out := {}
 	var yari := maxf(kesit.x, 0.08) + ZG_PAY + ZG_R_UST
-	var D := maxf(kesit.y - kesit.z, 0.2)
+	# derinlik: kirişin alt yüzünden gırtlağa (gerdan sarkığı sayılmadan; DÜZELTME 2); ölçüm yoksa kesitin %60'ı
+	var D := maxf(kesit.y - girtlak, 0.15) if girtlak > 0.0 else maxf((kesit.y - kesit.z) * 0.6, 0.15)
 	for ad: String in ["KayisL", "KayisR"]:
 		var sg := -1.0 if ad == "KayisL" else 1.0
 		var xc := sg * aralik * 0.5 + cx
@@ -1236,6 +1250,7 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 			o["boyun_kesit"] = ks
 			o["boyun"] = Vector2(en_z, ks.y)
 			o["boyun_cx"] = _boyun_cx(tum, en_z, L)
+			o["boyun_girtlak"] = _boyun_girtlak(tum, en_z, L, float(o.get("taban", 0.0)))
 	if OS.has_environment("HAYVANPROFIL"):
 		var ps2 := ""
 		for i in 40:
@@ -1386,6 +1401,29 @@ static func _boyun_cx(tum: PackedVector3Array, z: float, L: float) -> float:
 			x0 = minf(x0, q.x)
 			x1 = maxf(x1, q.x)
 	return (x0 + x1) * 0.5 if x1 > x0 else 0.0
+
+
+## G30d: gırtlak (boynun altı, GERDAN SARKIĞI SAYILMADAN): kesitin yan şeritlerindeki (orta hattan yarı genişliğin
+## %45'inden uzak; gerdan orta hatta sarkar) köşelerin, üst yüzün %40'ının üstündekilerin en alçağı (model birimi, taban
+## çıkarılmış). Boyunduruğun alt bağı buradan geçer (G30c'nin alt çıtası sarkığın altından dolanıp dize iniyordu).
+static func _boyun_girtlak(tum: PackedVector3Array, z: float, L: float, taban: float) -> float:
+	var x0 := INF
+	var x1 := -INF
+	var ust := -INF
+	for q in tum:
+		if absf(q.z - z) < L * 0.03:
+			x0 = minf(x0, q.x)
+			x1 = maxf(x1, q.x)
+			ust = maxf(ust, q.y)
+	if x1 <= x0:
+		return -1.0
+	var c := (x0 + x1) * 0.5
+	var kg := (x1 - x0) * 0.5
+	var g := INF
+	for q in tum:
+		if absf(q.z - z) < L * 0.03 and absf(q.x - c) > kg * 0.45 and q.y > taban + (ust - taban) * 0.4:
+			g = minf(g, q.y)
+	return g - taban if g < INF else -1.0
 
 
 ## Üçgenin (x, z) = (0, z) noktasındaki y'si (nokta üçgenin xz izdüşümünde değilse −INF)

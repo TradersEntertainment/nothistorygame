@@ -154,7 +154,22 @@ static func ok(ok_node: Node3D, w: Node3D, halka: Vector3, okuzler: Array) -> Di
 	if mis.is_empty():
 		return out
 	var om := mis[0] as MeshInstance3D
-	var P := OLCU.ag_koseler(om)
+	# yalnız dizindeki köşeler (G30d oku kağnının köşe dizisini paylaşır, dizini yalnız okun üçgenleri)
+	var arr := om.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ixs = arr[Mesh.ARRAY_INDEX]
+	var kul := {}
+	if ixs is PackedInt32Array and not (ixs as PackedInt32Array).is_empty():
+		for k in ixs:
+			kul[k] = true
+	else:
+		for k in v.size():
+			kul[k] = true
+	var P := PackedVector3Array()
+	var V := PackedVector3Array()
+	for k in kul:
+		P.append(om.global_transform * v[k])
+		V.append(v[k])
 	var a := ok_node.global_position
 	var u: Vector3 = ok_node.to_global(ok_node.get_meta("uc", Vector3.ZERO))
 	var ax := (u - a)
@@ -176,16 +191,18 @@ static func ok(ok_node: Node3D, w: Node3D, halka: Vector3, okuzler: Array) -> Di
 	var mt := (mid - a).dot(axn)
 	out["sapma_cm"] = (mid - (a + axn * mt)).length() * 100.0
 	# kalınlık: kök kesiti (dünya) / aynı köşelerin ok yerelindeki (ölçeksiz: kağnının kendi oku) kesiti
-	var arr := om.mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	# ok yereli: G30d'de z ekseni okun boyu (kök 0); G30c'nin silindirinde y ekseni
+	var ek := 2 if om.mesh is ArrayMesh else 1
 	var zmin := INF
 	var zmax := -INF
-	for q in v:
-		zmin = minf(zmin, q.z)
-		zmax = maxf(zmax, q.z)
-	for q in v:
-		if q.z < zmin + (zmax - zmin) * 0.1:
-			r_l = maxf(r_l, Vector2(q.x, q.y).length())
+	for q in V:
+		zmin = minf(zmin, q[ek])
+		zmax = maxf(zmax, q[ek])
+	for q in V:
+		if q[ek] < zmin + (zmax - zmin) * 0.1:
+			var w := q
+			w[ek] = 0.0
+			r_l = maxf(r_l, w.length())
 	out["kalinlik_oran"] = r0 / maxf(r_l, 1e-4)
 	out["kalinlik_cm"] = r0 * 200.0
 	out["uc_halka_cm"] = u.distance_to(halka) * 100.0
