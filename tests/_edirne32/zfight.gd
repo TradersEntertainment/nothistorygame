@@ -68,8 +68,8 @@ func _topla(kok: Node3D, n: Node) -> void:
 	if not (n is MeshInstance3D) or not (n as MeshInstance3D).is_visible_in_tree():
 		return
 	var mi := n as MeshInstance3D
-	if mi.mesh == null:
-		return
+	if mi.mesh == null or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return       # yalnız gölge atan (görünmeyen) ağ
 	var mat := mi.material_override
 	if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
 		return       # saydam su ve damlalar

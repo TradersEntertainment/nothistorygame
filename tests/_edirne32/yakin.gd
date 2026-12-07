@@ -40,6 +40,7 @@ const KARELER := [
 	["ufuk_cami", Vector3(0.0, 1.6, 2.0), Vector3(-55.0, 22.0, 150.0)],
 	["ufuk_eski_cami", Vector3(0.0, 1.6, 2.0), Vector3(70.0, 15.0, 120.0)],
 	["ufuk_muradiye", Vector3(0.0, 1.6, 2.0), Vector3(230.0, 30.0, -30.0)],
+	["rehine_on", Vector3(-15.6, 1.5, -6.0), Vector3(-19.6, 1.4, -6.0)],
 	["avlu_ust", Vector3(-14.5, 9.0, -5.9), Vector3(-17.0, 0.0, -6.0)],
 	["kapi_ust", Vector3(0.0, 10.0, -13.0), Vector3(0.0, 0.0, -18.6)],
 	["genel_kuzey", Vector3(6.0, 7.0, -15.0), Vector3(0.0, 0.0, 6.0)],

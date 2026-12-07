@@ -1243,7 +1243,12 @@ func _duvarlar() -> void:
 		[Vector3(x1 - 2.2 + 0.8, WALL_H, 0.8), Vector3(-(x1 + 2.2) * 0.5 - 0.2, WALL_H * 0.5, WALL_Z0)],
 	]
 	for sg: Array in segs:
-		_kati(sg[0], sg[1])
+		# çarpışma kutusu duvarın gölgesini de atar (yalnız gölge): parçaların birleşim yerleri ve dış hatları ince gölge
+		# çizgisi bırakıyordu (eğik koyu çizgiler)
+		var kb := _kati(sg[0], sg[1])
+		var km := kb.get_child(0) as MeshInstance3D
+		km.visible = true
+		km.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var kg := 2.8                 # kapı kemerinin yarı eni
 	_duvar_dizisi(Vector3(x0 - 0.4, 0, WALL_Z1), Vector3(x1 + 0.4, 0, WALL_Z1), 1)
 	_duvar_dizisi(Vector3(x0, 0, WALL_Z0 - 0.385), Vector3(x0, 0, WALL_Z1 - 0.4), 2)
@@ -1282,7 +1287,7 @@ func _duvar_dizisi(a: Vector3, b: Vector3, tohum: int) -> void:
 	var dir := (b - a) / L
 	var ab := GModel.kutu(ad)
 	var uzx := ab.size.x >= ab.size.z
-	var h := GModel.gercek_hedef(ad, {"kat": "tas", "gomme": 0.08})
+	var h := GModel.gercek_hedef(ad, {"kat": "tas", "gomme": 0.08, "golge": false})
 	var s := float(h["olcek"])
 	var uzun := (ab.size.x if uzx else ab.size.z) * s
 	var kalin := (ab.size.z if uzx else ab.size.x) * s
@@ -1296,10 +1301,15 @@ func _duvar_dizisi(a: Vector3, b: Vector3, tohum: int) -> void:
 			continue
 		# tutucu yerelinde: uzun eksen parça boyuna, kalınlık 0,8'e, boy WALL_H'ye (taban gömmesi dahil)
 		# doğu ve batı kenarları 1,2 cm yüksek: köşe bindirmesinde başlıklar eş düzlem olmasın
-		var fb := (WALL_H + 0.08 + (0.012 if tohum == 2 or tohum == 3 else 0.0)) / boy
-		var fu := pl / uzun
-		var fk := 0.8 / kalin
+		# parçalar uçlarda 6'şar cm bindirir (model uçları dik değil: uç uca dizilince birleşimde ince aralık açılıyordu);
+		# bindirmede eş düzlem yüz kalmasın diye tek sıradakiler 1,6 cm kalın, başlıkları 6 mm yüksek
+		var tek := (i + tohum) % 2 == 1
+		var fb := (WALL_H + 0.08 + (0.012 if tohum == 2 or tohum == 3 else 0.0) + (0.006 if tek else 0.0)) / boy
+		var fu := (pl + 0.12) / uzun
+		var fk := (0.8 + (0.016 if tek else 0.0)) / kalin
 		g.scale = Vector3(fu, fb, fk) if uzx else Vector3(fk, fb, fu)
+		if tek:
+			g.position.y += 0.003      # bindirmedeki yatay silmeler de eş düzlem olmasın
 
 
 # ---------------------------------------------------------------- havuz
@@ -1534,7 +1544,7 @@ func _revzen_yeni(p: Vector3, face: Vector3, r: float) -> void:
 	var u := Vector3(face.z, 0, -face.x) * (r * 2.0)
 	if u.cross(Vector3(0, 1, 0)).dot(face) < 0.0:
 		u = -u
-	EdirneDoku.duzlem(self, p + face * 0.006, u, Vector3(0, r * 2.0, 0), EdirneDoku.mat("revzen", Color.WHITE, true, 0.6), Vector2(-1, -1), "Revzen")
+	EdirneDoku.duzlem(self, p + face * 0.006, u, Vector3(0, r * 2.0, 0), EdirneDoku.mat("revzen", Color.WHITE, true, 0.22), Vector2(-1, -1), "Revzen")
 
 
 ## Duvara düzlem (yüzü out'a): merkez, en (yatay), boy; malzeme ve karo

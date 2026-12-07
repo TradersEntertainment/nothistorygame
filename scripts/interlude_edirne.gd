@@ -1457,7 +1457,7 @@ func _bat_shadow() -> Node3D:
 	var bat := Node3D.new()
 	palace.add_child(bat)
 	var wall_x := -EdirnePalace.WALL_X + 2.39      # G32: rehine odaları modelinin ön duvarı (sundurmanın ardında)
-	bat.position = Vector3(wall_x, 2.0, -5.6)
+	bat.position = Vector3(wall_x, 1.45, -6.7)      # G32: ön duvarın düz yüzü (orta direk ile güney kapısı arası, çitin üstü)
 	bat.rotation_degrees = Vector3(0, 90, 0)
 	# 0.99.140: duvardaki el gölgesi düz bir yarasa silueti (yumuşak kenarlı, saydam koyu): kutulardan kurulmuş kanatlar
 	# duvarın önünde havada duran 3B parçalar gibi görünüyordu (17e karesi). Kanat çırpışı silüetin dikey basılmasıyla.
