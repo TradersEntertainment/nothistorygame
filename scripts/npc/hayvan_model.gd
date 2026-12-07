@@ -2139,7 +2139,7 @@ func _don(b: int, eksen: Vector3, aci: float) -> void:
 ## %42'si sabit iniyordu, karın ve bacaklar zemine gömülüyordu (bacaksız yumak).
 const YAT := {
 	"okuz": {"on": [0.888, -1.513, 2.523, -0.147], "arka": [-0.499, 0.764, -1.678, -0.937], "on_r": [1.138, -0.614, 1.573, -1.254],
-		"arka_r": [-0.549, 0.628, -1.437, -0.671], "acik": 0.334, "pay": -0.040, "kuyruk": 0.722, "kuyruk_yan": -0.256},
+		"arka_r": [-0.549, 0.628, -1.437, -0.671], "acik": 0.334, "pay": -0.040, "kuyruk": 0.60, "kuyruk_yan": -0.256},
 	"manda": {"on": [0.15, -1.7, 2.9, -0.4], "arka": [-0.55, 1.75, -1.65, 0.35], "acik": 0.45, "pay": -0.025, "kuyruk": 0.5},
 	"koyun": {"on": [0.2, -1.5, 2.8, -0.5], "arka": [-0.5, 1.7, -1.6, 0.3], "kisa": [0.6, -1.2], "acik": 0.3, "pay": 0.0, "kuyruk": 0.5},
 	"deve": {"on": [0.1, -1.35, 2.9, -0.5], "arka": [-0.35, 1.9, -2.1, 0.3], "acik": 0.0, "pay": 0.0},

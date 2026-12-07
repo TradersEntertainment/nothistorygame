@@ -17,9 +17,9 @@ func _ready() -> void:
 	print("KUYRUKKEMIK %s" % [kz.map(func(b: int) -> String: return sk.get_bone_name(b))])
 	var en := INF
 	var en_s := ""
-	for k0: float in [0.4, 0.72, 1.0]:
-		for eg: float in [-2.0, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.0]:
-			var s := "kuyruk:%.2f;kuyruk_egri:%.2f" % [k0, eg]
+	for k0: float in [0.5, 0.54, 0.58, 0.62, 0.66, 0.7]:
+		for eg: float in [-0.256, -0.4, -0.1]:
+			var s := "kuyruk:%.2f;kuyruk_yan:%.3f" % [k0, eg]
 			OS.set_environment("YAT_DENE", s)
 			hm.poz_hemen("yat")
 			var k: Dictionary = O30D.kuyruk(hm, 0.0)
