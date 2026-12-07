@@ -1,0 +1,193 @@
+extends "res://tests/_hayvan30b/bolum_kare30b.gd"
+## G30c bölüm kareleri: G30b aracı (aynı açılar: oyuncu, hayvan yan/3-4, uzak, 35o ek kareleri) + G30c ek kareleri ve
+## TEK ÜSLUP dökümü (DÜZELTME 14): karede görünen her hayvan düğümü (Ox/Horse/Canli_*/kutu öküz) modelli mi prosedürel mi.
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
+##     res://tests/_hayvan30c/bolum_kare30c.tscn -- bolum=28o shots=KLASÖR bas=20 [en_cok=2] [onek=once_] [uzak=1] [kare=x,y,z,hx,hy,hz:ad;...]
+## Satırlar: HAYVANDOKUM kare=… prosedurel=N kutu=N model=N · HAYVANDOKUM_SATIR … · HAYVANBOLUMKARE …
+## "Önce" kareleri HAYVAN_TUM OLMADAN (G30b karıştırmıştı).
+
+var ek_kare := ""
+
+
+func _ready() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		if kv.size() == 2 and kv[0] == "kare":
+			ek_kare = kv[1]
+	super._ready()
+
+
+func _ek_kareler() -> void:
+	await super._ek_kareler()
+	var lv = ch.get("level") if ch else null
+	# bölüme özel sabit kareler (dünya koordinatı): G30b denetiminde kusurun göründüğü açılar
+	var liste: Array = []
+	match bolum:
+		"2":
+			liste = _bolum2()
+		"28o":
+			liste = _bolum28o()
+		"24":
+			liste = _bolum24()
+	for e: String in ek_kare.split(";", false):
+		var p := e.split(":")
+		var f := p[0].split_floats(",")
+		liste.append([Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5]), p[1] if p.size() > 1 else "ek"])
+	for e: Array in liste:
+		_kam.global_position = e[0]
+		_kam.look_at(e[1])
+		await _kaydet(onek + String(e[2]))
+	await _dokum("son")
+
+
+## Bölüm 2 kızak: takımın önünden ve arkasından (at sırası), kızak kütükleri
+func _bolum2() -> Array:
+	var out: Array = []
+	var team: Node3D = null
+	for n in get_tree().root.find_children("*", "Ox", true, false):
+		team = (n as Node3D).get_parent() as Node3D
+		break
+	if team == null:
+		return out
+	var p := team.global_position
+	var f := team.global_basis.z.normalized()
+	var r := team.global_basis.x.normalized()
+	out.append([p + f * 5.5 + r * 2.0 + Vector3(0, 1.7, 0), p + Vector3(0, 1.0, 0), "kizak_on"])
+	out.append([p - f * 6.5 + r * 3.0 + Vector3(0, 2.2, 0), p - f * 2.0 + Vector3(0, 0.6, 0), "kizak_arka"])
+	out.append([p + r * 6.0 + Vector3(0, 1.6, 0) - f * 1.0, p - f * 1.0 + Vector3(0, 0.9, 0), "kizak_yan"])
+	# at sırası: en yakın Dressing atı (Horse/ ya da HayvanModel at)
+	var at: Node3D = null
+	var en := INF
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		var q := n as Node3D
+		if not (q.name.begins_with("Horse") or q.name.begins_with("AtPismis")) or not q.is_visible_in_tree():
+			continue
+		var d := q.global_position.distance_to(p)
+		if d < en:
+			en = d
+			at = q
+	if at:
+		var a := at.global_position
+		out.append([a + Vector3(4.5, 1.8, 4.5), a + Vector3(0, 1.0, 0), "at_sirasi"])
+	return out
+
+
+## 28o: arka plandaki takımlar (uzak sürü), kutu öküzün yeri (topçu ordugâhı gülle arabaları), canlı takımlar
+func _bolum28o() -> Array:
+	var out: Array = []
+	var pl: Node3D = ch.get("player")
+	var hz: float = float(ch.get("HAUL_Z")) if ch.get("HAUL_Z") != null else 0.0
+	out.append([Vector3(-2.0, 6.0, hz + 6.0), Vector3(-20.0, 1.0, hz + 22.0), "suru"])
+	out.append([Vector3(-12.0, 2.5, hz + 10.0), Vector3(-18.0, 1.0, hz + 22.0), "suru_yakin"])
+	for k in 3:
+		var x: float = [-20.0, 24.0, 48.0][k]
+		var z: float = [140.0, 139.0, 138.0][k]
+		out.append([Vector3(x + 6.0, 3.0, z - 12.0), Vector3(x, 1.0, z - 3.0), "topcu_araba%d" % k])
+	if pl:
+		var p := pl.global_position
+		out.append([p + Vector3(0, 8.0, -12.0), p + Vector3(0, 0, 25.0), "arka_plan"])
+	return out
+
+
+func _bolum24() -> Array:
+	var out: Array = []
+	for k in 3:
+		var x: float = [-20.0, 24.0, 48.0][k]
+		var z: float = [140.0, 139.0, 138.0][k]
+		out.append([Vector3(x + 6.0, 3.0, z - 12.0), Vector3(x, 1.0, z - 3.0), "topcu_araba%d" % k])
+	return out
+
+
+func _kaydet(ad: String) -> void:
+	await super._kaydet(ad)
+	await _dokum(ad)
+
+
+## Tek üslup dökümü: kameranın görüş konisindeki (≤ 200 m) hayvan düğümleri. Prosedürel: canli_kit düğümü (Canli_*),
+## Quaternius atı (Horse), Ox/Horse modelsiz; kutu: Dressing'in kutu öküzü (adlandırılmış kaynak yok: topçu ordugâhı
+## gülle arabalarının önü, x −20/24/48, z 138-140, Dressing ağında; ağın kutusu bu noktaları kapsıyorsa ve köşe rengi
+## kutu öküzün renklerinden biri ise). Model: HayvanModel, pişmiş model ağı (HayvanPisir).
+func _dokum(ad: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var pr := 0
+	var md := 0
+	var ku := 0
+	var satir: Array = []
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		var q := n as Node3D
+		if not q.is_visible_in_tree():
+			continue
+		var gp := q.global_position
+		if cam.is_position_behind(gp) or gp.distance_to(cam.global_position) > 200.0:
+			continue
+		var sp := cam.unproject_position(gp)
+		var vs := get_viewport().get_visible_rect().size
+		if sp.x < -50 or sp.y < -50 or sp.x > vs.x + 50 or sp.y > vs.y + 50:
+			continue
+		var gn := str((q.get_script() as Script).get_global_name()) if q.get_script() != null else ""
+		var tur := ""
+		if q is HayvanModel:
+			md += 1
+			continue
+		if q.name.begins_with("Canli_"):
+			tur = "prosedurel"
+		elif q.name == "Horse" and q.find_children("*", "Skeleton3D", true, false).size() > 0 and q.find_children("*", "HayvanModel", true, false).is_empty():
+			tur = "prosedurel_quaternius"
+		elif gn in ["Ox", "Horse", "Camel", "Sheep", "Dog", "Donkey", "Goat"] and q.find_children("*", "HayvanModel", true, false).is_empty() and q.get("_hm") == null:
+			tur = "prosedurel_" + gn
+		if tur != "":
+			pr += 1
+			satir.append("HAYVANDOKUM_SATIR kare=%s tur=%s yol=%s d=%.1f" % [ad, tur, q.get_path(), gp.distance_to(cam.global_position)])
+	# kutu öküz (siege_field._gunners_camp): Dressing ağlarında bu renklerde köşe (6a5a4a / 8a7a66 kutu gövde) arabaların önünde
+	for k in 3:
+		var p := Vector3([-20.0, 24.0, 48.0][k], 0.0, [140.0, 139.0, 138.0][k])
+		if bolum in ["24", "28o", "16", "26", "26o", "29", "32o", "34o", "36b", "20o"] and _kutu_okuz_var(p):
+			var w := p + Vector3(0, 1.1, -4.2)
+			if not cam.is_position_behind(w) and w.distance_to(cam.global_position) < 200.0:
+				ku += 1
+				satir.append("HAYVANDOKUM_SATIR kare=%s tur=kutu_okuz konum=%s d=%.1f" % [ad, w, w.distance_to(cam.global_position)])
+	for s: String in satir.slice(0, 12):
+		print(s)
+	print("HAYVANDOKUM kare=%s prosedurel=%d kutu=%d model=%d" % [ad, pr, ku, md])
+
+
+static var _kutu_onbellek := {}
+
+## Kutu öküzün köşe renkleri (6a5a4a, 8a7a66, 5a4a3a) noktanın ±3 m'sinde bir Dressing ağında var mı
+func _kutu_okuz_var(p: Vector3) -> bool:
+	var key := "%s" % p
+	if _kutu_onbellek.has(key):
+		return _kutu_onbellek[key]
+	var hedef := [Color("6a5a4a"), Color("8a7a66")]
+	var var_ := false
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var ab := mi.global_transform * mi.get_aabb()
+		if not ab.grow(4.0).has_point(Vector3(p.x, ab.get_center().y, p.z)):
+			continue
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_COLOR or not (arr[Mesh.ARRAY_COLOR] is PackedColorArray):
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for i in mini(v.size(), c.size()):
+				var w := mi.global_transform * v[i]
+				if Vector2(w.x - p.x, w.z - (p.z - 4.2)).length() > 2.2 or w.y - p.y > 2.5:
+					continue
+				for h: Color in hedef:
+					if absf(c[i].r - h.r) + absf(c[i].g - h.g) + absf(c[i].b - h.b) < 0.03:
+						var_ = true
+						break
+				if var_:
+					break
+			if var_:
+				break
+		if var_:
+			break
+	_kutu_onbellek[key] = var_
+	return var_
