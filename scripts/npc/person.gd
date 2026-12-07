@@ -598,6 +598,7 @@ func set_activity(a: String) -> void:
 			_body.add_child(book)
 			book.position = Vector3(0, 0.8, 0.33)
 			book.rotation_degrees = Vector3(-38, 0, 0)
+			book.scale = Vector3.ONE * 0.62      # defter: 40 cm'lik açık cilt çocuğun kucağından taşıyordu (kenarı yanında)
 			var pen := Node3D.new()
 			pen.name = "Kalem"
 			_elbow_r.add_child(pen)

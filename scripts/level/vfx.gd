@@ -133,9 +133,9 @@ static func splash(parent: Node, pos: Vector3, size := 1.0) -> void:
 	# önünde metre boyunda köşeli beyaz kürelerin ekranı kaplıyordu (17e havuza düşüş karesi)
 	var dm := _mat(Color(0.92, 0.96, 1.0, 0.55))
 	_yakin_sol(dm)
-	# 0.99.140: damla gerçek boyunda (≈2-3 cm): 5-7 cm'lik damlalar 1,6 m'deki kamerada hâlâ yumruk büyüklüğünde köşeli küre
-	var drop := _sphere(0.022 * size, dm, 10)
-	_burst(parent, pos, 70, drop, _grad([Color("f4f8ff"), Color("c8dcea"), Color(0.8, 0.88, 0.95, 0.0)]),
+	# 0.99.140: damla gerçek boyunda (≈1-3 cm): 5-7 cm'lik damlalar 1,6 m'deki kamerada hâlâ yumruk büyüklüğünde köşeli küre
+	var drop := _sphere(0.012 * size, dm, 10)
+	_burst(parent, pos, 90, drop, _grad([Color("f4f8ff"), Color("c8dcea"), Color(0.8, 0.88, 0.95, 0.0)]),
 		1.2, Vector2(3.0, 7.5) * size, 28.0, Vector3(0, -12.0, 0), Vector2(0.7, 1.4))
 	var fm := _mat(Color(1, 1, 1, 0.32))
 	_yakin_sol(fm)

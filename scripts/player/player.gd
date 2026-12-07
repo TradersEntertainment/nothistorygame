@@ -1202,7 +1202,8 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		# -0,05 küçük kâğıda göreydi: 21 cm'lik kitapta ve defterde yumruk sayfanın ortasında, önünde kalıyordu)
 		var kb: AABB = _prop_item.get_meta("kutu", AABB())
 		if kb.size.x > 0.01:
-			pos = _prop_item.position + Vector3(kb.position.x + 0.02, kb.position.y - 0.02, kb.end.z + 0.045)
+			# El alt kenarın altında, parmak uçları kenarın önünde (alttan tutar): daha yukarıda parmaklar sayfayı örtüyordu
+			pos = _prop_item.position + Vector3(kb.position.x + 0.012, kb.position.y - 0.052, kb.end.z + 0.035)
 		else:
 			pos = _prop_item.position + Vector3(-0.05, -0.065, 0.05)
 		roll = 10.0
@@ -2313,7 +2314,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 					{"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(1, 1, 0), "y": "merkez"})
 				item.add_child(bk)
 				var lx := 0.054
-				var ly := 0.066
+				var ly := 0.0625
 				var lz := EsyaModel.on_yuz(bk, lx, ly, 0.008)
 				if lz == INF:
 					lz = 0.02
