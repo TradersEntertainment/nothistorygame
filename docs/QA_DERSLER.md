@@ -1403,3 +1403,81 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
 - **Ardışık `show_prop` birbirinin üstüne biner (0.99.139).** Bekleme süresi dolmadan gösterilen ikinci eşya ilkinin önünde/arkasında kalıyordu (selfie çubuğu + defter; defter + tarih kitabı). Yeni eşyadan önce `drop_prop()`.
 - **Kameraya yakın parçacık ekranı kaplar (0.99.139, havuza düşüş).** Düşen oyuncunun önünde metre boyunda köşeli beyaz küreler. Parçacık küçük, yeterli dilimli, saydam ve `distance_fade` ile kameraya 1,5 m'den yakınken solar.
 - **STREETCHECK kare süresi ölçümü dört paralel parçada yükten düşebilir (0.99.139).** tam141 parça 3'te "CityLife kare süresi StreetEye açıkken %24 arttı" (tam140'ta %20). Makine boşken iki kez: +%1,9 ve +%4,5, PASS. Ders: süre ölçen denetim tek başına yeniden ölçülmeden "kusur" ya da "geçti" denmez; parça çıkış kodu özetteki FAIL sayımına ek olarak okunur (özet FAIL=0 iken parça 3 çıkış 1 idi).
+
+- **Beyaz el doku değil ışıktı (0.99.140, 17e).** Hocanın, Vlad'ın, şehzadenin elleri karede bembeyaz ("eldiven"). Doku ölçümü el L* ≈ 58 (yüz ≈ 45), beyaz piksel yok; deneme sahnesi (`tests/_karakter/el_beyaz`) güneşli ve güneşsiz aynı eli çekti: güneşsizde ten, güneşte beyaz (toon ışığı açık teni doyuruyor). Önce dokuyu boyamak denendi: kemik ağırlığıyla seçilen üçgenler UV'de yama yama leke yaptı (bırakıldı). Çözüm köşe renginde: el/parmak kemiklerine ağırlıklı köşeler ağırlıkla yumuşak EL_TON'a çekilir (bilekte dikiş yok). Ders: "doku mu ışık mı" sorusunu önce aynı modeli iki ışıkta çekerek ayır; dokuyu üçgen seçimiyle boyama dikiş ve leke yapar.
+- **Çatı altı ışığı tek başına yetmedi (0.99.140).** Karakter malzemesi gölge almadığı için köşk içinde de tam güneş görüyordu; çatılı iç mekân kaydı (`GDeri.cati_ekle`) kişiyi güneşin aydınlatmadığı katmana geçirir (iz: `GDERICATI ... ic=true`). Ama beyaz elin asıl kökü bu değildi (bkz. üstteki madde): bir düzeltmeden sonra kare değişmiyorsa kök başka yerdedir, iz satırıyla doğrula.
+- **Bayat bayrak (0.99.140, Vlad'ın açık kolu).** Boşta kol düzeltmesi "bu karede IK var mı" bayrağına (`ik_bu`) bakıyordu; bayrak yalnız katman 2'de yazılıyor, katman 1'e (kendi animasyonu) dönen kişide son değer kalıyor ve düzeltme hiç çalışmıyordu. Katman başına geçerli olan durumu o katmanda yeniden hesapla.
+- **Bağdaş bebekte doğru, modelde çömelme (0.99.140, 17e ders).** Şehzade, hoca ve öbür uzun giysililer yere oturunca model çömelip elleri yerde duruyordu; yazma defteri "sol dize" konunca kitap gövdenin arkasına gitti. Kök: bebeğin bileği modelin kalçasının dibine düşüyor, modelin baldırı uyluğundan uzun; iki kemikli çözüm dizi kalçanın arkasına ve havaya atıyordu. Çözüm: bağdaşta ayak hedefi bebeğin uyluk/baldır yönleri modelin kendi kemik boylarıyla izlenerek kurulur, diz o yöne. Ders: eşyayı kemiğe göre konumlamadan önce o kemiğin dünyada nerede olduğunu yazdır (dört yandan ve üstten tanı karesi: `tests/_karakter/yaz_tani`); "sol diz" sanılan nokta kalçanın arkasındaydı.
+- **Uzun giysi listesi eski adlarla kalmıştı (0.99.140).** Etek ağırlığı (`ETEK`) G25b adlarıyla yazılmıştı; yeniden üretilen `sehzade2` ve sonradan gelen `gurani` listede yoktu, kaftan bacaklarla açılıp çadır gibi geriliyordu. Ad listesi tutan her yerde yenilenmiş adı da ara (eski adın kökü, `YENISI` eşlemesi); yeni model eklenince bu listeler de denetlenir.
+- **Tripo iç yüzü kara boyar (0.99.140).** Eteğin altı ve bacaklar arası kıvrım dokuda kara; oturunca kucakta kara çanak. Köşe başına UV değiştirmek karışık üçgende UV'yi dokunun öbür ucuna süpürdü (cüppe eteğinde desen lekeleri). Çözüm üçgen başına: köşelerinin çoğu koyu olan üçgen astar olur, paylaşılan köşe çoğaltılır, astar rengi eteğin baskın renginden. İz koşusunda renklendirilmiş ağ disk önbelleğine yazıldı ve sonraki "temiz" koşu kırmızıyı okudu: iz değişkeniyle koşulan ağı ayrı önbellekle (ya da `GDERI_AG0`) koş.
+- **Yanlış kök: "uzak yazı" aslında yakındı (0.99.140, Büro).** Atışma yazısı için 8 m görünürlük sınırı konuldu, karede yazı yine göründü; "görünürlük mesafesi işlemiyor" sanıldı. Ölçünce konuşan 4,5 m'deydi: sorun uzaklık değil, yazının o mesafede 8 piksel kalmasıydı. Çözüm ekranda sabit boy (`fixed_size`) + 7 m sınırı. Ders: karedeki nesnenin uzaklığını boyundan hesapla (boy / ekran oranı / 2·tan(fov/2)), varsayma.
+- **Sabit bekleme kareyi yarıda çeker (0.99.140, değnek).** Uzanma önce hedefe dönüşle başlıyor; 0,75 sn'lik sabit bekleme eli yolun ortasında yakaladı. Hareketin bittiği koşul beklenir; uzaklık da günlüğe yazılır (`UZANMA el_mesafe`): ilk ölçüm 0,46 m çıktı, duruş yeri değneğe uzaktı.
+- **Etek ağırlıklarında sıçrama = yırtık kumaş (0.99.140).** Etek köşelerinin bir kısmı bacağa, komşusu leğene bağlıydı; bağdaşta uyluk yatay dönünce üçgenler gerilip kucakta sivri parçalar, ayakta etek ucunda çentikler yaptı. Ağırlıkları ağ komşularıyla birkaç tur ortalamak (dikiş kopyaları tek düğüm sayılarak, yoksa dikişte yarık açılır) ikisini de giderdi. Ayrı "oturuş ağı" denendi (etek leğene bağlı): bacaklar kumaştan dışarı çıktı, geri alındı.
+- **Gövde tepkisi kolları kilitlemesin (0.99.140, Halil).** Eğilme yalnız gövdeyi döndürür, ama tepki süresince `Rig.lock` arttığı için boşta kol düzeltmesi atlanıyor, kollar yana açılıyordu. Kilidin hangi tepkiden geldiği sayılır (`emote_govde`); yalnız gövde/baş oynatan tepkide kol düzeltmesi sürer.
+- **Bebeğin elindeki eşyaya dönüşüm yazmak çizimi değiştirmedi (0.99.140, Vlad'ın sopası).** Sopa düğümüne her kare doğru dönüşüm yazıldı, iz satırları ve çizimden hemen önceki denetim (`RenderingServer.frame_pre_draw`) doğruyu gösterdi; kare ise sopayı başka yönde çizdi. Aynı dönüşümle kurulan taze kopya doğru yerde çıktı (kırmızı/yeşil karşılaştırma). Kök bulunamadı; çözüm ağları kopyalamak, bebeğinkini gizlemek. Ders: iz satırı "doğru" diyorsa ve kare yanlışsa, aynı dönüşümle bir işaret/kopya çizip karşılaştır; sayılara değil kareye güven.
+- **Pabuç ayağa takılamıyorsa kabuk (0.99.140).** Pabuç modeli tek parça çift; köşe rengiyle boyamak sarı mestin üstünde turuncu burun yaptı (çarpma rengi değiştiremez). Ayak/parmak kemiğine ağırlıklı üçgenlerden normal yönünde 6 mm kabarık, aynı deriye bağlı bir kabuk kurulur; malzeme dokunun parlaklığını pabuç rengiyle boyar (deri dokusu kalır).
+- **Minder kutusu kişiyi yutar (0.99.140).** Kişi döşemede, minder kutusu 5 cm üstünde: bağdaşta bacaklar minderin içinde, bel altı görünmüyordu. Oturanı minderin üstüne kaldır (`_minderde_otur`); minder modeli gelince yüksekliği (`MINDER_UST`) modelden.
+- **Çekim 4 kare bekler, yazılımla çizimde 4 kare saniyenin yarısı (0.99.140, 17e).** Değnek savurma, el sallama, uzanış karelerde hep "bitmiş" çıkıyordu; zamanlama ne kadar ayarlansa tutmadı. Kök: kare alımı 4 kare + çizim sonrası bekliyor, kapta (xvfb, yazılımla çizim) kare başı 0,1–0,2 sn, yani oyun zamanı 0,4–0,8 sn ilerliyor. Çekim süresince `Engine.time_scale = 0` (oyun durur, çizim sürer). Ders: kısa hareketin karesini çekmeden önce hareketin kendi koşulunu bekle ve çekim anında zamanı dondur.
+- **Uzun saplı tutuş eli hep kalçada tutuyordu (0.99.140, hoca).** Değnek/mızrak "ideal" tutuşu (el kalça ile göğüs arasında) bebeğin eli kalktığında da sürüyordu: değnek hiç kalkmadı. Bebeğin eli ideal noktadan yukarıdaysa model eli ona doğru karışır.
+- **Disk payı doldu (0.99.140).** Çekim klasörleri (31 kare × 30 MB) ve eski git çalışma kopyaları (her biri 2,5–3,4 GB) birikti; yazmalar sessizce düştü. Çekimlerden yalnız önce/sonra ve ikinci göz turu saklanır; işi biten çalışma kopyası `git worktree remove` ile kaldırılır.
+- **Tripo ağaç sınırı (0.99.140, Edirne).** Çizim gerçekçi yapraklı olsa da 3B üretim tacı yuvarlak öbeklerden kuruyor; "akıllı düşük poligon" kapalı, 40.000 yüzde de aynı. Nar ağacı aynı çizimden üç kez "internal error" verdi. Ağaçta yeniden üretim yerine en iyi sürüm kullanılır, sınır rapora yazılır.
+- **Bağdaşta kaftan kucakta duvar gibi kalkıyordu (0.99.140, 17e ders).** Önceki "etek ağırlığı" ve "yumuşatma" düzeltmelerinden sonra da şehzadenin kucağında koyu, sivri levhalar kaldı (Fable c21, c24). İşlemcide deri dönüşümüyle köşeleri ölçen tanı (`tests/_karakter/oturan_dizi.gd` `DIZI_KANAT`, `DIZI_KEMIK`) kökü gösterdi: kaftanın baldırın ÖNÜNDE sarkan kısmı baldır bükülme kemiklerine bağlı; bağdaşta baldır yatay dönünce kumaşın "önü" yukarı döner, kumaş kucakta dikilir ve iç yüzü görünür. Uyluğa daha çok ağırlık, kumaşı bacak eksenine toplayan ayrı oturuş ağı, diz çökme pozu denendi; hepsi başka bozukluk yaptı (geniş tepsi, kara delik, dizin önünde raf). Çözüm kemik pozunda: bağdaşta baldır bükülme kemikleri ve uyluğun diz ucundaki bükülme kemiği ayaktaki (dik) duruşlarında kalır (`_baldir_sarkit`), kumaş dizden aşağı sarkar; leğen ucundaki uyluk kemiği kucağı taşır. Baldırdan aktarılan etek ağırlığı da ana uyluk yerine o sarkan kemiğe gider (ana uyluğa giden etek ucu oturunca öne fırlayıp havada kopuk parça oluyordu). Uyluğun iki bükülme kemiğini birden sarkıtmak kişiyi bele kadar gömülmüş gösterdi. Ders: kumaşın neden kalktığını görmek için köşeleri o pozdaki gerçek yerlerinde ölç (hangi kemik, kucağın ne kadar üstünde); denemeleri beş farklı uzun giysiliyle önce/sonra yan yana çek, birinde düzelen öbüründe bozabilir.
+- **Bıyık altı ağız (0.99.140, yeni Nihat).** Yüz aracının otomatik nirengisi ağzı bıyığın üstüne koydu; ağız kemiği orada açılsa bıyık yarılırdı. Önden çizimde gerçek ağız çizgisi büyütülüp ölçüldü, `olcu.json` "elle" alanına yazıldı; konuşma karesinde ağız bıyığın altında açılıp kapanıyor.
+
+### Önbellek doğrulaması, yapılan değişiklikle çelişmesin (tam142, YUKLEMEAUDIT_KESIN)
+- Etek astarı (üçgen başına astar) ağa kopya köşe ekliyor. GDeri ağ önbelleğinin "köşe sayısı kaynakla aynı mı" denetimi
+  bu yüzden uzun giysili her modelde düştü: önbellek hiç okunmadı, etek (6 tur yumuşatma + doku açma) her yüklemede yeniden
+  kuruldu. Bölümlerin ilk karesi 1,9 → 4,8 sn (Büro, 14, 15, 17, 10h, 12b, 23); testler geçtiği için ancak yükleme denetimi
+  yakaladı. Çözüm: kayıtlı ağa kaynağın köşe sayıları üst veri olarak yazılır, denetim onunla yapılır.
+- Ders: bir önbelleğe yazılan şeyin biçimini değiştiren her yamadan sonra "ikinci yükleme önbellekten mi geliyor"u ölç
+  (aynı bölüm iki kez, ilk_kare_ms). Önbelleğe her koşuda yeniden yazılan dosya sayısı da işarettir (tam142: 117).
+
+### Kaybetme testinde dövüşe kalkmayan seyirci, dövüşün yolunda durmasın (tam142, 37o =lose overlap)
+- Test "lose"ta WaveRunner dost kaldırmıyor (ally_cap 0). Oyuncunun ardında duran bölük azapları yerinde kaldı; oyuncuyu geri
+  iten Cenevizli ortadakinin içinde 1 sn'den uzun durdu. Gerçek oyunda kalkıp dövüştükleri için görünmüyordu.
+- Çözüm: kaybetme testinde azaplar düellonun yolundan iki yana çekilir (sıra korunur, ip çekenlerin arka yerlerinden ≥ 1,5 m).
+
+### "Zaten içindeyse serbest" kuralı duvara değeni duvarın içinden geçirir (tam143, 26 council_bad insolid)
+- Düellocu adımı `Duelist._walk`: varılacak yer bir katının içindeyse adım atılmaz, ama "şimdi de katıdaysa" serbestti
+  (sıkışanı kurtarmak için). Süpürme sorgusu (`cast_motion`) da başta değdiği katıyı saymıyor (Godot: başta içinde olunan
+  gövde yok sayılır). Sonuç: duvara 0,2 m'den yakın duran (Unclip.spread 0,16'ya, geri çekilme 0,18'e koyabiliyor) düellocu
+  adım adım duvarın içine yürüyor. Tanı sahnesinde yüzden 0,17 m'de başlayan düellocu 2,6 m'lik sur diliminin öbür yanına
+  çıktı; 0,21 m'de başlayan durdu.
+- Çözüm: `Unclip.solid_depth` (görünen katıya en derin giriş, `collide_shape` çiftlerinden). Değen düellocu yalnız girişi
+  artırmayan adımı atar: dışarı çıkar, duvar boyunca kayar, içeri giremez. Aynı tanıda içeriden başlayan dışarı çıktı.
+- Ders: "sıkışan kurtulsun" diye konan muafiyet, sıkışmayı derinleştiren hareketi de serbest bırakmamalı; ölçüt "katıda mı"
+  değil "katıya daha mı derin".
+
+### Çekilen kişinin yolu engelin üstünden geçsin (tam143, 17 two insolid)
+- Sudan kayığa çekilen denizci tek yayla oturağına gidiyordu: yayın tepesi su ile güvertenin ortası (güverte altı), ayakları
+  küpeşte hizasında; bacakları küpeştenin içinden geçiyordu. Denetim yalnız gövdeye baktığı için ancak tepe anı küpeşteye
+  denk gelince yakaladı (seyrek).
+- Çözüm: yol kayığın kendi ekseninde üç parça: bordanın dışında küpeşte üstüne kalkar, küpeştenin üstünden aşar, sırasına
+  iner (kayık sallanırken bayat dünya noktasına da inmez).
+
+### Eşya modelinin yönü yordamsal eşyanın sözleşmesiyle ölçülür (sahibi 7 Ara: "herkes oku ters tutuyor")
+- Yay modeli `Kavrama.MODEL["bow"]` "yan" ipucuyla düğüme bağlanıyordu; ipucu ters işaretliydi: kolları hedefe doğru kıvrık,
+  kabza okçu yanında. Kiriş de modelde yoktu (yordamsal kiriş model takılınca gizleniyordu). Okçuların hepsi (kalabalık
+  pişirme dahil) yayı ters tutuyordu; kavrama denetimi yalnız eli ölçtüğü için geçiyordu.
+- Ölçü: modelin köşeleri "Bow" düğümü uzayında boy dilimleriyle (kabza z −0,07, uçlar +0,11; yordamsal yayda uçlar −Z).
+- Ders: bir eşya modeli yordamsal eşyanın yerine takılırken yalnız tutuş noktası değil, eşyanın yönü (sırt/karın, ağız, uç)
+  de yordamsal eşyanın sözleşmesine göre ölçülür; eksik parça (kiriş) modelde yoksa eklenir.
+
+### Karakter oranları ölçülür, gözle "iyi" denmez (sahibi 7 Ara: "el ve vücut orantısız, özellikle Nihat")
+- 157 modelin dinlenme ölçüsü: kol (omuz–bilek) medyan %27,4 (insan ~%32), el %12,9 (~%10,8), baş ~%16 (~%13). Tripo
+  modelleri çizgi film oranlı; tek KOL_UZUN herkese aynı katı veriyordu, el ve baş hiç düzeltilmemişti.
+- Çözüm model başına: kol KOL_HEDEF'e uzar (konumla), el ve yetişkin başı küçülür. Küçültme dinlenme düzenlemesidir:
+  alt ağacın kemikleri köke doğru, köşeler ağda (önbellekli), deri bağları (bağ' = G'⁻¹·G·bağ). Kavrama ölçüleri dinlenmeden
+  okunduğu için kendiliğinden uydu; avuç/parmak kalınlığı aynı katla.
+- Ders: yeni bir model ailesi gelince boy/en gibi kol, el, baş, bacak oranları da tabloyla ölçülür; aykırılar listelenir.
+
+- **Eşyanın yerini kollardan sonra değiştiren kod, ilk karede eli boşluğa uzatır** (tam144, 10a): okunan form göğsün önüne
+  kolların IK'sından sonra yerleşiyordu; eline aldığı ilk karede form hâlâ bebeğin elindeydi, Nihat'ın kolu erimin sonuna dek
+  uzandı ve kavrama denetimi düştü. Yerleştirme, onu kullanan kol hesabından önce aynı karede yapılır.
+- **Kavrama geometrisi eşyanın biçiminden çıkar, tek eşyaya göre yazılmaz**: okuma tutuşu yatık kitaba göre yazılmıştı
+  (kalınlık y'de); dik tutulan kâğıtta kabza ekseni sayfaya dik ve 3 cm yarıçaplı çıkıyordu. Kalınlık en ince eksenden alınır.
+- **Denetim yalnız uygulanan tutuşu ölçer**: erim dışı kalan kabza yine de kayda geçiyor, el başka yerdeyken "avuç 4 cm" diye
+  ölçülüyordu. Uygulanmayan tutuşta parmaklar rahatlar, kayıt silinir; kolun uzaması GDERIAUDIT'te ayrıca görünür.
+- **İnce yaprak çimdikle tutulur; biçim eğik çocuk düğümün kendi uzayında ölçülür** (tam144): okunan form "yaprak mı" diye
+  dış düğümün uzayında ölçülünce, okumaya 55° eğik duran kâğıdın kutusu kalın çıktı ve yaprak sayılmadı; iki el kâğıdı yumruk
+  gibi sıkıyordu. Ölçüm eğik düğümde yapılınca başparmak okunan yüzde, işaret parmağı arkada kenarı tutar.

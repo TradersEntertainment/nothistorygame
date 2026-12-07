@@ -2048,6 +2048,9 @@ func _son() -> void:
 			# Ayakta okunan kitap/mektup (Rig.hold_item read): iki el kenarlarında, alt yarıda (tek avuç altta, uzaktan
 			# kitap havada görünüyordu: 17e kütüphane)
 			var hn: Node3D = rig._held
+			# tam144 (10a, Nihat'ın formu): eşya bu karede göğsün önüne yerleşir. Yerleştirme kollardan sonra çalıştığı için
+			# eline aldığı ilk karede form bebeğin elindeydi: model kolu ona erimin sonuna dek (×1,18) uzanıyordu
+			_okunan_yerlestir(hn)
 			var hk := _esya_kutu(hn)
 			var hc: Vector3 = hk[0]
 			var hb: Vector3 = hk[1]
@@ -2068,24 +2071,43 @@ func _son() -> void:
 				var kx := kit.global_basis.x.normalized()
 				var isr := 1.0 if (kx.dot(yanw) > 0.0) == (z["yan"] == "l") else -1.0
 				var olc := skel.global_transform.basis.get_scale().x
-				var r_k := clampf(ks.y * kit.global_basis.get_scale().y * 0.5, 0.008, 0.03)
-				var kenar := kit.global_transform * (kc + Vector3(ks.x * 0.5 * isr, 0.0, -ks.z * 0.08))
+				# tam144: kalınlık, x dışındaki iki eksenin incesi (yatık açık kitap: y; dik tutulan kâğıt, form, telefon: z); el
+				# öbür eksen boyunca uzanan kenarı kavrar. Kitaba göre yazılmıştı: kâğıtta kabza ekseni sayfaya dik, yarıçapı
+				# kâğıdın boyundan (3 cm) çıkıyordu (parmaklar sayfa düzleminde kıvrılıyordu)
+				var sk3 := kit.global_basis.get_scale()
+				var t_ax := 1 if ks.y * sk3.y <= ks.z * sk3.z else 2
+				var e_ax := 3 - t_ax
+				var r_k := clampf(ks[t_ax] * sk3[t_ax] * 0.5, 0.008, 0.03)
+				var ofs := Vector3(ks.x * 0.5 * isr, 0.0, 0.0)
+				ofs[e_ax] = -ks[e_ax] * 0.08
+				var kenar := kit.global_transform * (kc + ofs)
 				var P := kenar - kx * isr * r_k
-				var A := kit.global_basis.z.normalized() * -1.0
+				var A := (kit.global_basis.y if e_ax == 1 else kit.global_basis.z).normalized() * -1.0
 				var s_w := skel.global_transform * (z["s"] as Vector3)
 				var fd := (P - (s_w + Vector3.DOWN * 0.25 * olc + kx * isr * 0.08 * olc)).normalized()
-				z["kv_tur"] = "okuma"
-				var hkv := _kavra_son(z, kb, skel_inv * P, (skel_inv.basis * A).normalized(), (skel_inv.basis * fd).normalized(),
-					r_k / maxf(olc, 0.0001), olc, (skel_inv.basis * (-kx * isr)).normalized(), Vector3.ZERO)
+				var hkv: Array
+				if _yaprak(kit).size != Vector3.ZERO:
+					# tam144: ince yaprak (form, kâğıt, mektup, telefon) okur gibi çimdikle tutulur: başparmak okunan yüzde,
+					# işaret parmağı arkada, yan kenarın ortasının biraz altında. Kalın kabza ile iki yumruk kâğıdı sıkıyordu
+					hkv = _cimdik(z, kb, kit, skel_inv, hdf, olc, 1.0)
+				else:
+					z["kv_tur"] = "okuma"
+					hkv = _kavra_son(z, kb, skel_inv * P, (skel_inv.basis * A).normalized(), (skel_inv.basis * fd).normalized(),
+						r_k / maxf(olc, 0.0001), olc, (skel_inv.basis * (-kx * isr)).normalized(), Vector3.ZERO)
 				if ((hkv[0] as Vector3) - (z["s"] as Vector3)).length() <= (z["a"] + z["b"]) * 0.99:
 					hdf = hkv[0]
 					g2 = hkv[1]
+				else:
+					# Erim dışı: el kenara gider ama kavramaz (parmaklar rahat); uygulanmayan kabza KAVRAMAAUDIT'te ölçülmez
+					# (denetimin kuralı: "bu karede kavrama hedefi yazılmış, IK erim içinde")
+					z["kv_tur"] = ""
+					z.erase("kv_t")
 			# 0.99.139: dirsek aşağıda ve hafif geride (okuyan kollarını gövdesine yaslar); dirseği yana çeken kutup "tavuk
 			# kanadı" yapıyordu (17e kütüphane karesi)
 			var bb := rig.body.global_basis
 			pole = skel_inv.basis * (ux * isaret * 0.3 - bb.y.normalized() - bb.z.normalized() * 0.3)
 			esya = true
-			if z.get("kv_tur", "") != "okuma" and not z.get("kv_poz", "") in ["rahat", "sabit"]:
+			if not z.get("kv_tur", "") in ["okuma", "cimdik"] and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 		elif z["tur"] == "kol" and _okuma_kitabi() != null:
 			# Bağdaşta kucakta açık kitap: kitap modelin inişi kadar iner (_okuma_yerlestir), iki el kitabın iki kenarında
@@ -3444,7 +3466,8 @@ func _yaprak(node: Node3D) -> AABB:
 	return kutu
 
 
-func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, hdf_bebek: Vector3, olc: float) -> Array:
+## yukari > 0 (okunan yaprak): parmaklar kenardan içe doğru ve sayfanın yukarısına doğru (bilek kırılmaz, ön kolun doğrultusunda)
+func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, hdf_bebek: Vector3, olc: float, yukari := 0.0) -> Array:
 	var k := _yaprak(node)
 	var ni := k.get_shortest_axis_index()
 	var ax: Array = [0, 1, 2]
@@ -3457,6 +3480,7 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 	var en_d := 1e9
 	var q := mer
 	var ic := Vector3.ZERO
+	var o_sec := -1
 	for a: int in ax:
 		for sgn: float in [-1.0, 1.0]:
 			var kenar := mer[a] + sgn * k.size[a] * 0.5
@@ -3469,6 +3493,7 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 				q[o] = clampf(el_y[o], mer[o] - k.size[o] * 0.35, mer[o] + k.size[o] * 0.35)
 				ic = Vector3.ZERO
 				ic[a] = -sgn
+				o_sec = o
 	var N := Vector3.ZERO
 	N[ni] = 1.0
 	var Nw := (xf.basis * N).normalized()
@@ -3478,6 +3503,15 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 		Nw = -Nw
 	var Pw := xf * q
 	var Fw := (xf.basis * ic).normalized()
+	if yukari > 0.0 and o_sec >= 0:
+		# tam144 Fable: kenardan dümdüz içe bakan parmaklar bileği sertçe kırıyor, dirsekleri dışa açıyordu
+		var U := Vector3.ZERO
+		U[o_sec] = 1.0
+		var Uw := (xf.basis * U).normalized()
+		if Uw.dot(Vector3.UP) < 0.0:
+			Uw = -Uw
+		Fw += Uw * yukari
+		Fw = (Fw - Nw * Fw.dot(Nw)).normalized()
 	var P := skel_inv * Pw
 	var h := Kavrama.el_hedef_cimdik(b, olc, P, (skel_inv.basis * Nw).normalized(), (skel_inv.basis * Fw).normalized())
 	if z.get("kv_poz", "") != "cimdik":
