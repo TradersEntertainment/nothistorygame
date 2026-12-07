@@ -41,7 +41,14 @@ func _ready() -> void:
 				var B: Array = _ucgen[ids[jj]]
 				if A[0] == B[0]:
 					continue
-				if (A[1] as Vector3).dot(B[1]) < 0.99 or absf(float(A[2]) - float(B[2])) > TOL:
+				if (A[1] as Vector3).dot(B[1]) < 0.99 or absf(float(A[2]) - float(B[2])) > 0.05:
+					continue
+				# B'nin köşeleri A'nın düzlemine ±TOL içinde mi (eğik yüzlerde orijin uzaklığı yanıltır)
+				var nA: Vector3 = A[1]
+				var uz := 0.0
+				for q: Vector3 in [B[3], B[4], B[5]]:
+					uz = maxf(uz, absf(nA.dot(q - (A[3] as Vector3))))
+				if uz > TOL:
 					continue
 				var ov := _ortusme(A, B)
 				if ov > 0.0005:
@@ -79,7 +86,7 @@ func _topla(kok: Node3D, n: Node) -> void:
 			var a := xf * v[idx[k] if idx.size() > 0 else k]
 			var b := xf * v[idx[k + 1] if idx.size() > 0 else k + 1]
 			var c2 := xf * v[idx[k + 2] if idx.size() > 0 else k + 2]
-			var cr := (b - a).cross(c2 - a)
+			var cr := (c2 - a).cross(b - a)      # Godot'da ön yüz saat yönünde: görünen normal
 			var alan := cr.length() * 0.5
 			if alan < MIN_ALAN:
 				continue

@@ -103,6 +103,8 @@ var _shot := Callable()
 
 
 func run(h: Node3D, hd: Hud, pl: Player, bu: Bureau, ni: Person, bo: Node3D) -> void:
+	# G32: sarayın modelleri kalibrasyon sırasında iş parçacıklarında önden yüklenir (sarayın kurulumu beklemesin)
+	GModel.on_yukle(EdirnePalace.modeller())
 	host = h
 	hud = hd
 	player = pl
@@ -1454,7 +1456,7 @@ static func _bat_doku() -> ImageTexture:
 func _bat_shadow() -> Node3D:
 	var bat := Node3D.new()
 	palace.add_child(bat)
-	var wall_x := -EdirnePalace.WALL_X + 3.42
+	var wall_x := -EdirnePalace.WALL_X + 2.39      # G32: rehine odaları modelinin ön duvarı (sundurmanın ardında)
 	bat.position = Vector3(wall_x, 2.0, -5.6)
 	bat.rotation_degrees = Vector3(0, 90, 0)
 	# 0.99.140: duvardaki el gölgesi düz bir yarasa silueti (yumuşak kenarlı, saydam koyu): kutulardan kurulmuş kanatlar
