@@ -11,7 +11,7 @@ bütün varlıklar içe aktarıldı, yalnız `istanbul2026_eski_otomobil.glb` ve
 (2026 sahneleri; hayvanlı bölümler kullanmıyor).
 
 ## Faz 0: TAMAM
-Önce kareleri `kare/bolum/{2,28o,35o,24}_once_*`, `kare/studyo/once_*` (35o gece yatışı: otomatik oyun 240 sn içinde geceye
+Önce kareleri `kare/bolum/{2,28o,35o,24}_once_*`, `kare/studyo/once_*`; stüdyo önce ölçüleri `testler/once_studyo.txt` (35o gece yatışı: otomatik oyun 240 sn içinde geceye
 varmadı → `35o_once_yat_*` gündüz karesi; koşumlu yatış stüdyoda `once_kosum_yat_*`).
 
 | # | Kusur (önce karesi / ölçü) | Kök |

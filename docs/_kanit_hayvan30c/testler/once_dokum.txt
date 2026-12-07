@@ -1,0 +1,57 @@
+2.txt:HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=8
+2.txt:HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=6
+2.txt:HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=6
+2.txt:HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=2
+2.txt:HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=0 model=6
+Horse d=32.9
+2.txt:HAYVANDOKUM kare=once_kizak_on prosedurel=1 kutu=0 model=2
+2.txt:HAYVANDOKUM kare=once_kizak_arka prosedurel=0 kutu=0 model=12
+2.txt:HAYVANDOKUM kare=once_kizak_yan prosedurel=0 kutu=0 model=4
+2.txt:HAYVANDOKUM kare=once_at_sirasi prosedurel=0 kutu=0 model=12
+2.txt:HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=12
+24.txt:HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+24.txt:HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=0
+24.txt:HAYVANDOKUM_SATIR kare=once_hayvan0_34 tur=kutu_okuz konum=(48.0, 1.1, 133.8) d=192.0
+24.txt:HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=1 model=0
+24.txt:HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=0
+24.txt:HAYVANDOKUM_SATIR kare=once_hayvan1_34 tur=kutu_okuz konum=(48.0, 1.1, 133.8) d=199.4
+24.txt:HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=1 model=0
+24.txt:HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(48.0, 1.1, 133.8) d=190.1
+24.txt:HAYVANDOKUM kare=once_uzak_70 prosedurel=0 kutu=1 model=0
+24.txt:HAYVANDOKUM kare=once_uzak_300 prosedurel=0 kutu=0 model=0
+24.txt:HAYVANDOKUM kare=once_topcu_araba0 prosedurel=0 kutu=0 model=0
+24.txt:HAYVANDOKUM kare=once_topcu_araba1 prosedurel=0 kutu=0 model=0
+24.txt:HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(48.0, 1.1, 133.8) d=10.0
+24.txt:HAYVANDOKUM kare=once_topcu_araba2 prosedurel=0 kutu=1 model=0
+24.txt:HAYVANDOKUM_SATIR kare=son tur=kutu_okuz konum=(48.0, 1.1, 133.8) d=10.0
+24.txt:HAYVANDOKUM kare=son prosedurel=0 kutu=1 model=0
+28o.txt:HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+28o.txt:HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_uzak_70 prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_uzak_300 prosedurel=0 kutu=0 model=0
+28o.txt:HAYVANDOKUM kare=once_suru prosedurel=0 kutu=0 model=0
+28o.txt:HAYVANDOKUM kare=once_suru_yakin prosedurel=0 kutu=0 model=0
+28o.txt:HAYVANDOKUM kare=once_topcu_araba0 prosedurel=0 kutu=0 model=0
+28o.txt:HAYVANDOKUM kare=once_topcu_araba1 prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_topcu_araba2 prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=once_arka_plan prosedurel=0 kutu=0 model=4
+28o.txt:HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=4
+35o.txt:HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+35o.txt:HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=4
+35o.txt:HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=12
+35o.txt:HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=5
+35o.txt:HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=0 model=12
+35o.txt:HAYVANDOKUM kare=once_kagni_top prosedurel=0 kutu=0 model=0
+35o.txt:HAYVANDOKUM kare=once_kagni_zincir prosedurel=0 kutu=0 model=2
+35o.txt:HAYVANDOKUM kare=once_boyunduruk_yakin prosedurel=0 kutu=0 model=4
+35o.txt:HAYVANDOKUM kare=once_boyunduruk_yan prosedurel=0 kutu=0 model=5
+35o.txt:HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5
+35o_yat.txt:HAYVANDOKUM kare=once_yat_oyuncu prosedurel=0 kutu=0 model=0
+35o_yat.txt:HAYVANDOKUM kare=once_yat_kagni_top prosedurel=0 kutu=0 model=0
+35o_yat.txt:HAYVANDOKUM kare=once_yat_kagni_zincir prosedurel=0 kutu=0 model=2
+35o_yat.txt:HAYVANDOKUM kare=once_yat_boyunduruk_yakin prosedurel=0 kutu=0 model=4
+35o_yat.txt:HAYVANDOKUM kare=once_yat_boyunduruk_yan prosedurel=0 kutu=0 model=5
+35o_yat.txt:HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5
