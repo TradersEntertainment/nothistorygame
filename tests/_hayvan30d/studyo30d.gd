@@ -198,14 +198,21 @@ func _on_orto(o: Node3D, by: Node3D, ad: String) -> void:
 	for q in kp:
 		ymin = minf(ymin, q.y)
 	var sat := int(_kam.unproject_position(Vector3(p.x, ymin + 0.045, p.z)).y * float(H) / get_viewport().get_visible_rect().size.y)
-	# başın sütun aralığı: X maskesinin bağ satırının 20 cm üstündeki satırda
-	var sat2 := int(_kam.unproject_position(Vector3(p.x, ymin + 0.25, p.z)).y * float(H) / get_viewport().get_visible_rect().size.y)
+	# başın sütun aralığı: baş zincirine bağlı derili köşelerin (boynuz/kulak dahil değil: başın %80 iç aralığı) izdüşümü
+	var bas := {}
+	for b: int in hm.O.get("bas", []):
+		bas[b] = true
+	var xs: Array = []
+	var k2 := float(W) / get_viewport().get_visible_rect().size.x
+	for e: Array in OLCU.deri_kemik(hm):
+		if bas.has(e[1]):
+			xs.append(_kam.unproject_position(e[0]).x * k2)
+	xs.sort()
 	var c0 := W
 	var c1 := 0
-	for x in W:
-		if sat2 >= 0 and sat2 < H and X[sat2 * W + x] == 1:
-			c0 = mini(c0, x)
-			c1 = maxi(c1, x)
+	if xs.size() > 10:
+		c0 = int(xs[int(xs.size() * 0.1)])
+		c1 = int(xs[int(xs.size() * 0.9)])
 	var cene := 0
 	for y in range(clampi(sat, 0, H), H):
 		for x in range(c0, c1 + 1):

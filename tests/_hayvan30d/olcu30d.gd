@@ -187,9 +187,16 @@ static func ok(ok_node: Node3D, w: Node3D, halka: Vector3, okuzler: Array) -> Di
 			nm += 1
 		if t < 0.1:
 			r0 = maxf(r0, ((p - a) - axn * (p - a).dot(axn)).length())
-	mid /= maxi(nm, 1)
-	var mt := (mid - a).dot(axn)
-	out["sapma_cm"] = (mid - (a + axn * mt)).length() * 100.0
+	# ek yeri / tek doğru: okun gövdesindeki (t 0,15..0,9) köşelerin kök–uç doğrusuna dik uzaklığının en büyüğü − kök
+	# kesitinin yarıçapı (düz tek parça okta ≈ 0; kırık açıda okun kendisi doğrudan uzaklaşır). Ok seyrek köşeli: orta
+	# noktada köşe olmayabilir
+	var en_dik := 0.0
+	for p in P:
+		var t := (p - a).dot(axn) / maxf(L, 1e-4)
+		if t > 0.15 and t < 0.9:
+			en_dik = maxf(en_dik, ((p - a) - axn * (p - a).dot(axn)).length())
+	out["sapma_cm"] = maxf(en_dik - r0, 0.0) * 100.0
+	var _m := [mid, nm]
 	# kalınlık: kök kesiti (dünya) / aynı köşelerin ok yerelindeki (ölçeksiz: kağnının kendi oku) kesiti
 	# ok yereli: G30d'de z ekseni okun boyu (kök 0); G30c'nin silindirinde y ekseni
 	var ek := 2 if om.mesh is ArrayMesh else 1
