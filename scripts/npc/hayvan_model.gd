@@ -1604,7 +1604,7 @@ func _malzeme() -> void:
 				sm.set_shader_parameter("keskin", float(KESKIN.get(tur, 0.0)))
 				sm.set_shader_parameter("kil", float(KIL.get(tur, 0.0)))
 				sm.set_shader_parameter("doy", float(DOY.get(tur, 1.0)))
-				sm.set_shader_parameter("tavan", float(TAVAN.get(tur, 1.0)))
+				sm.set_shader_parameter("tavan", float(TAVAN.get(tur, 1.0)) * don_tavan_k(tur, boya))
 				if Props.outlines:
 					# G30b: dış hat köşe başına ağırlıkla (COLOR.r; _kenar_ag): ince kulak/boynuz kabuğunda %30 (iri kulak
 					# konturu), gövdede tam
@@ -1839,9 +1839,9 @@ const DON_PAY := 0.45
 const DON_PAY_UST := 0.2
 ## G30d: açmada parlaklık oranının sıkıştırma payı (oran 1 + A'ya yaklaşır; açık donlar ayrışır)
 const DON_ACMA_A := 0.45
-const DON_ACMA_TON := 0.2
+const DON_ACMA_TON := 0.3
 ## G30d: koyu donda kırmızı artışı (G30c %18: kahve turuncuya, S 0,54'e kaydı)
-const DON_KR := 0.08
+const DON_KR := 0.14
 const DON_S := 0.55
 const DON_S_KAT := 0.66
 
@@ -1871,7 +1871,18 @@ static func don_esas(p_tur: String) -> Color:
 	return t.get("coat", Color(0.5, 0.45, 0.4))
 
 
-## Ayar denemesi (yalnız araç): DON_DENE="a,ton,kr"
+## G30d (DÜZELTME 19a): açık sığır donunda parlaklık tavanı hedef donun parlaklığıyla ölçeklenir (V / 0,95)^TAVAN_US:
+## tek tavanda c8a878 ile b89868 aynı parlaklığa dayanıyordu (ΔE 1,5); krem (f2e6d0) tam tavanda, bej daha aşağıda.
+## Koyu donlar tavana zaten varmaz (çarpan 1).
+const TAVAN_US := 1.5
+
+static func don_tavan_k(p_tur: String, r: Color) -> float:
+	if r.a <= 0.0 or not (p_tur in ["okuz", "manda"]) or r.v < 0.6:
+		return 1.0
+	return clampf(pow(r.v / 0.95, _don_ayar(3, TAVAN_US)), 0.55, 1.0)
+
+
+## Ayar denemesi (yalnız araç): DON_DENE="a,ton,kr,tavan_us"
 static func _don_ayar(i: int, v: float) -> float:
 	if OS.has_environment("DON_DENE"):
 		var f := OS.get_environment("DON_DENE").split_floats(",")
@@ -1900,7 +1911,8 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 		m = Color(kt.call(h.r, p.r), kt.call(h.g, p.g), kt.call(h.b, p.b))
 	# G30c: koyu donda kahve tonu (ışıkta koyu doku sarıya/griye kayıyordu: 4a3a2a ton 38°, gri): kırmızı hafif artar,
 	# mavi azalır (hedef ne kadar koyuysa o kadar; en çok %18)
-	var kr := 1.0 + _don_ayar(2, DON_KR) * clampf((0.5 - r.v) / 0.25, 0.0, 1.0)
+	# G30d: yalnız çok koyu donda (4a3a2a; 6a4a2a'da S 0,52'ye çıkarıyordu)
+	var kr := 1.0 + _don_ayar(2, DON_KR) * clampf((0.42 - r.v) / 0.12, 0.0, 1.0)
 	m = Color(m.r * kr, m.g, m.b / kr)
 	# açık donda (krem, bej) ton sarıya: kırmızı ve mavi azıcık iner (dokunun kendisi pembeye çalıyor, güneşte "derisi
 	# yüzülmüş" pembe görünüyordu)
