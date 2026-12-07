@@ -337,9 +337,9 @@ static func _tavan() -> Image:
 	return img
 
 
-## Tavan madalyonu (kütüphane): altın ve kırmızı halkalar, ortada rozet; dışı boş. 256 px; düzlem 1,5 m.
+## Tavan madalyonu (kütüphane): altın ve kırmızı halkalar, ortada rozet; dışı boş. 160 px; düzlem 1,5 m.
 static func _madalyon() -> Image:
-	var n := 256
+	var n := 160
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
