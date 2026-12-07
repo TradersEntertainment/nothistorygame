@@ -339,7 +339,7 @@ const BY_YAT_KALK := -0.075
 ## G30c: alt çıtanın sarkık gerdanın altındaki payı (m; yürürken gerdan sallanır)
 const BY_PAY_ALT := 0.05
 ## G30d (DÜZELTME 4): hiçbir kanal > 1,0 değil (G30c'nin 1,45/1,55/1,62 açması güneşte kemik beyazı yapıyordu: 28o L* 72)
-const BY_TON := Color(0.9, 0.85, 0.78)
+const BY_TON := Color(0.96, 0.9, 0.82)
 
 
 ## Boyunduruk modeli (KARAR 4; G30b): iki U kayışın arası `aralik` (öküzlerin x aralığı, m), kirişin alt yüzü `boyun`

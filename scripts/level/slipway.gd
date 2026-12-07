@@ -3008,7 +3008,7 @@ static func _kutuk_doku_uret() -> ImageTexture:
 		for k in range(-3, 4):
 			s += float(h1.call((x + k + W) % W * 7 + 3)) * (1.0 - absf(k) / 4.0)
 		sirt[x] = s / 4.0
-	var kabuk := Color("5e4a36")
+	var kabuk := Color("564434")
 	var kabuk_k := Color("3a2c20")
 	for y in W:
 		for x in W:
@@ -3020,7 +3020,7 @@ static func _kutuk_doku_uret() -> ImageTexture:
 			c = c.lightened(clampf((r - 0.5) * 0.35, 0.0, 0.25)).darkened(clampf((0.5 - r) * 0.2, 0.0, 0.2))
 			im.set_pixel(x, y, c)
 	# alın: halkalar
-	var alin := Color("b08a5a")
+	var alin := Color("9a7650")
 	var halka_k := Color("8a6440")
 	var cx := W * 0.5
 	for y in W:
@@ -3041,7 +3041,7 @@ static func _kutuk_doku_uret() -> ImageTexture:
 				c = c.darkened(0.35)
 			im.set_pixel(W + x, y, c)
 	# tahta: boyuna damar (v boyunca), sütunda ince açık/koyu çizgiler
-	var tahta := Color("8a6440")
+	var tahta := Color("765638")
 	for y in W:
 		for x in W:
 			var d := 0.5 + 0.5 * sin(float(x) * 0.9 + 3.0 * sin(float(y) / W * TAU + float(x) * 0.05))
