@@ -353,7 +353,7 @@ func _suru_kesisim(O: Vector3) -> void:
 	var C28 = load("res://scripts/chapter28o.gd")
 	if not C28.has_method("suru_engeller"):
 		print("SURUKESISIM arac_yok (taban kodu: chapter28o.suru_engeller yok)")
-	var hz: float = float(ch.get("HAUL_Z"))
+	var hz: float = ch.get("HAUL_Z") if ch.get("HAUL_Z") != null else 0.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2808
 	var izgara: Array = []

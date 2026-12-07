@@ -1307,7 +1307,10 @@ func _sahne_engeller() -> Array:
 			if not alan.has_point(c):
 				continue
 			e.append({"d": [c, maxf(w.size.x, w.size.z) * 0.5], "ad": "sahne_" + String(mmi.name)})
-	return e (HayvanPisir.ag, katman 0 ≤ 1500 üçgen: katman 1 dokuyu
+	return e
+
+
+## G30c (DÜZELTME 8): uzak sürü modelli öküzde DOKULU pişmiş ağdan (HayvanPisir.ag, katman 0 ≤ 1500 üçgen: katman 1 dokuyu
 ## kaydırıyordu; derili model
 ## değil): öküzler tek çoklu ağ (örnek rengi = don çarpanı, HayvanModel.don_carpan: yakındaki öküzlerle aynı kural), boyunduruk
 ## modeli (kiriş + iki kayış, kendi dokusuyla) ikinci çoklu ağ. Eskiden köşe renkli ağ krem tonlarla boyanıyordu (aynı
