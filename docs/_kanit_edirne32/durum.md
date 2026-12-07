@@ -1,4 +1,4 @@
-# G32 durum: SÜRÜYOR
+# G32 durum: BİTTİ
 
 Dal `wip/edirne32` (taban `wip/edirne32-taban` 29ddff3b). Godot 4.4.1 (resmî ikili, scratchpad), xvfb 1600×900 opengl3.
 
@@ -99,3 +99,13 @@ satırları rehine odaları modelinin ön duvarına (x −19,61; düz yüz z −
 - Kareler: `kare/sonda_sonra/` vlad_kosesi, vlad_yakin, mangal, nisan, rehine_odalari, rehine_on, avlu_ust, ufuk_*.
 - Testler (ara): ZFIGHT32 43 → 0; 17 edirne_policy / edirne_none / edirne_legend PASS (VISAUDIT, WALKTHRU, HELDAUDIT
   satırı yok); GMODEL=0 ile eski kalem PASS.
+
+## Faz D: TAMAM
+Tam doğrulama ve rapor (`rapor.md`).
+- Tam paket 4 parça: düşen üç test (11 helpwall, STREETCHECK, CITYCHECK) tek başına PASS; parça 0 arka plan süre
+  sınırına takıldı, kalan paket ZFIGHT döngüsü ayrı koşuldu (62 sahne, 0). Ayrıntı: rapor §3.
+- 17 üç çeşit ×3 önce|sonra: hepsi PASS, sonuçlar aynı; VISAUDIT / WALKTHRU 0; ZFIGHT32 0; YUKLEMEAUDIT KESIN 0
+  (ilk kare 2358 | 2374 ms); AYAKAUDIT 10 → 1–4 (şehzadenin yürüyüş animasyonu, zemin farkı 0); esya_havada:
+  şehzade defteri tabanda da aynı (karakter satırı).
+- Kapı `edirne_saray_kapisi2`ye alındı (eskisinin çatısı karlı); ZFIGHT32 ve 17 ×9 yeniden koşuldu.
+- Kareler: `kare/sonra/` (31, son kod), `kare/sonda_sonra/` (39, son kod), `kare/sahip_01..10_*.png`.
