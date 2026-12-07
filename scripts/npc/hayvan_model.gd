@@ -332,10 +332,12 @@ const BY_KAYIS_DER := 0.266
 ## Kirişin gerçek kesiti (m): kalınlık (öküzün boyu yönünde) ve kayışın kol kalınlığı ölçeği
 const BY_KALIN := 0.2
 ## Kayışın iç yüzü ile boyun arasında pay (m)
-const BY_PAY := 0.025
+const BY_PAY := 0.035
 ## G30c: boyunduruk dokusunun doygunluk çarpanı ve albedo tonu (kağnı ahşabına ΔE ≤ 15; studyo30c KOLRENK)
 const BY_DOY := 0.45
-const BY_TON := Color(0.82, 0.8, 0.8)
+## G30c: alt çıtanın sarkık gerdanın altındaki payı (m; yürürken gerdan sallanır)
+const BY_PAY_ALT := 0.05
+const BY_TON := Color(1.45, 1.55, 1.62)
 
 
 ## Boyunduruk modeli (KARAR 4; G30b): iki U kayışın arası `aralik` (öküzlerin x aralığı, m), kirişin alt yüzü `boyun`
@@ -526,7 +528,7 @@ static func _boyunduruk_parcalar(aralik: float, kesit: Vector3, cx := 0.0) -> Di
 	var s_boy := aralik / (2.0 * BY_KAYIS)
 	var s_k := BY_KALIN / maxf(ab.size.x, 0.01)
 	var neck_w := maxf(kesit.x * 2.0, 0.2) + BY_PAY * 2.0
-	var neck_d := maxf((kesit.y - kesit.z) + BY_PAY, 0.3)
+	var neck_d := maxf((kesit.y - kesit.z) + BY_PAY + BY_PAY_ALT, 0.3)
 	var out := {"Kiris": [PackedInt32Array(), []], "KayisL": [PackedInt32Array(), []], "KayisR": [PackedInt32Array(), []]}
 	var parca_ag := {}
 	for ad: String in out:
@@ -663,13 +665,24 @@ class BoyundurukKok extends Node3D:
 			var w := hm.global_transform * (hm.boyunduruk_noktasi() + d)
 			top += p.to_local(w)
 			# G30c: boynun yana salınımı da (iki öküzün ortalaması; kayış yürürken boynun yanına giriyordu)
-			yan += (p.to_local(w) - p.to_local(hm.global_transform * hm.boyunduruk_noktasi())).x
+			var sap := p.to_local(w) - p.to_local(hm.global_transform * hm.boyunduruk_noktasi())
+			yan += sap.x
 			n += 1
 		if n == 0:
 			return
 		var hedef := top / n
 		hedef.x = _taban.x + yan / n
 		position = hedef
+		# G30c: her kayış (U) kendi öküzünün boynunu izler (kökten farkı: iki öküz ayrı salınır; kiriş ortalamada kalır)
+		for hm: HayvanModel in _ox:
+			if not is_instance_valid(hm) or not hm.is_inside_tree():
+				continue
+			var d2 := hm.boyun_kemik_yerel() - hm.boyun_kemik_dinlenme()
+			var w2 := p.to_local(hm.global_transform * (hm.boyunduruk_noktasi() + d2))
+			var ks := get_node_or_null("KayisR" if w2.x > _taban.x else "KayisL") as Node3D
+			if ks:
+				var fark := w2 - hedef
+				ks.position = Vector3(fark.x - (aralik * 0.5 * signf(w2.x - _taban.x)), clampf(fark.y, -0.08, 0.08), 0.0)
 
 
 # ================================================================ ölçüm (model başına bir kez)

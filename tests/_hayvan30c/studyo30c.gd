@@ -239,13 +239,24 @@ func _zincir_noktalari(team: Node3D, w: Node3D, ok_ucu: Vector3, kokler: Array, 
 	for k in kokler:
 		if k != null:
 			uc.append((k as Node3D).global_position + Vector3(0, float((k as Node3D).get_meta("halka_dy", -0.03)), 0))
+	# ok boyunduruğa kadar uzandıysa zincir boyunduruktan başlar (oyundaki gibi; sıfır açıklık yok)
+	if ok_node != null and uc.size() > 1:
+		uc.pop_front()
 	return uc
 
 
 func _zincir_kur(team: Node3D, w: Node3D, ok_ucu: Vector3, kokler: Array, ok_node: Node3D) -> MultiMeshInstance3D:
-	var ch := Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("4a4a50"))
+	# oyundaki 35o zinciriyle aynı (G30c: tel 0,25; önce kodunda Stage.chain tel parametresi yok)
+	var ch: MultiMeshInstance3D = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("4a4a50"), 0.25) if _tel_var() else Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("4a4a50"))
 	_zincir_yenile(ch, team, w, ok_ucu, kokler, ok_node)
 	return ch
+
+
+func _tel_var() -> bool:
+	for m in (Stage as Script).get_script_method_list():
+		if m["name"] == "chain":
+			return (m["args"] as Array).size() >= 7
+	return false
 
 
 func _zincir_yenile(ch: MultiMeshInstance3D, team: Node3D, w: Node3D, ok_ucu: Vector3, kokler: Array, ok_node: Node3D) -> void:

@@ -350,11 +350,13 @@ static func kol(by: Node3D, okuzler: Array) -> Array:
 				e[1] = minf(e[1], p.x)
 			ic[k] = e
 		var girme := 0.0
-		var alt_ic := INF       # alt çıtanın iç (üst) yüzü: kolların birleştiği dilimlerin en yükseği
+		# G30b kayış ölçüsüyle aynı tanım: yalnız iki kolun ayrık olduğu dilimler (en geniş aralığın %60'ı; alt kavis
+		# dilimlerinde aralık kapanır, orada ölçülen alt çıta: alt_ok)
+		var en_ara := 0.0
 		for k2 in ic:
 			var e2: Array = ic[k2]
-			if e2[0] == -INF or e2[1] == INF:
-				alt_ic = minf(alt_ic, float(k2) * hucre) if alt_ic == INF else maxf(alt_ic, float(k2) * hucre)
+			if e2[0] > -INF and e2[1] < INF:
+				en_ara = maxf(en_ara, float(e2[1]) - float(e2[0]))
 		for q: Array in dk:
 			var p: Vector3 = q[0]
 			if absf(p.z - cz) > kab.size.z * 0.5:
@@ -362,9 +364,11 @@ static func kol(by: Node3D, okuzler: Array) -> Array:
 			var k := roundi(p.y / hucre)
 			if ic.has(k):
 				var e: Array = ic[k]
-				if e[0] > -INF and e[1] < INF and p.x > float(e[0]) - 0.02 and p.x < float(e[1]) + 0.02:
+				if e[0] == -INF or e[1] == INF or float(e[1]) - float(e[0]) < en_ara * 0.6:
 					continue
-				if e[0] > -INF and e[1] < INF:
+				if p.x > float(e[0]) and p.x < float(e[1]):
+					continue
+				if absf(p.x - cx) < (float(e[1]) - float(e[0])) * 0.5 + 0.06:
 					girme = maxf(girme, maxf(float(e[0]) - p.x, p.x - float(e[1])))
 		out.append({"ad": ad, "cerceve_oran": kab.size.x / maxf(dw * 2.0, 0.01), "girme_cm": girme * 100.0, "kayis_alt": kab.position.y,
 			"deri_alt": dalt, "alt_ok": kab.position.y < dalt + 0.01})
