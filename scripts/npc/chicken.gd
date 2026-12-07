@@ -122,20 +122,29 @@ func _wild(delta: float) -> void:
 			yeni.y = global_position.y
 			_wild_pick()
 	# G30 (iç içe denetimi): kümesin içindeki katıya (tünek kulübesi) girmez; önü doluysa başka yere yönelir
-	if _dolu(yeni):
+	# Gaga ve kuyruk da sayılır (denetim gövdenin ön/arka ucuna da bakar): hem şimdiki yönde hem yeni yönde ±0,25 m.
+	# Zaten içindeyse (doğuş) çıkışa izin verilir.
+	var yeni_rot := lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
+	if _govde_dolu(yeni, yeni_rot) and not _govde_dolu(global_position, rotation.y):
 		_wild_pick()
 		return
 	global_position = yeni
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
+	rotation.y = yeni_rot
 	_body.position.y = absf(sin(_t * (18.0 if speed > 1.0 else 9.0))) * (0.12 if speed > 1.0 else 0.03)
 
 
-## Nokta (gövde hizası, 0,25 m) bir katının içinde mi (çarpışma katmanı 1; kişiler ve kendisi sayılmaz)
+## Gövde (orta, gaga, kuyruk; dönüş açısı ry) bir katının içinde mi
+func _govde_dolu(p: Vector3, ry: float) -> bool:
+	var ileri := Vector3(sin(ry), 0.0, cos(ry)) * 0.25
+	return _dolu(p) or _dolu(p + ileri) or _dolu(p - ileri)
+
+
+## Nokta (gövde hizası, 0,3 m) bir katının içinde mi (çarpışma katmanı 1; kişiler ve kendisi sayılmaz)
 func _dolu(p: Vector3) -> bool:
 	if not is_inside_tree():
 		return false
 	var q := PhysicsPointQueryParameters3D.new()
-	q.position = p + Vector3(0, 0.25, 0)
+	q.position = p + Vector3(0, 0.3, 0)
 	q.collision_mask = 1
 	for h in get_world_3d().direct_space_state.intersect_point(q, 4):
 		var col: Object = h["collider"]
