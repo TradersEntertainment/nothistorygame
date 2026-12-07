@@ -1,0 +1,124 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+GDERI gece dolgu sahne=chapter17.tscn gunes=0.00 ortam=0.50
+GDERI giydi tolga_fessiz (spk=SPK_TOLGA)
+GDERI giydi nihat (spk=SPK_NIHAT)
+GDERI giydi buro_riza (spk=SPK_RIZA)
+GDERI giydi saniye (spk=SPK_MUFIDE)
+GDERI giydi cayci (spk=SPK_NECMI)
+GDERI giydi buro_sabri (spk=SPK_SABRI)
+GDERI giydi buro_hatice (spk=SPK_HATICE)
+GDERI giydi buro_nuran (spk=SPK_NURAN)
+GDERI giydi napolyon (spk=SPK_NAPOLEON)
+GDERI giydi kleopatra (spk=SPK_CLEOPATRA)
+GDERI giydi sezar (spk=SPK_CAESAR)
+GDERI giydi leonardo (spk=SPK_LEONARDO)
+GDERI giydi einstein (spk=SPK_EINSTEIN)
+GDERI yok Person yol=/root/Chapter17/@Node3D@179/@Node3D@4883 spk=SPK_HITLER tip= face= hat=none bolum=40 sahne=chapter17.tscn/chapter17.gd (spk=SPK_HITLER bilerek)
+GDERI giydi cengiz (spk=SPK_GENGHIS)
+GDERI giydi kolomb (spk=SPK_COLUMBUS)
+GDERI giydi kanuni (spk=SPK_SULEYMAN)
+GDERI giydi rehber_2187b (spk=SPK_GUIDE → rehber_2187b)
+GDERI giydi robot_stajyer (spk=SPK_ROBOT)
+GDERI giydi arkeolog_3024 (spk=SPK_ARCHAEOLOGIST)
+GDERI giydi marcopolo (spk=SPK_MARCOPOLO)
+GDERI giydi galileo (spk=SPK_GALILEO)
+GDERI giydi curie (spk=SPK_CURIE)
+GDERI giydi mozart (spk=SPK_MOZART)
+GDERI giydi mimarsinan (spk=SPK_SINAN)
+GDERI giydi nasreddin (spk=SPK_NASREDDIN)
+GDERI giydi gagarin (spk=SPK_GAGARIN)
+GDERI giydi shakespeare (spk=SPK_SHAKESPEARE)
+GDERI giydi tesla (spk=SPK_TESLA)
+GDERI giydi edison (spk=SPK_EDISON)
+GDERI giydi newton (spk=SPK_NEWTON)
+GDERI giydi sokrates (spk=SPK_SOCRATES)
+GDERI giydi diyojen (spk=SPK_DIOGENES)
+GDERI giydi evliya (spk=SPK_EVLIYA)
+GDERI giydi buro_cemal (spk=SPK_CEMAL)
+GDERI giydi kurye (spk=SPK_ZEKI)
+GDERI giydi hikmet (spk=SPK_HIKMET)
+GDERIAUDIT_ADAY tur=el kisi=newton@@Node3D@6908 deger=0.098 katman=2 is=
+shot: c17L_edirne_legend_01_cal.png
+GMODEL kopuk ad=edirne_saray_kapisi2 atilan_ucgen=12 toplam=7147
+GMODEL kopuk ad=edirne_gul_tarhi atilan_ucgen=1891 toplam=4664
+GMODEL kopuk ad=edirne_lale_tarhi atilan_ucgen=26 toplam=3914
+GMODEL kopuk ad=edirne_kandillik atilan_ucgen=165 toplam=3195
+GMODEL kopuk ad=edirne_gok_kuresi atilan_ucgen=58 toplam=3813
+GMODEL kopuk ad=edirne_uc_serefeli_insaat atilan_ucgen=11 toplam=6735
+GDERI giydi sehzade2 (spk=SPK_SEHZADE → sehzade2)
+GDERI giydi gurani (spk=SPK_GURANI)
+GDERI giydi vlad_cocuk (spk=SPK_VLAD → çocukluğu)
+GDERI giydi radu (spk=SPK_RADU)
+GDERI giydi halil (spk=SPK_HALIL)
+GDERI giydi asker_yeniceri (hat=bork)
+shot: c17L_edirne_legend_02_splash.png
+shot: c17L_edirne_legend_03_mehmed_walk.png
+GDERIAUDIT_ADAY tur=esya_havada kisi=sehzade2@@Node3D@9114/esya_sehzade_defteri deger=0.173 katman=2 is=
+shot: c17L_edirne_legend_04_halil_bow.png
+SAYDIST key=D17E_H_DIVAN_2 scene=chapter17.tscn speaker=SPK_HALIL d=5.9
+GDERIAUDIT_ADAY tur=bas kisi=halil@@Node3D@9599 deger=0.614 katman=2 is=
+shot: c17L_edirne_legend_05_walk_ders.png
+shot: c17L_edirne_legend_05_walk_step.png
+AYAKAUDIT yakin scene=chapter17.tscn who=Person/@Node3D@9114(@Node3D@8445) ayak=L fark=+0.13 d=8.6 at=(3000.5, 0.3, 11.1) durum=yuru act= ik=w1.0/m2/pel+0.11/g1/gy-0.00/zemin-0.00
+AYAKAUDIT yakin scene=chapter17.tscn who=Person/@Node3D@9114(@Node3D@8445) ayak=R fark=+0.27 d=9.1 at=(3000.7, 0.6, 11.6) durum=yuru act= ik=w1.0/m2/pel+0.25/g1/gy+0.00/zemin-0.00
+shot: c17L_edirne_legend_07_rod_reach.png
+shot: c17L_edirne_legend_06_seated.png
+shot: c17L_edirne_legend_08_write.png
+shot: c17L_edirne_legend_09_swing.png
+LOOKAUDIT raw Person[SPK_GURANI] chapter17.tscn 130 kind=walk act=sit_ground pose=<null> look=@CharacterBody3D@79 talking=true pos=(3000.0, 0.3, 16.5)
+shot: c17L_edirne_legend_10_ders_down.png
+shot: c17L_edirne_legend_10_shoes.png
+shot: c17L_edirne_legend_10_shoes_on.png
+shot: c17L_edirne_legend_11_shelf.png
+shot: c17L_edirne_legend_12_read.png
+shot: c17L_edirne_legend_13_astro.png
+shot: c17L_edirne_legend_19_brutus.png
+shot: c17L_edirne_legend_14_notebook.png
+shot: c17L_edirne_legend_15_book.png
+ITEM use book book_sehzade left=1
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:594)
+shot: c17L_edirne_legend_16_cube.png
+shot: c17L_edirne_legend_17_cube_solved.png
+ITEM use cube cube_sehzade left=1
+shot: c17L_edirne_legend_18_selfie_note.png
+ITEM use selfie selfie_sehzade left=1
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:594)
+GDERIAUDIT_ADAY tur=kalca kisi=sehzade2@@Node3D@9114 deger=0.623 katman=1 is=
+shot: c17L_edirne_legend_20_archery.png
+shot: c17L_edirne_legend_21_vlad_whittle.png
+shot: c17L_edirne_legend_28_bat.png
+shot: c17L_edirne_legend_29_radu_hide.png
+shot: c17L_edirne_legend_31_halil_point.png
+shot: c17L_edirne_legend_32_kids_wave.png
+shot: c17L_edirne_legend_33_towel.png
+shot: c17L_edirne_legend_34_mufide.png
+shot: c17L_edirne_legend_35_wiki_fixed.png
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
