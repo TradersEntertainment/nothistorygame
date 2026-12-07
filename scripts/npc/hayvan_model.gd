@@ -1898,7 +1898,8 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 		clampf(h.b / maxf(p.b, 0.02), 1.0 - DON_PAY, 1.0 + DON_PAY_UST))
 	# G30d (madde 8; DÜZELTME 19a): açmada kanal başına kırpma yerine parlaklık oranının tekdüze sıkıştırılması: c8a878,
 	# b89868, f2e6d0 (ham oran 1,51 / 1,38 / 1,96) G30c'de üçü de +%20 sınırında AYNI çarpandı. Kanalların birbirine oranı
-	# (ton, doygunluk farkı) korunur, parlaklık oranı 1 + A·(1 − e^(−(l−1)/A)) ile sıralı sıkışır; beyaza patlamayı tavan tutar.
+	# (ton, doygunluk farkı) DON_ACMA_TON kadar korunur, parlaklık oranı 1 + (l−1)·A ile sıralı sıkışır; beyaza patlamayı don
+	# parlaklığıyla ölçeklenen tavan tutar (don_tavan_k).
 	var lh := 0.2126 * h.r + 0.7152 * h.g + 0.0722 * h.b
 	var lp := maxf(0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b, 0.02)
 	var l_ham := lh / lp
@@ -1911,8 +1912,8 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 		m = Color(kt.call(h.r, p.r), kt.call(h.g, p.g), kt.call(h.b, p.b))
 	# G30c: koyu donda kahve tonu (ışıkta koyu doku sarıya/griye kayıyordu: 4a3a2a ton 38°, gri): kırmızı hafif artar,
 	# mavi azalır (hedef ne kadar koyuysa o kadar; en çok %18)
-	# G30d: yalnız çok koyu donda (4a3a2a; 6a4a2a'da S 0,52'ye çıkarıyordu)
-	var kr := 1.0 + _don_ayar(2, DON_KR) * clampf((0.42 - r.v) / 0.12, 0.0, 1.0)
+	# G30d: ağırlıkla çok koyu donda (4a3a2a tam, 6a4a2a ≈ %3: G30c'nin geniş eğrisi 6a4a2a'da S'yi 0,52'ye çıkarıyordu)
+	var kr := 1.0 + _don_ayar(2, DON_KR) * clampf((0.45 - r.v) / 0.16, 0.0, 1.0)
 	m = Color(m.r * kr, m.g, m.b / kr)
 	# açık donda (krem, bej) ton sarıya: kırmızı ve mavi azıcık iner (dokunun kendisi pembeye çalıyor, güneşte "derisi
 	# yüzülmüş" pembe görünüyordu)
