@@ -1926,6 +1926,16 @@ func _son() -> void:
 			esya = true
 			if not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
+		elif z["tur"] == "kol" and z["yan"] == "r" and rig.activity == "aim" and _yay_solda():
+			# 0.99.140 OKÇU: sol el yayı ileri tutar, sağ el kirişi yanağa çeker (çene altı, yay elinin doğrultusunda).
+			# Bebeğin "aim" pozunda sağ kol öne uzanıyordu: modelde yay tek elle tutuluyor, germe okunmuyordu (17e 20_archery)
+			var bas_g := rig.head.global_position
+			var yay_el := el_konumu("l")
+			var cek := bas_g.lerp(yay_el, 0.12) - Vector3.UP * 0.07 * rig.body.global_basis.get_scale().y
+			hdf = skel_inv * cek
+			var bbo := rig.body.global_basis
+			pole = skel_inv.basis * (-bbo.x.normalized() * 1.0 - bbo.z.normalized() * 0.6)      # dirsek dışta ve geride
+			esya = true
 		elif z["tur"] == "kol" and rig.activity == "whittle" and _yont_ucler() != null:
 			# 0.99.140 YONTMA: sol el sopayı kucağın üstünde dibinden tutar, sopa öne-sağa-aşağı uzanır; sağ el bıçakla sopanın
 			# uç yarısında kendinden dışarı çeker. Bebeğin kol açıları modelde sopayı yüz hizasına kaldırıyor, bıçak sopaya
@@ -2340,6 +2350,14 @@ func _kalem_yerlestir() -> void:
 	pen.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * sc), avuc_o)
 
 
+## Sol el yay tutuyor mu (Kavrama tablosunda "bow")
+func _yay_solda() -> bool:
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == "l":
+			return str(z.get("kv_tur", "")) == "bow" and rig._holding[0]
+	return false
+
+
 ## 0.99.140 YONTMA noktaları (dünya): [sol el (sopanın dibi), sağ el (bıçak sopanın uç yarısında)]; sopa yönü _yont_yon.
 ## Kucak dizlerin ortasından (iskeletin son hâli), yön gövdeden: öne, sağa, aşağı.
 var _yont_yon := Vector3.ZERO
@@ -2368,6 +2386,13 @@ func _yont_ucler():
 	var kucak: Vector3 = ((dizler[0] as Vector3) + (dizler[1] as Vector3)) * 0.5
 	var sol_el := kucak - sag * 0.07 * k - f * 0.02 * k + Vector3.UP * 0.12 * k
 	_yont_yon = (f * 0.8 + sag * 0.45 - Vector3.UP * 0.3).normalized()
+	if kisi.has_meta("yont_yuzey"):
+		# Önünde iş kütüğü: sopa kütüğün üstünde yontulur (kucakta eller kütüğün arkasında kalıyordu, c24 21_vlad_whittle)
+		var yy: float = float(kisi.get_meta("yont_yuzey")) + 0.07
+		if sol_el.y < yy:
+			sol_el.y = yy
+			sol_el += f * 0.1 * k
+			_yont_yon = (f * 0.85 + sag * 0.45 - Vector3.UP * 0.08).normalized()
 	var tz := Time.get_ticks_msec() * 0.001
 	var ph := fmod(tz * 0.9, 1.0)
 	var push := smoothstep(0.0, 0.7, ph) if ph < 0.7 else 1.0 - (ph - 0.7) / 0.3

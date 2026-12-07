@@ -3974,14 +3974,9 @@ func _fg_build() -> void:
 				Props.cyl(p, 0.012, 0.22, Vector3(0.3, 0.86, 0.16), C_WOOD, Vector3(40, 0, 0), 6)
 				Props.box(p, Vector3(0.05, 0.06, 0.03), Vector3(0.3, 0.95, 0.25), Color("e8d8b0"), Vector3(40, 0, 0))
 		FigCostume.dress(id, p)      # kostümler (fig_costume.gd): Napolyon'un şapkası, Cengiz Han'ın zırhı, Kanuni'nin kavuğu...
-		# İsim kartı (göğüste, sol): Büro herkese takar. Gövdeye takılır: oturan kişinin gövdesi çöker, kişiye
-		# takılı kart ayakta göğüs yüksekliğinde kalıp çeneye biniyordu (Marco Polo, Mozart)
-		var bz := 0.27 if not f[4].has("robe") else 0.3
-		var tb: Node3D = p._body
-		Props.box(tb, Vector3(0.15, 0.1, 0.008), Vector3(-0.09, 1.2, bz), Color("f6f2e6"), Vector3(0, -12, 0))
-		Props.box(tb, Vector3(0.15, 0.026, 0.009), Vector3(-0.09, 1.243, bz + 0.001), Color("b8323a"), Vector3(0, -12, 0))
-		# Yazı kartın içine sığar (0,15 m kart, 0,13 m yazı): "Marco Polo", "Leonardo da Vinci" kartın dışına taşıyordu
-		_lbl(tb, f[5], f[6], Vector3(-0.09, 1.19, bz + 0.006), 7, Color("1a1a1a"), Vector3(0, -12, 0), 0.13)
+		# 0.99.140: isim kartı kalktı (sahibi: "tarihî karakterlerin üstünde isimleri yazmasın ya da kaliteli yazsın"). Kart
+		# bebeğin gövdesine takılıydı: gerçek modelin ince gövdesinden havada kalıyor, 7 puntoluk yazı okunmuyordu. Kim olduğu
+		# konuşma isteminde ve altyazıda yazılı.
 		var sits: bool = id in _FG_SIT
 		if sits:
 			p.set_activity(_FG_POSE.get(id, "sit"))

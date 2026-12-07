@@ -470,6 +470,8 @@ func _enter_palace() -> void:
 		EdirnePalace.VLAD_SPOT, EdirnePalace.LOG)
 	vlad.scale = Vector3.ONE * 1.12
 	vlad.set_meta("no_unclip", true)      # taburede oturur
+	# Sopayı kütüğün üstünde yontar (GDeri: eller kütük üstünün biraz üstünde; kütük üstü döşemeden 0,66)
+	vlad.set_meta("yont_yuzey", palace.to_global(EdirnePalace.LOG + Vector3(0, 0.66, 0)).y)
 	vlad.set_activity("whittle")
 	# Radu nişan tahtasına ok atar (yaylı; okları tahtaya saplanır)
 	radu = _person({"face": {"nose": "button", "eye_s": 1.3, "brow_tilt": -12.0, "blush": true, "mouth_w": 1.2},
@@ -1656,6 +1658,7 @@ func _escape() -> void:
 	_turn_to(mehmed)
 	mehmed.emote("wave")
 	radu.emote("wave")
+	vlad.emote("arms_cross")      # Vlad el sallamaz: kollarını kavuşturup somurtur (A-pozunda öylece duruyordu)
 	# Kare koşudan duruşa geçiş bitince (0,3 sn'de Vlad'ın kolları koşunun açıklığında yakalanıyordu, c19)
 	await _snap("32_kids_wave", 0.5, mehmed, 0.6)      # el sallama 0,2–1,05 sn arası
 	var bye_line: Array = BYE_LINE.get(who, BYE_LINE["hizir"])

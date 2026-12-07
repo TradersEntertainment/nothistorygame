@@ -75,6 +75,24 @@ func calistir() -> void:
 			print("SWING t=%.2f bebek_el=%s model_el=%s kol=%s lock=%d" % [hedef, str(el_b.global_transform * (el_b.get_meta("hand", Vector3(0, -0.27, 0)) as Vector3)), str(g.el_konumu("r")) if g else "-", str(hp.rig.arm_r.rotation), hp.rig.lock])
 		get_tree().quit()
 		return
+	if OS.get_environment("DIZI_OKCU") != "":
+		# Yaylı okçu "aim" (yay gerilir): yandan, arkadan, önden
+		var ok := kisiler[0] as Person
+		ok.equip("bow")
+		for i in 30:
+			await get_tree().process_frame
+		ok.rig.activity = "aim"
+		var yay := ok.find_child("Bow", true, false) as Node3D
+		if yay:
+			yay.rotation.x = 1.45
+		for i in 40:
+			await get_tree().process_frame
+		var o: Vector3 = ok.global_position
+		for ad in [["okcu_yan", Vector3(2.6, 1.2, 0.3)], ["okcu_arka", Vector3(0.6, 1.3, -2.8)], ["okcu_on", Vector3(0.4, 1.2, 2.8)]]:
+			kam.look_at_from_position(o + (ad[1] as Vector3), o + Vector3(0, 1.0, 0), Vector3.UP)
+			await _cek(ad[0])
+		get_tree().quit()
+		return
 	if OS.get_environment("DIZI_PABUC") != "":
 		for p in kisiler:
 			var g = p.get_node_or_null("GDeri")
