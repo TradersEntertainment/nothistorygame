@@ -31,7 +31,23 @@ Dal `wip/hayvan30` (taban `wip/hayvan30-taban`). Ayrıntılı ölçüm: `olcum.m
 | kedi, tavuk | — | — | — | prosedürel | KARAR 2 |
 
 ## 3. Testler
-(tam paket ve koşular aşağıda; koşu bitince doldurulur)
+Tam paket `tests/run_tests.sh`, 4 parça (`SHARD=k SHARDS=4`), `MAXFPS=20`, GDeri açık, `KESIN["hayvan"] = true`.
+
+| Tur | Durum | Sorun | Ne yapıldı |
+|---|---|---|---|
+| 1 | 459 koşu, CIKIS 1/1/0/0 | 26 ve 26o gedik rampasında at havada (`VISAUDIT float`, 3 satır); `KUMKATALOG FAIL kayit=15` (at bağ kutusu derili ağda kemik pozunu görmüyordu); yük altında yarım yüklenmiş yüzey dizisinden `SCRIPT ERROR` (1); 3. bölüm açılışında `YUKLEMEAUDIT_KESIN` (4 paralel soğuk başlangıç; tek başına ADAY 3,9 sn, HAYVAN=0 ile 3,4 sn) | toynak teması (`_temas_guncelle`, 4 ışın), gerçek `custom_aabb`, katalog denetiminde CPU derileme, boş dizi korumaları; tekil koşular temiz |
+| 2 | 459 koşu, CIKIS 1/1/0/0 | iki tavuk `VISAUDIT icice` (7 `=form`, 10z `=fire`): tavuk katının ya da başka tavuğun içine yürüyordu | `chicken.gd` gezinmesi katıdan ve öbür tavuklardan (0,35 m) kaçar. **Not:** bu düzeltme 2. tur koşarken yapıldı (kural ihlali; tur karışık sayıldı) |
+| 3 | dondurulmuş durumda (83f8ea19), 458/459 koşu PASS (CIKIS ?/0/1/1) | 43o `=bad`: tavuğun gagası/kuyruğu kümes katısında (`VISAUDIT icice`; 2. tur düzeltmesi yalnız gövde ortasına bakıyordu); 15 `=people` çıktısız bitti (çökme; tek başına 2/2 PASS, hayvan yok); `CITYCHECK` 24'te bir noktada sivil 7 (eşik 8; rastgele yerleşim, 1. ve 2. turda aynı noktada 8–13; tek başına PASS); parça 0 makine yeniden başlayınca paket sonu z-fight taramasında kesildi | tavuk gövde denetimi orta + gaga + kuyruk (0ed4a387); yeniden: 43o `=bad` ×2, 43o, 7 `=form`, 7, 10z `=fire` PASS ve VISAUDIT 0; city_check PASS; z-fight 62 sahne temiz |
+
+Tekil yeniden koşular (düzeltmeden sonra, temiz): 26 `hold3`, `hold23`, `isidore`, `council_bad`; 26o, 26o `turgut`, `turgut_bad`; 7 `byzcell`; 10z `fire`.
+Hayvanlı bölümler tek tek (GDERI=1, MAXFPS=20): 2, 10, 24, 26, 28o, 29, 32o, 34o, 35o, 36b PASS, VISAUDIT 0.
+
+Hayvanlı bölümler toplu (son durum 0ed4a387; 31 bölüm × 2 koşu model açık + 1 koşu `HAYVAN=0`, 4 paralel, `MAXFPS=20`):
+**93/93 AUTOTEST PASS**. Model açıkken bulgu: 36b'de bir kez `GORUNMEZZEMIN` (kuşatma ovasının çoklu ağ katısı,
+oyuncu zemini; hayvanla ilgisi yok, tek başına 3/3 temiz). `HAYVAN=0` (eski prosedürel hayvan) koşularında yeni
+denetim eski kusurları yakalar: 26 ve 26o gedik rampasında prosedürel at 0,48–0,83 m havada, 2'de kızak öküzü
+kızak katısının içinde. Bunlar model yolunda (toynak teması, hiza) yok; ön tanımlı yol model olduğundan paket düşmez.
+Z-fight taraması (paket sonu, 62 sahne) temiz.
 
 ## 4. Başarım, yükleme, disk
 Aynı bakıştan (bolum_kare, 1600×900, yazılımsal GL) önce (HAYVAN=0) → sonra:
@@ -51,7 +67,21 @@ Aynı bakıştan (bolum_kare, 1600×900, yazılımsal GL) önce (HAYVAN=0) → s
 
 Çizim çağrısı hiçbir bakışta artmadı (yakın planda prosedürel hayvanın parça başına ağı yerine tek derili ağ). Üçgen
 yakın planda arttı (model 5–8,5 bin üçgen; canli_kit ≤1 400); uzakta katman tavanıyla eşit.
-Disk: modeller pakette zaten vardı (13 GLB, 9,7 MB). Yeni dosya: 2 gölgelendirici, 2 betik.
+Yükleme (sıcak önbellek, tek koşu, açılış evresi `YUKLEMEAUDIT` toplamı / en uzun boşluk; model açık → `HAYVAN=0`):
+
+| Bölüm | yükleme | en uzun boşluk |
+|---|---|---|
+| 2 | 11,8–13,9 sn → 12,2–12,7 sn | 1,20–1,54 → 1,15–1,27 sn |
+| 10 | 11,2–11,4 → 11,1–11,2 sn | 1,30–1,36 → 1,28–1,29 sn |
+| 26 | 10,4–11,4 → 9,2–9,3 sn | 1,15–1,39 → 1,06–1,09 sn |
+| 28o, 35o | açılış satırı yok (eşik altı); bölüm süresi 27–29 → 25–26 sn, 65–67 → 66 sn | — |
+
+Fark yalnız 26'da belirgin (+1,2–2,1 sn: Sultan atı ve sipahi atlarının ilk derili ağ kurulumu); boşluk +0,1–0,3 sn.
+Soğuk önbellek (betik/gölgelendirici değişince tuz değişir, pişmiş ağlar yeniden kurulur): 4 paralel soğuk koşuda
+3. bölüm açılışı `YUKLEMEAUDIT_KESIN` verdi (1. tur); tek başına ADAY 3,9 sn (HAYVAN=0 3,4 sn).
+Disk: modeller pakette zaten vardı (13 GLB, 9,7 MB). Yeni dosya: 2 gölgelendirici, 2 betik. Pişmiş ağlar
+`user://crowd_cache`'e (Crowd düzeni, md5 adlı; bu makinede bütün kalabalıklarla birlikte 153 MB) yazılır; tuz
+değişince eski girdiler silinmez (Crowd'un mevcut davranışı).
 
 ## 5. Hâlâ kötü olanlar
 - Deve, keçi, köpek, eşek iskeletleri kusurlu (bacak zincirleri karışık ya da eksik): yürüyen türler prosedürelde; deve
@@ -63,6 +93,12 @@ Disk: modeller pakette zaten vardı (13 GLB, 9,7 MB). Yeni dosya: 2 gölgelendir
 - Öküz ve at tonları eski canli_kit renkleriyle eşlemek için hedef renk doğrusal ile sRGB değerinin ortasında; sıcak ışıklı
   sahnelerde kahve tonlar turuncuya yakın.
 - İstanbul katmanında köpek ve yüklü eşek eski eşek ağıyla (KAL); at ve koyun modelden.
+- Prosedürel yol (`HAYVAN=0`) yeni denetimde düşer (26/26o at havada, 2 öküz kızakta); yalnız ön tanımlı model yolu temiz.
+- Tavuk (prosedürel) kümeste katıdan ve öbür tavuktan kaçar; doğuşta katının içindeyse çıkmasına izin verilir.
+- Tam paket 3 turda temiz bitmedi: her turda bulunan tür düzeltildi ve tekil olarak doğrulandı, ama son düzeltmeden
+  sonra tam paket yeniden koşulmadı (yalnız ilgili bölümler + hayvanlı bölümler 93/93).
+- 15 `=people` bir kez çıktısız bitti ve `CITYCHECK` 24'te sivil sayısı bir kez eşiğin altına indi (rastgele); ikisi de
+  hayvanla ilgisiz görünüyor, tekrarda temiz.
 
 ## 6. Model iste
 `model_iste.md`: kedi, tavuk (KARAR 2), eşek, keçi, köpek, deve (yeniden iskelet), araba atı.
