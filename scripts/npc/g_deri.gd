@@ -1548,6 +1548,16 @@ func _son() -> void:
 		var pole := Vector3.ZERO
 		if _seyrek > 2:
 			pass
+		elif z["tur"] == "kol" and _uzanma(z["yan"]) > 0.01:
+			# 0.99.140: Person.reach_to: el uzanılan noktaya (bebeğin kol açısından değil), dirsek aşağıda
+			var el_u: Node3D = piv[1]
+			var bas_u: Vector3 = el_u.global_transform * (el_u.get_meta("hand", Vector3.ZERO) as Vector3)
+			hdf = skel_inv * bas_u.lerp(kisi.get("_uzan_hedef") as Vector3, _uzanma(z["yan"]))
+			var erim_u := (float(z["a"]) + float(z["b"])) * 0.97
+			var omuz_u: Vector3 = z["s"]
+			if (hdf - omuz_u).length() > erim_u:
+				hdf = omuz_u + (hdf - omuz_u).normalized() * erim_u      # erimin dışında: o yöne tam uzanır
+			pole = skel_inv.basis * (-rig.body.global_basis.y.normalized() + rig.body.global_basis.x.normalized() * (-0.4 if z["yan"] == "l" else 0.4))
 		elif z["tur"] == "kol" and rig._held_read and is_instance_valid(rig._held) and rig._held.is_visible_in_tree():
 			# Ayakta okunan kitap/mektup (Rig.hold_item read): iki el kenarlarında, alt yarıda (tek avuç altta, uzaktan
 			# kitap havada görünüyordu: 17e kütüphane)
@@ -1761,6 +1771,60 @@ func _okuma_kitabi() -> Node3D:
 	return null
 
 
+## 0.99.140: ayaklar (Foot/Toe kemiklerine ağırlıklı köşeler) köşe rengiyle boyanır (17e: şehzade kırmızı pabuçlarını giyer;
+## pabuç modeli tek parça çift olduğundan ayağa takılamıyor). Ağ bir kez kopyalanır; ağırlıkla yumuşak geçiş.
+func ayak_ton(ton: Color) -> void:
+	if model == null or skel == null:
+		return
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.skin == null:
+			continue
+		var ayak_b := {}
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			var bn := skel.get_bone_name(bi) if bi >= 0 else str(mi.skin.get_bind_name(b))
+			if bn.contains("Foot") or bn.contains("Toe"):
+				ayak_b[b] = true
+		if ayak_b.is_empty():
+			continue
+		var yeni := ArrayMesh.new()
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var bpv := bo.size() / maxi(v.size(), 1)
+			var cl: PackedColorArray
+			if arr[Mesh.ARRAY_COLOR] is PackedColorArray and (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() == v.size():
+				cl = arr[Mesh.ARRAY_COLOR]
+			else:
+				cl = PackedColorArray()
+				cl.resize(v.size())
+				cl.fill(Color(1, 1, 1, 1))
+			for k in v.size():
+				var h := 0.0
+				for j in bpv:
+					if ayak_b.has(bo[k * bpv + j]):
+						h += we[k * bpv + j]
+				if h > 0.001:
+					var t := Color(1, 1, 1).lerp(ton, minf(h * 1.4, 1.0))
+					var cc := cl[k]
+					cl[k] = Color(cc.r * t.r, cc.g * t.g, cc.b * t.b, cc.a)
+			arr[Mesh.ARRAY_COLOR] = cl
+			yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			yeni.surface_set_material(yeni.get_surface_count() - 1, mi.mesh.surface_get_material(si))
+		mi.mesh = yeni
+
+
+## Person.reach_to ağırlığı bu kol için (0: uzanmıyor)
+func _uzanma(yan: String) -> float:
+	var w = kisi.get("_uzan_w")
+	if w == null or float(w) <= 0.0:
+		return 0.0
+	return float(w) if bool(kisi.get("_uzan_sol")) == (yan == "l") else 0.0
+
+
 ## 0.99.140 ÇATI ALTI (17e: hocanın değnekli eli, şehzadenin kitaplı eli bembeyaz): karakter malzemesi gölge almaz (şapka
 ## gölgesi yüzü karartmasın), bu yüzden köşkün çatısı altında da tam güneş görüyordu; güneşe dönük avuç beyaza patlıyordu.
 ## Sahne çatılı iç mekânları kaydeder (cati_ekle); kişi oradayken ağları CATI_KATMAN'a geçer ve güneş o katmanı aydınlatmaz
@@ -1820,7 +1884,8 @@ func _kol_sark(katman1: bool) -> void:
 			continue
 		var ua: int = z["kem"][0]
 		var gp := skel.get_bone_global_pose(ua)
-		var d := skel.get_bone_global_pose(z["kem"][1]).origin - gp.origin
+		# Omuz → bilek çizgisi (yalnız üst kol değil: Vlad'ta üst kol sarkık, ön kol dışa açıktı)
+		var d := skel.get_bone_global_pose(z["kem"][2]).origin - gp.origin
 		var dp := d - fwd * d.dot(fwd)
 		if dp.length() < 0.001:
 			continue
@@ -1875,13 +1940,21 @@ func _okuma_yerlestir(ok: Node3D) -> void:
 		ok.set_meta("gd_okuma", ok.position)
 	var gx := skel.global_transform
 	var dizler: Array = []
+	var sol_diz := Vector3.INF
 	for z: Dictionary in _zincir:
 		if z["tur"] == "bacak":
-			dizler.append(gx * skel.get_bone_global_pose(z["kem"][1]).origin)
+			var dz: Vector3 = gx * skel.get_bone_global_pose(z["kem"][1]).origin
+			dizler.append(dz)
+			if z["yan"] == "l":
+				sol_diz = dz
 	if dizler.size() < 2:
 		return
 	var k := rig.body.global_basis.get_scale().y
 	var orta: Vector3 = ((dizler[0] as Vector3) + (dizler[1] as Vector3)) * 0.5
+	if rig.activity == "write" and sol_diz != Vector3.INF:
+		# 0.99.140: yazan defteri sol dizinin üstünde tutar (dizde yazma; sağ el gövdenin önünden uzanır): kucağın ortasında
+		# arkadan bakana hiç görünmüyordu (17e: Tolga şehzadenin sol arkasında oturur)
+		orta = orta.lerp(sol_diz, 0.6)
 	var hedef := orta + rig.body.global_basis.y.normalized() * 0.07 * k + rig.body.global_basis.z.normalized() * 0.05 * k
 	ok.position = rig.body.to_local(hedef)
 

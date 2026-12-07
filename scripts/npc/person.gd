@@ -597,7 +597,7 @@ func set_activity(a: String) -> void:
 			var book := Items.open_book(str(get_meta("okuma_kitabi", "kirmizi")))
 			_body.add_child(book)
 			book.position = Vector3(0, 0.8, 0.33)
-			book.rotation_degrees = Vector3(-38, 0, 0)
+			book.rotation_degrees = Vector3(-34, 22, 0)      # sol dizde, yüzü sol arkaya hafif dönük (GDeri yerleştirir)
 			book.scale = Vector3.ONE * 0.62      # defter: 40 cm'lik açık cilt çocuğun kucağından taşıyordu (kenarı yanında)
 			var pen := Node3D.new()
 			pen.name = "Kalem"
@@ -637,6 +637,9 @@ func set_activity(a: String) -> void:
 
 
 var _tools: Array[Node3D] = []
+var _uzan_w := 0.0                 # reach_to ağırlığı (GDeri el IK'sı)
+var _uzan_hedef := Vector3.ZERO
+var _uzan_sol := false
 var _tip: Node3D
 var _shave_t := 0.0
 
@@ -782,12 +785,18 @@ func reach_to(target: Vector3, hold := 0.4, left := false) -> void:
 	# Otomatik testte hızlı; ara bölümün canlı çekiminde (shots17) gerçek hızda: uzanış karede görünsün
 	var fast := GameState.autotest and not GameState.flags.has("shots17")
 	var tw := create_tween()
+	# 0.99.140: model eli uzanılan noktaya IK ile gider (GDeri; bebeğin kol açısı modelde eli 10-20 cm yana düşürüyordu)
+	_uzan_hedef = target
+	_uzan_sol = left
 	tw.tween_property(arm, "rotation", r1, 0.05 if fast else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e1, 0.05 if fast else 0.35)
+	tw.parallel().tween_property(self, "_uzan_w", 1.0, 0.05 if fast else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.05 if fast else hold)
 	tw.tween_property(arm, "rotation", r0, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e0, 0.05 if fast else 0.3)
+	tw.parallel().tween_property(self, "_uzan_w", 0.0, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+	_uzan_w = 0.0
 	rig.lock = maxi(0, rig.lock - 1)
 	if turned:
 		Stage.work_end(self)
@@ -1397,7 +1406,8 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			rd.set_meta("esya_tur", "rod")
 			_elbow_r.add_child(rd)
 			rd.position = Vector3(0, -0.28, 0.06)
-			Props.cyl(rd, 0.014, 1.0, Vector3(0, 0.32, 0), Color("8a6a40"), Vector3.ZERO, 5, 0.008)
+			Props.cyl(rd, 0.012, 1.0, Vector3(0, 0.32, 0), Color("7a5a36"), Vector3.ZERO, 8, 0.007)
+			Props.strip_outlines(rd)      # 0.99.140: kara kontur yakında değneği altın kenarlı kalın tahta gibi gösteriyordu
 		"spear":
 			var sp := Node3D.new()
 			sp.name = "Spear"

@@ -797,6 +797,10 @@ func _lesson() -> void:
 		if is_instance_valid(sh):
 			sh.queue_free()
 	_shoes.clear()
+	# 0.99.140: şehzadenin ayakları kırmızı pabuçlu (sarı mestin üstüne): pabuç ayağa kayıp kayboluyordu, ayak sarı kalıyordu
+	var gd_m = mehmed.get_node_or_null("GDeri")
+	if gd_m and gd_m.has_method("ayak_ton"):
+		gd_m.ayak_ton(Color(0.72, 0.2, 0.2))
 	Audio.sfx("cloth", -12.0)
 	await _snap("10_shoes_on", 0.2, mehmed, 0.9)
 	player.sit_view(false)
