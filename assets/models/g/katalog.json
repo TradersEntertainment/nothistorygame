@@ -12373,5 +12373,199 @@
   },
   "ref": "uzun",
   "doygunluk": 1.0
+ },
+ "edirne_ibrik_bardak": {
+  "dosya": "res://assets/models/g/edirne/edirne_ibrik_bardak.glb",
+  "kategori": "edirne",
+  "ucgen": 5841,
+  "kutu_min": [
+   -0.3447265625,
+   -0.4990234375,
+   -0.4970703125
+  ],
+  "kutu_max": [
+   0.3447265625,
+   0.4990234375,
+   0.4970703125
+  ],
+  "bayt": 376772,
+  "istem": "A 15th-century Ottoman copper ewer (ibrik) 32 cm tall with a long curved spout, domed hinged lid and a curved handle, standing next to two small tinned copper drinking bowls 8 cm tall, all three on nothing (no tray, no table). Hammered copper with patina.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.32
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_kamis_kalem_rihdan": {
+  "dosya": "res://assets/models/g/edirne/edirne_kamis_kalem_rihdan.glb",
+  "kategori": "edirne",
+  "ucgen": 3508,
+  "kutu_min": [
+   -0.4990234375,
+   -0.1865234375,
+   -0.3681640625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.2490234375,
+   0.3681640625
+  ],
+  "bayt": 331764,
+  "istem": "An Ottoman calligrapher's writing set lying flat: three reed pens (kamış kalem) 20 cm long with cut nibs, a small brass sand-shaker (rıhdan) shaped like a lidded cup with a perforated top, and a small brass pen case. Arranged side by side.",
+  "durum": "onayli",
+  "gercek": {
+   "uzun": 0.25
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_kitap_sehpasi": {
+  "dosya": "res://assets/models/g/edirne/edirne_kitap_sehpasi.glb",
+  "kategori": "edirne",
+  "ucgen": 6971,
+  "kutu_min": [
+   -0.2646484375,
+   -0.3740234375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2626953125,
+   0.3740234375,
+   0.4990234375
+  ],
+  "bayt": 469908,
+  "istem": "A small Ottoman wooden book stand (rahle) 45 cm long with X-shaped folding legs carved from one piece of walnut, its slanted top holding an open hand-written Greek manuscript with an illuminated miniature painting on one page. Tabletop size.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.32,
+   "uzun": 0.45,
+   "kisa": 0.3
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_kosk_dershane": {
+  "dosya": "res://assets/models/g/edirne/edirne_kosk_dershane.glb",
+  "kategori": "edirne",
+  "ucgen": 11822,
+  "kutu_min": [
+   -0.3740234375,
+   -0.2958984375,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.3740234375,
+   0.2958984375,
+   0.4990234375
+  ],
+  "bayt": 691204,
+  "istem": "An empty 15th-century Ottoman palace school pavilion (dershane köşkü), 9 m wide and 6 m deep on a raised stone plinth 0.15 m high with a wooden floor, open on the front side with five slender carved wooden columns, the other three sides white lime-plastered walls with two wooden lattice windows, a wide wooden eave and a hipped roof of red-brown clay tiles, ridge 5.6 m high. Interior completely emp",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 5.6,
+   "uzun": 9.0,
+   "kisa": 6.0
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_kosk_kutuphane": {
+  "dosya": "res://assets/models/g/edirne/edirne_kosk_kutuphane.glb",
+  "kategori": "edirne",
+  "ucgen": 13433,
+  "kutu_min": [
+   -0.4990234375,
+   -0.4716796875,
+   -0.4697265625
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.4716796875,
+   0.4697265625
+  ],
+  "bayt": 743956,
+  "istem": "An empty 15th-century Ottoman palace library pavilion (kitaphane köşkü), 7 m wide and 8 m deep on a low stone plinth 0.15 m high with a wooden floor, one long side open with wooden columns, the opposite wall with a large pointed-arch wooden lattice window, white lime-plastered walls, wide wooden eaves and a hipped red clay tile roof, ridge 5.3 m high. Interior completely empty, no furniture.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 5.3,
+   "uzun": 8.0,
+   "kisa": 7.0
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_muradiye": {
+  "dosya": "res://assets/models/g/edirne/edirne_muradiye.glb",
+  "kategori": "edirne",
+  "ucgen": 11597,
+  "kutu_min": [
+   -0.2646484375,
+   -0.4990234375,
+   -0.4306640625
+  ],
+  "kutu_max": [
+   0.2646484375,
+   0.4990234375,
+   0.4306640625
+  ],
+  "bayt": 758268,
+  "istem": "The Muradiye Mosque of Edirne (1436) seen as a distant building: a T-plan early Ottoman mosque of cut stone and brick bands, two lead-covered domes in a row, a small five-bay front portico with small domes, and one slender stone minaret with a single balcony, about 34 m tall. Whole building visible, no surroundings.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 34.0
+  },
+  "ref": "boy",
+  "doygunluk": 1.0
+ },
+ "edirne_post": {
+  "dosya": "res://assets/models/g/edirne/edirne_post.glb",
+  "kategori": "edirne",
+  "ucgen": 2988,
+  "kutu_min": [
+   -0.4990234375,
+   -0.0517578125,
+   -0.3388671875
+  ],
+  "kutu_max": [
+   0.4990234375,
+   0.0517578125,
+   0.3388671875
+  ],
+  "bayt": 333416,
+  "istem": "A single sheepskin rug (post) used as a seat by an Ottoman teacher: natural cream and light brown curly wool, irregular hide outline about 1.0 by 0.8 m, lying flat, 4 cm thick.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.04,
+   "uzun": 1.0,
+   "kisa": 0.8
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
+ },
+ "edirne_tomar_sandigi": {
+  "dosya": "res://assets/models/g/edirne/edirne_tomar_sandigi.glb",
+  "kategori": "edirne",
+  "ucgen": 5567,
+  "kutu_min": [
+   -0.2490234375,
+   -0.2587890625,
+   -0.4990234375
+  ],
+  "kutu_max": [
+   0.2490234375,
+   0.2587890625,
+   0.4990234375
+  ],
+  "bayt": 390180,
+  "istem": "A 15th-century Ottoman walnut wooden chest 1.0 m long, 0.5 m deep, 0.5 m high with brass corner fittings and a brass hasp, lid closed, and on top of the lid three rolled parchment scrolls tied with red cord.",
+  "durum": "onayli",
+  "gercek": {
+   "boy": 0.5,
+   "uzun": 1.0,
+   "kisa": 0.5
+  },
+  "ref": "uzun",
+  "doygunluk": 1.0
  }
 }
