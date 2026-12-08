@@ -25,3 +25,17 @@ dosyaları kaydedilmez (yalnız kendi dosyalarım tek tek eklenir).
 | 9a | 35o gece konağı karesi yok | `bolum_kare30b` 240 sn'de kesiyor; bölüm `time_scale` 3. Araç: 35o'da `yat=1` iken ölçek 8, 900 oyun sn; varamazsa bölümün çekim yolunu araç çağırır (`KONAK_DOGRUDAN`). |
 | 9b | Bölüm 2 at sırası başka bakış; atlar iç içe, çalıda; tek ton | Bakış: `bolum_kare30c` en yakın `AtPismis` düğümünü seçiyor (iki kodda başka at). Yer: `slipway.gd` iki at 1,3 m arayla (gerçek ölçülü at 0,7 m eninde ama baş/boyun yana dönük); çalı `slope_keep` at noktalarını saymıyor. Ton: `Kit._horse_pismis` bütün dokuyu `albedo_color` ile çarpıyor (eyer, koşum da). |
 | 9c | 24 sisli, hayvan görünmüyor | `chapter24.gd` hayvan kurmuyor; sis 0,028/0,045. Araç: hayvan dökümü + yalnız araç karesinde sis kapalı. G30c'nin topçu arabası bakışları 24'te boş (ordugâh o konumda değil). |
+
+## Faz 0: TAMAM
+Önce kareleri `kare/{studyo,bolum}/*once_*` (taban kodu, G30d araçları; eksik bakışlar: 35o gece konağı, bölüm 2 sabit at
+bakışı, 24 sissiz, ok üstten, önden ortografik), ölçüler `testler/log/once_*.log`. Kök tablosu yukarıda.
+
+## Faz A: TAMAM
+Boyunduruk (zeğlen + gırtlakta alt bağ, çivi kaydırma, yatışta −7,5 cm, renk kanalları ≤ 1), ok (kağnının kendi oku,
+menteşeli, ayak atıldı), yatan deve (yay katlaması), yatan öküz (kuyruk kökü, yatışta bacak dış hattı), renk (don
+sıkıştırma, don tavanı, kıl tavandan sonra). Ölçüler rapor §1; kalanlar rapor §4.
+
+## Faz B: TAMAM
+28o sürü yerleşimi (SURUKESISIM 28 → 0), gülle arabası (kağnı + gülle modeli, dokulu gölgeli öküzler, KUTUARABA 0), kütük/
+kızak tek ahşap dili, bölüm 2 kızak ipi, 35o gece konağı karesi (KONAK_DOGRUDAN) ve odun yığını (ZeminOrtu m_dal süzgeci),
+bölüm 2 at sırası, 24 dökümü + sissiz kare.
