@@ -244,34 +244,40 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 	parent.add_child(h)
 	h.position = pos
 	h.rotation.y = yaw
-	var mi := MeshInstance3D.new()
-	mi.name = "Ag"
-	var ag: ArrayMesh = HP.ag("at", H, "dur", 0)
-	# yük altında başka süreç yazarken diskten yarım okunan önbellek ağı (köşe dizisi boş): yeniden pişirilir (G30c tam
-	# paketi: 26'nın ilk koşusu)
-	var sa := ag.surface_get_arrays(0) if ag != null and ag.get_surface_count() > 0 else []
-	if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		ag = HP._katman_ag(HP._derile("at", H, "dur"), 0, true)
-	mi.mesh = ag
-	var key := don.to_html(false)
-	if not _at_mat.has(key):
-		# G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
-		# koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
-		# dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
-		var src := HP.malzeme("at", true) as BaseMaterial3D
-		var sm := ShaderMaterial.new()
-		sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
-		sm.set_shader_parameter("doku", src.albedo_texture)
-		var bl := don.srgb_to_linear().lerp(don, 0.5)
-		var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
-		sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
-		sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
-		sm.set_shader_parameter("don_eski", 1.0)
-		sm.set_shader_parameter("don_ac", 1.0)
-		sm.next_pass = src.next_pass
-		_at_mat[key] = sm
-	mi.material_override = _at_mat[key]
-	h.add_child(mi)
+	# 0.99.141: canlı at modeli (eyer, koşum, yular kendi dokusunda; "dur" pozu). Pişmiş tek ağ açık donda bembeyaz,
+	# yüzleri kırık ("origami") görünüyordu (G30d Fable, bölüm 2 at sırası; G30c'den beri). KIT_AT_PISMIS=1 eski yol.
+	var canli: HayvanModel = null if OS.has_environment("KIT_AT_PISMIS") else HayvanModel.yeni("at", H, {"renk": don, "poz": "dur"})
+	if canli != null:
+		h.add_child(canli)
+	else:
+		var mi := MeshInstance3D.new()
+		mi.name = "Ag"
+		var ag: ArrayMesh = HP.ag("at", H, "dur", 0)
+		# yük altında başka süreç yazarken diskten yarım okunan önbellek ağı (köşe dizisi boş): yeniden pişirilir (G30c tam
+		# paketi: 26'nın ilk koşusu)
+		var sa := ag.surface_get_arrays(0) if ag != null and ag.get_surface_count() > 0 else []
+		if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			ag = HP._katman_ag(HP._derile("at", H, "dur"), 0, true)
+		mi.mesh = ag
+		var key := don.to_html(false)
+		if not _at_mat.has(key):
+			# G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
+			# koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
+			# dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
+			var src := HP.malzeme("at", true) as BaseMaterial3D
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
+			sm.set_shader_parameter("doku", src.albedo_texture)
+			var bl := don.srgb_to_linear().lerp(don, 0.5)
+			var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
+			sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+			sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+			sm.set_shader_parameter("don_eski", 1.0)
+			sm.set_shader_parameter("don_ac", 1.0)
+			sm.next_pass = src.next_pass
+			_at_mat[key] = sm
+		mi.material_override = _at_mat[key]
+		h.add_child(mi)
 	if solid:
 		var body := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
