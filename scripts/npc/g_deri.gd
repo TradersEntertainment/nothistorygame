@@ -3449,10 +3449,24 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 				ilk = false
 		if ilk:
 			return []
+		# Yassı eşya (tepsi, tabak, katlı kaftan): avuç altta düz, parmaklar açık. İnce sap çapında kavrayış parmakları
+		# tepsinin içinden bardakların arasına büküyordu (0.99.142: gösterilen eşya gövdeye göre dik)
+		var genis := minf(kutu.size.x, kutu.size.z)
+		if kutu.size.y < genis * 0.45:
+			r_s = maxf(r_s, genis * 0.8 / olc)
+			z["kv_yassi"] = true
 		# Dönen/çapraz eşyada kutunun altı boşlukta kalabilir: ortadan en çok 4 cm aşağısı
 		var alt := kutu.get_center() - Vector3(0, minf(kutu.size.y * 0.5, 0.04), 0)
+		if bool(z.get("kv_yassi", false)):
+			# Yassı eşyanın altı gerçekten altta (bardaklı tepside kutunun ortası yüksekte: avuç tepsinin içinde kalıyordu)
+			alt = kutu.get_center() - Vector3(0, kutu.size.y * 0.5 + 0.004, 0)
 		var yuk := (skel_inv.basis * Vector3.UP).normalized()
 		P = skel_inv * alt + yuk * r_s          # silindir merkezi kutunun altının r üstünde: avuç tam altta
+		# Parmaklar yatay (ön kolun yataydaki izi): ön kol öne-yukarı kalkınca parmaklar dikiliyor, avuç arkaya dönüyor,
+		# parmaklar tepsiyi/kaftanı delip üstten çıkıyordu (0.99.142)
+		var fd_y := fd - yuk * fd.dot(yuk)
+		if fd_y.length() > 0.1:
+			fd = fd_y.normalized()
 		A = fd.cross(yuk)
 		if A.length() < 0.1:
 			A = (skel_inv.basis * Vector3.RIGHT).normalized()
@@ -3680,10 +3694,13 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 
 func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector3, r_s: float, olc: float, n_ist: Vector3, pole: Vector3) -> Array:
 	var h := Kavrama.el_hedef(b, P, A, fd, r_s, olc, n_ist)
+	# Yassı eşya (Kavrama "duz" dalı, tepsi/tabak): düz el; bayrak her karede o dalda yeniden konur
+	var poz := "yassi" if bool(z.get("kv_yassi", false)) else "guc"
+	z["kv_yassi"] = false
 	# Parmak pozu yalnız tutuş (yarıçap) değişince (KARAR 7)
-	if z.get("kv_poz", "") != "guc" or absf(float(z.get("kv_rs", -1.0)) - r_s) > 0.0005:
-		Kavrama.parmak_yaz(skel, b, "guc", r_s, olc)
-		z["kv_poz"] = "guc"
+	if z.get("kv_poz", "") != poz or absf(float(z.get("kv_rs", -1.0)) - r_s) > 0.0005:
+		Kavrama.parmak_yaz(skel, b, poz, r_s, olc)
+		z["kv_poz"] = poz
 		z["kv_rs"] = r_s
 	if GameState.autotest:
 		z["kv_P"] = skel.global_transform * P

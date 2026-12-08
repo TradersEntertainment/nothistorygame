@@ -198,6 +198,10 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 		Kumas.olc_tick()
 	yuruyor = false
 	_update_core(delta, talking, busy)
+	if _held != null and not _held_read and is_instance_valid(_held) and body != null:
+		# Gösterilen eşya gövdeye göre dik ve öne dönük (ön kolun açısını izlemez): kol -0,9'a inince kâğıt göğüs önünde
+		# tepsi gibi yatıyor, karşıdaki yalnız kenarını görüyordu; termos, bardak da yan yatıyordu (0.99.141 kareleri)
+		_held.global_basis = body.global_basis.orthonormalized().scaled(_held.global_basis.get_scale())
 	if ext:
 		if not busy and owner != null and owner.is_inside_tree() and Ayak.etkin:
 			if ayak == null:

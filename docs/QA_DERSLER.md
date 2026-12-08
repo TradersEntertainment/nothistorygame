@@ -1547,3 +1547,19 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
 - **Kadroya giren her model yüz aracından geçer (0.99.141).** Halil2 yüz kemikleriyle geldi, ölçüsü `tools/yuz/olcu.json`'a
   yazıldı ama oyunun okuduğu `g_deri_yuz_veri.gd` yeniden üretilmedi: YUZTEST düştü. Özetin FAIL sayımı yalnız `AUTOTEST FAIL`
   arıyordu, parçanın çıkış kodu yakaladı. Özet artık her `… FAIL` satırını ve sıfır olmayan parça çıkışını sayar.
+
+### 0.99.142: gösterilen eşya dik, yassı tutuş, duman ışık alır
+
+- **Gösterilen eşya gövdeye göre dik tutulur, ön kolun açısını izlemez (0.99.142).** `Rig.hold_item` (okumadan) eşyayı bebeğin
+  ön kol düğümüne sıfır dönmeyle bağlıyordu: eşyanın "yukarısı" ön kolun yönündeydi. Kol -1,15'ten -0,9'a inince (0.99.141,
+  kâğıt yüzü kapatmasın diye) kâğıt göğüs önünde tepsi gibi yattı, karşıdaki yalnız kenarını gördü; termos, çay bardağı, tepsi,
+  katlı kaftan da öteden beri yan yatıktı. Eşyaların hepsi dünyaya göre dik tasarlanmış (bardak y'de, tepsi xz'de, kâğıt z'ye
+  bakar): eşya düğümü her karede gövdenin yönüne çevrilir. Ön kola göre tasarlanmış iki eşya (17e kazık ve şiş demeti) dik
+  kuruldu. Ders: kolun pozunu değiştiren her düzeltmeden sonra o koldaki eşyanın karesi yeniden çekilir (değişiklikten önceki
+  kare kanıt değildir: 0.99.141'in kâğıt karesi kol inmeden önce çekilmişti).
+- **Yassı eşya düz avuçta (0.99.142).** "Düz" tutuş (avuç altta) parmak yönünü bebeğin ön kolundan alıyordu; ön kol öne-yukarı
+  kalkınca parmaklar dikiliyor, ince sap çapında kıvrılıp tepsiyi delip bardakların arasından çıkıyordu. Yassı eşyada (yükseklik
+  < en dar yanın %45'i) parmak yönü yatay, parmaklar düz (`Kavrama` "yassi" pozu, başparmak geriye açık), avuç eşyanın gerçek
+  altında.
+- **Işıksız duman gece parlar (0.99.142).** Ateş dumanı yumuşak billboard'a geçince (0.99.141) malzeme ışıksızdı: açık gri
+  yapılınca gece gökyüzünde parlayacaktı. Duman ışık alır: gündüz gökten açık gri, gece yalnız ateşin ışığıyla soluk.

@@ -401,7 +401,10 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	# 0.99.141: yumuşak kenarlı billboard (buhurdan dumanı gibi); düşük çokyüzlü küreler yakında köşeli gri toplar gibiydi
 	var smq := QuadMesh.new()
 	smq.size = Vector2(1.4, 1.4)
-	smq.material = _soft_mat(Color(1, 1, 1, 1))
+	# Işık alır: ışıksız açık gri duman gece gökyüzünde parlıyordu; gündüz gökten, gece yalnız ateşin kendi ışığından aydınlanır
+	var smm := _soft_mat(Color(1, 1, 1, 1))
+	smm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	smq.material = smm
 	sm.mesh = smq
 	sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	sm.emission_sphere_radius = 0.5 * size
@@ -420,7 +423,7 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	ssc.add_point(Vector2(1.0, 2.2))
 	sm.scale_amount_curve = ssc
 	# Yumuşak billboard ışıksız: koyu rampa simsiyah küme gibi duruyordu (0.99.141 Fable) — açık gri, yarı saydam
-	sm.color_ramp = _grad([Color(0.42, 0.4, 0.38, 0.0), Color(0.38, 0.36, 0.34, 0.5), Color(0.55, 0.53, 0.5, 0.0)])
+	sm.color_ramp = _grad([Color(0.66, 0.64, 0.62, 0.0), Color(0.62, 0.6, 0.58, 0.45), Color(0.75, 0.74, 0.72, 0.0)])
 	root.add_child(sm)
 	sm.emitting = true
 	var l := OmniLight3D.new()
