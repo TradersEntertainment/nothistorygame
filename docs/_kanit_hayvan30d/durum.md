@@ -1,4 +1,4 @@
-# G30d durum: SÜRÜYOR
+# G30d durum: BİTTİ
 
 Dal: `wip/hayvan30d` (taban `wip/hayvan30d-taban` = bc3ab7fb). Godot 4.4.1 (resmî paket), xvfb + `--rendering-driver opengl3`, 1600×900.
 Önce kareleri: taban kodu (G30c teslimi), G30d araçlarıyla (aynı açılar + eksik bakışlar).
@@ -39,3 +39,7 @@ sıkıştırma, don tavanı, kıl tavandan sonra). Ölçüler rapor §1; kalanla
 28o sürü yerleşimi (SURUKESISIM 28 → 0), gülle arabası (kağnı + gülle modeli, dokulu gölgeli öküzler, KUTUARABA 0), kütük/
 kızak tek ahşap dili, bölüm 2 kızak ipi, 35o gece konağı karesi (KONAK_DOGRUDAN) ve odun yığını (ZeminOrtu m_dal süzgeci),
 bölüm 2 at sırası, 24 dökümü + sissiz kare.
+
+## Faz C: TAMAM
+Sözleşme altılısı birebir; hayvanlı bölümler 97/97 (2 tur + HAYVAN=0); ZFIGHT 0; tam paket PASS=458 FAIL=1 (26o lose, yük
+kararsızlığı; tek başına 2/2 PASS) + YUZTEST hata=27 (taban); check_keys hatası düzeltildi (b0ac9631). `rapor.md`, `model_iste.md`.

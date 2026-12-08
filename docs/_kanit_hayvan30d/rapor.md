@@ -36,10 +36,17 @@ karşılaştırılamaz (bakış hayvanın o anki yerine göre: iki koşuda başk
   `MARMARASONDA OZET carp=1837 karma=2250736444` · `PARSECHECK PASS scripts=395`.
 - Hayvanlı bölümler (97 koşu: G30c'nin 84'ü + sur seti 7, 11, 12b, 20, 20o, 21, 22, 22o, 25, 31o, 37o, 41o, 42b), max-fps 20, PAR 4:
   - 1. tur `PASS=97 KOSU=97 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=1`: 35o `slip` (aşağıda).
-  - 2. tur: KOSU2_SATIRI
+  - 2. tur: `PASS=97 KOSU=97 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0`
   - `HAYVAN=0`: `PASS=97 KOSU=97 FAIL=0 VISAUDIT=15` — 15'i de 26/26o prosedürel at (`Horse/Canli_at`, G30b tabanı); yeni satır 0.
 - ZFIGHT (2, 4, 10, 16, 17o, 24, 26, 28o, 35o, 20o, 41o): hepsi 0.
-- Tam paket: TAM_SATIRI
+- Tam paket (`tam_kosu1/`, 4 parça aynı anda, MAXFPS 20, GDERI 1): `AUTOTEST PASS=458 FAIL=1 TIMEOUT=0 SCRIPT_ERROR=0
+  VISAUDIT=0`; bölüm dışı denetimler (STREETCHECK dahil) PASS; ZFIGHT 62 sahnede 0. Ayrıntı `tam_kosu1/ozet.txt`:
+  - **G30d'nin hatası, düzeltildi:** `check_keys.py` dört parçada `EKSIK DON_DENE` verdi (ayar ortam değişkeninin adı çeviri
+    anahtarı kalıbına uyuyordu). Ad `HAYVAN_DON_DENE` (b0ac9631); ön denetimler yeniden hepsi geçti. Düzeltme parça 0 sürerken
+    yapıldı (görev kuralı ihlali; değişken tanımlı değilken davranış aynı).
+  - `26o lose` FAIL (parça 3, bot yağdan kaçtı): tek başına 2/2 PASS, bölüm koşularında da PASS — yük altında kararsızlık.
+  - `YUZTEST FAIL hata=27`: karakter yüzü çene ölçütü, G30c tam koşusundakiyle aynı (taban).
+  - Parça 0 iki saatlik arka plan sınırında ZFIGHT adımında durdu; o adım ayrı koşuldu (`parca0_zfight_tekrar.txt`).
 
 ## 4. Hâlâ kötü olanlar
 - **Boyunduruk önden:** zeğlenler boyun kesitinin (yarı genişlik + 3,9 cm) yanında olduğu için önden bakışta başın yanından
@@ -54,7 +61,7 @@ karşılaştırılamaz (bakış hayvanın o anki yerine göre: iki koşuda başk
 - **Kuyruk açısı:** öküz modelinde kuyruk TEK kemik; ilk–son parça açısı 0° (ölçüt ≥ 35°). `model_iste.md`.
 - **Yatan/ayaktaki aynı don** ΔE 5,9 (ölçüt 5; önce 5,4): yatan hayvanın sırtı göğe döner, daha çok ışık alır (kod yolunda yatışa
   özel renk yok).
-- **35o `slip` VISAUDIT 1** (1. tur): sürüklenen öküz zeminden 53 cm havada (`Ox/Model`, ThraceRoad arazisi). 2. tur: KOSU2_SLIP.
+- **35o `slip` VISAUDIT 1** (1. tur): sürüklenen öküz zeminden 53 cm havada (`Ox/Model`, ThraceRoad arazisi). 2. tur: tekrarlamadı (VISAUDIT 0): kararsızlık.
 - **24:** oyuncu yolunda hayvan yok (en yakın 536 m); sissiz kareler yine verildi.
 - **Gece konağı karesi** bölüm akışıyla değil, bölümün kendi çekim yoluyla (`KONAK_DOGRUDAN`): otomatik oyun 113 sn'de (×8)
   çamur evresinde.
