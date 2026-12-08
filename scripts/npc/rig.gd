@@ -200,8 +200,14 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	_update_core(delta, talking, busy)
 	if _held != null and not _held_read and is_instance_valid(_held) and body != null:
 		# Gösterilen eşya gövdeye göre dik ve öne dönük (ön kolun açısını izlemez): kol -0,9'a inince kâğıt göğüs önünde
-		# tepsi gibi yatıyor, karşıdaki yalnız kenarını görüyordu; termos, bardak da yan yatıyordu (0.99.141 kareleri)
-		_held.global_basis = body.global_basis.orthonormalized().scaled(_held.global_basis.get_scale())
+		# tepsi gibi yatıyor, karşıdaki yalnız kenarını görüyordu; termos, bardak da yan yatıyordu (0.99.141 kareleri).
+		# Kolu kullanan tepki (yeme, işaret; hold_item'ın kendi kilidinin üstünde bir kilit) sürerken eşya yumuşakça ön
+		# kolun uzantısına döner: Kadri tadarken kaşık dik kalıp elden 17 cm uzaklaşıyordu (10z)
+		var par := _held.get_parent() as Node3D
+		if par != null:
+			_held_dik = move_toward(_held_dik, 1.0 if lock - emote_govde <= 1 and not _held_on_kol else 0.0, delta * 5.0)
+			var qd := (par.global_basis.orthonormalized().inverse() * body.global_basis.orthonormalized()).get_rotation_quaternion()
+			_held.basis = Basis(Quaternion.IDENTITY.slerp(qd, _held_dik)).scaled(_held.basis.get_scale())
 	if ext:
 		if not busy and owner != null and owner.is_inside_tree() and Ayak.etkin:
 			if ayak == null:
@@ -1496,8 +1502,15 @@ func shut_eyes(sec: float) -> void:
 		eyes.scale.y = 0.06
 
 
+## Gösterilen eşyanın gövdeye göre dikliği (1: dik, 0: ön kolun uzantısı; kolu kullanan tepkide 0'a iner). Kullanılan alet
+## (modelde "on_kol" metası: kaşık) hep ön kolun uzantısındadır: dik tutulan uzun kaşık elden aşağı sarkıyordu (10z)
+var _held_dik := 1.0
+var _held_on_kol := false
+
 func hold_item(model: Node3D, read := false, spin := true) -> void:
 	release_item()
+	_held_on_kol = model.has_meta("on_kol")
+	_held_dik = 0.0 if _held_on_kol else 1.0
 	if elbow_r == null or arm_r == null or not owner.is_inside_tree():
 		return
 	lock += 1
