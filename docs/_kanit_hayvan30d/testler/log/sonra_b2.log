@@ -1,0 +1,124 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+ESKISUR region=slipway bolum=2 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=89
+DENIZSET hornworld DenizSurUzak_740 bolge=slipway ucgen=4336
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+BAKIS_YUKLE bolum=2
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@609
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@610
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@611
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@612
+HELDDEFAULT scene=chapter2 item=remote
+GDERI gece dolgu sahne=chapter2.tscn gunes=0.00 ortam=0.50
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi huseyin (spk=SPK_HUSEYIN)
+SLIPWAY hid 10 sunk world instances
+ZEMIN temas=106 ms=59
+ZEMIN temas=106 ms=53
+ZEMIN temas=106 ms=52
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@680 deger=0.287 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@678 deger=0.307 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@682 deger=0.305 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@676 deger=0.302 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3881 deger=0.288 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@3887 deger=0.325 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@3883 deger=0.319 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3885 deger=0.298 katman=1 is=
+STUMBLE kind=rope s=26.0 lanes=[0, 1, 2] lane=1 floor=true fps=1
+AYAKAUDIT yakin scene=chapter2.tscn who=Soldier/@Node3D@3881(Turn) ayak=L fark=-0.06 d=15.9 at=(7.2, -4.9, -43.1) durum=dur act= ik=w1.0/m1/pel+0.00/g1/gy-0.00/zemin+0.00
+ESKISUR akis bitti ms=56733
+AYAKAUDIT yakin scene=chapter2.tscn who=Soldier/@Node3D@3887(Turn) ayak=L fark=-0.06 d=11.6 at=(6.1, -4.9, -45.2) durum=dur act= ik=w1.0/m1/pel+0.00/g1/gy-0.00/zemin+0.00
+WORLDWALK region=slipway shapes=9156 boxes=8880 tris=254843 ms=65243
+HAYVANBOLUMKARE ad=2_sonra_oyuncu cizim=5595 ucgen=8595532
+KUTUOKUZ_TARAMA n=0 []
+HAYVANDOKUM kare=sonra_oyuncu prosedurel=0 kutu=0 model=4
+GDERIAUDIT_ADAY tur=kalca kisi=hasan@@Node3D@10671 deger=0.694 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=huseyin@@Node3D@10790 deger=0.646 katman=1 is=
+HAYVANBOLUMKARE ad=2_sonra_hayvan0_yan cizim=882 ucgen=1945573
+DOKU kare=sonra_hayvan0_yan tur=okuz renk=b89868 sapma=0.0420 doygunluk=0.465 parlaklik=0.568 uzak=5.6
+DOKU kare=sonra_hayvan0_yan tur=okuz renk=4a3a2a sapma=0.0449 doygunluk=0.455 parlaklik=0.503 uzak=6.9
+HAYVANDOKUM kare=sonra_hayvan0_yan prosedurel=0 kutu=0 model=2
+MASKEDOKU kare=sonra_hayvan0_yan renk=b89868 sapma=0.0389 doygunluk=0.367 parlaklik=0.556 n=25548 uzak=5.6
+HAYVANBOLUMKARE ad=2_sonra_hayvan0_34 cizim=1437 ucgen=2459962
+DOKU kare=sonra_hayvan0_34 tur=okuz renk=b89868 sapma=0.0547 doygunluk=0.458 parlaklik=0.409 uzak=5.3
+DOKU kare=sonra_hayvan0_34 tur=okuz renk=4a3a2a sapma=0.0360 doygunluk=0.686 parlaklik=0.120 uzak=5.9
+HAYVANDOKUM kare=sonra_hayvan0_34 prosedurel=0 kutu=0 model=6
+HAYVANBOLUMKARE ad=2_sonra_hayvan1_yan cizim=862 ucgen=1908719
+DOKU kare=sonra_hayvan1_yan tur=okuz renk=b89868 sapma=0.0453 doygunluk=0.476 parlaklik=0.528 uzak=4.4
+DOKU kare=sonra_hayvan1_yan tur=okuz renk=4a3a2a sapma=0.0617 doygunluk=0.485 parlaklik=0.426 uzak=5.6
+HAYVANDOKUM kare=sonra_hayvan1_yan prosedurel=0 kutu=0 model=2
+MASKEDOKU kare=sonra_hayvan1_yan renk=b89868 sapma=0.0399 doygunluk=0.358 parlaklik=0.543 n=42840 uzak=4.4
+GDERIAUDIT_ADAY tur=ayak_havada kisi=huseyin@@Node3D@10790 deger=0.084 katman=1 is=
+HAYVANBOLUMKARE ad=2_sonra_hayvan1_34 cizim=1427 ucgen=2451320
+DOKU kare=sonra_hayvan1_34 tur=okuz renk=4a3a2a sapma=0.1016 doygunluk=0.436 parlaklik=0.414 uzak=5.2
+HAYVANDOKUM kare=sonra_hayvan1_34 prosedurel=0 kutu=0 model=6
+HAYVANBOLUMKARE ad=2_sonra_kizak_on cizim=378 ucgen=1366346
+DOKU kare=sonra_kizak_on tur=okuz renk=6a4a2a sapma=0.0220 doygunluk=0.593 parlaklik=0.655 uzak=5.7
+DOKU kare=sonra_kizak_on tur=okuz renk=8a5a36 sapma=0.0529 doygunluk=0.440 parlaklik=0.582 uzak=6.3
+DOKU kare=sonra_kizak_on tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=20.1
+DOKU kare=sonra_kizak_on tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=21.5
+HAYVANDOKUM kare=sonra_kizak_on prosedurel=0 kutu=0 model=2
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=hasan@@Node3D@10671 deger=-0.064 katman=1 is=
+HAYVANBOLUMKARE ad=2_sonra_kizak_arka cizim=9207 ucgen=14191436
+DOKU kare=sonra_kizak_arka tur=okuz renk=6a4a2a sapma=0.0627 doygunluk=0.459 parlaklik=0.303 uzak=7.6
+DOKU kare=sonra_kizak_arka tur=okuz renk=8a5a36 sapma=0.0553 doygunluk=0.439 parlaklik=0.436 uzak=8.2
+DOKU kare=sonra_kizak_arka tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=21.5
+DOKU kare=sonra_kizak_arka tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=22.9
+HAYVANDOKUM kare=sonra_kizak_arka prosedurel=0 kutu=0 model=12
+HAYVANBOLUMKARE ad=2_sonra_kizak_yan cizim=6105 ucgen=10261341
+DOKU kare=sonra_kizak_yan tur=okuz renk=6a4a2a sapma=0.0033 doygunluk=0.769 parlaklik=0.180 uzak=5.8
+DOKU kare=sonra_kizak_yan tur=okuz renk=8a5a36 sapma=0.0044 doygunluk=0.824 parlaklik=0.165 uzak=7.3
+DOKU kare=sonra_kizak_yan tur=okuz renk=4a3a2a sapma=0.0022 doygunluk=0.805 parlaklik=0.250 uzak=23.4
+HAYVANDOKUM kare=sonra_kizak_yan prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=2_sonra_at_sirasi cizim=929 ucgen=1784648
+DOKU kare=sonra_at_sirasi tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=38.4
+DOKU kare=sonra_at_sirasi tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=39.2
+HAYVANDOKUM kare=sonra_at_sirasi prosedurel=0 kutu=0 model=2
+HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=2
+ATSIRASI a0=(-18.17893, 0.079081, -1.984177) n=2
+AT konum=(-18.17893, 0.079081, -1.984177) yaw=1.70 ad=AtPismis
+AT konum=(900.1594, -15.093, -837.5063) yaw=1.57 ad=AtPismis
+HAYVANBOLUMKARE ad=2_sonra_at_sirasi_sabit cizim=291 ucgen=1011368
+HAYVANDOKUM kare=sonra_at_sirasi_sabit prosedurel=0 kutu=0 model=0
+ATARA m=1241.64
+HAYVANBOLUMKARE ad=2_sonra_byrenk cizim=643 ucgen=1667546
+DOKU kare=sonra_byrenk tur=okuz renk=8a5a36 sapma=0.0581 doygunluk=0.485 parlaklik=0.658 uzak=5.9
+DOKU kare=sonra_byrenk tur=okuz renk=6a4a2a sapma=0.0915 doygunluk=0.463 parlaklik=0.540 uzak=7.3
+DOKU kare=sonra_byrenk tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=31.0
+DOKU kare=sonra_byrenk tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=31.3
+HAYVANDOKUM kare=sonra_byrenk prosedurel=0 kutu=0 model=2
+BYRENK bolum=2 L=65.8 ton=57.8 S=0.41 renk=a4a160 ahsap=957b4f dE=19.0 n=1336
+HAYVANBOLUMKARE_BITTI n=12
+ESYAAUDIT OZET kayit=102 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=26.3 uyanikken_us_kare=0.0 en_kotu_us=2214 kare=279 tara_us=2194 dugum_us=3 grup_us=152 liste_n=14
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

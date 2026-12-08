@@ -1,0 +1,54 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ERROR: Attempting to initialize the wrong RID
+   at: get_or_null (./core/templates/rid_owner.h:252)
+ERROR: Parameter "mem" is null.
+   at: initialize_rid (./core/templates/rid_owner.h:296)
+ERROR: Attempting to use an uninitialized RID
+   at: get_or_null (./core/templates/rid_owner.h:259)
+ERROR: Parameter "m" is null.
+   at: mesh_add_surface (servers/rendering/dummy/storage/mesh_storage.h:78)
+HAYVAN bayrak acik=1
+SURSET kesim=mesoteikhion kurulum_ms=5348 sur_ms=1506 set_ms=3815
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter32o.tscn node=/root/Chapter32o/@Node3D@179/Ova/@Node3D@2496/@MeshInstance3D@2498
+HELDDEFAULT scene=chapter32o item=chickpeas
+GDERI gece dolgu sahne=chapter32o.tscn gunes=0.00 ortam=0.36
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi azap2 (soldier hat=turban)
+WARNING: 'res://assets/models/g/kadro/usta_mahmud.glb': In external resource #0, invalid UID: 'uid://lxi5xcorcts5' - using text path instead: 'res://assets/models/g/kadro/usta_mahmud_Color_22b053be-f2e6-4aca-b4f1-e4942b1e8daa.jpg'.
+     at: open (core/io/resource_format_binary.cpp:1094)
+GDERI giydi usta_mahmud (spk=SPK_USTA)
+GDERI giydi kadri (spk=SPK_KADRI)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi biz_muhafiz (hat=helm)
+YUKLEMEAUDIT scene=chapter32o evre=acilis toplam_ms=8941 en_uzun_bosluk_ms=789 kaynak=kare>kare ilk_kare_ms=789 bosalt_ms=-1
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@22711 deger=0.785 katman=1 is=
+LORE key=32o placed=3
+SAYDIST key=D32O_AZ_HALF scene=chapter32o.tscn speaker=SPK_AZAP d=8.1
+GDERIAUDIT_ADAY tur=kalca kisi=kadri@@Node3D@23459 deger=0.155 katman=1 is=
+CREW impact hit=true at=(-0.1, 4.4, 18.7) target=(0.0, 4.0, 15.3) t=0.82 speed=127.8 elev=5.0 yaw=4.7
+SAYDIST key=D32O_TP_MISS scene=chapter32o.tscn speaker=SPK_TOPCU d=6.6
+CREW impact hit=true at=(0.0, 4.0, 19.6) target=(0.0, 4.0, 15.3) t=0.86 speed=121.2 elev=5.0 yaw=4.7
+CREW impact hit=true at=(0.0, 4.0, 19.6) target=(0.0, 4.0, 15.3) t=0.86 speed=121.2 elev=5.0 yaw=4.7
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC at_sultan yaw=6.6 ileri=+1 cidago=0.693 eyer=0.586 taban=-0.000 on_z=0.253 arka_z=-0.253 kayma=0.413 anim=2.60 dur_t=0.81 kalkik=0.029 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=9 sirt=10 kuyruk=4
+TESPITBLOCK who=siege32o blocker=Skeleton/Mesh (MeshInstance3D) at=(25.0, -3.5, 106.4) eye=(25.0, -1.9, 106.4) dist=59.6
+GDERI giydi fatih (spk=SPK_FATIH)
+GRADE chapter=32o letter=A points=100 {  }
+AUTOTEST PASS chapter=32o variant=late outcome=32O.2 bundles=4/6 earth=1 arrows=0 rungs=6 bad=0 hits=0/3 fires=6 greek=1/1 hasan=water sur=yeni
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=4 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=13.0 uyanikken_us_kare=0.0 en_kotu_us=1291 kare=1751 tara_us=1270 dugum_us=907 grup_us=978 liste_n=3
+ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

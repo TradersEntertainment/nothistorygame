@@ -1,0 +1,111 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SURSET kesim=mesoteikhion kurulum_ms=5361 sur_ms=1381 set_ms=3974
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter41o.tscn node=/root/Chapter41o/@Node3D@179/Ova/@Node3D@2496/@MeshInstance3D@2498
+HELDDEFAULT scene=chapter41o item=chickpeas
+GDERI gece dolgu sahne=chapter41o.tscn gunes=0.00 ortam=0.36
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi asker_yeniceri_mavi (tip=osm_yeniceri)
+GDERI giydi asker_yeniceri (hat=bork)
+GDERI yok Person yol=/root/Chapter41o/@Node3D@20310 spk= tip= face= hat=turban bolum=41 sahne=chapter41o.tscn/chapter41o.gd (hat=turban)
+DRILL phase=dir
+HANDS stowed=@Node3D@84
+SAYDIST key=D41O_H_DIR_1 scene=chapter41o.tscn speaker=SPK_AZAPBASI d=5.2
+YUKLEMEAUDIT scene=chapter41o evre=acilis toplam_ms=11104 en_uzun_bosluk_ms=2642 kaynak=props>props ilk_kare_ms=1839 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter41o evre=acilis toplam_ms=11104 en_uzun_bosluk_ms=2642 kaynak=props>props ilk_kare_ms=1839 bosalt_ms=-1
+GDERI giydi tolga2 (model=tolga → tolga2)
+SAYDIST key=D41O_H_DIR_2 scene=chapter41o.tscn speaker=SPK_AZAPBASI d=5.2
+DRILL swing phase=dir dir=0 result=hit on=kukla
+DRILL swing phase=dir dir=0 result=hit on=kukla
+DRILL swing phase=dir dir=0 result=blocked on=kukla
+DRILL swing phase=dir dir=1 result=hit on=kukla
+DRILL swing phase=dir dir=1 result=hit on=kukla
+DRILL phase=block
+HANDS stowed=@Node3D@84
+KICK result=stagger
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+KICK result=down
+KICK result=stagger
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=miss on=partner
+KICK result=down
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@19659 deger=0.255 katman=2 is=
+DRILL swing phase=block dir=0 result=miss on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+DRILL swing phase=block dir=0 result=hit on=partner
+SAYDIST key=D41O_H_BLOCK_OK scene=chapter41o.tscn speaker=SPK_AZAPBASI d=8.6
+SAYDIST key=D41O_H_BLOCK_TURTLE scene=chapter41o.tscn speaker=SPK_AZAPBASI d=8.6
+DRILL phase=parry
+SAYDIST key=D41O_H_PARRY_1 scene=chapter41o.tscn speaker=SPK_AZAPBASI d=8.6
+DRILL swing phase=parry dir=0 result=hit on=partner
+SAYDIST key=D41O_H_PARRY_2 scene=chapter41o.tscn speaker=SPK_AZAPBASI d=8.6
+KICK result=stagger
+DRILL swing phase=parry dir=0 result=miss on=partner
+KICK result=down
+DRILL swing phase=parry dir=0 result=miss on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=miss on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL swing phase=parry dir=0 result=hit on=partner
+DRILL phase=kick
+HANDS stowed=@Node3D@84
+KICK result=stagger
+DRILL swing phase=kick dir=1 result=hit on=partner
+DRILL swing phase=kick dir=2 result=hit on=partner
+DRILL swing phase=kick dir=0 result=hit on=partner
+KICK result=down
+DRILL kick ok=true follow=true kicks=8 t=2.9
+SAYDIST key=D41O_H_KICK_FOLLOW_OK scene=chapter41o.tscn speaker=SPK_AZAPBASI d=6.5
+DRILL swing phase=kick dir=1 result=hit on=partner
+SAYDIST key=D41O_H_KICK_DOWN_1 scene=chapter41o.tscn speaker=SPK_AZAPBASI d=6.5
+DRILL swing phase=kick dir=0 result=hit on=partner
+DRILL swing phase=kick dir=0 result=hit on=partner
+KICK result=down
+DRILL kick_down ok=true tries=1 t=3.5
+SAYDIST key=D41O_H_KICK_DOWN_OK scene=chapter41o.tscn speaker=SPK_AZAPBASI d=8.8
+DRILL phase=finish
+DRILL swing phase=finish dir=0 result=hit on=partner
+KICK result=stagger
+FINISHER kind=thrust cam=third
+DRILL finisher step=thrust kind=thrust wrong=0
+DRILL swing phase=finish dir=0 result=hit on=partner
+FINISHER kind=slash cam=third
+DRILL finisher step=slash kind=slash wrong=0
+KICK result=down
+FINISHER kind=ground cam=third
+DRILL finisher step=ground kind=ground wrong=0
+SAYDIST key=D41O_H_FIN_OK scene=chapter41o.tscn speaker=SPK_AZAPBASI d=4.5
+KICK result=stagger
+SAYDIST key=D41O_H_LADDER_TOP scene=chapter41o.tscn speaker=SPK_AZAPBASI d=6.8
+DRILL phase=spar
+HANDS stowed=@Node3D@84
+DRILL swing phase=spar dir=0 result=hit on=partner
+DRILL swing phase=spar dir=1 result=hit on=partner
+DRILL swing phase=spar dir=2 result=hit on=partner
+FINISHER kind=thrust cam=third
+DRILL spar won=true hits=3 fin=thrust taken=0 t=4.0
+TESPITBLOCK who=siege41o blocker=Skeleton/Mesh (MeshInstance3D) at=(-70.4, -3.5, 149.7) eye=(-70.4, -1.9, 149.7) dist=9.3
+AUTOTEST PASS chapter=41 variant= outcome=41O.1 dir=4 bumps=1 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 bags=0/1 water=0
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=15.1 uyanikken_us_kare=0.0 en_kotu_us=1394 kare=2507 tara_us=1372 dugum_us=929 grup_us=1001 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

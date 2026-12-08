@@ -1,0 +1,43 @@
+YATISAG_TABAN tur=deve poz=dur ters=39 yoz=0
+YATISAG tur=deve katman=0 ucgen=1181 karin_cm=0.3 toynak_cm=1.1 sagri_oran=0.30 en_alt_cm=0.0 alt_n=0 ters=0 yoz=0
+YATISAG tur=deve katman=1 ucgen=301 karin_cm=0.3 toynak_cm=1.1 sagri_oran=0.30 en_alt_cm=0.0 alt_n=0 ters=0 yoz=0
+YATISAG tur=deve katman=2 ucgen=76 karin_cm=0.3 toynak_cm=1.1 sagri_oran=0.30 en_alt_cm=0.0 alt_n=0 ters=0 yoz=0
+YATIS2 tur=okuz karin_cm=1.3 toynak_cm=4.4 [ 1Right=2.6 0Right=3.7 1Left=4.4 0Left=3.9] sagri_oran=0.59 sagri_cm=86.9 kuyruk_cm=8.2 alt_n=0 ters=37 yoz=0
+YATIS2 tur=okuz_ayakta_taban karin_cm=35.1 toynak_cm=0.0 [ 1Right=0.0 0Right=0.0 1Left=0.0 0Left=0.0] sagri_oran=0.92 sagri_cm=136.3 kuyruk_cm=28.6 alt_n=0 ters=0 yoz=0
+YATIS2 tur=okuz_kosumlu karin_cm=1.4 toynak_cm=4.2 [ 1Right=2.5 0Right=3.5 1Left=4.2 0Left=3.7] sagri_oran=0.59 sagri_cm=87.1 kuyruk_cm=8.3 alt_n=0 ters=38 yoz=0
+KOL durum=yat ad=KayisL cerceve_oran=1.26 girme_cm=0.0 alt_ok=true
+KOL durum=yat ad=KayisR cerceve_oran=1.26 girme_cm=0.0 alt_ok=true
+KOSUMYAT boyunduruk_alt_cm=3.1 (yatışta +4 cm kaldırma sonrası ayrı koşu)
+KOL durum=dur cift=0 ad=KayisL cerceve_oran=1.26 girme_cm=0.2 alt_ok=true kayis_alt=0.482 deri_alt=0.528
+KOL durum=dur cift=0 ad=KayisR cerceve_oran=1.26 girme_cm=0.0 alt_ok=true kayis_alt=0.482 deri_alt=0.528
+BOYUNDURUK durum=dur cift=0 kiris_girme_cm= -0.8 -0.8 kayis_cm=0.2
+KOL durum=dur cift=1 ad=KayisL cerceve_oran=1.26 girme_cm=0.2 alt_ok=true kayis_alt=0.482 deri_alt=0.528
+KOL durum=dur cift=1 ad=KayisR cerceve_oran=1.26 girme_cm=0.0 alt_ok=true kayis_alt=0.482 deri_alt=0.528
+BOYUNDURUK durum=dur cift=1 kiris_girme_cm= -0.8 -0.8 kayis_cm=0.2
+ZINCIR2 durum=dur halka_cm=7.8 tel_cm=1.25 sarkma_en_az=0.140 [ 0.140] icte=0 n=55
+OK durum=dur uc_boyunduruk_m=0.00 uc_y=1.43
+KOLRENK boyunduruk=6c5949 kagni=6d5b4b dE=1.1
+KOL durum=yuru0 cift=0 ad=KayisL cerceve_oran=0.80 girme_cm=2.6 alt_ok=true kayis_alt=0.550 deri_alt=0.561
+KOL durum=yuru0 cift=0 ad=KayisR cerceve_oran=0.82 girme_cm=0.0 alt_ok=true kayis_alt=0.550 deri_alt=0.561
+BOYUNDURUK durum=yuru0 cift=0 kiris_girme_cm= -0.2 -2.8 kayis_cm=2.6
+KOL durum=yuru0 cift=1 ad=KayisL cerceve_oran=0.80 girme_cm=2.6 alt_ok=true kayis_alt=0.550 deri_alt=0.561
+KOL durum=yuru0 cift=1 ad=KayisR cerceve_oran=0.82 girme_cm=0.0 alt_ok=true kayis_alt=0.550 deri_alt=0.561
+BOYUNDURUK durum=yuru0 cift=1 kiris_girme_cm= -0.2 -2.8 kayis_cm=2.6
+ZINCIR2 durum=yuru0 halka_cm=7.8 tel_cm=1.25 sarkma_en_az=0.140 [ 0.140] icte=0 n=55
+OK durum=yuru0 uc_boyunduruk_m=0.10 uc_y=1.43
+KOL durum=yuru1 cift=0 ad=KayisL cerceve_oran=0.84 girme_cm=0.0 alt_ok=true kayis_alt=0.525 deri_alt=0.577
+KOL durum=yuru1 cift=0 ad=KayisR cerceve_oran=0.87 girme_cm=0.0 alt_ok=true kayis_alt=0.525 deri_alt=0.577
+BOYUNDURUK durum=yuru1 cift=0 kiris_girme_cm= -1.1 -2.0 kayis_cm=0.0
+KOL durum=yuru1 cift=1 ad=KayisL cerceve_oran=0.84 girme_cm=0.0 alt_ok=true kayis_alt=0.525 deri_alt=0.577
+KOL durum=yuru1 cift=1 ad=KayisR cerceve_oran=0.87 girme_cm=0.0 alt_ok=true kayis_alt=0.525 deri_alt=0.577
+BOYUNDURUK durum=yuru1 cift=1 kiris_girme_cm= -1.1 -2.0 kayis_cm=0.0
+ZINCIR2 durum=yuru1 halka_cm=7.8 tel_cm=1.25 sarkma_en_az=0.140 [ 0.140] icte=0 n=55
+OK durum=yuru1 uc_boyunduruk_m=0.04 uc_y=1.43
+KOL durum=yuru2 cift=0 ad=KayisL cerceve_oran=0.81 girme_cm=0.0 alt_ok=true kayis_alt=0.567 deri_alt=0.588
+KOL durum=yuru2 cift=0 ad=KayisR cerceve_oran=0.84 girme_cm=0.0 alt_ok=true kayis_alt=0.567 deri_alt=0.588
+BOYUNDURUK durum=yuru2 cift=0 kiris_girme_cm= -4.2 -5.2 kayis_cm=0.0
+KOL durum=yuru2 cift=1 ad=KayisL cerceve_oran=0.81 girme_cm=0.0 alt_ok=true kayis_alt=0.567 deri_alt=0.588
+KOL durum=yuru2 cift=1 ad=KayisR cerceve_oran=0.84 girme_cm=0.0 alt_ok=true kayis_alt=0.567 deri_alt=0.588
+BOYUNDURUK durum=yuru2 cift=1 kiris_girme_cm= -4.2 -5.2 kayis_cm=0.0
+ZINCIR2 durum=yuru2 halka_cm=7.8 tel_cm=1.25 sarkma_en_az=0.140 [ 0.140] icte=0 n=55
+OK durum=yuru2 uc_boyunduruk_m=0.09 uc_y=1.43

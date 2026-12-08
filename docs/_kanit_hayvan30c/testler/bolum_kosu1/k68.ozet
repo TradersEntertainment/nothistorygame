@@ -1,0 +1,3 @@
+== --chapter=24 --autotest=late (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=24 variant=late outcome=24.2 stumbles=0 kid=false niko=false steadied=0 kid_t=0.4

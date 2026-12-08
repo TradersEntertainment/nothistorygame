@@ -1,0 +1,87 @@
+once HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=8
+once HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=6
+once HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=6
+once HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=2
+once HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=0 model=6
+once HAYVANDOKUM_SATIR kare=once_kizak_on tur=prosedurel_quaternius yol=/root/Chapter2/@Node3D@13/Dressing/Horse d=32.9
+once HAYVANDOKUM kare=once_kizak_on prosedurel=1 kutu=0 model=2
+once HAYVANDOKUM kare=once_kizak_arka prosedurel=0 kutu=0 model=12
+once HAYVANDOKUM kare=once_kizak_yan prosedurel=0 kutu=0 model=4
+once HAYVANDOKUM kare=once_at_sirasi prosedurel=0 kutu=0 model=12
+once HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=12
+once HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_uzak_70 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_uzak_300 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_topcu_araba0 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_topcu_araba1 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_topcu_araba2 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=4
+once HAYVANDOKUM_SATIR kare=once_hayvan0_34 tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=21.8
+once HAYVANDOKUM_SATIR kare=once_hayvan0_34 tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=20.2
+once HAYVANDOKUM_SATIR kare=once_hayvan0_34 tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=21.1
+once HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=3 model=4
+once HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=4
+once HAYVANDOKUM_SATIR kare=once_hayvan1_34 tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=21.4
+once HAYVANDOKUM_SATIR kare=once_hayvan1_34 tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=19.8
+once HAYVANDOKUM_SATIR kare=once_hayvan1_34 tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=20.7
+once HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=3 model=4
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(23.87653, -2.845, 144.7236) d=60.3
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(25.36406, -2.845, 144.9166) d=60.1
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(46.85079, -2.845, 143.8593) d=64.2
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(48.41678, -2.845, 143.6728) d=64.9
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(47.96402, -2.845, 145.1711) d=63.3
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=76.3
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=75.4
+once HAYVANDOKUM_SATIR kare=once_uzak_70 tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=74.6
+once HAYVANDOKUM kare=once_uzak_70 prosedurel=0 kutu=8 model=4
+once HAYVANDOKUM kare=once_uzak_300 prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM_SATIR kare=once_suru tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=21.6
+once HAYVANDOKUM_SATIR kare=once_suru tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=20.2
+once HAYVANDOKUM_SATIR kare=once_suru tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=21.0
+once HAYVANDOKUM kare=once_suru prosedurel=0 kutu=3 model=0
+once HAYVANDOKUM kare=once_suru_yakin prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM_SATIR kare=once_topcu_araba0 tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=20.1
+once HAYVANDOKUM_SATIR kare=once_topcu_araba0 tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=19.4
+once HAYVANDOKUM_SATIR kare=once_topcu_araba0 tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=20.9
+once HAYVANDOKUM kare=once_topcu_araba0 prosedurel=0 kutu=3 model=0
+once HAYVANDOKUM_SATIR kare=once_topcu_araba1 tur=kutu_okuz konum=(23.87653, -2.845, 144.7236) d=19.6
+once HAYVANDOKUM_SATIR kare=once_topcu_araba1 tur=kutu_okuz konum=(25.36406, -2.845, 144.9166) d=19.4
+once HAYVANDOKUM_SATIR kare=once_topcu_araba1 tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=54.9
+once HAYVANDOKUM_SATIR kare=once_topcu_araba1 tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=53.3
+once HAYVANDOKUM_SATIR kare=once_topcu_araba1 tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=54.3
+once HAYVANDOKUM kare=once_topcu_araba1 prosedurel=0 kutu=5 model=4
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(23.87653, -2.845, 144.7236) d=35.9
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(25.36406, -2.845, 144.9166) d=34.8
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(46.85079, -2.845, 143.8593) d=20.1
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(48.41678, -2.845, 143.6728) d=19.4
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(47.96402, -2.845, 145.1711) d=20.9
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(-21.17449, -2.845, 145.8655) d=78.0
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(-19.60952, -2.845, 145.6707) d=76.4
+once HAYVANDOKUM_SATIR kare=once_topcu_araba2 tur=kutu_okuz konum=(-20.05428, -2.845, 147.1713) d=77.2
+once HAYVANDOKUM kare=once_topcu_araba2 prosedurel=0 kutu=8 model=4
+once HAYVANDOKUM_SATIR kare=once_arka_plan tur=kutu_okuz konum=(23.87653, -2.845, 144.7236) d=26.3
+once HAYVANDOKUM_SATIR kare=once_arka_plan tur=kutu_okuz konum=(25.36406, -2.845, 144.9166) d=27.3
+once HAYVANDOKUM kare=once_arka_plan prosedurel=0 kutu=2 model=4
+once HAYVANDOKUM_SATIR kare=son tur=kutu_okuz konum=(23.87653, -2.845, 144.7236) d=26.3
+once HAYVANDOKUM_SATIR kare=son tur=kutu_okuz konum=(25.36406, -2.845, 144.9166) d=27.3
+once HAYVANDOKUM kare=son prosedurel=0 kutu=2 model=4
+once HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=4
+once HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=12
+once HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=5
+once HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=0 model=12
+once HAYVANDOKUM kare=once_kagni_top prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_kagni_zincir prosedurel=0 kutu=0 model=2
+once HAYVANDOKUM kare=once_boyunduruk_yakin prosedurel=0 kutu=0 model=4
+once HAYVANDOKUM kare=once_boyunduruk_yan prosedurel=0 kutu=0 model=5
+once HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5
+once HAYVANDOKUM kare=once_yat_oyuncu prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_yat_kagni_top prosedurel=0 kutu=0 model=0
+once HAYVANDOKUM kare=once_yat_kagni_zincir prosedurel=0 kutu=0 model=2
+once HAYVANDOKUM kare=once_yat_boyunduruk_yakin prosedurel=0 kutu=0 model=4
+once HAYVANDOKUM kare=once_yat_boyunduruk_yan prosedurel=0 kutu=0 model=5
+once HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5

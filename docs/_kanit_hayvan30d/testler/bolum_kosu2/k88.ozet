@@ -1,0 +1,4 @@
+== --chapter=20 --autotest (rc=0)
+HAYVAN bayrak acik=1
+YUKLEMEAUDIT_KESIN scene=chapter20 evre=acilis toplam_ms=18042 en_uzun_bosluk_ms=5432 kaynak=props>kare ilk_kare_ms=1233 bosalt_ms=-1
+AUTOTEST PASS chapter=20 variant= outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=4/4 niko=0 sur=yeni

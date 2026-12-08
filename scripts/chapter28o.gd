@@ -1082,18 +1082,31 @@ func _build_oxen() -> void:
 			else:
 				hm = null
 		if hm == null:
-			still.append(Props.box(team, Vector3(2.0, 0.12, 0.14), Vector3(0, 1.62, 0.95), Color("5a3a22")))
-			for sx: float in [-0.75, 0.75]:
-				for dx: float in [-0.27, 0.27]:
-					still.append(Props.cyl(team, 0.025, 0.5, Vector3(sx + dx, 1.36, 0.95), Color("6a4a2c"), Vector3.ZERO, 4))
+			# G30b (KARARLARIM 1): yedekte kutu kiriş ve çubuk dikmeler yerine canli_kit'in boru boyunduruğu
+			still.append(HayvanModel.boyunduruk_yedek(team, 1.5, 1.6, 0.95))
 		# Kütük kızağı (arkada): iki kızak ayağı, çapraz kalaslar, üç kütük
 		var sz := -3.9
-		for kx: float in [-0.45, 0.45]:
-			still.append(Props.box(team, Vector3(0.12, 0.16, 2.5), Vector3(kx, 0.08, sz), Color("5a3e26")))
-		for p: Vector3 in [Vector3(-0.22, 0.42, sz), Vector3(0.22, 0.42, sz), Vector3(0, 0.72, sz)]:
-			still.append(Props.cyl(team, 0.18, 2.3, p, Color("8a6a44"), Vector3(90, 0, 0), 8))
+		if GModel.acik():
+			# G30d (DÜZELTME 13): bölüm 2 ile aynı kızak (Slipway.kizak_kur: ayaklar, çapraz kalaslar, kütükler tek ahşap
+			# dilinde tek ağ; bağ ipi); kızağın önü (−z) öküzlere dönük
+			var kz := Node3D.new()
+			kz.name = "Kizak"
+			team.add_child(kz)
+			kz.position = Vector3(0, 0, sz)
+			kz.rotation.y = PI
+			Slipway.kizak_kur(kz, 2.3)
+			still.append(kz)
+		else:
+			for kx: float in [-0.45, 0.45]:
+				still.append(Props.box(team, Vector3(0.12, 0.16, 2.5), Vector3(kx, 0.08, sz), Color("5a3e26")))
+			for p: Vector3 in [Vector3(-0.22, 0.42, sz), Vector3(0.22, 0.42, sz), Vector3(0, 0.72, sz)]:
+				still.append(Props.cyl(team, 0.18, 2.3, p, Color("8a6a44"), Vector3(90, 0, 0), 8))
 		Props.bake_static(team, still)
-		Stage.chain(team, Vector3(0, by, bz), Vector3(0, 0.3, sz + 1.3), 0.35, 0.08, Color("3a3a40"))
+		# G30b: zincir kirişin altındaki halkadan (model boyunduruk: meta) kızağın ucuna, sarkık; halka 5 cm (en) × 7,8 cm
+		var zn: Vector3 = team.get_meta("zincir_nokta", Vector3(0, by, bz))
+		# G30c: tel 1,25 cm (uzaktan okunur), sarkma açıklığın %14'ü (ThraceRoad.zincir_sarkma)
+		var zb := Vector3(0, 0.3, sz + 1.3)
+		Stage.chain(team, zn, zb, ThraceRoad.zincir_sarkma(zn, zb), 0.05, Color("3a3a40"), 0.25)
 		var herder := Soldier.new(Color("7a5232"), "stand", "turban")
 		herder.set_meta("no_talk", true)
 		add_child(herder)
@@ -1105,12 +1118,16 @@ func _build_oxen() -> void:
 	# Uzak sıralar (yayma P4, 5. tur): 28 boyunduruk çifti (56 öküz), çift başına tek düşük ayrıntılı ağ (iki öküz:
 	# gövde, hörgüç, baş, dört bacak, iki boynuz kutusu + boyunduruk; öküz başına ~100 üçgen), tek çoklu ağ, gölgesiz.
 	# Eskiden canlı öküz modeli (binlerce üçgen) uzakta siyah benek gibi okunuyordu ve çekmede üçgen +%11..28 idi.
-	var pair := _herd_pair_mesh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2808
 	var xs: Array = []
 	var cs: Array = []
 	var tints := [Color("f2e6d0"), Color("d8b890"), Color("b88a5c"), Color("e8d4b0")]
+	# G30c: modelli sürüde gerçek don tonları (yakın takımlarla aynı palet; krem çizgi film tonları değil); rng çağrıları aynı
+	# G30d (madde 8; DÜZELTME 20): sürüde ayırt edilir en az üç don (kahve, açık krem, koyu manda; dördüncü kızıl kahve):
+	# G30c'nin dört donu (8a5a36, b89868, 6a4a2a, 9a6a40) uzakta tek ton soluk beje karışıyordu
+	var donlar := [Color("8a5a36"), Color("c8a878"), Color("4a3a2a"), Color("9a6a40")]
+	var ds: Array = []
 	for i in 28:
 		var row := i / 7
 		var col := i % 7
@@ -1118,7 +1135,21 @@ func _build_oxen() -> void:
 		var yaw := PI * 0.5 + rng.randf_range(-0.5, 0.5) + (PI if row % 2 == 1 and rng.randf() < 0.3 else 0.0)
 		c.y = gy(c.x, c.z)
 		xs.append(Transform3D(Basis(Vector3.UP, yaw), c))
-		cs.append(tints[rng.randi() % tints.size()])
+		var ti := rng.randi() % tints.size()
+		cs.append(tints[ti])
+		ds.append(donlar[ti])
+	# G30d (madde 2; DÜZELTME 7-8): çiftler çadır, gülle arabası + öküzleri, yığın, ateş başı, canlı takım yolu ve birbirinin
+	# taban izinden 0,5 m uzak: çakışan çift ızgaranın boş ucuna kayar (rng akışı yukarıda aynı; 28 çift)
+	xs = suru_yerlesim(xs, suru_engeller(O, HAUL_Z, _sahne_engeller()), HAUL_Z + 17.0)
+	for i in xs.size():
+		var t: Transform3D = xs[i]
+		t.origin.y = gy(t.origin.x, t.origin.z)
+		xs[i] = t
+	set_meta("suru_xs", xs)
+	if HayvanModel.var_mi("okuz") and _herd_model(xs, ds):
+		_herd_show(false)
+		return
+	var pair := _herd_pair_mesh()
 	var hm := Scenery._vc_mat()
 	hm.vertex_color_is_srgb = true
 	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1127,6 +1158,209 @@ func _build_oxen() -> void:
 	mm.visibility_range_end = 160.0
 	_herd.append(mm)
 	_herd_show(false)
+
+
+## G30d (DÜZELTME 7-8): sürü çiftinin taban izi (yönlü kutu, xz): çiftin yerel z'si (öküz boyu) 3,0 m, x'i (iki öküz yan
+## yana) 2,8 m. Engeller eski ova koordinatında (siege_field: çadır/yığın/araba yeri değişmez) + O.
+const SURU_KUTU := Vector2(2.8, 3.0)
+const SURU_PAY := 0.5
+
+
+## Bir çiftin yönlü kutusu: [merkez xz, yarı boy (x: yerel x, y: yerel z), açı (dünya y çevresinde)]
+static func suru_kutu(t: Transform3D, pay := 0.0) -> Array:
+	var bx := t.basis.x
+	return [Vector2(t.origin.x, t.origin.z), SURU_KUTU * 0.5 + Vector2(pay, pay), atan2(bx.z, bx.x)]
+
+
+## Engeller (dünya xz): {"d": [merkez, yarıçap]} daire ya da {"k": [merkez, yarı boy, açı]} yönlü kutu. sahne: sahneden
+## okunan ek engeller (Scenery.camp çadırları; _sahne_engeller) aynı biçimde.
+static func suru_engeller(o: Vector3, haul_z: float, sahne: Array) -> Array:
+	var e: Array = []
+	var oz := Vector2(o.x, o.z)
+	# siege_field._gunners_camp çadırları (yarıçap rng ile 1,9-2,8: en büyüğü + kapı/ip payı)
+	for c: Vector2 in [Vector2(-34, 142), Vector2(-22, 146), Vector2(-9, 149), Vector2(-40, 156), Vector2(-26, 160), Vector2(6, 158)]:
+		e.append({"d": [c + oz, 3.1], "ad": "cadir"})
+	# gülle arabası 0 (−20, 140; yaw rng ±0,4) ve önündeki öküz çifti (yerel z −6,3 … +1,6): her yaw'ı kapsayan kutu
+	var ab := Rect2()
+	for yaw: float in [-0.4, 0.0, 0.4]:
+		var b := Basis(Vector3.UP, yaw)
+		for q: Vector3 in [Vector3(-1.6, 0, -6.3), Vector3(1.6, 0, -6.3), Vector3(-1.6, 0, 1.6), Vector3(1.6, 0, 1.6)]:
+			var w := b * q
+			ab = Rect2(Vector2(w.x, w.z), Vector2.ZERO) if ab.size == Vector2.ZERO and ab.position == Vector2.ZERO else ab.expand(Vector2(w.x, w.z))
+	e.append({"k": [Vector2(-20, 140) + oz + ab.get_center(), ab.size * 0.5, 0.0], "ad": "araba0"})
+	# yığınlar (sandık, fıçı, odun; yaw rng: daire) ve ateş başı (oturanlar 1,7 m halkada)
+	for c: Vector2 in [Vector2(-14, 137), Vector2(-28, 138), Vector2(-4, 152), Vector2(-46, 144), Vector2(-52, 152)]:
+		e.append({"d": [c + oz, 1.9], "ad": "yigin"})
+	e.append({"d": [Vector2(-16, 154) + oz, 2.4], "ad": "ates"})
+	# canlı takımların yolu ve kızakları (x −19 … −3, z HAUL_Z + 7 … 14)
+	e.append({"k": [Vector2(-11.0, haul_z + 10.5), Vector2(8.0, 3.5), 0.0], "ad": "takim_yolu"})
+	e.append_array(sahne)
+	return e
+
+
+## Yönlü kutu ile engelin kesişimi (pay: kutu büyütülmüş verilir)
+static func _kes(k: Array, e: Dictionary) -> bool:
+	if e.has("d"):
+		var c: Vector2 = e["d"][0]
+		var r: float = e["d"][1]
+		var d: Vector2 = (c - (k[0] as Vector2)).rotated(-float(k[2]))
+		var h: Vector2 = k[1]
+		var q := Vector2(clampf(d.x, -h.x, h.x), clampf(d.y, -h.y, h.y))
+		return q.distance_to(d) < r
+	return _kutu_kes(k, e["k"])
+
+
+## İki yönlü kutu (SAT, 2B)
+static func _kutu_kes(a: Array, b: Array) -> bool:
+	var ka := [Vector2.RIGHT.rotated(float(a[2])), Vector2.DOWN.rotated(float(a[2])) * -1.0]
+	var kb := [Vector2.RIGHT.rotated(float(b[2])), Vector2.DOWN.rotated(float(b[2])) * -1.0]
+	var d: Vector2 = (b[0] as Vector2) - (a[0] as Vector2)
+	var ha: Vector2 = a[1]
+	var hb: Vector2 = b[1]
+	for ax: Vector2 in ka + kb:
+		var ra: float = ha.x * absf((ka[0] as Vector2).dot(ax)) + ha.y * absf((ka[1] as Vector2).dot(ax))
+		var rb: float = hb.x * absf((kb[0] as Vector2).dot(ax)) + hb.y * absf((kb[1] as Vector2).dot(ax))
+		if absf(d.dot(ax)) > ra + rb:
+			return false
+	return true
+
+
+## Çiftin engellerle ve kabul edilmiş çiftlerle çakışması (kutu 0,5 m büyütülmüş; çiftler arası iki büyütülmemiş kutu
+## arasında 0,5 m)
+static func suru_cakisir(t: Transform3D, engeller: Array, kabul: Array) -> String:
+	var k := suru_kutu(t, SURU_PAY)
+	for e: Dictionary in engeller:
+		if _kes(k, e):
+			return String(e.get("ad", "engel"))
+	# iki yönde (bu çiftin payı ve öbürünün payı): ölçü aracıyla aynı
+	var k0 := suru_kutu(t)
+	for u: Transform3D in kabul:
+		if _kutu_kes(k, suru_kutu(u)) or _kutu_kes(k0, suru_kutu(u, SURU_PAY)):
+			return "cift"
+	return ""
+
+
+## Yerleşim: her çift önce kendi (rng'li) yerinde; çakışırsa yaw sapması yarıya, yine çakışırsa ızgaranın boş ucundaki
+## yuvalara (önce geri sıralar z yönünde, sonra −x sütunları), kendi rng sapmasıyla. Bulunamazsa yerinde kalır (raporlanır).
+static func suru_yerlesim(xs: Array, engeller: Array, taban_z: float) -> Array:
+	var out: Array = []
+	# ızgaranın dışındaki boş yuvalar (hücre: x −6 − sütun × 3,8, z taban + sıra × 3,8): önce yakın sütunlarda geri sıralar
+	var yuvalar: Array = []
+	for row in range(-1, 10):
+		for col in range(0, 16):
+			if row < 4 and col < 7:
+				continue
+			yuvalar.append(Vector2i(col, row))
+	yuvalar.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x + absf(a.y) * 1.2 + (2.0 if a.y < 0 else 0.0) < b.x + absf(b.y) * 1.2 + (2.0 if b.y < 0 else 0.0))
+	for i in xs.size():
+		var t: Transform3D = xs[i]
+		var row := i / 7
+		var col := i % 7
+		# rng sapması (hücre merkezinden)
+		var sx := t.origin.x - (-6.0 - col * 3.8)
+		var sz := t.origin.z - (taban_z + row * 3.8)
+		var yaw := t.basis.get_euler().y
+		if suru_cakisir(t, engeller, out) == "":
+			out.append(t)
+			continue
+		# yaw sapması yarıya ve konum sapması yarıya (öküz yönü ızgaraya yakın): komşu çifte değen köşe çekilir
+		var b2 := Basis(Vector3.UP, lerp_angle(yaw, _yaw_taban(yaw), 0.5))
+		var yt := Transform3D(b2, Vector3(-6.0 - col * 3.8 + sx * 0.5, t.origin.y, taban_z + row * 3.8 + sz * 0.5))
+		if suru_cakisir(yt, engeller, out) == "":
+			out.append(yt)
+			continue
+		var kondu := false
+		for y: Vector2i in yuvalar:
+			for ofs: Vector2 in [Vector2.ZERO, Vector2(1.9, 0.0), Vector2(0.0, 1.9)]:
+				var tt := Transform3D(b2, Vector3(-6.0 - y.x * 3.8 - ofs.x, t.origin.y, taban_z + y.y * 3.8 + ofs.y))
+				if suru_cakisir(tt, engeller, out) == "":
+					out.append(tt)
+					kondu = true
+					break
+			if kondu:
+				yuvalar.erase(y)
+				break
+		if not kondu:
+			push_warning("SURU yer bulunamadı: çift %d" % i)
+			out.append(t)
+	return out
+
+
+## Taban yön (yaw rng sapması olmadan): +x'e (π/2) ya da arka sırada dönük (3π/2)
+static func _yaw_taban(yaw: float) -> float:
+	return PI * 0.5 if absf(angle_difference(yaw, PI * 0.5)) < PI * 0.5 else PI * 1.5
+
+
+## Sahneden okunan ek engeller: sürü alanının (x −50 … 0, z HAUL_Z + 10 … 50) 6 m çevresindeki Scenery.camp çadırları ve
+## öbür büyük çoklu ağ örnekleri (taban izi ≥ 1 m, boyu ≥ 1 m): örneğin dünya kutusu → daire
+func _sahne_engeller() -> Array:
+	var e: Array = []
+	var alan := Rect2(-56.0, HAUL_Z + 4.0, 62.0, 52.0)
+	for n in find_children("*", "MultiMeshInstance3D", true, false):
+		var mmi := n as MultiMeshInstance3D
+		if mmi.multimesh == null or mmi.multimesh.mesh == null or _herd.has(mmi):
+			continue
+		var ab := mmi.multimesh.mesh.get_aabb()
+		if ab.size.y < 1.0 or maxf(ab.size.x, ab.size.z) < 1.0 or maxf(ab.size.x, ab.size.z) > 30.0:
+			continue
+		for k in mmi.multimesh.instance_count:
+			var xf := mmi.global_transform * mmi.multimesh.get_instance_transform(k)
+			var w := xf * ab
+			if w.size.y < 1.0:
+				continue
+			var c := Vector2(w.get_center().x, w.get_center().z)
+			if not alan.has_point(c):
+				continue
+			e.append({"d": [c, maxf(w.size.x, w.size.z) * 0.5], "ad": "sahne_" + String(mmi.name)})
+	return e
+
+
+## G30c (DÜZELTME 8): uzak sürü modelli öküzde DOKULU pişmiş ağdan (HayvanPisir.ag, katman 0 ≤ 1500 üçgen: katman 1 dokuyu
+## kaydırıyordu; derili model
+## değil): öküzler tek çoklu ağ (örnek rengi = don çarpanı, HayvanModel.don_carpan: yakındaki öküzlerle aynı kural), boyunduruk
+## modeli (kiriş + iki kayış, kendi dokusuyla) ikinci çoklu ağ. Eskiden köşe renkli ağ krem tonlarla boyanıyordu (aynı
+## karede çizgi film öküz). false: model kurulamadı (eski yol).
+func _herd_model(xs: Array, cs: Array) -> bool:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	var ag := HP.ag("okuz", Ox.H, "dur", 0)
+	if ag == null or ag.get_surface_count() == 0:
+		return false
+	# yarım okunan önbellek ağı (yük altında): yeniden pişirilir
+	var sa := ag.surface_get_arrays(0)
+	if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		ag = HP._katman_ag(HP._derile("okuz", Ox.H, "dur"), 0, true)
+	var bn := HayvanModel.boyun_noktasi_tur("okuz", Ox.H)
+	var yk := HayvanModel.boyunduruk_ag(1.5)
+	var oxf: Array = []
+	var ocs: Array = []
+	var yxf: Array = []
+	for i in xs.size():
+		var t: Transform3D = xs[i]
+		for k in 2:
+			var sx := -0.75 if k == 0 else 0.75
+			oxf.append(t * Transform3D(Basis(Vector3.UP, deg_to_rad(-sx * 4.0)), Vector3(sx, 0, 0)))
+			var don: Color = cs[i] if k == 0 else cs[(i + 1) % cs.size()]
+			# pişmiş malzemede keskinleştirme/kıl deseni yok (yakın öküzün gölgelendiricisi koyu desen ekliyor): aynı ortalama
+			# ton için %25 koyu
+			ocs.append(HayvanModel.don_carpan("okuz", don) * Color(0.75, 0.75, 0.75))
+		yxf.append(t * Transform3D(Basis.IDENTITY, bn))
+	var mat := (HP.malzeme("okuz", false) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	var mm := Scenery.scatter(self, ag, oxf, ocs, mat)
+	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mm.visibility_range_end = 160.0
+	mm.name = "SuruOkuz"
+	mm.set_meta("birlik_yok", true)            # GorselDil dokunmaz (HayvanModel gibi; malzeme burada kurulur)
+	mm.set_meta("hayvan_model", "okuz")
+	_herd.append(mm)
+	if yk != null:
+		var ym := Scenery.scatter(self, yk, yxf, [], null)
+		ym.material_override = null                    # yüzeylerin kendi (ahşap dokulu) malzemesi
+		ym.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ym.visibility_range_end = 160.0
+		ym.name = "SuruBoyunduruk"
+		ym.set_meta("gmodel", HayvanModel.BOYUNDURUK)
+		_herd.append(ym)
+	return true
 
 
 ## Uzak öküz çifti: iki düşük ayrıntılı öküz (+Z ileri, x ±0,75) ve boyunduruk; köşe rengi (açık gövde, koyu
@@ -1139,9 +1373,12 @@ func _herd_pair_mesh() -> ArrayMesh:
 	for sx: float in [-0.75, 0.75]:
 		var o: Dictionary = {"renk": Color(0.74, 0.62, 0.48), "H": 1.48, "poz": "dur", "bas_yaw": -sx * 8.0, "tohum": int(sx > 0.0) + 1}
 		acc.add(ck.birikim("okuz", 1, o), Transform3D(Basis.IDENTITY, Vector3(sx, 0, 0)))
-	var yk = ck.Acc.new()
-	ck._tube(yk, [[Vector3(-1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)], [Vector3(0, 1.64, 0.95), 0.075, 0.08, 0.08, Color(0.6, 0.42, 0.26)],
-		[Vector3(1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)]], 5, true, true, 0.5, [], 0.0, Vector3.BACK)
+	# G30b: modelli öküzlerin çiftinde boyunduruk da model (köşe renkli, zincirsiz; boyun noktasında), yoksa boru
+	var yk = HayvanModel.boyunduruk_acc(1.5, HayvanModel.boyun_noktasi_tur("okuz", 1.48)) if HayvanModel.var_mi("okuz") else null
+	if yk == null:
+		yk = ck.Acc.new()
+		ck._tube(yk, [[Vector3(-1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)], [Vector3(0, 1.64, 0.95), 0.075, 0.08, 0.08, Color(0.6, 0.42, 0.26)],
+			[Vector3(1.05, 1.6, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)]], 5, true, true, 0.5, [], 0.0, Vector3.BACK)
 	acc.add(yk, Transform3D.IDENTITY)
 	return acc.mesh()
 

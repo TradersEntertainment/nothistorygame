@@ -1,0 +1,4 @@
+== --chapter=35o --autotest=slip (rc=0)
+HAYVAN bayrak acik=1
+VISAUDIT float scene=chapter35o.tscn who=Ox/Model feet=(-0.5,0.1,7.3) floor=-0.44 gap=0.53 by=Chapter35o>ThraceRoad>Node3D>MeshInstance3D>StaticBody3D src=Chapter35o>ThraceRoad>Ox
+AUTOTEST PASS chapter=35o variant=slip outcome=35O.2 loose=2 swept=1 broke=true slips=4 snaps=1 logs=0/0 oxen=3

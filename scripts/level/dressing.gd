@@ -183,7 +183,7 @@ func build(parent: Node3D) -> Node3D:
 			"prop":
 				props.append([n[2], xf])
 			"horse":
-				Kit.horse(root, xf.origin, xf.basis.get_euler().y, n[2][0], n[2][1])
+				Kit.horse(root, xf.origin, xf.basis.get_euler().y, n[2][0], n[2][1], true, n[2][2] if n[2].size() > 2 else Color(0, 0, 0, 0))
 			"food":
 				Kit.food(root, n[2], xf.origin, xf.basis.get_euler().y)
 			"gmodel":
@@ -434,11 +434,12 @@ func cart(p: Vector3) -> void:
 	var ok_a := rad_to_deg(atan2(-ok_d.y, ok_d.z))
 	box(Vector3(1.24, 0.08, 0.08), p + Vector3(0, 0.66, 1.02), wk)              # ön travers (okun bağlandığı)
 	box(Vector3(0.09, 0.09, ok_d.length()), (ok_bas + ok_uc) * 0.5, wk, Vector3(ok_a, 0, 0))
-	box(Vector3(1.3, 0.09, 0.11), ok_uc + Vector3(0, 0.0, 0.08), wk.darkened(0.1))
+	# G30b (KUTU YASAĞI): yerdeki boyunduruk yuvarlak kiriş (yere yatık), boyun yayları yuvarlak çubuk parçaları
+	cyl(0.05, 1.3, ok_uc + Vector3(0, 0.0, 0.08), wk.darkened(0.1), Vector3(0, 0, 90), 7)
 	for s in [-0.36, 0.36]:
 		for k in 4:
 			var a := PI * (k + 0.5) / 4.0
-			box(Vector3(0.14, 0.035, 0.035), ok_uc + Vector3(s + cos(a) * 0.17, 0.045 + sin(a) * 0.17, 0.08), wk.darkened(0.2), Vector3(0, 0, rad_to_deg(a) + 90.0))
+			cyl(0.018, 0.14, ok_uc + Vector3(s + cos(a) * 0.17, 0.045 + sin(a) * 0.17, 0.08), wk.darkened(0.2), Vector3(0, 0, rad_to_deg(a)), 5)
 	var load := rng.randi() % 3
 	for k in 3:
 		match load:
@@ -815,7 +816,7 @@ func figure(p: Vector3, coat: Color, sitting := false, hat := Color("f0ece0"), y
 func horse(p: Vector3, color: Color) -> void:
 	if Kit.has_horse():
 		# Hazır model (Quaternius, iskeletli, boşta döngüsü); kazık ve yem torbası bizden
-		_nodes.append(["horse", _frame * Transform3D(Basis.IDENTITY, p), ["Idle", Color.WHITE.lerp(color, 0.45)]])
+		_nodes.append(["horse", _frame * Transform3D(Basis.IDENTITY, p), ["Idle", Color.WHITE.lerp(color, 0.45), color]])
 		cyl(0.06, 1.2, p + Vector3(0.8, 0.6, 1.4), Color("5a3a22"), Vector3.ZERO, 5)
 		solid(Vector3(0.6, 1.6, 2.2), p + Vector3(0, 0.8, 0.2))      # hazır modelli atın içinden de yürünmesin
 		return

@@ -1,0 +1,4 @@
+== --chapter=24 --autotest=late (rc=0)
+HAYVAN bayrak acik=1
+YUKLEMEAUDIT_KESIN scene=chapter24 evre=acilis toplam_ms=84946 en_uzun_bosluk_ms=10014 kaynak=sehir_289>kare ilk_kare_ms=10617 bosalt_ms=-1
+AUTOTEST PASS chapter=24 variant=late outcome=24.2 stumbles=0 kid=false niko=false steadied=0 kid_t=0.4

@@ -86,22 +86,28 @@ static func build_esek(h: Node3D) -> void:
 	L.b(h, Vector3(0.1, 0.12, 0.2), Vector3(0, 1.0, -0.78), L.FUR_W)
 
 
+## G30b (KUTU YASAĞI): at, öküz, koyun ayrıntı kitaplığında Ayrinti.build'in canli_kit yolundan kurulur (model yokken de
+## kesit halkalı gövde); bu kurucular doğrudan çağrılırsa aynı gövdeyi verir (eski kutu gövde ve kutu boyunduruk kalktı).
+static func _canli(h: Node3D, tur: String) -> void:
+	var ck = preload("res://scripts/world/ist/canli_kit.gd")
+	var mi := MeshInstance3D.new()
+	mi.name = "Canli_" + tur
+	mi.mesh = ck.mesh(tur, 0, {"poz": "dur"})
+	mi.material_override = ck.mat()
+	mi.rotation.y = PI
+	h.add_child(mi)
+
+
 static func build_at(h: Node3D) -> void:
-	L.quad(h, 1.6, 0.7, 0.8, L.FUR_B, L.FUR_B.darkened(0.1), 0.18, true, 0.3)
-	L.b(h, Vector3(0.14, 0.45, 0.28), Vector3(0, 1.55, -0.92), L.FUR_B.darkened(0.25), Vector3(-25, 0, 0))
-	L.b(h, Vector3(0.52, 0.06, 0.6), Vector3(0, 1.35, 0.05), L.RED)
+	_canli(h, "at")
 
 
 static func build_okuz(h: Node3D) -> void:
-	L.quad(h, 1.6, 0.8, 0.5, L.FUR_B.lightened(0.05), L.FUR_B, 0.0, true, 0.0)
-	for sx in [-1, 1]:
-		L.b(h, Vector3(0.08, 0.08, 0.3), Vector3(sx * 0.25, 1.2, -0.95), L.FUR_W, Vector3(0, 0, sx * -22))
-	L.b(h, Vector3(0.9, 0.12, 0.12), Vector3(0, 1.4, -0.55), L.WOOD_D)
+	_canli(h, "okuz")
 
 
 static func build_koyun(h: Node3D) -> void:
-	L.quad(h, 0.8, 0.5, 0.28, L.FUR_W, L.FUR_K, 0.1, false, 0.0)
-	L.s(h, 0.4, Vector3(0, 0.6, 0.05), L.FUR_W.lightened(0.05), Vector3(1.3, 1.0, 1.9), 7)
+	_canli(h, "koyun")
 
 
 static func build_kaz(h: Node3D) -> void:

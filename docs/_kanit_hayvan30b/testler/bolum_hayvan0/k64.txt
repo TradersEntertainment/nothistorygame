@@ -1,0 +1,42 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter34o item=remote
+GDERI gece dolgu sahne=chapter34o.tscn gunes=0.00 ortam=0.56
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi osmanli_isci (tip=osm_isci)
+LORE key=34o placed=3
+ZEMIN temas=3 ms=2
+ZEMIN temas=3 ms=2
+YUKLEMEAUDIT scene=chapter34o evre=acilis toplam_ms=2783 en_uzun_bosluk_ms=693 kaynak=props>gmodel_ortu_cali_1 ilk_kare_ms=401 bosalt_ms=-1
+CHAIN_SLIP 1
+CHAIN_SLIP 2
+GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@1519 deger=0.695 katman=1 is=
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi edirneli_kadin (tip=osm_kadin)
+GDERI giydi osm_sarikli_sivil (tip=osm_esnaf)
+GDERI giydi osm_cocuk (tip=osm_cocuk)
+GDERIAUDIT_ADAY tur=ayak_havada kisi=edirneli_kadin@@Node3D@2358 deger=0.151 katman=2 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_sivil@@Node3D@2478 deger=0.782 katman=1 is=
+HAYVAN bayrak acik=0
+GDERI giydi fatih (spk=SPK_FATIH)
+GDERI giydi asker_yeniceri (hat=bork)
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@2105 deger=0.812 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@823 deger=0.678 katman=1 is=
+HANG_SPARK 1
+GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@1403 deger=0.210 katman=1 is=
+CREW impact hit=true at=(0.0, 4.0, 257.6) target=(0.0, 3.0, 260.0) t=2.60 speed=98.3 elev=8.0 yaw=-0.0
+SHOT short at=(-0.0, 3.982998, 257.5849)
+TESPITBLOCK who=siege34o blocker=Skeleton/Mesh (MeshInstance3D) at=(3.0, 0.0, -11.5) eye=(3.0, 1.6, -11.5) dist=8.2
+GRADE chapter=34o letter=A points=100 {  }
+AUTOTEST PASS chapter=34o variant=bad outcome=34O.2 nicks=3 slips=2 calls=5/8 stopped=0 crowd=6 sparks=1 blast=false jam=true hit=false
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

@@ -1,0 +1,18 @@
+G30d tam paket, 1. koşu: tests/run_tests.sh, SHARDS=4, MAXFPS=20, GDERI=1, GODOT=tests/_hayvan30c/godot_iceaktarmasiz.sh
+Dört parça aynı anda koştu (b0ac9631'den önceki kodla).
+
+parca0 PASS=114 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 ZFIGHT=0 MENURETURN 2/2  — 2 saatlik arka plan sınırında ZFIGHT adımında durduruldu (rc yok)
+parca1 PASS=115 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 ZFIGHT=0 rc=1  — yalnız ön denetim: EKSIK DON_DENE
+parca2 PASS=115 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 ZFIGHT=0 rc=1  — EKSIK DON_DENE + YUZTEST FAIL hata=27
+parca3 PASS=114 FAIL=1 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 ZFIGHT=0 rc=1  — EKSIK DON_DENE + 26o lose (oil=1/1)
+Toplam: AUTOTEST PASS=458 FAIL=1 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0
+Bölüm dışı denetimler (STREETCHECK, CITYCHECK, WORLDCHECK, FLIGHTCHECK, UIFIT, KUM*, ...): hepsi PASS (parça başına).
+
+Hatalar ve çözümleri:
+1. EKSIK DON_DENE (dört parçada, check_keys.py): hayvan_model.gd'deki ayar ortam değişkeni adı "DON_DENE" çeviri anahtarı
+   kalıbına ("D..._...") uyuyordu. G30d'nin hatası. Düzeltme b0ac9631: ad HAYVAN_DON_DENE. Python ön denetimleri yeniden:
+   onkontrol_tekrar.txt (hepsi rc=0). Düzeltme paket sürerken (parça 0 çalışırken) yapıldı; değişken tanımlı değilken davranış aynı.
+2. YUZTEST FAIL hata=27 (parça 2): karakter yüzlerinin çene ölçütü; G30c tam koşusunda da aynı hata=27 (taban). Hayvan işi değil.
+3. 26o lose FAIL (parça 3): bot yağdan kaçtı (oil=1/1, beklenen 0/1). Tek başına 2 kez: ikisi de PASS oil=0/1
+   (26o_lose_tekrar.txt); bölüm koşu 1/2'de de PASS. Dört parçalı yükte zamanlama kararsızlığı.
+4. Parça 0'ın kalan ZFIGHT adımı ayrı koşuldu: parca0_zfight_tekrar.txt, 62 sahne, ZFIGHT 0.

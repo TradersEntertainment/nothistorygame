@@ -115,6 +115,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# G30c: boyunduruklar öküzlerin boynunu izler (yatınca iner): zincir ve ok her karede onlara
+	_lay_chain()
 	# Adamların ipleri (yayma P4): arabanın yan tahtasındaki halkadan adamın iki eline sarkarak gelir, ellerin ardından
 	# kalçanın yanından yere iner, ucu yerde sürünür. Eller ipte (Stage.grip_hold, her adamın tutamak düğümü ipin
 	# üstünde). Eskiden göğüsten arabaya gergin düz çubuktu, eller boştaydı.
@@ -237,6 +239,16 @@ func _ground() -> void:
 		return _col(x, z, y, steep)
 	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y})      # ZEMİN: yöre paleti, dere kıyısı
 	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf)
+	# G30d (DÜZELTME 22): yakın arazinin yer örtüsü (zemin.gd ZeminOrtu; turuncu "odun yığını" = `m_dal` türü
+	# `ortu_dal_yigini`) konvoy şeridine (|x| < 1,6: öküzler, oklar, arabalar) ve konak kazık sırasına konmaz (öküz yığının
+	# içinde duruyordu). Süzgeç örtünün rastgele çekimlerinden sonra uygulanır; atlanan örnekten sonraki örnekler kayar
+	# (yerel tohum; yalnız görsel)
+	var ortu := near.get_node_or_null("ZeminOrtu")
+	if ortu != null:
+		(ortu.get("ayar") as Dictionary)["tut"] = func(x: float, z: float) -> bool:
+			if absf(x) < 1.6:
+				return false
+			return not (x > -16.5 and x < 0.5 and z > STAKES_Z - 1.0 and z < STAKES_Z + 4.5)
 	add_child(near)
 	near.set_meta("solid_terrain", true)    # aynı ızgaradan yükseklik gövdesi var (ikinci üçgen gövde gerekmez)
 	_height_body(-40.0, 40.0, -80.0, 180.0, 1.0)
@@ -556,14 +568,9 @@ func _build_convoy() -> void:
 				yoke.set_meta("zincir_y", bn.y - 0.12)
 				convoy.append({"n": yoke, "d": 3.4 + k * 2.9 + bn.z, "x": 0.0, "kind": "yoke"})
 				continue
-		# 3. tur: boyunduruk hörgücün içinde kalıyordu; yukarıda, kalın ve açık renk (karede seçilsin)
-		Props.box(yoke, Vector3(2.1, 0.16, 0.18), Vector3(0, 1.8, 0), Color("8a6a44"))
-		# Boyunduruk dikmeleri: her öküzün boynunun iki yanından inen çubuklar, altta kayış; ortada zincir halkası
-		# (yayma P4: boyunduruk boynun üstünde havada duran bir kalastı)
-		for sx: float in [-0.75, 0.75]:
-			for dx: float in [-0.27, 0.27]:
-				Props.cyl(yoke, 0.03, 0.62, Vector3(sx + dx, 1.45, 0.0), Color("6a4a2c"), Vector3.ZERO, 4)
-			Props.box(yoke, Vector3(0.58, 0.05, 0.08), Vector3(sx, 1.12, 0.0), Color("3a2a1e"))
+		# G30b (KARARLARIM 1): yedekte (HAYVAN=0 / GMODEL=0) kutu kiriş ve çubuk dikmeler yerine canli_kit'in boru
+		# boyunduruğu (yuvarlak kiriş, boyun yayları); zincir halkası kirişin altında
+		HayvanModel.boyunduruk_yedek(yoke, 1.5, 1.75, 0.0)
 		Props.ring(yoke, 0.05, 0.08, Vector3(0, 1.52, 0.0), Color("3a3a40"), Vector3(90, 0, 0))
 		Props.bake_static(yoke, yoke.get_children())
 		convoy.append({"n": yoke, "d": 3.4 + k * 2.9 + 0.95, "x": 0.0, "kind": "yoke"})
@@ -604,6 +611,41 @@ func _build_convoy() -> void:
 	# Şahi: kızakta, arabaların üstünde (zincirle bağlı)
 	gun = Node3D.new()
 	add_child(gun)
+	# G30b: Şahi modeli (oyunun topu, camp_day gibi): tunç namlu `esya_bombard_namlu` 7,2 m (ağzı +z, ekseni kökün 0,8 m
+	# üstünde: foto hedefi aynı), iki ağır ahşap yatakta (`esya_bombard_kizak`, namlu boyunca ön ve arkada; altı kökün
+	# 0,125 m altında: arabaların kasasına oturur). Düz gölgeli silindir ve kutu kızak yalnız model yokken (GMODEL=0).
+	if _top_model():
+		convoy.append({"n": gun, "d": -7.9, "x": 0.0, "kind": "gun"})
+	else:
+		_top_eski()
+	# İki yanda ip tutan adamlar
+	_ip_adamlari()
+
+
+## G30c: Şahi'nin (model) konvoy düğümündeki z kaydırması (m)
+const TOP_Z := -0.7
+
+
+## G30b: Şahi namlusu ve iki yatağı model (bkz. _build_convoy). false: model yok (eski düz silindir kurulur).
+func _top_model() -> bool:
+	if not (GModel.acik() and GModel.var_mi("esya_bombard_namlu") and GModel.var_mi("esya_bombard_kizak")):
+		return false
+	var nk := GModel.kutu("esya_bombard_namlu")
+	var nl := 7.2 / nk.size.z
+	var nr := nk.size.y * nl * 0.5
+	# namlunun altı ekseninden nr aşağıda; model GModel.koy'da tabanı konuma oturur
+	# G30c (madde 8): namlu ve yatakları konvoy içinde TOP_Z kadar geride (ön ucu ilk kağnının korkuluğuna giriyordu)
+	GModel.koy(gun, "esya_bombard_namlu", Vector3(0, 0.8 - nr, TOP_Z), 0.0, {"uyum": "olcek", "olcek": nl, "kat": "metal", "gomme": 0.0, "kabuk": true})
+	# yatak: tabanı kasada (−0,125), oluğu namlunun altında (yatak yüksekliği modelde 0,078 × ölçek; camp_day ölçüsü)
+	var alt := 0.8 - nr + 0.02
+	var ks := clampf((alt + 0.125) / 0.078, 0.6, 2.4)
+	for z: float in [-2.2, 2.0]:
+		GModel.koy(gun, "esya_bombard_kizak", Vector3(0, -0.125, z + TOP_Z), 0.0, {"uyum": "olcek", "olcek": ks, "on": "+x", "kat": "ahsap", "gomme": 0.0, "kabuk": true})
+	return true
+
+
+## Eski Şahi (GMODEL=0): kutu kızak, düz silindir namlu
+func _top_eski() -> void:
 	Props.box(gun, Vector3(1.6, 0.25, 9.0), Vector3(0, 0.0, 0), C_WOOD.darkened(0.15))
 	Props.cyl(gun, 0.62, 7.2, Vector3(0, 0.8, 0), C_BRONZE, Vector3(90, 0, 0), 16)
 	Props.cyl(gun, 0.73, 0.5, Vector3(0, 0.8, 3.35), C_BRONZE.darkened(0.12), Vector3(90, 0, 0), 16)
@@ -612,7 +654,9 @@ func _build_convoy() -> void:
 		Props.cyl(gun, 0.67, 0.18, Vector3(0, 0.8, z), C_BRONZE.darkened(0.2), Vector3(90, 0, 0), 16)
 		Props.box(gun, Vector3(1.7, 0.05, 0.08), Vector3(0, 0.15, z + 0.5), Color("4a4a50"))
 	convoy.append({"n": gun, "d": -7.9, "x": 0.0, "kind": "gun"})
-	# İki yanda ip tutan adamlar
+
+
+func _ip_adamlari() -> void:
 	var mc := [Color("7a6a50"), Color("8a6a4a"), Color("6a5040"), Color("5a4a3a")]
 	for k in 6:
 		for sx: float in [-1.0, 1.0]:
@@ -627,7 +671,9 @@ func _build_convoy() -> void:
 			var hd := Node3D.new()
 			add_child(hd)
 			_man_handles.append(hd)
-	_yoke_chain = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.12, Color("6a6a72"))
+	# G30b: halka 5 cm en, 7,8 cm boy (gerçek koşum zinciri; 12 cm'lik halka baş büyüklüğünde görünüyordu)
+	# G30c: tel 1,25 cm (uzaktan okunur; halka boyu 7,8 cm aynı)
+	_yoke_chain = Stage.chain(self, Vector3.ZERO, Vector3(0, 0, 1), 0.0, 0.05, Color("4a4a50"), 0.25)
 	drover = Person.new({"coat": Color("5a4a36"), "pants": Color("4a3a2a"), "hat": "bork", "beard": true, "hair": Color("c8c4b8"), "skin": Color("c08868")})
 	drover.set_meta("spk", "SPK_DROVER")
 	add_child(drover)
@@ -718,19 +764,237 @@ static func _teker_ayir(mi: MeshInstance3D, esik: float) -> Array:
 
 ## Çeki zinciri: öndeki arabanın ok ucundaki halkadan birinci boyunduruğa, oradan her boyunduruğa (iki öküzün
 ## arasından, sarkarak). Tek çoklu ağ.
+## G30c: kağnının oku en arkadaki çiftin boyunduruğuna kadar uzar (ok_uzat; ok sağrıda/yerde bitmiyordu, zincir oktan
+## öküzün kuyruğuna gidiyor gibiydi): zincir yalnız boyunduruktan boyunduruğa, her açıklıkta açıklığın %14'ü sarkar.
 func _lay_chain() -> void:
 	if _yoke_chain == null or wagons.is_empty():
 		return
 	var pts: Array = [wagons[0].to_global(wagons[0].get_meta("ok_ucu", Vector3(0, 0.62, 2.07)))]
+	var ilk := true
 	for it: Dictionary in convoy:
 		if it["kind"] == "yoke":
 			var y: Node3D = it["n"]
 			var q := y.global_position + Vector3(0, float(y.get_meta("zincir_y", 1.5)), 0)
+			# G30b: model boyunduruğun kökü öküzlerin boynunu izler: zincir kirişin altındaki halkaya (kökün 3 cm altı)
+			var kk = y.get_meta("boyunduruk_kok", null)
+			if kk is Node3D and is_instance_valid(kk):
+				q = (kk as Node3D).global_position + Vector3(0, -0.03, 0)
+			if ilk:
+				ilk = false
+				if _ok_ek == null and wagons[0].has_meta("ok_ucu"):
+					_ok_ek = ok_uzat(wagons[0], wagons[0].get_meta("ok_ucu"), wagons[0].to_local(q))
+				if _ok_ek != null:
+					ok_yonelt(_ok_ek, wagons[0].to_local(q))
+					pts = [q]
+					continue
 			var a: Vector3 = pts[-1]
-			var mid := a.lerp(q, 0.5)
-			mid.y = minf(a.y, q.y) - 0.3
-			pts.append_array([a.lerp(mid, 0.5) + Vector3(0, -0.08, 0), mid, mid.lerp(q, 0.5) + Vector3(0, -0.08, 0), q])
+			# sarkık zincir (zincir eğrisi; iki öküzün arasından yere doğru sarkar, havada yatay durmaz)
+			pts.append_array(Stage.sag_points(a, q, zincir_sarkma(a, q), 10).slice(1))
 	Stage.chain_to(_yoke_chain, pts)
+
+
+var _ok_ek: Node3D
+
+
+## Zincir açıklığının sarkması (m): açıklığın %14'ü (en az 0,25 m): ağır demir zincir yere doğru belirgin sarkar
+static func zincir_sarkma(a: Vector3, b: Vector3) -> float:
+	return maxf(a.distance_to(b) * 0.14, 0.25)
+
+
+## G30d (madde 4; DÜZELTME 5): kağnının KENDİ oku (G30c'nin ayrı silindir uzantısı, üç düzlemli benekli doku ve ek
+## yerindeki kırık açı kalktı). Okun üçgenleri gövde ağından ayrılır (_teker_ayir kalıbı; ölçüt araba düğümünün yerelinde:
+## z > OK_Z0 kasanın ön traversinin önü ve |x| < OK_X tekerlek eşiğinin içi; tests/_hayvan30d/kagni_probe), kökünde
+## (ön travers) menteşeli düğüme konur; köşeler boy ekseninde uzar (kesit ve UV aynı: ölçek yalnız okun ekseninde), her
+## karede hedefe (boyunduruğun ortasındaki halka) döner. Okun ucundaki yere basan ayak (OK_AYAK_Y altı) atılır: ok artık
+## boyunduruğa asılı. w: araba düğümü (kagni2 modeli altında), ok_ucu ve hedef w yerelinde. Dönen düğümün "uc" metası
+## (kendi yerelinde) okun ucu: zincir/çeki buradan. Model ağı bulunamazsa null.
+## Ölçüler model biriminde, modelin kutusunun ortasına göre (araba yerelinde ölçeğe bölünmüş; tests/_hayvan30d/kagni_probe:
+## gövde z ≤ 0,125'te biter, ok |x| < 0,024 boyunca z 0,125 … 0,499, y −0,04'ten −0,125'e iner; z 0,40-0,42'de okun altından
+## yere (y −0,1455) inen ayak): ok z > OK_Z0 ve |x| < OK_X; ayak z OK_AYAK_Z0 … OK_AYAK_Z1 içinde ve ağırlık merkezi
+## y < OK_AYAK_Y.
+const OK_Z0 := 0.13
+const OK_X := 0.04
+const OK_AYAK_Z0 := 0.38
+const OK_AYAK_Z1 := 0.435
+const OK_AYAK_Y := -0.112
+
+static func ok_uzat(w: Node3D, ok_ucu: Vector3, hedef: Vector3) -> Node3D:
+	var mi: MeshInstance3D = null
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var q: Node = c.get_parent()
+		if q != null and String(q.get_meta("gmodel", "")) == "kagni2" and (c as MeshInstance3D).mesh != null:
+			mi = c
+			break
+	if mi == null or mi.mesh.get_surface_count() != 1:
+		return null
+	var xf := HayvanModel.zincir_xf(mi, w)
+	var s := xf.basis.get_scale().x                          # model birimi → araba yereli (35o 4,47; gülle arabası ×0,85·gerçek)
+	var mab := xf * mi.mesh.get_aabb()
+	var cw := mab.get_center()
+	var arr := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+	if ix.is_empty():
+		return null
+	var govde := PackedInt32Array()
+	var ok := PackedInt32Array()
+	var ayak_n := 0
+	var wv := PackedVector3Array()
+	wv.resize(v.size())
+	for i in v.size():
+		wv[i] = xf * v[i]
+	for t in range(0, ix.size() - 2, 3):
+		var a := wv[ix[t]]
+		var b := wv[ix[t + 1]]
+		var c := wv[ix[t + 2]]
+		var z0 := cw.z + OK_Z0 * s
+		var okta := a.z > z0 and b.z > z0 and c.z > z0 and absf(a.x - cw.x) < OK_X * s and absf(b.x - cw.x) < OK_X * s and absf(c.x - cw.x) < OK_X * s
+		if not okta:
+			govde.append_array([ix[t], ix[t + 1], ix[t + 2]])
+		elif (a.y + b.y + c.y) / 3.0 < cw.y + OK_AYAK_Y * s and (a.z + b.z + c.z) / 3.0 > cw.z + OK_AYAK_Z0 * s and (a.z + b.z + c.z) / 3.0 < cw.z + OK_AYAK_Z1 * s:
+			ayak_n += 1                                     # okun ucundaki ayak: atılır
+		else:
+			ok.append_array([ix[t], ix[t + 1], ix[t + 2]])
+	if ok.is_empty():
+		return null
+	# okun ekseni: kökü (en arkadaki köşelerin ortası) ve ucu (en öndekilerin ortası), araba yerelinde
+	var zmin := INF
+	var zmax := -INF
+	for k in ok:
+		zmin = minf(zmin, wv[k].z)
+		zmax = maxf(zmax, wv[k].z)
+	var kok := Vector3.ZERO
+	var uc := Vector3.ZERO
+	var nk := 0
+	var nu := 0
+	for k in ok:
+		if wv[k].z < zmin + 0.015 * s:
+			kok += wv[k]
+			nk += 1
+		if wv[k].z > zmax - 0.015 * s:
+			uc += wv[k]
+			nu += 1
+	kok /= maxi(nk, 1)
+	uc /= maxi(nu, 1)
+	var L0 := kok.distance_to(uc)
+	# okun kendi çerçevesi: z ekseni kökten uca, y yukarıya yakın
+	var ez := (uc - kok).normalized()
+	var ex := Vector3.UP.cross(ez).normalized()
+	var B0 := Basis(ex, ez.cross(ex).normalized(), ez)
+	var ters := Transform3D(B0, kok).affine_inverse() * xf
+	var a2 := arr.duplicate()
+	a2[Mesh.ARRAY_INDEX] = ok
+	var vv := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	vv.resize(v.size())
+	nn.resize(nr.size())
+	for i in v.size():
+		vv[i] = ters * v[i]
+	for i in nr.size():
+		nn[i] = (ters.basis * nr[i]).normalized()
+	a2[Mesh.ARRAY_VERTEX] = vv
+	a2[Mesh.ARRAY_NORMAL] = nn
+	var mat := mi.get_active_material(0)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+	var a3 := arr.duplicate()
+	a3[Mesh.ARRAY_INDEX] = govde
+	var gm := ArrayMesh.new()
+	gm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a3)
+	mi.mesh = gm
+	mi.set_surface_override_material(0, mat)
+	var n := Node3D.new()
+	n.name = "OkKok"
+	n.set_meta("ok_ucu", ok_ucu)
+	n.set_meta("no_walk", true)
+	n.set_meta("L0", L0)
+	n.set_meta("ayak_atilan", ayak_n)
+	w.add_child(n)
+	n.position = kok
+	var om := MeshInstance3D.new()
+	om.name = "Ok"
+	om.mesh = am
+	om.set_surface_override_material(0, mat)
+	om.set_meta("no_walk", true)
+	om.set_meta("gmodel_kat", "ahsap")
+	om.set_meta("birlik_yok", true)
+	n.add_child(om)
+	ok_yonelt(n, hedef)
+	return n
+
+
+## Oku hedefe çevirir: kökten hedefe tek doğru (menteşe kökte), boy ekseninde ölçek (kesit aynı)
+static func ok_yonelt(n: Node3D, hedef: Vector3) -> void:
+	var L0 := float(n.get_meta("L0", 1.0))
+	var d := hedef - n.position
+	var L := d.length()
+	if L < 0.01:
+		return
+	var ez := d / L
+	var ex := Vector3.UP.cross(ez)
+	if ex.length() < 0.01:
+		ex = Vector3.RIGHT
+	ex = ex.normalized()
+	var B := Basis(ex, ez.cross(ex).normalized(), ez)
+	n.basis = B * Basis.from_scale(Vector3(1.0, 1.0, L / maxf(L0, 0.01)))
+	n.set_meta("uc", Vector3(0, 0, L0))
+	n.set_meta("boy", L)
+
+
+## G30d (madde 3; DÜZELTME 10): sur setinin gülle arabalarının (siege_field._gunners_camp) koşumu: kök = Dressing kökü,
+## arabalar = her arabanın Dressing çerçevesi (kök yereli; kağnı modeli −z'ye bakar, z −0,85'te). Öküzler 28o sürüsüyle
+## AYNI dokulu pişmiş ağ ve malzeme (HayvanPisir.ag katman 0, örnek rengi don_carpan × 0,75), gölgeli; boyunduruk
+## modeli (boyunduruk_ag); kağnının kendi oku boyunduruğun halkasına uzanır (ok_uzat). Çarpışma yok.
+static func gulle_arabasi_kos(kok: Node3D, arabalar: Array) -> void:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	var ag := HP.ag("okuz", 1.48, "dur", 0)
+	if ag == null or ag.get_surface_count() == 0:
+		return
+	var sa := ag.surface_get_arrays(0)
+	if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		ag = HP._katman_ag(HP._derile("okuz", 1.48, "dur"), 0, true)
+	var bn := HayvanModel.boyun_noktasi_tur("okuz", 1.48)
+	var oz := -3.7 - 0.95
+	var oxf: Array = []
+	var ocs: Array = []
+	var yxf: Array = []
+	var kagnilar: Array = []
+	for c in kok.get_children():
+		if c is Node3D and String(c.name).begins_with("GM_kagni2"):
+			kagnilar.append(c)
+	for k in arabalar.size():
+		var fr: Transform3D = arabalar[k]
+		var cift := fr * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, oz))
+		for j in 2:
+			var sx := -0.75 if j == 0 else 0.75
+			oxf.append(cift * Transform3D(Basis(Vector3.UP, deg_to_rad(-sx * 4.0)), Vector3(sx, 0, 0)))
+			ocs.append(HayvanModel.don_carpan("okuz", Color("6a4a2a") if j == 0 else Color("8a5a36")) * Color(0.75, 0.75, 0.75))
+		yxf.append(cift * Transform3D(Basis.IDENTITY, bn))
+		# bu arabanın kağnısı (çerçevenin z −0,85'i) ve oku: boyunduruğun halkasına (kirişin alt yüzünün 3 cm altı)
+		var hedef_k := fr * Vector3(0, 0, -0.85)
+		for g: Node3D in kagnilar:
+			if g.position.distance_to(hedef_k) < 0.5:
+				var halka := g.transform.affine_inverse() * (cift * (bn + Vector3(0, -0.03, 0)))
+				var on := ok_uzat(g, Vector3.ZERO, halka)
+				if on == null:
+					push_warning("G30d: gülle arabasının oku ayrılamadı")
+				break
+	var mat := (HP.malzeme("okuz", false) as BaseMaterial3D).duplicate() as BaseMaterial3D
+	var mm := Scenery.scatter(kok, ag, oxf, ocs, mat)
+	mm.name = "GulleOkuz"
+	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mm.set_meta("birlik_yok", true)
+	mm.set_meta("hayvan_model", "okuz")
+	mm.set_meta("no_walk", true)
+	var yk := HayvanModel.boyunduruk_ag(1.5)
+	if yk != null:
+		var ym := Scenery.scatter(kok, yk, yxf, [], null)
+		ym.material_override = null
+		ym.name = "GulleBoyunduruk"
+		ym.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		ym.set_meta("gmodel", HayvanModel.BOYUNDURUK)
+		ym.set_meta("no_walk", true)
 
 
 ## Zemin ayrıntısı (yayma P4): yolda çamur, tekerlek ve toynak izi, kenarlarda ayak izi; tarlada ot ve taş; dere

@@ -57,11 +57,18 @@ func _sh_hayvan(t: String) -> ShaderMaterial:
 	# iki kare = yarım döngü: yarım döngüde gövdenin aldığı yol (kayma × uzunluk / 2, gerçek ölçekte)
 	m.set_shader_parameter("adim", float(o["kayma"]) * float(o["uzunluk"]) * 0.5 * H / maxf(float(o["cidago"]), 0.01))
 	var post: Array = preload("res://scripts/world/ist/canli_kit.gd").tanim(t)["post"]
+	var yeni := t in HayvanModel.DON_CARPMA
 	for i in 4:
-		var c: Color = (post[i % post.size()] as Color).srgb_to_linear().lerp(post[i % post.size()], 0.5)   # hayvan_model ile aynı ton
+		var c: Color
+		if yeni:
+			# G30b don kuralı (HayvanModel.don_carpan, yakın modelle aynı): doku × çarpan, desen kalır
+			c = HayvanModel.don_carpan(t, post[i % post.size()] as Color, true)
+		else:
+			c = (post[i % post.size()] as Color).srgb_to_linear().lerp(post[i % post.size()], 0.5)   # atlar: G30 kuralı
 		m.set_shader_parameter("don%d" % i, Vector3(c.r, c.g, c.b))
 	var pl := HayvanModel.post_rengi(ad).srgb_to_linear()
 	m.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+	m.set_shader_parameter("don_eski", 0.0 if yeni else 1.0)
 	m.set_shader_parameter("don_ac", 1.0)
 	if _yakin_olacak:
 		m.set_shader_parameter("yakin_bos", float(YAKIN_BOS.get(1, 0.0)))

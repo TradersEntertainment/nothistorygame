@@ -876,13 +876,16 @@ static func _st_chips(parent: Node3D, rng: RandomNumberGenerator, on_ground: Cal
 
 # ---------------------------------------------------------------- zincir (yayma P0)
 static var _link_mesh: Mesh
+static var _link_tel := {}
 
 
 ## Zincir: iki ucu bağlı (a, b parent'ın yerelinde), sag kadar sarkan, halka halka demir zincir (her halka bir
 ## öncekine dik, oval); tek çoklu ağ (tek çizim). link: bir halkanın genişliği (m). Hareket ederse chain_to.
 ## Örnek: var z := Stage.chain(gemi, baba, capa_deligi, 0.3, 0.1) — çapa zinciri, Haliç zinciri (yakın çekim),
 ## makara zinciri (34o), öküz koşum zinciri (35o). Uzak çekimde Stage.rope koyu renk yeter (daha ucuz).
-static func chain(parent: Node3D, a: Vector3, b: Vector3, sag := 0.1, link := 0.09, col := Color("3a3a40")) -> MultiMeshInstance3D:
+## G30c: tel (isteğe bağlı): halka telinin kalınlığı halka eninin oranı olarak (0: eski halka, tel = 0,2 × link; koşum
+## zinciri 0,25 → 5 cm'lik halkada 1,25 cm tel, uzaktan okunur). Varsayılan çıktı değişmez (edirne_yard da kullanır).
+static func chain(parent: Node3D, a: Vector3, b: Vector3, sag := 0.1, link := 0.09, col := Color("3a3a40"), tel := 0.0) -> MultiMeshInstance3D:
 	var mmi := MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -894,6 +897,16 @@ static func chain(parent: Node3D, a: Vector3, b: Vector3, sag := 0.1, link := 0.
 		tm.ring_segments = 4
 		_link_mesh = tm
 	mm.mesh = _link_mesh
+	if tel > 0.0:
+		var key := snappedf(tel, 0.01)
+		if not _link_tel.has(key):
+			var tk := TorusMesh.new()
+			tk.inner_radius = 0.5 - key
+			tk.outer_radius = 0.5
+			tk.rings = 8
+			tk.ring_segments = 6
+			_link_tel[key] = tk
+		mm.mesh = _link_tel[key]
 	mmi.multimesh = mm
 	mmi.material_override = Props.mat(col)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
