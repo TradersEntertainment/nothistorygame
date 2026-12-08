@@ -39,71 +39,72 @@ PLANK set 2
 PLANK tight 2
 PLANK set 3
 PLANK tight 3
-GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@2172 deger=0.221 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@2172 deger=0.246 katman=1 is=
 PLANK set 4
 PLANK tight 4
 PLANK set 5
 PLANK tight 5
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.2, -51.6)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.2, -51.6)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.3, -54.8)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.3, -54.8)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.4, -57.9)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.4, -57.9)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.6, -61.1)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.6, -61.1)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.7, -64.2)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.7, -64.2)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.9, -67.4)
-LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.9, -67.4)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.1, -48.4)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.1, -48.4)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.2, -51.5)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.2, -51.5)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.3, -54.7)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.3, -54.7)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.4, -57.8)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.4, -57.8)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.6, -61.0)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.6, -61.0)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.7, -64.1)
-LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.7, -64.1)
-GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@2054 deger=0.222 katman=1 is=
-GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2426 deger=0.187 katman=1 is=
-KONAK_BEKLE faz=mud sure_sn=114.0
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.2, -51.2)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.2, -51.2)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.3, -54.3)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.3, -54.3)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.4, -57.5)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.4, -57.5)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.5, -60.6)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.5, -60.6)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.7, -63.8)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.7, -63.8)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.9, -66.9)
+LOOKAUDIT raw Person chapter35o.tscn 148 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.9, -66.9)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.1, -48.0)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.1, -48.0)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.2, -51.2)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.2, -51.2)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.3, -54.3)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.3, -54.3)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.4, -57.5)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.4, -57.5)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.5, -60.6)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.5, -60.6)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.7, -63.8)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.7, -63.8)
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@2054 deger=0.203 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2292 deger=0.205 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=deveci@@Node3D@1929 deger=0.183 katman=1 is=
+KONAK_BEKLE faz=mud sure_sn=112.8
 KONAK_DOGRUDAN
-GDERIAUDIT_ADAY tur=kalca kisi=deveci@@Node3D@1929 deger=0.178 katman=1 is=
-HAYVANBOLUMKARE ad=35o_sonra_yat_oyuncu cizim=410 ucgen=642797
+HAYVANBOLUMKARE ad=35o_sonra_yat_oyuncu cizim=401 ucgen=640600
 KUTUOKUZ_TARAMA n=0 []
 HAYVANDOKUM kare=sonra_yat_oyuncu prosedurel=0 kutu=0 model=0
-GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2545 deger=0.572 katman=1 is=
-HAYVANBOLUMKARE ad=35o_sonra_yat_hayvan0_yan cizim=128 ucgen=691504
-DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=6a4a2a sapma=0.0239 doygunluk=0.297 parlaklik=0.114 uzak=3.3
-DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=4a3a2a sapma=0.0004 doygunluk=0.452 parlaklik=0.028 uzak=4.0
-DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=8a5a36 sapma=0.0221 doygunluk=0.374 parlaklik=0.123 uzak=4.7
-DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=c8a878 sapma=0.0261 doygunluk=0.323 parlaklik=0.120 uzak=5.2
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2545 deger=0.580 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_yat_hayvan0_yan cizim=129 ucgen=696932
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=6a4a2a sapma=0.0214 doygunluk=0.333 parlaklik=0.095 uzak=3.3
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=4a3a2a sapma=0.0004 doygunluk=0.451 parlaklik=0.028 uzak=4.0
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=8a5a36 sapma=0.0234 doygunluk=0.391 parlaklik=0.116 uzak=4.7
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=c8a878 sapma=0.0270 doygunluk=0.269 parlaklik=0.143 uzak=5.2
 HAYVANDOKUM kare=sonra_yat_hayvan0_yan prosedurel=0 kutu=0 model=4
-MASKEDOKU kare=sonra_yat_hayvan0_yan renk=6a4a2a sapma=0.0195 doygunluk=0.486 parlaklik=0.169 n=30152 uzak=3.3
-HAYVANBOLUMKARE ad=35o_sonra_yat_hayvan0_34 cizim=423 ucgen=965201
-DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=4a3a2a sapma=0.0021 doygunluk=0.574 parlaklik=0.040 uzak=2.1
-DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=c8a878 sapma=0.0107 doygunluk=0.401 parlaklik=0.103 uzak=3.3
-DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=6a4a2a sapma=0.0241 doygunluk=0.290 parlaklik=0.118 uzak=3.6
+MASKEDOKU kare=sonra_yat_hayvan0_yan renk=6a4a2a sapma=0.0206 doygunluk=0.476 parlaklik=0.180 n=26476 uzak=3.3
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2426 deger=0.184 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_yat_hayvan0_34 cizim=427 ucgen=958654
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=4a3a2a sapma=0.0021 doygunluk=0.571 parlaklik=0.040 uzak=2.1
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=c8a878 sapma=0.0107 doygunluk=0.403 parlaklik=0.103 uzak=3.3
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=6a4a2a sapma=0.0239 doygunluk=0.209 parlaklik=0.153 uzak=3.6
 DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=9a6a40 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.4
 HAYVANDOKUM kare=sonra_yat_hayvan0_34 prosedurel=0 kutu=0 model=3
-HAYVANBOLUMKARE ad=35o_sonra_yat_boyunduruk_on cizim=509 ucgen=1062957
-DOKU kare=sonra_yat_boyunduruk_on tur=okuz renk=4a3a2a sapma=0.0005 doygunluk=0.458 parlaklik=0.029 uzak=2.1
-DOKU kare=sonra_yat_boyunduruk_on tur=okuz renk=c8a878 sapma=0.0009 doygunluk=0.478 parlaklik=0.030 uzak=2.3
-HAYVANDOKUM kare=sonra_yat_boyunduruk_on prosedurel=0 kutu=0 model=4
-HAYVANBOLUMKARE ad=35o_sonra_yat_boyunduruk_yan cizim=134 ucgen=779778
-DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=6a4a2a sapma=0.0223 doygunluk=0.359 parlaklik=0.087 uzak=4.0
-DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=8a5a36 sapma=0.0221 doygunluk=0.243 parlaklik=0.139 uzak=5.4
-DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=4a3a2a sapma=0.0071 doygunluk=0.434 parlaklik=0.042 uzak=5.5
-DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=c8a878 sapma=0.0049 doygunluk=0.473 parlaklik=0.034 uzak=6.6
+HAYVANBOLUMKARE ad=35o_sonra_yat_boyunduruk_on cizim=546 ucgen=1091071
+DOKU kare=sonra_yat_boyunduruk_on tur=okuz renk=9a6a40 sapma=0.0407 doygunluk=0.425 parlaklik=0.136 uzak=4.9
+HAYVANDOKUM kare=sonra_yat_boyunduruk_on prosedurel=0 kutu=0 model=12
+HAYVANBOLUMKARE ad=35o_sonra_yat_boyunduruk_yan cizim=136 ucgen=775952
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=6a4a2a sapma=0.0227 doygunluk=0.353 parlaklik=0.087 uzak=4.0
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=8a5a36 sapma=0.0238 doygunluk=0.227 parlaklik=0.140 uzak=5.4
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=4a3a2a sapma=0.0062 doygunluk=0.436 parlaklik=0.039 uzak=5.5
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=c8a878 sapma=0.0048 doygunluk=0.458 parlaklik=0.034 uzak=6.6
 HAYVANDOKUM kare=sonra_yat_boyunduruk_yan prosedurel=0 kutu=0 model=5
-HAYVANBOLUMKARE ad=35o_sonra_yat_kagni_zincir cizim=186 ucgen=845098
-DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=6a4a2a sapma=0.0194 doygunluk=0.359 parlaklik=0.087 uzak=3.8
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=osmanli_isci@@Node3D@2172 deger=-0.095 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_yat_kagni_zincir cizim=199 ucgen=860459
+DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=6a4a2a sapma=0.0216 doygunluk=0.325 parlaklik=0.101 uzak=3.8
 DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.8
-DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=8a5a36 sapma=0.0141 doygunluk=0.511 parlaklik=0.101 uzak=5.2
+DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=8a5a36 sapma=0.0146 doygunluk=0.510 parlaklik=0.106 uzak=5.2
 DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=c8a878 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=5.9
 HAYVANDOKUM kare=sonra_yat_kagni_zincir prosedurel=0 kutu=0 model=2
 HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=2
