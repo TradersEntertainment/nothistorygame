@@ -1883,10 +1883,10 @@ static func don_tavan_k(p_tur: String, r: Color) -> float:
 	return clampf(pow(r.v / 0.95, _don_ayar(3, TAVAN_US)), 0.55, 1.0)
 
 
-## Ayar denemesi (yalnız araç): DON_DENE="a,ton,kr,tavan_us"
+## Ayar denemesi (yalnız araç): HAYVAN_DON_DENE="a,ton,kr,tavan_us"
 static func _don_ayar(i: int, v: float) -> float:
-	if OS.has_environment("DON_DENE"):
-		var f := OS.get_environment("DON_DENE").split_floats(",")
+	if OS.has_environment("HAYVAN_DON_DENE"):
+		var f := OS.get_environment("HAYVAN_DON_DENE").split_floats(",")
 		if i < f.size():
 			return f[i]
 	return v
