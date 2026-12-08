@@ -239,6 +239,16 @@ func _ground() -> void:
 		return _col(x, z, y, steep)
 	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y})      # ZEMİN: yöre paleti, dere kıyısı
 	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf)
+	# G30d (DÜZELTME 22): yakın arazinin yer örtüsü (zemin.gd ZeminOrtu; turuncu "odun yığını" = `m_dal` türü
+	# `ortu_dal_yigini`) konvoy şeridine (|x| < 1,6: öküzler, oklar, arabalar) ve konak kazık sırasına konmaz (öküz yığının
+	# içinde duruyordu). Süzgeç örtünün rastgele çekimlerinden sonra uygulanır; atlanan örnekten sonraki örnekler kayar
+	# (yerel tohum; yalnız görsel)
+	var ortu := near.get_node_or_null("ZeminOrtu")
+	if ortu != null:
+		(ortu.get("ayar") as Dictionary)["tut"] = func(x: float, z: float) -> bool:
+			if absf(x) < 1.6:
+				return false
+			return not (x > -16.5 and x < 0.5 and z > STAKES_Z - 1.0 and z < STAKES_Z + 4.5)
 	add_child(near)
 	near.set_meta("solid_terrain", true)    # aynı ızgaradan yükseklik gövdesi var (ikinci üçgen gövde gerekmez)
 	_height_body(-40.0, 40.0, -80.0, 180.0, 1.0)

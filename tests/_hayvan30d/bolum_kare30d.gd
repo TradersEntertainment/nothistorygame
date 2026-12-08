@@ -334,8 +334,18 @@ func _byrenk(team: Node3D, ad: String, ahsap: Node3D = null) -> void:
 		return
 	var p := by.global_position
 	var tb := team.global_basis
-	_kam.global_position = p + tb.x.normalized() * 3.2 + Vector3(0, 0.6, 0) - tb.z.normalized() * 1.2
-	_kam.look_at(p + Vector3(0, -0.3, 0) - tb.z.normalized() * 1.5)
+	# yandan, boyunduruk ile kızağın/kağnının ikisi de karede (takımın ekseni boyunca ortaları)
+	var ah_p := p
+	var ahn: Node3D = ahsap
+	if ahn == null:
+		for c in team.find_children("Kutuk*", "Node3D", true, false):
+			ahn = c
+			break
+	if ahn != null:
+		ah_p = (ahn as Node3D).global_transform * ((ahn as MeshInstance3D).get_aabb().get_center() if ahn is MeshInstance3D else Vector3.ZERO)
+	var orta := (p + ah_p) * 0.5
+	_kam.global_position = orta + tb.x.normalized() * (3.0 + p.distance_to(ah_p) * 0.6) + Vector3(0, 0.8, 0)
+	_kam.look_at(orta + Vector3(0, -0.2, 0))
 	await _kaydet(onek + "byrenk")
 	var A := get_viewport().get_texture().get_image()
 	by.visible = false
