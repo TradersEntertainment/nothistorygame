@@ -81,6 +81,8 @@ func _konak() -> void:
 	sir.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(q) < b.global_position.distance_to(q))
 	var o0: Node3D = sir[0]
 	var a: Vector3 = (o0.global_position + (sir[1] as Node3D).global_position) * 0.5
+	# önden bakış en öndeki çiftin önünden (arka çiftin önü bir sonraki çiftin içi)
+	var a_on: Vector3 = ((sir[-1] as Node3D).global_position + (sir[-2] as Node3D).global_position) * 0.5
 	# çiftin ileri yönü: kağnıdan çifte (öküz düğümünün ekseni konvoyda ters olabilir)
 	var f := (a - q)
 	f.y = 0.0
@@ -88,7 +90,7 @@ func _konak() -> void:
 	var r := o0.global_basis.x.normalized()
 	var bakis := [[o0.global_position + r * 4.6 + Vector3(0, 1.0, 0) + f * 0.6, o0.global_position + Vector3(0, 0.5, 0) + f * 0.4, "yat_hayvan0_yan"],
 		[o0.global_position + (r + f).normalized() * 4.2 + Vector3(0, 1.5, 0), o0.global_position + Vector3(0, 0.55, 0), "yat_hayvan0_34"],
-		[a + f * 4.6 + Vector3(0, 1.2, 0) + r * 0.3, a + Vector3(0, 0.6, 0) + f * 0.6, "yat_boyunduruk_on"],
+		[a_on + f * 4.6 + Vector3(0, 1.2, 0) + r * 0.3, a_on + Vector3(0, 0.6, 0) + f * 0.6, "yat_boyunduruk_on"],
 		[a + r * 4.4 + Vector3(0, 1.3, 0) - f * 1.0, a + Vector3(0, 0.8, 0) - f * 0.5, "yat_boyunduruk_yan"],
 		[q + Vector3(4.2, 1.7, 5.0), q + Vector3(0, 0.9, 3.2), "yat_kagni_zincir"]]
 	for b: Array in bakis:
@@ -344,7 +346,8 @@ func _byrenk(team: Node3D, ad: String, ahsap: Node3D = null) -> void:
 	if ahn != null:
 		ah_p = (ahn as Node3D).global_transform * ((ahn as MeshInstance3D).get_aabb().get_center() if ahn is MeshInstance3D else Vector3.ZERO)
 	var orta := (p + ah_p) * 0.5
-	_kam.global_position = orta + tb.x.normalized() * (3.0 + p.distance_to(ah_p) * 0.6) + Vector3(0, 0.8, 0)
+	# sürücü takımın +x yanında yürür: öbür yandan, yüksekçe
+	_kam.global_position = orta - tb.x.normalized() * (3.5 + p.distance_to(ah_p) * 0.6) + Vector3(0, 1.6, 0)
 	_kam.look_at(orta + Vector3(0, -0.2, 0))
 	await _kaydet(onek + "byrenk")
 	var A := get_viewport().get_texture().get_image()
