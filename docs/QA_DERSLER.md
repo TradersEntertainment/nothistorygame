@@ -1481,3 +1481,20 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
 - **İnce yaprak çimdikle tutulur; biçim eğik çocuk düğümün kendi uzayında ölçülür** (tam144): okunan form "yaprak mı" diye
   dış düğümün uzayında ölçülünce, okumaya 55° eğik duran kâğıdın kutusu kalın çıktı ve yaprak sayılmadı; iki el kâğıdı yumruk
   gibi sıkıyordu. Ölçüm eğik düğümde yapılınca başparmak okunan yüzde, işaret parmağı arkada kenarı tutar.
+
+### CI kare sınırsız koşar; yerel paket 20 karede (0.99.140 CI düşüşü, 17e havada yürüyüş)
+
+- **Yerel tam paket kareyi 20'de sınırlar, CI sınırlamaz (0.99.140 CI düşüşü).** `run_tests.sh` CI'da `MAXFPS` olmadan koşar;
+  yerel paketler `MAXFPS=20`. Her karede örnekleyen denetimler (havada yürüme, itilme) sınırsız karede kısa anları yakalar:
+  0.99.140 yerelde iki tam pakette temizken CI'da 17e'de üç kez düştü. Yayından önceki son kapı: `QUICK=1`, `MAXFPS` yok
+  (CI'ın aynısı).
+- **Hız, kareler arası değil son yer değişiminden bu yana ölçülür (0.99.140).** `Person._clear_way` önündekini yürüyenin hızıyla
+  yana iter. Walker fizik adımında (60 Hz) yürütür; sınırsız karede çoğu karede kımıldamaz, kımıldadığı karede bir fizik adımı
+  gider: adım tek karenin süresine bölününce hız 10–40 kat çıkıyor, itilen bir iki karede 0,3 m fırlıyordu. Sevinçle sıçrayan
+  (havada) Radu, Vlad kalkarken havada yana kaydı. Süre birikir; havadaki (`airborne`) itilmez.
+- **Görünen zeminin görünmez çarpışma kutusu "ground" işaretlenir (0.99.140).** G32 avlusunda çim ayrı bir düzlem, katı kutunun
+  ağı gizli: `Unclip.standable` kutuyu "görünmez" sayıyor, yerde yürüyen (`Walker.ground`) basacak zemin bulamayıp yüksekliği
+  yavaşça hedefe çekiyordu. Havuz kenarından inen şehzade 0,3 m'den süzüldü. Kutunun üstü çimle aynı yükseklikte:
+  `set_meta("ground", true)`.
+- **Taşınan kişi "airborne" olur (0.99.140).** Küpeşteden aşırılan denizci ayağı hiçbir yere basmadan çekilir; Hud'ın havada
+  duran denetimi onu küpeşte üstünde duran sayıyordu (sevinç sıçrayışıyla aynı işaret).

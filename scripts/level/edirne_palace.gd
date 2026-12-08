@@ -1188,6 +1188,10 @@ func _zemin() -> void:
 	var zc := (WALL_Z0 + WALL_Z1) * 0.5
 	var lawn := Props.solid(self, Vector3(WALL_X * 2.0, 0.2, WALL_Z1 - WALL_Z0), Vector3(0, -0.1, zc), C_LAWN)
 	lawn.get_child(0).visible = false
+	# Kutunun üstü çim levhasıyla aynı yükseklikte (y = 0): görünen zeminin çarpışmasıdır. İşaretsizken "görünmez kutu"
+	# sayılıyordu (Unclip.standable): yerde yürüyen (Walker.ground) avluda basacak zemin bulamıyor, havuz kenarından inen
+	# şehzade 0,3 m yükseklikten yavaşça süzülüyordu (CI 0.99.140, 17 osm: VISAUDIT float walking)
+	lawn.set_meta("ground", true)
 	var cim := MeshInstance3D.new()
 	cim.name = "BahceCimi"
 	var cp := PlaneMesh.new()
