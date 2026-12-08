@@ -3629,7 +3629,9 @@ func _yaprak(node: Node3D) -> AABB:
 	var boy := kutu.size * sc
 	var ince := boy[boy.min_axis_index()]
 	var uzun := boy[boy.max_axis_index()]
-	if ilk or ince > 0.012 or uzun > 0.4 or boy[3 - boy.min_axis_index() - boy.max_axis_index()] < 0.05:
+	# Kalınlık sınırı 1,6 cm: mühürlü mektup (yaprak 6 mm + mühür) 1,2 cm'yi aşıp yumrukla alttan tutuluyordu, mühür
+	# parmakların arasında kalıyordu (0.99.143 Fable)
+	if ilk or ince > 0.016 or uzun > 0.4 or boy[3 - boy.min_axis_index() - boy.max_axis_index()] < 0.05:
 		kutu = AABB()
 	node.set_meta("_gd_yaprak", kutu)
 	return kutu
@@ -3645,7 +3647,13 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 	var gx := skel.global_transform
 	var el_y: Vector3 = xf.affine_inverse() * (gx * hdf_bebek)
 	var mer := k.get_center()
-	# En yakın kenar: düzlemdeki iki eksenden, el noktasının kenara uzaklığı en küçük olanı
+	# En yakın kenar: düzlemdeki iki eksenden, el noktasının kenara uzaklığı en küçük olanı. Gösterilen yaprakta (Rig.hold_item
+	# okumadan) kolun tarafındaki dış kenar: bebeğin eli kâğıdın gövde ortasına bakan kenarındaydı, kâğıt kolun önüne düşüp
+	# ön kolu örtüyor, el bileksiz kopuk görünüyordu (0.99.142 Fable)
+	var latw := Vector3.ZERO
+	if is_instance_valid(rig._held) and not rig._held_read and (node == rig._held or rig._held.is_ancestor_of(node)):
+		var bx := rig.body.global_basis.x.normalized()
+		latw = bx * signf((gx * hdf_bebek - rig.body.global_position).dot(bx))
 	var en_d := 1e9
 	var q := mer
 	var ic := Vector3.ZERO
@@ -3654,6 +3662,10 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 		for sgn: float in [-1.0, 1.0]:
 			var kenar := mer[a] + sgn * k.size[a] * 0.5
 			var d := absf(el_y[a] - kenar)
+			if latw != Vector3.ZERO:
+				var dis_y := Vector3.ZERO
+				dis_y[a] = sgn
+				d = -(xf.basis * dis_y).normalized().dot(latw)
 			if d < en_d:
 				en_d = d
 				var o: int = ax[0] if a == ax[1] else ax[1]

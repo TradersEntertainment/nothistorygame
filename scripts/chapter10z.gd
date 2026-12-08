@@ -156,6 +156,7 @@ func _spoon_model() -> Node3D:
 	Props.cyl(n, 0.017, 0.32, Vector3(0, -0.13, 0), Color("a07a4e"), Vector3.ZERO, 6)
 	Props.ball(n, 0.06, Vector3(0, -0.32, 0.012), Color("c09a64"), Vector3(1.0, 1.3, 0.5), 8)
 	Props.strip_outlines(n)
+	n.set_meta("on_kol", true)          # alet: gösterilen eşya gibi dik tutulmaz (Rig.hold_item)
 	return n
 
 

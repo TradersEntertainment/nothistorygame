@@ -1563,3 +1563,30 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
   altında.
 - **Işıksız duman gece parlar (0.99.142).** Ateş dumanı yumuşak billboard'a geçince (0.99.141) malzeme ışıksızdı: açık gri
   yapılınca gece gökyüzünde parlayacaktı. Duman ışık alır: gündüz gökten açık gri, gece yalnız ateşin ışığıyla soluk.
+### 0.99.143: okçu nişanı, kare süresi denetimleri
+
+- **Takılı ok çekişe göre ölçülür:** ok ağı (0,93 m) yetişkin boyunda; çocuk okçuda temren yayın yarım metre önüne taşıyordu.
+  Boy = gezden kabzaya uzaklık + 16 cm; ok kabzayı tutan yumruğun üstünden (kabza + 4 cm) geçer. Kiriş uçlarının ortası
+  kabzanın gerisindedir (yayın kavsi): ona bakan ok yumruğun altından geçip kabzada bitiyordu.
+- **Yay çene hizasına kalkar:** bebeğin "aim" pozunda yay göğüs hizasında, çeken el çenede: ok ~30° aşağı yatıyordu.
+  Bebek pozu (Rig "aim") başka nişancılarda da kullanıldığı için değiştirilmedi; GDeri yay düğümünü kaldırır (ebeveyn
+  uzayında ek, her kare geri alınıp yeniden yazılır; birikmez), kol erimi aşılmaz, el yayı izler.
+- **Dirsek kutbu IK eksenine izdüşürülür:** kutbun eksen boyunca kalan payı düşer. Çeken el omzun önünde-içinde olduğu için
+  "dışa+geriye" kutbun büyük kısmı eksende kalıyor, geriye "yukarı" kalıyordu: dirsek başın üstüne kalkıp ön kol yüzü
+  örtüyordu. Kutup ok doğrultusunda geriye ve hafif aşağı.
+- **Kare süresi denetimleri makineye bağlı:** quick142'de StreetEye 193–309 µs (> 150) ve şehir kalabalığı 1634 µs
+  (> 1500) düştü. Yalnız başına koşu da 183 µs verdi; 0.99.141 koduyla A/B aynı (156–236 µs): kod değil, makine o an
+  yavaştı (CI 0.99.141'de aynı denetimleri geçti). Süre denetimi düşerse önce eski kodla A/B, sonra karar.
+- **Bir karede görülen tuhaf poz yeniden üretilmeden düzeltilmez:** esya_dik'te bir Nihat'ın boştaki kolu açık avuçla öne
+  uzanmıştı; kıpırdanma tablosu zorlanarak, yürüyüş dizisiyle ve sahne tekrarıyla üç kez denendi, çıkmadı (geçici an).
+  İzlemede.
+- **Gösterilen yaprak kolun tarafındaki kenardan tutulur:** çimdik bebeğin eline en yakın kenarı seçiyordu; o kenar kâğıdın
+  gövde ortasına bakan kenarıydı. Kâğıt kolun önüne düşüp ön kolu örtüyor, el bileksiz kopuk görünüyordu (Fable). Gösterilen
+  (okunmayan) yaprakta dış kenar seçilir; kâğıt göğsün önünde ortada kalır. Başparmak öne alınınca el avuç yukarı ve çarpık
+  durdu (denendi, geri alındı): işaret önde kalır.
+- **Gösterilen eşya dik, kullanılan alet ön kolda:** 0.99.142'de hold_item ile tutulan her eşya gövdeye göre dik
+  hizalandı; Kadri'nin uzun tahta kaşığı (sap n düğümünün 13 cm altında, kâse 32 cm altında) dik sarkıp elden 17 cm
+  uzaklaştı (10z, 2/4 koşu). Alet modeli "on_kol" metası taşır (ön kolun uzantısı); kolu kullanan tepki (yeme, işaret:
+  hold_item'ın kendi kilidinin üstünde bir kilit) sürerken gösterilen eşya da yumuşakça ön kola döner. Dikkat: hold_item
+  `lock`u kendisi artırır; "lock == 0" koşulu hizalamayı tümden kapatırdı.
+- **Mühürlü mektup yaprak sayılır:** yaprak kalınlık sınırı 1,2 → 1,6 cm (6 mm kâğıt + mühür).
