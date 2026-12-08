@@ -398,7 +398,11 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	sm.amount = int(26 * size)
 	sm.lifetime = 4.5
 	sm.preprocess = 2.0
-	sm.mesh = _sphere(0.5, _mat(Color(1, 1, 1, 0.6)))
+	# 0.99.141: yumuşak kenarlı billboard (buhurdan dumanı gibi); düşük çokyüzlü küreler yakında köşeli gri toplar gibiydi
+	var smq := QuadMesh.new()
+	smq.size = Vector2(1.4, 1.4)
+	smq.material = _soft_mat(Color(1, 1, 1, 1))
+	sm.mesh = smq
 	sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	sm.emission_sphere_radius = 0.5 * size
 	sm.position = Vector3(0, 1.0 * size, 0)
