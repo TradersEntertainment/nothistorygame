@@ -28,6 +28,7 @@ const GUC_BAS := [30.0, 30.0, 25.0]
 ## Başparmak karşıtlığı (derece): rahat elde hafif, güç tutuşunda kabzanın altına
 const KARSI_RAHAT := 12.0
 const KARSI_GUC := 45.0
+const YASSI_BAS := [-30.0, -20.0, -5.0]
 
 const TABLO := {
 	# Mızrak (Soldier.equip 2,7 m; Person.equip 2,6 m): sap yerel +Y, sapın elde tutulabilir aralığı
@@ -156,8 +157,16 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 	if bilgi.is_empty():
 		return
 	var acilar: PackedFloat32Array
-	var karsi_aci := KARSI_RAHAT if tur == "rahat" else KARSI_GUC
-	if tur == "cimdik":
+	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else KARSI_GUC)
+	if tur == "yassi":
+		# Yassı eşya avuçta (tepsi, tabak, katlı kaftan): parmaklar düz, başparmak yanda (kıvrılan parmak tepsiyi deliyordu)
+		acilar = PackedFloat32Array()
+		acilar.resize((bilgi["eklem"] as Array).size())
+		# Başparmak dinlenmede avuç düzleminden yukarı bakıyor (tepsinin içinden çıkıyordu): geriye açılır
+		for k in acilar.size():
+			if (bilgi["eklem"] as Array)[k][4] == "Thumb":
+				acilar[k] = YASSI_BAS[mini(int((bilgi["eklem"] as Array)[k][5]) - 1, 2)]
+	elif tur == "cimdik":
 		var cp := cimdik_poz(bilgi, olc)
 		acilar = cp["acilar"]
 		karsi_aci = cp["karsi"]
