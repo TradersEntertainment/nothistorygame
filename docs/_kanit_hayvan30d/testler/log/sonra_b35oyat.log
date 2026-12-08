@@ -1,0 +1,117 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+BAKIS_YUKLE bolum=35o
+HELDDEFAULT scene=chapter35o item=remote
+GDERI gece dolgu sahne=chapter35o.tscn gunes=0.00 ortam=0.36
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi deveci (tip=osm_deveci)
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi asker_yeniceri (hat=bork)
+LORE key=35o placed=3
+ZEMIN temas=19 ms=4
+PLANK set 0
+PLANK tight 0
+PLANK set 1
+PLANK tight 1
+PLANK set 2
+PLANK tight 2
+PLANK set 3
+PLANK tight 3
+GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@2172 deger=0.221 katman=1 is=
+PLANK set 4
+PLANK tight 4
+PLANK set 5
+PLANK tight 5
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.2, -51.6)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.2, -51.6)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.3, -54.8)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.3, -54.8)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.4, -57.9)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.4, -57.9)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.6, -61.1)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.6, -61.1)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.7, -64.2)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.7, -64.2)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.9, -67.4)
+LOOKAUDIT raw Person chapter35o.tscn 147 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.9, -67.4)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.1, -48.4)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.1, -48.4)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.2, -51.5)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.2, -51.5)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.3, -54.7)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.3, -54.7)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.4, -57.8)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.4, -57.8)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.6, -61.0)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.6, -61.0)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, 0.7, -64.1)
+LOOKAUDIT backturn Person chapter35o.tscn 146 kind=grip act= pose=<null> look=- talking=false pos=(2.5, 0.7, -64.1)
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@2054 deger=0.222 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2426 deger=0.187 katman=1 is=
+KONAK_BEKLE faz=mud sure_sn=114.0
+KONAK_DOGRUDAN
+GDERIAUDIT_ADAY tur=kalca kisi=deveci@@Node3D@1929 deger=0.178 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_yat_oyuncu cizim=410 ucgen=642797
+KUTUOKUZ_TARAMA n=0 []
+HAYVANDOKUM kare=sonra_yat_oyuncu prosedurel=0 kutu=0 model=0
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2545 deger=0.572 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_yat_hayvan0_yan cizim=128 ucgen=691504
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=6a4a2a sapma=0.0239 doygunluk=0.297 parlaklik=0.114 uzak=3.3
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=4a3a2a sapma=0.0004 doygunluk=0.452 parlaklik=0.028 uzak=4.0
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=8a5a36 sapma=0.0221 doygunluk=0.374 parlaklik=0.123 uzak=4.7
+DOKU kare=sonra_yat_hayvan0_yan tur=okuz renk=c8a878 sapma=0.0261 doygunluk=0.323 parlaklik=0.120 uzak=5.2
+HAYVANDOKUM kare=sonra_yat_hayvan0_yan prosedurel=0 kutu=0 model=4
+MASKEDOKU kare=sonra_yat_hayvan0_yan renk=6a4a2a sapma=0.0195 doygunluk=0.486 parlaklik=0.169 n=30152 uzak=3.3
+HAYVANBOLUMKARE ad=35o_sonra_yat_hayvan0_34 cizim=423 ucgen=965201
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=4a3a2a sapma=0.0021 doygunluk=0.574 parlaklik=0.040 uzak=2.1
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=c8a878 sapma=0.0107 doygunluk=0.401 parlaklik=0.103 uzak=3.3
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=6a4a2a sapma=0.0241 doygunluk=0.290 parlaklik=0.118 uzak=3.6
+DOKU kare=sonra_yat_hayvan0_34 tur=okuz renk=9a6a40 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.4
+HAYVANDOKUM kare=sonra_yat_hayvan0_34 prosedurel=0 kutu=0 model=3
+HAYVANBOLUMKARE ad=35o_sonra_yat_boyunduruk_on cizim=509 ucgen=1062957
+DOKU kare=sonra_yat_boyunduruk_on tur=okuz renk=4a3a2a sapma=0.0005 doygunluk=0.458 parlaklik=0.029 uzak=2.1
+DOKU kare=sonra_yat_boyunduruk_on tur=okuz renk=c8a878 sapma=0.0009 doygunluk=0.478 parlaklik=0.030 uzak=2.3
+HAYVANDOKUM kare=sonra_yat_boyunduruk_on prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=35o_sonra_yat_boyunduruk_yan cizim=134 ucgen=779778
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=6a4a2a sapma=0.0223 doygunluk=0.359 parlaklik=0.087 uzak=4.0
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=8a5a36 sapma=0.0221 doygunluk=0.243 parlaklik=0.139 uzak=5.4
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=4a3a2a sapma=0.0071 doygunluk=0.434 parlaklik=0.042 uzak=5.5
+DOKU kare=sonra_yat_boyunduruk_yan tur=okuz renk=c8a878 sapma=0.0049 doygunluk=0.473 parlaklik=0.034 uzak=6.6
+HAYVANDOKUM kare=sonra_yat_boyunduruk_yan prosedurel=0 kutu=0 model=5
+HAYVANBOLUMKARE ad=35o_sonra_yat_kagni_zincir cizim=186 ucgen=845098
+DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=6a4a2a sapma=0.0194 doygunluk=0.359 parlaklik=0.087 uzak=3.8
+DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.8
+DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=8a5a36 sapma=0.0141 doygunluk=0.511 parlaklik=0.101 uzak=5.2
+DOKU kare=sonra_yat_kagni_zincir tur=okuz renk=c8a878 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=5.9
+HAYVANDOKUM kare=sonra_yat_kagni_zincir prosedurel=0 kutu=0 model=2
+HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=2
+KONAK dogrudan=true yatan=12
+HAYVANBOLUMKARE_BITTI n=12
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
