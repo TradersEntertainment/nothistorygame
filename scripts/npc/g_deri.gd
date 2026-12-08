@@ -2136,9 +2136,18 @@ func _son() -> void:
 		elif z["tur"] == "kol" and z["yan"] == "r" and rig.activity == "aim" and _yay_solda():
 			# 0.99.140 OKÇU: sol el yayı ileri tutar, sağ el kirişi yanağa çeker (çene altı, yay elinin doğrultusunda).
 			# Bebeğin "aim" pozunda sağ kol öne uzanıyordu: modelde yay tek elle tutuluyor, germe okunmuyordu (17e 20_archery)
-			var bas_g := rig.head.global_position
+			# 0.99.141: çeken el modelin baş kemiğine göre çene hizasında, yüzün önünde ve çeken omuz yanında (birim: omuz–baş
+			# arası). Bebeğin başı ile yay elinin arasından ölçülünce çocuk modelde hedef boynun içine düşüyor, çeken kol
+			# gövdenin içinde kayboluyordu; kirişin ucu yüzde boşta kalıyordu (Fable: okçuda V tepesi yüzde, el yok)
+			var gxs := skel.global_transform
+			var hb: Vector3 = gxs * skel.get_bone_global_pose(_bas_i).origin
+			var omz: Vector3 = gxs * skel.get_bone_global_pose(z["kem"][0]).origin
 			var yay_el := el_konumu("l")
-			var cek := bas_g.lerp(yay_el, 0.12) - Vector3.UP * 0.07 * rig.body.global_basis.get_scale().y
+			var ileri := Vector3(yay_el.x - hb.x, 0.0, yay_el.z - hb.z).normalized()
+			var yan_v := Vector3(omz.x - hb.x, 0.0, omz.z - hb.z)
+			yan_v = (yan_v - ileri * yan_v.dot(ileri)).normalized()
+			var u := maxf(omz.distance_to(hb), 0.05)
+			var cek := hb + ileri * 0.5 * u + yan_v * 0.3 * u - Vector3.UP * 0.1 * u
 			hdf = skel_inv * cek
 			var bbo := rig.body.global_basis
 			pole = skel_inv.basis * (-bbo.x.normalized() * 1.0 - bbo.z.normalized() * 0.6)      # dirsek dışta ve geride
