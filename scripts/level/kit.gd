@@ -190,7 +190,11 @@ static func produce(parent: Node3D, pos: Vector3, w: float, d: float, rng: Rando
 # ---------------------------------------------------------------- at
 
 ## İskeletli at modeli. anim: "Idle", "Walk", "WalkSlow", "Run", "Jump", "Death". coat: tüy rengi (boş: modelin kendi).
-static func horse(parent: Node3D, pos: Vector3, yaw := 0.0, anim := "Idle", coat := Color(1, 1, 1, 0), solid := true) -> Node3D:
+## G30c: HayvanModel açıkken (at modelde) G30'un at modeli PİŞMİŞ (HayvanPisir.ag, dokulu, durma pozu; derili değil):
+## aynı karede iki üslup olmasın (bölüm 2 kızağın ardındaki at sırası). don: çağıranın istediği don (boş: coat'tan).
+static func horse(parent: Node3D, pos: Vector3, yaw := 0.0, anim := "Idle", coat := Color(1, 1, 1, 0), solid := true, don := Color(0, 0, 0, 0)) -> Node3D:
+	if HayvanModel.var_mi("at"):
+		return _horse_pismis(parent, pos, yaw, don if don.a > 0.0 else (coat if coat.a > 0.0 else Color("6a4a3a")), solid)
 	var ps := _load(HORSE_PATH) as PackedScene
 	if ps == null:
 		return null
@@ -222,6 +226,101 @@ static func horse(parent: Node3D, pos: Vector3, yaw := 0.0, anim := "Idle", coat
 		body.add_child(cs)
 		h.add_child(body)
 	return h
+
+
+static var _at_mat := {}
+
+
+## G30c pişmiş at (Kit.horse; dokulu tek ağ, katman 0, dış hatlı). Don G30 at kuralıyla (post rengi istenen dona,
+## parlaklık oranıyla: dokunun albedo çarpanı = don / post, kanal başına 0,45..1,6). Çarpışma kutusu eski atınkiyle aynı.
+static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, solid: bool) -> Node3D:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	const CKs := preload("res://scripts/world/ist/canli_kit.gd")
+	var H := float(CKs.tanim("at").get("H", 1.6))
+	var h := Node3D.new()
+	h.name = "AtPismis"
+	# Props.bake_static'e girmez (dokulu ağ kendi malzemesiyle; köşe renkli birleşik ağa katılmaz)
+	h.set_meta("no_bake", true)
+	parent.add_child(h)
+	h.position = pos
+	h.rotation.y = yaw
+	# 0.99.141: canlı at modeli (eyer, koşum, yular kendi dokusunda; "dur" pozu). Pişmiş tek ağ açık donda bembeyaz,
+	# yüzleri kırık ("origami") görünüyordu (G30d Fable, bölüm 2 at sırası; G30c'den beri). KIT_AT_PISMIS=1 eski yol.
+	# Açık don (kır at) gölgesiz düz beyaz görünüyordu: parlaklık sınırlanır (0.99.141 Fable)
+	var don_s := don
+	if don_s.v > 0.78:
+		don_s.v = 0.78
+	var canli: HayvanModel = null if OS.has_environment("KIT_AT_PISMIS") else HayvanModel.yeni("at", H, {"renk": don_s, "poz": "dur"})
+	if canli != null:
+		h.add_child(canli)
+		_at_zemine(h)
+	else:
+		var mi := MeshInstance3D.new()
+		mi.name = "Ag"
+		var ag: ArrayMesh = HP.ag("at", H, "dur", 0)
+		# yük altında başka süreç yazarken diskten yarım okunan önbellek ağı (köşe dizisi boş): yeniden pişirilir (G30c tam
+		# paketi: 26'nın ilk koşusu)
+		var sa := ag.surface_get_arrays(0) if ag != null and ag.get_surface_count() > 0 else []
+		if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			ag = HP._katman_ag(HP._derile("at", H, "dur"), 0, true)
+		mi.mesh = ag
+		var key := don.to_html(false)
+		if not _at_mat.has(key):
+			# G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
+			# koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
+			# dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
+			var src := HP.malzeme("at", true) as BaseMaterial3D
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
+			sm.set_shader_parameter("doku", src.albedo_texture)
+			var bl := don.srgb_to_linear().lerp(don, 0.5)
+			var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
+			sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+			sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+			sm.set_shader_parameter("don_eski", 1.0)
+			sm.set_shader_parameter("don_ac", 1.0)
+			sm.next_pass = src.next_pass
+			_at_mat[key] = sm
+		mi.material_override = _at_mat[key]
+		h.add_child(mi)
+	if solid:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(0.7, 1.7, 2.3)
+		cs.shape = bs
+		cs.position = Vector3(0, 0.85, 0)
+		body.add_child(cs)
+		h.add_child(body)
+	return h
+
+
+## Kamp atı eğimli zeminde: gövde ön ve arka ayağın altındaki görünen zemine göre oturur ve eğime yatar (düz duran at
+## yokuşta arka ayaklarıyla 28 cm havada kalıyordu; 0.99.141 bölüm 2). Çarpışmalar fizik dünyasına iki fizik karesinde
+## yazılır: ölçüm ondan sonra.
+static func _at_zemine(h: Node3D) -> void:
+	if not h.is_inside_tree():
+		await h.tree_entered
+	await h.get_tree().physics_frame
+	await h.get_tree().physics_frame
+	if not is_instance_valid(h) or not h.is_inside_tree():
+		return
+	var ileri := h.global_basis.z.normalized()
+	ileri.y = 0.0
+	if ileri.length() < 0.01:
+		return
+	ileri = ileri.normalized()
+	var o := h.global_position
+	var yo := Unclip.floor_y(h, o, 0.8, 1.2)
+	var yf := Unclip.floor_y(h, o + ileri * 0.8, 0.8, 1.2)
+	var yb := Unclip.floor_y(h, o - ileri * 0.8, 0.8, 1.2)
+	if is_nan(yo) or is_nan(yf) or is_nan(yb):
+		return
+	var orta := minf(yo, (yf + yb) * 0.5)
+	if absf(orta - o.y) > 0.6:
+		return          # zemin değil (çatı, masa): dokunulmaz
+	h.global_position.y = orta
+	h.rotate_object_local(Vector3.RIGHT, -atan2(yf - yb, 1.6))
 
 
 ## Göz ve burun delikleri: modelde yüz yok; kafa kemiğine bağlı, kemikle birlikte oynar. Arada bir göz kırpar.

@@ -377,6 +377,10 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 		"sword_shield":
 			equip("sword")
 			equip("shield", shield_color)
+		"spear_shield":
+			# 0.99.141 (Fable: kavrama karelerinde mızraklı-kalkanlı asker eli boş): Person'daki gibi
+			equip("spear")
+			equip("shield", shield_color)
 		"bow":
 			var b := Node3D.new()
 			b.set_meta("esya_tur", "bow")

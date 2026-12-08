@@ -4095,5 +4095,31 @@
    "sag": true,
    "sol": true
   }
+ },
+ "halil2": {
+  "dosya": "res://assets/models/g/kadro/halil2.glb",
+  "rol": "lider",
+  "tarif": "Candarli Halil Pasha, Ottoman grand vizier in 1453: elderly, long white beard, shrewd cautious face; a very large white pleated turban; a long dark red kaftan trimmed with sable fur, a gold-embroidered sash; natural relaxed hands of normal adult size with five clearly separated fingers, hands the same warm skin tone as his face",
+  "ucgen": 9796,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "angry_01",
+   "fold_arms",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 2048040,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 241,
+   "sol_kose": 214,
+   "sag": true,
+   "sol": true
+  }
  }
 }

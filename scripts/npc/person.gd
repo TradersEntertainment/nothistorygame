@@ -1361,11 +1361,29 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			cs.set_meta("esya_tur", "censer")
 			_elbow_r.add_child(cs)
 			cs.position = Vector3(0, -0.3, 0.06)
+			# Üç zincir elin kancasından (kavrama noktası, yerel başlangıç) kabın ağzına açılır; halka halka (Stage.chain:
+			# her halka bir öncekine dik). 0.99.141 Fable: üç düz çubuk zincir gibi okunmuyordu
+			Props.ball(cs, 0.012, Vector3.ZERO, Color("b89040"), Vector3.ONE, 6)
 			for k in 3:
 				var a := k * TAU / 3.0
-				Props.cyl(cs, 0.004, 0.5, Vector3(cos(a) * 0.03, -0.25, sin(a) * 0.03), Color("b89040"), Vector3.ZERO, 3)
-			Props.ball(cs, 0.08, Vector3(0, -0.52, 0), Color("b88a3a"), Vector3(1, 0.8, 1), 8)
-			Props.cyl(cs, 0.06, 0.08, Vector3(0, -0.44, 0), Color("a87a30"), Vector3.ZERO, 8, 0.02)
+				# Zincir kap ağzının kulakçığında biter (Fable: bir zincirin ucu kapağın üstünde boşta kalıyordu)
+				var uc := Vector3(cos(a) * 0.064, -0.458, sin(a) * 0.064)
+				Stage.chain(cs, Vector3(0, -0.01, 0), uc, 0.0, 0.016, Color("b89040"))
+				Props.ball(cs, 0.009, uc, Color("8a6428"), Vector3.ONE, 6)
+			# Kap koyu bronz ve yuvarlak (16 kenar): 8 kenarlı açık sarı top oyuncak gibi duruyordu (0.99.141). Kendi metal
+			# malzemesi (paylaşılan Props.mat önbelleğine dokunmadan): Fable "düz mat, metal hissi yok"
+			var bronz := (Props.mat(Color("6a4a1c")).duplicate() as StandardMaterial3D)
+			bronz.metallic = 0.75
+			bronz.roughness = 0.38
+			bronz.metallic_specular = 0.7
+			bronz.next_pass = null          # dış hatsız (strip_outlines düz malzemeyle değiştirmesin)
+			for parca: MeshInstance3D in [Props.ball(cs, 0.075, Vector3(0, -0.52, 0), Color("6a4a1c"), Vector3(1, 0.75, 1), 16),
+					Props.cyl(cs, 0.062, 0.025, Vector3(0, -0.47, 0), Color("5a3e16"), Vector3.ZERO, 16),
+					Props.ball(cs, 0.058, Vector3(0, -0.455, 0), Color("7a5620"), Vector3(1, 0.7, 1), 16),
+					Props.ball(cs, 0.014, Vector3(0, -0.41, 0), Color("7a5620"), Vector3.ONE, 8)]:
+				parca.material_override = bronz
+			# 0.99.141 (Fable: zincirlerin arasında kara levha): ince zincirlerin konturu kalın kara şerit gibi görünüyordu
+			Props.strip_outlines(cs)
 			var sm := CPUParticles3D.new()
 			sm.position = Vector3(0, -0.4, 0)
 			sm.amount = 14
@@ -1378,17 +1396,17 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			sm.gravity = Vector3(0, 0.15, 0)
 			sm.scale_amount_min = 0.5
 			sm.scale_amount_max = 1.4
-			var smm := SphereMesh.new()
-			smm.radius = 0.06
-			smm.height = 0.12
-			smm.radial_segments = 6
-			smm.rings = 3
-			var smat := StandardMaterial3D.new()
-			smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			smat.albedo_color = Color(0.85, 0.85, 0.88, 0.35)
-			smm.material = smat
+			# 0.99.141 (Fable: köşeli duman topları): altı kenarlı küre yerine yumuşak yuvarlak billboard (Vfx.smoke_wisp gibi);
+			# yükseldikçe büyür ve söner
+			var smm := QuadMesh.new()
+			smm.size = Vector2(0.13, 0.13)
+			smm.material = Vfx._soft_mat(Color(0.86, 0.86, 0.88, 0.45))
 			sm.mesh = smm
+			var sc := Curve.new()
+			sc.add_point(Vector2(0.0, 0.4))
+			sc.add_point(Vector2(1.0, 2.2))
+			sm.scale_amount_curve = sc
+			sm.color_ramp = Vfx._grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.0)])
 			cs.add_child(sm)
 		"fanari":
 			# Alay feneri: uzun sırığın ucunda demir kafesli, cam yüzlü kandil (fırtınada da yanar)

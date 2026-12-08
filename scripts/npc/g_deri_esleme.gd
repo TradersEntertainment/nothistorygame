@@ -142,7 +142,9 @@ const COCUK_AD := {"vlad": "vlad_cocuk"}
 const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2",
 	"giustiniani": "giustiniani2", "niko": "niko2", "tolga": "tolga2",
 	# Sahibi 7 Ara: "nihat çok korkunç, çok ince" → yeni çizim (dolgun, sevimli, bıyıklı, fötr)
-	"nihat": "nihat2"}
+	"nihat": "nihat2",
+	# Fable 7 Ara (oran denetimi): Halil'in elleri uzun, düz, tahta gibi ve açık renkti (parmak nakli tutmamıştı) → yeni üretim
+	"halil": "halil2"}
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")

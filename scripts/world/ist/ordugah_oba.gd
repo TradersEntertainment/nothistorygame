@@ -752,7 +752,9 @@ static func _deve_yatan(b: B, p: Vector3, yaw: float, col: Color) -> void:
 	# CANLI (kalite notu 32): çökmüş deve canli_kit'ten (bacaklar dizden katlı, gövde yerde, boyun kalkık); kutu yok.
 	const CK = preload("res://scripts/world/ist/canli_kit.gd")
 	var hs := absi(int(p.x * 9.0 + p.z * 13.0))
-	CK.bld_ekle(b, "deve", p, yaw, {"renk": col, "poz": "yat", "bas_yaw": float(hs % 5 - 2) * 14.0, "tohum": hs})
+	# 0.99.141: deve ayakta dinlenir. Yatan devenin katlanmış ağı (HayvanPisir._cok_yay) yakında buruşuk kâğıt gibi kırık
+	# yüzeyli, kara üçgenliydi (G30d Fable: AĞIR); düzgün yatan deve modeli gelene dek yatmaz
+	CK.bld_ekle(b, "deve", p, yaw, {"renk": col, "poz": "dur", "bas_yaw": float(hs % 5 - 2) * 14.0, "tohum": hs})
 
 
 ## Koyun sürüsü (12–24) + çoban + köpek

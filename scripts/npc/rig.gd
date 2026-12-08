@@ -1511,7 +1511,8 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	_held_read = read
 	var tw := owner.create_tween().set_parallel(true)
 	# Okurken kol yarıya kalkar, ön kol yatay: kitap göğüs hizasında (kol -1,2'ye kalkınca kitap yine çeneyi örtüyordu)
-	tw.tween_property(arm_r, "rotation", Vector3(-0.8 if read else -1.15, 0, -0.35), 0.35)
+	# Gösterirken de göğüs hizası (0.99.141 Fable: kol -1,15'te gösterilen kâğıt yüzü kapatıyordu)
+	tw.tween_property(arm_r, "rotation", Vector3(-0.8 if read else -0.9, 0, -0.35), 0.35)
 	tw.tween_property(elbow_r, "rotation:x", -0.95, 0.35)
 	if head:
 		tw.tween_property(head, "rotation:x", 0.42 if read else 0.28, 0.35)

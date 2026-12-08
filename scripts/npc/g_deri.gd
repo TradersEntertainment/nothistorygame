@@ -21,6 +21,9 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
 ## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
+## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
+## kâğıdın altında yumruk gibi kalıyordu (0.99.141 Fable: "kâğıt parmakta değil, elin üstünde havada").
+const CIMDIK_ICERI := 0.03
 ## Model malzemesi/ölçü sürümü (kalabalık önbelleği bunu okur: Faz C)
 const SURUM := 2
 ## Katmanlar arası karışım süresi (sn)
@@ -288,6 +291,9 @@ func geri_al() -> void:
 	rig.kumas = _kumas0
 	rig._kumas_bakti = false
 	rig.body.scale = Vector3.ONE
+	if _ayna_n != null and is_instance_valid(_ayna_n):
+		_ayna_n.scale.x = 1.0          # model kalktı: bebek kendi (eski) yönünde
+		_ayna_d = 0
 	rig.model_kol = false
 	var tk = kisi.get("_tucked")
 	if tk is Node3D and is_instance_valid(tk) and (tk as Node3D).has_meta("gd_koltuk"):
@@ -338,7 +344,60 @@ func poz_aktar() -> void:
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
 
+## SAĞ EL (0.99.141): bebeğin "sağ" kolu +X'te, kişi +Z'ye bakar: bebek ve onu izleyen modeller solaktı (kılıç sol elde,
+## yay sağ elde). Gövde x'te aynalanır (rig.body.scale.x < 0): bebeğin "sağ" kolu ve eşyası kişinin anatomik sağında
+## görünür. GDeri'nin bütün hesabı (kavrama, IK, dinlenme kuralları) aynasız gövdede yapılır (kare başında ayna kalkar,
+## sonunda geri konur): gövde uzayındaki her şey aynı kalır, yalnız dünyada çapraz çarpımla kurulan yönler ters dönerdi
+## (kılıç dinlenmesi kolu başın üstüne kaldırıyordu). ŞİMDİLİK İSTEĞE BAĞLI (GDERI_AYNA=1): aynalıyken mızrak saplama,
+## tırmanma ve 17e değneğinde KAVRAMAAUDIT (avuç 2–6 cm) kalıyor; kökü bulunup denetim 0 olunca varsayılan açılır.
+static var AYNA := OS.has_environment("GDERI_AYNA")
+
+
+var _ayna_n: Node3D = null
+
+
+## Ayna kişinin kökü ile bebeğin gövdesi arasındaki ayrı bir düğümdür (GDeriAyna): gövdeye her karede basis/transform yazan
+## kodlar (LimbAnim, düşme, tırmanma, duruş) aynayı silmez.
+func _ayna_kur() -> void:
+	if not AYNA or rig == null or not is_instance_valid(rig.body) or _ayna_n != null:
+		return
+	var par := rig.body.get_parent()
+	if par == null:
+		return
+	var ay := Node3D.new()
+	ay.name = "GDeriAyna"
+	par.add_child(ay)
+	par.move_child(ay, rig.body.get_index())
+	rig.body.reparent(ay, false)
+	_ayna_n = ay
+
+
+var _ayna_d := 0
+
+## Aynasız pencere (iç içe çağrılabilir: _son, poz_aktar, _kur içinden): girişte ayna kalkar, en dıştaki çıkışta geri konur
+func _aynasiz(gir: bool) -> void:
+	if _ayna_n == null or not is_instance_valid(_ayna_n):
+		return
+	if gir:
+		_ayna_d += 1
+		_ayna_n.scale.x = 1.0
+	else:
+		_ayna_d = maxi(0, _ayna_d - 1)
+		if _ayna_d == 0:
+			_ayna_n.scale.x = -1.0 if model != null else 1.0
+
+
 func _process(delta: float) -> void:
+	# Katman 1 (animasyon karıştırıcısı) yereldir; aynasız pencere yalnız kurulumda (ölçüler) ve _son'da gerekir
+	var kurulum := not _hazir
+	if kurulum:
+		_aynasiz(true)
+	_isle(delta)
+	if kurulum:
+		_aynasiz(false)
+
+
+func _isle(delta: float) -> void:
 	if not _hazir:
 		_kur()
 		return
@@ -558,6 +617,7 @@ func _kur() -> void:
 		elif ad in ASKER_MODEL:
 			olcek *= BOY_ASKER
 	rig.model_kol = true
+	_ayna_kur()
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
 	rig.body.add_child(model)
@@ -1957,6 +2017,17 @@ func _olc_anim() -> Array:
 var _son_kare := -1     # son aktarımın karesi (KAVRAMAAUDIT yalnız o aktarımda yazılmış kabzayı ölçer)
 
 func _son() -> void:
+	# Bu karede iş yoksa (görünmüyor, seyreltme) ayna kaldırılıp konmaz: kalabalıkta her kişide iki dönüşüm yayılımı olurdu
+	if model == null or not is_instance_valid(kisi):
+		return
+	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
+		return
+	_aynasiz(true)
+	_son_ic()
+	_aynasiz(false)
+
+
+func _son_ic() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
 	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
@@ -2133,9 +2204,18 @@ func _son() -> void:
 		elif z["tur"] == "kol" and z["yan"] == "r" and rig.activity == "aim" and _yay_solda():
 			# 0.99.140 OKÇU: sol el yayı ileri tutar, sağ el kirişi yanağa çeker (çene altı, yay elinin doğrultusunda).
 			# Bebeğin "aim" pozunda sağ kol öne uzanıyordu: modelde yay tek elle tutuluyor, germe okunmuyordu (17e 20_archery)
-			var bas_g := rig.head.global_position
+			# 0.99.141: çeken el modelin baş kemiğine göre çene hizasında, yüzün önünde ve çeken omuz yanında (birim: omuz–baş
+			# arası). Bebeğin başı ile yay elinin arasından ölçülünce çocuk modelde hedef boynun içine düşüyor, çeken kol
+			# gövdenin içinde kayboluyordu; kirişin ucu yüzde boşta kalıyordu (Fable: okçuda V tepesi yüzde, el yok)
+			var gxs := skel.global_transform
+			var hb: Vector3 = gxs * skel.get_bone_global_pose(_bas_i).origin
+			var omz: Vector3 = gxs * skel.get_bone_global_pose(z["kem"][0]).origin
 			var yay_el := el_konumu("l")
-			var cek := bas_g.lerp(yay_el, 0.12) - Vector3.UP * 0.07 * rig.body.global_basis.get_scale().y
+			var ileri := Vector3(yay_el.x - hb.x, 0.0, yay_el.z - hb.z).normalized()
+			var yan_v := Vector3(omz.x - hb.x, 0.0, omz.z - hb.z)
+			yan_v = (yan_v - ileri * yan_v.dot(ileri)).normalized()
+			var u := maxf(omz.distance_to(hb), 0.05)
+			var cek := hb + ileri * 0.5 * u + yan_v * 0.3 * u - Vector3.UP * 0.1 * u
 			hdf = skel_inv * cek
 			var bbo := rig.body.global_basis
 			pole = skel_inv.basis * (-bbo.x.normalized() * 1.0 - bbo.z.normalized() * 0.6)      # dirsek dışta ve geride
@@ -2166,6 +2246,8 @@ func _son() -> void:
 				_rahat(z)
 		elif z["tur"] == "kol":
 			var el: Node3D = piv[1]
+			if z["yan"] == "r":
+				_gosterilen_yerlestir()
 			esya = _tutuyor(z)
 			# G27 (G25b denetimi 8, yatma pozunda havadaki kollar): duruş pozlarında (DurusKit: el dizde, başın altında,
 			# yerde) el de bebeğin avucuna gider; yalnız dönüş aktarımında modelin uzun kolu başın önünde çaprazlanıyordu
@@ -2268,6 +2350,50 @@ func _son() -> void:
 		_yont_bitir()
 	if rig._held_read and is_instance_valid(rig._held):
 		_okunan_yerlestir(rig._held)
+	_kiris_guncelle()
+
+
+## 0.99.141: nişanda (aim, yay solda) kiriş sağ elin işaret ve orta parmağının ikinci boğumuna gerilir; nişan bitince düz.
+## Elin son hâli (IK'dan sonra) kullanılır.
+func _kiris_guncelle() -> void:
+	var w: Node3D = null
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == "l" and str(z.get("kv_tur", "")) == "bow":
+			var e: Array = z.get("kv_e", [])
+			if e.size() > 1 and is_instance_valid(e[1]) and (e[1] as Node3D).has_meta("gderi_silah"):
+				var m: Array = (e[1] as Node3D).get_meta("gderi_silah")
+				if is_instance_valid(m[0]):
+					w = m[0]
+	if w == null:
+		return
+	var cek: bool = rig.activity == "aim" and _yay_solda() and rig._holding[0]
+	if not cek:
+		if w.get_meta("kiris_cekili", false):
+			Kavrama.kiris_cek(w, null)
+			w.set_meta("kiris_cekili", false)
+		return
+	# Kişinin sağ kolunun kemik öneki (modelde "L_"/"R_" adları kişinin sağ/soluyla ters olabilir)
+	var y := ""
+	var el_i := -1
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == "r":
+			el_i = z["kem"][2]
+			y = skel.get_bone_name(el_i).substr(0, 2)
+	if el_i < 0:
+		return
+	var gx := skel.global_transform
+	var n := 0
+	var p := Vector3.ZERO
+	for b in [y + "Index2", y + "Middle2"]:
+		var i := skel.find_bone(b)
+		if i >= 0:
+			p += gx * skel.get_bone_global_pose(i).origin
+			n += 1
+	if n == 0:
+		p = gx * skel.get_bone_global_pose(el_i).origin
+		n = 1
+	Kavrama.kiris_cek(w, p / n)
+	w.set_meta("kiris_cekili", true)
 
 
 ## 0.99.140 BAĞDAŞTA ETEK (17e 06_seated, 08_write; Fable c21/c24): uzun giysilide baldırın önünde sarkan kumaş baldır
@@ -2745,6 +2871,30 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 	var oy := maxf(orta.y - kisi.global_position.y, 0.6)
 	var hedef := orta - gb.y.normalized() * 0.15 * oy + gb.z.normalized() * 0.25 * oy
 	hn.global_transform = Transform3D(gb, hedef)
+
+
+## 0.99.141 (Fable: kadın mektup, işçi formu; oyunda 9'da paşanın mektubu, 12'de Nihat'ın formu, el değiştirmeler):
+## gösterilen (okunmayan) ince yaprak bebeğin elinin ortasındaydı; kâğıdın yarısı ön kolun üstüne yatıyor, yenin içinden
+## geçiyordu. Yaprak bir kez elin ötesine kayar: dirseğe bakan kenarı avuçta (çimdik o kenarı tutar), gövdesi bilekten
+## öteye uzanır. Dönen eşya (spin) ve okunan eşya (_okunan_yerlestir) dokunulmaz.
+func _gosterilen_yerlestir() -> void:
+	var hn := rig._held
+	if hn == null or not is_instance_valid(hn) or rig._held_read or hn.get_child_count() == 0:
+		return
+	if rig._held_tw != null and rig._held_tw.is_valid():
+		return
+	var m := hn.get_child(0) as Node3D
+	if m == null or int(m.get_meta("gd_goster", -1)) == hn.get_instance_id():
+		return
+	m.set_meta("gd_goster", hn.get_instance_id())
+	var k := _yaprak(m)
+	if k.size == Vector3.ZERO:
+		return
+	# Rig.hold_item: eşya dirseğin altında, düğümün +y'si dirseğe doğru. Kutunun dirseğe en yakın kenarı elin 1,2 cm üstüne
+	var ust := -INF
+	for i in 8:
+		ust = maxf(ust, (m.transform * k.get_endpoint(i)).y)
+	m.position.y -= ust - 0.012
 
 
 func _koltuk_esya() -> Node3D:
@@ -3489,7 +3639,7 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 				en_d = d
 				var o: int = ax[0] if a == ax[1] else ax[1]
 				q = mer
-				q[a] = kenar - sgn * 0.012 / xf.basis.get_scale()[a]
+				q[a] = kenar - sgn * CIMDIK_ICERI / xf.basis.get_scale()[a]
 				q[o] = clampf(el_y[o], mer[o] - k.size[o] * 0.35, mer[o] + k.size[o] * 0.35)
 				ic = Vector3.ZERO
 				ic[a] = -sgn
