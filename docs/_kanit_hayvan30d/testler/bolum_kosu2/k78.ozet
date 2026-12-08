@@ -1,0 +1,3 @@
+== --chapter=4 --autotest=caught (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=4 variant=caught branch=4a start=tent outcome=4a.3 catches=2 fez=true telsiz=3
