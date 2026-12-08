@@ -10,3 +10,4 @@ v0.2.1
 # 0.99.137 CI yeniden: seslendirme pakette 64 kbps; Windows exe NSIS'in 2 GB dosya sınırını aşıyordu (CI 46967421689 mmap).
 # 0.99.137 CI yeniden (2): 42b bitirici adımları arasında Leon ve oyuncu yerine (merdiven balyası Leon'u kapatıyordu, CI 46984897047).
 # 0.99.138 CI yeniden: kümesteki tavuk çitin 12 cm katısına giriyordu (10b, 43o VISAUDIT icice, CI 47704202641); gezinme alanı çitten 35 cm içeride, gövde küreyle sorgulanır.
+# 0.99.140 CI yeniden: 17e'de itilen ve havuz kenarından inen kişi havada yürümüyor; çimin katısı görünen zemin; 19'da gemideki tayfa birbirini itmiyor (CI 47944868917 float walking).

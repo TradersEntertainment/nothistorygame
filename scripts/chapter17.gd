@@ -164,6 +164,7 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 	if is_ours:
 		var deck := Props.solid(g, Vector3(w * 1.7, 0.2, length * 0.95), Vector3(0, DECK_Y - 0.1, 0), Color("a8845a"))
 		deck.get_child(0).visible = false
+		deck.set_meta("ground", true)      # görünen güverteyle aynı yükseklikte (19'daki gibi; Unclip.floor_y)
 		for s in [-1.0, 1.0]:
 			var rail := Props.solid(g, Vector3(0.12, 0.55, length * 0.9), Vector3(s * (w * 0.88), DECK_Y + 0.28, 0), Color("5a3e26"))
 			rail.set_meta("no_climb", true)
@@ -846,11 +847,15 @@ func _pull(i: int) -> void:
 	var yan := signf(s.position.x) if absf(s.position.x) > 0.05 else 1.0
 	var ust := DECK_Y + 0.62                     # ayak küpeştenin tepesinin (DECK_Y + 0,555) üstünde
 	var seat := Vector3(0.0, DECK_Y, -4.6 + _saved * 0.95)
+	# Çekilirken ayağı hiçbir yere basmaz (Tolga'nın elinden tutup küpeşteden aşırılır): "airborne", Hud'ın havada duran
+	# denetimi onu küpeşte üstünde duran saymasın (CI 0.99.140, 12b → 17: VISAUDIT float, küpeştenin 0,27 m üstünde)
+	s.set_meta("airborne", true)
 	var tw := create_tween()
 	tw.tween_property(s, "position", Vector3(yan * 1.85, ust, s.position.z), 0.45).set_ease(Tween.EASE_OUT)
 	tw.tween_property(s, "position", Vector3(yan * 0.8, ust, s.position.z), 0.3)
 	tw.tween_property(s, "position", seat, 0.35).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
+		s.remove_meta("airborne")
 		s.set_activity("sit")
 		s.emote("nod"))
 	hud.set_objective(tr("UI_OBJ17_RESCUE") % [_saved, swimmers.size()], _nearest_swimmer, 0.6)

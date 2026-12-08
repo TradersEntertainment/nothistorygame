@@ -48,6 +48,8 @@ var _t := 0.0
 var _walk_face := false      # yürüyüş yönüne bakma histerezisi (0,35 başlar, 0,25 bırakır; Stage.gaze_dir / rig.gd ile aynı)
 var _last_pos := Vector3.INF      # ilk karede ayarlanır (doğduğu yer, sahne merkezinden yürümüş sayılmasın)
 var _last_gpos := Vector3.INF
+var _last_lpos := Vector3.INF
+var _cw_dt := 0.0
 var _busy := false
 var rig: Rig
 var _rest := {}             # Unclip.rest_settle: durunca görünen zemine oturur (sahnenin verdiği yükseklik yanlışsa)
@@ -946,17 +948,18 @@ func discount_move(step: Vector3) -> void:
 ## yana çekilir; kimse kimsenin içinden geçmez. Oturanlar, yatanlar, atlılar ve "no_yield" işaretliler çekilmez.
 func _clear_way(delta: float) -> void:
 	var gp := global_position
+	var lp := position
 	var last := _last_gpos
-	_last_gpos = gp
-	if delta <= 0.0 or last == Vector3.INF or not is_visible_in_tree():
+	if delta <= 0.0 or last == Vector3.INF or _last_lpos == Vector3.INF or not is_visible_in_tree():
+		_last_gpos = gp
+		_last_lpos = lp
+		_cw_dt = 0.0
 		return
-	var mv := Vector3(gp.x - last.x, 0, gp.z - last.z)
-	var spd := mv.length() / delta
-	if spd < 0.5 or mv.length() > 1.5:
-		return
-	if get_parent() is Duelist:
-		return      # düellocu kimseyi itmez: kendisi çevresindekilerden ayrı durur (Unclip.push); eskiden küpeşte basamağındaki tayfayı güverteye itiyordu
-	var dir := mv.normalized()
+	# Hız, son yer değişiminden bu yana geçen süreyle ölçülür: Walker kişiyi fizik adımında (60 Hz) yürütür; kare sınırsızken
+	# (CI, yüksek tazelemeli ekran) çoğu karede kımıldamaz, kımıldadığı karede bir fizik adımı kadar gider. Eskiden bu adım
+	# tek karenin süresine bölünüyordu: hız 10–40 kat büyük çıkıyor, önündeki kişi bir iki karede 0,3 m yana fırlıyordu
+	# (17e: Vlad taburesinden kalkarken sevinçle sıçrayan Radu havada yana kaydı; CI "VISAUDIT float walking").
+	_cw_dt += delta
 	var mounted := false
 	var q: Node = get_parent()
 	while q != null:
@@ -964,10 +967,34 @@ func _clear_way(delta: float) -> void:
 			mounted = true
 			break
 		q = q.get_parent()
+	# Yürüyüş, kişinin taşıyıcısına (gemi, kayık) göre yer değişimidir: gövde yönü de yerel konumdan ölçülür. Gemi
+	# ilerlerken güvertede kollarını kavuşturmuş duran tayfa "yürüyor" sayılıp önündeki tayfayı yana itiyordu; itilen
+	# küpeşte üstüne konup havada kalıyordu (CI 0.99.140, 19: VISAUDIT float, güvertenin 0,55 m üstü). At yürüyen
+	# biniciyi taşır: atlının itişi dünya konumundan.
+	var mv := Vector3(gp.x - last.x, 0, gp.z - last.z)
+	if not mounted:
+		var d := lp - _last_lpos
+		var par := get_parent() as Node3D
+		if par != null:
+			d = par.global_basis * d
+		mv = Vector3(d.x, 0, d.z)
+	if mv.length() < 0.0001 and _cw_dt < 0.1:
+		return
+	_last_gpos = gp
+	_last_lpos = lp
+	var dt := _cw_dt
+	_cw_dt = 0.0
+	var spd := mv.length() / dt
+	if spd < 0.5 or mv.length() > 1.5:
+		return
+	if get_parent() is Duelist:
+		return      # düellocu kimseyi itmez: kendisi çevresindekilerden ayrı durur (Unclip.push); eskiden küpeşte basamağındaki tayfayı güverteye itiyordu
+	var dir := mv.normalized()
 	var reach := 1.3 if mounted else 0.7
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Person
-		if o == null or o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.activity.begins_with("sit") \
+		# Havadaki (sevinçle sıçrayan, "airborne") yana çekilemez: ayağı yerde değil
+		if o == null or o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
 				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self):
 			continue
 		var rel := Vector3(o.global_position.x - gp.x, 0, o.global_position.z - gp.z)
@@ -981,7 +1008,7 @@ func _clear_way(delta: float) -> void:
 		if off >= reach:
 			continue
 		var side := side_v.normalized() if off > 0.05 else dir.cross(Vector3.UP)
-		var step := side * minf(reach - off, maxf(spd, 1.2) * 1.6 * delta)
+		var step := side * minf(reach - off, maxf(spd, 1.2) * 1.6 * dt)
 		# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
 		# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
 		# Dövüşen düellocu itilmez.

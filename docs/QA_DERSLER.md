@@ -1481,3 +1481,36 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
 - **İnce yaprak çimdikle tutulur; biçim eğik çocuk düğümün kendi uzayında ölçülür** (tam144): okunan form "yaprak mı" diye
   dış düğümün uzayında ölçülünce, okumaya 55° eğik duran kâğıdın kutusu kalın çıktı ve yaprak sayılmadı; iki el kâğıdı yumruk
   gibi sıkıyordu. Ölçüm eğik düğümde yapılınca başparmak okunan yüzde, işaret parmağı arkada kenarı tutar.
+
+### CI kare sınırsız koşar; yerel paket 20 karede (0.99.140 CI düşüşü, 17e havada yürüyüş)
+
+- **Yerel tam paket kareyi 20'de sınırlar, CI sınırlamaz (0.99.140 CI düşüşü).** `run_tests.sh` CI'da `MAXFPS` olmadan koşar;
+  yerel paketler `MAXFPS=20`. Her karede örnekleyen denetimler (havada yürüme, itilme) sınırsız karede kısa anları yakalar:
+  0.99.140 yerelde iki tam pakette temizken CI'da 17e'de üç kez düştü. Yayından önceki son kapı: `QUICK=1`, `MAXFPS` yok
+  (CI'ın aynısı).
+- **Hız, kareler arası değil son yer değişiminden bu yana ölçülür (0.99.140).** `Person._clear_way` önündekini yürüyenin hızıyla
+  yana iter. Walker fizik adımında (60 Hz) yürütür; sınırsız karede çoğu karede kımıldamaz, kımıldadığı karede bir fizik adımı
+  gider: adım tek karenin süresine bölününce hız 10–40 kat çıkıyor, itilen bir iki karede 0,3 m fırlıyordu. Sevinçle sıçrayan
+  (havada) Radu, Vlad kalkarken havada yana kaydı. Süre birikir; havadaki (`airborne`) itilmez.
+- **Görünen zeminin görünmez çarpışma kutusu "ground" işaretlenir (0.99.140).** G32 avlusunda çim ayrı bir düzlem, katı kutunun
+  ağı gizli: `Unclip.standable` kutuyu "görünmez" sayıyor, yerde yürüyen (`Walker.ground`) basacak zemin bulamayıp yüksekliği
+  yavaşça hedefe çekiyordu. Havuz kenarından inen şehzade 0,3 m'den süzüldü. Kutunun üstü çimle aynı yükseklikte:
+  `set_meta("ground", true)`.
+- **Taşınan kişi "airborne" olur (0.99.140).** Küpeşteden aşırılan denizci ayağı hiçbir yere basmadan çekilir; Hud'ın havada
+  duran denetimi onu küpeşte üstünde duran sayıyordu (sevinç sıçrayışıyla aynı işaret).
+
+### Taşınan kişi yürümüyor; görünmez güverte katısı zemindir (0.99.140 yeniden yayın öncesi, 19 havada tayfa)
+- **Belirti:** CI'ın aynısı paket (QUICK=1, kare sınırı yok) 19 varsayılanda `VISAUDIT float ... act=arms_folded below=1.15`:
+  gemide kollarını kavuşturmuş tayfa güvertenin 0,55 m üstünde (küpeşte yüksekliğinde).
+- **Kök 1:** `Person._clear_way` hızı dünya konumundan ölçüyordu. Gemi ilerlerken güvertede duran tayfa 7 m/sn "yürüyor"
+  sayılıp önündeki tayfayı yana itiyordu (iz: tek koşuda 142 itiş). Gövde yönü kodu zaten yerel konumu kullanıyordu
+  ("taşıyıcı hareketi yürüme sayılmaz"); itiş kodu kullanmıyordu. Artık yer değişimi taşıyıcıya göre (yerel konum, ebeveynin
+  dünya tabanıyla çevrilir); atlı için dünya konumu (at biniciyi taşır, atlı yine yol açar). Düzeltmeden sonra itiş 0.
+- **Kök 2:** güvertenin katısı gizli (`deck.get_child(0).visible = false`; görünen tahta ayrı kutu, aynı yükseklik).
+  `Unclip.floor_y` gizli katıyı zemin saymaz: itilen tayfanın yüksekliği küpeşte üstüne konuyor, sonra oradan güverteye
+  itildiğinde zemin bulunamayıp havada kalıyordu. 17 ve 19 güvertelerine `set_meta("ground", true)` (saray çimi dersiyle aynı).
+- **Ders:** aynı yükseklikte görünen bir yüzeyin çarpışması olan gizli katı her zaman "ground" işaretlenir. Hız ve yön ölçen
+  her kod taşıyıcı (gemi, kayık, at) sorusunu ayrı cevaplamalı; bir kodun yerel konum kullanması öbürünün de kullandığını
+  göstermez.
+- **Açık (0.99.141):** 19 oylama sahnesinde kararmada yerine konan (0,5–1 m ışınlanan) tayfa yanındakini 0,42 m itiyor
+  (önceden de vardı, denetime takılmıyor). Işınlanma eşiği otomatik testteki hızlı Stage taşımalarını etkileyebilir: tam paketle.
