@@ -2166,6 +2166,8 @@ func _son() -> void:
 				_rahat(z)
 		elif z["tur"] == "kol":
 			var el: Node3D = piv[1]
+			if z["yan"] == "r":
+				_gosterilen_yerlestir()
 			esya = _tutuyor(z)
 			# G27 (G25b denetimi 8, yatma pozunda havadaki kollar): duruş pozlarında (DurusKit: el dizde, başın altında,
 			# yerde) el de bebeğin avucuna gider; yalnız dönüş aktarımında modelin uzun kolu başın önünde çaprazlanıyordu
@@ -2268,6 +2270,50 @@ func _son() -> void:
 		_yont_bitir()
 	if rig._held_read and is_instance_valid(rig._held):
 		_okunan_yerlestir(rig._held)
+	_kiris_guncelle()
+
+
+## 0.99.141: nişanda (aim, yay solda) kiriş sağ elin işaret ve orta parmağının ikinci boğumuna gerilir; nişan bitince düz.
+## Elin son hâli (IK'dan sonra) kullanılır.
+func _kiris_guncelle() -> void:
+	var w: Node3D = null
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == "l" and str(z.get("kv_tur", "")) == "bow":
+			var e: Array = z.get("kv_e", [])
+			if e.size() > 1 and is_instance_valid(e[1]) and (e[1] as Node3D).has_meta("gderi_silah"):
+				var m: Array = (e[1] as Node3D).get_meta("gderi_silah")
+				if is_instance_valid(m[0]):
+					w = m[0]
+	if w == null:
+		return
+	var cek: bool = rig.activity == "aim" and _yay_solda() and rig._holding[0]
+	if not cek:
+		if w.get_meta("kiris_cekili", false):
+			Kavrama.kiris_cek(w, null)
+			w.set_meta("kiris_cekili", false)
+		return
+	# Kişinin sağ kolunun kemik öneki (modelde "L_"/"R_" adları kişinin sağ/soluyla ters olabilir)
+	var y := ""
+	var el_i := -1
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == "r":
+			el_i = z["kem"][2]
+			y = skel.get_bone_name(el_i).substr(0, 2)
+	if el_i < 0:
+		return
+	var gx := skel.global_transform
+	var n := 0
+	var p := Vector3.ZERO
+	for b in [y + "Index2", y + "Middle2"]:
+		var i := skel.find_bone(b)
+		if i >= 0:
+			p += gx * skel.get_bone_global_pose(i).origin
+			n += 1
+	if n == 0:
+		p = gx * skel.get_bone_global_pose(el_i).origin
+		n = 1
+	Kavrama.kiris_cek(w, p / n)
+	w.set_meta("kiris_cekili", true)
 
 
 ## 0.99.140 BAĞDAŞTA ETEK (17e 06_seated, 08_write; Fable c21/c24): uzun giysilide baldırın önünde sarkan kumaş baldır
@@ -2745,6 +2791,30 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 	var oy := maxf(orta.y - kisi.global_position.y, 0.6)
 	var hedef := orta - gb.y.normalized() * 0.15 * oy + gb.z.normalized() * 0.25 * oy
 	hn.global_transform = Transform3D(gb, hedef)
+
+
+## 0.99.141 (Fable: kadın mektup, işçi formu; oyunda 9'da paşanın mektubu, 12'de Nihat'ın formu, el değiştirmeler):
+## gösterilen (okunmayan) ince yaprak bebeğin elinin ortasındaydı; kâğıdın yarısı ön kolun üstüne yatıyor, yenin içinden
+## geçiyordu. Yaprak bir kez elin ötesine kayar: dirseğe bakan kenarı avuçta (çimdik o kenarı tutar), gövdesi bilekten
+## öteye uzanır. Dönen eşya (spin) ve okunan eşya (_okunan_yerlestir) dokunulmaz.
+func _gosterilen_yerlestir() -> void:
+	var hn := rig._held
+	if hn == null or not is_instance_valid(hn) or rig._held_read or hn.get_child_count() == 0:
+		return
+	if rig._held_tw != null and rig._held_tw.is_valid():
+		return
+	var m := hn.get_child(0) as Node3D
+	if m == null or int(m.get_meta("gd_goster", -1)) == hn.get_instance_id():
+		return
+	m.set_meta("gd_goster", hn.get_instance_id())
+	var k := _yaprak(m)
+	if k.size == Vector3.ZERO:
+		return
+	# Rig.hold_item: eşya dirseğin altında, düğümün +y'si dirseğe doğru. Kutunun dirseğe en yakın kenarı elin 1,2 cm üstüne
+	var ust := -INF
+	for i in 8:
+		ust = maxf(ust, (m.transform * k.get_endpoint(i)).y)
+	m.position.y -= ust - 0.012
 
 
 func _koltuk_esya() -> Node3D:

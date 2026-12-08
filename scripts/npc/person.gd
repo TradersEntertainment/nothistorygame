@@ -1336,9 +1336,11 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			cs.position = Vector3(0, -0.3, 0.06)
 			for k in 3:
 				var a := k * TAU / 3.0
-				Props.cyl(cs, 0.004, 0.5, Vector3(cos(a) * 0.03, -0.25, sin(a) * 0.03), Color("b89040"), Vector3.ZERO, 3)
+				Props.cyl(cs, 0.004, 0.5, Vector3(cos(a) * 0.03, -0.25, sin(a) * 0.03), Color("b89040"), Vector3.ZERO, 6)
 			Props.ball(cs, 0.08, Vector3(0, -0.52, 0), Color("b88a3a"), Vector3(1, 0.8, 1), 8)
 			Props.cyl(cs, 0.06, 0.08, Vector3(0, -0.44, 0), Color("a87a30"), Vector3.ZERO, 8, 0.02)
+			# 0.99.141 (Fable: zincirlerin arasında kara levha): ince zincirlerin konturu kalın kara şerit gibi görünüyordu
+			Props.strip_outlines(cs)
 			var sm := CPUParticles3D.new()
 			sm.position = Vector3(0, -0.4, 0)
 			sm.amount = 14
@@ -1351,17 +1353,17 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			sm.gravity = Vector3(0, 0.15, 0)
 			sm.scale_amount_min = 0.5
 			sm.scale_amount_max = 1.4
-			var smm := SphereMesh.new()
-			smm.radius = 0.06
-			smm.height = 0.12
-			smm.radial_segments = 6
-			smm.rings = 3
-			var smat := StandardMaterial3D.new()
-			smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			smat.albedo_color = Color(0.85, 0.85, 0.88, 0.35)
-			smm.material = smat
+			# 0.99.141 (Fable: köşeli duman topları): altı kenarlı küre yerine yumuşak yuvarlak billboard (Vfx.smoke_wisp gibi);
+			# yükseldikçe büyür ve söner
+			var smm := QuadMesh.new()
+			smm.size = Vector2(0.13, 0.13)
+			smm.material = Vfx._soft_mat(Color(0.86, 0.86, 0.88, 0.45))
 			sm.mesh = smm
+			var sc := Curve.new()
+			sc.add_point(Vector2(0.0, 0.4))
+			sc.add_point(Vector2(1.0, 2.2))
+			sm.scale_amount_curve = sc
+			sm.color_ramp = Vfx._grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.0)])
 			cs.add_child(sm)
 		"fanari":
 			# Alay feneri: uzun sırığın ucunda demir kafesli, cam yüzlü kandil (fırtınada da yanar)

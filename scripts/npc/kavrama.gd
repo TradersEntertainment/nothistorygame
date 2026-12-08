@@ -33,13 +33,16 @@ const TABLO := {
 	# Mızrak (Soldier.equip 2,7 m; Person.equip 2,6 m): sap yerel +Y, sapın elde tutulabilir aralığı
 	"spear": {"tur": "guc", "eksen": Vector3.UP, "a": -0.3, "b": 1.1, "r": 0.024, "sec": "ideal", "boy": 2.7, "gercek": 2.5},
 	# Kılıç (Blades.kilij: kabza -0,10..0,06, balçak 0,07; silah_kilic modeli: kabza -0,10..-0,02, balçak 0,036)
-	"sword": {"tur": "guc", "eksen": Vector3.UP, "a": -0.065, "b": -0.045, "r": 0.021, "sec": "yakin", "boy": 0.95, "gercek": 0.9},
+	# 0.99.141 (Fable: kabza sargısı parmakların arasından taşıyor): kılıç, spathion ve meşalede r modelin kabzası (tutuş
+	# bölgesinde ölçülen yarıçap 2,9 / 3,0 / 3,1 cm; tablo 2,1 / 2,0 / 2,6 cm varsayıyordu)
+	"sword": {"tur": "guc", "eksen": Vector3.UP, "a": -0.065, "b": -0.045, "r": 0.029, "sec": "yakin", "boy": 0.95, "gercek": 0.9},
 	# Bizans kılıcı (Blades.spathion: kabza -0,095..0,055, balçak 0,07; silah_spathion: kabza -0,05..0,0, balçak 0,054)
-	"spathion": {"tur": "guc", "eksen": Vector3.UP, "a": -0.035, "b": -0.01, "r": 0.02, "sec": "yakin", "boy": 1.0, "gercek": 0.9},
-	# Balta (Soldier.equip): sap -0,15..0,75, baş üstte
-	"axe": {"tur": "guc", "eksen": Vector3.UP, "a": -0.08, "b": 0.12, "r": 0.025, "sec": "yakin", "egim": 0.9, "boy": 0.9, "gercek": 0.8},
+	"spathion": {"tur": "guc", "eksen": Vector3.UP, "a": -0.035, "b": -0.01, "r": 0.03, "sec": "yakin", "boy": 1.0, "gercek": 0.9},
+	# Balta (Soldier.equip): sap -0,15..0,75, baş üstte. 0.99.141: r modelin sapı (esya_balta tutuşta ~3,4 cm; 2,5 cm
+	# varsayılınca parmaklar sapın içine giriyordu, Fable)
+	"axe": {"tur": "guc", "eksen": Vector3.UP, "a": -0.08, "b": 0.12, "r": 0.033, "sec": "yakin", "egim": 0.9, "boy": 0.9, "gercek": 0.8},
 	# Meşale (Soldier.equip): sap -0,145..0,805, sargı üstte
-	"torch": {"tur": "guc", "eksen": Vector3.UP, "a": -0.06, "b": 0.25, "r": 0.026, "sec": "yakin", "egim": 0.8, "boy": 0.95, "gercek": 0.7},
+	"torch": {"tur": "guc", "eksen": Vector3.UP, "a": -0.06, "b": 0.25, "r": 0.031, "sec": "yakin", "egim": 0.8, "boy": 0.95, "gercek": 0.7},
 	# Yay (Blades.bow_parts): kabza orijinde, kollar ±Y; sol el kabzada, başparmak üst kola
 	# Bebekte yay (balta, meşale) ön kola koşut iner (kol sapın içinden geçer); modelde dinlenmede üst ucu öne yatar (egim:
 	# eşyanın yerel X çevresinde en az bu kadar, rad; nişanda ArcherLoop 1,45 yazar, dokunulmaz). Görsel; eşya pivotta.
@@ -634,7 +637,55 @@ static func _kiris(w: Node3D, k: Dictionary) -> void:
 	var tmp := Vector3.UP if absf(yv.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
 	var xv := tmp.cross(yv).normalized()
 	ki.transform = Transform3D(Basis(xv, yv, xv.cross(yv)), (a + b) * 0.5)
+	ki.set_meta("uclar", [a, b])
 	w.add_child(ki)
+
+
+## 0.99.141 (Fable: okçunun çekiş eli kirişte değil, kiriş hiç gerilmiyor): nişanda kiriş iki kol ucundan çekiş noktasına
+## (dünya) V çizer; nokta null ise düz kiriş geri gelir. İki yarım aynı malzemeyle, yükseklik 1'lik silindirin boyu ölçekle.
+static func kiris_cek(w: Node3D, nokta = null) -> void:
+	var ki := w.get_node_or_null("Kiris") as MeshInstance3D
+	if ki == null or not ki.has_meta("uclar"):
+		return
+	var ya := w.get_node_or_null("KirisA") as MeshInstance3D
+	var yb := w.get_node_or_null("KirisB") as MeshInstance3D
+	if nokta == null:
+		ki.visible = true
+		if ya != null:
+			ya.visible = false
+			yb.visible = false
+		return
+	if ya == null:
+		var cm0 := ki.mesh as CylinderMesh
+		var cm := CylinderMesh.new()
+		cm.top_radius = cm0.top_radius
+		cm.bottom_radius = cm0.bottom_radius
+		cm.height = 1.0
+		cm.radial_segments = 5
+		cm.rings = 1
+		cm.material = cm0.material
+		for ad in ["KirisA", "KirisB"]:
+			var y := MeshInstance3D.new()
+			y.name = ad
+			y.mesh = cm
+			y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			y.set_meta("birlik_yok", true)
+			w.add_child(y)
+		ya = w.get_node("KirisA") as MeshInstance3D
+		yb = w.get_node("KirisB") as MeshInstance3D
+	var uc: Array = ki.get_meta("uclar")
+	var c := w.global_transform.affine_inverse() * (nokta as Vector3)
+	ki.visible = false
+	for i in 2:
+		var y := ya if i == 0 else yb
+		var a: Vector3 = uc[i]
+		var d := c - a
+		var boy := maxf(d.length(), 0.001)
+		var yv := d / boy
+		var tmp := Vector3.UP if absf(yv.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+		var xv := tmp.cross(yv).normalized()
+		y.transform = Transform3D(Basis(xv, yv * boy, xv.cross(yv)), a + d * 0.5)
+		y.visible = true
 
 
 ## Model eşyayı söker, yordamsal ağları geri açar (model geri alınınca)
@@ -703,14 +754,9 @@ static func _malzeme(src: BaseMaterial3D) -> Material:
 	mm.rim_enabled = true
 	mm.rim = 0.2
 	mm.rim_tint = 0.5
-	if Props.outlines:
-		var o := StandardMaterial3D.new()
-		o.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		o.albedo_color = Props.OUTLINE_COLOR
-		o.cull_mode = BaseMaterial3D.CULL_FRONT
-		o.grow = true
-		o.grow_amount = Props.OUTLINE_WIDTH
-		o.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		mm.next_pass = o
+	# 0.99.141 (Fable: kalkan ve tunikte kara kontur dikenleri, üçgen kıymıklar): eşya modelinde kontur yok. Düz büyütmeli
+	# kontur Tripo ağlarının dikiş yerlerinde (kırık normaller) kenardan fırlayan kara dikenler bırakıyordu. Mızrak ve
+	# değnek gibi (sahibi: "mızrak sapları kara çizgili"): eşyalar dokusuyla okunur
+	mm.next_pass = null
 	_malz[k] = mm
 	return mm
