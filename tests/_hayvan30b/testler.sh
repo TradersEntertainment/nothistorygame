@@ -62,8 +62,12 @@ fi
 if [ "$GRUP" = "bolum" ]; then
   n=0
   i=0
+  # G30d: KOSU_BAS/KOSU_SON (1'den, dahil) ile kuyruğun bir dilimi (uzun kuyruk birkaç parçada)
+  KB="${KOSU_BAS:-1}"
+  KS="${KOSU_SON:-100000}"
   for k in "${KOSULAR[@]}"; do
     i=$((i + 1))
+    if [ "$i" -lt "$KB" ] || [ "$i" -gt "$KS" ]; then continue; fi
     ( timeout 1200 "$GODOT" --headless --max-fps 20 --path . -- $k > "$OUT/k$i.txt" 2>&1
       echo "== $k (rc=$?)" > "$OUT/k$i.ozet"; grep -E "$SUZ" "$OUT/k$i.txt" | awk '!seen[$0]++' | head -40 >> "$OUT/k$i.ozet" ) &
     n=$((n + 1))
