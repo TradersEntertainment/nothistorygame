@@ -120,9 +120,14 @@ static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BA
 static func sparks(parent: Node, pos: Vector3, size := 1.0) -> void:
 	if parent == null:
 		return
-	var s := _sphere(0.025 * size, _mat(Color.WHITE, 1.0), 4)
-	_burst(parent, pos, 14, s, _grad([Color("fffbe0"), Color("ffd060"), Color(1.0, 0.5, 0.1, 0.0)]),
-		0.35, Vector2(3.0, 7.0) * size, 70.0, Vector3(0, -9.0, 0), Vector2(0.6, 1.2))
+	var s := _sphere(0.02 * size, _mat(Color.WHITE, 1.0), 6)
+	var p := _burst(parent, pos, 14, s, _grad([Color("fffbe0"), Color("ffd060"), Color(1.0, 0.5, 0.1, 0.0)]),
+		0.35, Vector2(2.5, 5.5) * size, 70.0, Vector3(0, -9.0, 0), Vector2(0.6, 1.2))
+	# 0.99.141: kıvılcım küçülerek söner (saydam olmayan malzemede alfa işlemez): karede havada asılı disk kalmaz
+	var sc := Curve.new()
+	sc.add_point(Vector2(0.0, 1.0))
+	sc.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = sc
 
 
 ## Suya düşen: köpüklü sıçrama sütunu ve halka hâlinde yayılan damlalar.
@@ -367,18 +372,25 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 		f.color_ramp = _grad([layer[0], layer[1], Color(layer[1].r, layer[1].g, layer[1].b, 0.0)])
 		root.add_child(f)
 		f.emitting = true
+	# 0.99.141 (Fable 17e c28: ateşten metrelerce uzakta havada asılı düz turuncu diskler): kıvılcımlar küçük, kısa ömürlü,
+	# ateşin üstünde kalır ve küçülerek söner (saydam olmayan malzemede rengin alfası işlemez; boy eğrisi sıfıra iner)
 	var em := CPUParticles3D.new()
-	em.amount = int(30 * size)
-	em.lifetime = 1.8
-	em.preprocess = 1.0
-	em.mesh = _sphere(0.035, _mat(Color("ffc060"), 4.0))
+	em.amount = int(24 * size)
+	em.lifetime = 1.1
+	em.preprocess = 0.8
+	em.mesh = _sphere(0.022, _mat(Color("ffc060"), 4.0), 6)
 	em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	em.emission_sphere_radius = 0.6 * size
+	em.emission_sphere_radius = 0.45 * size
 	em.direction = Vector3.UP
-	em.spread = 45.0
-	em.initial_velocity_min = 1.5
-	em.initial_velocity_max = 4.0
-	em.gravity = Vector3(0, -1.5, 0) + smoke_dir * 0.5
+	em.spread = 28.0
+	em.initial_velocity_min = 1.0
+	em.initial_velocity_max = 2.4
+	em.gravity = Vector3(0, -1.2, 0) + smoke_dir * 0.4
+	var esc := Curve.new()
+	esc.add_point(Vector2(0.0, 1.0))
+	esc.add_point(Vector2(0.6, 0.7))
+	esc.add_point(Vector2(1.0, 0.0))
+	em.scale_amount_curve = esc
 	em.color_ramp = _grad([Color(1.0, 0.85, 0.4, 1.0), Color(1.0, 0.45, 0.1, 1.0), Color(0.6, 0.2, 0.05, 0.0)])
 	root.add_child(em)
 	em.emitting = true
