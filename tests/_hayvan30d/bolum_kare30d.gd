@@ -207,6 +207,26 @@ func _bolum35o_30d() -> void:
 		_kam.look_at(q + Vector3(0, 0.9, 3.2))
 		await _kaydet(onek + "secim_kagni")
 		_isin(secim)
+		# ışının zemine çarptığı noktanın 1,5 m çevresindeki bütün düğümler (parçacık, ışık, çoklu ağ örneği dahil)
+		var cam := get_viewport().get_camera_3d()
+		var vs := get_viewport().get_visible_rect().size
+		var ts := Vector2(get_viewport().get_texture().get_size())
+		var o := cam.project_ray_origin(secim * vs / ts)
+		var dr := cam.project_ray_normal(secim * vs / ts)
+		for tt in range(4, 40):
+			var w := o + dr * float(tt) * 0.5
+			if w.y < ThraceRoad.ground_y(w.x, w.z) + 0.05:
+				for n in get_tree().root.find_children("*", "Node3D", true, false):
+					var nd := n as Node3D
+					if nd.global_position.distance_to(w) < 1.5:
+						print("YAKIN35 d=%.2f sinif=%s yol=%s betik=%s" % [nd.global_position.distance_to(w), nd.get_class(), nd.get_path(), nd.get_script().resource_path if nd.get_script() else "-"])
+					if nd is MultiMeshInstance3D and (nd as MultiMeshInstance3D).multimesh:
+						var mm := (nd as MultiMeshInstance3D).multimesh
+						for k in mm.instance_count:
+							if (nd.global_transform * mm.get_instance_transform(k).origin).distance_to(w) < 0.8:
+								print("YAKIN35_MM yol=%s k=%d ag=%s" % [nd.get_path(), k, mm.mesh.resource_name if mm.mesh else "-"])
+				print("YAKIN35_NOKTA %s" % w)
+				break
 	_kam.global_position = q + f * 3.6 + Vector3(0, 7.0, 0)
 	_kam.look_at(q + f * 3.6 + Vector3(0, 0.6, 0) + f * 0.01)
 	await _kaydet(onek + "ok_ust")
