@@ -21,6 +21,9 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
 ## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
+## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
+## kâğıdın altında yumruk gibi kalıyordu (0.99.141 Fable: "kâğıt parmakta değil, elin üstünde havada").
+const CIMDIK_ICERI := 0.03
 ## Model malzemesi/ölçü sürümü (kalabalık önbelleği bunu okur: Faz C)
 const SURUM := 2
 ## Katmanlar arası karışım süresi (sn)
@@ -3559,7 +3562,7 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 				en_d = d
 				var o: int = ax[0] if a == ax[1] else ax[1]
 				q = mer
-				q[a] = kenar - sgn * 0.012 / xf.basis.get_scale()[a]
+				q[a] = kenar - sgn * CIMDIK_ICERI / xf.basis.get_scale()[a]
 				q[o] = clampf(el_y[o], mer[o] - k.size[o] * 0.35, mer[o] + k.size[o] * 0.35)
 				ic = Vector3.ZERO
 				ic[a] = -sgn

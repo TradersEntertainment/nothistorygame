@@ -181,6 +181,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 ## dinlenme çerçevesinde; parmak yönü.
 const CIMDIK_ISARET := [32.0, 38.0, 22.0]
 const CIMDIK_KIVRIK := [60.0, 70.0, 40.0]
+const CIMDIK_EK := {"Middle": 4.0, "Ring": 8.0, "Pinky": 12.0}
 static var _cimdik: Dictionary = {}
 
 static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
@@ -231,7 +232,10 @@ static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 			"Thumb":
 				out[k] = GUC_BAS[j] * float(en[2])
 			_:
-				out[k] = CIMDIK_KIVRIK[j]
+				# Kart tutar gibi: orta, yüzük, serçe işaretin yanında kâğıdın arkasında (işaretin açısı, dışa doğru biraz
+				# daha bükük). Avuca kıvrıkken (CIMDIK_KIVRIK) kâğıdın altında yumruk oluyor, kâğıt elin üstünde havada
+				# duruyor gibi okunuyordu (0.99.141 Fable).
+				out[k] = CIMDIK_ISARET[j] * float(en[1]) * 0.5 + float(CIMDIK_EK.get(p, 0.0))
 	var ia2: Array = CIMDIK_ISARET.map(func(a: float) -> float: return a * float(en[1]))
 	var ta2: Array = GUC_BAS.map(func(a: float) -> float: return a * float(en[2]))
 	var iu2: Vector3 = uc.call("Index", ia2, 0.0)

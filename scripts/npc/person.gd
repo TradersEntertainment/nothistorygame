@@ -1361,11 +1361,17 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			cs.set_meta("esya_tur", "censer")
 			_elbow_r.add_child(cs)
 			cs.position = Vector3(0, -0.3, 0.06)
+			# Üç zincir elin kancasından (kavrama noktası, yerel başlangıç) kabın ağzına açılır; halka halka (Stage.chain:
+			# her halka bir öncekine dik). 0.99.141 Fable: üç düz çubuk zincir gibi okunmuyordu
+			Props.ball(cs, 0.012, Vector3.ZERO, Color("b89040"), Vector3.ONE, 6)
 			for k in 3:
 				var a := k * TAU / 3.0
-				Props.cyl(cs, 0.004, 0.5, Vector3(cos(a) * 0.03, -0.25, sin(a) * 0.03), Color("b89040"), Vector3.ZERO, 6)
-			Props.ball(cs, 0.08, Vector3(0, -0.52, 0), Color("b88a3a"), Vector3(1, 0.8, 1), 8)
-			Props.cyl(cs, 0.06, 0.08, Vector3(0, -0.44, 0), Color("a87a30"), Vector3.ZERO, 8, 0.02)
+				Stage.chain(cs, Vector3(0, -0.01, 0), Vector3(cos(a) * 0.055, -0.41, sin(a) * 0.055), 0.0, 0.016, Color("b89040"))
+			# Kap koyu bronz ve yuvarlak (16 kenar): 8 kenarlı açık sarı top oyuncak gibi duruyordu (0.99.141)
+			Props.ball(cs, 0.075, Vector3(0, -0.52, 0), Color("7a5420"), Vector3(1, 0.75, 1), 16)
+			Props.cyl(cs, 0.062, 0.025, Vector3(0, -0.47, 0), Color("6a4818"), Vector3.ZERO, 16)
+			Props.ball(cs, 0.058, Vector3(0, -0.455, 0), Color("8a6428"), Vector3(1, 0.7, 1), 16)
+			Props.ball(cs, 0.014, Vector3(0, -0.41, 0), Color("8a6428"), Vector3.ONE, 8)
 			# 0.99.141 (Fable: zincirlerin arasında kara levha): ince zincirlerin konturu kalın kara şerit gibi görünüyordu
 			Props.strip_outlines(cs)
 			var sm := CPUParticles3D.new()
