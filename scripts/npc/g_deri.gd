@@ -2217,8 +2217,11 @@ func _son_ic() -> void:
 			var u := maxf(omz.distance_to(hb), 0.05)
 			var cek := hb + ileri * 0.5 * u + yan_v * 0.3 * u - Vector3.UP * 0.1 * u
 			hdf = skel_inv * cek
-			var bbo := rig.body.global_basis
-			pole = skel_inv.basis * (-bbo.x.normalized() * 1.0 - bbo.z.normalized() * 0.6)      # dirsek dışta ve geride
+			# Dirsek okun doğrultusunda geride, çene hizasının biraz altında. Eski kutup (-gövde x) yay tarafıydı (bebeğin sağ
+			# kolu +X'te): dirsek göğsün önüne giriyor, önden çeken kol görünmüyordu (0.99.141 okçu yakın karesi). Kutbun "dışa"
+			# payı büyük olunca omuz→el doğrultusunda kalıp düşüyor, geriye yalnız yukarı kalıyordu: dirsek başın üstüne
+			# kalkıyor, ön kol yüzü örtüyordu (0.99.143 ilk deneme)
+			pole = skel_inv.basis * (yan_v * 0.3 - ileri * 1.0 - Vector3.UP * 0.1)
 			esya = true
 		elif z["tur"] == "kol" and rig.activity == "whittle" and _yont_ucler() != null:
 			# 0.99.140 YONTMA: sol el sopayı kucağın üstünde dibinden tutar, sopa öne-sağa-aşağı uzanır; sağ el bıçakla sopanın
@@ -3422,6 +3425,8 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 	if t.has("egim") and node.rotation.x < float(t["egim"]):
 		node.rotation.x = float(t["egim"])
 	_dinlen(z, str(e[0]), node, el, t)
+	if str(e[0]) == "bow" and z["yan"] == "l":
+		_yay_kaldir(z, node, x0 != null)
 	var gx := skel.global_transform
 	var olc := gx.basis.get_scale().x
 	var xf := skel_inv * node.global_transform
@@ -3977,6 +3982,36 @@ func giyili() -> bool:
 
 
 ## Modelin el kemiğinin dünya konumu (yan: "l"/"r" bebeğin kolu)
+## 0.99.143 OKÇU: nişanda yay çeken elin (çene) hizasına kalkar. Bebeğin "aim" pozunda yay göğüs hizasındaydı: takılı ok
+## çeneden yaya ~30° aşağı yatıyordu. Yay düğümü yalnız kaldırılır (ebeveyn uzayında ek; dinlenme dönüşümü her kare yeniden
+## yazılıyorsa ek zaten silinmiştir, yazılmıyorsa önceki ek geri alınır, birikmez); kol erimi aşılmaz.
+func _yay_kaldir(z: Dictionary, yay: Node3D, yeniden_yazildi: bool) -> void:
+	var par := yay.get_parent() as Node3D
+	if par == null:
+		return
+	var once: Vector3 = yay.get_meta("gd_yay_ek", Vector3.ZERO)
+	if not yeniden_yazildi:
+		yay.position -= once
+	yay.set_meta("gd_yay_ek", Vector3.ZERO)
+	if rig.activity != "aim":
+		return
+	var gx := skel.global_transform
+	var hb: Vector3 = gx * skel.get_bone_global_pose(_bas_i).origin
+	var omz: Vector3 = gx * skel.get_bone_global_pose(z["kem"][0]).origin
+	var u := maxf(omz.distance_to(hb), 0.05)
+	var g := yay.global_position
+	var dy := clampf(hb.y - 0.1 * u - 0.02 - g.y, 0.0, 0.3)
+	if dy < 0.005:
+		return
+	var hedef := g + Vector3(0, dy, 0)
+	var erim := (float(z["a"]) + float(z["b"])) * gx.basis.get_scale().x * 0.95
+	if hedef.distance_to(omz) > erim:
+		hedef = omz + (hedef - omz).normalized() * erim
+	var ek := par.global_transform.basis.inverse() * (hedef - g)
+	yay.position += ek
+	yay.set_meta("gd_yay_ek", ek)
+
+
 func el_konumu(yan: String) -> Vector3:
 	for z: Dictionary in _zincir:
 		if z["tur"] == "kol" and z["yan"] == yan:

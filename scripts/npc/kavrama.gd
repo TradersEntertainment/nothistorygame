@@ -662,11 +662,14 @@ static func kiris_cek(w: Node3D, nokta = null) -> void:
 		return
 	var ya := w.get_node_or_null("KirisA") as MeshInstance3D
 	var yb := w.get_node_or_null("KirisB") as MeshInstance3D
+	var ok := w.get_node_or_null("NisanOk") as MeshInstance3D
 	if nokta == null:
 		ki.visible = true
 		if ya != null:
 			ya.visible = false
 			yb.visible = false
+		if ok != null:
+			ok.visible = false
 		return
 	if ya == null:
 		var cm0 := ki.mesh as CylinderMesh
@@ -699,6 +702,34 @@ static func kiris_cek(w: Node3D, nokta = null) -> void:
 		var xv := tmp.cross(yv).normalized()
 		y.transform = Transform3D(Basis(xv, yv * boy, xv.cross(yv)), a + d * 0.5)
 		y.visible = true
+	# Yaya takılı ok: gezi kirişin çekildiği noktada, ok kabzayı tutan yumruğun üstünden ileri bakar. Nişanda ok yoktu: okçu
+	# boş yayı geriyordu (0.99.141 okçu yakın karesi)
+	if ok == null:
+		ok = MeshInstance3D.new()
+		ok.name = "NisanOk"
+		ok.mesh = Assault.arrow_mesh()
+		# Kontursuz (0.99.141'de eşya konturları kalktı; kara çizgili ok yayın yanında yordamsal kalıyordu)
+		ok.material_override = CharKit.vc_mat(false)
+		ok.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ok.set_meta("birlik_yok", true)
+		w.add_child(ok)
+	var orta_w := w.global_transform * (((uc[0] as Vector3) + (uc[1] as Vector3)) * 0.5)
+	var gez_w: Vector3 = nokta
+	# Ok yumruğun üstünde yatar (kabza düğümü avuçta; 4 cm yukarısı): kiriş uçlarının ortasına bakınca yumruğun altından geçiyordu
+	var kabza := (w.get_parent() as Node3D).global_position + Vector3.UP * 0.04 if w.get_parent() is Node3D else orta_w
+	var yon := kabza - gez_w
+	var cekis := yon.length()
+	if cekis < 0.05:
+		ok.visible = false
+		return
+	yon = yon.normalized()
+	var ust := Vector3.UP if absf(yon.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+	var xo := ust.cross(yon).normalized()
+	# Ok çekiş boyunda: gezi kirişte, temren kabzanın 16 cm önünde (ağ 0,93 m: kuyruk -0,425, temren ucu +0,505). Tam boy ok
+	# çocuk okçuda yayın yarım metre önüne taşıyordu
+	var s := clampf((cekis + 0.16) / 0.93, 0.45, 1.0)
+	ok.global_transform = Transform3D(Basis(xo, yon.cross(xo), yon).scaled(Vector3(s, s, s)), gez_w + yon * 0.425 * s)
+	ok.visible = true
 
 
 ## Model eşyayı söker, yordamsal ağları geri açar (model geri alınınca)
