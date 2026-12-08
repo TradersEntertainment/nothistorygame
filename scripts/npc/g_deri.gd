@@ -3164,6 +3164,17 @@ func _kavrama_satir(z: Dictionary, d_av: float, d_uc: float) -> void:
 	var el := skel.global_transform * skel.get_bone_global_pose(z["kem"][2]).origin
 	print("KVDBG uzat=%.3f kalk=%.3f w2=%.2f seyrek=%d kv_t=%d kare=%d el_hedef=%.4f body_rx=%.2f body_y=%.2f kisi_sc=%s olcek=%.3f" % [float(z.get("uzat", 1.0)), _kalk_son, _w2, _seyrek,
 		int(z.get("kv_t", -1)), Engine.get_process_frames(), el.distance_to(z.get("hedef_w", el)), rig.body.rotation.x, rig.body.position.y, kisi.global_basis.get_scale(), olcek])
+	# 0.99.143: CI 0.99.142'de 26 mızraklıda bir kez (el_hedef 1,5 cm, avuç tam, parmak ucu 1,2 cm); izli 28 koşuda çıkmadı.
+	# Sonraki çıkışta kök: el dönüşü hedeften (aci), bilek hedeften (hp), omuz IK'nın varsaydığı yerden (om), köprücük
+	# dinlenme dönüşünden (pq) ne kadar sapıyor; katman bayrakları
+	var hg := skel.get_bone_global_pose(z["kem"][2])
+	var ua := skel.get_bone_global_pose(z["kem"][0])
+	var par := skel.get_bone_parent(z["kem"][0])
+	var pq := Quaternion(skel.get_bone_global_pose(par).basis.orthonormalized()).angle_to(z["par_q"]) if par >= 0 else -1.0
+	print("KVDBG aci=%.4f hp=%.4f om=%.4f pq=%.4f rest=%s hip=%s imza=%.6f anim=%s seyrek=%d" % [
+		Quaternion(hg.basis.orthonormalized()).angle_to(z.get("kv_q", Quaternion.IDENTITY)),
+		hg.origin.distance_to(z.get("kv_H", hg.origin)) * olcek, ua.origin.distance_to(z["s"]) * olcek, pq,
+		str(_rest_yazildi), str(_hip_rest), _imza - _son_imza, _anim, _seyrek])
 	print("KAVRAMAAUDIT esya=%s kisi=%s@%s el=%s avuc=%.3f uc=%.3f is=%s" % [tur, ad, str(kisi.get_path()).get_file(), z["yan"],
 		d_av, d_uc, rig.activity])
 
@@ -3725,6 +3736,8 @@ func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector
 		z["kv_r"] = r_s * olc
 		z["kv_t"] = Engine.get_process_frames()
 		z["kv_gx"] = skel.global_transform
+		z["kv_q"] = h[1]
+		z["kv_H"] = h[0]
 	return [h[0], h[1], pole]
 
 
