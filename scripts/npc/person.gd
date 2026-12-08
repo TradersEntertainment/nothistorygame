@@ -1366,12 +1366,22 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			Props.ball(cs, 0.012, Vector3.ZERO, Color("b89040"), Vector3.ONE, 6)
 			for k in 3:
 				var a := k * TAU / 3.0
-				Stage.chain(cs, Vector3(0, -0.01, 0), Vector3(cos(a) * 0.055, -0.41, sin(a) * 0.055), 0.0, 0.016, Color("b89040"))
-			# Kap koyu bronz ve yuvarlak (16 kenar): 8 kenarlı açık sarı top oyuncak gibi duruyordu (0.99.141)
-			Props.ball(cs, 0.075, Vector3(0, -0.52, 0), Color("7a5420"), Vector3(1, 0.75, 1), 16)
-			Props.cyl(cs, 0.062, 0.025, Vector3(0, -0.47, 0), Color("6a4818"), Vector3.ZERO, 16)
-			Props.ball(cs, 0.058, Vector3(0, -0.455, 0), Color("8a6428"), Vector3(1, 0.7, 1), 16)
-			Props.ball(cs, 0.014, Vector3(0, -0.41, 0), Color("8a6428"), Vector3.ONE, 8)
+				# Zincir kap ağzının kulakçığında biter (Fable: bir zincirin ucu kapağın üstünde boşta kalıyordu)
+				var uc := Vector3(cos(a) * 0.064, -0.458, sin(a) * 0.064)
+				Stage.chain(cs, Vector3(0, -0.01, 0), uc, 0.0, 0.016, Color("b89040"))
+				Props.ball(cs, 0.009, uc, Color("8a6428"), Vector3.ONE, 6)
+			# Kap koyu bronz ve yuvarlak (16 kenar): 8 kenarlı açık sarı top oyuncak gibi duruyordu (0.99.141). Kendi metal
+			# malzemesi (paylaşılan Props.mat önbelleğine dokunmadan): Fable "düz mat, metal hissi yok"
+			var bronz := (Props.mat(Color("6a4a1c")).duplicate() as StandardMaterial3D)
+			bronz.metallic = 0.75
+			bronz.roughness = 0.38
+			bronz.metallic_specular = 0.7
+			bronz.next_pass = null          # dış hatsız (strip_outlines düz malzemeyle değiştirmesin)
+			for parca: MeshInstance3D in [Props.ball(cs, 0.075, Vector3(0, -0.52, 0), Color("6a4a1c"), Vector3(1, 0.75, 1), 16),
+					Props.cyl(cs, 0.062, 0.025, Vector3(0, -0.47, 0), Color("5a3e16"), Vector3.ZERO, 16),
+					Props.ball(cs, 0.058, Vector3(0, -0.455, 0), Color("7a5620"), Vector3(1, 0.7, 1), 16),
+					Props.ball(cs, 0.014, Vector3(0, -0.41, 0), Color("7a5620"), Vector3.ONE, 8)]:
+				parca.material_override = bronz
 			# 0.99.141 (Fable: zincirlerin arasında kara levha): ince zincirlerin konturu kalın kara şerit gibi görünüyordu
 			Props.strip_outlines(cs)
 			var sm := CPUParticles3D.new()

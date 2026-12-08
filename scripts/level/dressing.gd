@@ -818,7 +818,8 @@ func horse(p: Vector3, color: Color) -> void:
 		# Hazır model (Quaternius, iskeletli, boşta döngüsü); kazık ve yem torbası bizden
 		_nodes.append(["horse", _frame * Transform3D(Basis.IDENTITY, p), ["Idle", Color.WHITE.lerp(color, 0.45), color]])
 		cyl(0.06, 1.2, p + Vector3(0.8, 0.6, 1.4), Color("5a3a22"), Vector3.ZERO, 5)
-		solid(Vector3(0.6, 1.6, 2.2), p + Vector3(0, 0.8, 0.2))      # hazır modelli atın içinden de yürünmesin
+		# Atın içinden yürünmez: Kit.horse atın kendi çarpışma kutusunu kurar (atla birlikte eğime oturur). Burada ikinci, sabit
+		# bir kutu vardı: zemine oturan at onun içinde kalıyordu (0.99.141 bölüm 2, VISAUDIT icice)
 		return
 	box(Vector3(0.5, 0.6, 1.5), p + Vector3(0, 1.3, 0), color)
 	box(Vector3(0.3, 0.7, 0.35), p + Vector3(0, 1.75, 0.8), color, Vector3(-35, 0, 0))

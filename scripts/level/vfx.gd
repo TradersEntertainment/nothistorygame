@@ -419,7 +419,8 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	ssc.add_point(Vector2(0.0, 0.4))
 	ssc.add_point(Vector2(1.0, 2.2))
 	sm.scale_amount_curve = ssc
-	sm.color_ramp = _grad([Color(0.18, 0.15, 0.13, 0.0), Color(0.16, 0.14, 0.12, 0.75), Color(0.3, 0.28, 0.26, 0.0)])
+	# Yumuşak billboard ışıksız: koyu rampa simsiyah küme gibi duruyordu (0.99.141 Fable) — açık gri, yarı saydam
+	sm.color_ramp = _grad([Color(0.42, 0.4, 0.38, 0.0), Color(0.38, 0.36, 0.34, 0.5), Color(0.55, 0.53, 0.5, 0.0)])
 	root.add_child(sm)
 	sm.emitting = true
 	var l := OmniLight3D.new()

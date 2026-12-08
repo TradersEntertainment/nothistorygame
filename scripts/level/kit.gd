@@ -246,9 +246,14 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 	h.rotation.y = yaw
 	# 0.99.141: canlı at modeli (eyer, koşum, yular kendi dokusunda; "dur" pozu). Pişmiş tek ağ açık donda bembeyaz,
 	# yüzleri kırık ("origami") görünüyordu (G30d Fable, bölüm 2 at sırası; G30c'den beri). KIT_AT_PISMIS=1 eski yol.
-	var canli: HayvanModel = null if OS.has_environment("KIT_AT_PISMIS") else HayvanModel.yeni("at", H, {"renk": don, "poz": "dur"})
+	# Açık don (kır at) gölgesiz düz beyaz görünüyordu: parlaklık sınırlanır (0.99.141 Fable)
+	var don_s := don
+	if don_s.v > 0.78:
+		don_s.v = 0.78
+	var canli: HayvanModel = null if OS.has_environment("KIT_AT_PISMIS") else HayvanModel.yeni("at", H, {"renk": don_s, "poz": "dur"})
 	if canli != null:
 		h.add_child(canli)
+		_at_zemine(h)
 	else:
 		var mi := MeshInstance3D.new()
 		mi.name = "Ag"
@@ -288,6 +293,34 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 		body.add_child(cs)
 		h.add_child(body)
 	return h
+
+
+## Kamp atı eğimli zeminde: gövde ön ve arka ayağın altındaki görünen zemine göre oturur ve eğime yatar (düz duran at
+## yokuşta arka ayaklarıyla 28 cm havada kalıyordu; 0.99.141 bölüm 2). Çarpışmalar fizik dünyasına iki fizik karesinde
+## yazılır: ölçüm ondan sonra.
+static func _at_zemine(h: Node3D) -> void:
+	if not h.is_inside_tree():
+		await h.tree_entered
+	await h.get_tree().physics_frame
+	await h.get_tree().physics_frame
+	if not is_instance_valid(h) or not h.is_inside_tree():
+		return
+	var ileri := h.global_basis.z.normalized()
+	ileri.y = 0.0
+	if ileri.length() < 0.01:
+		return
+	ileri = ileri.normalized()
+	var o := h.global_position
+	var yo := Unclip.floor_y(h, o, 0.8, 1.2)
+	var yf := Unclip.floor_y(h, o + ileri * 0.8, 0.8, 1.2)
+	var yb := Unclip.floor_y(h, o - ileri * 0.8, 0.8, 1.2)
+	if is_nan(yo) or is_nan(yf) or is_nan(yb):
+		return
+	var orta := minf(yo, (yf + yb) * 0.5)
+	if absf(orta - o.y) > 0.6:
+		return          # zemin değil (çatı, masa): dokunulmaz
+	h.global_position.y = orta
+	h.rotate_object_local(Vector3.RIGHT, -atan2(yf - yb, 1.6))
 
 
 ## Göz ve burun delikleri: modelde yüz yok; kafa kemiğine bağlı, kemikle birlikte oynar. Arada bir göz kırpar.
