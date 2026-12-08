@@ -1,0 +1,125 @@
+== --chapter=2 --autotest=next (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST chapter=2 -> 3 outcome=2.2
+AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free
+== --chapter=10 --autotest=next (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST chapter=10 -> 11 outcome=10O.1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+== --chapter=16 --autotest=next (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST chapter=16 -> 14 outcome=16.1
+AUTOTEST PASS chapter=14 variant= outcome=14.1 nihat=N1 tolga=T1 sicil= cuma=
+== --chapter=8y --autotest=next (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST chapter=8y -> 9 outcome=8Y.1
+AUTOTEST PASS chapter=9 variant=arch route= byz=true offers=["theodoros"] outcome=9.5 telsiz=4 merak=0
+== --chapter=2 --autotest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3
+== --chapter=2 --autotest=perfect (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=perfect outcome=2.2 stumbles=0 telsiz=3
+== --chapter=2 --autotest=chain (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=chain outcome=2.3 stumbles=0 telsiz=3
+== --chapter=2 --autotest=chainfail (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=chainfail outcome=2.4 stumbles=0 telsiz=3
+== --chapter=2 --autotest=red (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=red outcome=2.5 stumbles=0 telsiz=3
+== --chapter=2 --autotest=swimshore (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=swimshore outcome=2.1 stumbles=1 telsiz=3
+== --chapter=2 --autotest=swimchain (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=swimchain outcome=2.3 stumbles=0 telsiz=3
+== --chapter=10 --autotest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0
+== --chapter=10 --autotest=fail (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant=fail outcome=10O.2 tries=3 envoy=false merak=0
+== --chapter=10 --autotest=honest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant=honest outcome=10O.1 tries=0 envoy=false merak=1
+== --chapter=10 --autotest=selfie (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant=selfie outcome=10O.1 tries=0 envoy=false merak=0
+== --chapter=10 --autotest=byz (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant=byz outcome=10O.1 tries=0 envoy=true merak=0
+== --chapter=10 --autotest=retry (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant=retry outcome=10O.1 tries=1 envoy=false merak=0
+== --chapter=10 --autotest=fez (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=10 variant=fez outcome=10O.1 tries=0 envoy=false merak=0
+== --chapter=16 --autotest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=16 variant= outcome=16.1 ch13=13.6 pecks=3
+== --chapter=16 --autotest=leb (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=16 variant=leb outcome=16.2 ch13=13.2 pecks=0
+== --chapter=16 --autotest=late (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=16 variant=late outcome=16.2 ch13=13.2 pecks=0
+== --chapter=8y --autotest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+== --chapter=8y --autotest=warn (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant=warn outcome=8Y.2 id=item warnings=2 lowered=2 radio=true
+== --chapter=8y --autotest=dep (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant=dep outcome=8Y.3 id=honest warnings=0 lowered=0 radio=true
+== --chapter=8y --autotest=opened (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant=opened outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+== --chapter=8y --autotest=honest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant=honest outcome=8Y.1 id=honest warnings=0 lowered=0 radio=true
+== --chapter=8y --autotest=hikmet (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant=hikmet outcome=8Y.1 id=seal warnings=0 lowered=0 radio=false
+== --chapter=8y --autotest=sinerji (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=8y variant=sinerji outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+== --chapter=26 --autotest (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=2/2
+== --chapter=26 --autotest=nophoto (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=nophoto outcome=26.2 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=4/5
+== --chapter=26 --autotest=hold (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=hold outcome=26.3 water=3 repaired=3 cleared=0 world=W10 gun=3/4 gunner=3/3
+== --chapter=26 --autotest=hold_box (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=hold_box outcome=26.3 water=3 repaired=3 cleared=0 world=W10 gun=3/4 gunner=3/3
+== --chapter=26 --autotest=hold23 (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=hold23 outcome=26.3 water=3 repaired=3 cleared=0 world=W12 gun=3/4 gunner=3/3
+== --chapter=26 --autotest=hold3 (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=hold3 outcome=26.3 water=3 repaired=3 cleared=0 world=W11 gun=3/4 gunner=2/3
+== --chapter=26 --autotest=warn_notrust (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=warn_notrust outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=2/2
+== --chapter=26 --autotest=hold_lose (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=hold_lose outcome=26.1 water=3 repaired=3 cleared=2 world=W1 gun=3/4 gunner=0/2
+== --chapter=26 --autotest=lighter (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=lighter outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=2/2
+== --chapter=26 --autotest=isidore (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=isidore outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3
+== --chapter=26 --autotest=kasim (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=kasim outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3
+== --chapter=26 --autotest=candle (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26 variant=candle outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3
+PASS=40 KOSU=97 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 VISAUDIT_ADAY=0
