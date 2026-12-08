@@ -1514,3 +1514,36 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
   göstermez.
 - **Açık (0.99.141):** 19 oylama sahnesinde kararmada yerine konan (0,5–1 m ışınlanan) tayfa yanındakini 0,42 m itiyor
   (önceden de vardı, denetime takılmıyor). Işınlanma eşiği otomatik testteki hızlı Stage taşımalarını etkileyebilir: tam paketle.
+
+### 0.99.141: tutuşlar, buhurdan, okçu, duman, kamp atı, Halil2
+
+- **Gösterilen kâğıt elin ortasında değil, elin ötesinde durur (0.99.141).** `Rig.hold_item` (okumadan) eşyayı bebeğin elinin
+  ortasına koyuyordu; kâğıdın yarısı ön kolun üstüne yatıyor, yenin içinden geçiyor, model eli 50 cm ötede kalıyordu (kavrama
+  karesi: işçi formu, kadın mektup). İnce yaprak bir kez kayar: dirseğe bakan kenarı avuçta, gövdesi bilekten öteye.
+- **Test kurulumu oyundaki yolu izlemeli (0.99.141).** Kavrama karesindeki mızraklı-kalkanlı asker `Soldier`'dı; `Soldier.equip`
+  "spear_shield" bilmiyordu, asker eli boş göründü. Oyundaki iki çağıran `Person` kullanıyordu. Aynı donanım adı iki sınıfta da
+  aynı şeyi kurar.
+- **Düz büyütmeli kontur Tripo ağında diken bırakır (0.99.141).** Eşya modellerinin `grow` konturu dikiş yerlerinde (kırık
+  normaller) kenardan fırlayan kara dikenler yapıyordu (kalkan). Eşya modelleri konturuzsuz; karakterlerin konturu maskeli
+  gölgelendiricide kalır.
+- **Duman köşeli küreyle yapılmaz (0.99.141).** Buhurdan dumanı altı kenarlı küreydi; yakın planda köşeli gri toplar. Yumuşak
+  yuvarlak billboard (`Vfx._soft_mat`), yükseldikçe büyüyüp söner. İnce zincirin konturu kara şerit gibi görünüyordu: kaldırıldı.
+- **Kavrama yarıçapı modelin gerçek kabzasından alınır (0.99.141).** Tablo yordamsal silahın ölçüsünde kalmıştı (kılıç 2,1,
+  spathion 2,0, meşale 2,6, balta 2,5 cm); Tripo modellerinin kabzası tutuş bölgesinde 2,9 / 3,0 / 3,1 / 3,4 cm. Parmaklar
+  kabzanın içine giriyor, sargı parmak arasından taşıyor görünüyordu. Ölçüm: tutuş bölgesindeki köşelerin eksene uzaklığının
+  ortancası (`/root/is/t148/sap_olc.gd`).
+- **Nişanda kiriş çekiş eline gerilir; kemik önekleri kişinin sağına göre seçilmez (0.99.141).** Kiriş iki kol ucu arasında
+  düz kalıyordu (okçu gerdirmiyor gibi). Nişanda iki yarım kiriş kol uçlarından sağ elin işaret ve orta parmak boğumuna V çizer.
+  İlk denemede V yay elinde birleşti: modelin "R_" kemikleri kişinin sol elindeydi. Önek, sağ kol zincirinin kendi el kemiğinden
+  alınır.
+- **Duman siyah küme olmaz (0.99.141).** Ateş dumanının renk rampası koyu griden başlayıp alfası 0,8'e çıkıyordu; gece
+  karesinde üst üste binen tanecikler simsiyah bir yumak gibi göründü. Rampa açık gri (0,38–0,55), alfa en çok 0,5; tanecik
+  yumuşak yuvarlak billboard (`Vfx._soft_mat`).
+- **Canlı modelin donu parlaklıkla sınırlanır (0.99.141).** Kamp atı canlı `HayvanModel`'e geçince açık donlar (V > 0,8) güneşte
+  baş, boyun ve bacaklarda düz beyaz parladı. Don rengi `v ≤ 0,78`.
+- **Eğimde duran hayvan zemine oturtulur (0.99.141).** Canlı at kökünden yere konuyordu; yamaçta arka ayakları 28 cm havada
+  kaldı. İki fizik karesi sonra gövde boyunca üç noktada zemin örneklenir, yükseklik en alçağa, gövde eğime yatırılır. Eski
+  pişmiş atın çarpışma kutusu da kalktı (Dressing aynı yere ikinci kutu koyuyordu: iç içe).
+- **Kadroya giren her model yüz aracından geçer (0.99.141).** Halil2 yüz kemikleriyle geldi, ölçüsü `tools/yuz/olcu.json`'a
+  yazıldı ama oyunun okuduğu `g_deri_yuz_veri.gd` yeniden üretilmedi: YUZTEST düştü. Özetin FAIL sayımı yalnız `AUTOTEST FAIL`
+  arıyordu, parçanın çıkış kodu yakaladı. Özet artık her `… FAIL` satırını ve sıfır olmayan parça çıkışını sayar.
