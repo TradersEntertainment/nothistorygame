@@ -1,0 +1,38 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=camp bolum=16 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=201
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+HAYVAN bayrak acik=0
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+GDERI gece dolgu sahne=chapter16.tscn gunes=0.00 ortam=0.44
+GDERI giydi kadri (face=kadri)
+GDERI giydi osm_ulema (tip=osm_ulema)
+GDERI giydi lutfi (face=lutfi)
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi macar_elci (spk=SPK_HUNGARIAN)
+GDERI giydi topcubasi (spk=SPK_SARUCA)
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi kukuletali (spk=SPK_CANDARLI)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi huseyin (spk=SPK_HUSEYIN)
+GDERI giydi tolga2 (face=tolga → tolga2)
+ZEMIN temas=268 ms=84
+YUKLEMEAUDIT scene=chapter16 evre=acilis toplam_ms=13648 en_uzun_bosluk_ms=1457 kaynak=kare>kare ilk_kare_ms=1457 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter16 evre=acilis toplam_ms=13648 en_uzun_bosluk_ms=1457 kaynak=kare>kare ilk_kare_ms=1457 bosalt_ms=-1
+ESYAAUDIT OZET kayit=95 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=94.0 uyanikken_us_kare=0.0 en_kotu_us=2208 kare=45 tara_us=2184 dugum_us=4 grup_us=153 liste_n=11
+GDERI giydi hikmet (hikmet)
+AUTOTEST PASS chapter=16 variant= outcome=16.1 ch13=13.6 pecks=3
+ESYAAUDIT OZET kayit=0 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=7.3 uyanikken_us_kare=0.0 en_kotu_us=19 kare=31 tara_us=0 dugum_us=0 grup_us=0 liste_n=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
