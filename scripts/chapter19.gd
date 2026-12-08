@@ -114,6 +114,9 @@ func _build_ship() -> void:
 	], Color("4a3322"), Color("7a2a24"), 1.2))
 	var deck := Props.solid(ship, Vector3(3.0, 0.2, 10.5), Vector3(0, DECK_Y - 0.1, -0.5), Color("a8845a"))
 	deck.get_child(0).visible = false
+	# Üstü görünen tahta güverteyle aynı yükseklikte (DECK_Y): görünen zeminin çarpışmasıdır. İşaretsizken Unclip.floor_y
+	# bunu zemin saymıyor, yana çekilen tayfayı küpeşte üstüne koyuyordu (CI 0.99.140, 19: VISAUDIT float).
+	deck.set_meta("ground", true)
 	Props.box(ship, Vector3(3.0, 0.08, 10.5), Vector3(0, DECK_Y - 0.03, -0.5), Color("a8845a"))
 	for s in [-1.0, 1.0]:
 		Props.solid(ship, Vector3(0.12, 0.6, 10.0), Vector3(s * 1.5, DECK_Y + 0.3, -0.5), Color("5a3e26")).set_meta("no_climb", true)

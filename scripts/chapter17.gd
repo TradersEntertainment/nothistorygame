@@ -164,6 +164,7 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 	if is_ours:
 		var deck := Props.solid(g, Vector3(w * 1.7, 0.2, length * 0.95), Vector3(0, DECK_Y - 0.1, 0), Color("a8845a"))
 		deck.get_child(0).visible = false
+		deck.set_meta("ground", true)      # görünen güverteyle aynı yükseklikte (19'daki gibi; Unclip.floor_y)
 		for s in [-1.0, 1.0]:
 			var rail := Props.solid(g, Vector3(0.12, 0.55, length * 0.9), Vector3(s * (w * 0.88), DECK_Y + 0.28, 0), Color("5a3e26"))
 			rail.set_meta("no_climb", true)

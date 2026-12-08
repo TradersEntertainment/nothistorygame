@@ -1498,3 +1498,19 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
   `set_meta("ground", true)`.
 - **Taşınan kişi "airborne" olur (0.99.140).** Küpeşteden aşırılan denizci ayağı hiçbir yere basmadan çekilir; Hud'ın havada
   duran denetimi onu küpeşte üstünde duran sayıyordu (sevinç sıçrayışıyla aynı işaret).
+
+### Taşınan kişi yürümüyor; görünmez güverte katısı zemindir (0.99.140 yeniden yayın öncesi, 19 havada tayfa)
+- **Belirti:** CI'ın aynısı paket (QUICK=1, kare sınırı yok) 19 varsayılanda `VISAUDIT float ... act=arms_folded below=1.15`:
+  gemide kollarını kavuşturmuş tayfa güvertenin 0,55 m üstünde (küpeşte yüksekliğinde).
+- **Kök 1:** `Person._clear_way` hızı dünya konumundan ölçüyordu. Gemi ilerlerken güvertede duran tayfa 7 m/sn "yürüyor"
+  sayılıp önündeki tayfayı yana itiyordu (iz: tek koşuda 142 itiş). Gövde yönü kodu zaten yerel konumu kullanıyordu
+  ("taşıyıcı hareketi yürüme sayılmaz"); itiş kodu kullanmıyordu. Artık yer değişimi taşıyıcıya göre (yerel konum, ebeveynin
+  dünya tabanıyla çevrilir); atlı için dünya konumu (at biniciyi taşır, atlı yine yol açar). Düzeltmeden sonra itiş 0.
+- **Kök 2:** güvertenin katısı gizli (`deck.get_child(0).visible = false`; görünen tahta ayrı kutu, aynı yükseklik).
+  `Unclip.floor_y` gizli katıyı zemin saymaz: itilen tayfanın yüksekliği küpeşte üstüne konuyor, sonra oradan güverteye
+  itildiğinde zemin bulunamayıp havada kalıyordu. 17 ve 19 güvertelerine `set_meta("ground", true)` (saray çimi dersiyle aynı).
+- **Ders:** aynı yükseklikte görünen bir yüzeyin çarpışması olan gizli katı her zaman "ground" işaretlenir. Hız ve yön ölçen
+  her kod taşıyıcı (gemi, kayık, at) sorusunu ayrı cevaplamalı; bir kodun yerel konum kullanması öbürünün de kullandığını
+  göstermez.
+- **Açık (0.99.141):** 19 oylama sahnesinde kararmada yerine konan (0,5–1 m ışınlanan) tayfa yanındakini 0,42 m itiyor
+  (önceden de vardı, denetime takılmıyor). Işınlanma eşiği otomatik testteki hızlı Stage taşımalarını etkileyebilir: tam paketle.
