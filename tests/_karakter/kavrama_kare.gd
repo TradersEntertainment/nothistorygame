@@ -126,11 +126,13 @@ func _ready() -> void:
 			for z: Dictionary in g._zincir:
 				if z["tur"] == "kol" and z["yan"] == t[4] and z.has("kv_P"):
 					var av: Dictionary = z["kv_b"]
-					var ap: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(av["avuc_i"]).origin
+					# Kabza kavrama anının iskelet dönüşümüyle yazıldı (GDeri aynasız gövdede hesaplar, sağ el aynası): o dönüşümle
+					var gx0: Transform3D = z.get("kv_gx", g.skel.global_transform)
+					var ap: Vector3 = gx0 * g.skel.get_bone_global_pose(av["avuc_i"]).origin
 					olcu = "%.3f" % (ap.distance_to(z["kv_P"]) - float(z["kv_r"]))
 					var elk: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(z["kem"][2]).origin
 					var omz: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(z["kem"][0]).origin
-					var ko: Array = g.kavrama_olc(z, g.skel.global_transform)
+					var ko: Array = g.kavrama_olc(z, gx0)
 					olcu += " avuc=%.4f uc=%.4f" % [ko[0], ko[1]]
 					olcu += " uzat=%.3f el_hedef=%.3f omuz_hedef=%.3f erim=%.3f kalk=%.3f is=%s" % [float(z.get("uzat", 1.0)),
 						elk.distance_to(z.get("hedef_w", elk)), omz.distance_to(z.get("hedef_w", omz)),

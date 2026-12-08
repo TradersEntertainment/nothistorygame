@@ -291,6 +291,9 @@ func geri_al() -> void:
 	rig.kumas = _kumas0
 	rig._kumas_bakti = false
 	rig.body.scale = Vector3.ONE
+	if _ayna_n != null and is_instance_valid(_ayna_n):
+		_ayna_n.scale.x = 1.0          # model kalktı: bebek kendi (eski) yönünde
+		_ayna_d = 0
 	rig.model_kol = false
 	var tk = kisi.get("_tucked")
 	if tk is Node3D and is_instance_valid(tk) and (tk as Node3D).has_meta("gd_koltuk"):
@@ -341,7 +344,60 @@ func poz_aktar() -> void:
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
 
+## SAĞ EL (0.99.141): bebeğin "sağ" kolu +X'te, kişi +Z'ye bakar: bebek ve onu izleyen modeller solaktı (kılıç sol elde,
+## yay sağ elde). Gövde x'te aynalanır (rig.body.scale.x < 0): bebeğin "sağ" kolu ve eşyası kişinin anatomik sağında
+## görünür. GDeri'nin bütün hesabı (kavrama, IK, dinlenme kuralları) aynasız gövdede yapılır (kare başında ayna kalkar,
+## sonunda geri konur): gövde uzayındaki her şey aynı kalır, yalnız dünyada çapraz çarpımla kurulan yönler ters dönerdi
+## (kılıç dinlenmesi kolu başın üstüne kaldırıyordu). ŞİMDİLİK İSTEĞE BAĞLI (GDERI_AYNA=1): aynalıyken mızrak saplama,
+## tırmanma ve 17e değneğinde KAVRAMAAUDIT (avuç 2–6 cm) kalıyor; kökü bulunup denetim 0 olunca varsayılan açılır.
+static var AYNA := OS.has_environment("GDERI_AYNA")
+
+
+var _ayna_n: Node3D = null
+
+
+## Ayna kişinin kökü ile bebeğin gövdesi arasındaki ayrı bir düğümdür (GDeriAyna): gövdeye her karede basis/transform yazan
+## kodlar (LimbAnim, düşme, tırmanma, duruş) aynayı silmez.
+func _ayna_kur() -> void:
+	if not AYNA or rig == null or not is_instance_valid(rig.body) or _ayna_n != null:
+		return
+	var par := rig.body.get_parent()
+	if par == null:
+		return
+	var ay := Node3D.new()
+	ay.name = "GDeriAyna"
+	par.add_child(ay)
+	par.move_child(ay, rig.body.get_index())
+	rig.body.reparent(ay, false)
+	_ayna_n = ay
+
+
+var _ayna_d := 0
+
+## Aynasız pencere (iç içe çağrılabilir: _son, poz_aktar, _kur içinden): girişte ayna kalkar, en dıştaki çıkışta geri konur
+func _aynasiz(gir: bool) -> void:
+	if _ayna_n == null or not is_instance_valid(_ayna_n):
+		return
+	if gir:
+		_ayna_d += 1
+		_ayna_n.scale.x = 1.0
+	else:
+		_ayna_d = maxi(0, _ayna_d - 1)
+		if _ayna_d == 0:
+			_ayna_n.scale.x = -1.0 if model != null else 1.0
+
+
 func _process(delta: float) -> void:
+	# Katman 1 (animasyon karıştırıcısı) yereldir; aynasız pencere yalnız kurulumda (ölçüler) ve _son'da gerekir
+	var kurulum := not _hazir
+	if kurulum:
+		_aynasiz(true)
+	_isle(delta)
+	if kurulum:
+		_aynasiz(false)
+
+
+func _isle(delta: float) -> void:
 	if not _hazir:
 		_kur()
 		return
@@ -561,6 +617,7 @@ func _kur() -> void:
 		elif ad in ASKER_MODEL:
 			olcek *= BOY_ASKER
 	rig.model_kol = true
+	_ayna_kur()
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
 	rig.body.add_child(model)
@@ -1960,6 +2017,17 @@ func _olc_anim() -> Array:
 var _son_kare := -1     # son aktarımın karesi (KAVRAMAAUDIT yalnız o aktarımda yazılmış kabzayı ölçer)
 
 func _son() -> void:
+	# Bu karede iş yoksa (görünmüyor, seyreltme) ayna kaldırılıp konmaz: kalabalıkta her kişide iki dönüşüm yayılımı olurdu
+	if model == null or not is_instance_valid(kisi):
+		return
+	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
+		return
+	_aynasiz(true)
+	_son_ic()
+	_aynasiz(false)
+
+
+func _son_ic() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
 	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
