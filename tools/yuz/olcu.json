@@ -9980,6 +9980,148 @@
   "yontem": "kemik",
   "yuz": true
  },
+ "halil2": {
+  "acik_cene_yuzde": 1.5,
+  "acik_dudak_yuzde": 1.947,
+  "acik_oran": 0.586,
+  "ad": "halil2",
+  "agiz3": [
+   [
+    0.09141,
+    0.87871,
+    -0.01576
+   ],
+   [
+    0.08521,
+    0.87871,
+    -0.03263
+   ],
+   [
+    0.07885,
+    0.87871,
+    -0.04893
+   ]
+  ],
+  "agiz_yar": 0.01659,
+  "burun_agiz": 0.02137,
+  "dar": false,
+  "dis": false,
+  "dis_bandi": true,
+  "dort_kayip": 0.0904013141989708,
+  "dudak_yol": 7,
+  "dudak_yol_ilk": 4,
+  "elle_var": false,
+  "goz3": [
+   [
+    0.10035,
+    0.92988,
+    -0.00508
+   ],
+   [
+    0.08036,
+    0.92988,
+    -0.06018
+   ]
+  ],
+  "ic_yedek": false,
+  "ipd": 0.0551,
+  "jaw_aci": 0.2772,
+  "kapak": [
+   0.3994,
+   0.3994
+  ],
+  "kapak_bilgi": [
+   {
+    "acik_nokta": true,
+    "dE": 0.4,
+    "dE_ust": 0.8,
+    "dE_yan": 0.8,
+    "goz": [
+     0.10035,
+     0.92988,
+     -0.00508
+    ],
+    "orta_on": 0.045,
+    "piv": [
+     0.07004,
+     0.92988,
+     -0.00508
+    ],
+    "ref_ust": [
+     218,
+     203,
+     190
+    ],
+    "ref_ust_dy": 0.14,
+    "ref_yan": [
+     219,
+     201,
+     187
+    ],
+    "tek_ton": ""
+   },
+   {
+    "acik_nokta": true,
+    "dE": 1.4,
+    "dE_ust": 2.7,
+    "dE_yan": 2.9,
+    "goz": [
+     0.08036,
+     0.92988,
+     -0.06018
+    ],
+    "orta_on": 0.045,
+    "piv": [
+     0.05006,
+     0.92988,
+     -0.06018
+    ],
+    "ref_ust": [
+     219,
+     203,
+     190
+    ],
+    "ref_ust_dy": 0.14,
+    "ref_yan": [
+     205,
+     188,
+     173
+    ],
+    "tek_ton": ""
+   }
+  ],
+  "kas3": [
+   [
+    0.0978,
+    0.93775,
+    -0.00508
+   ],
+   [
+    0.07806,
+    0.93719,
+    -0.06018
+   ]
+  ],
+  "kaynak": "disk",
+  "kose_ek": 124,
+  "koyu": 58.1,
+  "neden": "",
+  "oto": false,
+  "tasma_arac": [
+   256,
+   22,
+   0
+  ],
+  "tasma_ayar": {
+   "duzeltme": 1,
+   "kapak_kapali": false,
+   "perde": 0
+  },
+  "tavan": false,
+  "ucgen_ek": 146,
+  "yontem": "kemik",
+  "yuz": true
+ },
  "hamal": {
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.089,
