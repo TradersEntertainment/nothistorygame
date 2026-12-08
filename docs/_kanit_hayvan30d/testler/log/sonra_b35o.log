@@ -40,79 +40,81 @@ PLANK tight 2
 PLANK set 3
 PLANK tight 3
 PLANK set 4
-HAYVANBOLUMKARE ad=35o_sonra_oyuncu cizim=247 ucgen=496150
+HAYVANBOLUMKARE ad=35o_sonra_oyuncu cizim=247 ucgen=491928
 KUTUOKUZ_TARAMA n=0 []
 HAYVANDOKUM kare=sonra_oyuncu prosedurel=0 kutu=0 model=0
-GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@2172 deger=0.235 katman=1 is=
-HAYVANBOLUMKARE ad=35o_sonra_hayvan0_yan cizim=147 ucgen=753263
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@2054 deger=0.206 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=deveci@@Node3D@1929 deger=0.440 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_hayvan0_yan cizim=142 ucgen=751301
 DOKU kare=sonra_hayvan0_yan tur=okuz renk=b89870 sapma=0.0170 doygunluk=0.280 parlaklik=0.280 uzak=3.8
 DOKU kare=sonra_hayvan0_yan tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.8
 DOKU kare=sonra_hayvan0_yan tur=okuz renk=9a6a40 sapma=0.0278 doygunluk=0.283 parlaklik=0.290 uzak=5.2
 DOKU kare=sonra_hayvan0_yan tur=okuz renk=c8a878 sapma=0.0080 doygunluk=0.215 parlaklik=0.070 uzak=6.0
 HAYVANDOKUM kare=sonra_hayvan0_yan prosedurel=0 kutu=0 model=4
-MASKEDOKU kare=sonra_hayvan0_yan renk=b89870 sapma=0.0381 doygunluk=0.327 parlaklik=0.581 n=30278 uzak=3.8
-HAYVANBOLUMKARE ad=35o_sonra_hayvan0_34 cizim=228 ucgen=977603
+MASKEDOKU kare=sonra_hayvan0_yan renk=b89870 sapma=0.0404 doygunluk=0.353 parlaklik=0.567 n=70298 uzak=3.8
+HAYVANBOLUMKARE ad=35o_sonra_hayvan0_34 cizim=227 ucgen=969573
 DOKU kare=sonra_hayvan0_34 tur=okuz renk=b89870 sapma=0.0438 doygunluk=0.426 parlaklik=0.578 uzak=3.9
 DOKU kare=sonra_hayvan0_34 tur=okuz renk=9a6a40 sapma=0.0275 doygunluk=0.374 parlaklik=0.304 uzak=4.8
 DOKU kare=sonra_hayvan0_34 tur=okuz renk=4a3a2a sapma=0.0330 doygunluk=0.407 parlaklik=0.554 uzak=6.5
 DOKU kare=sonra_hayvan0_34 tur=okuz renk=c8a878 sapma=0.0309 doygunluk=0.385 parlaklik=0.399 uzak=7.0
 HAYVANDOKUM kare=sonra_hayvan0_34 prosedurel=0 kutu=0 model=12
-HAYVANBOLUMKARE ad=35o_sonra_hayvan1_yan cizim=151 ucgen=764998
+HAYVANBOLUMKARE ad=35o_sonra_hayvan1_yan cizim=145 ucgen=762296
 DOKU kare=sonra_hayvan1_yan tur=okuz renk=b89870 sapma=0.0303 doygunluk=0.364 parlaklik=0.374 uzak=5.2
 DOKU kare=sonra_hayvan1_yan tur=okuz renk=4a3a2a sapma=0.0488 doygunluk=0.398 parlaklik=0.424 uzak=6.0
 DOKU kare=sonra_hayvan1_yan tur=okuz renk=9a6a40 sapma=0.0171 doygunluk=0.216 parlaklik=0.218 uzak=6.7
 DOKU kare=sonra_hayvan1_yan tur=okuz renk=c8a878 sapma=0.0383 doygunluk=0.271 parlaklik=0.272 uzak=7.3
 HAYVANDOKUM kare=sonra_hayvan1_yan prosedurel=0 kutu=0 model=5
-GDERIAUDIT_ADAY tur=ayak_gomuk kisi=osmanli_isci@@Node3D@2172 deger=-0.072 katman=1 is=
-MASKEDOKU kare=sonra_hayvan1_yan renk=b89870 sapma=0.0303 doygunluk=0.319 parlaklik=0.605 n=5900 uzak=5.2
-HAYVANBOLUMKARE ad=35o_sonra_hayvan1_34 cizim=225 ucgen=975703
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=deveci@@Node3D@1929 deger=-0.066 katman=1 is=
+MASKEDOKU kare=sonra_hayvan1_yan renk=b89870 sapma=0.0387 doygunluk=0.349 parlaklik=0.605 n=7098 uzak=5.2
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=urban@@Node3D@2054 deger=-0.064 katman=1 is=
+HAYVANBOLUMKARE ad=35o_sonra_hayvan1_34 cizim=225 ucgen=970525
 DOKU kare=sonra_hayvan1_34 tur=okuz renk=b89870 sapma=0.0414 doygunluk=0.416 parlaklik=0.547 uzak=4.8
 DOKU kare=sonra_hayvan1_34 tur=okuz renk=9a6a40 sapma=0.0598 doygunluk=0.338 parlaklik=0.387 uzak=5.9
 DOKU kare=sonra_hayvan1_34 tur=okuz renk=4a3a2a sapma=0.0354 doygunluk=0.410 parlaklik=0.561 uzak=7.0
 DOKU kare=sonra_hayvan1_34 tur=okuz renk=c8a878 sapma=0.0425 doygunluk=0.402 parlaklik=0.477 uzak=7.8
 HAYVANDOKUM kare=sonra_hayvan1_34 prosedurel=0 kutu=0 model=12
-HAYVANBOLUMKARE ad=35o_sonra_kagni_top cizim=133 ucgen=714449
+HAYVANBOLUMKARE ad=35o_sonra_kagni_top cizim=133 ucgen=711000
 DOKU kare=sonra_kagni_top tur=okuz renk=6a4a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=9.7
 DOKU kare=sonra_kagni_top tur=okuz renk=8a5a36 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=10.5
 DOKU kare=sonra_kagni_top tur=okuz renk=c8a878 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=12.7
 HAYVANDOKUM kare=sonra_kagni_top prosedurel=0 kutu=0 model=0
-HAYVANBOLUMKARE ad=35o_sonra_kagni_zincir cizim=145 ucgen=855975
+HAYVANBOLUMKARE ad=35o_sonra_kagni_zincir cizim=144 ucgen=847316
 DOKU kare=sonra_kagni_zincir tur=okuz renk=6a4a2a sapma=0.0589 doygunluk=0.495 parlaklik=0.428 uzak=3.9
 DOKU kare=sonra_kagni_zincir tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.9
 DOKU kare=sonra_kagni_zincir tur=okuz renk=8a5a36 sapma=0.0267 doygunluk=0.691 parlaklik=0.258 uzak=5.3
 DOKU kare=sonra_kagni_zincir tur=okuz renk=c8a878 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=6.1
 HAYVANDOKUM kare=sonra_kagni_zincir prosedurel=0 kutu=0 model=2
-HAYVANBOLUMKARE ad=35o_sonra_boyunduruk_yakin cizim=148 ucgen=846421
+HAYVANBOLUMKARE ad=35o_sonra_boyunduruk_yakin cizim=148 ucgen=843010
 DOKU kare=sonra_boyunduruk_yakin tur=okuz renk=4a3a2a sapma=0.0430 doygunluk=0.493 parlaklik=0.372 uzak=3.6
 DOKU kare=sonra_boyunduruk_yakin tur=okuz renk=6a4a2a sapma=0.0442 doygunluk=0.424 parlaklik=0.536 uzak=4.2
 DOKU kare=sonra_boyunduruk_yakin tur=okuz renk=c8a878 sapma=0.0145 doygunluk=0.786 parlaklik=0.190 uzak=4.8
 DOKU kare=sonra_boyunduruk_yakin tur=okuz renk=b89870 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.9
 HAYVANDOKUM kare=sonra_boyunduruk_yakin prosedurel=0 kutu=0 model=4
-HAYVANBOLUMKARE ad=35o_sonra_boyunduruk_yan cizim=158 ucgen=864211
+HAYVANBOLUMKARE ad=35o_sonra_boyunduruk_yan cizim=154 ucgen=871278
 DOKU kare=sonra_boyunduruk_yan tur=okuz renk=6a4a2a sapma=0.0339 doygunluk=0.405 parlaklik=0.418 uzak=4.0
-DOKU kare=sonra_boyunduruk_yan tur=okuz renk=8a5a36 sapma=0.0573 doygunluk=0.425 parlaklik=0.558 uzak=5.4
+DOKU kare=sonra_boyunduruk_yan tur=okuz renk=8a5a36 sapma=0.0572 doygunluk=0.425 parlaklik=0.558 uzak=5.4
 DOKU kare=sonra_boyunduruk_yan tur=okuz renk=4a3a2a sapma=0.0423 doygunluk=0.530 parlaklik=0.284 uzak=5.5
-DOKU kare=sonra_boyunduruk_yan tur=okuz renk=c8a878 sapma=0.0280 doygunluk=0.255 parlaklik=0.279 uzak=6.6
+DOKU kare=sonra_boyunduruk_yan tur=okuz renk=c8a878 sapma=0.0278 doygunluk=0.255 parlaklik=0.278 uzak=6.6
 HAYVANDOKUM kare=sonra_boyunduruk_yan prosedurel=0 kutu=0 model=5
 HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=5
-HAYVANBOLUMKARE ad=35o_sonra_ok_ust cizim=93 ucgen=709043
+HAYVANBOLUMKARE ad=35o_sonra_ok_ust cizim=93 ucgen=705632
 HAYVANDOKUM kare=sonra_ok_ust prosedurel=0 kutu=0 model=4
-HAYVANBOLUMKARE ad=35o_sonra_boyunduruk_on cizim=200 ucgen=983954
+HAYVANBOLUMKARE ad=35o_sonra_boyunduruk_on cizim=200 ucgen=975263
 DOKU kare=sonra_boyunduruk_on tur=okuz renk=c8a878 sapma=0.0382 doygunluk=0.368 parlaklik=0.302 uzak=2.5
-DOKU kare=sonra_boyunduruk_on tur=okuz renk=4a3a2a sapma=0.0108 doygunluk=0.744 parlaklik=0.294 uzak=2.5
+DOKU kare=sonra_boyunduruk_on tur=okuz renk=4a3a2a sapma=0.0110 doygunluk=0.743 parlaklik=0.290 uzak=2.5
 HAYVANDOKUM kare=sonra_boyunduruk_on prosedurel=0 kutu=0 model=2
 ERROR: The object does not have any 'meta' values with the key 'boyunduruk_kok'.
    at: get_meta (core/object/object.cpp:1054)
 OK30D durum=bolum ag_n=1 ucduzlem=0 malzeme_ayni=true sapma_cm=2.48 kalinlik_oran=1.06 uc_halka_cm=0.0 okuz_cm=13.8 boy_m=4.29
-ZEGLEN durum=bolum ad=KayisL zeglen_cap_cm=4.5/4.5 bag_cap_cm=2.6 cerceve_cm=72.3 bas_cm=89.0 kanca_cm=-31.8 kiris_boyun_cm=8.1
-ZEGLEN durum=bolum ad=KayisR zeglen_cap_cm=4.5/4.5 bag_cap_cm=2.6 cerceve_cm=72.3 bas_cm=89.0 kanca_cm=-31.8 kiris_boyun_cm=6.9
-HAYVANBOLUMKARE ad=35o_sonra_byrenk cizim=130 ucgen=799115
-DOKU kare=sonra_byrenk tur=okuz renk=6a4a2a sapma=0.0508 doygunluk=0.539 parlaklik=0.416 uzak=3.2
-DOKU kare=sonra_byrenk tur=okuz renk=8a5a36 sapma=0.0478 doygunluk=0.556 parlaklik=0.391 uzak=4.5
-DOKU kare=sonra_byrenk tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=4.6
-DOKU kare=sonra_byrenk tur=okuz renk=c8a878 sapma=0.0438 doygunluk=0.397 parlaklik=0.332 uzak=5.6
-HAYVANDOKUM kare=sonra_byrenk prosedurel=0 kutu=0 model=3
-BYRENK bolum=35o L=57.5 ton=28.4 S=0.59 renk=b87e4b ahsap=d0b592 dE=26.1 n=3878
+ZEGLEN durum=bolum ad=KayisL zeglen_cap_cm=4.5/4.5 bag_cap_cm=2.6 cerceve_cm=72.3 bas_cm=89.0 kanca_cm=-31.6 kiris_boyun_cm=8.1
+ZEGLEN durum=bolum ad=KayisR zeglen_cap_cm=4.5/4.5 bag_cap_cm=2.6 cerceve_cm=72.3 bas_cm=89.0 kanca_cm=-31.6 kiris_boyun_cm=6.9
+HAYVANBOLUMKARE ad=35o_sonra_byrenk cizim=152 ucgen=818794
+DOKU kare=sonra_byrenk tur=okuz renk=6a4a2a sapma=0.0427 doygunluk=0.419 parlaklik=0.493 uzak=6.4
+DOKU kare=sonra_byrenk tur=okuz renk=8a5a36 sapma=0.0439 doygunluk=0.423 parlaklik=0.623 uzak=7.8
+DOKU kare=sonra_byrenk tur=okuz renk=4a3a2a sapma=0.0604 doygunluk=0.458 parlaklik=0.440 uzak=7.8
+DOKU kare=sonra_byrenk tur=okuz renk=c8a878 sapma=0.0336 doygunluk=0.278 parlaklik=0.339 uzak=9.0
+HAYVANDOKUM kare=sonra_byrenk prosedurel=0 kutu=0 model=5
+BYRENK bolum=35o L=60.3 ton=30.6 S=0.54 renk=b98855 ahsap=dcbe97 dE=22.5 n=560
 HAYVANBOLUMKARE_BITTI n=12
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2378)
