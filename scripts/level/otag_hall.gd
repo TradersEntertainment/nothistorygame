@@ -406,11 +406,18 @@ func page_walk(to_local: Vector3) -> void:
 ## Biri (Nihat, Tolga'nın yanındakiler) eşyayı Sultan'a sunacaksa iç oğlanı gelip alır, tahtın önünde eğilerek sunar.
 ## from: eşyanın şu an durduğu yer (verenin eli). Eşya Fatih'in elinde kalır (release_item ile bırakılır).
 func page_present(model: Node3D, from: Vector3, read := false) -> void:
+	# İç oğlanı oyuncunun önünden geçip eşyayı alırken oyuncunun eli ve eşyası kadrajdan iner (10a'da iç oğlanı ve tuttuğu
+	# form oyuncunun telsizli kolunun arkasında kalıyordu); tahtın önüne varınca el geri gelir
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	if pl:
+		pl.tuck_hand(true)
 	var near := to_local(from).lerp(PAGE_AT_TOLGA, 0.5)
 	await page_walk(near)
 	page.face_toward(from)
 	await page.receive_item(model, from, false, false)
 	await page_walk(PAGE_AT_THRONE)
+	if is_instance_valid(pl):
+		pl.tuck_hand(false)
 	page.face_toward(fatih.global_position)
 	page.emote("nod")
 	await Handover.wait(self, 0.4)

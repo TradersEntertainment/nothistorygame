@@ -1160,7 +1160,7 @@ func _animate_hands(delta: float, horiz: float) -> void:
 		var k := clampf(_flail_t * 3.0, 0.0, 1.0)
 		pos += Vector3(-0.04, 0.15 + sin(_hand_t * 19.0) * 0.03, 0.04) * k
 		rot += Vector3(35.0 + sin(_hand_t * 17.0) * 18.0, 0.0, sin(_hand_t * 13.0) * 20.0) * k
-	if hand_tuck:
+	if hand_tuck or _tuck_n > 0:
 		# Boş el kadrajdan iner (top başında: eşya cepte, el boşta "bant tutar" pozunda havada açık kalıyordu)
 		pos += Vector3(0.06, -0.55, 0.12)
 		rot.x -= 35.0
@@ -1404,6 +1404,25 @@ var _stow_n := 0
 ## Sağ el (eşya eli) kadrajın altına iner; hold_both etkinken el yine nesnede (iki el taşıma önceliklidir)
 var hand_tuck := false
 var _remote_vis_saved := false
+## Sayaçlı el indirme (tuck_hand): karşıdaki yanına gelip eşya alırken/gösterirken el ve eşyası kadrajdan iner
+var _tuck_n := 0
+## Sayaçlı tarayıcı gizleme (Nihat): tarayıcıyı tutan el karşıdakine kart uzatırken (Handover.pass_to)
+var _tarayici_n := 0
+
+
+## Nihat'ın tarayıcısı cebe girer/çıkar (bir el iki şey tutmaz: 3'te kartı uzatan elde tarayıcı Hikmet'in yüzünün
+## önündeydi). _stow tarayıcıya dokunmaz: kart sol elde gösterilirken (show_prop) sağ eldeki tarayıcı yerinde kalır.
+func tarayici_gizle(on: bool) -> void:
+	_tarayici_n = maxi(0, _tarayici_n + (1 if on else -1))
+	if _scanner:
+		_scanner.visible = _tarayici_n == 0 and _both_r == Vector3.INF
+
+
+## Karşıdaki kişi yanına gelip eşya alırken ya da gösterirken sağ el ve eşyası kadrajdan iner (0.99.144: 12'de iç oğlanı
+## Rubik küplü kolun, 3'te Hikmet telsizli kolun arkasında kalıyordu). İç içe çağrılar sayılır; on=false bir kat geri alır.
+func tuck_hand(on: bool) -> void:
+	_tuck_n = maxi(0, _tuck_n + (1 if on else -1))
+	_stow(on)
 
 
 func _stow(on: bool) -> void:
@@ -3030,6 +3049,12 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.16, 0.1, -0.12), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_hand_tween.tween_interval(0.9)
 			_hand_tween.tween_property(hand, "position", base, 0.25)
+		"give":
+			# Eşyayı karşıdakine uzatır: el göğüs hizasına (eşyanın çıktığı yer, Handover.pass_to), kısa durup geri gelir.
+			# "show" eli yüz hizasında 1,35 sn tutuyordu: kart Hikmet'in eline geçtikten sonra el yüzünün önünde kalıyordu
+			_hand_tween.tween_property(hand, "position", base + Vector3(-0.13, -0.02, -0.14), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_hand_tween.tween_interval(0.35)
+			_hand_tween.tween_property(hand, "position", base, 0.25)
 		"mouth":
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.2, 0.14, 0.12), 0.3).set_trans(Tween.TRANS_SINE)
 			_hand_tween.parallel().tween_property(hand, "rotation_degrees:x", 45.0, 0.3)
@@ -3407,7 +3432,7 @@ func release_both() -> void:
 	if rig and rig.palm:
 		rig.pose(_both_grip if _both_grip != "" else "open")
 	if _scanner:
-		_scanner.visible = true
+		_scanner.visible = _tarayici_n == 0
 	_sync_remote()
 
 

@@ -39,8 +39,11 @@ static func rig_of(node: Node) -> Rig:
 static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D, kind: String, hold := 1.8) -> void:
 	var rg := rig_of(node)
 	if rg and not instant():
+		# Karşıdaki eşyayı gösterirken oyuncunun eli ve eşyası kadrajdan iner (eşyayı ve onu tutan eli örtmesin)
+		player.tuck_hand(true)
 		rg.hold_item(model, false, false)
 		await wait(scene, 0.9)
+		player.tuck_hand(false)
 		if is_instance_valid(model) and model.get_parent():
 			var gt := model.global_transform
 			model.get_parent().remove_child(model)
@@ -73,11 +76,16 @@ static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, 
 		if it.get_parent():
 			it.get_parent().remove_child(it)
 		it.queue_free()
-	# Uzanan elde telefon/kumanda görünmesin (bir el iki şey tutmaz): el geri çekilince çıkar ("show" hareketi 1,35 sn;
-	# 1,1'de uzanmış elde telsiz yeniden beliriyor, 3'te Hikmet'in yüzünü örtüyordu)
+	# Uzanan elde telefon/kumanda/tarayıcı görünmesin (bir el iki şey tutmaz): el geri çekilince çıkar. El göğüs hizasına
+	# uzanır ve hemen döner ("give", 0,78 sn): "show" eli yüz hizasında 1,35 sn tutuyordu, 3'te kart Hikmet'e geçtikten
+	# sonra tarayıcılı el Hikmet'in yüzünün önünde kalıyordu
 	player._stow(true)
-	scene.get_tree().create_timer(0.05 if instant() else 1.45, false).timeout.connect(player._stow.bind(false))
-	player.hand_gesture("show")
+	player.tarayici_gizle(true)
+	var geri := func():
+		player._stow(false)
+		player.tarayici_gizle(false)
+	scene.get_tree().create_timer(0.05 if instant() else 0.85, false).timeout.connect(geri)
+	player.hand_gesture("give")
 	var from := player.camera.global_transform * Vector3(0.05, -0.2, -0.6)
 	if node is Person:
 		await (node as Person).receive_item(model, from, read)

@@ -69,28 +69,23 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	kam.cull_mask &= ~(1 << 18)
 	get_tree().root.add_child(kam)
 	var acilar := [["on34", Vector3(0.8, 0.3, 1.7)], ["oyuncu", Vector3.INF], ["yan", Vector3(1.6, 0.2, 0.4)]]
-	var hedef := kisi.global_position + Vector3.UP * 1.25
 	for i in acilar.size():
 		var a: Array = acilar[i]
-		# Kişi yürüyorsa (iç oğlanı eşyayı götürürken) kamera onu izler: her açı kişinin o anki yerinden
-		var gb := kisi.global_basis.orthonormalized()
-		hedef = kisi.global_position + Vector3.UP * 1.25
-		var o: Vector3 = a[1]
-		if o != Vector3.INF:
-			o = gb.x * o.x + Vector3.UP * o.y + gb.z * o.z
-		if a[1] == Vector3.INF:
-			if eski == null:
-				continue
-			# Oyuncunun bakışı, birinci şahıs eşyası olmadan: oyuncu kamerasının yönünden, kişiye 1,6 m
-			var d: Vector3 = (eski.global_position - hedef)
-			d.y = 0.0
-			kam.look_at_from_position(hedef + d.normalized() * 1.6 + Vector3.UP * 0.3, hedef, Vector3.UP)
-		else:
-			kam.look_at_from_position(hedef + o, hedef, Vector3.UP)
-		kam.current = true
+		if a[1] == Vector3.INF and eski == null:
+			continue
+		# Kişi yürüyorsa (iç oğlanı eşyayı götürürken) kamera onu her karede izler: bekleme boyunca kayıyor, tutan el
+		# ve kâğıt kadrajın dışına düşüyordu (0.99.144, 3yan kareleri)
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 270:
+			_yerlestir(kam, kisi, a[1], eski)
+			kam.current = true
+			await get_tree().process_frame
+			if not is_instance_valid(kisi):
+				break
 		# Player birinci şahıs eşyalarını başka kamera açıkken kendi katmanına 0,25 sn'de bir taşır
-		await get_tree().create_timer(0.27, true, false, true).timeout
 		for f in 2:
+			if is_instance_valid(kisi):
+				_yerlestir(kam, kisi, a[1], eski)
 			await RenderingServer.frame_post_draw
 		if not is_instance_valid(kisi) or _tutulan(kisi) != tut0:
 			print("YAKINKARE bitti %s (eşya elden çıktı, %d. açıdan sonrası çekilmedi)" % [ad, i + 1])
@@ -113,6 +108,33 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 			img9.save_png(dir.path_join(ad + "_4oyun.png"))
 	_mesgul = false
 	queue_free()
+
+
+## Kameranın bakacağı nokta: göğüs; elde eşya varsa göğüsle eşyanın ortası (tutan el ve kâğıt kadrajın ortasında kalır)
+static func _odak(kisi: Node3D) -> Vector3:
+	var gogus := kisi.global_position + Vector3.UP * 1.25
+	var rg = kisi.get("rig")
+	var hn = rg.get("_held") if rg != null else null
+	if hn != null and is_instance_valid(hn) and (hn as Node3D).is_inside_tree():
+		var e := (hn as Node3D).global_position
+		if e.distance_to(gogus) < 1.2:
+			return gogus.lerp(e, 0.5)
+	return gogus
+
+
+## Açıya göre kamerayı yerleştirir: o kişinin o anki yönünde ve yerinde (INF: oyuncunun bakış yönünden 1,6 m)
+static func _yerlestir(kam: Camera3D, kisi: Node3D, ofs: Vector3, eski: Camera3D) -> void:
+	var hedef := _odak(kisi)
+	if ofs == Vector3.INF:
+		if not is_instance_valid(eski):
+			return
+		var d: Vector3 = eski.global_position - hedef
+		d.y = 0.0
+		kam.look_at_from_position(hedef + d.normalized() * 1.6 + Vector3.UP * 0.3, hedef, Vector3.UP)
+		return
+	var gb := kisi.global_basis.orthonormalized()
+	var o := gb.x * ofs.x + Vector3.UP * ofs.y + gb.z * ofs.z
+	kam.look_at_from_position(hedef + o, hedef, Vector3.UP)
 
 
 ## Kişinin elindeki eşyanın kimliği (yoksa 0)

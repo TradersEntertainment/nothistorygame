@@ -622,7 +622,9 @@ func _make_chart() -> Flowchart:
 ## Tolga eşyayı uzatır (birinci şahıs el), eşya Fatih'in eline geçer.
 func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null, keep_stowed := false) -> void:
 	# İç oğlanı gelir, eşyayı Tolga'nın (ya da yanındakinin) elinden alır, tahtın önüne götürüp eğilerek sunar
-	# (eşya 6 m havada uçuyordu)
+	# (eşya 6 m havada uçuyordu). İç oğlanı yanındayken oyuncunun eli ve eşyası kadrajdan iner (iç oğlanı ve tuttuğu
+	# kâğıt Rubik küplü kolun arkasında kalıyordu); tahtın önüne varınca geri gelir
+	player.tuck_hand(true)
 	await _page_walk(OtagHall.PAGE_AT_TOLGA if giver == null else giver.global_position.lerp(OtagHall.PAGE_AT_TOLGA, 0.55))
 	var page := hall.page
 	# Eşyanın kendi sesi (teslim sessiz geçiyordu)
@@ -649,6 +651,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 			g_rig.release_item()
 		await page.receive_item(model, gfrom, false, false)
 	await _page_walk(OtagHall.PAGE_AT_THRONE)
+	player.tuck_hand(false)
 	page.face_toward(hall.fatih.global_position)
 	page.emote("nod")                     # eğilerek sunar
 	await Handover.wait(self, 0.4)
@@ -672,6 +675,7 @@ func _page_return(model: Node3D, kind: String) -> void:
 	page.face_toward(hall.fatih.global_position)
 	hall.fatih.release_item()
 	page.rig.hold_item(model, false, false)
+	player.tuck_hand(true)          # iç oğlanı eşyayla yanına gelirken el kadrajdan iner (bkz. _give_to_fatih)
 	await _page_walk(OtagHall.PAGE_AT_TOLGA)
 	page.face_toward(player.global_position)
 	if kind != "":
@@ -682,6 +686,7 @@ func _page_return(model: Node3D, kind: String) -> void:
 	else:
 		page.release_item()
 		Audio.sfx("cloth", -14.0, 1.3)
+	player.tuck_hand(false)
 	_page_walk(OtagHall.PAGE_HOME)
 
 
