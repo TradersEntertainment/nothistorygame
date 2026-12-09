@@ -852,7 +852,8 @@ func _interrogation() -> void:
 			remove_child(card)
 			# Nihat Hikmet'e bir adım yaklaşır (aradaki çay sandığına takılarak; Hikmet yürüyünce sandığa giriyordu)
 			await Stage.walk_player(player, hikmet.global_position, 1.1, hikmet.global_position + Vector3(0, 1.3, 0), 2.0)
-			await Handover.pass_to(self, player, hikmet, card)
+			# Hikmet kartı okur ("Kartta telefon numarası yok"): okuma pozu (gösterme tutuşunda küçük kart elinde yan duruyordu)
+			await Handover.pass_to(self, player, hikmet, card, true)
 			await _h("D3_H_END_33")
 			await _n("D3_N_END_33B")
 			if hikmet.get("rig"):

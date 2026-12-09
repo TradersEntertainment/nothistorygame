@@ -172,7 +172,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		karsi_aci = cp["karsi"]
 		if tur == "kart":
 			# 0.99.144 gösterilen yaprak (kart gibi): orta, yüzük ve serçe kâğıdın arkasında işaretin yanında (0.99.144 3. tur:
-			# el kâğıdın altındayken yarı bükük parmaklar yumruk gibi duruyordu; 0.99.145 el alt dış köşede, KART_KIVRIM)
+			# el kâğıdın altındayken yarı bükük parmaklar yumruk gibi duruyordu; 0.99.144 el alt dış köşede, KART_KIVRIM)
 			acilar = acilar.duplicate()
 			var ek: Array = bilgi["eklem"]
 			for k in acilar.size():
@@ -201,11 +201,17 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 const CIMDIK_ISARET := [32.0, 38.0, 22.0]
 const CIMDIK_KIVRIK := [60.0, 70.0, 40.0]
 const CIMDIK_EK := {"Middle": 4.0, "Ring": 8.0, "Pinky": 12.0}
-## Kart tutuşu (gösterilen yaprak): orta/yüzük/serçe = işaretin açısı × KART_KIVRIM + KART_EK (derece). 0.99.145: el alt
+## Kart tutuşu (gösterilen yaprak): orta/yüzük/serçe = işaretin açısı × KART_KIVRIM + KART_EK (derece). 0.99.144: el alt
 ## dış köşede (GDeri GOSTER_YAN); 0,55 ve 2/5/9'da orta, yüzük ve serçe kâğıdın ardına yassı yapışmış görünüyordu ("kâğıdı
 ## tek başparmak tutuyor", inceleme5 yan kareleri): orta işaretin hemen ardında ikinci destek, yüzük ve serçe köşede kıvrık
 const KART_KIVRIM := 0.8
 const KART_EK := {"Middle": 3.0, "Ring": 8.0, "Pinky": 14.0}
+## Kart tutuşunda yaprağın normalinin çimdik ekseninden yattığı yön (rad; kart_normal): serçe yanından (0) parmak yönünün
+## tersine (π/2). Kimi Tripo elinde (Nihat, yeniçeri) başparmak işarete ~3 cm'den yakına gelmiyor: normal uçların
+## doğrultusundayken iki uç yüzlerden 0,7 cm uzakta, kâğıt parmakların arasında havadaydı; parmaklar kâğıdın düzleminde
+## kaldığı için bilek ön kola göre 84–104° geriye kırılıyordu (12, Nihat). Yatınca parmaklar kâğıda arkadan eğik değer,
+## el kâğıdın altında ve ardında ön kolun doğrultusunda kalır; 1,22'de orta parmak işaretin ardında, yüzük ve serçe kıvrık
+const KART_EGIM := 1.22
 static var _cimdik: Dictionary = {}
 
 static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
@@ -265,27 +271,50 @@ static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 	var iu2: Vector3 = uc.call("Index", ia2, 0.0)
 	var tu2: Vector3 = uc.call("Thumb", ta2, float(en[3]))
 	var sonuc := {"acilar": out, "karsi": float(en[3]), "nokta": (iu2 + tu2) * 0.5, "u": (iu2 - tu2).normalized(),
-		"hata": float(en[0]) * olc, "isaret": float(en[1])}
+		"hata": float(en[0]) * olc, "isaret": float(en[1]), "aralik": iu2.distance_to(tu2)}
 	_cimdik[key] = sonuc
 	return sonuc
 
 
 ## Çimdikte el kemiğinin hedefi (iskelet uzayı): [konum, küresel dönme]. P: kâğıdın kenarına yakın çimdik noktası,
 ## N: kâğıdın normali (çimdik ekseni buna hizalanır; işareti burada seçilir), F: kenardan kâğıdın içine (parmak yönü).
-static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3) -> Array:
+## kalinlik >= 0 (kart tutuşu: gösterilen yaprak, kâğıdın kalınlığı m): N'ye kart_normal hizalanır, P başparmağın ucunun
+## yaprağın orta düzlemindeki izidir (iki uç yüzlere değer; uçlar temas'tan yakınsa eskisi gibi iki ucun ortası)
+static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3, kalinlik := -1.0) -> Array:
 	var cp := cimdik_poz(bilgi, olc)
 	var hg: Transform3D = bilgi["hg"]
 	var u0: Vector3 = cp["u"]
 	var f0: Vector3 = bilgi["f0"]
 	f0 = (f0 - u0 * f0.dot(u0)).normalized()
+	var nokta: Vector3 = cp["nokta"]
+	if kalinlik >= 0.0:
+		var ara := float(cp.get("aralik", 0.0))
+		var temas := (2.0 * parmak_yari(bilgi) + kalinlik) / olc
+		var kn := kart_normal(u0, f0, bilgi["k0"] as Vector3, ara, temas)
+		nokta += (kn[0] as Vector3) * (minf(temas, ara) * 0.5) - u0 * (ara * 0.5)
+		u0 = kn[0] as Vector3
+		f0 = kn[1] as Vector3
 	var n := N.normalized()
 	var f := (F - n * F.dot(n)).normalized()
 	var b0 := Basis(u0, f0, u0.cross(f0))
 	var b1 := Basis(n, f, n.cross(f))
 	var R := (b1 * b0.inverse()).orthonormalized()
 	var q := Quaternion(R) * (bilgi["hq0"] as Quaternion)
-	var H := P - R * ((cp["nokta"] as Vector3) - hg.origin)
+	var H := P - R * (nokta - hg.origin)
 	return [H, q.normalized()]
+
+
+## Kart tutuşunda yaprağın normali (başparmaktan işarete) ve düzlemindeki parmak yönü: [normal, parmak yönü]. u: başparmağın
+## ucundan işaretin ucuna (birim), f: parmak yönü, k: serçeden işarete (el_bilgi "k0"), aralik: iki ucun arası, temas: iki
+## parmak yarı kalınlığı + kâğıt kalınlığı (aralik'la aynı birim). Uçlar temas'tan uzaksa normal u'dan KART_EGIM yönüne
+## uçlar yüzlere değecek kadar yatar (ikisi de yüzünde, aralarında kâğıt); yakınsa normal u'dur
+static func kart_normal(u: Vector3, f: Vector3, k: Vector3, aralik: float, temas: float) -> Array:
+	var fd := (f - u * f.dot(u)).normalized()
+	var s := -k
+	s = (s - u * s.dot(u) - fd * s.dot(fd)).normalized()
+	var c := clampf(temas / maxf(aralik, 0.000001), 0.0, 1.0)
+	var w := (u * c + (s * cos(KART_EGIM) - fd * sin(KART_EGIM)) * sqrt(1.0 - c * c)).normalized()
+	return [w, (fd - w * fd.dot(w)).normalized()]
 
 
 ## Eklem başına açılar (derece; eklem sırasıyla). Güç tutuşu: parmak düzleminde (x: parmak yönü, y: avuç normali) kökten
