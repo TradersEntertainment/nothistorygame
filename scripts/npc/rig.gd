@@ -1334,7 +1334,8 @@ func emote(kind: String) -> void:
 				tw.parallel().tween_property(head, "rotation:x", -0.12, 0.25)
 			tw.tween_callback(Audio.sfx_at.bind("tea_sip", body, -10.0))
 			tw.tween_interval(0.6)
-			tw.tween_callback(cup.queue_free)
+			if cup:
+				tw.tween_callback(cup.queue_free)
 		"offer", "offer2", "offer_cup":
 			# Bir şey uzatır (kalem, form, mektup, çay bardağı) ya da iki eliyle tartar
 			var prop2 := _hand_prop("paper" if kind == "offer" else "cup") if kind != "offer2" else null
@@ -1379,7 +1380,8 @@ func emote(kind: String) -> void:
 				tw.tween_property(head, "rotation:x", 0.3, 0.3)
 			tw.set_parallel(false)
 			tw.tween_interval(3.4)
-			tw.tween_callback(ph.queue_free)
+			if ph:
+				tw.tween_callback(ph.queue_free)
 		"write":
 			# Önünde yazar/imzalar: el küçük daireler çizer
 			var pen := _hand_prop("pen")
@@ -1391,7 +1393,8 @@ func emote(kind: String) -> void:
 			for i in 5:
 				tw.tween_property(arm_r, "rotation:z", -0.12, 0.1)
 				tw.tween_property(arm_r, "rotation:z", -0.32, 0.1)
-			tw.tween_callback(pen.queue_free)
+			if pen:
+				tw.tween_callback(pen.queue_free)
 		"stamp":
 			tw.tween_property(arm_r, "rotation", Vector3(-2.2, 0, -0.1), 0.2).set_ease(Tween.EASE_OUT)
 			tw.tween_property(arm_r, "rotation:x", -0.8, 0.08)
@@ -1552,7 +1555,9 @@ func release_item() -> void:
 
 
 func _hand_prop(kind: String) -> Node3D:
-	if kind == "" or elbow_r == null:
+	# Bir el iki şey tutmaz: elde eşya (hold_item) varken hareketin kâğıdı/bardağı açılmaz (0.99.144: 12'de Nihat formu
+	# gösterirken konuşma hareketi "offer" ikinci bir kâğıt açıyordu; o kâğıt gizli bebeğin elinde havada duruyordu)
+	if kind == "" or elbow_r == null or _held != null:
 		return null
 	var n := Node3D.new()
 	elbow_r.add_child(n)
