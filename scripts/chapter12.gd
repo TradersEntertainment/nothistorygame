@@ -192,8 +192,10 @@ func _companions() -> void:
 		# Form Nihat'ın elinden Fatih'e geçer, Fatih okur (form kimsenin elinde görünmüyordu)
 		var form := Handover.form_model()
 		nihat.rig.hold_item(form, false, false)
+		player.tuck_hand(true)          # Nihat formu gösterirken oyuncunun küplü eli formun önüne geliyordu: el iner
 		await _say("SPK_NIHAT", "D12_N_01")
 		await _give_to_fatih(Handover.form_model(), true, "letter", nihat)      # iç oğlanı Nihat'tan alıp sunar
+		player.tuck_hand(false)
 		await _f("D12_F_NIHAT_2")
 		hall.fatih.release_item()
 		await _say("SPK_NIHAT", "D12_N_03")

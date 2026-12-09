@@ -511,6 +511,8 @@ func _otag() -> void:
 	hall.fatih.look_target = player
 	nihat.look_target = hall.fatih
 	nihat.hold_item(Handover.form_model(), true, false)
+	# Nihat formu gösterirken ve iç oğlanı alıp götürürken oyuncunun eli ve eşyası kadrajdan iner (formu örtüyordu)
+	player.tuck_hand(true)
 	await hud.fade_to(0.0, 0.8)
 	await _n("D10A_N_OTAG_1")
 	# "(Formu alır, okur)": form Nihat'ın elinden Fatih'e geçer
@@ -518,6 +520,7 @@ func _otag() -> void:
 	var hand_at := nihat.global_position + Vector3(0, 1.3, 0)
 	nihat.release_item()
 	await hall.page_present(Handover.form_model(), hand_at, true)
+	player.tuck_hand(false)
 	# Okuma bir sahne yönergesiydi ve Fatih'in balonunda mırıltıyla okunuyordu: Tolga'nın fısıltısı oldu
 	await _wait(1.2)
 	await _t("D10A_T_READ")
