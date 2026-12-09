@@ -1146,6 +1146,9 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 		# Astar en son (köşe çoğaltır: öbür adımların köşe dizileri eski boyda kalmasın)
 		if etek and bpv > 0 and not OS.has_environment("GDERI_ASTAR0"):
 			_etek_astar(arr, mi.mesh.surface_get_material(si), grup, bpv, bo0, we0, pelvis_b, ayak_bag)
+		# Kol astarı da en son, etek astarından sonra (etek astarı köşe ekler; bu adım dizileri arr'dan yeniden okur)
+		if bpv > 0 and not OS.has_environment("GDERI_KOLASTAR0"):
+			_kol_astar(arr, mi.mesh.surface_get_material(si), bone_of, m)
 		# LOD'lar UV'siz kopyada üretilir (dokulu ağda UV dikişi üretimi kilitliyor: g_deri_pisir.lodlu_ag)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri(arr)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
@@ -1361,17 +1364,26 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 		if d[2] == bas_kutu:
 			secilen.append(d)
 	var astar_uv := uv[int((secilen[secilen.size() / 2] as Array)[1])]
+	var koyu := {}
+	for i in aday.size():
+		if lum[i] < esik:
+			koyu[aday[i]] = true
+	var az := _astar_yaz(arr, koyu, astar_uv)
+	if OS.has_environment("GDERI_ASTARIZ") and int(az[0]) > 0:
+		print("ASTARIZ aday=%d koyu=%d astar=%d yeni=%d dis=%d" % [aday.size(), koyu.size(), az[0], az[1], dis_l.size()])
+
+
+## Astar yazımı (etek ve kol astarı ortak): köşelerinin en az ikisi koyu olan üçgenler astar olur (UV astar_uv, köşe
+## rengi × ASTAR_TON). Döner: [astar köşesi, çoğaltılan köşe]
+static func _astar_yaz(arr: Array, koyu: Dictionary, astar_uv: Vector2) -> Array:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array):
-		return
+		return [0, 0]
 	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() != v.size():
 		var c1 := PackedColorArray()
 		c1.resize(v.size())
 		c1.fill(Color(1, 1, 1, 1))
 		arr[Mesh.ARRAY_COLOR] = c1
-	var koyu := {}
-	for i in aday.size():
-		if lum[i] < esik:
-			koyu[aday[i]] = true
 	# Astar üçgen başına: köşelerinin en az ikisi koyu olan üçgen astar olur. Köşe başına UV değiştirmek karışık üçgende
 	# UV'yi dokunun öbür ucuna dek süpürüyordu (cüppe eteğinde desen lekeleri). Astar üçgeniyle başka üçgenin paylaştığı
 	# köşe çoğaltılır: sınır keskin, doku bozulmaz.
@@ -1401,7 +1413,7 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 					kopya[k] = k
 			ix[t * 3 + j] = kopya[k]
 	if kopya.is_empty():
-		return
+		return [0, 0]
 	# Çoğaltılan köşeler her köşe dizisinin sonuna eklenir (adım = dizi boyu / köşe sayısı)
 	for ai in Mesh.ARRAY_MAX:
 		if ai == Mesh.ARRAY_INDEX or arr[ai] == null:
@@ -1427,8 +1439,156 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 		cl[h] = Color(c0.r * ASTAR_TON, c0.g * ASTAR_TON, c0.b * ASTAR_TON, c0.a)
 	arr[Mesh.ARRAY_TEX_UV] = uv2
 	arr[Mesh.ARRAY_COLOR] = cl
-	if OS.has_environment("GDERI_ASTARIZ"):
-		print("ASTARIZ aday=%d koyu=%d astar=%d yeni=%d dis=%d" % [aday.size(), koyu.size(), kopya.size(), yeni.size(), dis_l.size()])
+	return [kopya.size(), yeni.size()]
+
+
+## 0.99.145 KOL ASTARI (model kusuru, kodda; ETEK ASTARI'nın eşi): Tripo yenin ucundaki halka yüzünü (bileğe bakan, yen ile
+## bilek arasındaki kapak) kara boyamış (nihat2: parlaklık 0,02–0,10). Konuşma jestinde ön kol bakana uzanınca yen ağzı kara
+## bir delik görünüyordu (10a ve 17 Nihat). Bu yanın ön kol/el kemiklerine bağlı (el ağırlığı < KOL_ASTAR_EL), el kemiğinin
+## yerinden ön kol boyunun KOL_ASTAR_BOY'u kadar geride, normali ele dönük ve dokusu yenin dış yüzünün baskın renginin
+## ortancasından çok koyu (× KOL_ASTAR_KOYU, en çok KOL_ASTAR_TAVAN) köşeler astar olur (_astar_yaz, × ASTAR_TON). Astar
+## rengi baskın renk kutusundan ya da (daha açıksa) baskın renk tonundan (parlaklıktan bağımsız: T-pozda gölgeli alt yüz ayrı
+## kutuya düşmez). Dış yüz elin teni rengindeyse (yensiz kol: saat, bilezik) astar yok.
+const KOL_ASTAR_BOY := 0.3
+const KOL_ASTAR_EL := 0.6
+const KOL_ASTAR_KOYU := 0.6
+const KOL_ASTAR_TAVAN := 0.15
+const KOL_ASTAR_TEN := 0.15
+## Koyu kapak köşelerinin yarısından çoğunun doygunluğu ((en büyük − en küçük kanal) / en büyük; koyu renkte mutlak fark
+## küçük kalır) bundan büyükse o yan boyanmaz: renkli iç yen (iç oğlanının lacivert iç entarisi) modelin kendi tasarımı;
+## yalnız renksiz kara kapak astar olur (lacivert kapakta üçgen başına seçim testere dişi bırakıyordu)
+const KOL_ASTAR_RENK := 0.3
+
+func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> void:
+	if not (malz is BaseMaterial3D) or (malz as BaseMaterial3D).albedo_texture == null:
+		return
+	if not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array) or not (arr[Mesh.ARRAY_NORMAL] is PackedVector3Array) \
+			or not (arr[Mesh.ARRAY_BONES] is PackedInt32Array) or not (arr[Mesh.ARRAY_WEIGHTS] is PackedFloat32Array):
+		return
+	var img := (malz as BaseMaterial3D).albedo_texture.get_image()
+	if img == null or img.is_empty():
+		return
+	if img.is_compressed():
+		img.decompress()
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var grp := _kucuk_grup(skel)
+	for g in 2:
+		var kok: String = KUCUK_KOK[g]
+		var hb := skel.find_bone(kok)
+		var fb := skel.find_bone(kok.replace("Hand", "Forearm"))
+		if hb < 0 or fb < 0:
+			continue
+		var H := skel.get_bone_global_rest(hb).origin
+		var F := skel.get_bone_global_rest(fb).origin
+		var boy := F.distance_to(H)
+		if boy < 1e-5:
+			continue
+		var ax := (H - F) / boy
+		# Bağ sırası → 1: bu elin alt ağacı, 2: bu yanın ön kolu (Forearm, ForearmTwist01/02)
+		var tur := {}
+		for b in bone_of.size():
+			var bi: int = bone_of[b]
+			if bi < 0:
+				continue
+			if grp[bi] == g:
+				tur[b] = 1
+			elif skel.get_bone_name(bi).begins_with(kok.substr(0, 2) + "Forearm"):
+				tur[b] = 2
+		# Diziler her yanda yeniden okunur: öbür yanın astarı köşe ekler
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var bpv := bo.size() / maxi(v.size(), 1)
+		if bpv == 0:
+			return
+		var aday: Array[int] = []        # yen ucunda ele dönük kapak
+		var lum := PackedFloat32Array()
+		var renk := PackedFloat32Array()  # kapak köşesinin doygunluğu ((en büyük − en küçük kanal) / en büyük)
+		var dis_l: Array = []             # yenin dış yüzü: [parlaklık, köşe, renk kutusu, ton kutusu, renk]
+		var ten := Color(0, 0, 0, 0)      # elin teni (avuç, parmaklar): renk toplamı, a = sayı
+		for k in v.size():
+			var wh := 0.0
+			var wf := 0.0
+			for j in bpv:
+				var tt: int = tur.get(bo[k * bpv + j], 0)
+				if tt == 1:
+					wh += we[k * bpv + j]
+				elif tt == 2:
+					wf += we[k * bpv + j]
+			if wh + wf < 0.5:
+				continue
+			var p := m * v[k]
+			var t := (p - H).dot(ax)
+			var n := (m.basis * nr[k]).normalized()
+			var kapak := t > -KOL_ASTAR_BOY * boy and t < 0.05 * boy and wh < KOL_ASTAR_EL and n.dot(ax) > 0.5
+			var dis := not kapak and wf >= 0.5 and t > -0.7 * boy and t < -0.25 * boy \
+					and n.dot((p - Geometry3D.get_closest_point_to_segment(p, F, H)).normalized()) > 0.3
+			var el_ten := wh >= 0.95 and t > 0.2 * boy
+			if not kapak and not dis and not el_ten:
+				continue
+			var c := img.get_pixel(int(fposmod(uv[k].x, 1.0) * (iw - 1)), int(fposmod(uv[k].y, 1.0) * (ih - 1)))
+			var l := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+			if kapak:
+				aday.append(k)
+				lum.append(l)
+				var cmx := maxf(c.r, maxf(c.g, c.b))
+				renk.append((cmx - minf(c.r, minf(c.g, c.b))) / cmx if cmx > 0.03 else 0.0)
+			elif dis:
+				var s := maxf(c.r + c.g + c.b, 0.03)
+				dis_l.append([l, k, int(c.r * 3.99) * 16 + int(c.g * 3.99) * 4 + int(c.b * 3.99),
+					int(c.r / s * 7.99) * 8 + int(c.g / s * 7.99), c])
+			else:
+				ten += Color(c.r, c.g, c.b, 1.0)
+		if dis_l.size() < 20 or aday.is_empty():
+			continue
+		# Eşik baskın renk kutusundan; astar rengi o kutunun ya da baskın tonun ortancası, hangisi açıksa
+		var orta := _kol_astar_orta(dis_l, 2)
+		var orta2 := _kol_astar_orta(dis_l, 3)
+		var esik := minf(float(orta[0]) * KOL_ASTAR_KOYU, KOL_ASTAR_TAVAN)
+		if ten.a > 0.0:
+			var tn := Vector3(ten.r, ten.g, ten.b) / ten.a
+			var c1: Color = orta[4]
+			var c2: Color = orta2[4]
+			if (Vector3(c1.r, c1.g, c1.b) - tn).length() < KOL_ASTAR_TEN or (Vector3(c2.r, c2.g, c2.b) - tn).length() < KOL_ASTAR_TEN:
+				continue
+		if float(orta2[0]) > float(orta[0]):
+			orta = orta2
+		var koyu := {}
+		var renkli := 0
+		for i in aday.size():
+			if lum[i] < esik:
+				koyu[aday[i]] = true
+				if renk[i] > KOL_ASTAR_RENK:
+					renkli += 1
+		# Koyu kapağın çoğu renkliyse (lacivert iç yen) tasarımdır: o yan boyanmaz
+		if renkli * 2 > koyu.size():
+			if OS.has_environment("GDERI_ASTARIZ"):
+				print("KOLASTARIZ ad=%s yan=%s renkli kapak, astar yok (koyu=%d renkli=%d)" % [ad, kok.substr(0, 1), koyu.size(), renkli])
+			continue
+		var az := _astar_yaz(arr, koyu, uv[int(orta[1])])
+		if OS.has_environment("GDERI_ASTARIZ"):
+			print("KOLASTARIZ ad=%s yan=%s aday=%d koyu=%d astar=%d yeni=%d dis=%d esik=%.3f astar_l=%.3f" % [ad,
+				kok.substr(0, 1), aday.size(), koyu.size(), az[0], az[1], dis_l.size(), esik, float(orta[0])])
+
+
+## dis_l içinde ks sütunundaki en kalabalık kutunun ortanca parlaklıktaki öğesi
+static func _kol_astar_orta(dis_l: Array, ks: int) -> Array:
+	var say := {}
+	for d: Array in dis_l:
+		say[d[ks]] = int(say.get(d[ks], 0)) + 1
+	var bas_kutu: int = dis_l[0][ks]
+	for kt in say:
+		if int(say[kt]) > int(say[bas_kutu]):
+			bas_kutu = kt
+	var secilen: Array = []
+	for d: Array in dis_l:
+		if d[ks] == bas_kutu:
+			secilen.append(d)
+	secilen.sort_custom(func(a, b): return a[0] < b[0])
+	return secilen[secilen.size() / 2]
 
 
 ## G25b KOL BOYU (model kusuru, kodda): modellerin omuz–bilek boyu bebeğinkinden ≈%12 kısa (eşyalı oyun pozlarında el eşyaya
@@ -1571,6 +1731,13 @@ func _kucuk_iskelet() -> void:
 		mi.skin = s
 
 
+## 0.99.145 BİLEK SÖNÜMÜ (ön kol boyunun kesri): el kemiğinin KENDİSİNE bağlı ağırlığın küçülmesi el kemiğinin yerinden
+## (bilek) ele doğru bu boyda 0'dan tama çıkar; parmak ve avuç kemiklerine bağlı ağırlık hep tam küçülür (kemik dinlenmeleri
+## gibi). Yen ucu ve gömlek manşeti Hand'e %30–60 bağlı: yanda duran el kemiğine doğru çekilip eziliyor, bilek teni yen
+## ağzını doldurmuyordu (10a/17 Nihat, el_k 0,75: uçtan bakışta bilek teni −%33, yen kenarı 3,7 mm kayık). Avuç ve parmaklar
+## aynı oranda küçük kalır.
+const KUCUK_BILEK := 0.15
+
 ## Köşeler (grup alt ağacına bağlı ağırlık kadar) grup köküne doğru k katına (ağ uzayında; _kucuk_iskelet'in eşi)
 func _kucuk_ag(v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Array, bone_of: Array, m: Transform3D, ks: Array) -> void:
 	var bpv := bo.size() / maxi(v.size(), 1)
@@ -1579,24 +1746,45 @@ func _kucuk_ag(v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Arr
 	var mi_ := m.affine_inverse()
 	var grp := _kucuk_grup(skel)
 	var bag_grup := {}
+	var bag_kok := {}             # grubun kök kemiğine (Hand, Head) bağlı bağlar
 	for b in bone_of.size():
 		var bi: int = bone_of[b]
 		if bi >= 0 and grp[bi] >= 0 and float(ks[grp[bi]]) < 0.999:
 			bag_grup[b] = grp[bi]
+			if skel.get_bone_name(bi) == KUCUK_KOK[grp[bi]]:
+				bag_kok[b] = true
 	var merkez: Array = []
+	var eksen: Array = []         # el grubunda bilek ekseni (ön kol → el, ağ uzayı; sönümün sonunda (p − merkez)·eksen = 1)
 	for nm in KUCUK_KOK:
 		var kb := skel.find_bone(nm)
 		merkez.append(mi_ * skel.get_bone_global_rest(kb).origin if kb >= 0 else Vector3.INF)
+		var fb: int = skel.find_bone(str(nm).replace("Hand", "Forearm")) if str(nm).ends_with("Hand") else -1
+		if kb >= 0 and fb >= 0:
+			var d := mi_.basis * (skel.get_bone_global_rest(kb).origin - skel.get_bone_global_rest(fb).origin)
+			eksen.append(d / maxf(d.length_squared() * KUCUK_BILEK, 1e-9))
+		else:
+			eksen.append(Vector3.ZERO)
 	for i in v.size():
 		var ws := [0.0, 0.0, 0.0]
+		var wk := [0.0, 0.0, 0.0]
 		for j in bpv:
 			var w := we[i * bpv + j]
-			if w > 0.0 and bag_grup.has(bo[i * bpv + j]):
-				ws[bag_grup[bo[i * bpv + j]]] += w
+			var b := bo[i * bpv + j]
+			if w > 0.0 and bag_grup.has(b):
+				if bag_kok.has(b):
+					wk[bag_grup[b]] += w
+				else:
+					ws[bag_grup[b]] += w
 		var p := v[i]
 		for g in 3:
-			if ws[g] > 0.0 and merkez[g] != Vector3.INF:
-				p += ((merkez[g] as Vector3) - v[i]) * ((1.0 - float(ks[g])) * minf(ws[g], 1.0))
+			if merkez[g] == Vector3.INF:
+				continue
+			var sk := 1.0
+			if eksen[g] != Vector3.ZERO:
+				sk = smoothstep(0.0, 1.0, (v[i] - (merkez[g] as Vector3)).dot(eksen[g] as Vector3))
+			var wg: float = float(ws[g]) + float(wk[g]) * sk
+			if wg > 0.0:
+				p += ((merkez[g] as Vector3) - v[i]) * ((1.0 - float(ks[g])) * minf(wg, 1.0))
 		v[i] = p
 
 
@@ -3817,22 +4005,34 @@ func _yaprak(node: Node3D) -> AABB:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## 0.99.144 GÖSTERİLEN YAPRAK (sahibinin karesi, 9 Aralık: Nihat formu gösterirken sağ kolu sıkılmış bez gibi burulmuş).
 ## Rig.hold_item ile gösterilen ince yaprak (form, mektup, kâğıt; okunmayan, dönmeyen) kart gibi tutulur: alt dış
-## köşesinden çimdik, başparmak ön yüzde (karşıdakine dönük), parmaklar arkada; yaprak göğüs hizasında, önde, üstü
-## karşıdakine doğru yatık. El hedefi omuzdan kurulur, bebeğin kol açısından değil (bebeğin "göster" pozunda ön kol
-## bileğe göre 150–180° dönüyordu). Yaprak elin gerçek pozundan yerleşir: el nereye vardıysa kâğıt orada, iki parmak
-## ucunun arasında; model güncellenmeyen karelerde de (seyreltme, başka dal) ele yapışık kalır (12: konuşma el hareketinde
-## kâğıt elden kopup havada kalıyordu).
-## Yer (kol boyu birimi): omuzdan aşağı, ileri, içe
-const GOSTER_YER := Vector3(0.37, 0.55, 0.04)
-## Parmak yönü yukarı + ileri × (−YATIK): yaprağın üstü karşıdakine doğru yatık
-const GOSTER_YATIK := -0.75
-## Çimdik noktası yaprağın alt kenarından içeride (m)
-const GOSTER_ICERI := 0.075
-## Koltuk altında eşya varsa (10a: Nihat'ın dosyası) yaprak ondan yana uzak (m)
-const GOSTER_KOLTUK_AYIR := 0.16
-## Çimdik alt kenarın ortasından dış köşeye doğru (kenar boyunun payı; 4. tur: 0,3'te parmaklar kenardan yelpaze gibi
-## taşıyordu, el sallar gibi görünüyordu)
-const GOSTER_KOSE := 0.12
+## köşesinden çimdik (köşe başparmakla işaretin arasında, el kâğıdın dış alt köşesinde görünür), başparmak ön yüzde
+## (karşıdakine dönük), parmaklar arkada çapraz içeri; yaprak göğüs hizasında, önde, dik (üstü karşıdakine biraz yatık).
+## El hedefi omuzdan kurulur, bebeğin kol açısından değil (bebeğin "göster" pozunda ön kol bileğe göre 150–180° dönüyordu).
+## Yaprak elin gerçek pozundan yerleşir: el nereye vardıysa kâğıt orada, iki parmak ucunun arasında; model güncellenmeyen
+## karelerde de (seyreltme, başka dal) ele yapışık kalır (12: konuşma el hareketinde kâğıt elden kopup havada kalıyordu).
+## 0.99.145 (inceleme5, iki ajan): kâğıt göbek/kuşak hizasındaydı, yüzü 37° yere bakıyordu (oyuncunun gözünden yassı şerit),
+## el önden kâğıdın ardında kayboluyordu, iç oğlanında dirsek yana açıktı.
+## Yer: yaprağın ORTASI (kol boyu birimi): omuz ekleminden aşağı, ileri, içe (eskiden 0,37 aşağısı çimdik noktasıydı)
+const GOSTER_YER := Vector3(0.14, 0.55, 0.22)
+## Yaprağın üst yönü yukarı + karşıya × (−YATIK): üstü karşıdakine 18° yatık (−0,75 = 37°: yüz yere dönüktü)
+const GOSTER_YATIK := -0.32
+## Yaprağın yüzü kolun yanına bu kadar dönük (rad): ön kolla parmaklar arası bükülme azalır
+const GOSTER_DONUK := 0.15
+## Parmak yönü yaprağın üst yönünden gövdenin ortasına doğru bu kadar dönük (rad): alt dış köşeden çapraz içeri
+const GOSTER_CAPRAZ := 0.52
+## Çimdik noktası yaprağın alt kenarından ve dış kenarından içeride (m). Alt kenarın ortasına yakınken (eski GOSTER_KOSE
+## 0,12) el önden kâğıdın ardında kalıyordu; 0,3'teki "yelpaze" düz parmaklardandı (Kavrama KART_KIVRIM)
+const GOSTER_ALT := 0.055
+const GOSTER_YAN := 0.035
+## Koltuk altında eşya varsa (Person.tuck, sol koltuk; bugün yalnız Edirne'de Mehmed'in kitabı) yaprağın iç kenarı ondan
+## bu kadar uzak (m; eski 0,16 çimdikten ölçülüyordu, çimdikten iç kenara 0,13 m)
+const GOSTER_KOLTUK_AYIR := 0.03
+## Üst kenar en çok omuz ekleminden başın köküne (Head) yolun bu payı kadar yukarıda: çenenin altı (çocuk, kısa boyun,
+## uzun yaprak yüzü örtmesin)
+const GOSTER_UST := 0.4
+## Dirsek kutbu: aşağı + dışa × x + ileri × y. Eski (dışa 0,35, geri 0,15) dirseği omuzdan 8 cm dışa açıyordu (kabarık
+## yenli iç oğlanında "tavuk kanadı")
+const GOSTER_DIRSEK := Vector2(0.05, -0.05)
 ## Tepsi, tabak gibi taşınan eşya yaprak değildir (3: Hikmet'in çay tepsisi çimdikle tutuluyordu): yaprakta en uzun kenar
 ## sınırı ve yaprağın bütün ağları yaprağın doğrudan çocuğu (bardak gibi iç içe düğümü olan eşya taşınır, gösterilmez)
 const GOSTER_EN_UZUN := 0.35
@@ -3872,6 +4072,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var b: Dictionary = z["kv_b"]
 	var gx := skel.global_transform
 	var olc := gx.basis.get_scale().x
+	var io := 1.0 / maxf(olc, 0.0001)
 	var s: Vector3 = z["s"]
 	var boy: float = float(z["a"]) + float(z["b"])
 	var gb := rig.body.global_basis.orthonormalized()
@@ -3879,10 +4080,20 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var ileri := skel_inv.basis * gb.z
 	ileri = (ileri - asagi * ileri.dot(asagi)).normalized()
 	var dis := _goster_dis(z, skel_inv, asagi, ileri)
-	var P := s + asagi * boy * GOSTER_YER.x + ileri * boy * GOSTER_YER.y - dis * boy * GOSTER_YER.z
+	# Yaprağın çerçevesi: yüzü karşıdakine (GOSTER_DONUK kadar kolun yanına), üst yönü U; N çimdik ekseni (başparmaktan
+	# işarete, kişiye doğru: başparmak ön yüzde); M yaprağın düzleminde gövdenin ortasına doğru; F parmak yönü
+	var yon := (ileri * cos(GOSTER_DONUK) + dis * sin(GOSTER_DONUK)).normalized()
+	var U := (-asagi - yon * GOSTER_YATIK).normalized()
+	var N := -yon
+	N = (N - U * N.dot(U)).normalized()
+	var M := -dis
+	M = (M - N * M.dot(N) - U * M.dot(U)).normalized()
+	var F := U * cos(GOSTER_CAPRAZ) + M * sin(GOSTER_CAPRAZ)
+	var ol := _goster_olcu(m)
+	var C := s + asagi * boy * GOSTER_YER.x + ileri * boy * GOSTER_YER.y - dis * boy * GOSTER_YER.z
 	var kt := _koltuk_esya()
 	if kt != null:
-		# Koltuk altındaki eşyanın yana yarı genişliği + pay: yaprak onun dışında (önceden dosyanın içinden geçiyordu)
+		# Koltuk altındaki eşyanın yana yarı genişliği + pay: yaprağın iç kenarı onun dışında (önceden dosyanın içinden geçiyordu)
 		var kk := _esya_kutu(kt)
 		var kc: Vector3 = skel_inv * (kt.global_transform * (kk[0] as Vector3))
 		var ks: Vector3 = kk[1]
@@ -3890,13 +4101,16 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		var yari := 0.0
 		for i in 3:
 			yari += absf((skel_inv.basis * (kb[i] * ks[i])).dot(dis)) * 0.5
-		var dd := (P - kc).dot(dis)
-		var ayir := yari + GOSTER_KOLTUK_AYIR / maxf(olc, 0.0001)
+		var dd := (C - kc).dot(dis) - float(ol[1]) * 0.5 * io * absf(M.dot(dis))
+		var ayir := yari + GOSTER_KOLTUK_AYIR * io
 		if dd < ayir:
-			P += dis * (ayir - dd)
-	var F := (-asagi - ileri * GOSTER_YATIK).normalized()
-	var N := -ileri
-	N = (N - F * N.dot(F)).normalized()
+			C += dis * (ayir - dd)
+	# Üst kenar çenenin altında (_goster_ust_sinir)
+	var tas := (C + U * (float(ol[0]) * 0.5 * io)).dot(-asagi) - _goster_ust_sinir(z, asagi)
+	if tas > 0.0:
+		C += asagi * tas
+	# Çimdik alt dış köşede: alt kenardan ol[2], dış kenardan ol[3] içeride
+	var P := C - U * ((float(ol[0]) * 0.5 - float(ol[2])) * io) - M * ((float(ol[1]) * 0.5 - float(ol[3])) * io)
 	var h := Kavrama.el_hedef_cimdik(b, olc, P, N, F)
 	if z.get("kv_poz", "") != "kart":
 		Kavrama.parmak_yaz(skel, b, "kart", 0.0, olc)
@@ -3914,9 +4128,32 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		z["kv_gx"] = gx
 		z["kv_q"] = h[1]
 		z["kv_H"] = h[0]
-	# Dirsek aşağıda, biraz dışta ve geride (gövdeye yakın; kolu yana açan "tavuk kanadı" yok)
-	var pole := asagi + dis * 0.35 - ileri * 0.15
+	# Dirsek aşağıda, gövdenin yanında (kolu yana açan "tavuk kanadı" yok)
+	var pole := asagi + dis * GOSTER_DIRSEK.x + ileri * GOSTER_DIRSEK.y
 	return [h[0], h[1], pole]
+
+
+## Gösterilen yaprağın ölçüsü (m): [uzun kenar, orta kenar, çimdiğin alt kenardan içeriliği, dış kenardan içeriliği]; dar
+## ya da kısa yaprakta içerilik kenarın payıyla sınırlı
+func _goster_olcu(m: Node3D) -> Array:
+	var k := _yaprak(m) if m != null else AABB()
+	var li := k.get_longest_axis_index()
+	var mi := 3 - li - k.get_shortest_axis_index()
+	if k.size == Vector3.ZERO or mi < 0 or mi > 2 or mi == li:
+		return [0.29, 0.21, GOSTER_ALT, GOSTER_YAN]
+	var sc := m.global_basis.get_scale()
+	var l := k.size[li] * sc[li]
+	var w := k.size[mi] * sc[mi]
+	return [l, w, minf(GOSTER_ALT, l * 0.3), minf(GOSTER_YAN, w * 0.35)]
+
+
+## Yaprağın üst kenarının sınırı (iskelet uzayı, −asagi boyunca): omuz ekleminden başın köküne yolun GOSTER_UST'ü
+func _goster_ust_sinir(z: Dictionary, asagi: Vector3) -> float:
+	if _bas_i < 0:
+		return INF
+	var om: Vector3 = z["s"]
+	var bas: Vector3 = (_grest[_bas_i] as Transform3D).origin
+	return om.dot(-asagi) + maxf((bas - om).dot(-asagi), 0.0) * GOSTER_UST
 
 
 ## Kolun dış yanı (iskelet uzayı, birim; yatay ve ileriye dik): bebeğin bu kolunun omzu gövdenin hangi yanındaysa
@@ -3930,9 +4167,10 @@ func _goster_dis(z: Dictionary, skel_inv: Transform3D, asagi: Vector3, ileri: Ve
 
 
 ## Yaprak elin gerçek pozundan: işaret ile başparmağın uçlarının ortası çimdik noktası, uçların doğrultusu yaprağın
-## normali (başparmak ön yüzde), parmak yönü yaprağın uzun kenarı boyunca içe. Kâğıdın alt kenarından GOSTER_ICERI içeride,
-## ortadan dış köşeye doğru GOSTER_KOSE. Yerleşim elin kemiğine göre saklanır: model bu karede güncellenmese de yaprak ele
-## yapışık kalır (_goster_yapistir).
+## normali (başparmak ön yüzde). Yaprağın üst yönü parmak yönünün gövdeden yana GOSTER_CAPRAZ geri döndürülmüşü
+## (_goster_tutus: F = U cos θ + M sin θ → U = f cos θ − M' sin θ, M' düzlemde f'ye dik, gövdenin ortasına doğru).
+## Çimdik alt kenardan GOSTER_ALT, dış kenardan GOSTER_YAN içeride (alt dış köşe). Yerleşim elin kemiğine göre saklanır:
+## model bu karede güncellenmese de yaprak ele yapışık kalır (_goster_yapistir).
 func _goster_ele() -> void:
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol" or z["yan"] != "r":
@@ -3969,6 +4207,14 @@ func _goster_ele() -> void:
 		if f.length() < 1e-5:
 			continue
 		f = f.normalized()
+		var gb := rig.body.global_basis.orthonormalized()
+		var arm: Node3D = z["piv"][0]
+		var dis := gb.x * signf((arm.global_position - rig.body.global_position).dot(gb.x) + 1e-4)
+		var mw := -dis
+		mw = mw - u * mw.dot(u) - f * mw.dot(f)
+		var ust_yon := f
+		if mw.length() > 1e-4:
+			ust_yon = (f * cos(GOSTER_CAPRAZ) - mw.normalized() * sin(GOSTER_CAPRAZ)).normalized()
 		var k := _yaprak(m)
 		var ni := k.get_shortest_axis_index()
 		var li := k.get_longest_axis_index()
@@ -3977,21 +4223,60 @@ func _goster_ele() -> void:
 		var mi := 3 - ni - li
 		var sc := m.global_basis.get_scale()
 		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-		cols[li] = f
+		cols[li] = ust_yon
 		cols[ni] = -u
 		cols[mi] = (cols[(mi + 1) % 3] as Vector3).cross(cols[(mi + 2) % 3])
 		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
+		var ol := _goster_olcu(m)
 		var yerel := k.get_center()
-		yerel[li] = k.position[li] + GOSTER_ICERI / maxf(sc[li], 0.0001)
-		var gb := rig.body.global_basis.orthonormalized()
-		var arm: Node3D = z["piv"][0]
-		var dis := gb.x * signf((arm.global_position - rig.body.global_position).dot(gb.x) + 1e-4)
-		yerel[mi] += signf((cols[mi] as Vector3).dot(dis) + 1e-4) * k.size[mi] * GOSTER_KOSE
+		yerel[li] = k.position[li] + float(ol[2]) / maxf(sc[li], 0.0001)
+		yerel[mi] += signf((cols[mi] as Vector3).dot(dis) + 1e-4) * (k.size[mi] * 0.5 - float(ol[3]) / maxf(sc[mi], 0.0001))
 		m.global_transform = Transform3D(B, P - B * yerel)
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
+		if GameState.autotest:
+			_kart_parmak_denetle(z, m, k, ni, li, mi, y)
 		# Görsel denetim karesi, el kâğıdı alıp tutuşa oturduktan sonra (alırken ilk saniyede el ve kâğıt döner)
 		YakinKare.iste(kisi, "goster", 1.0)
+
+
+## GDERIAUDIT_ADAY kart_parmak / kart_basparmak (testi düşürmez; KAVRAMAAUDIT yalnız işaret ile başparmağın uçlarını ölçer):
+## orta, yüzük ya da serçenin ucu yaprağın izdüşümünün içinde ve yüzeyi ön yüzden taşıyor; başparmak arkadan öne yaprağın
+## kenarının dışından değil içinden geçiyor (kâğıt elin içinden geçer, olcut.md)
+func _kart_parmak_denetle(z: Dictionary, m: Node3D, k: AABB, ni: int, li: int, mi: int, y: String) -> void:
+	var kim := "%s@%s" % [ad, str(kisi.get_path()).get_file()]
+	var inv := m.global_transform.affine_inverse() * skel.global_transform
+	var sc := m.global_basis.get_scale()
+	var c := k.get_center()[ni]
+	var py := Kavrama.parmak_yari(z["kv_b"])
+	for p: String in ["Middle", "Ring", "Pinky"]:
+		var i := skel.find_bone(y + p + "4")
+		if i < 0:
+			continue
+		var q: Vector3 = inv * skel.get_bone_global_pose(i).origin
+		# Yerel +ni ön yüz (başparmak yanı: cols[ni] = −u): ucun yüzeyinin ön yüzden taşması (m)
+		var d := (q[ni] - c) * sc[ni] + py - k.size[ni] * sc[ni] * 0.5
+		if d > 0.0 and _izdusum_ici(q, k, li, mi):
+			_aday("kart_parmak", kim + "/" + p, d)
+	# Başparmak arkadan öne: kemikleri arası parça orta düzlemi izdüşümün içinde kesiyorsa kâğıdı deliyor
+	var once := Vector3.INF
+	for j in range(1, 5):
+		var i := skel.find_bone(y + "Thumb%d" % j)
+		if i < 0:
+			once = Vector3.INF
+			continue
+		var q: Vector3 = inv * skel.get_bone_global_pose(i).origin
+		if once != Vector3.INF and (once[ni] - c) * (q[ni] - c) < 0.0:
+			var x := once.lerp(q, (c - once[ni]) / (q[ni] - once[ni]))
+			if _izdusum_ici(x, k, li, mi):
+				var e_l := minf(x[li] - k.position[li], k.end[li] - x[li]) * sc[li]
+				var e_m := minf(x[mi] - k.position[mi], k.end[mi] - x[mi]) * sc[mi]
+				_aday("kart_basparmak", kim, minf(e_l, e_m))
+		once = q
+
+
+static func _izdusum_ici(q: Vector3, k: AABB, li: int, mi: int) -> bool:
+	return q[li] > k.position[li] and q[li] < k.end[li] and q[mi] > k.position[mi] and q[mi] < k.end[mi]
 
 
 ## Gösterilen yaprak elin son tutuşundaki yerinde (el kemiğine göre): bebeğin dirseği kıpırdasa da model o karede

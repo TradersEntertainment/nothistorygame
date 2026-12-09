@@ -171,8 +171,8 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		acilar = cp["acilar"]
 		karsi_aci = cp["karsi"]
 		if tur == "kart":
-			# 0.99.144 gösterilen yaprak (kart gibi): orta, yüzük ve serçe kâğıdın arkasında işaretin yanında, daha az bükük
-			# (yarı bükük parmaklar kâğıdın altında yumruk gibi duruyordu; inceleme ajanları, 3. tur)
+			# 0.99.144 gösterilen yaprak (kart gibi): orta, yüzük ve serçe kâğıdın arkasında işaretin yanında (0.99.144 3. tur:
+			# el kâğıdın altındayken yarı bükük parmaklar yumruk gibi duruyordu; 0.99.145 el alt dış köşede, KART_KIVRIM)
 			acilar = acilar.duplicate()
 			var ek: Array = bilgi["eklem"]
 			for k in acilar.size():
@@ -201,9 +201,11 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 const CIMDIK_ISARET := [32.0, 38.0, 22.0]
 const CIMDIK_KIVRIK := [60.0, 70.0, 40.0]
 const CIMDIK_EK := {"Middle": 4.0, "Ring": 8.0, "Pinky": 12.0}
-## Kart tutuşu (gösterilen yaprak): orta/yüzük/serçe = işaretin açısı × KART_KIVRIM + KART_EK (derece)
-const KART_KIVRIM := 0.55
-const KART_EK := {"Middle": 2.0, "Ring": 5.0, "Pinky": 9.0}
+## Kart tutuşu (gösterilen yaprak): orta/yüzük/serçe = işaretin açısı × KART_KIVRIM + KART_EK (derece). 0.99.145: el alt
+## dış köşede (GDeri GOSTER_YAN); 0,55 ve 2/5/9'da orta, yüzük ve serçe kâğıdın ardına yassı yapışmış görünüyordu ("kâğıdı
+## tek başparmak tutuyor", inceleme5 yan kareleri): orta işaretin hemen ardında ikinci destek, yüzük ve serçe köşede kıvrık
+const KART_KIVRIM := 0.8
+const KART_EK := {"Middle": 3.0, "Ring": 8.0, "Pinky": 14.0}
 static var _cimdik: Dictionary = {}
 
 static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
