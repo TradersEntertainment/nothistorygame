@@ -65,6 +65,14 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 ## Tolga eşyayı uzatır, karşıdakinin eline geçer ve orada kalır (bırakmak için release).
 ## read: alan kişi eşyayı okur (okuma pozu: göğüs önünde, yüzü kendine dönük; 3'te Hikmet kartviziti okur)
 static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, read := false) -> void:
+	# Replikte elde gösterilen eşya (kartvizit, mektup) karşıdakine geçen eşyadır: elde bir kopyası kalmaz (3'te Hikmet
+	# kartı okurken Nihat'ın elinde de duruyordu). Hemen ağaçtan çıkar (çıkışta _stow(false) şimdi çalışır, aşağıda gizlenir)
+	if is_instance_valid(player._prop_item):
+		var it := player._prop_item
+		player._prop_item = null
+		if it.get_parent():
+			it.get_parent().remove_child(it)
+		it.queue_free()
 	# Uzanan elde telefon/kumanda görünmesin (bir el iki şey tutmaz): el geri çekilince çıkar
 	player._stow(true)
 	scene.get_tree().create_timer(0.05 if instant() else 1.1, false).timeout.connect(player._stow.bind(false))

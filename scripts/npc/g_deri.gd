@@ -4413,6 +4413,8 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 	z["kv_tur"] = "cimdik"
 	if latw != Vector3.ZERO:
 		YakinKare.iste(kisi, "goster")
+	elif is_instance_valid(rig._held) and rig._held_read and (node == rig._held or rig._held.is_ancestor_of(node)):
+		YakinKare.iste(kisi, "oku", 1.0)
 	if GameState.autotest:
 		z["kv_P"] = Pw
 		z["kv_A"] = Nw
