@@ -166,10 +166,20 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		for k in acilar.size():
 			if (bilgi["eklem"] as Array)[k][4] == "Thumb":
 				acilar[k] = YASSI_BAS[mini(int((bilgi["eklem"] as Array)[k][5]) - 1, 2)]
-	elif tur == "cimdik":
+	elif tur == "cimdik" or tur == "kart":
 		var cp := cimdik_poz(bilgi, olc)
 		acilar = cp["acilar"]
 		karsi_aci = cp["karsi"]
+		if tur == "kart":
+			# 0.99.144 gösterilen yaprak (kart gibi): orta, yüzük ve serçe kâğıdın arkasında işaretin yanında, daha az bükük
+			# (yarı bükük parmaklar kâğıdın altında yumruk gibi duruyordu; inceleme ajanları, 3. tur)
+			acilar = acilar.duplicate()
+			var ek: Array = bilgi["eklem"]
+			for k in acilar.size():
+				var p: String = ek[k][4]
+				if p != "Thumb" and p != "Index":
+					var j: int = mini(int(ek[k][5]) - 1, 2)
+					acilar[k] = CIMDIK_ISARET[j] * float(cp.get("isaret", 1.0)) * KART_KIVRIM + float(KART_EK.get(p, 0.0))
 	else:
 		acilar = _acilar(bilgi, tur, r_s, olc)
 	var eklem: Array = bilgi["eklem"]
@@ -191,6 +201,9 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 const CIMDIK_ISARET := [32.0, 38.0, 22.0]
 const CIMDIK_KIVRIK := [60.0, 70.0, 40.0]
 const CIMDIK_EK := {"Middle": 4.0, "Ring": 8.0, "Pinky": 12.0}
+## Kart tutuşu (gösterilen yaprak): orta/yüzük/serçe = işaretin açısı × KART_KIVRIM + KART_EK (derece)
+const KART_KIVRIM := 0.55
+const KART_EK := {"Middle": 2.0, "Ring": 5.0, "Pinky": 9.0}
 static var _cimdik: Dictionary = {}
 
 static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
@@ -250,7 +263,7 @@ static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 	var iu2: Vector3 = uc.call("Index", ia2, 0.0)
 	var tu2: Vector3 = uc.call("Thumb", ta2, float(en[3]))
 	var sonuc := {"acilar": out, "karsi": float(en[3]), "nokta": (iu2 + tu2) * 0.5, "u": (iu2 - tu2).normalized(),
-		"hata": float(en[0]) * olc}
+		"hata": float(en[0]) * olc, "isaret": float(en[1])}
 	_cimdik[key] = sonuc
 	return sonuc
 

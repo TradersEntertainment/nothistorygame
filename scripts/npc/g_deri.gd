@@ -2021,6 +2021,7 @@ func _son() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
 	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
+		_goster_yapistir()
 		return
 	_aynasiz(true)
 	_son_ic()
@@ -2040,6 +2041,7 @@ func _son_ic() -> void:
 	var w := _w2
 	# Katman 2'de pivotlar (ve eşyalar) son yazımdan beri kıpırdamadıysa kemikler zaten doğru: hesap yok
 	if w >= 1.0 and absf(_imza - _son_imza) < 1e-6 and not _ilk_yazim:
+		_goster_yapistir()
 		return
 	_son_imza = _imza
 	_ilk_yazim = false
@@ -2060,6 +2062,7 @@ func _son_ic() -> void:
 		model.position.y = _model_y0 + _ayak_ek
 		rig.head.position.y = _bas_y0
 		_kol_sark(true)
+		_burulma_k1()
 		_guncelle()
 		return
 	var hedef := {}
@@ -2115,6 +2118,14 @@ func _son_ic() -> void:
 			if (hdf - omuz_u).length() > erim_u:
 				hdf = omuz_u + (hdf - omuz_u).normalized() * erim_u      # erimin dışında: o yöne tam uzanır
 			pole = skel_inv.basis * (-rig.body.global_basis.y.normalized() + rig.body.global_basis.x.normalized() * (-0.4 if z["yan"] == "l" else 0.4))
+		elif z["tur"] == "kol" and _goster_yaprak(z) != null:
+			# 0.99.144: gösterilen yaprak kart gibi tutulur (_goster_tutus). Öbür dallardan önce: Rig eldeki eşyayı 12 karede
+			# bir sayar, konuşma el hareketi kolu oynatır; bu arada el kâğıdı bırakıp açılıyordu (12, Nihat)
+			var gy := _goster_tutus(z, skel_inv)
+			hdf = gy[0]
+			g2 = gy[1]
+			pole = gy[2]
+			esya = true
 		elif z["tur"] == "kol" and rig._held_read and is_instance_valid(rig._held) and rig._held.is_visible_in_tree():
 			# Ayakta okunan kitap/mektup (Rig.hold_item read): iki el kenarlarında, alt yarıda (tek avuç altta, uzaktan
 			# kitap havada görünüyordu: 17e kütüphane)
@@ -2310,6 +2321,11 @@ func _son_ic() -> void:
 			# demircinin kolu gövde kalınlığındaydı), KOL_UZUN gibi konumla: ön kol ve el kemik ekseni boyunca ötelenir
 			z["uzat"] = uzat
 			_kol_konum(z, uzat)
+		if z["tur"] == "kol":
+			# 0.99.144 burulma dağıtımı: ön kol dirsekte kendi ekseninde dönmez, elin ön kol eksenindeki dönüşü bükülme
+			# kemiklerine paylaşılır (bilekte sıkılmış bez yok)
+			g1 = _onkol_salinim(z, g0, g1)
+			_burulma_dagit(z, g1.inverse() * g2, hedef)
 		hedef[kem[0]] = (z["par_q"] as Quaternion).inverse() * g0
 		hedef[kem[1]] = g0.inverse() * g1
 		hedef[kem[2]] = g1.inverse() * g2
@@ -2353,6 +2369,7 @@ func _son_ic() -> void:
 		_yont_bitir()
 	if rig._held_read and is_instance_valid(rig._held):
 		_okunan_yerlestir(rig._held)
+	_goster_ele()
 	_kiris_guncelle()
 
 
@@ -3073,10 +3090,16 @@ func _kol_yeniden(gx0: Transform3D) -> void:
 		var sonuc := _ik(z, a[0], a[1], hdf, uzat, Vector3.INF, a[4])
 		var g0: Quaternion = sonuc[0]
 		var g1: Quaternion = sonuc[1]
+		var g2: Quaternion = a[5]
+		var tw := {}
+		g1 = _onkol_salinim(z, g0, g1)
+		_burulma_dagit(z, g1.inverse() * g2, tw)
 		var kem: Array = z["kem"]
 		skel.set_bone_pose_rotation(kem[0], (z["par_q"] as Quaternion).inverse() * g0)
 		skel.set_bone_pose_rotation(kem[1], g0.inverse() * g1)
-		skel.set_bone_pose_rotation(kem[2], g1.inverse() * (a[5] as Quaternion))
+		skel.set_bone_pose_rotation(kem[2], g1.inverse() * g2)
+		for i: int in tw:
+			skel.set_bone_pose_rotation(i, tw[i])
 
 
 func _guncelle() -> void:
@@ -3226,6 +3249,145 @@ func _denetle() -> void:
 	if katman() == 2 and bd > 0.25:
 		_aday("bas", ad_k, bd)
 	_esya_denetle(gx, ad_k)
+	_burulma_denetle(ad_k)
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## 0.99.144 BURULMA (sahibinin karesi, 9 Aralık: Nihat'ın formu gösteren sağ kolu sıkılmış bez gibi burulmuş, el ön koldan
+## kopuk). Modelin ön kol derisi ForearmTwist01/02'ye, eli Hand'e bağlı; bükülme kemikleri dinlenmede kalınca elin ön kol
+## eksenindeki bütün dönüşü bilekte toplanıyordu (bilek 150–180°). Şimdi:
+##   ön kol üst kola göre kendi ekseninde dönmez (dirsek menteşe): o dönüş ele geçer, bilek yeri aynı kalır;
+##   elin ön kol eksenindeki dönüşü bükülme kemiklerine paylaşılır: dirsek ucundaki BURULMA_PAY[0], ortadaki BURULMA_PAY[1];
+##   bilekte kalan 1 − BURULMA_PAY[1] (gerçek ön kolda da dönüş kol boyunca yayılır).
+## Denetim (VISAUDIT_ADAY burulma): omuz (üst kol köprücüğe göre), dirsek (ForearmTwist01 UpperarmTwist02'ye göre), bilek
+## (Hand ForearmTwist02'ye göre) kendi ekseni çevresinde dinlenmeye göre > BURULMA_ESIK. BURIZ=1: her denetimde iz satırı.
+## GDERI_BURULMA0=1: eski davranış (önce kareleri).
+const BURULMA_PAY := [0.2, 0.6]
+const BURULMA_ESIK := 1.5
+const BURULMA_AD := ["omuz", "dirsek", "bilek"]
+
+
+## Kolun bükülme kemikleri ve dinlenme bilgisi (yoksa ya da beklenen hiyerarşi değilse boş: dağıtım yapılmaz)
+func _tw_bilgi(z: Dictionary) -> Dictionary:
+	if z.has("tw"):
+		return z["tw"]
+	var t := {}
+	var kem: Array = z["kem"]
+	var y := skel.get_bone_name(kem[0]).substr(0, 2)
+	var f1 := skel.find_bone(y + "ForearmTwist01")
+	var f2 := skel.find_bone(y + "ForearmTwist02")
+	if not OS.has_environment("GDERI_BURULMA0") and f1 >= 0 and f2 >= 0 and skel.get_bone_parent(f1) == kem[1] \
+			and skel.get_bone_parent(f2) == f1 and skel.get_bone_parent(kem[2]) == kem[1]:
+		var ax := skel.get_bone_rest(kem[2]).origin
+		if ax.length() > 1e-6:
+			ax = ax.normalized()
+			var r1 := skel.get_bone_rest(f1).basis.get_rotation_quaternion()
+			t = {"f1": f1, "f2": f2, "ax": ax, "ax2": r1.inverse() * ax,
+				"l1_0": skel.get_bone_rest(kem[1]).basis.get_rotation_quaternion(),
+				"lh_0": skel.get_bone_rest(kem[2]).basis.get_rotation_quaternion(),
+				"r1": r1, "r2": skel.get_bone_rest(f2).basis.get_rotation_quaternion()}
+	z["tw"] = t
+	return t
+
+
+## Bir dönmenin eksen çevresindeki payı (swing–twist; rad, −π..π)
+static func _tw_aci(q: Quaternion, ax: Vector3) -> float:
+	var p := Vector3(q.x, q.y, q.z).dot(ax)
+	if absf(p) < 1e-7 and absf(q.w) < 1e-7:
+		return 0.0
+	return wrapf(2.0 * atan2(p, q.w), -PI, PI)
+
+
+## Ön kolun (küresel g1) üst kola (g0) göre kendi eksenindeki dönüşü kaldırılır; bilek yeri aynı (eksen el kemiğinin yeri)
+func _onkol_salinim(z: Dictionary, g0: Quaternion, g1: Quaternion) -> Quaternion:
+	var t := _tw_bilgi(z)
+	if t.is_empty():
+		return g1
+	var d := (t["l1_0"] as Quaternion).inverse() * (g0.inverse() * g1)
+	var a := _tw_aci(d.normalized(), t["ax"])
+	if absf(a) < 1e-5:
+		return g1
+	return (g1 * Quaternion(t["ax"] as Vector3, -a)).normalized()
+
+
+## Elin (yerel lh: ön kola göre) ön kol eksenindeki dönüşü bükülme kemiklerine: hedef sözlüğüne yazılır
+func _burulma_dagit(z: Dictionary, lh: Quaternion, hedef: Dictionary) -> void:
+	var t := _tw_bilgi(z)
+	if t.is_empty():
+		return
+	var d := lh.normalized() * (t["lh_0"] as Quaternion).inverse()
+	var a := _tw_aci(d.normalized(), t["ax"])
+	var a1 := a * float(BURULMA_PAY[0])
+	var a2 := a * (float(BURULMA_PAY[1]) - float(BURULMA_PAY[0]))
+	hedef[t["f1"]] = (Quaternion(t["ax"] as Vector3, a1) * (t["r1"] as Quaternion)).normalized()
+	hedef[t["f2"]] = (Quaternion(t["ax2"] as Vector3, a2) * (t["r2"] as Quaternion)).normalized()
+
+
+## Katman 1 (animasyon): aynı dağıtım animasyonun yazdığı pozdan
+func _burulma_k1() -> void:
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol":
+			continue
+		var t := _tw_bilgi(z)
+		if t.is_empty():
+			continue
+		var kem: Array = z["kem"]
+		var l1 := skel.get_bone_pose_rotation(kem[1])
+		var lh := skel.get_bone_pose_rotation(kem[2])
+		var a := _tw_aci(((t["l1_0"] as Quaternion).inverse() * l1).normalized(), t["ax"])
+		if absf(a) > 1e-4:
+			var qa := Quaternion(t["ax"] as Vector3, a)
+			l1 = (l1 * qa.inverse()).normalized()
+			lh = (qa * lh).normalized()
+			skel.set_bone_pose_rotation(kem[1], l1)
+			skel.set_bone_pose_rotation(kem[2], lh)
+		var h := {}
+		_burulma_dagit(z, lh, h)
+		for i: int in h:
+			skel.set_bone_pose_rotation(i, h[i])
+
+
+## Kemiğin (i) başvuruya (p; varsayılan ebeveyni) göre kendi ekseni (+Y) çevresindeki dönüşü, dinlenmedeki ilişkiye göre
+func _burulma(i: int, p := -2) -> float:
+	var par := skel.get_bone_parent(i) if p == -2 else p
+	if par < 0 or i < 0:
+		return 0.0
+	var l := Quaternion(skel.get_bone_global_pose(par).basis.orthonormalized()).inverse() \
+		* Quaternion(skel.get_bone_global_pose(i).basis.orthonormalized())
+	var l0 := Quaternion(skel.get_bone_global_rest(par).basis.orthonormalized()).inverse() \
+		* Quaternion(skel.get_bone_global_rest(i).basis.orthonormalized())
+	var d := l0.inverse() * l
+	if absf(d.y) < 1e-6 and absf(d.w) < 1e-6:
+		return PI
+	return wrapf(2.0 * atan2(d.y, d.w), -PI, PI)
+
+
+func _burulma_denetle(ad_k: String) -> void:
+	if katman() != 2 or _seyrek != 1 or not kisi.is_visible_in_tree():
+		return
+	var iz := OS.has_environment("BURIZ")
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol":
+			continue
+		var kem: Array = z["kem"]
+		var y := skel.get_bone_name(kem[0]).substr(0, 2)
+		var u2 := skel.find_bone(y + "UpperarmTwist02")
+		var f1 := skel.find_bone(y + "ForearmTwist01")
+		var f2 := skel.find_bone(y + "ForearmTwist02")
+		var ac: Array = [rad_to_deg(_burulma(kem[0])),
+			rad_to_deg(_burulma(f1, u2) if f1 >= 0 and u2 >= 0 else _burulma(kem[1])),
+			rad_to_deg(_burulma(kem[2], f2) if f2 >= 0 else _burulma(kem[2]))]
+		if iz:
+			print("BURIZ kisi=%s yan=%s omuz=%.0f dirsek=%.0f bilek=%.0f is=%s esya=%s poz=%s" % [ad_k, z["yan"], ac[0], ac[1], ac[2],
+				rig.activity, str(z.get("kv_tur", "")) if z.get("ik_bu", false) else "-", str(z.get("kv_poz", ""))])
+		for k in 3:
+			if absf(ac[k]) > rad_to_deg(BURULMA_ESIK):
+				var kk := "burulma%s%s%d" % [ad_k, z["yan"], k]
+				if not _denetim_bildi.has(kk):
+					_denetim_bildi[kk] = true
+					var sahne: String = str(kisi.get_tree().current_scene.name) if kisi.get_tree().current_scene else ""
+					print("VISAUDIT_ADAY burulma sahne=%s kisi=%s yan=%s kemik=%s aci=%.0f is=%s esya=%s" % [sahne, ad_k, z["yan"],
+						BURULMA_AD[k], ac[k], rig.activity, str(z.get("kv_tur", "")) if z.get("ik_bu", false) else "-"])
 
 
 ## 0.99.138 ESYAEL (sahibi: "oyunda hiç kimse eşyaları tutmuyor"): bebeğin kollarına (üst kol ve dirsek pivotları)
@@ -3648,6 +3810,205 @@ func _yaprak(node: Node3D) -> AABB:
 	return kutu
 
 
+## ---------------------------------------------------------------------------------------------------------------------
+## 0.99.144 GÖSTERİLEN YAPRAK (sahibinin karesi, 9 Aralık: Nihat formu gösterirken sağ kolu sıkılmış bez gibi burulmuş).
+## Rig.hold_item ile gösterilen ince yaprak (form, mektup, kâğıt; okunmayan, dönmeyen) kart gibi tutulur: alt dış
+## köşesinden çimdik, başparmak ön yüzde (karşıdakine dönük), parmaklar arkada; yaprak göğüs hizasında, önde, üstü
+## karşıdakine doğru yatık. El hedefi omuzdan kurulur, bebeğin kol açısından değil (bebeğin "göster" pozunda ön kol
+## bileğe göre 150–180° dönüyordu). Yaprak elin gerçek pozundan yerleşir: el nereye vardıysa kâğıt orada, iki parmak
+## ucunun arasında; model güncellenmeyen karelerde de (seyreltme, başka dal) ele yapışık kalır (12: konuşma el hareketinde
+## kâğıt elden kopup havada kalıyordu).
+## Yer (kol boyu birimi): omuzdan aşağı, ileri, içe
+const GOSTER_YER := Vector3(0.37, 0.55, 0.04)
+## Parmak yönü yukarı + ileri × (−YATIK): yaprağın üstü karşıdakine doğru yatık
+const GOSTER_YATIK := -0.75
+## Çimdik noktası yaprağın alt kenarından içeride (m)
+const GOSTER_ICERI := 0.075
+## Koltuk altında eşya varsa (10a: Nihat'ın dosyası) yaprak ondan yana uzak (m)
+const GOSTER_KOLTUK_AYIR := 0.16
+## Çimdik alt kenarın ortasından dış köşeye doğru (kenar boyunun payı; 4. tur: 0,3'te parmaklar kenardan yelpaze gibi
+## taşıyordu, el sallar gibi görünüyordu)
+const GOSTER_KOSE := 0.12
+## Tepsi, tabak gibi taşınan eşya yaprak değildir (3: Hikmet'in çay tepsisi çimdikle tutuluyordu): yaprakta en uzun kenar
+## sınırı ve yaprağın bütün ağları yaprağın doğrudan çocuğu (bardak gibi iç içe düğümü olan eşya taşınır, gösterilmez)
+const GOSTER_EN_UZUN := 0.35
+
+func _goster_yaprak(z: Dictionary) -> Node3D:
+	if z["yan"] != "r" or OS.has_environment("GDERI_BURULMA0") or (z.get("kv_b", {}) as Dictionary).is_empty():
+		return null
+	var hn := rig._held
+	if hn == null or not is_instance_valid(hn) or rig._held_read or hn.get_child_count() == 0 or not hn.is_visible_in_tree():
+		return null
+	if rig._held_tw != null and rig._held_tw.is_valid():
+		return null
+	var m := hn.get_child(0) as Node3D
+	if m == null:
+		return null
+	if m.has_meta("_gd_goster_yok"):
+		return null
+	var k := _yaprak(m)
+	if k.size == Vector3.ZERO:
+		return null
+	var boy := k.size * m.global_basis.get_scale()
+	var tepsi := boy[boy.max_axis_index()] > GOSTER_EN_UZUN
+	if not tepsi:
+		for c in m.find_children("*", "Node3D", true, false):
+			if not c is MeshInstance3D or c.get_parent() != m:
+				tepsi = true
+				break
+	if tepsi:
+		m.set_meta("_gd_goster_yok", true)
+		return null
+	return m
+
+
+## Sağ kolun hedefi: [bilek (iskelet uzayı), elin küresel dönmesi, dirsek kutbu]
+func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
+	var m := _goster_yaprak(z)
+	var b: Dictionary = z["kv_b"]
+	var gx := skel.global_transform
+	var olc := gx.basis.get_scale().x
+	var s: Vector3 = z["s"]
+	var boy: float = float(z["a"]) + float(z["b"])
+	var gb := rig.body.global_basis.orthonormalized()
+	var asagi := (skel_inv.basis * Vector3.DOWN).normalized()
+	var ileri := skel_inv.basis * gb.z
+	ileri = (ileri - asagi * ileri.dot(asagi)).normalized()
+	var dis := _goster_dis(z, skel_inv, asagi, ileri)
+	var P := s + asagi * boy * GOSTER_YER.x + ileri * boy * GOSTER_YER.y - dis * boy * GOSTER_YER.z
+	var kt := _koltuk_esya()
+	if kt != null:
+		# Koltuk altındaki eşyanın yana yarı genişliği + pay: yaprak onun dışında (önceden dosyanın içinden geçiyordu)
+		var kk := _esya_kutu(kt)
+		var kc: Vector3 = skel_inv * (kt.global_transform * (kk[0] as Vector3))
+		var ks: Vector3 = kk[1]
+		var kb := kt.global_basis
+		var yari := 0.0
+		for i in 3:
+			yari += absf((skel_inv.basis * (kb[i] * ks[i])).dot(dis)) * 0.5
+		var dd := (P - kc).dot(dis)
+		var ayir := yari + GOSTER_KOLTUK_AYIR / maxf(olc, 0.0001)
+		if dd < ayir:
+			P += dis * (ayir - dd)
+	var F := (-asagi - ileri * GOSTER_YATIK).normalized()
+	var N := -ileri
+	N = (N - F * N.dot(F)).normalized()
+	var h := Kavrama.el_hedef_cimdik(b, olc, P, N, F)
+	if z.get("kv_poz", "") != "kart":
+		Kavrama.parmak_yaz(skel, b, "kart", 0.0, olc)
+		z["kv_poz"] = "kart"
+		z["kv_rs"] = -1.0
+	z["kv_tur"] = "cimdik"
+	z["gy_t"] = Engine.get_process_frames()
+	if GameState.autotest and m != null:
+		var k := _yaprak(m)
+		var ni := k.get_shortest_axis_index()
+		z["kv_P"] = gx * P
+		z["kv_A"] = (gx.basis * N).normalized()
+		z["kv_r"] = k.size[ni] * m.global_basis.get_scale()[ni] * 0.5
+		z["kv_t"] = Engine.get_process_frames()
+		z["kv_gx"] = gx
+		z["kv_q"] = h[1]
+		z["kv_H"] = h[0]
+	# Dirsek aşağıda, biraz dışta ve geride (gövdeye yakın; kolu yana açan "tavuk kanadı" yok)
+	var pole := asagi + dis * 0.35 - ileri * 0.15
+	return [h[0], h[1], pole]
+
+
+## Kolun dış yanı (iskelet uzayı, birim; yatay ve ileriye dik): bebeğin bu kolunun omzu gövdenin hangi yanındaysa
+func _goster_dis(z: Dictionary, skel_inv: Transform3D, asagi: Vector3, ileri: Vector3) -> Vector3:
+	var bx := rig.body.global_basis.x.normalized()
+	var arm: Node3D = z["piv"][0]
+	var dw := bx * signf((arm.global_position - rig.body.global_position).dot(bx) + 1e-4)
+	var d := skel_inv.basis * dw
+	d = d - asagi * d.dot(asagi) - ileri * d.dot(ileri)
+	return d.normalized() if d.length() > 1e-5 else (skel_inv.basis * dw).normalized()
+
+
+## Yaprak elin gerçek pozundan: işaret ile başparmağın uçlarının ortası çimdik noktası, uçların doğrultusu yaprağın
+## normali (başparmak ön yüzde), parmak yönü yaprağın uzun kenarı boyunca içe. Kâğıdın alt kenarından GOSTER_ICERI içeride,
+## ortadan dış köşeye doğru GOSTER_KOSE. Yerleşim elin kemiğine göre saklanır: model bu karede güncellenmese de yaprak ele
+## yapışık kalır (_goster_yapistir).
+func _goster_ele() -> void:
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or z["yan"] != "r":
+			continue
+		var m := _goster_yaprak(z)
+		if OS.has_environment("GOSTIZ"):
+			var dur := "yok" if m == null else ("tutuyor" if int(z.get("gy_t", -1)) == _son_kare else "kopuk")
+			if dur != str(z.get("gostiz", "")):
+				z["gostiz"] = dur
+				print("GOSTIZ t=%.2f kisi=%s durum=%s is=%s lock=%d tutuyor=%s held=%s read=%s talking=%s seyrek=%d w2=%.2f uzan=%.2f" % [
+					Time.get_ticks_msec() / 1000.0, kisi.name, dur, rig.activity, rig.lock, str(_tutuyor(z)),
+					str(rig._held != null), str(rig._held_read), str(kisi.get("talking")), _seyrek, _w2, _uzanma("r")])
+		if m == null:
+			z.erase("gy_m")
+			continue
+		if int(z.get("gy_t", -1)) != _son_kare:
+			# Bu güncellemede tutuş yazılmadı (uzanma, katman geçişi): yaprak elin son tutuşunda kalır
+			_goster_yapistir()
+			continue
+		var b: Dictionary = z["kv_b"]
+		var gx := skel.global_transform
+		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
+		var ii := skel.find_bone(y + "Index4")
+		var ti := skel.find_bone(y + "Thumb4")
+		var hp := skel.get_bone_global_pose(z["kem"][2])
+		var Ra := Basis(Quaternion(hp.basis.orthonormalized()) * (b["hq0"] as Quaternion).inverse())
+		var P: Vector3
+		var u: Vector3
+		if ii >= 0 and ti >= 0:
+			var iu := gx * skel.get_bone_global_pose(ii).origin
+			var tu := gx * skel.get_bone_global_pose(ti).origin
+			P = (iu + tu) * 0.5
+			u = (iu - tu).normalized()
+		else:
+			var cp := Kavrama.cimdik_poz(b, gx.basis.get_scale().x)
+			var hg: Transform3D = b["hg"]
+			P = gx * (hp.origin + Ra * ((cp["nokta"] as Vector3) - hg.origin))
+			u = (gx.basis * (Ra * (cp["u"] as Vector3))).normalized()
+		var f := gx.basis * (Ra * (b["f0"] as Vector3))
+		f = f - u * f.dot(u)
+		if f.length() < 1e-5:
+			continue
+		f = f.normalized()
+		var k := _yaprak(m)
+		var ni := k.get_shortest_axis_index()
+		var li := k.get_longest_axis_index()
+		if ni == li:
+			continue
+		var mi := 3 - ni - li
+		var sc := m.global_basis.get_scale()
+		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+		cols[li] = f
+		cols[ni] = -u
+		cols[mi] = (cols[(mi + 1) % 3] as Vector3).cross(cols[(mi + 2) % 3])
+		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
+		var yerel := k.get_center()
+		yerel[li] = k.position[li] + GOSTER_ICERI / maxf(sc[li], 0.0001)
+		var gb := rig.body.global_basis.orthonormalized()
+		var arm: Node3D = z["piv"][0]
+		var dis := gb.x * signf((arm.global_position - rig.body.global_position).dot(gb.x) + 1e-4)
+		yerel[mi] += signf((cols[mi] as Vector3).dot(dis) + 1e-4) * k.size[mi] * GOSTER_KOSE
+		m.global_transform = Transform3D(B, P - B * yerel)
+		z["gy_m"] = m
+		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
+		YakinKare.iste(kisi, "goster")
+
+
+## Gösterilen yaprak elin son tutuşundaki yerinde (el kemiğine göre): bebeğin dirseği kıpırdasa da model o karede
+## güncellenmese de
+func _goster_yapistir() -> void:
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or not z.has("gy_m"):
+			continue
+		var m = z["gy_m"]
+		if not is_instance_valid(m) or _goster_yaprak(z) != m:
+			z.erase("gy_m")
+			continue
+		(m as Node3D).global_transform = skel.global_transform * skel.get_bone_global_pose(z["kem"][2]) * (z["gy_rel"] as Transform3D)
+
+
 ## yukari > 0 (okunan yaprak): parmaklar kenardan içe doğru ve sayfanın yukarısına doğru (bilek kırılmaz, ön kolun doğrultusunda)
 func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, hdf_bebek: Vector3, olc: float, yukari := 0.0) -> Array:
 	var k := _yaprak(node)
@@ -3711,6 +4072,8 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 		z["kv_poz"] = "cimdik"
 		z["kv_rs"] = -1.0
 	z["kv_tur"] = "cimdik"
+	if latw != Vector3.ZERO:
+		YakinKare.iste(kisi, "goster")
 	if GameState.autotest:
 		z["kv_P"] = Pw
 		z["kv_A"] = Nw

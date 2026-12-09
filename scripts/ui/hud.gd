@@ -2800,8 +2800,11 @@ func _dialog_shot(text_key: String) -> void:
 	_dshot_n += 1
 	if (_dshot_n - 1) % GameState.dialog_shot_every != 0:
 		return
-	# Denetim modunda (her replik) kısa bekleme: otomatik test replikleri hızlı geçtiği için 0,45 sn çoğunu kaçırıyordu
-	await get_tree().create_timer(0.12 if GameState.dialog_shot_every == 1 else 0.45, true, false, true).timeout
+	# Denetim modunda (her replik) kısa bekleme: otomatik test replikleri hızlı geçtiği için 0,45 sn çoğunu kaçırıyordu.
+	# DSHOT_GECIKME (sn; yalnız kare denetimi, PACE=1 ile): kare repliğin ortasında (el hareketi ve tutuş oturmuş)
+	var gec := float(OS.get_environment("DSHOT_GECIKME")) if OS.has_environment("DSHOT_GECIKME") \
+		else (0.12 if GameState.dialog_shot_every == 1 else 0.45)
+	await get_tree().create_timer(gec, true, false, true).timeout
 	if not line_open or _fade.color.a > 0.9:
 		return
 	if _shot_key != text_key:
