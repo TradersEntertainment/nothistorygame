@@ -7,6 +7,9 @@ extends Node
 ## yerde denetlenir, çimenlik deneme sahnesinde değil).
 
 static var _cekilen := {}
+# Aynı anda tek çekim: iki istek (ör. konuşma ve gösterme) çakışınca ikisi de aynı kamerayı kullanıyor, kareler birbirinin
+# kopyası çıkıyordu. Sonraki istek öncekinin bitmesini bekler.
+static var _mesgul := false
 
 static func iste(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	if not OS.has_environment("YAKINKARE") or kisi == null or not kisi.is_inside_tree():
@@ -22,9 +25,12 @@ static func iste(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 
 func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	await get_tree().create_timer(0.2 + gecikme, true, false, true).timeout
+	while _mesgul and is_instance_valid(kisi):
+		await get_tree().process_frame
 	if not is_instance_valid(kisi):
 		queue_free()
 		return
+	_mesgul = true
 	# Denetlenen duruş bitince (eşya elden çıktı: el değiştirme, bırakma) kalan açılar çekilmez: kare o duruşu göstermez
 	var tut0 := _tutulan(kisi)
 	var vp := get_viewport()
@@ -105,6 +111,7 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 		var img9 := vp.get_texture().get_image()
 		if img9 != null and not img9.is_empty():
 			img9.save_png(dir.path_join(ad + "_4oyun.png"))
+	_mesgul = false
 	queue_free()
 
 
