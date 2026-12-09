@@ -419,6 +419,9 @@ func _isle(delta: float) -> void:
 	_guncel = _seyrek > 0 and (_kare + _faz) % _seyrek == 0
 	if not _guncel:
 		return
+	# Görsel denetim (YAKINKARE + YAKINKONUS=<model adı başı>): o kişi konuşurken bir kez sahne içi yakın kare
+	if _yakin_konus != "" and ad.begins_with(_yakin_konus) and kisi.get("talking") == true:
+		YakinKare.iste(kisi, "konus", 1.0)
 	var dt := _acc
 	_acc = 0.0
 	var k1 := _k1_mi()
@@ -2014,7 +2017,8 @@ func _olc_anim() -> Array:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Kare sonu: aktarım ve karışım
 
-var _son_kare := -1     # son aktarımın karesi (KAVRAMAAUDIT yalnız o aktarımda yazılmış kabzayı ölçer)
+var _son_kare := -1
+static var _yakin_konus := OS.get_environment("YAKINKONUS") if OS.has_environment("YAKINKARE") else ""     # son aktarımın karesi (KAVRAMAAUDIT yalnız o aktarımda yazılmış kabzayı ölçer)
 
 func _son() -> void:
 	# Bu karede iş yoksa (görünmüyor, seyreltme) ayna kaldırılıp konmaz: kalabalıkta her kişide iki dönüşüm yayılımı olurdu
@@ -3934,13 +3938,6 @@ func _goster_ele() -> void:
 		if z["tur"] != "kol" or z["yan"] != "r":
 			continue
 		var m := _goster_yaprak(z)
-		if OS.has_environment("GOSTIZ"):
-			var dur := "yok" if m == null else ("tutuyor" if int(z.get("gy_t", -1)) == _son_kare else "kopuk")
-			if dur != str(z.get("gostiz", "")):
-				z["gostiz"] = dur
-				print("GOSTIZ t=%.2f kisi=%s durum=%s is=%s lock=%d tutuyor=%s held=%s read=%s talking=%s seyrek=%d w2=%.2f uzan=%.2f" % [
-					Time.get_ticks_msec() / 1000.0, kisi.name, dur, rig.activity, rig.lock, str(_tutuyor(z)),
-					str(rig._held != null), str(rig._held_read), str(kisi.get("talking")), _seyrek, _w2, _uzanma("r")])
 		if m == null:
 			z.erase("gy_m")
 			continue
@@ -3993,7 +3990,8 @@ func _goster_ele() -> void:
 		m.global_transform = Transform3D(B, P - B * yerel)
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
-		YakinKare.iste(kisi, "goster")
+		# Görsel denetim karesi, el kâğıdı alıp tutuşa oturduktan sonra (alırken ilk saniyede el ve kâğıt döner)
+		YakinKare.iste(kisi, "goster", 1.0)
 
 
 ## Gösterilen yaprak elin son tutuşundaki yerinde (el kemiğine göre): bebeğin dirseği kıpırdasa da model o karede

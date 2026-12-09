@@ -1,0 +1,140 @@
+extends Node3D
+## 0.99.144 tanı: gösterilen yaprak (Rig.hold_item okumadan, dönmeden) kart tutuşu kişi başına. Nihat ile otağın iç oğlanı
+## (börklü: asker_yeniceri modeli) yan yana; her biri için hedef el dönüşü ile gerçek el dönüşü arası açı, çimdik ekseni
+## (hedefin u'su) ile kart parmaklarının gerçek işaret–başparmak ekseni arası açı ve yaprağın normali. Önden 3/4, oyuncu
+## yönü ve yandan kare.
+## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x900 res://tests/_karakter/goster_kare.tscn --
+##   kareler=<dizin> [yuru=1]
+
+const Kavrama := preload("res://scripts/npc/kavrama.gd")
+
+const KISILER := [
+	["nihat", {"coat": Color("6a6a6a"), "pants": Color("4a4a4a"), "hat": "fedora", "face": "nihat", "mustache": true,
+		"skin": Color("e0b08a")}, "SPK_NIHAT"],
+	["ic_oglani", {"coat": Color("efe0b8"), "pants": Color("8a1c24"), "hat": "bork", "skin": Color("e6b88a"),
+		"hair": Color("2a1e14")}, ""],
+]
+
+var _kam: Camera3D
+
+
+func _arg(ad: String, v := "") -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(ad + "="):
+			return a.substr(ad.length() + 1)
+	return v
+
+
+func _ready() -> void:
+	GameState.autotest = true
+	KumOva.kur(self)
+	var dir := _arg("kareler", "/tmp/goster_kare")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_kam = Camera3D.new()
+	add_child(_kam)
+	var kisiler: Array = []
+	var x := 0.0
+	for k: Array in KISILER:
+		var s := Person.new(k[1])
+		if k[2] != "":
+			s.set_meta("spk", k[2])
+		s.set_meta("no_chat", true)
+		s.set_meta("no_talk", true)
+		add_child(s)
+		s.position = Vector3(x, 0, 0)
+		kisiler.append([k[0], s])
+		x += 4.0
+	for i in 6:
+		await get_tree().process_frame
+	if _arg("takip") == "1":
+		# Otağdaki gibi: iç oğlanı yürür, durur, kâğıdı alır, tahta döner; ilk 40 güncellemede el/parmak/yaprak
+		for e: Array in kisiler:
+			var tw0 := create_tween()
+			tw0.tween_property(e[1], "position", (e[1] as Person).position + Vector3(0, 0, 2), 1.2)
+		await get_tree().create_timer(1.4).timeout
+	for e: Array in kisiler:
+		(e[1] as Person).receive_item(Handover.form_model(), (e[1] as Person).global_position + Vector3(0.3, 1.2, 0.6), false, false)
+	if _arg("takip") == "1":
+		await get_tree().create_timer(0.06).timeout
+		for e: Array in kisiler:
+			(e[1] as Person).face_toward((e[1] as Person).global_position + Vector3(-5, 0, -3))
+		for i in 40:
+			await get_tree().process_frame
+			for e: Array in kisiler:
+				var g = (e[1] as Person).get_node_or_null("GDeri")
+				print("TAKIP i=%d t=%.3f kisi=%s %s" % [i, Time.get_ticks_msec() / 1000.0, e[0], _olc(g)])
+	for i in 60:
+		await get_tree().process_frame
+	if _arg("yuru") == "1":
+		# Otağdaki iç oğlanı gibi: konum aradeğerle yürür (OtagHall.page_walk), kare yürürken
+		for e: Array in kisiler:
+			var s0: Person = e[1]
+			s0.face_toward(s0.global_position + Vector3(0, 0, 10))
+			var tw := create_tween()
+			tw.tween_property(s0, "position", s0.position + Vector3(0, 0, 6), 6.0 / 1.5)
+		await get_tree().create_timer(0.8).timeout
+	for e: Array in kisiler:
+		var s: Person = e[1]
+		var g = s.get_node_or_null("GDeri")
+		print("GOSTERKARE kisi=%s model=%s %s" % [e[0], str(g.ad) if g and g.giyili() else "YOK", _olc(g)])
+		var p := s.global_position
+		var ileri := s.global_basis.z
+		var sag := s.global_basis.x
+		await _cek(dir, "%s_on34" % e[0], p + ileri * 1.5 - sag * 0.7 + Vector3(0, 1.45, 0), p + Vector3(0, 1.1, 0))
+		await _cek(dir, "%s_on" % e[0], p + ileri * 1.7 + Vector3(0, 1.4, 0), p + Vector3(0, 1.1, 0))
+		await _cek(dir, "%s_yan" % e[0], p - sag * 1.6 + ileri * 0.3 + Vector3(0, 1.3, 0), p + Vector3(0, 1.05, 0))
+	get_tree().quit()
+
+
+func _olc(g) -> String:
+	if g == null or not g.giyili():
+		return "-"
+	var out := ""
+	for z: Dictionary in g._zincir:
+		if z["tur"] != "kol" or z["yan"] != "r":
+			continue
+		var skel: Skeleton3D = g.skel
+		var hp := skel.get_bone_global_pose(z["kem"][2])
+		var gercek := Quaternion(hp.basis.orthonormalized())
+		var hedef: Quaternion = z.get("kv_q", Quaternion.IDENTITY)
+		var fark := rad_to_deg(gercek.angle_to(hedef))
+		var gx: Transform3D = skel.global_transform
+		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
+		var ii := skel.find_bone(y + "Index4")
+		var ti := skel.find_bone(y + "Thumb4")
+		var u_g := Vector3.ZERO
+		if ii >= 0 and ti >= 0:
+			u_g = (skel.get_bone_global_pose(ii).origin - skel.get_bone_global_pose(ti).origin).normalized()
+		var b: Dictionary = z["kv_b"]
+		var cp: Dictionary = Kavrama.cimdik_poz(b, gx.basis.get_scale().x)
+		var Ra := Basis(gercek * (b["hq0"] as Quaternion).inverse())
+		var u_h := (Ra * (cp["u"] as Vector3)).normalized()
+		var f_h := (Ra * (b["f0"] as Vector3)).normalized()
+		var dunya := func(v: Vector3) -> String:
+			var w := (gx.basis * v).normalized()
+			return "(%.2f,%.2f,%.2f)" % [w.x, w.y, w.z]
+		var H: Vector3 = z.get("kv_H", Vector3.INF)
+		out += "el_hedef_aci=%.1f u_kart_cimdik_aci=%.1f u_kart=%s u_cimdik=%s parmak=%s bilek_hedef_m=%.3f" % [
+			fark, rad_to_deg(u_g.angle_to(u_h)), dunya.call(u_g), dunya.call(u_h), dunya.call(f_h),
+			(gx * hp.origin).distance_to(gx * H) if H != Vector3.INF else -1.0]
+		var m = z.get("gy_m")
+		if m != null and is_instance_valid(m):
+			var mb: Basis = (m as Node3D).global_basis
+			out += " yaprak_x=(%.2f,%.2f,%.2f) yaprak_y=(%.2f,%.2f,%.2f) yaprak_z=(%.2f,%.2f,%.2f)" % [
+				mb.x.normalized().x, mb.x.normalized().y, mb.x.normalized().z, mb.y.normalized().x, mb.y.normalized().y,
+				mb.y.normalized().z, mb.z.normalized().x, mb.z.normalized().y, mb.z.normalized().z]
+	return out
+
+
+func _cek(dir: String, ad: String, goz: Vector3, hedef: Vector3) -> void:
+	_kam.fov = 38.0
+	_kam.global_position = goz
+	_kam.look_at(hedef, Vector3.UP)
+	_kam.current = true
+	await get_tree().create_timer(0.6).timeout
+	for i in 3:
+		await get_tree().process_frame
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir.path_join(ad + ".png"))
