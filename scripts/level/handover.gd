@@ -73,9 +73,10 @@ static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, 
 		if it.get_parent():
 			it.get_parent().remove_child(it)
 		it.queue_free()
-	# Uzanan elde telefon/kumanda görünmesin (bir el iki şey tutmaz): el geri çekilince çıkar
+	# Uzanan elde telefon/kumanda görünmesin (bir el iki şey tutmaz): el geri çekilince çıkar ("show" hareketi 1,35 sn;
+	# 1,1'de uzanmış elde telsiz yeniden beliriyor, 3'te Hikmet'in yüzünü örtüyordu)
 	player._stow(true)
-	scene.get_tree().create_timer(0.05 if instant() else 1.1, false).timeout.connect(player._stow.bind(false))
+	scene.get_tree().create_timer(0.05 if instant() else 1.45, false).timeout.connect(player._stow.bind(false))
 	player.hand_gesture("show")
 	var from := player.camera.global_transform * Vector3(0.05, -0.2, -0.6)
 	if node is Person:

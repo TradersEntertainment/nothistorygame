@@ -1374,9 +1374,8 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 
 
 ## Astar yazımı (etek ve kol astarı ortak): köşelerinin en az ikisi koyu olan üçgenler astar olur (UV astar_uv, köşe
-## rengi × ASTAR_TON). tek (kol astarı): tek koyu köşeli üçgen de astar olur, köşelerinden hiçbiri koru'da değilse.
-## Döner: [astar köşesi, çoğaltılan köşe]
-static func _astar_yaz(arr: Array, koyu: Dictionary, astar_uv: Vector2, tek := false, koru := {}) -> Array:
+## rengi × ASTAR_TON). Döner: [astar köşesi, çoğaltılan köşe]
+static func _astar_yaz(arr: Array, koyu: Dictionary, astar_uv: Vector2) -> Array:
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array):
 		return [0, 0]
@@ -1394,11 +1393,8 @@ static func _astar_yaz(arr: Array, koyu: Dictionary, astar_uv: Vector2, tek := f
 	var baska := {}         # astar olmayan üçgende de kullanılan köşe
 	for t in ix.size() / 3:
 		var say_k := int(koyu.has(ix[t * 3])) + int(koyu.has(ix[t * 3 + 1])) + int(koyu.has(ix[t * 3 + 2]))
-		var ast := say_k >= 2
-		if tek and say_k == 1:
-			ast = not (koru.has(ix[t * 3]) or koru.has(ix[t * 3 + 1]) or koru.has(ix[t * 3 + 2]))
-		astar_ucg[t] = 1 if ast else 0
-		if not ast:
+		astar_ucg[t] = 1 if say_k >= 2 else 0
+		if say_k < 2:
 			for j in 3:
 				baska[ix[t * 3 + j]] = true
 	var vn := v.size()
@@ -1462,12 +1458,15 @@ const KOL_ASTAR_TEN := 0.15
 ## küçük kalır) bundan büyükse o yan boyanmaz: renkli iç yen (iç oğlanının lacivert iç entarisi) modelin kendi tasarımı;
 ## yalnız renksiz kara kapak astar olur (lacivert kapakta üçgen başına seçim testere dişi bırakıyordu)
 const KOL_ASTAR_RENK := 0.3
-## inceleme6 (17 Nihat, yen ağzında testere dişi): yalnız iki koyu köşeli üçgen boyanınca tek koyu köşeli üçgenler kara
-## uçlarıyla (UV kara tekselden) astar ile yen ve astar ile gömlek manşeti arasında diş diş kalıyordu (nihat2 sol 23,
-## sağ 14). Tek koyu köşeli üçgen de astar olur; öbür köşelerinden biri korunuyorsa olmaz: ele bağlı (el ağırlığı ≥
-## KOL_ASTAR_EL) ya da renkli (doygunluk > KOL_ASTAR_RENK) ve astar renginden bu kadar uzak (ten, sırma, renkli süs).
-## Renksiz açık köşe (beyaz gömlek manşeti) korunmaz: astar manşete bir üçgen sırası taşar, kara diş kalmaz.
-const KOL_ASTAR_FARK := 0.15
+## inceleme7 (17 Nihat, yen ağzında gri diş): üçgen başına astar sınırı üçgen kenarlarını izliyordu; tek koyu köşeli üçgen
+## boyanınca astar gömlek manşetine bir üçgen sırası taşıp testere dişi bırakıyor, boyanmayınca kara diş kalıyordu.
+## Karışık üçgen (koyu ve açık köşeli) dokunun kara–açık sınırından bölünür: koyu köşeden açık köşeye kenar boyunca doku
+## KOL_ASTAR_ORNEK kez örneklenir, parlaklığın kesme eşiğini ilk geçtiği yerde yeni köşe. Koyu parça astar, açık parça
+## özgün doku: sınır dokunun kendi sınırını izler. Kenar noktası iki üçgende ortak (çatlak açılmaz); kemik ağırlıkları iki
+## ucun karışımı (en büyük bpv tanesi). Kesme eşiği koyu eşiğin KOL_ASTAR_KES katı, astar ile koyu eşiğin ortasından büyük
+## değil (kara kapakla yen arasındaki koyu geçiş de astarda kalır; açık süs boyanmaz).
+const KOL_ASTAR_ORNEK := 24
+const KOL_ASTAR_KES := 1.5
 
 func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> void:
 	if not (malz is BaseMaterial3D) or (malz as BaseMaterial3D).albedo_texture == null:
@@ -1578,34 +1577,164 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 			if OS.has_environment("GDERI_ASTARIZ"):
 				print("KOLASTARIZ ad=%s yan=%s renkli kapak, astar yok (koyu=%d renkli=%d)" % [ad, kok.substr(0, 1), koyu.size(), renkli])
 			continue
-		# Tek koyu köşeli üçgenlerin korunan köşeleri (KOL_ASTAR_FARK): elin kendisi, ten, renkli süs
-		var koru := {}
-		var astar_c: Color = orta[4]
-		if arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
-			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-			for ti in ix.size() / 3:
-				if not (koyu.has(ix[ti * 3]) or koyu.has(ix[ti * 3 + 1]) or koyu.has(ix[ti * 3 + 2])):
-					continue
-				for j in 3:
-					var k := ix[ti * 3 + j]
-					if koyu.has(k) or koru.has(k):
-						continue
-					var wk := 0.0
-					for jj in bpv:
-						if int(tur.get(bo[k * bpv + jj], 0)) == 1:
-							wk += we[k * bpv + jj]
-					var c := img.get_pixel(int(fposmod(uv[k].x, 1.0) * (iw - 1)), int(fposmod(uv[k].y, 1.0) * (ih - 1)))
-					var cmx := maxf(c.r, maxf(c.g, c.b))
-					var doy := 0.0
-					if cmx > 0.03:
-						doy = (cmx - minf(c.r, minf(c.g, c.b))) / cmx
-					var fark := Vector3(c.r - astar_c.r, c.g - astar_c.g, c.b - astar_c.b).length()
-					if wk >= KOL_ASTAR_EL or (doy > KOL_ASTAR_RENK and fark > KOL_ASTAR_FARK):
-						koru[k] = true
-		var az := _astar_yaz(arr, koyu, uv[int(orta[1])], true, koru)
+		# Karışık üçgenler dokunun kara–açık sınırından bölünür (_astar_kes)
+		var kes := minf(esik * KOL_ASTAR_KES, (esik + float(orta[0])) * 0.5)
+		var az := _astar_kes(arr, koyu, uv[int(orta[1])], img, kes)
 		if OS.has_environment("GDERI_ASTARIZ"):
-			print("KOLASTARIZ ad=%s yan=%s aday=%d koyu=%d astar=%d yeni=%d dis=%d esik=%.3f astar_l=%.3f koru=%d" % [ad,
-				kok.substr(0, 1), aday.size(), koyu.size(), az[0], az[1], dis_l.size(), esik, float(orta[0]), koru.size()])
+			print("KOLASTARIZ ad=%s yan=%s aday=%d koyu=%d astar=%d yeni=%d dis=%d esik=%.3f kes=%.3f astar_l=%.3f" % [ad,
+				kok.substr(0, 1), aday.size(), koyu.size(), az[0], az[1], dis_l.size(), esik, kes, float(orta[0])])
+
+
+static func _astar_kes(arr: Array, koyu: Dictionary, astar_uv: Vector2, img: Image, kes: float) -> Array:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array) or not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
+		return [0, 0]
+	var vn := v.size()
+	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() != vn:
+		var c1 := PackedColorArray()
+		c1.resize(vn)
+		c1.fill(Color(1, 1, 1, 1))
+		arr[Mesh.ARRAY_COLOR] = c1
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var tarif: Array = []          # yeni köşe çiftleri: [koyu uç, açık uç, t]; köşe vn + 2i özgün, vn + 2i + 1 astar
+	var kenar := {}                # Vector2i(küçük, büyük) → [özgün, astar]
+	var astar_k := {}              # yerinde astar olan özgün (koyu) köşeler
+	var out := PackedInt32Array()
+	for ti in ix.size() / 3:
+		var i3: Array[int] = [ix[ti * 3], ix[ti * 3 + 1], ix[ti * 3 + 2]]
+		var d: Array[bool] = [koyu.has(i3[0]), koyu.has(i3[1]), koyu.has(i3[2])]
+		var nd := int(d[0]) + int(d[1]) + int(d[2])
+		if nd == 0:
+			out.append_array(PackedInt32Array(i3))
+			continue
+		if nd == 3:
+			out.append_array(PackedInt32Array(i3))
+			for k in i3:
+				astar_k[k] = true
+			continue
+		if nd == 1:
+			# Koyu köşe A, sıra (A, B, C) üçgenin dönüş yönünde: astar (A, P, Q), özgün dörtgen (P, B, C, Q)
+			var r := d.find(true)
+			var a := i3[r]
+			var b := i3[(r + 1) % 3]
+			var c := i3[(r + 2) % 3]
+			var p := _astar_kes_nokta(a, b, kenar, tarif, vn, uv, img, kes)
+			var q := _astar_kes_nokta(a, c, kenar, tarif, vn, uv, img, kes)
+			astar_k[a] = true
+			out.append_array(PackedInt32Array([a, p[1], q[1], p[0], b, c, p[0], c, q[0]]))
+		else:
+			# Açık köşe C, sıra (A, B, C): astar dörtgen (A, B, R, Q), özgün (Q, R, C)
+			var r := d.find(false)
+			var c := i3[r]
+			var a := i3[(r + 1) % 3]
+			var b := i3[(r + 2) % 3]
+			var q := _astar_kes_nokta(a, c, kenar, tarif, vn, uv, img, kes)
+			var rr := _astar_kes_nokta(b, c, kenar, tarif, vn, uv, img, kes)
+			astar_k[a] = true
+			astar_k[b] = true
+			out.append_array(PackedInt32Array([a, b, rr[1], a, rr[1], q[1], q[0], rr[0], c]))
+	if astar_k.is_empty():
+		return [0, 0]
+	# Yeni köşeler her köşe dizisinin sonuna (adım = dizi boyu / köşe sayısı), iki ucun arası
+	var bo_ai := Mesh.ARRAY_BONES
+	var we_ai := Mesh.ARRAY_WEIGHTS
+	for ai in Mesh.ARRAY_MAX:
+		if ai == Mesh.ARRAY_INDEX or ai == we_ai or arr[ai] == null:
+			continue
+		var dz = arr[ai]
+		if not (dz is PackedVector3Array or dz is PackedVector2Array or dz is PackedColorArray or dz is PackedFloat32Array \
+				or dz is PackedInt32Array or dz is PackedByteArray):
+			continue
+		if dz.size() % vn != 0:
+			continue
+		var adim: int = dz.size() / vn
+		if ai == bo_ai and arr[we_ai] is PackedFloat32Array and (arr[we_ai] as PackedFloat32Array).size() == dz.size():
+			var we: PackedFloat32Array = arr[we_ai]
+			for tf: Array in tarif:
+				var ka: int = tf[0]
+				var kb: int = tf[1]
+				var t: float = tf[2]
+				var w := {}
+				for j in adim:
+					w[dz[ka * adim + j]] = float(w.get(dz[ka * adim + j], 0.0)) + we[ka * adim + j] * (1.0 - t)
+					w[dz[kb * adim + j]] = float(w.get(dz[kb * adim + j], 0.0)) + we[kb * adim + j] * t
+				var sira: Array = w.keys()
+				sira.sort_custom(func(x, y): return float(w[x]) > float(w[y]))
+				var top := 0.0
+				for j in adim:
+					if j < sira.size():
+						top += float(w[sira[j]])
+				for kopya in 2:
+					for j in adim:
+						if j < sira.size() and top > 0.0:
+							dz.append(int(sira[j]))
+							we.append(float(w[sira[j]]) / top)
+						else:
+							dz.append(0)
+							we.append(0.0)
+			arr[ai] = dz
+			arr[we_ai] = we
+			continue
+		for tf: Array in tarif:
+			var ka: int = tf[0]
+			var kb: int = tf[1]
+			var t: float = tf[2]
+			for kopya in 2:
+				if dz is PackedVector3Array:
+					var x: Vector3 = (dz[ka] as Vector3).lerp(dz[kb], t)
+					dz.append(x.normalized() if ai == Mesh.ARRAY_NORMAL and x.length() > 1e-6 else x)
+				elif dz is PackedVector2Array:
+					dz.append((dz[ka] as Vector2).lerp(dz[kb], t))
+				elif dz is PackedColorArray:
+					dz.append((dz[ka] as Color).lerp(dz[kb], t))
+				elif dz is PackedFloat32Array and ai == Mesh.ARRAY_TANGENT and adim == 4:
+					var ta := Vector3(dz[ka * 4], dz[ka * 4 + 1], dz[ka * 4 + 2]).lerp(
+							Vector3(dz[kb * 4], dz[kb * 4 + 1], dz[kb * 4 + 2]), t)
+					ta = ta.normalized() if ta.length() > 1e-6 else Vector3(dz[ka * 4], dz[ka * 4 + 1], dz[ka * 4 + 2])
+					dz.append_array(PackedFloat32Array([ta.x, ta.y, ta.z, dz[ka * 4 + 3]]))
+				else:
+					var kk := ka if t < 0.5 else kb
+					for st in adim:
+						dz.append(dz[kk * adim + st])
+		arr[ai] = dz
+	arr[Mesh.ARRAY_INDEX] = out
+	var uv2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var hepsi: Array = astar_k.keys()
+	for i in tarif.size():
+		hepsi.append(vn + i * 2 + 1)
+	for h: int in hepsi:
+		uv2[h] = astar_uv
+		var c0 := cl[h]
+		cl[h] = Color(c0.r * ASTAR_TON, c0.g * ASTAR_TON, c0.b * ASTAR_TON, c0.a)
+	arr[Mesh.ARRAY_TEX_UV] = uv2
+	arr[Mesh.ARRAY_COLOR] = cl
+	return [hepsi.size(), tarif.size() * 2]
+
+
+## Koyu a ile açık b arasındaki kenarın kesme köşeleri [özgün, astar] (kenar başına bir kez; ikinci üçgen aynısını alır).
+## t: a'dan b'ye, doku parlaklığının kesme eşiğini ilk geçtiği örneğin bir yarım adım gerisi; geçmezse b (t = 1).
+static func _astar_kes_nokta(a: int, b: int, kenar: Dictionary, tarif: Array, vn: int, uv: PackedVector2Array, img: Image,
+		kes: float) -> Array:
+	var key := Vector2i(mini(a, b), maxi(a, b))
+	if kenar.has(key):
+		return kenar[key]
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var t := 1.0
+	for s in range(1, KOL_ASTAR_ORNEK + 1):
+		var f := float(s) / float(KOL_ASTAR_ORNEK)
+		var u := uv[a].lerp(uv[b], f)
+		var c := img.get_pixel(int(fposmod(u.x, 1.0) * (iw - 1)), int(fposmod(u.y, 1.0) * (ih - 1)))
+		if c.r * 0.3 + c.g * 0.59 + c.b * 0.11 >= kes:
+			t = f - 0.5 / float(KOL_ASTAR_ORNEK)
+			break
+	var o := vn + tarif.size() * 2
+	tarif.append([a, b, t])
+	var r := [o, o + 1]
+	kenar[key] = r
+	return r
 
 
 ## dis_l içinde ks sütunundaki en kalabalık kutunun ortanca parlaklıktaki öğesi
