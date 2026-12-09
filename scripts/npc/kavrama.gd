@@ -152,7 +152,8 @@ static func parmak_yari(bilgi: Dictionary) -> float:
 	return PARMAK_YARI * float(bilgi.get("el_k", 1.0))
 
 
-## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre)
+## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre);
+## "kart" (gösterilen yaprak, kart_poz): r_s yaprağın kalınlığı (m)
 static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0) -> void:
 	if bilgi.is_empty():
 		return
@@ -166,20 +167,16 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		for k in acilar.size():
 			if (bilgi["eklem"] as Array)[k][4] == "Thumb":
 				acilar[k] = YASSI_BAS[mini(int((bilgi["eklem"] as Array)[k][5]) - 1, 2)]
-	elif tur == "cimdik" or tur == "kart":
+	elif tur == "kart":
+		var kp := kart_poz(bilgi, olc, r_s)
+		if kp.is_empty():
+			return
+		acilar = kp["acilar"]
+		karsi_aci = kp["karsi"]
+	elif tur == "cimdik":
 		var cp := cimdik_poz(bilgi, olc)
 		acilar = cp["acilar"]
 		karsi_aci = cp["karsi"]
-		if tur == "kart":
-			# 0.99.144 gösterilen yaprak (kart gibi): orta, yüzük ve serçe kâğıdın arkasında işaretin yanında (0.99.144 3. tur:
-			# el kâğıdın altındayken yarı bükük parmaklar yumruk gibi duruyordu; 0.99.144 el alt dış köşede, KART_KIVRIM)
-			acilar = acilar.duplicate()
-			var ek: Array = bilgi["eklem"]
-			for k in acilar.size():
-				var p: String = ek[k][4]
-				if p != "Thumb" and p != "Index":
-					var j: int = mini(int(ek[k][5]) - 1, 2)
-					acilar[k] = CIMDIK_ISARET[j] * float(cp.get("isaret", 1.0)) * KART_KIVRIM + float(KART_EK.get(p, 0.0))
 	else:
 		acilar = _acilar(bilgi, tur, r_s, olc)
 	var eklem: Array = bilgi["eklem"]
@@ -201,18 +198,41 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 const CIMDIK_ISARET := [32.0, 38.0, 22.0]
 const CIMDIK_KIVRIK := [60.0, 70.0, 40.0]
 const CIMDIK_EK := {"Middle": 4.0, "Ring": 8.0, "Pinky": 12.0}
-## Kart tutuşu (gösterilen yaprak): orta/yüzük/serçe = işaretin açısı × KART_KIVRIM + KART_EK (derece). 0.99.144: el alt
-## dış köşede (GDeri GOSTER_YAN); 0,55 ve 2/5/9'da orta, yüzük ve serçe kâğıdın ardına yassı yapışmış görünüyordu ("kâğıdı
-## tek başparmak tutuyor", inceleme5 yan kareleri): orta işaretin hemen ardında ikinci destek, yüzük ve serçe köşede kıvrık
-const KART_KIVRIM := 0.8
-const KART_EK := {"Middle": 3.0, "Ring": 8.0, "Pinky": 14.0}
-## Kart tutuşunda yaprağın normalinin çimdik ekseninden yattığı yön (rad; kart_normal): serçe yanından (0) parmak yönünün
-## tersine (π/2). Kimi Tripo elinde (Nihat, yeniçeri) başparmak işarete ~3 cm'den yakına gelmiyor: normal uçların
-## doğrultusundayken iki uç yüzlerden 0,7 cm uzakta, kâğıt parmakların arasında havadaydı; parmaklar kâğıdın düzleminde
-## kaldığı için bilek ön kola göre 84–104° geriye kırılıyordu (12, Nihat). Yatınca parmaklar kâğıda arkadan eğik değer,
-## el kâğıdın altında ve ardında ön kolun doğrultusunda kalır; 1,22'de orta parmak işaretin ardında, yüzük ve serçe kıvrık
-const KART_EGIM := 1.22
+## Kart tutuşu (gösterilen yaprak, kart_poz; derece): işaret ile orta yaprağın arka yüzünde düze yakın (uçları aynı
+## yükseklikte, geride kalanın kökü bükülür), yüzük ve serçe avuca kıvrık. 0.99.144 inceleme7: el alt dış köşede çimdikti,
+## yalnız işaretin ucu kâğıda değiyordu (öbür uçlar 0,5–6,7 cm, yeniçeride orta 12 mm uzakta), el havada pençe gibiydi.
+## KART_PARMAK: [işaret, orta, ceza] takımları; düz takım önce gelir. 12/10/6 ile işaretin orta boğumu arka yüzden 1,6–3,5 cm
+## uzaktaydı (pençe; Nihat 29 mm, yeniçeri 35 mm), düzde 1–1,6 cm. Bükük takımlar yalnız başparmak düzde kâğıda girmeden
+## kenarı aşamıyorsa (tellal, tüccar) cezasıyla seçilir
+const KART_PARMAK := [[[0.0, 2.0, 2.0], [2.0, 3.0, 2.0], 0.0], [[6.0, 6.0, 4.0], [8.0, 7.0, 4.0], 1.5],
+	[[12.0, 10.0, 6.0], [14.0, 12.0, 6.0], 3.0]]
+const KART_YUZUK := [55.0, 65.0, 45.0]
+const KART_SERCE := [60.0, 70.0, 45.0]
+## Yaprağın normalinin avuç normalinden parmak yönüne yattığı açılar (derece, sırayla; ilkinden uzaklaştıkça derece başına
+## KART_EGIM_CEZA). Başparmağın kökü parmakların düzleminden rig'e göre 1,1–3,6 cm avuç yanında: yakın olanda (biz_erkek,
+## vezir) yaprak avuca yaklaşmazsa başparmak kâğıdı ancak ucuyla aşar, ucu ön yüzde kenardan içeri giremez
+const KART_EGIMLER := [10.0, 5.0, 0.0, -5.0, -10.0]
+const KART_EGIM_CEZA := 0.2
+## Parmak yönünün yaprağın düzleminde üst yönden gövdeye doğru açısı (derece; aranır, kenar payı önce gelir). Altında derece
+## başına ek KART_ACI_CEZA: 60–70°'de bilek ön kola göre 36–42° kırılıyordu (Theodoros, Halil, Galileo)
+const KART_ACI := 75.0
+const KART_ACI_CEZA := 0.5
+## Başparmağın ucu dış kenardan, işaret ile ortanın uçları dış kenardan en az bu kadar içeride (m); başparmak orta düzlemi
+## kenarın en az KART_PAY dışından aşar (kökü kâğıdın içinden geçmez: GDERIAUDIT_ADAY kart_basparmak)
+const KART_YAN := 0.022
+const KART_DERIN := 0.012
+const KART_PAY := 0.002
+## Başparmağın dış kenarın içinde kalan kemikleri (kapsül) yaprağa KART_KENAR_PAY'dan (mm) çok girerse mm başına ceza. Yalnız
+## uçlar ölçülünce orta boğum kâğıdı deliyordu: Nihat 6,3 mm, Halil 6,8 mm (kenarda başparmağın ekseni orta düzleme 2,9 mm)
+const KART_KENAR := 2.0
+const KART_KENAR_PAY := 1.0
+## Yüzük ile serçenin kıvrım katları (sırayla denenir): kıvrık parmak yaprağın arka yüzünü dış kenarın içinde aşmasın (yarı
+## kıvrık olan aşar, tam kıvrık avuçta kalır; kenarın dışındaki boğumlar serbest); hiçbiri olmazsa düz, KART_KIVIR_CEZA
+## (0,25'te yarısı)
+const KART_KIVIR := [1.0, 1.2, 1.4, 0.25]
+const KART_KIVIR_CEZA := 2.0
 static var _cimdik: Dictionary = {}
+static var _kart: Dictionary = {}
 
 static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 	var key := "%s|%.4f" % [bilgi["id"], olc]
@@ -278,22 +298,14 @@ static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 
 ## Çimdikte el kemiğinin hedefi (iskelet uzayı): [konum, küresel dönme]. P: kâğıdın kenarına yakın çimdik noktası,
 ## N: kâğıdın normali (çimdik ekseni buna hizalanır; işareti burada seçilir), F: kenardan kâğıdın içine (parmak yönü).
-## kalinlik >= 0 (kart tutuşu: gösterilen yaprak, kâğıdın kalınlığı m): N'ye kart_normal hizalanır, P başparmağın ucunun
-## yaprağın orta düzlemindeki izidir (iki uç yüzlere değer; uçlar temas'tan yakınsa eskisi gibi iki ucun ortası)
-static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3, kalinlik := -1.0) -> Array:
+## (Gösterilen yaprağın kart tutuşu kart_poz'dan; GDeri._goster_tutus)
+static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3) -> Array:
 	var cp := cimdik_poz(bilgi, olc)
 	var hg: Transform3D = bilgi["hg"]
 	var u0: Vector3 = cp["u"]
 	var f0: Vector3 = bilgi["f0"]
 	f0 = (f0 - u0 * f0.dot(u0)).normalized()
 	var nokta: Vector3 = cp["nokta"]
-	if kalinlik >= 0.0:
-		var ara := float(cp.get("aralik", 0.0))
-		var temas := (2.0 * parmak_yari(bilgi) + kalinlik) / olc
-		var kn := kart_normal(u0, f0, bilgi["k0"] as Vector3, ara, temas)
-		nokta += (kn[0] as Vector3) * (minf(temas, ara) * 0.5) - u0 * (ara * 0.5)
-		u0 = kn[0] as Vector3
-		f0 = kn[1] as Vector3
 	var n := N.normalized()
 	var f := (F - n * F.dot(n)).normalized()
 	var b0 := Basis(u0, f0, u0.cross(f0))
@@ -304,17 +316,225 @@ static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector
 	return [H, q.normalized()]
 
 
-## Kart tutuşunda yaprağın normali (başparmaktan işarete) ve düzlemindeki parmak yönü: [normal, parmak yönü]. u: başparmağın
-## ucundan işaretin ucuna (birim), f: parmak yönü, k: serçeden işarete (el_bilgi "k0"), aralik: iki ucun arası, temas: iki
-## parmak yarı kalınlığı + kâğıt kalınlığı (aralik'la aynı birim). Uçlar temas'tan uzaksa normal u'dan KART_EGIM yönüne
-## uçlar yüzlere değecek kadar yatar (ikisi de yüzünde, aralarında kâğıt); yakınsa normal u'dur
-static func kart_normal(u: Vector3, f: Vector3, k: Vector3, aralik: float, temas: float) -> Array:
-	var fd := (f - u * f.dot(u)).normalized()
-	var s := -k
-	s = (s - u * s.dot(u) - fd * s.dot(fd)).normalized()
-	var c := clampf(temas / maxf(aralik, 0.000001), 0.0, 1.0)
-	var w := (u * c + (s * cos(KART_EGIM) - fd * sin(KART_EGIM)) * sqrt(1.0 - c * c)).normalized()
-	return [w, (fd - w * fd.dot(w)).normalized()]
+## Kart tutuşu (gösterilen yaprak; model, el ve kalınlık başına bir kez, el dinlenmede iskelet uzayında): başparmak yaprağın
+## orta düzlemini dış kenarın dışından (X) aşar, ucu ön yüze değer ve kenardan KART_YAN içeride; işaret ile orta arka yüzde
+## düze yakın. Döner: açılar, karşıtlık, n yaprağın normali (arka yüzden öne, avuç yanına), m düzlemde dış kenardan içe,
+## nokta başparmağın ucunun orta düzlemdeki izi, uc_i / uc_t işaretin ve başparmağın uçları; kurulamazsa boş. kal: yaprağın
+## kalınlığı (m). Başparmak bükülme × karşıtlık ızgarasında, parmaklar KART_PARMAK'ta, yaprak KART_EGIMLER'de, m düzlemde 10°
+## adımla aranır: başparmağın ucu ön yüzde (yastığı düz), kemikleri kenarın içinde kâğıda girmeden, uçlar kenardan içeride,
+## parmak yönü KART_ACI'ya yakın, yüzük ve serçe kıvrılabilir
+static func kart_poz(bilgi: Dictionary, olc: float, kal: float) -> Dictionary:
+	var key := "%s|%.4f|%.4f" % [bilgi["id"], olc, kal]
+	if _kart.has(key):
+		return _kart[key]
+	var sonuc := {}
+	_kart[key] = sonuc
+	var eklem: Array = bilgi["eklem"]
+	var bas := {}
+	for k in eklem.size():
+		var p: String = eklem[k][4]
+		if not bas.has(p):
+			bas[p] = [k, 0]
+		bas[p][1] += 1
+	if not bas.has("Thumb") or not bas.has("Index") or not bas.has("Middle") or int(bas["Thumb"][1]) < 2:
+		return sonuc
+	var io := 1.0 / maxf(olc, 0.0001)
+	var py := parmak_yari(bilgi) * io
+	var kl := kal * io
+	var f0: Vector3 = bilgi["f0"]
+	var n0: Vector3 = bilgi["n0"]
+	var yan := (KART_YAN + KART_PAY) * io
+	var derin := (KART_DERIN + KART_PAY) * io
+	var tk: int = bas["Thumb"][0]
+	var tn: int = bas["Thumb"][1]
+	var ik: int = bas["Index"][0]
+	var inn: int = bas["Index"][1]
+	var ok: int = bas["Middle"][0]
+	var onn: int = bas["Middle"][1]
+	var zin: Array = []
+	for ti in range(-10, 17):
+		var ta: Array = GUC_BAS.map(func(a: float) -> float: return a * ti / 10.0)
+		for ka in range(-30, 121, 5):
+			zin.append([ti, float(ka), _parmak_zincir(bilgi, tk, tn, ta, float(ka))])
+	# Yüzük ile serçenin kıvrım katlarındaki zincirleri: [kat, [zincir, ...]]
+	var zk: Array = []
+	for kv: float in KART_KIVIR:
+		var zl: Array = []
+		for pn: String in ["Ring", "Pinky"]:
+			if bas.has(pn):
+				var A: Array = (KART_YUZUK if pn == "Ring" else KART_SERCE).map(func(a: float) -> float: return a * kv)
+				zl.append(_parmak_zincir(bilgi, int(bas[pn][0]), int(bas[pn][1]), A, 0.0))
+		zk.append([kv, zl])
+	var cs := PackedFloat32Array()
+	var sn := PackedFloat32Array()
+	for fi in range(0, 360, 10):
+		cs.append(cos(deg_to_rad(fi)))
+		sn.append(sin(deg_to_rad(fi)))
+	var en: Array = []
+	var en_p := INF
+	for pt: Array in KART_PARMAK:
+		for E: float in KART_EGIMLER:
+			var n := (n0 * cos(deg_to_rad(E)) + f0 * sin(deg_to_rad(E))).normalized()
+			var ia: Array = (pt[0] as Array).duplicate()
+			var oa: Array = (pt[1] as Array).duplicate()
+			# İşaret ile ortanın uçları yaprağa aynı yükseklikte değsin: geride kalanın kök eklemi bükülür
+			var hI := _parmak_zincir(bilgi, ik, inn, ia, 0.0)[inn].dot(n)
+			var hM := _parmak_zincir(bilgi, ok, onn, oa, 0.0)[onn].dot(n)
+			var geri: Array = ia if hI < hM else oa
+			var gk := ik if hI < hM else ok
+			var gn := inn if hI < hM else onn
+			for _x in 31:
+				if _parmak_zincir(bilgi, gk, gn, geri, 0.0)[gn].dot(n) >= maxf(hI, hM) - 0.0003 * io:
+					break
+				geri[0] = float(geri[0]) + 1.0
+			var I := _parmak_zincir(bilgi, ik, inn, ia, 0.0)
+			var Mi := _parmak_zincir(bilgi, ok, onn, oa, 0.0)
+			var hb := -INF
+			for j in range(1, I.size()):
+				hb = maxf(hb, I[j].dot(n))
+			for j in range(1, Mi.size()):
+				hb = maxf(hb, Mi[j].dot(n))
+			hb += py
+			var hm := hb + kl * 0.5
+			var hT := hb + kl + py
+			# Kıvrık yüzük ile serçenin aşmaması gereken arka yüz (1 mm pay)
+			var arka := hm - kl * 0.5 - py + 0.001 * io
+			var e1 := (f0 - n * f0.dot(n)).normalized()
+			var e2 := n.cross(e1)
+			for c: Array in zin:
+				var T: PackedVector3Array = c[2]
+				var X := Vector3.INF
+				for j in tn:
+					var h0 := T[j].dot(n) - hm
+					var h1 := T[j + 1].dot(n) - hm
+					if h0 * h1 < 0.0:
+						X = T[j] + (T[j + 1] - T[j]) * (h0 / (h0 - h1))
+				if X == Vector3.INF:
+					continue
+				# Ucu ön yüzde (mm), son boğumu yüze yakın (yastık düz); az bükülme, az karşıtlık, yaprak avuçtan az yatık,
+				# parmaklar düz takımda
+				var uc := absf(T[tn].dot(n) - hT) * olc * 1000.0
+				var duz := (T[tn - 1].dot(n) - hT) * olc * 1000.0
+				var cez := (uc * 2.0 + maxf(0.0, -2.0 - duz) * 2.0 + maxf(0.0, duz - 12.0) + 0.02 * absf(float(c[1]))
+					+ 0.05 * absf(float(c[0])) + KART_EGIM_CEZA * (float(KART_EGIMLER[0]) - E) + float(pt[2]))
+				if cez >= en_p:
+					continue
+				for i in cs.size():
+					var mm := e1 * cs[i] + e2 * sn[i]
+					# Kenar payı (cm): başparmağın ucu, işaretin ve ortanın uçları X'ten içe
+					var marj := minf((T[tn] - X).dot(mm) - yan, minf((I[I.size() - 1] - X).dot(mm) - derin,
+						(Mi[Mi.size() - 1] - X).dot(mm) - derin)) * olc * 100.0
+					var th := rad_to_deg(atan2(e1.dot(mm), e1.dot(mm.cross(n))))
+					var pp := (cez + maxf(0.0, -marj) * 20.0 + absf(th - KART_ACI) * 0.1
+						+ maxf(0.0, KART_ACI - th) * KART_ACI_CEZA)
+					if pp >= en_p:
+						continue
+					# Başparmağın kenarın içindeki kemikleri kâğıda girmesin (ucu ön yüzde olsa da orta boğum delmesin)
+					var m_k := T[tn].dot(mm) - KART_YAN * io
+					var dl := _kenar_delme(T, tn, n, mm, hm, m_k, kl * 0.5 + py) * olc * 1000.0
+					pp += maxf(0.0, dl - KART_KENAR_PAY) * KART_KENAR
+					if pp >= en_p:
+						continue
+					# Yüzük ve serçe: kıvrık, yaprağın arka yüzünü dış kenarın içinde aşmadan
+					var kk := 0.0
+					for z: Array in zk:
+						if _kivrik_uygun(z[1], n, mm, m_k - py, arka):
+							kk = z[0]
+							break
+					pp += KART_KIVIR_CEZA * (1.0 if kk <= 0.0 else (0.5 if kk < 1.0 else 0.0))
+					if pp < en_p:
+						en_p = pp
+						en = [c[0], c[1], mm, T, n, hm, ia.duplicate(), oa.duplicate(), I[I.size() - 1], kk]
+	if en.is_empty():
+		return sonuc
+	var kn: Vector3 = en[4]
+	var khm: float = en[5]
+	var kia: Array = en[6]
+	var koa: Array = en[7]
+	var ks: float = en[9]
+	var out := PackedFloat32Array()
+	out.resize(eklem.size())
+	for k in eklem.size():
+		var j: int = mini(int(eklem[k][5]) - 1, 2)
+		match eklem[k][4]:
+			"Thumb":
+				out[k] = GUC_BAS[j] * float(en[0]) / 10.0
+			"Index":
+				out[k] = kia[j]
+			"Middle":
+				out[k] = koa[j]
+			"Ring":
+				out[k] = KART_YUZUK[j] * ks
+			"Pinky":
+				out[k] = KART_SERCE[j] * ks
+	var t4: Vector3 = (en[3] as PackedVector3Array)[tn]
+	sonuc["acilar"] = out
+	sonuc["karsi"] = float(en[1])
+	sonuc["n"] = kn
+	sonuc["m"] = en[2]
+	sonuc["nokta"] = t4 - kn * (t4.dot(kn) - khm)
+	sonuc["uc_t"] = t4
+	sonuc["uc_i"] = en[8]
+	return sonuc
+
+
+## Başparmak zincirinin (kapsül) dış kenarın içinde kalan kısmının yaprağa girmesi (iskelet birimi; > 0 girer): sinir (yarı
+## kalınlık + parmak yarı kalınlığı) eksi kemiklerin orta düzleme en küçük uzaklığı. T: kart_poz'un başparmak zinciri, tn:
+## eklem sayısı, n / hm: yaprağın normali ve orta düzlemi, mm / m_k: düzlemde dış kenardan içe ve dış kenarın yeri. Kemik
+## kenarda kırpılır; doğru parçasında en küçük uzaklık uçlarda ya da orta düzlemi kestiği yerdedir (0)
+static func _kenar_delme(T: PackedVector3Array, tn: int, n: Vector3, mm: Vector3, hm: float, m_k: float,
+		sinir: float) -> float:
+	var en := 0.0
+	for j in tn:
+		var ma := T[j].dot(mm) - m_k
+		var mb := T[j + 1].dot(mm) - m_k
+		if ma < 0.0 and mb < 0.0:
+			continue
+		var s0 := 0.0 if ma >= 0.0 else ma / (ma - mb)
+		var s1 := 1.0 if mb >= 0.0 else ma / (ma - mb)
+		var ha := T[j].dot(n) - hm
+		var hb := T[j + 1].dot(n) - hm
+		var h0 := ha + (hb - ha) * s0
+		var h1 := ha + (hb - ha) * s1
+		var d := 0.0 if h0 * h1 <= 0.0 else minf(absf(h0), absf(h1))
+		en = maxf(en, sinir - d)
+	return en
+
+
+## Kıvrık parmakların (zl: _parmak_zincir'ler) kemikleri yaprağın arka yüzünü (n yönünde arka'dan öteye) dış kenarın içinde
+## (mm yönünde m_k'dan içe) aşmıyor mu; kemik kenarda kırpılır, dışarıda kalan kısmı serbest
+static func _kivrik_uygun(zl: Array, n: Vector3, mm: Vector3, m_k: float, arka: float) -> bool:
+	for Z: PackedVector3Array in zl:
+		for j in Z.size() - 1:
+			var ma := Z[j].dot(mm) - m_k
+			var mb := Z[j + 1].dot(mm) - m_k
+			if ma < 0.0 and mb < 0.0:
+				continue
+			var ha := Z[j].dot(n)
+			var hb := Z[j + 1].dot(n)
+			if (ma >= 0.0 and ha > arka) or (mb >= 0.0 and hb > arka):
+				return false
+			if ma * mb < 0.0 and ha + (hb - ha) * (ma / (ma - mb)) > arka:
+				return false
+	return true
+
+
+## Parmağın eklemleri ve ucu (iskelet uzayı, el dinlenmede; cimdik_poz'un "uc"u gibi): k0 parmağın ilk eklemi, n eklem sayısı,
+## aci derece (üçüncüden sonrası üçüncü), k_aci başparmağın karşıtlığı
+static func _parmak_zincir(bilgi: Dictionary, k0: int, n: int, aci: Array, k_aci: float) -> PackedVector3Array:
+	var eklem: Array = bilgi["eklem"]
+	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
+	var g: Transform3D = bilgi["hg"]
+	var out := PackedVector3Array()
+	for j in n:
+		var e: Array = eklem[k0 + j]
+		var b := Basis(e[1] as Quaternion)
+		if e[4] == "Thumb" and j == 0 and karsi != Vector3.ZERO:
+			b = b * Basis(karsi, deg_to_rad(k_aci))
+		g = g * Transform3D(b * Basis(e[2] as Vector3, deg_to_rad(float(aci[mini(j, 2)]))), e[6])
+		out.append(g.origin)
+	out.append(g * (eklem[k0 + n - 1][7] as Vector3))
+	return out
 
 
 ## Eklem başına açılar (derece; eklem sırasıyla). Güç tutuşu: parmak düzleminde (x: parmak yönü, y: avuç normali) kökten

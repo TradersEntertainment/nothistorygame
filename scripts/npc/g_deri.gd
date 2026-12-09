@@ -24,6 +24,19 @@ const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 ## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
 ## kâğıdın altında yumruk gibi kalıyordu (0.99.141 Fable: "kâğıt parmakta değil, elin üstünde havada").
 const CIMDIK_ICERI := 0.03
+## Okunan yaprakta (Rig.hold_item read, _oku_cimdik) parmak uçlarının kenardan en az girişi (m). Çimdik noktası
+## CIMDIK_ICERI'deyken 9 cm'lik kartvizitte iki elin uçları 3 cm arayla kartın altında üst üste biniyordu (3, Hikmet)
+const OKU_ICERI := 0.012
+## Okuma çimdiğinde bilek en çok OKU_BILEK kırılır; aşanın en çok OKU_SAPMA'sı uçların yüzlere tam değmesinden ödünle
+## karşılanır (rad: 30° ve 20°)
+const OKU_BILEK := 0.52
+const OKU_SAPMA := 0.35
+## Okunan yaprağın göze bakan yüzünün normali, eşya düğümünün (gövde çatısı) uzayında: Rig.hold_item read'in -55°
+## eğimindeki yatık yaprağın (kartvizit, poliçe, tezkire) +y yüzü
+const OKU_YUZ := Vector3(0.0, 0.5736, -0.8192)
+## Okunan eşyanın omuzların ortasından inişi ve üst kenarının omuzlardan en az aşağıda kalışı (omuz yüksekliği başına)
+const OKU_INIS := 0.09
+const OKU_UST := 0.04
 ## Model malzemesi/ölçü sürümü (kalabalık önbelleği bunu okur: Faz C)
 const SURUM := 2
 ## Katmanlar arası karışım süresi (sn)
@@ -848,6 +861,11 @@ const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_y
 	"giustiniani", "giustiniani2", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",
 	"biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "rehber_2187b", "buro_hatice", "buro_nuran"]
+## Kolu dikine genişlemeyen modeller: yenleri zaten bol. asker_yeniceri'de üst kolun yeni (köşelerin kemik ekseninden
+## ortanca uzaklığı) 11,5 cm (asker_yeniceri_mavi 8,1, Nihat 9,8); EN_ASKER'in kola dik itişiyle 14,8 cm oluyordu, kol
+## kemikten %29 şişip "balon" gibi okunuyordu (0.99.144 inceleme7, iç oğlanı formu Sultan'a götürürken). Gövde ve omuzlar
+## yine EN_ASKER kadar genişler
+const EN_KOL_YOK := ["asker_yeniceri"]
 
 
 ## 0.99.135 (G27 Faz 0 denetimi 6: Nihat ve Galata soyluları 1,15 ile hâlâ ince). Asker dışı yetişkin erkeklerde çarpan
@@ -903,7 +921,7 @@ func _en_uygula(v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Ar
 		var nm := skel.get_bone_name(bi)
 		if _govde_kemigi(nm):
 			tur[bi] = 1
-		elif _kol_kemigi(nm):
+		elif _kol_kemigi(nm) and not ad in EN_KOL_YOK:
 			tur[bi] = 2
 			var yan := nm.substr(0, 2)
 			var a := skel.get_bone_global_rest(skel.find_bone(yan + ("Upperarm" if nm.contains("Upperarm") else "Forearm"))).origin
@@ -2497,6 +2515,10 @@ func _son_ic() -> void:
 			var isaret := 1.0 if (ux.dot(yanw) > 0.0) == (z["yan"] == "l") else -1.0
 			var hx := Vector3(hb.x * 0.46 * isaret, -hb.y * 0.15, -hb.z * 0.1)
 			hdf = skel_inv * (hn.global_transform * (hc + hx))
+			# 0.99.139: dirsek aşağıda ve hafif geride (okuyan kollarını gövdesine yaslar); dirseği yana çeken kutup "tavuk
+			# kanadı" yapıyordu (17e kütüphane karesi). tur8: kavramadan önce (okuma çimdiği bileği bu dirseğe göre düz tutar)
+			var bb := rig.body.global_basis
+			pole = skel_inv.basis * (ux * isaret * 0.3 - bb.y.normalized() - bb.z.normalized() * 0.3)
 			# 0.99.139: eller kitabın iki dış kenarını kavrar (başparmak sayfada, parmaklar kapağın altında): eller kitabın
 			# alt köşelerinde boşta sarkıyordu (17e Fable denetimi). Kenar, kitabın kendi uzayında (eğik çocuk düğümü)
 			var kb: Dictionary = z.get("kv_b", {})
@@ -2526,7 +2548,7 @@ func _son_ic() -> void:
 				if _yaprak(kit).size != Vector3.ZERO:
 					# tam144: ince yaprak (form, kâğıt, mektup, telefon) okur gibi çimdikle tutulur: başparmak okunan yüzde,
 					# işaret parmağı arkada, yan kenarın ortasının biraz altında. Kalın kabza ile iki yumruk kâğıdı sıkıyordu
-					hkv = _cimdik(z, kb, kit, skel_inv, hdf, olc, 1.0)
+					hkv = _cimdik(z, kb, kit, skel_inv, hdf, olc, pole)
 				else:
 					z["kv_tur"] = "okuma"
 					hkv = _kavra_son(z, kb, skel_inv * P, (skel_inv.basis * A).normalized(), (skel_inv.basis * fd).normalized(),
@@ -2539,10 +2561,6 @@ func _son_ic() -> void:
 					# (denetimin kuralı: "bu karede kavrama hedefi yazılmış, IK erim içinde")
 					z["kv_tur"] = ""
 					z.erase("kv_t")
-			# 0.99.139: dirsek aşağıda ve hafif geride (okuyan kollarını gövdesine yaslar); dirseği yana çeken kutup "tavuk
-			# kanadı" yapıyordu (17e kütüphane karesi)
-			var bb := rig.body.global_basis
-			pole = skel_inv.basis * (ux * isaret * 0.3 - bb.y.normalized() - bb.z.normalized() * 0.3)
 			esya = true
 			if not z.get("kv_tur", "") in ["okuma", "cimdik"] and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
@@ -2641,6 +2659,19 @@ func _son_ic() -> void:
 					g2 = ie[1]
 			if not esya and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
+			# 0.99.144 JEST (17 Nihat, "penguen"): konuşma jestinde (Rig.JEST_MODEL) bilek düz (bebeğin bileği jestte 0,36 rada
+			# dek geriye bükülüyor, modelde el ön koldan kırık duruyordu); üst kol kendi ekseninde döner (dirsek yerinde kalır,
+			# ön kol dışa açılır), avuç ön kol ekseninde yukarı döner (aşağıda burulma kemiklerine paylaşılır). Eşya/IK yoksa.
+			var jw := rig.jest_agirlik(z["yan"])
+			if not esya and hdf == Vector3.INF and jw > 0.0:
+				var jek := rig.jest_kol(z["yan"]) * jw
+				var jyon := -1.0 if z["yan"] == "r" else 1.0
+				var jbq: Quaternion = (piv[2] as Node3D).quaternion.normalized() if piv[2] != null else Quaternion.IDENTITY
+				g2 = (qi * (r1 * jbq.slerp(Quaternion.IDENTITY, jw)) * _qbs) * d[2]
+				var jtq := Quaternion((g0 * (z["off1"] as Vector3)).normalized(), jek.x * jyon)
+				g0 = jtq * g0
+				g1 = jtq * g1
+				g2 = Quaternion((g1 * (z["off2"] as Vector3)).normalized(), jek.y * jyon) * jtq * g2
 		elif piv[2] != null and (cokus > 0.02 or absf(rig.body.position.y) > 0.01 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
 				or absf(rig.body.rotation.x) > 0.15 or absf((piv[0] as Node3D).rotation.x) > 0.12):
 			var ank: Node3D = piv[2]
@@ -3044,6 +3075,11 @@ func _kol_sark(katman1: bool) -> void:
 		# Katman 1'de IK yok: ik_bu son katman 2 yazımından kalmış olabilir (Vlad yontmadan kalkınca kolları açık kalıyordu)
 		if z["tur"] != "kol" or rig._holding[0 if z["yan"] == "l" else 1] or (not katman1 and z.get("ik_bu", false)):
 			continue
+		# 0.99.144: konuşma jestinde kol bilerek açık (Rig.JEST_MODEL): sarkıtma jest ağırlığı kadar gevşer (17 Nihat'ın jest
+		# yapan kolu 17-28° içe çekiliyor, dirseği gövdeye giriyordu). Katman 1'de bebek jesti aktarılmaz.
+		var jw := 0.0 if katman1 else rig.jest_agirlik(z["yan"])
+		if jw >= 1.0:
+			continue
 		var ua: int = z["kem"][0]
 		var gp := skel.get_bone_global_pose(ua)
 		# Omuz → bilek çizgisi (yalnız üst kol değil: Vlad'ta üst kol sarkık, ön kol dışa açıktı)
@@ -3062,7 +3098,7 @@ func _kol_sark(katman1: bool) -> void:
 		var eks := dp.cross(down)
 		if eks.length() < 0.0001:
 			continue
-		var q := Quaternion(eks.normalized(), a - KOL_SARK_EN)
+		var q := Quaternion(eks.normalized(), (a - KOL_SARK_EN) * (1.0 - jw))
 		var yeni := q * gp.basis.orthonormalized().get_rotation_quaternion()
 		var par := skel.get_bone_parent(ua)
 		var pq := skel.get_bone_global_pose(par).basis.orthonormalized().get_rotation_quaternion() if par >= 0 else Quaternion.IDENTITY
@@ -3241,11 +3277,32 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 		return
 	var orta: Vector3 = ((omuz[0] as Vector3) + (omuz[1] as Vector3)) * 0.5
 	var gb := rig.body.global_basis
+	# tur8: dik kurulan yaprak (form, kâğıt, mektup, telefon: XY, yüzü +z) -55° eğimle yüzünü öne ve yukarı veriyordu: okuyan
+	# onu 62–70° yandan, neredeyse kenarından görüyor, bilekler 90–100° kırılıyordu (10a, 10l Nihat'ın, 15 Hikmet'in formu).
+	# Böyle yaprak yarım döner: +z yüzü yatık karttaki gibi göze bakar (OKU_YUZ), üst kenarı yukarıda kalır
+	var bq := gb
+	var kit := hn.get_child(0) as Node3D if hn.get_child_count() > 0 else null
+	if kit != null:
+		var yk := _yaprak(kit)
+		if yk.size != Vector3.ZERO:
+			var nl := Vector3.ZERO
+			nl[yk.get_shortest_axis_index()] = 1.0
+			var nf := (kit.transform.basis * nl).normalized()
+			if absf(nf.dot(OKU_YUZ)) < 0.7:
+				bq = gb * Basis((nf + OKU_YUZ).normalized(), PI)
 	# 0.99.139: iniş ve öne uzaklık omuz yüksekliğiyle orantılı (göğsün altı, bir karış önde). Sabit 0,3 m çocukta kitabı
 	# bele indiriyordu, kollar aşağı uzanıp dirsekler açılıyordu (17e 12_read)
+	# tur8: iniş 0,15'ten OKU_INIS'e: kartvizit göbek hizasında, gözün 40 cm altındaydı (3, Hikmet; inceleme7). Göğüs
+	# hizasında; uzun yaprağın ya da kitabın üst kenarı omuzların en az OKU_UST kadar altında kalır (yüzü örtmez)
 	var oy := maxf(orta.y - kisi.global_position.y, 0.6)
-	var hedef := orta - gb.y.normalized() * 0.15 * oy + gb.z.normalized() * 0.25 * oy
-	hn.global_transform = Transform3D(gb, hedef)
+	var yuk := gb.y.normalized()
+	var hk := _esya_kutu(hn)
+	var yari := 0.0
+	for i in 3:
+		yari += absf(bq[i].dot(yuk)) * (hk[1] as Vector3)[i] * 0.5
+	var inis := maxf(OKU_INIS * oy, OKU_UST * oy + yari + (bq * (hk[0] as Vector3)).dot(yuk))
+	var hedef := orta - yuk * inis + gb.z.normalized() * 0.25 * oy
+	hn.global_transform = Transform3D(bq, hedef)
 
 
 ## 0.99.141 (Fable: kadın mektup, işçi formu; oyunda 9'da paşanın mektubu, 12'de Nihat'ın formu, el değiştirmeler):
@@ -4167,42 +4224,41 @@ func _yaprak(node: Node3D) -> AABB:
 
 ## ---------------------------------------------------------------------------------------------------------------------
 ## 0.99.144 GÖSTERİLEN YAPRAK (sahibinin karesi, 9 Aralık: Nihat formu gösterirken sağ kolu sıkılmış bez gibi burulmuş).
-## Rig.hold_item ile gösterilen ince yaprak (form, mektup, kâğıt; okunmayan, dönmeyen) kart gibi tutulur: alt dış
-## köşesinden çimdik (köşe başparmakla işaretin arasında, el kâğıdın dış alt köşesinde görünür), başparmak ön yüzde
-## (karşıdakine dönük), parmaklar arkada çapraz içeri; yaprak göğüs hizasında, önde, dik (üstü karşıdakine biraz yatık).
-## El hedefi omuzdan kurulur, bebeğin kol açısından değil (bebeğin "göster" pozunda ön kol bileğe göre 150–180° dönüyordu).
+## Rig.hold_item ile gösterilen ince yaprak (form, mektup, kâğıt; okunmayan, dönmeyen) kart gibi tutulur: dış yan kenarından,
+## alt üçte birde; başparmak ön yüzde (karşıdakine dönük, kenardan 2–3 cm içeride), işaret ile orta arkada düze yakın, yüzük
+## ve serçe kıvrık (Kavrama.kart_poz); yaprak göğüs hizasında, önde, karşıdakine dönük (üstü biraz geriye yatık).
+## El hedefi dirsekten kurulur, bebeğin kol açısından değil (bebeğin "göster" pozunda ön kol bileğe göre 150–180° dönüyordu):
+## dirsek omzun altında öne, ön kol elin dinlenme doğrultusundan GOSTER_BILEK kadar avuç yanına (bilek bükümü sınırlı), el
+## yaprağın çerçevesinde kart_poz'un dönmesinde; yaprak elin yerinden.
 ## Yaprak elin gerçek pozundan yerleşir: el nereye vardıysa kâğıt orada, iki parmak ucunun arasında; model güncellenmeyen
 ## karelerde de (seyreltme, başka dal) ele yapışık kalır (12: konuşma el hareketinde kâğıt elden kopup havada kalıyordu).
 ## 0.99.144 (inceleme5, iki ajan): kâğıt göbek/kuşak hizasındaydı, yüzü 37° yere bakıyordu (oyuncunun gözünden yassı şerit),
 ## el önden kâğıdın ardında kayboluyordu, iç oğlanında dirsek yana açıktı.
-## Yer: yaprağın ORTASI (kol boyu birimi): omuz ekleminden aşağı, ileri, içe (eskiden 0,37 aşağısı çimdik noktasıydı).
-## Kart tutuşunda (Kavrama.kart_normal) el yaprağın altında ve ardında; yaprak öne alınınca ön kol elin doğrultusuna yaklaşır.
-## İçe 0,34'te ön kol göbeğin önünden çaprazlama geçip Nihat'ın karnına gömülüyordu (benzetim): içe en çok 0,18
-const GOSTER_YER := Vector3(0.14, 0.78, 0.18)
-## Yaprağın üst yönü yukarı + karşıya × (−YATIK): üstü karşıdakine 18° yatık (−0,75 = 37°: yüz yere dönüktü)
-const GOSTER_YATIK := -0.32
-## Yaprağın yüzü kolun yanına bu kadar dönük (rad): ön kolla parmaklar arası bükülme azalır
-const GOSTER_DONUK := 0.3
-## Parmak yönü yaprağın üst yönünden gövdenin ortasına doğru bu kadar dönük (rad): alt dış köşeden çapraz içeri
-const GOSTER_CAPRAZ := 0.7
-## Başparmağın ucu yaprağın alt kenarından ve dış kenarından içeride (m). Alt kenarın ortasına yakınken (eski GOSTER_KOSE
-## 0,12) el önden kâğıdın ardında kalıyordu; 0,3'teki "yelpaze" düz parmaklardandı (Kavrama KART_KIVRIM). Başparmak
-## kâğıda alt kenarın altından dolanır, kökü kâğıdın içinden geçmez (0,055'te 1,6–2,7 cm içeriden geçiyordu: GDERIAUDIT_ADAY
-## kart_basparmak)
-const GOSTER_ALT := 0.002
-const GOSTER_YAN := 0.02
-## İşaretin ucu alt kenardan en az bu kadar içeride (m): çimdiği kapanan elde iki uç aynı yükseklikte, başparmak da bu
-## kadar içeride kalır (işaretin yastığı kenardan taşmaz)
-const GOSTER_ALT_ISARET := 0.009
+## 0.99.144 inceleme7: el alt dış köşede havada pençe, yalnız işaretin ucu kâğıda değiyordu; başparmak önden görünmüyor,
+## ön kol kâğıdın ardında kalıyordu (yaprağın ortası omuzdan 19–22 cm dışta, yüzü 18° yere bakıyordu, ön kol önden bakışa
+## 17°: yen "kara top"); Nihat'ta bilek 39° bükük (benzetim)
+## Yaprağın yüzü kolun yanına bu kadar dönük (rad; 0,3'te ön kol önden bakışa paralel kalıyordu)
+const GOSTER_DONUK := 0.5
+## Yaprağın üst yönü yukarı − karşıya × YATIK: üstü tutana doğru 7° geriye yatık (−0,32'de karşıdakine yatık, yüzü 18° yere
+## bakıyordu)
+const GOSTER_YATIK := 0.12
+## Dirsek omzun altından öne bu kadar (derece); dışa en çok GOSTER_DIRSEK_DIS (derece), yaprağın ortası başın altına (gövdenin
+## orta hattı) gelecek kadar. Eski kutup (dışa 0,35) dirseği omuzdan 8 cm dışa açıyordu (kabarık yenli iç oğlanında "tavuk
+## kanadı")
+const GOSTER_DIRSEK := 45.0
+const GOSTER_DIRSEK_DIS := 8.0
+## Ön kol elin dinlenme doğrultusundan avuç yanına bu kadar (derece): el ön kolun doğrultusunda, bilek biraz geride
+const GOSTER_BILEK := 30.0
+## Başparmağın ucu yaprağın alt kenarından ve dış kenarından içeride (m; dar ya da kısa yaprakta kenarın payıyla sınırlı).
+## 0,002'de el alt dış köşedeydi
+const GOSTER_ALT := 0.085
+const GOSTER_YAN := 0.022
 ## Koltuk altında eşya varsa (Person.tuck, sol koltuk; bugün yalnız Edirne'de Mehmed'in kitabı) yaprağın iç kenarı ondan
 ## bu kadar uzak (m; eski 0,16 çimdikten ölçülüyordu, çimdikten iç kenara 0,13 m)
 const GOSTER_KOLTUK_AYIR := 0.03
 ## Üst kenar en çok omuz ekleminden başın köküne (Head) yolun bu payı kadar yukarıda: çenenin altı (çocuk, kısa boyun,
 ## uzun yaprak yüzü örtmesin)
 const GOSTER_UST := 0.4
-## Dirsek kutbu: aşağı + dışa × x + ileri × y. Eski (dışa 0,35, geri 0,15) dirseği omuzdan 8 cm dışa açıyordu (kabarık
-## yenli iç oğlanında "tavuk kanadı")
-const GOSTER_DIRSEK := Vector2(0.05, -0.05)
 ## Tepsi, tabak gibi taşınan eşya yaprak değildir (3: Hikmet'in çay tepsisi çimdikle tutuluyordu): yaprakta en uzun kenar
 ## sınırı ve yaprağın bütün ağları yaprağın doğrudan çocuğu (bardak gibi iç içe düğümü olan eşya taşınır, gösterilmez)
 const GOSTER_EN_UZUN := 0.35
@@ -4233,6 +4289,9 @@ func _goster_yaprak(z: Dictionary) -> Node3D:
 	if tepsi:
 		m.set_meta("_gd_goster_yok", true)
 		return null
+	# Bu elde kart tutuşu kurulamıyorsa (başparmak yaprağın düzlemini aşamıyor) eşya sıradan tutulur
+	if Kavrama.kart_poz(z["kv_b"], skel.global_transform.basis.get_scale().x, float(_goster_olcu(m)[4])).is_empty():
+		return null
 	return m
 
 
@@ -4244,23 +4303,48 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var olc := gx.basis.get_scale().x
 	var io := 1.0 / maxf(olc, 0.0001)
 	var s: Vector3 = z["s"]
-	var boy: float = float(z["a"]) + float(z["b"])
+	var a: float = z["a"]
 	var gb := rig.body.global_basis.orthonormalized()
 	var asagi := (skel_inv.basis * Vector3.DOWN).normalized()
 	var ileri := skel_inv.basis * gb.z
 	ileri = (ileri - asagi * ileri.dot(asagi)).normalized()
 	var dis := _goster_dis(z, skel_inv, asagi, ileri)
-	# Yaprağın çerçevesi: yüzü karşıdakine (GOSTER_DONUK kadar kolun yanına), üst yönü U; N çimdik ekseni (başparmaktan
-	# işarete, kişiye doğru: başparmak ön yüzde); M yaprağın düzleminde gövdenin ortasına doğru; F parmak yönü
+	# Yaprağın çerçevesi: N ön yüzün normali (karşıdakine, GOSTER_DONUK kadar kolun yanına), U üst yönü, M düzlemde dış
+	# kenardan gövdenin ortasına doğru
 	var yon := (ileri * cos(GOSTER_DONUK) + dis * sin(GOSTER_DONUK)).normalized()
 	var U := (-asagi - yon * GOSTER_YATIK).normalized()
-	var N := -yon
-	N = (N - U * N.dot(U)).normalized()
+	var N := (yon - U * yon.dot(U)).normalized()
 	var M := -dis
 	M = (M - N * M.dot(N) - U * M.dot(U)).normalized()
-	var F := U * cos(GOSTER_CAPRAZ) + M * sin(GOSTER_CAPRAZ)
 	var ol := _goster_olcu(m)
-	var C := s + asagi * boy * GOSTER_YER.x + ileri * boy * GOSTER_YER.y - dis * boy * GOSTER_YER.z
+	var kp := Kavrama.kart_poz(b, olc, float(ol[4]))
+	if z.get("kv_poz", "") != "kart" or absf(float(z.get("kv_rs", -1.0)) - float(ol[4])) > 0.0001:
+		Kavrama.parmak_yaz(skel, b, "kart", float(ol[4]), olc)
+		z["kv_poz"] = "kart"
+		z["kv_rs"] = float(ol[4])
+	# El yaprağın çerçevesinde: kart_poz'un normali N'ye, kenardan içe yönü M'ye
+	var kn: Vector3 = kp["n"]
+	var km: Vector3 = kp["m"]
+	var R := (Basis(N, M, N.cross(M)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
+	var hg: Transform3D = b["hg"]
+	var nokta: Vector3 = kp["nokta"]
+	# Ön kol: elin dinlenmedeki ön kol doğrultusu GOSTER_BILEK kadar avuç yanına (el ön kolun doğrultusunda kalır)
+	var fa := ((_grest[z["kem"][2]] as Transform3D).origin - (_grest[z["kem"][1]] as Transform3D).origin).normalized()
+	var n0: Vector3 = b["n0"]
+	var fp := (n0 - fa * n0.dot(fa)).normalized()
+	var on_kol := R * (fa * cos(deg_to_rad(GOSTER_BILEK)) + fp * sin(deg_to_rad(GOSTER_BILEK))) * float(z["b"])
+	# Dirsekten yaprağın ortasına: ön kol, elden başparmağın izine, oradan ortaya (alttan ol[2], dış kenardan ol[3] içeride)
+	var ofs := on_kol + R * (nokta - hg.origin) + U * ((float(ol[0]) * 0.5 - float(ol[2])) * io) \
+		+ M * ((float(ol[1]) * 0.5 - float(ol[3])) * io)
+	# Dirsek omzun altında öne GOSTER_DIRSEK; yaprağın ortası başın altına gelecek kadar dışa (en çok GOSTER_DIRSEK_DIS)
+	var lam := 0.0
+	if _bas_i >= 0:
+		var hl := (_grest[_bas_i] as Transform3D).origin.dot(dis) - (s + ofs).dot(dis)
+		lam = clampf(asin(clampf(hl / maxf(a, 0.0001), -1.0, 1.0)), 0.0, deg_to_rad(GOSTER_DIRSEK_DIS))
+	var kap := deg_to_rad(GOSTER_DIRSEK)
+	var E := s + ((asagi * cos(kap) + ileri * sin(kap)) * cos(lam) + dis * sin(lam)) * a
+	var H := E + on_kol
+	var C := E + ofs
 	var kt := _koltuk_esya()
 	if kt != null:
 		# Koltuk altındaki eşyanın yana yarı genişliği + pay: yaprağın iç kenarı onun dışında (önceden dosyanın içinden geçiyordu)
@@ -4275,35 +4359,29 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		var ayir := yari + GOSTER_KOLTUK_AYIR * io
 		if dd < ayir:
 			C += dis * (ayir - dd)
+			H += dis * (ayir - dd)
 	# Üst kenar çenenin altında (_goster_ust_sinir)
 	var tas := (C + U * (float(ol[0]) * 0.5 * io)).dot(-asagi) - _goster_ust_sinir(z, asagi)
 	if tas > 0.0:
-		C += asagi * tas
-	# Başparmağın ucu alt dış köşede: alt kenardan ol[2], dış kenardan ol[3] içeride. P onun yaprağın orta düzlemindeki
-	# izi; N'ye çimdik ekseni değil iki ucu yüzlere değdiren normal hizalanır (Kavrama.kart_normal, kalınlık ol[4])
-	var P := C - U * ((float(ol[0]) * 0.5 - float(ol[2])) * io) - M * ((float(ol[1]) * 0.5 - float(ol[3])) * io)
-	var h := Kavrama.el_hedef_cimdik(b, olc, P, N, F, float(ol[4]))
-	if z.get("kv_poz", "") != "kart":
-		Kavrama.parmak_yaz(skel, b, "kart", 0.0, olc)
-		z["kv_poz"] = "kart"
-		z["kv_rs"] = -1.0
+		H += asagi * tas
+	var q := (Quaternion(R) * (b["hq0"] as Quaternion)).normalized()
 	z["kv_tur"] = "cimdik"
 	z["gy_t"] = Engine.get_process_frames()
 	if GameState.autotest and m != null:
 		var k := _yaprak(m)
 		var ni := k.get_shortest_axis_index()
-		# kavrama_olc iki ucun ortasını ölçer: hedef pozda uçların ortası (P başparmağın izi)
-		var Rq := Basis((h[1] as Quaternion) * (b["hq0"] as Quaternion).inverse())
-		z["kv_P"] = gx * ((h[0] as Vector3) + Rq * ((Kavrama.cimdik_poz(b, olc)["nokta"] as Vector3) - (b["hg"] as Transform3D).origin))
+		# kavrama_olc iki ucun ortasını ölçer: hedef pozda işaret ile başparmağın uçlarının ortasının orta düzlemdeki izi
+		var orta := ((kp["uc_i"] as Vector3) + (kp["uc_t"] as Vector3)) * 0.5
+		orta -= kn * (orta - nokta).dot(kn)
+		z["kv_P"] = gx * (H + R * (orta - hg.origin))
 		z["kv_A"] = (gx.basis * N).normalized()
 		z["kv_r"] = k.size[ni] * m.global_basis.get_scale()[ni] * 0.5
 		z["kv_t"] = Engine.get_process_frames()
 		z["kv_gx"] = gx
-		z["kv_q"] = h[1]
-		z["kv_H"] = h[0]
-	# Dirsek aşağıda, gövdenin yanında (kolu yana açan "tavuk kanadı" yok)
-	var pole := asagi + dis * GOSTER_DIRSEK.x + ileri * GOSTER_DIRSEK.y
-	return [h[0], h[1], pole]
+		z["kv_q"] = q
+		z["kv_H"] = H
+	# Dirsek kutbu dirseğin kendi yönü (aşağıda, gövdenin yanında; "tavuk kanadı" yok)
+	return [H, q, (E - s).normalized()]
 
 
 ## Gösterilen yaprağın ölçüsü (m): [uzun kenar, orta kenar, başparmak ucunun alt kenardan içeriliği, dış kenardan
@@ -4340,13 +4418,10 @@ func _goster_dis(z: Dictionary, skel_inv: Transform3D, asagi: Vector3, ileri: Ve
 	return d.normalized() if d.length() > 1e-5 else (skel_inv.basis * dw).normalized()
 
 
-## Yaprak elin gerçek pozundan: işaret ile başparmağın uçları yaprağın iki yüzünde, başparmak ön yüzde (normal
-## Kavrama.kart_normal; 0.99.144'te normal uçların doğrultusundaydı, uçlar yüzlerden 0,7 cm uzakta, kâğıt havadaydı).
-## Yaprağın üst yönü parmak yönünün gövdeden yana GOSTER_CAPRAZ geri döndürülmüşü
-## (_goster_tutus: F = U cos θ + M sin θ → U = f cos θ − M' sin θ, M' düzlemde f'ye dik, gövdenin ortasına doğru).
-## Başparmağın ucu alt kenardan GOSTER_ALT (işaretin ucu en az GOSTER_ALT_ISARET), dış kenardan GOSTER_YAN içeride (alt
-## dış köşe). Yerleşim elin kemiğine göre saklanır: model bu karede güncellenmese de yaprak ele yapışık kalır
-## (_goster_yapistir).
+## Yaprak elin gerçek pozundan (Kavrama.kart_poz el kemiğinin çerçevesinde): normali ön yüze (başparmak yanı), dış
+## kenarı başparmağın aştığı yanda; başparmağın ucunun orta düzlemdeki izi alt kenardan ol[2], dış kenardan ol[3] içeride.
+## Yerleşim elin kemiğine göre saklanır: model bu karede güncellenmese de yaprak ele yapışık kalır (_goster_yapistir).
+## (0.99.144: yaprak işaret ile başparmağın uçlarından kuruluyordu, uçlar 3 cm aralıkta kâğıt havadaydı)
 func _goster_ele() -> void:
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol" or z["yan"] != "r":
@@ -4362,29 +4437,8 @@ func _goster_ele() -> void:
 		var b: Dictionary = z["kv_b"]
 		var gx := skel.global_transform
 		var y := skel.get_bone_name(z["kem"][2]).substr(0, 2)
-		var ii := skel.find_bone(y + "Index4")
-		var ti := skel.find_bone(y + "Thumb4")
 		var hp := skel.get_bone_global_pose(z["kem"][2])
 		var Ra := Basis(Quaternion(hp.basis.orthonormalized()) * (b["hq0"] as Quaternion).inverse())
-		var P: Vector3
-		var u: Vector3
-		var g: float
-		if ii >= 0 and ti >= 0:
-			var iu := gx * skel.get_bone_global_pose(ii).origin
-			var tu := gx * skel.get_bone_global_pose(ti).origin
-			P = (iu + tu) * 0.5
-			u = (iu - tu).normalized()
-			g = iu.distance_to(tu)
-		else:
-			var cp := Kavrama.cimdik_poz(b, gx.basis.get_scale().x)
-			var hg: Transform3D = b["hg"]
-			P = gx * (hp.origin + Ra * ((cp["nokta"] as Vector3) - hg.origin))
-			u = (gx.basis * (Ra * (cp["u"] as Vector3))).normalized()
-			g = float(cp.get("aralik", 0.0)) * gx.basis.get_scale().x
-		var f := gx.basis * (Ra * (b["f0"] as Vector3))
-		f = f - u * f.dot(u)
-		if f.length() < 1e-5:
-			continue
 		var k := _yaprak(m)
 		var ni := k.get_shortest_axis_index()
 		var li := k.get_longest_axis_index()
@@ -4392,30 +4446,24 @@ func _goster_ele() -> void:
 			continue
 		var mi := 3 - ni - li
 		var sc := m.global_basis.get_scale()
-		# Normal iki ucu yüzlere değdirir; P başparmağın ucunun orta düzlemdeki izi (uçlar temas'tan yakınsa iki ucun ortası)
-		var temas := 2.0 * Kavrama.parmak_yari(b) + k.size[ni] * sc[ni]
-		var kn := Kavrama.kart_normal(u, f, gx.basis * (Ra * (b["k0"] as Vector3)), g, temas)
-		var n := kn[0] as Vector3
-		f = kn[1] as Vector3
-		P += n * (minf(temas, g) * 0.5) - u * (g * 0.5)
-		var gb := rig.body.global_basis.orthonormalized()
-		var arm: Node3D = z["piv"][0]
-		var dis := gb.x * signf((arm.global_position - rig.body.global_position).dot(gb.x) + 1e-4)
-		var mw := -dis
-		mw = mw - n * mw.dot(n) - f * mw.dot(f)
-		var ust_yon := f
-		if mw.length() > 1e-4:
-			ust_yon = (f * cos(GOSTER_CAPRAZ) - mw.normalized() * sin(GOSTER_CAPRAZ)).normalized()
+		var ol := _goster_olcu(m)
+		var kp := Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]))
+		var hg: Transform3D = b["hg"]
+		var n := (gx.basis * (Ra * (kp["n"] as Vector3))).normalized()
+		var iy := gx.basis * (Ra * (kp["m"] as Vector3))
+		iy = iy - n * iy.dot(n)
+		if iy.length() < 1e-5:
+			continue
+		iy = iy.normalized()
+		var P := gx * (hp.origin + Ra * ((kp["nokta"] as Vector3) - hg.origin))
 		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-		cols[li] = ust_yon
-		cols[ni] = -n
+		cols[li] = iy.cross(n)
+		cols[ni] = n
 		cols[mi] = (cols[(mi + 1) % 3] as Vector3).cross(cols[(mi + 2) % 3])
 		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
-		var ol := _goster_olcu(m)
 		var yerel := k.get_center()
-		var alt := maxf(float(ol[2]), minf(GOSTER_ALT_ISARET, float(ol[0]) * 0.3) - u.dot(ust_yon) * g)
-		yerel[li] = k.position[li] + alt / maxf(sc[li], 0.0001)
-		yerel[mi] += signf((cols[mi] as Vector3).dot(dis) + 1e-4) * (k.size[mi] * 0.5 - float(ol[3]) / maxf(sc[mi], 0.0001))
+		yerel[li] = k.position[li] + float(ol[2]) / maxf(sc[li], 0.0001)
+		yerel[mi] += signf((cols[mi] as Vector3).dot(-iy) + 1e-4) * (k.size[mi] * 0.5 - float(ol[3]) / maxf(sc[mi], 0.0001))
 		m.global_transform = Transform3D(B, P - B * yerel)
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
@@ -4439,7 +4487,7 @@ func _kart_parmak_denetle(z: Dictionary, m: Node3D, k: AABB, ni: int, li: int, m
 		if i < 0:
 			continue
 		var q: Vector3 = inv * skel.get_bone_global_pose(i).origin
-		# Yerel +ni ön yüz (başparmak yanı: cols[ni] = −n): ucun yüzeyinin ön yüzden taşması (m)
+		# Yerel +ni ön yüz (başparmak yanı: _goster_ele cols[ni] = n): ucun yüzeyinin ön yüzden taşması (m)
 		var d := (q[ni] - c) * sc[ni] + py - k.size[ni] * sc[ni] * 0.5
 		if d > 0.0 and _izdusum_ici(q, k, li, mi):
 			_aday("kart_parmak", kim + "/" + p, d)
@@ -4477,8 +4525,8 @@ func _goster_yapistir() -> void:
 		(m as Node3D).global_transform = skel.global_transform * skel.get_bone_global_pose(z["kem"][2]) * (z["gy_rel"] as Transform3D)
 
 
-## yukari > 0 (okunan yaprak): parmaklar kenardan içe doğru ve sayfanın yukarısına doğru (bilek kırılmaz, ön kolun doğrultusunda)
-func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, hdf_bebek: Vector3, olc: float, yukari := 0.0) -> Array:
+## kutup != 0 (okunan yaprak; okuma dalının dirsek kutbu, iskelet uzayı): çimdik _oku_cimdik'le kurulur
+func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, hdf_bebek: Vector3, olc: float, kutup := Vector3.ZERO) -> Array:
 	var k := _yaprak(node)
 	var ni := k.get_shortest_axis_index()
 	var ax: Array = [0, 1, 2]
@@ -4497,7 +4545,6 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 	var en_d := 1e9
 	var q := mer
 	var ic := Vector3.ZERO
-	var o_sec := -1
 	for a: int in ax:
 		for sgn: float in [-1.0, 1.0]:
 			var kenar := mer[a] + sgn * k.size[a] * 0.5
@@ -4514,7 +4561,6 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 				q[o] = clampf(el_y[o], mer[o] - k.size[o] * 0.35, mer[o] + k.size[o] * 0.35)
 				ic = Vector3.ZERO
 				ic[a] = -sgn
-				o_sec = o
 	var N := Vector3.ZERO
 	N[ni] = 1.0
 	var Nw := (xf.basis * N).normalized()
@@ -4524,17 +4570,15 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 		Nw = -Nw
 	var Pw := xf * q
 	var Fw := (xf.basis * ic).normalized()
-	if yukari > 0.0 and o_sec >= 0:
-		# tam144 Fable: kenardan dümdüz içe bakan parmaklar bileği sertçe kırıyor, dirsekleri dışa açıyordu
-		var U := Vector3.ZERO
-		U[o_sec] = 1.0
-		var Uw := (xf.basis * U).normalized()
-		if Uw.dot(Vector3.UP) < 0.0:
-			Uw = -Uw
-		Fw += Uw * yukari
-		Fw = (Fw - Nw * Fw.dot(Nw)).normalized()
-	var P := skel_inv * Pw
-	var h := Kavrama.el_hedef_cimdik(b, olc, P, (skel_inv.basis * Nw).normalized(), (skel_inv.basis * Fw).normalized())
+	var Ns := (skel_inv.basis * Nw).normalized()
+	var Fs := (skel_inv.basis * Fw).normalized()
+	var h: Array
+	if kutup != Vector3.ZERO:
+		# Okunan yaprak: kenarın orta düzlemdeki noktasından (CIMDIK_ICERI geri alınır; uçların girişini _oku_cimdik kurar)
+		h = _oku_cimdik(z, b, skel_inv * (Pw - Fw * CIMDIK_ICERI), Ns, Fs, k.size[ni] * xf.basis.get_scale()[ni], olc, kutup)
+		Pw = gx * (h[2] as Vector3)
+	else:
+		h = Kavrama.el_hedef_cimdik(b, olc, skel_inv * Pw, Ns, Fs)
 	if z.get("kv_poz", "") != "cimdik":
 		Kavrama.parmak_yaz(skel, b, "cimdik", 0.0, olc)
 		z["kv_poz"] = "cimdik"
@@ -4551,6 +4595,69 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 		z["kv_t"] = Engine.get_process_frames()
 		z["kv_gx"] = gx
 	return [h[0], h[1], Vector3.ZERO]
+
+
+## tur8 okuma çimdiği (Rig.hold_item read): başparmak okunan yüzde, işaret arkada, iki ucun yastığı yüzlere değer. Çimdik
+## ekseni normale hizalıyken (el_hedef_cimdik) çimdik pozunun aralığı kâğıdın kalınlığından büyük olan elde (Hikmet: 2,2–3 cm)
+## uçlar yüzlerden 0,2–0,7 cm uzakta kalıyor, kart parmak uçlarında havada duruyordu; parmaklar kenardan dümdüz içe
+## bakınca bilek 40°'ye dek kırılıyordu (3, kartvizit; inceleme7). Burada uçların ekseni normalle acos(temas/aralık) açı yapar;
+## el ön kolun doğrultusunda (bilek düz): dirsek IK'nın kutupla bulacağı yerden (_oku_dirsek) kestirilir, ön kol ekseni
+## çevresindeki iki çözümden işaretin ucu kenara düşeni seçilir (öbüründe işaret kâğıdın ortasına uzanıyordu); uçlar
+## kenardan en az OKU_ICERI içeride. Düz bilekle olmuyorsa bilek en çok OKU_BILEK kırılır, artanın en çok OKU_SAPMA'sı
+## temastan ödünle. kenar: yan kenarın orta düzlemdeki noktası, N: başparmaktan işarete normal, F: kenardan içe (iskelet
+## uzayı); kal: kalınlık (m). Döner: [el kemiğinin konumu, küresel dönme, iki ucun ortası]
+func _oku_cimdik(z: Dictionary, b: Dictionary, kenar: Vector3, N: Vector3, F: Vector3, kal: float, olc: float, kutup: Vector3) -> Array:
+	var cp := Kavrama.cimdik_poz(b, olc)
+	var hg: Transform3D = b["hg"]
+	var ara: float = cp["aralik"]
+	var u: Vector3 = cp["u"]
+	var T: Vector3 = (cp["nokta"] as Vector3) - u * (ara * 0.5)
+	var temas := (2.0 * Kavrama.parmak_yari(b) + kal) / olc
+	var c := clampf(temas / maxf(ara, 0.000001), 0.0, 1.0)
+	var e_s := (hg.basis.orthonormalized() * (z["el_yon"] as Vector3)).normalized()
+	var ic_m := OKU_ICERI / olc
+	var P := kenar + F * ic_m
+	var H := P
+	var R := Quaternion.IDENTITY
+	var yer := temas
+	for _i in 4:
+		var d := (H - _oku_dirsek(z, H, kutup)).normalized()
+		var R0 := Quaternion(e_s, d)
+		var u1 := R0 * u
+		var up := u1 - d * u1.dot(d)
+		var B := up.dot(N)
+		var C := d.cross(up).dot(N)
+		var f0 := atan2(C, B)
+		var da := acos(clampf((c - u1.dot(d) * d.dot(N)) / maxf(sqrt(B * B + C * C), 0.000001), -1.0, 1.0))
+		var R1 := (Quaternion(d, f0 + da) * R0).normalized()
+		var R2 := (Quaternion(d, f0 - da) * R0).normalized()
+		R = R1 if (R1 * u).dot(F) <= (R2 * u).dot(F) else R2
+		var ru := R * u
+		var dlt := acos(clampf(ru.dot(N), -1.0, 1.0)) - acos(c)
+		var ver := minf(maxf(absf(dlt) - OKU_BILEK, 0.0), OKU_SAPMA)
+		var eks := ru.cross(N)
+		if absf(dlt) > ver + 0.0001 and eks.length() > 0.000001:
+			R = (Quaternion(eks.normalized(), dlt - signf(dlt) * ver) * R).normalized()
+		ru = R * u
+		# Uçlar kâğıttan aralıklıysa (aralık < temas) ikisi de eşit gömülür
+		yer = minf(temas, ru.dot(N) * ara)
+		P = kenar + F * maxf(ic_m, ic_m - ru.dot(F) * ara)
+		H = P - N * (yer * 0.5) - R * (T - hg.origin)
+	return [H, (R * (b["hq0"] as Quaternion)).normalized(), P - N * (yer * 0.5) + R * u * (ara * 0.5)]
+
+
+## Okuma çimdiğinde dirseğin IK'daki yeri (_ik'in kutuplu dalı; kol _son_ic'teki gibi erime göre en çok UZAT_EN uzar)
+func _oku_dirsek(z: Dictionary, h: Vector3, kutup: Vector3) -> Vector3:
+	var s: Vector3 = z["s"]
+	var to := h - s
+	var k := clampf(to.length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
+	var a: float = z["a"] * k
+	var b: float = z["b"] * k
+	var d := clampf(to.length(), absf(a - b) + 0.001, a + b - 0.0005)
+	var u := to.normalized()
+	var ca := clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0)
+	var p := kutup - u * kutup.dot(u)
+	return s + u * ca * a + p.normalized() * sqrt(1.0 - ca * ca) * a
 
 
 func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector3, r_s: float, olc: float, n_ist: Vector3, pole: Vector3) -> Array:

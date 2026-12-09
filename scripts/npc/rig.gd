@@ -61,15 +61,44 @@ var model_kol := false
 var tuck_l := false
 const TUCK_Z := 0.16
 const TUCK_EL := -0.55
-## Model jestleri: [sağ kol x, sağ kol z, sol kol x, sol kol z, sağ dirsek, sol dirsek]. z dinlenme açıklığı (arm_rest_z)
-## dahil; GDeri aktarımda dinlenme açıklığını geri alır, kalan açılma ≤ 0,12 rad (eller gövdenin önünde, dışında değil)
+## Model jestleri: [sağ kol x, sağ açılma, sol kol x, sol açılma, sağ dirsek, sol dirsek, sağ burulma, sol burulma,
+## sağ avuç, sol avuç]. Açılma dinlenme açıklığının (arm_rest_z) üstüne, dışa +: GDeri dinlenme açıklığını geri aldığından
+## modelde kolun gövdeden açılması budur (her sınıfta aynı). Burulma üst kolun kendi ekseninde (dışa +: ön kol dışa açılır),
+## avuç ön kol ekseninde (+: avuç yukarı); ikisini GDeri uygular (bebekte karşılıkları yok).
+## 0.99.144 (17 Nihat, "penguen": dirsekler gövdeye yapışık, ön kollar bel hizasında ileri, bilek geriye bükük, el kalçada):
+## eski z mutlaktı; dinlenme açıklığı geri alınınca kol gövdeye dönüyor, _kol_sark kalanı da içe çekiyordu (Nihat'ta üst kol
+## 9-22° içe, dirsek göğsün önünde gövdeye yapışık); 1,1 rad bükük dirsek ön kolu bel hizasında ileri uzatıyordu. Şimdi üst
+## kol 13-20° açık ve biraz önde, bilek düz, avuç yukarıya dönük; jest yapmayan kol gevşek sarkar. Jest yapan ön kol dışa
+## 25-50° açılır (burulma): öne açılınca (dışa ≤ 25°) sağ kol 3/4 kameraya doğru uzanıyor, el ön kolsuz kalçada görünüyordu
+## (17 ve 10a 1on34 karelerinin "tabanca eli"; Nihat'ta sağ ön kolun 3/4'ten görünen boyu 0,12-0,21 → 0,47-0,54).
 const JEST_MODEL := [
-	[-0.45, 0.16, -0.06, -0.12, -1.15, -0.3],     # sağ el açıklar
-	[-0.35, 0.22, -0.35, -0.22, -1.1, -1.1],      # iki el önde, avuçlar yukarı
-	[-0.06, 0.12, -0.45, -0.16, -0.3, -1.15],     # sol el açıklar
-	[-0.95, 0.12, -0.05, -0.12, -0.4, -0.3],      # sağ elle ileriyi gösterir
-	[-0.2, 0.14, -0.2, -0.14, -0.75, -0.75],      # küçük, elleri bel önünde
+	[-0.5, 0.24, -0.06, 0.04, -0.9, -0.35, 0.35, 0.0, 0.9, 0.1],         # sağ el açıklar, sol kol gevşek
+	[-0.45, 0.24, -0.45, 0.24, -0.85, -0.85, 0.3, 0.3, 0.9, 0.9],        # iki el önde ve yanda, avuçlar yukarı
+	[-0.06, 0.04, -0.5, 0.24, -0.35, -0.9, 0.0, 0.35, 0.1, 0.9],         # sol el açıklar
+	[-0.7, 0.24, -0.06, 0.04, -0.6, -0.35, 0.35, 0.0, 0.6, 0.1],         # sağ el açık avuçla öne-yana gösterir
+	[-0.35, 0.22, -0.35, 0.22, -0.65, -0.65, 0.15, 0.15, 0.75, 0.75],    # küçük, eller bel önünde
 ]
+## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) aynı sürede
+## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
+const JEST_SON := 0.4
+var _jest_w := 0.0                # _jest_son anındaki ağırlık
+var _jest_son := -1e9
+var _gesture_ek := Vector4.ZERO   # model jestinde: sağ burulma, sol burulma, sağ avuç, sol avuç
+var jest_ek := Vector4.ZERO       # _gesture_ek'e yumuşakça gider (GDeri okur)
+
+
+## Model jestinin ağırlığı (0-1); yan verilince o kol jest yapmıyorsa (fener kolu, koltuk altı) 0. Kalkanda jest yok.
+func jest_agirlik(yan := "") -> float:
+	if not model_kol or shield_up > 0 or (yan == "r" and beam_arm) or (yan == "l" and tuck_l):
+		return 0.0
+	return clampf(_jest_w - (_t - _jest_son) / JEST_SON, 0.0, 1.0)
+
+
+## Kolun jest burulması ve avuç dönüşü (rad): Vector2(burulma, avuç)
+func jest_kol(yan: String) -> Vector2:
+	return Vector2(jest_ek.x, jest_ek.z) if yan == "r" else Vector2(jest_ek.y, jest_ek.w)
+
+
 var _brow_y0 := 0.0
 ## Yüz ifadesi (konuşulan repliğe göre, bkz. mood_of): "", "happy", "angry", "surprised", "sad", "worried", "skeptic".
 var mood := ""
@@ -544,8 +573,9 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			var gi := randi() % 5
 			if model_kol:
 				var j: Array = JEST_MODEL[gi]
-				_gesture = Vector4(j[0], j[1], j[2], j[3])
+				_gesture = Vector4(j[0], arm_rest_z + j[1], j[2], -arm_rest_z - j[3])
 				_gesture_el = Vector2(j[4], j[5])
+				_gesture_ek = Vector4(j[6], j[7], j[8], j[9])
 			else:
 				match gi:
 					0: _gesture = Vector4(-0.9, 0.25, 0.0, -0.1)
@@ -570,6 +600,16 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		else:
 			_set_xz(arm_l, lerpf(arm_l.rotation.x, ge.z - bob, g), lerpf(arm_l.rotation.z, ge.w, g))
 			_elbow(elbow_l, (_gesture_el.y if model_kol else -0.35 + ge.z * 0.6) - bob, g)
+		if model_kol:
+			# Oturanda burulma yok: eller dizlerin üstünde kalır (öbür kola, koltuğa dönmez)
+			var ek := _gesture_ek
+			if activity in SEATED:
+				ek = Vector4(0.0, 0.0, ek.z, ek.w)
+			jest_ek = jest_ek.lerp(ek, g)
+			# Önceki karenin ağırlığı (konuşma arasında sönmüş olabilir) + bu karenin artışı
+			var jw := clampf(_jest_w - (_t - delta - _jest_son) / JEST_SON, 0.0, 1.0)
+			_jest_w = minf(1.0, jw + delta / JEST_SON)
+			_jest_son = _t
 	else:
 		var sway := sin(_t * 1.8) * 0.05
 		var fg := _fidget(delta)            # arada kıpırdanma: Vector4(sağ x, sağ z, sol x, sol z) + dirsekler
