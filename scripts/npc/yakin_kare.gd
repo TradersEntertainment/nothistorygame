@@ -33,6 +33,19 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	_mesgul = true
 	# Denetlenen duruş bitince (eşya elden çıktı: el değiştirme, bırakma) kalan açılar çekilmez: kare o duruşu göstermez
 	var tut0 := _tutulan(kisi)
+	# Eşya duruşunun karesi istenmiş ama beklerken eşya elden çıkmış: boş elin karesi o duruşu göstermez (0.99.144, 10a'da
+	# Nihat formu 0,9 sn gösterip Tolga'ya veriyordu, kare 1,2 sn'de çekiliyordu: dört açı da boş el)
+	if etiket != "konus" and tut0 == 0:
+		print("YAKINKARE atlandi %s %s (eşya beklerken elden çıktı)" % [str(kisi.get_meta("spk", kisi.name)), etiket])
+		_mesgul = false
+		queue_free()
+		return
+	# Çekim boyunca sahne durur (duruş yerinde kalır; açılar arasında eşya elden çıkmaz, kişi yürümez); bu düğüm ve
+	# zamanlayıcıları durmaz
+	var durdu := not get_tree().paused
+	if durdu:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
 	var vp := get_viewport()
 	var eski := vp.get_camera_3d()
 	var sahne := str(get_tree().current_scene.name) if get_tree().current_scene else "sahne"
@@ -99,6 +112,8 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	if is_instance_valid(eski):
 		eski.current = true
 	kam.queue_free()
+	if durdu:
+		get_tree().paused = false
 	# Son olarak yine oyuncunun gerçek karesi (duruş oturmuş, el ve eşya yerinde): oyuncunun asıl gördüğü
 	if is_instance_valid(kisi) and _tutulan(kisi) == tut0:
 		await get_tree().create_timer(0.3, true, false, true).timeout

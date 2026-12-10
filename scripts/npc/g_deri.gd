@@ -4399,6 +4399,10 @@ const GOSTER_YATIK := 0.12
 ## kanadı")
 const GOSTER_DIRSEK := 45.0
 const GOSTER_DIRSEK_DIS := 8.0
+## Yandan tutuşta dirsek omzun altından öne bu kadar (derece). inceleme12 (iki ajan, 12 ve 10a gösterme 5–6/10: "kol düz kalın
+## boru, dirsek bükülmüyor", "parmaklar yazının üstünde"): 45°'de el göbek hizasında, ön kol öne uzanıyordu; 20°'de dirsek
+## gövdenin yanında, ön kol öne-yukarı (yandan dirsek ~90° bükük), yaprak göğüs hizasında
+const GOSTER_DIRSEK_YAN := 20.0
 ## Ön kol elin dinlenme doğrultusundan avuç yanına bu kadar (derece): el ön kolun doğrultusunda, bilek geride. Alttan
 ## tutuşta 30°'de bilek yaprağın alt kenarına yakın kalıyor, kalın yen (Nihat) kâğıdın alt iç köşesinden öne çıkıyordu
 const GOSTER_BILEK := 40.0
@@ -4424,12 +4428,13 @@ const GOSTER_KOSE := 82.0
 ## kesiyor), el kâğıdın altında, avucu karşıya dönük duruyordu. Gösterilen yaprak dış yan kenarından tutulur: parmaklar
 ## ön yüzde (karşıdakine dönük; işaret ile orta yüzde, yüzük ve serçe kenarı sarar), başparmak arkada; parmaklar içe ve
 ## GOSTER_KOSE_YAN kadar yukarı, avuç tutana dönük (okuma kart tutuşunun eli: _oku_kart). Başparmağın izi dış kenarda, alt
-## kenardan GOSTER_YAN_ALT × boy yukarıda; kenardan içerilik ve kayma elin derisinden (_kart_kenar). Ön kol elin
+## kenardan GOSTER_YAN_ALT × boy yukarıda (0,45'te parmaklar yazılı yüzün ortasını örtüyordu; 0,25'te yazının altındaki boş
+## kısımda); kenardan içerilik ve kayma elin derisinden (_kart_kenar). Ön kol elin
 ## doğrultusundan GOSTER_BILEK_YAN kadar elin sırtına (bilek avuca bükük; ön kol aşağıdan-dıştan gelir). Okunan küçük
 ## kartta alttan tutuş kalır
 const GOSTER_YANDAN := true
 const GOSTER_KOSE_YAN := 5.0
-const GOSTER_YAN_ALT := 0.45
+const GOSTER_YAN_ALT := 0.25
 const GOSTER_BILEK_YAN := -30.0
 
 
@@ -4558,12 +4563,12 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	# Dirsekten yaprağın ortasına: ön kol, elden başparmağın izine, oradan ortaya (alttan ol[2], dış kenardan yan_ic içeride)
 	var ofs := on_kol + R * (nokta - hg.origin) + U * ((float(ol[0]) * 0.5 - float(ol[2])) * io) \
 		+ M * ((float(ol[1]) * 0.5 - yan_ic) * io)
-	# Dirsek omzun altında öne GOSTER_DIRSEK; yaprağın ortası başın altına gelecek kadar dışa (en çok GOSTER_DIRSEK_DIS)
+	# Dirsek omzun altında öne GOSTER_DIRSEK (yandan GOSTER_DIRSEK_YAN); yaprağın ortası başın altına gelecek kadar dışa (en çok GOSTER_DIRSEK_DIS)
 	var lam := 0.0
 	if _bas_i >= 0:
 		var hl := (_grest[_bas_i] as Transform3D).origin.dot(dis) - (s + ofs).dot(dis)
 		lam = clampf(asin(clampf(hl / maxf(a, 0.0001), -1.0, 1.0)), 0.0, deg_to_rad(GOSTER_DIRSEK_DIS))
-	var kap := deg_to_rad(GOSTER_DIRSEK)
+	var kap := deg_to_rad(GOSTER_DIRSEK_YAN if yandan else GOSTER_DIRSEK)
 	var E := s + ((asagi * cos(kap) + ileri * sin(kap)) * cos(lam) + dis * sin(lam)) * a
 	var H := E + on_kol
 	var C := E + ofs
@@ -4601,8 +4606,10 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		var k := _yaprak(m)
 		var ni := k.get_shortest_axis_index()
 		# kavrama_olc iki ucun ortasını ölçer: hedef pozda işaret ile başparmağın uçlarının ortasının orta düzlemdeki izi
+		# Orta düzlem kemiklerin kart pozundan (kp nokta; _oku_kart gibi): elin derisinden kayma (yan tutuşta kk.y) uçların
+		# kemik ölçüsüne girmez
 		var orta := ((kp["uc_i"] as Vector3) + (kp["uc_t"] as Vector3)) * 0.5
-		orta -= kn * (orta - nokta).dot(kn)
+		orta -= kn * (orta - (kp["nokta"] as Vector3)).dot(kn)
 		z["kv_P"] = gx * (H + R * (orta - hg.origin))
 		z["kv_A"] = (gx.basis * N).normalized()
 		z["kv_r"] = k.size[ni] * m.global_basis.get_scale()[ni] * 0.5
@@ -4944,8 +4951,9 @@ func _goster_ele() -> void:
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
 		if GameState.autotest:
 			_kart_parmak_denetle(z, m, k, ni, li, mi, y, -1.0 if yandan else 1.0)
-		# Görsel denetim karesi, el kâğıdı alıp tutuşa oturduktan sonra (alırken ilk saniyede el ve kâğıt döner)
-		YakinKare.iste(kisi, "oku" if rig._held_read else "goster", 1.0)
+		# Görsel denetim karesi, el kâğıdı alıp tutuşa oturduktan sonra (alırken ilk saniyede el ve kâğıt döner). Gösterme
+		# kısa sürebilir (Handover.take_from 0,9 sn gösterip verir): kol 0,35 sn'de oturur, kare 0,65 sn'de
+		YakinKare.iste(kisi, "oku" if rig._held_read else "goster", 1.0 if rig._held_read else 0.45)
 
 
 ## GDERIAUDIT_ADAY kart_parmak / kart_basparmak (testi düşürmez; KAVRAMAAUDIT yalnız işaret ile başparmağın uçlarını ölçer):
