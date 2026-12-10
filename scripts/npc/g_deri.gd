@@ -4302,7 +4302,7 @@ const GOSTER_DIRSEK_DIS := 8.0
 const GOSTER_BILEK := 40.0
 ## Başparmağın ucu yaprağın alt kenarından ve dış kenarından içeride (m; dar ya da kısa yaprakta kenarın payıyla sınırlı:
 ## alttan %30, yandan %45). Alttan tutuşta başparmak alt kenarın ortasına yakın; parmaklar arkada yaprağın içinde kalır
-const GOSTER_ALT := 0.025
+const GOSTER_ALT := 0.04
 const GOSTER_YAN := 0.11
 ## Koltuk altında eşya varsa (Person.tuck, sol koltuk; bugün yalnız Edirne'de Mehmed'in kitabı) yaprağın iç kenarı ondan
 ## bu kadar uzak (m; eski 0,16 çimdikten ölçülüyordu, çimdikten iç kenara 0,13 m)
@@ -4378,6 +4378,8 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		Kavrama.parmak_yaz(skel, b, "kart", float(ol[4]), olc)
 		z["kv_poz"] = "kart"
 		z["kv_rs"] = float(ol[4])
+	# Alt kenar elin derisinden (el kart pozunda: parmaklar yazıldıktan sonra)
+	ol[2] = _goster_alt(z, kp, ol).x
 	# El yaprağın çerçevesinde: kart_poz'un normali N'ye, kenardan içe yönü M'ye
 	var kn: Vector3 = kp["n"]
 	var km: Vector3 = kp["m"]
@@ -4489,6 +4491,162 @@ func _goster_yan(b: Dictionary, kp: Dictionary, ol: Array) -> float:
 	return (en_az + en_cok) * 0.5
 
 
+## Alt kenarın başparmak ucundan içeriliği ve yaprağın normal boyunca kayması (m), modelin el derisinden. 0.99.144
+## inceleme11 (iki ajan, yandan yakın kare 4–5/10): kâğıdın alt kenarı başparmağın kökünün ve avucun derisinin içinden
+## geçiyordu (tırtıklı kesişim). kart_poz başparmağın kemiklerini kenarın KART_YAN içinden denetler, oyun kenarı
+## GOSTER_ALT'a koyuyordu; derinin kalınlığı (başparmak kökü, işaretin kök boğumu, kıvrık yüzük, kalın başparmak
+## yastığı) ölçülmüyordu (Nihat'ta başparmağın ucu işaretin kök boğumunun yalnız 7 mm üstünde; iç oğlanında başparmak
+## yastığı kâğıda batıyordu). Kart pozundaki el derisinden (el ve parmak kemiklerine bağlı üçgenler, elin dinlenme
+## çerçevesinde): (1) kayma: kâğıdın üstündeki başparmak derisi orta düzlemin önünde, öbür el derisi arkasında
+## (GOSTER_ORTA_PAY; yüzlere değmek dokunmadır, orta düzlemi aşan deri öbür yüzden görünür) kalacak kadar normal boyunca
+## (sığmazsa ortası; en çok GOSTER_KAYMA); (2) alt kenar: derinin orta düzlemi kestiği, başparmağın izinin altında
+## kalan her nokta kâğıdın dışında, alt kenarın GOSTER_DERI_PAY altında; en
+## çok GOSTER_ALT, en az GOSTER_ALT_EN_AZ. İki tur (kayma kâğıdın altta kapladığı yere göre). Model, el, ölçek ve yaprak
+## ölçüsü başına bir kez (el kart pozundayken).
+const GOSTER_ALT_EN_AZ := 0.008
+const GOSTER_DERI_PAY := 0.002
+const GOSTER_KAYMA := 0.004
+const GOSTER_ORTA_PAY := 0.0005
+static var _goster_alt_bellek := {}
+
+## [alt kenarın içeriliği (m, en çok ol[2]), normal boyunca kayma (m; + ön yüze, başparmak yanına)]
+func _goster_alt(z: Dictionary, kp: Dictionary, ol: Array) -> Vector2:
+	var b: Dictionary = z["kv_b"]
+	var olc := skel.global_transform.basis.get_scale().x
+	var key := "%s|%.4f|%.4f|%.4f|%.4f" % [str(b.get("id", "")), olc, float(ol[0]), float(ol[1]), float(ol[4])]
+	if not _goster_alt_bellek.has(key):
+		var t0 := Time.get_ticks_usec()
+		var d := _goster_alt_olc(b, kp, ol, olc)
+		_goster_alt_bellek[key] = d
+		if GameState.autotest:
+			print("GDERI_GOSTERALT %s alt=%.3f kayma=%.4f ust=%.3f ms=%.1f" % [str(b.get("id", "")), d.x, d.y, float(ol[2]),
+				(Time.get_ticks_usec() - t0) / 1000.0])
+	var v: Vector2 = _goster_alt_bellek[key]
+	return Vector2(minf(v.x, float(ol[2])), v.y)
+
+
+func _goster_alt_olc(b: Dictionary, kp: Dictionary, ol: Array, olc: float) -> Vector2:
+	var io := 1.0 / maxf(olc, 0.0001)
+	var y := str(b.get("id", "")).get_slice("|", 1)
+	var hi: int = b.get("hand_i", -1)
+	if hi < 0 or y == "":
+		return Vector2(GOSTER_ALT, 0.0)
+	var el := {hi: true}
+	for i in skel.get_bone_count():
+		var bn := skel.get_bone_name(i)
+		if bn.begins_with(y) and (bn.contains("Thumb") or bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") \
+				or bn.contains("Pinky") or bn.contains("Avuc")):
+			el[i] = true
+	# Yaprağın çerçevesi elin dinlenme konumunda (kart_poz'un uzayı; _goster_ele'deki gibi): P başparmağın ucunun orta
+	# düzlemdeki izi, kn normal (ön yüze), Mw içe, Uw yukarı; kenarlar P'den dışa yan, içe w − yan, aşağı alt
+	var th := deg_to_rad(GOSTER_KOSE)
+	var kn: Vector3 = kp["n"]
+	var km: Vector3 = kp["m"]
+	var kpw := kn.cross(km)
+	var Mw := (km * cos(th) + kpw * sin(th)).normalized()
+	var Uw := (km * sin(th) - kpw * cos(th)).normalized()
+	var P: Vector3 = kp["nokta"]
+	var yan := _goster_yan(b, kp, ol) * io
+	var w := float(ol[1]) * io
+	var l := float(ol[0]) * io
+	var pay := GOSTER_DERI_PAY * io
+	var pm := GOSTER_ORTA_PAY * io
+	var donus: Transform3D = (b["hg"] as Transform3D) * skel.get_bone_global_pose(hi).affine_inverse()
+	# El derisinin köşeleri (el kemiklerine bağı 0,05'ten çok; x içe, y yukarı, z normal) ve üçgenleri; bas: en çok bağlı el
+	# kemiği başparmak
+	var vx := PackedVector3Array()
+	var bas := PackedByteArray()
+	var tri := PackedInt32Array()
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or not mi.mesh is ArrayMesh or not mi.visible:
+			continue
+		var bx: Array[Transform3D] = []
+		var bel := PackedByteArray()
+		for j in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(j)
+			if bi < 0:
+				bi = skel.find_bone(mi.skin.get_bind_name(j))
+			bx.append(donus * skel.get_bone_global_pose(bi) * mi.skin.get_bind_pose(j) if bi >= 0 else Transform3D())
+			bel.append(0 if not el.has(bi) else (2 if skel.get_bone_name(bi).contains("Thumb") else 1))
+		if bel.count(0) == bel.size():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var ar := mi.mesh.surface_get_arrays(s)
+			var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var B = ar[Mesh.ARRAY_BONES]
+			var W = ar[Mesh.ARRAY_WEIGHTS]
+			if V.is_empty() or B == null or W == null:
+				continue
+			var bpv: int = (B as PackedInt32Array).size() / V.size()
+			var es := {}
+			for i in V.size():
+				var ew := 0.0
+				var bw := 0.0
+				var bt := 0
+				for j in bpv:
+					var bj: int = B[i * bpv + j]
+					var w0: float = W[i * bpv + j]
+					if bj < bel.size() and bel[bj] > 0:
+						ew += w0
+						if w0 > bw:
+							bw = w0
+							bt = bel[bj]
+				if ew < 0.05:
+					continue
+				var p := Vector3.ZERO
+				for j in bpv:
+					var w0: float = W[i * bpv + j]
+					if w0 > 0.0:
+						p += (bx[B[i * bpv + j]] * V[i]) * w0
+				var r := p - P
+				es[i] = vx.size()
+				vx.append(Vector3(r.dot(Mw), r.dot(Uw), r.dot(kn)))
+				bas.append(1 if bt == 2 else 0)
+			var ix = ar[Mesh.ARRAY_INDEX]
+			var it: PackedInt32Array = ix if ix != null else PackedInt32Array(range(V.size()))
+			for t in range(0, it.size() - 2, 3):
+				if es.has(it[t]) and es.has(it[t + 1]) and es.has(it[t + 2]):
+					tri.append(es[it[t]])
+					tri.append(es[it[t + 1]])
+					tri.append(es[it[t + 2]])
+	if vx.is_empty():
+		return Vector2(GOSTER_ALT, 0.0)
+	var alt := GOSTER_ALT_EN_AZ * io
+	var d := 0.0
+	for tur in 2:
+		# (1) Kayma: kâğıdın kapladığı yerde (alt kenardan üst kenara, iki yan kenar arası) başparmak önde, öbürü arkada
+		var A := INF
+		var Bm := -INF
+		for i in vx.size():
+			var q := vx[i]
+			if q.x <= -yan or q.x >= w - yan or q.y < -alt or q.y > l - alt:
+				continue
+			if bas[i] == 1:
+				A = minf(A, q.z - pm)
+			else:
+				Bm = maxf(Bm, q.z + pm)
+		d = clampf(0.0, Bm, A) if Bm <= A else (A + Bm) * 0.5
+		d = clampf(d, -GOSTER_KAYMA * io, GOSTER_KAYMA * io)
+		# (2) Alt kenar: derinin iki yüzü kestiği, başparmağın izinin altındaki yerler kâğıdın dışında
+		alt = GOSTER_ALT * io
+		for t in range(0, tri.size(), 3):
+			for yz: float in [d]:
+				var kes: Array = []
+				for e in 3:
+					var p0 := vx[tri[t + e]]
+					var p1 := vx[tri[t + (e + 1) % 3]]
+					if (p0.z < yz) != (p1.z < yz):
+						kes.append(p0.lerp(p1, (p0.z - yz) / (p0.z - p1.z)))
+				if kes.size() < 2:
+					continue
+				for k in 5:
+					var q: Vector3 = (kes[0] as Vector3).lerp(kes[1], k / 4.0)
+					if q.y < 0.0 and q.x > -yan and q.x < w - yan:
+						alt = minf(alt, -q.y - pay)
+		alt = maxf(alt, GOSTER_ALT_EN_AZ * io)
+	return Vector2(clampf(alt * olc, GOSTER_ALT_EN_AZ, GOSTER_ALT), d * olc)
+
+
 ## Yaprağın üst kenarının sınırı (iskelet uzayı, −asagi boyunca): omuz ekleminden başın köküne yolun GOSTER_UST'ü
 func _goster_ust_sinir(z: Dictionary, asagi: Vector3) -> float:
 	if _bas_i < 0:
@@ -4538,6 +4696,8 @@ func _goster_ele() -> void:
 		var sc := m.global_basis.get_scale()
 		var ol := _goster_olcu(m)
 		var kp := Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]))
+		var ga := _goster_alt(z, kp, ol)
+		ol[2] = ga.x
 		var hg: Transform3D = b["hg"]
 		var n := (gx.basis * (Ra * (kp["n"] as Vector3))).normalized()
 		var iy := gx.basis * (Ra * (kp["m"] as Vector3))
@@ -4550,7 +4710,8 @@ func _goster_ele() -> void:
 		var kpw := n.cross(iy)
 		var Mw := iy * cos(th) + kpw * sin(th)
 		var Uw := iy * sin(th) - kpw * cos(th)
-		var P := gx * (hp.origin + Ra * ((kp["nokta"] as Vector3) - hg.origin))
+		# Kâğıt normal boyunca elin derisine göre kaydırılır (_goster_alt: başparmak önde, parmaklar arkada)
+		var P := gx * (hp.origin + Ra * ((kp["nokta"] as Vector3) + (kp["n"] as Vector3) * (ga.y / gx.basis.get_scale().x) - hg.origin))
 		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 		cols[li] = Uw
 		cols[ni] = n

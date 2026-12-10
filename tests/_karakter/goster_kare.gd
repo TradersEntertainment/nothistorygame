@@ -7,6 +7,7 @@ extends Node3D
 ##   kareler=<dizin> [yuru=1]
 
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+const Kesisim := preload("res://tests/_karakter/kesisim.gd")
 
 const KISILER := [
 	["nihat", {"coat": Color("6a6a6a"), "pants": Color("4a4a4a"), "hat": "fedora", "face": "nihat", "mustache": true,
@@ -141,12 +142,17 @@ func _ready() -> void:
 		var s: Person = e[1]
 		var g = s.get_node_or_null("GDeri")
 		print("GOSTERKARE kisi=%s model=%s %s" % [e[0], str(g.ad) if g and g.giyili() else "YOK", _olc(g)])
+		var hn0: Node3D = s.rig._held
+		print("KESISIM kisi=%s %s" % [e[0], Kesisim.olc(g, hn0.get_child(0) if hn0 != null and hn0.get_child_count() > 0 else null)])
 		var p := s.global_position
 		var ileri := s.global_basis.z
 		var sag := s.global_basis.x
 		await _cek(dir, "%s_on34" % e[0], p + ileri * 1.5 - sag * 0.7 + Vector3(0, 1.45, 0), p + Vector3(0, 1.1, 0))
 		await _cek(dir, "%s_on" % e[0], p + ileri * 1.7 + Vector3(0, 1.4, 0), p + Vector3(0, 1.1, 0))
 		await _cek(dir, "%s_yan" % e[0], p - sag * 1.6 + ileri * 0.3 + Vector3(0, 1.3, 0), p + Vector3(0, 1.05, 0))
+		# Oyundaki yakın karenin yan açısı (YakinKare "yan": odaktan +x 1,6, +z 0,4, yukarı 0,2; kâğıdın yanı)
+		var od := YakinKare._odak(s)
+		await _cek(dir, "%s_yan2" % e[0], od + sag * 1.6 + ileri * 0.4 + Vector3(0, 0.2, 0), od)
 	get_tree().quit()
 
 
@@ -185,7 +191,8 @@ func _olc(g) -> String:
 		if m != null and is_instance_valid(m):
 			var ol: Array = g._goster_olcu(m)
 			var kp: Dictionary = Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]))
-			out += " yan=%.3f (ol %.3f)" % [g._goster_yan(b, kp, ol), float(ol[3])]
+			out += " yan=%.3f (ol %.3f) alt=%.3f x_kenar=%.3f kok=%.3f" % [g._goster_yan(b, kp, ol), float(ol[3]), g._goster_alt(z, kp, ol).x,
+				float(kp.get("x_kenar", -1.0)), float(kp.get("kok", -1.0))]
 			var mb: Basis = (m as Node3D).global_basis
 			out += " yaprak_x=(%.2f,%.2f,%.2f) yaprak_y=(%.2f,%.2f,%.2f) yaprak_z=(%.2f,%.2f,%.2f)" % [
 				mb.x.normalized().x, mb.x.normalized().y, mb.x.normalized().z, mb.y.normalized().x, mb.y.normalized().y,

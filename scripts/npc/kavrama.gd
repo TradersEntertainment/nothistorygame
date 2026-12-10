@@ -550,6 +550,18 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float) -> Dictionary:
 			var A: Array = (KART_YUZUK if pn == "Ring" else KART_SERCE).map(func(a: float) -> float: return a * ks)
 			pe.append_array(_parmak_zincir(bilgi, int(bas[pn][0]), int(bas[pn][1]), A, 0.0))
 	sonuc["parmak"] = pe
+	# Tanı: başparmağın orta düzlemi kestiği yer (X) ile işaretin ve ortanın kök eklemleri ucun ne kadar altında (m)
+	var TT: PackedVector3Array = en[3]
+	var kmm: Vector3 = en[2]
+	var xk := INF
+	for j in tn:
+		var h0 := TT[j].dot(kn) - khm
+		var h1 := TT[j + 1].dot(kn) - khm
+		if h0 * h1 < 0.0:
+			xk = (t4 - (TT[j] + (TT[j + 1] - TT[j]) * (h0 / (h0 - h1)))).dot(kmm) * olc
+	sonuc["x_kenar"] = xk
+	sonuc["kok"] = minf((t4 - _parmak_zincir(bilgi, ik, inn, kia, 0.0)[0]).dot(kmm),
+		(t4 - _parmak_zincir(bilgi, ok, onn, koa, 0.0)[0]).dot(kmm)) * olc
 	sonuc["acilar"] = out
 	sonuc["karsi"] = float(en[1])
 	sonuc["n"] = kn
