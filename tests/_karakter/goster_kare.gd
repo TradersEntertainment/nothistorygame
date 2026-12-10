@@ -72,6 +72,47 @@ func _ready() -> void:
 				print("TAKIP i=%d t=%.3f kisi=%s %s" % [i, Time.get_ticks_msec() / 1000.0, e[0], _olc(g)])
 	for i in 60:
 		await get_tree().process_frame
+	if _arg("izle") != "":
+		# Tanı (12'nin oyuncu karesi: kâğıt elden kopuk): konuşan kişi, oyuncu uzaklığında kamera; her çizimden sonra
+		# başparmak ucunun yaprağın yerel çerçevesindeki yeri (cm) ve tutuşun yazıldığı kare
+		var kim: Person = kisiler[0][1]
+		kim.remove_meta("no_talk")
+		kim.talking = _arg("izle") == "konus"
+		var pk := kim.global_position
+		_kam.global_position = pk + kim.global_basis.z * 3.0 + kim.global_basis.x * 0.8 + Vector3(0, 1.6, 0)
+		_kam.look_at(pk + Vector3(0, 1.2, 0), Vector3.UP)
+		_kam.current = true
+		for i in 150:
+			await RenderingServer.frame_post_draw
+			var g = kim.get_node_or_null("GDeri")
+			if g == null or not g.giyili():
+				continue
+			for z: Dictionary in g._zincir:
+				if z["tur"] != "kol" or z["yan"] != "r":
+					continue
+				var m = z.get("gy_m")
+				var sk: Skeleton3D = g.skel
+				var y := sk.get_bone_name(z["kem"][2]).substr(0, 2)
+				var ti := sk.find_bone(y + "Thumb4")
+				var ii := sk.find_bone(y + "Index4")
+				var hn: Node3D = kim.rig._held
+				var mm: Node3D = hn.get_child(0) if hn != null and hn.get_child_count() > 0 else null
+				if mm == null or ti < 0:
+					continue
+				var inv := mm.global_transform.affine_inverse()
+				var tw := sk.global_transform * sk.get_bone_global_pose(ti).origin
+				var iw := sk.global_transform * sk.get_bone_global_pose(ii).origin
+				var sc := mm.global_basis.get_scale()
+				var tl := inv * tw
+				var il := inv * iw
+				print("IZLE i=%d kare=%d gy_t=%d son=%d guncel=%s gy_m=%s bas=(%.1f,%.1f,%.1f) isaret=(%.1f,%.1f,%.1f) yaprak=%s" % [
+					i, Engine.get_process_frames(), int(z.get("gy_t", -1)), g._son_kare, str(g._guncel), str(m != null),
+					tl.x * sc.x * 100, tl.y * sc.y * 100, tl.z * sc.z * 100, il.x * sc.x * 100, il.y * sc.y * 100,
+					il.z * sc.z * 100, str(mm.global_position)])
+			if i in [20, 60, 100, 140]:
+				get_viewport().get_texture().get_image().save_png(_arg("kareler", "/tmp/goster_kare").path_join("izle_%d.png" % i))
+		get_tree().quit()
+		return
 	if _arg("devret") == "1":
 		# 12 gibi: iç oğlanı gösterdiği formun kopyasını okuyana verir (chapter12._give_to_fatih: model.duplicate(),
 		# release_item, receive_item(read)); burada okuyan Nihat. Okunan yüzün okuyana dönüklüğü basılır
@@ -142,6 +183,9 @@ func _olc(g) -> String:
 			(gx * hp.origin).distance_to(gx * H) if H != Vector3.INF else -1.0]
 		var m = z.get("gy_m")
 		if m != null and is_instance_valid(m):
+			var ol: Array = g._goster_olcu(m)
+			var kp: Dictionary = Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]))
+			out += " yan=%.3f (ol %.3f)" % [g._goster_yan(b, kp, ol), float(ol[3])]
 			var mb: Basis = (m as Node3D).global_basis
 			out += " yaprak_x=(%.2f,%.2f,%.2f) yaprak_y=(%.2f,%.2f,%.2f) yaprak_z=(%.2f,%.2f,%.2f)" % [
 				mb.x.normalized().x, mb.x.normalized().y, mb.x.normalized().z, mb.y.normalized().x, mb.y.normalized().y,

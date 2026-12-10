@@ -2757,6 +2757,11 @@ func _son_ic() -> void:
 		_okunan_yerlestir(rig._held)
 	_goster_ele()
 	_kiris_guncelle()
+	# Kemiğe bağlı eşyalar (eldeki silah, bayrak sopası): iskelet bu karede güncellendi, onlar da bu karede çizilsin (_ciz)
+	if not _bassiz:
+		for c in skel.get_children():
+			if c is BoneAttachment3D:
+				_ciz(c)
 
 
 ## 0.99.141: nişanda (aim, yay solda) kiriş sağ elin işaret ve orta parmağının ikinci boğumuna gerilir; nişan bitince düz.
@@ -3129,6 +3134,7 @@ func _kalem_yerlestir() -> void:
 	x = x.normalized()
 	var sc := rig.body.global_basis.get_scale().y
 	pen.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * sc), avuc_o)
+	_ciz(pen)
 
 
 ## Sol el yay tutuyor mu (Kavrama tablosunda "bow")
@@ -3218,6 +3224,7 @@ func _yont_yerlestir() -> void:
 		x = x.normalized()
 		var o := ((av_l[0] as Vector3) + (av_l[1] as Vector3)) * 0.5 - y * 0.04 * sc
 		_yont_kopya.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3.ONE * sc), o)
+		_ciz(_yont_kopya)
 		var tip2 = kisi.get("_tip")
 		if is_instance_valid(_yont_uc_kopya) and tip2 is Node3D:
 			_yont_uc_kopya.scale = (tip2 as Node3D).scale
@@ -3229,6 +3236,7 @@ func _yont_yerlestir() -> void:
 		yy = yy.normalized() if yy.length() > 0.01 else sag
 		var o2 := ((av_r[0] as Vector3) + (av_r[1] as Vector3)) * 0.5
 		kn.global_transform = Transform3D(Basis(yy.cross(z).normalized(), yy, z).scaled(Vector3.ONE * kn.global_basis.get_scale().x), o2)
+		_ciz(kn)
 
 
 func _yont_bitir() -> void:
@@ -3263,6 +3271,21 @@ func _okuma_yerlestir(ok: Node3D) -> void:
 		hedef = yer + gb.z.normalized() * 0.24 * k + ust * (maxf((orta - yer).dot(ust), 0.0) + 0.1 * k) \
 			+ gb.x.normalized() * 0.04 * k
 	ok.position = rig.body.to_local(hedef)
+	_ciz(ok)
+
+
+## Çizimden hemen önce (frame_pre_draw, _tum) yerleşen eşya bu karede çizilsin. Godot dönüşüm bildirimlerini süreç adımında
+## toplar (SceneTree flush_transform_notifications): çizimden önce yazılan dönüşüm RenderingServer'a ancak bir sonraki karede
+## gidiyordu. Deri bu karede (iskelet _guncelle'de hemen güncellenir), eşya bir önceki karenin yerinde çiziliyordu: yavaş
+## karede (xvfb, 2 kare/sn) 12'de Nihat'ın formu elden 3–5 cm kopuk görünüyordu, işlemcideki yeri doğruydu (0.99.144
+## inceleme10, YAKINIZ izi). Başsızda aktarım süreç adımının başında: bildirimler aynı karede gider
+func _ciz(n: Node) -> void:
+	if _bassiz or n == null or not is_instance_valid(n) or not n.is_inside_tree():
+		return
+	if n is Node3D:
+		(n as Node3D).force_update_transform()
+	for c in n.find_children("*", "VisualInstance3D", true, false):
+		(c as Node3D).force_update_transform()
 
 
 ## Ayakta okunan (Rig.hold_item read): kitap bebeğin sağ elinde yana kayıktı; iki elle tutulduğu için göğsün önünde,
@@ -3303,6 +3326,7 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 	var inis := maxf(OKU_INIS * oy, OKU_UST * oy + yari + (bq * (hk[0] as Vector3)).dot(yuk))
 	var hedef := orta - yuk * inis + gb.z.normalized() * 0.25 * oy
 	hn.global_transform = Transform3D(bq, hedef)
+	_ciz(hn)
 
 
 ## 0.99.141 (Fable: kadın mektup, işçi formu; oyunda 9'da paşanın mektubu, 12'de Nihat'ın formu, el değiştirmeler):
@@ -3481,6 +3505,7 @@ func _koltuk_yerlestir() -> void:
 	var g := _gogus_kitap(esya)
 	if not g.is_empty():
 		esya.global_transform = g["xf"]
+		_ciz(esya)
 
 
 ## Model kalkınca eşya tutan kol yeniden çözülür (el kabzada kalır; önceden el kalkış kadar yukarı kayıyordu: çömelen okçu,
@@ -4146,6 +4171,7 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 	var pg := node.global_transform * (o + ek * (float(t["a"]) + float(t["b"])) * 0.5)
 	var bq := Basis(q)
 	node.global_transform = Transform3D(bq * node.global_basis, pg + bq * (node.global_position - pg))
+	_ciz(node)
 	var omuz: Vector3 = skel.global_transform * (z["s"] as Vector3)
 	var kayma := Vector3.ZERO
 	if mizrak:
@@ -4345,7 +4371,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var on_kol := R * (fa * cos(deg_to_rad(GOSTER_BILEK)) + fp * sin(deg_to_rad(GOSTER_BILEK))) * float(z["b"])
 	# Dirsekten yaprağın ortasına: ön kol, elden başparmağın izine, oradan ortaya (alttan ol[2], dış kenardan ol[3] içeride)
 	var ofs := on_kol + R * (nokta - hg.origin) + U * ((float(ol[0]) * 0.5 - float(ol[2])) * io) \
-		+ M * ((float(ol[1]) * 0.5 - float(ol[3])) * io)
+		+ M * ((float(ol[1]) * 0.5 - _goster_yan(b, kp, ol)) * io)
 	# Dirsek omzun altında öne GOSTER_DIRSEK; yaprağın ortası başın altına gelecek kadar dışa (en çok GOSTER_DIRSEK_DIS)
 	var lam := 0.0
 	if _bas_i >= 0:
@@ -4407,6 +4433,38 @@ func _goster_olcu(m: Node3D) -> Array:
 	var l := k.size[li] * sc[li]
 	var w := k.size[mi] * sc[mi]
 	return [l, w, minf(GOSTER_ALT, l * 0.3), minf(GOSTER_YAN, w * 0.45), k.size[ni] * sc[ni]]
+
+
+## Başparmak ucunun dış kenardan içeriliği (m): parmaklar yaprağın arkasında, dış kenarı aşmadan; başparmak ve parmaklar
+## iç kenardan da içeride (en az Kavrama.KART_YAN). Alttan tutuşta parmaklar başparmağın dış yanında: ol[3]'te (alt
+## kenarın ortası) dış kenardan 2–5 cm taşıyorlardı, önden açık "dur" avucu gibi görünüyordu (0.99.144 inceleme10: Nihat
+## ve iç oğlanı 3–4/10). Dar yaprakta iki sınır sığmazsa ortası
+const GOSTER_PARMAK_PAY := 0.008
+
+func _goster_yan(b: Dictionary, kp: Dictionary, ol: Array) -> float:
+	var w := float(ol[1])
+	var yan := float(ol[3])
+	var pe: PackedVector3Array = kp.get("parmak", PackedVector3Array())
+	if pe.is_empty():
+		return yan
+	var olc := skel.global_transform.basis.get_scale().x
+	var th := deg_to_rad(GOSTER_KOSE)
+	var kn: Vector3 = kp["n"]
+	var km: Vector3 = kp["m"]
+	# Yaprağın içe yönü elin dinlenme çerçevesinde (_goster_ele'nin Mw'si)
+	var Mk := (km * cos(th) + kn.cross(km) * sin(th)).normalized()
+	var nokta: Vector3 = kp["nokta"]
+	var dis := 0.0
+	var ic := 0.0
+	for p in pe:
+		dis = maxf(dis, (nokta - p).dot(Mk))
+		ic = maxf(ic, (p - nokta).dot(Mk))
+	var pay := Kavrama.kart_parmak_yari(b, olc) + GOSTER_PARMAK_PAY
+	var en_az := dis * olc + pay
+	var en_cok := w - maxf(ic * olc + pay, Kavrama.KART_YAN)
+	if en_az <= en_cok:
+		return clampf(yan, en_az, en_cok)
+	return (en_az + en_cok) * 0.5
 
 
 ## Yaprağın üst kenarının sınırı (iskelet uzayı, −asagi boyunca): omuz ekleminden başın köküne yolun GOSTER_UST'ü
@@ -4478,8 +4536,9 @@ func _goster_ele() -> void:
 		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
 		var yerel := k.get_center()
 		yerel[li] = k.position[li] + float(ol[2]) / maxf(sc[li], 0.0001)
-		yerel[mi] += signf((cols[mi] as Vector3).dot(-Mw) + 1e-4) * (k.size[mi] * 0.5 - float(ol[3]) / maxf(sc[mi], 0.0001))
+		yerel[mi] += signf((cols[mi] as Vector3).dot(-Mw) + 1e-4) * (k.size[mi] * 0.5 - _goster_yan(b, kp, ol) / maxf(sc[mi], 0.0001))
 		m.global_transform = Transform3D(B, P - B * yerel)
+		_ciz(m)
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
 		if GameState.autotest:
@@ -4538,6 +4597,7 @@ func _goster_yapistir() -> void:
 			z.erase("gy_m")
 			continue
 		(m as Node3D).global_transform = skel.global_transform * skel.get_bone_global_pose(z["kem"][2]) * (z["gy_rel"] as Transform3D)
+		_ciz(m)
 
 
 ## kutup != 0 (okunan yaprak; okuma dalının dirsek kutbu, iskelet uzayı): çimdik _oku_cimdik'le kurulur

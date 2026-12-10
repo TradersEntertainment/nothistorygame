@@ -541,6 +541,15 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float) -> Dictionary:
 			"Pinky":
 				out[k] = KART_SERCE[j] * ks
 	var t4: Vector3 = (en[3] as PackedVector3Array)[tn]
+	# Dört parmağın eklemleri ve uçları bu pozda (yaprağın kenarlarına göre yerleşim: GDeri._goster_yan)
+	var pe := PackedVector3Array()
+	pe.append_array(_parmak_zincir(bilgi, ik, inn, kia, 0.0))
+	pe.append_array(_parmak_zincir(bilgi, ok, onn, koa, 0.0))
+	for pn: String in ["Ring", "Pinky"]:
+		if bas.has(pn):
+			var A: Array = (KART_YUZUK if pn == "Ring" else KART_SERCE).map(func(a: float) -> float: return a * ks)
+			pe.append_array(_parmak_zincir(bilgi, int(bas[pn][0]), int(bas[pn][1]), A, 0.0))
+	sonuc["parmak"] = pe
 	sonuc["acilar"] = out
 	sonuc["karsi"] = float(en[1])
 	sonuc["n"] = kn
