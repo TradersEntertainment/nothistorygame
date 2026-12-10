@@ -4438,9 +4438,24 @@ const GOSTER_YAN_ALT := 0.25
 const GOSTER_BILEK_YAN := -30.0
 
 
-## Gösterilen yaprak dış yan kenarından mı tutuluyor (GOSTER_YANDAN; okunan kartta alttan)
+## Okunan küçük kart da dış yan kenarından (OKU_YANDAN): başparmak okunan yüzde, işaret ile orta arkada içe, yüzük ve serçe
+## kıvrık; avuç kartın ortasına dönük. inceleme12 (iki ajan, 3 Hikmet 5–6/10): alttan tutuşta kart parmak uçlarında
+## dengedeydi (uçlar üst kenardan 3 cm taşıyor, başparmak kartın dışında), parmaklar pençe gibi, bilek geriye sert kırık.
+## Başparmağın izi dış kenarın ortasında (OKU_YAN_ALT × boy)
+const OKU_YANDAN := true
+const OKU_YAN_ALT := 0.5
+
+
+## Gösterilen yaprak dış yan kenarından mı tutuluyor (GOSTER_YANDAN; okunan kartta OKU_YANDAN)
 func _goster_yan_tutus() -> bool:
-	return GOSTER_YANDAN and not rig._held_read and not OS.has_environment("GDERI_GOSTER_ALT")
+	if OS.has_environment("GDERI_GOSTER_ALT"):
+		return false
+	return OKU_YANDAN if rig._held_read else GOSTER_YANDAN
+
+
+## Yan tutuşta başparmağın izinin alt kenardan yüksekliği (yaprağın boyuna oranı)
+func _yan_alt() -> float:
+	return OKU_YAN_ALT if rig._held_read else GOSTER_YAN_ALT
 
 
 ## Yan tutuşta elin çerçevesinde (kart_poz uzayı) yaprağın içe ve yukarı yönleri: [Mh, Uh]; s_k (_goster_tutus) yaprağın
@@ -4526,11 +4541,12 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		z["kv_rs"] = float(ol[4])
 	# El yaprağın çerçevesinde: kart_poz'un normali başparmağın yanına (alttan tutuşta ön yüz N, yan tutuşta arka −N),
 	# parmakların yönü KM (kenardan içe M, th kadar yukarı U)
-	var yandan := not oku and _goster_yan_tutus()
+	var yandan := _goster_yan_tutus()
 	var kn: Vector3 = kp["n"]
 	var km: Vector3 = kp["m"]
 	var th := deg_to_rad(GOSTER_KOSE_YAN if yandan else GOSTER_KOSE)
-	var Nt := -N if yandan else N
+	# Okunan kartta başparmak okunan yüzde (N göze): parmaklar arkada, yazıyı örtmez
+	var Nt := -N if yandan and not oku else N
 	var KM := (M * cos(th) + U * sin(th)).normalized()
 	var R := (Basis(Nt, KM, Nt.cross(KM)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
 	# Alttan tutuşun çerçevesi (_goster_alt_olc, _goster_yan, _goster_ele) s_k = −1'e göre yazılı: okunan kartta (yaprağın
@@ -4543,7 +4559,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var yan_ic := 0.0
 	if yandan:
 		# Başparmağın izi dış kenarda, alttan GOSTER_YAN_ALT × boy; içerilik ve kayma elin derisinden
-		ol[2] = float(ol[0]) * GOSTER_YAN_ALT
+		ol[2] = float(ol[0]) * _yan_alt()
 		var eh := _goster_eksen_el(kp, th, s_k)
 		var kk := _kart_kenar(b, kp, olc, float(ol[4]), float(ol[2]), float(ol[0]) - float(ol[2]), eh[0], eh[1])
 		z["gy_kk"] = kk
@@ -4914,7 +4930,7 @@ func _goster_ele() -> void:
 		var yan_ic := 0.0
 		if yandan:
 			var kk: Vector2 = z.get("gy_kk", Vector2(OKU_KENAR_EN, 0.0))
-			ga = Vector2(float(ol[0]) * GOSTER_YAN_ALT, kk.y)
+			ga = Vector2(float(ol[0]) * _yan_alt(), kk.y)
 			yan_ic = kk.x
 		else:
 			ga = _goster_alt(z, kp, ol)
@@ -4939,7 +4955,7 @@ func _goster_ele() -> void:
 		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 		cols[li] = Uw
 		# Yazılı yüz (yerel +ni) karşıdakine: alttan tutuşta başparmağın yanı, yan tutuşta parmakların yanı
-		cols[ni] = -n if yandan else n
+		cols[ni] = -n if yandan and not rig._held_read else n
 		cols[mi] = (cols[(mi + 1) % 3] as Vector3).cross(cols[(mi + 2) % 3])
 		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
 		var yerel := k.get_center()
@@ -4950,7 +4966,7 @@ func _goster_ele() -> void:
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
 		if GameState.autotest:
-			_kart_parmak_denetle(z, m, k, ni, li, mi, y, -1.0 if yandan else 1.0)
+			_kart_parmak_denetle(z, m, k, ni, li, mi, y, -1.0 if yandan and not rig._held_read else 1.0)
 		# Görsel denetim karesi, el kâğıdı alıp tutuşa oturduktan sonra (alırken ilk saniyede el ve kâğıt döner). Gösterme
 		# kısa sürebilir (Handover.take_from 0,9 sn gösterip verir): kol 0,35 sn'de oturur, kare 0,65 sn'de
 		YakinKare.iste(kisi, "oku" if rig._held_read else "goster", 1.0 if rig._held_read else 0.45)
@@ -5233,6 +5249,10 @@ func _oku_ara(b: Dictionary, kal: float) -> float:
 ## ortasından OKU_KENAR_ALT × yarı boy aşağısında. Kenardan içerilik ve normal boyunca kayma elin derisinden (_kart_kenar).
 ## Kart tutuşu kurulamayan elde [] (çimdiğe düşer).
 const OKU_KENAR_ALT := 0.12
+## Parmakların kâğıdın düzleminde kenardan içe yönünün yukarıya dönüşü (derece; bu çerçevede eksi: içe ve yukarı).
+## inceleme12 (iki ajan, 10a/12 Fatih 6/7: "eller kâğıdın altında avuç yukarı tepsi gibi, bilekler sert kırık"): parmaklar
+## yatay içeydi; −30°'de eller kâğıdın yanlarını tutar, parmaklar arkada yukarı-içe (Fatih ve Nihat KESISIM 0)
+const OKU_KART_KOSE := -30.0
 const OKU_KENAR_EN := 0.012
 const OKU_KENAR_EN_COK := 0.035
 static var _kart_kenar_bellek := {}
@@ -5283,13 +5303,17 @@ func _oku_kart(z: Dictionary, b: Dictionary, kit: Node3D, skel_inv: Transform3D,
 	var KM := (skel_inv.basis * KMw).normalized()
 	var kn: Vector3 = kp["n"]
 	var km: Vector3 = kp["m"]
-	var R := (Basis(N, KM, N.cross(KM)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
-	# Başparmağın izinin kâğıttaki yeri: yan kenar, ortadan aşağı; kenarın iki ucuna uzaklık (m) ve kenar boyunca yukarının
-	# elin çerçevesindeki işareti (kn × km)
+	var Us := (skel_inv.basis * Uw).normalized()
+	var th := deg_to_rad(OKU_KART_KOSE)
+	var KMf := (KM * cos(th) + Us * sin(th)).normalized()
+	var R := (Basis(N, KMf, N.cross(KMf)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
+	# Başparmağın izinin kâğıttaki yeri: yan kenar, ortadan aşağı; kenarın iki ucuna uzaklık (m) ve kâğıdın içe ve yukarı
+	# yönleri elin çerçevesinde (_goster_eksen_el; s_y yukarının işareti)
 	var yari_h := k.size[ui] * sc[ui] * 0.5
 	var asa := OKU_KENAR_ALT * yari_h
-	var s_y := signf((N.cross(KM)).dot((skel_inv.basis * Uw).normalized()) + 1e-6)
-	var kk := _kart_kenar(b, kp, olc, kal, yari_h - asa, yari_h + asa, kp["m"], (kn.cross(km)) * s_y)
+	var s_y := signf((N.cross(KM)).dot(Us) + 1e-6)
+	var eh := _goster_eksen_el(kp, th, s_y)
+	var kk := _kart_kenar(b, kp, olc, kal, yari_h - asa, yari_h + asa, eh[0], eh[1])
 	var kenar_l := k.get_center()
 	kenar_l[0] += isr * k.size[0] * 0.5
 	kenar_l[ui] -= u_is * asa / maxf(sc[ui], 0.0001)
