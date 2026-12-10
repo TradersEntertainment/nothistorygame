@@ -4349,6 +4349,32 @@ const GOSTER_EN_UZUN := 0.35
 ## başparmak önde, avuç karşıya dönüktü; bilek 68° burulup dirsek yana açılıyor, el önden kâğıdın yanında yassı koyu kürek
 ## gibi görünüyordu (Nihat 4, iç oğlanı 3). Yukarıya yakın: el kâğıdın altından tutar, ön kol aşağıdan gelir (bilek −25°)
 const GOSTER_KOSE := 82.0
+## 0.99.144 inceleme11 (iki ajan, 12 ve 10a gösterme kareleri 4–6/10: "kâğıt avuçta / parmak uçlarında dengede, başparmak
+## kıstırması yok"): alttan tutuşta başparmak alt kenardan yalnız 1 cm içerideydi (el derisi orta düzlemi hemen altında
+## kesiyor), el kâğıdın altında, avucu karşıya dönük duruyordu. Gösterilen yaprak dış yan kenarından tutulur: parmaklar
+## ön yüzde (karşıdakine dönük; işaret ile orta yüzde, yüzük ve serçe kenarı sarar), başparmak arkada; parmaklar içe ve
+## GOSTER_KOSE_YAN kadar yukarı, avuç tutana dönük (okuma kart tutuşunun eli: _oku_kart). Başparmağın izi dış kenarda, alt
+## kenardan GOSTER_YAN_ALT × boy yukarıda; kenardan içerilik ve kayma elin derisinden (_kart_kenar). Ön kol elin
+## doğrultusundan GOSTER_BILEK_YAN kadar elin sırtına (bilek avuca bükük; ön kol aşağıdan-dıştan gelir). Okunan küçük
+## kartta alttan tutuş kalır
+const GOSTER_YANDAN := true
+const GOSTER_KOSE_YAN := 5.0
+const GOSTER_YAN_ALT := 0.45
+const GOSTER_BILEK_YAN := -30.0
+
+
+## Gösterilen yaprak dış yan kenarından mı tutuluyor (GOSTER_YANDAN; okunan kartta alttan)
+func _goster_yan_tutus() -> bool:
+	return GOSTER_YANDAN and not rig._held_read and not OS.has_environment("GDERI_GOSTER_ALT")
+
+
+## Yan tutuşta elin çerçevesinde (kart_poz uzayı) yaprağın içe ve yukarı yönleri: [Mh, Uh]; s_k (_goster_tutus) yaprağın
+## yukarısının kn × km'ye göre işareti
+static func _goster_eksen_el(kp: Dictionary, th: float, s_k: float) -> Array:
+	var kn: Vector3 = kp["n"]
+	var km: Vector3 = kp["m"]
+	var kpw := kn.cross(km)
+	return [(km * cos(th) - kpw * (s_k * sin(th))).normalized(), (km * sin(th) + kpw * (s_k * cos(th))).normalized()]
 
 func _goster_yaprak(z: Dictionary) -> Node3D:
 	if z["yan"] != "r" or OS.has_environment("GDERI_BURULMA0") or (z.get("kv_b", {}) as Dictionary).is_empty():
@@ -4423,24 +4449,45 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		Kavrama.parmak_yaz(skel, b, "kart", float(ol[4]), olc)
 		z["kv_poz"] = "kart"
 		z["kv_rs"] = float(ol[4])
-	# Alt kenar elin derisinden (el kart pozunda: parmaklar yazıldıktan sonra)
-	ol[2] = _goster_alt(z, kp, ol).x
-	# El yaprağın çerçevesinde: kart_poz'un normali N'ye, kenardan içe yönü M'ye
+	# El yaprağın çerçevesinde: kart_poz'un normali başparmağın yanına (alttan tutuşta ön yüz N, yan tutuşta arka −N),
+	# parmakların yönü KM (kenardan içe M, th kadar yukarı U)
+	var yandan := not oku and _goster_yan_tutus()
 	var kn: Vector3 = kp["n"]
 	var km: Vector3 = kp["m"]
-	var th := deg_to_rad(GOSTER_KOSE)
+	var th := deg_to_rad(GOSTER_KOSE_YAN if yandan else GOSTER_KOSE)
+	var Nt := -N if yandan else N
 	var KM := (M * cos(th) + U * sin(th)).normalized()
-	var R := (Basis(N, KM, N.cross(KM)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
+	var R := (Basis(Nt, KM, Nt.cross(KM)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
+	# Alttan tutuşun çerçevesi (_goster_alt_olc, _goster_yan, _goster_ele) s_k = −1'e göre yazılı: okunan kartta (yaprağın
+	# yüzü göze, el aynı) gerçek işaret +1 ama kartın yeri o çerçeveyle doğrulandı (Hikmet, KESISIM 0,2 cm); +1'de kart elden
+	# ayrılıyordu
+	var s_k := signf(Nt.cross(KM).dot(U) + 1e-6) if yandan else -1.0
+	z["gy_s"] = s_k
 	var hg: Transform3D = b["hg"]
 	var nokta: Vector3 = kp["nokta"]
-	# Ön kol: elin dinlenmedeki ön kol doğrultusu GOSTER_BILEK kadar avuç yanına (el ön kolun doğrultusunda kalır)
+	var yan_ic := 0.0
+	if yandan:
+		# Başparmağın izi dış kenarda, alttan GOSTER_YAN_ALT × boy; içerilik ve kayma elin derisinden
+		ol[2] = float(ol[0]) * GOSTER_YAN_ALT
+		var eh := _goster_eksen_el(kp, th, s_k)
+		var kk := _kart_kenar(b, kp, olc, float(ol[4]), float(ol[2]), float(ol[0]) - float(ol[2]), eh[0], eh[1])
+		z["gy_kk"] = kk
+		yan_ic = kk.x
+		nokta += kn * (kk.y * io)
+	else:
+		# Alt kenar elin derisinden (el kart pozunda: parmaklar yazıldıktan sonra)
+		ol[2] = _goster_alt(z, kp, ol).x
+		yan_ic = _goster_yan(b, kp, ol)
+	# Ön kol: elin dinlenmedeki ön kol doğrultusu GOSTER_BILEK kadar avuç yanına (el ön kolun doğrultusunda kalır; yan
+	# tutuşta GOSTER_BILEK_YAN, elin sırtına)
 	var fa := ((_grest[z["kem"][2]] as Transform3D).origin - (_grest[z["kem"][1]] as Transform3D).origin).normalized()
 	var n0: Vector3 = b["n0"]
 	var fp := (n0 - fa * n0.dot(fa)).normalized()
-	var on_kol := R * (fa * cos(deg_to_rad(GOSTER_BILEK)) + fp * sin(deg_to_rad(GOSTER_BILEK))) * float(z["b"])
-	# Dirsekten yaprağın ortasına: ön kol, elden başparmağın izine, oradan ortaya (alttan ol[2], dış kenardan ol[3] içeride)
+	var bilek := deg_to_rad(GOSTER_BILEK_YAN if yandan else GOSTER_BILEK)
+	var on_kol := R * (fa * cos(bilek) + fp * sin(bilek)) * float(z["b"])
+	# Dirsekten yaprağın ortasına: ön kol, elden başparmağın izine, oradan ortaya (alttan ol[2], dış kenardan yan_ic içeride)
 	var ofs := on_kol + R * (nokta - hg.origin) + U * ((float(ol[0]) * 0.5 - float(ol[2])) * io) \
-		+ M * ((float(ol[1]) * 0.5 - _goster_yan(b, kp, ol)) * io)
+		+ M * ((float(ol[1]) * 0.5 - yan_ic) * io)
 	# Dirsek omzun altında öne GOSTER_DIRSEK; yaprağın ortası başın altına gelecek kadar dışa (en çok GOSTER_DIRSEK_DIS)
 	var lam := 0.0
 	if _bas_i >= 0:
@@ -4785,7 +4832,16 @@ func _goster_ele() -> void:
 		var sc := m.global_basis.get_scale()
 		var ol := _goster_olcu(m)
 		var kp := Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]))
-		var ga := _goster_alt(z, kp, ol)
+		var yandan := _goster_yan_tutus()
+		var ga: Vector2
+		var yan_ic := 0.0
+		if yandan:
+			var kk: Vector2 = z.get("gy_kk", Vector2(OKU_KENAR_EN, 0.0))
+			ga = Vector2(float(ol[0]) * GOSTER_YAN_ALT, kk.y)
+			yan_ic = kk.x
+		else:
+			ga = _goster_alt(z, kp, ol)
+			yan_ic = _goster_yan(b, kp, ol)
 		ol[2] = ga.x
 		var hg: Transform3D = b["hg"]
 		var n := (gx.basis * (Ra * (kp["n"] as Vector3))).normalized()
@@ -4794,27 +4850,30 @@ func _goster_ele() -> void:
 		if iy.length() < 1e-5:
 			continue
 		iy = iy.normalized()
-		# Parmaklar yaprağın düzleminde içe-yukarı (GOSTER_KOSE): yaprağın içe (Mw) ve yukarı (Uw) yönleri elin yönünden
-		var th := deg_to_rad(GOSTER_KOSE)
+		# Parmaklar yaprağın düzleminde içe-yukarı (GOSTER_KOSE; yan tutuşta GOSTER_KOSE_YAN): yaprağın içe (Mw) ve yukarı
+		# (Uw) yönleri elin yönünden; s_k yukarının n × iy'ye göre işareti (_goster_tutus)
+		var th := deg_to_rad(GOSTER_KOSE_YAN if yandan else GOSTER_KOSE)
+		var s_k := float(z.get("gy_s", -1.0))
 		var kpw := n.cross(iy)
-		var Mw := iy * cos(th) + kpw * sin(th)
-		var Uw := iy * sin(th) - kpw * cos(th)
+		var Mw := iy * cos(th) - kpw * (s_k * sin(th))
+		var Uw := iy * sin(th) + kpw * (s_k * cos(th))
 		# Kâğıt normal boyunca elin derisine göre kaydırılır (_goster_alt: başparmak önde, parmaklar arkada)
 		var P := gx * (hp.origin + Ra * ((kp["nokta"] as Vector3) + (kp["n"] as Vector3) * (ga.y / gx.basis.get_scale().x) - hg.origin))
 		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 		cols[li] = Uw
-		cols[ni] = n
+		# Yazılı yüz (yerel +ni) karşıdakine: alttan tutuşta başparmağın yanı, yan tutuşta parmakların yanı
+		cols[ni] = -n if yandan else n
 		cols[mi] = (cols[(mi + 1) % 3] as Vector3).cross(cols[(mi + 2) % 3])
 		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
 		var yerel := k.get_center()
 		yerel[li] = k.position[li] + float(ol[2]) / maxf(sc[li], 0.0001)
-		yerel[mi] += signf((cols[mi] as Vector3).dot(-Mw) + 1e-4) * (k.size[mi] * 0.5 - _goster_yan(b, kp, ol) / maxf(sc[mi], 0.0001))
+		yerel[mi] += signf((cols[mi] as Vector3).dot(-Mw) + 1e-4) * (k.size[mi] * 0.5 - yan_ic / maxf(sc[mi], 0.0001))
 		m.global_transform = Transform3D(B, P - B * yerel)
 		_ciz(m)
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
 		if GameState.autotest:
-			_kart_parmak_denetle(z, m, k, ni, li, mi, y)
+			_kart_parmak_denetle(z, m, k, ni, li, mi, y, -1.0 if yandan else 1.0)
 		# Görsel denetim karesi, el kâğıdı alıp tutuşa oturduktan sonra (alırken ilk saniyede el ve kâğıt döner)
 		YakinKare.iste(kisi, "oku" if rig._held_read else "goster", 1.0)
 
@@ -4822,7 +4881,7 @@ func _goster_ele() -> void:
 ## GDERIAUDIT_ADAY kart_parmak / kart_basparmak (testi düşürmez; KAVRAMAAUDIT yalnız işaret ile başparmağın uçlarını ölçer):
 ## orta, yüzük ya da serçenin ucu yaprağın izdüşümünün içinde ve yüzeyi ön yüzden taşıyor; başparmak arkadan öne yaprağın
 ## kenarının dışından değil içinden geçiyor (kâğıt elin içinden geçer, olcut.md)
-func _kart_parmak_denetle(z: Dictionary, m: Node3D, k: AABB, ni: int, li: int, mi: int, y: String) -> void:
+func _kart_parmak_denetle(z: Dictionary, m: Node3D, k: AABB, ni: int, li: int, mi: int, y: String, ts := 1.0) -> void:
 	var kim := "%s@%s" % [ad, str(kisi.get_path()).get_file()]
 	var inv := m.global_transform.affine_inverse() * skel.global_transform
 	var sc := m.global_basis.get_scale()
@@ -4833,8 +4892,8 @@ func _kart_parmak_denetle(z: Dictionary, m: Node3D, k: AABB, ni: int, li: int, m
 		if i < 0:
 			continue
 		var q: Vector3 = inv * skel.get_bone_global_pose(i).origin
-		# Yerel +ni ön yüz (başparmak yanı: _goster_ele cols[ni] = n): ucun yüzeyinin ön yüzden taşması (m)
-		var d := (q[ni] - c) * sc[ni] + py - k.size[ni] * sc[ni] * 0.5
+		# Yerel ts·ni başparmağın yanı (_goster_ele cols[ni]; yan tutuşta başparmak arkada): ucun yüzeyinin o yüzden taşması (m)
+		var d := (q[ni] - c) * ts * sc[ni] + py - k.size[ni] * sc[ni] * 0.5
 		if d > 0.0 and _izdusum_ici(q, k, li, mi):
 			_aday("kart_parmak", kim + "/" + p, d)
 	# Başparmak arkadan öne: kemikleri arası parça orta düzlemi izdüşümün içinde kesiyorsa kâğıdı deliyor
@@ -5152,7 +5211,7 @@ func _oku_kart(z: Dictionary, b: Dictionary, kit: Node3D, skel_inv: Transform3D,
 	var yari_h := k.size[ui] * sc[ui] * 0.5
 	var asa := OKU_KENAR_ALT * yari_h
 	var s_y := signf((N.cross(KM)).dot((skel_inv.basis * Uw).normalized()) + 1e-6)
-	var kk := _kart_kenar(b, kp, olc, kal, yari_h - asa, yari_h + asa, s_y)
+	var kk := _kart_kenar(b, kp, olc, kal, yari_h - asa, yari_h + asa, kp["m"], (kn.cross(km)) * s_y)
 	var kenar_l := k.get_center()
 	kenar_l[0] += isr * k.size[0] * 0.5
 	kenar_l[ui] -= u_is * asa / maxf(sc[ui], 0.0001)
@@ -5174,19 +5233,19 @@ func _oku_kart(z: Dictionary, b: Dictionary, kit: Node3D, skel_inv: Transform3D,
 	return [H, q]
 
 
-## Okunan yaprağın kart tutuşunda kenardan içerilik ve normal boyunca kayma (m): [içerilik, kayma (+ başparmak yanı)].
-## Elin kart pozundaki derisinden (_el_derisi; kart_poz'un çerçevesinde x içe km, y kenar boyunca kn × km, z kn): kâğıdın
-## kapladığı yerde (x > −içerilik, kenar boyunca s_y·y ∈ [−alt, üst]) başparmak derisi orta düzlemin önünde, öbürü ardında
-## (_goster_alt_olc gibi); kenar, derinin orta düzlemi kestiği yerlerin dışında. Model, ölçek, kalınlık başına bir kez
-func _kart_kenar(b: Dictionary, kp: Dictionary, olc: float, kal: float, alt: float, ust: float, s_y: float) -> Vector2:
-	var key := "%s|%.4f|%.4f|%.3f|%.3f|%d" % [str(b.get("id", "")), olc, kal, alt, ust, int(s_y)]
+## Kart tutuşunda (okunan yaprak, gösterilen yaprağın yan tutuşu) kenardan içerilik ve normal boyunca kayma (m):
+## [içerilik, kayma (+ başparmak yanı)]. Elin kart pozundaki derisinden (_el_derisi; kart_poz'un çerçevesinde x içe Mh,
+## y kenar boyunca yukarı Uh, z kn): kâğıdın kapladığı yerde (x > −içerilik, y ∈ [−alt, üst]) başparmak derisi orta
+## düzlemin kendi yanında, öbürü öbür yanında (_goster_alt_olc gibi); kenar, derinin orta düzlemi kestiği yerlerin dışında.
+## Model, ölçek, kalınlık ve çerçeve başına bir kez
+func _kart_kenar(b: Dictionary, kp: Dictionary, olc: float, kal: float, alt: float, ust: float, Mh: Vector3, Uh: Vector3) -> Vector2:
+	var key := "%s|%.4f|%.4f|%.3f|%.3f|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f" % [str(b.get("id", "")), olc, kal, alt, ust,
+		Mh.x, Mh.y, Mh.z, Uh.x, Uh.y, Uh.z]
 	if _kart_kenar_bellek.has(key):
 		return _kart_kenar_bellek[key]
 	var t0 := Time.get_ticks_usec()
 	var io := 1.0 / maxf(olc, 0.0001)
 	var kn: Vector3 = kp["n"]
-	var km: Vector3 = kp["m"]
-	var ky := kn.cross(km)
 	var P: Vector3 = kp["nokta"]
 	var deri := _el_derisi(b)
 	var dv: PackedVector3Array = deri["v"]
@@ -5196,7 +5255,7 @@ func _kart_kenar(b: Dictionary, kp: Dictionary, olc: float, kal: float, alt: flo
 	vx.resize(dv.size())
 	for i in dv.size():
 		var r := dv[i] - P
-		vx[i] = Vector3(r.dot(km), r.dot(ky) * s_y, r.dot(kn))
+		vx[i] = Vector3(r.dot(Mh), r.dot(Uh), r.dot(kn))
 	var a_l := alt * io
 	var u_l := ust * io
 	var pay := GOSTER_DERI_PAY * io
