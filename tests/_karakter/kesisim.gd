@@ -39,6 +39,11 @@ static func olc(g, m: Node3D, yan := "r") -> String:
 	var v_top := 0.0
 	var u_top := 0.0
 	var kemik := {}
+	# Yaprağın dikdörtgeni içindeki köşelerin orta düzleme uzaklığı (m): başparmak ve öbür parmaklar ayrı
+	var bas_d: Array[float] = []
+	var dig_d: Array[float] = []
+	var isa_d: Array[float] = []
+	var grup := {}
 	for mi_n in (g.model as Node3D).find_children("*", "MeshInstance3D", true, false):
 		var mn := mi_n as MeshInstance3D
 		if mn.skin == null or mn.mesh == null:
@@ -88,6 +93,22 @@ static func olc(g, m: Node3D, yan := "r") -> String:
 					p += (bind_xf[bi] * vs[v]) * w
 				yerel[v] = inv * p
 				bas_kem[v] = bk
+				var lp: Vector3 = yerel[v]
+				if lp[li] > k.position[li] and lp[li] < k.end[li] and lp[mi] > k.position[mi] and lp[mi] < k.end[mi]:
+					var dd := (lp[ni] - cz) * sc[ni]
+					var grp := "Hand"
+					if bk >= 0:
+						for gn in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
+							if skel.get_bone_name(bk).contains(gn):
+								grp = gn
+					var mm: Vector2 = grup.get(grp, Vector2(INF, -INF))
+					grup[grp] = Vector2(minf(mm.x, dd), maxf(mm.y, dd))
+					if bk >= 0 and skel.get_bone_name(bk).contains("Thumb"):
+						bas_d.append(dd)
+					elif bk >= 0 and skel.get_bone_name(bk).contains("Index"):
+						isa_d.append(dd)
+					else:
+						dig_d.append(dd)
 			var tri: PackedInt32Array = ix if ix != null else PackedInt32Array(range(vs.size()))
 			for t in range(0, tri.size() - 2, 3):
 				var a: int = tri[t]
@@ -130,11 +151,33 @@ static func olc(g, m: Node3D, yan := "r") -> String:
 					u_top += su / ic * boy
 					var ad := skel.get_bone_name(int(bas_kem[a])) if int(bas_kem[a]) >= 0 else "?"
 					kemik[ad] = float(kemik.get(ad, 0.0)) + boy
+	# Geçiş: başparmak kendi yanından (köşelerinin ortancası) orta düzlemin öbür yanına en çok ne kadar geçiyor; öbür
+	# parmaklar başparmağın yanına ne kadar geçiyor (mm)
+	var gecis := ""
+	if not bas_d.is_empty():
+		var sd := bas_d.duplicate()
+		sd.sort()
+		var ts := signf(float(sd[sd.size() / 2]) + 1e-6)
+		var bg := 0.0
+		for d: float in bas_d:
+			bg = maxf(bg, -ts * d)
+		var dg := 0.0
+		for d: float in dig_d:
+			dg = maxf(dg, ts * d)
+		# İşaret: başparmağın yanına geçişi (artı) ya da arka yüzden açıklığı (eksi, en yakın köşe)
+		var ig := -1.0
+		for d: float in isa_d:
+			ig = maxf(ig, ts * d)
+		gecis = " bas_gecis=%.1fmm isaret_gecis=%.1fmm diger_gecis=%.1fmm" % [bg * 1000.0, ig * 1000.0, dg * 1000.0]
+		# Kümeler: kartın dikdörtgeni içindeki köşelerin başparmak yanına işaretli uzaklığı [en az, en çok] (mm)
+		for gn in grup:
+			var mm: Vector2 = grup[gn]
+			gecis += " %s[%.0f,%.0f]" % [gn, mm.x * ts * 1000.0 if ts > 0 else -mm.y * 1000.0, mm.y * ts * 1000.0 if ts > 0 else -mm.x * 1000.0]
 	if toplam <= 0.0:
-		return "kesisim=0.0cm yuz=%.1fcm" % (yuz * 100.0)
+		return "kesisim=0.0cm yuz=%.1fcm%s" % [yuz * 100.0, gecis]
 	var ks := kemik.keys()
 	ks.sort_custom(func(x, y): return float(kemik[x]) > float(kemik[y]))
 	var en := ""
 	for i in mini(3, ks.size()):
 		en += "%s:%.1f " % [ks[i], float(kemik[ks[i]]) * 100.0]
-	return "kesisim=%.1fcm yuz=%.1fcm alt=%.1fcm orta=%.1fcm [%s]" % [toplam * 100.0, yuz * 100.0, v_top / toplam * 100.0, u_top / toplam * 100.0, en.strip_edges()]
+	return "kesisim=%.1fcm yuz=%.1fcm alt=%.1fcm orta=%.1fcm [%s]%s" % [toplam * 100.0, yuz * 100.0, v_top / toplam * 100.0, u_top / toplam * 100.0, en.strip_edges(), gecis]

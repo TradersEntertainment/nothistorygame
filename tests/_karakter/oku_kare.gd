@@ -5,6 +5,7 @@ extends Node3D
 ##   kareler=<dizin> [kim=fatih,hikmet] [esya=form|letter|card]
 
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+const Kesisim := preload("res://tests/_karakter/kesisim.gd")
 
 const KISILER := {
 	"fatih": [{"coat": Color("2a6a3a"), "hat": "turban"}, "SPK_FATIH"],
@@ -88,6 +89,23 @@ func _ready() -> void:
 		await _cek(dir, "%s_on34" % e[0], p + ileri * 1.3 - sag * 0.8 + Vector3(0, 1.5, 0), p + Vector3(0, 1.2, 0))
 		await _cek(dir, "%s_yan" % e[0], p - sag * 1.5 + ileri * 0.4 + Vector3(0, 1.4, 0), p + Vector3(0, 1.2, 0))
 		await _cek(dir, "%s_omuz" % e[0], p - ileri * 0.35 + sag * 0.25 + Vector3(0, 1.95, 0), p + ileri * 0.4 + Vector3(0, 1.15, 0))
+		# Oyundaki yakın karenin yan açısı (YakinKare "yan") ve deri ile yaprağın kesişimi (iki el)
+		var od := YakinKare._odak(s)
+		await _cek(dir, "%s_yan2" % e[0], od + sag * 1.6 + ileri * 0.4 + Vector3(0, 0.2, 0), od)
+		var hn: Node3D = s.rig._held
+		var kit: Node3D = hn.get_child(0) if hn != null and hn.get_child_count() > 0 else null
+		if kit != null and g != null and g.giyili():
+			var kk: AABB = g._yaprak(kit)
+			var kc: Vector3 = kit.global_transform * kk.get_center()
+			var nl := Vector3.ZERO
+			nl[kk.get_shortest_axis_index()] = 1.0
+			var kn := (kit.global_basis * nl).normalized()
+			var bi: int = g.skel.find_bone("Head")
+			var bas: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(bi).origin if bi >= 0 else s.global_position + Vector3(0, 1.6, 0)
+			var gz := (bas - kc)
+			print("KARTGOZ kisi=%s uzak=%.2fm yuz_aci=%.0f kart_y=%.2f bas_y=%.2f" % [e[0], gz.length(), rad_to_deg(acos(absf(kn.dot(gz.normalized())))), kc.y - s.global_position.y, bas.y - s.global_position.y])
+		print("KESISIM kisi=%s sag %s" % [e[0], Kesisim.olc(g, kit, "r")])
+		print("KESISIM kisi=%s sol %s" % [e[0], Kesisim.olc(g, kit, "l")])
 	get_tree().quit()
 
 
