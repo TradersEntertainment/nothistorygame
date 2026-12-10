@@ -31,6 +31,10 @@ const OKU_ICERI := 0.012
 ## karşılanır (rad: 30° ve 20°)
 const OKU_BILEK := 0.52
 const OKU_SAPMA := 0.35
+## Okunan yaprakta çimdiğin yan kenar boyunca yeri: ortadan aşağı, kenar boyunun bu katı kadar (alt kenardan %20 yukarıda)
+const OKU_ALT := 0.3
+## Bundan küçük okunan kart (en uzun kenar, m) tek elle okunur (_kucuk_okunan)
+const OKU_KUCUK := 0.12
 ## Okunan yaprağın göze bakan yüzünün normali, eşya düğümünün (gövde çatısı) uzayında: Rig.hold_item read'in -55°
 ## eğimindeki yatık yaprağın (kartvizit, poliçe, tezkire) +y yüzü
 const OKU_YUZ := Vector3(0.0, 0.5736, -0.8192)
@@ -2499,7 +2503,8 @@ func _son_ic() -> void:
 			g2 = gy[1]
 			pole = gy[2]
 			esya = true
-		elif z["tur"] == "kol" and rig._held_read and is_instance_valid(rig._held) and rig._held.is_visible_in_tree():
+		elif z["tur"] == "kol" and rig._held_read and is_instance_valid(rig._held) and rig._held.is_visible_in_tree() \
+				and not (z["yan"] == "l" and _kucuk_okunan()):
 			# Ayakta okunan kitap/mektup (Rig.hold_item read): iki el kenarlarında, alt yarıda (tek avuç altta, uzaktan
 			# kitap havada görünüyordu: 17e kütüphane)
 			var hn: Node3D = rig._held
@@ -3286,6 +3291,23 @@ func _ciz(n: Node) -> void:
 		(n as Node3D).force_update_transform()
 	for c in n.find_children("*", "VisualInstance3D", true, false):
 		(c as Node3D).force_update_transform()
+
+
+## Okunan eşya küçük kart mı (kartvizit; en uzun kenarı OKU_KUCUK'tan kısa yaprak): tek elle (sağ, bebeğin okuma kolu) okunur,
+## sol kol bebeğin rahat kolunu izler. İki el 9 cm'lik kartın iki yan kenarını tutunca kartı örtüyordu (3, Hikmet; inceleme10:
+## "kart ellerin içinde kayboluyor")
+func _kucuk_okunan() -> bool:
+	var hn: Node3D = rig._held
+	if hn == null or not is_instance_valid(hn) or hn.get_child_count() == 0:
+		return false
+	var kit := hn.get_child(0) as Node3D
+	if kit == null:
+		return false
+	var yk := _yaprak(kit)
+	if yk.size == Vector3.ZERO:
+		return false
+	var sc := kit.global_basis.get_scale()
+	return maxf(maxf(yk.size.x * sc.x, yk.size.y * sc.y), yk.size.z * sc.z) < OKU_KUCUK
 
 
 ## Ayakta okunan (Rig.hold_item read): kitap bebeğin sağ elinde yana kayıktı; iki elle tutulduğu için göğsün önünde,
@@ -4634,6 +4656,13 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 				q = mer
 				q[a] = kenar - sgn * CIMDIK_ICERI / xf.basis.get_scale()[a]
 				q[o] = clampf(el_y[o], mer[o] - k.size[o] * 0.35, mer[o] + k.size[o] * 0.35)
+				# Okunan yaprak yan kenarın alt yarısından tutulur (OKU_ALT): ortadan tutulan uzun formun alt yarısı ön kola
+				# iniyordu (10a Fatih 3yan), küçük kartviziti eller ortadan örtüyordu (3 Hikmet; inceleme10)
+				var ey := Vector3.ZERO
+				ey[o] = 1.0
+				var kenar_yon := (xf.basis * ey).normalized()
+				if kutup != Vector3.ZERO and absf(kenar_yon.dot(Vector3.UP)) > 0.5:
+					q[o] = mer[o] - signf(kenar_yon.dot(Vector3.UP)) * k.size[o] * OKU_ALT
 				ic = Vector3.ZERO
 				ic[a] = -sgn
 	var N := Vector3.ZERO

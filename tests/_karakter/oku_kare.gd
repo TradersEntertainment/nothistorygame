@@ -30,11 +30,11 @@ func _esya() -> Node3D:
 		"letter":
 			return Handover.letter_model()
 		"card":
-			var m := MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = Vector3(0.09, 0.004, 0.055)
-			m.mesh = b
-			return m
+			# Bölüm 3'ün kartviziti gibi (chapter3._card_model): düğüm + yatık iki kutu (kart ve mavi şerit)
+			var c := Node3D.new()
+			Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("f7f3ea"), Vector3(90, 0, 0))
+			Props.box(c, Vector3(0.09, 0.008, 0.0035), Vector3(0, 0.0005, -0.021), Color("2a4a8a"), Vector3(90, 0, 0))
+			return c
 	return Handover.form_model()
 
 
