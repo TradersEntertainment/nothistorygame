@@ -826,14 +826,16 @@ func _etek_agirlik() -> void:
 	var en := en_carpan()
 	var dissiz := Yuz.agiz_dar(ad)
 	var el := not OS.has_environment("GDERI_EL0")
-	if not etek and en == 1.0 and not dissiz and not el and _el_k >= 0.999 and _bas_k >= 0.999:
+	var bp := _basparmak_acik()
+	if not etek and en == 1.0 and not dissiz and not el and not bp and _el_k >= 0.999 and _bas_k >= 0.999:
 		return
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
 			continue
 		# G31 (DÜZELTME 3): anahtar GLB içeriğini de kapsar (yüz aracı GLB'yi yerinde değiştirir)
-		var key := "%s|%s|%d|%.3f|%s|%d|%d|%.3f|%.3f" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz), int(el), _el_k, _bas_k]
+		var key := "%s|%s|%d|%.3f|%s|%d|%d|%.3f|%.3f|%d" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz), int(el), _el_k,
+			_bas_k, int(bp)]
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
@@ -1082,6 +1084,10 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 		if en != 1.0:
 			_en_uygula(v, bo, we, bone_of, m, en)
 			arr[Mesh.ARRAY_VERTEX] = v
+		# Başparmak ağırlığı el küçültmesinden önce: küçültme parmak kemiklerine bağlı ağırlığı bilekte de tam uyguluyordu,
+		# Thumb1'e bağlı manşet köşeleri dinlenmede ele doğru çekilip katlanıyordu (sarkan manşet yaprağı)
+		if bpv > 0 and _basparmak_acik():
+			_basparmak_agirlik(v, bo, we, bpv, bind_of, m)
 		if ks.min() < 0.999:
 			_kucuk_ag(v, bo, we, bone_of, m, ks)
 			arr[Mesh.ARRAY_VERTEX] = v
@@ -1177,6 +1183,70 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 		out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(si))
 		out.surface_set_name(out.get_surface_count() - 1, mi.mesh.surface_get_name(si))
 	return out
+
+
+## 0.99.144 BİLEKTE BAŞPARMAK AĞIRLIĞI (inceleme11, konuşma yan kareleri: "manşet elin altında ayrı sarkıyor, bilek kırık"):
+## Tripo kurulumunda başparmağın ilk kemiği (Thumb1, tarak kemiği) kökü bileğin ötesinde (Nihat'ta ön kol boyunun %12'si),
+## boyu ön kolun %15'i; ama bilek ve manşet köşelerinin %10–40'ı ona bağlı, kökün üç kemik boyu gerisine dek (nihat2,
+## asker_yeniceri, fatih: tests/_karakter/bilek_agirlik). Başparmak döndükçe (rahat el, jest, kart ve çimdik tutuşu) bu
+## köşeler sürükleniyor, manşet bilekten kopuk bir yaprak gibi sarkıyordu. Başparmak kökünün gerisindeki köşelerin Thumb1
+## ağırlığı ebeveyni Hand'e aktarılır (kök çevresinde yumuşak geçiş: kemik boyu biriminde BASPARMAK_KOK); başparmağın
+## kendi eti (kökten ileride) değişmez. GDERI_BASPARMAK0=1: eskisi.
+const BASPARMAK_KOK := [-0.2, 0.3]
+
+
+func _basparmak_acik() -> bool:
+	return not OS.has_environment("GDERI_BASPARMAK0")
+
+
+func _basparmak_agirlik(v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, bind_of: Dictionary,
+		m: Transform3D) -> void:
+	for y in ["L_", "R_"]:
+		var t1 := skel.find_bone(y + "Thumb1")
+		var t2 := skel.find_bone(y + "Thumb2")
+		var hb := skel.find_bone(y + "Hand")
+		if t1 < 0 or t2 < 0 or hb < 0 or not bind_of.has(t1) or not bind_of.has(hb):
+			continue
+		var b1: int = bind_of[t1]
+		var bh: int = bind_of[hb]
+		var a := skel.get_bone_global_rest(t1).origin
+		var dt := skel.get_bone_global_rest(t2).origin - a
+		var l2 := dt.length_squared()
+		if l2 < 1e-12:
+			continue
+		for k in v.size():
+			var j1 := -1
+			var jh := -1
+			var jz := -1
+			for j in bpv:
+				var ww := we[k * bpv + j]
+				if ww <= 0.0:
+					if jz < 0:
+						jz = j
+					continue
+				if bo[k * bpv + j] == b1:
+					j1 = j
+				elif bo[k * bpv + j] == bh:
+					jh = j
+			if j1 < 0:
+				continue
+			var s := (m * v[k] - a).dot(dt) / l2
+			var g := 1.0 - smoothstep(float(BASPARMAK_KOK[0]), float(BASPARMAK_KOK[1]), s)
+			if g <= 0.0:
+				continue
+			var w1 := we[k * bpv + j1]
+			if jh < 0 and jz < 0:
+				# Boş yuva yok: başparmak yuvası bütünüyle ele geçer (yalnız kökün açıkça gerisinde)
+				if g >= 0.5:
+					bo[k * bpv + j1] = bh
+				continue
+			var tasi := w1 * g
+			we[k * bpv + j1] = w1 - tasi
+			if jh >= 0:
+				we[k * bpv + jh] += tasi
+			else:
+				bo[k * bpv + jz] = bh
+				we[k * bpv + jz] = tasi
 
 
 ## 0.99.140 ETEK AĞIRLIĞI YUMUŞATMA: bacakla leğen arasında paylaştırılan etek köşelerinde komşu köşelerin ağırlıkları çok
