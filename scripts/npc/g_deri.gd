@@ -2551,9 +2551,12 @@ func _son_ic() -> void:
 				var fd := (P - (s_w + Vector3.DOWN * 0.25 * olc + kx * isr * 0.08 * olc)).normalized()
 				var hkv: Array
 				if _yaprak(kit).size != Vector3.ZERO:
-					# tam144: ince yaprak (form, kâğıt, mektup, telefon) okur gibi çimdikle tutulur: başparmak okunan yüzde,
-					# işaret parmağı arkada, yan kenarın ortasının biraz altında. Kalın kabza ile iki yumruk kâğıdı sıkıyordu
-					hkv = _cimdik(z, kb, kit, skel_inv, hdf, olc, pole)
+					# tam144: ince yaprak (form, kâğıt, mektup, telefon) okur gibi tutulur: başparmak okunan yüzde, parmaklar
+					# arkada, yan kenarın ortasının altında (_oku_kart; kart tutuşu kurulamayan elde çimdik). Kalın kabza ile iki
+					# yumruk kâğıdı sıkıyordu
+					hkv = _oku_kart(z, kb, kit, skel_inv, isr)
+					if hkv.is_empty():
+						hkv = _cimdik(z, kb, kit, skel_inv, hdf, olc, pole)
 				else:
 					z["kv_tur"] = "okuma"
 					hkv = _kavra_son(z, kb, skel_inv * P, (skel_inv.basis * A).normalized(), (skel_inv.basis * fd).normalized(),
@@ -5081,6 +5084,159 @@ func _oku_ara(b: Dictionary, kal: float) -> float:
 	if temas / maxf(ara0, 0.000001) <= OKU_C_EN:
 		return 0.0
 	return temas / OKU_C
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## 0.99.144 OKUNAN YAPRAĞIN KART TUTUŞU (Rig.hold_item read; form, mektup, kâğıt). inceleme11 (iki ajan, 10a Fatih ve
+## Nihat "3yan" 5–6): okuma çimdiğinde eller kâğıdın alt yanlarında iki yumruk, yandan "mumu alttan tutan iki yumruk"
+## gibiydi. Çimdikte başparmak ile işaretin ekseni kâğıdın normaline acos(temas/aralık) açıyla bağlı, bilek düz: parmak
+## sırası kâğıdı çapraz kesiyordu (Hikmet: boğum sırası normale 0,79), orta, yüzük, serçe kâğıdı delmesin diye avuca
+## kıvrılıyordu. Burada gösterilen yaprağın kart tutuşu (Kavrama.kart_poz) yan kenarda: başparmak okunan yüzde kenardan
+## içeride, işaret ile orta arkada düz, kenardan içe; yüzük ile serçe kıvrık. Başparmağın izi yan kenarın, kâğıdın
+## ortasından OKU_KENAR_ALT × yarı boy aşağısında. Kenardan içerilik ve normal boyunca kayma elin derisinden (_kart_kenar).
+## Kart tutuşu kurulamayan elde [] (çimdiğe düşer).
+const OKU_KENAR_ALT := 0.12
+const OKU_KENAR_EN := 0.012
+const OKU_KENAR_EN_COK := 0.035
+static var _kart_kenar_bellek := {}
+
+func _oku_kart(z: Dictionary, b: Dictionary, kit: Node3D, skel_inv: Transform3D, isr: float) -> Array:
+	var k := _yaprak(kit)
+	if k.size == Vector3.ZERO:
+		return []
+	var xf := kit.global_transform
+	var sc := kit.global_basis.get_scale()
+	var ni := (k.size * sc).min_axis_index()
+	if ni == 0:
+		return []
+	var ui := 3 - ni
+	var gx := skel.global_transform
+	var olc := gx.basis.get_scale().x
+	var io := 1.0 / maxf(olc, 0.0001)
+	var kal := k.size[ni] * sc[ni]
+	Kavrama.parmak_olc(skel, b)
+	var kp := Kavrama.kart_poz(b, olc, kal)
+	if kp.is_empty():
+		return []
+	if z.get("kv_poz", "") != "kart" or absf(float(z.get("kv_rs", -1.0)) - kal) > 0.0001:
+		Kavrama.parmak_yaz(skel, b, "kart", kal, olc)
+		z["kv_poz"] = "kart"
+		z["kv_rs"] = kal
+	# Yaprağın çerçevesi (dünya): Nw okunan yüz (göze), KMw yan kenardan içe, Uw düzlemde yukarı
+	var nl := Vector3.ZERO
+	nl[ni] = 1.0
+	var Nw := (xf.basis * nl).normalized()
+	var c_w := xf * k.get_center()
+	var goz := kisi.global_position + Vector3.UP * 1.6
+	if _bas_i >= 0:
+		goz = gx * skel.get_bone_global_pose(_bas_i).origin
+	if Nw.dot(goz - c_w) < 0.0:
+		Nw = -Nw
+	var KMw := -(xf.basis * Vector3.RIGHT) * isr
+	KMw = (KMw - Nw * KMw.dot(Nw)).normalized()
+	var ul := Vector3.ZERO
+	ul[ui] = 1.0
+	var Uw := xf.basis * ul
+	Uw = (Uw - Nw * Uw.dot(Nw) - KMw * Uw.dot(KMw)).normalized()
+	var u_is := 1.0
+	if Uw.y < 0.0:
+		Uw = -Uw
+		u_is = -1.0
+	var N := (skel_inv.basis * Nw).normalized()
+	var KM := (skel_inv.basis * KMw).normalized()
+	var kn: Vector3 = kp["n"]
+	var km: Vector3 = kp["m"]
+	var R := (Basis(N, KM, N.cross(KM)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
+	# Başparmağın izinin kâğıttaki yeri: yan kenar, ortadan aşağı; kenarın iki ucuna uzaklık (m) ve kenar boyunca yukarının
+	# elin çerçevesindeki işareti (kn × km)
+	var yari_h := k.size[ui] * sc[ui] * 0.5
+	var asa := OKU_KENAR_ALT * yari_h
+	var s_y := signf((N.cross(KM)).dot((skel_inv.basis * Uw).normalized()) + 1e-6)
+	var kk := _kart_kenar(b, kp, olc, kal, yari_h - asa, yari_h + asa, s_y)
+	var kenar_l := k.get_center()
+	kenar_l[0] += isr * k.size[0] * 0.5
+	kenar_l[ui] -= u_is * asa / maxf(sc[ui], 0.0001)
+	var P := skel_inv * (xf * kenar_l + KMw * kk.x)
+	var hg: Transform3D = b["hg"]
+	var nokta: Vector3 = (kp["nokta"] as Vector3) + kn * (kk.y * io)
+	var H := P - R * (nokta - hg.origin)
+	var q := (Quaternion(R) * (b["hq0"] as Quaternion)).normalized()
+	z["kv_tur"] = "cimdik"
+	if GameState.autotest:
+		var orta := ((kp["uc_i"] as Vector3) + (kp["uc_t"] as Vector3)) * 0.5
+		orta -= kn * (orta - (kp["nokta"] as Vector3)).dot(kn)
+		z["kv_P"] = gx * (H + R * (orta - hg.origin))
+		z["kv_A"] = Nw
+		z["kv_r"] = kal * 0.5
+		z["kv_t"] = Engine.get_process_frames()
+		z["kv_gx"] = gx
+	YakinKare.iste(kisi, "oku", 1.0)
+	return [H, q]
+
+
+## Okunan yaprağın kart tutuşunda kenardan içerilik ve normal boyunca kayma (m): [içerilik, kayma (+ başparmak yanı)].
+## Elin kart pozundaki derisinden (_el_derisi; kart_poz'un çerçevesinde x içe km, y kenar boyunca kn × km, z kn): kâğıdın
+## kapladığı yerde (x > −içerilik, kenar boyunca s_y·y ∈ [−alt, üst]) başparmak derisi orta düzlemin önünde, öbürü ardında
+## (_goster_alt_olc gibi); kenar, derinin orta düzlemi kestiği yerlerin dışında. Model, ölçek, kalınlık başına bir kez
+func _kart_kenar(b: Dictionary, kp: Dictionary, olc: float, kal: float, alt: float, ust: float, s_y: float) -> Vector2:
+	var key := "%s|%.4f|%.4f|%.3f|%.3f|%d" % [str(b.get("id", "")), olc, kal, alt, ust, int(s_y)]
+	if _kart_kenar_bellek.has(key):
+		return _kart_kenar_bellek[key]
+	var t0 := Time.get_ticks_usec()
+	var io := 1.0 / maxf(olc, 0.0001)
+	var kn: Vector3 = kp["n"]
+	var km: Vector3 = kp["m"]
+	var ky := kn.cross(km)
+	var P: Vector3 = kp["nokta"]
+	var deri := _el_derisi(b)
+	var dv: PackedVector3Array = deri["v"]
+	var dt: PackedByteArray = deri["t"]
+	var tri: PackedInt32Array = deri["u"]
+	var vx := PackedVector3Array()
+	vx.resize(dv.size())
+	for i in dv.size():
+		var r := dv[i] - P
+		vx[i] = Vector3(r.dot(km), r.dot(ky) * s_y, r.dot(kn))
+	var a_l := alt * io
+	var u_l := ust * io
+	var pay := GOSTER_DERI_PAY * io
+	var pm := GOSTER_ORTA_PAY * io
+	var ic := OKU_KENAR_EN_COK * io
+	var d := 0.0
+	for tur in 2:
+		var A := INF
+		var Bm := -INF
+		for i in vx.size():
+			var q := vx[i]
+			if q.x <= -ic or q.y < -a_l or q.y > u_l:
+				continue
+			if dt[i] == 1:
+				A = minf(A, q.z - pm)
+			else:
+				Bm = maxf(Bm, q.z + pm)
+		d = clampf(0.0, Bm, A) if Bm <= A else (A + Bm) * 0.5
+		d = clampf(d, -GOSTER_KAYMA * io, GOSTER_KAYMA * io)
+		ic = OKU_KENAR_EN_COK * io
+		for t in range(0, tri.size(), 3):
+			var kes: Array = []
+			for e in 3:
+				var p0 := vx[tri[t + e]]
+				var p1 := vx[tri[t + (e + 1) % 3]]
+				if (p0.z < d) != (p1.z < d):
+					kes.append(p0.lerp(p1, (p0.z - d) / (p0.z - p1.z)))
+			if kes.size() < 2:
+				continue
+			for j in 5:
+				var q: Vector3 = (kes[0] as Vector3).lerp(kes[1], j / 4.0)
+				if q.x < 0.0 and q.y > -a_l and q.y < u_l:
+					ic = minf(ic, -q.x - pay)
+		ic = maxf(ic, OKU_KENAR_EN * io)
+	var sonuc := Vector2(clampf(ic * olc, OKU_KENAR_EN, OKU_KENAR_EN_COK), d * olc)
+	_kart_kenar_bellek[key] = sonuc
+	if GameState.autotest:
+		print("GDERI_KARTKENAR %s ic=%.3f kayma=%.4f ms=%.1f" % [str(b.get("id", "")), sonuc.x, sonuc.y,
+			(Time.get_ticks_usec() - t0) / 1000.0])
+	return sonuc
 
 
 ## Okuma çimdiğinde dirseğin IK'daki yeri (_ik'in kutuplu dalı; kol _son_ic'teki gibi erime göre en çok UZAT_EN uzar)
