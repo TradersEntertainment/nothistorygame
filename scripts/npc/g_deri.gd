@@ -4579,10 +4579,12 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 		Pw = gx * (h[2] as Vector3)
 	else:
 		h = Kavrama.el_hedef_cimdik(b, olc, skel_inv * Pw, Ns, Fs)
-	if z.get("kv_poz", "") != "cimdik":
-		Kavrama.parmak_yaz(skel, b, "cimdik", 0.0, olc)
+	var ara := _oku_ara(b, k.size[ni] * xf.basis.get_scale()[ni]) if kutup != Vector3.ZERO else 0.0
+	# 0,0001: cimdik_poz önbellek anahtarının çözünürlüğü (%.4f); _oku_cimdik el hedefini aynı ara'yla kurar
+	if z.get("kv_poz", "") != "cimdik" or absf(float(z.get("kv_rs", -1.0)) - ara) > 0.0001:
+		Kavrama.parmak_yaz(skel, b, "cimdik", ara, olc)
 		z["kv_poz"] = "cimdik"
-		z["kv_rs"] = -1.0
+		z["kv_rs"] = ara
 	z["kv_tur"] = "cimdik"
 	if latw != Vector3.ZERO:
 		YakinKare.iste(kisi, "goster")
@@ -4607,7 +4609,7 @@ func _cimdik(z: Dictionary, b: Dictionary, node: Node3D, skel_inv: Transform3D, 
 ## temastan ödünle. kenar: yan kenarın orta düzlemdeki noktası, N: başparmaktan işarete normal, F: kenardan içe (iskelet
 ## uzayı); kal: kalınlık (m). Döner: [el kemiğinin konumu, küresel dönme, iki ucun ortası]
 func _oku_cimdik(z: Dictionary, b: Dictionary, kenar: Vector3, N: Vector3, F: Vector3, kal: float, olc: float, kutup: Vector3) -> Array:
-	var cp := Kavrama.cimdik_poz(b, olc)
+	var cp := Kavrama.cimdik_poz(b, olc, _oku_ara(b, kal))
 	var hg: Transform3D = b["hg"]
 	var ara: float = cp["aralik"]
 	var u: Vector3 = cp["u"]
@@ -4644,6 +4646,22 @@ func _oku_cimdik(z: Dictionary, b: Dictionary, kenar: Vector3, N: Vector3, F: Ve
 		P = kenar + F * maxf(ic_m, ic_m - ru.dot(F) * ara)
 		H = P - N * (yer * 0.5) - R * (T - hg.origin)
 	return [H, (R * (b["hq0"] as Quaternion)).normalized(), P - N * (yer * 0.5) + R * u * (ara * 0.5)]
+
+
+## tur8 inceleme8 (12 ve 10a, Fatih formu okurken): çimdik pozunda uçların aralığı kâğıt + iki parmak yastığından büyük
+## değilse (Fatih 1,5 cm, Theodoros 1,4 cm; kâğıtla temas 1,7 cm) çimdik ekseni normale tam hizalanmak zorundaydı: el
+## kâğıda dik dönüyor, bilek okuyana 9 cm yaklaşıyor, kıvrık orta/yüzük/serçe kâğıdın içinden ön yüze çıkıyordu (ezik el).
+## Böyle elde çimdik okumada açılır: temas/aralık OKU_C (Nihat, Hikmet: 0,6–0,77; el kenarda, parmaklar arkada).
+## Döner: istenen uç aralığı (m; 0 = çimdik pozu olduğu gibi)
+const OKU_C_EN := 0.85
+const OKU_C := 0.65
+func _oku_ara(b: Dictionary, kal: float) -> float:
+	var temas := 2.0 * Kavrama.parmak_yari(b) + kal
+	var olc := skel.global_transform.basis.get_scale().x
+	var ara0 := float(Kavrama.cimdik_poz(b, olc)["aralik"]) * olc
+	if temas / maxf(ara0, 0.000001) <= OKU_C_EN:
+		return 0.0
+	return temas / OKU_C
 
 
 ## Okuma çimdiğinde dirseğin IK'daki yeri (_ik'in kutuplu dalı; kol _son_ic'teki gibi erime göre en çok UZAT_EN uzar)

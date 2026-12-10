@@ -153,7 +153,7 @@ static func parmak_yari(bilgi: Dictionary) -> float:
 
 
 ## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre);
-## "kart" (gösterilen yaprak, kart_poz): r_s yaprağın kalınlığı (m)
+## "kart" (gösterilen yaprak, kart_poz): r_s yaprağın kalınlığı (m); "cimdik": r_s uçların istenen aralığı (m; 0: buluşur)
 static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0) -> void:
 	if bilgi.is_empty():
 		return
@@ -174,7 +174,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		acilar = kp["acilar"]
 		karsi_aci = kp["karsi"]
 	elif tur == "cimdik":
-		var cp := cimdik_poz(bilgi, olc)
+		var cp := cimdik_poz(bilgi, olc, r_s)
 		acilar = cp["acilar"]
 		karsi_aci = cp["karsi"]
 	else:
@@ -234,8 +234,10 @@ const KART_KIVIR_CEZA := 2.0
 static var _cimdik: Dictionary = {}
 static var _kart: Dictionary = {}
 
-static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
-	var key := "%s|%.4f" % [bilgi["id"], olc]
+## ara: uçların istenen aralığı (m, dünya; 0: iki parmak yarı kalınlığı, uçlar buluşur). Okunan yaprakta dar çimdikli el
+## (aralık kâğıt + iki yastıktan büyük değil) açılır: GDeri._oku_ara
+static func cimdik_poz(bilgi: Dictionary, olc: float, ara := 0.0) -> Dictionary:
+	var key := "%s|%.4f|%.4f" % [bilgi["id"], olc, ara]
 	if _cimdik.has(key):
 		return _cimdik[key]
 	var eklem: Array = bilgi["eklem"]
@@ -257,7 +259,7 @@ static func cimdik_poz(bilgi: Dictionary, olc: float) -> Dictionary:
 				b = b * Basis(karsi, deg_to_rad(k_aci))
 			g = g * Transform3D(b * Basis(e[2] as Vector3, deg_to_rad(float(aci[mini(j, 2)]))), e[6])
 		return g * (eklem[k0 + int(bas[p][1]) - 1][7] as Vector3)
-	var hedef := 2.0 * parmak_yari(bilgi) / olc
+	var hedef := (ara if ara > 0.0 else 2.0 * parmak_yari(bilgi)) / olc
 	var en := [1e9, 1.0, 1.0, KARSI_GUC]
 	if bas.has("Index") and bas.has("Thumb"):
 		for si in range(0, 31, 2):
