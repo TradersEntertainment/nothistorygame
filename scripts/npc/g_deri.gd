@@ -4224,9 +4224,10 @@ func _yaprak(node: Node3D) -> AABB:
 
 ## ---------------------------------------------------------------------------------------------------------------------
 ## 0.99.144 GÖSTERİLEN YAPRAK (sahibinin karesi, 9 Aralık: Nihat formu gösterirken sağ kolu sıkılmış bez gibi burulmuş).
-## Rig.hold_item ile gösterilen ince yaprak (form, mektup, kâğıt; okunmayan, dönmeyen) kart gibi tutulur: dış yan kenarından,
-## alt üçte birde; başparmak ön yüzde (karşıdakine dönük, kenardan 2–3 cm içeride), işaret ile orta arkada düze yakın, yüzük
-## ve serçe kıvrık (Kavrama.kart_poz); yaprak göğüs hizasında, önde, karşıdakine dönük (üstü biraz geriye yatık).
+## Rig.hold_item ile gösterilen ince yaprak (form, mektup, kâğıt; okunmayan, dönmeyen) kart gibi tutulur: alttan (telefon
+## gösterir gibi); başparmak ön yüzde (karşıdakine dönük, alt kenardan GOSTER_ALT içeride), işaret ile orta arkada yukarı
+## (GOSTER_KOSE), yüzük ve serçe kıvrık (Kavrama.kart_poz); ön kol aşağıdan gelir; yaprak göğüs hizasında, önde,
+## karşıdakine dönük (üstü biraz geriye yatık).
 ## El hedefi dirsekten kurulur, bebeğin kol açısından değil (bebeğin "göster" pozunda ön kol bileğe göre 150–180° dönüyordu):
 ## dirsek omzun altında öne, ön kol elin dinlenme doğrultusundan GOSTER_BILEK kadar avuç yanına (bilek bükümü sınırlı), el
 ## yaprağın çerçevesinde kart_poz'un dönmesinde; yaprak elin yerinden.
@@ -4237,8 +4238,9 @@ func _yaprak(node: Node3D) -> AABB:
 ## 0.99.144 inceleme7: el alt dış köşede havada pençe, yalnız işaretin ucu kâğıda değiyordu; başparmak önden görünmüyor,
 ## ön kol kâğıdın ardında kalıyordu (yaprağın ortası omuzdan 19–22 cm dışta, yüzü 18° yere bakıyordu, ön kol önden bakışa
 ## 17°: yen "kara top"); Nihat'ta bilek 39° bükük (benzetim)
-## Yaprağın yüzü kolun yanına bu kadar dönük (rad; 0,3'te ön kol önden bakışa paralel kalıyordu)
-const GOSTER_DONUK := 0.5
+## Yaprağın yüzü kolun yanına bu kadar dönük (rad). Yan kenardan tutuşta 0,3'te ön kol önden bakışa paralel kalıyordu (0,5);
+## alttan tutuşta 0,5 yaprağı gövdenin yanına taşıyordu
+const GOSTER_DONUK := 0.3
 ## Yaprağın üst yönü yukarı − karşıya × YATIK: üstü tutana doğru 7° geriye yatık (−0,32'de karşıdakine yatık, yüzü 18° yere
 ## bakıyordu)
 const GOSTER_YATIK := 0.12
@@ -4247,12 +4249,13 @@ const GOSTER_YATIK := 0.12
 ## kanadı")
 const GOSTER_DIRSEK := 45.0
 const GOSTER_DIRSEK_DIS := 8.0
-## Ön kol elin dinlenme doğrultusundan avuç yanına bu kadar (derece): el ön kolun doğrultusunda, bilek biraz geride
-const GOSTER_BILEK := 30.0
-## Başparmağın ucu yaprağın alt kenarından ve dış kenarından içeride (m; dar ya da kısa yaprakta kenarın payıyla sınırlı).
-## 0,002'de el alt dış köşedeydi
-const GOSTER_ALT := 0.085
-const GOSTER_YAN := 0.022
+## Ön kol elin dinlenme doğrultusundan avuç yanına bu kadar (derece): el ön kolun doğrultusunda, bilek geride. Alttan
+## tutuşta 30°'de bilek yaprağın alt kenarına yakın kalıyor, kalın yen (Nihat) kâğıdın alt iç köşesinden öne çıkıyordu
+const GOSTER_BILEK := 40.0
+## Başparmağın ucu yaprağın alt kenarından ve dış kenarından içeride (m; dar ya da kısa yaprakta kenarın payıyla sınırlı:
+## alttan %30, yandan %45). Alttan tutuşta başparmak alt kenarın ortasına yakın; parmaklar arkada yaprağın içinde kalır
+const GOSTER_ALT := 0.025
+const GOSTER_YAN := 0.11
 ## Koltuk altında eşya varsa (Person.tuck, sol koltuk; bugün yalnız Edirne'de Mehmed'in kitabı) yaprağın iç kenarı ondan
 ## bu kadar uzak (m; eski 0,16 çimdikten ölçülüyordu, çimdikten iç kenara 0,13 m)
 const GOSTER_KOLTUK_AYIR := 0.03
@@ -4262,6 +4265,10 @@ const GOSTER_UST := 0.4
 ## Tepsi, tabak gibi taşınan eşya yaprak değildir (3: Hikmet'in çay tepsisi çimdikle tutuluyordu): yaprakta en uzun kenar
 ## sınırı ve yaprağın bütün ağları yaprağın doğrudan çocuğu (bardak gibi iç içe düğümü olan eşya taşınır, gösterilmez)
 const GOSTER_EN_UZUN := 0.35
+## Parmakların yaprağın düzlemindeki yönü (derece): içe (0, gövdenin ortasına) → yukarı (90). inceleme9: içe (0) tutuşta
+## başparmak önde, avuç karşıya dönüktü; bilek 68° burulup dirsek yana açılıyor, el önden kâğıdın yanında yassı koyu kürek
+## gibi görünüyordu (Nihat 4, iç oğlanı 3). Yukarıya yakın: el kâğıdın altından tutar, ön kol aşağıdan gelir (bilek −25°)
+const GOSTER_KOSE := 82.0
 
 func _goster_yaprak(z: Dictionary) -> Node3D:
 	if z["yan"] != "r" or OS.has_environment("GDERI_BURULMA0") or (z.get("kv_b", {}) as Dictionary).is_empty():
@@ -4290,6 +4297,7 @@ func _goster_yaprak(z: Dictionary) -> Node3D:
 		m.set_meta("_gd_goster_yok", true)
 		return null
 	# Bu elde kart tutuşu kurulamıyorsa (başparmak yaprağın düzlemini aşamıyor) eşya sıradan tutulur
+	Kavrama.parmak_olc(skel, z["kv_b"])
 	if Kavrama.kart_poz(z["kv_b"], skel.global_transform.basis.get_scale().x, float(_goster_olcu(m)[4])).is_empty():
 		return null
 	return m
@@ -4325,7 +4333,9 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	# El yaprağın çerçevesinde: kart_poz'un normali N'ye, kenardan içe yönü M'ye
 	var kn: Vector3 = kp["n"]
 	var km: Vector3 = kp["m"]
-	var R := (Basis(N, M, N.cross(M)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
+	var th := deg_to_rad(GOSTER_KOSE)
+	var KM := (M * cos(th) + U * sin(th)).normalized()
+	var R := (Basis(N, KM, N.cross(KM)) * Basis(kn, km, kn.cross(km)).inverse()).orthonormalized()
 	var hg: Transform3D = b["hg"]
 	var nokta: Vector3 = kp["nokta"]
 	# Ön kol: elin dinlenmedeki ön kol doğrultusu GOSTER_BILEK kadar avuç yanına (el ön kolun doğrultusunda kalır)
@@ -4396,7 +4406,7 @@ func _goster_olcu(m: Node3D) -> Array:
 	var sc := m.global_basis.get_scale()
 	var l := k.size[li] * sc[li]
 	var w := k.size[mi] * sc[mi]
-	return [l, w, minf(GOSTER_ALT, l * 0.3), minf(GOSTER_YAN, w * 0.35), k.size[ni] * sc[ni]]
+	return [l, w, minf(GOSTER_ALT, l * 0.3), minf(GOSTER_YAN, w * 0.45), k.size[ni] * sc[ni]]
 
 
 ## Yaprağın üst kenarının sınırı (iskelet uzayı, −asagi boyunca): omuz ekleminden başın köküne yolun GOSTER_UST'ü
@@ -4455,15 +4465,20 @@ func _goster_ele() -> void:
 		if iy.length() < 1e-5:
 			continue
 		iy = iy.normalized()
+		# Parmaklar yaprağın düzleminde içe-yukarı (GOSTER_KOSE): yaprağın içe (Mw) ve yukarı (Uw) yönleri elin yönünden
+		var th := deg_to_rad(GOSTER_KOSE)
+		var kpw := n.cross(iy)
+		var Mw := iy * cos(th) + kpw * sin(th)
+		var Uw := iy * sin(th) - kpw * cos(th)
 		var P := gx * (hp.origin + Ra * ((kp["nokta"] as Vector3) - hg.origin))
 		var cols: Array = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-		cols[li] = iy.cross(n)
+		cols[li] = Uw
 		cols[ni] = n
 		cols[mi] = (cols[(mi + 1) % 3] as Vector3).cross(cols[(mi + 2) % 3])
 		var B := Basis(cols[0] * sc.x, cols[1] * sc.y, cols[2] * sc.z)
 		var yerel := k.get_center()
 		yerel[li] = k.position[li] + float(ol[2]) / maxf(sc[li], 0.0001)
-		yerel[mi] += signf((cols[mi] as Vector3).dot(-iy) + 1e-4) * (k.size[mi] * 0.5 - float(ol[3]) / maxf(sc[mi], 0.0001))
+		yerel[mi] += signf((cols[mi] as Vector3).dot(-Mw) + 1e-4) * (k.size[mi] * 0.5 - float(ol[3]) / maxf(sc[mi], 0.0001))
 		m.global_transform = Transform3D(B, P - B * yerel)
 		z["gy_m"] = m
 		z["gy_rel"] = (gx * hp).affine_inverse() * m.global_transform
@@ -4481,7 +4496,7 @@ func _kart_parmak_denetle(z: Dictionary, m: Node3D, k: AABB, ni: int, li: int, m
 	var inv := m.global_transform.affine_inverse() * skel.global_transform
 	var sc := m.global_basis.get_scale()
 	var c := k.get_center()[ni]
-	var py := Kavrama.parmak_yari(z["kv_b"])
+	var py := Kavrama.kart_parmak_yari(z["kv_b"], skel.global_transform.basis.get_scale().x)
 	for p: String in ["Middle", "Ring", "Pinky"]:
 		var i := skel.find_bone(y + p + "4")
 		if i < 0:

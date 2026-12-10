@@ -152,6 +152,77 @@ static func parmak_yari(bilgi: Dictionary) -> float:
 	return PARMAK_YARI * float(bilgi.get("el_k", 1.0))
 
 
+## Kart tutuşunda parmak yarı kalınlığı (m): PARMAK_YARI ile modelin ölçülen parmağının (parmak_olc) büyüğü. Modellerin
+## parmakları PARMAK_YARI'dan kalın (1,7 m boyda avuç yanı %90'lık 13–19 mm): yaprağın arka yüzüne 9 mm'de oturan uçlar
+## kâğıdın içinden öne çıkıyordu (inceleme9, 10a/12 yeniçeri: kâğıdın önünde ten lekeleri)
+static func kart_parmak_yari(bilgi: Dictionary, olc: float) -> float:
+	return maxf(parmak_yari(bilgi), float(bilgi.get("parmak_r_s", 0.0)) * olc)
+
+
+## İşaret ile ortanın orta ve uç boğumlarına baskın bağlı deri köşelerinin kemik ekseninden avuç yanına uzaklığı
+## (iskelet birimi, %90'lık; dinlenmede, küçültülmüş elde de: bağ' · köşe dinlenme konumunu verir) → bilgi["parmak_r_s"].
+## El bilgisi başına bir kez; kart_poz'dan önce çağrılır (önbellek anahtarı kalınlığı içermez).
+static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
+	if bilgi.is_empty() or bilgi.has("parmak_r_s"):
+		return
+	bilgi["parmak_r_s"] = 0.0
+	var y := str(bilgi["id"]).get_slice("|", 1)
+	var nn: Vector3 = bilgi["n0"]
+	var seg := {}
+	for p in ["Index", "Middle"]:
+		for j in [2, 3]:
+			var i := sk.find_bone("%s%s%d" % [y, p, j])
+			var c := sk.find_bone("%s%s%d" % [y, p, j + 1])
+			if i >= 0 and c >= 0:
+				seg[i] = [sk.get_bone_global_rest(i).origin, sk.get_bone_global_rest(c).origin]
+	if seg.is_empty():
+		return
+	var h := PackedFloat32Array()
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or not mi.mesh is ArrayMesh:
+			continue
+		var bag := {}
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = sk.find_bone(mi.skin.get_bind_name(b))
+			if seg.has(bi):
+				bag[b] = [sk.get_bone_global_rest(bi) * mi.skin.get_bind_pose(b), seg[bi]]
+		if bag.is_empty():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var ar := mi.mesh.surface_get_arrays(s)
+			var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var B = ar[Mesh.ARRAY_BONES]
+			var W = ar[Mesh.ARRAY_WEIGHTS]
+			if V.is_empty() or B == null or W == null:
+				continue
+			var bpv: int = (B as PackedInt32Array).size() / V.size()
+			for i in V.size():
+				var eb := -1
+				var ew := 0.0
+				for j in bpv:
+					var w: float = W[i * bpv + j]
+					if w > ew:
+						ew = w
+						eb = B[i * bpv + j]
+				if ew < 0.5 or not bag.has(eb):
+					continue
+				var p: Vector3 = (bag[eb][0] as Transform3D) * V[i]
+				var a: Vector3 = bag[eb][1][0]
+				var d: Vector3 = (bag[eb][1][1] as Vector3) - a
+				var t := (p - a).dot(d) / maxf(d.length_squared(), 1e-12)
+				if t < 0.1 or t > 0.95:
+					continue
+				var u := (p - a - d * t).dot(nn)
+				if u > 0.0:
+					h.append(u)
+	if h.size() < 12:
+		return
+	h.sort()
+	bilgi["parmak_r_s"] = h[int(h.size() * 0.9)]
+
+
 ## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre);
 ## "kart" (gösterilen yaprak, kart_poz): r_s yaprağın kalınlığı (m); "cimdik": r_s uçların istenen aralığı (m; 0: buluşur)
 static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0) -> void:
@@ -341,7 +412,7 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float) -> Dictionary:
 	if not bas.has("Thumb") or not bas.has("Index") or not bas.has("Middle") or int(bas["Thumb"][1]) < 2:
 		return sonuc
 	var io := 1.0 / maxf(olc, 0.0001)
-	var py := parmak_yari(bilgi) * io
+	var py := kart_parmak_yari(bilgi, olc) * io
 	var kl := kal * io
 	var f0: Vector3 = bilgi["f0"]
 	var n0: Vector3 = bilgi["n0"]

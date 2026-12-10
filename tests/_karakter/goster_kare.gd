@@ -53,7 +53,14 @@ func _ready() -> void:
 			tw0.tween_property(e[1], "position", (e[1] as Person).position + Vector3(0, 0, 2), 1.2)
 		await get_tree().create_timer(1.4).timeout
 	for e: Array in kisiler:
-		(e[1] as Person).receive_item(Handover.form_model(), (e[1] as Person).global_position + Vector3(0.3, 1.2, 0.6), false, false)
+		var fm := Handover.form_model()
+		if _arg("golgesiz") == "1":
+			# Tanı: kâğıdın gölgesi kolu karartıyor mu
+			for c in fm.find_children("*", "GeometryInstance3D", true, false):
+				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if fm is GeometryInstance3D:
+				(fm as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(e[1] as Person).receive_item(fm, (e[1] as Person).global_position + Vector3(0.3, 1.2, 0.6), false, false)
 	if _arg("takip") == "1":
 		await get_tree().create_timer(0.06).timeout
 		for e: Array in kisiler:
@@ -65,6 +72,22 @@ func _ready() -> void:
 				print("TAKIP i=%d t=%.3f kisi=%s %s" % [i, Time.get_ticks_msec() / 1000.0, e[0], _olc(g)])
 	for i in 60:
 		await get_tree().process_frame
+	if _arg("devret") == "1":
+		# 12 gibi: iç oğlanı gösterdiği formun kopyasını okuyana verir (chapter12._give_to_fatih: model.duplicate(),
+		# release_item, receive_item(read)); burada okuyan Nihat. Okunan yüzün okuyana dönüklüğü basılır
+		var veren: Person = kisiler[1][1]
+		var alan: Person = kisiler[0][1]
+		var hn: Node3D = veren.rig._held
+		if hn != null and hn.get_child_count() > 0:
+			var m0 := hn.get_child(0) as Node3D
+			var from := m0.global_position
+			var m2 := m0.duplicate() as Node3D
+			veren.rig.release_item()
+			alan.receive_item(m2, from, true)
+			for i in 60:
+				await get_tree().process_frame
+			var bas := alan.global_position + Vector3(0, 1.6, 0)
+			print("OKUYUZ on=%.2f (+z yüzü okuyanın başına dönük: > 0)" % m2.global_basis.z.normalized().dot((bas - m2.global_position).normalized()))
 	if _arg("yuru") == "1":
 		# Otağdaki iç oğlanı gibi: konum aradeğerle yürür (OtagHall.page_walk), kare yürürken
 		for e: Array in kisiler:

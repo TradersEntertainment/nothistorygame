@@ -165,8 +165,10 @@ static func hand_rifle(scene: Node3D, player: Player, giver: Node3D) -> void:
 static func form_model() -> Node3D:
 	var n := Node3D.new()
 	Props.box(n, Vector3(0.21, 0.29, 0.004), Vector3.ZERO, Color("f4f1ea"))
-	Props.box(n, Vector3(0.21, 0.035, 0.005), Vector3(0, 0.12, 0.0005), Color("5a6470"))
+	# Başlık ve satırlar yalnız ön yüzde (+z, 1 mm): 5 mm kalınlıkta (z −0,002…+0,003) arka yüzle aynı düzlemdeydiler, arka
+	# yüz de yazılı görünüyordu (12: Fatih formu doğru tutarken oyuncu satırları görüp "arkasını okuyor" sanıyordu; inceleme9)
+	Props.box(n, Vector3(0.21, 0.035, 0.001), Vector3(0, 0.12, 0.0025), Color("5a6470"))
 	for k in 6:
-		Props.box(n, Vector3(0.16, 0.004, 0.005), Vector3(-0.01, 0.06 - k * 0.03, 0.0005), Color("8a8f98"))
+		Props.box(n, Vector3(0.16, 0.004, 0.001), Vector3(-0.01, 0.06 - k * 0.03, 0.0025), Color("8a8f98"))
 	Props.strip_outlines(n)
 	return n
