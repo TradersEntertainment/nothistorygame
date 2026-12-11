@@ -60,9 +60,11 @@ func _ready() -> void:
 		x += 4.0
 	for i in 6:
 		await get_tree().process_frame
+	# esya=yok: eşyasız ayakta duruş (rahat el); yakın el kareleri yine çekilir
 	for e: Array in kisiler:
 		var s0: Person = e[1]
-		await s0.receive_item(_esya(), s0.global_position + Vector3(0.9, 1.1, 0.3), true)
+		if _arg("esya", "form") != "yok":
+			await s0.receive_item(_esya(), s0.global_position + Vector3(0.9, 1.1, 0.3), true)
 	for i in 90:
 		await get_tree().process_frame
 	for e: Array in kisiler:
@@ -104,8 +106,9 @@ func _ready() -> void:
 			var bas: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(bi).origin if bi >= 0 else s.global_position + Vector3(0, 1.6, 0)
 			var gz := (bas - kc)
 			print("KARTGOZ kisi=%s uzak=%.2fm yuz_aci=%.0f kart_y=%.2f bas_y=%.2f" % [e[0], gz.length(), rad_to_deg(acos(absf(kn.dot(gz.normalized())))), kc.y - s.global_position.y, bas.y - s.global_position.y])
-		print("KESISIM kisi=%s sag %s" % [e[0], Kesisim.olc(g, kit, "r")])
-		print("KESISIM kisi=%s sol %s" % [e[0], Kesisim.olc(g, kit, "l")])
+		if kit != null:
+			print("KESISIM kisi=%s sag %s" % [e[0], Kesisim.olc(g, kit, "r")])
+			print("KESISIM kisi=%s sol %s" % [e[0], Kesisim.olc(g, kit, "l")])
 	get_tree().quit()
 
 

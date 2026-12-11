@@ -5290,7 +5290,9 @@ const OKU_BUKUM_ADAY := [20.0, 40.0, 55.0, 70.0]
 const OKU_KOSE_EN := -10.0
 const OKU_KOSE_COK := 70.0
 const OKU_KOSE_ADIM := 5.0
-const OKU_INIS_ORAN := [0.12, 0.35, 0.6]
+## 0,6 çıkarıldı (11 Aralık): Fatih'te arama alt köşeyi seçiyordu; iki el kâğıdın altından "tepsi" gibi görünüyordu.
+## Yan kenarda (0,12–0,35) Fatih, Nihat2 ve Hikmet KESISIM 0, kavrama yanlardan
+const OKU_INIS_ORAN := [0.12, 0.35]
 ## İki elin doğal ayrılığı: sol elde köşe +OKU_AYRI_KOSE°, iniş +OKU_AYRI_INIS × yarı boy; sağ elde eksi
 const OKU_AYRI_KOSE := 3.0
 const OKU_AYRI_INIS := 0.04
