@@ -214,3 +214,44 @@ static func lod_dizinleri(arr: Array) -> Dictionary:
 	for l in im.get_surface_lod_count(0):
 		lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
 	return lods
+
+
+## G30c: LOD basamakları UV'yi de taşıyarak (lod_dizinleri yalnız köşe/normal veriyor: sadeleştirme UV dikişlerini
+## kaynaştırıyor, dokulu ağda doku kayıyor). Aynı ayarlar (25°, 60). HayvanPisir de bunu kullanır.
+static func lod_dizinleri_uv(arr: Array) -> Dictionary:
+	var kopya := []
+	kopya.resize(Mesh.ARRAY_MAX)
+	kopya[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
+	kopya[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+	if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array and (arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size() == (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		kopya[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_TEX_UV]
+	kopya[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, kopya)
+	im.generate_lods(25.0, 60.0, [])
+	var lods := {}
+	for l in im.get_surface_lod_count(0):
+		lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
+	return lods
+
+
+## 0.99.144 (yeni Fatih uzakta bronz): GDeri kişi ağının LOD'ları UV'siz kopyada üretiliyordu; Tripo atlası çok parçalı
+## olduğundan sadeleştirme dikişleri kaynaştırıp üçgenleri komşu adalara geriyor, ağ 3–9 m'de (UV'siz hata eşiği küçük
+## modelde: Fatih ilk basamak 0,0026, Nihat2 0,0131) yüz/sarık/eller atlasın kahverengi dolgusunu alıyordu. Kişi ağında
+## basamaklar UV'li üretilir (dikişler korunur, daha az basamak); UV'siz basamaklardan yalnız UV'li en kaba basamaktan hem
+## daha kaba hem daha az üçgenli olanlar eklenir (kişi ekranda birkaç on piksel; doku ayrıntısı görünmez).
+## GDERI_LODUV0=1: eskisi (yalnız UV'siz).
+static func lod_dizinleri_kisi(arr: Array) -> Dictionary:
+	if OS.has_environment("GDERI_LODUV0"):
+		return lod_dizinleri(arr)
+	var lods := lod_dizinleri_uv(arr)
+	var esik := 0.0
+	var en_az: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	for k in lods:
+		esik = maxf(esik, float(k))
+		en_az = mini(en_az, (lods[k] as PackedInt32Array).size())
+	var uvsiz := lod_dizinleri(arr)
+	for k in uvsiz:
+		if float(k) > esik and (uvsiz[k] as PackedInt32Array).size() < en_az:
+			lods[k] = uvsiz[k]
+	return lods

@@ -87,14 +87,24 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 		if a[1] == Vector3.INF and eski == null:
 			continue
 		# Kişi yürüyorsa (iç oğlanı eşyayı götürürken) kamera onu her karede izler: bekleme boyunca kayıyor, tutan el
-		# ve kâğıt kadrajın dışına düşüyordu (0.99.144, 3yan kareleri)
-		var t0 := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - t0 < 270:
-			_yerlestir(kam, kisi, a[1], eski)
-			kam.current = true
-			await get_tree().process_frame
-			if not is_instance_valid(kisi):
-				break
+		# ve kâğıt kadrajın dışına düşüyordu (0.99.144, 3yan kareleri). Sahneyi bu çekim durdurduysa kişi kıpırdamaz: açı
+		# başına yalnız birkaç kare. Durmuş sahnede de diyalog (HUD, PROCESS_MODE_ALWAYS) ilerliyor; açı başına 270 ms'lik
+		# izlemede 3'te konuşma geçip kart elden bırakılıyor, 3yan ve 4oyun açıları çekilmiyordu
+		if durdu:
+			for f in 3:
+				_yerlestir(kam, kisi, a[1], eski)
+				kam.current = true
+				await get_tree().process_frame
+				if not is_instance_valid(kisi):
+					break
+		else:
+			var t0 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < 270:
+				_yerlestir(kam, kisi, a[1], eski)
+				kam.current = true
+				await get_tree().process_frame
+				if not is_instance_valid(kisi):
+					break
 		# Player birinci şahıs eşyalarını başka kamera açıkken kendi katmanına 0,25 sn'de bir taşır
 		for f in 2:
 			if is_instance_valid(kisi):
