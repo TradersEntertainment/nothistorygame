@@ -2,8 +2,8 @@
  "fatih": {
   "dosya": "res://assets/models/g/kadro/fatih.glb",
   "rol": "lider",
-  "tarif": "Sultan Mehmed II the Conqueror in 1453, majestic, wise and commanding: a regal composed bearing, a full well-groomed dark beard and moustache, the famous hooked nose, deep thoughtful intelligent eyes, a calm proud expression; a large white imperial turban with a jewelled gold aigrette and a white feather plume; a magnificent ceremonial outer kaftan of heavy gold-and-crimson silk brocade with large",
-  "ucgen": 9338,
+  "tarif": "Sultan Mehmed II the Conqueror in 1453, about 21 years old, painterly animated-film style with a realistic likeness: slim dark beard and moustache, large white turban with a gold jewelled aigrette and a white plume, wide dark brown fur collar, a magnificent outer kaftan of gold-and-crimson tulip-pattern silk brocade worn with the arms through its own short wide sleeves ending just below the elbows (nothing hangs under the arms), a green silk inner kaftan with narrow sleeves ending in thin gold cuffs at the wrist, bare wrists and five separate open fingers, gold belt, yellow boots; T-pose with palms facing forward",
+  "ucgen": 14365,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -16,11 +16,11 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2275776,
+  "bayt": 4094568,
   "parmak": {
    "nakil": true,
-   "sag_kose": 598,
-   "sol_kose": 642,
+   "sag_kose": 1072,
+   "sol_kose": 1099,
    "sag": true,
    "sol": true
   }

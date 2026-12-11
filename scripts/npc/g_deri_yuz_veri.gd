@@ -57,7 +57,7 @@ const M := {
 	"edison": {"ipd": 0.02994, "kapak": [0.3982, 0.3982], "boyali": "", "genlik": 1.00, "cene": 0.2835, "dogrulandi": true, "acik": 1.450, "dar": false, "ucgen_ek": 146, "konusma": 2.55},
 	"einstein": {"ipd": 0.03404, "kapak": [0.3995, 0.3995], "boyali": "", "genlik": 0.70, "cene": 0.2510, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 144, "konusma": 2.55},
 	"evliya": {"ipd": 0.03433, "kapak": [0.4001, 0.4001], "boyali": "", "genlik": 0.70, "cene": 0.3148, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 144, "konusma": 2.55},
-	"fatih": {"ipd": 0.03437, "kapak": [0.0, 0.0], "boyali": "", "genlik": 1.00, "cene": 0.2616, "dogrulandi": true, "acik": 1.450, "dar": false, "ucgen_ek": 144, "konusma": 2.55},
+	"fatih": {"ipd": 0.02920, "kapak": [0.0, 0.0], "boyali": "", "genlik": 1.00, "cene": 0.3203, "dogrulandi": true, "acik": 1.450, "dar": false, "ucgen_ek": 92, "konusma": 2.55},
 	"fesli_efendi": {"ipd": 0.02788, "kapak": [0.3924, 0.3924], "boyali": "", "genlik": 0.70, "cene": 0.2690, "dogrulandi": false, "acik": 1.450, "dar": false, "ucgen_ek": 114, "konusma": 2.55},
 	"firuz": {"ipd": 0.03745, "kapak": [0.0, 0.0], "boyali": "", "genlik": 1.00, "cene": 0.3281, "dogrulandi": true, "acik": 1.440, "dar": true, "ucgen_ek": 148, "konusma": 2.57},
 	"fotrlu_1920": {"ipd": 0.02934, "kapak": [0.3968, 0.3968], "boyali": "", "genlik": 0.70, "cene": 0.2415, "dogrulandi": false, "acik": 1.422, "dar": true, "ucgen_ek": 142, "konusma": 2.60},

@@ -7445,155 +7445,134 @@
  "fatih": {
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
-  "acik_oran": 0.421,
+  "acik_oran": 0.549,
   "ad": "fatih",
   "agiz3": [
    [
-    0.09632,
-    0.79651,
-    0.01799
+    0.08448,
+    0.82937,
+    0.01478
    ],
    [
-    0.10827,
-    0.79651,
-    0.00081
+    0.08608,
+    0.8289,
+    0.00112
    ],
    [
-    0.09736,
-    0.79651,
-    -0.01638
+    0.08398,
+    0.82937,
+    -0.01159
    ]
   ],
-  "agiz_yar": 0.01719,
-  "burun_agiz": 0.00967,
+  "agiz_yar": 0.01319,
+  "burun_agiz": 0.0113,
   "dar": false,
   "dar_alt": false,
   "dis": false,
   "dis_bandi": true,
   "dogrulandi": true,
-  "dort_kayip": 0.1132010817527771,
-  "dudak_yol": 7,
-  "dudak_yol_ilk": 5,
-  "elle": {},
-  "elle_var": false,
+  "dort_kayip": 0.05962938815355301,
+  "dudak_yol": 11,
+  "dudak_yol_ilk": 11,
+  "elle": {
+   "agiz2": [
+    [
+     235,
+     384
+    ],
+    [
+     264,
+     385
+    ],
+    [
+     291,
+     384
+    ]
+   ],
+   "burun2": [
+    261,
+    361
+   ],
+   "goz2": [
+    [
+     232,
+     320
+    ],
+    [
+     294,
+     320
+    ]
+   ],
+   "kas2": [
+    [
+     232,
+     303
+    ],
+    [
+     293,
+     303
+    ]
+   ]
+  },
+  "elle_var": true,
   "goz3": [
    [
-    0.09623,
-    0.83142,
-    0.02122
+    0.0798,
+    0.85951,
+    0.0162
    ],
    [
-    0.09851,
-    0.83142,
-    -0.01316
+    0.07996,
+    0.85951,
+    -0.01301
    ]
   ],
   "ic_yedek": false,
-  "ipd": 0.03437,
-  "jaw_aci": 0.2616,
+  "ipd": 0.0292,
+  "jaw_aci": 0.3203,
   "kapak": [
-   0.3931,
-   0.3931
+   null,
+   null
   ],
   "kapak_bilgi": [
    {
-    "acik_nokta": true,
-    "dE": 13.4,
-    "dE_ust": 6.6,
-    "dE_yan": 5.6,
-    "goz": [
-     0.09623,
-     0.83142,
-     0.02122
-    ],
-    "orta_on": 0.045,
-    "piv": [
-     0.07732,
-     0.83142,
-     0.02122
-    ],
-    "ref_ust": [
-     139,
-     103,
-     75
-    ],
-    "ref_ust_dy": 0.45999999999999985,
-    "ref_yan": [
-     174,
-     131,
-     97
-    ],
-    "tek_ton": ""
+    "neden": "soluk kapak: oyun içi ifade_sayfa'da kapalı kapak beyaz göz gibi (Theodoros'ta da; G31c kapak rengi sistemik). Eski Fatih de kırpmasızdı."
    },
    {
-    "acik_nokta": true,
-    "dE": 12.2,
-    "dE_ust": 6.7,
-    "dE_yan": 5.7,
-    "goz": [
-     0.09851,
-     0.83142,
-     -0.01316
-    ],
-    "orta_on": 0.045,
-    "piv": [
-     0.0796,
-     0.83142,
-     -0.01316
-    ],
-    "ref_ust": [
-     162,
-     128,
-     94
-    ],
-    "ref_ust_dy": 0.3599999999999999,
-    "ref_yan": [
-     201,
-     156,
-     119
-    ],
-    "tek_ton": ""
+    "neden": "soluk kapak: oyun içi ifade_sayfa'da kapalı kapak beyaz göz gibi (Theodoros'ta da; G31c kapak rengi sistemik). Eski Fatih de kırpmasızdı."
    }
   ],
-  "kapak_kavis": [
-   0.094,
-   0.046
-  ],
   "kapak_ok": false,
-  "kapak_ortu": [
-   0.68,
-   0.96
-  ],
-  "kapak_red": "örtü",
+  "kapak_yok_elle": "soluk kapak: oyun içi ifade_sayfa'da kapalı kapak beyaz göz gibi (Theodoros'ta da; G31c kapak rengi sistemik). Eski Fatih de kırpmasızdı.",
   "kas3": [
    [
-    0.10065,
-    0.84055,
-    0.02122
+    0.0854,
+    0.86752,
+    0.0162
    ],
    [
-    0.10072,
-    0.83626,
-    -0.01316
+    0.08531,
+    0.86752,
+    -0.01254
    ]
   ],
-  "kaynak": "78f99aa5a",
-  "kose_ek": 122,
-  "koyu": 55.9,
+  "kaynak": "disk",
+  "kose_ek": 86,
+  "koyu": 57.7,
   "neden": "",
   "oto": true,
   "tasma_arac": [
-   0,
+   2,
    0,
    0
   ],
   "tasma_ayar": {
-   "duzeltme": 17,
+   "duzeltme": 1,
    "kapak_kapali": false,
    "perde": 0
   },
   "tavan": false,
-  "ucgen_ek": 144,
+  "ucgen_ek": 92,
   "yontem": "kemik",
   "yuz": true
  },
