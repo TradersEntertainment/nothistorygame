@@ -5303,13 +5303,15 @@ func _oku_ara(b: Dictionary, kal: float) -> float:
 ## (KESISIM 8,6 cm); 0°'de el "tepsi" gibiydi. Düz parmaklarla avuç kâğıda koşuttu: öne uzanan ön kolla bilek 50–90°
 ## bükülüyordu. Şimdi parmak köklerinin bükülmesi (OKU_BUKUM_ADAY; Kavrama.kart_poz okuma kipi), köşe açısı (OKU_KOSE_*)
 ## ve başparmak izinin ortadan inişi (OKU_INIS_ORAN × yarı boy) el başına aranır (_oku_kart_ara)
-const OKU_BUKUM_ADAY := [20.0, 40.0, 55.0, 70.0]
+const OKU_BUKUM_ADAY := [40.0, 55.0, 70.0, 80.0, 90.0]
 const OKU_KOSE_EN := -10.0
-const OKU_KOSE_COK := 70.0
+const OKU_KOSE_COK := 30.0
 const OKU_KOSE_ADIM := 5.0
 ## 0,6 çıkarıldı (11 Aralık): Fatih'te arama alt köşeyi seçiyordu; iki el kâğıdın altından "tepsi" gibi görünüyordu.
-## Yan kenarda (0,12–0,35) Fatih, Nihat2 ve Hikmet KESISIM 0, kavrama yanlardan
-const OKU_INIS_ORAN := [0.12, 0.35]
+## 12 Aralık: 0,12–0,35'te de (köşe 70°'ye dek) arama parmakları yukarı-içe koyuyordu, avuçlar 40–45° yukarı bakıyor,
+## önden kâğıdı alttan taşıyor gibiydi (inceleme14). Şimdi ortanın üstü de (eksi) aranır, köşe en çok OKU_KOSE_COK; avucu
+## yukarı bakan aday OKU_P_AVUC_YUKARI'yla cezalanır
+const OKU_INIS_ORAN := [-0.25, -0.1, 0.12, 0.35]
 ## İki elin doğal ayrılığı: sol elde köşe +OKU_AYRI_KOSE°, iniş +OKU_AYRI_INIS × yarı boy; sağ elde eksi
 const OKU_AYRI_KOSE := 3.0
 const OKU_AYRI_INIS := 0.04
@@ -5344,6 +5346,12 @@ const OKU_BILEK_GERI := 20.0
 const OKU_BILEK_YAN := 10.0
 const OKU_P_BILEK := 0.3
 const OKU_P_ERIM := 100.0
+## Avucun yukarı bakması (avuç normalinin yatayın üstündeki açısı) OKU_AVUC_YUKARI'yı aşınca derece başına OKU_P_AVUC_YUKARI.
+## inceleme14 (iki ajan 4–6/10, "tepsi"; 12 Aralık): okunan yaprak geriye yatık (yüzü göze), parmaklar arka yüzde ve avuç
+## yaprağa yarı koşutken avuç 43° yukarı ve öne bakıyordu, yaprak alttan taşınıyor gibiydi. Gerçek okuyan yaprağı yan
+## kenarlarından tutar, avuçlar birbirine bakar, parmaklar kenardan dolanıp arka yüze geçer (bukum 80–90°, köşe ~0)
+const OKU_AVUC_YUKARI := 15.0
+const OKU_P_AVUC_YUKARI := 1.0
 const OKU_KARSI := 0.02
 const OKU_P_KARSI := 1.5
 ## Seçim el başına saklanır (z["ok_sec"]); yaprağın ölçüsü OKU_SEC_PAY'dan (m), yan kenarının ortası omza göre
@@ -5422,7 +5430,8 @@ func _oku_kart(z: Dictionary, b: Dictionary, kit: Node3D, skel_inv: Transform3D,
 			roundi(yer.x / OKU_SEC_YER), roundi(yer.y / OKU_SEC_YER), roundi(yer.z / OKU_SEC_YER),
 			roundi(N.x * 10.0), roundi(N.y * 10.0), roundi(N.z * 10.0), roundi(KM.x * 10.0), roundi(KM.y * 10.0), roundi(KM.z * 10.0)]
 		if not _oku_kart_bellek.has(key):
-			_oku_kart_bellek[key] = _oku_kart_ara(z, b, olc, kal, gen, yari_h, N, KM, Us, s_y, P0, dKM, dU, kutup)
+			_oku_kart_bellek[key] = _oku_kart_ara(z, b, olc, kal, gen, yari_h, N, KM, Us, s_y, P0, dKM, dU, kutup,
+				(skel_inv.basis * Vector3.UP).normalized())
 			# Arama parmakları adayların pozlarına yazdı: seçilen poz aşağıda yeniden yazılır
 			z["kv_poz"] = ""
 		sec = [kim, boy, _oku_kart_bellek[key], yer, N, KM]
@@ -5475,7 +5484,8 @@ func _oku_kart(z: Dictionary, b: Dictionary, kit: Node3D, skel_inv: Transform3D,
 ## başına içe ve aşağı kayma. Döner: [bukum (derece), th (rad), iniş (m), Vector2(içerilik, kayma) (m)]; kart tutuşu
 ## hiçbir bükülmede kurulamazsa boş
 func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: float, yari_h: float,
-		N: Vector3, KM: Vector3, Us: Vector3, s_y: float, P0: Vector3, dKM: Vector3, dU: Vector3, kutup: Vector3) -> Array:
+		N: Vector3, KM: Vector3, Us: Vector3, s_y: float, P0: Vector3, dKM: Vector3, dU: Vector3, kutup: Vector3,
+		yuk: Vector3) -> Array:
 	var t0 := Time.get_ticks_usec()
 	var io := 1.0 / maxf(olc, 0.0001)
 	var hg: Transform3D = b["hg"]
@@ -5651,8 +5661,9 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 				var buk := rad_to_deg(atan2(-d.dot(nv), d.dot(h))) - buk0
 				var sap := rad_to_deg(atan2(-d.dot(yv), d.dot(h))) - sap0
 				var bil := maxf(0.0, buk - OKU_BILEK_AVUC) + maxf(0.0, -buk - OKU_BILEK_GERI) + maxf(0.0, absf(sap) - OKU_BILEK_YAN)
+				var a_yuk := rad_to_deg(asin(clampf(nv.normalized().dot(yuk), -1.0, 1.0)))
 				var p := (delme * olc * 1000.0 * OKU_P_DELME + (kes * OKU_P_KESIT + uc * OKU_P_UC + av * OKU_P_AVUC) * olc * 100.0 + bil * OKU_P_BILEK
-					+ p_karsi + (OKU_P_ERIM if (H - s).length() > erim else 0.0))
+					+ maxf(0.0, a_yuk - OKU_AVUC_YUKARI) * OKU_P_AVUC_YUKARI + p_karsi + (OKU_P_ERIM if (H - s).length() > erim else 0.0))
 				if p < en_p:
 					en_p = p
 					en = [bk, th, asa, Mh, Uh, delme * olc, uc * olc, av * olc, buk, sap, ic * olc, kp, dd * olc, kes * olc]

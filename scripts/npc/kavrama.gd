@@ -346,6 +346,11 @@ const KART_OKU_KOK := [-50, 30]
 const KART_OKU_EGIM := [5.0, 0.0, -5.0]
 ## Okuma kipinin parmak takımları (KART_PARMAK gibi; köke bukum eklenir): okurken parmaklar kâğıdın ardında kıvrık
 ## (KART_PARMAK'ın düz takımları okuma kipinde hiç seçilmiyordu, en bükük takım 3 cezasıyla bile her bükülmede seçildi)
+## Okuma kipinde bukum parmağın üç eklemine KART_OKU_BUKUM_PAY oranında dağılır (kök, orta, uç). Bütün bükülme kökteyken
+## (12 Aralık öncesi) parmaklar kökten 73–88° kırık, orta ve uç boğumları düz kalıyordu: önden el "pençe" ya da kâğıdı
+## alttan taşıyan "tepsi" gibiydi (inceleme14, sahibi: "Fatih'in eli garip"). Dağılınca kıvrım 55/47/23 gibi yumuşar, uç
+## boğumları yaprağın arka yüzüne yatar; Fatih'in sol elinde aramanın puanı 18,5'ten 6'ya indi (bilek 27° → 1°)
+const KART_OKU_BUKUM_PAY := [0.55, 0.45, 0.2]
 const KART_OKU_PARMAK := [[[12.0, 10.0, 6.0], [14.0, 12.0, 6.0], 0.0], [[18.0, 22.0, 12.0], [20.0, 24.0, 12.0], 0.5],
 	[[24.0, 35.0, 18.0], [26.0, 37.0, 18.0], 1.0]]
 ## Okuma kipinde parmakların yanlaması (_oku_yan; kök eklemde bükmeden sonra parmağın sırt normali çevresinde, derece):
@@ -512,8 +517,9 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 			var ia: Array = (pt[0] as Array).duplicate()
 			var oa: Array = (pt[1] as Array).duplicate()
 			if oku:
-				ia[0] = float(ia[0]) + bukum
-				oa[0] = float(oa[0]) + bukum
+				for j in 3:
+					ia[j] = float(ia[j]) + bukum * float(KART_OKU_BUKUM_PAY[j])
+					oa[j] = float(oa[j]) + bukum * float(KART_OKU_BUKUM_PAY[j])
 			# İşaret ile ortanın uçları yaprağa aynı yükseklikte değsin: geride kalanın kök eklemi bükülür
 			var hI := _parmak_zincir(bilgi, ik, inn, ia, 0.0)[inn].dot(n)
 			var hM := _parmak_zincir(bilgi, ok, onn, oa, 0.0)[onn].dot(n)
