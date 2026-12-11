@@ -77,6 +77,8 @@ func _binici() -> void:
 		await _cek(ad + "_yan", Vector3(3.4, 1.9, 0.2), Vector3(0, 1.5, 0))
 		await _cek(ad + "_34", Vector3(2.2, 2.3, 2.6), Vector3(0, 1.6, 0.2))
 		await _cek(ad + "_on", Vector3(0.3, 2.2, 3.4), Vector3(0, 1.7, 0))
+		# Arkadan (28o'da oyuncu Sultan'ın arkasında): kolların öne uzanışı, iç yenin kaftanın sırtından taşması
+		await _cek(ad + "_arka", Vector3(0.6, 2.4, -2.9), Vector3(0, 1.7, 0.3))
 		var gdk = p.get_node_or_null("GDeri")
 		if gdk != null and gdk.giyili():
 			var ec: Vector3 = (gdk.el_konumu("r") + gdk.el_konumu("l")) * 0.5

@@ -267,6 +267,8 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		karsi_aci = cp["karsi"]
 	else:
 		acilar = _acilar(bilgi, tur, r_s, olc)
+		if tur == "rahat" and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+			yan = rahat_yan(sk, bilgi, olc)
 	var eklem: Array = bilgi["eklem"]
 	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
 	for k in eklem.size():
@@ -687,6 +689,30 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 ## doğru, kök eklemde bükmeden sonra parmağın sırt normali çevresinde 0,5° adımla; komşunun ekseniyle yan uzaklık (k0 yönünde; orta/uç boğum ve uç,
 ## eklem sırasıyla eşlenir) iki yan yarı kalınlık + OKU_YAN_ARA'nın altına inmeden en büyük açı, en çok OKU_YAN_EN.
 ## A: parmak başına kart_poz'un açıları
+## Rahat elde parmakların yanlaması (_oku_yan ölçüsüyle; el bilgisi ve ölçek başına bir kez). 0.99.144 inceleme14 (43o
+## Fatih konuşurken, iki ajan ve sahibi: "parmak araları açık", "eli çok açık"): rahat kıvrımda (RAHAT) Fatih'in ince
+## parmaklarının arasında ~1 cm aralık kalıyor, jestte kaldırılan el önden yelpaze gibi açılıyordu. Kalın parmaklı
+## modellerde (Nihat2) aralık az, yanlama küçük ya da sıfır. KAVRAMA_RAHATYAN0=1 eskisi.
+static func rahat_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float) -> Dictionary:
+	var anahtar := "_rahat_yan|%.3f" % olc
+	if bilgi.has(anahtar):
+		return bilgi[anahtar]
+	parmak_olc(sk, bilgi)
+	var eklem: Array = bilgi["eklem"]
+	var bas := {}
+	for k in eklem.size():
+		var p: String = eklem[k][4]
+		if not bas.has(p):
+			bas[p] = [k, 0]
+		bas[p][1] += 1
+	var A := {}
+	for p: String in RAHAT:
+		A[p] = RAHAT[p]
+	var out := _oku_yan(bilgi, bas, A, olc)
+	bilgi[anahtar] = out
+	return out
+
+
 static func _oku_yan(bilgi: Dictionary, bas: Dictionary, A: Dictionary, olc: float) -> Dictionary:
 	var out := {}
 	var rk := float(bilgi.get("parmak_r_k", 0.0))

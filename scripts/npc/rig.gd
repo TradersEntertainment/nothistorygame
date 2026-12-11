@@ -73,12 +73,17 @@ const TUCK_EL := -0.55
 ## (17 ve 10a 1on34 karelerinin "tabanca eli"; Nihat'ta sağ ön kolun 3/4'ten görünen boyu 0,12-0,21 → 0,47-0,54).
 ## inceleme13 (43o Fatih yandan, iki ajan 4/5: "iki kol uyurgezer gibi kaskatı ve paralel öne uzanmış"): iki elli jestler
 ## (1 ve 4) ayna gibi simetrikti; şimdi sağ kol önde ve daha bükük, sol daha yanda ve alçak.
+## inceleme14 (43o Fatih konuşurken, iki ajan 5–6/10 ve sahibi: "eli çok açık"; "A-pozu, kollar açık ve kaskatı"): üst kol
+## 13–16° açık, ön kol 20° dışa burulmuş, avuç 50° yukarıydı: ön kol yatay dışarı uzanıyor, el omuz genişliğinin dışında avuç
+## yukarı "tepsi sunar" gibi duruyordu (ölçü: avucun yukarı bileşeni 0,58–0,84). Şimdi üst kol 7° açık ve önde, dirsek 70°,
+## ön kol gövdenin önünde, avuç içe-yukarı çapraz (Fatih'te yukarı bileşen 0,1–0,25). Soldaki dirsek değeri sağdakinden
+## 0,2 rad büyük: aynı bebek bükümünde modelin bu dirseği 15–25° az bükülüyor (aktarımda; Fatih 71°/96°, Nihat 83°/96°).
 const JEST_MODEL := [
-	[-0.5, 0.24, -0.06, 0.04, -0.9, -0.35, 0.35, 0.0, 0.9, 0.1],         # sağ el açıklar, sol kol gevşek
-	[-0.5, 0.22, -0.3, 0.28, -1.1, -0.9, 0.3, 0.35, 0.85, 0.6],         # iki el önde ve yanda, avuçlar yukarı (asimetrik)
-	[-0.06, 0.04, -0.5, 0.24, -0.35, -0.9, 0.0, 0.35, 0.1, 0.9],         # sol el açıklar
-	[-0.7, 0.24, -0.06, 0.04, -0.6, -0.35, 0.35, 0.0, 0.6, 0.1],         # sağ el açık avuçla öne-yana gösterir
-	[-0.38, 0.1, -0.3, 0.14, -1.05, -0.85, 0.15, 0.2, 0.75, 0.55],      # küçük, eller bel önünde (asimetrik)
+	[-0.28, 0.12, -0.06, 0.04, -1.38, -0.35, -0.05, 0.0, 0.4, 0.1],     # sağ el göğsün önünde açıklar, sol kol gevşek
+	[-0.32, 0.13, -0.22, 0.15, -1.38, -1.45, -0.05, 0.0, 0.42, 0.3],    # iki el gövdenin önünde (asimetrik)
+	[-0.06, 0.04, -0.28, 0.12, -0.35, -1.58, 0.0, -0.05, 0.1, 0.4],     # sol el göğsün önünde açıklar
+	[-0.72, 0.16, -0.06, 0.04, -0.75, -0.35, 0.15, 0.0, 0.32, 0.1],      # sağ el öne-yana gösterir
+	[-0.2, 0.1, -0.15, 0.12, -1.45, -1.55, -0.04, 0.0, 0.32, 0.26],     # küçük, eller bel önünde (asimetrik)
 ]
 ## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) aynı sürede
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
@@ -929,11 +934,14 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(-0.45, sin(t * 1.7) * 0.3, 0), k)
 		"ride":
-			# Dizgin: iki el önde, alçakta
-			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.75, 0, 0.12), k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.75, 0, -0.12), k)
-			_elbow(elbow_r, -1.0, k)
-			_elbow(elbow_l, -1.0, k)
+			# Dizgin: iki el önde, alçakta. inceleme14 (28o Fatih atta, iki ajan 4–6/10: "iki kol dirsekte kilitli, zombi
+			# gibi öne uzanmış", "tavuk kanadı"): üst kol 43° öne, dirsek 57° → ön kol yukarı, eller göğüs hizasında ve omuz
+			# genişliğinde açıktı. Binicide üst kol gövdenin yanında hafif önde, dirsek ~80° bükük, eller eğerin önünde
+			# bel hizasında; ön kollar içe döner (GDeri BINIS_BURULMA), eller birbirine yaklaşır
+			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.32, 0, 0.12), k)
+			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.32, 0, -0.12), k)
+			_elbow(elbow_r, -1.3, k)
+			_elbow(elbow_l, -1.3, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(sin(t * 0.5) * 0.04, sin(t * 0.3) * 0.25, 0), clampf(delta * 2.0, 0.0, 1.0))
 		"sit", "sit_ground":

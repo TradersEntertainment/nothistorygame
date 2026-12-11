@@ -195,11 +195,39 @@ func _olc(g) -> String:
 		var o1 := sk.get_bone_global_pose(kem[1]).origin
 		var o2 := sk.get_bone_global_pose(kem[2]).origin
 		out += " dirsek_aci=%.0f" % rad_to_deg((o1 - o0).angle_to(o2 - o1))
+		var kvb: Dictionary = z.get("kv_b", {})
+		if not kvb.is_empty():
+			out += " rahat_yan=%s" % str(g.Kavrama.rahat_yan(sk, kvb, sk.global_transform.basis.get_scale().x))
+		# Avuç yönü (dünya): yukarı, kişinin önüne, gövdeye doğru (yatay) bileşenleri; doğal sarkan elde avuç uyluğa bakar
+		var nvw := _avuc(sk, kem, y)
+		if nvw != Vector3.ZERO:
+			var kisi: Node3D = g.get_parent()
+			var hw := sk.global_transform * o2
+			var ic := kisi.global_position - hw
+			ic.y = 0.0
+			out += " avuc yuk=%.2f on=%.2f ic=%.2f" % [nvw.y, nvw.dot(kisi.global_basis.z), nvw.dot(ic.normalized())]
 		out += " | yan=%s kem=%s bukulme=%.0f sapma=%.0f (dinlenme %.0f/%.0f) burulma omuz=%.0f dirsek=%.0f bilek=%.0f onkol_yer=%.0f" % [
 			z["yan"], y, poz.x, poz.y, dn.x, dn.y, rad_to_deg(g._burulma(kem[0])),
 			rad_to_deg(g._burulma(f1, u2)) if f1 >= 0 and u2 >= 0 else 0.0,
 			rad_to_deg(g._burulma(kem[2], f2)) if f2 >= 0 else 0.0, rad_to_deg(g._burulma(kem[1], kem[0]))]
 	return out
+
+
+## Avuç normali (dünya, birim; başparmak kökünün öne çıktığı yön avuç içi): yoksa sıfır
+func _avuc(sk: Skeleton3D, kem: Array, y: String) -> Vector3:
+	var mi := sk.find_bone(y + "Middle1")
+	var ii := sk.find_bone(y + "Index1")
+	var pi := sk.find_bone(y + "Pinky1")
+	var ti := sk.find_bone(y + "Thumb1")
+	if mi < 0 or ii < 0 or pi < 0 or ti < 0:
+		return Vector3.ZERO
+	var bil := sk.get_bone_global_pose(kem[2]).origin
+	var h := (sk.get_bone_global_pose(mi).origin - bil).normalized()
+	var yanv := (sk.get_bone_global_pose(ii).origin - sk.get_bone_global_pose(pi).origin).normalized()
+	var nv := h.cross(yanv).normalized()
+	if (sk.get_bone_global_pose(ti).origin - bil).dot(nv) < 0.0:
+		nv = -nv
+	return (sk.global_transform.basis * nv).normalized()
 
 
 ## x: bükülme (avuç yönüne +), y: sapma (başparmak yönüne +); derece

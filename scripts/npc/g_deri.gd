@@ -2770,8 +2770,12 @@ func _son_ic() -> void:
 			# dek geriye bükülüyor, modelde el ön koldan kırık duruyordu); üst kol kendi ekseninde döner (dirsek yerinde kalır,
 			# ön kol dışa açılır), avuç ön kol ekseninde yukarı döner (aşağıda burulma kemiklerine paylaşılır). Eşya/IK yoksa.
 			var jw := rig.jest_agirlik(z["yan"])
+			var jek := rig.jest_kol(z["yan"]) * jw
+			if rig.activity == "ride" and kv_dizgin_ok(z) and not OS.has_environment("GDERI_BINIS0"):
+				# Binici (dizgin elde): bilek düz, ön kol içe döner (üst kol kendi ekseninde): eller eğerin önünde yaklaşır
+				jw = 1.0
+				jek = Vector2(BINIS_BURULMA, 0.0)
 			if not esya and hdf == Vector3.INF and jw > 0.0:
-				var jek := rig.jest_kol(z["yan"]) * jw
 				var jyon := -1.0 if z["yan"] == "r" else 1.0
 				var jbq: Quaternion = (piv[2] as Node3D).quaternion.normalized() if piv[2] != null else Quaternion.IDENTITY
 				g2 = (qi * (r1 * jbq.slerp(Quaternion.IDENTITY, jw)) * _qbs) * d[2]
@@ -4127,12 +4131,20 @@ func _el_hazirla() -> void:
 func _rahat(z: Dictionary) -> void:
 	var b: Dictionary = z.get("kv_b", {})
 	if not b.is_empty():
-		Kavrama.parmak_yaz(skel, b, "rahat")
+		Kavrama.parmak_yaz(skel, b, "rahat", 0.0, skel.global_transform.basis.get_scale().x)
 	z["kv_poz"] = "rahat"
 
 
 ## Dizginin yarıçapı (m): parmaklar ince deri kayışın (Horse._tup 0,009) çevresinde yumruk olur
 const DIZGIN_R := 0.011
+## Binicide ön kolun içe dönüşü (rad, üst kolun kendi ekseninde; jest burulmasıyla aynı yol, dışa +): 28o'da eller omuz
+## genişliğinde açıktı (inceleme14 "tavuk kanadı"); dizginde eller eğerin önünde birbirine yaklaşır
+const BINIS_BURULMA := -0.35
+
+
+## Kol dizgini tutuyor mu (binicinin parmak pozu dizgin)
+func kv_dizgin_ok(z: Dictionary) -> bool:
+	return z.get("kv_poz", "") == "dizgin"
 
 
 func _dizgin_tut(z: Dictionary) -> void:

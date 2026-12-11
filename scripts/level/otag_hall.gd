@@ -288,10 +288,10 @@ func _build_throne() -> void:
 		var zw := -sqrt(RADIUS * RADIUS - 1.5 * 1.5) + 0.12
 		var sb := Props.box(self, Vector3(3.0, 3.0, 0.05), Vector3(0, 2.8, zw), Color("8a1c24"))
 		MekanDoku.giydir(sb, "otag_tavan", Color(0.85, 0.75, 0.75))
-		Props.ball(self, 0.5, Vector3(0, 3.0, zw + 0.04), Color("d8b040"), Vector3(1, 1, 0.1), 10)
+		_madalyon(Vector3(0, 3.0, zw + 0.025))
 	else:
 		Props.box(self, Vector3(3.0, 3.0, 0.05), t + Vector3(0, 2.8, -1.9), Color("8a1c24"))
-		Props.ball(self, 0.5, t + Vector3(0, 3.0, -1.86), Color("d8b040"), Vector3(1, 1, 0.1), 10)
+		_madalyon(t + Vector3(0, 3.0, -1.875))
 	if GModel.koy(self, "tug2", t + Vector3(2.4, 0, -1.6), 0.0, GModel.gercek_hedef("tug2", {"kat": "kumas", "gd": GD_OTAG})) == null:
 		Props.cyl(self, 0.04, 3.4, t + Vector3(2.4, 1.7, -1.6), Color("5a4028"), Vector3.ZERO, 5)
 		Props.ball(self, 0.3, t + Vector3(2.4, 3.5, -1.6), Color("e8e0cc"), Vector3(1, 1.6, 1), 8)
@@ -401,6 +401,14 @@ func page_walk(to_local: Vector3) -> void:
 		get_tree().create_timer(k * 0.37, false).timeout.connect(func():
 			Audio.sfx_at("footstep_soft_%d" % (k % 4 + 1), page, -14.0))
 	await tw.finished
+
+
+## Sancak bezindeki altın madalyon (p: bezin ön yüzünde merkez; +z odaya doğru). inceleme14 (10a/12 Fatih yakın kareleri):
+## basık 10 dilimli küre tahtın ardında köşeli turuncu bir sekizgen gibi görünüyordu; yuvarlak kenarlı, kabartmalı disk
+func _madalyon(p: Vector3) -> void:
+	Props.cyl(self, 0.5, 0.03, p + Vector3(0, 0, 0.015), Color("a8802a"), Vector3(90, 0, 0), 64)
+	Props.cyl(self, 0.42, 0.04, p + Vector3(0, 0, 0.025), Color("d8b040"), Vector3(90, 0, 0), 64)
+	Props.ball(self, 0.11, p + Vector3(0, 0, 0.045), Color("e8c860"), Vector3(1, 1, 0.35), 24)
 
 
 ## Biri (Nihat, Tolga'nın yanındakiler) eşyayı Sultan'a sunacaksa iç oğlanı gelip alır, tahtın önünde eğilerek sunar.
