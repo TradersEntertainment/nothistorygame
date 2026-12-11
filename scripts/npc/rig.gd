@@ -78,12 +78,17 @@ const TUCK_EL := -0.55
 ## yukarı "tepsi sunar" gibi duruyordu (ölçü: avucun yukarı bileşeni 0,58–0,84). Şimdi üst kol 7° açık ve önde, dirsek 70°,
 ## ön kol gövdenin önünde, avuç içe-yukarı çapraz (Fatih'te yukarı bileşen 0,1–0,25). Soldaki dirsek değeri sağdakinden
 ## 0,2 rad büyük: aynı bebek bükümünde modelin bu dirseği 15–25° az bükülüyor (aktarımda; Fatih 71°/96°, Nihat 83°/96°).
+## k22 (43o Fatih konuşurken, uzak kol 3/4'ten yine "açık"): ön kollar dümdüz öne uzanıyordu; el, omuz yarı genişliğinin
+## 1,35–1,85 katı dışarıdaydı (sarkan elinki 1,6–1,7: kaftanın kalçası), 3/4 açıdan uzak el gövdenin dışında kalıyordu.
+## Şimdi ön kol üst kol ekseninde 23–40° içe dönük (burulma eksi), dirsek biraz daha bükük ve kol daha az önde: jest yapan
+## el gövdenin önünde, omuz çizgisinin içinde (0,5–1,0), omuzdan 0,33–0,41 m önde, göğüs-bel hizasında; avuçlar
+## birbirine bakar. Öne-yana gösterme (eski 3) kaldırıldı: konuşmada rastgele seçilince eli gövdeden uzağa atıyordu.
 const JEST_MODEL := [
-	[-0.28, 0.12, -0.06, 0.04, -1.38, -0.35, -0.05, 0.0, 0.4, 0.1],     # sağ el göğsün önünde açıklar, sol kol gevşek
-	[-0.32, 0.13, -0.22, 0.15, -1.38, -1.45, -0.05, 0.0, 0.42, 0.3],    # iki el gövdenin önünde (asimetrik)
-	[-0.06, 0.04, -0.28, 0.12, -0.35, -1.58, 0.0, -0.05, 0.1, 0.4],     # sol el göğsün önünde açıklar
-	[-0.72, 0.16, -0.06, 0.04, -0.75, -0.35, 0.15, 0.0, 0.32, 0.1],      # sağ el öne-yana gösterir
-	[-0.2, 0.1, -0.15, 0.12, -1.45, -1.55, -0.04, 0.0, 0.32, 0.26],     # küçük, eller bel önünde (asimetrik)
+	[-0.12, 0.12, -0.06, 0.04, -1.6, -0.35, -0.6, 0.0, 0.4, 0.1],       # sağ el göğsün önünde açıklar, sol kol gevşek
+	[-0.14, 0.13, -0.08, 0.15, -1.6, -1.75, -0.6, -0.55, 0.42, 0.3],    # iki el gövdenin önünde (asimetrik)
+	[-0.06, 0.04, -0.12, 0.12, -0.35, -1.8, 0.0, -0.6, 0.1, 0.4],       # sol el göğsün önünde açıklar
+	[-0.35, 0.1, -0.06, 0.04, -1.45, -0.35, -0.4, 0.0, 0.2, 0.1],       # sağ el göğüs hizasında vurgular
+	[-0.08, 0.1, -0.05, 0.12, -1.65, -1.75, -0.6, -0.7, 0.32, 0.26],    # küçük, eller bel önünde (asimetrik)
 ]
 ## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) aynı sürede
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.

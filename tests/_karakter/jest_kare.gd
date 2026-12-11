@@ -55,6 +55,9 @@ func _ready() -> void:
 			var r: Rig = (e[1] as Person).rig
 			if r.model_kol:
 				var j: Array = Rig.JEST_MODEL[gi]
+				if _arg("jv") != "":
+					# Tanı: jest değerleri komut satırından (10 sayı, JEST_MODEL sırasıyla)
+					j = Array(_arg("jv").split_floats(","))
 				r._gesture = Vector4(j[0], r.arm_rest_z + j[1], j[2], -r.arm_rest_z - j[3])
 				r._gesture_el = Vector2(j[4], j[5])
 				r._gesture_ek = Vector4(j[6], j[7], j[8], j[9])
@@ -206,6 +209,19 @@ func _olc(g) -> String:
 			var ic := kisi.global_position - hw
 			ic.y = 0.0
 			out += " avuc yuk=%.2f on=%.2f ic=%.2f" % [nvw.y, nvw.dot(kisi.global_basis.z), nvw.dot(ic.normalized())]
+		# Elin gövdeye göre yeri: yan = avuç ortasının orta çizgiden uzaklığı / omuz yarı genişliği (1'den büyükse el omuz
+		# hizasının dışında), on = omuzun önüne (m), boy = omuza göre (m, eksi aşağı)
+		var mi := sk.find_bone(y + "Middle1")
+		if mi >= 0:
+			var kisi2: Node3D = g.get_parent()
+			var gx := sk.global_transform
+			var bx := kisi2.global_basis.x.normalized()
+			var bz := kisi2.global_basis.z.normalized()
+			var ow: Vector3 = gx * o0
+			var ew: Vector3 = (gx * o2 + gx * sk.get_bone_global_pose(mi).origin) * 0.5
+			var ort := kisi2.global_position
+			var oyari := absf((ow - ort).dot(bx))
+			out += " el yan=%.2f on=%.2f boy=%.2f" % [absf((ew - ort).dot(bx)) / maxf(oyari, 0.01), (ew - ow).dot(bz), ew.y - ow.y]
 		out += " | yan=%s kem=%s bukulme=%.0f sapma=%.0f (dinlenme %.0f/%.0f) burulma omuz=%.0f dirsek=%.0f bilek=%.0f onkol_yer=%.0f" % [
 			z["yan"], y, poz.x, poz.y, dn.x, dn.y, rad_to_deg(g._burulma(kem[0])),
 			rad_to_deg(g._burulma(f1, u2)) if f1 >= 0 and u2 >= 0 else 0.0,
