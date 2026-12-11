@@ -111,8 +111,9 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 			var gi := sk.get_bone_global_rest(i)
 			var d := (sk.get_bone_global_rest(c).origin - gi.origin)
 			var eks := (gi.basis.orthonormalized().inverse() * d.normalized().cross(nn)).normalized()
+			# [8]: yanlama ekseni (avuç normali, kemiğin yerel çerçevesinde; okuma kipinde kök eklemde parmağı ortaya yaklaştırır)
 			eklem.append([i, sk.get_bone_rest(i).basis.get_rotation_quaternion(), eks, d.length(), p, j, sk.get_bone_rest(i).origin,
-				sk.get_bone_rest(c).origin])
+				sk.get_bone_rest(c).origin, (gi.basis.orthonormalized().inverse() * nn).normalized()])
 	# Başparmak karşıtlığı (güç tutuşunda kabzanın altından dolanır): Thumb1 parmak yönü çevresinde, ucu avuç yanına
 	var karsi := Vector3.ZERO
 	var t1 := sk.find_bone(y + "Thumb1")
@@ -160,14 +161,17 @@ static func kart_parmak_yari(bilgi: Dictionary, olc: float) -> float:
 
 
 ## İşaret ile ortanın orta ve uç boğumlarına baskın bağlı deri köşelerinin kemik ekseninden avuç yanına uzaklığı
-## (iskelet birimi, %90'lık; dinlenmede, küçültülmüş elde de: bağ' · köşe dinlenme konumunu verir) → bilgi["parmak_r_s"].
+## (iskelet birimi, %90'lık; dinlenmede, küçültülmüş elde de: bağ' · köşe dinlenme konumunu verir) → bilgi["parmak_r_s"];
+## yan (k0) yöndeki yarı kalınlık (%75'lik) → bilgi["parmak_r_k"] (okuma kipinde yanlama: _oku_yan).
 ## El bilgisi başına bir kez; kart_poz'dan önce çağrılır (önbellek anahtarı kalınlığı içermez).
 static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 	if bilgi.is_empty() or bilgi.has("parmak_r_s"):
 		return
 	bilgi["parmak_r_s"] = 0.0
+	bilgi["parmak_r_k"] = 0.0
 	var y := str(bilgi["id"]).get_slice("|", 1)
 	var nn: Vector3 = bilgi["n0"]
+	var kk: Vector3 = bilgi["k0"]
 	var seg := {}
 	for p in ["Index", "Middle"]:
 		for j in [2, 3]:
@@ -178,6 +182,7 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 	if seg.is_empty():
 		return
 	var h := PackedFloat32Array()
+	var hk := PackedFloat32Array()
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin == null or not mi.mesh is ArrayMesh:
 			continue
@@ -217,6 +222,10 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 				var u := (p - a - d * t).dot(nn)
 				if u > 0.0:
 					h.append(u)
+				hk.append(absf((p - a - d * t).dot(kk)))
+	if hk.size() >= 12:
+		hk.sort()
+		bilgi["parmak_r_k"] = hk[int(hk.size() * 0.75)]
 	if h.size() < 12:
 		return
 	h.sort()
@@ -231,6 +240,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 	if bilgi.is_empty():
 		return
 	var acilar: PackedFloat32Array
+	var yan := {}
 	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else KARSI_GUC)
 	if tur == "yassi":
 		# Yassı eşya avuçta (tepsi, tabak, katlı kaftan): parmaklar düz, başparmak yanda (kıvrılan parmak tepsiyi deliyordu)
@@ -246,6 +256,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 			return
 		acilar = kp["acilar"]
 		karsi_aci = kp["karsi"]
+		yan = kp.get("yan", {})
 	elif tur == "cimdik":
 		var cp := cimdik_poz(bilgi, olc, r_s)
 		acilar = cp["acilar"]
@@ -259,6 +270,8 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
 			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
+		elif e[5] == 1 and yan.has(e[4]):
+			q = (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k])) * Quaternion(e[8], deg_to_rad(float(yan[e[4]])))
 		sk.set_bone_pose_rotation(e[0], q)
 
 
@@ -331,6 +344,15 @@ const KART_OKU_EGIM := [5.0, 0.0, -5.0]
 ## (KART_PARMAK'ın düz takımları okuma kipinde hiç seçilmiyordu, en bükük takım 3 cezasıyla bile her bükülmede seçildi)
 const KART_OKU_PARMAK := [[[12.0, 10.0, 6.0], [14.0, 12.0, 6.0], 0.0], [[18.0, 22.0, 12.0], [20.0, 24.0, 12.0], 0.5],
 	[[24.0, 35.0, 18.0], [26.0, 37.0, 18.0], 1.0]]
+## Okuma kipinde parmakların yanlaması (_oku_yan; kök eklemde bükmeden sonra parmağın sırt normali çevresinde, derece):
+## işaret ile yüzük ortaya, serçe yüzüğe yaklaşır; komşu parmakların eksenleri arası (yan yönde, orta/uç boğum ve uçta) iki
+## yan yarı kalınlık (parmak_olc "parmak_r_k", %75'lik: %90'lık boğum şişkinliğini ölçüp aralık bırakıyordu) +
+## OKU_YAN_ARA'ya inene dek, en çok OKU_YAN_EN. İnce parmaklı modelde (Fatih g2: parmak köşesi el başına ~1.050) düz
+## parmakların arasında ~1 cm aralık kalıyordu, önden yelpaze gibi "açık el" (sahibi, 11 Aralık: "çok açık"); kalın
+## parmaklılarda (Nihat2) aralık az, yanlama küçük. Bükmeden önce avuç normali çevresinde dönünce (kök 60–70° bükük) uç
+## ancak 3–4 mm yana gidiyordu
+const OKU_YAN_EN := 10.0
+const OKU_YAN_ARA := 0.0005
 static var _cimdik: Dictionary = {}
 static var _kart: Dictionary = {}
 
@@ -603,17 +625,26 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 			"Pinky":
 				out[k] = float(rpa["Pinky"][j]) if rpa.has("Pinky") else KART_SERCE[j] * ks
 	var t4: Vector3 = (en[3] as PackedVector3Array)[tn]
+	# Okuma kipinde parmaklar ortaya yanlar (aralık kalmasın: _oku_yan); eklemler ve uçlar yanlanmış pozdan
+	var yanla := {}
+	if oku:
+		var A_oku := {"Index": kia, "Middle": koa}
+		for pn: String in rpa:
+			A_oku[pn] = rpa[pn]
+		yanla = _oku_yan(bilgi, bas, A_oku, olc)
+	sonuc["yan"] = yanla
 	# Dört parmağın eklemleri ve uçları bu pozda (yaprağın kenarlarına göre yerleşim: GDeri._goster_yan)
 	var pe := PackedVector3Array()
 	var uclar := PackedVector3Array()
-	for Z: PackedVector3Array in [_parmak_zincir(bilgi, ik, inn, kia, 0.0), _parmak_zincir(bilgi, ok, onn, koa, 0.0)]:
+	var Zi := _parmak_zincir(bilgi, ik, inn, kia, 0.0, float(yanla.get("Index", 0.0)))
+	for Z: PackedVector3Array in [Zi, _parmak_zincir(bilgi, ok, onn, koa, 0.0)]:
 		pe.append_array(Z)
 		uclar.append(Z[Z.size() - 1])
 	for pn: String in ["Ring", "Pinky"]:
 		if bas.has(pn):
 			var A: Array = rpa[pn] if rpa.has(pn) else (KART_YUZUK if pn == "Ring" else KART_SERCE).map(
 				func(a: float) -> float: return a * ks)
-			var Z := _parmak_zincir(bilgi, int(bas[pn][0]), int(bas[pn][1]), A, 0.0)
+			var Z := _parmak_zincir(bilgi, int(bas[pn][0]), int(bas[pn][1]), A, 0.0, float(yanla.get(pn, 0.0)))
 			pe.append_array(Z)
 			uclar.append(Z[Z.size() - 1])
 	sonuc["parmak"] = pe
@@ -638,8 +669,49 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 	sonuc["m"] = en[2]
 	sonuc["nokta"] = t4 - kn * (t4.dot(kn) - khm)
 	sonuc["uc_t"] = t4
-	sonuc["uc_i"] = en[8]
+	sonuc["uc_i"] = Zi[Zi.size() - 1]
 	return sonuc
+
+
+## Okuma kipinde parmakların yanlaması (derece; {parmak: açı}, yalnız 0 olmayanlar): işaret ile yüzük ortaya, serçe yüzüğe
+## doğru, kök eklemde bükmeden sonra parmağın sırt normali çevresinde 0,5° adımla; komşunun ekseniyle yan uzaklık (k0 yönünde; orta/uç boğum ve uç,
+## eklem sırasıyla eşlenir) iki yan yarı kalınlık + OKU_YAN_ARA'nın altına inmeden en büyük açı, en çok OKU_YAN_EN.
+## A: parmak başına kart_poz'un açıları
+static func _oku_yan(bilgi: Dictionary, bas: Dictionary, A: Dictionary, olc: float) -> Dictionary:
+	var out := {}
+	var rk := float(bilgi.get("parmak_r_k", 0.0))
+	if rk <= 0.0:
+		return out
+	var k: Vector3 = bilgi["k0"]
+	var hedef := 2.0 * rk + OKU_YAN_ARA / maxf(olc, 0.0001)
+	var zin := func(p: String, y: float) -> PackedVector3Array:
+		return _parmak_zincir(bilgi, int(bas[p][0]), int(bas[p][1]), A[p], 0.0, y)
+	var ara := func(Za: PackedVector3Array, Zb: PackedVector3Array) -> float:
+		var m := INF
+		for j in range(1, mini(Za.size(), Zb.size())):
+			m = minf(m, absf((Za[j] - Zb[j]).dot(k)))
+		return m
+	for cift: Array in [["Index", "Middle"], ["Ring", "Middle"], ["Pinky", "Ring"]]:
+		var p: String = cift[0]
+		var r: String = cift[1]
+		if not bas.has(p) or not bas.has(r) or not A.has(p) or not A.has(r):
+			continue
+		var Zr: PackedVector3Array = zin.call(r, float(out.get(r, 0.0)))
+		var a0: float = ara.call(zin.call(p, 0.0), Zr)
+		if a0 <= hedef:
+			continue
+		# Ortaya yaklaştıran işaret: yan uzaklığı küçülten
+		var s := 1.0 if float(ara.call(zin.call(p, 1.0), Zr)) < a0 else -1.0
+		var en := 0.0
+		var a := 0.5
+		while a <= OKU_YAN_EN + 0.001:
+			if float(ara.call(zin.call(p, s * a), Zr)) < hedef:
+				break
+			en = s * a
+			a += 0.5
+		if en != 0.0:
+			out[p] = en
+	return out
 
 
 ## Başparmak zincirinin (kapsül) dış kenarın içinde kalan kısmının yaprağa girmesi (iskelet birimi; > 0 girer): sinir (yarı
@@ -716,7 +788,7 @@ static func _kivrik_uygun(zl: Array, n: Vector3, mm: Vector3, m_k: float, arka: 
 
 ## Parmağın eklemleri ve ucu (iskelet uzayı, el dinlenmede; cimdik_poz'un "uc"u gibi): k0 parmağın ilk eklemi, n eklem sayısı,
 ## aci derece (üçüncüden sonrası üçüncü), k_aci başparmağın karşıtlığı
-static func _parmak_zincir(bilgi: Dictionary, k0: int, n: int, aci: Array, k_aci: float) -> PackedVector3Array:
+static func _parmak_zincir(bilgi: Dictionary, k0: int, n: int, aci: Array, k_aci: float, yan := 0.0) -> PackedVector3Array:
 	var eklem: Array = bilgi["eklem"]
 	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
 	var g: Transform3D = bilgi["hg"]
@@ -726,7 +798,12 @@ static func _parmak_zincir(bilgi: Dictionary, k0: int, n: int, aci: Array, k_aci
 		var b := Basis(e[1] as Quaternion)
 		if e[4] == "Thumb" and j == 0 and karsi != Vector3.ZERO:
 			b = b * Basis(karsi, deg_to_rad(k_aci))
-		g = g * Transform3D(b * Basis(e[2] as Vector3, deg_to_rad(float(aci[mini(j, 2)]))), e[6])
+		b = b * Basis(e[2] as Vector3, deg_to_rad(float(aci[mini(j, 2)])))
+		# Yanlama bükmeden sonra, parmağın sırt normali çevresinde (kök 60–70° bükükken avuç normali çevresinde dönmek
+		# parmağı yana neredeyse taşımıyordu)
+		if j == 0 and yan != 0.0 and e[4] != "Thumb":
+			b = b * Basis(e[8] as Vector3, deg_to_rad(yan))
+		g = g * Transform3D(b, e[6])
 		out.append(g.origin)
 	out.append(g * (eklem[k0 + n - 1][7] as Vector3))
 	return out
