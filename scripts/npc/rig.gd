@@ -71,12 +71,14 @@ const TUCK_EL := -0.55
 ## kol 13-20° açık ve biraz önde, bilek düz, avuç yukarıya dönük; jest yapmayan kol gevşek sarkar. Jest yapan ön kol dışa
 ## 25-50° açılır (burulma): öne açılınca (dışa ≤ 25°) sağ kol 3/4 kameraya doğru uzanıyor, el ön kolsuz kalçada görünüyordu
 ## (17 ve 10a 1on34 karelerinin "tabanca eli"; Nihat'ta sağ ön kolun 3/4'ten görünen boyu 0,12-0,21 → 0,47-0,54).
+## inceleme13 (43o Fatih yandan, iki ajan 4/5: "iki kol uyurgezer gibi kaskatı ve paralel öne uzanmış"): iki elli jestler
+## (1 ve 4) ayna gibi simetrikti; şimdi sağ kol önde ve daha bükük, sol daha yanda ve alçak.
 const JEST_MODEL := [
 	[-0.5, 0.24, -0.06, 0.04, -0.9, -0.35, 0.35, 0.0, 0.9, 0.1],         # sağ el açıklar, sol kol gevşek
-	[-0.45, 0.24, -0.45, 0.24, -0.85, -0.85, 0.3, 0.3, 0.9, 0.9],        # iki el önde ve yanda, avuçlar yukarı
+	[-0.5, 0.22, -0.3, 0.28, -1.1, -0.9, 0.3, 0.35, 0.85, 0.6],         # iki el önde ve yanda, avuçlar yukarı (asimetrik)
 	[-0.06, 0.04, -0.5, 0.24, -0.35, -0.9, 0.0, 0.35, 0.1, 0.9],         # sol el açıklar
 	[-0.7, 0.24, -0.06, 0.04, -0.6, -0.35, 0.35, 0.0, 0.6, 0.1],         # sağ el açık avuçla öne-yana gösterir
-	[-0.35, 0.22, -0.35, 0.22, -0.65, -0.65, 0.15, 0.15, 0.75, 0.75],    # küçük, eller bel önünde
+	[-0.38, 0.1, -0.3, 0.14, -1.05, -0.85, 0.15, 0.2, 0.75, 0.55],      # küçük, eller bel önünde (asimetrik)
 ]
 ## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) aynı sürede
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
@@ -755,7 +757,9 @@ const BAGDAS := ["sit_ground", "write", "read_ground"]
 const BAGDAS_L := Vector3(-0.310813, -2.38778, 1.465995)
 const BAGDAS_R := Vector3(-0.310813, 2.38778, -1.465995)
 const BAGDAS_DIZ := 2.629
-const HOLD_WHILE_TALKING := ["hold_paper", "push", "hands_behind", "doze", "sit_astride"]
+## 0.99.144 inceleme13 (28o Fatih atta konuşurken, iki ajan 4/4): binici konuşma jestine geçip dizgini bırakıyordu (kol
+## omuz hizasında öne dümdüz, el açık; dizgin avucun altından geçiyordu). Eyerde eller dizginde kalır
+const HOLD_WHILE_TALKING := ["hold_paper", "push", "hands_behind", "doze", "sit_astride", "ride"]
 
 
 func _activity(delta: float, talking: bool, k: float) -> bool:

@@ -67,6 +67,9 @@ func _binici() -> void:
 				"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
 			p.set_meta("spk", "SPK_FATIH")
 		h.mount(p)
+		# konus=1: binici konuşurken (eller dizginde kalmalı; 28o)
+		if _arg("konus") == "1":
+			p.talking = true
 		for i in 90:
 			await get_tree().process_frame
 		var ad := "binici_%s" % ("sipahi" if k == 0 else "sultan")
@@ -74,6 +77,10 @@ func _binici() -> void:
 		await _cek(ad + "_yan", Vector3(3.4, 1.9, 0.2), Vector3(0, 1.5, 0))
 		await _cek(ad + "_34", Vector3(2.2, 2.3, 2.6), Vector3(0, 1.6, 0.2))
 		await _cek(ad + "_on", Vector3(0.3, 2.2, 3.4), Vector3(0, 1.7, 0))
+		var gdk = p.get_node_or_null("GDeri")
+		if gdk != null and gdk.giyili():
+			var ec: Vector3 = (gdk.el_konumu("r") + gdk.el_konumu("l")) * 0.5
+			await _cek(ad + "_el", ec + Vector3(0.75, 0.25, 0.55), ec)
 		# yürürken (sallanma biniciye geçer)
 		h.speed = 1.6
 		for i in 30:

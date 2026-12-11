@@ -2759,7 +2759,12 @@ func _son_ic() -> void:
 					esya = true
 					hdf = ie[0]
 					g2 = ie[1]
-			if not esya and not z.get("kv_poz", "") in ["rahat", "sabit"]:
+			if not esya and rig.activity == "ride" and kisi.get_parent() is Horse:
+				# 0.99.144 inceleme13 (28o Fatih atta, iki ajan 4/4: "el düz ve parmaklar açık, dizgini kavramıyor, dizgin
+				# avucun altından geçiyor"): dizgin (Horse._dizgin_guncelle) avucun ortasına gelir; el onu yumrukla kavrar
+				if z.get("kv_poz", "") != "dizgin":
+					_dizgin_tut(z)
+			elif not esya and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 			# 0.99.144 JEST (17 Nihat, "penguen"): konuşma jestinde (Rig.JEST_MODEL) bilek düz (bebeğin bileği jestte 0,36 rada
 			# dek geriye bükülüyor, modelde el ön koldan kırık duruyordu); üst kol kendi ekseninde döner (dirsek yerinde kalır,
@@ -4124,6 +4129,18 @@ func _rahat(z: Dictionary) -> void:
 	if not b.is_empty():
 		Kavrama.parmak_yaz(skel, b, "rahat")
 	z["kv_poz"] = "rahat"
+
+
+## Dizginin yarıçapı (m): parmaklar ince deri kayışın (Horse._tup 0,009) çevresinde yumruk olur
+const DIZGIN_R := 0.011
+
+
+func _dizgin_tut(z: Dictionary) -> void:
+	var b: Dictionary = z.get("kv_b", {})
+	if not b.is_empty():
+		var olc := skel.global_transform.basis.get_scale().x
+		Kavrama.parmak_yaz(skel, b, "guc", DIZGIN_R / maxf(olc, 0.0001), olc)
+	z["kv_poz"] = "dizgin"
 
 
 ## Kol eşya tutuyor mu: Rig'in 12 karede bir baktığı _holding; pişirmede (poz_aktar) o an dirseğin çocuklarından

@@ -10,6 +10,9 @@ const KISILER := {
 		"skin": Color("e0b08a")}, "SPK_NIHAT"],
 	"ic_oglani": [{"coat": Color("efe0b8"), "pants": Color("8a1c24"), "hat": "bork", "skin": Color("e6b88a"),
 		"hair": Color("2a1e14")}, ""],
+	"fatih": [{"coat": Color("2a6a3a"), "hat": "turban"}, "SPK_FATIH"],
+	"hikmet": [{"coat": Color("6a5a4a")}, "SPK_HIKMET"],
+	"theodoros": [{"coat": Color("4a3a6a")}, "SPK_THEODOROS"],
 }
 
 var _kam: Camera3D
@@ -188,6 +191,10 @@ func _olc(g) -> String:
 		var u2 := sk.find_bone(y + "UpperarmTwist02")
 		var f1 := sk.find_bone(y + "ForearmTwist01")
 		var f2 := sk.find_bone(y + "ForearmTwist02")
+		var o0 := sk.get_bone_global_pose(kem[0]).origin
+		var o1 := sk.get_bone_global_pose(kem[1]).origin
+		var o2 := sk.get_bone_global_pose(kem[2]).origin
+		out += " dirsek_aci=%.0f" % rad_to_deg((o1 - o0).angle_to(o2 - o1))
 		out += " | yan=%s kem=%s bukulme=%.0f sapma=%.0f (dinlenme %.0f/%.0f) burulma omuz=%.0f dirsek=%.0f bilek=%.0f onkol_yer=%.0f" % [
 			z["yan"], y, poz.x, poz.y, dn.x, dn.y, rad_to_deg(g._burulma(kem[0])),
 			rad_to_deg(g._burulma(f1, u2)) if f1 >= 0 and u2 >= 0 else 0.0,

@@ -20,13 +20,17 @@ const PARMAK := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 const AVUC_YARI := 0.014
 ## Parmak yarı kalınlığı (m): sarılan silindirin yarıçapına eklenir
 const PARMAK_YARI := 0.009
-## Rahat el (Hedef 1): kök, orta, uç eklem; başparmak hafif içe
-const RAHAT := [20.0, 26.0, 12.0]
-const RAHAT_BAS := [8.0, 10.0, 6.0]
+## Rahat el (Hedef 1): kök, orta, uç eklem; başparmak hafif içe.
+## 0.99.144 inceleme13 (43o Fatih konuşurken, iki ajan 4–6/10: "parmaklar yelpaze gibi açık", "tek tip kıvrım"): dört
+## parmak aynı açıyla (20/26/12) bükülüyordu, el düz bir tarak gibi okunuyordu. Doğal rahat elde kıvrım işaretten serçeye
+## artar; başparmak avucun önüne hafif gelir (eski 8/10/6 ve 12° karşıtlıkla jestte dikine kalkıyordu)
+const RAHAT := {"Index": [12.0, 18.0, 10.0], "Middle": [18.0, 26.0, 12.0], "Ring": [25.0, 32.0, 14.0],
+	"Pinky": [32.0, 38.0, 16.0]}
+const RAHAT_BAS := [12.0, 14.0, 8.0]
 ## Güç tutuşunda başparmak (kabzayı karşıdan kapar)
 const GUC_BAS := [30.0, 30.0, 25.0]
 ## Başparmak karşıtlığı (derece): rahat elde hafif, güç tutuşunda kabzanın altına
-const KARSI_RAHAT := 12.0
+const KARSI_RAHAT := 20.0
 const KARSI_GUC := 45.0
 const YASSI_BAS := [-30.0, -20.0, -5.0]
 
@@ -835,7 +839,7 @@ static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> P
 			n += 1
 		for j in n:
 			if tur == "rahat":
-				out[k + j] = (RAHAT_BAS if p == "Thumb" else RAHAT)[mini(j, 2)]
+				out[k + j] = (RAHAT_BAS if p == "Thumb" else RAHAT.get(p, RAHAT["Middle"]))[mini(j, 2)]
 			elif p == "Thumb":
 				out[k + j] = GUC_BAS[mini(j, 2)]
 		if tur != "rahat" and p != "Thumb":
