@@ -3,7 +3,7 @@ extends Node3D
 ## ön kol ekseni ile el ekseni arası açı (bükülme: avuç yönünde +, geriye −; sapma: başparmak yönünde +), dinlenmedeki
 ## aynı açılar ve burulma denetiminin üç açısı basılır. Önden 3/4, iki yandan ve yakın kareler.
 ## xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1600x900 res://tests/_karakter/jest_kare.tscn --
-##   kareler=<dizin> [jest=0] [kim=nihat]
+##   kareler=<dizin> [jest=0] [kim=nihat] [model=<gderi modeli>]
 
 const KISILER := {
 	"nihat": [{"coat": Color("6a6a6a"), "pants": Color("4a4a4a"), "hat": "fedora", "face": "nihat", "mustache": true,
@@ -41,6 +41,9 @@ func _ready() -> void:
 		if k[1] != "":
 			s.set_meta("spk", k[1])
 		s.set_meta("no_chat", true)
+		if _arg("model") != "":
+			# Tanı: GDeri modeli zorla (model=biz_kadin2): onarılan bir modeli jestte (bükük dirsek) görmek için
+			s.set_meta("gderi_model", _arg("model"))
 		add_child(s)
 		s.position = Vector3(x, 0, 0)
 		kisiler.append([ad, s])
