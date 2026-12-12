@@ -6092,14 +6092,26 @@ func _ayak_kilit(dt: float) -> void:
 
 
 ## Hip'in yatay ötelemesi: animasyonun ortalama farkı (animasyona göre sabit, run ≈0,43 birim) çıkarılır, adım
-## içindeki salınım kalır; katmanlar/animasyonlar arası geçişte fark yumuşakça değişir (sıçrama yok)
+## içindeki salınım kalır; katmanlar/animasyonlar arası geçişte fark yumuşakça değişir (sıçrama yok).
+## Ayakta boşta (BOSTA) salınım da kalkar, kalça ayakların üstünde kalır: yeniden üretilen Fatih'in boşta animasyonlarında
+## kalça bir yandan öbürüne dünyada ~30 cm gidiyordu (idle -0,035..0,139 birim; Nihat2/Hikmet'te sabit). 43o'da kare
+## salınımın ucuna düşünce gövde 25 cm yana kaymış, sarkan kol gövdeye göre yana açık görünüyordu (sahibi: "çok açık").
+## Yürüyüş ve koşuda adım içindeki salınım kalır (kalça ileri-geri gitmezse basan ayak kayar).
+var _bos_w := 0.0
+
 func _hip_sabitle(delta: float) -> void:
 	var hedef: Vector3 = _hip_ort.get(_anim, Vector3.ZERO)
 	_hip_ofs = _hip_ofs.lerp(hedef, clampf(delta / KARISIM, 0.0, 1.0))
+	var bos := _anim in BOSTA and not OS.has_environment("GDERI_KALCASALIN0")
+	_bos_w = move_toward(_bos_w, 1.0 if bos else 0.0, delta / KARISIM)
 	var rb := skel.get_bone_pose_rotation(_root_i)
 	var rp := skel.get_bone_pose_position(_root_i)
 	var c := rp + rb * skel.get_bone_pose_position(_hip_i)
 	c -= _hip_ofs
+	if _bos_w > 0.0:
+		var hr: Vector3 = (_grest[_hip_i] as Transform3D).origin
+		c.x = lerpf(c.x, hr.x, _bos_w)
+		c.z = lerpf(c.z, hr.z, _bos_w)
 	skel.set_bone_pose_position(_hip_i, rb.inverse() * (c - rp))
 
 

@@ -46,6 +46,8 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	if durdu:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		get_tree().paused = true
+	if etiket == "konus":
+		_konus_otur(kisi)
 	var vp := get_viewport()
 	var eski := vp.get_camera_3d()
 	var sahne := str(get_tree().current_scene.name) if get_tree().current_scene else "sahne"
@@ -133,6 +135,23 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 			img9.save_png(dir.path_join(ad + "_4oyun.png"))
 	_mesgul = false
 	queue_free()
+
+
+## Konuşma karesinde jest oturmuş olsun: durmuş sahnede konuşan kişinin bebeği 30 Hz adımlarla 1,2 sn konuşur gibi
+## ilerler, poz kemiklere aktarılır. Test makinesinde (xvfb) ağır sahnede kare ~2,4 sn sürüyor ve Rig'e giden adım
+## kısıtlı: 3,5 sn'lik sözde jest yalnız iki karede ilerliyor, ağırlığı 0,33'te kalıyordu; kare de söz bitip kol inerken
+## düşüyordu (k22, 43o Fatih: kol dışa savrulmuş görünüyordu). Oyuncu 60 FPS'te jestin oturmuş hâlini görür.
+func _konus_otur(kisi: Node3D) -> void:
+	var rg = kisi.get("rig")
+	if rg == null or not rg.model_kol:
+		return
+	var mesgul: bool = kisi.get("_busy") == true
+	for i in 36:
+		rg.update(1.0 / 30.0, true, mesgul)
+	var g := kisi.get_node_or_null("GDeri")
+	if g != null and g.has_method("poz_aktar"):
+		g.poz_aktar()
+	print("YAKINKARE konus %s jw=%.2f/%.2f" % [str(kisi.get_meta("spk", kisi.name)), rg.jest_agirlik("r"), rg.jest_agirlik("l")])
 
 
 ## Kameranın bakacağı nokta: göğüs; elde eşya varsa göğüsle eşyanın ortası (tutan el ve kâğıt kadrajın ortasında kalır)

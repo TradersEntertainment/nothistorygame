@@ -90,9 +90,13 @@ const JEST_MODEL := [
 	[-0.35, 0.1, -0.06, 0.04, -1.45, -0.35, -0.4, 0.0, 0.2, 0.1],       # sağ el göğüs hizasında vurgular
 	[-0.08, 0.1, -0.05, 0.12, -1.65, -1.75, -0.6, -0.7, 0.32, 0.26],    # küçük, eller bel önünde (asimetrik)
 ]
-## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) aynı sürede
+## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) JEST_SONUS'ta
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
 const JEST_SON := 0.4
+## Sönüş daha yavaş: konuşma bitince bebeğin kolu dinlenmeye ~1 sn'de iner (kf = k·0,35); ağırlık 0,4 sn'de sönünce ön
+## kolun içe burulması kol hâlâ bükükken kalkıyor, ön kol dışa savruluyordu (43o Fatih, k22: söz bitiminde el kalçanın
+## 35 cm yanında, kol yana açık)
+const JEST_SONUS := 0.9
 var _jest_w := 0.0                # _jest_son anındaki ağırlık
 var _jest_son := -1e9
 var _gesture_ek := Vector4.ZERO   # model jestinde: sağ burulma, sol burulma, sağ avuç, sol avuç
@@ -103,7 +107,7 @@ var jest_ek := Vector4.ZERO       # _gesture_ek'e yumuşakça gider (GDeri okur)
 func jest_agirlik(yan := "") -> float:
 	if not model_kol or shield_up > 0 or (yan == "r" and beam_arm) or (yan == "l" and tuck_l):
 		return 0.0
-	return clampf(_jest_w - (_t - _jest_son) / JEST_SON, 0.0, 1.0)
+	return clampf(_jest_w - (_t - _jest_son) / JEST_SONUS, 0.0, 1.0)
 
 
 ## Kolun jest burulması ve avuç dönüşü (rad): Vector2(burulma, avuç)
@@ -619,7 +623,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 				ek = Vector4(0.0, 0.0, ek.z, ek.w)
 			jest_ek = jest_ek.lerp(ek, g)
 			# Önceki karenin ağırlığı (konuşma arasında sönmüş olabilir) + bu karenin artışı
-			var jw := clampf(_jest_w - (_t - delta - _jest_son) / JEST_SON, 0.0, 1.0)
+			var jw := clampf(_jest_w - (_t - delta - _jest_son) / JEST_SONUS, 0.0, 1.0)
 			_jest_w = minf(1.0, jw + delta / JEST_SON)
 			_jest_son = _t
 	else:

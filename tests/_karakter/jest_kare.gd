@@ -96,6 +96,15 @@ func _ready() -> void:
 				for i in 8:
 					var d := ust.rotated(ax, TAU * i / 8.0)
 					await _cek(dir, "%s_bilek_%d" % [tag, i], hedef + (d - ax * 0.15).normalized() * L * 1.1, hedef, 40.0)
+		if _arg("birak") != "":
+			# Konuşma biter: jestten dinlenmeye geçiş (jest ağırlığı JEST_SONUS'ta söner, bebeğin kolu yavaşça iner)
+			s.talking = false
+			var t0 := Time.get_ticks_msec()
+			for tb in [0.1, 0.25, 0.4, 0.6, 0.9, 1.4]:
+				while Time.get_ticks_msec() - t0 < int(tb * 1000.0):
+					await get_tree().process_frame
+				print("JESTBIRAK kisi=%s t=%.2f jw=%.2f %s" % [e[0], tb, s.rig.jest_agirlik("r"), _olc(g)])
+				await _cek(dir, tag + "_birak%02d" % int(tb * 10.0), od + sag * 0.8 + ileri * 1.7 + Vector3(0, 0.3, 0), od, 38.0)
 		if _arg("az") == "1":
 			continue
 		await _cek(dir, tag + "_on34", p + ileri * 1.5 - sag * 0.7 + Vector3(0, 1.45, 0), p + Vector3(0, 1.1, 0), 38.0)
