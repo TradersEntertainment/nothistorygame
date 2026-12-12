@@ -1235,14 +1235,19 @@ func _gunners_camp() -> void:
 		tp.y = surf(tp.x, tp.z)
 		var t := Night.tent(self, tp, rng.randf_range(1.9, 2.8), colors[i % 4], bands[(i * 3) % 4])
 		t.rotation.y = rng.randf() * TAU
-	# Barut çadırı (koyu, uzun) ve önünde fıçılar
+	# Barut çadırı ve önünde fıçılar. Onaylı modeller (`ordugah_barut_cadiri`: açık yanında fıçılar duran sundurma çadır;
+	# `barut_fici`: fıçı ve sandık yığını); ilkeller sessiz (rastgele sayı sırası aynı akar). İlkel hâli dokusuz bej bir
+	# üçgen prizma ve gri silindirlerdi: 28o'da Fatih'in arkasında kutu gibi duruyordu (k22). Çarpışma eskisi gibi yok.
 	var d := Dressing.new(84)
 	d.chunk = 160.0
 	d.at(Vector3(12, surf(12.0, 144.0), 144), 0.1)
+	d._sessiz = d.gmodel("ordugah_barut_cadiri", Vector3(0, 0, 0.6), 0.0, {"ayak": Vector2(6.0, 9.0), "boy": 4.2, "kat": "kumas"})
 	d.prism(Vector3(6.0, 3.2, 9.0), Vector3(0, 1.6, 0), Color("6a5a48"))
 	d.box(Vector3(6.1, 0.3, 9.1), Vector3(0, 0.15, 0), Color("4a3a2a"))
+	d._sessiz = d.gmodel("barut_fici", Vector3(-1.6, 0, -2.9), 25.0, {"ayak": Vector2(2.0, 2.0), "boy": 1.9, "kat": "ahsap"})
 	for k in 9:
 		d.cyl(0.36, 0.9, Vector3(-3.8 + (k % 3) * 0.8, 0.45 + (k / 3) * 0.0, -4.0 - (k / 3) * 0.8), Color("2e2a26"), Vector3.ZERO, 8)
+	d._sessiz = false
 	var spots := [[Vector3(-14, 0, 137), "_c_crates"], [Vector3(-28, 0, 138), "_c_barrels"], [Vector3(28, 0, 137), "_c_hay"],
 		[Vector3(40, 0, 136), "_c_spears"], [Vector3(-4, 0, 152), "_c_firewood"], [Vector3(-46, 0, 144), "_c_sacks"],
 		[Vector3(52, 0, 152), "_c_crates"], [Vector3(62, 0, 149), "_c_barrel_pile"], [Vector3(-52, 0, 152), "_c_armory"]]

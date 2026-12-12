@@ -84,6 +84,10 @@ func _cek(kisi: Node3D, etiket: String, gecikme := 0.0) -> void:
 	kam.cull_mask &= ~(1 << 18)
 	get_tree().root.add_child(kam)
 	var acilar := [["on34", Vector3(0.8, 0.3, 1.7)], ["oyuncu", Vector3.INF], ["yan", Vector3(1.6, 0.2, 0.4)]]
+	# Atlıda önden ve yakından kamera atın başının/boynunun içine düşüyordu (28o: kadrajın altında beyaz köşeli parçalar,
+	# atın başı yakın düzlemde kesik): kamera yana, biraz yukarı ve uzağa
+	if _binici(kisi):
+		acilar = [["on34", Vector3(1.8, 0.55, 1.2)], ["oyuncu", Vector3.INF], ["yan", Vector3(2.2, 0.35, 0.1)]]
 	for i in acilar.size():
 		var a: Array = acilar[i]
 		if a[1] == Vector3.INF and eski == null:
@@ -174,11 +178,18 @@ static func _yerlestir(kam: Camera3D, kisi: Node3D, ofs: Vector3, eski: Camera3D
 			return
 		var d: Vector3 = eski.global_position - hedef
 		d.y = 0.0
-		kam.look_at_from_position(hedef + d.normalized() * 1.6 + Vector3.UP * 0.3, hedef, Vector3.UP)
+		var bn := _binici(kisi)
+		kam.look_at_from_position(hedef + d.normalized() * (2.6 if bn else 1.6) + Vector3.UP * (0.6 if bn else 0.3), hedef, Vector3.UP)
 		return
 	var gb := kisi.global_basis.orthonormalized()
 	var o := gb.x * ofs.x + Vector3.UP * ofs.y + gb.z * ofs.z
 	kam.look_at_from_position(hedef + o, hedef, Vector3.UP)
+
+
+## Atın üstünde mi (Horse.mount: binici atın çocuğu, "ride" pozu)
+static func _binici(kisi: Node3D) -> bool:
+	var rg = kisi.get("rig")
+	return kisi.get_parent() is Horse or (rg != null and rg.activity == "ride")
 
 
 ## Kişinin elindeki eşyanın kimliği (yoksa 0)
