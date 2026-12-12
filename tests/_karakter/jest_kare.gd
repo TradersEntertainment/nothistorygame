@@ -193,6 +193,7 @@ func _olc(g) -> String:
 		return "-"
 	var out := ""
 	var sk: Skeleton3D = g.skel
+	var eller: Array = []
 	for z: Dictionary in g._zincir:
 		if z["tur"] != "kol":
 			continue
@@ -230,11 +231,15 @@ func _olc(g) -> String:
 			var ew: Vector3 = (gx * o2 + gx * sk.get_bone_global_pose(mi).origin) * 0.5
 			var ort := kisi2.global_position
 			var oyari := absf((ow - ort).dot(bx))
+			eller.append(ew)
 			out += " el yan=%.2f on=%.2f boy=%.2f" % [absf((ew - ort).dot(bx)) / maxf(oyari, 0.01), (ew - ow).dot(bz), ew.y - ow.y]
 		out += " | yan=%s kem=%s bukulme=%.0f sapma=%.0f (dinlenme %.0f/%.0f) burulma omuz=%.0f dirsek=%.0f bilek=%.0f onkol_yer=%.0f" % [
 			z["yan"], y, poz.x, poz.y, dn.x, dn.y, rad_to_deg(g._burulma(kem[0])),
 			rad_to_deg(g._burulma(f1, u2)) if f1 >= 0 and u2 >= 0 else 0.0,
 			rad_to_deg(g._burulma(kem[2], f2)) if f2 >= 0 else 0.0, rad_to_deg(g._burulma(kem[1], kem[0]))]
+	# İki avuç ortasının arası (m; iki elli jestte eller birbirine girmesin)
+	if eller.size() == 2:
+		out += " | elel=%.2f" % (eller[0] as Vector3).distance_to(eller[1])
 	return out
 
 

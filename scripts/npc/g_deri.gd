@@ -2770,7 +2770,8 @@ func _son_ic() -> void:
 			# dek geriye bükülüyor, modelde el ön koldan kırık duruyordu); üst kol kendi ekseninde döner (dirsek yerinde kalır,
 			# ön kol dışa açılır), avuç ön kol ekseninde yukarı döner (aşağıda burulma kemiklerine paylaşılır). Eşya/IK yoksa.
 			var jw := rig.jest_agirlik(z["yan"])
-			var jek := rig.jest_kol(z["yan"]) * jw
+			var jw_konus := jw
+			var jek := (rig.jest_kol(z["yan"]) + Vector2(0.0, float(JEST_AVUC.get(ad, 0.0)))) * jw
 			if rig.activity == "ride" and kv_dizgin_ok(z) and not OS.has_environment("GDERI_BINIS0"):
 				# Binici (dizgin elde): bilek düz, ön kol içe döner (üst kol kendi ekseninde): eller eğerin önünde yaklaşır
 				jw = 1.0
@@ -2783,6 +2784,8 @@ func _son_ic() -> void:
 				g0 = jtq * g0
 				g1 = jtq * g1
 				g2 = Quaternion((g1 * (z["off2"] as Vector3)).normalized(), jek.y * jyon) * jtq * g2
+				if jw_konus > 0.0 and not OS.has_environment("GDERI_JESTSAPMA0"):
+					g2 = g2 * _jest_sapma(z, jw_konus)
 		elif piv[2] != null and (cokus > 0.02 or absf(rig.body.position.y) > 0.01 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
 				or absf(rig.body.rotation.x) > 0.15 or absf((piv[0] as Node3D).rotation.x) > 0.12):
 			var ank: Node3D = piv[2]
@@ -4126,6 +4129,42 @@ func _el_hazirla() -> void:
 		z["kv_b"] = Kavrama.el_bilgi(skel, ad, y) if izin else {}
 		z["kv_poz"] = ""
 		_rahat(z)
+
+
+## Konuşma jestinde avucun ek dönüşü (rad, ön kol ekseninde; Rig.JEST_MODEL avucuna eklenir). inceleme15 ölçüsü: fatih.glb'nin
+## avuç normali dinlenmede öbür modellerinkinden ~20–25° ters yuvarlanmış; aynı jest avucu Fatih'te aşağı-dışa çeviriyordu
+## (yukarı bileşen −0,05), tek tip artış ise Nihat/Theodoros'ta avucu göğe çeviriyordu ("su avuçlama", 0,85).
+const JEST_AVUC := {"fatih": 0.43}
+
+
+## Konuşma jestinde bileğin dinlenmedeki radyal sapmasının geri alınması (avuç normali çevresinde; w: konuşma jesti ağırlığı,
+## binicide 0). inceleme15 kökü: fatih.glb'nin eli dinlenmede ön kola göre 14–16° başparmak yönüne kırık (öbür modellerde ≤ 1°);
+## jestte bilek düz yazılınca bu kırık kalıyor, kalkık el bilekten kırık görünüyordu
+func _jest_sapma(z: Dictionary, w: float) -> Quaternion:
+	var b: Dictionary = z.get("kv_b", {})
+	if b.is_empty():
+		return Quaternion.IDENTITY
+	if not b.has("jest_sap"):
+		b["jest_sap"] = []
+		var km: Array = z["kem"]
+		var y := str(b["id"]).get_slice("|", 1)
+		var mi := skel.find_bone(y + "Middle1")
+		var ii := skel.find_bone(y + "Index1")
+		var pi := skel.find_bone(y + "Pinky1")
+		if mi >= 0 and ii >= 0 and pi >= 0:
+			var bil := skel.get_bone_global_rest(km[2]).origin
+			var f := (bil - skel.get_bone_global_rest(km[1]).origin).normalized()
+			var h := (skel.get_bone_global_rest(mi).origin - bil).normalized()
+			var yv := (skel.get_bone_global_rest(ii).origin - skel.get_bone_global_rest(pi).origin).normalized()
+			var sap := atan2(-f.dot(yv), f.dot(h))
+			var n: Vector3 = b["n0"]
+			var sg := signf(n.cross(h).dot(yv))
+			var hb: Basis = (b["hg"] as Transform3D).basis
+			b["jest_sap"] = [(hb.inverse() * n).normalized(), -sg * maxf(sap, 0.0)]
+	var ws: Array = b["jest_sap"]
+	if ws.is_empty():
+		return Quaternion.IDENTITY
+	return Quaternion(ws[0], float(ws[1]) * w)
 
 
 func _rahat(z: Dictionary) -> void:

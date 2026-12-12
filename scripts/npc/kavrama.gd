@@ -24,9 +24,16 @@ const PARMAK_YARI := 0.009
 ## 0.99.144 inceleme13 (43o Fatih konuşurken, iki ajan 4–6/10: "parmaklar yelpaze gibi açık", "tek tip kıvrım"): dört
 ## parmak aynı açıyla (20/26/12) bükülüyordu, el düz bir tarak gibi okunuyordu. Doğal rahat elde kıvrım işaretten serçeye
 ## artar; başparmak avucun önüne hafif gelir (eski 8/10/6 ve 12° karşıtlıkla jestte dikine kalkıyordu)
-const RAHAT := {"Index": [12.0, 18.0, 10.0], "Middle": [18.0, 26.0, 12.0], "Ring": [25.0, 32.0, 14.0],
-	"Pinky": [32.0, 38.0, 16.0]}
-const RAHAT_BAS := [12.0, 14.0, 8.0]
+## inceleme15 (43o Fatih konuşurken, iki ajan ve sahibi: "eli çok açık", "yelpaze/pençe"): merdiven dikti (işaret 12 → serçe
+## 32) ve fatih.glb'nin serçesi dinlenmede zaten 25° kıvrıktı (aşağıda cik0): Fatih'in kirişleri işaret 24 → serçe 85°'ye
+## açılıyordu. Kök eklem artık dinlenme ön-kıvrımından arındırılmış (el_bilgi) ve merdiven düz: beş modelde kirişler
+## işaret 30–34, orta 35–40, yüzük 40–44, serçe 45–52°.
+const RAHAT := {"Index": [16.0, 22.0, 12.0], "Middle": [18.0, 26.0, 12.0], "Ring": [22.0, 28.0, 13.0],
+	"Pinky": [26.0, 32.0, 14.0]}
+## Rahat başparmak: uç eklemleri hafif bükük, avuç düzleminde işarete doğru yanlar (RAHAT_BAS_YAN; eskisi 8/10/6 ve dikine
+## kalkan başparmakla jestte "başparmak yukarı" okunuyordu)
+const RAHAT_BAS := [12.0, 28.0, 22.0]
+const RAHAT_BAS_YAN := -12.0
 ## Güç tutuşunda başparmak (kabzayı karşıdan kapar)
 const GUC_BAS := [30.0, 30.0, 25.0]
 ## Başparmak karşıtlığı (derece): rahat elde hafif, güç tutuşunda kabzanın altına
@@ -105,6 +112,24 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 		nn = -nn
 	var s := signf(nn.dot(f0.cross(k0)))
 	var hb := hg.basis.orthonormalized()
+	# inceleme15 kökü (Fatih'in açık/pençe eli): parmak kirişinin (kök → uç) dinlenmede avuç düzleminden avuca açısı modelden
+	# modele değişiyor (fatih.glb serçe +25°, yüzük +7°; öbür modeller −8..+3°). Bütün tutuşlar kök eklemin dinlenmesinin
+	# üstüne açı eklediğinden Fatih'in serçesi her pozda 25° fazla kıvrılıyordu. Kök eklemin dinlenmesi bu açı kadar
+	# düzeltilir (aşağıda eklem[1]): açılar her modelde düz avuçtan sayılır. KAVRAMA_CIK0=1 eskisi.
+	var cik0 := {}
+	for p in PARMAK:
+		if p == "Thumb":
+			continue
+		var a1 := sk.find_bone(y + p + "1")
+		var t4 := sk.find_bone(y + p + "4")
+		if t4 < 0:
+			t4 = sk.find_bone(y + p + "3")
+		if a1 >= 0 and t4 >= 0:
+			var dd := (sk.get_bone_global_rest(t4).origin - sk.get_bone_global_rest(a1).origin).normalized()
+			# Yalnız avuca ön-kıvrım düşülür (geriye açık dinlenme düzeltilmez: kalın parmaklı modellerde yumruk oluyordu)
+			cik0[p] = clampf(rad_to_deg(asin(clampf(dd.dot(nn), -1.0, 1.0))), 0.0, 35.0)
+	b["cik0"] = cik0
+	var cik_ac := not OS.has_environment("KAVRAMA_CIK0")
 	var eklem: Array = []
 	for p in PARMAK:
 		for j in [1, 2, 3]:
@@ -115,8 +140,11 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 			var gi := sk.get_bone_global_rest(i)
 			var d := (sk.get_bone_global_rest(c).origin - gi.origin)
 			var eks := (gi.basis.orthonormalized().inverse() * d.normalized().cross(nn)).normalized()
+			var q0 := sk.get_bone_rest(i).basis.get_rotation_quaternion()
+			if j == 1 and cik_ac and cik0.has(p):
+				q0 = q0 * Quaternion(eks, -deg_to_rad(float(cik0[p])))
 			# [8]: yanlama ekseni (avuç normali, kemiğin yerel çerçevesinde; okuma kipinde kök eklemde parmağı ortaya yaklaştırır)
-			eklem.append([i, sk.get_bone_rest(i).basis.get_rotation_quaternion(), eks, d.length(), p, j, sk.get_bone_rest(i).origin,
+			eklem.append([i, q0, eks, d.length(), p, j, sk.get_bone_rest(i).origin,
 				sk.get_bone_rest(c).origin, (gi.basis.orthonormalized().inverse() * nn).normalized()])
 	# Başparmak karşıtlığı (güç tutuşunda kabzanın altından dolanır): Thumb1 parmak yönü çevresinde, ucu avuç yanına
 	var karsi := Vector3.ZERO
@@ -276,6 +304,10 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
 			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
+			if tur == "rahat" and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+				# Rahat elde başparmak avuç düzleminde işarete yaklaşır (avuç normali çevresinde)
+				q = (e[1] as Quaternion) * Quaternion(e[8], deg_to_rad(RAHAT_BAS_YAN * float(bilgi.get("s", 1.0)))) * \
+					Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		elif e[5] == 1 and yan.has(e[4]):
 			q = (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k])) * Quaternion(e[8], deg_to_rad(float(yan[e[4]])))
 		sk.set_bone_pose_rotation(e[0], q)

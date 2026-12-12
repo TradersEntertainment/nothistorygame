@@ -83,13 +83,22 @@ const TUCK_EL := -0.55
 ## Şimdi ön kol üst kol ekseninde 23–40° içe dönük (burulma eksi), dirsek biraz daha bükük ve kol daha az önde: jest yapan
 ## el gövdenin önünde, omuz çizgisinin içinde (0,5–1,0), omuzdan 0,33–0,41 m önde, göğüs-bel hizasında; avuçlar
 ## birbirine bakar. Öne-yana gösterme (eski 3) kaldırıldı: konuşmada rastgele seçilince eli gövdeden uzağa atıyordu.
+## inceleme15 (43o Fatih konuşurken, iki ajan ve sahibi: "eli çok açık", eller "uyurgezer gibi önde"): üst kol öndeydi (x
+## eksi) ve eller omuzdan 0,32–0,41 m önde, göğüs-yaka hizasındaydı. Şimdi üst kol gövdenin yanında (x artı), dirsek bükük:
+## ön kol öne ve içe, el göğsün altında-bel önünde (omuzdan 0,20–0,31 m önde, 0,27–0,41 m aşağıda). Avuç dönüşü modele göre
+## ayrıca (GDeri.JEST_AVUC: Fatih'in avucu dinlenmede öbür modellerden ~25° ters yuvarlanmış).
 const JEST_MODEL := [
-	[-0.12, 0.12, -0.06, 0.04, -1.6, -0.35, -0.6, 0.0, 0.4, 0.1],       # sağ el göğsün önünde açıklar, sol kol gevşek
-	[-0.14, 0.13, -0.08, 0.15, -1.6, -1.75, -0.6, -0.55, 0.42, 0.3],    # iki el gövdenin önünde (asimetrik)
-	[-0.06, 0.04, -0.12, 0.12, -0.35, -1.8, 0.0, -0.6, 0.1, 0.4],       # sol el göğsün önünde açıklar
-	[-0.35, 0.1, -0.06, 0.04, -1.45, -0.35, -0.4, 0.0, 0.2, 0.1],       # sağ el göğüs hizasında vurgular
-	[-0.08, 0.1, -0.05, 0.12, -1.65, -1.75, -0.6, -0.7, 0.32, 0.26],    # küçük, eller bel önünde (asimetrik)
+	[0.05, 0.08, -0.06, 0.04, -1.45, -0.35, -0.85, 0.0, 0.42, 0.1],     # sağ el göğsün altında açıklar, sol kol gevşek
+	[0.08, 0.08, 0.13, 0.12, -1.4, -1.6, -0.75, -0.65, 0.42, 0.32],     # iki el bel önünde (asimetrik)
+	[-0.06, 0.04, 0.1, 0.1, -0.35, -1.65, 0.0, -0.7, 0.1, 0.42],       # sol el göğsün altında açıklar
+	[0.0, 0.08, -0.06, 0.04, -1.55, -0.35, -0.7, 0.0, 0.28, 0.1],       # sağ el biraz yüksekte vurgular
+	[0.1, 0.1, 0.14, 0.14, -1.3, -1.45, -0.75, -0.55, 0.32, 0.26],      # küçük, eller bel önünde (asimetrik)
 ]
+## Jest seçim ağırlıkları ve jesti yapan el (iki elli jestler azınlıkta: çoğu konuşmacı tek eliyle anlatır, öbür el
+## dinlenir). Yeni jest %70 olasılıkla önceki jestin eliyle yapılır (el her 1–2 sn'de değişmesin).
+const JEST_SECIM := [0.30, 0.12, 0.22, 0.24, 0.12]
+const JEST_EL := ["r", "iki", "l", "r", "iki"]
+var _jest_gi := -1
 ## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) JEST_SONUS'ta
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
 const JEST_SON := 0.4
@@ -105,9 +114,60 @@ var jest_ek := Vector4.ZERO       # _gesture_ek'e yumuşakça gider (GDeri okur)
 
 ## Model jestinin ağırlığı (0-1); yan verilince o kol jest yapmıyorsa (fener kolu, koltuk altı) 0. Kalkanda jest yok.
 func jest_agirlik(yan := "") -> float:
-	if not model_kol or shield_up > 0 or (yan == "r" and beam_arm) or (yan == "l" and tuck_l):
+	if not model_kol or shield_up > 0 or (yan == "r" and (beam_arm or _held != null)) or (yan == "l" and tuck_l):
 		return 0.0
 	return clampf(_jest_w - (_t - _jest_son) / JEST_SONUS, 0.0, 1.0)
+
+
+## Sağ elde gösterilen eşya varken konuşma (hold_item, okuma değil): yalnız sol kol anlatır, arada dinlenir; sağ kol ve
+## baş eşyada kalır (kilit sürer)
+var _tj_dinlen := false
+
+func _tutarken_jest(delta: float) -> void:
+	_gesture_t -= delta
+	if _gesture_t <= 0.0:
+		_gesture_t = randf_range(1.2, 2.4)
+		_tj_dinlen = randf() < 0.35
+		var gi := _jest_sec(true)
+		_jest_gi = gi
+		var j: Array = JEST_MODEL[gi]
+		_gesture = Vector4(j[0], arm_rest_z + j[1], j[2], -arm_rest_z - j[3])
+		_gesture_el = Vector2(j[4], j[5])
+		_gesture_ek = Vector4(0.0, j[7], 0.0, j[9])
+	var g := clampf(delta * 5.0, 0.0, 1.0)
+	if _tj_dinlen:
+		# Dinlenen sol kol sarkar; jest ağırlığı JEST_SONUS'ta söner
+		_set_xz(arm_l, lerpf(arm_l.rotation.x, 0.0, g * 0.5), lerpf(arm_l.rotation.z, -arm_rest_z, g * 0.5))
+		_elbow(elbow_l, -0.14, g * 0.5)
+		return
+	var bob := sin(_t * 6.0) * 0.035
+	_set_xz(arm_l, lerpf(arm_l.rotation.x, _gesture.z - bob, g), lerpf(arm_l.rotation.z, _gesture.w, g))
+	_elbow(elbow_l, _gesture_el.y - bob, g)
+	jest_ek = jest_ek.lerp(_gesture_ek, g)
+	var jw := clampf(_jest_w - (_t - delta - _jest_son) / JEST_SONUS, 0.0, 1.0)
+	_jest_w = minf(1.0, jw + delta / JEST_SON)
+	_jest_son = _t
+
+
+## Ağırlıklı jest seçimi; tek elli jestte el %70 olasılıkla korunur. sol: yalnız sol elli jestler (sağ elde eşya)
+func _jest_sec(sol := false) -> int:
+	var onceki: String = JEST_EL[_jest_gi] if _jest_gi >= 0 else ""
+	var koru := onceki in ["r", "l"] and randf() < 0.7
+	var top := 0.0
+	var aday: Array = []
+	for i in JEST_SECIM.size():
+		if sol and JEST_EL[i] != "l":
+			continue
+		if not sol and koru and JEST_EL[i] != onceki:
+			continue
+		aday.append(i)
+		top += float(JEST_SECIM[i])
+	var r := randf() * top
+	for i: int in aday:
+		r -= float(JEST_SECIM[i])
+		if r <= 0.0:
+			return i
+	return aday[-1]
 
 
 ## Kolun jest burulması ve avuç dönüşü (rad): Vector2(burulma, avuç)
@@ -496,6 +556,12 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		var by := 0.012 * absf(sin(_t * 2.3)) if talking else 0.0
 		brows.position.y = lerpf(brows.position.y, _brow_y0 + by + _m_brow, k)
 		brows.rotation.z = _m_roll
+	if lock == 1 and not busy and talking and model_kol and _held != null and not _held_read and not tuck_l and arm_l != null \
+			and activity == "" and not OS.has_environment("RIG_TUTJEST0"):
+		# inceleme15 (12, Nihat formu gösterirken konuşuyor: "kollar kaskatı, jest yok"): sağ elde gösterilen eşya varken
+		# (hold_item, okuma değil) sol el anlatır; sağ kol ve baş eşyada kalır
+		_tutarken_jest(delta)
+		return
 	if lock > 0 or busy:
 		return
 	if DurusKit.var_mi(activity):
@@ -586,7 +652,8 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		_gesture_t -= delta
 		if _gesture_t <= 0.0:
 			_gesture_t = randf_range(0.9, 2.0)
-			var gi := randi() % 5
+			var gi := _jest_sec() if model_kol else randi() % 5
+			_jest_gi = gi
 			if model_kol:
 				var j: Array = JEST_MODEL[gi]
 				_gesture = Vector4(j[0], arm_rest_z + j[1], j[2], -arm_rest_z - j[3])
@@ -599,7 +666,8 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 					2: _gesture = Vector4(0.0, 0.1, -0.8, -0.3)
 					3: _gesture = Vector4(-1.3, 0.1, 0.0, -0.1)
 					_: _gesture = Vector4(-0.2, 0.15, -0.2, -0.15)
-		var bob := sin(_t * 6.0) * 0.08
+		# Vurgu salınımı (modelde küçük: 0,08 rad kol ve dirsekte eli ±4–5 cm oynatıyordu, el titrer gibiydi)
+		var bob := sin(_t * 6.0) * (0.035 if model_kol else 0.08)
 		var g := clampf(delta * 5.0, 0.0, 1.0)
 		var ge := _gesture
 		if activity in SEATED:
