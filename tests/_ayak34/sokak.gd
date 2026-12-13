@@ -49,10 +49,21 @@ func _surus() -> void:
 	await _bekle(25.0)
 	_kameralar()
 	var t0 := Time.get_ticks_msec()
-	while _izlenen.size() < adet and Time.get_ticks_msec() - t0 < 120000:
+	while _izlenen.size() < adet and Time.get_ticks_msec() - t0 < 240000:
+		_konum_al()
+		await _bekle(0.5)
 		kisi = _sec()
+		if kisi == null and OS.get_environment("SOKAKDBG") == "1":
+			var say := [0, 0, 0]
+			for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
+				say[0] += 1
+				var gg = (n as Node).get_node_or_null("GDeri")
+				if gg != null and gg.get("model") != null:
+					say[1] += 1
+					if _konumlar.has(n.get_instance_id()) and (n as Node3D).global_position.distance_to(_konumlar[n.get_instance_id()]) > 0.2:
+						say[2] += 1
+			print("SOKAKDBG kisi=%d gderi=%d yuruyen=%d" % say)
 		if kisi == null:
-			await _bekle(0.5)
 			continue
 		_izlenen.append(kisi)
 		var g := kisi.get_node_or_null("GDeri")
@@ -96,7 +107,16 @@ func _kameralar() -> void:
 			cam_o = c
 
 
-## Oyuncuya yakın, kameranın 6–18 m'sinde yürüyen GDeri'li kişi (daha önce izlenmemiş)
+var _konumlar := {}
+
+## Yarım saniye önceki konumlar (yürüyeni kendi ölçer: uzaktakinin Rig.speed'i güncellenmiyor)
+func _konum_al() -> void:
+	_konumlar.clear()
+	for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
+		_konumlar[n.get_instance_id()] = (n as Node3D).global_position
+
+
+## Oyuncuya yakın (250 m), son yarım saniyede yürümüş GDeri'li kişi (daha önce izlenmemiş)
 func _sec() -> Node3D:
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
 	var mer := pl.global_position if pl else (get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO)
@@ -109,11 +129,11 @@ func _sec() -> Node3D:
 		var g := p.get_node_or_null("GDeri")
 		if g == null or g.get("model") == null:
 			continue
-		var r = p.get("rig")
-		if r == null or float(r.speed) < 0.4:
-			continue
+		var onceki: Vector3 = _konumlar.get(p.get_instance_id(), Vector3.INF)
+		if onceki == Vector3.INF or Vector2(p.global_position.x - onceki.x, p.global_position.z - onceki.z).length() < 0.2:
+			continue      # son yarım saniyede yürümedi
 		var d := p.global_position.distance_to(mer)
-		if d < en_d and d < 60.0:
+		if d < en_d and d < 250.0:
 			en_d = d
 			en = p
 	return en

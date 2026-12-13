@@ -605,7 +605,8 @@ func _animasyon(delta: float) -> void:
 	var ad_ := ""
 	var hiz := 1.0
 	var geri := false
-	_f_adim = 1.0
+	var f_hedef := 1.0
+	var yon_once := _yon34
 	if _ayak34:
 		# G34 HIZ EŞLEMESİ: kişinin kendi hızı (Rig.speed 0,17 sn gecikmeli: kalkış/duruşta ayak kayıyordu); adım hızın
 		# doğrultusunda (yan yürüyüşte yanlamasına, 100°'den geride geri geri); yavaşta adım kısalır (en çok %45), kadans
@@ -628,15 +629,15 @@ func _animasyon(delta: float) -> void:
 		if _ayak34:
 			# Koşu: animasyonun iki katından hızlı koşuda adım da uzar (en çok %60; sahne betiğinin hızlı koşturması)
 			var h := v / maxf(_v_run * sc, 0.01)
-			_f_adim = clampf(h / 2.0, 1.0, 1.6)
-			hiz = clampf(h / _f_adim, 0.5, 2.5)
+			f_hedef = clampf(h / 2.0, 1.0, 1.6)
+			hiz = clampf(h / f_hedef, 0.5, 2.5)
 	elif v > yuru_esik:
 		ad_ = "walk"
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
 		if _ayak34:
 			var h := v / maxf(_v_walk * sc, 0.01)
-			_f_adim = clampf(h, 0.55, 1.0)
-			hiz = clampf(h / _f_adim, 0.35, 2.2)
+			f_hedef = clampf(h, 0.55, 1.0)
+			hiz = clampf(h / f_hedef, 0.35, 2.2)
 	else:
 		_bos_t -= delta
 		if _anim in BOSTA and _bos_t > 0.0:
@@ -647,6 +648,12 @@ func _animasyon(delta: float) -> void:
 			_bos_t = an.length if an else 8.0
 	if not ap.has_animation(ad_):
 		ad_ = "idle"
+	# Adım boyu ve doğrultusu yumuşak değişir (sahne betiğinin kesik kesik hızı salınan ayağı bir karede sıçratıyordu)
+	var ky := clampf(delta / 0.25, 0.0, 1.0)
+	_f_adim = lerpf(_f_adim, f_hedef, ky)
+	_yon34 = lerp_angle(yon_once, _yon34, ky)
+	if _ayak34 and ad_ in ["walk", "run"]:
+		hiz = clampf(hiz * f_hedef / maxf(_f_adim, 0.3), 0.35, 2.5)      # kadans yumuşak adım boyuyla: basan ayak tam hızla
 	ap.speed_scale = -hiz if geri else hiz
 	if ad_ != _anim or not ap.is_playing():
 		var gecis := _anim != ad_
@@ -3971,8 +3978,9 @@ func _denetle() -> void:
 	var gx := skel.global_transform
 	var ad_k := "%s@%s" % [ad, str(kisi.get_path()).get_file()]
 	var kosu := katman() == 1 and _anim == "run"
+	# G34: takılma karesinde (yükleme, < 10 kare/sn) ölçülmez (bir önceki karenin pozu, süreklilik yok)
 	if not kosu and rig.activity == "" and rig.lock == 0 and absf(kisi.rotation.x) < 0.1 and absf(kisi.rotation.z) < 0.1 \
-			and absf(rig.body.rotation.x) < 0.3 and rig.body.position.y > -0.1:
+			and absf(rig.body.rotation.x) < 0.3 and rig.body.position.y > -0.1 and get_process_delta_time() <= 0.1:
 		# G34: başvuru GERÇEK zemin (Unclip.floor_y: tabanın altındaki görünen zemin); bulunamazsa bebeğin tabanı
 		var fark := 1e9
 		var rig_alt := 1e9
@@ -6472,6 +6480,7 @@ func _ayak34_uygula_ic(wa: float) -> void:
 		skel.set_bone_pose_rotation(kem[0], l0)
 		skel.set_bone_pose_rotation(kem[1], l1)
 		skel.set_bone_pose_rotation(kem[2], l2)
+		_ga.ik_hata[s] = (gx * skel.get_bone_global_pose(kem[2]).origin).distance_to(_ga.hedef_w(s)) if wa >= 1.0 else 0.0
 		if _dbg34 and OS.get_environment("AYAK34DBG2") == "1":
 			print("A34IK s=%d hdf=%s t0=%s a=%.3f b=%.3f sc=%.3f gxs=%s erim=%.3f after=%s" % [s, str(gi * (_ga.hedef_w(s) as Vector3)), str(t0.origin), z["a"], z["b"], _dunya_olcek(), str(gx.basis.get_scale()), ((gi * (_ga.hedef_w(s) as Vector3)) - t0.origin).length(), str(skel.get_bone_global_pose(kem[2]).origin)])
 	_ga.bitir()

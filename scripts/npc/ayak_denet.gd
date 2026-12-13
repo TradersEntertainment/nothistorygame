@@ -215,8 +215,12 @@ static func gderi(g: Node, dt: float) -> void:
 		_ky[id] = st
 	var cam := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
 	var kp := kisi.global_position
-	# Işınlanma (kök bir karede 0,5 m'den çok sıçradı: sahne kesmesi, yerleştirme) kayma değildir: ölçüm yeniden başlar
-	if takilma or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
+	# Işınlanma (kök bir karede 0,5 m'den çok sıçradı: sahne kesmesi, yerleştirme) kayma değildir: ölçüm yeniden başlar.
+	# Takılmadan sonraki 0,2 sn de (animasyon takılma karesinin süresini bir karede ilerletti) süreklilik sayılmaz
+	if takilma:
+		st["tk"] = 0.2
+	st["tk"] = maxf(0.0, float(st.get("tk", 0.0)) - (0.0 if takilma else dt))
+	if takilma or float(st["tk"]) > 0.0 or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
 		st["p"] = [Vector3.INF, Vector3.INF]
 		st["kt"] = [0.0, 0.0]
 		st["ht"] = 0.0
@@ -286,7 +290,15 @@ static func gderi(g: Node, dt: float) -> void:
 	if en_alt > KY_HAVA * olc:
 		st["ht"] += dt
 		if st["ht"] > KY_SURE:
-			_ky_satir(sc, g, "ayak_havada", durum, hiz, "deger=%.3f" % en_alt)
+			# Görünen ama çarpışmasız bir döşemedeki (sur yolu ağı, tabla) taban havada değildir (VISAUDIT float'ın ve
+			# AYAKAUDIT'in kuralı); sorgu pahalı: kişi başına saniyede bir
+			var om_t: float = st.get("om_t", -1.0)
+			if om_t < 0.0 or Time.get_ticks_msec() * 0.001 - om_t > 1.0:
+				st["om_t"] = Time.get_ticks_msec() * 0.001
+				var ap: Vector3 = g.ayak_konumu("l")
+				st["om"] = Unclip.on_mesh(kisi, ap - Vector3(0, float(g._ayak_taban) * sc_d, 0)) if ap != Vector3.INF else false
+			if not st.get("om", false):
+				_ky_satir(sc, g, "ayak_havada", durum, hiz, "deger=%.3f" % en_alt)
 	else:
 		st["ht"] = 0.0
 	if en_alt < -KY_GOMUK * olc:

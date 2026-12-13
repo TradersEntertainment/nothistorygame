@@ -69,6 +69,8 @@ var hedef_q := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var son := [Vector3.INF, Vector3.INF]           # bir önceki karenin hedefi
 var son_q := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var dbg_lw := [0.0, 0.0]
+## Bir önceki karede IK'nın bilek hedefine yetişemediği kadar (m; GDeri yazar): duran ayak hedefine erişemiyorsa adım atar
+var ik_hata := [0.0, 0.0]
 var dbg_pel := [0.0, 0.0, 0.0, 0.0]
 var pel := 0.0
 var vel := Vector3.ZERO
@@ -120,6 +122,10 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 	if h.is_empty():
 		return [duz_y, Vector3.UP, false]
 	var y := (_pi * Vector3(w.x, float(h[0]), w.z)).y
+	if y < _root.y - 0.35 * _ks:
+		# Kökün 35 cm'den çok altı: kişi görünen ama çarpışmasız bir döşemede (sur yolu, iskele ağı) ya da kenarda; ayak
+		# aşağıdaki çarpışmaya inmez (Ayak'ın kuralı: 26'da döşeme ağındakiler 50 cm gömülüyordu)
+		return [duz_y, Vector3.UP, false]
 	var n := (_pi.basis * (h[1] as Vector3)).normalized()
 	if n.y < 0.55:
 		n = Vector3.UP
@@ -131,6 +137,14 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 ## havada, burun basamağın içinde kalmaz). Dönüş [taban xz'si (kaymış olabilir), y, normal].
 func _taban_zemin(p: Vector3, duz_y: float) -> Array:
 	var m := _isin(p, duz_y)
+	if isin and not m[2]:
+		# Ayağın altı boşluk ya da kökün çok altı (kişi bir kenarda, sur yolunun ucunda): ayak kalçanın altına doğru, kökün
+		# zeminine çekilir (havada asılı kalmaz; Ayak'ın kenar kuralı)
+		for k in [0.5, 1.0]:
+			var q := p.lerp(Vector3(_root.x, p.y, _root.z), k)
+			var mq := _isin(q, duz_y)
+			if mq[2]:
+				return [q, mq[0], mq[1]]
 	if not isin or not m[2]:
 		return [p, m[0], m[1]]
 	var f := _fwd * _ks
@@ -372,7 +386,8 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 				var u: float = adim[s]
 				var e := smoothstep(0.0, 1.0, u)
 				var p: Vector3 = (a_bas[s] as Vector3).lerp(a_son[s], e)
-				p.y += float(a_h[s]) * sin(PI * u)
+				# Dolgun kavis (kalkış ve inişte hızlı yükselir): ayak yatayda giderken yerde sürünmez
+				p.y += float(a_h[s]) * sqrt(maxf(sin(PI * u), 0.0))
 				hedef[s] = p
 				hedef_q[s] = (a_qa[s] as Quaternion).slerp(a_qb[s], e)
 				zg[s] = lerpf((a_bas[s] as Vector3).y, (a_son[s] as Vector3).y, e) - _tb
@@ -403,7 +418,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			aci = TAU - aci
 		hata = maxf(hata, aci / ADIM_ACI)
 		var T := _pt * (p_bas[s] as Vector3)
-		if (T - (kalca[s] as Vector3)).length() > erim * 0.995:
+		if (T - (kalca[s] as Vector3)).length() > erim * 0.995 or float(ik_hata[s]) > 0.012 * _ks:
 			hata = maxf(hata, 2.0)
 		if hata > en:
 			en = hata
@@ -416,6 +431,12 @@ func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternio
 	var tz := _taban_zemin(h + onde, duz_y)
 	var tp: Vector3 = tz[0]
 	var p1 := Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+	if kip == 1 and p0.distance_to(p1) < 0.03 * _ks and q0.angle_to(_egim(tz[2]) * hq) < ADIM_ACI * 0.5:
+		# Gidilecek yer bastığı yer (ev boşlukta, ayak kenara çekildi): adım yok, bir süre bekler
+		bas[s] = true
+		p_bas[s] = p0
+		_ara = 1.0
+		return
 	a_bas[s] = p0
 	a_son[s] = p1
 	a_qa[s] = q0
@@ -423,7 +444,7 @@ func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternio
 	n_bas[s] = tz[2]
 	# Kısa adım alçak, uzun adım ve basamak yüksek kalkar
 	var d := _xz(p0, p1)
-	a_h[s] = clampf(d * 0.45, 0.03 * _ks, ADIM_H * _ks) + maxf(0.0, p1.y - p0.y) * 0.5
+	a_h[s] = clampf(d * 0.45, 0.05 * _ks, ADIM_H * _ks) + maxf(0.0, p1.y - p0.y) * 0.5
 	adim[s] = 0.0
 	bas[s] = false
 	zg[s] = p0.y - _tb
