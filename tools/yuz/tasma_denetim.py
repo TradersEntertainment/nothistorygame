@@ -17,8 +17,11 @@ from sayfa import uygula, poz_karisim
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "olcu.json")
 POZLAR = {
     "agiz_ac": {"agiz_ac": 1.0},
-    "agiz_o": {"agiz_o": 1.0},
-    "agiz_e": {"agiz_e": 1.0},
+    # G33: agiz_o / agiz_e çenesiz köşe pozu; oyunda köşe çene açıklığıyla birlikte gelir (lip_sync.gd poz: yuvarlak ×
+    # (0,5 + 0,5·çene/0,4), geniş × (0,35 + 0,65·çene/0,5)), yalnız başına tam ağırlıkta oluşmaz. Eski tek başına
+    # "agiz_o"/"agiz_e" denetimi (G31: çeneli pozlar) yerine oyunun en büyük bileşimleri:
+    "agiz_o": {"agiz_ac": 0.29, "agiz_o": 0.8},
+    "agiz_e": {"agiz_ac": 0.28, "agiz_e": 0.6},
     "ac+gulumse": {"agiz_ac": 1.0, "gulumse": 1.0},
     "ac+uzgun": {"agiz_ac": 1.0, "uzgun": 1.0},
     "ac+alay": {"agiz_ac": 1.0, "alay": 1.0},
@@ -28,12 +31,12 @@ POZLAR = {
     # scripts/npc/lip_sync.gd POZ)
     "vz_ACIK": {"agiz_ac": 0.48, "agiz_e": 0.25},
     "vz_O": {"agiz_ac": 0.29, "agiz_o": 0.8},
-    "vz_U": {"agiz_ac": 0.16, "agiz_o": 1.0},
+    "vz_U": {"agiz_ac": 0.16, "agiz_o": 0.93},
     "vz_E": {"agiz_ac": 0.28, "agiz_e": 0.6},
-    "vz_I": {"agiz_ac": 0.16, "agiz_e": 0.85},
-    "vz_DIS": {"agiz_ac": 0.07, "agiz_e": 0.55},
-    "vz_F": {"agiz_ac": 0.05, "agiz_e": 0.3},
-    "vz_KAPALI": {"agiz_o": 0.1},
+    "vz_I": {"agiz_ac": 0.16, "agiz_e": 0.67},
+    "vz_DIS": {"agiz_ac": 0.07, "agiz_e": 0.29},
+    "vz_F": {"agiz_ac": 0.05, "agiz_e": 0.14},
+    "vz_KAPALI": {"agiz_o": 0.05},
     "vz_ACIK+gulumse": {"agiz_ac": 0.48, "agiz_e": 0.25, "gulumse": 0.75},
     # G31b (motor içi karede bulundu): ağız KAPALIYKEN ifade — köşeler oynar, diş/perde deriden sızmamalı
     "gulumse": {"gulumse": 1.0},

@@ -75,7 +75,9 @@ func _ready() -> void:
 
 func _replik(hud: Hud, kip: String) -> void:
 	_kisi = hud.find_speaker(spk)
-	if _kisi == null or not is_instance_valid(_kisi):
+	if _kisi == null or not is_instance_valid(_kisi) or str(_kisi.get_meta("spk", "")) != spk:
+		_kisi = await _yarat(hud)
+	if _kisi == null:
 		print("AGIZ33 HATA konusan yok spk=%s" % spk)
 		return
 	var g = _kisi.get_node_or_null("GDeri")
@@ -94,9 +96,13 @@ func _replik(hud: Hud, kip: String) -> void:
 	_olc = FileAccess.open(cikti.path_join("olcu_%s.csv" % kip), FileAccess.WRITE)
 	_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor")
 	_kayit = true
-	print("AGIZ33 BAS kip=%s kare=%d" % [kip, Engine.get_frames_drawn()])
+	var bas := func(k: String) -> void:
+		if k == anahtar or k.begins_with(anahtar + "_"):
+			print("AGIZ33 BAS kip=%s kare=%d" % [kip, Engine.get_frames_drawn()])
+	hud.line_shown.connect(bas)
 	_kisi.set("talking", true)
 	await hud.say(spk, anahtar)
+	hud.line_shown.disconnect(bas)
 	if is_instance_valid(_kisi):
 		_kisi.set("talking", false)
 	await get_tree().create_timer(0.6).timeout
@@ -130,7 +136,11 @@ func _process(_dt: float) -> void:
 	var y = g._yuz if g else null
 	if y == null:
 		return
-	_olc.store_line("%d,%.4f,%s,%.4f,%.4f,%.4f,%d" % [Engine.get_frames_drawn(), float(y.son_konum), str(y.son_kaynak),
+	# taban kodunda (önce çekimi) son_konum/son_kaynak yok: satır saati × konuşma hızı
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var kn: float = float(y.get("son_konum")) if "son_konum" in y else (hud.satir_konum() * GameState.voice_speed() if hud and hud.line_open else -1.0)
+	var kk: String = str(y.get("son_kaynak")) if "son_kaynak" in y else "taban"
+	_olc.store_line("%d,%.4f,%s,%.4f,%.4f,%.4f,%d" % [Engine.get_frames_drawn(), kn, kk,
 		float(y.w["agiz_ac"]), float(y.w["agiz_o"]), float(y.w["agiz_e"]), int(_kisi.get("talking") == true)])
 
 
@@ -162,3 +172,42 @@ func _figuranlar(n: int) -> void:
 		_kayit = false
 		print("AGIZ33 SON kip=figuran%d kare=%d" % [i, Engine.get_frames_drawn()])
 		_olc.close()
+
+
+## Konuşan bölümün bu anında sahnede değilse (sonra gelir): aynı spk ile kişi oyuncunun 2 m önüne konur (model, ışık ve
+## sahne bölümün kendisi; GDeri modeli spk'den çözer)
+var _yaratilan: Node3D = null
+func _yarat(_hud: Hud) -> Node3D:
+	if _yaratilan and is_instance_valid(_yaratilan):
+		return _yaratilan
+	var kam := _oyun_kam if _oyun_kam else get_viewport().get_camera_3d()
+	if kam == null:
+		return null
+	# önce bölümün kendi (henüz gizli) kişisi: 10a'da Nihat gelişine dek gizli durur
+	var n: Node3D = null
+	var fid: String = Hud.SPEAKER_FACE.get(spk, "")
+	for c in get_tree().get_nodes_in_group("persons_hikmet" if spk == "SPK_HIKMET" else "persons"):
+		if c is Node3D and (c.get_meta("spk", "") == spk or c.get_meta("speaker", "") == spk or (fid != "" and c.get("face_id") == fid)):
+			n = c
+			break
+	if n:
+		n.visible = true
+		print("AGIZ33 BOLUMUN_KISISI %s" % n.name)
+	else:
+		n = Hikmet.new() if spk == "SPK_HIKMET" else Person.new({"coat": Color("5a4a3a"), "pants": Color("2a2a2a")})
+		n.set_meta("spk", spk)
+		get_tree().current_scene.add_child(n)
+	var ileri := -kam.global_basis.z
+	ileri.y = 0.0
+	ileri = ileri.normalized()
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	var taban := pl.global_position if pl else kam.global_position - Vector3(0, 1.6, 0)
+	n.global_position = taban + ileri * 2.6
+	n.look_at(n.global_position - ileri, Vector3.UP)     # yüzü (+Z) kameraya
+	n.rotate_y(PI)
+	if n.global_basis.z.dot(-ileri) < 0.0:
+		n.rotate_y(PI)
+	await get_tree().create_timer(1.5).timeout
+	print("AGIZ33 YARATILDI spk=%s konum=%s" % [spk, str(n.global_position)])
+	_yaratilan = n
+	return n
