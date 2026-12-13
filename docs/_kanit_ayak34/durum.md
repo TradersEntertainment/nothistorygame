@@ -27,7 +27,7 @@ Dal `wip/ayak34` (taban `wip/aa27fix` a3d6cd17). Ayrıntılı rapor: [`rapor.md`
 ### AYAKKAYMA denetimi
 `scripts/npc/ayak_denet.gd` (`AyakDenet.gderi`, GDeri._son'un sonunda, her karede). Ölçütler görev tanımındaki gibi
 (temas ≤ 2,5 cm × ölçek; kayma > 4 cm/sn aralıksız > 0,15 sn; havada > 4 cm, gömük > 3 cm; kameraya ≤ 25 m ve görüşte).
-Tek ek: yükleme takılması (bölüm açılışında tek kare 0,3–1 sn) süreye en çok 1/20 sn sayılır.
+Tek ek: takılma karesi (> 0,25 sn; bölüm açılışında tek kare 0,3–0,4 sn) ve ışınlanma (kök bir karede > 0,5 m) sürekliliği keser, sonraki 0,2 sn de; kapsam sayacı `AYAKKAYMA_KAPSAM`.
 Satır: `VISAUDIT_ADAY ayak_kayma|ayak_havada|ayak_gomuk <sahne> <kisi> <hız> <durum> …`.
 
 ### Taban taraması

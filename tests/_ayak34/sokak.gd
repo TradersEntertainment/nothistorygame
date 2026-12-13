@@ -27,6 +27,8 @@ func _ready() -> void:
 			adet = int(a.trim_prefix("--sokak-n="))
 		elif a.begins_with("--sokak-t="):
 			sure = float(a.trim_prefix("--sokak-t="))
+		elif a == "--sokak-oto":
+			GameState.autotest = true      # akış ilerlesin (otomatik oyuncu), figüranlar yürüsün
 	if bolum == "13":
 		GameState.chapter_outcomes[8] = "8.1"
 		GameState.flags["cur_scene"] = "chapter12b"
@@ -50,6 +52,7 @@ func _surus() -> void:
 	_kameralar()
 	var t0 := Time.get_ticks_msec()
 	while _izlenen.size() < adet and Time.get_ticks_msec() - t0 < 240000:
+		_dur_kabul = Time.get_ticks_msec() - t0 > 60000
 		_konum_al()
 		await _bekle(0.5)
 		kisi = _sec()
@@ -108,6 +111,7 @@ func _kameralar() -> void:
 
 
 var _konumlar := {}
+var _dur_kabul := false      # bir dakikada yürüyen bulunmazsa duran figüran da (duruşta ayak kilidi, dönüş)
 
 ## Yarım saniye önceki konumlar (yürüyeni kendi ölçer: uzaktakinin Rig.speed'i güncellenmiyor)
 func _konum_al() -> void:
@@ -130,10 +134,9 @@ func _sec() -> Node3D:
 		if g == null or g.get("model") == null:
 			continue
 		var onceki: Vector3 = _konumlar.get(p.get_instance_id(), Vector3.INF)
-		if onceki == Vector3.INF or Vector2(p.global_position.x - onceki.x, p.global_position.z - onceki.z).length() < 0.2:
-			continue      # son yarım saniyede yürümedi
+		var yuruyen := onceki != Vector3.INF and Vector2(p.global_position.x - onceki.x, p.global_position.z - onceki.z).length() >= 0.2
 		var d := p.global_position.distance_to(mer)
-		if d < en_d and d < 250.0:
+		if d < en_d and d < 250.0 and (yuruyen or _dur_kabul):
 			en_d = d
 			en = p
 	return en

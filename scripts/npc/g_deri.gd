@@ -3978,9 +3978,9 @@ func _denetle() -> void:
 	var gx := skel.global_transform
 	var ad_k := "%s@%s" % [ad, str(kisi.get_path()).get_file()]
 	var kosu := katman() == 1 and _anim == "run"
-	# G34: takılma karesinde (yükleme, < 10 kare/sn) ölçülmez (bir önceki karenin pozu, süreklilik yok)
+	# G34: takılma karesinde (yükleme, > 0,25 sn) ölçülmez (bir önceki karenin pozu, süreklilik yok)
 	if not kosu and rig.activity == "" and rig.lock == 0 and absf(kisi.rotation.x) < 0.1 and absf(kisi.rotation.z) < 0.1 \
-			and absf(rig.body.rotation.x) < 0.3 and rig.body.position.y > -0.1 and get_process_delta_time() <= 0.1:
+			and absf(rig.body.rotation.x) < 0.3 and rig.body.position.y > -0.1 and get_process_delta_time() <= 0.25:
 		# G34: başvuru GERÇEK zemin (Unclip.floor_y: tabanın altındaki görünen zemin); bulunamazsa bebeğin tabanı
 		var fark := 1e9
 		var rig_alt := 1e9

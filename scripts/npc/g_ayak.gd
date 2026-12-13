@@ -78,6 +78,7 @@ var isin := true
 ## Kilit başlarken (kip 0 → 1/2) ayakların dünyadaki yeri (modelin son karesi): ayak oradan kilitlenir, evine adımla gider
 var baslangic: Array = []
 var _ara := 0.0
+var _son_adim := -1
 var _lp := Vector3.INF
 var _pt := Transform3D.IDENTITY
 var _pi := Transform3D.IDENTITY
@@ -213,7 +214,7 @@ static func _xz(a: Vector3, b: Vector3) -> float:
 func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: float, kalca: Array, erim: float,
 		isin_acik: bool) -> float:
 	var kisi: Node3D = g.kisi
-	dt = minf(dt, 0.1)      # takılma karesinde (yükleme) adım bir karede bitip yeniden başlamasın
+	dt = minf(dt, 0.25)     # takılma karesinde (yükleme, 0,3–0,4 sn) adım bir karede bitip yeniden başlamasın
 	var par := kisi.get_parent() as Node3D
 	_pt = par.global_transform if par else Transform3D.IDENTITY
 	_pi = _pt.affine_inverse()
@@ -382,6 +383,8 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 				p_bas[s] = a_son[s]
 				q_bas[s] = a_qb[s]
 				_ara = ADIM_ARA
+				_son_adim = s
+				ik_hata[s] = 0.0      # adım sırasındaki ölçüm bayat
 			else:
 				var u: float = adim[s]
 				var e := smoothstep(0.0, 1.0, u)
@@ -420,7 +423,8 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		var T := _pt * (p_bas[s] as Vector3)
 		if (T - (kalca[s] as Vector3)).length() > erim * 0.995 or float(ik_hata[s]) > 0.012 * _ks:
 			hata = maxf(hata, 2.0)
-		if hata > en:
+		# Eşitte (ikisi de adım istiyor) en son adım atmayan ayak: ayaklar sırayla (biri geride sürünmez)
+		if hata > en or (hata >= 1.0 and en >= 1.0 and s != _son_adim and en_s == _son_adim):
 			en = hata
 			en_s = s
 	if en >= 1.0 and en_s >= 0:

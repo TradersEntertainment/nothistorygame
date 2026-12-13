@@ -160,6 +160,8 @@ static var _ky := {}
 static var _ky_seen := {}
 static var _ky_scene := ""
 static var _ky_acik := -1
+static var _ky_say := [0, 0]
+static var _ky_say_t := 0
 
 
 static func kayma_acik() -> bool:
@@ -193,9 +195,15 @@ static func _ky_durum(g: Node, kisi: Node3D, hiz: float, don: float) -> String:
 static func gderi(g: Node, dt: float) -> void:
 	if dt <= 0.0:
 		return
-	# Takılma karesi (bölüm yüklenirken tek kare 0,3 sn ve üstü; < 10 kare/sn) görüntüde süreklilik değildir: ölçüm o
-	# kareden yeniden başlar (kayma/havada süresi birikmez)
-	var takilma := dt > 0.1
+	# Takılma karesi (bölüm yüklenirken tek kare 0,3–0,4 sn; > 0,25 sn) görüntüde süreklilik değildir: ölçüm o kareden
+	# yeniden başlar (kayma/havada süresi birikmez). Eşik yüksek tutuldu: yüklü makinede (paralel koşu) olağan kare 0,1–0,2 sn
+	# sürebilir, o kareler ölçülür. Kapsam sayacı (AYAKKAYMA_KAPSAM) 20 sn'de bir: ölçülen ve takılma diye atlanan kare
+	var takilma := dt > 0.25
+	_ky_say[1 if takilma else 0] += 1
+	var simdi := Time.get_ticks_msec()
+	if simdi - _ky_say_t > 20000:
+		_ky_say_t = simdi
+		print("AYAKKAYMA_KAPSAM olculen=%d takilma=%d" % [_ky_say[0], _ky_say[1]])
 	var kisi: Node3D = g.kisi
 	if kisi == null or not is_instance_valid(kisi) or not kisi.is_inside_tree() or g.model == null:
 		return
