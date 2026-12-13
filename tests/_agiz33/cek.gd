@@ -1,8 +1,8 @@
 extends Node
 ## G33 oyun içi konuşma çekimi (Godot --write-movie ile: 30 kare/sn, sesli). Gerçek bölüm sahnesi yüklenir; kurulum
 ## oturunca belirtilen konuşan, bölümün kendi kişisi olarak (Hud.find_speaker) repliği Hud.say ile söyler.
-## Her replik iki kez çekilir: yakın plan (yüzün önünde, hafif yandan) ve oyun kamerası (konuşanın 2,4 m önünde, göz
-## hizasında: oyuncunun konuşurken gördüğü). Figüran kipinde sahnedeki sohbet eden (chatting) kişilere yakın çekim.
+## Her replik iki kez çekilir: yakın plan (yüzün önünde, hafif yandan) ve oyun kamerası (bölümün kendi kamerası:
+## oyuncunun gözü, Hud konuşana çevirir). Figüran kipinde sahnedeki sohbet eden (chatting) kişilere yakın çekim.
 ## Çıktı satırları: AGIZ33 BAS/SON kare=<n> (kesim için), kare başına ölçü dosyası (CSV: kare, akış sn'si, kaynak, çene).
 ## Kullanım: godot --path . --write-movie x.avi --fixed-fps 30 res://tests/_agiz33/cek.tscn -- --bolum=10a
 ##   --spk=SPK_NIHAT --anahtar=D10A_N_FORM_3 --cikti=/mutlak/dizin [--bekle=4] [--figuran=3] [--kip=yakin,oyun]
@@ -17,6 +17,7 @@ var bekle := 4.0
 var figuran := 0
 var kipler: PackedStringArray = ["yakin", "oyun"]
 var _kam: Camera3D
+var _oyun_kam: Camera3D
 var _olc: FileAccess
 var _kisi: Node3D
 var _kip := ""
@@ -59,6 +60,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 		w += get_process_delta_time()
 	hud._fade.color = Color(0, 0, 0, 0)
+	_oyun_kam = get_viewport().get_camera_3d()
 	_kam = Camera3D.new()
 	_kam.fov = 40.0
 	get_tree().root.add_child(_kam)
@@ -80,8 +82,14 @@ func _replik(hud: Hud, kip: String) -> void:
 	var yuz = g._yuz if g else null
 	print("AGIZ33 KISI spk=%s dugum=%s model=%s yuz=%s" % [spk, _kisi.name, str(g.ad) if g else "-", str(yuz != null)])
 	_kip = kip
-	_kamera_yerles(kip)
-	_kam.current = true
+	if kip == "yakin":
+		_kamera_yerles(kip)
+		_kam.current = true
+	else:
+		# oyun kamerası: bölümün kendi kamerası (oyuncunun gözü); Hud konuşana çevirir
+		_kam.current = false
+		if _oyun_kam and is_instance_valid(_oyun_kam):
+			_oyun_kam.current = true
 	await get_tree().create_timer(0.5).timeout
 	_olc = FileAccess.open(cikti.path_join("olcu_%s.csv" % kip), FileAccess.WRITE)
 	_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor")
@@ -116,7 +124,7 @@ func _kamera_yerles(kip: String) -> void:
 func _process(_dt: float) -> void:
 	if not _kayit or _olc == null or not is_instance_valid(_kisi):
 		return
-	if _kip == "yakin" or _kip == "oyun":
+	if _kip == "yakin":
 		_kamera_yerles(_kip)        # kişi kafasını çevirirse kamera izler
 	var g = _kisi.get_node_or_null("GDeri")
 	var y = g._yuz if g else null
