@@ -37,7 +37,8 @@ POZLAR = {
     "vz_DIS": {"agiz_ac": 0.07, "agiz_e": 0.29},
     "vz_F": {"agiz_ac": 0.05, "agiz_e": 0.14},
     "vz_KAPALI": {},     # dudaklar dinlenmede birleşik (lip_sync.gd POZ KAPALI = 0, 0, 0)
-    "vz_ACIK+gulumse": {"agiz_ac": 0.48, "agiz_e": 0.25, "gulumse": 0.75},
+    # gülümserken geniş köşe gülümsemeye yer bırakır (g_deri_yuz.gd: agiz_e × (1 − gulumse))
+    "vz_ACIK+gulumse": {"agiz_ac": 0.48, "agiz_e": 0.25 * 0.25, "gulumse": 0.75},
     # G31b (motor içi karede bulundu): ağız KAPALIYKEN ifade — köşeler oynar, diş/perde deriden sızmamalı
     "gulumse": {"gulumse": 1.0},
     "uzgun": {"uzgun": 1.0},
@@ -73,8 +74,8 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
             continue
         if pz.startswith("vz_") or pz in ("agiz_o", "agiz_e"):
             # G33: oyundaki model başına vizem köşe çarpanı (g_deri_yuz.gd: agiz_o/agiz_e × kose)
-            ks = float(olc.get("kose_sinir", 1.0))
-            ag = {k: (x * ks if k in ("agiz_o", "agiz_e") else x) for k, x in ag.items()}
+            ko = float(olc.get("kose_o", 1.0)); ke = float(olc.get("kose_e", 1.0))
+            ag = {k: (x * ko if k == "agiz_o" else x * ke if k == "agiz_e" else x) for k, x in ag.items()}
         P2 = uygula(m, poz_karisim(ad, olc, ag))
         for aci in ACILAR:
             if secim is not None and (pz, aci) not in secim:

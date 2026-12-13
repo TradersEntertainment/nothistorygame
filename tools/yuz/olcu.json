@@ -593,6 +593,7 @@
   ],
   "kaynak": "a1b2ef877",
   "kose_ek": 118,
+  "kose_o": 0.8,
   "koyu": 57.8,
   "neden": "",
   "oto": true,
@@ -2278,6 +2279,7 @@
    ]
   ],
   "kaynak": "ea5662073",
+  "kose_e": 0.8,
   "kose_ek": 119,
   "koyu": 47.0,
   "neden": "",
@@ -3180,6 +3182,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.0,
   "kose_ek": 118,
   "koyu": 56.8,
   "neden": "",
@@ -3683,6 +3686,7 @@
   ],
   "kaynak": "d56a2754f",
   "kose_ek": 120,
+  "kose_o": 0.8,
   "koyu": 59.3,
   "neden": "",
   "oto": true,
@@ -6008,6 +6012,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.8,
   "kose_ek": 120,
   "koyu": 46.6,
   "neden": "",
@@ -6103,6 +6108,7 @@
   ],
   "kaynak": "78f99aa5a",
   "kose_ek": 61,
+  "kose_o": 0.8,
   "koyu": 54.0,
   "neden": "",
   "oto": true,
@@ -7557,6 +7563,7 @@
    ]
   ],
   "kaynak": "disk",
+  "kose_e": 0.6,
   "kose_ek": 86,
   "koyu": 57.7,
   "neden": "",
@@ -7710,6 +7717,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.8,
   "kose_ek": 93,
   "koyu": 55.8,
   "neden": "",
@@ -8955,6 +8963,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.8,
   "kose_ek": 121,
   "koyu": 59.0,
   "neden": "",
@@ -10082,6 +10091,7 @@
    ]
   ],
   "kaynak": "disk",
+  "kose_e": 0.0,
   "kose_ek": 124,
   "koyu": 58.1,
   "neden": "",
@@ -11633,6 +11643,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.6,
   "kose_ek": 119,
   "koyu": 57.4,
   "neden": "",
@@ -15359,6 +15370,7 @@
    ]
   ],
   "kaynak": "disk",
+  "kose_e": 0.6,
   "kose_ek": 120,
   "koyu": 46.2,
   "neden": "",
@@ -16150,6 +16162,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.6,
   "kose_ek": 123,
   "koyu": 57.8,
   "neden": "",
@@ -16303,6 +16316,7 @@
    ]
   ],
   "kaynak": "d56a2754f",
+  "kose_e": 0.15,
   "kose_ek": 119,
   "koyu": 52.4,
   "neden": "",
@@ -16457,6 +16471,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.8,
   "kose_ek": 121,
   "koyu": 56.3,
   "neden": "",
@@ -17645,6 +17660,7 @@
   ],
   "kaynak": "d56a2754f",
   "kose_ek": 63,
+  "kose_o": 0.0,
   "koyu": 53.6,
   "neden": "",
   "oto": false,
@@ -18426,6 +18442,7 @@
   ],
   "kaynak": "a1b2ef877",
   "kose_ek": 120,
+  "kose_o": 0.0,
   "koyu": 56.8,
   "neden": "",
   "oto": true,
@@ -18517,6 +18534,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.3,
   "kose_ek": 61,
   "koyu": 59.0,
   "neden": "",
@@ -19856,6 +19874,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.8,
   "kose_ek": 119,
   "koyu": 50.5,
   "neden": "",
@@ -20366,6 +20385,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.8,
   "kose_ek": 125,
   "koyu": 57.7,
   "neden": "",
@@ -21062,6 +21082,7 @@
   ],
   "kaynak": "5ed3bffc2",
   "konusma_carpan": 2.35,
+  "kose_e": 0.6,
   "kose_ek": 119,
   "koyu": 56.8,
   "neden": "",
@@ -21774,6 +21795,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.6,
   "kose_ek": 38,
   "koyu": 57.2,
   "neden": "",
@@ -22482,6 +22504,7 @@
    ]
   ],
   "kaynak": "0d1019c86",
+  "kose_e": 0.6,
   "kose_ek": 68,
   "koyu": 58.2,
   "neden": "",
@@ -22636,6 +22659,7 @@
    ]
   ],
   "kaynak": "9697ba51d",
+  "kose_e": 0.3,
   "kose_ek": 118,
   "koyu": 56.9,
   "neden": "",

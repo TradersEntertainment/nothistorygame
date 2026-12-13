@@ -95,8 +95,10 @@ var _kip_t := 0.0        # kıpırtı saati
 var _kip_ara := 6.0
 ## Ölçüm (tests/_agiz33): son karenin ağız kaynağı ("ses", "saat", "metin", "kipirti", "") ve çizelge konumu
 var son_kaynak := ""
-## G33: model başına vizem köşe çarpanı (g_deri_yuz_veri.gd "kose"; köşe oynarken perde taşan modelde < 1)
-var kose := 1.0
+## G33: model başına vizem köşe çarpanları (g_deri_yuz_veri.gd kose_o yuvarlak / kose_e geniş; köşe oynarken perde
+## taşan modelde < 1, tools/agiz/kose_sinir.py)
+var kose_o := 1.0
+var kose_e := 1.0
 var son_konum := -1.0
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
@@ -148,7 +150,8 @@ func kur(gd) -> bool:
 	kapak = v.get("kapak", [0.0, 0.0])
 	cene = float(v.get("cene", 0.30))
 	konusma = float(v.get("konusma", 1.0))
-	kose = float(v.get("kose", 1.0))
+	kose_o = float(v.get("kose_o", 1.0))
+	kose_e = float(v.get("kose_e", 1.0))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
@@ -291,8 +294,8 @@ func _hedefler(dt: float) -> Dictionary:
 		ag.x = _kipirti(dt)
 		son_kaynak = "kipirti"
 	h["agiz_ac"] = ag.x * AGIZ_EN * (1.0 if sinirsiz else agiz_sinir(ad)) / maxf(konusma, 0.01)
-	h["agiz_o"] = ag.y * kose
-	h["agiz_e"] = ag.z * kose
+	h["agiz_o"] = ag.y * kose_o
+	h["agiz_e"] = ag.z * kose_e
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
 	var yedek: bool = konusan and not benim and not satir.is_empty()
@@ -348,6 +351,8 @@ func _hedefler(dt: float) -> Dictionary:
 	if boyali_kas:
 		h["kas_cat"] = minf(float(h.get("kas_cat", 0.0)), 0.5)
 		h["kas_kalk"] = minf(float(h.get("kas_kalk", 0.0)), 0.6)
+	# --- G33: gülümseme köşeyi zaten genişletir; geniş vizem üstüne binmez (köşe aşırı gerilip perde taşıyordu)
+	h["agiz_e"] = float(h["agiz_e"]) * (1.0 - clampf(float(h.get("gulumse", 0.0)), 0.0, 1.0))
 	# --- göz
 	h["goz_kirp"] = _goz(dt, konusan)
 	return h

@@ -23,10 +23,10 @@ for ad in sorted(olc):
     acik_ = float(r.get("acik_cene_yuzde") or 1.45)
     konusma = float(r.get("konusma_carpan") or min(max(1.0 / (0.27 * max(acik_, 0.3)), 1.0), 3.0))
     sat.append('\t"%s": {"ipd": %.5f, "kapak": [%s, %s], "boyali": "%s", "genlik": %.2f, "cene": %.4f, "dogrulandi": %s, '
-               '"acik": %.3f, "dar": %s, "ucgen_ek": %d, "konusma": %.2f, "kose": %.2f},' % (
+               '"acik": %.3f, "dar": %s, "ucgen_ek": %d, "konusma": %.2f, "kose_o": %.2f, "kose_e": %.2f},' % (
         ad, r["ipd"], kap[0], kap[1], r.get("boyali") or "", genlik, r.get("jaw_aci", 0.30), "true" if r.get("dogrulandi") else "false",
         r.get("acik_cene_yuzde", 0.0), "true" if r.get("dar") else "false", int(r.get("ucgen_ek", 0)), konusma,
-        float(r.get("kose_sinir", 1.0))))
+        float(r.get("kose_o", 1.0)), float(r.get("kose_e", 1.0))))
 
 
 def gd(v):
@@ -44,7 +44,8 @@ yaz = ["extends RefCounted", "## ÜRETİLDİ: tools/yuz/veri.py (tools/yuz/olcu.
        "## açısı (rad; G31b: tam açık = min(çene ucu boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği)), acik: tam açık",
        "## çene ucu inişi (boyun %'si), dar: dudak sınırı bağlayıcı (dar ağız), ucgen_ek: araç eki üçgen sayısı,",
        "## konusma: G31c konuşma çarpanı (ağız ağırlıkları × konusma, 1'e kırpılır; g_deri_yuz.gd _uygula).",
-       "## kose: G33 vizem köşe (agiz_o / agiz_e) çarpanı; köşe oynarken perde taşan modelde < 1 (tools/agiz/kose_sinir.py).",
+       "## kose_o / kose_e: G33 vizem köşe (agiz_o yuvarlak / agiz_e geniş) çarpanı; köşe oynarken perde taşan modelde < 1",
+       "## (tools/agiz/kose_sinir.py).",
        "const M := {"] + sat + ["}", "## Yüzü olmayan modeller (neden); YUZTEST bunları hata saymaz, verisi olmayan ötekini sayar",
        "const YUZ_YOK := {"] + yok + ["}", "## tools/yuz/sayfa.py POZ (g_deri_yuz.gd POZ ile eşitliği YUZTEST denetler)"] + poz + [""]
 open(os.path.join(K, "scripts", "npc", "g_deri_yuz_veri.gd"), "w").write("\n".join(yaz))
