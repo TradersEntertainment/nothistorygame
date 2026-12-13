@@ -1787,6 +1787,16 @@ func satir_konum() -> float:
 	return (Time.get_ticks_msec() - int(simdiki.get("t0", 0))) / 1000.0
 
 
+## G33: çalan sesin anahtarı, GERÇEK oynatma konumu (akış sn'si; karıştırıcı arabelleği ve çıkış gecikmesi düzeltilmiş:
+## kulağa o an ulaşan örnek) ve akışın süresi. Ses çalmıyorsa ["", -1, 0]. Yüz (g_deri_yuz) dudakları buna göre biçimlendirir.
+func ses_durum() -> Array:
+	if _voice == null or not _voice.playing or _voice.stream == null:
+		return ["", -1.0, 0.0]
+	var p := _voice.get_playback_position() + (AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()) \
+		* _voice.pitch_scale
+	return [_voice.stream.resource_path.get_file().get_basename(), maxf(p, 0.0), _voice.stream.get_length()]
+
+
 func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	if not _from_chain:
 		while _chain_running > 0:

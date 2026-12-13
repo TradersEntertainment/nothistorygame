@@ -834,8 +834,8 @@ func _etek_agirlik() -> void:
 		if mi.mesh == null or mi.skin == null:
 			continue
 		# G31 (DÜZELTME 3): anahtar GLB içeriğini de kapsar (yüz aracı GLB'yi yerinde değiştirir)
-		var key := "%s|%s|%d|%.3f|%s|%d|%d|%.3f|%.3f|%d" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz), int(el), _el_k,
-			_bas_k, int(bp)]
+		var key := "%s|%s|%d|%.3f|%s|%d|%d|%.3f|%.3f|%d|a%d" % [ad, mi.name, int(etek), en, _glb_imza(ad), int(dissiz), int(el), _el_k,
+			_bas_k, int(bp), Yuz.AGIZ_IC_SURUM]
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
@@ -1146,6 +1146,9 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 					if roundi(cl[k].a * 255.0) == 252:
 						uv[k] = ic
 				arr[Mesh.ARRAY_TEX_UV] = uv
+		# G33: ağız içi cebi dudak dokusundan koyu kırmızı-kahve, alt yüzü dil (Yuz.agiz_ic; geometri değişmez)
+		if bpv > 0:
+			Yuz.agiz_ic(arr, bo, we, bpv, bind_of.get(skel.find_bone("Jaw"), -1))
 		if el and bpv > 0:
 			var el_b := {}
 			for b in skin.get_bind_count():

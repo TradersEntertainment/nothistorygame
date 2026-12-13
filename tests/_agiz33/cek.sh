@@ -26,7 +26,7 @@ for satir in "${LISTE[@]}"; do
 	if [ "$ad" = "figuran" ]; then
 		ek=(--figuran=3)
 	fi
-	timeout 1500 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path . --rendering-driver opengl3 --resolution 1280x720 \
+	timeout 4000 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path . --rendering-driver opengl3 --resolution 1280x720 \
 		--write-movie "$KOK/ham/$ad.avi" --fixed-fps 30 res://tests/_agiz33/cek.tscn -- --bolum="$bolum" "${ek[@]}" \
 		--cikti="$KOK/ham/$ad" --bekle=4 > "$KOK/ham/$ad.log" 2>&1
 	grep -E "AGIZ33|SCRIPT ERROR" "$KOK/ham/$ad.log"

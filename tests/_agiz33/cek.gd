@@ -63,6 +63,7 @@ func _ready() -> void:
 	_oyun_kam = get_viewport().get_camera_3d()
 	_kam = Camera3D.new()
 	_kam.fov = 40.0
+	_kam.far = 12.0     # yakın plan: kuşatma bölümlerinde yazılım çiziciyle (llvmpipe) uzak sahne çizimi süreyi aşıyordu
 	get_tree().root.add_child(_kam)
 	if figuran > 0:
 		await _figuranlar(figuran)
@@ -118,9 +119,16 @@ func _kamera_yerles(kip: String) -> void:
 	ileri.y = 0.0
 	ileri = ileri.normalized()
 	if kip == "yakin":
+		# hedef ağız kemiği (yüzlü modellerde "Agiz"): baş kemiği modele göre boyun hizasında kalıp yüzü kadraj dışı bırakıyordu
+		var g = _kisi.get_node_or_null("GDeri")
+		var y = g._yuz if g else null
+		var hedef := bas + Vector3(0, 0.08, 0)
+		if y != null and y.skel != null and y.skel.find_bone("Agiz") >= 0:
+			var sk: Skeleton3D = y.skel
+			hedef = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Agiz")).origin
 		_kam.fov = 30.0
-		_kam.global_position = bas + ileri.rotated(Vector3.UP, 0.25) * 0.85 + Vector3(0, -0.02, 0)
-		_kam.look_at(bas + Vector3(0, -0.05, 0), Vector3.UP)
+		_kam.global_position = hedef + ileri.rotated(Vector3.UP, 0.25) * 0.75 + Vector3(0, -0.01, 0)
+		_kam.look_at(hedef + Vector3(0, -0.03, 0), Vector3.UP)
 	else:
 		_kam.fov = 60.0
 		_kam.global_position = bas + ileri.rotated(Vector3.UP, -0.35) * 2.4 + Vector3(0, 0.05, 0)
@@ -194,7 +202,10 @@ func _yarat(_hud: Hud) -> Node3D:
 		n.visible = true
 		print("AGIZ33 BOLUMUN_KISISI %s" % n.name)
 	else:
-		n = Hikmet.new() if spk == "SPK_HIKMET" else Person.new({"coat": Color("5a4a3a"), "pants": Color("2a2a2a")})
+		var ay := {"coat": Color("5a4a3a"), "pants": Color("2a2a2a")}
+		if fid != "":
+			ay["face"] = fid           # oyuncu karakteri (Tolga) gibi bölümde NPC'si olmayanlar: yüz modeli face'ten çözülür
+		n = Hikmet.new() if spk == "SPK_HIKMET" else Person.new(ay)
 		n.set_meta("spk", spk)
 		get_tree().current_scene.add_child(n)
 	var ileri := -kam.global_basis.z

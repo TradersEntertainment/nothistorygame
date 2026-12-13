@@ -58,6 +58,7 @@ def harf_an(harf, t):
 
 def satir(video, olcu, bas, t0, harf, kirp, fps=30.0):
     rows = list(csv.DictReader(open(olcu))) if olcu and os.path.exists(olcu) else []
+    rows = [r for r in rows if int(r["kare"]) >= bas]     # kesimden önceki (bölümün kendi repliği) satırlar dışarıda
     k0 = None
     for r in rows:
         if float(r["konum"]) >= t0:

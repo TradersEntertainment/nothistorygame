@@ -1,5 +1,5 @@
-extends SceneTree
-## G33 başsız denetim (godot --headless --path . --script res://tests/_agiz33/birim.gd):
+extends Node
+## G33 başsız denetim (godot --headless --path . res://tests/_agiz33/birim.tscn; sahne: GameState vb. otomatik yüklemeler gerekli):
 ##  - vizem verisinin yükleme süresi ve boyutu (tr, en)
 ##  - bütün satırlar: 30 kare/sn örneklemede (rastgele evre) her m/b/p (KAPALI) vizeminin ±50 ms'inde çenesi 0 olan
 ##    kare var mı; çizelgedeki ≥ 120 ms sessizliğin 150 ms sonrasında çene ≈ 0 mı
@@ -7,7 +7,7 @@ extends SceneTree
 ## Satırlar: AGIZBIRIM ...; son satır AGIZBIRIM PASS|FAIL
 
 
-func _init() -> void:
+func _ready() -> void:
 	var hata := 0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 33
@@ -82,4 +82,4 @@ func _init() -> void:
 	if farklar.size() < 3 or ts2[ts2.size() - 1] > 3.0:
 		hata += 1
 	print("AGIZBIRIM %s hata=%d" % ["PASS" if hata == 0 else "FAIL", hata])
-	quit()
+	get_tree().quit()

@@ -171,8 +171,8 @@ const YUZ_YOK := {
 ## tools/yuz/sayfa.py POZ (g_deri_yuz.gd POZ ile eşitliği YUZTEST denetler)
 const POZ_PY := {
 	"agiz_ac": {"Jaw": {"rz": -0.3}},
-	"agiz_o": {"Jaw": {"rz": -0.14}, "Agiz": {"t": Vector3(0.05, 0.0, -0.18)}},
-	"agiz_e": {"Jaw": {"rz": -0.08}, "Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
+	"agiz_o": {"Agiz": {"t": Vector3(0.05, 0.0, -0.18)}},
+	"agiz_e": {"Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0.0, 0.03, 0.0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.1, -0.03)}, "Kas": {"t": Vector3(0.0, 0.05, 0.0), "ic": 0.7}},
 	"kas_kalk": {"Kas": {"t": Vector3(0.01, 0.18, 0.0)}},
