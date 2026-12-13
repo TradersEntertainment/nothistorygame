@@ -150,11 +150,11 @@ func _kur() -> void:
 	var bas := Vector3(0, 0, 0)
 	match durum:
 		"egim":
-			bas = Vector3(10, 0, -1.5)
+			bas = Vector3(10, 0, -0.5)
 		"merdiven":
-			bas = Vector3(20, 0, -1.0)
+			bas = Vector3(20, 0, -0.5)
 		"engebe":
-			bas = Vector3(30, 0, -1.5)
+			bas = Vector3(30, 0, -0.8)
 	if kim == "asker":
 		var s := Soldier.new(Color("b3262d"), "stand", "bork")
 		kisi = s
@@ -247,9 +247,9 @@ func _zemin() -> void:
 	# Engebeli toprak (x 29..31): gömülü yassı taşlar, 3–10 cm çıkıntı, eğik
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 34
-	for i in 40:
-		var p := Vector3(30 + rng.randf_range(-1.1, 1.1), 0.0, rng.randf_range(-1.0, 4.5))
-		var sz := Vector3(rng.randf_range(0.3, 0.7), 0.2, rng.randf_range(0.3, 0.7))
+	for i in 90:
+		var p := Vector3(30 + rng.randf_range(-0.7, 0.7), 0.0, rng.randf_range(-0.6, 4.5))
+		var sz := Vector3(rng.randf_range(0.25, 0.55), 0.2, rng.randf_range(0.25, 0.55))
 		p.y = rng.randf_range(0.03, 0.1) - 0.1
 		_kutu(p, sz, Vector3(rng.randf_range(-8, 8), rng.randf_range(0, 90), rng.randf_range(-8, 8)), Color("8a8072").lerp(Color("6a6258"), rng.randf()))
 	# Yol çizgileri (ölçek için)

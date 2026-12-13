@@ -69,6 +69,7 @@ var hedef_q := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var son := [Vector3.INF, Vector3.INF]           # bir önceki karenin hedefi
 var son_q := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var dbg_lw := [0.0, 0.0]
+var dbg_pel := [0.0, 0.0, 0.0, 0.0]
 var pel := 0.0
 var vel := Vector3.ZERO
 var isin := true
@@ -82,7 +83,8 @@ var _pq := Quaternion.IDENTITY
 var _fwd := Vector3.BACK
 var _root := Vector3.ZERO
 var _tb := 0.07
-var _sc := 1.0
+var _sc := 1.0       # modelin dünya ölçeği (model birimi → m)
+var _ks := 1.0       # kişinin ölçeği (çocukta < 1): metre cinsinden eşikler bununla
 ## Zemin önbelleği (ayak başına): son sorgunun xz'si, sonucu, yaşı
 var _zc_p := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var _zc := [[], [], [], []]
@@ -131,7 +133,7 @@ func _taban_zemin(p: Vector3, duz_y: float) -> Array:
 	var m := _isin(p, duz_y)
 	if not isin or not m[2]:
 		return [p, m[0], m[1]]
-	var f := _fwd * _sc
+	var f := _fwd * _ks
 	var my: float = m[0]
 	var t := _isin(p + f * BURUN, duz_y)
 	var h := _isin(p - f * TOPUK, duz_y)
@@ -197,11 +199,13 @@ static func _xz(a: Vector3, b: Vector3) -> float:
 func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: float, kalca: Array, erim: float,
 		isin_acik: bool) -> float:
 	var kisi: Node3D = g.kisi
+	dt = minf(dt, 0.1)      # takılma karesinde (yükleme) adım bir karede bitip yeniden başlamasın
 	var par := kisi.get_parent() as Node3D
 	_pt = par.global_transform if par else Transform3D.IDENTITY
 	_pi = _pt.affine_inverse()
 	_pq = Quaternion(_pt.basis.orthonormalized())
 	_sc = g._dunya_olcek()
+	_ks = _sc / maxf(float(g.olcek), 0.01)
 	_tb = float(g._ayak_taban) * _sc
 	_root = kisi.position
 	isin = isin_acik
@@ -223,7 +227,7 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 	if kip == 0 and baslangic.size() == 2:
 		for s in 2:
 			var b := _pi * (baslangic[s] as Vector3)
-			if _xz(b, H[s]) < 0.6 * _sc:
+			if _xz(b, H[s]) < 0.6 * _ks:
 				var tz := _taban_zemin(b, duz_y)
 				p_bas[s] = Vector3(b.x, float(tz[1]) + _tb, b.z)
 				n_bas[s] = tz[2]
@@ -247,6 +251,7 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 		var hd := _xz(T, K)
 		if hd < erim:
 			hedef_pel = minf(hedef_pel, T.y + sqrt(erim * erim - hd * hd) - K.y)
+	dbg_pel = [(_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w, hedef_pel, duz_w, _pt.origin.y + _root.y]
 	hedef_pel = clampf(hedef_pel, PEL_ALT, PEL_UST)
 	pel = lerpf(pel, hedef_pel, clampf(dt * (25.0 if hedef_pel < pel else 8.0), 0.0, 1.0))
 	return pel
@@ -274,9 +279,11 @@ func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 const EK_T := 0.26
 
 func _birak(s: int, e: Vector3) -> void:
+	if e.length() > 0.9 * _ks:
+		e = Vector3.ZERO      # bacak boyundan uzak fark (ışınlanma, sahne kesmesi): ayak yerine geçer
 	ek[s] = e
 	ek0[s] = e
-	ek_u[s] = 0.0 if e.length() > 0.01 * _sc else 1.0
+	ek_u[s] = 0.0 if e.length() > 0.01 * _ks else 1.0
 
 
 func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
@@ -293,14 +300,14 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				simdi = true       # öbür ayak da havada: bu ayak olduğu yere hemen basar (iki ayak birden havada kalmaz)
 		if temas:
 			if not bas[s]:
-				var bp: Vector3 = (son[s] as Vector3) if simdi and son[s] != Vector3.INF else h
+				var bp: Vector3 = (son[s] as Vector3) if simdi and son[s] != Vector3.INF and _xz(son[s], h) < KOP * _ks else h
 				var tz := _taban_zemin(Vector3(bp.x, h.y, bp.z), duz_y)
 				var tp: Vector3 = tz[0]
 				p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
 				n_bas[s] = tz[2]
 				bas[s] = true
 				_birak(s, Vector3.ZERO)
-			if _xz(p_bas[s], h) > KOP * _sc:
+			if _xz(p_bas[s], h) > KOP * _ks:
 				bas[s] = false
 				_birak(s, (p_bas[s] as Vector3) - Vector3(h.x, (p_bas[s] as Vector3).y, h.z))
 				zs[s] = (p_bas[s] as Vector3).y - _tb
@@ -314,12 +321,12 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			_birak(s, (p_bas[s] as Vector3) - Vector3(h.x, (p_bas[s] as Vector3).y, h.z))
 			zs[s] = (p_bas[s] as Vector3).y - _tb
 		# Salınan ayağın zemini: altı ve 25 cm önü (basamak kenarına gelmeden yükselir); yükselişte anında, inişte yumuşak
-		var z := _zemin_tek(s, h, duz_y, dt, 0.05 * _sc, 0.4)
+		var z := _zemin_tek(s, h, duz_y, dt, 0.05 * _ks, 0.4)
 		var zy: float = z[0]
-		if isin and lw > 0.03 * _sc:
+		if isin and lw > 0.03 * _ks:
 			# Yüksekteyken önü (en çok 25 cm, ayak yükseldikçe): basamak kenarına gelmeden kalkar; inerken yalnız altı
-			var on := clampf(lw / (0.1 * _sc), 0.0, 1.0) * 0.25 * _sc
-			var za := _zemin_tek(s + 2, h + _fwd * on, duz_y, dt, 0.05 * _sc, 0.4)
+			var on := clampf(lw / (0.1 * _ks), 0.0, 1.0) * 0.25 * _ks
+			var za := _zemin_tek(s + 2, h + _fwd * on, duz_y, dt, 0.05 * _ks, 0.4)
 			zy = maxf(zy, float(za[0]))
 		if is_nan(zs[s]) or zy > float(zs[s]):
 			zs[s] = zy
@@ -333,7 +340,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			var u: float = ek_u[s]
 			ek[s] = e0 * (1.0 - smoothstep(0.0, 1.0, u))
 			# Kavis: animasyonun kendi kalkışı yetmiyorsa ayak en az bu kadar kalkar (uzun fark yüksek)
-			var kh := clampf(Vector2(e0.x, e0.z).length() * 0.35, 0.035 * _sc, ADIM_H * _sc)
+			var kh := clampf(Vector2(e0.x, e0.z).length() * 0.35, 0.035 * _ks, ADIM_H * _ks)
 			kav = maxf(0.0, kh * sin(PI * u) - lw * 0.5)
 		else:
 			ek[s] = Vector3.ZERO
@@ -376,7 +383,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 	# Zemin tazelemesi (kalas kalktı, fıçı kondu): duran ayak 1–1,3 sn'de bir; değiştiyse ayak yeni zemine
 	for s in 2:
 		if bas[s] and isin:
-			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _sc, 1.0 + randf() * 0.3)
+			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _ks, 1.0 + randf() * 0.3)
 			var zy: float = z[0]
 			if absf(zy + _tb - (p_bas[s] as Vector3).y) > 0.015 and absf(zy + _tb - (p_bas[s] as Vector3).y) < 0.3:
 				var pb: Vector3 = p_bas[s]
@@ -390,7 +397,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 	var en_s := -1
 	for s in 2:
 		var h: Vector3 = H[s]
-		var hata := _xz(p_bas[s], h) / (ADIM_D * _sc)
+		var hata := _xz(p_bas[s], h) / (ADIM_D * _ks)
 		var aci := ((HQ[s] as Quaternion) * (q_bas[s] as Quaternion).inverse()).get_angle()
 		if aci > PI:
 			aci = TAU - aci
@@ -416,7 +423,7 @@ func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternio
 	n_bas[s] = tz[2]
 	# Kısa adım alçak, uzun adım ve basamak yüksek kalkar
 	var d := _xz(p0, p1)
-	a_h[s] = clampf(d * 0.45, 0.03 * _sc, ADIM_H * _sc) + maxf(0.0, p1.y - p0.y) * 0.5
+	a_h[s] = clampf(d * 0.45, 0.03 * _ks, ADIM_H * _ks) + maxf(0.0, p1.y - p0.y) * 0.5
 	adim[s] = 0.0
 	bas[s] = false
 	zg[s] = p0.y - _tb

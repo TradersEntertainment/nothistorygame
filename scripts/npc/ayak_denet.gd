@@ -193,8 +193,9 @@ static func _ky_durum(g: Node, kisi: Node3D, hiz: float, don: float) -> String:
 static func gderi(g: Node, dt: float) -> void:
 	if dt <= 0.0:
 		return
-	# Yükleme takılması (bölüm açılışı, ilk kurulum: tek kare 0,3–1 sn) süreye tek kare (en çok 1/20 sn) sayılır
-	dt = minf(dt, 0.05)
+	# Takılma karesi (bölüm yüklenirken tek kare 0,3 sn ve üstü; < 10 kare/sn) görüntüde süreklilik değildir: ölçüm o
+	# kareden yeniden başlar (kayma/havada süresi birikmez)
+	var takilma := dt > 0.1
 	var kisi: Node3D = g.kisi
 	if kisi == null or not is_instance_valid(kisi) or not kisi.is_inside_tree() or g.model == null:
 		return
@@ -214,6 +215,15 @@ static func gderi(g: Node, dt: float) -> void:
 		_ky[id] = st
 	var cam := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
 	var kp := kisi.global_position
+	# Işınlanma (kök bir karede 0,5 m'den çok sıçradı: sahne kesmesi, yerleştirme) kayma değildir: ölçüm yeniden başlar
+	if takilma or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
+		st["p"] = [Vector3.INF, Vector3.INF]
+		st["kt"] = [0.0, 0.0]
+		st["ht"] = 0.0
+		st["gt"] = 0.0
+		st["kp"] = kp
+		st["yaw"] = INF
+		return
 	# Hız ve dönüş (kişinin kökü): kısa yumuşatma (0,1 sn)
 	var k := clampf(dt / 0.1, 0.0, 1.0)
 	if st["kp"] != Vector3.INF:

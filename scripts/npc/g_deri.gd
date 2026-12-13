@@ -168,6 +168,34 @@ var _f_adim := 1.0              # yürüyüşte adım boyu çarpanı (yavaşta k
 var _yon34 := 0.0               # adımın doğrultusu: kişinin önüne göre hızın açısı (yan yürüyüş)
 static var _ayak34 := OS.get_environment("GDERI_AYAK34") != "0"
 static var _dbg34 := OS.get_environment("AYAK34DBG") == "1"
+## Başarım (AYAK34PERF=1): beş saniyede bir "AYAK34PERF" satırı: karenin betik süresi (Performance.TIME_PROCESS, ms),
+## GAyak + bacak IK süresi (µs/kare), GAyak'lı kişi ve ışın sayısı (kare başına)
+static var _perf34 := OS.get_environment("AYAK34PERF") == "1"
+static var _p34 := {"us": 0, "n": 0, "kare": 0, "proc": 0.0, "t0": 0, "f": -1}
+
+
+static func _perf34_tick(us: int) -> void:
+	var f := Engine.get_process_frames()
+	if f != int(_p34["f"]):
+		_p34["f"] = f
+		_p34["kare"] += 1
+		_p34["proc"] += Performance.get_monitor(Performance.TIME_PROCESS)
+		var now := Time.get_ticks_msec()
+		if int(_p34["t0"]) == 0:
+			_p34["t0"] = now
+		elif now - int(_p34["t0"]) >= 5000:
+			var k := maxf(1.0, float(_p34["kare"]))
+			print("AYAK34PERF kare=%d proc_ms=%.3f ayak_us=%.1f kisi=%.2f isin=%.2f" % [_p34["kare"], float(_p34["proc"]) * 1000.0 / k,
+				float(_p34["us"]) / k, float(_p34["n"]) / k, float(GAyak.isin_say) / k])
+			_p34["kare"] = 0
+			_p34["proc"] = 0.0
+			_p34["us"] = 0
+			_p34["n"] = 0
+			_p34["t0"] = now
+			GAyak.isin_say = 0
+	_p34["us"] += us
+	if us > 0:
+		_p34["n"] += 1
 var _wa_ilk := true
 var _bacak_neden := ""
 var _bebek_yuru_t := 0.0      # bebeğin son yürüdüğü kareden beri (bacakları adım pozundan dinlenmeye dönerken)
@@ -175,11 +203,16 @@ var _son_ayak: Array = [Vector3.INF, Vector3.INF]     # son aktarımdan sonra mo
 
 
 ## Tanı (AYAK34DBG=1): her aktarımda bir satır: kip, katmanlar, animasyon, hız, iki ayağın taban–zemin farkı ve hedefe uzaklığı
+static var _dbg34_ad := OS.get_environment("AYAK34DBG_AD")
+
 func _ayak34_dbg(ne: String) -> void:
-	var sat := "A34 %s n=%s t=%.2f w2=%.2f wa=%.2f an=%s v=%.2f f=%.2f" % [ne, _bacak_neden, Time.get_ticks_msec() / 1000.0, _w2, _wa, _anim, _v34, _f_adim]
+	if _dbg34_ad != "" and not ad.begins_with(_dbg34_ad):
+		return
+	var sat := "A34 f=%d dt=%.3f sy=%d pz=%s " % [Engine.get_process_frames(), get_process_delta_time(), _seyrek, str(get_tree().paused)]
+	sat += "%s %s n=%s t=%.2f w2=%.2f wa=%.2f an=%s v=%.2f f=%.2f" % [ne, String(kisi.name), _bacak_neden, Time.get_ticks_msec() / 1000.0, _w2, _wa, _anim, _v34, _f_adim]
 	if _ga != null:
-		sat += " kip=%d bas=%s adim=[%.2f,%.2f] pel=%.3f isin=%s lw=[%.3f,%.3f] ek=[%.3f,%.3f] zs=[%.3f,%.3f]" % [_ga.kip, str(_ga.bas), _ga.adim[0], _ga.adim[1], _ga.pel,
-			str(_ga.isin), _ga.dbg_lw[0], _ga.dbg_lw[1], (_ga.ek[0] as Vector3).length(), (_ga.ek[1] as Vector3).length(), _ga.zs[0], _ga.zs[1]]
+		sat += " kip=%d bas=%s adim=[%.2f,%.2f] pel=%.3f isin=%s lw=[%.3f,%.3f] ek=[%.3f,%.3f] zs=[%.3f,%.3f] pel=%s" % [_ga.kip, str(_ga.bas), _ga.adim[0], _ga.adim[1], _ga.pel,
+			str(_ga.isin), _ga.dbg_lw[0], _ga.dbg_lw[1], (_ga.ek[0] as Vector3).length(), (_ga.ek[1] as Vector3).length(), _ga.zs[0], _ga.zs[1], str(_ga.dbg_pel)]
 	for s in 2:
 		var p := ayak_konumu("l" if s == 0 else "r")
 		var tb := p - Vector3(0, _ayak_taban * _dunya_olcek(), 0)
@@ -592,6 +625,11 @@ func _animasyon(delta: float) -> void:
 	if v > KOSU_ESIK * sc / 1.8:
 		ad_ = "run"
 		hiz = clampf(v / (_v_run * sc), 0.5, 2.0)
+		if _ayak34:
+			# Koşu: animasyonun iki katından hızlı koşuda adım da uzar (en çok %60; sahne betiğinin hızlı koşturması)
+			var h := v / maxf(_v_run * sc, 0.01)
+			_f_adim = clampf(h / 2.0, 1.0, 1.6)
+			hiz = clampf(h / _f_adim, 0.5, 2.5)
 	elif v > yuru_esik:
 		ad_ = "walk"
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
@@ -6332,6 +6370,14 @@ func _bacak_anim_mi() -> bool:
 ## Animasyonun bacak verisi (iskelette şu an animasyonun pozu, kalça _hip_sabitle'den geçmiş) → GAyak hedefleri.
 ## dinlenme: katman 2 (kalça sonra dinlenmeye döner: taban düzlemi dinlenmedeki ayaklar). Dönüş: leğenin inişi (dünya m).
 func _ayak34_hazir(dt: float, dinlenme: bool) -> float:
+	var t0 := Time.get_ticks_usec() if _perf34 else 0
+	var pel := _ayak34_hazir_ic(dt, dinlenme)
+	if _perf34:
+		_perf34_tick(Time.get_ticks_usec() - t0)
+	return pel
+
+
+func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 	if _ga == null:
 		_ga = GAyak.new(self)
 	var gx := skel.global_transform
@@ -6394,6 +6440,13 @@ func _son_ayak_kaydet() -> void:
 func _ayak34_uygula(wa: float) -> void:
 	if _ga == null:
 		return
+	var t0 := Time.get_ticks_usec() if _perf34 else 0
+	_ayak34_uygula_ic(wa)
+	if _perf34:
+		_p34["us"] += Time.get_ticks_usec() - t0
+
+
+func _ayak34_uygula_ic(wa: float) -> void:
 	var gx := skel.global_transform
 	var gi := gx.affine_inverse()
 	var gqi := Quaternion(gx.basis.orthonormalized()).inverse()

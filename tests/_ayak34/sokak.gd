@@ -1,0 +1,170 @@
+extends Node
+## G34 oyun içi sokak figüranı videosu: bölüm sahnesini gerçek akışında açar, şehir/ordugâh canlandıktan sonra
+## yürüyen (ve durup yeniden yürüyen) GDeri'li figüranları sırayla izler. İki görüntü yan yana: sol ayağa yakın
+## (alçak, yandan; temas işaretleriyle: tests/_ayak34/sahne.gd'deki tanı), sağ oyun kamerası gibi (arkadan, yukarıdan).
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x600 \
+##     --write-movie x.avi --fixed-fps 30 res://tests/_ayak34/sokak.tscn -- --sokak=<bölüm> [--sokak-n=3] [--sokak-t=5]
+## Satırlar: SOKAK34 izle=<kişi> v=… · SOKAK34_BITTI
+
+var bolum := "8y"
+var adet := 3
+var sure := 5.0
+var ch: Node3D
+var cam_y: Camera3D
+var cam_o: Camera3D
+var cam_k: Camera3D
+var kisi: Node3D
+var _isaret: Array = [null, null]
+var _temas := [false, false]
+var _izlenen: Array = []
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sokak="):
+			bolum = a.trim_prefix("--sokak=")
+		elif a.begins_with("--sokak-n="):
+			adet = int(a.trim_prefix("--sokak-n="))
+		elif a.begins_with("--sokak-t="):
+			sure = float(a.trim_prefix("--sokak-t="))
+	if bolum == "13":
+		GameState.chapter_outcomes[8] = "8.1"
+		GameState.flags["cur_scene"] = "chapter12b"
+		GameState.autotest = true
+		GameState.autotest_variant = "city"
+	elif bolum in ["23", "24"]:
+		GameState.chapter_outcomes[8] = "8.1"
+	_surus.call_deferred()
+
+
+func _bekle(t: float) -> void:
+	await get_tree().create_timer(t, true, false, true).timeout
+
+
+func _surus() -> void:
+	var sc := load("res://scenes/chapter%s.tscn" % bolum) as PackedScene
+	ch = sc.instantiate() as Node3D
+	get_tree().root.add_child(ch)
+	get_tree().current_scene = ch
+	await _bekle(25.0)
+	_kameralar()
+	var t0 := Time.get_ticks_msec()
+	while _izlenen.size() < adet and Time.get_ticks_msec() - t0 < 120000:
+		kisi = _sec()
+		if kisi == null:
+			await _bekle(0.5)
+			continue
+		_izlenen.append(kisi)
+		var g := kisi.get_node_or_null("GDeri")
+		print("SOKAK34 izle=%s@%s" % [str(g.get("ad")) if g else "?", kisi.name])
+		var t := 0.0
+		_konum_ilk = true
+		while t < sure and is_instance_valid(kisi):
+			await get_tree().process_frame
+			t += get_process_delta_time()
+	print("SOKAK34_BITTI")
+	get_tree().quit()
+
+
+func _kameralar() -> void:
+	cam_k = Camera3D.new()
+	ch.add_child(cam_k)
+	cam_k.make_current()
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var cl := CanvasLayer.new()
+	cl.layer = 50
+	add_child(cl)
+	cl.add_child(hb)
+	for i in 2:
+		var svc := SubViewportContainer.new()
+		svc.stretch = true
+		svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(svc)
+		var sv := SubViewport.new()
+		sv.world_3d = ch.get_world_3d()
+		sv.msaa_3d = Viewport.MSAA_4X
+		svc.add_child(sv)
+		var c := Camera3D.new()
+		c.fov = 40.0 if i == 0 else 55.0
+		c.far = 600.0
+		sv.add_child(c)
+		c.current = true
+		if i == 0:
+			cam_y = c
+		else:
+			cam_o = c
+
+
+## Oyuncuya yakın, kameranın 6–18 m'sinde yürüyen GDeri'li kişi (daha önce izlenmemiş)
+func _sec() -> Node3D:
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	var mer := pl.global_position if pl else (get_viewport().get_camera_3d().global_position if get_viewport().get_camera_3d() else Vector3.ZERO)
+	var en: Node3D = null
+	var en_d := 1e9
+	for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
+		var p := n as Node3D
+		if p == null or p in _izlenen or not p.is_visible_in_tree():
+			continue
+		var g := p.get_node_or_null("GDeri")
+		if g == null or g.get("model") == null:
+			continue
+		var r = p.get("rig")
+		if r == null or float(r.speed) < 0.4:
+			continue
+		var d := p.global_position.distance_to(mer)
+		if d < en_d and d < 60.0:
+			en_d = d
+			en = p
+	return en
+
+
+var _konum_ilk := true
+
+func _process(delta: float) -> void:
+	if kisi == null or not is_instance_valid(kisi) or cam_y == null:
+		return
+	var p := kisi.global_position
+	var fw := kisi.global_basis.z
+	fw.y = 0.0
+	fw = fw.normalized() if fw.length() > 0.01 else Vector3.BACK
+	var yan := Vector3.UP.cross(fw).normalized()
+	var k := 1.0 if _konum_ilk else clampf(delta * 3.0, 0.0, 1.0)
+	_konum_ilk = false
+	cam_y.global_position = cam_y.global_position.lerp(p + yan * 2.3 + Vector3(0, 0.55, 0) + fw * 0.3, k)
+	cam_y.look_at(p + Vector3(0, 0.35, 0))
+	cam_o.global_position = cam_o.global_position.lerp(p - fw * 3.5 + yan * 3.5 + Vector3(0, 3.2, 0), k)
+	cam_o.look_at(p + Vector3(0, 0.8, 0))
+	cam_k.global_transform = cam_o.global_transform
+	_tani()
+
+
+func _tani() -> void:
+	var g := kisi.get_node_or_null("GDeri")
+	if g == null or g.get("model") == null:
+		return
+	for s in 2:
+		var ap: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
+		if ap == Vector3.INF:
+			continue
+		var tb := ap - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
+		var zy := Unclip.floor_y(kisi, tb, 0.6, 1.2)
+		var t := not is_nan(zy) and tb.y - zy <= 0.025
+		if t and not _temas[s]:
+			var m := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.035
+			cm.bottom_radius = 0.035
+			cm.height = 0.006
+			m.mesh = cm
+			var mt := StandardMaterial3D.new()
+			mt.albedo_color = Color(1, 0.1, 0.1) if s == 0 else Color(0.1, 0.3, 1)
+			mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mt.no_depth_test = true
+			m.material_override = mt
+			ch.add_child(m)
+			m.global_position = Vector3(tb.x, zy + 0.004, tb.z)
+			_isaret[s] = m
+		elif not t and _temas[s] and is_instance_valid(_isaret[s]):
+			get_tree().create_timer(0.25).timeout.connect((_isaret[s] as Node).queue_free)
+		_temas[s] = t
