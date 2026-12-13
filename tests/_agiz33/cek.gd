@@ -1,0 +1,156 @@
+extends Node
+## G33 oyun içi konuşma çekimi (Godot --write-movie ile: 30 kare/sn, sesli). Gerçek bölüm sahnesi yüklenir; kurulum
+## oturunca belirtilen konuşan, bölümün kendi kişisi olarak (Hud.find_speaker) repliği Hud.say ile söyler.
+## Her replik iki kez çekilir: yakın plan (yüzün önünde, hafif yandan) ve oyun kamerası (konuşanın 2,4 m önünde, göz
+## hizasında: oyuncunun konuşurken gördüğü). Figüran kipinde sahnedeki sohbet eden (chatting) kişilere yakın çekim.
+## Çıktı satırları: AGIZ33 BAS/SON kare=<n> (kesim için), kare başına ölçü dosyası (CSV: kare, akış sn'si, kaynak, çene).
+## Kullanım: godot --path . --write-movie x.avi --fixed-fps 30 res://tests/_agiz33/cek.tscn -- --bolum=10a
+##   --spk=SPK_NIHAT --anahtar=D10A_N_FORM_3 --cikti=/mutlak/dizin [--bekle=4] [--figuran=3] [--kip=yakin,oyun]
+
+const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
+
+var bolum := ""
+var spk := ""
+var anahtar := ""
+var cikti := ""
+var bekle := 4.0
+var figuran := 0
+var kipler: PackedStringArray = ["yakin", "oyun"]
+var _kam: Camera3D
+var _olc: FileAccess
+var _kisi: Node3D
+var _kip := ""
+var _kayit := false
+
+
+func _ready() -> void:
+	if get_parent() != get_tree().root or get_tree().current_scene == self:
+		# sahne kökü olarak açıldık: kalıcı bir kopyayı köke ekle, bölüme geç
+		for a in OS.get_cmdline_user_args():
+			var kv := a.trim_prefix("--").split("=", true, 1)
+			if kv.size() < 2:
+				continue
+			match kv[0]:
+				"bolum": bolum = kv[1]
+				"spk": spk = kv[1]
+				"anahtar": anahtar = kv[1]
+				"cikti": cikti = kv[1]
+				"bekle": bekle = float(kv[1])
+				"figuran": figuran = int(kv[1])
+				"kip": kipler = kv[1].split(",")
+		var h: Node = (get_script() as GDScript).new()
+		for p in ["bolum", "spk", "anahtar", "cikti", "bekle", "figuran", "kipler"]:
+			h.set(p, get(p))
+		h.name = "Agiz33Cek"
+		get_tree().root.add_child.call_deferred(h)
+		get_tree().change_scene_to_file.call_deferred("res://scenes/chapter%s.tscn" % bolum)
+		return
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	DirAccess.make_dir_recursive_absolute(cikti)
+	await get_tree().create_timer(bekle).timeout
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	if hud == null:
+		print("AGIZ33 HATA hud yok")
+		get_tree().quit()
+		return
+	# bölümün kendi akışındaki replik bitsin
+	var w := 0.0
+	while hud.line_open and w < 20.0:
+		await get_tree().process_frame
+		w += get_process_delta_time()
+	hud._fade.color = Color(0, 0, 0, 0)
+	_kam = Camera3D.new()
+	_kam.fov = 40.0
+	get_tree().root.add_child(_kam)
+	if figuran > 0:
+		await _figuranlar(figuran)
+	else:
+		for k in kipler:
+			await _replik(hud, k)
+	print("AGIZ33 BITTI")
+	get_tree().quit()
+
+
+func _replik(hud: Hud, kip: String) -> void:
+	_kisi = hud.find_speaker(spk)
+	if _kisi == null or not is_instance_valid(_kisi):
+		print("AGIZ33 HATA konusan yok spk=%s" % spk)
+		return
+	var g = _kisi.get_node_or_null("GDeri")
+	var yuz = g._yuz if g else null
+	print("AGIZ33 KISI spk=%s dugum=%s model=%s yuz=%s" % [spk, _kisi.name, str(g.ad) if g else "-", str(yuz != null)])
+	_kip = kip
+	_kamera_yerles(kip)
+	_kam.current = true
+	await get_tree().create_timer(0.5).timeout
+	_olc = FileAccess.open(cikti.path_join("olcu_%s.csv" % kip), FileAccess.WRITE)
+	_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor")
+	_kayit = true
+	print("AGIZ33 BAS kip=%s kare=%d" % [kip, Engine.get_frames_drawn()])
+	_kisi.set("talking", true)
+	await hud.say(spk, anahtar)
+	if is_instance_valid(_kisi):
+		_kisi.set("talking", false)
+	await get_tree().create_timer(0.6).timeout
+	_kayit = false
+	print("AGIZ33 SON kip=%s kare=%d" % [kip, Engine.get_frames_drawn()])
+	_olc.close()
+
+
+func _kamera_yerles(kip: String) -> void:
+	var rig := _kisi.get("rig") as Rig
+	var bas: Vector3 = rig.head.global_position if rig else _kisi.global_position + Vector3(0, 1.6, 0)
+	var ileri := _kisi.global_basis.z
+	ileri.y = 0.0
+	ileri = ileri.normalized()
+	if kip == "yakin":
+		_kam.fov = 30.0
+		_kam.global_position = bas + ileri.rotated(Vector3.UP, 0.25) * 0.85 + Vector3(0, -0.02, 0)
+		_kam.look_at(bas + Vector3(0, -0.05, 0), Vector3.UP)
+	else:
+		_kam.fov = 60.0
+		_kam.global_position = bas + ileri.rotated(Vector3.UP, -0.35) * 2.4 + Vector3(0, 0.05, 0)
+		_kam.look_at(bas + Vector3(0, -0.2, 0), Vector3.UP)
+
+
+func _process(_dt: float) -> void:
+	if not _kayit or _olc == null or not is_instance_valid(_kisi):
+		return
+	if _kip == "yakin" or _kip == "oyun":
+		_kamera_yerles(_kip)        # kişi kafasını çevirirse kamera izler
+	var g = _kisi.get_node_or_null("GDeri")
+	var y = g._yuz if g else null
+	if y == null:
+		return
+	_olc.store_line("%d,%.4f,%s,%.4f,%.4f,%.4f,%d" % [Engine.get_frames_drawn(), float(y.son_konum), str(y.son_kaynak),
+		float(y.w["agiz_ac"]), float(y.w["agiz_o"]), float(y.w["agiz_e"]), int(_kisi.get("talking") == true)])
+
+
+## Sohbet eden figüranlar: en yakın n tanesine sırayla 4'er saniye yakın çekim
+func _figuranlar(n: int) -> void:
+	var adaylar: Array = []
+	for c in get_tree().get_nodes_in_group("npc") + get_tree().current_scene.find_children("*", "Person", true, false):
+		if c is Person and not c in adaylar and c.get_node_or_null("GDeri") != null:
+			adaylar.append(c)
+	var secili: Array = []
+	for c in adaylar:
+		(c as Person).chatting = true
+		secili.append(c)
+		if secili.size() >= n:
+			break
+	if secili.is_empty():
+		print("AGIZ33 HATA figuran yok")
+	for i in secili.size():
+		_kisi = secili[i]
+		_kip = "yakin"
+		_kamera_yerles("yakin")
+		_kam.current = true
+		_olc = FileAccess.open(cikti.path_join("olcu_figuran%d.csv" % i), FileAccess.WRITE)
+		_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor")
+		_kayit = true
+		print("AGIZ33 BAS kip=figuran%d kare=%d kisi=%s model=%s" % [i, Engine.get_frames_drawn(), _kisi.name,
+			str(_kisi.get_node("GDeri").ad)])
+		await get_tree().create_timer(12.0).timeout
+		_kayit = false
+		print("AGIZ33 SON kip=figuran%d kare=%d" % [i, Engine.get_frames_drawn()])
+		_olc.close()
