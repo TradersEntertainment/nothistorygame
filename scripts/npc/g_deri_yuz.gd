@@ -95,6 +95,8 @@ var _kip_t := 0.0        # kıpırtı saati
 var _kip_ara := 6.0
 ## Ölçüm (tests/_agiz33): son karenin ağız kaynağı ("ses", "saat", "metin", "kipirti", "") ve çizelge konumu
 var son_kaynak := ""
+## G33: model başına vizem köşe çarpanı (g_deri_yuz_veri.gd "kose"; köşe oynarken perde taşan modelde < 1)
+var kose := 1.0
 var son_konum := -1.0
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
@@ -146,6 +148,7 @@ func kur(gd) -> bool:
 	kapak = v.get("kapak", [0.0, 0.0])
 	cene = float(v.get("cene", 0.30))
 	konusma = float(v.get("konusma", 1.0))
+	kose = float(v.get("kose", 1.0))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
@@ -288,8 +291,8 @@ func _hedefler(dt: float) -> Dictionary:
 		ag.x = _kipirti(dt)
 		son_kaynak = "kipirti"
 	h["agiz_ac"] = ag.x * AGIZ_EN * (1.0 if sinirsiz else agiz_sinir(ad)) / maxf(konusma, 0.01)
-	h["agiz_o"] = ag.y
-	h["agiz_e"] = ag.z
+	h["agiz_o"] = ag.y * kose
+	h["agiz_e"] = ag.z * kose
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
 	var yedek: bool = konusan and not benim and not satir.is_empty()

@@ -99,6 +99,10 @@ func _replik(hud: Hud, kip: String) -> void:
 	_kayit = true
 	var bas := func(k: String) -> void:
 		if k == anahtar or k.begins_with(anahtar + "_"):
+			# bölümler konuşanın talking'ini say()'den hemen önce kendileri açar (_h/_t yardımcıları); burada replik
+			# sırada beklerken önceki satırın bitişi (_release_listeners) kapatıyordu: satır görününce açık
+			if is_instance_valid(_kisi):
+				_kisi.set("talking", true)
 			print("AGIZ33 BAS kip=%s kare=%d" % [kip, Engine.get_frames_drawn()])
 	hud.line_shown.connect(bas)
 	_kisi.set("talking", true)
@@ -127,8 +131,8 @@ func _kamera_yerles(kip: String) -> void:
 			var sk: Skeleton3D = y.skel
 			hedef = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Agiz")).origin
 		_kam.fov = 30.0
-		_kam.global_position = hedef + ileri.rotated(Vector3.UP, 0.25) * 0.75 + Vector3(0, -0.01, 0)
-		_kam.look_at(hedef + Vector3(0, -0.03, 0), Vector3.UP)
+		_kam.global_position = hedef + ileri.rotated(Vector3.UP, 0.25) * 0.75 + Vector3(0, -0.08, 0)
+		_kam.look_at(hedef + Vector3(0, -0.11, 0), Vector3.UP)   # ağız kadraj ortasında (alt çeyrek altyazı kutusu)
 	else:
 		_kam.fov = 60.0
 		_kam.global_position = bas + ileri.rotated(Vector3.UP, -0.35) * 2.4 + Vector3(0, 0.05, 0)

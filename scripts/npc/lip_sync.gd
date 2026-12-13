@@ -66,7 +66,7 @@ const AD := ["DINLENME", "KAPALI", "F", "YUVARLAK_O", "YUVARLAK_U", "GENIS_E", "
 ## Çene burada vizemin kendi açıklığıdır; oyunda hece şiddeti ve ses zarfıyla ölçeklenir, en çok AGIZ_EN (g_deri_yuz).
 const POZ := [
 	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
-	[0.00, 0.10, 0.00],   # KAPALI (m b p): dudaklar birleşik
+	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
 	[0.10, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
 	[0.60, 0.80, 0.00],   # YUVARLAK_O (o ö)
 	[0.34, 1.00, 0.00],   # YUVARLAK_U (u ü)
