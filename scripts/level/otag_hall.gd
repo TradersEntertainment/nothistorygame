@@ -353,6 +353,8 @@ func _build_people() -> void:
 	page.position = PAGE_HOME
 	page.set_meta("no_talk", true)
 	page.set_meta("no_chat", true)
+	# İç oğlanı asker değil: yeniçeri modelini giyer ama asker genişletmesini almaz (g_deri.gd SIVIL_META)
+	page.set_meta("gderi_sivil", true)
 	add_child(page)
 	scribe = Person.new({"coat": Color("3a4a3a"), "pants": Color("2a2a24"), "hat": "turban", "beard": true, "robe": Color("3a4a3a"), "skin": Color("d9a07a")})
 	scribe.set_meta("gderi_tip", "osm_ulema")      # G25b: kadro modeli tipi
@@ -422,6 +424,8 @@ func page_present(model: Node3D, from: Vector3, read := false) -> void:
 	var near := to_local(from).lerp(PAGE_AT_TOLGA, 0.5)
 	await page_walk(near)
 	page.face_toward(from)
+	# Gösterdiği formun yazılı yüzü Sultan'a döner (GDeri._goster_donuk; yandan karede kameraya yarı dönüktü)
+	page.set_meta("goster_alici", fatih)
 	await page.receive_item(model, from, false, false)
 	await page_walk(PAGE_AT_THRONE)
 	if is_instance_valid(pl):
@@ -432,5 +436,6 @@ func page_present(model: Node3D, from: Vector3, read := false) -> void:
 	var at := model.global_position if model.is_inside_tree() else page.global_position + Vector3(0, 1.2, 0)
 	var m2 := model.duplicate() as Node3D
 	page.release_item()
+	page.remove_meta("goster_alici")
 	await fatih.receive_item(m2, at, read)
 	page_walk(PAGE_HOME)

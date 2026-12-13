@@ -191,10 +191,12 @@ func _companions() -> void:
 	if nihat:
 		# Form Nihat'ın elinden Fatih'e geçer, Fatih okur (form kimsenin elinde görünmüyordu)
 		var form := Handover.form_model()
+		nihat.set_meta("goster_alici", hall.fatih)      # formun yazılı yüzü Sultan'a (GDeri._goster_donuk)
 		nihat.rig.hold_item(form, false, false)
 		player.tuck_hand(true)          # Nihat formu gösterirken oyuncunun küplü eli formun önüne geliyordu: el iner
 		await _say("SPK_NIHAT", "D12_N_01")
 		await _give_to_fatih(Handover.form_model(), true, "letter", nihat)      # iç oğlanı Nihat'tan alıp sunar
+		nihat.remove_meta("goster_alici")
 		player.tuck_hand(false)
 		await _f("D12_F_NIHAT_2")
 		hall.fatih.release_item()
@@ -635,6 +637,8 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 		"thermos": ["tea_sip", -16.0, 1.0], "cologne": ["splash", -20.0, 1.8], "powerbank": ["ui_select", -18.0, 2.0],
 		"letter": ["newspaper", -12.0, 1.2]}.get(id, ["cloth", -16.0, 1.3])
 	Audio.sfx(snd[0], snd[1], snd[2])
+	# Gösterdiği kâğıdın yazılı yüzü Sultan'a döner (GDeri._goster_donuk)
+	page.set_meta("goster_alici", hall.fatih)
 	if giver == null:
 		page.face_toward(player.global_position)
 		# Elde gösterilen kâğıt (mektup) iç oğlanına geçer: elde bir kopyası kalmaz
@@ -660,6 +664,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	var from := model.global_position if model.is_inside_tree() else page.global_position + Vector3(0, 1.2, 0)
 	var m2 := model.duplicate() as Node3D
 	page.release_item()
+	page.remove_meta("goster_alici")
 	await hall.fatih.receive_item(m2, from, read)
 	_page_walk(OtagHall.PAGE_HOME)         # yerine döner (beklenmez)
 

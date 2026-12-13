@@ -1019,7 +1019,11 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.32, 0, -0.12), k)
 			_elbow(elbow_r, -1.3, k)
 			_elbow(elbow_l, -1.3, k)
-			if head:
+			if head and talking:
+				# W17B: konuşan atlı başını sallar (_hold_head'in konuşma başı); 28o'da Fatih konuşurken başı yalnız yavaşça
+				# bakınıyordu (0,04 rad, 12 s'lik dönem)
+				head.rotation = head.rotation.lerp(Vector3(sin(t * 5.2) * 0.07, sin(t * 1.3) * 0.12, sin(t * 2.1) * 0.04), clampf(delta * 4.0, 0.0, 1.0))
+			elif head:
 				head.rotation = head.rotation.lerp(Vector3(sin(t * 0.5) * 0.04, sin(t * 0.3) * 0.25, 0), clampf(delta * 2.0, 0.0, 1.0))
 		"sit", "sit_ground":
 			# Eller dizlerde. 0.99.139: bağdaşta dizler dışta ve önde (sit_ground): kol aşağı-öne-dışa, dirsek hafif bükük;
@@ -1663,8 +1667,13 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	# Gösterirken de göğüs hizası (0.99.141 Fable: kol -1,15'te gösterilen kâğıt yüzü kapatıyordu)
 	tw.tween_property(arm_r, "rotation", Vector3(-0.8 if read else -0.9, 0, -0.35), 0.35)
 	tw.tween_property(elbow_r, "rotation:x", -0.95, 0.35)
+	# Okuyan kâğıda bakar: baş yalnız eğilirse eşyadan önceki bakınmanın (±0,45 rad) ya da oyuncuya bakışın yanlığında
+	# kalıyordu (elde eşya varken lock > 0, update başı yönetmez). inceleme15 10a_nihat_oku_1on34: baş yana, kameraya dönük
 	if head:
-		tw.tween_property(head, "rotation:x", 0.42 if read else 0.28, 0.35)
+		if read:
+			tw.tween_property(head, "rotation", Vector3(0.42, 0.0, 0.0), 0.35)
+		else:
+			tw.tween_property(head, "rotation:x", 0.28, 0.35)
 	if not read and spin:
 		_held_tw = owner.create_tween().set_loops()
 		_held_tw.tween_property(model, "rotation:y", TAU, 4.5).from(0.0)

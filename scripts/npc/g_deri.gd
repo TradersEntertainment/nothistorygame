@@ -41,6 +41,13 @@ const OKU_YUZ := Vector3(0.0, 0.5736, -0.8192)
 ## Okunan eşyanın omuzların ortasından inişi ve üst kenarının omuzlardan en az aşağıda kalışı (omuz yüksekliği başına)
 const OKU_INIS := 0.09
 const OKU_UST := 0.04
+## İnce okunan yaprakta (kalınlığı OKU_INCE'den az: form, kartvizit) üst kenar omuzdan değil başın kemiğinden ölçülür: en
+## az OKU_BAS kadar altında (m). inceleme15 (10a/12 Fatih ve Nihat okuma, iki puanlayıcı 5–6: "kâğıt bel hizasında"):
+## omuzlardan OKU_UST × omuz yüksekliği + yarı boy inen formun ortası 1,25 m'deydi (omuz 1,43, baş 1,50), alt kenarı kemerin
+## altında (1,13); baştan 3 cm'de orta 1,31, alt kenar kemerin üstünde. Kitap, telefon, 1 cm'lik oturan/bekleyen kâğıdı ve
+## mühürlü mektup (1,2 cm) OKU_UST'te kalır: kitap çocukta yüzü örtüyordu (Edirne), mektup OKU_INIS'le zaten göğüste
+const OKU_BAS := 0.03
+const OKU_INCE := 0.008
 ## Model malzemesi/ölçü sürümü (kalabalık önbelleği bunu okur: Faz C)
 const SURUM := 2
 ## Katmanlar arası karışım süresi (sn)
@@ -886,6 +893,14 @@ const EN_MODEL := {"ajan": 1.38, "asir": 1.21, "balikci": 1.35, "baltaoglu": 1.2
 	"mudur": 1.24, "napolyon": 1.28, "nihat": 1.38, "nihat2": 1.0, "niko": 1.38, "niko2": 1.38, "notaras": 1.31, "osm_sarikli_sivil": 1.28,
 	"osm_ulema": 1.21, "robot_stajyer": 1.38, "sfrancis": 1.32, "shakespeare": 1.31, "tellal": 1.31, "tesla": 1.28,
 	"theodoros": 1.37, "venedik_denizci": 1.35, "vlad": 1.22}
+## Asker modelini giyen asker olmayan kişi: kuran dosya kişiye set_meta("gderi_sivil", true) yazar (add_child'dan ÖNCE).
+## EN_ASKER almaz, yetişkin erkek EN'ini alır (boy BOY_ASKER kalır: tutuş yükseklikleri değişmez). Otağdaki iç oğlanı
+## asker_yeniceri giyer; 0.99.144 inceleme15 (10a/12_icoglani_goster_2oyuncu, arkadan yakın): EN_ASKER 1,29 omuz eklemlerini
+## (_omuz_genislet) 3,4 %H dışa, sırtı göğüs hizasında %29 açıyordu; üst kol arkadan baş eninden geniş, dirsekte "kütük"
+## gibi bitiyordu. EN 1,15 ile omuz eklemleri arası 30,2 → 27,0 %H; kol yine EN_KOL_YOK (kalınlığı değişmez), kol–gövde
+## boşluğu açılmaz (dirsek ve üst kol ortası hizasında en büyük boşluk 0,4 %H, önce de 0,4; dinlenme, gösterme, yürüyüş).
+## Yeniçeri kalabalığı (meta yok) EN_ASKER'de kalır.
+const SIVIL_META := "gderi_sivil"
 
 
 func en_carpan() -> float:
@@ -895,7 +910,7 @@ func en_carpan() -> float:
 		return EN_INCE
 	if OS.has_environment("GDERI_EN_TEK"):
 		return EN_ERKEK
-	if ad in ASKER_MODEL:
+	if ad in ASKER_MODEL and not (is_instance_valid(kisi) and kisi.has_meta(SIVIL_META)):
 		return maxf(EN_ASKER, float(EN_MODEL.get(ad, 0.0)))
 	return float(EN_MODEL.get(ad, EN_ERKEK))
 
@@ -2578,7 +2593,17 @@ func _son_ic() -> void:
 		var esya := false
 		var pole := Vector3.ZERO
 		if _seyrek > 2:
-			pass
+			# W17B: uzakta (kamera SEYREK_YAKIN'dan uzak) IK yok; binicinin eli de bebeğin açılarına dönerdi: taban 22 m'de
+			# eller 51 cm'den 76 cm'ye sıçrıyordu, dizgin (40 m'ye dek çizilir) izliyordu. Dizgin eli burada da hedefinde (uzak
+			# ve yakın 18,5 cm). Ölçü (aynı süreç): _son uzak IK'sız 0,053 → 0,095 ms; üç karede bir
+			if z["tur"] == "kol" and rig.activity == "ride" and kisi.get_parent() is Horse and not _tutuyor(z):
+				if z.get("kv_poz", "") != "dizgin":
+					_dizgin_tut(z)
+				var dh := _dizgin_hedef(z, skel_inv)
+				if not dh.is_empty():
+					hdf = dh[0]
+					g2 = dh[1]
+					pole = dh[2]
 		elif z["tur"] == "kol" and _uzanma(z["yan"]) > 0.01:
 			# 0.99.140: Person.reach_to: el uzanılan noktaya (bebeğin kol açısından değil), dirsek aşağıda
 			var el_u: Node3D = piv[1]
@@ -2764,6 +2789,11 @@ func _son_ic() -> void:
 				# avucun altından geçiyor"): dizgin (Horse._dizgin_guncelle) avucun ortasına gelir; el onu yumrukla kavrar
 				if z.get("kv_poz", "") != "dizgin":
 					_dizgin_tut(z)
+				var dh := _dizgin_hedef(z, skel_inv)
+				if not dh.is_empty():
+					hdf = dh[0]
+					g2 = dh[1]
+					pole = dh[2]
 			elif not esya and not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
 			# 0.99.144 JEST (17 Nihat, "penguen"): konuşma jestinde (Rig.JEST_MODEL) bilek düz (bebeğin bileği jestte 0,36 rada
@@ -3436,6 +3466,7 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 	# Böyle yaprak yarım döner: +z yüzü yatık karttaki gibi göze bakar (OKU_YUZ), üst kenarı yukarıda kalır
 	var bq := gb
 	var kit := hn.get_child(0) as Node3D if hn.get_child_count() > 0 else null
+	var ince := false
 	if kit != null:
 		var yk := _yaprak(kit)
 		if yk.size != Vector3.ZERO:
@@ -3444,17 +3475,23 @@ func _okunan_yerlestir(hn: Node3D) -> void:
 			var nf := (kit.transform.basis * nl).normalized()
 			if absf(nf.dot(OKU_YUZ)) < 0.7:
 				bq = gb * Basis((nf + OKU_YUZ).normalized(), PI)
+			var yb := yk.size * kit.global_basis.get_scale()
+			ince = yb[yb.min_axis_index()] < OKU_INCE
 	# 0.99.139: iniş ve öne uzaklık omuz yüksekliğiyle orantılı (göğsün altı, bir karış önde). Sabit 0,3 m çocukta kitabı
 	# bele indiriyordu, kollar aşağı uzanıp dirsekler açılıyordu (17e 12_read)
 	# tur8: iniş 0,15'ten OKU_INIS'e: kartvizit göbek hizasında, gözün 40 cm altındaydı (3, Hikmet; inceleme7). Göğüs
-	# hizasında; uzun yaprağın ya da kitabın üst kenarı omuzların en az OKU_UST kadar altında kalır (yüzü örtmez)
+	# hizasında; uzun yaprağın ya da kitabın üst kenarı omuzların en az OKU_UST kadar altında kalır (yüzü örtmez). İnce
+	# yaprağın üst kenarı başın kemiğinin OKU_BAS altında (göğüs; formun alt kenarı kemerin üstünde)
 	var oy := maxf(orta.y - kisi.global_position.y, 0.6)
 	var yuk := gb.y.normalized()
 	var hk := _esya_kutu(hn)
 	var yari := 0.0
 	for i in 3:
 		yari += absf(bq[i].dot(yuk)) * (hk[1] as Vector3)[i] * 0.5
-	var inis := maxf(OKU_INIS * oy, OKU_UST * oy + yari + (bq * (hk[0] as Vector3)).dot(yuk))
+	var ust := OKU_UST * oy
+	if ince and _bas_i >= 0 and not OS.has_environment("GDERI_OKUBAS0"):
+		ust = orta.dot(yuk) - ((gx * skel.get_bone_global_pose(_bas_i).origin).dot(yuk) - OKU_BAS)
+	var inis := maxf(OKU_INIS * oy, ust + yari + (bq * (hk[0] as Vector3)).dot(yuk))
 	var hedef := orta - yuk * inis + gb.z.normalized() * 0.25 * oy
 	hn.global_transform = Transform3D(bq, hedef)
 	_ciz(hn)
@@ -4181,9 +4218,225 @@ const DIZGIN_R := 0.011
 const BINIS_BURULMA := -0.35
 
 
+## W17B DİZGİN TUTUŞU (28o "direksiyon tutuşu", inceleme15: eller omuz genişliğinde, yüksek, asimetrik; ön kollar paralel
+## ileri). ride dalında elin IK hedefi yoktu: el bebeğin açılarından aktarılıyordu (eller 51 cm ayrık, biri kaşın 12 cm
+## üstünde, dirsek 93°/110°: modelin dinlenmedeki sağ-sol ön kol farkı tek dönmeli aktarımda kalıyor). Yumruk atın eyer
+## kaşının önünde iki yanda simetrik hedefe IK ile gider; bilek dinlenmedeki gibi düz, başparmak üstte, dizgin yumruğun
+## içinden (Horse._dizgin_guncelle). Hedef binicinin kökünde (eyerle iner-kalkar; atın kökünde sabitken yürüyüşte kol
+## 152°'ye geriliyordu). GDERI_DIZGIN_IK0=1: eski aktarım.
+## Yumruk ortalarının orta hattan uzaklığı (m): aralarında 16 cm (W16B ölçüsü 18,8 cm; kabul 15-20)
+const DIZGIN_YARI := 0.08
+## Görünen elin ortası (DIZGIN_EL_ORTA) kaşın bu kadar altında (m). 0: kaş hizasında; Fatih'te el ekseni (bilekten 4,5 cm)
+## kaşın 1,7 cm altında (0,015'te yumruk ortasıyla 4,1 cm altı; kabul -5..+2)
+const DIZGIN_KAS_ALT := 0.0
+## Yumruk omzun en az bu kadar altında (m). at_sipahi'nin (Fatih dışında bütün atlılar) kaşı oturmanın 35 cm üstünde,
+## binicinin omzunun yalnız 24 cm altında (sultan atı: 23,5 cm, omzun 32 cm altı): kaşa göre konan eller göğse kalkıyordu
+## (Karaca el-omuz 17-21 cm, ön kol yukarı eğik). Eller kaşın 3 cm altına iner (kaşın önü boş: ön yüzü 4 cm'de 18 cm düşer)
+const DIZGIN_OMUZ_ALT := 0.27
+## Yumruk kaşın en çok bu kadar önünde (m); omuzdan bileğe erim DIZGIN_ERIM'i aşarsa 1 cm adımla kaşa yaklaşır, en çok
+## DIZGIN_ON_EN'e dek (at_sipahi'de kaşın 10 cm önü kolu 140-150°'ye geriyordu; W16B kuralı erim yetmeyince yumruğu kaşın
+## 4 cm üstüne kaldırıyordu)
+const DIZGIN_ON := 0.10
+const DIZGIN_ON_EN := 0.03
+## Kolların erim oranı eşitlenirken yumruk en çok bu kadar öne/geri (m; kabul: yumruklar arası ileri-geri ≤ 2 cm); kaşın
+## DIZGIN_ON_EN önünden geriye geçmez (Karaca'nın kısa sağ kolu yumruğu kaşın 1,8 cm önüne çekiyordu, başparmağın ucu at_sipahi
+## eyerinin 25 cm genişliğindeki ön kaşının içindeydi)
+const DIZGIN_ON_FARK := 0.015
+## Omuzdan bileğe en çok kolun (üst + ön kol) bu kesri: dirsek ~115°'den gergin değil
+const DIZGIN_ERIM := 0.84
+## Dizginin yumruktaki ekseni dikeyden öne (derece): başparmak üstte, boğum hattı dik
+const DIZGIN_EGIM := 25.0
+## Dirsek kutbu: aşağı, biraz geri (DIZGIN_KUTUP_GERI) ve dışa. Dışa payı kol başına _dizgin_hedef bulur (dirsek
+## DIZGIN_DIRSEK_X'te); DIZGIN_KUTUP_YAN yalnız çözüm yoksa (sabit payla iki dirsek ayrı kalıyordu: 0 / 0,1 / 0,2 / 0,3 →
+## dirsekler arası 3,2 / 3,6 / 4,1 / 4,1 cm; kol başına çözümle 0,1 cm)
+const DIZGIN_KUTUP_GERI := 0.35
+const DIZGIN_KUTUP_YAN := 0.1
+## Dirseğin omuzdan dışa uzaklığı (m; eksi: içe), binicinin kök çerçevesinde; iki kolda aynı. Dirsek gövdenin yanında, omuz
+## ekleminin hafif içinde (taban bebek pozu +0,3..+1,2 cm; "kol çok açık" geri gelmesin)
+const DIZGIN_DIRSEK_X := -0.015
+## Öbür el eşya tutuyorsa (36b mızraklı atlı) iki dizgin bu elde (Horse): yumruk orta hatta bu kadar yaklaşır (m)
+const DIZGIN_TEK_YARI := 0.04
+## Görünen elin ortası yumrukla (dizgin ekseni) bilek arasında bu kesirde; kaş/omuz hizası ve iki elin eşitliği bu noktaya
+## göre. Karaca'nın (at_sipahi) sağ el kemiği boğumlara göre 2,3 cm işaret parmağı yanında (boğumların el eksenine uzaklığı
+## sol +1,8..-4,0, sağ -0,4..-6,4 cm; Fatih iki elde +6,3..+0,4): yumruklar aynı yükseklikteyken bilekler 2,4 cm farklıydı
+## (eller_dy -2,2). Modelden modele bilek yumruğun altında (Fatih 2,6 cm) ya da üstünde (sipahi 2-3 cm): yumruk kaşta iken
+## el kaşın 2,6 cm altı / 3 cm üstü. Kaş/omuz hizasında yalnız yukarı düzeltilir: at_sipahi'de yumruk kaşın 3-4 cm önünde
+## (erim sınırı), başparmağın ucu yumruğun 5 cm gerisinde; sipahiyi 1,2 cm indirmek başparmağı kaşa sokuyor, dirseği
+## 124°'den 138°'ye geriyordu
+const DIZGIN_EL_ORTA := 0.5
+## Bu yükseklik düzeltmeleri en çok (m; modelin elleri aşırı farklıysa yumruklar birbirinden uzaklaşmasın)
+const DIZGIN_DY_EN := 0.015
+var _dz_kare := -1
+var _dz_orta := Vector3.INF
+
+
+## Yumrukların ortası (binicinin kök yereli, x = 0): iki kol için ORTAK (her kolun kendi erimiyle kayan hedef at_sipahi'de
+## elleri 4,2 cm farklı yüksekliğe koyuyordu). Karede bir kez.
+func _dizgin_orta(h: Horse) -> Vector3:
+	var kare := Engine.get_process_frames()
+	if kare == _dz_kare and not _zorla:
+		return _dz_orta
+	_dz_kare = kare
+	_dz_orta = Vector3.INF
+	var kas := h.eyer_kasi()
+	if kas == Vector3.INF:
+		return _dz_orta
+	# eyerin oturma noktası kökün (_ride_dy, _ride_dz) üstünde/önünde (Horse.mount, _oturus_olc)
+	var kl := kas - Vector3(0.0, h.eyer - h._ride_dy, h.eyer_z - h._ride_dz)
+	var kinv := kisi.global_transform.orthonormalized().affine_inverse() * skel.global_transform
+	var olc := skel.global_transform.basis.get_scale().x
+	var kollar: Array = []
+	var omuz_y := INF
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and not (z.get("kv_b", {}) as Dictionary).is_empty():
+			kollar.append(z)
+			omuz_y = minf(omuz_y, (kinv * (z["s"] as Vector3)).y)
+	if kollar.is_empty():
+		return _dz_orta
+	var y := minf(kl.y - DIZGIN_KAS_ALT, omuz_y - DIZGIN_OMUZ_ALT)
+	# bileğin yumruğa göre yeri (binicinin kök yereli): önceki karede kurulan elden (_dizgin_hedef "dz_bilek"); ilk karede
+	# omuzdan yumruğa doğrultuda el boyu (bilek → avucun ortası + dizginin yarıçapı) kadar geride
+	var bilek: Array[Vector3] = []
+	var omuz: Array[Vector3] = []
+	var boy := PackedFloat32Array()
+	for z: Dictionary in kollar:
+		var sg := 1.0 if z["yan"] == "r" else -1.0
+		omuz.append(kinv * (z["s"] as Vector3))
+		boy.append((float(z["a"]) + float(z["b"])) * olc)
+		if z.has("dz_bilek"):
+			bilek.append(z["dz_bilek"])
+		else:
+			var b: Dictionary = z["kv_b"]
+			var el_boy := (((b["avuc_g"] as Vector3) - (b["hg"] as Transform3D).origin).length() + (DIZGIN_R + Kavrama.avuc_yari(b)) / maxf(olc, 0.0001)) * olc
+			bilek.append((Vector3(sg * DIZGIN_YARI, y, kl.z + DIZGIN_ON) - omuz[-1]).normalized() * el_boy)
+	var bilek_y := 0.0
+	for i in kollar.size():
+		bilek_y += bilek[i].y / kollar.size()
+	y += clampf(bilek_y * DIZGIN_EL_ORTA, 0.0, DIZGIN_DY_EN)
+	var dy := PackedFloat32Array()
+	for i in kollar.size():
+		kollar[i]["dz_dy"] = clampf((bilek[i].y - bilek_y) * DIZGIN_EL_ORTA, -DIZGIN_DY_EN, DIZGIN_DY_EN)
+		dy.append(kollar[i]["dz_dy"])
+	var dz := DIZGIN_ON
+	while dz > DIZGIN_ON_EN + 0.001:
+		var sigar := true
+		for i in kollar.size():
+			var sg := 1.0 if kollar[i]["yan"] == "r" else -1.0
+			if (Vector3(sg * DIZGIN_YARI, y + dy[i], kl.z + dz) - bilek[i] - omuz[i]).length() > boy[i] * DIZGIN_ERIM:
+				sigar = false
+		if sigar:
+			break
+		dz -= 0.01
+	_dz_orta = Vector3(0.0, y, kl.z + maxf(dz, DIZGIN_ON_EN))
+	# Kolların erim oranı eşit (yumruk kolun kendi ileri-geri payıyla, en çok DIZGIN_ON_FARK): modelin ön kolları farklı
+	# boyda (Fatih 34 / 31,5 cm); aynı z'deki yumruklarda bir kol 99°, öbürü 112° bükük, üst kollar 15° farklı öndeydi
+	var oran := PackedFloat32Array()
+	for i in kollar.size():
+		kollar[i]["dz_ek"] = 0.0
+		var sg := 1.0 if kollar[i]["yan"] == "r" else -1.0
+		oran.append((Vector3(sg * DIZGIN_YARI, y + dy[i], _dz_orta.z) - bilek[i] - omuz[i]).length() / boy[i])
+	if kollar.size() == 2:
+		var hedef := (oran[0] + oran[1]) * 0.5
+		for i in 2:
+			var sg := 1.0 if kollar[i]["yan"] == "r" else -1.0
+			var v := Vector3(sg * DIZGIN_YARI, y + dy[i], _dz_orta.z) - bilek[i] - omuz[i]
+			var L := hedef * boy[i]
+			var k2 := L * L - v.x * v.x - v.y * v.y
+			if k2 > 0.0:
+				kollar[i]["dz_ek"] = clampf(sqrt(k2) - v.z, maxf(-DIZGIN_ON_FARK, kl.z + DIZGIN_ON_EN - _dz_orta.z), DIZGIN_ON_FARK)
+	return _dz_orta
+
+
+## Dizgin elinin IK hedefi: [el kemiği konumu (iskelet uzayı), küresel dönme, dirsek kutbu]; at modelsiz/eyersizse ya da el
+## bilgisi yoksa [] (eski aktarım ve BINIS_BURULMA)
+func _dizgin_hedef(z: Dictionary, skel_inv: Transform3D) -> Array:
+	var h := kisi.get_parent() as Horse
+	var b: Dictionary = z.get("kv_b", {})
+	if h == null or b.is_empty() or OS.has_environment("GDERI_DIZGIN_IK0"):
+		return []
+	var orta := _dizgin_orta(h)
+	if orta == Vector3.INF:
+		return []
+	var hx := kisi.global_transform.orthonormalized()
+	var hb := hx.basis
+	var sg := 1.0 if z["yan"] == "r" else -1.0
+	var up := hb.y
+	var fw := hb.z
+	var yan := hb.x * sg
+	var yari := DIZGIN_TEK_YARI if rig._holding[1 if z["yan"] == "l" else 0] else DIZGIN_YARI
+	var P_w := hx * (orta + Vector3(sg * yari, float(z.get("dz_dy", 0.0)), float(z.get("dz_ek", 0.0))))
+	var e := deg_to_rad(DIZGIN_EGIM)
+	var A_w := (up * cos(e) + fw * sin(e)).normalized()
+	var olc := skel.global_transform.basis.get_scale().x
+	var P := skel_inv * P_w
+	var A := (skel_inv.basis * A_w).normalized()
+	var kg := DIZGIN_KUTUP_GERI
+	var pole := skel_inv.basis * (-up - fw * kg + yan * DIZGIN_KUTUP_YAN)
+	var r_s := DIZGIN_R / maxf(olc, 0.0001)
+	# Bilek dinlenmedeki gibi düz (el ön kolun doğrultusunda); boğum hattı (işaret → serçe) dizgin ekseninde: başparmak üstte.
+	# Kavrama.el_hedef kullanılmaz (W16B: bilek 35-38° kırık çıkıyordu): dönme doğrudan kurulur
+	var hq0: Quaternion = b["hq0"]
+	var FD0 := (Basis(hq0) * (z["el_yon"] as Vector3)).normalized()
+	var k0: Vector3 = b["k0"]
+	var k0p := (k0 - FD0 * k0.dot(FD0)).normalized()
+	var b0 := Basis(FD0, k0p, FD0.cross(k0p))
+	var hg: Transform3D = b["hg"]
+	var off0: Vector3 = ((b["avuc_g"] as Vector3) - hg.origin) + (b["n0"] as Vector3) * (r_s + Kavrama.avuc_yari(b) / olc)
+	var H := P
+	var q := Quaternion.IDENTITY
+	# Dirsek omzun DIZGIN_DIRSEK_X dışında (iki kolda aynı): modelin kol boyları sağ-sol farklı (Fatih üst kol 27 / 28,6,
+	# ön kol 34 / 31,5 cm), aynı kutupla bir dirsek omzun 1,5 cm içinde öbürü 4,8 cm içindeydi (kutbun yan payı farkı
+	# değiştirmiyordu: 0 → 0,3 için 3,2 → 4,1 cm). Kutbun yan payı kolun kendi dirseğinden bulunur (iki deneme, kesen;
+	# bilek her turda yenilenir)
+	var pinv := hx.affine_inverse() * skel.global_transform
+	var sx := absf((pinv * (z["s"] as Vector3)).x)
+	var p0 := skel_inv.basis * (-up - fw * kg)
+	var py := skel_inv.basis * yan
+	for it in 3:
+		var y0 := absf((pinv * _oku_dirsek(z, H, p0)).x) - sx
+		var y1 := absf((pinv * _oku_dirsek(z, H, p0 + py * 0.4)).x) - sx
+		if absf(y1 - y0) > 0.002:
+			pole = p0 + py * clampf((DIZGIN_DIRSEK_X - y0) * 0.4 / (y1 - y0), -0.6, 0.8)
+		var fd := (H - _oku_dirsek(z, H, pole)).normalized()
+		var upv := (A - fd * A.dot(fd)).normalized()
+		var b1 := Basis(fd, upv, fd.cross(upv))
+		var R := (b1 * b0.inverse()).orthonormalized()
+		q = (Quaternion(R) * hq0).normalized()
+		H = P - R * off0
+	z["dz_bilek"] = pinv * P - pinv * H
+	var s: Vector3 = z["s"]
+	var erim := (float(z["a"]) + float(z["b"])) * 0.97
+	if (H - s).length() > erim:
+		H = s + (H - s).normalized() * erim
+	return [H, q, pole]
+
+
 ## Kol dizgini tutuyor mu (binicinin parmak pozu dizgin)
 func kv_dizgin_ok(z: Dictionary) -> bool:
 	return z.get("kv_poz", "") == "dizgin"
+
+
+## Dizginin yumruktaki ucu (küresel): [serçenin altında yumruktan çıktığı yer, yumruğun içindeki eksen noktası]; kol dizgin
+## tutmuyorsa []. Horse dizgini buraya çizer: bilekten 4,5 cm'lik el ekseni noktasına çizilen dizgin yakın elin sırtında
+## bitiyordu (28o 1on34, Karaca)
+func dizgin_ucu(yan: String) -> Array:
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or z["yan"] != yan:
+			continue
+		var b: Dictionary = z.get("kv_b", {})
+		if b.is_empty() or not kv_dizgin_ok(z):
+			return []
+		var olc := maxf(skel.global_transform.basis.get_scale().x, 0.0001)
+		var k: Vector3 = b["k0"]
+		var c: Vector3 = (b["avuc_g"] as Vector3) + (b["n0"] as Vector3) * ((DIZGIN_R + Kavrama.avuc_yari(b)) / olc)
+		if not b.has("dz_serce"):
+			# serçe kökünün dizgin eksenindeki yeri (dinlenme), serçenin yarı kalınlığı kadar altı
+			var si := skel.find_bone(skel.get_bone_name(z["kem"][2]).substr(0, 2) + "Pinky1")
+			b["dz_serce"] = ((skel.get_bone_global_rest(si).origin - c).dot(k) if si >= 0 else -0.03 / olc) \
+				- Kavrama.parmak_yari(b) / olc
+		var xf := skel.global_transform * skel.get_bone_global_pose(z["kem"][2]) * (b["hg"] as Transform3D).affine_inverse()
+		return [xf * (c + k * float(b["dz_serce"])), xf * c]
+	return []
 
 
 func _dizgin_tut(z: Dictionary) -> void:
@@ -4483,6 +4736,16 @@ func _yaprak(node: Node3D) -> AABB:
 ## Yaprağın yüzü kolun yanına bu kadar dönük (rad). Yan kenardan tutuşta 0,3'te ön kol önden bakışa paralel kalıyordu (0,5);
 ## alttan tutuşta 0,5 yaprağı gövdenin yanına taşıyordu
 const GOSTER_DONUK := 0.3
+## Alıcı biliniyorsa (kişinin "goster_alici" metası: otağda formu Sultan'a götüren iç oğlanı, 12'de formu gösteren Nihat)
+## yazılı yüz GOSTER_DONUK yerine alıcıya döner, gövdenin önünden GOSTER_ALICI_EN…GOSTER_ALICI_COK (rad, kolun yanına +)
+## aralığında. inceleme15 (10a_icoglani_goster_3yan: "Sultan'a değil kameraya yarı dönük"): sabit 0,3 rad yüzü gövdenin
+## önünden 17° yana çeviriyordu (GOSOLC yuz_ileri -17; önde 22° yandaki alıcıya 42°). Gövdenin öbür yanındaki alıcıya
+## (eksi) dönülmez: -0,35'te yaprağın iç kenarı geriye döner, yaprak göğsün içinde kayboluyordu (goster_kare alici=1.2,3;
+## otağda iç oğlanı formu alırken Sultan bu yanda kalabilir). En az GOSTER_ALICI_EN: alıcı tam öndeyken (otağda iç oğlanı
+## Sultan'ın karşısında) yüz 0'da yandan karede (YakinKare yan) yaprak yumruktan dikilen ince bir şerit gibiydi (w17 sınama:
+## "form yumruğa saplanmış"); 0,15'te yazılı yüz alıcıdan 8–9° döner (GOSOLC yuz_alici 8; önce 41–43), yandan yüzü seçilir
+const GOSTER_ALICI_EN := 0.15
+const GOSTER_ALICI_COK := 0.6
 ## Yaprağın üst yönü yukarı − karşıya × YATIK: üstü tutana doğru 7° geriye yatık (−0,32'de karşıdakine yatık, yüzü 18° yere
 ## bakıyordu)
 const GOSTER_YATIK := 0.12
@@ -4520,13 +4783,23 @@ const GOSTER_KOSE := 82.0
 ## kesiyor), el kâğıdın altında, avucu karşıya dönük duruyordu. Gösterilen yaprak dış yan kenarından tutulur: parmaklar
 ## ön yüzde (karşıdakine dönük; işaret ile orta yüzde, yüzük ve serçe kenarı sarar), başparmak arkada; parmaklar içe ve
 ## GOSTER_KOSE_YAN kadar yukarı, avuç tutana dönük (okuma kart tutuşunun eli: _oku_kart). Başparmağın izi dış kenarda, alt
-## kenardan GOSTER_YAN_ALT × boy yukarıda (0,45'te parmaklar yazılı yüzün ortasını örtüyordu; 0,25'te yazının altındaki boş
-## kısımda); kenardan içerilik ve kayma elin derisinden (_kart_kenar). Ön kol elin
+## kenardan GOSTER_YAN_ALT × boy yukarıda (0,45'te parmaklar yazılı yüzün ortasını örtüyordu; 0,25'te orta, yüzük ve serçe
+## alt kenarın 2,0 / 4,6 / 7,0 cm altında havadaydı: inceleme15). Kavrama.GOSTER_ACI ile birlikte tarandı (goster_kare GOSOLC,
+## Nihat / iç oğlanı): 0,30–0,35 × 60–70°'de serçe ucu alt kenarın 0,5–0,7 cm altında, iç oğlanının ortası kenarda kalıyordu;
+## 0,40 × 70°'de orta, yüzük, serçe uçları alt kenarın 1,4–2,2 / 2,4–2,8 / 0,8–1,0 cm üstünde, işaret yazının altındaki boş
+## kısımda. Alt köşe serçe/yüzük kökünün 1,2–1,6 cm yanında kalır (önce yaprak elin 12 cm altına uzanıyordu); kenardan
+## içerilik ve kayma elin derisinden (_kart_kenar). Ön kol elin
 ## doğrultusundan GOSTER_BILEK_YAN kadar elin sırtına (bilek avuca bükük; ön kol aşağıdan-dıştan gelir). Okunan küçük
 ## kartta alttan tutuş kalır
 const GOSTER_YANDAN := true
 const GOSTER_KOSE_YAN := 5.0
-const GOSTER_YAN_ALT := 0.25
+const GOSTER_YAN_ALT := 0.40
+## Yan tutuşta yaprak başparmağın izi yükseldiğince (GOSTER_YAN_ALT 0,25 → 0,40: GOSTER_YAN_KALDIR_ORAN × boy) ve parmak
+## yönü 75'ten 70°'ye dönünce (el döner, yaprak ~4 cm iner: GOSTER_YAN_KALDIR) kaldırılır: el yaprakta yukarı kayar, yaprak
+## göğüs hizasında kalır (GOSOLC kagit_orta Nihat 1,30–1,32, iç oğlanı 1,29–1,30, önceki gibi; kaldırmadan 1,16–1,25:
+## iç oğlanının formu zaten "alçak" bulunmuştu)
+const GOSTER_YAN_KALDIR_ORAN := 0.15
+const GOSTER_YAN_KALDIR := 0.04
 const GOSTER_BILEK_YAN := -30.0
 
 
@@ -4548,6 +4821,12 @@ func _goster_yan_tutus() -> bool:
 ## Yan tutuşta başparmağın izinin alt kenardan yüksekliği (yaprağın boyuna oranı)
 func _yan_alt() -> float:
 	return OKU_YAN_ALT if rig._held_read else GOSTER_YAN_ALT
+
+
+## Gösterilen yaprağın kart_poz kipi: yandan gösterilende "goster" (Kavrama.GOSTER_PARMAK), okunan küçük kartta ve alttan
+## tutuşta "" (KART_PARMAK; Hikmet'in kartviziti değişmez)
+func _goster_kip() -> String:
+	return "goster" if _goster_yan_tutus() and not rig._held_read else ""
 
 
 ## Yan tutuşta elin çerçevesinde (kart_poz uzayı) yaprağın içe ve yukarı yönleri: [Mh, Uh]; s_k (_goster_tutus) yaprağın
@@ -4589,7 +4868,8 @@ func _goster_yaprak(z: Dictionary) -> Node3D:
 		return null
 	# Bu elde kart tutuşu kurulamıyorsa (başparmak yaprağın düzlemini aşamıyor) eşya sıradan tutulur
 	Kavrama.parmak_olc(skel, z["kv_b"])
-	if Kavrama.kart_poz(z["kv_b"], skel.global_transform.basis.get_scale().x, float(_goster_olcu(m)[4])).is_empty():
+	if Kavrama.kart_poz(z["kv_b"], skel.global_transform.basis.get_scale().x, float(_goster_olcu(m)[4]), false, 0.0,
+			_goster_kip()).is_empty():
 		return null
 	return m
 
@@ -4620,16 +4900,19 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		N = kh[1]
 		U = (-asagi - N * (-asagi).dot(N)).normalized()
 	else:
-		var yon := (ileri * cos(GOSTER_DONUK) + dis * sin(GOSTER_DONUK)).normalized()
+		var don := _goster_donuk(skel_inv, s, asagi, ileri, dis)
+		var yon := (ileri * cos(don) + dis * sin(don)).normalized()
 		U = (-asagi - yon * GOSTER_YATIK).normalized()
 		N = (yon - U * yon.dot(U)).normalized()
 	var M := -dis
 	M = (M - N * M.dot(N) - U * M.dot(U)).normalized()
 	var ol := _goster_olcu(m)
-	var kp := Kavrama.kart_poz(b, olc, float(ol[4]))
-	if z.get("kv_poz", "") != "kart" or absf(float(z.get("kv_rs", -1.0)) - float(ol[4])) > 0.0001:
-		Kavrama.parmak_yaz(skel, b, "kart", float(ol[4]), olc)
-		z["kv_poz"] = "kart"
+	var kip := _goster_kip()
+	var kp := Kavrama.kart_poz(b, olc, float(ol[4]), false, 0.0, kip)
+	var tur := "kart_goster" if kip == "goster" else "kart"
+	if z.get("kv_poz", "") != tur or absf(float(z.get("kv_rs", -1.0)) - float(ol[4])) > 0.0001:
+		Kavrama.parmak_yaz(skel, b, tur, float(ol[4]), olc)
+		z["kv_poz"] = tur
 		z["kv_rs"] = float(ol[4])
 	# El yaprağın çerçevesinde: kart_poz'un normali başparmağın yanına (alttan tutuşta ön yüz N, yan tutuşta arka −N),
 	# parmakların yönü KM (kenardan içe M, th kadar yukarı U)
@@ -4688,6 +4971,11 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		C = T
 		H = T - (ofs - on_kol)
 		pole = (asagi + dis * 0.3 - ileri * 0.2).normalized()
+	if yandan and not oku:
+		# Yaprak göğüs hizasında kalır (GOSTER_YAN_KALDIR)
+		var kaldir := U * ((float(ol[0]) * GOSTER_YAN_KALDIR_ORAN + GOSTER_YAN_KALDIR) * io)
+		H += kaldir
+		C += kaldir
 	var kt := _koltuk_esya()
 	if kt != null:
 		# Koltuk altındaki eşyanın yana yarı genişliği + pay: yaprağın iç kenarı onun dışında (önceden dosyanın içinden geçiyordu)
@@ -4727,6 +5015,19 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		z["kv_H"] = H
 	# Dirsek kutbu dirseğin kendi yönü (aşağıda, gövdenin yanında; "tavuk kanadı" yok)
 	return [H, q, pole]
+
+
+## Gösterilen yaprağın yazılı yüzünün gövdenin önünden kolun yanına (dis) dönüşü (rad): alıcı ("goster_alici" metası)
+## biliniyorsa ona yatay yön (GOSTER_ALICI_EN…COK'ta), yoksa GOSTER_DONUK. s: omuz (iskelet uzayı)
+func _goster_donuk(skel_inv: Transform3D, s: Vector3, asagi: Vector3, ileri: Vector3, dis: Vector3) -> float:
+	var al = kisi.get_meta("goster_alici") if kisi.has_meta("goster_alici") else null
+	if not is_instance_valid(al) or not (al is Node3D) or not (al as Node3D).is_inside_tree():
+		return GOSTER_DONUK
+	var to := skel_inv * (al as Node3D).global_position - s
+	to -= asagi * to.dot(asagi)
+	if to.length() < 0.0001:
+		return GOSTER_DONUK
+	return clampf(atan2(to.dot(dis), to.dot(ileri)), GOSTER_ALICI_EN, GOSTER_ALICI_COK)
 
 
 ## Gösterilen yaprağın ölçüsü (m): [dikey kenar (uzun), yatay kenar, başparmak ucunun alt kenardan içeriliği, dış kenardan
@@ -5024,7 +5325,7 @@ func _goster_ele() -> void:
 		var ni: int = ex[2]
 		var sc := m.global_basis.get_scale()
 		var ol := _goster_olcu(m)
-		var kp := Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]))
+		var kp := Kavrama.kart_poz(b, gx.basis.get_scale().x, float(ol[4]), false, 0.0, _goster_kip())
 		var yandan := _goster_yan_tutus()
 		var ga: Vector2
 		var yan_ic := 0.0
@@ -5354,7 +5655,10 @@ func _oku_ara(b: Dictionary, kal: float) -> float:
 ## (KESISIM 8,6 cm); 0°'de el "tepsi" gibiydi. Düz parmaklarla avuç kâğıda koşuttu: öne uzanan ön kolla bilek 50–90°
 ## bükülüyordu. Şimdi parmak köklerinin bükülmesi (OKU_BUKUM_ADAY; Kavrama.kart_poz okuma kipi), köşe açısı (OKU_KOSE_*)
 ## ve başparmak izinin ortadan inişi (OKU_INIS_ORAN × yarı boy) el başına aranır (_oku_kart_ara)
-const OKU_BUKUM_ADAY := [40.0, 55.0, 70.0, 80.0, 90.0]
+## inceleme15 (10a/12 Fatih okuma 1on34 5–6, 3yan 6: "yumruk", "kâğıt yumruğun içinden şiş gibi geçiyor"): Fatih'te sağ
+## elde 70°, solda 80–90° seçiliyordu (kıvrım işaret 73/66/32, toplam ~170°). 80 ve 90 çıkarıldı; 20–30 Fatih'in bileğini
+## kırıyordu (w16 b30: sol bilek 39–87°, puan 29–50)
+const OKU_BUKUM_ADAY := [40.0, 55.0, 70.0]
 const OKU_KOSE_EN := -10.0
 const OKU_KOSE_COK := 30.0
 const OKU_KOSE_ADIM := 5.0
@@ -5363,6 +5667,12 @@ const OKU_KOSE_ADIM := 5.0
 ## önden kâğıdı alttan taşıyor gibiydi (inceleme14). Şimdi ortanın üstü de (eksi) aranır, köşe en çok OKU_KOSE_COK; avucu
 ## yukarı bakan aday OKU_P_AVUC_YUKARI'yla cezalanır
 const OKU_INIS_ORAN := [-0.25, -0.1, 0.12, 0.35]
+## Uzun yaprakta (OKU_UZUN; form) iniş adayları. inceleme15 (10a/12 Fatih "3yan" 6: "kâğıt yumruktan şiş gibi geçiyor"):
+## yan kenarı saran el yandan yumruk gibi görünür; başparmak izi ortanın 0,12–0,35 × yarı boy altındayken 29 cm'lik formun
+## alt ucu yumruğun altından 2,5–2,8 cm çıkıyordu (oku_kare YAN2OLC alt_tasma; yandan kâğıt yumruğun üstünden girip altından
+## çıkar). 0,55–0,65'te alt uç yumrukta biter (Fatih yakın sol el 0,65'i seçer: alt_tasma 0,8; sağ el 0,55). Parmak ucu
+## kenarın dışına çıkan aday OKU_P_UC_DIS'le elenir (0,65'te sağ serçe 0,5 cm dışarıdaydı)
+const OKU_INIS_ORAN_UZUN := [-0.25, -0.1, 0.12, 0.35, 0.55, 0.65]
 ## İki elin doğal ayrılığı: sol elde köşe +OKU_AYRI_KOSE°, iniş +OKU_AYRI_INIS × yarı boy; sağ elde eksi
 const OKU_AYRI_KOSE := 3.0
 const OKU_AYRI_INIS := 0.04
@@ -5388,6 +5698,17 @@ const OKU_KART_Z := 0.04
 ## bükülme OKU_BILEK_AVUC'u, geriye bükülme OKU_BILEK_GERI'yi, yana sapma OKU_BILEK_YAN'ı aşınca derece başına
 ## OKU_P_BILEK; erim dışı el OKU_P_ERIM; başparmağın ucu işaretin yastığından (kart_poz "karsi_cm") OKU_KARSI'dan uzaksa cm başına OKU_P_KARSI
 const OKU_UC_IC := 0.01
+## Uzun kenarı OKU_UZUN'dan uzun yaprak (form): iniş adayları OKU_INIS_ORAN_UZUN, kenar dışı uç OKU_P_UC_DIS. Yan kenardan
+## 3,5 cm içerilik şartı (w17 ilk tur) denendi ve çıkarıldı: 70°'lik kavrayışı (uçlar kenara yakın) eliyor, 55°'lik düz
+## parmaklı el avucu yukarı köşenin altına giriyordu (Fatih önden "tepsi": avuc_yuk 25 → 40 sapma cezasıyla; 70°'de 17–19)
+const OKU_UZUN := 0.25
+## Uzun yaprakta kâğıdın DIŞINDA kalan parmak ucu (kenardan dışarıda, cm) ayrıca OKU_P_UC_DIS: 0,55–0,65 inişte Hikmet'in
+## sol eli yüzük ile serçe uçları alt kenarın 0,7 / 1,9 cm dışında havada kalan adayı seçebiliyordu (OKU_P_UC'la eksik
+## içerilik yalnız 6/cm). Dışarıdaki uç kâğıdı tutmayan parmaktır: kesişim gibi cezalanır. Mektupta (kısa) yok: Hikmet'in sol eli serçeyi içeri almak için bileği -63°'den -80°'ye büküyordu
+const OKU_P_UC_DIS := 30.0
+## Uzun yaprakta kâğıdın alt ucunun elin en alt noktasının altına taşması cm başına OKU_P_ALT_TASMA (YAN2OLC alt_tasma).
+## inceleme15 3yan "şiş": Nihat'ın yakın sol eli 0,35'i 0,55'e 0,3 puanla yeğliyordu (alt_tasma 2,7 → -0,2, sapma -53 → -48)
+const OKU_P_ALT_TASMA := 1.0
 const OKU_P_DELME := 5.0
 const OKU_P_KESIT := 30.0
 const OKU_P_UC := 6.0
@@ -5577,6 +5898,8 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 	var en_p := INF
 	var t_dongu := 0
 	var n_kesit := 0
+	var uzun := maxf(gen, yari_h * 2.0) >= OKU_UZUN
+	var oran_l: Array = OKU_INIS_ORAN_UZUN if uzun else OKU_INIS_ORAN
 	for bk: float in OKU_BUKUM_ADAY:
 		var kp := Kavrama.kart_poz(b, olc, kal, true, bk)
 		if kp.is_empty():
@@ -5626,7 +5949,7 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 			var h := R * h0
 			var nv := R * v0
 			var yv := R * y0
-			for oran: float in OKU_INIS_ORAN:
+			for oran: float in oran_l:
 				var asa := (oran + OKU_AYRI_INIS * ayri) * yari_h
 				var a_l := (yari_h - asa) * io
 				var u_l := (yari_h + asa) * io
@@ -5698,12 +6021,16 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 					kes = maxf(kes, minf(minf(kes_x[i] + ic, g_l - ic - kes_x[i]), minf(kes_y[i] + a_l, u_l - kes_y[i])) + pay)
 				kes_x.clear()
 				kes_y.clear()
-				# Parmak uçları kenarlardan en az OKU_UC_IC içeride
+				# Parmak uçları kenarlardan en az OKU_UC_IC içeride (uzun yaprakta dışarıdaki uç ayrıca OKU_P_UC_DIS)
 				var uc := 0.0
+				var uc_dis := 0.0
 				for u: Vector3 in uclar:
 					var ux := (u - nokta).dot(Mh) + ic
 					var uy := (u - nokta).dot(Uh)
-					uc += maxf(0.0, OKU_UC_IC * io - minf(minf(ux, g_l - ux), minf(uy + a_l, u_l - uy)))
+					var kenar := minf(minf(ux, g_l - ux), minf(uy + a_l, u_l - uy))
+					uc += maxf(0.0, OKU_UC_IC * io - kenar)
+					if uzun:
+						uc_dis += maxf(0.0, -kenar)
 				# Avuç ortası yan ya da alt kenarın avuç yarı genişliği kadar dışında
 				var av := maxf(0.0, minf(avuc.dot(Mh) + ic + aw, avuc.dot(Uh) + a_l + aw))
 				# Bilek: hedefteki ön kol (dirsekten bileğe) elin çerçevesinde, dinlenmeden farkı
@@ -5713,7 +6040,14 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 				var sap := rad_to_deg(atan2(-d.dot(yv), d.dot(h))) - sap0
 				var bil := maxf(0.0, buk - OKU_BILEK_AVUC) + maxf(0.0, -buk - OKU_BILEK_GERI) + maxf(0.0, absf(sap) - OKU_BILEK_YAN)
 				var a_yuk := rad_to_deg(asin(clampf(nv.normalized().dot(yuk), -1.0, 1.0)))
-				var p := (delme * olc * 1000.0 * OKU_P_DELME + (kes * OKU_P_KESIT + uc * OKU_P_UC + av * OKU_P_AVUC) * olc * 100.0 + bil * OKU_P_BILEK
+				# Uzun yaprakta kâğıdın alt ucunun elin en alt noktasının (bilek, parmak kemikleri) altına taşması
+				var tasma := 0.0
+				if uzun:
+					var w_alt := (hg.origin - nokta).dot(Uh)
+					for q: Vector3 in (kp["parmak"] as PackedVector3Array):
+						w_alt = minf(w_alt, (q - nokta).dot(Uh))
+					tasma = maxf(0.0, w_alt + a_l)
+				var p := (delme * olc * 1000.0 * OKU_P_DELME + (kes * OKU_P_KESIT + uc * OKU_P_UC + uc_dis * OKU_P_UC_DIS + tasma * OKU_P_ALT_TASMA + av * OKU_P_AVUC) * olc * 100.0 + bil * OKU_P_BILEK
 					+ maxf(0.0, a_yuk - OKU_AVUC_YUKARI) * OKU_P_AVUC_YUKARI + p_karsi + (OKU_P_ERIM if (H - s).length() > erim else 0.0))
 				if p < en_p:
 					en_p = p
@@ -5795,8 +6129,8 @@ func _kart_deri(b: Dictionary, kp: Dictionary, olc: float, tur: String) -> Array
 ## düzlemin kendi yanında, öbürü öbür yanında (_goster_alt_olc gibi); kenar, derinin orta düzlemi kestiği yerlerin dışında.
 ## Model, ölçek, kalınlık ve çerçeve başına bir kez
 func _kart_kenar(b: Dictionary, kp: Dictionary, olc: float, kal: float, alt: float, ust: float, Mh: Vector3, Uh: Vector3) -> Vector2:
-	var key := "%s|%.4f|%.4f|%.3f|%.3f|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f" % [str(b.get("id", "")), olc, kal, alt, ust,
-		Mh.x, Mh.y, Mh.z, Uh.x, Uh.y, Uh.z]
+	var key := "%s|%.4f|%.4f|%.3f|%.3f|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f|%s" % [str(b.get("id", "")), olc, kal, alt, ust,
+		Mh.x, Mh.y, Mh.z, Uh.x, Uh.y, Uh.z, str(kp.get("kip", ""))]
 	if _kart_kenar_bellek.has(key):
 		return _kart_kenar_bellek[key]
 	var t0 := Time.get_ticks_usec()

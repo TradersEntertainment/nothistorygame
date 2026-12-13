@@ -53,6 +53,16 @@ func _ready() -> void:
 			var tw0 := create_tween()
 			tw0.tween_property(e[1], "position", (e[1] as Person).position + Vector3(0, 0, 2), 1.2)
 		await get_tree().create_timer(1.4).timeout
+	# alici=<sağa m>,<öne m>: gösterilen yaprağın alıcısı (oyunda tahttaki Sultan; GDeri "goster_alici" metası) kişinin önünde
+	# yana kayık bir noktada; GOSOLC yazılı yüzün ona açısını basar
+	if _arg("alici") != "":
+		var ap := _arg("alici").split(",")
+		for e: Array in kisiler:
+			var s0: Person = e[1]
+			var al := Node3D.new()
+			add_child(al)
+			al.global_position = s0.global_position - s0.global_basis.x * float(ap[0]) + s0.global_basis.z * float(ap[1])
+			s0.set_meta("goster_alici", al)
 	for e: Array in kisiler:
 		var fm := Handover.form_model()
 		if _arg("golgesiz") == "1":
@@ -144,6 +154,7 @@ func _ready() -> void:
 		print("GOSTERKARE kisi=%s model=%s %s" % [e[0], str(g.ad) if g and g.giyili() else "YOK", _olc(g)])
 		var hn0: Node3D = s.rig._held
 		print("KESISIM kisi=%s %s" % [e[0], Kesisim.olc(g, hn0.get_child(0) if hn0 != null and hn0.get_child_count() > 0 else null)])
+		_gos_olc(e[0], g, s)
 		var p := s.global_position
 		var ileri := s.global_basis.z
 		var sag := s.global_basis.x
@@ -212,3 +223,107 @@ func _cek(dir: String, ad: String, goz: Vector3, hedef: Vector3) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(ad + ".png"))
+
+
+## GOSOLC: gösterilen yaprağa göre sağ el (d: yazılı ön yüzün normali boyunca cm, + karşıdakine; ic: en yakın kenardan içeri
+## cm), yükseklikler; avuc_N: avuç normali · yazılı yüzün normali; dirsek_dis: dirsek omuz çizgisinden kolun yanına (cm);
+## kose_el: yaprağın tutan el yanındaki alt köşesinin elin kemiklerine en yakın uzaklığı (cm; küçükse köşe yumrukta biter);
+## yuz_ileri: yazılı yüzün yatay normalinin gövdenin önünden −x'e (kişinin sağına) açısı; yuz_alici: alıcıya
+## (goster_alici) yönle açısı (derece). Rig'in "r" kolu kişinin +x (sol) yanında
+func _gos_olc(ad: String, g, s: Person) -> void:
+	if g == null or not g.giyili():
+		return
+	var hn: Node3D = s.rig._held
+	if hn == null or hn.get_child_count() == 0:
+		return
+	var kit := hn.get_child(0) as Node3D
+	var k: AABB = g._yaprak(kit)
+	if k.size == Vector3.ZERO:
+		return
+	var xf := kit.global_transform
+	var sc := kit.global_basis.get_scale()
+	var N := kit.global_basis.z.normalized()
+	var C := xf * k.get_center()
+	var ileri := s.global_basis.z.normalized()
+	var sag := -s.global_basis.x.normalized()
+	var y0 := s.global_position.y
+	var ust := -INF
+	var alt := INF
+	var alt_dis := Vector3.ZERO
+	var en_d := -INF
+	for i in 8:
+		var q := xf * k.get_endpoint(i)
+		ust = maxf(ust, q.y)
+		alt = minf(alt, q.y)
+	var sk0: Skeleton3D = g.skel
+	# Alt dış köşe: alt kenardaki köşelerden tutan elin yanında en dışta olanı
+	var el_yan := 1.0
+	for z: Dictionary in g._zincir:
+		if z["tur"] == "kol" and z["yan"] == "r":
+			el_yan = signf(((sk0.global_transform * sk0.get_bone_global_pose(z["kem"][2]).origin) - C).dot(sag))
+	for i in 8:
+		var q := xf * k.get_endpoint(i)
+		if q.y < alt + 0.02 and q.dot(sag) * el_yan > en_d:
+			en_d = q.dot(sag) * el_yan
+			alt_dis = q
+	var sk: Skeleton3D = g.skel
+	var gx := sk.global_transform
+	var out := "GOSOLC %s kagit_ust=%.3f kagit_alt=%.3f kagit_orta=%.3f" % [ad, ust - y0, alt - y0, C.y - y0]
+	var nh := Vector3(N.x, 0, N.z).normalized()
+	out += " yuz_ileri=%.0f" % rad_to_deg(atan2(nh.dot(sag), nh.dot(ileri)))
+	if s.has_meta("goster_alici"):
+		var al: Node3D = s.get_meta("goster_alici")
+		var to := al.global_position - C
+		to.y = 0.0
+		out += " yuz_alici=%.0f" % rad_to_deg(nh.angle_to(to.normalized()))
+	for z: Dictionary in g._zincir:
+		if z["tur"] != "kol" or z["yan"] != "r":
+			continue
+		var y := sk.get_bone_name(z["kem"][2]).substr(0, 2)
+		var omz := gx * sk.get_bone_global_pose(z["kem"][0]).origin
+		var drs := gx * sk.get_bone_global_pose(z["kem"][1]).origin
+		var elw := gx * sk.get_bone_global_pose(z["kem"][2]).origin
+		var dis_y := sag * signf((omz - s.global_position).dot(sag))
+		out += " omuz=%.3f dirsek=%.3f el=%.3f dirsek_dis=%.1f" % [omz.y - y0, drs.y - y0, elw.y - y0, (drs - omz).dot(dis_y) * 100.0]
+		var i1 := sk.find_bone(y + "Index1")
+		var p1 := sk.find_bone(y + "Pinky1")
+		var m1 := sk.find_bone(y + "Middle1")
+		if i1 >= 0 and p1 >= 0 and m1 >= 0:
+			var a := (gx * sk.get_bone_global_pose(m1).origin) - elw
+			var b := (gx * sk.get_bone_global_pose(i1).origin) - (gx * sk.get_bone_global_pose(p1).origin)
+			out += " avuc_N=%.2f" % absf(a.cross(b).normalized().dot(N))
+		var kose := INF
+		var kose_ad := ""
+		for bi in sk.get_bone_count():
+			var bn := sk.get_bone_name(bi)
+			if bn.begins_with(y) and (bn.contains("Hand") or bn.contains("Thumb") or bn.contains("Index") or bn.contains("Middle") \
+					or bn.contains("Ring") or bn.contains("Pinky")):
+				var dk := (gx * sk.get_bone_global_pose(bi).origin).distance_to(alt_dis)
+				if dk < kose:
+					kose = dk
+					kose_ad = bn.trim_prefix(y)
+		out += " kose_el=%.1f(%s)" % [kose * 100.0, kose_ad]
+		for f in ["Hand", "Thumb4", "Index4", "Index2", "Middle4", "Ring4", "Pinky4"]:
+			var b2 := sk.find_bone(y + f)
+			if b2 < 0:
+				continue
+			var w := gx * sk.get_bone_global_pose(b2).origin
+			var yl := xf.affine_inverse() * w
+			var ic := 1e9
+			for ax in 3:
+				if ax == k.get_shortest_axis_index():
+					continue
+				ic = minf(ic, (k.size[ax] * 0.5 - absf(yl[ax] - k.get_center()[ax])) * sc[ax])
+			# alt: alt kenarın üstünde (cm; eksi: alt kenarın altında)
+			var li := k.get_longest_axis_index()
+			out += " %s(d=%.1f,ic=%.1f,alt=%.1f)" % [f, N.dot(w - C) * 100.0, ic * 100.0, (yl[li] - k.position[li]) * sc[li] * 100.0]
+		out += " kivrim"
+		for p2 in ["Index", "Middle", "Ring", "Pinky"]:
+			out += " %s=" % p2.substr(0, 1)
+			for j in [1, 2, 3]:
+				var bj := sk.find_bone("%s%s%d" % [y, p2, j])
+				if bj < 0:
+					continue
+				var q2 := sk.get_bone_rest(bj).basis.get_rotation_quaternion().inverse() * sk.get_bone_pose_rotation(bj)
+				out += "%s%.0f" % ["" if j == 1 else "/", rad_to_deg(q2.get_angle())]
+	print(out)

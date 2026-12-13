@@ -265,7 +265,8 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 
 
 ## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre);
-## "kart" (gösterilen yaprak, kart_poz): r_s yaprağın kalınlığı (m); "kart_oku": iki elle okunan yaprağın kart tutuşu
+## "kart" (gösterilen yaprak, kart_poz; "kart_goster": yandan gösterilen, kip "goster"): r_s yaprağın kalınlığı (m);
+## "kart_oku": iki elle okunan yaprağın kart tutuşu
 ## (kart_poz okuma kipi; r_s kalınlık, bukum parmak köklerinin bükülmesi); "cimdik": r_s uçların istenen aralığı (m; 0:
 ## buluşur)
 static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0, bukum := 0.0) -> void:
@@ -282,8 +283,8 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		for k in acilar.size():
 			if (bilgi["eklem"] as Array)[k][4] == "Thumb":
 				acilar[k] = YASSI_BAS[mini(int((bilgi["eklem"] as Array)[k][5]) - 1, 2)]
-	elif tur == "kart" or tur == "kart_oku":
-		var kp := kart_poz(bilgi, olc, r_s, tur == "kart_oku", bukum)
+	elif tur == "kart" or tur == "kart_oku" or tur == "kart_goster":
+		var kp := kart_poz(bilgi, olc, r_s, tur == "kart_oku", bukum, "goster" if tur == "kart_goster" else "")
 		if kp.is_empty():
 			return
 		acilar = kp["acilar"]
@@ -330,6 +331,13 @@ const CIMDIK_EK := {"Middle": 4.0, "Ring": 8.0, "Pinky": 12.0}
 ## kenarı aşamıyorsa (tellal, tüccar) cezasıyla seçilir
 const KART_PARMAK := [[[0.0, 2.0, 2.0], [2.0, 3.0, 2.0], 0.0], [[6.0, 6.0, 4.0], [8.0, 7.0, 4.0], 1.5],
 	[[12.0, 10.0, 6.0], [14.0, 12.0, 6.0], 3.0]]
+## Yandan gösterilen yaprağın (GDeri GOSTER_YANDAN; kart_poz kip "goster", "kart_goster" pozu) parmak takımları: işaret
+## ile orta yazılı yüzde hafif bükük takım önce, düz takım yedek. KART_PARMAK'ın düz takımında (okunan kartvizit de onu
+## kullanır, ona dokunulmaz) Nihat'ın yüzük ve serçesi düz kalıyor (hiçbir KART_KIVIR katında arka yüzü aşmadan
+## kıvrılamıyordu), orta, yüzük, serçe alt kenarın 2,0 / 4,6 / 7,0 cm dışında havada duruyordu (GOSOLC). 12/10/6'da
+## Nihat'ın yüzük ile serçesi kıvrılır (77/91/63), uçları alt kenarın üstünde; 22/18/8, 9/8/5, 6/6/4 Nihat'ta kurulamıyor,
+## iç oğlanında işaretin orta boğumunu yüzden 4,2 cm kaldırıyordu (düzde 2,8)
+const GOSTER_PARMAK := [[[12.0, 10.0, 6.0], [14.0, 12.0, 6.0], 0.0], [[0.0, 2.0, 2.0], [2.0, 3.0, 2.0], 1.0]]
 const KART_YUZUK := [55.0, 65.0, 45.0]
 const KART_SERCE := [60.0, 70.0, 45.0]
 ## Yaprağın normalinin avuç normalinden parmak yönüne yattığı açılar (derece, sırayla; ilkinden uzaklaştıkça derece başına
@@ -341,6 +349,11 @@ const KART_EGIM_CEZA := 0.2
 ## başına ek KART_ACI_CEZA: 60–70°'de bilek ön kola göre 36–42° kırılıyordu (Theodoros, Halil, Galileo)
 const KART_ACI := 75.0
 const KART_ACI_CEZA := 0.5
+## Yandan gösterilen yaprakta parmak yönü (KART_ACI gibi; GDeri GOSTER_YAN_ALT ile birlikte tarandı: 0,25–0,40 × 60–75).
+## 75°'de parmak sırası başparmağın altına diziliyor, orta ile yüzük alt kenarın dışına taşıyordu (Nihat orta −1,7 cm);
+## 70°'de (başparmak izi 0,35'te) orta ile yüzük alt kenarın 0,8 / 1,4 cm üstünde, 0,40'ta serçe de. 60–65°'te yaprak
+## 7–12 cm iniyor, orta yine alt kenarın altında kalıyordu
+const GOSTER_ACI := 70.0
 ## Başparmağın ucu dış kenardan, işaret ile ortanın uçları dış kenardan en az bu kadar içeride (m); başparmak orta düzlemi
 ## kenarın en az KART_PAY dışından aşar (kökü kâğıdın içinden geçmez: GDERIAUDIT_ADAY kart_basparmak)
 const KART_YAN := 0.022
@@ -492,13 +505,15 @@ static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector
 ## parmak yönü KART_ACI'ya yakın, yüzük ve serçe kıvrılabilir. oku: okuma kipi (KART_OKU_*; başparmak işaretin
 ## yastığının karşısında, uç boğumu hafif bükük, yüzük ile serçe arka yüzde; bukum: parmak köklerinin bükülmesi, derece);
 ## "uclar": işaret, orta, yüzük, serçenin uçları
-static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bukum := 0.0) -> Dictionary:
-	var key := "%s|%.4f|%.4f%s" % [bilgi["id"], olc, kal, "|oku%.0f" % bukum if oku else ""]
+static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bukum := 0.0, kip := "") -> Dictionary:
+	var key := "%s|%.4f|%.4f%s%s" % [bilgi["id"], olc, kal, "|oku%.0f" % bukum if oku else "", "|" + kip if kip != "" else ""]
 	if _kart.has(key):
 		return _kart[key]
 	var sonuc := {}
 	_kart[key] = sonuc
 	var eklem: Array = bilgi["eklem"]
+	var goster := kip == "goster" and not oku
+	var aci_h := GOSTER_ACI if goster else KART_ACI
 	var bas := {}
 	for k in eklem.size():
 		var p: String = eklem[k][4]
@@ -545,7 +560,7 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 	var egimler: Array = KART_EGIMLER
 	if oku:
 		egimler = KART_OKU_EGIM.map(func(e: float) -> float: return e - bukum)
-	for pt: Array in (KART_OKU_PARMAK if oku else KART_PARMAK):
+	for pt: Array in (KART_OKU_PARMAK if oku else (GOSTER_PARMAK if goster else KART_PARMAK)):
 		for E: float in egimler:
 			var n := (n0 * cos(deg_to_rad(E)) + f0 * sin(deg_to_rad(E))).normalized()
 			var ia: Array = (pt[0] as Array).duplicate()
@@ -621,8 +636,8 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 					var marj := minf((T[tn] - X).dot(mm) - yan, minf((I[I.size() - 1] - X).dot(mm) - derin,
 						(Mi[Mi.size() - 1] - X).dot(mm) - derin)) * olc * 100.0
 					var th := rad_to_deg(atan2(e1.dot(mm), e1.dot(mm.cross(n))))
-					var pp := (cez + maxf(0.0, -marj) * 20.0 + absf(th - KART_ACI) * 0.1
-						+ maxf(0.0, KART_ACI - th) * KART_ACI_CEZA)
+					var pp := (cez + maxf(0.0, -marj) * 20.0 + absf(th - aci_h) * 0.1
+						+ maxf(0.0, aci_h - th) * KART_ACI_CEZA)
 					if pp >= en_p:
 						continue
 					# Başparmağın kenarın içindeki kemikleri kâğıda girmesin (ucu ön yüzde olsa da orta boğum delmesin)
@@ -706,6 +721,7 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 	sonuc["kok"] = minf((t4 - _parmak_zincir(bilgi, ik, inn, kia, 0.0)[0]).dot(kmm),
 		(t4 - _parmak_zincir(bilgi, ok, onn, koa, 0.0)[0]).dot(kmm)) * olc
 	sonuc["acilar"] = out
+	sonuc["kip"] = kip
 	sonuc["karsi"] = float(en[1])
 	# Okuma kipinde başparmağın ucunun işaretin yastığına düzlemdeki uzaklığı (cm; GDeri._oku_kart_ara puanlar)
 	sonuc["karsi_cm"] = en[11]

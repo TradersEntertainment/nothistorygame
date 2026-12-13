@@ -93,6 +93,12 @@ func _sultan_mi(p: Person) -> bool:
 	return p.face_id == "fatih"
 
 
+## W17B: eyer kaşı (at yereli, dinlenme pozu; sırt profilinin ön tepesi: GDeri yumruğu bunun önüne koyar). Model yoksa
+## ya da eyersizse Vector3.INF
+func eyer_kasi() -> Vector3:
+	return _hm.on_kas() if _hm != null else Vector3.INF
+
+
 ## Biniciyi eyere oturtur.
 func mount(p: Person) -> void:
 	rider = p
@@ -237,14 +243,106 @@ func _dizgin_guncelle() -> void:
 	var im := _dizgin.mesh as ImmediateMesh
 	im.clear_surfaces()
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _dz_mat)
+	# W17B: eşya tutan elden (36b mızraklı atlı: mızrak bebeğin r elinde) dizgin geçmez; iki dizgin de boş ele gider
+	var dolu: Array = rider.rig._holding if rider.rig != null else [false, false]
 	for yan: String in ["l", "r"]:
-		var av: Array = gd.avuc(yan)
+		var el_yan := yan
+		if dolu[0 if yan == "l" else 1]:
+			el_yan = "r" if yan == "l" else "l"
+			if dolu[0 if el_yan == "l" else 1]:
+				continue
+		var av: Array = gd.avuc(el_yan)
 		if (av[0] as Vector3) == Vector3.INF:
 			continue
 		var el: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
 		var gem := _hm.gem_konumu(-1.0 if yan == "l" else 1.0)
-		_tup(im, gem, el, 0.009, 0.06)
+		if OS.has_environment("GDERI_DIZGIN_YOL0"):
+			_tup(im, gem, el, 0.009, 0.06)
+		else:
+			# dizgin yumruğa serçenin altından girer, içinde boğum hattı boyunca sürer (GDeri.dizgin_ucu); el ekseninin
+			# noktasında bitince yakın elin sırtında duruyordu
+			var uc: Array = gd.dizgin_ucu(el_yan)
+			var yol := _dizgin_yol(gem, el if uc.is_empty() else uc[0], -1.0 if yan == "l" else 1.0)
+			if not uc.is_empty():
+				yol.insert(0, uc[1])
+			_tup_yol(im, yol, DIZGIN_R)
 	im.surface_end()
+
+
+## W17B DİZGİN YOLU (28o 1on34 "uzak yumrukta dizgin yok"): dizgin gemden yumruğa düz sarkık tüptü, boynun İÇİNDEN geçiyordu
+## (taban: sol %28-31'i, 4,6 cm derin; eller kaşın önünde yaklaşınca %56, 12 cm). Sarkık çizginin noktaları atın ağının
+## içindeyse o yanın dış yüzünün DIZGIN_PAY dışına itilir (HayvanModel.dizgin_it: model başına bir kez kurulan kesit tablosu,
+## dilimin derisinin kemik karışımıyla; W16B'nin kemik başına sözlük taraması at başına kare başına 2,36 ms tutuyordu), sonra
+## yalnız dışa doğru yumuşatılır (itilen noktalar arasında kırık kalmasın). Sonra: duruşta ve yürüyüşte en çok %5 / 1,1 cm.
+## Maliyet (aynı süreçte, yüklü makine): _dizgin_guncelle 0,36 ms (düz tüp) → 0,56 ms; yüksüz ~0,30 ms (taban 0,19)
+## Dizgin tüpünün yarıçapı (m; eski _tup 0,009)
+const DIZGIN_R := 0.009
+## Dizginin ekseni atın yüzeyinden en az bu kadar dışarıda (m): tüpün yüzü 0,6 cm dışarıda
+const DIZGIN_PAY := 0.015
+## Gemden yumruğa nokta sayısı (eski düz tüp 8 parça; boynun eğrisini izlemek için 12, yumruğun içinde 1 parça daha)
+const DIZGIN_N := 12
+## Sarkma (m; eski _tup)
+const DIZGIN_SARK := 0.06
+
+func _dizgin_yol(gem: Vector3, el: Vector3, sg: float) -> Array[Vector3]:
+	var hx := _hm.global_transform
+	var inv := hx.affine_inverse()
+	var g := inv * gem
+	var f := inv * el
+	var pts: Array[Vector3] = []
+	for i in DIZGIN_N + 1:
+		var t := float(i) / DIZGIN_N
+		pts.append(f.lerp(g, t) + Vector3(0.0, -DIZGIN_SARK * 4.0 * t * (1.0 - t), 0.0))
+	_hm.dizgin_it(pts, sg, DIZGIN_PAY)
+	# yumuşat: uçlar (yumruk, halka) yerinde, nokta komşularının ortası daha dışarıdaysa oraya
+	for it in 2:
+		var yeni := pts.duplicate()
+		for i in range(1, DIZGIN_N):
+			var o: Vector3 = (pts[i - 1] + pts[i + 1]) * 0.5
+			if (o.x - pts[i].x) * sg > 0.0:
+				yeni[i] = o
+		pts = yeni
+	for i in pts.size():
+		pts[i] = hx * pts[i]
+	return pts
+
+
+## Noktalardan geçen yuvarlak tüp (5 kenar; halkalar noktalarda paylaşılır, eklemde açıklık yok)
+static func _tup_yol(im: ImmediateMesh, pts: Array[Vector3], r: float) -> void:
+	var K := 5
+	var halka: Array = []
+	for i in pts.size():
+		var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var s := d.cross(Vector3.UP).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
+		var u := s.cross(d).normalized()
+		var h: Array[Vector3] = []
+		for k in K:
+			var a := TAU * k / K
+			h.append(s * cos(a) + u * sin(a))
+		halka.append(h)
+	for i in pts.size() - 1:
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var h0: Array[Vector3] = halka[i]
+		var h1: Array[Vector3] = halka[i + 1]
+		for k in K:
+			var k1 := (k + 1) % K
+			var a := h0[k]
+			var b := h1[k]
+			var c := h1[k1]
+			var d := h0[k1]
+			im.surface_set_normal(a)
+			im.surface_add_vertex(p0 + a * r)
+			im.surface_set_normal(b)
+			im.surface_add_vertex(p1 + b * r)
+			im.surface_set_normal(c)
+			im.surface_add_vertex(p1 + c * r)
+			im.surface_set_normal(a)
+			im.surface_add_vertex(p0 + a * r)
+			im.surface_set_normal(c)
+			im.surface_add_vertex(p1 + c * r)
+			im.surface_set_normal(d)
+			im.surface_add_vertex(p0 + d * r)
 
 
 ## a'dan b'ye sarkık yuvarlak tüp (8 parça, 5 kenar)
