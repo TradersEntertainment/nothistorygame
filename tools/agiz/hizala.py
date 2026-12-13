@@ -6,16 +6,14 @@ sese gönderdiği biçim: sahne notları atılır, rakamlar yazıya, büyük har
 kareleri + kaba ses zarfı. Çıktı: assets/audio/voice/vizem_<dil>.bin (tek dosya; biçim aşağıda, oyunda
 scripts/npc/lip_sync.gd okur).
 
-Yöntem:
-  1. Ses 16 kHz tek kanal; 5 ms adımlı kısa süreli spektrum: tüm bant, ünlü bandı (300–2500 Hz), sürtünme bandı
-     (3,5–8 kHz) şiddeti (dB).
-  2. Hece çekirdeği adayları: ünlü bandı şiddetinin (sürtünmeli ünsüzler bastırılmış) yerel tepeleri (belirginlik ≥ 2 dB).
-  3. Metin → ses dizisi (Türkçe yazıldığı gibi okunur: harf → ses; İngilizce kaba kurallarla). Türkçede hece sayısı =
-     ünlü sayısı. Ünlü dizisi tepelere dinamik programlamayla eşlenir: atlanan tepe (zayıfsa ucuz) ve tepesiz hece
-     cezalı; ardışık çekirdekler arası süre, aradaki ünsüz sayısına göre beklenen süreyle karşılaştırılır; metindeki
-     duraklar (virgül, nokta) sesteki sessizliklere oturur.
-  4. Ünsüzler iki çekirdek arasındaki vadiye (ünlünün sınırlarından sonra) sırayla yayılır; sessizlik (tüm bant eşiğin
-     altında ≥ 120 ms) = dudak kapalı dinlenme.
+Yöntem (zorlamalı hizalama, tools/agiz/hmm.py):
+  1. Ses 16 kHz tek kanal; 10 ms adımlı MFCC13 (c0 yerine enerji) + seslilik + Δ öznitelikleri.
+  2. Metin → ses dizisi (Türkçe yazıldığı gibi okunur: harf → ses; İngilizce kaba kurallarla, yazım öbeği + sınıf
+     yedeği); ses başına sol-sağ HMM (ünlü ve sessizlik 3, ünsüz 2 durum), sözcük/durak aralarında isteğe bağlı
+     sessizlik. Modeller (model_<dil>.npz) satırların kendisinde düz başlangıç + Viterbi yeniden kestirimiyle eğitilir.
+  3. Viterbi yolu → ses sınırları → vizem anahtar kareleri; ≥ 120 ms sessizlik = dudak kapalı dinlenme.
+  4. Uzun m/b/p (> 150 ms; model sesli bir parçayı yutmuş olabilir): kapanma yalnız en sessiz 70 ms'lik pencerede,
+     önü ve arkası ORTA (yarı açık; komşu ünlü biçimini taşır).
 
 Vizem sınıfları (VZ): 0 DINLENME, 1 KAPALI (m b p), 2 F (f v), 3 YUVARLAK_O (o ö), 4 YUVARLAK_U (u ü), 5 GENIS_E (e),
 6 GENIS_I (i ı), 7 ACIK (a), 8 ORTA (d t n l r k g h), 9 DIS (s z ş ç c j y: dişler yakın, dudak yana).
@@ -50,6 +48,8 @@ WIN = 400                # 25 ms
 ADIM = HOP / SR
 ZARF_MS = 20
 SESSIZ_EN_AZ = 0.12      # sn: bu süreden uzun sessizlik = kapalı dinlenme
+KAPALI_UZUN = 0.15       # sn: bundan uzun m/b/p parçası kısaltılır (en sessiz KAPALI_PENCERE kapalı)
+KAPALI_PENCERE = 0.07
 # Ara çıktı (ikili): oyun verisine tools/agiz/res_yaz.gd çevirir (assets/audio/voice/vizem_<dil>.res, sıkıştırılmış)
 GECICI = os.environ.get("AGIZ_GECICI", "/tmp/agiz")
 
@@ -323,6 +323,18 @@ def _sonuc(seg, durum, sesler, e, T, skor):
                 kar.append((a * A + o, DINLENME, 0))
             continue
         h, vz, u, _ = sesler[si]
+        if vz == KAPALI and (b - a) * A > KAPALI_UZUN:
+            # uzun kapanma: dudak yalnız en sessiz pencerede birleşik; sesli kalan kısım yarı açık
+            k = max(1, int(round(KAPALI_PENCERE / A)))
+            en = [float(np.mean(e[j:j + k])) for j in range(a, b - k + 1)]
+            j = a + int(np.argmin(en))
+            if j > a:
+                kar.append((a * A + o, ORTA, 0))
+            harf.append((j * A + o, (j + k) * A + o, h))
+            kar.append((j * A + o, KAPALI, 0))
+            if j + k < b:
+                kar.append(((j + k) * A + o, ORTA, 0))
+            continue
         harf.append((a * A + o, b * A + o, h))
         if u:
             cek[si] = (a + b) / 2 * A + o
