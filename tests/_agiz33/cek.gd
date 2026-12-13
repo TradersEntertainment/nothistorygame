@@ -209,6 +209,9 @@ func _yarat(_hud: Hud) -> Node3D:
 		var ay := {"coat": Color("5a4a3a"), "pants": Color("2a2a2a")}
 		if fid != "":
 			ay["face"] = fid           # oyuncu karakteri (Tolga) gibi bölümde NPC'si olmayanlar: yüz modeli face'ten çözülür
+		if fid == "tolga":
+			ay["coat"] = Color("23262d")   # Esleme._tolga_ad: Tolga modeli kılıktan (fesli takım) çözülür
+			ay["hat"] = "fez"
 		n = Hikmet.new() if spk == "SPK_HIKMET" else Person.new(ay)
 		n.set_meta("spk", spk)
 		get_tree().current_scene.add_child(n)
