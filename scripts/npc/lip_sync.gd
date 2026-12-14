@@ -84,6 +84,9 @@ const KARIS_W := [0.12, 0.22, 0.32, 0.22, 0.12]
 const ONDEN := 0.025
 ## m b p: en az bu kadar (sn) tam kapalı (30 kare/sn'de en az bir kare)
 const KAPALI_EN_AZ := 0.045
+## Çene eğrisi (üs < 1: orta açıklıklar büyür, uçlar sabit)
+const CENE_EGRI := 0.5
+const CENE_OLU := 0.03
 
 static var _dil := ""
 static var _veri := PackedByteArray()
@@ -300,6 +303,10 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 	var z := zarf(c, tt)
 	if z >= 0.0:
 		out.x *= clampf(0.3 + 0.9 * z, 0.0, 1.0)
+	# çarpanlar (hece şiddeti × zarf × birlikte söyleme ortalaması) orta açıklığı fazla eziyordu: ağız konuşurken çoğu an
+	# neredeyse kapalı görünüyordu. Eğri orta değerleri kaldırır; tepe (1) ve kapalı (0) değişmez.
+	# (ölü bölge: birlikte söyleme kuyruğundaki küçük artıklar sessizlikte ağzı aralık bırakmasın)
+	out.x = pow(clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0), CENE_EGRI)
 	# köşe biçimi çene açıklığıyla birlikte: kapalıya yakın ağızda köşeyi tam germek cebi ve dişi dudak kenarından
 	# sızdırıyordu (YUZTASMA); konuşan insanda da yuvarlak/geniş dudak çeneyle birlikte açılır
 	out.y *= 0.5 + 0.5 * clampf(out.x / 0.4, 0.0, 1.0)
