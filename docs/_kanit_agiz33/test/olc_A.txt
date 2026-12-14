@@ -1,0 +1,8 @@
+sonra nihat yakin: AGIZOLC anahtar=D10A_N_FORM_3 ilinti=0.815 gecikme=+1 kare sesli_kare=113 sessizlik_kapandi=0/0 mbp_kapali=3/3
+sonra nihat oyun: AGIZOLC anahtar=D10A_N_FORM_3 ilinti=0.788 gecikme=+1 kare sesli_kare=101 sessizlik_kapandi=0/0 mbp_kapali=2/3
+sonra hikmet yakin: AGIZOLC anahtar=D3_H_22 ilinti=0.846 gecikme=+1 kare sesli_kare=107 sessizlik_kapandi=0/0 mbp_kapali=3/3
+sonra hikmet oyun: AGIZOLC anahtar=D3_H_22 ilinti=0.842 gecikme=+1 kare sesli_kare=106 sessizlik_kapandi=0/0 mbp_kapali=3/3
+sonra tolga yakin: AGIZOLC anahtar=D1P_T_10 ilinti=0.803 gecikme=+1 kare sesli_kare=116 sessizlik_kapandi=0/0 mbp_kapali=2/2
+sonra tolga oyun: AGIZOLC anahtar=D1P_T_10 ilinti=0.835 gecikme=+1 kare sesli_kare=114 sessizlik_kapandi=0/0 mbp_kapali=2/2
+önce tolga yakin: AGIZOLC anahtar=D1P_T_10 ilinti=0.716 gecikme=-1 kare sesli_kare=116 sessizlik_kapandi=0/0 mbp_kapali=0/2
+önce tolga oyun: AGIZOLC anahtar=D1P_T_10 ilinti=0.669 gecikme=-1 kare sesli_kare=114 sessizlik_kapandi=0/0 mbp_kapali=0/2

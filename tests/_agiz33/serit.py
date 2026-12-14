@@ -60,10 +60,12 @@ def satir(video, olcu, bas, t0, harf, kirp, fps=30.0, kare0=None):
     rows = list(csv.DictReader(open(olcu))) if olcu and os.path.exists(olcu) else []
     rows = [r for r in rows if int(r["kare"]) >= bas]     # kesimden önceki (bölümün kendi repliği) satırlar dışarıda
     k0 = None
-    for r in rows:
-        if float(r["konum"]) >= t0:
+    onceki = float("inf")
+    for r in rows:      # t0'ı yukarı doğru geçen ilk kare (kesim anında önceki çalışın sonu kalmışsa atla)
+        if onceki < t0 <= float(r["konum"]):
             k0 = int(r["kare"]) - bas
             break
+        onceki = float(r["konum"])
     if k0 is None:
         k0 = int(round(t0 * fps))
     if kare0 is not None:      # sessiz figüran: başlangıç karesi doğrudan (ölçü satırının kare numarası)
