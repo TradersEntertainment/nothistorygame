@@ -17,7 +17,7 @@ bölümü sahibin kararını bekleyen çelişkiyi (çene sınırı) ayrıca yaz�
 | m/b/p ±50 ms kapalı (hizalama) | ≥ %90 | %91,8 (90/98) | GEÇTİ |
 | m/b/p kapalı (oynatıcı, tüm çizelgeler) | — | tr %100 (28285/28287), en %100 | GEÇTİ |
 | Sessizlik ≥ 150 ms'de ağız kapalı (tüm çizelgeler) | kapalı | tr %95,6, en %97,2 | büyük ölçüde |
-| Ses–ağız ilintisi, gecikme ≤ 1 kare | ≥ 0,6 | 11 çekimin 10'u 0,64–0,85; Giustiniani oyun 0,59 | 10/11 |
+| Ses–ağız ilintisi, gecikme ≤ 1 kare | ≥ 0,6 | 11 çekimin 10'u 0,64–0,85 (Fatih yeniden çekim 0,70); Giustiniani oyun 0,59 | 10/11 |
 | Vizem yükleme / bellek | ölç | tr 27,4 ms / 2,9 MB, en 31,8 ms / 3,1 MB; poz 6 µs | ölçüldü |
 | YUZPERF bölüm 26 | ölç | taban 250,8 → sonra 285,4 µs/kare (≈5,5 yüz/kare) | ölçüldü (+14 %) |
 | YUZTASMA (vizem pozları) | 0 | 84 → **58 piksel** | **KALDI** |
@@ -33,7 +33,7 @@ Ses–ağız ölçümleri (`tests/_agiz33/olc.py`, `test/olc_A.txt`, `test/olc_B
 | Nihat yakın / oyun | 0,815 (+1) / 0,788 (+1) | 3/3 / 2/3 | 0,708 / 0,638 | 1/3 |
 | Hikmet yakın / oyun | 0,846 (+1) / 0,842 (+1) | 3/3 / 3/3 | 0,445 / 0,372 | 1/3 |
 | Tolga yakın / oyun | 0,803 (+1) / 0,835 (+1) | 2/2 / 2/2 | 0,716 (−1) / 0,669 (−1) | 0/2 |
-| Fatih yakın | 0,656 (+1) | 4/4 | — | — |
+| Fatih yakın (yeniden çekim) | 0,700 (+1) | 4/4 | — | — |
 | İmparator yakın / oyun | 0,637 (+1) / 0,703 (+1) | 6/6 / 6/6 | — | — |
 | Giustiniani yakın / oyun | 0,729 (+1) / 0,592 (0) | 0/3 / 3/3 | — | — |
 
@@ -98,7 +98,7 @@ Giustiniani'de "turuncu parlayan iç", Fatih'te "gri düz diş çubuğu"; (3) ba
 6. **YUZTASMA 58 piksel, 0 değil.** Kalanlar köşe hareketinden bağımsız (dinlenme/köşesiz geometri).
 7. **Çekim eksikleri.** Tolga'nın oyun kamerası sırtını gösteriyor (şerit yok). Taban İmparator oyun çekimi zaman aşımı
    verdi; sonra çekiminde de seçenek menüsü yüzü kapatıyor. Giustiniani oyun çekiminin ilk yarısında başka kişiler
-   yüzü kapatıyor. Fatih oyun çekimi (sonra8) boş geldi (konum −1, çene 0): ayrı yeniden çekim notu `durum.md`'de.
+   yüzü kapatıyor. Fatih oyun çekimi iki kez de boş (konum −1, çene 0): Fatih bu açıda ≈ 20 m uzakta, birkaç piksel boyunda; yüz güncellemesi uzaklıkta kapanıyor, ağız zaten görünmüyor (`kare/fatih_oyun_uzak.jpg`). Hata değil, ama oyun kamerası şeridi yok.
 8. **Var olan, bana ait olmayan hata.** Her bölümde `props.gd:812` "instantiate on null" (bu konteynerde
    `.godot/imported` içinde eksik GLB'ler); taban kayıtlarında da var.
 9. **Kural ihlali (önceki oturum, bildiriyorum).** Taban kopyası `taban_oyun` kurulurken `rm -rf $T/assets` (hedefte kabuk

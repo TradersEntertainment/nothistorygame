@@ -58,4 +58,4 @@ Videolar `video/sonra/` + `video/once/` (30 fps, sesli), şeritler `kare/serit_*
 ilintisi 11 çekimin 10'unda ≥ 0,6 (`test/olc_A.txt`, `olc_B.txt`). Testler: PARSECHECK PASS, YUZTEST PASS, 11 yüzlü
 bölüm GDERI=1 PASS, kesin denetim 0 (`test/bolum_testleri.log`); YUZPERF `test/yuzperf.log`. Son kör inceleme: tüm
 şeritler 2–6. ≥ 8 kapısı, sahibin kararını bekleyen çene tavanı çelişkisi ve model dokusu yüzünden geçmedi (rapor.md
-"Hâlâ kötü olan"). Fatih oyun kamerası çekimi sonra8'de boş geldi (konum −1); yeniden çekim sonucu aşağıda.
+"Hâlâ kötü olan"). Fatih oyun kamerası çekimi iki kez boş (konum −1): Fatih ≈ 20 m uzakta, yüz güncellemesi uzaklıkta kapalı (`kare/fatih_oyun_uzak.jpg`); yakın yeniden çekim ilinti 0,700, m/b/p 4/4 (`test/olc_fatih_yeniden.txt`).
