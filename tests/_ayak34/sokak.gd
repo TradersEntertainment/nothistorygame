@@ -17,6 +17,8 @@ var kisi: Node3D
 var _isaret: Array = [null, null]
 var _temas := [false, false]
 var _izlenen: Array = []
+var kare_dizin := ""
+var _kare_no := 0
 
 
 func _ready() -> void:
@@ -29,6 +31,10 @@ func _ready() -> void:
 			sure = float(a.trim_prefix("--sokak-t="))
 		elif a == "--sokak-oto":
 			GameState.autotest = true      # akış ilerlesin (otomatik oyuncu), figüranlar yürüsün
+		elif a.begins_with("--sokak-kare="):
+			# Kareleri betik yazar (--fixed-fps ile, --write-movie'siz): ısınma ve kişi arama çizimsiz geçer,
+			# yalnız izleme kareleri çizilip kaydedilir (yazılımsal GL'de film kipi saatlerce sürüyordu)
+			kare_dizin = a.trim_prefix("--sokak-kare=")
 	if bolum == "13":
 		GameState.chapter_outcomes[8] = "8.1"
 		GameState.flags["cur_scene"] = "chapter12b"
@@ -48,6 +54,8 @@ func _surus() -> void:
 	ch = sc.instantiate() as Node3D
 	get_tree().root.add_child(ch)
 	get_tree().current_scene = ch
+	if kare_dizin != "":
+		RenderingServer.render_loop_enabled = false
 	await _bekle(25.0)
 	_kameralar()
 	var t0 := Time.get_ticks_msec()
@@ -73,9 +81,17 @@ func _surus() -> void:
 		print("SOKAK34 izle=%s@%s" % [str(g.get("ad")) if g else "?", kisi.name])
 		var t := 0.0
 		_konum_ilk = true
+		if kare_dizin != "":
+			RenderingServer.render_loop_enabled = true
 		while t < sure and is_instance_valid(kisi):
 			await get_tree().process_frame
 			t += get_process_delta_time()
+			if kare_dizin != "":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s/k%05d.jpg" % [kare_dizin, _kare_no], 0.9)
+				_kare_no += 1
+		if kare_dizin != "":
+			RenderingServer.render_loop_enabled = false
 	print("SOKAK34_BITTI")
 	get_tree().quit()
 

@@ -91,7 +91,12 @@ Durum başına (a kayma / b basma / c doğallık), iki inceleyicinin ortalaması
   dışı (sahibine not: Fatih'in walk/run'ı yeniden üretilmeli ya da kök hareketsiz dışa aktarılmalı).
 
 ## Testler
-(aşağıda doldurulur)
+| test | sonuç |
+|---|---|
+| Ayrıştırma (398 betik) | **PASS** |
+| Hedefli ×2 (1, 3, 8y, 9, 10a, 12, 12b, 13, 17, 20, 23, 24, 26, 31o, 43o; `tests/_ayak34/hedefli.sh TEKRAR=2`) | **30/30 ok**: AUTOTEST PASS, VISAUDIT 0, KAVRAMAAUDIT 0, SCRIPT ERROR 0 |
+| GDERI=0 ×1 (1, 13, 26) | **3/3 ok** (giydirilen model 0, eski bebek yolu) |
+| Tam paket (`tests/run_tests.sh`, 4 parça) | TAM_PAKET_SONUC |
 
 ## Başarım
 Ekransız, hikâye kipinde 45 sn, `--max-fps 30`, makine boşken (`tests/_ayak34/basarim.sh`; `--ayak-olc` betik süresi

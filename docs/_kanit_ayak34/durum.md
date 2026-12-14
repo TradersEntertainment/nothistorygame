@@ -37,3 +37,23 @@ bellek yetmiyor). Tablo: [`once.txt`](once.txt). Toplam 1232 satır (kişi × t�
 ### Taban videoları ve puanlar
 `video/once_*.mp4`, `kare/serit_once_*.jpg` (8 durum × Nihat2/Fatih/asker). İki inceleyicinin puanları:
 [`puan_once.md`](puan_once.md).
+
+## Faz 0: TAMAM
+
+## Faz A: kilit ve adım — TAMAM
+`scripts/npc/g_ayak.gd` (yeni): duruşta ayak taşıyıcı uzayında kilitli, eşik (mesafe / açı / erim / IK hatası) aşılınca
+sırayla kavisli adım; dönüşte dönüşün ilerisine. Katman ayrımı: `GDeri._bacak_anim_mi` (konuşan/jest/taşıyan kişide
+bacak modelin animasyonundan + kilit; oturma, çömelme, binme, sahne bacağı bebekten). Geçişte son karenin ayakları
+başlangıç basışı (harmanlama kayması yok).
+
+## Faz B: yavaş yürüyüş ve hız — TAMAM
+Kişinin kendi hızı (`_hiz34`), 0,12 m/sn üstü yürüme döngüsü (adım %30'a dek kısalır), koşuda adım uzar, yan/geri
+yürüyüş, merdivende kısa adım; basma maskesi animasyondan (`@basma_*`), kök hareketli animasyonda (Fatih) kalça sabit.
+
+## Faz C: zemin uyumu ve başarım — TAMAM
+Ayak başına üç ışın (topuk/orta/burun), basamak kenarı, eğime dönme (≤ 24°), leğen alçak ayağa iner (erim sınırı),
+≤ 25 m ve görünende. Başarım 10a/13: [`rapor.md`](rapor.md#başarım), günlükler [`basarim/`](basarim/).
+
+## Faz D: son tarama, videolar, inceleme, testler — TAMAM (hedefler kısmen tutmadı)
+Ayrıntı ve sayılar [`rapor.md`](rapor.md). Dürüst özet: AYAKKAYMA satırları büyük ölçüde düştü ama 0 olmadı;
+ADAY → KESIN yapılmadı (`AyakDenet.KAYMA_KESIN=false`), görsel kapı (≥ 8) merdiven/eğim/dönüş başı/Fatih'te tutmadı.
