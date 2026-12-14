@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 mkdir -p "$KOK/video" "$KOK/kare"
 TMP="${TMPDIR:-/tmp}/g34s_${ET}_$B"; mkdir -p "$TMP"; rm -f "$TMP"/k*.jpg
 timeout 2400 xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path . --rendering-driver opengl3 --resolution 1600x600 \
-  --fixed-fps 30 res://tests/_ayak34/sokak.tscn -- --sokak="$B" --sokak-n=3 --sokak-t=5 --sokak-kare="$TMP" "$@" > "$TMP/log.txt" 2>&1
+  --fixed-fps 30 res://tests/_ayak34/sokak.tscn -- --sokak="$B" --sokak-n=3 --sokak-t=5 --sokak-kare="$TMP" --sokak-bekle="${BEKLE:-6}" "$@" > "$TMP/log.txt" 2>&1
 grep -E "SOKAK34|VISAUDIT_ADAY ayak" "$TMP/log.txt" | head -20
 ffmpeg -loglevel error -y -framerate 30 -i "$TMP/k%05d.jpg" -c:v libx264 -pix_fmt yuv420p -crf 26 "$KOK/video/${ET}_sokak_$B.mp4"
 # Her izleme 150 kare (5 sn × 30); her izlemenin ortasından bir şerit (12 kare, üçte bir)

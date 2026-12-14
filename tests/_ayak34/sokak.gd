@@ -19,6 +19,7 @@ var _temas := [false, false]
 var _izlenen: Array = []
 var kare_dizin := ""
 var _kare_no := 0
+var bekle := 25.0
 
 
 func _ready() -> void:
@@ -35,6 +36,8 @@ func _ready() -> void:
 			# Kareleri betik yazar (--fixed-fps ile, --write-movie'siz): ısınma ve kişi arama çizimsiz geçer,
 			# yalnız izleme kareleri çizilip kaydedilir (yazılımsal GL'de film kipi saatlerce sürüyordu)
 			kare_dizin = a.trim_prefix("--sokak-kare=")
+		elif a.begins_with("--sokak-bekle="):
+			bekle = float(a.trim_prefix("--sokak-bekle="))   # otomatik oyuncu bölümü bitirmeden izlemeye geçmek için
 	if bolum == "13":
 		GameState.chapter_outcomes[8] = "8.1"
 		GameState.flags["cur_scene"] = "chapter12b"
@@ -56,11 +59,13 @@ func _surus() -> void:
 	get_tree().current_scene = ch
 	if kare_dizin != "":
 		RenderingServer.render_loop_enabled = false
-	await _bekle(25.0)
+	await _bekle(bekle)
 	_kameralar()
 	var t0 := Time.get_ticks_msec()
-	while _izlenen.size() < adet and Time.get_ticks_msec() - t0 < 240000:
-		_dur_kabul = Time.get_ticks_msec() - t0 > 60000
+	var oyun_t := 0.0      # oyun zamanı (çizimsiz kipte duvar saati çok hızlı ilerlemez, oyun zamanı çok hızlı ilerler)
+	while _izlenen.size() < adet and Time.get_ticks_msec() - t0 < 240000 and oyun_t < 240.0:
+		_dur_kabul = Time.get_ticks_msec() - t0 > 60000 or (kare_dizin != "" and oyun_t > 10.0)
+		oyun_t += 0.5
 		_konum_al()
 		await _bekle(0.5)
 		kisi = _sec()
