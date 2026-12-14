@@ -64,6 +64,7 @@ const KAFA_SAPKA := 1.235
 const BEBEK_KAFA := 0.212
 ## Yürüme / koşma eşikleri (m/sn, 1,8 m kişi): Rig'in yürüme eşiği 0,35; koşuya geçiş modelin doğal hızlarının ortası
 const YURU_ESIK := 0.35
+const YAVAS_ESIK := 0.12
 const KOSU_ESIK := 1.55
 const BOSTA := ["idle", "standing_relax", "look_around"]
 ## Seyreltme sınırları (m): 12 m'ye dek her kare, 22'ye dek 2, 45'e dek 3, 90'a dek 6, ötesi 10 karede bir
@@ -626,7 +627,9 @@ func _animasyon(delta: float) -> void:
 				geri = true
 				aci = wrapf(aci - PI, -PI, PI)
 			_yon34 = clampf(aci, -1.6, 1.6)
-	var yuru_esik := YURU_ESIK if not (_ayak34 and _anim == "walk") else YURU_ESIK * 0.8
+	# G34: yavaş yürüyüş de yürüme döngüsüyle (kısa adım, kadans adım boyuyla); boşta animasyonu yalnız gerçekten dururken
+	# (0,12 m/sn altı: yerinde kıpırdama, dönüş GAyak'ın yordamsal adımıyla)
+	var yuru_esik := YURU_ESIK if not _ayak34 else (YAVAS_ESIK * 0.7 if _anim == "walk" else YAVAS_ESIK)
 	if v > KOSU_ESIK * sc / 1.8:
 		ad_ = "run"
 		hiz = clampf(v / (_v_run * sc), 0.5, 2.0)
@@ -640,8 +643,8 @@ func _animasyon(delta: float) -> void:
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
 		if _ayak34:
 			var h := v / maxf(_v_walk * sc, 0.01)
-			f_hedef = clampf(h, 0.55, 1.0)
-			hiz = clampf(h / f_hedef, 0.35, 2.2)
+			f_hedef = clampf(h, 0.3, 1.0)
+			hiz = clampf(h / f_hedef, 0.3, 2.2)
 	else:
 		_bos_t -= delta
 		if _anim in BOSTA and _bos_t > 0.0:
