@@ -1,0 +1,286 @@
+PARSECHECK PASS scripts=397
+YUZTEST PASS hata=0 model=158 yuzlu=156
+[1] AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true
+BOLUM 1 denetim=0 PASS
+[3] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[3] GDERI yok Person yol=/root/Chapter3/@Node3D@179/@Node3D@4858 spk=SPK_HITLER tip= face= hat=none bolum=3 sahne=chapter3.tscn/chapter3.gd (spk=SPK_HITLER bilerek)
+[3] YUKLEMEAUDIT_ADAY scene=chapter3 evre=acilis toplam_ms=3600 en_uzun_bosluk_ms=2144 kaynak=kare>kare ilk_kare_ms=2144 bosalt_ms=-1
+[3] GDERIAUDIT_ADAY tur=esya_havada kisi=kolomb@@Node3D@5118/MeshInstance3D5226 deger=0.103 katman=2 is=
+[3] AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free
+BOLUM 3 denetim=0 PASS
+[9] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[9] AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0
+BOLUM 9 denetim=0 PASS
+[10a] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[10a] AUTOTEST PASS chapter=10a variant= outcome=10A.1 placed=6 mistakes=0
+BOLUM 10a denetim=0 PASS
+[12] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[12] AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+BOLUM 12 denetim=0 PASS
+[12b] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[12b] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@100464 deger=0.079 katman=2 is=
+[12b] YUKLEMEAUDIT_ADAY scene=chapter12b evre=acilis toplam_ms=36903 en_uzun_bosluk_ms=2393 kaynak=sehir_289>kare ilk_kare_ms=2547 bosalt_ms=-1
+[12b] GDERIAUDIT_ADAY tur=kalca kisi=biz_erkek@@Node3D@102342 deger=0.206 katman=1 is=
+[12b] AUTOTEST PASS chapter=12b variant= outcome=12B.1 world= honest=true
+BOLUM 12b denetim=0 PASS
+[13] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[13] VISAUDIT_ADAY burulma sahne=Chapter13 kisi=urban@@Node3D@25760 yan=r kemik=omuz aci=-134 is=hammer esya=arac
+[13] YUKLEMEAUDIT_ADAY scene=chapter13 evre=tolga_camp toplam_ms=10306 en_uzun_bosluk_ms=1202 kaynak=kare>gmodel_ordugah_at_kazigi2 ilk_kare_ms=1645 bosalt_ms=-1
+[13] AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=
+BOLUM 13 denetim=1 PASS
+[20] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@23751 yan=r kemik=omuz aci=-163 is=hammer esya=arac
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@23986 yan=r kemik=omuz aci=-145 is=hammer esya=arac
+[20] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@21909 deger=0.068 katman=2 is=
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@23415 yan=r kemik=omuz aci=171 is=carry esya=-
+[20] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@19356 deger=0.062 katman=2 is=
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_mizrakci@@Node3D@19356 yan=l kemik=omuz aci=141 is= esya=-
+[20] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@20147 deger=0.086 katman=2 is=lean_down
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=sipahi@@Node3D@27021 yan=l kemik=omuz aci=156 is=fall esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=sipahi@@Node3D@27021 yan=r kemik=omuz aci=-149 is=fall esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=asker_yeniceri@@Node3D@26898 yan=l kemik=omuz aci=110 is=fall esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=asker_yeniceri@@Node3D@26898 yan=r kemik=omuz aci=-95 is=fall esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_mizrakci@@Node3D@19356 yan=r kemik=bilek aci=99 is=thrust_a esya=spear
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35100 yan=r kemik=omuz aci=106 is= esya=sword
+[20] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@34974 deger=0.376 katman=2 is=
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@34974 yan=r kemik=omuz aci=113 is= esya=sword
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@23875 yan=r kemik=bilek aci=-88 is=chop esya=arac
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@27142 yan=l kemik=omuz aci=112 is=fall esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@27142 yan=r kemik=omuz aci=-147 is=fall esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@34974 yan=l kemik=omuz aci=109 is= esya=-
+[20] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@35100 deger=0.277 katman=2 is=
+[20] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@27532 deger=0.417 katman=2 is=fall
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35100 yan=l kemik=omuz aci=172 is= esya=shield
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_muhafiz@@Node3D@19635 yan=l kemik=omuz aci=163 is=throw_down esya=shield
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_muhafiz@@Node3D@19635 yan=r kemik=omuz aci=118 is=throw_down esya=spear
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_muhafiz@@Node3D@19770 yan=l kemik=omuz aci=163 is=throw_up esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_muhafiz@@Node3D@19770 yan=r kemik=omuz aci=120 is=throw_up esya=spear
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_mizrakci@@Node3D@19356 yan=r kemik=omuz aci=123 is=throw_up esya=spear
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_okcu@@Node3D@19489 yan=r kemik=omuz aci=-167 is= esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_mizrakci@@Node3D@35353 yan=r kemik=omuz aci=143 is= esya=spathion
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_muhafiz@@Node3D@35352 yan=r kemik=omuz aci=-175 is= esya=spathion
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@36107 yan=l kemik=omuz aci=-111 is= esya=shield
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@36107 yan=r kemik=omuz aci=-169 is= esya=sword
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35973 yan=l kemik=omuz aci=171 is= esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@24121 yan=r kemik=bilek aci=-88 is=chop esya=arac
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@36648 yan=l kemik=omuz aci=-154 is= esya=-
+[20] VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@36648 yan=r kemik=omuz aci=-109 is= esya=sword
+[20] GDERIAUDIT_ADAY tur=bas kisi=giustiniani2@@Node3D@18831 deger=0.991 katman=2 is=
+[20] AUTOTEST PASS chapter=20 variant= outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=4/4 niko=0 sur=yeni
+BOLUM 20 denetim=30 PASS
+[26] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=hamal@@Node3D@27753 yan=r kemik=omuz aci=171 is=carry esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=hamal@@Node3D@27992 yan=r kemik=omuz aci=-166 is=hammer esya=arac
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@28376 deger=0.064 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@28645 deger=0.064 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@28776 deger=0.069 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@29185 deger=0.061 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@29449 deger=0.061 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@30937 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@30937 yan=r kemik=omuz aci=-174 is= esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@31220 deger=0.073 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@33654 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@33654 yan=r kemik=omuz aci=-174 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@33792 yan=l kemik=omuz aci=179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@33792 yan=r kemik=omuz aci=-165 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@33924 yan=l kemik=omuz aci=179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@33924 yan=r kemik=omuz aci=-165 is= esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@34178 deger=0.062 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@34309 yan=l kemik=omuz aci=179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@34309 yan=r kemik=omuz aci=-165 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@30815 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@30815 yan=r kemik=omuz aci=-174 is= esya=-
+[26] YUKLEMEAUDIT_ADAY scene=chapter26 evre=acilis toplam_ms=8273 en_uzun_bosluk_ms=1108 kaynak=kare>kare ilk_kare_ms=1108 bosalt_ms=-1
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@27002 yan=l kemik=omuz aci=139 is=stir esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@27002 yan=r kemik=omuz aci=-133 is=stir esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@29054 deger=0.067 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@28243 deger=0.061 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@25525 deger=0.083 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@25525 yan=l kemik=omuz aci=169 is=throw_down esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@25525 yan=r kemik=omuz aci=117 is=throw_down esya=spear
+[26] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@39158 deger=0.411 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@39413 deger=0.390 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@39284 deger=0.392 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@39284 yan=l kemik=omuz aci=99 is= esya=-
+[26] GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@38142 deger=0.269 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@38482 deger=0.256 katman=1 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=sipahi@@Node3D@21413 yan=l kemik=omuz aci=118 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=sipahi@@Node3D@21413 yan=r kemik=omuz aci=179 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@25934 yan=l kemik=omuz aci=167 is=throw_down esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@25934 yan=r kemik=omuz aci=122 is=throw_down esya=spear
+[26] GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@38848 deger=0.269 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@38367 deger=0.252 katman=1 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@21290 yan=r kemik=omuz aci=-178 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@41291 yan=r kemik=omuz aci=-110 is=climb_a esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@39547 yan=l kemik=omuz aci=142 is= esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@26215 deger=0.067 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@39547 yan=r kemik=omuz aci=94 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@41291 yan=l kemik=omuz aci=179 is= esya=-
+[26] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@41291 deger=0.257 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@45566 yan=l kemik=omuz aci=125 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@45566 yan=r kemik=omuz aci=-127 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@31361 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@31361 yan=r kemik=omuz aci=-174 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@21290 yan=l kemik=omuz aci=87 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=hamal@@Node3D@28113 yan=r kemik=bilek aci=-88 is=chop esya=arac
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@29449 yan=l kemik=omuz aci=140 is=crouch esya=shield
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@29449 yan=r kemik=omuz aci=177 is=crouch esya=spear
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@49131 yan=l kemik=omuz aci=162 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@49131 yan=r kemik=omuz aci=-156 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@49256 yan=l kemik=omuz aci=157 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@49256 yan=r kemik=omuz aci=-160 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48838 yan=r kemik=omuz aci=172 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@21534 yan=l kemik=omuz aci=-179 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@49080 yan=r kemik=omuz aci=94 is= esya=spathion
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@49081 yan=r kemik=omuz aci=-174 is= esya=spathion
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48569 yan=l kemik=omuz aci=163 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48569 yan=r kemik=omuz aci=101 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@49082 yan=r kemik=omuz aci=-169 is= esya=spathion
+[26] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@48569 deger=0.267 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@51310 yan=l kemik=omuz aci=109 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@51310 yan=r kemik=omuz aci=-111 is= esya=-
+[26] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@48420 deger=0.417 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48420 yan=l kemik=omuz aci=91 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48420 yan=r kemik=omuz aci=-151 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@50877 yan=r kemik=omuz aci=-90 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@50877 yan=l kemik=omuz aci=-99 is= esya=-
+[26] GDERIAUDIT_ADAY tur=ayak_havada kisi=osm_sarikli_er@@Node3D@47134 deger=0.083 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@47134 deger=0.150 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@47881 deger=0.151 katman=1 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48698 yan=l kemik=omuz aci=159 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@48698 yan=r kemik=omuz aci=119 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@52598 yan=l kemik=omuz aci=124 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@52598 yan=r kemik=omuz aci=-148 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=azap2@@Node3D@21534 yan=r kemik=omuz aci=-134 is=fall esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@30283 deger=0.060 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=ayak_havada kisi=asker_yeniceri@@Node3D@55501 deger=0.119 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@55501 deger=0.159 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@55138 deger=0.228 katman=1 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@27869 yan=l kemik=omuz aci=139 is=crouch esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@27869 yan=r kemik=omuz aci=-133 is=crouch esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@27393 yan=l kemik=omuz aci=95 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@27393 yan=r kemik=omuz aci=-87 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@59309 yan=r kemik=omuz aci=164 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=sipahi@@Node3D@21801 yan=l kemik=omuz aci=147 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=sipahi@@Node3D@21801 yan=r kemik=omuz aci=-146 is=fall esya=-
+[26] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@54057 deger=0.258 katman=1 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@26215 yan=l kemik=omuz aci=94 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@32207 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@32207 yan=r kemik=omuz aci=-174 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@59172 yan=l kemik=omuz aci=97 is= esya=shield
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@59172 yan=r kemik=omuz aci=-178 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=osm_sarikli_er@@Node3D@21924 yan=l kemik=omuz aci=124 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=osm_sarikli_er@@Node3D@21924 yan=r kemik=omuz aci=-91 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@59559 yan=r kemik=omuz aci=175 is= esya=spathion
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@60756 yan=l kemik=omuz aci=119 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@60756 yan=r kemik=omuz aci=-143 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@59559 yan=l kemik=omuz aci=-87 is= esya=shield
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@21678 yan=l kemik=omuz aci=95 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@21678 yan=r kemik=omuz aci=-160 is=fall esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@29839 deger=0.067 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@59309 yan=l kemik=omuz aci=112 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@26215 yan=r kemik=omuz aci=-146 is=throw_up esya=spear
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@29579 deger=0.070 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@30412 deger=0.070 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri@@Node3D@59309 deger=0.264 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=ayak_havada kisi=biz_muhafiz@@Node3D@34309 deger=0.088 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@62330 yan=r kemik=omuz aci=-140 is= esya=spathion
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri_mavi@@Node3D@61796 deger=0.254 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@32858 yan=l kemik=omuz aci=179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_muhafiz@@Node3D@32858 yan=r kemik=omuz aci=-165 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri_mavi@@Node3D@61796 yan=l kemik=omuz aci=151 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri_mavi@@Node3D@61945 yan=r kemik=omuz aci=-165 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri_yesil@@Node3D@62078 yan=l kemik=omuz aci=-142 is= esya=shield
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri_yesil@@Node3D@62078 yan=r kemik=omuz aci=132 is= esya=sword
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@62331 yan=r kemik=omuz aci=-156 is= esya=spathion
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri_yesil@@Node3D@62078 deger=0.322 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@64474 yan=l kemik=omuz aci=122 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@64474 yan=r kemik=omuz aci=-117 is= esya=-
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri@@Node3D@61662 deger=0.305 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@61662 yan=l kemik=omuz aci=156 is= esya=shield
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@64765 yan=r kemik=omuz aci=125 is= esya=sword
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri_yesil@@Node3D@63326 deger=0.314 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri_yesil@@Node3D@63326 yan=l kemik=omuz aci=124 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri_yesil@@Node3D@63326 yan=r kemik=omuz aci=93 is= esya=sword
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri@@Node3D@64054 deger=0.288 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@64054 yan=l kemik=omuz aci=-120 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@64765 yan=l kemik=omuz aci=158 is= esya=shield
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@67168 yan=l kemik=omuz aci=129 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@67168 yan=r kemik=omuz aci=-127 is= esya=-
+[26] GDERIAUDIT_ADAY tur=bas kisi=osm_sarikli_er@@Node3D@22311 deger=0.408 katman=2 is=fall
+[26] GDERIAUDIT_ADAY tur=bas kisi=asker_yeniceri@@Node3D@22068 deger=0.495 katman=2 is=fall
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@26215 yan=r kemik=bilek aci=104 is=thrust_b esya=spear
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@29995 deger=0.074 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=sipahi@@Node3D@22190 yan=l kemik=omuz aci=166 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@32989 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@32989 yan=r kemik=omuz aci=-174 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@32333 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@32333 yan=r kemik=omuz aci=-174 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=sipahi@@Node3D@22190 yan=r kemik=omuz aci=-99 is=fall esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@35220 yan=l kemik=omuz aci=-179 is= esya=-
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@35220 yan=r kemik=omuz aci=-174 is= esya=-
+[26] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@35601 deger=0.076 katman=2 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=biz_mizrakci@@Node3D@29579 yan=r kemik=omuz aci=-154 is= esya=spear
+[26] GDERIAUDIT_ADAY tur=el kisi=azap2@@Node3D@71148 deger=0.062 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=azap2@@Node3D@71818 deger=0.061 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=vezir@@Node3D@73256 deger=0.252 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=vezir@@Node3D@72881 deger=0.627 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=vezir@@Node3D@73012 deger=0.320 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=el kisi=azap2@@Node3D@72574 deger=0.065 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=kalca kisi=vezir@@Node3D@73126 deger=0.507 katman=1 is=
+[26] GDERIAUDIT_ADAY tur=bas kisi=vezir@@Node3D@73126 deger=0.469 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=bas kisi=vezir@@Node3D@72881 deger=0.458 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=bas kisi=vezir@@Node3D@73012 deger=0.569 katman=2 is=
+[26] GDERIAUDIT_ADAY tur=ayak_havada kisi=vezir@@Node3D@73012 deger=0.092 katman=1 is=
+[26] VISAUDIT_ADAY burulma sahne=Chapter26 kisi=asker_yeniceri@@Node3D@104637 yan=r kemik=omuz aci=-138 is=hammer esya=axe
+[26] AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=4/4
+BOLUM 26 denetim=109 PASS
+[31o] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[31o] GDERIAUDIT_ADAY tur=el kisi=biz_mizrakci@@Node3D@96491 deger=0.072 katman=2 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@98965 deger=0.979 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@98965 deger=-0.091 katman=1 is=
+[31o] VISAUDIT_ADAY burulma sahne=Chapter31o kisi=azap2@@Node3D@98004 yan=r kemik=omuz aci=-120 is= esya=-
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@213415 deger=0.354 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri_yesil@@Node3D@213536 deger=0.173 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@213942 deger=0.295 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@214180 deger=0.296 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@213793 deger=0.349 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@213653 deger=0.369 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@213793 deger=-0.067 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@214705 deger=0.344 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=dervis@@Node3D@213211 deger=0.209 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@214180 deger=0.490 katman=2 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri_mavi@@Node3D@214956 deger=-0.061 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@214449 deger=-0.063 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri_mavi@@Node3D@214956 deger=0.184 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@214844 deger=0.435 katman=2 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@215350 deger=0.292 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@215592 deger=0.292 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri_yesil@@Node3D@215473 deger=0.320 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@214844 deger=-0.073 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@215093 deger=-0.067 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@213415 deger=0.350 katman=2 is=sit_ground
+[31o] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@215839 deger=0.309 katman=2 is=
+[31o] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@216072 deger=0.309 katman=2 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@215960 deger=-0.077 katman=2 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@214844 deger=0.323 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@215093 deger=0.323 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@216433 deger=-0.070 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@216433 deger=0.172 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_havada kisi=asker_yeniceri@@Node3D@215960 deger=0.087 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@215960 deger=0.177 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@215839 deger=0.236 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@216072 deger=0.236 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@215215 deger=-0.114 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@214449 deger=0.203 katman=1 is=
+[31o] GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@216559 deger=1.095 katman=2 is=
+[31o] AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(162) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=3
+BOLUM 31o denetim=1 PASS
+[43o] SCRIPT ERROR: Cannot call method 'instantiate' on a null value.
+[43o] YUKLEMEAUDIT_ADAY scene=chapter43o evre=acilis toplam_ms=10894 en_uzun_bosluk_ms=1175 kaynak=kare>kare ilk_kare_ms=1175 bosalt_ms=-1
+[43o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@31403 deger=0.195 katman=1 is=
+[43o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@30560 deger=0.195 katman=1 is=
+[43o] GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@30915 deger=0.223 katman=1 is=
+[43o] AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22
+BOLUM 43o denetim=0 PASS
+TESTLER_BITTI
