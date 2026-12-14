@@ -24,7 +24,7 @@ TASMAVZ model=biz_okcu 0
 TASMAVZ model=biz_papaz 0
 TASMAVZ model=biz_saray_1 0
 TASMAVZ model=biz_saray_2 0
-TASMAVZ model=bizans_pecheli vz_I=1
+TASMAVZ model=bizans_pecheli vz_F=1
 TASMAVZ model=buro_cemal 0
 TASMAVZ model=buro_hatice 0
 TASMAVZ model=buro_memur 0
@@ -39,7 +39,7 @@ TASMAVZ model=ceneviz_asker 0
 TASMAVZ model=ceneviz_tuccar 0
 TASMAVZ model=cengiz 0
 TASMAVZ model=curie 0
-TASMAVZ model=deniz vz_I=1
+TASMAVZ model=deniz 0
 TASMAVZ model=dervis 0
 TASMAVZ model=deveci 0
 TASMAVZ model=diyojen 0
@@ -73,7 +73,7 @@ TASMAVZ model=hikmet_genc 0
 TASMAVZ model=huseyin 0
 TASMAVZ model=imparator 0
 TASMAVZ model=isidoros 0
-TASMAVZ model=ismail_hamza vz_U=3
+TASMAVZ model=ismail_hamza vz_DIS=4
 TASMAVZ model=kadri 0
 TASMAVZ model=kanuni 0
 TASMAVZ model=karaca_bey 0
@@ -105,7 +105,7 @@ TASMAVZ model=niko2 0
 TASMAVZ model=notaras 0
 TASMAVZ model=novo_madenci 0
 TASMAVZ model=ordu_pazarci 0
-TASMAVZ model=osm_cocuk vz_F=4
+TASMAVZ model=osm_cocuk 0
 TASMAVZ model=osm_esir 0
 TASMAVZ model=osm_kalpak 0
 TASMAVZ model=osm_sarikli_er 0
@@ -113,13 +113,13 @@ TASMAVZ model=osm_sarikli_sivil 0
 TASMAVZ model=osm_ulema 0
 TASMAVZ model=osmanli_isci 0
 TASMAVZ model=radu 0
-TASMAVZ model=rehber_2187 vz_U=4 vz_I=2 vz_DIS=9 vz_F=3
-TASMAVZ model=rehber_2187b vz_U=1 vz_DIS=3 vz_F=3 vz_KAPALI=5
+TASMAVZ model=rehber_2187 vz_U=2 vz_I=1 vz_DIS=4 vz_F=5
+TASMAVZ model=rehber_2187b vz_F=1 vz_KAPALI=5
 TASMAVZ model=rizzo 0
-TASMAVZ model=roma_lejyoner vz_F=1
+TASMAVZ model=roma_lejyoner 0
 TASMAVZ model=roma_senator 0
 TASMAVZ model=s1977_cocuk 0
-TASMAVZ model=s1977_erkek vz_O=1 vz_U=2 vz_I=1 vz_DIS=6 agiz_o=1
+TASMAVZ model=s1977_erkek vz_F=2
 TASMAVZ model=s1977_kadin vz_ACIK+gulumse=14
 TASMAVZ model=s2026_erkek 0
 TASMAVZ model=s2026_kadin 0
@@ -140,7 +140,7 @@ TASMAVZ model=tolga 0
 TASMAVZ model=tolga2 0
 TASMAVZ model=tolga_fessiz 0
 TASMAVZ model=tolga_kaftan 0
-TASMAVZ model=tolga_pijama vz_I=1
+TASMAVZ model=tolga_pijama vz_DIS=1
 TASMAVZ model=topcubasi 0
 TASMAVZ model=tuccar vz_ACIK+gulumse=2
 TASMAVZ model=ulak 0
@@ -154,4 +154,4 @@ TASMAVZ model=vlad 0
 TASMAVZ model=vlad_cocuk 0
 TASMAVZ model=yakovos 0
 TASMAVZ model=zaganos 0
-TASMAVZ_TOPLAM FAIL model=156 piksel=84 vz_ACIK=0 vz_O=1 vz_U=10 vz_E=0 vz_I=6 vz_DIS=18 vz_F=11 vz_KAPALI=19 vz_ACIK+gulumse=18 agiz_o=1 agiz_e=0
+TASMAVZ_TOPLAM FAIL model=156 piksel=58 vz_ACIK=0 vz_O=0 vz_U=2 vz_E=0 vz_I=1 vz_DIS=9 vz_F=9 vz_KAPALI=19 vz_ACIK+gulumse=18 agiz_o=0 agiz_e=0
