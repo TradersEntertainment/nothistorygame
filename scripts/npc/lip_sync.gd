@@ -73,8 +73,9 @@ const POZ := [
 	[0.58, 0.00, 0.60],   # GENIS_E (e)
 	[0.34, 0.00, 0.85],   # GENIS_I (i ı)
 	[1.00, 0.00, 0.25],   # ACIK (a)
-	[0.30, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
-	[0.14, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
+	# (2. tur, inceleme: "vizemler arası fark az": ünsüz çenesi indi, ünlü tepeleri öne çıksın)
+	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
+	[0.10, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
 ]
 const UNLU := [YUV_O, YUV_U, GEN_E, GEN_I, ACIK]
 ## Birlikte söyleme: poz ±35 ms'lik beş örneğin ağırlıklı ortalaması (vizemler arası ≈ 70 ms yumuşak geçiş)

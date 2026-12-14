@@ -14,7 +14,7 @@ LISTE=(
 	"imparator 12b SPK_EMPEROR D12B_K_COUNT2"
 	"tolga 10a SPK_TOLGA D1P_T_10"
 	"giustiniani 26 SPK_GIUST D26_G_01"
-	"figuran 13 - -"
+	"figuran 12 - -"
 )
 mkdir -p "$KOK/ham" "$KOK/video"
 for satir in "${LISTE[@]}"; do
