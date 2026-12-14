@@ -159,9 +159,19 @@ func _process(_dt: float) -> void:
 ## Sohbet eden figüranlar: en yakın n tanesine sırayla 4'er saniye yakın çekim
 func _figuranlar(n: int) -> void:
 	var adaylar: Array = []
+	var kam := _oyun_kam if _oyun_kam else get_viewport().get_camera_3d()
 	for c in get_tree().get_nodes_in_group("npc") + get_tree().current_scene.find_children("*", "Person", true, false):
-		if c is Person and not c in adaylar and c.get_node_or_null("GDeri") != null:
-			adaylar.append(c)
+		if not c is Person or c in adaylar or not (c as Node3D).is_visible_in_tree():
+			continue
+		# figüran: görünür, yüzlü, adlı konuşan değil (adlılar repliklerde konuşan yolundan sürülür)
+		var g = c.get_node_or_null("GDeri")
+		if g == null or g._yuz == null or str(c.get_meta("spk", "")) in Hud.SPEAKER_FACE \
+				or str(c.get("face_id")) in Hud.SPEAKER_FACE.values() or c.get("talking") == true:
+			continue
+		adaylar.append(c)
+	if kam:
+		adaylar.sort_custom(func(a, b): return (a as Node3D).global_position.distance_to(kam.global_position) \
+			< (b as Node3D).global_position.distance_to(kam.global_position))
 	var secili: Array = []
 	for c in adaylar:
 		(c as Person).chatting = true
