@@ -56,7 +56,7 @@ def harf_an(harf, t):
     return "%s[%s]%s" % (on, cur.upper(), ar)
 
 
-def satir(video, olcu, bas, t0, harf, kirp, fps=30.0):
+def satir(video, olcu, bas, t0, harf, kirp, fps=30.0, kare0=None):
     rows = list(csv.DictReader(open(olcu))) if olcu and os.path.exists(olcu) else []
     rows = [r for r in rows if int(r["kare"]) >= bas]     # kesimden önceki (bölümün kendi repliği) satırlar dışarıda
     k0 = None
@@ -66,6 +66,8 @@ def satir(video, olcu, bas, t0, harf, kirp, fps=30.0):
             break
     if k0 is None:
         k0 = int(round(t0 * fps))
+    if kare0 is not None:      # sessiz figüran: başlangıç karesi doğrudan (ölçü satırının kare numarası)
+        k0 = kare0 - bas
     idx = [k0 + 2 * i for i in range(12)]
     ims = kareler(video, idx)
     konum = {int(r["kare"]) - bas: float(r["konum"]) for r in rows}
@@ -87,11 +89,15 @@ def main():
     ap.add_argument("--anahtar"); ap.add_argument("--dil", default="tr"); ap.add_argument("--t0", type=float, default=0.3)
     ap.add_argument("--cikti"); ap.add_argument("--kirp", default=""); ap.add_argument("--baslik", default="")
     ap.add_argument("--en", type=int, default=240)
+    ap.add_argument("--kare0", type=int, default=None)   # sessiz figüran: şeridin ilk karesi (CSV kare numarası)
     a = ap.parse_args()
-    r = HZ.tek(a.anahtar, a.dil)
-    harf = r["tani"]["harf"]
+    if a.anahtar in (None, "-"):   # sessiz figüran: satır yok, harf yok
+        r, harf = {"metin": "(sessiz: dinleyen / sohbet eden figüran)"}, []
+    else:
+        r = HZ.tek(a.anahtar, a.dil)
+        harf = r["tani"]["harf"]
     kirp = [int(v) for v in a.kirp.split(",")] if a.kirp else None
-    satirlar = [(a.etiket, satir(a.video, a.olcu, a.bas, a.t0, harf, kirp))]
+    satirlar = [(a.etiket, satir(a.video, a.olcu, a.bas, a.t0, harf, kirp, kare0=a.kare0))]
     if a.video2:
         satirlar.append((a.etiket2, satir(a.video2, a.olcu2, a.bas2, a.t0, harf, kirp)))
     w = a.en
