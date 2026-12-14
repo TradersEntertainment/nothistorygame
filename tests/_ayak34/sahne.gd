@@ -1,7 +1,7 @@
 extends Node3D
 ## G34 görsel kapı: tek kişi × tek durum, iki kamera yan yana (sol: ayağa yakın, alçak, yandan; sağ: oyun kamerası,
 ## omuz üstü uzaktan). Sol görüntüde tanı işareti: GDeri modelinin ayağı zemine temas ettiği anda tabanın altına küçük
-## bir işaret konur; ayak yerde kaldıkça durur, kalkınca 0,25 sn sonra silinir (ayak kayarsa işaretten ayrılır). Kare dizisi --g34-kare=<dizin> ile (12'li şeritler
+## bir işaret konur; ayak yerde kaldıkça durur, kalkınca hemen silinir (ayak kayarsa işaretten ayrılır). Kare dizisi --g34-kare=<dizin> ile (12'li şeritler
 ## için tests/_ayak34/serit.py), video Godot --write-movie ile.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x600 \
 ##     --write-movie x.avi --fixed-fps 30 res://tests/_ayak34/sahne.tscn -- --g34=<durum>:<kisi> [--g34-kare=<dizin>]
@@ -114,7 +114,7 @@ func _process(delta: float) -> void:
 		get_tree().quit()
 
 
-## Tanı: GDeri ayağı zemine değdiği anda tabanın altına işaret (yerde kaldıkça; kalkınca 0,25 sn sonra silinir)
+## Tanı: GDeri ayağı zemine değdiği anda tabanın altına işaret (yerde kaldıkça; kalkınca hemen (0,05 sn) silinir)
 func _tani() -> void:
 	var g := kisi.get_node_or_null("GDeri")
 	if g == null or g.get("model") == null:
@@ -142,7 +142,7 @@ func _tani() -> void:
 			m.global_position = Vector3(tb.x, zy + 0.004, tb.z)
 			_isaret[s] = m
 		elif not t and _temas[s] and is_instance_valid(_isaret[s]):
-			get_tree().create_timer(0.25).timeout.connect((_isaret[s] as Node).queue_free)
+			get_tree().create_timer(0.05).timeout.connect((_isaret[s] as Node).queue_free)
 		_temas[s] = t
 
 

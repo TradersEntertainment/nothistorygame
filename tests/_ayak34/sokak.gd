@@ -189,5 +189,5 @@ func _tani() -> void:
 			m.global_position = Vector3(tb.x, zy + 0.004, tb.z)
 			_isaret[s] = m
 		elif not t and _temas[s] and is_instance_valid(_isaret[s]):
-			get_tree().create_timer(0.25).timeout.connect((_isaret[s] as Node).queue_free)
+			get_tree().create_timer(0.05).timeout.connect((_isaret[s] as Node).queue_free)
 		_temas[s] = t

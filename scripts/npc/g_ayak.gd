@@ -80,6 +80,11 @@ var dbg_pel := [0.0, 0.0, 0.0, 0.0]
 var pel := 0.0
 var vel := Vector3.ZERO
 var yaw_hiz := 0.0      # gövdenin dikey eksende dönüş hızı (rad/sn): yerinde dönüşte adım ileriye
+## Önde basamak (yürüyüş yönünde 35 cm önün zemini kökünkinden BASAMAK'tan çok farklı): 0..1, yumuşak. GDeri bununla
+## merdivende adımı kısaltır (tam adımda salınan ayak iki basamak yukarıya uzanıp bacak yatay kalıyordu)
+var merdiven := 0.0
+var _mr_t := 0.0
+var _mr_h := 0.0
 var _yaw := INF
 var isin := true
 ## Kilit başlarken (kip 0 → 1/2) ayakların dünyadaki yeri (modelin son karesi): ayak oradan kilitlenir, evine adımla gider
@@ -251,6 +256,19 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 	var duz_y := (_pi * Vector3(0.0, duz_w, 0.0)).y if _pt.basis.y.normalized().y > 0.99 else _root.y
 	var H: Array = [_pi * (ev[0] as Vector3), _pi * (ev[1] as Vector3)]
 	var HQ: Array = [_pq.inverse() * (ev_q[0] as Quaternion), _pq.inverse() * (ev_q[1] as Quaternion)]
+	# Önde basamak var mı (yarım saniyede bir, ışın açıkken)
+	_mr_t -= dt
+	if _mr_t <= 0.0:
+		_mr_t = 0.25
+		var mr_h := 0.0
+		if isin and vel.length() > 0.2 * _ks:
+			var vd := vel.normalized()
+			var a0 := _isin(_root, _root.y)
+			var a1 := _isin(_root + vd * 0.35 * _ks, _root.y)
+			if a0[2] and a1[2] and absf(float(a1[0]) - float(a0[0])) > BASAMAK:
+				mr_h = 1.0
+		_mr_h = mr_h
+	merdiven = move_toward(merdiven, _mr_h, dt * 4.0)
 	var yeni := 2 if yuru else 1
 	if kip == 0 and baslangic.size() == 2:
 		for s in 2:
@@ -378,6 +396,11 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		else:
 			ek[s] = Vector3.ZERO
 		hedef[s] = Vector3(h.x, float(zs[s]) + _tb + lw + kav, h.z) + (ek[s] as Vector3)
+		if basma[s] != null and not bool(basma[s]):
+			# Döngü salınımda diyorsa ayak yere değmez (en az 3 cm): salınımın ortasında yere sürtüp yeniden kalkıyordu
+			var hy: Vector3 = hedef[s]
+			hy.y = maxf(hy.y, float(zs[s]) + _tb + 0.03 * _ks)
+			hedef[s] = hy
 		hedef_q[s] = HQ[s]
 		zg[s] = zs[s]
 

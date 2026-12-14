@@ -611,6 +611,7 @@ func _animasyon(delta: float) -> void:
 	var hiz := 1.0
 	var geri := false
 	var f_hedef := 1.0
+	var h_ham := -1.0       # hızın animasyonun doğal hızına oranı (yürü/koş); kadans = h_ham / adım boyu
 	var yon_once := _yon34
 	if _ayak34:
 		# G34 HIZ EŞLEMESİ: kişinin kendi hızı (Rig.speed 0,17 sn gecikmeli: kalkış/duruşta ayak kayıyordu); adım hızın
@@ -638,6 +639,7 @@ func _animasyon(delta: float) -> void:
 			var h := v / maxf(_v_run * sc, 0.01)
 			f_hedef = clampf(h / 2.0, 1.0, 1.6)
 			hiz = clampf(h / f_hedef, 0.5, 2.5)
+			h_ham = h
 	elif v > yuru_esik:
 		ad_ = "walk"
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
@@ -645,6 +647,7 @@ func _animasyon(delta: float) -> void:
 			var h := v / maxf(_v_walk * sc, 0.01)
 			f_hedef = clampf(h, 0.3, 1.0)
 			hiz = clampf(h / f_hedef, 0.3, 2.2)
+			h_ham = h
 	else:
 		_bos_t -= delta
 		if _anim in BOSTA and _bos_t > 0.0:
@@ -655,12 +658,15 @@ func _animasyon(delta: float) -> void:
 			_bos_t = an.length if an else 8.0
 	if not ap.has_animation(ad_):
 		ad_ = "idle"
+	# Merdivende adım kısa (GAyak önde basamak görünce): tam adımda salınan ayak iki basamak yukarıya uzanıyordu
+	if _ayak34 and _ga != null and ad_ == "walk":
+		f_hedef *= lerpf(1.0, 0.6, float(_ga.merdiven))
 	# Adım boyu ve doğrultusu yumuşak değişir (sahne betiğinin kesik kesik hızı salınan ayağı bir karede sıçratıyordu)
 	var ky := clampf(delta / 0.25, 0.0, 1.0)
 	_f_adim = lerpf(_f_adim, f_hedef, ky)
 	_yon34 = lerp_angle(yon_once, _yon34, ky)
-	if _ayak34 and ad_ in ["walk", "run"]:
-		hiz = clampf(hiz * f_hedef / maxf(_f_adim, 0.3), 0.35, 2.5)      # kadans yumuşak adım boyuyla: basan ayak tam hızla
+	if _ayak34 and ad_ in ["walk", "run"] and h_ham > 0.0:
+		hiz = clampf(h_ham / maxf(_f_adim, 0.3), 0.3, 2.5)      # kadans yumuşak adım boyuyla: basan ayak tam hızla
 	ap.speed_scale = -hiz if geri else hiz
 	if ad_ != _anim or not ap.is_playing():
 		var gecis := _anim != ad_
