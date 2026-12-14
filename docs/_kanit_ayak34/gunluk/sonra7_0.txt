@@ -1,0 +1,21 @@
+AYAKKAYMA_KAPSAM olculen=107 takilma=0
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=hamal@@Node3D@42837 yan=r kemik=omuz aci=171 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@50909 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@50909 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51035 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51035 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51707 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51707 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@48082 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@48082 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY ayak_gomuk chapter0.tscn biz_mizrakci@@Node3D@51707 1.31 yuru deger=-0.383 katman=2 anim=walk is= at=(9.2, 0.0, 12.8)
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_okcu@@Node3D@39334 yan=r kemik=omuz aci=-89 is=aim esya=
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=hamal@@Node3D@43197 yan=r kemik=bilek aci=-88 is=chop esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@46592 yan=l kemik=omuz aci=179 is=crouch esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@46592 yan=r kemik=omuz aci=-165 is=crouch esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=hamal@@Node3D@43076 yan=r kemik=omuz aci=-157 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@47089 yan=l kemik=omuz aci=89 is=dead esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@47089 yan=r kemik=omuz aci=-114 is=dead esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@49817 yan=l kemik=omuz aci=179 is=crouch esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@49817 yan=r kemik=omuz aci=-165 is=crouch esya=-
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni

@@ -1,0 +1,24 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter31o kisi=azap2@@Node3D@95172 yan=r kemik=omuz aci=-120 is= esya=-
+AYAKKAYMA_KAPSAM olculen=582 takilma=3106
+AYAKKAYMA_KAPSAM olculen=1475 takilma=3187
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@213785 1.60 yuru ayak=L deger=0.030 kayma_hiz=0.200 katman=1 anim=walk is= at=(-16.1, 0.0, -69.0)
+VISAUDIT_ADAY ayak_havada chapter31o.tscn dervis@@Node3D@213582 0.00 dur deger=0.058 katman=1 anim=walk is= at=(-12.5, 0.0, -70.9)
+VISAUDIT_ADAY ayak_havada chapter31o.tscn azap2@@Node3D@214164 1.30 yuru deger=0.057 katman=1 anim=walk is= at=(-13.2, 0.0, -82.5)
+VISAUDIT_ADAY ayak_havada chapter31o.tscn azap2@@Node3D@216896 0.78 yuru deger=0.071 katman=1 anim=idle is= at=(-12.2, 0.0, -71.4)
+VISAUDIT_ADAY ayak_havada chapter31o.tscn azap2@@Node3D@214530 0.00 don deger=0.067 katman=1 anim=idle is= at=(-15.6, 0.0, -82.6)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@215685 1.60 is ayak=L deger=0.296 kayma_hiz=1.481 katman=2 anim=run is= at=(-17.9, 0.0, -82.6)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn asker_yeniceri_yesil@@Node3D@215808 1.14 is ayak=L deger=0.232 kayma_hiz=1.159 katman=2 anim=walk is= at=(-15.0, 0.0, -81.7)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@215927 1.12 is ayak=L deger=0.242 kayma_hiz=1.211 katman=2 anim=walk is= at=(-14.2, 0.0, -82.0)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@216171 1.44 is ayak=L deger=0.280 kayma_hiz=1.399 katman=2 anim=walk is= at=(-17.5, 0.0, -78.8)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn asker_yeniceri@@Node3D@216292 1.41 is ayak=L deger=0.274 kayma_hiz=1.369 katman=2 anim=walk is= at=(-16.6, 0.0, -78.4)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@216404 1.60 is ayak=L deger=0.312 kayma_hiz=1.560 katman=2 anim=run is= at=(-13.9, 0.0, -79.2)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@216647 1.60 is ayak=R deger=0.311 kayma_hiz=1.553 katman=2 anim=run is= at=(-14.4, 0.0, -75.7)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn asker_yeniceri@@Node3D@216770 1.60 is ayak=R deger=0.314 kayma_hiz=1.571 katman=2 anim=walk is= at=(-12.9, 0.0, -75.5)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@216896 1.60 is ayak=L deger=0.305 kayma_hiz=1.526 katman=2 anim=run is= at=(-12.1, 0.0, -74.9)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@217038 1.60 is ayak=L deger=0.319 kayma_hiz=1.597 katman=2 anim=run is= at=(-14.0, 0.0, -71.9)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn asker_yeniceri_mavi@@Node3D@217159 1.60 is ayak=L deger=0.315 kayma_hiz=1.573 katman=2 anim=run is= at=(-12.9, 0.0, -71.1)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@217277 1.60 is ayak=L deger=0.311 kayma_hiz=1.554 katman=2 anim=run is= at=(-11.6, 0.0, -71.2)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn azap2@@Node3D@214530 2.08 is ayak=L deger=0.531 kayma_hiz=1.770 katman=2 anim=idle is= at=(-16.1, 0.0, -82.8)
+VISAUDIT_ADAY ayak_kayma chapter31o.tscn asker_yeniceri@@Node3D@214413 1.70 is ayak=R deger=0.605 kayma_hiz=2.016 katman=2 anim=idle is= at=(-16.4, 0.0, -83.6)
+AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(161) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=1

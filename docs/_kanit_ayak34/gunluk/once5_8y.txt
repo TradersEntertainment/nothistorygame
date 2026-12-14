@@ -1,0 +1,8 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter8y kisi=biz_mizrakci@@Node3D@93984 yan=l kemik=omuz aci=106 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter8y kisi=biz_mizrakci@@Node3D@93984 yan=r kemik=omuz aci=134 is= esya=spear
+VISAUDIT_ADAY ayak_gomuk chapter8y.tscn asker_yeniceri@@Node3D@94952 0.00 tasi deger=-0.034 katman=2 anim= is= at=(8.8, -3.2, 99.9)
+VISAUDIT_ADAY ayak_kayma chapter8y.tscn azap2@@Node3D@95077 0.00 dur ayak=L deger=0.013 kayma_hiz=0.059 katman=2 anim= is= at=(9.8, -3.2, 95.4)
+AYAKKAYMA_KAPSAM olculen=933 takilma=2297
+VISAUDIT_ADAY burulma sahne=Chapter8y kisi=osmanli_isci@@Node3D@95322 yan=r kemik=omuz aci=87 is=dig esya=iki_el
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # G34 başarım: bölüm başına betik süresi (Ayak.olc_tick: Performance.TIME_PROCESS ortalaması, 10 sn'de bir AYAKPERF) ve
-# GAyak + bacak IK süresi (AYAK34PERF, 5 sn'de bir). Ekransız, --autotest, --max-fps 30; makine boşken koşulmalı.
+# GAyak + bacak IK süresi (AYAK34PERF, 5 sn'de bir). Ekransız, hikâye kipinde 45 sn, --max-fps 30; makine boşken koşulmalı.
 # Kullanım: GODOT=... tests/_ayak34/basarim.sh <çıktı dizini> <etiket> [bölüm ...]   (varsayılan 10a 13)
 set -u
 GODOT="${GODOT:-godot}"
@@ -9,7 +9,9 @@ cd "$(dirname "$0")/../.."
 mkdir -p "$OUT"
 CH="${*:-10a 13}"
 for c in $CH; do
-  AYAK34PERF=1 timeout 300 "$GODOT" --headless --max-fps 30 --path . -- --chapter=$c --autotest --ayak-olc > "$OUT/${ET}_$c.log" 2>&1
+  # Hikâye kipinde 45 sn (1350 kare, 30 kare/sn): sahne oyuncuyu bekler, kişiler yerinde/yolunda; otomatik oyun bölümü
+  # 10 sn'den kısa sürede bitirip ölçüm satırı basılmadan kapanıyordu
+  AYAK34PERF=1 timeout 300 "$GODOT" --headless --max-fps 30 --quit-after 1350 --path . -- --chapter=$c --ayak-olc > "$OUT/${ET}_$c.log" 2>&1
   python3 - "$OUT/${ET}_$c.log" "$ET" "$c" <<'PY'
 import sys, re
 f, et, c = sys.argv[1:4]

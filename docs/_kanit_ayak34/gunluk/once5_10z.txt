@@ -1,0 +1,10 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn kadri@@Node3D@25349 0.00 dur ayak=L deger=0.104 kayma_hiz=0.531 katman=1 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn kadri@@Node3D@25349 0.00 konus ayak=R deger=0.145 kayma_hiz=0.461 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn kadri@@Node3D@25349 0.00 is ayak=L deger=0.069 kayma_hiz=0.345 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn azap2@@Node3D@30108 1.36 tasi ayak=L deger=0.272 kayma_hiz=1.361 katman=2 anim= is=carry at=(-23.2, 0.0, 3.2)
+VISAUDIT_ADAY ayak_havada chapter10z.tscn azap2@@Node3D@30366 1.01 yuru deger=0.082 katman=1 anim=walk is= at=(0.8, 0.0, -28.4)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn macar_elci@@Node3D@25946 0.00 dur ayak=L deger=0.046 kayma_hiz=0.290 katman=1 anim=idle is= at=(7.2, 0.0, -16.2)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn azap2@@Node3D@30247 1.22 yuru ayak=R deger=0.196 kayma_hiz=0.821 katman=1 anim=walk is= at=(-0.8, 0.0, -24.0)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn asker_yeniceri@@Node3D@26915 0.00 dur ayak=R deger=0.025 kayma_hiz=0.128 katman=1 anim=idle is= at=(5.5, 0.0, 12.0)
+AUTOTEST PASS chapter=10z variant= outcome=10Z.1 good=3 burnt=0 leblebi=true

@@ -1,0 +1,5 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99251 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99356 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99467 yan=r kemik=omuz aci=-140 is=carry esya=-
+AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.3

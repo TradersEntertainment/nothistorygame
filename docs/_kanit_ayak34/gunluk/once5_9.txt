@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter9.tscn azap2@@Node3D@30754 0.88 tasi ayak=R deger=0.640 kayma_hiz=3.075 katman=2 anim= is=carry at=(-28.0, 0.0, 7.9)
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0

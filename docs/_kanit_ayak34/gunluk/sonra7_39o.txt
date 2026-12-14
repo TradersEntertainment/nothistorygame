@@ -1,0 +1,14 @@
+AYAKKAYMA_KAPSAM olculen=25 takilma=84
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn biz_erkek3@@Node3D@26969 0.00 dur ayak=R deger=0.079 kayma_hiz=0.265 katman=1 anim=idle is= at=(3.4, 0.0, -42.0)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn biz_papaz@@Node3D@26629 0.00 dur ayak=L deger=0.091 kayma_hiz=0.304 katman=1 anim=idle is= at=(-0.2, 0.0, -44.8)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn asker_yeniceri@@Node3D@31287 3.00 tasi ayak=L deger=0.450 kayma_hiz=3.000 katman=2 anim=run is= at=(1.4, 0.0, -58.3)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn biz_erkek3@@Node3D@27092 0.00 don ayak=R deger=0.038 kayma_hiz=0.250 katman=1 anim=idle is= at=(-3.4, 0.0, -60.0)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn biz_papaz@@Node3D@26629 0.00 don ayak=L deger=0.103 kayma_hiz=0.685 katman=1 anim=idle is= at=(-0.2, 0.0, -44.8)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn biz_erkek3@@Node3D@26969 0.00 don ayak=L deger=0.089 kayma_hiz=0.591 katman=1 anim=idle is= at=(3.4, 0.0, -42.0)
+VISAUDIT_ADAY ayak_havada chapter39o.tscn asker_yeniceri@@Node3D@34720 0.00 tasi deger=0.058 katman=2 anim=walk is= at=(3.9, 0.0, -48.8)
+VISAUDIT_ADAY ayak_havada chapter39o.tscn asker_yeniceri@@Node3D@26382 0.00 dur deger=0.067 katman=1 anim=idle is= at=(0.6, 0.0, 1.0)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn asker_yeniceri@@Node3D@26382 0.00 don ayak=L deger=0.019 kayma_hiz=0.128 katman=1 anim=idle is= at=(-2.8, 0.0, -44.0)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn asker_yeniceri@@Node3D@26382 0.00 dur ayak=R deger=0.072 kayma_hiz=0.242 katman=1 anim=idle is= at=(-2.8, 0.0, -44.0)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn asker_yeniceri@@Node3D@37502 0.00 konus ayak=L deger=0.104 kayma_hiz=0.694 katman=1 anim=idle is= at=(0.0, 0.0, -42.1)
+VISAUDIT_ADAY ayak_kayma chapter39o.tscn asker_yeniceri@@Node3D@37502 0.00 don ayak=L deger=0.208 kayma_hiz=0.683 katman=1 anim=idle is= at=(0.0, 0.0, -42.1)
+AUTOTEST PASS chapter=39o variant= outcome=39O.1 flags=6/6 lost=0 wrong=0 door=98 broke=false tez=1 struggle=0 lowered=true roof=83 answer=write called=false axes=2

@@ -1,0 +1,54 @@
+AYAKKAYMA_KAPSAM olculen=18 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@9766 yan=l kemik=omuz aci=-128 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@9886 yan=r kemik=omuz aci=127 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10006 yan=r kemik=omuz aci=132 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@10127 yan=l kemik=omuz aci=-149 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@3749 yan=r kemik=omuz aci=-136 is=hammer esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@1330 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@1330 yan=r kemik=omuz aci=-129 is= esya=
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@1458 0.30 is ayak=L deger=0.245 kayma_hiz=0.813 katman=2 anim=idle is= at=(-6.9, -4.9, -43.4)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn azap2@@Node3D@1460 0.30 is ayak=R deger=0.311 kayma_hiz=1.032 katman=2 anim=idle is= at=(-6.4, -4.9, -45.5)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@1462 0.30 is ayak=L deger=0.051 kayma_hiz=0.304 katman=2 anim=idle is= at=(-8.5, -4.9, -46.0)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@3749 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@9766 yan=r kemik=omuz aci=-170 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@10127 yan=r kemik=omuz aci=-114 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@1458 yan=r kemik=omuz aci=89 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter2.tscn azap2@@Node3D@9200 0.63 tasi ayak=L deger=0.216 kayma_hiz=0.901 katman=2 anim=walk is= at=(7.3, -7.3, -62.0)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10252 yan=r kemik=omuz aci=140 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10621 yan=r kemik=omuz aci=144 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10377 yan=l kemik=omuz aci=-145 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10498 yan=r kemik=omuz aci=142 is= esya=-
+VISAUDIT_ADAY ayak_gomuk chapter2.tscn osm_sarikli_er@@Node3D@7118 0.00 tasi deger=-0.043 katman=2 anim=idle is= at=(6.5, -9.5, -75.2)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10744 yan=l kemik=omuz aci=-134 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@2237 0.37 is ayak=L deger=0.548 kayma_hiz=2.192 katman=2 anim=idle is= at=(-6.2, -9.2, -83.0)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@2241 0.37 is ayak=L deger=0.094 kayma_hiz=0.375 katman=2 anim=idle is= at=(-9.2, -9.2, -83.7)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn azap2@@Node3D@2243 0.37 is ayak=R deger=0.081 kayma_hiz=0.325 katman=2 anim=idle is= at=(-8.0, -9.2, -81.9)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@4702 0.34 is ayak=L deger=0.529 kayma_hiz=2.116 katman=2 anim=idle is= at=(8.6, -10.1, -82.1)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn azap2@@Node3D@4708 0.34 is ayak=L deger=0.595 kayma_hiz=2.379 katman=2 anim=idle is= at=(6.4, -10.1, -82.5)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn osm_sarikli_er@@Node3D@2239 0.37 is ayak=R deger=0.082 kayma_hiz=0.327 katman=2 anim=idle is= at=(-7.4, -9.2, -84.9)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@4554 yan=r kemik=omuz aci=-94 is=hammer esya=
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@4706 0.34 is ayak=L deger=0.122 kayma_hiz=0.490 katman=2 anim=idle is= at=(6.8, -10.1, -84.6)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn azap2@@Node3D@2091 0.00 is ayak=L deger=0.132 kayma_hiz=0.520 katman=2 anim= is= at=(-6.1, -8.900001, -70.5)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn osm_sarikli_er@@Node3D@4704 0.35 is ayak=R deger=0.076 kayma_hiz=0.302 katman=2 anim=idle is= at=(8.900001, -10.1, -84.4)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@10860 yan=r kemik=omuz aci=-101 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@4414 yan=l kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@4414 yan=r kemik=omuz aci=-147 is= esya=-
+VISAUDIT_ADAY ayak_gomuk chapter2.tscn osm_sarikli_er@@Node3D@8934 0.70 tasi deger=-0.167 katman=2 anim=walk is= at=(-10.8, -11.7, -96.1)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn osm_sarikli_er@@Node3D@8934 0.69 tasi ayak=L deger=0.261 kayma_hiz=1.043 katman=2 anim=walk is= at=(-10.8, -11.7, -96.0)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@7118 yan=r kemik=omuz aci=-136 is= esya=
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@5202 0.00 is ayak=R deger=0.014 kayma_hiz=0.057 katman=2 anim= is= at=(5.4, -12.1, -96.3)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@2747 0.00 is ayak=R deger=0.039 kayma_hiz=0.155 katman=2 anim= is= at=(-5.4, -12.1, -96.3)
+VISAUDIT_ADAY ayak_kayma chapter2.tscn asker_yeniceri@@Node3D@11006 0.00 is ayak=L deger=0.221 kayma_hiz=0.883 katman=2 anim= is= at=(-6.0, -13.0, -103.4)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@11127 yan=r kemik=omuz aci=170 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@11006 yan=l kemik=omuz aci=-124 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@11247 yan=r kemik=omuz aci=130 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@11368 yan=l kemik=omuz aci=-158 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@2882 yan=r kemik=omuz aci=-118 is=hammer esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@5329 yan=r kemik=omuz aci=-119 is=hammer esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@11490 yan=r kemik=omuz aci=155 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@2747 yan=r kemik=omuz aci=-143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@2747 yan=l kemik=omuz aci=119 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@2882 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@5329 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@7484 yan=r kemik=omuz aci=140 is= esya=-
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3

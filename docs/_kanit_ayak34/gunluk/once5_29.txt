@@ -1,0 +1,11 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@26487 0.00 dur ayak=L deger=0.010 kayma_hiz=0.067 katman=1 anim=idle is= at=(69.6, 5.2, 147.0)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@26718 0.00 is ayak=L deger=0.107 kayma_hiz=0.711 katman=2 anim=idle is= at=(70.9, 5.2, 149.1)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@27198 0.00 dur ayak=R deger=0.073 kayma_hiz=0.242 katman=1 anim=idle is= at=(74.4, 5.2, 154.4)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@27198 0.00 is ayak=R deger=0.020 kayma_hiz=0.136 katman=2 anim=idle is= at=(74.4, 5.2, 154.4)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@26947 0.00 dur ayak=L deger=0.108 kayma_hiz=0.722 katman=2 anim=idle is= at=(72.5, 5.2, 151.5)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@26947 0.00 is ayak=R deger=0.025 kayma_hiz=0.056 katman=1 anim=idle is= at=(72.5, 5.2, 151.5)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn venedik_denizci@@Node3D@26606 0.00 tasi ayak=L deger=0.012 kayma_hiz=0.080 katman=2 anim= is= at=(74.5, 5.2, 143.9)
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@26487 0.00 is ayak=L deger=0.120 kayma_hiz=0.801 katman=2 anim=idle is= at=(69.6, 5.2, 147.0)
+AYAKKAYMA_KAPSAM olculen=29241 takilma=1720
+AUTOTEST PASS chapter=29 variant= outcome=29.1 cut=6/6 boarders=0 fires=0 duel=true
