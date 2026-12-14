@@ -221,6 +221,8 @@ func _ayak34_dbg(ne: String) -> void:
 		if _ga != null and _ga.kip != 0:
 			hd = p.distance_to(_ga.hedef_w(s))
 		sat += " | %s y=%+.3f xz=(%.3f,%.3f) hd=%.3f" % ["L" if s == 0 else "R", tb.y - zy, tb.x, tb.z, hd]
+	sat += " | bas_y=%.3f govde_y=%.3f model_y=%.3f kok_y=%.3f" % [(skel.global_transform * skel.get_bone_global_pose(_bas_i).origin).y,
+		rig.body.position.y, model.position.y, kisi.global_position.y]
 	print(sat)
 var _kilit_ek: Array = [Vector3.ZERO, Vector3.ZERO]
 ## Geri alma (ya hep ya hiç): gizlenen ağların ilk görünürlüğü, ele taşınan eşyalar [düğüm, eski ebeveyn, yerel xf]
@@ -550,6 +552,8 @@ func _seyrek_hesap() -> int:
 	var d := kam.global_position.distance_to(kisi.global_position)
 	if d < SEYREK_YAKIN * 0.55:
 		return 1
+	if _ayak34 and d < 25.0 and _v34 > 0.15 and _wa > 0.0:
+		return 1      # G34: yakında yürüyen/koşan her karede (seyrek karede model kökle katı gidiyor, basan ayak kayıp geri sıçrıyordu)
 	if d < SEYREK_YAKIN:
 		return 2
 	if d < SEYREK_UZAK:
@@ -808,6 +812,11 @@ func _kur() -> void:
 			(Engine.get_main_loop() as SceneTree).process_frame.connect(_tum)
 		else:
 			RenderingServer.frame_pre_draw.connect(_tum)
+	# G34: bacak kaynağı ilk karede belli (kurulumdan sonraki ilk aktarım bebeğin bacağıyla yapılınca ayak 6 cm gömük
+	# başlıyordu)
+	if _ayak34 and _bacak_anim_mi():
+		_wa = 1.0
+		_wa_ilk = false
 	kurulan += 1
 	kurulum_us += Time.get_ticks_usec() - t0
 	if not _uyarildi.has("+" + ad):
@@ -2593,6 +2602,13 @@ func _olc_anim() -> Array:
 			for p: Vector3 in izler[f]:
 				am = minf(am, p.y)
 			ort["@ayak_%s_%d" % [an_ad, ayaklar[f]]] = am
+			# G34: basma maskesi (döngünün 64 diliminde ayak en alçak noktasının 1,2 birim-cm içinde mi): yürüyüşte basma
+			# animasyonun zamanından okunur (düşük kare hızında en alçak an kaçırılıyor, ayak hiç basmıyordu)
+			var mk := PackedByteArray()
+			mk.resize(n)
+			for s in n:
+				mk[s] = 1 if (izler[f][s] as Vector3).y < am + 0.012 else 0
+			ort["@basma_%s_%d" % [an_ad, ayaklar[f]]] = mk
 		var k := ["walk", "run"].find(an_ad)
 		if k < 0:
 			continue
@@ -6394,6 +6410,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 	var ev: Array = [Vector3.ZERO, Vector3.ZERO]
 	var evq: Array = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 	var kalk: Array = [0.0, 0.0]
+	var basma: Array = [null, null]
 	var kalca: Array = [Vector3.ZERO, Vector3.ZERO]
 	var erim := 1.0
 	var amin := 1e9
@@ -6411,6 +6428,10 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		var my: float = _hip_ort.get("@ayak_%s_%d" % [_anim, kem[2]], _ayak_taban)
 		amin = minf(amin, my)
 		kalk[s] = t2.origin.y - my
+		var mk: PackedByteArray = _hip_ort.get("@basma_%s_%d" % [_anim, kem[2]], PackedByteArray())
+		if yuru and mk.size() > 0 and ap.current_animation == _anim and ap.current_animation_length > 0.0:
+			var u := fposmod(ap.current_animation_position / ap.current_animation_length, 1.0)
+			basma[s] = mk[mini(int(u * mk.size()), mk.size() - 1)] == 1
 		if _dbg34 and OS.get_environment("AYAK34DBG2") == "1":
 			print("A34K s=%d an=%s pos=%.3f y=%.4f my=%.4f yan=%s kem=%s hip=%s" % [s, _anim, ap.current_animation_position, t2.origin.y, my, z["yan"], skel.get_bone_name(kem[2]), str(skel.get_bone_global_pose(_hip_i).origin)])
 		var a := gx * t2.origin
@@ -6435,6 +6456,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		and kisi.is_visible_in_tree()
 	if _ga.kip == 0 and _son_ayak[0] != Vector3.INF:
 		_ga.baslangic = _son_ayak.duplicate()
+	_ga.basma = basma
 	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin)
 
 

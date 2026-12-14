@@ -146,6 +146,7 @@ static func _olc(who: Node3D, cp: Vector3, cam: Camera3D, sc: Node) -> void:
 ##   ayak_havada / ayak_gomuk: en alçak taban zeminin > 4 cm üstünde / > 3 cm altında, aralıksız > 0,15 sn (koşu hariç).
 ## Durum: tasi (elde/kucakta eşya) > konus (konuşuyor/sohbet) > don (yerinde dönüş > 0,6 rad/sn) > yuru (> 0,08 m/sn)
 ## > dur. Bacağı gerçekten kullanan işler (oturma, çömelme, binme, duruş takımı, kilitli iskelet, iş) "is" olarak ayrı.
+## Kayma ölçüsü: ayak bir önceki ölçümde de bu ölçümde de temastayken yatay yer değiştirmesi (iniş karesi sayılmaz).
 ## Satır (kişi × tür × durum başına bir kez; sahne değişince sıfırlanır):
 ##   "VISAUDIT_ADAY ayak_kayma <sahne> <kisi> <hiz> <durum> ayak=L|R deger=… katman=… anim=… is=…"
 ## KESIN true olunca "_ADAY" eki düşer (tests/run_tests.sh "^VISAUDIT " satırında testi düşürür).
@@ -218,7 +219,7 @@ static func gderi(g: Node, dt: float) -> void:
 	var id := g.get_instance_id()
 	var st: Dictionary = _ky.get(id, {})
 	if st.is_empty():
-		st = {"p": [Vector3.INF, Vector3.INF], "kt": [0.0, 0.0], "kd": [0.0, 0.0], "ht": 0.0, "gt": 0.0,
+		st = {"p": [Vector3.INF, Vector3.INF], "c": [false, false], "kt": [0.0, 0.0], "kd": [0.0, 0.0], "ht": 0.0, "gt": 0.0,
 			"kp": Vector3.INF, "yaw": INF, "v": 0.0, "w": 0.0, "en": [0.0, 0.0]}
 		_ky[id] = st
 	var cam := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
@@ -277,8 +278,12 @@ static func gderi(g: Node, dt: float) -> void:
 		en_alt = minf(en_alt, acik)
 		var temas := acik <= KY_TEMAS * olc
 		var onceki: Vector3 = st["p"][s]
+		var onceki_temas: bool = st["c"][s]
 		st["p"][s] = taban
-		if not temas or onceki == Vector3.INF:
+		st["c"][s] = temas
+		# Kayma: ayak aralığın İKİ ucunda da yerde (bir önceki ölçümde de temastaydı) iken yatay yer değiştirmesi. Havadan
+		# inen ayağın iniş karesi kayma değildir (düşük kare hızında tek kare 0,15 sn'yi aşıyor, inişi kayma sayıyordu)
+		if not temas or not onceki_temas or onceki == Vector3.INF:
 			st["kt"][s] = 0.0
 			st["kd"][s] = 0.0
 			continue
@@ -291,7 +296,8 @@ static func gderi(g: Node, dt: float) -> void:
 		else:
 			st["kt"][s] = 0.0
 			st["kd"][s] = 0.0
-	if en_alt == INF or durum == "is" or hiz > 1.55 * olc:
+	# Koşuda iki ayağın da havada olduğu evre olağandır (koşu animasyonu ya da koşu hızı)
+	if en_alt == INF or durum == "is" or hiz > 1.55 * olc or str(g._anim) == "run":
 		st["ht"] = 0.0
 		st["gt"] = 0.0
 		return
