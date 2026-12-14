@@ -15,7 +15,8 @@ IFADE = ["notr", "agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", 
 POZ = {
     "agiz_ac": {"Jaw": {"rz": -0.30}},
     # G33: yalnız dudak köşesi (çene agiz_ac'tan; vizem çizelgesi çeneyi ayrı sürer)
-    "agiz_o": {"Agiz": {"t": [0.05, 0.0, -0.18]}},
+    # G33 (2. tur, inceleme: "O hiç yuvarlak değil"): köşe daha içe, dudak daha öne
+    "agiz_o": {"Agiz": {"t": [0.09, 0.0, -0.26]}},
     "agiz_e": {"Agiz": {"t": [-0.02, 0.03, 0.12]}},
     "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
     "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},

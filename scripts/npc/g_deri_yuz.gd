@@ -29,7 +29,7 @@ const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "
 ## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
-	"agiz_o": {"Agiz": {"t": Vector3(0.05, 0.0, -0.18)}},
+	"agiz_o": {"Agiz": {"t": Vector3(0.09, 0.0, -0.26)}},
 	"agiz_e": {"Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
@@ -525,12 +525,13 @@ func _uygula() -> void:
 ## doku noktasına çekilir ve köşe rengi o dudak rengini koyu kırmızı-kahveye indirir: kenar (dudağın iç yüzü) koyu,
 ## derin daha koyu; alt sıra (çeneye bağlı: dil) daha açık ve pembe (dil ipucu). Diş bandı (252) değişmez: dudak
 ## arkasında durur, yalnız açıklık büyüdükçe görünür. Geometri değişmez (YUZTASMA etkilenmez).
-const IC_KENAR_UST := Color(0.50, 0.30, 0.28)
-const IC_DERIN_UST := Color(0.30, 0.16, 0.15)
-const IC_KENAR_DIL := Color(0.66, 0.40, 0.38)
-const IC_DERIN_DIL := Color(0.56, 0.31, 0.30)
+## (2. tur, inceleme: bıyık gölgesinde "simsiyah hilal" — derin ve kenar bir kademe açıldı, hâlâ koyu kırmızı-kahve)
+const IC_KENAR_UST := Color(0.62, 0.36, 0.33)
+const IC_DERIN_UST := Color(0.44, 0.22, 0.20)
+const IC_KENAR_DIL := Color(0.74, 0.45, 0.42)
+const IC_DERIN_DIL := Color(0.64, 0.36, 0.34)
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 1
+const AGIZ_IC_SURUM := 2
 
 
 static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, jaw_b: int) -> int:
