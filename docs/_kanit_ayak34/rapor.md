@@ -98,6 +98,21 @@ Durum başına (a kayma / b basma / c doğallık), iki inceleyicinin ortalaması
 | GDERI=0 ×1 (1, 13, 26) | **3/3 ok** (giydirilen model 0, eski bebek yolu) |
 | Tam paket (`tests/run_tests.sh`, 4 parça) | TAM_PAKET_SONUC |
 
+**Tabandan gelen `check_keys` hatası:** `tests/check_keys.py`, `scripts/ui/hud.gd:2805`'teki ortam değişkeni adını
+(`DSHOT_GECIKME`) metin anahtarı sanıp `EKSIK` basıyor; her parçanın ön denetiminde `fail=1` buradan. Taban kodunda
+(`wip/aa27fix`, `once` kopyası) da aynı (rc=1); `hud.gd`'nin o satırı başka işin, bu görevde dokunulmadı.
+
+## Oyun içi sokak figüranları (8y, 13, 26)
+`tests/_ayak34/sokak_video.sh` (bölüm gerçek akışında açılır, GDeri'li figüran izlenir; yakın alçak kamera + temas
+işareti | oyun kamerası). Videolar `video/{once,sonra}_sokak_{8y,13,26}.mp4`, şeritler `kare/serit_*_sokak_*_1.jpg`.
+Bu makinede yazılımsal GL ile kare başına birkaç saniye sürdüğü için her bölümde bir kişi, 1,6–4 sn.
+
+| bölüm | izlenen | önce (AYAKKAYMA satırı) | sonra |
+|---|---|---|---|
+| 8y | Niko (duruyor) | 0; temas işareti bilekte gidip geliyor | 0; iki taban yerde, işaret sabit |
+| 13 | keşiş (taşıyarak yürüyor) | **2** (keşiş taşı 1,0 m/sn; duran mızrakçı 0,79 m/sn) | **0**; adımlar ve basış görünür |
+| 26 | mızrakçı (kuşatma kalabalığında koşuyor) | 0 | 0 |
+
 ## Başarım
 Ekransız, hikâye kipinde 45 sn, `--max-fps 30`, makine boşken (`tests/_ayak34/basarim.sh`; `--ayak-olc` betik süresi
 ortalaması yükleme dahil, `AYAK34PERF`). Günlükler [`basarim/`](basarim/).
