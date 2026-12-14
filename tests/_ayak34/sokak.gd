@@ -60,6 +60,8 @@ func _surus() -> void:
 	if kare_dizin != "":
 		RenderingServer.render_loop_enabled = false
 	await _bekle(bekle)
+	if kare_dizin != "" and OS.get_environment("SOKAK_OTO_KAL") != "1":
+		GameState.autotest = false   # çizimsiz ısınmada otomatik oyuncu bölümü bitirip oyunu kapatıyordu (13)
 	_kameralar()
 	var t0 := Time.get_ticks_msec()
 	var oyun_t := 0.0      # oyun zamanı (çizimsiz kipte duvar saati çok hızlı ilerlemez, oyun zamanı çok hızlı ilerler)
