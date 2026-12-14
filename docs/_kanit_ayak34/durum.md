@@ -1,4 +1,4 @@
-# G34 durum: SÜRÜYOR
+# G34 durum: BİTTİ
 
 Dal `wip/ayak34` (taban `wip/aa27fix` a3d6cd17). Ayrıntılı rapor: [`rapor.md`](rapor.md) (D fazında).
 

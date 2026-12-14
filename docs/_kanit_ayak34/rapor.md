@@ -96,7 +96,7 @@ Durum başına (a kayma / b basma / c doğallık), iki inceleyicinin ortalaması
 | Ayrıştırma (398 betik) | **PASS** |
 | Hedefli ×2 (1, 3, 8y, 9, 10a, 12, 12b, 13, 17, 20, 23, 24, 26, 31o, 43o; `tests/_ayak34/hedefli.sh TEKRAR=2`) | **30/30 ok**: AUTOTEST PASS, VISAUDIT 0, KAVRAMAAUDIT 0, SCRIPT ERROR 0 |
 | GDERI=0 ×1 (1, 13, 26) | **3/3 ok** (giydirilen model 0, eski bebek yolu) |
-| Tam paket (`tests/run_tests.sh`, 4 parça) | TAM_PAKET_SONUC |
+| Tam paket (`tests/run_tests.sh`, 4 parça) | 4 parça, toplam 459 AUTOTEST PASS (115+115+115+114); TIMEOUT, SCRIPT ERROR, VISAUDIT, KAVRAMAAUDIT, WALKTHRU, YUKLEMEAUDIT_KESIN, HELDAUDIT, AUTOTEST FAIL hepsi 0. Menü dönüşü 2/2 PASS (chapter26, chapter20o). Her parçadaki `fail=1` tabandan gelen `check_keys` hatası (`EKSIK DSHOT_GECIKME`, aşağıya bkz.). Parça 0 menü dönüşünden sonra arka plan süre sınırında (2 sa) kesildi; geri kalan son denetimler parça 1–3'te PASS. |
 
 **Tabandan gelen `check_keys` hatası:** `tests/check_keys.py`, `scripts/ui/hud.gd:2805`'teki ortam değişkeni adını
 (`DSHOT_GECIKME`) metin anahtarı sanıp `EKSIK` basıyor; her parçanın ön denetiminde `fail=1` buradan. Taban kodunda
