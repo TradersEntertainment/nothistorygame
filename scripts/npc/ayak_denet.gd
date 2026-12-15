@@ -223,7 +223,7 @@ static func gderi(g: Node, dt: float) -> void:
 	var id := g.get_instance_id()
 	var st: Dictionary = _ky.get(id, {})
 	if st.is_empty():
-		st = {"p": [Vector3.INF, Vector3.INF], "c": [false, false], "kt": [0.0, 0.0], "kd": [0.0, 0.0], "ht": 0.0, "gt": 0.0,
+		st = {"p": [Vector3.INF, Vector3.INF], "c": [false, false], "kt": [0.0, 0.0], "kd": [0.0, 0.0], "ht": 0.0, "gt": 0.0, "kn": [0, 0], "hn": 0, "gn": 0,
 			"kp": Vector3.INF, "yaw": INF, "v": 0.0, "w": 0.0, "en": [0.0, 0.0]}
 		_ky[id] = st
 	var cam := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
@@ -245,6 +245,9 @@ static func gderi(g: Node, dt: float) -> void:
 		st["kt"] = [0.0, 0.0]
 		st["ht"] = 0.0
 		st["gt"] = 0.0
+		st["kn"] = [0, 0]
+		st["hn"] = 0
+		st["gn"] = 0
 		st["kp"] = kp
 		st["yaw"] = INF
 		return
@@ -267,6 +270,9 @@ static func gderi(g: Node, dt: float) -> void:
 		st["kt"] = [0.0, 0.0]
 		st["ht"] = 0.0
 		st["gt"] = 0.0
+		st["kn"] = [0, 0]
+		st["hn"] = 0
+		st["gn"] = 0
 		return
 	var hiz: float = st["v"]
 	var durum := _ky_durum(g, kisi, hiz, st["w"])
@@ -321,23 +327,29 @@ static func gderi(g: Node, dt: float) -> void:
 		if not temas or not onceki_temas or onceki == Vector3.INF:
 			st["kt"][s] = 0.0
 			st["kd"][s] = 0.0
+			st["kn"][s] = 0
 			continue
 		var hv := Vector2(taban.x - onceki.x, taban.z - onceki.z).length() / dt
 		if hv > KY_HIZ:
 			st["kt"][s] += dt
 			st["kd"][s] += hv * dt
+			st["kn"][s] += 1
 			if st["kt"][s] > KY_SURE:
-				_ky_satir(sc, g, "ayak_kayma", durum, hiz, "ayak=%s deger=%.3f kayma_hiz=%.3f" % [adlar[s], st["kd"][s], st["kd"][s] / st["kt"][s]])
+				_ky_satir(sc, g, _tek("ayak_kayma", st["kn"][s]), durum, hiz, "ayak=%s deger=%.3f kayma_hiz=%.3f kare=%d" % [adlar[s], st["kd"][s], st["kd"][s] / st["kt"][s], st["kn"][s]])
 		else:
 			st["kt"][s] = 0.0
 			st["kd"][s] = 0.0
+			st["kn"][s] = 0
 	# Koşuda iki ayağın da havada olduğu evre olağandır (koşu animasyonu ya da koşu hızı)
 	if en_alt == INF or durum == "is" or hiz > 1.55 * olc or str(g._anim) == "run":
 		st["ht"] = 0.0
 		st["gt"] = 0.0
+		st["hn"] = 0
+		st["gn"] = 0
 		return
 	if en_alt > KY_HAVA * olc:
 		st["ht"] += dt
+		st["hn"] += 1
 		if st["ht"] > KY_SURE:
 			# Görünen ama çarpışmasız bir döşemedeki (sur yolu ağı, tabla) taban havada değildir (VISAUDIT float'ın ve
 			# AYAKAUDIT'in kuralı); sorgu pahalı: kişi başına saniyede bir
@@ -347,15 +359,25 @@ static func gderi(g: Node, dt: float) -> void:
 				var ap: Vector3 = g.ayak_konumu("l")
 				st["om"] = Unclip.on_mesh(kisi, ap - Vector3(0, float(g._ayak_taban) * sc_d, 0)) if ap != Vector3.INF else false
 			if not st.get("om", false):
-				_ky_satir(sc, g, _kok_tur(kisi, kp_w, olc, "ayak_havada"), durum, hiz, "deger=%.3f" % en_alt)
+				_ky_satir(sc, g, _tek(_kok_tur(kisi, kp_w, olc, "ayak_havada"), st["hn"]), durum, hiz, "deger=%.3f kare=%d" % [en_alt, st["hn"]])
 	else:
 		st["ht"] = 0.0
+		st["hn"] = 0
 	if en_alt < -KY_GOMUK * olc:
 		st["gt"] += dt
+		st["gn"] += 1
 		if st["gt"] > KY_SURE:
-			_ky_satir(sc, g, _kok_tur(kisi, kp_w, olc, "ayak_gomuk"), durum, hiz, "deger=%.3f" % en_alt)
+			_ky_satir(sc, g, _tek(_kok_tur(kisi, kp_w, olc, "ayak_gomuk"), st["gn"]), durum, hiz, "deger=%.3f kare=%d" % [en_alt, st["gn"]])
 	else:
 		st["gt"] = 0.0
+		st["gn"] = 0
+
+
+## G34b TEK KARE: süre eşiği (0,15 sn) TEK bir ölçüm aralığında aşıldıysa (kare 0,15–0,25 sn: bu makinede kuşatma
+## bölümleri 3–6 kare/sn koşuyor) bu, sürekli bir kayma/havada kalma değil, iki kare arasındaki bir sıçramadır; ayrı
+## "_tekkare" satırı (KESIN'de de _ADAY; raporda sayılır). Süreklilik en az iki ölçüm aralığıyla (G34'ün "aralıksız"ı).
+static func _tek(tur: String, n: int) -> String:
+	return tur + "_tekkare" if n < 2 else tur
 
 
 ## G34b: havada/gömük ayağın kökü: KİŞİNİN KENDİSİ (kök) görünen zeminden bacağın yetişemeyeceği kadar yukarıda (> 45 cm:
@@ -384,7 +406,7 @@ static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float,
 		return
 	_ky_seen[key] = true
 	var r: Rig = g.rig
-	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and not tur.begins_with("ayak_kok") else "_ADAY", tur,
+	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and not tur.begins_with("ayak_kok") and not tur.ends_with("_tekkare") else "_ADAY", tur,
 		sc.scene_file_path.get_file(), kim, hiz, durum, ek, g.katman(), g._anim, r.activity, kisi.global_position.snapped(Vector3.ONE * 0.1)])
 	if _tani:
 		_tani_yaz(g, kisi)

@@ -59,6 +59,7 @@ const BASAMAK := 0.035
 var g                         # GDeri
 var kip := 0                  # 0 yok, 1 dur, 2 yürü
 var bas := [false, false]     # ayak kilitli (ebeveyn uzayında)
+var zorla := [false, false]   # G34b: iki ayak havadayken zorla basan ayak (öbürü inene dek kilitli)
 var p_bas := [Vector3.ZERO, Vector3.ZERO]
 var q_bas := [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var n_bas := [Vector3.UP, Vector3.UP]
@@ -126,6 +127,7 @@ func _init(gd) -> void:
 func sifirla() -> void:
 	kip = 0
 	bas = [false, false]
+	zorla = [false, false]
 	adim = [-1.0, -1.0]
 	ek = [Vector3.ZERO, Vector3.ZERO]
 	ek_u = [1.0, 1.0]
@@ -368,6 +370,7 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 		_gecis(yeni, H, HQ, duz_y)
 	if kip == 2:
 		_yuru(dt, H, HQ, kalk, duz_y)
+		_iki_havada(duz_y)
 	else:
 		_dur(dt, H, HQ, duz_y, kalca, erim)
 	# G34b YERDEKİ AYAK KAYMAZ: bu karede yatayda kıpırdayan (> 1 cm ve > 25 cm/sn) ayak yere değmez, en az YUKSEL kalkar. Salınımın
@@ -464,6 +467,11 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		if basma[s] != null:
 			# Döngünün basma dilimi (kare hızından bağımsız); topuk kalkışı (BIRAK) kilitliyken sürer
 			temas = bool(basma[s]) or (bas[s] and float(kalk[s]) < BIRAK)
+		if bas[1 - s]:
+			zorla[s] = false
+		elif zorla[s] and bas[s] and _xz(p_bas[s], h) < KOP * _ks:
+			temas = true      # G34b: öbür ayak inene dek bu ayak yerde kalır (_iki_havada), topuğu da kalkmaz
+			lw = 0.0
 		var simdi := false
 		if temas and not bas[s] and float(ek_u[s]) < 1.0:
 			var alcak: bool = son[s] != Vector3.INF and not is_nan(zs[s]) and (son[s] as Vector3).y - float(zs[s]) - _tb < 0.03 * _ks
@@ -549,6 +557,27 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			hedef[s] = hy
 		hedef_q[s] = HQ[s]
 		zg[s] = zs[s]
+
+
+## G34b: yürüyüşte iki ayak birden havadaysa (kip geçişi, düşük kare hızında döngünün iki basma dilimi arası atlandı)
+## yere en yakın ayak olduğu yerin zeminine basar ve öbür ayak inene dek orada kalır (5 kare/sn'de yokuşun başında iki
+## ayak 0,4 sn 10–12 cm havada kalıyordu)
+func _iki_havada(duz_y: float) -> void:
+	if bas[0] or bas[1] or son[0] == Vector3.INF or son[1] == Vector3.INF:
+		return
+	var s := 0
+	if not is_nan(zs[0]) and not is_nan(zs[1]):
+		s = 0 if (hedef[0] as Vector3).y - float(zs[0]) <= (hedef[1] as Vector3).y - float(zs[1]) else 1
+	var hp: Vector3 = hedef[s]
+	var tz := _taban_zemin(hp, duz_y)
+	var tp: Vector3 = tz[0]
+	p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+	n_bas[s] = tz[2]
+	bas[s] = true
+	zorla[s] = true
+	_birak(s, Vector3.ZERO)
+	hedef[s] = p_bas[s]
+	zg[s] = float(tz[1])
 
 
 func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: float) -> void:
