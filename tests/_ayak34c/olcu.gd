@@ -188,7 +188,37 @@ func temas_y(s: int) -> float:
 	return en
 
 
+## Temas başına kayma (hız ölçüsü): denetimin (AyakDenet) tanımıyla: taban = bilek − modelin bilek yüksekliği, değme =
+## taban zeminin 2,5 cm içinde; temas boyunca ardışık iki değen karede tabanın yatay yer değiştirmesi toplanır.
+## Satır: OLCU34C_TEMAS t= s= kayma= sure=   (s: GDeri zincir sırası)
+var _t_on := [false, false]
+var _t_top := [0.0, 0.0]
+var _t_t0 := [0.0, 0.0]
+var _t_p := [Vector3.INF, Vector3.INF]
+
+func _temas_izle(t: float, kisi: Node3D) -> void:
+	for s in 2:
+		var ap: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
+		if ap == Vector3.INF:
+			continue
+		var tb := ap - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
+		var zy := Unclip.floor_y(kisi, tb, 0.6, 1.2)
+		var deg: bool = not is_nan(zy) and tb.y - zy <= 0.025
+		if deg and _t_on[s] and _t_p[s] != Vector3.INF:
+			_t_top[s] = float(_t_top[s]) + Vector2(tb.x - _t_p[s].x, tb.z - _t_p[s].z).length()
+		if deg and not _t_on[s]:
+			_t_on[s] = true
+			_t_top[s] = 0.0
+			_t_t0[s] = t
+		elif not deg and _t_on[s]:
+			_t_on[s] = false
+			print("OLCU34C_TEMAS t=%.2f s=%d kayma=%.3f sure=%.2f" % [_t_t0[s], s, _t_top[s], t - float(_t_t0[s])])
+		_t_p[s] = tb
+
+
 func kare(t: float, kisi: Node3D) -> void:
+	if g._ga != null and float(g._wa) > 0.0:
+		_temas_izle(t, kisi)
 	if not _kur():
 		return
 	var ga = g._ga

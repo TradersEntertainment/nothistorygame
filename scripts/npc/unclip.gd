@@ -816,12 +816,23 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 	mz_say[2] += adaylar.size()
 	for ei: int in adaylar:
 		var e: Array = _mz_list[ei]
-		var ab: AABB = e[0]
-		if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
-			continue
 		if e[1] == null or not is_instance_valid(e[1]):
 			continue
 		var m := e[1] as MeshInstance3D
+		if m == null or not m.is_inside_tree():
+			continue
+		# G34c: liste 30 sn'de bir tazelendiği için yer değiştiren (26'da yükselen hendek dolgusu) ya da ağı değişen
+		# kaydın kutusu burada tazelenir (yatay ızgara hücresi eski kalabilir; dolgu dikeyde yükseliyor)
+		var gt := m.global_transform
+		if not (e[2] as Transform3D).is_equal_approx(gt) or e[3] != m.mesh:
+			if m.mesh == null:
+				continue
+			e[0] = gt * m.get_aabb()
+			e[2] = gt
+			e[3] = m.mesh
+		var ab: AABB = e[0]
+		if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
+			continue
 		if m == null or not m.is_inside_tree() or not m.is_visible_in_tree() or absf(m.global_transform.basis.determinant()) < 1e-6:
 			continue
 		var gr := _mz_izgara(m.mesh)

@@ -215,7 +215,11 @@ func _kur() -> void:
 		kisi = s
 	else:
 		var pr := Person.new({"coat": Color("2f5fa8")})
-		pr.set_meta("spk", "SPK_NIHAT" if kim == "nihat" else "SPK_FATIH")
+		# G34c: theodoros (Bizans arşivcisi, etekli), kadin (biz_kadin2) hız ölçüsü için
+		if kim == "kadin":
+			pr.set_meta("gderi_model", "biz_kadin2")
+		else:
+			pr.set_meta("spk", {"nihat": "SPK_NIHAT", "fatih": "SPK_FATIH", "theodoros": "SPK_THEODOROS"}.get(kim, "SPK_NIHAT"))
 		kisi = pr
 	add_child(kisi)
 	kisi.position = _ust(bas)

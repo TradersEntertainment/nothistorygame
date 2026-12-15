@@ -20,6 +20,8 @@ var _izlenen: Array = []
 var kare_dizin := ""
 var _kare_no := 0
 var bekle := 25.0
+var ad_on := ""
+var merdiven_sec := false
 
 
 func _ready() -> void:
@@ -36,6 +38,10 @@ func _ready() -> void:
 			# Kareleri betik yazar (--fixed-fps ile, --write-movie'siz): ısınma ve kişi arama çizimsiz geçer,
 			# yalnız izleme kareleri çizilip kaydedilir (yazılımsal GL'de film kipi saatlerce sürüyordu)
 			kare_dizin = a.trim_prefix("--sokak-kare=")
+		elif a.begins_with("--sokak-ad="):
+			ad_on = a.trim_prefix("--sokak-ad=")      # G34c: yalnız modeli bu adla başlayan kişi (nihat, asker_yeniceri)
+		elif a == "--sokak-merdiven":
+			merdiven_sec = true      # G34c: yalnız basamak çıkan/inen kişi (GAyak.merdiven)
 		elif a.begins_with("--sokak-bekle="):
 			bekle = float(a.trim_prefix("--sokak-bekle="))   # otomatik oyuncu bölümü bitirmeden izlemeye geçmek için
 	if bolum == "13":
@@ -156,6 +162,10 @@ func _sec() -> Node3D:
 		var g := p.get_node_or_null("GDeri")
 		if g == null or g.get("model") == null:
 			continue
+		if ad_on != "" and not str(g.get("ad")).begins_with(ad_on):
+			continue
+		if merdiven_sec and (g.get("_ga") == null or float(g._ga.merdiven) < 0.5):
+			continue
 		var onceki: Vector3 = _konumlar.get(p.get_instance_id(), Vector3.INF)
 		var yuruyen := onceki != Vector3.INF and Vector2(p.global_position.x - onceki.x, p.global_position.z - onceki.z).length() >= 0.2
 		var d := p.global_position.distance_to(mer)
@@ -185,17 +195,35 @@ func _process(delta: float) -> void:
 	_tani()
 
 
+## G34c: işaret aracı deney sahnesiyle aynı (tests/_ayak34/sahne.gd): taban ortasında, yalnız basılı ayakta
+var _olcu_t = null
+var _olcu_k: Node3D = null
+var _son_orta := [Vector3.INF, Vector3.INF]
+
 func _tani() -> void:
 	var g := kisi.get_node_or_null("GDeri")
 	if g == null or g.get("model") == null:
 		return
+	if _olcu_t == null or _olcu_k != kisi:
+		_olcu_t = preload("res://tests/_ayak34c/olcu.gd").new(g)
+		_olcu_k = kisi
+		_son_orta = [Vector3.INF, Vector3.INF]
+		for s in 2:
+			if is_instance_valid(_isaret[s]):
+				(_isaret[s] as Node).queue_free()
+			_temas[s] = false
+	var dt := get_process_delta_time()
 	for s in 2:
-		var ap: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
-		if ap == Vector3.INF:
+		var orta: Vector3 = _olcu_t.taban_orta(s)
+		if orta == Vector3.INF:
 			continue
-		var tb := ap - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
-		var zy := Unclip.floor_y(kisi, tb, 0.6, 1.2)
-		var t := not is_nan(zy) and tb.y - zy <= 0.025
+		var zy := Unclip.floor_y(kisi, orta, 0.6, 1.2)
+		var en: float = float(_olcu_t.temas_y(s)) - zy if not is_nan(zy) else INF
+		var hz := 0.0
+		if _son_orta[s] != Vector3.INF and dt > 0.0:
+			hz = Vector2(orta.x - _son_orta[s].x, orta.z - _son_orta[s].z).length() / dt
+		_son_orta[s] = orta
+		var t: bool = en <= 0.025 and not is_nan(zy) and (hz < 0.3 or _temas[s])
 		if t and not _temas[s]:
 			var m := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
@@ -209,8 +237,9 @@ func _tani() -> void:
 			mt.no_depth_test = true
 			m.material_override = mt
 			ch.add_child(m)
-			m.global_position = Vector3(tb.x, zy + 0.004, tb.z)
+			m.global_position = Vector3(orta.x, zy + 0.004, orta.z)
 			_isaret[s] = m
 		elif not t and _temas[s] and is_instance_valid(_isaret[s]):
-			get_tree().create_timer(0.05).timeout.connect((_isaret[s] as Node).queue_free)
+			(_isaret[s] as Node3D).visible = false
+			(_isaret[s] as Node).queue_free()
 		_temas[s] = t
