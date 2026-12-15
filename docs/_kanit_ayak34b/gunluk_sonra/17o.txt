@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter17o.tscn osmanli_isci@@Node3D@36878 0.00 tasi ayak=L deger=0.009 kayma_hiz=0.049 kare=2 katman=2 anim=idle is=carry at=(14.3, -0.1, 0.4)
+AYAKTANI neden= wa=1.00 seyrek=2 guncel=true d=3.1 v34=0.00 dt=0.068 kisi=@Node3D@36878 ebeveyn=Chapter17o(Node3D) ebeveyn_y=(0.0, 0.0, 0.0) kok_y=-0.14 ga=kip1 bas[true, true] adim[-1.00,-1.00] pel0.06 isintrue | l taban_y=-0.10 isinlar: @StaticBody3D@191@0.10(-) @StaticBody3D@195@-0.00(bas) onmesh=false ag=@MeshInstance3D@196@-0.00(/root/Chapter17o/@MeshInstance3D@196) | r taban_y=-0.03 isinlar: @StaticBody3D@191@0.03(-) @StaticBody3D@195@0.00(bas) onmesh=false ag=@MeshInstance3D@196@0.00(/root/Chapter17o/@MeshInstance3D@196)
+AUTOTEST PASS chapter=17o variant= outcome=17O.1 acc=1.00 water=4 pours=10.0 kadri=true

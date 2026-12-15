@@ -1,0 +1,9 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter31o.tscn asker_yeniceri@@Node3D@94352 0.00 tasi deger=-0.031 kare=1 katman=2 anim=idle is= at=(-1.5, 0.0, -83.8)
+AYAKTANI neden= wa=1.00 seyrek=2 guncel=false d=16.6 v34=0.00 dt=0.206 kisi=@Node3D@94352 ebeveyn=@Node3D@93227(Node3D) ebeveyn_y=(0.0, 0.0, 0.0) kok_y=0.00 ga=kip1 bas[true, true] adim[-1.00,-1.00] pel-0.01 isinfalse | l taban_y=-0.02 isinlar: @StaticBody3D@93228@0.03(bas) onmesh=false ag=@MeshInstance3D@93231@0.04(t/Chapter31o/@Node3D@181/@Node3D@93227/@MeshInstance3D@93231) | r taban_y=-0.00 isinlar: @StaticBody3D@93228@0.01(bas) onmesh=false ag=@MeshInstance3D@93231@0.02(t/Chapter31o/@Node3D@181/@Node3D@93227/@MeshInstance3D@93231)
+AYAKKAYMA_KAPSAM olculen=483 takilma=2450
+VISAUDIT_ADAY ayak_kok_havada_tekkare chapter31o.tscn osm_cocuk@@Node3D@95288 0.56 yuru deger=0.993 kare=1 katman=1 anim=walk is= at=(4.0, 1.0, -77.5)
+AYAKTANI neden=1 wa=1.00 seyrek=1 guncel=true d=4.3 v34=0.32 dt=0.219 kisi=@Node3D@95288 ebeveyn=@Node3D@181(Node3D) ebeveyn_y=(0.0, 0.0, 0.0) kok_y=0.98 ga=kip2 bas[false, true] adim[-1.00,-1.00] pel0.00 isintrue | l taban_y=1.20 isinlar: @StaticBody3D@93228@-1.19(bas) onmesh=false ag=@MeshInstance3D@93233@-1.17(t/Chapter31o/@Node3D@181/@Node3D@93227/@MeshInstance3D@93233) | r taban_y=1.02 isinlar: @StaticBody3D@93228@-1.01(bas) AraziCarpisma@-1.14(bas) onmesh=false ag=@MeshInstance3D@93233@-0.99(t/Chapter31o/@Node3D@181/@Node3D@93227/@MeshInstance3D@93233)
+AYAKKAYMA_KAPSAM olculen=739 takilma=3066
+AYAKKAYMA_KAPSAM olculen=1232 takilma=3099
+AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(161) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=0

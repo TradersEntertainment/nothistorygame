@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma_tekkare chapter24o.tscn azap2@@Node3D@30130 0.00 is ayak=R deger=0.064 kayma_hiz=0.276 kare=1 katman=2 anim= is=sit_ground at=(-12.8, 0.0, -3.1)
+AYAKTANI neden=1 wa=0.00 seyrek=2 guncel=true d=16.1 v34=0.00 dt=0.233 kisi=@Node3D@30130 ebeveyn=Chapter24o(Node3D) ebeveyn_y=(0.0, 0.0, 0.0) kok_y=0.00 ga=yok | l taban_y=0.00 isinlar: @StaticBody3D@25951@-0.00(bas) @StaticBody3D@25954@-0.00(-) onmesh=false ag=@MeshInstance3D@25952@-0.00(/root/Chapter24o/@Node3D@179/@MeshInstance3D@25952) | r taban_y=-0.00 isinlar: @StaticBody3D@25951@0.00(bas) @StaticBody3D@25954@0.00(-) onmesh=false ag=@MeshInstance3D@25952@0.00(/root/Chapter24o/@Node3D@179/@MeshInstance3D@25952)
+AUTOTEST PASS chapter=24o variant= outcome=24O.1 calmed=3 kadri=false tea=0 menu=false eclipse=false
