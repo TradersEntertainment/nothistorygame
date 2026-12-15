@@ -72,6 +72,19 @@ func _ready() -> void:
 			mbp_ok, mbp, mbp_o, ses_ok, ses, ses_o, aralik, float(sure_us) / maxf(ornek, 1)])
 		if mbp_o < 90.0 or ses_o < 90.0 or aralik > 0:
 			hata += 1
+	# G33b: statik vizem pozları tools/agiz/statik_poz.json ile aynı (Python ölçü araçları oyunla aynı pozu ölçsün)
+	var js = JSON.parse_string(FileAccess.get_file_as_string("res://tools/agiz/statik_poz.json"))
+	var esle := {"A": LipSync.ACIK, "E": LipSync.GEN_E, "I": LipSync.GEN_I, "O": LipSync.YUV_O, "U": LipSync.YUV_U,
+		"ORTA": LipSync.ORTA, "DIS": LipSync.DIS, "F": LipSync.F, "MBP": LipSync.KAPALI, "SESSIZ": LipSync.DINLENME}
+	var fark := 0.0
+	for k in esle:
+		var sp := LipSync.statik_poz(esle[k])
+		var j: Array = js[k]
+		var d := (sp - Vector3(j[0], j[1], j[2])).abs()
+		fark = maxf(fark, maxf(d.x, maxf(d.y, d.z)))
+	print("AGIZBIRIM statik_poz_json en_fark=%.4f" % fark)
+	if fark > 0.002:
+		hata += 1
 	# yedek çizelge: aralıklar eşit değil, sessizlikte dinlenme
 	var y := LipSync.metin_cizelge("Bay Tolga. Adınız T ile mi başlıyor?", 3.0)
 	var ts2: PackedFloat32Array = y["t"]

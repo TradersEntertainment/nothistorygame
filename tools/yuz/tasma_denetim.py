@@ -17,29 +17,28 @@ from sayfa import uygula, poz_karisim
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "olcu.json")
 POZLAR = {
     "agiz_ac": {"agiz_ac": 1.0},
-    # G33: agiz_o / agiz_e çenesiz köşe pozu; oyunda köşe çene açıklığıyla birlikte gelir (lip_sync.gd poz: yuvarlak ×
-    # (0,5 + 0,5·çene/0,4), geniş × (0,35 + 0,65·çene/0,5)), yalnız başına tam ağırlıkta oluşmaz. Eski tek başına
-    # "agiz_o"/"agiz_e" denetimi (G31: çeneli pozlar) yerine oyunun en büyük bileşimleri:
-    "agiz_o": {"agiz_ac": 0.368, "agiz_o": 0.8},
-    "agiz_e": {"agiz_ac": 0.361, "agiz_e": 0.6},
+    # G33b: vizem köşe pozları oyundaki en büyük bileşimleriyle (çene = statik vizem çenesi × model cene_a, aşağıda;
+    # tools/agiz/statik_poz.json = LipSync.statik_poz)
+    "agiz_o": {"agiz_ac": 0.7732, "agiz_o": 0.8},
+    "agiz_e": {"agiz_ac": 0.5052, "agiz_e": 0.8},
     "ac+gulumse": {"agiz_ac": 1.0, "gulumse": 1.0},
     "ac+uzgun": {"agiz_ac": 1.0, "uzgun": 1.0},
     "ac+alay": {"agiz_ac": 1.0, "alay": 1.0},
     "konusma": {"agiz_ac": 0.7, "agiz_o": 0.8},
     "goz_kirp": {"goz_kirp": 1.0},
-    # G33 vizem pozları (oyundaki en büyük ağırlıklarla: çene = çene eğrisi (lip_sync.gd CENE_OLU/CENE_EGRI:
-    # ((j − 0,03)/0,97)^0,5) × AGIZ_EN 0,6 × AGIZ_SINIR 0,8; köşe = vizem köşesi × lip_sync.gd poz köşe kapısı;
-    # scripts/npc/lip_sync.gd POZ)
-    "vz_ACIK": {"agiz_ac": 0.48, "agiz_e": 0.25},
-    "vz_O": {"agiz_ac": 0.368, "agiz_o": 0.8},
-    "vz_U": {"agiz_ac": 0.271, "agiz_o": 1.0},
-    "vz_E": {"agiz_ac": 0.361, "agiz_e": 0.6},
-    "vz_I": {"agiz_ac": 0.271, "agiz_e": 0.85},
-    "vz_DIS": {"agiz_ac": 0.162, "agiz_e": 0.433},
-    "vz_F": {"agiz_ac": 0.129, "agiz_e": 0.21},
+    # G33b vizem pozları: tools/agiz/statik_poz.json (LipSync.statik_poz: tutulan, vurgulu vizem); agiz_ac burada vizem
+    # çenesidir, denetle() model başına cene_a ile çarpar (g_deri_yuz.gd: ag.x × cene_a)
+    "vz_ACIK": {"agiz_ac": 1.0, "agiz_e": 0.25},
+    "vz_O": {"agiz_ac": 0.7732, "agiz_o": 0.8},
+    "vz_U": {"agiz_ac": 0.6082, "agiz_o": 1.0},
+    "vz_E": {"agiz_ac": 0.5052, "agiz_e": 0.8},
+    "vz_I": {"agiz_ac": 0.4227, "agiz_e": 0.8995},
+    "vz_DIS": {"agiz_ac": 0.1546, "agiz_e": 0.3031},
+    "vz_F": {"agiz_ac": 0.0928, "agiz_e": 0.1412},
+    "vz_ORTA": {"agiz_ac": 0.2577, "agiz_e": 0.137},
     "vz_KAPALI": {},     # dudaklar dinlenmede birleşik (lip_sync.gd POZ KAPALI = 0, 0, 0)
     # gülümserken geniş köşe gülümsemeye yer bırakır (g_deri_yuz.gd: agiz_e × (1 − gulumse))
-    "vz_ACIK+gulumse": {"agiz_ac": 0.48, "agiz_e": 0.25 * 0.25, "gulumse": 0.75},
+    "vz_ACIK+gulumse": {"agiz_ac": 1.0, "agiz_e": 0.25 * 0.25, "gulumse": 0.75},
     # G31b (motor içi karede bulundu): ağız KAPALIYKEN ifade — köşeler oynar, diş/perde deriden sızmamalı
     "gulumse": {"gulumse": 1.0},
     "uzgun": {"uzgun": 1.0},
@@ -76,7 +75,10 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
         if pz.startswith("vz_") or pz in ("agiz_o", "agiz_e"):
             # G33: oyundaki model başına vizem köşe çarpanı (g_deri_yuz.gd: agiz_o/agiz_e × kose)
             ko = float(olc.get("kose_o", 1.0)); ke = float(olc.get("kose_e", 1.0))
-            ag = {k: (x * ko if k == "agiz_o" else x * ke if k == "agiz_e" else x) for k, x in ag.items()}
+            ca = float(olc.get("cene_a", 0.8))
+            kg = float(olc.get("kose_g", 1.0))      # G33b: konuşurken (çene açık) gülümseme köşesi model başına
+            ag = {k: (x * ko if k == "agiz_o" else x * ke if k == "agiz_e" else x * ca if k == "agiz_ac"
+                      else x * (1.0 - (1.0 - kg) * min(ag.get("agiz_ac", 0.0), 1.0)) if k == "gulumse" else x) for k, x in ag.items()}
         P2 = uygula(m, poz_karisim(ad, olc, ag))
         for aci in ACILAR:
             if secim is not None and (pz, aci) not in secim:
