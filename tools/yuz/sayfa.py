@@ -16,7 +16,7 @@ POZ = {
     "agiz_ac": {"Jaw": {"rz": -0.30}},
     # G33: yalnız dudak köşesi (çene agiz_ac'tan; vizem çizelgesi çeneyi ayrı sürer)
     # G33 (2. tur, inceleme: "O hiç yuvarlak değil"): köşe daha içe, dudak daha öne
-    "agiz_o": {"Agiz": {"t": [0.09, 0.0, -0.26]}},
+    "agiz_o": {"Agiz": {"t": [0.12, 0.0, -0.16]}},   # G33b: içe öteleme ağız yarı genişliğine göre (poz_karisim)
     "agiz_e": {"Agiz": {"t": [-0.03, 0.04, 0.18]}},   # G33b: köşe daha yana
     "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
     "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},
@@ -65,6 +65,13 @@ def kemik_matris(ad, olc, poz, agirlik=1.0):
     return M
 
 
+def yuvarlak_k(olc):
+    """G33b: O/U köşe içe ötelemesi ağız yarı genişliğiyle orantılı (POZ değeri yarı genişliği 0,40 ipd olan ağız için;
+    dar ağızda -0,26 ipd sabit öteleme köşeleri ortada birleştirip O'yu noktaya çeviriyordu)"""
+    y = olc.get("agiz_yar")
+    return float(y) / float(olc["ipd"]) / 0.40 if y else 1.0
+
+
 def poz_karisim(ad, olc, agirliklar):
     """Birden çok ifadenin bileşimi (oyundaki _uygula gibi): öteleme toplanır, dönmeler çarpılır; toplam çene açısı
     tam açık çene açısıyla sınırlı (DÜZELTME 8)."""
@@ -85,6 +92,8 @@ def poz_karisim(ad, olc, agirliklar):
                         rot[h] = rotz(v["rz"] * a) @ rot[h]
                 if "t" in v:
                     t = np.array(v["t"], float) * ipd * a
+                    if ifd == "agiz_o":
+                        t[2] *= yuvarlak_k(olc)
                     if not sag:
                         t[2] = -t[2]
                     tr[h] = tr[h] + t

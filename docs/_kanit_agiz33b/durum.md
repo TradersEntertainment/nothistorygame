@@ -20,7 +20,7 @@ Dal `wip/agiz33b` (taban `wip/taban35` 9634d267). Görev: konuşan ağız 2. tur
 - **Bulunan taban hatası:** `halil2` (Çandarlı Halil) yüzünün G31 nirengisi ağzı SARIĞA koymuştu (konuşunca sarıkta
   delik açılıyordu, yüz kıpırdamıyordu; `kare/halil2_sarik_once_sonra.png`). Bkz. Faz A.
 
-## Faz A: (sürüyor)
+## Faz A: TAMAM
 
 - `lip_sync.gd POZ`: çene sütunu artık vizemin DOĞRUDAN açıklığı (tutulan, vurgulu vizemde `poz()` bu değeri verir):
   A 1,0 · E 0,52 · I 0,44 · O 0,78 · U 0,62 · ORTA 0,28 · DIS 0,18 · F 0,12 · m/b/p 0. Kök eğri (`pow 0,5`) kalktı;
@@ -37,3 +37,27 @@ Dal `wip/agiz33b` (taban `wip/taban35` 9634d267). Görev: konuşan ağız 2. tur
   kurdu (yüz kemiği payları Head'e, ek üçgenler ve yüz kemikleri söküldü); elle nirengiyle (`olcu.json` elle:
   ağız/burun/göz/kaş) `tools/yuz/yuz.py` yeniden koştu. Ağız artık yüzde (`kare/halil2_sarik_once_sonra.png`).
   Eski kesiğin sarıkta küçük açık kıymıkları kalıyor (dokuları sarığın astar adasından; onarım denemesi daha kötüydü).
+- Yüz boyu ölçüsü düzeltildi (1. oyun çekiminde Fatih'in açıklığı ölçülenin yarısıydı): Tripo yüzlerinde çene uzun
+  (ağız–çene / göz–ağız ortancası 1,15; insanda ≈ 0,8), kaş/göz oranları yüzü küçük buluyordu. Yüz boyu artık çene
+  ucundan ((göz − çene ucu)/0,62; sakal/eksik çene ağırlığında 3,1 × göz–ağız). `cene_a` yeniden (A hedefi 0,085).
+- Sonuç tabloları: `test/aciklik_once.txt`, `test/aciklik_sonra.txt` (23 model: önemli 20 + 3 figüran; hepsi A
+  0,083–0,087, E/I 0,035–0,045, O/U 0,050–0,062, ORTA 0,022–0,025, m/b/p 0; tek istisna kadri E 0,058 / ORTA 0,033).
+- Konuşmada ulaşılan açıklık (`tests/_agiz33b/dinamik.gd`, 1 500 satır): A çekirdeğinde ortanca çene önce 0,451
+  (tam çenenin) → sonra 0,908 × cene_a; vizem pozuna ulaşma 0,82–0,93.
+- YUZTASMA (vizem pozları, `tools/agiz/tasma_vz.py`): G33 58 → **49 piksel** (yeni ORTA pozu dahil;
+  `test/tasma_vz.txt`). Köşe sınırları 2. tur: `test/kose_sinir_2tur.txt`.
+- AGIZBIRIM PASS (`test/birim.log`): m/b/p tr %100, en %100; sessizlik 150 ms tr %96,3, en %97,6; statik poz = JSON.
+
+## Faz B: TAMAM
+
+- **Turuncu dudak kökü (ölçüldü):** doku değil. İmparator/Giustiniani'nin (ve 156 modelin çoğunun) dudak İÇ yüzü
+  köşe normalleri geriye (başın içine) bakıyor; karakter malzemesi gölge almıyor ve toon ışık: güneş/meşale
+  konuşanın arkasındayken yalnız bu yüzey tam ışık alıp yüzün geri kalanı gölgedeyken sert kenarlı turuncu şerit
+  okunuyordu. `tools/agiz/turuncu.py` (arkadan ışık, toon eşik, ağız çevresi aydınlık piksel): 156 modelde
+  önce/sonra `test/turuncu.txt`, kare `kare/turuncu_kok_*.png`. Düzeltme yüz malzemesinde yerel:
+  `g_deri_yuz.gd agiz_ic` dudak bandındaki geriye bakan normal öne yansıtılır ve bu iç yüz köşe rengiyle koyulur.
+  Oyun içinde 12b yakın karede turuncu şerit yok (`kare/serit_*`).
+- **Ağız içi:** cep köşe başına en yakın dudak noktasının dokusunu alıyordu (dudak çizgileri cebe taşınıp büyük açılan
+  ağızda "kırmızı çizgili parçalar"): artık tek doku noktası (ağız ortasına en yakın dudak), koyu kırmızı-kahve.
+- **Fatih diş bandı:** kirli beyaz; üst sıra dudak gölgesi, orta parlak, alt sıra içe yumuşak; sütunlar dönüşümlü
+  koyu (diş arası). `kare/fatih_dis_bandi_onizleme.png`. Bant geometrisi (yuz.py: düz şerit) değişmedi.

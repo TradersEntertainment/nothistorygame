@@ -1,0 +1,14 @@
+# Tur 1 (kör, 2 bağımsız incelemeci, 11 şerit karışık; harita tur1_harita.json). a/b/c
+serit_01 önce hikmet     A 3/2/6  B 3/2/6
+serit_02 sonra fatih12   A 5/5/4  B 4/4/4
+serit_03 önce imparator  A 2/3/1  B 3/4/1
+serit_04 sonra tolga     A 4/4/3  B 4/5/3
+serit_05 sonra imparator A 6/4/6  B 4/2/5
+serit_06 önce tolga      A 6/4/6  B 5/4/7
+serit_07 sonra fatih     A 4/4/3  B 4/5/2
+serit_08 önce nihat      A 4/3/5  B 3/2/5
+serit_09 sonra hikmet    A 6/7/6  B 6/7/6
+serit_10 önce fatih      A 5/5/2  B 4/3/2
+serit_11 sonra nihat     A 6/6/4  B 5/6/4
+Ortak eleştiriler (sonra): köşelerde gri/turuncu/siyah üçgen kopuk parçalar (Nihat, Fatih, Tolga), O yuvarlak değil,
+Fatih gri/beyaz düz diş çubuğu, Hikmet tek kopuk diş, Tolga keskin kama biçimli dişsiz boşluk, İmparator hareket az.

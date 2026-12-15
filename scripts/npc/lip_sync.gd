@@ -72,14 +72,14 @@ const AD := ["DINLENME", "KAPALI", "F", "YUVARLAK_O", "YUVARLAK_U", "GENIS_E", "
 const POZ := [
 	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
 	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
-	[0.12, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
+	[0.15, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
 	[0.70, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne
-	[0.62, 1.00, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne
+	[0.62, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne
 	[0.52, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler
 	[0.44, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene
 	[1.00, 0.00, 0.25],   # ACIK (a)
-	[0.28, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
-	[0.18, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
+	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
+	[0.17, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
 ]
 const UNLU := [YUV_O, YUV_U, GEN_E, GEN_I, ACIK]
 ## Birlikte söyleme: poz ±35 ms'lik beş örneğin ağırlıklı ortalaması (vizemler arası ≈ 70 ms yumuşak geçiş)
@@ -92,7 +92,7 @@ const KAPALI_EN_AZ := 0.045
 ## Ölü bölge: birlikte söyleme kuyruğundaki küçük artıklar sessizlikte ağzı aralık bırakmasın (G33b: eğri yok, doğrusal)
 const CENE_OLU := 0.03
 ## Ünsüz komşu ünlüyle karışınca en çok bu çene (yarı açık salınım: her hecede tam kapanmaz, ünlü kadar da açılmaz)
-const UNSUZ_TAVAN := 0.40
+const UNSUZ_TAVAN := 0.30
 
 static var _dil := ""
 static var _veri := PackedByteArray()
@@ -309,7 +309,7 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 	# ses zarfı: sessizlikte ağız kapanır, sesin kısıldığı yerde biraz daha az açılır (yalnız kısar, büyütmez)
 	var z := zarf(c, tt)
 	if z >= 0.0:
-		out.x *= clampf(0.35 + 0.9 * z, 0.0, 1.0)
+		out.x *= clampf(0.2 + 1.0 * z, 0.0, 1.0)
 	out.x = clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0)
 	# köşe biçimi çene açıklığıyla birlikte: kapalıya yakın ağızda köşeyi tam germek cebi ve dişi dudak kenarından
 	# sızdırıyordu (YUZTASMA); konuşan insanda da yuvarlak/geniş dudak çeneyle birlikte açılır

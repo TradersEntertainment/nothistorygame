@@ -24,7 +24,7 @@ TASMAVZ model=biz_okcu 0
 TASMAVZ model=biz_papaz 0
 TASMAVZ model=biz_saray_1 0
 TASMAVZ model=biz_saray_2 0
-TASMAVZ model=bizans_pecheli vz_DIS=3
+TASMAVZ model=bizans_pecheli vz_ORTA=1
 TASMAVZ model=buro_cemal 0
 TASMAVZ model=buro_hatice 0
 TASMAVZ model=buro_memur 0
@@ -40,7 +40,7 @@ TASMAVZ model=ceneviz_tuccar 0
 TASMAVZ model=cengiz 0
 TASMAVZ model=curie 0
 TASMAVZ model=deniz 0
-TASMAVZ model=dervis vz_DIS=1
+TASMAVZ model=dervis 0
 TASMAVZ model=deveci 0
 TASMAVZ model=diyojen 0
 TASMAVZ model=dragan 0
@@ -82,7 +82,7 @@ TASMAVZ model=kleopatra 0
 TASMAVZ model=kolomb 0
 TASMAVZ model=kukuletali 0
 TASMAVZ model=kurye 0
-TASMAVZ model=latin_halk_1 0
+TASMAVZ model=latin_halk_1 vz_F=1
 TASMAVZ model=latin_halk_2 0
 TASMAVZ model=latin_kaptan_c 0
 TASMAVZ model=latin_kaptan_v 0
@@ -113,13 +113,13 @@ TASMAVZ model=osm_sarikli_sivil 0
 TASMAVZ model=osm_ulema 0
 TASMAVZ model=osmanli_isci 0
 TASMAVZ model=radu 0
-TASMAVZ model=rehber_2187 vz_DIS=4 vz_F=5 vz_ORTA=2
-TASMAVZ model=rehber_2187b vz_DIS=1 vz_F=3 vz_KAPALI=5
+TASMAVZ model=rehber_2187 vz_DIS=4 vz_F=6 vz_ORTA=5
+TASMAVZ model=rehber_2187b vz_DIS=1 vz_F=3 vz_ORTA=1 vz_KAPALI=5
 TASMAVZ model=rizzo 0
 TASMAVZ model=roma_lejyoner 0
 TASMAVZ model=roma_senator 0
 TASMAVZ model=s1977_cocuk 0
-TASMAVZ model=s1977_erkek vz_DIS=2 vz_F=7
+TASMAVZ model=s1977_erkek vz_DIS=4 vz_F=4 vz_ORTA=2
 TASMAVZ model=s1977_kadin 0
 TASMAVZ model=s2026_erkek 0
 TASMAVZ model=s2026_kadin 0
@@ -140,18 +140,18 @@ TASMAVZ model=tolga 0
 TASMAVZ model=tolga2 0
 TASMAVZ model=tolga_fessiz 0
 TASMAVZ model=tolga_kaftan 0
-TASMAVZ model=tolga_pijama vz_ORTA=1
+TASMAVZ model=tolga_pijama vz_F=1 vz_ORTA=1
 TASMAVZ model=topcubasi 0
 TASMAVZ model=tuccar 0
 TASMAVZ model=ulak 0
 TASMAVZ model=urban 0
 TASMAVZ model=usta_mahmud 0
-TASMAVZ model=venedik_denizci 0
+TASMAVZ model=venedik_denizci vz_F=1
 TASMAVZ model=venedik_terzi 0
 TASMAVZ model=vezir 0
-TASMAVZ model=vezir2 0
+TASMAVZ model=vezir2 vz_DIS=1 vz_ORTA=1
 TASMAVZ model=vlad 0
 TASMAVZ model=vlad_cocuk 0
 TASMAVZ model=yakovos 0
 TASMAVZ model=zaganos 0
-TASMAVZ_TOPLAM FAIL model=156 piksel=49 vz_ACIK=0 vz_O=0 vz_U=0 vz_E=0 vz_I=1 vz_DIS=11 vz_F=15 vz_ORTA=3 vz_KAPALI=19 vz_ACIK+gulumse=0 agiz_o=0 agiz_e=0
+TASMAVZ_TOPLAM FAIL model=156 piksel=57 vz_ACIK=0 vz_O=0 vz_U=0 vz_E=0 vz_I=1 vz_DIS=10 vz_F=16 vz_ORTA=11 vz_KAPALI=19 vz_ACIK+gulumse=0 agiz_o=0 agiz_e=0

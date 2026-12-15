@@ -30,7 +30,7 @@ const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "
 ## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
-	"agiz_o": {"Agiz": {"t": Vector3(0.09, 0.0, -0.26)}},
+	"agiz_o": {"Agiz": {"t": Vector3(0.12, 0.0, -0.16)}},   # G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği)
 	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}},   # G33b: köşe daha yana (E/I okunsun; 0,12 yarık gibiydi)
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
@@ -101,6 +101,8 @@ var kose_e := 1.0
 var cene_a := 0.8
 ## G33b: açık ağızda gülümseme köşesi (perde taşan modelde < 1; tools/agiz/kose_sinir.py)
 var kose_g := 1.0
+## G33b: O/U köşe içe öteleme çarpanı (ağız yarı genişliği / 0,40 ipd; g_deri_yuz_veri.gd yuvarlak_k)
+var yuvarlak_k := 1.0
 var son_konum := -1.0
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
@@ -156,6 +158,7 @@ func kur(gd) -> bool:
 	kose_e = float(v.get("kose_e", 1.0))
 	cene_a = float(v.get("cene_a", 0.8))
 	kose_g = float(v.get("kose_g", 1.0))
+	yuvarlak_k = float(v.get("yuvarlak_k", 1.0))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
@@ -500,6 +503,8 @@ func _uygula() -> void:
 						rot[h] = Quaternion(Vector3(0, 0, 1), float(v["rz"]) * a) * rot[h]
 				if v.has("t"):
 					var t: Vector3 = v["t"] * ipd * a
+					if ifd == "agiz_o":
+						t.z *= yuvarlak_k
 					if not sag:
 						t.z = -t.z
 					tr[h] += t
@@ -553,7 +558,7 @@ const NORMAL_DUZELT := true
 ## < 0,2 × 2·cep yarıçapı: bıyık altı ve sakal altı dışarıda)
 const DUDAK_IC := 0.42
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 8
+const AGIZ_IC_SURUM := 9
 
 
 ## ölçüm: son agiz_ic çağrısında öne çevrilen normal sayısı
@@ -649,9 +654,11 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 						alt += 1
 			var sira := 0 if ust == 0 else (2 if alt == 0 else 1)
 			var si := zl.find(snappedf(v[k].z, 1e-5))
-			var yan := pow(absf(v[k].z - zc) / zr, 2.0)
-			var f: float = float(DIS_SIRA[sira]) * (1.0 - 0.45 * yan) * (DIS_ARALIK if si % 2 == 1 else 1.0)
-			cl[k] = Color(DIS_RENK.r * f, DIS_RENK.g * f, DIS_RENK.b * f, cl[k].a)
+			var u := absf(v[k].z - zc) / zr
+			var f: float = float(DIS_SIRA[sira]) * (1.0 - 0.45 * u * u) * (DIS_ARALIK if si % 2 == 1 else 1.0)
+			# uçlar (ağız köşesi) ağız içi karanlığına karışır: köşede gri üçgen / kopuk diş parçası okunmasın (tur 1)
+			var renk := (DIS_RENK * f).lerp(IC_DERIN_UST, smoothstep(0.5, 0.95, u))
+			cl[k] = Color(renk.r, renk.g, renk.b, cl[k].a)
 	# --- G33b turuncu dudak kökü: ağız çevresinde geriye bakan deri normali öne yansıtılır
 	if NORMAL_DUZELT and arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
 		var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]

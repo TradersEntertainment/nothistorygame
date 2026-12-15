@@ -1,7 +1,7 @@
-AGIZBIRIM dil=tr kayit=5817 bayt=2945161 yukleme_ms=31.8 (dizin dahil, ilk cizelge cagrisi 31.8 ms)
-AGIZBIRIM dil=tr mbp_kapali=28285/28287 (100.0%) sessizlik_150ms_kapali=11828/12285 (96.3%) aralik_disi=0 poz_us=7.1
-AGIZBIRIM dil=en kayit=5817 bayt=3093617 yukleme_ms=33.4 (dizin dahil, ilk cizelge cagrisi 33.8 ms)
-AGIZBIRIM dil=en mbp_kapali=19596/19596 (100.0%) sessizlik_150ms_kapali=14458/14806 (97.6%) aralik_disi=0 poz_us=7.4
+AGIZBIRIM dil=tr kayit=5817 bayt=2945161 yukleme_ms=33.8 (dizin dahil, ilk cizelge cagrisi 33.8 ms)
+AGIZBIRIM dil=tr mbp_kapali=28285/28287 (100.0%) sessizlik_150ms_kapali=11929/12285 (97.1%) aralik_disi=0 poz_us=7.2
+AGIZBIRIM dil=en kayit=5817 bayt=3093617 yukleme_ms=35.5 (dizin dahil, ilk cizelge cagrisi 35.9 ms)
+AGIZBIRIM dil=en mbp_kapali=19596/19596 (100.0%) sessizlik_150ms_kapali=14493/14806 (97.9%) aralik_disi=0 poz_us=7.2
 AGIZBIRIM statik_poz_json en_fark=0.0000
 AGIZBIRIM yedek kare=30 farkli_aralik=5 son=2.95
 AGIZBIRIM PASS hata=0
