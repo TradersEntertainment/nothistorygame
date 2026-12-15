@@ -1,0 +1,21 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30279 0.00 is ayak=L deger=0.058 kayma_hiz=0.389 katman=2 anim= is= at=(-3.7, 9.6, 60.6)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30153 0.00 is ayak=R deger=0.076 kayma_hiz=0.254 katman=2 anim= is= at=(-11.2, 9.6, 60.6)
+VISAUDIT_ADAY ayak_gomuk chapter38o.tscn asker_yeniceri@@Node3D@28057 0.00 dur deger=-0.545 katman=1 anim=standing_relax is= at=(-7.4, 1.0, 51.6)
+AYAKKAYMA_KAPSAM olculen=20453 takilma=1089
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40471 yan=l kemik=omuz aci=-142 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40471 yan=r kemik=omuz aci=142 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40355 yan=l kemik=omuz aci=-151 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40355 yan=r kemik=omuz aci=151 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=azap2@@Node3D@40864 yan=l kemik=omuz aci=106 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=azap2@@Node3D@40864 yan=r kemik=omuz aci=-111 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=biz_mizrakci@@Node3D@25616 yan=l kemik=omuz aci=92 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=biz_mizrakci@@Node3D@25616 yan=r kemik=omuz aci=-90 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30417 1.10 is ayak=L deger=0.196 kayma_hiz=1.100 katman=2 anim= is= at=(1.2, 9.6, 60.8)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30544 1.10 is ayak=L deger=0.196 kayma_hiz=1.101 katman=2 anim= is= at=(6.2, 9.6, 60.8)
+VISAUDIT_ADAY ayak_havada chapter38o.tscn osmanli_isci@@Node3D@27673 0.22 yuru deger=0.064 katman=1 anim=walk is= at=(20.3, 1.0, 55.9)
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@41115 yan=l kemik=omuz aci=136 is=swim esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@41115 yan=r kemik=omuz aci=-117 is=swim esya=-
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@41115 0.81 is ayak=L deger=0.121 kayma_hiz=0.808 katman=2 anim= is=swim at=(10.1, 0.9, 57.8)
+AYAKKAYMA_KAPSAM olculen=46179 takilma=1831
+AUTOTEST PASS chapter=38o variant= outcome=38O.1 oars=10 arrows=0 forks=3/3 fire=true pulled=true oil=false snaps=0 splashes=0 explored=15.3 helper=false slips=0

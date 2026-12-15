@@ -1,0 +1,9 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter28o kisi=asker_yeniceri@@Node3D@19202 yan=l kemik=omuz aci=-90 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter28o kisi=azap2@@Node3D@19319 yan=l kemik=omuz aci=-87 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter28o kisi=asker_yeniceri@@Node3D@20316 yan=r kemik=omuz aci=87 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter28o.tscn asker_yeniceri@@Node3D@19202 0.00 is ayak=R deger=0.133 kayma_hiz=0.886 katman=2 anim= is= at=(3.8, -3.6, 134.2)
+VISAUDIT_ADAY ayak_kayma chapter28o.tscn azap2@@Node3D@19319 0.00 is ayak=R deger=0.156 kayma_hiz=1.039 katman=2 anim= is= at=(5.7, -3.6, 134.1)
+VISAUDIT_ADAY ayak_kayma chapter28o.tscn asker_yeniceri@@Node3D@19939 2.60 is ayak=R deger=0.496 kayma_hiz=3.305 katman=2 anim= is= at=(4.4, -3.6, 135.9)
+VISAUDIT_ADAY ayak_kayma chapter28o.tscn osm_sarikli_er@@Node3D@20060 2.60 is ayak=R deger=0.491 kayma_hiz=3.276 katman=2 anim= is= at=(6.0, -3.6, 136.0)
+AUTOTEST PASS chapter=28o variant= outcome=28O.1 stakes=4 slips=0 hit=true master=false roller_every=4.0 rollers=2 sur=yeni

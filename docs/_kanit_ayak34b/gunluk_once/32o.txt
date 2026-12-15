@@ -1,0 +1,17 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn azap2@@Node3D@22472 0.72 yuru ayak=L deger=0.675 kayma_hiz=3.468 katman=1 anim=idle is= at=(-17.0, -3.5, 59.2)
+VISAUDIT_ADAY ayak_havada chapter32o.tscn azap2@@Node3D@22472 1.25 yuru deger=0.048 katman=1 anim=walk is= at=(-17.0, -3.5, 58.5)
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn asker_yeniceri@@Node3D@21842 2.44 is ayak=L deger=0.365 kayma_hiz=2.434 katman=2 anim=idle is=walk at=(-17.8, -3.5, 70.6)
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn azap2@@Node3D@21965 0.00 konus ayak=L deger=0.148 kayma_hiz=0.986 katman=1 anim=idle is= at=(2.0, -3.5, 56.6)
+VISAUDIT_ADAY ayak_gomuk chapter32o.tscn usta_mahmud@@Node3D@22086 0.00 konus deger=-0.041 katman=1 anim=look_around is= at=(-16.0, -3.5, 78.2)
+VISAUDIT_ADAY ayak_gomuk chapter32o.tscn asker_yeniceri@@Node3D@23211 0.00 dur deger=-0.038 katman=1 anim=standing_relax is= at=(-16.0, -3.5, 75.2)
+VISAUDIT_ADAY ayak_gomuk chapter32o.tscn azap2@@Node3D@23325 0.00 dur deger=-0.039 katman=1 anim=look_around is= at=(-14.6, -3.5, 75.2)
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn azap2@@Node3D@22340 1.90 yuru ayak=R deger=0.285 kayma_hiz=1.900 katman=1 anim=run is= at=(-22.0, -3.5, 57.0)
+VISAUDIT_ADAY ayak_havada chapter32o.tscn azap2@@Node3D@22598 1.38 yuru deger=0.047 katman=1 anim=walk is= at=(17.0, -3.5, 56.6)
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=azap2@@Node3D@22846 yan=l kemik=omuz aci=126 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=azap2@@Node3D@22846 yan=r kemik=omuz aci=-127 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=asker_yeniceri@@Node3D@22963 yan=l kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=asker_yeniceri@@Node3D@22963 yan=r kemik=omuz aci=-159 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn azap2@@Node3D@22598 1.90 yuru ayak=L deger=0.323 kayma_hiz=2.156 katman=1 anim=idle is= at=(17.0, -3.5, 49.6)
+AYAKKAYMA_KAPSAM olculen=9829 takilma=324
+AUTOTEST PASS chapter=32o variant= outcome=32O.1 bundles=6/6 earth=2 arrows=0 rungs=6 bad=0 hits=3/3 fires=6 greek=2/2 hasan=water sur=yeni

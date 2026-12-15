@@ -1,0 +1,5 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_havada chapter27.tscn osm_sarikli_sivil@@Node3D@33177 0.00 dur deger=0.058 katman=1 anim=walk is= at=(3.9, 0.0, -68.0)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn latin_halk_2@@Node3D@32133 0.00 dur ayak=L deger=0.070 kayma_hiz=0.436 katman=2 anim=idle is= at=(5.2, 0.0, -48.2)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn latin_halk_2@@Node3D@32133 0.00 dur deger=-0.030 katman=2 anim=idle is= at=(5.2, 0.0, -48.2)
+AUTOTEST PASS chapter=27 variant= outcome=27.1 stayed=3 brig=false genoese=false

@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=1 takilma=0
+VISAUDIT_ADAY burulma sahne=Chapter13 kisi=urban@@Node3D@26120 yan=r kemik=omuz aci=-129 is=hammer esya=arac
+AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=

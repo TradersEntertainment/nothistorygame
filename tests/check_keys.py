@@ -15,8 +15,14 @@ with open('i18n/strings.csv', encoding='utf-8') as f:
             rows[row[0]] = row
 used = {}
 pat = re.compile(r'"((?:D|UI|SPK|FLOW|SIEGE|NOTE|CH|BARK|ITEM|EV)[A-Z0-9]*_[A-Z0-9_]+)"')
+# Ortam değişkeni adları metin anahtarı değildir (hud.gd: OS.get_environment("DSHOT_GECIKME")): OS.*_environment("…")
+# çağrısının ilk argümanı sayılmaz
+env_arg = re.compile(r'(?:get|has|set|unset)_environment\(\s*$')
 for p in glob.glob('scripts/**/*.gd', recursive=True):
-    for m in pat.finditer(open(p, encoding='utf-8').read()):
+    src = open(p, encoding='utf-8').read()
+    for m in pat.finditer(src):
+        if env_arg.search(src[max(0, m.start() - 40):m.start()]):
+            continue
         used.setdefault(m.group(1), p)
 bad = 0
 for k in dups:

@@ -1,0 +1,2 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0

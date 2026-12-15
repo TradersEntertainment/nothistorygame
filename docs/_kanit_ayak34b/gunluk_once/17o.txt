@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_gomuk chapter17o.tscn osmanli_isci@@Node3D@36661 0.00 tasi deger=-0.093 katman=2 anim=idle is=carry at=(14.3, -0.1, 0.4)
+AUTOTEST PASS chapter=17o variant= outcome=17O.1 acc=1.00 water=4 pours=10.0 kadri=true

@@ -1,0 +1,25 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@26948 0.00 is ayak=L deger=0.014 kayma_hiz=0.072 katman=2 anim=idle is=fall at=(72.5, 5.2, 151.5)
+VISAUDIT_ADAY burulma sahne=Chapter29o kisi=ceneviz_asker@@Node3D@26948 yan=r kemik=omuz aci=101 is=fall esya=-
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@27199 0.00 is ayak=L deger=0.058 kayma_hiz=0.301 katman=2 anim=look_around is=fall at=(74.4, 5.2, 154.4)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@26719 0.00 is ayak=L deger=0.265 kayma_hiz=1.027 katman=2 anim=look_around is=fall at=(70.9, 5.2, 149.1)
+VISAUDIT_ADAY burulma sahne=Chapter29o kisi=ceneviz_asker@@Node3D@26719 yan=l kemik=omuz aci=-155 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter29o kisi=ceneviz_asker@@Node3D@26719 yan=r kemik=omuz aci=-126 is=fall esya=-
+AYAKKAYMA_KAPSAM olculen=14949 takilma=4144
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@26488 0.00 is ayak=L deger=0.166 kayma_hiz=0.627 katman=2 anim=look_around is=fall at=(69.6, 5.2, 147.0)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@26607 0.23 yuru ayak=L deger=0.035 kayma_hiz=0.231 katman=1 anim=look_around is= at=(74.5, 5.2, 143.9)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@26841 0.23 yuru ayak=L deger=0.036 kayma_hiz=0.238 katman=1 anim=standing_relax is= at=(75.9, 5.2, 146.0)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@27482 0.23 yuru ayak=L deger=0.035 kayma_hiz=0.230 katman=1 anim=standing_relax is= at=(76.4, 5.2, 144.4)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@27078 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=look_around is= at=(77.4, 5.2, 148.4)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@27320 0.66 yuru ayak=R deger=0.107 kayma_hiz=0.662 katman=1 anim=idle is= at=(79.0, 5.2, 150.7)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@27619 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=standing_relax is= at=(81.1, 5.2, 140.8)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@27742 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=look_around is= at=(78.0, 5.2, 146.6)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@27873 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=standing_relax is= at=(82.6, 5.2, 143.0)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@27981 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=look_around is= at=(79.6, 5.2, 148.9)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn venedik_denizci@@Node3D@28104 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=look_around is= at=(84.4, 5.2, 145.5)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@28278 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.663 katman=1 anim=standing_relax is= at=(81.0, 5.2, 136.5)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@28508 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=look_around is= at=(82.4, 5.2, 139.0)
+VISAUDIT_ADAY ayak_kayma chapter29o.tscn ceneviz_asker@@Node3D@28744 0.66 yuru ayak=L deger=0.107 kayma_hiz=0.662 katman=1 anim=look_around is= at=(84.1, 5.2, 141.8)
+VISAUDIT_ADAY burulma sahne=Chapter29o kisi=ceneviz_asker@@Node3D@26488 yan=l kemik=omuz aci=-139 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter29o kisi=ceneviz_asker@@Node3D@26488 yan=r kemik=omuz aci=-110 is=fall esya=-
+AUTOTEST PASS chapter=29o variant= outcome=29O.1 hooks=4/5 gun=4/4

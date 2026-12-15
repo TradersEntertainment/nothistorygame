@@ -2705,6 +2705,7 @@ func _son_ic() -> void:
 	var dt := get_process_delta_time()
 	if w <= 0.0:
 		_hip_sabitle(dt)
+		preload("res://scripts/npc/klip_duzelt.gd").kare(self, dt)      # G34b: klibin ölçülmüş öne eğikliği ve kalça inişi (scripts/npc/klip_duzelt.gd)
 		# Animasyonun en alçak ayağı dinlenme tabanından alçak/yüksekse model o kadar kalkar/iner (gömük/havada ayak yok)
 		var amin := minf(_hip_ort.get("@ayak_%s_%d" % [_anim, _b["L_Foot"]], _ayak_taban), _hip_ort.get("@ayak_%s_%d" % [_anim, _b["R_Foot"]], _ayak_taban))
 		_ayak_ek = lerpf(_ayak_ek, (_ayak_taban - amin) * olcek, clampf(dt / KARISIM, 0.0, 1.0))
@@ -6793,7 +6794,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		# Katman 2'de kalça sonra dinlenmeye döner: uyluk başı dinlenmedeki yerinde (erim ona göre)
 		kalca[s] = gx * ((z["s"] as Vector3) if dinlenme else t0.origin)
 		erim = (float(z["a"]) + float(z["b"])) * sc * 0.985
-		z["a34"] = [Quaternion(t0.basis.orthonormalized()), Quaternion(t1.basis.orthonormalized())]
+		z["a34"] = [Quaternion(t0.basis.orthonormalized()), Quaternion(t1.basis.orthonormalized()), Quaternion(t2.basis.orthonormalized())]
 	if amin > 1e8:
 		amin = _ayak_taban
 	var duz_w := (gx * Vector3(0.0, 0.0 if dinlenme else amin - _ayak_taban, 0.0)).y
@@ -6834,10 +6835,10 @@ func _ayak34_uygula_ic(wa: float) -> void:
 		var pg := Quaternion(skel.get_bone_global_pose(skel.get_bone_parent(kem[0])).basis.orthonormalized())
 		var t0 := skel.get_bone_global_pose(kem[0])
 		var ar: Array = z.get("a34", [])
-		var g0: Quaternion = ar[0] if ar.size() == 2 else Quaternion(t0.basis.orthonormalized())
-		var g1: Quaternion = ar[1] if ar.size() == 2 else Quaternion(skel.get_bone_global_pose(kem[1]).basis.orthonormalized())
-		var r := _ik(z, g0, g1, gi * (_ga.hedef_w(s) as Vector3), 1.0, t0.origin)
+		var g0: Quaternion = ar[0] if ar.size() >= 2 else Quaternion(t0.basis.orthonormalized())
+		var g1: Quaternion = ar[1] if ar.size() >= 2 else Quaternion(skel.get_bone_global_pose(kem[1]).basis.orthonormalized())
 		var q2: Quaternion = gqi * (_ga.hedef_qw(s) as Quaternion)
+		var r := _ik(z, g0, g1, gi * (_ga.hedef_w(s) as Vector3), 1.0, t0.origin, _ga.diz_yonu(g0 * (z["off1"] as Vector3), q2, ar[2] if ar.size() == 3 else q2))
 		var l0: Quaternion = pg.inverse() * (r[0] as Quaternion)
 		var l1: Quaternion = (r[0] as Quaternion).inverse() * (r[1] as Quaternion)
 		var l2: Quaternion = (r[1] as Quaternion).inverse() * q2

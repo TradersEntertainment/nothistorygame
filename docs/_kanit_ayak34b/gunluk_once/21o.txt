@@ -1,0 +1,10 @@
+AYAKKAYMA_KAPSAM olculen=60 takilma=15
+VISAUDIT_ADAY ayak_kayma chapter21o.tscn tolga2@@Node3D@1317 0.04 is ayak=L deger=0.103 kayma_hiz=0.573 katman=2 anim= is= at=(-0.4, 0.0, -8.0)
+VISAUDIT_ADAY ayak_kayma chapter21o.tscn biz_muhafiz@@Node3D@1050 0.00 is ayak=R deger=0.200 kayma_hiz=1.062 katman=2 anim= is= at=(-0.8, 0.0, -9.1)
+VISAUDIT_ADAY burulma sahne=Chapter21o kisi=biz_muhafiz@@Node3D@1050 yan=r kemik=omuz aci=-87 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter21o kisi=biz_muhafiz@@Node3D@1050 yan=l kemik=omuz aci=-139 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter21o.tscn biz_mizrakci@@Node3D@1185 0.00 is ayak=L deger=0.063 kayma_hiz=0.420 katman=2 anim= is= at=(-0.8, 0.0, -9.7)
+VISAUDIT_ADAY burulma sahne=Chapter21o kisi=biz_mizrakci@@Node3D@1185 yan=l kemik=omuz aci=86 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter21o.tscn biz_mizrakci@@Node3D@674 0.00 tasi ayak=L deger=0.293 kayma_hiz=1.953 katman=2 anim=idle is= at=(0.2, 0.0, -19.1)
+VISAUDIT_ADAY burulma sahne=Chapter21o kisi=biz_mizrakci@@Node3D@674 yan=r kemik=omuz aci=-96 is= esya=lamp
+AUTOTEST PASS chapter=21o variant= outcome=21O.1 dug=6 raid=true ear=false

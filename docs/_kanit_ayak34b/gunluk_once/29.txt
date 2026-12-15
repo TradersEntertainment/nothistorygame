@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter29.tscn ceneviz_asker@@Node3D@26718 0.00 is ayak=L deger=0.076 kayma_hiz=0.310 katman=2 anim=idle is= at=(70.9, 5.2, 149.1)
+AYAKKAYMA_KAPSAM olculen=12556 takilma=6193
+AUTOTEST PASS chapter=29 variant= outcome=29.1 cut=6/6 boarders=0 fires=0 duel=true

@@ -1,0 +1,8 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26724 yan=l kemik=omuz aci=-93 is=sweep esya=iki_el
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26724 yan=r kemik=omuz aci=99 is=sweep esya=iki_el
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26604 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26988 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26483 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26856 yan=r kemik=omuz aci=-142 is= esya=-
+AUTOTEST PASS chapter=19 variant= outcome=19.1 suspicion=0 tezkire=false saved=false grain=0

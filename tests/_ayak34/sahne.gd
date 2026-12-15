@@ -21,6 +21,10 @@ var _temas := [false, false]
 var _kare := 0
 var _t := 0.0
 var _sure := 7.0
+## G34b (EGIKOLC=1): her karede modelin gövde eğikliği (kalça→boyun, dünyada dikeyden ileri, derece), baş ve kalça yüksekliği
+var _egik_olc := OS.get_environment("EGIKOLC") == "1"
+## G34b (GOVDEKAM=1): sol kamera bütün gövdeyi yandan gösterir (Fatih'in duruşu/eğikliği için)
+var _govde_kam := OS.get_environment("GOVDEKAM") == "1"
 
 
 func _ready() -> void:
@@ -99,13 +103,24 @@ func _process(delta: float) -> void:
 		fw = Vector3.BACK
 	# Sol: yandan, alçak, ayaklara (kişiyi izler)
 	var hedef_y := p + Vector3(0, 0.35, 0)
-	cam_y.global_position = cam_y.global_position.lerp(p + yan * 2.3 + Vector3(0, 0.55, 0) + fw * 0.3, 1.0 if _t < 0.2 else clampf(delta * 3.0, 0.0, 1.0))
+	var kp := p + yan * 2.3 + Vector3(0, 0.55, 0) + fw * 0.3
+	if durum == "merdiven":
+		# G34b: merdivende yan kamera basamakların yan yüzünün üstünden (alçak kamerada basamağın yan duvarı ayağı
+		# örtüyordu; inceleyiciler kenarı göremiyordu)
+		kp = p + yan * 2.5 + Vector3(0, 1.0, 0) - fw * 0.1
+		hedef_y = p + Vector3(0, 0.3, 0) + fw * 0.15
+	if _govde_kam:
+		hedef_y = p + Vector3(0, 0.85, 0)
+		kp = p + yan * 3.6 + Vector3(0, 0.9, 0)
+	cam_y.global_position = cam_y.global_position.lerp(kp, 1.0 if _t < 0.2 else clampf(delta * 3.0, 0.0, 1.0))
 	cam_y.look_at(hedef_y)
 	# Sağ: oyun kamerası gibi (arkadan-yandan, yukarıdan, 6 m)
 	cam_o.global_position = cam_o.global_position.lerp(p - fw * 3.5 + yan * 3.5 + Vector3(0, 3.2, 0), 1.0 if _t < 0.2 else clampf(delta * 2.0, 0.0, 1.0))
 	cam_o.look_at(p + Vector3(0, 0.8, 0))
 	cam_k.global_transform = cam_o.global_transform
 	_tani()
+	if _egik_olc:
+		_egik()
 	if kare_dir != "" and _t > 0.6:
 		_kare += 1
 		await RenderingServer.frame_post_draw
@@ -142,7 +157,10 @@ func _tani() -> void:
 			m.global_position = Vector3(tb.x, zy + 0.004, tb.z)
 			_isaret[s] = m
 		elif not t and _temas[s] and is_instance_valid(_isaret[s]):
-			get_tree().create_timer(0.05).timeout.connect((_isaret[s] as Node).queue_free)
+			# G34b: o karede silinir (0,05 sn'lik gecikmede kalkmış ayağın işareti bir iki kare yerde kalıyor, inceleyiciler
+			# "işaret ayaksız" diye kayma sanıyordu)
+			(_isaret[s] as Node3D).visible = false
+			(_isaret[s] as Node).queue_free()
 		_temas[s] = t
 
 
@@ -286,3 +304,17 @@ func _kutu(p: Vector3, size: Vector3, rot_deg: Vector3, c: Color, zemin := false
 		mt.uv1_triplanar = true
 	mi.material_override = mt
 	b.add_child(mi)
+
+
+func _egik() -> void:
+	var g := kisi.get_node_or_null("GDeri")
+	if g == null or g.get("model") == null:
+		return
+	var sk: Skeleton3D = g.skel
+	var gx := sk.global_transform
+	var h: Vector3 = gx * sk.get_bone_global_pose(g._hip_i).origin
+	var n: Vector3 = gx * sk.get_bone_global_pose(g._boyun_i).origin
+	var b: Vector3 = gx * sk.get_bone_global_pose(g._bas_i).origin
+	var fw := kisi.global_basis.z.normalized()
+	var o := n - h
+	print("EGIK t=%.2f an=%s kat=%d egik=%+.1f bas_y=%.3f kalca_y=%.3f" % [_t, g._anim, g.katman(), rad_to_deg(atan2(o.dot(fw), o.y)), b.y - kisi.global_position.y, h.y - kisi.global_position.y])

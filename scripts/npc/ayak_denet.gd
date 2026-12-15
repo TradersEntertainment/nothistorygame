@@ -224,6 +224,13 @@ static func gderi(g: Node, dt: float) -> void:
 		_ky[id] = st
 	var cam := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
 	var kp := kisi.global_position
+	# G34b: kayma ve hız TAŞIYICININ (ebeveyn: gemi, kayık, sal) uzayında ölçülür. Seyreden geminin güvertesinde duran
+	# askerin ayağı güverteye basıyor; dünyada ölçünce geminin hızı kayma sayılıyordu (29o, 33o: aynı 0,30/0,66 m/sn
+	# değeri bütün güvertede). Görünürlük ve zemin ışını dünyada kalır.
+	var par3 := kisi.get_parent() as Node3D
+	var pinv := par3.global_transform.affine_inverse() if par3 != null else Transform3D.IDENTITY
+	var kp_w := kp
+	kp = kisi.position if par3 != null else kp
 	# Işınlanma (kök bir karede 0,5 m'den çok sıçradı: sahne kesmesi, yerleştirme) kayma değildir: ölçüm yeniden başlar.
 	# Takılmadan sonraki 0,2 sn de (animasyon takılma karesinin süresini bir karede ilerletti) süreklilik sayılmaz
 	if takilma:
@@ -244,13 +251,13 @@ static func gderi(g: Node, dt: float) -> void:
 		if v < 20.0:
 			st["v"] = lerpf(st["v"], v, k)
 	st["kp"] = kp
-	var fw: Vector3 = (g.skel as Skeleton3D).global_basis.z if g.skel else kisi.global_basis.z
+	var fw: Vector3 = pinv.basis * ((g.skel as Skeleton3D).global_basis.z if g.skel else kisi.global_basis.z)
 	var yaw := atan2(fw.x, fw.z)
 	if st["yaw"] != INF:
 		st["w"] = lerpf(st["w"], wrapf(yaw - float(st["yaw"]), -PI, PI) / dt, k)
 	st["yaw"] = yaw
 	var gorunur: bool = cam != null and kisi.is_visible_in_tree() and g.model.is_visible_in_tree() \
-		and cam.global_position.distance_to(kp) <= KY_MENZIL and cam.is_position_in_frustum(kp + Vector3(0, 0.5, 0))
+		and cam.global_position.distance_to(kp_w) <= KY_MENZIL and cam.is_position_in_frustum(kp_w + Vector3(0, 0.5, 0))
 	if not gorunur:
 		st["p"] = [Vector3.INF, Vector3.INF]
 		st["kt"] = [0.0, 0.0]
@@ -279,6 +286,7 @@ static func gderi(g: Node, dt: float) -> void:
 		var temas := acik <= KY_TEMAS * olc
 		var onceki: Vector3 = st["p"][s]
 		var onceki_temas: bool = st["c"][s]
+		taban = pinv * taban      # taşıyıcı uzayı (yalnız kayma ölçüsü; zemin farkı yukarıda dünyada)
 		st["p"][s] = taban
 		st["c"][s] = temas
 		# Kayma: ayak aralığın İKİ ucunda da yerde (bir önceki ölçümde de temastaydı) iken yatay yer değiştirmesi. Havadan
@@ -333,3 +341,33 @@ static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float,
 	var r: Rig = g.rig
 	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN else "_ADAY", tur,
 		sc.scene_file_path.get_file(), kim, hiz, durum, ek, g.katman(), g._anim, r.activity, kisi.global_position.snapped(Vector3.ONE * 0.1)])
+	if _tani:
+		_tani_yaz(g, kisi)
+
+
+## G34b tanı (AYAKKAYMA_TANI=1): satırın yanında kökün ebeveyni, iki ayağın altındaki çarpışma ve görünen ağlar
+static var _tani := OS.get_environment("AYAKKAYMA_TANI") == "1"
+
+static func _tani_yaz(g: Node, kisi: Node3D) -> void:
+	var par := kisi.get_parent()
+	var s := "AYAKTANI kisi=%s ebeveyn=%s(%s) ebeveyn_y=%s kok_y=%.2f ga=%s" % [kisi.name, par.name if par else "", par.get_class() if par else "",
+		str((par as Node3D).global_position.snapped(Vector3.ONE * 0.01)) if par is Node3D else "", kisi.global_position.y,
+		("kip%d bas%s adim[%.2f,%.2f] pel%.2f isin%s" % [g._ga.kip, str(g._ga.bas), g._ga.adim[0], g._ga.adim[1], g._ga.pel, str(g._ga.isin)]) if g._ga != null else "yok"]
+	for yan in ["l", "r"]:
+		var p: Vector3 = g.ayak_konumu(yan)
+		if p == Vector3.INF:
+			continue
+		var tb := p - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
+		var sp := kisi.get_world_3d().direct_space_state
+		var q := PhysicsRayQueryParameters3D.create(tb + Vector3(0, 0.6, 0), tb + Vector3(0, -1.2, 0), 1)
+		var vur := ""
+		for i in 4:
+			var h := sp.intersect_ray(q)
+			if h.is_empty():
+				break
+			var c: Object = h["collider"]
+			vur += " %s@%.2f(%s)" % [(c as Node).name if c is Node else "?", (h["position"] as Vector3).y - tb.y, "bas" if Unclip.standable(c, int(h.get("shape", 0))) else "-"]
+			if c is CollisionObject3D:
+				q.exclude = q.exclude + [(c as CollisionObject3D).get_rid()]
+		s += " | %s taban_y=%.2f isinlar:%s onmesh=%s" % [yan, tb.y, vur, str(Unclip.on_mesh(kisi, tb))]
+	print(s)
