@@ -1,0 +1,12 @@
+== nihat yakin
+AGIZOLC anahtar=D10A_N_FORM_3 ilinti=0.785 gecikme=+1 kare sesli_kare=113 sessizlik_kapandi=0/0 mbp_kapali=3/3
+== hikmet yakin
+AGIZOLC anahtar=D3_H_22 ilinti=0.883 gecikme=+1 kare sesli_kare=107 sessizlik_kapandi=0/0 mbp_kapali=3/3
+== imparator yakin
+AGIZOLC anahtar=D12B_K_COUNT2 ilinti=0.596 gecikme=+1 kare sesli_kare=266 sessizlik_kapandi=0/0 mbp_kapali=6/6
+== tolga yakin
+AGIZOLC anahtar=D1P_T_10 ilinti=0.751 gecikme=+1 kare sesli_kare=116 sessizlik_kapandi=0/0 mbp_kapali=2/2
+== fatih yakin
+AGIZOLC anahtar=D43O_F_DARK_B ilinti=0.677 gecikme=+1 kare sesli_kare=81 sessizlik_kapandi=1/1 mbp_kapali=4/4
+== fatih12 yakin
+AGIZOLC anahtar=D12_F_01 ilinti=0.682 gecikme=+1 kare sesli_kare=257 sessizlik_kapandi=0/0 mbp_kapali=7/7
