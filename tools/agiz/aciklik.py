@@ -3,7 +3,7 @@
 POZ) uygulanır, önden (0°) yüz boyu (alın–çene) ≈ 400 piksel olacak ölçekte z-tamponlu çizilir. Ölçü: ağız ortasındaki
 sütunlarda (dudak genişliğinin orta %20'si) dudaklar arasında GÖRÜNEN ağız içi (perde + diş bandı) pikselinin dikey
 uzunluğu (sütunların en çoğu) / yüz boyu pikseli. Bıyık dudağı örterse görünmeyen açıklık sayılmaz.
-Yüz boyu (alın–çene): dört kestirimin ortancası (yuz_boyu).
+Yüz boyu (alın–çene): çene ucundan (yuz_boyu).
   python3 tools/agiz/aciklik.py [--kare=<klasör>] [--pozlar=onceki|yeni] ad ...
 Satır: ACIKLIK model=<ad> yuz_px=<n> <vizem>=<oran> ... (oran = açıklık / yüz boyu)."""
 import os, sys, json
@@ -19,22 +19,24 @@ PENCERE = 160          # ağız çevresi kesiti (piksel)
 
 
 def yuz_boyu(m, olc):
-    """Yüz boyu (alın–çene) kestirimi: dört bağımsız kestirimin ORTANCASI (Tripo yüzleri biçemli; tek oran bazı
-    modellerde yanıltıyor: sakal Jaw ağırlıklı, kaş göze yapışık, küçük göz arası):
-      (kaş − ağız) / 0,43 · (göz − ağız) / 0,37 · göz arası × 2,9 · (göz − çene ucu) / 0,62
-    (insan yüzü oranları; çene ucu: Jaw ağırlığı > 0,5, ağız ortasına yan uzaklığı < 0,5 ipd köşelerin en alçağı).
-    Kaş, göz ve ağız elle doğrulanmış nirengidir (olcu.json kas3/goz3, GLB dudak yolu)."""
+    """Yüz boyu (alın–çene) kestirimi, model uzayında. Tripo yüzlerinde çene insandan uzun (ağız–çene / göz–ağız
+    ortancası 1,15; insanda ≈ 0,8): kaş/göz oranlarıyla kestirim yüzü KÜÇÜK buluyor, oyun karesinde açıklık ölçülenin
+    yarısı kadar görünüyordu (Fatih: G33b 1. çekim). Bu yüzden çene ucundan:
+      H = (göz − çene ucu) / 0,62       (insan: göz çizgisi alın–çenenin üstten %38'inde)
+    çene ucu: Jaw ağırlığı > 0,5, ağız ortasına yan uzaklığı < 0,5 ipd köşelerin en alçağı (dinlenme). Ağız–çene /
+    göz–ağız 0,6–1,6 dışında (sakal Jaw ağırlıklı ya da çene ağırlığı eksik) güvenilmez: H = 3,1 × (göz − ağız)
+    (çenesi temiz modellerin ortancası: Hikmet 3,0, Tolga2 2,8, Nihat2 3,3, Theodoros 3,2)."""
     ex = m["g31b"]
     ust = ex["dudak_ust"]
     mc = 0.5 * (m["P"][ust[0]] + m["P"][ust[-1]])
-    kas_y = float(np.mean([k[1] for k in olc["kas3"]]))
     goz_y = float(np.mean([k[1] for k in olc["goz3"]]))
-    ipd = float(np.linalg.norm(np.array(olc["goz3"][0]) - np.array(olc["goz3"][1])))
+    em = goz_y - mc[1]
     jw = agirlik(m, "Jaw")
     sec = (jw > 0.5) & (np.abs(m["P"][:, 2] - mc[2]) < 0.5 * olc["ipd"])
-    cene_y = m["P"][sec, 1].min() if sec.any() else mc[1] - 0.04
-    k = [(kas_y - mc[1]) / 0.43, (goz_y - mc[1]) / 0.37, ipd * 2.9, (goz_y - cene_y) / 0.62]
-    return float(np.median(k)), mc
+    ch = mc[1] - m["P"][sec, 1].min() if sec.any() else 0.0
+    if 0.6 <= ch / max(em, 1e-6) <= 1.6:
+        return (em + ch) / 0.62, mc
+    return 3.1 * em, mc
 
 
 def olc_poz(m, olc, agirliklar, kare=None, tex=None):

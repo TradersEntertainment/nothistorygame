@@ -3,7 +3,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.539,
   "acik_oran": 0.186,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.1025,
   "ad": "ajan",
   "agiz3": [
    [
@@ -24,7 +24,7 @@
   ],
   "agiz_yar": 0.01444,
   "burun_agiz": 0.01817,
-  "cene_a": 0.773,
+  "cene_a": 0.806,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -109,7 +109,7 @@
   "acik_cene_yuzde": 1.364,
   "acik_dudak_yuzde": 1.362,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.1275,
   "ad": "arkeolog_3024",
   "agiz3": [
    [
@@ -130,7 +130,7 @@
   ],
   "agiz_yar": 0.01133,
   "burun_agiz": 0.01677,
-  "cene_a": 0.661,
+  "cene_a": 0.648,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -204,7 +204,7 @@
   "acik_cene_yuzde": 1.157,
   "acik_dudak_yuzde": 1.137,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1225,
+  "aciklik_tam": 0.105,
   "ad": "asir",
   "agiz3": [
    [
@@ -225,7 +225,7 @@
   ],
   "agiz_yar": 0.00946,
   "burun_agiz": 0.00998,
-  "cene_a": 0.674,
+  "cene_a": 0.81,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -360,7 +360,7 @@
   "acik_cene_yuzde": 1.287,
   "acik_dudak_yuzde": 1.082,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.0825,
+  "aciklik_tam": 0.09,
   "ad": "asker_yeniceri",
   "agiz3": [
    [
@@ -381,7 +381,7 @@
   ],
   "agiz_yar": 0.009,
   "burun_agiz": 0.02769,
-  "cene_a": 1.0,
+  "cene_a": 0.944,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -630,7 +630,7 @@
   "acik_cene_yuzde": 1.345,
   "acik_dudak_yuzde": 1.223,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1425,
+  "aciklik_tam": 0.1575,
   "ad": "asker_yeniceri_yesil",
   "agiz3": [
    [
@@ -651,7 +651,7 @@
   ],
   "agiz_yar": 0.01017,
   "burun_agiz": 0.00934,
-  "cene_a": 0.579,
+  "cene_a": 0.524,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -785,7 +785,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.403,
   "acik_oran": 0.436,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.11,
   "ad": "astronot",
   "agiz3": [
    [
@@ -806,7 +806,7 @@
   ],
   "agiz_yar": 0.01606,
   "burun_agiz": 0.01679,
-  "cene_a": 0.642,
+  "cene_a": 0.751,
   "dar": false,
   "dar_alt": false,
   "dis": true,
@@ -957,7 +957,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.262,
   "acik_oran": 0.428,
-  "aciklik_tam": 0.1125,
+  "aciklik_tam": 0.1075,
   "ad": "azap",
   "agiz3": [
    [
@@ -979,7 +979,7 @@
   "agiz_yar": 0.01473,
   "boyali": "gülümseme",
   "burun_agiz": 0.01848,
-  "cene_a": 0.756,
+  "cene_a": 0.791,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -1115,7 +1115,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.2,
   "acik_oran": 0.424,
-  "aciklik_tam": 0.155,
+  "aciklik_tam": 0.115,
   "ad": "azap2",
   "agiz3": [
    [
@@ -1136,7 +1136,7 @@
   ],
   "agiz_yar": 0.01412,
   "burun_agiz": 0.0108,
-  "cene_a": 0.548,
+  "cene_a": 0.718,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -1271,7 +1271,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.439,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.095,
   "ad": "balikci",
   "agiz3": [
    [
@@ -1292,7 +1292,7 @@
   ],
   "agiz_yar": 0.01598,
   "burun_agiz": 0.01255,
-  "cene_a": 0.708,
+  "cene_a": 0.895,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -1468,7 +1468,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.311,
   "acik_oran": 0.528,
-  "aciklik_tam": 0.19,
+  "aciklik_tam": 0.2025,
   "ad": "baltaoglu",
   "agiz3": [
    [
@@ -1489,7 +1489,7 @@
   ],
   "agiz_yar": 0.01238,
   "burun_agiz": 0.00545,
-  "cene_a": 0.435,
+  "cene_a": 0.35,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -1565,7 +1565,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.399,
-  "aciklik_tam": 0.0875,
+  "aciklik_tam": 0.095,
   "ad": "biz_cocuk",
   "agiz3": [
    [
@@ -1586,7 +1586,7 @@
   ],
   "agiz_yar": 0.01813,
   "burun_agiz": 0.02328,
-  "cene_a": 0.971,
+  "cene_a": 0.895,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -1720,7 +1720,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.42,
-  "aciklik_tam": 0.145,
+  "aciklik_tam": 0.18,
   "ad": "biz_erkek",
   "agiz3": [
    [
@@ -1741,7 +1741,7 @@
   ],
   "agiz_yar": 0.01724,
   "burun_agiz": 0.00829,
-  "cene_a": 0.569,
+  "cene_a": 0.459,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -1875,7 +1875,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.417,
-  "aciklik_tam": 0.1675,
+  "aciklik_tam": 0.175,
   "ad": "biz_erkek2",
   "agiz3": [
    [
@@ -1896,7 +1896,7 @@
   ],
   "agiz_yar": 0.0172,
   "burun_agiz": 0.00965,
-  "cene_a": 0.507,
+  "cene_a": 0.472,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -2030,7 +2030,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.387,
-  "aciklik_tam": 0.135,
+  "aciklik_tam": 0.1375,
   "ad": "biz_erkek3",
   "agiz3": [
    [
@@ -2051,7 +2051,7 @@
   ],
   "agiz_yar": 0.01871,
   "burun_agiz": 0.01566,
-  "cene_a": 0.612,
+  "cene_a": 0.601,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -2185,7 +2185,7 @@
   "acik_cene_yuzde": 1.186,
   "acik_dudak_yuzde": 1.186,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.0925,
   "ad": "biz_erkek4",
   "agiz3": [
    [
@@ -2206,7 +2206,7 @@
   ],
   "agiz_yar": 0.00986,
   "burun_agiz": 0.01424,
-  "cene_a": 0.648,
+  "cene_a": 0.919,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -2341,7 +2341,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.508,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.12,
   "ad": "biz_kadin",
   "agiz3": [
    [
@@ -2362,7 +2362,7 @@
   ],
   "agiz_yar": 0.01424,
   "burun_agiz": 0.01178,
-  "cene_a": 0.723,
+  "cene_a": 0.688,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -2538,7 +2538,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.409,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.12,
   "ad": "biz_kadin2",
   "agiz3": [
    [
@@ -2559,7 +2559,7 @@
   ],
   "agiz_yar": 0.01768,
   "burun_agiz": 0.01624,
-  "cene_a": 0.703,
+  "cene_a": 0.688,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -2633,7 +2633,7 @@
   "acik_cene_yuzde": 0.933,
   "acik_dudak_yuzde": 0.904,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.095,
   "ad": "biz_kadin3",
   "agiz3": [
    [
@@ -2654,7 +2654,7 @@
   ],
   "agiz_yar": 0.00752,
   "burun_agiz": 0.00752,
-  "cene_a": 0.773,
+  "cene_a": 0.895,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -2788,7 +2788,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.3,
   "acik_oran": 0.499,
-  "aciklik_tam": 0.2075,
+  "aciklik_tam": 0.2175,
   "ad": "biz_kesis",
   "agiz3": [
    [
@@ -2809,7 +2809,7 @@
   ],
   "agiz_yar": 0.013,
   "burun_agiz": 0.00485,
-  "cene_a": 0.398,
+  "cene_a": 0.38,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -2920,6 +2920,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.6,
   "kose_ek": 95,
   "koyu": 57.2,
   "neden": "",
@@ -2944,7 +2945,7 @@
   "acik_cene_yuzde": 1.024,
   "acik_dudak_yuzde": 0.892,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1075,
+  "aciklik_tam": 0.0875,
   "ad": "biz_mizrakci",
   "agiz3": [
    [
@@ -2965,7 +2966,7 @@
   ],
   "agiz_yar": 0.00742,
   "burun_agiz": 0.01441,
-  "cene_a": 0.791,
+  "cene_a": 0.971,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -3099,7 +3100,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.722,
   "acik_oran": 0.3,
-  "aciklik_tam": 0.185,
+  "aciklik_tam": 0.19,
   "ad": "biz_muhafiz",
   "agiz3": [
    [
@@ -3120,7 +3121,7 @@
   ],
   "agiz_yar": 0.01201,
   "burun_agiz": 0.00801,
-  "cene_a": 0.446,
+  "cene_a": 0.4,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -3255,7 +3256,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.296,
   "acik_oran": 0.421,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.1175,
   "ad": "biz_okcu",
   "agiz3": [
    [
@@ -3276,7 +3277,7 @@
   ],
   "agiz_yar": 0.01536,
   "burun_agiz": 0.0141,
-  "cene_a": 0.688,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -3411,7 +3412,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.403,
-  "aciklik_tam": 0.1025,
+  "aciklik_tam": 0.0825,
   "ad": "biz_papaz",
   "agiz3": [
    [
@@ -3432,7 +3433,7 @@
   ],
   "agiz_yar": 0.01789,
   "burun_agiz": 0.02409,
-  "cene_a": 0.806,
+  "cene_a": 1.0,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -3607,7 +3608,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.299,
   "acik_oran": 0.494,
-  "aciklik_tam": 0.1425,
+  "aciklik_tam": 0.11,
   "ad": "biz_saray_1",
   "agiz3": [
    [
@@ -3628,7 +3629,7 @@
   ],
   "agiz_yar": 0.01312,
   "burun_agiz": 0.01379,
-  "cene_a": 0.596,
+  "cene_a": 0.751,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -3764,7 +3765,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.323,
   "acik_oran": 0.436,
-  "aciklik_tam": 0.1525,
+  "aciklik_tam": 0.1675,
   "ad": "biz_saray_2",
   "agiz3": [
    [
@@ -3785,7 +3786,7 @@
   ],
   "agiz_yar": 0.01516,
   "burun_agiz": 0.00997,
-  "cene_a": 0.557,
+  "cene_a": 0.507,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -3920,7 +3921,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.351,
   "acik_oran": 0.295,
-  "aciklik_tam": 0.1,
+  "aciklik_tam": 0.0925,
   "ad": "bizans_pecheli",
   "agiz3": [
    [
@@ -3941,7 +3942,7 @@
   ],
   "agiz_yar": 0.02283,
   "burun_agiz": 0.0188,
-  "cene_a": 0.826,
+  "cene_a": 0.893,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4052,6 +4053,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.3,
   "kose_ek": 120,
   "koyu": 66.9,
   "neden": "",
@@ -4075,7 +4077,7 @@
   "acik_cene_yuzde": 1.232,
   "acik_dudak_yuzde": 1.186,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.1,
   "ad": "buro_cemal",
   "agiz3": [
    [
@@ -4096,7 +4098,7 @@
   ],
   "agiz_yar": 0.00986,
   "burun_agiz": 0.00986,
-  "cene_a": 0.667,
+  "cene_a": 0.85,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -4231,7 +4233,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.559,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.0975,
   "ad": "buro_hatice",
   "agiz3": [
    [
@@ -4253,7 +4255,7 @@
   "agiz_yar": 0.01295,
   "boyali": "kızgın kaş",
   "burun_agiz": 0.01879,
-  "cene_a": 0.703,
+  "cene_a": 0.872,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4328,7 +4330,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.389,
   "acik_oran": 0.403,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.1175,
   "ad": "buro_memur",
   "agiz3": [
    [
@@ -4349,7 +4351,7 @@
   ],
   "agiz_yar": 0.01718,
   "burun_agiz": 0.01235,
-  "cene_a": 0.708,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4483,7 +4485,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.233,
   "acik_oran": 0.484,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.0975,
   "ad": "buro_memure",
   "agiz3": [
    [
@@ -4504,7 +4506,7 @@
   ],
   "agiz_yar": 0.01271,
   "burun_agiz": 0.01738,
-  "cene_a": 0.667,
+  "cene_a": 0.872,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4578,7 +4580,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.471,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.12,
   "ad": "buro_nuran",
   "agiz3": [
    [
@@ -4600,7 +4602,7 @@
   "agiz_yar": 0.01537,
   "boyali": "gülümseme",
   "burun_agiz": 0.01304,
-  "cene_a": 0.661,
+  "cene_a": 0.688,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4734,7 +4736,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.378,
   "acik_oran": 0.56,
-  "aciklik_tam": 0.185,
+  "aciklik_tam": 0.215,
   "ad": "buro_riza",
   "agiz3": [
    [
@@ -4755,7 +4757,7 @@
   ],
   "agiz_yar": 0.01227,
   "burun_agiz": 0.00755,
-  "cene_a": 0.459,
+  "cene_a": 0.395,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4829,7 +4831,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.525,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.1175,
   "ad": "buro_sabri",
   "agiz3": [
    [
@@ -4850,7 +4852,7 @@
   ],
   "agiz_yar": 0.01372,
   "burun_agiz": 0.01738,
-  "cene_a": 0.642,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -4924,7 +4926,7 @@
   "acik_cene_yuzde": 1.1,
   "acik_dudak_yuzde": 0.994,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.0975,
+  "aciklik_tam": 0.0775,
   "ad": "cavus",
   "agiz3": [
    [
@@ -4945,7 +4947,7 @@
   ],
   "agiz_yar": 0.00827,
   "burun_agiz": 0.0196,
-  "cene_a": 0.872,
+  "cene_a": 1.0,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -5121,7 +5123,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.286,
   "acik_oran": 0.529,
-  "aciklik_tam": 0.1075,
+  "aciklik_tam": 0.0875,
   "ad": "cayci",
   "agiz3": [
    [
@@ -5143,7 +5145,7 @@
   "agiz_yar": 0.01212,
   "boyali": "gülümseme",
   "burun_agiz": 0.01418,
-  "cene_a": 0.791,
+  "cene_a": 0.971,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -5608,7 +5610,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.342,
   "acik_oran": 0.334,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.1175,
   "ad": "ceneviz_tuccar",
   "agiz3": [
    [
@@ -5630,7 +5632,7 @@
   "agiz_yar": 0.02007,
   "boyali": "gülümseme",
   "burun_agiz": 0.02046,
-  "cene_a": 0.623,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -5953,7 +5955,7 @@
   "acik_cene_yuzde": 1.325,
   "acik_dudak_yuzde": 1.325,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1225,
+  "aciklik_tam": 0.12,
   "ad": "curie",
   "agiz3": [
    [
@@ -5974,7 +5976,7 @@
   ],
   "agiz_yar": 0.01102,
   "burun_agiz": 0.01867,
-  "cene_a": 0.694,
+  "cene_a": 0.708,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -6125,7 +6127,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.528,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.1375,
   "ad": "deniz",
   "agiz3": [
    [
@@ -6147,7 +6149,7 @@
   "agiz_yar": 0.01371,
   "boyali": "gülümseme",
   "burun_agiz": 0.01148,
-  "cene_a": 0.59,
+  "cene_a": 0.601,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -6223,7 +6225,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.402,
-  "aciklik_tam": 0.155,
+  "aciklik_tam": 0.1375,
   "ad": "dervis",
   "agiz3": [
    [
@@ -6245,7 +6247,7 @@
   "agiz_yar": 0.018,
   "boyali": "kaş",
   "burun_agiz": 0.00655,
-  "cene_a": 0.548,
+  "cene_a": 0.382,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -6356,6 +6358,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.45,
   "kose_ek": 93,
   "koyu": 57.3,
   "neden": "",
@@ -6380,7 +6383,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.386,
-  "aciklik_tam": 0.085,
+  "aciklik_tam": 0.0775,
   "ad": "deveci",
   "agiz3": [
    [
@@ -6536,7 +6539,7 @@
   "acik_cene_yuzde": 1.439,
   "acik_dudak_yuzde": 1.173,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.16,
+  "aciklik_tam": 0.1475,
   "ad": "diyojen",
   "agiz3": [
    [
@@ -6557,7 +6560,7 @@
   ],
   "agiz_yar": 0.00976,
   "burun_agiz": 0.01122,
-  "cene_a": 0.502,
+  "cene_a": 0.56,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -6631,7 +6634,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.425,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.0975,
   "ad": "dragan",
   "agiz3": [
    [
@@ -6652,7 +6655,7 @@
   ],
   "agiz_yar": 0.01642,
   "burun_agiz": 0.01732,
-  "cene_a": 0.667,
+  "cene_a": 0.872,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -6787,7 +6790,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.374,
   "acik_oran": 0.284,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.1125,
   "ad": "ece",
   "agiz3": [
    [
@@ -6809,7 +6812,7 @@
   "agiz_yar": 0.02416,
   "boyali": "sırıtma",
   "burun_agiz": 0.01913,
-  "cene_a": 0.708,
+  "cene_a": 0.756,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -6924,7 +6927,7 @@
   "acik_cene_yuzde": 1.238,
   "acik_dudak_yuzde": 1.133,
   "acik_oran": 0.429,
-  "aciklik_tam": 0.1,
+  "aciklik_tam": 0.1125,
   "ad": "edirneli_kadin",
   "agiz3": [
    [
@@ -6946,7 +6949,7 @@
   "agiz_yar": 0.01318,
   "boyali": "gülümseme",
   "burun_agiz": 0.01383,
-  "cene_a": 0.803,
+  "cene_a": 0.714,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -7102,7 +7105,7 @@
   ],
   "agiz_yar": 0.01223,
   "burun_agiz": 0.02263,
-  "cene_a": 0.751,
+  "cene_a": 0.773,
   "dar": false,
   "dar_alt": false,
   "dis": true,
@@ -7253,7 +7256,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.425,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.1025,
   "ad": "einstein",
   "agiz3": [
    [
@@ -7274,7 +7277,7 @@
   ],
   "agiz_yar": 0.01702,
   "burun_agiz": 0.02531,
-  "cene_a": 0.773,
+  "cene_a": 0.806,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -7385,6 +7388,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.6,
   "kose_ek": 121,
   "koyu": 62.0,
   "neden": "",
@@ -7408,7 +7412,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.422,
-  "aciklik_tam": 0.155,
+  "aciklik_tam": 0.1075,
   "ad": "evliya",
   "agiz3": [
    [
@@ -7429,7 +7433,7 @@
   ],
   "agiz_yar": 0.01716,
   "burun_agiz": 0.01144,
-  "cene_a": 0.533,
+  "cene_a": 0.768,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -7563,7 +7567,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.549,
-  "aciklik_tam": 0.1675,
+  "aciklik_tam": 0.1175,
   "ad": "fatih",
   "agiz3": [
    [
@@ -7584,7 +7588,7 @@
   ],
   "agiz_yar": 0.01319,
   "burun_agiz": 0.0113,
-  "cene_a": 0.493,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -7700,7 +7704,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.287,
   "acik_oran": 0.461,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.12,
   "ad": "fesli_efendi",
   "agiz3": [
    [
@@ -7721,7 +7725,7 @@
   ],
   "agiz_yar": 0.01394,
   "burun_agiz": 0.01375,
-  "cene_a": 0.68,
+  "cene_a": 0.708,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -7857,7 +7861,7 @@
   "acik_cene_yuzde": 1.44,
   "acik_dudak_yuzde": 1.44,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.135,
   "ad": "firuz",
   "agiz3": [
    [
@@ -7878,7 +7882,7 @@
   ],
   "agiz_yar": 0.01198,
   "burun_agiz": 0.01348,
-  "cene_a": 0.59,
+  "cene_a": 0.612,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -8054,7 +8058,7 @@
   "acik_cene_yuzde": 1.422,
   "acik_dudak_yuzde": 1.392,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.16,
+  "aciklik_tam": 0.1225,
   "ad": "fotrlu_1920",
   "agiz3": [
    [
@@ -8075,7 +8079,7 @@
   ],
   "agiz_yar": 0.01158,
   "burun_agiz": 0.01081,
-  "cene_a": 0.516,
+  "cene_a": 0.674,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -8209,7 +8213,7 @@
   "acik_cene_yuzde": 1.076,
   "acik_dudak_yuzde": 1.072,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.095,
+  "aciklik_tam": 0.075,
   "ad": "gagarin",
   "agiz3": [
    [
@@ -8231,7 +8235,7 @@
   "agiz_yar": 0.00888,
   "boyali": "sırıtma",
   "burun_agiz": 0.0193,
-  "cene_a": 0.895,
+  "cene_a": 1.0,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -8365,7 +8369,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.322,
   "acik_oran": 0.362,
-  "aciklik_tam": 0.0975,
+  "aciklik_tam": 0.0925,
   "ad": "galata_balikci",
   "agiz3": [
    [
@@ -8386,7 +8390,7 @@
   ],
   "agiz_yar": 0.01791,
   "burun_agiz": 0.02437,
-  "cene_a": 0.847,
+  "cene_a": 0.893,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -8520,7 +8524,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.252,
   "acik_oran": 0.339,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.1175,
   "ad": "galata_ikiz",
   "agiz3": [
    [
@@ -8541,7 +8545,7 @@
   ],
   "agiz_yar": 0.01834,
   "burun_agiz": 0.01538,
-  "cene_a": 0.623,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -8676,7 +8680,7 @@
   "acik_cene_yuzde": 1.253,
   "acik_dudak_yuzde": 1.253,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1075,
+  "aciklik_tam": 0.105,
   "ad": "galata_noter",
   "agiz3": [
    [
@@ -8697,7 +8701,7 @@
   ],
   "agiz_yar": 0.01042,
   "burun_agiz": 0.02085,
-  "cene_a": 0.791,
+  "cene_a": 0.81,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -8789,7 +8793,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.919,
   "acik_oran": 0.473,
-  "aciklik_tam": 0.135,
+  "aciklik_tam": 0.1375,
   "ad": "galata_sarapci",
   "agiz3": [
    [
@@ -8810,7 +8814,7 @@
   ],
   "agiz_yar": 0.00969,
   "burun_agiz": 0.00831,
-  "cene_a": 0.63,
+  "cene_a": 0.618,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -8946,7 +8950,7 @@
   "acik_cene_yuzde": 1.284,
   "acik_dudak_yuzde": 1.284,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.0925,
+  "aciklik_tam": 0.0875,
   "ad": "galileo",
   "agiz3": [
    [
@@ -8967,7 +8971,7 @@
   ],
   "agiz_yar": 0.01068,
   "burun_agiz": 0.02847,
-  "cene_a": 0.919,
+  "cene_a": 0.944,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -9119,7 +9123,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.396,
   "acik_oran": 0.399,
-  "aciklik_tam": 0.1475,
+  "aciklik_tam": 0.13,
   "ad": "giustiniani",
   "agiz3": [
    [
@@ -9141,7 +9145,7 @@
   "agiz_yar": 0.01678,
   "boyali": "sırıtma",
   "burun_agiz": 0.01119,
-  "cene_a": 0.56,
+  "cene_a": 0.654,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -9312,7 +9316,7 @@
   "acik_cene_yuzde": 1.383,
   "acik_dudak_yuzde": 1.224,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.1,
   "ad": "giustiniani2",
   "agiz3": [
    [
@@ -9333,7 +9337,7 @@
   ],
   "agiz_yar": 0.00982,
   "burun_agiz": 0.01473,
-  "cene_a": 0.606,
+  "cene_a": 0.85,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -9509,7 +9513,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.521,
-  "aciklik_tam": 0.155,
+  "aciklik_tam": 0.1225,
   "ad": "grant",
   "agiz3": [
    [
@@ -9530,7 +9534,7 @@
   ],
   "agiz_yar": 0.01389,
   "burun_agiz": 0.01099,
-  "cene_a": 0.548,
+  "cene_a": 0.694,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -9667,7 +9671,7 @@
   "acik_cene_yuzde": 1.242,
   "acik_dudak_yuzde": 1.242,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1525,
+  "aciklik_tam": 0.1325,
   "ad": "gurani",
   "agiz3": [
    [
@@ -9688,7 +9692,7 @@
   ],
   "agiz_yar": 0.01033,
   "burun_agiz": 0.00629,
-  "cene_a": 0.557,
+  "cene_a": 0.623,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -9763,7 +9767,7 @@
   "acik_cene_yuzde": 0.864,
   "acik_dudak_yuzde": 0.768,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.095,
+  "aciklik_tam": 0.0725,
   "ad": "hacli_sovalye",
   "agiz3": [
    [
@@ -9784,7 +9788,7 @@
   ],
   "agiz_yar": 0.00639,
   "burun_agiz": 0.01095,
-  "cene_a": 0.895,
+  "cene_a": 1.0,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -9895,8 +9899,9 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.45,
   "kose_ek": 124,
-  "kose_g": 0.6,
+  "kose_g": 0.45,
   "koyu": 63.1,
   "neden": "",
   "oto": true,
@@ -9920,7 +9925,7 @@
   "acik_cene_yuzde": 1.398,
   "acik_dudak_yuzde": 1.398,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.1125,
   "ad": "halil",
   "agiz3": [
    [
@@ -9941,7 +9946,7 @@
   ],
   "agiz_yar": 0.01163,
   "burun_agiz": 0.01163,
-  "cene_a": 0.667,
+  "cene_a": 0.756,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -10117,7 +10122,7 @@
   "acik_cene_yuzde": 1.5,
   "acik_dudak_yuzde": 1.623,
   "acik_oran": 0.4,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.1225,
   "ad": "halil2",
   "agiz3": [
    [
@@ -10138,7 +10143,7 @@
   ],
   "agiz_yar": 0.02024,
   "burun_agiz": 0.01349,
-  "cene_a": 0.59,
+  "cene_a": 0.674,
   "dar": false,
   "dis": false,
   "dis_bandi": true,
@@ -10301,7 +10306,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.089,
   "acik_oran": 0.319,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.105,
   "ad": "hamal",
   "agiz3": [
    [
@@ -10323,7 +10328,7 @@
   "agiz_yar": 0.0157,
   "boyali": "kaş",
   "burun_agiz": 0.01083,
-  "cene_a": 0.648,
+  "cene_a": 0.81,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -10457,7 +10462,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.277,
   "acik_oran": 0.58,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.0925,
   "ad": "hasan",
   "agiz3": [
    [
@@ -10478,7 +10483,7 @@
   ],
   "agiz_yar": 0.01099,
   "burun_agiz": 0.01832,
-  "cene_a": 0.73,
+  "cene_a": 0.919,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -10614,7 +10619,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.265,
   "acik_oran": 0.4,
-  "aciklik_tam": 0.1,
+  "aciklik_tam": 0.0975,
   "ad": "hikmet",
   "agiz3": [
    [
@@ -10635,7 +10640,7 @@
   ],
   "agiz_yar": 0.01578,
   "burun_agiz": 0.01814,
-  "cene_a": 0.85,
+  "cene_a": 0.872,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -10747,7 +10752,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.424,
   "acik_oran": 0.533,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.115,
   "ad": "hikmet_genc",
   "agiz3": [
    [
@@ -10768,7 +10773,7 @@
   ],
   "agiz_yar": 0.01332,
   "burun_agiz": 0.01679,
-  "cene_a": 0.642,
+  "cene_a": 0.739,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -10999,7 +11004,7 @@
   "acik_cene_yuzde": 1.446,
   "acik_dudak_yuzde": 1.415,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.1125,
   "ad": "imparator",
   "agiz3": [
    [
@@ -11020,7 +11025,7 @@
   ],
   "agiz_yar": 0.01177,
   "burun_agiz": 0.01883,
-  "cene_a": 0.573,
+  "cene_a": 0.734,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -11192,7 +11197,7 @@
   "acik_cene_yuzde": 1.236,
   "acik_dudak_yuzde": 1.205,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.09,
   "ad": "isidoros",
   "agiz3": [
    [
@@ -11213,7 +11218,7 @@
   ],
   "agiz_yar": 0.00994,
   "burun_agiz": 0.01945,
-  "cene_a": 0.773,
+  "cene_a": 0.944,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -11364,7 +11369,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.263,
   "acik_oran": 0.324,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.1175,
   "ad": "ismail_hamza",
   "agiz3": [
    [
@@ -11385,7 +11390,7 @@
   ],
   "agiz_yar": 0.01945,
   "burun_agiz": 0.01926,
-  "cene_a": 0.648,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -11520,7 +11525,7 @@
   "acik_cene_yuzde": 1.394,
   "acik_dudak_yuzde": 1.259,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.0975,
   "ad": "kadri",
   "agiz3": [
    [
@@ -11541,7 +11546,7 @@
   ],
   "agiz_yar": 0.01047,
   "burun_agiz": 0.01509,
-  "cene_a": 0.773,
+  "cene_a": 0.872,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -11677,7 +11682,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.564,
-  "aciklik_tam": 0.1375,
+  "aciklik_tam": 0.115,
   "ad": "kanuni",
   "agiz3": [
    [
@@ -11698,7 +11703,7 @@
   ],
   "agiz_yar": 0.01284,
   "burun_agiz": 0.01563,
-  "cene_a": 0.601,
+  "cene_a": 0.718,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -11874,7 +11879,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.441,
   "acik_oran": 0.419,
-  "aciklik_tam": 0.1425,
+  "aciklik_tam": 0.105,
   "ad": "karaca_bey",
   "agiz3": [
    [
@@ -11896,7 +11901,7 @@
   "agiz_yar": 0.01716,
   "boyali": "kızgın kaş",
   "burun_agiz": 0.01302,
-  "cene_a": 0.579,
+  "cene_a": 0.81,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -12033,7 +12038,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.36,
   "acik_oran": 0.449,
-  "aciklik_tam": 0.16,
+  "aciklik_tam": 0.1125,
   "ad": "kasim",
   "agiz3": [
    [
@@ -12054,7 +12059,7 @@
   ],
   "agiz_yar": 0.01513,
   "burun_agiz": 0.01083,
-  "cene_a": 0.516,
+  "cene_a": 0.756,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -12128,7 +12133,7 @@
   "acik_cene_yuzde": 1.238,
   "acik_dudak_yuzde": 1.207,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.135,
+  "aciklik_tam": 0.155,
   "ad": "kleopatra",
   "agiz3": [
    [
@@ -12149,7 +12154,7 @@
   ],
   "agiz_yar": 0.01004,
   "burun_agiz": 0.0096,
-  "cene_a": 0.612,
+  "cene_a": 0.533,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -12284,7 +12289,7 @@
   "acik_cene_yuzde": 1.006,
   "acik_dudak_yuzde": 0.901,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1225,
+  "aciklik_tam": 0.11,
   "ad": "kolomb",
   "agiz3": [
    [
@@ -12305,7 +12310,7 @@
   ],
   "agiz_yar": 0.00749,
   "burun_agiz": 0.00592,
-  "cene_a": 0.694,
+  "cene_a": 0.773,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -12440,7 +12445,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.094,
   "acik_oran": 0.59,
-  "aciklik_tam": 0.145,
+  "aciklik_tam": 0.1275,
   "ad": "kukuletali",
   "agiz3": [
    [
@@ -12461,7 +12466,7 @@
   ],
   "agiz_yar": 0.00925,
   "burun_agiz": 0.01718,
-  "cene_a": 0.569,
+  "cene_a": 0.667,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -12636,7 +12641,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.254,
   "acik_oran": 0.579,
-  "aciklik_tam": 0.1375,
+  "aciklik_tam": 0.115,
   "ad": "kurye",
   "agiz3": [
    [
@@ -12657,7 +12662,7 @@
   ],
   "agiz_yar": 0.01081,
   "burun_agiz": 0.0134,
-  "cene_a": 0.601,
+  "cene_a": 0.718,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -12924,7 +12929,6 @@
    ]
   ],
   "kaynak": "d56a2754f",
-  "kose_e": 0.6,
   "kose_ek": 94,
   "koyu": 59.0,
   "neden": "",
@@ -12949,7 +12953,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.446,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.105,
   "ad": "latin_halk_2",
   "agiz3": [
    [
@@ -12970,7 +12974,7 @@
   ],
   "agiz_yar": 0.01623,
   "burun_agiz": 0.01855,
-  "cene_a": 0.68,
+  "cene_a": 0.81,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -13105,7 +13109,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.449,
   "acik_oran": 0.492,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.11,
   "ad": "latin_kaptan_c",
   "agiz3": [
    [
@@ -13126,7 +13130,7 @@
   ],
   "agiz_yar": 0.01469,
   "burun_agiz": 0.0193,
-  "cene_a": 0.59,
+  "cene_a": 0.773,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -13260,7 +13264,7 @@
   "acik_cene_yuzde": 1.342,
   "acik_dudak_yuzde": 1.181,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.0975,
   "ad": "latin_kaptan_v",
   "agiz3": [
    [
@@ -13281,7 +13285,7 @@
   ],
   "agiz_yar": 0.00982,
   "burun_agiz": 0.0136,
-  "cene_a": 0.648,
+  "cene_a": 0.872,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -13416,7 +13420,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.553,
-  "aciklik_tam": 0.145,
+  "aciklik_tam": 0.1175,
   "ad": "leon",
   "agiz3": [
    [
@@ -13437,7 +13441,7 @@
   ],
   "agiz_yar": 0.01309,
   "burun_agiz": 0.01135,
-  "cene_a": 0.569,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -13572,7 +13576,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.653,
   "acik_oran": 0.243,
-  "aciklik_tam": 0.1425,
+  "aciklik_tam": 0.115,
   "ad": "leonardo",
   "agiz3": [
    [
@@ -13594,7 +13598,7 @@
   "agiz_yar": 0.01343,
   "boyali": "kızgın kaş",
   "burun_agiz": 0.01888,
-  "cene_a": 0.579,
+  "cene_a": 0.739,
   "dar": false,
   "dar_alt": false,
   "dis": true,
@@ -13769,7 +13773,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.249,
   "acik_oran": 0.478,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.095,
   "ad": "lutfi",
   "agiz3": [
    [
@@ -13791,7 +13795,7 @@
   "agiz_yar": 0.01304,
   "boyali": "gülümseme",
   "burun_agiz": 0.01677,
-  "cene_a": 0.688,
+  "cene_a": 0.869,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -13927,7 +13931,7 @@
   "acik_cene_yuzde": 1.409,
   "acik_dudak_yuzde": 1.409,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.18,
+  "aciklik_tam": 0.175,
   "ad": "macar_elci",
   "agiz3": [
    [
@@ -13948,7 +13952,7 @@
   ],
   "agiz_yar": 0.01172,
   "burun_agiz": 0.00906,
-  "cene_a": 0.459,
+  "cene_a": 0.472,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -14084,7 +14088,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.443,
   "acik_oran": 0.488,
-  "aciklik_tam": 0.1575,
+  "aciklik_tam": 0.12,
   "ad": "marcopolo",
   "agiz3": [
    [
@@ -14105,7 +14109,7 @@
   ],
   "agiz_yar": 0.01477,
   "burun_agiz": 0.01071,
-  "cene_a": 0.54,
+  "cene_a": 0.688,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -14240,7 +14244,7 @@
   "acik_cene_yuzde": 1.32,
   "acik_dudak_yuzde": 0.961,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.0875,
   "ad": "mimarsinan",
   "agiz3": [
    [
@@ -14261,7 +14265,7 @@
   ],
   "agiz_yar": 0.00799,
   "burun_agiz": 0.01363,
-  "cene_a": 0.667,
+  "cene_a": 0.971,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -14396,7 +14400,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.436,
   "acik_oran": 0.542,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.1125,
   "ad": "minotto",
   "agiz3": [
    [
@@ -14417,7 +14421,7 @@
   ],
   "agiz_yar": 0.01323,
   "burun_agiz": 0.01465,
-  "cene_a": 0.623,
+  "cene_a": 0.756,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -14552,7 +14556,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.515,
-  "aciklik_tam": 0.13,
+  "aciklik_tam": 0.1125,
   "ad": "mozart",
   "agiz3": [
    [
@@ -14573,7 +14577,7 @@
   ],
   "agiz_yar": 0.01404,
   "burun_agiz": 0.0175,
-  "cene_a": 0.635,
+  "cene_a": 0.756,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -14707,7 +14711,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.414,
-  "aciklik_tam": 0.1025,
+  "aciklik_tam": 0.09,
   "ad": "mudur",
   "agiz3": [
    [
@@ -14729,7 +14733,7 @@
   "agiz_yar": 0.01699,
   "boyali": "gülümseme, göz",
   "burun_agiz": 0.0102,
-  "cene_a": 0.829,
+  "cene_a": 0.944,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -14864,7 +14868,7 @@
   "acik_cene_yuzde": 1.439,
   "acik_dudak_yuzde": 1.261,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.13,
+  "aciklik_tam": 0.1075,
   "ad": "napolyon",
   "agiz3": [
    [
@@ -14885,7 +14889,7 @@
   ],
   "agiz_yar": 0.01049,
   "burun_agiz": 0.02203,
-  "cene_a": 0.635,
+  "cene_a": 0.791,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -15036,7 +15040,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.261,
   "acik_oran": 0.424,
-  "aciklik_tam": 0.115,
+  "aciklik_tam": 0.085,
   "ad": "nasreddin",
   "agiz3": [
    [
@@ -15057,7 +15061,7 @@
   ],
   "agiz_yar": 0.01485,
   "burun_agiz": 0.0208,
-  "cene_a": 0.718,
+  "cene_a": 1.0,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -15191,7 +15195,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.325,
-  "aciklik_tam": 0.0725,
+  "aciklik_tam": 0.0625,
   "ad": "newton",
   "agiz3": [
    [
@@ -15348,7 +15352,7 @@
   "acik_cene_yuzde": 1.164,
   "acik_dudak_yuzde": 1.147,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.085,
+  "aciklik_tam": 0.0875,
   "ad": "nihat",
   "agiz3": [
    [
@@ -15369,7 +15373,7 @@
   ],
   "agiz_yar": 0.00952,
   "burun_agiz": 0.02175,
-  "cene_a": 1.0,
+  "cene_a": 0.971,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -15480,7 +15484,7 @@
   "acik_cene_yuzde": 1.5,
   "acik_dudak_yuzde": 1.565,
   "acik_oran": 0.4,
-  "aciklik_tam": 0.1025,
+  "aciklik_tam": 0.0925,
   "ad": "nihat2",
   "agiz3": [
    [
@@ -15501,7 +15505,7 @@
   ],
   "agiz_yar": 0.01883,
   "burun_agiz": 0.01926,
-  "cene_a": 0.806,
+  "cene_a": 0.893,
   "dar": false,
   "dis": false,
   "dis_bandi": true,
@@ -15652,7 +15656,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.319,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.1425,
   "ad": "niko",
   "agiz3": [
    [
@@ -15674,7 +15678,7 @@
   "agiz_yar": 0.02268,
   "boyali": "gülümseme",
   "burun_agiz": 0.02091,
-  "cene_a": 0.642,
+  "cene_a": 0.579,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -15849,7 +15853,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.333,
   "acik_oran": 0.552,
-  "aciklik_tam": 0.1225,
+  "aciklik_tam": 0.115,
   "ad": "niko2",
   "agiz3": [
    [
@@ -15870,7 +15874,7 @@
   ],
   "agiz_yar": 0.01205,
   "burun_agiz": 0.01745,
-  "cene_a": 0.694,
+  "cene_a": 0.739,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -16047,7 +16051,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.486,
-  "aciklik_tam": 0.145,
+  "aciklik_tam": 0.1175,
   "ad": "notaras",
   "agiz3": [
    [
@@ -16068,7 +16072,7 @@
   ],
   "agiz_yar": 0.0149,
   "burun_agiz": 0.01132,
-  "cene_a": 0.569,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -16205,7 +16209,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.318,
   "acik_oran": 0.512,
-  "aciklik_tam": 0.1475,
+  "aciklik_tam": 0.105,
   "ad": "novo_madenci",
   "agiz3": [
    [
@@ -16226,7 +16230,7 @@
   ],
   "agiz_yar": 0.01284,
   "burun_agiz": 0.01391,
-  "cene_a": 0.576,
+  "cene_a": 0.81,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -16299,7 +16303,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.413,
   "acik_oran": 0.413,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.1,
   "ad": "ordu_pazarci",
   "agiz3": [
    [
@@ -16320,7 +16324,7 @@
   ],
   "agiz_yar": 0.01707,
   "burun_agiz": 0.01645,
-  "cene_a": 0.688,
+  "cene_a": 0.826,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -16454,7 +16458,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.316,
-  "aciklik_tam": 0.1125,
+  "aciklik_tam": 0.1175,
   "ad": "osm_cocuk",
   "agiz3": [
    [
@@ -16475,7 +16479,7 @@
   ],
   "agiz_yar": 0.02287,
   "burun_agiz": 0.01647,
-  "cene_a": 0.734,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -16611,7 +16615,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.426,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.1,
   "ad": "osm_esir",
   "agiz3": [
    [
@@ -16632,7 +16636,7 @@
   ],
   "agiz_yar": 0.01699,
   "burun_agiz": 0.0144,
-  "cene_a": 0.68,
+  "cene_a": 0.85,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -16767,7 +16771,7 @@
   "acik_cene_yuzde": 0.997,
   "acik_dudak_yuzde": 0.988,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.1125,
   "ad": "osm_kalpak",
   "agiz3": [
    [
@@ -16788,7 +16792,7 @@
   ],
   "agiz_yar": 0.00822,
   "burun_agiz": 0.00699,
-  "cene_a": 0.703,
+  "cene_a": 0.714,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -16923,7 +16927,7 @@
   "acik_cene_yuzde": 1.115,
   "acik_dudak_yuzde": 1.115,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.105,
   "ad": "osm_sarikli_er",
   "agiz3": [
    [
@@ -16944,7 +16948,7 @@
   ],
   "agiz_yar": 0.00927,
   "burun_agiz": 0.01026,
-  "cene_a": 0.703,
+  "cene_a": 0.786,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -17079,7 +17083,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.435,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.1075,
   "ad": "osm_sarikli_sivil",
   "agiz3": [
    [
@@ -17100,7 +17104,7 @@
   ],
   "agiz_yar": 0.01665,
   "burun_agiz": 0.01727,
-  "cene_a": 0.667,
+  "cene_a": 0.791,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -17234,7 +17238,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.446,
-  "aciklik_tam": 0.135,
+  "aciklik_tam": 0.0975,
   "ad": "osm_ulema",
   "agiz3": [
    [
@@ -17255,7 +17259,7 @@
   ],
   "agiz_yar": 0.01623,
   "burun_agiz": 0.01245,
-  "cene_a": 0.612,
+  "cene_a": 0.872,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -17389,7 +17393,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.425,
-  "aciklik_tam": 0.1225,
+  "aciklik_tam": 0.1125,
   "ad": "osmanli_isci",
   "agiz3": [
    [
@@ -17410,7 +17414,7 @@
   ],
   "agiz_yar": 0.01674,
   "burun_agiz": 0.01156,
-  "cene_a": 0.694,
+  "cene_a": 0.756,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -17545,7 +17549,7 @@
   "acik_cene_yuzde": 1.135,
   "acik_dudak_yuzde": 1.101,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.095,
+  "aciklik_tam": 0.09,
   "ad": "radu",
   "agiz3": [
    [
@@ -17566,7 +17570,7 @@
   ],
   "agiz_yar": 0.00916,
   "burun_agiz": 0.02024,
-  "cene_a": 0.895,
+  "cene_a": 0.944,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -17718,7 +17722,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.297,
   "acik_oran": 0.377,
-  "aciklik_tam": 0.1425,
+  "aciklik_tam": 0.1175,
   "ad": "rehber_2187",
   "agiz3": [
    [
@@ -17740,7 +17744,7 @@
   "agiz_yar": 0.01718,
   "boyali": "sırıtma",
   "burun_agiz": 0.0119,
-  "cene_a": 0.579,
+  "cene_a": 0.723,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -17949,7 +17953,7 @@
   "kaynak": "d56a2754f",
   "kose_e": 0.8,
   "kose_ek": 63,
-  "kose_o": 0.15,
+  "kose_o": 0.6,
   "koyu": 53.6,
   "neden": "",
   "oto": false,
@@ -17973,7 +17977,7 @@
   "acik_cene_yuzde": 1.154,
   "acik_dudak_yuzde": 1.154,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.125,
   "ad": "rizzo",
   "agiz3": [
    [
@@ -17994,7 +17998,7 @@
   ],
   "agiz_yar": 0.0096,
   "burun_agiz": 0.00739,
-  "cene_a": 0.642,
+  "cene_a": 0.661,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -18140,7 +18144,7 @@
   "acik_cene_yuzde": 0.62,
   "acik_dudak_yuzde": 0.62,
   "acik_oran": 0.455,
-  "aciklik_tam": 0.075,
+  "aciklik_tam": 0.07,
   "ad": "roma_lejyoner",
   "agiz3": [
    [
@@ -18298,7 +18302,7 @@
   "acik_cene_yuzde": 1.446,
   "acik_dudak_yuzde": 1.401,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.09,
   "ad": "roma_senator",
   "agiz3": [
    [
@@ -18319,7 +18323,7 @@
   ],
   "agiz_yar": 0.01165,
   "burun_agiz": 0.01184,
-  "cene_a": 0.59,
+  "cene_a": 0.944,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -18453,7 +18457,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.397,
-  "aciklik_tam": 0.0975,
+  "aciklik_tam": 0.0925,
   "ad": "s1977_cocuk",
   "agiz3": [
    [
@@ -18475,7 +18479,7 @@
   "agiz_yar": 0.01823,
   "boyali": "gülümseme",
   "burun_agiz": 0.01846,
-  "cene_a": 0.872,
+  "cene_a": 0.919,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -18610,7 +18614,7 @@
   "acik_cene_yuzde": 1.267,
   "acik_dudak_yuzde": 1.252,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.1,
   "ad": "s1977_erkek",
   "agiz3": [
    [
@@ -18631,7 +18635,7 @@
   ],
   "agiz_yar": 0.01041,
   "burun_agiz": 0.0141,
-  "cene_a": 0.703,
+  "cene_a": 0.85,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -18742,7 +18746,6 @@
    ]
   ],
   "kaynak": "a1b2ef877",
-  "kose_e": 0.6,
   "kose_ek": 120,
   "koyu": 56.8,
   "neden": "",
@@ -18766,7 +18769,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.387,
-  "aciklik_tam": 0.09,
+  "aciklik_tam": 0.1025,
   "ad": "s1977_kadin",
   "agiz3": [
    [
@@ -18787,7 +18790,7 @@
   ],
   "agiz_yar": 0.01869,
   "burun_agiz": 0.02202,
-  "cene_a": 0.944,
+  "cene_a": 0.829,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -18863,7 +18866,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.282,
   "acik_oran": 0.483,
-  "aciklik_tam": 0.14,
+  "aciklik_tam": 0.1225,
   "ad": "s2026_erkek",
   "agiz3": [
    [
@@ -18884,7 +18887,7 @@
   ],
   "agiz_yar": 0.01325,
   "burun_agiz": 0.01032,
-  "cene_a": 0.59,
+  "cene_a": 0.694,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -19018,7 +19021,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.441,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.1025,
   "ad": "s2026_kadin",
   "agiz3": [
    [
@@ -19039,7 +19042,7 @@
   ],
   "agiz_yar": 0.01639,
   "burun_agiz": 0.01322,
-  "cene_a": 0.661,
+  "cene_a": 0.829,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -19174,7 +19177,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.484,
-  "aciklik_tam": 0.1,
+  "aciklik_tam": 0.0825,
   "ad": "saniye",
   "agiz3": [
    [
@@ -19196,7 +19199,7 @@
   "agiz_yar": 0.01496,
   "boyali": "kızgın kaş",
   "burun_agiz": 0.02268,
-  "cene_a": 0.826,
+  "cene_a": 1.0,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -19271,7 +19274,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.419,
   "acik_oran": 0.526,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.1075,
   "ad": "sehzade",
   "agiz3": [
    [
@@ -19292,7 +19295,7 @@
   ],
   "agiz_yar": 0.01347,
   "burun_agiz": 0.01931,
-  "cene_a": 0.723,
+  "cene_a": 0.768,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -19426,7 +19429,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.491,
-  "aciklik_tam": 0.115,
+  "aciklik_tam": 0.1075,
   "ad": "sehzade2",
   "agiz3": [
    [
@@ -19447,7 +19450,7 @@
   ],
   "agiz_yar": 0.01473,
   "burun_agiz": 0.01375,
-  "cene_a": 0.698,
+  "cene_a": 0.768,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -19583,7 +19586,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.264,
   "acik_oran": 0.556,
-  "aciklik_tam": 0.115,
+  "aciklik_tam": 0.105,
   "ad": "servis_soforu",
   "agiz3": [
    [
@@ -19604,7 +19607,7 @@
   ],
   "agiz_yar": 0.01107,
   "burun_agiz": 0.01757,
-  "cene_a": 0.718,
+  "cene_a": 0.81,
   "dar": false,
   "dar_alt": false,
   "dis": true,
@@ -19755,7 +19758,7 @@
   "acik_cene_yuzde": 1.337,
   "acik_dudak_yuzde": 1.207,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.095,
+  "aciklik_tam": 0.09,
   "ad": "sezar",
   "agiz3": [
    [
@@ -19776,7 +19779,7 @@
   ],
   "agiz_yar": 0.01004,
   "burun_agiz": 0.03011,
-  "cene_a": 0.869,
+  "cene_a": 0.944,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -19911,7 +19914,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.393,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.11,
   "ad": "sfrancis",
   "agiz3": [
    [
@@ -19932,7 +19935,7 @@
   ],
   "agiz_yar": 0.0184,
   "burun_agiz": 0.01626,
-  "cene_a": 0.642,
+  "cene_a": 0.773,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -20066,7 +20069,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.604,
   "acik_oran": 0.192,
-  "aciklik_tam": 0.1325,
+  "aciklik_tam": 0.11,
   "ad": "shakespeare",
   "agiz3": [
    [
@@ -20087,7 +20090,7 @@
   ],
   "agiz_yar": 0.01571,
   "burun_agiz": 0.0141,
-  "cene_a": 0.623,
+  "cene_a": 0.751,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -20221,7 +20224,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.422,
   "acik_oran": 0.576,
-  "aciklik_tam": 0.1775,
+  "aciklik_tam": 0.1725,
   "ad": "sipahi",
   "agiz3": [
    [
@@ -20242,7 +20245,7 @@
   ],
   "agiz_yar": 0.01233,
   "burun_agiz": 0.00525,
-  "cene_a": 0.428,
+  "cene_a": 0.39,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -20377,7 +20380,7 @@
   "acik_cene_yuzde": 1.372,
   "acik_dudak_yuzde": 1.334,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1225,
+  "aciklik_tam": 0.1125,
   "ad": "sokrates",
   "agiz3": [
    [
@@ -20398,7 +20401,7 @@
   ],
   "agiz_yar": 0.01079,
   "burun_agiz": 0.01913,
-  "cene_a": 0.694,
+  "cene_a": 0.756,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -20472,7 +20475,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.28,
   "acik_oran": 0.342,
-  "aciklik_tam": 0.1375,
+  "aciklik_tam": 0.1225,
   "ad": "sorucu_aga",
   "agiz3": [
    [
@@ -20493,7 +20496,7 @@
   ],
   "agiz_yar": 0.01866,
   "burun_agiz": 0.01227,
-  "cene_a": 0.618,
+  "cene_a": 0.694,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -20567,7 +20570,7 @@
   "acik_cene_yuzde": 1.353,
   "acik_dudak_yuzde": 1.112,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.12,
+  "aciklik_tam": 0.1,
   "ad": "tellal",
   "agiz3": [
    [
@@ -20588,7 +20591,7 @@
   ],
   "agiz_yar": 0.00925,
   "burun_agiz": 0.02555,
-  "cene_a": 0.688,
+  "cene_a": 0.85,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -20740,7 +20743,7 @@
   "acik_cene_yuzde": 1.434,
   "acik_dudak_yuzde": 0.999,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.1675,
+  "aciklik_tam": 0.13,
   "ad": "tesla",
   "agiz3": [
    [
@@ -20761,7 +20764,7 @@
   ],
   "agiz_yar": 0.00831,
   "burun_agiz": 0.00793,
-  "cene_a": 0.507,
+  "cene_a": 0.654,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -20896,7 +20899,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.336,
   "acik_oran": 0.489,
-  "aciklik_tam": 0.1125,
+  "aciklik_tam": 0.1025,
   "ad": "theodoros",
   "agiz3": [
    [
@@ -20917,7 +20920,7 @@
   ],
   "agiz_yar": 0.01363,
   "burun_agiz": 0.01531,
-  "cene_a": 0.734,
+  "cene_a": 0.806,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -21053,7 +21056,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.321,
   "acik_oran": 0.339,
-  "aciklik_tam": 0.1025,
+  "aciklik_tam": 0.0875,
   "ad": "tolga",
   "agiz3": [
    [
@@ -21075,7 +21078,7 @@
   "agiz_yar": 0.01939,
   "boyali": "sırıtma, kaş",
   "burun_agiz": 0.01708,
-  "cene_a": 0.829,
+  "cene_a": 0.971,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -21246,7 +21249,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.408,
-  "aciklik_tam": 0.105,
+  "aciklik_tam": 0.1025,
   "ad": "tolga2",
   "agiz3": [
    [
@@ -21267,7 +21270,7 @@
   ],
   "agiz_yar": 0.01767,
   "burun_agiz": 0.01903,
-  "cene_a": 0.786,
+  "cene_a": 0.806,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -21444,7 +21447,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.378,
-  "aciklik_tam": 0.0975,
+  "aciklik_tam": 0.095,
   "ad": "tolga_fessiz",
   "agiz3": [
    [
@@ -21466,7 +21469,7 @@
   "agiz_yar": 0.01815,
   "boyali": "gülümseme",
   "burun_agiz": 0.01756,
-  "cene_a": 0.847,
+  "cene_a": 0.895,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -21600,7 +21603,7 @@
   "acik_cene_yuzde": 1.339,
   "acik_dudak_yuzde": 1.332,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.1275,
   "ad": "tolga_kaftan",
   "agiz3": [
    [
@@ -21622,7 +21625,7 @@
   "agiz_yar": 0.01108,
   "boyali": "gülümseme",
   "burun_agiz": 0.01062,
-  "cene_a": 0.661,
+  "cene_a": 0.648,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -21757,7 +21760,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.379,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.0975,
   "ad": "tolga_pijama",
   "agiz3": [
    [
@@ -21779,7 +21782,7 @@
   "agiz_yar": 0.01908,
   "boyali": "sırıtma, kaş",
   "burun_agiz": 0.01841,
-  "cene_a": 0.773,
+  "cene_a": 0.872,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -21890,6 +21893,7 @@
    ]
   ],
   "kaynak": "fe6c1257d",
+  "kose_e": 0.15,
   "kose_ek": 134,
   "koyu": 51.3,
   "neden": "",
@@ -21914,7 +21918,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.915,
   "acik_oran": 0.268,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.09,
   "ad": "topcubasi",
   "agiz3": [
    [
@@ -21935,7 +21939,7 @@
   ],
   "agiz_yar": 0.01645,
   "burun_agiz": 0.01363,
-  "cene_a": 0.773,
+  "cene_a": 0.944,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -22070,7 +22074,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.204,
   "acik_oran": 0.419,
-  "aciklik_tam": 0.11,
+  "aciklik_tam": 0.1,
   "ad": "tuccar",
   "agiz3": [
    [
@@ -22092,7 +22096,7 @@
   "agiz_yar": 0.01432,
   "boyali": "kapalı göz",
   "burun_agiz": 0.01833,
-  "cene_a": 0.751,
+  "cene_a": 0.85,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -22167,7 +22171,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.457,
-  "aciklik_tam": 0.1575,
+  "aciklik_tam": 0.115,
   "ad": "ulak",
   "agiz3": [
    [
@@ -22188,7 +22192,7 @@
   ],
   "agiz_yar": 0.01583,
   "burun_agiz": 0.01151,
-  "cene_a": 0.524,
+  "cene_a": 0.718,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -22323,7 +22327,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.353,
   "acik_oran": 0.365,
-  "aciklik_tam": 0.1175,
+  "aciklik_tam": 0.095,
   "ad": "urban",
   "agiz3": [
    [
@@ -22344,7 +22348,7 @@
   ],
   "agiz_yar": 0.01642,
   "burun_agiz": 0.01124,
-  "cene_a": 0.683,
+  "cene_a": 0.869,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -22478,7 +22482,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.409,
-  "aciklik_tam": 0.125,
+  "aciklik_tam": 0.105,
   "ad": "usta_mahmud",
   "agiz3": [
    [
@@ -22499,7 +22503,7 @@
   ],
   "agiz_yar": 0.01757,
   "burun_agiz": 0.01081,
-  "cene_a": 0.68,
+  "cene_a": 0.81,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -22634,7 +22638,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.146,
   "acik_oran": 0.309,
-  "aciklik_tam": 0.045,
+  "aciklik_tam": 0.035,
   "ad": "venedik_denizci",
   "agiz3": [
    [
@@ -22791,7 +22795,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 0.854,
   "acik_oran": 0.28,
-  "aciklik_tam": 0.1275,
+  "aciklik_tam": 0.12,
   "ad": "venedik_terzi",
   "agiz3": [
    [
@@ -22812,7 +22816,7 @@
   ],
   "agiz_yar": 0.01518,
   "burun_agiz": 0.0145,
-  "cene_a": 0.648,
+  "cene_a": 0.708,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -22889,7 +22893,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.438,
-  "aciklik_tam": 0.1425,
+  "aciklik_tam": 0.1075,
   "ad": "vezir",
   "agiz3": [
    [
@@ -22910,7 +22914,7 @@
   ],
   "agiz_yar": 0.01652,
   "burun_agiz": 0.01394,
-  "cene_a": 0.579,
+  "cene_a": 0.791,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -23046,7 +23050,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.25,
   "acik_oran": 0.386,
-  "aciklik_tam": 0.145,
+  "aciklik_tam": 0.1325,
   "ad": "vezir2",
   "agiz3": [
    [
@@ -23067,7 +23071,7 @@
   ],
   "agiz_yar": 0.01618,
   "burun_agiz": 0.01507,
-  "cene_a": 0.569,
+  "cene_a": 0.623,
   "dar": false,
   "dar_alt": false,
   "dis": false,
@@ -23203,7 +23207,7 @@
   "acik_cene_yuzde": 1.334,
   "acik_dudak_yuzde": 1.318,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.15,
+  "aciklik_tam": 0.16,
   "ad": "vlad",
   "agiz3": [
    [
@@ -23224,7 +23228,7 @@
   ],
   "agiz_yar": 0.01096,
   "burun_agiz": 0.00837,
-  "cene_a": 0.55,
+  "cene_a": 0.502,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -23359,7 +23363,7 @@
   "acik_cene_yuzde": 1.163,
   "acik_dudak_yuzde": 1.163,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.095,
+  "aciklik_tam": 0.0925,
   "ad": "vlad_cocuk",
   "agiz3": [
    [
@@ -23380,7 +23384,7 @@
   ],
   "agiz_yar": 0.00967,
   "burun_agiz": 0.02417,
-  "cene_a": 0.869,
+  "cene_a": 0.919,
   "dar": true,
   "dar_alt": false,
   "dis": true,
@@ -23534,7 +23538,7 @@
   "acik_cene_yuzde": 1.066,
   "acik_dudak_yuzde": 1.066,
   "acik_oran": 0.6,
-  "aciklik_tam": 0.0875,
+  "aciklik_tam": 0.0775,
   "ad": "yakovos",
   "agiz3": [
    [
@@ -23555,7 +23559,7 @@
   ],
   "agiz_yar": 0.00873,
   "burun_agiz": 0.02138,
-  "cene_a": 0.971,
+  "cene_a": 1.0,
   "dar": true,
   "dar_alt": false,
   "dis": false,
@@ -23706,7 +23710,7 @@
   "acik_cene_yuzde": 1.45,
   "acik_dudak_yuzde": 1.45,
   "acik_oran": 0.546,
-  "aciklik_tam": 0.1725,
+  "aciklik_tam": 0.16,
   "ad": "zaganos",
   "agiz3": [
    [
@@ -23728,7 +23732,7 @@
   "agiz_yar": 0.01326,
   "boyali": "kızgın kaş",
   "burun_agiz": 0.00786,
-  "cene_a": 0.479,
+  "cene_a": 0.516,
   "dar": false,
   "dar_alt": false,
   "dis": false,

@@ -547,8 +547,11 @@ const DIS_ARALIK := 0.78                  # dişler arası sütun çarpanı
 ## docs/_kanit_agiz33b/test/turuncu.txt). Ağız çevresindeki (cep yarıçapının 2 katı) deri köşelerinde öne bakan bileşen
 ## negatifse normal ön eksene göre yansıtılır: dudak içi çevresi gibi gölgelenir. Cep (253/254) ve diş (252) dokunulmaz.
 const NORMAL_DUZELT := true
+## öne çevrilen dudak iç yüzünün köşe rengi çarpanı (ağız boşluğu gibi koyu) ve dudak bandı (cep merkezine dikey uzaklık
+## < 0,2 × 2·cep yarıçapı: bıyık altı ve sakal altı dışarıda)
+const DUDAK_IC := 0.42
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 4
+const AGIZ_IC_SURUM := 5
 
 
 ## ölçüm: son agiz_ic çağrısında öne çevrilen normal sayısı
@@ -650,8 +653,11 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 		if nr.size() == v.size():
 			var say := 0
 			for d in aday:
-				if nr[d].x < 0.0 and v[d].x > mrk.x - r * 0.5:
+				if nr[d].x < 0.0 and v[d].x > mrk.x - r * 0.5 and absf(v[d].y - mrk.y) < r * 0.2:
 					nr[d] = Vector3(-nr[d].x, nr[d].y, nr[d].z)
+					# dudak İÇ yüzü: öne çevrilince ön ışıkta aydınlanıp dudak dokusunu (çizgili kırmızı) gösteriyordu;
+					# ağız boşluğu gibi koyu (cep kenarı tonuna yakın)
+					cl[d] = Color(cl[d].r * DUDAK_IC, cl[d].g * DUDAK_IC * 0.85, cl[d].b * DUDAK_IC * 0.85, cl[d].a)
 					say += 1
 			arr[Mesh.ARRAY_NORMAL] = nr
 			son_normal_duzelt = say

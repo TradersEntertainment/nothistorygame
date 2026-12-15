@@ -19,7 +19,7 @@ POZLAR = {
     "agiz_ac": {"agiz_ac": 1.0},
     # G33b: vizem köşe pozları oyundaki en büyük bileşimleriyle (çene = statik vizem çenesi × model cene_a, aşağıda;
     # tools/agiz/statik_poz.json = LipSync.statik_poz)
-    "agiz_o": {"agiz_ac": 0.7732, "agiz_o": 0.8},
+    "agiz_o": {"agiz_ac": 0.6907, "agiz_o": 0.8},
     "agiz_e": {"agiz_ac": 0.5052, "agiz_e": 0.8},
     "ac+gulumse": {"agiz_ac": 1.0, "gulumse": 1.0},
     "ac+uzgun": {"agiz_ac": 1.0, "uzgun": 1.0},
@@ -29,7 +29,7 @@ POZLAR = {
     # G33b vizem pozları: tools/agiz/statik_poz.json (LipSync.statik_poz: tutulan, vurgulu vizem); agiz_ac burada vizem
     # çenesidir, denetle() model başına cene_a ile çarpar (g_deri_yuz.gd: ag.x × cene_a)
     "vz_ACIK": {"agiz_ac": 1.0, "agiz_e": 0.25},
-    "vz_O": {"agiz_ac": 0.7732, "agiz_o": 0.8},
+    "vz_O": {"agiz_ac": 0.6907, "agiz_o": 0.8},
     "vz_U": {"agiz_ac": 0.6082, "agiz_o": 1.0},
     "vz_E": {"agiz_ac": 0.5052, "agiz_e": 0.8},
     "vz_I": {"agiz_ac": 0.4227, "agiz_e": 0.8995},

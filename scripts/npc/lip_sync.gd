@@ -73,7 +73,7 @@ const POZ := [
 	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
 	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
 	[0.12, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
-	[0.78, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne
+	[0.70, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne
 	[0.62, 1.00, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne
 	[0.52, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler
 	[0.44, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene

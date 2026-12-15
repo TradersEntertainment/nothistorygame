@@ -13,7 +13,7 @@ LISTE=(
 	"hikmet 3 SPK_HIKMET D3_H_22"
 	"imparator 12b SPK_EMPEROR D12B_K_COUNT2"
 	"tolga 10a SPK_TOLGA D1P_T_10"
-	"theodoros 10a SPK_THEODOROS D10A_TH_05"
+	"theodoros 23 SPK_THEODOROS D23_TH_01"
 	"fatih12 12 SPK_FATIH D12_F_01"
 	"giustiniani 26 SPK_GIUST D26_G_01"
 	"figuran 12 - -"

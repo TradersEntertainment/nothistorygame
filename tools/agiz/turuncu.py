@@ -24,7 +24,7 @@ def duzelt_maske(m):
     mrk = P[cep].mean(0)
     r = max(np.linalg.norm(P[cep] - mrk, axis=1).max() * 2.0, 0.001)
     aday = ((a <= 200) | (a == 255)) & (np.linalg.norm(P - mrk, axis=1) < r)
-    return aday & (N[:, 0] < 0.0) & (P[:, 0] > mrk[0] - r * 0.5)
+    return aday & (N[:, 0] < 0.0) & (P[:, 0] > mrk[0] - r * 0.5) & (np.abs(P[:, 1] - mrk[1]) < r * 0.2)
 
 
 def isikli(m, N, H, mc, tex, boy=200):
