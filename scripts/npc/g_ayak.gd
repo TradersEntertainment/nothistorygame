@@ -121,6 +121,29 @@ var _zc_t := [0.0, 0.0, 0.0, 0.0]
 ## Ölçüm (başarım): bu karedeki ışın sayısı (statik toplam)
 static var isin_say := 0
 
+## G34b KALABALIK: zemin ışını en çok ISIN_EN kişiye, kameraya en yakınlara (26'da 25 m içinde 40 kişi: GAyak kare başına
+## 12 ms'ye çıkıyordu). Bir önceki karede ışın isteyenlerin uzaklıkları sıralanır, ISIN_EN'inci uzaklık bu karenin sınırı
+## olur; ötekiler modelin taban düzleminde (G34'ün ışınsız yolu)
+const ISIN_EN := 14
+static var _iz_f := -1
+static var _iz_d: Array = []
+static var _iz_sinir := ISIN_LOD
+
+static func isin_izin(d: float) -> bool:
+	if d > ISIN_LOD:
+		return false
+	var f := Engine.get_process_frames()
+	if f != _iz_f:
+		_iz_f = f
+		if _iz_d.size() > ISIN_EN:
+			_iz_d.sort()
+			_iz_sinir = float(_iz_d[ISIN_EN - 1]) + 0.5
+		else:
+			_iz_sinir = ISIN_LOD
+		_iz_d.clear()
+	_iz_d.append(d)
+	return d <= _iz_sinir
+
 
 func _init(gd) -> void:
 	g = gd
@@ -153,7 +176,7 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 		# aranır (Unclip.mesh_floor_y); kökün ±35 cm'sinde yoksa ayak aşağıdaki çarpışmaya inmez (G34/Ayak kuralı: 26'da
 		# döşeme ağındakiler 50 cm gömülüyordu), modelin taban düzleminde kalır
 		isin_say += 1
-		var zm := Unclip_.mesh_floor_y(g.kisi, w, ISIN_UST, ISIN_ALT)
+		var zm := _ag_zemin(w)
 		if not is_nan(zm):
 			var ym := (_pi * Vector3(w.x, zm, w.z)).y
 			if absf(ym - _root.y) <= 0.35 * _ks:
@@ -167,12 +190,31 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 		# G34b: bu kişinin altında görünen ağ çarpışmanın üstünde (26: hendek dibinin çamur ağı görünmez döşemenin 10–13 cm
 		# üstünde): ayak ağın yüzeyine
 		isin_say += 1
-		var zm := Unclip_.mesh_floor_y(g.kisi, w, ISIN_UST, ISIN_ALT)
+		var zm := _ag_zemin(w)
 		if not is_nan(zm):
 			var ym := (_pi * Vector3(w.x, zm, w.z)).y
 			if ym > y + 0.005 and ym - _root.y <= 0.35 * _ks:
 				return [ym, Vector3.UP, true]
 	return [y, n, true]
+
+
+## G34b: görünen ağın zemini (Unclip.mesh_floor_y) kişi başına önbellekli (5 cm'lik hücre, 1 sn): sorgu pahalı, duran
+## ayak ve kesit aynı noktaları defalarca soruyordu (26'da GAyak 12 ms/kare)
+var _agz := {}
+var _agz_t := 0.0
+
+func _ag_zemin(w: Vector3) -> float:
+	var t := Time.get_ticks_msec() * 0.001
+	if t - _agz_t > 1.0:
+		_agz_t = t
+		_agz.clear()
+	var k := Vector3i(roundi(w.x * 20.0), roundi(w.y * 10.0), roundi(w.z * 20.0))
+	if _agz.has(k):
+		return _agz[k]
+	isin_say += 1
+	var r := Unclip_.mesh_floor_y(g.kisi, w, ISIN_UST, ISIN_ALT)
+	_agz[k] = r
+	return r
 
 
 ## G34b: kişinin altında görünen ağ çarpışmanın 2 cm'den çok üstünde mi (saniyede bir, ışın açıkken)

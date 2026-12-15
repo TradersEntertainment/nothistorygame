@@ -1,0 +1,27 @@
+AYAK34PERF kare=54 proc_ms=258.417 ayak_us=10412.8 kisi=35.85 isin=96.80
+AYAK34PERF kare=90 proc_ms=68.666 ayak_us=7446.6 kisi=35.69 isin=94.72
+AYAKPERF kare=151 proc_ms=137.364 ik_us=162.0 ik_kisi=3.68 isin=1.185 etkin=true
+AYAK34PERF kare=91 proc_ms=71.848 ayak_us=6669.6 kisi=32.66 isin=90.16
+AYAK34PERF kare=80 proc_ms=67.406 ayak_us=7773.1 kisi=40.24 isin=72.22
+AYAKPERF kare=168 proc_ms=73.152 ik_us=53.7 ik_kisi=1.00 isin=0.440 etkin=true
+AYAK34PERF kare=73 proc_ms=123.646 ayak_us=9695.0 kisi=41.84 isin=129.84
+AYAK34PERF kare=74 proc_ms=82.078 ayak_us=9450.4 kisi=37.65 isin=103.35
+AYAKPERF kare=148 proc_ms=100.560 ik_us=49.5 ik_kisi=1.00 isin=0.473 etkin=true
+AYAK34PERF kare=72 proc_ms=105.933 ayak_us=8119.1 kisi=44.88 isin=66.08
+AYAK34PERF kare=66 proc_ms=101.957 ayak_us=11058.2 kisi=39.59 isin=113.56
+AYAKPERF kare=135 proc_ms=104.220 ik_us=54.8 ik_kisi=1.00 isin=0.519 etkin=true
+AYAK34PERF kare=73 proc_ms=105.956 ayak_us=9230.2 kisi=45.25 isin=107.00
+AYAK34PERF kare=70 proc_ms=85.246 ayak_us=10274.6 kisi=43.51 isin=104.11
+AYAKPERF kare=142 proc_ms=95.033 ik_us=52.1 ik_kisi=1.00 isin=0.507 etkin=true
+AYAK34PERF kare=64 proc_ms=108.372 ayak_us=10730.7 kisi=45.36 isin=109.58
+AYAK34PERF kare=61 proc_ms=107.613 ayak_us=12299.6 kisi=39.15 isin=118.51
+AYAKPERF kare=124 proc_ms=107.789 ik_us=60.0 ik_kisi=1.00 isin=0.565 etkin=true
+AYAK34PERF kare=74 proc_ms=94.688 ayak_us=8173.3 kisi=41.43 isin=87.99
+AYAK34PERF kare=72 proc_ms=81.841 ayak_us=9854.6 kisi=43.57 isin=101.29
+AYAKPERF kare=147 proc_ms=88.714 ik_us=50.5 ik_kisi=1.00 isin=0.490 etkin=true
+AYAK34PERF kare=75 proc_ms=86.408 ayak_us=8851.9 kisi=40.71 isin=103.92
+AYAK34PERF kare=76 proc_ms=87.391 ayak_us=9470.9 kisi=39.29 isin=109.11
+AYAKPERF kare=150 proc_ms=86.498 ik_us=51.3 ik_kisi=1.00 isin=0.467 etkin=true
+AYAK34PERF kare=78 proc_ms=77.076 ayak_us=8747.3 kisi=45.00 isin=104.69
+AYAK34PERF kare=75 proc_ms=84.833 ayak_us=10298.5 kisi=46.16 isin=125.32
+AYAKPERF kare=153 proc_ms=80.916 ik_us=50.0 ik_kisi=1.00 isin=0.484 etkin=true

@@ -6818,8 +6818,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		amin = _ayak_taban
 	var duz_w := (gx * Vector3(0.0, 0.0 if dinlenme else amin - _ayak_taban, 0.0)).y
 	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var isin := kam != null and kam.global_position.distance_to(kisi.global_position) <= GAyak.ISIN_LOD \
-		and kisi.is_visible_in_tree()
+	var isin := kam != null and kisi.is_visible_in_tree() and GAyak.isin_izin(kam.global_position.distance_to(kisi.global_position))
 	if _ga.kip == 0 and _son_ayak[0] != Vector3.INF:
 		_ga.baslangic = _son_ayak.duplicate()
 	_ga.basma = basma

@@ -1,0 +1,45 @@
+PARSECHECK PASS scripts=399
+INLINECHECK PASS (725 anahtar, 0 sorun)
+YUKLEMEAUDIT_KESIN scene=chapter2 evre=acilis toplam_ms=23961 en_uzun_bosluk_ms=11449 kaynak=kare>eskisur ilk_kare_ms=11682 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter2 evre=acilis toplam_ms=23416 en_uzun_bosluk_ms=11145 kaynak=kare>eskisur ilk_kare_ms=11381 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter6 evre=acilis toplam_ms=51148 en_uzun_bosluk_ms=5567 kaynak=sehir_3547>kare ilk_kare_ms=5755 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter6 evre=acilis toplam_ms=51181 en_uzun_bosluk_ms=5806 kaynak=sehir_3547>kare ilk_kare_ms=6012 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter7 evre=acilis toplam_ms=51851 en_uzun_bosluk_ms=5572 kaynak=sehir_289>props ilk_kare_ms=6036 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter8y evre=acilis toplam_ms=50838 en_uzun_bosluk_ms=5465 kaynak=sehir_289>kare ilk_kare_ms=5672 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter10g evre=acilis toplam_ms=23694 en_uzun_bosluk_ms=10711 kaynak=kare>eskisur ilk_kare_ms=13016 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter10h evre=acilis toplam_ms=56001 en_uzun_bosluk_ms=6689 kaynak=sehir_289>kare ilk_kare_ms=6886 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter10h evre=acilis toplam_ms=55768 en_uzun_bosluk_ms=6603 kaynak=sehir_289>kare ilk_kare_ms=6799 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter12b evre=acilis toplam_ms=55578 en_uzun_bosluk_ms=6584 kaynak=sehir_289>kare ilk_kare_ms=6793 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter18 evre=acilis toplam_ms=22815 en_uzun_bosluk_ms=11529 kaynak=kare>kare ilk_kare_ms=11529 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter18 evre=acilis toplam_ms=23250 en_uzun_bosluk_ms=12051 kaynak=kare>kare ilk_kare_ms=12051 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter19 evre=acilis toplam_ms=25571 en_uzun_bosluk_ms=14134 kaynak=kare>kare ilk_kare_ms=14134 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter19 evre=acilis toplam_ms=25880 en_uzun_bosluk_ms=14947 kaynak=kare>kare ilk_kare_ms=14947 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter23 evre=acilis toplam_ms=52067 en_uzun_bosluk_ms=5994 kaynak=sehir_3547>kare ilk_kare_ms=6182 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter23 evre=acilis toplam_ms=51995 en_uzun_bosluk_ms=5970 kaynak=sehir_3547>kare ilk_kare_ms=6173 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter24 evre=acilis toplam_ms=52170 en_uzun_bosluk_ms=5929 kaynak=sehir_289>kare ilk_kare_ms=6130 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter17o evre=acilis toplam_ms=23148 en_uzun_bosluk_ms=11298 kaynak=kare>kare ilk_kare_ms=11298 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter19o evre=acilis toplam_ms=21879 en_uzun_bosluk_ms=11264 kaynak=kare>kare ilk_kare_ms=11264 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter38o evre=acilis toplam_ms=23135 en_uzun_bosluk_ms=12683 kaynak=kare>kare ilk_kare_ms=12683 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter27 evre=acilis toplam_ms=22096 en_uzun_bosluk_ms=11460 kaynak=kare>kare ilk_kare_ms=11460 bosalt_ms=-1
+YUKLEMEAUDIT_KESIN scene=chapter27 evre=acilis toplam_ms=22102 en_uzun_bosluk_ms=11487 kaynak=kare>kare ilk_kare_ms=11487 bosalt_ms=-1
+FXCHECK PASS
+CAMCHECK PASS
+PORTRAITCHECK PASS speakers=140 generic=
+PLAYTESTCHECK PASS
+SMOOTHCHECK PASS
+GUNCELLEMECHECK PASS denetim=189 hata=0
+PLAYCHECK PASS
+ACHCHECK PASS
+ROUTECHECK PASS
+SNAPCHECK PASS
+WORLDCHECK PASS regions=13 landmarks=35
+FLIGHTCHECK PASS
+WALKCHECK PASS
+MAPCHECK PASS
+QUIPCHECK PASS
+CREATORCHECK PASS cards=71 story=20 siege_B=16 siege_O=24 finale=4 cols=5
+CITYCHECK PASS
+STREETCHECK PASS
+FOCUSCHECK PASS
+rc=124
+AUTOTEST PASS sayısı: 112

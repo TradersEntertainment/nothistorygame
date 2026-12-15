@@ -1,0 +1,22 @@
+AYAK34PERF kare=45 proc_ms=296.955 ayak_us=4342.4 kisi=32.29 isin=37.38
+AYAK34PERF kare=94 proc_ms=76.584 ayak_us=4380.0 kisi=35.04 isin=37.91
+AYAKPERF kare=153 proc_ms=140.294 ik_us=189.6 ik_kisi=3.92 isin=1.320 etkin=true
+AYAK34PERF kare=105 proc_ms=58.028 ayak_us=3489.1 kisi=28.47 isin=28.93
+AYAK34PERF kare=94 proc_ms=66.152 ayak_us=4473.1 kisi=36.65 isin=35.73
+AYAKPERF kare=193 proc_ms=62.313 ik_us=50.8 ik_kisi=1.00 isin=0.383 etkin=true
+AYAK34PERF kare=82 proc_ms=118.044 ayak_us=5162.6 kisi=41.21 isin=45.56
+AYAK34PERF kare=86 proc_ms=77.616 ayak_us=5018.9 kisi=42.40 isin=41.76
+AYAKPERF kare=171 proc_ms=98.957 ik_us=47.2 ik_kisi=1.00 isin=0.421 etkin=true
+AYAK34PERF kare=85 proc_ms=74.836 ayak_us=5133.0 kisi=41.60 isin=40.96
+AYAK34PERF kare=88 proc_ms=71.895 ayak_us=4790.6 kisi=40.42 isin=39.58
+AYAKPERF kare=172 proc_ms=70.530 ik_us=47.9 ik_kisi=1.00 isin=0.419 etkin=true
+AYAK34PERF kare=91 proc_ms=65.139 ayak_us=4835.5 kisi=40.66 isin=41.78
+AYAK34PERF kare=92 proc_ms=66.008 ayak_us=4917.5 kisi=43.17 isin=41.83
+AYAKPERF kare=182 proc_ms=66.918 ik_us=46.9 ik_kisi=1.00 isin=0.396 etkin=true
+AYAK34PERF kare=88 proc_ms=67.969 ayak_us=4781.4 kisi=38.48 isin=40.02
+AYAK34PERF kare=89 proc_ms=72.798 ayak_us=5288.4 kisi=43.96 isin=45.96
+AYAKPERF kare=175 proc_ms=69.672 ik_us=49.0 ik_kisi=1.00 isin=0.411 etkin=true
+AYAK34PERF kare=88 proc_ms=68.235 ayak_us=4812.1 kisi=40.20 isin=38.56
+AYAK34PERF kare=90 proc_ms=68.215 ayak_us=5099.3 kisi=42.71 isin=45.86
+AYAKPERF kare=180 proc_ms=68.574 ik_us=54.1 ik_kisi=1.00 isin=0.400 etkin=true
+AYAK34PERF kare=92 proc_ms=67.592 ayak_us=4926.2 kisi=44.14 isin=42.84
