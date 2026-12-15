@@ -706,3 +706,128 @@ static func blocks_step(who: Node3D, from: Vector3, to: Vector3, r := 0.5, skip:
 				if dn < r and dn < Vector2(from.x - op.x, from.z - op.z).length():
 					return true
 	return false
+
+
+## G34b GÖRÜNEN AĞIN ZEMİNİ (AYAKKAYMA ve GDeri ayakları): p'nin altında (p.y + up ile p.y - down arası) GÖRÜNEN bir ağın
+## en yüksek yüzeyi; yoksa NAN. Çarpışması olmayan görünen döşemeler (26'da hendeğin üstündeki tahta köprü, sur yolu
+## ağları) için: kişi köprüde yürüyor, çarpışma ışını köprüyü görmeyip 0,8–0,9 m aşağıdaki hendek dolgusunu buluyordu.
+## Ağ üçgenleri ağ başına bir kez önbelleğe alınır (yerel xz ızgarası, 1 m); aday ağ listesi saniyede bir tazelenir.
+## Pahalı: yalnız çarpışma ışınının sonucu şüpheliyken (ayak havada görünürken) çağrılır.
+static var _mz_t := -1000000
+static var _mz_sc: Node = null
+static var _mz_list: Array = []      # [AABB küresel, MeshInstance3D]
+static var _mz_idx := {}             # Vector2i (8 m hücre) → _mz_list sıraları
+static var _mz_buyuk: Array = []
+static var mz_son: Node = null      # son sorguda en yüksek yüzeyi veren ağ (tanı)
+static var _mz_grid := {}            # mesh RID → {"f": PackedVector3Array, "g": {Vector2i: PackedInt32Array}}
+const _MZ_HUCRE := 1.0
+const _MZ_UCGEN_EN := 80000
+
+static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> float:
+	if ctx == null or not ctx.is_inside_tree():
+		return NAN
+	var tree := ctx.get_tree()
+	var sc: Node = tree.current_scene if tree.current_scene else tree.root
+	var now := Time.get_ticks_msec()
+	if sc != _mz_sc or now - _mz_t > 1000:
+		_mz_sc = sc
+		_mz_t = now
+		_mz_list.clear()
+		var stack: Array = [sc]
+		while stack.size() > 0:
+			var n: Node = stack.pop_back()
+			if _is_char(n) or (n is Node3D and not (n as Node3D).visible) or n is CanvasItem:
+				continue
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and not (n is MultiMeshInstance3D):
+				var m := n as MeshInstance3D
+				_mz_list.append([m.global_transform * m.get_aabb(), m])
+			for c in n.get_children():
+				stack.append(c)
+		# Yatay ızgara (8 m): her ağ kapladığı hücrelere; çok büyük olan (> 64 hücre) ayrı listede
+		_mz_idx.clear()
+		_mz_buyuk.clear()
+		for i in _mz_list.size():
+			var ab: AABB = _mz_list[i][0]
+			var x0 := floori(ab.position.x / 8.0)
+			var x1 := floori(ab.end.x / 8.0)
+			var z0 := floori(ab.position.z / 8.0)
+			var z1 := floori(ab.end.z / 8.0)
+			if (x1 - x0 + 1) * (z1 - z0 + 1) > 64:
+				_mz_buyuk.append(i)
+				continue
+			for x in range(x0, x1 + 1):
+				for z in range(z0, z1 + 1):
+					var k := Vector2i(x, z)
+					if not _mz_idx.has(k):
+						_mz_idx[k] = []
+					(_mz_idx[k] as Array).append(i)
+	var best := NAN
+	var lo := p.y - down
+	var hi := p.y + up
+	var adaylar: Array = (_mz_idx.get(Vector2i(floori(p.x / 8.0), floori(p.z / 8.0)), []) as Array) + _mz_buyuk
+	for ei: int in adaylar:
+		var e: Array = _mz_list[ei]
+		var ab: AABB = e[0]
+		if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
+			continue
+		if not is_instance_valid(e[1]):
+			continue
+		var m := e[1] as MeshInstance3D
+		if m == null or not m.is_inside_tree() or not m.is_visible_in_tree() or absf(m.global_transform.basis.determinant()) < 1e-6:
+			continue
+		var gr := _mz_izgara(m.mesh)
+		if gr.is_empty():
+			continue
+		var inv := m.global_transform.affine_inverse()
+		var a := inv * Vector3(p.x, hi, p.z)
+		var b := inv * Vector3(p.x, lo, p.z)
+		var faces: PackedVector3Array = gr["f"]
+		var g: Dictionary = gr["g"]
+		var hucreler := {Vector2i(floori(a.x / _MZ_HUCRE), floori(a.z / _MZ_HUCRE)): true, Vector2i(floori(b.x / _MZ_HUCRE), floori(b.z / _MZ_HUCRE)): true}
+		for h: Vector2i in hucreler:
+			if not g.has(h):
+				continue
+			for ti: int in (g[h] as Array):
+				var hit = Geometry3D.segment_intersects_triangle(a, b, faces[ti * 3], faces[ti * 3 + 1], faces[ti * 3 + 2])
+				if hit == null:
+					continue
+				var y := (m.global_transform * (hit as Vector3)).y
+				if y < lo - 0.01 or y > hi + 0.01:
+					continue
+				if is_nan(best) or y > best:
+					best = y
+					mz_son = m
+	return best
+
+
+static func _mz_izgara(mesh: Mesh) -> Dictionary:
+	var rid := mesh.get_rid()
+	if _mz_grid.has(rid):
+		return _mz_grid[rid]
+	var faces := mesh.get_faces()
+	var r := {}
+	if faces.size() > 0 and faces.size() / 3 <= _MZ_UCGEN_EN:
+		var g := {}
+		for t in faces.size() / 3:
+			var a := faces[t * 3]
+			var b := faces[t * 3 + 1]
+			var c := faces[t * 3 + 2]
+			# Dikey yüzler (duvar) zemin değildir
+			var n := (b - a).cross(c - a)
+			if n.length() < 1e-9 or absf(n.normalized().y) < 0.35:
+				continue
+			var x0 := floori(minf(a.x, minf(b.x, c.x)) / _MZ_HUCRE)
+			var x1 := floori(maxf(a.x, maxf(b.x, c.x)) / _MZ_HUCRE)
+			var z0 := floori(minf(a.z, minf(b.z, c.z)) / _MZ_HUCRE)
+			var z1 := floori(maxf(a.z, maxf(b.z, c.z)) / _MZ_HUCRE)
+			if (x1 - x0 + 1) * (z1 - z0 + 1) > 2500:
+				continue
+			for x in range(x0, x1 + 1):
+				for z in range(z0, z1 + 1):
+					var k := Vector2i(x, z)
+					if not g.has(k):
+						g[k] = []
+					(g[k] as Array).append(t)
+		r = {"f": faces, "g": g}
+	_mz_grid[rid] = r
+	return r

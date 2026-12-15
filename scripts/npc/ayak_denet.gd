@@ -181,6 +181,10 @@ static func _ky_durum(g: Node, kisi: Node3D, hiz: float, don: float) -> String:
 		return "is"
 	if absf(r.body.rotation.x) > 0.4 or absf(r.body.rotation.z) > 0.3:
 		return "is"
+	# G34b: GDeri bacakları bebekten alıyorsa (_wa 0: GDeri._bacak_anim_mi'nin saydığı tırmanma, yığılma, tutunma, ata
+	# binme, eğik gövde, bebeğin dik olmayan bacak FK'si = sahne betiğinin oynattığı bacak) bacak sahnenindir: iş
+	if g.katman() == 2 and float(g._wa) <= 0.0:
+		return "is"
 	if r._holding[0] or r._holding[1] or r.tuck_l or kisi.get("_carried") != null or r.activity == "carry" \
 			or kisi.has_meta("shoulder_load"):
 		return "tasi"
@@ -272,12 +276,35 @@ static func gderi(g: Node, dt: float) -> void:
 	var olc := sc_d / maxf(float(g.olcek), 0.001)
 	var en_alt := INF
 	var adlar := ["L", "R"]
+	# Zemin: çarpışma ışını (Unclip.floor_y: görünen/basılabilir çarpışma). İki ayak da o zemine değmiyorsa (havada ya da
+	# zemin yok) görünen AĞIN yüzeyi de aranır (G34b: çarpışmasız tahta köprü, döşeme ağı; Unclip.mesh_floor_y)
+	var tabanlar: Array = [Vector3.INF, Vector3.INF]
+	var zler: Array = [NAN, NAN]
+	var degen := false
 	for s in 2:
-		var p: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
-		if p == Vector3.INF:
+		var p0: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
+		if p0 == Vector3.INF:
 			continue
-		var taban := p - Vector3(0, float(g._ayak_taban) * sc_d, 0)
-		var zy := Unclip.floor_y(kisi, taban, 0.6, 1.2)
+		var tb0 := p0 - Vector3(0, float(g._ayak_taban) * sc_d, 0)
+		tabanlar[s] = tb0
+		zler[s] = Unclip.floor_y(kisi, tb0, 0.6, 1.2)
+		if not is_nan(zler[s]) and tb0.y - float(zler[s]) <= KY_TEMAS * olc:
+			degen = true
+	if not degen and durum != "is" and str(g._anim) != "run" and hiz <= 1.55 * olc:
+		for s in 2:
+			if tabanlar[s] == Vector3.INF:
+				continue
+			# Yalnız tabanın altında (en çok temas payı kadar üstünde) ağ yüzeyi: havadaki ayağa destek arar; ağın
+			# ayağın üstünde kalan yüzeyi (yakındaki sandık, sancak, kalkan) gömük sayılmaz
+			# (çarpışma hiç yoksa görünen ağ zeminin kendisidir: tabanın 25 cm üstüne dek; hendek dibi çamuru)
+			var zm := Unclip.mesh_floor_y(kisi, tabanlar[s], (0.25 if is_nan(zler[s]) else KY_TEMAS) * olc, 1.2)
+			if not is_nan(zm) and (is_nan(zler[s]) or zm > float(zler[s])):
+				zler[s] = zm
+	for s in 2:
+		if tabanlar[s] == Vector3.INF:
+			continue
+		var taban: Vector3 = tabanlar[s]
+		var zy: float = zler[s]
 		if is_nan(zy):
 			st["p"][s] = Vector3.INF
 			continue
@@ -320,15 +347,33 @@ static func gderi(g: Node, dt: float) -> void:
 				var ap: Vector3 = g.ayak_konumu("l")
 				st["om"] = Unclip.on_mesh(kisi, ap - Vector3(0, float(g._ayak_taban) * sc_d, 0)) if ap != Vector3.INF else false
 			if not st.get("om", false):
-				_ky_satir(sc, g, "ayak_havada", durum, hiz, "deger=%.3f" % en_alt)
+				_ky_satir(sc, g, _kok_tur(kisi, kp_w, olc, "ayak_havada"), durum, hiz, "deger=%.3f" % en_alt)
 	else:
 		st["ht"] = 0.0
 	if en_alt < -KY_GOMUK * olc:
 		st["gt"] += dt
 		if st["gt"] > KY_SURE:
-			_ky_satir(sc, g, "ayak_gomuk", durum, hiz, "deger=%.3f" % en_alt)
+			_ky_satir(sc, g, _kok_tur(kisi, kp_w, olc, "ayak_gomuk"), durum, hiz, "deger=%.3f" % en_alt)
 	else:
 		st["gt"] = 0.0
+
+
+## G34b: havada/gömük ayağın kökü: KİŞİNİN KENDİSİ (kök) görünen zeminden bacağın yetişemeyeceği kadar yukarıda (> 45 cm:
+## leğen en çok 45 cm iner) ya da aşağıda (> 30 cm: leğen en çok 30 cm çıkar) duruyorsa satır ayağın değil, sahnenin
+## yerleştirmesinindir (26: hendeğe inen yol üstünde 1 m havada bekleyen askerler; görünmez bir kutunun üstünde duran).
+## Bu satırlar "ayak_kok_havada" / "ayak_kok_gomuk" olarak AYRI basılır (KESIN'de de _ADAY kalır; raporda sayılır).
+static func _kok_tur(kisi: Node3D, kp: Vector3, olc: float, tur: String) -> String:
+	var gz := Unclip.floor_y(kisi, kp, 0.9, 2.0)
+	var gm := Unclip.mesh_floor_y(kisi, kp, 0.9 if is_nan(gz) else 0.02, 2.0)
+	if not is_nan(gm) and (is_nan(gz) or gm > gz):
+		gz = gm
+	if is_nan(gz):
+		return tur
+	if tur == "ayak_havada" and kp.y - gz > 0.45 * olc:
+		return "ayak_kok_havada"
+	if tur == "ayak_gomuk" and gz - kp.y > 0.3 * olc:
+		return "ayak_kok_gomuk"
+	return tur
 
 
 static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float, ek: String) -> void:
@@ -339,7 +384,7 @@ static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float,
 		return
 	_ky_seen[key] = true
 	var r: Rig = g.rig
-	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN else "_ADAY", tur,
+	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and not tur.begins_with("ayak_kok") else "_ADAY", tur,
 		sc.scene_file_path.get_file(), kim, hiz, durum, ek, g.katman(), g._anim, r.activity, kisi.global_position.snapped(Vector3.ONE * 0.1)])
 	if _tani:
 		_tani_yaz(g, kisi)
@@ -350,7 +395,8 @@ static var _tani := OS.get_environment("AYAKKAYMA_TANI") == "1"
 
 static func _tani_yaz(g: Node, kisi: Node3D) -> void:
 	var par := kisi.get_parent()
-	var s := "AYAKTANI kisi=%s ebeveyn=%s(%s) ebeveyn_y=%s kok_y=%.2f ga=%s" % [kisi.name, par.name if par else "", par.get_class() if par else "",
+	var s := "AYAKTANI neden=%s wa=%.2f " % [str(g._bacak_neden), float(g._wa)]
+	s += "kisi=%s ebeveyn=%s(%s) ebeveyn_y=%s kok_y=%.2f ga=%s" % [kisi.name, par.name if par else "", par.get_class() if par else "",
 		str((par as Node3D).global_position.snapped(Vector3.ONE * 0.01)) if par is Node3D else "", kisi.global_position.y,
 		("kip%d bas%s adim[%.2f,%.2f] pel%.2f isin%s" % [g._ga.kip, str(g._ga.bas), g._ga.adim[0], g._ga.adim[1], g._ga.pel, str(g._ga.isin)]) if g._ga != null else "yok"]
 	for yan in ["l", "r"]:
@@ -369,5 +415,9 @@ static func _tani_yaz(g: Node, kisi: Node3D) -> void:
 			vur += " %s@%.2f(%s)" % [(c as Node).name if c is Node else "?", (h["position"] as Vector3).y - tb.y, "bas" if Unclip.standable(c, int(h.get("shape", 0))) else "-"]
 			if c is CollisionObject3D:
 				q.exclude = q.exclude + [(c as CollisionObject3D).get_rid()]
-		s += " | %s taban_y=%.2f isinlar:%s onmesh=%s" % [yan, tb.y, vur, str(Unclip.on_mesh(kisi, tb))]
+		var zm := Unclip.mesh_floor_y(kisi, tb, 0.6, 1.2)
+		var ag := ""
+		if not is_nan(zm) and is_instance_valid(Unclip.mz_son):
+			ag = " ag=%s@%.2f(%s)" % [Unclip.mz_son.name, zm - tb.y, str(Unclip.mz_son.get_path()).right(60)]
+		s += " | %s taban_y=%.2f isinlar:%s onmesh=%s%s" % [yan, tb.y, vur, str(Unclip.on_mesh(kisi, tb)), ag]
 	print(s)

@@ -141,13 +141,19 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 	var w := _pt * Vector3(p.x, _root.y, p.z)
 	isin_say += 1
 	var h := Unclip_.floor_hit(g.kisi, w, ISIN_UST, ISIN_ALT)
-	if h.is_empty():
+	if h.is_empty() or (_pi * Vector3(w.x, float(h[0]), w.z)).y < _root.y - 0.35 * _ks:
+		# Kökün altında görünen çarpışma yok ya da 35 cm'den çok aşağıda: kişi görünen ama çarpışmasız bir ağın üstünde
+		# (26: hendeğin üstündeki tahta köprü, hendek dibinin çamuru; sur yolu ağı) ya da kenarda. G34b: o ağın yüzeyi
+		# aranır (Unclip.mesh_floor_y); kökün ±35 cm'sinde yoksa ayak aşağıdaki çarpışmaya inmez (G34/Ayak kuralı: 26'da
+		# döşeme ağındakiler 50 cm gömülüyordu), modelin taban düzleminde kalır
+		isin_say += 1
+		var zm := Unclip_.mesh_floor_y(g.kisi, w, ISIN_UST, ISIN_ALT)
+		if not is_nan(zm):
+			var ym := (_pi * Vector3(w.x, zm, w.z)).y
+			if absf(ym - _root.y) <= 0.35 * _ks:
+				return [ym, Vector3.UP, true]
 		return [duz_y, Vector3.UP, false]
 	var y := (_pi * Vector3(w.x, float(h[0]), w.z)).y
-	if y < _root.y - 0.35 * _ks:
-		# Kökün 35 cm'den çok altı: kişi görünen ama çarpışmasız bir döşemede (sur yolu, iskele ağı) ya da kenarda; ayak
-		# aşağıdaki çarpışmaya inmez (Ayak'ın kuralı: 26'da döşeme ağındakiler 50 cm gömülüyordu)
-		return [duz_y, Vector3.UP, false]
 	var n := (_pi.basis * (h[1] as Vector3)).normalized()
 	if n.y < 0.55:
 		n = Vector3.UP
@@ -390,8 +396,23 @@ func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 			if bas[s]:
 				q_bas[s] = son_q[s] if son[s] != Vector3.INF else HQ[s]
 			elif son[s] != Vector3.INF:
+				if not bas[1 - s] and adim[1 - s] < 0.0 and s == 0 and son[1] != Vector3.INF \
+						and (son[1] as Vector3).y < (son[0] as Vector3).y:
+					continue      # iki ayak da havadaydı: önce alçaktaki (sağ) basar, sol sonra adımla iner (aşağıda)
+				if not bas[1 - s] and adim[1 - s] < 0.0:
+					# G34b: iki ayak da havada (yürüyüşün uçuş anı, düşük kare hızı): alçaktaki ayak olduğu yere basar,
+					# öbürü adımla iner (ikisi birden adım atınca 0,3 sn iki ayak da havada kalıyordu: 26 rampa)
+					var tz := _taban_zemin(son[s], duz_y)
+					var tp: Vector3 = tz[0]
+					p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+					n_bas[s] = tz[2]
+					q_bas[s] = _egim(tz[2]) * (HQ[s] as Quaternion)
+					bas[s] = true
+					continue
 				# Salınımdaki ayak (yürüyüş bitti): yeni yerine adımla iner
 				_adim_baslat(s, son[s], son_q[s], H[s], HQ[s], duz_y, Vector3.ZERO)
+	if yeni == 1 and not bas[0] and adim[0] < 0.0 and son[0] != Vector3.INF:
+		_adim_baslat(0, son[0], son_q[0], H[0], HQ[0], duz_y, Vector3.ZERO)
 	kip = yeni
 
 
@@ -417,13 +438,18 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			temas = bool(basma[s]) or (bas[s] and float(kalk[s]) < BIRAK)
 		var simdi := false
 		if temas and not bas[s] and float(ek_u[s]) < 1.0:
-			if bas[1 - s]:
+			var alcak: bool = son[s] != Vector3.INF and not is_nan(zs[s]) and (son[s] as Vector3).y - float(zs[s]) - _tb < 0.03 * _ks
+			if bas[1 - s] and not alcak:
 				temas = false      # bırakılan fark sönmeden yeniden basmaz (ayak yerine otursun)
 			else:
-				simdi = true       # öbür ayak da havada: bu ayak olduğu yere hemen basar (iki ayak birden havada kalmaz)
+				# Öbür ayak da havada (iki ayak birden havada kalmaz) ya da ayak zaten yere inmiş (G34b: yerde kalan farkı
+				# sönerken ayak yerde sürünüyordu): ayak olduğu yere hemen basar
+				simdi = true
 		if temas:
 			if not bas[s]:
-				var bp: Vector3 = (son[s] as Vector3) if simdi and son[s] != Vector3.INF and _xz(son[s], h) < KOP * _ks else h
+				# Öbür ayak da havadayken basan ayak OLDUĞU YERE basar (uzak da olsa: G34b, düşük kare hızında animasyonun
+				# evi bir karede 40 cm ilerliyordu; eve basınca yerdeki ayak bir karede ışınlanıyordu, 5 kare/sn'de kayma)
+				var bp: Vector3 = (son[s] as Vector3) if simdi and son[s] != Vector3.INF else h
 				var tz := _taban_zemin(Vector3(bp.x, h.y, bp.z), duz_y)
 				var tp: Vector3 = tz[0]
 				p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
@@ -519,16 +545,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 				_son_adim = s
 				ik_hata[s] = 0.0      # adım sırasındaki ölçüm bayat
 			else:
-				var u: float = adim[s]
-				var e := smoothstep(0.0, 1.0, u)
-				var p: Vector3 = (a_bas[s] as Vector3).lerp(a_son[s], e)
-				# Dolgun kavis (kalkış ve inişte hızlı yükselir): ayak yatayda giderken yerde sürünmez
-				p.y += float(a_h[s]) * sqrt(maxf(sin(PI * u), 0.0))
-				# G34b: yol öbür ayağın yanından geçiyorsa dışa doğru yay (dönüşte bacaklar çaprazlanmasın)
-				p += (a_yan[s] as Vector3) * sin(PI * e)
-				hedef[s] = p
-				hedef_q[s] = (a_qa[s] as Quaternion).slerp(a_qb[s], e)
-				zg[s] = lerpf((a_bas[s] as Vector3).y, (a_son[s] as Vector3).y, e) - _tb
+				_adim_kare(s, adim[s])
 				continue
 		# Basan ayağın eğimi (yürüyüşten kalan burun aşağı ya da topuk kalkık duruş) yavaşça evin düzlüğüne iner; ayağın
 		# yerdeki doğrultusu (dikey eksende dönüşü) değişmez (yerinde dönmez)
@@ -594,6 +611,24 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			if ay < en_az:
 				hp += yn * (en_az - ay)
 		_adim_baslat(en_s, p_bas[en_s], q_bas[en_s], hp, hq, duz_y, vel * ONDE_T)
+		# G34b: adım bu karede başlar (ayak bu karede kalkar): erime yetişemeyen ya da dönen ayak bir kare daha yerde
+		# kalınca IK onu yerde sürüklüyordu (düşük kare hızında 0,2 sn'lik tek karede 30 cm kayma)
+		if adim[en_s] >= 0.0:
+			_adim_kare(en_s, clampf(dt / ADIM_T, 0.0, 0.5))
+
+
+## Yordamsal adımın u anındaki (0..1) hedefi
+func _adim_kare(s: int, u: float) -> void:
+	adim[s] = u
+	var e := smoothstep(0.0, 1.0, u)
+	var p: Vector3 = (a_bas[s] as Vector3).lerp(a_son[s], e)
+	# Dolgun kavis (kalkış ve inişte hızlı yükselir): ayak yatayda giderken yerde sürünmez
+	p.y += float(a_h[s]) * sqrt(maxf(sin(PI * u), 0.0))
+	# G34b: yol öbür ayağın yanından geçiyorsa dışa doğru yay (dönüşte bacaklar çaprazlanmasın)
+	p += (a_yan[s] as Vector3) * sin(PI * e)
+	hedef[s] = p
+	hedef_q[s] = (a_qa[s] as Quaternion).slerp(a_qb[s], e)
+	zg[s] = lerpf((a_bas[s] as Vector3).y, (a_son[s] as Vector3).y, e) - _tb
 
 
 func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternion, duz_y: float, onde: Vector3) -> void:
