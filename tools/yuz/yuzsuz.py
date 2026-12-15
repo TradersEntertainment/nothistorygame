@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from ortak import yukle
 from glb import ekle, yaz
-from yuz import YUZ_KEMIK, sikistir
+from yuz import YUZ_KEMIK, YUZ_KEMIK_G31, sikistir
 
 
 def main(ad, dizin, yol=None):
@@ -19,8 +19,10 @@ def main(ad, dizin, yol=None):
     j, b = m["j"], m["b"]
     sk = j["skins"][0]
     adl = m["adlar"]
-    assert adl[-7:] == YUZ_KEMIK, adl[-7:]
-    nj = len(adl) - 7
+    # G31/G33b: 7 yüz kemiği; G33c: 9 (DudakUst, DudakAlt)
+    ny = 9 if adl[-9:] == YUZ_KEMIK else 7
+    assert adl[-ny:] == (YUZ_KEMIK if ny == 9 else YUZ_KEMIK_G31), adl[-ny:]
+    nj = len(adl) - ny
     hi = adl.index("Head")
     J = m["J"].copy(); W = m["W"].copy()
     yz = J >= nj
@@ -37,10 +39,17 @@ def main(ad, dizin, yol=None):
         J[i] = [a for a, _ in sr] + [0] * (4 - len(sr))
         W[i] = [v / tw for _, v in sr] + [0.0] * (4 - len(sr))
     assert not (J[W > 0] >= nj).any()
-    tri0 = int(m["g31b"]["tri0"])
-    I = m["I"][:tri0].copy()
-    # kaynak: aynı konum + UV + normal köşe → en küçük indeks
-    anahtar = np.concatenate([np.round(m["P"] / 1e-6), np.round(m["UV"] / 1e-6), np.round(m["N"] / 1e-3)], 1).astype(np.int64)
+    # G33c: atılan üçgenler yalnız ek alanlar (perde/diş/kapak/rulo/dil). G31'in dudak yolunu bölerken eklediği deri
+    # üçgenleri (bol_yol: tri0'dan SONRA eklenir) deridir: "[:tri0]" onları da atıyor, kaynakta kesik boyunca delik kalıyordu
+    ex_ = m["g31b"]
+    at_ = np.zeros(len(m["I"]), bool)
+    for k_ in ("perde_tri", "dis_tri", "kapak_tri", "rulo_tri", "dil_tri"):
+        if k_ in ex_:
+            at_[ex_[k_][0]:ex_[k_][1]] = True
+    I = m["I"][~at_].copy()
+    # kaynak: aynı konum + UV köşe → en küçük indeks (G33c: normal anahtardan çıktı: G31 alt dudak kopyalarının normali
+    # ters çevrilmişti, kaynamıyor ve kesik yüzsüz kaynakta kalıyordu; en küçük indeks = özgün köşe, normali doğru)
+    anahtar = np.concatenate([np.round(m["P"] / 1e-6), np.round(m["UV"] / 1e-6)], 1).astype(np.int64)
     _, ilk, ters = np.unique(anahtar, axis=0, return_index=True, return_inverse=True)
     esle = ilk[ters.reshape(-1)]
     I = esle[I]
@@ -62,14 +71,14 @@ def main(ad, dizin, yol=None):
     pr["indices"] = ekle(j, b, I.reshape(-1).astype(np.uint32 if ict == 5125 else np.uint16), "SCALAR", ict, 34963)
     sk["inverseBindMatrices"] = ekle(j, b, m["ibm"][:nj].transpose(0, 2, 1).reshape(-1, 16).astype(np.float32), "MAT4", 5126)
     yuz_dugum = sk["joints"][nj:]
-    assert sorted(yuz_dugum) == list(range(len(j["nodes"]) - 7, len(j["nodes"]))), yuz_dugum
+    assert sorted(yuz_dugum) == list(range(len(j["nodes"]) - ny, len(j["nodes"]))), yuz_dugum
     sk["joints"] = sk["joints"][:nj]
     for n in j["nodes"]:
         if "children" in n:
             n["children"] = [c for c in n["children"] if c not in yuz_dugum]
             if not n["children"]:
                 del n["children"]
-    j["nodes"] = j["nodes"][:len(j["nodes"]) - 7]
+    j["nodes"] = j["nodes"][:len(j["nodes"]) - ny]
     for sc in j.get("scenes", []):
         sc["nodes"] = [x for x in sc["nodes"] if x not in yuz_dugum]
     ex = j.get("extras", {})
