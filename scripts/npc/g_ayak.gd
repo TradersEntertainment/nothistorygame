@@ -35,6 +35,8 @@ const ADIM_ARA := 0.03
 const ADIM_D_YURU := 0.15
 const ONDE_T := 0.7
 const DONUS_T := 0.35
+## G34b: duruşta inen ayak öbür ayaktan yana doğru en az bu kadar uzakta (m × ölçek)
+const AYRIM := 0.16
 ## Yürüyüşte kilit bu kadar (× ölçek) ayrılırsa bırakılır (dönüşte ani doğrultu değişimi); kalan fark havada söner
 const KOP := 0.32
 const SALIM := 0.14
@@ -572,9 +574,26 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 	if en >= 1.0 and en_s >= 0:
 		# İniş yeri ve açısı hızla öngörülür: yavaş yürüyüşte ayak önde iner (belirgin adım), dönüşte dönüşün ilerisine
 		var hq: Quaternion = HQ[en_s]
+		var hp: Vector3 = H[en_s]
+		var yan := Vector3(hp.x - (H[1 - en_s] as Vector3).x, 0.0, hp.z - (H[1 - en_s] as Vector3).z)
 		if absf(yaw_hiz) > 0.3:
-			hq = Quaternion(Vector3.UP, clampf(yaw_hiz * DONUS_T, -0.6, 0.6)) * hq
-		_adim_baslat(en_s, p_bas[en_s], q_bas[en_s], H[en_s], hq, duz_y, vel * ONDE_T)
+			var qy := Quaternion(Vector3.UP, clampf(yaw_hiz * DONUS_T, -0.6, 0.6))
+			hq = qy * hq
+			# G34b: iniş YERİ de dönüşün ilerisine (kökün çevresinde): yalnız açı öngörülünce ayak eski evine basıyor,
+			# gövde dönmeyi sürdürünce öbür ayağın önüne düşüp bacaklar çaprazlanıyordu
+			var r := Vector3(_root.x, hp.y, _root.z)
+			hp = r + qy * (hp - r)
+			yan = qy * yan
+		# G34b: ayak kendi yanında ve öbür (basan) ayaktan en az AYRIM uzakta iner (yerinde dönüşte evler kökün çevresinde
+		# döndüğü için sağ ayağın yeni evi solun eski yerine düşüyor, ayakkabılar üst üste biniyordu)
+		if bas[1 - en_s] and yan.length() > 0.01:
+			var yn := yan.normalized()
+			var o: Vector3 = p_bas[1 - en_s]
+			var ay := Vector3(hp.x - o.x, 0.0, hp.z - o.z).dot(yn)
+			var en_az := AYRIM * _ks
+			if ay < en_az:
+				hp += yn * (en_az - ay)
+		_adim_baslat(en_s, p_bas[en_s], q_bas[en_s], hp, hq, duz_y, vel * ONDE_T)
 
 
 func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternion, duz_y: float, onde: Vector3) -> void:
