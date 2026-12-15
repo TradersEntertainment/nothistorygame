@@ -37,6 +37,8 @@ const ONDE_T := 0.7
 const DONUS_T := 0.35
 ## G34b: duruşta inen ayak öbür ayaktan yana doğru en az bu kadar uzakta (m × ölçek)
 const AYRIM := 0.16
+## G34b: kıpırdayan ayağın yerden en az yüksekliği (m × ölçek; denetimin temas payı 2,5 cm, havada eşiği 4 cm)
+const YUKSEL := 0.032
 ## Yürüyüşte kilit bu kadar (× ölçek) ayrılırsa bırakılır (dönüşte ani doğrultu değişimi); kalan fark havada söner
 const KOP := 0.32
 const SALIM := 0.14
@@ -368,6 +370,32 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 		_yuru(dt, H, HQ, kalk, duz_y)
 	else:
 		_dur(dt, H, HQ, duz_y, kalca, erim)
+	# G34b YERDEKİ AYAK KAYMAZ: bu karede yatayda kıpırdayan (> 1 cm ve > 25 cm/sn) ayak yere değmez, en az YUKSEL kalkar. Salınımın
+	# yere yakın uçları, bırakılan farkın sönüşü ve kip geçişi, düşük kare hızında (31o: 5–6 kare/sn) animasyonun bir karede
+	# ilerlediği ev: ayak tabanı yerde sürünüyordu
+	for s in 2:
+		if son[s] == Vector3.INF:
+			continue
+		var hs: Vector3 = hedef[s]
+		var zemin: float = float(zg[s]) + _tb
+		var dd := _xz(hs, son[s])
+		if dd > 0.01 * _ks and dd > 0.25 * _ks * dt and hs.y - zemin < YUKSEL * _ks:
+			hs.y = zemin + YUKSEL * _ks
+			hedef[s] = hs
+	# Bacağın yetişemediği basan ayak (gövde bir karede ayağın erimini aştı: itilme, ani dönüş, düşük kare hızı) IK'da
+	# kalçanın peşinden sürüklenir: hedef erimin içine ve yerden YUKSEL yukarı alınır (sürüklenen ayak yere değmez)
+	for s in 2:
+		var T := _pt * (hedef[s] as Vector3)
+		var K: Vector3 = kalca[s]
+		var uz := T - K
+		# Yalnız yatayda yetişilemeyen (leğenin inişi düşey farkı kapatır: merdiven, yokuş)
+		var hd := Vector2(uz.x, uz.z).length()
+		if hd > erim * 0.98 and uz.length() > 0.001:
+			var yeni_w := K + uz.normalized() * erim * 0.999
+			var yh := _pi * yeni_w
+			var zemin2: float = float(zg[s]) + _tb
+			yh.y = maxf(yh.y, zemin2 + YUKSEL * _ks)
+			hedef[s] = yh
 	# Leğen: alçak ayağın zeminine (ama ayak hedefi bacağın erimini aşmasın)
 	var gmin: float = minf(zg[0], zg[1])
 	var hedef_pel := (_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w
@@ -558,14 +586,15 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		hedef[s] = p_bas[s]
 		hedef_q[s] = q_bas[s]
 		zg[s] = (p_bas[s] as Vector3).y - _tb
-	# Zemin tazelemesi (kalas kalktı, fıçı kondu): duran ayak 1–1,3 sn'de bir; değiştiyse ayak yeni zemine
+	# Zemin tazelemesi (kalas kalktı, fıçı kondu, G34b: hendek dolgusu yükseldi): duran ayak 0,3–0,4 sn'de bir; değiştiyse
+	# ayak yeni zemine (1,5 m/sn; G34'te 1 sn'de bir ve 0,5 m/sn: 26'da yükselen dolgunun içinde ayak 0,1–0,2 m gömük kalıyordu)
 	for s in 2:
 		if bas[s] and isin:
-			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _ks, 1.0 + randf() * 0.3)
+			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _ks, 0.3 + randf() * 0.1)
 			var zy: float = z[0]
-			if absf(zy + _tb - (p_bas[s] as Vector3).y) > 0.015 and absf(zy + _tb - (p_bas[s] as Vector3).y) < 0.3:
+			if absf(zy + _tb - (p_bas[s] as Vector3).y) > 0.012 and absf(zy + _tb - (p_bas[s] as Vector3).y) < 0.3:
 				var pb: Vector3 = p_bas[s]
-				pb.y = move_toward(pb.y, zy + _tb, dt * 0.5)
+				pb.y = move_toward(pb.y, zy + _tb, dt * 1.5)
 				p_bas[s] = pb
 	# Adım gereği: duran ayak evinden ADIM_D'den uzak, ADIM_ACI'dan çok dönük ya da bacak erimini aşıyor
 	_ara -= dt
