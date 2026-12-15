@@ -240,7 +240,11 @@ static func gderi(g: Node, dt: float) -> void:
 	if takilma:
 		st["tk"] = 0.2
 	st["tk"] = maxf(0.0, float(st.get("tk", 0.0)) - (0.0 if takilma else dt))
-	if takilma or float(st["tk"]) > 0.0 or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
+	# G34b: kişi başka bir ebeveyne taşındıysa (ölçüler ebeveyn uzayında) ölçüm yeniden başlar
+	var par_id := par3.get_instance_id() if par3 != null else 0
+	var tasindi: bool = int(st.get("par", par_id)) != par_id
+	st["par"] = par_id
+	if takilma or tasindi or float(st["tk"]) > 0.0 or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
 		st["p"] = [Vector3.INF, Vector3.INF]
 		st["kt"] = [0.0, 0.0]
 		st["ht"] = 0.0
@@ -417,7 +421,9 @@ static var _tani := OS.get_environment("AYAKKAYMA_TANI") == "1"
 
 static func _tani_yaz(g: Node, kisi: Node3D) -> void:
 	var par := kisi.get_parent()
-	var s := "AYAKTANI neden=%s wa=%.2f " % [str(g._bacak_neden), float(g._wa)]
+	var kam := kisi.get_viewport().get_camera_3d()
+	var s := "AYAKTANI neden=%s wa=%.2f seyrek=%d guncel=%s d=%.1f v34=%.2f dt=%.3f " % [str(g._bacak_neden), float(g._wa), int(g._seyrek), str(g._guncel),
+		kam.global_position.distance_to(kisi.global_position) if kam else -1.0, float(g._v34), kisi.get_process_delta_time()]
 	s += "kisi=%s ebeveyn=%s(%s) ebeveyn_y=%s kok_y=%.2f ga=%s" % [kisi.name, par.name if par else "", par.get_class() if par else "",
 		str((par as Node3D).global_position.snapped(Vector3.ONE * 0.01)) if par is Node3D else "", kisi.global_position.y,
 		("kip%d bas%s adim[%.2f,%.2f] pel%.2f isin%s" % [g._ga.kip, str(g._ga.bas), g._ga.adim[0], g._ga.adim[1], g._ga.pel, str(g._ga.isin)]) if g._ga != null else "yok"]

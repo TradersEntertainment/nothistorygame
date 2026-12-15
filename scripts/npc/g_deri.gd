@@ -174,6 +174,8 @@ var _v34 := 0.0
 var _lp34 := Vector3.INF
 var _f_adim := 1.0              # yürüyüşte adım boyu çarpanı (yavaşta kısa adım)
 var _yon34 := 0.0               # adımın doğrultusu: kişinin önüne göre hızın açısı (yan yürüyüş)
+var _don34 := 0.0               # G34b: kökün dikey eksende dönüş hızı (rad/sn): yerinde dönen seyrek kişi her karede
+var _yaw34 := NAN
 static var _ayak34 := OS.get_environment("GDERI_AYAK34") != "0"
 static var _dbg34 := OS.get_environment("AYAK34DBG") == "1"
 ## Başarım (AYAK34PERF=1): beş saniyede bir "AYAK34PERF" satırı: karenin betik süresi (Performance.TIME_PROCESS, ms),
@@ -560,8 +562,8 @@ func _seyrek_hesap() -> int:
 	var d := kam.global_position.distance_to(kisi.global_position)
 	if d < SEYREK_YAKIN * 0.55:
 		return 1
-	if _ayak34 and d < 25.0 and _v34 > 0.15 and _wa > 0.0:
-		return 1      # G34: yakında yürüyen/koşan her karede (seyrek karede model kökle katı gidiyor, basan ayak kayıp geri sıçrıyordu)
+	if _ayak34 and d < 25.0 and (_v34 > 0.15 or _don34 > 0.1) and _wa > 0.0:
+		return 1      # G34: yakında yürüyen/koşan (G34b: ve yerinde dönen) her karede (seyrek karede model kökle katı gidiyor, basan ayak kayıp geri sıçrıyordu)
 	if d < SEYREK_YAKIN:
 		return 2
 	if d < SEYREK_UZAK:
@@ -6680,7 +6682,11 @@ func _hiz34(dt: float) -> void:
 			_vel34 = Vector3.ZERO
 	_lp34 = p
 	_v34 = _vel34.length()
-	if _ayak34 and _v34 > 0.15 and _seyrek > 1:
+	var yaw := kisi.rotation.y
+	if dt > 0.0 and not is_nan(_yaw34):
+		_don34 = lerpf(_don34, absf(wrapf(yaw - _yaw34, -PI, PI)) / dt, clampf(dt / 0.08, 0.0, 1.0))
+	_yaw34 = yaw
+	if _ayak34 and (_v34 > 0.15 or _don34 > 0.1) and _seyrek > 1:
 		_seyrek_t = 0.0      # G34b: yürümeye başlayan seyrek kişi bir sonraki karede her kareye geçer (seyrekte model kökle katı gidiyor, basan ayak kayıyordu; seyreltme yarım saniyede bir ölçülüyordu)
 
 

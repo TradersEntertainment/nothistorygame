@@ -100,6 +100,7 @@ var basma: Array = [null, null]
 var _ara := 0.0
 var _son_adim := -1
 var _lp := Vector3.INF
+var _par_id := -1
 var _pt := Transform3D.IDENTITY
 var _pi := Transform3D.IDENTITY
 var _pq := Quaternion.IDENTITY
@@ -326,8 +327,12 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 	_fwd = _pi.basis * bb.z
 	_fwd.y = 0.0
 	_fwd = _fwd.normalized() if _fwd.length() > 0.001 else Vector3.BACK
-	if _lp.x == INF or _root.distance_to(_lp) > 1.0:
+	var par_id := par.get_instance_id() if par else 0
+	if _lp.x == INF or _root.distance_to(_lp) > 1.0 or par_id != _par_id:
+		# Işınlanma ya da G34b: kişi başka bir düğüme taşındı (kilitli yerler eski ebeveynin uzayındaydı: ayak bir
+		# karede metrelerce sıçrıyordu, 26'da yük taşıyan kafile)
 		sifirla()
+		_par_id = par_id
 	elif dt > 0.0:
 		var v := (_root - _lp) / dt
 		v.y = 0.0
@@ -385,20 +390,6 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 		if dd > 0.01 * _ks and dd > 0.25 * _ks * dt and hs.y - zemin < YUKSEL * _ks:
 			hs.y = zemin + YUKSEL * _ks
 			hedef[s] = hs
-	# Bacağın yetişemediği basan ayak (gövde bir karede ayağın erimini aştı: itilme, ani dönüş, düşük kare hızı) IK'da
-	# kalçanın peşinden sürüklenir: hedef erimin içine ve yerden YUKSEL yukarı alınır (sürüklenen ayak yere değmez)
-	for s in 2:
-		var T := _pt * (hedef[s] as Vector3)
-		var K: Vector3 = kalca[s]
-		var uz := T - K
-		# Yalnız yatayda yetişilemeyen (leğenin inişi düşey farkı kapatır: merdiven, yokuş)
-		var hd := Vector2(uz.x, uz.z).length()
-		if hd > erim * 0.98 and uz.length() > 0.001:
-			var yeni_w := K + uz.normalized() * erim * 0.999
-			var yh := _pi * yeni_w
-			var zemin2: float = float(zg[s]) + _tb
-			yh.y = maxf(yh.y, zemin2 + YUKSEL * _ks)
-			hedef[s] = yh
 	# Leğen: alçak ayağın zeminine (ama ayak hedefi bacağın erimini aşmasın)
 	var gmin: float = minf(zg[0], zg[1])
 	var hedef_pel := (_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w
@@ -411,6 +402,17 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 	dbg_pel = [(_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w, hedef_pel, duz_w, _pt.origin.y + _root.y]
 	hedef_pel = clampf(hedef_pel, PEL_ALT, PEL_UST)
 	pel = lerpf(pel, hedef_pel, clampf(dt * (25.0 if hedef_pel < pel else 8.0), 0.0, 1.0))
+	# Bacağın yetişemediği ayak (gövde bir karede ayağın erimini aştı: itilme, ani dönüş, düşük kare hızı; G34b: leğenin
+	# inişi sınırda, 26'da rampada) IK'da kalçanın peşinden yerde sürüklenir: hedef, leğeni inmiş kalçanın eriminin içine ve
+	# yerden YUKSEL yukarı alınır (sürüklenen ayak yere değmez)
+	for s in 2:
+		var T := _pt * (hedef[s] as Vector3)
+		var K: Vector3 = (kalca[s] as Vector3) + Vector3(0.0, pel, 0.0)
+		var uz := T - K
+		if uz.length() > erim * 1.002 and uz.length() > 0.001:
+			var yh := _pi * (K + uz.normalized() * erim * 0.999)
+			yh.y = maxf(yh.y, float(zg[s]) + _tb + YUKSEL * _ks)
+			hedef[s] = yh
 	return pel
 
 
