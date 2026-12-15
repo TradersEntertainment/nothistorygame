@@ -940,12 +940,16 @@ def kur(m, s, s3, c, tex):
         tm_ = PP[I].mean(1)
         yak_ = np.nonzero((np.abs(tm_[:, 2] - zm) < 1.8 * agiz_yar + 0.2 * ipd) & (np.abs(tm_[:, 1] - mc[1]) < 0.9 * ipd))[0]
         def arkada(p, pay_=0.03):
+            # A2: 9 ışının EN GERİSİ (çukur yüzeyde — dudak altı, bıyık altı — en önü almak noktayı derinin önünde
+            # bırakıyordu: hamal / venedik_denizci dinlenmede diş ve cep görünüyordu)
             o_ = 0.015 * ipd
-            ys_ = [p[1], p[1] + o_, p[1] - o_, p[1], p[1]]; zs_ = [p[2], p[2], p[2], p[2] + o_, p[2] - o_]
+            ys_ = [p[1]]; zs_ = [p[2]]
+            for r_ in (o_, 2 * o_):
+                ys_ += [p[1] + r_, p[1] - r_, p[1], p[1]]; zs_ += [p[2], p[2], p[2] + r_, p[2] - r_]
             X_, T_, _ = A3.isin(PP, I, yak_, ys_, zs_)
             X_ = X_[T_ >= 0]
             if len(X_):
-                p = p.copy(); p[0] = min(p[0], float(X_.max()) - pay_ * ipd)
+                p = p.copy(); p[0] = min(p[0], float(X_.min()) - pay_ * ipd)
             return p
         UVP = np.concatenate([m["UV"], np.array(ek_UV)]) if ek_UV else m["UV"]
         Ff = doku_filtre(tex)[0]
@@ -960,7 +964,8 @@ def kur(m, s, s3, c, tex):
         uz0 = (len(ek_P), len(ek_N), len(ek_UV), len(ek_JW), len(ek_C), len(ek_tri))
         for sev in range(3):
             r3 = A3.ic_kur(PP, UVP, ust_kay, alt_kay, 0.5 * (A[0][2] + A[2][2]), agiz_yar, ipd, yeni, ek_tri, arkada, dc,
-                           dn, ic_uv, dn["ic_renk"], ornek, seviye=sev, crgb=m.get("Crgb"))
+                           dn, ic_uv, dn["ic_renk"], ornek, seviye=sev, crgb=m.get("Crgb"),
+                           ust_kal=min(0.28 * burun_agiz, 0.11 * ipd))
             ucg = len(I) - n_tri0 + len(ek_tri)
             if ucg <= UCGEN_EN or sev == 2:
                 break
@@ -1732,6 +1737,9 @@ def isle(ad, kuru=False, kare=True):
         kapak_kapat = False
         for pi in range(len(PERDE_DENE)):
             PERDE.update(PERDE_DENE[pi]); KAPAK.update(KAPAK_DENE[0])
+            if AGIZ3 != "g31":
+                import agiz3 as A3k
+                A3k.KD.update(A3k.KADEME[pi])
             s["kapak_yok_elle"] = kay.get("kapak_yok_elle") or ("taşma" if kapak_kapat else None) or \
                 (None if (AGIZ3 == "g31" or KAPAK_KUR) else "G33c: oyunda kırpma kapalı (KIRPMA=false)")
             m = model(ad)
@@ -1808,6 +1816,9 @@ def isle(ad, kuru=False, kare=True):
         if tasma[2] > 0 and not kay.get("kapak_yok_elle"):
             # kapak taşıyor: kapaksız yeniden (en iyi perde ayarıyla)
             PERDE.update(PERDE_DENE[pi]); s["kapak_yok_elle"] = "taşma"
+            if AGIZ3 != "g31":
+                import agiz3 as A3k
+                A3k.KD.update(A3k.KADEME[pi])
             m = model(ad)
             Y2, _ = kur(m, s, s3, c, tex)
             if Y2 is not None:

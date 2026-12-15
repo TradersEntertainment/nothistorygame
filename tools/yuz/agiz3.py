@@ -30,6 +30,11 @@ RULO = [(-0.018, -0.030, 0.60), (-0.048, -0.042, 0.0), (-0.080, -0.026, -0.45)] 
 CEP_DERIN = 0.20          # derin sıranın rulo 2'nin gerisi (ortada)
 CEP_YUK = 0.03            # derin sıra dudağın içine (üstte yukarı, altta aşağı)
 CEP_DAR = 0.80            # derin sıra yanda daralır (ağız ortasına doğru)
+# YUZTASMA kademesi (yuz.py PERDE_DENE sırası): cep derinliği / yan genişliği ve diş yayının geriye kaçışı çarpanı (düz ve
+# sığ yüzlerde derin cep 3/4 ve profilde yanaktan / silüetten taşıyordu)
+KADEME = [dict(derin=1.0, dar=1.0), dict(derin=0.7, dar=0.85), dict(derin=0.5, dar=0.72), dict(derin=0.35, dar=0.6)]
+KD = dict(KADEME[0])
+RULO0_GERI = 0.012         # rulonun 0. sırası (kenar kopyası) derinin bu kadar gerisinde (ipd): dinlenmede z çakışması yok
 KOSE_P = 2.6              # köşe incelmesi üssü (1 − |u|^p)^(1/p) (rulo/cep boyutu)
 # G33c A2: çene payının yan profili (alt dudak kenarının inişi): (1 − u²)^q. q = 0,5 elips (küt uç), 1 kama (sivri);
 # 0,62 badem. (KOSE_P = 2,6 süper-elips profili köşenin hemen yanında payı 0,58'e çıkarıyordu: açıklık dik kenarlı kutu)
@@ -232,7 +237,8 @@ def dudak_cizgi(m0, aday_tri, F, A, zm, W, ipd, hedef_y):
 
 # ------------------------------------------------------------------------------------------------- ağız içi
 
-def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, ic_uv, ic_renk, ornek, seviye=0, crgb=None):
+def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, ic_uv, ic_renk, ornek, seviye=0, crgb=None,
+           ust_kal=None):
     """PP/NN: taban ağ (kesik ve alt kopyalar dahil). ust_kay / alt_kay: kesik kenarı (aynı sıra, uçlar ortak köşe).
     yeni(p, n_saklanan, uv, jw, renk, etiket) → ek köşe indeksi. ek_tri: ek üçgen listesi (yerinde). arkada(p, pay).
     dc: dudak_cizgi sonucu (dudak doku noktası). dn: doku_nokta (diş noktası). carpan(hedef_srgb_lin, doku): köşe rengi.
@@ -240,7 +246,8 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
     K = len(ust_kay)
     zs = np.array([PP[i][2] for i in ust_kay])
     us = np.clip((zs - zm) / W, -1, 1)
-    g = (1 - np.abs(us) ** KOSE_P) ** (1 / KOSE_P)
+    # A2: rulo/cep köşeye doğru çene payıyla aynı profilde incelir (süper-elips köşede rulo/cebi dudağın dışına taşırıyordu)
+    g = cene_profil(us)
     d_uv = dc["dudak_uv"]; d_renk = dc["dudak_renk"]
     d_lin = lin(d_renk)
     if dc["ten"]:
@@ -307,7 +314,7 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
     for uc in (0, K - 1):
         src = ust_kay[uc]
         p0 = PP[src]
-        kose[(uc, -1)] = ekle(p0.copy(), (1, 0, 0), d_uv, ("kopya", src), hc(hedef * 0.9), "perde_kenar")
+        kose[(uc, -1)] = ekle(p0 - np.array([RULO0_GERI * ipd, 0, 0]), (1, 0, 0), d_uv, ("kopya", src), hc(hedef * 0.9), "perde_kenar")
         for r, (dx, dy_, nx) in enumerate(RULO):
             p = arkada(p0 + np.array([dx * 0.45 * ipd, 0, 0]), 0.012)
             kose[(uc, r)] = ekle(p, (1, 0, 0), d_uv, ("kopya", src), hc(hedef * np.array(RULO_RENK[r]) * 0.8), "perde_kenar")
@@ -322,7 +329,7 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
     for yan, kay, isaret in (("u", ust_kay, 1.0), ("l", alt_kay, -1.0)):
         s0 = [kose[(0, -1)]]
         for k in range(1, K - 1):
-            s0.append(ekle(PP[kay[k]].copy(), (0.8, -0.6 * isaret, 0.0), d_uv, ("kopya", kay[k]), hc(taban(kay[k], isaret)), "perde_kenar"))
+            s0.append(ekle(PP[kay[k]] - np.array([RULO0_GERI * ipd, 0, 0]), (0.8, -0.6 * isaret, 0.0), d_uv, ("kopya", kay[k]), hc(taban(kay[k], isaret)), "perde_kenar"))
         s0.append(kose[(K - 1, -1)])
         sira = [s0]
         for r, (dx, dy_, nx) in enumerate(RULO):
@@ -345,11 +352,11 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
     nr_ = len(RULO) - 1
     derin = [kose[(0, nr_)]]
     for i_, s in enumerate(np.linspace(-1, 1, nd)[1:-1]):
-        z = zm + s * W * CEP_DAR
+        z = zm + s * W * CEP_DAR * KD["dar"]
         k = int(np.argmin(np.abs(us - s)))
         e_u = PP[ust_kay[k]]; e_l = PP[alt_kay[k]]
-        gk = (1 - abs(s) ** KOSE_P) ** (1 / KOSE_P)
-        p = 0.5 * (e_u + e_l) + np.array([(RULO[-1][0] - CEP_DERIN * gk) * ipd, 0, 0])
+        gk = float(cene_profil(s))
+        p = 0.5 * (e_u + e_l) + np.array([(RULO[-1][0] - CEP_DERIN * KD["derin"] * gk) * ipd, 0, 0])
         p[2] = z
         p = arkada(p, 0.04)
         derin.append(ekle(p, (1, 0, 0), d_uv, ("karisim", (ust_kay[k], alt_kay[k], 0.5)),
@@ -396,13 +403,15 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
     for i_, s in enumerate(np.linspace(-1, 1, nsd)):
         z = zm + s * DIS_YAR * W
         yk = float(y_kes(z))
-        x = x_on - DIS_YAY * s * s * ipd
+        x = x_on - DIS_YAY * KD["derin"] * s * s * ipd
         ara = (i_ % 2 == 1)
         ayrim = 0.72 if ara else 1.0
         yan_k = 1.0 - 0.65 * s * s
         n_ist = np.array([1.0, -0.1, 0.9 * s])
         uc_y = yk - DIS_UC * ipd * (1 - 0.35 * s * s) + (0.010 * ipd if ara else 0.0)
-        for sira_, (yy, kk) in enumerate(((yk + DIS_UST * ipd, 0.22), (0.5 * (yk + uc_y), 0.72), (uc_y, 0.92))):
+        # diş üstü üst dudağın içinde kalır (burnu ağza yakın modelde 0,10 ipd burun altına çıkıp görünüyordu)
+        ust_y = yk + (DIS_UST * ipd if ust_kal is None else min(DIS_UST * ipd, 0.6 * ust_kal))
+        for sira_, (yy, kk) in enumerate(((ust_y, 0.22), (0.5 * (yk + uc_y), 0.72), (uc_y, 0.92))):
             p = arkada(np.array([x - (0.015 * ipd if sira_ == 0 else 0), yy, z]), 0.03)
             c_ = np.clip(dis_lin * kk * ayrim * yan_k / np.maximum(lin(dis_renk), 1e-4), 0, 1)
             k_ = ekle(p, n_ist, dis_uv, ("bas", 0), c_, "dis")
@@ -415,7 +424,7 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
     for i_, s in enumerate(np.linspace(-1, 1, 5 if seviye < 2 else 4)):
         z = zm + s * ALT_YAR * W
         yk = float(y_kes(z))
-        x = x_on_a - DIS_YAY * 0.9 * s * s * ipd
+        x = x_on_a - DIS_YAY * KD["derin"] * 0.9 * s * s * ipd
         ayrim = 0.80 if (i_ % 2 == 1) else 1.0
         yan_k = 1.0 - 0.6 * s * s
         n_ist = np.array([1.0, 0.25, 0.9 * s])
@@ -1119,7 +1128,7 @@ def kesik_yerlestir(m, kimlik, aday_tri, y_kes, zR, zL, ipd):
 
 # ------------------------------------------------------------------------------------------------- dudak biçimi (şablon)
 
-BOMBE = 0.030             # dudak dolgunluğu (ipd): sıra f'de öne çıkma = BOMBE · sin(π f^0,7) · köşe incelmesi
+BOMBE = 0.025             # dudak dolgunluğu (ipd): sıra f'de öne çıkma = BOMBE · sin(π f^0,7) · köşe incelmesi
 TON_SATIR = ((0.0, 1.0), (0.66, 0.9), (1.0, 0.3))     # dudak boyası (f → oran); sınır dışı (zincir) 0
 
 
