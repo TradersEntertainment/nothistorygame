@@ -412,13 +412,19 @@ static func _kok_tur(kisi: Node3D, kp: Vector3, olc: float, tur: String) -> Stri
 
 static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float, ek: String) -> void:
 	var kisi: Node3D = g.kisi
+	# G34c AÇILIŞ: modelin ilk 0,5 sn'si (animasyon bağ pozundan ilk pozuna karışıyor: bilekler bir karede 30–40 cm
+	# yer değiştiriyor; GAyak ayağı bu sürede animasyonda bırakır, kilit karışım bitince başlar). Satır ayrı sınıfta
+	# ("_acilis", KESIN'de de _ADAY; raporda sayılır)
+	var ga = g.get("_ga")
+	if ga != null and float(ga.yas) < 0.5 and not tur.ends_with("_acilis"):
+		tur += "_acilis"
 	var kim := "%s@%s" % [g.ad, kisi.name]
 	var key := "%s|%s|%s" % [tur, kim, durum]
 	if _ky_seen.has(key):
 		return
 	_ky_seen[key] = true
 	var r: Rig = g.rig
-	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and durum != "is" and not tur.begins_with("ayak_kok") and not tur.ends_with("_tekkare") else "_ADAY", tur,
+	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and durum != "is" and not tur.begins_with("ayak_kok") and not tur.ends_with("_tekkare") and not tur.ends_with("_acilis") else "_ADAY", tur,
 		sc.scene_file_path.get_file(), kim, hiz, durum, ek, g.katman(), g._anim, r.activity, kisi.global_position.snapped(Vector3.ONE * 0.1)])
 	if _tani:
 		_tani_yaz(g, kisi)

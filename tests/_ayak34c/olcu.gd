@@ -43,7 +43,7 @@ func _kur() -> bool:
 		_uyluk[s] = sk.find_bone(m + "Thigh")
 		if _ayak[s] < 0 or _parmak[s] < 0 or _diz[s] < 0 or _uyluk[s] < 0:
 			return false
-	# Bölge: dinlenme pozunda bileğin 2 cm (model) üstünden aşağısı, bileğe yatayda 0,2 birimden yakın, o yanın tarafında.
+	# Bölge (GAyak.ayak_olcu ile aynı kural): ayak/parmak kemiğine ≥ 0,5 ağırlıklı ya da bileğin 1 cm (model) altında, bileğe yatayda 0,2 birimden yakın, o yanın tarafında.
 	# Ayağın uzun ekseni boyunca N dilimde dilimin en alçak köşesi
 	var kose := _koseler(sk)
 	var ul := sk.get_bone_global_rest(_uyluk[0]).origin
@@ -55,9 +55,15 @@ func _kur() -> bool:
 		var bol: Array = []
 		for k: Array in kose:
 			var v: Vector3 = k[0]
-			if v.y > fr.origin.y + 0.02:
-				continue
+			var wf := 0.0
+			for a: Array in k[1]:
+				if int(a[0]) == _ayak[s] or int(a[0]) == _parmak[s]:
+					wf += float(a[1])
 			if Vector2(v.x - fr.origin.x, v.z - fr.origin.z).length() > 0.2:
+				continue
+			if wf < 0.5 and v.y > fr.origin.y - 0.01:
+				continue
+			if v.y > fr.origin.y + 0.02:
 				continue
 			if ((v - c).dot(lat) > 0.0) != (s == 0):
 				continue
@@ -209,16 +215,50 @@ func kare(t: float, kisi: Node3D) -> void:
 		var gs := _ga_sol if s == 0 else 1 - _ga_sol
 		var basili: bool = ga.bas[gs] and float(ga.adim[gs]) < 0.0
 		if basili:
+			# Boşta (taşan) nokta: altındaki zemin tabandan 2 cm'den aşağıda VE tabanın altındaki en yüksek zeminden 2 cm'den
+			# aşağıda (basamak kenarından düşüş; yokuşta eğik taban ve topuk kalkışı boşta sayılmaz)
+			# Kenar: tabanın altındaki zeminde ardışık iki nokta arasında 3 cm'den büyük düşüş (basamak); yokuşta yok
+			# Destek: tabanın DEĞEN (zemine −1..+2 cm) noktalarının zemini; değen yoksa en yakın nokta. (En yüksek zemin değil:
+			# topuğun tek noktası üst basamağın kenarına değince bütün taban "boşta" sayılıyordu)
+			var en_i := -1
+			var en_g := INF
 			for i in n:
-				if float(zs[i]) >= en_z - 0.02:
+				var gp := (ps[i] as Vector3).y - float(zs[i])
+				if gp >= -0.01 and gp <= 0.02:
+					if en_i < 0 or float(zs[i]) > float(zs[en_i]):
+						en_i = i
+				if absf(gp) < en_g and en_i < 0:
+					en_g = absf(gp)
+			if en_i < 0:
+				var yak := INF
+				for i in n:
+					var gp := absf((ps[i] as Vector3).y - float(zs[i]))
+					if gp < yak:
+						yak = gp
+						en_i = i
+			en_z = float(zs[en_i])
+			var bos: Array = []
+			for i in n:
+				var b: bool = float(zs[i]) < en_z - 0.02 and (ps[i] as Vector3).y - float(zs[i]) > 0.02
+				if b:
+					var kenar := false
+					var a0 := mini(i, en_i)
+					var a1 := maxi(i, en_i)
+					for j in range(a0, a1):
+						if absf(float(zs[j + 1]) - float(zs[j])) > 0.03:
+							kenar = true
+							break
+					b = kenar
+				bos.append(b)
+				if not b:
 					ust += 1
 			for i in range(n - 1, -1, -1):
-				if float(zs[i]) < en_z - 0.02:
+				if bos[i]:
 					tas_b += adim
 				else:
 					break
 			for i in n:
-				if float(zs[i]) < en_z - 0.02:
+				if bos[i]:
 					tas_t += adim
 				else:
 					break
@@ -259,7 +299,12 @@ func kare(t: float, kisi: Node3D) -> void:
 	var kalca_y: float = (gx * sk.get_bone_global_pose(g._hip_i)).origin.y - kisi.global_position.y
 	print("OLCU34C_CAP t=%.2f yan=%.3f capraz=%d diz_l=%.0f diz_r=%.0f buk_l=%.0f buk_r=%.0f pel=%.3f kalca=%.3f adimgen=%.3f diz_yon=%d" % [t, yan,
 		1 if yan < 0.0 else 0, dz[0], dz[1], dk_aci[0], dk_aci[1], float(ga.pel) if ga != null else 0.0, kalca_y, absf(yan), dz_isaret])
-	if OS.get_environment("OLCUDBG") == "1" and t > 0.9 and t < 0.95:
+	if OS.get_environment("OLCUDBG2") == "1" and ga != null:
+		for s2 in 2:
+			var gs2 := _ga_sol if s2 == 0 else 1 - _ga_sol
+			var a2: Vector3 = gx * sk.get_bone_global_pose(_ayak[s2]).origin
+			print("DBG2 t=%.2f s=%d hedef=%s bilek=%s ikh=%.3f bas=%s kip=%d pel=%.3f mr=%.2f" % [t, s2, ga.hedef_w(gs2), a2, float(ga.ik_hata[gs2]), ga.bas[gs2], ga.kip, float(ga.pel), float(ga.merdiven)])
+	if OS.get_environment("OLCUDBG") == "1" and t > float(OS.get_environment("OLCUDBG_T")) and t < float(OS.get_environment("OLCUDBG_T")) + 0.05:
 		for s2 in 2:
 			var q: Array = taban(s2)
 			print("DBGT s=%d n=%d ilk=%s orta=%s son=%s" % [s2, q.size(), q[0], q[q.size() / 2], q[q.size() - 1]])
