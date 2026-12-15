@@ -803,6 +803,11 @@ def yeniden_or(m, kimlik, aday_tri, y_kes, zR, zL, zm, W, ipd, K=11, sablon=None
                     en_ = (b2.min(), int(t2), b2)
             tv = Iorj[en_[1]]; b = np.clip(en_[2], 0, None); b = b / max(b.sum(), 1e-12)
         uv = b @ m["UV"][tv]
+        # A2: doğrusal uzatma adanın UV kutusunda kalır (fatih: atlas kenarında u > 1 sarıp dokunun öbür ucunu çiziyordu)
+        if a_ not in ada_kutu:
+            uvs_ = m["UV"][Iorj[isl_t == a_]].reshape(-1, 2)
+            ada_kutu[a_] = (uvs_.min(0), uvs_.max(0))
+        uv = np.clip(uv, ada_kutu[a_][0], ada_kutu[a_][1])
         src = v - nV0
         if v >= nV0:
             Pn.append(Pn[src].copy()); Nn.append(Nn[src].copy()); Jn.append(list(Jn[src])); Wn.append(list(Wn[src])); kimn.append(kimn[src])
@@ -811,6 +816,7 @@ def yeniden_or(m, kimlik, aday_tri, y_kes, zR, zL, zm, W, ipd, K=11, sablon=None
         UVn.append(uv); adan.append(a_)
         kopya[key] = nV0 + len(Pn) - 1
         return kopya[key]
+    ada_kutu = {}
     son_t = []
     for tri in yeni_t:
         pts = []

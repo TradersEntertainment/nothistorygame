@@ -46,3 +46,37 @@ diş yayı, dudak halkası).
   (dudak ortaları öne VE üst yukarı / alt aşağı); üst diş 9 sütun, dişler arası koyu ve kesici uçları dalgalı; Fatih'te
   açıklığa sarkan deri dikeni (kesiğe çok yakın ama kesikte olmayan köşe yarım çene alıyordu: artık çevre üçgenlerinin
   yanına göre tam alt ya da üst).
+
+## Faz A2: TAMAM
+
+Görevin EK'i: "üçgen eki ≤ 160" kalite kapısı değil, G31 tasarım sınırı. Bütçe 600 (araç `UCGEN_EN`) ile yeniden tartım.
+
+- **Şablon (i) yeniden yapıldı** (`agiz3.yeniden_or` + `dudak_bicim`, `yuz.py`): kesik 17 sütun (köşelerde sık), her
+  dudakta 3 sıra (kalınlığın 0,3 / 0,66 / 1,0'ı; kalınlık boyalı kırmızıdan ya da üst 0,11 / alt 0,14 ipd, üst ≤ 0,28 ×
+  burun–ağız). Sıralar öne bombelenir (0,03 ipd · sin(π f^0,7); kesik iki dolgun dudağın arasındaki kıvrımda),
+  normaller bombeli yüzeyden kurulur, dudak boyası köşe renginde (ten × (0,80, 0,52, 0,50); doku teninden uzak renk —
+  bıyık, ak kıl — boyanmaz; boyalı kırmızısı olan dokuda × 0,35).
+- **Bölge inceltme** (`bolge_incelt`): bölgeye giren, bandın 1,8 katından öteye uzanan ya da 0,24 ipd'den uzun kenarlı
+  üçgenler (ve bölgeyle kenar paylaşan uzun üçgenler) önce en uzun kenarından bölünür; bant içindeki sınır köşeleri de
+  bölgeye alınır. Yoksa bölge burun deliğine / bıyığa dek uzanıyor, kulak kırpma dolgusu burnu düzleştiriyordu (hikmet:
+  köşeli burun, kara çentik) ya da kavisli yüzeyin önüne kanat açıyordu (fatih).
+- **UV**: ada dışı doğrusal uzatma adanın UV kutusunda kırpılır (fatih: atlas kenarında u > 1 sarıyordu).
+- **Ortak ağız içi** (iki yöntemde aynı, `ic_kur`): rulo 3 sıra ve görünür kalınlıkta, sütun başına dokudaki dudak rengi ×
+  boya (≤ hedef); üst diş yayı 11 sütun × 3 sıra (gölge / orta / kesici ucu, ayrım 0,72, kirli beyaz 212,202,182, uç
+  kesiğin 0,095 ipd altı), alt diş yayı çene profiliyle.
+- **Çene yan profili** `cene_profil` = (1 − |u|³)^0,6: eski (1 − |u|^2,6)^(1/2,6) süper-elipsi köşenin hemen yanında payı
+  0,58'e çıkarıp açıklığı dik kenarlı kutu yapıyordu; (1 − u²)^0,62 dar ağızda (giustiniani2) alt kenarı V yapıyordu.
+- **Pozlar** (`sayfa.py POZ` = `g_deri_yuz.gd POZ`): agiz_o köşe −0,26 z, dudak ortaları 0,15 öne, üst +0,04 / alt −0,03
+  (O/U yuvarlak, büzülüp öne); agiz_f alt dudak geri-yukarı (−0,05, 0,04), üst dudak +0,05 (üst diş ucu alt dudakta).
+- **Yerel (ii)**: kesik en az 16 parça (`YEREL_PARCA`), aynı ağız içi.
+- **Kör karşılaştırma 1** (`inceleme/faz_a2_puan.txt`, `kare/faz_a2/kor_sablon_yerel.jpg`): şablon 3/4 modelde önde
+  (hikmet, tolga2, giustiniani2); nihat2'de yerel önde (şablonda çene dolgusu UV hatası — düzeltildi).
+- **SEÇİM: MELEZ** — şablon (i); dolgu bir kez büyümeden tutmazsa YEREL (ii), o da tutmazsa oturtma. 5 zor modelde
+  şablon: hikmet, tolga2, giustiniani2, nihat2; fatih yerel (şablon dolgusu ancak bölge büyüyünce tutuyor, o zaman burun/
+  bıyıkta kanat ve çentik). Son önizleme `kare/faz_a2/sablon_son.jpg`. Köşe ölçüsü (önizleme, tam açık A): giustiniani2
+  r/W 0,156/0,166 (3/4: 0,107/0,343), nihat2 0,078/0,102 (0,088/0,139), yabancı piksel 0 (önce nihat2 33/187).
+- Oyun içi şeritler Faz B'nin GLB'leriyle (aynı yöntem) Faz C'de çekildi (A2'de ayrı içe aktarma turu yapılmadı: tam
+  içe aktarma bu kapta bir kez bellek yetmezliğiyle düştü).
+- **YUZTEST üçgen sınırı:** `tests/_yuz31/yuz_denetim.gd` satır 8/235'teki 160 → 600 değişikliği bu oturumda otomatik izin
+  denetiminden geçmedi (reddedildi); dosya değişmedi. Sahibinin onayıyla yapılacak; o zamana dek YUZTEST üçgen eki
+  satırında KALIR (şablon modellerde ek 230–480).

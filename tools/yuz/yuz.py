@@ -426,7 +426,7 @@ def kenar_bol(m, kimlik, ka, kb):
     return np.concatenate([kimlik, np.full(len(orta), yeni_k, np.int64)])
 
 
-def bolge_incelt(m, kimlik, y_kes, zR, zL, zm, t_u, t_d, ipd, aday_f, en_cok=40):
+def bolge_incelt(m, kimlik, y_kes, zR, zL, zm, t_u, t_d, ipd, aday_f, en_cok=40, genis=1.0):
     """G33c A2: şablon bölgesine (kesik ± 1,3 dudak kalınlığı) giren BÜYÜK üçgenlerin (köşesi bandın 1,8 katından ötede:
     burun altı, bıyık, çene) en uzun kenarı ikiye bölünür (yüzey aynı kalır). Yoksa bölge burun deliğine/bıyığa dek
     uzanıyor, dolgu burnu düzleştiriyordu (hikmet: köşeli burun, kara çentik)."""
@@ -438,26 +438,42 @@ def bolge_incelt(m, kimlik, y_kes, zR, zL, zm, t_u, t_d, ipd, aday_f, en_cok=40)
         aday = aday_f(m)
         zs = np.linspace(zm + 1.05 * (zR - zm), zm + 1.05 * (zL - zm), 50)
         Ys = []; Zs = []
-        for f in (0.0, 0.35, 0.7, 1.05, 1.3):
+        for f in (0.0, 0.35, 0.7, 1.05, 1.3 * genis, 1.6 * genis):
             for z in zs:
                 zc_ = float(np.clip(z, zmin, zmax))
                 Ys += [float(y_kes(zc_)) + f * t_u(zc_), float(y_kes(zc_)) - f * t_d(zc_)]; Zs += [z, z]
         import agiz3 as A3
         _, T, _ = A3.isin(P, I, aday, Ys, Zs)
         H = set(T[T >= 0].tolist())
-        bol = set()
+        # 1 halka komşu (kenar paylaşan): onların uzun kenarı da bölge sınırı/zincir olur
+        TKi = kimlik[I]
+        ken_h = set()
         for t in H:
+            a_, b_, c_ = TKi[t]
+            for e in ((a_, b_), (b_, c_), (c_, a_)):
+                ken_h.add((min(e), max(e)))
+        komsu_ = set()
+        for t in aday:
+            if t in H:
+                continue
+            a_, b_, c_ = TKi[t]
+            if any((min(e), max(e)) in ken_h for e in ((a_, b_), (b_, c_), (c_, a_))):
+                komsu_.add(int(t))
+        bol = set()
+        for t in list(H) + list(komsu_):
             v = I[t]
             kotu = False
-            for x in v:
+            for x in (v if t in H else ()):
                 zc_ = float(np.clip(P[x][2], zmin, zmax))
                 dy = P[x][1] - float(y_kes(zc_))
                 lim = 1.8 * (t_u(zc_) if dy > 0 else t_d(zc_))
                 if abs(dy) > lim or abs(P[x][2] - zm) > 1.45 * abs(zR - zm):
                     kotu = True
+            L = [(np.linalg.norm(P[v[i]] - P[v[(i + 1) % 3]]), i) for i in range(3)]
+            if max(L)[0] > UZUN_KENAR * ipd:
+                kotu = True       # uzun üçgen: dolgu kirişi kavisli yüzeyin önüne çıkıp kanat yapıyordu (fatih)
             if not kotu:
                 continue
-            L = [(np.linalg.norm(P[v[i]] - P[v[(i + 1) % 3]]), i) for i in range(3)]
             i = max(L)[1]
             a_, b_ = int(kimlik[v[i]]), int(kimlik[v[(i + 1) % 3]])
             if np.linalg.norm(P[v[i]] - P[v[(i + 1) % 3]]) < 0.06 * ipd:
@@ -660,14 +676,18 @@ def kur(m, s, s3, c, tex):
             tm2 = m_["P"][m_["I"]].mean(1)
             return np.nonzero((np.abs(tm2[:, 2] - zm) < 1.7 * agiz_yar + 0.1 * ipd) & (np.abs(tm2[:, 1] - mc[1]) < 0.8 * ipd)
                               & (whm[m_["I"]].min(1) >= 0.3))[0]
-        kimlik, n_bol = bolge_incelt(m, kimlik, dc["y_kes"], A[0][2], A[2][2], zm, sab["t_u"], sab["t_d"], ipd, aday_f,
-                                     en_cok=int(os.environ.get("YUZ_INCELT", "40")))
-        aday_m = aday_f(m)       # SON ağın üçgenleri (m0'a göre olan aday_tri ornek/dudak_cizgi içindir)
         import copy as _cp
         m_yedek = {k_: _cp.deepcopy(m[k_]) for k_ in ("P", "N", "UV", "J", "W", "I")}
-        for buyut in range(int(os.environ.get("YUZ_BUYUT", "2"))):
+        kimlik0 = kimlik.copy()
+        for buyut in range(int(os.environ.get("YUZ_BUYUT", "1"))):
             for k_ in m_yedek:
                 m[k_] = _cp.deepcopy(m_yedek[k_])
+            # büyüyen bölgenin halkası da önce inceltilir (genis: incelten ışın bandı)
+            kimlik, n_bol = bolge_incelt(m, kimlik0.copy(), dc["y_kes"], A[0][2], A[2][2], zm, sab["t_u"], sab["t_d"], ipd,
+                                         aday_f, en_cok=int(os.environ.get("YUZ_INCELT", "60")), genis=1.0 + 0.6 * buyut)
+            if os.environ.get("YUZ_DBG"):
+                print("INCELTDBG buyut=%d bolunen=%d" % (buyut, n_bol))
+            aday_m = aday_f(m)       # SON ağın üçgenleri (m0'a göre olan aday_tri ornek/dudak_cizgi içindir)
             sab["buyut"] = buyut
             yeniden, neden_ = A3.yeniden_or(m, kimlik, aday_m, dc["y_kes"], A[0][2], A[2][2], zm, agiz_yar, ipd,
                                             K=int(os.environ.get("YUZ_K", "17")), sablon=sab)
@@ -678,6 +698,10 @@ def kur(m, s, s3, c, tex):
             # oturtulur ve yoğunlaşır (aynı ağız içi)
             print("YUZTOOL YEDEK %s %s → oturtma" % (m["ad"], neden_))
             yeniden_yedek = neden_
+            # inceltilmemiş ağa dönülür (yerel yedek özgün üçgen indeksleriyle çalışır)
+            for k_ in m_yedek:
+                m[k_] = _cp.deepcopy(m_yedek[k_])
+            kimlik = kimlik0
         else:
             kimlik = yeniden["kimlik"]
             yol = [int(kimlik[c]) for c in yeniden["ust"]]
@@ -695,7 +719,7 @@ def kur(m, s, s3, c, tex):
                                             A3.DUDAK_TON, lab, Ff_, bool(dc["kirmizi"]))
     if dc is not None and AGIZ3 == "sablon" and yeniden is None:
         # G33c A2 MELEZ: şablon tutmazsa YEREL (boyalı çizgi ağa kenar), o da tutmazsa oturtma
-        ky, neden_ = A3.kesik_yerlestir(m, kimlik, aday_m, dc["y_kes"], A[0][2], A[2][2], ipd)
+        ky, neden_ = A3.kesik_yerlestir(m, kimlik, aday_tri, dc["y_kes"], A[0][2], A[2][2], ipd)
         if ky is not None:
             kimlik = ky["kimlik"]; yol = ky["yol"]; temsil = ky["temsil"]
             yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=YEREL_PARCA)
@@ -1653,6 +1677,8 @@ SABLON_SATIR = (0.3, 0.66, 1.0)
 UCGEN_EN = 600
 # G33c A2: yerel / oturtma kesiği en az bu kadar parça (eski 8–10 parça açıklığı düz kenarlı yamuk yapıyordu)
 YEREL_PARCA = 16
+# A2: şablon bölgesinde en uzun kenar (ipd); daha uzun üçgen önce bölünür
+UZUN_KENAR = 0.24
 
 
 def isle(ad, kuru=False, kare=True):
