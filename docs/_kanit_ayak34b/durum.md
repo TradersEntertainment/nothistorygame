@@ -28,3 +28,24 @@ Dal `wip/ayak34b` (taban `wip/taban35` 9634d267). G34'ün kanıtları: `docs/_ka
 - **Dönüş başı:** iniş yeri dönüşün ilerisine (kökün çevresinde), ayak kendi yanında ve öbür ayaktan ≥ 16 cm (sağ ayağın
   yeni evi solun eski yerine düşüyordu: ayakkabılar üst üste), yol öbür ayağın yanından geçiyorsa dışa doğru yay, diz
   ayağın dikey eksen dönüşünün %60'ı kadar (`GAyak.diz_yonu`), adım bu karede kalkar.
+- Deney sahnesinde (8 durum × Nihat2/Fatih/asker) 30, 8 ve 5 kare/sn'de AYAKKAYMA satırı 0.
+
+## Faz A: TAMAM
+
+## Faz B: Fatih, kalan AYAKKAYMA satırları, check_keys
+### Fatih (ölçüldü; `tests/_ayak34b/klip_olc.tscn`, sahne `EGIKOLC=1`)
+- Klip ölçüsü (iskelet uzayı, dinlenmeye göre, döngü ortalaması): **walk** omurga (kalça→boyun) eğikliği Fatih +2,7°,
+  Nihat2 +2,6°, yeniçeri +2,6°; kalça −7,0° / −7,1° / −7,2° (üçü aynı). **run** üçünde de +36,6–36,7°. Fatih'in yürüme
+  klibi öbürlerinden eğik DEĞİL; tek farkı kök hareketi (kalça bir döngüde 1,57 birim ilerliyor; G34'te sabitlendi).
+- Oyunda (dünya, kararlı yürüyüş, 1,7–2,5 sn): gövde eğikliği Fatih ort. **0,7°** (0,0–1,5), Nihat2 4,9° (2,7–5,9); baş
+  yüksekliği salınımı Fatih **5,7 cm**, Nihat2 14,3 cm. G34'ün "15–20° öne eğik, baş adımda 10 cm iniyor" ölçüsü bu
+  tabanda yeniden üretilemedi (kök hareketi düzeltmesinden önceki ölçü olmalı).
+- `scripts/npc/klip_duzelt.gd`: klip başına ölçülmüş eğiklik (> 4°) ve kalça inişi (> 0,035 birim) düzeltmesi; Fatih dahil
+  hiçbir kadro modelinde eşik aşılmıyor, bu yüzden etkisiz (koruma olarak duruyor, ölçüyü `KLIPDBG=1` basar).
+- **Kaftan açılması:** adım boyu/kalça yüksekliği oranı Fatih 0,80, Nihat2 0,81, yeniçeri 0,81 (aynı). Açılma kaftanın
+  bacaklara derili olmasından (uzun etek iki bacağa bölünüyor, içteki turuncu astar yüzleri görünüyor): **kumaş/deri
+  ağırlığı işi** (model tarafı) gerekiyor; animasyon/ayak işiyle giderilemez. Rapora yazıldı.
+
+### check_keys
+`tests/check_keys.py`: `OS.get/has/set/unset_environment("…")` çağrısının ilk argümanı metin anahtarı sayılmaz
+(`hud.gd`'nin `DSHOT_GECIKME`'si). Sonuç: `anahtar: 7009 sorun: 0`, rc 0.
