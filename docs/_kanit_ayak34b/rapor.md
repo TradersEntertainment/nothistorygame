@@ -14,8 +14,8 @@ Sahibin sözü: "genel olarak tüm karakterlerde … yere basma fiziği bozuk, k
 | Fatih | Klipte fazla eğiklik ÖLÇÜLMEDİ (G34'ün 15–20°'si bu tabanda yok); kaftan açılması deri/kumaş işi (model tarafı) |
 | Hedefli ×2, GDERI=0 ×1 | 30/30 + 3/3 ok (31o'nun bir koşusu oynanış düşüşüyle FAIL, yeniden 2/2 ok; ayak satırı yok) |
 | check_keys | düzeldi (`sorun: 0`) |
-| Tam paket | aşağıda ("Testler") |
-| Başarım | aşağıda |
+| Tam paket | 8 parça × 58–60 koşu, **468 AUTOTEST PASS, 0 FAIL/TIMEOUT/SCRIPT ERROR/VISAUDIT/WALKTHRU/HELDAUDIT**, 1 KAVRAMAAUDIT (24o eclipse; taban ve son 2'şer yeniden koşuda 0: oynaklık); her parça son statik denetimlerde benim 3500 sn'lik sınırıma takıldı (BITTI satırı yok). İlk tur 2. bölüm açılışında bulunan gerileme (aşağıda) düzeltildi |
+| Başarım | 10a/13 gürültü düzeyinde; **26'da GAyak 4,8 → 9,3 ms/kare** (40 kişi), betik süresi 72,8 → 90,6 ms (bu makinede); kalabalık sınırı (en yakın 14 kişiye ışın) eklendi, yetmedi |
 
 ## Ne değişti
 1. **Merdiven:** ayak boyu modelin ağından (bilek–burun 24–26 cm; G34'ün burun ışını 14 cm'di); ayak doğrultusunda 2 cm
@@ -101,8 +101,23 @@ verilmedi; oyun kamerasından yakın planda ayak seçilemiyor).
 `scripts/npc/klip_duzelt.gd` klip başına ölçülmüş eğiklik/kalça inişi düzeltmesini taşır ama hiçbir kadro modelinde
 eşik (4°, 0,035 birim) aşılmadığı için etkisizdir. Kaftan: rapora (model tarafı).
 
-## Kalabalık başarımı (26)
-aşağıda ("Başarım").
+## Başarım (ekransız, hikâye kipinde 45 sn, `--max-fps 30`, makine boşken; `tests/_ayak34/basarim.sh`; ilk ölçüm atıldı)
+| bölüm | betik ms/kare taban | son | GAyak + IK µs/kare taban | son | GAyak'lı kişi/kare |
+|---|---|---|---|---|---|
+| 10a | 6,8 | 7,1 | 307 | 450 | 1,9 |
+| 13 | 6,1 | 5,4 | 209 | 277 | 1,0 |
+| 26 | 72,8 | 90,6 | 4793 | 9303 | 40–41 |
+Günlükler [`basarim/`](basarim/). **26 (kalabalık):** kişi başına GAyak ~120 → ~230 µs. Pahalı kısımlar: görünen ağın
+zemini (hendek dibinde/köprüde görünmez döşemede duranlar her ışında ağ sorgusu yapıyor: ~5 ms; kişi başına önbellek
+eklendi), merdiven/moloz kenarında kesit (dokunuşta 40 ışın). Kalabalık sınırı: zemin ışını en yakın 14 kişiye
+(`GAyak.ISIN_EN`; 8'e indirmek ölçülebilir fark yapmadı). Gerileme bu makinede yaklaşık %25 betik süresi; sıradaki iş
+ağ sorgusunu kişi başına "ağ gerek" bayrağıyla sınırlamak.
+
+**Bulunan ve düzeltilen gerileme:** ilk tam paket turunda `YUKLEMEAUDIT_KESIN` (2, 6, 7, 8y, 10g, 10h, 12b, 13…).
+Tek başına koşuda 2. bölüm açılışında 9,7 sn boşluk kaldı (taban 1,1 sn): `Unclip.mesh_floor_y`'nin ilk çağrısı büyük bir
+ağın üçgen ızgarasını 1 m hücreyle kuruyordu. Hücre boyu ağın boyuna göre, aday liste `find_children` ve 10 sn'de bir:
+2 → 1,1 sn, 6 → 1,5 sn, 13 → 1,3 sn, 10g → 2,0 sn (hepsi ADAY eşiğinin altında, KESIN yok). İkinci tam paket turu bu
+düzeltmeyle (YUKLEMEAUDIT_KESIN 0).
 
 ## Testler
 | test | sonuç |
@@ -112,3 +127,7 @@ aşağıda ("Başarım").
 | GDERI=0 ×1 (1, 13, 26) | 3/3 ok |
 | KESIN denemesi (hedefli ×2) | 10 satır: 17 ×2 havada (gemi kaptanı), 26 ×7, 43o ×1 ([`hedefli_kesin_deneme.txt`](hedefli_kesin_deneme.txt)) |
 | check_keys | `anahtar: 7009 sorun: 0` |
+| Ana menüye dönüş | 2/2 PASS (26, 20o) |
+| Tam paket tur 1 (4 parça, 2'şer paralel + video) | 459 AUTOTEST PASS, FAIL/TIMEOUT/SCRIPT ERROR 0; `YUKLEMEAUDIT_KESIN` 93 (gerileme, yukarıda); 1 `VISAUDIT float` (35o slip, öküz: taban ve son 2'şer yeniden koşuda 0); parça 0/1 7000 sn sınırımda kesildi ([`paket/tur1_*`](paket/)) |
+| Tam paket tur 2 (8 parça, 4 paralel, düzeltmeyle) | 468 AUTOTEST PASS; FAIL/TIMEOUT/SCRIPT ERROR/VISAUDIT/WALKTHRU/HELDAUDIT/YUKLEMEAUDIT_KESIN 0; 1 KAVRAMAAUDIT (24o eclipse, oynak: yeniden 4/4 temiz); parçalar son statik denetimlerde 3500 sn sınırımda kesildi ([`paket/tur2_*`](paket/)) |
+| Son kodla hedefli ×1 + GDERI=0 + ayrıştırma | [`hedefli/son.txt`](hedefli/son.txt) |
