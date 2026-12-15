@@ -177,7 +177,7 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 
 ## G34b: kişinin altında görünen ağ çarpışmanın 2 cm'den çok üstünde mi (saniyede bir, ışın açıkken)
 var _ag_ustte := false
-var _ag_t := 0.0
+var _ag_t := 1.0 + randf()     # ilk denetim açılıştan sonra
 
 func _ag_denetle(dt: float) -> void:
 	_ag_t -= dt
@@ -186,6 +186,11 @@ func _ag_denetle(dt: float) -> void:
 	_ag_t = 1.0 + randf() * 0.2
 	var w := _pt * _root
 	var h := Unclip_.floor_hit(g.kisi, w, ISIN_UST, ISIN_ALT)
+	# Kök görünen bir çarpışmanın üstündeyse (olağan durum) ağ aranmaz: ağ sorgusu pahalı (ilk sorgu sahnenin ağ listesini
+	# ve ağın üçgen ızgarasını kurar; bölüm açılışında her kişide çağrılınca 2'de 9 sn'lik takılma yapıyordu)
+	if not h.is_empty() and absf(float(h[0]) - w.y) < 0.03:
+		_ag_ustte = false
+		return
 	var zm := Unclip_.mesh_floor_y(g.kisi, w, 0.3, ISIN_ALT)
 	_ag_ustte = not is_nan(zm) and (h.is_empty() or zm > float(h[0]) + 0.02)
 
