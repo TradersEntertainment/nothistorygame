@@ -25,6 +25,8 @@ for satir in "${LISTE[@]}"; do
 		continue
 	fi
 	ek=(--spk="$spk" --anahtar="$anahtar")
+	# KIP=yakin: yalnız yakın plan (12b oyun kamerası yazılım çiziciyle saatlerce sürüyor)
+	[ -n "${KIP:-}" ] && ek+=(--kip="$KIP")
 	if [ "$ad" = "figuran" ]; then
 		ek=(--figuran=3)
 	fi

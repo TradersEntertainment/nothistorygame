@@ -538,8 +538,8 @@ const IC_DERIN_DIL := Color(0.64, 0.36, 0.34)
 ## sütunlar dönüşümlü hafif koyu: dişler arası aralık (köşe rengi doğrusal karışır: yumuşak, ayrık dişler okunur).
 ## Doku noktası (yuz.py dis_uv: dokunun açık nötr noktası) değişmez; renk köşe rengiyle (doğrusal çarpan).
 const DIS_RENK := Color(0.96, 0.93, 0.85)
-const DIS_SIRA := [0.30, 0.95, 0.12]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
-const DIS_ARALIK := 0.60                  # dişler arası sütun çarpanı
+const DIS_SIRA := [0.62, 1.0, 0.40]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
+const DIS_ARALIK := 0.78                  # dişler arası sütun çarpanı
 ## G33b TURUNCU DUDAK KÖKÜ: Tripo yüzlerinin bir kısmında (İmparator, Giustiniani, …) dudaklar dinlenmede aralık ve dudak
 ## içi yüzeyin köşe normali GERİYE (başın içine) bakıyor. Karakter malzemesi gölge almaz (disable_receive_shadows) ve
 ## toon ışık: güneş/meşale konuşanın ARKASINDAYKEN (gün batımı 12b, meşale 26) bu yüzey tam ışık alıp yüzün geri kalanı
@@ -548,7 +548,7 @@ const DIS_ARALIK := 0.60                  # dişler arası sütun çarpanı
 ## negatifse normal ön eksene göre yansıtılır: dudak içi çevresi gibi gölgelenir. Cep (253/254) ve diş (252) dokunulmaz.
 const NORMAL_DUZELT := true
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 3
+const AGIZ_IC_SURUM := 4
 
 
 ## ölçüm: son agiz_ic çağrısında öne çevrilen normal sayısı
@@ -641,8 +641,8 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 						alt += 1
 			var sira := 0 if ust == 0 else (2 if alt == 0 else 1)
 			var si := zl.find(snappedf(v[k].z, 1e-5))
-			var yan := pow(absf(v[k].z - zc) / zr, 1.5)
-			var f: float = float(DIS_SIRA[sira]) * (1.0 - 0.6 * yan) * (DIS_ARALIK if si % 2 == 1 else 1.0)
+			var yan := pow(absf(v[k].z - zc) / zr, 2.0)
+			var f: float = float(DIS_SIRA[sira]) * (1.0 - 0.45 * yan) * (DIS_ARALIK if si % 2 == 1 else 1.0)
 			cl[k] = Color(DIS_RENK.r * f, DIS_RENK.g * f, DIS_RENK.b * f, cl[k].a)
 	# --- G33b turuncu dudak kökü: ağız çevresinde geriye bakan deri normali öne yansıtılır
 	if NORMAL_DUZELT and arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
