@@ -35,7 +35,7 @@ const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
 	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
 	# görünür); E/I'de üst dudak kalkar (üst dişler)
-	"agiz_o": {"Agiz": {"t": Vector3(0.12, 0.0, -0.16)}, "DudakUst": {"t": Vector3(0.12, 0.03, 0.0)}, "DudakAlt": {"t": Vector3(0.12, -0.03, 0.0)}},
+	"agiz_o": {"Agiz": {"t": Vector3(0.14, 0.0, -0.26)}, "DudakUst": {"t": Vector3(0.15, 0.04, 0.0)}, "DudakAlt": {"t": Vector3(0.15, -0.03, 0.0)}},
 	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}, "DudakUst": {"t": Vector3(-0.01, 0.035, 0.0)}, "DudakAlt": {"t": Vector3(-0.01, -0.01, 0.0)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
@@ -43,7 +43,7 @@ const POZ := {
 	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
 	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
-	"agiz_f": {"DudakAlt": {"t": Vector3(0.0, 0.08, 0.0)}, "DudakUst": {"t": Vector3(0.0, 0.02, 0.0)}},
+	"agiz_f": {"DudakAlt": {"t": Vector3(-0.05, 0.04, 0.0)}, "DudakUst": {"t": Vector3(0.01, 0.05, 0.0)}},
 	"agiz_m": {"DudakUst": {"t": Vector3(0.0, -0.01, 0.0)}, "DudakAlt": {"t": Vector3(0.0, 0.01, 0.0)}},
 }
 ## Rig.mood → ifade ağırlıkları
