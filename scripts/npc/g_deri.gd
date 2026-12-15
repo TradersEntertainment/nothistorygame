@@ -6680,6 +6680,8 @@ func _hiz34(dt: float) -> void:
 			_vel34 = Vector3.ZERO
 	_lp34 = p
 	_v34 = _vel34.length()
+	if _ayak34 and _v34 > 0.15 and _seyrek > 1:
+		_seyrek_t = 0.0      # G34b: yürümeye başlayan seyrek kişi bir sonraki karede her kareye geçer (seyrekte model kökle katı gidiyor, basan ayak kayıyordu; seyreltme yarım saniyede bir ölçülüyordu)
 
 
 ## Katman 2'de bacaklar animasyondan mı (ayakta duran ya da yürüyen: konuşan, jest yapan, eşya taşıyan, bakan)? Bacağı
