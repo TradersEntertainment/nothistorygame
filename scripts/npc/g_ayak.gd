@@ -226,7 +226,7 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 		# aranır (Unclip.mesh_floor_y); kökün ±35 cm'sinde yoksa ayak aşağıdaki çarpışmaya inmez (G34/Ayak kuralı: 26'da
 		# döşeme ağındakiler 50 cm gömülüyordu), modelin taban düzleminde kalır
 		isin_say += 1
-		var zm := _ag_zemin_kok() if orta else _ag_zemin(w)
+		var zm := _ag_zemin(w)
 		if not is_nan(zm):
 			var ym := (_pi * Vector3(w.x, zm, w.z)).y
 			if absf(ym - _root.y) <= 0.35 * _ks:
@@ -240,7 +240,7 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 		# G34b: bu kişinin altında görünen ağ çarpışmanın üstünde (26: hendek dibinin çamur ağı görünmez döşemenin 10–13 cm
 		# üstünde): ayak ağın yüzeyine
 		isin_say += 1
-		var zm := _ag_zemin_kok() if orta else _ag_zemin(w)
+		var zm := _ag_zemin(w)
 		if not is_nan(zm):
 			var ym := (_pi * Vector3(w.x, zm, w.z)).y
 			if ym > y + 0.005 and ym - _root.y <= 0.35 * _ks:
@@ -269,21 +269,6 @@ func _ag_zemin(w: Vector3) -> float:
 		_pr_ekle("ag", Time.get_ticks_usec() - t0)
 	_agz[k] = r
 	return r
-
-
-## G34c: orta uzaklıkta (YAKIN_D'den uzak) ağın üstünde duran kişide ayakların ağ zemini kökün altındaki ağın yüksekliği
-## (0,3 sn'de bir tek sorgu; ağ yerelde düz sayılır)
-var _agk := NAN
-var _agk_t := 0
-var _agk_p := Vector3.INF
-
-func _ag_zemin_kok() -> float:
-	var t := Time.get_ticks_msec()
-	if t - _agk_t > 300 or _agk_p.distance_to(_root) > 0.3:
-		_agk_t = t
-		_agk_p = _root
-		_agk = _ag_zemin(_pt * _root)
-	return _agk
 
 
 ## G34b: kişinin altında görünen ağ çarpışmanın 2 cm'den çok üstünde mi (saniyede bir, ışın açıkken)
@@ -524,8 +509,10 @@ func _yanda_tut(s: int, p: Vector3, o: Vector3) -> Vector3:
 	var sol := Vector3.UP.cross(_fwd).normalized()
 	var isaret := 1.0 if s == sol_s else -1.0
 	var lat := Vector3(p.x - o.x, 0.0, p.z - o.z).dot(sol) * isaret
-	if lat < CAPRAZ_EN * _ks:
-		p += sol * isaret * (CAPRAZ_EN * _ks - lat)
+	# Yalnız öbür ayağın yakınında (yatayda 60 cm) ve en çok 20 cm itilir (26'da uzak kalmış öbür ayağa göre 1 m itilen
+	# taşıyıcının ayağı yerde sürükleniyordu)
+	if lat < CAPRAZ_EN * _ks and _xz(p, o) < 0.6 * _ks:
+		p += sol * isaret * minf(CAPRAZ_EN * _ks - lat, 0.2 * _ks)
 	return p
 
 
@@ -654,9 +641,11 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	# başlamadan (kip 0) evler karede 1 cm'den çok kıpırdıyorsa (kök dururken) ayak animasyonda kalır (en çok 1 sn)
 	yas += dt
 	var oynuyor := false
-	if kip == 0 and _h_son.size() == 2 and _acilis_t < 1.0 and _xz(_root, _lp_acilis) < 0.01 * _ks:
+	if kip == 0 and _h_son.size() == 2 and yas < 1.0 and dt > 0.0 and _xz(_root, _lp_acilis) < 0.01 * _ks:
 		for s in 2:
-			if (H[s] as Vector3).distance_to(_h_son[s]) > 0.01 * _ks:
+			# Karışımda bilek 1–3 m/sn gidiyor; boşta animasyonun kendi kıpırtısı < 0,1 m/sn (8 kare/sn'de karede 1 cm'yi
+			# aşıyordu: kip 0'da kalan ayak boşta 4–6 cm kayıyordu)
+			if (H[s] as Vector3).distance_to(_h_son[s]) / dt > 0.3 * _ks:
 				oynuyor = true
 	_lp_acilis = _root
 	_h_son = [H[0], H[1]]
@@ -988,7 +977,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 	# ayak yeni zemine (1,5 m/sn; G34'te 1 sn'de bir ve 0,5 m/sn: 26'da yükselen dolgunun içinde ayak 0,1–0,2 m gömük kalıyordu)
 	for s in 2:
 		if bas[s] and isin:
-			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _ks, (0.6 if orta else 0.3) + randf() * 0.1)
+			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _ks, 0.3 + randf() * 0.1)
 			var zy: float = z[0]
 			if absf(zy + _tb - (p_bas[s] as Vector3).y) > 0.012 and absf(zy + _tb - (p_bas[s] as Vector3).y) < 0.3:
 				var pb: Vector3 = p_bas[s]
