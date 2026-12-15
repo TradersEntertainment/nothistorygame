@@ -75,6 +75,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.8,
   "kose_ek": 68,
   "koyu": 60.0,
   "neden": "",
@@ -603,6 +604,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.45,
   "kose_ek": 118,
   "kose_o": 0.45,
   "koyu": 57.8,
@@ -1088,7 +1090,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.3,
+  "kose_e": 0.8,
   "kose_ek": 121,
   "koyu": 58.2,
   "neden": "",
@@ -1537,8 +1539,9 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.6,
+  "kose_e": 0.45,
   "kose_ek": 64,
+  "kose_o": 0.3,
   "koyu": 53.9,
   "neden": "",
   "oto": false,
@@ -2917,7 +2920,6 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.8,
   "kose_ek": 95,
   "koyu": 57.2,
   "neden": "",
@@ -3385,7 +3387,6 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.6,
   "kose_ek": 96,
   "koyu": 54.1,
   "neden": "",
@@ -3739,7 +3740,7 @@
   ],
   "kaynak": "d56a2754f",
   "kose_ek": 120,
-  "kose_o": 0.15,
+  "kose_o": 0.3,
   "koyu": 59.3,
   "neden": "",
   "oto": true,
@@ -6101,7 +6102,6 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.0,
   "kose_ek": 120,
   "koyu": 46.6,
   "neden": "",
@@ -6198,9 +6198,8 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.8,
   "kose_ek": 61,
-  "kose_o": 0.45,
+  "kose_o": 0.8,
   "koyu": 54.0,
   "neden": "",
   "oto": true,
@@ -7677,6 +7676,7 @@
    ]
   ],
   "kaynak": "disk",
+  "kose_e": 0.8,
   "kose_ek": 86,
   "koyu": 57.7,
   "neden": "",
@@ -7832,6 +7832,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.8,
   "kose_ek": 93,
   "koyu": 55.8,
   "neden": "",
@@ -8921,7 +8922,7 @@
   ],
   "kaynak": "d56a2754f",
   "kose_ek": 124,
-  "kose_o": 0.6,
+  "kose_o": 0.8,
   "koyu": 57.6,
   "neden": "",
   "oto": true,
@@ -10278,7 +10279,6 @@
   ],
   "kaynak": "disk",
   "kose_ek": 119,
-  "kose_o": 0.6,
   "koyu": 58.1,
   "neden": "",
   "oto": false,
@@ -11496,6 +11496,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.8,
   "kose_ek": 122,
   "koyu": 61.3,
   "neden": "",
@@ -11849,7 +11850,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.8,
+  "kose_e": 0.6,
   "kose_ek": 119,
   "koyu": 57.4,
   "neden": "",
@@ -12923,7 +12924,7 @@
    ]
   ],
   "kaynak": "d56a2754f",
-  "kose_e": 0.8,
+  "kose_e": 0.6,
   "kose_ek": 94,
   "koyu": 59.0,
   "neden": "",
@@ -13901,6 +13902,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.45,
   "kose_ek": 123,
   "koyu": 47.3,
   "neden": "",
@@ -14057,6 +14059,7 @@
    ]
   ],
   "kaynak": "9697ba51d",
+  "kose_e": 0.8,
   "kose_ek": 123,
   "koyu": 56.1,
   "neden": "",
@@ -15625,7 +15628,6 @@
    ]
   ],
   "kaynak": "disk",
-  "kose_e": 0.6,
   "kose_ek": 120,
   "kose_g": 0.6,
   "koyu": 46.2,
@@ -16429,7 +16431,6 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.6,
   "kose_ek": 123,
   "koyu": 57.8,
   "neden": "",
@@ -16742,7 +16743,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
-  "kose_e": 0.45,
+  "kose_e": 0.3,
   "kose_ek": 121,
   "koyu": 56.3,
   "neden": "",
@@ -17946,6 +17947,7 @@
    ]
   ],
   "kaynak": "d56a2754f",
+  "kose_e": 0.8,
   "kose_ek": 63,
   "kose_o": 0.15,
   "koyu": 53.6,
@@ -18103,6 +18105,7 @@
    ]
   ],
   "kaynak": "0d1019c86",
+  "kose_e": 0.8,
   "kose_ek": 91,
   "koyu": 56.3,
   "neden": "",
@@ -18739,7 +18742,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
-  "kose_e": 0.8,
+  "kose_e": 0.6,
   "kose_ek": 120,
   "koyu": 56.8,
   "neden": "",
@@ -19555,6 +19558,7 @@
    ]
   ],
   "kaynak": "d56a2754f",
+  "kose_e": 0.6,
   "kose_ek": 120,
   "koyu": 49.5,
   "neden": "",
@@ -20039,7 +20043,6 @@
    ]
   ],
   "kaynak": "9697ba51d",
-  "kose_e": 0.8,
   "kose_ek": 110,
   "koyu": 56.3,
   "neden": "",
@@ -21417,7 +21420,6 @@
   ],
   "kaynak": "5ed3bffc2",
   "konusma_carpan": 2.35,
-  "kose_e": 0.45,
   "kose_ek": 119,
   "koyu": 56.8,
   "neden": "",
@@ -21888,7 +21890,6 @@
    ]
   ],
   "kaynak": "fe6c1257d",
-  "kose_e": 0.15,
   "kose_ek": 134,
   "koyu": 51.3,
   "neden": "",
@@ -22141,7 +22142,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
-  "kose_e": 0.6,
+  "kose_e": 0.45,
   "kose_ek": 38,
   "kose_g": 0.8,
   "koyu": 57.2,
@@ -22766,6 +22767,7 @@
    ]
   ],
   "kaynak": "78f99aa5a",
+  "kose_e": 0.8,
   "kose_ek": 118,
   "koyu": 58.3,
   "neden": "",
@@ -23176,6 +23178,7 @@
    ]
   ],
   "kaynak": "d56a2754f",
+  "kose_e": 0.8,
   "kose_ek": 118,
   "koyu": 57.9,
   "neden": "",
@@ -23505,6 +23508,7 @@
    ]
   ],
   "kaynak": "a1b2ef877",
+  "kose_e": 0.8,
   "kose_ek": 97,
   "kose_g": 0.8,
   "koyu": 57.3,

@@ -538,8 +538,8 @@ const IC_DERIN_DIL := Color(0.64, 0.36, 0.34)
 ## sütunlar dönüşümlü hafif koyu: dişler arası aralık (köşe rengi doğrusal karışır: yumuşak, ayrık dişler okunur).
 ## Doku noktası (yuz.py dis_uv: dokunun açık nötr noktası) değişmez; renk köşe rengiyle (doğrusal çarpan).
 const DIS_RENK := Color(0.96, 0.93, 0.85)
-const DIS_SIRA := [0.34, 1.0, 0.42]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
-const DIS_ARALIK := 0.70                  # dişler arası sütun çarpanı
+const DIS_SIRA := [0.30, 0.95, 0.12]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
+const DIS_ARALIK := 0.60                  # dişler arası sütun çarpanı
 ## G33b TURUNCU DUDAK KÖKÜ: Tripo yüzlerinin bir kısmında (İmparator, Giustiniani, …) dudaklar dinlenmede aralık ve dudak
 ## içi yüzeyin köşe normali GERİYE (başın içine) bakıyor. Karakter malzemesi gölge almaz (disable_receive_shadows) ve
 ## toon ışık: güneş/meşale konuşanın ARKASINDAYKEN (gün batımı 12b, meşale 26) bu yüzey tam ışık alıp yüzün geri kalanı
