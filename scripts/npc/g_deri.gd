@@ -1331,6 +1331,8 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 			arr[Mesh.ARRAY_COLOR] = cl
 		# Astar en son (köşe çoğaltır: öbür adımların köşe dizileri eski boyda kalmasın)
 		if etek and bpv > 0 and not OS.has_environment("GDERI_ASTAR0"):
+			if OS.has_environment("GDERI_ASTARIZ"):
+				print("ASTARAD ", ad)
 			_etek_astar(arr, mi.mesh.surface_get_material(si), grup, bpv, bo0, we0, pelvis_b, ayak_bag)
 		# Kol astarı da en son, etek astarından sonra (etek astarı köşe ekler; bu adım dizileri arr'dan yeniden okur)
 		if bpv > 0 and not OS.has_environment("GDERI_KOLASTAR0"):
@@ -1642,9 +1644,102 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 					renkli += 1
 					continue
 			koyu[aday[i]] = true
+	var komsu_dus := 0
+	if ton_kapisi and not OS.has_environment("GDERI_ASTARKOMSU0") and not koyu.is_empty():
+		komsu_dus = _astar_komsu(arr, koyu, img, bas_renk)
 	var az := _astar_yaz(arr, koyu, astar_uv)
-	if OS.has_environment("GDERI_ASTARIZ") and int(az[0]) > 0:
-		print("ASTARIZ aday=%d koyu=%d renkli=%d astar=%d yeni=%d dis=%d" % [aday.size(), koyu.size(), renkli, az[0], az[1], dis_l.size()])
+	if OS.has_environment("GDERI_ASTARIZ") and (int(az[0]) > 0 or komsu_dus > 0):
+		print("ASTARIZ aday=%d koyu=%d renkli=%d komsu_dus=%d astar=%d yeni=%d dis=%d" % [aday.size(), koyu.size(), renkli, komsu_dus,
+			az[0], az[1], dis_l.size()])
+
+
+## KOMŞU KUMAŞ KAPISI (yeni Fatih, yürürken; G34b şeritleri): dış kaftanı turuncu, önü açık, altında yeşil iç entari olan
+## modelde iç entarinin bacaklar arasındaki en koyu (siyaha yakın) yüzü astar sayılıp dış kaftanın düz turuncusuyla
+## boyanıyordu; yürürken bacaklar açılınca arkada büyük, kenarı testere dişli turuncu bir zar görünüyordu (astarsız hâli
+## gölgede koyu yeşil, doğal). Koyu bölge ağda bağlı parçalara ayrılır (aynı konumdaki dikiş kopyaları birleşik); her
+## parçanın çevresindeki koyu olmayan köşelerin (ASTAR_KOMSU halka) rengi sayılır: çoğunluğu eteğin baskın tonundan uzak,
+## doygun başka bir kumaşsa parça o kumaşın kendi gölgesidir, astar olmaz (bütün parça birden: sınırda diş kalmaz).
+## Döner: astardan düşen köşe sayısı. GDERI_ASTARKOMSU0=1 eskisi.
+const ASTAR_KOMSU := 3
+
+static func _astar_komsu(arr: Array, koyu: Dictionary, img: Image, bas_renk: Color) -> int:
+	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array):
+		return 0
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var iw := img.get_width()
+	var ih := img.get_height()
+	# Komşuluk: üçgen kenarları + aynı konumdaki kopyalar (UV dikişi)
+	var kom: Array = []
+	kom.resize(v.size())
+	for k in v.size():
+		kom[k] = []            # Array (başvuru): PackedInt32Array kopyalanır, eklenen kaybolur
+	for t in ix.size() / 3:
+		for j in 3:
+			var a := ix[t * 3 + j]
+			var b := ix[t * 3 + (j + 1) % 3]
+			(kom[a] as Array).append(b)
+			(kom[b] as Array).append(a)
+	var yer := {}
+	for k in v.size():
+		var anah := Vector3i(roundi(v[k].x * 1e4), roundi(v[k].y * 1e4), roundi(v[k].z * 1e4))
+		if yer.has(anah):
+			var o: int = yer[anah]
+			(kom[o] as Array).append(k)
+			(kom[k] as Array).append(o)
+		else:
+			yer[anah] = k
+	var gorulen := {}
+	var dus := 0
+	for bas in koyu.keys():
+		if gorulen.has(bas):
+			continue
+		# Koyu parça (taşma: yalnız koyu köşeler)
+		var parca: Array[int] = [bas]
+		gorulen[bas] = true
+		var i := 0
+		while i < parca.size():
+			for n: int in kom[parca[i]]:
+				if koyu.has(n) and not gorulen.has(n):
+					gorulen[n] = true
+					parca.append(n)
+			i += 1
+		# Çevre halkaları (koyu olmayan köşeler)
+		var halka := {}
+		var on: Array[int] = parca.duplicate()
+		var ici := {}
+		for k in parca:
+			ici[k] = true
+		for r in ASTAR_KOMSU:
+			var sonraki: Array[int] = []
+			for k in on:
+				for n: int in kom[k]:
+					if not ici.has(n):
+						ici[n] = true
+						halka[n] = true
+						sonraki.append(n)
+			on = sonraki
+		var ayni := 0
+		var baska := 0
+		for n in halka:
+			var t := Vector2(fposmod(uv[n].x, 1.0) * (iw - 1), fposmod(uv[n].y, 1.0) * (ih - 1))
+			var c := img.get_pixel(int(t.x), int(t.y))
+			var mx := maxf(c.r, maxf(c.g, c.b))
+			if mx <= ASTAR_KARA * 2.0:
+				continue
+			var dh := absf(c.h - bas_renk.h)
+			if (mx - minf(c.r, minf(c.g, c.b))) / mx > ASTAR_DOYGUN and minf(dh, 1.0 - dh) > ASTAR_TON_FARK:
+				baska += 1
+			else:
+				ayni += 1
+		if OS.has_environment("GDERI_ASTARIZ"):
+			print("ASTARKOMSU parca=%d halka=%d ayni=%d baska=%d bas_ton=%.2f" % [parca.size(), halka.size(), ayni, baska, bas_renk.h])
+		if baska > ayni:
+			for k in parca:
+				koyu.erase(k)
+			dus += parca.size()
+	return dus
 
 
 ## Astar yazımı (etek ve kol astarı ortak): köşelerinin en az ikisi koyu olan üçgenler astar olur (UV astar_uv, köşe
