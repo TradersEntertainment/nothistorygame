@@ -438,10 +438,10 @@ func _kesit_yer_ic(p: Vector3, duz_y: float, f: Vector3, burun: float, topuk: fl
 	for aci: float in ([0.0, 0.2, 0.35, 0.45] if s >= 0 else [0.0]):
 		var k := cos(aci)
 		# Ağdan ölçülen boy kemiğe ağırlıklı köşelerden: burun ucu ve topuk kıvrımı 1'er cm pay
-		var r := _duzluk_sec(duz, burun * k + 0.01 * _ks, topuk * k + 0.01 * _ks)
+		var r := _duzluk_sec(duz, burun * k + 0.01 * _ks, topuk * k + 0.01 * _ks, my)
 		if float(r[0]) < float(en[0]) - 0.005 * _ks:
 			en = [r[0], r[1], r[2], aci]
-		if float(r[0]) - absf(float(r[1])) * 0.5 <= 0.02 * _ks:
+		if float(r[3]) <= 0.02 * _ks:
 			break
 	if float(en[0]) == INF:
 		return [p, yedek_y, Vector3.UP, 0.0]
@@ -450,10 +450,11 @@ func _kesit_yer_ic(p: Vector3, duz_y: float, f: Vector3, burun: float, topuk: fl
 
 
 ## Düzlüklerden (kesit) bileğin en iyi yeri: [puan (boşta kalan boy + kayma/2), bileğin kesitteki yeri, basamak y]
-func _duzluk_sec(duz: Array, burun: float, topuk: float) -> Array:
+func _duzluk_sec(duz: Array, burun: float, topuk: float, my: float) -> Array:
 	var en_iyi := INF
 	var en_c := 0.0
 	var en_y := 0.0
+	var en_bos := INF
 	for d: Array in duz:
 		var y: float = d[0]
 		var a: float = d[1]
@@ -475,12 +476,17 @@ func _duzluk_sec(duz: Array, burun: float, topuk: float) -> Array:
 		else:
 			c = clampf(a + topuk, lo, hi)
 		var bos := maxf(0.0, a - (c - topuk)) + maxf(0.0, (c + burun) - b)
-		var puan := bos + absf(c) * 0.5
+		# G34c: bileğin altındaki düzlükten uzak basamak cezalı (26o: rampada iniş yeri 40 cm aşağıdaki düzlüğe kayıyor,
+		# ayak görünen zeminin içine giriyordu); 30 cm'den uzak düzlük aday değil
+		if absf(y - my) > 0.3 * _ks:
+			continue
+		var puan := bos + absf(c) * 0.5 + absf(y - my) * 0.3
 		if puan < en_iyi:
 			en_iyi = puan
 			en_c = c
 			en_y = y
-	return [en_iyi, en_c, en_y]
+			en_bos = bos
+	return [en_iyi, en_c, en_y, en_bos]
 
 
 ## Kesitte i ile i+1 örnekleri arasındaki basamak kenarı (ikiye bölme, 3 adım: 0,5 cm)
