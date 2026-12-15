@@ -54,6 +54,11 @@ def git_oku(ad):
                                                   check=True).stdout))
         except subprocess.CalledProcessError:
             continue
+    # G33: sığ klonda geçmiş yok; yüzsüz kaynak (olcu.json "kaynak" kaydındaki sürüm) elle indirilmiş olabilir:
+    # YUZ_KAYNAK_DIZIN=<dizin>/<ad>.glb
+    ek = os.environ.get("YUZ_KAYNAK_DIZIN", "")
+    if ek and os.path.exists(os.path.join(ek, ad + ".glb")):
+        adaylar.append((olcu_oku().get(ad, {}).get("kaynak", "indirilen"), open(os.path.join(ek, ad + ".glb"), "rb").read()))
     for kay, b in adaylar:
         j, bb = coz(b)
         if not yuzlu(j):

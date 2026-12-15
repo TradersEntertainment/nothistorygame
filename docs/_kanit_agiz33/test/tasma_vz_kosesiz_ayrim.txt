@@ -1,0 +1,51 @@
+AYIR arkeolog_3024 vz_KAPALI 16 {} 14
+AYIR asker_yeniceri_mavi vz_U 7 {'agiz_ac': 0.16} 0
+AYIR asker_yeniceri_mavi vz_ACIK+gulumse 1 {'agiz_ac': 0.48, 'gulumse': 0.75} 0
+AYIR baltaoglu vz_ACIK+gulumse 2 {'agiz_ac': 0.48, 'gulumse': 0.75} 0
+AYIR biz_erkek4 vz_I 1 {'agiz_ac': 0.16} 0
+AYIR biz_muhafiz vz_I 1 {'agiz_ac': 0.16} 0
+AYIR biz_saray_1 vz_O 1 {'agiz_ac': 0.29} 0
+AYIR biz_saray_1 agiz_o 1 {'agiz_ac': 0.29} 0
+AYIR bizans_pecheli vz_I 1 {'agiz_ac': 0.16} 1
+AYIR curie vz_I 1 {'agiz_ac': 0.16} 0
+AYIR deniz vz_O 1 {'agiz_ac': 0.29} 0
+AYIR deniz vz_I 1 {'agiz_ac': 0.16} 2
+AYIR deniz agiz_o 1 {'agiz_ac': 0.29} 0
+AYIR fatih vz_I 1 {'agiz_ac': 0.16} 0
+AYIR fesli_efendi vz_DIS 1 {'agiz_ac': 0.07} 0
+AYIR galileo vz_I 4 {'agiz_ac': 0.16} 0
+AYIR halil2 vz_F 2 {'agiz_ac': 0.05} 0
+AYIR ismail_hamza vz_U 3 {'agiz_ac': 0.16} 6
+AYIR kanuni vz_F 4 {'agiz_ac': 0.05} 0
+AYIR marcopolo vz_ACIK+gulumse 3 {'agiz_ac': 0.48, 'gulumse': 0.75} 0
+AYIR nihat2 vz_ACIK+gulumse 4 {'agiz_ac': 0.48, 'gulumse': 0.75} 1
+AYIR novo_madenci vz_ACIK+gulumse 1 {'agiz_ac': 0.48, 'gulumse': 0.75} 0
+AYIR ordu_pazarci vz_DIS 1 {'agiz_ac': 0.07} 0
+AYIR osm_cocuk vz_F 12 {'agiz_ac': 0.05} 4
+AYIR osm_esir vz_F 1 {'agiz_ac': 0.05} 0
+AYIR rehber_2187 vz_U 4 {'agiz_ac': 0.16} 5
+AYIR rehber_2187 vz_I 2 {'agiz_ac': 0.16} 5
+AYIR rehber_2187 vz_DIS 9 {'agiz_ac': 0.07} 9
+AYIR rehber_2187 vz_F 3 {'agiz_ac': 0.05} 4
+AYIR rehber_2187b vz_O 3 {'agiz_ac': 0.29} 0
+AYIR rehber_2187b vz_U 8 {'agiz_ac': 0.16} 1
+AYIR rehber_2187b vz_DIS 3 {'agiz_ac': 0.07} 3
+AYIR rehber_2187b vz_F 3 {'agiz_ac': 0.05} 5
+AYIR rehber_2187b vz_KAPALI 6 {} 5
+AYIR rehber_2187b agiz_o 3 {'agiz_ac': 0.29} 0
+AYIR roma_lejyoner vz_F 1 {'agiz_ac': 0.05} 1
+AYIR s1977_erkek vz_U 8 {'agiz_ac': 0.16} 2
+AYIR s1977_erkek vz_I 1 {'agiz_ac': 0.16} 2
+AYIR s1977_erkek vz_DIS 6 {'agiz_ac': 0.07} 7
+AYIR s1977_kadin vz_ACIK+gulumse 16 {'agiz_ac': 0.48, 'gulumse': 0.75} 14
+AYIR shakespeare vz_I 2 {'agiz_ac': 0.16} 0
+AYIR tellal vz_DIS 1 {'agiz_ac': 0.07} 0
+AYIR tolga2 vz_DIS 1 {'agiz_ac': 0.07} 0
+AYIR tolga_pijama vz_I 1 {'agiz_ac': 0.16} 1
+AYIR tuccar vz_ACIK+gulumse 5 {'agiz_ac': 0.48, 'gulumse': 0.75} 2
+AYIR venedik_terzi vz_E 1 {'agiz_ac': 0.28} 0
+AYIR venedik_terzi vz_I 1 {'agiz_ac': 0.16} 0
+AYIR venedik_terzi agiz_e 1 {'agiz_ac': 0.28} 0
+AYIR vezir vz_DIS 7 {'agiz_ac': 0.07} 0
+AYIR vlad vz_KAPALI 1 {} 0
+AYIR vlad_cocuk vz_ACIK+gulumse 1 {'agiz_ac': 0.48, 'gulumse': 0.75} 0

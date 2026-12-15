@@ -3,9 +3,13 @@ extends RefCounted
 ## Kapak_R/L) konuşma, ifade ve göz kırpmayla sürülür. Yöntem kemik (KARARLARIM 1): blend shape yok, ek çizim geçişi yok.
 ##
 ## Girdi (yeni kural yazılmaz, DÜZELTME 7):
-##   - ağız: kisi.talking; LipSync.level (sesin şiddeti) ya da ses yoksa replik metninin ünlü dizisinden ritim. Ünlü
-##     dizisi (a e ı i o ö u ü) satır süresine yayılır: o/ö/u/ü → agiz_o, e/i/ı → agiz_e. Satır: Hud.simdiki (tek ek).
-##     Konuşmayan ama sohbet eden (chatting) figüran hafif oynar. Satır bitince ağız 0,15 sn'de kapanır.
+##   - ağız (G33): satırın sahibi konuşurken çalan sesin GERÇEK oynatma konumundan (Hud.ses_durum) vizem çizelgesi okunur
+##     (LipSync.cizelge: tools/agiz/hizala.py'nin sesle hizaladığı hece çekirdekleri, ünsüzler, sessizlikler). Ses yoksa
+##     (otomatik test, ses kapalı) aynı çizelge satır saatinden; çizelgesi olmayan satır metinden üretilen yedek
+##     çizelgeyle (hece süreleri doğal dağılır). Poz: çene (agiz_ac), yuvarlak (agiz_o: köşe içe, dudak öne), geniş
+##     (agiz_e: köşe yana); m/b/p'de dudaklar tam birleşir. Çene en çok AGIZ_EN (konuşma açıklığının %60'ı).
+##     Satırın sahibi olmayan "konuşan" (yedek), dinleyen ve sohbet eden figüran (chatting): seyrek, küçük, yavaş dudak
+##     kıpırtısı; asla çırpmaz. Satır bitince ağız 0,15 sn'de kapanır.
 ##   - ifade: Rig.mood (hud'un mood_of'u: sahne notu, noktalama, sert karakter) → poz ağırlıkları. Elle tablo
 ##     (YuzDuygu: INLINE.json duygu etiketleri pişmiş + önemli sahneler) satır anahtarıyla üstüne yazar. Satır etiketi
 ##     yoksa sahne kipi (YuzDuygu.sahne_kipi: savaş, yas, Büro...) varsayılan yüzdür; figüran da sahneye uyar.
@@ -21,10 +25,12 @@ const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapa
 const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
 ## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: kaşlar büyüdü; ağız köşesi G31b): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
 ## uzayı: x ön, y yukarı, z sağ yan; sol kemikte z ters), ic kaşın ön eksen çevresinde dönmesi (iç uç).
+## G33: agiz_o / agiz_e yalnız dudak köşesi (çene agiz_ac'tan: vizem çizelgesi çeneyi ayrı sürer; eskiden üçü çeneyi
+## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
-	"agiz_o": {"Jaw": {"rz": -0.14}, "Agiz": {"t": Vector3(0.05, 0.0, -0.18)}},
-	"agiz_e": {"Jaw": {"rz": -0.08}, "Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
+	"agiz_o": {"Agiz": {"t": Vector3(0.09, 0.0, -0.26)}},
+	"agiz_e": {"Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
 	"kas_kalk": {"Kas": {"t": Vector3(0.01, 0.18, 0)}},
@@ -47,6 +53,12 @@ const UZAK := 15.0
 ## Kapanış süresi (sn): satır bitince ağız bu sürede kapanır
 const KAPANIS := 0.15
 const ACILIS := 0.06
+## G33: konuşmada çenenin en çok açıklığı, eski konuşma açıklığının (AGIZ_SINIR) oranı: konuşan insanda çene yarı açık
+## salınır, tam açılmaz ("Çene en çok konuşma açıklığının %60'ı")
+const AGIZ_EN := 0.6
+## Sesi olmayan konuşan / dinleyen / sohbet eden figüran: kıpırtı aralığı (sn) ve en büyük çene (çizelge ölçeğinde)
+const KIPIRTI_ARALIK := Vector2(4.5, 9.0)
+const KIPIRTI_CENE := 0.10
 
 var g          # GDeri
 var skel: Skeleton3D
@@ -78,6 +90,16 @@ var _tepki := {}
 var _sahne_t := 0.0
 var _sahne := ""
 var _son_imza := -1.0
+var _vizem := false      # bu karede ağız vizem çizelgesinden sürüldü (karıştırma yok: çizelge zaten yumuşak)
+var _kip_t := 0.0        # kıpırtı saati
+var _kip_ara := 6.0
+## Ölçüm (tests/_agiz33): son karenin ağız kaynağı ("ses", "saat", "metin", "kipirti", "") ve çizelge konumu
+var son_kaynak := ""
+## G33: model başına vizem köşe çarpanları (g_deri_yuz_veri.gd kose_o yuvarlak / kose_e geniş; köşe oynarken perde
+## taşan modelde < 1, tools/agiz/kose_sinir.py)
+var kose_o := 1.0
+var kose_e := 1.0
+var son_konum := -1.0
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
 static var guncellenen := 0
@@ -128,6 +150,8 @@ func kur(gd) -> bool:
 	kapak = v.get("kapak", [0.0, 0.0])
 	cene = float(v.get("cene", 0.30))
 	konusma = float(v.get("konusma", 1.0))
+	kose_o = float(v.get("kose_o", 1.0))
+	kose_e = float(v.get("kose_e", 1.0))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
@@ -210,7 +234,8 @@ func _karistir(hedef: Dictionary, dt: float) -> void:
 		var h: float = hedef.get(k, 0.0)
 		var c: float = w[k]
 		if k in ["agiz_ac", "agiz_o", "agiz_e"]:
-			c = move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
+			# G33: çizelge pozu birlikte söylemeyle zaten yumuşak; m/b/p'nin tam kapanışı bir karede görünsün diye doğrudan
+			c = h if _vizem else move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
 		elif k == "goz_kirp":
 			c = h
 		else:
@@ -250,35 +275,27 @@ func _hedefler(dt: float) -> Dictionary:
 	var ikiz := kisi.has_meta("portrait_double")
 	var benim: bool = konusan and not satir.is_empty() and hud.line_open and ((is_instance_valid(satir.get("kisi")) \
 			and satir["kisi"] == kisi) or (ikiz and str(kisi.get_meta("spk", "")) == str(satir.get("spk", ""))))
-	# --- ağız
+	# --- ağız (G33: vizem çizelgesi)
+	var ag := Vector3.ZERO
+	_vizem = false
+	son_kaynak = ""
+	son_konum = -1.0
 	if konusan:
-		var ac := 0.0
-		var lv := LipSync.level(dt)
-		var unlu := ""
-		var hece := 0.0
-		if benim:
-			var r := _unlu(satir, hud)
-			unlu = r[0]
-			hece = r[1]
-		if lv >= 0.0:
-			# Sesin şiddeti × hece ritmi (metnin ünlü dizisi): şiddet tek başına düzdür, ağız açık kalırdı
-			ac = clampf(lv * 1.1, 0.0, 1.0) * (0.35 + 0.65 * hece if benim else 0.55 + 0.45 * absf(sin(_t * 11.0)))
-		elif benim:
-			ac = hece
+		var r := _agiz_cizelge(satir, hud, benim)
+		if not r.is_empty():
+			ag = LipSync.poz(r[0], r[1])
+			_vizem = true
+			son_kaynak = r[2]
+			son_konum = r[1]
 		else:
-			ac = absf(sin(_t * 11.0)) * (0.55 + 0.35 * absf(sin(_t * 2.3)))
-		var o := 0.0
-		var e := 0.0
-		if unlu in ["o", "ö", "u", "ü"]:
-			o = 0.8
-		elif unlu in ["e", "i", "ı"]:
-			e = 0.8
-		h["agiz_ac"] = ac * (0.7 if o > 0.0 else 1.0)
-		h["agiz_o"] = o * clampf(ac * 1.6, 0.0, 1.0)
-		h["agiz_e"] = e * clampf(ac * 1.6, 0.0, 1.0)
-	elif kisi.get("chatting") == true:
-		var s := sin(_t * 8.0) * sin(_t * 1.7)
-		h["agiz_ac"] = clampf(s, 0.0, 1.0) * 0.3
+			ag.x = _kipirti(dt)
+			son_kaynak = "kipirti"
+	elif kisi.get("chatting") == true or (hud and hud.line_open and kisi.get("look_target") != null):
+		ag.x = _kipirti(dt)
+		son_kaynak = "kipirti"
+	h["agiz_ac"] = ag.x * AGIZ_EN * (1.0 if sinirsiz else agiz_sinir(ad)) / maxf(konusma, 0.01)
+	h["agiz_o"] = ag.y * kose_o
+	h["agiz_e"] = ag.z * kose_e
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
 	var yedek: bool = konusan and not benim and not satir.is_empty()
@@ -334,30 +351,68 @@ func _hedefler(dt: float) -> Dictionary:
 	if boyali_kas:
 		h["kas_cat"] = minf(float(h.get("kas_cat", 0.0)), 0.5)
 		h["kas_kalk"] = minf(float(h.get("kas_kalk", 0.0)), 0.6)
+	# --- G33: gülümseme köşeyi zaten genişletir; geniş vizem üstüne binmez (köşe aşırı gerilip perde taşıyordu)
+	h["agiz_e"] = float(h["agiz_e"]) * (1.0 - clampf(float(h.get("gulumse", 0.0)), 0.0, 1.0))
 	# --- göz
 	h["goz_kirp"] = _goz(dt, konusan)
 	return h
 
 
-## Satırın o anki ünlüsü ve hece açıklığı (ses yoksa ritim): ünlüler satır süresine eşit yayılır
-func _unlu(satir: Dictionary, hud) -> Array:
-	if not satir.has("unlu"):
-		satir["unlu"] = YuzDuygu.unluler(TranslationServer.translate(str(satir.get("anahtar", ""))))
-	var dizi: PackedStringArray = satir["unlu"]
-	if dizi.is_empty():
-		return ["", 0.0]
-	var sure: float = maxf(float(satir.get("sure", 1.0)), 0.3)
-	var gecen: float = hud.satir_konum()
-	var f := clampf(gecen / sure, 0.0, 0.999)
-	var x := f * dizi.size()
-	var i := int(x)
-	var u := dizi[i]
-	var acik := sin(PI * (x - i))
-	if u == " ":
-		return ["", 0.0]
-	if gecen >= sure:
-		return ["", 0.0]
-	return [u, clampf(acik * 0.9, 0.0, 1.0)]
+## G33: konuşanın ağzını süren çizelge ve konumu: [çizelge, akış sn'si, kaynak] ya da [] (sürülecek ses yok).
+## Satırın sahibi: Hud.simdiki'nin anahtarı; çalan ses o satırınsa GERÇEK oynatma konumu ("ses"), değilse satır saati
+## × konuşma hızı ("saat": otomatik test, ses kapalı). Satır kapalıyken ayak üstü söz (bark) çalıyorsa konuşan o sesi
+## söyler. Çizelgesi olmayan satırda metinden yedek ("metin").
+func _agiz_cizelge(satir: Dictionary, hud, benim: bool) -> Array:
+	if hud == null:
+		return []
+	var sd: Array = hud.ses_durum()
+	var an := ""
+	var konum := -1.0
+	var kaynak := "ses"
+	if benim:
+		an = str(satir.get("anahtar", ""))
+		if str(sd[0]) == an and float(sd[1]) >= 0.0:
+			konum = float(sd[1])
+		else:
+			kaynak = "saat"
+			konum = float(hud.satir_konum()) * GameState.voice_speed()
+			if konum > float(satir.get("sure", 0.0)) * GameState.voice_speed() + 0.2:
+				return []
+	elif not hud.line_open and str(sd[0]) != "" and float(sd[1]) >= 0.0:
+		an = str(sd[0])
+		konum = float(sd[1])
+	else:
+		return []
+	var c: Dictionary
+	if benim:
+		if not satir.has("vizem"):
+			satir["vizem"] = _cizelge_bul(an, float(satir.get("sure", 1.0)) * GameState.voice_speed())
+		c = satir["vizem"]
+	else:
+		c = _cizelge_bul(an, float(sd[2]))
+	if c.is_empty():
+		return []
+	if str(c.get("kaynak", "")) == "metin":
+		kaynak = "metin"
+	return [c, konum, kaynak]
+
+
+static func _cizelge_bul(an: String, sure: float) -> Dictionary:
+	var c := LipSync.cizelge(an)
+	if c.is_empty():
+		c = LipSync.metin_cizelge(TranslationServer.translate(an), maxf(sure, 0.4))
+	return c
+
+
+## Sesi olmayan konuşan, dinleyen ve sohbet eden figüran: KIPIRTI_ARALIK'ta bir ≈ 1 sn'lik küçük, yavaş dudak kıpırtısı
+func _kipirti(dt: float) -> float:
+	_kip_t += dt
+	if _kip_t > _kip_ara:
+		_kip_t = 0.0
+		_kip_ara = _rng.randf_range(KIPIRTI_ARALIK.x, KIPIRTI_ARALIK.y)
+	if _kip_t > 1.1:
+		return 0.0
+	return KIPIRTI_CENE * sin(PI * _kip_t / 1.1) * (0.65 + 0.35 * sin(_kip_t * 6.0))
 
 
 ## 0.99.138 (Fable denetimi): kapalı kapak çevresinden açık, kirpiksiz düz bir yama; gözler boş/beyaz görünüyordu
@@ -419,14 +474,15 @@ func _uygula() -> void:
 	for k in KEMIKLER:
 		rot[k] = Quaternion.IDENTITY
 		tr[k] = Vector3.ZERO
-	# G31b (DÜZELTME 8): agiz_ac + agiz_o + agiz_e çene dönmeleri toplanır; toplam tam açık çene açısıyla sınırlı
+	# G31b (DÜZELTME 8): poz çene dönmeleri toplanır; toplam tam açık çene açısıyla sınırlı (G33: yalnız agiz_ac çenelidir)
 	var jaw := 0.0
 	for ifd in IFADE:
 		var a: float = w[ifd]
 		if a <= 0.001:
 			continue
-		# G31c (DÜZELTME 6): ağız ağırlığı model başına konuşma çarpanıyla, toplam çene sınırından önce, 1'e kırpılarak
-		if ifd == "agiz_ac" or ifd == "agiz_o" or ifd == "agiz_e":
+		# G31c (DÜZELTME 6): çene ağırlığı model başına konuşma çarpanıyla, toplam çene sınırından önce, 1'e kırpılarak.
+		# G33: agiz_o / agiz_e yalnız köşe (çenesiz): ağırlık olduğu gibi
+		if ifd == "agiz_ac":
 			a = minf(a * konusma, 1.0 if sinirsiz else agiz_sinir(ad))
 		var p: Dictionary = POZ[ifd]
 		for kn in p:
@@ -460,3 +516,75 @@ func _uygula() -> void:
 		skel.set_bone_pose_position(i, r0.origin + _hinv * (tr[k] as Vector3))
 	if kisi.get("talking") == true:
 		son_agiz[ad] = w["agiz_ac"]
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## G33 AĞIZ İÇİ (sahibi: "bıyığın altında kara bir leke açılıp kapanıyor"). tools/yuz/yuz.py'nin ağız içi cebi (COLOR_0
+## alfası 254 kenar, 253 derin) dokunun koyu kırmızı bir noktasını (V 45–70) köşe rengiyle #3a1410'a çekiyordu: toon
+## ışığında açıklık simsiyah okunuyordu. Ağ kurulurken (GDeri._etek_kur) cep köşelerinin dokusu en yakın DUDAK derisinin
+## doku noktasına çekilir ve köşe rengi o dudak rengini koyu kırmızı-kahveye indirir: kenar (dudağın iç yüzü) koyu,
+## derin daha koyu; alt sıra (çeneye bağlı: dil) daha açık ve pembe (dil ipucu). Diş bandı (252) değişmez: dudak
+## arkasında durur, yalnız açıklık büyüdükçe görünür. Geometri değişmez (YUZTASMA etkilenmez).
+## (2. tur, inceleme: bıyık gölgesinde "simsiyah hilal" — derin ve kenar bir kademe açıldı, hâlâ koyu kırmızı-kahve)
+const IC_KENAR_UST := Color(0.62, 0.36, 0.33)
+const IC_DERIN_UST := Color(0.44, 0.22, 0.20)
+const IC_KENAR_DIL := Color(0.74, 0.45, 0.42)
+const IC_DERIN_DIL := Color(0.64, 0.36, 0.34)
+## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
+const AGIZ_IC_SURUM := 2
+
+
+static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, jaw_b: int) -> int:
+	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
+		return 0
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	if cl.size() != v.size() or uv.size() != v.size():
+		return 0
+	var cep := PackedInt32Array()
+	var mrk := Vector3.ZERO
+	for k in cl.size():
+		var a := roundi(cl[k].a * 255.0)
+		if a == 253 or a == 254:
+			cep.append(k)
+			mrk += v[k]
+	if cep.is_empty():
+		return 0
+	mrk /= cep.size()
+	var r := 0.0
+	for k in cep:
+		r = maxf(r, v[k].distance_to(mrk))
+	r = maxf(r * 2.0, 0.001)
+	# aday: cebin çevresindeki deri köşeleri (etiketsiz: alfa ≤ 200 ya da 255)
+	var aday := PackedInt32Array()
+	for k in v.size():
+		var a := roundi(cl[k].a * 255.0)
+		if (a <= 200 or a == 255) and v[k].distance_to(mrk) < r:
+			aday.append(k)
+	if aday.is_empty():
+		return 0
+	for k in cep:
+		var en := INF
+		var sec := -1
+		for d in aday:
+			var u := v[k].distance_squared_to(v[d])
+			if u < en:
+				en = u
+				sec = d
+		uv[k] = uv[sec]
+		var jw := 0.0
+		if jaw_b >= 0 and bpv > 0:
+			for j in bpv:
+				if bo[k * bpv + j] == jaw_b:
+					jw += we[k * bpv + j]
+		var kenar := roundi(cl[k].a * 255.0) == 254
+		var t: Color
+		if jw > 0.5:
+			t = IC_KENAR_DIL if kenar else IC_DERIN_DIL
+		else:
+			t = IC_KENAR_UST if kenar else IC_DERIN_UST
+		cl[k] = Color(t.r, t.g, t.b, cl[k].a)
+	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	return cep.size()

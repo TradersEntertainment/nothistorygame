@@ -1,9 +1,13 @@
 class_name LipSync
 extends RefCounted
-## Konuşan karakterin ağzı seslendirmeyle birlikte oynasın: "Voice" veri yolundaki sesin
-## anlık şiddeti (konuşma frekansları). Karede bir kez hesaplanır, herkes aynı değeri okur.
-## Ses yoksa (satır bitti, oyuncu devam tuşunu bekliyor) 0 döner: ağız kapanır.
-## Ses kapalıysa ya da ölçülemiyorsa -1 döner: karakterler eski usul ritmik oynatır.
+## Konuşan karakterin ağzı seslendirmeyle birlikte oynasın.
+##
+## G33 (vizem çizelgesi): her replik dosyası için çevrimdışı hizalanmış vizem anahtar kareleri (tools/agiz/hizala.py:
+## metin + ses → hece çekirdekleri, ünsüzler, sessizlikler) assets/audio/voice/vizem_<dil>.res'te. Ağız, çalan sesin
+## GERÇEK oynatma konumundan (Hud.ses_durum) bu çizelgeyi okur (poz()); ses yoksa aynı çizelge satır saatinden.
+## Çizelgesi olmayan satır: metinden üretilen, hece sürelerini doğal dağıtan yedek çizelge (metin_cizelge()).
+##
+## Eski yol (level/mouth: "Voice" veri yolunun tek şiddet değeri) yalnız eski bebek ağızları ve portre stüdyosu için kalır.
 
 static var _inst: AudioEffectSpectrumAnalyzerInstance
 static var _frame := -1
@@ -46,9 +50,283 @@ static func level(dt := 1.0 / 60.0) -> float:
 	return _level
 
 
-## Ağız açıklığı 0..1 (ölçülemiyorsa t ile ritmik yedek).
+## Ağız açıklığı 0..1 (ölçülemiyorsa t ile ritmik yedek). Yalnız eski bebek ağzı.
 static func mouth(t: float, dt: float) -> float:
 	var l := level(dt)
 	if l < 0.0:
 		return absf(sin(t * 14.0))
 	return l
+
+
+# ------------------------------------------------------------------------------------------------ G33 vizem çizelgesi
+## Vizem sınıfları (tools/agiz/hizala.py VZ ile aynı sıra)
+enum { DINLENME, KAPALI, F, YUV_O, YUV_U, GEN_E, GEN_I, ACIK, ORTA, DIS }
+const AD := ["DINLENME", "KAPALI", "F", "YUVARLAK_O", "YUVARLAK_U", "GENIS_E", "GENIS_I", "ACIK", "ORTA", "DIS"]
+## Ağız pozu tablosu: vizem → [çene açıklığı, yuvarlaklık (köşe içe + dudak öne), genişlik (köşe yana)], 0..1.
+## Çene burada vizemin kendi açıklığıdır; oyunda hece şiddeti ve ses zarfıyla ölçeklenir, en çok AGIZ_EN (g_deri_yuz).
+const POZ := [
+	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
+	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
+	[0.10, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
+	[0.60, 0.80, 0.00],   # YUVARLAK_O (o ö)
+	[0.34, 1.00, 0.00],   # YUVARLAK_U (u ü)
+	[0.58, 0.00, 0.60],   # GENIS_E (e)
+	[0.34, 0.00, 0.85],   # GENIS_I (i ı)
+	[1.00, 0.00, 0.25],   # ACIK (a)
+	# (2. tur, inceleme: "vizemler arası fark az": ünsüz çenesi indi, ünlü tepeleri öne çıksın)
+	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
+	[0.10, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
+]
+const UNLU := [YUV_O, YUV_U, GEN_E, GEN_I, ACIK]
+## Birlikte söyleme: poz ±35 ms'lik beş örneğin ağırlıklı ortalaması (vizemler arası ≈ 70 ms yumuşak geçiş)
+const KARIS_ADIM := 0.0175
+const KARIS_W := [0.12, 0.22, 0.32, 0.22, 0.12]
+## Dudak sesten biraz önce biçimlenir (konuşan insanda ağız sesi ≈ 20–40 ms önden götürür)
+const ONDEN := 0.025
+## m b p: en az bu kadar (sn) tam kapalı (30 kare/sn'de en az bir kare)
+const KAPALI_EN_AZ := 0.045
+## Çene eğrisi (üs < 1: orta açıklıklar büyür, uçlar sabit)
+const CENE_EGRI := 0.5
+const CENE_OLU := 0.03
+
+static var _dil := ""
+static var _veri := PackedByteArray()
+static var _dizin := {}          # anahtar → PackedInt32Array [kare_ofset, kare_say, zarf_ofset, zarf_say]
+static var _d0 := 0
+static var _zms := 20
+static var _onbellek := {}       # anahtar → çizelge
+## Ölçüm: son yüklemenin süresi (ms) ve boyutu (bayt)
+static var yukleme_ms := 0.0
+static var yukleme_bayt := 0
+
+
+static func _yukle(dil: String) -> void:
+	_dil = dil
+	_dizin = {}
+	_onbellek = {}
+	_veri = PackedByteArray()
+	var t0 := Time.get_ticks_usec()
+	var yol := "res://assets/audio/voice/vizem_%s.res" % dil
+	if not ResourceLoader.exists(yol):
+		return
+	var r := load(yol) as Resource
+	if r == null or not r.has_meta("vizem"):
+		return
+	_veri = r.get_meta("vizem")
+	if _veri.size() < 16 or _veri.slice(0, 4).get_string_from_ascii() != "VZM1":
+		_veri = PackedByteArray()
+		return
+	var n := _veri.decode_u32(4)
+	_zms = _veri.decode_u32(8)
+	var il := _veri.decode_u32(12)
+	var p := 16
+	_d0 = 16 + il
+	for i in n:
+		var al := _veri.decode_u16(p)
+		var an := _veri.slice(p + 2, p + 2 + al).get_string_from_utf8()
+		p += 2 + al
+		_dizin[an] = PackedInt32Array([_veri.decode_u32(p), _veri.decode_u16(p + 4), _veri.decode_u32(p + 6),
+			_veri.decode_u16(p + 10)])
+		p += 12
+	yukleme_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	yukleme_bayt = _veri.size()
+
+
+## Satırın hizalanmış vizem çizelgesi ({} yoksa): {"t": PackedFloat32Array sn, "v": vizem, "g": hece şiddeti 0–255,
+## "z": ses zarfı (0–255, "zms" aralıkla)}
+static func cizelge(anahtar: String) -> Dictionary:
+	var dil := TranslationServer.get_locale().substr(0, 2)
+	if dil != _dil:
+		_yukle(dil)
+	if _onbellek.has(anahtar):
+		return _onbellek[anahtar]
+	var c := {}
+	var e = _dizin.get(anahtar)
+	if e != null:
+		var ko: int = _d0 + int(e[0])
+		var kn: int = e[1]
+		var t := PackedFloat32Array()
+		t.resize(kn)
+		var v := PackedByteArray()
+		v.resize(kn)
+		var g := PackedByteArray()
+		g.resize(kn)
+		for i in kn:
+			t[i] = _veri.decode_u16(ko + 4 * i) / 500.0
+			v[i] = _veri[ko + 4 * i + 2]
+			g[i] = _veri[ko + 4 * i + 3]
+		var zo: int = _d0 + int(e[2])
+		c = {"t": t, "v": v, "g": g, "z": _veri.slice(zo, zo + int(e[3])), "zms": _zms, "kaynak": "ses"}
+	if _onbellek.size() > 48:
+		_onbellek.clear()
+	_onbellek[anahtar] = c
+	return c
+
+
+## Çizelgesi olmayan satır: metnin ses dizisinden yedek çizelge. Hece süreleri eşit değil: ünlü 1, ünsüz 0,6, sözcük
+## arası 0,25, virgül 1,6, nokta 2,8 birim; birimler satır süresine ölçeklenir. Zarf yok (ses yok): z boş.
+static func metin_cizelge(metin: String, sure: float) -> Dictionary:
+	var dizi := _metin_ses(metin)
+	var t := PackedFloat32Array()
+	var v := PackedByteArray()
+	var g := PackedByteArray()
+	if dizi.is_empty():
+		return {"t": PackedFloat32Array([0.0]), "v": PackedByteArray([DINLENME]), "g": PackedByteArray([0]), "z": PackedByteArray(),
+			"zms": 20, "kaynak": "metin"}
+	var top := 0.0
+	for s: Array in dizi:
+		top += float(s[1])
+	var olcek := maxf(sure - 0.1, 0.2) / maxf(top, 0.01)
+	var an := 0.05
+	for s: Array in dizi:
+		var vz: int = s[0]
+		var d: float = float(s[1]) * olcek
+		if vz >= 0:
+			t.append(an)
+			v.append(vz)
+			g.append(200 if vz in UNLU else 0)
+		elif d >= 0.12:
+			t.append(an)
+			v.append(DINLENME)
+			g.append(0)
+		an += d
+	t.append(an)
+	v.append(DINLENME)
+	g.append(0)
+	return {"t": t, "v": v, "g": g, "z": PackedByteArray(), "zms": 20, "kaynak": "metin"}
+
+
+## Harf → vizem (Türkçe yazıldığı gibi okunur; İngilizcede kaba). → [[vizem (−1 durak), birim süre], ...]
+static func _metin_ses(metin: String) -> Array:
+	var s := metin
+	# sahne notları okunmaz
+	var re := RegEx.new()
+	re.compile("\\([^)]*\\)|\\[[^\\]]*\\]")
+	s = re.sub(s, " ", true)
+	s = s.replace("I", "ı").replace("İ", "i").to_lower()
+	var out: Array = []
+	var onceki_harf := false
+	for ch in s:
+		var vz := _harf(ch)
+		if vz >= 0:
+			out.append([vz, 1.0 if vz in UNLU else 0.6])
+			onceki_harf = true
+		elif ch in ".!?…":
+			out.append([-1, 2.8])
+			onceki_harf = false
+		elif ch in ",;:—–":
+			out.append([-1, 1.6])
+			onceki_harf = false
+		elif onceki_harf and (ch == " " or ch == "-"):
+			out.append([-1, 0.25])
+			onceki_harf = false
+	while not out.is_empty() and int(out[-1][0]) < 0:
+		out.pop_back()
+	return out
+
+
+static func _harf(ch: String) -> int:
+	match ch:
+		"a", "â":
+			return ACIK
+		"e":
+			return GEN_E
+		"ı", "i", "î":
+			return GEN_I
+		"o", "ö":
+			return YUV_O
+		"u", "ü", "û", "w":
+			return YUV_U
+		"m", "b", "p":
+			return KAPALI
+		"f", "v":
+			return F
+		"s", "z", "ş", "ç", "c", "j", "y":
+			return DIS
+		"d", "t", "n", "l", "r", "k", "g", "h", "q", "x":
+			return ORTA
+	return -1
+
+
+static func _bul(c: Dictionary, t: float) -> int:
+	var ts: PackedFloat32Array = c["t"]
+	var i := ts.bsearch(t, true) - 1      # t'den küçük ya da eşit son kare
+	return clampi(i, -1, ts.size() - 1)
+
+
+## Tek zaman noktasının hedef pozu (karışımsız)
+static func _an(c: Dictionary, t: float) -> Vector3:
+	var i := _bul(c, t)
+	if i < 0:
+		return Vector3.ZERO
+	var vs: PackedByteArray = c["v"]
+	var vz: int = vs[i]
+	var p: Array = POZ[vz]
+	var out := Vector3(p[0], p[1], p[2])
+	if vz in UNLU:
+		out.x *= 0.55 + 0.45 * float((c["g"] as PackedByteArray)[i]) / 255.0
+	elif vz == ORTA or vz == DIS:
+		# ünsüz, komşu ünlülerin biçimini taşır (birlikte söyleme)
+		var kom := Vector3.ZERO
+		var say := 0
+		for j in [i - 1, i + 1]:
+			if j >= 0 and j < vs.size() and vs[j] in UNLU:
+				var q: Array = POZ[vs[j]]
+				kom += Vector3(q[0], q[1], q[2])
+				say += 1
+		if say > 0:
+			kom /= say
+			out = out.lerp(kom, 0.5 if vz == ORTA else 0.3)
+			out.x = minf(out.x, 0.45)
+	return out
+
+
+## Ses zarfı (0..1) t anında; zarf yoksa −1
+static func zarf(c: Dictionary, t: float) -> float:
+	var z: PackedByteArray = c.get("z", PackedByteArray())
+	if z.is_empty():
+		return -1.0
+	var x := t * 1000.0 / float(c["zms"])
+	var i := clampi(int(x), 0, z.size() - 1)
+	var j := clampi(i + 1, 0, z.size() - 1)
+	return lerpf(z[i], z[j], clampf(x - i, 0.0, 1.0)) / 255.0
+
+
+## Konuşma anındaki ağız: Vector3(çene, yuvarlak, geniş) 0..1. t: sesin akış konumu (sn).
+static func poz(c: Dictionary, t: float) -> Vector3:
+	if c.is_empty():
+		return Vector3.ZERO
+	var tt := t + ONDEN
+	var out := Vector3.ZERO
+	for j in 5:
+		out += _an(c, tt + (j - 2) * KARIS_ADIM) * float(KARIS_W[j])
+	# ses zarfı: sessizlikte ağız kapanır, vurgulu hecede biraz daha açılır
+	var z := zarf(c, tt)
+	if z >= 0.0:
+		out.x *= clampf(0.3 + 0.9 * z, 0.0, 1.0)
+	# çarpanlar (hece şiddeti × zarf × birlikte söyleme ortalaması) orta açıklığı fazla eziyordu: ağız konuşurken çoğu an
+	# neredeyse kapalı görünüyordu. Eğri orta değerleri kaldırır; tepe (1) ve kapalı (0) değişmez.
+	# (ölü bölge: birlikte söyleme kuyruğundaki küçük artıklar sessizlikte ağzı aralık bırakmasın)
+	out.x = pow(clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0), CENE_EGRI)
+	# köşe biçimi çene açıklığıyla birlikte: kapalıya yakın ağızda köşeyi tam germek cebi ve dişi dudak kenarından
+	# sızdırıyordu (YUZTASMA); konuşan insanda da yuvarlak/geniş dudak çeneyle birlikte açılır
+	out.y *= 0.5 + 0.5 * clampf(out.x / 0.4, 0.0, 1.0)
+	out.z *= 0.35 + 0.65 * clampf(out.x / 0.5, 0.0, 1.0)
+	# m b p: kapalı vizemin içinde (en az KAPALI_EN_AZ) dudaklar tam birleşir
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var i := _bul(c, tt)
+	for k in [i, i - 1]:
+		if k >= 0 and k < vs.size() and vs[k] == KAPALI:
+			var bas: float = ts[k]
+			var son: float = ts[k + 1] if k + 1 < ts.size() else bas + KAPALI_EN_AZ
+			if tt >= bas - 0.008 and tt <= maxf(son, bas + KAPALI_EN_AZ):
+				out.x = 0.0
+				out.z *= 0.3
+	return out
+
+
+## Çizelgenin satır sonu (son sesten sonra dinlenme): poz bu andan sonra sıfır
+static func bitis(c: Dictionary) -> float:
+	var ts: PackedFloat32Array = c.get("t", PackedFloat32Array())
+	return ts[ts.size() - 1] if ts.size() > 0 else 0.0

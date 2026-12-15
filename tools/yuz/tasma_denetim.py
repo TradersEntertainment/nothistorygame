@@ -17,13 +17,29 @@ from sayfa import uygula, poz_karisim
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "olcu.json")
 POZLAR = {
     "agiz_ac": {"agiz_ac": 1.0},
-    "agiz_o": {"agiz_o": 1.0},
-    "agiz_e": {"agiz_e": 1.0},
+    # G33: agiz_o / agiz_e çenesiz köşe pozu; oyunda köşe çene açıklığıyla birlikte gelir (lip_sync.gd poz: yuvarlak ×
+    # (0,5 + 0,5·çene/0,4), geniş × (0,35 + 0,65·çene/0,5)), yalnız başına tam ağırlıkta oluşmaz. Eski tek başına
+    # "agiz_o"/"agiz_e" denetimi (G31: çeneli pozlar) yerine oyunun en büyük bileşimleri:
+    "agiz_o": {"agiz_ac": 0.368, "agiz_o": 0.8},
+    "agiz_e": {"agiz_ac": 0.361, "agiz_e": 0.6},
     "ac+gulumse": {"agiz_ac": 1.0, "gulumse": 1.0},
     "ac+uzgun": {"agiz_ac": 1.0, "uzgun": 1.0},
     "ac+alay": {"agiz_ac": 1.0, "alay": 1.0},
     "konusma": {"agiz_ac": 0.7, "agiz_o": 0.8},
     "goz_kirp": {"goz_kirp": 1.0},
+    # G33 vizem pozları (oyundaki en büyük ağırlıklarla: çene = çene eğrisi (lip_sync.gd CENE_OLU/CENE_EGRI:
+    # ((j − 0,03)/0,97)^0,5) × AGIZ_EN 0,6 × AGIZ_SINIR 0,8; köşe = vizem köşesi × lip_sync.gd poz köşe kapısı;
+    # scripts/npc/lip_sync.gd POZ)
+    "vz_ACIK": {"agiz_ac": 0.48, "agiz_e": 0.25},
+    "vz_O": {"agiz_ac": 0.368, "agiz_o": 0.8},
+    "vz_U": {"agiz_ac": 0.271, "agiz_o": 1.0},
+    "vz_E": {"agiz_ac": 0.361, "agiz_e": 0.6},
+    "vz_I": {"agiz_ac": 0.271, "agiz_e": 0.85},
+    "vz_DIS": {"agiz_ac": 0.162, "agiz_e": 0.433},
+    "vz_F": {"agiz_ac": 0.129, "agiz_e": 0.21},
+    "vz_KAPALI": {},     # dudaklar dinlenmede birleşik (lip_sync.gd POZ KAPALI = 0, 0, 0)
+    # gülümserken geniş köşe gülümsemeye yer bırakır (g_deri_yuz.gd: agiz_e × (1 − gulumse))
+    "vz_ACIK+gulumse": {"agiz_ac": 0.48, "agiz_e": 0.25 * 0.25, "gulumse": 0.75},
     # G31b (motor içi karede bulundu): ağız KAPALIYKEN ifade — köşeler oynar, diş/perde deriden sızmamalı
     "gulumse": {"gulumse": 1.0},
     "uzgun": {"uzgun": 1.0},
@@ -57,6 +73,10 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
     for pz, ag in POZLAR.items():
         if secim is not None and not any(pz == s_[0] for s_ in secim):
             continue
+        if pz.startswith("vz_") or pz in ("agiz_o", "agiz_e"):
+            # G33: oyundaki model başına vizem köşe çarpanı (g_deri_yuz.gd: agiz_o/agiz_e × kose)
+            ko = float(olc.get("kose_o", 1.0)); ke = float(olc.get("kose_e", 1.0))
+            ag = {k: (x * ko if k == "agiz_o" else x * ke if k == "agiz_e" else x) for k, x in ag.items()}
         P2 = uygula(m, poz_karisim(ad, olc, ag))
         for aci in ACILAR:
             if secim is not None and (pz, aci) not in secim:
