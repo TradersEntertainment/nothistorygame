@@ -34,7 +34,9 @@ const ADIM_ARA := 0.03
 ## sürtünme adımı değil, belirgin adım); yerinde dönüşte iniş açısı dönüş hızının bu kadar saniyesi ileride
 const ADIM_D_YURU := 0.15
 const ONDE_T := 0.7
-const DONUS_T := 0.35
+const DONUS_T := 0.5
+## G34c: yerinde dönüşte sıradaki ayak bu kadar hatada (1: tam eşik) adım atar
+const DONUS_ESIK := 0.6
 ## G34b: duruşta inen ayak öbür ayaktan yana doğru en az bu kadar uzakta (m × ölçek)
 const AYRIM := 0.16
 ## G34b: kıpırdayan ayağın yerden en az yüksekliği (m × ölçek; denetimin temas payı 2,5 cm, havada eşiği 4 cm)
@@ -975,6 +977,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 	var en := 0.0
 	var en_s := -1
 	var ilerliyor := vel.length() > 0.08 * _ks
+	var hatalar := [0.0, 0.0]
 	for s in 2:
 		var h: Vector3 = H[s]
 		var hata := _xz(p_bas[s], h) / ((ADIM_D_YURU if ilerliyor else ADIM_D) * _ks)
@@ -985,17 +988,30 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		var T := _pt * (p_bas[s] as Vector3)
 		if (T - (kalca[s] as Vector3)).length() > erim * 0.995 or float(ik_hata[s]) > 0.012 * _ks:
 			hata = maxf(hata, 2.0)
+		hatalar[s] = hata
 		# Eşitte (ikisi de adım istiyor) en son adım atmayan ayak: ayaklar sırayla (biri geride sürünmez)
 		if hata > en or (hata >= 1.0 and en >= 1.0 and s != _son_adim and en_s == _son_adim):
 			en = hata
 			en_s = s
+	# G34c DÖNÜŞ SIRASI (inceleme: "dönüşte sol bacak sağın arkasından çaprazlanıyor, dizler içe"): yerinde dönüşte önce
+	# dönüş yönündeki ayak dışa açılır, sonra öbürü getirilir, sırayla; eşik düşük (ayak gövdeden çok geri kalmasın). s 0
+	# kişinin solu; yaw_hiz > 0 sola dönüş
+	if absf(yaw_hiz) > 0.3 and not ilerliyor:
+		var lead := 0 if yaw_hiz > 0.0 else 1
+		var sira := lead if _son_adim != lead else 1 - lead
+		if float(hatalar[sira]) >= DONUS_ESIK:
+			en_s = sira
+			en = maxf(1.0, float(hatalar[sira]))
+		elif float(hatalar[1 - sira]) >= 1.0:
+			en_s = 1 - sira
+			en = float(hatalar[1 - sira])
 	if en >= 1.0 and en_s >= 0:
 		# İniş yeri ve açısı hızla öngörülür: yavaş yürüyüşte ayak önde iner (belirgin adım), dönüşte dönüşün ilerisine
 		var hq: Quaternion = HQ[en_s]
 		var hp: Vector3 = H[en_s]
 		var yan := Vector3(hp.x - (H[1 - en_s] as Vector3).x, 0.0, hp.z - (H[1 - en_s] as Vector3).z)
 		if absf(yaw_hiz) > 0.3:
-			var qy := Quaternion(Vector3.UP, clampf(yaw_hiz * DONUS_T, -0.6, 0.6))
+			var qy := Quaternion(Vector3.UP, clampf(yaw_hiz * DONUS_T, -0.8, 0.8))
 			hq = qy * hq
 			# G34b: iniş YERİ de dönüşün ilerisine (kökün çevresinde): yalnız açı öngörülünce ayak eski evine basıyor,
 			# gövde dönmeyi sürdürünce öbür ayağın önüne düşüp bacaklar çaprazlanıyordu

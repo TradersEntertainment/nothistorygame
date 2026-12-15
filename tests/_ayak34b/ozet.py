@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """G34b: AYAKKAYMA günlüklerinden tür × durum özeti (benzersiz kişi): ayak_kayma/havada/gomuk, tek ölçüm aralığı
-(_tekkare) ve sahnenin yerleştirmesi (ayak_kok_*) ayrı. Kullanım: ozet.py <günlük dizini> [ikinci dizin]
+(_tekkare), sahnenin yerleştirmesi (ayak_kok_*) ve G34c'nin açılışı (_acilis) ayrı. Kullanım: ozet.py <günlük dizini> [ikinci dizin]
 Çıktı: markdown tablo (dizin başına bir sütun grubu) ve bölüm bölüm KESIN sayılan satır sayısı."""
 import sys, os, re, collections
 DUR = ["yuru", "dur", "don", "konus", "tasi", "is"]
@@ -18,7 +18,7 @@ def oku(d):
                 continue
             aday, tur, sahne, kisi, hiz, durum = m.groups()
             say[(tur, durum)].add((f, kisi))
-            if not tur.startswith("ayak_kok") and not tur.endswith("_tekkare") and durum != "is":
+            if not tur.startswith("ayak_kok") and not tur.endswith("_tekkare") and not tur.endswith("_acilis") and durum != "is":
                 bolum[f.rsplit(".", 1)[0]] += 1
     return say, bolum
 
