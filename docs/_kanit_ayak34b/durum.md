@@ -1,4 +1,4 @@
-# G34b durum: SÜRÜYOR
+# G34b durum: BİTTİ
 
 Dal `wip/ayak34b` (taban `wip/taban35` 9634d267). G34'ün kanıtları: `docs/_kanit_ayak34/`.
 
@@ -49,3 +49,19 @@ Dal `wip/ayak34b` (taban `wip/taban35` 9634d267). G34'ün kanıtları: `docs/_ka
 ### check_keys
 `tests/check_keys.py`: `OS.get/has/set/unset_environment("…")` çağrısının ilk argümanı metin anahtarı sayılmaz
 (`hud.gd`'nin `DSHOT_GECIKME`'si). Sonuç: `anahtar: 7009 sorun: 0`, rc 0.
+
+### Kalan AYAKKAYMA satırları
+Kökler ve yapılanlar `rapor.md`'de (taşıyıcı uzayı, ebeveyn değişimi, seyreltme, düşük kare hızı, görünen ağın zemini,
+kök/tek kare/iş ayrımı). Tarama: KESIN sayılacak satır 118 → 15.
+
+## Faz B: TAMAM (hedef 0 tutmadı: 15 satır, kökleri rapor.md'de)
+
+## Faz C: KESIN, tarama, videolar, inceleme, testler, başarım
+- KESIN denendi (hedefli ×2'de 10 satır testi düşürdü), `KAYMA_KESIN = false` bırakıldı.
+- Son tarama, 24 video + 3 sokak videosu (taban ve son), kör inceleme tur 1 (iki inceleyici): görsel kapı TUTMADI
+  (taban ile son arasında fark yok denecek kadar az; merdiven 4–6, Fatih c 3–6).
+- Hedefli ×2, GDERI=0 ×1, tam paket (iki tur; ilk turda bulunan açılış gerilemesi düzeltildi), son kodla hedefli ×1:
+  temiz. Başarım: 26'da GAyak 4,8 → 9,3 ms/kare (gerileme, raporda).
+- Ayrıntı: [`rapor.md`](rapor.md).
+
+## Faz C: TAMAM (görsel kapı ve KESIN tutmadı)
