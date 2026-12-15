@@ -42,8 +42,9 @@ const YUKSEL := 0.032
 ## Yürüyüşte kilit bu kadar (× ölçek) ayrılırsa bırakılır (dönüşte ani doğrultu değişimi); kalan fark havada söner
 const KOP := 0.32
 const SALIM := 0.14
-## Işın: kameraya uzaklık sınırı; kökün üstünden/altından aranan zemin
-const ISIN_LOD := 25.0
+## Işın: kameraya uzaklık sınırı (G34b: denetimin 25 m'sinden biraz geniş: sınırda kamera kıpırdayınca ayak ışınsız kalıp
+## denetimde gömük görünüyordu); kökün üstünden/altından aranan zemin
+const ISIN_LOD := 27.0
 const ISIN_UST := 0.5
 const ISIN_ALT := 0.9
 ## Leğenin inişi/çıkışı sınırı (m)
@@ -436,7 +437,9 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 		var uz := T - K
 		if uz.length() > erim * 1.002 and uz.length() > 0.001:
 			var yh := _pi * (K + uz.normalized() * erim * 0.999)
-			yh.y = maxf(yh.y, float(zg[s]) + _tb + YUKSEL * _ks)
+			# Az eksik (< 4 cm: leğenin inişi bir karede yetişmedi) ayak yalnız erime çekilir; çok eksik ayak yerden de kalkar
+			if uz.length() - erim > 0.04 * _ks:
+				yh.y = maxf(yh.y, float(zg[s]) + _tb + YUKSEL * _ks)
 			hedef[s] = yh
 	return pel
 

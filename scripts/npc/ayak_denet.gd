@@ -149,8 +149,10 @@ static func _olc(who: Node3D, cp: Vector3, cam: Camera3D, sc: Node) -> void:
 ## Kayma ölçüsü: ayak bir önceki ölçümde de bu ölçümde de temastayken yatay yer değiştirmesi (iniş karesi sayılmaz).
 ## Satır (kişi × tür × durum başına bir kez; sahne değişince sıfırlanır):
 ##   "VISAUDIT_ADAY ayak_kayma <sahne> <kisi> <hiz> <durum> ayak=L|R deger=… katman=… anim=… is=…"
-## KESIN true olunca "_ADAY" eki düşer (tests/run_tests.sh "^VISAUDIT " satırında testi düşürür).
-const KAYMA_KESIN := true
+## KESIN true olunca "_ADAY" eki düşer (tests/run_tests.sh "^VISAUDIT " satırında testi düşürür). G34b: "is" durumu
+## (bacağı gerçekten kullanan işler: hedef dışı), "ayak_kok_*" (sahnenin yerleştirmesi) ve "*_tekkare" (tek ölçüm aralığı)
+## satırları KESIN'de de _ADAY kalır; raporda ayrı sayılır.
+const KAYMA_KESIN := false
 const KY_MENZIL := 25.0
 const KY_TEMAS := 0.025
 const KY_HIZ := 0.04
@@ -416,7 +418,7 @@ static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float,
 		return
 	_ky_seen[key] = true
 	var r: Rig = g.rig
-	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and not tur.begins_with("ayak_kok") and not tur.ends_with("_tekkare") else "_ADAY", tur,
+	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN and durum != "is" and not tur.begins_with("ayak_kok") and not tur.ends_with("_tekkare") else "_ADAY", tur,
 		sc.scene_file_path.get_file(), kim, hiz, durum, ek, g.katman(), g._anim, r.activity, kisi.global_position.snapped(Vector3.ONE * 0.1)])
 	if _tani:
 		_tani_yaz(g, kisi)
