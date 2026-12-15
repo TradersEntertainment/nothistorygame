@@ -162,7 +162,31 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 	var n := (_pi.basis * (h[1] as Vector3)).normalized()
 	if n.y < 0.55:
 		n = Vector3.UP
+	if _ag_ustte:
+		# G34b: bu kişinin altında görünen ağ çarpışmanın üstünde (26: hendek dibinin çamur ağı görünmez döşemenin 10–13 cm
+		# üstünde): ayak ağın yüzeyine
+		isin_say += 1
+		var zm := Unclip_.mesh_floor_y(g.kisi, w, ISIN_UST, ISIN_ALT)
+		if not is_nan(zm):
+			var ym := (_pi * Vector3(w.x, zm, w.z)).y
+			if ym > y + 0.005 and ym - _root.y <= 0.35 * _ks:
+				return [ym, Vector3.UP, true]
 	return [y, n, true]
+
+
+## G34b: kişinin altında görünen ağ çarpışmanın 2 cm'den çok üstünde mi (saniyede bir, ışın açıkken)
+var _ag_ustte := false
+var _ag_t := 0.0
+
+func _ag_denetle(dt: float) -> void:
+	_ag_t -= dt
+	if _ag_t > 0.0 or not isin:
+		return
+	_ag_t = 1.0 + randf() * 0.2
+	var w := _pt * _root
+	var h := Unclip_.floor_hit(g.kisi, w, ISIN_UST, ISIN_ALT)
+	var zm := Unclip_.mesh_floor_y(g.kisi, w, 0.3, ISIN_ALT)
+	_ag_ustte = not is_nan(zm) and (h.is_empty() or zm > float(h[0]) + 0.02)
 
 
 ## Taban için zemin: orta (bilek altı), topuk ve burun. Burun ya da topuk daha yüksek bir basamağın içine düşüyorsa
@@ -358,6 +382,7 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 				mr_h = 1.0
 		_mr_h = mr_h
 	merdiven = move_toward(merdiven, _mr_h, dt * 4.0)
+	_ag_denetle(dt)
 	var yeni := 2 if yuru else 1
 	if kip == 0 and baslangic.size() == 2:
 		for s in 2:

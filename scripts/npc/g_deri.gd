@@ -514,6 +514,7 @@ func _isle(delta: float) -> void:
 	_kare += 1
 	_acc += delta
 	_guncel = _seyrek > 0 and (_kare + _faz) % _seyrek == 0
+	_guncel = _guncel or _ayak34_kipirdadi()      # G34b: seyrek karede kök kıpırdadıysa bu kare de güncellenir (ayaklar kökle katı kaymasın)
 	if not _guncel:
 		return
 	# Görsel denetim (YAKINKARE + YAKINKONUS=<model adı başı>): o kişi konuşurken bir kez sahne içi yakın kare
@@ -6688,6 +6689,16 @@ func _hiz34(dt: float) -> void:
 	_yaw34 = yaw
 	if _ayak34 and (_v34 > 0.15 or _don34 > 0.1) and _seyrek > 1:
 		_seyrek_t = 0.0      # G34b: yürümeye başlayan seyrek kişi bir sonraki karede her kareye geçer (seyrekte model kökle katı gidiyor, basan ayak kayıyordu; seyreltme yarım saniyede bir ölçülüyordu)
+
+
+## G34b: seyreltilmiş (her karede güncellenmeyen) kişide kök son güncellemeden beri yatayda 1 cm'den çok kıpırdadı ya da
+## döndü mü (yakında, ışın menzilinde ve bacaklar animasyondan). Seyrek karede model kökle katı gidiyor, basan ayak kayıyordu;
+## seyreltme yarım saniyede bir ölçüldüğü için yürümeye başlayan kişi 3–4 kare böyle kalıyordu
+func _ayak34_kipirdadi() -> bool:
+	if not _ayak34 or _seyrek <= 1 or _wa <= 0.0 or _lp34 == Vector3.INF or _ga == null or not _ga.isin:
+		return false
+	var p := kisi.position
+	return Vector2(p.x - _lp34.x, p.z - _lp34.z).length() > 0.01 or (not is_nan(_yaw34) and absf(wrapf(kisi.rotation.y - _yaw34, -PI, PI)) > 0.01)
 
 
 ## Katman 2'de bacaklar animasyondan mı (ayakta duran ya da yürüyen: konuşan, jest yapan, eşya taşıyan, bakan)? Bacağı

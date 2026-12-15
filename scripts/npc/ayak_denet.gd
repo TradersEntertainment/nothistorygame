@@ -150,7 +150,7 @@ static func _olc(who: Node3D, cp: Vector3, cam: Camera3D, sc: Node) -> void:
 ## Satır (kişi × tür × durum başına bir kez; sahne değişince sıfırlanır):
 ##   "VISAUDIT_ADAY ayak_kayma <sahne> <kisi> <hiz> <durum> ayak=L|R deger=… katman=… anim=… is=…"
 ## KESIN true olunca "_ADAY" eki düşer (tests/run_tests.sh "^VISAUDIT " satırında testi düşürür).
-const KAYMA_KESIN := false
+const KAYMA_KESIN := true
 const KY_MENZIL := 25.0
 const KY_TEMAS := 0.025
 const KY_HIZ := 0.04
@@ -267,7 +267,9 @@ static func gderi(g: Node, dt: float) -> void:
 	if st["yaw"] != INF:
 		st["w"] = lerpf(st["w"], wrapf(yaw - float(st["yaw"]), -PI, PI) / dt, k)
 	st["yaw"] = yaw
-	var gorunur: bool = cam != null and kisi.is_visible_in_tree() and g.model.is_visible_in_tree() \
+	# G34b: GDeri'nin kendi görünürlük ölçüsü (yarım saniyede bir) kişiyi görünmez sayıyorsa (seyrek 0) model o karelerde
+	# sürülmüyor (görünür olduğu andan GDeri'nin ölçüsüne dek eski poz): ölçülmez
+	var gorunur: bool = cam != null and int(g._seyrek) > 0 and kisi.is_visible_in_tree() and g.model.is_visible_in_tree() \
 		and cam.global_position.distance_to(kp_w) <= KY_MENZIL and cam.is_position_in_frustum(kp_w + Vector3(0, 0.5, 0))
 	if not gorunur:
 		st["p"] = [Vector3.INF, Vector3.INF]
@@ -303,6 +305,10 @@ static func gderi(g: Node, dt: float) -> void:
 	if not degen and durum != "is" and str(g._anim) != "run" and hiz <= 1.55 * olc:
 		for s in 2:
 			if tabanlar[s] == Vector3.INF:
+				continue
+			# Yalnız çarpışma zemininin havada eşiğinden yukarıdaki (ya da zemini olmayan) ayak: görünen ağ çoğu yerde
+			# çarpışmanın 1–2 cm üstünde; yerden YUKSEL kadar kalkmış (kıpırdayan) ayak ağa "değiyor" sayılmasın
+			if not is_nan(zler[s]) and (tabanlar[s] as Vector3).y - float(zler[s]) <= KY_HAVA * olc:
 				continue
 			# Yalnız tabanın altında (en çok temas payı kadar üstünde) ağ yüzeyi: havadaki ayağa destek arar; ağın
 			# ayağın üstünde kalan yüzeyi (yakındaki sandık, sancak, kalkan) gömük sayılmaz
