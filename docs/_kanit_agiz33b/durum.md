@@ -1,4 +1,4 @@
-# G33b durum: SÜRÜYOR
+# G33b durum: BİTTİ
 
 Dal `wip/agiz33b` (taban `wip/taban35` 9634d267). Görev: konuşan ağız 2. tur — ağız görünür açılıp kapansın, dudak
 şekli okunsun.
@@ -61,3 +61,13 @@ Dal `wip/agiz33b` (taban `wip/taban35` 9634d267). Görev: konuşan ağız 2. tur
   ağızda "kırmızı çizgili parçalar"): artık tek doku noktası (ağız ortasına en yakın dudak), koyu kırmızı-kahve.
 - **Fatih diş bandı:** kirli beyaz; üst sıra dudak gölgesi, orta parlak, alt sıra içe yumuşak; sütunlar dönüşümlü
   koyu (diş arası). `kare/fatih_dis_bandi_onizleme.png`. Bant geometrisi (yuz.py: düz şerit) değişmedi.
+
+## Faz C: TAMAM (görsel kapı GEÇMEDİ)
+
+- Videolar `video/sonra/` (30 kare/sn, sesli; yakın: Nihat, Hikmet, Fatih 43o ve 12, İmparator, Tolga, Giustiniani,
+  Theodoros; oyun kamerası: Hikmet, Nihat, Tolga (sırt), Giustiniani, Theodoros; 3 figüran). Şeritler `kare/sonra/`,
+  önce şeritleri `kare/once_yeni_kirpim/` (aynı kırpım), çekim ölçüleri `test/cekim/`, `test/olc_*.txt`.
+- Kör inceleme 4 tur, her turda 2 TAZE incelemeci (`inceleme/`). Sonra şeritleri 3–7 (figüran 8–9/5–7, Hikmet oyun
+  6/8/4). Önce şeritleri 1–6. Kapı (≥ 8 / ≥ 7) geçmedi. Nedenleri ve kalanlar `rapor.md`'de.
+- Testler: PARSECHECK PASS, YUZTEST PASS (156 yüzlü), AGIZBIRIM PASS, 11 yüzlü bölüm GDERI=1 AUTOTEST PASS, denetim 0
+  (`test/bolum.log`), YUZTASMA 57 (≤ 58), YUZPERF `test/bolum.log`.

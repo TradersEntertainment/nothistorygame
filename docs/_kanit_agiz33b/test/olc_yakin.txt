@@ -10,3 +10,7 @@ AGIZOLC anahtar=D1P_T_10 ilinti=0.751 gecikme=+1 kare sesli_kare=116 sessizlik_k
 AGIZOLC anahtar=D43O_F_DARK_B ilinti=0.677 gecikme=+1 kare sesli_kare=81 sessizlik_kapandi=1/1 mbp_kapali=4/4
 == fatih12 yakin
 AGIZOLC anahtar=D12_F_01 ilinti=0.682 gecikme=+1 kare sesli_kare=257 sessizlik_kapandi=0/0 mbp_kapali=7/7
+== giustiniani yakin
+AGIZOLC anahtar=D26_G_01 ilinti=0.774 gecikme=+1 kare sesli_kare=175 sessizlik_kapandi=0/0 mbp_kapali=0/3
+== giustiniani oyun
+AGIZOLC anahtar=D26_G_01 ilinti=0.568 gecikme=+1 kare sesli_kare=192 sessizlik_kapandi=0/0 mbp_kapali=3/3
