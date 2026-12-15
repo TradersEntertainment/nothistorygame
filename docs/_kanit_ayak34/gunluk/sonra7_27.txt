@@ -1,0 +1,5 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=17
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn ceneviz_tuccar@@Node3D@33782 1.46 yuru deger=-0.073 katman=1 anim=idle is= at=(9.400001, 0.0, -11.5)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn ceneviz_tuccar@@Node3D@33782 1.41 yuru ayak=R deger=0.662 kayma_hiz=3.230 katman=1 anim=walk is= at=(9.7, 0.0, -11.4)
+VISAUDIT_ADAY ayak_havada chapter27.tscn osm_sarikli_sivil@@Node3D@33177 0.00 dur deger=0.046 katman=1 anim=idle is= at=(3.9, 0.0, -68.0)
+AUTOTEST PASS chapter=27 variant= outcome=27.1 stayed=3 brig=false genoese=false

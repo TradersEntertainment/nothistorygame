@@ -1,0 +1,3 @@
+VISAUDIT_ADAY burulma sahne=Chapter10l kisi=dragan@@Node3D@252 yan=r kemik=omuz aci=-159 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn dragan@@Node3D@252 3.20 is ayak=L deger=0.719 kayma_hiz=2.873 katman=2 anim=idle is= at=(0.7, 0.0, -5.4)
+AUTOTEST PASS chapter=10l variant= outcome=10L.1 progress=6 candle=3.5 heard=true

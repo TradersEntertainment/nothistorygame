@@ -1,0 +1,13 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter27.tscn ceneviz_tuccar@@Node3D@33782 1.41 yuru ayak=L deger=0.073 kayma_hiz=0.357 katman=1 anim=walk is= at=(11.7, 0.0, -10.8)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn galata_ikiz@@Node3D@28096 0.00 dur ayak=L deger=0.031 kayma_hiz=0.169 katman=1 anim=idle is= at=(-8.0, 0.0, -0.2)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn latin_halk_1@@Node3D@30401 0.00 dur ayak=L deger=0.041 kayma_hiz=0.232 katman=1 anim=idle is= at=(12.7, 0.0, -1.0)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn latin_halk_1@@Node3D@30510 0.00 dur ayak=L deger=0.052 kayma_hiz=0.293 katman=1 anim=idle is= at=(14.0, 0.0, -1.4)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn ceneviz_tuccar@@Node3D@30924 0.00 dur ayak=L deger=0.239 kayma_hiz=0.954 katman=2 anim=idle is= at=(9.5, 0.0, -51.0)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn latin_halk_2@@Node3D@32133 0.00 dur ayak=L deger=0.132 kayma_hiz=0.527 katman=1 anim=idle is= at=(5.2, 0.0, -48.2)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn biz_kadin@@Node3D@32028 0.00 don ayak=R deger=0.043 kayma_hiz=0.174 katman=1 anim=idle is= at=(9.900001, 0.0, -48.6)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn latin_halk_2@@Node3D@32133 0.00 don ayak=L deger=0.146 kayma_hiz=0.389 katman=1 anim=idle is= at=(5.2, 0.0, -48.2)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn zaganos@@Node3D@30801 0.00 dur ayak=L deger=0.229 kayma_hiz=0.915 katman=1 anim=idle is= at=(7.4, 0.0, -52.3)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn biz_kadin@@Node3D@32028 0.00 dur ayak=L deger=0.053 kayma_hiz=0.210 katman=1 anim=idle is= at=(9.900001, 0.0, -48.6)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn ceneviz_tuccar@@Node3D@32573 0.00 dur ayak=R deger=0.035 kayma_hiz=0.139 katman=1 anim=idle is= at=(6.1, 0.0, -47.4)
+AUTOTEST PASS chapter=27 variant= outcome=27.1 stayed=3 brig=false genoese=false

@@ -1,0 +1,23 @@
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_erkek3@@Node3D@20252 yan=r kemik=omuz aci=-90 is=aim esya=
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_mizrakci@@Node3D@19703 yan=r kemik=omuz aci=-143 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_erkek3@@Node3D@20252 yan=l kemik=omuz aci=91 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_mizrakci@@Node3D@20373 yan=l kemik=omuz aci=104 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_mizrakci@@Node3D@20373 yan=r kemik=omuz aci=131 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_mizrakci@@Node3D@19991 yan=r kemik=omuz aci=-98 is= esya=spathion
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=L deger=0.009 kayma_hiz=0.060 katman=1 anim=idle is= at=(-16.9, 0.0, -16.9)
+AYAKKAYMA_KAPSAM olculen=985 takilma=37
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_muhafiz@@Node3D@19845 yan=r kemik=omuz aci=-116 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=leon@@Node3D@19563 yan=r kemik=omuz aci=157 is= esya=spathion
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn leon@@Node3D@19563 0.80 is ayak=L deger=0.165 kayma_hiz=0.552 katman=2 anim= is= at=(-17.9, 0.0, -19.1)
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=leon@@Node3D@19563 yan=l kemik=omuz aci=-127 is= esya=shield
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn giustiniani2@@Node3D@19292 1.60 yuru ayak=R deger=0.201 kayma_hiz=1.337 katman=1 anim=walk is= at=(-18.9, 0.0, -25.1)
+VISAUDIT_ADAY ayak_havada chapter42b.tscn giustiniani2@@Node3D@19292 0.00 don deger=0.047 katman=1 anim=walk is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn giustiniani2@@Node3D@19292 0.00 is ayak=L deger=0.206 kayma_hiz=1.374 katman=1 anim=idle is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_havada chapter42b.tscn giustiniani2@@Node3D@19292 0.00 dur deger=0.065 katman=2 anim=idle is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn giustiniani2@@Node3D@19292 0.00 dur ayak=L deger=0.041 kayma_hiz=0.270 katman=1 anim=idle is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=biz_mizrakci@@Node3D@20123 yan=r kemik=omuz aci=-159 is= esya=spathion
+AYAKKAYMA_KAPSAM olculen=6185 takilma=37
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn tolga_fessiz@@Node3D@21088 0.07 is ayak=L deger=0.169 kayma_hiz=0.941 katman=2 anim= is= at=(-17.6, 0.0, -24.5)
+VISAUDIT_ADAY burulma sahne=Chapter42b kisi=tolga_fessiz@@Node3D@21088 yan=r kemik=omuz aci=131 is= esya=
+AYAKKAYMA_KAPSAM olculen=11255 takilma=37
+AUTOTEST PASS chapter=42 variant= outcome=42.1 dir=4 bumps=1 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 pushed=2 late=0

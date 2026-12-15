@@ -1,0 +1,32 @@
+AYAKKAYMA_KAPSAM olculen=951 takilma=96
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22561 yan=r kemik=omuz aci=176 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn tolga_fessiz@@Node3D@23107 0.01 is ayak=L deger=0.102 kayma_hiz=0.562 katman=2 anim= is= at=(-18.0, -3.6, 56.4)
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@22710 0.00 is ayak=R deger=0.190 kayma_hiz=1.018 katman=2 anim= is= at=(-18.1, -3.6, 57.6)
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_muhafiz@@Node3D@23224 yan=r kemik=omuz aci=141 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22710 yan=r kemik=omuz aci=-135 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22710 yan=l kemik=omuz aci=101 is= esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22849 yan=r kemik=omuz aci=127 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22984 yan=r kemik=omuz aci=145 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22984 yan=l kemik=omuz aci=-122 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22561 yan=l kemik=omuz aci=-147 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@23693 0.00 is ayak=R deger=0.127 kayma_hiz=0.803 katman=2 anim=idle is= at=(-14.3, -3.6, 57.4)
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_mizrakci@@Node3D@23503 yan=r kemik=omuz aci=-172 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@23693 yan=l kemik=omuz aci=99 is= esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@23693 yan=r kemik=omuz aci=-177 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_muhafiz@@Node3D@23367 yan=r kemik=omuz aci=-143 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@23882 yan=l kemik=omuz aci=102 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@23882 yan=r kemik=omuz aci=118 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@22849 0.06 is ayak=L deger=0.105 kayma_hiz=0.702 katman=2 anim= is= at=(-21.8, -3.6, 61.9)
+VISAUDIT_ADAY ayak_havada chapter36b.tscn biz_mizrakci@@Node3D@20289 0.14 yuru deger=0.045 katman=2 anim=walk is= at=(-21.7, -3.6, 54.1)
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=azap2@@Node3D@22849 yan=l kemik=omuz aci=172 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_mizrakci@@Node3D@21351 yan=l kemik=omuz aci=169 is=throw_down esya=-
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_mizrakci@@Node3D@21351 yan=r kemik=omuz aci=126 is=throw_down esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_mizrakci@@Node3D@21613 yan=r kemik=bilek aci=100 is=thrust_b esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_mizrakci@@Node3D@21613 yan=l kemik=omuz aci=88 is=thrust_b esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_okcu@@Node3D@21064 yan=r kemik=omuz aci=168 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_muhafiz@@Node3D@20937 yan=r kemik=omuz aci=-86 is=thrust_b esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_okcu@@Node3D@21064 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_okcu@@Node3D@21483 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter36b kisi=biz_okcu@@Node3D@21483 yan=r kemik=omuz aci=146 is= esya=-
+AYAKKAYMA_KAPSAM olculen=12262 takilma=160
+AUTOTEST PASS chapter=36 variant= outcome=36.1 burned=3 fights=1 kills=2 sur=yeni

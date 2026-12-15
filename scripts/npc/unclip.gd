@@ -320,6 +320,25 @@ static func floor_y(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0) -> float:
 	return NAN
 
 
+## G34 (GDeri ayak zemin uyumu): floor_y'nin aynı ölçüsü (yalnız görünen/basılabilir zemin, karakterler atlanır);
+## [yükseklik, yüz normali] döner, zemin yoksa boş dizi.
+static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0) -> Array:
+	if ctx == null or not ctx.is_inside_tree():
+		return []
+	var space := ctx.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, up, 0), p + Vector3(0, -down, 0), 1)
+	for i in 8:
+		var h := space.intersect_ray(q)
+		if h.is_empty():
+			return []
+		var col: Object = h["collider"]
+		if col is CollisionObject3D and not standable(col, int(h.get("shape", 0))):
+			q.exclude = q.exclude + [(col as CollisionObject3D).get_rid()]
+			continue
+		return [(h["position"] as Vector3).y, h["normal"]]
+	return []
+
+
 ## Testte sürekli "içinden geçme" denetimi (v0.91): sahne betiğinin yürüttüğü karakter iki kare arasında görünen bir
 ## katının yüzeyinden geçerse (rafın, duvarın, sandığın içine girerse) "WALKTHRU" basılır, karakter başına bir kez.
 ## Gövde hizasında (1 m) önceki karenin konumundan bu karenin konumuna ışın; taşıyıcının (gemi, kayık) hareketi sayılmaz

@@ -136,3 +136,200 @@ static func _olc(who: Node3D, cp: Vector3, cam: Camera3D, sc: Node) -> void:
 		print("AYAKAUDIT %s scene=%s who=%s/%s(%s) ayak=%s fark=%+.2f d=%.1f at=%s durum=%s act=%s ik=%s" % ["yakin" if d <= YAKIN else "uzak",
 			sc.scene_file_path.get_file(), (who.get_script() as Script).get_global_name() if who.get_script() else who.get_class(),
 			who.name, par.name if par else "", "L" if s == 0 else "R", gap, d, sole.snapped(Vector3.ONE * 0.1), durum, r.activity, ik])
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## G34 AYAKKAYMA (otomatik testte ya da AYAKKAYMA=1): GDeri modeli giyili, kameraya ≤ 25 m ve görüşteki her kişide HER
+## KAREDE (GDeri._son'un sonunda: modelin bu karede çizilecek pozu) iki ayak, GERÇEK zemine göre (Unclip.floor_y ışını):
+##   temas: taban (bilek − _ayak_taban) zeminin ≤ 2,5 cm × ölçek üstünde;
+##   ayak_kayma: temastaki ayağın dünyada yatay yer değiştirmesi > 4 cm/sn, aralıksız > 0,15 sn;
+##   ayak_havada / ayak_gomuk: en alçak taban zeminin > 4 cm üstünde / > 3 cm altında, aralıksız > 0,15 sn (koşu hariç).
+## Durum: tasi (elde/kucakta eşya) > konus (konuşuyor/sohbet) > don (yerinde dönüş > 0,6 rad/sn) > yuru (> 0,08 m/sn)
+## > dur. Bacağı gerçekten kullanan işler (oturma, çömelme, binme, duruş takımı, kilitli iskelet, iş) "is" olarak ayrı.
+## Kayma ölçüsü: ayak bir önceki ölçümde de bu ölçümde de temastayken yatay yer değiştirmesi (iniş karesi sayılmaz).
+## Satır (kişi × tür × durum başına bir kez; sahne değişince sıfırlanır):
+##   "VISAUDIT_ADAY ayak_kayma <sahne> <kisi> <hiz> <durum> ayak=L|R deger=… katman=… anim=… is=…"
+## KESIN true olunca "_ADAY" eki düşer (tests/run_tests.sh "^VISAUDIT " satırında testi düşürür).
+const KAYMA_KESIN := false
+const KY_MENZIL := 25.0
+const KY_TEMAS := 0.025
+const KY_HIZ := 0.04
+const KY_SURE := 0.15
+const KY_HAVA := 0.04
+const KY_GOMUK := 0.03
+static var _ky := {}
+static var _ky_seen := {}
+static var _ky_scene := ""
+static var _ky_acik := -1
+static var _ky_say := [0, 0]
+static var _ky_say_t := 0
+
+
+static func kayma_acik() -> bool:
+	if _ky_acik < 0:
+		_ky_acik = 1 if (GameState.autotest or OS.get_environment("AYAKKAYMA") == "1") and OS.get_environment("AYAKKAYMA") != "0" else 0
+	return _ky_acik == 1
+
+
+static func _ky_durum(g: Node, kisi: Node3D, hiz: float, don: float) -> String:
+	var r: Rig = g.rig
+	if Ayak.kapsam_disi(r) != "" or r.activity in Rig.SEATED or r.activity in g.COKUS_IS or not r._durus.is_empty():
+		return "is"
+	if r.lock > 0 or r.activity not in ["", "carry"]:
+		return "is"
+	if kisi is Soldier and (kisi as Soldier).pose != "stand":
+		return "is"
+	if absf(r.body.rotation.x) > 0.4 or absf(r.body.rotation.z) > 0.3:
+		return "is"
+	if r._holding[0] or r._holding[1] or r.tuck_l or kisi.get("_carried") != null or r.activity == "carry" \
+			or kisi.has_meta("shoulder_load"):
+		return "tasi"
+	if kisi.get("talking") == true or kisi.get("chatting") == true:
+		return "konus"
+	if absf(don) > 0.6 and hiz < 0.35:
+		return "don"
+	if hiz > 0.08:
+		return "yuru"
+	return "dur"
+
+
+static func gderi(g: Node, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	# Takılma karesi (bölüm yüklenirken tek kare 0,3–0,4 sn; > 0,25 sn) görüntüde süreklilik değildir: ölçüm o kareden
+	# yeniden başlar (kayma/havada süresi birikmez). Eşik yüksek tutuldu: yüklü makinede (paralel koşu) olağan kare 0,1–0,2 sn
+	# sürebilir, o kareler ölçülür. Kapsam sayacı (AYAKKAYMA_KAPSAM) 20 sn'de bir: ölçülen ve takılma diye atlanan kare
+	var takilma := dt > 0.25
+	_ky_say[1 if takilma else 0] += 1
+	var simdi := Time.get_ticks_msec()
+	if simdi - _ky_say_t > 20000:
+		_ky_say_t = simdi
+		print("AYAKKAYMA_KAPSAM olculen=%d takilma=%d" % [_ky_say[0], _ky_say[1]])
+	var kisi: Node3D = g.kisi
+	if kisi == null or not is_instance_valid(kisi) or not kisi.is_inside_tree() or g.model == null:
+		return
+	var tree := kisi.get_tree()
+	var sc := tree.current_scene if tree else null
+	if sc == null:
+		return
+	if sc.scene_file_path != _ky_scene:
+		_ky_scene = sc.scene_file_path
+		_ky_seen.clear()
+		_ky.clear()
+	var id := g.get_instance_id()
+	var st: Dictionary = _ky.get(id, {})
+	if st.is_empty():
+		st = {"p": [Vector3.INF, Vector3.INF], "c": [false, false], "kt": [0.0, 0.0], "kd": [0.0, 0.0], "ht": 0.0, "gt": 0.0,
+			"kp": Vector3.INF, "yaw": INF, "v": 0.0, "w": 0.0, "en": [0.0, 0.0]}
+		_ky[id] = st
+	var cam := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
+	var kp := kisi.global_position
+	# Işınlanma (kök bir karede 0,5 m'den çok sıçradı: sahne kesmesi, yerleştirme) kayma değildir: ölçüm yeniden başlar.
+	# Takılmadan sonraki 0,2 sn de (animasyon takılma karesinin süresini bir karede ilerletti) süreklilik sayılmaz
+	if takilma:
+		st["tk"] = 0.2
+	st["tk"] = maxf(0.0, float(st.get("tk", 0.0)) - (0.0 if takilma else dt))
+	if takilma or float(st["tk"]) > 0.0 or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
+		st["p"] = [Vector3.INF, Vector3.INF]
+		st["kt"] = [0.0, 0.0]
+		st["ht"] = 0.0
+		st["gt"] = 0.0
+		st["kp"] = kp
+		st["yaw"] = INF
+		return
+	# Hız ve dönüş (kişinin kökü): kısa yumuşatma (0,1 sn)
+	var k := clampf(dt / 0.1, 0.0, 1.0)
+	if st["kp"] != Vector3.INF:
+		var v := Vector2(kp.x - st["kp"].x, kp.z - st["kp"].z).length() / dt
+		if v < 20.0:
+			st["v"] = lerpf(st["v"], v, k)
+	st["kp"] = kp
+	var fw: Vector3 = (g.skel as Skeleton3D).global_basis.z if g.skel else kisi.global_basis.z
+	var yaw := atan2(fw.x, fw.z)
+	if st["yaw"] != INF:
+		st["w"] = lerpf(st["w"], wrapf(yaw - float(st["yaw"]), -PI, PI) / dt, k)
+	st["yaw"] = yaw
+	var gorunur: bool = cam != null and kisi.is_visible_in_tree() and g.model.is_visible_in_tree() \
+		and cam.global_position.distance_to(kp) <= KY_MENZIL and cam.is_position_in_frustum(kp + Vector3(0, 0.5, 0))
+	if not gorunur:
+		st["p"] = [Vector3.INF, Vector3.INF]
+		st["kt"] = [0.0, 0.0]
+		st["ht"] = 0.0
+		st["gt"] = 0.0
+		return
+	var hiz: float = st["v"]
+	var durum := _ky_durum(g, kisi, hiz, st["w"])
+	var skel: Skeleton3D = g.skel
+	var gx := skel.global_transform
+	var sc_d: float = g._dunya_olcek()
+	var olc := sc_d / maxf(float(g.olcek), 0.001)
+	var en_alt := INF
+	var adlar := ["L", "R"]
+	for s in 2:
+		var p: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
+		if p == Vector3.INF:
+			continue
+		var taban := p - Vector3(0, float(g._ayak_taban) * sc_d, 0)
+		var zy := Unclip.floor_y(kisi, taban, 0.6, 1.2)
+		if is_nan(zy):
+			st["p"][s] = Vector3.INF
+			continue
+		var acik := taban.y - zy
+		en_alt = minf(en_alt, acik)
+		var temas := acik <= KY_TEMAS * olc
+		var onceki: Vector3 = st["p"][s]
+		var onceki_temas: bool = st["c"][s]
+		st["p"][s] = taban
+		st["c"][s] = temas
+		# Kayma: ayak aralığın İKİ ucunda da yerde (bir önceki ölçümde de temastaydı) iken yatay yer değiştirmesi. Havadan
+		# inen ayağın iniş karesi kayma değildir (düşük kare hızında tek kare 0,15 sn'yi aşıyor, inişi kayma sayıyordu)
+		if not temas or not onceki_temas or onceki == Vector3.INF:
+			st["kt"][s] = 0.0
+			st["kd"][s] = 0.0
+			continue
+		var hv := Vector2(taban.x - onceki.x, taban.z - onceki.z).length() / dt
+		if hv > KY_HIZ:
+			st["kt"][s] += dt
+			st["kd"][s] += hv * dt
+			if st["kt"][s] > KY_SURE:
+				_ky_satir(sc, g, "ayak_kayma", durum, hiz, "ayak=%s deger=%.3f kayma_hiz=%.3f" % [adlar[s], st["kd"][s], st["kd"][s] / st["kt"][s]])
+		else:
+			st["kt"][s] = 0.0
+			st["kd"][s] = 0.0
+	# Koşuda iki ayağın da havada olduğu evre olağandır (koşu animasyonu ya da koşu hızı)
+	if en_alt == INF or durum == "is" or hiz > 1.55 * olc or str(g._anim) == "run":
+		st["ht"] = 0.0
+		st["gt"] = 0.0
+		return
+	if en_alt > KY_HAVA * olc:
+		st["ht"] += dt
+		if st["ht"] > KY_SURE:
+			# Görünen ama çarpışmasız bir döşemedeki (sur yolu ağı, tabla) taban havada değildir (VISAUDIT float'ın ve
+			# AYAKAUDIT'in kuralı); sorgu pahalı: kişi başına saniyede bir
+			var om_t: float = st.get("om_t", -1.0)
+			if om_t < 0.0 or Time.get_ticks_msec() * 0.001 - om_t > 1.0:
+				st["om_t"] = Time.get_ticks_msec() * 0.001
+				var ap: Vector3 = g.ayak_konumu("l")
+				st["om"] = Unclip.on_mesh(kisi, ap - Vector3(0, float(g._ayak_taban) * sc_d, 0)) if ap != Vector3.INF else false
+			if not st.get("om", false):
+				_ky_satir(sc, g, "ayak_havada", durum, hiz, "deger=%.3f" % en_alt)
+	else:
+		st["ht"] = 0.0
+	if en_alt < -KY_GOMUK * olc:
+		st["gt"] += dt
+		if st["gt"] > KY_SURE:
+			_ky_satir(sc, g, "ayak_gomuk", durum, hiz, "deger=%.3f" % en_alt)
+	else:
+		st["gt"] = 0.0
+
+
+static func _ky_satir(sc: Node, g: Node, tur: String, durum: String, hiz: float, ek: String) -> void:
+	var kisi: Node3D = g.kisi
+	var kim := "%s@%s" % [g.ad, kisi.name]
+	var key := "%s|%s|%s" % [tur, kim, durum]
+	if _ky_seen.has(key):
+		return
+	_ky_seen[key] = true
+	var r: Rig = g.rig
+	print("VISAUDIT%s %s %s %s %.2f %s %s katman=%d anim=%s is=%s at=%s" % ["" if KAYMA_KESIN else "_ADAY", tur,
+		sc.scene_file_path.get_file(), kim, hiz, durum, ek, g.katman(), g._anim, r.activity, kisi.global_position.snapped(Vector3.ONE * 0.1)])

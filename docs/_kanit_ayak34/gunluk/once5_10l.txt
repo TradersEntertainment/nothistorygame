@@ -1,0 +1,8 @@
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn dragan@@Node3D@252 0.00 is ayak=L deger=0.615 kayma_hiz=2.460 katman=2 anim=run is= at=(0.7, 0.0, -5.4)
+VISAUDIT_ADAY burulma sahne=Chapter10l kisi=dragan@@Node3D@252 yan=r kemik=omuz aci=-92 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn grant@@Node3D@374 0.00 dur ayak=R deger=0.060 kayma_hiz=0.239 katman=2 anim=idle is= at=(0.0, 0.0, -16.8)
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn biz_mizrakci@@Node3D@624 0.00 dur ayak=L deger=0.068 kayma_hiz=0.273 katman=1 anim=idle is= at=(1.4, 0.0, -17.2)
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn grant@@Node3D@374 0.00 konus ayak=R deger=0.146 kayma_hiz=0.292 katman=2 anim=idle is= at=(0.0, 0.0, -16.8)
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn biz_mizrakci@@Node3D@481 0.00 dur ayak=L deger=0.015 kayma_hiz=0.059 katman=1 anim=idle is= at=(-1.4, 0.0, -17.2)
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn grant@@Node3D@374 0.00 don ayak=R deger=0.176 kayma_hiz=0.282 katman=1 anim=idle is= at=(0.0, 0.0, -16.8)
+AUTOTEST PASS chapter=10l variant= outcome=10L.1 progress=6 candle=3.5 heard=true

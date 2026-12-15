@@ -1,0 +1,4 @@
+AYAKPERF kare=296 proc_ms=30.296 ik_us=76.0 ik_kisi=1.66 isin=0.426 etkin=true
+AYAKPERF kare=300 proc_ms=5.704 ik_us=90.6 ik_kisi=2.00 isin=0.500 etkin=true
+AYAKPERF kare=300 proc_ms=8.790 ik_us=91.0 ik_kisi=2.00 isin=0.500 etkin=true
+AYAKPERF kare=300 proc_ms=7.812 ik_us=90.7 ik_kisi=1.84 isin=0.460 etkin=true

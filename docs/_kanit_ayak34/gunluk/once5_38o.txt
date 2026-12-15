@@ -1,0 +1,45 @@
+AYAKKAYMA_KAPSAM olculen=199 takilma=198
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30672 0.00 is ayak=L deger=0.008 kayma_hiz=0.052 katman=2 anim= is= at=(11.2, 9.6, 60.6)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@25616 0.00 dur ayak=L deger=0.040 kayma_hiz=0.266 katman=1 anim=idle is= at=(-7.4, 9.6, 61.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30153 0.00 is ayak=L deger=0.044 kayma_hiz=0.296 katman=2 anim= is= at=(-11.2, 9.6, 60.6)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30279 0.00 is ayak=L deger=0.045 kayma_hiz=0.297 katman=2 anim= is= at=(-3.7, 9.6, 60.6)
+VISAUDIT_ADAY ayak_gomuk chapter38o.tscn asker_yeniceri@@Node3D@28057 0.00 dur deger=-0.541 katman=1 anim=standing_relax is= at=(-7.4, 1.0, 51.6)
+AYAKKAYMA_KAPSAM olculen=23700 takilma=628
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40462 yan=l kemik=omuz aci=-142 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40462 yan=r kemik=omuz aci=142 is=climb_a esya=-
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@25616 0.00 is ayak=L deger=0.113 kayma_hiz=0.753 katman=2 anim=idle is= at=(-7.4, 9.6, 61.2)
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40346 yan=l kemik=omuz aci=-138 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@40346 yan=r kemik=omuz aci=138 is=climb_a esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=azap2@@Node3D@40859 yan=l kemik=omuz aci=114 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=azap2@@Node3D@40859 yan=r kemik=omuz aci=-109 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@25616 0.52 yuru ayak=L deger=0.479 kayma_hiz=1.597 katman=2 anim=idle is= at=(-7.3, 9.6, 61.6)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@40346 1.67 is ayak=L deger=0.302 kayma_hiz=2.012 katman=1 anim=walk is= at=(-7.0, 9.6, 60.8)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30417 2.25 is ayak=L deger=0.365 kayma_hiz=2.015 katman=2 anim= is= at=(1.2, 9.6, 61.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_mizrakci@@Node3D@30544 2.25 is ayak=L deger=0.407 kayma_hiz=2.248 katman=2 anim= is= at=(6.2, 9.6, 61.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@25960 0.00 dur ayak=L deger=0.041 kayma_hiz=0.142 katman=1 anim=idle is= at=(18.0, 0.9, 54.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@27053 0.00 dur ayak=L deger=0.042 kayma_hiz=0.146 katman=1 anim=idle is= at=(19.5, 0.9, 54.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@28057 0.00 dur ayak=L deger=0.014 kayma_hiz=0.046 katman=1 anim=look_around is= at=(19.6, 0.9, 56.6)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@25960 2.01 yuru ayak=L deger=0.452 kayma_hiz=3.011 katman=2 anim=run is= at=(16.5, 1.2, 57.9)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@25840 0.00 dur ayak=L deger=0.048 kayma_hiz=0.162 katman=1 anim=idle is= at=(21.0, 0.9, 54.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@27937 2.00 yuru ayak=R deger=0.302 kayma_hiz=2.011 katman=1 anim=idle is= at=(18.7, 1.0, 55.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@26198 2.20 yuru ayak=L deger=1.080 kayma_hiz=7.194 katman=1 anim=run is= at=(14.3, 1.2, 58.7)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@27937 0.00 dur ayak=R deger=0.408 kayma_hiz=1.361 katman=1 anim=walk is= at=(18.7, 1.0, 55.2)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@27673 0.00 dur ayak=R deger=1.011 kayma_hiz=6.742 katman=1 anim=idle is= at=(20.3, 1.0, 55.9)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@27053 2.08 yuru ayak=R deger=0.068 kayma_hiz=0.454 katman=1 anim=run is= at=(16.1, 1.2, 57.9)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@25840 2.11 yuru ayak=R deger=0.165 kayma_hiz=1.101 katman=1 anim=run is= at=(19.4, 1.2, 57.9)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@28057 2.53 yuru ayak=R deger=0.380 kayma_hiz=2.536 katman=1 anim=idle is= at=(19.8, 1.0, 56.7)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@27442 1.74 yuru ayak=R deger=0.264 kayma_hiz=1.757 katman=1 anim=run is= at=(14.3, 1.2, 58.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn osmanli_isci@@Node3D@27673 2.11 yuru ayak=L deger=1.021 kayma_hiz=6.808 katman=1 anim=run is= at=(20.4, 1.2, 57.9)
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@41116 yan=l kemik=omuz aci=95 is=swim esya=-
+VISAUDIT_ADAY burulma sahne=Chapter38o kisi=asker_yeniceri@@Node3D@41116 yan=r kemik=omuz aci=-160 is=swim esya=-
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn asker_yeniceri@@Node3D@41116 0.81 is ayak=L deger=0.121 kayma_hiz=0.809 katman=2 anim= is=swim at=(10.1, 0.9, 57.8)
+VISAUDIT_ADAY ayak_gomuk chapter38o.tscn biz_erkek4@@Node3D@41303 0.00 don deger=-0.051 katman=1 anim=walk is= at=(13.6, 1.2, 59.1)
+VISAUDIT_ADAY ayak_gomuk chapter38o.tscn biz_erkek4@@Node3D@41413 0.00 dur deger=-0.051 katman=1 anim=walk is= at=(14.8, 1.2, 59.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_erkek4@@Node3D@41303 0.00 don ayak=R deger=1.115 kayma_hiz=7.431 katman=1 anim=idle is= at=(13.6, 1.2, 59.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_erkek4@@Node3D@41413 0.00 don ayak=R deger=1.087 kayma_hiz=7.245 katman=1 anim=idle is= at=(14.8, 1.2, 59.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_erkek3@@Node3D@41524 0.00 don ayak=R deger=1.209 kayma_hiz=8.059 katman=1 anim=idle is= at=(16.0, 1.2, 59.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_erkek4@@Node3D@41303 0.00 dur ayak=L deger=0.345 kayma_hiz=2.302 katman=1 anim=idle is= at=(13.6, 1.2, 59.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_erkek4@@Node3D@41413 0.00 dur ayak=R deger=1.414 kayma_hiz=4.713 katman=1 anim=idle is= at=(14.8, 1.2, 59.1)
+VISAUDIT_ADAY ayak_kayma chapter38o.tscn biz_erkek3@@Node3D@41524 0.00 dur ayak=R deger=1.566 kayma_hiz=5.219 katman=1 anim=idle is= at=(16.0, 1.2, 59.1)
+AYAKKAYMA_KAPSAM olculen=50896 takilma=1107
+AUTOTEST PASS chapter=38o variant= outcome=38O.1 oars=11 arrows=0 forks=3/3 fire=true pulled=true oil=false snaps=0 splashes=0 explored=15.1 helper=false slips=0

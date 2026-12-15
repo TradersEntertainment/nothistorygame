@@ -1,0 +1,10 @@
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=hamal@@Node3D@22205 yan=r kemik=omuz aci=-131 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=hamal@@Node3D@22469 yan=r kemik=omuz aci=-163 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=hamal@@Node3D@22336 yan=r kemik=bilek aci=-88 is=chop esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=biz_okcu@@Node3D@23047 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=biz_okcu@@Node3D@23047 yan=r kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=hamal@@Node3D@22583 yan=r kemik=bilek aci=-88 is=chop esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=biz_muhafiz@@Node3D@20823 yan=l kemik=omuz aci=123 is= esya=-
+AYAKKAYMA_KAPSAM olculen=1490 takilma=182
+VISAUDIT_ADAY burulma sahne=Chapter22 kisi=biz_muhafiz@@Node3D@20823 yan=r kemik=omuz aci=118 is=throw_up esya=spear
+AUTOTEST PASS chapter=22 variant= outcome=22.1 hits=2 singed=false window=0.42-0.68

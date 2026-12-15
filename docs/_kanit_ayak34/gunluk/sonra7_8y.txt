@@ -1,0 +1,6 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter8y kisi=biz_mizrakci@@Node3D@93984 yan=l kemik=omuz aci=104 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter8y kisi=biz_mizrakci@@Node3D@93984 yan=r kemik=omuz aci=-106 is= esya=spear
+AYAKKAYMA_KAPSAM olculen=998 takilma=2195
+VISAUDIT_ADAY burulma sahne=Chapter8y kisi=osmanli_isci@@Node3D@95322 yan=r kemik=omuz aci=105 is=dig esya=iki_el
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true

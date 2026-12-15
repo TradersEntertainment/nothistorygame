@@ -1,0 +1,6 @@
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 0.00 konus ayak=L deger=0.054 kayma_hiz=0.359 katman=2 anim=idle is= at=(-1.4, 0.0, -0.4)
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 0.00 don ayak=L deger=0.105 kayma_hiz=0.523 katman=1 anim=idle is= at=(-1.4, 0.0, -0.4)
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 0.00 dur ayak=L deger=0.545 kayma_hiz=0.838 katman=2 anim=idle is= at=(-1.4, 0.0, -0.4)
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 0.00 is ayak=L deger=0.606 kayma_hiz=0.808 katman=2 anim=idle is= at=(-1.4, 0.0, -0.4)
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 1.81 yuru ayak=L deger=0.704 kayma_hiz=4.695 katman=1 anim=walk is= at=(-0.8, 0.0, -0.4)
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true

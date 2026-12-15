@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_kayma chapter21.tscn novo_madenci@@Node3D@19454 0.00 is ayak=R deger=0.178 kayma_hiz=1.187 katman=2 anim=idle is= at=(60.2, -30.0, -17.4)
+VISAUDIT_ADAY burulma sahne=Chapter21 kisi=novo_madenci@@Node3D@19454 yan=l kemik=omuz aci=141 is= esya=pick
+VISAUDIT_ADAY burulma sahne=Chapter21 kisi=novo_madenci@@Node3D@19454 yan=r kemik=omuz aci=-112 is= esya=lamp
+AYAKKAYMA_KAPSAM olculen=1886 takilma=139
+AUTOTEST PASS chapter=21 variant= outcome=21.1 bowls=2 tunnel=leb talk=talk trust=3 captive=false next= sur=yeni
