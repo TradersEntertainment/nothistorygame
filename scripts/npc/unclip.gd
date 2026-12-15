@@ -711,7 +711,7 @@ static func blocks_step(who: Node3D, from: Vector3, to: Vector3, r := 0.5, skip:
 ## G34b GÖRÜNEN AĞIN ZEMİNİ (AYAKKAYMA ve GDeri ayakları): p'nin altında (p.y + up ile p.y - down arası) GÖRÜNEN bir ağın
 ## en yüksek yüzeyi; yoksa NAN. Çarpışması olmayan görünen döşemeler (26'da hendeğin üstündeki tahta köprü, sur yolu
 ## ağları) için: kişi köprüde yürüyor, çarpışma ışını köprüyü görmeyip 0,8–0,9 m aşağıdaki hendek dolgusunu buluyordu.
-## Ağ üçgenleri ağ başına bir kez önbelleğe alınır (yerel xz ızgarası, ağın boyuna göre hücre); aday ağ listesi 10 sn'de bir
+## Ağ üçgenleri ağ başına bir kez önbelleğe alınır (yerel xz ızgarası, ağın boyuna göre hücre); aday ağ listesi 30 sn'de bir (G34c; artımlı)
 ## tazelenir (find_children; ilk sürümde her saniye betikle ağaç taranıyor, büyük ağın ızgarası 2. bölümün açılışını 9 sn
 ## takıyordu: YUKLEMEAUDIT_KESIN).
 ## Pahalı: yalnız çarpışma ışınının sonucu şüpheliyken (ayak havada görünürken) çağrılır.
@@ -720,9 +720,15 @@ static var _mz_sc: Node = null
 static var _mz_list: Array = []      # [AABB küresel, MeshInstance3D]
 static var _mz_idx := {}             # Vector2i (8 m hücre) → _mz_list sıraları
 static var _mz_buyuk: Array = []
+static var _mz_idx_b := {}           # G34c: büyük ağlar, 16 m hücre
+static var _mz_ids := {}             # G34c: ağın kimliği → _mz_list sırası (artımlı tazeleme)
+static var _mz_bos := 0
 static var mz_son: Node = null      # son sorguda en yüksek yüzeyi veren ağ (tanı)
+static var mz_say := [0, 0, 0, 0, 0]      # G34c ölçüm: sınanan ağ, üçgen, aday (AYAK34PROF)
 static var _mz_grid := {}            # mesh RID → {"f": PackedVector3Array, "g": {Vector2i: PackedInt32Array}}
 const _MZ_HUCRE := 1.0
+## G34c: aday ağ ızgarası 2 m (8 m'de 26'da sorgu başına ~180 aday ağın kutusu betikle sınanıyordu: sorgu 150 µs)
+const _MZ_IDX := 2.0
 const _MZ_UCGEN_EN := 20000
 
 static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> float:
@@ -731,13 +737,39 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 	var tree := ctx.get_tree()
 	var sc: Node = tree.current_scene if tree.current_scene else tree.root
 	var now := Time.get_ticks_msec()
-	if sc != _mz_sc or now - _mz_t > 10000:
-		_mz_sc = sc
+	if sc != _mz_sc or now - _mz_t > 30000:
+		var t_l := Time.get_ticks_usec()
+		# G34c: tazeleme 30 sn'de bir ve ARTIMLI (26'da 2900 ağın listesi ve ızgarası her 10 sn'de baştan kuruluyordu:
+		# 100–150 ms'lik takılma; find_children tek başına 30–40 ms). Bilinen ağ (kimliği ve dönüşümü aynı) atlanır; yeni ya da yer değiştirmiş ağ sona eklenir (eski kaydı
+		# boşaltılır); boş kayıt çoğalınca (yarıdan çok) baştan kurulur
+		if sc != _mz_sc:
+			_mz_sc = sc
+			_mz_list.clear()
+			_mz_ids.clear()
+			_mz_idx.clear()
+			_mz_idx_b.clear()
+			_mz_buyuk.clear()
+			_mz_bos = 0
 		_mz_t = now
-		_mz_list.clear()
-		for n in sc.find_children("*", "MeshInstance3D", true, false):
+		var gorulen := {}
+		var bulunan := sc.find_children("*", "MeshInstance3D", true, false)
+		if OS.get_environment("AYAK34PROF") == "1":
+			print("MZ_FIND us=%d n=%d" % [Time.get_ticks_usec() - t_l, bulunan.size()])
+		for n in bulunan:
 			var m := n as MeshInstance3D
-			if m.mesh == null or not m.is_visible_in_tree():
+			if m.mesh == null:
+				continue
+			var id := m.get_instance_id()
+			var gt := m.global_transform
+			if _mz_ids.has(id):
+				var li: int = _mz_ids[id]
+				if (_mz_list[li][2] as Transform3D).is_equal_approx(gt) and _mz_list[li][3] == m.mesh:
+					gorulen[id] = true
+					continue
+				_mz_list[li] = [AABB(), null, Transform3D(), null]
+				_mz_ids.erase(id)
+				_mz_bos += 1
+			if not m.is_visible_in_tree():
 				continue
 			var q: Node = m.get_parent()
 			var kar := false
@@ -748,36 +780,46 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 					kar = true
 					break
 				q = q.get_parent()
-			if not kar:
-				_mz_list.append([m.global_transform * m.get_aabb(), m])
-		# Yatay ızgara (8 m): her ağ kapladığı hücrelere; çok büyük olan (> 64 hücre) ayrı listede
-		_mz_idx.clear()
-		_mz_buyuk.clear()
-		for i in _mz_list.size():
-			var ab: AABB = _mz_list[i][0]
-			var x0 := floori(ab.position.x / 8.0)
-			var x1 := floori(ab.end.x / 8.0)
-			var z0 := floori(ab.position.z / 8.0)
-			var z1 := floori(ab.end.z / 8.0)
-			if (x1 - x0 + 1) * (z1 - z0 + 1) > 64:
-				_mz_buyuk.append(i)
+			if kar:
 				continue
-			for x in range(x0, x1 + 1):
-				for z in range(z0, z1 + 1):
-					var k := Vector2i(x, z)
-					if not _mz_idx.has(k):
-						_mz_idx[k] = []
-					(_mz_idx[k] as Array).append(i)
+			gorulen[id] = true
+			_mz_ids[id] = _mz_list.size()
+			_mz_list.append([gt * m.get_aabb(), m, gt, m.mesh])
+			_mz_dizinle(_mz_list.size() - 1)
+		# Ağaçtan çıkmış ağların kayıtları boşalır
+		for id in _mz_ids.keys():
+			if not gorulen.has(id):
+				_mz_list[_mz_ids[id]] = [AABB(), null, Transform3D(), null]
+				_mz_ids.erase(id)
+				_mz_bos += 1
+		if _mz_bos > _mz_list.size() / 2 and _mz_bos > 50:
+			var eski := _mz_list.duplicate()
+			_mz_list.clear()
+			_mz_ids.clear()
+			_mz_idx.clear()
+			_mz_idx_b.clear()
+			_mz_buyuk.clear()
+			_mz_bos = 0
+			for e: Array in eski:
+				if e[1] != null and is_instance_valid(e[1]):
+					_mz_ids[(e[1] as Object).get_instance_id()] = _mz_list.size()
+					_mz_list.append(e)
+					_mz_dizinle(_mz_list.size() - 1)
+		mz_say[3] += Time.get_ticks_usec() - t_l
+		if OS.get_environment("AYAK34PROF") == "1":
+			print("MZ_LISTE us=%d liste=%d bos=%d buyuk=%d" % [Time.get_ticks_usec() - t_l, _mz_list.size(), _mz_bos, _mz_buyuk.size()])
 	var best := NAN
 	var lo := p.y - down
 	var hi := p.y + up
-	var adaylar: Array = (_mz_idx.get(Vector2i(floori(p.x / 8.0), floori(p.z / 8.0)), []) as Array) + _mz_buyuk
+	var adaylar: Array = (_mz_idx.get(Vector2i(floori(p.x / _MZ_IDX), floori(p.z / _MZ_IDX)), []) as Array) \
+		+ (_mz_idx_b.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), []) as Array) + _mz_buyuk
+	mz_say[2] += adaylar.size()
 	for ei: int in adaylar:
 		var e: Array = _mz_list[ei]
 		var ab: AABB = e[0]
 		if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
 			continue
-		if not is_instance_valid(e[1]):
+		if e[1] == null or not is_instance_valid(e[1]):
 			continue
 		var m := e[1] as MeshInstance3D
 		if m == null or not m.is_inside_tree() or not m.is_visible_in_tree() or absf(m.global_transform.basis.determinant()) < 1e-6:
@@ -791,21 +833,59 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 		var faces: PackedVector3Array = gr["f"]
 		var g: Dictionary = gr["g"]
 		var hc: float = gr["h"]
-		var adaylar2: Array = (gr["b"] as Array).duplicate()
-		for h: Vector2i in [Vector2i(floori(a.x / hc), floori(a.z / hc)), Vector2i(floori(b.x / hc), floori(b.z / hc))]:
-			if g.has(h):
-				adaylar2.append_array(g[h])
-		for ti: int in adaylar2:
-			var hit = Geometry3D.segment_intersects_triangle(a, b, faces[ti * 3], faces[ti * 3 + 1], faces[ti * 3 + 2])
-			if hit == null:
-				continue
-			var y := (m.global_transform * (hit as Vector3)).y
-			if y < lo - 0.01 or y > hi + 0.01:
-				continue
-			if is_nan(best) or y > best:
-				best = y
-				mz_son = m
+		# G34c: hücre listeleri kopyalanmadan (büyük üçgen listesi her sorguda kopyalanıyordu) ve ışının iki ucu aynı
+		# hücredeyse bir kez (çoğunlukla aynı: üçgenler iki kez sınanıyordu)
+		var h0 := Vector2i(floori(a.x / hc), floori(a.z / hc))
+		var h1 := Vector2i(floori(b.x / hc), floori(b.z / hc))
+		var listeler: Array = [gr["b"]]
+		if g.has(h0):
+			listeler.append(g[h0])
+		if h1 != h0 and g.has(h1):
+			listeler.append(g[h1])
+		mz_say[0] += 1
+		for liste: Array in listeler:
+			mz_say[1] += liste.size()
+			for ti: int in liste:
+				var hit = Geometry3D.segment_intersects_triangle(a, b, faces[ti * 3], faces[ti * 3 + 1], faces[ti * 3 + 2])
+				if hit == null:
+					continue
+				var y := (m.global_transform * (hit as Vector3)).y
+				if y < lo - 0.01 or y > hi + 0.01:
+					continue
+				if is_nan(best) or y > best:
+					best = y
+					mz_son = m
 	return best
+
+
+## Liste kaydını yatay ızgaralara ekler: 2 m (küçük ağ), 16 m (büyük ağ), çok büyük olan her sorguda
+static func _mz_dizinle(i: int) -> void:
+	var ab: AABB = _mz_list[i][0]
+	var x0 := floori(ab.position.x / _MZ_IDX)
+	var x1 := floori(ab.end.x / _MZ_IDX)
+	var z0 := floori(ab.position.z / _MZ_IDX)
+	var z1 := floori(ab.end.z / _MZ_IDX)
+	if (x1 - x0 + 1) * (z1 - z0 + 1) > 400:
+		var bx0 := floori(ab.position.x / 16.0)
+		var bx1 := floori(ab.end.x / 16.0)
+		var bz0 := floori(ab.position.z / 16.0)
+		var bz1 := floori(ab.end.z / 16.0)
+		if (bx1 - bx0 + 1) * (bz1 - bz0 + 1) > 1600:
+			_mz_buyuk.append(i)
+			return
+		for x in range(bx0, bx1 + 1):
+			for z in range(bz0, bz1 + 1):
+				var kb := Vector2i(x, z)
+				if not _mz_idx_b.has(kb):
+					_mz_idx_b[kb] = []
+				(_mz_idx_b[kb] as Array).append(i)
+		return
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			var k := Vector2i(x, z)
+			if not _mz_idx.has(k):
+				_mz_idx[k] = []
+			(_mz_idx[k] as Array).append(i)
 
 
 static func _mz_izgara(mesh: Mesh) -> Dictionary:
@@ -813,6 +893,7 @@ static func _mz_izgara(mesh: Mesh) -> Dictionary:
 	if _mz_grid.has(rid):
 		return _mz_grid[rid]
 	var r := {}
+	var t_kur := Time.get_ticks_usec()
 	var faces := mesh.get_faces()
 	if faces.size() / 3 > _MZ_UCGEN_EN:
 		faces = PackedVector3Array()
@@ -845,4 +926,8 @@ static func _mz_izgara(mesh: Mesh) -> Dictionary:
 					(g[k] as Array).append(t)
 		r = {"f": faces, "g": g, "h": hc, "b": buyuk}
 	_mz_grid[rid] = r
+	mz_say[3] += Time.get_ticks_usec() - t_kur
+	mz_say[4] += 1
+	if OS.get_environment("AYAK34PROF") == "1" and Time.get_ticks_usec() - t_kur > 3000:
+		print("MZ_KUR %s ucgen=%d us=%d" % [mesh.resource_name if mesh.resource_name != "" else mesh.resource_path, faces.size() / 3, Time.get_ticks_usec() - t_kur])
 	return r

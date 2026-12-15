@@ -25,6 +25,13 @@ var _sure := 7.0
 var _egik_olc := OS.get_environment("EGIKOLC") == "1"
 ## G34b (GOVDEKAM=1): sol kamera bütün gövdeyi yandan gösterir (Fatih'in duruşu/eğikliği için)
 var _govde_kam := OS.get_environment("GOVDEKAM") == "1"
+## G34c (OLCU34C=1): merdiven/dönüş ölçüsü (tests/_ayak34c/olcu.gd) her karede
+var _olcu34c := OS.get_environment("OLCU34C") == "1"
+var _olcu = null
+## G34c (KAMSAG=1): yakın kamera kişinin sağından
+var _kam_sag := OS.get_environment("KAMSAG") == "1"
+## G34c HIZ (hiz durumu): --g34-hiz=<m/sn> ile düz yolda kararlı yürüyüş
+var _hiz := 1.0
 
 
 func _ready() -> void:
@@ -35,6 +42,8 @@ func _ready() -> void:
 			durum = p[0]
 			if p.size() > 1:
 				kim = p[1]
+		elif a.begins_with("--g34-hiz="):
+			_hiz = float(a.trim_prefix("--g34-hiz="))
 		elif a.begins_with("--g34-kare="):
 			kare_dir = a.trim_prefix("--g34-kare=")
 	if kare_dir != "":
@@ -98,13 +107,15 @@ func _process(delta: float) -> void:
 	var p := kisi.global_position
 	var fw := kisi.global_basis.z.normalized()
 	var yan := kisi.global_basis.x.normalized()
-	if durum == "donus":
+	if durum == "donus" or durum == "yurudon":
 		yan = Vector3.RIGHT
 		fw = Vector3.BACK
+	if _kam_sag:
+		yan = -yan
 	# Sol: yandan, alçak, ayaklara (kişiyi izler)
 	var hedef_y := p + Vector3(0, 0.35, 0)
 	var kp := p + yan * 2.3 + Vector3(0, 0.55, 0) + fw * 0.3
-	if durum == "merdiven":
+	if durum == "merdiven" or durum == "inis":
 		# G34b: merdivende yan kamera basamakların yan yüzünün üstünden (alçak kamerada basamağın yan duvarı ayağı
 		# örtüyordu; inceleyiciler kenarı göremiyordu)
 		kp = p + yan * 2.5 + Vector3(0, 1.0, 0) - fw * 0.1
@@ -112,6 +123,10 @@ func _process(delta: float) -> void:
 	if _govde_kam:
 		hedef_y = p + Vector3(0, 0.85, 0)
 		kp = p + yan * 3.6 + Vector3(0, 0.9, 0)
+	if OS.get_environment("KAMON") == "1":
+		# G34c: önden (dizlerin yönü)
+		hedef_y = p + Vector3(0, 0.45, 0)
+		kp = p + Vector3(0, 0.6, 2.4)
 	cam_y.global_position = cam_y.global_position.lerp(kp, 1.0 if _t < 0.2 else clampf(delta * 3.0, 0.0, 1.0))
 	cam_y.look_at(hedef_y)
 	# Sağ: oyun kamerası gibi (arkadan-yandan, yukarıdan, 6 m)
@@ -119,6 +134,13 @@ func _process(delta: float) -> void:
 	cam_o.look_at(p + Vector3(0, 0.8, 0))
 	cam_k.global_transform = cam_o.global_transform
 	_tani()
+	if _olcu34c and _t > 0.3:
+		if _olcu == null:
+			var g := kisi.get_node_or_null("GDeri")
+			if g != null and g.get("model") != null:
+				_olcu = preload("res://tests/_ayak34c/olcu.gd").new(g)
+		if _olcu != null:
+			_olcu.kare(_t, kisi)
 	if _egik_olc:
 		_egik()
 	if kare_dir != "" and _t > 0.6:
@@ -129,18 +151,31 @@ func _process(delta: float) -> void:
 		get_tree().quit()
 
 
-## Tanı: GDeri ayağı zemine değdiği anda tabanın altına işaret (yerde kaldıkça; kalkınca hemen (0,05 sn) silinir)
+## Tanı: GDeri ayağı zemine değdiği anda tabanın altına işaret (yerde kaldıkça; kalkınca o karede silinir).
+## G34c: işaret TABANIN ORTASINDA (bilek izdüşümü değil: merdivende/eğimde bilek topuğa yakın, işaret ayağın gerisinde
+## görünüyordu) ve yalnız BASILI ayakta: tabanın en alçak noktası (tests/_ayak34c/olcu.gd temas_y) zeminin 2,5 cm
+## içinde ve ayak yatayda durgun (< 0,3 m/sn: salınımda yere yakın geçen ayağa işaret konmaz)
+var _olcu_t = null
+var _son_orta := [Vector3.INF, Vector3.INF]
+
 func _tani() -> void:
 	var g := kisi.get_node_or_null("GDeri")
 	if g == null or g.get("model") == null:
 		return
+	if _olcu_t == null:
+		_olcu_t = preload("res://tests/_ayak34c/olcu.gd").new(g)
+	var dt := get_process_delta_time()
 	for s in 2:
-		var ap: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
-		if ap == Vector3.INF:
+		var orta: Vector3 = _olcu_t.taban_orta(s)
+		if orta == Vector3.INF:
 			continue
-		var tb := ap - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
-		var zy := Unclip.floor_y(kisi, tb, 0.6, 1.2)
-		var t := not is_nan(zy) and tb.y - zy <= 0.025
+		var zy := Unclip.floor_y(kisi, orta, 0.6, 1.2)
+		var en: float = float(_olcu_t.temas_y(s)) - zy if not is_nan(zy) else INF
+		var hz := 0.0
+		if _son_orta[s] != Vector3.INF and dt > 0.0:
+			hz = Vector2(orta.x - _son_orta[s].x, orta.z - _son_orta[s].z).length() / dt
+		_son_orta[s] = orta
+		var t: bool = en <= 0.025 and not is_nan(zy) and (hz < 0.3 or _temas[s])
 		if t and not _temas[s]:
 			var m := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
@@ -154,11 +189,9 @@ func _tani() -> void:
 			mt.no_depth_test = true
 			m.material_override = mt
 			add_child(m)
-			m.global_position = Vector3(tb.x, zy + 0.004, tb.z)
+			m.global_position = Vector3(orta.x, zy + 0.004, orta.z)
 			_isaret[s] = m
 		elif not t and _temas[s] and is_instance_valid(_isaret[s]):
-			# G34b: o karede silinir (0,05 sn'lik gecikmede kalkmış ayağın işareti bir iki kare yerde kalıyor, inceleyiciler
-			# "işaret ayaksız" diye kayma sanıyordu)
 			(_isaret[s] as Node3D).visible = false
 			(_isaret[s] as Node).queue_free()
 		_temas[s] = t
@@ -171,6 +204,10 @@ func _kur() -> void:
 			bas = Vector3(10, 0, -0.5)
 		"merdiven":
 			bas = Vector3(20, 0, -0.5)
+		"inis":
+			bas = Vector3(20, 0, 4.4)
+		"hiz":
+			bas = Vector3(-20, 0, -15)
 		"engebe":
 			bas = Vector3(30, 0, -0.8)
 	if kim == "asker":
@@ -182,6 +219,8 @@ func _kur() -> void:
 		kisi = pr
 	add_child(kisi)
 	kisi.position = _ust(bas)
+	if durum == "inis":
+		kisi.rotation.y = PI
 
 
 func _senaryo() -> void:
@@ -222,6 +261,30 @@ func _senaryo() -> void:
 			await _git(p0 + Vector3(0, 0, 2.6), 1.0)
 			await _bekle(1.0)
 			await _git(p0 + Vector3(0, 0, 3.6), 0.8)
+		"yurudon":
+			# G34c: yürürken 90° dönüş (L yol) ve geri
+			_sure = 8.0
+			await _bekle(1.0)
+			await _git(p0 + Vector3(0, 0, 1.6), 1.0)
+			var tw2 := create_tween()
+			tw2.tween_property(kisi, "rotation:y", kisi.rotation.y + PI * 0.5, 0.5)
+			await _git(p0 + Vector3(1.6, 0, 1.6), 1.0)
+			var tw3 := create_tween()
+			tw3.tween_property(kisi, "rotation:y", kisi.rotation.y - PI * 0.5, 0.5)
+			await _git(p0 + Vector3(1.6, 0, 3.2), 1.0)
+		"inis":
+			# G34c: merdivenden iniş (üst sahanlıktan -z'ye)
+			_sure = 8.5
+			await _bekle(1.0)
+			await _git(p0 + Vector3(0, 0, -3.4), 1.0)
+			await _bekle(1.2)
+			await _git(p0 + Vector3(0, 0, -4.6), 0.7)
+		"hiz":
+			# G34c: düz yolda kararlı yürüyüş (--g34-hiz); 1 sn ısınma, sonra ölçüm
+			_sure = 1.0 + 14.0 / maxf(_hiz, 0.5) + 0.5
+			_sure = minf(_sure, 12.0)
+			await _bekle(0.5)
+			await _git(p0 + Vector3(0, 0, _hiz * (_sure - 0.5)), _hiz)
 		"egim", "merdiven", "engebe":
 			_sure = 8.5
 			await _bekle(1.0)

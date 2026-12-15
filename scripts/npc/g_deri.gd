@@ -6855,10 +6855,12 @@ func _bacak_anim_mi() -> bool:
 ## Animasyonun bacak verisi (iskelette şu an animasyonun pozu, kalça _hip_sabitle'den geçmiş) → GAyak hedefleri.
 ## dinlenme: katman 2 (kalça sonra dinlenmeye döner: taban düzlemi dinlenmedeki ayaklar). Dönüş: leğenin inişi (dünya m).
 func _ayak34_hazir(dt: float, dinlenme: bool) -> float:
-	var t0 := Time.get_ticks_usec() if _perf34 else 0
+	var t0 := Time.get_ticks_usec() if _perf34 or GAyak.prof else 0
 	var pel := _ayak34_hazir_ic(dt, dinlenme)
 	if _perf34:
 		_perf34_tick(Time.get_ticks_usec() - t0)
+	if GAyak.prof:
+		GAyak._pr_ekle("hazir_top", Time.get_ticks_usec() - t0)
 	return pel
 
 
@@ -6913,11 +6915,35 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		amin = _ayak_taban
 	var duz_w := (gx * Vector3(0.0, 0.0 if dinlenme else amin - _ayak_taban, 0.0)).y
 	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var isin := kam != null and kisi.is_visible_in_tree() and GAyak.isin_izin(kam.global_position.distance_to(kisi.global_position))
+	var kd := kam.global_position.distance_to(kisi.global_position) if kam != null else 1e9
+	var isin := kam != null and kisi.is_visible_in_tree() and GAyak.isin_izin(kd)
 	if _ga.kip == 0 and _son_ayak[0] != Vector3.INF:
 		_ga.baslangic = _son_ayak.duplicate()
 	_ga.basma = basma
-	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin)
+	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin, kd)
+
+
+## G34c DİZ: animasyonun bacağı düz (ya da az bükük) iken IK bacağı bükünce (leğen indi, ayak basamakta) diz düzlemi
+## belirsizdi: diz animasyonun dize kalan küçük sapmasına göre yana/İÇE bükülüyordu (boşta duran Nihat2'nin sol dizi 20–45°
+## bükük, ayağa göre 95° içe; dönüşte "dizler içe"). Animasyonun dizi uyluk boyunun %35'inden az sapmışsa diz yönü gövdenin
+## önüne doğru karışır (diz ayak ucunun üstünde). dyon: GAyak.diz_yonu'nun sonucu (ZERO: animasyonun düzlemi); iskelet
+## uzayında.
+func _diz34(dyon: Vector3, diz: Vector3, hedef_yon: Vector3, a: float, gx: Transform3D) -> Vector3:
+	if hedef_yon.length() < 0.0001:
+		return dyon
+	var u := hedef_yon.normalized()
+	var kd: Vector3 = dyon / 20.0 if dyon != Vector3.ZERO else diz
+	var pl := kd - u * kd.dot(u)
+	var esik := 0.35 * a
+	if pl.length() >= esik:
+		return dyon
+	var fw: Vector3 = gx.basis.inverse() * rig.body.global_basis.z
+	fw -= u * fw.dot(u)
+	if fw.length() < 0.0001:
+		return dyon
+	var w := 1.0 - pl.length() / esik
+	var yon := (pl.normalized() * (1.0 - w) if pl.length() > 0.0001 else Vector3.ZERO) + fw.normalized() * w
+	return yon.normalized() * 20.0 if yon.length() > 0.0001 else dyon
 
 
 func _son_ayak_kaydet() -> void:
@@ -6930,10 +6956,12 @@ func _son_ayak_kaydet() -> void:
 func _ayak34_uygula(wa: float) -> void:
 	if _ga == null:
 		return
-	var t0 := Time.get_ticks_usec() if _perf34 else 0
+	var t0 := Time.get_ticks_usec() if _perf34 or GAyak.prof else 0
 	_ayak34_uygula_ic(wa)
 	if _perf34:
 		_p34["us"] += Time.get_ticks_usec() - t0
+	if GAyak.prof:
+		GAyak._pr_ekle("ik", Time.get_ticks_usec() - t0)
 
 
 func _ayak34_uygula_ic(wa: float) -> void:
@@ -6951,7 +6979,10 @@ func _ayak34_uygula_ic(wa: float) -> void:
 		var g0: Quaternion = ar[0] if ar.size() >= 2 else Quaternion(t0.basis.orthonormalized())
 		var g1: Quaternion = ar[1] if ar.size() >= 2 else Quaternion(skel.get_bone_global_pose(kem[1]).basis.orthonormalized())
 		var q2: Quaternion = gqi * (_ga.hedef_qw(s) as Quaternion)
-		var r := _ik(z, g0, g1, gi * (_ga.hedef_w(s) as Vector3), 1.0, t0.origin, _ga.diz_yonu(g0 * (z["off1"] as Vector3), q2, ar[2] if ar.size() == 3 else q2))
+		var hdf := gi * (_ga.hedef_w(s) as Vector3)
+		var dyon: Vector3 = _ga.diz_yonu(g0 * (z["off1"] as Vector3), q2, ar[2] if ar.size() == 3 else q2)
+		dyon = _diz34(dyon, g0 * (z["off1"] as Vector3), hdf - t0.origin, float(z["a"]), gx)
+		var r := _ik(z, g0, g1, hdf, 1.0, t0.origin, dyon)
 		var l0: Quaternion = pg.inverse() * (r[0] as Quaternion)
 		var l1: Quaternion = (r[0] as Quaternion).inverse() * (r[1] as Quaternion)
 		var l2: Quaternion = (r[1] as Quaternion).inverse() * q2
