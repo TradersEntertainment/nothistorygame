@@ -529,17 +529,19 @@ func _uygula() -> void:
 ## derin daha koyu; alt sıra (çeneye bağlı: dil) daha açık ve pembe (dil ipucu). Diş bandı (252) değişmez: dudak
 ## arkasında durur, yalnız açıklık büyüdükçe görünür. Geometri değişmez (YUZTASMA etkilenmez).
 ## (2. tur, inceleme: bıyık gölgesinde "simsiyah hilal" — derin ve kenar bir kademe açıldı, hâlâ koyu kırmızı-kahve)
-const IC_KENAR_UST := Color(0.62, 0.36, 0.33)
-const IC_DERIN_UST := Color(0.44, 0.22, 0.20)
-const IC_KENAR_DIL := Color(0.74, 0.45, 0.42)
-const IC_DERIN_DIL := Color(0.64, 0.36, 0.34)
+## G33b: cep artık TEK dudak doku noktasından (düz renk; köşe başına dudak noktası çizgi taşıyordu): renkler o noktanın
+## çarpanı. Düz kırmızı "plastik" okunmasın diye koyu (derin cep en koyu, dil biraz açık)
+const IC_KENAR_UST := Color(0.26, 0.12, 0.11)
+const IC_DERIN_UST := Color(0.20, 0.09, 0.08)
+const IC_KENAR_DIL := Color(0.40, 0.20, 0.19)
+const IC_DERIN_DIL := Color(0.34, 0.16, 0.15)
 ## G33b DİŞ BANDI (Fatih: "gri düz çubuk"). yuz.py'nin bandı 9 sütun × 3 sıra düz bir şerit; köşe rengi yalnız yana doğru
 ## kararıyordu. Kirli beyaz; üst sıra dudak gölgesi, orta parlak, ALT sıra ağız içine yumuşak geçer (sert alt kenar yok);
 ## sütunlar dönüşümlü hafif koyu: dişler arası aralık (köşe rengi doğrusal karışır: yumuşak, ayrık dişler okunur).
 ## Doku noktası (yuz.py dis_uv: dokunun açık nötr noktası) değişmez; renk köşe rengiyle (doğrusal çarpan).
 const DIS_RENK := Color(0.96, 0.93, 0.85)
-const DIS_SIRA := [0.62, 1.0, 0.40]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
-const DIS_ARALIK := 0.78                  # dişler arası sütun çarpanı
+const DIS_SIRA := [0.70, 1.25, 0.45]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
+const DIS_ARALIK := 0.62                  # dişler arası sütun çarpanı
 ## G33b TURUNCU DUDAK KÖKÜ: Tripo yüzlerinin bir kısmında (İmparator, Giustiniani, …) dudaklar dinlenmede aralık ve dudak
 ## içi yüzeyin köşe normali GERİYE (başın içine) bakıyor. Karakter malzemesi gölge almaz (disable_receive_shadows) ve
 ## toon ışık: güneş/meşale konuşanın ARKASINDAYKEN (gün batımı 12b, meşale 26) bu yüzey tam ışık alıp yüzün geri kalanı
@@ -551,7 +553,7 @@ const NORMAL_DUZELT := true
 ## < 0,2 × 2·cep yarıçapı: bıyık altı ve sakal altı dışarıda)
 const DUDAK_IC := 0.42
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 5
+const AGIZ_IC_SURUM := 8
 
 
 ## ölçüm: son agiz_ic çağrısında öne çevrilen normal sayısı
@@ -596,15 +598,18 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 			uv_ic0 += uv[k]
 			n_ic += 1
 	uv_ic0 /= maxf(n_ic, 1)
+	# G33b: TEK doku noktası (ağız ortasına en yakın dudak derisi). Köşe başına en yakın dudak noktası dudak dokusunun
+	# çizgilerini cebe taşıyordu: büyük açılan ağızda iç "kırmızı çizgili parçalı" görünüyordu; iç düz koyu olmalı.
+	var en := INF
+	var sec := aday[0]
+	for d in aday:
+		var u := v[d].distance_squared_to(mrk)
+		if u < en:
+			en = u
+			sec = d
+	var uv_dudak := uv[sec]
 	for k in cep:
-		var en := INF
-		var sec := -1
-		for d in aday:
-			var u := v[k].distance_squared_to(v[d])
-			if u < en:
-				en = u
-				sec = d
-		uv[k] = uv[sec]
+		uv[k] = uv_dudak
 		var jw := 0.0
 		if jaw_b >= 0 and bpv > 0:
 			for j in bpv:
