@@ -549,7 +549,21 @@ def kur(m, s, s3, c, tex):
                     if T_[0] >= 0:
                         Pm[i_, 0] = X[0]
     yeniden = None
-    if dc is not None and AGIZ3 in ("yerel", "sablon"):
+    yerlesti = False
+    if dc is not None and AGIZ3 == "yerel":
+        # YEREL (ii): boyalı çizgi ağa kenar olarak yerleştirilir (üçgenler çizgi boyunca bölünür)
+        ky, neden_ = A3.kesik_yerlestir(m, kimlik, aday_tri, dc["y_kes"], A[0][2], A[2][2], ipd)
+        if ky is None:
+            print("YUZTOOL YEDEK %s %s → oturtma" % (m["ad"], neden_))
+        else:
+            kimlik = ky["kimlik"]; yol = ky["yol"]; temsil = ky["temsil"]
+            # yoğunlaştırma (köşelerde sık): en az 9 parça, kısa yolda köşe parçaları bir kez daha
+            yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=8)
+            if len(yol) - 1 < 10:
+                yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=len(yol) - 1, zorla=[0, -1])
+            oturt(yol)
+            yerlesti = True
+    if dc is not None and AGIZ3 == "sablon":
         sab = None
         if AGIZ3 == "sablon":
             # boyalı kırmızı kalınlığı (yoksa ortalama dudak: üst 0,10, alt 0,13 ipd), köşeye doğru incelir
@@ -565,11 +579,15 @@ def kur(m, s, s3, c, tex):
         yeniden, neden_ = A3.yeniden_or(m, kimlik, aday_tri, dc["y_kes"], A[0][2], A[2][2], zm, agiz_yar, ipd,
                                         K=int(os.environ.get("YUZ_K", "10")), sablon=sab)
         if yeniden is None:
-            return None, neden_
-        kimlik = yeniden["kimlik"]
-        yol = [int(kimlik[c]) for c in yeniden["ust"]]
-        temsil = {int(kimlik[c]): c for c in yeniden["ust"]}
-    elif dc is not None:
+            # yeniden örme tutmadı (bölge tek halka değil ya da dolgu kapanmadı): yedek = kesik yolu boyalı çizgiye
+            # oturtulur ve yoğunlaşır (aynı ağız içi)
+            print("YUZTOOL YEDEK %s %s → oturtma" % (m["ad"], neden_))
+            yeniden_yedek = neden_
+        else:
+            kimlik = yeniden["kimlik"]
+            yol = [int(kimlik[c]) for c in yeniden["ust"]]
+            temsil = {int(kimlik[c]): c for c in yeniden["ust"]}
+    if dc is not None and yeniden is None and not yerlesti:
         oturt(yol)
         # DÜZELTME 6 + G33c: en az 10 parça; köşe parçaları iki kez daha bölünür (açık ağızda köşe sivri değil)
         # (YUZTEST üçgen eki ≤ 160: kesik en çok 10 parça; köşe ek bölmesi yalnız yol kısaysa)
@@ -577,7 +595,7 @@ def kur(m, s, s3, c, tex):
         if len(yol) - 1 < 10:
             yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=len(yol) - 1, zorla=[0, -1])
         oturt(yol)
-    else:
+    elif dc is None:
         # DÜZELTME 6: kısa yol bölünür (en az 6 parça) → açıklık köşeli yamuk değil
         yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil)
     P = m["P"]; nV = len(P)
@@ -665,6 +683,19 @@ def kur(m, s, s3, c, tex):
     near = 1 - smooth(0.0, 0.6 * burun_agiz, dy)
     alt = smooth(-0.02 * burun_agiz, 0.12 * burun_agiz, dy) if dc is None else \
         smooth(-0.01 * burun_agiz, 0.015 * burun_agiz, dy)      # G33c: kesik açık; alt dudak derisi kenarla iner
+    if dc is not None:
+        # G33c: kesik çizgisine çok yakın (|dy| < 0,02 ipd) ama kesikte olmayan köşe (yola girmeyen kesim köşesi, modelin
+        # kendi dudak çizgisi köşesi): yanı, çevresindeki üçgenlerin çoğunluğuyla (alttaysa tam alt, üstteyse üst).
+        # Yarım çene alan böyle bir köşe açılınca açıklığın içine sarkan deri dikeni yapıyordu (fatih)
+        yak = np.nonzero((np.abs(dy[:nV]) < 0.02 * ipd) & ~np.isin(kimlik[:nV], list(set(yol))))[0]
+        if len(yak):
+            cen = PP[I].mean(1)
+            alt_t = cen[:, 1] < yol_y(cen[:, 2])
+            say_a = np.zeros(nV); say_t = np.zeros(nV)
+            for cc in range(3):
+                np.add.at(say_t, I[:, cc][I[:, cc] < nV], 1)
+                np.add.at(say_a, I[:, cc][I[:, cc] < nV], alt_t[I[:, cc] < nV])
+            alt[yak] = np.where(say_a[yak] >= 0.5 * np.maximum(say_t[yak], 1), 1.0, 0.0)
     if yeniden is not None:
         # yeniden örülen bölgenin alt zinciri (alt kesik köşelerine bağlı deri) tam alt, üst zinciri tam üst: kesik
         # çizgisine çok yakın kalan zincir köşesi yarım çene alıp deriyi açıklığın önüne katlıyordu (hikmet)
@@ -780,8 +811,17 @@ def kur(m, s, s3, c, tex):
             I_ = m0["I"][T_[0]]
             uv_ = B_[0] @ m0["UV"][I_]
             return uv_, A3.doku_bilin(Ff, uv_[None])[0]
-        r3 = A3.ic_kur(PP, UVP, ust_kay, alt_kay, 0.5 * (A[0][2] + A[2][2]), agiz_yar, ipd, yeni, ek_tri, arkada, dc, dn,
-                       ic_uv, dn["ic_renk"], ornek)
+        # YUZTEST üçgen eki ≤ 160 (deri bölmeleri dahil): sığmazsa ağız içi seviye seviye seyrelir
+        uz0 = (len(ek_P), len(ek_N), len(ek_UV), len(ek_JW), len(ek_C), len(ek_tri))
+        for sev in range(3):
+            r3 = A3.ic_kur(PP, UVP, ust_kay, alt_kay, 0.5 * (A[0][2] + A[2][2]), agiz_yar, ipd, yeni, ek_tri, arkada, dc,
+                           dn, ic_uv, dn["ic_renk"], ornek, seviye=sev)
+            ucg = len(I) - n_tri0 + len(ek_tri)
+            if ucg <= 160 or sev == 2:
+                break
+            del ek_P[uz0[0]:]; del ek_N[uz0[1]:]; del ek_UV[uz0[2]:]; del ek_JW[uz0[3]:]; del ek_C[uz0[4]:]
+            del ek_tri[uz0[5]:]
+        r3["seviye"] = sev
         alanlar.update(r3["alanlar"])
         dis_ust, dis_orta, dis_alt = r3["dis_ust"], r3["dis_orta"], r3["dis_alt"]
         dis_var = True
@@ -1639,7 +1679,8 @@ def isle(ad, kuru=False, kare=True):
                  kapak_bilgi=[{k: v for k, v in kb.items() if k != "sira"} for kb in Y["kapak_bilgi"]],
                  tasma_ayar=ayar, tasma_arac=None if tasma is None else list(tasma),
                  goz3=[[round(float(x), 5) for x in g] for g in Y["G"]], agiz3=[[round(float(x), 5) for x in a] for a in Y["A"]],
-                 kas3=[[round(float(x), 5) for x in k] for k in Y["K"]])
+                 kas3=[[round(float(x), 5) for x in k] for k in Y["K"]],
+                 g33c=bool(Y.get("g33c")), agiz_yontem=AGIZ3, dudak=Y.get("dudak"))
     if Y["tavan"]:
         print("YUZTOOL UYARI %s çene açısı 0,5 rad tavanında (hedef açıklığa ulaşılamadı)" % ad)
     if not kuru:

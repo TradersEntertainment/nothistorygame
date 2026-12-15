@@ -227,8 +227,9 @@ def vizem_pozlari(olc):
     ca = float(olc.get("cene_a", 1.0)); ko = float(olc.get("kose_o", 1.0)); ke = float(olc.get("kose_e", 1.0))
     out = {}
     for v, x in st.items():
+        # G33c dudak halkası (LipSync.poz_ek: tutulan F → f = 1, m/b/p → m = 1)
         out[v] = ({"agiz_ac": x[0] * ca, "agiz_o": x[1] * ko, "agiz_e": x[2] * ke},
-                  {"agiz_f": x[3], "agiz_m": x[4]} if len(x) > 4 else None)
+                  {"agiz_f": 1.0} if v == "F" else ({"agiz_m": 1.0} if v == "MBP" else None))
     return out
 
 

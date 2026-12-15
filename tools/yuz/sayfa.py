@@ -17,7 +17,7 @@ POZ = {
     # G33: yalnız dudak köşesi (çene agiz_ac'tan; vizem çizelgesi çeneyi ayrı sürer)
     # G33 (2. tur, inceleme: "O hiç yuvarlak değil"): köşe daha içe, dudak daha öne
     # G33c: O/U'da dudak ortaları öne (yuvarlak, bıyığın altından alt dudak görünür); E/I'de üst dudak kalkar (üst dişler)
-    "agiz_o": {"Agiz": {"t": [0.12, 0.0, -0.16]}, "DudakUst": {"t": [0.10, -0.01, 0.0]}, "DudakAlt": {"t": [0.10, 0.02, 0.0]}},
+    "agiz_o": {"Agiz": {"t": [0.12, 0.0, -0.16]}, "DudakUst": {"t": [0.12, 0.03, 0.0]}, "DudakAlt": {"t": [0.12, -0.03, 0.0]}},
     "agiz_e": {"Agiz": {"t": [-0.03, 0.04, 0.18]}, "DudakUst": {"t": [-0.01, 0.035, 0.0]}, "DudakAlt": {"t": [-0.01, -0.01, 0.0]}},
     "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
     "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},
@@ -26,8 +26,8 @@ POZ = {
     "goz_kirp": {"Kapak": {"kapa": 1.0}},
     "alay": {"Agiz_R": {"t": [-0.03, 0.14, 0.08]}, "Kas_L": {"t": [0, 0.09, 0]}},
     # G33c dudak halkası (IFADE dışı; LipSync.poz_ek sürer): F/V alt dudak üst dişlere, m/b/p dudaklar birleşik hafif basık
-    "agiz_f": {"DudakAlt": {"t": [-0.05, 0.10, 0.0]}, "DudakUst": {"t": [0.0, 0.02, 0.0]}},
-    "agiz_m": {"DudakUst": {"t": [-0.02, -0.01, 0.0]}, "DudakAlt": {"t": [-0.02, 0.01, 0.0]}},
+    "agiz_f": {"DudakAlt": {"t": [0.0, 0.08, 0.0]}, "DudakUst": {"t": [0.0, 0.02, 0.0]}},
+    "agiz_m": {"DudakUst": {"t": [0.0, -0.01, 0.0]}, "DudakAlt": {"t": [0.0, 0.01, 0.0]}},
 }
 # G33c: DudakUst / DudakAlt (üst ve alt dudak ortası). DudakAlt çeneyle gider (uygula: önce çene dönmesi, sonra kendi ötelemesi)
 YUZ_KEMIK = ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]

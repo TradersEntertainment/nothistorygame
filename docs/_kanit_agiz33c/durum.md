@@ -28,3 +28,21 @@ diş yayı, dudak halkası).
 - **YUZTEST kısıtı:** `tests/_yuz31/yuz_denetim.gd` (dokunulamaz) üçgen eki ≤ 160 ve IFADE = 9 ister. Göz kapağı
   geometrisi (≈ 100 üçgen) oyunda hiç görünmüyor (`g_deri_yuz.gd KIRPMA=false`, 0.99.138'den beri); ağız bütçesi için
   G33c'de kurulmuyor (`YUZ_KAPAK=1` geri kurar). Dudak halkası pozları (F, m/b/p) IFADE dışında sürülür.
+
+## Faz A: TAMAM
+
+- İki yaklaşım (`tools/yuz/agiz3.py`, ortak ağız içi `ic_kur`: 2 sıralık dudak rulosu, köşede ortak köşelerle kapanan
+  cep, diş yayı, alt diş yayı, dil; dudak halkası kemikleri DudakUst/DudakAlt):
+  - (i) **şablon** (`yeniden_or(sablon=…)`): dudak bölgesi kaldırılıp kanonik dudak halkasıyla (kesik, dudak ortası,
+    dudak sınırı sıraları) örülür, bölge kenarına kulak kırpmayla kaynar; UV adası üçgen başına.
+  - (ii) **yerel** (`kesik_yerlestir`): boyalı dudak çizgisi ağa KENAR olarak yerleştirilir (çizginin kestiği üçgenler
+    bölünür; çizgi üstündeki köşeler yola girer; dikişte iki UV), kesik 9–10 parçaya yoğunlaşır (köşelerde sık); tutmazsa
+    yedek: kesik yolu çizgiye oturtulur.
+- Kör karşılaştırma (2 incelemeci, `inceleme/faz_a_puan.txt`, kareler `kare/faz_a/`): yerel 3/5 modelde, şablon 2/5'te
+  (birinde şablon tutmamıştı) önde; c ortalaması eşit (≈ 4). **Seçim: yerel (ii)** — şablon YUZTEST üçgen bütçesini
+  aşıyor (190–204 > 160), bölge dolgusu bazı ağlarda kapanmıyor; yerel 140–160'ta ve sağlam.
+- İnceleme bulguları düzeltildi: F/MBP'de diş dudaktan görünüyordu (üst diş daha içte, kesici ucu yukarıda; agiz_f /
+  agiz_m pozları geriye itmiyor; YUZTASMA vz_F / vz_KAPALI pozları artık dudak halkasıyla denetleniyor); O/U yuvarlak
+  (dudak ortaları öne VE üst yukarı / alt aşağı); üst diş 9 sütun, dişler arası koyu ve kesici uçları dalgalı; Fatih'te
+  açıklığa sarkan deri dikeni (kesiğe çok yakın ama kesikte olmayan köşe yarım çene alıyordu: artık çevre üçgenlerinin
+  yanına göre tam alt ya da üst).

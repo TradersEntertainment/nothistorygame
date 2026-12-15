@@ -34,9 +34,9 @@ POZLAR = {
     "vz_E": {"agiz_ac": 0.5052, "agiz_e": 0.8},
     "vz_I": {"agiz_ac": 0.4227, "agiz_e": 0.8995},
     "vz_DIS": {"agiz_ac": 0.1443, "agiz_e": 0.2957},
-    "vz_F": {"agiz_ac": 0.1237, "agiz_e": 0.1532},
+    "vz_F": {"agiz_ac": 0.1237, "agiz_e": 0.1532, "agiz_f": 1.0},     # G33c: alt dudak üst dişe (LipSync.poz_ek)
     "vz_ORTA": {"agiz_ac": 0.1959, "agiz_e": 0.1209},
-    "vz_KAPALI": {},     # dudaklar dinlenmede birleşik (lip_sync.gd POZ KAPALI = 0, 0, 0)
+    "vz_KAPALI": {"agiz_m": 1.0},     # G33c: dudaklar birleşik basık (agiz_m)     # dudaklar dinlenmede birleşik (lip_sync.gd POZ KAPALI = 0, 0, 0)
     # gülümserken geniş köşe gülümsemeye yer bırakır (g_deri_yuz.gd: agiz_e × (1 − gulumse))
     "vz_ACIK+gulumse": {"agiz_ac": 1.0, "agiz_e": 0.25 * 0.25, "gulumse": 0.75},
     # G31b (motor içi karede bulundu): ağız KAPALIYKEN ifade — köşeler oynar, diş/perde deriden sızmamalı

@@ -22,22 +22,29 @@ extends RefCounted
 const Veri := preload("res://scripts/npc/g_deri_yuz_veri.gd")
 const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
 
-const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
+## G33c: DudakUst / DudakAlt (üst ve alt dudak ortası; dudak halkası). DudakAlt çeneyle döner (_uygula).
+const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]
 const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
+## G33c dudak halkası pozları (IFADE dışında; LipSync.poz_ek sürer): F/V alt dudak üst dişlere, m/b/p dudaklar basık
+const EK_IFADE := ["agiz_f", "agiz_m"]
 ## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: kaşlar büyüdü; ağız köşesi G31b): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
 ## uzayı: x ön, y yukarı, z sağ yan; sol kemikte z ters), ic kaşın ön eksen çevresinde dönmesi (iç uç).
 ## G33: agiz_o / agiz_e yalnız dudak köşesi (çene agiz_ac'tan: vizem çizelgesi çeneyi ayrı sürer; eskiden üçü çeneyi
 ## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
-	"agiz_o": {"Agiz": {"t": Vector3(0.12, 0.0, -0.16)}},   # G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği)
-	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}},   # G33b: köşe daha yana (E/I okunsun; 0,12 yarık gibiydi)
+	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
+	# görünür); E/I'de üst dudak kalkar (üst dişler)
+	"agiz_o": {"Agiz": {"t": Vector3(0.12, 0.0, -0.16)}, "DudakUst": {"t": Vector3(0.12, 0.03, 0.0)}, "DudakAlt": {"t": Vector3(0.12, -0.03, 0.0)}},
+	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}, "DudakUst": {"t": Vector3(-0.01, 0.035, 0.0)}, "DudakAlt": {"t": Vector3(-0.01, -0.01, 0.0)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
 	"kas_kalk": {"Kas": {"t": Vector3(0.01, 0.18, 0)}},
 	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
 	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
+	"agiz_f": {"DudakAlt": {"t": Vector3(0.0, 0.08, 0.0)}, "DudakUst": {"t": Vector3(0.0, 0.02, 0.0)}},
+	"agiz_m": {"DudakUst": {"t": Vector3(0.0, -0.01, 0.0)}, "DudakAlt": {"t": Vector3(0.0, 0.01, 0.0)}},
 }
 ## Rig.mood → ifade ağırlıkları
 const DUYGU := {
@@ -164,7 +171,7 @@ func kur(gd) -> bool:
 	boyali_kas = "kaş" in by
 	var hi := skel.find_bone("Head")
 	_hinv = skel.get_bone_global_rest(hi).basis.orthonormalized().inverse()
-	for k in IFADE:
+	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
@@ -226,7 +233,7 @@ func _guncelle(dt: float) -> void:
 	# Ağırlıklar son yazımdan beri değişmediyse kemikler zaten doğru (iskelet kirlenmez, yeniden hesaplanmaz)
 	var imza := 0.0
 	var k := 1.0
-	for x in IFADE:
+	for x in IFADE + EK_IFADE:
 		imza += float(w[x]) * k
 		k *= 1.731
 	if absf(imza - _son_imza) > 1e-4 or _sifir:
@@ -237,10 +244,10 @@ func _guncelle(dt: float) -> void:
 
 ## Ağırlıklar hedefe: ağız hızlı açılır, KAPANIS sürede kapanır; göz anında; ifade yumuşak
 func _karistir(hedef: Dictionary, dt: float) -> void:
-	for k in IFADE:
+	for k in IFADE + EK_IFADE:
 		var h: float = hedef.get(k, 0.0)
 		var c: float = w[k]
-		if k in ["agiz_ac", "agiz_o", "agiz_e"]:
+		if k in ["agiz_ac", "agiz_o", "agiz_e", "agiz_f", "agiz_m"]:
 			# G33: çizelge pozu birlikte söylemeyle zaten yumuşak; m/b/p'nin tam kapanışı bir karede görünsün diye doğrudan
 			c = h if _vizem else move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
 		elif k == "goz_kirp":
@@ -264,7 +271,7 @@ func _kapi_acik() -> bool:
 
 
 func _sifirla() -> void:
-	for k in IFADE:
+	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	for i: int in _rest:
 		skel.set_bone_pose_rotation(i, (_rest[i] as Transform3D).basis.get_rotation_quaternion())
@@ -284,6 +291,7 @@ func _hedefler(dt: float) -> Dictionary:
 			and satir["kisi"] == kisi) or (ikiz and str(kisi.get_meta("spk", "")) == str(satir.get("spk", ""))))
 	# --- ağız (G33: vizem çizelgesi)
 	var ag := Vector3.ZERO
+	var ek := Vector2.ZERO
 	_vizem = false
 	son_kaynak = ""
 	son_konum = -1.0
@@ -291,6 +299,7 @@ func _hedefler(dt: float) -> Dictionary:
 		var r := _agiz_cizelge(satir, hud, benim)
 		if not r.is_empty():
 			ag = LipSync.poz(r[0], r[1])
+			ek = LipSync.poz_ek(r[0], r[1])
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = r[1]
@@ -303,6 +312,8 @@ func _hedefler(dt: float) -> Dictionary:
 	h["agiz_ac"] = ag.x * (1.0 if sinirsiz else cene_a) / maxf(konusma, 0.01)
 	h["agiz_o"] = ag.y * kose_o
 	h["agiz_e"] = ag.z * kose_e
+	h["agiz_f"] = ek.x
+	h["agiz_m"] = ek.y
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
 	var yedek: bool = konusan and not benim and not satir.is_empty()
@@ -439,6 +450,8 @@ const AGIZ_DAR := ["giustiniani"]
 
 
 static func agiz_dar(model_ad: String) -> bool:
+	if g33c(model_ad):
+		return false      # G33c: diş yayı köşeye değmez (köşede sivri diş yok)
 	for on in AGIZ_DAR:
 		if model_ad.begins_with(on):
 			return true
@@ -482,7 +495,7 @@ func _uygula() -> void:
 		tr[k] = Vector3.ZERO
 	# G31b (DÜZELTME 8): poz çene dönmeleri toplanır; toplam tam açık çene açısıyla sınırlı (G33: yalnız agiz_ac çenelidir)
 	var jaw := 0.0
-	for ifd in IFADE:
+	for ifd in IFADE + EK_IFADE:
 		var a: float = w[ifd]
 		if a <= 0.001:
 			continue
@@ -520,6 +533,13 @@ func _uygula() -> void:
 		# Model uzayındaki dönme/öteleme → kemik yereli (yüz kemiklerinin yönelimi Head'inkiyle aynı)
 		var q: Quaternion = rot[k]
 		var ql := Quaternion(_hinv * Basis(q) * _hinv.inverse())
+		if k == "DudakAlt":
+			# G33c: alt dudak ortası çene menteşesi çevresinde çeneyle döner, sonra kendi ötelemesi
+			var qj := Quaternion(_hinv * Basis(rot["Jaw"] as Quaternion) * _hinv.inverse())
+			var oj: Vector3 = (_rest[_ki["Jaw"]] as Transform3D).origin
+			skel.set_bone_pose_rotation(i, r0.basis.get_rotation_quaternion() * qj)
+			skel.set_bone_pose_position(i, oj + qj * (r0.origin - oj) + _hinv * (tr[k] as Vector3))
+			continue
 		skel.set_bone_pose_rotation(i, r0.basis.get_rotation_quaternion() * ql)
 		skel.set_bone_pose_position(i, r0.origin + _hinv * (tr[k] as Vector3))
 	if kisi.get("talking") == true:
@@ -558,14 +578,22 @@ const NORMAL_DUZELT := true
 ## < 0,2 × 2·cep yarıçapı: bıyık altı ve sakal altı dışarıda)
 const DUDAK_IC := 0.42
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 9
+const AGIZ_IC_SURUM := 10
+
+
+## G33c ağız geometrisi (tools/yuz/agiz3.py: dudak rulosu, cep, diş yayı, dil; renk ve normal araçta kesin): oyun içi
+## ağız içi boyaması (agiz_ic), dissiz diş gizleme ve normal çevirme yapılmaz
+static func g33c(model_ad: String) -> bool:
+	return bool((Veri.M.get(model_ad, {}) as Dictionary).get("g33c", false))
 
 
 ## ölçüm: son agiz_ic çağrısında öne çevrilen normal sayısı
 static var son_normal_duzelt := 0
 
 
-static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, jaw_b: int) -> int:
+static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, jaw_b: int, model_ad := "") -> int:
+	if g33c(model_ad):
+		return 0
 	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
 		return 0
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]

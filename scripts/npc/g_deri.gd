@@ -1300,7 +1300,7 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 				arr[Mesh.ARRAY_TEX_UV] = uv
 		# G33: ağız içi cebi dudak dokusundan koyu kırmızı-kahve, alt yüzü dil (Yuz.agiz_ic; geometri değişmez)
 		if bpv > 0:
-			Yuz.agiz_ic(arr, bo, we, bpv, bind_of.get(skel.find_bone("Jaw"), -1))
+			Yuz.agiz_ic(arr, bo, we, bpv, bind_of.get(skel.find_bone("Jaw"), -1), ad)
 		if el and bpv > 0:
 			var el_b := {}
 			for b in skin.get_bind_count():

@@ -329,6 +329,28 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 	return out
 
 
+## G33c DUDAK HALKASI: Vector2(f, m) 0..1 — f: alt dudak üst dişlere (F/V vizemi), m: dudaklar birleşik ve hafif basık
+## (m b p). poz() ile aynı birlikte söyleme penceresi ve ağırlıkları; f ses zarfıyla kısılır (sessizlikte dudak dişte
+## kalmasın). g_deri_yuz.gd agiz_f / agiz_m pozlarını (DudakUst / DudakAlt kemikleri) sürer.
+static func poz_ek(c: Dictionary, t: float) -> Vector2:
+	if c.is_empty():
+		return Vector2.ZERO
+	var tt := t + ONDEN
+	var vs: PackedByteArray = c["v"]
+	var out := Vector2.ZERO
+	for j in 5:
+		var i := _bul(c, tt + (j - 2) * KARIS_ADIM)
+		if i >= 0 and i < vs.size():
+			if vs[i] == F:
+				out.x += float(KARIS_W[j])
+			elif vs[i] == KAPALI:
+				out.y += float(KARIS_W[j])
+	var z := zarf(c, tt)
+	if z >= 0.0:
+		out.x *= clampf(0.3 + z, 0.0, 1.0)
+	return out
+
+
 ## Tutulan, vurgulu tek vizemin pozu (ölçüm ve AGIZBIRIM: tools/agiz/statik_poz.json ile aynı olmalı)
 static func statik_poz(vz: int) -> Vector3:
 	var c := {"t": PackedFloat32Array([0.0, 0.5, 1.0]), "v": PackedByteArray([DINLENME, vz, DINLENME]),
