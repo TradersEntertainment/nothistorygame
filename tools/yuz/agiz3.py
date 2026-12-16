@@ -41,9 +41,9 @@ KOSE_P = 2.6              # köşe incelmesi üssü (1 − |u|^p)^(1/p) (rulo/ce
 # A2 (2): p = 3 (ortası düz: dar ağızda alt kenar V/ters üçgen olmasın), q = 0,6 (köşe badem)
 CENE_P = 3.0
 CENE_Q = 0.6
-DIS_YAR = 0.64            # üst diş yayı yarı genişliği (ağız yarı genişliği)
+DIS_YAR = 0.50            # üst diş yayı yarı genişliği (ağız yarı genişliği)
 DIS_ON = 0.085            # üst kesicilerin önü: kesik kenarının gerisi
-DIS_YAY = 0.22            # yay yanlarda bu kadar geriye kaçar (s = ±1)
+DIS_YAY = 0.30            # yay yanlarda bu kadar geriye kaçar (s = ±1)
 DIS_UST = 0.10            # diş üstü (üst dudak altında, gizli)
 DIS_UC = 0.095            # kesici ucu kesik çizgisinin altında (açılınca üst dişler görünür; kapalıda alt dudak örter)
 ALT_YAR = 0.58
@@ -55,6 +55,9 @@ DIL_ON = 0.15
 
 # --- renk (doğrusal çarpan; doku noktası üstüne)
 RULO_RENK = [(0.72, 0.56, 0.56), (0.44, 0.26, 0.25), (0.22, 0.11, 0.10)]       # dudak rengi × (sıra 1, 2, 3)
+# C (oyun içi çekim): toon ışıkta ağız içi düz siyah delik okunuyordu (çarpan 0,03 → doğrusal ≈ 0,01). Ağız içi köşe
+# rengi çarpanı üsle açılır (0,03 → 0,12; 0,3 → 0,49; 0,7 → 0,81): sıra/derinlik sırası korunur, koyu kırmızı-kahve
+IC_GAMA = 0.6
 # dudak görünmüyorsa (bıyık/sakal ya da boyasız ten) dudak rengi = ten × DUDAK_TON (doğrusal)
 DUDAK_TON = (0.80, 0.52, 0.50)
 CEP_ON = (0.26, 0.085, 0.075)                             # cep doku noktası (koyu kırmızı) × : derin sıra önü
@@ -265,6 +268,8 @@ def ic_kur(PP, UVP, ust_kay, alt_kay, zm, W, ipd, yeni, ek_tri, arkada, dc, dn, 
 
     def ekle(p, n_ist, uv, jw, renk, et):
         n_ist = np.asarray(n_ist, float); n_ist = n_ist / max(np.linalg.norm(n_ist), 1e-9)
+        if et in ("perde_kenar", "perde_derin"):
+            renk = np.clip(np.asarray(renk, float), 0, 1) ** IC_GAMA
         k = yeni(p, -n_ist, uv, jw, renk, et)
         istenen[k] = n_ist
         out["n_sabit"].append(k)

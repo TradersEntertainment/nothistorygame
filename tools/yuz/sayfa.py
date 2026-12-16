@@ -17,7 +17,7 @@ POZ = {
     # G33: yalnız dudak köşesi (çene agiz_ac'tan; vizem çizelgesi çeneyi ayrı sürer)
     # G33 (2. tur, inceleme: "O hiç yuvarlak değil"): köşe daha içe, dudak daha öne
     # G33c: O/U'da dudak ortaları öne (yuvarlak, bıyığın altından alt dudak görünür); E/I'de üst dudak kalkar (üst dişler)
-    "agiz_o": {"Agiz": {"t": [0.14, 0.0, -0.26]}, "DudakUst": {"t": [0.15, 0.04, 0.0]}, "DudakAlt": {"t": [0.15, -0.03, 0.0]}},
+    "agiz_o": {"Agiz": {"t": [0.14, 0.0, -0.26]}, "DudakUst": {"t": [0.15, -0.005, 0.0]}, "DudakAlt": {"t": [0.15, 0.012, 0.0]}},
     "agiz_e": {"Agiz": {"t": [-0.03, 0.04, 0.18]}, "DudakUst": {"t": [-0.01, 0.035, 0.0]}, "DudakAlt": {"t": [-0.01, -0.01, 0.0]}},
     "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
     "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},

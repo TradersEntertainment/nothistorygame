@@ -1,0 +1,157 @@
+TASMAVZ model=ajan vz_ACIK=1 vz_O=10 vz_U=10 vz_E=2 vz_I=2 vz_DIS=2 vz_F=2 vz_ACIK+gulumse=1 agiz_o=10 agiz_e=2
+TASMAVZ model=arkeolog_3024 0
+TASMAVZ model=asir vz_ACIK=67 vz_O=63 vz_U=64 vz_E=35 vz_I=29 vz_DIS=10 vz_F=16 vz_ORTA=10 vz_KAPALI=2 vz_ACIK+gulumse=69 agiz_o=63 agiz_e=35
+TASMAVZ model=asker_yeniceri 0
+TASMAVZ model=asker_yeniceri_mavi vz_ACIK=31 vz_O=15 vz_U=16 vz_E=30 vz_I=30 vz_DIS=25 vz_F=23 vz_ORTA=28 vz_KAPALI=12 vz_ACIK+gulumse=16 agiz_o=15 agiz_e=30
+TASMAVZ model=asker_yeniceri_yesil vz_U=1 vz_E=1 vz_I=1 vz_ORTA=1 agiz_e=1
+TASMAVZ model=astronot vz_ACIK=47 vz_O=58 vz_U=62 vz_E=39 vz_I=26 vz_DIS=6 vz_F=8 vz_ORTA=8 vz_ACIK+gulumse=47 agiz_o=58 agiz_e=39
+TASMAVZ model=azap vz_ACIK=46 vz_O=61 vz_U=51 vz_E=26 vz_I=24 vz_DIS=7 vz_F=6 vz_ORTA=8 vz_ACIK+gulumse=49 agiz_o=61 agiz_e=26
+TASMAVZ model=azap2 vz_ACIK=13 vz_O=12 vz_U=10 vz_E=12 vz_I=10 vz_DIS=2 vz_F=2 vz_ACIK+gulumse=26 agiz_o=12 agiz_e=12
+TASMAVZ model=balikci vz_ACIK=33 vz_O=45 vz_U=50 vz_E=24 vz_I=19 vz_DIS=2 vz_F=4 vz_ORTA=5 vz_ACIK+gulumse=35 agiz_o=45 agiz_e=24
+TASMAVZ model=baltaoglu vz_ACIK=3 vz_O=6 vz_U=6 vz_E=5 vz_I=3 vz_F=124 vz_KAPALI=2 vz_ACIK+gulumse=6 agiz_o=6 agiz_e=5
+TASMAVZ model=biz_cocuk vz_ACIK=38 vz_O=38 vz_U=37 vz_E=20 vz_I=14 vz_DIS=4 vz_F=49 vz_ORTA=6 vz_ACIK+gulumse=43 agiz_o=38 agiz_e=20
+TASMAVZ model=biz_erkek 0
+TASMAVZ model=biz_erkek2 vz_ACIK=79 vz_O=68 vz_U=52 vz_E=54 vz_I=32 vz_DIS=6 vz_F=7 vz_ORTA=6 vz_ACIK+gulumse=81 agiz_o=68 agiz_e=54
+TASMAVZ model=biz_erkek3 vz_ACIK=3 vz_O=2 vz_U=3 vz_E=1 vz_I=1 vz_F=1 vz_ACIK+gulumse=10 agiz_o=2 agiz_e=1
+TASMAVZ model=biz_erkek4 vz_ACIK=24 vz_O=18 vz_U=19 vz_E=26 vz_I=21 vz_DIS=8 vz_F=4 vz_ORTA=8 vz_ACIK+gulumse=34 agiz_o=18 agiz_e=26
+TASMAVZ model=biz_kadin vz_ACIK=12 vz_O=22 vz_U=19 vz_E=10 vz_I=10 vz_F=3 vz_ORTA=1 vz_ACIK+gulumse=21 agiz_o=22 agiz_e=10
+TASMAVZ model=biz_kadin2 vz_ACIK=48 vz_O=63 vz_U=62 vz_E=33 vz_I=26 vz_DIS=7 vz_F=8 vz_ORTA=9 vz_ACIK+gulumse=65 agiz_o=63 agiz_e=33
+TASMAVZ model=biz_kadin3 0
+TASMAVZ model=biz_kesis vz_ACIK=16 vz_O=20 vz_U=23 vz_E=13 vz_I=14 vz_DIS=2 vz_F=1 vz_ORTA=2 vz_ACIK+gulumse=22 agiz_o=20 agiz_e=13
+TASMAVZ model=biz_mizrakci vz_ACIK=22 vz_O=13 vz_U=11 vz_E=23 vz_I=23 vz_DIS=9 vz_F=10 vz_ORTA=11 vz_ACIK+gulumse=36 agiz_o=13 agiz_e=23
+TASMAVZ model=biz_muhafiz vz_ACIK=5 vz_O=6 vz_U=4 vz_E=2 vz_ACIK+gulumse=8 agiz_o=6 agiz_e=2
+TASMAVZ model=biz_okcu vz_ACIK=18 vz_O=5 vz_U=7 vz_E=19 vz_I=16 vz_DIS=2 vz_F=3 vz_ORTA=4 vz_ACIK+gulumse=36 agiz_o=5 agiz_e=19
+TASMAVZ model=biz_papaz vz_ACIK=20 vz_O=20 vz_U=24 vz_E=14 vz_I=15 vz_DIS=2 vz_F=4 vz_ORTA=2 vz_ACIK+gulumse=26 agiz_o=20 agiz_e=14
+TASMAVZ model=biz_saray_1 vz_ACIK=29 vz_O=35 vz_U=39 vz_E=33 vz_I=28 vz_DIS=6 vz_F=8 vz_ORTA=6 vz_ACIK+gulumse=40 agiz_o=35 agiz_e=33
+TASMAVZ model=biz_saray_2 vz_ACIK=69 vz_O=44 vz_U=37 vz_E=20 vz_I=22 vz_DIS=6 vz_F=4 vz_ORTA=5 vz_ACIK+gulumse=72 agiz_o=44 agiz_e=20
+TASMAVZ model=bizans_pecheli vz_ACIK=53 vz_O=44 vz_U=48 vz_E=18 vz_I=21 vz_DIS=2 vz_F=5 vz_ORTA=4 vz_ACIK+gulumse=54 agiz_o=44 agiz_e=18
+TASMAVZ model=buro_cemal vz_ACIK=18 vz_O=9 vz_U=9 vz_E=16 vz_I=15 vz_DIS=1 vz_F=4 vz_ORTA=2 vz_ACIK+gulumse=32 agiz_o=9 agiz_e=16
+TASMAVZ model=buro_hatice vz_ACIK=48 vz_O=59 vz_U=61 vz_E=36 vz_I=29 vz_DIS=6 vz_F=6 vz_ORTA=6 vz_ACIK+gulumse=47 agiz_o=59 agiz_e=36
+TASMAVZ model=buro_memur vz_ACIK=58 vz_O=68 vz_U=71 vz_E=58 vz_I=24 vz_DIS=10 vz_F=5 vz_ORTA=10 vz_ACIK+gulumse=60 agiz_o=68 agiz_e=58
+TASMAVZ model=buro_memure 0
+TASMAVZ model=buro_nuran 0
+TASMAVZ model=buro_riza vz_ACIK=61 vz_O=50 vz_U=48 vz_E=22 vz_I=22 vz_DIS=6 vz_F=5 vz_ORTA=6 vz_ACIK+gulumse=50 agiz_o=50 agiz_e=22
+TASMAVZ model=buro_sabri vz_ACIK=32 vz_O=29 vz_U=31 vz_E=27 vz_I=23 vz_DIS=8 vz_F=10 vz_ORTA=10 vz_ACIK+gulumse=40 agiz_o=29 agiz_e=27
+TASMAVZ model=cavus 0
+TASMAVZ model=cayci vz_ACIK=1 vz_E=1 vz_I=1 vz_F=1 vz_ACIK+gulumse=7 agiz_e=1
+TASMAVZ model=cemil vz_ACIK+gulumse=3
+TASMAVZ model=ceneviz_asker 0
+TASMAVZ model=ceneviz_tuccar vz_ACIK=45 vz_O=42 vz_U=26 vz_E=20 vz_I=20 vz_F=3 vz_ORTA=2 vz_ACIK+gulumse=47 agiz_o=42 agiz_e=20
+TASMAVZ model=cengiz vz_ACIK=1 vz_E=4 vz_I=2 vz_ACIK+gulumse=20 agiz_e=4
+TASMAVZ model=curie vz_ACIK=12 vz_O=11 vz_U=9 vz_E=18 vz_I=16 vz_DIS=2 vz_ORTA=8 vz_ACIK+gulumse=29 agiz_o=11 agiz_e=18
+TASMAVZ model=deniz vz_ACIK=57 vz_O=42 vz_U=44 vz_E=18 vz_I=16 vz_DIS=5 vz_F=2 vz_ORTA=7 vz_ACIK+gulumse=53 agiz_o=42 agiz_e=18
+TASMAVZ model=dervis vz_ACIK=68 vz_O=39 vz_U=14 vz_E=19 vz_I=12 vz_DIS=4 vz_F=3 vz_ORTA=5 vz_ACIK+gulumse=53 agiz_o=39 agiz_e=19
+TASMAVZ model=deveci vz_U=1 vz_F=22
+TASMAVZ model=diyojen 0
+TASMAVZ model=dragan vz_ACIK=18 vz_O=18 vz_U=20 vz_E=17 vz_I=15 vz_DIS=4 vz_F=6 vz_ORTA=4 vz_ACIK+gulumse=24 agiz_o=18 agiz_e=17
+TASMAVZ model=ece vz_ACIK=41 vz_O=48 vz_U=51 vz_E=19 vz_I=16 vz_DIS=2 vz_F=5 vz_ORTA=4 vz_ACIK+gulumse=42 agiz_o=48 agiz_e=19
+TASMAVZ model=edirneli_kadin vz_ACIK=41 vz_O=50 vz_U=46 vz_E=23 vz_I=17 vz_DIS=4 vz_F=4 vz_ORTA=6 vz_ACIK+gulumse=43 agiz_o=50 agiz_e=23
+TASMAVZ model=edison vz_ACIK=49 vz_O=56 vz_U=53 vz_E=57 vz_I=38 vz_DIS=6 vz_F=4 vz_ORTA=7 vz_ACIK+gulumse=53 agiz_o=56 agiz_e=57
+TASMAVZ model=einstein vz_ACIK+gulumse=1
+TASMAVZ model=evliya vz_ACIK=15 vz_O=25 vz_U=25 vz_E=13 vz_I=13 vz_F=4 vz_ORTA=2 vz_ACIK+gulumse=19 agiz_o=25 agiz_e=13
+TASMAVZ model=fatih vz_ACIK=14 vz_O=9 vz_U=9 vz_E=15 vz_I=13 vz_DIS=2 vz_F=1 vz_ORTA=4 vz_KAPALI=1 vz_ACIK+gulumse=30 agiz_o=9 agiz_e=15
+TASMAVZ model=fesli_efendi vz_ACIK=12 vz_O=15 vz_U=13 vz_E=17 vz_I=20 vz_DIS=6 vz_ORTA=9 vz_ACIK+gulumse=18 agiz_o=15 agiz_e=17
+TASMAVZ model=firuz vz_ACIK=1 vz_O=4 vz_U=2 vz_E=3 vz_I=2 vz_ACIK+gulumse=8 agiz_o=4 agiz_e=3
+TASMAVZ model=fotrlu_1920 vz_ACIK=30 vz_O=35 vz_U=37 vz_E=21 vz_I=21 vz_DIS=2 vz_F=2 vz_ORTA=4 vz_ACIK+gulumse=37 agiz_o=35 agiz_e=21
+TASMAVZ model=gagarin vz_ACIK=24 vz_O=25 vz_U=25 vz_E=35 vz_I=34 vz_DIS=6 vz_F=7 vz_ORTA=11 vz_ACIK+gulumse=34 agiz_o=25 agiz_e=35
+TASMAVZ model=galata_balikci vz_O=1 vz_U=1 vz_F=41 agiz_o=1
+TASMAVZ model=galata_ikiz vz_ACIK+gulumse=1
+TASMAVZ model=galata_noter vz_ACIK=12 vz_O=6 vz_U=6 vz_E=14 vz_I=13 vz_DIS=1 vz_ORTA=2 vz_ACIK+gulumse=28 agiz_o=6 agiz_e=14
+TASMAVZ model=galata_sarapci 0
+TASMAVZ model=galileo vz_ACIK+gulumse=8
+TASMAVZ model=giustiniani vz_ACIK=65 vz_O=77 vz_U=78 vz_E=52 vz_I=28 vz_DIS=8 vz_F=10 vz_ORTA=13 vz_ACIK+gulumse=66 agiz_o=77 agiz_e=52
+TASMAVZ model=giustiniani2 vz_ACIK=67 vz_O=65 vz_U=65 vz_E=72 vz_I=72 vz_DIS=12 vz_F=14 vz_ORTA=12 vz_ACIK+gulumse=70 agiz_o=65 agiz_e=72
+TASMAVZ model=grant vz_ACIK=45 vz_O=59 vz_U=60 vz_E=43 vz_I=28 vz_DIS=4 vz_F=8 vz_ORTA=10 vz_ACIK+gulumse=44 agiz_o=59 agiz_e=43
+TASMAVZ model=gurani 0
+TASMAVZ model=hacli_sovalye vz_ACIK=8 vz_O=6 vz_U=6 vz_E=14 vz_I=10 vz_DIS=5 vz_F=4 vz_ORTA=6 vz_ACIK+gulumse=14 agiz_o=6 agiz_e=14
+TASMAVZ model=halil vz_ACIK=22 vz_O=19 vz_U=18 vz_E=28 vz_I=21 vz_DIS=6 vz_F=6 vz_ORTA=6 vz_ACIK+gulumse=30 agiz_o=19 agiz_e=28
+TASMAVZ model=halil2 vz_O=1 vz_U=2 vz_ACIK+gulumse=1 agiz_o=1
+TASMAVZ model=hamal 0
+TASMAVZ model=hasan 0
+TASMAVZ model=hikmet vz_ACIK=20 vz_O=14 vz_U=15 vz_E=12 vz_I=14 vz_DIS=4 vz_F=4 vz_ORTA=7 vz_ACIK+gulumse=31 agiz_o=14 agiz_e=12
+TASMAVZ model=hikmet_genc vz_ACIK=21 vz_O=16 vz_U=14 vz_E=12 vz_I=11 vz_DIS=3 vz_F=6 vz_ORTA=4 vz_ACIK+gulumse=22 agiz_o=16 agiz_e=12
+TASMAVZ model=huseyin 0
+TASMAVZ model=imparator vz_ACIK=45 vz_O=53 vz_U=51 vz_E=50 vz_I=47 vz_DIS=6 vz_F=7 vz_ORTA=12 vz_ACIK+gulumse=52 agiz_o=53 agiz_e=50
+TASMAVZ model=isidoros 0
+TASMAVZ model=ismail_hamza vz_ACIK=51 vz_O=59 vz_U=57 vz_E=20 vz_I=16 vz_DIS=2 vz_F=2 vz_ORTA=4 vz_ACIK+gulumse=51 agiz_o=59 agiz_e=20
+TASMAVZ model=kadri 0
+TASMAVZ model=kanuni vz_ACIK=2 vz_O=1 vz_U=1 vz_E=4 vz_I=5 vz_ORTA=1 vz_ACIK+gulumse=22 agiz_o=1 agiz_e=4
+TASMAVZ model=karaca_bey vz_ACIK=26 vz_O=28 vz_U=29 vz_E=30 vz_I=26 vz_DIS=6 vz_F=7 vz_ORTA=9 vz_ACIK+gulumse=29 agiz_o=28 agiz_e=30
+TASMAVZ model=kasim vz_ACIK=71 vz_O=63 vz_U=60 vz_E=60 vz_I=39 vz_DIS=10 vz_F=17 vz_ORTA=12 vz_ACIK+gulumse=70 agiz_o=63 agiz_e=60
+TASMAVZ model=kleopatra vz_ACIK+gulumse=2
+TASMAVZ model=kolomb vz_ACIK=2 vz_O=1 vz_E=3 vz_I=3 vz_DIS=2 vz_F=2 vz_ACIK+gulumse=1 agiz_o=1 agiz_e=3
+TASMAVZ model=kukuletali vz_O=1 vz_U=5 agiz_o=1
+TASMAVZ model=kurye vz_ACIK=34 vz_O=40 vz_U=41 vz_E=25 vz_I=19 vz_DIS=2 vz_F=7 vz_ORTA=4 vz_ACIK+gulumse=33 agiz_o=40 agiz_e=25
+TASMAVZ model=latin_halk_1 vz_ACIK=15 vz_O=21 vz_U=24 vz_E=19 vz_I=20 vz_DIS=6 vz_F=2 vz_ORTA=6 vz_ACIK+gulumse=19 agiz_o=21 agiz_e=19
+TASMAVZ model=latin_halk_2 vz_ACIK=31 vz_O=35 vz_U=31 vz_E=24 vz_I=18 vz_DIS=5 vz_F=6 vz_ORTA=8 vz_ACIK+gulumse=36 agiz_o=35 agiz_e=24
+TASMAVZ model=latin_kaptan_c vz_O=2 vz_U=2 vz_E=4 vz_I=4 vz_ACIK+gulumse=19 agiz_o=2 agiz_e=4
+TASMAVZ model=latin_kaptan_v vz_ACIK=22 vz_O=21 vz_U=20 vz_E=29 vz_I=29 vz_DIS=10 vz_F=10 vz_ORTA=12 vz_ACIK+gulumse=36 agiz_o=21 agiz_e=29
+TASMAVZ model=leon 0
+TASMAVZ model=leonardo vz_ACIK=2 vz_O=5 vz_U=2 vz_E=3 vz_I=4 vz_F=1 vz_ACIK+gulumse=9 agiz_o=5 agiz_e=3
+TASMAVZ model=lutfi vz_ACIK=7 vz_O=6 vz_U=5 vz_E=7 vz_I=5 vz_DIS=4 vz_F=5 vz_ORTA=4 vz_KAPALI=2 vz_ACIK+gulumse=30 agiz_o=6 agiz_e=7
+TASMAVZ model=macar_elci vz_ACIK=50 vz_O=51 vz_U=47 vz_E=26 vz_I=23 vz_DIS=8 vz_F=7 vz_ORTA=9 vz_KAPALI=3 vz_ACIK+gulumse=50 agiz_o=51 agiz_e=26
+TASMAVZ model=marcopolo vz_ACIK=28 vz_O=21 vz_U=28 vz_E=25 vz_I=25 vz_DIS=6 vz_F=6 vz_ORTA=6 vz_ACIK+gulumse=40 agiz_o=21 agiz_e=25
+TASMAVZ model=mimarsinan vz_O=1 vz_U=2 agiz_o=1
+TASMAVZ model=minotto vz_ACIK=18 vz_O=9 vz_U=9 vz_E=17 vz_I=17 vz_DIS=2 vz_F=1 vz_ORTA=6 vz_ACIK+gulumse=28 agiz_o=9 agiz_e=17
+TASMAVZ model=mozart vz_ACIK=38 vz_O=38 vz_U=36 vz_E=24 vz_I=20 vz_DIS=3 vz_F=22 vz_ORTA=6 vz_ACIK+gulumse=43 agiz_o=38 agiz_e=24
+TASMAVZ model=mudur vz_ACIK=33 vz_O=34 vz_U=31 vz_E=42 vz_I=38 vz_DIS=4 vz_F=3 vz_ORTA=8 vz_ACIK+gulumse=40 agiz_o=34 agiz_e=42
+TASMAVZ model=napolyon vz_ACIK=26 vz_O=20 vz_U=20 vz_E=31 vz_I=33 vz_DIS=9 vz_F=14 vz_ORTA=14 vz_ACIK+gulumse=36 agiz_o=20 agiz_e=31
+TASMAVZ model=nasreddin vz_ACIK=23 vz_O=21 vz_U=24 vz_E=33 vz_I=34 vz_DIS=4 vz_F=8 vz_ORTA=10 vz_ACIK+gulumse=30 agiz_o=21 agiz_e=33
+TASMAVZ model=newton vz_ACIK=27 vz_O=30 vz_U=23 vz_E=12 vz_I=12 vz_ACIK+gulumse=33 agiz_o=30 agiz_e=12
+TASMAVZ model=nihat 0
+TASMAVZ model=nihat2 vz_ACIK=28 vz_O=38 vz_U=39 vz_E=39 vz_I=36 vz_DIS=4 vz_F=4 vz_ORTA=8 vz_KAPALI=1 vz_ACIK+gulumse=35 agiz_o=38 agiz_e=39
+TASMAVZ model=niko vz_ACIK=30 vz_O=24 vz_U=20 vz_E=11 vz_I=6 vz_ACIK+gulumse=24 agiz_o=24 agiz_e=11
+TASMAVZ model=niko2 vz_ACIK=31 vz_O=24 vz_U=23 vz_E=10 vz_I=8 vz_DIS=9 vz_F=4 vz_ORTA=8 vz_ACIK+gulumse=38 agiz_o=24 agiz_e=10
+TASMAVZ model=notaras vz_ACIK=29 vz_O=23 vz_U=21 vz_E=18 vz_I=14 vz_F=5 vz_ORTA=3 vz_ACIK+gulumse=29 agiz_o=23 agiz_e=18
+TASMAVZ model=novo_madenci vz_ACIK=16 vz_O=11 vz_U=11 vz_E=21 vz_I=25 vz_DIS=8 vz_F=7 vz_ORTA=9 vz_ACIK+gulumse=27 agiz_o=11 agiz_e=21
+TASMAVZ model=ordu_pazarci vz_ACIK=57 vz_O=64 vz_U=67 vz_E=32 vz_I=28 vz_DIS=7 vz_F=5 vz_ORTA=8 vz_ACIK+gulumse=58 agiz_o=64 agiz_e=32
+TASMAVZ model=osm_cocuk vz_ACIK=30 vz_O=42 vz_U=34 vz_E=17 vz_I=14 vz_DIS=2 vz_F=4 vz_ORTA=4 vz_ACIK+gulumse=30 agiz_o=42 agiz_e=17
+TASMAVZ model=osm_esir vz_ACIK=68 vz_O=58 vz_U=54 vz_E=46 vz_I=26 vz_DIS=8 vz_F=3 vz_ORTA=8 vz_ACIK+gulumse=61 agiz_o=58 agiz_e=46
+TASMAVZ model=osm_kalpak vz_ACIK=2 vz_O=2 vz_E=1 vz_F=47 vz_ORTA=1 vz_ACIK+gulumse=2 agiz_o=2 agiz_e=1
+TASMAVZ model=osm_sarikli_er vz_ACIK=3 vz_E=7 vz_I=7 vz_DIS=1 vz_F=1 vz_ACIK+gulumse=17 agiz_e=7
+TASMAVZ model=osm_sarikli_sivil vz_ACIK=40 vz_O=48 vz_U=48 vz_E=51 vz_I=23 vz_DIS=8 vz_F=20 vz_ORTA=8 vz_ACIK+gulumse=48 agiz_o=48 agiz_e=51
+TASMAVZ model=osm_ulema vz_ACIK=51 vz_O=64 vz_U=63 vz_E=52 vz_I=43 vz_DIS=6 vz_F=4 vz_ORTA=8 vz_ACIK+gulumse=59 agiz_o=64 agiz_e=52
+TASMAVZ model=osmanli_isci vz_ACIK=24 vz_O=17 vz_U=16 vz_E=16 vz_I=14 vz_ACIK+gulumse=30 agiz_o=17 agiz_e=16
+TASMAVZ model=radu vz_ACIK=14 vz_O=10 vz_U=13 vz_E=20 vz_I=18 vz_ORTA=3 vz_ACIK+gulumse=29 agiz_o=10 agiz_e=20
+TASMAVZ model=rehber_2187 vz_ACIK=59 vz_O=66 vz_U=58 vz_E=26 vz_I=22 vz_DIS=6 vz_F=4 vz_ORTA=8 vz_ACIK+gulumse=67 agiz_o=66 agiz_e=26
+TASMAVZ model=rehber_2187b vz_O=1 vz_U=2 vz_DIS=2 vz_F=4 vz_ORTA=2 vz_KAPALI=11 agiz_o=1
+TASMAVZ model=rizzo 0
+TASMAVZ model=roma_lejyoner vz_ACIK=111 vz_O=132 vz_U=133 vz_E=145 vz_I=136 vz_DIS=149 vz_F=174 vz_ORTA=147 vz_KAPALI=171 vz_ACIK+gulumse=113 agiz_o=132 agiz_e=145
+TASMAVZ model=roma_senator vz_ACIK=5 vz_O=2 vz_U=1 vz_E=8 vz_I=8 vz_DIS=1 vz_F=2 vz_ORTA=1 vz_ACIK+gulumse=31 agiz_o=2 agiz_e=8
+TASMAVZ model=s1977_cocuk vz_ACIK=32 vz_O=51 vz_U=48 vz_E=24 vz_I=21 vz_DIS=6 vz_F=7 vz_ORTA=8 vz_ACIK+gulumse=37 agiz_o=51 agiz_e=24
+TASMAVZ model=s1977_erkek vz_ACIK=40 vz_O=41 vz_U=41 vz_E=46 vz_I=28 vz_DIS=8 vz_F=6 vz_ORTA=8 vz_ACIK+gulumse=44 agiz_o=41 agiz_e=46
+TASMAVZ model=s1977_kadin vz_ACIK=51 vz_O=47 vz_U=44 vz_E=22 vz_I=18 vz_DIS=3 vz_F=16 vz_ORTA=5 vz_ACIK+gulumse=53 agiz_o=47 agiz_e=22
+TASMAVZ model=s2026_erkek vz_ACIK=24 vz_O=26 vz_U=26 vz_E=19 vz_I=19 vz_DIS=2 vz_F=3 vz_ORTA=8 vz_ACIK+gulumse=31 agiz_o=26 agiz_e=19
+TASMAVZ model=s2026_kadin vz_ACIK=39 vz_O=52 vz_U=48 vz_E=24 vz_I=20 vz_DIS=3 vz_F=5 vz_ORTA=6 vz_ACIK+gulumse=54 agiz_o=52 agiz_e=24
+TASMAVZ model=saniye vz_ACIK=25 vz_O=26 vz_U=28 vz_E=19 vz_I=19 vz_DIS=2 vz_F=3 vz_ORTA=5 vz_ACIK+gulumse=40 agiz_o=26 agiz_e=19
+TASMAVZ model=sehzade vz_ACIK=47 vz_O=54 vz_U=55 vz_E=28 vz_I=24 vz_DIS=5 vz_F=5 vz_ORTA=6 vz_ACIK+gulumse=46 agiz_o=54 agiz_e=28
+TASMAVZ model=sehzade2 vz_ACIK=6 vz_O=10 vz_U=8 vz_E=3 vz_I=2 vz_F=3 vz_ACIK+gulumse=12 agiz_o=10 agiz_e=3
+TASMAVZ model=servis_soforu vz_O=4 vz_U=5 vz_I=1 vz_F=4 vz_ACIK+gulumse=8 agiz_o=4
+TASMAVZ model=sezar vz_ACIK=4 vz_E=4 vz_I=6 vz_DIS=1 vz_F=3 vz_ORTA=1 vz_ACIK+gulumse=28 agiz_e=4
+TASMAVZ model=sfrancis vz_ACIK=68 vz_O=56 vz_U=50 vz_E=44 vz_I=24 vz_DIS=7 vz_F=25 vz_ORTA=10 vz_ACIK+gulumse=67 agiz_o=56 agiz_e=44
+TASMAVZ model=shakespeare vz_ACIK=43 vz_O=47 vz_U=48 vz_E=42 vz_I=40 vz_DIS=6 vz_F=14 vz_ORTA=8 vz_ACIK+gulumse=46 agiz_o=47 agiz_e=42
+TASMAVZ model=sipahi vz_ACIK=40 vz_O=52 vz_U=52 vz_E=21 vz_I=19 vz_DIS=2 vz_F=3 vz_ORTA=4 vz_ACIK+gulumse=43 agiz_o=52 agiz_e=21
+TASMAVZ model=sokrates vz_ACIK=2 vz_O=2 vz_U=1 vz_E=1 vz_I=1 vz_KAPALI=3 vz_ACIK+gulumse=2 agiz_o=2 agiz_e=1
+TASMAVZ model=sorucu_aga vz_ACIK=22 vz_O=22 vz_U=20 vz_E=13 vz_I=10 vz_F=1 vz_ORTA=1 vz_ACIK+gulumse=26 agiz_o=22 agiz_e=13
+TASMAVZ model=tellal vz_ACIK=1 vz_E=4 vz_I=6 vz_ACIK+gulumse=18 agiz_e=4
+TASMAVZ model=tesla vz_ACIK=31 vz_O=42 vz_U=43 vz_E=29 vz_I=24 vz_DIS=8 vz_F=10 vz_ORTA=10 vz_ACIK+gulumse=32 agiz_o=42 agiz_e=29
+TASMAVZ model=theodoros vz_ACIK=38 vz_O=48 vz_U=46 vz_E=49 vz_I=19 vz_DIS=6 vz_F=45 vz_ORTA=7 vz_ACIK+gulumse=43 agiz_o=48 agiz_e=49
+TASMAVZ model=tolga vz_ACIK=34 vz_O=29 vz_U=25 vz_E=27 vz_I=18 vz_DIS=2 vz_F=10 vz_ORTA=7 vz_ACIK+gulumse=40 agiz_o=29 agiz_e=27
+TASMAVZ model=tolga2 vz_ACIK=48 vz_O=55 vz_U=48 vz_E=24 vz_I=20 vz_DIS=6 vz_F=37 vz_ORTA=8 vz_ACIK+gulumse=69 agiz_o=55 agiz_e=24
+TASMAVZ model=tolga_fessiz vz_ACIK=49 vz_O=57 vz_U=60 vz_E=44 vz_I=21 vz_DIS=4 vz_F=4 vz_ORTA=6 vz_ACIK+gulumse=44 agiz_o=57 agiz_e=44
+TASMAVZ model=tolga_kaftan vz_ACIK+gulumse=4
+TASMAVZ model=tolga_pijama vz_ACIK=42 vz_O=45 vz_U=46 vz_E=32 vz_I=20 vz_DIS=4 vz_F=4 vz_ORTA=4 vz_ACIK+gulumse=41 agiz_o=45 agiz_e=32
+TASMAVZ model=topcubasi 0
+TASMAVZ model=tuccar vz_ACIK=46 vz_O=56 vz_U=57 vz_E=55 vz_I=48 vz_DIS=4 vz_F=5 vz_ORTA=8 vz_ACIK+gulumse=55 agiz_o=56 agiz_e=55
+TASMAVZ model=ulak vz_ACIK=38 vz_O=40 vz_U=38 vz_E=35 vz_I=27 vz_DIS=7 vz_F=6 vz_ORTA=10 vz_ACIK+gulumse=43 agiz_o=40 agiz_e=35
+TASMAVZ model=urban vz_ACIK=2 vz_O=8 vz_U=8 vz_E=5 vz_I=5 vz_ACIK+gulumse=5 agiz_o=8 agiz_e=5
+TASMAVZ model=usta_mahmud vz_ACIK=33 vz_O=38 vz_U=37 vz_E=28 vz_I=21 vz_DIS=4 vz_F=3 vz_ORTA=4 vz_ACIK+gulumse=39 agiz_o=38 agiz_e=28
+TASMAVZ model=venedik_denizci vz_F=1
+TASMAVZ model=venedik_terzi vz_ACIK=8 vz_O=8 vz_U=9 vz_E=1 vz_I=1 vz_F=6 vz_ORTA=2 vz_ACIK+gulumse=13 agiz_o=8 agiz_e=1
+TASMAVZ model=vezir vz_ACIK=40 vz_O=38 vz_U=39 vz_E=28 vz_I=24 vz_DIS=9 vz_F=10 vz_ORTA=10 vz_ACIK+gulumse=57 agiz_o=38 agiz_e=28
+TASMAVZ model=vezir2 vz_ACIK=28 vz_O=28 vz_U=30 vz_E=24 vz_I=21 vz_DIS=2 vz_F=2 vz_ORTA=8 vz_ACIK+gulumse=32 agiz_o=28 agiz_e=24
+TASMAVZ model=vlad vz_ACIK=16 vz_O=15 vz_U=16 vz_E=8 vz_I=6 vz_DIS=2 vz_F=4 vz_ORTA=3 vz_ACIK+gulumse=22 agiz_o=15 agiz_e=8
+TASMAVZ model=vlad_cocuk vz_ACIK=8 vz_O=4 vz_U=5 vz_E=10 vz_I=8 vz_DIS=2 vz_ORTA=2 vz_ACIK+gulumse=22 agiz_o=4 agiz_e=10
+TASMAVZ model=yakovos vz_O=3 vz_U=5 vz_ACIK+gulumse=4 agiz_o=3
+TASMAVZ model=zaganos vz_ACIK+gulumse=11
+TASMAVZ_TOPLAM FAIL model=156 piksel=30120 vz_ACIK=3637 vz_O=3757 vz_U=3652 vz_E=2887 vz_I=2359 vz_DIS=630 vz_F=1139 vz_ORTA=807 vz_KAPALI=208 vz_ACIK+gulumse=4400 agiz_o=3757 agiz_e=2887

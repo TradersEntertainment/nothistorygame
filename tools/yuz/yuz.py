@@ -840,7 +840,10 @@ def kur(m, s, s3, c, tex):
             for cc in range(3):
                 np.add.at(say_t, I[:, cc][I[:, cc] < nV], 1)
                 np.add.at(say_a, I[:, cc][I[:, cc] < nV], alt_t[I[:, cc] < nV])
-            alt[yak] = np.where(say_a[yak] >= 0.5 * np.maximum(say_t[yak], 1), 1.0, 0.0)
+            # G33c: dikişte aynı yerdeki köşeler (farklı UV) aynı yanı alır (sayım konum kimliğiyle; YUZTEST dikis)
+            ka_ = np.zeros(kimlik.max() + 1); kt_ = np.zeros(kimlik.max() + 1)
+            np.add.at(ka_, kimlik[:nV], say_a); np.add.at(kt_, kimlik[:nV], say_t)
+            alt[yak] = np.where(ka_[kimlik[yak]] >= 0.5 * np.maximum(kt_[kimlik[yak]], 1), 1.0, 0.0)
     if yeniden is not None:
         # yeniden örülen bölgenin alt zinciri (alt kesik köşelerine bağlı deri) tam alt, üst zinciri tam üst: kesik
         # çizgisine çok yakın kalan zincir köşesi yarım çene alıp deriyi açıklığın önüne katlıyordu (hikmet)
@@ -882,6 +885,14 @@ def kur(m, s, s3, c, tex):
             d = PP - mp
             r = np.sqrt((d[:, 2] / (agiz_yar * 1.05)) ** 2 + (d[:, 1] / (0.24 * ipd)) ** 2 + (d[:, 0] / (0.5 * ipd)) ** 2)
             pay[kn] = (1 - smooth(0.0, 1.0, r)) * gecerli * yan_m * 0.85 * (1 - 0.6 * smooth(0.6, 1.0, az / agiz_yar))
+        # G33c: kesik köşeleri ve alt kopyaları köşeye yakın (çene payı < 0,03) dudak ortası payı almaz: üst köşe ile alt
+        # kopyası aynı yerde, çenesiz; biri DudakUst alırsa O/E'de ayrılıp dikiş açıyordu (YUZTEST dikis)
+        kes_ = np.zeros(nT, bool)
+        kes_[:nV] = np.isin(kimlik[:nV], list(set(yol)))
+        kes_[nV:] = True
+        sondur_ = np.where(kes_, smooth(0.0, 0.03, lens * arka), 1.0)
+        pay["DudakUst"] = pay["DudakUst"] * sondur_
+        pay["DudakAlt"] = pay["DudakAlt"] * sondur_
         # DudakAlt çeneyle döner: çene + DudakAlt payı toplamı çene payı kadar (açıklık biçimi değişmez; köşe badem ucu)
         pay["DudakAlt"] = np.minimum(pay["DudakAlt"], pay["Jaw"])
         pay["Jaw"] = pay["Jaw"] - pay["DudakAlt"]
@@ -1756,8 +1767,11 @@ def isle(ad, kuru=False, kare=True):
                     # kestirimi ~%10 küçük kalıyordu, dudak sınırı 0,6'yla büyük açıda perde taşıyordu
                     import cene_ayar as CA
                     from ortak import yukle as _yk
-                    Y["jaw_aci"] = CA.ayarla(_yk(ad, gecici), dict(ad=ad, ipd=Y["ipd"], agiz_yar=Y["agiz_yar"],
-                                                                     dudak_sinir=s.get("dudak_sinir")))[0]
+                    ay_ = CA.ayarla(_yk(ad, gecici), dict(ad=ad, ipd=Y["ipd"], agiz_yar=Y["agiz_yar"],
+                                                          dudak_sinir=s.get("dudak_sinir")))
+                    # G33c: dar / açıklık da ayarlanan açıdan (YUZTEST çene alt sınırı dar ağızda 0,6)
+                    Y["jaw_aci"] = ay_[0]; Y["dar"] = bool(ay_[1]); Y["tavan"] = bool(ay_[3])
+                    Y["acik_cene"] = float(ay_[4]); Y["acik_dudak"] = float(ay_[5])
                 o_ = dict(ipd=Y["ipd"], jaw_aci=Y["jaw_aci"], kapak=[None if k is None else k["aci"] for k in Y["kapak"]])
                 su = {}
                 kotu = set()

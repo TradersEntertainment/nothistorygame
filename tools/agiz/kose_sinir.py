@@ -12,6 +12,10 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import tasma_denetim as TD  # noqa: E402
 
 ADIM = [1.0, 0.8, 0.6, 0.45, 0.3, 0.15, 0.0]
+# G33c: köşe çarpanı önden ve 3/4 (0°, ±45°) taşmayla seçilir. Profilde (±90°) dudak hacmi olan açık ağızda dudaklar
+# arasındaki çentikte ağız içi arka plana değer (gerçek ağız görünüşü; YUZTASMA'da ayrıca raporlanır); köşe her
+# kıpırdadığında birkaç piksel değiştiği için O/E köşesini sıfırlıyordu (156 modelin 106'sında geniş köşe 0)
+KOSE_ACILAR = [int(a) for a in os.environ.get("KOSE_ACILAR", "0,45,-45").split(",")]
 VZ = [p for p in TD.POZLAR if p.startswith("vz_")] + ["agiz_o", "agiz_e"]
 
 
@@ -21,7 +25,7 @@ def _olc(olc, pz, ko, ke, kg=1.0):
     o["kose_o"] = ko
     o["kose_e"] = ke
     o["kose_g"] = kg
-    s = TD.denetle(o["_ad"], o, secim=[(pz, a) for a in TD.ACILAR])
+    s = TD.denetle(o["_ad"], o, secim=[(pz, a) for a in KOSE_ACILAR])
     return 0 if s is None else s[0] + s[1]
 
 

@@ -80,3 +80,31 @@ Görevin EK'i: "üçgen eki ≤ 160" kalite kapısı değil, G31 tasarım sını
 - **YUZTEST üçgen sınırı:** `tests/_yuz31/yuz_denetim.gd` satır 8/235'teki 160 → 600 değişikliği bu oturumda otomatik izin
   denetiminden geçmedi (reddedildi); dosya değişmedi. Sahibinin onayıyla yapılacak; o zamana dek YUZTEST üçgen eki
   satırında KALIR (şablon modellerde ek 230–480).
+
+## Faz B: TAMAM
+
+- **Araç koşusu** (melez, YUZTASMA döngüsüyle, 4 paralel): 156/156 yüzlü model; şablon 138, şablon tutmayıp yerel 12
+  (buro_cemal, cemil, fatih, galata_balikci, galata_ikiz, gurani, isidoros, lutfi, mudur, roma_lejyoner, s1977_erkek,
+  urban), yerel de tutmayıp oturtma 4 (leon, nihat, rehber_2187b, venedik_terzi). Üçgen eki 184–524 (sınır 600).
+  Yüzsüz kaynak her modelde şimdiki (G33b) GLB'den `yuzsuz.py` ile. Kap bir kez yeniden başladı; yarım kalan 35 model
+  yeniden koşuldu.
+- **Gövde bit denetimi** (`tools/yuz/govde_denetim.py`, yeni): Head/yüz ağırlığı olmayan her köşenin konum, normal, UV,
+  eklem, ağırlığı ve o köşelerin üçgenleri yüzsüz kaynakla BİREBİR aynı: 156/156 TAMAM (`test/govde.txt`).
+- **Faz B'de bulunan ve düzeltilen kökler:**
+  - `arkada` (ağız içini derinin arkasına iten ışın) 5 ışının EN ÖNÜNÜ alıyordu: çukur yüzeyde (dudak altı, bıyık altı)
+    diş ve cep dinlenmede derinin önünde kalıyordu (hamal, venedik_denizci). Artık 9 ışının en gerisi.
+  - Diş üstü burun altına çıkıyordu (burnu ağza yakın modeller): üst dudak bandının 0,6'sıyla sınırlı. Diş yayı yarı
+    genişliği 0,64 → 0,50, yanlara kaçış 0,22 → 0,30 ipd (O'da köşeler içe gelince dişler dudak dışında kalıyordu).
+  - YUZTASMA kademesi artık G33c ağız içine de işliyor (cep derinliği / yan genişliği × 1 / 0,7 / 0,5 / 0,35).
+  - Rulo ve cep köşeye çene profiliyle incelir; rulonun 0. sırası derinin 0,012 ipd gerisinde (dinlenmede z çakışması).
+  - YUZTEST dikis (5 model): kesik köşesinin üst ve alt kopyası köşede çenesiz ama biri DudakUst alıyordu; kesik
+    köşeleri ve alt kopyaları çene payı < 0,03 iken dudak ortası payı almaz.
+  - YUZTEST çene (4 model): araç `dar` ve açıklığı kur()'un kestiriminden yazıyordu; artık ayarlanan açıdan
+    (cene_ayar.py), 156 model yeniden ayarlandı.
+  - O pozu açıklığı 0,062–0,070'e çıkmıştı: dudak ortası O ötelemeleri (0,15 öne; üst −0,005, alt +0,012).
+- **Köşe çarpanı** (`kose_sinir.py`): profil (±90°) taşması köşe her kıpırdadığında değiştiği için 156 modelin 106'sında
+  geniş (E/I) köşeyi 0'a indiriyordu; köşe çarpanı artık önden ve 3/4'ten (0°, ±45°) seçilir (`KOSE_ACILAR`). Sonuç:
+  kose_o 1,0 90 model, kose_e 1,0 111 model. `cene_a` yeniden ölçüldü (16 modelde tam çene yetmiyor).
+- İçe aktarma: tam içe aktarma bu kapta 4 kez bellek yetmezliğinden (EXIT 137) düştü; `assets/audio/voice` geçici
+  `.gdignore` ile bir kez bütün proje, sonra ses ayrı içe aktarıldı (ikisi de EXIT 0); `.gdignore` silindi, kaydedilmedi.
+  İçe aktarma her seferinde izlenen `kol_tolga_kaftan_..._doku.jpg(.import)` dosyasını değiştiriyor: geri alındı.
