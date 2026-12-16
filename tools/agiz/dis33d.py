@@ -96,14 +96,14 @@ def uygula(ad, ayar, giris, cikis):
     yaz(cikis, j2, b2)
 
 
-def tasma(ad, yol):
+def tasma(ad, yol, poz_basina=False):
     o = json.load(open(OLCU))[ad]
-    t = 0
+    t = 0; d = {}
     for pz in [p for p in TD.POZLAR if p.startswith("vz_")] + ["agiz_o", "agiz_e"]:
         s = TD.denetle(ad, o, yol=yol, secim=[(pz, a) for a in (0, 45, -45)])
         if s is not None:
-            t += s[0] + s[1]
-    return t
+            t += s[0] + s[1]; d[pz] = s[0] + s[1]
+    return (t, d) if poz_basina else t
 
 
 def bir(arg):
@@ -112,13 +112,14 @@ def bir(arg):
     m = yukle(ad, yol)
     if not m["g31b"].get("dis_tri") or m["j"].get("extras", {}).get("g33d_dis"):
         return ad, None, None, None
-    t0 = tasma(ad, yol)
+    t0, d0 = tasma(ad, yol, True)
     gec = os.path.join(KADRO, "." + ad + ".dis33d.glb")
     sec = None; ts = t0
     for ayar in KADEME:
         uygula(ad, ayar, yol, gec)
-        t = tasma(ad, gec)
-        if t <= t0 + TASMA_PAY:
+        t, d = tasma(ad, gec, True)
+        # G33d-2: POZ BAŞINA da artmaz (toplam düşerken F'de diş dudak dışına çıkıyordu: biz_erkek2, vezir2, kasim)
+        if t <= t0 + TASMA_PAY and all(d[p] <= d0.get(p, 0) + TASMA_PAY for p in d):
             sec = ayar; ts = t
             break
     if sec is not None and not kuru:

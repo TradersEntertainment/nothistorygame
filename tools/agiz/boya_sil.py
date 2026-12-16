@@ -29,10 +29,14 @@ from glb import ekle, yaz
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yuz", "olcu.json")
 # boyalı ağız (EK 3: tara ve listele — olcu.json "boyali" alanında gülümseme/sırıtma işaretli modeller)
 DUDAK = np.array([0.80, 0.50, 0.48])     # doğal dudak = ten × DUDAK (doğrusal)
-DUDAK_PAY = 0.02                          # biyik: dudak boyası üst dudakta bu kadar (ipd) daha yukarı taşar
+DUDAK_PAY = 0.01                          # biyik: dudak boyası üst dudakta bu kadar (ipd) daha yukarı taşar
 DUDAK_UST = 0.075                         # üst dudak kalınlığı (ipd, ortada)
 DUDAK_ALT = 0.095                         # alt dudak kalınlığı
+BIYIK_UST = 0.060                         # biyik: üst dudak (bıyık altı) kalınlığı
+BIYIK_ALT = 0.070                         # biyik: alt dudak kalınlığı
+BIYIK_KARIS = 0.85                        # biyik: dudak rengi payı (kalanı doku)
 ELIPS_YAN = 1.75
+DAR = os.environ.get("BOYA_DAR", "") == "1"   # sil: elips yalnız dudaklar (bıyık/kirli sakal korunur)
 ELIPS_ALT = 0.36
 
 
@@ -156,12 +160,23 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     dz = (cen[:, 2] - c[2]) / ipd; dy = (cen[:, 1] - c[1]) / ipd
     burun = float(o.get("burun_agiz") or 0.4 * ipd) / ipd
     yukari = min(0.34, 0.80 * burun)
-    if kip == "sil" and biyikli(m, o, c):
+    if kip == "sil" and (DAR or biyikli(m, o, c)):
         # bıyıklı boyalı ağız (müdür, giustiniani...): elips yalnız dudakları kapsar, bıyık silinmez
         yukari = min(yukari, DUDAK_UST + 0.05)
     tris = np.nonzero((np.abs(dz) < 2.2 * ELIPS_YAN * W / ipd) & (dy < 2.0 * yukari) & (dy > -2.2 * ELIPS_ALT)
                       & (cen[:, 0] > c[0] - 0.5 * ipd) & (n[:, 0] > 0))[0]
-    tex0 = np.asarray(doku(m)).astype(np.float64) / 255.0
+    rev = os.environ.get("BOYA_KAYNAK_REV", "")
+    if rev:
+        # yeniden boyama: doku, boyanmamış git sürümünden (geometri şimdiki GLB'den)
+        import subprocess, tempfile
+        ham = subprocess.run(["git", "show", "%s:assets/models/g/kadro/%s.glb" % (rev, ad)], cwd=os.path.dirname(KADRO.rstrip("/")) + "/../../..",
+                             capture_output=True, check=True).stdout
+        with tempfile.NamedTemporaryFile(suffix=".glb", delete=False) as f:
+            f.write(ham); tyol = f.name
+        tex0 = np.asarray(doku(yukle(ad, tyol))).astype(np.float64) / 255.0
+        os.remove(tyol)
+    else:
+        tex0 = np.asarray(doku(m)).astype(np.float64) / 255.0
     th, tw = tex0.shape[:2]
     r = tara(m, tris, tw, th, P, wl)
     if r is None:
@@ -213,8 +228,8 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     kes = np.interp(tz, kut, ky)
     u = np.clip(np.abs(tz) / (W / ipd), 0, 1.2)
     ince = np.clip(1 - u ** 2.2, 0, 1) ** 0.6
-    hu = (DUDAK_UST + (DUDAK_PAY if kip == "biyik" else 0.0)) * ince
-    ha = DUDAK_ALT * ince
+    hu = ((BIYIK_UST + DUDAK_PAY) if kip == "biyik" else DUDAK_UST) * ince
+    ha = (BIYIK_ALT if kip == "biyik" else DUDAK_ALT) * ince
     d = ty - kes
     ag = np.where(d >= 0, smooth(hu + 0.018, hu - 0.018, d), smooth(-ha - 0.015, -ha + 0.015, d)) * (u < 1.0)
     ag *= smooth(1.0, 0.85, u)
@@ -223,10 +238,17 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
         bur = (np.abs(tz) < 0.25) & (ty > 0.6 * burun) & (ty < 1.4 * burun)
         if bur.sum() > 10:
             ten = np.median(col[bur], 0)
+    # biyik (G33d-2 ara kontrol: "şişik, yapıştırılmış plastik dudak", "ruj"): daha koyu ve az doygun; dokunun kıl
+    # ayrıntısı daha çok kalır (dudak rengi dokuyla BIYIK_KARIS oranında karışır)
     dudak = ten * DUDAK * (0.82 if kip == "biyik" else 1.0)
+    if kip == "biyik":
+        gri = float(dudak @ np.array([0.2126, 0.7152, 0.0722]))
+        dudak = 0.85 * (gri + 0.75 * (dudak - gri))
     # dokunun ışık ayrıntısı (kıl, kıvrım) dudakta da biraz kalır: düz boya değil
     ayr = np.clip(lum(yeni_c) / max(lum(ten), 1e-4), 0.55, 1.2)
     ayr = 1 + 0.45 * (ayr - 1)
+    if kip == "biyik":
+        ag = ag * BIYIK_KARIS
     yeni_c = yeni_c * (1 - ag[:, None]) + (dudak[None] * ayr[:, None]) * ag[:, None]
     yeni[ys, xs] = yeni_c
     dudak_px = int((ag > 0.5).sum())

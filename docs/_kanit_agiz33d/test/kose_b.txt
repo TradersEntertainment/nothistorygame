@@ -1,0 +1,102 @@
+KOSESINIR model=arkeolog_3024 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=asir kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=30 kalan=32 vz_U=2 vz_I=3 vz_F=24 vz_ORTA=1
+KOSESINIR model=asker_yeniceri_mavi kose_o=1.00 kose_e=0.00 kose_g=1.00 kosesiz=248 kalan=211 vz_ACIK=21 vz_O=16 vz_U=26 vz_E=28 vz_I=27 vz_DIS=17 vz_F=24 vz_ORTA=14 vz_KAPALI=12 vz_ACIK+gulumse=19 agiz_o=16 agiz_e=28
+KOSESINIR model=asker_yeniceri_yesil kose_o=1.00 kose_e=0.80 kose_g=1.00 kosesiz=1 kalan=6 vz_ACIK+gulumse=1
+KOSESINIR model=astronot kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=3 
+KOSESINIR model=azap kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=azap2 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=balikci kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=baltaoglu kose_o=0.80 kose_e=0.60 kose_g=1.00 kosesiz=129 kalan=123 vz_ACIK=3 vz_O=7 vz_U=6 vz_E=8 vz_I=6 vz_F=78 vz_ORTA=3 vz_ACIK+gulumse=3 agiz_o=7 agiz_e=8
+KOSESINIR model=biz_cocuk kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=biz_erkek2 kose_o=0.60 kose_e=0.00 kose_g=0.80 kosesiz=417 kalan=384 vz_F=381 vz_ORTA=3 vz_ACIK+gulumse=33
+KOSESINIR model=biz_erkek3 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=biz_erkek4 kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=3 
+KOSESINIR model=biz_kadin kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=biz_kadin2 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=biz_muhafiz kose_o=0.15 kose_e=1.00 kose_g=1.00 kosesiz=59 kalan=40 vz_ACIK=5 vz_O=10 vz_U=7 vz_E=7 vz_I=6 vz_ACIK+gulumse=7 agiz_o=10 agiz_e=7
+KOSESINIR model=biz_okcu kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=biz_papaz kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=biz_saray_1 kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=biz_saray_2 kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=12 kalan=14 vz_F=12
+KOSESINIR model=bizans_pecheli kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=buro_hatice kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=buro_memur kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=buro_riza kose_o=1.00 kose_e=0.30 kose_g=1.00 kosesiz=38 kalan=44 vz_F=38
+KOSESINIR model=buro_sabri kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=cemil kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=ceneviz_tuccar kose_o=0.30 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=deniz kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=dervis kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=1 kalan=5 vz_ACIK+gulumse=1
+KOSESINIR model=deveci kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=17 kalan=22 vz_F=17
+KOSESINIR model=dragan kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=ece kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=3 
+KOSESINIR model=edison kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=evliya kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=fesli_efendi kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=fotrlu_1920 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=galata_balikci kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=2 kalan=2 vz_F=2
+KOSESINIR model=galata_ikiz kose_o=0.30 kose_e=1.00 kose_g=1.00 kosesiz=4 kalan=5 vz_ACIK=2 vz_ACIK+gulumse=2
+KOSESINIR model=giustiniani kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=giustiniani2 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=grant kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=halil2 kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=hasan kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=hikmet_genc kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=imparator kose_o=0.60 kose_e=0.60 kose_g=1.00 kosesiz=44 kalan=51 vz_F=44
+KOSESINIR model=ismail_hamza kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=karaca_bey kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=kasim kose_o=0.80 kose_e=0.60 kose_g=1.00 kosesiz=63 kalan=69 vz_F=63
+KOSESINIR model=kukuletali kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=kurye kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=3 
+KOSESINIR model=latin_halk_1 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=latin_halk_2 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=latin_kaptan_c kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=leon kose_o=1.00 kose_e=0.60 kose_g=1.00 kosesiz=5 kalan=12 vz_ACIK+gulumse=5
+KOSESINIR model=lutfi kose_o=0.80 kose_e=0.00 kose_g=1.00 kosesiz=24 kalan=21 vz_ACIK=1 vz_O=1 vz_U=1 vz_I=4 vz_DIS=2 vz_F=5 vz_ORTA=5 vz_KAPALI=2 vz_ACIK+gulumse=2 agiz_o=1
+KOSESINIR model=macar_elci kose_o=1.00 kose_e=0.00 kose_g=0.00 kosesiz=597 kalan=427 vz_ACIK=31 vz_O=28 vz_U=31 vz_E=29 vz_I=29 vz_DIS=68 vz_F=82 vz_ORTA=71 vz_KAPALI=31 vz_ACIK+gulumse=140 agiz_o=28 agiz_e=29
+KOSESINIR model=marcopolo kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=newton kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=nihat2 kose_o=0.60 kose_e=0.80 kose_g=1.00 kosesiz=1 kalan=10 vz_KAPALI=1
+KOSESINIR model=niko kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=niko2 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=notaras kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=novo_madenci kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=ordu_pazarci kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=osm_cocuk kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=osm_esir kose_o=0.60 kose_e=0.80 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=osm_kalpak kose_o=1.00 kose_e=0.45 kose_g=1.00 kosesiz=61 kalan=65 vz_F=61
+KOSESINIR model=osm_sarikli_er kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=osm_sarikli_sivil kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=osm_ulema kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=osmanli_isci kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=radu kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=rehber_2187 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=rehber_2187b kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=15 kalan=15 vz_DIS=1 vz_F=2 vz_ORTA=1 vz_KAPALI=11
+KOSESINIR model=rizzo kose_o=1.00 kose_e=0.45 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=roma_lejyoner kose_o=0.45 kose_e=0.60 kose_g=1.00 kosesiz=1553 kalan=1560 vz_ACIK=103 vz_O=116 vz_U=127 vz_E=120 vz_I=134 vz_DIS=142 vz_F=162 vz_ORTA=142 vz_KAPALI=163 vz_ACIK+gulumse=108 agiz_o=116 agiz_e=120
+KOSESINIR model=s1977_cocuk kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=s1977_kadin kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=s2026_kadin kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=sehzade kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=2 
+KOSESINIR model=sehzade2 kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=servis_soforu kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=3 kalan=9 vz_F=3
+KOSESINIR model=sfrancis kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=shakespeare kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=5 
+KOSESINIR model=sipahi kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=sokrates kose_o=1.00 kose_e=0.00 kose_g=1.00 kosesiz=24 kalan=25 vz_ACIK=2 vz_O=2 vz_U=2 vz_E=2 vz_I=2 vz_KAPALI=3 vz_ACIK+gulumse=7 agiz_o=2 agiz_e=2
+KOSESINIR model=sorucu_aga kose_o=0.15 kose_e=1.00 kose_g=1.00 kosesiz=3 kalan=5 vz_ACIK=3
+KOSESINIR model=tesla kose_o=1.00 kose_e=0.80 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR model=tolga2 kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=2 kalan=7 vz_F=2
+KOSESINIR model=tolga_fessiz kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=tolga_kaftan kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=tolga_pijama kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=tuccar kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=7 
+KOSESINIR model=ulak kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=1 
+KOSESINIR model=usta_mahmud kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=3 
+KOSESINIR model=venedik_denizci kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=3 kalan=2 vz_DIS=2 vz_F=1
+KOSESINIR model=venedik_terzi kose_o=1.00 kose_e=0.15 kose_g=0.80 kosesiz=38 kalan=39 vz_ACIK=4 vz_O=3 vz_U=2 vz_E=1 vz_I=2 vz_DIS=1 vz_F=10 vz_ACIK+gulumse=11 agiz_o=3 agiz_e=1
+KOSESINIR model=vezir kose_o=0.60 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=4 
+KOSESINIR model=vezir2 kose_o=0.60 kose_e=0.30 kose_g=1.00 kosesiz=170 kalan=172 vz_F=170
+KOSESINIR model=vlad kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=3 
+KOSESINIR model=vlad_cocuk kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=6 
+KOSESINIR yazildi model=101

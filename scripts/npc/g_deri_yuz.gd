@@ -66,6 +66,8 @@ const KAPANIS := 0.15
 const UZAK_BAS := 1.3
 const UZAK_ARALIK := 1.7
 const UZAK_ARTI := 0.30
+## G33d-2: konuşurken ağız köşesi ifadelerinin (alay, gülümseme) payı
+const KONUSMA_KOSE_IFADE := 0.35
 var _kam_uzak := 0.0
 const ACILIS := 0.06
 ## Sesi olmayan konuşan / dinleyen / sohbet eden figüran: kıpırtı aralığı (sn) ve en büyük çene (çizelge ölçeğinde)
@@ -381,6 +383,12 @@ func _hedefler(dt: float) -> Dictionary:
 	if boyali_kas:
 		h["kas_cat"] = minf(float(h.get("kas_cat", 0.0)), 0.5)
 		h["kas_kalk"] = minf(float(h.get("kas_kalk", 0.0)), 0.6)
+	# --- G33d-2: konuşurken (vizem) ağız KÖŞESİ ifadeleri kısılır: skeptic/alay (tek köşe yukarı) ve gülümseme vizem
+	# şekillerini bastırıp ağzı tek yana kaydırıyordu (Tolga 10a: "sabit sırıtma, Ü tek yana kayık"). Kaş ifadesi aynen.
+	if _vizem:
+		h["alay"] = float(h.get("alay", 0.0)) * KONUSMA_KOSE_IFADE
+		h["gulumse"] = float(h.get("gulumse", 0.0)) * KONUSMA_KOSE_IFADE
+		h["uzgun"] = float(h.get("uzgun", 0.0)) * 0.6
 	# --- G33: gülümseme köşeyi zaten genişletir; geniş vizem üstüne binmez (köşe aşırı gerilip perde taşıyordu)
 	h["agiz_e"] = float(h["agiz_e"]) * (1.0 - clampf(float(h.get("gulumse", 0.0)), 0.0, 1.0))
 	# G33b: çene açıkken gülümseme köşesi model başına (cep köşeden sızmasın; tools/yuz/tasma_denetim.py vz_ACIK+gulumse)
