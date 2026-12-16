@@ -1,4 +1,4 @@
-# G33d durum: SÜRÜYOR
+# G33d durum: BİTTİ
 
 Dal `wip/agiz33d` (taban dd549464 = G33c sonu + YUZTEST üçgen eki sınırı 600). Görev: konuşan ağız 4. tur — OYUNDA
 OKUNAN konuşma (genlik, diş yayı, O/U, simetri, uzak kamera).
@@ -151,3 +151,14 @@ OKUNAN konuşma (genlik, diş yayı, O/U, simetri, uzak kamera).
   hâliyle Faz C.
 - Değişen GLB'ler: 156 yüzlü kadro modelinin hepsi (diş, ağız içi rengi; 25'inde doku). Yen dokusu değişikliği olan
   theodoros.glb dahil (birleştirmede yen dokusu yeniden uygulanmalı).
+
+## Faz C: TAMAM (görsel kapı geçmedi)
+
+- Oyun içi çekimler (`tests/_agiz33d/cek.sh`, 30 kare/sn, sesli mp4 `video/sonra/`, CSV `test/cekim_c/`): Hikmet 3
+  (yakın + oyun), Nihat 10a, Fatih 43o, Fatih 12 (yakın + oyun), Tolga 10a, Theodoros 23, Giustiniani 26, İmparator 12b
+  (yakın; ilk kez), figüran (3 kişi; yalnız osm_ulema ağız açtı). Nihat/Fatih/Tolga satırları bölümde yinelenmediği için
+  oyun kipi yalnız Hikmet ve Fatih 12'de çıktı.
+- Önce|sonra 10 şerit çifti, iki taze kör inceleyici (`inceleme/faz_c_puan.txt`): kapı (her şerit ≥ 7) GEÇMEDİ; en iyi
+  Hikmet 7/7/6 · 8/8/7. Ayrıntı ve kökler `rapor.md`.
+- Testler: PARSECHECK PASS (398), YUZTEST PASS hata=0 (156), AGIZBIRIM PASS, gövde 156/156, 11 yüzlü bölüm AUTOTEST
+  PASS denetim 0 SCRIPT ERROR 0, YUZPERF artış yok, RINFO 10a/26 ölçüldü, YUZTASMA vizem 3 085 (KALDI).

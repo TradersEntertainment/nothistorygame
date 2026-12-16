@@ -92,7 +92,7 @@ YUZAUDIT model=latin_kaptan_v yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.35% dar=
 YUZAUDIT model=leon yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.45% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=108 perde=14 perde_kayma=0.038 renk=1 uv2=1 maske=228 sinir=1.00 oran=1.00
 YUZAUDIT model=leonardo yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.45% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=true ucgen_ek=512 perde=92 perde_kayma=0.017 renk=1 uv2=1 maske=269 sinir=1.00 oran=1.00
 YUZAUDIT model=lutfi yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.49% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=232 perde=86 perde_kayma=0.022 renk=1 uv2=1 maske=396 sinir=1.00 oran=1.00
-YUZAUDIT model=macar_elci yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.55% dar=true dikis=1 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=506 perde=92 perde_kayma=0.027 renk=1 uv2=1 maske=585 sinir=0.62 oran=0.63 HATA=dikis
+YUZAUDIT model=macar_elci yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.55% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=506 perde=92 perde_kayma=0.027 renk=1 uv2=1 maske=585 sinir=0.62 oran=0.63
 YUZAUDIT model=marcopolo yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.58% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=502 perde=92 perde_kayma=0.020 renk=1 uv2=1 maske=533 sinir=0.89 oran=0.90
 YUZAUDIT model=mimarsinan yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.06% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=512 perde=92 perde_kayma=0.016 renk=1 uv2=1 maske=255 sinir=1.00 oran=1.00
 YUZAUDIT model=minotto yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.50% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=false ucgen_ek=506 perde=92 perde_kayma=0.023 renk=1 uv2=1 maske=467 sinir=1.00 oran=1.00
@@ -158,4 +158,8 @@ YUZAUDIT model=vlad yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.50% dar=true dikis
 YUZAUDIT model=vlad_cocuk yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.43% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=true ucgen_ek=504 perde=92 perde_kayma=0.019 renk=1 uv2=1 maske=665 sinir=1.00 oran=1.00
 YUZAUDIT model=yakovos yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.27% dar=true dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=true ucgen_ek=500 perde=92 perde_kayma=0.016 renk=1 uv2=1 maske=479 sinir=1.00 oran=1.00
 YUZAUDIT model=zaganos yontem=kemik sekil=9 jaw=1 kemik=9 cene=1.45% dar=false dikis=0 head05=0.00000 kapanis=0.000 kapak=[0.0, 0.0] dogrulandi=true ucgen_ek=142 perde=14 perde_kayma=0.017 renk=1 uv2=1 maske=92 sinir=0.78 oran=0.79
-YUZTEST FAIL hata=1 model=158 yuzlu=156
+YUZTEST PASS hata=0 model=158 yuzlu=156
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
