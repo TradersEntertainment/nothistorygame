@@ -26,6 +26,9 @@ KADEME = [(0.78, 0.45), (0.72, 0.55), (0.66, 0.65), (0.61, 0.8),
           (0.78, 0.45, 0.9), (0.72, 0.55, 0.9), (0.66, 0.65, 0.9), (0.61, 0.8, 0.9), (0.58, 0.9, 0.9)]
 # kademe kabulü: taşma artışı ≤ TASMA_PAY piksel (tek cep pikseli kıpırtısı; YUZTASMA toplamı ayrıca denetlenir)
 TASMA_PAY = 3
+# DIS_KOSESIZ=1: köşe kemiğine bağlı kademeler atlanır (macar_elci: yan diş köşesi dikişte ayrıldı, YUZTEST dikis)
+if os.environ.get("DIS_KOSESIZ") == "1":
+    KADEME = [k for k in KADEME if len(k) < 3]
 KOYU = 0.45
 PAY = 0.012
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yuz", "olcu.json")
