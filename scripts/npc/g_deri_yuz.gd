@@ -58,6 +58,9 @@ const DUYGU := {
 	"worried": {"kas_kalk": 0.45, "uzgun": 0.3},
 	"skeptic": {"alay": 0.7, "kas_cat": 0.15},
 }
+## G33e: dinlenme köşesi düzeltmesi (ipd; R, L): Tolga2'nin 3B kesiği dokudaki eski gülümsemeyi izliyor (kesik ortası
+## köşelerden 0,067 / 0,078 ipd aşağıda: hafif U, köşe farkı A'da %8,5). Köşeler sürekli aşağı (sağ biraz daha çok).
+const KOSE_DUZELT := {"tolga2": Vector2(-0.066, -0.057)}
 ## Uzaklık kapısı (m)
 const UZAK := 15.0
 ## Kapanış süresi (sn): satır bitince ağız bu sürede kapanır
@@ -249,6 +252,8 @@ func _guncelle(dt: float) -> void:
 		_son_imza = imza
 		_uygula()
 	_sifir = false
+	if UZAK_KONT:
+		_uzak_yaz()
 
 
 ## Ağırlıklar hedefe: ağız hızlı açılır, KAPANIS sürede kapanır; göz anında; ifade yumuşak
@@ -281,6 +286,8 @@ func _kapi_acik() -> bool:
 
 
 func _sifirla() -> void:
+	for m: ShaderMaterial in _uzak_malz:
+		m.set_shader_parameter("agiz_x", Vector3.ZERO)
 	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	for i: int in _rest:
@@ -316,7 +323,14 @@ func _hedefler(dt: float) -> Dictionary:
 		else:
 			ag.x = _kipirti(dt)
 			son_kaynak = "kipirti"
-	elif kisi.get("chatting") == true or (hud and hud.line_open and kisi.get("look_target") != null):
+	elif kisi.get("chatting") == true:
+		# G33e: sohbet eden figüran KONUŞUR gibi (görünür hece salınımı, sırayla susar; herkes aynı anda değil)
+		var sh := _sohbet(dt)
+		ag.x = sh.x
+		ag.y = sh.y
+		ag.z = sh.z
+		son_kaynak = "sohbet"
+	elif hud and hud.line_open and kisi.get("look_target") != null:
 		ag.x = _kipirti(dt)
 		son_kaynak = "kipirti"
 	# G33d UZAK KAMERA: oyunun diyalog kamerası uzaklığında (≈ 2–4 m) ağız birkaç piksel: ünlü açıklığı uzaklıkla artar
@@ -456,6 +470,47 @@ func _kipirti(dt: float) -> float:
 	return KIPIRTI_CENE * sin(PI * _kip_t / 1.1) * (0.65 + 0.35 * sin(_kip_t * 6.0))
 
 
+## G33e SOHBET (figüran): sohbet eden figürlerin çoğunda kıpırtı görünmüyordu (KIPIRTI_CENE 0,10, 4,5–9 sn'de bir).
+## Konuşma öbeği (SOHBET_KONUS sn) ↔ dinleme arası (SOHBET_DINLE sn) sırayla; öbek içinde hece salınımı (4–6 hece/sn,
+## çene SOHBET_CENE aralığında rastgele, arada ünsüz kapanması), ara sıra yuvarlak/geniş köşe. Başlangıç evresi kişiye
+## göre rastgele: aynı gruptaki figüranlar aynı anda konuşmaz.
+const SOHBET_KONUS := Vector2(1.6, 3.4)
+const SOHBET_DINLE := Vector2(1.2, 3.0)
+const SOHBET_CENE := Vector2(0.35, 0.75)
+var _soh_t := -1.0
+var _soh_konus := false
+var _soh_sure := 0.0
+var _hec_t := 0.0
+var _hec_sure := 0.2
+var _hec_hedef := Vector3.ZERO
+
+
+func _sohbet(dt: float) -> Vector3:
+	if _soh_t < 0.0:
+		_soh_konus = _rng.randf() < 0.5
+		_soh_sure = _rng.randf_range(0.2, 2.5)
+		_soh_t = 0.0
+	_soh_t += dt
+	if _soh_t > _soh_sure:
+		_soh_t = 0.0
+		_soh_konus = not _soh_konus
+		_soh_sure = _rng.randf_range(SOHBET_KONUS.x, SOHBET_KONUS.y) if _soh_konus else _rng.randf_range(SOHBET_DINLE.x, SOHBET_DINLE.y)
+	if not _soh_konus:
+		return Vector3.ZERO
+	_hec_t += dt
+	if _hec_t > _hec_sure:
+		_hec_t = 0.0
+		_hec_sure = _rng.randf_range(0.16, 0.26)
+		var r := _rng.randf()
+		var c := _rng.randf_range(SOHBET_CENE.x, SOHBET_CENE.y)
+		_hec_hedef = Vector3(c, 0.7 if r < 0.2 else 0.0, 0.7 if r > 0.75 else 0.0)
+	# hece: açılır, ortada tepe, sonda ünsüze kapanır (öbeğin başı/sonu yumuşak)
+	var x := _hec_t / _hec_sure
+	var zarf := sin(PI * clampf(x, 0.0, 1.0))
+	var kenar := clampf(_soh_t / 0.25, 0.0, 1.0) * clampf((_soh_sure - _soh_t) / 0.25, 0.0, 1.0)
+	return _hec_hedef * Vector3(zarf * kenar, 1.0, 1.0) * Vector3(1.0, zarf, zarf)
+
+
 ## 0.99.138 (Fable denetimi): kapalı kapak çevresinden açık, kirpiksiz düz bir yama; gözler boş/beyaz görünüyordu
 ## (gece daha kötü). Kapak rengi çevre teninden alınıp kirpik çizgisi gelene dek göz kırpma ve kapalı göz yok.
 const KIRPMA := false
@@ -547,6 +602,11 @@ func _uygula() -> void:
 					var ac: float = float(kapak[0 if sag else 1])
 					rot[h] = Quaternion(Vector3(0, 0, 1), -ac * float(v["kapa"]) * a) * rot[h]
 	rot["Jaw"] = Quaternion(Vector3(0, 0, 1), maxf(jaw, -cene)) * rot["Jaw"]
+	# G33e: modelin dinlenme ağzı dokudaki eski gülümsemeyi izliyorsa köşe sürekli aşağı (U biçimi düzelir)
+	var kd: Vector2 = KOSE_DUZELT.get(ad, Vector2.ZERO)
+	if kd != Vector2.ZERO:
+		tr["Agiz_R"] += Vector3(0.0, kd.x * ipd, 0.0)
+		tr["Agiz_L"] += Vector3(0.0, kd.y * ipd, 0.0)
 	for k in KEMIKLER:
 		var i: int = _ki[k]
 		var r0: Transform3D = _rest[i]
@@ -724,3 +784,160 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 	arr[Mesh.ARRAY_COLOR] = cl
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	return cep.size()
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## G33e UZAK KAMERA KONTRASTI (malzeme): oyunun diyalog kamerasında (yüz 30–40 piksel) ağız açıklığı tam olsa da dudak ve
+## ağız içi tenle aynı parlaklıkta kalıp okunmuyordu (kör inceleme 2–3). Yüzlü modelin malzemesi (BaseMaterial3D: toon)
+## kendi ürettiği gölgelendirici koduyla ShaderMaterial'a çevrilir ve fragment'a yalnız UZAKLIKLA artan bir terim eklenir:
+## ağız içi (COLOR_0 alfa 253/254) koyulaşır, dişler (252) biraz açılır, dudak (ağız çevresi elipsi; kişi başına her kare
+## ağız kemiklerinden) koyulaşıp kızıllaşır. Yakın planda (≤ UZAK_KONT_BAS m) terim 0: yakın kare aynen. Kod üretilemezse
+## (başsız sürücü) malzeme değişmez.
+const UZAK_KONT_BAS := 1.3
+const UZAK_KONT_SON := 3.2
+const UZAK_IC_K := 0.42         # ağız içi çarpanı (tam uzaklıkta)
+const UZAK_DIS_K := 1.25        # diş
+const UZAK_DUDAK_K := Vector3(0.62, 0.50, 0.48)   # dudak (tam uzaklıkta, elips ortasında)
+const UZAK_KONT := true
+static var _uzak_sh := {}       # taban kodu → Shader
+
+const _UZAK_KOD := """shader_type spatial;
+// G33e: GDeri yüzlü model malzemesi (g_deri.gd _malzeme BaseMaterial3D ayarlarının aynısı: toon yayınık/parıltı, köşe
+// rengi albedo, çift yüz, gölge almaz, kenar ışığı, gece dolgu ışığı UV2 çarpımı) + uzak kamera ağız kontrastı
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_toon, specular_toon, shadows_disabled;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform sampler2D texture_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform float specular = 0.2;
+uniform float metallic = 0.0;
+uniform float roughness = 0.9;
+uniform float rim = 0.12;
+uniform float rim_tint = 0.5;
+uniform vec4 emission : source_color = vec4(1.0);
+uniform float emission_energy = 0.0;
+uniform sampler2D texture_emission : source_color, hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform bool emission_uv2 = false;
+uniform vec3 agiz_m = vec3(0.0);
+uniform vec3 agiz_x = vec3(0.0);
+uniform vec3 agiz_y = vec3(0.0);
+uniform float agiz_uzak_bas = 1.3;
+uniform float agiz_uzak_son = 3.2;
+uniform float agiz_ic_k = 0.42;
+uniform float agiz_dis_k = 1.25;
+uniform vec3 agiz_dudak_k = vec3(0.7, 0.52, 0.5);
+
+void fragment() {
+	vec4 albedo_tex = texture(texture_albedo, UV);
+	albedo_tex *= COLOR;
+	ALBEDO = albedo.rgb * albedo_tex.rgb;
+	METALLIC = metallic;
+	SPECULAR = specular;
+	ROUGHNESS = roughness;
+	RIM = rim;
+	RIM_TINT = rim_tint;
+	if (emission_energy > 0.0) {
+		vec3 emission_tex = texture(texture_emission, emission_uv2 ? UV2 : UV).rgb;
+		EMISSION = (emission.rgb * emission_tex) * emission_energy;
+	}
+	float g33e_f = smoothstep(agiz_uzak_bas, agiz_uzak_son, length(VERTEX));
+	if (g33e_f > 0.0) {
+		float g33e_a = COLOR.a * 255.0;
+		float g33e_ic = smoothstep(252.6, 252.9, g33e_a) * (1.0 - smoothstep(254.6, 254.9, g33e_a));
+		float g33e_dis = smoothstep(251.6, 251.9, g33e_a) * (1.0 - smoothstep(252.1, 252.4, g33e_a));
+		vec3 g33e_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - agiz_m;
+		float g33e_xx = max(dot(agiz_x, agiz_x), 1e-12);
+		float g33e_yy = max(dot(agiz_y, agiz_y), 1e-12);
+		vec2 g33e_uv = vec2(dot(g33e_p, agiz_x) / g33e_xx, dot(g33e_p, agiz_y) / g33e_yy);
+		float g33e_d = (1.0 - smoothstep(0.65, 1.0, length(g33e_uv))) * step(1e-9, dot(agiz_x, agiz_x)) * (1.0 - g33e_ic - g33e_dis);
+		ALBEDO *= mix(vec3(1.0), vec3(agiz_ic_k), g33e_f * g33e_ic);
+		ALBEDO *= mix(1.0, agiz_dis_k, g33e_f * g33e_dis);
+		ALBEDO *= mix(vec3(1.0), agiz_dudak_k, g33e_f * clamp(g33e_d, 0.0, 1.0));
+	}
+}
+"""
+
+
+## Yüzlü modelin malzemesinin uzak kontrastlı eşi (ShaderMaterial; BaseMaterial3D'nin g_deri.gd'de kurulan ayarları
+## aktarılır). Desteklenmeyen ayar (saydamlık, normal doku, UV ölçeği...) varsa kaynak aynen kalır.
+static func uzak_malz(mm: Material) -> Material:
+	if not UZAK_KONT or not (mm is BaseMaterial3D):
+		return mm
+	var bm := mm as BaseMaterial3D
+	if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or bm.normal_enabled or bm.uv1_scale != Vector3.ONE \
+			or bm.uv1_offset != Vector3.ZERO or bm.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS \
+			or bm.vertex_color_is_srgb or bm.albedo_texture == null or bm.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL \
+			or bm.heightmap_enabled or bm.ao_enabled or bm.detail_enabled or bm.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
+		return mm
+	if bm.emission_enabled and bm.emission_operator != BaseMaterial3D.EMISSION_OP_MULTIPLY:
+		return mm
+	var sh: Shader = _uzak_sh.get("kod")
+	if sh == null:
+		sh = Shader.new()
+		sh.code = _UZAK_KOD
+		_uzak_sh["kod"] = sh
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("albedo", bm.albedo_color)
+	sm.set_shader_parameter("texture_albedo", bm.albedo_texture)
+	sm.set_shader_parameter("specular", bm.metallic_specular)
+	sm.set_shader_parameter("metallic", bm.metallic)
+	sm.set_shader_parameter("roughness", bm.roughness)
+	sm.set_shader_parameter("rim", bm.rim if bm.rim_enabled else 0.0)
+	sm.set_shader_parameter("rim_tint", bm.rim_tint)
+	if bm.emission_enabled:
+		sm.set_shader_parameter("emission", bm.emission)
+		sm.set_shader_parameter("emission_energy", bm.emission_energy_multiplier)
+		sm.set_shader_parameter("texture_emission", bm.emission_texture)
+		sm.set_shader_parameter("emission_uv2", bm.emission_on_uv2)
+	sm.set_shader_parameter("agiz_uzak_bas", UZAK_KONT_BAS)
+	sm.set_shader_parameter("agiz_uzak_son", UZAK_KONT_SON)
+	sm.set_shader_parameter("agiz_ic_k", UZAK_IC_K)
+	sm.set_shader_parameter("agiz_dis_k", UZAK_DIS_K)
+	sm.set_shader_parameter("agiz_dudak_k", UZAK_DUDAK_K)
+	sm.next_pass = bm.next_pass
+	sm.render_priority = bm.render_priority
+	return sm
+
+
+var _uzak_malz: Array = []      # bu kişinin uzak kontrastlı malzemeleri (kişiye özel kopya)
+
+
+## GDeri._malzeme: kişiye özel kopya (agiz_* her kare bu kişinin ağzından)
+static func uzak_kisi(m: Material) -> Material:
+	if m is ShaderMaterial and (m as ShaderMaterial).shader in _uzak_sh.values():
+		return (m as ShaderMaterial).duplicate()
+	return m
+
+
+## ağız elipsini malzemelere yazar (kapı açıkken her kare)
+func _uzak_yaz() -> void:
+	if _uzak_malz.is_empty():
+		if _uzak_ara:
+			return
+		_uzak_ara = true
+		for n in g.model.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(i)
+				if m is ShaderMaterial and (m as ShaderMaterial).shader in _uzak_sh.values():
+					_uzak_malz.append(m)
+		if _uzak_malz.is_empty():
+			return
+	var gt := skel.global_transform
+	var pr: Vector3 = gt * skel.get_bone_global_pose(_ki["Agiz_R"]).origin
+	var pl: Vector3 = gt * skel.get_bone_global_pose(_ki["Agiz_L"]).origin
+	var pu: Vector3 = gt * skel.get_bone_global_pose(_ki["DudakUst"]).origin
+	var pa: Vector3 = gt * skel.get_bone_global_pose(_ki["DudakAlt"]).origin
+	var orta := 0.25 * (pr + pl + pu + pa)
+	var x := 0.5 * (pr - pl) * 1.15
+	var dik := (pu - pa)
+	var yuk := gt.basis * (_hinv.inverse() * Vector3.UP)
+	var olc := gt.basis.get_scale().x
+	var ry := 0.5 * dik.length() + 0.11 * ipd * olc
+	var y := yuk.normalized() * ry
+	for m: ShaderMaterial in _uzak_malz:
+		m.set_shader_parameter("agiz_m", orta)
+		m.set_shader_parameter("agiz_x", x)
+		m.set_shader_parameter("agiz_y", y)
+
+
+var _uzak_ara := false

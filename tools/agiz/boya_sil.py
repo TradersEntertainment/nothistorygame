@@ -36,6 +36,13 @@ BIYIK_UST = 0.060                         # biyik: üst dudak (bıyık altı) ka
 BIYIK_ALT = 0.070                         # biyik: alt dudak kalınlığı
 BIYIK_KARIS = 0.85                        # biyik: dudak rengi payı (kalanı doku)
 ELIPS_YAN = 1.75
+# G33e biyik2 (sakallıda dolgun, gölgeli dudak; kıl kenarda yumuşak iner)
+B2_UST = 0.06
+B2_ALT = 0.11
+B2_DUDAK = (0.52, 0.31, 0.28)
+B2_DOYGUN = 0.62
+B2_KARIS = 0.88
+B2_GOLGE = 0.35
 DAR = os.environ.get("BOYA_DAR", "") == "1"   # sil: elips yalnız dudaklar (bıyık/kirli sakal korunur)
 ELIPS_ALT = 0.36
 
@@ -137,6 +144,50 @@ def biyikli(m, o, c):
     return ust / max(bur, 1.0) < 0.62
 
 
+def biyik2(yeni_c, col, ten, d, u, ince, lum):
+    """G33e (Fatih: "sakal üstüne yapıştırılmış şişik düz bant"): sakallıda dudak DOLGUN ve GÖLGELİ, kıldan ayrı okunur.
+    - renk: burun teni × B2_DUDAK (az doygun, tenden biraz koyu; ruj değil),
+    - gölgelendirme (dikey profil, d = kesik çizgisinden uzaklık): üst dudak kesiğe yakın koyu, ortası dolgun, üst kenarı
+      bıyık altında gölgeli; alt dudak kesiğe yakın koyu, ortası parlak (dolgunluk), alt kenarı koyu ve ALTINDA sakala
+      düşen ince gölge (dudak sakaldan ayrılır),
+    - kenar yumuşak: bandın dış %45'inde KIL pikseli (dokunun koyu kılı) korunur, kıl dudağa yumuşak iner,
+    - dokunun ince ayrıntısı dudakta kalır (ayr ±)."""
+    hu = B2_UST * ince + 1e-6
+    ha = (B2_ALT * ince) + 1e-6
+    du = np.clip(d / hu, 0, 2)          # üst dudak: 0 kesik, 1 üst kenar
+    da = np.clip(-d / ha, 0, 2)         # alt dudak: 0 kesik, 1 alt kenar
+    ust = d >= 0
+    t = np.where(ust, du, da)
+    # bant ağırlığı (kenarda yumuşak) ve köşede incelir
+    ag = smooth(1.12, 0.80, t) * smooth(1.0, 0.82, u) * (u < 1.0)
+    # dikey gölge profili
+    sh_ust = 0.70 + 0.36 * smooth(0.0, 0.45, du) - 0.20 * smooth(0.60, 1.0, du)
+    sh_alt = 0.74 + 0.42 * smooth(0.0, 0.40, da) * (1 - smooth(0.55, 0.95, da)) + 0.06 * (1 - smooth(0.40, 0.9, da))
+    sh_alt = sh_alt - 0.12 * smooth(0.75, 1.0, da)
+    sh = np.where(ust, sh_ust, sh_alt)
+    dudak = ten * np.array(B2_DUDAK)
+    gri = float(dudak @ np.array([0.2126, 0.7152, 0.0722]))
+    dudak = gri + B2_DOYGUN * (dudak - gri)
+    # kıl ölçüsü: bant içindeki ortanca parlaklığa göre koyu piksel
+    L0 = lum(col)
+    bant = ag > 0.3
+    med = float(np.median(L0[bant])) if bant.sum() > 10 else float(np.median(L0))
+    kil = np.clip((med - L0) / max(med, 1e-4) * 2.5, 0, 1)
+    ic = 1 - smooth(0.50, 1.0, t)           # 1 bant ortası, 0 kenar
+    agw = ag * (1 - (1 - ic) * kil * 0.9) * B2_KARIS
+    ayr = np.clip(L0 / max(med, 1e-4), 0.6, 1.4)
+    ayr = 1 + 0.35 * (ayr - 1)
+    hedef = dudak[None] * (sh * ayr)[:, None]
+    out = yeni_c * (1 - agw[:, None]) + hedef * agw[:, None]
+    # alt dudağın altında sakala düşen gölge (dudak sakaldan ayrılır)
+    gl = smooth(1.0, 1.15, da) * smooth(1.75, 1.25, da) * (~ust) * smooth(1.0, 0.8, u) * (u < 1.0)
+    out = out * (1 - B2_GOLGE * gl)[:, None]
+    # üst dudağın üstünde bıyık kenarı hafif gölge
+    gu = smooth(1.0, 1.1, du) * smooth(1.5, 1.15, du) * ust * smooth(1.0, 0.8, u) * (u < 1.0)
+    out = out * (1 - 0.5 * B2_GOLGE * gu)[:, None]
+    return out, agw
+
+
 def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     olc_t = json.load(open(OLCU)); o = olc_t[ad]
     m = yukle(ad)
@@ -234,7 +285,7 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     ag = np.where(d >= 0, smooth(hu + 0.018, hu - 0.018, d), smooth(-ha - 0.015, -ha + 0.015, d)) * (u < 1.0)
     ag *= smooth(1.0, 0.85, u)
     # sakallıda ten referansı koyu olabilir: dudak rengi burun teninden
-    if kip == "biyik":
+    if kip in ("biyik", "biyik2"):
         bur = (np.abs(tz) < 0.25) & (ty > 0.6 * burun) & (ty < 1.4 * burun)
         if bur.sum() > 10:
             ten = np.median(col[bur], 0)
@@ -249,7 +300,10 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     ayr = 1 + 0.45 * (ayr - 1)
     if kip == "biyik":
         ag = ag * BIYIK_KARIS
-    yeni_c = yeni_c * (1 - ag[:, None]) + (dudak[None] * ayr[:, None]) * ag[:, None]
+    if kip == "biyik2":
+        yeni_c, ag = biyik2(yeni_c, col, ten, d, u, ince, lum)
+    else:
+        yeni_c = yeni_c * (1 - ag[:, None]) + (dudak[None] * ayr[:, None]) * ag[:, None]
     yeni[ys, xs] = yeni_c
     dudak_px = int((ag > 0.5).sum())
     tex1 = (srgb(yeni) * 255 + 0.5).astype(np.uint8)

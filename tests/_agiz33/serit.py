@@ -98,6 +98,17 @@ def main():
     else:
         r = HZ.tek(a.anahtar, a.dil)
         harf = r["tani"]["harf"]
+        if a.dil == "tr" and os.environ.get("DOLGU33E", "1") == "1":
+            # G33e: oyundaki çizelge yutulmuş ünlü dolgusuyla (tools/agiz/dolgu33e.py): o aralıklar ünlü olarak yazılır
+            import dolgu33e as DG
+            F_, e_ = DG.M.ozellik(r["x"])
+            _, ek = DG.dolgu(r["kareler"], e_, F_[:, 13] / 3.0)
+            hf = {HZ.ACIK: "a", HZ.GEN_E: "e", HZ.GEN_I: "i", HZ.YUV_O: "o", HZ.YUV_U: "u"}
+            for ta, tb, vz in ek:
+                harf = [(x0, x1, h) for x0, x1, h in harf if x1 <= ta or x0 >= tb] + \
+                    [(x0, min(x1, ta), h) for x0, x1, h in harf if x0 < ta < x1] + [(ta, tb, hf.get(vz, "a"))] + \
+                    [(max(x0, tb), x1, h) for x0, x1, h in harf if x0 < tb < x1 and x0 >= ta]
+                harf.sort(key=lambda q: q[0])
     kirp = [int(v) for v in a.kirp.split(",")] if a.kirp else None
     satirlar = [(a.etiket, satir(a.video, a.olcu, a.bas, a.t0, harf, kirp, kare0=a.kare0))]
     if a.video2:

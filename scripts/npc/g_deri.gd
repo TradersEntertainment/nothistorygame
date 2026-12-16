@@ -2494,8 +2494,11 @@ func _malzeme() -> void:
 					o.set_shader_parameter("buyume", Props.OUTLINE_WIDTH / maxf(sc, 0.01))
 					mm.next_pass = o
 				m = mm
+				# G33e: yüzlü modelde uzak kamera ağız kontrastı (g_deri_yuz.gd uzak_malz; yalnız yüz/ağız malzemesi)
+				if Yuz.Veri.M.has(ad):
+					m = Yuz.uzak_malz(mm)
 				_malz[k] = m
-			mi.set_surface_override_material(i, m)
+			mi.set_surface_override_material(i, Yuz.uzak_kisi(m))
 
 
 ## Kemik indeksleri, başvuru ("kollar aşağı") pozu, zincirler, pivot listesi

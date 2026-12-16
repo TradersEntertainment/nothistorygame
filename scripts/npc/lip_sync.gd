@@ -75,7 +75,7 @@ const POZ := [
 	[0.15, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
 	[0.76, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne (G33d-2: stilize açıklık O ≈ 0,10 yüz boyu)
 	[0.56, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne (G33d-2: U ≈ 0,06–0,07)
-	[0.60, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler (G33d-2: stilize E ≈ 0,075 yüz boyu)
+	[0.68, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler (G33d-2: stilize E ≈ 0,075 yüz boyu; G33e: 0,60 → 0,68, I ile ayrışsın)
 	[0.52, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene (G33d-2: I ≈ 0,065)
 	[1.00, 0.00, 0.25],   # ACIK (a)
 	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
