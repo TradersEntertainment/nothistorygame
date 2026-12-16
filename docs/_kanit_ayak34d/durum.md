@@ -86,3 +86,10 @@ parmak kemiği):
   rampada taşıyanların kayması.
 
 ## Faz B: TAMAM (KESIN açılmadı; Fatih ölçüde dik, görsel karar inceleyicide)
+
+## Faz C: tarama, şeritler, inceleme, testler, rapor
+- Tarama: `tarama/` (415 → 181). Şeritler 27 × 2 (`kare/`), seçme videolar (`video/`).
+- Kör inceleme (2 bağımsız): 10/27 şerit ≥ 7 — kapı TUTMADI; ortalama 6,51 → 6,66, ayak (a) 6,13 → 6,56. Kök: Fatih duruşu
+  (tabanla aynı), merdiven çıkışında işaret/basamak, işaret aracı. Ayrıntı `rapor.md`.
+- Oyun içi şeritler koşulamadı (13'te araç kare yazmadı; bellek).
+- check_keys sorun 0, ayak_kayma hata 0; tam paket parçalı sürüyor (sonucu rapora eklenecek).
