@@ -17,12 +17,12 @@ from glb import ekle, yaz
 from yuz import sikistir
 
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yuz", "olcu.json")
-TON_MIN, TON_MAX = 0.005, 0.02       # kırmızı – kızıl kahve (sRGB HSV ton, 0..1)
-V_ON = 0.50                          # dudağın iç kenarı (rulo ön)
-V_DIP = 0.27                         # cebin dibi: koyu ama siyah değil
+TON_MIN, TON_MAX = 0.025, 0.04       # kırmızı – kızıl kahve (sRGB HSV ton, 0..1)
+V_ON = 0.46                          # dudağın iç kenarı (rulo ön)
+V_DIP = 0.24                         # cebin dibi: koyu ama siyah değil
 D_OLCEK = 0.12                       # ipd
-S_MAX = 0.50
-S_DIP = 0.40
+S_MAX = 0.38
+S_DIP = 0.32
 V_DIL = 0.55
 S_DIL = 0.45
 TON_DIL = 0.985

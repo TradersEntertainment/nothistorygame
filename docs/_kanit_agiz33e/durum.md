@@ -25,3 +25,31 @@ uzak kamera). `wip/aa27fix` G33e_ek.md: yok (Faz 0).
   derinlik degradesi zayıf (ön/dip farkı %10–40).
 - **Uzak kamera kökü:** açıklık tam (G33d UZAK_ARTI), ama dudak/iç tenle aynı parlaklıkta + doku noktası mip'te
   çevresiyle karışıyor. Fatih 12 oyun: çekim aracı oyun kipinde arayüzü göstermişti.
+
+## Faz A: TAMAM (Fatih ara kontrolde 6/6/4 · 6/6/4: ≥ 7 olmadı; kural gereği en iyisiyle sürüldü)
+
+- **Hizalama/zarf kökü** `tools/agiz/dolgu33e.py` (yeni, çizelge sonrası): uzun ünsüz öbeği / dinlenme içindeki yüksek ve
+  sesli ≥ 40 ms parçaya en yakın ünlünün vizemi. `vizem_tr.res` yeniden yazıldı (tr 1 561 satır, 2 248 parça, 176 sn;
+  döküm `dolgu_tr.txt`). İngilizcede kaba yazım→ses hizalaması yüzünden 4 668 / 5 817 satır (1 156 sn) tetikleniyordu:
+  İngilizce çizelge DEĞİŞMEDİ (risk). Fatih "Edepli": 0,67–0,72 sn E (önce ORTA, çene ≤ 0,15). Şerit etiketleri
+  (`tests/_agiz33/serit.py`) ve genlik benzetimi (`tests/_agiz33e/genlik.py`) aynı dolguyu kullanır.
+- **I/E:** vizem E çenesi 0,60 → 0,68 (I 0,52 aynen; açıklık tablosu yalnız alt sınır). `statik_poz.json` yenilendi.
+- **Fatih dudak** `boya_sil.py kip=biyik2` (G33c dokusundan yeniden): dolgun, dikey gölgeli dudak (üst dudak kesiğe yakın
+  koyu, alt dudak ortası parlak, altında sakala düşen gölge), az doygun (ten × 0,52/0,31/0,28, doygunluk × 0,62), bant
+  kenarının dış %45'inde kıl pikseli korunur.
+- **Ağız içi** `tools/agiz/ic_renk33e.py` (yeni, 133 G33c modeli): sonuç rengi (doku × köşe rengi) hedefe çekilir: ton
+  kızıl kahve (HSV 0,025–0,04), V 0,46 (dudak arkası) → 0,24 (dip), doygunluk ≤ 0,38, dil ayrı (pembe-kahve). Doku noktası
+  dişlerin açık nötr noktasına taşındı (koyu/doymuş dudak noktası: Theodoros, Giustiniani2; uzakta mip karışmaz). Oyunda
+  ilk denemede (V 0,54 → 0,13) iç simsiyah, ikincide (0,80 → 0,36) parlak kırmızı okundu; sonuncusu arası.
+- **Uzak kamera kontrastı** (`g_deri_yuz.gd` `uzak_malz`/`_uzak_yaz`, `g_deri.gd` `_malzeme` iki satır): yüzlü modelde
+  BaseMaterial3D'nin aynı ayarlı ShaderMaterial eşi; 1,3 m'den 3,2 m'ye artan terimle ağız içi × 0,42, diş × 1,25, dudak
+  elipsi (kişi başına her kare ağız kemiklerinden) × (0,62, 0,50, 0,48). Yakın planda terim 0.
+- **Çekim aracı** `tests/_agiz33e/cek.gd`: oyun kipinde de arayüz gizli.
+- **Figüran** (`g_deri_yuz.gd` `_sohbet`): sohbet eden figüran konuşma öbeği (1,6–3,4 sn) ↔ dinleme (1,2–3 sn); öbekte
+  4–6 hece/sn, çene A'nın 0,35–0,75'i; evre kişiye göre rastgele.
+- **Tolga2** (`KOSE_DUZELT`): dinlenme köşeleri sürekli aşağı (R −0,066, L −0,057 ipd): kesik U'su (0,07 ipd) düzleşir.
+- Gövde bit denetimi G33d GLB'lerine göre 156/156 TAMAM (`test/govde_faz_a.txt`). PARSECHECK PASS.
+- **Ara kontrol** (`inceleme/faz_a_puan.txt`): Fatih 43o 4/4/4 · 5/5/5 → **6/6/4 · 6/6/4**; Fatih 12 oyun ve Hikmet oyun
+  değişmedi (2–3). Kök: (c) ağız sakal üstünde "koyu kırmızı çıkartma" (rulo ve iç doygun kırmızı, köşe keskin, dişler
+  küçük şerit) → iç doygunluk 0,50 → 0,38 ve ton kahveye (bu sürümle Faz C). Uzak kamerada yüz 15–30 piksel: ağız birkaç
+  piksel, kontrast lekeyi koyulaştırıyor ama açılıp kapanma piksel düzeyinde okunmuyor (geometri/çözünürlük sınırı).
