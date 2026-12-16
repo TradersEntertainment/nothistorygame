@@ -1,0 +1,8 @@
+TASMAARA model=baltaoglu once=17 son=2 ayar=(0.12, 0.0, 0.5, 1.0, 0.5, 0.24)
+TASMAARA model=biz_muhafiz once=41 son=41 ayar=-
+TASMAARA model=lutfi once=26 son=26 ayar=-
+TASMAARA model=sorucu_aga once=5 son=0 ayar=(0.12, 0.0, 0.5, 1.0, 0.5, 0.08)
+TASMAARA model=arkeolog_3024 once=4 son=0 ayar=(0.12, 0.0, 0.5, 1.0, 0.5, 0.24)
+TASMAARA model=biz_muhafiz once=41 son=0 ayar=(0.12, 0.0, 0.5, 1.0, 0.5, 0.16, 0.08)
+TASMAARA model=lutfi once=26 son=26 ayar=-
+# fatih: ızgara 21 → 20 (diş ucu −0,015 ipd yok); KULLANILMADI: Fatih'te diş görünürlüğü 1 pikselden önemli

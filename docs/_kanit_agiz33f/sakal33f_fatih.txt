@@ -1,0 +1,2 @@
+SAKALTOPLU model=fatih taban=25 kademe=0 son=26 hepsi=26
+RULOINCE model=fatih kademe=0 rulo_ic=0.08 once=26 son=21 hepsi=[26, 23, 21, 21]
