@@ -1,182 +1,133 @@
-DISAYAR model=ajan ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=arkeolog_3024 ayar=None tasma_once=0 tasma_sonra=0
+DISAYAR model=ajan ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=arkeolog_3024 ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
 DISAYAR model=asir ayar=None tasma_once=30 tasma_sonra=30
-DISAYAR model=asker_yeniceri ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=asker_yeniceri ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=asker_yeniceri_mavi ayar=(0.01, 0.01, 1.0) tasma_once=239 tasma_sonra=239
-DISAYAR model=asker_yeniceri_yesil ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=astronot ayar=(0.03, 0.02, 1.25) tasma_once=2 tasma_sonra=2
-DISAYAR model=azap ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=azap2 ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=asker_yeniceri_yesil ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=astronot ayar=(0.03, 0.02, 1.1) tasma_once=2 tasma_sonra=2
+DISAYAR model=azap ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=azap2 ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=balikci ayar=None tasma_once=0 tasma_sonra=0
 DISAYAR model=baltaoglu ayar=None tasma_once=157 tasma_sonra=157
 DISAYAR model=biz_cocuk ayar=None tasma_once=41 tasma_sonra=41
 DISAYAR model=biz_erkek2 ayar=None tasma_once=1 tasma_sonra=1
 DISAYAR model=biz_erkek3 ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_erkek4 ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_erkek4 ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=biz_kadin ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_kadin2 ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_kesis ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_mizrakci ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_kadin2 ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_kesis ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_mizrakci ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
 DISAYAR model=biz_muhafiz ayar=None tasma_once=33 tasma_sonra=33
 DISAYAR model=biz_okcu ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_papaz ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_saray_1 ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=biz_saray_2 ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=bizans_pecheli ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=buro_cemal ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=buro_hatice ayar=None tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_papaz ayar=(0.0, 0.01, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_saray_1 ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=biz_saray_2 ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=bizans_pecheli ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=buro_cemal ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=buro_hatice ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
 DISAYAR model=buro_memur ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
 DISAYAR model=buro_riza ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=buro_sabri ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=cavus ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=cayci ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=cemil ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=ceneviz_tuccar ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=cengiz ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=curie ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=buro_sabri ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=cavus ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=cayci ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=cemil ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=ceneviz_tuccar ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=cengiz ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=curie ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=deniz ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=dervis ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=deveci ayar=None tasma_once=23 tasma_sonra=23
+DISAYAR model=dervis ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=deveci ayar=(0.0, 0.01, 1.05) tasma_once=23 tasma_sonra=23
 DISAYAR model=dragan ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=ece ayar=None tasma_once=1 tasma_sonra=1
+DISAYAR model=ece ayar=(0.0, 0.01, 1.05) tasma_once=1 tasma_sonra=1
 DISAYAR model=edirneli_kadin ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
 DISAYAR model=edison ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
 DISAYAR model=evliya ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=fatih ayar=None tasma_once=9 tasma_sonra=9
-DISAYAR model=fesli_efendi ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=firuz ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=fotrlu_1920 ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=fatih ayar=(0.0, 0.015, 1.1) tasma_once=9 tasma_sonra=9
+DISAYAR model=fesli_efendi ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=firuz ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=fotrlu_1920 ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=gagarin ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
 DISAYAR model=galata_balikci ayar=None tasma_once=41 tasma_sonra=41
-DISAYAR model=galata_noter ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=galata_sarapci ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=galileo ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=giustiniani ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=galata_noter ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=galata_sarapci ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=galileo ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=giustiniani ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
 DISAYAR model=giustiniani2 ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=grant ayar=(0.03, 0.02, 1.25) tasma_once=6 tasma_sonra=6
-DISAYAR model=hacli_sovalye ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=halil ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=halil2 ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=hikmet ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=grant ayar=(0.03, 0.02, 1.1) tasma_once=6 tasma_sonra=6
+DISAYAR model=hacli_sovalye ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=halil ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=halil2 ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=hikmet ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=hikmet_genc ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=imparator ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=ismail_hamza ayar=(0.03, 0.02, 1.25) tasma_once=2 tasma_sonra=2
-DISAYAR model=kanuni ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=karaca_bey ayar=None tasma_once=0 tasma_sonra=0
+DISAYAR model=imparator ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=ismail_hamza ayar=(0.03, 0.02, 1.1) tasma_once=2 tasma_sonra=2
+DISAYAR model=kanuni ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=karaca_bey ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
 DISAYAR model=kasim ayar=None tasma_once=5 tasma_sonra=5
-DISAYAR model=kolomb ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=kukuletali ayar=None tasma_once=2 tasma_sonra=2
+DISAYAR model=kolomb ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=kukuletali ayar=(0.0, 0.015, 1.1) tasma_once=2 tasma_sonra=2
 DISAYAR model=kurye ayar=None tasma_once=5 tasma_sonra=5
-DISAYAR model=latin_halk_1 ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=latin_halk_2 ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=latin_kaptan_c ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=latin_kaptan_v ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=leonardo ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=lutfi ayar=(0.02, 0.015, 1.1) tasma_once=22 tasma_sonra=22
+DISAYAR model=latin_halk_1 ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=latin_halk_2 ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=latin_kaptan_c ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=latin_kaptan_v ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=leonardo ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=lutfi ayar=(0.02, 0.015, 1.05) tasma_once=22 tasma_sonra=22
 DISAYAR model=macar_elci ayar=None tasma_once=34 tasma_sonra=34
-DISAYAR model=marcopolo ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=marcopolo ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=mimarsinan ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=minotto ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=minotto ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=mozart ayar=None tasma_once=16 tasma_sonra=16
-DISAYAR model=mudur ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=napolyon ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=nasreddin ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=newton ayar=(0.04, 0.02, 1.45) tasma_once=1 tasma_sonra=1
-DISAYAR model=nihat ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=nihat2 ayar=(0.03, 0.02, 1.25) tasma_once=1 tasma_sonra=1
+DISAYAR model=mudur ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=napolyon ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=nasreddin ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=newton ayar=(0.04, 0.02, 1.15) tasma_once=1 tasma_sonra=1
+DISAYAR model=nihat ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=nihat2 ayar=(0.03, 0.02, 1.1) tasma_once=1 tasma_sonra=1
 DISAYAR model=niko ayar=(0.01, 0.01, 1.0) tasma_once=2 tasma_sonra=2
-DISAYAR model=niko2 ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=notaras ayar=None tasma_once=0 tasma_sonra=0
+DISAYAR model=niko2 ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=notaras ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
 DISAYAR model=novo_madenci ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=ordu_pazarci ayar=None tasma_once=6 tasma_sonra=6
+DISAYAR model=ordu_pazarci ayar=(0.0, 0.015, 1.1) tasma_once=6 tasma_sonra=6
 DISAYAR model=osm_cocuk ayar=None tasma_once=0 tasma_sonra=0
 DISAYAR model=osm_esir ayar=(0.01, 0.01, 1.0) tasma_once=6 tasma_sonra=6
-DISAYAR model=osm_kalpak ayar=None tasma_once=52 tasma_sonra=52
-DISAYAR model=osm_sarikli_er ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=osm_kalpak ayar=(0.0, 0.015, 1.1) tasma_once=52 tasma_sonra=41
+DISAYAR model=osm_sarikli_er ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
 DISAYAR model=osm_sarikli_sivil ayar=None tasma_once=18 tasma_sonra=18
-DISAYAR model=osm_ulema ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=osmanli_isci ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=osm_ulema ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=osmanli_isci ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=radu ayar=None tasma_once=0 tasma_sonra=0
 DISAYAR model=rehber_2187 ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=roma_senator ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=roma_senator ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=s1977_cocuk ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=s1977_erkek ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=s1977_erkek ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=s1977_kadin ayar=None tasma_once=16 tasma_sonra=16
-DISAYAR model=s2026_erkek ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=s2026_kadin ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=saniye ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=sehzade ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=s2026_erkek ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=s2026_kadin ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=saniye ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=sehzade ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=sehzade2 ayar=None tasma_once=3 tasma_sonra=3
 DISAYAR model=servis_soforu ayar=None tasma_once=3 tasma_sonra=3
-DISAYAR model=sezar ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=sezar ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=sfrancis ayar=None tasma_once=20 tasma_sonra=20
-DISAYAR model=shakespeare ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=sipahi ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=shakespeare ayar=(0.0, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=sipahi ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=sorucu_aga ayar=None tasma_once=0 tasma_sonra=0
 DISAYAR model=tellal ayar=None tasma_once=0 tasma_sonra=0
 DISAYAR model=tesla ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=theodoros ayar=None tasma_once=41 tasma_sonra=41
-DISAYAR model=tolga ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
+DISAYAR model=theodoros ayar=(0.0, 0.015, 1.1) tasma_once=41 tasma_sonra=41
+DISAYAR model=tolga ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
 DISAYAR model=tolga2 ayar=None tasma_once=28 tasma_sonra=28
 DISAYAR model=tolga_fessiz ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=tolga_pijama ayar=None tasma_once=2 tasma_sonra=2
-DISAYAR model=topcubasi ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=tuccar ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
-DISAYAR model=ulak ayar=(0.04, 0.02, 1.45) tasma_once=0 tasma_sonra=0
-DISAYAR model=urban ayar=(0.03, 0.02, 1.25) tasma_once=0 tasma_sonra=0
+DISAYAR model=tolga_pijama ayar=(0.0, 0.015, 1.1) tasma_once=2 tasma_sonra=2
+DISAYAR model=topcubasi ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=tuccar ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=ulak ayar=(0.04, 0.02, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=urban ayar=(0.03, 0.02, 1.1) tasma_once=0 tasma_sonra=0
 DISAYAR model=usta_mahmud ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
 DISAYAR model=venedik_terzi ayar=None tasma_once=19 tasma_sonra=19
-DISAYAR model=vezir ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=vezir2 ayar=(0.03, 0.02, 1.25) tasma_once=2 tasma_sonra=2
-DISAYAR model=vlad ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
+DISAYAR model=vezir ayar=(0.0, 0.01, 1.05) tasma_once=0 tasma_sonra=0
+DISAYAR model=vezir2 ayar=(0.04, 0.02, 1.15) tasma_once=2 tasma_sonra=2
+DISAYAR model=vlad ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0
 DISAYAR model=vlad_cocuk ayar=(0.01, 0.01, 1.0) tasma_once=0 tasma_sonra=0
-DISAYAR model=yakovos ayar=(0.02, 0.015, 1.1) tasma_once=0 tasma_sonra=0
-DISAYAR model=arkeolog_3024 ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=asir ayar=None tasma_once=30 tasma_sonra=30
-DISAYAR model=azap ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=balikci ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=baltaoglu ayar=None tasma_once=157 tasma_sonra=157
-DISAYAR model=biz_cocuk ayar=None tasma_once=41 tasma_sonra=41
-DISAYAR model=biz_erkek2 ayar=None tasma_once=1 tasma_sonra=1
-DISAYAR model=biz_muhafiz ayar=None tasma_once=33 tasma_sonra=33
-DISAYAR model=biz_papaz ayar=(0.0, 0.01, 1.15) tasma_once=0 tasma_sonra=0
-DISAYAR model=bizans_pecheli ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=buro_hatice ayar=(0.0, 0.01, 1.15) tasma_once=0 tasma_sonra=0
-DISAYAR model=deveci ayar=(0.0, 0.015, 1.3) tasma_once=23 tasma_sonra=19
-DISAYAR model=ece ayar=(0.0, 0.0, 1.08) tasma_once=1 tasma_sonra=1
-DISAYAR model=fatih ayar=(0.0, 0.015, 1.3) tasma_once=9 tasma_sonra=9
-DISAYAR model=galata_balikci ayar=None tasma_once=41 tasma_sonra=41
-DISAYAR model=galileo ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=giustiniani2 ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=hikmet_genc ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=karaca_bey ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=kasim ayar=None tasma_once=5 tasma_sonra=5
-DISAYAR model=kukuletali ayar=(0.0, 0.01, 1.15) tasma_once=2 tasma_sonra=2
-DISAYAR model=kurye ayar=None tasma_once=5 tasma_sonra=5
-DISAYAR model=latin_halk_2 ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=latin_kaptan_c ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=macar_elci ayar=None tasma_once=34 tasma_sonra=34
-DISAYAR model=mozart ayar=None tasma_once=16 tasma_sonra=16
-DISAYAR model=niko2 ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=notaras ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=ordu_pazarci ayar=(0.0, 0.01, 1.15) tasma_once=6 tasma_sonra=6
-DISAYAR model=osm_cocuk ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=osm_kalpak ayar=(0.0, 0.015, 1.3) tasma_once=52 tasma_sonra=45
-DISAYAR model=osm_sarikli_sivil ayar=None tasma_once=18 tasma_sonra=18
-DISAYAR model=radu ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=rehber_2187 ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=s1977_cocuk ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=s1977_kadin ayar=None tasma_once=16 tasma_sonra=16
-DISAYAR model=s2026_kadin ayar=(0.0, 0.01, 1.15) tasma_once=0 tasma_sonra=0
-DISAYAR model=saniye ayar=(0.0, 0.015, 1.3) tasma_once=0 tasma_sonra=0
-DISAYAR model=sehzade2 ayar=None tasma_once=3 tasma_sonra=3
-DISAYAR model=servis_soforu ayar=(0.0, 0.0, 1.08) tasma_once=3 tasma_sonra=3
-DISAYAR model=sfrancis ayar=None tasma_once=20 tasma_sonra=20
-DISAYAR model=shakespeare ayar=(0.0, 0.01, 1.15) tasma_once=0 tasma_sonra=0
-DISAYAR model=sorucu_aga ayar=None tasma_once=0 tasma_sonra=0
-DISAYAR model=tellal ayar=(0.0, 0.0, 1.08) tasma_once=0 tasma_sonra=0
-DISAYAR model=theodoros ayar=None tasma_once=41 tasma_sonra=41
-DISAYAR model=tolga2 ayar=None tasma_once=28 tasma_sonra=28
-DISAYAR model=tolga_pijama ayar=(0.0, 0.015, 1.3) tasma_once=2 tasma_sonra=2
-DISAYAR model=venedik_terzi ayar=None tasma_once=19 tasma_sonra=19
-DISAYAR model=vezir ayar=(0.0, 0.01, 1.15) tasma_once=0 tasma_sonra=0
+DISAYAR model=yakovos ayar=(0.02, 0.015, 1.05) tasma_once=0 tasma_sonra=0

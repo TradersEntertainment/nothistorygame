@@ -213,7 +213,10 @@ def kose_olc(img, sc):
         col = np.nonzero(ic[:, np.clip(xd, 0, ic.shape[1] - 1)])[0]
         h_ = float(col.max() - col.min() + 1) if len(col) else 0.0
         aci = float(np.degrees(2 * np.arctan2(0.5 * h_, 0.08 * W)))
-        out.append((min(r / W, 9.99), int(yab.sum()), yab, aci))
+        # G33c Faz C: yalnız ağız içi sınıflarındaki (cep, diş, rulo) yabancı renk / diş pikseli (deri dokusundaki gri
+        # sakal gölgesi hariç)
+        yab_ic = disk & (((gri | beyaz | turuncu) & ((sc == 1) | (sc == 4))) | (sc == 2))
+        out.append((min(r / W, 9.99), int(yab.sum()), yab, aci, int(yab_ic.sum())))
     return out, W
 
 
@@ -277,8 +280,8 @@ def main():
                         sat.append("a%d=yok" % aci)
                     else:
                         (k0, k1), W = r
-                        sat.append("a%d_W=%d a%d_r=%.3f,%.3f a%d_aci=%.0f,%.0f a%d_yab=%d,%d" % (aci, W, aci, k0[0], k1[0], aci,
-                                   k0[3], k1[3], aci, k0[1], k1[1]))
+                        sat.append("a%d_W=%d a%d_r=%.3f,%.3f a%d_aci=%.0f,%.0f a%d_yab=%d,%d a%d_yab_ic=%d,%d" % (aci, W, aci, k0[0],
+                                   k1[0], aci, k0[3], k1[3], aci, k0[1], k1[1], aci, k0[4], k1[4]))
                         if kare_dir:
                             im2 = img.copy()
                             im2[k0[2] | k1[2]] = (255, 0, 255)

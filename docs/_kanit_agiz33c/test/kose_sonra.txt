@@ -1,23 +1,23 @@
-KOSE model=fatih a0_W=132 a0_r=0.120,0.119 a0_aci=113,113 a0_yab=129,87 a35_W=108 a35_r=0.163,0.167 a35_aci=123,125 a35_yab=70,38
-KOSE model=nihat2 a0_W=141 a0_r=0.084,0.113 a0_aci=94,108 a0_yab=0,32 a35_W=114 a35_r=0.093,0.142 a35_aci=101,119 a35_yab=2,7
-KOSE model=hikmet a0_W=94 a0_r=0.088,0.092 a0_aci=97,100 a0_yab=8,53 a35_W=75 a35_r=0.119,0.123 a35_aci=110,113 a35_yab=7,57
-KOSE model=theodoros a0_W=108 a0_r=0.160,0.094 a0_aci=125,98 a0_yab=3,1 a35_W=90 a35_r=0.232,0.111 a35_aci=134,108 a35_yab=19,34
-KOSE model=imparator a0_W=153 a0_r=0.093,0.126 a0_aci=100,113 a0_yab=0,0 a35_W=128 a35_r=0.094,0.181 a35_aci=94,128 a35_yab=0,21
-KOSE model=giustiniani2 a0_W=120 a0_r=0.115,0.124 a0_aci=109,113 a0_yab=0,0 a35_W=102 a35_r=0.107,0.197 a35_aci=104,129 a35_yab=0,6
-KOSE model=tolga2 a0_W=125 a0_r=0.067,0.105 a0_aci=77,105 a0_yab=12,12 a35_W=102 a35_r=0.082,0.156 a35_aci=81,121 a35_yab=1,9
-KOSE model=tolga a0_W=143 a0_r=0.087,0.106 a0_aci=90,105 a0_yab=0,196 a35_W=117 a35_r=0.092,0.172 a35_aci=84,125 a35_yab=0,21
-KOSE model=niko2 a0_W=96 a0_r=0.106,0.095 a0_aci=105,99 a0_yab=153,359 a35_W=84 a35_r=0.132,0.090 a35_aci=119,100 a35_yab=251,324
-KOSE model=halil2 a0_W=172 a0_r=0.057,0.070 a0_aci=66,77 a0_yab=69,0 a35_W=135 a35_r=0.065,0.101 a35_aci=73,103 a35_yab=0,0
-KOSE model=zaganos a0_W=74 a0_r=0.086,0.217 a0_aci=95,133 a0_yab=128,131 a35_W=56 a35_r=0.114,0.054 a35_aci=107,48 a35_yab=86,2
-KOSE model=urban a0_W=153 a0_r=0.079,0.089 a0_aci=89,96 a0_yab=0,0 a35_W=128 a35_r=0.078,0.117 a35_aci=89,108 a35_yab=0,0
-KOSE model=hasan a0_W=81 a0_r=0.086,0.083 a0_aci=81,81 a0_yab=21,0 a35_W=60 a35_r=0.082,0.233 a35_aci=86,136 a35_yab=0,76
-KOSE model=huseyin a0_W=86 a0_r=0.083,0.298 a0_aci=91,141 a0_yab=153,172 a35_W=84 a35_r=0.084,0.119 a35_aci=84,112 a35_yab=92,61
-KOSE model=kadri a0_W=28 a0_r=1.204,0.142 a0_aci=153,115 a0_yab=0,21 a35_W=24 a35_r=1.393,0.478 a35_aci=134,149 a35_yab=0,13
-KOSE model=lutfi a0_W=100 a0_r=0.170,0.137 a0_aci=125,121 a0_yab=0,0 a35_W=76 a35_r=0.227,0.248 a35_aci=135,140 a35_yab=0,0
-KOSE model=saniye a0_W=99 a0_r=0.095,0.120 a0_aci=97,113 a0_yab=130,19 a35_W=78 a35_r=0.099,0.196 a35_aci=97,130 a35_yab=64,4
-KOSE model=notaras a0_W=151 a0_r=0.103,0.074 a0_aci=104,85 a0_yab=0,12 a35_W=117 a35_r=0.104,0.087 a35_aci=102,94 a35_yab=4,2
-KOSE model=grant a0_W=155 a0_r=0.099,0.073 a0_aci=101,83 a0_yab=0,0 a35_W=119 a35_r=0.155,0.078 a35_aci=124,90 a35_yab=0,8
-KOSE model=tolga_kaftan a0_W=48 a0_r=0.253,0.320 a0_aci=145,149 a0_yab=49,10 a35_W=41 a35_r=0.080,0.086 a35_aci=75,85 a35_yab=0,6
-KOSE model=vezir2 a0_W=152 a0_r=0.094,0.062 a0_aci=100,73 a0_yab=0,29 a35_W=127 a35_r=0.121,0.062 a35_aci=112,73 a35_yab=0,22
-KOSE model=osm_ulema a0_W=155 a0_r=0.105,0.081 a0_aci=103,88 a0_yab=0,1 a35_W=130 a35_r=0.115,0.093 a35_aci=109,98 a35_yab=0,14
-KOSE model=osm_sarikli_sivil a0_W=141 a0_r=0.087,0.123 a0_aci=94,113 a0_yab=26,20 a35_W=111 a35_r=0.132,0.157 a35_aci=117,123 a35_yab=0,47
+KOSE model=fatih a0_W=132 a0_r=0.120,0.119 a0_aci=113,113 a0_yab=129,87 a0_yab_ic=0,0 a35_W=108 a35_r=0.163,0.167 a35_aci=123,125 a35_yab=70,38 a35_yab_ic=0,0
+KOSE model=nihat2 a0_W=141 a0_r=0.084,0.113 a0_aci=94,108 a0_yab=0,32 a0_yab_ic=0,31 a35_W=114 a35_r=0.093,0.142 a35_aci=101,119 a35_yab=2,0 a35_yab_ic=2,0
+KOSE model=hikmet a0_W=94 a0_r=0.088,0.092 a0_aci=97,100 a0_yab=8,53 a0_yab_ic=8,3 a35_W=75 a35_r=0.119,0.123 a35_aci=110,113 a35_yab=7,57 a35_yab_ic=7,0
+KOSE model=theodoros a0_W=108 a0_r=0.160,0.094 a0_aci=125,98 a0_yab=3,0 a0_yab_ic=0,0 a35_W=90 a35_r=0.232,0.111 a35_aci=134,108 a35_yab=19,0 a35_yab_ic=0,0
+KOSE model=imparator a0_W=153 a0_r=0.093,0.126 a0_aci=100,113 a0_yab=0,0 a0_yab_ic=0,0 a35_W=128 a35_r=0.094,0.181 a35_aci=94,128 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=giustiniani2 a0_W=120 a0_r=0.115,0.124 a0_aci=109,113 a0_yab=0,0 a0_yab_ic=0,0 a35_W=102 a35_r=0.107,0.197 a35_aci=104,129 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=tolga2 a0_W=125 a0_r=0.067,0.105 a0_aci=77,105 a0_yab=0,12 a0_yab_ic=0,12 a35_W=102 a35_r=0.082,0.156 a35_aci=81,121 a35_yab=0,3 a35_yab_ic=0,0
+KOSE model=tolga a0_W=143 a0_r=0.087,0.106 a0_aci=90,105 a0_yab=0,196 a0_yab_ic=0,0 a35_W=117 a35_r=0.092,0.172 a35_aci=84,125 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=niko2 a0_W=96 a0_r=0.106,0.095 a0_aci=105,99 a0_yab=153,359 a0_yab_ic=10,16 a35_W=84 a35_r=0.132,0.090 a35_aci=119,100 a35_yab=251,324 a35_yab_ic=32,7
+KOSE model=halil2 a0_W=172 a0_r=0.057,0.070 a0_aci=66,77 a0_yab=69,0 a0_yab_ic=0,0 a35_W=135 a35_r=0.065,0.101 a35_aci=73,103 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=zaganos a0_W=74 a0_r=0.086,0.217 a0_aci=95,133 a0_yab=128,131 a0_yab_ic=128,131 a35_W=56 a35_r=0.114,0.054 a35_aci=107,48 a35_yab=86,2 a35_yab_ic=86,2
+KOSE model=urban a0_W=153 a0_r=0.079,0.089 a0_aci=89,96 a0_yab=0,0 a0_yab_ic=0,0 a35_W=128 a35_r=0.078,0.117 a35_aci=89,108 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=hasan a0_W=81 a0_r=0.086,0.083 a0_aci=81,81 a0_yab=21,0 a0_yab_ic=21,0 a35_W=60 a35_r=0.082,0.233 a35_aci=86,136 a35_yab=0,76 a35_yab_ic=0,76
+KOSE model=huseyin a0_W=86 a0_r=0.083,0.298 a0_aci=91,141 a0_yab=153,172 a0_yab_ic=153,172 a35_W=84 a35_r=0.084,0.119 a35_aci=84,112 a35_yab=92,61 a35_yab_ic=0,61
+KOSE model=kadri a0_W=28 a0_r=1.204,0.142 a0_aci=153,115 a0_yab=0,21 a0_yab_ic=0,21 a35_W=24 a35_r=1.393,0.478 a35_aci=134,149 a35_yab=0,13 a35_yab_ic=0,13
+KOSE model=lutfi a0_W=100 a0_r=0.170,0.137 a0_aci=125,121 a0_yab=0,0 a0_yab_ic=0,0 a35_W=76 a35_r=0.227,0.248 a35_aci=135,140 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=saniye a0_W=99 a0_r=0.095,0.120 a0_aci=97,113 a0_yab=130,19 a0_yab_ic=0,0 a35_W=78 a35_r=0.099,0.196 a35_aci=97,130 a35_yab=64,0 a35_yab_ic=0,0
+KOSE model=notaras a0_W=151 a0_r=0.103,0.074 a0_aci=104,85 a0_yab=0,0 a0_yab_ic=0,0 a35_W=117 a35_r=0.104,0.087 a35_aci=102,94 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=grant a0_W=155 a0_r=0.099,0.073 a0_aci=101,83 a0_yab=0,0 a0_yab_ic=0,0 a35_W=119 a35_r=0.155,0.078 a35_aci=124,90 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=tolga_kaftan a0_W=48 a0_r=0.253,0.320 a0_aci=145,149 a0_yab=49,10 a0_yab_ic=49,10 a35_W=41 a35_r=0.080,0.086 a35_aci=75,85 a35_yab=0,6 a35_yab_ic=0,0
+KOSE model=vezir2 a0_W=152 a0_r=0.094,0.062 a0_aci=100,73 a0_yab=0,0 a0_yab_ic=0,0 a35_W=127 a35_r=0.121,0.062 a35_aci=112,73 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=osm_ulema a0_W=155 a0_r=0.105,0.081 a0_aci=103,88 a0_yab=0,1 a0_yab_ic=0,0 a35_W=130 a35_r=0.115,0.093 a35_aci=109,98 a35_yab=0,0 a35_yab_ic=0,0
+KOSE model=osm_sarikli_sivil a0_W=141 a0_r=0.087,0.123 a0_aci=94,113 a0_yab=0,20 a0_yab_ic=0,0 a35_W=111 a35_r=0.132,0.157 a35_aci=117,123 a35_yab=0,47 a35_yab_ic=0,0

@@ -16,9 +16,10 @@ import agiz3 as A3
 import tasma_denetim as TD
 
 # (öne ipd, uç aşağı ipd, genişlik çarpanı); üst (gölge) sıra öne gelmez (üst rulonun önüne çıkmasın)
-KADEME = [(0.040, 0.020, 1.45), (0.030, 0.020, 1.25), (0.020, 0.015, 1.10), (0.010, 0.010, 1.0),
+KADEME = [(0.040, 0.020, 1.15), (0.030, 0.020, 1.10), (0.020, 0.015, 1.05), (0.010, 0.010, 1.0),
           # öne almadan yalnız genişlik / uç (yukarıdakiler taşırırsa)
-          (0.0, 0.015, 1.30), (0.0, 0.010, 1.15), (0.0, 0.0, 1.08)]
+          (0.0, 0.015, 1.10), (0.0, 0.010, 1.05)]
+# genişlik ≤ 1,15: 1,45'te yay ucu köşenin 0,15 W çevresine giriyordu (köşe ölçüsü: köşede diş ucu görünmez)
 PAY = 0.012
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "olcu.json")
 
