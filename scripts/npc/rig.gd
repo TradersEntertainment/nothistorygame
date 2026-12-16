@@ -2199,7 +2199,9 @@ func _shield_arms(k: float) -> void:
 		arm_r.rotation = arm_r.rotation.lerp(Vector3(-PI + 0.05, 0, -phi), k)
 		arm_r.scale = arm_r.scale.lerp(Vector3(1, st, 1), k)
 		_elbow(elbow_r, 0.0, k)
-	if shield_node and is_instance_valid(shield_node) and elbow_l and body:
+	# W19 kapı: model giyende kalkanı GDeri modelin başının üstüne koyar, eller alttan tutar (GDeri._kalkan_yerlestir): bebeğin
+	# uzamış elinin üstüne konunca model kolları dümdüz havadaydı, kalkan başın 30-40 cm üstünde
+	if shield_node and is_instance_valid(shield_node) and elbow_l and body and not model_kol:
 		var hand := elbow_l.global_transform * Vector3(0, -0.27, 0)
 		if two and elbow_r:
 			hand = (hand + elbow_r.global_transform * Vector3(0, -0.27, 0)) * 0.5

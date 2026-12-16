@@ -209,11 +209,10 @@ func burn(pos: Vector3, coat := Color(0, 0, 0, 0), away := Vector3(0, 0, 1)) -> 
 	if not is_nan(fy):
 		s.global_position.y = fy
 	var flames: Array = []
+	# Alevler: kameraya dönen yumuşak alev (Flame; eskiden ışıyan turuncu altıgen prizmalar: KUTU, 26'da havada turuncu
+	# prizma kümesi). Aynı ölçüler (yarıçap, boy, gövde boyunca yükseklik).
 	for k in 5:
-		var f := Props.cyl(s, rng.randf_range(0.14, 0.26), rng.randf_range(0.5, 0.9), Vector3(rng.randf_range(-0.2, 0.2), 0.6 + k * 0.28, rng.randf_range(-0.15, 0.15)),
-			Color("ffa030"), Vector3.ZERO, 6, 0.0)
-		f.material_override = Props.mat(Color("ffa030") if k % 2 == 0 else Color("ffd060"), 3.5, false, "", false)
-		flames.append(f)
+		flames.append(Flame.blaze(s, rng.randf_range(0.14, 0.26), rng.randf_range(0.5, 0.9), Vector3(rng.randf_range(-0.2, 0.2), 0.6 + k * 0.28, rng.randf_range(-0.15, 0.15))))
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 1.2, 0)
 	light.light_color = Color("ff8a30")
@@ -331,7 +330,9 @@ func add_carriers(a: Vector3, b: Vector3, n: int, seed := 0) -> void:
 		var p := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("4a4a3a"), Color("6a5a48")][i % 5],
 			"pants": Color("3a3028"), "hat": "helm" if i % 3 == 0 else "none", "mustache": i % 2 == 0, "beard": i % 3 == 1,
 			"hair": [Color("3a2a1e"), Color("5a4a3a")][i % 2], "n": seed + i})
-		p.set_meta("gderi_tip", "biz_asker" if i % 3 == 0 else "biz_isci")      # G25b: kadro modeli tipi
+		# G25b: kadro modeli tipi. W19: kalas taşıyan sırt yükü olmayan bir modelden (hamalın sırtındaki çanta rulosu
+		# omuz kalasını yüz hizasına kaldırıyordu; kalas omuzda, çanta sırtta birlikte taşınmaz)
+		p.set_meta("gderi_tip", "biz_erkek" if kinds[i % kinds.size()] == "plank" else ("biz_asker" if i % 3 == 0 else "biz_isci"))
 		p.set_meta("no_talk", true)
 		p.set_meta("garrison", true)
 		add_child(p)
