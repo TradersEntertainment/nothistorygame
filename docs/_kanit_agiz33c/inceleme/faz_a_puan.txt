@@ -1,0 +1,10 @@
+Faz A kör karşılaştırma (Python önizleme, 5 zor model × 7 vizem, önden + 3/4). X/Y haritası: faz_a_harita.json
+Puan a/b/c (İncelemeci 1 | İncelemeci 2)
+hikmet   sablon 7/8/6 | 6/7/6     yerel 6/7/4 | 5/6/4      → ikisi de şablon
+fatih    sablon* 6/7/5 | 5/6/4    yerel 6/7/3 | 4/5/2      → ikisi de şablon (*şablon tutmadı, yedek = oturtma)
+tolga2   sablon 7/6/5 | 6/5/4     yerel 7/6/5 | 6/5/4      → ikisi de yerel (kıl farkı)
+giust.2  sablon 7/7/3 | 6/5/3     yerel 6/7/4 | 4/5/4      → ikisi de yerel
+nihat2   sablon 6/6/2 | 5/5/2     yerel 6/7/5 | 5/6/5      → ikisi de yerel
+Ortak: F/MBP'de diş dudaktan görünüyor; O/U küçük A gibi; üst diş düz çubuk; fatih yerelde sarkan deri dikeni.
+SEÇİM: yerel (ii) — 3/5 model, c ortalaması eşit (≈4,0), şablon YUZTEST üçgen bütçesini aşıyor (190–204 > 160) ve
+bölge dolgusu modellerin birinde tutmadı; yerel bütçede (140–160) ve sağlam (tutmazsa oturtma yedeği).

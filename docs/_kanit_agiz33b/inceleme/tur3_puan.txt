@@ -1,0 +1,11 @@
+# Tur 3 (kör, 2 TAZE bağımsız incelemeci; Giustiniani + 3 figüran, önce/sonra karışık; harita tur3_harita.json). a/b/c
+serit_01 önce figuran2 (osm_ulema)   A 8/6/6  B 8/6/6
+serit_02 sonra figuran0 (vezir2)     A 9/6/7  B 8/5/5
+serit_03 sonra giustiniani           A 4/6/3  B 4/5/3
+serit_04 önce giustiniani            A 3/3/3  B 3/3/2
+serit_05 sonra figuran2 (osm_ulema)  A 9/7/7  B 8/6/7
+serit_06 önce figuran0 (vezir2)      A 9/6/7  B 7/4/4
+serit_07 sonra figuran1 (vezir2)     A 9/6/7  B 8/6/6
+serit_08 önce figuran1 (G33 şeridi; kırpım ağzı içermiyor)  A 5/5/5 (yer tutucu)  B 1/1/1 (değerlendirilemez)
+Ortak: figüranlarda çırpma yok, donuk/plastik dudak bandı; Giustiniani'de keskin üçgen "delik" ağız, O yuvarlak değil,
+M'de kapanmıyor (önce: sakal içinde parlayan turuncu üçgen, sessizlikte de duruyor).

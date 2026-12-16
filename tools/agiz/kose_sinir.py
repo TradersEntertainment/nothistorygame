@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""G33: model başına vizem köşe çarpanı (olcu.json kose_o / kose_e → g_deri_yuz_veri.gd → g_deri_yuz.gd agiz_o × kose_o, agiz_e × kose_e).
+"""G33: model başına vizem köşe çarpanı (olcu.json kose_o / kose_e / G33b kose_g: açık ağızda gülümseme → g_deri_yuz_veri.gd → g_deri_yuz.gd agiz_o × kose_o, agiz_e × kose_e).
 Vizem pozlarında (tasma_denetim.py POZLAR vz_*, agiz_o, agiz_e) köşe ötelemesi (agiz_o / agiz_e) perde/diş taşmasına
 piksel EKLİYORSA köşe çarpanı (yuvarlak ve geniş ayrı) en büyük {1, 0.8, 0.6, 0.45, 0.3, 0.15, 0} değerine iner: ilgili her pozda taşma ≤ aynı pozun
 köşesiz (yalnız çene) taşması. Köşesiz taşma çenenin kendisinden gelir (tabandaki konuşmada da vardı): ayrı raporlanır.
@@ -12,15 +12,20 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import tasma_denetim as TD  # noqa: E402
 
 ADIM = [1.0, 0.8, 0.6, 0.45, 0.3, 0.15, 0.0]
+# G33c: köşe çarpanı önden ve 3/4 (0°, ±45°) taşmayla seçilir. Profilde (±90°) dudak hacmi olan açık ağızda dudaklar
+# arasındaki çentikte ağız içi arka plana değer (gerçek ağız görünüşü; YUZTASMA'da ayrıca raporlanır); köşe her
+# kıpırdadığında birkaç piksel değiştiği için O/E köşesini sıfırlıyordu (156 modelin 106'sında geniş köşe 0)
+KOSE_ACILAR = [int(a) for a in os.environ.get("KOSE_ACILAR", "0,45,-45").split(",")]
 VZ = [p for p in TD.POZLAR if p.startswith("vz_")] + ["agiz_o", "agiz_e"]
 
 
-def _olc(olc, pz, ko, ke):
-    """pz pozu, köşe çarpanları (yuvarlak ko, geniş ke) ile: piksel"""
+def _olc(olc, pz, ko, ke, kg=1.0):
+    """pz pozu, köşe çarpanları (yuvarlak ko, geniş ke, G33b: konuşurken gülümseme kg) ile: piksel"""
     o = dict(olc)
     o["kose_o"] = ko
     o["kose_e"] = ke
-    s = TD.denetle(o["_ad"], o, secim=[(pz, a) for a in TD.ACILAR])
+    o["kose_g"] = kg
+    s = TD.denetle(o["_ad"], o, secim=[(pz, a) for a in KOSE_ACILAR])
     return 0 if s is None else s[0] + s[1]
 
 
@@ -37,8 +42,19 @@ def bir(ad):
                    for pz in pozlar):
                 sec[tur] = k
                 break
-    kalan = sum(_olc(olc, pz, sec["agiz_o"], sec["agiz_e"]) for pz in VZ)
-    return ad, sec["agiz_o"], sec["agiz_e"], sum(taban.values()), kalan, {p: v for p, v in taban.items() if v}
+    # G33b: açık ağızda gülümseme köşesi (vz_ACIK+gulumse): gülümsemesiz A'nın taşmasını aşmayan en büyük çarpan
+    kg = 1.0
+    pg = [pz for pz in VZ if TD.POZLAR[pz].get("gulumse", 0.0) > 0.0]
+    if pg:
+        tg = {pz: _olc(olc, "vz_ACIK", sec["agiz_o"], sec["agiz_e"]) for pz in pg}
+        kg = 0.0
+        for k in ADIM[:-1]:
+            if all(_olc(olc, pz, sec["agiz_o"], sec["agiz_e"], k) <= tg[pz] for pz in pg):
+                kg = k
+                break
+    sec["gulumse"] = kg
+    kalan = sum(_olc(olc, pz, sec["agiz_o"], sec["agiz_e"], kg) for pz in VZ)
+    return ad, sec["agiz_o"], sec["agiz_e"], kg, sum(taban.values()), kalan, {p: v for p, v in taban.items() if v}
 
 
 def main():
@@ -54,15 +70,15 @@ def main():
             adlar.append(a)
     sonuc = {}
     with Pool(isci) as pl:
-        for ad, ko, ke, kosesiz, kalan, tb in pl.imap(bir, adlar):
-            sonuc[ad] = (ko, ke)
-            print("KOSESINIR model=%s kose_o=%.2f kose_e=%.2f kosesiz=%d kalan=%d %s" % (ad, ko, ke, kosesiz, kalan,
+        for ad, ko, ke, kg, kosesiz, kalan, tb in pl.imap(bir, adlar):
+            sonuc[ad] = (ko, ke, kg)
+            print("KOSESINIR model=%s kose_o=%.2f kose_e=%.2f kose_g=%.2f kosesiz=%d kalan=%d %s" % (ad, ko, ke, kg, kosesiz, kalan,
                   " ".join("%s=%d" % kv for kv in tb.items())), flush=True)
     if yaz:
         olc = json.load(open(TD.OLCU))
-        for ad, (ko, ke) in sonuc.items():
+        for ad, (ko, ke, kg) in sonuc.items():
             olc[ad].pop("kose_sinir", None)
-            for anah, k in (("kose_o", ko), ("kose_e", ke)):
+            for anah, k in (("kose_o", ko), ("kose_e", ke), ("kose_g", kg)):
                 if k >= 1.0:
                     olc[ad].pop(anah, None)
                 else:

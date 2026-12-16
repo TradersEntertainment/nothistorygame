@@ -16,16 +16,21 @@ POZ = {
     "agiz_ac": {"Jaw": {"rz": -0.30}},
     # G33: yalnız dudak köşesi (çene agiz_ac'tan; vizem çizelgesi çeneyi ayrı sürer)
     # G33 (2. tur, inceleme: "O hiç yuvarlak değil"): köşe daha içe, dudak daha öne
-    "agiz_o": {"Agiz": {"t": [0.09, 0.0, -0.26]}},
-    "agiz_e": {"Agiz": {"t": [-0.02, 0.03, 0.12]}},
+    # G33c: O/U'da dudak ortaları öne (yuvarlak, bıyığın altından alt dudak görünür); E/I'de üst dudak kalkar (üst dişler)
+    "agiz_o": {"Agiz": {"t": [0.14, 0.0, -0.26]}, "DudakUst": {"t": [0.15, -0.005, 0.0]}, "DudakAlt": {"t": [0.15, 0.012, 0.0]}},
+    "agiz_e": {"Agiz": {"t": [-0.03, 0.04, 0.18]}, "DudakUst": {"t": [-0.01, 0.035, 0.0]}, "DudakAlt": {"t": [-0.01, -0.01, 0.0]}},
     "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
     "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},
     "kas_kalk": {"Kas": {"t": [0.01, 0.18, 0]}},
     "kas_cat": {"Kas": {"t": [0.0, -0.12, -0.07], "ic": -0.4}},
     "goz_kirp": {"Kapak": {"kapa": 1.0}},
     "alay": {"Agiz_R": {"t": [-0.03, 0.14, 0.08]}, "Kas_L": {"t": [0, 0.09, 0]}},
+    # G33c dudak halkası (IFADE dışı; LipSync.poz_ek sürer): F/V alt dudak üst dişlere, m/b/p dudaklar birleşik hafif basık
+    "agiz_f": {"DudakAlt": {"t": [-0.05, 0.04, 0.0]}, "DudakUst": {"t": [0.01, 0.05, 0.0]}},
+    "agiz_m": {"DudakUst": {"t": [0.0, -0.01, 0.0]}, "DudakAlt": {"t": [0.0, 0.01, 0.0]}},
 }
-YUZ_KEMIK = ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
+# G33c: DudakUst / DudakAlt (üst ve alt dudak ortası). DudakAlt çeneyle gider (uygula: önce çene dönmesi, sonra kendi ötelemesi)
+YUZ_KEMIK = ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]
 
 
 def rotz(a):
@@ -65,14 +70,24 @@ def kemik_matris(ad, olc, poz, agirlik=1.0):
     return M
 
 
-def poz_karisim(ad, olc, agirliklar):
+def yuvarlak_k(olc):
+    """G33b: O/U köşe içe ötelemesi ağız yarı genişliğiyle orantılı (POZ değeri yarı genişliği 0,40 ipd olan ağız için;
+    dar ağızda -0,26 ipd sabit öteleme köşeleri ortada birleştirip O'yu noktaya çeviriyordu)"""
+    y = olc.get("agiz_yar")
+    return float(y) / float(olc["ipd"]) / 0.40 if y else 1.0
+
+
+def poz_karisim(ad, olc, agirliklar, m=None, ek=None):
     """Birden çok ifadenin bileşimi (oyundaki _uygula gibi): öteleme toplanır, dönmeler çarpılır; toplam çene açısı
     tam açık çene açısıyla sınırlı (DÜZELTME 8)."""
     ipd = olc["ipd"]
     rot = {k: np.eye(3) for k in YUZ_KEMIK}; tr = {k: np.zeros(3) for k in YUZ_KEMIK}
     jaw = 0.0
     cene = olc.get("jaw_aci", 0.30)
-    for ifd, a in agirliklar.items():
+    tum = dict(agirliklar)
+    for k, v in (ek or {}).items():
+        tum[k] = v
+    for ifd, a in tum.items():
         if a <= 0.001:
             continue
         for kn, v in POZ[ifd].items():
@@ -85,6 +100,8 @@ def poz_karisim(ad, olc, agirliklar):
                         rot[h] = rotz(v["rz"] * a) @ rot[h]
                 if "t" in v:
                     t = np.array(v["t"], float) * ipd * a
+                    if ifd == "agiz_o":
+                        t[2] *= yuvarlak_k(olc)
                     if not sag:
                         t[2] = -t[2]
                     tr[h] = tr[h] + t
@@ -110,7 +127,13 @@ def uygula(m, Mk):
         bi = adl.index(k)
         o = m["bag"][bi][:3, 3]
         w = (m["W"] * (m["J"] == bi)).sum(1)
-        q = (P - o) @ R.T + o + t
+        if k == "DudakAlt" and "Jaw" in adl:
+            # G33c: alt dudak ortası çeneyle döner (çene menteşesi çevresinde), sonra kendi ötelemesi (dönmesi yok)
+            Rj, _ = Mk["Jaw"]
+            oj = m["bag"][adl.index("Jaw")][:3, 3]
+            q = (P - oj) @ Rj.T + oj + t
+        else:
+            q = (P - o) @ R.T + o + t
         out += w[:, None] * q
         kal -= w
     return out + kal[:, None] * P

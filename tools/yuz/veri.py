@@ -23,10 +23,12 @@ for ad in sorted(olc):
     acik_ = float(r.get("acik_cene_yuzde") or 1.45)
     konusma = float(r.get("konusma_carpan") or min(max(1.0 / (0.27 * max(acik_, 0.3)), 1.0), 3.0))
     sat.append('\t"%s": {"ipd": %.5f, "kapak": [%s, %s], "boyali": "%s", "genlik": %.2f, "cene": %.4f, "dogrulandi": %s, '
-               '"acik": %.3f, "dar": %s, "ucgen_ek": %d, "konusma": %.2f, "kose_o": %.2f, "kose_e": %.2f},' % (
+               '"acik": %.3f, "dar": %s, "ucgen_ek": %d, "konusma": %.2f, "kose_o": %.2f, "kose_e": %.2f, "kose_g": %.2f, "cene_a": %.3f, "yuvarlak_k": %.3f%s},' % (
         ad, r["ipd"], kap[0], kap[1], r.get("boyali") or "", genlik, r.get("jaw_aci", 0.30), "true" if r.get("dogrulandi") else "false",
         r.get("acik_cene_yuzde", 0.0), "true" if r.get("dar") else "false", int(r.get("ucgen_ek", 0)), konusma,
-        float(r.get("kose_o", 1.0)), float(r.get("kose_e", 1.0))))
+        float(r.get("kose_o", 1.0)), float(r.get("kose_e", 1.0)), float(r.get("kose_g", 1.0)), float(r.get("cene_a", 0.8)),
+        float(r["agiz_yar"]) / float(r["ipd"]) / 0.40 if r.get("agiz_yar") else 1.0,
+        ', "g33c": true' if r.get("g33c") else ""))
 
 
 def gd(v):
@@ -46,6 +48,10 @@ yaz = ["extends RefCounted", "## ÜRETİLDİ: tools/yuz/veri.py (tools/yuz/olcu.
        "## konusma: G31c konuşma çarpanı (ağız ağırlıkları × konusma, 1'e kırpılır; g_deri_yuz.gd _uygula).",
        "## kose_o / kose_e: G33 vizem köşe (agiz_o yuvarlak / agiz_e geniş) çarpanı; köşe oynarken perde taşan modelde < 1",
        "## (tools/agiz/kose_sinir.py).",
+       "## yuvarlak_k: G33b O/U köşe içe ötelemesi çarpanı (ağız yarı genişliği / 0,40 ipd; tools/yuz/sayfa.py yuvarlak_k).",
+       "## kose_g: G33b açık ağızda (konuşurken) gülümseme köşesi çarpanı (tools/agiz/kose_sinir.py).",
+       "## g33c: G33c ağız geometrisi (tools/yuz/agiz3.py: dudak rulosu, cep, diş yayı, dil; oyun içi ağız boyaması yok).",
+       "## cene_a: G33b vizem A'nın tam çene ağırlığı (A'da yakın karede dudak arası ≈ yüz boyunun 0,078'i; tools/agiz/cene_a.py).",
        "const M := {"] + sat + ["}", "## Yüzü olmayan modeller (neden); YUZTEST bunları hata saymaz, verisi olmayan ötekini sayar",
        "const YUZ_YOK := {"] + yok + ["}", "## tools/yuz/sayfa.py POZ (g_deri_yuz.gd POZ ile eşitliği YUZTEST denetler)"] + poz + [""]
 open(os.path.join(K, "scripts", "npc", "g_deri_yuz_veri.gd"), "w").write("\n".join(yaz))

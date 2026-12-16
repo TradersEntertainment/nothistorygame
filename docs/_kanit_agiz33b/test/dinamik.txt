@@ -1,0 +1,18 @@
+AGIZDINAMIK kip=once sinif=A n=9422 ortanca=0.451 p90=0.480 statik=0.480 ulasma=0.94
+AGIZDINAMIK kip=once sinif=E n=7248 ortanca=0.340 p90=0.361 statik=0.361 ulasma=0.94
+AGIZDINAMIK kip=once sinif=I n=10655 ortanca=0.250 p90=0.300 statik=0.271 ulasma=0.92
+AGIZDINAMIK kip=once sinif=O n=3208 ortanca=0.351 p90=0.368 statik=0.368 ulasma=0.95
+AGIZDINAMIK kip=once sinif=U n=4496 ortanca=0.252 p90=0.281 statik=0.271 ulasma=0.93
+AGIZDINAMIK kip=once sinif=ORTA n=28037 ortanca=0.295 p90=0.401 statik=0.212 ulasma=1.39
+AGIZDINAMIK kip=once sinif=DIS n=10877 ortanca=0.270 p90=0.387 statik=0.129 ulasma=2.10
+AGIZDINAMIK kip=once sinif=F n=1199 ortanca=0.264 p90=0.366 statik=0.129 ulasma=2.05
+AGIZDINAMIK kip=once sesli_kare n=161593 ortanca=0.265 p90=0.423 kapali_oran=0.10
+AGIZDINAMIK kip=sonra sinif=A n=9422 ortanca=0.894 p90=1.000 statik=1.000 ulasma=0.89
+AGIZDINAMIK kip=sonra sinif=E n=7248 ortanca=0.455 p90=0.505 statik=0.505 ulasma=0.90
+AGIZDINAMIK kip=sonra sinif=I n=10655 ortanca=0.323 p90=0.410 statik=0.423 ulasma=0.76
+AGIZDINAMIK kip=sonra sinif=O n=3208 ortanca=0.630 p90=0.691 statik=0.691 ulasma=0.91
+AGIZDINAMIK kip=sonra sinif=U n=4496 ortanca=0.456 p90=0.584 statik=0.608 ulasma=0.75
+AGIZDINAMIK kip=sonra sinif=ORTA n=28037 ortanca=0.364 p90=0.651 statik=0.196 ulasma=1.86
+AGIZDINAMIK kip=sonra sinif=DIS n=10877 ortanca=0.362 p90=0.642 statik=0.144 ulasma=2.50
+AGIZDINAMIK kip=sonra sinif=F n=1199 ortanca=0.316 p90=0.594 statik=0.124 ulasma=2.56
+AGIZDINAMIK kip=sonra sesli_kare n=161593 ortanca=0.340 p90=0.755 kapali_oran=0.10

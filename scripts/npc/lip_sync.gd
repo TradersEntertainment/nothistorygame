@@ -63,19 +63,23 @@ static func mouth(t: float, dt: float) -> float:
 enum { DINLENME, KAPALI, F, YUV_O, YUV_U, GEN_E, GEN_I, ACIK, ORTA, DIS }
 const AD := ["DINLENME", "KAPALI", "F", "YUVARLAK_O", "YUVARLAK_U", "GENIS_E", "GENIS_I", "ACIK", "ORTA", "DIS"]
 ## Ağız pozu tablosu: vizem → [çene açıklığı, yuvarlaklık (köşe içe + dudak öne), genişlik (köşe yana)], 0..1.
-## Çene burada vizemin kendi açıklığıdır; oyunda hece şiddeti ve ses zarfıyla ölçeklenir, en çok AGIZ_EN (g_deri_yuz).
+## G33b: çene burada vizemin DOĞRUDAN açıklığıdır (vurgulu, tutulan ünlüde poz() bu değeri verir; eğri yok). Oyunda
+## model başına cene_a ile tam çene açısına çevrilir (g_deri_yuz_veri.gd: A pozu yakın karede dudak arası / yüz boyu
+## ≈ 0,078 olacak biçimde, tools/agiz/aciklik.py ölçer). Hedef oranlar (insan ağzı): A 0,06–0,09; E/I 0,03–0,05;
+## O/U 0,04–0,06; ORTA 0,015–0,03; m/b/p 0. Tablo tools/agiz/statik_poz.json ile aynı tutulur (AGIZBIRIM denetler).
+## (G33'te çene en çok konuşma açıklığının %60'ı kuralı vardı: etkin tavan tam çenenin ~0,30'u, ağız görünmüyordu;
+## G33b bu YANLIŞ TASARIM KURALINI kaldırdı.)
 const POZ := [
 	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
 	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
-	[0.10, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
-	[0.60, 0.80, 0.00],   # YUVARLAK_O (o ö)
-	[0.34, 1.00, 0.00],   # YUVARLAK_U (u ü)
-	[0.58, 0.00, 0.60],   # GENIS_E (e)
-	[0.34, 0.00, 0.85],   # GENIS_I (i ı)
+	[0.15, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
+	[0.70, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne
+	[0.62, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne
+	[0.52, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler
+	[0.44, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene
 	[1.00, 0.00, 0.25],   # ACIK (a)
-	# (2. tur, inceleme: "vizemler arası fark az": ünsüz çenesi indi, ünlü tepeleri öne çıksın)
 	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
-	[0.10, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
+	[0.17, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
 ]
 const UNLU := [YUV_O, YUV_U, GEN_E, GEN_I, ACIK]
 ## Birlikte söyleme: poz ±35 ms'lik beş örneğin ağırlıklı ortalaması (vizemler arası ≈ 70 ms yumuşak geçiş)
@@ -85,9 +89,10 @@ const KARIS_W := [0.12, 0.22, 0.32, 0.22, 0.12]
 const ONDEN := 0.025
 ## m b p: en az bu kadar (sn) tam kapalı (30 kare/sn'de en az bir kare)
 const KAPALI_EN_AZ := 0.045
-## Çene eğrisi (üs < 1: orta açıklıklar büyür, uçlar sabit)
-const CENE_EGRI := 0.5
+## Ölü bölge: birlikte söyleme kuyruğundaki küçük artıklar sessizlikte ağzı aralık bırakmasın (G33b: eğri yok, doğrusal)
 const CENE_OLU := 0.03
+## Ünsüz komşu ünlüyle karışınca en çok bu çene (yarı açık salınım: her hecede tam kapanmaz, ünlü kadar da açılmaz)
+const UNSUZ_TAVAN := 0.30
 
 static var _dil := ""
 static var _veri := PackedByteArray()
@@ -264,7 +269,8 @@ static func _an(c: Dictionary, t: float) -> Vector3:
 	var p: Array = POZ[vz]
 	var out := Vector3(p[0], p[1], p[2])
 	if vz in UNLU:
-		out.x *= 0.55 + 0.45 * float((c["g"] as PackedByteArray)[i]) / 255.0
+		# hece şiddeti: vurgusuz hece biraz daha az açılır (G33: 0,55 + 0,45·g ağzı vurgusuz hecede yarıya indiriyordu)
+		out.x *= 0.78 + 0.22 * float((c["g"] as PackedByteArray)[i]) / 255.0
 	elif vz == ORTA or vz == DIS:
 		# ünsüz, komşu ünlülerin biçimini taşır (birlikte söyleme)
 		var kom := Vector3.ZERO
@@ -277,7 +283,7 @@ static func _an(c: Dictionary, t: float) -> Vector3:
 		if say > 0:
 			kom /= say
 			out = out.lerp(kom, 0.5 if vz == ORTA else 0.3)
-			out.x = minf(out.x, 0.45)
+			out.x = minf(out.x, UNSUZ_TAVAN)
 	return out
 
 
@@ -300,14 +306,11 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 	var out := Vector3.ZERO
 	for j in 5:
 		out += _an(c, tt + (j - 2) * KARIS_ADIM) * float(KARIS_W[j])
-	# ses zarfı: sessizlikte ağız kapanır, vurgulu hecede biraz daha açılır
+	# ses zarfı: sessizlikte ağız kapanır, sesin kısıldığı yerde biraz daha az açılır (yalnız kısar, büyütmez)
 	var z := zarf(c, tt)
 	if z >= 0.0:
-		out.x *= clampf(0.3 + 0.9 * z, 0.0, 1.0)
-	# çarpanlar (hece şiddeti × zarf × birlikte söyleme ortalaması) orta açıklığı fazla eziyordu: ağız konuşurken çoğu an
-	# neredeyse kapalı görünüyordu. Eğri orta değerleri kaldırır; tepe (1) ve kapalı (0) değişmez.
-	# (ölü bölge: birlikte söyleme kuyruğundaki küçük artıklar sessizlikte ağzı aralık bırakmasın)
-	out.x = pow(clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0), CENE_EGRI)
+		out.x *= clampf(0.2 + 1.0 * z, 0.0, 1.0)
+	out.x = clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0)
 	# köşe biçimi çene açıklığıyla birlikte: kapalıya yakın ağızda köşeyi tam germek cebi ve dişi dudak kenarından
 	# sızdırıyordu (YUZTASMA); konuşan insanda da yuvarlak/geniş dudak çeneyle birlikte açılır
 	out.y *= 0.5 + 0.5 * clampf(out.x / 0.4, 0.0, 1.0)
@@ -324,6 +327,35 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 				out.x = 0.0
 				out.z *= 0.3
 	return out
+
+
+## G33c DUDAK HALKASI: Vector2(f, m) 0..1 — f: alt dudak üst dişlere (F/V vizemi), m: dudaklar birleşik ve hafif basık
+## (m b p). poz() ile aynı birlikte söyleme penceresi ve ağırlıkları; f ses zarfıyla kısılır (sessizlikte dudak dişte
+## kalmasın). g_deri_yuz.gd agiz_f / agiz_m pozlarını (DudakUst / DudakAlt kemikleri) sürer.
+static func poz_ek(c: Dictionary, t: float) -> Vector2:
+	if c.is_empty():
+		return Vector2.ZERO
+	var tt := t + ONDEN
+	var vs: PackedByteArray = c["v"]
+	var out := Vector2.ZERO
+	for j in 5:
+		var i := _bul(c, tt + (j - 2) * KARIS_ADIM)
+		if i >= 0 and i < vs.size():
+			if vs[i] == F:
+				out.x += float(KARIS_W[j])
+			elif vs[i] == KAPALI:
+				out.y += float(KARIS_W[j])
+	var z := zarf(c, tt)
+	if z >= 0.0:
+		out.x *= clampf(0.3 + z, 0.0, 1.0)
+	return out
+
+
+## Tutulan, vurgulu tek vizemin pozu (ölçüm ve AGIZBIRIM: tools/agiz/statik_poz.json ile aynı olmalı)
+static func statik_poz(vz: int) -> Vector3:
+	var c := {"t": PackedFloat32Array([0.0, 0.5, 1.0]), "v": PackedByteArray([DINLENME, vz, DINLENME]),
+		"g": PackedByteArray([0, 255, 0]), "z": PackedByteArray(), "zms": 20}
+	return poz(c, 0.75 - ONDEN)
 
 
 ## Çizelgenin satır sonu (son sesten sonra dinlenme): poz bu andan sonra sıfır

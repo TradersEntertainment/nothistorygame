@@ -7,7 +7,8 @@ extends RefCounted
 ##     (LipSync.cizelge: tools/agiz/hizala.py'nin sesle hizaladığı hece çekirdekleri, ünsüzler, sessizlikler). Ses yoksa
 ##     (otomatik test, ses kapalı) aynı çizelge satır saatinden; çizelgesi olmayan satır metinden üretilen yedek
 ##     çizelgeyle (hece süreleri doğal dağılır). Poz: çene (agiz_ac), yuvarlak (agiz_o: köşe içe, dudak öne), geniş
-##     (agiz_e: köşe yana); m/b/p'de dudaklar tam birleşir. Çene en çok AGIZ_EN (konuşma açıklığının %60'ı).
+##     (agiz_e: köşe yana); m/b/p'de dudaklar tam birleşir. G33b: vizem çenesi model başına cene_a ile tam çeneye çevrilir
+##     (A pozunda yakın karede dudak arası ≈ yüz boyunun 0,078'i; tools/agiz/aciklik.py). G33'ün "%60" tavanı kalktı.
 ##     Satırın sahibi olmayan "konuşan" (yedek), dinleyen ve sohbet eden figüran (chatting): seyrek, küçük, yavaş dudak
 ##     kıpırtısı; asla çırpmaz. Satır bitince ağız 0,15 sn'de kapanır.
 ##   - ifade: Rig.mood (hud'un mood_of'u: sahne notu, noktalama, sert karakter) → poz ağırlıkları. Elle tablo
@@ -21,22 +22,29 @@ extends RefCounted
 const Veri := preload("res://scripts/npc/g_deri_yuz_veri.gd")
 const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
 
-const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
+## G33c: DudakUst / DudakAlt (üst ve alt dudak ortası; dudak halkası). DudakAlt çeneyle döner (_uygula).
+const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]
 const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
+## G33c dudak halkası pozları (IFADE dışında; LipSync.poz_ek sürer): F/V alt dudak üst dişlere, m/b/p dudaklar basık
+const EK_IFADE := ["agiz_f", "agiz_m"]
 ## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: kaşlar büyüdü; ağız köşesi G31b): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
 ## uzayı: x ön, y yukarı, z sağ yan; sol kemikte z ters), ic kaşın ön eksen çevresinde dönmesi (iç uç).
 ## G33: agiz_o / agiz_e yalnız dudak köşesi (çene agiz_ac'tan: vizem çizelgesi çeneyi ayrı sürer; eskiden üçü çeneyi
 ## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
-	"agiz_o": {"Agiz": {"t": Vector3(0.09, 0.0, -0.26)}},
-	"agiz_e": {"Agiz": {"t": Vector3(-0.02, 0.03, 0.12)}},
+	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
+	# görünür); E/I'de üst dudak kalkar (üst dişler)
+	"agiz_o": {"Agiz": {"t": Vector3(0.14, 0.0, -0.26)}, "DudakUst": {"t": Vector3(0.15, -0.005, 0.0)}, "DudakAlt": {"t": Vector3(0.15, 0.012, 0.0)}},
+	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}, "DudakUst": {"t": Vector3(-0.01, 0.035, 0.0)}, "DudakAlt": {"t": Vector3(-0.01, -0.01, 0.0)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
 	"kas_kalk": {"Kas": {"t": Vector3(0.01, 0.18, 0)}},
 	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
 	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
+	"agiz_f": {"DudakAlt": {"t": Vector3(-0.05, 0.04, 0.0)}, "DudakUst": {"t": Vector3(0.01, 0.05, 0.0)}},
+	"agiz_m": {"DudakUst": {"t": Vector3(0.0, -0.01, 0.0)}, "DudakAlt": {"t": Vector3(0.0, 0.01, 0.0)}},
 }
 ## Rig.mood → ifade ağırlıkları
 const DUYGU := {
@@ -53,9 +61,6 @@ const UZAK := 15.0
 ## Kapanış süresi (sn): satır bitince ağız bu sürede kapanır
 const KAPANIS := 0.15
 const ACILIS := 0.06
-## G33: konuşmada çenenin en çok açıklığı, eski konuşma açıklığının (AGIZ_SINIR) oranı: konuşan insanda çene yarı açık
-## salınır, tam açılmaz ("Çene en çok konuşma açıklığının %60'ı")
-const AGIZ_EN := 0.6
 ## Sesi olmayan konuşan / dinleyen / sohbet eden figüran: kıpırtı aralığı (sn) ve en büyük çene (çizelge ölçeğinde)
 const KIPIRTI_ARALIK := Vector2(4.5, 9.0)
 const KIPIRTI_CENE := 0.10
@@ -99,6 +104,12 @@ var son_kaynak := ""
 ## taşan modelde < 1, tools/agiz/kose_sinir.py)
 var kose_o := 1.0
 var kose_e := 1.0
+## G33b: vizem çenesi (LipSync POZ, A = 1) → tam çene ağırlığı (g_deri_yuz_veri.gd cene_a; A'da açıklık/yüz ≈ 0,078)
+var cene_a := 0.8
+## G33b: açık ağızda gülümseme köşesi (perde taşan modelde < 1; tools/agiz/kose_sinir.py)
+var kose_g := 1.0
+## G33b: O/U köşe içe öteleme çarpanı (ağız yarı genişliği / 0,40 ipd; g_deri_yuz_veri.gd yuvarlak_k)
+var yuvarlak_k := 1.0
 var son_konum := -1.0
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
@@ -152,12 +163,15 @@ func kur(gd) -> bool:
 	konusma = float(v.get("konusma", 1.0))
 	kose_o = float(v.get("kose_o", 1.0))
 	kose_e = float(v.get("kose_e", 1.0))
+	cene_a = float(v.get("cene_a", 0.8))
+	kose_g = float(v.get("kose_g", 1.0))
+	yuvarlak_k = float(v.get("yuvarlak_k", 1.0))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
 	var hi := skel.find_bone("Head")
 	_hinv = skel.get_bone_global_rest(hi).basis.orthonormalized().inverse()
-	for k in IFADE:
+	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
@@ -219,7 +233,7 @@ func _guncelle(dt: float) -> void:
 	# Ağırlıklar son yazımdan beri değişmediyse kemikler zaten doğru (iskelet kirlenmez, yeniden hesaplanmaz)
 	var imza := 0.0
 	var k := 1.0
-	for x in IFADE:
+	for x in IFADE + EK_IFADE:
 		imza += float(w[x]) * k
 		k *= 1.731
 	if absf(imza - _son_imza) > 1e-4 or _sifir:
@@ -230,10 +244,10 @@ func _guncelle(dt: float) -> void:
 
 ## Ağırlıklar hedefe: ağız hızlı açılır, KAPANIS sürede kapanır; göz anında; ifade yumuşak
 func _karistir(hedef: Dictionary, dt: float) -> void:
-	for k in IFADE:
+	for k in IFADE + EK_IFADE:
 		var h: float = hedef.get(k, 0.0)
 		var c: float = w[k]
-		if k in ["agiz_ac", "agiz_o", "agiz_e"]:
+		if k in ["agiz_ac", "agiz_o", "agiz_e", "agiz_f", "agiz_m"]:
 			# G33: çizelge pozu birlikte söylemeyle zaten yumuşak; m/b/p'nin tam kapanışı bir karede görünsün diye doğrudan
 			c = h if _vizem else move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
 		elif k == "goz_kirp":
@@ -257,7 +271,7 @@ func _kapi_acik() -> bool:
 
 
 func _sifirla() -> void:
-	for k in IFADE:
+	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	for i: int in _rest:
 		skel.set_bone_pose_rotation(i, (_rest[i] as Transform3D).basis.get_rotation_quaternion())
@@ -277,6 +291,7 @@ func _hedefler(dt: float) -> Dictionary:
 			and satir["kisi"] == kisi) or (ikiz and str(kisi.get_meta("spk", "")) == str(satir.get("spk", ""))))
 	# --- ağız (G33: vizem çizelgesi)
 	var ag := Vector3.ZERO
+	var ek := Vector2.ZERO
 	_vizem = false
 	son_kaynak = ""
 	son_konum = -1.0
@@ -284,6 +299,7 @@ func _hedefler(dt: float) -> Dictionary:
 		var r := _agiz_cizelge(satir, hud, benim)
 		if not r.is_empty():
 			ag = LipSync.poz(r[0], r[1])
+			ek = LipSync.poz_ek(r[0], r[1])
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = r[1]
@@ -293,9 +309,11 @@ func _hedefler(dt: float) -> Dictionary:
 	elif kisi.get("chatting") == true or (hud and hud.line_open and kisi.get("look_target") != null):
 		ag.x = _kipirti(dt)
 		son_kaynak = "kipirti"
-	h["agiz_ac"] = ag.x * AGIZ_EN * (1.0 if sinirsiz else agiz_sinir(ad)) / maxf(konusma, 0.01)
+	h["agiz_ac"] = ag.x * (1.0 if sinirsiz else cene_a) / maxf(konusma, 0.01)
 	h["agiz_o"] = ag.y * kose_o
 	h["agiz_e"] = ag.z * kose_e
+	h["agiz_f"] = ek.x
+	h["agiz_m"] = ek.y
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
 	var yedek: bool = konusan and not benim and not satir.is_empty()
@@ -353,6 +371,9 @@ func _hedefler(dt: float) -> Dictionary:
 		h["kas_kalk"] = minf(float(h.get("kas_kalk", 0.0)), 0.6)
 	# --- G33: gülümseme köşeyi zaten genişletir; geniş vizem üstüne binmez (köşe aşırı gerilip perde taşıyordu)
 	h["agiz_e"] = float(h["agiz_e"]) * (1.0 - clampf(float(h.get("gulumse", 0.0)), 0.0, 1.0))
+	# G33b: çene açıkken gülümseme köşesi model başına (cep köşeden sızmasın; tools/yuz/tasma_denetim.py vz_ACIK+gulumse)
+	if h.has("gulumse"):
+		h["gulumse"] = float(h["gulumse"]) * (1.0 - (1.0 - kose_g) * clampf(ag.x, 0.0, 1.0))
 	# --- göz
 	h["goz_kirp"] = _goz(dt, konusan)
 	return h
@@ -418,21 +439,19 @@ func _kipirti(dt: float) -> float:
 ## 0.99.138 (Fable denetimi): kapalı kapak çevresinden açık, kirpiksiz düz bir yama; gözler boş/beyaz görünüyordu
 ## (gece daha kötü). Kapak rengi çevre teninden alınıp kirpik çizgisi gelene dek göz kırpma ve kapalı göz yok.
 const KIRPMA := false
-## Konuşmada ağız açıklığının üst sınırı (Fable: tam açık ağız iri; Tolga yüzlülerde köşede lacivert üçgen ve tek tük
-## diş görünüyor, %50'de temiz)
-const AGIZ_SINIR := 0.8
-const AGIZ_SINIR_TOLGA := 0.5
-## Ağız cebi köşeleri temiz olmayan modeller (Tolga yüzlüler: lacivert üçgen; Giustiniani: kara üçgen ve köşede sivri
-## diş): açıklık AGIZ_SINIR_TOLGA, diş bandı gizli (GDeri._etek_kur dissiz)
-const AGIZ_DAR := ["tolga", "giustiniani"]
-
-
-## Konuşmada ağız ağırlığının üst sınırı (modele göre)
+## Konuşmada ağız ağırlığının üst sınırı (modele göre). G33b: sınır modelin ölçülmüş cene_a'sıdır (A pozunda dudak arası
+## yüz boyunun ≈ 0,078'i: insan ağzı kadar). Eski sabit 0,8 / Tolga–Giustiniani 0,5 (G33: × %60) ağzı görünmez yapıyordu.
 static func agiz_sinir(model_ad: String) -> float:
-	return AGIZ_SINIR_TOLGA if agiz_dar(model_ad) else AGIZ_SINIR
+	return float((Veri.M.get(model_ad, {}) as Dictionary).get("cene_a", 0.8))
+
+
+## Ağız cebi köşeleri temiz olmayan modeller (Giustiniani: köşede sivri diş): diş bandı gizli (GDeri._etek_kur dissiz)
+const AGIZ_DAR := ["giustiniani"]
 
 
 static func agiz_dar(model_ad: String) -> bool:
+	if g33c(model_ad):
+		return false      # G33c: diş yayı köşeye değmez (köşede sivri diş yok)
 	for on in AGIZ_DAR:
 		if model_ad.begins_with(on):
 			return true
@@ -476,7 +495,7 @@ func _uygula() -> void:
 		tr[k] = Vector3.ZERO
 	# G31b (DÜZELTME 8): poz çene dönmeleri toplanır; toplam tam açık çene açısıyla sınırlı (G33: yalnız agiz_ac çenelidir)
 	var jaw := 0.0
-	for ifd in IFADE:
+	for ifd in IFADE + EK_IFADE:
 		var a: float = w[ifd]
 		if a <= 0.001:
 			continue
@@ -497,6 +516,8 @@ func _uygula() -> void:
 						rot[h] = Quaternion(Vector3(0, 0, 1), float(v["rz"]) * a) * rot[h]
 				if v.has("t"):
 					var t: Vector3 = v["t"] * ipd * a
+					if ifd == "agiz_o":
+						t.z *= yuvarlak_k
 					if not sag:
 						t.z = -t.z
 					tr[h] += t
@@ -512,6 +533,13 @@ func _uygula() -> void:
 		# Model uzayındaki dönme/öteleme → kemik yereli (yüz kemiklerinin yönelimi Head'inkiyle aynı)
 		var q: Quaternion = rot[k]
 		var ql := Quaternion(_hinv * Basis(q) * _hinv.inverse())
+		if k == "DudakAlt":
+			# G33c: alt dudak ortası çene menteşesi çevresinde çeneyle döner, sonra kendi ötelemesi
+			var qj := Quaternion(_hinv * Basis(rot["Jaw"] as Quaternion) * _hinv.inverse())
+			var oj: Vector3 = (_rest[_ki["Jaw"]] as Transform3D).origin
+			skel.set_bone_pose_rotation(i, r0.basis.get_rotation_quaternion() * qj)
+			skel.set_bone_pose_position(i, oj + qj * (r0.origin - oj) + _hinv * (tr[k] as Vector3))
+			continue
 		skel.set_bone_pose_rotation(i, r0.basis.get_rotation_quaternion() * ql)
 		skel.set_bone_pose_position(i, r0.origin + _hinv * (tr[k] as Vector3))
 	if kisi.get("talking") == true:
@@ -526,15 +554,46 @@ func _uygula() -> void:
 ## derin daha koyu; alt sıra (çeneye bağlı: dil) daha açık ve pembe (dil ipucu). Diş bandı (252) değişmez: dudak
 ## arkasında durur, yalnız açıklık büyüdükçe görünür. Geometri değişmez (YUZTASMA etkilenmez).
 ## (2. tur, inceleme: bıyık gölgesinde "simsiyah hilal" — derin ve kenar bir kademe açıldı, hâlâ koyu kırmızı-kahve)
-const IC_KENAR_UST := Color(0.62, 0.36, 0.33)
-const IC_DERIN_UST := Color(0.44, 0.22, 0.20)
-const IC_KENAR_DIL := Color(0.74, 0.45, 0.42)
-const IC_DERIN_DIL := Color(0.64, 0.36, 0.34)
+## G33b: cep artık TEK dudak doku noktasından (düz renk; köşe başına dudak noktası çizgi taşıyordu): renkler o noktanın
+## çarpanı. Düz kırmızı "plastik" okunmasın diye koyu (derin cep en koyu, dil biraz açık)
+const IC_KENAR_UST := Color(0.26, 0.12, 0.11)
+const IC_DERIN_UST := Color(0.20, 0.09, 0.08)
+const IC_KENAR_DIL := Color(0.40, 0.20, 0.19)
+const IC_DERIN_DIL := Color(0.34, 0.16, 0.15)
+## G33b DİŞ BANDI (Fatih: "gri düz çubuk"). yuz.py'nin bandı 9 sütun × 3 sıra düz bir şerit; köşe rengi yalnız yana doğru
+## kararıyordu. Kirli beyaz; üst sıra dudak gölgesi, orta parlak, ALT sıra ağız içine yumuşak geçer (sert alt kenar yok);
+## sütunlar dönüşümlü hafif koyu: dişler arası aralık (köşe rengi doğrusal karışır: yumuşak, ayrık dişler okunur).
+## Doku noktası (yuz.py dis_uv: dokunun açık nötr noktası) değişmez; renk köşe rengiyle (doğrusal çarpan).
+const DIS_RENK := Color(0.96, 0.93, 0.85)
+const DIS_SIRA := [0.70, 1.25, 0.45]       # üst (dudak gölgesi), orta, alt (iç karanlığa yumuşak)
+const DIS_ARALIK := 0.62                  # dişler arası sütun çarpanı
+## G33b TURUNCU DUDAK KÖKÜ: Tripo yüzlerinin bir kısmında (İmparator, Giustiniani, …) dudaklar dinlenmede aralık ve dudak
+## içi yüzeyin köşe normali GERİYE (başın içine) bakıyor. Karakter malzemesi gölge almaz (disable_receive_shadows) ve
+## toon ışık: güneş/meşale konuşanın ARKASINDAYKEN (gün batımı 12b, meşale 26) bu yüzey tam ışık alıp yüzün geri kalanı
+## gölgedeyken sert kenarlı parlak turuncu bir şerit olarak okunuyordu (doku değil: dokusu koyu dudak rengi; ölçü
+## docs/_kanit_agiz33b/test/turuncu.txt). Ağız çevresindeki (cep yarıçapının 2 katı) deri köşelerinde öne bakan bileşen
+## negatifse normal ön eksene göre yansıtılır: dudak içi çevresi gibi gölgelenir. Cep (253/254) ve diş (252) dokunulmaz.
+const NORMAL_DUZELT := true
+## öne çevrilen dudak iç yüzünün köşe rengi çarpanı (ağız boşluğu gibi koyu) ve dudak bandı (cep merkezine dikey uzaklık
+## < 0,2 × 2·cep yarıçapı: bıyık altı ve sakal altı dışarıda)
+const DUDAK_IC := 0.42
 ## ağ önbelleği anahtarına girer (renk kuralı değişince eski ağ diskten okunmasın)
-const AGIZ_IC_SURUM := 2
+const AGIZ_IC_SURUM := 10
 
 
-static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, jaw_b: int) -> int:
+## G33c ağız geometrisi (tools/yuz/agiz3.py: dudak rulosu, cep, diş yayı, dil; renk ve normal araçta kesin): oyun içi
+## ağız içi boyaması (agiz_ic), dissiz diş gizleme ve normal çevirme yapılmaz
+static func g33c(model_ad: String) -> bool:
+	return bool((Veri.M.get(model_ad, {}) as Dictionary).get("g33c", false))
+
+
+## ölçüm: son agiz_ic çağrısında öne çevrilen normal sayısı
+static var son_normal_duzelt := 0
+
+
+static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, jaw_b: int, model_ad := "") -> int:
+	if g33c(model_ad):
+		return 0
 	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
 		return 0
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -564,15 +623,26 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 			aday.append(k)
 	if aday.is_empty():
 		return 0
+	# dissiz modelde (GDeri._etek_kur) diş bandı derin cebin ORTALAMA doku noktasına çekilmiştir
+	var uv_ic0 := Vector2.ZERO
+	var n_ic := 0
 	for k in cep:
-		var en := INF
-		var sec := -1
-		for d in aday:
-			var u := v[k].distance_squared_to(v[d])
-			if u < en:
-				en = u
-				sec = d
-		uv[k] = uv[sec]
+		if roundi(cl[k].a * 255.0) == 253:
+			uv_ic0 += uv[k]
+			n_ic += 1
+	uv_ic0 /= maxf(n_ic, 1)
+	# G33b: TEK doku noktası (ağız ortasına en yakın dudak derisi). Köşe başına en yakın dudak noktası dudak dokusunun
+	# çizgilerini cebe taşıyordu: büyük açılan ağızda iç "kırmızı çizgili parçalı" görünüyordu; iç düz koyu olmalı.
+	var en := INF
+	var sec := aday[0]
+	for d in aday:
+		var u := v[d].distance_squared_to(mrk)
+		if u < en:
+			en = u
+			sec = d
+	var uv_dudak := uv[sec]
+	for k in cep:
+		uv[k] = uv_dudak
 		var jw := 0.0
 		if jaw_b >= 0 and bpv > 0:
 			for j in bpv:
@@ -585,6 +655,52 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 		else:
 			t = IC_KENAR_UST if kenar else IC_DERIN_UST
 		cl[k] = Color(t.r, t.g, t.b, cl[k].a)
+	# --- G33b diş bandı (dissiz modelde bant cep dokusuna çekilmiş: dokunulmaz)
+	var dis := PackedInt32Array()
+	for k in cl.size():
+		if roundi(cl[k].a * 255.0) == 252:
+			dis.append(k)
+	if not dis.is_empty() and uv[dis[0]].distance_to(uv_ic0) > 1e-5:
+		var zs := {}
+		var ys := {}
+		for k in dis:
+			zs[snappedf(v[k].z, 1e-5)] = true
+			ys[snappedf(v[k].y, 1e-5)] = true
+		var zl: Array = zs.keys()
+		zl.sort()
+		var zc: float = 0.5 * (float(zl[0]) + float(zl[-1]))
+		var zr: float = maxf(0.5 * (float(zl[-1]) - float(zl[0])), 1e-6)
+		for k in dis:
+			# sıra: sütun içindeki yüksekliğe göre (üst, orta, alt); sütun: yan konum
+			var ust := 0
+			var alt := 0
+			for d in dis:
+				if absf(v[d].z - v[k].z) < 1e-5:
+					if v[d].y > v[k].y + 1e-6:
+						ust += 1
+					elif v[d].y < v[k].y - 1e-6:
+						alt += 1
+			var sira := 0 if ust == 0 else (2 if alt == 0 else 1)
+			var si := zl.find(snappedf(v[k].z, 1e-5))
+			var u := absf(v[k].z - zc) / zr
+			var f: float = float(DIS_SIRA[sira]) * (1.0 - 0.45 * u * u) * (DIS_ARALIK if si % 2 == 1 else 1.0)
+			# uçlar (ağız köşesi) ağız içi karanlığına karışır: köşede gri üçgen / kopuk diş parçası okunmasın (tur 1)
+			var renk := (DIS_RENK * f).lerp(IC_DERIN_UST, smoothstep(0.5, 0.95, u))
+			cl[k] = Color(renk.r, renk.g, renk.b, cl[k].a)
+	# --- G33b turuncu dudak kökü: ağız çevresinde geriye bakan deri normali öne yansıtılır
+	if NORMAL_DUZELT and arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+		var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		if nr.size() == v.size():
+			var say := 0
+			for d in aday:
+				if nr[d].x < 0.0 and v[d].x > mrk.x - r * 0.5 and absf(v[d].y - mrk.y) < r * 0.2:
+					nr[d] = Vector3(-nr[d].x, nr[d].y, nr[d].z)
+					# dudak İÇ yüzü: öne çevrilince ön ışıkta aydınlanıp dudak dokusunu (çizgili kırmızı) gösteriyordu;
+					# ağız boşluğu gibi koyu (cep kenarı tonuna yakın)
+					cl[d] = Color(cl[d].r * DUDAK_IC, cl[d].g * DUDAK_IC * 0.85, cl[d].b * DUDAK_IC * 0.85, cl[d].a)
+					say += 1
+			arr[Mesh.ARRAY_NORMAL] = nr
+			son_normal_duzelt = say
 	arr[Mesh.ARRAY_COLOR] = cl
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	return cep.size()

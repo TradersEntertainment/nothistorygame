@@ -1,0 +1,15 @@
+# Tur 2 (kör, 2 TAZE bağımsız incelemeci, 11 şerit karışık; harita tur2_harita.json). a/b/c
+serit_01 sonra tolga     A 3/2/5  B 5/4/6
+serit_02 sonra nihat     A 5/6/4  B 6/7/5
+serit_03 sonra imparator A 6/6/5  B 5/5/6
+serit_04 önce fatih      A 3/3/2  B 2/2/2
+serit_05 sonra fatih     A 4/5/3  B 3/4/3
+serit_06 sonra hikmet    A 6/7/6  B 6/7/5
+serit_07 önce imparator  A 4/5/2  B 4/4/2
+serit_08 sonra fatih12   A 5/5/4  B 3/4/3
+serit_09 önce nihat      A 3/3/5  B 5/4/5
+serit_10 önce hikmet     A 4/3/6  B 4/4/6
+serit_11 önce tolga      A 4/3/5  B 4/3/6
+Ortak eleştiriler (sonra): O yuvarlanmıyor; Fatih'te köşelerde turuncu/siyah sivri parçalar, m/b/p karelerinde ağız
+açık görünüyor, A ile E ayrışmıyor; Tolga'da sesle değişmeyen kama biçimli yarık; Nihat'ta köşede gri üçgen parçalar;
+Hikmet'te tek tek dişler; bazı A karelerinde ağız kapanıyor (hizalama kayması).

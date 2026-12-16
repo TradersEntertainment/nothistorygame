@@ -22,7 +22,13 @@ from glb import acc, mat_trs, dunyalar
 import bul as BUL
 
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "olcu.json")
-YUZ_KEMIK = ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L"]
+YUZ_KEMIK = ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]
+YUZ_KEMIK_G31 = YUZ_KEMIK[:7]
+# G33c ağız geometrisi (tools/yuz/agiz3.py): "yerel" (modelin kesiği boyalı dudak çizgisine oturur, yoğunlaşır),
+# "sablon" (ağız bölgesi kanonik dudak ağıyla yeniden örülür), "g31" (eski kesik + düz cep + diş bandı)
+AGIZ3 = os.environ.get("YUZ_AGIZ", "yerel")
+# G33c: göz kapağı geometrisi yalnız YUZ_KAPAK=1 ile (oyunda kırpma kapalı: g_deri_yuz.gd KIRPMA=false; ağız bütçesi)
+KAPAK_KUR = os.environ.get("YUZ_KAPAK", "0") == "1"
 KAPAK_SEG = 6       # göz başına kapak sütun aralığı (7 sütun; G31b: kavisli şerit göz küresine otursun diye)
 AGIZ_SEG_EN = 9     # dudak yolunda en çok parça
 
@@ -41,6 +47,11 @@ def git_oku(ad):
     def yuzlu(j):
         return any(j["nodes"][x].get("name") in YUZ_KEMIK for x in j["skins"][0]["joints"])
     adaylar = []
+    # G33c: YUZ_KAYNAK_DIZIN (yuzsuz.py'nin şimdiki yüzlü GLB'den geri kurduğu kaynak) ÖNCE: geçmişteki eski yüzsüz
+    # sürüm, G31'den sonra gövdeye/ele yapılmış düzeltmeleri geri alırdı
+    ek = os.environ.get("YUZ_KAYNAK_DIZIN", "")
+    if ek and os.path.exists(os.path.join(ek, ad + ".glb")):
+        adaylar.append(("yuzsuz", open(os.path.join(ek, ad + ".glb"), "rb").read()))
     b = open(os.path.join(KOK, yol), "rb").read()
     adaylar.append(("disk", b))
     try:
@@ -387,16 +398,113 @@ def kose_ekle(m, x, y):
     return len(m["P"]) - 1
 
 
-def bol_yol(m, kimlik, yol, temsil, en_az=EN_AZ_PARCA):
+def kenar_bol(m, kimlik, ka, kb):
+    """kimlikleri ka–kb olan kenarı (dikişteki bütün indeks çiftleri) ortadan böler; iki yanındaki üçgenler ikiye.
+    Dönüş: yeni kimlik dizisi (yeni köşelerin kimliği ortak)"""
+    I = m["I"].copy()
+    TK = kimlik[I]
+    tris = np.nonzero((TK == ka).any(1) & (TK == kb).any(1))[0]
+    yeni_k = int(kimlik.max()) + 1
+    orta = {}; ek = []
+    for t in tris:
+        v = I[t]
+        for i in range(3):
+            x, y, z = v[i], v[(i + 1) % 3], v[(i + 2) % 3]
+            if {kimlik[x], kimlik[y]} == {ka, kb}:
+                break
+        else:
+            continue
+        key = (min(x, y), max(x, y))
+        if key not in orta:
+            orta[key] = kose_ekle(m, x, y)
+        mm = orta[key]
+        I[t] = [x, mm, z]
+        ek.append([mm, y, z])
+    if not orta:
+        return kimlik
+    m["I"] = np.concatenate([I, np.array(ek, np.int64)])
+    return np.concatenate([kimlik, np.full(len(orta), yeni_k, np.int64)])
+
+
+def bolge_incelt(m, kimlik, y_kes, zR, zL, zm, t_u, t_d, ipd, aday_f, en_cok=40, genis=1.0):
+    """G33c A2: şablon bölgesine (kesik ± 1,3 dudak kalınlığı) giren BÜYÜK üçgenlerin (köşesi bandın 1,8 katından ötede:
+    burun altı, bıyık, çene) en uzun kenarı ikiye bölünür (yüzey aynı kalır). Yoksa bölge burun deliğine/bıyığa dek
+    uzanıyor, dolgu burnu düzleştiriyordu (hikmet: köşeli burun, kara çentik)."""
+    yon = 1.0 if zR > zL else -1.0
+    zmin, zmax = min(zR, zL), max(zR, zL)
+    say = 0
+    for _ in range(12):
+        P = m["P"]; I = m["I"]
+        aday = aday_f(m)
+        zs = np.linspace(zm + 1.05 * (zR - zm), zm + 1.05 * (zL - zm), 50)
+        Ys = []; Zs = []
+        for f in (0.0, 0.35, 0.7, 1.05, 1.3 * genis, 1.6 * genis):
+            for z in zs:
+                zc_ = float(np.clip(z, zmin, zmax))
+                Ys += [float(y_kes(zc_)) + f * t_u(zc_), float(y_kes(zc_)) - f * t_d(zc_)]; Zs += [z, z]
+        import agiz3 as A3
+        _, T, _ = A3.isin(P, I, aday, Ys, Zs)
+        H = set(T[T >= 0].tolist())
+        # 1 halka komşu (kenar paylaşan): onların uzun kenarı da bölge sınırı/zincir olur
+        TKi = kimlik[I]
+        ken_h = set()
+        for t in H:
+            a_, b_, c_ = TKi[t]
+            for e in ((a_, b_), (b_, c_), (c_, a_)):
+                ken_h.add((min(e), max(e)))
+        komsu_ = set()
+        for t in aday:
+            if t in H:
+                continue
+            a_, b_, c_ = TKi[t]
+            if any((min(e), max(e)) in ken_h for e in ((a_, b_), (b_, c_), (c_, a_))):
+                komsu_.add(int(t))
+        bol = set()
+        for t in list(H) + list(komsu_):
+            v = I[t]
+            kotu = False
+            for x in (v if t in H else ()):
+                zc_ = float(np.clip(P[x][2], zmin, zmax))
+                dy = P[x][1] - float(y_kes(zc_))
+                lim = 1.8 * (t_u(zc_) if dy > 0 else t_d(zc_))
+                if abs(dy) > lim or abs(P[x][2] - zm) > 1.45 * abs(zR - zm):
+                    kotu = True
+            L = [(np.linalg.norm(P[v[i]] - P[v[(i + 1) % 3]]), i) for i in range(3)]
+            if max(L)[0] > UZUN_KENAR * ipd:
+                kotu = True       # uzun üçgen: dolgu kirişi kavisli yüzeyin önüne çıkıp kanat yapıyordu (fatih)
+            if not kotu:
+                continue
+            i = max(L)[1]
+            a_, b_ = int(kimlik[v[i]]), int(kimlik[v[(i + 1) % 3]])
+            if np.linalg.norm(P[v[i]] - P[v[(i + 1) % 3]]) < 0.06 * ipd:
+                continue
+            bol.add((min(a_, b_), max(a_, b_)))
+        if not bol:
+            break
+        for ka, kb in bol:
+            kimlik = kenar_bol(m, kimlik, ka, kb)
+            say += 1
+            if say >= en_cok:
+                return kimlik, say
+    return kimlik, say
+
+
+def bol_yol(m, kimlik, yol, temsil, en_az=EN_AZ_PARCA, zorla=None):
     """DÜZELTME 6: dudak yolu en az `en_az` parça olana dek en uzun yol kenarı ortadan bölünür (kenarın iki yanındaki
     üçgenler ikiye). Üçgen sırası korunur (bölünen üçgenin ilk yarısı yerinde, ikincisi sona)."""
     yol = list(yol)
-    for _ in range(12):
-        if len(yol) - 1 >= en_az:
+    zq = list(zorla or [])
+    for _ in range(24 + len(zq)):
+        if len(yol) - 1 >= en_az and not zq:
             break
         P = m["P"]
         L = [np.linalg.norm(P[temsil[a]] - P[temsil[b]]) for a, b in zip(yol[:-1], yol[1:])]
-        e = int(np.argmax(L)); ka, kb = yol[e], yol[e + 1]
+        if len(yol) - 1 >= en_az:
+            e = zq.pop(0)
+            e = e if e >= 0 else len(yol) - 1 + e     # G33c: köşe parçaları (0, -1) ek bölünür
+        else:
+            e = int(np.argmax(L))
+        ka, kb = yol[e], yol[e + 1]
         I = m["I"]
         TK = kimlik[I]
         tris = np.nonzero((TK == ka).any(1) & (TK == kb).any(1))[0]
@@ -490,8 +598,143 @@ def kur(m, s, s3, c, tex):
     if len(yol) - 1 > AGIZ_SEG_EN * 2:
         return None, "dudak yolu çok uzun (%d)" % len(yol)
     yol_ilk = len(yol)
-    # DÜZELTME 6: kısa yol bölünür (en az 6 parça) → açıklık köşeli yamuk değil
-    yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil)
+    dc = None
+    if AGIZ3 != "g31":
+        import agiz3 as A3
+        zm = 0.5 * (A[0][2] + A[2][2])
+        wh0 = agirlik(m, "Head")
+        tm = m0["P"][m0["I"]].mean(1)
+        aday_tri = np.nonzero((np.abs(tm[:, 2] - zm) < 1.7 * agiz_yar + 0.1 * ipd) & (np.abs(tm[:, 1] - mc[1]) < 0.8 * ipd)
+                              & (wh0[m0["I"]].min(1) >= 0.3))[0]
+        dc = A3.dudak_cizgi(m0, aday_tri, doku_filtre(tex), A, zm, agiz_yar, ipd, hedef_y)
+        def oturt(yol_):
+            """G33c: kesik yolunun iç köşeleri boyalı dudak çizgisine (dikey) oturur; komşu köşeyi geçmez (katlanma yok),
+            sonra önden ışınla yüzeye (x)"""
+            Pm = m["P"]
+            komsu = {}
+            TKk = kimlik[m["I"]]
+            ys = set(yol_)
+            for t_ in TKk:
+                for a_, b_ in ((t_[0], t_[1]), (t_[1], t_[2]), (t_[2], t_[0])):
+                    if a_ in ys and b_ not in ys:
+                        komsu.setdefault(a_, set()).add(b_)
+                    if b_ in ys and a_ not in ys:
+                        komsu.setdefault(b_, set()).add(a_)
+            for k_ in yol_[1:-1]:
+                ids = np.nonzero(kimlik == k_)[0]
+                p0 = Pm[ids[0]]
+                hy = float(dc["y_kes"](p0[2]))
+                d_ = hy - p0[1]
+                if abs(d_) < 1e-9:
+                    continue
+                sn = np.sign(d_)
+                lim = abs(d_)
+                for o in komsu.get(k_, ()):
+                    q = Pm[temsil[o]] if o in temsil else Pm[np.nonzero(kimlik == o)[0][0]]
+                    if (q[1] - p0[1]) * sn > 0 and abs(q[2] - p0[2]) < 0.6 * abs(q[1] - p0[1]) + 0.03 * ipd:
+                        lim = min(lim, 0.5 * abs(q[1] - p0[1]))
+                yn = p0[1] + sn * lim
+                X, T_, _ = A3.isin(m0["P"], m0["I"], aday_tri, [yn], [p0[2]])
+                for i_ in ids:
+                    Pm[i_, 1] = yn
+                    if T_[0] >= 0:
+                        Pm[i_, 0] = X[0]
+    yeniden = None
+    yerlesti = False
+    if dc is not None and AGIZ3 == "yerel":
+        # YEREL (ii): boyalı çizgi ağa kenar olarak yerleştirilir (üçgenler çizgi boyunca bölünür)
+        ky, neden_ = A3.kesik_yerlestir(m, kimlik, aday_tri, dc["y_kes"], A[0][2], A[2][2], ipd)
+        if ky is None:
+            print("YUZTOOL YEDEK %s %s → oturtma" % (m["ad"], neden_))
+        else:
+            kimlik = ky["kimlik"]; yol = ky["yol"]; temsil = ky["temsil"]
+            # yoğunlaştırma (köşelerde sık): en az 9 parça, kısa yolda köşe parçaları bir kez daha
+            yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=YEREL_PARCA)
+            oturt(yol)
+            yerlesti = True
+    if dc is not None and AGIZ3 == "sablon":
+        sab = None
+        if AGIZ3 == "sablon":
+            # boyalı kırmızı kalınlığı (yoksa ortalama dudak: üst 0,10, alt 0,13 ipd), köşeye doğru incelir
+            us_ = dc["u"]
+            tu = np.where(np.isfinite(dc["y_ust"]), dc["y_ust"] - dc["y_k"], np.nan)
+            td = np.where(np.isfinite(dc["y_alt"]), dc["y_k"] - dc["y_alt"], np.nan)
+            tu0 = float(np.nanmedian(tu[np.abs(us_) < 0.5])) if dc["kirmizi"] and np.isfinite(tu).any() else 0.11 * ipd
+            td0 = float(np.nanmedian(td[np.abs(us_) < 0.5])) if dc["kirmizi"] and np.isfinite(td).any() else 0.14 * ipd
+            tu0 = float(np.clip(tu0, 0.05 * ipd, 0.2 * ipd)); td0 = float(np.clip(td0, 0.06 * ipd, 0.24 * ipd))
+            # A2: üst dudak bandı burun altına uzanmasın (bölge burun deliğinin altına girince önden izdüşümde zincir
+            # kendini kesiyor, dolgu tutmuyordu: hikmet)
+            tu0 = min(tu0, float(os.environ.get("YUZ_UST_ORAN", "0.28")) * burun_agiz)
+            if os.environ.get("YUZ_DBG"):
+                print("SABLONDBG tu=%.3f td=%.3f burun_agiz=%.3f ipd" % (tu0 / ipd, td0 / ipd, burun_agiz / ipd))
+            zm_ = 0.5 * (A[0][2] + A[2][2])
+            ince = lambda z: 0.15 + 0.85 * float(np.sqrt(max(0.0, 1 - min(abs(z - zm_) / agiz_yar, 1.0) ** 2)))
+            sab = dict(t_u=lambda z: tu0 * ince(z), t_d=lambda z: td0 * ince(z), satir=SABLON_SATIR)
+        # A2: bölgeye giren büyük üçgenler önce bölünür (burun/bıyık dolguya girmesin)
+        def aday_f(m_):
+            whm = agirlik(m_, "Head")
+            tm2 = m_["P"][m_["I"]].mean(1)
+            return np.nonzero((np.abs(tm2[:, 2] - zm) < 1.7 * agiz_yar + 0.1 * ipd) & (np.abs(tm2[:, 1] - mc[1]) < 0.8 * ipd)
+                              & (whm[m_["I"]].min(1) >= 0.3))[0]
+        import copy as _cp
+        m_yedek = {k_: _cp.deepcopy(m[k_]) for k_ in ("P", "N", "UV", "J", "W", "I")}
+        kimlik0 = kimlik.copy()
+        for buyut in range(int(os.environ.get("YUZ_BUYUT", "1"))):
+            for k_ in m_yedek:
+                m[k_] = _cp.deepcopy(m_yedek[k_])
+            # büyüyen bölgenin halkası da önce inceltilir (genis: incelten ışın bandı)
+            kimlik, n_bol = bolge_incelt(m, kimlik0.copy(), dc["y_kes"], A[0][2], A[2][2], zm, sab["t_u"], sab["t_d"], ipd,
+                                         aday_f, en_cok=int(os.environ.get("YUZ_INCELT", "60")), genis=1.0 + 0.6 * buyut)
+            if os.environ.get("YUZ_DBG"):
+                print("INCELTDBG buyut=%d bolunen=%d" % (buyut, n_bol))
+            aday_m = aday_f(m)       # SON ağın üçgenleri (m0'a göre olan aday_tri ornek/dudak_cizgi içindir)
+            sab["buyut"] = buyut
+            yeniden, neden_ = A3.yeniden_or(m, kimlik, aday_m, dc["y_kes"], A[0][2], A[2][2], zm, agiz_yar, ipd,
+                                            K=int(os.environ.get("YUZ_K", "17")), sablon=sab)
+            if yeniden is not None:
+                break
+        if yeniden is None:
+            # yeniden örme tutmadı (bölge tek halka değil ya da dolgu kapanmadı): yedek = kesik yolu boyalı çizgiye
+            # oturtulur ve yoğunlaşır (aynı ağız içi)
+            print("YUZTOOL YEDEK %s %s → oturtma" % (m["ad"], neden_))
+            yeniden_yedek = neden_
+            # inceltilmemiş ağa dönülür (yerel yedek özgün üçgen indeksleriyle çalışır)
+            for k_ in m_yedek:
+                m[k_] = _cp.deepcopy(m_yedek[k_])
+            kimlik = kimlik0
+        else:
+            kimlik = yeniden["kimlik"]
+            yol = [int(kimlik[c]) for c in yeniden["ust"]]
+            temsil = {int(kimlik[c]): c for c in yeniden["ust"]}
+            # G33c A2: dudak dolgunluğu, normal ve dudak boyası (yanak teni başvuru: ağız köşelerinin yanı)
+            Ff_ = doku_filtre(tex)[0]
+            yan_ = []
+            for zz_ in (zm + 1.45 * agiz_yar, zm - 1.45 * agiz_yar):
+                for dy_ in (0.05, 0.12, 0.20):
+                    X_, T_, B_ = A3.isin(m0["P"], m0["I"], aday_tri, [float(dc["y_kes"](float(np.clip(zz_, min(A[0][2], A[2][2]), max(A[0][2], A[2][2]))))) + dy_ * ipd], [zz_])
+                    if T_[0] >= 0:
+                        yan_.append(A3.doku_bilin(Ff_, (B_[0] @ m0["UV"][m0["I"][T_[0]]])[None])[0])
+            ten_ref = np.median(np.array(yan_), 0) if yan_ else np.asarray(dc["dudak_renk"], float)
+            m["Crgb"], n_b = A3.dudak_bicim(m, yeniden, SABLON_SATIR, ipd, zm, agiz_yar, lab(ten_ref)[None][0],
+                                            A3.DUDAK_TON, lab, Ff_, bool(dc["kirmizi"]))
+    if dc is not None and AGIZ3 == "sablon" and yeniden is None:
+        # G33c A2 MELEZ: şablon tutmazsa YEREL (boyalı çizgi ağa kenar), o da tutmazsa oturtma
+        ky, neden_ = A3.kesik_yerlestir(m, kimlik, aday_tri, dc["y_kes"], A[0][2], A[2][2], ipd)
+        if ky is not None:
+            kimlik = ky["kimlik"]; yol = ky["yol"]; temsil = ky["temsil"]
+            yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=YEREL_PARCA)
+            oturt(yol)
+            yerlesti = True
+            print("YUZTOOL MELEZ %s şablon tutmadı → yerel" % m["ad"])
+    if dc is not None and yeniden is None and not yerlesti:
+        oturt(yol)
+        # DÜZELTME 6 + G33c: en az 10 parça; köşe parçaları iki kez daha bölünür (açık ağızda köşe sivri değil)
+        # (YUZTEST üçgen eki ≤ 160: kesik en çok 10 parça; köşe ek bölmesi yalnız yol kısaysa)
+        yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil, en_az=YEREL_PARCA)
+        oturt(yol)
+    elif dc is None:
+        # DÜZELTME 6: kısa yol bölünür (en az 6 parça) → açıklık köşeli yamuk değil
+        yol, temsil, kimlik = bol_yol(m, kimlik, yol, temsil)
     P = m["P"]; nV = len(P)
     wh = agirlik(m, "Head")
     ic_yol = yol[1:-1]
@@ -507,15 +750,19 @@ def kur(m, s, s3, c, tex):
     yeni_kose = {}
     ek_P = []; ek_N = []; ek_UV = []; ek_JW = []; ek_C = []
     alt_kaynak = {}
+    if yeniden is not None:
+        for k_, c_ in zip(yeniden["ust"][1:-1], yeniden["alt"][1:-1]):
+            alt_kaynak[int(kimlik[k_])] = c_
     def kopya(i):
         if i not in yeni_kose:
             yeni_kose[i] = nV + len(ek_P)
             ek_P.append(P[i].copy()); ek_N.append(m["N"][i].copy()); ek_UV.append(m["UV"][i].copy())
-            ek_JW.append(("dup", i)); ek_C.append(np.array([1.0, 1, 1, 1]))
+            ek_JW.append(("dup", i))
+            ek_C.append(np.array([1.0, 1, 1, 1]) if "Crgb" not in m else np.r_[m["Crgb"][i], 1.0])
             alt_kaynak.setdefault(int(kimlik[i]), yeni_kose[i])
         return yeni_kose[i]
-    alt_say = 0
-    for k in ic_yol:
+    alt_say = 0 if yeniden is None else 1
+    for k in (ic_yol if yeniden is None else ()):
         ts = np.nonzero((TK == k).any(1))[0]
         kom = {t: [] for t in ts}
         ken = {}
@@ -569,14 +816,48 @@ def kur(m, s, s3, c, tex):
     az = np.abs(PP[:, 2] - zc)
     dy = yol_y(PP[:, 2]) - PP[:, 1]
     lat_far = 1 - smooth(agiz_yar * 1.1, agiz_yar * 2.2, az)
-    lens = mercek(az, agiz_yar)
+    lens = mercek(az, agiz_yar) if dc is None else A3.cene_profil(az / agiz_yar)
+    if dc is not None:
+        # A2: çene dönmesinde iniş menteşeden öne uzaklıkla orantılı; dudak yayı yanlarda geriye kaçtığı için orta daha çok
+        # iniyordu (büyük çene açısında alt kenar V: giustiniani2). Pay, ağız ortasının öne uzaklığına oranla düzeltilir
+        x_orta = float(np.max(PP[:, 0][(az < 0.15 * agiz_yar) & (np.abs(PP[:, 1] - mc[1]) < 0.3 * ipd)])) \
+            if np.any((az < 0.15 * agiz_yar) & (np.abs(PP[:, 1] - mc[1]) < 0.3 * ipd)) else float(mc[0])
+        oran_ = np.clip((x_orta - jaw_p[0]) / np.maximum(PP[:, 0] - jaw_p[0], 1e-6), 1.0, 1.3)
+        # köşeye yakın (pay küçük) düzeltme az: yan kenarlar dikleşip açıklık yamuk olmasın
+        lens = np.minimum(lens * oran_ ** (lens ** 2 * float(os.environ.get("YUZ_ORAN", "0"))), 1.0)
     near = 1 - smooth(0.0, 0.6 * burun_agiz, dy)
-    alt = smooth(-0.02 * burun_agiz, 0.12 * burun_agiz, dy)
+    alt = smooth(-0.02 * burun_agiz, 0.12 * burun_agiz, dy) if dc is None else \
+        smooth(-0.01 * burun_agiz, 0.015 * burun_agiz, dy)      # G33c: kesik açık; alt dudak derisi kenarla iner
+    if dc is not None:
+        # G33c: kesik çizgisine çok yakın (|dy| < 0,02 ipd) ama kesikte olmayan köşe (yola girmeyen kesim köşesi, modelin
+        # kendi dudak çizgisi köşesi): yanı, çevresindeki üçgenlerin çoğunluğuyla (alttaysa tam alt, üstteyse üst).
+        # Yarım çene alan böyle bir köşe açılınca açıklığın içine sarkan deri dikeni yapıyordu (fatih)
+        yak = np.nonzero((np.abs(dy[:nV]) < 0.02 * ipd) & ~np.isin(kimlik[:nV], list(set(yol))))[0]
+        if len(yak):
+            cen = PP[I].mean(1)
+            alt_t = cen[:, 1] < yol_y(cen[:, 2])
+            say_a = np.zeros(nV); say_t = np.zeros(nV)
+            for cc in range(3):
+                np.add.at(say_t, I[:, cc][I[:, cc] < nV], 1)
+                np.add.at(say_a, I[:, cc][I[:, cc] < nV], alt_t[I[:, cc] < nV])
+            # G33c: dikişte aynı yerdeki köşeler (farklı UV) aynı yanı alır (sayım konum kimliğiyle; YUZTEST dikis)
+            ka_ = np.zeros(kimlik.max() + 1); kt_ = np.zeros(kimlik.max() + 1)
+            np.add.at(ka_, kimlik[:nV], say_a); np.add.at(kt_, kimlik[:nV], say_t)
+            alt[yak] = np.where(ka_[kimlik[yak]] >= 0.5 * np.maximum(kt_[kimlik[yak]], 1), 1.0, 0.0)
+    if yeniden is not None:
+        # yeniden örülen bölgenin alt zinciri (alt kesik köşelerine bağlı deri) tam alt, üst zinciri tam üst: kesik
+        # çizgisine çok yakın kalan zincir köşesi yarım çene alıp deriyi açıklığın önüne katlıyordu (hikmet)
+        kz = kimlik if len(kimlik) == len(alt) else np.concatenate([kimlik, kimlik[[i for _, i in ek_JW]]])
+        alt = np.where(np.isin(kz, yeniden["alt_zincir"][1:-1]), 1.0, alt)
+        alt = np.where(np.isin(kz, yeniden["ust_zincir"]), 0.0, alt)
     arka = smooth(jaw_p[0] - 0.1 * ipd, jaw_p[0] + 0.25 * ipd, PP[:, 0])
     wj = alt * arka * lat_far * (near * lens + (1 - near))
     yol_raw = np.isin(kimlik, list(set(yol)))
     wj[:nV][yol_raw] = 0.0
     wj[nV:] = lens[nV:] * arka[nV:]
+    if yeniden is not None:
+        ak_ = np.array(yeniden["alt_kesik"], int)
+        wj[ak_] = lens[ak_] * arka[ak_]
     wh_g = np.full(kimlik.max() + 1, 9.0)
     np.minimum.at(wh_g, kimlik, wh)
     wh_k = wh_g[kimlik]
@@ -590,11 +871,42 @@ def kur(m, s, s3, c, tex):
         pay[kn] = (1 - smooth(0.0, 1.0, r)) * gecerli * 0.9
     for kn, Kp, Gp in (("Kas_R", K[0], G[0]), ("Kas_L", K[1], G[1])):
         pay[kn] = kas_pay(PP, Kp, Gp, ipd, gecerli)
+    dudak_u = dudak_d = None
+    if dc is not None:
+        # G33c dudak halkası: üst ve alt dudak ortası kemikleri (O/U'da öne, E/I'de üst dudak kalkar, F'de alt dudak dişe)
+        alt_yan = (dy > 0.004 * ipd)
+        alt_yan[nV:] = True
+        if yeniden is not None:
+            alt_yan[np.array(yeniden["alt_kesik"], int)] = True
+        orta_u = [temsil[k] for k in yol[len(yol) // 2 - 1:len(yol) // 2 + 2]]
+        dudak_u = np.mean([PP[i] for i in orta_u], 0) + np.array([0, 0.06 * ipd, 0])
+        dudak_d = np.mean([PP[alt_kaynak[k]] for k in ic_yol[len(ic_yol) // 2 - 1:len(ic_yol) // 2 + 2]], 0) - np.array([0, 0.07 * ipd, 0])
+        for kn, mp, yan_m in (("DudakUst", dudak_u, ~alt_yan), ("DudakAlt", dudak_d, alt_yan)):
+            d = PP - mp
+            r = np.sqrt((d[:, 2] / (agiz_yar * 1.05)) ** 2 + (d[:, 1] / (0.24 * ipd)) ** 2 + (d[:, 0] / (0.5 * ipd)) ** 2)
+            pay[kn] = (1 - smooth(0.0, 1.0, r)) * gecerli * yan_m * 0.85 * (1 - 0.6 * smooth(0.6, 1.0, az / agiz_yar))
+        # G33c: kesik köşeleri ve alt kopyaları köşeye yakın (çene payı < 0,03) dudak ortası payı almaz: üst köşe ile alt
+        # kopyası aynı yerde, çenesiz; biri DudakUst alırsa O/E'de ayrılıp dikiş açıyordu (YUZTEST dikis)
+        kes_ = np.zeros(nT, bool)
+        kes_[:nV] = np.isin(kimlik[:nV], list(set(yol)))
+        kes_[nV:] = True
+        sondur_ = np.where(kes_, smooth(0.0, 0.03, lens * arka), 1.0)
+        pay["DudakUst"] = pay["DudakUst"] * sondur_
+        pay["DudakAlt"] = pay["DudakAlt"] * sondur_
+        # DudakAlt çeneyle döner: çene + DudakAlt payı toplamı çene payı kadar (açıklık biçimi değişmez; köşe badem ucu)
+        pay["DudakAlt"] = np.minimum(pay["DudakAlt"], pay["Jaw"])
+        pay["Jaw"] = pay["Jaw"] - pay["DudakAlt"]
+        # köşe payları çene/dudak payının ARTANINA sığar (yaz_glb toplamı 1'e ölçekleyince çene payı köşeye yakın alt
+        # dudakta küçülüyordu: açıklığın altı V biçimi)
+        once = pay["Jaw"] + pay["DudakAlt"] + pay["DudakUst"]
+        s_ag = pay["Agiz_R"] + pay["Agiz_L"]
+        f_ = np.where(s_ag > 1e-9, np.clip((1.0 - once) / np.maximum(s_ag, 1e-9), 0, 1), 1.0)
+        pay["Agiz_R"] = pay["Agiz_R"] * f_; pay["Agiz_L"] = pay["Agiz_L"] * f_
     # --- çene açısı (DÜZELTME 7): tam açık = min(çene ucu inişi boyun %1,5'i, dudak açıklığı 0,45 × dudak genişliği)
     wjv = pay["Jaw"]
     boy = float(P[:, 1].max())
     sec = np.nonzero(wjv[:nV] > 0.05)[0]
-    dup_i = np.arange(nV, nT)
+    dup_i = np.arange(nV, nT) if yeniden is None else np.array(yeniden["alt_kesik"], int)
     def ini(t, idx):
         d = PP[idx] - jaw_p
         return float((wjv[idx] * (d[:, 0] * np.sin(t) + d[:, 1] * (1 - np.cos(t)))).max()) if len(idx) else 0.0
@@ -629,6 +941,52 @@ def kur(m, s, s3, c, tex):
         ek_P.append(np.asarray(p, float).copy()); ek_N.append(np.asarray(n, float)); ek_UV.append(np.asarray(uv, float).copy())
         ek_JW.append(jw); ek_C.append(np.array([col[0], col[1], col[2], ETIKET[et] / 255.0]))
         return nV + len(ek_P) - 1
+    if dc is not None:
+        tb0 = len(ek_tri)
+        ust_kay = [temsil[k] for k in yol]
+        alt_kay = [ust_kay[0]] + [alt_kaynak[k] for k in ic_yol] + [ust_kay[-1]]
+        x_kose = min(PP[ust_kay[0]][0], PP[ust_kay[-1]][0])
+        # G33c: arkada = SON ağın (oturtulmuş kesik, alt kopyalar) önden ışını; özgün ağın 512'lik önden çiziminden değil
+        # (köşede diş yayı ucu dinlenmede deriden görünüyordu). Bir nokta çevresindeki 5 ışının en önü (ince kenar)
+        tm_ = PP[I].mean(1)
+        yak_ = np.nonzero((np.abs(tm_[:, 2] - zm) < 1.8 * agiz_yar + 0.2 * ipd) & (np.abs(tm_[:, 1] - mc[1]) < 0.9 * ipd))[0]
+        def arkada(p, pay_=0.03):
+            # A2: 9 ışının EN GERİSİ (çukur yüzeyde — dudak altı, bıyık altı — en önü almak noktayı derinin önünde
+            # bırakıyordu: hamal / venedik_denizci dinlenmede diş ve cep görünüyordu)
+            o_ = 0.015 * ipd
+            ys_ = [p[1]]; zs_ = [p[2]]
+            for r_ in (o_, 2 * o_):
+                ys_ += [p[1] + r_, p[1] - r_, p[1], p[1]]; zs_ += [p[2], p[2], p[2] + r_, p[2] - r_]
+            X_, T_, _ = A3.isin(PP, I, yak_, ys_, zs_)
+            X_ = X_[T_ >= 0]
+            if len(X_):
+                p = p.copy(); p[0] = min(p[0], float(X_.min()) - pay_ * ipd)
+            return p
+        UVP = np.concatenate([m["UV"], np.array(ek_UV)]) if ek_UV else m["UV"]
+        Ff = doku_filtre(tex)[0]
+        def ornek(y_, z_):
+            X_, T_, B_ = A3.isin(m0["P"], m0["I"], aday_tri, [y_], [z_])
+            if T_[0] < 0:
+                return None
+            I_ = m0["I"][T_[0]]
+            uv_ = B_[0] @ m0["UV"][I_]
+            return uv_, A3.doku_bilin(Ff, uv_[None])[0]
+        # YUZTEST üçgen eki ≤ 160 (deri bölmeleri dahil): sığmazsa ağız içi seviye seviye seyrelir
+        uz0 = (len(ek_P), len(ek_N), len(ek_UV), len(ek_JW), len(ek_C), len(ek_tri))
+        for sev in range(3):
+            r3 = A3.ic_kur(PP, UVP, ust_kay, alt_kay, 0.5 * (A[0][2] + A[2][2]), agiz_yar, ipd, yeni, ek_tri, arkada, dc,
+                           dn, ic_uv, dn["ic_renk"], ornek, seviye=sev, crgb=m.get("Crgb"),
+                           ust_kal=min(0.28 * burun_agiz, 0.11 * ipd))
+            ucg = len(I) - n_tri0 + len(ek_tri)
+            if ucg <= UCGEN_EN or sev == 2:
+                break
+            del ek_P[uz0[0]:]; del ek_N[uz0[1]:]; del ek_UV[uz0[2]:]; del ek_JW[uz0[3]:]; del ek_C[uz0[4]:]
+            del ek_tri[uz0[5]:]
+        r3["seviye"] = sev
+        alanlar.update(r3["alanlar"])
+        # ek_P göreli indeks (YUZTASMA döngüsü Y["ek_P"][e] ile okur)
+        dis_ust, dis_orta, dis_alt = ([x - nV for x in r3[k_]] for k_ in ("dis_ust", "dis_orta", "dis_alt"))
+        dis_var = True
     # --- ağız içi cebi (DÜZELTME 1): 4 sıra. Kenar sıraları üst dudak yol köşesinin / alt dudak kopyasının J/W'sini AYNEN
     # kopyalar (Agiz dahil) ve D0 içe çekilir; derin sıralar da aynı ağırlıklarla D1 içe ve ortaya doğru daralır.
     # Dinlenmede (çene kapalı) üst ve alt kaynak aynı yerde: cep çöküktür (alan 0), dudak arkasında.
@@ -636,6 +994,7 @@ def kur(m, s, s3, c, tex):
     ust_kay = [temsil[k] for k in yol]
     alt_kay = [ust_kay[0]] + [alt_kaynak[k] for k in ic_yol] + [ust_kay[-1]]
     kolon = []
+    g31_ic = dc is None
     geri_x = np.array([-1.0, 0, 0])
     # derin sıra ve diş, ağız köşelerinin düzleminin gerisinde: profilde yanak örter (silüete taşmaz)
     x_kose = min(PP[ust_kay[0]][0], PP[ust_kay[-1]][0])
@@ -649,7 +1008,7 @@ def kur(m, s, s3, c, tex):
         if sp is not None:
             p = p.copy(); p[0] = min(p[0], sp[0] - pay_ * ipd)
         return p
-    for u_i, l_i in zip(ust_kay, alt_kay):
+    for u_i, l_i in (zip(ust_kay, alt_kay) if g31_ic else ()):
         pu = PP[u_i]; pl = PP[l_i]
         # dikey paylar açıklıkla orantılı: köşede yarık kapalı (pay 0), ortada tam
         kf = float(mercek(abs(pu[2] - zc), agiz_yar)) ** 0.5
@@ -675,13 +1034,15 @@ def kur(m, s, s3, c, tex):
         ca, cb = kolon[a_], kolon[a_ + 1]
         for r in range(3):
             ek_tri.append([ca[r], ca[r + 1], cb[r]]); ek_tri.append([cb[r], ca[r + 1], cb[r + 1]])
-    alanlar["perde"] = (tb0, len(ek_tri))
+    if g31_ic:
+        alanlar["perde"] = (tb0, len(ek_tri))
     # --- diş bandı: üst dudağın hemen altında, ortada; üst sırayla aynı ağırlık (en yakın yol köşesi), DIS_D içe;
     # yüksekliği tam açıklığın 1/4'ü. Dinlenmede dudak/çene derisinin arkasında kalır (yüzeyden en az 0,02 ipd geride).
     tb0 = len(ek_tri)
-    dis_var = dn["dis_uv"] is not None
-    dis_ust = []; dis_alt = []; dis_orta = []
-    if dis_var:
+    if g31_ic:
+        dis_var = dn["dis_uv"] is not None
+        dis_ust = []; dis_alt = []; dis_orta = []
+    if dis_var and g31_ic:
         # G31c (madde 3; KUTU YASAĞI): kirli beyaz (en çok #cfc4b0), uçlara doğru %40 koyulaşır, üst sırada dudak gölgesi;
         # 9 sütun (8 parça) — alt kenar kavisli, uçlar elips biçiminde yuvarlak; genişlik açıklığın %55'i (≤ %60)
         h_d = 0.25 * acik_dudak
@@ -715,7 +1076,8 @@ def kur(m, s, s3, c, tex):
         for A_, B_ in ((ust_d, orta_d), (orta_d, alt_d)):
             for k in range(len(A_) - 1):
                 ek_tri.append([A_[k], B_[k], A_[k + 1]]); ek_tri.append([A_[k + 1], B_[k], B_[k + 1]])
-    alanlar["dis"] = (tb0, len(ek_tri))
+    if g31_ic:
+        alanlar["dis"] = (tb0, len(ek_tri))
     # --- göz kapakları (DÜZELTME 11): 5 sütun × 3 sıra + kirpik sırası, kavisli
     kapak = []; kapak_bilgi = []
     kapak_kose = []
@@ -999,7 +1361,10 @@ def kur(m, s, s3, c, tex):
                 I=I, ek_P=ek_P, ek_N=ek_N, ek_UV=ek_UV, ek_JW=ek_JW, ek_C=ek_C, ek_tri=ek_tri, pay=pay, jaw_p=jaw_p,
                 G=G, K=K, A=A, N=N, ipd=ipd, zc=zc, agiz_yar=agiz_yar, burun_agiz=burun_agiz, kapak=kapak, kapak_bilgi=kapak_bilgi,
                 yol=len(yol), yol_ilk=yol_ilk, koyu=dn["ic_V"], ic_yedek=dn["ic_yedek"], dis_var=dis_var, alanlar=alanlar,
-                ust_kay=ust_kay, alt_kay=alt_kay, nV=nV, dis_ust=dis_ust, dis_alt=dis_alt, dis_orta=dis_orta, n_tri0=n_tri0, m_P=P), ""
+                ust_kay=ust_kay, alt_kay=alt_kay, nV=nV, dis_ust=dis_ust, dis_alt=dis_alt, dis_orta=dis_orta, n_tri0=n_tri0, m_P=P,
+                g33c=dc is not None, n_sabit=(r3["n_sabit"] if dc is not None else []), istenen=(r3["istenen"] if dc is not None else {}),
+                dudak_u=dudak_u, dudak_d=dudak_d,
+                dudak=(None if dc is None else dict(kirmizi=dc["kirmizi"], ten=dc["ten"], guven=round(dc["guven"], 3)))), ""
 
 
 def doku_renk(f, uv):
@@ -1025,7 +1390,9 @@ def yaz_glb(m, Y, cikti):
     n_eski = len(sk["joints"])
     kemik_i = {k: n_eski + n for n, k in enumerate(YUZ_KEMIK)}
     # bağ matrisleri: Head yönelimi, yeni konum
-    konum = {"Jaw": Y["jaw_p"], "Agiz_R": Y["A"][0], "Agiz_L": Y["A"][2], "Kas_R": Y["K"][0], "Kas_L": Y["K"][1]}
+    konum = {"Jaw": Y["jaw_p"], "Agiz_R": Y["A"][0], "Agiz_L": Y["A"][2], "Kas_R": Y["K"][0], "Kas_L": Y["K"][1],
+             "DudakUst": Y["dudak_u"] if Y.get("dudak_u") is not None else Y["A"][1],
+             "DudakAlt": Y["dudak_d"] if Y.get("dudak_d") is not None else Y["A"][1]}
     for yan, kn in ((0, "Kapak_R"), (1, "Kapak_L")):
         kp = Y["kapak"][yan]
         konum[kn] = kp["piv"] if kp else Y["G"][yan]
@@ -1091,6 +1458,18 @@ def yaz_glb(m, Y, cikti):
         i = nV + e
         if tur == "kopya":
             J[i] = J[x]; W[i] = W[x]
+        elif tur == "karisim":
+            # G33c: iki kaynağın (üst ve alt dudak kenarı) son ağırlıklarının karışımı (cep derin sırası)
+            su, sl, f_ = x
+            d = {}
+            for src, ff in ((su, 1 - f_), (sl, f_)):
+                for jj, ww in zip(J[src], W[src]):
+                    if ww > 0:
+                        d[int(jj)] = d.get(int(jj), 0.0) + ff * ww
+            sr = sorted(d.items(), key=lambda t: -t[1])[:4]
+            tw = sum(v for _, v in sr)
+            J[i] = [a for a, _ in sr] + [0] * (4 - len(sr))
+            W[i] = [v / tw for _, v in sr] + [0.0] * (4 - len(sr))
         elif tur == "kapk":
             kn, w, src = x
             d = {kemik_i[kn]: w} if w > 0 else {}
@@ -1102,6 +1481,8 @@ def yaz_glb(m, Y, cikti):
             J[i] = [a for a, _ in sr] + [0] * (4 - len(sr))
             W[i] = [v / tw for _, v in sr] + [0.0] * (4 - len(sr))
     C = np.ones((len(P), 4))
+    if "Crgb" in m:
+        C[:nV, :3] = m["Crgb"][:nV]       # G33c A2: şablon dudak boyası
     C[nV:] = np.array(Y["ek_C"])
     # G31c (madde 4, DÜZELTME 1–3): kontur genişlik maskesi COLOR_0 alfasında. 0–200 = kontur genişlik oranı (alfa/200),
     # 250–254 = ek sınıf etiketi (kontur 0), 255 = tam kontur. Ön yüz bölgesi (kaş–alt dudak altı, elmacık içi, Head
@@ -1142,9 +1523,26 @@ def yaz_glb(m, Y, cikti):
             G_[i] = P[i] - np.array([0, 0.3 * Y["ipd"], 0])
     nr = np.cross(G_[ek_tri[:, 1]] - G_[ek_tri[:, 0]], G_[ek_tri[:, 2]] - G_[ek_tri[:, 0]])
     ters = nr[:, 0] > 0          # görünür hâlde ARKA yüz + içe normal (gerekçe: sarim.py)
+    sabit_t = np.zeros(len(ek_tri), bool)
+    if Y.get("g33c"):
+        # G33c: ağız içi üçgenleri İSTENEN (ışık) normaline göre arka yüz (agiz3.py); dinlenme konumunda yozlaşmazlar
+        ist = Y["istenen"]
+        for nm in ("rulo", "perde", "dis", "dil"):
+            if nm in Y["alanlar"]:
+                a_, b_ = Y["alanlar"][nm]
+                sabit_t[a_:b_] = True
+        for t in np.nonzero(sabit_t)[0]:
+            a_, b_, c_ = ek_tri[t]
+            n_ = np.cross(P[b_] - P[a_], P[c_] - P[a_])
+            ni = sum(ist[v] if v in ist else Nn[v] for v in (a_, b_, c_))
+            ters[t] = float(np.dot(n_, ni)) > 0
     ek_tri[ters] = ek_tri[ters][:, [0, 2, 1]]
     Nn = Nn.copy()
     dis_ = Nn[nV:, 0] > 0
+    if Y.get("g33c"):
+        # G33c: normal agiz3.py'de kesinleşti; alt dudak kopyaları (deri) çevrilmez (G31'de geriye dönüyordu)
+        dis_[np.array([e - nV for e in Y["n_sabit"]], int)] = False
+        dis_ &= np.round(np.array(Y["ek_C"])[:, 3] * 255) < 255
     Nn[nV:][dis_] = -Nn[nV:][dis_]
     I = np.concatenate([Y["I"], ek_tri]).reshape(-1)
     from glb import ekle
@@ -1168,7 +1566,7 @@ def yaz_glb(m, Y, cikti):
     t0 = len(Y["I"])
     j["extras"]["g31b"] = dict({k + "_tri": [t0 + a, t0 + b_] for k, (a, b_) in Y["alanlar"].items()},
                                dudak_ust=[int(x) for x in Y["ust_kay"]], dudak_alt=[int(x) for x in Y["alt_kay"]],
-                               tri0=int(Y["n_tri0"]),
+                               tri0=int(Y["n_tri0"]), g33c=int(bool(Y.get("g33c"))),
                                kapak_orta=[int(kb["sira"][0][len(kb["sira"][0]) // 2]) if kb.get("sira") else -1 for kb in Y["kapak_bilgi"]])
     j2, b2 = sikistir(j, b)
     from glb import yaz
@@ -1287,6 +1685,16 @@ def nirengi_kare(ad, s, c, Y, yol, neden=""):
 
 
 KANIT = os.path.join(KOK, "docs", "_kanit_yuz31b")      # DÜZELTME 16: --kanit=<kök> ile değişir
+# G33c: deneme çıktısı (YUZ_CIKTI=<dizin>: GLB kadroya değil oraya; karşılaştırma ve önizleme için)
+CIKTI = os.environ.get("YUZ_CIKTI") or KADRO
+# G33c A2: şablon dudak sıraları (kesikten dudak sınırına kalınlık oranı)
+SABLON_SATIR = (0.3, 0.66, 1.0)
+# G33c A2: model başına üçgen eki üst sınırı (YUZTEST tests/_yuz31/yuz_denetim.gd ile aynı; G31 tasarım sınırı 160 → 600)
+UCGEN_EN = 600
+# G33c A2: yerel / oturtma kesiği en az bu kadar parça (eski 8–10 parça açıklığı düz kenarlı yamuk yapıyordu)
+YEREL_PARCA = 16
+# A2: şablon bölgesinde en uzun kenar (ipd); daha uzun üçgen önce bölünür
+UZUN_KENAR = 0.24
 
 
 def isle(ad, kuru=False, kare=True):
@@ -1299,7 +1707,25 @@ def isle(ad, kuru=False, kare=True):
     if kay.get("yuz_yok_elle"):
         return dict(ad=ad, yuz=False, neden=kay["yuz_yok_elle"])
     s, s3, c = nirengi3(m, elle)
+    if AGIZ3 != "g31" and kay.get("agiz3") and kay.get("goz3") and os.environ.get("YUZ_KAYNAK_DIZIN"):
+        # G33c: kaynak yüzsüz geri kurulum (yuzsuz.py); nirengi G31/G33b'nin 3B nirengisi (olcu.json) ve eski Jaw
+        # menteşesi (yüzlü GLB'deki Jaw kemiği) — yeniden otomatik nirengi geri kurulumda kayıyordu
+        s3 = dict(agiz=[np.array(p, float) for p in kay["agiz3"]], goz=[np.array(p, float) for p in kay["goz3"]],
+                  kas=[np.array(p, float) for p in kay["kas3"]])
+        mc_ = s3["agiz"][1]
+        zc_ = 0.5 * (s3["goz"][0][2] + s3["goz"][1][2])
+        try:
+            from ortak import yukle as _yk
+            mo = _yk(ad)
+            hi_ = mo["adlar"].index("Head")
+            jp = mo["bag"][mo["adlar"].index("Jaw")][:3, 3]
+            nx = mo["bag"][hi_][0, 3] + (jp[0] - mo["bag"][hi_][0, 3]) / 0.15
+        except (ValueError, KeyError):
+            nx = mc_[0]
+        s3["N"] = np.array([nx, mc_[1] + float(kay.get("burun_agiz") or 0.0), zc_])
     s["kapak_yok_elle"] = kay.get("kapak_yok_elle")
+    if AGIZ3 != "g31" and not KAPAK_KUR and not s["kapak_yok_elle"]:
+        s["kapak_yok_elle"] = "G33c: oyunda kırpma kapalı (KIRPMA=false); kapak geometrisi kurulmaz (YUZ_KAPAK=1 kurar)"
     s["kapak_r"] = kay.get("kapak_r")
     s["dudak_sinir"] = kay.get("dudak_sinir")
     ok, neden = denetle(s, s3, m)
@@ -1308,12 +1734,12 @@ def isle(ad, kuru=False, kare=True):
     if ok:
         Y, neden = kur(m, s, s3, c, tex)
         ok = Y is not None
-    if ok and not kuru:
+    if ok and not kuru and not os.environ.get("YUZ_TASMA0"):
         # YUZTASMA (DÜZELTME 2) aracın içinde: yazılan GLB çizilip denetlenir; taşan perde/diş üçgenlerinin köşeleri içe
         # (ve dudağa doğru) çekilir, yetmezse perde biçimi kademeli değişir; kapak kendi silüet düzeltmesini kur()'da yapar,
         # yine de taşarsa kapak yok (kırpma kapalı: kötü kırpma hiç olmamasından kötü)
         import tasma_denetim as TD, copy
-        gecici = os.path.join(KADRO, "." + ad + ".tasma.glb")
+        gecici = os.path.join(CIKTI, "." + ad + ".tasma.glb")
         def yaz_kopya(m_, Y_, yol_):
             m2 = dict(m_); m2["j"] = copy.deepcopy(m_["j"]); m2["b"] = bytearray(m_["b"])
             m2["pr"] = m2["j"]["meshes"][0]["primitives"][0]
@@ -1322,7 +1748,11 @@ def isle(ad, kuru=False, kare=True):
         kapak_kapat = False
         for pi in range(len(PERDE_DENE)):
             PERDE.update(PERDE_DENE[pi]); KAPAK.update(KAPAK_DENE[0])
-            s["kapak_yok_elle"] = kay.get("kapak_yok_elle") or ("taşma" if kapak_kapat else None)
+            if AGIZ3 != "g31":
+                import agiz3 as A3k
+                A3k.KD.update(A3k.KADEME[pi])
+            s["kapak_yok_elle"] = kay.get("kapak_yok_elle") or ("taşma" if kapak_kapat else None) or \
+                (None if (AGIZ3 == "g31" or KAPAK_KUR) else "G33c: oyunda kırpma kapalı (KIRPMA=false)")
             m = model(ad)
             Y, neden = kur(m, s, s3, c, tex)
             if Y is None:
@@ -1337,8 +1767,11 @@ def isle(ad, kuru=False, kare=True):
                     # kestirimi ~%10 küçük kalıyordu, dudak sınırı 0,6'yla büyük açıda perde taşıyordu
                     import cene_ayar as CA
                     from ortak import yukle as _yk
-                    Y["jaw_aci"] = CA.ayarla(_yk(ad, gecici), dict(ad=ad, ipd=Y["ipd"], agiz_yar=Y["agiz_yar"],
-                                                                     dudak_sinir=s.get("dudak_sinir")))[0]
+                    ay_ = CA.ayarla(_yk(ad, gecici), dict(ad=ad, ipd=Y["ipd"], agiz_yar=Y["agiz_yar"],
+                                                          dudak_sinir=s.get("dudak_sinir")))
+                    # G33c: dar / açıklık da ayarlanan açıdan (YUZTEST çene alt sınırı dar ağızda 0,6)
+                    Y["jaw_aci"] = ay_[0]; Y["dar"] = bool(ay_[1]); Y["tavan"] = bool(ay_[3])
+                    Y["acik_cene"] = float(ay_[4]); Y["acik_dudak"] = float(ay_[5])
                 o_ = dict(ipd=Y["ipd"], jaw_aci=Y["jaw_aci"], kapak=[None if k is None else k["aci"] for k in Y["kapak"]])
                 su = {}
                 kotu = set()
@@ -1397,6 +1830,9 @@ def isle(ad, kuru=False, kare=True):
         if tasma[2] > 0 and not kay.get("kapak_yok_elle"):
             # kapak taşıyor: kapaksız yeniden (en iyi perde ayarıyla)
             PERDE.update(PERDE_DENE[pi]); s["kapak_yok_elle"] = "taşma"
+            if AGIZ3 != "g31":
+                import agiz3 as A3k
+                A3k.KD.update(A3k.KADEME[pi])
             m = model(ad)
             Y2, _ = kur(m, s, s3, c, tex)
             if Y2 is not None:
@@ -1426,11 +1862,12 @@ def isle(ad, kuru=False, kare=True):
                  kapak_bilgi=[{k: v for k, v in kb.items() if k != "sira"} for kb in Y["kapak_bilgi"]],
                  tasma_ayar=ayar, tasma_arac=None if tasma is None else list(tasma),
                  goz3=[[round(float(x), 5) for x in g] for g in Y["G"]], agiz3=[[round(float(x), 5) for x in a] for a in Y["A"]],
-                 kas3=[[round(float(x), 5) for x in k] for k in Y["K"]])
+                 kas3=[[round(float(x), 5) for x in k] for k in Y["K"]],
+                 g33c=bool(Y.get("g33c")), agiz_yontem=AGIZ3, dudak=Y.get("dudak"))
     if Y["tavan"]:
         print("YUZTOOL UYARI %s çene açısı 0,5 rad tavanında (hedef açıklığa ulaşılamadı)" % ad)
     if not kuru:
-        r = yaz_glb(m, Y, os.path.join(KADRO, ad + ".glb"))
+        r = yaz_glb(m, Y, os.path.join(CIKTI, ad + ".glb"))
         sonuc.update(r)
     else:
         sonuc.update(ucgen_ek=len(Y["I"]) - Y["n_tri0"] + len(Y["ek_tri"]))
