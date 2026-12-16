@@ -735,8 +735,9 @@ func _guards(auto_pick: int) -> void:
 		# Fesle geçildiyse (4a, yedek fes Hüseyin'de) ikisi de fesi inkâr eder: _HUFEZ sürümleri termosu anmaz
 		_fan_line = GameState.line_variant("D7_HUSEYIN_FAN" + sfx)
 		if _fan_line.ends_with("_HUFEZ") and huseyin:
-			await huseyin.emote("hat")    # el fese gider, çıkarır (tek karede kayboluyordu)
-			huseyin.take_off_hat()      # "Hüseyin fesini hemen çıkarıp arkasına saklar": kafada da, kartta da fes kalmaz
+			# El fese gider, eli baştayken çıkarır, sonra kol iner (tek karede kayboluyordu). "Hüseyin fesini hemen çıkarıp
+			# arkasına saklar": kafada da, kartta da fes kalmaz
+			await huseyin.emote_tepede("hat", huseyin.take_off_hat)
 		await _say("SPK_HASAN", "D7_HASAN_FAN" + sfx)
 		await _say("SPK_HUSEYIN", "D7_HUSEYIN_FAN" + sfx)
 	# ⏱ Çay molası: katıl (Sadakat −10, 7.4) ya da reddet

@@ -335,6 +335,14 @@ func emote(kind: String) -> void:
 		await rig.emote(kind)
 
 
+## W19M onarım (çürütücü mv1 küçük): iş tepkinin tepe anında yapılır (Rig.tepede; bölüm 7 Hüseyin'in fesi)
+func emote_tepede(kind: String, is_: Callable) -> void:
+	if pose != "stand" or rig == null:
+		is_.call()
+		return
+	await rig.tepede(kind, is_)
+
+
 ## Bir noktaya dön (yalnız yatay: karakter eğilmez; look_at karakteri öne/arkaya yatırıyordu).
 func face_toward(p: Vector3) -> void:
 	var to := p - global_position

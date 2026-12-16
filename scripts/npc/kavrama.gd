@@ -312,6 +312,73 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		elif e[5] == 1 and yan.has(e[4]):
 			q = (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k])) * Quaternion(e[8], deg_to_rad(float(yan[e[4]])))
 		sk.set_bone_pose_rotation(e[0], q)
+	if tur == "rahat" and _bas_rahat_acik:
+		_bas_rahat(sk, bilgi)
+
+
+## W19E RAHAT BAŞPARMAK (sahibi: "el kol hareketleri bozuk"; w18 A/AV: boşta ve konuşurken herkesin eli "C/pençe"):
+## el_bilgi dört parmağın dinlenme ön-kıvrımını (cik0) düşüyor, başparmağı düşmüyor; RAHAT_BAS / KARSI_RAHAT /
+## RAHAT_BAS_YAN Tripo T-poz başparmağına GÖRELİ kalıyordu. Ölçü (el_kam, 10 model, katman 1 ve konuşma): başparmak
+## (Thumb1->Thumb4) ile el ekseni (Hand->Middle1) arası 58-97°, başparmak ucu ile işaretin orta boğumu arası 7-13 cm.
+## "rahat" yazımından sonra Thumb1, bu açı BAS_RAHAT_ACI olana dek el çerçevesinde döndürülür: elin pozundan bağımsız,
+## hedefe göre (birikmez), yalnız "rahat" dalında (kart, kart_oku, kart_goster, cimdik, guc, yassi ve dizgin değişmez).
+## GDERI_BASRAHAT0=1: eski (göreli) başparmak.
+static var _bas_rahat_acik := not OS.has_environment("GDERI_BASRAHAT0")
+## Derece. Rahat elde başparmak işaret parmağının yanında, el eksenine 30-45°; 38 ile on modelde uç-işaret 3-6 cm
+## (w18 AV k/t2, k/t3)
+const BAS_RAHAT_ACI := 38.0
+## Derece / m: açı uyarlaması. 38°'de uç-işaret (Thumb4 - Index2) azap R 6,2 cm (ev2: plan 3-6 cm): uç işaretin orta
+## boğumundan BAS_UI_ARA dışındaysa açı BAS_RAHAT_PAY içinde (35-41°) aralığa çekilir (iki açıdaki uzaklıktan doğrusal; elin
+## pozuna sürekli bağlı, kare başı sıçramaz). Öbür dokuz modelde 3,2-5,8 cm: değişmez
+const BAS_RAHAT_PAY := 3.0
+const BAS_UI_ARA := Vector2(0.033, 0.058)
+
+static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary) -> void:
+	# Kemik dizinleri el bilgisinde (model ve yan başına; her kare dize birleştirmesi ve arama olmasın)
+	var kem: Array = bilgi.get("bas_kem", [])
+	if kem.is_empty():
+		var y := str(bilgi.get("id", "")).get_slice("|", 1)
+		var t4_ := sk.find_bone(y + "Thumb4")
+		kem = [sk.find_bone(y + "Thumb1"), t4_ if t4_ >= 0 else sk.find_bone(y + "Thumb3"), sk.find_bone(y + "Middle1"),
+			sk.find_bone(y + "Index2")]
+		bilgi["bas_kem"] = kem
+	var t1: int = kem[0]
+	var t4: int = kem[1]
+	var m1: int = kem[2]
+	var h := int(bilgi.get("hand_i", -1))
+	if t1 < 0 or t4 < 0 or m1 < 0 or h < 0:
+		return
+	var gh := sk.get_bone_global_pose(h)
+	var ax := (sk.get_bone_global_pose(m1).origin - gh.origin).normalized()
+	var g1 := sk.get_bone_global_pose(t1)
+	var tv := sk.get_bone_global_pose(t4).origin - g1.origin
+	if tv.length() < 1e-6:
+		return
+	var a := tv.angle_to(ax)
+	var hedef := deg_to_rad(BAS_RAHAT_ACI)
+	var n := tv.cross(ax)
+	if n.length() < 1e-6:
+		return
+	n = n.normalized()
+	var i2: int = kem[3]
+	if i2 >= 0:
+		# Uç-işaret uzaklığı (m) hedef açıda ve PAY kadar içerde/dışarıda; aralığın dışındaysa açı doğrusal kaydırılır
+		var ws := sk.global_basis.get_scale().y
+		var pi2 := sk.get_bone_global_pose(i2).origin
+		var pay := deg_to_rad(BAS_RAHAT_PAY)
+		var u0 := (g1.origin + Quaternion(n, a - hedef) * tv).distance_to(pi2) * ws
+		var sn := BAS_UI_ARA.y if u0 > BAS_UI_ARA.y else (BAS_UI_ARA.x if u0 < BAS_UI_ARA.x else -1.0)
+		if sn > 0.0:
+			var h1 := hedef - pay if sn == BAS_UI_ARA.y else hedef + pay
+			var u1 := (g1.origin + Quaternion(n, a - h1) * tv).distance_to(pi2) * ws
+			if absf(u1 - u0) > 1e-5:
+				hedef = clampf(hedef + (h1 - hedef) * (sn - u0) / (u1 - u0), hedef - pay, hedef + pay)
+	if a <= hedef:
+		return
+	var q := Quaternion(n, a - hedef) * g1.basis.orthonormalized().get_rotation_quaternion()
+	var par := sk.get_bone_parent(t1)
+	var pq := sk.get_bone_global_pose(par).basis.orthonormalized().get_rotation_quaternion() if par >= 0 else Quaternion.IDENTITY
+	sk.set_bone_pose_rotation(t1, (pq.inverse() * q).normalized())
 
 
 ## ---------------------------------------------------------------------------------------------------------------------

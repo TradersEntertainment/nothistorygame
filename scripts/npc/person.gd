@@ -817,8 +817,9 @@ func carry(kind := "crate") -> void:
 	match kind:
 		"basket":
 			Props.cyl(c, 0.2, 0.2, Vector3.ZERO, Color("b8904a"), Vector3.ZERO, 8, 0.24)
-			for i in 4:
-				Props.ball(c, 0.06, Vector3(-0.08 + (i % 2) * 0.16, 0.12, -0.05 + (i / 2) * 0.1), [Color("d83a2a"), Color("e8a020"), Color("8ab840")][i % 3], Vector3.ONE, 5)
+			if not EsyaModel.acik():      # modelli yolda boş hasır sepet (meyveler beş kenarlı küreydi)
+				for i in 4:
+					Props.ball(c, 0.06, Vector3(-0.08 + (i % 2) * 0.16, 0.12, -0.05 + (i / 2) * 0.1), [Color("d83a2a"), Color("e8a020"), Color("8ab840")][i % 3], Vector3.ONE, 5)
 		"sack":
 			Props.ball(c, 0.2, Vector3(0, 0.04, 0), Color("c8b48a"), Vector3(1.2, 0.9, 0.9), 6)
 		"tray":
@@ -834,7 +835,12 @@ func carry(kind := "crate") -> void:
 		"earth":
 			# Toprak sepeti (sur onarımı, hendek dolgusu): örgü sepet, üstü tümsek toprak
 			Props.cyl(c, 0.22, 0.26, Vector3.ZERO, Color("9a7a48"), Vector3.ZERO, 8, 0.27)
-			Props.ball(c, 0.24, Vector3(0, 0.13, 0), Color("5a4630"), Vector3(1, 0.45, 1), 6)
+			if EsyaModel.acik():
+				# Modelli yolda hasır sepetin içinde yumuşak toprak tümseği (altı kenarlı küre köşeli görünüyordu)
+				var t := Props.ball(c, 0.2, Vector3(0, 0.15, 0), Color("5a4630"), Vector3(1, 0.4, 1), 16)
+				t.name = "Toprak"
+			else:
+				Props.ball(c, 0.24, Vector3(0, 0.13, 0), Color("5a4630"), Vector3(1, 0.45, 1), 6)
 		"barrel":
 			Props.cyl(c, 0.2, 0.46, Vector3(0, 0.05, 0), Color("7a5634"), Vector3(90, 0, 0), 10)
 			for z: float in [-0.14, 0.14]:
@@ -846,6 +852,7 @@ func carry(kind := "crate") -> void:
 			set_meta("shoulder_load", true)
 		_:
 			Props.box(c, Vector3(0.4, 0.3, 0.3), Vector3.ZERO, Color("8a6440"))
+	EsyaModel.yuk(c, kind)
 	set_activity("carry")
 
 
@@ -867,6 +874,122 @@ func drop_carry() -> Node3D:
 	if activity == "carry":
 		set_activity("")
 	return c
+
+
+## W19M onarım 2 (plan adım 16 "drop_carry elle"; çürütücü mv2: ara bölüm Edirne'de Radu'nun sinisi elinden kalkıp 1,23 m
+## ötedeki kütüğe 0,4 sn'de uçuyordu): iki elin arasında taşınan yükü (between_hands) elleriyle bir yere koyar. Önce yere
+## döner (sinüs), çömelip öne eğilir, kollar (Rig.reach) yükü hedefe indirir (yük elleri izler: _process), yük bırakılır,
+## sonra doğrulur. Döner: bırakılan yük. GDERI_YUKELLE0=1 (ya da hızlı otomatik test): eski yol, yük elden hedefe uçar
+static var YUK_ELLE := not OS.has_environment("GDERI_YUKELLE0")
+## İniş ve doğrulma (sn). Kütük üstü (0,68 m) taşıma yüksekliğinin (1,02) 0,34 m altında: bebek kolu (0,52) gövdeden
+## 0,5 m öndeki yüke ancak dizler kırılıp kalçadan öne eğilince yetişir. Stüdyo y3 (30 fps, kütük 0,52 m önde): boyun 18 cm
+## iner, 29 cm öne gider; sini kare başı ≤ 2,9 cm, el ≤ 4,5 cm, ayak ≤ 1,8 cm (Radu 0,86 ölçek y3r: 2,2 / 4,2 / 1,5)
+const YUK_IN := 0.8
+const YUK_KALK := 0.7
+## Çömelme ve eğilme adımları (kalça inişi m, öne eğilme rad): eller hedefe YUK_PAY'dan yakın olana dek derinleşir
+const YUK_COMEL := [Vector2(0.06, 0.3), Vector2(0.1, 0.38), Vector2(0.14, 0.46), Vector2(0.18, 0.54), Vector2(0.22, 0.6), Vector2(0.26, 0.66)]
+const YUK_PAY := 0.015
+## Ellerin avuç noktası (between_hands yükü bunların ortasına konur: _process)
+const YUK_EL := Vector3(0, -0.28, 0.04)
+## Bırakışta model kolunun kucak tutuşundan bebek koluna kayış süresi (sn): 15,9 cm'lik dal farkı 0,4 sn'de kare başı
+## en çok ~2 cm (30 fps, sinüs tepesi 1,57 × 15,9 / 12 kare)
+const YUK_BIRAK := 0.4
+
+
+func put_carry(yer: Vector3) -> Node3D:
+	var c := _carried
+	var elle := YUK_ELLE and is_inside_tree() and rig != null and is_instance_valid(c) and c.has_meta("between_hands") \
+			and _arm_l != null and _arm_r != null and _elbow_l != null and _elbow_r != null and _leg_l != null \
+			and _leg_r != null and _knee_l != null and _knee_r != null and not (GameState.autotest and not GameState.pace)
+	if not elle:
+		var t := drop_carry()
+		if t:
+			var tt := t.create_tween()
+			tt.tween_property(t, "global_position", yer, 0.05 if GameState.autotest else 0.4)
+			tt.parallel().tween_property(t, "global_rotation", Vector3.ZERO, 0.05 if GameState.autotest else 0.4)
+		return t
+	rig.lock += 1
+	look_target = null
+	# Yere dön (yükün ortası hedefin üstüne gelsin: kişi hedefin yanında durur)
+	var to := yer - global_position
+	var y0 := global_rotation.y
+	var fark := wrapf(atan2(to.x, to.z) - y0, -PI, PI)
+	if absf(fark) > 0.05:
+		var td := create_tween()
+		td.tween_method(func(a: float): global_rotation = Vector3(0, y0 + fark * a, 0), 0.0, 1.0,
+				PI / 2.0 * absf(fark) / 3.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await td.finished
+		if not is_instance_valid(c) or not is_inside_tree():
+			rig.lock = maxi(0, rig.lock - 1)
+			return drop_carry()
+	var dugum: Array[Node3D] = [_body, _leg_l, _leg_r, _knee_l, _knee_r, _arm_l, _arm_r, _elbow_l, _elbow_r]
+	var once: Array = []
+	for n in dugum:
+		once.append([n.position, n.rotation])
+	var hl := _elbow_l.global_transform * YUK_EL
+	var hr := _elbow_r.global_transform * YUK_EL
+	var yari := (hl - hr) * 0.5
+	yari.y = 0.0
+	var el_y := (hl.y + hr.y) * 0.5 - c.global_position.y
+	var L := -_knee_l.position.y * 2.0
+	var x := global_transform.basis.x.normalized()
+	var son: Array = []
+	# Gövdenin dönme noktası ayakta (zemin): öne eğilince kalça öne kayıyordu, model ayakları kişi uzayında 22 cm öne
+	# kaydı (stüdyo y1); Rig'in "doze"u gibi kalça (bacak kökü) çevresinde döndürülür
+	var h := _leg_l.position.y
+	for cm: Vector2 in YUK_COMEL:
+		# Kalça cm.x iner: uyluk öne, baldır geri a kadar (ayak yerinde); gövde cm.y öne eğilir, bacaklar onu geri alır
+		var a := acos(clampf(1.0 - cm.x / maxf(L, 0.1), -1.0, 1.0))
+		_body.position.y = (once[0][0] as Vector3).y - cm.x + h * (1.0 - cos(cm.y))
+		_body.position.z = (once[0][0] as Vector3).z - h * sin(cm.y)
+		_body.rotation.x = cm.y
+		_leg_l.rotation.x = -(a + cm.y)
+		_leg_r.rotation.x = -(a + cm.y)
+		_knee_l.rotation.x = 2.0 * a
+		_knee_r.rotation.x = 2.0 * a
+		var rl := Rig.reach(_arm_l, _elbow_l, yer + yari + Vector3(0, el_y, 0), Vector3.DOWN + x * 0.6)
+		var rr := Rig.reach(_arm_r, _elbow_r, yer - yari + Vector3(0, el_y, 0), Vector3.DOWN - x * 0.6)
+		son = []
+		for n in dugum:
+			son.append([n.position, n.rotation])
+		if maxf(rl, rr) < YUK_PAY:
+			break
+	for i in dugum.size():
+		dugum[i].position = once[i][0]
+		dugum[i].rotation = once[i][1]
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in dugum.size():
+		tw.tween_property(dugum[i], "position", son[i][0], YUK_IN)
+		tw.tween_property(dugum[i], "rotation", son[i][1], YUK_IN)
+	if _head:
+		tw.tween_property(_head, "rotation:x", 0.25, YUK_IN)
+	await tw.finished
+	# Bırakınca GDeri kolu kucak tutuşundan (g_deri _kucak: eller sininin kenarında) bebeğin koluna geçer: el tek karede
+	# 15,9 cm sıçrıyordu (stüdyo y2 k84); kol iki dal arasında YUK_BIRAK'ta kayar (elden ele devirdeki _el_karis)
+	_el_karis_bas(YUK_BIRAK)
+	var t := drop_carry()
+	if t and is_instance_valid(t):
+		# Kalan pay (Rig.reach artığı, ≤ YUK_PAY) yüzeye oturur
+		var tt := t.create_tween()
+		tt.tween_property(t, "global_position", yer, 0.12).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(0.15, false).timeout
+	if not is_inside_tree():
+		return t
+	var tw2 := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in dugum.size():
+		tw2.tween_property(dugum[i], "position", once[i][0], YUK_KALK)
+	tw2.tween_property(_body, "rotation", Vector3.ZERO, YUK_KALK)
+	for n: Node3D in [_leg_l, _leg_r, _knee_l, _knee_r]:
+		tw2.tween_property(n, "rotation", Vector3.ZERO, YUK_KALK)
+	tw2.tween_property(_arm_l, "rotation", Vector3(0, 0, -rig.arm_rest_z), YUK_KALK)
+	tw2.tween_property(_arm_r, "rotation", Vector3(0, 0, rig.arm_rest_z), YUK_KALK)
+	tw2.tween_property(_elbow_l, "rotation", Vector3(-0.14, 0, 0), YUK_KALK)
+	tw2.tween_property(_elbow_r, "rotation", Vector3(-0.14, 0, 0), YUK_KALK)
+	if _head:
+		tw2.tween_property(_head, "rotation:x", 0.0, YUK_KALK)
+	await tw2.finished
+	rig.lock = maxi(0, rig.lock - 1)
+	return t
 
 
 func _make_rig() -> void:
@@ -1180,6 +1303,14 @@ func emote(kind: String) -> void:
 	if _busy:
 		return
 	await rig.emote(kind)
+
+
+## W19M onarım (çürütücü mv1 küçük): iş tepkinin tepe anında yapılır (Rig.tepede)
+func emote_tepede(kind: String, is_: Callable) -> void:
+	if _busy or rig == null:
+		is_.call()
+		return
+	await rig.tepede(kind, is_)
 
 
 ## Damga vurma / masaya vurma: sağ kol kalkar ve iner.
@@ -1556,6 +1687,437 @@ func receive_item(model: Node3D, from: Vector3, read := false, spin := true) -> 
 	tw.tween_property(model, "global_position", to, 0.05 if GameState.autotest else 0.45).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	hold_item(model, read, spin)
+
+
+## W19 adım 16 ELDEN ELE: veren eşyalı elini ortaya uzatıp tutar, alan oraya uzanır; eller buluşunca AYNI düğüm alanın eline
+## geçer (dünya dönüşümü korunur) ve tutuşa kayar, veren bırakıp kolunu çeker. Eskiden veren eşyayı bırakınca silinip yerine
+## yenisi alanın göğsüne 0,45 sn uçuyordu; eller hiç yaklaşmıyordu (w18 d v0: el arası 0,53-0,83 m). Verenin elinde eşya
+## yoksa model eski yoldan (receive_item) uçar. GDERI_DEVIR0=1 eski yol.
+static var DEVIR := not OS.has_environment("GDERI_DEVIR0")
+## Uzanış ve bırakış süreleri (sn). Otomatik testte de gerçek: el ele geçiş karede görülsün (stüdyo v; reach_to'nun
+## 0,05 sn'lik hızlısında veren kolu alan gelmeden çekiyordu, w18 d v1)
+const DEVIR_UZAN := 0.6
+const DEVIR_BIRAK := 0.7
+## Alanın uzanışı (sn): el dinlenmeden buluşmaya ~0,7 m gider; 0,45 sn'de tepe 3,7 m/s idi (kare başı 25 cm, stüdyo v9)
+const DEVIR_AL := 0.8
+## Alanın eli yaprağın ortasından verenin eline bu oranda (0: orta; 0,4'te el arası 0,2 m altında, el yaprağın üstünde)
+const DEVIR_ORTA := 0.4
+## Buluşma noktası alanın omzundan (yerden DEVIR_OMUZ × boy) kol boyundan (DEVIR_KOL_BOY × boy) uzaksa alan aradaki farkın
+## 0,5 m'sinde 1 rad olacak oranda, en çok DEVIR_EGIL kadar öne eğilir (tahttaki Fatih: iç oğlanı kürsünün önünde, 1,1 m
+## önde ve 0,7 m aşağıda; eller buluşamıyordu). 0,4'te kaftanlı Fatih ayak bileğinden tahta gibi eğiliyordu (stüdyo vy2r, oyun
+## 10a): 0,15 ve veren kaldırır (DEVIR_KALDIR)
+const DEVIR_OMUZ := 1.42
+const DEVIR_KOL_BOY := 0.6
+const DEVIR_EGIL := 0.15
+## Alan verenden bu kadar (m) yüksekte durunca (kürsü) veren eşyayı buluşmaya kaldırır: buluşma yüksekliği verenin elinden
+## alanın göğsüne DEVIR_KALDIR oranında (0,5'te eğilme 0,4 rad sınırına dayanıyordu, stüdyo vy2: el arası 0,215)
+const DEVIR_YUKSEK := 0.3
+const DEVIR_KALDIR := 0.8
+## Tutuşa kayma: en az DEVIR_SN; dönüş açısı büyükse açısal hız tepesi DEVIR_ACI_HIZ'ı (rad/s; smoothstep tepesi 1,5 ×
+## açı / süre) aşmayacak kadar uzun: 15 fps'te kare başı ≤ 13°. w18 d v2'de yeni eşya dönüşü 0 başladığından tek karede 60°
+const DEVIR_SN := 0.25
+const DEVIR_ACI_HIZ := 3.5
+## W19M onarım (Ö4): alanın elindeki kavranan eşya devirdeki dönüşünden Rig'in dik dönüşüne kare sınırıyla döner (Rig.update
+## "devir_q"). GDERI_VARISDIK0=1: eski yol (birim dönüşe tween, sonra Rig'in dikmesi)
+static var VARIS_DIK := not OS.has_environment("GDERI_VARISDIK0")
+## Devirde eşyanın dünyadaki dönüşü kare başı en çok (rad; 13°): oyun içi şerit kareleri 0,056-0,1 sn sürüyor (çürütücü mv1
+## ölçüsü dt), açısal hız sınırı (DEVIR_ACI_HIZ × dt) 0,1 sn'lik karede 20° veriyordu. 60 fps oyunda bağlamaz (3,3°)
+const DEVIR_KARE_EN := 0.227
+## Dönüş sınırı ilk bu kadar sürede (sn) sıfırdan DEVIR_ACI_HIZ'a çıkar (eşya elde birden dönmeye başlamasın)
+const DEVIR_ACI_ISIN := 0.25
+static var DEVIR_SAYIM := VARIS_DIK
+## Alanın kolu tutuş pozuna bu sürede iner; eşyanın kayması en az bu kadar sürer (kol inerken eşya kolun dönüşünü
+## kayma ağırlığı kadar alır: kayma bitmeden kol durur)
+const DEVIR_KOL := 0.6
+## W19M onarım 2 (çürütücü mv2: 12 Fatih devir yan şeridi 6 puan, "eşyayı düz avuçta tepsi gibi öne uzanmış kolla >1 sn
+## tutuyor"): eşyayı kendisi incelemek için alan (okumuyor, kimseye göstermiyor: goster_alici yok) kolunu hold_item'ın gösterme
+## pozuna (üst kol -0,9 öne, dirsek -0,95: el omuzdan ~0,45 m önde) değil, dirsek gövdenin yanında, ön kol öne-yukarı
+## (el ~0,27 m önde, göğsün üstü) inceleme pozuna indirir. GDERI_DEVIRBAK0=1: gösterme pozu
+## Onarım 2 ölçüsü (stüdyo vb1r, kol (-0,4, 0, -0,3) dirsek -1,6: bebek tutuş noktası omuzdan 2 cm aşağı, 33 cm önde): model
+## eli omzunun 20 cm altında, ön kol yatay öne (yan görüntüde yine tepsi). Kol -0,55 öne, 0,5 içe dönük, dirsek -1,65: tutuş
+## noktası omuzdan 4 cm yukarı, 27 cm önde, omzun 17 cm içinde (bebek geometrisiyle hesap): eşya göğsün önünde, baş ona eğik.
+## İçe dönüşsüz denemede (vb2r, kol (-0,6, 0, -0,4)) el omzun önünde kalıyor, eşya omuz hizasında yana sunuluyordu
+static var DEVIR_BAK := not OS.has_environment("GDERI_DEVIRBAK0")
+## W19M onarım 3 (KAVRAMAAUDIT, tests/run_tests.sh testi düşürür): eşyadan kurulan tutuşa (okuma kenarları, düz avuç, eşya
+## çimdiği) geçen alanın eli devir karesinde tutuşta değildi: eşya buluşmadan kayarken kol kemikleri anlık görüntüden slerp'le
+## (_el_karis) arkadan geliyordu. Başsız autotest: 10a Fatih okuma çimdiği avuç 0,61 / 0,19 m; 12 değişkenlerinde iç oğlanı düz
+## avuç 1,7-11,7 cm, Fatih 3,2-6,0 cm, eşya çimdiği 7-14 cm (taban 10a 0 satır). Kök: el eşyaya varmadan eşya yürüyordu. Yeni
+## sıra: sahiplik geçer, eşya buluşmada durur (veren eli olduğu pozda tutar), alanın eli DEVIR_YAKLAS_SN'de tutuşuna yaklaşır
+## (GDeri hedefte karıştırır; yaklaşan el kavrama saymaz), varınca veren bırakır ve eşya tutuşa kayar; el onu tutuşundan izler.
+## Gösterilen yaprak (GDeri elden yerleştirir) eski yolda. GDERI_DEVIRYAKLAS0=1: eski yol
+static var DEVIR_YAKLAS := not OS.has_environment("GDERI_DEVIRYAKLAS0")
+## Eski kol karışımının süresi (DEVIR_KOL). Stüdyo w3 (15 fps): 0,5 sn'de alanın el kemiği kare başı 25,2° dönüyordu (w3p,
+## w3k; bayrak kapalı 21,2/20,9), 0,6 sn'de 21,1; okuyan alanın boş eli dinlenmeden kâğıdın kenarına ~0,5 m gelir (SINE tepe
+## ~1,3 m/s). Eşya-el uzaklığının en büyüğü w3p/w3k 0,008 m (bayrak kapalı 0,068/0,050)
+const DEVIR_YAKLAS_SN := 0.6
+const DEVIR_BAK_KOL := Vector3(-0.55, -0.5, -0.15)
+const DEVIR_BAK_DIRSEK := -1.65
+
+
+func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := true) -> Node3D:
+	if not is_inside_tree() or rig == null or _arm_r == null or _elbow_r == null:
+		return null
+	var g_rig := Handover.rig_of(giver)
+	var m: Node3D = null
+	if DEVIR and g_rig != null and is_instance_valid(g_rig._held) and g_rig._held.get_child_count() > 0 and giver.is_inside_tree():
+		m = g_rig._held.get_child(0) as Node3D
+	if m == null:
+		# Verenin elinde eşya yok (ya da eski yol): eşya verenin elinden uçar
+		var from := giver.global_position + Vector3(0, 1.2, 0) if giver != null and is_instance_valid(giver) else global_position + Vector3(0, 1.2, 0)
+		if g_rig != null and is_instance_valid(g_rig._held) and g_rig._held.get_child_count() > 0:
+			from = (g_rig._held.get_child(0) as Node3D).global_position
+		if g_rig != null:
+			g_rig.release_item()
+		if model != null:
+			await receive_item(model, from, read, spin)
+		return model
+	# Çağıranın yedek modeli: verenin elindeki düğüm geçer (çağıran dönen düğümü kullanır). W19M onarım 2 (çürütücü mv2
+	# küçük): yedek ancak devir tamamlanınca silinir; yarıda kalırsa geri döner (çağıran eski yoldan onu uçurur). Önceden baştan
+	# siliniyor, devir yarıda kalınca çağıran (12 _give_to_fatih) form modeline düşüyordu: telefon forma dönüşürdü
+	var yedek: Node3D = model if model != null and model != m and not model.is_inside_tree() else null
+	var gp := giver as Person
+	var gd = giver.get_node_or_null("GDeri")
+	if g_rig._held_read and gp != null:
+		# Okuyan veren (10a: Nihat formu iki elle okur) önce yaprağı tek elle gösterme tutuşuna alır: aynı düğüm, dünya yeri
+		# korunur; GDeri yaprağı tutuşa, kolları (_el_karis) yeni dallarına kaydırır. Alan bu sürede gelir
+		var xg := m.global_transform
+		var g_hn0 := Transform3D()
+		g_rig.hold_item(m, false, false)
+		# W19M onarım 3 (KAVRAMAAUDIT, 12:next başsız autotest 6 koşuda 3: Fatih tezkireyi geri verirken sağ eli eşya çimdiğinde
+		# avuç 4,2-22,4 cm; devir ölçümü: el_karis 0,05-0,20, okuma kapalı, devir_q): yeni tutuş eşyadan kuruluyorsa (gösterilen yaprak
+		# değil) sol el kenarında tutmayı sürdürür, eşya yerinde durur, sağ el DEVIR_YAKLAS_SN'de yeni tutuşuna yaklaşır; sonra sol
+		# el bırakır ve eşya tutuş yerine kayar (sağ el onu tutuşundan izler)
+		var g_yak := 0.0
+		if gd != null and gd.has_method("giyili") and gd.giyili() and is_instance_valid(g_rig._held):
+			g_hn0 = g_rig._held.transform
+			g_rig._held.global_transform = xg * m.transform.affine_inverse()
+			if DEVIR_YAKLAS and VARIS_DIK and gd.has_method("devir_esya_tutus") and gd.devir_esya_tutus():
+				g_yak = DEVIR_YAKLAS_SN
+				gp._el_yaklas = true
+				gp._el_sol_tut = true
+				gp._el_karis_bas(g_yak)
+			else:
+				gp._el_karis_bas(DEVIR_KOL)
+				m.set_meta("gd_devir", {"el": true, "esk": xg})
+		if VARIS_DIK and is_instance_valid(g_rig._held):
+			# W19M onarım 2: yaprak olmayan okunan eşya (12.4 kumanda, tezkire; GDeri gd_devir'i yalnız yaprakta yürütür) Rig'in
+			# dik dönüşüne tek karede geçiyordu (oyun r12b devir 7/8 ilk kare 60°/53°): okurkenki dünya dönüşünden kare başı
+			# sınırla döner (Rig._devir_don, alandaki gibi)
+			g_rig._held.set_meta("devir_q", xg.basis.orthonormalized().get_rotation_quaternion())
+			g_rig._held.set_meta("devir_t", -g_yak)
+		if g_yak > 0.0:
+			gp._tutus_kaydir(g_rig._held, g_hn0, g_yak, DEVIR_KOL)
+			await get_tree().create_timer(g_yak, false).timeout
+			if is_instance_valid(gp):
+				gp._el_yaklas = false
+				gp._el_sol_tut = false
+				gp._el_karis_bas(DEVIR_BIRAK, "l")          # yalnız sol el kenardan iner
+		await get_tree().create_timer(DEVIR_KOL, false).timeout
+		if not is_inside_tree() or not is_instance_valid(m) or not giver.is_inside_tree():
+			return yedek
+	var g_el: Vector3 = m.global_position
+	if gd != null and gd.has_method("giyili") and gd.giyili() and gd.has_method("el_konumu"):
+		g_el = gd.el_konumu("r")
+	# Buluşma: verenin eliyle alanın göğsünün arası (alana biraz yakın: alan kolunu daha az açar)
+	var gogus := global_position + Vector3(0, 1.12 * scale.y, 0) + global_transform.basis.z.normalized() * 0.28
+	var M := g_el.lerp(gogus, 0.45)
+	M.y = lerpf(g_el.y, gogus.y, 0.5)
+	if global_position.y - giver.global_position.y > DEVIR_YUKSEK:
+		# Alan yüksekte (kürsüdeki Fatih): veren eşyayı yukarı kaldırır, buluşma alanın göğsüne yakın. Ortada buluşunca Fatih
+		# ayak bileğinden tahta gibi 23° öne eğiliyordu (stüdyo vy2r, oyun 10a fatih devir #4-#6)
+		M.y = lerpf(g_el.y, gogus.y, DEVIR_KALDIR)
+	var yon := (giver.global_position - global_position)
+	yon.y = 0.0
+	yon = yon.normalized() if yon.length() > 0.01 else Vector3.ZERO
+	if gp != null:
+		gp._uzat(M + yon * 0.03, DEVIR_UZAN)
+	# Alan uzanır (kol IK'si ve GDeri el hedefi). Katman 1'deki alan önce katman 2'ye geçer (Rig.EMOTE_W2'ye dek, tepkideki
+	# gibi): geçiş (0,2 sn) uzanışla üst üste binince el tek karede 31 cm atlıyordu (stüdyo v7, Fatih alan)
+	rig.lock += 1
+	var gd_a = get_node_or_null("GDeri")
+	if gd_a != null and gd_a.get("_w2") != null and float(gd_a.get("_w2")) < Rig.EMOTE_W2:
+		if float(gd_a.get("_w2")) <= 0.0:
+			rig.kol_dinlen()
+		var bek := 0.0
+		while is_inside_tree() and float(gd_a.get("_w2")) < Rig.EMOTE_W2 and bek < Rig.EMOTE_W2_SN:
+			await get_tree().process_frame
+			bek += maxf(get_process_delta_time(), 0.01)
+		if not is_inside_tree():
+			rig.lock = maxi(0, rig.lock - 1)
+			_devir_vazgec(gp)
+			return yedek
+	var r0 := _arm_r.rotation
+	var e0 := _elbow_r.rotation
+	Rig.reach(_arm_r, _elbow_r, M - yon * 0.03, Vector3.DOWN + global_transform.basis.x * 0.6)
+	var r1 := _arm_r.rotation
+	var e1 := _elbow_r.rotation
+	_arm_r.rotation = r0
+	_elbow_r.rotation = e0
+	_uzan_hedef = M - yon * 0.03
+	_uzan_sol = false
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var model_al: bool = gd_a != null and gd_a.has_method("giyili") and gd_a.giyili()
+	var govde_x := rig.body.rotation.x if rig.body != null else 0.0
+	var asim := (global_position + Vector3(0, DEVIR_OMUZ * scale.y, 0)).distance_to(M) - DEVIR_KOL_BOY * scale.y
+	var egil := clampf(asim / 0.5, 0.0, DEVIR_EGIL)
+	if egil > 0.02 and rig.body != null:
+		tw.tween_property(rig.body, "rotation:x", govde_x + egil, DEVIR_AL)
+	if not model_al:
+		tw.tween_property(_arm_r, "rotation", r1, DEVIR_AL)
+		tw.tween_property(_elbow_r, "rotation", e1, DEVIR_AL)
+	# GDeri'li alanda bebeğin kolu dinlenmede kalır: model eli bebeğin avucundan buluşmaya düz gider (_uzan_w). Bebek kolu da
+	# uzanınca iki ağırlık üst üste biniyor, el yolun başında iki kat hızlanıyordu. El hedefi eşyanın üstünde, ortasından
+	# verenin eline DEVIR_ORTA kadar (alana 3 cm yakın; veren uzatırken eşya da gelir): buluşma noktasında el iri verenin
+	# (asker) yaprağına 14 cm varamıyordu (v13); tam ortada eller 20 cm aralı kalıyordu (v14)
+	tw.tween_method(func(w: float):
+		if is_instance_valid(m) and m.is_inside_tree():
+			var ve: Vector3 = gd.el_konumu("r") if gd != null and gd.has_method("el_konumu") and gd.giyili() else m.global_position
+			_uzan_hedef = _esya_orta(m).lerp(ve, DEVIR_ORTA) - yon * 0.03
+		_uzan_w = w, 0.0, 1.0, DEVIR_AL)
+	await tw.finished
+	if not is_inside_tree() or not is_instance_valid(m):
+		rig.lock = maxi(0, rig.lock - 1)
+		_uzan_w = 0.0
+		_devir_vazgec(gp)
+		return yedek
+	# El ele: aynı düğüm alanın eline (dünya dönüşümü korunur), sonra tutuşa kayar. GDeri'de alanın eli uzanma hedefinden
+	# (_uzan_w) gösterme tutuşuna geçer; tutan el buluşmada kalır (_devir_w 1) ve DEVIR_KOL'da tutuş yerine çekilir. Uzanma
+	# ağırlığı 0,35 sn'de sönünce el uzanılan noktadan tutuşa tek karede 13 cm sıçrıyordu (stüdyo v4)
+	var xf := m.global_transform
+	_devir_hedef = _uzan_hedef
+	rig.lock = maxi(0, rig.lock - 1)
+	rig.hold_item(m, read, spin)
+	if yedek != null and is_instance_valid(yedek):
+		yedek.free()
+	# W19M onarım (Ö1): Rig eldeki eşyayı 12 karede bir sayar; alanın eli kavrama dalına ancak sonraki sayımda geçiyor, o
+	# karede eşyaya 12 cm sıçrıyordu (stüdyo vp2). Sayım bir sonraki karede (kol dalı _el_karis'le kayar)
+	if DEVIR_SAYIM:
+		rig._hold_check = 1
+	_uzan_w = 0.0
+	_devir_w = 1.0
+	var model_el = get_node_or_null("GDeri")
+	var gd_tut: bool = model_el != null and model_el.has_method("giyili") and model_el.giyili()
+	# W19M onarım 3: eşyadan kurulan tutuşta önce el eşyaya yaklaşır (DEVIR_YAKLAS); kol, eşyanın kayması ve verenin bırakışı
+	# bu süre kadar sonra başlar
+	var yaklas := DEVIR_YAKLAS_SN if DEVIR_YAKLAS and gd_tut and model_el.has_method("devir_esya_tutus") \
+			and model_el.devir_esya_tutus() else 0.0
+	_el_yaklas = yaklas > 0.0
+	_el_karis_bas(yaklas if yaklas > 0.0 else DEVIR_KOL)
+	var hn := rig._held
+	if hn != null and is_instance_valid(hn) and m.get_parent() == hn:
+		# Kol tutuş pozuna hold_item'ın 0,35 sn'lik doğrusal tween'i yerine SINE ile DEVIR_KOL sürede iner (aynı hedef; sonra
+		# kurulan tween her karede üstüne yazar): dirsek altındaki eşya kolla birlikte kare başı 27° dönüyordu (stüdyo v3)
+		var tk := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		# İnceleyen alan (spin: elinde döndürür); getirip götüren (12 _page_return'de iç oğlanı, spin yok) gösterme pozunda taşır
+		var bak := DEVIR_BAK and not read and spin and not has_meta("goster_alici")
+		tk.tween_property(_arm_r, "rotation", DEVIR_BAK_KOL if bak else Vector3(-0.8 if read else -0.9, 0, -0.35), DEVIR_KOL).set_delay(yaklas)
+		tk.tween_property(_elbow_r, "rotation:x", DEVIR_BAK_DIRSEK if bak else -0.95, DEVIR_KOL).set_delay(yaklas)
+		# Tutuş düğümü (hold_item'ın dirsek altındaki düğümü) eşyayı yerinde bırakacak yerden başlar, kişinin çerçevesinde
+		# kendi yerine (dirseğe bağlı, kolla birlikte inen) kayar. GDeri'li kişide gösterilen yaprağı ve okunan eşyayı GDeri
+		# yerleştirir: onlar gd_devir metasıyla kayar
+		var hedef := hn.transform
+		hn.global_transform = xf * m.transform.affine_inverse()
+		if read and gd_tut:
+			# eller kenarlara eşyayla aynı sürede kayar; W19M onarım 3: eller yaklaşırken (bek) eşya buluşmada durur, eller
+			# varınca eşyayı tutuşlarından izler (kol karışımı yeniden başlamaz)
+			hn.set_meta("gd_devir", {"en": DEVIR_KOL, "el": gd_tut and yaklas <= 0.0, "bek": yaklas})
+		else:
+			m.set_meta("gd_devir", {"el": gd_tut, "esk": xf})
+			# Kayma sürerken GDeri imzası tutuş düğümünü de sayar (g_deri _dis_yazar; okuma tutuşunda saymaz)
+			hn.set_meta("devir_kay", true)
+			var dir := hn.get_parent() as Node3D
+			var ref0 := global_transform.affine_inverse() * hn.global_transform
+			if VARIS_DIK and not read:
+				# W19M onarım (Ö4): kavranan eşyanın (telefon, küp) dönüşünü Rig yürütür: her karede diktiği dönüşe (held_basis)
+				# devirdeki dünya dönüşünden kare başı sınırla döner (Rig.update, "devir_q"); burada yalnız yer kayar. Önceden
+				# hedef birim dönüşken ön kolla birlikte dönüyor, yarım tura varınca kısa yol tek karede 80° atlıyor, kayma
+				# bitince Rig eşyayı tek karede 107° dikiyordu (stüdyo vp1, telefon Fatih'in elinde)
+				hn.set_meta("devir_q", hn.global_basis.orthonormalized().get_rotation_quaternion())
+				hn.set_meta("devir_t", -yaklas)          # W19M onarım 3: yaklaşma bitene dek dönmez (Rig._devir_don)
+				if rig._held_tw != null and rig._held_tw.is_valid():
+					# İnceleme dönüşü (hold_item spin) eşya ele oturunca başlar: ikisi üst üste kare başı 18° (oyun 12, küp)
+					rig._held_tw.pause()
+				# W19M onarım 3: tween tutuş düğümüne bağlı (yaklaşmayla uzayan kayma sürerken düğüm silinirse tween de biter)
+				var tk3 := hn.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				var kay3 := func(w: float):
+					if is_instance_valid(hn) and is_instance_valid(dir) and hn.get_parent() == dir and is_inside_tree():
+						var son := global_transform.affine_inverse() * (dir.global_transform * hedef)
+						hn.global_position = global_transform * ref0.origin.lerp(son.origin, w)
+				if yaklas > 0.0:
+					tk3.tween_method(kay3, 0.0, 0.0, yaklas)          # W19M onarım 3: yaklaşmada buluşmada durur
+				tk3.tween_method(kay3, 0.0, 1.0, DEVIR_KOL)
+				tk3.tween_callback(func():
+					if is_instance_valid(hn):
+						hn.position = hedef.origin
+						hn.remove_meta("devir_kay"))
+			else:
+				var aci := Quaternion(hn.transform.basis.orthonormalized()).angle_to(Quaternion(hedef.basis.orthonormalized()))
+				# W19M onarım 3: tween tutuş düğümüne bağlı (yaklaşmayla uzayan kayma sürerken düğüm silinirse tween de biter)
+				var tk2 := hn.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				var kay2 := func(w: float):
+					if is_instance_valid(hn) and is_instance_valid(dir) and hn.get_parent() == dir and is_inside_tree():
+						var son := global_transform.affine_inverse() * (dir.global_transform * hedef)
+						hn.global_transform = global_transform * ref0.interpolate_with(son, w)
+				if yaklas > 0.0:
+					tk2.tween_method(kay2, 0.0, 0.0, yaklas)          # W19M onarım 3: yaklaşmada buluşmada durur
+				tk2.tween_method(kay2, 0.0, 1.0, maxf(DEVIR_KOL, 1.5 * aci / DEVIR_ACI_HIZ))
+				tk2.tween_callback(func():
+					if is_instance_valid(hn):
+						hn.transform = hedef
+						hn.remove_meta("devir_kay"))
+	if yaklas > 0.0:
+		# W19M onarım 3: alanın eli tutuşuna varana dek veren eşyayı olduğu yerde tutar (kolu o pozda durur), sonra bırakır
+		if gp != null and is_instance_valid(gp):
+			gp._el_karis_tut()
+		await get_tree().create_timer(yaklas, false).timeout
+		_el_yaklas = false
+		if gp != null and is_instance_valid(gp) and not gp.is_inside_tree():
+			gp = null
+	if g_rig != null and g_rig._held != null and is_instance_valid(g_rig._held) and g_rig._held.get_child_count() == 0:
+		g_rig.release_item()
+		# Veren boş elini indirir: kol dalı yaprak tutuşundan bebeğin koluna geçer; Rig eldeki eşyayı 12 karede bir sayar,
+		# geçiş birkaç kare sonra el tek karede 25 cm sıçrayarak oluyordu (stüdyo v7, Nihat veren). Sayım bir sonraki karede,
+		# kol iki dal arasında DEVIR_BIRAK'ta kayar
+		g_rig._hold_check = 1
+		if gp != null:
+			gp._el_karis_bas(DEVIR_BIRAK)
+	var tw2 := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw2.tween_property(self, "_devir_w", 0.0, DEVIR_KOL)
+	if egil > 0.02 and rig.body != null:
+		tw2.parallel().tween_property(rig.body, "rotation:x", govde_x, DEVIR_KOL)
+	if gp != null and is_instance_valid(gp):
+		gp._uzat_birak(DEVIR_BIRAK, g_rig != null and g_rig._held == null)
+	await tw2.finished
+	return m
+
+
+
+## W19M onarım (çürütücü küçük): devir yarıda kalınca (alan ağaçtan çıktı, eşya silindi) veren uzattığı kolu çeker ve
+## _uzat'ın kilidini bırakır (önceden kilit ve _devir_w 1'de kalıyor, veren kolu uzalı donuyordu)
+func _devir_vazgec(gp: Person) -> void:
+	if gp != null and is_instance_valid(gp) and gp.is_inside_tree() and gp._devir_veren:
+		gp._uzat_birak(DEVIR_BIRAK)
+
+
+## Elden ele vermede verenin kolu: eşyalı el hedefe uzanır ve orada TUTAR (reach_to gibi kendiliğinden geri çekmez);
+## _uzat_birak ile önceki pozuna döner. GDeri'nin el hedefi (_uzan_w) kullanılmaz: uzanma dalı gösterme tutuşunu
+## (_goster_tutus) kapatıyor, el bebeğin bilek açısına dönüp kâğıdı tek karede 76° döndürüyordu (stüdyo v1). GDeri tutuşu
+## _devir_w ağırlığıyla _devir_hedef'e (buluşma noktası) uzatır; bebeğin kolu da oraya uzanır (modelsiz kişi)
+var _uzat_r0 := Vector3.ZERO
+var _uzat_e0 := Vector3.ZERO
+var _devir_w := 0.0
+var _devir_hedef := Vector3.ZERO
+## W19M onarım (Ö1, Ö4): bu kişi eşyayı uzatan veren (_uzat → _uzat_birak sonu). GDeri kavranan eşyayı (telefon, küp) da
+## buluşmaya uzatır (_devir_uzat; alanın _devir_w'si değil), Rig eşyayı gövdeye dik tutar (uzatma kilidi onu ön kola yatırıyor,
+## telefon 0,2 sn'de 100° dönüyordu: stüdyo vp1 kare başı 17°)
+var _devir_veren := false
+## El karışımı: GDeri kolları bu ağırlıkla (1 → 0) devir anındaki pozlarından (her yeni _el_karis_no'da alınan görüntü) o
+## karedeki dallarının pozuna kaydırır. Devirde kol dalı değişiyor (uzanma → tutuş ya da okuma kenarları; verende tutuş →
+## bebeğin kolu): okuyan alanın boş eli dinlenmeden kâğıdın kenarına tek karede 56 cm atlıyordu (stüdyo v8o)
+var _el_karis := 0.0
+var _el_karis_no := 0
+var _el_karis_tw: Tween
+
+## yan: karışım yalnız bu koldadır ("l"/"r"; boş: iki kol). W19M onarım 3
+func _el_karis_bas(sure: float, yan := "") -> void:
+	if _el_karis_tw != null and _el_karis_tw.is_valid():
+		_el_karis_tw.kill()
+	_el_karis_no += 1
+	_el_karis = 1.0
+	_el_karis_yan = yan
+	_el_karis_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_el_karis_tw.tween_property(self, "_el_karis", 0.0, sure)
+
+## W19M onarım 3: karışım yaklaşan alanın eli için (GDeri eşyadan kurulan tutuşu hedefte karıştırır, yaklaşan el kavrama
+## saymaz); receive_from yaklaşma bitince indirir
+var _el_yaklas := false
+
+## W19M onarım 3: veren, alanın eli eşyaya yaklaşırken kolunu devir anındaki pozunda tutar (karışım 1'de durur); bırakınca
+## _el_karis_bas o pozdan dinlenmeye kaydırır
+func _el_karis_tut() -> void:
+	if _el_karis_tw != null and _el_karis_tw.is_valid():
+		_el_karis_tw.kill()
+	_el_karis_no += 1
+	_el_karis = 1.0
+	_el_karis_yan = ""
+
+## W19M onarım 3: okuyan veren yaprak olmayan eşyayı tek ele alırken sol eli kenarında tutar (GDeri o kolu karışımın başındaki
+## pozunda tutar); _el_karis_yan: karışımın kolu
+var _el_sol_tut := false
+var _el_karis_yan := ""
+
+## W19M onarım 3: tutuş düğümü (dirseğin çocuğu) önce bek sn kişinin çerçevesinde olduğu yerde durur (eşya yerinde, el ona
+## yaklaşır), sonra sure sn'de kendi yerine (hedef: dirseğe göre) kayar; dönüşünü Rig yürütür (devir_q). Tween düğüme bağlı
+func _tutus_kaydir(hn: Node3D, hedef: Transform3D, bek: float, sure: float) -> void:
+	if hn == null or not is_instance_valid(hn):
+		return
+	var dir := hn.get_parent() as Node3D
+	var ref0 := global_transform.affine_inverse() * hn.global_transform
+	hn.set_meta("devir_kay", true)
+	var kay := func(w: float):
+		if is_instance_valid(hn) and is_instance_valid(dir) and hn.get_parent() == dir and is_inside_tree():
+			var son := global_transform.affine_inverse() * (dir.global_transform * hedef)
+			hn.global_position = global_transform * ref0.origin.lerp(son.origin, w)
+	var tk := hn.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tk.tween_method(kay, 0.0, 0.0, bek)
+	tk.tween_method(kay, 0.0, 1.0, sure)
+	tk.tween_callback(func():
+		if is_instance_valid(hn):
+			hn.position = hedef.origin
+			hn.remove_meta("devir_kay"))
+
+
+## Eşyanın ağlarının dünya kutusunun ortası (ağ yoksa düğümün yeri)
+static func _esya_orta(m: Node3D) -> Vector3:
+	var ab := AABB()
+	var ilk := true
+	for c in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var b := mi.global_transform * mi.mesh.get_aabb()
+		ab = b if ilk else ab.merge(b)
+		ilk = false
+	return m.global_position if ilk else ab.get_center()
+
+
+func _uzat(target: Vector3, sure: float) -> void:
+	if rig == null or _arm_r == null or _elbow_r == null:
+		return
+	rig.lock += 1
+	_uzat_r0 = _arm_r.rotation
+	_uzat_e0 = _elbow_r.rotation
+	Rig.reach(_arm_r, _elbow_r, target, Vector3.DOWN + global_transform.basis.x * 0.6)
+	var r1 := _arm_r.rotation
+	var e1 := _elbow_r.rotation
+	_arm_r.rotation = _uzat_r0
+	_elbow_r.rotation = _uzat_e0
+	_devir_hedef = target
+	_devir_veren = true
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_arm_r, "rotation", r1, sure)
+	tw.tween_property(_elbow_r, "rotation", e1, sure)
+	tw.tween_property(self, "_devir_w", 1.0, sure)
+
+
+## bos: el eşyayı verdi; kol tutuş pozuna değil dinlenmeye iner (tutuş pozuna dönüp Rig bırakınca ikinci kez iniyordu)
+## GDeri'li verende bebek kolu hemen dinlenmeye geçer, model kolu oraya _el_karis ile (receive_from başlatır) kayar
+func _uzat_birak(sure: float, bos := false) -> void:
+	if rig == null or _arm_r == null:
+		return
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var gd_v = get_node_or_null("GDeri")
+	if bos and gd_v != null and gd_v.has_method("giyili") and gd_v.giyili():
+		_arm_r.rotation = Vector3(0, 0, rig.arm_rest_z)
+		_elbow_r.rotation = Vector3(-0.14, 0, 0)
+		tw.tween_interval(sure)
+	else:
+		tw.tween_property(_arm_r, "rotation", Vector3(0, 0, rig.arm_rest_z) if bos else _uzat_r0, sure)
+		tw.tween_property(_elbow_r, "rotation", Vector3(-0.14, 0, 0) if bos else _uzat_e0, sure)
+	tw.tween_property(self, "_devir_w", 0.0, sure)
+	await tw.finished
+	_devir_veren = false
+	rig.lock = maxi(0, rig.lock - 1)
 
 
 func face_toward(p: Vector3) -> void:

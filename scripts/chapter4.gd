@@ -467,6 +467,9 @@ func _spare_fez() -> void:
 	await _say("SPK_HUSEYIN", "D4A_HU_FEZ_1")
 	await _say("SPK_HASAN", "D4A_HA_FEZ_2")
 	GameState.pocket_give("spare_fez", "huseyin", "fez_huseyin_4a")
+	# W19M onarım 2: fes tepkinin tepesinde TAKILMAZ. Fes takmak Hüseyin'in düğümünü yenisiyle değiştiriyor (börk kafaya
+	# pişik, GDeri modeli başlığa göre); tepede değişince tepkinin tween'i eski düğümle ölüyor, await dönmüyordu: --chapter=4
+	# --autotest=fez 300 sn'de takıldı (günlük "ITEM give spare_fez"de durdu). Taban sırası: börkü çıkarıp göğsüne bastırır, sonra fes
 	if camp.huseyin:
 		await camp.huseyin.emote("hat")
 	_put_fez_on_huseyin()

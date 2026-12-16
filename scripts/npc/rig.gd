@@ -93,11 +93,36 @@ const JEST_MODEL := [
 	[-0.06, 0.04, 0.1, 0.1, -0.35, -1.65, 0.0, -0.7, 0.1, 0.42],       # sol el göğsün altında açıklar
 	[0.0, 0.08, -0.06, 0.04, -1.55, -0.35, -0.7, 0.0, 0.28, 0.1],       # sağ el biraz yüksekte vurgular
 	[0.1, 0.1, 0.14, 0.14, -1.3, -1.45, -0.75, -0.55, 0.32, 0.26],      # küçük, eller bel önünde (asimetrik)
+	# W19K2 (plan adım 5; W18C: sözlük fiilen tek poz, 0 ile 3 aynı avuç-yukarı sunma, 1 ile 4 aynı): konuşma planının
+	# (_jplan_obekler) sözlüğü 5-10 (8-10: 0-2'nin plan sürümleri); eski rastgele seçici (JEST_SECIM, 0-4) ve jest_kare
+	# tanısı 0-4'ü AYNEN kullanır. Ölçüler (tests/_w19k2 poz_yer.py, bilek omza göre; el_kam.gd pozlar= AV_ICINDE):
+	# - Kesme pozları burulma -0,45/-0,4 ile bileği omuz çizgisinin yalnız 2-10 cm içine götürüyordu (W18CV); içe burulma
+	#   -0,7/-0,65 eli gövdenin önünde tutar (hedef: omuz çizgisinin >= 8 cm içi, <= 0,27 m önde).
+	# - Sol kol x 0,1-0,13'te Fatih'in sol bileği omuzdan 0,28-0,31 m öndeydi (sonra_a1/a6): sol üst kol geride (0,2).
+	# - Eski dirsek/açılmayla (0: -1,45/0,08) cübbeli kişilerde el karın önünde cübbenin içinde (theodoros %100 / 3,8 cm,
+	#   osm_ulema %98 / 10 cm). Dirsek -1,75'te ön kol içe döner, el orta çizgide göğse değer (av/k2): bunun yerine açılma
+	#   0,12-0,2 (el gövdenin önünde, yanda) ve dirsek -1,55/-1,7 (sol dirsek modelde az bükülür, yukarıdaki not).
+	#   Sol açılma 0,22-0,26'da theodoros temiz ama Fatih'in bileği omuz çizgisinin 5-6 cm içinde: 0,12-0,16 (sonra_a8).
+	# W19K2 tur 1 (çürütücü k2v1 poz.py, ağırlık >= 0,9 kareleri): Fatih'in bileği 7/9/10 sol ve 8 sağda 0,27-0,30 m önde,
+	# nihat2'nin 5 sağ ve 9 sol bileği omuz çizgisinin 6,5-7,9 cm içinde. Sol üst kol 0,2 -> 0,23 geride, 8 sağ üst kol -0,02
+	# -> 0,01, 5 sağ açılma 0,12 -> 0,1, 9 sol açılma 0,15 -> 0,12. Sonra (f_A/f_A5, 30 fps): p50 hepsi tutar ama Fatih 7 sol
+	# -0,081 (sınırda) ve 8 sağ ileri maks 0,271: 7 ve 9 sol burulma -0,65 -> -0,7 (10'daki gibi; 10 sol açılma 0,16 ile
+	# -0,098), 8 sağ üst kol 0,01 -> 0,03. 5 sağ burulma -0,7 kalır: nihat2'de p50 -0,085/-0,082 (vuruşta -0,069'a dek);
+	# -0,78 onu -0,103'e alıyor ama osm_ulema'nın eli vuruşta cübbeye giriyor (zorlamalı AV 8/45 kare, %81 / 9 cm; -0,7'de 0/31)
+	[0.09, 0.1, -0.06, 0.04, -1.6, -0.35, -0.7, 0.0, 0.0, 0.1],         # 5 sağ dik el "kesme" (avuç içe, vuruşa uygun)
+	# "ben/biz": Rig 'l' kolu modelin ANATOMİK SAĞ kolu (W18CV: 'r' alanlarıyla el göğse Fatih'in sol eliyle geliyordu).
+	# Kol x 0'da cübbeli üç kişide el göğüs giysisinin içinde (%64-100): üst kol önde (-0,22), dirsek -1,9.
+	[-0.06, 0.04, -0.22, 0.1, -0.35, -1.9, 0.0, -1.25, 0.1, 0.0],       # 6 sol (anatomik sağ) el göğse ("ben/biz")
+	[-0.06, 0.04, 0.23, 0.12, -0.35, -1.65, 0.0, -0.7, 0.1, 0.0],       # 7 sol dik el "kesme"
+	[0.03, 0.2, -0.06, 0.04, -1.55, -0.35, -0.85, 0.0, 0.42, 0.1],      # 8 sağ el göğsün altında açıklar
+	[0.08, 0.14, 0.23, 0.12, -1.55, -1.7, -0.75, -0.7, 0.42, 0.32],     # 9 iki el bel önünde (asimetrik)
+	[-0.06, 0.04, 0.23, 0.16, -0.35, -1.7, 0.0, -0.7, 0.1, 0.42],       # 10 sol el göğsün altında açıklar
 ]
 ## Jest seçim ağırlıkları ve jesti yapan el (iki elli jestler azınlıkta: çoğu konuşmacı tek eliyle anlatır, öbür el
-## dinlenir). Yeni jest %70 olasılıkla önceki jestin eliyle yapılır (el her 1–2 sn'de değişmesin).
+## dinlenir). Yeni jest %70 olasılıkla önceki jestin eliyle yapılır (el her 1–2 sn'de değişmesin). JEST_SECIM yalnız ilk
+## beş pozu seçer (eski dal); 5-10 konuşma planının.
 const JEST_SECIM := [0.30, 0.12, 0.22, 0.24, 0.12]
-const JEST_EL := ["r", "iki", "l", "r", "iki"]
+const JEST_EL := ["r", "iki", "l", "r", "iki", "r", "l", "l", "r", "iki", "l"]
 var _jest_gi := -1
 ## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) JEST_SONUS'ta
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
@@ -116,14 +141,1306 @@ var jest_ek := Vector4.ZERO       # _gesture_ek'e yumuşakça gider (GDeri okur)
 func jest_agirlik(yan := "") -> float:
 	if not model_kol or shield_up > 0 or (yan == "r" and (beam_arm or _held != null)) or (yan == "l" and tuck_l):
 		return 0.0
-	return clampf(_jest_w - (_t - _jest_son) / JEST_SONUS, 0.0, 1.0)
+	# GDERI_TUTJEST0 ile eşyayla konuşmada eski dal işliyorsa ağırlık onun (HEAD) formülünden: yayın ağırlığı o dalda
+	# güncellenmiyor, kilit (lock 1) _jw_tut'u tazeleyince sol el 0,9'da donuyordu (çürütücü k2v1)
+	var wr := clampf(_jest_w - (_t - _jest_son) / JEST_SONUS, 0.0, 1.0)
+	var wl := wr
+	if JP_ACIK and _jy.size() == 12 and _jw_eski_t < maxf(_jy_son, _jyw_son):
+		# W19K2: el başına ağırlık (W18C: iki el için aynı değerdi; tek elle anlatırken boştaki kol da sarkmıyor, burulma ve
+		# avuç dönüşü alıyordu). Sağ _jy[10], sol _jy[11]; "" ikisinin büyüğü.
+		wr = maxf(_jw_el(10), _jdon_w(0))
+		wl = maxf(_jw_el(11), _jdon_w(1))
+	# Tepki kilidi bu karenin update'inden SONRA bitti (tween'ler düğümlerin _process'inden sonra işler; emote()'un
+	# "lock -= 1"i orada): yay ancak gelecek karede devralır, arada GDeri _son (frame_pre_draw) kilitsiz ve ağırlık ~0
+	# görüp baş üstündeki kolu tek karede sarkıtıyordu, gelecek karede dönüş yolu (ağırlık 1) kolu yine kaldırıyordu
+	# (W19K2 tur 1 t1_3 Hikmet D3_H_17 on34 #7 kollar aşağıda, #8 yine baş üstünde; HEAD once_3 #7 aynı tek kare). O
+	# arada (son update kilitliydi, şimdi kilit yok) ağırlık, yayın gelecek update'te vereceği değerdir (dönüş
+	# başlayacaksa 1). Yay hiç işlemediyse de (satırın başında tepki: D3_H_17 Hikmet'in bölümdeki ilk satırı, _jy boş;
+	# bu dal yukarıdaki koşulun içindeyken t3_3 #7 yine aşağıdaydı). Yalnız yay bu karede işlemediyse (kilit yutuyordu):
+	# eşya elde konuşurken (_tutarken_jest) yay her karede işler, yeniden başlama ve dönüş olmaz; bu geçersiz konuşurken eşya
+	# bırakılan karede 'r' ağırlığını tek kare 1 yapıyordu (çürütücü k2v2 jo_birak: jwr 1,00 -> 0,00). Bebek gizliyken
+	# (katman 1) dönüş kurulmaz (_jdon_kur): ağırlık değiştirilmez
+	if JP_ACIK and JP_DON and lock == 0 and _jkilit_acik and _jy_son < _t - 0.001 and not _bebek_gizli():
+		if _jdon_baslar(0):
+			wr = 1.0
+		if _jdon_baslar(1):
+			wl = 1.0
+	return wr if yan == "r" else (wl if yan == "l" else maxf(wr, wl))
+
+
+## W19K2 KONUŞMA JESTİ (plan adım 4; sahibi: "tüm karakterlerde el kol hareketleri bozuk ... ciddi eleştiriler").
+## Ölçü (W18C jo_once3/jo_once_dig, 6 model, gerçek ses süreleriyle): konuşurken iki el satırın yalnız %1-5'inde iniyordu;
+## jest 0,9-2 sn'de bir rastgele değişiyor (noktalamaya hiza şans düzeyinde); JEST_MODEL 0 ile 3 aynı avuç-yukarı poz 2-3 sn
+## donuk; üstel geçiş (g = delta*5) ilk karede tam hız (el 4,3 m/s'ye dek); iki kolda sürekli 0,95 Hz bob; "Oku." (0,8 sn)
+## gibi tek sözcükte bile kol kalkıyordu. Şimdi jest planı satırın metninden ve seslendirmesinden kurulur (HUD.simdiki):
+## satır noktalamada öbeklere bölünür, öbek sınırları gerçek ses duraklarına oturtulur (satırın mp3'ü, jest_ses_coz); satıra
+## 1-3 açıklama jesti düşer, öbür öbeklerde eller önde-aşağıda dinlenir; jest yapan elde vurgulu hecede (sesin enerji
+## tepesi) küçük vuruş, tutuşta iki frekanslı canlılık, dinlenen elde nefes; kısa satırda kol jesti yok. Geçişler kritik
+## sönümlü yayla (hız ve ivme sürekli) ve hız sınırlı. HUD satırı yoksa (sahne betiği talking'i, ortam sohbeti) aynı
+## kurallar uydurma öbeklerle. GDERI_JPLAN0=1: eski rastgele seçici.
+static var JP_ACIK := not OS.has_environment("GDERI_JPLAN0")
+## Plan adım 5 (plan sözlüğü 5-10 ve "ben/biz" eşleşmesi); GDERI_JPOZ0=1: plan yalnız 0/2 (tek el) ve 1 (iki el) seçer
+static var JP_POZ := not OS.has_environment("GDERI_JPOZ0")
+## Satır sesinin çözümlemesi (jest_ses_coz); GDERI_JSES0=1: öbek ve vurgu zamanları yalnız metinden (_jplan_metin'in
+## durak modeli)
+static var JP_SES := not OS.has_environment("GDERI_JSES0")
+## Jest öbek başından bu kadar önce kalkmaya başlar: kol durakta kalkar, vurgu heceye denk gelir. Yay ~0,1 sn gecikir;
+## W18C 0,3 ile jest değişimi tepesi 3. karede (0,1 sn), el öbek başında pozda.
+const JP_HAZIR := 0.3
+## Yay açısal frekansı (1/sn): poza ~0,35 sn (11), dinlenmeye ~0,5 sn (7,5) (W18C jo_sonra3d: jest değişimi en çok 2,15 m/s)
+const JP_OM := 11.0
+const JP_OM_IN := 7.5
+## El ağırlığı kanalı kol kanallarından yavaş (ω × 0,6): GDeri burulmayı jest_ek × ağırlık uygular; W18C'nin 0,9'unda
+## dönüşte 0,2 sn'de burulma %34'e iniyor, dirsek %56 bükük kalıyordu (W18CV: ön kol dışa savrulma riski, k22 kusuru)
+const JP_OM_W := 0.6
+## Kol kanallarında açısal hız sınırı (rad/s): W18CV jo_em1, tepki sonrası 2,6 rad'lık farkta yay 4 m/s süpürüyordu
+## (tek kare 14 cm); 4 rad/s omzun 0,55 m'lik koluyla bilekte ~2,2 m/s (adım 4 ölçütü: jest değişimi <= 2,2 m/s). W19K2
+## sonra_a9: en uzun yol göğüsten (gi 6) dinlenmeye, 4 rad/s'de 2,22 m/s (tek kare 7,3 cm): 3,7
+const JP_HIZ := 3.7
+## Yay bundan uzun aralıkta (sn) alt adımlarla değil hedefe oturarak ilerler (bkz. _jyay): ω 7,5'te 0,5 sn'de kalan fark
+## %11, 11'de %3; en çok 30 alt adım
+const JP_YAY_EN := 0.5
+## Konuşurken dinlenme: kol gövdenin yanında, dirsek az bükük (el kalçanın önünde) [JEST_MODEL düzeni]. Ölçü (jo_olc,
+## theodoros/nihat2/fatih, bilek omza göre): W18C'nin [-0,04 .., dirsek -0,3/-0,45]'inde el Tripo idle'dan 7-12 cm önde ve
+## 3-4 cm yukarıdaydı (satır sonunda katman 1'e geçişte 0,2 sn'de bu kadar kayar); kol 0, dirsek -0,2/-0,32 ile ~5 cm önde.
+const JP_DIN := [0.0, 0.03, 0.0, 0.03, -0.2, -0.32, 0.0, 0.0, 0.0, 0.0]
+const JP_UNLU := "aeıioöuüâîûy"
+## Metin modeli (sesi bilinmeyen satır: seslendirmesiz, GDERI_JSES0, çözümleme JS_BEKLE'de gelmedi). 5817 Türkçe replikte
+## (W19K2 tur 1, ses_cizelge.py durakları) noktalamadaki ortalama durak, durak olmayanlar 0 sayılarak: nokta/soru 0,38,
+## iki nokta/noktalı virgül/ünlem ~0,3, üç nokta 0,6, virgül 0,19 (%29'unda durak yok; ortanca hatayı en aza indiren
+## 0,12); durak öncesi hece uzaması 0,06 sn; hece süresi önündeki ünsüzle (1 + 0,3 × ünsüz); seste baş sessizlik 0,06,
+## son 0,07 sn (p50). Virgül önceki sınırdan 5 heceden az sonraysa öbeği bölmez (7'de hiza 0,003 iyi ama 4,4 sn'lik
+## D10A_N_INTRO tek öbekte kalıp hic 0,66). W18C'nin eşit ünlü modeli (noktalama bir hece yeri): öbek başı - gerçek konuşma
+## başı |fark| p50 0,31 sn (k2v1'in 0,31-0,32'si), kalkış 0,33; bu model 0,21 / 0,23 (p90 0,78 -> 0,76; 14,4 bin sınır).
+## Kalan hata satır içi konuşma hızı değişimi: metinden bilinemez, ses varken çözümleme kullanılır.
+const JM_DURAK := {".": 0.38, "?": 0.38, "!": 0.3, ":": 0.3, ";": 0.3, "…": 0.6, "—": 0.3, ",": 0.12}
+const JM_UZAMA := 0.06
+const JM_UNSUZ := 0.3
+const JM_VIRGUL := 5
+const JM_BAS := 0.06
+const JM_KUY := 0.07
+## Duraklar satıra sığmazsa hece en az bu kadar (sn) kalır, duraklar orantılı kısalır
+const JM_HECE_EN := 0.09
+## Rakam başına hece (Türkçe okunuşu: "1453" bin dört yüz elli üç 6, "12" on iki 3). W19K2 tur 1 (fT, Rıza D3_R_11 "1453 mü?
+## Bakayım... Fötr şapka, yelek, daktilo. Paket bu.", 8,2 sn): rakam 0 hece sayılınca "1453 mü?"nün 1,4 sn'lik konuşması
+## 1 heceye düşüyor, sesin durakları noktalamaya bir sınır kayık eşleniyordu; tek jest kaldı, hiç 0,70 (ölçüt %15-60)
+const JM_RAKAM := 1.5
+## Konuşulan bölüt en az bu kadar (sn; hece ~0,1 sn ve üstü): daha kısası (nefes, tık) iki durağı ayırmaz. D3_R_11'de
+## 1,87-1,93'teki 0,06 sn'lik tık "Bakayım"ın durağını bir sonraki noktalamaya kaydırıyordu
+const JS_BOLUT := 0.1
+## "ben/biz" (gi 6, el göğse). EN karşılıkları da (seslendirme iki dilde; W18CV: yalnız Türkçe listeyle İngilizcede hiç
+## tetiklenmiyordu)
+const JP_BEN := ["ben", "beni", "benim", "bana", "bende", "benden", "biz", "bizi", "bizim", "bize", "bizde", "bizden",
+		"kendim", "kendimiz", "i", "me", "my", "myself", "mine", "we", "us", "our", "ours", "ourselves"]
+## Tek jest en çok bu kadar tutulur, sonra el iner (W18CV sB konus2: 1,6-2,6 sn kıpırtısız tutuş "donuk")
+const JP_UZUN := 1.8
+## Vuruş genliği (rad, dirsekte; kola 0,3×): W18CV gerçek sese hiza ortanca 0,33 sn sapmayla 0,18-0,3 rad'lık vuruş
+## dinlenen elde 9-14 cm öne seğirme yapıyordu; vuruş artık yalnız jest yapan elde ve ses tepesine oturur. 0,07 rad (bilekte
+## ~2 cm) 12 fps şeritte seçilmiyordu (W19K2 sonra_10a): 0,1
+const JP_VURUS := 0.1
+## Tutuşta yol (rad; kol x, dirsek): el jest boyunca yarım sinüsle ~5 cm kalkıp döner (açıklayan el yerinde durmaz). W19K2
+## sonra_10a nihat konus: tek jest 0,9-2,9 sn aynı pozda, canlılıkla bile şeritte heykel. Yalnız yukarı: aşağı yol cübbeli
+## kişilerde eli karındaki giysiye sokar (el_kam pozlar). Kol öne (-0,05) fatih'te bileği 0,278 m öne taşıdı (poz_yer
+## sonra_a10, ölçüt <= 0,27): kol hafif geri, el dirsekten kalkar. Plan öğesinin 4. alanı genlik çarpanı (0,5-1).
+const JP_KAY := [0.04, -0.22]
+## Tutuşta canlılık (rad, dirsekte; kola 0,7×): iki frekans 0,7 ve 1,9 Hz, kişiye özgü evre (W18CV: 0,035/0,02 rad
+## görünmüyordu, tutulan jest gözle heykel). Plan ölçütü tutuşta el hızı medyanı 0,15-0,4 m/s; 0,045/0,03 ve kola 0,5×
+## ile 0,11-0,14 m/s ölçüldü (jo_olc sonra_a2). 0,04/0,04 ile en kısa kollu saniye 0,145-0,147 (k2v1 pAL, W19K2 tur 1 f2_B;
+## öbürleri 0,17-0,24): 0,045
+const JP_CANLI := [0.045, 0.045]
+## Dinlenen elde salınım (rad): kol öne-arkaya ve dirsek AYNI evrede (dirsek 0,4 rad geriden: ön kol kolu izler), kol yana
+## aynı frekansta çeyrek dönem kaymış: bilek küçük bir elips çizer (sarkık kolun sarkaç salınımı, kişi başına 0,78-0,86 Hz).
+## W18CV: dinlenen el std 3-14 mm (Tripo idle'da 27-58 mm, heykel gibi). W19K2 tur 0 (0,045/0,04/0,03 rad, 0,5/0,9/0,55 Hz,
+## üç ayrı frekans): std p50 24-30 ama en düşük bölüt 11,9-18,8 mm (çürütücü k2v1, ölçüt >= 20). Kök: öne-arka ve dirsek
+## bileği aynı yöne taşır; ayrı frekansta birbirini dönem dönem söndürüyordu; doğrusal salınımın kısa penceredeki std'si
+## evreye bağlı, elipsinki değil (benzetim: 1 sn pencerede en düşük 22,5 -> 25,2 mm). El hızı tepesi ~0,2 m/s (tutulan
+## jestin 0,15-0,4 m/s'sinden sakin). 1 Hz'in altında: HEAD'in iki kolda eş evreli 0,95 Hz bob'u "titreşim" sayılmıştı.
+## Ölçü (W19K2 tur 1 n8, iki set + tohum 5, çürütücünün din tanımı): en düşük 29,3 / 32,1 / 27,1 mm, p50 33-35.
+const JP_NEFES := [0.05, 0.04, 0.035]
+const JP_NEFES_F := [0.78, 0.86]
+## Nefesin açılma süresi (sn; salınımın yarım dönemi ~0,6)
+const JP_NEFES_GIR := 0.5
+var _jy := PackedFloat32Array()   # yay: 4 kol açısı (mutlak), 2 dirsek, 4 ek (burulma, avuç), 2 el ağırlığı
+var _jv := PackedFloat32Array()
+var _jy_son := -1e9               # kol yayının son işlediği _t
+var _jyw_son := -1e9              # ağırlık/burulma yayının (konuşma sonrası sönüş) son işlediği _t
+var _jw_tut := -1e9               # ağırlıkların son "canlı" anı (yay ya da kilit); sonra 0,5 sn'de söner
+var _jplan: Array = []            # [t0, t1, gi, yol] satır başından sn (t0: kol pozda; JP_HAZIR önce kalkar)
+var _jvur: Array = []             # [t, el, guc] vuruşlar
+var _jbas := 0.0                  # planın _t'si (satır başı)
+var _json := 0.0                  # planın sonu (satırda: sesin son enerjili anı)
+var _jgenel := false              # metinsiz (uydurma öbekli) plan
+var _jart := 0                    # üst üste jestli öbek
+var _konus0 := false
+var _jilk := 0.3                  # planın ilk jestinden önceki dinlenme (sn); bkz. _jplan_kur
+var _jkilit := -1.0               # konuşurken süren tepki/eşya kilidinin başladığı satır anı (lt); yoksa -1
+var _jdon := PackedFloat32Array() # dönüş: yay yeniden başlarken görünen kol pozu (6 kanal); bkz. _jdon_kur
+var _jdon_c := PackedFloat32Array() # GDERI_JDON0 dönüşünün ara pozu
+var _jdon_kol := [false, false]   # dönen kollar ('r', 'l')
+var _jdon_ust := [false, false]   # dönüş başında kol kalkıktı (_jdon_yuksek): yol biçimi ona göre (bkz. JP_DON_YAN)
+var _jdon_ek := Vector4.ZERO      # dönüş başında görünen burulma/avuç (jest_ek); kalkık kolda dirsekle birlikte yayınkine geçer
+var _jdon_t := -1e9
+var _jdon_sure := 0.0
+var _el_baskin := ""
+var _jfaz := -1.0
+var _jhud_t0 := -1                # planı kurulan HUD satırının t0'ı
+var _jses_bek: Array = []         # ses çözümlemesini bekleyen satır [hs, sur, _t]; bkz. _jplan_kur
+var _jplan_say := 0               # kurulan plan sayısı (ölçü araçları planı bundan izler)
+var _jw_eski_t := -1e9            # GDERI_TUTJEST0: eski tutuş dalının son işlediği _t (ağırlık o dalın formülünden)
+var _jkonus_son := -1e9           # talking'in son doğru olduğu _t (JP_SON_TUT)
+var _jkilit_acik := false         # son update konuşurken kilitli geçti (lock > 0); kilit ondan sonra biterse bkz. jest_agirlik
+var _jy_bas_t := -1e9             # yayın son yeniden başladığı _t (nefes oradan JP_NEFES_GIR'de açılır)
+var _jyalniz_t := -1e9            # 'r' kolunun son eşyada (yalniz_sol) olduğu _t
+var _jbirak := PackedFloat32Array() # konuşurken bırakılan eşyanın 'r' kol pozu (x, z, dirsek); bkz. _konus_jest
+var _jbirak_t := -1e9
+var _jbirak_sure := 0.0
+
+
+## El ağırlığı kanalı (10 sağ, 11 sol): yay bir süredir işlemiyorsa 0,05 sn sonra 0,5 sn'de söner; kilit (tepki, eşya)
+## sürerken son değerinde kalır (W18CV: kilitte sönünce kol kalkıkken burulma kalkıyor, kilit bitince GDeri _kol_sark tam
+## güçle açılıyordu); kilitten sonra yay ya da _jest_son_yay devralır.
+func _jw_el(i: int) -> float:
+	return clampf(_jy[i] - maxf(0.0, _t - maxf(_jw_tut, maxf(_jy_son, _jyw_son)) - 0.05) / 0.5, 0.0, 1.0)
+
+
+## Her kare (update başında): konuşma başında ve HUD'da bu kişinin yeni satırı açılınca plan kurulur. W18CV: plan yalnız
+## talking'in yükselen kenarında kurulunca aynı kişinin art arda satırlarında (_th/_n yardımcıları, say_chain: talking hiç
+## düşmez) ikinci satır boyunca hiç jest yoktu; talking satır açılmadan yükselince de gerçek satır uydurma plana düşüyordu.
+func _jest_satir(talking: bool) -> void:
+	_jkilit_acik = lock > 0 and talking
+	if lock > 0:
+		_jw_tut = _t
+	# Kilit jesti yutuyor: konuşurken kilit var ve yay işlemiyor (eşyayı tutarken lock 1'de _tutarken_jest yayı işletir).
+	# Kilit bitince ya da yay yeniden işleyince (lock 2→1: tepki bitti, eşya elde) yutulan jest yeniden konur
+	if lock > 0 and talking and _t - _jy_son > 0.1:
+		if _jkilit < 0.0:
+			_jkilit = _t - _jbas
+	elif _jkilit >= 0.0:
+		if talking and _konus0 and JP_ACIK:
+			_jplan_kilit_sonu()
+		_jkilit = -1.0
+	if talking:
+		_jkonus_son = _t
+	if talking and (not _konus0 or _hud_yeni_satir()):
+		_jplan_kur()
+		_jkilit = 0.0 if lock > 0 and _t - _jy_son > 0.1 else -1.0
+	elif not _jses_bek.is_empty():
+		# Satırın ses çözümlemesi geldi (ya da JS_BEKLE aşıldı: plan metinden): plan şimdi kurulur, zamanları satır başına göre
+		var hs: Array = _jses_bek[0]
+		if not talking:
+			_jses_bek = []
+		elif _ses_coz_al(_ses_yol(String(hs[2]))) != null or _t - float(_jses_bek[2]) > JS_BEKLE:
+			var sur: Array = _jses_bek[1]
+			_jses_bek = []
+			_jplan.clear()
+			_jplan_metin(String(hs[0]), float(hs[1]), String(hs[2]))
+			_jplan_sur(sur)
+	_konus0 = talking
+
+
+## Kilit (tepki, eşya) konuşurken bitti: kilitle çakışan jest yutulmuş sayılır, kilidin bitişinden JP_HAZIR sonra yeniden
+## konur (en az 0,8 sn, sonraki jeste 0,45 sn ve sesin sonuna 0,35 sn pay kalırsa). W19K2 sonra_12 nihat konus (D12_N_01,
+## 5,6 sn, form elde): sahne notu "(Bir form uzatır)" offer kilidi (lock 2, lt 0-1,5, sonra eşya lock 1) planın ilk jestini
+## (0,82-1,83) yuttu; kalan 0,3 sn'lik kuyruk kalk-in seğirmesiydi, kuyruk atlanınca (_konus_jest) şeridin 3 sn'sinde jest
+## kalmadı.
+func _jplan_kilit_sonu() -> void:
+	var lt := _t - _jbas
+	var i := -1
+	for k in _jplan.size():
+		if float(_jplan[k][1]) > _jkilit and float(_jplan[k][0]) - JP_HAZIR < lt:
+			i = k        # kilitle çakışan son jest
+	if i < 0:
+		return
+	var a0 := lt + JP_HAZIR
+	var son := 1e9
+	if i + 1 < _jplan.size():
+		son = float(_jplan[i + 1][0]) - JP_HAZIR - 0.45
+	if _json > 0.0:
+		son = minf(son, _json - 0.35)
+	var a1 := minf(maxf(float(_jplan[i][1]), a0 + 0.8), son)
+	if a1 - a0 >= 0.6:
+		_jplan[i][0] = a0
+		_jplan[i][1] = a1
+
+
+static var _hud_wr: WeakRef = null
+
+
+func _hud() -> Node:
+	var h: Node = _hud_wr.get_ref() if _hud_wr != null else null
+	if h == null or not h.is_inside_tree():
+		if owner == null or not owner.is_inside_tree():
+			return null
+		h = owner.get_tree().get_first_node_in_group("hud")
+		_hud_wr = weakref(h) if h != null else null
+	return h
+
+
+## HUD'da bu kişinin plan kurulduğundan beri açılmış yeni satırı var mı
+func _hud_yeni_satir() -> bool:
+	var hud := _hud()
+	if hud == null or hud.get("line_open") != true:
+		return false
+	var s = hud.get("simdiki")
+	if not (s is Dictionary) or int(s.get("t0", -1)) == _jhud_t0:
+		return false
+	var k = s.get("kisi")
+	return k != null and is_instance_valid(k) and k == owner
+
+
+func _jplan_kur() -> void:
+	# Satır başında 0,3 sn dinlenme katman geçişi için; konuşma sürerken (el hâlâ kalkıkken, art arda satır) yok: ilk jest hemen
+	# kalkar (W19K2 sonra_3 müfide konus2: önceki satırın jesti sönerken ağırlık 0,8→0,4→1,0, el yarıya inip yeniden kalktı)
+	_jilk = 0.0 if _konus0 and _jy.size() == 12 and maxf(_jw_el(10), _jw_el(11)) > 0.2 else 0.3
+	# Konuşma sürerken kurulan plan (önceki replik açıkken talking yükselip uydurma plan kurulmuş, kendi satırı sonra açıldı;
+	# ya da art arda satır) süren jesti kesmez: el kalkmışken iniyor, satır planıyla yeniden kalkıyordu (W19K2 sonra_12
+	# nihat konus: formu gösterirken sol el 0,35 sn kalkıp ağırlık 0,69'da indi, "seğirme"). Süren jest sonuna dek ya da yeni planın
+	# ilk jestine dek korunur.
+	var sur: Array = []
+	if _konus0:
+		var lt0 := _t - _jbas
+		for j: Array in _jplan:
+			if lt0 >= float(j[0]) - JP_HAZIR and lt0 < float(j[1]):
+				sur = [float(j[0]) + _jbas, float(j[1]) + _jbas, int(j[2]), float(j[3]) if j.size() > 3 else 1.0]
+				break
+	_jbas = _t
+	_jplan.clear()
+	_jvur.clear()
+	_json = 0.0
+	_jart = 0
+	_jgenel = false
+	_jses_bek = []
+	if _el_baskin == "":
+		# Baskın el çoğunlukla anatomik sağ (Rig 'l'; W18CV: W18C'nin %75 'r'si konuşanların çoğunu solak yapıyordu)
+		_el_baskin = "l" if randf() < 0.8 else "r"
+	if _jfaz < 0.0:
+		_jfaz = randf() * TAU
+	var hs := _hud_satir()
+	if hs.size() == 3 and float(hs[1]) > 0.0:
+		if JP_SES and String(hs[2]) != "" and _ses_coz_al(_ses_yol(String(hs[2]))) == null:
+			# Ses çözümlemesi iş parçacığında (~1 ms / ses sn; çoğunlukla sonraki kare): plan _jest_satir'da kurulur; o ana
+			# dek süren jest sürer
+			_jses_bek = [hs, sur, _t]
+			if not sur.is_empty():
+				_jplan = [[float(sur[0]) - _jbas, float(sur[1]) - _jbas, sur[2], sur[3]]]
+			return
+		_jplan_metin(String(hs[0]), float(hs[1]), String(hs[2]))
+	else:
+		_jgenel = true
+		_jgenel_son = _sohbet_kalan()
+		_jplan_uzat()
+	_jplan_sur(sur)
+
+
+## Önceki planın süren jesti (sur: [t0, t1, gi, yol] mutlak _t) yeni planla birleşir
+func _jplan_sur(sur: Array) -> void:
+	_jplan_say += 1
+	if not sur.is_empty():
+		var s1: float = float(sur[1]) - _jbas
+		# Yeni planın ilk jesti süren jestle çakışıyor ya da hemen ardından (< 0,45 sn ara: inip kalkma) kalkıyorsa süren jest
+		# onun kalkışına dek sürer, el inmeden yeni poza geçer; çakışan jesti düşürmek satırın ilk jestini yutuyordu (W19K2
+		# sonra_3 müfide konus2: önceki satırın jesti 0,3 sn'de bitip el indi, D3_M_05'in 3 sn'sinde jest kalmadı). Aynı tek
+		# elli poz art arda gelmez: eşi poza geçer (bkz. _jplan_obekler)
+		var yeni: Array = [[float(sur[0]) - _jbas, s1, sur[2], sur[3]]]
+		if not _jplan.is_empty() and float(_jplan[0][0]) - JP_HAZIR < s1 + 0.45:
+			yeni[0][1] = float(_jplan[0][0]) - JP_HAZIR
+			if float(yeni[0][1]) <= 0.0:
+				yeni.clear()
+			s1 = -1e9
+		for i in _jplan.size():
+			var j: Array = _jplan[i]
+			if i == 0 or float(j[0]) - JP_HAZIR >= s1 + 0.45:
+				if i == 0 and int(j[2]) == int(sur[2]) and JP_POZ:
+					j[2] = {8: 5, 5: 8, 10: 7, 7: 10, 6: 10}.get(int(j[2]), int(j[2]))
+				yeni.append(j)
+		_jplan = yeni
+
+
+## HUD'un şimdiki satırı bu kişininse [metin, süre, anahtar]. Konuşanı bulunamayan satır (kisi null) yeni açılmışsa (600 ms)
+## konuşmaya başlayanın sayılır.
+func _hud_satir() -> Array:
+	var hud := _hud()
+	if hud == null or hud.get("line_open") != true:
+		return []
+	var s = hud.get("simdiki")
+	if not (s is Dictionary) or (s as Dictionary).is_empty():
+		return []
+	var k = s.get("kisi")
+	var benim: bool = (k != null and is_instance_valid(k) and k == owner) \
+			or ((k == null or not is_instance_valid(k)) and Time.get_ticks_msec() - int(s.get("t0", 0)) < 600)
+	if not benim:
+		return []
+	_jhud_t0 = int(s.get("t0", -1))
+	var anahtar := str(s.get("anahtar", ""))
+	# Seslendirmesi olmayan satırda (iç ses, not) ses anahtarı boş: süre metinden, zamanlama metin modelinden
+	return [TranslationServer.translate(anahtar), float(s.get("sure", 0.0)), anahtar if s.get("ses") == true else ""]
+
+
+## Satır sesinin durak ve vurgu çizelgesi çalışma anında satırın kendi mp3'ünden çıkarılır (iş parçacığında; ~1 ms / ses
+## sn, 8,7 sn'lik replik 9 ms). W19K2 tur 0 çizelgeyi tools/jest/ses_cizelge.py'nin JSON'undan okuyordu: tools/ dışa
+## aktarılmadığından dağıtılan oyunda çizelge yoktu (çürütücü k2v1: çizelgesiz hiza p50 0,31-0,32 sn, ölçüt <= 0,2) ve ilk
+## okuma 48 ms sürüyordu. Tanım ses_cizelge.py'ninki (20 ms RMS zarfı, sesin tepe düzeyinin JS_ESIK altı sessiz; durak
+## >= JS_DURAK; her ses öbeğinde 60 ms yumuşatılmış zarfın en güçlü iki tepesi, aralarında >= JS_TEPE_ARA); 312 replikte
+## (W19K2 tur 1) çizelgeye fark: ses başı 0, sonu p90 15 ms, durak sonu p50 8 ms / p90 23 ms.
+const JS_PEN := 0.02
+## -35 dB: W18CV ses_durak.py ve ses_cizelge.py ile aynı (-30'da yumuşak hece sonları, ş/f, durak sanılıyordu)
+const JS_ESIK := -35.0
+## Hece arası kapanma (p, t, k) 0,05-0,08 sn; cümle arası durağın en kısası 0,12 sn (D10A)
+const JS_DURAK := 0.1
+## Komşu hece (~0,17 sn) ayrı vurgu değil
+const JS_TEPE_ARA := 0.25
+## Çözümleme beklenirken plan en çok bu kadar gecikir (sn); aşılırsa plan metinden kurulur. Satır başında ilk jestten önce
+## 0,3 sn dinlenme var (_jilk)
+const JS_BEKLE := 0.25
+## mp3 yolu -> [bas, son, duraklar, tepeler] (dosya zamanı; sessizse []) ya da {id, kutu} (çözümleme sürüyor)
+static var _ses_coz := {}
+
+
+## Satırın seslendirme dosyası (HUD.voice_stream ile aynı yol)
+static func _ses_yol(anahtar: String) -> String:
+	return "res://assets/audio/voice/%s/%s.mp3" % [TranslationServer.get_locale().substr(0, 2), anahtar]
+
+
+## Çözümleme hazırsa sonucu ([] : ses yok), sürüyorsa null; başlamamışsa iş parçacığında başlatır (null)
+static func _ses_coz_al(yol: String) -> Variant:
+	var v = _ses_coz.get(yol)
+	if v == null:
+		var akim: AudioStream = load(yol) as AudioStream if ResourceLoader.exists(yol) else null
+		if akim == null:
+			_ses_coz[yol] = []
+			return []
+		# Bitmiş ama beklenmemiş görevler (satır çözümleme gelmeden kapandı: _jest_satir _jses_bek'i bırakır) burada beklenir:
+		# WorkerThreadPool bir görevin kaydını wait_for_task_completion'a dek tutar (çürütücü k2v2)
+		for y in _ses_coz.keys():
+			var e = _ses_coz[y]
+			if e is Dictionary and WorkerThreadPool.is_task_completed(int(e["id"])):
+				WorkerThreadPool.wait_for_task_completion(int(e["id"]))
+				_ses_coz[y] = e["kutu"]
+		var kutu := []
+		var karis := AudioServer.get_mix_rate()
+		var id := WorkerThreadPool.add_task(func() -> void: kutu.append_array(jest_ses_coz(akim, karis)), false, "jest_ses")
+		_ses_coz[yol] = {"id": id, "kutu": kutu}
+		return null
+	if v is Dictionary:
+		if not WorkerThreadPool.is_task_completed(int(v["id"])):
+			return null
+		WorkerThreadPool.wait_for_task_completion(int(v["id"]))
+		_ses_coz[yol] = v["kutu"]
+		return v["kutu"]
+	return v
+
+
+## Sesin [bas, son, duraklar [[a, b]], tepeler [[t, dB]]]'i (dosya zamanı, sn) ya da [] (ses yok). İş parçacığında çalışır:
+## yalnız akımı ve karış hızını kullanır. Akım 8 kat hızda karıştırılır (zarf için örnekleme yeter: 5,5 kHz'de 20 ms 110
+## örnek)
+static func jest_ses_coz(akim: AudioStream, karis: float) -> Array:
+	var pb := akim.instantiate_playback()
+	if pb == null:
+		return []
+	var hiz := 8.0
+	var oran := karis / hiz
+	var n := maxi(1, int(round(oran * JS_PEN)))
+	var pen := float(n) / oran
+	var g := PackedFloat32Array()     # pencere gücü (toplam)
+	var top := 0.0
+	var say := 0
+	var kalan := int(akim.get_length() * oran) + n
+	pb.start(0.0)
+	while pb.is_playing() and kalan > 0:
+		var a: PackedVector2Array = pb.mix_audio(hiz, mini(kalan, 8192))
+		if a.is_empty():
+			break
+		kalan -= a.size()
+		for v in a:
+			top += v.x * v.x + v.y * v.y
+			say += 1
+			if say == n:
+				g.append(top)
+				top = 0.0
+				say = 0
+	pb.stop()
+	var gm := 0.0
+	for x in g:
+		gm = maxf(gm, x)
+	if g.size() < 3 or gm <= 1e-12:
+		return []
+	var db := PackedFloat32Array()
+	db.resize(g.size())
+	for i in g.size():
+		db[i] = 10.0 * log(g[i] / gm + 1e-12) / log(10.0)
+	var i0 := -1
+	var i1 := -1
+	for i in db.size():
+		if db[i] > JS_ESIK:
+			if i0 < 0:
+				i0 = i
+			i1 = i
+	if i0 < 0:
+		return []
+	var bas := i0 * pen
+	var son := (i1 + 1) * pen
+	var dur: Array = []
+	var i := i0
+	while i <= i1:
+		if db[i] <= JS_ESIK:
+			var j := i
+			while j <= i1 and db[j] <= JS_ESIK:
+				j += 1
+			if (j - i) * pen >= JS_DURAK:
+				dur.append([i * pen, j * pen])
+			i = j
+		else:
+			i += 1
+	var ob: Array = []
+	var t := bas
+	for d: Array in dur:
+		ob.append([t, float(d[0])])
+		t = float(d[1])
+	ob.append([t, son])
+	var tep: Array = []
+	for o: Array in ob:
+		var a0 := int(float(o[0]) / pen)
+		var a1 := mini(int(float(o[1]) / pen) + 1, db.size())
+		var yer: Array = []
+		for k in range(maxi(a0 + 1, 2), mini(a1 - 1, db.size() - 2)):
+			var y := (db[k - 1] + db[k] + db[k + 1]) / 3.0
+			if y >= (db[k - 2] + db[k - 1] + db[k]) / 3.0 and y > (db[k] + db[k + 1] + db[k + 2]) / 3.0 and y > JS_ESIK + 10.0:
+				yer.append([k, y])
+		yer.sort_custom(func(p: Array, q: Array) -> bool: return float(p[1]) > float(q[1]))
+		var sec: Array = []
+		for p: Array in yer:
+			var uzak := true
+			for q: Array in sec:
+				if absi(int(q[0]) - int(p[0])) * pen < JS_TEPE_ARA:
+					uzak = false
+			if uzak:
+				sec.append(p)
+			if sec.size() == 2:
+				break
+		sec.sort_custom(func(p: Array, q: Array) -> bool: return int(p[0]) < int(q[0]))
+		for p: Array in sec:
+			tep.append([(int(p[0]) + 0.5) * pen, float(p[1])])
+	return [bas, son, dur, tep]
+
+
+## Satırın sesi: [bas, son, duraklar, tepeler] oyun zamanında (voice_speed'e bölünmüş) ya da []
+func _ses_bilgi(anahtar: String) -> Array:
+	if not JP_SES or anahtar == "":
+		return []
+	var v = _ses_coz_al(_ses_yol(anahtar))
+	if not (v is Array) or (v as Array).size() < 4:
+		return []
+	var h := GameState.voice_speed()
+	var dur: Array = []
+	for d: Array in v[2]:
+		dur.append([float(d[0]) / h, float(d[1]) / h])
+	var tep: Array = []
+	for p: Array in v[3]:
+		tep.append([float(p[0]) / h, float(p[1])])
+	return [float(v[0]) / h, float(v[1]) / h, dur, tep]
+
+
+## Satır metninden öbekler [t0, t1, hece, noktalama, vurgu zamanları, ben]. Ünlü dizisi YuzDuygu.unluler kurallarıyla.
+## Sesi varsa: heceler yalnız konuşulan süreye (duraklar dışı) yayılır, noktalama sınırları en yakın gerçek durağa oturur,
+## eşleşmeyen uzun durak (>= 0,2 sn; cümle içi soluk) öbeği böler, vurgu öbekteki en güçlü ses tepesi; süre sesin son
+## enerjili anı (W18CV: "Oku." mp3'ünün yalnız 0,02-0,30 sn'si ses).
+func _jplan_metin(metin: String, sure: float, anahtar: String) -> void:
+	var t := RegEx.create_from_string("\\([^)]*\\)|\\[[^\\]]*\\]").sub(metin, "", true).to_lower()
+	var hk: Array[int] = []           # hece -> kelime
+	var hag := PackedFloat32Array()   # hece ağırlığı (metin modeli): 1 + JM_UNSUZ × önündeki ünsüz
+	var uns := 0
+	var rak := 0.0                    # rakam hecesi birikimi (JM_RAKAM)
+	var sinir: Array = []             # [hece sayısı, noktalama]
+	var kelime := {}
+	var kel := 0
+	var bos := true
+	var cur := ""
+	for ch in t:
+		if not ch in " ,.;:!?…-—\n\"":
+			cur += ch
+		if ch in JP_UNLU:
+			hk.append(kel)
+			hag.append(1.0 + JM_UNSUZ * uns)
+			uns = 0
+			bos = false
+		elif ch in " ,.;:!?…-—\n" and not bos:
+			if ch in ",.;:!?…—":
+				sinir.append([hk.size(), ch])
+			kelime[kel] = cur
+			cur = ""
+			kel += 1
+			bos = true
+			rak = 0.0
+		elif ch in "!?" and not sinir.is_empty() and int(sinir[-1][0]) == hk.size():
+			sinir[-1][1] = ch          # "...!" / ".?": son vurgu işareti
+		elif ch in "0123456789":
+			rak += JM_RAKAM
+			while rak >= 1.0:
+				hk.append(kel)
+				hag.append(1.0 + JM_UNSUZ)
+				rak -= 1.0
+			bos = false
+		elif ch.to_upper() != ch:
+			uns += 1
+	kelime[kel] = cur
+	var H := hk.size()
+	var ses := _ses_bilgi(anahtar)
+	var bas := 0.0
+	var son := sure
+	if not ses.is_empty():
+		bas = minf(float(ses[0]), sure)
+		son = clampf(float(ses[1]), bas, sure)
+	elif anahtar != "" and sure > 1.0:
+		bas = JM_BAS
+		son = sure - JM_KUY
+	_json = son
+	# Kısa satır ("Oku.", "...Evet?"): kol jesti yok (baş ve ağız)
+	if H <= 4 or son < 1.4:
+		return
+	var son_nk := "."
+	if not sinir.is_empty() and int(sinir[-1][0]) == H:
+		son_nk = String(sinir[-1][1])
+	# İç sınırlar: [hece, noktalama, önceki öbeğin bitişi, sonrakinin başı] (zaman -1: henüz yok)
+	var ic: Array = []
+	for s: Array in sinir:
+		if int(s[0]) > 0 and int(s[0]) < H and (ic.is_empty() or int(ic[-1][0]) != int(s[0])):
+			ic.append([int(s[0]), String(s[1]), -1.0, -1.0])
+	# Hece zamanı: sesli satırda konuşulan süreye eşit (durak sessiz), sessizde satıra eşit (noktalama bir hece yeri)
+	var bol: Array = []               # konuşulan bölütler [t0, t1]
+	if not ses.is_empty():
+		var tt := bas
+		for d: Array in ses[2]:
+			if float(d[1]) >= son:
+				break
+			if float(d[0]) > tt + JS_BOLUT:
+				bol.append([tt, float(d[0])])
+			tt = maxf(tt, float(d[1]))
+		bol.append([tt, son])
+	var S := 0.0
+	for b: Array in bol:
+		S += float(b[1]) - float(b[0])
+	var zaman := func(f: float) -> float:     # konuşmanın f kesrindeki gerçek zaman
+		if bol.is_empty() or S <= 0.0:
+			return f * son
+		var k := f * S
+		for b: Array in bol:
+			var L := float(b[1]) - float(b[0])
+			if k <= L:
+				return float(b[0]) + k
+			k -= L
+		return son
+	if not bol.is_empty():
+		# Duraklar sınırlara: her durağın konuşma kesrine en yakın boş noktalama sınırı (sırayı bozmadan, kesir farkı < 0,18)
+		var once := 0.0
+		var son_i := -1
+		var yeni: Array = []
+		for bi in bol.size() - 1:
+			once += float(bol[bi][1]) - float(bol[bi][0])
+			var g := once / S
+			var en := -1
+			for j in range(son_i + 1, ic.size()):
+				if absf(float(ic[j][0]) / H - g) < 0.18 and (en < 0 or absf(float(ic[j][0]) / H - g) < absf(float(ic[en][0]) / H - g)):
+					en = j
+			if en >= 0:
+				ic[en][2] = float(bol[bi][1])
+				ic[en][3] = float(bol[bi + 1][0])
+				son_i = en
+			elif float(bol[bi + 1][0]) - float(bol[bi][1]) >= 0.2:
+				var h := clampi(int(round(g * H)), 1, H - 1)
+				yeni.append([h, ",", float(bol[bi][1]), float(bol[bi + 1][0])])
+		# Konuşmada durağı olmayan noktalama sınırı öbeği bölmez (TH_01 "Arşiv... biraz dağınık": ses durmadan sürüyor,
+		# jest söz ortasında kalkıyordu)
+		var duz: Array = []
+		for c: Array in ic:
+			if float(c[2]) >= 0.0:
+				duz.append(c)
+		for y: Array in yeni:
+			var var_mi := false
+			for c: Array in duz:
+				if int(c[0]) == int(y[0]):
+					var_mi = true
+			if not var_mi:
+				duz.append(y)
+		duz.sort_custom(func(a, b): return int(a[0]) < int(b[0]))
+		# Hece sırasıyla zaman sırası çelişen sınır düşer (eşlenmemiş durağın hecesi kesirden tahmin: eşlenen sınırın
+		# ötesine düşebiliyor, öbek eksi süreli kalıyordu; D3_R_11 11. hece 5,2 sn, 12. hece 4,55 sn)
+		ic = []
+		for c: Array in duz:
+			if ic.is_empty() or float(c[2]) > float(ic[-1][3]):
+				ic.append(c)
+	if ses.is_empty() and not ic.is_empty():
+		# Metin modeli: sınır zamanı = baş + önceki hecelerin ağırlıklı süresi + önceki duraklar (+ uzama); hece süresi satırın
+		# kalan konuşma süresinden. Kısa öbekteki virgül bölmez
+		var kul: Array = []
+		var hp := 0
+		for c: Array in ic:
+			if String(c[1]) == "," and int(c[0]) - hp < JM_VIRGUL:
+				continue
+			kul.append(c)
+			hp = int(c[0])
+		var cw := PackedFloat32Array([0.0])
+		for w in hag:
+			cw.append(cw[-1] + w)
+		var top := 0.0
+		for c: Array in kul:
+			top += float(JM_DURAK.get(String(c[1]), 0.3)) + JM_UZAMA
+		var k := 1.0
+		if son - bas - top < JM_HECE_EN * cw[H] and top > 0.0:
+			k = maxf(0.0, son - bas - JM_HECE_EN * cw[H]) / top
+		var r := (son - bas - top * k) / cw[H]
+		var acc := 0.0
+		for c: Array in kul:
+			var p := float(JM_DURAK.get(String(c[1]), 0.3))
+			c[2] = bas + r * cw[int(c[0])] + acc + JM_UZAMA * k
+			c[3] = float(c[2]) + p * k
+			acc += (p + JM_UZAMA) * k
+		ic = kul
+	var obekler: Array = []
+	var h0 := 0
+	var t0 := bas
+	for i in ic.size() + 1:
+		var h1: int = int(ic[i][0]) if i < ic.size() else H
+		var t1: float = son
+		var nk := son_nk
+		var t_sonra := son
+		if i < ic.size():
+			nk = String(ic[i][1])
+			if float(ic[i][2]) >= 0.0:
+				t1 = float(ic[i][2])
+				t_sonra = float(ic[i][3])
+			else:
+				t1 = zaman.call(float(h1) / H)
+				t_sonra = t1
+		var ns := h1 - h0
+		if ns > 0 and t1 > t0:
+			# Vurgu: en çok heceli sözcüğün son hecesi (Türkçe sözcük vurgusu çoğunlukla sonda); ünlemde ilk sözcük de; sesi
+			# varsa öbeğin en güçlü bir-iki enerji tepesi
+			var ks := {}          # kelime -> [hece sayısı, son hece]
+			for j in range(h0, h1):
+				if not ks.has(hk[j]):
+					ks[hk[j]] = [0, j]
+				ks[hk[j]][0] += 1
+				ks[hk[j]][1] = j
+			var vur: Array = []
+			var tep: Array = []
+			if not ses.is_empty():
+				for p: Array in ses[3]:
+					if float(p[0]) >= t0 and float(p[0]) <= t1:
+						tep.append(p)
+				tep.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
+			if not tep.is_empty():
+				vur.append(float(tep[0][0]))
+				if (nk == "!" or ns >= 9) and tep.size() > 1:
+					vur.append(float(tep[1][0]))
+			else:
+				var sira: Array = ks.values()
+				sira.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+				var hz := func(j: int) -> float:
+					return t0 + (float(j - h0) + 0.5) / ns * (t1 - t0)
+				vur.append(hz.call(int(sira[0][1])))
+				if nk == "!" and sira.size() > 1:
+					vur.append(hz.call(int(ks.values()[0][1])))
+				elif ns >= 9 and sira.size() > 1:
+					vur.append(hz.call(int(sira[1][1])))
+			vur.sort()
+			var ben := false
+			for w in ks.keys():
+				if String(kelime.get(w, "")) in JP_BEN:
+					ben = true
+			obekler.append([t0, t1, ns, nk, vur, ben])
+		h0 = h1
+		t0 = t_sonra
+	_jplan_obekler(obekler, son)
+
+
+## Öbeklere jest ve vuruş dağıtımı. Açıklama jesti sayısı satır süresinden (~3 sn'de bir, 1-3; 1,4-2,2 sn'lik satırda
+## yarı yarıya bir; metinsizde jest ve dinlenme sırayla): öbekler hece sayısı (+ soru/ünlem, + "ben/biz") ağırlığıyla seçilir;
+## seçilmeyen öbekte eller dinlenir. Vuruş yalnız jest yapan elde.
+func _jplan_obekler(obekler: Array, sure: float) -> void:
+	var r_dolu := beam_arm or (_held != null and not _held_read)       # Rig 'r' kolu fenerde/eşyada: jest 'l' eliyle
+	var l_dolu := tuck_l
+	var hedef_n := 0
+	if _jgenel:
+		hedef_n = 0               # sayı yok: sırayla (aşağıda)
+	elif sure >= 2.2:
+		hedef_n = clampi(int(round(sure / 3.0 + randf_range(-0.3, 0.3))), 1, 3)
+	elif randf() < 0.5:
+		hedef_n = 1
+	var aday: Array = []
+	for k in obekler.size():
+		var o: Array = obekler[k]
+		# Jest en az 0,6 sn tutulabilmeli (satır sonundan 0,35 sn önce iner): yoksa kalkıp hemen inen kol seğirme gibi
+		if int(o[2]) < 3 or minf(float(o[1]) + 0.15, sure - 0.35) - maxf(float(o[0]), _jilk + JP_HAZIR) < 0.6:
+			continue
+		var a := float(o[2]) + (3.0 if o[3] in ["?", "!"] else 0.0) - (2.0 if k == 0 and not _jgenel else 0.0) \
+				+ (2.0 if o[5] and JP_POZ else 0.0)
+		aday.append([a * randf_range(0.6, 1.4), k])
+	aday.sort_custom(func(x, y): return x[0] > y[0])
+	var secili := {}
+	if _jgenel:
+		# Uydurma öbeklerde jest ve dinlenme sırayla (önceki öbek jestliyse dinlenmeyle başlar): tur 0 öbeklerin yarısını
+		# (1-2) rastgele seçiyordu, konuşma sürdükçe (art arda satır) dinlenme payı 0,21-0,76 (HUD'suz D10A_TH_01 0,76;
+		# çürütücü k2v1, ölçüt %15-60); kapsamayla seçince 0,08-0,67 (W19K2 tur 1 fh0_A)
+		for x: Array in aday:
+			if (int(x[1]) + (1 if _jart > 0 else 0)) % 2 == 0:
+				secili[int(x[1])] = true
+		aday.clear()
+	# Kapsama: satırda iki elin de dinlendiği pay ~%50'yi geçmesin (plan ölçütü %15-60; sayı yalnız süreden gelince tek jestli
+	# 3,8 ve 7,4 sn'lik satırlarda 0,64-0,66 ölçüldü: jo_olc sonra_a3); ikinci jest kalkık payı %75'in üstüne çıkarmaz (3,1 sn'lik
+	# F_3'te iki jest birleşip satır boyu kalkık: hic 0,13, sonra_b5). Üç öbek art arda jest yok (_jart)
+	var kap := 0.0
+	var kis := {}                     # öbek -> en uzun jest (sn): kapsama tavanına sığsın diye kısaltılan
+	for i in aday.size():
+		var k: int = aday[i][1]
+		if secili.size() >= hedef_n and (kap >= 0.5 * sure or secili.size() >= 4):
+			break
+		if (secili.has(k - 1) and (secili.has(k - 2) or secili.has(k + 1))) or (secili.has(k + 1) and secili.has(k + 2)):
+			continue
+		var ok: Array = obekler[k]
+		var ka0 := maxf(float(ok[0]), _jilk + JP_HAZIR)
+		var ks := minf(minf(float(ok[1]) + 0.15, sure - 0.35), ka0 + JP_UZUN) - ka0 + JP_HAZIR
+		if not secili.is_empty() and kap + ks > 0.75 * sure:
+			# Tavanı aşan jest atlanmaz, sığdığı kadar kısalır (en az 0,6 sn): metin modelinde 4,4 sn'lik D10A_N_INTRO
+			# "Zaman Bürosu, Denetçi Nihat Zamanoğlu. Çalışıyorsunuz demek." tek jestte kalıp hiç 0,62-0,67 (W19K2 tur 1 fj4).
+			# Kısalan jestin inişi de (kalkışı kadar, JP_HAZIR) tavana sayılır: saymayınca jest satır sonuna dek sürüp 3,1 sn'lik
+			# D10A_F_3'te hiç 0,11/0,17, 4,2 sn'lik D12_N_03'te 0,13 (ölçüt >= 0,15; W19K2 tur 1 f5_B/f5_A, fT5)
+			var sig := 0.75 * sure - kap - 2.0 * JP_HAZIR
+			if sig < 0.6:
+				continue
+			kis[k] = sig
+			ks = sig + JP_HAZIR
+		secili[k] = true
+		kap += ks
+	for k in obekler.size():
+		var o: Array = obekler[k]
+		var t0: float = o[0]
+		var t1: float = o[1]
+		var ns: int = o[2]
+		var nk: String = o[3]
+		var gi := -1
+		if secili.has(k) and _jart < 2:
+			# "ben/biz" öbeği iki el almaz (D43O_F_02 "Biz çocuk değiliz": %10'luk iki el gi 6'nın önüne geçti, sonra_a6)
+			if not r_dolu and not l_dolu and ns >= 6 and (k > 0 or _jgenel) and not (o[5] and JP_POZ) \
+					and ((nk == "?" and randf() < 0.45) or randf() < 0.1):
+				gi = 9 if JP_POZ else 1   # iki el (4, Fatih'te anatomik sağ bilek omuz çizgisinin yalnız 3 cm içinde: poz_yer)
+			else:
+				var el := _el_baskin if randf() < 0.8 else ("l" if _el_baskin == "r" else "r")
+				if not _jplan.is_empty() and float(_jplan[-1][1]) > t0 - 0.8 and JEST_EL[int(_jplan[-1][2])] in ["r", "l"]:
+					el = JEST_EL[int(_jplan[-1][2])]       # süren jestin eli
+				if o[5] and JP_POZ and not l_dolu and randf() < 0.75:
+					el = "l"                                # "ben/biz": anatomik sağ el göğse
+				if r_dolu:
+					el = "l"
+				elif l_dolu:
+					el = "r"
+				if not JP_POZ:
+					gi = 2 if el == "l" else 0
+				elif el == "l":
+					gi = 6 if o[5] else (7 if randf() >= 0.55 else 10)
+				else:
+					gi = 5 if randf() >= 0.5 else 8
+				# Aynı tek elli poz art arda gelmesin (robot tekrarı): kesme <-> açıklama
+				if not _jplan.is_empty() and int(_jplan[-1][2]) == gi and t0 - float(_jplan[-1][1]) >= 0.7 and JP_POZ:
+					gi = {8: 5, 5: 8, 10: 7, 7: 10, 6: 10}.get(gi, gi)
+		if gi >= 0:
+			var a0 := maxf(t0, _jilk + JP_HAZIR)        # ilk 0,3 sn dinlenme (katman geçişi)
+			var a1 := minf(minf(minf(t1 + 0.15, sure - 0.35), a0 + JP_UZUN), a0 + float(kis.get(k, JP_UZUN)))
+			if a1 - a0 >= 0.6:
+				if not _jplan.is_empty() and int(_jplan[-1][2]) == gi and a0 - float(_jplan[-1][1]) < 0.7:
+					# Aynı jest süren öbekte sürer; JP_UZUN'u aşacaksa kesilmez, eşi poza geçer (FORM_6: birleşen jest 1,8 sn'de
+					# kesilip öbeğin vuruşu jestin dışında kalmıştı, sonra_a3)
+					var es: int = {8: 5, 5: 8, 10: 7, 7: 10, 6: 10, 9: 7 if _el_baskin == "l" else 5}.get(gi, gi) if JP_POZ else gi
+					if a1 - float(_jplan[-1][0]) <= JP_UZUN + 0.3 or es == gi:
+						_jplan[-1][1] = minf(a1, float(_jplan[-1][0]) + JP_UZUN + 0.3)
+						a1 = float(_jplan[-1][1])
+					else:
+						gi = es
+						_jplan.append([a0, a1, gi, randf_range(0.5, 1.0)])
+				else:
+					_jplan.append([a0, a1, gi, randf_range(0.5, 1.0)])
+				_jart += 1
+				var bel: String = JEST_EL[gi] if JEST_EL[gi] != "iki" else _el_baskin
+				for tv: float in o[4]:
+					if tv > a0 - 0.1 and tv < a1:
+						_jvur.append([tv - 0.05, bel, JP_VURUS * (1.25 if nk == "!" else 1.0)])
+			else:
+				gi = -1
+		if gi < 0:
+			_jart = 0
+	# Kısa arada (< 0,45 sn) el inip hemen yeniden kalkmasın (seğirme): önceki jest sonrakinin hazırlığına dek tutulur
+	for i in range(_jplan.size() - 1):
+		var ara := float(_jplan[i + 1][0]) - JP_HAZIR - float(_jplan[i][1])
+		if ara > 0.0 and ara < 0.45:
+			_jplan[i][1] = float(_jplan[i + 1][0]) - JP_HAZIR
+
+
+## Metinsiz konuşmada dinlenme öbeği en çok bu kadar (sn; jest öbeği 0,9-2,2). Dinlenme de 2,2 sn'ye çıkınca art arda
+## satırda (talking düşmez, plan sürer) 3,1 sn'lik satır dinlenmeyle başlayıp hiç 0,73 (W19K2 tur 1 fh1_A D43O_F_02; ölçüt
+## %15-60). 0,9'un altında el inmeden kalkar (jestler arası < 0,45 sn tutulur)
+const JP_GENEL_DIN := 1.4
+
+
+## Ortam sohbetinde (Person.chatting, _ambient_chat) konuşmanın sonu biliniyor (Person._chat_t, 2,5-5,5 sn): uydurma plan
+## oraya dek kurulur (_jplan_obekler'in satır sonu payıyla el sondan 0,35 sn önce dinlenmede), 1,4 sn'den kısa sohbette kol
+## jesti yok (HUD'lu yolun kısa satır kuralı). Sonu bilinmeyen metinsiz konuşmada kol konuşma bitince jestte kalabiliyor,
+## GDeri katmanı 0,2 sn'de Tripo'ya geçerken bilek tek karede 13,5 cm (çürütücü k2v2 pA_hud0; HEAD aynı satırda 15,3).
+## Satır başından sn; yoksa -1
+var _jgenel_son := -1.0
+
+
+func _sohbet_kalan() -> float:
+	if owner == null or owner.get("chatting") != true or owner.get("talking") == true:
+		return -1.0
+	var k = owner.get("_chat_t")
+	return float(k) if k != null and float(k) > 0.0 else -1.0
+
+
+## Metinsiz konuşma (sahne betiği, ortam sohbeti): 3 uydurma öbek daha; jestli ve dinlenen öbek sırayla (_jplan_obekler)
+func _jplan_uzat() -> void:
+	var t := maxf(_json, 0.0)
+	var son := _jgenel_son if _jgenel_son > 0.0 else 1e9
+	if _jgenel_son > 0.0 and (_jgenel_son < 1.4 or son - t < 0.9):
+		_json = maxf(_json, son)
+		return
+	var obekler: Array = []
+	var off := 1 if _jart > 0 else 0
+	for i in 3:
+		if t >= son - 0.35:
+			break
+		var d := randf_range(0.9, 2.2) if (i + off) % 2 == 0 else randf_range(0.9, JP_GENEL_DIN)
+		# Satır başındaki jest öbeği kol ancak _jilk + JP_HAZIR'da pozdayken en az 0,6 sn tutulacak kadar uzun (satır sonu
+		# 0,15 sn payıyla): kısa çıkınca _jplan_obekler'in süzgecinde düşüyor, satır ~2,4 sn dinlenmeyle başlayıp hiç 0,68
+		# (W19K2 tur 1 fh2_A D10A_TH_WRONG_2 planı yalnız [2,46-3,60]; ölçüt <= 0,60)
+		if t <= 0.0 and (i + off) % 2 == 0:
+			d = maxf(d, _jilk + JP_HAZIR + 0.6 - 0.15 + 0.05)
+		var ns := int(d / 0.17)
+		obekler.append([t, t + d, ns, "." if randf() < 0.7 else ",", [t + d * randf_range(0.55, 0.85)], false])
+		t += d + 0.25
+	_jplan_obekler(obekler, son if _jgenel_son > 0.0 else t + 100.0)
+	_json = t
+
+
+## Kritik sönümlü yay (60 Hz alt adım): kanal 0-9 hız sınırlı (JP_HIZ), 10-11 (el ağırlığı) ω × JP_OM_W. JP_YAY_EN'den
+## uzun aralıkta (görüş dışında biriken rig_dt: seyrek güncellenen kalabalık) yay hedefte durur: alt adım sayısı delta'yla
+## büyüyordu, konuşan kişide 30 sn'lik tek update 4,2 ms (çürütücü k2v2 perf3; HEAD 0,05 ms)
+func _jyay(delta: float, hd: PackedFloat32Array, om: float, bas := 0) -> void:
+	if delta > JP_YAY_EN:
+		for i in range(bas, 12):
+			_jy[i] = hd[i]
+			_jv[i] = 0.0
+		return
+	var adim := maxi(1, int(ceil(delta * 60.0)))
+	var h := delta / adim
+	for _s in adim:
+		for i in range(bas, 12):
+			var o := om if i < 10 else om * JP_OM_W
+			_jv[i] += (o * o * (hd[i] - _jy[i]) - 2.0 * o * _jv[i]) * h
+			if i < 10:
+				_jv[i] = clampf(_jv[i], -JP_HIZ, JP_HIZ)
+			_jy[i] += _jv[i] * h
+
+
+## Yay devralışında dönüş (tepki kilidi konuşurken bitti; kol kalkık ya da açık kaldı). W19K2 tur 0 bunu emote() sonunda
+## kilit sürerken sabit dinlenme pozuna tek aşamalı Euler dönüşüyle yapıyordu: kilit 2,2 katına uzuyor
+## (surprise 0,85 -> 1,85 sn; plan adım 8 ölçütü <= 1,3x) ve baş üstünden inen kollar yanda tam T-pozundan geçiyordu
+## (3 hikmet konus on34 #12-#13, eller gövdeden ~60 cm; plan "Reddedilen D": sabit dinlenmeye Euler dönüşü). Şimdi kilit
+## HEAD'deki gibi biter (emote'a dokunulmaz; adım 8 birleşince tepki kendi önceki pozuna döner ve bu dal ancak küçük bir
+## farkı kapatır) ve konuşma yayı görünen pozdan devralır:
+## - Yol: başlangıç (P0) -> yayın o anki çıktısı (P1), açı uzayında düz (kol, yana açıklık ve dirsek aynı ilerlemeyle):
+##   baş üstündeki kol kendi açıklık düzleminde önden-yandan iner, el yüksekliği tekdüze azalır, dirsek açık kalır.
+##   W19K2 tur 1 çekim pozluydu (JP_DON_ARA, dirsek -1,3; yana açıklık yolun ilk %60'ında kapanıyordu): açıklık önce
+##   kapanınca kol baş üstünde dikleşip yükseliyor, sonra bükülen dirsekle eller yüzün önünden "pençe" gibi geçiyordu; ağırlık
+##   yolun %55'inde sönünce GDeri _kol_sark yarı inmiş kolu yana savuruyordu (çürütücü k2v2, 3 hikmet konus şeridi #9-#17,
+##   ~1,2 sn çırpınma, puan 5).
+## - Süre: en uzun kol yolunun açısı / JP_DON_HIZ (JP_DON_EN..JP_DON_UZUN); ilerleme smoothstep (uçlarda hız 0).
+## - Dönen kolun jest ağırlığı yolun JP_DON_SARK'ına dek 1, sonra 0'a iner (jest_agirlik): GDeri _kol_sark ağırlık kadar
+##   gevşer; ağırlık 0'ken baş üstündeki kolu tek karede sarkıtıyordu (W19K2 hik_s2: yay karışımı tek başına 27,8 m/s).
+## GDERI_JDON0=1: eski düz geçiş (smoothstep, ağırlıksız).
+static var JP_DON := not OS.has_environment("GDERI_JDON0")
+## Kol "yukarıda": omuz x bundan küçük (el omuz hizasına yakın ya da üstünde; W19K2 tur 1 bebek açısı -> bilek yoklaması,
+## Hikmet: x -1,57'de el omuz hizasında önde)
+const JP_DON_YUKSEK := -1.2
+## Dönen kolun ağırlığı yolun bu kesrine dek 1 (sonra söner): kol o noktada dinlenmeye ~%15 açıda (baş üstünden x ~-0,4,
+## yana açıklık dinlenmenin ~0,07 rad dışında: _kol_sark'ın KOL_SARK_EN'i 0,18 altında, dokunmaz). Tur 1'in 0,55'inde kol
+## yarı yoldayken (el bel hizasında, yanda) ağırlık sönüyor, _kol_sark onu yana itiyordu (k2v2 şerit #16-#19, jl 0,98 -> 0,22)
+const JP_DON_SARK := 0.85
+## Süre = en uzun kol yolu (rad, açı uzayında P0 -> P1) / JP_DON_HIZ. Surprise V'sinden (x -2,6, açıklık 0,5) dinlenmeye
+## ~2,65 rad. W19K2 tur 2 (D3_H_17, jest hedefli 'l' kolu): 2,8 ile 0,95 sn, bilek tepesi 2,32 m/s; 2,4 ile 1,86 / 1,98.
+## Dönüş satır sonundan taşınca (Müfide "Oku." surprise, k1 kolları dinlenene dek katman 2'de tutuyor) 2,4'te tepe 2,08 / 2,32
+## (adım 17 konuşma sonu ölçütü < 2): 1,9 ile 1,73 / 1,92, D3_H_17 1,80 / 1,74 (1,35 sn; t2bK2, t2_hikG)
+const JP_DON_HIZ := 1.9
+const JP_DON_EN := 0.25
+## Üst sınır: 2,65 rad / 1,9 = 1,39 sn sığsın (1,2 süreyi kırpıp tepe hızı %16 artırırdı)
+const JP_DON_UZUN := 1.4
+## Kalkık koldan dönüşün biçimi (açı uzayında düz yolun üstüne). Hepsi aynı ilerlemeyle giderken kol omuz hizasından
+## geçerken bilek 26 cm yanda (önden bakışta yana açık kol) ve jest hedefli kolun dirseği kol daha yukarıdayken bükülüp el
+## başın yanından geçiyordu (W19K2 tur 2 t2_hik, D3_H_17). Açıklık 1 - (1 - b)² ile kapanınca omuz hizasında 23 cm
+## (t2_hikG; oyunda 3 hikmet konus t7_3 #14-#20 önden kollar yatay açık), yolun ilk 0,4'ünde kapanınca 18 cm
+## (t2_hikH0.4), yolun ortasında dinlenmenin 0,12 rad içine inince 12 cm = dinlenmedeki yanal (11 cm): kol yandan değil
+## önden iner; 0,2 ile 7 cm, ama jest hedefli kol orta çizgiyi 11 cm geçiyor (0,12 ile 10, önce 9). Yükselen kare yok,
+## tepe 1,80/1,74 m/s (t2_hikI0.12; burulma/avuç harmanıyla t3_hik 1,80/1,83). Omuz silkme gibi kalkık olmayan kol bu
+## biçimi almaz (kol yanda iner; dirsek gövdeye yaklaşmasın)
+const JP_DON_YAN := 0.4
+const JP_DON_ICE := 0.12
+## Konuşma bitince kollar bu kadar (sn) daha konuşma yayında kalır (plan yok: dinlenmeye iner). GDeri katmanı konuşma bitince
+## 0,2 sn'de bebekten Tripo boşta animasyonuna geçer; bu sırada boşta dalının kıpırdanması (_fidget) bebeğin kolunu öne-yukarı
+## kaldırıyor (x -1,26), karışımda bilek tek karede 17 cm (W19K2 n8_A fatih D10A_F_3 sonu 17,2, n8_B 17,3; çürütücü k2v1
+## 16,9; HEAD 14-15 cm). Katman inene dek yay sürünce aynı satır sonu 5,0 cm (r1_B). GDERI_JDON0 ile kapalı.
+const JP_SON_TUT := 0.3
+
+
+func _jdon_kur(bas: PackedFloat32Array, gizli: bool) -> void:
+	_jdon_sure = 0.0
+	_jdon_kol = [false, false]
+	_jdon_ust = [false, false]
+	if gizli:
+		return
+	if not JP_DON:
+		var uzak := 0.0
+		for i in 6:
+			uzak = maxf(uzak, absf(bas[i] - _jy[i]))
+		if uzak > 0.3:
+			_jdon = bas
+			_jdon_c = PackedFloat32Array([0, 0, 0, 0, 0, 0])
+			for i in 6:
+				_jdon_c[i] = (bas[i] + _jy[i]) * 0.5
+			_jdon_kol = [true, true]
+			_jdon_t = _t
+			_jdon_sure = clampf(uzak / 3.0, 0.3, 0.9)
+		return
+	_jdon = bas
+	_jdon_ek = jest_ek
+	var en := 0.0
+	for k in 2:
+		var ix: Array = [0, 1, 4] if k == 0 else [2, 3, 5]
+		var fark := 0.0
+		var L := 0.0
+		for i: int in ix:
+			fark = maxf(fark, absf(bas[i] - _jy[i]))
+			L += pow(bas[i] - _jy[i], 2.0)
+		if fark <= 0.05:
+			continue
+		_jdon_kol[k] = true
+		_jdon_ust[k] = _jdon_yuksek(bas, k)
+		en = maxf(en, sqrt(L))
+	if _jdon_kol[0] or _jdon_kol[1]:
+		_jdon_t = _t
+		_jdon_sure = clampf(en / JP_DON_HIZ, JP_DON_EN, JP_DON_UZUN)
+
+
+## Bebek görünmüyor: GDeri modeli Tripo animasyonundan sürüyor (katman 1)
+func _bebek_gizli() -> bool:
+	var gd: Node = owner.get_node_or_null("GDeri") if owner else null
+	return gd != null and gd.has_method("katman") and gd.katman() == 1
+
+
+func _jdon_suruyor() -> bool:
+	return JP_DON and ((_jdon_sure > 0.0 and (_jdon_kol[0] or _jdon_kol[1]) and _t - _jdon_t < _jdon_sure) \
+			or (_jbirak_sure > 0.0 and _t - _jbirak_t < _jbirak_sure))
+
+
+## Kol yukarıda ya da yana çok açık (k: 0 'r', 1 'l'; bas: [sağ x, sağ z, sol x, sol z, ...])
+func _jdon_yuksek(bas: PackedFloat32Array, k: int) -> bool:
+	var sg := 1.0 if k == 0 else -1.0
+	return bas[2 * k] < JP_DON_YUKSEK or absf(bas[2 * k + 1] - sg * arm_rest_z) > 0.8
+
+
+## Dinlenme pozu (k kolu: omuz x, z, dirsek); yay bundan başlar (bkz. _konus_jest)
+func _jdin(k: int) -> PackedFloat32Array:
+	if k == 0:
+		return PackedFloat32Array([JP_DIN[0], arm_rest_z + JP_DIN[1], JP_DIN[4]])
+	return PackedFloat32Array([JP_DIN[2], -arm_rest_z - JP_DIN[3], JP_DIN[5]])
+
+
+## Ağırlığı tam olmayan (< JP_DON_TAM) kol yana JP_DON_ACIK'tan çok açıksa da dinlenmeden başlar ve dönüş yoluyla iner:
+## tepki (shrug) kolu yana açıp dirseği bükerken o elin ağırlığı düşüktü (0,16: önceki öbekte dinleniyordu); kilit bitince
+## GDeri _kol_sark açıklığın KOL_SARK_EN (0,18) üstünü (1 - ağırlık) kadar tek karede kapatıyordu (W19K2 tur 2 t2bK_shrug
+## 'l' bilek 7,0 cm/kare; çürütücü k2v2 pK_shrug 6,3; HEAD tK_shrug 9,9). Şimdi o kare 1,0 cm, iki kol birlikte iner (t2bK2)
+const JP_DON_ACIK := 0.18
+const JP_DON_TAM := 0.9
+
+
+## Yay yeniden başlarken k kolu dinlenme pozundan mı başlar (görünen pozdan değil): ağırlığı ~0, kol kalkık ya da ağırlık
+## tam değilken yana açık
+func _jdin_bas(k: int, bas: PackedFloat32Array, w: float) -> bool:
+	if w < 0.1:
+		return true
+	if not JP_DON:
+		return false
+	var sg := 1.0 if k == 0 else -1.0
+	return _jdon_yuksek(bas, k) or (w < JP_DON_TAM and sg * bas[2 * k + 1] - arm_rest_z > JP_DON_ACIK)
+
+
+## Yay şimdi yeniden başlasa k kolunda dönüş yolu (_jdon_kur) başlar mı: başlangıç dinlenmeden ve görünen poz ondan uzak
+func _jdon_baslar(k: int) -> bool:
+	var bas := PackedFloat32Array([arm_r.rotation.x, arm_r.rotation.z, arm_l.rotation.x, arm_l.rotation.z,
+			elbow_r.rotation.x if elbow_r else 0.0, elbow_l.rotation.x if elbow_l else 0.0])
+	if not _jdin_bas(k, bas, _jw_el(10 + k) if _jy.size() == 12 else 0.0):
+		return false
+	var din := _jdin(k)
+	var ix: Array = [0, 1, 4] if k == 0 else [2, 3, 5]
+	for j in 3:
+		if absf(bas[ix[j]] - din[j]) > 0.05:
+			return true
+	return false
+
+
+## Dönen kolun ağırlık tabanı: yolun JP_DON_SARK'ına dek 1, sonra 0'a iner (bkz. _jdon_kur)
+func _jdon_w(k: int) -> float:
+	if not JP_DON or _jdon_sure <= 0.0 or not _jdon_kol[k]:
+		return 0.0
+	return 1.0 - smoothstep(JP_DON_SARK, 1.0, smoothstep(0.0, _jdon_sure, _t - _jdon_t))
+
+
+## Konuşurken kollar (model): plana göre hedef poz, yay, vuruş, tutuşta canlılık, dinlenen elde nefes.
+## yalniz_sol: Rig 'r' eli eşya gösteriyor (_tutarken_jest), o kola dokunulmaz.
+func _konus_jest(delta: float, yalniz_sol := false) -> void:
+	if _jy.size() != 12:
+		_jy.resize(12)
+		_jv.resize(12)
+		_jy.fill(0.0)
+		_jv.fill(0.0)
+	if _t - delta - _jy_son > 0.001:
+		# Yay bir süre işlemedi (yeni konuşma, tepki kilidi, yürüme): kol kanalları şimdiki açılardan hızsız başlar (sıçrama
+		# yok); ağırlık/burulma _jest_son_yay'dan sürüyorsa olduğu gibi, yoksa şimdiki değerlerinden
+		var w10 := _jw_el(10)
+		var w11 := _jw_el(11)
+		_jy[0] = arm_r.rotation.x
+		_jy[1] = arm_r.rotation.z
+		_jy[2] = arm_l.rotation.x
+		_jy[3] = arm_l.rotation.z
+		_jy[4] = elbow_r.rotation.x if elbow_r else 0.0
+		_jy[5] = elbow_l.rotation.x if elbow_l else 0.0
+		var gizli := _bebek_gizli()
+		# Bebek görünmüyordu (model Tripo boşta animasyonunda) ya da kolun jest ağırlığı ~0 (GDeri kolu sarkıtıyor): bebeğin
+		# kolu görünmez bir pozda (kıpırdanma _fidget, sahne pozu) olabilir; oradan başlayan yay ağırlık kalkınca kolu o
+		# pozdan geçirip savuruyordu (jo_olc sonra_a3 Fatih F_3 satır başı 8,8 m/s, bilek 0,53 m önde; W19K2 sonra_3 Hikmet
+		# D3_H_17: gerinme pozundan kol yana açılıp baş üstünden göğse indi). O kol dinlenme pozundan başlar (Tripo
+		# dinlenmesine ~5 cm)
+		var bas := _jy.slice(0, 6)
+		# Kalkık kol (tepki pozu) jest ağırlığı taşısa da dinlenmeden başlar ve _jdon_kur'un önden yoluyla iner: yay baş
+		# üstündeki kolu kendi kanallarında indirirken ağırlık (0,16) GDeri _kol_sark'ı tutmuyor, kol tek karede 92 cm
+		# sarkıyordu (W19K2 tur 1 pK_surprise: Müfide "Oku." satırının başında surprise, sol kol)
+		for k in 2:
+			if gizli or _jdin_bas(k, bas, w10 if k == 0 else w11):
+				var din := _jdin(k)
+				var ix: Array = [0, 1, 4] if k == 0 else [2, 3, 5]
+				for j in 3:
+					_jy[ix[j]] = din[j]
+		# Görünen kol (katman 2) yayın başlangıcından uzaksa (tepki pozu: "surprise" kollar baş üstünde) çıktı o pozdan yaya
+		# ortak bir ilerlemeyle geçer (_jdon_kur): sıçramada bilek tek karede 28-30 m/s iniyordu (W19K2 jo hik_s1, D3_H_17
+		# surprise sonu; HEAD'de de şerit s11 #8→#9), yayı o pozdan başlatınca kanallar ayrı hızlarda yakınsayıp kol yana
+		# açılıp baş üstünden göğse iniyordu (sonra_3_v1)
+		_jdon_kur(bas, gizli)
+		_jy_bas_t = _t
+		for i in 6:
+			_jv[i] = 0.0
+		if _t - delta - _jyw_son > 0.001:
+			_jy[6] = jest_ek.x
+			_jy[7] = jest_ek.y
+			_jy[8] = jest_ek.z
+			_jy[9] = jest_ek.w
+			for i in range(6, 12):
+				_jv[i] = 0.0
+		_jy[10] = w10
+		_jy[11] = w11
+	if not yalniz_sol and _t - delta - _jyalniz_t <= 0.001 and JP_DON and not _bebek_gizli():
+		# Eşya konuşurken bu karede bırakıldı (_tutarken_jest'ten çıkış): 'r' kolu tutuş pozundan (yay kanalları onu izliyordu)
+		# yayın çıktısına JP_DON_HIZ'la düz geçer. Yalnız yayla kol x 3,6 rad/s'lik sınırda inip bilek 8-9 cm/kare (2,7 m/s)
+		# gidiyordu (W19K2 tur 2 t2a_birak2)
+		_jbirak = PackedFloat32Array([_jy[0], _jy[1], _jy[4]])
+		var din := _jdin(0)
+		var L := sqrt(pow(_jy[0] - din[0], 2.0) + pow(_jy[1] - din[1], 2.0) + pow(_jy[4] - din[2], 2.0))
+		_jbirak_t = _t
+		_jbirak_sure = clampf(L / JP_DON_HIZ, JP_DON_EN, JP_DON_UZUN)
+	_jy_son = _t
+	_jw_tut = _t
+	var lt := _t - _jbas
+	if _jgenel and _konus0 and lt > _json - 0.5:
+		_jplan_uzat()
+	var gi := -1
+	var kay := 0.0
+	for j: Array in (_jplan if _konus0 else []):
+		if lt >= float(j[0]) - JP_HAZIR and lt < float(j[1]):
+			# El daha inikken jestin bitmesine 0,6 sn'den az kalmışsa kalkmaz: tepki/eşya kilidi (sahne notu "(Bir form uzatır)"
+			# offer, lock 2) jestin başını yutunca kalan kuyruk 0,3 sn'lik kalk-in seğirmesi oluyordu (W19K2 sonra_12 nihat konus:
+			# ağırlık 0,7'de iniş)
+			var jel: String = JEST_EL[int(j[2])]
+			var jw: float = maxf(_jy[10], _jy[11]) if jel == "iki" else (_jy[10] if jel == "r" else _jy[11])
+			if float(j[1]) - lt < 0.6 and jw < 0.3:
+				continue
+			gi = int(j[2])
+			if j.size() > 3 and gi != 6:
+				kay = sin(PI * clampf((lt - float(j[0])) / maxf(float(j[1]) - float(j[0]), 0.6), 0.0, 1.0)) * float(j[3])
+			break
+	var src: Array = JEST_MODEL[gi] if gi >= 0 else JP_DIN
+	var hd := PackedFloat32Array([src[0], arm_rest_z + src[1], src[2], -arm_rest_z - src[3], src[4], src[5], src[6], src[7],
+			src[8], src[9], 0.0, 0.0])
+	var el: String = JEST_EL[gi] if gi >= 0 else ""
+	hd[10] = 1.0 if el in ["r", "iki"] else 0.0
+	hd[11] = 1.0 if el in ["l", "iki"] else 0.0
+	if el in ["r", "iki"]:
+		hd[0] += JP_KAY[0] * kay
+		hd[4] += JP_KAY[1] * kay
+	if el in ["l", "iki"]:
+		hd[2] += JP_KAY[0] * kay
+		hd[5] += JP_KAY[1] * kay
+	# Tek elli jestte öbür kol dinlenme pozunda kalır (sözlüğün o kol için değeri x -0,06, dirsek -0,35: öbür el anlatırken
+	# dinlenen kol 0,15 rad kayıyordu, nefesle ters düşünce std 13,6 mm; W19K2 tur 1 n7, nihat2 'r' 25,3-26,5 sn)
+	if el == "r":
+		hd[2] = JP_DIN[2]
+		hd[3] = -arm_rest_z - JP_DIN[3]
+		hd[5] = JP_DIN[5]
+	elif el == "l":
+		hd[0] = JP_DIN[0]
+		hd[1] = arm_rest_z + JP_DIN[1]
+		hd[4] = JP_DIN[4]
+	if activity in SEATED:
+		# Oturan konuşurken jest dizlerin üstünde, önde ve gövdeye yakın; burulma yok (eski daldaki gibi)
+		hd[0] = minf(hd[0], -0.6)
+		hd[1] = clampf(hd[1], -0.2, 0.22)
+		hd[2] = minf(hd[2], -0.6)
+		hd[3] = clampf(hd[3], -0.22, 0.2)
+		hd[6] = 0.0
+		hd[7] = 0.0
+	if yalniz_sol:
+		hd[10] = 0.0
+	_jyay(delta, hd, JP_OM if gi >= 0 else JP_OM_IN)
+	if yalniz_sol:
+		# Eşya elde ('r' kolu hold_item'ın pozunda; bu dal o kola yazmaz): 'r' kanalları kolun görünen açılarını hızsız izler.
+		# İzlemeyince yay onları JP_DIN'e yakınsatıyordu; konuşurken eşya bırakılınca (release_item; Handover.take_from 0,9 sn
+		# tutup bırakır) yay yeniden başlamadığından kol tek karede JP_DIN'e atlıyordu: 'r' bilek 53-60 cm / 18 m/s (W19K2 tur 2,
+		# çürütücü k2v2 jo_birak birak1-4; HEAD'in g = delta*5 lerp'i 15 cm). Şimdi bırakınca yay kolu tutuş pozundan indirir
+		_jy[0] = arm_r.rotation.x
+		_jy[1] = arm_r.rotation.z
+		_jy[4] = elbow_r.rotation.x if elbow_r else 0.0
+		_jv[0] = 0.0
+		_jv[1] = 0.0
+		_jv[4] = 0.0
+		_jyalniz_t = _t
+	# Vuruş (asimetrik çan: hecenin önünde kalkar, hecede iner) yalnız jest yapan elde
+	var vr := 0.0
+	var vl := 0.0
+	for v: Array in _jvur:
+		var d := lt - float(v[0])
+		if d < -0.45 or d > 0.35:
+			continue
+		var sg := 0.12 if d < 0.0 else 0.08
+		var a := float(v[2]) * exp(-d * d / (2.0 * sg * sg))
+		if v[1] == "r":
+			vr += a
+		else:
+			vl += a
+	var wr := clampf(_jy[10], 0.0, 1.0)
+	var wl := clampf(_jy[11], 0.0, 1.0)
+	vr *= wr
+	vl *= wl
+	# Tutuşta canlılık (jest elinde, iki frekans: 0,7 ve 1,9 Hz) ve dinlenen elde nefes; evre kişiye özgü
+	var c1 := TAU * 0.7 * _t + _jfaz
+	var c2 := TAU * 1.9 * _t + _jfaz * 2.0
+	var cr: float = (JP_CANLI[0] * sin(c1) + JP_CANLI[1] * sin(c2)) * wr
+	var cl: float = (JP_CANLI[0] * sin(c1 + 1.3) + JP_CANLI[1] * sin(c2 + 2.1)) * wl
+	var n1 := TAU * lerpf(JP_NEFES_F[0], JP_NEFES_F[1], fposmod(_jfaz * 1.3, 1.0)) * _t + _jfaz
+	var n2 := n1 - 0.4
+	var n3 := n1 + PI * 0.5
+	# (1 - w²): ağırlık kanalı yavaş söner (ω × 0,6); nefes jestten inen elde erken başlasın (1 - w ile inişten sonraki 1-2 sn
+	# kıpırtısızdı: std 11-15 mm)
+	# Yay yeniden başlayınca ve eşya bırakılınca nefes JP_NEFES_GIR'de açılır: kanallar görünen pozdan başlar, salınım o
+	# karede tam genlikle eklenince bilek tek karede en çok ~4 cm kayabilir (hesap: omuz 0,05 ve 0,035 rad × ~0,6 m kol, dirsek
+	# 0,04 rad × ~0,3 m ön kol; ölçü değil)
+	var nr := Vector3(JP_NEFES[0] * sin(n1), JP_NEFES[1] * sin(n2), JP_NEFES[2] * sin(n3)) * (1.0 - wr * wr) \
+			* smoothstep(0.0, JP_NEFES_GIR, _t - maxf(_jy_bas_t, _jyalniz_t))
+	var nl := Vector3(JP_NEFES[0] * sin(n1 + 2.4), JP_NEFES[1] * sin(n2 + 2.4), JP_NEFES[2] * sin(n3 + 2.4)) * (1.0 - wl * wl) \
+			* smoothstep(0.0, JP_NEFES_GIR, _t - _jy_bas_t)
+	var ko := PackedFloat32Array([_jy[0] - vr * 0.3 + cr * 0.7 + nr.x, _jy[1] + nr.z, _jy[2] - vl * 0.3 + cl * 0.7 + nl.x,
+			_jy[3] - nl.z, _jy[4] - vr + cr + nr.y, _jy[5] - vl + cl + nl.y])
+	var bek := PackedFloat32Array([1.0, 1.0])
+	if _jdon_sure > 0.0:
+		# Dönüş: başlangıç pozundan (P0) yayın çıktısına (P1) açı uzayında düz, ilerleme smoothstep (hız ve ivme uçlarda 0).
+		# GDERI_JDON0: eski geçiş (P0 ile yayın başlangıcının ortasından ikinci derece Bezier)
+		var b0 := smoothstep(0.0, _jdon_sure, _t - _jdon_t)
+		for k in 2:
+			if JP_DON and _jdon_kol[k] and _jdon_ust[k]:
+				bek[k] = smoothstep(0.3, 1.0, b0)
+		for i in 6:
+			if _jdon_kol[0 if i in [0, 1, 4] else 1]:
+				if JP_DON:
+					# Kalkık kolda (_jdon_ust) yana açıklık (1, 3) yolun JP_DON_YAN'ında kapanır ve yolun ortasında dinlenmenin
+					# JP_DON_ICE içine iner, dirsek (ve aşağıda burulma/avuç) yolun %30'undan sonra bükülür; öbür kolda (omuz
+					# silkme, sunma) hepsi aynı ilerlemeyle
+					var k := 0 if i in [0, 1, 4] else 1
+					var bi := b0
+					if _jdon_ust[k] and i in [1, 3]:
+						bi = smoothstep(0.0, JP_DON_YAN, b0)
+					elif _jdon_ust[k] and i in [4, 5]:
+						bi = bek[k]
+					ko[i] = lerpf(_jdon[i], ko[i], bi)
+					if _jdon_ust[k] and i in [1, 3]:
+						ko[i] -= (1.0 if i == 1 else -1.0) * JP_DON_ICE * sin(PI * b0)
+				else:
+					ko[i] = (1.0 - b0) * (1.0 - b0) * _jdon[i] + 2.0 * (1.0 - b0) * b0 * _jdon_c[i] + b0 * b0 * ko[i]
+		if b0 >= 1.0:
+			_jdon_sure = 0.0
+	if _jbirak_sure > 0.0 and not yalniz_sol:
+		var bb := smoothstep(0.0, _jbirak_sure, _t - _jbirak_t)
+		for j in 3:
+			ko[[0, 1, 4][j]] = lerpf(_jbirak[j], ko[[0, 1, 4][j]], bb)
+		if bb >= 1.0:
+			_jbirak_sure = 0.0
+	if not beam_arm and not yalniz_sol:
+		_set_xz(arm_r, ko[0], ko[1])
+		_elbow(elbow_r, ko[4])
+	if tuck_l:
+		var g := clampf(delta * 5.0, 0.0, 1.0)
+		_set_xz(arm_l, lerpf(arm_l.rotation.x, 0.0, g), lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, g))
+		_elbow(elbow_l, TUCK_EL, g)
+	else:
+		_set_xz(arm_l, ko[2], ko[3])
+		_elbow(elbow_l, ko[5])
+	jest_ek = Vector4(_jy[6], _jy[7], _jy[8], _jy[9])
+	# Kalkık koldan dönüşte burulma/avuç yayınkine dirsekle birlikte geçer: yay onları dönüşün ilk 0,4 sn'sinde jest hedefine
+	# (D3_H_17 'l' burulma -0,70) götürüyor, kol daha baş üstündeyken dönüp el baş hizasında avuç öne, parmaklar yukarı
+	# kalkıyordu (W19K2 tur 2 t8_3 3 hikmet konus on34 #13-#16; t2_hikK0)
+	if bek[0] < 1.0:
+		jest_ek.x = lerpf(_jdon_ek.x, jest_ek.x, bek[0])
+		jest_ek.z = lerpf(_jdon_ek.z, jest_ek.z, bek[0])
+	if bek[1] < 1.0:
+		jest_ek.y = lerpf(_jdon_ek.y, jest_ek.y, bek[1])
+		jest_ek.w = lerpf(_jdon_ek.w, jest_ek.w, bek[1])
+	_jest_gi = gi
+
+
+## Konuşmuyorken: el ağırlıkları ve burulma yayla söner (kollar boşta dalında iner)
+func _jest_son_yay(delta: float) -> void:
+	if not JP_ACIK or _jy.size() != 12 or (_jy[10] < 0.001 and _jy[11] < 0.001 and absf(_jv[10]) + absf(_jv[11]) < 0.001):
+		return
+	if _t - delta - maxf(_jy_son, _jyw_son) > 0.001:
+		var w10 := _jw_el(10)
+		var w11 := _jw_el(11)
+		for i in range(6, 12):
+			_jv[i] = 0.0
+		_jy[10] = w10
+		_jy[11] = w11
+	_jyw_son = _t
+	_jw_tut = _t
+	var hd := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	_jyay(delta, hd, JP_OM_IN, 6)
+	jest_ek = Vector4(_jy[6], _jy[7], _jy[8], _jy[9])
 
 
 ## Sağ elde gösterilen eşya varken konuşma (hold_item, okuma değil): yalnız sol kol anlatır, arada dinlenir; sağ kol ve
 ## baş eşyada kalır (kilit sürer)
 var _tj_dinlen := false
+## Plan adım 17 (elde eşyayla konuşmada adım 4'ün planı ve yayı); GDERI_TUTJEST0=1: eski seçici ve bob
+static var JP_TUT := not OS.has_environment("GDERI_TUTJEST0")
 
 func _tutarken_jest(delta: float) -> void:
+	if JP_ACIK and JP_TUT:
+		# W19K2 (plan adım 17; W18D: Müfide konuşma sonu lock=1 dalında el 4,0-4,3 m/s): rastgele seçici + bob yerine
+		# konuşma planı ve yay; sağ kol eşyada kalır, plan bu kolu 'r' dolu sayar
+		_konus_jest(delta, true)
+		return
+	_jw_eski_t = _t
 	_gesture_t -= delta
 	if _gesture_t <= 0.0:
 		_gesture_t = randf_range(1.2, 2.4)
@@ -302,6 +1619,8 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	if Kumas.olc_acik:
 		Kumas.olc_tick()
 	yuruyor = false
+	if JP_ACIK and model_kol:
+		_jest_satir(talking)
 	_update_core(delta, talking, busy)
 	if _held != null and not _held_read and is_instance_valid(_held) and body != null:
 		# Gösterilen eşya gövdeye göre dik ve öne dönük (ön kolun açısını izlemez): kol -0,9'a inince kâğıt göğüs önünde
@@ -310,9 +1629,19 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 		# kolun uzantısına döner: Kadri tadarken kaşık dik kalıp elden 17 cm uzaklaşıyordu (10z)
 		var par := _held.get_parent() as Node3D
 		if par != null:
-			_held_dik = move_toward(_held_dik, 1.0 if lock - emote_govde <= 1 and not _held_on_kol else 0.0, delta * 5.0)
-			var qd := (par.global_basis.orthonormalized().inverse() * body.global_basis.orthonormalized()).get_rotation_quaternion()
-			_held.basis = Basis(Quaternion.IDENTITY.slerp(qd, _held_dik)).scaled(_held.basis.get_scale())
+			# W19M onarım (Ö4): elden ele uzatan verenin kilidi (Person._uzat) eşyayı ön kola yatırmaz (dik kalır)
+			var dik: bool = lock - emote_govde <= 1 or (DIK_DEVIR and owner.get("_devir_veren") == true)
+			var dik_hiz := delta * 5.0
+			if DIK_SINIR:
+				var qa := held_dik_aci()
+				if qa > 0.05:
+					dik_hiz = minf(dik_hiz, minf(DIK_ACI_HIZ * delta, DIK_KARE_EN) / qa)
+			_held_dik = move_toward(_held_dik, 1.0 if dik and not _held_on_kol else 0.0, dik_hiz)
+			_held.basis = held_basis().scaled(_held.basis.get_scale())
+			if _held.has_meta("devir_q"):
+				# GDeri'li kişide dönüşü karenin sonunda GDeri yürütür (kol tween'lerinden sonra); burada son yerinde tutulur
+				var gd = (owner as Node).get_node_or_null("GDeri")
+				_devir_don(delta, gd == null or int(gd.get("_son_kare")) < Engine.get_process_frames() - 1)
 	if ext:
 		if not busy and owner != null and owner.is_inside_tree() and Ayak.etkin:
 			if ayak == null:
@@ -360,6 +1689,67 @@ const Yigilma := preload("res://scripts/npc/yigilma.gd")
 var ayak: Ayak
 var yuruyor := false
 var faz_hiz := 0.0
+
+
+## W19Y (plan adım 14, w18 bv): dirseğinde eşya (silah: esya_tur; alet: Items.attach_tool'un tool_kind'i) var mı
+static func _esyali(el: Node3D) -> bool:
+	if el == null:
+		return false
+	for c in el.get_children():
+		if c.has_meta("esya_tur") or c.has_meta("tool_kind"):
+			return true
+	return false
+
+
+## W19Y (adım 14): gösterilen eşyayla yürüdü, durunca bacak/beden toplanacak (_tut_topla)
+var _tut_yurudu := false
+## Eşyayla yürümeye giriş ağırlığı (0 -> 1, TUT_GIRIS sn) ve önceki karenin hızı. Yürüyüş dalı bacak/kol x'ini doğrudan
+## yazar (normal yürüyüşte katman 1 klibi örter); katman 2'deki eşya gösterende bacak bayat _walk_phase'ten tek karede
+## açılıyordu (yv1 tut_olc: kare başı 0,14-0,25 rad, kararlı yürüyüşte 0,07) ve _tutarken_jest pozundaki boş kol yürüyüş
+## salınımına sıçrıyordu. Girişte yazım ağırlığı max(k, smoothstep(_tut_w)): ilk karelerde yumuşak izler, TUT_GIRIS sonunda
+## tam salınım (kararlı yürüyüş birebir aynı)
+var _tut_w := 0.0
+var _tut_v := 0.0
+const TUT_GIRIS := 0.3
+## W19Y (adım 14, yv2 birak_yuru): eşyayı bırakış ağırlığı (release_item'da 0, TUT_GIRIS sn'de 1). Bırakıp hemen yürüyende
+## GDeri katman 2'de kalırken (bırakıştan sonra 3 kare, sonra KARISIM) yürüyüş dalı tutuş pozundaki kolu ve toplanmış bacağı
+## salınıma tek karede yazıyordu: arm_r x -0,82 -> 0,15 rad, modelin sol eli 0,32 boy/kare (yv2 tut_olc birak_yuru 0,306-0,324;
+## HEAD'de 0,276-0,292). Bu sürede yazım ağırlığı max(k, smoothstep(_birak_w)) (eşyayla yürümeye girişteki _tut_w gibi)
+var _birak_w := 1.0
+
+
+## Eşya gösteren durunca bacakları, bedeni ve boş kolu (arm_l: _tutarken_jest'in dinlenme pozu) dik duruşa toplar;
+## toplanmadıysa true (sürsün). kol_dinamik tdur: boş kol salınımın son açısında (4-6°) kalıp bırakışta el sıçraması HEAD'in
+## 0,26'sından 0,30 boy/kareye çıkıyordu
+func _tut_topla(k: float, kol := true) -> bool:
+	var kz := -arm_rest_z - (TUCK_Z if tuck_l else 0.0)
+	if arm_l and kol:
+		_set_xz(arm_l, lerpf(arm_l.rotation.x, 0.0, k), lerpf(arm_l.rotation.z, kz, k))
+		_elbow(elbow_l, TUCK_EL if tuck_l else -0.14, k)
+	if leg_l:
+		_set_xz(leg_l, lerpf(leg_l.rotation.x, 0.0, k), lerpf(leg_l.rotation.z, 0.0, k))
+	if leg_r:
+		_set_xz(leg_r, lerpf(leg_r.rotation.x, 0.0, k), lerpf(leg_r.rotation.z, 0.0, k))
+	_knee(knee_l, 0.0, k)
+	_knee(knee_r, 0.0, k)
+	body.position.y = lerpf(body.position.y, 0.0, k)
+	_set_xz(body, lerpf(body.rotation.x, 0.0, k), lerpf(body.rotation.z, 0.0, k))
+	var en := absf(body.rotation.x) + absf(body.rotation.z) + absf(body.position.y) * 10.0
+	if arm_l and kol:
+		en += absf(arm_l.rotation.x) + absf(arm_l.rotation.z - kz)
+	for n: Node3D in [leg_l, leg_r, knee_l, knee_r]:
+		if n:
+			en += absf(n.rotation.x) + absf(n.rotation.z)
+	# 0,03: _set_xz/_knee/_elbow 0,0004'ten küçük adımı yazmaz, k≈0,27'de her eklem ~0,0015 rad'da durur; 11 terimle toplam
+	# 0,01'in üstünde kalıp toplama hiç bitmiyordu (yv1 tut_olc: hikmet/asker tut_dur2 sonunda _tut_yurudu açık kaldı)
+	return en > 0.03
+
+
+## Kalıcı geri dönüş bayrakları (W19Y adım 14): GDERI_HELD0 (silahlı yürüyüşte iki kol da kısık), GDERI_TUTYURU0 (eşya
+## tutan yürüyüş dalına girmez)
+static var _held0 := OS.has_environment("GDERI_HELD0")
+static var _tutyuru0 := OS.has_environment("GDERI_TUTYURU0")
+static var _birak0 := OS.has_environment("GDERI_BIRAK0")      # W19Y: bırakışta yürüyüş yazımı rampasız (HEAD)
 
 
 ## Yürüyüş kadansı (rad/sn, iki adım bir tur): basan ayak kaymasın diye adım boyu hızdan (bacak 0,66 m: yürürken
@@ -527,6 +1917,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	var k := clampf(delta * 8.0, 0.0, 1.0)
 	# Taşıyıcısına göre (yerel) konum: gemide, kayıkta, arabada duranlar taşıyıcı ilerlerken yürümez
 	var gp := owner.position
+	_tut_v = speed      # W19Y (adım 14): önceki karenin hızı (eşyayla yürümeye girişte yavaşlama denetimi; konuşurken de güncel)
 	if _last_pos != Vector3.INF and delta > 0.0:
 		var dist := Vector2(gp.x - _last_pos.x, gp.z - _last_pos.z).length()
 		if dist < 2.0:   # daha büyük sıçrama ışınlanmadır, yürüme sayılmaz
@@ -560,9 +1951,33 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			and activity == "" and not OS.has_environment("RIG_TUTJEST0"):
 		# inceleme15 (12, Nihat formu gösterirken konuşuyor: "kollar kaskatı, jest yok"): sağ elde gösterilen eşya varken
 		# (hold_item, okuma değil) sol el anlatır; sağ kol ve baş eşyada kalır
+		# W19Y (adım 14): eşyayla yürürken konuşmaya geçende bacak/beden toplanır (kol _tutarken_jest'te)
+		if _tut_yurudu:
+			_tut_yurudu = _tut_topla(k, false)
+		_tut_w = 0.0
 		_tutarken_jest(delta)
 		return
-	if lock > 0 or busy:
+	# W19Y (plan adım 14): gösterilen eşyayı tutarken (hold_item: lock 1, okuma değil) YÜRÜYEN yürüyüş dalından geçer
+	# (bacak adımı, boş arm_l'nin salınımı); arm_r/elbow_r (bebeğin r'si = modelin anatomik SOL kolu) ve baş eşyada kalır.
+	# Önce lock > 0 burada dönüyordu: kol_dinamik tyuru (1,25 m/sn) iki kol öne-arka pp 0°, bacak adımı yok (3 Hikmet
+	# tepsiyle kayarak yürüyordu). Okuyarak yürüme ve eşyayla konuşma (_tutarken_jest, yukarıda) değişmez
+	var tut := lock == 1 and not busy and _held != null and not _held_read and activity == "" and not _tutyuru0
+	# Yavaşlarken (konuşarak yürüyüp duran: rig.speed sönüyor) yürüyüş dalına GİRİLMEZ: girilse 0,1-0,2 sn bacak açılıp kapanır,
+	# el 0,04-0,07 boy/kare sıçrar (yv1 tut_dur3); önceki karede yürüyüş dalında olan (_tut_w > 0) sürer. _tut_yurudu burada
+	# ölçüt değil: toplama sürerken de açık, yavaşlayan konuşmacıyı yürüyüşe sokuyordu
+	var tut_yuru := tut and speed > 0.35 and (_tut_w > 0.0 or speed >= _tut_v * 0.995)
+	_tut_w = minf(1.0, _tut_w + delta / TUT_GIRIS) if tut_yuru else 0.0
+	_birak_w = minf(1.0, _birak_w + delta / TUT_GIRIS)
+	if tut_yuru:
+		_tut_yurudu = true
+	elif tut and _tut_yurudu:
+		# Eşyayla yürüyüp durunca bacaklar toplanır, beden dikleşir (yürüyüş dalının son pozunda donmasın); hiç yürümeyen
+		# gösterenin duruşu HEAD'deki gibi el sürülmeden kalır
+		_tut_yurudu = _tut_topla(k)
+		return
+	else:
+		_tut_yurudu = false
+	if (lock > 0 and not tut_yuru) or busy:
 		return
 	if DurusKit.var_mi(activity):
 		DurusKit.uygula(self, delta, talking)
@@ -577,35 +1992,49 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		var amp := clampf(speed / 3.0, 0.35, 1.0)
 		var run := clampf((speed - 3.2) / 2.0, 0.0, 1.0)
 		var sw := sin(_walk_phase)
+		# W19Y (adım 14): eşya gösterenin yürüyüşe girişinde yazım ağırlığı (yukarıda _tut_w), eşyayı bırakıştan sonra
+		# TUT_GIRIS boyunca _birak_w ile; öbür yürüyüşlerde 1 (değişmez)
+		var gk := maxf(k, smoothstep(0.0, 1.0, _tut_w)) if tut_yuru else 1.0
+		if not tut_yuru and _birak_w < 1.0:
+			gk = maxf(k, smoothstep(0.0, 1.0, _birak_w))
 		# Her eksen ayrı yazılınca alt ağaç iki kez dolaşılır: x ve z tek yazışta
 		if leg_l:
-			_set_xz(leg_l, sw * (0.55 + run * 0.2) * amp, lerpf(leg_l.rotation.z, 0.0, k))
+			_set_xz(leg_l, lerpf(leg_l.rotation.x, sw * (0.55 + run * 0.2) * amp, gk), lerpf(leg_l.rotation.z, 0.0, k))
 		if leg_r:
-			_set_xz(leg_r, -sw * (0.55 + run * 0.2) * amp, lerpf(leg_r.rotation.z, 0.0, k))
+			_set_xz(leg_r, lerpf(leg_r.rotation.x, -sw * (0.55 + run * 0.2) * amp, gk), lerpf(leg_r.rotation.z, 0.0, k))
 		# Diz: bacak öne salınırken bükülür, basarken düzleşir (koşuda daha çok)
-		_knee(knee_l, (0.12 + maxf(0.0, sin(_walk_phase - 1.3)) * (0.75 + run * 0.7)) * amp)
-		_knee(knee_r, (0.12 + maxf(0.0, sin(_walk_phase - 1.3 + PI)) * (0.75 + run * 0.7)) * amp)
+		_knee(knee_l, (0.12 + maxf(0.0, sin(_walk_phase - 1.3)) * (0.75 + run * 0.7)) * amp, gk)
+		_knee(knee_r, (0.12 + maxf(0.0, sin(_walk_phase - 1.3 + PI)) * (0.75 + run * 0.7)) * amp, gk)
 		var carrying := activity == "carry" and arm_l != null and arm_r != null     # yük taşıyan kol sallamaz (yük ellerde kalır)
 		# Elinde mızrak/kazma/kılıç olan kolunu az sallar ve dirseğini az bükür: uzun eşya dirsekle birlikte döner, tam
 		# sallanınca (koşuda dirsek 1,2 rad) sap gövdeyi ve başı deliyordu
 		var held := 0.3 if owner != null and owner.has_meta("armed") else 1.0
+		# W19Y (plan adım 14): kısma yalnız eşyalı kola (kalkan ya da dirsekte eşya; eşya bulunamazsa sağ). Önce iki kola
+		# birden: kol_dinamik ayuru (armed) iki kol öne-arka pp 6°, mızraklı/kılıçlı askerin boş kolu kaskatı
+		var held_l := held
+		var held_r := held
+		if held < 1.0 and not _held0:
+			var sol := arm_shield != null or _esyali(elbow_l)
+			var sag := _esyali(elbow_r) or not sol
+			held_l = held if sol else 1.0
+			held_r = held if sag else 1.0
 		if arm_l and not carrying and tuck_l:
 			_set_xz(arm_l, -sw * 0.08 * amp, lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, k))
 		elif arm_l and not carrying:
-			_set_xz(arm_l, -sw * (0.45 + run * 0.25) * amp * held, lerpf(arm_l.rotation.z, -arm_rest_z - 0.02, k))
-		if arm_r and not beam_arm and not carrying:
-			_set_xz(arm_r, sw * (0.45 + run * 0.25) * amp * held, lerpf(arm_r.rotation.z, arm_rest_z + 0.02, k))
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, -sw * (0.45 + run * 0.25) * amp * held_l, gk), lerpf(arm_l.rotation.z, -arm_rest_z - 0.02, k))
+		if arm_r and not beam_arm and not carrying and not tut_yuru:
+			_set_xz(arm_r, lerpf(arm_r.rotation.x, sw * (0.45 + run * 0.25) * amp * held_r, gk), lerpf(arm_r.rotation.z, arm_rest_z + 0.02, k))
 		# Dirsek: yürürken hafif, koşarken belirgin bükük; öne salınan kol biraz daha bükülür
 		if not carrying and tuck_l:
 			_elbow(elbow_l, TUCK_EL, k)
 		elif not carrying:
-			_elbow(elbow_l, -(0.25 + run * 1.0 + maxf(0.0, -sw) * 0.25) * amp * held, k)
-			if not beam_arm:
-				_elbow(elbow_r, -(0.25 + run * 1.0 + maxf(0.0, sw) * 0.25) * amp * held, k)
+			_elbow(elbow_l, -(0.25 + run * 1.0 + maxf(0.0, -sw) * 0.25) * amp * held_l, k)
+			if not beam_arm and not tut_yuru:
+				_elbow(elbow_r, -(0.25 + run * 1.0 + maxf(0.0, sw) * 0.25) * amp * held_r, k)
 		# Adımda iki kez inip kalkma, kalça yalpası, koşuda öne eğilme; baş sarsıntıyı dengeler
-		body.position.y = (absf(sw) * 0.035 - 0.012 * run) * amp
+		body.position.y = lerpf(body.position.y, (absf(sw) * 0.035 - 0.012 * run) * amp, gk)
 		_set_xz(body, lerpf(body.rotation.x, (0.06 + run * 0.14) * amp, k), lerpf(body.rotation.z, sw * 0.035 * amp, k))
-		if head:
+		if head and not tut_yuru:     # W19Y (adım 14): eşya gösteren yürürken de başı eşyada kalır (hold_item'ın eğişi)
 			var wg := _player_glance() if stare_t > 0.0 else Vector3.INF      # sokak gözü: yürürken de başını çevirir
 			head.rotation = head.rotation.lerp(wg if wg != Vector3.INF else Vector3(-0.04 * run - absf(sw) * 0.03, 0, -sw * 0.03), k)
 		if activity == "carry" and arm_l and arm_r:
@@ -647,8 +2076,13 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		head.rotation = head.rotation.lerp(ht, clampf(delta * 4.0, 0.0, 1.0))
 	if arm_l == null or arm_r == null:
 		return
-	# Kollar: konuşurken jest (öne uzatma, açma, havaya kaldırma), boşta hafif salınım
-	if talking:
+	# Kollar: konuşurken jest (öne uzatma, açma, havaya kaldırma), boşta hafif salınım. Tanı aracı jesti _gesture_t = 100
+	# ile sabitlerse (tests/_karakter/jest_kare) eski dal: sabit poz.
+	if (talking or _jdon_suruyor() or (JP_DON and _t - _jkonus_son < JP_SON_TUT)) and JP_ACIK and model_kol and _gesture_t < 30.0:
+		# Konuşma dönüş sürerken biterse dönüş yarıda kesilmez (boşta dalı kolu kendi lerp'iyle alıyordu); konuşma bitince
+		# kollar JP_SON_TUT boyunca yayla dinlenmeye iner
+		_konus_jest(delta)
+	elif talking:
 		_gesture_t -= delta
 		if _gesture_t <= 0.0:
 			_gesture_t = randf_range(0.9, 2.0)
@@ -695,18 +2129,47 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			_jest_w = minf(1.0, jw + delta / JEST_SON)
 			_jest_son = _t
 	else:
+		_jest_son_yay(delta)
 		var sway := sin(_t * 1.8) * 0.05
+		# sw_l: sol kolun salınımı (eski: sağın aynası -sway)
+		var sw_l := -sway
+		# W19 K1: boşta dalı yeniden başladı (konuşma araya girdi; tepki, iş ve yürüyüş _fidget'te sıfırlar): yarıda kesilen
+		# kıpırdanma sürmez. Satır başında kesilen kıpırdanma satır sonunda zarfın ortasından sürüyor, GDeri kol beklemesini
+		# atlıyordu (w19 k1v1 kod okuması)
+		if _KIPIR and _t - delta - _bos_son > 0.001:
+			_fid_left = 0.0
 		var fg := _fidget(delta)            # arada kıpırdanma: Vector4(sağ x, sağ z, sol x, sol z) + dirsekler
 		var kf := k * 0.35
+		# Dinlenme pozu (salınım ve kıpırdanma bunun üstüne): [sağ kol x, z, sol kol x, z], [sağ, sol dirsek]
+		var dk := Vector4(0.0, arm_rest_z, 0.0, -arm_rest_z)
+		var de := Vector2(-0.14, -0.14)
+		if _KIPIR:
+			if _sw_f <= 0.0:
+				_salinim_kur()
+			sway = sin(_t * _sw_f) * _sw_a
+			sw_l = sin(_t * _sw_f * SW_SOL_F + _sw_p) * _sw_a * SW_SOL_A
+			# Kare hızından bağımsız (clamp(delta × 2,8) düşük kare hızında doyuyordu; w18 D-eksik 9)
+			kf = 1.0 - exp(-KIPIR_KF * delta)
+			# Dinlenmeye dönüş iki aşamalı (ara hedef de dinlenmeye aynı hızla gider): jestten, tepkiden ya da yürüyüşten
+			# dönen kol sıfır hızla başlar. Tek aşamalı lerp hızı ilk karede tepeye çıkarıyordu: satır sonunda el 1/15 sn'de
+			# 6-7 cm (0,9-1,1 m/s; st/s1_konus). Salınım ve kıpırdanma (zarflı) tek aşamada kalır: genlikleri küçülmesin
+			if _t - delta - _bos_son > 0.001:
+				_bos_kol = Vector4(arm_r.rotation.x - sway, arm_r.rotation.z, arm_l.rotation.x - sw_l, arm_l.rotation.z)
+				_bos_el = Vector2((elbow_r.rotation.x if elbow_r else -0.14) + sway, (elbow_l.rotation.x if elbow_l else -0.14) + sw_l)
+			_bos_son = _t
+			_bos_kol = _bos_kol.lerp(dk, kf)
+			_bos_el = _bos_el.lerp(de, kf)
+			dk = _bos_kol
+			de = _bos_el
 		if not beam_arm:
-			_set_xz(arm_r, lerpf(arm_r.rotation.x, sway + fg[0], kf), lerpf(arm_r.rotation.z, arm_rest_z + fg[1], kf))
-			_elbow(elbow_r, -0.14 - sway + fg[4], kf)
+			_set_xz(arm_r, lerpf(arm_r.rotation.x, dk.x + sway + fg[0], kf), lerpf(arm_r.rotation.z, dk.y + fg[1], kf))
+			_elbow(elbow_r, de.x - sway + fg[4], kf)
 		if tuck_l:
-			_set_xz(arm_l, lerpf(arm_l.rotation.x, -sway * 0.3, kf), lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, kf))
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, sw_l * 0.3, kf), lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, kf))
 			_elbow(elbow_l, TUCK_EL, kf)
 		else:
-			_set_xz(arm_l, lerpf(arm_l.rotation.x, -sway + fg[2], kf), lerpf(arm_l.rotation.z, -arm_rest_z + fg[3], kf))
-			_elbow(elbow_l, -0.14 + sway + fg[5], kf)
+			_set_xz(arm_l, lerpf(arm_l.rotation.x, dk.z + sw_l + fg[2], kf), lerpf(arm_l.rotation.z, dk.w + fg[3], kf))
+			_elbow(elbow_l, de.y - sw_l + fg[5], kf)
 	_shield_arms(k)
 	_beam_arm(k)
 
@@ -1213,6 +2676,33 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 var _fid_t := -1.0
 var _fid_left := 0.0
 var _fid_kind := -1
+var _fid_top := 0.0            # W19 K1: süren kıpırdanmanın toplam süresi (zarf)
+## W19 K1 (adım 1): GDeri yazar: model Tripo katmanında (w2 = 0), bebeğin kolu görünmüyor. O sürede kıpırdanma yok: katman
+## 1'de bebekte gizli süren "başını kaşır" (kol -2,55) konuşma, tepki ya da eşya girişinde açığa çıkıyordu (buro_riza satır
+## başı el 1/15 sn'de 28 cm göğse; st/deneme 4,27 m/s, w18 C5). Görünür katman 1'de Tripo idle zaten kıpırdıyor. Katman
+## 1'e dönerken (kollar dinlenmeyi beklerken) de true: kıpırdanma kol beklemesini kesmesin
+var katman1 := false
+## W19 K1 (adım 15; sahibi: "el kol hareketleri bozuk", Büro figüranı eşyayı başına sokuyordu): kapatma GDERI_KIPIR0=1
+static var _KIPIR := not OS.has_environment("GDERI_KIPIR0")
+## Kıpırdanma zarfı: giriş ve çıkış bu kadar sn smoothstep. Basamak tür ve tek aşamalı lerp elin hızını ilk karede tepeye
+## çıkarıyordu (Büro: Evliya, Sokrates, Kolomb, Diyojen 4,4-4,8 m/s; el 2 karede ~90 cm başa, w18 d r1/r2)
+const FID_ZARF := 0.7
+## Boşta kollar dinlenme hedefine bu hızla (1/sn) yaklaşır: eski k × 0,35 = delta × 2,8 (60 fps'te aynı)
+const KIPIR_KF := 2.8
+## Kişiye özgü boşta salınımı: herkes aynı sin(_t × 1,8) × 0,05'le, sağ ve sol ayna (yürür gibi zıt) sallanıyordu (w18 A7).
+## Frekans (rad/sn) ve genlik (rad) aralığı; sol kolun frekans ve genlik oranı (ayna değil, kendi evresiyle). Ortalama
+## genlik eskisi kadar (sağ 0,0475, sol 0,038 rad): "kaskatı" şikâyeti geri gelmesin
+const SW_F := Vector2(1.3, 2.2)
+const SW_A := Vector2(0.035, 0.06)
+const SW_SOL_F := 0.9
+const SW_SOL_A := 0.8
+var _sw_f := 0.0
+var _sw_a := 0.05
+var _sw_p := 0.0
+## Boşta dalının dinlenmeye dönüş ara hedefi (iki aşamalı) ve dalın son çalıştığı _t
+var _bos_kol := Vector4.ZERO
+var _bos_el := Vector2.ZERO
+var _bos_son := -1e9
 const FIDGETS := [
 	[-2.55, 0.12, 0.0, 0.0, -2.1, 0.0],    # başını kaşır (sağ kol yukarı, önkol başa katlanır)
 	[-0.75, -0.25, -0.75, 0.25, -1.3, -1.3], # ellerini ovuşturur (önde buluşur)
@@ -1224,13 +2714,17 @@ const FIDGETS := [
 
 func _fidget(delta: float) -> Array:
 	var none := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	if lock > 0 or activity != "" or speed > 0.2:
+	if lock > 0 or emote_hazir > 0 or activity != "" or speed > 0.2 or katman1:
 		_fid_left = 0.0
 		return none
 	if _fid_t < 0.0:
 		_fid_t = randf_range(3.0, 14.0)
 	if _fid_left > 0.0:
 		_fid_left -= delta
+		if _KIPIR:
+			var env := smoothstep(0.0, 1.0, minf((_fid_top - _fid_left) / FID_ZARF, _fid_left / FID_ZARF))
+			var f: Array = FIDGETS[_fid_kind]
+			return [f[0] * env, f[1] * env, f[2] * env, f[3] * env, f[4] * env, f[5] * env]
 		return FIDGETS[_fid_kind]
 	_fid_t -= delta
 	if _fid_t <= 0.0:
@@ -1240,8 +2734,40 @@ func _fidget(delta: float) -> Array:
 		# başa, eteğe ve gövdeye girerdi; yalnız omuz silkme (4) kalır
 		if owner != null and owner.has_meta("armed"):
 			_fid_kind = FIDGETS.size() - 1
+		elif _KIPIR:
+			_fid_kind = _fid_sec(_fid_kind)
 		_fid_left = randf_range(1.2, 2.4)
+		_fid_top = _fid_left
 	return none
+
+
+## W19 K1 (adım 15): eşyalı kol kıpırdanmada kullanılmaz (figüran eşyası _holding: Diyojen'in feneri, Galileo'nun dürbünü,
+## Sokrates'in asası). Yalnız "armed" metasına bakılıyordu: sağ elinde fener olan Diyojen başını kaşırken fener başın içine
+## giriyordu (w18 dv f0 #27-#48). Bebeğin sağ eli (_holding[1]) doluysa yalnız sol kol (2 kuşak) ya da omuz (4), sol eli ya
+## da iki eli doluysa omuz. "Başını kaşır" (0) seçilmez: bebeğin kol açısı modelde eli başa götürmüyor. HEAD'de (-2,55) el
+## omuz arkasına katlanıp iki kez sıçrıyordu; plandaki -2,2 (dirsek -2,1, 1,6 sn) ile el omuzdan 0,13-0,25 m aşağıda, 0,11-0,19 m
+## önde, avuç açık ~1,5 sn "el uzatma" pozu (el-baş en az 0,41-0,43 m; w19 k1v1 st/m_p_kipir_*). Poz taraması (x -2,0..-2,8,
+## z -1,3..+0,5, dirsek -0,9..-2,3; w19 k1 st/kasi1-4) hiçbir değerde eli başa değdirmedi (el-baş >= 0,30 m): üst kol
+## burulması ya da baş kemiğine IK gerekir. Seçim türden ve Rig zamanından (rastgele sayı çekilmez: sahnelerin rastgele
+## dizisi değişmesin)
+func _fid_sec(kind: int) -> int:
+	var r: bool = _holding[1]
+	var l: bool = _holding[0]
+	var izin: Array = [1, 2, 3, 4]
+	if l:
+		izin = [4]
+	elif r:
+		izin = [2, 4]
+	return kind if kind in izin else int(izin[int(absf(_t) * 7.0) % izin.size()])
+
+
+## W19 K1 (adım 15): kişiye özgü salınım değerleri (kişinin rastgele başlangıç evresi _t'den: rastgele dizisi değişmez)
+func _salinim_kur() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(_t)
+	_sw_f = r.randf_range(SW_F.x, SW_F.y)
+	_sw_a = r.randf_range(SW_A.x, SW_A.y)
+	_sw_p = r.randf_range(0.8, 2.4)
 
 
 ## Oyuncu yakındaysa (4,5 m) ve önündeyse başını ona çevirir (insan gibi: yanından geçene bakar). Baş yerel dönüşü
@@ -1309,14 +2835,62 @@ func _idle_head(delta: float) -> bool:
 const GOVDE_EMOTE := ["bow", "lean", "nod"]
 var emote_govde := 0          # süren gövde tepkisi sayısı (lock'un bu kadarı kolları tutmaz)
 
+
+## W19: kilitli tepki ya da el ele vermeden önce katman 1'deki kişinin bebek kolları dinlenme pozuna (kıpırdanma biter)
+func kol_dinlen() -> void:
+	var sw := sin(_t * 1.8) * 0.05
+	_set_xz(arm_r, sw, arm_rest_z)
+	_set_xz(arm_l, -sw, -arm_rest_z)
+	_elbow(elbow_r, -0.14 - sw)
+	_elbow(elbow_l, -0.14 + sw)
+	_fid_left = 0.0
+
+
+## W19M onarım (çürütücü mv1 küçük; bölüm 7 fes çıkarma): tepkinin tepe anı (şapka tepkisinde el başta). tepede
+## işi o an yapar, kol ondan sonra iner. Önceden tepki bitince (el göğüsten dinlenmeye inmişken) baştaki şapka kendiliğinden
+## değişiyordu. Tepki tepeye varmadan biterse iş sonunda yapılır. İş tepkinin sahibini silmemeli (tween onunla ölür, await
+## dönmez: bölüm 4'te fes düğüm değiştirdiği için tepede yapılmaz). GDERI_SAPKATEPE0=1: eski sıra (tepki, sonra iş)
+signal emote_tepe(kind: String)
+
+func tepede(kind: String, is_: Callable) -> void:
+	if OS.has_environment("GDERI_SAPKATEPE0"):
+		await emote(kind)
+		is_.call()
+		return
+	var yapildi := [false]
+	var f := func(_k: String):
+		if not yapildi[0]:
+			yapildi[0] = true
+			is_.call()
+	emote_tepe.connect(f, CONNECT_ONE_SHOT)
+	await emote(kind)
+	if emote_tepe.is_connected(f):
+		emote_tepe.disconnect(f)
+	if not yapildi[0]:
+		is_.call()
+
 func emote(kind: String) -> void:
 	if not owner.is_inside_tree() or arm_l == null or arm_r == null:
 		return
+	if EMOTE_YENI:
+		await _emote_yeni(kind)
+		return
+	if kind == "kahkaha":
+		kind = "laugh"      # güçlü gülme (W19 adım 12): klibi yoksa ya da eski yolda bebeğin gülmesi
 	lock += 1
 	var govde := kind in GOVDE_EMOTE
 	if govde:
 		emote_govde += 1
 	var tw := owner.create_tween()
+	_emote_tw(kind, tw)
+	await tw.finished
+	lock -= 1
+	if govde:
+		emote_govde -= 1
+
+
+## Tepkinin tween adımları (GDERI_EMOTE0 ile eski yol; yeni yolda yeniden kurulan tepkiler _emote_yeni_tw'de)
+func _emote_tw(kind: String, tw: Tween) -> void:
 	match kind:
 		"surprise":
 			tw.set_parallel(true)
@@ -1558,6 +3132,7 @@ func emote(kind: String) -> void:
 			tw.tween_property(arm_r, "rotation", Vector3(-2.75, 0, 0.1), 0.3)
 			if elbow_r:
 				tw.parallel().tween_property(elbow_r, "rotation:x", -0.7, 0.3)
+			tw.tween_callback(func(): emote_tepe.emit("hat"))     # W19M: el baştayken şapka değişir (Person.emote_tepede)
 			tw.tween_interval(0.25)
 			tw.tween_property(arm_r, "rotation", Vector3(-0.9, 0, -0.35), 0.35)
 			if elbow_r:
@@ -1616,10 +3191,634 @@ func emote(kind: String) -> void:
 			tw.tween_interval(1.2)
 		_:
 			tw.tween_interval(0.1)
+
+
+## ---------------------------------------------------------------------------------------------------------------------
+## W19M (plan adım 8; w18 inceleme D1/D3, C9): tepki kalkışı, tepe ve dönüşü. Eski tepki 0,15 sn DOĞRUSAL tween'le
+## kalkıyor (kalkış tepesi 9-18 m/s; stüdyo a_e15), tepede tamamen donuyor (el hızı 0,01-0,04 m/s), bitişte kol son
+## pozda bırakılıp kilit kalkınca GDeri'nin sarkıtması ve katman karışımı kolu TEK KAREDE ~1 m çakıyordu (13-18 m/s);
+## aynı tepki her kişide kare kare aynıydı (tepe karesi farkı 0). Yeni yol: kişiye göre gecikme, hız ve açı payı;
+## SINE kalkış; tepe bekleyişinde kol gerçekten iner ya da kıpırdar; bitişte kilit bırakılmadan önceki poza iki aşamalı
+## dönüş. GDERI_EMOTE0=1 eski yol.
+static var EMOTE_YENI := not OS.has_environment("GDERI_EMOTE0")
+## W19M onarım (çürütücü mv1 küçük): kalkış en az EMOTE_KALK_EN sn (plan); kısa kalkışlı tepkilerde kişisel hız (EMOTE_HIZ
+## en çok 1,15) buna göre kısılır: silkme 0,27 / 1,15 = 0,235, gülme 0,25 / 1,15 = 0,217 sn oluyordu. Uzun kalkışlar
+## (≥ 0,33) 1,15'te de ≥ 0,287. Silkme ve gülmenin kalkışı küçük (omuz 0,15-0,35 rad): uzatınca kilit tabanın 1,3 katını aşıyordu
+const EMOTE_KALK_EN := 0.28
+## Ölçü günlüğü (tools/w19m/olc_faz.py okur): GDERI_EMOTEIZ=1 iken tween başı ve dönüş başı motor karesiyle yazılır
+static var EMOTE_IZ := OS.has_environment("GDERI_EMOTEIZ")
+const EMOTE_KALK_SILK := 0.27
+const EMOTE_KALK_GUL := 0.25
+const EMOTE_KISA := {"shrug": EMOTE_KALK_SILK, "laugh": EMOTE_KALK_GUL, "cheer": 0.3}
+## Süren tepkinin adı ve sayacı (GDeri, adım 12: modelin Tripo tepki klibi; iç içe tepkide en son başlayan)
+var emote_tur := ""
+var emote_say := 0
+## Dönüşsüz tepkiler: yalnız başı/gövdeyi oynatıp kendileri geri getirenler
+const EMOTE_DONUS_YOK := ["bow", "lean", "nod", "wink", "sigh"]
+## Başlangıç gecikmesi üst sınırı (sn): kalabalıkta (20o bütün ekip cheer) aynı anda verilen tepki aynı karede kalkmasın.
+## 0,18'de tepe karesi modeller arasında ±1 kare kayıyordu (w18 d e1), 0,35 ile ≥ 2 kare (stüdyo e15)
+const EMOTE_GEC := 0.35
+## Aynı karede tepki verenler gecikme aralığında altın oranla sıralanır (0, 0,38, 0,76, 0,15 ... × EMOTE_GEC, ±0,03 pay):
+## düz rastgele gecikmeyle üç kişiden ikisi tepkilerin üçte birinde aynı karede kalkıyordu (stüdyo p4_e15: surprise, cheer,
+## think tepe karesi farkı 1)
+const EMOTE_SIRA := 0.381966
+static var _em_kare := -1
+static var _em_sira := 0
+## Kişiye göre hız çarpanı aralığı (0,62 yavaşlatma reddedildi: surprise kilidi 0,8'den 2,1 sn'ye çıkıyordu, w18 dv r_fix)
+const EMOTE_HIZ := Vector2(0.85, 1.15)
+## Kol açılarına kişiye göre pay (rad; z'de yarısı: kol gövdeye girmesin)
+const EMOTE_PAY := 0.12
+## Katman 1'deki (Tripo idle) kişide bebek kolu karışım bebeğe en az bu kadar geçince kalkar: karışımın ortasında kalkan
+## kol ara karede T pozu veriyordu (w18 dv r_fix Hikmet #0, w2 0,54). En çok EMOTE_W2_SN beklenir (görünmeyen kişi)
+const EMOTE_W2 := 0.7
+const EMOTE_W2_SN := 0.4
+## Tepki bitince kıpırdanma en az bu kadar (sn) ertelenir (kişi katman 1'e iner: orada kıpırdanma görünmez)
+const EMOTE_FID_ERTELE := 2.0
+## Tripo tepki klibinin bekleyiş payı (sn): klip süresi akmazsa (GDeri işlemiyor) Rig en çok süre + bu kadar bekler
+const EMOTE_KLIP_PAY := 1.0
+## Dönüş süresi elin yolundan (W19M onarım 1): bebeğin elinin dönüş eğrisi boyunca EMOTE_ORNEK noktada ölçülen SINE hız
+## tepesi (modelin elinin düz yolunun bebeğinkine oranı EMOTE_OLC içinde çarpılır) EMOTE_DON_V olacak kadar, [EMOTE_DON_EN,
+## EMOTE_DON_UST] içinde; kişinin hız çarpanı dönüşe uygulanmaz. Düz uzaklık × 1,15 tahmini dirseği açılan dönüşte eli
+## az sayıyordu (think: tahmin 2,5, ölçü 3,0-4,0 m/s; r2_e30/r3_e30). Planın açı × 0,28 ve 0,45-0,7 sn'si kalkık kolda 3 m/s'yi aşıyordu (stüdyo
+## p1_e15: wave 3,7-3,9, cheer 4,5-5,1 m/s); açıyla 0,3 × (omuz + dirsek / 2), 0,45-0,95 sn ise dirseği katlı tepkilerde
+## (yüze el, çeneye el: dirsek 2 rad açılır ama el 0,8 m gider) dönüşü gereksiz uzatıp kilidi tabanın 2 katına çıkarıyordu
+## (mv1: facepalm 1,07 -> 2,03-2,10 sn, son tepe 2,3-2,45 m/s). EMOTE_DON_V 2,5: model eli bebeğinkinden %10-15 hızlı
+## (asker_yeniceri), ölçüt < 3 m/s
+const EMOTE_DON_V := 2.75
+## Kalkık koldaki (Bezier) dönüşte: tahmin el hızını %5-15 az sayıyor (r5_e30 cheer/wave: 2,5 hedefle 2,7-2,9 m/s; Euler
+## arası dönüşte 2,5 hedefle 2,2-2,4 m/s, EMOTE_DON_V 2,75)
+const EMOTE_DON_V_KALKIK := 2.5
+const EMOTE_ORNEK := 12
+const EMOTE_OLC := Vector2(0.8, 1.5)
+## En kısa dönüş 0,4 sn (planın 0,45'i; W19M onarım 2): cheer pozunda el yolu ~0,7 m, yamukla 0,4 sn'de tepe ~2,4 m/s;
+## 0,45 ile kilit 0,30 + 0,08 + 0,45 + kare yuvarlaması 0,86-0,90 sn (ölçüt 0,87)
+const EMOTE_DON_EN := 0.4
+const EMOTE_DON_UST := 0.85
+## Kalkık kol (x bundan küçük: omuz hizasının üstü) eklem uzayında ikinci derece Bezier ile iner; denetim noktası üst kol
+## EMOTE_ARA_X, dirsek EMOTE_ARA_D, z = dinlenme + EMOTE_YANA (eğri bu noktaya varmaz, ona çekilir: ortada üst kol -0,8,
+## dirsek -1,6). Önkol iniş boyunca yukarı katlı kalır, el göğsün önünden aşağı süzülür. Doğrudan Euler arası düz kolu öne
+## yatay geçiriyordu ("zombi kol", w18 dv e1 wave #47-#48); planın ara pozu (x × 0,55, z = dinlenme + 0,5, dirsek -1,2) de
+## (stüdyo p7_e15: cheer 9, wave 4 kare Z). Tarama (iki parçalı kol 0,27 + 0,30 m, cheer/wave başlangıcı): omuz hizasında
+## elin öne uzaklığı ≤ 0,40 m (zombi eşiği kol boyunun %80'i 0,46), el tepesi 2,3 m/s; yana savrulma (T) yok
+const EMOTE_KALKIK := -1.4
+const EMOTE_YANA := 0.2
+const EMOTE_ARA_X := -0.3
+const EMOTE_ARA_D := -2.9
+## W19M onarım 2 (çürütücü mv2: kilit ≤ tabanın 1,3 katı 5/9 tepkide tutmuyordu): katman 1'deki kişinin katman 2'ye geçiş
+## bekleyişi (EMOTE_W2, plan adım 8) kilitten ÖNCE, hazırlıkta: bebek kolu dinlenmede, GDeri katman 2'ye geçer (_k1_mi),
+## bacak IK'da (_bacak_kuyruk), kıpırdanma yok. Kilit kol tween'iyle başlar. Planın kendi en küçük süreleriyle (bekleyiş
+## 0,13-0,17 + kalkış 0,28 + dönüş 0,45 sn) cheer bekleyiş kilitte sayılınca tutuşsuz bile 0,86-0,90 sn (taban 0,67 × 1,3 = 0,87):
+## bekleyiş, gecikme gibi tepkinin başlangıcıdır. GDERI_EMOTEHAZIR0=1: bekleyiş kilidin içinde (onarım 1)
+static var EMOTE_HAZIR := not OS.has_environment("GDERI_EMOTEHAZIR0")
+var emote_hazir := 0
+## W19M onarım 2: dönüşün hız eğrisi kosinüs rampalı yamuk (hızlanma ve yavaşlama kesirleri x, y): tepe hız ortalamanın
+## 1 / (1 - (x + y) / 2) katı (SINE 1,57). Aynı tepe hızla süre %9 kısa: kilit ölçütü (≤ 1,3 × taban) kalkış < 5 ve
+## dönüş < 3 m/s ile SINE'de cheer ve wave'de tutmuyordu (onarım 1 alt sınır: cheer ≥ 1,81 ×). Kalkış SINE kalır: kısa
+## kalkışta (0,28-0,3 sn) hızlanma rampası 1,7 kare, el ilk karede tepe hıza çıkıp ikinci fark 11-12 cm (t2_e30 cheer).
+## Yavaşlama hızlanmadan uzun:
+## kol poza ve dinlenmeye yumuşak oturur (bırakmadan 2 kare önce el ≤ 6 cm/kare; mv2: asker point dönüş sonu 6,1 cm).
+## Hız sürekli (rampa kosinüs). Yavaşlama 0,4: 0,3'te dönüşün son 3 karesi tepe hızda kalıyordu, bırakmadan 2 kare önce
+## asker point 7,7 cm/kare (t1_e30, 30 fps). Tepe ortalamanın 1,43 katı. GDERI_EMOTEYAMUK0=1: SINE (onarım 1)
+static var EMOTE_YAMUK := not OS.has_environment("GDERI_EMOTEYAMUK0")
+const EMOTE_RAMPA := Vector2(0.2, 0.4)
+var _em_aktif := 0
+var _em_once := {}
+var _em_kol := false
+var _em_hiz := 1.0
+var _em_j := Vector4.ZERO
+var _em_sol := false
+
+
+func _emote_yeni(kind: String) -> void:
+	emote_say += 1
+	emote_tur = kind
+	var govde := kind in GOVDE_EMOTE
+	var kare := Engine.get_process_frames()
+	if kare != _em_kare:
+		_em_kare = kare
+		_em_sira = 0
+	var gec := clampf(fposmod(_em_sira * EMOTE_SIRA, 1.0) + randf_range(-0.03, 0.03), 0.0, 1.0) * EMOTE_GEC
+	_em_sira += 1
+	if gec > 0.02:
+		# Bekleyiş sahibin tween'iyle: kişi silinirse tween de gider, bu iş sürmez (kilit henüz alınmadı)
+		var tg := owner.create_tween()
+		tg.tween_interval(gec)
+		await tg.finished
+	if not is_instance_valid(owner) or not owner.is_inside_tree():
+		return
+	var gd := owner.get_node_or_null("GDeri")
+	var klip_sn: float = float(gd.tepki_klip(kind)) if gd != null and gd.has_method("tepki_klip") else 0.0
+	if klip_sn > 0.0:
+		# Modelin kendi Tripo klibi (katman 1) oynuyor: bebek kolu kilitlenmez; klip bitene (ya da kesilene) dek beklenir.
+		# W19M onarım 2 (çürütücü mv2): bekleyiş klibin süresi + EMOTE_KLIP_PAY ile sınırlı (GDeri işlemezse sahne takılmasın)
+		var no := emote_say
+		var bek := 0.0
+		while gd.tepki_suruyor() and bek < klip_sn + EMOTE_KLIP_PAY:
+			var tk := owner.create_tween()
+			tk.tween_interval(0.05)
+			await tk.finished
+			bek += 0.05
+		if emote_say == no and _em_aktif == 0:
+			emote_tur = ""
+		return
+	if kind == "kahkaha":
+		kind = "laugh"      # güçlü gülmenin klibi yok (ya da kişi katman 1'e uygun değil): bebeğin gülmesi
+	if not EMOTE_HAZIR:
+		lock += 1
+		if govde:
+			emote_govde += 1
+	if gd != null and gd.get("_w2") != null and float(gd.get("_w2")) <= 0.0:
+		# Katman 1'de (Tripo idle) bebek kolu görünmez ama kıpırdanma ya da salınım ortasında olabilir (stüdyo p1_e15: nihat2
+		# kıpırdanması sürerken kalkan tepki o poza dönüyor, katman 1'e geçişte el 3 karede 0,5 m düşüyordu): tepki dinlenme
+		# pozundan başlar, ona döner
+		kol_dinlen()
+	if gd != null and gd.get("_w2") != null:
+		var bek := 0.0
+		if EMOTE_HAZIR:
+			emote_hazir += 1
+		while float(gd.get("_w2")) < EMOTE_W2 and bek < EMOTE_W2_SN:
+			var tb := owner.create_tween()
+			tb.tween_interval(0.01)
+			await tb.finished
+			bek += maxf(owner.get_process_delta_time(), 0.01)
+		if EMOTE_HAZIR:
+			emote_hazir -= 1
+	if not is_instance_valid(owner) or not owner.is_inside_tree():
+		return
+	if EMOTE_HAZIR:
+		lock += 1
+		if govde:
+			emote_govde += 1
+	if _em_aktif == 0:
+		_em_once = _em_poz()
+		_em_el0 = _em_el()
+		_em_kol = false
+	_em_aktif += 1
+	if not kind in EMOTE_DONUS_YOK:
+		_em_kol = true
+	_em_hiz = randf_range(float(EMOTE_HIZ_EN.get(kind, EMOTE_HIZ.x)) if EMOTE_HAZIR else EMOTE_HIZ.x,
+			float(EMOTE_HIZ_UST.get(kind, EMOTE_HIZ.y)) if EMOTE_HAZIR else EMOTE_HIZ.y)
+	if EMOTE_KISA.has(kind):
+		_em_hiz = minf(_em_hiz, float(EMOTE_KISA[kind]) / EMOTE_KALK_EN)
+	_em_j = Vector4(randf_range(-EMOTE_PAY, EMOTE_PAY), randf_range(-EMOTE_PAY, EMOTE_PAY) * 0.5,
+		randf_range(-EMOTE_PAY, EMOTE_PAY), randf_range(-EMOTE_PAY, EMOTE_PAY) * 0.5)
+	# Tek kollu tepki (el sallama, işaret, yüz, çene): çoğunlukla anatomik SAĞ el (bebeğin arm_l'si; arm_r modelin sol
+	# kolu). Sağ elde eşya (_held), fener ya da koltuk altında eşya varsa boş el
+	_em_sol = randf() < 0.75
+	if _held != null or beam_arm:
+		_em_sol = true
+	elif tuck_l:
+		_em_sol = false
+	var tw := owner.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.set_speed_scale(_em_hiz)
+	if EMOTE_IZ:
+		print("EMOTEIZ kalk %d %s hiz=%.3f %s" % [Engine.get_process_frames(), str(owner.get_meta("gderi_model", owner.name)), _em_hiz, kind])
+	if not _emote_yeni_tw(kind, tw):
+		_emote_tw(kind, tw)
 	await tw.finished
+	if is_instance_valid(owner) and owner.is_inside_tree() and _em_aktif == 1 and _em_kol:
+		var dw := _emote_donus(_em_once)
+		await dw.finished
+	_em_aktif -= 1
 	lock -= 1
 	if govde:
 		emote_govde -= 1
+	if _em_aktif == 0:
+		emote_tur = ""
+		# Tepkiden hemen sonra kıpırdanma başlamaz: kilit kalkınca kişi 0,3-0,5 sn daha katman 2'de (dönüşün _dis_t tutuşu);
+		# sayacı dolmuş kıpırdanma o arada başlayıp eli 45 cm kaldırıyor, katman inişinde tek karede 24 cm düşürüyordu (r4_e30
+		# fatih laugh sonrası)
+		_fid_left = 0.0
+		_fid_t = maxf(_fid_t, EMOTE_FID_ERTELE)
+
+
+## Tepkiden önceki poz (dönüş hedefi): kollar, dirsekler, gövde, baş, dizler
+func _em_poz() -> Dictionary:
+	var p := {"ar": arm_r.rotation, "al": arm_l.rotation, "bx": body.rotation, "by": body.position.y}
+	if elbow_r:
+		p["er"] = elbow_r.rotation
+	if elbow_l:
+		p["el"] = elbow_l.rotation
+	if head:
+		p["h"] = head.rotation
+	if knee_l and knee_r:
+		p["kl"] = knee_l.rotation.x
+		p["kr"] = knee_r.rotation.x
+	return p
+
+
+## Modelin iki eli kişinin uzayında (GDeri giyili değilse boş): dönüş süresinde modelin elinin yolunun bebeğinkine oranı
+var _em_el0: Array = []
+
+
+func _em_el() -> Array:
+	var gd = owner.get_node_or_null("GDeri")
+	if gd == null or not gd.has_method("giyili") or not gd.giyili():
+		return []
+	var out := []
+	for y in ["l", "r"]:
+		var p: Vector3 = gd.el_konumu(y)
+		if p == Vector3.INF:
+			return []
+		out.append(owner.to_local(p))
+	return out
+
+
+## Bebeğin avucu (dünya; dönüşümler bu karede yeniden hesaplanır)
+func _em_bebek_el(d: Node3D) -> Vector3:
+	return d.global_transform * (d.get_meta("hand", Vector3(0, -0.3, 0)) as Vector3)
+
+
+## Kişiye göre açı payı eklenmiş kol hedefi (sol: bebeğin arm_l'si; z payı dışa doğru yarım)
+func _ek(v: Vector3, sol: bool) -> Vector3:
+	return v + (Vector3(_em_j.z, 0.0, -_em_j.w) if sol else Vector3(_em_j.x, 0.0, _em_j.y))
+
+
+## Tek kollu tepkinin kolu, dirseği ve z işareti (arm_l'de dışa -z)
+func _em_tek() -> Array:
+	return [arm_l, elbow_l, -1.0] if _em_sol and arm_l != null else [arm_r, elbow_r, 1.0]
+
+
+## Kilit bırakılmadan önceki poza SINE dönüş; kalkık kol önce dirsekten bükülüp yana açılır
+func _emote_donus(once: Dictionary) -> Tween:
+	# Dönüş süresi: bebeğin elinin dönüş eğrisi boyunca EMOTE_ORNEK noktada (Bezier ya da Euler arası) SINE hız tepesi, modelin
+	# elinin bu dönüşteki düz yolunun bebeğinkine oranıyla ölçeklenip EMOTE_DON_V'yi aşmayacak süre
+	var tepe := 0.0
+	var b_duz := 0.0
+	var v_don := EMOTE_DON_V
+	for e: Array in [[arm_r, elbow_r, "ar", "er", 1.0], [arm_l, elbow_l, "al", "el", -1.0]]:
+		var a: Node3D = e[0]
+		var d: Node3D = e[1]
+		if d == null:
+			continue
+		var a0 := a.rotation
+		var d0 := d.rotation
+		var h: Vector3 = once.get(e[2], a0)
+		var dh: Vector3 = once.get(e[3], d0)
+		var ara := Vector3(EMOTE_ARA_X, h.y, float(e[4]) * (arm_rest_z + EMOTE_YANA))
+		var kalkik := a0.x < EMOTE_KALKIK
+		if kalkik:
+			v_don = EMOTE_DON_V_KALKIK
+		var p0 := _em_bebek_el(d)
+		var onc := p0
+		for i in range(1, EMOTE_ORNEK + 1):
+			var t := float(i) / EMOTE_ORNEK
+			if kalkik:
+				_em_egri(t, a, d, a0, ara, h, d0, Vector3(EMOTE_ARA_D, 0.0, 0.0), dh)
+			else:
+				a.rotation = a0.lerp(h, t)
+				d.rotation = d0.lerp(dh, t)
+			var p := _em_bebek_el(d)
+			tepe = maxf(tepe, p.distance_to(onc) * EMOTE_ORNEK * em_hiz((float(i) - 0.5) / EMOTE_ORNEK))
+			onc = p
+		b_duz = maxf(b_duz, p0.distance_to(onc))
+		a.rotation = a0
+		d.rotation = d0
+	var olc := 1.0
+	var el := _em_el()
+	if not el.is_empty() and el.size() == _em_el0.size() and b_duz > 0.05:
+		var m_duz := 0.0
+		for i in el.size():
+			m_duz = maxf(m_duz, (el[i] as Vector3).distance_to(_em_el0[i]))
+		olc = clampf(m_duz / b_duz, EMOTE_OLC.x, EMOTE_OLC.y)
+	var sure := clampf(tepe * olc / v_don, EMOTE_DON_EN, EMOTE_DON_UST)
+	if EMOTE_IZ:
+		print("EMOTEIZ donus %d %s yol=%.3f sure=%.3f" % [Engine.get_process_frames(), str(owner.get_meta("gderi_model", owner.name)), olc, sure])
+	var dw := owner.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for e: Array in [[arm_r, elbow_r, "ar", "er", 1.0], [arm_l, elbow_l, "al", "el", -1.0]]:
+		var a: Node3D = e[0]
+		var d: Node3D = e[1]
+		var h: Vector3 = once.get(e[2], a.rotation)
+		var dh: Vector3 = once.get(e[3], d.rotation) if d else Vector3.ZERO
+		if a.rotation.x < EMOTE_KALKIK:
+			# Tek tween, eklem uzayında ikinci derece Bezier (denetim noktası ara poz): hız her yerde sürekli. İki ayrı
+			# aşamada (EASE_IN + EASE_OUT) el ara pozda yön değiştiriyordu: tek kare ikinci farkı 20 cm (p8_e15 cheer/wave)
+			var ara := Vector3(EMOTE_ARA_X, h.y, float(e[4]) * (arm_rest_z + EMOTE_YANA))
+			var d0: Vector3 = d.rotation if d else Vector3.ZERO
+			var mt := dw.tween_method(_em_egri_z.bind(a, d, a.rotation, ara, h, d0, Vector3(EMOTE_ARA_D, 0.0, 0.0), dh), 0.0, 1.0, sure)
+			if EMOTE_YAMUK:
+				mt.set_trans(Tween.TRANS_LINEAR)
+		else:
+			_tk(dw, a, "rotation", h, sure)
+			if d:
+				_tk(dw, d, "rotation", dh, sure)
+	_tk(dw, body, "rotation", once.get("bx", body.rotation), sure)
+	_tk(dw, body, "position:y", float(once.get("by", body.position.y)), sure)
+	if head:
+		_tk(dw, head, "rotation", once.get("h", head.rotation), sure)
+	if brows:
+		_tk(dw, brows, "position:y", _brow_y0, sure)
+	if knee_l and knee_r and once.has("kl"):
+		_tk(dw, knee_l, "rotation:x", float(once["kl"]), sure)
+		_tk(dw, knee_r, "rotation:x", float(once["kr"]), sure)
+	return dw
+
+
+## Dönüş Bezier'i zamanda yamuk eğriyle (EMOTE_YAMUK; değilse tween'in SINE'i t'yi zaten biçer)
+func _em_egri_z(t: float, a: Node3D, d: Node3D, a0: Vector3, a1: Vector3, a2: Vector3, d0: Vector3, d1: Vector3, d2: Vector3) -> void:
+	_em_egri(em_yamuk(t) if EMOTE_YAMUK else t, a, d, a0, a1, a2, d0, d1, d2)
+
+
+## Büyük kalkış (kol omuz hizasının üstüne): üst kol SINE ile hedefe kalkarken dirsek önce (sürenin EMOTE_KALK_ON'ında)
+## EMOTE_KALK_D'ye katlanır, sonra hedefine açılır: el omuz hizasını geçerken önkol yukarıda, el çenenin önündedir. Doğrudan
+## Euler arası dirseği açık düz kolu omuz hizasında öne/yana yatay geçiriyordu (çürütücü mv1 goz/stu: cheer #2, wave #2 "kol
+## yana dümdüz"; e_olc Z cheer 3-5, wave 2-3 kare); kol ve dirsek aynı Bezier'de (denetim dirsek -1,7) katlanma geç kalıyor,
+## el omuz hizasında kol boyunun %84'ü önde geçiyordu (r3_e30 cheer: 2-3 kare Z). -2,0'a katlanınca el yolu uzayıp kalkış
+## tepesi 5,8-6,2 m/s (r4_e30; Z 0); -1,6 ve sürenin yarısı
+const EMOTE_KALK_D := -1.6
+const EMOTE_KALK_ON := 0.5
+
+
+func _em_kalk(tw: Tween, a: Node3D, d: Node3D, hedef: Vector3, dh: float, sure: float) -> void:
+	tw.parallel().tween_property(a, "rotation", hedef, sure)
+	if d == null:
+		return
+	if dh <= EMOTE_KALK_D:
+		tw.parallel().tween_property(d, "rotation", Vector3(dh, 0.0, 0.0), sure * EMOTE_KALK_ON)
+		return
+	tw.parallel().tween_property(d, "rotation", Vector3(EMOTE_KALK_D, 0.0, 0.0), sure * EMOTE_KALK_ON)
+	tw.parallel().tween_property(d, "rotation", Vector3(dh, 0.0, 0.0), sure * (1.0 - EMOTE_KALK_ON)).set_delay(sure * EMOTE_KALK_ON)
+
+
+## Yamuk eğrinin konumu (0..1 -> 0..1; EMOTE_RAMPA): kosinüs hızlanma, sabit hız, kosinüs yavaşlama
+static func em_yamuk(t: float) -> float:
+	var a1 := EMOTE_RAMPA.x
+	var a2 := EMOTE_RAMPA.y
+	var v := 1.0 / (1.0 - (a1 + a2) * 0.5)
+	t = clampf(t, 0.0, 1.0)
+	if t < a1:
+		return v * (t * 0.5 - a1 / TAU * sin(PI * t / a1))
+	if t <= 1.0 - a2:
+		return v * (a1 * 0.5 + t - a1)
+	var u := 1.0 - t
+	return 1.0 - v * (u * 0.5 - a2 / TAU * sin(PI * u / a2))
+
+
+## Eğrinin t'deki hızı (ortalama 1): yamukta tepe 1 / (1 - (x + y) / 2), SINE'de π/2 × sin(π t)
+static func em_hiz(t: float) -> float:
+	if not EMOTE_YAMUK:
+		return PI * 0.5 * sin(PI * clampf(t, 0.0, 1.0))
+	var a1 := EMOTE_RAMPA.x
+	var a2 := EMOTE_RAMPA.y
+	var v := 1.0 / (1.0 - (a1 + a2) * 0.5)
+	if t < a1:
+		return v * 0.5 * (1.0 - cos(PI * t / a1))
+	if t <= 1.0 - a2:
+		return v
+	return v * 0.5 * (1.0 - cos(PI * (1.0 - t) / a2))
+
+
+## Dönüş tween'i: yamukta doğrusal zaman + em_yamuk; değilse tween'in SINE'i. Kalkış SINE kalır: 0,28-0,3 sn'lik kalkışta
+## yamuğun hızlanma rampası 1,7 kare, el ilk karede tepe hıza çıkıp ikinci fark 11-12 cm (t2_e30 cheer)
+func _tk(tw: Tween, n: Object, prop: String, val: Variant, sure: float) -> PropertyTweener:
+	var pt := tw.tween_property(n, prop, val, sure)
+	if EMOTE_YAMUK:
+		pt.set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(em_yamuk)
+	return pt
+
+
+## Dönüş eğrisi: t'de A -> (ara) -> B ikinci derece Bezier (kol ve dirsek Euler açıları)
+func _em_egri(t: float, a: Node3D, d: Node3D, a0: Vector3, a1: Vector3, a2: Vector3, d0: Vector3, d1: Vector3, d2: Vector3) -> void:
+	var u := 1.0 - t
+	a.rotation = a0 * (u * u) + a1 * (2.0 * u * t) + a2 * (t * t)
+	if d:
+		d.rotation = d0 * (u * u) + d1 * (2.0 * u * t) + d2 * (t * t)
+
+
+## Yeni yolda yeniden kurulan tepkiler (pozlar ve süreler). Döner: false ise eski adımlar (SINE, hız ve dönüşle) kullanılır.
+## Süreler: büyük kalkışlarda el tepe hızı < 5 m/s (EASE_IN_OUT tepe = π/2 × yol/süre) ve hız çarpanı 1,15'te bile ≥ 0,28 sn
+## (EMOTE_KALK); kilit (katman bekleyişi 0,17 + tween / hız + dönüş) hız çarpanı 0,85'te tabanın ≤ 1,3 katı olacak kadar kısa
+## (W19M onarım 1, çürütücü mv1: kilit tabanın 1,3-3,8 katıydı). cheer ve wave'de bu sınır kalkış < 5 ve dönüş < 3 m/s ile
+## birlikte tutmaz (yol 1,0-1,3 m: kalkış ≥ 0,35-0,41, dönüş ≥ 0,52-0,68 sn; taban 0,67 ve 1,17 sn): onlarda en kısa kilit.
+const EMOTE_KALK := 0.33
+## W19M onarım 2 (çürütücü mv2: kilit cheer 2,69-3,09, wave 1,56-1,85, facepalm 1,24-1,50 × taban): yamuk eğriyle kalkış süreleri
+## (aynı tepe hızla SINE'nin %88'i). cheer pozu: üst kol öne, dirsek bükük, eller göğüs-omuz hizasında (dirsekler gövdenin
+## yanında). Açıklık z 0,12 (surprise gibi): 0,3'te eller omuzdan 9-13 cm dışarıdaydı, 0,12'de 8-13 (fe15t/fe15u fatih, kişi
+## uzayı; GDeri dinlenme açıklığını düşer). t1_e30'da üst kol -0,75 / dirsek -2,1 ile el yolu 1,02-1,11 m,
+## kalkış 5,1-5,45 m/s, kilit 1,59-1,69 × taban; t2_e30'da -0,3 / -2,35 ile el yolu 0,93-1,03, kilit 1,24-1,30 ama kalkış
+## 4,9 m/s ve tepede 0,06 sn'lik çekme tek karede 7 cm (ikinci fark): çekme yok, kol tepeden dönüşe geçer (sekme ve baş canlı)
+const EMOTE_KALK_SEV := 0.3
+const EMOTE_SEV_X := -0.45
+const EMOTE_SEV_Z := 0.12
+const EMOTE_SEV_D := -1.95
+## El sallama: kol omuz hizasının altında (-1,25: dönüş Euler arası, kalkık kolun yan Bezier'i değil); t1_e30'da -1,5 ile el
+## yolu 1,22-1,38 m, kalkış 5,4-5,5 m/s, dönüş 0,79-0,85 sn
+const EMOTE_KALK_SALLA := 0.52
+const EMOTE_SALLA_BAS := 0.6
+const EMOTE_SALLA_X := -1.25
+const EMOTE_SALLA_D := -1.65
+## İrkilmede tutuşun inişi (sn). W19M onarım 2: 0,05 sn'de el tepeden sonra 1 kare 3,4 cm iner, 1 kare durur, dönüşe geçerdi
+## (t5_e30 fatih/nihat2: 1,1 -> 3,4 -> 0,7 -> 4,0 cm/kare titrek). Hazırlık kilidin dışında (EMOTE_HAZIR) olunca bütçe arttı:
+## (kalkış 0,36 + iniş) / hız + dönüş (0,44-0,53, t6_e30) ≤ 1,13 sn (taban 0,87 × 1,3); 0,15'te hız 1,0 ile kilit 1,07 sn (t6_e30),
+## hız 0,85'te ~1,13 (sınırda). 0,1'de en yavaş kişide ~1,07; el 3 karede ~4 cm iner
+const EMOTE_IRK_IN := 0.1
+## Yüze el: 0,42'de asker_yeniceri kalkışı 5,01 m/s (t1_e30)
+const EMOTE_KALK_YUZ := 0.45
+## Yüze elin alında kayması (sn). 0,15'te asker_yeniceri hız 0,886 ile kilit 1,40 sn (t9_e30; taban 1,07 × 1,3 = 1,39): (0,45 +
+## kayma) / hız + dönüş (el yolu 1,27-1,30 m, 0,69-0,71 sn). 0,1'de hız 0,85 ile ~1,36
+const EMOTE_YUZ_KAY := 0.1
+## Kişisel hız çarpanının tepkiye göre alt sınırı (EMOTE_HIZ 0,85-1,15 içinde): cheer'in kilidi 0,87 sn'ye (taban 0,67 × 1,3)
+## ancak hız ≥ 1'de sığar; kalkış hız 1,15'te 0,3 / 1,15 = 0,26 sn (plan ≥ 0,28: EMOTE_KALK_EN kısar)
+const EMOTE_HIZ_EN := {"cheer": 1.0, "wave": 1.0}
+## Üst sınır (EMOTE_HIZ.y 1,15 yerine): kalkış el tepesi hızla doğru orantılı; uzun kollu asker_yeniceri'de hız 1,113 ile wave
+## 4,99 m/s (t8_e30), hız 1,087 ile facepalm 4,69 (t7_e30); hızla orantılayınca 1,15'te wave 5,16, facepalm 4,96-5,26
+## (t7/t9; plan < 5). 1,08 / 1,05'te ≤ 4,85 / 4,80
+const EMOTE_HIZ_UST := {"wave": 1.08, "facepalm": 1.05}
+func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
+	var tek := _em_tek()
+	var K: Node3D = tek[0]
+	var D: Node3D = tek[1]
+	var zs: float = tek[2]
+	var sol := K == arm_l
+	match kind:
+		"surprise":
+			# İrkilme: kollar göğsün önüne kalkar (eller göğüs-çene hizasında, dirsek bükük), sonra biraz iner. Eski poz
+			# kolları başın üstüne (−2,6) kaldırıyordu: konuşmanın ilk 0,8 sn'si V kol (3, D3_H_17), "çok açık"
+			tw.set_parallel(true)
+			# Kalkış 0,36: 0,28 sn ile asker_yeniceri (uzun kol) el tepesi 5,55 m/s (p2_e15), 0,33 ile hız 1,04'te 4,56 (r2_e30;
+			# hız 1,15'te 5'i aşar)
+			# z 0,12 (dinlenme 0,1'e yakın): 0,32'de eller önden omuz dışında baş hizasındaydı (3 D3_H_17 şeridi #2-#8, stüdyo k3_ker
+			# fatih/nihat2: "kol çok açık"); GDeri dinlenme açıklığını düştüğünden 0,12 eli göğüs önünde tutar
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.8, 0, 0.12), false), 0.36)
+			tw.tween_property(arm_l, "rotation", _ek(Vector3(-0.8, 0, -0.12), true), 0.36)
+			_tw_elbows(tw, -1.55, 0.36)
+			tw.tween_property(body, "rotation:x", -0.1, 0.36)
+			if head:
+				tw.tween_property(head, "rotation:x", -0.2, 0.36)
+			if brows:
+				tw.tween_property(brows, "position:y", _brow_y0 + 0.03, 0.36)
+			tw.set_parallel(false)
+			# Duruş: eller göğsün önünde biraz iner (planın dirsek -1,6'sı). 0,4 sn ile kilit 1,43-1,50 (mv1). Dirsek -1,3 ve kol
+			# -0,62'de jitter'lı kolda el omuz hizasında kol boyunun %83'ü önde kalıyordu (stüdyo p11_e30 fatih: 8 kare "zombi kol")
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.7, 0, 0.1), false), EMOTE_IRK_IN)
+			tw.parallel().tween_property(arm_l, "rotation", _ek(Vector3(-0.7, 0, -0.1), true), EMOTE_IRK_IN)
+			for e in [elbow_l, elbow_r]:
+				if e:
+					tw.parallel().tween_property(e, "rotation:x", -1.6, EMOTE_IRK_IN)
+			tw.parallel().tween_property(body, "rotation:x", -0.08, EMOTE_IRK_IN)
+		"cheer":
+			# Sevinç ("Yaşasın!"): iki el dirsekten bükük omuz-çene hizasına kalkar (kollar gövdenin önünde),
+			# dizler kırılıp hafifçe sekilir. W19M onarım 2 (çürütücü mv2: kilit tabanın
+			# 2,69-3,09 katı): eski poz kolları başın üstüne kaldırıyordu, el yolu kalkışta 1,35-1,53, dönüşte 1,26-1,42 m
+			# (olc_faz Lk/Ld); kalkış < 5 ve dönüş < 3 m/s ile kilit en az 1,81-2,02 × taban (taban 0,67 sn, ölçüt 0,87).
+			# Eller göğüs-omuz hizasında el yolu ~0,8 m: kalkış 0,3 + dönüş 0,4-0,45 sn
+			var y0 := owner.position.y
+			tw.set_parallel(true)
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(EMOTE_SEV_X, 0, EMOTE_SEV_Z), false), EMOTE_KALK_SEV)
+			tw.tween_property(arm_l, "rotation", _ek(Vector3(EMOTE_SEV_X, 0, -EMOTE_SEV_Z), true), EMOTE_KALK_SEV)
+			for e in [elbow_l, elbow_r]:
+				if e:
+					tw.tween_property(e, "rotation:x", EMOTE_SEV_D, EMOTE_KALK_SEV)
+			# Diz kırılıp sekme kalkışın içinde (0,3 sn): koşut adımın süresi en uzun tween'dir (t1_e30'da sekme 0,4'te bitip kalkışı
+			# uzatıyordu)
+			if knee_l and knee_r:
+				tw.tween_property(knee_l, "rotation:x", 0.3, 0.12)
+				tw.tween_property(knee_r, "rotation:x", 0.3, 0.12)
+				tw.tween_property(knee_l, "rotation:x", 0.08, 0.16).set_delay(0.12)
+				tw.tween_property(knee_r, "rotation:x", 0.08, 0.16).set_delay(0.12)
+			owner.set_meta("airborne", true)
+			tw.tween_property(owner, "position:y", y0 + 0.05, 0.09).set_delay(0.12)
+			tw.tween_property(owner, "position:y", y0, 0.09).set_delay(0.21)
+			if head:
+				tw.tween_property(head, "rotation:x", -0.12, EMOTE_KALK_SEV)
+			tw.set_parallel(false)
+			tw.tween_callback(func():
+				if is_instance_valid(owner):
+					owner.remove_meta("airborne"))
+		"wave":
+			# El sallama: üst kol önde-yanda omuz hizasının biraz altında, dirsek ~85° bükük, önkol dik; el başın yanında
+			# dirsekten sallanır (bir buçuk kez). Eski poz dirseği açık kolu başın üstüne kaldırıyordu (-2,35, dirsek -0,45:
+			# "selam durur" gibi düz kol, mv1 wave #3-#6); yol uzun, kilit 2,3-2,5 sn (taban 1,17). Kalkış _em_kalk ile
+			# yüzün önünden 0,58 sn (0,4 ile hız 1,12'de el tepesi 6,5 m/s, r2_e30; 0,5 ile 6,2, r4_e30)
+			# W19M onarım 2: yamuk kalkış, kol omuz hizasının altında (EMOTE_SALLA_X), bir sallama (dışa, sonra geri): üç sallamayla
+			# kilit 1,56-1,85 × taban (mv2), bir buçukla 1,45-1,48 (t1_e30)
+			# Sallama kalkışın son %40'ında başlar (el gelirken sallanır; ayrı adımda kilit +0,2 sn): dirseğin z'si, _em_kalk'ın
+			# dirsek tween'inden sonra eklendiği için onu ezer
+			var sk := _ek(Vector3(EMOTE_SALLA_X, 0, 0.5 * zs), sol)
+			sk.x = maxf(sk.x, EMOTE_KALKIK + 0.05)
+			_em_kalk(tw, K, D, sk, EMOTE_SALLA_D, EMOTE_KALK_SALLA)
+			if D:
+				tw.parallel().tween_property(D, "rotation:z", 0.45 * zs, 0.14).set_delay(EMOTE_KALK_SALLA * EMOTE_SALLA_BAS)
+				tw.parallel().tween_property(D, "rotation:z", -0.1 * zs, 0.14).set_delay(EMOTE_KALK_SALLA * EMOTE_SALLA_BAS + 0.14)
+			else:
+				for i in 2:
+					tw.tween_property(K, "rotation:z", 0.75 * zs, 0.14)
+					tw.tween_property(K, "rotation:z", 0.45 * zs, 0.14)
+		"point":
+			# İşaret: kol omzun altında (el omuzdan ≥ 0,2 m aşağı) öne uzanır, dirsek hafif bükük (omuz hizasında dümdüz kol
+			# p2_e15'te 0-4, p7_e15'te 5 kare "zombi"; -1,2 ve vurgu -1,06/-1,2 ile r3_e30 fatih 16 kare); tutarken biraz gevşer
+			# Kişisel pay (±0,12) kolu yalnız aşağı oynatır: -1,1'in üstü (r6_e30 nihat2 pay -0,1 ile 4 kare zombi) kapalı
+			var pk := _ek(Vector3(-1.1, 0, 0.14 * zs), sol)
+			pk.x = maxf(pk.x, -1.1)
+			tw.tween_property(K, "rotation", pk, EMOTE_KALK)
+			if D:
+				tw.parallel().tween_property(D, "rotation:x", -0.18, EMOTE_KALK)
+			tw.parallel().tween_property(body, "rotation:x", 0.06, EMOTE_KALK)
+			# Tutarken iki vurgu ("şurada!": kol iner, dirsek açılır), sonra gevşer. Genlik 0,18 rad + dirsek 0,24: p2_e15'te
+			# 0,12 rad ile tutuş el hızı 0,11 m/s (donuk sınırı 0,15). Üç vurguyla kilit 1,73-1,90 (taban 1,33; mv1). İkinci
+			# vurgu -1,1 ve dirsek -0,3 ile nihat2'de el omuzdan 0,25 kol boyu aşağıda kalıp 2 kare "zombi" (r7_e30): -1,03
+			for xv: float in [-0.96, -1.03]:
+				tw.tween_property(K, "rotation:x", maxf(xv + (_em_j.z if sol else _em_j.x), -1.1), 0.26)
+				if D:
+					tw.parallel().tween_property(D, "rotation:x", -0.06 if xv > -1.0 else -0.3, 0.26)
+		"shrug":
+			# Omuz silkme: kollar yanda, önkollar yukarı, avuçlar açık; sonra gevşer. Küçük kalkış (omuz 0,15 rad, el ~0,4 m):
+			# 0,27 sn (0,22 ile hız 0,9'da el tepesi 4,06 m/s, r2_e30). Gevşeme 0,1: kilit 0,17 + 0,37 / 0,85 + 0,45 = 1,05 (taban
+			# 0,83 × 1,3 = 1,08)
+			tw.set_parallel(true)
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.15, 0, 0.45), false), EMOTE_KALK_SILK)
+			tw.tween_property(arm_l, "rotation", _ek(Vector3(-0.15, 0, -0.45), true), EMOTE_KALK_SILK)
+			_tw_elbows(tw, -1.55, 0.27)
+			tw.tween_property(body, "position:y", body.position.y + 0.03, 0.27)
+			if head:
+				tw.tween_property(head, "rotation:z", 0.2, 0.27)
+			if brows:
+				tw.tween_property(brows, "position:y", _brow_y0 + 0.02, 0.27)
+			tw.set_parallel(false)
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.1, 0, 0.38), false), 0.1)
+			tw.parallel().tween_property(arm_l, "rotation", _ek(Vector3(-0.1, 0, -0.38), true), 0.1)
+			for e in [elbow_l, elbow_r]:
+				if e:
+					tw.parallel().tween_property(e, "rotation:x", -1.4, 0.1)
+			tw.parallel().tween_property(body, "position:y", body.position.y + 0.015, 0.1)
+			if head:
+				tw.parallel().tween_property(head, "rotation:z", 0.12, 0.1)
+		"arms_cross":
+			# Kol kavuşturma; beklerken bir kez yerleşir (kol biraz kalkıp iner, dirsek sıkışır): tamamen donuk değil
+			tw.set_parallel(true)
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.55, 0, -0.42), false), 0.45)
+			tw.tween_property(arm_l, "rotation", Vector3(-0.62 + _em_j.z, 0, 0.42), 0.45)
+			_tw_elbows(tw, -1.75, 0.45)
+			if head:
+				tw.tween_property(head, "rotation:x", -0.08, 0.45)
+			tw.set_parallel(false)
+			# Bekleyiş 0,1 sn + bir yerleşme: kilit tabanın (2,53 sn) altında kalır (p6_e15'te iki yerleşmeyle 3,1-3,6 sn)
+			tw.tween_interval(0.1)
+			tw.tween_property(arm_r, "rotation:x", -0.42 + _em_j.x, 0.45)
+			tw.parallel().tween_property(arm_l, "rotation:x", -0.74 + _em_j.z, 0.45)
+			tw.parallel().tween_property(body, "rotation:x", 0.04, 0.45)
+			tw.tween_property(arm_r, "rotation:x", -0.58 + _em_j.x, 0.45)
+			tw.parallel().tween_property(arm_l, "rotation:x", -0.6 + _em_j.z, 0.45)
+			tw.parallel().tween_property(body, "rotation:x", -0.01, 0.45)
+		"laugh":
+			# Göbeğini tutarak güler. Küçük kalkış (omuz 0,35 rad): 0,25 sn
+			tw.set_parallel(true)
+			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.35, 0, 0.3), false), EMOTE_KALK_GUL)
+			tw.tween_property(arm_l, "rotation", _ek(Vector3(-0.35, 0, -0.3), true), EMOTE_KALK_GUL)
+			_tw_elbows(tw, -1.35, 0.25)
+			tw.set_parallel(false)
+			# Gövde sarsılması 3 × 0,24 sn (eski 5 × 0,18 sn titreşim gibiydi: el ikinci farkı 15 fps'te 10 cm, p10_e15; dört
+			# sarsılmayla kilit 1,97-2,27, taban 1,47 × 1,3 = 1,91; mv1)
+			for i in 3:
+				tw.tween_property(body, "rotation:x", 0.1, 0.12)
+				if head and i == 0:
+					# Baş ilk sarsılmayla geriye (son sarsılmaya koşutken o adımı 0,12'den 0,3 sn'ye uzatıyordu: kilit +0,18, r4_e30)
+					tw.parallel().tween_property(head, "rotation:x", -0.25, 0.24)
+				tw.tween_property(body, "rotation:x", -0.03, 0.12)
+		"facepalm":
+			# El yüze gider (0,45 sn: 0,34 ile hız 1,11'de el tepesi 6,4 m/s, r2_e30; kol 1,2 rad kalkarken dirsek 2 rad katlanır,
+			# el yolu ~1 m), baş bir yana döner, el alında biraz kayar (EMOTE_YUZ_KAY). İki kaymayla kilit 2,03-2,10 sn (taban 1,07;
+			# mv1)
+			tw.tween_property(K, "rotation", _ek(Vector3(-1.2, 0, -0.35 * zs), sol), EMOTE_KALK_YUZ)
+			if D:
+				tw.parallel().tween_property(D, "rotation:x", -2.1, EMOTE_KALK_YUZ)
+			if head:
+				tw.parallel().tween_property(head, "rotation:x", 0.3, EMOTE_KALK_YUZ)
+			tw.tween_property(K, "rotation:x", -1.1 + (_em_j.z if sol else _em_j.x), EMOTE_YUZ_KAY)
+			if D:
+				tw.parallel().tween_property(D, "rotation:x", -1.95, EMOTE_YUZ_KAY)
+			if head:
+				tw.parallel().tween_property(head, "rotation:y", 0.14, EMOTE_YUZ_KAY)
+		"think":
+			# Düşünme: el çeneye gider (üst kol önde-içte, dirsek tam bükük), öbür kol göğsün önünden dirseği tutar
+			var O: Node3D = arm_r if sol else arm_l
+			var OD: Node3D = elbow_r if sol else elbow_l
+			tw.set_parallel(true)
+			tw.tween_property(K, "rotation", _ek(Vector3(-1.0, 0, -0.42 * zs), sol), 0.5)
+			if D:
+				tw.tween_property(D, "rotation:x", -2.35, 0.5)
+			tw.tween_property(O, "rotation", _ek(Vector3(-0.45, 0, 0.32 * zs), not sol), 0.5)
+			if OD:
+				tw.tween_property(OD, "rotation:x", -1.65, 0.5)
+			if head:
+				tw.tween_property(head, "rotation", Vector3(0.08, 0.0, 0.12 * zs), 0.5)
+			tw.set_parallel(false)
+			# Bir ovuşturma (0,15 + 0,15): iki ovuşturmayla kilit 2,7 sn (taban 1,53; p6_e15), 0,2 + 0,2 ile hız 0,91'de 2,0 sn
+			# (r4_e30). Kalkış 0,5 (0,4 ile hız 1,12'de el tepesi 5,4 m/s, r2_e30)
+			tw.tween_property(D if D else K, "rotation:x", -2.12 if D else -0.92, 0.15)
+			if head:
+				tw.parallel().tween_property(head, "rotation:y", 0.08 * zs, 0.15)
+			tw.tween_property(D if D else K, "rotation:x", -2.35 if D else -1.0, 0.15)
+			if head:
+				tw.parallel().tween_property(head, "rotation:y", -0.04 * zs, 0.15)
+		"stamp":
+			# Mühür: kol kalkar (SINE, EMOTE_KALK: hız 1,15'te 0,29 sn), hızla iner (vuruş), bir an durur; sonra dönüş
+			tw.tween_property(arm_r, "rotation", Vector3(-2.2, 0, -0.1), EMOTE_KALK)
+			tw.tween_property(arm_r, "rotation:x", -0.8, 0.1).set_ease(Tween.EASE_IN)
+			tw.tween_interval(0.2)
+		_:
+			return false
+	return true
 
 
 ## Hareket sırasında elde küçük bir eşya: "cup" (bardak), "bite" (lokma), "paper" (kâğıt), "pen" (kalem).
@@ -1642,6 +3841,80 @@ func shut_eyes(sec: float) -> void:
 ## (modelde "on_kol" metası: kaşık) hep ön kolun uzantısındadır: dik tutulan uzun kaşık elden aşağı sarkıyordu (10z)
 var _held_dik := 1.0
 var _held_on_kol := false
+
+## W19M onarım (Ö4): eldeki eşya düğümünün Rig'in her karede yazdığı yerel dönüşü (gövdeye dik, _held_dik kadar). Person
+## receive_from tutuşa kaymayı buna götürür: hold_item'ın birim dönüşüne gidip bitince Rig onu tek karede 107° dikiyordu
+## (stüdyo vp1, telefon Fatih'in elinde). GDERI_DIKDEVIR0=1: uzatan verende eşya eskisi gibi ön kola yatar
+static var DIK_DEVIR := not OS.has_environment("GDERI_DIKDEVIR0")
+
+## W19M onarım (Ö4): dik ile ön kol uzantısı arası geçiş (_held_dik) ağırlıkta delta × 5 hızla gidiyordu: açı büyükken
+## (110°) 1/8 sn'lik karede eşya 65° dönüyordu (oyun r12n3 f463-464: Fatih formu alıp konuşma jestine geçince 64,7° + 45,5°;
+## mv1 s12n f466: 77,5°). Geçiş açısal hızla da sınırlı: en çok DIK_ACI_HIZ × dt (rad) ve kare başı DIK_KARE_EN.
+## 6 rad/s: 60 fps'te 110° 0,32 sn (eskisi 0,2 sn; Kadri'nin kaşığı gibi elden uzaklaşma kısa kalır). GDERI_DIKHIZ0=1: eski
+const DIK_ACI_HIZ := 6.0
+## Kare başı en çok (rad; 11,5°): kolun kendi dönüşü üstüne biner (r12n4 f315: uzatan iç oğlanının kolu kalkarken 13° + 2,3°)
+const DIK_KARE_EN := 0.2
+static var DIK_SINIR := not OS.has_environment("GDERI_DIKHIZ0")
+
+
+## Dik dönüşün tam açısı (rad): ön kol uzantısından gövdeye dik duruşa
+func held_dik_aci() -> float:
+	if _held == null or not is_instance_valid(_held) or body == null:
+		return 0.0
+	var par := _held.get_parent() as Node3D
+	if par == null:
+		return 0.0
+	var a := (par.global_basis.orthonormalized().inverse() * body.global_basis.orthonormalized()).get_rotation_quaternion().get_angle()
+	return minf(a, TAU - a)
+
+
+func held_basis() -> Basis:
+	if _held == null or not is_instance_valid(_held) or body == null:
+		return Basis.IDENTITY
+	var par := _held.get_parent() as Node3D
+	if par == null:
+		return Basis.IDENTITY
+	var qd := (par.global_basis.orthonormalized().inverse() * body.global_basis.orthonormalized()).get_rotation_quaternion()
+	return Basis(Quaternion.IDENTITY.slerp(qd, _held_dik))
+
+
+## W19M onarım (Ö4): elden ele alınan kavranan eşya (Person.receive_from) devirdeki dünya dönüşünden (meta "devir_q", her
+## ilerleyişte güncellenir) dik dönüşüne (held_basis) kare başı en çok DEVIR_ACI_HIZ × dt (ve DEVIR_KARE_EN) döner; sınır ilk
+## DEVIR_ACI_ISIN'da açılır. ilerle=false: yalnız son dönüşünde tutulur (GDeri karenin sonunda ilerletir: kol tween'i Rig'den
+## sonra dirseği döndürünce eşya o kadar fazladan dönüyordu, stüdyo vp5 kare başı 22°). Varınca meta kalkar
+func _devir_don(delta: float, ilerle: bool) -> void:
+	if _held == null or not is_instance_valid(_held) or not _held.has_meta("devir_q"):
+		return
+	var par := _held.get_parent() as Node3D
+	if par == null:
+		return
+	var pq := par.global_basis.orthonormalized().get_rotation_quaternion()
+	var ls := _held.basis.get_scale()
+	var q0: Quaternion = _held.get_meta("devir_q")
+	if not ilerle:
+		_held.basis = Basis(pq.inverse() * q0).scaled(ls)
+		return
+	var t := float(_held.get_meta("devir_t", 0.0)) + delta
+	_held.set_meta("devir_t", t)
+	if t < 0.0:
+		# W19M onarım 3 (Person.DEVIR_YAKLAS): alanın eli tutuşa yaklaşırken eşya devirdeki dönüşünde durur
+		_held.basis = Basis(pq.inverse() * q0).scaled(ls)
+		return
+	var hb := held_basis()
+	var qx := (pq * hb.get_rotation_quaternion()).normalized()
+	var aci := q0.angle_to(qx)
+	var en := minf(Person.DEVIR_ACI_HIZ * maxf(delta, 1.0 / 120.0), Person.DEVIR_KARE_EN) * clampf(t / Person.DEVIR_ACI_ISIN, 0.15, 1.0)
+	if aci <= en:
+		_held.remove_meta("devir_q")
+		_held.remove_meta("devir_t")
+		_held.basis = hb.scaled(ls)
+		if _held_tw != null and _held_tw.is_valid() and not _held_tw.is_running():
+			_held_tw.play()
+		return
+	var qn := q0.slerp(qx, en / aci)
+	_held.basis = Basis(pq.inverse() * qn).scaled(ls)
+	_held.set_meta("devir_q", qn)
+
 
 func hold_item(model: Node3D, read := false, spin := true) -> void:
 	release_item()
@@ -1690,6 +3963,8 @@ func release_item() -> void:
 	_held = null
 	_held_read = false
 	lock = maxi(0, lock - 1)
+	if not _birak0:
+		_birak_w = 0.0
 
 
 func _hand_prop(kind: String) -> Node3D:

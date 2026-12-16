@@ -384,7 +384,7 @@ static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 	inst.name = "GModel"
 	n.add_child(inst)
 	_yerlestir(inst, ad, hedef, opts)
-	_malzeme(inst, ad)
+	_malzeme(inst, ad, opts)
 	n.set_meta("esya_tur", ad)
 	n.set_meta("esya_model", true)
 	if not bool(opts.get("golge", true)):
@@ -431,7 +431,7 @@ static func kur(ad: String, hedef: AABB, opts := {}) -> Node3D:
 	inst.name = "GModel"
 	root.add_child(inst)
 	_yerlestir(inst, ad, hedef, opts)
-	_malzeme(inst, ad)
+	_malzeme(inst, ad, opts)
 	root.set_meta("esya_tur", ad)
 	root.set_meta("esya_model", true)
 	if not bool(opts.get("golge", true)):
@@ -597,12 +597,18 @@ static func _bol(mi: MeshInstance3D, oran: float, key: String) -> void:
 
 
 ## Dokulu toon malzeme, kontursuz (eldeki eşyada kontur soyuluyordu; dünyada da konturuz: tek malzeme).
-static func _malzeme(inst: Node3D, ad: String) -> void:
+## opts "doygunluk" (dokunun HSV doygunluğu) ve "ton" (albedo çarpanı): dünyadaki aynı modelin yerleşimiyle aynı renk
+## (Scenery "sandik": doygunluk 0,3; çok turuncu/mor boyalı seri modeller elde taşınınca da soluk kalır).
+static func _malzeme(inst: Node3D, ad: String, opts := {}) -> void:
+	var dy := float(opts.get("doygunluk", 1.0))
+	var ton: Color = opts.get("ton", Color.WHITE)
 	for n in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.set_meta("birlik_yok", true)
 		for i in mi.mesh.get_surface_count():
 			var key := "%s|%s|%d" % [ad, mi.name, i]
+			if dy < 0.999 or ton != Color.WHITE:
+				key += "|%.2f|%s" % [dy, ton.to_html()]
 			var m: Material = _malz.get(key)
 			if m == null:
 				var src := mi.get_active_material(i) as BaseMaterial3D
@@ -612,6 +618,10 @@ static func _malzeme(inst: Node3D, ad: String) -> void:
 				mm.roughness = 0.9
 				mm.metallic = 0.0
 				mm.next_pass = null
+				if ton != Color.WHITE:
+					mm.albedo_color = Color(mm.albedo_color.r * ton.r, mm.albedo_color.g * ton.g, mm.albedo_color.b * ton.b, mm.albedo_color.a)
+				if dy < 0.999 and mm.albedo_texture != null:
+					mm.albedo_texture = GModel._soluk_doku(mm.albedo_texture, dy)
 				m = mm
 				_malz[key] = m
 			mi.set_surface_override_material(i, m)
@@ -780,6 +790,40 @@ const GOSTER := {
 	"slipper": ["esya_terlik", {"e": [Vector3(0, 0, -1), Vector3(-0.94, 0.342, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"powder": ["esya_barut_torbasi", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
 }
+
+
+## Kucakta / omuzda taşınan yük (Person.carry): prosedürel silindir, küre ve kutu yerine onaylı model, aynı kutuya oturur
+## (GDeri _kucak elleri yükün ağ kutusundan yerleştirir: kutu aynı kalır). Bölüm 26'da onarım taşıyıcılarının sekizgen
+## sepeti, on kenarlı fıçısı ve düz kalası kameraya yakın geçince turuncu prizma kümesi gibi görünüyordu (KUTU YASAĞI).
+## Toprak sepetinin üstündeki toprak tümseği doğal biçim olarak kalır (yumuşatılmış); sini (tray) prosedürel kalır.
+const YUK := {
+	"crate": ["seri/sandik", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "doygunluk": 0.3, "ton": Color(0.85, 0.75, 0.62)}],
+	"barrel": ["esya_fici", {"e": [Vector3(1, 0, 0), Vector3(0, 0, -1)], "k": Vector3(1, 1, 0), "y": "merkez"}],
+	"plank": ["esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}],
+	"basket": ["esya_sepet", {"e": _DUZ_E, "k": Vector3(1, 0, 1)}],
+	"earth": ["esya_sepet", {"e": _DUZ_E, "k": Vector3(1, 0, 1), "keep": ["Toprak"]}],
+	# Çuval dik, ağzı açık (içi kara tane), yükün kutusunu doldurur. Denenenler: yalnız boya ölçekli dar torba sürahi gibi;
+	# ağzı yana ya da göğse dönük yatık torba yandan kara delik ya da önden koyu dip gösteriyordu
+	"sack": ["esya_barut_torbasi", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "y": "merkez"}],
+}
+
+
+static func yuk(c: Node3D, kind: String) -> void:
+	if not acik() or not YUK.has(kind):
+		return
+	var spec: Array = YUK[kind]
+	var o: Dictionary = (spec[1] as Dictionary).duplicate()
+	if kind == "plank":
+		# Kalas kutusu kendi düğümünde eğik (−4°): kabın kutusu eğikliği kalınlığa katıyordu (0,06 m → 0,23 m dik levha);
+		# ağın kendi kutusu düz kalas
+		for ch in c.get_children():
+			if ch is MeshInstance3D:
+				agi_degistir(ch as MeshInstance3D, str(spec[0]), o)
+				c.set_meta("esya_tur", str(spec[0]))
+				c.set_meta("esya_model", true)
+				return
+		return
+	degistir(c, str(spec[0]), o)
 
 
 ## Gösterilen eşyanın ağlarını modelle değiştirir (ağlar bir alt düğümdeyse orada: tornavida, kalas, çay).

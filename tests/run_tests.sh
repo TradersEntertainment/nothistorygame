@@ -224,6 +224,14 @@ if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; th
     echo "$out" | grep -q "SCRIPT ERROR" && fail=1
   done
 fi
+# W19Y kadro klip döngüsü (GDeri _dongu_duzelt, adım 9-10): 158 modelde yürüme hızı 0,8-1,8, koşu/yürüme 2-5, Hip yerinde,
+# döngü dikişi en büyük/ortanca <= 2,2, koşu eşiğinde oynatma hızları (koşu >= 0,55, yürüme <= 2,0). Tek parçada (2) koşar
+if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; then
+  out=$(timeout 300 "$GODOT" --headless --fixed-fps 60 --path . res://tests/_karakter/klip_dongu.tscn 2>&1)
+  echo "$out" | grep -E "KLIPDONGU SONUC|HATA|SCRIPT ERROR|Parse Error"
+  echo "$out" | grep -q "KLIPDONGU SONUC hata=0 " || fail=1
+  echo "$out" | grep -q "SCRIPT ERROR" && fail=1
+fi
 # G31 karakter yüzleri (tools/yuz, scripts/npc/g_deri_yuz.gd): her kadro modelinde yüz kemikleri (7) ve ölçütler
 # (çene inişi boyun %1,5–3'ü, dikiş 0, Head < 0,5 köşede fark 0, 0,15 sn'de kapanış). YUZAUDIT satırları; tek parçada (2).
 if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; then

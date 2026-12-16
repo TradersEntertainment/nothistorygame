@@ -629,7 +629,13 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	# (eşya 6 m havada uçuyordu). İç oğlanı yanındayken oyuncunun eli ve eşyası kadrajdan iner (iç oğlanı ve tuttuğu
 	# kâğıt Rubik küplü kolun arkasında kalıyordu); tahtın önüne varınca geri gelir
 	player.tuck_hand(true)
-	await _page_walk(OtagHall.PAGE_AT_TOLGA if giver == null else giver.global_position.lerp(OtagHall.PAGE_AT_TOLGA, 0.55))
+	# W19 adım 16: elinde eşya olan veren (Person) eşyayı iç oğlanına, iç oğlanı Fatih'e el ele verir (Person.receive_from)
+	var g_rig0 := Handover.rig_of(giver)
+	var el_ele := Person.DEVIR and giver is Person and g_rig0 != null and g_rig0._held != null
+	var yakin := OtagHall.PAGE_AT_TOLGA if giver == null else giver.global_position.lerp(OtagHall.PAGE_AT_TOLGA, 0.55)
+	if el_ele:
+		yakin = OtagHall.devir_yakin(giver.global_position, yakin)
+	await _page_walk(yakin)
 	var page := hall.page
 	# Eşyanın kendi sesi (teslim sessiz geçiyordu)
 	var snd: Array = {"phone": ["camera", -14.0, 1.0], "selfie": ["camera", -14.0, 1.0], "cube": ["ui_select", -16.0, 2.4],
@@ -640,7 +646,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	# Gösterdiği kâğıdın yazılı yüzü Sultan'a döner (GDeri._goster_donuk)
 	page.set_meta("goster_alici", hall.fatih)
 	if giver == null:
-		page.face_toward(player.global_position)
+		await hall.page_don(player.global_position)
 		# Elde gösterilen kâğıt (mektup) iç oğlanına geçer: elde bir kopyası kalmaz
 		if is_instance_valid(player._prop_item):
 			player._prop_item.queue_free()
@@ -650,17 +656,28 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 		if not keep_stowed:
 			player._stow(false)
 	else:
-		page.face_toward(giver.global_position)
+		await hall.page_don(giver.global_position)
 		var g_rig := Handover.rig_of(giver)
 		var gfrom := giver.global_position + Vector3(0, 1.2, 0)
-		if g_rig:
-			g_rig.release_item()
-		await page.receive_item(model, gfrom, false, false)
-	await _page_walk(OtagHall.PAGE_AT_THRONE)
+		if el_ele:
+			model = await page.receive_from(giver, model, false, false)
+		else:
+			if g_rig:
+				g_rig.release_item()
+			await page.receive_item(model, gfrom, false, false)
+	var sun := Person.DEVIR and model != null and is_instance_valid(model)
+	await _page_walk(hall.sun_yeri() if sun else OtagHall.PAGE_AT_THRONE)
 	player.tuck_hand(false)
-	page.face_toward(hall.fatih.global_position)
+	await hall.page_don(hall.fatih.global_position)
 	page.emote("nod")                     # eğilerek sunar
 	await Handover.wait(self, 0.4)
+	if sun and page.rig._held != null:
+		await hall.fatih.receive_from(page, null, read)
+		page.remove_meta("goster_alici")
+		_page_walk(OtagHall.PAGE_HOME)
+		return
+	if model == null:
+		model = Handover.form_model()
 	var from := model.global_position if model.is_inside_tree() else page.global_position + Vector3(0, 1.2, 0)
 	var m2 := model.duplicate() as Node3D
 	page.release_item()
@@ -674,21 +691,47 @@ func _page_walk(to: Vector3) -> void:
 	await hall.page_walk(to)
 
 
+## W19M onarım 2 (plan adım 16 elden ele): eşya Fatih'in elinden iç oğlanının eline el ele geçer (Person.receive_from: aynı
+## düğüm; model yalnız devir yarıda kalırsa kullanılır), iç oğlanı Fatih'e ve Tolga'ya yumuşakça döner (page_don). Ölçü (oyun
+## 12:repair, devir 0 f59): Fatih'in release_item'ı ve iç oğlanının hold_item'ıyla eşya bir karede 1,43 m sıçrıyor, 86°
+## dönüyordu; iç oğlanı tek karede dönüyordu. GDERI_GERIAL0=1: eski yol
+static var GERI_AL := not OS.has_environment("GDERI_GERIAL0")
+
+
 ## Fatih eşyayı iç oğlanına verir, o Tolga'ya getirir. kind: Tolga'nın elinde gösterilecek şey (show_prop); boşsa
 ## yalnız getirir (kumanda gibi el modeli olan şey: çağıran geri koyar).
 func _page_return(model: Node3D, kind: String) -> void:
 	var page := hall.page
-	await _page_walk(OtagHall.PAGE_AT_THRONE)
-	page.face_toward(hall.fatih.global_position)
-	hall.fatih.release_item()
-	page.rig.hold_item(model, false, false)
+	var f_rig := Handover.rig_of(hall.fatih)
+	var el_ele := GERI_AL and Person.DEVIR and f_rig != null and f_rig._held != null
+	await _page_walk(hall.sun_yeri() if el_ele else OtagHall.PAGE_AT_THRONE)
+	if el_ele:
+		await hall.page_don(hall.fatih.global_position)
+		var m := await page.receive_from(hall.fatih, model, false, false)
+		if page.rig._held == null:
+			# Devir yarıda kaldı: eski yol (eldeki eşya silinir, iç oğlanı yedeği tutar)
+			hall.fatih.release_item()
+			page.rig.hold_item(m if m != null and is_instance_valid(m) else model, false, false)
+		elif m != null and is_instance_valid(m):
+			model = m
+	else:
+		page.face_toward(hall.fatih.global_position)
+		hall.fatih.release_item()
+		page.rig.hold_item(model, false, false)
 	player.tuck_hand(true)          # iç oğlanı eşyayla yanına gelirken el kadrajdan iner (bkz. _give_to_fatih)
 	await _page_walk(OtagHall.PAGE_AT_TOLGA)
-	page.face_toward(player.global_position)
+	if el_ele:
+		await hall.page_don(player.global_position)
+	else:
+		page.face_toward(player.global_position)
 	if kind != "":
-		var m := Items.build(kind) if kind in Items.IDS or kind in Items.POCKET_IDS else Node3D.new()
-		m.scale = Vector3.ONE * 0.6
-		Props.strip_outlines(m)
+		var m: Node3D = null
+		if el_ele and is_instance_valid(model) and page.rig._held != null and model.get_parent() == page.rig._held:
+			m = model           # elden ele gelen düğüm Tolga'ya geçer (yenisiyle değişince elde boyu ve yönü atlıyordu)
+		else:
+			m = Items.build(kind) if kind in Items.IDS or kind in Items.POCKET_IDS else Node3D.new()
+			m.scale = Vector3.ONE * 0.6
+			Props.strip_outlines(m)
 		await Handover.take_from(self, player, page, m, kind, 1.2)
 	else:
 		page.release_item()

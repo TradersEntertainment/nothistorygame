@@ -518,8 +518,10 @@ func _otag() -> void:
 	# "(Formu alır, okur)": form Nihat'ın elinden Fatih'e geçer
 	# Nihat Sultan'a yürümez: iç oğlanı formu elinden alıp tahtın önünde sunar (form 4 m havada uçuyordu)
 	var hand_at := nihat.global_position + Vector3(0, 1.3, 0)
-	nihat.release_item()
-	await hall.page_present(Handover.form_model(), hand_at, true)
+	# W19 adım 16: form Nihat'ın elinden iç oğlanına el ele geçer (page_present giver); eski yolda Nihat bırakır, form uçar
+	if not Person.DEVIR:
+		nihat.release_item()
+	await hall.page_present(Handover.form_model(), hand_at, true, nihat if Person.DEVIR else null)
 	player.tuck_hand(false)
 	# Okuma bir sahne yönergesiydi ve Fatih'in balonunda mırıltıyla okunuyordu: Tolga'nın fısıltısı oldu
 	await _wait(1.2)

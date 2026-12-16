@@ -73,6 +73,9 @@ const RADU_ARCH := Vector3(-15.6, 0.0, -8.4)       # Radu'nun ok attığı yer (
 const RADU_TO_DOOR := [Vector3(-14.4, 0.0, -1.5), Vector3(-18.1, 0.0, -3.0)]   # Vlad'ın kuzeyinden rehine odasının kapısına
 const RADU_TRAY := Vector3(-15.9, 0.0, -3.9)       # Radu siniyle mangalın yanına gelir
 const RADU_WATCH := Vector3(-17.3, 0.0, -3.4)      # Radu mangalın kuzeybatısından izler (Tolga'nın görüşünün solunda, geride)
+## W19M onarım 2: Radu siniyi kütüğe koyarken durduğu yer (sininin yerinin 0,5 m güneyi: yük gövdenin 0,5 önünde, Person.carry;
+## kütük z ± 0,25, gövde yarıçapı 0,25)
+const RADU_SINI := Vector3(-14.78, 0.0, -3.92)
 const VLAD_UP := Vector3(-14.4, 0.0, -2.7)         # Vlad taburesinden kalkınca durduğu yer (kütüğün doğu ucu)
 const GURANI_TO_TOLGA := [Vector3(-0.7, 0.3, 15.9), Vector3(-0.45, 0.3, 13.8)]   # hocanın rahlesinin yanından Tolga'nın başına
 const GURANI_BACK := [Vector3(-0.7, 0.3, 15.9), EdirnePalace.HOCA_SPOT]
@@ -1301,11 +1304,18 @@ func _kebab() -> void:
 	await _snap("23_tray", 0.25, radu, 0.8)
 	await hud.say("SPK_RADU", "D17E_R_KEB_BACK")
 	# Sini kütüğün üstüne konur; Radu mangalın öbür yanına çekilir, Tolga mangalın başına geçer
-	var tray := radu.drop_carry()
-	if tray:
-		var tt := tray.create_tween()
-		tt.tween_property(tray, "global_position", _p(EdirnePalace.LOG + Vector3(0.22, 0.68, 0.0)), 0.05 if GameState.autotest else 0.4)
-		tt.parallel().tween_property(tray, "global_rotation", Vector3.ZERO, 0.05 if GameState.autotest else 0.4)
+	if Person.YUK_ELLE:
+		# W19M onarım 2 (plan adım 16): Radu siniyi elleriyle koyar (Person.put_carry): kütüğün güneyinde, sininin konacağı
+		# yerin önünde durur. Eskiden sini RADU_TRAY'den 1,23 m uçuyordu
+		radu.look_target = null
+		await _walk(radu, [RADU_SINI], 1.2)
+		await radu.put_carry(_p(EdirnePalace.LOG + Vector3(0.22, 0.68, 0.0)))
+	else:
+		var tray := radu.drop_carry()
+		if tray:
+			var tt := tray.create_tween()
+			tt.tween_property(tray, "global_position", _p(EdirnePalace.LOG + Vector3(0.22, 0.68, 0.0)), 0.05 if GameState.autotest else 0.4)
+			tt.parallel().tween_property(tray, "global_rotation", Vector3.ZERO, 0.05 if GameState.autotest else 0.4)
 	# Kısa ve engelsiz bir çekiliş: Walker oyuncunun dibinde beklemesin diye doğrudan adımlarla
 	var aside := _walk_bg(radu, [RADU_WATCH], 1.4, true)
 	await _settle_player(COOK_SPOT, null)

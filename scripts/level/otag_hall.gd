@@ -14,6 +14,10 @@ const LUTFI_SPOT := Vector3(2.8, 0.0, 1.8)
 const PAGE_HOME := Vector3(1.7, 0.0, -4.6)
 const PAGE_AT_THRONE := Vector3(0.4, 0.0, -5.45)
 const PAGE_AT_TOLGA := Vector3(0.7, 0.0, -2.0)     # Tolga'dan 1,6 m (0,9 m'de uzun külahı kadrajın yarısını kapatıyordu)
+## W19 adım 16: elden ele sunuşta iç oğlanı kürsünün önüne dek gelir (kürsünün ön kenarı z -5,8; PAGE_AT_THRONE'da Fatih'e
+## 1,3 m, eller buluşamıyordu) ve verenin bu kadar önünde durur
+const PAGE_SUN := Vector3(0.25, 0.0, -5.62)
+const DEVIR_ARA := 1.0
 
 var fatih: Person
 var scribe: Person
@@ -348,6 +352,11 @@ func _build_people() -> void:
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
 	fatih.position = THRONE + Vector3(0, 0.7, -0.5)
 	fatih.scale = Vector3(1.08, 1.08, 1.08)
+	# W19M onarım (Ö1): sunmaya gelen iç oğlanı tahttaki Sultan'ı yana itiyordu (Person yana çekilme): 12'de Fatih tahtın
+	# 0,74-0,80 m yanına kayıyor (mv1 s12n), sunuş yeri onu izleyince her sunuşta 0,36-0,47 m daha kayıyordu (r12n3); iç oğlanı
+	# Fatih'in sol yanında kalıp el arası 0,27-0,60 oluyordu. Sultan yerinden itilmez. GDERI_TAHTYER0=1: eski
+	if not OS.has_environment("GDERI_TAHTYER0"):
+		fatih.set_meta("no_yield", true)
 	add_child(fatih)
 	page = Person.new({"coat": Color("efe0b8"), "pants": Color("8a1c24"), "hat": "bork", "skin": Color("e6b88a"), "hair": Color("2a1e14")})
 	page.position = PAGE_HOME
@@ -388,6 +397,17 @@ func _build_people() -> void:
 
 
 ## İç oğlanı (yerel koordinatta) bir yere yürür; bacaklar tween hızından yürür, halıda yumuşak adım.
+## W19M onarım (adım 16): iç oğlanı yürümeye yönüne TEK KAREDE dönerek başlıyordu (face_toward): 12'de Nihat'tan aldığı form
+## elinde bir karede 1,03 m sıçrayıp 170° dönüyordu (mv1 s12n f187; r12n3 f190: 1,02 m). Dönüş sinüsle; tepe hızı (rad/s)
+## 1/15 sn'lik karede 14,5° (eşya dönüşü ölçütü kare başı ≤ 15°), 180° dönüş 1,3 sn. GDERI_PAGEDON0=1: eski anlık dönüş
+const SAYFA_DON_HIZ := 3.8
+## Dönüş süresinin bu kesrinde yürüme başlar (sinüste açının %97,6'sı dönülmüş). 0,7'de (%79) kalan açıyı yürüyüşün
+## gidiş yönüne dönmesi (Person, delta × 8) yakalamadaki 0,13 sn'lik karede tek karede kapatıyordu: eldeki form 0,76 m
+## sıçrayıp 43,9° dönüyordu (r12n4 f285)
+const SAYFA_DON_YURU := 0.9
+static var SAYFA_DON := not OS.has_environment("GDERI_PAGEDON0")
+
+
 func page_walk(to_local: Vector3) -> void:
 	to_local.y = 0.0
 	if GameState.autotest and not GameState.pace:
@@ -396,13 +416,53 @@ func page_walk(to_local: Vector3) -> void:
 	var d := page.position.distance_to(to_local)
 	if d < 0.05:
 		return
-	page.face_toward(to_global(to_local))
+	if SAYFA_DON:
+		# W19M onarım: önce yerinde yumuşakça döner (sinüs; tepe hızı SAYFA_DON_HIZ), dönüşün SAYFA_DON_YURU'sünde yürümeye başlar
+		var yon := to_global(to_local) - page.global_position
+		var y0 := page.global_rotation.y
+		var fark := wrapf(atan2(yon.x, yon.z) - y0, -PI, PI)
+		if absf(fark) > 0.02:
+			var ts := PI / 2.0 * absf(fark) / SAYFA_DON_HIZ
+			var td := create_tween()
+			td.tween_method(func(a: float): page.global_rotation = Vector3(0, y0 + fark * a, 0), 0.0, 1.0, ts) \
+					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			await get_tree().create_timer(ts * SAYFA_DON_YURU, false).timeout
+			if not is_instance_valid(page):
+				return
+	else:
+		page.face_toward(to_global(to_local))
 	var tw := create_tween()
 	tw.tween_property(page, "position", to_local, d / 1.5)
 	for k in int(d / 0.55):
 		get_tree().create_timer(k * 0.37, false).timeout.connect(func():
 			Audio.sfx_at("footstep_soft_%d" % (k % 4 + 1), page, -14.0))
 	await tw.finished
+
+
+## W19M onarım 2 (çürütücü mv2: devirde alan iç oğlanı vereni bırakıp tek karede dönüyordu: 10a 126°, 12 26°): yürüyüş bitince
+## face_toward tek karede döndürüyor, sonraki karede Person._process onu gidiş yönüne geri çeviriyordu: _last_pos yürüyüş
+## tween'inin son adımından önce alındığından o karede mv sıfır değil, look_target yok, 7,5 fps'te delta × 8 > 1 (tek kare).
+## Dönüş sinüsle (tepe SAYFA_DON_HIZ); tween Person._process'ten sonra işlediğinden bayat adımın çevirmesi görünmez, dönüş
+## bitince mv sıfırdır. GDERI_PAGEYUZ0=1: face_toward
+static var SAYFA_YUZ := not OS.has_environment("GDERI_PAGEYUZ0")
+
+
+## İç oğlanı yerinde bir noktaya (dünya) yumuşakça döner; dönüş bitince döner
+func page_don(hedef: Vector3) -> void:
+	if not SAYFA_YUZ or (GameState.autotest and not GameState.pace):
+		page.face_toward(hedef)
+		return
+	var yon := hedef - page.global_position
+	if Vector2(yon.x, yon.z).length() < 0.01:
+		return
+	var y0 := page.global_rotation.y
+	var fark := wrapf(atan2(yon.x, yon.z) - y0, -PI, PI)
+	var ts := maxf(PI / 2.0 * absf(fark) / SAYFA_DON_HIZ, 0.1)
+	var td := create_tween()
+	td.tween_method(func(a: float):
+		if is_instance_valid(page):
+			page.global_rotation = Vector3(0, y0 + fark * a, 0), 0.0, 1.0, ts).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await td.finished
 
 
 ## Sancak bezindeki altın madalyon (p: bezin ön yüzünde merkez; +z odaya doğru). inceleme14 (10a/12 Fatih yakın kareleri):
@@ -413,28 +473,64 @@ func _madalyon(p: Vector3) -> void:
 	Props.ball(self, 0.11, p + Vector3(0, 0, 0.045), Color("e8c860"), Vector3(1, 1, 0.35), 24)
 
 
+## W19M onarım (Ö1, çürütücü mv1: 12'de iç oğlanı→Fatih el arası 0,27-0,60): sunuş yeri (yerel) Fatih'in o anki yerine göre,
+## PAGE_SUN'un tahta göre yanlığıyla (Fatih'in sağ eli yanı) ve kürsünün önünde. Fatih tahtın 0,74-0,80 m yanına itilmişken
+## (z -6,84) sabit PAGE_SUN onun sol yanında kalıyor, Fatih sağ eliyle gövdesinin önünden 1,07 m uzanamıyordu (oyun r12n2:
+## el arası 0,26-0,30). Fatih artık itilmiyor (no_yield, _build_people): yerindeyken bu PAGE_SUN'dur; başka bir yolla
+## yer değiştirirse sunuş onu izler. GDERI_SUNYERI0=1: sabit PAGE_SUN
+func sun_yeri() -> Vector3:
+	if OS.has_environment("GDERI_SUNYERI0") or fatih == null or not is_instance_valid(fatih):
+		return PAGE_SUN
+	var f := to_local(fatih.global_position)
+	return Vector3(f.x + PAGE_SUN.x - THRONE.x, 0.0, PAGE_SUN.z)
+
+
+## W19 adım 16: iç oğlanının verenin önünde duracağı yer (yerel): verenden yakin yönünde DEVIR_ARA
+static func devir_yakin(veren: Vector3, yakin: Vector3) -> Vector3:
+	var yn := yakin - veren
+	yn.y = 0.0
+	var p := veren + (yn.normalized() if yn.length() > 0.01 else Vector3.BACK) * DEVIR_ARA
+	p.y = 0.0
+	return p
+
+
 ## Biri (Nihat, Tolga'nın yanındakiler) eşyayı Sultan'a sunacaksa iç oğlanı gelip alır, tahtın önünde eğilerek sunar.
 ## from: eşyanın şu an durduğu yer (verenin eli). Eşya Fatih'in elinde kalır (release_item ile bırakılır).
-func page_present(model: Node3D, from: Vector3, read := false) -> void:
+## giver: eşyayı elinde tutan kişi (W19 adım 16): iç oğlanı onun elinden, Fatih iç oğlanının elinden alır (Person.receive_from;
+## aynı düğüm el ele geçer). Yoksa (ya da GDERI_DEVIR0) eski yol: eşya verenin elinden iç oğlanına, ondan Fatih'e uçar
+func page_present(model: Node3D, from: Vector3, read := false, giver: Node3D = null) -> void:
 	# İç oğlanı oyuncunun önünden geçip eşyayı alırken oyuncunun eli ve eşyası kadrajdan iner (10a'da iç oğlanı ve tuttuğu
 	# form oyuncunun telsizli kolunun arkasında kalıyordu); tahtın önüne varınca el geri gelir
 	var pl := get_tree().get_first_node_in_group("player") as Player
 	if pl:
 		pl.tuck_hand(true)
+	var el_ele := Person.DEVIR and giver != null and is_instance_valid(giver) and Handover.rig_of(giver) != null \
+			and Handover.rig_of(giver)._held != null
 	var near := to_local(from).lerp(PAGE_AT_TOLGA, 0.5)
+	if el_ele:
+		# Eller buluşsun: iç oğlanı verenin DEVIR_ARA önünde durur (1,4 m'de kol erimi yetmiyordu, stüdyo v15u)
+		near = devir_yakin(to_local(giver.global_position), near)
 	await page_walk(near)
-	page.face_toward(from)
+	await page_don(giver.global_position if el_ele else from)
 	# Gösterdiği formun yazılı yüzü Sultan'a döner (GDeri._goster_donuk; yandan karede kameraya yarı dönüktü)
 	page.set_meta("goster_alici", fatih)
-	await page.receive_item(model, from, false, false)
-	await page_walk(PAGE_AT_THRONE)
+	if el_ele:
+		model = await page.receive_from(giver, model, false, false)
+	else:
+		await page.receive_item(model, from, false, false)
+	await page_walk(sun_yeri() if el_ele else PAGE_AT_THRONE)
 	if is_instance_valid(pl):
 		pl.tuck_hand(false)
-	page.face_toward(fatih.global_position)
+	await page_don(fatih.global_position)
 	page.emote("nod")
 	await Handover.wait(self, 0.4)
-	var at := model.global_position if model.is_inside_tree() else page.global_position + Vector3(0, 1.2, 0)
-	var m2 := model.duplicate() as Node3D
+	if el_ele and model != null and is_instance_valid(model) and page.rig._held != null:
+		await fatih.receive_from(page, null, read)
+		page.remove_meta("goster_alici")
+		page_walk(PAGE_HOME)
+		return
+	var at := model.global_position if model != null and model.is_inside_tree() else page.global_position + Vector3(0, 1.2, 0)
+	var m2 := model.duplicate() as Node3D if model != null else Handover.form_model()
 	page.release_item()
 	page.remove_meta("goster_alici")
 	await fatih.receive_item(m2, at, read)

@@ -34,6 +34,13 @@ static func rig_of(node: Node) -> Rig:
 	return r as Rig if r is Rig else null
 
 
+## W19M onarım 2 (plan adım 16 elden ele; çürütücü mv2): take_from'da veren eşyayı elinde oyuncunun eline uzatır, eşya
+## ancak kalan yolu (ELLE_SN) gider. GDERI_OYUNCUYA0=1: eski yol (göğüsten 0,4 sn uçuş)
+static var ELLE := not OS.has_environment("GDERI_OYUNCUYA0")
+## Uzanan elden oyuncunun eline kalan yol (sn): 1-1,4 m'de duran verenin eli buluşmaya varır, kalan ≤ 0,2 m
+const ELLE_SN := 0.2
+
+
 ## Karşıdaki eşyayı uzatır, Tolga alır: önce onun elinde görünür, Tolga'ya doğru gelir, sonra Tolga'nın elinde
 ## (player.show_prop kind). scene: modelin geçerken bağlanacağı düğüm (bölüm sahnesi).
 static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D, kind: String, hold := 1.8) -> void:
@@ -41,20 +48,38 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 	if rg and not instant():
 		# Karşıdaki eşyayı gösterirken oyuncunun eli ve eşyası kadrajdan iner (eşyayı ve onu tutan eli örtmesin)
 		player.tuck_hand(true)
-		rg.hold_item(model, false, false)
+		# W19M onarım 2: elden ele gelip verenin elinde duran düğüm yeniden tutulmaz (hold_item yerel dönüşünü sıfırlıyor: 12
+		# _page_return'den sonra eşya iki karede 107° dönüyordu, oyun r12b devir 1 f58-f59)
+		if not (ELLE and is_instance_valid(rg._held) and model.get_parent() == rg._held):
+			rg.hold_item(model, false, false)
 		await wait(scene, 0.9)
 		player.tuck_hand(false)
 		if is_instance_valid(model) and model.get_parent():
-			var gt := model.global_transform
-			model.get_parent().remove_child(model)
-			scene.add_child(model)
-			model.global_transform = gt
-			rg.release_item()
-			var tw := scene.create_tween()
 			var dest := player.camera.global_transform * Vector3(0.0, -0.25, -0.8)
-			audit_distance(node, gt.origin, dest)
-			tw.tween_property(model, "global_position", dest, 0.4).set_trans(Tween.TRANS_SINE)
-			await tw.finished
+			var gp := node as Person
+			var elle := ELLE and gp != null and gp.is_inside_tree() and Person.DEVIR
+			if elle:
+				# W19M onarım 2 (plan adım 16): veren eşyalı elini oyuncunun eline uzatır (Person._uzat; elden ele devirdeki
+				# gibi), eşya kalan kısa yolu gider. Eskiden eşya verenin göğsünden kameranın önüne 0,4 sn uçuyordu
+				gp._uzat(dest, Person.DEVIR_UZAN)
+				await wait(scene, Person.DEVIR_UZAN)
+				if not is_instance_valid(model) or not model.get_parent():
+					elle = false
+				dest = player.camera.global_transform * Vector3(0.0, -0.25, -0.8)
+			if is_instance_valid(model) and model.get_parent():
+				var gt := model.global_transform
+				model.get_parent().remove_child(model)
+				scene.add_child(model)
+				model.global_transform = gt
+				rg.release_item()
+				if elle and is_instance_valid(gp):
+					rg._hold_check = 1
+					gp._el_karis_bas(Person.DEVIR_BIRAK)
+					gp._uzat_birak(Person.DEVIR_BIRAK, true)
+				var tw := scene.create_tween()
+				audit_distance(node, gt.origin, dest)
+				tw.tween_property(model, "global_position", dest, ELLE_SN if elle else 0.4).set_trans(Tween.TRANS_SINE)
+				await tw.finished
 	elif rg:
 		rg.release_item()
 	if is_instance_valid(model):

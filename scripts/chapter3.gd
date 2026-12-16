@@ -523,12 +523,23 @@ func _garage_intro() -> void:
 
 
 ## Hikmet bir yere yürür: gideceği yöne döner (eskiden sabit açıyla geri geri yürüyordu), bakışı serbest.
-func _walk_hikmet(to: Vector3, secs: float) -> Tween:
+## yavasla: hız başta ve sonda doğal (SINE/EASE_IN_OUT; atılıp durma)
+func _walk_hikmet(to: Vector3, secs: float, yavasla := false) -> Tween:
 	hikmet.look_target = null
 	hikmet.face_toward(Vector3(to.x, hikmet.global_position.y, to.z))
 	var tw := create_tween()
-	tw.tween_property(hikmet, "position", to, secs)
+	var pt := tw.tween_property(hikmet, "position", to, secs)
+	if yavasla:
+		pt.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return tw
+
+
+## W19K2 (plan adım 17; W18D: Hikmet telsize atılınca kol koşu pozundan bebek pozuna tek karede ~1,3 m, el 9,5-10,2 m/s):
+## atılış 0,35 sn'lik doğrusal konum tween'iydi (koşu hızında ani duruş) ve eğilme + replik aynı karede başlıyordu. Şimdi
+## 0,6 sn SINE/EASE_IN_OUT (hız sonda söner, koşu yürüyüşe döner), eğilme duruştan 0,15 sn sonra. W19K2 tur 1 EASE_OUT'tu:
+## atılış en yüksek hızla (ortalamanın π/2'si) başlıyordu (çürütücü k2v2; Hikmet sağ ayak kayması 117 -> 149 mm/sn).
+## GDERI_HIKATIL0=1: eski.
+static var HIK_ATIL := not OS.has_environment("GDERI_HIKATIL0")
 
 
 ## Görünmezlik ipucu: Hikmet arkasını dönünce, konuşma bitince söylenir (eskiden 4,6 sn sonra konuşma hâlâ sürüyorsa
@@ -1024,8 +1035,10 @@ func _radio_interrupt() -> bool:
 	await hud.say("SPK_TOLGA", {"2.2": "D3_T_RADIO_1_HIDE", "2.3": "D3_T_RADIO_1_CHAIN"}.get(o2, "D3_T_RADIO_1"))
 	# Hikmet telsize atılır
 	# Masanın kenarına girmeden, telsizin karşı yanına
-	var lunge := _walk_hikmet(Vector3(_radio.global_position.x - 0.6, 0.0, _radio.global_position.z + 0.15), 0.35)
+	var lunge := _walk_hikmet(Vector3(_radio.global_position.x - 0.6, 0.0, _radio.global_position.z + 0.15), 0.6 if HIK_ATIL else 0.35, HIK_ATIL)
 	await lunge.finished
+	if HIK_ATIL:
+		await get_tree().create_timer(0.15, false).timeout
 	hikmet.face_toward(_radio.global_position)
 	hikmet.emote("lean")
 	await _h("D3_H_RADIO_2")
