@@ -4709,6 +4709,15 @@ func _dogal_hiz() -> void:
 ## 1,98/3,80 boy ilerleyip başa ışınlanıyor, ölçülen doğal hızı 0,07 m/sn: walk 2,2 hız tavanında) doğrusal çıkarılır.
 const DONGU_DT := 1.0 / 30.0
 const KOK_KAYMA_EN := 0.05
+## f43 KÖK KAYMASI İSKELET UZAYINDA (inceleme: Fatih "çömelik, geniş dizli, emekler gibi"; yürürken her 2,3 sn'de bir bacak
+## 45 cm yana açılıyordu). Tripo kliplerinde Root kemiği de dönüyor (walk'ta 5,2°; bütün kadroda aynı iz). Fatih'in kök
+## kaymalı walk'ında Hip izinin (Root uzayında) yanal değerleri bu dönüşün 1,57 birimlik ileri kaymayı yana çevirmesini
+## dengeliyor: ham klipte kalçanın iskelet uzayındaki yanal yolu 0,031 birim (6 cm). Kayma Root'un DİNLENME dönüşüyle Hip
+## izinden çıkarılınca denge bozuluyor, kalan yanal salınım 0,19 birim (36 cm; klibin ikinci yarısında kalça ve iki ayak
+## birlikte yana kayıyor, basan ayak kilitli kalınca öbür bacak yana açılıyordu). Şimdi kayma her anahtarda Root'un o
+## anki (animasyondaki) dönüşüyle iskelet uzayında çıkarılır: kalçanın yolu ham klibinki eksi doğrusal kayma.
+## GDERI_KOKDON0=1: eskisi (dinlenme dönüşüyle)
+static var _kokdon := not OS.has_environment("GDERI_KOKDON0")
 
 func _dongu_duzelt(an: Animation, an_ad: String) -> void:
 	if an == null or an.has_meta("gderi_dongu"):
@@ -4765,12 +4774,33 @@ func _dongu_duzelt(an: Animation, an_ad: String) -> void:
 		var pb: Basis = (_grest[par] as Transform3D).basis if par >= 0 else Basis.IDENTITY
 		var d := pb * ((an.track_get_key_value(hip_iz, m - 1) as Vector3) - (an.track_get_key_value(hip_iz, 0) as Vector3))
 		var boy := maxf((_grest[_b["Head"]] as Transform3D).origin.y, 0.01)
+		# f43: Root'un dönüş izi varsa her anahtarın Root dönüşü (iskelet uzayında); yoksa dinlenme dönüşü (eskisi gibi)
+		var kok_iz := -1
+		if _kokdon and par >= 0:
+			for i in an.get_track_count():
+				if an.track_get_type(i) == Animation.TYPE_ROTATION_3D and an.track_get_key_count(i) >= 2 \
+						and str(an.track_get_path(i)).ends_with(":" + skel.get_bone_name(par)):
+					kok_iz = i
+		var pbt: Array = []
+		if kok_iz >= 0:
+			var ppar := skel.get_bone_parent(par)
+			var pp: Basis = (_grest[ppar] as Transform3D).basis if ppar >= 0 else Basis.IDENTITY
+			var rs := skel.get_bone_rest(par).basis.get_scale()
+			for k in m:
+				pbt.append(pp * (Basis(an.rotation_track_interpolate(kok_iz, an.track_get_key_time(hip_iz, k)).normalized()) * Basis.from_scale(rs)))
+			d = (pbt[m - 1] as Basis) * (an.track_get_key_value(hip_iz, m - 1) as Vector3) - (pbt[0] as Basis) * (an.track_get_key_value(hip_iz, 0) as Vector3)
 		if Vector2(d.x, d.z).length() > KOK_KAYMA_EN * boy and t1 > t0:
 			push_warning("GDERI %s/%s: Hip kök kayması %.2f boy doğrusal çıkarıldı (kaynak klip yerinde değil)" % [ad, an_ad, Vector2(d.x, d.z).length() / boy])
 			var dy := pb.inverse() * Vector3(d.x, 0.0, d.z)
 			for k in m:
 				var w := (an.track_get_key_time(hip_iz, k) - t0) / (t1 - t0)
-				an.track_set_key_value(hip_iz, k, (an.track_get_key_value(hip_iz, k) as Vector3) - dy * w)
+				if kok_iz >= 0:
+					# f43: iskelet uzayında çıkarılır, anahtarın kendi Root dönüşüyle Hip izine geri çevrilir
+					var bk: Basis = pbt[k]
+					var gk := bk * (an.track_get_key_value(hip_iz, k) as Vector3) - Vector3(d.x, 0.0, d.z) * w
+					an.track_set_key_value(hip_iz, k, bk.inverse() * gk)
+				else:
+					an.track_set_key_value(hip_iz, k, (an.track_get_key_value(hip_iz, k) as Vector3) - dy * w)
 	if not kaydir:
 		return
 	var acik := false
