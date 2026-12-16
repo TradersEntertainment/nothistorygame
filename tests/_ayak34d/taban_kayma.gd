@@ -60,8 +60,8 @@ func kare(t: float, kisi: Node3D) -> void:
 					en_i = i
 			var ga = o.g._ga
 			var gs: int = o._ga_sol if s == 0 else 1 - o._ga_sol
-			print("TBIZ t=%.3f s=%d alt=%.3f i=%d topuk=%s burun=%s an=%s bas=%s piv=%s ikh=%.3f wa=%.2f kat=%d" % [t, s, en, en_i, str((ps[0] as Vector3).snapped(Vector3.ONE * 0.001)),
-				str((ps[n - 1] as Vector3).snapped(Vector3.ONE * 0.001)), o.g._anim, str(ga.bas[gs]) if ga != null else "-", str(ga.get("piv")[gs]) if ga != null and ga.get("piv") != null else "-", float(ga.ik_hata[gs]) if ga != null else -1.0, float(o.g._wa), o.g.katman()])
+			print("TBIZ t=%.3f s=%d alt=%.3f i=%d topuk=%s burun=%s an=%s bas=%s piv=%s ikh=%.3f wa=%.2f kat=%d pay=%.3f mr=%.2f" % [t, s, en, en_i, str((ps[0] as Vector3).snapped(Vector3.ONE * 0.001)),
+				str((ps[n - 1] as Vector3).snapped(Vector3.ONE * 0.001)), o.g._anim, str(ga.bas[gs]) if ga != null else "-", str(ga.get("piv")[gs]) if ga != null and ga.get("piv") != null else "-", float(ga.ik_hata[gs]) if ga != null else -1.0, float(o.g._wa), o.g.katman(), float(ga.dbg_pay[gs]) if ga != null else 0.0, float(ga.merdiven) if ga != null else 0.0])
 		if biri and not _on[s]:
 			_on[s] = true
 			_t0[s] = t

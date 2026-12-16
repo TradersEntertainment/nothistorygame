@@ -174,9 +174,9 @@ var _burun := BURUN
 var _topuk := TOPUK
 var _boy_ok := false
 ## Zemin önbelleği (ayak başına): son sorgunun xz'si, sonucu, yaşı
-var _zc_p := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
-var _zc := [[], [], [], []]
-var _zc_t := [0.0, 0.0, 0.0, 0.0]
+var _zc_p := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+var _zc := [[], [], [], [], [], [], [], []]
+var _zc_t := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 ## Ölçüm (başarım): bu karedeki ışın sayısı (statik toplam)
 static var isin_say := 0
 ## G34c başarım dökümü (AYAK34PROF=1): bölüm başına µs ve çağrı sayısı, 5 sn'de bir "AYAK34PROF" satırı
@@ -240,7 +240,7 @@ func sifirla() -> void:
 	son = [Vector3.INF, Vector3.INF]
 	piv = [-1, -1]
 	piv_n = [0, 0]
-	_zc_p = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+	_zc_p = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 	_lp = Vector3.INF
 	vel = Vector3.ZERO
 
@@ -804,7 +804,8 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		if uz.length() > erim * 1.002 and uz.length() > 0.001:
 			var yh := _pi * (K + uz.normalized() * erim * 0.999)
 			# Az eksik (< 4 cm: leğenin inişi bir karede yetişmedi) ayak yalnız erime çekilir; çok eksik ayak yerden de kalkar
-			if uz.length() - erim > 0.04 * _ks:
+			# G34d: salınan ayak (yürüyüşte) da: merdivenden inişe kalkışta erime çekilen salınan ayak topuğu basamakta 20 cm sürünüyordu
+			if uz.length() - erim > 0.04 * _ks or (kip == 2 and not bas[s] and _dayanak_ok(s)):
 				yh.y = maxf(yh.y, float(zg[s]) + _tb + YUKSEL * _ks)
 			hedef[s] = yh
 	return pel
@@ -1004,13 +1005,30 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		if dok:
 			# G34d: tabanın (parmak ucu dahil) en alçak noktası zeminden en az salınım payı kadar yukarıda
 			var pay := maxf(_sal_pay(s), pay_ek)
-			if pay > 0.0:
+			var mr: bool = merdiven > 0.0 and isin and not ucuz and son[s] != Vector3.INF
+			if pay > 0.0 or mr:
 				var hy2: Vector3 = hedef[s]
-				var gerek := float(zs[s]) + pay - _taban_dip(s, HQ[s])
+				var tv := _taban_v(s, HQ[s])
+				var dip := INF
+				for v: Vector3 in tv:
+					dip = minf(dip, v.y)
+				var gerek := float(zs[s]) + pay - dip
+				if mr:
+					# G34d MERDİVENDE: topuk ve parmak ucu altlarındaki GERÇEK zeminin (önceki karedeki yerlerinin) üstünde: inişte
+					# salınan ayağın zemini (zs) aşağı basamağa inerken parmak ucu üst basamağın kenarından 2–6 cm içeri giriyordu
+					var vh: Vector3 = tv[0]
+					var vt: Vector3 = tv[tv.size() - 1]
+					var zh: Array = _zemin_tek(4 + s * 2, (son[s] as Vector3) + vh, duz_y, dt, 0.04 * _ks, 0.3)
+					var zt: Array = _zemin_tek(5 + s * 2, (son[s] as Vector3) + vt, duz_y, dt, 0.04 * _ks, 0.3)
+					var su: float = sal_u[s] if float(sal_u[s]) >= 0.0 else 0.5
+					var pm := maxf(pay, 0.03 * _ks * (1.0 - smoothstep(0.6, 0.95, su)))
+					gerek = maxf(gerek, maxf(float(zh[0]) - vh.y, float(zt[0]) - vt.y) + maxf(pm, 0.01 * _ks))
 				if gerek > hy2.y:
 					dbg_pay[s] = gerek - hy2.y
 					hy2.y = gerek
 					hedef[s] = hy2
+				if _dbg_taban:
+					print("GAYAK_SAL s=%d gerek=%.3f hedef=%s topuk=%s zs=%.3f dip=%.3f" % [s, gerek, str((_pt * (hedef[s] as Vector3)).snapped(Vector3.ONE * 0.001)), str((_pt * ((hedef[s] as Vector3) + (tv[0] as Vector3))).snapped(Vector3.ONE * 0.001)), float(zs[s]), dip])
 		# G34c ÇAPRAZ YOK (yürürken dönüşte Fatih'in salınan ayağı basan ayağın öbür yanına geçiyordu): salınan ayak basan
 		# ayağın kendi yanında, gövdenin soluna/sağına en az CAPRAZ_EN
 		if bas[1 - s]:
@@ -1030,7 +1048,7 @@ func _dayanak_ok(s: int) -> bool:
 		return false
 	if _off.is_empty():
 		_off_kur()
-	return (_off[s] as Array).size() == 5
+	return (_off[s] as Array).size() == 7
 
 
 ## G34d TABAN NOKTALARI modelin AĞINDAN (tests/_ayak34c/olcu.gd ile aynı seçim): ayak/parmak kemiğine ≥ 0,5 ağırlıklı ya da
@@ -1157,10 +1175,19 @@ func _off_kur() -> void:
 			for kb in ag:
 				top += float(ag[kb])
 			var wt := float(ag.get(ti, 0.0)) / maxf(top, 0.0001)
-			pts.append([wt, rq * (v - fr.origin), tq * (v - tr.origin)])
+			pts.append([wt, rq * (v - fr.origin), tq * (v - tr.origin), v.y])
 		if pts.size() < 3:
 			continue
-		_off[s] = [pts, ti, rq * (tr.origin - fr.origin), rq * Vector3.UP, rq * il]
+		# Dinlenmede (ayakta) yere değen iki nokta: arka ve ön yarının en alçağı (ökçeli çizmede ökçe ve parmak kökü)
+		var ib := 0
+		var i_on := pts.size() - 1
+		for i in pts.size():
+			if i < pts.size() / 2:
+				if float(pts[i][3]) < float(pts[ib][3]):
+					ib = i
+			elif float(pts[i][3]) < float(pts[i_on][3]):
+				i_on = i
+		_off[s] = [pts, ti, rq * (tr.origin - fr.origin), rq * Vector3.UP, rq * il, ib, i_on]
 	if key != "":
 		_taban_onb[key] = _off
 
@@ -1241,11 +1268,21 @@ func _taban_v(s: int, q: Quaternion) -> Array:
 func _duzle(s: int, q: Quaternion, n: Vector3) -> Quaternion:
 	if not _dayanak_ok(s):
 		return q
-	var u: Vector3 = q * ((_off[s] as Array)[3] as Vector3)
+	var o: Array = _off[s]
+	var u: Vector3 = q * (o[3] as Vector3)
 	var hn := _egim(n) * Vector3.UP
-	if u.length() < 0.001 or u.normalized().dot(hn) > 0.99999:
+	if u.length() < 0.001:
 		return q
-	return Quaternion(u.normalized(), hn) * q
+	# Yanal eğim ayağın dinlenmedeki dikmesinden; boyuna eğim tabanın dinlenmede yere değen iki noktasından (ökçe-parmak
+	# kökü çizgisi zemine paralel: G34d ilk sürümü dikmeyi tam hizalıyordu, asker çizmesinde burun 4,8 cm kalkık duruyordu)
+	if u.normalized().dot(hn) < 0.99999:
+		q = Quaternion(u.normalized(), hn) * q
+	var vs := _taban_v(s, q)
+	var d: Vector3 = (vs[int(o[6])] as Vector3) - (vs[int(o[5])] as Vector3)
+	var dp := d - hn * d.dot(hn)
+	if d.length() > 0.01 and dp.length() > 0.01 and d.normalized().dot(dp.normalized()) < 0.99999:
+		q = Quaternion(d.normalized(), dp.normalized()) * q
+	return q
 
 
 ## Salınan ayağın tabanının en alçak noktası bilekten ne kadar aşağıda (dünya m, eksi)
