@@ -44,8 +44,9 @@ denetiminden geçmedi (aşağıda).
 | PARSECHECK | PASS | PASS | PASS (398 betik) | GEÇTİ |
 | YUZTEST (`test/yuztest.log`) | PASS | PASS | FAIL: 133 modelde yalnız `ucgen_ek` (> 160); başka hata yok | sınır değişikliği bekliyor |
 | AGIZBIRIM | PASS | PASS | PASS | GEÇTİ |
-| Yüzlü bölümler GDERI=1 AUTOTEST | PASS | PASS | `test/bolum.log` | aşağıda |
-| YUZPERF / sahne üçgeni | ölç | 423 µs/kare (26) | `test/bolum.log` | aşağıda |
+| Yüzlü bölümler GDERI=1 AUTOTEST (1, 3, 9, 10a, 12, 12b, 13, 20, 26, 31o, 43o) | PASS, denetim 0, SCRIPT ERROR 0 | 11/11 | 11/11 PASS, denetim 0, SCRIPT ERROR 0 (`test/bolum.log`) | GEÇTİ |
+| YUZPERF bölüm 26 (yüz başına) | artış ≤ %30 | ≈ 423 µs/kare, 85–100 µs/yüz | 440–537 µs/kare, 4–6 yüz → ≈ 90–100 µs/yüz | GEÇTİ (≈ +%0–10) |
+| Sahne üçgeni (10a, 26) | ölç | — | RINFO çekimi yapılmadı (süre); hesap: yüz başına üçgen eki ortalama 126 → 427 (en çok 524): sahnedeki her yüzlü kişi ≈ +300 üçgen | ölçülmedi |
 | Görsel kapı | ≥ 8 / ≥ 7 | 2–6 | 2–6 | **KALDI** |
 
 Not (köşe yabancı rengi): Faz 0'ın ölçüsü köşe çevresindeki DERİ pikselini de sayıyordu (sakal gölgesi gri); bu yüzden
@@ -86,6 +87,20 @@ düzeltilmeden geometri düzelmez.
 | Tolga 10a yakın | 3/4/2 | 3/3/2 | 4/5/6 | 3/4/5 |
 | Fatih 43o yakın | 3/4/2 | 3/4/1 | 2/2/3 | 3/4/2 |
 
+Tur 2 (taze iki incelemeci, `inceleme/faz_c2_puan.txt`):
+
+| Şerit | Önce A | Önce B | Sonra A | Sonra B |
+|---|---|---|---|---|
+| Giustiniani 26 yakın | 3/4/2 | 3/3/2 | 4/5/5 | 4/5/4 |
+| Theodoros 23 yakın | 1/1/1 | 2/2/3 (menü ağzın üstünde) | **6/6/6** | 5/5/6 |
+| Theodoros 10a yakın | — (G33b çekemedi) | — | 4/4/4 | 3/4/5 |
+| Fatih 43o yakın (kırpım düzeltildi) | — | — | 4/3/5 | 3/2/5 |
+
+Kör incelemeye girmeyen çekimler (şerit ve video var): Fatih 12 yakın, Fatih 10a yakın ve oyun kamerası (Fatih 12 oyun
+kamerası yine seçenek menüsünün arkasında ve uzak), 3 figüran (sessiz sohbet: dudak kıpırtısı; kırpım düşük kaldı),
+Giustiniani ve Theodoros 10a oyun kamerası videoları. **İmparator 12b çekilmedi** (yazılım çiziciyle bölüm 23/26 çekimi
+kare başına ≈ 1 sn sürdü; süre bitti).
+
 İncelemecilerin sonra şeritleri için ortak bulguları: üst dişler ortada küçük ayrık bir parça; ağız içi düz koyu; O/U
 yuvarlak okunmuyor; konuşmada ağız küçük açılıyor (Fatih'te neredeyse hiç); oyun kamerası uzaklığında ağız siyah nokta.
 Faz A2 önizleme karşılaştırmasında (yakın, statik vizemler) şablon 3/4 modelde öndeydi (`inceleme/faz_a2_puan.txt`).
@@ -104,10 +119,12 @@ Faz A2 önizleme karşılaştırmasında (yakın, statik vizemler) şablon 3/4 m
    Sahibinin onayıyla tek satır değişikliği: `if ucg > 160` → `if ucg > 600` (ve başlık yorumu). Onaylanınca YUZTEST'te
    başka hata yok.
 4. **Hizalama %90 ≤ 80 ms**: bu turda ele alınmadı (geometri önce).
-5. **Theodoros 10a/23, Fatih 12/10a, İmparator 12b, figüranlar**: çekim aracı düzeltildi (engelsiz açı, arayüz gizli;
-   `tests/_agiz33c/cek.gd`); çekimler yazılım çiziciyle çok yavaş (bölüm 26 ≈ 1 kare/sn); bu raporun yazıldığı anda
-   bitenler `video/sonra/` altında, bitmeyenler durum.md'de.
-6. **roma_lejyoner, tolga_kaftan**: nirengi yanlış (ağız burun altında); iki yöntem de tutmadı.
+5. **Çekimler:** çekim aracı düzeltildi (yakın planda engelsiz açı, arayüz gizli; `tests/_agiz33c/cek.gd`): Theodoros
+   23 ve 10a artık çekiliyor. Engel denetimi yalnız çarpışma şekline bakıyor; Giustiniani 26'da başka bir kişinin başı
+   kadrajın yarısını kapattı. İmparator 12b çekilmedi (süre). Fatih'in oyun kamerası 12'de yine menünün arkasında.
+6. **Fatih**: yerel yöntemde kaldı (şablon dolgusu burun/bıyıkta tutmuyor), köşe çarpanları taşma yüzünden 0,15 / 0;
+   konuşmada ağız neredeyse açılmıyor (çene payı ≤ 0,26). Bu turda çözülmedi.
+7. **roma_lejyoner, tolga_kaftan**: nirengi yanlış (ağız burun altında); iki yöntem de tutmadı.
 
 ## Dosyalar
 

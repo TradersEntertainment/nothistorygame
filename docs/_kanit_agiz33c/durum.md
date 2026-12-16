@@ -1,4 +1,4 @@
-# G33c durum: SÜRÜYOR
+# G33c durum: BİTTİ (görsel kapı GEÇMEDİ; YUZTASMA ve YUZTEST üçgen sınırı KALDI — rapor.md)
 
 Dal `wip/agiz33c` (taban `wip/agiz33b` edfabb7f). Görev: konuşan ağız 3. tur — ağız GEOMETRİSİ (dudak kalınlığı, köşe,
 diş yayı, dudak halkası).
@@ -108,3 +108,15 @@ Görevin EK'i: "üçgen eki ≤ 160" kalite kapısı değil, G31 tasarım sını
 - İçe aktarma: tam içe aktarma bu kapta 4 kez bellek yetmezliğinden (EXIT 137) düştü; `assets/audio/voice` geçici
   `.gdignore` ile bir kez bütün proje, sonra ses ayrı içe aktarıldı (ikisi de EXIT 0); `.gdignore` silindi, kaydedilmedi.
   İçe aktarma her seferinde izlenen `kol_tolga_kaftan_..._doku.jpg(.import)` dosyasını değiştiriyor: geri alındı.
+
+## Faz C: TAMAM (kapı geçmedi)
+
+- Oyun içi çekimler (`tests/_agiz33c/cek.sh`, 30 kare/sn, sesli mp4 `video/sonra/`, şeritler `kare/sonra/`): Hikmet 3,
+  Nihat 10a, Fatih 43o, Tolga 10a, Giustiniani 26, Theodoros 10a ve 23 (ilk kez kullanılabilir), Fatih 12 ve 10a,
+  3 figüran; yakın ve oyun kamerası. İmparator 12b çekilmedi (süre).
+- Çekim sırasında bulunan ve düzeltilen: toon ışıkta ağız içi düz siyah (`IC_GAMA`, `ic_gama.py`); dişler ortada tek
+  parça (`dis_ayar.py`, model başına YUZTASMA'yı artırmayan kademe, genişlik ≤ 1,15).
+- Kör inceleme tur 1 ve 2 (her turda iki taze incelemeci): `inceleme/faz_c1_puan.txt`, `faz_c2_puan.txt`. En iyi sonra
+  şeridi 6/6/6 (Theodoros 23). Kapı (≥ 8 / ≥ 7) geçmedi; kökler rapor.md "Hâlâ kötü olan".
+- Testler: PARSECHECK PASS, AGIZBIRIM PASS, 11 yüzlü bölüm AUTOTEST PASS (denetim 0, SCRIPT ERROR 0), YUZTEST yalnız
+  üçgen eki sınırında (izin bekliyor), YUZTASMA 31 458 (önden 2 440, profil 29 018).

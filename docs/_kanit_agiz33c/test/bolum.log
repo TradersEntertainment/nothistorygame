@@ -1,0 +1,65 @@
+[1] YUZPERF bolum=1 yuz=acik yuz_us_kare=11.0 guncellenen_kare=0.0 islem_ms=846.88
+[1] YUZPERF bolum=1 yuz=acik yuz_us_kare=52.4 guncellenen_kare=0.9 islem_ms=12.23
+[1] AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true
+BOLUM 1 denetim=0 PASS
+[3] YUZPERF bolum=3 yuz=acik yuz_us_kare=9.0 guncellenen_kare=0.0 islem_ms=2988.12
+[3] YUZPERF bolum=3 yuz=acik yuz_us_kare=81.4 guncellenen_kare=1.0 islem_ms=170.03
+[3] AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free
+BOLUM 3 denetim=0 PASS
+[9] YUZPERF bolum=9 yuz=acik yuz_us_kare=198.0 guncellenen_kare=1.0 islem_ms=2522.57
+[9] AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0
+BOLUM 9 denetim=0 PASS
+[10a] YUZPERF bolum=10 yuz=acik yuz_us_kare=20.0 guncellenen_kare=0.0 islem_ms=303.22
+[10a] AUTOTEST PASS chapter=10a variant= outcome=10A.1 placed=6 mistakes=0
+BOLUM 10a denetim=0 PASS
+[12] YUZPERF bolum=12 yuz=acik yuz_us_kare=117.0 guncellenen_kare=1.0 islem_ms=730.60
+[12] AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+BOLUM 12 denetim=0 PASS
+[12b] YUZPERF bolum=12 yuz=acik yuz_us_kare=9.0 guncellenen_kare=0.0 islem_ms=4141.53
+[12b] YUZPERF bolum=12 yuz=acik yuz_us_kare=271.6 guncellenen_kare=1.7 islem_ms=572.08
+[12b] AUTOTEST PASS chapter=12b variant= outcome=12B.1 world= honest=true
+BOLUM 12b denetim=0 PASS
+[13] YUZPERF bolum=13 yuz=acik yuz_us_kare=14.0 guncellenen_kare=0.0 islem_ms=279.33
+[13] AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=
+BOLUM 13 denetim=0 PASS
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=168.0 guncellenen_kare=1.0 islem_ms=797.27
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=283.8 guncellenen_kare=3.5 islem_ms=145.88
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=110.1 guncellenen_kare=0.1 islem_ms=77.15
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=510.1 guncellenen_kare=8.4 islem_ms=242.99
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=457.9 guncellenen_kare=8.3 islem_ms=69.91
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=678.0 guncellenen_kare=12.9 islem_ms=95.99
+[20] YUZPERF bolum=20 yuz=acik yuz_us_kare=489.9 guncellenen_kare=9.3 islem_ms=70.35
+[20] AUTOTEST PASS chapter=20 variant= outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=5/5 niko=0 sur=yeni
+BOLUM 20 denetim=0 PASS
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=142.0 guncellenen_kare=1.0 islem_ms=1545.89
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=500.5 guncellenen_kare=5.5 islem_ms=207.71
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=459.7 guncellenen_kare=4.5 islem_ms=106.62
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=516.6 guncellenen_kare=5.8 islem_ms=104.97
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=440.4 guncellenen_kare=4.0 islem_ms=281.73
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=491.6 guncellenen_kare=5.2 islem_ms=126.26
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=537.2 guncellenen_kare=5.8 islem_ms=176.05
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=629.1 guncellenen_kare=6.6 islem_ms=169.77
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=318.9 guncellenen_kare=0.0 islem_ms=122.46
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=442.8 guncellenen_kare=1.9 islem_ms=140.52
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=553.3 guncellenen_kare=5.3 islem_ms=140.50
+[26] YUZPERF bolum=26 yuz=acik yuz_us_kare=707.3 guncellenen_kare=10.4 islem_ms=183.09
+BOLUM 26 denetim=0 PASS
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=8.0 guncellenen_kare=0.0 islem_ms=3280.85
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=204.9 guncellenen_kare=2.5 islem_ms=363.44
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=175.8 guncellenen_kare=1.8 islem_ms=324.81
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=295.6 guncellenen_kare=3.3 islem_ms=395.33
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=216.8 guncellenen_kare=1.0 islem_ms=392.46
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=10.2 guncellenen_kare=0.0 islem_ms=137.29
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=5.9 guncellenen_kare=0.0 islem_ms=14.15
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=6.8 guncellenen_kare=0.0 islem_ms=19.97
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=13.1 guncellenen_kare=0.0 islem_ms=291.43
+[31o] YUZPERF bolum=31 yuz=acik yuz_us_kare=85.6 guncellenen_kare=0.9 islem_ms=123.58
+[31o] AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(162) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=2
+BOLUM 31o denetim=0 PASS
+[43o] YUZPERF bolum=43 yuz=acik yuz_us_kare=11.0 guncellenen_kare=0.0 islem_ms=1422.43
+[43o] YUZPERF bolum=43 yuz=acik yuz_us_kare=83.2 guncellenen_kare=0.8 islem_ms=98.19
+[43o] YUZPERF bolum=43 yuz=acik yuz_us_kare=62.2 guncellenen_kare=0.3 islem_ms=41.42
+[43o] YUZPERF bolum=43 yuz=acik yuz_us_kare=78.0 guncellenen_kare=1.0 islem_ms=20.13
+[43o] YUZPERF bolum=43 yuz=acik yuz_us_kare=75.8 guncellenen_kare=0.9 islem_ms=25.84
+[43o] AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22
+BOLUM 43o denetim=0 PASS
