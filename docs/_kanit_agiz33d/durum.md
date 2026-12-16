@@ -104,3 +104,48 @@ OKUNAN konuşma (genlik, diş yayı, O/U, simetri, uzak kamera).
   çıkmıyor. **Kök (genlik tavanı):** statik açıklık tablosu insan oranında (A 0,085, E/I ≤ 0,05 yüz boyu); oyunun yakın
   çekiminde yüz ≈ 200 piksel: A ≈ 17, E ≈ 10 piksel; şeritte (240 piksel genişliğe ölçek) E/I birkaç piksel. Bu tabloyu
   aşmadan görünür açıklık artmıyor (bkz. rapor).
+
+## Faz B: TAMAM
+
+(G33d-2 oturumu: Faz A ucundan devam; ana oturumun EK kararı uygulandı. `wip/aa27fix` G33d_ek.md: yok.)
+
+- **Stilize açıklık (EK 1, tablo yalnız alt sınır):** A pozunda alt dudak çeneyle birlikte iner, üst dudak biraz kalkar
+  (`g_deri_yuz.gd` = `sayfa.py` POZ agiz_ac: DudakAlt −0,08, DudakUst +0,03 ipd); `cene_a.py` HEDEF 0,085 → 0,125;
+  vizem çeneleri O 0,60 → 0,76, U 0,54 → 0,56, E 0,57 → 0,60, I 0,50 → 0,52 (`lip_sync.gd` POZ, `statik_poz.json`).
+  Önizleme açıklığı / yüz boyu (önce → sonra): Fatih A 0,085 → 0,125, E 0,048 → 0,075, I 0,043 → 0,065, O 0,052 → 0,098,
+  U 0,048 → 0,072; Hikmet A 0,085 → 0,125, O 0,062 → 0,107; Theodoros, Giustiniani, İmparator A 0,125, O ≈ 0,10; Nihat
+  A 0,110, Tolga A 0,113 (tam çene yetmiyor). Tam çenede 0,125'e ulaşamayan 68 model (ortanca tam açıklık 0,1275).
+  Alt dudak inişi YUZTEST çene inişini (en büyük köşe inişi) 47 modelde %1,6'nın üstüne çıkardı: `cene_sinir33d.py` bu
+  modellerde jaw_aci'yi %1,57'ye indirdi, `cene_a` yeniden (`test/cene_sinir.txt`).
+- **Boyalı ağız (EK 3) ve sakallıda dudak (EK 2)** `tools/agiz/boya_sil.py`: doku pikseli → 3B yüz konumu (Tripo atlası
+  parçalı), yalnız ağız çevresi. `sil`: ağız elipsinde doku halkadan Laplace dolgusuyla ten olur (bıyıklıda elips yalnız
+  dudaklar), 3B dudak halkası doğal dudak rengi alır. `biyik`: 3B dudak halkası (kesikten yukarı 0,07, aşağı 0,07 ipd,
+  köşeye incelir) dokuyla %85 karışan, az doygun dudak rengi; bıyık dudak hattından 0,01 ipd geri.
+  Tarama (olcu.json `boyali` + doku ölçüsü, `/tmp` dökümü raporda): boyalı gülümseme/sırıtma 20 model + `tolga2`
+  (işaretsiz ama boyalı dudak çizgili; 10a'daki Tolga bu model). Uygulanan: sil 16 (azap, cayci, ceneviz_tuccar, deniz,
+  ece, edirneli_kadin, gagarin, giustiniani, lutfi, mudur, niko, rehber_2187, s1977_cocuk, tolga, tolga_fessiz,
+  tolga_pijama) + tolga2 (dar); biyik 8 (fatih, nihat2, balikci, biz_kesis, biz_papaz, biz_saray_2, vezir2, vlad).
+  Uygulanmayan (nirengi yanlış: dudak rengi bıyığa/buruna düşüyordu): buro_nuran, rehber_2187b, tolga_kaftan,
+  venedik_denizci (G31 ağzı), azap2, fotrlu_1920, gurani, macar_elci, rizzo, s2026_erkek, sipahi, sorucu_aga, zaganos.
+- **Diş yayı** `tools/agiz/dis33d.py`: yay genişler (yarı genişlik 0,55 W → 0,58–0,78 W), yanlara geri kaçış × 0,45–0,9,
+  yanlara doğru koyulaşır (COLOR_0 × (1 − 0,45 s²)); taşırırsa yan dişler köşe kemiğini izler (O/U'da yay daralır).
+  Kademe: YUZTASMA (önden/3–4, vizem) toplamda VE poz başına artmayan en güçlü (pay 3 px). 156 modelin 116'sında
+  uygulandı; 40 modelde (imparator, theodoros, niko, giustiniani, ece... `test/` dökümü) G33c dişleri kaldı (her kademe
+  O/U/F'de diş dudak dışına taşıyor).
+- **Ağız içi derinlik** `tools/agiz/ic_derinlik.py`: rulo/cep köşe rengi derinliğe göre 1,30 (dudak arkası) → 0,90 (dip),
+  dil × 1,35 (inceleyiciler: "düz koyu delik").
+- **O/U (köşe çarpanı, yeni YUZTASMA tanımıyla)** `kose_sinir.py --yaz` 104 model (`test/kose_b.txt`): kose_o = 1 olan
+  model 80, kose_e = 1 olan 136. Fatih kose_o 0,15 → 0,6, kose_e 0 → 1; Tolga kose_o 0,45; Theodoros 0,6.
+- **Konuşurken köşe ifadesi** (`g_deri_yuz.gd` KONUSMA_KOSE_IFADE 0,35): Tolga 10a satırı skeptic → alay 0,7 (tek köşe
+  yukarı) vizem şekillerini bastırıp ağzı tek yana kaydırıyordu ("sabit sırıtma, Ü tek yana kayık"). Kaşlar aynen.
+- **Testler:** PARSECHECK PASS (398); YUZTEST 156 (macar_elci dikiş/perde düzeltmesiyle; tam koşu Faz C'de);
+  gövde bit denetimi 156/156 (`test/govde.txt`; kaynak G33c GLB'leri, yüz kemiği ağırlıklı köşeler hariç); üçgen sayısı
+  156 modelin hepsinde G33c ile AYNI (bu turun araçları köşe/üçgen eklemez). YUZTASMA vizem `test/tasma_vz_b1.txt`
+  (Faz C'de son değer).
+- **Ara kontrol** (`inceleme/faz_b_puan.txt`): tur 1 Hikmet 7/7/6 · 7/7/6, Theodoros 7/7/6 · 6/6/5, Nihat 6/7/5 · 6/6/4,
+  Fatih 5/5/4 · 4/4/3, Tolga 5/5/5 · 5/6/4. Tur 2 (dudak boyası yumuşak, köşe ifadesi kısık; iki taze inceleyici):
+  **Tolga 6/7/6 · 6/6/6**, Nihat 6/7/5 · 7/7/5, **Fatih 6/6/5 · 5/5/4 (< 6)**. Fatih kökü: hizalama çizelgesinde
+  "Edepli" içinde sessizlik boşluğu, sakal üstünde dudak "yapıştırılmış bant", I açıklığı E kadar. Kural gereği en iyi
+  hâliyle Faz C.
+- Değişen GLB'ler: 156 yüzlü kadro modelinin hepsi (diş, ağız içi rengi; 25'inde doku). Yen dokusu değişikliği olan
+  theodoros.glb dahil (birleştirmede yen dokusu yeniden uygulanmalı).
