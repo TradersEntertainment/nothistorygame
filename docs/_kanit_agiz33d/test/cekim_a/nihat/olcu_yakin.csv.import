@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cixibitia2i0c"
+
+[deps]
+
+files=["res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.konum.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.kaynak.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.cene.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.yuvarlak.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.genis.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.konusuyor.translation"]
+
+source_file="res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.csv"
+dest_files=["res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.konum.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.kaynak.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.cene.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.yuvarlak.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.genis.translation", "res://docs/_kanit_agiz33d/test/cekim_a/nihat/olcu_yakin.konusuyor.translation"]
+
+[params]
+
+compress=true
+delimiter=0

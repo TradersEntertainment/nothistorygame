@@ -264,6 +264,38 @@ def cekim(csv_yol, an, model):
     return [(c, o)]
 
 
+def ilinti_video(video, csv_yol, bas, model, fps=30.0):
+    """tests/_agiz33/olc.py ilintisi (videonun sesi, kare RMS dB, sesli = tepe −30 dB üstü; gecikme −1..+1 kare) ama
+    YALNIZ satırın kendi ses karelerinde (kaynak = ses): çekimde sonra çalan başka replik / ortam sesi karışmasın.
+    Çene etkin (tam A'ya göre)."""
+    import sys as _s
+    _s.path.insert(0, os.path.join(KOK, "tests", "_agiz33"))
+    import olc as OL
+    v = veri(model)
+    x = OL.ses(video)
+    sr = 16000
+    rows = [r for r in csv.DictReader(open(csv_yol)) if r.get("kaynak") == "ses"]
+    n = int(len(x) / sr * fps)
+    zarf = np.full(n, -100.0)
+    for i in range(n):
+        p_ = x[int(i * sr / fps):int((i + 1) * sr / fps)]
+        if len(p_):
+            zarf[i] = 10 * np.log10(np.mean(p_.astype(np.float64) ** 2) + 1e-12)
+    kare = np.array([int(r["kare"]) for r in rows]) - int(bas)
+    cene = np.array([min(float(r["cene"]) * v["konusma"], v["cene_a"]) / v["cene_a"] for r in rows])
+    ok = (kare >= 1) & (kare < n - 1)
+    kare, cene = kare[ok], cene[ok]
+    tepe = np.percentile(zarf[kare], 98)
+    il = {}
+    for g in (-1, 0, 1):
+        zz = zarf[kare + g]
+        m = zz > tepe - 30
+        if m.sum() > 5 and np.std(cene[m]) > 1e-6:
+            il[g] = float(np.corrcoef(cene[m], zz[m])[0, 1])
+    g = max(il, key=lambda k: il[k]) if il else 0
+    return il.get(g, float("nan")), g
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "sim":
@@ -278,3 +310,6 @@ if __name__ == "__main__":
         yaz("sim(%d satir)" % len(ks), olcu(sim(ks)))
     elif a[0] == "cekim":
         yaz("cekim %s %s" % (a[2], a[3]), olcu(cekim(a[1], a[2], a[3])))
+        if "--video" in a:
+            il, g = ilinti_video(a[a.index("--video") + 1], a[1], int(a[a.index("--bas") + 1]), a[3])
+            print("GENLIK_VIDEO %s %s ilinti_ses=%.3f gecikme=%+d" % (a[2], a[3], il, g))

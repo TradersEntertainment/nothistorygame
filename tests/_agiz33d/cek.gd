@@ -32,6 +32,8 @@ var _bas_basildi := false
 var _sbas := -1
 var _sbit := 0
 var _skon := 0.0
+var _sgor := false
+var _ssus := 0
 
 
 func _ready() -> void:
@@ -97,6 +99,11 @@ func _replik(hud: Hud, kip: String) -> void:
 	var yuz = g._yuz if g else null
 	print("AGIZ33 KISI spk=%s dugum=%s model=%s yuz=%s" % [spk, _kisi.name, str(g.ad) if g else "-", str(yuz != null)])
 	_kip = kip
+	_bas_basildi = false
+	_sbas = -1
+	_sbit = 0
+	_sgor = false
+	_ssus = 0
 	if kip == "yakin":
 		_aci = -99.0
 		_kamera_yerles(kip)
@@ -113,7 +120,7 @@ func _replik(hud: Hud, kip: String) -> void:
 			_oyun_kam.current = true
 	await get_tree().create_timer(0.5).timeout
 	_olc = FileAccess.open(cikti.path_join("olcu_%s.csv" % kip), FileAccess.WRITE)
-	_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor")
+	_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor,ax,ay")
 	_kayit = true
 	var bas := func(k: String) -> void:
 		if k == anahtar or k.begins_with(anahtar + "_"):
@@ -122,10 +129,15 @@ func _replik(hud: Hud, kip: String) -> void:
 			if is_instance_valid(_kisi):
 				_kisi.set("talking", true)
 			_bas_basildi = true
+			Engine.time_scale = 1.0
 			print("AGIZ33 BAS kip=%s kare=%d" % [kip, Engine.get_frames_drawn()])
 	hud.line_shown.connect(bas)
 	_kisi.set("talking", true)
+	# G33d: hud.say önceki replik kapanana dek (en çok 30 sn) sırada bekler: bu bekleme de hızlı; satır görününce
+	# (line_shown → bas) ya da sesi başlayınca (_process) normal hız
+	Engine.time_scale = HIZ
 	await hud.say(spk, anahtar)
+	Engine.time_scale = 1.0
 	hud.line_shown.disconnect(bas)
 	if is_instance_valid(_kisi):
 		_kisi.set("talking", false)
@@ -203,6 +215,7 @@ func _process(_dt: float) -> void:
 	if not _bas_basildi and figuran == 0:
 		if kk == "ses" and kn >= 0.0 and kn < 0.12 and _sbas < 0:
 			_sbas = Engine.get_frames_drawn()
+			Engine.time_scale = 1.0
 		elif _sbas >= 0 and (kk != "ses" or (kn >= 0.0 and kn < _skon - 0.5)):
 			_sbit += 20 if kk == "ses" else 1      # satır baştan çalmaya başladı (12b yineliyor): hemen bitir
 			if _sbit >= 20:
@@ -217,8 +230,29 @@ func _process(_dt: float) -> void:
 			_sbit = 0
 		if kk == "ses":
 			_skon = kn
-	_olc.store_line("%d,%.4f,%s,%.4f,%.4f,%.4f,%d" % [Engine.get_frames_drawn(), kn, kk,
-		float(y.w["agiz_ac"]), float(y.w["agiz_o"]), float(y.w["agiz_e"]), int(_kisi.get("talking") == true)])
+	# G33d: ağız kemiğinin ekrandaki yeri (şerit kırpımı ağzı ortalasın; kişi bölümden bölüme farklı yerde duruyor)
+	var ap := Vector2(-1, -1)
+	var kam := get_viewport().get_camera_3d()
+	if kam and y.skel and y.skel.find_bone("Agiz_R") >= 0 and y.skel.find_bone("Agiz_L") >= 0:
+		var sk: Skeleton3D = y.skel
+		var orta := 0.5 * (sk.get_bone_global_pose(sk.find_bone("Agiz_R")).origin + sk.get_bone_global_pose(sk.find_bone("Agiz_L")).origin)
+		ap = kam.unproject_position(sk.global_transform * orta)
+	# G33d (23: say() satır bitince dönmüyordu, seçenek menüsünü bekliyor): BAS basıldıktan sonra ses 40 kare yoksa SON
+	if _bas_basildi and figuran == 0:
+		if kk == "ses":
+			_sgor = true
+			_ssus = 0
+		elif _sgor:
+			_ssus += 1
+			if _ssus >= 40:
+				print("AGIZ33 SON kip=%s kare=%d" % [_kip, Engine.get_frames_drawn()])
+				_olc.flush()
+				_kayit = false
+				print("AGIZ33 BITTI (zorla)")
+				get_tree().quit()
+				return
+	_olc.store_line("%d,%.4f,%s,%.4f,%.4f,%.4f,%d,%.1f,%.1f" % [Engine.get_frames_drawn(), kn, kk,
+		float(y.w["agiz_ac"]), float(y.w["agiz_o"]), float(y.w["agiz_e"]), int(_kisi.get("talking") == true), ap.x, ap.y])
 
 
 ## Sohbet eden figüranlar: en yakın n tanesine sırayla 4'er saniye yakın çekim
@@ -252,7 +286,7 @@ func _figuranlar(n: int) -> void:
 		_kamera_yerles("yakin")
 		_kam.current = true
 		_olc = FileAccess.open(cikti.path_join("olcu_figuran%d.csv" % i), FileAccess.WRITE)
-		_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor")
+		_olc.store_line("kare,konum,kaynak,cene,yuvarlak,genis,konusuyor,ax,ay")
 		_kayit = true
 		print("AGIZ33 BAS kip=figuran%d kare=%d kisi=%s model=%s" % [i, Engine.get_frames_drawn(), _kisi.name,
 			str(_kisi.get_node("GDeri").ad)])
