@@ -105,7 +105,13 @@ var yon_k := [NAN, NAN]                        # G34d: basılı ayağın kilitte
 var yon_e := [0.0, 0.0]                         # basılı ayağa uygulanan yön farkı (rad, dikey eksende)
 var yon_e0 := [0.0, 0.0]                        # bırakıldığındaki fark (salınımda söner)
 var yon_u := [1.0, 1.0]
-var topuk_k := [0.0, 0.0]                       # dönüşte topuk kalkışının ağırlığı
+var topuk_k := [0.0, 0.0]
+var _duz_n := [0, 0]
+var _vs_son: Array = [[], []]
+var _dur_q := [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _dur_p := [Vector3.INF, Vector3.INF]
+var _dur_h := [Vector3.ZERO, Vector3.ZERO]
+var _duz_q := [Quaternion.IDENTITY, Quaternion.IDENTITY]                       # dönüşte topuk kalkışının ağırlığı
 ## Basılı ayakta bacağın en çok burulması (rad, ≈34°) ve dönüşte topuğun kalkış açısı (rad, ≈12°)
 const YON_EN := 0.6
 const TOPUK_KALK := 0.3
@@ -882,7 +888,14 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		var temas := float(kalk[s]) < (BIRAK if bas[s] else TEMAS)
 		# G34d: dayanaklı kilitte animasyonun tabanının en alçak noktasının kendi zemininden yüksekliği (parmak ucu kalkana dek kilit)
 		var dok := _dayanak_ok(s)
-		var alt := _anim_alt(s, HQ[s], lw) if dok else 0.0
+		# Animasyonun taban noktaları bu karede bir kez (başarım): basılı ayağın dönüşü bunların döndürülmüşü
+		var vsa: Array = _taban_v(s, HQ[s]) if dok else []
+		var alt := 0.0
+		if dok:
+			var dp := INF
+			for v: Vector3 in vsa:
+				dp = minf(dp, v.y)
+			alt = maxf(0.0, lw + dp + _tb)
 		if basma[s] != null:
 			# Döngünün basma dilimi (kare hızından bağımsız); topuk kalkışı (BIRAK) kilitliyken sürer
 			temas = bool(basma[s]) or (bas[s] and float(kalk[s]) < BIRAK)
@@ -928,7 +941,11 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				hedef_q[s] = _yawq(s) * _egim(n_bas[s]) * (HQ[s] as Quaternion)
 				if dok:
 					hedef_q[s] = _yon_tut(s, hedef_q[s], dt)
-					hedef[s] = _dayanak(s, hedef_q[s], alt)
+					var rq: Quaternion = (hedef_q[s] as Quaternion) * (HQ[s] as Quaternion).inverse()
+					var vsq: Array = []
+					for v: Vector3 in vsa:
+						vsq.append(rq * v)
+					hedef[s] = _dayanak(s, hedef_q[s], alt, vsq)
 				else:
 					hedef[s] = (p_bas[s] as Vector3) + Vector3(0, lw, 0)
 				zg[s] = (p_bas[s] as Vector3).y - _tb
@@ -1005,10 +1022,10 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		if dok:
 			# G34d: tabanın (parmak ucu dahil) en alçak noktası zeminden en az salınım payı kadar yukarıda
 			var pay := maxf(_sal_pay(s), pay_ek)
-			var mr: bool = merdiven > 0.0 and isin and not ucuz and son[s] != Vector3.INF
+			var mr: bool = merdiven > 0.0 and isin and not ucuz and not orta and son[s] != Vector3.INF
 			if pay > 0.0 or mr:
 				var hy2: Vector3 = hedef[s]
-				var tv := _taban_v(s, HQ[s])
+				var tv: Array = vsa
 				var dip := INF
 				for v: Vector3 in tv:
 					dip = minf(dip, v.y)
@@ -1044,7 +1061,8 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 
 ## G34d: dayanaklı kilit kullanılabilir mi (ayak/parmak kemiği ve taban ölçüsü)
 func _dayanak_ok(s: int) -> bool:
-	if _pivot0:
+	# Uzak/seyrek kişide (ucuz kip: ışın da yalnız bilekte) taban modeli yok (başarım): eski bilek kilidi
+	if _pivot0 or ucuz:
 		return false
 	if _off.is_empty():
 		_off_kur()
@@ -1200,8 +1218,9 @@ func _anim_alt(s: int, hq: Quaternion, lw: float) -> float:
 ## Basılı ayağın bileği: dayanak noktası (topuk, parmak kökü ya da parmak ucu) yerdeki yerinde kalır, ayak q dönüşüyle onun
 ## çevresinde döner; başka bir nokta zemine girerse dayanak ona geçer (topuktan parmak köküne, parmak ucuna yuvarlanma).
 ## alt: animasyonun tabanı bütünüyle yerden kalkmışsa o kadar yukarı (parmak ucu kalkarken)
-func _dayanak(s: int, q: Quaternion, alt: float) -> Vector3:
-	var vs := _taban_v(s, q)
+func _dayanak(s: int, q: Quaternion, alt: float, vs_ver: Array = []) -> Vector3:
+	var vs: Array = vs_ver if not vs_ver.is_empty() else _taban_v(s, q)
+	_vs_son[s] = vs
 	var pb: Vector3 = p_bas[s]
 	var n: Vector3 = n_bas[s]
 	var z0 := pb.y - _tb
@@ -1316,8 +1335,8 @@ func _yon_tut(s: int, qa: Quaternion, dt: float) -> Quaternion:
 		yon_k[s] = y + float(yon_e[s])
 	var hedef_e := wrapf(float(yon_k[s]) - y, -PI, PI)
 	var serbest := false
-	if int(piv[s]) >= 0 and son[s] != Vector3.INF:
-		var vs := _taban_v(s, qa)
+	if int(piv[s]) >= 0 and son[s] != Vector3.INF and (_vs_son[s] as Array).size() > 0:
+		var vs: Array = _vs_son[s]      # önceki karenin taban noktaları (başarım)
 		var n := vs.size()
 		# dayanak tabanın ön yarısında ve topuk 2 cm'den yukarıda
 		serbest = int(piv[s]) >= n / 2 and (vs[0] as Vector3).y - (vs[int(piv[s])] as Vector3).y > 0.02 * _ks
@@ -1406,7 +1425,13 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 				continue
 		# Basan ayağın eğimi (yürüyüşten kalan burun aşağı ya da topuk kalkık duruş) yavaşça evin düzlüğüne iner; ayağın
 		# yerdeki doğrultusu (dikey eksende dönüşü) değişmez (yerinde dönmez)
-		var hq: Quaternion = _duzle(s, _egim(n_bas[s]) * (HQ[s] as Quaternion), n_bas[s])
+		var hq0: Quaternion = _egim(n_bas[s]) * (HQ[s] as Quaternion)
+		# G34d: düzleme düzeltmesi dört karede bir (boşta klibi yavaş; başarım)
+		_duz_n[s] = int(_duz_n[s]) - 1
+		if int(_duz_n[s]) <= 0:
+			_duz_n[s] = 4
+			_duz_q[s] = _duzle(s, hq0, n_bas[s]) * hq0.inverse()
+		var hq: Quaternion = (_duz_q[s] as Quaternion) * hq0
 		var fark: Quaternion = hq * (q_bas[s] as Quaternion).inverse()
 		var tw := Quaternion(0.0, fark.y, 0.0, fark.w)
 		if tw.length() > 0.0001:
@@ -1415,7 +1440,18 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		# (G34c: animasyonun gevşek ayağının kalkışını korumak denendi: iki ayak ağırlık aktarırken birlikte kalkıp denetimde
 		# "havada" oluyordu; geri alındı. Leğenin inişini aşağıdaki duruşta erim ayarı sınırlar)
 		# G34d: tabanın yere değen noktası (topuk/parmak kökü) yerinde, ayak eğimi düzelirken onun çevresinde döner
-		hedef[s] = _dayanak(s, q_bas[s], 0.0) if _dayanak_ok(s) else p_bas[s]
+		if _dayanak_ok(s):
+			# Duran ayağın dönüşü ve kilit yeri değişmediyse önceki sonuç (başarım: kalabalıkta çoğu kişi duruyor)
+			var qb: Quaternion = q_bas[s]
+			if int(piv[s]) >= 0 and (_dur_q[s] as Quaternion).dot(qb) > 0.999999 and (_dur_p[s] as Vector3) == (p_bas[s] as Vector3):
+				hedef[s] = _dur_h[s]
+			else:
+				hedef[s] = _dayanak(s, qb, 0.0)
+				_dur_q[s] = qb
+				_dur_p[s] = p_bas[s]
+				_dur_h[s] = hedef[s]
+		else:
+			hedef[s] = p_bas[s]
 		hedef_q[s] = q_bas[s]
 		zg[s] = (p_bas[s] as Vector3).y - _tb
 	# Zemin tazelemesi (kalas kalktı, fıçı kondu, G34b: hendek dolgusu yükseldi): duran ayak 0,3–0,4 sn'de bir; değiştiyse
