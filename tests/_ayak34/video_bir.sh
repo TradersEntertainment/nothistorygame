@@ -15,6 +15,7 @@ case "$d" in
   donus) python3 tests/_ayak34/serit.py "$kd" "$KOK/kare/serit_${ET}_$ad.jpg" 33 3 >/dev/null ;;
   yavas) python3 tests/_ayak34/serit.py "$kd" "$KOK/kare/serit_${ET}_$ad.jpg" 75 3 >/dev/null ;;
   konus|tasi) python3 tests/_ayak34/serit.py "$kd" "$KOK/kare/serit_${ET}_$ad.jpg" 36 3 >/dev/null ;;
+  inis) python3 tests/_ayak34/serit.py "$kd" "$KOK/kare/serit_${ET}_$ad.jpg" 72 3 >/dev/null ;;
   *) python3 tests/_ayak34/serit.py "$kd" "$KOK/kare/serit_${ET}_$ad.jpg" 55 3 >/dev/null ;;
 esac
 rm -f "$avi"

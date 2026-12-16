@@ -106,6 +106,9 @@ var ucuz := false
 ## G34c: YAKIN_D'den uzakta salınan ayağın zemini düzlemden (yukarıda), inişe yaklaşma yalnız merdivende
 const YAKIN_D := 8.0
 var orta := false
+var uzak_son := 0.0
+var _kz_t := 0.0
+var _kz_y := NAN
 ## Kilit başlarken (kip 0 → 1/2) ayakların dünyadaki yeri (modelin son karesi): ayak oradan kilitlenir, evine adımla gider
 var baslangic: Array = []
 ## G34c: modelin son karesindeki ayak evine bu kadar yakınsa oradan kilitlenir (G34b 0,6: ilk karenin bağ pozundaki
@@ -568,6 +571,7 @@ func hazirla(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz_w: 
 		isin_acik: bool, uzak := 0.0) -> float:
 	var t0 := Time.get_ticks_usec() if prof else 0
 	ucuz = uzak > UCUZ_D or int(g._seyrek) > 1
+	uzak_son = uzak
 	orta = uzak > YAKIN_D
 	var r := _hazirla_ic(dt, yuru, ev, ev_q, kalk, duz_w, kalca, erim, isin_acik)
 	if prof:
@@ -615,6 +619,20 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		yaw_hiz = lerpf(yaw_hiz, wrapf(yaw - _yaw, -PI, PI) / dt, clampf(dt * 10.0, 0.0, 1.0))
 	_yaw = yaw
 	var duz_y := (_pi * Vector3(0.0, duz_w, 0.0)).y if _pt.basis.y.normalized().y > 0.99 else _root.y
+	# G34c IŞINSIZ KİŞİNİN ZEMİNİ: ışın hakkı olmayan (en yakın ISIN_EN kişinin dışında kalan) kişide ayaklar modelin taban
+	# düzlemindeydi; 26'da hendek dolgusu yükselirken duran askerlerin ayakları 10–30 cm toprağın içinde kalıyordu. Kökün
+	# altındaki görünen zemin 0,5 sn'de bir tek ışınla (çok uzak kişide değil); 40 cm'den yakınsa taban düzlemi o
+	if not isin_acik and uzak_son < ISIN_LOD + 15.0:
+		_kz_t -= dt
+		if _kz_t <= 0.0:
+			_kz_t = 0.5 + randf() * 0.1
+			var w0 := _pt * _root
+			var h0 := Unclip_.floor_hit(g.kisi, w0, ISIN_UST, ISIN_ALT)
+			_kz_y = (_pi * Vector3(w0.x, float(h0[0]), w0.z)).y if not h0.is_empty() else NAN
+		if not is_nan(_kz_y) and absf(_kz_y - duz_y) < 0.4 * _ks:
+			duz_y = _kz_y
+	else:
+		_kz_t = 0.0
 	var H: Array = [_pi * (ev[0] as Vector3), _pi * (ev[1] as Vector3)]
 	var HQ: Array = [_pq.inverse() * (ev_q[0] as Quaternion), _pq.inverse() * (ev_q[1] as Quaternion)]
 	# G34c: hangi ayak kişinin solu (zincirin "l"/"r" yanı modelde aynalı olabilir): uyluk başlarından
