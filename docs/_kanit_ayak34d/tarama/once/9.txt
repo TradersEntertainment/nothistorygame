@@ -1,0 +1,8 @@
+AYAKKAYMA_KAPSAM olculen=23 takilma=70
+VISAUDIT_ADAY ayak_kayma_tekkare chapter9.tscn kadri@@Node3D@25349 0.00 is ayak=R deger=0.022 kayma_hiz=0.121 kare=1 katman=2 anim=idle is=chop at=(-13.0, 0.0, -7.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter9.tscn azap2@@Node3D@30002 1.05 yuru ayak=L deger=0.040 kayma_hiz=0.217 kare=1 katman=1 anim=walk is= at=(-9.3, 0.0, 0.0)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter9.tscn azap2@@Node3D@30750 1.25 tasi deger=-0.032 kare=1 katman=2 anim=walk is=carry at=(-28.0, 0.0, 8.2)
+VISAUDIT_ADAY ayak_kayma chapter9.tscn kadri@@Node3D@25349 0.00 is ayak=R deger=0.043 kayma_hiz=0.123 kare=2 katman=2 anim=idle is=chop at=(-13.0, 0.0, -7.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter9.tscn azap2@@Node3D@30750 1.11 tasi ayak=R deger=0.032 kayma_hiz=0.191 kare=1 katman=2 anim=walk is=carry at=(-28.0, 0.0, 8.0)
+VISAUDIT_ADAY ayak_kayma chapter9.tscn azap2@@Node3D@30002 0.81 yuru ayak=L deger=0.094 kayma_hiz=0.394 kare=2 katman=1 anim=walk is= at=(-8.900001, 0.0, 0.0)
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0

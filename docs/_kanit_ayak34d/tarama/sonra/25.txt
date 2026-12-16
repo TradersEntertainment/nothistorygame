@@ -1,0 +1,12 @@
+AYAKKAYMA_KAPSAM olculen=65 takilma=78
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter25.tscn isidoros@@Node3D@51644 0.00 dur deger=-0.058 kare=1 katman=1 anim=idle is= at=(-9.5, 0.0, -81.5)
+VISAUDIT_ADAY ayak_havada_tekkare chapter25.tscn latin_halk_2@@Node3D@50043 0.00 dur deger=0.041 kare=1 katman=1 anim=idle is= at=(-8.900001, 0.0, -87.9)
+VISAUDIT_ADAY ayak_gomuk chapter25.tscn isidoros@@Node3D@51644 0.00 dur deger=-0.059 kare=2 katman=1 anim=idle is= at=(-9.5, 0.0, -81.5)
+VISAUDIT_ADAY ayak_havada_tekkare chapter25.tscn latin_halk_2@@Node3D@50966 0.00 dur deger=0.044 kare=1 katman=1 anim=idle is= at=(-15.0, 0.0, -79.0)
+VISAUDIT_ADAY ayak_havada_tekkare chapter25.tscn latin_halk_1@@Node3D@50497 0.00 dur deger=0.042 kare=1 katman=1 anim=idle is= at=(-10.0, 0.0, -84.0)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter25.tscn isidoros@@Node3D@51644 0.00 dur ayak=L deger=0.080 kayma_hiz=0.398 kare=1 katman=1 anim=idle is= at=(-9.5, 0.0, -81.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter25.tscn imparator@@Node3D@51801 1.17 yuru ayak=L deger=0.014 kayma_hiz=0.071 kare=1 katman=1 anim=run is= at=(-14.0, 0.0, -77.1)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter25.tscn latin_halk_2@@Node3D@50043 0.00 dur deger=-0.034 kare=1 katman=1 anim=idle is= at=(-8.900001, 0.0, -87.9)
+VISAUDIT_ADAY ayak_gomuk chapter25.tscn latin_halk_2@@Node3D@50043 0.00 dur deger=-0.034 kare=2 katman=1 anim=idle is= at=(-8.900001, 0.0, -87.9)
+VISAUDIT_ADAY ayak_gomuk chapter25.tscn latin_halk_2@@Node3D@51400 0.00 dur deger=-0.034 kare=2 katman=1 anim=idle is= at=(-9.900001, 0.0, -86.0)
+AUTOTEST PASS chapter=25 variant= outcome=25.1 caught=0 candle=true tezkire=false marco=false sur=yeni

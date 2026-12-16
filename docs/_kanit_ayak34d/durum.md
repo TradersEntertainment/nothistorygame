@@ -52,3 +52,37 @@ parmak kemiği):
 - Ölçü (`olcu/taban_kayma_A1.md`): sabit hızda 1,0–2,2 m/sn bütün modellerde en büyük ≤ 1,6 cm (taban 35–108); kalkış,
   konuşma ≤ 3 cm; taşıma ≤ 3,9 (Theodoros 5,0); yürürken dönüş 3,5–6,4 cm (taban 13–87). Kalanlar: 2,4 m/sn (koşu bandı)
   Nihat2/asker ortanca 1,7–2,4; yerinde dönüş asker 0,7 → 3,2 (gerileme).
+- Sonraki adımlar (aynı faz): yerinde dönüşte asker/Theodoros 2,7–3,4 cm: GAyak'ın ayağı kıpırtısız (dayanak ve tahmini
+  uç sabit), ağın topuğu/ucu bacak burulmasıyla (baldıra/bükülme kemiğine derili köşeler) kayıyor; bu sınır kabul edildi.
+  Koşu 2,4 m/sn Nihat2/asker ortanca 1,7–2,4 cm (taban 14,8–17,4): iniş karesinde yuvarlanma.
+
+## Faz A: TAMAM
+
+## Faz B: merdiven inişi, Fatih, KESIN, başarım
+- **Merdiven** (`olcu`, `tests/_ayak34d/olc.sh`; taban → sonra, temas kayması en büyük cm): iniş Nihat2 46,9 → 1,7, Fatih
+  25,5 → 1,8, asker 36,0 → 12,6 (bir temas: parmak ucu basamak kenarından aşağı düşerken; p90 1,7); çıkış Nihat2 27,3 → 1,6,
+  Fatih 40,5 → 4,8, asker 31,0 → 2,1; yokuş Fatih 14,5 → 1,5. Kök: salınan ayağın zemini (`zs`) inişte aşağı basamağa
+  inerken parmak ucu/topuk üst basamağın içinden geçiyordu; merdivende (yakın kişide) topuk ve parmak ucunun önceki
+  karedeki yerlerinin altındaki zemin ayrıca sorulur, salınımın başında en az 3 cm pay. Merdivenden inişe kalkışta erime
+  çekilen salınan ayak da yerden kalkar.
+- **Fatih:** gövde eğikliği (kalça→boyun, yürürken) ort −0,3..−0,7° (Nihat2 −6,4°: Fatih daha dik), diz bükümü yokuşta 48°
+  (Nihat2 46°), leğen inişi yokuşta +1,6 cm (inmiyor). Ölçüde "çömelme" yok; başın kökten yüksekliği Fatih'te kalçasına
+  göre kısa (gövde boyu modelin kendisi: kalça 0,94, baş 1,47; Nihat2 0,88 / 1,52). Görsel karar inceleyicide.
+- **Başarım (26, aynı makine, art arda; `basarim/`):** GAyak + IK taban 5930–6362 µs, sonra 6314 µs (ilk sürüm 7279: uzak/
+  seyrek kişide taban modeli kapatıldı, duran ayakta önbellek, karede tek taban hesabı); betik 74,0–74,5 → 68,9 ms.
+- **AYAKKAYMA denetimi ağ tabanından** (`scripts/npc/ayak_denet.gd`, `GAyak.taban_dunya`): bilek yerine çizilecek pozun taban
+  noktaları; yükseklik = tabanın en alçak noktası, kayma = zemine değen (iki ölçümde de) taban noktalarının yatay hızının en
+  küçüğü (yuvarlanan/dayanağında dönen ayakta yerdeki nokta yerinde). Ölçülemeyen modelde bilek (eski). `AYAKKAYMA_BILEK=1`
+  eski ölçü. Bilekle ölçen denetim dayanaklı kilitte (bilek yuvarlanırken 5–8 cm ilerleyip kalkıyor) yanlış "havada/kayma"
+  veriyordu (1. bölüm Hikmet: 0 → 6 satır). Tarama iki sürümde de AYNI denetimle: taban kopyasına yalnız ölçü aracı
+  (`taban_dunya`, `_off_kur`) eklendi (`/tmp` kopyası; davranışa dokunmaz). `tests/_karakter/ayak_kayma` (bilekle) hata=0.
+- **Tarama (62 koşu, taban | sonra AYNI ANDA, aynı ağ tabanı denetimiyle; `tarama/ozet_once_sonra.md`):** KESIN'de sayılan
+  satır **415 → 181**; bölüm bölüm yalnız 22'de 0 → 1, öbürleri azaldı ya da aynı. Tür: taşırken gömük 105 → 20, duran
+  gömük 121 → 60, yürürken kayma 49 → 22, taşırken kayma 63 → 30; taşırken havada 8 → 15 (arttı; çoğu 26 rampa).
+  Sonradan (duran ayak uzak kişide de düz) 26: 62 → 54.
+- **KESIN: açılmadı** (`KAYMA_KESIN = false`). Hedefli listede sonra hâlâ satır var (26: 54, 31o: 7, 12/17: 3, 1/3/9/20/43o:
+  1); açılırsa hedefli ×2 düşer. Kalan 26 satırlarının kökleri: hendek dibi askerleri 10–29 cm gömük (G34c'de de; sahnenin
+  yükselen dolgusu ve ışınsız kişi), nöbetçilerin duran ayağında 3–7 cm parmak (uzak kişide yeni düzleme ile 36 → 14),
+  rampada taşıyanların kayması.
+
+## Faz B: TAMAM (KESIN açılmadı; Fatih ölçüde dik, görsel karar inceleyicide)

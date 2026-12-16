@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10h.tscn biz_erkek@@Node3D@100655 1.29 tasi deger=-0.036 kare=1 katman=2 anim=walk is=carry at=(-436.0, -7.5, 114.4)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10h.tscn biz_mizrakci@@Node3D@97408 0.00 dur deger=-0.032 kare=1 katman=1 anim=idle is= at=(-428.0, -7.5, 113.8)
+AUTOTEST PASS chapter=10h variant= outcome=10H.1 truth=3 direnc=0 paradox=0

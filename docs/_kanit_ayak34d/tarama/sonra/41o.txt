@@ -1,0 +1,12 @@
+VISAUDIT_ADAY ayak_gomuk chapter41o.tscn azap2@@Node3D@20898 0.00 dur deger=-0.034 kare=2 katman=2 anim=idle is= at=(-70.7, 0.8, 136.1)
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn azap2@@Node3D@20898 0.00 dur ayak=L deger=0.019 kayma_hiz=0.121 kare=3 katman=1 anim=idle is= at=(-70.7, 0.8, 136.1)
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn azap2@@Node3D@19661 0.00 is ayak=L deger=0.176 kayma_hiz=0.604 kare=2 katman=2 anim= is= at=(-70.4, -3.5, 141.4)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter41o.tscn azap2@@Node3D@19661 0.00 is ayak=L deger=0.025 kayma_hiz=0.167 kare=1 katman=2 anim= is= at=(-70.4, -3.5, 140.7)
+AYAKKAYMA_KAPSAM olculen=1390 takilma=34
+VISAUDIT_ADAY ayak_kayma_tekkare chapter41o.tscn asker_yeniceri@@Node3D@19408 0.00 dur ayak=R deger=0.019 kayma_hiz=0.126 kare=1 katman=1 anim=idle is= at=(-69.2, -3.5, 146.8)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter41o.tscn asker_yeniceri@@Node3D@19408 1.60 yuru ayak=L deger=0.011 kayma_hiz=0.071 kare=1 katman=2 anim=idle is= at=(-69.2, -3.5, 147.0)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter41o.tscn azap2@@Node3D@20898 0.00 dur ayak=L deger=0.007 kayma_hiz=0.044 kare=1 katman=1 anim=standing_relax is= at=(-70.7, 0.8, 136.1)
+AYAKKAYMA_KAPSAM olculen=6191 takilma=34
+VISAUDIT_ADAY ayak_kayma_tekkare chapter41o.tscn asker_yeniceri@@Node3D@20780 0.00 dur ayak=R deger=0.008 kayma_hiz=0.051 kare=1 katman=1 anim=standing_relax is= at=(-73.3, 0.8, 136.1)
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn asker_yeniceri@@Node3D@20780 0.00 dur ayak=R deger=0.008 kayma_hiz=0.054 kare=2 katman=1 anim=standing_relax is= at=(-73.3, 0.8, 136.1)
+AUTOTEST PASS chapter=41 variant= outcome=41O.1 dir=4 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 bags=0/1 water=0

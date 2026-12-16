@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_havada_tekkare chapter10g.tscn latin_halk_2@@Node3D@29393 0.00 dur deger=0.045 kare=1 katman=1 anim=idle is= at=(-18.9, 0.0, -6.5)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10g.tscn galata_ikiz@@Node3D@28256 0.00 dur deger=-0.037 kare=1 katman=2 anim=idle is= at=(-8.0, 0.0, -0.2)
+VISAUDIT_ADAY ayak_havada_tekkare chapter10g.tscn latin_halk_1@@Node3D@29287 0.00 dur deger=0.042 kare=1 katman=1 anim=idle is= at=(-0.3, 0.0, -3.9)
+VISAUDIT_ADAY ayak_gomuk chapter10g.tscn galata_ikiz@@Node3D@28256 0.00 dur deger=-0.045 kare=3 katman=1 anim=idle is= at=(-8.0, 0.0, -0.2)
+AUTOTEST PASS chapter=10g variant= outcome=10G.1 step=3 merak=0

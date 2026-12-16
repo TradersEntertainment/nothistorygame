@@ -1,0 +1,10 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn leon@@Node3D@19563 0.00 is ayak=L deger=0.098 kayma_hiz=0.653 kare=1 katman=2 anim= is= at=(-17.9, 0.0, -19.1)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn leon@@Node3D@19563 0.00 is ayak=R deger=0.697 kayma_hiz=2.323 kare=2 katman=2 anim= is= at=(-17.9, 0.0, -18.9)
+AYAKKAYMA_KAPSAM olculen=1713 takilma=37
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 1.60 yuru ayak=L deger=0.019 kayma_hiz=0.124 kare=1 katman=1 anim=walk is= at=(-18.9, 0.0, -25.1)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 0.00 dur ayak=L deger=0.022 kayma_hiz=0.147 kare=1 katman=1 anim=idle is= at=(-18.7, 0.0, -24.2)
+AYAKKAYMA_KAPSAM olculen=6886 takilma=37
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=L deger=0.025 kayma_hiz=0.167 kare=1 katman=2 anim=run is=fall at=(-16.5, 0.5, -18.3)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=L deger=0.033 kayma_hiz=0.110 kare=2 katman=2 anim=run is=fall at=(-16.5, 0.5, -18.3)
+AYAKKAYMA_KAPSAM olculen=12100 takilma=37
+AUTOTEST PASS chapter=42 variant= outcome=42.1 dir=4 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 pushed=2 late=0

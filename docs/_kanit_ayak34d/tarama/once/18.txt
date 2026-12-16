@@ -1,0 +1,7 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18.tscn azap2@@Node3D@29103 0.00 tasi deger=-0.068 kare=1 katman=2 anim=idle is= at=(-17.0, 0.3, -2.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18.tscn usta_mahmud@@Node3D@30217 0.00 dur deger=-0.033 kare=1 katman=2 anim=idle is= at=(-1.4, 0.4, -2.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18.tscn azap2@@Node3D@28842 0.00 tasi deger=-0.056 kare=1 katman=2 anim=idle is= at=(-12.0, 0.3, -2.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18.tscn osm_sarikli_er@@Node3D@30561 0.00 dur deger=-0.033 kare=1 katman=1 anim=idle is= at=(-3.0, 0.3, -3.0)
+VISAUDIT_ADAY ayak_gomuk chapter18.tscn azap2@@Node3D@28842 0.00 tasi deger=-0.053 kare=2 katman=2 anim=idle is= at=(-12.0, 0.3, -2.2)
+VISAUDIT_ADAY ayak_gomuk chapter18.tscn osm_sarikli_er@@Node3D@30561 0.00 dur deger=-0.033 kare=2 katman=1 anim=idle is= at=(-3.0, 0.3, -3.0)
+AUTOTEST PASS chapter=18 variant= outcome=18.1 built=6 misses=0 taped=0 twins=false captive=false next=

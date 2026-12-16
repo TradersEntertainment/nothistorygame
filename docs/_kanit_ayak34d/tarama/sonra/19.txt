@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_kok_havada_tekkare_acilis chapter19.tscn asker_yeniceri@@Node3D@27498 0.00 dur deger=0.501 kare=1 katman=2 anim=idle is= at=(34.5, 0.6, 48.6)
+VISAUDIT_ADAY ayak_kok_havada chapter19.tscn asker_yeniceri@@Node3D@27498 0.00 dur deger=0.564 kare=2 katman=1 anim=idle is= at=(33.7, 0.6, 46.3)
+AYAKKAYMA_KAPSAM olculen=841 takilma=90
+AUTOTEST PASS chapter=19 variant= outcome=19.1 suspicion=0 tezkire=false saved=false grain=0

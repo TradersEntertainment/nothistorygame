@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18.tscn azap2@@Node3D@28842 0.00 tasi deger=-0.032 kare=1 katman=2 anim=idle is= at=(-12.0, 0.3, -2.2)
+AUTOTEST PASS chapter=18 variant= outcome=18.1 built=6 misses=0 taped=0 twins=false captive=false next=

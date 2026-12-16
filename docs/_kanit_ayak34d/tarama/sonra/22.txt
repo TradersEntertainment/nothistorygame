@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter22.tscn biz_muhafiz@@Node3D@23359 0.00 tasi deger=-0.043 kare=1 katman=2 anim=idle is= at=(-14.5, 0.0, 5.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22.tscn hamal@@Node3D@22819 0.93 tasi ayak=L deger=0.021 kayma_hiz=0.142 kare=1 katman=2 anim=walk is=carry at=(-12.2, 0.0, 7.4)
+VISAUDIT_ADAY ayak_kayma chapter22.tscn hamal@@Node3D@22819 1.05 tasi ayak=L deger=0.072 kayma_hiz=0.238 kare=2 katman=2 anim=walk is=carry at=(-12.3, 0.0, 7.5)
+AUTOTEST PASS chapter=22 variant= outcome=22.1 hits=2 singed=false window=0.42-0.68

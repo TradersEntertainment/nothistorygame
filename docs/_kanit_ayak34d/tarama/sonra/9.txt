@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=23 takilma=70
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter9.tscn azap2@@Node3D@30750 1.21 tasi deger=-0.034 kare=1 katman=2 anim=walk is=carry at=(-28.0, 0.0, 8.6)
+VISAUDIT_ADAY ayak_kayma chapter9.tscn azap2@@Node3D@30750 0.90 tasi ayak=L deger=0.025 kayma_hiz=0.121 kare=2 katman=2 anim=walk is=carry at=(-28.0, 0.0, 8.0)
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0

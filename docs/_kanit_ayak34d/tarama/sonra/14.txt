@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_havada chapter14.tscn buro_hatice@@Node3D@2814 0.00 dur deger=0.165 kare=2 katman=1 anim=idle is= at=(-6.2, 1.3, -16.0)
+AUTOTEST PASS chapter=14 variant= outcome=14.1 nihat=N1 tolga=T1 sicil= cuma=

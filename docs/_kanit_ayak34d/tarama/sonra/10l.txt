@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma chapter10l.tscn dragan@@Node3D@252 0.00 is ayak=R deger=0.312 kayma_hiz=1.233 kare=2 katman=2 anim=idle is= at=(0.7, 0.0, -5.4)
+AUTOTEST PASS chapter=10l variant= outcome=10L.1 progress=6 candle=3.5 heard=true
