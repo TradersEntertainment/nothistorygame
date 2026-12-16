@@ -129,9 +129,11 @@ OKUNAN konuşma (genlik, diş yayı, O/U, simetri, uzak kamera).
   venedik_denizci (G31 ağzı), azap2, fotrlu_1920, gurani, macar_elci, rizzo, s2026_erkek, sipahi, sorucu_aga, zaganos.
 - **Diş yayı** `tools/agiz/dis33d.py`: yay genişler (yarı genişlik 0,55 W → 0,58–0,78 W), yanlara geri kaçış × 0,45–0,9,
   yanlara doğru koyulaşır (COLOR_0 × (1 − 0,45 s²)); taşırırsa yan dişler köşe kemiğini izler (O/U'da yay daralır).
-  Kademe: YUZTASMA (önden/3–4, vizem) toplamda VE poz başına artmayan en güçlü (pay 3 px). 156 modelin 116'sında
-  uygulandı; 40 modelde (imparator, theodoros, niko, giustiniani, ece... `test/` dökümü) G33c dişleri kaldı (her kademe
-  O/U/F'de diş dudak dışına taşıyor).
+  Kademe: YUZTASMA (önden/3–4, vizem) toplamda VE poz başına artmayan en güçlü (pay 3 px). 156 modelin 133'ünde
+  uygulandı; 23 modelde G33c dişleri kaldı (her kademe O/U/F'de diş dudak dışına taşıyor): asir, baltaoglu, biz_cocuk,
+  biz_erkek2, biz_muhafiz, biz_saray_2, buro_riza, ceneviz_asker, ceneviz_tuccar, ece, edison, giustiniani,
+  hikmet_genc, imparator, kasim, macar_elci, niko, osm_kalpak, osm_sarikli_sivil, servis_soforu, sfrancis, theodoros,
+  venedik_terzi.
 - **Ağız içi derinlik** `tools/agiz/ic_derinlik.py`: rulo/cep köşe rengi derinliğe göre 1,30 (dudak arkası) → 0,90 (dip),
   dil × 1,35 (inceleyiciler: "düz koyu delik").
 - **O/U (köşe çarpanı, yeni YUZTASMA tanımıyla)** `kose_sinir.py --yaz` 104 model (`test/kose_b.txt`): kose_o = 1 olan
