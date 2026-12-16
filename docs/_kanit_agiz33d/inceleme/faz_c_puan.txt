@@ -1,0 +1,25 @@
+G33d Faz C görsel kapı: iki TAZE kör inceleyici (yalnız Read; önce/sonra gizli), şeritler faz_c/, harita faz_c_harita.json.
+İnceleyici 5:
+PUAN K986 a=6 b=6 c=4 | K939 a=2 b=2 c=2 | K920 a=1 b=1 c=1 | K860 a=5 b=3 c=5 | K828 a=7 b=7 c=6
+PUAN K806 a=6 b=5 c=4 | K722 a=3 b=2 c=5 | K662 a=7 b=6 c=3 | K617 a=7 b=7 c=6 | K531 a=5 b=5 c=4
+PUAN K418 a=3 b=2 c=5 | K393 a=4 b=4 c=5 | K353 a=7 b=7 c=5 | K346 a=3 b=3 c=2 | K301 a=3 b=3 c=2
+PUAN K265 a=7 b=7 c=4 | K234 a=4 b=4 c=3 | K218 a=4 b=5 c=4 | K155 a=7 b=8 c=5 | K102 a=7 b=7 c=6
+İnceleyici 6:
+PUAN K102 a=6 b=7 c=5 | K155 a=7 b=8 c=4 | K218 a=4 b=6 c=3 | K234 a=3 b=4 c=3 | K265 a=7 b=7 c=4
+PUAN K301 a=3 b=3 c=3 | K346 a=2 b=2 c=3 | K353 a=6 b=7 c=4 | K393 a=6 b=5 c=6 | K418 a=6 b=3 c=6
+PUAN K531 a=7 b=7 c=6 | K617 a=7 b=7 c=6 | K662 a=7 b=6 c=4 | K722 a=6 b=3 c=5 | K806 a=7 b=6 c=5
+PUAN K828 a=8 b=8 c=7 | K860 a=6 b=4 c=5 | K920 a=1 b=1 c=1 | K939 a=2 b=2 c=2 | K986 a=6 b=7 c=4
+(d) "biraz abartılı": sonra şeritlerinden Theodoros, Giustiniani, İmparator, Nihat (bir inceleyici), Fatih (bir inceleyici); geri kalanı "doğal".
+
+Çözülmüş (inceleyici 5 · 6, a/b/c):
+| Şerit | Önce (G33c) | Sonra (G33d) |
+| Hikmet 3 yakın | 6/6/4 · 6/7/4 | 7/7/6 · 8/8/7 |
+| Hikmet 3 oyun kamerası | 3/3/2 · 2/2/3 | 3/3/2 · 3/3/3 |
+| Nihat 10a yakın | 7/7/6 · 6/7/5 | 7/7/5 · 6/7/4 |
+| Fatih 43o yakın | 5/3/5 · 6/4/5 | 6/5/4 · 7/6/5 |
+| Fatih 12 oyun kamerası | 1/1/1 · 1/1/1 | 2/2/2 · 2/2/2 (seçenek arayüzü yüzü kapatıyor; uzak) |
+| Tolga 10a yakın | 4/4/5 · 6/5/6 | 5/5/4 · 7/7/6 |
+| Theodoros 23 yakın | 7/7/6 · 7/7/6 | 7/8/5 · 7/8/4 |
+| Giustiniani 26 yakın | 4/5/4 · 4/6/3 | 7/7/4 · 7/7/4 |
+| İmparator 12b yakın | 4/4/3 · 3/4/3 | 7/6/3 · 7/6/4 |
+| Figüran (osm_ulema, sohbet) | 3/2/5 · 6/3/5 | 3/2/5 · 6/3/6 |

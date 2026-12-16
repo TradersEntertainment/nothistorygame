@@ -73,26 +73,44 @@ const POZ := [
 	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
 	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
 	[0.15, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
-	[0.70, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne
-	[0.62, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne
-	[0.52, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler
-	[0.44, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene
+	[0.76, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne (G33d-2: stilize açıklık O ≈ 0,10 yüz boyu)
+	[0.56, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne (G33d-2: U ≈ 0,06–0,07)
+	[0.68, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler (G33d-2: stilize E ≈ 0,075 yüz boyu; G33e: 0,60 → 0,68, I ile ayrışsın)
+	[0.52, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene (G33d-2: I ≈ 0,065)
 	[1.00, 0.00, 0.25],   # ACIK (a)
 	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
 	[0.17, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
 ]
 const UNLU := [YUV_O, YUV_U, GEN_E, GEN_I, ACIK]
-## Birlikte söyleme: poz ±35 ms'lik beş örneğin ağırlıklı ortalaması (vizemler arası ≈ 70 ms yumuşak geçiş)
-const KARIS_ADIM := 0.0175
+## Birlikte söyleme: poz ±20 ms'lik beş örneğin ağırlıklı ortalaması (G33d: ±35 ms kısa ünlüyü ve ünsüz kapanışını
+## yarıya indiriyordu; ünlü ortancası 70 ms, ünsüz ≈ 50 ms)
+const KARIS_ADIM := 0.010
 const KARIS_W := [0.12, 0.22, 0.32, 0.22, 0.12]
 ## Dudak sesten biraz önce biçimlenir (konuşan insanda ağız sesi ≈ 20–40 ms önden götürür)
-const ONDEN := 0.025
+const ONDEN := 0.015
 ## m b p: en az bu kadar (sn) tam kapalı (30 kare/sn'de en az bir kare)
 const KAPALI_EN_AZ := 0.045
 ## Ölü bölge: birlikte söyleme kuyruğundaki küçük artıklar sessizlikte ağzı aralık bırakmasın (G33b: eğri yok, doğrusal)
 const CENE_OLU := 0.03
 ## Ünsüz komşu ünlüyle karışınca en çok bu çene (yarı açık salınım: her hecede tam kapanmaz, ünlü kadar da açılmaz)
-const UNSUZ_TAVAN := 0.30
+const UNSUZ_TAVAN := 0.15
+## G33d: ORTA ünsüzün komşu ünlüye karışma payı (0,5 ünsüzde ağzı ünlü kadar açık bırakıyordu)
+const ORTA_KARIS := 0.20
+## G33D_GENLIK: konuşmada ağız GÖRÜNÜR açılsın. G33c'de ünlü karelerinin çene ortancası tam A'nın ≈ 0,43'üydü (oyun
+## içi Fatih 0,35–0,46, Theodoros 0,33; G33c raporundaki "Fatih ≤ 0,26" CSV'nin konusma çarpanı uygulanmamış ham ağırlığı:
+## etkin tepe ≈ 0,92). Kayıplar (tests/_agiz33d/genlik.py, 300 satır benzetimi; kayıpsız = o anki vizem pozu 0,62): ses
+## zarfı 0,2 + z (zarf satır tepesine göre; ünlünün kendisinde bile çeneyi %10–40 kısıyordu), ±35 ms birlikte söyleme +
+## 25 ms öndenlik (ünlüler kısa: ortanca 70 ms; ses süresinin son çeyreğinde ağız sonraki ünsüze dönmüş oluyordu), vurgusuz
+## hece × 0,78, E/I pozu küçük (0,52 / 0,44). Düzeltme: ünlünün SES süresi boyunca çene en az ünlü pozu × zarf payı
+## (TUT_ZARF; kısık ünlü biraz az), birlikte söyleme ±20 ms, öndenlik 15 ms, vurgu indirimi yok, E 0,57 / I 0,50.
+## Ünsüz daha çok kapanır (ORTA_KARIS 0,2, UNSUZ_TAVAN 0,15): ardışık iki ünlü arasındaki ünsüzde ağız kapanmaya gider
+## (yarı açık donmaz). m/b/p tam kapalı en son uygulanır (aynen).
+const VURGU_TABAN := 1.0
+const ZARF_TABAN := 0.25
+const ZARF_KAZANC := 0.90
+const UNLU_TUT := 1.0
+## ünlü tutmasının zarf payı: tut × (TUT_ZARF + (1 − TUT_ZARF) · z / 0,8) (yüksek sesli ünlü tam, kısık ünlü biraz az)
+const TUT_ZARF := 0.25
 
 static var _dil := ""
 static var _veri := PackedByteArray()
@@ -270,7 +288,7 @@ static func _an(c: Dictionary, t: float) -> Vector3:
 	var out := Vector3(p[0], p[1], p[2])
 	if vz in UNLU:
 		# hece şiddeti: vurgusuz hece biraz daha az açılır (G33: 0,55 + 0,45·g ağzı vurgusuz hecede yarıya indiriyordu)
-		out.x *= 0.78 + 0.22 * float((c["g"] as PackedByteArray)[i]) / 255.0
+		out.x *= VURGU_TABAN + (1.0 - VURGU_TABAN) * float((c["g"] as PackedByteArray)[i]) / 255.0
 	elif vz == ORTA or vz == DIS:
 		# ünsüz, komşu ünlülerin biçimini taşır (birlikte söyleme)
 		var kom := Vector3.ZERO
@@ -282,7 +300,7 @@ static func _an(c: Dictionary, t: float) -> Vector3:
 				say += 1
 		if say > 0:
 			kom /= say
-			out = out.lerp(kom, 0.5 if vz == ORTA else 0.3)
+			out = out.lerp(kom, ORTA_KARIS if vz == ORTA else 0.3)
 			out.x = minf(out.x, UNSUZ_TAVAN)
 	return out
 
@@ -308,8 +326,18 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 		out += _an(c, tt + (j - 2) * KARIS_ADIM) * float(KARIS_W[j])
 	# ses zarfı: sessizlikte ağız kapanır, sesin kısıldığı yerde biraz daha az açılır (yalnız kısar, büyütmez)
 	var z := zarf(c, tt)
+	var zk := 1.0
 	if z >= 0.0:
-		out.x *= clampf(0.2 + 1.0 * z, 0.0, 1.0)
+		zk = clampf(ZARF_TABAN + ZARF_KAZANC * z, 0.0, 1.0)
+		out.x *= zk
+	# G33D_GENLIK: ünlünün SES süresi (t) boyunca çene ünlü pozunun altına inmez
+	var vs0: PackedByteArray = c["v"]
+	var iu := _bul(c, t)
+	if iu >= 0 and vs0[iu] in UNLU:
+		var tz := 1.0 if z < 0.0 else clampf(TUT_ZARF + (1.0 - TUT_ZARF) * z / 0.8, 0.0, 1.0)
+		var tut: float = float(POZ[vs0[iu]][0]) * UNLU_TUT * tz \
+			* (VURGU_TABAN + (1.0 - VURGU_TABAN) * float((c["g"] as PackedByteArray)[iu]) / 255.0)
+		out.x = maxf(out.x, tut)
 	out.x = clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0)
 	# köşe biçimi çene açıklığıyla birlikte: kapalıya yakın ağızda köşeyi tam germek cebi ve dişi dudak kenarından
 	# sızdırıyordu (YUZTASMA); konuşan insanda da yuvarlak/geniş dudak çeneyle birlikte açılır
