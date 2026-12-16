@@ -1,0 +1,30 @@
+== hikmet yakin
+GENLIK cekim D3_H_22 hikmet unlu_ortanca=0.753 unlu_p25=0.584 aeo_p90=1.000 aeo_ortanca=0.867 unsuz_ort=0.172 mbp=3/3 (100.0%) sessizlik=0/0 (0.0%) ilinti=0.782 vcv_ortanca=0.207 (n=5) unlu_kare=44
+GENLIK_VIDEO D3_H_22 hikmet ilinti_ses=0.807 gecikme=+1
+== hikmet oyun
+GENLIK cekim D3_H_22 hikmet unlu_ortanca=0.926 unlu_p25=0.747 aeo_p90=1.000 aeo_ortanca=1.000 unsuz_ort=0.187 mbp=3/3 (100.0%) sessizlik=0/0 (0.0%) ilinti=0.777 vcv_ortanca=0.409 (n=5) unlu_kare=45
+GENLIK_VIDEO D3_H_22 hikmet ilinti_ses=0.790 gecikme=+1
+== nihat yakin
+GENLIK cekim D10A_N_FORM_3 nihat2 unlu_ortanca=0.726 unlu_p25=0.594 aeo_p90=1.000 aeo_ortanca=0.778 unsuz_ort=0.175 mbp=3/3 (100.0%) sessizlik=1/1 (100.0%) ilinti=0.667 vcv_ortanca=0.248 (n=8) unlu_kare=35
+GENLIK_VIDEO D10A_N_FORM_3 nihat2 ilinti_ses=0.784 gecikme=+1
+== fatih yakin
+GENLIK cekim D43O_F_DARK_B fatih unlu_ortanca=0.670 unlu_p25=0.567 aeo_p90=1.000 aeo_ortanca=0.670 unsuz_ort=0.167 mbp=4/4 (100.0%) sessizlik=2/2 (100.0%) ilinti=0.628 vcv_ortanca=0.226 (n=9) unlu_kare=22
+GENLIK_VIDEO D43O_F_DARK_B fatih ilinti_ses=0.694 gecikme=+1
+== fatih12 yakin
+GENLIK cekim D12_F_01 fatih unlu_ortanca=0.670 unlu_p25=0.606 aeo_p90=1.000 aeo_ortanca=0.753 unsuz_ort=0.250 mbp=7/7 (100.0%) sessizlik=4/5 (80.0%) ilinti=0.542 vcv_ortanca=0.531 (n=31) unlu_kare=88
+GENLIK_VIDEO D12_F_01 fatih ilinti_ses=0.644 gecikme=+1
+== fatih12 oyun
+GENLIK cekim D12_F_01 fatih unlu_ortanca=0.791 unlu_p25=0.153 aeo_p90=1.000 aeo_ortanca=0.871 unsuz_ort=0.365 mbp=7/7 (100.0%) sessizlik=5/5 (100.0%) ilinti=0.284 vcv_ortanca=0.123 (n=33) unlu_kare=187
+GENLIK_VIDEO D12_F_01 fatih ilinti_ses=0.589 gecikme=+1
+== tolga yakin
+GENLIK cekim D1P_T_10 tolga2 unlu_ortanca=0.643 unlu_p25=0.482 aeo_p90=1.000 aeo_ortanca=0.670 unsuz_ort=0.251 mbp=2/2 (100.0%) sessizlik=1/1 (100.0%) ilinti=0.457 vcv_ortanca=0.529 (n=9) unlu_kare=37
+GENLIK_VIDEO D1P_T_10 tolga2 ilinti_ses=0.701 gecikme=+0
+== theodoros yakin
+GENLIK cekim D23_TH_01 theodoros unlu_ortanca=0.567 unlu_p25=0.491 aeo_p90=1.000 aeo_ortanca=0.660 unsuz_ort=0.165 mbp=5/5 (100.0%) sessizlik=4/4 (100.0%) ilinti=0.368 vcv_ortanca=0.208 (n=35) unlu_kare=114
+GENLIK_VIDEO D23_TH_01 theodoros ilinti_ses=0.550 gecikme=+1
+== giustiniani yakin
+GENLIK cekim D26_G_01 giustiniani2 unlu_ortanca=0.670 unlu_p25=0.567 aeo_p90=1.000 aeo_ortanca=0.683 unsuz_ort=0.210 mbp=3/3 (100.0%) sessizlik=4/4 (100.0%) ilinti=0.587 vcv_ortanca=0.281 (n=13) unlu_kare=49
+GENLIK_VIDEO D26_G_01 giustiniani2 ilinti_ses=0.717 gecikme=+0
+== imparator yakin
+GENLIK cekim D12B_K_COUNT2 imparator unlu_ortanca=0.670 unlu_p25=0.120 aeo_p90=1.000 aeo_ortanca=0.710 unsuz_ort=0.261 mbp=6/6 (100.0%) sessizlik=3/3 (100.0%) ilinti=0.324 vcv_ortanca=0.124 (n=12) unlu_kare=52
+GENLIK_VIDEO D12B_K_COUNT2 imparator ilinti_ses=0.505 gecikme=+1

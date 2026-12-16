@@ -1,0 +1,22 @@
+{
+ "C688": ["hikmet_yakin", "once"],
+ "C358": ["hikmet_yakin", "sonra"],
+ "C172": ["hikmet_oyun", "once"],
+ "C691": ["hikmet_oyun", "sonra"],
+ "C619": ["nihat_yakin", "once"],
+ "C702": ["nihat_yakin", "sonra"],
+ "C407": ["fatih_yakin", "once"],
+ "C815": ["fatih_yakin", "sonra"],
+ "C630": ["fatih12_oyun", "once"],
+ "C363": ["fatih12_oyun", "sonra"],
+ "C612": ["tolga_yakin", "once"],
+ "C490": ["tolga_yakin", "sonra"],
+ "C455": ["theodoros_yakin", "once"],
+ "C590": ["theodoros_yakin", "sonra"],
+ "C162": ["giustiniani_yakin", "once"],
+ "C972": ["giustiniani_yakin", "sonra"],
+ "C144": ["imparator_yakin", "once"],
+ "C832": ["imparator_yakin", "sonra"],
+ "C182": ["figuran_figuran2", "once"],
+ "C376": ["figuran_figuran2", "sonra"]
+}
