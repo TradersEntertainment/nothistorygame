@@ -463,7 +463,12 @@ static func solid_depth(ctx: Node3D, p: Vector3, r := 0.16) -> float:
 
 ## Görünen ama çarpışmasız bir eşyanın (güverte tahtası, araba tablası, iskele kalası, sandık) tam üstünde mi duruyor:
 ## ayağın 4 cm altı bir görünür ağın (kendi ekseninde) kutusunun içinde, 25 cm üstü dışında. Karakterler sayılmaz.
+## Önbellek anahtarı fizik karesi + işlem karesi + sahne: sahne değişimi aynı fizik karesinde olur (change_scene, karenin
+## sonunda yeni sahne kurulur); yalnız fizik karesine bağlı önbellek ESKİ sahnenin ağlarıyla kalıp yeni sahnenin ilk
+## denetiminde görünen döşemeyi bulamıyordu (12=next → 17 sandalyedeki Napolyon VISAUDIT float, CI)
 static var _stand_frame := -1
+static var _stand_pframe := -1
+static var _stand_scene := 0
 static var _stand: Array = []    # [AABB global, Transform3D inverse, AABB yerel]
 
 static func on_mesh(ch: Node3D, p: Vector3) -> bool:
@@ -471,10 +476,14 @@ static func on_mesh(ch: Node3D, p: Vector3) -> bool:
 	if tree == null:
 		return false
 	var f := Engine.get_physics_frames()
-	if f != _stand_frame:
+	var pf := Engine.get_process_frames()
+	var kok: Node = tree.current_scene if tree.current_scene else tree.root
+	if f != _stand_frame or pf != _stand_pframe or kok.get_instance_id() != _stand_scene:
 		_stand_frame = f
+		_stand_pframe = pf
+		_stand_scene = kok.get_instance_id()
 		_stand = []
-		var stack: Array = [tree.current_scene if tree.current_scene else tree.root]
+		var stack: Array = [kok]
 		while stack.size() > 0:
 			var n: Node = stack.pop_back()
 			if _is_char(n) or (n is Node3D and not (n as Node3D).visible):
