@@ -193,8 +193,8 @@ def biyik2(yeni_c, col, ten, d, u, ince, lum):
 # sıcak, dikey gölgeli rulo (kesikte koyu: dudak içi; ortası dolgun; altı gölgeli, kıl alt kenara biner), köşede incelip
 # koyulaşır (köşe halkası yok)
 B3_UST = 0.035          # üst dudak kırmızısı (bıyık altında görünen ince şerit, ipd)
-B3_ALT = 0.12           # alt dudak kalınlığı
-B3_DUDAK = (0.60, 0.33, 0.29)
+B3_ALT = 0.14           # alt dudak kalınlığı
+B3_DUDAK = (0.62, 0.32, 0.27)
 B3_DOYGUN = 0.85
 B3_BIYIK_GOLGE = 0.45   # bıyığın kesiğe yakın gölgesi (çarpan payı)
 B3_KOSE = 0.45          # köşe gölgesi

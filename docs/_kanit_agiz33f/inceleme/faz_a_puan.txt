@@ -1,0 +1,16 @@
+G33f Faz A ara kontrol: iki TAZE kör inceleyici (yalnız Read; önce/sonra gizli, sıra karışık), şeritler faz_a/, harita
+faz_a_harita.json. Önce = G33e sonu (037650e8) Fatih 43o videosu, sonra = G33f Faz A (biyik3 + sakal33f, DudakUst 0,06,
+diş ucu −0,03 ipd); aynı kırpım (ağız ortalı 360×270), aynı t0 0,45, aynı şerit aracı.
+(İlk deneme geçersiz sayıldı ve inceleyiciler sonuç vermeden durduruldu: sakal33f --kaynak çıktıyı kaynağa yazıyordu,
+"sonra" videosu eski modeldi.)
+İnceleyici 1:
+PUAN A731 a=6 b=7 c=3 d=biraz abartılı
+PUAN A286 a=6 b=6 c=6 d=biraz abartılı
+İnceleyici 2:
+PUAN A286 a=4 b=4 c=3 d=abartılı
+PUAN A731 a=6 b=6 c=4 d=biraz abartılı
+Çözülmüş (inceleyici 1 · 2, a/b/c): Fatih 43o önce (G33e) 6/7/3 · 6/6/4 → sonra 6/6/6 · 4/4/3. ≥ 7 OLMADI.
+Notlar: (1) sonra 0,67 sn karesi etikette "·" ama ağız geniş açık (dolgu33e'nin 0,67–0,72 E parçası; kare konumu 0,669:
+etiket sınırı); iki inceleyici de bunu (a)/(b)'de cezalandırdı. (2) 0,86–0,99 "l" ORTA'sında hafif aralık (önce de var).
+(3) (c): inceleyici 1 "dişler sıra hâlinde ortada, üst dudak ve köşeler görünür, iç hâlâ düz koyu, alt dudak ince";
+inceleyici 2 "sakala oyulmuş koyu oval, dişler küçük şerit".

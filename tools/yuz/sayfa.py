@@ -29,7 +29,7 @@ POZ = {
     "goz_kirp": {"Kapak": {"kapa": 1.0}},
     "alay": {"Agiz_R": {"t": [-0.03, 0.14, 0.08]}, "Kas_L": {"t": [0, 0.09, 0]}},
     # G33c dudak halkası (IFADE dışı; LipSync.poz_ek sürer): F/V alt dudak üst dişlere, m/b/p dudaklar birleşik hafif basık
-    "agiz_f": {"DudakAlt": {"t": [-0.05, 0.04, 0.0]}, "DudakUst": {"t": [0.01, 0.05, 0.0]}},
+    "agiz_f": {"DudakAlt": {"t": [0.0, 0.04, 0.0]}, "DudakUst": {"t": [0.01, 0.05, 0.0]}},
     "agiz_m": {"DudakUst": {"t": [0.0, -0.01, 0.0]}, "DudakAlt": {"t": [0.0, 0.01, 0.0]}},
 }
 # G33c: DudakUst / DudakAlt (üst ve alt dudak ortası). DudakAlt çeneyle gider (uygula: önce çene dönmesi, sonra kendi ötelemesi)

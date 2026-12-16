@@ -45,7 +45,7 @@ const POZ := {
 	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
 	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
-	"agiz_f": {"DudakAlt": {"t": Vector3(-0.05, 0.04, 0.0)}, "DudakUst": {"t": Vector3(0.01, 0.05, 0.0)}},
+	"agiz_f": {"DudakAlt": {"t": Vector3(0.0, 0.04, 0.0)}, "DudakUst": {"t": Vector3(0.01, 0.05, 0.0)}},
 	"agiz_m": {"DudakUst": {"t": Vector3(0.0, -0.01, 0.0)}, "DudakAlt": {"t": Vector3(0.0, 0.01, 0.0)}},
 }
 ## Rig.mood → ifade ağırlıkları

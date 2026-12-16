@@ -13,7 +13,7 @@ Konum, ağırlık, alfa etiketi DEĞİŞMEZ (yalnız NORMAL, COLOR_0). Bir kez (
 import os, sys, json, colorsys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yuz"))
 import numpy as np
-from ortak import yukle, doku, agirlik
+from ortak import yukle, doku, agirlik, KADRO
 from glb import ekle, yaz
 from yuz import sikistir
 
@@ -21,11 +21,11 @@ OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yuz", "ol
 IC_N = np.array([1.0, 0.30, 0.0])        # iç yüzeyin istenen ışık normali (model uzayı: x ön, y yukarı)
 # iç renk (sRGB hedef, HSV): ton kızıl kahve
 TON = 0.025
-V_ALT_ON = 0.46        # alt dudak içi önü (ıslak dudak içi)
-V_UST_ON = 0.32        # üst dudak içi önü (bıyık/dudak gölgesi)
-V_DIP = 0.26           # cebin dibi
-S_ON = 0.42
-S_DIP = 0.36
+V_ALT_ON = 0.52        # alt dudak içi önü (ıslak dudak içi)
+V_UST_ON = 0.38        # üst dudak içi önü (bıyık/dudak gölgesi)
+V_DIP = 0.30           # cebin dibi
+S_ON = 0.40
+S_DIP = 0.34
 D_OLCEK = 0.07         # ipd
 KOSE_KOYU = 0.45       # köşede (u → 1) parlaklık × (1 − KOSE_KOYU)
 # diş (doğrusal çarpan, dokunun diş noktası × renk = hedef)
@@ -169,7 +169,7 @@ def isle(ad, kuru=False, zorla=False, cikti=None, kaynak=None):
     j["accessors"][at_["POSITION"]]["max"] = P.max(0).astype(float).tolist()
     ex["g33f_ic"] = [V_ALT_ON, V_UST_ON, V_DIP]
     j2, b2 = sikistir(j, b)
-    yaz(os.path.join(cikti, ad + ".glb") if cikti else m["yol"], j2, b2)
+    yaz(os.path.join(cikti or KADRO, ad + ".glb"), j2, b2)
     return "SAKAL33F model=%s ic=%d dis=%d yazildi" % (ad, len(v), len(dv))
 
 
