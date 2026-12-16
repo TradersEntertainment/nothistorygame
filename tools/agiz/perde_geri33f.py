@@ -16,6 +16,7 @@ from yuz import sikistir
 import sakal33f_toplu as ST
 
 OLCU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yuz", "olcu.json")
+PAY = int(os.environ.get("PERDE_PAY", "2"))
 KADEME = [0.0, 0.08, 0.16, 0.25, 0.35, 0.5]      # ipd (derin uçta; kenar kopyası × 0,3)
 
 
@@ -48,7 +49,7 @@ def bir(arg):
         if sonuc[-1] == 0:
             break
     # en az taşmanın 2 piksel içindeki EN AZ geri itme (ağız içi gereğinden derine gitmesin)
-    i = next(k for k, t in enumerate(sonuc) if t <= min(sonuc) + 2)
+    i = next(k for k, t in enumerate(sonuc) if t <= min(sonuc) + PAY)
     if not kuru and i > 0:
         shutil.copy(os.path.join(tmp, str(i), ad + ".glb"), os.path.join(KADRO, ad + ".glb"))
     shutil.rmtree(tmp)

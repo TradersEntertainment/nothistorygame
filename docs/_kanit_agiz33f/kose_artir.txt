@@ -1,0 +1,41 @@
+KOSEARTIR model=theodoros kose_o=0.60→1.00 kose_e=0.45→1.00
+KOSEARTIR model=imparator kose_e=0.60→1.00
+KOSEARTIR model=giustiniani2 kose_o=0.80→1.00
+KOSEARTIR model=nihat2 kose_o=0.60→0.80 kose_e=0.80→1.00
+KOSEARTIR model=tolga2 kose_o=0.80→1.00
+KOSEARTIR model=osm_ulema kose_o=0.80→1.00
+KOSEARTIR model=asker_yeniceri_yesil kose_e=0.80→1.00
+KOSEARTIR model=astronot kose_o=0.80→1.00
+KOSEARTIR model=baltaoglu kose_o=0.80→1.00 kose_e=0.60→1.00
+KOSEARTIR model=biz_erkek2 kose_o=0.60→0.80 kose_e=0.00→1.00
+KOSEARTIR model=biz_erkek4 kose_o=0.60→0.80
+KOSEARTIR model=biz_muhafiz kose_o=0.15→1.00
+KOSEARTIR model=bizans_pecheli kose_o=0.80→1.00
+KOSEARTIR model=buro_riza kose_e=0.30→1.00
+KOSEARTIR model=deniz kose_o=0.80→1.00
+KOSEARTIR model=dervis kose_o=0.80→1.00
+KOSEARTIR model=deveci kose_o=0.45→1.00
+KOSEARTIR model=dragan kose_o=0.60→1.00
+KOSEARTIR model=ece kose_o=0.80→1.00
+KOSEARTIR model=evliya kose_o=0.80→1.00
+KOSEARTIR model=karaca_bey kose_o=0.45→0.80
+KOSEARTIR model=kasim kose_e=0.60→1.00
+KOSEARTIR model=latin_halk_2 kose_o=0.80→1.00
+KOSEARTIR model=lutfi kose_o=0.80→1.00
+KOSEARTIR model=niko kose_o=0.60→0.80
+KOSEARTIR model=niko2 kose_o=0.80→1.00
+KOSEARTIR model=novo_madenci kose_o=0.80→1.00
+KOSEARTIR model=osm_cocuk kose_o=0.60→0.80
+KOSEARTIR model=osm_kalpak kose_e=0.45→1.00
+KOSEARTIR model=osmanli_isci kose_o=0.80→1.00
+KOSEARTIR model=sehzade kose_o=0.80→1.00
+KOSEARTIR model=sehzade2 kose_o=0.60→0.80
+KOSEARTIR model=sfrancis kose_o=0.60→0.80
+KOSEARTIR model=shakespeare kose_o=0.80→1.00
+KOSEARTIR model=sorucu_aga kose_o=0.15→0.30
+KOSEARTIR model=tesla kose_e=0.80→1.00
+KOSEARTIR model=tolga kose_o=0.45→0.60
+KOSEARTIR model=tolga_fessiz kose_o=0.45→0.60
+KOSEARTIR model=tolga_pijama kose_o=0.45→0.60
+KOSEARTIR model=venedik_terzi kose_e=0.15→0.60
+KOSEARTIR model=vezir2 kose_e=0.30→1.00
