@@ -205,6 +205,10 @@ func _process(_dt: float) -> void:
 		return
 	if _kip == "yakin":
 		_kamera_yerles(_kip)        # kişi kafasını çevirirse kamera izler
+	if figuran > 0 and is_instance_valid(_kisi):
+		# G33e: oyunun ortam sohbeti eşi olmayan kişide chatting'i hemen kapatıyor (Person._ambient_chat); çekilen figüran
+		# sohbet ediyor sayılır (yalnız çekim aracı)
+		_kisi.set("chatting", true)
 	var g = _kisi.get_node_or_null("GDeri")
 	var y = g._yuz if g else null
 	if y == null:

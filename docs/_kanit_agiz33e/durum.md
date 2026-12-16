@@ -1,4 +1,4 @@
-# G33e durum: SÜRÜYOR
+# G33e durum: BİTTİ
 
 Dal `wip/agiz33e` (taban `15c4053a` = G33d sonu). Görev: konuşan ağız 5. tur — görsel kapı (ağız içi, dudak, diş, Fatih,
 uzak kamera). `wip/aa27fix` G33e_ek.md: yok (Faz 0).
@@ -53,3 +53,23 @@ uzak kamera). `wip/aa27fix` G33e_ek.md: yok (Faz 0).
   değişmedi (2–3). Kök: (c) ağız sakal üstünde "koyu kırmızı çıkartma" (rulo ve iç doygun kırmızı, köşe keskin, dişler
   küçük şerit) → iç doygunluk 0,50 → 0,38 ve ton kahveye (bu sürümle Faz C). Uzak kamerada yüz 15–30 piksel: ağız birkaç
   piksel, kontrast lekeyi koyulaştırıyor ama açılıp kapanma piksel düzeyinde okunmuyor (geometri/çözünürlük sınırı).
+
+## Faz B: TAMAM (kısmen; yapılmayanlar aşağıda)
+
+- Yapılan: ağız içi rengi 133 G33c modelinin hepsine (`test/icrenk.txt`), Tolga2 köşe düzeltmesi, figüran sohbet
+  genliği, içe aktarma (tam içe aktarma iki kez EXIT 137: `assets/audio/voice/.gdignore` geçici ile bir kez proje, sonra
+  ses; `.gdignore` silindi, kaydedilmedi; `kol_tolga_kaftan_..._doku.jpg(.import)` geri alındı), YUZTEST PASS (156),
+  gövde bit denetimi 156/156.
+- YAPILMAYAN (süre/kapsam): diş yayı 23 model (poz başına diş ötelemesi yeni kemik ister; rulo kalınlaştırma YUZTASMA
+  kademesiyle yeniden kurulum ister), YUZTASMA ≤ 57 (3 085 → 3 091; artış E çenesinden), roma_lejyoner / tolga_kaftan /
+  G31 ağızlı 23 modelin nirengi düzeltmesi ve yeniden kurulumu (yuz.py + G33c/G33d araç zinciri).
+
+## Faz C: TAMAM (görsel kapı geçmedi)
+
+- Oyun içi çekimler (`tests/_agiz33e/cek.sh`, 30 kare/sn, sesli mp4 `video/sonra/`, CSV `test/cekim/`): Hikmet 3 (yakın +
+  oyun), Nihat 10a, Fatih 43o, Fatih 12 (yakın + oyun), Tolga 10a, Theodoros 23, Giustiniani 26, İmparator 12b (yakın),
+  figüran (osm_ulema; çekim aracı chatting'i açık tutar).
+- 10 şerit çifti, iki taze kör inceleyici (`inceleme/faz_c_puan.txt`): kapı GEÇMEDİ (en iyi Hikmet 7/7/6, Nihat 7/7/5,
+  Giustiniani 7/7/5; uzak kamera 2–3). Ayrıntı ve kökler `rapor.md`.
+- Testler: PARSECHECK PASS, YUZTEST PASS hata=0, AGIZBIRIM PASS, 11 yüzlü bölüm AUTOTEST PASS denetim 0 SCRIPT ERROR 0,
+  YUZPERF artış yok, genlik `test/genlik_faz_c.txt`, YUZTASMA 3 091 (KALDI).
