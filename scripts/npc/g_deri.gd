@@ -752,6 +752,9 @@ func _isle(delta: float) -> void:
 ## çıkıyordu (oyun 12:repair, iç oğlanı). advance'tan önce (iskelet hâlâ çizilen son pozda) devirdeki kişinin kolları saklanır.
 ## GDERI_KOLANLIK0=1: eskisi
 static var _kol_anlik0 := OS.has_environment("GDERI_KOLANLIK0")
+## Anlık görüntü yalnız çizim aktarımı (_son_ic) iskeleti yeniden yazana dek geçerli: seyreltilen karede (_isle güncellemez)
+## iskelet zaten son çizilen pozdadır, el_cizilen iki güncelleme eski görüntüyü değil iskeleti okur (e6 incelemesi)
+var _anlik_gecerli := false
 
 func _kol_anlik() -> void:
 	if _kol_anlik0 or skel == null or not _kol_anlik_gerek():
@@ -768,6 +771,7 @@ func _kol_anlik() -> void:
 		z["an_q2"] = Quaternion(hp.basis.orthonormalized())
 		z["an_p"] = skel.get_bone_global_pose(kem[1]).origin - (z["s"] as Vector3)
 		z["an_W"] = skel.global_transform * hp.origin
+	_anlik_gecerli = true
 
 
 func _kol_anlik_gerek() -> bool:
@@ -4938,6 +4942,7 @@ func _son() -> void:
 		return
 	_aynasiz(true)
 	_son_ic()
+	_anlik_gecerli = false
 	_aynasiz(false)
 	# G34 AYAKKAYMA: modelin bu karede çizilecek pozunda ayak–gerçek zemin (scripts/npc/ayak_denet.gd)
 	if AyakDenet.kayma_acik():
@@ -5258,9 +5263,13 @@ func _son_ic() -> void:
 						hdf = kv[0]
 						g2 = kv[1]
 						pole = kv[2]
-						if kisi.get("_el_yaklas") == true:
+						var yak: bool = kisi.get("_el_yaklas") == true
+						if yak or TUT_HEDEF_KARIS:
 							# W19M onarım 3: devirde alanın eli eşyaya yaklaşır (Person.DEVIR_YAKLAS; KAVRAMAAUDIT)
-							var ekh := _el_hedef_karis(z, hdf, g2, pole, true)
+							# W19 e7 (#44): eşya kavrayan kolda öbür karışımlar da (verenin okumadan uzatmaya geçişi, DEVIR_KOL)
+							# hedefte: kemik slerp'i (_el_karis) eli son çizilen poza çekerken kavrama hedefi yeni tutuşta
+							# kalıyordu; karışımın ilk karesinde el çimdikten 1-2,6 cm (12/leblebi başsız ~%30 KAVRAMAAUDIT)
+							var ekh := _el_hedef_karis(z, hdf, g2, pole, yak)
 							if not ekh.is_empty():
 								hdf = ekh[0]
 								g2 = ekh[1]
@@ -7582,6 +7591,8 @@ func _el_karis(z: Dictionary, kem: Array, hedef: Dictionary) -> void:
 ## hedefe çözer; denetimin kavrama hedefi (kv_P, kv_A, kv_H, kv_q) aynı dönüşümle bu hedefe taşınır. Dönen: [el, dönüş, kutup]
 ## ya da boş (karışım yok). GDERI_ELHEDEF0=1: eski yol (kemik slerp'i)
 static var EL_HEDEF_KARIS := not OS.has_environment("GDERI_ELHEDEF0")
+## W19 e7 (#44): genel eşya kavramasında (_kavrama) karışım hedefte; GDERI_TUTKARIS0=1: eskisi (yalnız yaklaşan alanda)
+static var TUT_HEDEF_KARIS := not OS.has_environment("GDERI_TUTKARIS0")
 
 ## W19M onarım 3 (Person.receive_from): alanın sağ eli devirde eşyadan kurulan tutuşa mı geçer (gösterilen yaprak değil)
 func devir_esya_tutus() -> bool:
@@ -11066,7 +11077,7 @@ func omuz_erim(yan: String) -> Array:
 	for z: Dictionary in _zincir:
 		if z["tur"] == "kol" and z["yan"] == yan:
 			var gx := skel.global_transform
-			return [gx * (z["s"] as Vector3), (float(z["a"]) + float(z["b"])) * gx.basis.get_scale().x]
+			return [gx * (z["s"] as Vector3), (float(z["a"]) + float(z["b"])) * absf(gx.basis.get_scale().x)]     # aynada (GDERI_AYNA) ölçek x eksi
 	return [Vector3.INF, 0.0]
 
 
@@ -11077,7 +11088,7 @@ func omuz_erim(yan: String) -> Array:
 func el_cizilen(yan: String) -> Vector3:
 	for z: Dictionary in _zincir:
 		if z["tur"] == "kol" and z["yan"] == yan:
-			if _kol_anlik_taze(z) and z.has("an_W"):
+			if _anlik_gecerli and _kol_anlik_taze(z) and z.has("an_W"):
 				return z["an_W"]
 			break
 	return el_konumu(yan)
