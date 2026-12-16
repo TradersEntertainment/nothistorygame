@@ -5856,6 +5856,9 @@ const TABAN_HIZ_EN := 0.6
 ## bir sonraki kareye kalır (son taban). ev2: konuşma aç/kapa geçişinde 40 kolun hepsi aynı karede tam taban + örnek seçimi
 ## yapıyordu (geçici PROF: tek kare 14,4 ms; en uzun kare HEAD 9,3/12,5 -> 20,0/29,4 ms)
 const TABAN_BUTCE := 8
+## Sn: W19E4 adil bütçe. Bu kadar süredir tam taban almamış ayakta kol bütçeden muaf (kol başına en çok TABAN_ZORLA'da bir
+## bütçe dışı hesap: 60 kolda saniyede en çok 100). Bütçe sırası: önceki karede geri çevrilen kollar önce (aşağıda)
+const TABAN_ZORLA := 0.6
 ## M: taban örneğine alınan ön kol köşesinin eksene en büyük uzaklığı (w18 A tavanında ortanca yarıçapın üst sınırı). Geniş yen
 ## (theodoros, osm_ulema: iç yanda 10-11 cm, el_kam'da bilek hizasında 20-30 cm sarkan kumaş) örneğe girince taban kolu
 ## 20-26° açıyordu ("kol çok açık"); kumaşın kumaşa değmesi görünmüyor, elin kaftana girmesi görünüyor. Dar kolluk 3-5 cm
@@ -5979,6 +5982,19 @@ var _sark_saat := 0.0
 ## Ayakta tam taban bütçesi (TABAN_BUTCE): bu karede yapılan tam taban sayısı
 static var _sark_butce_kare := -1
 static var _sark_butce_n := 0
+## W19E4: adil bütçe sırası. Önceki karede bütçeden geri çevrilen kollar (_sark_bekle_once) bu karede önce: geri çevrilmemiş
+## kol yalnız onlara yer kalırsa alır; geri çevrilen kolun tabanı inmez (son tam tabanın iniş hızı sürdürülmez). ev3 kalabalık
+## (30 kişi, 60 kol, konuşma geçişleri): sabit işlem sırasında öndeki kişilerin kolları (her kare TABAN_KAYMA) bütçeyi her
+## kare bitiriyor, sondakiler saniyelerce eski tabanla kalıyordu, iniş hızı da sürdürülünce el kaftana/gövdeye giriyordu
+## (birleşik ağaç: theodoros R %88 / 4,4 cm, asker R %73 / 7,3 cm; bütçesiz %0). GDERI_SARKADIL0=1: eski (sıra yok)
+static var _sark_bekle_once := 0
+static var _sark_bekle_simdi := 0
+static var _sark_bekle_hizmet := 0
+static var _sark_adil := not OS.has_environment("GDERI_SARKADIL0")
+## Bütçeden geri çevrilen kollar (yan harfi -> true)
+var _sark_red := {}
+## W19E4: GDERI_SARKGEC0=1: uygulanan düzeltmenin kare başı sınırına klibin açı değişimi gerek değişirken de eklenir (eski)
+static var _sark_gec := not OS.has_environment("GDERI_SARKGEC0")
 ## Sn (30 fps'te 3 kare): kıpırdanma süresi bu kadar süredir azalmıyorsa donmuş sayılır (seyreltmede 2-3 karede bir
 ## güncellenen kişi de sayılsın). ev1 sdB azap: konuşma başında yarıda kalan kıpırdanma _fid_left 0,38'de donmuştu; katman 2 konuşma boyunca
 ## kapalıydı (_sark_w 0, konuşma başı geçişinde bilek ham: azap L |bsap| 24°). Bununla jest bileği ortancası asker L 3,0 ->
@@ -6130,6 +6146,9 @@ func _kol_sark3(katman1: bool) -> void:
 	if _sark_butce_kare != kare:
 		_sark_butce_kare = kare
 		_sark_butce_n = 0
+		_sark_bekle_once = _sark_bekle_simdi
+		_sark_bekle_simdi = 0
+		_sark_bekle_hizmet = 0
 	# Önce iki kolun bütün okumaları ve hesabı (iskelete yazmadan: kare başı tek iskelet güncellemesi), en sonda yazım
 	var yaz: Array = []
 	for z: Dictionary in _zincir:
@@ -6204,7 +6223,7 @@ func _kol_sark3(katman1: bool) -> void:
 			continue
 		var a := atan2(d.dot(dis), d.dot(down))
 		if not sur:
-			dur = [-INF, 0.0, a, kare, a, 0.0, 1.0 if yur else 0.0, -INF, -INF, 0.0, null, null, null]
+			dur = [-INF, 0.0, a, kare, a, 0.0, 1.0 if yur else 0.0, -INF, -INF, 0.0, null, null, null, gerek]
 		# (2) bilek: el bileğin çevresinde rw
 		var rw := Quaternion.IDENTITY
 		if gb > 0.0 and _bilek_duz:
@@ -6253,8 +6272,8 @@ func _kol_sark3(katman1: bool) -> void:
 								or gecen < 0.0 \
 								or (imw - (et[_E_SW] as Vector3)).length() * ws > TABAN_KAYMA \
 								or (imm - (et[_E_SM] as Vector3)).length() * ws > TABAN_KAYMA
-						if tamla and _sark_butce_n >= TABAN_BUTCE:
-							tamla = false
+						if tamla:
+							tamla = _sark_butce_izin(y, gecen)
 				if tamla:
 					var v_on := float(et[0]) if et.size() >= _E_N else -INF
 					var t_on := float(et[_E_TT]) if et.size() >= _E_N else -INF
@@ -6280,11 +6299,15 @@ func _kol_sark3(katman1: bool) -> void:
 					tam = true
 					if not yur:
 						_sark_butce_n += 1
+					_sark_red.erase(y)
 				else:
 					tb_ham = float(et[0])
 					# Ayakta son tam tabanın hızı sürdürülür (inişte yarısı: taban inişi durursa el gövdeye girmesin)
 					if not yur and tb_ham > -INF:
 						var hz := float(et[_E_RT])
+						# Bütçeden geri çevrilen kolun tabanı inmez (W19E4)
+						if _sark_adil and _sark_red.has(y):
+							hz = maxf(hz, 0.0)
 						tb_ham += (hz if hz > 0.0 else 0.5 * hz) * clampf(gecen, 0.0, TABAN_SURE)
 				tb = tb_ham
 				if _sark_tavan and tb > KOL_TAVAN:
@@ -6373,7 +6396,14 @@ func _kol_sark3(katman1: bool) -> void:
 					a_y = en + SARK_YUM * tanh((a_y - en) / SARK_YUM)
 		var c := (a_y - a) * gerek
 		if sur and _sark_hiz:
-			var m := DUZ_HIZ * dt + absf(a - float(dur[2]))
+			# W19E4: klibin kendi açı değişimi sınıra yalnız gerek sabitken ya da düzeltme sönerken eklenir. Gerek değişirken
+			# (konuşma sonu katman 2 -> 1 karışımı, tepki sonu SARK_RAMPA, kol inerken kol_g) karışımın / klibin büyük açı
+			# değişimi düzeltmeyi tek karede devreye sokuyor, ikisi aynı yöne ekleniyordu: ev3 konuşma sonu tek kare bilek
+			# HEAD en çok 13,8 -> 18,0 cm (asker L abd -26,9 -> -10,7°, HEAD -15,5), tepki sonu sarkıtma +3..+10 cm
+			var m := DUZ_HIZ * dt
+			var g_on := float(dur[13]) if dur.size() > 13 else gerek
+			if not _sark_gec or absf(gerek - g_on) < 1e-3 or absf(c) <= absf(float(dur[1])):
+				m += absf(a - float(dur[2]))
 			c = clampf(c, float(dur[1]) - m, float(dur[1]) + m)
 		# Taban sert alt sınır, hız sınırından sonra (el gövdeye girmez); ayakta TABAN_TOL payıyla (önbellek basamağı kolu çivilemesin)
 		if tb > -INF:
@@ -6394,6 +6424,8 @@ func _kol_sark3(katman1: bool) -> void:
 		dur[1] = c
 		dur[2] = a
 		dur[3] = kare
+		if dur.size() > 13:
+			dur[13] = gerek
 		_sark_dur[y] = dur
 		# Yazım (yerel dönüşler; omuz dönüşü ön kol ve el yerelini değiştirmez). Düzeltmeler ebeveyn çerçevesinde de saklanır
 		# (dur[10..12]; hafif güncelleme yerel animasyon pozunun önüne çarpar)
@@ -6413,6 +6445,28 @@ func _kol_sark3(katman1: bool) -> void:
 			dur[12] = ((r1 * q1).inverse() * rw * (r1 * q1)).normalized()
 	for w: Array in yaz:
 		skel.set_bone_pose_rotation(w[0], w[1])
+
+
+## W19E4: ayakta kolun tam taban isteği bütçeye sığıyor mu (adil sıra; TABAN_ZORLA muafiyeti)
+func _sark_butce_izin(y: String, gecen: float) -> bool:
+	if not _sark_adil:
+		return _sark_butce_n < TABAN_BUTCE
+	var onc := _sark_red.has(y)
+	var izin := gecen >= TABAN_ZORLA
+	if not izin:
+		if onc:
+			izin = _sark_butce_n < TABAN_BUTCE
+		else:
+			izin = _sark_butce_n + maxi(_sark_bekle_once - _sark_bekle_hizmet, 0) < TABAN_BUTCE
+	if izin:
+		if onc:
+			_sark_bekle_hizmet += 1
+	elif not onc:
+		_sark_red[y] = true
+		_sark_bekle_simdi += 1
+	else:
+		_sark_bekle_simdi += 1
+	return izin
 
 
 ## W19E: kolun sabit bilgisi (zincir sözlüğünde önbellek): [yan harfi, el, ön kol, orta parmak kökü, işaret kökü, serçe kökü]
