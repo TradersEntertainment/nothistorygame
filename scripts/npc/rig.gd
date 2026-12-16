@@ -2722,7 +2722,11 @@ func _fidget(delta: float) -> Array:
 	if _fid_left > 0.0:
 		_fid_left -= delta
 		if _KIPIR:
-			var env := smoothstep(0.0, 1.0, minf((_fid_top - _fid_left) / FID_ZARF, _fid_left / FID_ZARF))
+			# Dışarıdan zorlanan kıpırdanma (overlap_check/idle_gallery yalnız _fid_kind ve _fid_left = 99 yazar, _fid_top'u
+			# değil): zarf yok, poz tam (k1v3 engeli: zarf 0 çıkıp denetim boşta pozunu ölçüyordu)
+			var env := 1.0
+			if _fid_top >= _fid_left:
+				env = smoothstep(0.0, 1.0, minf((_fid_top - _fid_left) / FID_ZARF, _fid_left / FID_ZARF))
 			var f: Array = FIDGETS[_fid_kind]
 			return [f[0] * env, f[1] * env, f[2] * env, f[3] * env, f[4] * env, f[5] * env]
 		return FIDGETS[_fid_kind]
