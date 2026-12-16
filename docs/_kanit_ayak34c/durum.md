@@ -50,3 +50,28 @@ Dal `wip/ayak34c` (taban `wip/ayak34c-taban` b6ce1fda = G34b sonu + kaftan astar
 - Yerinde dönüşte önce dönüş yönündeki ayak, sonra öbürü, sırayla (eşik 0,6); iniş açısı 0,5 sn ileri (en çok 46°).
 - Yürürken: salınan ayak basan ayağın kendi yanında, yanal en az 10 cm (sol/sağ uyluk başlarından). Fatih yürürken
   dönüşte çapraz kare 3 → 1, yanal en az −6,5 → −6,6 cm (tek kare); Nihat2/asker 0.
+- Başarım (kod donduruldu, 298a42a7, 26 tek koşu): GAyak + IK **5550 µs** (taban35 5731), betik 78,4 ms (taban35 82,4).
+
+## Faz A: TAMAM
+
+## Faz B: Fatih, AYAKKAYMA, hız tablosu
+### Fatih yokuş/merdiven (ölçü, `olc.sh`, t ≥ 1 sn; kalça = kalça kemiğinin kökten yüksekliği, pel = GAyak leğen inişi)
+| durum | kişi | kalça ort / en az (m) | leğen ort / en az (m) | diz bükümü ort / p90 (°) | bilekler arası yanal ort (m) |
+|---|---|---|---|---|---|
+| düz (kalkış) | Fatih | 0,946 / 0,848 | −0,007 / −0,067 | 45 / 64 | 0,160 |
+| düz (kalkış) | Nihat2 | 0,853 / 0,726 | −0,038 / −0,147 | 55 / 77 | 0,234 |
+| yokuş | Fatih | 0,956 / 0,823 | +0,012 / −0,143 | 65 / 90 | 0,106 |
+| yokuş | Nihat2 | 0,885 / 0,779 | +0,001 / −0,084 | 71 / 100 | 0,176 |
+| merdiven çıkış | Fatih | 0,946 / 0,702 | 0,000 / −0,266 | 66 / 98 | 0,142 |
+| merdiven çıkış | Nihat2 | 0,877 / 0,652 | −0,009 / −0,259 | 68 / 107 | 0,197 |
+| merdiven iniş | Fatih | 0,898 / 0,573 | −0,028 / −0,291 | 64 / 104 | 0,118 |
+| merdiven iniş | Nihat2 | 0,818 / 0,502 | −0,047 / −0,301 | 65 / 101 | 0,175 |
+Fatih'in leğen inişi ve diz bükümü yokuşta/merdivende Nihat2 ile aynı aralıkta (çoğu yerde daha az); "geniş" ölçüde
+yok (bilekler arası Nihat2'den dar). Kök bulgu: G34b'de Fatih merdivende "dar10" (bilekler < 10 cm) 109 karede ve
+yürürken dönüşte çaprazlıyordu: G34c'de salınan ayak kendi yanında (merdivende dar 109 → 5 kare, çapraz 3 → 1).
+"Emekler gibi" görüntünün kalan kökü açılış duruşu (bir bacak 40 cm yana açık, düzeltildi) ve kaftan (G34c tabanında
+düzelmiş astar).
+### Taramalar: G34b raporundaki 15 satır bu makinede yeniden üretilemedi
+G34b'nin son hâli (b6ce1fda, `k34bA` anlık kopya, aynı araç) bu makinede 26 + 26o'da 26 satır veriyor (G34b raporu: 5);
+26'daki hendek dibi askerleri (z≈31) "gömük 5–40 cm" tabanda da var. Karşılaştırma bu yüzden aynı makinede, aynı yükte,
+taban ve son aynı anda (2'şer paralel) taranarak yapıldı (Faz C).
