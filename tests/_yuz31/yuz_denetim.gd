@@ -5,7 +5,7 @@ extends Node3D
 ##   ya da   YUZAUDIT model=<ad> yuz_yok neden=...
 ## Ölçütler (G31b, bilinçli değişiklik DÜZELTME 7/13): tam açık çene inişi boyun %1,2–1,6'sı (elle doğrulanmışta; otomatikte
 ## ≥ %0,8; dar ağızda — dudak sınırı 0,45 × dudak genişliği bağlayıcı — alt sınır %0,6), dikiş 0, Head ağırlığı < 0,5
-## köşede fark 0, 0,15 sn'de ağırlık < 0,02, üçgen eki ≤ 160 (G31b: ağız içi cebi, diş, kavisli kapak).
+## köşede fark 0, 0,15 sn'de ağırlık < 0,02, üçgen eki ≤ 600 (G31b: ağız içi cebi, diş, kavisli kapak; G33c: dudak rulosu, diş yayı, şablon dudak halkası).
 ## Perde (DÜZELTME 2): COLOR_0 alfasıyla etiketli perde kenar köşesi kaynak dudak köşesine (aynı ağırlık, dinlenmede en
 ## yakın) göre 9 pozda en çok 0,08 ipd kayar. COLOR_0 var ve malzeme köşe rengini kullanıyor (renk=1).
 ## Verisi olmayan model hata (Veri.YUZ_YOK'taki bilinçli yüzsüzler hariç). POZ tablosu = tools/yuz/sayfa.py POZ.
@@ -232,7 +232,7 @@ func _model(ad: String) -> bool:
 	if cene_y < alt or cene_y > 1.6:
 		sorun.append("cene")
 	var ucg: int = int(veri.get("ucgen_ek", 0))
-	if ucg > 160 or ucg <= 0:
+	if ucg > 600 or ucg <= 0:
 		sorun.append("ucgen_ek")
 	if renk == 0 or perde.is_empty():
 		sorun.append("renk/perde")
