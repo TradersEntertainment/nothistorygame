@@ -1061,8 +1061,15 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 
 ## G34d: dayanaklı kilit kullanılabilir mi (ayak/parmak kemiği ve taban ölçüsü)
 func _dayanak_ok(s: int) -> bool:
-	# Uzak/seyrek kişide (ucuz kip: ışın da yalnız bilekte) taban modeli yok (başarım): eski bilek kilidi
-	if _pivot0 or ucuz:
+	# Uzak/seyrek kişide (ucuz kip: ışın da yalnız bilekte) yürüyüşte taban modeli yok (başarım): eski bilek kilidi
+	if ucuz:
+		return false
+	return _taban_ok(s)
+
+
+## Taban modeli var mı (duran ayakta uzak kişide de: düzleme ve dayanak önbellekli, ucuz)
+func _taban_ok(s: int) -> bool:
+	if _pivot0:
 		return false
 	if _off.is_empty():
 		_off_kur()
@@ -1285,7 +1292,7 @@ func _taban_v(s: int, q: Quaternion) -> Array:
 ## eksende dönüşü animasyonun). Nihat2'nin boşta klibinde gevşek ayak burun aşağı (topuk 4,5 cm yukarı), taşırken bu eğiklik
 ## 23°: bilek zemin yüksekliğinde kaldığı için parmak ucu 6 cm zeminin içinde duruyordu (taban ölçüsü)
 func _duzle(s: int, q: Quaternion, n: Vector3) -> Quaternion:
-	if not _dayanak_ok(s):
+	if not _taban_ok(s):
 		return q
 	var o: Array = _off[s]
 	var u: Vector3 = q * (o[3] as Vector3)
@@ -1471,7 +1478,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		# (G34c: animasyonun gevşek ayağının kalkışını korumak denendi: iki ayak ağırlık aktarırken birlikte kalkıp denetimde
 		# "havada" oluyordu; geri alındı. Leğenin inişini aşağıdaki duruşta erim ayarı sınırlar)
 		# G34d: tabanın yere değen noktası (topuk/parmak kökü) yerinde, ayak eğimi düzelirken onun çevresinde döner
-		if _dayanak_ok(s):
+		if _taban_ok(s):
 			# Duran ayağın dönüşü ve kilit yeri değişmediyse önceki sonuç (başarım: kalabalıkta çoğu kişi duruyor)
 			var qb: Quaternion = q_bas[s]
 			if int(piv[s]) >= 0 and (_dur_q[s] as Quaternion).dot(qb) > 0.999999 and (_dur_p[s] as Vector3) == (p_bas[s] as Vector3):
