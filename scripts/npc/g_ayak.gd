@@ -1365,6 +1365,37 @@ func _yon_tut(s: int, qa: Quaternion, dt: float) -> Quaternion:
 	return q
 
 
+## G34d DENETİM: modelin ÇİZİLECEK pozundaki taban noktaları (dünya; topuktan buruna), ayak ve parmak kemiğinin son pozundan
+## (AyakDenet). Ölçülemeyen modelde [] (denetim bilekle ölçer)
+func taban_dunya(s: int) -> Array:
+	if _off.is_empty():
+		_off_kur()
+	if (_off[s] as Array).size() != 7:
+		return []
+	var sk: Skeleton3D = g.skel
+	var fi := -1
+	for z: Dictionary in g._zincir:
+		if z["tur"] == "bacak" and (0 if z["yan"] == "l" else 1) == s:
+			fi = (z["kem"] as Array)[2]
+	if fi < 0:
+		return []
+	var gx := sk.global_transform
+	var fg := gx * sk.get_bone_global_pose(fi)
+	var q := Quaternion(fg.basis.orthonormalized())
+	var scl := gx.basis.get_scale().y
+	var o: Array = _off[s]
+	var tq: Quaternion = sk.get_bone_pose_rotation(int(o[1]))
+	var tj: Vector3 = o[2]
+	var r: Array = []
+	for pt: Array in o[0]:
+		var wt: float = pt[0]
+		var v: Vector3 = pt[1] as Vector3
+		if wt > 0.0:
+			v = v.lerp(tj + tq * (pt[2] as Vector3), wt)
+		r.append(fg.origin + q * v * scl)
+	return r
+
+
 ## Bırakılan kilidin bileği (dayanakla yuvarlanmışsa son karenin hedefi, değilse kilit yeri)
 func _kilit_yeri(s: int) -> Vector3:
 	if int(piv[s]) >= 0 and son[s] != Vector3.INF:
