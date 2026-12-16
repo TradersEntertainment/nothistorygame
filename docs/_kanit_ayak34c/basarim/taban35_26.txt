@@ -1,0 +1,28 @@
+AYAK34PERF kare=2 proc_ms=9632.196 ayak_us=9128.5 kisi=44.00 isin=5.50
+AYAKPERF kare=3 proc_ms=7068.405 ik_us=0.0 ik_kisi=0.00 isin=0.000 etkin=true
+AYAK34PERF kare=19 proc_ms=170.533 ayak_us=5773.2 kisi=40.16 isin=55.89
+AYAK34PERF kare=86 proc_ms=71.819 ayak_us=5079.2 kisi=35.56 isin=42.74
+AYAKPERF kare=173 proc_ms=72.948 ik_us=193.6 ik_kisi=3.84 isin=1.422 etkin=true
+AYAK34PERF kare=88 proc_ms=71.819 ayak_us=5004.4 kisi=35.65 isin=41.17
+AYAK34PERF kare=90 proc_ms=65.170 ayak_us=4323.7 kisi=32.14 isin=32.23
+AYAKPERF kare=167 proc_ms=84.674 ik_us=51.9 ik_kisi=1.00 isin=0.431 etkin=true
+AYAK34PERF kare=74 proc_ms=118.108 ayak_us=5852.7 kisi=39.30 isin=44.28
+AYAK34PERF kare=75 proc_ms=89.191 ayak_us=5519.3 kisi=40.13 isin=42.31
+AYAKPERF kare=157 proc_ms=81.932 ik_us=51.2 ik_kisi=1.00 isin=0.446 etkin=true
+AYAK34PERF kare=83 proc_ms=72.833 ayak_us=4703.3 kisi=35.78 isin=40.01
+AYAK34PERF kare=77 proc_ms=88.513 ayak_us=5313.6 kisi=38.77 isin=42.78
+AYAKPERF kare=154 proc_ms=84.268 ik_us=50.4 ik_kisi=1.00 isin=0.468 etkin=true
+AYAK34PERF kare=77 proc_ms=76.813 ayak_us=5646.5 kisi=42.70 isin=46.19
+AYAK34PERF kare=81 proc_ms=78.565 ayak_us=5346.0 kisi=39.88 isin=43.53
+AYAKPERF kare=155 proc_ms=78.006 ik_us=49.5 ik_kisi=1.00 isin=0.465 etkin=true
+AYAK34PERF kare=74 proc_ms=77.215 ayak_us=6062.6 kisi=43.26 isin=46.72
+AYAK34PERF kare=80 proc_ms=76.780 ayak_us=5633.3 kisi=43.29 isin=43.34
+AYAKPERF kare=154 proc_ms=78.835 ik_us=59.2 ik_kisi=1.00 isin=0.468 etkin=true
+AYAK34PERF kare=76 proc_ms=79.840 ayak_us=5945.2 kisi=44.93 isin=47.20
+AYAK34PERF kare=74 proc_ms=85.505 ayak_us=5641.6 kisi=40.55 isin=40.01
+AYAKPERF kare=145 proc_ms=85.755 ik_us=52.2 ik_kisi=1.00 isin=0.483 etkin=true
+AYAK34PERF kare=70 proc_ms=93.908 ayak_us=6901.5 kisi=45.73 isin=47.40
+AYAK34PERF kare=71 proc_ms=92.642 ayak_us=6114.8 kisi=39.65 isin=42.21
+AYAKPERF kare=140 proc_ms=92.974 ik_us=55.0 ik_kisi=1.00 isin=0.500 etkin=true
+AYAK34PERF kare=66 proc_ms=92.101 ayak_us=6960.2 kisi=43.76 isin=45.70
+AYAK34PERF kare=64 proc_ms=96.861 ayak_us=7383.7 kisi=44.98 isin=48.02

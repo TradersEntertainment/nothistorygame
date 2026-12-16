@@ -1,4 +1,4 @@
-# G34c durum: SÜRÜYOR
+# G34c durum: BİTTİ
 
 Dal `wip/ayak34c` (taban `wip/ayak34c-taban` b6ce1fda = G34b sonu + kaftan astarı). G34b kanıtları: `docs/_kanit_ayak34b/`.
 
@@ -75,3 +75,14 @@ düzelmiş astar).
 G34b'nin son hâli (b6ce1fda, `k34bA` anlık kopya, aynı araç) bu makinede 26 + 26o'da 26 satır veriyor (G34b raporu: 5);
 26'daki hendek dibi askerleri (z≈31) "gömük 5–40 cm" tabanda da var. Karşılaştırma bu yüzden aynı makinede, aynı yükte,
 taban ve son aynı anda (2'şer paralel) taranarak yapıldı (Faz C).
+
+## Faz B: TAMAM (KESIN tutmadı: hedefli ×2'de 22/30; hız tablosu `hiz_tablosu.md`)
+
+## Faz C: tarama, şeritler, inceleme, testler, başarım
+- Tarama taban/son aynı anda: KESIN sayılan 33 → 32.
+- Görsel kapı iki tur, iki kör inceleyici: TUTMADI (hedef şeritlerde +1,5 yok; en çok +1,17 merdiven Fatih).
+- Hedefli ×2 30/30, GDERI=0 3/3, check_keys sorun 0; tam paket koşulmadı.
+- Başarım 26: GAyak 6762 µs (taban35 4626, G34b 7697), betik +%3,9. GAyak hedefi TUTMADI.
+- Ayrıntı: [`rapor.md`](rapor.md).
+
+## Faz C: TAMAM (görsel kapı, KESIN ve GAyak başarımı tutmadı)
