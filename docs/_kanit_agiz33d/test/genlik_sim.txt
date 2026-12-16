@@ -1,0 +1,2 @@
+GENLIK sim(300 satir) unlu_ortanca=0.434 unlu_p25=0.303 aeo_p90=0.988 aeo_ortanca=0.505 unsuz_ort=0.304 mbp=1369/1369 (100.0%) sessizlik=554/613 (90.4%) ilinti=0.623 vcv_ortanca=0.633 (n=3355) unlu_kare=17021
+GENLIK sim(300 satir) unlu_ortanca=0.548 unlu_p25=0.461 aeo_p90=1.000 aeo_ortanca=0.588 unsuz_ort=0.218 mbp=1369/1369 (100.0%) sessizlik=585/613 (95.4%) ilinti=0.594 vcv_ortanca=0.362 (n=3449) unlu_kare=17021
