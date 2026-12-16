@@ -1,0 +1,2 @@
+AYAKKAYMA_KAPSAM olculen=1515 takilma=114
+AUTOTEST PASS chapter=19o variant= outcome=19O.1 gap=7 gun=3/4 rifle=4

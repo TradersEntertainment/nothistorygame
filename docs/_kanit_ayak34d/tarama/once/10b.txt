@@ -1,0 +1,13 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10b.tscn azap2@@Node3D@31300 1.11 tasi ayak=R deger=0.127 kayma_hiz=0.764 kare=1 katman=2 anim=walk is=carry at=(23.4, 0.0, -26.2)
+AYAKKAYMA_KAPSAM olculen=81 takilma=190
+VISAUDIT_ADAY ayak_gomuk_tekkare_acilis chapter10b.tscn fatih@@Node3D@29621 0.00 konus deger=-0.049 kare=1 katman=2 anim=idle is= at=(11.0, 0.0, -16.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10b.tscn fatih@@Node3D@29621 0.00 konus deger=-0.045 kare=1 katman=2 anim=idle is= at=(11.0, 0.0, -16.2)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10b.tscn osm_sarikli_er@@Node3D@29256 0.00 dur ayak=R deger=0.008 kayma_hiz=0.047 kare=1 katman=1 anim=idle is= at=(0.0, 0.0, -24.0)
+VISAUDIT_ADAY ayak_gomuk chapter10b.tscn urban@@Node3D@25829 0.00 dur deger=-0.034 kare=2 katman=2 anim=idle is= at=(6.6, 0.0, -17.6)
+VISAUDIT_ADAY ayak_gomuk chapter10b.tscn fatih@@Node3D@29621 0.00 dur deger=-0.039 kare=2 katman=2 anim=idle is= at=(11.0, 0.0, -16.2)
+VISAUDIT_ADAY ayak_gomuk chapter10b.tscn fatih@@Node3D@29621 0.00 konus deger=-0.044 kare=3 katman=2 anim=idle is= at=(11.0, 0.0, -16.2)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10b.tscn ulak@@Node3D@35359 0.00 dur ayak=L deger=0.012 kayma_hiz=0.082 kare=1 katman=1 anim=idle is= at=(12.6, 0.0, -15.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10b.tscn ulak@@Node3D@35359 0.00 dur deger=-0.031 kare=1 katman=1 anim=idle is= at=(12.6, 0.0, -15.2)
+VISAUDIT_ADAY ayak_gomuk chapter10b.tscn ulak@@Node3D@35359 0.00 dur deger=-0.031 kare=2 katman=1 anim=idle is= at=(12.6, 0.0, -15.2)
+VISAUDIT_ADAY ayak_kayma chapter10b.tscn azap2@@Node3D@31300 1.24 tasi ayak=L deger=0.186 kayma_hiz=0.948 kare=2 katman=2 anim=walk is=carry at=(21.0, 0.0, -18.9)
+AUTOTEST PASS chapter=10b variant= outcome=10B.1 quality=1 risk=1 calc=phone paradox=15

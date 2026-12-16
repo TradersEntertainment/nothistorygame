@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=135 takilma=163
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10b.tscn urban@@Node3D@25829 0.00 is ayak=L deger=0.085 kayma_hiz=0.425 kare=1 katman=2 anim=idle is= at=(10.0, 0.0, -17.7)
+VISAUDIT_ADAY ayak_kayma chapter10b.tscn azap2@@Node3D@31300 1.00 tasi ayak=L deger=0.102 kayma_hiz=0.520 kare=2 katman=2 anim=walk is=carry at=(21.0, 0.0, -18.9)
+AUTOTEST PASS chapter=10b variant= outcome=10B.1 quality=2 risk=0 calc=phone paradox=15

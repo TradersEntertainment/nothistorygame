@@ -1,0 +1,3 @@
+VISAUDIT_ADAY ayak_gomuk chapter15.tscn mudur@@Node3D@9472 0.00 dur deger=-0.052 kare=2 katman=2 anim=idle is= at=(205.5, 0.0, 5.9)
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant= final=ordinary_monday T=T1 H=H1 N=N1 W=W1 fixed=false

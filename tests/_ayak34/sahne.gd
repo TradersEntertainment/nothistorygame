@@ -32,6 +32,9 @@ var _olcu = null
 var _kam_sag := OS.get_environment("KAMSAG") == "1"
 ## G34c HIZ (hiz durumu): --g34-hiz=<m/sn> ile düz yolda kararlı yürüyüş
 var _hiz := 1.0
+## G34d (TABAN34D=1): ağ tabanından temas başına kayma (tests/_ayak34d/taban_kayma.gd)
+var _taban34d := OS.get_environment("TABAN34D") == "1"
+var _tk = null
 
 
 func _ready() -> void:
@@ -143,11 +146,17 @@ func _process(delta: float) -> void:
 			_olcu.kare(_t, kisi)
 	if _egik_olc:
 		_egik()
+	if _taban34d and _t > 0.3 and _olcu_t != null:
+		if _tk == null:
+			_tk = preload("res://tests/_ayak34d/taban_kayma.gd").new(_olcu_t)
+		_tk.kare(_t, kisi)
 	if kare_dir != "" and _t > 0.6:
 		_kare += 1
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(kare_dir.path_join("k%04d.jpg" % _kare), 0.85)
 	if _t > _sure:
+		if _tk != null:
+			_tk.son(_t)
 		get_tree().quit()
 
 
@@ -214,9 +223,12 @@ func _kur() -> void:
 		var s := Soldier.new(Color("b3262d"), "stand", "bork")
 		kisi = s
 	else:
-		var pr := Person.new({"coat": Color("2f5fa8")})
+		# G34d: cocuk (biz_cocuk, Person child) hız ölçüsü için
+		var pr := Person.new({"coat": Color("2f5fa8"), "child": kim == "cocuk"})
 		# G34c: theodoros (Bizans arşivcisi, etekli), kadin (biz_kadin2) hız ölçüsü için
-		if kim == "kadin":
+		if kim == "cocuk":
+			pr.set_meta("gderi_model", "biz_cocuk")
+		elif kim == "kadin":
 			pr.set_meta("gderi_model", "biz_kadin2")
 		else:
 			pr.set_meta("spk", {"nihat": "SPK_NIHAT", "fatih": "SPK_FATIH", "theodoros": "SPK_THEODOROS"}.get(kim, "SPK_NIHAT"))

@@ -1,0 +1,15 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10z.tscn kadri@@Node3D@25349 0.00 konus deger=-0.040 kare=1 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_gomuk chapter10z.tscn kadri@@Node3D@25349 0.00 dur deger=-0.034 kare=2 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+AYAKKAYMA_KAPSAM olculen=211 takilma=210
+VISAUDIT_ADAY ayak_gomuk chapter10z.tscn kadri@@Node3D@25349 0.00 konus deger=-0.035 kare=3 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn azap2@@Node3D@30108 1.42 tasi ayak=R deger=0.273 kayma_hiz=1.399 kare=2 katman=2 anim=walk is=carry at=(-23.6, 0.0, 3.6)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn azap2@@Node3D@30362 0.95 yuru ayak=L deger=0.066 kayma_hiz=0.264 kare=2 katman=1 anim=walk is= at=(0.5, 0.0, -28.3)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10z.tscn azap2@@Node3D@30108 1.42 tasi ayak=R deger=0.544 kayma_hiz=2.831 kare=1 katman=2 anim=walk is=carry at=(-22.3, 0.0, 2.3)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10z.tscn kadri@@Node3D@25349 0.00 is ayak=L deger=0.026 kayma_hiz=0.133 kare=1 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn kadri@@Node3D@25349 0.00 is ayak=L deger=0.052 kayma_hiz=0.142 kare=2 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10z.tscn azap2@@Node3D@30108 1.25 tasi deger=-0.037 kare=1 katman=2 anim=walk is=carry at=(-21.0, 0.0, 1.0)
+VISAUDIT_ADAY ayak_gomuk_tekkare_acilis chapter10z.tscn fatih@@Node3D@29227 0.00 konus deger=-0.066 kare=1 katman=2 anim=idle is= at=(-9.2, 0.0, -4.6)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter10z.tscn lutfi@@Node3D@25668 0.00 dur deger=-0.036 kare=1 katman=1 anim=idle is= at=(12.5, 0.0, -6.7)
+VISAUDIT_ADAY ayak_gomuk chapter10z.tscn lutfi@@Node3D@25668 0.00 dur deger=-0.035 kare=2 katman=1 anim=idle is= at=(12.5, 0.0, -6.7)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn kadri@@Node3D@25349 0.00 dur ayak=L deger=0.062 kayma_hiz=0.387 kare=2 katman=2 anim=idle is= at=(-15.6, 0.0, -6.6)
+AUTOTEST PASS chapter=10z variant= outcome=10Z.1 good=3 burnt=0 leblebi=true

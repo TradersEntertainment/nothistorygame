@@ -153,6 +153,8 @@ static func _olc(who: Node3D, cp: Vector3, cam: Camera3D, sc: Node) -> void:
 ## (bacağı gerçekten kullanan işler: hedef dışı), "ayak_kok_*" (sahnenin yerleştirmesi) ve "*_tekkare" (tek ölçüm aralığı)
 ## satırları KESIN'de de _ADAY kalır; raporda ayrı sayılır.
 const KAYMA_KESIN := false
+## G34d: AYAKKAYMA_BILEK=1: eski (bilek) ölçü
+static var KY_BILEK := OS.get_environment("AYAKKAYMA_BILEK") == "1"
 const KY_MENZIL := 25.0
 const KY_TEMAS := 0.025
 const KY_HIZ := 0.04
@@ -248,6 +250,7 @@ static func gderi(g: Node, dt: float) -> void:
 	st["par"] = par_id
 	if takilma or tasindi or float(st["tk"]) > 0.0 or (st["kp"] != Vector3.INF and (st["kp"] as Vector3).distance_to(kp) > 0.5):
 		st["p"] = [Vector3.INF, Vector3.INF]
+		st["pp"] = [[], []]
 		st["kt"] = [0.0, 0.0]
 		st["ht"] = 0.0
 		st["gt"] = 0.0
@@ -275,6 +278,7 @@ static func gderi(g: Node, dt: float) -> void:
 		and cam.global_position.distance_to(kp_w) <= KY_MENZIL and cam.is_position_in_frustum(kp_w + Vector3(0, 0.5, 0))
 	if not gorunur:
 		st["p"] = [Vector3.INF, Vector3.INF]
+		st["pp"] = [[], []]
 		st["kt"] = [0.0, 0.0]
 		st["ht"] = 0.0
 		st["gt"] = 0.0
@@ -295,11 +299,25 @@ static func gderi(g: Node, dt: float) -> void:
 	var tabanlar: Array = [Vector3.INF, Vector3.INF]
 	var zler: Array = [NAN, NAN]
 	var degen := false
+	# G34d: taban modelin AĞINDAN (GAyak.taban_dunya: topuktan buruna noktalar, çizilecek pozdan). Bilek yerine tabanın en alçak
+	# noktası: GAyak'ın dayanaklı kilidinde ayak parmak kökü üstünde yuvarlanırken bilek yükselip ilerliyor (taban yerinde)
+	var tns: Array = [[], []]
+	var ga = g.get("_ga")
 	for s in 2:
 		var p0: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
 		if p0 == Vector3.INF:
 			continue
 		var tb0 := p0 - Vector3(0, float(g._ayak_taban) * sc_d, 0)
+		if ga != null and float(g._wa) > 0.0 and not KY_BILEK:
+			var tn: Array = ga.taban_dunya(s)
+			if tn.size() >= 3:
+				tns[s] = tn
+				var en_p: Vector3 = tn[0]
+				for q: Vector3 in tn:
+					if q.y < en_p.y:
+						en_p = q
+				var orta: Vector3 = ((tn[0] as Vector3) + (tn[tn.size() - 1] as Vector3)) * 0.5
+				tb0 = Vector3(orta.x, en_p.y, orta.z)
 		tabanlar[s] = tb0
 		zler[s] = Unclip.floor_y(kisi, tb0, 0.6, 1.2)
 		if not is_nan(zler[s]) and tb0.y - float(zler[s]) <= KY_TEMAS * olc:
@@ -334,6 +352,40 @@ static func gderi(g: Node, dt: float) -> void:
 		taban = pinv * taban      # taşıyıcı uzayı (yalnız kayma ölçüsü; zemin farkı yukarıda dünyada)
 		st["p"][s] = taban
 		st["c"][s] = temas
+		var tn2: Array = tns[s]
+		if tn2.size() >= 3:
+			# G34d: kayma = zemine değen (iki ölçümde de) taban noktalarının yatay hızının EN KÜÇÜĞÜ (yuvarlanan ya da dayanağı
+			# çevresinde dönen ayakta yerdeki nokta yerinde: kayma değil; tabanın bütünü kayıyorsa hepsi gider)
+			var pp: Array = (st.get("pp", [[], []]) as Array)[s]
+			var yeni: Array = []
+			var hv_en := INF
+			for i in tn2.size():
+				var q: Vector3 = tn2[i]
+				var d: bool = q.y - zy <= KY_TEMAS * olc
+				var ql := pinv * q
+				yeni.append([ql, d])
+				if d and pp.size() == tn2.size() and bool((pp[i] as Array)[1]):
+					var o2: Vector3 = (pp[i] as Array)[0]
+					hv_en = minf(hv_en, Vector2(ql.x - o2.x, ql.z - o2.z).length() / dt)
+			var ppa: Array = st.get("pp", [[], []])
+			ppa[s] = yeni
+			st["pp"] = ppa
+			if not temas or hv_en == INF:
+				st["kt"][s] = 0.0
+				st["kd"][s] = 0.0
+				st["kn"][s] = 0
+				continue
+			if hv_en > KY_HIZ:
+				st["kt"][s] += dt
+				st["kd"][s] += hv_en * dt
+				st["kn"][s] += 1
+				if st["kt"][s] > KY_SURE:
+					_ky_satir(sc, g, _tek("ayak_kayma", st["kn"][s]), durum, hiz, "ayak=%s deger=%.3f kayma_hiz=%.3f kare=%d" % [adlar[s], st["kd"][s], st["kd"][s] / st["kt"][s], st["kn"][s]])
+			else:
+				st["kt"][s] = 0.0
+				st["kd"][s] = 0.0
+				st["kn"][s] = 0
+			continue
 		# Kayma: ayak aralığın İKİ ucunda da yerde (bir önceki ölçümde de temastaydı) iken yatay yer değiştirmesi. Havadan
 		# inen ayağın iniş karesi kayma değildir (düşük kare hızında tek kare 0,15 sn'yi aşıyor, inişi kayma sayıyordu)
 		if not temas or not onceki_temas or onceki == Vector3.INF:

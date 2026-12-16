@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=28 takilma=189
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter10.tscn fatih@@Node3D@29993 0.00 konus ayak=R deger=0.028 kayma_hiz=0.135 kare=1 katman=2 anim=idle is= at=(0.0, 0.0, -54.6)
+VISAUDIT_ADAY ayak_gomuk_acilis chapter10.tscn fatih@@Node3D@29993 0.00 konus deger=-0.046 kare=2 katman=2 anim=idle is= at=(0.0, 0.0, -54.6)
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0

@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter0.tscn biz_mizrakci@@Node3D@19458 0.00 dur deger=-0.032 kare=1 katman=1 anim=idle is= at=(2.4, 0.4, 10.1)
+VISAUDIT_ADAY ayak_gomuk chapter0.tscn biz_mizrakci@@Node3D@19458 0.00 dur deger=-0.032 kare=2 katman=1 anim=idle is= at=(2.4, 0.4, 10.1)
+VISAUDIT_ADAY ayak_gomuk chapter0.tscn biz_mizrakci@@Node3D@31961 0.00 tasi deger=-0.081 kare=2 katman=2 anim=idle is= at=(-17.8, 0.0, 6.2)
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni

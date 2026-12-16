@@ -1,0 +1,11 @@
+AYAKKAYMA_KAPSAM olculen=66 takilma=177
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn asker_yeniceri@@Node3D@31490 0.84 yuru ayak=R deger=0.176 kayma_hiz=0.638 kare=2 katman=1 anim=walk is= at=(2.2, 0.0, -24.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter43o.tscn asker_yeniceri@@Node3D@31490 1.00 yuru ayak=R deger=0.303 kayma_hiz=1.889 kare=1 katman=1 anim=walk is= at=(2.7, 0.0, -25.5)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter43o.tscn topcubasi@@Node3D@27044 0.00 dur deger=-0.031 kare=1 katman=1 anim=idle is= at=(6.0, 0.0, -16.8)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter43o.tscn azap2@@Node3D@31370 1.07 yuru ayak=L deger=0.094 kayma_hiz=0.628 kare=1 katman=1 anim=walk is= at=(2.3, 0.0, -15.4)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter43o.tscn asker_yeniceri@@Node3D@31848 1.14 yuru ayak=R deger=0.027 kayma_hiz=0.178 kare=1 katman=1 anim=walk is= at=(-9.2, 0.0, -1.6)
+AYAKKAYMA_KAPSAM olculen=8647 takilma=308
+VISAUDIT_ADAY ayak_kayma_tekkare chapter43o.tscn fatih@@Node3D@30200 0.00 is ayak=R deger=0.108 kayma_hiz=0.717 kare=1 katman=2 anim=look_around is= at=(-1.4, 0.0, -50.6)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter43o.tscn fatih@@Node3D@30200 0.00 tasi ayak=R deger=0.009 kayma_hiz=0.059 kare=1 katman=2 anim=look_around is= at=(-1.4, 0.0, -50.6)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter43o.tscn azap2@@Node3D@30986 0.93 yuru ayak=L deger=0.069 kayma_hiz=0.463 kare=1 katman=1 anim=walk is= at=(-23.9, 0.0, 5.5)
+AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22

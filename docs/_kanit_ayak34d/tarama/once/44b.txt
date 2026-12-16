@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=82 takilma=50
+AYAKKAYMA_KAPSAM olculen=464 takilma=50
+AUTOTEST PASS chapter=44 variant= outcome=44.1 light=phone battery=4.6 bumps=3 hits=0 rescued=false kid=false

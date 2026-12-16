@@ -1,0 +1,9 @@
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@22684 0.00 is ayak=R deger=0.124 kayma_hiz=0.792 kare=2 katman=2 anim= is= at=(-17.8, -3.6, 57.9)
+AYAKKAYMA_KAPSAM olculen=2137 takilma=144
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@22823 0.00 is ayak=R deger=0.080 kayma_hiz=0.494 kare=3 katman=2 anim= is= at=(-16.9, -3.6, 58.3)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter36b.tscn azap2@@Node3D@22823 0.00 is ayak=L deger=0.013 kayma_hiz=0.089 kare=1 katman=2 anim= is= at=(-16.9, -3.6, 58.3)
+VISAUDIT_ADAY ayak_kayma_acilis chapter36b.tscn azap2@@Node3D@23687 0.00 is ayak=R deger=0.079 kayma_hiz=0.529 kare=4 katman=2 anim=idle is= at=(-18.7, -3.6, 58.8)
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter36b.tscn azap2@@Node3D@23687 0.00 is ayak=R deger=0.010 kayma_hiz=0.065 kare=1 katman=2 anim=idle is= at=(-18.7, -3.6, 58.8)
+VISAUDIT_ADAY ayak_havada_tekkare chapter36b.tscn biz_mizrakci@@Node3D@20289 0.00 dur deger=0.047 kare=1 katman=2 anim=walk is= at=(-21.7, -3.6, 54.1)
+VISAUDIT_ADAY ayak_havada_tekkare chapter36b.tscn biz_muhafiz@@Node3D@20419 0.00 tasi deger=0.049 kare=1 katman=2 anim=walk is= at=(-19.5, -3.6, 53.1)
+AUTOTEST PASS chapter=36 variant= outcome=36.1 burned=3 fights=1 kills=4 sur=yeni

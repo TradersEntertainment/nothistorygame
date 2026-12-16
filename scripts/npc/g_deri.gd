@@ -5376,6 +5376,9 @@ func _son_ic() -> void:
 			var wi := w if _alt_kem.has(i) else wk
 			if wi < 1.0:
 				q = skel.get_bone_pose_rotation(i).slerp(q, wi)
+			if _wa > 0.0 and _parmak34_mi(i):
+				# G34d: bacak animasyondan (GAyak) iken parmak da animasyonun (dinlenmedeki düz parmak, burun aşağı ayakta 5 cm zemine giriyordu)
+				q = q.slerp(skel.get_bone_pose_rotation(i), _wa)
 			skel.set_bone_pose_rotation(i, q)
 		_rest_yazildi = w >= 1.0
 	for i: int in hedef:
@@ -10895,9 +10898,12 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		amin = minf(amin, my)
 		kalk[s] = t2.origin.y - my
 		var mk: PackedByteArray = _hip_ort.get("@basma_%s_%d" % [_anim, kem[2]], PackedByteArray())
+		_ga.sal_u[s] = -1.0
 		if yuru and mk.size() > 0 and ap.current_animation == _anim and ap.current_animation_length > 0.0:
 			var u := fposmod(ap.current_animation_position / ap.current_animation_length, 1.0)
 			basma[s] = mk[mini(int(u * mk.size()), mk.size() - 1)] == 1
+			if not basma[s]:
+				_ga.sal_u[s] = _sal_ilerle(mk, u)      # G34d: salınımın ilerlemesi (taban payı)
 		if _dbg34 and OS.get_environment("AYAK34DBG2") == "1":
 			print("A34K s=%d an=%s pos=%.3f y=%.4f my=%.4f yan=%s kem=%s hip=%s" % [s, _anim, ap.current_animation_position, t2.origin.y, my, z["yan"], skel.get_bone_name(kem[2]), str(skel.get_bone_global_pose(_hip_i).origin)])
 		var a := gx * t2.origin
@@ -10924,6 +10930,36 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		_ga.baslangic = _son_ayak.duplicate()
 	_ga.basma = basma
 	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin, kd)
+
+
+## G34d: ayak kemiğinin çocuğu (parmak) mı (bacak zincirlerinin)
+var _parmak34 := {}
+
+func _parmak34_mi(i: int) -> bool:
+	if _parmak34.is_empty():
+		_parmak34[-1] = true
+		for z: Dictionary in _zincir:
+			if z["tur"] == "bacak":
+				for c in skel.get_bone_children((z["kem"] as Array)[2]):
+					_parmak34[c] = true
+	return _parmak34.has(i)
+
+
+## G34d: basma maskesinde (1 basma) u evresinin içinde bulunduğu salınım diliminin ilerlemesi (0..1; geri oynatmada da evre)
+func _sal_ilerle(mk: PackedByteArray, u: float) -> float:
+	var n := mk.size()
+	var x := u * n
+	var i := mini(int(x), n - 1)
+	var geri := 0
+	while geri < n and mk[posmod(i - geri - 1, n)] == 0:
+		geri += 1
+	var ileri := 0
+	while ileri < n and mk[posmod(i + ileri + 1, n)] == 0:
+		ileri += 1
+	if geri + ileri + 1 >= n:
+		return -1.0
+	var r := (float(geri) + (x - float(i))) / float(geri + ileri + 1)
+	return clampf(1.0 - r if ap.speed_scale < 0.0 else r, 0.0, 1.0)
 
 
 ## G34c DİZ: animasyonun bacağı düz (ya da az bükük) iken IK bacağı bükünce (leğen indi, ayak basamakta) diz düzlemi
