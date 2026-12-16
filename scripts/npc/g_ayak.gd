@@ -359,7 +359,8 @@ func _taban_zemin_ic(p: Vector3, duz_y: float, s := -1) -> Array:
 	# G34c: burun ya da topuk AŞAĞI bir basamağın üstünde boşta (taban basamaktan taşıyor): G34b bunu "kenarın üstünde"
 	# sayıp tabanı düz bırakıyordu, burun basamağın ön kenarından havaya taşıyordu (merdiven şeridi #59, #62). Kesitle ayak
 	# basamağın üstüne alınır
-	var tasar: bool = (t[2] and (my + e_t) - float(t[0]) > BASAMAK) or (h[2] and (my + e_h) - float(h[0]) > BASAMAK)
+	# Yalnız bilek düz bir basamaktayken (eğik zeminde/rampada değil: 26o'da rampada kesit ayağı aşağı düzlüğe alıyordu)
+	var tasar: bool = mn.y > 0.985 and ((t[2] and (my + e_t) - float(t[0]) > BASAMAK) or (h[2] and (my + e_h) - float(h[0]) > BASAMAK))
 	if not on and not arka and not tasar:
 		var n: Vector3 = mn
 		if t[2] and h[2] and mn.y > 0.999:

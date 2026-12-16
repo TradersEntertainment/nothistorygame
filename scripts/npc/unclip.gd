@@ -711,7 +711,7 @@ static func blocks_step(who: Node3D, from: Vector3, to: Vector3, r := 0.5, skip:
 ## G34b GÖRÜNEN AĞIN ZEMİNİ (AYAKKAYMA ve GDeri ayakları): p'nin altında (p.y + up ile p.y - down arası) GÖRÜNEN bir ağın
 ## en yüksek yüzeyi; yoksa NAN. Çarpışması olmayan görünen döşemeler (26'da hendeğin üstündeki tahta köprü, sur yolu
 ## ağları) için: kişi köprüde yürüyor, çarpışma ışını köprüyü görmeyip 0,8–0,9 m aşağıdaki hendek dolgusunu buluyordu.
-## Ağ üçgenleri ağ başına bir kez önbelleğe alınır (yerel xz ızgarası, ağın boyuna göre hücre); aday ağ listesi 30 sn'de bir (G34c; artımlı)
+## Ağ üçgenleri ağ başına bir kez önbelleğe alınır (yerel xz ızgarası, ağın boyuna göre hücre); aday ağ listesi 10 sn'de bir (G34c: artımlı)
 ## tazelenir (find_children; ilk sürümde her saniye betikle ağaç taranıyor, büyük ağın ızgarası 2. bölümün açılışını 9 sn
 ## takıyordu: YUKLEMEAUDIT_KESIN).
 ## Pahalı: yalnız çarpışma ışınının sonucu şüpheliyken (ayak havada görünürken) çağrılır.
@@ -737,10 +737,11 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 	var tree := ctx.get_tree()
 	var sc: Node = tree.current_scene if tree.current_scene else tree.root
 	var now := Time.get_ticks_msec()
-	if sc != _mz_sc or now - _mz_t > 30000:
+	if sc != _mz_sc or now - _mz_t > 10000:
 		var t_l := Time.get_ticks_usec()
-		# G34c: tazeleme 30 sn'de bir ve ARTIMLI (26'da 2900 ağın listesi ve ızgarası her 10 sn'de baştan kuruluyordu:
-		# 100–150 ms'lik takılma; find_children tek başına 30–40 ms). Bilinen ağ (kimliği ve dönüşümü aynı) atlanır; yeni ya da yer değiştirmiş ağ sona eklenir (eski kaydı
+		# G34c: tazeleme ARTIMLI (26'da 2900 ağın listesi ve ızgarası her 10 sn'de baştan kuruluyordu: 100–150 ms'lik
+		# takılma; find_children tek başına 30–40 ms). 30 sn denendi: 26'da yükselen dolgunun yeni ağları geç girip
+		# hendek dibindeki askerlerin ayakları dolgunun içinde kalıyordu; 10 sn'ye dönüldü. Bilinen ağ (kimliği ve dönüşümü aynı) atlanır; yeni ya da yer değiştirmiş ağ sona eklenir (eski kaydı
 		# boşaltılır); boş kayıt çoğalınca (yarıdan çok) baştan kurulur
 		if sc != _mz_sc:
 			_mz_sc = sc
