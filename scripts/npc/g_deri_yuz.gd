@@ -32,7 +32,8 @@ const EK_IFADE := ["agiz_f", "agiz_m"]
 ## G33: agiz_o / agiz_e yalnız dudak köşesi (çene agiz_ac'tan: vizem çizelgesi çeneyi ayrı sürer; eskiden üçü çeneyi
 ## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
-	"agiz_ac": {"Jaw": {"rz": -0.30}},
+	# G33d-2: çene ile alt dudak birlikte iner, üst dudak biraz kalkar (stilize açıklık; çene ucu inişi değişmez)
+	"agiz_ac": {"Jaw": {"rz": -0.30}, "DudakAlt": {"t": Vector3(0.0, -0.08, 0.0)}, "DudakUst": {"t": Vector3(0.0, 0.03, 0.0)}},
 	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
 	# görünür); E/I'de üst dudak kalkar (üst dişler)
 	# G33d: O/U daha toplu ve yuvarlak (köşe daha içe, dudak ortaları öne, üst yukarı / alt aşağı)
