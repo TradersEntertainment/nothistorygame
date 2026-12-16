@@ -21,7 +21,7 @@ Sahibin sözü: "genel olarak tüm karakterlerde … yere basma fiziği bozuk, k
 | Hedefli ×2 (KESIN kapalı) | AUTOTEST PASS, VISAUDIT 0, KAVRAMA 0 | **30/30 ok** ([`hedefli/hedefli_x2.txt`](hedefli/hedefli_x2.txt)) |
 | GDERI=0 ×1 (1, 13, 26) | | 3/3 ok |
 | check_keys | `sorun: 0` | `anahtar: 7009 sorun: 0` |
-| Tam paket (parçalı) | fail 0 | **Koşulmadı** (süre). Yerine `QUICK=1` paket arka planda başlatıldı; sonucu bu rapora yazılmadı |
+| Tam paket (parçalı) | fail 0 | **Tam paket koşulmadı** (süre). `QUICK=1` paket (son kopya): 81 AUTOTEST PASS, 1 AUTOTEST FAIL (39o, oynanış sonucu `answer=write called=false`; tek başına yeniden koşuda son ve G34b tabanı ikisi de PASS: oynak), VISAUDIT/SCRIPT ERROR 0, menüye dönüş 2/2 PASS, parse PASS ([`hedefli/quick_paket.txt`](hedefli/quick_paket.txt)) |
 
 ## Ne değişti (kod)
 `scripts/npc/g_ayak.gd`, `ayak_denet.gd`, `unclip.gd` (zemin sorgusu), `g_deri.gd` (yalnız G34 bacak satırları: IK diz yönü,
