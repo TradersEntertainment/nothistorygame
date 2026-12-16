@@ -35,7 +35,8 @@ const POZ := {
 	"agiz_ac": {"Jaw": {"rz": -0.30}},
 	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
 	# görünür); E/I'de üst dudak kalkar (üst dişler)
-	"agiz_o": {"Agiz": {"t": Vector3(0.14, 0.0, -0.26)}, "DudakUst": {"t": Vector3(0.15, -0.005, 0.0)}, "DudakAlt": {"t": Vector3(0.15, 0.012, 0.0)}},
+	# G33d: O/U daha toplu ve yuvarlak (köşe daha içe, dudak ortaları öne, üst yukarı / alt aşağı)
+	"agiz_o": {"Agiz": {"t": Vector3(0.16, 0.0, -0.36)}, "DudakUst": {"t": Vector3(0.17, 0.045, 0.0)}, "DudakAlt": {"t": Vector3(0.17, -0.035, 0.0)}},
 	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}, "DudakUst": {"t": Vector3(-0.01, 0.035, 0.0)}, "DudakAlt": {"t": Vector3(-0.01, -0.01, 0.0)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
@@ -60,6 +61,11 @@ const DUYGU := {
 const UZAK := 15.0
 ## Kapanış süresi (sn): satır bitince ağız bu sürede kapanır
 const KAPANIS := 0.15
+## G33d: uzak kamerada konuşma açıklığı artırımı (UZAK_BAS m'de 0, UZAK_BAS + UZAK_ARALIK m'de en çok UZAK_ARTI)
+const UZAK_BAS := 1.3
+const UZAK_ARALIK := 1.7
+const UZAK_ARTI := 0.30
+var _kam_uzak := 0.0
 const ACILIS := 0.06
 ## Sesi olmayan konuşan / dinleyen / sohbet eden figüran: kıpırtı aralığı (sn) ve en büyük çene (çizelge ölçeğinde)
 const KIPIRTI_ARALIK := Vector2(4.5, 9.0)
@@ -265,7 +271,8 @@ func _kapi_acik() -> bool:
 	if kam == null:
 		return GameState.autotest     # başsız denetim: kamerasız sahnede de çalışır
 	var bas: Vector3 = rig.head.global_position
-	if kam.global_position.distance_to(bas) > UZAK:
+	_kam_uzak = kam.global_position.distance_to(bas)
+	if _kam_uzak > UZAK:
 		return false
 	return kam.is_position_in_frustum(bas)
 
@@ -309,6 +316,10 @@ func _hedefler(dt: float) -> Dictionary:
 	elif kisi.get("chatting") == true or (hud and hud.line_open and kisi.get("look_target") != null):
 		ag.x = _kipirti(dt)
 		son_kaynak = "kipirti"
+	# G33d UZAK KAMERA: oyunun diyalog kamerası uzaklığında (≈ 2–4 m) ağız birkaç piksel: ünlü açıklığı uzaklıkla artar
+	# (yakın plan ≤ UZAK_BAS m aynen; A zaten tam açık, cene_a sınırı aşılmaz)
+	if _vizem and not sinirsiz:
+		ag.x = minf(ag.x * (1.0 + UZAK_ARTI * clampf((_kam_uzak - UZAK_BAS) / UZAK_ARALIK, 0.0, 1.0)), 1.0)
 	h["agiz_ac"] = ag.x * (1.0 if sinirsiz else cene_a) / maxf(konusma, 0.01)
 	h["agiz_o"] = ag.y * kose_o
 	h["agiz_e"] = ag.z * kose_e
