@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_kayma_acilis chapter21o.tscn biz_muhafiz@@Node3D@1050 0.00 is ayak=L deger=0.124 kayma_hiz=0.525 kare=2 katman=2 anim= is= at=(-0.8, 0.0, -9.1)
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter21o.tscn biz_muhafiz@@Node3D@1050 0.00 is ayak=L deger=0.065 kayma_hiz=0.434 kare=1 katman=2 anim= is= at=(-0.8, 0.0, -9.1)
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter21o.tscn biz_mizrakci@@Node3D@1185 0.00 is ayak=R deger=0.105 kayma_hiz=0.697 kare=1 katman=2 anim= is= at=(-0.7, 0.0, -9.400001)
+VISAUDIT_ADAY ayak_kayma_acilis chapter21o.tscn biz_mizrakci@@Node3D@1185 0.00 is ayak=R deger=0.146 kayma_hiz=0.486 kare=2 katman=2 anim= is= at=(-0.7, 0.0, -9.400001)
+AUTOTEST PASS chapter=21o variant= outcome=21O.1 dug=6 raid=true ear=false

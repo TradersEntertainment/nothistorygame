@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma chapter25.tscn latin_halk_2@@Node3D@50966 0.00 dur ayak=R deger=0.051 kayma_hiz=0.179 kare=2 katman=1 anim=idle is= at=(-15.0, 0.0, -79.0)
+AUTOTEST PASS chapter=25 variant= outcome=25.1 caught=0 candle=true tezkire=false marco=false sur=yeni

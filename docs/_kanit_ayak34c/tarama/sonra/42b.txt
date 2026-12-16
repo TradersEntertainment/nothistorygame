@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn leon@@Node3D@19563 0.00 is ayak=L deger=0.222 kayma_hiz=1.481 kare=1 katman=2 anim= is= at=(-17.4, 0.0, -18.3)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn leon@@Node3D@19563 0.00 is ayak=L deger=0.316 kayma_hiz=0.812 kare=2 katman=2 anim= is= at=(-17.4, 0.0, -18.3)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=R deger=0.076 kayma_hiz=0.504 kare=1 katman=2 anim=run is= at=(-16.9, 0.0, -16.9)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=R deger=0.173 kayma_hiz=0.507 kare=2 katman=2 anim=run is= at=(-16.9, 0.0, -16.9)
+AUTOTEST PASS chapter=42 variant= outcome=42.1 dir=4 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=3/0 pushed=2 late=0

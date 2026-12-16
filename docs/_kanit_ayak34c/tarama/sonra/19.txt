@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kok_havada_tekkare chapter19.tscn niko2@@Node3D@62946 0.00 dur deger=0.543 kare=1 katman=1 anim=idle is= at=(-10.2, 0.7, -0.7)
+AUTOTEST PASS chapter=19 variant= outcome=19.1 suspicion=0 tezkire=false saved=false grain=0

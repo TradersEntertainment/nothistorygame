@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter32o.tscn asker_yeniceri@@Node3D@21842 2.00 is ayak=L deger=0.300 kayma_hiz=1.999 kare=1 katman=2 anim=run is=walk at=(-19.0, -3.5, 70.6)
+VISAUDIT_ADAY ayak_havada_tekkare chapter32o.tscn azap2@@Node3D@21965 0.00 konus deger=0.047 kare=1 katman=2 anim=idle is= at=(2.0, -3.5, 56.6)
+VISAUDIT_ADAY ayak_havada_tekkare chapter32o.tscn azap2@@Node3D@23325 0.00 dur deger=0.051 kare=1 katman=1 anim=look_around is= at=(-14.6, -3.5, 75.2)
+VISAUDIT_ADAY ayak_havada chapter32o.tscn azap2@@Node3D@23325 0.00 dur deger=0.051 kare=2 katman=1 anim=look_around is= at=(-14.6, -3.5, 75.2)
+AUTOTEST PASS chapter=32o variant= outcome=32O.1 bundles=6/6 earth=2 arrows=0 rungs=6 bad=0 hits=3/3 fires=6 greek=2/2 hasan=water sur=yeni

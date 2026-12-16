@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_kayma chapter3.tscn saniye@@Node3D@2057 0.00 is ayak=L deger=0.150 kayma_hiz=0.600 kare=2 katman=2 anim=idle is= at=(5.4, 0.0, -26.0)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8236 0.87 is ayak=L deger=0.173 kayma_hiz=0.692 kare=2 katman=2 anim=idle is= at=(-1.5, 0.0, -0.4)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8599 0.00 is ayak=L deger=0.041 kayma_hiz=0.165 kare=2 katman=2 anim=idle is= at=(0.8, 0.0, -0.6)
+AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free

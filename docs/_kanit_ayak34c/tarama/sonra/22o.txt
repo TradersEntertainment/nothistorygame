@@ -1,0 +1,8 @@
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter22o.tscn biz_mizrakci@@Node3D@33627 0.00 is ayak=R deger=0.013 kayma_hiz=0.084 kare=1 katman=2 anim= is= at=(-3.5, -4.6, 46.0)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn biz_muhafiz@@Node3D@33763 0.00 is ayak=R deger=0.008 kayma_hiz=0.054 kare=1 katman=2 anim= is= at=(-2.1, -3.8, 46.5)
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter22o.tscn asker_yeniceri@@Node3D@34115 0.00 is ayak=L deger=0.015 kayma_hiz=0.099 kare=1 katman=2 anim= is= at=(0.7, -3.6, 47.9)
+VISAUDIT_ADAY ayak_kayma_acilis chapter22o.tscn asker_yeniceri@@Node3D@34115 0.00 is ayak=L deger=0.062 kayma_hiz=0.206 kare=2 katman=2 anim= is= at=(0.7, -3.6, 47.9)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_muhafiz@@Node3D@33763 0.00 is ayak=R deger=0.127 kayma_hiz=0.425 kare=2 katman=2 anim= is= at=(-0.7, -3.5, 46.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn azap2@@Node3D@34252 0.00 is ayak=L deger=0.084 kayma_hiz=0.563 kare=1 katman=2 anim= is= at=(-2.3, -3.6, 47.9)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn azap2@@Node3D@34252 0.00 is ayak=L deger=0.123 kayma_hiz=0.348 kare=2 katman=2 anim= is= at=(-2.4, -3.6, 47.9)
+AUTOTEST PASS chapter=22o variant= outcome=22O.1 saved=3 gun=3/4 warn=3 carry=0.75
