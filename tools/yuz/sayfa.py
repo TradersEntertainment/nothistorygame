@@ -14,7 +14,7 @@ IFADE = ["notr", "agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", 
 # değerinde (büyütülünce cep/diş dudak dışından taşıyordu — YUZTASMA)
 POZ = {
     # G33d-2: çene ile alt dudak birlikte iner, üst dudak biraz kalkar (stilize açıklık; çene ucu inişi değişmez)
-    "agiz_ac": {"Jaw": {"rz": -0.30}, "DudakAlt": {"t": [0.0, -0.08, 0.0]}, "DudakUst": {"t": [0.0, 0.03, 0.0]}},
+    "agiz_ac": {"Jaw": {"rz": -0.30}, "DudakAlt": {"t": [0.0, -0.08, 0.0]}, "DudakUst": {"t": [0.0, 0.06, 0.0]}},
     # G33: yalnız dudak köşesi (çene agiz_ac'tan; vizem çizelgesi çeneyi ayrı sürer)
     # G33 (2. tur, inceleme: "O hiç yuvarlak değil"): köşe daha içe, dudak daha öne
     # G33c: O/U'da dudak ortaları öne (yuvarlak, bıyığın altından alt dudak görünür); E/I'de üst dudak kalkar (üst dişler)
