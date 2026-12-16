@@ -974,6 +974,7 @@ func put_carry(yer: Vector3) -> Node3D:
 		tt.tween_property(t, "global_position", yer, 0.12).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(0.15, false).timeout
 	if not is_inside_tree():
+		rig.lock = maxi(0, rig.lock - 1)      # W19M4: ağaçtan çıkan (yeniden eklenebilen) kişi kilitli kalmasın
 		return t
 	var tw2 := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
@@ -1746,6 +1747,13 @@ static var DEVIR_BAK := not OS.has_environment("GDERI_DEVIRBAK0")
 ## (GDeri hedefte karıştırır; yaklaşan el kavrama saymaz), varınca veren bırakır ve eşya tutuşa kayar; el onu tutuşundan izler.
 ## Gösterilen yaprak (GDeri elden yerleştirir) eski yolda. GDERI_DEVIRYAKLAS0=1: eski yol
 static var DEVIR_YAKLAS := not OS.has_environment("GDERI_DEVIRYAKLAS0")
+## W19Y5 (#38, çürütücü mv3: 12:repair geri alma devri 7-9'da sahiplik karesinde el aralığı 0,23-0,30 m). Kürsüde oturan veren
+## (Fatih) eşyayı omzundan erimin dışındaki buluşmaya uzatıyordu: eli 0,97 erimde kalıyor (oyun x12r: verenin hedefi y 1,26, eli
+## 1,53), alanın (iç oğlanı) kolu da eşyaya 0,3 m yetişemiyordu. Buluşma iki kolun eriminin kesişimine çekilir (omuzlar ve erim
+## GDeri'den, erimin DEVIR_ERIM_PAY'ı); kesişim yoksa omuzlar arası doğruda erimlerle orantılı nokta (alan eğilerek yetişir).
+## İki erimin içindeki buluşma değişmez. GDERI_DEVIRERIM0=1: eski yol
+static var DEVIR_ERIM := not OS.has_environment("GDERI_DEVIRERIM0")
+const DEVIR_ERIM_PAY := 0.9
 ## Eski kol karışımının süresi (DEVIR_KOL). Stüdyo w3 (15 fps): 0,5 sn'de alanın el kemiği kare başı 25,2° dönüyordu (w3p,
 ## w3k; bayrak kapalı 21,2/20,9), 0,6 sn'de 21,1; okuyan alanın boş eli dinlenmeden kâğıdın kenarına ~0,5 m gelir (SINE tepe
 ## ~1,3 m/s). Eşya-el uzaklığının en büyüğü w3p/w3k 0,008 m (bayrak kapalı 0,068/0,050)
@@ -1813,11 +1821,12 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 				gp._el_sol_tut = false
 				gp._el_karis_bas(DEVIR_BIRAK, "l")          # yalnız sol el kenardan iner
 		await get_tree().create_timer(DEVIR_KOL, false).timeout
-		if not is_inside_tree() or not is_instance_valid(m) or not giver.is_inside_tree():
+		# W19M4: veren beklerken silinmiş olabilir (geçersiz düğümde is_inside_tree hata verir)
+		if not is_inside_tree() or not is_instance_valid(m) or not is_instance_valid(giver) or not giver.is_inside_tree():
 			return yedek
 	var g_el: Vector3 = m.global_position
 	if gd != null and gd.has_method("giyili") and gd.giyili() and gd.has_method("el_konumu"):
-		g_el = gd.el_konumu("r")
+		g_el = gd.el_cizilen("r") if DEVIR_ERIM and gd.has_method("el_cizilen") else gd.el_konumu("r")
 	# Buluşma: verenin eliyle alanın göğsünün arası (alana biraz yakın: alan kolunu daha az açar)
 	var gogus := global_position + Vector3(0, 1.12 * scale.y, 0) + global_transform.basis.z.normalized() * 0.28
 	var M := g_el.lerp(gogus, 0.45)
@@ -1826,6 +1835,10 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 		# Alan yüksekte (kürsüdeki Fatih): veren eşyayı yukarı kaldırır, buluşma alanın göğsüne yakın. Ortada buluşunca Fatih
 		# ayak bileğinden tahta gibi 23° öne eğiliyordu (stüdyo vy2r, oyun 10a fatih devir #4-#6)
 		M.y = lerpf(g_el.y, gogus.y, DEVIR_KALDIR)
+	var gd_al = get_node_or_null("GDeri")
+	if DEVIR_ERIM and gd != null and gd_al != null and gd.has_method("omuz_erim") and gd.giyili() \
+			and gd_al.has_method("omuz_erim") and gd_al.giyili():
+		M = _devir_bulus(M, gd.omuz_erim("r"), gd_al.omuz_erim("r"))
 	var yon := (giver.global_position - global_position)
 	yon.y = 0.0
 	yon = yon.normalized() if yon.length() > 0.01 else Vector3.ZERO
@@ -1871,7 +1884,10 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 	# (asker) yaprağına 14 cm varamıyordu (v13); tam ortada eller 20 cm aralı kalıyordu (v14)
 	tw.tween_method(func(w: float):
 		if is_instance_valid(m) and m.is_inside_tree():
-			var ve: Vector3 = gd.el_konumu("r") if gd != null and gd.has_method("el_konumu") and gd.giyili() else m.global_position
+			var ve: Vector3 = m.global_position
+			if gd != null and is_instance_valid(gd) and gd.has_method("el_konumu") and gd.giyili():
+				# W19Y5: çizilen el (işlemde iskelet ham klip pozunda; GDeri.el_cizilen)
+				ve = gd.el_cizilen("r") if DEVIR_ERIM and gd.has_method("el_cizilen") else gd.el_konumu("r")
 			_uzan_hedef = _esya_orta(m).lerp(ve, DEVIR_ORTA) - yon * 0.03
 		_uzan_w = w, 0.0, 1.0, DEVIR_AL)
 	await tw.finished
@@ -1994,6 +2010,30 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 
 ## W19M onarım (çürütücü küçük): devir yarıda kalınca (alan ağaçtan çıktı, eşya silindi) veren uzattığı kolu çeker ve
 ## _uzat'ın kilidini bırakır (önceden kilit ve _devir_w 1'de kalıyor, veren kolu uzalı donuyordu)
+## Buluşma noktası iki kolun eriminde (DEVIR_ERIM): og/oa [omuz, erim] (GDeri.omuz_erim). Kürelere sırayla izdüşüm (iki dışbükey
+## kümenin kesişimine yakınsar); kesişim yoksa omuzlar arası doğruda erimlerle orantılı nokta
+static func _devir_bulus(M: Vector3, og: Array, oa: Array) -> Vector3:
+	var sg: Vector3 = og[0]
+	var sa: Vector3 = oa[0]
+	if sg == Vector3.INF or sa == Vector3.INF:
+		return M
+	var rg := float(og[1]) * DEVIR_ERIM_PAY
+	var ra := float(oa[1]) * DEVIR_ERIM_PAY
+	if M.distance_to(sg) <= rg and M.distance_to(sa) <= ra:
+		return M
+	if sg.distance_to(sa) >= rg + ra:
+		return sg + (sa - sg) * (rg / maxf(rg + ra, 0.001))
+	var p := M
+	for i in 24:
+		if p.distance_to(sg) > rg:
+			p = sg + (p - sg).normalized() * rg
+		if p.distance_to(sa) > ra:
+			p = sa + (p - sa).normalized() * ra
+		if p.distance_to(sg) <= rg + 0.003:
+			break
+	return p
+
+
 func _devir_vazgec(gp: Person) -> void:
 	if gp != null and is_instance_valid(gp) and gp.is_inside_tree() and gp._devir_veren:
 		gp._uzat_birak(DEVIR_BIRAK)

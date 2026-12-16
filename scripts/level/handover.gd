@@ -58,6 +58,7 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 			var dest := player.camera.global_transform * Vector3(0.0, -0.25, -0.8)
 			var gp := node as Person
 			var elle := ELLE and gp != null and gp.is_inside_tree() and Person.DEVIR
+			var uzatti := elle      # W19M4: uzatan veren her yolda bırakır (eşya yolda silinince kilit/uzatma kalıyordu)
 			if elle:
 				# W19M onarım 2 (plan adım 16): veren eşyalı elini oyuncunun eline uzatır (Person._uzat; elden ele devirdeki
 				# gibi), eşya kalan kısa yolu gider. Eskiden eşya verenin göğsünden kameranın önüne 0,4 sn uçuyordu
@@ -76,10 +77,14 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 					rg._hold_check = 1
 					gp._el_karis_bas(Person.DEVIR_BIRAK)
 					gp._uzat_birak(Person.DEVIR_BIRAK, true)
+					uzatti = false
 				var tw := scene.create_tween()
 				audit_distance(node, gt.origin, dest)
 				tw.tween_property(model, "global_position", dest, ELLE_SN if elle else 0.4).set_trans(Tween.TRANS_SINE)
 				await tw.finished
+			if uzatti and is_instance_valid(gp) and gp._devir_veren:
+				gp._el_karis_bas(Person.DEVIR_BIRAK)
+				gp._uzat_birak(Person.DEVIR_BIRAK, true)
 	elif rg:
 		rg.release_item()
 	if is_instance_valid(model):

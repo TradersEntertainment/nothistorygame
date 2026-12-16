@@ -3317,7 +3317,7 @@ func _emote_yeni(kind: String) -> void:
 		# W19M onarım 2 (çürütücü mv2): bekleyiş klibin süresi + EMOTE_KLIP_PAY ile sınırlı (GDeri işlemezse sahne takılmasın)
 		var no := emote_say
 		var bek := 0.0
-		while gd.tepki_suruyor() and bek < klip_sn + EMOTE_KLIP_PAY:
+		while is_instance_valid(gd) and gd.tepki_suruyor() and bek < klip_sn + EMOTE_KLIP_PAY:      # W19M4: GDeri silinebilir
 			var tk := owner.create_tween()
 			tk.tween_interval(0.05)
 			await tk.finished
@@ -3340,7 +3340,7 @@ func _emote_yeni(kind: String) -> void:
 		var bek := 0.0
 		if EMOTE_HAZIR:
 			emote_hazir += 1
-		while float(gd.get("_w2")) < EMOTE_W2 and bek < EMOTE_W2_SN:
+		while is_instance_valid(gd) and float(gd.get("_w2")) < EMOTE_W2 and bek < EMOTE_W2_SN:
 			var tb := owner.create_tween()
 			tb.tween_interval(0.01)
 			await tb.finished
@@ -3348,6 +3348,11 @@ func _emote_yeni(kind: String) -> void:
 		if EMOTE_HAZIR:
 			emote_hazir -= 1
 	if not is_instance_valid(owner) or not owner.is_inside_tree():
+		if not EMOTE_HAZIR:
+			# W19M4: ağaçtan çıkan (yeniden eklenebilen) kişi kilitli kalmasın
+			lock = maxi(0, lock - 1)
+			if govde:
+				emote_govde = maxi(0, emote_govde - 1)
 		return
 	if EMOTE_HAZIR:
 		lock += 1

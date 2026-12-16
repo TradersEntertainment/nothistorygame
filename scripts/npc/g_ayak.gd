@@ -22,6 +22,10 @@ const Unclip_ := preload("res://scripts/npc/unclip.gd")
 ## dünyada ≈ ×2: 2,3 cm / 4,8 cm) inince basar, BIRAK'ı aşınca kalkar.
 ## Kilitliyken bilek animasyonun topuk kalkışı kadar yükselir (yatayda yerinde): topuk kalkarken bilek ileri gidiyor,
 ## taban yerde kayıyordu; kalkış bilek ≈ 5 cm yükselince (taban yerden ayrılmış)
+## W19Y4: koşudan duruşta geride kalan ayağın adımı başlarken leğen o ayağın eski yerine yetişmek için bir karede 20-39 cm
+## iniyordu (adımın ilk yarısında ayak havada; leğen yalnız inen yarıda). GAYAK_PELADIM0=1: eskisi
+static var _pel_adim := not OS.has_environment("GAYAK_PELADIM0")
+const PEL_YATAY := 0.08
 const TEMAS := 0.012
 const BIRAK := 0.025
 ## Yordamsal adım (dünya m × ölçek): evden uzaklık, dönüş açısı (rad, ≈26°), süre (sn), tepe yüksekliği, iki adım arası
@@ -750,10 +754,18 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	var gmin: float = minf(zg[0], zg[1])
 	var hedef_pel := (_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w
 	for s in 2:
+		if _pel_adim and float(adim[s]) >= 0.0 and float(adim[s]) < 0.5:
+			continue      # W19Y4: kalkan (adımın ilk yarısı) ayak için leğen inmez: ayak erime çekilip yerden kalkar (aşağıda)
 		var T := _pt * (hedef[s] as Vector3)
 		var K: Vector3 = kalca[s]
 		var hd := _xz(T, K)
-		if hd < erim:
+		if _pel_adim and kip == 1 and bas[s]:
+			# W19Y4: duran kişide kilitli ayağın YATAY uzaklığından gelen iniş PEL_YATAY'la sınırlı (koşudan duruşta gövde
+			# geride kalan ayaktan uzaklaşınca leğen erim sınırında 20-40 cm iniş/çıkış arasında karede salınıyordu); kalanı
+			# ayak erime çekilir (aşağıda), sıradaki adımla yetişir. Zemin farkından gelen iniş (merdiven, eğim) sınırsız
+			var yatay := erim - sqrt(maxf(erim * erim - hd * hd, 0.0))
+			hedef_pel = minf(hedef_pel, T.y + erim - K.y - minf(yatay, PEL_YATAY * _ks))
+		elif hd < erim:
 			hedef_pel = minf(hedef_pel, T.y + sqrt(erim * erim - hd * hd) - K.y)
 
 

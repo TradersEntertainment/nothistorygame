@@ -734,6 +734,7 @@ func _isle(delta: float) -> void:
 	# bebeğin bacağına (oturma, çömelme…) dönüş 0,2 sn karışımla
 	_wa = wa_h if (_wa_ilk or wa_h > _wa) else move_toward(_wa, wa_h, dt / KARISIM)
 	_wa_ilk = false
+	_kol_anlik()
 	if _w2 >= 1.0 and _wa <= 0.0:
 		if ap.is_playing():
 			ap.pause()
@@ -743,6 +744,44 @@ func _isle(delta: float) -> void:
 	_cikis_karis(dt)
 	_rest_yazildi = false
 	_hip_rest = false
+
+
+## W19M4 (birleşik ağaç): G34'te bacaklar animasyondan iken (_wa > 0) AnimationPlayer süreç adımında kollar dahil BÜTÜN
+## kemikleri ham klibe yazar; elden ele vermede kol karışımı (_el_karis, _el_hedef_karis) başlangıcını iskeletten "önceki
+## karenin son pozu" diye okuyunca ham boşta klibini alıyordu: alanın eli devir anında 0,8 m aşağı atlayıp 4 karede eşyaya geri
+## çıkıyordu (oyun 12:repair, iç oğlanı). advance'tan önce (iskelet hâlâ çizilen son pozda) devirdeki kişinin kolları saklanır.
+## GDERI_KOLANLIK0=1: eskisi
+static var _kol_anlik0 := OS.has_environment("GDERI_KOLANLIK0")
+
+func _kol_anlik() -> void:
+	if _kol_anlik0 or skel == null or not _kol_anlik_gerek():
+		return
+	var f := Engine.get_process_frames()
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol":
+			continue
+		var kem: Array = z["kem"]
+		var hp := skel.get_bone_global_pose(kem[2])
+		z["an_f"] = f
+		z["an_q"] = [skel.get_bone_pose_rotation(kem[0]), skel.get_bone_pose_rotation(kem[1]), skel.get_bone_pose_rotation(kem[2])]
+		z["an_H"] = hp.origin
+		z["an_q2"] = Quaternion(hp.basis.orthonormalized())
+		z["an_p"] = skel.get_bone_global_pose(kem[1]).origin - (z["s"] as Vector3)
+		z["an_W"] = skel.global_transform * hp.origin
+
+
+func _kol_anlik_gerek() -> bool:
+	var ek = kisi.get("_el_karis")
+	if ek == null:
+		return false
+	if float(ek) > 0.0 or kisi.get("_devir_veren") == true or float(kisi.get("_uzan_w")) > 0.0 or float(kisi.get("_devir_w")) > 0.0:
+		return true
+	return rig != null and is_instance_valid(rig._held)
+
+
+## Karışım başlangıcının saklanan kol pozu (_kol_anlik) bu güncelleme döngüsündense o (başsızda aktarım bir sonraki karede)
+func _kol_anlik_taze(z: Dictionary) -> bool:
+	return not _kol_anlik0 and z.has("an_q") and int(z["an_f"]) >= Engine.get_process_frames() - 1
 
 
 ## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor). Yarım saniyede bir: bebeğin başına sonradan
@@ -1055,7 +1094,7 @@ func _animasyon(delta: float) -> void:
 	# G34: yavaş yürüyüş de yürüme döngüsüyle (kısa adım, kadans adım boyuyla); boşta animasyonu yalnız gerçekten dururken
 	# (0,12 m/sn altı: yerinde kıpırdama, dönüş GAyak'ın yordamsal adımıyla)
 	var yuru_esik := YURU_ESIK if not _ayak34 else (YAVAS_ESIK * 0.7 if _anim == "walk" else YAVAS_ESIK)
-	if _kosu_mu(v, sc):
+	if _kosu_mu(v, sc, yuru_esik if _durkes else YURU_ESIK):
 		ad_ = "run"
 		hiz = clampf(v / (_v_run * sc), 0.5, 2.0)
 		if _ayak34:
@@ -1169,10 +1208,12 @@ func _suz_guncelle(dt: float) -> void:
 ## süzülmüş hızla (_v_suz); ham hız yürüme eşiğinin altındaysa koşu yok (süzülmüş hız duruşta geriden gelir). Çıkış eşiği
 ## girişle birlikte ölçeklenir: KOSU_ESIK_ALT'a dayanan çocukta (giriş 1,71-1,74) planın 1,75 × v_walk'ı da 1,70'e
 ## kıskaçlanıp histerezis 0,01-0,04 m/sn'ye iniyordu (yv2: titreşimli 1,6'da walk<->run 4-5 kez)
-func _kosu_mu(v: float, sc: float) -> bool:
+func _kosu_mu(v: float, sc: float, taban := YURU_ESIK) -> bool:
 	if _esik0:
 		return v > KOSU_ESIK * sc / 1.8
-	if v <= YURU_ESIK:
+	# W19Y4: hızlı duruş durumu çağıranın walk eşiğinin (taban; G34'te YAVAS_ESIK) altına dek sürer: YURU_ESIK'te bırakılınca
+	# sönen hız (0,12–0,35) duruştan 3–4 kare sonra 2 kare walk seçtiriyordu (ayak 9–14 cm/kare sıçrıyordu)
+	if v <= taban:
 		_kos_dur = false
 		_asim = 0.0
 		return false
@@ -5780,6 +5821,17 @@ const KOL_SERBEST := ["wait", "fold_arms"]
 ## Sn: sarkıtma ağırlığının 0 -> 1 süresi. Tepki (emote) bitince tam güçle açılan sarkıtma kolu tek karede 90-100 cm
 ## taşıyordu (w18 CV jo_em0; el_kam HEAD 30 fps'te 91-116 cm/kare)
 const SARK_RAMPA := 0.5
+## Sn: W19E4 tepki başında bilek düzeltmesinin sönme süresi. GDERI_BILEKKAPAN0=1: eskisi (tek karede kapanır)
+const BILEK_KAPAN_T := 0.2
+static var _bilek_kapan := not OS.has_environment("GDERI_BILEKKAPAN0")
+## W19E4: bileğin koronal yan sapma düzeltmesi (vücudun ön ekseni çevresinde dönüş) ele yalnız SALINIM olarak uygulanır: el
+## ekseninin vardığı yön aynı, el kendi ekseninde dönmez. El öne bakarken ön eksen çevresindeki dönüş elin kendi burulmasıydı;
+## izdüşüm kısalınca açı kararsız, konuşma sonu inen jest elinde el kare başı 13 / 15 / 24° dönüyordu (birleşik 45 sn sohbet
+## nihat2 R t 20,7; bununla 8,4). Söndürme (izdüşüm oranıyla) jest bileklerini bozuyordu (|bsap| 2 -> 10-32°): salınım yönü
+## korur. GDERI_BILEKSAL0=1: eskisi
+static var _bilek_sal := not OS.has_environment("GDERI_BILEKSAL0")
+## W19Y4: hızlı duruş walk eşiğine dek sürer (GDERI_DURKES0=1: eskisi, YURU_ESIK'te biter)
+static var _durkes := not OS.has_environment("GDERI_DURKES0")
 ## Rad (3°): ön kolun koronal düzlemde üst kola göre en çok sapması (klipte dirsekten dışa açılan ön kol eli "C" gibi açıyordu)
 const SARK_F_PAY := 0.05
 ## Rad (3,4°): w18 A tavanının üstünde yumuşak salınım payı (tanh; klibin yana hareketi kesilmez)
@@ -6131,7 +6183,12 @@ func _kol_sark3(katman1: bool) -> void:
 		_sark_w = 0.0 if kapali else 1.0
 	else:
 		_sark_w = move_toward(_sark_w, 1.0, dt / SARK_RAMPA)
-	if bkapali or not _sark_rampa:
+	if bkapali and _sark_rampa and _bilek_kapan:
+		# W19E4: tepki (kilit) başında bilek düzeltmesi BILEK_KAPAN_T'de söner (kalkan kolda kol_g onu zaten kapatır). Tek
+		# karede kapanınca el ön kola göre klibin ham bileğine sıçrıyordu (birleşik ağaç 45 sn sohbet: nihat2 R t 8,933
+		# tepki başı el ön kola göre 23,7°/kare, fatih R 33,833 19,7°)
+		_bilek_w = move_toward(_bilek_w, 0.0, dt / BILEK_KAPAN_T)
+	elif bkapali or not _sark_rampa:
 		_bilek_w = 0.0 if bkapali else 1.0
 	else:
 		_bilek_w = move_toward(_bilek_w, 1.0, dt / SARK_RAMPA)
@@ -7178,7 +7235,14 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 	var d := (hd + BILEK_PAY * tanh((sap - hd) / BILEK_PAY) - sap) * gerek
 	if absf(d) < 1e-4:
 		return rw
-	return (Quaternion(eks, d) * rw).normalized()
+	var q := Quaternion(eks, d)
+	if _bilek_sal:
+		# W19E4: yalnız salınım (el ekseni q'nun götürdüğü yöne en kısa yaydan; ekseni çevresindeki pay atılır)
+		var a := m - wr
+		if a.length() > 1e-6:
+			a = a.normalized()
+			q = Quaternion(a, (q * a).normalized())
+	return (q * rw).normalized()
 
 
 ## 0.99.140 YAZMA: kalem modelin sağ avucunda, ucu sayfadaki yazı noktasında (avuçtan sayfaya doğrultulur). Kalem bebeğin
@@ -7495,7 +7559,10 @@ func _el_karis(z: Dictionary, kem: Array, hedef: Dictionary) -> void:
 	var no := int(kisi.get("_el_karis_no"))
 	if int(z.get("ek_no", -1)) != no:
 		z["ek_no"] = no
-		z["ek_q"] = [skel.get_bone_pose_rotation(kem[0]), skel.get_bone_pose_rotation(kem[1]), skel.get_bone_pose_rotation(kem[2])]
+		if _kol_anlik_taze(z):
+			z["ek_q"] = (z["an_q"] as Array).duplicate()
+		else:
+			z["ek_q"] = [skel.get_bone_pose_rotation(kem[0]), skel.get_bone_pose_rotation(kem[1]), skel.get_bone_pose_rotation(kem[2])]
 		# Elin kayma boyunca döneceği açı (omuzun üstündeki çerçeveye göre): _devir_karis süreyi buna göre uzatır
 		var q0: Quaternion = (z["ek_q"][0] as Quaternion) * (z["ek_q"][1] as Quaternion) * (z["ek_q"][2] as Quaternion)
 		var q1: Quaternion = (hedef[kem[0]] as Quaternion) * (hedef[kem[1]] as Quaternion) * (hedef[kem[2]] as Quaternion)
@@ -7538,10 +7605,15 @@ func _el_hedef_karis(z: Dictionary, hdf: Vector3, g2: Quaternion, pole: Vector3,
 	if int(z.get("ekh_no", -1)) != no:
 		# Karışımın başı: iskelet önceki karenin son pozunda (hedef sözlüğü döngüden sonra yazılır)
 		z["ekh_no"] = no
-		var hp0 := skel.get_bone_global_pose(kem[2])
-		z["ekh_H"] = hp0.origin
-		z["ekh_q"] = Quaternion(hp0.basis.orthonormalized())
-		z["ekh_p"] = skel.get_bone_global_pose(kem[1]).origin - (z["s"] as Vector3)
+		if _kol_anlik_taze(z):
+			z["ekh_H"] = z["an_H"]
+			z["ekh_q"] = z["an_q2"]
+			z["ekh_p"] = z["an_p"]
+		else:
+			var hp0 := skel.get_bone_global_pose(kem[2])
+			z["ekh_H"] = hp0.origin
+			z["ekh_q"] = Quaternion(hp0.basis.orthonormalized())
+			z["ekh_p"] = skel.get_bone_global_pose(kem[1]).origin - (z["s"] as Vector3)
 	var w := 1.0 - float(ek)
 	var H1: Vector3 = (z["ekh_H"] as Vector3).lerp(hdf, w)
 	var q1: Quaternion = (z["ekh_q"] as Quaternion).slerp(g2.normalized(), w).normalized()
@@ -10987,6 +11059,28 @@ func _yay_kaldir(z: Dictionary, yay: Node3D, yeniden_yazildi: bool) -> void:
 	var ek := par.global_transform.basis.inverse() * (hedef - g)
 	yay.position += ek
 	yay.set_meta("gd_yay_ek", ek)
+
+
+## W19Y5 (#38, Person._devir_bulus): kolun omzu (dünya; katman 2'de iskelet omzu) ve erimi (dünya; üst + ön kol boyu)
+func omuz_erim(yan: String) -> Array:
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == yan:
+			var gx := skel.global_transform
+			return [gx * (z["s"] as Vector3), (float(z["a"]) + float(z["b"])) * gx.basis.get_scale().x]
+	return [Vector3.INF, 0.0]
+
+
+## W19Y5 (#38): elin çizilen (son karede ekrana giden) yeri. _isle'de animasyon ilerleyince (_wa > 0) iskelet çizilene dek ham
+## klip pozunu tutar: Person.receive_from işlemde el_konumu okuyunca oturan Fatih'in eli dizindeki klip yerinden (x +0,58,
+## y 1,46) okunuyor, alanın uzanma hedefi eşyadan 0,3 m sapıyordu (oyun x12r: geri alma devirlerinde sahiplik karesinde el
+## aralığı 0,22-0,30). Taze anlık görüntü (_kol_anlik, ilerletmeden önce) varsa o; yoksa el_konumu
+func el_cizilen(yan: String) -> Vector3:
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == yan:
+			if _kol_anlik_taze(z) and z.has("an_W"):
+				return z["an_W"]
+			break
+	return el_konumu(yan)
 
 
 func el_konumu(yan: String) -> Vector3:
