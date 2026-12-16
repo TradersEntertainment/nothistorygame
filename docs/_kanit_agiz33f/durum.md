@@ -70,3 +70,14 @@ sakallı ağız "çıkartma" görünüşü, O/U, diş, YUZTASMA. `wip/aa27fix` G
 - İçe aktarma: GLB değişince Godot izlenen `theodoros_Color_*.jpg`'yi yeniden ayıklayıp yazdı (aynı görüntü, farklı JPEG
   kodlaması): `git checkout` ile geri alındı (yen dokusu korunur; GLB'nin gömülü dokusu değişmedi, piksel farkı 0).
 - Testler: gövde bit denetimi 156/156 (`govde_faz_b.txt`), YUZTEST PASS hata=0 (`test/yuztest.log`), PARSECHECK PASS.
+
+## Ek (G33f_ek.md, Faz C öncesi okundu) uygulandı
+
+- Ek 1 (kenar "kontur"): `sakal33f.py KENAR_DUDAK=0,8`: rulonun önü (kesiğe < 0,06 ipd) alt dudakta dokudaki alt dudak
+  rengi (ışık alan dudak üst yüzü), üstte bıyık/üst dudak rengi × 0,62 (pay 0,5); köşeye doğru söner (u 0,3–0,7). İç
+  degrade bunun arkasında başlar. Bıyık "saçağı" (üst rulo önü sütun sütun aşağı, `BIYIK_SACAK`) denendi: dişlerin
+  üstünde koyu kırık üçgenler okundu → KULLANILMADI. Alt dişler koyulaştı (× 0,42: köşede beyaz şerit okunuyordu).
+- Ek 3 (genlik): Fatih `cene_a` 0,962 → 0,75 (−%22; `olcu.json cene_a_g33e` eski değer). Dişler görünür kalır (poz karesi).
+- Ek 2 (biçim) ve 4 (zamanlama): köşe çenesi profili ve vizem zarfı bu turda değişmedi (köşeler kose_o/kose_e
+  artışıyla; 0,67 sn karesi dolgu33e'nin 0,67–0,72 E parçası, çizelge sınırından 1 ms önce: ONDEN/birlikte söyleme).
+- Renk değişiklikleri bütün kadroya `sakal33f_yeniden.py` ile (aynı kademe → geometri ve YUZTASMA aynı).

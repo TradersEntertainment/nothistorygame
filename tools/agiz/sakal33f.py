@@ -35,9 +35,13 @@ DIS_SIRA = (0.30, 0.78, 0.92)     # üst (dudak gölgesi), orta, uç
 DIS_ARA = 0.86
 DIS_DUZ = 0.50                    # |s| < DIS_DUZ düz parlak
 DIS_YAN = 0.30                    # en yanda
-ALT_DIS = 0.62
+ALT_DIS = 0.42
 DIS_UZA = float(os.environ.get("DIS_UZA", "0.03"))                   # üst kesici ucu bu kadar (ipd) aşağı
 DIS_KAC = float(os.environ.get("DIS_KAC", "0.35"))                    # yanlara geri kaçış çarpanı
+KENAR_DUDAK = float(os.environ.get("KENAR_DUDAK", "0.8"))   # rulo önü dudak/bıyık rengi payı (ek 1)
+KENAR_UST = float(os.environ.get("KENAR_UST", "0.5"))     # üst kenarda pay çarpanı
+KENAR_D = 0.06                                              # ipd
+BIYIK_SACAK = float(os.environ.get("BIYIK_SACAK", "0.0"))   # üst rulo önü tırtıklı aşağı (ipd)
 DIS_GERI = float(os.environ.get("DIS_GERI", "0.0"))     # bütün diş yayı geri (ipd)
 RULO_IC = float(os.environ.get("RULO_IC", "0.0"))       # rulo yanda içe (oran) ve geri (× 0,4 ipd)
 DIS_KOSE = float(os.environ.get("DIS_KOSE", "0.0"))   # yan dişlerin köşe kemiğine (Agiz_R/L) bağı (O/U'da yay köşeyle daralır)
@@ -110,7 +114,19 @@ def isle(ad, kuru=False, zorla=False, cikti=None, kaynak=None):
     S = S_DIP + (S_ON - S_DIP) * f
     hedef = np.array([colorsys.hsv_to_rgb(TON, s_, v_) for s_, v_ in zip(S, V)])
     tl = lin(at(UV[v]))
-    C[v, :3] = np.clip(lin(hedef) / np.maximum(tl, 1e-4), 0, 1)
+    hl = lin(hedef)
+    if KENAR_DUDAK > 0:
+        # G33f ek 1: açıklığın kenarı koyu "kontur" değil: alt rulonun önü (kesiğe d < KENAR_D) ALT DUDAĞIN ışık alan üst
+        # yüzü (dokudaki alt dudak rengi, biraz açık), üst rulonun önü bıyık/üst dudak rengi (kıl gölgesi): dudak/bıyık
+        # açıklığa dek sürer, iç degrade bunun arkasında başlar
+        def ort_renk(ix):
+            return np.median(lin(at(UV[np.asarray(ix)])), 0)
+        alt_r = ort_renk(g["dudak_alt"]) * 0.92
+        ust_r = ort_renk(g["dudak_ust"]) * 0.62
+        w_ = KENAR_DUDAK * (1 - smooth(0.4 * KENAR_D, KENAR_D, d)) * (1 - smooth(0.3, 0.7, u)) * np.where(alt, 1.0, KENAR_UST)
+        hedef_k = np.where(alt[:, None], alt_r[None], ust_r[None])
+        hl = hl * (1 - w_[:, None]) + hedef_k * w_[:, None]
+    C[v, :3] = np.clip(hl / np.maximum(tl, 1e-4), 0, 1)
     # --- 3. diş
     ust_d = dv[jw[dv] < 0.5]; alt_d = dv[jw[dv] >= 0.5]
     P = P.copy()
@@ -121,6 +137,14 @@ def isle(ad, kuru=False, zorla=False, cikti=None, kaynak=None):
     if len(dr) and CEP_GERI > 0:
         ud = np.clip(np.abs(P[dr, 2] - zc) / max(Wz, 1e-6), 0, 1)
         P[dr, 0] -= CEP_GERI * ipd * (1 - ud ** 2)
+    if BIYIK_SACAK > 0:
+        # G33f ek 1: bıyık kılları açıklığın üst kenarına düzensiz biner: üst rulonun önündeki köşeler (d < KENAR_D) sütun
+        # sırasına göre dönüşümlü aşağı (tırtıklı kenar; renk yukarıda bıyık rengi)
+        on_u = v[(~alt) & (d < KENAR_D) & (u < 0.85)]
+        if len(on_u):
+            sira = np.argsort(np.argsort(P[on_u, 2]))
+            uu = np.clip(np.abs(P[on_u, 2] - zc) / max(Wz, 1e-6), 0, 1)
+            P[on_u, 1] -= BIYIK_SACAK * ipd * np.where(sira % 2 == 0, 1.0, 0.35) * (1 - smooth(0.5, 0.85, uu))
     if RULO_IC > 0:
         # rulo (254) köşelerde dudak çokgeninin dışına bir iki piksel taşıyordu (asker_yeniceri_mavi her pozda): rulo yanda
         # ağız ortasına doğru, biraz geri
