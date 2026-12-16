@@ -164,9 +164,19 @@ func _sec() -> Node3D:
 			continue
 		if ad_on != "" and not str(g.get("ad")).begins_with(ad_on):
 			continue
-		if merdiven_sec and (g.get("_ga") == null or float(g._ga.merdiven) < 0.5):
-			continue
 		var onceki: Vector3 = _konumlar.get(p.get_instance_id(), Vector3.INF)
+		if merdiven_sec:
+			# Basamak/kenar: yürüdüğü doğrultuda 35 cm önündeki zemin altındakinden 5 cm'den çok farklı (GAyak.merdiven yalnız
+			# kameraya yakın kişide hesaplanıyor: izlemeden önce kamera uzakta)
+			if onceki == Vector3.INF:
+				continue
+			var yon := Vector3(p.global_position.x - onceki.x, 0.0, p.global_position.z - onceki.z)
+			if yon.length() < 0.2:
+				continue
+			var z0 := Unclip.floor_y(p, p.global_position, 0.6, 1.2)
+			var z1 := Unclip.floor_y(p, p.global_position + yon.normalized() * 0.35, 0.6, 1.2)
+			if is_nan(z0) or is_nan(z1) or absf(z1 - z0) < 0.05:
+				continue
 		var yuruyen := onceki != Vector3.INF and Vector2(p.global_position.x - onceki.x, p.global_position.z - onceki.z).length() >= 0.2
 		var d := p.global_position.distance_to(mer)
 		if d < en_d and d < 250.0 and (yuruyen or _dur_kabul):
