@@ -41,3 +41,32 @@ sakallı ağız "çıkartma" görünüşü, O/U, diş, YUZTASMA. `wip/aa27fix` G
   hâlinde, dudak ve köşe okunuyor, iç hâlâ düz koyu, alt dudak ince", ötekinde "sakala oyulmuş koyu oval". Sonrasında
   iç biraz açıldı (V 0,52/0,38/0,30), alt dudak kalınlaştı (0,14 ipd), diş ucu F değişikliğiyle korunur.
 - O/U: kose_o yükseltme Faz B'de (YUZTASMA azalınca kose_sinir.py yeniden).
+
+## Faz B: TAMAM
+
+- **sakal33f 133 G33c modeli** (`tools/agiz/sakal33f_toplu.py`, kayıt `sakal33f_toplu.txt`, Fatih `sakal33f_fatih.txt`):
+  model başına kademe (cep derin sırası geri 0,14/0,12/0,08, diş ucu −0,015, yan geri kaçış × 0,35–0,7, yay × 1,0–1,1,
+  yan diş köşe kemiği bağı 0,5/0,9), tabanın YUZTASMA'sını 2 pikselden çok artırmayan ilk (en güçlü) kademe. İç normal =
+  ağız çevresi derisinin ortalama normali (iç, yüzle aynı ışığı alır), iç renk V 0,52/0,40/0,30, doygunluk ≤ 0,28 (12b gün
+  batımında doymuş kırmızı okunmasın), diş kirli fildişi, ortada düz.
+- **Rulo içe** (`rulo_ince33f.py`, `rulo_ince.txt`) ve **kısa ızgara** (`tasma_ara33f.py`, `tasma_ara.txt`): rulo köşede
+  dudak çokgeninden taşıyordu (asker_yeniceri_mavi 192 → 0), yan dişler O/U'da köşeyle daralır (macar_elci 433 → 0).
+- **G31 ağızlı 23 model** (`perde_geri33f.py`, `perde_geri.txt`): G31 cebi dinlenmede derinin önündeydi; ağız içi
+  köşeleri kademeli geri (roma_lejyoner 1 550 → 0, sokrates 25 → 0, leon 12 → 0). Nirengi yeniden kurulmadı (elle
+  nirengi gerektiriyor; bu turda yapılmadı) — ağız G31 biçiminde kalır, yalnız taşma giderildi.
+- **F pozu**: alt dudak geri gitmez (diş ucu dudak önüne çıkıyordu): toplam taşmayı ≈ 450 piksel düşürdü.
+- **Köşe çarpanı artışları** (`kose_sinir.py` yeniden, yalnız ARTIŞ yazılır: `kose_artir33f.py`, `kose_artir.txt`):
+  41 model (Theodoros kose_o 0,6 → 1,0, kose_e 0,45 → 1,0; İmparator kose_e 0,6 → 1,0; Giustiniani2, Tolga2, osm_ulema
+  kose_o → 1,0; Nihat2 0,6 → 0,8 / kose_e 1,0). Artışın getirdiği taşma kısa ızgarayla 0'a indirildi. Fatih için
+  kose_sinir 0,30 önerdi: AZALTILMADI (0,6 kalır).
+- **YUZTASMA (vizem, tasma_vz tanımı): 3 091 → 55** (lutfi 26, Fatih 21, rehber_2187b 4, venedik_denizci 2, baltaoglu 1,
+  biz_muhafiz 1). Fatih'te ızgara 20 verdi ama diş ucunu kaldırıyordu: kullanılmadı. lutfi'de hiçbir ayar inmedi.
+- **I/U çenesi** (`lip_sync.gd`): I 0,52 → 0,58, U 0,56 → 0,62 (Theodoros/İmparator i/ı/ü ağırlıklı satırlar; açıklık
+  tablosu yalnız büyüdü); `statik_poz.json` yenilendi.
+- **Figüran sohbeti** (`g_deri_yuz.gd`): SOHBET_CENE 0,35–0,75 → 0,10–0,55, kare dağılım (çoğu hece küçük), %18 hece
+  neredeyse kapalı. osm_ulema köşedeki beyaz nokta: yan dişler yanda koyulaşır + köşe bağı (videoda denetlenir).
+- **Malzeme** (`g_deri_yuz.gd` gölgelendirici): ağız içi/diş en az aydınlık (albedo × 0,15 / 0,10 ışıma; ışık arkadan
+  gelince iç simsiyah olmasın, gecede parlamayacak kadar küçük).
+- İçe aktarma: GLB değişince Godot izlenen `theodoros_Color_*.jpg`'yi yeniden ayıklayıp yazdı (aynı görüntü, farklı JPEG
+  kodlaması): `git checkout` ile geri alındı (yen dokusu korunur; GLB'nin gömülü dokusu değişmedi, piksel farkı 0).
+- Testler: gövde bit denetimi 156/156 (`govde_faz_b.txt`), YUZTEST PASS hata=0 (`test/yuztest.log`), PARSECHECK PASS.

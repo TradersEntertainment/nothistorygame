@@ -27,3 +27,4 @@ PERDEGERI model=hasan taban=1 kademe=1 geri=0.08 son=0 hepsi=[1, 0]
 PERDEGERI model=biz_kadin3 taban=1 kademe=1 geri=0.08 son=0 hepsi=[1, 0]
 PERDEGERI model=venedik_denizci taban=2 kademe=0 geri=0.00 son=2 hepsi=[2, 2, 2, 2, 2, 2]
 PERDEGERI model=rehber_2187b taban=4 kademe=5 geri=0.50 son=0 hepsi=[4, 5, 5, 6, 1, 0]
+# rehber_2187b: PERDE_PAY=0 ile 0,50 geri YUZTEST perde_kayma 0,106 > 0,08 verdi: 372c2190 sürümüne (taşma 4) dönüldü
