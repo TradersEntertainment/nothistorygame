@@ -1,4 +1,4 @@
-# G34d durum: SÜRÜYOR
+# G34d durum: BİTTİ
 
 Dal `wip/ayak34d`, taban `8e61ee542e368280dc861ad862058acb30a654a4` (birleşik ağaç: G34c ayak + G33c ağız + W19 el-kol).
 `wip/aa27fix` dalında `docs/_ajan/gorev/G34d_ek.md` yok (faz başlarında bakıldı).
@@ -92,4 +92,8 @@ parmak kemiği):
 - Kör inceleme (2 bağımsız): 10/27 şerit ≥ 7 — kapı TUTMADI; ortalama 6,51 → 6,66, ayak (a) 6,13 → 6,56. Kök: Fatih duruşu
   (tabanla aynı), merdiven çıkışında işaret/basamak, işaret aracı. Ayrıntı `rapor.md`.
 - Oyun içi şeritler koşulamadı (13'te araç kare yazmadı; bellek).
-- check_keys sorun 0, ayak_kayma hata 0; tam paket parçalı sürüyor (sonucu rapora eklenecek).
+- check_keys sorun 0, GDERI=0 3/3; tam paket (8 parça): AUTOTEST FAIL/TIMEOUT 0, SCRIPT ERROR 0, KLIPDONGU/ELESYA/ayak_kayma
+  hata 0, menüye dönüş 2/2; parçaları düşüren satırlar tabanda da çıkan (Fatih kavrama, Napolyon float, 30o görünmez sınır) ya da
+  yük sınıfları (`rapor.md`).
+
+## Faz C: TAMAM (görsel kapı 10/27 TUTMADI, KESIN açılmadı; kökler rapor.md'de)

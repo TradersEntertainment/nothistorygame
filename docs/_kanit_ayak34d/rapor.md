@@ -20,7 +20,8 @@ Sahibin sözü: "genel olarak tüm karakterlerde … yere basma fiziği bozuk, k
 | Görsel kapı (iki kör inceleyici) | her şerit ≥ 7 | **TUTMADI: 10/27.** Ortalama 6,51 → 6,66; yalnız ayak (a) 6,13 → 6,56. Taşıma +1,2–1,3, Nihat2 kalkış +1,3 ([`kor/puan_tablo.md`](kor/puan_tablo.md)) |
 | check_keys | `sorun: 0` | `anahtar: 7009 sorun: 0` |
 | `tests/_karakter/ayak_kayma` (bilekle) | hata 0 | hata=0 |
-| Tam paket (parçalı) | fail 0 | aşağıda "Testler" |
+| Tam paket (parçalı, 8 parça) | fail 0 | **AUTOTEST FAIL/TIMEOUT 0, SCRIPT ERROR 0** (509 PASS satırı), menüye dönüş 2/2, parse PASS, KLIPDONGU hata 0 (158 model), ELESYA 0, ayak_kayma 0. Parçalar `fail=1`: hepsi TABANDA DA çıkan ya da yük (6 paralel) sınıfları — aşağıda |
+| GDERI=0 ×1 (1, 13, 26) | | 3/3 PASS, satır 0 |
 
 ## Kökler ve ne değişti
 
@@ -71,9 +72,16 @@ Oyun içi şeritler (8y, 13, 26 kalabalık/rampa, 43o Fatih): koşulamadı — 1
 bellek yetmedi; süre nedeniyle bırakıldı.
 
 ## Testler
-`check_keys` sorun 0; `tests/_karakter/ayak_kayma` hata 0. Tam paket (parçalı, `MAXFPS=20`): bkz. aşağıdaki ek. Paket
-koşusunda bir kez `KAVRAMAAUDIT esya=cimdik kisi=fatih` (13 w4) çıktı; aynı koşu taban ve sonra kopyada tek başına yeniden
-koşulunca ikisinde de temiz (yük altında oynak; el-kol alanı).
+`check_keys` sorun 0; GDERI=0 ×1 3/3. Tam paket (`SHARDS=8`, `MAXFPS=20`, son kod kopyasından, 6 parça aynı anda; günlük
+süzmesi [`paket/`](paket/)): AUTOTEST FAIL/TIMEOUT ve SCRIPT ERROR hiçbir parçada yok. Parçaları düşüren satırlar:
+- `KAVRAMAAUDIT esya=cimdik kisi=fatih` (13; 0, 1, 3, 5, 7. parça): **taban kopyasında da çıkıyor** (`--chapter=12 --autotest=next`
+  tabanda avuç 0,439, sonrada 0,337); el-kol alanı.
+- `VISAUDIT float … SPK_NAPOLEON` (17, 0. parça): **tabanda da çıkıyor** (aynı koşu).
+- `GORUNMEZSINIR` 30o (6, 7. parça): **tabanda da çıkıyor** (`--chapter=30o --autotest=sprint/stonehit`).
+- `KAVRAMAAUDIT esya=spear kisi=azap2 is=crouch` (2, 4, 5. parça; bacak bebekten, GAyak kapalı): tek başına 31o late taban ve
+  sonrada temiz (yük altında oynak).
+- `YUKLEMEAUDIT_KESIN` (yükleme süresi) ve `STREETCHECK` (kare süresi oranı): 6 parça aynı anda koşarken makine yükü.
+KESIN kapalı olduğu için ayrı "hedefli ×2" koşulmadı; hedefli bölümlerin hepsi tam pakette ve taramada PASS.
 
 ## Yöntem notları
 - İçe aktarma bellekten iki kez öldü; geçici `.gdignore` ile parçalı (ses, kadro/seri/ev3), hepsi silindi, kaydedilmedi; kaftan
