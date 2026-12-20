@@ -5477,6 +5477,7 @@ func _son_ic() -> void:
 	_son_imza = _imza
 	_ilk_yazim = false
 	_tam_say += 1
+	_kay_esya_geri()
 	if _dis_t > 0.0 and _k1:
 		# Dış yazar bu karede başladı: karışım buradan başlar (sıçrama yok)
 		w = maxf(w, 0.0)
@@ -5921,6 +5922,7 @@ func _son_ic() -> void:
 		_kol_salla(false)      # W19 FX-B (bacaklar katman 1'de, klipten)
 		_kol_sark(false)
 		_tutus_son(wk)
+		_kay_esya_tasi(false)
 		_guncelle()
 		_son_ayak_kaydet()
 		return
@@ -5944,6 +5946,7 @@ func _son_ic() -> void:
 	_kol_salla(false, _wa)      # W19 FX-B: bacaklar klipten (_wa) olduğu kadar
 	_kol_sark(false)
 	_tutus_son(wk)
+	_kay_esya_tasi(_kalk_son > 0.0)
 	_guncelle()
 	_son_ayak_kaydet()
 	if rig.tuck_l:
@@ -8684,6 +8687,87 @@ func _yassi_el_izle() -> void:
 	if d.length() > 0.002:
 		hn.global_position += d
 		_ciz(hn)
+
+
+## W19 k23 (KAVRAMAAUDIT, 23 İsmail'e verilen kartvizit; başsız birN 2/4, kalasL+f31 2/2): K1 geçiş karışımında (_kay_w,
+## W19 K1 tur 2) eşyayı yeni alan kolun kemikleri bir önceki karenin hedefinden (_kay_q) kavramaya kayar; eşya (Rig.hold_item
+## kabı, gizli bebeğin elinde) ve onun üstündeki kavrama hedefi (kv_P) ise yeni tutuştaydı. Karışımın ilk karesinde (_kay_w 1)
+## el eski pozda, kart 0,54 m ötede havadaydı (izli koşular t2-t4, f=26: el (-22,83, 0,89, -14,08), kart (-22,44, 1,27, -14,09));
+## yavaş karede (dt >= KARISIM) w2 aynı karede 1'e vardığından KAVRAMAAUDIT o kareyi ölçebiliyordu (1 sn'lik saat o kareye
+## denk gelince). Eşya çizilen elle taşınır: el kemiğinin çizilen dönüşümü ile IK'nın hedeflediği dönüşüm (ik_arg) arasındaki
+## katı dönüşüm eşyaya ve onun üstündeki kavrama hedefine (kv_P, kv_A, hedef_w; iskelet uzayında kv_H, kv_q) birlikte
+## uygulanır. Eşyanın dirseğe göre yerel dönüşümü bir sonraki aktarımın başında geri konur (_kay_esya_geri): bebeğin elini
+## izlemeyi sürdürür, karışım söndükçe fark sıfıra iner. Tepsi (FX-C _yassi_el_izle), okunan (_okunan_yerlestir), gösterilen
+## yaprak (_goster_ele) ve devirdeki eşya (Person.receive_from) kendi yollarında; model kalkan karede (_kol_yeniden) kol
+## hedefe çözülür, karışım yok. GDERI_KAYESYA0=1: eski yol
+static var KAY_ESYA := not OS.has_environment("GDERI_KAYESYA0")
+const KAY_ESYA_META := "gd_kay_x"
+var _kay_tasinan: Node3D = null
+
+func _kay_esya_geri() -> void:
+	if _kay_tasinan == null:
+		return
+	var n := _kay_tasinan
+	_kay_tasinan = null
+	if is_instance_valid(n) and n.has_meta(KAY_ESYA_META):
+		# Yalnız konum geri konur; dönüşü Rig.update her karede held_basis() ile yeniden yazar (bir kare eski dönüşü geri
+		# koymak eşyayı bir kare eski yöne çeviriyordu: çürütücü, f=27 el 10 cm / kart-el 56°). Rig dönüşü yazmadıysa (taşınan
+		# dönüş duruyorsa) eski dönüş de geri konur
+		var kx: Array = n.get_meta(KAY_ESYA_META)
+		n.position = (kx[0] as Transform3D).origin
+		if n.basis.is_equal_approx(kx[1] as Basis):
+			n.basis = (kx[0] as Transform3D).basis
+		n.remove_meta(KAY_ESYA_META)
+
+
+func _kay_esya_tasi(kalkti: bool) -> void:
+	if not KAY_ESYA or _kay_w <= 0.0 or kalkti:
+		return
+	var hv = rig._held
+	if hv == null or not is_instance_valid(hv) or rig._held_read:
+		return
+	var n := hv as Node3D
+	if n.has_meta("devir_q") or n.has_meta("devir_kay") or n.has_meta("gd_devir") or kisi.get("_devir_veren") == true:
+		return
+	if not _yassi_iz.is_empty() and _yassi_iz[0] == n:
+		return
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or not z.get("ik_bu", false) or not z.has("ik_arg") or int(z.get("kv_t", -9)) != _son_kare:
+			continue
+		if int(z.get("gy_t", -1)) == _son_kare:
+			continue      # gösterilen yaprak: _goster_ele elden yerleştirir
+		var e: Array = z.get("kv_e", [])
+		if e.size() < 2 or not is_instance_valid(e[1]) or not (e[1] == n or n.is_ancestor_of(e[1])):
+			continue
+		var ia: Array = z["ik_arg"]
+		var hp := skel.get_bone_global_pose(z["kem"][2])
+		var cizilen := Transform3D(hp.basis.orthonormalized(), hp.origin)
+		var plan := Transform3D(Basis((ia[5] as Quaternion).normalized()), ia[2] as Vector3)
+		var D := cizilen * plan.affine_inverse()
+		var dq := D.basis.get_rotation_quaternion()
+		if D.origin.length() * olcek < 0.0005 and dq.get_angle() < 0.002:
+			return
+		var gx := skel.global_transform
+		var Dw := gx * D * gx.affine_inverse()
+		var x0 := n.transform
+		_kay_tasinan = n
+		n.global_transform = Dw * n.global_transform
+		if not n.has_meta(KAY_ESYA_META):
+			n.set_meta(KAY_ESYA_META, [x0, n.basis])
+		else:
+			n.set_meta(KAY_ESYA_META, [(n.get_meta(KAY_ESYA_META) as Array)[0], n.basis])
+		_ciz(n)
+		if z.has("kv_P"):
+			z["kv_P"] = Dw * (z["kv_P"] as Vector3)
+		if z.has("kv_A"):
+			z["kv_A"] = (Dw.basis * (z["kv_A"] as Vector3)).normalized()
+		if z.has("hedef_w"):
+			z["hedef_w"] = Dw * (z["hedef_w"] as Vector3)
+		if z.has("kv_H"):
+			z["kv_H"] = D * (z["kv_H"] as Vector3)
+		if z.has("kv_q"):
+			z["kv_q"] = (dq * (z["kv_q"] as Quaternion)).normalized()
+		return
 
 
 func _koltuk_esya() -> Node3D:

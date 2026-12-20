@@ -33,7 +33,7 @@ const EK_IFADE := ["agiz_f", "agiz_m"]
 ## topluyordu, "neredeyse yalnız çene açılıyor")
 const POZ := {
 	# G33d-2: çene ile alt dudak birlikte iner, üst dudak biraz kalkar (stilize açıklık; çene ucu inişi değişmez)
-	"agiz_ac": {"Jaw": {"rz": -0.30}, "DudakAlt": {"t": Vector3(0.0, -0.08, 0.0)}, "DudakUst": {"t": Vector3(0.0, 0.03, 0.0)}},
+	"agiz_ac": {"Jaw": {"rz": -0.30}, "DudakAlt": {"t": Vector3(0.0, -0.08, 0.0)}, "DudakUst": {"t": Vector3(0.0, 0.06, 0.0)}},
 	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
 	# görünür); E/I'de üst dudak kalkar (üst dişler)
 	# G33d: O/U daha toplu ve yuvarlak (köşe daha içe, dudak ortaları öne, üst yukarı / alt aşağı)
@@ -45,7 +45,7 @@ const POZ := {
 	"kas_cat": {"Kas": {"t": Vector3(0.0, -0.12, -0.07), "ic": -0.40}},
 	"goz_kirp": {"Kapak": {"kapa": 1.0}},
 	"alay": {"Agiz_R": {"t": Vector3(-0.03, 0.14, 0.08)}, "Kas_L": {"t": Vector3(0, 0.09, 0)}},
-	"agiz_f": {"DudakAlt": {"t": Vector3(-0.05, 0.04, 0.0)}, "DudakUst": {"t": Vector3(0.01, 0.05, 0.0)}},
+	"agiz_f": {"DudakAlt": {"t": Vector3(0.0, 0.04, 0.0)}, "DudakUst": {"t": Vector3(0.01, 0.05, 0.0)}},
 	"agiz_m": {"DudakUst": {"t": Vector3(0.0, -0.01, 0.0)}, "DudakAlt": {"t": Vector3(0.0, 0.01, 0.0)}},
 }
 ## Rig.mood → ifade ağırlıkları
@@ -476,7 +476,9 @@ func _kipirti(dt: float) -> float:
 ## göre rastgele: aynı gruptaki figüranlar aynı anda konuşmaz.
 const SOHBET_KONUS := Vector2(1.6, 3.4)
 const SOHBET_DINLE := Vector2(1.2, 3.0)
-const SOHBET_CENE := Vector2(0.35, 0.75)
+## G33f: kör inceleme "sürekli çok açık" (0,35–0,75): daha küçük ve değişken; hecelerin çoğu küçük (kare dağılım),
+## arada neredeyse kapalı hece (ünsüz öbeği)
+const SOHBET_CENE := Vector2(0.10, 0.55)
 var _soh_t := -1.0
 var _soh_konus := false
 var _soh_sure := 0.0
@@ -502,7 +504,10 @@ func _sohbet(dt: float) -> Vector3:
 		_hec_t = 0.0
 		_hec_sure = _rng.randf_range(0.16, 0.26)
 		var r := _rng.randf()
-		var c := _rng.randf_range(SOHBET_CENE.x, SOHBET_CENE.y)
+		var q := _rng.randf()
+		var c := lerpf(SOHBET_CENE.x, SOHBET_CENE.y, q * q)
+		if _rng.randf() < 0.18:
+			c = 0.03
 		_hec_hedef = Vector3(c, 0.7 if r < 0.2 else 0.0, 0.7 if r > 0.75 else 0.0)
 	# hece: açılır, ortada tepe, sonda ünsüze kapanır (öbeğin başı/sonu yumuşak)
 	var x := _hec_t / _hec_sure
@@ -799,6 +804,9 @@ const UZAK_IC_K := 0.42         # ağız içi çarpanı (tam uzaklıkta)
 const UZAK_DIS_K := 1.25        # diş
 const UZAK_DUDAK_K := Vector3(0.62, 0.50, 0.48)   # dudak (tam uzaklıkta, elips ortasında)
 const UZAK_KONT := true
+## G33f: ağız içi / diş en az aydınlığı (albedo × pay, ışıma): ışık yönünden bağımsız
+const IC_ISIK := 0.15
+const DIS_ISIK := 0.10
 static var _uzak_sh := {}       # taban kodu → Shader
 
 const _UZAK_KOD := """shader_type spatial;
@@ -824,6 +832,8 @@ uniform float agiz_uzak_son = 3.2;
 uniform float agiz_ic_k = 0.42;
 uniform float agiz_dis_k = 1.25;
 uniform vec3 agiz_dudak_k = vec3(0.7, 0.52, 0.5);
+uniform float agiz_ic_isik = 0.0;
+uniform float agiz_dis_isik = 0.0;
 
 void fragment() {
 	vec4 albedo_tex = texture(texture_albedo, UV);
@@ -838,6 +848,12 @@ void fragment() {
 		vec3 emission_tex = texture(texture_emission, emission_uv2 ? UV2 : UV).rgb;
 		EMISSION = (emission.rgb * emission_tex) * emission_energy;
 	}
+	// G33f: ağız içi ve dişler ışık yönünden bağımsız en az bir aydınlık alır (toon ışıkta ışık yandan/arkadan gelince iç
+	// "düz siyah delik", önden gelince parlak: Theodoros 23 / İmparator 12b poz karesi); albedonun payı kadar ışıma
+	float g33f_a = COLOR.a * 255.0;
+	float g33f_ic = smoothstep(252.6, 252.9, g33f_a) * (1.0 - smoothstep(254.6, 254.9, g33f_a));
+	float g33f_dis = smoothstep(251.6, 251.9, g33f_a) * (1.0 - smoothstep(252.1, 252.4, g33f_a));
+	EMISSION += ALBEDO * (agiz_ic_isik * g33f_ic + agiz_dis_isik * g33f_dis);
 	float g33e_f = smoothstep(agiz_uzak_bas, agiz_uzak_son, length(VERTEX));
 	if (g33e_f > 0.0) {
 		float g33e_a = COLOR.a * 255.0;
@@ -893,6 +909,8 @@ static func uzak_malz(mm: Material) -> Material:
 	sm.set_shader_parameter("agiz_ic_k", UZAK_IC_K)
 	sm.set_shader_parameter("agiz_dis_k", UZAK_DIS_K)
 	sm.set_shader_parameter("agiz_dudak_k", UZAK_DUDAK_K)
+	sm.set_shader_parameter("agiz_ic_isik", IC_ISIK)
+	sm.set_shader_parameter("agiz_dis_isik", DIS_ISIK)
 	sm.next_pass = bm.next_pass
 	sm.render_priority = bm.render_priority
 	return sm

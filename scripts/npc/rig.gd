@@ -1884,7 +1884,8 @@ func extremities() -> void:
 			if recheck:
 				var h := false
 				for c in el.get_children():
-					if c != wr and c is Node3D and String(c.name) != "Baked" and (c as Node3D).visible and not c.has_meta("not_held"):
+					if c != wr and c is Node3D and String(c.name) != "Baked" and (c as Node3D).visible and not c.has_meta("not_held") \
+							and not (HOLD_YOKLA and c.is_queued_for_deletion()):
 						h = true
 						break
 				_holding[side] = h
@@ -3049,7 +3050,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 					tw.tween_property(elbow_r, "rotation:x", -2.0, 0.15)
 			tw.tween_interval(0.5 if kind != "eat" else 0.2)
 			if prop:
-				tw.tween_callback(prop.queue_free)
+				tw.tween_callback(_prop_kaldir.bind(prop))
 		"stir_cup":
 			# Bardaktaki çayı kaşıkla karıştırır, sonra bir yudum
 			var cup := _hand_prop("cup")
@@ -3070,7 +3071,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 			tw.tween_callback(Audio.sfx_at.bind("tea_sip", body, -10.0))
 			tw.tween_interval(0.6)
 			if cup:
-				tw.tween_callback(cup.queue_free)
+				tw.tween_callback(_prop_kaldir.bind(cup))
 		"offer", "offer2", "offer_cup":
 			# Bir şey uzatır (kalem, form, mektup, çay bardağı) ya da iki eliyle tartar
 			var prop2 := _hand_prop("paper" if kind == "offer" else "cup") if kind != "offer2" else null
@@ -3086,7 +3087,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 			tw.set_parallel(false)
 			tw.tween_interval(1.1)
 			if prop2:
-				tw.tween_callback(prop2.queue_free)
+				tw.tween_callback(_prop_kaldir.bind(prop2))
 		"read":
 			# Kâğıdı iki eliyle tutar, başını eğip okur; elinde zaten bir şey varsa (küp, mektup) ona bakar, kâğıt çıkmaz
 			var paper: Node3D = _hand_prop("paper") if _held == null else null
@@ -3103,7 +3104,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 					tw.tween_property(head, "rotation:y", -0.12, 0.45)
 				tw.tween_property(head, "rotation:y", 0.0, 0.2)
 			if paper:
-				tw.tween_callback(paper.queue_free)
+				tw.tween_callback(_prop_kaldir.bind(paper))
 		"phone":
 			# Telefonu eline alıp ekrana bakar (ekran yüzünü aydınlatır)
 			var ph := _hand_prop("phone")
@@ -3116,7 +3117,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 			tw.set_parallel(false)
 			tw.tween_interval(3.4)
 			if ph:
-				tw.tween_callback(ph.queue_free)
+				tw.tween_callback(_prop_kaldir.bind(ph))
 		"write":
 			# Önünde yazar/imzalar: el küçük daireler çizer
 			var pen := _hand_prop("pen")
@@ -3129,7 +3130,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 				tw.tween_property(arm_r, "rotation:z", -0.12, 0.1)
 				tw.tween_property(arm_r, "rotation:z", -0.32, 0.1)
 			if pen:
-				tw.tween_callback(pen.queue_free)
+				tw.tween_callback(_prop_kaldir.bind(pen))
 		"stamp":
 			tw.tween_property(arm_r, "rotation", Vector3(-2.2, 0, -0.1), 0.2).set_ease(Tween.EASE_OUT)
 			tw.tween_property(arm_r, "rotation:x", -0.8, 0.08)
@@ -4001,6 +4002,7 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	model.rotation = Vector3(deg_to_rad(-55), 0, 0) if read else Vector3.ZERO
 	_held = n
 	_held_read = read
+	hold_yokla()
 	var tw := owner.create_tween().set_parallel(true)
 	# Okurken kol yarıya kalkar, ön kol yatay: kitap göğüs hizasında (kol -1,2'ye kalkınca kitap yine çeneyi örtüyordu)
 	# Gösterirken de göğüs hizası (0.99.141 Fable: kol -1,15'te gösterilen kâğıt yüzü kapatıyordu)
@@ -4026,11 +4028,34 @@ func release_item() -> void:
 	_held_tw = null
 	if is_instance_valid(_held):
 		_held.queue_free()
+	hold_yokla()
 	_held = null
 	_held_read = false
 	lock = maxi(0, lock - 1)
 	if not _birak0:
 		_birak_w = 0.0
+
+
+## W19 k23 (o2): Rig eldeki eşyayı (_holding) 12 karede bir sayar (extremities). Dirseğe eşya ekleyen ya da çıkaran yollar
+## (hold_item, release_item, hareketin el eşyası _hand_prop ve _prop_kaldir) sayımı bir sonraki extremities'e çeker: eskiden
+## hold_item'dan sonra 1-12 kare GDeri modelin elini eşyaya götürmüyordu (eşya gizli bebeğin elinde, model eli başka yerde:
+## eşya o arada havada); bırakınca da boş el aynı kadar tutuşta kalıyordu. Silinmeyi bekleyen (queue_free) çocuk sayılmaz:
+## aynı karede yapılan sayım onu tutulan saymasın. ŞİMDİLİK KAPALI (GDERI_YOKLA1=1 açar): açıkken K1 geçiş karışımı (_kay_w) her
+## hold_item'da hemen başlıyor ve karışımda eşyası taşınmayan yollarda (gösterilen yaprak, devir, tepsi, okunan) el eşyadan
+## denetime açık karede 2-9 cm ayrılabiliyor (12:nihat iç oğlanı f=110), 12:nihat'ta LOOKAUDIT raw (walk) 6/10 koşuda çıkıyor
+## (kapalıyken 0/8); bu yollar W20 FX-E'de (elden ele, eşya) birlikte ele alınacak
+static var HOLD_YOKLA := OS.has_environment("GDERI_YOKLA1")
+
+func hold_yokla() -> void:
+	if HOLD_YOKLA:
+		_hold_check = 0
+
+
+## Hareketin el eşyası (_hand_prop) hareket bitince kalkar; sayım hemen yenilenir (hold_yokla)
+func _prop_kaldir(n) -> void:
+	if is_instance_valid(n):
+		(n as Node).queue_free()
+	hold_yokla()
 
 
 func _hand_prop(kind: String) -> Node3D:
@@ -4040,6 +4065,7 @@ func _hand_prop(kind: String) -> Node3D:
 		return null
 	var n := Node3D.new()
 	elbow_r.add_child(n)
+	hold_yokla()
 	n.position = Vector3(0, -0.29, 0.04)
 	match kind:
 		"cup":

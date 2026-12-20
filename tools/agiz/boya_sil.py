@@ -188,6 +188,59 @@ def biyik2(yeni_c, col, ten, d, u, ince, lum):
     return out, agw
 
 
+# G33f biyik3 (ana oturum: Fatih'te açık ağız "sakalın içine kesilmiş koyu delik, kenarda açık pembe halka"): üst dudak
+# BIYIĞIN ALTINDA (kıl kesiğe dek iner, kesiğe yakın gölge: açıklığın üst kenarında açık çizgi yok); alt dudak dolgun,
+# sıcak, dikey gölgeli rulo (kesikte koyu: dudak içi; ortası dolgun; altı gölgeli, kıl alt kenara biner), köşede incelip
+# koyulaşır (köşe halkası yok)
+B3_UST = 0.035          # üst dudak kırmızısı (bıyık altında görünen ince şerit, ipd)
+B3_ALT = 0.14           # alt dudak kalınlığı
+B3_DUDAK = (0.62, 0.32, 0.27)
+B3_DOYGUN = 0.85
+B3_BIYIK_GOLGE = 0.45   # bıyığın kesiğe yakın gölgesi (çarpan payı)
+B3_KOSE = 0.45          # köşe gölgesi
+KOSE_W = None           # (|tz|, ağız yarı genişliği) ipd: isle() doldurur
+
+
+def biyik3(yeni_c, col, ten, d, u, ince, lum):
+    hu = B3_UST * ince + 1e-6
+    ha = B3_ALT * ince + 1e-6
+    du = np.clip(d / hu, 0, 3)
+    da = np.clip(-d / ha, 0, 2)
+    ust = d >= 0
+    dudak = ten * np.array(B3_DUDAK)
+    gri = float(dudak @ np.array([0.2126, 0.7152, 0.0722]))
+    dudak = gri + B3_DOYGUN * (dudak - gri)
+    L0 = lum(col)
+    kose = smooth(0.55, 1.0, u)                 # 0 orta, 1 köşe
+    # --- alt dudak: kesikte koyu (iç), %35'te dolgun, alt kenarda gölge
+    sh_alt = 0.55 + 0.55 * smooth(0.0, 0.38, da) - 0.30 * smooth(0.55, 1.0, da)
+    sh_alt = sh_alt * (1 - 0.45 * kose)
+    ag_alt = smooth(1.15, 0.78, da) * smooth(1.0, 0.80, u) * (u < 1.0) * (~ust)
+    # kıl alt kenara biner: bandın alt %40'ında dokunun koyu kılı korunur
+    bant = ag_alt > 0.3
+    med = float(np.median(L0[bant])) if bant.sum() > 10 else float(np.median(L0))
+    kil = np.clip((med - L0) / max(med, 1e-4) * 2.5, 0, 1)
+    ag_alt = ag_alt * (1 - smooth(0.55, 1.0, da) * kil * 0.9)
+    ayr = 1 + 0.30 * (np.clip(L0 / max(med, 1e-4), 0.6, 1.4) - 1)
+    hedef_alt = dudak[None] * (sh_alt * ayr)[:, None]
+    # --- üst: kesikte ince koyu dudak şeridi, üstünde bıyık (doku) kesiğe yaklaştıkça gölgeli
+    ag_ust = smooth(1.25, 0.7, du) * smooth(1.0, 0.8, u) * (u < 1.0) * ust * 0.75
+    hedef_ust = dudak[None] * (0.55 * np.ones_like(du))[:, None]
+    out = yeni_c.copy()
+    out = out * (1 - ag_alt[:, None]) + hedef_alt * ag_alt[:, None]
+    out = out * (1 - ag_ust[:, None]) + hedef_ust * ag_ust[:, None]
+    golge_ust = smooth(3.0, 0.5, du) * ust * smooth(1.1, 0.8, u)
+    out = out * (1 - B3_BIYIK_GOLGE * golge_ust)[:, None]
+    # alt dudağın altında sakala düşen gölge
+    gl = smooth(1.0, 1.12, da) * smooth(1.7, 1.2, da) * (~ust) * smooth(1.0, 0.8, u) * (u < 1.0)
+    out = out * (1 - 0.40 * gl)[:, None]
+    # ağız köşesi gölgesi (dudaklar köşede içe kıvrılır): köşe çevresinde yumuşak koyulaşma, köşe sert uç okunmasın
+    if KOSE_W is not None:
+        rk = np.hypot((KOSE_W[0] - KOSE_W[1]) / 0.10, d / 0.07)
+        out = out * (1 - B3_KOSE * (1 - smooth(0.5, 1.3, rk)))[:, None]
+    return out, np.maximum(ag_alt, ag_ust)
+
+
 def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     olc_t = json.load(open(OLCU)); o = olc_t[ad]
     m = yukle(ad)
@@ -217,7 +270,11 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     tris = np.nonzero((np.abs(dz) < 2.2 * ELIPS_YAN * W / ipd) & (dy < 2.0 * yukari) & (dy > -2.2 * ELIPS_ALT)
                       & (cen[:, 0] > c[0] - 0.5 * ipd) & (n[:, 0] > 0))[0]
     rev = os.environ.get("BOYA_KAYNAK_REV", "")
-    if rev:
+    kglb = os.environ.get("BOYA_KAYNAK_GLB", "")
+    if kglb:
+        # G33f: yeniden boyama kaynağı yerel bir GLB (boyanmamış sürüm; ad yerine {ad})
+        tex0 = np.asarray(doku(yukle(ad, kglb.replace("{ad}", ad)))).astype(np.float64) / 255.0
+    elif rev:
         # yeniden boyama: doku, boyanmamış git sürümünden (geometri şimdiki GLB'den)
         import subprocess, tempfile
         ham = subprocess.run(["git", "show", "%s:assets/models/g/kadro/%s.glb" % (rev, ad)], cwd=os.path.dirname(KADRO.rstrip("/")) + "/../../..",
@@ -285,7 +342,7 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
     ag = np.where(d >= 0, smooth(hu + 0.018, hu - 0.018, d), smooth(-ha - 0.015, -ha + 0.015, d)) * (u < 1.0)
     ag *= smooth(1.0, 0.85, u)
     # sakallıda ten referansı koyu olabilir: dudak rengi burun teninden
-    if kip in ("biyik", "biyik2"):
+    if kip in ("biyik", "biyik2", "biyik3"):
         bur = (np.abs(tz) < 0.25) & (ty > 0.6 * burun) & (ty < 1.4 * burun)
         if bur.sum() > 10:
             ten = np.median(col[bur], 0)
@@ -302,6 +359,10 @@ def isle(ad, kip, kare_dir=None, yazilsin=False, zorla=False, hedef=None):
         ag = ag * BIYIK_KARIS
     if kip == "biyik2":
         yeni_c, ag = biyik2(yeni_c, col, ten, d, u, ince, lum)
+    elif kip == "biyik3":
+        global KOSE_W
+        KOSE_W = (np.abs(tz), W / ipd)
+        yeni_c, ag = biyik3(yeni_c, col, ten, d, u, ince, lum)
     else:
         yeni_c = yeni_c * (1 - ag[:, None]) + (dudak[None] * ayr[:, None]) * ag[:, None]
     yeni[ys, xs] = yeni_c
