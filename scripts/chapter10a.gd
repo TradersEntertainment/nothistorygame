@@ -541,7 +541,15 @@ func _otag() -> void:
 func _sign() -> void:
 	# "(Kalemi uzatır)": Nihat kalemle imza nüshasını Tolga'ya uzatır. Fatih'in nüshası elinde kalır (siliniyordu).
 	nihat.look_target = player
-	nihat.hold_item(_pen_model(), false, false)
+	# W19 FX-C: Nihat imza nüshasını kalemi üstünde tutar ve öyle yürür (kusurlar.md 2). Eskiden yalnız kalemi tutuyordu: yürürken
+	# el kalçada avuç öne, parmaklar yelpaze; varınca kalem bırakılıp form take_from'da yoktan elde belirdi, kol tek karede
+	# kalçadan göğse sıçradı (10a nihat yuru2 #10→#11). Aynı düğüm verilir (take_from yeniden tutmaz). GDERI_FXC0=1: eski yol
+	var nusha: Node3D = null
+	if not OS.has_environment("GDERI_FXC0"):
+		nusha = _nusha_model()
+		nihat.hold_item(nusha, false, false)
+	else:
+		nihat.hold_item(_pen_model(), false, false)
 	await _n("D10A_N_SIGN")
 	var pick := 1 if GameState.autotest_variant == "refuse" else 0
 	var c := await hud.choose(["UI_CH10A_SIGN", "UI_CH10A_REFUSE"], 10.0, pick)
@@ -560,8 +568,11 @@ func _sign() -> void:
 		return
 	# Nihat yanına gelir, form ve kalem elden ele geçer; "(Yazar) T." (form Tolga'nın elinde boşluktan beliriyordu)
 	await Stage.approach(nihat, player.global_position, 1.1, 1.4)
-	nihat.release_item()
-	await Handover.take_from(self, player, nihat, Handover.form_model(), "form", 2.6)
+	if nusha != null and is_instance_valid(nusha) and nusha.is_inside_tree():
+		await Handover.take_from(self, player, nihat, nusha, "form", 2.6)      # W19 FX-C: elindeki nüsha (kalemiyle) geçer
+	else:
+		nihat.release_item()
+		await Handover.take_from(self, player, nihat, Handover.form_model(), "form", 2.6)
 	player.hand_gesture("write")
 	Audio.sfx("paper_tear", -16.0, 1.4)
 	await _t("D10A_T_SIGN")
@@ -678,6 +689,15 @@ func _on_interact(id: String) -> void:
 # ================================================================ yardımcılar
 
 ## Dolma kalem: siyah gövde, altın uç.
+## W19 FX-C: imza nüshası (Handover.form_model) ön yüzünde dik yatan kalemle. Kalem ince (7 mm): yaprak 1,6 cm'yi aşmasın
+## (GDeri._yaprak), ağlar formun doğrudan çocuğu (gösterme kart tutuşu: GDeri._goster_yaprak)
+func _nusha_model() -> Node3D:
+	var n := Handover.form_model()
+	Props.cyl(n, 0.0035, 0.13, Vector3(0.04, 0.0, 0.0056), Color("1a1a1e"), Vector3.ZERO, 8)
+	Props.cyl(n, 0.002, 0.018, Vector3(0.04, -0.074, 0.0056), Color("d8a840"), Vector3.ZERO, 6)
+	return n
+
+
 func _pen_model() -> Node3D:
 	var n := Node3D.new()
 	Props.cyl(n, 0.008, 0.14, Vector3.ZERO, Color("1a1a1e"), Vector3(90, 0, 0), 8)

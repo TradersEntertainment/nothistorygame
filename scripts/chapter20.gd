@@ -154,7 +154,11 @@ func _build() -> void:
 	# kesişiyordu, adamlar birbirinin içinden geçiyordu. Her taşıyıcının kendi şeridi var.
 	# Ok sandıkları (hücumda okçulara) ve okçular
 	for i in 3:
-		Props.make_solid(Props.box(self, Vector3(0.9, 0.45, 0.5), arrows_p + Vector3(0, 0.23 + i * 0.46, 0), Color("6a4a2c")))      # ok sandıkları katı
+		var oks := Props.box(self, Vector3(0.9, 0.45, 0.5), arrows_p + Vector3(0, 0.23 + i * 0.46, 0), Color("6a4a2c"))
+		Props.make_solid(oks)      # ok sandıkları katı
+		# #31: dokusuz kutu ve dört köşeli çubuk oklar (KUTU) yerine açık kapaklı, oklu sandık modeli; katı kutu görünmez kalır
+		if EsyaModel.agi_degistir(oks, "esya_ok_sandigi", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1)}) != null:
+			continue
 		for k in 5:
 			Props.cyl(self, 0.012, 0.8, arrows_p + Vector3(-0.3 + k * 0.15, 0.55 + i * 0.46, 0), Color("c8b894"), Vector3(0, 0, 90), 4)
 	Props.interactable(self, "pile_arrows", Vector3(1.2, 1.6, 1.0), arrows_p + Vector3(0, 0.8, 0))
@@ -858,6 +862,7 @@ func _pick(kind: String) -> void:
 	match kind:
 		"barrel":
 			Props.cyl(_carry_node, 0.3, 0.8, Vector3.ZERO, LandWalls.C_WOOD, Vector3(90, 0, 0), 10)
+			EsyaModel.yuk(_carry_node, "barrel")      # #31: on kenarlı turuncu silindir kamerada prizma gibi görünüyordu (KUTU)
 		"earth":
 			var kufe := Props.cyl(_carry_node, 0.26, 0.4, Vector3.ZERO, Color("9a7a48"), Vector3.ZERO, 8, 0.32)
 			Props.ball(_carry_node, 0.24, Vector3(0, 0.2, 0), Color("5a4630"), Vector3(1, 0.5, 1), 6)
@@ -866,7 +871,8 @@ func _pick(kind: String) -> void:
 			var kalas := Props.box(_carry_node, Vector3(0.24, 0.1, 2.6), Vector3(0.2, 0.1, -0.3), Color("8a6440"), Vector3(0, 12, 0))
 			EsyaModel.agi_degistir(kalas, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "golge": false})      # G28: kalas modeli
 		"arrows":
-			Props.box(_carry_node, Vector3(0.8, 0.4, 0.45), Vector3.ZERO, Color("6a4a2c"))
+			var oks := Props.box(_carry_node, Vector3(0.8, 0.4, 0.45), Vector3.ZERO, Color("6a4a2c"))
+			EsyaModel.agi_degistir(oks, "esya_ok_sandigi", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1), "golge": false})      # #31: ok sandığı modeli
 	Props.strip_outlines(_carry_node)
 	player.free_hold = Vector3(0.1, -0.5, -0.82)        # sol el yükü tutar (kameraya asılı duruyordu)
 	player.speed_mult = 0.75

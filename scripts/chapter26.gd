@@ -2660,6 +2660,7 @@ func _pick(kind: String) -> void:
 			bd.position = Vector3(k * 0.14, -k * 0.05, k * 0.06)
 	else:
 		Props.cyl(_carry, 0.3, 0.8, Vector3.ZERO, LandWalls.C_WOOD, Vector3(90, 0, 0), 10)
+		EsyaModel.yuk(_carry, "barrel")      # #31: on kenarlı turuncu silindir kamerada prizma kümesi gibi görünüyordu (KUTU)
 	Props.strip_outlines(_carry)
 	player.speed_mult = 0.8
 	Carry.attach(player, _carry, {"weight": 0.45 if kind == "water" else 0.85})

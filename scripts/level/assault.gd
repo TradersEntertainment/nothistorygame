@@ -705,7 +705,12 @@ func _climber_step(c: Dictionary, s: Soldier, delta: float) -> void:
 			var ll := base.distance_to(top)
 			ca.set_line(Vector3.ZERO, Vector3(0, ll, 0), Vector3(0, 0, 1), 0.3, 0.45, 0.68, lad)
 			ca.blend_from(s.global_position, 0.4)
-		ca.follow_frac((floor(rung) + smoothstep(0.1, 0.85, ph)) * 0.45 / len, true)
+		# W19 FX-B (26 sipahi/yeniçeri: "el tek karede çeneye", "üst kol tek karede 60-70°"): tırmanma animasyonu sürülen
+		# ilerlemeyi (follow_frac(.., true)) kendisi yumuşatır (gövde smoothstep(0, 1, p)); buradaki smoothstep üstüne
+		# binince adım 0,75 evrede sıkışıyor, el iki basamağı (0,9 m) 60 fps'te kare başı 0,16-0,19 m (11 m/sn) ile
+		# geçiyordu (tests/_fxb/tirman, fx/B olc/tr0). İlerleme doğrusal verilir. GDERI_FXB0=1: eskisi
+		var ilr: float = rung if not OS.has_environment("GDERI_FXB0") else floorf(rung) + smoothstep(0.1, 0.85, ph)
+		ca.follow_frac(ilr * 0.45 / len, true)
 		# Aynı merdivende üstündekine görünüşte 0,8 m'den çok yaklaşmaz (mantık yeri değişmez; yalnız gövde bekler)
 		for o: Dictionary in _climb:
 			if o == c or float(o["fall"]) >= 0.0 or float(o["t"]) <= t or not (o["base"] as Vector3).is_equal_approx(base):

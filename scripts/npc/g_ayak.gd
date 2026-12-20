@@ -35,6 +35,20 @@ const PEL_YATAY := 0.08
 ## yanı; hız öngörüsü yok (kişi durdu, gecikmeli hız). GAYAK_DURTOP0=1: eskisi
 static var _durtop := not OS.has_environment("GAYAK_DURTOP0")
 const DUR_EV_T := 0.25
+## W19 FX-B YÜRÜYÜŞ BAŞI (3 Hikmet "duruştan yürüyüşe geçişte derin hamle/çömelme"; iz fx/B oyun/s3iz/log_3.txt,
+## AYAK34DBG): duran kişinin yordamsal adımı inişindeyken (adim 0,98) yürüyüş başlayınca _gecis(2) ayağı salınıma atıyordu,
+## kalan fark (animasyonun walk bileğine uzaklığı) 0,36 m. Fark sönmeden ayak basmadığı için (alçak değil) ayak 0,75 sn
+## yerin 3-10 cm üstünde süzülüyor, öbür (kilitli) ayak dayanaklı kilitte "öbür ayak havada" kuralıyla bırakılamıyor:
+## gövde 0,6 m ilerlerken geride parmak ucunda kalıyordu (bilek yerden 37 cm); salınan ayağın uzak hedefi leğeni sınırsız
+## indiriyordu (hedef -0,56 m, PEL_ALT'a kırpıldı; baş 1,43 -> 0,95 m). Şimdi: inişteki adım (adim >= ADIM_BITIR) olduğu
+## yerde biter (basar, iki ayak yerde: yürüyüş öbür ayağı KOP/basma dilimiyle bırakır; adim 0,8'de kavis 4-5 cm); basmayan (salınan, adımdaki) ayağın
+## YATAY uzaklığından gelen leğen inişi de PEL_YATAY ile sınırlı (kalanı ayak erime çekilir, aşağıda); tek dayanakta
+## (öbür ayak havada) kilitli ayağın animasyon evinden geride kalışından gelen iniş de (koşu başı). GDERI_FXB0=1: eskisi
+static var _fxb := not OS.has_environment("GDERI_FXB0")
+const ADIM_BITIR := 0.8
+## W19 FX-B: dayanaklı kilit öbür ayak havadayken de bu uzaklıkta bırakılır (iki ayak havada kalırsa _iki_havada alçaktakini
+## olduğu yere bastırır): kilitli ayak gövdenin 0,6 m gerisinde parmak ucunda kalmaz
+const KOP_EN := 0.5
 var _dur_t := 9.0               # kip 2 → 1 geçişinden beri (sn)
 var _kc := Vector3.INF          # bu karenin uyluk başları ortası (ebeveyn uzayı)
 const TEMAS := 0.012
@@ -816,14 +830,25 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		var T := _pt * (hedef[s] as Vector3)
 		var K: Vector3 = kalca[s]
 		var hd := _xz(T, K)
-		if _pel_adim and kip == 1 and bas[s]:
+		if _pel_adim and ((kip == 1 and bas[s]) or (_fxb and not bas[s])):
 			# W19Y4: duran kişide kilitli ayağın YATAY uzaklığından gelen iniş PEL_YATAY'la sınırlı (koşudan duruşta gövde
 			# geride kalan ayaktan uzaklaşınca leğen erim sınırında 20-40 cm iniş/çıkış arasında karede salınıyordu); kalanı
 			# ayak erime çekilir (aşağıda), sıradaki adımla yetişir. Zemin farkından gelen iniş (merdiven, eğim) sınırsız
+			# W19 FX-B: basmayan (salınan/adımdaki) ayakta da (yürüyüş başında uzak hedefli salınan ayak leğeni 56 cm indiriyordu)
 			var yatay := erim - sqrt(maxf(erim * erim - hd * hd, 0.0))
 			hedef_pel = minf(hedef_pel, T.y + erim - K.y - minf(yatay, PEL_YATAY * _ks))
 		elif hd < erim:
-			hedef_pel = minf(hedef_pel, T.y + sqrt(erim * erim - hd * hd) - K.y)
+			var ip := T.y + sqrt(erim * erim - hd * hd) - K.y
+			if _fxb and kip == 2 and bas[s] and not bas[1 - s]:
+				# W19 FX-B TEK DAYANAK: öbür ayak havadayken (dayanaklı kilit KOP'la bırakılmaz) kilitli ayağın animasyon
+				# evinden (H) geride kalışından gelen iniş PEL_YATAY'la sınırlı: evin kendi gereği (koşu/yürüyüş döngüsü) ve
+				# zemin farkı sınırsız. 3 Hikmet yuru2 koşu başında geride kalan sol ayak leğeni 39 cm indiriyordu (diz yere
+				# değecek kadar; iz oyun/s3iz2 f=488-490); kalanı ayak erime çekilir (aşağıda), basma dilimi bitince bırakılır
+				var Th := _pt * Vector3((H[s] as Vector3).x, (hedef[s] as Vector3).y, (H[s] as Vector3).z)
+				var hdh := _xz(Th, K)
+				var ih := Th.y + sqrt(maxf(erim * erim - hdh * hdh, 0.0)) - K.y
+				ip = maxf(ip, minf(ih, 0.0) - PEL_YATAY * _ks)
+			hedef_pel = minf(hedef_pel, ip)
 
 
 	dbg_pel = [(_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w, hedef_pel, duz_w, _pt.origin.y + _root.y]
@@ -849,7 +874,19 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 	for s in 2:
 		if yeni == 2:
-			if adim[s] >= 0.0:
+			if _fxb and adim[s] >= ADIM_BITIR and son[s] != Vector3.INF:
+				# W19 FX-B: inişteki adım olduğu yerde biter (yerdeki yüksekliği adımın hedefinden): ayak basar
+				adim[s] = -1.0
+				var pb := Vector3((son[s] as Vector3).x, (a_son[s] as Vector3).y, (son[s] as Vector3).z)
+				p_bas[s] = pb
+				q_bas[s] = son_q[s]
+				piv[s] = -1
+				piv_n[s] = 0
+				bas[s] = true
+				_birak(s, Vector3.ZERO)
+				hedef[s] = pb
+				zg[s] = pb.y - _tb
+			elif adim[s] >= 0.0:
 				# Yordamsal adımın ortasında yürüyüş başladı: ayak salınımda, kalan fark havada söner
 				adim[s] = -1.0
 				bas[s] = false
@@ -991,7 +1028,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				_birak(s, Vector3.ZERO)
 			# G34d: öbür ayak havadayken basan ayak KOP'la bırakılmaz (yürürken dönüşte animasyonun evi 32 cm'den uzaklaşınca
 			# bırakılıyor, _iki_havada her karede salınımdaki dönüşüyle yeniden bastırıyordu: ayak yerde dönüp süpürüyordu)
-			if _xz(p_bas[s], h) > KOP * _ks and (bas[1 - s] or not dok):
+			if _xz(p_bas[s], h) > KOP * _ks and (bas[1 - s] or not dok or (_fxb and _xz(p_bas[s], h) > KOP_EN * _ks)):
 				bas[s] = false
 				var kp := _kilit_yeri(s)
 				_birak(s, kp - Vector3(h.x, kp.y, h.z))

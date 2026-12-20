@@ -249,6 +249,13 @@ static func _kalas(ag, c: Vector3, rot: Vector3, b: Vector3, col: Color) -> void
 		ag.tri(uc1[0], uc1[i], uc1[i + 1], bas * Vector3.RIGHT, col.darkened(0.15))
 
 
+## Siper modeli (seri/siper, genişlik 2,4 m'ye ölçek 2,45): panel orta yüksekliği katı kutunun ortasında (z 1,0); boy kutunun
+## 2,2 m'sine (model 1,94 m → ×1,16). Panel geriye 12° yatık (model köşelerinden: alt ön kenar x +0,21, tepe +0,03 / 0,79 boy).
+const SIPER_YATIK := 12.0
+const SIPER_MODEL_Z := 0.72
+const SIPER_BOY_K := 1.16
+
+
 ## Gedikte: teslim alanı, tekerlekli siperler (LandWalls._build_breach'teki modelin aynısı), gediğin iki yanında meşale.
 ## Gediğin kendisi (moloz, kırık kenar, 4 aşama) kesimin GedikOnarim parçasıdır.
 func _build_breach_set() -> void:
@@ -260,6 +267,28 @@ func _build_breach_set() -> void:
 		mn.position = m
 		mn.add_to_group("mantlet")
 		add_child(mn)
+		# W19 #31: dokusuz kalas kutuları ve 10 yüzlü tekerlekler (26 şeritlerinde "turuncu düz prizma kümesi", KUTU) yerine onaylı
+		# Bizans siperi modeli (üç haçlı panel + arka destekler; ön yüz modelin +x'i, panel geriye ~12° yatık). Katı kutu aynı ölçüde
+		# kalır, görünmez ve panele yaslanır (ok/taş panelin yüzüne saplansın, havada kalmasın); destekler kutunun arkasında.
+		if GModel.acik() and GModel.var_mi("siper"):
+			var sk := Props.solid(mn, Vector3(2.4, 2.2, 0.2), Vector3(0, 1.3, 1.0), C_WOOD.darkened(0.35), Vector3(-SIPER_YATIK, 0, 0))
+			sk.set_meta("no_climb", true)
+			# Görünmez katı kutu panelin görüş vekili: görüş denetimi (VISAUDIT hidden, canlı portre) paneli bununla sınar
+			sk.set_meta("facade", true)
+			for c in sk.get_children():
+				if c is MeshInstance3D:
+					(c as MeshInstance3D).visible = false
+			var sm := GModel.koy(mn, "siper", Vector3(0, 0, SIPER_MODEL_Z), 0.0, {"on": "+x", "yaw": 180.0, "uyum": "ayak", "ayak": Vector2(2.4, 2.0)})
+			if sm != null:
+				sm.scale = Vector3(1.0, SIPER_BOY_K, 1.0)
+				# Model tek ağ: kutusu panelden öne (şehre) 1 m uzanan ince desteklerin boşluğunu da kapsar; kutu testi (meshhidden)
+				# siperin yanında, desteklerin hizasında duran Giustiniani'yi (26 D0_G_ARROWS) "panelin arkasında" sayıyordu, karede
+				# tamamen görünüyor. Birleşik eşya ağı gibi kutu testinden çıkar; panelin kendisi yukarıdaki vekil katıyla (fizik ışını)
+				# sınanır, ince destekler denetimin kendi kuralıyla (ince direk bir yüzü örtemez) zaten sayılmaz.
+				for mi in sm.find_children("*", "MeshInstance3D", true, false):
+					(mi as Node).get_parent().set_meta("dressing", true)
+				continue
+			sk.free()
 		var sh := Props.solid(mn, Vector3(2.4, 2.2, 0.2), Vector3(0, 1.3, 1.0), C_WOOD.darkened(0.35))
 		sh.set_meta("no_climb", true)
 		for k in 8:

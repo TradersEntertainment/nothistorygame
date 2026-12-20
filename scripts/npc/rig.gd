@@ -181,6 +181,16 @@ func jest_agirlik(yan := "") -> float:
 static var JP_ACIK := not OS.has_environment("GDERI_JPLAN0")
 ## Plan adım 5 (plan sözlüğü 5-10 ve "ben/biz" eşleşmesi); GDERI_JPOZ0=1: plan yalnız 0/2 (tek el) ve 1 (iki el) seçer
 static var JP_POZ := not OS.has_environment("GDERI_JPOZ0")
+## W19 FX-A: KONUŞMA BAŞI JESTİ. Şeritlerde (10a fatih/nihat, 12 nihat, 3 rıza konus) konuşmanın ilk 0,6-0,8 sn'sinde hiç
+## jest yoktu: satır başında 0,3 sn dinlenme (_jilk) + JP_HAZIR, ilk öbek seçimde -2 cezalı, 2,2 sn'den kısa satırda yarı
+## yarıya jestsiz. İnsan konuşmaya çoğunlukla bir hazırlık hareketiyle girer: satır başı dinlenmesi FXA_ILK (kol 0,1 sn'de
+## kalkmaya başlar, ~0,4 sn'de pozda), ilk öbek seçimde öne (+FXA_ILK_PUAN), 1,2 sn'den uzun satırda en az bir jest.
+## GDERI_FXA0=1: eskisi
+static var _fxa0 := OS.has_environment("GDERI_FXA0")
+const FXA_ILK := 0.1
+const FXA_ILK_PUAN := 3.0
+## W19 FX-A: satır başındaki kısa öbek sonraki öbekle birleşir, aradaki durak bundan kısaysa (sn); bkz. _jplan_obekler
+const FXA_ILK_BIRLES := 0.6
 ## Satır sesinin çözümlemesi (jest_ses_coz); GDERI_JSES0=1: öbek ve vurgu zamanları yalnız metinden (_jplan_metin'in
 ## durak modeli)
 static var JP_SES := not OS.has_environment("GDERI_JSES0")
@@ -391,7 +401,7 @@ func _hud_yeni_satir() -> bool:
 func _jplan_kur() -> void:
 	# Satır başında 0,3 sn dinlenme katman geçişi için; konuşma sürerken (el hâlâ kalkıkken, art arda satır) yok: ilk jest hemen
 	# kalkar (W19K2 sonra_3 müfide konus2: önceki satırın jesti sönerken ağırlık 0,8→0,4→1,0, el yarıya inip yeniden kalktı)
-	_jilk = 0.0 if _konus0 and _jy.size() == 12 and maxf(_jw_el(10), _jw_el(11)) > 0.2 else 0.3
+	_jilk = 0.0 if _konus0 and _jy.size() == 12 and maxf(_jw_el(10), _jw_el(11)) > 0.2 else (0.3 if _fxa0 else FXA_ILK)
 	# Konuşma sürerken kurulan plan (önceki replik açıkken talking yükselip uydurma plan kurulmuş, kendi satırı sonra açıldı;
 	# ya da art arda satır) süren jesti kesmez: el kalkmışken iniyor, satır planıyla yeniden kalkıyordu (W19K2 sonra_12
 	# nihat konus: formu gösterirken sol el 0,35 sn kalkıp ağırlık 0,69'da indi, "seğirme"). Süren jest sonuna dek ya da yeni planın
@@ -859,12 +869,24 @@ func _jplan_metin(metin: String, sure: float, anahtar: String) -> void:
 func _jplan_obekler(obekler: Array, sure: float) -> void:
 	var r_dolu := beam_arm or (_held != null and not _held_read)       # Rig 'r' kolu fenerde/eşyada: jest 'l' eliyle
 	var l_dolu := tuck_l
+	# W19 FX-A: satır başındaki kısa öbek ("Yönetmelik" 0,04-0,66, "Bay Tolga." 0-0,82, "Nihat Bey." 0,02-0,56 sn) aşağıdaki
+	# 0,6 sn tutma süzgecinde düşüyor, ilk jest ikinci öbekle kalkıyordu (tests/_fxa/plan_olc: ilk kalkış D3_R_13 0,60,
+	# D3_M_05 0,46, D10A_N_01 1,04 sn; şerit s43/a3 riza konus2 jr 0,5 sn'de). Konuşan insan ilk sözcükte kalkan eli kısa
+	# soluk boyunca tutar: ilk öbek süzgeçte düşüyor ve sonraki FXA_ILK_BIRLES içinde başlıyorsa ikisi tek öbek. GDERI_FXA0=1: eskisi
+	if not _fxa0 and not _jgenel and obekler.size() >= 2:
+		var o0: Array = obekler[0]
+		var o1: Array = obekler[1]
+		var tut0 := minf(float(o0[1]) + 0.15, sure - 0.35) - maxf(float(o0[0]), _jilk + JP_HAZIR)
+		if (int(o0[2]) < 3 or tut0 < 0.6) and float(o1[0]) - float(o0[1]) < FXA_ILK_BIRLES:
+			var bir: Array = [o0[0], o1[1], int(o0[2]) + int(o1[2]), o1[3], (o0[4] as Array) + (o1[4] as Array),
+					bool(o0[5]) or bool(o1[5])]
+			obekler = [bir] + obekler.slice(2)
 	var hedef_n := 0
 	if _jgenel:
 		hedef_n = 0               # sayı yok: sırayla (aşağıda)
 	elif sure >= 2.2:
 		hedef_n = clampi(int(round(sure / 3.0 + randf_range(-0.3, 0.3))), 1, 3)
-	elif randf() < 0.5:
+	elif randf() < 0.5 or (not _fxa0 and sure >= 1.2):
 		hedef_n = 1
 	var aday: Array = []
 	for k in obekler.size():
@@ -872,7 +894,7 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 		# Jest en az 0,6 sn tutulabilmeli (satır sonundan 0,35 sn önce iner): yoksa kalkıp hemen inen kol seğirme gibi
 		if int(o[2]) < 3 or minf(float(o[1]) + 0.15, sure - 0.35) - maxf(float(o[0]), _jilk + JP_HAZIR) < 0.6:
 			continue
-		var a := float(o[2]) + (3.0 if o[3] in ["?", "!"] else 0.0) - (2.0 if k == 0 and not _jgenel else 0.0) \
+		var a := float(o[2]) + (3.0 if o[3] in ["?", "!"] else 0.0) + (0.0 if k != 0 or _jgenel else (-2.0 if _fxa0 else FXA_ILK_PUAN)) \
 				+ (2.0 if o[5] and JP_POZ else 0.0)
 		aday.append([a * randf_range(0.6, 1.4), k])
 	aday.sort_custom(func(x, y): return x[0] > y[0])
@@ -3642,6 +3664,39 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 	var zs: float = tek[2]
 	var sol := K == arm_l
 	match kind:
+		"surprise" when not _fxa0:
+			# W19 FX-A İRKİLME (asimetrik): 3 D3_H_17 şeridinde (iki puanlayıcı 4/4) iki el omuz/çene hizasında ayna simetrisinde
+			# ("ta-da", dirsekler yana), el 2 karede kalçadan omza fırlıyordu. İnsan irkilmesi: baskın el göğse (sternum) gelir,
+			# öbür el az kalkıp uyluğun önünde kalır ve biraz geç başlar; kalkış 0,45 sn (SINE)
+			var O: Node3D = arm_r if K == arm_l else arm_l
+			var DO: Node3D = elbow_r if K == arm_l else elbow_l
+			tw.set_parallel(true)
+			# Baskın el göğsün önüne: üst kol önde ve içe dönük (y, "hand_in_coat"/"arms_folded" pozlarındaki gibi; tepkide
+			# burulma yok). W19 FX-A 2. tur: y 0 ile (x -0,55, açılma -0,08) e3 stüdyoda el omuz hizasında yüzün yanında,
+			# omuz çizgisinin dışında ("el kaldırma"); 3 D3_H_17 şeridinde göğüs hizasında gövdenin yanında. y -0,42 / dirsek
+			# -1,85'te (e4) el çenede, Fatih'te karşı omza dek: y -0,32, dirsek -1,6 (el göğüs önünde)
+			tw.tween_property(K, "rotation", _ek(Vector3(-0.42, -0.32 * zs, -0.15 * zs), sol), 0.45)
+			if D:
+				tw.tween_property(D, "rotation:x", -1.6, 0.45)
+			# Öbür kol az kalkar, dirsek az bükük (W19 FX-A 2. tur: x -0,28 / dirsek -1,05 / açılma 0,1'de 3 D3_H_17 şeridinde
+			# Hikmet'in sağ eli kalçanın dışında, dirsek yana "tavuk kanadı"; e2 stüdyoda bilek omuz->bilek 12-15° dışarı,
+			# üst kol 4-6° içerdeyken: bükülen ön kol dışa açılıyor (tepkide burulma yok)). El uyluğun önünde, gövdeye yakın
+			tw.tween_property(O, "rotation", _ek(Vector3(-0.18, 0, 0.05 * -zs), not sol), 0.4).set_delay(0.08)
+			if DO:
+				tw.tween_property(DO, "rotation:x", -0.7, 0.4).set_delay(0.08)
+			tw.tween_property(body, "rotation:x", -0.08, 0.45)
+			if head:
+				tw.tween_property(head, "rotation:x", -0.15, 0.45)
+			if brows:
+				tw.tween_property(brows, "position:y", _brow_y0 + 0.03, 0.45)
+			tw.set_parallel(false)
+			tw.tween_property(K, "rotation", _ek(Vector3(-0.36, -0.3 * zs, -0.15 * zs), sol), EMOTE_IRK_IN)
+			if D:
+				tw.parallel().tween_property(D, "rotation:x", -1.5, EMOTE_IRK_IN)
+			tw.parallel().tween_property(O, "rotation", _ek(Vector3(-0.14, 0, 0.05 * -zs), not sol), EMOTE_IRK_IN)
+			if DO:
+				tw.parallel().tween_property(DO, "rotation:x", -0.6, EMOTE_IRK_IN)
+			tw.parallel().tween_property(body, "rotation:x", -0.05, EMOTE_IRK_IN)
 		"surprise":
 			# İrkilme: kollar göğsün önüne kalkar (eller göğüs-çene hizasında, dirsek bükük), sonra biraz iner. Eski poz
 			# kolları başın üstüne (−2,6) kaldırıyordu: konuşmanın ilk 0,8 sn'si V kol (3, D3_H_17), "çok açık"

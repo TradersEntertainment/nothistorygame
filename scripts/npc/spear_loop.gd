@@ -11,6 +11,16 @@ var _yaw := 0.0
 var _jab := 0.0
 var _stones: Array = []      # [MeshInstance3D, hız]
 var _held: MeshInstance3D    # atılmadan önce baş üstünde tutulan taş
+## W19 FX-C: mızrak dürtme pozuna tek karede girip tek karede dinlenmeye dönüyordu (26 biz-mizrakci-11 #4→#5: sap öne-aşağı
+## çaprazdan dikeye, tutan el göğüsten kalçaya bir karede); dürtüşte sap 0,65 m'yi bir karede gidip geliyordu. Dürtme pozunun
+## ağırlığı FXC_DON sn'de açılıp kapanır (sap dinlenme yeri ile dürtme yeri arasında süzülür, el sapı izler), dürtüş öne
+## FXC_ITME sn'de hızlı, geri FXC_GERI sn'de çekilir. GDERI_FXC0=1: eski yol
+static var FXC := not OS.has_environment("GDERI_FXC0")
+const FXC_DON := 0.35
+const FXC_ITME := 0.1
+const FXC_GERI := 0.28
+var _w := 0.0        # dürtme pozunun ağırlığı (0 dinlenme, 1 dürtme)
+var _off := 0.0      # sapın el boyunca kayması (m; dürtüş ileri artı)
 ## Yer değiştirmekte olanların varacağı yerler (global; örnek kimliği → Vector3). Komşu nöbetçi o an yürüyorsa şimdiki yeri
 ## değil varacağı yer dolu sayılır: ikisi aynı anda birbirine doğru kayıp aynı noktada kalıyordu (26 =hold_box, 6 koşuda 1
 ## VISAUDIT overlap Garrison/Garrison)
@@ -36,14 +46,29 @@ func _process(delta: float) -> void:
 	var sp := p.find_child("Spear", true, false) as Node3D
 	match _state:
 		"watch", "lean", "shift":
-			_spear_rest(sp)
+			if FXC:
+				_w = maxf(_w - delta / FXC_DON, _kol_kalkik(p, sp))
+				_off = move_toward(_off, 0.0, delta * 2.0)
+				_spear_karis(p, sp)
+			else:
+				_spear_rest(sp)
 		"thrust":
 			_jab += delta
 			var out := fmod(_jab, 0.5) < 0.22
 			p.rig.activity = "thrust_b" if out else "thrust_a"
-			_spear_down(p, sp, 0.1 if out else -0.55)
+			if FXC:
+				_w = minf(1.0, _w + delta / FXC_DON)
+				_off = _itme(fmod(_jab, 0.5))
+				_spear_karis(p, sp)
+			else:
+				_spear_down(p, sp, 0.1 if out else -0.55)
 		"throw":
-			_spear_rest(sp)
+			if FXC:
+				_w = maxf(_w - delta / FXC_DON, _kol_kalkik(p, sp))
+				_off = move_toward(_off, 0.0, delta * 2.0)
+				_spear_karis(p, sp)
+			else:
+				_spear_rest(sp)
 			if p.rig.activity == "throw_up":
 				if not is_instance_valid(_held):
 					_held = _stone_mesh()
@@ -147,6 +172,78 @@ func _spear_down(p: Person, sp: Node3D, off: float) -> void:
 	var b := p.global_basis.orthonormalized() * Basis(Vector3.RIGHT, 2.2)
 	var hand := (sp.get_parent() as Node3D).global_transform * Vector3(0, -0.28, 0.06)
 	sp.global_transform = Transform3D(b, hand + b.y * off)
+
+
+## W19 FX-C: dürtüşün sap kayması (m), yarım saniyelik döngünün içinde: FXC_ITME sn'de geriden (−0,55) öne (0,1), 0,22'ye dek
+## önde, sonra FXC_GERI sn'de geri (eskisi iki değer arasında tek karede atlıyordu)
+static func _itme(ph: float) -> float:
+	if ph < FXC_ITME:
+		return lerpf(-0.55, 0.1, smoothstep(0.0, 1.0, ph / FXC_ITME))
+	if ph < 0.22:
+		return 0.1
+	return lerpf(0.1, -0.55, smoothstep(0.0, 1.0, (ph - 0.22) / FXC_GERI))
+
+
+## W19 FX-C: sap dinlenme yeri ile dürtme yeri arasında (_w ağırlığı, yumuşak); ağırlık sıfıra inince dinlenme yeri birebir geri
+func _spear_karis(p: Person, sp: Node3D) -> void:
+	if sp == null:
+		return
+	# Kadro modeli (GDeri._dinlen) mızrağı her yazımda bebeğin kendi dönüşümünden ("gd_dinlen") kurar ve sarkan ön kolda dik
+	# yöne çevirir: o meta durdukça buranın sp.transform yazımı yok sayılıyordu (dürtmeden dönüşte mızrak, ön kol inip
+	# _dinlen devreye girdiği karede yakalanan yerde donup dikleşiyordu). Dinlenme yeri o metadan okunur, yazılan da ona yazılır
+	if not sp.has_meta("rest"):
+		if _w <= 0.0:
+			return
+		sp.set_meta("rest", sp.get_meta("gd_dinlen") if sp.has_meta("gd_dinlen") else sp.transform)
+	var rest: Transform3D = sp.get_meta("rest")
+	if _w <= 0.0:
+		sp.transform = rest
+		sp.remove_meta("rest")
+		sp.remove_meta("fxc_karis")
+		if sp.has_meta("gd_dinlen"):
+			sp.set_meta("gd_dinlen", rest)
+		return
+	# Sapın doğrultusu dinlenmedekinden dürtmedekine en kısa yay üstünde döner (tam dönüşümler arası küresel ara değer, dinlenme
+	# yeri dirsekle oynarken yön değiştirip sapı bir karede 87° savuruyordu: stüdyo mz1 f=14); kavrama noktası (düğümün kökü)
+	# elde kalır, dürtüşün kayması ağırlıkla açılır
+	var ust := sp.get_parent() as Node3D
+	var rg := ust.global_transform * rest
+	var da := (p.global_basis.orthonormalized() * Basis(Vector3.RIGHT, 2.2)).y.normalized()
+	var r0 := rg.basis.y.normalized()
+	# Başlangıç doğrultusu: kadro modelinde dinlenmedeki mızrağın göründüğü dik yön (GDeri DINLEN "spear": 4° öne, 3° dışa).
+	# Bebeğin dinlenme yeri ön kola bağlı: kol dürtmeye kalkarken o doğrultu geriye-aşağı dönüyor, sap ondan başlayınca 170°'ye
+	# savruluyordu (stüdyo mz3 f=7-11, karede 35°)
+	var ra := r0
+	if _gderi(p):
+		var gb := p.rig.body.global_basis.orthonormalized()
+		var dis := gb.x * signf(gb.x.dot(ust.global_position - p.rig.body.global_position) + 1e-4)
+		ra = (gb.y * cos(deg_to_rad(4.0)) + gb.z * sin(deg_to_rad(4.0))).normalized()
+		ra = (ra * cos(deg_to_rad(3.0)) + dis * sin(deg_to_rad(3.0))).normalized()
+	var k := smoothstep(0.0, 1.0, _w)
+	sp.set_meta("fxc_karis", k)      # GDeri._dinlen bu kadar zayıflar (yatık sapın dibini yere çekmesin)
+	var ax := ra.slerp(da, k).normalized()
+	var hand := ust.global_transform * Vector3(0, -0.28, 0.06)
+	sp.global_transform = Transform3D(Basis(Quaternion(r0, ax)) * rg.basis, hand + ax * _off * k)
+	if sp.has_meta("gd_dinlen"):
+		sp.set_meta("gd_dinlen", sp.transform)
+
+
+## W19 FX-C: kadro modeli giyili mi (mızrağın dinlenme yönünü GDeri._dinlen kurar)
+static func _gderi(p: Person) -> bool:
+	var g := p.get_node_or_null("GDeri")
+	return g != null and g.has_method("giyili") and g.giyili() and p.rig != null and p.rig.body != null
+
+
+## W19 FX-C: dürtme ağırlığının inebileceği en düşük değer: kadro modelinde bebeğin ön kolu kalkıkken (GDeri._dinlen ağırlığı
+## 1 − smoothstep(55°, 95°)) mızrak bebeğin dirseğine bırakılırsa sap ön kolun doğrultusuna (geriye-aşağı) bir karede dönüyordu;
+## ağırlık ön kol inene dek o kadar kalır
+func _kol_kalkik(p: Person, sp: Node3D) -> float:
+	if sp == null or not _gderi(p):
+		return 0.0
+	var ust := sp.get_parent() as Node3D
+	var asagi := -p.rig.body.global_basis.orthonormalized().y
+	var aci := acos(clampf((ust.global_basis * Vector3.DOWN).normalized().dot(asagi), -1.0, 1.0))
+	return smoothstep(deg_to_rad(55.0), deg_to_rad(95.0), aci) if _w > 0.0 else 0.0
 
 
 func _fwd(p: Person) -> Vector3:
