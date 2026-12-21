@@ -1612,6 +1612,10 @@ func _kur() -> void:
 		_yen_hazirla()
 	kurulan += 1
 	kurulum_us += Time.get_ticks_usec() - t0
+	# W20 (12b YUKLEMEAUDIT): sahnedeki kişilerin kurulumu sahne hazır olduktan sonraki İLK karede topluca yapılır (perde
+	# 2 kare daha açık); ağ önbelleği sıcakken (_etek_kur yok) bu karede hiç nabız yoktu: 12b'de 4,0–4,8 sn tek boşluk
+	# (model başına ilk yükleme 0,2–0,43 sn). Kişi başına nabız: pencere iletileri işlenir, saat çarkı döner
+	LoadingScreen.nabiz("gderi_kur")
 	if not _uyarildi.has("+" + ad):
 		_uyarildi["+" + ad] = true
 		print("GDERI giydi %s (%s)" % [ad, c[1]])
