@@ -8707,17 +8707,35 @@ func _yassi_el_izle() -> void:
 static var KAY_ESYA := not OS.has_environment("GDERI_KAYESYA0")
 const KAY_ESYA_META := "gd_kay_x"
 var _kay_tasinan: Node3D = null
+## W20 (#58): model kalkınca onunla taşınan eşyalar (_kol_yeniden); sonraki aktarımın başında geri konur
+var _kalk_tasinan: Array[Node3D] = []
 
 func _kay_esya_geri() -> void:
+	# W20 (#58): model kalkınca (_kol_yeniden) onunla taşınan eşyalar da geri konur
+	if not _kalk_tasinan.is_empty():
+		var kl := _kalk_tasinan
+		_kalk_tasinan = []
+		for k in kl:
+			if is_instance_valid(k):
+				_esya_geri_koy(k)
 	if _kay_tasinan == null:
 		return
-	var n := _kay_tasinan
+	var n = _kay_tasinan
 	_kay_tasinan = null
-	if is_instance_valid(n) and n.has_meta(KAY_ESYA_META):
+	if is_instance_valid(n):
+		_esya_geri_koy(n)
+
+
+## Eşya bu arada silinmiş olabilir (24o: kalkışta taşınan eşya bir sonraki aktarımdan önce serbest): çağıran geçerliliğe bakar
+func _esya_geri_koy(n: Node3D) -> void:
+	if n.has_meta(KAY_ESYA_META):
 		# Yalnız konum geri konur; dönüşü Rig.update her karede held_basis() ile yeniden yazar (bir kare eski dönüşü geri
 		# koymak eşyayı bir kare eski yöne çeviriyordu: çürütücü, f=27 el 10 cm / kart-el 56°). Rig dönüşü yazmadıysa (taşınan
 		# dönüş duruyorsa) eski dönüş de geri konur
 		var kx: Array = n.get_meta(KAY_ESYA_META)
+		if kx.size() > 2 and kx[2] != n.get_parent():
+			n.remove_meta(KAY_ESYA_META)      # bu arada başka ele/yere geçti: eski yerel konum yeni ebeveynde anlamsız
+			return
 		n.position = (kx[0] as Transform3D).origin
 		if n.basis.is_equal_approx(kx[1] as Basis):
 			n.basis = (kx[0] as Transform3D).basis
@@ -8931,14 +8949,63 @@ func _koltuk_yerlestir() -> void:
 
 ## Model kalkınca eşya tutan kol yeniden çözülür (el kabzada kalır; önceden el kalkış kadar yukarı kayıyordu: çömelen okçu,
 ## mızraklı ve kalkanlı, G27 KAVRAMAAUDIT is=crouch)
+## W20 (#58, 26 KAVRAMAAUDIT spear is=crouch): çömelme ve oturmada model, bacakları bebeğinkinden uzun olduğu için yere
+## girmesin diye kalkar (_zemin_tut; 26'da 17-34 cm). Eşya bebeğin elinde (dünyada) kalıyor, kol ona yeniden çözülüyordu:
+## bebeğin omuz üstünde tuttuğu mızrağın kabzası modelin omzuna düşüyor, kol tümüyle katlanıp el omzun içine giriyordu
+## (erim payı 0,13-0,36; denetime denk gelen karede parmak ucu 1 cm). Bebeğin ön kolunda tutulan eşya (kv_e) model kalkınca
+## onunla taşınır: kol bebeğin tuttuğu gibi kalır, kavrama hedefi eşyayla birlikte kayar. Devirdeki, gösterilen, okunan
+## eşya ve tepsi kendi yollarında; omuz kalası ve baş üstü kalkan _tutus_son'da. GDERI_KALKESYA0=1: eski yol
+static var KALK_ESYA := not OS.has_environment("GDERI_KALKESYA0")
+
+func _kalk_esya(z: Dictionary) -> Node3D:
+	if not KALK_ESYA or int(z.get("kv_t", -9)) != _son_kare or int(z.get("gy_t", -1)) == _son_kare:
+		return null
+	var e: Array = z.get("kv_e", [])
+	if e.size() < 2 or not is_instance_valid(e[1]) or not (e[1] is Node3D) or str(z.get("kv_tur", "")) != str(e[0]):
+		return null      # bu karenin tutuşu o eşyadan kurulmadı (iki elli alet, kucak, çimdik): eski yol
+	var n: Node3D = e[1]
+	var el: Node3D = z["piv"][1]
+	if not is_instance_valid(el) or not el.is_ancestor_of(n):
+		return null
+	if n.has_meta("devir_q") or n.has_meta("devir_kay") or n.has_meta("gd_devir") or kisi.get("_devir_veren") == true:
+		return null
+	if n == rig.get("_held") and rig._held_read:
+		return null
+	if not _yassi_iz.is_empty() and _yassi_iz[0] == n:
+		return null
+	return n
+
+
 func _kol_yeniden(gx0: Transform3D) -> void:
 	var inv := skel.global_transform.affine_inverse()
+	var Dw := skel.global_transform * gx0.affine_inverse()
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol" or not z.get("ik_bu", false) or not z.has("ik_arg"):
 			continue
 		var a: Array = z["ik_arg"]
 		if z.has("kv_gx"):
 			z["kv_gx"] = skel.global_transform     # denetim kalkmış iskeletle ölçer (kabza dünyada yerinde)
+		var ke := _kalk_esya(z)
+		if ke != null:
+			# W20 (#58): eşya modelle birlikte kalkar; kol pozu yeniden çözülmez
+			if not ke in _kalk_tasinan:
+				var x0 := ke.transform
+				ke.global_transform = Dw * ke.global_transform
+				if not ke.has_meta(KAY_ESYA_META):
+					ke.set_meta(KAY_ESYA_META, [x0, ke.basis, ke.get_parent()])
+				else:
+					ke.set_meta(KAY_ESYA_META, [(ke.get_meta(KAY_ESYA_META) as Array)[0], ke.basis, ke.get_parent()])
+				_kalk_tasinan.append(ke)
+				_ciz(ke)
+			if z.has("kv_P"):
+				z["kv_P"] = Dw * (z["kv_P"] as Vector3)
+			if z.has("kv_A"):
+				z["kv_A"] = (Dw.basis * (z["kv_A"] as Vector3)).normalized()
+			if z.has("kv_N"):
+				z["kv_N"] = (Dw.basis * (z["kv_N"] as Vector3)).normalized()
+			if z.has("hedef_w"):
+				z["hedef_w"] = Dw * (z["hedef_w"] as Vector3)
+			continue
 		# Model kalkınca kabza omuza göre aşağıda kalır: kolun erimi yeniden (eski uzama ile el kabzaya yetişmiyordu)
 		var hdf: Vector3 = inv * (gx0 * (a[2] as Vector3))
 		var uzat := clampf((hdf - (z["s"] as Vector3)).length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
@@ -9895,9 +9962,44 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 				P = P.lerp(Geometry3D.get_closest_point_to_segment(hdf_bebek, pa, pb), kalk)
 				pole = pole * (1.0 - kalk)
 				fd = fd.lerp(fd_b, kalk).normalized()
+			if KABZA_ERIM:
+				P = _kabza_erim(P, pa, pb, s, boy * KABZA_ERIM_EN)
 		else:
 			P = Geometry3D.get_closest_point_to_segment(hdf_bebek, pa, pb)
 	return _kavra_son(z, b, P, A, fd, r_s, olc, n_ist, pole)
+
+
+## W20 (#58, 26 KAVRAMAAUDIT spear is=crouch): bebek mızrağı omzunun hizasında tutunca (çömelmiş sur mızraklısı, "ideal"
+## tutuşun kalk dalı) kabza noktası modelin omzunun 13-15 cm yanına düşüyordu (kol boyunun %23'ü): kol tümüyle katlanıyor,
+## el omzun içine giriyor, IK o bükümde 1 cm şaşıyordu (parmak ucu > KAVRAMA_UC). Uzun sapta el sap boyunca kayabilir:
+## kabza noktası omuzdan en az KABZA_ERIM_EN × (üst kol + ön kol) uzakta, sapın üstünde en yakın noktaya kayar (dirsek
+## içte ≈ 50°). Ayakta ve yürürken nokta zaten uzakta (değişmez). GDERI_KABZAERIM0=1: eski yol
+static var KABZA_ERIM := not OS.has_environment("GDERI_KABZAERIM0")
+const KABZA_ERIM_EN := 0.42
+
+static func _kabza_erim(P: Vector3, pa: Vector3, pb: Vector3, s: Vector3, r: float) -> Vector3:
+	if (P - s).length() >= r:
+		return P
+	var d := pb - pa
+	var l2 := d.length_squared()
+	if l2 < 1e-8:
+		return P
+	var t0 := clampf((P - pa).dot(d) / l2, 0.0, 1.0)
+	# |pa + d·t − s|² = r²
+	var w := pa - s
+	var bq := d.dot(w)
+	var disk := bq * bq - l2 * (w.length_squared() - r * r)
+	var uzak := pa if (pa - s).length() > (pb - s).length() else pb
+	if disk < 0.0:
+		return uzak
+	var kok := sqrt(disk)
+	var en := -1.0
+	for t: float in [(-bq - kok) / l2, (-bq + kok) / l2]:
+		if t >= 0.0 and t <= 1.0 and (en < 0.0 or absf(t - t0) < absf(en - t0)):
+			en = t
+	if en < 0.0:
+		return uzak
+	return pa + d * en
 
 
 ## 0.99.135 (G27 Faz 0 denetimi 1, 3 ve 4: meşale yüze giriyor, kılıç göbeğe yatıyor, mızrak öne yatık ve dibi havada).
