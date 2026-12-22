@@ -61,6 +61,8 @@ def dis_yayi(A, ust=True):
             ek = -0.16 * (1 - np.clip(ara / 0.5, 0, 1)) ** 1.6
         hh = h * boy + ek
         t = (-uc + hh) * V if ust else (-uc - hh) * V
+        if not ust:                         # alt yay yanlarda alçalır (3/4 bakışta uzak yanda dişler basamak gibi yükselmesin)
+            t = t - 0.32 * V * np.clip((np.abs(s2) / H - 0.9) / 1.6, 0, 1) ** 1.5
         k = 1.0 if 1 <= r <= 5 else (0.35 if r >= 6 else 0.6)
         out[r] = np.stack([s2, t, xe + o * X + kab * k], 1)
     U = (s - s[0]) / (s[-1] - s[0])

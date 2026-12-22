@@ -204,6 +204,8 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) for x in bilgi["ic"]]
     ic = yumusak_ara(v, dug, renk)
+    # yanağın iç duvarı (köşeler) boğazdan açık: 3/4 bakışta uzak köşe koyu üçgen okunmasın
+    ic = ic * (1 + 0.95 * smooth(0.55, 0.95, np.abs(np.cos(ph))) * (1 - smooth(sv[1 + KD + ND], 1.0, v)))[..., None]
     k = smooth(sv[1 + KD + 4] * 0.4 + sv[1 + KD + 5] * 0.6, sv[1 + KD + 6], v)[..., None]
     out = d * (1 - k) + ic * k
     gr = gurultu(u.shape, 5, 11) * 0.012 + gurultu(u.shape, 1.6, 12) * 0.008

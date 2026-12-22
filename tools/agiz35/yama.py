@@ -425,6 +425,10 @@ def kur(ad, m, ay, ornek):
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11)
             P[a:b, 1] += 0.55 * A.V * (1 - smooth(0.1, 0.75, u)); P[a:b, 2] += 0.30 * A.X * (1 - smooth(0.0, 0.5, u))
+        if DURUM[d]["dil_yan"]:             # yayvan ses: dilin yanları azı dişlerine değer (uzak köşede dil birden bitip koyu boşluk kalmasın)
+            a, b = ag.dil["dil"]; g = DURUM[d]["dil_yan"]
+            kn = np.abs(np.tile(np.sin(np.linspace(-1, 1, 11) * np.pi / 2), 8)); u = np.repeat(np.linspace(0, 1, 8), 11)
+            P[a:b, 0] *= 1 + 0.30 * g * smooth(0.0, 0.3, u); P[a:b, 1] += 0.30 * A.V * g * kn ** 2 * smooth(0.0, 0.3, u)
         if DURUM[d]["dil_geri"]:            # o/u: dil geri çekilir, ucu iner (ağız deliğinde top gibi durmasın)
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11); g = DURUM[d]["dil_geri"]
