@@ -1,0 +1,550 @@
+#!/usr/bin/env python3
+"""G35 GERÇEK AĞIZ YAMASI (Blender, bpy; tümü kodla).
+
+  python tools/agiz35/yama.py <model> [--kaynak=<glb>] [--cikti=<glb>] [--ornek=48]
+
+Eski yüzde ağız çevresini (burun altı – çene çukuru – yanak kıvrımı içi) düzgün bir eğri boyunca keser, yerine halkalı
+gerçek ağız koyar: dudaklar (kabarık ön yüz, ıslak temas, iç yüz), ağız boşluğu, üst/alt diş yayı ve diş eti, dil, (varsa)
+bıyık hacmi. Eski ağın KÖŞELERİ bit bit aynı kalır (gövde, el, giysi, yüz); yalnız dizin değişir, kesim köşeleri sona
+eklenir. Ağız ayrı bir ağdır (düğüm "Agiz35", aynı deri/skin), ağız şekilleri karışım şeklidir (blend shape), çene inişi
+Jaw kemiğinden gelir. Doku: yamanın kendi atlası (rengi eski yüz dokusundan akar), Blender Cycles ile ortam gölgesi (AO)
+pişirilir. Araç tekrar koşulabilir: girdi zaten yamalıysa önce yama sökülür. Ayar: ayar.json (model başına)."""
+import io
+import json
+import os
+import sys
+
+import bpy  # noqa: F401
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import boya  # noqa: E402
+import parca  # noqa: E402
+import sekil  # noqa: E402
+from sekil import N, KD, ND, BOSLUK, DURUM, SIRA, smooth  # noqa: E402
+from yuzey import KADRO, KOK, Kesim, Taban, Yuzey, deri_ucgen, dizi_agirlik, doku, halka, kes, kose_uret, yukle  # noqa: E402
+from glb import acc, ekle, yaz  # noqa: E402
+
+DUGUM = "Agiz35"
+IC_VARS = [[166, 90, 80], [156, 86, 76], [142, 78, 69], [126, 70, 61], [112, 62, 54], [94, 52, 46]]
+
+
+# ------------------------------------------------------------------------------------------------ söküm (yeniden koşum)
+def sok(yol):
+    """Yamalı GLB'yi yama öncesine döndürür (kendi eklediklerini siler); yamasızsa olduğu gibi"""
+    from glb import oku
+    j, b = oku(yol)
+    ex = j.get("extras", {}).get("agiz35")
+    if not ex:
+        return j, b, False
+    b = b[:ex["bin_boy"]]
+    e = ex["eski"]
+    j["accessors"] = j["accessors"][:e["accessors"]]
+    j["bufferViews"] = j["bufferViews"][:e["bufferViews"]]
+    j["images"] = j["images"][:e["images"]]; j["textures"] = j["textures"][:e["textures"]]; j["materials"] = j["materials"][:e["materials"]]
+    j["meshes"] = j["meshes"][:e["meshes"]]
+    n = e["nodes"]
+    for x in j["nodes"][:n]:
+        if "children" in x:
+            x["children"] = [c for c in x["children"] if c < n]
+    for sc in j["scenes"]:
+        sc["nodes"] = [x for x in sc["nodes"] if x < n]
+    j["nodes"] = j["nodes"][:n]
+    j["meshes"][0]["primitives"][0].update(e["prim"])
+    del j["extras"]["agiz35"]
+    return j, b, True
+
+
+def yukle_temiz(ad, yol):
+    j, b, eski = sok(yol)
+    if eski:
+        gec = os.path.join("/tmp", "agiz35_%s_%d.glb" % (ad, os.getpid()))
+        yaz(gec, j, bytearray(b))
+        m = yukle(ad, gec)
+        os.remove(gec)
+        return m
+    return yukle(ad, yol)
+
+
+# ------------------------------------------------------------------------------------------------ ağ toplama
+class Ag:
+    """Parça parça köşe/üçgen toplayıcı. ana[i]: aynı topolojik köşenin ilk kopyası (UV dikişi)"""
+
+    def __init__(self):
+        self.P, self.UV, self.AG, self.F, self.ana, self.I = [], [], [], [], [], []
+        self.n = 0
+        self.dil = {}
+
+    def ekle(self, ad, P, UV, AG, bayrak, ana=None):
+        k = len(P)
+        self.dil[ad] = (self.n, self.n + k)
+        self.P.append(P); self.UV.append(UV); self.AG += AG
+        self.F.append(np.broadcast_to(np.asarray(bayrak, float), (k, 2)).copy())
+        self.ana.append((np.arange(k) if ana is None else ana) + self.n)
+        self.n += k
+        return self.n - k
+
+    def ucgen(self, t):
+        self.I += [tuple(x) for x in t]
+
+
+def izgara_ucgen(b0, R, C, ters=False):
+    t = []
+    for r in range(R - 1):
+        for c in range(C - 1):
+            a, b, d, e = b0 + r * C + c, b0 + r * C + c + 1, b0 + (r + 1) * C + c, b0 + (r + 1) * C + c + 1
+            q = [(a, b, e), (a, e, d)]
+            t += [x[::-1] for x in q] if ters else q
+    return t
+
+
+def normaller(P, I, ana):
+    n = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    o = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(o, ana[I[:, k]], n)
+    o = o[ana]
+    return o / (np.linalg.norm(o, axis=1, keepdims=True) + 1e-20)
+
+
+def dunya(q, ay):
+    """yerel (s,t,x) → model (x,y,z)"""
+    q = np.asarray(q)
+    return np.stack([q[..., 2], q[..., 1] + ay["y0"], q[..., 0] + ay["z0"]], -1)
+
+
+def kur(ad, m, ay, ornek):
+    olcu = json.load(open(os.path.join(KOK, "tools", "yuz", "olcu.json")))[ad]
+    adl = m["adlar"]
+    hi, ji = adl.index("Head"), adl.index("Jaw")
+    jaw = m["bag"][ji][:3, 3]
+    jaw_aci = float(ay.get("cene", olcu["jaw_aci"]))
+    # --- kesim
+    k = kes(m, ay)
+    P2, N2, UV2, C2, AG2 = kose_uret(m, k["yeni"])
+    nP = len(m["P"])
+    lp, kot = halka(P2, [(a - nP, b - nP) for a, b in k["kenar"]])
+    if kot or len(lp) != 1:
+        raise SystemExit("AGIZ35 HATA %s: kesim halkasi tek degil: %s kotu=%d" % (ad, [len(x) for x in lp], len(kot)))
+    lp = lp[0]
+    HP = P2[lp]
+    yer = np.stack([HP[:, 2] - ay["z0"], HP[:, 1] - ay["y0"], HP[:, 0]], 1)
+    al = 0.5 * np.sum(yer[:, 0] * np.roll(yer[:, 1], -1) - np.roll(yer[:, 0], -1) * yer[:, 1])
+    if al < 0:
+        lp = lp[::-1]; yer = yer[::-1]
+    # başlangıç: sağ köşe yönü (açı 0'a en yakın)
+    b0 = int(np.argmin(np.abs(np.arctan2(yer[:, 1], yer[:, 0]))))
+    lp = lp[b0:] + lp[:b0]; yer = np.roll(yer, -b0, axis=0)
+    HN = N2[lp]; HA = [AG2[i] for i in lp]
+    # --- taban yüzey
+    deri = m["I"][deri_ucgen(m)]
+    yz = Yuzey(m, deri, ay)
+    F = Kesim(ay)(m["P"])
+    kul = np.unique(deri)
+    s_, t_ = m["P"][:, 2] - ay["z0"], m["P"][:, 1] - ay["y0"]
+    yakin = kul[(F[kul] > 0) & (F[kul] < 0.45) & (m["P"][kul, 0] > 0.03)]
+    if ay.get("burun"):
+        yakin = yakin[~((m["P"][yakin, 0] > ay["burun"][0]) & (t_[yakin] > ay["burun"][1]))]
+    X, _, _ = yz.x(s_[yakin], t_[yakin])
+    yakin = yakin[np.abs(X - m["P"][yakin, 0]) < 0.004]
+    nok = [yer, np.stack([s_[yakin], t_[yakin], m["P"][yakin, 0]], 1)]
+    if ay.get("taban"):
+        nok.append(np.array(ay["taban"], float))
+    B = Taban(np.concatenate(nok), ay.get("taban_yumusat", 1e-4))
+    A = sekil.Agiz(ay, B, yer, jaw[:2], jaw_aci)
+    # --- satırlar: her durumda (satır, N, 3)
+    bos = A.bosluk()
+
+    def satirlar(d):
+        dd = A.konum(d if d else sekil.durum())["dudak"]
+        return np.concatenate([A.deri(d), dd, bos], 0)
+    R0 = satirlar(None)
+    RS = {k_: satirlar(DURUM[k_] | ay.get("durum", {}).get(k_, {})) for k_ in SIRA}
+    nR = R0.shape[0]
+    ag = Ag()
+    H_ = {ad_: [] for ad_ in ["rest"] + SIRA}
+    cw = A.cene_w()
+
+    def ag_sat(r):
+        """ağız satırı r'nin köşe ağırlıkları"""
+        out = []
+        for c in range(N):
+            if r < KD:
+                u = (r + 0.5) / KD
+                # halkadaki en yakın köşelerin ağırlığı
+                d0 = halka_ag(c)
+                g = smooth(0.0, 0.85, u)
+                d = {k_: v * (1 - g) for k_, v in d0.items()}
+                d[hi] = d.get(hi, 0) + g * (1 - cw[c]); d[ji] = d.get(ji, 0) + g * cw[c]
+            elif r < KD + ND:
+                d = {hi: 1 - cw[c], ji: cw[c]}
+            else:
+                u = (r - KD - ND + 1) / BOSLUK
+                w = cw[c] * (1 - 0.55 * u)
+                d = {hi: 1 - w, ji: w}
+            out.append({k_: v for k_, v in d.items() if v > 1e-4})
+        return out
+
+    Lh = A.h_L
+
+    def halka_ag(c):
+        L = A.sut_L[c]; i = int(np.searchsorted(Lh, L, side="right") - 1) % len(HA); i2 = (i + 1) % len(HA)
+        f = (L - Lh[i]) / max(Lh[i + 1] - Lh[i], 1e-12)
+        d = {}
+        for q, p in ((HA[i], 1 - f), (HA[i2], f)):
+            for k_, v in q.items():
+                d[k_] = d.get(k_, 0) + v * p
+        return d
+
+    sv = boya.satir_v()
+    M = len(yer)
+    # 1) etek: kesim halkasının dışında, eski derinin altında kalan pay (uzak LOD'da halka oynarsa arkası boş kalmasın)
+    r_ = yer[:, :2] / np.linalg.norm(yer[:, :2], axis=1, keepdims=True)
+    etek = np.stack([yer[:, 0] + r_[:, 0] * 0.0016, yer[:, 1] + r_[:, 1] * 0.0016, yer[:, 2] - 0.0016], 1)
+    hu = np.append(A.h_sut, N) / N
+    if hu[0] > 0.5:
+        hu[0] -= 1.0
+    hu = np.maximum(hu, 0.0)
+    hs = [list(range(M)) + [0]][0]
+    ana = np.array(hs)
+    e0 = ag.ekle("etek", etek[hs], boya.uv(boya.B_AGIZ, hu, np.full(M + 1, -0.004)), [HA[i] for i in hs], (1, 0), ana)
+    h0 = ag.ekle("halka", yer[hs], boya.uv(boya.B_AGIZ, hu, np.zeros(M + 1)), [HA[i] for i in hs], (1, 0), ana)
+    ag.ucgen(izgara_ucgen(e0, 2, M + 1))
+    # 2) ağız satırları (dikişte sütun N = sütun 0'ın kopyası)
+    cs = list(range(N)) + [0]
+    s0 = None
+    for r in range(nR):
+        deri_mi = 1.0 if r < KD + 5 else (0.5 if r == KD + 5 else 0.0)
+        ga = ag_sat(r)
+        b_ = ag.ekle("satir%d" % r, R0[r][cs], boya.uv(boya.B_AGIZ, np.arange(N + 1) / N, np.full(N + 1, sv[1 + r])), [ga[c] for c in cs],
+                     (deri_mi, 0.0), np.array(cs))
+        s0 = b_ if s0 is None else s0
+    ag.ucgen(izgara_ucgen(s0, nR, N + 1))
+    # fermuar: halka (M) ↔ ilk deri satırı (N)
+    i = c = 0
+    while i < M or c < N:
+        if c >= N or (i < M and hu[i + 1] * N <= c + 1):
+            ag.ucgen([(h0 + i, h0 + i + 1, s0 + c)]); i += 1
+        else:
+            ag.ucgen([(h0 + i, s0 + c + 1, s0 + c)]); c += 1
+    # gırtlak
+    son = R0[-1]
+    g0 = ag.ekle("girtlak", np.array([son.mean(0) - [0, 0, 0.4 * A.X]]), boya.uv(boya.B_AGIZ, np.array([0.5]), np.array([1.0])), [{hi: 0.6, ji: 0.4}], (0, 0))
+    ag.ucgen([(s0 + (nR - 1) * (N + 1) + c, s0 + (nR - 1) * (N + 1) + c + 1, g0) for c in range(N)])
+    # 3) dişler
+    for ust, bb, j_ in ((True, boya.B_DISU, hi), (False, boya.B_DISA, ji)):
+        g, Us, q, no = parca.dis_yayi(A, ust)
+        R, C = g.shape[:2]
+        uvv = boya.uv(bb, np.broadcast_to(Us, (R, C)), np.broadcast_to((np.arange(R) / (R - 1))[:, None], (R, C)))
+        b_ = ag.ekle("dis_ust" if ust else "dis_alt", g.reshape(-1, 3), uvv.reshape(-1, 2), [{j_: 1.0}] * (R * C), (0.0, 1.0))
+        ag.ucgen(izgara_ucgen(b_, R, C, ters=not ust))
+    dis_us = Us
+    # 4) dil
+    g = parca.dil(A); R, C = g.shape[:2]
+    uvv = boya.uv(boya.B_DIL, np.broadcast_to(np.linspace(0, 1, C), (R, C)), np.broadcast_to(np.linspace(0, 1, R)[:, None], (R, C)))
+    b_ = ag.ekle("dil", g.reshape(-1, 3), uvv.reshape(-1, 2), [{ji: 1.0}] * (R * C) if True else None, (0.0, 0.4))
+    ag.ucgen(izgara_ucgen(b_, R, C))
+    # 5) bıyık
+    by = ay.get("biyik")
+    if by:
+        g, Um, hh = parca.biyik(A, by, None); bg = g; R, C = g.shape[:2]
+        uvv = boya.uv(boya.B_BIYIK, np.broadcast_to(Um, (R, C)), np.broadcast_to((np.arange(R) / (R - 1))[:, None], (R, C)))
+        AGb = []
+        for r in range(R):
+            for c in range(C):
+                AGb.append({hi: 1.0})
+        b_ = ag.ekle("biyik", g.reshape(-1, 3), uvv.reshape(-1, 2), AGb, (1.0, 0.0))
+        ag.ucgen(izgara_ucgen(b_, R, C))
+    P0 = np.concatenate(ag.P); UV = np.concatenate(ag.UV); FL = np.concatenate(ag.F); ANA = np.concatenate(ag.ana)
+    I = np.array(ag.I, np.int64)
+    # --- durum konumları
+    PS = {}
+    for d in SIRA:
+        P = P0.copy()
+        for r in range(nR):
+            a, b = ag.dil["satir%d" % r]
+            P[a:b] = RS[d][r][cs]
+        if by:
+            a, b = ag.dil["biyik"]
+            # bıyık altındaki derinin/üst dudağın farkını taşır (dinlenme (s,t)'sine göre): deriden ayrılmaz, içine girmez
+            us = np.concatenate([np.nonzero(A.ust)[0], [N // 2 + 1, N - 1]])
+            ks = np.concatenate([A.dis[None], R0[:KD + 3]], 0)[:, us]; kd = np.concatenate([A.dis[None] * 0, (RS[d] - R0)[:KD + 3]], 0)[:, us]
+            from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+            nk = ks[..., :2].reshape(-1, 2) / 0.02
+            q = P0[a:b, :2] / 0.02
+            dv = LinearNDInterpolator(nk, kd.reshape(-1, 3))(q); bos_ = np.isnan(dv[:, 0])
+            if bos_.any():
+                dv[bos_] = NearestNDInterpolator(nk, kd.reshape(-1, 3))(q[bos_])
+            P[a:b] += dv
+        if DURUM[d]["dil"]:
+            a, b = ag.dil["dil"]
+            u = np.repeat(np.linspace(0, 1, 8), 11)
+            P[a:b, 1] += 0.55 * A.V * (1 - smooth(0.1, 0.75, u)); P[a:b, 2] += 0.30 * A.X * (1 - smooth(0.0, 0.5, u))
+        PS[d] = P
+    W0 = dunya(P0, ay)
+    WS = {d: dunya(PS[d], ay) for d in SIRA}
+    # --- sarım denetimi: dudak satırlarının ön yüzü kameraya (+x) baksın
+    a = s0 + (KD + 2) * (N + 1)
+    n = normaller(W0, I, ANA)
+    if n[a:a + N, 0].mean() < 0:
+        I = I[:, ::-1]; n = -n
+    # parça parça dışa bakma: diş, bıyık, dil ön yüzü +x / dil üstü +y
+    n = normaller(W0, I, ANA)
+    for p, ek in (("dis_ust", 0), ("dis_alt", 0), ("dil", 1), ("biyik", 0)):
+        if p not in ag.dil:
+            continue
+        a, b = ag.dil[p]
+        orta = slice(a, b)
+        if p == "biyik":
+            v = n[a + 4 * C:a + 5 * C, 0].mean()
+        elif p == "dil":
+            v = n[orta, 1].mean()
+        else:
+            v = n[orta, 0].mean()
+        if v < 0:
+            t = (I[:, 0] >= a) & (I[:, 0] < b)
+            I[t] = I[t][:, ::-1]
+    # --- normaller (halka ve ilk satırlar eski yüzün normaline yumuşak geçer)
+    HNc = np.stack([np.interp(np.arange(N) / N, hu, HN[hs][:, z]) for z in range(3)], 1)
+
+    def nrm(P):
+        nn = normaller(P, I, ANA)
+        for p in ("etek", "halka"):
+            a, b = ag.dil[p]
+            nn[a:b] = HN[hs]
+        for r in range(KD):
+            a, b = ag.dil["satir%d" % r]
+            g_ = (1 - smooth(0.05, 0.75, (r + 0.5) / KD))
+            q = nn[a:b] * (1 - g_) + HNc[cs] * g_
+            nn[a:b] = q / np.linalg.norm(q, axis=1, keepdims=True)
+        return nn
+    NR0 = nrm(W0); NS = {d: nrm(WS[d]) for d in SIRA}
+    J, Wt = dizi_agirlik(ag.AG)
+    bilgi = dict(ic=ay.get("ic", IC_VARS))
+    # --- doku
+    tex = doku(m)
+    yari = 0.05
+    im, ok, S, T_ = boya.onden(yz, m["UV"], tex, yari)
+    mas = maske(ay, S, T_)
+    ten = np.median(im[(Kesim2(ay, S, T_)) & ~mas & ok], axis=0) if not ay.get("ten") else boya.lin(ay["ten"])
+    bilgi["ten"] = ten
+    alan = boya.doldur(im, ok & ~mas)
+    # doldurulan yerlere hafif boya dokusu
+    alan = alan * (1 + (0.035 * boya.gurultu(mas.shape, 6, 1) + 0.02 * boya.gurultu(mas.shape, 2.5, 2)) * mas)[..., None]
+    gs = np.concatenate([A.dis[None, :, 0], R0[:, :, 0]], 0); gt = np.concatenate([A.dis[None, :, 1], R0[:, :, 1]], 0)
+    gs = np.concatenate([gs, gs[-1:]], 0); gt = np.concatenate([gt, gt[-1:]], 0)
+    gs = np.concatenate([gs, gs[:, :1]], 1); gt = np.concatenate([gt, gt[:, :1]], 1)
+    atl = np.zeros((boya.AH, boya.AW, 3)) + ten
+    boya.yaz_bolge(atl, boya.B_AGIZ, boya.agiz_dokusu(ay, gs, gt, alan, yari, bilgi))
+    boya.yaz_bolge(atl, boya.B_DISU, boya.dis_dokusu(ay, boya.B_DISU, None, dis_yay_u(A, True), True, bilgi))
+    boya.yaz_bolge(atl, boya.B_DISA, boya.dis_dokusu(ay, boya.B_DISA, None, dis_yay_u(A, False), False, bilgi))
+    boya.yaz_bolge(atl, boya.B_DIL, boya.dil_dokusu(ay, bilgi))
+    if by:
+        boya.yaz_bolge(atl, boya.B_BIYIK, boya.biyik_dokusu(ay, by, bg[:, :, 0], bg[:, :, 1], hh))
+    # --- ortam gölgesi (Blender Cycles)
+    aci = jaw_aci * 1.0
+
+    def posla(W_, th):
+        w = (Wt * (J == ji)).sum(1)[:, None]
+        o = np.array([jaw[0], jaw[1], 0.0]); c_, s_2 = np.cos(-th), np.sin(-th)
+        Rz = np.array([[c_, -s_2, 0], [s_2, c_, 0], [0, 0, 1]])
+        return W_ * (1 - w) + ((W_ - o) @ Rz.T + o) * w
+    ao_r = ao_pisir(posla(W0, 0), I, UV, ornek, ay)
+    ao_a = ao_pisir(posla(WS["A"], aci), I, UV, ornek, ay)
+    ag_ = agirlik_haritasi()
+    ao = ao_r * (1 - ag_) + ao_a * ag_
+    taban_ = np.where(ag_ > 0.5, 0.42, 0.50)                  # ağız içi AO'su hiç siyaha inmez
+    ao = taban_ + (1 - taban_) * np.clip(ao / np.where(ag_ > 0.5, 0.75, 0.92), 0, 1)
+    # kesim halkasına yakın yerde etkisiz (ton farkı olmasın)
+    x0, y0, x1, y1 = boya.B_AGIZ
+    vv = (np.arange(boya.AH) + 0.5 - y0) / (y1 - y0)
+    et = np.ones_like(ao); et[:, :x1 + 8] = smooth(0.03, 0.25, vv)[:, None]
+    ao = 1 - (1 - ao) * et
+    # gölge sıcak: yeşil/mavi biraz daha çok kararır
+    atl2 = atl * np.stack([ao ** 0.80, ao, ao ** 1.04], -1)
+    img = np.clip(boya.srgb(atl2) + 0.5, 0, 255).astype(np.uint8)
+    rapor = olc(boya.srgb(atl), ten, ay, sv)
+    return dict(kes=k, P2=P2, N2=N2, UV2=UV2, C2=C2, AG2=AG2, P=W0, N=NR0, PS=WS, NS=NS, UV=UV, FL=FL, J=J, W=Wt, I=I, img=img, jaw_aci=jaw_aci,
+                A=A, rapor=rapor, dil=ag.dil)
+
+
+def dis_yay_u(A, ust):
+    return parca.dis_yayi(A, ust)[1]
+
+
+def Kesim2(ay, S, T):
+    from yuzey import yaricap
+    r = np.hypot(S, T) / yaricap(np.arctan2(T, S), ay["kesim"])
+    return (r > 0.75) & (r < 1.15) & (T < 0.0)
+
+
+def maske(ay, S, T):
+    """Doldurulacak yer: eski boyalı dudak ve bıyık (ayar 'maske': [[s, t], ...] çokgenler, sağ-sol simetrik)"""
+    from PIL import Image, ImageDraw
+    n = S.shape[0]; yari = S.max() + (S[0, 1] - S[0, 0]) / 2
+    im = Image.new("L", (n, n), 0); d = ImageDraw.Draw(im)
+    for c in ay.get("maske", []):
+        for sg in (1, -1):
+            d.polygon([((sg * a + yari) / (2 * yari) * n, (b + yari) / (2 * yari) * n) for a, b in c], fill=255)
+    return np.asarray(im) > 0
+
+
+def agirlik_haritasi():
+    """Atlasta hangi texel A pozunun (açık ağız) AO'sunu alır: iç yüz, boşluk, diş, dil"""
+    a = np.zeros((boya.AH, boya.AW))
+    for b in (boya.B_DISU, boya.B_DISA, boya.B_DIL):
+        a[b[1] - 5:b[3] + 5, b[0] - 7:b[2] + 7] = 1
+    sv = boya.satir_v()
+    x0, y0, x1, y1 = boya.B_AGIZ
+    v = (np.arange(boya.AH) + 0.5 - y0) / (y1 - y0)
+    g = smooth(sv[1 + KD + 3], sv[1 + KD + 5], v)
+    a[:, :x1 + 8] = g[:, None]
+    return a
+
+
+def ao_pisir(P, I, UV, ornek, ay):
+    """Blender Cycles AO → (AH, AW) 0..1 (satır 0 üst)"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    me = bpy.data.meshes.new("yama")
+    olc_ = 100.0
+    me.from_pydata([tuple(p * olc_) for p in P], [], [tuple(int(v) for v in t) for t in I])
+    ul = me.uv_layers.new(name="uv")
+    lv = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", lv)
+    uv = UV[lv].copy(); uv[:, 1] = 1 - uv[:, 1]
+    ul.data.foreach_set("uv", uv.astype(np.float32).ravel())
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+    ob = bpy.data.objects.new("yama", me); sc = bpy.context.scene
+    sc.collection.objects.link(ob)
+    im = bpy.data.images.new("ao", boya.AW, boya.AH, float_buffer=True); im.colorspace_settings.name = "Non-Color"
+    mt = bpy.data.materials.new("m"); mt.use_nodes = True
+    nd = mt.node_tree.nodes.new("ShaderNodeTexImage"); nd.image = im; mt.node_tree.nodes.active = nd
+    me.materials.append(mt)
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = ornek
+    w = bpy.data.worlds.new("w"); sc.world = w
+    w.light_settings.distance = ay.get("ao_uzak", 3.0)
+    ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.bake(type="AO", margin=6, use_clear=True)
+    px = np.empty(boya.AW * boya.AH * 4, np.float32); im.pixels.foreach_get(px)
+    from scipy.ndimage import gaussian_filter
+    a = px.reshape(boya.AH, boya.AW, 4)[::-1, :, 0]
+    return gaussian_filter(a, 0.8)
+
+
+def olc(img, ten, ay, sv):
+    """Dudak ↔ ten doygunluk ve renk ölçüsü (sRGB)"""
+    import colorsys
+    x0, y0, x1, y1 = boya.B_AGIZ
+    v = sv[1 + KD + 1:1 + KD + 5]
+    r0, r1 = int(y0 + v[0] * (y1 - y0)), int(y0 + v[-1] * (y1 - y0))
+    alt = img[r0:r1, x0 + (x1 - x0) * 5 // 8:x0 + (x1 - x0) * 7 // 8].reshape(-1, 3).mean(0)
+    t = boya.srgb(ten)
+    hs = lambda c: colorsys.rgb_to_hsv(*(c / 255.0))
+    return dict(ten=[round(float(x)) for x in t], dudak=[round(float(x)) for x in alt], ten_doy=round(hs(t)[1], 3), dudak_doy=round(hs(alt)[1], 3))
+
+
+# ------------------------------------------------------------------------------------------------ GLB
+def glb_yaz(m, y, yol):
+    from PIL import Image
+    j, b = m["j"], m["b"]
+    pr = m["pr"]; at = pr["attributes"]
+    eski = {k: len(j.get(k, [])) for k in ("accessors", "bufferViews", "images", "textures", "materials", "meshes", "nodes")}
+    eski["prim"] = json.loads(json.dumps({"attributes": at, "indices": pr["indices"]}))
+    bin_boy = len(b)
+    # eski ağ: köşeler AYNEN + kesim köşeleri (sona)
+    nm = {"POSITION": y["P2"], "NORMAL": y["N2"], "TEXCOORD_0": y["UV2"], "COLOR_0": y["C2"]}
+    J2, W2 = dizi_agirlik(y["AG2"])
+    nm["JOINTS_0"] = J2; nm["WEIGHTS_0"] = W2
+    a_ = [k[0] for k in y["kes"]["yeni"]]; b_ = [k[1] for k in y["kes"]["yeni"]]; u_ = np.array([k[2] for k in y["kes"]["yeni"]])[:, None]
+    for k in list(at):
+        ac = j["accessors"][at[k]]
+        eskid = acc(j, b, at[k])
+        if k in nm:
+            ek = nm[k]
+            if k == "COLOR_0":
+                ek = np.round(ek[:, :eskid.shape[1]] * (255 if ac["componentType"] == 5121 else 1.0))
+        else:
+            ek = eskid[a_] * (1 - u_) + eskid[b_] * u_
+        yeni = np.concatenate([eskid, ek.astype(eskid.dtype)], 0)
+        i = ekle(j, b, yeni, ac["type"], ac["componentType"], 34962)
+        if ac.get("normalized"):
+            j["accessors"][i]["normalized"] = True
+        at[k] = i
+    nv = len(m["P"]) + len(y["P2"])
+    it = 5125 if nv > 65535 else 5123
+    pr["indices"] = ekle(j, b, y["kes"]["I_dis"].reshape(-1), "SCALAR", it, 34963)
+    # doku ve malzeme
+    bio = io.BytesIO(); Image.fromarray(y["img"]).save(bio, "PNG", optimize=True)
+    while len(b) % 4:
+        b.append(0)
+    j["bufferViews"].append({"buffer": 0, "byteOffset": len(b), "byteLength": len(bio.getvalue())}); b.extend(bio.getvalue())
+    j["images"].append({"bufferView": len(j["bufferViews"]) - 1, "mimeType": "image/png", "name": "agiz35"})
+    j["textures"].append({"source": len(j["images"]) - 1, "sampler": 0})
+    j["materials"].append({"name": "agiz35", "doubleSided": False, "pbrMetallicRoughness": {"roughnessFactor": 0.9, "metallicFactor": 0,
+                          "baseColorTexture": {"index": len(j["textures"]) - 1}}})
+    # ağız ağı
+    nv = len(y["P"])
+    at2 = {"POSITION": ekle(j, b, y["P"].astype(np.float32), "VEC3", 5126, 34962), "NORMAL": ekle(j, b, y["N"].astype(np.float32), "VEC3", 5126, 34962),
+           "TEXCOORD_0": ekle(j, b, y["UV"].astype(np.float32), "VEC2", 5126, 34962), "TEXCOORD_1": ekle(j, b, y["FL"].astype(np.float32), "VEC2", 5126, 34962)}
+    at2["JOINTS_0"] = ekle(j, b, y["J"].astype(np.uint8), "VEC4", 5121, 34962)
+    at2["WEIGHTS_0"] = ekle(j, b, y["W"].astype(np.float32), "VEC4", 5126, 34962)
+    hed = []
+    for d in SIRA:
+        hed.append({"POSITION": ekle(j, b, (y["PS"][d] - y["P"]).astype(np.float32), "VEC3", 5126, 34962),
+                    "NORMAL": ekle(j, b, (y["NS"][d] - y["N"]).astype(np.float32), "VEC3", 5126, 34962)})
+    pr2 = {"attributes": at2, "indices": ekle(j, b, y["I"].reshape(-1).astype(np.uint16), "SCALAR", 5123, 34963), "material": len(j["materials"]) - 1,
+           "mode": 4, "targets": hed}
+    j["meshes"].append({"name": DUGUM, "primitives": [pr2], "weights": [0.0] * len(SIRA), "extras": {"targetNames": SIRA}})
+    # düğüm: eski ağ düğümünün kardeşi
+    e = next(i for i, n in enumerate(j["nodes"]) if n.get("mesh") == 0)
+    nd = {"name": DUGUM, "mesh": len(j["meshes"]) - 1, "skin": j["nodes"][e].get("skin", 0)}
+    for k in ("translation", "rotation", "scale", "matrix"):
+        if k in j["nodes"][e]:
+            nd[k] = j["nodes"][e][k]
+    j["nodes"].append(nd); yi = len(j["nodes"]) - 1
+    koy = False
+    for i, n in enumerate(j["nodes"][:-1]):
+        if e in n.get("children", []):
+            n["children"].append(yi); koy = True
+    if not koy:
+        for sc in j["scenes"]:
+            if e in sc["nodes"]:
+                sc["nodes"].append(yi)
+    j.setdefault("extras", {})["agiz35"] = {"surum": 1, "bin_boy": bin_boy, "eski": eski, "kose": nv, "ucgen": len(y["I"]), "sekil": SIRA}
+    yaz(yol, j, b)
+
+
+def main():
+    ad = sys.argv[1]
+    sec = dict(a[2:].split("=", 1) for a in sys.argv[2:] if a.startswith("--") and "=" in a)
+    kay = sec.get("kaynak", os.path.join(KADRO, ad + ".glb"))
+    cik = sec.get("cikti", os.path.join(KADRO, ad + ".glb"))
+    ay = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayar.json")))[ad]
+    m = yukle_temiz(ad, kay)
+    y = kur(ad, m, ay, int(sec.get("ornek", 48)))
+    if sec.get("doku"):
+        from PIL import Image
+        Image.fromarray(y["img"]).save(sec["doku"])
+    glb_yaz(m, y, cik)
+    # oyun verisi: şekil başına çene payı ve iç/diş aydınlığı
+    veri_yaz()
+    print("AGIZ35 model=%s kesim_kose=%d cikan_ucgen=%d yama_kose=%d yama_ucgen=%d net_ucgen=%d olcu=%s" % (ad, len(y["P2"]),
+          len(m["I"]) - len(y["kes"]["I_dis"]), len(y["P"]), len(y["I"]), len(y["I"]) + len(y["kes"]["I_dis"]) - len(m["I"]), json.dumps(y["rapor"])))
+
+
+def veri_yaz():
+    """scripts/npc/g_deri_yuz_yama_veri.gd: şekil tablosu (araçla aynı kaynaktan)"""
+    ay = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayar.json")))
+    olcu = json.load(open(os.path.join(KOK, "tools", "yuz", "olcu.json")))
+    s = ["extends RefCounted", "## ÜRETİLDİ: tools/agiz35/yama.py (sekil.py DURUM, ayar.json). Elle düzenleme; aracı koşun.",
+         "## G35 ağız yaması: şekil sırası = karışım şekli (blend shape) sırası; cene: tam çene açısının payı; ic / dis: ağız içi ve",
+         "## diş aydınlığı (gölgelendirici). ACI: model başına tam çene açısı (rad).", "const SIRA := %s" % json.dumps(SIRA)]
+    for k, n in (("cene", "CENE"), ("ic_isik", "IC"), ("dis_isik", "DIS")):
+        s.append("const %s := [%s]" % (n, ", ".join("%.3f" % DURUM[d][k] for d in SIRA)))
+    s.append("const ACI := {%s}" % ", ".join('"%s": %.4f' % (a, float(v.get("cene", olcu[a]["jaw_aci"]))) for a, v in ay.items() if not a.startswith("_")))
+    s.append("const CENE_M := {%s}" % ", ".join('"%s": {%s}' % (a, ", ".join('"%s": %.3f' % (k, x["cene"]) for k, x in v.get("durum", {}).items() if "cene" in x))
+             for a, v in ay.items() if not a.startswith("_")))
+    open(os.path.join(KOK, "scripts", "npc", "g_deri_yuz_yama_veri.gd"), "w").write("\n".join(s) + "\n")
+
+
+if __name__ == "__main__":
+    main()

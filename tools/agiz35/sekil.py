@@ -1,0 +1,210 @@
+"""G35 ağız biçimi: halkalı dudak, dudak içi, ağız boşluğu; diş yayları, dil, bıyık. Her ağız şekli (DURUM) aynı köşe
+düzeninin başka konumudur → karışım şekli (blend shape) farkı.
+
+Halka düzeni: N sütun (0 sağ köşe σ=+1, N/4 üst orta, N/2 sol köşe, 3N/4 alt orta). Satırlar dıştan içe:
+  deri (KD satır, kesim halkasına fermuarla dikilir) → dudak kenarı → dudağın kabarık ön yüzü → ıslak temas çizgisi →
+  iç yüz → dudak-diş eti cebi → ağız boşluğu halkaları → gırtlak.
+Birimler: H = hw / 2,6 (yan cm), V (dikey cm), X = V·1,05 (ön cm). Çene inişi KEMİKTEN gelir (Jaw ağırlığı), buradaki
+durumlar dinlenme uzayındaki ek biçimdir."""
+import numpy as np
+
+N = 64
+KD = 6           # deri satırı (kesim halkası hariç, dudak kenarı hariç)
+
+# --- dudak kesiti: (v: dudak kırmızısı yüksekliği payı, o: öne taşma payı)
+KESIT = [(1.00, 0.10), (0.80, 0.52), (0.52, 0.92), (0.26, 1.00), (0.07, 0.72), (0.00, 0.30),     # kenar … temas
+         (0.05, -0.25), (0.35, -0.70), (0.95, -0.95)]                                          # iç ıslak yüz, cep
+ND = len(KESIT)
+BOSLUK = 5       # ağız boşluğu halkası
+
+
+def durum(**k):
+    d = dict(en=1.0, kose=0.0, kose_ileri=0.0, ust=0.0, alt=0.0, us=2.3, uq=0.62, ileri=0.0, ileri_alt=None, donme_u=0.0,
+             donme_a=0.0, hu=1.0, ha=1.0, tu=1.0, ta=1.0, yuv=0.0, cene=0.0, geri_alt=0.0, kivrim=0.0, ic_isik=1.0,
+             dis_isik=1.0, yanak=0.0, dil=0.0)
+    d.update(k)
+    return d
+
+
+# en: köşe yarı genişliği çarpanı; kose: köşe yukarı (V); kose_ileri: köşe öne (X); ust/alt: temas çizgisi ortasının ek
+# açılması (V; alt aşağı +, çenenin inişine ek); ileri: dudakların öne çıkması (X); donme: kesitin dışa kıvrılması (derece,
+# + dışa); hu/ha: kırmızı yükseklik çarpanı; tu/ta: kalınlık; yuv: halka yuvarlaklığı (köşede de tam dudak); cene: tam çene
+# açısı payı; geri_alt: alt dudak geri (X); ic_isik / dis_isik: ağız içi ve diş aydınlığı (gölgelendirici)
+DURUM = {
+    "M": durum(en=1.02, hu=0.62, ha=0.60, tu=0.80, ta=0.86, donme_u=-24, donme_a=-24, ust=-0.03, alt=-0.03, ileri=-0.10, ic_isik=0.6),
+    "F": durum(en=1.04, ust=0.26, alt=-0.10, cene=0.13, geri_alt=0.42, donme_a=-34, ha=0.72, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
+               dis_isik=0.95, ic_isik=0.6),
+    "A": durum(en=0.98, ust=0.34, alt=0.12, cene=1.00, us=2.3, uq=0.60, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25),
+    "E": durum(en=1.13, ust=0.34, alt=0.06, cene=0.62, us=2.5, uq=0.60, donme_u=4, donme_a=4, tu=0.86, ta=0.86, hu=0.92, ha=0.92,
+               kose=0.12, kose_ileri=-0.10, yuv=0.15),
+    "I": durum(en=1.22, ust=0.32, alt=0.10, cene=0.34, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
+               kose_ileri=-0.16, yuv=0.08, dis_isik=0.95),
+    "O": durum(en=0.60, ust=0.30, alt=0.02, cene=0.66, us=2.0, uq=0.50, ileri=0.95, donme_u=20, donme_a=22, tu=1.15, ta=1.12, hu=1.0,
+               ha=0.95, yuv=0.95, kose=-0.02, kose_ileri=0.55, ic_isik=0.80, dis_isik=0.72),
+    "U": durum(en=0.42, ust=0.16, alt=0.02, cene=0.34, us=2.0, uq=0.50, ileri=1.45, donme_u=30, donme_a=32, tu=1.25, ta=1.2, hu=1.02,
+               ha=0.95, yuv=1.0, kose=0.0, kose_ileri=0.95, ic_isik=0.66, dis_isik=0.5),
+    "S": durum(en=1.08, ust=0.24, alt=0.18, cene=0.10, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
+               donme_a=8, yuv=0.1),
+    "SH": durum(en=0.74, ust=0.28, alt=0.34, cene=0.12, us=2.4, uq=0.52, ileri=0.80, donme_u=26, donme_a=28, tu=1.1, ta=1.1, yuv=0.6,
+                kose_ileri=0.35, dis_isik=0.9),
+    "T": durum(en=1.03, ust=0.20, alt=0.06, cene=0.28, us=2.5, uq=0.60, tu=0.92, ta=0.92, yuv=0.15, kose=0.03, dil=1.0),
+    "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
+    "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
+}
+SIRA = list(DURUM)
+
+
+def smooth(a, b, x):
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+class Agiz:
+    def __init__(self, ay, B, halka, jaw_o, jaw_aci):
+        """ay: ayar; B(s,t): taban; halka: kesim halkası yerel (s,t,x) sıralı; jaw_o: çene menteşesi (x,y); jaw_aci: rad"""
+        self.ay, self.B = ay, B
+        self.hw = ay["hw"]; self.H = self.hw / 2.6; self.V = ay["V"]; self.X = self.V * 1.05
+        self.hu = ay.get("ust_boy", 0.55); self.ha = ay.get("alt_boy", 0.80)       # kırmızı yüksekliği (V)
+        self.tu = ay.get("ust_kal", 0.42); self.ta = ay.get("alt_kal", 0.55)       # öne taşma (X)
+        self.egri = ay.get("egri", 0.0)                                             # dinlenmede köşe yüksekliği (V)
+        self.halka = halka
+        self.jaw_o, self.jaw_aci = jaw_o, jaw_aci
+        ph = 2 * np.pi * np.arange(N) / N
+        self.phi = ph
+        self.sig = np.cos(ph)
+        self.ust = np.sin(ph) >= -1e-9
+        self.kose = np.abs(np.sin(ph)) < 1e-9
+        self.kalan = np.abs(np.sin(ph))
+        # halka üzerindeki hedef nokta: sütun açısına göre (halka açısı köşe-orta eşlemesi)
+        a = np.unwrap(np.arctan2(halka[:, 1], halka[:, 0]))
+        if a[-1] < a[0]:
+            raise ValueError("halka ters")
+        self.h_a = a
+        # sütun açısı → halka açısı: yayın uzunluğuna göre (çeyreklerde kutuplar eşlenir)
+        L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.vstack([halka, halka[:1]])[:, :2], axis=0), axis=1))])
+        self.h_L = L
+        aa = np.concatenate([a, [a[0] + 2 * np.pi]])
+        kut = np.array([0, 0.5, 1, 1.5, 2]) * np.pi
+        # kutup açılarının halka uzunluğu
+        def La(x):
+            x = (x - aa[0]) % (2 * np.pi) + aa[0]
+            return np.interp(x, aa, L)
+        q = np.array([La(k) for k in kut[:4]] + [La(kut[0]) + L[-1]])
+        for i in range(1, 5):
+            while q[i] < q[i - 1]:
+                q[i] += L[-1]
+        self.sut_L = np.interp(ph, kut, q) % L[-1]
+        hp = np.vstack([halka, halka[:1]])
+        self.dis = np.stack([np.interp(self.sut_L, L, hp[:, k]) for k in range(3)], 1)     # (s,t,x)
+        # halka köşesinin kesirli sütunu (doku U, ağırlık)
+        q2 = np.interp(np.linspace(0, 2 * np.pi, 721), kut, q)
+        self.h_sut = np.interp(np.where(L[:-1] < q[0], L[:-1] + L[-1], L[:-1]), q2, np.linspace(0, N, 721)) % N
+        self.rest = self.konum(durum())
+
+    # ------------------------------------------------------------------ dudak
+    def temas(self, d):
+        """Temas çizgisi (sütun başına s, t) ve iç/dış yönü"""
+        sg = self.sig; c = self.kalan
+        op = np.power(np.clip(1 - np.abs(sg) ** d["us"], 0, 1), d["uq"])
+        rest = self.egri * np.abs(sg) ** 2.0
+        t = rest + d["kose"] * np.abs(sg) ** 2.5
+        if self.ay.get("yay", 0.05):      # üst dudak ortası inen küçük yumru: temas çizgisi hafif dalgalı
+            t = t - self.ay.get("yay", 0.05) * np.exp(-(sg / 0.16) ** 2) + 0.35 * self.ay.get("yay", 0.05) * np.exp(-((np.abs(sg) - 0.38) / 0.2) ** 2)
+        ek = np.where(self.ust, d["ust"], -d["alt"]) * op
+        s = d["en"] * self.hw * sg
+        return s, (t + ek) * self.V, op
+
+    def konum(self, d):
+        """→ dict: deri [KD,N,3], dudak [ND,N,3], (s,t,x) yerel"""
+        s, t, op = self.temas(d)
+        ust = self.ust
+        sg = self.sig
+        # kesit kalınlığı yan profili: köşede ince (yuvarlak ağızda köşede de tam)
+        env = np.power(np.clip(1 - np.abs(sg) ** 2.6, 0, 1), 0.60)
+        env = np.maximum(env, 0.16)
+        env = env * (1 - d["yuv"]) + d["yuv"] * (0.80 + 0.20 * env)
+        hu = np.where(ust, self.hu * d["hu"], self.ha * d["ha"]) * self.V * env
+        kal = np.where(ust, self.tu * d["tu"], self.ta * d["ta"]) * self.X * env
+        # üst dudakta yay (cupid): kenar yüksekliği ortada çukur, iki yanda tepe
+        yay = np.where(ust, 1 + 0.16 * np.exp(-((np.abs(sg) - 0.24) / 0.13) ** 2) - 0.12 * np.exp(-(sg / 0.10) ** 2), 1.0)
+        # yön: açıklık eğrisinin dış normali (yuvarlak ağızda köşede yana)
+        k = d["yuv"]
+        yn = np.stack([sg * (0.10 + 0.90 * k), np.where(ust, 1.0, -1.0) * np.maximum(self.kalan, 0.02 if k else 0.0) ** (0.35 + 0.65 * k)], 1)
+        ks = self.kose
+        yn[ks] = np.stack([sg[ks], np.zeros(ks.sum())], 1)
+        yn /= np.linalg.norm(yn, axis=1, keepdims=True) + 1e-12
+        # öne çıkma: ortada tam, köşede kose_ileri
+        il = d["ileri"] * self.X * (0.55 + 0.45 * env) if d["ileri"] >= 0 else d["ileri"] * self.X * env
+        il = np.where(ust, il, il * (1.0 if d["ileri_alt"] is None else d["ileri_alt"]) - d["geri_alt"] * self.X * op)
+        ko = d["kose_ileri"] * self.X
+        il = il * (1 - np.abs(sg) ** 4) + ko * np.abs(sg) ** 4
+        # taban: dudak satırları temas noktasındaki tabandan (kesit yön boyunca tabanı izler)
+        rh = np.radians(np.where(ust, d["donme_u"], d["donme_a"])) * (0.35 + 0.65 * env)
+        out = np.zeros((ND, N, 3))
+        for r, (v, o) in enumerate(KESIT):
+            vv = v * hu * (yay if r == 0 else (1 + (yay - 1) * v))
+            oo = o * kal
+            if r >= 6:             # iç yüz: kalınlıktan bağımsız derinlik
+                oo = o * 0.62 * self.X * (0.45 + 0.55 * env)
+                vv = v * np.where(ust, self.hu, self.ha) * self.V * (0.4 + 0.6 * env)
+            # donme (+): kırmızı yüz öne-dışa açılır: kesit dışa kıvrılır (kenar geriye, temas öne)
+            v2 = vv * np.cos(rh) + oo * np.sin(rh) * 0.35
+            o2 = oo * np.cos(rh) - vv * np.sin(rh)
+            ss = s + yn[:, 0] * v2 * (self.H / self.V) * 0.8
+            tt = t + yn[:, 1] * v2
+            # taban: dudak kırmızısında yarı yarıya temas noktasının tabanı (dudak dik durur)
+            b = 0.5 * self.B(ss, tt) + 0.5 * self.B(s, t)
+            out[r] = np.stack([ss, tt, b + il + o2 + self.ay.get("on", 0.0) * self.X * env], 1)
+        # temas: dinlenmede üst ve alt hafif geçmeli (aralıktan ışık sızmasın)
+        return dict(dudak=out)
+
+    def deri(self, d):
+        """Deri satırları: dinlenme satırı + dudak kenarının farkı × sönüş"""
+        k0 = self.rest["dudak"][0]
+        r = (np.arange(KD) + 0.5) / KD          # 0 kesim halkası … 1 dudak kenarı
+        r = r ** 0.9
+        out = np.zeros((KD, N, 3))
+        dl = self.konum(d)["dudak"][0] - k0 if d is not None else np.zeros_like(k0)
+        for i, u in enumerate(r):
+            st = self.dis[:, :2] * (1 - u) + k0[:, :2] * u
+            x = self.B(st[:, 0], st[:, 1])
+            # kenarlarda: halkada gerçek yüzey, dudakta dudak kenarı
+            e0 = (self.dis[:, 2] - self.B(self.dis[:, 0], self.dis[:, 1])) * (1 - smooth(0, 0.35, u))
+            e1 = (k0[:, 2] - self.B(k0[:, 0], k0[:, 1])) * smooth(0.45, 1.0, u) ** 1.4
+            out[i] = np.stack([st[:, 0], st[:, 1], x + e0 + e1], 1)
+            f = smooth(0.0, 1.0, u) ** 1.15
+            out[i] += dl * f
+            if d is not None and d["yanak"]:
+                # gülümseme: ağız köşesinin dışında yanak kabarır, köşede küçük kıvrım
+                g = np.exp(-((np.abs(self.sig) - 0.98) / 0.25) ** 2) * np.exp(-((u - 0.45) / 0.28) ** 2)
+                out[i][:, 2] += d["yanak"] * 0.28 * self.X * g
+        return out
+
+    def bosluk(self):
+        """Ağız boşluğu halkaları (dinlenme; duruma bağlı fark yok, yalnız çene kemiği) (s,t,x)"""
+        b0 = self.B(np.zeros(1), np.zeros(1))[0]
+        out = np.zeros((BOSLUK, N, 3))
+        for i in range(BOSLUK):
+            u = (i + 1) / BOSLUK
+            a = self.hw * (0.98 - 0.52 * u ** 1.6)
+            up = self.V * (1.05 - 0.45 * u ** 1.5)
+            dn = self.V * (1.35 - 0.75 * u ** 1.5)
+            der = self.X * (1.35 + 3.6 * u)
+            s = a * self.sig
+            t = np.where(self.ust, up, -dn) * np.power(self.kalan, 0.7)
+            yan = (np.abs(self.sig) ** 2) * self.X * 1.3 * (1 - 0.6 * u)
+            out[i] = np.stack([s, t, b0 - der - yan * 0.6], 1)
+        return out
+
+    # ------------------------------------------------------------------ çene ağırlığı
+    def cene_w(self):
+        """dudak sütunlarının Jaw payı (köşede KW, alt ortada 1, üstte 0)"""
+        KW = 0.42
+        alt = KW + (1 - KW) * np.power(self.kalan, 0.85)
+        ust = KW * np.power(np.abs(self.sig), 7.0)
+        w = np.where(self.ust, ust, alt)
+        w[self.kose] = KW
+        return w
+
+    def deri_say(self):
+        return KD
