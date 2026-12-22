@@ -149,6 +149,10 @@ static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 	kok.visible = false                                                    # eski çizim kesilene dek görünmez: iki görünüş hiçbir karede üst üste gelmez
 	kurulu.erase(bolge)
 	host.add_child(kok)
+	# Taş kenarına düşen gölge düşük süzgeçte testere dişli (kamera 6, kapı ayağı); shadow_blur Compatibility'de tek başına değiştirmiyor.
+	if int(GameState.settings.get("quality", 2)) >= 2:
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+		kok.tree_exiting.connect(func(): RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")))
 	dunya_bagla(l["cerceve"], kok.global_transform)
 	saat(sec.get("kip", "gunduz"), sec.get("we"), sec.get("gunes"), bool(sec.get("gok", true)))
 	var dug := {}

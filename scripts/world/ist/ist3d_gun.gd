@@ -8,13 +8,13 @@ extends RefCounted
 
 # GUN BASI (tools/ist3d/gun_yaz.py)
 const GUN := {
-	"sabah": {"gunes_donus": Vector2(-14, 168), "gunes_renk": Color("ffcf98"), "gunes_enerji": 2.415, "gok_ust": Vector3(0.418, 0.57, 0.836), "gok_ufuk": Vector3(0.95, 0.76, 0.57), "yer_sekme": Vector3(0.38, 0.304, 0.228), "yangin": Vector3(0, 0, 0),
+	"sabah": {"gunes_donus": Vector2(-14, 168), "gunes_renk": Color("ffcf98"), "gunes_enerji": 1.642, "gok_ust": Vector3(0.3302, 0.4503, 0.6604), "gok_ufuk": Vector3(0.7505, 0.6004, 0.4503), "yer_sekme": Vector3(0.3002, 0.2402, 0.1801), "yangin": Vector3(0, 0, 0),
 		"poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1},
-	"gunduz": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("fff4e0"), "gunes_enerji": 2.52, "gok_ust": Vector3(0.57, 0.76, 1.102), "gok_ufuk": Vector3(0.836, 0.874, 0.912), "yer_sekme": Vector3(0.57, 0.494, 0.38), "yangin": Vector3(0, 0, 0),
+	"gunduz": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("fff4e0"), "gunes_enerji": 2.344, "gok_ust": Vector3(0.3676, 0.4902, 0.7108), "gok_ufuk": Vector3(0.5392, 0.5637, 0.5882), "yer_sekme": Vector3(0.3676, 0.3186, 0.2451), "yangin": Vector3(0, 0, 0),
 		"poz": 0.92, "sis": 0.003, "golge_m": 45, "islak": 0, "kisi_k": 1},
-	"gunduz_duman": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("ffe9cf"), "gunes_enerji": 2.25, "gok_ust": Vector3(0.7, 0.82, 1.02), "gok_ufuk": Vector3(0.98, 0.93, 0.86), "yer_sekme": Vector3(0.66, 0.57, 0.45), "yangin": Vector3(0.13, 0.068, 0.026),
-		"poz": 0.92, "sis": 0.006, "golge_m": 45, "islak": 0, "kisi_k": 1},
-	"ikindi": {"gunes_donus": Vector2(-16, 230), "gunes_renk": Color("ffd7a6"), "gunes_enerji": 2.31, "gok_ust": Vector3(0.456, 0.608, 0.912), "gok_ufuk": Vector3(0.95, 0.798, 0.608), "yer_sekme": Vector3(0.456, 0.361, 0.247), "yangin": Vector3(0, 0, 0),
+	"gunduz_duman": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("ffe9cf"), "gunes_enerji": 2.25, "gok_ust": Vector3(0.476, 0.558, 0.694), "gok_ufuk": Vector3(0.666, 0.632, 0.585), "yer_sekme": Vector3(0.449, 0.388, 0.306), "yangin": Vector3(0.13, 0.068, 0.026),
+		"poz": 0.92, "sis": 0.0042, "golge_m": 45, "islak": 0, "kisi_k": 1, "sis_renk": Vector3(0.46, 0.41, 0.345), "sis_bas": 15, "sis_d": Vector3(370, 0.47, 0.77)},
+	"ikindi": {"gunes_donus": Vector2(-16, 230), "gunes_renk": Color("ffd7a6"), "gunes_enerji": 2.171, "gok_ust": Vector3(0.342, 0.456, 0.684), "gok_ufuk": Vector3(0.7125, 0.5985, 0.456), "yer_sekme": Vector3(0.342, 0.2707, 0.1852), "yangin": Vector3(0, 0, 0),
 		"poz": 0.92, "sis": 0.003, "golge_m": 60, "islak": 0, "kisi_k": 1},
 	"aksam": {"gunes_donus": Vector2(-9, -95), "gunes_renk": Color("ff9a5a"), "gunes_enerji": 2.73, "gok_ust": Vector3(0.304, 0.342, 0.646), "gok_ufuk": Vector3(0.912, 0.57, 0.418), "yer_sekme": Vector3(0.342, 0.228, 0.152), "yangin": Vector3(0, 0, 0),
 		"poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1},
@@ -101,3 +101,4 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 		gunes.directional_shadow_max_distance = g["golge_m"]
 		gunes.shadow_bias = 0.10
 		gunes.shadow_normal_bias = 3.0
+		gunes.shadow_blur = 2.0

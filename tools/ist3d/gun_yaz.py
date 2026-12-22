@@ -33,7 +33,8 @@ for k in SIRA:
     if r.get("sis_renk"):
         ek += ', "sis_renk": %s' % (v3(r["sis_renk"]) if isinstance(r["sis_renk"], list) else 'Color("%s")' % r["sis_renk"])
     if r.get("sis_bas"):
-        ek += ', "sis_bas": %g, "sis_d": %s' % (r["sis_bas"], v3(sis_uydur(r["sis"], r["sis_bas"])))
+        o = r.get("sis_ortam") or [r["sis_bas"]] + sis_uydur(r["sis"], r["sis_bas"])       # P5 uydurduysa onunki
+        ek += ', "sis_bas": %g, "sis_d": %s' % (o[0], v3(o[1:4]))
     L.append('\t\t"poz": %g, "sis": %g, "golge_m": %g, "islak": %g, "kisi_k": %g%s},' % (r["poz"], r["sis"], r["golge_m"], r["islak"], r["kisi_k"], ek))
 L.append("}")
 s = open(Y).read()

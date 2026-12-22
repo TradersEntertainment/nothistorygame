@@ -10,6 +10,7 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `sis_bas` için gölgelendiriciye değişken eklemene gerek yok: P6 onu motorun derinlik sisiyle veriyor, `ist3d.gdshader` motorun sisini kullanmaya devam etsin (kendi sisini yazarsan kit ile kişi ayrışır).
 
 ## P2 (sur)
+- **19:50, yeni teslimde arttı:** denizlikler (y 15,50) +3,8 cm, 55 ızgara noktası (önce 20) ve bir nokta −6,3 cm; niş delikleri 4 noktada 54 cm derin (sınır 50, arkasını P6 harç levhasıyla kapattı).
 - Pencere denizlikleri (y 15,50) yüzden +3,4 cm çıkıyor, sınır +1 cm · `IST3DYUZ sur_yuz`, 20 ızgara noktası, x −15…−14, −10,5…−9,7, −6…−5,2, 13,3…14 · `kule31_*_ust`.
 - Sol kulenin dış köşesinde (−16,93; 12,5…13,25; −4,00) ağ yok: kule ile kolun birleştiği üst basamakta ince boşluk · `kule31_sol_ust` / `duvar31_sol`.
 - Kule yan yüzleri z 5,35'te bitiyor; terasın arkası eski ağdan geliyor (P6 dikişi, bilgi için). Bütün kule seti "kara" dalgasında gerekir.
@@ -20,12 +21,11 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Kapı odası eşiğinde tek köşe (2,326; 0,115; −3,507) tabandan 1,5 cm yukarıda. Önemsiz, kayda geçsin.
 
 ## P4 (evler)
-- `cikti` boş: `ev31_*`, `dizim_ev31.json`, `parcalar.json` yok. Ben ara evleri `arac/yanik.py` ile üretip yalnız sınamada takıyorum; oyun bu hâlde bölgeyi kurmaz. Sancakların yeri de dizimden gelecek (direkler boş duruyor: kamera 1 ve 7).
+- 19:50: ara teslim takıldı (7 ev, sancaklar, k2, uzak sayfa), hepsi yerinde. `liste.json`'da `yer_tutucu` kalktığında oyun bölgeyi kendiliğinden kurar.
 - Yan ve arka duvarlar boş ve düz: kamera 3'ün solunda, kamera 1'in sol ön evinde kareyi dolduran çıplak sıva. En az bir küçük pencere, hatıl, su izi, onarım isterdi.
 - Kapı kanadının tahtaları arasından güneş sızıyor, içerisi parlak çizgi çizgi · kamera 2 ve 6, `ev31_12` ve `ev31_01` kapıları. Tahta arası kapalı olmalı ya da arkası karanlık.
 - Sıvası dökülmüş köşede (kamera 6, `ev31_12` dış köşe) kopuk ağzı kâğıt gibi ince, arkası boş görünüyor.
 - `ev31_01`/`ev31_11` üst duvarındaki yüz (−4,50; 4,00; −26,00) çarpışmadan 15,1 cm dışarıda, sınır 15 cm.
-- k1 var, k2 yok (yenile.sh k1'i 60 m'den sonra da kullanıyor).
 
 ## P5 (zemin, eşya, ateş)
 - **KARAR 3 ışığı, oyunun içinde ölçülen** (gerçek 31o, `gunduz_duman` bugünkü satır, parıltı + ottoman; sRGB 0–255, yüzde 1/5/50/95): kamera 1 31/51/153/203 · kamera 2 19/23/86/213 · kamera 3 11/27/75/157 · kamera 7 24/32/151/205. Güneş alan temiz taş ortancası 180–193 (hedef 160–185). Yani oyunda siyah zaten yerinde; yalnız güneşli taş biraz açık.

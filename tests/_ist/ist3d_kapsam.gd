@@ -128,6 +128,7 @@ func _surus() -> void:
 		print("IST3DKAPSAM OZET FAIL kit kurulmadı: ", durum)
 		get_tree().quit(1)
 		return
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED        # yumuşatmada kenar pikselinin konumu üçgenin dışına taşar (yandan görünen yüzde 18,6 m → 18,4 m)
 	print("IST3DKAPSAM boyanan=%d" % boya(ch))
 	var kotu := 0
 	for k: int in kamlar:

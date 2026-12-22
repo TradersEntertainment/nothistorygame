@@ -62,7 +62,14 @@ func kur(yeni: bool) -> void:
 	var t1 := Time.get_ticks_msec()
 	if yeni:
 		kit = await Ist3d.kur(_stage, "cadde", {"plan": city.ev_plan, "kes": [sur_hub["tutucu"], city], "ates": city.fires, "kip": "gunduz_duman", "we": _env, "gunes": _sun, "gok": false})
-	await get_tree().process_frame
+	for i in 3:
+		await get_tree().process_frame
+	# GameState, yeni gelen ortama Look havasını bir kare sonra uygular; bölüm kendi değerini ondan sonra yazar. Aynısı (gerçek 31o'dan okundu):
+	FallenCity.mood(_env.environment, _sun)
+	_env.environment.tonemap_exposure = 0.92
+	_env.environment.ambient_light_energy = 0.70
+	_env.environment.fog_density = 0.006
+	_sun.light_energy = 1.15
 	print("TEZGAH kur_ms=%d kit_ms=%d kit=%s" % [t1 - t0, Time.get_ticks_msec() - t1, kit != null])
 
 

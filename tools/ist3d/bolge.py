@@ -305,7 +305,14 @@ if "p5" not in EKSIK:
     dugum("yol_koridor_toprak", [yigin(1), yigin(-1)], "kit", grup="yol")
     # P6 tabanı: evlerin altı, arkası ve sur dibi ile kaldırım arasındaki açık yer (eski döşeme levhasının yeri). P5'in toprak karosu, 2 cm aşağıda (gerçek bölümde arazi −0,03'te)
     for y, isr in (("sag", 1), ("sol", -1)):
-        T = [{"ad": f"yol_toprak25_{'abc'[(i * 2 + k + (isr > 0)) % 3]}", "yer": [4.40 + 5 * i if isr > 0 else -9.40 - 5 * i, -0.020, -4.85 - 2.5 * k], "donus_y": 0, "ton": .5} for i in range(2) for k in range(12)]
+        T = [{"ad": f"yol_toprak25_{'abc'[(i * 2 + k + (isr > 0)) % 3]}", "yer": [4.40 + 5 * i if isr > 0 else -9.40 - 5 * i, -0.020 - 0.001 * ((i + k) % 2), -4.86 - 2.5 * k], "donus_y": 0, "olcek": [1.004, 1, 1.008], "ton": .5} for i in range(2) for k in range(12)]
+        for o in T:                                                                    # karonun çukuru arazinin (−0,03) altına inmesin
+            for k_ in ("k0", "k1"):
+                a_ = ag(o["ad"], k_)
+                if a_ is not None and not a_.get("duz"):
+                    a_["P"] = a_["P"].copy()
+                    a_["P"][:, 1] = np.maximum(a_["P"][:, 1], -0.004)
+                    a_["duz"] = True
         kademeli(f"yol_taban_{y}_yakin", [o for o in T if o["yer"][2] > -12 and abs(o["yer"][0] + 2.5) < 8], k0=16.0, grup="yol")
         dugum(f"yol_taban_{y}", [ornek(o, "k1") for o in T if not (o["yer"][2] > -12 and abs(o["yer"][0] + 2.5) < 8)], "kit", grup="yol")
         z = np.arange(-34.85, -4.0, 1.25)                                               # karoların evlerin arkasındaki dış kenarı (x ±14,4)
@@ -345,7 +352,7 @@ for e in EV:
 SANCAK = [o for ad, o in OD.items() if ad not in EV] if "p4" not in EKSIK else []
 SANCAK = [o for o in dizim("p4", "dizim_ev31.json") if o["ad"] not in EV] if SANCAK else []
 for m in ("kumas", "kit", "temas"):
-    kademeli(f"ev_ek_{m}", [o for o in SANCAK if PARCA[o["ad"]].get("malzeme", "kit") == m], m, k0=25.0, grup="ev")
+    kademeli(f"ev_sancak_{m}", [o for o in SANCAK if PARCA[o["ad"]].get("malzeme", "kit") == m], m, k0=25.0, grup="ev")
 OLC = {"ev31_%02d" % q["no"]: q for q in json.load(open(f"{KOK}/p1/devir/ist3d/ortak/olcu_31o.json"))["evler"]}
 if YT:
     for ad in [e for e in EV if e in EKSIK and os.path.exists(f"{YT}/{e}_k0.i3d")]:
@@ -355,6 +362,11 @@ if YT:
         G.setdefault("golge_ev", []).append(tasi(oku(f"{YT}/{ad}_g.i3d"), yer, don))
         yer_tutucu.append(ad)
         EKSIK.remove(ad)
+for p_, d_ in PAKET.items():                                                       # paket teslimini kendi "ara" diye işaretlediyse yayın onu kurmaz (--ist3d-ara kurar)
+    y_ = f"{d_}/liste.json"
+    if os.path.exists(y_):
+        j_ = json.load(open(y_))
+        yer_tutucu += [q["ad"] for q in (j_.get("parca") or []) if q.get("yer_tutucu") and q["ad"] in PARCA and any(a == q["ad"] for a, _ in _ag)]
 for ad, L in G.items():
     dugum(ad, L, "golge", golge=True, grup="golge")
 # yürünen yüzün sınaması için yalnız zemin parçaları (moloz, ot, taş, sahte gölge olmadan): tests/_ist/ist3d_zemin.res

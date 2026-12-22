@@ -170,6 +170,16 @@ static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: f
 				m.vertex_color_use_as_albedo = true
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				m.disable_receive_shadows = true
+				var gt := GradientTexture2D.new()                          # yuvarlak, sönen nokta: düz levha yakında kare görünüyordu
+				gt.fill = GradientTexture2D.FILL_RADIAL
+				gt.fill_from = Vector2(0.5, 0.5)
+				gt.fill_to = Vector2(0.98, 0.5)
+				gt.width = 32
+				gt.height = 32
+				gt.gradient = Gradient.new()
+				gt.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+				gt.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
+				m.albedo_texture = gt
 				_mal["kivilcim"] = m
 			c.material_override = _mal["kivilcim"]
 		else:
