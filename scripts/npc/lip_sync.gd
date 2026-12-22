@@ -562,8 +562,8 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 
 ## Ünsüz sürerken çene payı tavanı (yalnız yamalı ağız): k/y/t karesinde ağız sonraki ünlü kadar açılmaz (kısa ünsüzde ünlünün
 ## öndenliği bütün ünsüzü kaplıyor, "aç-kapa-aç titreme" okunuyordu). 9: tavan yok.
-const UNSUZ_ORTA := 0.50
-const UNSUZ_DIS := 0.34
+const UNSUZ_ORTA := 0.46
+const UNSUZ_DIS := 0.28
 
 static func unsuz_tavan(c: Dictionary, t: float) -> float:
 	var i := _bul(c, t)

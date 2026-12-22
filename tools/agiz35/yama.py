@@ -428,7 +428,7 @@ def kur(ad, m, ay, ornek):
         if DURUM[d]["dil_geri"]:            # o/u: dil geri çekilir, ucu iner (ağız deliğinde top gibi durmasın)
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11); g = DURUM[d]["dil_geri"]
-            P[a:b, 2] -= 0.60 * A.X * g * (1 - 0.6 * u); P[a:b, 1] -= 0.55 * A.V * g * (1 - 0.5 * u)
+            P[a:b, 2] -= 0.45 * A.X * g * (1 - 0.6 * u); P[a:b, 1] -= 1.05 * A.V * g * (1 - 0.5 * u)
         PS[d] = P
     W0 = dunya(P0, ay)
     WS = {d: dunya(PS[d], ay) for d in SIRA}
