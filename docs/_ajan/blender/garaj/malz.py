@@ -115,9 +115,11 @@ def serit():
         a = m.kar(s, hx("17181a"), hx("d9a21c")); a = m.kar(m.ara(g, 0.45, 0.8, 0., 0.5), a, hx("3a3020")); a = m.kar(cip, a, hx("7e8288")); a = m.kar(m.mat('MULTIPLY', m.kir(0.05), 0.6), a, hx("0c0c0c")); return m.son(a, m.karf(cip, 0.5, 0.35), m.mat('MULTIPLY', cip, 0.9), m.mat('MULTIPLY', cip, -1.), 0.0008)
     return _bir("serit", f)
 def izgara():
-    """baklavalı sac (kaymaz)"""
+    """baklavalı sac: 36 mm arayla mercek kabartmalar, sırayla +45 ve -45 derece. Rengi sacla aynı, yalnız sırtı ayak sürtmesinden bir tık açık ve düz"""
     def f(m):
-        d = m.ayir(m.dunya); u = m.mat('ADD', d[0], d[1]); v = m.mat('SUBTRACT', d[0], d[1]); a1 = m.mat('PINGPONG', u, 0.024); a2 = m.mat('PINGPONG', v, 0.024)
-        k = m.mat('MAXIMUM', m.mat('MULTIPLY', m.ara(a1, 0.004, 0.007, 1., 0.), m.ara(a2, 0.006, 0.010)), 0.); g = m.gur(m.dunya, 10., 6, 0.62)
-        a = m.kar(m.ara(g, 0.3, 0.7), hx("4a4e55"), hx("7c828b")); a = m.kar(k, a, hx("a7adb5")); a = m.kar(m.mat('MULTIPLY', m.ara(g, 0.58, 0.72), 0.7), a, hx("3a2416")); a = m.kar(m.mat('MULTIPLY', m.kir(0.06), 0.7), a, hx("0c0d10")); return m.son(a, m.karf(k, 0.62, 0.44), 0.55, k, 0.0022)
+        P_ = 0.036; d = m.ayir(m.dunya); ix = m.mat('DIVIDE',d[0],P_); iz = m.mat('DIVIDE',d[1],P_); fx = m.mat('FLOOR',ix,0.); fz = m.mat('FLOOR',iz,0.)
+        lx = m.mat('SUBTRACT',m.mat('SUBTRACT',ix,fx),0.5); lz = m.mat('SUBTRACT',m.mat('SUBTRACT',iz,fz),0.5); s_ = m.mat('SUBTRACT',m.mat('MULTIPLY',m.mat('FLOORED_MODULO',m.mat('ADD',fx,fz),2.),2.),1.)
+        u = m.mat('MULTIPLY',m.mat('ADD',lx,m.mat('MULTIPLY',s_,lz)),0.7071); v = m.mat('MULTIPLY',m.mat('SUBTRACT',lx,m.mat('MULTIPLY',s_,lz)),0.7071)
+        q = m.mat('ADD',m.mat('POWER',m.mat('ABSOLUTE',m.mat('DIVIDE',u,0.43)),2.),m.mat('POWER',m.mat('ABSOLUTE',m.mat('DIVIDE',v,0.150)),2.)); k = m.ara(q,0.10,1.0,1.,0.); g = m.gur(m.dunya, 7., 5, 0.6)
+        a = m.kar(m.ara(g, 0.3, 0.7), hx("50555b"), hx("686e75")); a = m.kar(m.mat('MULTIPLY',k,0.45), a, hx("8b9197")); a = m.kar(m.mat('MULTIPLY', m.ara(g, 0.60, 0.74), 0.45), a, hx("3f2c20")); a = m.kar(m.mat('MULTIPLY', m.kir(0.05), 0.75), a, hx("101114")); return m.son(a, m.karf(k, 0.62, 0.46), 0.45, k, 0.0030)
     return _bir("izgara", f)

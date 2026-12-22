@@ -30,6 +30,19 @@ uniform float fl = 1.0;
 uniform float mk = 1.0;
 uniform float pay = 0.5;
 uniform vec3 mk_yer = vec3(0.0);
+uniform vec3 hl0 = vec3(0.0, 0.0, 1.0);      // dönen halkaların eksenleri (dünya)
+uniform vec3 hl1 = vec3(0.0, 0.0, 1.0);
+uniform vec3 hl2 = vec3(0.0, 0.0, 1.0);
+uniform float hl_g = 0.0;
+float halka_golge(vec3 p) {                  // çekirdekten bakınca halka bir büyük çemberdir: eksene dik doğrultular gölgede
+	vec3 d = p - mk_yer;
+	float u = length(d);
+	d /= max(u, 1e-3);
+	float a = smoothstep(0.015, 0.105, abs(dot(d, hl0)));
+	a *= mix(0.25, 1.0, smoothstep(0.012, 0.135, abs(dot(d, hl1))));
+	a *= mix(0.45, 1.0, smoothstep(0.010, 0.170, abs(dot(d, hl2))));
+	return 1.0 - hl_g * (1.0 - a) * smoothstep(1.12, 1.5, u);
+}
 float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / (max(dot(g, d), 0.0) + 0.3), 0.45, 1.6); }""")
 	# Taban ışığı: is0 = ortalama renk (EXR), oran = üç RNM yönünün payı (JPG, 0…3): üç EXR'nin yarı boyu
 	k = _yerine(k, "vec3 L = (texture(is0, UV).rgb * w.x + texture(is1, UV).rgb * w.y + texture(is2, UV).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;",
@@ -40,7 +53,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
 	vec3 gd = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	dg_l = fl_renk * (fl * kt.r * egim(nd, gd, normalize(lamba - dn)) * isik_guc);
-	L += dg_l * (1.0 - pay) + (fl_renk * (fl * kt.g) + mk_renk * (mk * kt.b * egim(nd, gd, normalize(mk_yer - dn)))) * isik_guc;
+	L += dg_l * (1.0 - pay) + (fl_renk * (fl * kt.g) + mk_renk * (mk * kt.b * egim(nd, gd, normalize(mk_yer - dn)) * (hl_g > 0.0 ? halka_golge(dn) : 1.0))) * isik_guc;
 	L = doy(L);
 	dg_l *= pay;""")
 	k = _yerine(k, "	vec3 g = LIGHT_COLOR", """	bool ana = dot(normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), normalize(lamba - dn)) > 0.9999;
@@ -66,6 +79,10 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	k = _yerine(k, "	ALBEDO = a0;", """	if (disari > 0.0 && yer) s = sokak_yansi(dn - oda, r, kaba, s);
 	ALBEDO = a0;""")
 	k = _yerine(k, "(L + dolgu * o.r)", "(L + dolgu * mix(0.5, 1.0, o.r))")      # dar aralıkta (koli–ayna, raf altı) dolgu bütünüyle sönmesin
+	# Ekranda 1'i aşan yüzeyin kenarı MSAA'da yumuşamıyor (dörtte biri örtülü piksel de beyaza kesiliyor): parlaklık 0,82'den sonra 1,12'ye yumuşak doyar
+	k = _yerine(k, "	EMISSION = cik(is_l);", """	float ek = max(max(is_l.r, is_l.g), is_l.b) * poz;
+	if (ek > 0.82) is_l *= (0.82 + 0.30 * (1.0 - exp(-(ek - 0.82) / 0.30))) / ek;
+	EMISSION = cik(is_l);""")
 	_sh = Shader.new()
 	_sh.code = k
 	return _sh
@@ -452,7 +469,7 @@ static func _isit(h: MeshInstance3D, ad: String) -> void:
 	m.emission = Color.BLACK
 	m.emission_texture = y
 	m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
-	m.emission_energy_multiplier = 0.55
+	m.emission_energy_multiplier = 0.34
 
 
 static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void:
@@ -488,6 +505,14 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	e.mal = mal
 	e.kisi = k
 	e.zm = zm
+	e.esya_sh = Shader.new()
+	e.esya_sh.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\n" + MM.KOD_RENK + KOD_ESYA
+	e.yansi = mal[0].get_shader_parameter("yansi")
+	for i in [0, 1, 2, 3]:      # zemin, duvar, tavan, duvar_on
+		e.golgeli.append(mal[i])
+	for m in mal:
+		if m in e.golgeli:
+			m.set_shader_parameter("hl_g", 0.55)
 	g.add_child(e)
 	t.set_meta("kisi", true)
 
@@ -501,37 +526,76 @@ class Esle extends Node:
 	var _fl := -1.0
 	var _mk := -1.0
 	var _esya := false
+	var esya_sh: Shader
+	var yansi: Texture2D
+	var golgeli: Array[ShaderMaterial] = []      # halkaların gölgesini alanlar
+	static func _dg(h: String) -> Vector3:
+		var c := Color(h).srgb_to_linear()
+		return Vector3(c.r, c.g, c.b)
+
 	const ESYA := {"cube": 0.62, "tape": 0.66, "thermos": 0.80, "cologne": 0.85}      # yalnız görünüş: rafta gerçek boya yakın (etkileşim kutusu aynı)
 
-	## Eşyanın eski kontur geçişi kalkar (modellenmiş odada kesik siyah çizgi gibi duruyordu); çok parlak renk bir tık kısılır
-	static func _sade(k: Node, kis: float) -> void:
+	## Rafta ve tezgâhta duran eşya: eski kontur geçişi kalkar (kesik siyah çizgi), ışığı odanınki olur (oyunun lambaları kutu gibi düz
+	## aydınlatıyordu). Yalnız garajdaki kopya; oyuncunun elindeki ayrı düğümdür. Saydam malzemenin yalnız konturu kalkar.
+	func _duran(k: Node3D, kis: float) -> void:
+		var tez := k.global_position.x < g.global_position.x
 		for n in k.find_children("*", "MeshInstance3D", true, false):
 			var mi := n as MeshInstance3D
 			if mi.mesh == null:
 				continue
 			for i in mi.mesh.get_surface_count():
 				var m := mi.get_active_material(i) as BaseMaterial3D
-				if m == null or (m.next_pass == null and is_equal_approx(kis, 1.0)):
+				if m == null:
 					continue
-				m = m.duplicate()
-				m.next_pass = null
-				m.albedo_color = Color(m.albedo_color.r * kis, m.albedo_color.g * kis, m.albedo_color.b * kis, m.albedo_color.a)
-				if mi.material_override != null:
-					mi.material_override = m
+				var y: Material
+				if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.vertex_color_use_as_albedo:
+					var c := m.duplicate() as BaseMaterial3D
+					c.next_pass = null
+					y = c
 				else:
-					mi.set_surface_override_material(i, m)
+					var s := ShaderMaterial.new()
+					s.shader = esya_sh
+					var r := m.albedo_color.srgb_to_linear()
+					s.set_shader_parameter("renk", Vector3(r.r, r.g, r.b) * kis)
+					if m.albedo_texture != null:
+						s.set_shader_parameter("doku", m.albedo_texture)
+					if m.emission_enabled:
+						var e := m.emission.srgb_to_linear()
+						s.set_shader_parameter("isil", Vector3(e.r, e.g, e.b) * minf(m.emission_energy_multiplier, 1.0) * 0.6)
+					s.set_shader_parameter("kaba", clampf(m.roughness, 0.25, 0.9))
+					s.set_shader_parameter("taban", k.global_position.y)
+					s.set_shader_parameter("lamba", g.global_position + (Vector3(-3.2, 1.97, -0.36) if tez else Vector3(3.55, 2.75, 0.45)))
+					s.set_shader_parameter("sicak", _dg("ffb060") * (0.62 if tez else 0.10))
+					s.set_shader_parameter("serin", _dg("dce8f0") * (0.10 if tez else 0.17))
+					s.set_shader_parameter("nane", _dg("62e8d2") * (0.05 if tez else 0.13))
+					s.set_shader_parameter("mk_yer", g.global_position + CEKIRDEK)
+					s.set_shader_parameter("tup", g.global_position + TUP)
+					s.set_shader_parameter("yansi", yansi)
+					mal.append(s)
+					y = s
+				if mi.material_override != null:
+					mi.material_override = y
+				else:
+					mi.set_surface_override_material(i, y)
+		_fl = -1.0
+		_mk = -1.0
 
 	func _process(_d: float) -> void:
 		if not _esya and not g.items.is_empty():
 			_esya = true
 			for id: String in g.items:
-				_sade(g.items[id]["node"], 0.72 if id == "lighter" else 1.0)
+				_duran(g.items[id]["node"], 0.62 if id == "lighter" else 1.0)
 			for id: String in ESYA:
 				if g.items.has(id):
 					for c in (g.items[id]["node"] as Node3D).get_children():
 						if c is Node3D and not c is CollisionObject3D:
 							(c as Node3D).position *= ESYA[id]
 							(c as Node3D).scale *= ESYA[id]
+		if zm != null and zm.is_visible_in_tree() and g.rings.size() == 3:
+			for m in golgeli:
+				m.set_shader_parameter("hl0", g.rings[0].global_transform.basis.z.normalized())
+				m.set_shader_parameter("hl1", g.rings[1].global_transform.basis.z.normalized())
+				m.set_shader_parameter("hl2", g.rings[2].global_transform.basis.y.normalized())
 		var fl := clampf(g.fluoro_light.light_energy / 1.3, 0.0, 2.0) if g.fluoro_light.is_visible_in_tree() else 0.0
 		fl = lerpf(0.16, 1.0, clampf((fl - 0.27) / 0.73, 0.0, 1.0)) if fl > 0.0 else 0.0
 		var var_mi := g.machine_light != null and (zm == null or zm.is_visible_in_tree())
@@ -547,6 +611,42 @@ class Esle extends Node:
 			if kisi:
 				kisi.light_energy = KISI_MAKINE * minf(mk, 2.0)
 				kisi.visible = var_mi
+
+
+## Rafta/tezgâhta duran oyun eşyası: tezgâh ya da raf lambasının sıcağı, floresanın serini, makinenin nanesi; dibe doğru kararır
+const KOD_ESYA := """
+uniform sampler2D doku : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
+uniform sampler2D yansi : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform vec3 renk = vec3(0.5);
+uniform vec3 isil = vec3(0.0);
+uniform vec3 sicak = vec3(0.3);
+uniform vec3 serin = vec3(0.1);
+uniform vec3 nane = vec3(0.1);
+uniform vec3 lamba = vec3(0.0);
+uniform vec3 mk_yer = vec3(0.0);
+uniform vec3 tup = vec3(0.0);
+uniform float kaba = 0.6;
+uniform float taban = 0.0;
+uniform float fl = 1.0;
+uniform float mk = 1.0;
+varying vec3 dn;
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec3 v = normalize(CAMERA_POSITION_WORLD - dn);
+	vec3 a = texture(doku, UV).rgb * renk;
+	vec3 ld = lamba - dn;
+	float u = dot(ld, ld);
+	float s = max(dot(n, normalize(ld)) * 0.85 + 0.15, 0.0) / (0.35 + 0.55 * u);
+	float f = max(dot(n, normalize(tup - dn)) * 0.7 + 0.3, 0.0);
+	float t = max(dot(n, normalize(mk_yer - dn)) * 0.75 + 0.25, 0.0);
+	float d = mix(0.35, 1.0, smoothstep(-0.005, 0.075, dn.y - taban)) * (0.72 + 0.28 * n.y);
+	vec3 L = (sicak * s + serin * (fl * f) + nane * (mk * t)) * d + vec3(0.016, 0.018, 0.020);
+	vec3 r = reflect(-v, n);
+	float b = 0.04 + 0.60 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0) * (1.0 - kaba);
+	vec3 y = textureLod(yansi, vec2(atan(r.x, -r.z) * 0.15915494 + 0.5, acos(clamp(r.y, -1.0, 1.0)) * 0.31830989), 1.5 + kaba * 4.0).rgb;
+	ALBEDO = cik(a * L * 2.1 + min(y, vec3(0.9)) * b * d * 0.45 + isil);
+}"""
 
 
 ## Çekirdeğin çevresindeki ışıklı hava (kameraya dönük, toplanır; halkaların arkasında kalır)
@@ -581,7 +681,7 @@ void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float a = smoothstep(0.30, 1.05, f + 0.24 * n);
 	float s = smoothstep(0.55, 0.95, abs(n)) * 0.5;
-	ALBEDO = mix(vec3(0.02, 0.50, 0.41), vec3(0.74, 1.0, 0.91), clamp(0.42 * a + 0.75 * s * f + 0.30 * f * f * f * f, 0.0, 1.0)) * (0.78 + 0.42 * a * f);
+	ALBEDO = mix(vec3(0.02, 0.50, 0.41), vec3(0.74, 1.0, 0.91), clamp(0.42 * a + 0.75 * s * f + 0.30 * f * f * f * f, 0.0, 1.0)) * (0.76 + 0.32 * a * f);
 }"""
 
 

@@ -351,7 +351,7 @@ def hareketli():
             nb = (24,20,16)[i]
             for k in range(nb):
                 a = TAU*k/nb
-                for s in (-1,1): vida((math.cos(a)*(rr+0.04),s*g,math.sin(a)*(rr+0.04)),KRM if i<2 else CEL,0.012,(0 if s>0 else 180,0,0))
+                for s in (-1,1): torna([(0.0135,-0.001),(0.0130,0.002),(0.0095,0.0065),(0.0050,0.0085),(0,0.0090)],(math.cos(a)*(rr+0.04),s*g,math.sin(a)*(rr+0.04)),y2.halka("aab0b4",0.42,0.40),(0 if s>0 else 180,0,0),14)      # perçin: pürüzsüz kubbe (yarıklı vida 6 pikselde kırıntı oluyordu)
             if i == 0:   # üç sarım bloğu
                 for a in (20,140,250):
                     c_,s_ = math.cos(math.radians(a)),math.sin(math.radians(a))
