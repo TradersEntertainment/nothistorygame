@@ -382,6 +382,7 @@ func _hedefler(dt: float) -> Dictionary:
 				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
 				_yama_tavan = LipSync.unsuz_tavan(r[0], kn)
 				_yama_bic = LipSync.bicim(r[0], kn2)
+				_yama_bic.x = maxf(_yama_bic.x, LipSync.bicim(r[0], kn).x)      # öndenlik kısa ünlünün tepesini sesten önce söndürmesin
 				_yama_cene = ag2.x * LipSync.unlu_yayi(r[0], kn2) * LipSync.kapanis_oncesi(r[0], kn)         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
 				# m/b/p en az KAPANIS_TUT sn tam kapalı tutulur, ardından yumuşak açılır (yalnız yamalı ağız)
 				var kp := LipSync.kapanis(r[0], kn)

@@ -37,8 +37,10 @@ func _ready() -> void:
 					ek2 = ek
 					t2 = t
 				var kp: float = L.kapanis(c, t) if kip == 0 else 0.0
-				var h: PackedFloat32Array = Yama.agirlik(L.paylar(c, t2), ag2.x * L.unlu_yayi(c, t2) * L.kapanis_oncesi(c, t) * (1.0 - kp), Vector2(ek2.x * (1.0 - kp), maxf(ek2.y, kp)), L.bicim(c, t2), 0.0)
-				Yama.tavanla(h, L.unsuz_tavan(c, t), L.bicim(c, t2).y)
+				var bc: Vector2 = L.bicim(c, t2)
+				bc.x = maxf(bc.x, L.bicim(c, t).x)
+				var h: PackedFloat32Array = Yama.agirlik(L.paylar(c, t2), ag2.x * L.unlu_yayi(c, t2) * L.kapanis_oncesi(c, t) * (1.0 - kp), Vector2(ek2.x * (1.0 - kp), maxf(ek2.y, kp)), bc, 0.0)
+				Yama.tavanla(h, L.unsuz_tavan(c, t), bc.y)
 				var kapan := Yama.cene_payi(h) < 0.001 and h[Yama.M_] > 0.5
 				for i in w.size():
 					w[i] = h[i] if kapan else lerpf(w[i], h[i], 1.0 - exp(-DT / (0.014 if h[i] > w[i] else 0.028)))

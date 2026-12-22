@@ -52,9 +52,12 @@ void fragment() {
 		c *= 1.0 + 0.12 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
 	}
+	// dudağın ağza dönen iç kenarı gölgede kalır (öz gölge yok: ters ışıkta uzak köşede parlak çizgi okunuyordu)
+	float kenar = smoothstep(0.10, 0.40, UV2.x) * (1.0 - smoothstep(0.70, 0.98, UV2.x)) * (1.0 - dis);
+	c *= vec3(1.0) - vec3(0.42, 0.46, 0.46) * kenar;
 	ALBEDO = c * mix(1.0, ic_isik, ic);
 	METALLIC = 0.0;
-	SPECULAR = specular;
+	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);
 	ROUGHNESS = roughness;
 	RIM = rim * (1.0 - ic) * (1.0 - 0.85 * clamp(UV2.x - 1.0, 0.0, 1.0));      // dudak kıvrımında parlak kenar çizgisi olmasın
 	RIM_TINT = rim_tint;
@@ -162,7 +165,7 @@ const GENLIK_TAVAN := 1.2
 const UZAK_BICIM := 0.25
 ## o/u'da daha az: şekil 1,25 katında daralıp dikey yarığa döner
 const UZAK_YUVARLAK := 0.12
-const UZAK_UNSUZ := 0.35
+const UZAK_UNSUZ := 0.58
 const BICIM_KALIR := 0.25
 
 static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vector2(1.0, 0.0), uzak := 0.0) -> PackedFloat32Array:
@@ -264,7 +267,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
-	dis *= 1.0 - 0.72 * uzak * (1.0 - smoothstep(0.18, 0.48, cene_payi(o)))
+	dis *= 1.0 - 0.55 * uzak * (1.0 - smoothstep(0.05, 0.16, cene_payi(o)))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)

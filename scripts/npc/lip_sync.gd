@@ -568,8 +568,8 @@ const UNSUZ_DIS := 0.20
 const UNSUZ_ON := 0.030
 const UNLU_UZUN := 0.075
 const KISA_TAVAN := 0.055
-const KISA_ON := 0.024
-const KISA_ARD := 0.020
+const KISA_ON := 0.018
+const KISA_ARD := 0.028
 
 static func unsuz_tavan(c: Dictionary, t: float) -> float:
 	var i := _bul(c, t)
@@ -606,7 +606,7 @@ static func kapanis_oncesi(c: Dictionary, t: float) -> float:
 	var vs: PackedByteArray = c["v"]
 	if i < 0 or i + 1 >= vs.size() or vs[i + 1] != KAPALI or not (vs[i] in UNLU):
 		return 1.0
-	return 1.0 - 0.55 * smoothstep(0.0, 1.0, 1.0 - (kapanis_pencere(c, i + 1).x - t) / KAPANIS_ON)
+	return 1.0 - 0.68 * smoothstep(0.0, 1.0, 1.0 - (kapanis_pencere(c, i + 1).x - t) / KAPANIS_ON)
 
 
 ## Uzun ünlüde ağız yayı (yalnız yamalı ağız): tepe ünlünün 0,4'ünde, başta ve sonda azalır; 4–5 kare aynı açıklıkta donmaz
@@ -713,17 +713,43 @@ static func bicim(c: Dictionary, t: float) -> Vector2:
 	elif vs[i] == ORTA or vs[i] == DIS:
 		var once_y: bool = i > 0 and (vs[i - 1] == YUV_O or vs[i - 1] == YUV_U)
 		var ard_y: bool = i + 1 < vs.size() and (vs[i + 1] == YUV_O or vs[i + 1] == YUV_U)
-		if ard_y:
-			# yuvarlanma ünlüden ≈ 120 ms önce başlar: uzun t/k boyunca ağız yarı açık yuvarlak beklemez
-			yv = (0.10 + 0.90 * clampf(1.0 - (s0 - t) / 0.12, 0.0, 1.0)) * (0.88 if vs[i + 1] == YUV_O else 1.0)
-		if once_y:                       # ünlüden sonra ≈ 80 ms'de çözülür (tek karede düz dudağa dönmez)
-			yv = maxf(yv, 0.9 * clampf(1.0 - (t - b0 - 0.01) / 0.08, 0.0, 1.0))
+		yv = _yuvar_yakin(c, i, t)
 		if once_y and ard_y:             # "üçün", "soru": iki yuvarlak arasında dudak yuvarlak kalır
 			yv = maxf(yv, 0.80)
-	elif vs[i] == YUV_O or vs[i] == YUV_U:
+	elif vs[i] == GEN_E or vs[i] == GEN_I or vs[i] == ACIK:
+		yv = 0.5 * _yuvar_yakin(c, i, t)  # "gecenin üç": dudak daha i sürerken toplanmaya başlar
+	if vs[i] == YUV_O or vs[i] == YUV_U:
 		# ünlünün kendisinde de sürer: biçim payı öndenlikle bakıldığından ünlüye girilen karede yuvarlaklık bir an kesiliyordu
 		yv = 1.0 if vs[i] == YUV_U else 0.88
 	return Vector2(g, yv)
+
+
+## Komşu yuvarlak ünlünün dudak payı (0–1): ünlüden ≈ 120 ms önce yumuşakça başlar, ardından ≈ 90 ms'de çözülür; arada yalnız
+## ünsüz varsa birden çok ses öteden de etkiler (birlikte söyleme). m/b/p arada olabilir, sessizlik ve başka ünlü keser.
+const YUV_ON := 0.120
+const YUV_ARD := 0.090
+
+static func _yuvar_yakin(c: Dictionary, i: int, t: float) -> float:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var out := 0.0
+	var k := i + 1
+	while k < vs.size() and ts[k] - t < YUV_ON:
+		if vs[k] == YUV_O or vs[k] == YUV_U:
+			out = smoothstep(0.0, 1.0, 1.0 - (ts[k] - t) / YUV_ON) * (0.88 if vs[k] == YUV_O else 1.0)
+			break
+		if vs[k] == DINLENME or vs[k] in UNLU:
+			break
+		k += 1
+	k = i - 1
+	while k >= 0 and t - ts[k + 1] < YUV_ARD:
+		if vs[k] == YUV_O or vs[k] == YUV_U:
+			out = maxf(out, 0.9 * smoothstep(0.0, 1.0, 1.0 - (t - ts[k + 1]) / YUV_ARD))
+			break
+		if vs[k] == DINLENME or vs[k] in UNLU:
+			break
+		k -= 1
+	return out
 
 
 ## Çizelgenin DIS kareleri hangi harf: 0 s/z (ya da bilinmiyor), 1 ş/ç/c/j, 2 y. Metnin ses dizisi çizelgenin sınıf dizisiyle
