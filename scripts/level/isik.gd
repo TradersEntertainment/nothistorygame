@@ -26,7 +26,7 @@ static var ornek: Node = null
 ##   seçilmişti; doğrusal çarpımda sarı güneş toprağı turuncuya boyuyor) · ortam: ortam çarpanı · ust/alt: yarım kürelerin payı
 ##   gok_ak: gök renginin beyaza çekilmesi · yer: yerin renginin alt yarım küredeki payı · kisi: kişinin dolgu çarpanı
 const DENGE := {
-	"gunduz": {"gunes": 0.97, "gunes_ak": 0.75, "ortam": 1.28, "ust": 1.32, "alt": 0.68, "gok_ak": 0.45, "yer": 0.7, "kisi": 1.3},
+	"gunduz": {"gunes": 1.08, "gunes_ak": 0.75, "ortam": 1.55, "ust": 1.3, "alt": 0.7, "gok_ak": 0.55, "yer": 0.7, "kisi": 1.65},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1},
 	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.15, "alt": 0.85, "gok_ak": 0.0, "yer": 0.35, "kisi": 1.1},
 }
@@ -591,8 +591,8 @@ func _ortam_guncelle() -> void:
 
 ## Gündüzün doygunluk ve karşıtlık ayarı (Look: 1,12 / 1,08): sRGB'de toplanıp solan, düzleşen eski ışığı diriltmek içindi. Doğru
 ## toplamada renk ve karşıtlık ışıktan geliyor; üstüne bir kez daha bindirince taş tuğlaya, toprak pasa dönüyor.
-const DOYGUN := 1.08
-const KARSIT := 1.03
+const DOYGUN := 1.12
+const KARSIT := 1.06
 
 func _renk_ayari(e: Environment, geri := false) -> void:
 	if e == null or not e.adjustment_enabled:
