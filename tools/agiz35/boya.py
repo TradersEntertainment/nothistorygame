@@ -128,16 +128,23 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     ri = np.interp(v, sv, np.arange(len(sv))); ci = u * N
     s = map_coordinates(grid_s, [ri, ci], order=1, mode="nearest"); t = map_coordinates(grid_t, [ri, ci], order=1, mode="nearest")
     ten = ornekle(alan, yari, s, t)
+    # eski dokunun üçgen lekeleri dudağın çevresinde yumuşar; halkaya doğru özgün dokuya döner (sınırda ton farkı yok)
+    from scipy.ndimage import gaussian_filter
+    n_ = alan.shape[0]; sg = ay.get("ten_yumusat", 0.0028) / (2 * yari) * n_
+    yum = np.stack([gaussian_filter(alan[..., k], sg, mode="nearest") for k in range(3)], -1)
+    ky = smooth(sv[1] * 0.3, sv[1 + KD] * 0.75, v)[..., None]
+    ten = ten * (1 - ky) + ornekle(yum, yari, s, t) * ky
     # dudak kırmızısı: tenden türer (yerel tenin % payı + dudak tonu)
     vk = sv[1 + KD]; vt = sv[1 + KD + 5]                # kenar, temas
     p = (v - vk) / (vt - vk)                              # 0 kenar … 1 temas
     ph = u * 2 * np.pi
     ust = np.sin(ph) >= 0
     ten_ort = bilgi["ten"]
-    dud = lin(ay.get("dudak", [176, 98, 84]))
-    pay = ay.get("dudak_pay", 0.72) * smooth(-0.06, 0.22, p) * (0.85 + 0.15 * smooth(0.3, 1.0, p))
+    dud = lin(ay.get("dudak", [142, 68, 61]))
+    # kenar yumuşak geçer (yapıştırılmış halka gibi keskin çizgi değil)
+    pay = ay.get("dudak_pay", 0.88) * smooth(-0.12, 0.34, p) * (0.85 + 0.15 * smooth(0.3, 1.0, p))
     # köşede dudak rengi söner
-    kos = 1 - 0.55 * np.exp(-((np.abs(np.cos(ph)) - 1.0) / 0.05) ** 2)
+    kos = 1 - 0.18 * np.exp(-((np.abs(np.cos(ph)) - 1.0) / 0.05) ** 2)
     pay = pay * kos
     d = ten * (1 - pay[..., None]) + (dud * (0.55 + 0.45 * ten / np.maximum(ten_ort, 1e-4))) * pay[..., None]
     # dudak çizgileri (dikey ince) ve hafif ışık payı
@@ -145,13 +152,14 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     ciz2 = gurultu((8, u.shape[1]), (0.1, 4.0), 4)[2][None, :]
     kir = smooth(0.0, 0.3, p) * (1 - smooth(1.0, 1.15, p))
     d *= (1 + 0.035 * kir * ciz + 0.03 * kir * ciz2)[..., None]
-    isik = np.where(ust, 0.94, 1.0 + 0.10 * np.exp(-((p - 0.42) / 0.24) ** 2) * np.exp(-(np.cos(ph) / 0.55) ** 2))
+    kk = smooth(0.05, 0.60, np.abs(np.sin(ph)))         # köşede üst ve alt aynı tona gelir (basamak olmasın)
+    isik = np.where(ust, 1 - 0.16 * kk, 1.0 + 0.20 * np.exp(-((p - 0.42) / 0.24) ** 2) * np.exp(-(np.cos(ph) / 0.55) ** 2))
     d *= (1 + (isik - 1) * kir)[..., None]
     # temas çizgisine doğru ıslak koyulaşma
     d *= (1 - 0.30 * smooth(0.72, 1.05, p))[..., None]
     # kenarın hemen altında (alt dudak altı) yumuşak gölge
-    alt_g = (1 - ust) * np.exp(-((p + 0.22) / 0.14) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
-    d *= (1 - 0.10 * alt_g)[..., None]
+    alt_g = (1 - ust) * np.exp(-((p + 0.20) / 0.16) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
+    d *= (1 - ay.get("alt_golge", 0.32) * alt_g)[..., None]
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) for x in bilgi["ic"]]
@@ -182,10 +190,17 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
     from parca import DIS_SATIR
     R = len(DIS_SATIR)
     h = np.interp(v * (R - 1), np.arange(R), [0.0, 0.0, 0.10, 0.45, 0.85, 1.0, 1.12, 1.75])
-    dis = lin(ay.get("dis_renk", [243, 228, 204]))
+    dis = lin(ay.get("dis_renk", [232, 213, 184]))
     boyun = lin([224, 198, 164]); etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
     c = dis * (1 - smooth(0.45, 1.0, h)[..., None]) + boyun * smooth(0.45, 1.0, h)[..., None]
     c = c * (0.93 + 0.07 * ara)[..., None]
+    # dişten dişe hafif ton farkı (köpek dişi daha koyu-sarı), sabit tohum
+    di = np.clip(np.searchsorted(Us[ara_k], u, side="right") - 1, 0, len(ara_k) - 2)
+    rng = np.random.default_rng(37 if ust else 38)
+    ton = 1 + rng.uniform(-0.09, 0.03, len(ara_k)); sar = rng.uniform(0.0, 0.08, len(ara_k))
+    uzk = np.abs(np.arange(len(ara_k)) + 0.5 - (len(ara_k) - 1) / 2)
+    sar = sar + np.where((uzk > 2) & (uzk < 3), 0.07, 0.0); ton = ton * (1 - 0.055 * np.clip(uzk - 0.5, 0, 5))
+    c = c * ton[di][..., None] * np.stack([np.ones_like(u), 1 - 0.4 * sar[di], 1 - sar[di]], -1)
     # aralık çizgisi: sıcak kahve, yumuşak
     ac = np.exp(-(ara / 0.17) ** 2)
     c = c * (1 - 0.62 * ac)[..., None] + lin([128, 88, 66]) * (0.62 * ac)[..., None]
@@ -203,7 +218,7 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
 def dil_dokusu(ay, bilgi):
     U, Vv = bolge(B_DIL)
     u = np.clip(U, 0, 1); v = np.clip(Vv, 0, 1)
-    c = lin([176, 98, 88])[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([104, 56, 50]) * smooth(0.2, 1.0, v)[..., None]
+    c = lin([206, 118, 106])[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
     a = np.abs(u - 0.5) * 2
     c = c * (1 - 0.35 * smooth(0.55, 1.0, a))[..., None]
     c = c * (1 - 0.16 * np.exp(-(a / 0.10) ** 2))[..., None]
@@ -240,5 +255,5 @@ def biyik_dokusu(ay, bi, Sg, Tg, satir):
     c = np.where(k < 0.5, koyu + (orta - koyu) * (k / 0.5), orta + (acik - orta) * ((k - 0.5) / 0.5))
     # kök gölgesi (üst kenar) ve alt/arka gölge
     c = c * (1 - 0.20 * (1 - smooth(0.0, 0.16, h)))[..., None]
-    c = c * (1 - 0.38 * smooth(0.70, 0.92, h))[..., None]
+    c = c * (1 - 0.50 * smooth(0.52, 0.90, h))[..., None]
     return c

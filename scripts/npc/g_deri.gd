@@ -1761,6 +1761,7 @@ func _etek_agirlik() -> void:
 	var dissiz := Yuz.agiz_dar(ad)
 	var el := not OS.has_environment("GDERI_EL0")
 	var bp := _basparmak_acik()
+	var yamali := Yuz.Yama.dugum(model) != null
 	if not etek and en == 1.0 and not dissiz and not el and not bp and _el_k >= 0.999 and _bas_k >= 0.999:
 		return
 	for c in model.find_children("*", "MeshInstance3D", true, false):
@@ -1773,10 +1774,21 @@ func _etek_agirlik() -> void:
 		# W19 adım 18: yen sarkıtma ağırlıkları ağa girer (dışa aktarılmış oyunda kod özeti boş: anahtar ayrı)
 		if not _yen.is_empty() and mi == _yen_mi:
 			key += "|yen%d" % _yen.size()
+		# G35: ağız yaması (karışım şekilli ağ) kendi yolundan: baş ölçeği + LOD, şekiller korunur
+		var yama := Yuz.Yama.mi_mi(mi)
+		if yama:
+			key += "|yama%d" % Yuz.Yama.SURUM
+		elif yamali:
+			key += "|yamali"
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
-			if yeni == null:
+			if yeni == null and yama:
+				var kk := _kucuk_k()
+				yeni = Yuz.Yama.ag(mi.mesh, mi.skin, skel, (func(v, bo, we, bone_of, m): _kucuk_ag(v, bo, we, bone_of, m, kk)) \
+					if kk.min() < 0.999 else null)
+				_ag_diske(key, yeni, mi.mesh)
+			elif yeni == null:
 				yeni = _etek_kur(mi, etek, en, dissiz, el, _kucuk_k())
 				_ag_diske(key, yeni, mi.mesh)
 				# Soğuk önbellekte (güncellemeden sonraki ilk yükleme) model başına ~0,3–0,6 sn: pencere iletileri işlensin
@@ -2099,7 +2111,7 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 						uv[k] = ic
 				arr[Mesh.ARRAY_TEX_UV] = uv
 		# G33: ağız içi cebi dudak dokusundan koyu kırmızı-kahve, alt yüzü dil (Yuz.agiz_ic; geometri değişmez)
-		if bpv > 0:
+		if bpv > 0 and Yuz.Yama.dugum(model) == null:
 			Yuz.agiz_ic(arr, bo, we, bpv, bind_of.get(skel.find_bone("Jaw"), -1), ad)
 		if el and bpv > 0:
 			var el_b := {}
@@ -5037,7 +5049,10 @@ func _malzeme() -> void:
 					mm.next_pass = o
 				m = mm
 				# G33e: yüzlü modelde uzak kamera ağız kontrastı (g_deri_yuz.gd uzak_malz; yalnız yüz/ağız malzemesi)
-				if Yuz.Veri.M.has(ad):
+				# G35: ağız yamalı modelde yama kendi gölgelendiricisini alır, yüz olağan (toon) malzemede kalır
+				if Yuz.Yama.mi_mi(mi):
+					m = Yuz.Yama.malzeme(mm)
+				elif Yuz.Veri.M.has(ad) and Yuz.Yama.dugum(model) == null:
 					m = Yuz.uzak_malz(mm)
 				_malz[k] = m
 			mi.set_surface_override_material(i, Yuz.uzak_kisi(m))

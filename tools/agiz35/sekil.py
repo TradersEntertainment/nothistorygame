@@ -32,22 +32,22 @@ def durum(**k):
 # açısı payı; geri_alt: alt dudak geri (X); ic_isik / dis_isik: ağız içi ve diş aydınlığı (gölgelendirici)
 DURUM = {
     "M": durum(en=1.02, hu=0.62, ha=0.60, tu=0.80, ta=0.86, donme_u=-24, donme_a=-24, ust=-0.03, alt=-0.03, ileri=-0.10, ic_isik=0.6),
-    "F": durum(en=1.04, ust=0.26, alt=-0.10, cene=0.13, geri_alt=0.42, donme_a=-34, ha=0.72, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
+    "F": durum(en=1.04, ust=0.26, alt=-0.10, cene=0.13, geri_alt=0.85, donme_a=-34, ha=0.72, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
                dis_isik=0.95, ic_isik=0.6),
-    "A": durum(en=0.98, ust=0.34, alt=0.12, cene=1.00, us=2.3, uq=0.60, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25),
+    "A": durum(en=0.90, ust=0.50, alt=0.14, cene=1.00, us=2.15, uq=0.52, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25),
     "E": durum(en=1.13, ust=0.34, alt=0.06, cene=0.62, us=2.5, uq=0.60, donme_u=4, donme_a=4, tu=0.86, ta=0.86, hu=0.92, ha=0.92,
                kose=0.12, kose_ileri=-0.10, yuv=0.15),
-    "I": durum(en=1.22, ust=0.32, alt=0.10, cene=0.34, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
-               kose_ileri=-0.16, yuv=0.08, dis_isik=0.95),
-    "O": durum(en=0.60, ust=0.30, alt=0.02, cene=0.66, us=2.0, uq=0.50, ileri=0.95, donme_u=20, donme_a=22, tu=1.15, ta=1.12, hu=1.0,
-               ha=0.95, yuv=0.95, kose=-0.02, kose_ileri=0.55, ic_isik=0.80, dis_isik=0.72),
-    "U": durum(en=0.42, ust=0.16, alt=0.02, cene=0.34, us=2.0, uq=0.50, ileri=1.45, donme_u=30, donme_a=32, tu=1.25, ta=1.2, hu=1.02,
-               ha=0.95, yuv=1.0, kose=0.0, kose_ileri=0.95, ic_isik=0.66, dis_isik=0.5),
-    "S": durum(en=1.08, ust=0.24, alt=0.18, cene=0.10, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
+    "I": durum(en=1.22, ust=0.32, alt=0.10, cene=0.28, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
+               kose_ileri=-0.16, yuv=0.08, dis_isik=0.86),
+    "O": durum(en=0.46, ust=0.36, alt=0.04, cene=0.62, us=2.0, uq=0.50, ileri=1.30, donme_u=24, donme_a=26, tu=1.40, ta=1.30, hu=1.25,
+               ha=1.12, yuv=1.0, kose=-0.02, kose_ileri=0.85, ic_isik=0.80, dis_isik=0.82),
+    "U": durum(en=0.35, ust=0.20, alt=0.02, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.45, ta=1.35, hu=1.15,
+               ha=1.02, yuv=1.0, kose=0.0, kose_ileri=1.25, ic_isik=0.66, dis_isik=0.68),
+    "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
                donme_a=8, yuv=0.1),
     "SH": durum(en=0.74, ust=0.28, alt=0.34, cene=0.12, us=2.4, uq=0.52, ileri=0.80, donme_u=26, donme_a=28, tu=1.1, ta=1.1, yuv=0.6,
-                kose_ileri=0.35, dis_isik=0.9),
-    "T": durum(en=1.03, ust=0.20, alt=0.06, cene=0.28, us=2.5, uq=0.60, tu=0.92, ta=0.92, yuv=0.15, kose=0.03, dil=1.0),
+                kose_ileri=0.35, dis_isik=0.78),
+    "T": durum(en=1.02, ust=0.13, alt=0.03, cene=0.20, dis_isik=0.70, us=2.4, uq=0.58, tu=0.92, ta=0.92, yuv=0.15, kose=0.03, dil=1.0),
     "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
     "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
 }
@@ -123,8 +123,11 @@ class Agiz:
         env = np.power(np.clip(1 - np.abs(sg) ** 2.6, 0, 1), 0.60)
         env = np.maximum(env, 0.16)
         env = env * (1 - d["yuv"]) + d["yuv"] * (0.80 + 0.20 * env)
-        hu = np.where(ust, self.hu * d["hu"], self.ha * d["ha"]) * self.V * env
-        kal = np.where(ust, self.tu * d["tu"], self.ta * d["ta"]) * self.X * env
+        # köşede üst ve alt aynı kesite gelir (yuvarlak ağızda köşede genişlik/kalınlık basamağı olmasın)
+        kk = smooth(0.0, 0.62, self.kalan)
+        cift = lambda a, b: np.where(ust, a, b) * kk + 0.5 * (a + b) * (1 - kk)
+        hu = cift(self.hu * d["hu"], self.ha * d["ha"]) * self.V * env
+        kal = cift(self.tu * d["tu"], self.ta * d["ta"]) * self.X * env
         # üst dudakta yay (cupid): kenar yüksekliği ortada çukur, iki yanda tepe
         yay = np.where(ust, 1 + 0.16 * np.exp(-((np.abs(sg) - 0.24) / 0.13) ** 2) - 0.12 * np.exp(-(sg / 0.10) ** 2), 1.0)
         # yön: açıklık eğrisinin dış normali (yuvarlak ağızda köşede yana)

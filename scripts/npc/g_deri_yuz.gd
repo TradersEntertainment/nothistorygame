@@ -21,6 +21,8 @@ extends RefCounted
 
 const Veri := preload("res://scripts/npc/g_deri_yuz_veri.gd")
 const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
+## G35: kodla modellenmiş ağız (GLB'de "Agiz35" düğümü olan modeller: karışım şekilleri + çene)
+const Yama := preload("res://scripts/npc/g_deri_yuz_yama.gd")
 
 ## G33c: DudakUst / DudakAlt (üst ve alt dudak ortası; dudak halkası). DudakAlt çeneyle döner (_uygula).
 const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]
@@ -109,6 +111,9 @@ var _ki := {}            # kemik adı → indeks
 var _rest := {}          # indeks → Transform3D
 var _hinv := Basis()     # Head küresel dinlenme yönelimi⁻¹ (model uzayı → kemik yereli)
 var _bas_i := -1         # Head kemiği
+var _yama: MeshInstance3D = null            # G35: ağız yaması (yoksa null: eski ağız)
+var _yama_h := PackedFloat32Array()         # hedef şekil ağırlıkları
+var _yama_w := PackedFloat32Array()         # şimdiki
 var w := {}              # ifade → şimdiki ağırlık
 var _sifir := true
 var _t := 0.0
@@ -218,6 +223,11 @@ func kur(gd) -> bool:
 	_ipd0 = float(v.get("ipd", 0.03))
 	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
+	var mdl = gd.get("model")          # denetim sahteleri (tests/_yuz31) modelsiz kurar: eski yol
+	_yama = Yama.dugum(mdl) if mdl is Node else null
+	if _yama:
+		_yama_w.resize(Yama.Veri.SIRA.size())
+		_yama_h.resize(_yama_w.size())
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
 	var_mi = true
@@ -281,6 +291,8 @@ func _guncelle(dt: float) -> void:
 	for x in IFADE + EK_IFADE:
 		imza += float(w[x]) * k
 		k *= 1.731
+	if _yama:
+		imza += _yama_adim(dt)
 	if absf(imza - _son_imza) > 1e-4 or _sifir:
 		_son_imza = imza
 		_uygula()
@@ -324,6 +336,10 @@ func _sifirla() -> void:
 		m.set_shader_parameter("agiz_n", Vector3.ZERO)
 	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
+	if _yama and is_instance_valid(_yama):
+		_yama_w.fill(0.0)
+		_yama_h.fill(0.0)
+		Yama.yaz(_yama, _yama_w)
 	for i: int in _rest:
 		skel.set_bone_pose_rotation(i, (_rest[i] as Transform3D).basis.get_rotation_quaternion())
 		skel.set_bone_pose_position(i, (_rest[i] as Transform3D).origin)
@@ -352,6 +368,10 @@ func _hedefler(dt: float) -> Dictionary:
 			var kn := _konum_suz(str(r[3]), float(r[1]), dt)
 			ag = LipSync.poz(r[0], kn)
 			ek = LipSync.poz_ek(r[0], kn)
+			if _yama:
+				_yama_pay = _yama_paylar(r[0], str(r[3]), kn)
+				_yama_bic = LipSync.bicim(r[0], kn)
+				_yama_cene = ag.x          # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = kn
@@ -378,6 +398,12 @@ func _hedefler(dt: float) -> Dictionary:
 	h["agiz_e"] = ag.z * kose_e
 	h["agiz_f"] = ek.x
 	h["agiz_m"] = ek.y
+	if _yama:
+		if _vizem:
+			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, ek, _yama_bic,
+				clampf((_kam_uzak - UZAK_BAS) / UZAK_ARALIK, 0.0, 1.0))
+		else:
+			_yama_h = Yama.agirlik_basit(ag)
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
 	var yedek: bool = konusan and not benim and not satir.is_empty()
@@ -666,6 +692,61 @@ func _goz(dt: float, konusan: bool) -> float:
 	return k
 
 
+## G35: satırın sınıf payları (ş/s ayrımı için metin bir kez hizalanır)
+var _yama_pay := PackedFloat32Array()
+var _yama_bic := Vector2(1.0, 0.0)
+var _yama_cene := 0.0
+
+func _yama_paylar(c: Dictionary, an: String, t: float) -> PackedFloat32Array:
+	if not c.has("harf"):
+		LipSync.harf_ayir(c, TranslationServer.translate(an))
+	return LipSync.paylar(c, t)
+
+
+## G35: şekil ağırlıklarını hedefe götürür ve yazar; dönüş: değişim imzası. Vizem çizelgesi zaten yumuşak (doğrudan);
+## kıpırtı/sohbet ve satır sonu eski ağzın hızlarıyla. İfade: gülümseme ve üzgün köşe, ağız açıkken azalır.
+## Geçiş: kısa ünlü (≈ 40 ms) 30 kare/sn'de bir kareye sığıyor, ardındaki ünsüzde ağız bir karede baştan sona değişiyordu:
+## şekil hızla gelir (YAMA_GEL), biraz yavaş gider (YAMA_GIT); m/b/p (çene 0) gecikmesiz kapanır.
+const YAMA_GEL := 0.013
+const YAMA_GIT := 0.034
+
+func _yama_adim(dt: float) -> float:
+	var im := 0.0
+	var kapan := _vizem and _yama_h.size() > 0 and Yama.cene_payi(_yama_h) < 0.001
+	var gel := 1.0 - exp(-dt / YAMA_GEL)
+	var git := 1.0 - exp(-dt / YAMA_GIT)
+	var k := 1.0
+	for i in _yama_w.size():
+		var c := _yama_w[i]
+		var h := _yama_h[i] if i < _yama_h.size() else 0.0
+		if i == Yama.GUL_:
+			h = clampf(float(w["gulumse"]) + 0.35 * float(w["alay"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
+			c = move_toward(c, h, dt * 4.0)
+		elif i == Yama.UZ_:
+			h = clampf(float(w["uzgun"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
+			c = move_toward(c, h, dt * 4.0)
+		else:
+			if kapan:
+				c = h
+			elif _vizem:
+				c = lerpf(c, h, gel if h > c else git)
+			else:
+				c = move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
+		_yama_w[i] = c
+		im += c * k
+		k *= 1.613
+	_yama_acik = Yama.cene_payi(_yama_w)
+	if absf(im - _yama_im) > 1e-4 or _sifir:
+		_yama_im = im
+		Yama.yaz(_yama, _yama_w)
+	return im * 0.37
+
+
+var _yama_acik := 0.0
+var _yama_im := -1.0
+const YAMA_KEMIK := ["Jaw", "Agiz", "DudakUst", "DudakAlt"]
+
+
 ## Ağırlıkları kemiklere yazar
 func _uygula() -> void:
 	var rot := {}
@@ -685,6 +766,8 @@ func _uygula() -> void:
 			a = minf(a * konusma, 1.0 if sinirsiz else agiz_sinir(ad))
 		var p: Dictionary = POZ[ifd]
 		for kn in p:
+			if _yama and (kn as String).trim_suffix("_R").trim_suffix("_L") in YAMA_KEMIK:
+				continue          # G35: ağız şekilleri yamadan (karışım şekli), kemiklerden yalnız çene
 			var v: Dictionary = p[kn]
 			var hedefler: Array = [kn] if kn in KEMIKLER else [kn + "_R", kn + "_L"]
 			for h: String in hedefler:
@@ -709,8 +792,10 @@ func _uygula() -> void:
 					var ac: float = float(kapak[0 if sag else 1])
 					rot[h] = Quaternion(Vector3(0, 0, 1), -ac * float(v["kapa"]) * a) * rot[h]
 	rot["Jaw"] = Quaternion(Vector3(0, 0, 1), maxf(jaw, -cene)) * rot["Jaw"]
+	if _yama:
+		rot["Jaw"] = Quaternion(Vector3(0, 0, 1), -_yama_acik * float(Yama.Veri.ACI.get(ad, cene)))
 	# G33e: modelin dinlenme ağzı dokudaki eski gülümsemeyi izliyorsa köşe sürekli aşağı (U biçimi düzelir)
-	var kd: Vector2 = KOSE_DUZELT.get(ad, Vector2.ZERO)
+	var kd: Vector2 = Vector2.ZERO if _yama else KOSE_DUZELT.get(ad, Vector2.ZERO)
 	if kd != Vector2.ZERO:
 		tr["Agiz_R"] += Vector3(0.0, kd.x * ipd, 0.0)
 		tr["Agiz_L"] += Vector3(0.0, kd.y * ipd, 0.0)
@@ -1455,7 +1540,7 @@ var _uzak_malz: Array = []      # bu kişinin uzak kontrastlı malzemeleri (kiş
 
 ## GDeri._malzeme: kişiye özel kopya (agiz_* her kare bu kişinin ağzından)
 static func uzak_kisi(m: Material) -> Material:
-	if m is ShaderMaterial and (m as ShaderMaterial).shader in _uzak_sh.values():
+	if m is ShaderMaterial and ((m as ShaderMaterial).shader in _uzak_sh.values() or Yama.mi_malz(m)):
 		return (m as ShaderMaterial).duplicate()
 	return m
 

@@ -529,6 +529,127 @@ static func poz_ek(c: Dictionary, t: float) -> Vector2:
 	return out
 
 
+## G35 (kodla modellenmiş ağız, g_deri_yuz_yama.gd): t anındaki SINIF PAYLARI — vizem sırası (DINLENME…DIS), sonra ş/ç/c/j
+## payı (10) ve y payı (11): DIS sınıfının içinden, satır metniyle hizalanan harften (harf_ayir). poz() ile aynı öndenlik ve
+## birlikte söyleme penceresi; kısa ya da tutulan ünlüde ünlü payı baskın (poz() de çeneyi orada tutar). Genlik poz()'dan gelir.
+const PAY_SH := 10
+const PAY_Y := 11
+const PAY_W := [0.10, 0.24, 0.32, 0.24, 0.10]
+
+static func paylar(c: Dictionary, t: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(12)
+	if c.is_empty():
+		out[DINLENME] = 1.0
+		return out
+	var vs: PackedByteArray = c["v"]
+	var hr: PackedByteArray = c.get("harf", PackedByteArray())
+	for j in 5:
+		var i := _bul(c, t + ONDEN + (j - 2) * KARIS_ADIM)
+		var k: int = vs[i] if i >= 0 and i < vs.size() else DINLENME
+		if k == DIS and i < hr.size() and hr[i] > 0:
+			k = PAY_SH if hr[i] == 1 else PAY_Y
+		out[k] += float(PAY_W[j])
+	# tutulan ünlü (kendi ses aralığı ya da kısa ünlünün uzatılmış penceresi) biçimi belirler
+	var u := _kisa_unlu(c, t)
+	if u < 0:
+		var iu := _bul(c, t)
+		if iu >= 0 and vs[iu] in UNLU:
+			u = iu
+	if u >= 0:
+		# ünlünün kendi sesinde baskın; ödünç aldığı komşu payında ünsüzün biçimi de görünür ("aya" y'si a kadar açık kalmasın)
+		var ts: PackedFloat32Array = c["t"]
+		var s1: float = ts[u + 1] if u + 1 < ts.size() else ts[u] + 0.1
+		var bk := 0.65 if t >= ts[u] and t < s1 else 0.35
+		for k in out.size():
+			out[k] *= 1.0 - bk
+		out[vs[u]] += bk
+	return out
+
+
+## G35: Vector2(genlik çarpanı, dudak öne/yuvarlak payı).
+## x: uzun ünlü tek düze tabla değil, açılıp doyan ve kapanmaya giden yay (kör inceleme tur 1: "0,43–0,63 arası dört A karesi
+## aynı"); kısa ünlünün komşu ünsüzden ödünç aldığı payda genlik söner.
+## y: yuvarlak ünlüye giden (ve ondan çıkan) ünsüzde dudak önceden öne gelip daralır ("koyayım" k'si), çene kapalıyken de.
+const PAY_YAY := Vector2(0.72, 1.06)
+
+static func bicim(c: Dictionary, t: float) -> Vector2:
+	if c.is_empty():
+		return Vector2(1.0, 0.0)
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var g := 1.0
+	var yv := 0.0
+	var k := _kisa_unlu(c, t)
+	if k >= 0:
+		var s: float = ts[k + 1] if k + 1 < ts.size() else ts[k] + 0.1
+		var ya := 0.5 * (s - ts[k])
+		var d := absf(t - ts[k] - ya) - 0.5 * ya
+		if d > 0.0:
+			g = 1.0 - 0.66 * clampf(d / 0.034, 0.0, 1.0)
+	var i := _bul(c, t)
+	if i < 0:
+		return Vector2(g, 0.0)
+	var b0: float = ts[i]
+	var s0: float = ts[i + 1] if i + 1 < ts.size() else b0 + 0.1
+	var u := clampf((t - b0) / maxf(s0 - b0, 0.001), 0.0, 1.0)
+	if vs[i] in UNLU and s0 - b0 >= UNLU_YAY_SURE:
+		g = lerpf(PAY_YAY.x, PAY_YAY.y, sin(PI * pow(u, 0.85)))
+	elif vs[i] == ORTA or vs[i] == DIS:
+		if i + 1 < vs.size() and (vs[i + 1] == YUV_O or vs[i + 1] == YUV_U):
+			yv = (0.35 + 0.65 * u) * (0.75 if vs[i + 1] == YUV_O else 1.0)
+		if i > 0 and (vs[i - 1] == YUV_O or vs[i - 1] == YUV_U):
+			yv = maxf(yv, (1.0 - u) * 0.85)
+	return Vector2(g, yv)
+
+
+## Çizelgenin DIS kareleri hangi harf: 0 s/z (ya da bilinmiyor), 1 ş/ç/c/j, 2 y. Metnin ses dizisi çizelgenin sınıf dizisiyle
+## hizalanır (en uzun ortak alt dizi; metinle ses birebir olmasa da olur). c["harf"]'e bir kez yazılır.
+static func harf_ayir(c: Dictionary, metin: String) -> void:
+	if c.is_empty() or c.has("harf"):
+		return
+	var vs: PackedByteArray = c["v"]
+	var hr := PackedByteArray()
+	hr.resize(vs.size())
+	c["harf"] = hr
+	var re := RegEx.new()
+	re.compile("\\([^)]*\\)|\\[[^\\]]*\\]")
+	var s := re.sub(metin, " ", true).replace("I", "ı").replace("İ", "i").to_lower()
+	var mv := PackedInt32Array()
+	var mh := PackedInt32Array()
+	for ch in s:
+		var k := _harf(ch)
+		if k >= 0:
+			mv.append(k)
+			mh.append(1 if ch in "şçcj" else (2 if ch == "y" else 0))
+	var ci := PackedInt32Array()
+	for i in vs.size():
+		if vs[i] != DINLENME:
+			ci.append(i)
+	var n := ci.size()
+	var m := mv.size()
+	if n == 0 or m == 0 or n * m > 90000:
+		return
+	var g := m + 1
+	var L := PackedInt32Array()
+	L.resize((n + 1) * g)
+	for i in range(n - 1, -1, -1):
+		for j in range(m - 1, -1, -1):
+			L[i * g + j] = L[(i + 1) * g + j + 1] + 1 if vs[ci[i]] == mv[j] else maxi(L[(i + 1) * g + j], L[i * g + j + 1])
+	var a := 0
+	var b := 0
+	while a < n and b < m:
+		if vs[ci[a]] == mv[b]:
+			hr[ci[a]] = mh[b]
+			a += 1
+			b += 1
+		elif L[(a + 1) * g + b] >= L[a * g + b + 1]:
+			a += 1
+		else:
+			b += 1
+	c["harf"] = hr
+
+
 ## Tutulan, vurgulu tek vizemin pozu (ölçüm ve AGIZBIRIM: tools/agiz/statik_poz.json ile aynı olmalı)
 static func statik_poz(vz: int) -> Vector3:
 	var c := {"t": PackedFloat32Array([0.0, 0.5, 1.0]), "v": PackedByteArray([DINLENME, vz, DINLENME]),

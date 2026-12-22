@@ -27,7 +27,7 @@ def dis_yayi(A, ust=True):
     ara = np.minimum(q, 1 - q)              # 0 aralık, 0,5 diş ortası
     ara = np.where(q == 0, 0.0, ara)
     b0 = A.B(np.zeros(1), np.zeros(1))[0]
-    ger = ay.get("dis_geri", 1.05) * X + (0.0 if ust else 0.30 * X)
+    ger = ay.get("dis_geri", 0.86) * X + (0.0 if ust else 0.30 * X)
     # yay: ortada düz, yanlara doğru geriye (yay boyu boyunca eğri)
     yay = ay.get("dis_yay", 1.0)
     R = 3.4 * H
@@ -39,7 +39,15 @@ def dis_yayi(A, ust=True):
     xe = np.minimum(xe, xs)
     uc = ay.get("dis_uc", 0.24) if ust else ay.get("dis_uc_alt", 0.10)           # kesici ucu: temas çizgisinin altında (üst), (alt)
     boy = (ay.get("dis_boy", 1.0) if ust else ay.get("dis_boy_alt", 0.80)) * np.array([1.0, 0.92, 1.0, 0.9, 0.85, 0.8])[no]
-    isr = 1.0 if ust else -1.0
+    # dişler tıpatıp aynı olmasın ("takma diş"): boyu, öne duruşu, hafif dönüklüğü dişten dişe değişir (sabit tohum)
+    ces = ay.get("dis_cesit", 1.0)
+    rng = np.random.default_rng(35 if ust else 36)
+    nd = 2 * len(gen); sag = (s > 0) | ((s == 0))
+    sira = np.where(sag, no, no + len(gen))
+    cb, cx, cd = rng.uniform(-1, 1, (3, nd)) * ces * np.array([[0.07], [0.09], [0.10]])
+    boy = boy * (1 + cb[sira])
+    don_y = (cx[sira] + cd[sira] * (q - 0.5) * 2) * np.clip(ara / 0.12, 0, 1) * X
+    xe = xe + don_y
     out = np.zeros((len(DIS_SATIR), len(kol), 3))
     kab = 0.17 * X * np.power(np.clip(ara / 0.5, 0, 1), 0.55)          # diş yüzünün kabarıklığı (aralıkta çukur)
     for r, (h, o) in enumerate(DIS_SATIR):
@@ -69,7 +77,7 @@ def dil(A, nc=11, nr=8):
             a = -1 + 2 * k / (nc - 1)
             s = gen * np.sin(a * np.pi / 2)
             tum = np.cos(a * np.pi / 2) ** 0.7
-            t = (-0.62 + 0.46 * np.sin(np.clip(u * 1.15, 0, 1) * np.pi * 0.62)) * V - (1 - tum) * 0.55 * V
+            t = (-0.56 + 0.62 * np.sin(np.clip(u * 1.15, 0, 1) * np.pi * 0.62)) * V - (1 - tum) * 0.55 * V
             t -= 0.10 * V * np.exp(-(a / 0.16) ** 2) * (0.3 + 0.7 * u)            # orta oluk
             if i == 0:
                 t -= 0.22 * V
@@ -100,6 +108,11 @@ def biyik(A, bi, xust):
     ta = ta + tut * bi.get("tutam", 0.10) * A.V * env
     satir = [(0.0, -0.25), (0.10, 0.30), (0.26, 0.66), (0.46, 0.92), (0.66, 1.02), (0.84, 0.94), (0.95, 0.72), (1.0, 0.40), (0.97, 0.10),
              (0.86, -0.08)]
+    # uçta kabuk tek noktada kapanır (yandan açık çentik kalmasın)
+    son = np.sqrt(np.clip(1 - np.clip((np.abs(m) - 0.90) / 0.10, 0, 1) ** 2, 0, 1))
+    to = 0.45 * tu + 0.55 * ta
+    tu = to + (tu - to) * son; ta = to + (ta - to) * son
+    kal = kal * (0.12 + 0.88 * son)
     ol = 0.10 * np.sin(f * 1.35 + 1.0) + 0.08 * np.sin(f * 2.3 + 0.3)          # tel öbekleri: hafif oluk
     out = np.zeros((len(satir), nc, 3))
     orta = 1 - bi.get("orta_oluk", 0.22) * np.exp(-(s / (0.16 * yar)) ** 2)     # burun altında orta oluk
