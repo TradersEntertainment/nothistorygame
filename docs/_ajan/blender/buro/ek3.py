@@ -81,6 +81,19 @@ def palto2():
             vs.append(r); ics.append(r2)
         izgara(vs,KP,"kol",kap=True,ters=True,eksen=1); izgara(ics[-7:],AS,"kolic",kap=True,ters=False,eksen=1); izgara([vs[-1],ics[-1]],KP,"kolagiz",kap=True,ters=True,eksen=1); bm = bmesh.new(); f = [bm.verts.new(v) for v in ics[-7]]; bm.faces.new(f[::-1]); ekle(bm,q2.dz("1a1210",0.9),duz=True,eksen=1,ad="kolic")
         m = N-6; bant = lambda i,o_: [yy[i]+(v-yy[i])*(1+o_/max(0.02,(v-yy[i]).length)) for v in vs[i]]; o = izgara([bant(i,0.0055) for i in (m,m+1,m+2)],KK,"kolbant",kap=True,ters=True,eksen=1); p = max(vs[m+1],key=lambda v: v.z+abs(v.x)*0.4)+Vector((q*0.002,0,0.006)); kutu((0.022,0.028,0.006),tuple(p),DG,(0,q*20,0),pah=0.002)
+def sark(objs):
+    """paltoyu askıdaki manken duruşundan çıkarır: omuzlar yakadan aşağı düşer, gövde daralır, etekte derin düşey kıvrım; kol omzun yeni yerinden sarkar"""
+    IV = (C4@EBEVEYN[-1]).inverted(); GV = C4@EBEVEYN[-1]
+    def f(v):
+        x,y,z_ = v; a = abs(x); sg = 1 if x > 0 else -1; t = max(0.,min(1.,(1.52-y)/0.97)); u = max(0.,a-0.040)
+        dus = (0.98*u-0.41*max(0.,a-0.150))*(1-0.50*t*t); dar = 0.70+0.10*t; k = min(1.,t*2.2)
+        kv = 0.017*k*(0.35+0.65*t)*(math.sin(x*46.+1.1+0.9*math.sin(y*3.1))+0.45*math.sin(x*83.+y*4.+2.)); on = (z_-0.102)
+        yy = y-dus+0.012*k*math.sin(x*23.+0.7); zz = 0.102+on*(0.92-0.10*k)+kv+0.030*t*math.sin(y*2.7+0.5)*(1 if a < 0.2 else 0.6); xx = x*dar+0.010*k*math.sin(y*9.+sg*1.3)+0.012*t*math.sin(y*4.+1.)-0.006*t
+        return Vector((xx,yy+0.018,zz))
+    for o in objs:
+        M_ = IV@o.matrix_world; b = [M_@v.co for v in o.data.vertices]; ko = max(max(q[i] for q in b)-min(q[i] for q in b) for i in range(3)); Mi = M_.inverted()
+        if ko < 0.055: c = sum(b,Vector((0,0,0)))/len(b); d = f(c)-c; [setattr(v,"co",Mi@(q+d)) for v,q in zip(o.data.vertices,b)]
+        else: [setattr(v,"co",Mi@f(q)) for v,q in zip(o.data.vertices,b)]
 def aski():
     grup("mob"); rn = random.Random(5); AG = ahs("6e4226",0.40); KE = q2._bir("kece2",lambda m: m.son(m.kar(m.gur(m.loc,9.,3),q2.hx("453b34"),q2.hx("5c4f45")),0.94,0.,m.gur(m.loc,70.,2),0.0004,bevel=0.))
     with ic((2.45,0,0.45),(0,-50,0)):
@@ -89,10 +102,9 @@ def aski():
         for i,d_ in enumerate(((0,1),(1,0),(-1,0),(0,-1))):
             c = Vector((d_[0],0,d_[1])); y = Vector((0,1,0)); q = [y*1.70+c*0.026,y*1.665+c*0.060,y*1.612+c*0.098,y*1.640+c*0.150,y*1.735+c*0.172,y*1.800+c*0.196,y*1.812+c*0.222]; boru([tuple(v) for v in q],0.0100,AG,12); kure(0.0165,tuple(q[-1]),AG,n=16)
             if d_ != (0,1): al = [y*1.48+c*0.022,y*1.435+c*0.070,y*1.462+c*0.112,y*1.500+c*0.126]; boru([tuple(v) for v in al],0.0088,AG,10); kure(0.0130,tuple(al[-1]),AG,n=14)
-        # ahşap askı: çengeli ön kolda
-        with ic((0,0,0.102)): boru([(0.0,1.560,0),(0.0,1.592,0),(0.016,1.606,0),(0.021,1.624,0),(0.010,1.6405,0),(-0.007,1.638,0),(-0.013,1.626,0)],0.0024,CELK,8); boru([(-0.198,1.494,0),(-0.12,1.522,0),(-0.045,1.548,0),(0,1.553,0),(0.045,1.548,0),(0.12,1.522,0),(0.198,1.494,0)],0.0125,MESE,12)
-        palto2()
-        with ic((0.222-0.80*0.072,1.812-0.60*0.072,0.0),(0,0,-53)):
+        # palto askısız: yakasının ilmeğinden ön kolda; omuzları düşer, kolları boş sarkar
+        on_ = len(GRUP["mob"]); palto2(); sark(GRUP["mob"][on_:]); boru([(-0.022,1.560,0.082),(-0.012,1.604,0.092),(0.0,1.629,0.098),(0.012,1.604,0.092),(0.022,1.560,0.082)],0.0042,q2.kum("6a5636"),8)
+        with ic((0.222-0.80*0.083,1.812-0.60*0.083,0.0),(0,0,-53)):
             with ic((0,0,0),(0,90,0)): fotr_(KE)
         # atkı: -x kolunda toplanıp iki yandan sarkar
         ak = kum("7c2226","c79a3a",0.034,1); n = 14; vs = []; yo_ = 1.628
@@ -194,4 +206,4 @@ def takvim_():
     kutu((0.30,0.44,0.014),(0,0,0),CEV,pah=0.006,seg=3); levha([(-0.15,0.22),(0.15,0.22),(0.12,0.255),(0.05,0.268),(0,0.290),(-0.05,0.268),(-0.12,0.255)][::-1],0.014,(0,0,0),CEV,pah=0.004,eksen=0); [kutu((0.262-0.0006*i,0.302-0.0008*(i%3),0.0027),(0.0006*math.sin(i*2.),-0.030,0.0085+i*0.0028),q2.dz(("e2d6b8","ece2c8")[i%2],0.9,0.04,0.7),pah=0,seg=1) for i in range(9)]
     duz_gor(0.262,0.302,(0,-0.030,0.0334),gor("takvim","takvim",0.90),(0,0,0.0),0.0,6); kutu((0.272,0.052,0.040),(0,0.148,0.022),q2.emaye("9a1f26",0.34,0.4),pah=0.007,seg=3); boru([(-0.120,0.120,0.040),(0.120,0.120,0.040)],0.0035,PIR,8,False); [torna([(0,0),(0.0085,0),(0.0095,0.003),(0,0.006)],(s*0.10,0.150,0.0415),PIR,(90,0,0),n=18) for s in (-1,1)]
 def kurucu_():
-    grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.22,0.052,0.006),(0,-0.462,0.012),LEV,pah=0.002); [vida((s*0.101,-0.462,0.0148),PIRE,0.0030,(90,0,0)) for s in (-1,1)]
+    grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.32,0.074,0.006),(0,-0.468,0.012),LEV,pah=0.002); [vida((s*0.149,-0.468,0.0148),PIRE,0.0030,(90,0,0)) for s in (-1,1)]

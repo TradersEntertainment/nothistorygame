@@ -19,8 +19,8 @@ def tabla(h="5f3821", X0=-0.27, Z0=4.49):
     def f(m):
         c = hx(h); d = m.ayir(m.dunya); X = d[0]; Z = m.mat('MULTIPLY',d[1],-1.); th = m.mat('FLOOR',m.mat('DIVIDE',Z,0.25)); kay = m.mat('MULTIPLY',m.mat('SINE',m.mat('MULTIPLY',th,12.9898)),43.7)
         v = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('ADD',X,kay),v.inputs[0]); m.bag(Z,v.inputs[1]); m.bag(kay,v.inputs[2]); V = v.outputs[0]; eg = m.gur(m.olc(V,(0.9,3.2,1.)),1.,2,0.5)
-        hal = m.mat('SINE',m.mat('ADD',m.mat('MULTIPLY',Z,250.),m.mat('MULTIPLY',eg,34.))); hal = m.ara(hal,-0.1,0.95); lif = m.ara(m.gur(m.olc(V,(3.0,115.,1.)),1.,2,0.55),0.40,0.66); uz = m.gur(m.olc(V,(1.6,16.,1.)),1.,3,0.55)
-        a = m.kar(m.mat('MULTIPLY',hal,0.58),ton(c,1.22),ton(c,0.60)); a = m.kar(m.mat('MULTIPLY',lif,0.34),a,ton(c,0.46)); a = m.kar(m.ara(uz,0.35,0.72,0.,0.34),a,ton(c,1.62)); a = m.kar(m.mat('MULTIPLY',m.mat('FRACT',kay),0.22),a,ton(c,0.62))
+        hal = m.mat('SINE',m.mat('ADD',m.mat('MULTIPLY',Z,430.),m.mat('MULTIPLY',eg,74.))); hal = m.ara(hal,-0.1,0.95); lif = m.ara(m.gur(m.olc(V,(3.0,115.,1.)),1.,2,0.55),0.40,0.66); uz = m.gur(m.olc(V,(1.6,16.,1.)),1.,3,0.55)
+        a = m.kar(m.mat('MULTIPLY',hal,0.46),ton(c,1.22),ton(c,0.60)); goz_ = m.ara(m.gur(m.olc(V,(9.0,420.,1.)),1.,2,0.6),0.52,0.66); a = m.kar(m.mat('MULTIPLY',lif,0.40),a,ton(c,0.44)); a = m.kar(m.mat('MULTIPLY',goz_,0.42),a,ton(c,0.34)); a = m.kar(m.ara(uz,0.35,0.72,0.,0.34),a,ton(c,1.62)); a = m.kar(m.mat('MULTIPLY',m.mat('FRACT',kay),0.22),a,ton(c,0.62))
         dz_ = m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('FRACT',m.mat('DIVIDE',Z,0.25)),0.5)); ek_ = m.ara(dz_,0.4935,0.5,0.,1.); a = m.kar(m.mat('MULTIPLY',ek_,0.62),a,ton(c,0.22))
         iz = None
         for x,q,r_ in ((-0.045,3.985,0.034),(0.285,3.890,0.034),(0.318,3.915,0.034),(-0.66,4.22,0.036),(0.83,4.16,0.034)):
@@ -28,7 +28,7 @@ def tabla(h="5f3821", X0=-0.27, Z0=4.49):
         iz = m.mat('MULTIPLY',iz,m.ara(m.gur(m.dunya,24.,2),0.36,0.58)); a = m.kar(m.mat('MULTIPLY',iz,0.50),a,ton(c,0.30))
         ke = m.mat('MULTIPLY',m.kenar(0.010,0.05,0.32),m.ara(m.gur(m.dunya,7.,3,0.55),0.34,0.60)); a = m.kar(m.mat('MULTIPLY',ke,0.80),a,hx("b98450")); a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.55),a,ton(c,0.24)); g = m.gur(m.dunya,6.,3,0.5)
         r = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',X,X0)),0.44),2.),m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',Z,Z0)),0.34),2.))); hv = m.mat('POWER',m.ara(r,0.0,1.0,1.,0.),1.6)
-        p = m.karf(m.ara(g,0.30,0.70),0.38,0.52); p = m.karf(iz,p,0.62); return m.son(a, p, 0., m.mat('SUBTRACT',1.,m.mat('ADD',m.mat('MULTIPLY',lif,0.4),ek_)), 0.0003, isik=m.kar(hv,(0.,0.,0.),(0.075,0.034,0.011)), bevel=0.003)
+        p = m.karf(m.ara(g,0.34,0.66),0.30,0.56); p = m.karf(m.mat('MULTIPLY',goz_,0.6),p,0.66); p = m.karf(iz,p,0.66); p = m.karf(ke,p,0.62); return m.son(a, p, 0., m.mat('SUBTRACT',1.,m.mat('ADD',m.mat('MULTIPLY',lif,0.4),ek_)), 0.0003, isik=m.kar(hv,(0.,0.,0.),(0.075,0.034,0.011)), bevel=0.003)
     return _bir("tabla"+h, f)
 def sac(h, puruz=0.42):
     """boyalı çelik dolap: kenarda ve köşede boya atığı (koyu astar, açık kenar), dikey sürtme izi, dipte toz"""

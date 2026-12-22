@@ -18,6 +18,10 @@ Kaynak: `docs/_ajan/blender/buro/{ofis,ek,ek2,ek3,bmalz,desen2,isik}.py`; pişir
 | `docs/_ajan/blender/paket.py` | JPEG kalite 91/88/92; pişmiş ışık (`_is*.exr`) 7 bit kesire yuvarlanıyor (en çok %0,4 hata) | boyut sınırı 115 MB; çözünürlük düşürülmedi |
 
 `mekan_model.gd` değiştirilmedi.
+| `scripts/level/bureau.gd` | oda modelinde kurucu çerçevesi x -1,5 → -1,80; künyesi 0,32 × 0,074 m, "KURUCU" yazısı 0,27 m; `bur_founder` alanı aynı x'e | FORM Z-1 ile kurucu arasında boruya boşluk; künye 4 m'den okunur. Eski kutulu oda değişmez |
+| `scripts/level/bureau.gd` | yeni sabit `OF_CAM_UST = 1,42`: oda modelinde `capsule` 2,9 m yerine buradan iner, `_of_tube_use`'un boş kapsülü 2,95 yerine buraya kadar çıkar | hat artık gözetleme camının üstünde duvara kırılıyor (ek 5 madde 2); kapsül 2,9 m'den havada düşerdi. `chapter3.gd` ve `chapter14.gd` değişmedi: ikisi de kapsülün o anki yerinden başlıyor |
+| `scripts/level/bureau.gd` | `OF_SAPKA` (-0,05, 0,30) → (-0,62, -0,06) | abajur duvarın üst yarısını keser, masa ve halı havuzda kalır (ek 5 madde 1) |
+| `scripts/level/bureau.gd` 2 satır + `assets/models/g/mekan_b1/buro/pencere_cag.jpg`, `pencere_cag_m.png` | pencere gölgelendiricisine dokuz yüzen adanın atlası | adalar düz çizim değil: `manzara.py` kendi üç boyutlu modellerini gün batımı ışığında pişirir |
 
 ## Kararlar
 - **Duvar saati (madde 10):** görev "akrep ve yelkovan görünür" diyor; seslendirilmiş `D3_N_LOOK_CLOCK` ("Akrep yok, yelkovan yok…") ve `BUR_CLOCKKNOB` tersini söylüyor. İbre konmadı, kadranda ibrelerin solmamış izi var. Rakamlar gerçek Romen rakamı.
@@ -46,6 +50,17 @@ Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim:
 | 5. masa damarı | `bmalz.tabla()`: uzun kenar boyunca, dört tahta, fincan izi, kenar aşınması; ön aynalarda düşey |
 | 6. lambri çizgisi | kir payı 0,65 → 0,30; olukta üst üste binen karartma `paket.py`'de yatıştırıldı |
 | 7. boş yerler | `ek4.yerde()`: kapının solunda vantilatör, dosya yığını, ayakkabılık; sedirin önünde terlik, gazete balyası. Hepsi duvardan/sedirden en çok 24–28 cm |
+
+## Ek 5
+| Madde | Yapılan |
+|---|---|
+| 1. ışık | `isik.py` baştan: ana ışık sarkıt; dolgular yaklaşık dörtte bire indi; pencere moru ve pembesi dar huzme (minder, perdenin iç kenarı, küre, pencere önü); bankacı lambası yeşil-beyaz. Ölçü aşağıda |
+| 2. boru | istasyon yerinde; hat camın üstünde geniş yayla duvara kırılır, FORM Z-1 ile kurucu arasından tavana çıkar. Çap 8,8 → 5,5 cm. Batı duvarına giden yan kol kalktı |
+| 3. pencere | ön ada koyu ve keskin, arka iki kademe puslu; camda sarkıtın ayna yansıması (kamerayla kayar); denizlikte pencere ışığı pişmiş |
+| 4. halı | doygunluk ve karşıtlık %26 indi, kapı–masa yolunda aşınma, saçakta boy ve yön düzensizliği, kopmuş demetler |
+| 5. koridor | düz, karanlık, tek uzak lamba, damalı zemin (deneme projesinin sahne arkası) |
+| 6. ibre izi | karşıtlık 0,32 katına indi, kenarı yumuşadı |
+| 7. masa altı, palto | ön perde döşemeye indi, `temas_pis.py` eşyanın dibine temas gölgesi pişirir; palto askıdan çıktı, ilmeğinden çengele asılı, omuzları düşük |
 
 ## Eleştirmen turları (kör, üretimde görev almamış iki eleştirmen)
 | Tur | Eleştirmen | oyuncu | giris | pencere | masa | dolap | geri | ort. |

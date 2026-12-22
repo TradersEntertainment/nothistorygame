@@ -956,6 +956,9 @@ func _of_window() -> void:
 	sm.shader = load("res://assets/shaders/time_window_ofis.gdshader" if BuroModel.acik() else "res://assets/shaders/time_window.gdshader")
 	sm.set_shader_parameter("quad_size", Vector2(2.6, 1.6))
 	sm.set_shader_parameter("view_ref", 1.6)
+	if BuroModel.acik():
+		sm.set_shader_parameter("cag", load("res://assets/models/g/mekan_b1/buro/pencere_cag.jpg"))
+		sm.set_shader_parameter("cag_m", load("res://assets/models/g/mekan_b1/buro/pencere_cag_m.png"))
 	win.material_override = sm
 	win.position = Vector3(3.38, 1.75, 3.0)
 	win.rotation_degrees = Vector3(0, -90, 0)
@@ -1011,7 +1014,9 @@ func _of_blind_use() -> void:
 ## Yeni oda modeliyle: yazıların kenarı yumuşak (sert alfa kesimi ve mipmap'siz yazı tipi harfi dişliyordu), sarkıtın gölgesi
 ## atlasın bir çeyreğini tek başına alır (kişinin gölgesi merdivenliydi; garajdaki çözümün aynısı). Duran eşyanın gölgesi pişmiş
 ## (orm.r, 13 cm yarıçaplı lamba): <ad>_g gövdeleri bu odada boştur. Abajurun kesimi geniş: tavanda ışık halkası kalmaz.
-const OF_SAPKA := Vector2(-0.05, 0.30)
+const OF_SAPKA := Vector2(-0.62, -0.06)      # duvarın üst yarısı havuzun dışında kalır (ek 5)
+## Kapsülün camda göründüğü en üst yer: modelde hat camın üstünde duvara kırılır, kapsül 2,9 m'den düşemez
+const OF_CAM_UST := 1.42
 
 
 func _ofis_ince_ayar(yeni: Array) -> void:
@@ -1031,6 +1036,8 @@ func _ofis_ince_ayar(yeni: Array) -> void:
 					yt.generate_mipmaps = true
 				lb.font = yt
 	get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+	if is_instance_valid(capsule):
+		capsule.position.y = OF_CAM_UST
 	var ks := BuroKisi.new()
 	ks.name = "OfisKisi"
 	add_child(ks)
@@ -1168,7 +1175,7 @@ func _of_tube_use() -> void:
 	if not BuroModel.kapsul(cap):
 		Props.cyl(cap, 0.1, 0.2, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)
 	var ct := cap.create_tween()
-	ct.tween_property(cap, "position:y", 2.95, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	ct.tween_property(cap, "position:y", OF_CAM_UST if BuroModel.acik() else 2.95, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	ct.tween_callback(cap.queue_free)
 
 
@@ -1260,14 +1267,17 @@ func _of_wall_art(d: float) -> void:
 	Props.interactable(self, "formz1", Vector3(0.9, 1.1, 0.4), Vector3(0, 1.95, d - 0.2))
 	# Kurucunun çerçevesi: boş altın çerçeve, solmamış dikdörtgen, pirinç plaka "KURUCU"
 	_of_founder = Node3D.new()
-	_of_founder.position = Vector3(-1.5, 1.95, d - 0.02)
+	# Oda modelinde 30 cm batıda ve künyesi büyük: kapsül borusu odanın içinden bakınca boş çerçeveyi ikiye bölüyordu
+	var model := BuroModel.acik()
+	var kx := -1.80 if model else -1.5
+	_of_founder.position = Vector3(kx, 1.95, d - 0.02)
 	_of_founder.rotation_degrees.y = 180
 	add_child(_of_founder)
 	Props.box(_of_founder, Vector3(0.62, 0.8, 0.03), Vector3.ZERO, Color("c9a23a"))
 	Props.box(_of_founder, Vector3(0.5, 0.68, 0.035), Vector3.ZERO, Color("f6ecd0"))
 	Props.box(_of_founder, Vector3(0.22, 0.05, 0.02), Vector3(0, -0.46, 0.015), C_BRASS)
-	Props.label(_of_founder, "KURUCU", Vector3(0, -0.46, 0.03), 20, Color("3a2a18"), Vector3.ZERO, 0.19)
-	_reg("bur_founder", Vector3(0.7, 0.9, 0.4), Vector3(-1.5, 1.9, 5.8), "UI_BUR_LOOK", _of_founder_use)
+	Props.label(_of_founder, "KURUCU", Vector3(0, -0.468 if model else -0.46, 0.03), 30 if model else 20, Color("3a2a18"), Vector3.ZERO, 0.27 if model else 0.19)
+	_reg("bur_founder", Vector3(0.7, 0.9, 0.4), Vector3(kx, 1.9, 5.8), "UI_BUR_LOOK", _of_founder_use)
 	# Ayın Memuru: koyu zeminde silüet
 	var am := Node3D.new()
 	am.position = Vector3(-2.35, 1.95, d - 0.02)

@@ -21,7 +21,7 @@ def levhalar():
     plaka("p_bakim","BAKIM KAPAĞI",640,176,"e9dcb4","3a1d14",74,"yalnız dün açılır",0.52); plaka("p_basinc","BASINÇ VAR",512,120,"8c1c20","f0dca0",70); plaka("p_istampa","ISTAMPA",512,300,"e4d3a2","7a1c20",104,"yalnız kırmızı",0.44)
     plaka("p_kutu1","1453 – 1977",512,200,"ece2c8","3a2a26",80,"eksiksiz",0.5); plaka("p_kutu2","ÖĞLE ARALARI",512,200,"ece2c8","6a1e22",64,"cilt 1 – 9",0.6)
     # daktilo kâğıdının arkası: yazı ışığa karşı ters ve soluk görünür
-    im = Image.open(O+"kagit3.png").convert("RGB"); g = np.asarray(im.transpose(Image.FLIP_LEFT_RIGHT).convert("L").filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32)/255; z_ = np.array(hx("efe6cd"),np.float32); k = np.clip((0.86-g)/0.6,0,1)*0.34; A = z_*(1-k[...,None])+np.array((110,96,88),np.float32)*k[...,None]; eskit(Image.fromarray(A.astype(np.uint8)),0.10,0.12,33,0.10).save(O+"kagit3a.png")
+    im = Image.open(O+"kagit3.png").convert("RGB"); g = np.asarray(im.transpose(Image.FLIP_LEFT_RIGHT).convert("L").filter(ImageFilter.GaussianBlur(0.9))).astype(np.float32)/255; z_ = np.array(hx("efe6cd"),np.float32); k = np.clip((0.86-g)/0.42,0,1)*0.74; A = z_*(1-k[...,None])+np.array((62,50,52),np.float32)*k[...,None]; eskit(Image.fromarray(A.astype(np.uint8)),0.10,0.12,33,0.10).save(O+"kagit3a.png")
 def not_():
     """büyütecin altındaki pusula: 148 x 105 mm; mercek aynı kâğıdı 2,1 kat iri gösterir"""
     S = 10; w,h = 148*S,105*S; im = Image.new("RGB",(w,h),hx("eadfbe")); d = ImageDraw.Draw(im); d.text((w/2,120),"PUSULA",font=F("title.ttf",110),fill=(140,32,34),anchor="mm"); d.line([90,196,w-90,196],fill=(80,64,58),width=8)
@@ -42,4 +42,10 @@ def sema2():
     k(800,316,["KURUCU"],420,112,"d9b25a"); k(800,466,["GENEL MÜDÜRLÜK"],620,108); [k(x,690,t,326,136,c) for x,t,c in zip(X,(["TASHİH"],["DENETİM"],["ARŞİV"],["EVRAK","KAPSÜL"]),("c9d6b8","e2b59a","b9cdd2","dcc48c"))]; [k(x,872,t,326,112) for x,t in zip(X,(["DÜN"],["BUGÜN"],["KAYIP"],["YARIN"]))]
     for i in range(28): x = 1350-i*40; d.line([(x,972),(x-24,972)],fill=(150,40,38),width=9)
     d.line([(X[0],934),(X[0],976)],fill=(150,40,38),width=9); d.polygon([(X[0],930),(X[0]-18,960),(X[0]+18,960)],fill=(150,40,38)); d.line([(1360,930),(1360,976)],fill=(150,40,38),width=9); eskit(im,0.08,0.14,31,0.10).save(O+"sema.png")
-sirtlar(); levhalar(); not_(); sema2(); print("DESEN3")
+def hali_sakin():
+    """halı kareyi bastırmasın: doygunluk ve karşıtlık dörtte bir iner, yürünen yerler hafif solar (hali_ham.png: desen.py çıktısı)"""
+    from scipy.ndimage import zoom
+    a = np.asarray(Image.open(B_K+"hali_ham.png").convert("RGB")).astype(np.float32); h,w = a.shape[:2]; L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); b = L+(a-L)*0.74; m = b.reshape(-1,3).mean(0); b = m+(b-m)*0.74+4
+    r = np.random.default_rng(4); n = sum(zoom(r.random((k,int(k*1.42)+1)),(h/k,w/(int(k*1.42)+1)),order=1)[:h,:w]*g for k,g in ((4,0.5),(11,0.3),(37,0.2))); n = (n-n.mean())/n.std(); b = b*(1+0.055*n[...,None]); X_ = (np.arange(w)/w-0.5)*3.4; Z_ = np.arange(h)/h; yol = np.exp(-((X_[None,:]-0.30*np.sin(Z_[:,None]*2.4+0.6))/0.40)**2)*(0.75+0.25*np.clip(n,-1.5,1.5)); L2 = (b*[0.3,0.59,0.11]).sum(-1,keepdims=True); as_ = np.clip(yol,0,1)[...,None]*0.34; b = b*(1-as_)+(L2*0.55+np.array([112,86,68])*0.55)*as_; b = b+(np.array([150,120,92])-b)*np.clip(0.05+0.05*n[...,None],0,0.2); Image.fromarray(np.clip(b,0,255).astype(np.uint8)).save(B_K+"hali.png")
+B_K = "/root/is/blender/buro/"
+hali_sakin(); sirtlar(); levhalar(); not_(); sema2(); print("DESEN3")

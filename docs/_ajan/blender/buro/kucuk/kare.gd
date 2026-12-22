@@ -54,6 +54,8 @@ func _ready() -> void:
 			for q in b.find_children("M_" + ad, "", true, false):
 				(q as Node3D).visible = false
 	_koridor()
+	if _arg("golgekal", "") != "":
+		RenderingServer.positional_soft_shadow_filter_set_quality(int(_arg("golgekal", "2")) as RenderingServer.ShadowQuality)
 	var c := Camera3D.new()
 	add_child(c)
 	c.make_current()

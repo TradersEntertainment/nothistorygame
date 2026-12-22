@@ -1,7 +1,8 @@
 // =============================================================================
 // ZAMAN BÜROSU - Nihat'ın odasındaki pencere (time_window.gdshader'ın net kenarlı sürümü; parametreler aynı)
-// Üç kademe: yakında pirinç çarklar, ortada çağların şehri (küçük ve çok pencere, taş sırası, kemer, kaburga), uzakta gök ve
-// saat yüzü. Kenarlar her katmanda piksel genişliğinde yumuşar; bulanıklık yalnız katman aralarındaki sisten gelir.
+// Üç kademe: yakında pirinç çarklar, ortada çağların yüzen adaları (docs/_ajan/blender/buro/manzara.py: kendi üç boyutlu
+// modellerimiz, gün batımı ışığıyla pişmiş; pencere_cag.jpg renk, pencere_cag_m.png örtü + yanan pencere), uzakta gök, bulut ve
+// saat yüzü. Derinlik katman aralarındaki sisten gelir.
 // QuadMesh: mesh.size = quad_size ile AYNI olmalı. Ön yüz +Z odanın içine baksın.
 // =============================================================================
 shader_type spatial;
@@ -19,6 +20,10 @@ uniform vec4 river_color : source_color = vec4(0.30, 0.85, 1.0, 1.0);
 uniform vec4 window_light : source_color = vec4(1.0, 0.76, 0.38, 1.0);
 uniform vec4 glass_tint : source_color = vec4(0.55, 0.64, 0.78, 1.0);
 group_uniforms;
+
+// ---------- Çağ adaları: 3 x 3 göz (0-7 çağlar, 8 Zaman Bürosu) ----------
+uniform sampler2D cag : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D cag_m : filter_linear_mipmap, repeat_disable;
 
 // ---------- Hareket / derinlik ----------
 group_uniforms Motion;
@@ -41,7 +46,7 @@ uniform vec2 quad_size = vec2(1.6, 1.2);                     // QuadMesh.size il
 uniform float dirt_amount : hint_range(0.0, 1.0) = 0.10;
 uniform float reflection_strength : hint_range(0.0, 2.0) = 0.6;
 uniform float vignette_strength : hint_range(0.0, 1.0) = 0.38;
-uniform vec2 reflect_pos = vec2(0.22, 0.30);                 // odadaki lambanın cam üzerindeki yansıma noktası
+uniform vec3 sarkit = vec3(0.0, 0.4875, 2.11);               // odadaki sarkıtın yeri (quad yerel uzayı, yükseklik birimi)
 group_uniforms;
 
 varying vec2 v_q;    // pencere koordinatı: y yüksekliği 1 birim, merkez (0,0)
@@ -155,246 +160,13 @@ float win_grid(vec2 p, vec2 freq, float seed, float t, float px) {
 	return inside * on * (0.92 + 0.08 * sin(t * 0.7 + h * 60.0));
 }
 
-// =============================================================================
-// Çağ yapıları. p: hücre yerel uzayı, x in [-0.5, 0.5], y=0 taban. px: bu uzayda bir pikselin genişliği.
-// d: işaretli mesafe, lit: yanan pencere/ateş, ton: yüzün aydınlığı (0.5 orta; sağdan alacakaranlık vurur), ciz: ince koyu çizgi
-// =============================================================================
-void era_shape(int id, vec2 p, float t, float px, out float d, out float lit, out float ton, out float ciz) {
-	d = 1.0;
-	lit = 0.0;
-	ton = 0.45;
-	ciz = 0.0;
-	if (id == 0) {
-		// Mısır: üç piramit (sağ yüzü aydınlık, taş sıralı) + dikilitaşlar
-		float a = sd_tri(p - vec2(-0.20, 0.0), 0.20, 0.21);
-		float b = sd_tri(p - vec2(0.15, 0.0), 0.28, 0.31);
-		float c = sd_tri(p - vec2(0.41, 0.0), 0.07, 0.075);
-		d = min(min(a, b), c);
-		float ox = a < b ? -0.20 : 0.15;
-		if (c < min(a, b)) {
-			ox = 0.41;
-		}
-		ton = mix(0.25, 0.95, ic(ox + 0.012 - p.x + 0.10 * p.y, px));
-		ciz = 0.35 * ic(abs(fract(p.y * 46.0) - 0.5) / 46.0 - 0.0016, px);
-		float ob = min(sd_box(p - vec2(-0.45, 0.10), vec2(0.010, 0.10)), sd_tri(p - vec2(-0.45, 0.20), 0.010, 0.024));
-		ob = min(ob, sd_box(p - vec2(-0.39, 0.07), vec2(0.008, 0.07)));
-		if (ob < d) {
-			ton = mix(0.3, 0.8, step(0.0, p.x + (p.x < -0.42 ? 0.45 : 0.39)));
-			ciz = 0.0;
-		}
-		d = min(d, ob);
-	} else if (id == 1) {
-		// Roma: iki katlı su kemeri + sütunlu tapınak
-		float c = clamp(floor(p.x / 0.15 + 0.5), -3.0, 3.0);
-		vec2 pr = vec2(p.x - c * 0.15, p.y);
-		float wall = sd_box(p - vec2(0.0, 0.115), vec2(0.485, 0.115));
-		float op = min(sd_box(pr - vec2(0.0, 0.05), vec2(0.052, 0.05)), sd_circle(pr - vec2(0.0, 0.10), 0.052));
-		float c2 = floor(p.x / 0.075 + 0.5);
-		vec2 p2 = vec2(p.x - c2 * 0.075, p.y - 0.165);
-		float op2 = min(sd_box(p2 - vec2(0.0, 0.017), vec2(0.024, 0.017)), sd_circle(p2 - vec2(0.0, 0.034), 0.024));
-		float cor = min(sd_box(p - vec2(0.0, 0.160), vec2(0.495, 0.0045)), sd_box(p - vec2(0.0, 0.234), vec2(0.495, 0.0055)));
-		d = min(max(max(wall, -op), -op2), cor);
-		ton = 0.40 + 0.35 * ic(cor, px) + 0.25 * step(0.0, pr.x) * ic(op - 0.010, px);
-		ciz = 0.30 * ic(abs(fract(p.y * 40.0) - 0.5) / 40.0 - 0.0014, px);
-		vec2 q = p - vec2(0.02, 0.24);
-		float col_ = max(abs(fract((q.x + 0.15) / 0.05) - 0.5) * 0.05 - 0.0095, sd_box(q - vec2(0.0, 0.052), vec2(0.15, 0.040)));
-		float tap = min(sd_box(q - vec2(0.0, 0.006), vec2(0.172, 0.006)), min(col_, sd_box(q - vec2(0.0, 0.098), vec2(0.165, 0.008))));
-		float aln = sd_tri(q - vec2(0.0, 0.106), 0.172, 0.052);
-		tap = min(tap, aln);
-		float cella = sd_box(q - vec2(0.0, 0.052), vec2(0.130, 0.042));
-		if (min(tap, cella) < d) {
-			ton = tap < 0.0 ? 0.72 : 0.12;
-			ciz = 0.6 * ic(abs(aln + 0.010) - 0.0014, px);
-		}
-		lit = 0.7 * ic(sd_box(q - vec2(0.0, 0.036), vec2(0.010, 0.026)), px) * step(0.0, tap);
-		d = min(d, min(tap, cella));
-	} else if (id == 2) {
-		// Konstantiniyye: kaburgalı ana kubbe, kasnak pencereleri, yarım kubbeler, payandalar, dört minare
-		float ax = abs(p.x);
-		vec2 dc = p - vec2(0.0, 0.225);
-		float body = sd_box(p - vec2(0.0, 0.085), vec2(0.30, 0.085));
-		float pay = min(sd_box(vec2(ax - 0.205, p.y - 0.11), vec2(0.022, 0.11)), sd_box(vec2(ax - 0.305, p.y - 0.075), vec2(0.020, 0.075)));
-		float dome = max(length(dc * vec2(1.0, 1.10)) - 0.165, -dc.y);
-		float kas = sd_box(p - vec2(0.0, 0.205), vec2(0.172, 0.022));
-		float semi = max(length(vec2(ax - 0.235, (p.y - 0.165) * 1.1)) - 0.085, -(p.y - 0.165));
-		float govde = min(min(body, pay), min(min(dome, kas), semi));
-		float mx = ax - (ax > 0.40 ? 0.455 : 0.350);
-		float mh = ax > 0.40 ? 0.0 : 0.05;
-		float mina = sd_box(vec2(mx, p.y - 0.23 - mh * 0.5), vec2(0.0100, 0.23 + mh * 0.5));
-		mina = min(mina, sd_box(vec2(mx, p.y - 0.31 - mh), vec2(0.0175, 0.0060)));
-		mina = min(mina, sd_box(vec2(mx, p.y - 0.40 - mh), vec2(0.0155, 0.0050)));
-		mina = min(mina, sd_tri(vec2(mx, p.y - 0.46 - mh), 0.0135, 0.070));
-		float alem = min(sd_box(p - vec2(0.0, 0.392), vec2(0.0022, 0.020)), sd_circle(p - vec2(0.0, 0.418), 0.0060));
-		d = min(min(govde, mina), alem);
-		// kubbede yuvarlaklık ve kaburga
-		float kn = clamp(dc.x / 0.165, -1.0, 1.0);
-		ton = 0.42 + 0.10 * step(0.0, p.x);
-		if (dome < px) {
-			ton = 0.42 + 0.42 * kn;
-			ciz = 0.45 * ic(abs(fract(asin(kn) * 3.8 + 0.5) - 0.5) * 0.045 - 0.0012, px);
-		} else if (semi < px) {
-			ton = 0.42 + 0.35 * clamp((ax - 0.235) / 0.085 * sign(p.x), -1.0, 1.0);
-		} else if (pay < px) {
-			ton = 0.62;
-		}
-		if (mina < min(govde, 0.002)) {
-			ton = 0.40 + 0.45 * step(0.0, mx * sign(p.x));
-			ciz = 0.0;
-		}
-		vec2 kw = vec2(abs(fract(p.x / 0.024) - 0.5) * 0.024 - 0.0052, abs(p.y - 0.205) - 0.0125);
-		lit = ic(max(max(kw.x, kw.y), abs(p.x) - 0.160), px) * 0.9;
-		vec2 gw = vec2((fract(p.x / 0.040) - 0.5) * 0.040, p.y);
-		float g1 = min(sd_box(gw - vec2(0.0, 0.118), vec2(0.0075, 0.012)), sd_circle(gw - vec2(0.0, 0.130), 0.0075));
-		float g2 = min(sd_box(gw - vec2(0.0, 0.058), vec2(0.0090, 0.015)), sd_circle(gw - vec2(0.0, 0.073), 0.0090));
-		lit = max(lit, ic(min(g1, g2), px) * step(body, -0.006) * step(0.0, pay) * (0.35 + 0.65 * step(0.4, hash11(floor(p.x / 0.040) + 3.0))));
-	} else if (id == 3) {
-		// 1453: iki kademe sur, tuğla kuşaklı kuleler, mazgal, bayrak, gedikte yangın
-		float ax = abs(p.x);
-		float wall = sd_box(p - vec2(0.0, 0.10), vec2(0.49, 0.10));
-		float mer = sd_box(vec2((fract(p.x * 20.0) - 0.5) / 20.0, p.y - 0.2085), vec2(0.0145, 0.0125));
-		mer = max(mer, ax - 0.488);
-		float on_ = min(sd_box(p - vec2(0.0, 0.040), vec2(0.495, 0.040)), max(sd_box(vec2((fract(p.x * 26.0) - 0.5) / 26.0, p.y - 0.086), vec2(0.0110, 0.0080)), ax - 0.49));
-		float tx = p.x - clamp(floor(p.x / 0.30 + 0.5), -1.0, 1.0) * 0.30;
-		float th = ax < 0.15 ? 0.150 : 0.178;
-		float tower = sd_box(vec2(tx, p.y - th), vec2(0.056, th));
-		float tcap = sd_box(vec2(tx, p.y - 2.0 * th - 0.004), vec2(0.064, 0.009));
-		float tmer = max(sd_box(vec2((fract(tx * 40.0) - 0.5) / 40.0, p.y - 2.0 * th - 0.021), vec2(0.0078, 0.0095)), abs(tx) - 0.063);
-		float pole = sd_box(p - vec2(0.30, 0.46), vec2(0.0022, 0.075));
-		vec2 fp = p - vec2(0.341, 0.508);
-		fp.y += 0.008 * sin(fp.x * 70.0 - t * 4.0) * smoothstep(-0.04, 0.04, fp.x);
-		float flag = sd_box(fp, vec2(0.040, 0.021));
-		float kule = min(min(tower, tcap), tmer);
-		d = min(min(min(wall, mer), on_), min(kule, min(pole, flag)));
-		ton = 0.36;
-		ciz = 0.25 * ic(abs(fract(p.y * 42.0) - 0.5) / 42.0 - 0.0013, px);
-		if (kule < px) {
-			ton = 0.42 + 0.50 * smoothstep(-0.05, 0.05, tx);
-			ciz = 0.55 * ic(abs(fract(p.y * 13.0) - 0.5) / 13.0 - 0.0060, px);
-		}
-		if (on_ < px) {
-			ton = 0.60;
-		}
-		if (min(pole, flag) < min(kule, 0.0)) {
-			ton = 0.95;
-			ciz = 0.0;
-		}
-		float slit = sd_box(vec2(tx, fract(p.y * 9.0) / 9.0 - 0.055), vec2(0.0050, 0.0140));
-		lit = 0.85 * ic(slit, px) * step(tower, -0.004) * step(0.12, p.y) * step(0.45, hash21(vec2(floor(p.y * 9.0), floor(p.x / 0.30 + 0.5))));
-		float br = p.y - 0.085 + 0.035 * vnoise(vec2(p.x * 60.0, 2.0)) + 3.0 * abs(p.x - 0.155);
-		float fl = 0.75 + 0.25 * sin(t * 9.0 + p.x * 90.0) * sin(t * 5.3);
-		lit = max(lit, ic(br * 0.4, px) * step(0.0, p.y) * fl);
-	} else if (id == 4) {
-		// Osmanlı kalyonu: gövde, lombar sırası, kıç aynası, üç direk, serenli yelkenler, çarmık halatları
-		vec2 pg = rot2(0.03 * sin(t * 0.6)) * (p - vec2(0.0, 0.15)) + vec2(0.0, 0.15);
-		float hull = max(length(vec2(pg.x * 0.82, pg.y - 0.40)) - 0.37, pg.y - 0.155 - 0.32 * pg.x * pg.x);
-		float castle = sd_box(pg - vec2(0.275, 0.205), vec2(0.070, 0.045));
-		float bow = sd_seg(pg, vec2(-0.34, 0.185), vec2(-0.47, 0.265)) - 0.0040;
-		float tek = min(min(hull, castle), bow);
-		float dir = 1.0;
-		float yel = 1.0;
-		float yt = 0.5;
-		float hal = 1.0;
-		for (int i = 0; i < 3; i++) {
-			float fi = float(i);
-			float mx = -0.19 + fi * 0.19;
-			float top = 0.62 + 0.07 * sin(fi * 1.6);
-			dir = min(dir, sd_box(pg - vec2(mx, 0.15 + 0.5 * (top - 0.15)), vec2(0.0042, 0.5 * (top - 0.15))));
-			for (int j = 0; j < 3; j++) {
-				float fj = float(j);
-				float yy = top - 0.045 - fj * 0.125;
-				float w = 0.040 + fj * 0.016;
-				vec2 s = pg - vec2(mx, yy - 0.048);
-				float kar = 0.016 * (1.0 - pow(s.y / 0.05, 2.0));
-				float sw = w * (1.0 - 0.18 * (s.y / 0.05));
-				float sd = sd_box(vec2(s.x + kar, s.y), vec2(sw, 0.046));
-				if (sd < yel) {
-					yel = sd;
-					yt = 0.55 + 0.40 * (s.x + kar) / sw;
-				}
-				dir = min(dir, sd_box(pg - vec2(mx, yy), vec2(w + 0.012, 0.0030)));
-			}
-			hal = min(hal, min(sd_seg(pg, vec2(mx, top), vec2(mx - 0.085, 0.17)), sd_seg(pg, vec2(mx, top), vec2(mx + 0.085, 0.17))) - 0.0011);
-		}
-		float flag = sd_box(pg - vec2(0.225, 0.705 + 0.006 * sin(pg.x * 80.0 - t * 5.0)), vec2(0.030, 0.012));
-		d = min(min(tek, dir), min(min(yel, hal), flag));
-		ton = 0.35;
-		if (yel < min(tek, px)) {
-			ton = 0.55 + 0.45 * yt;
-			ciz = 0.0;
-		} else if (tek < px) {
-			ton = 0.42 + 0.25 * step(0.0, pg.x - 0.2);
-			ciz = 0.45 * ic(abs(fract((pg.y - 0.3 * pg.x * pg.x) * 34.0) - 0.5) / 34.0 - 0.0014, px);
-		}
-		vec2 lo = vec2((fract(pg.x * 15.0) - 0.5) / 15.0, pg.y - 0.105 - 0.3 * pg.x * pg.x);
-		lit = 0.7 * ic(sd_box(lo, vec2(0.0085, 0.0075)), px) * step(hull, -0.012);
-		vec2 kw = vec2((fract(pg.x * 34.0) - 0.5) / 34.0, pg.y - 0.212);
-		lit = max(lit, ic(sd_box(kw, vec2(0.0070, 0.0120)), px) * step(castle, -0.012));
-	} else if (id == 5) {
-		// 1970'ler İstanbul: üç apartman, balkon sıraları, çamaşır, su deposu, TRT anteni
-		float b1 = sd_box(p - vec2(-0.20, 0.205), vec2(0.115, 0.205));
-		float b2 = sd_box(p - vec2(0.055, 0.150), vec2(0.125, 0.150));
-		float b3 = sd_box(p - vec2(0.315, 0.180), vec2(0.120, 0.180));
-		float body = min(b1, min(b2, b3));
-		float tank = min(sd_box(p - vec2(-0.255, 0.432), vec2(0.030, 0.018)), sd_box(p - vec2(-0.255, 0.412), vec2(0.022, 0.006)));
-		tank = min(tank, sd_box(p - vec2(0.36, 0.375), vec2(0.024, 0.016)));
-		float ant = sd_box(p - vec2(-0.155, 0.505), vec2(0.0026, 0.098));
-		for (int i = 0; i < 5; i++) {
-			ant = min(ant, sd_box(p - vec2(-0.155, 0.520 + float(i) * 0.018), vec2(0.040 - float(i) * 0.005, 0.0018)));
-		}
-		float led = sd_circle(p - vec2(-0.155, 0.608), 0.0062);
-		float ky = (fract(p.y * 18.0) - 0.5) / 18.0;
-		float bal = max(sd_box(vec2(p.x + 0.20, ky + 0.012), vec2(0.126, 0.0042)), abs(p.y - 0.205) - 0.190);
-		bal = min(bal, max(sd_box(vec2(p.x - 0.315, ky + 0.012), vec2(0.130, 0.0042)), abs(p.y - 0.180) - 0.165));
-		d = min(min(body, tank), min(min(ant, led), bal));
-		ton = b1 < px ? 0.52 : (b3 < px ? 0.68 : 0.34);
-		ton += 0.22 * ic(bal, px);
-		ciz = 0.35 * ic(abs(ky + 0.006) - 0.0012, px) * step(bal * -1.0, 0.0);
-		lit = win_grid(p + vec2(0.004, -0.012), vec2(30.0, 18.0), 1.0, t, px) * step(body, -0.010) * step(0.0, bal);
-		lit = max(lit, step(0.0, sin(t * 3.0)) * ic(led, px));
-	} else if (id == 6) {
-		// Modern siluet: önde ve arkada iki sıra kule, cam cephe çizgileri, gözlem kulesi, vinç
-		float ci = clamp(floor((p.x + 0.5) * 8.0), 0.0, 7.0);
-		float cx = (ci + 0.5) / 8.0 - 0.5;
-		float hh = 0.10 + 0.19 * hash11(ci * 7.31 + 3.0);
-		float tw = sd_box(vec2(p.x - cx, p.y - hh), vec2(0.052, hh));
-		float ck = clamp(floor((p.x + 0.44) * 7.0), 0.0, 6.0);
-		float kx = (ck + 0.5) / 7.0 - 0.44;
-		float kh = 0.17 + 0.15 * hash11(ck * 3.7 + 11.0);
-		float ark = sd_box(vec2(p.x - kx, p.y - kh), vec2(0.038, kh));
-		float igne = min(sd_box(p - vec2(-0.083, 0.40), vec2(0.0055, 0.24)), sd_box(p - vec2(-0.083, 0.505), vec2(0.026, 0.0085)));
-		igne = min(igne, sd_tri(p - vec2(-0.083, 0.64), 0.0040, 0.075));
-		float vin = min(sd_box(p - vec2(0.30, 0.45), vec2(0.0028, 0.11)), sd_box(p - vec2(0.33, 0.545), vec2(0.095, 0.0028)));
-		vin = min(vin, sd_seg(p, vec2(0.30, 0.572), vec2(0.42, 0.546)) - 0.0010);
-		d = min(min(tw, ark), min(igne, vin));
-		if (tw < px) {
-			ton = 0.35 + 0.45 * smoothstep(0.018, 0.022, p.x - cx);
-			ciz = 0.30 * ic(abs(fract(p.y * 60.0) - 0.5) / 60.0 - 0.0010, px);
-			lit = win_grid(vec2(p.x - cx, p.y), vec2(62.0, 60.0), 2.0 + ci, t, px) * step(tw, -0.006);
-		} else {
-			ton = 0.75;
-			lit = 0.6 * win_grid(vec2(p.x - kx, p.y), vec2(66.0, 52.0), 12.0 + ck, t, px) * step(ark, -0.006);
-			lit = max(lit, ic(sd_box(p - vec2(-0.083, 0.505), vec2(0.022, 0.0022)), px));
-		}
-	} else {
-		// Roket: üç kademeli gövde, bantlar, kanatçıklar, kafes kule, dumanlı alev
-		float body = sd_box(p - vec2(0.0, 0.245), vec2(0.036, 0.145));
-		float ust_ = sd_box(p - vec2(0.0, 0.425), vec2(0.024, 0.040));
-		float gec = sd_tri(p - vec2(0.0, 0.390), 0.036, 0.055);
-		float nose = sd_tri(p - vec2(0.0, 0.465), 0.024, 0.075);
-		float yan = min(sd_box(vec2(abs(p.x) - 0.052, p.y - 0.185), vec2(0.014, 0.085)), sd_tri(vec2(abs(p.x) - 0.052, p.y - 0.270), 0.014, 0.034));
-		float finr = max(sd_tri(vec2(p.x, p.y - 0.085), 0.105, 0.105), -(p.y - 0.085));
-		float govde = min(min(body, ust_), min(min(gec, nose), min(yan, finr)));
-		vec2 g = p - vec2(-0.165, 0.27);
-		float kaf = max(abs(abs(g.x) - 0.024) - 0.0028, abs(g.y) - 0.27);
-		vec2 gg = vec2(g.x, (fract(g.y * 18.0) - 0.5) / 18.0);
-		kaf = min(kaf, max(min(sd_seg(gg, vec2(-0.024, -0.027), vec2(0.024, 0.027)) - 0.0014, abs(gg.y) - 0.0014), max(abs(g.x) - 0.024, abs(g.y) - 0.27)));
-		kaf = min(kaf, min(sd_box(p - vec2(-0.085, 0.36), vec2(0.056, 0.0035)), sd_box(p - vec2(-0.085, 0.22), vec2(0.050, 0.0035))));
-		float flame = sd_tri(vec2(p.x, -(p.y - 0.085)), 0.030 + 0.004 * sin(t * 30.0), 0.085 + 0.02 * sin(t * 23.0));
-		d = min(min(govde, kaf), flame);
-		ton = govde < px ? 0.62 + 0.38 * clamp(p.x / 0.036, -1.0, 1.0) : 0.55;
-		ciz = 0.8 * step(govde, px) * max(ic(abs(p.y - 0.30) - 0.006, px), ic(abs(p.y - 0.185) - 0.003, px));
-		lit = max(ic(flame, px), ic(sd_circle(p - vec2(0.0, 0.425), 0.0085), px));
-	}
+// Bir ada gözü. p: hücre yerel uzayı (x -0,5..0,5; y=0 ada yüzü; -0,30..0,80), gx/gy: p'nin ekran türevi. Dönen: renk + örtü, yan: yanan pencere
+vec4 ada(int goz, vec2 p, vec2 gx, vec2 gy, out float yan) {
+	vec2 olc = vec2(1.0, -1.0 / 1.1) / 3.0;
+	vec2 uv = (vec2(float(goz % 3), float(goz / 3)) + vec2(clamp(p.x + 0.5, 0.004, 0.996), clamp((0.80 - p.y) / 1.1, 0.004, 0.996))) / 3.0;
+	vec4 m = textureGrad(cag_m, uv, gx * olc, gy * olc);
+	yan = m.g;
+	return vec4(textureGrad(cag, uv, gx * olc, gy * olc).rgb, smoothstep(0.25, 0.75, m.r));
 }
 
 // =============================================================================
@@ -414,6 +186,20 @@ vec3 sky_layer(vec2 Ls, float t, vec3 sky_h) {
 	float aur = exp(-ad * ad);
 	vec3 ac = mix(river_color.rgb, sky_h, 0.5 + 0.5 * sin(Ls.x * 1.7 + t * 0.04));
 	c += ac * aur * 0.22 * (0.6 + 0.4 * sin(Ls.x * 13.0 + t * 0.3));
+
+	// alçak bulut şeritleri: altları ufuktan yanar
+	float bs = 0.0;
+	float bk = 0.5;
+	vec2 bp = vec2(Ls.x * 3.2 + t * 0.010, h * 13.0);
+	for (int i = 0; i < 4; i++) {
+		bs += bk * vnoise(bp);
+		bp = bp * 2.03 + vec2(3.7, 1.9);
+		bk *= 0.5;
+	}
+	float bb = smoothstep(0.02, 0.10, h) * (1.0 - smoothstep(0.30, 0.52, h));
+	float bul = smoothstep(0.46, 0.66, bs) * bb;
+	float alt = smoothstep(0.46, 0.60, bs) - smoothstep(0.58, 0.78, bs);
+	c = mix(c, mix(sky_mid.rgb * 0.85, sky_h * 1.05, 0.30 + 0.55 * alt), bul * 0.72);
 
 	// yıldızlar
 	float sm = smoothstep(0.02, 0.35, h);
@@ -494,94 +280,65 @@ vec3 river_layer(vec3 col, vec2 qs, vec3 ro, float t) {
 // Katman: uzak, özdeş Zaman Bürosu binaları (yüzen, pencereleri yanan)
 // =============================================================================
 vec3 bureau_layer(vec3 col, vec2 L, vec3 haze_col, float t) {
-	float W = 0.9;
-	float aa = max((fwidth(L.x) + fwidth(L.y)) / W, 0.0001);
+	float W = 0.62;
 	vec2 pp = vec2(L.x / W + t * 0.004, (L.y - 0.10) / W);
+	vec2 gx = dFdx(L) / W;
+	vec2 gy = dFdy(L) / W;
 	float cid = floor(pp.x + 0.5);
 	float h = hash11(cid * 5.7 + 1.3);
 	if (h < 0.5) {
 		return col;
 	}
+	float k = 0.62;      // hücre içinde küçük durur
 	vec2 p = vec2(pp.x - cid, pp.y);
 	p.x -= (hash11(cid * 2.3 + 9.0) - 0.5) * 0.3;
-	p.y -= 0.12 + 0.35 * hash11(cid * 2.9 + 7.0) + 0.02 * sin(t * 0.3 + cid * 2.0);
-	float main_b = sd_box(p, vec2(0.15, 0.10));
-	float tier = sd_box(p - vec2(0.0, 0.15), vec2(0.09, 0.05));
-	float roof = sd_tri(p - vec2(0.0, 0.20), 0.10, 0.07);
-	float rock = sd_tri(vec2(p.x, -p.y - 0.10), 0.14, 0.14);
-	float d = min(min(main_b, tier), min(roof, rock));
-	float mask = 1.0 - smoothstep(-aa, aa, d);
-	if (mask < 0.003) {
+	p.y -= 0.10 + 0.16 + 0.22 * hash11(cid * 2.9 + 7.0) + 0.02 * sin(t * 0.3 + cid * 2.0);
+	p /= k;
+	if (abs(p.x) > 0.5 || p.y > 0.8 || p.y < -0.3) {
 		return col;
 	}
-	float lit = win_grid(p, vec2(46.0, 40.0), cid, t, aa) * step(main_b, -0.008);
-	lit = max(lit, ic(abs(length(p - vec2(0.0, 0.15)) - 0.024) - 0.004, aa));
-	vec3 s = silhouette_color.rgb * 1.2 + river_color.rgb * 0.12;
-	s = mix(s, window_light.rgb * 1.4, clamp(lit, 0.0, 1.0));
-	s = mix(s, haze_col, 0.42);
-	return mix(col, s, mask);
+	float yan;
+	vec4 a = ada(8, p, gx / k, gy / k, yan);
+	vec3 s = mix(a.rgb, haze_col, 0.80) + window_light.rgb * yan * 0.50;
+	return mix(col, s, a.a);
 }
 
 // =============================================================================
 // Katman: çağ şeridi (tarih nehri; hücre başına bir çağ, sırayla, soldan sağa tekrar)
 // =============================================================================
 vec3 era_strip(vec3 col, vec2 L, float W, float base, float scroll, float id_off, float haze_amt, vec3 haze_col, float t, bool allow_focus) {
-	float aa = max((fwidth(L.x) + fwidth(L.y)) / W * 0.75, 0.0001);
 	vec2 pp = vec2(L.x / W + scroll, (L.y - base) / W);
+	vec2 gx = dFdx(L) / W;
+	vec2 gy = dFdy(L) / W;
 	float cid = floor(pp.x + 0.5);
 	vec2 p = vec2(pp.x - cid, pp.y);
 	float hh = hash11(cid + id_off * 3.1);
 	p.y -= 0.05 * sin(t * 0.35 + cid * 1.9 + hh * 6.0);   // yüzen adalar hafifçe süzülür
 	int id = int(mod(cid + id_off, 8.0));
-	float d;
-	float lit;
-	float ton;
-	float ciz;
-	era_shape(id, p, t, aa, d, lit, ton, ciz);
-	// yüzen ada: katmanlı kaya, sağ yüzü aydınlık
-	float rock = sd_tri(vec2(p.x, -p.y), 0.47, 0.27) + 0.014 * (vnoise(vec2(p.x * 26.0 + cid * 7.0, p.y * 14.0)) - 0.5) + 0.010 * sin(p.x * 17.0 - cid);
-	bool kaya = rock < d;
-	if (kaya) {
-		// düşey çatlaklı kaya: köşeli düzlemler, sağa bakanı aydınlık
-		float kr = vnoise(vec2(p.x * 9.0 + cid * 5.0, p.y * 6.0));
-		float dz = p.x * 13.0 + 1.6 * kr + p.y * 5.0;
-		ton = 0.16 + 0.24 * fract(dz) + 0.10 * hash11(floor(dz) + cid) + 0.22 * smoothstep(-0.1, 0.35, p.x);
-		ciz = 0.35 * ic(abs(fract(p.y * 21.0 + 0.6 * kr) - 0.5) / 21.0 - 0.0016, aa);
-		ton += 0.5 * ic(-p.y - 0.012, aa);
-		lit = 0.0;
-	}
-	float dm = min(d, rock);
-	float mask = ic(dm, aa);
-
 	vec3 ec = era_color(id);
 	float foc = 0.0;
 	if (allow_focus && id == focus_era) {
 		foc = era_focus;
 	}
-	if (foc > 0.001) {
-		float halo = exp(-max(dm, 0.0) * 6.0) * foc;
-		float aura = exp(-length(p - vec2(0.0, 0.2)) * 2.5) * (1.0 - smoothstep(0.3, 0.5, abs(p.x))) * foc;
-		col += ec * (halo * 0.5 * (1.0 - mask) + aura * 0.22);
+	if (foc > 0.001) {      // seçili çağın arkasında ışık
+		col += ec * exp(-length((p - vec2(0.0, 0.16)) * vec2(1.0, 1.15)) * 3.2) * (1.0 - smoothstep(0.34, 0.5, abs(p.x))) * foc * 0.55;
 	}
-	if (mask > 0.002) {
-		vec3 golge = mix(silhouette_color.rgb * 1.5, sky_mid.rgb * 0.62, 0.45);
-		vec3 sil = mix(golge, mix(sky_horizon.rgb, ec, 0.45) * 0.62, clamp(ton, 0.0, 1.0) * 0.85);
-		sil *= 1.0 - ciz * 0.55;
-		sil += river_color.rgb * 0.10 * (1.0 - smoothstep(-0.30, 0.0, p.y));
-		float rim = 1.0 - smoothstep(0.002, 0.007, -dm);
-		sil += sky_horizon.rgb * rim * 0.22;
-		sil = mix(sil, ec * 1.1, foc * 0.55 * (0.5 + 0.5 * rim));
-		vec3 wc = window_light.rgb;
-		if (id == 3) {
-			wc = vec3(1.0, 0.45, 0.12);
-		} else if (id >= 6) {
-			wc = river_color.rgb * 1.2 + vec3(0.2);
-		}
-		sil = mix(sil, wc * 1.6, clamp(lit, 0.0, 1.0));
-		sil = mix(sil, haze_col, haze_amt);
-		col = mix(col, sil, mask);
+	if (p.y < -0.30 || p.y > 0.80) {
+		return col;
 	}
-	return col;
+	float yan;
+	vec4 a = ada(id, p, gx, gy, yan);
+	vec3 s = a.rgb * mix(vec3(0.66, 0.58, 0.74), vec3(1.0), smoothstep(0.05, 0.35, haze_amt));       // ön kademe koyu ve keskin
+	s = mix(s, haze_col, haze_amt * (1.0 + 0.35 * smoothstep(0.02, -0.28, p.y)));       // kaya aşağı doğru sise karışır
+	s = mix(s, s * 0.6 + ec * 0.55, foc * 0.45);
+	vec3 wc = window_light.rgb;
+	if (id == 3) {
+		wc = vec3(1.0, 0.45, 0.12) * (0.85 + 0.15 * sin(t * 9.0 + p.x * 90.0) * sin(t * 5.3));
+	} else if (id == 6) {
+		wc = vec3(1.0, 0.86, 0.62);
+	}
+	s += wc * yan * (1.05 - haze_amt * 0.55);
+	return mix(col, s, a.a);
 }
 
 // =============================================================================
@@ -600,23 +357,39 @@ float gear_sdf(vec2 p, float R, float n, float rot) {
 	return max(d, -(r - 0.06 * R));
 }
 
-vec3 shade_gear(vec3 col, float d, vec2 p, float R, float aa) {
+// Pirinç: kenarda yuvarlak pah, yüzde torna izi, sağdan alçak güneş, soldan gökyüzü moru, arkada kalınlık yüzü
+vec3 shade_gear(vec3 col, vec2 p, float R, float n, float rot, float aa) {
+	if (length(p) > R * 1.08) {
+		return col;
+	}
+	float e = 0.004;
+	float d = gear_sdf(p, R, n, rot);
+	float dk = gear_sdf(p + vec2(0.022, 0.012), R, n, rot);      // arkaya giden kalınlık (sola, aşağı)
+	float mk = ic(dk, aa);
+	vec3 kal = brass_color.rgb * 0.16 + sky_mid.rgb * 0.10;
+	col = mix(col, kal, mk);
 	float mask = ic(d, aa);
 	if (mask < 0.003) {
 		return col;
 	}
+	vec2 g = vec2(gear_sdf(p + vec2(e, 0.0), R, n, rot) - d, gear_sdf(p + vec2(0.0, e), R, n, rot) - d) / e;
 	float r = length(p);
-	vec2 n = p / max(r, 0.0001);
-	float isk = dot(n, vec2(0.62, 0.78));
-	float pah = ic(-d - 0.011, aa);                       // kenarda ince parlak pah
-	float ic_ = ic(-d - 0.015, aa) - pah;                 // pahın hemen içinde koyu yiv
-	float tur = 0.5 + 0.5 * sin(r / R * 150.0);
+	float a = atan(p.y, p.x) + rot;
+	float egim = smoothstep(-0.026, -0.002, d);
+	float yiv = ic(abs(r - 0.865 * R) - 0.006, aa) - ic(abs(r - 0.865 * R) - 0.002, aa);
+	vec3 N = normalize(vec3(g * egim * 1.35 + p / max(r, 0.001) * yiv * 0.6, 1.0));
+	N.xy += 0.10 * vec2(cos(a - rot), sin(a - rot)) * sin(r / R * 190.0) * (1.0 - egim);
+	N = normalize(N);
+	float leke = 0.82 + 0.30 * vnoise(vec2(a * 9.0, r * 40.0)) - 0.12 * vnoise(p * 30.0);
+	vec3 Lg = normalize(vec3(0.78, 0.30, 0.42));
+	float gun = max(dot(N, Lg), 0.0);
+	float par = pow(max(dot(N, normalize(Lg + vec3(0.0, 0.0, 1.0))), 0.0), 26.0);
+	float mor = max(dot(N, normalize(vec3(-0.70, 0.55, 0.30))), 0.0);
 	vec3 pr = brass_color.rgb;
-	vec3 g = pr * (0.20 + 0.10 * isk + 0.035 * tur);
-	g += pr * ic(abs(r - 0.865 * R) - 0.0035, aa) * 0.16;
-	g = mix(g, pr * (0.38 + 0.62 * max(isk, 0.0)) + sky_horizon.rgb * 0.18 * max(-n.y, 0.0), pah);
-	g *= 1.0 - 0.45 * ic_;
-	return mix(col, g, mask);
+	vec3 c = pr * leke * (0.05 + 0.62 * gun * vec3(1.0, 0.72, 0.52)) + pr * mor * sky_mid.rgb * 1.1;
+	c += vec3(1.0, 0.66, 0.42) * par * 0.55 + sky_horizon.rgb * 0.10 * max(-N.y, 0.0);
+	c *= mix(0.62, 1.0, smoothstep(0.0, 0.035, abs(d + 0.030)));      // pahın dibinde kir
+	return mix(col, c, mask);
 }
 
 vec3 gear_layer(vec3 col, vec2 L, float t) {
@@ -626,17 +399,17 @@ vec3 gear_layer(vec3 col, vec2 L, float t) {
 	float R1 = 0.55;
 	float n1 = 20.0;
 	float r1 = t * 0.045;
-	col = shade_gear(col, gear_sdf(L - c1, R1, n1, r1), L - c1, R1, aa);
+	col = shade_gear(col, L - c1, R1, n1, r1, aa);
 	float th = 1.2;
 	float R2 = 0.30;
 	float n2 = 11.0;
 	vec2 c2 = c1 + (R1 + R2) * 0.96 * vec2(cos(th), sin(th));
 	float r2 = -n1 * (th + r1) / n2 - th - PI;
-	col = shade_gear(col, gear_sdf(L - c2, R2, n2, r2), L - c2, R2, aa);
+	col = shade_gear(col, L - c2, R2, n2, r2, aa);
 	// G3: sağ üstte bağımsız dev dişli
 	vec2 c3 = vec2(0.85, 0.55) + 0.015 * vec2(cos(t * 0.06), sin(t * 0.08));
 	float R3 = 0.42;
-	col = shade_gear(col, gear_sdf(L - c3, R3, 16.0, -t * 0.04), L - c3, R3, aa);
+	col = shade_gear(col, L - c3, R3, 16.0, -t * 0.04, aa);
 	return col;
 }
 
@@ -696,8 +469,8 @@ vec3 streak_layer(vec2 L, float t) {
 			float dd = length(pa + dv * along);
 			float tail = 1.0 - along / len;
 			float fade = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.8, 1.0, ph));
-			float core = exp(-dd * dd * 9000.0);
-			float glow = exp(-dd * dd * 350.0) * 0.25;
+			float core = exp(-dd * dd * 26000.0) * 0.45;
+			float glow = exp(-dd * dd * 900.0) * 0.10;
 			acc += (core + glow) * tail * tail * fade * mix(vec3(1.0, 0.9, 0.7), river_color.rgb, 0.4);
 		}
 	}
@@ -724,7 +497,7 @@ void fragment() {
 	col = bureau_layer(col, layer_uv(qs, ro, 45.0 * pd), haze, t);
 	// 4) uzak çağ şeridi, önünde sis bandı (bulanıklık değil, renk)
 	vec2 L4 = layer_uv(qs, ro, 18.0 * pd);
-	col = era_strip(col, L4, 0.34, 0.06, t * 0.014, 3.0, 0.52, haze, t, false);
+	col = era_strip(col, L4, 0.40, 0.05, t * 0.014, 3.0, 0.66, haze, t, false);
 	col = mix(col, haze, 0.42 * exp(-pow((L4.y + 0.02) * 5.0, 2.0)));
 	// 5) ana çağ şeridi
 	col = era_strip(col, layer_uv(qs, ro, 6.0 * pd), 0.62, -0.13, t * 0.022, 0.0, 0.07, haze, t, true);
@@ -749,11 +522,17 @@ void fragment() {
 
 	float cosv = ro.z / length(ro);
 	float fres = 0.04 + 0.75 * pow(1.0 - cosv, 3.0);
-	vec2 rc = q - (reflect_pos - ro.xy * 0.7);
-	vec2 rce = rc * vec2(1.3, 2.2);
-	float lamp = exp(-dot(rce, rce) * 18.0);
+	// camda sarkıtın hafif yansıması: ayna görüntüsünün camdaki izi (abajur çanağı + ampul), kamerayla kayar
+	float ok = ro.z / (ro.z + sarkit.z);
+	vec2 rc = (q - (ro.xy + (sarkit.xy - ro.xy) * ok)) / ok;
+	float canak = (1.0 - smoothstep(0.92, 1.0, length(rc / vec2(0.118, 0.034)))) * 0.55;
+	float kubbe = (1.0 - smoothstep(0.97, 1.0, length(rc / vec2(0.122, 0.078)))) * step(0.0, rc.y);
+	float ampul = exp(-dot(rc, rc) * 5200.0);
+	float hale = exp(-dot(rc * vec2(1.0, 1.4), rc * vec2(1.0, 1.4)) * 26.0);
 	float band = 1.0 - smoothstep(0.0, 0.10, abs(q.x * 0.8 + q.y + 0.1 - ro.x * 0.4));
-	col += glass_tint.rgb * (lamp * 0.38 + band * 0.07) * reflection_strength * (0.5 + fres * 2.0);
+	float yg = reflection_strength * (0.5 + fres * 2.0);
+	col = mix(col, col * 0.86, kubbe * min(yg, 1.0));
+	col += vec3(1.0, 0.74, 0.42) * (canak * 0.42 + ampul * 0.9 + hale * 0.085) * yg + glass_tint.rgb * band * 0.05 * yg;
 
 	col *= 1.0 - vig * vignette_strength;
 	ALBEDO = max(col, vec3(0.0));
