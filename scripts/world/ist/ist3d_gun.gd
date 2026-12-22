@@ -1,0 +1,90 @@
+extends RefCounted
+## IST3D GÜN tablosu (ŞARTNAME §4): yedi kip, tek yer. Kitin güneşi, gök ve yer ışığı buradan; bölüm yalnız kip adını (ve en çok
+## güneşin yatay yönünü) verir. Tabloyu `tools/ist3d/gun_yaz.py` P5'in `gun.json`'undan yazar, elle değiştirilmez.
+##
+## KİŞİ satırı (P6): kişiler StandardMaterial ile boyanır ve Compatibility çizicisinde gölgeli güneşi sRGB'de, düzeltmesiz toplar.
+## GUN'ün düzeltmeli değerleri kişiye verilse yüzler patlardı. Bu yüzden motorun güneşi ve ortamı BUGÜNKÜ değerinde kalır
+## (ŞARTNAME §4 tablosunun güneş sütunu = bugünkü kod), kit kendi güneşini `gunes_carpan` ile bunun katı olarak hesaplar.
+
+# GUN BASI (tools/ist3d/gun_yaz.py)
+const GUN := {
+	"sabah": {"gunes_donus": Vector2(-14, 168), "gunes_renk": Color("ffcf98"), "gunes_enerji": 2.415, "gok_ust": Vector3(0.418, 0.57, 0.836), "gok_ufuk": Vector3(0.95, 0.76, 0.57), "yer_sekme": Vector3(0.38, 0.304, 0.228), "yangin": Vector3(0, 0, 0),
+		"poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1},
+	"gunduz": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("fff4e0"), "gunes_enerji": 2.52, "gok_ust": Vector3(0.57, 0.76, 1.102), "gok_ufuk": Vector3(0.836, 0.874, 0.912), "yer_sekme": Vector3(0.57, 0.494, 0.38), "yangin": Vector3(0, 0, 0),
+		"poz": 0.92, "sis": 0.003, "golge_m": 45, "islak": 0, "kisi_k": 1},
+	"gunduz_duman": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("ffe9cf"), "gunes_enerji": 2.25, "gok_ust": Vector3(0.7, 0.82, 1.02), "gok_ufuk": Vector3(0.98, 0.93, 0.86), "yer_sekme": Vector3(0.66, 0.57, 0.45), "yangin": Vector3(0.13, 0.068, 0.026),
+		"poz": 0.92, "sis": 0.006, "golge_m": 45, "islak": 0, "kisi_k": 1},
+	"ikindi": {"gunes_donus": Vector2(-16, 230), "gunes_renk": Color("ffd7a6"), "gunes_enerji": 2.31, "gok_ust": Vector3(0.456, 0.608, 0.912), "gok_ufuk": Vector3(0.95, 0.798, 0.608), "yer_sekme": Vector3(0.456, 0.361, 0.247), "yangin": Vector3(0, 0, 0),
+		"poz": 0.92, "sis": 0.003, "golge_m": 60, "islak": 0, "kisi_k": 1},
+	"aksam": {"gunes_donus": Vector2(-9, -95), "gunes_renk": Color("ff9a5a"), "gunes_enerji": 2.73, "gok_ust": Vector3(0.304, 0.342, 0.646), "gok_ufuk": Vector3(0.912, 0.57, 0.418), "yer_sekme": Vector3(0.342, 0.228, 0.152), "yangin": Vector3(0, 0, 0),
+		"poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1},
+	"gece": {"gunes_donus": Vector2(-38, -150), "gunes_renk": Color("9fb4ff"), "gunes_enerji": 0.935, "gok_ust": Vector3(0.051, 0.068, 0.1445), "gok_ufuk": Vector3(0.068, 0.085, 0.153), "yer_sekme": Vector3(0.017, 0.0204, 0.034), "yangin": Vector3(0, 0, 0),
+		"poz": 1.1, "sis": 0.012, "golge_m": 22, "islak": 0, "kisi_k": 1},
+	"firtina": {"gunes_donus": Vector2(-50, 150), "gunes_renk": Color("c8d0dc"), "gunes_enerji": 0.252, "gok_ust": Vector3(0.42, 0.462, 0.546), "gok_ufuk": Vector3(0.546, 0.588, 0.63), "yer_sekme": Vector3(0.168, 0.168, 0.168), "yangin": Vector3(0, 0, 0),
+		"poz": 0.9, "sis": 0.012, "golge_m": 45, "islak": 0.8, "kisi_k": 1},
+}
+# GUN SONU
+
+## kip: [güneş rengi, enerji, ortam rengi, ortam enerjisi, sis rengi, gök tepesi, gök ufku, yer ufku] — bugünkü kodun değerleri:
+## sabah/gunduz/ikindi/fırtına ŞARTNAME §4 [K]; gunduz_duman FallenCity.mood + chapter31o; aksam/gece Night.
+const KISI := {
+	"sabah": [Color("ffcf98"), 1.15, Color("c8b8a8"), 0.70, Color("d0bca4"), Color("5a80b8"), Color("e8c8a0"), Color("a89878")],
+	"gunduz": [Color("fff4e0"), 1.20, Color("c8ccd4"), 0.80, Color("c8d4e0"), Color("4a86c8"), Color("c8dcec"), Color("a89878")],
+	"gunduz_duman": [Color("ffd8a8"), 1.15, Color("b8aca0"), 0.70, Color("8a7a6a"), Color("6a7a8c"), Color("b8a088"), Color("8a7462")],
+	"ikindi": [Color("ffd7a6"), 1.10, Color("c8b8a4"), 0.72, Color("d0bca0"), Color("5a80b8"), Color("e8cca4"), Color("a89070")],
+	"aksam": [Color("ff9a5a"), 1.30, Color("c8a8a0"), 0.80, Color("c89880"), Color("4a5a8a"), Color("f0a878"), Color("a07868")],
+	"gece": [Color("9fb4ff"), 0.55, Color("6a7ab8"), 0.45, Color("1a2240"), Color("0b1330"), Color("2a3560"), Color("1c2238")],
+	"firtina": [Color("c8d0dc"), 0.12, Color("9aa4b0"), 0.60, Color("6a7480"), Color("4a5460"), Color("7a8490"), Color("5a5c5c")],
+}
+
+
+static func _v(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)
+
+
+## Kitin güneşi / motorun güneşi (doğrusal, kanal kanal)
+static func gunes_carpan(kip: String) -> Vector3:
+	var g: Dictionary = GUN[kip]
+	var k: Array = KISI[kip]
+	return _v(g["gunes_renk"]) * float(g["gunes_enerji"]) / (_v(k[0]) * float(k[1])).max(Vector3.ONE * 1e-4)
+
+
+## Kit malzemelerine kipin değişkenlerini yazar
+static func malzemeye(m: ShaderMaterial, kip: String, e: Environment) -> void:
+	var g: Dictionary = GUN[kip]
+	for ad in ["gok_ust", "gok_ufuk", "yer_sekme", "yangin", "islak"]:
+		m.set_shader_parameter(ad, g[ad])
+	m.set_shader_parameter("poz", e.tonemap_exposure if e != null else float(g["poz"]))
+	m.set_shader_parameter("son", 1.0 if e == null or e.glow_enabled or e.adjustment_enabled else 0.0)
+	m.set_shader_parameter("gunes_carpan", gunes_carpan(kip))
+
+
+## Bölümün ortamını ve güneşini kipe getirir. gok: gök ve sis renkleri de yazılsın mı (31o'nun kendi gündüzünde hayır: aynısı kuruludur)
+static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D, gok := true) -> void:
+	var g: Dictionary = GUN[kip]
+	var k: Array = KISI[kip]
+	if we != null and we.environment != null:
+		var e := we.environment
+		e.tonemap_exposure = g["poz"]
+		e.fog_density = g["sis"]
+		e.ambient_light_color = k[2]
+		e.ambient_light_energy = k[3]
+		if gok:
+			e.fog_light_color = k[4]
+			var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky != null else null
+			if sm != null:
+				sm.sky_top_color = k[5]
+				sm.sky_horizon_color = k[6]
+				sm.ground_horizon_color = k[7]
+				if kip == "gece":
+					sm.ground_bottom_color = Color("0a0d18")
+		if kip == "gece":
+			e.fog_sky_affect = 0.0
+	if gunes != null:
+		gunes.light_color = k[0]
+		gunes.light_energy = k[1]
+		gunes.rotation_degrees = Vector3((g["gunes_donus"] as Vector2).x, (g["gunes_donus"] as Vector2).y, 0.0)
+		gunes.directional_shadow_max_distance = g["golge_m"]
+		gunes.shadow_bias = 0.10
+		gunes.shadow_normal_bias = 3.0

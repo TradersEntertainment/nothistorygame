@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+# golgelendirici.py — P1'in üç gölgelendiricisini oyuna alır ve P6'nın iki ekini işler:
+#   python3 tools/ist3d/golgelendirici.py <p1/cikti> <hedef klasör (scripts/world/ist)>
+# KARAR 2'nin ışık toplamı (is_l, T, Ti, poz, son) P1'in kendi gövdesindedir. P6'nın ekleri:
+#   · gunes_carpan: motorun güneşi kişilerin (StandardMaterial, sRGB'de düzeltmesiz toplam) bugünkü değerinde kalır; kitin güneşi bunun
+#     katıdır (GUN tablosu / motor, kanal kanal doğrusal).
+#   · lamba ayrımı lamba başına: gölgesiz lamba ana geçişin içindedir, doğrusal toplanır; gölgeli lamba AYRI geçiştedir ve düzeltme ister.
+#     Gölgeli lambanın light_specular'ı 0 verilir, gölgelendirici onu SPECULAR_AMOUNT'tan tanır (P1'de sahne başına tek `lamba_golgeli` vardı).
+# Beklenen satırlardan biri P1'de değişmişse araç DURUR (sessizce yanlış yama yok).
+import sys
+K, H = sys.argv[1], sys.argv[2]
+YAMA = [
+    ("uniform float son = 1.0;", "uniform vec3 gunes_carpan = vec3(1.0); uniform float son = 1.0;"),
+    ("vec3 g = LIGHT_COLOR * gm * nlp *", "vec3 lr = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR * gunes_carpan : LIGHT_COLOR, g = lr * gm * nlp *"),
+    ("(LIGHT_IS_DIRECTIONAL ? golgeli : lamba_golgeli) > 0.5 ?", "(LIGHT_IS_DIRECTIONAL ? golgeli > 0.5 : SPECULAR_AMOUNT < 0.01) ?"),
+]
+for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
+    s = open(f"{K}/{ad}.gdshader").read()
+    for a, b in YAMA:
+        assert s.count(a) == 1, (ad, a, s.count(a))
+        s = s.replace(a, b)
+    if ad == "ist3d_kumas":
+        assert s.count("g += LIGHT_COLOR * gm * (1.0 - nlp)") == 1
+        s = s.replace("g += LIGHT_COLOR * gm * (1.0 - nlp)", "g += lr * gm * (1.0 - nlp)")
+    open(f"{H}/{ad}.gdshader", "w").write("// Kaynak: IST3D P1 teslimi + tools/ist3d/golgelendirici.py (elle değiştirilmez)\n" + s)
+    print(ad, len(s))

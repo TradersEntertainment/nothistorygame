@@ -24,6 +24,9 @@ var looters: Array[Person] = []
 var fires: Array[Node3D] = []
 var _d: Dressing
 var _houses := 0
+## IST3D (P6): kurulan evlerin planı "ev31_<sıra>" → [yan, z ortası, boy, yükseklik, hâl]. Kit evleri bu plana göre modellendi;
+## Ist3d.kur bununla karşılaştırır (rastgele sıra kayarsa yeni ev yanlış yere konmasın).
+var ev_plan := {}
 
 
 ## Surların ovası/şehir silueti (SiegeField): caddenin üstüne düşen uzak evler, serviler, kiliseler gizlenir.
@@ -158,6 +161,7 @@ func _row(side: float) -> void:
 ## üst kenarı kömür, içi köz, kirişler), "collapsed" (yarı yıkık, sokağa taşan moloz).
 func _house(center: Vector3, side: float, length: float, h: float, state: String) -> void:
 	_houses += 1
+	ev_plan["ev31_%02d" % _houses] = [side, center.z, length, h, state]
 	var depth := 6.0
 	var plasters := [Color("e8c890"), Color("d89a78"), Color("efe0c4"), Color("c8a0a0"), Color("b8c4c0"), Color("e0b070")]
 	var plaster: Color = (plasters[_houses % plasters.size()] as Color).darkened(0.38)

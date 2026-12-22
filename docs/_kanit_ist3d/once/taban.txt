@@ -1,0 +1,39 @@
+IST3D P0 — taban (22.12.2026, wip/ist3d-oyun, bayrak yokken)
+
+ALTI SINAMA (ilk koşu, beklenenin aynısı)
+SURSOZLESME PASS kalem=13 kesim=8
+SUROYUN nokta=519 havada=0 gomuk=0 katida=0
+WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0
+HALICSONDA OZET carp=661 karma=3854034809
+MARMARASONDA OZET carp=1837 karma=2250736444
+ESYATEST PASS
+
+ÇARPIŞMA ÖZETİ (tests/_ist/ist3d_carp.tscn)
+tezgah   carp=178   karma=2478156839   dugum=33  karma=2279157804
+bolum    carp=10914 karma=1920998077   (v2 akışı durulduktan sonra, 31o _stage'in tamamı)
+bolum oyun alanı (|x|<=60, z -100..40)  carp=640 karma=3071350517   kişi/ışık yeri dugum=141 karma=1791217425
+
+ÖNCE KARELERİ (1920x1080, 31o gerçek akış; çizim çağrısı · üçgen)
+1_ana        1147 · 2.146.989
+2_kapi       1114 · 2.218.694
+3_tas        1284 · 2.560.641
+4_cephe      1471 · 2.996.124
+5_sacak      1549 · 3.224.429
+6_ekyeri     1543 · 3.390.827
+7_kuleler    1728 · 4.143.713
+8_tonoz      1548 · 4273706
+1_ana_aksam  1330 · 2.299.549
+2_kapi_aksam 1397 · 2.469.376
+1_ana_gece   1395 · 2.931.946
+2_kapi_gece  1391 · 2.951.823
+9_deneme_goz   782 · 3.109.161   (gezi.tscn, liste tests/_ist/ist3d_deneme.txt)
+10_deneme_cati 782 · 2.885.240
+Not: çizim sayısı kareden kareye artıyor çünkü v2 şehri ve kalabalık akışla gelmeye devam ediyor; önce | sonra kıyası aynı sırayla çekilmeli.
+
+|x| > 30'DA NE GÖRÜNÜYOR
+kamera 1: hiçbir şey (iki ev sırası ufku kapatıyor; kapı gözünden z > 18,5'teki hendek ötesi ordugâh görünür: izinli istisna).
+kamera 3: sol kenarda, sur boyunca bakarken |x| > 30'da bir sonraki kule ve duvar kolu (surlar.gd / sur_kule.gd, yeni sur) ile sur dibi toprağı,
+          taş ve ot görünür. Yapı var → kapsam tablosuna sahibi eklendi: P6 (dikiş |x| = 30'da eski yeni sura bağlanır; ağ P2'nin aynı takımından, paket "kara" dalgasında).
+
+GPU kare süresi: ölçülmedi (bu makinede ekran kartı yok).
+perf_run 31o/26/23: koşuyor, bitince eklenecek.

@@ -16,6 +16,7 @@ extends Node3D
 ##   --autotest[=late|petrion_ok|petrion_bad]   (varsayılan: 31O.1; petrion_ok: 39O.1, petrion_bad: 39O.2)
 
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
+const Ist3d := preload("res://scripts/world/ist/ist3d.gd")
 const HOUSE_TIME := 180.0
 const PETRION_ROPE := 40.0
 const SUN_TIME := 180.0
@@ -267,6 +268,9 @@ func _house_phase() -> void:
 	_sun.light_energy = 1.15
 	_build_burnt_house()
 	_build_street_people()
+	# IST3D (bayrak `cadde`, varsayılan kapalı): caddenin surdan z −34'e kadarı Blender kitinden; eski çizim kesilir, çarpışma aynı
+	if sur_v2 and Ist3d.acik("cadde"):
+		await Ist3d.kur(_stage, "cadde", {"plan": city.ev_plan, "kes": [sur_hub["tutucu"], city], "kip": "gunduz_duman", "we": _env, "gunes": _sun, "gok": false})
 	_olc("ev")
 	_lore = Lore.scatter(self, "31o", [Vector3(-3.2, 0.3, -30.0), Vector3(3.0, 0.3, -52.0), Vector3(-2.6, 0.3, -82.0)])
 	player.global_position = Vector3(0.8, 0.05, -10.0)
