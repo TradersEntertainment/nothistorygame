@@ -496,7 +496,7 @@
    "tutam": 0.08,
    "tohum": 11,
    "tel_guc": 0.24,
-   "ortme": 0.35,
+   "ortme": 0.18,
    "pay": 0.0016
   },
   "cene": 0.27,
@@ -504,7 +504,12 @@
   "alt_boy": 0.98,
   "ust_kal": 0.5,
   "alt_kal": 0.7,
-  "biyik_golge": 0.5
+  "biyik_golge": 0.5,
+  "dudak": [
+   138,
+   60,
+   54
+  ]
  },
  "fatih": {
   "z0": 0.0011,

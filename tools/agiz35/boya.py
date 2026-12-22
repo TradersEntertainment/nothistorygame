@@ -192,6 +192,14 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
         ic_ = ust * (1 - smooth(-0.22, -0.06, p)) * (1 - smooth(-0.0012, 0.0, t - np.interp(sa, ku[:, 0], ku[:, 1]) + 0.0012)) * (1 - smooth(0.45, 0.85, sa / ay["hw"]))
         d = d * (1 - 0.88 * ic_[..., None]) + ort * 0.88 * ic_[..., None]
         d *= 1 - bg[..., None] * g_ * np.array([0.92, 1.0, 1.05])
+    if ay.get("biyik"):
+        # bıyığın kenarında yumuşak kıl gölgesi: hacim yüze yapıştırılmış gibi kesik durmaz
+        bi = ay["biyik"]; ku = np.array(bi["ust"]); ka = np.array(bi["alt"]); sa = np.abs(s)
+        du_ = t - np.interp(sa, ku[:, 0], ku[:, 1]); da_ = np.interp(sa, ka[:, 0], ka[:, 1]) - t; ds_ = (sa - bi["yar"]) * 1.2
+        uz_ = np.maximum(np.maximum(du_, da_), np.maximum(ds_, 0))
+        go_ = np.exp(-np.clip(uz_, 0, None) / ay.get("biyik_ao", 0.0019)) * ust * (1 - smooth(-0.15, 0.02, p)) * smooth(0.02, 0.22, v / vk)
+        ko_ = lin(np.mean(bi["renk"], 0)) / np.maximum(ten_ort, 1e-4)
+        d = d * (1 - (0.42 * go_)[..., None] * (1 - np.clip(ko_, 0, 1)))
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) for x in bilgi["ic"]]

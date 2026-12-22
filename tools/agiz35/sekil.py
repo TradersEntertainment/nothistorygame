@@ -21,7 +21,7 @@ BOSLUK = 5       # ağız boşluğu halkası
 def durum(**k):
     d = dict(en=1.0, kose=0.0, kose_ileri=0.0, ust=-0.022, alt=-0.022, us=2.3, uq=0.62, ileri=0.0, ileri_alt=None, donme_u=0.0,
              donme_a=0.0, hu=1.0, ha=1.0, tu=1.0, ta=1.0, yuv=0.0, cene=0.0, geri_alt=0.0, kivrim=0.0, ic_isik=1.0,
-             dis_isik=1.0, yanak=0.0, dil=0.0, dis_u=0.0, dis_a=0.0)
+             dis_isik=1.0, yanak=0.0, dil=0.0, dil_geri=0.0, dis_u=0.0, dis_a=0.0)
     d.update(k)
     return d
 
@@ -39,12 +39,12 @@ DURUM = {
                kose=0.12, kose_ileri=-0.10, yuv=0.15),
     "I": durum(en=1.22, ust=0.32, alt=0.08, cene=0.32, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
                kose_ileri=-0.16, yuv=0.08, dis_isik=0.86),
-    "O": durum(en=0.50, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.30, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
-               ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=1.22, ic_isik=0.80, dis_isik=0.66,
-               dis_u=0.10, dis_a=0.55),
+    "O": durum(en=0.50, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.05, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
+               ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=1.02, ic_isik=0.80, dis_isik=0.66,
+               dis_u=0.10, dis_a=0.55, dil_geri=0.9),
     "U": durum(en=0.38, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
                ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.68, ic_isik=0.66, dis_isik=0.55,
-               dis_u=0.30, dis_a=0.80),
+               dis_u=0.30, dis_a=0.80, dil_geri=1.0),
     "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
                donme_a=8, yuv=0.1),
     "SH": durum(en=0.74, ust=0.28, alt=0.34, cene=0.12, us=2.4, uq=0.52, ileri=0.80, donme_u=26, donme_a=28, tu=1.1, ta=1.1, yuv=0.6,

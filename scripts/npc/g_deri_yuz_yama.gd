@@ -22,7 +22,7 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(0.95, 0.87, 0.87);
+uniform vec3 uzak_dudak = vec3(0.90, 0.80, 0.79);
 uniform float ic_isik = 0.72;
 uniform float ic_taban = 0.10;
 
@@ -261,7 +261,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
-	dis *= 1.0 - 0.45 * uzak * (1.0 - smoothstep(0.16, 0.45, cene_payi(o)))
+	dis *= 1.0 - 0.58 * uzak * (1.0 - smoothstep(0.16, 0.45, cene_payi(o)))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
