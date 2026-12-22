@@ -8,6 +8,7 @@
 | 17:20 | Tek merkez `scripts/level/isik.gd` + `scripts/shaders/isik.gdshaderinc`. Küre sınaması (`olc_kureler.gd`): bizim gölgeli = bizim gölgesiz (fark ≤ 0,004), geri dönüş = motor (birebir). | – | Oyunda dene; ten/kumaş, örtme, denge |
 | 17:25 | Ek 1 ve 6. madde (glow + ayar açıkken yalnız sRGB'de toplama) kendi koşumla doğrulandı (`olc_son.gd` tablosu birebir). | – | – |
 | 17:55 | **Oyunda ilk çiftler** (aynı an, aynı kamera): 10a Nihat + Fatih, 43o ordugâh, 3 terzi. Kendi gölgesi (`kisi_ao.gd`, model başına ≈ 0,3 sn iş parçacığında), ayak altı temas gölgesi (`temas_golge.gd`, tek çizim), güneş/ortam dengesi. Ölçü kartı 43o: güneşte açık taş 0,76–0,79, gölgede 0,28–0,33; güneşte ten rengi kart 0,68–0,71 (en parlak kanal 0,88). | – | Gece dolgusu fazla (kişi kendi kendine parlıyor), devetüyü ceket ten sayılıyor |
+| 18:15 | Taş ve toprak pasa/tuğlaya dönüyordu (18b, 13): renksiz yüzey yansıması + gündüz renk ayarı (`_renk_ayari`), kişiye bastığı yerin rengi (`is_zem`), suya ayrı kural, döşemenin ayrıntı katmanı da çevrildi. `parse_check` PASS scripts=408. | – | Başarım, testler, eleştirmen |
 
 ## Notlar ve kararlar
 - **10a'da açık hava yok.** Bölümün iki yeri arşiv ve otağ içi; ikisinde de gölgeli güneş yok (yalnız gölgesiz lambalar, tabanda doğrusal). Pilot Nihat bu yüzden iki yerde çekilir: 10a (oyuncunun gördüğü iç ışık) ve güneşli bir bölümde (kökün göründüğü yer).
@@ -15,3 +16,4 @@
 - 108 modelin içe aktarılması ilk turda eksik kalmıştı; oyun bu yüzden 43o'yu eski bebeklerle çiziyordu (adlı kişilerden biri eksikse bütün sahne eski kalır). Tamamlandı; kareler modelli.
 - Gölge haritası payı (`PAY`, `PAY_N`) büyütüldü: doğru toplamada zeminde kumaş dokusu gibi ince tarama görünür olmuştu (eskide de vardı, yanan güneş örtüyordu).
 - Güneşin rengi yarı yarıya beyaza çekilir (`gunes_ak`): renkler sRGB'de üst üste binip solan toplamaya göre seçilmişti, doğrusal çarpımda toprak turuncu oluyordu.
+- **Nihat oyunda hiçbir yerde bedeniyle güneşte durmuyor** (26'da yalnız sesi duyuluyor, 43o'da hayalet, 12/15/27'de içeride). Güneş altındaki pilot kişi bu yüzden 43o'daki Fatih; Nihat 10a'nın iç ışığında çekilir.

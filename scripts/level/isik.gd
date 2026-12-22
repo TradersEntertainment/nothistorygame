@@ -216,9 +216,10 @@ func _ao_bagla(m: Material) -> void:
 ## Malzemenin gölgelendiriciyi belirleyen ayarları ("" → çevrilmez, motorda kalır)
 static func anahtar(m: BaseMaterial3D) -> String:
 	if m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED \
-			or m.refraction_enabled or m.heightmap_enabled or m.subsurf_scatter_enabled or m.detail_enabled \
+			or m.refraction_enabled or m.heightmap_enabled or m.subsurf_scatter_enabled \
+			or (m.detail_enabled and (m.detail_mask != null or m.detail_normal != null or not m.uv2_triplanar or not m.uv2_world_triplanar)) \
 			or m.fixed_size or m.use_point_size or m.proximity_fade_enabled or m.shadow_to_opacity or m.anisotropy_enabled \
-			or m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH or m.uv2_triplanar \
+			or m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH or (m.uv2_triplanar and not m.detail_enabled) \
 			or m.albedo_texture_msdf or m.blend_mode == BaseMaterial3D.BLEND_MODE_SUB or m.blend_mode == BaseMaterial3D.BLEND_MODE_MUL:
 		return ""
 	var fade := m.distance_fade_mode
@@ -230,11 +231,12 @@ static func anahtar(m: BaseMaterial3D) -> String:
 	var tri := 0
 	if m.uv1_triplanar:
 		tri = 2 if m.uv1_world_triplanar else 1
-	return "%d%d%d%d_%d%d%d%d%d_%d%d_%d%d%d%d%d_%d%d_%d%d%d" % [m.transparency, m.blend_mode, m.cull_mode, m.depth_draw_mode,
+	return "%d%d%d%d_%d%d%d%d%d_%d%d_%d%d%d%d%d_%d%d_%d%d%d_%d" % [m.transparency, m.blend_mode, m.cull_mode, m.depth_draw_mode,
 		int(m.no_depth_test), int(m.vertex_color_use_as_albedo), int(m.disable_receive_shadows), int(m.disable_fog), int(m.disable_ambient_light),
 		emis, tri, m.texture_filter, int(m.texture_repeat), int(m.albedo_texture != null), int(m.metallic_texture != null) * (1 + m.metallic_texture_channel), int(m.roughness_texture != null) * (1 + m.roughness_texture_channel),
 		int(m.normal_enabled and m.normal_texture != null), int(m.ao_enabled and m.ao_texture != null) * (1 + m.ao_texture_channel + 5 * int(m.ao_on_uv2)),
-		int(m.grow), fade, int(m.has_meta("kisi_isik")) + int(m.backlight_enabled) * 2]
+		int(m.grow), fade, int(m.has_meta("kisi_isik")) + int(m.backlight_enabled) * 2,
+		(1 + m.detail_blend_mode) if m.detail_enabled and m.detail_albedo != null else 0]
 
 
 func _taban(m: BaseMaterial3D) -> void:
@@ -307,8 +309,17 @@ static func kod(m: BaseMaterial3D) -> String:
 	if tri:
 		s += "uniform float uv1_blend_sharpness;\nvarying vec3 is_p;\nvarying vec3 is_w;\n"
 		s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
+	# Ayrıntı katmanı (zemin.gd: döşemenin dünya ölçekli kir/ton dalgası): ikinci uv, dünya triplanarı
+	var det := m.detail_enabled and m.detail_albedo != null
+	if det:
+		s += "uniform sampler2D texture_detail_albedo : source_color, %s;\nuniform vec3 uv2_scale;\nuniform vec3 uv2_offset;\nuniform float uv2_blend_sharpness;\nvarying vec3 is_p2;\nvarying vec3 is_w2;\n" % su
+		if not tri:
+			s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
 	s += bildir(m.has_meta("kisi_isik"))
 	s += "void vertex() {\n"
+	if det:
+		s += "	is_w2 = pow(abs(MODEL_NORMAL_MATRIX * NORMAL), vec3(uv2_blend_sharpness));\n	is_w2 /= dot(is_w2, vec3(1.0));\n"
+		s += "	is_p2 = ((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * uv2_scale + uv2_offset) * vec3(1.0, -1.0, 1.0);\n"
 	if tri:
 		s += "	vec3 is_n = %s;\n" % ("MODEL_NORMAL_MATRIX * NORMAL" if dunya else "NORMAL")
 		if m.normal_enabled and m.normal_texture:
@@ -328,6 +339,8 @@ static func kod(m: BaseMaterial3D) -> String:
 	if m.vertex_color_use_as_albedo:
 		s += "	at *= COLOR;\n"
 	s += "	ALBEDO = albedo.rgb * at.rgb;\n"
+	if det:
+		s += "	vec4 dt = is_tri(texture_detail_albedo, is_w2, is_p2);\n	ALBEDO = mix(ALBEDO, %s, dt.a);\n" % ["dt.rgb", "ALBEDO + dt.rgb", "ALBEDO - dt.rgb", "ALBEDO * dt.rgb", "dt.rgb"][m.detail_blend_mode]
 	s += "	METALLIC = metallic%s;\n" % (" * dot(%s, %s)" % [ornekle.call("texture_metallic"), KANAL[m.metallic_texture_channel]] if m.metallic_texture else "")
 	s += "	ROUGHNESS = roughness%s;\n" % (" * dot(%s, %s)" % [ornekle.call("texture_roughness"), KANAL[m.roughness_texture_channel]] if m.roughness_texture else "")
 	s += "	SPECULAR = specular;\n"
