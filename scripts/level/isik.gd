@@ -30,7 +30,7 @@ static var ornek: Node = null
 const DENGE := {
 	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.6, "lamba_ak": 0.0, "havuz": 0.0},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.15, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.08, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.5},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.08, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.75},
 }
 const GUNES_GUC := 1.3
 const ORTAM_GUC := 0.135
@@ -482,6 +482,9 @@ const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)),
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
 	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % [EL if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.55" if kisi else ("0.0" if su else "is_t0.w")]
+	if su:
+		# Suyun gövde rengi düz çizgi film ışığına göre seçilmişti; doğru toplamada turkuaz boya gibi parlıyordu
+		s = s.replace("		vec3 is_a =", "		ALBEDO = mix(vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), ALBEDO, 0.72) * 0.6;\n		vec3 is_a =")
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
 		s += "		ROUGHNESS = mix(max(is_kisi, 0.86), 0.5, isg_ten);\n		SPECULAR = mix(0.18, 0.42, isg_ten);\n"
@@ -517,7 +520,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
 		# Lamba ve meşale yakındadır: dar sarmal, güçlü pay; kişinin bir yanı ışığa döner, öbürü loş kalır (geniş sarmalda düz duruyordu)
-		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.3; }\n"
+		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.6 / (1.0 + 1.6 * dot(e, vec3(0.2126, 0.7152, 0.0722))); }\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
 		s += "	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
@@ -909,7 +912,8 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 		var pay := 0.7 * smoothstep(0.7, 0.95, gunes[0])
 		guc = lerpf(gunes[0], GUNES_GUC, pay) / float(gunes[0])
 		# Ortam da öyle (43o 0,081, 18b 0,057: güneş gölgenin 10 katıydı; açık havada 5-7 katıdır)
-		ort = lerpf(ort, ORTAM_GUC, pay)
+		# 17'nin ortamı 0,48: %70 yaklaştırmada gölge hâlâ düz ve kişi gölgede parlaktı; ortam güneşten daha sıkı çekilir
+		ort = lerpf(ort, ORTAM_GUC, minf(pay * 1.25, 1.0))
 	var carp := Vector3(gun.x / maxf(g0.x, 0.01), gun.y / maxf(g0.y, 0.01), gun.z / maxf(g0.z, 0.01)) * float(d["gunes"]) * guc
 	if ort > 0.0:
 		ust = (ust / parlak(ust)).lerp(Vector3.ONE, d["gok_ak"]) if parlak(ust) > 0.0 else Vector3.ONE

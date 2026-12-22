@@ -20,6 +20,7 @@ var _levha: Array = []          # ince yatay levhalar (tezgâh üstü, raf tahta
 var _butce := 1                 # kare başına en çok bir ağın üçgenleri okunur
 var dizi := PackedFloat32Array()        # çizilenlerin çoklu ağ satırları
 var sayi := 0
+var lambali := false            # temas_golge.gd yazar: içeride/gecede; gündüz duvar gölgesini güneş kendisi düşürür
 
 
 ## isik.gd taraması her ağı sürekli yeniden getirir
@@ -39,8 +40,9 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	if yk.size() == 1:
 		return                                      # taban ölçümü sıraya kaldı: sonraki turda
 	if yk.is_empty():
-		_red[id] = true
-		_levha_al(mi)
+		if not _asili(mi, id):
+			_red[id] = true
+			_levha_al(mi)
 		return
 	var uz := mi.get_world_3d().direct_space_state
 	var c: Vector3 = yk[0]                          # altın ortası
@@ -56,6 +58,7 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 				c.y = l[1]
 				break
 		if le == null:
+			_asili(mi, id)
 			return
 	else:
 		c.y = (h["position"] as Vector3).y
@@ -67,6 +70,74 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 		if _tasmaz(le, c, il, b * 0.96) if le != null else _duz(uz, c, il, b * 0.96):
 			_var[id] = {"n": mi, "o": o, "p": c, "il": il, "b": b, "f": Vector2(ay.x / b.x, ay.y / b.y), "g": yk[5], "y": 0.7 if yk[6] else 0.5, "c": 0.03 / (0.004 if le != null else clampf(boy * 0.25, 0.006, 0.03)), "a": 0.0}
 			return
+
+
+## Duvarın önünde asılı ince levha (askıdaki kumaş, sancak, perde): lambalı yerde arkasındaki duvara yumuşak gölgesi düşer; onsuz
+## kumaş duvara yapıştırılmış renk gibi duruyordu. Duvar gerçekten arkasındaysa (6-60 cm, ışınla) ve gölge duvardan taşmıyorsa.
+func _asili(mi: MeshInstance3D, id: int) -> bool:
+	if mi.mesh == null or mi.has_meta("is_golgesiz") or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return false
+	var gt := mi.global_transform
+	var kut := mi.get_aabb()
+	var dik := -1
+	var ince := -1
+	var boy := Vector3.ZERO
+	for i in 3:
+		var u: float = gt.basis[i].length()
+		if u < 1e-5:
+			return false
+		boy[i] = kut.size[i] * u
+		if absf(gt.basis[i].y) / u > 0.985:
+			dik = i
+	if dik < 0 or boy[dik] < 0.35 or boy[dik] > 3.0:
+		return false
+	var j := (dik + 1) % 3
+	var k := (dik + 2) % 3
+	ince = j if boy[j] < boy[k] else k
+	var gen := k if ince == j else j
+	if boy[ince] > 0.16 or boy[gen] < 0.14 or boy[gen] > 2.4 or boy[gen] < boy[ince] * 2.0 or _yasak(mi):
+		return false
+	var c := gt * kut.get_center()
+	var yon: Vector3 = gt.basis[ince].normalized()
+	var uz := mi.get_world_3d().direct_space_state
+	for s: float in [1.0, -1.0]:
+		var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(c, c + yon * s * 0.65, 1))
+		if h.is_empty() or not h["collider"] is StaticBody3D or absf((h["normal"] as Vector3).dot(yon)) < 0.97:
+			continue
+		var ara := c.distance_to(h["position"]) - boy[ince] * 0.5
+		if ara < 0.06:
+			continue
+		var n: Vector3 = h["normal"]
+		var yan := Vector3.UP.cross(n).normalized()
+		var pay := clampf(ara * 0.55, 0.05, 0.2)
+		var b := Vector2(boy[gen], boy[dik]) * 0.5 + Vector2.ONE * pay
+		var p: Vector3 = (h["position"] as Vector3) - Vector3(0, minf(ara * 0.7, 0.2), 0)
+		var tam := true
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var a := p + yan * q.x * b.x * 0.92 + Vector3(0, q.y * b.y * 0.92, 0)
+			var g := uz.intersect_ray(PhysicsRayQueryParameters3D.create(a + n * 0.1, a - n * 0.05, 1))
+			if g.is_empty() or (g["normal"] as Vector3).dot(n) < 0.97:
+				tam = false
+		if tam:
+			_var[id] = {"n": mi, "o": mi.global_position, "p": p + n * 0.004, "il": Vector3.UP, "nr": n, "b": b,
+				"f": Vector2(maxf(1.0 - pay * 1.15 / b.x, 0.0), maxf(1.0 - pay * 1.15 / b.y, 0.0)), "g": 0.85, "y": 0.5, "c": 0.0, "a": 0.0}
+			return true
+	return false
+
+
+## Saydam, ışıksız ya da kişinin/elin parçası
+static func _yasak(mi: MeshInstance3D) -> bool:
+	var m := mi.get_active_material(0)
+	if m is BaseMaterial3D and ((m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or (m as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+		return true
+	if m is ShaderMaterial and ((m as ShaderMaterial).shader == null or (m as ShaderMaterial).shader.code.contains("unshaded")):
+		return true
+	var a: Node = mi.get_parent()
+	while a != null:                                                       # kişinin, hayvanın, elin parçası
+		if a is Skeleton3D or a is Camera3D or a is BoneAttachment3D or a is CharacterBody3D or a.has_node("GDeri") or "rig" in a:
+			return true
+		a = a.get_parent()
+	return false
 
 
 ## Tezgâhın üst tablası, raf tahtası: görünür ama çarpışma kutusu olmayan ince yatay levha. Üstündeki eşya onun üst yüzüne basar
@@ -130,16 +201,8 @@ func _ayak(mi: MeshInstance3D) -> Array:
 		return []
 	if uzun > 2.6 and not (uzun < 8.0 and boy < 1.3 and kisa < 1.3):       # uzun tezgâh, sıra olur; yapı parçası olmaz
 		return []
-	var m := mi.get_active_material(0)
-	if m is BaseMaterial3D and ((m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or (m as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+	if _yasak(mi):
 		return []
-	if m is ShaderMaterial and ((m as ShaderMaterial).shader == null or (m as ShaderMaterial).shader.code.contains("unshaded")):
-		return []
-	var a: Node = mi.get_parent()
-	while a != null:                                                       # kişinin, hayvanın, elin parçası
-		if a is Skeleton3D or a is Camera3D or a is BoneAttachment3D or a is CharacterBody3D or a.has_node("GDeri") or "rig" in a:
-			return []
-		a = a.get_parent()
 	var il: Vector3 = bs[k]
 	il.y = 0.0
 	if il.length_squared() < 1e-8:
@@ -249,7 +312,7 @@ func guncelle(kp: Vector3, dt: float) -> bool:
 			var v: Dictionary = _var[id]
 			if not is_instance_valid(v["n"]):
 				_var.erase(id)
-			elif v["a"] >= 0.0:
+			elif v["a"] >= 0.0 and (lambali or not v.has("nr")):
 				var d := kp.distance_to(v["p"])
 				if d < UZAK:
 					l.append([d, v])
@@ -288,11 +351,12 @@ func guncelle(kp: Vector3, dt: float) -> bool:
 func _yaz(v: Dictionary) -> void:
 	var il: Vector3 = v["il"]
 	var b: Vector2 = v["b"] * 2.0
-	var x := Vector3(il.z, 0.0, -il.x) * b.x
+	var x := (Vector3(il.z, 0.0, -il.x) if not v.has("nr") else Vector3.UP.cross(v["nr"])) * b.x
 	var z := il * b.y
 	var p: Vector3 = v["p"]
 	var f: Vector2 = v["f"]
-	var s := [x.x, 0.0, z.x, p.x, 0.0, v["c"], 0.0, p.y + 0.003, x.z, 0.0, z.z, p.z, v["y"], f.x, f.y, GUC * float(v["g"]) * float(v["son"])]
+	var d: Vector3 = v.get("nr", Vector3(0.0, v["c"], 0.0))
+	var s := [x.x, d.x, z.x, p.x, 0.0, d.y, z.y, p.y + 0.003, x.z, d.z, z.z, p.z, v["y"], f.x, f.y, GUC * float(v["g"]) * float(v["son"])]
 	var k := sayi * 16
 	for i in 16:
 		dizi[k + i] = s[i]
