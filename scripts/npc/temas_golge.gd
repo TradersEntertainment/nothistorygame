@@ -289,7 +289,7 @@ func _duvara(id: int, uz: PhysicsDirectSpaceState3D, o: Vector3, yon: Vector3, s
 		var d := a.distance_to(p)
 		var b := Vector2(1.25 + 0.35 * d, 2.05) * sc
 		var yan := Vector3.UP.cross(nr)
-		g = DUVAR_GUC * guc / YON_GUC * (1.0 - smoothstep(0.4, DUVAR_UZAK, d))
+		g = DUVAR_GUC * guc / YON_GUC * (1.0 - smoothstep(1.2, DUVAR_UZAK, d))
 		var kose := PackedVector3Array([p])
 		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			var k := p + yan * q.x * b.x * 0.4 + Vector3.UP * q.y * b.y * 0.4
