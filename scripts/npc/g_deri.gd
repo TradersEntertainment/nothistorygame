@@ -24,6 +24,7 @@ const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
+const KisiAo := preload("res://scripts/npc/kisi_ao.gd")
 ## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
 ## kâğıdın altında yumruk gibi kalıyordu (0.99.141 Fable: "kâğıt parmakta değil, elin üstünde havada").
 const CIMDIK_ICERI := 0.03
@@ -5050,6 +5051,7 @@ func _malzeme() -> void:
 				# G33e: yüzlü modelde uzak kamera ağız kontrastı (g_deri_yuz.gd uzak_malz; yalnız yüz/ağız malzemesi)
 				if Yuz.Veri.M.has(ad):
 					m = Yuz.uzak_malz(mm)
+				KisiAo.iste(m, ad, model, mi, i)        # G36: kendi gölgesi (köşe başına, iş parçacığında pişer)
 				_malz[k] = m
 			mi.set_surface_override_material(i, Yuz.uzak_kisi(m))
 

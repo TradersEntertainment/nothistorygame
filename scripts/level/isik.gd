@@ -13,19 +13,23 @@ extends Node
 ## GDERI_ISIK0=1: hiçbir şey bağlanmaz, yayınlanmış görünüş birebir.
 
 const Kisi := preload("res://scripts/npc/kisi_isik.gd")
+const Ao := preload("res://scripts/npc/kisi_ao.gd")
 const EK := "#include \"res://scripts/shaders/isik.gdshaderinc\"\n"
 
 static var ACIK := not OS.has_environment("GDERI_ISIK0")
 static var ornek: Node = null
 
 # ------------------------------------------------------------------ C. DENGE (tek yer; ekran hedefleri görev belgesinde)
-## Doğru toplama güneşi koyultur; bütün sahnelerin güneş/ortam oranı burada, ortak kuralla. [güneş çarpanı, ortam çarpanı,
-## üst yarım küre payı, alt yarım küre payı (yerin sektirdiği)]
+## Doğru toplama güneşi koyultur; bütün sahnelerin güneş/ortam oranı burada, ortak kuralla.
+##   gunes: güneş çarpanı · gunes_ak: güneş renginin beyaza çekilmesi (renkler sRGB'de üst üste binip solan eski toplamaya göre
+##   seçilmişti; doğrusal çarpımda sarı güneş toprağı turuncuya boyuyor) · ortam: ortam çarpanı · ust/alt: yarım kürelerin payı
+##   gok_ak: gök renginin beyaza çekilmesi · yer: yerin renginin alt yarım küredeki payı · kisi: kişinin dolgu çarpanı
 const DENGE := {
-	"gunduz": [1.0, 1.0, 1.0, 1.0],
-	"gece": [1.0, 1.0, 1.25, 0.75],
-	"ic": [1.0, 1.0, 1.15, 0.85],
+	"gunduz": {"gunes": 1.0, "gunes_ak": 0.5, "ortam": 1.12, "ust": 1.32, "alt": 0.68, "gok_ak": 0.45, "yer": 0.75, "kisi": 1.4},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.15, "alt": 0.85, "gok_ak": 0.0, "yer": 0.35, "kisi": 1.1},
 }
+static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
 
 ## Kişi gölge alır: çizgi film ışığında şapka gölgesi yüzü karartıyordu, bu yüzden kapalıydı; doğru toplamada gölge yumuşak
 ## koyuluktur ve kişi bulunduğu yerin ışığında durur (binanın gölgesinde güneşte gibi parlamaz).
@@ -36,7 +40,12 @@ var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
 var _kod := {}              # anahtar → Shader
 var _yamali := {}           # Shader örnek kimliği → özgün kod
 var _atla := {}             # çevrilmeyen malzeme/gölgelendirici kimlikleri
+var _ao_ok := {}            # kişinin kendi gölgesi (kisi_ao.gd) bağlanan malzeme kimlikleri
+var _ao_ac: Array = []      # yeni pişen örtme yumuşakça açılır: [malzeme (zayıf), oran]
+var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
+var _gderi: Script = null   # load: GameState bu dosyayı önden yükler, g_deri de GameState'i kullanır (preload döngü olurdu)
 var _env_iz := ""
+var _gunesler: Array = []
 var _t := 0.0
 var _tara: Array = []
 var _tara_i := 0
@@ -55,17 +64,39 @@ static func kur(kok: Node) -> void:
 
 func _ready() -> void:
 	get_tree().node_added.connect(_eklendi)
+	if not OS.has_environment("ISIK_TEMAS0"):
+		_gderi = load("res://scripts/npc/g_deri.gd")
+		_temas = (load("res://scripts/npc/temas_golge.gd") as GDScript).new()
+		add_child(_temas)
+		RenderingServer.frame_pre_draw.connect(_cizimden_once)
 	_eklendi_agac(get_tree().root)
 
 
 func _eklendi(n: Node) -> void:
 	if n is GeometryInstance3D:
 		_bekleyen.append(n)
+	elif n is DirectionalLight3D:
+		_gunesler.append(n)
+	elif _temas != null and n.get_script() == _gderi:
+		_temas.ekle(n)
 
 
 func _eklendi_agac(k: Node) -> void:
 	for n in k.find_children("*", "GeometryInstance3D", true, false):
 		_bekleyen.append(n)
+	for n in k.find_children("*", "DirectionalLight3D", true, false):
+		if not n in _gunesler:
+			_gunesler.append(n)
+	if _temas != null:
+		for n in k.find_children("GDeri", "", true, false):
+			if n.get_script() == _gderi:
+				_temas.ekle(n)
+
+
+## İskeletler bu karenin pozunu aldıktan sonra (GDeri._tum aynı sinyale bağlı)
+func _cizimden_once() -> void:
+	if _temas.visible:
+		_temas.guncelle(get_process_delta_time())
 
 
 func _process(dt: float) -> void:
@@ -77,6 +108,15 @@ func _process(dt: float) -> void:
 		for n in l:
 			if is_instance_valid(n):
 				_dugum(n)
+	Ao.isle()
+	for i in range(_ao_ac.size() - 1, -1, -1):
+		var a: Array = _ao_ac[i]
+		a[1] = minf(a[1] + dt * 1.6, 1.0)
+		var am := (a[0] as WeakRef).get_ref() as Material
+		if am:
+			_param(am, "is_ao_g", a[1])
+		if am == null or a[1] >= 1.0:
+			_ao_ac.remove_at(i)
 	# Sonradan takılan/özelliği değişen malzemeler: ağaç küçük dilimlerle sürekli taranır
 	_t -= dt
 	if _tara_i >= _tara.size():
@@ -142,8 +182,32 @@ func _malz(m: Material) -> void:
 			_taban(m)
 		elif m is ShaderMaterial:
 			_ozel((m as ShaderMaterial).shader)
+		if m.has_meta("kisi_ao") and not _ao_ok.has(m.get_instance_id()):
+			_ao_bagla(m)
 		m = m.next_pass
 		d += 1
+
+
+static func _param(m: Material, ad: String, v: Variant) -> void:
+	if m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter(ad, v)
+	else:
+		RenderingServer.material_set_param(m.get_rid(), ad, (v as Texture2D).get_rid() if v is Texture2D else v)
+
+
+func _ao_bagla(m: Material) -> void:
+	var d := Ao.doku(m)
+	if d == null:
+		m.set_meta("kisi_ao_bekler", true)
+		return                          # daha pişiyor: tarama yine gelir
+	_ao_ok[m.get_instance_id()] = true
+	_param(m, "is_ao", d)
+	if m.has_meta("kisi_ao_bekler"):    # sahnede görünürken pişti: birden değil yumuşakça koyulsun
+		m.remove_meta("kisi_ao_bekler")
+		_param(m, "is_ao_g", 0.0)
+		_ao_ac.append([weakref(m), 0.0])
+	else:
+		_param(m, "is_ao_g", 1.0)
 
 
 # ------------------------------------------------------------------ BaseMaterial3D
@@ -257,6 +321,8 @@ static func kod(m: BaseMaterial3D) -> String:
 		s += "	UV = UV * uv1_scale.xy + uv1_offset.xy;\n"
 	if m.grow:
 		s += "	VERTEX += NORMAL * grow;\n"
+	if m.has_meta("kisi_isik"):
+		s += KOSE
 	s += "}\nvoid fragment() {\n	vec4 at = %s;\n" % (ornekle.call("texture_albedo") if m.albedo_texture else "vec4(1.0)")
 	if m.vertex_color_use_as_albedo:
 		s += "	at *= COLOR;\n"
@@ -285,7 +351,25 @@ static func kod(m: BaseMaterial3D) -> String:
 # ------------------------------------------------------------------ ortak kod parçaları
 
 static func bildir(kisi: bool) -> String:
-	return "varying vec3 is_l;\nvarying vec4 isg_m;\n" + ("uniform float is_kisi = 0.62;\nvarying float isg_ten;\n" if kisi else "")
+	return "varying vec3 is_l;\nvarying vec4 isg_m;\n" + (KISI_BILDIR if kisi else "")
+
+
+const KISI_BILDIR := """uniform float is_kisi = 0.62;
+uniform sampler2D is_ao : filter_nearest, repeat_disable;
+uniform float is_ao_g = 0.0;
+varying float isg_ten;
+varying float isg_ao;
+"""
+## Kişinin köşe satırları: kendi gölgesi (köşe numarasıyla okunan örtme, kisi_ao.gd) ve yere yakınlık (kendi gölgesinin düştüğü
+## yer az ışık sektirir: paçalar ve etek ucu dibe doğru hafif koyulur, kişi yere oturur)
+const KOSE := """	{
+		isg_ao = 1.0;
+		if (textureSize(is_ao, 0).x == 256) {
+			isg_ao = mix(1.0, texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).r, is_ao_g);
+			isg_ao *= mix(0.72, 1.0, smoothstep(0.0, 0.55, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y));
+		}
+	}
+"""
 
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
@@ -298,6 +382,9 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.55 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);\n"
+		s += "		is_e *= is_ust.w;\n"
+		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
+		s += "		is_e *= pow(vec3(isg_ao), mix(vec3(1.0), vec3(0.85, 1.0, 1.06), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
@@ -309,11 +396,12 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
 
 
 static func isik_kodu(kisi: bool, arka: String) -> String:
-	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_ust.w;\n"
+	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb;\n"
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
+		s += "	e *= mix(1.0, isg_ao, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
 		s += "	float d = max(dot(NORMAL, LIGHT), 0.0);\n"
 	s += "	vec3 y = e * d;\n"
@@ -369,20 +457,20 @@ static func yama(c: String) -> String:
 	# fragment gövdesinin sonu
 	var fi := temiz.find("void fragment")
 	var a := temiz.find("{", fi)
-	var der := 0
-	var i := a
-	while i < temiz.length():
-		var ch := temiz.unicode_at(i)
-		if ch == 123:
-			der += 1
-		elif ch == 125:
-			der -= 1
-			if der == 0:
-				break
-		i += 1
-	if der != 0:
+	var i := _govde_sonu(temiz, a)
+	if i < 0:
 		return ""
 	var govde := temiz.substr(a, i - a)
+	if kisi:
+		var vi := temiz.find("void vertex")
+		if vi >= 0:
+			var ve := _govde_sonu(temiz, temiz.find("{", vi))
+			if ve < 0:
+				return ""
+			temiz = temiz.substr(0, ve) + KOSE + temiz.substr(ve)
+			if vi < fi:                      # fragment ileri kaydı
+				fi += KOSE.length()
+				i += KOSE.length()
 	if RegEx.create_from_string("\\breturn\\b").search(govde):
 		return ""                        # erken çıkış: sona eklenen satırlar atlanabilir
 	var ek := ""
@@ -396,14 +484,31 @@ static func yama(c: String) -> String:
 		on = "varying vec3 isg_b;\n"
 		ek += "	isg_b = BACKLIGHT;\n	BACKLIGHT = vec3(0.0);\n"
 		arka = "isg_b"
-	return bas + temiz.substr(0, fi) + bildir(kisi) + on + temiz.substr(fi, i - fi) + ek \
+	var kose := "void vertex() {\n%s}\n" % KOSE if kisi and not temiz.contains("void vertex") else ""
+	# Bildirimler başta: köşe satırları vertex()'te, o da fragment'ten önce olabilir
+	return bas + bildir(kisi) + on + temiz.substr(0, fi) + kose + temiz.substr(fi, i - fi) + ek \
 		+ son(kisi, govde.contains("AO ") or govde.contains("AO="), govde.contains("EMISSION"), modlar.contains("fog_disabled")) \
 		+ "}\n" + isik_kodu(kisi, arka) + temiz.substr(i + 1)
 
 
+## Süslü ayracın kapanışı (-1: yok)
+static func _govde_sonu(s: String, i: int) -> int:
+	var der := 0
+	while i >= 0 and i < s.length():
+		var ch := s.unicode_at(i)
+		if ch == 123:
+			der += 1
+		elif ch == 125:
+			der -= 1
+			if der == 0:
+				return i
+		i += 1
+	return -1
+
+
 static func _yorumsuz(c: String) -> String:
 	var s := RegEx.create_from_string("(?s)/\\*.*?\\*/").sub(c, "", true)
-	return RegEx.create_from_string("//[^\\n]*").sub(s, "", true)
+	return RegEx.create_from_string("(?<!:)//[^\\n]*").sub(s, "", true)        # "res://…" içindeki // yorum değil
 
 
 # ------------------------------------------------------------------ ortam → küresel değerler
@@ -422,11 +527,49 @@ func _ortam_guncelle() -> void:
 		iz = "%s" % [[e.glow_enabled, e.adjustment_enabled, e.tonemap_mode, e.tonemap_exposure, e.tonemap_white, e.background_mode, e.background_color, e.ambient_light_source,
 			e.ambient_light_color, e.ambient_light_energy, e.ambient_light_sky_contribution, e.fog_enabled, e.fog_density, e.fog_light_color, e.fog_light_energy,
 			[sm.sky_top_color, sm.sky_horizon_color, sm.ground_horizon_color, sm.ground_bottom_color, sm.sky_energy_multiplier, sm.sky_curve, sm.ground_curve] if sm else 0]]
+	var g := _gunes(w)
+	_golge_payi()
+	# Güneşin yönü ve gücü kaba adımlarla: şafak gibi yavaş geçişlerde küresel değer her kare yazılmaz
+	iz += "|%d %d %s" % [roundi(g[0] * 20.0), roundi(g[1] * 20.0), (g[2] as Color).to_html(false)] if not g.is_empty() else "|0"
 	if iz == _env_iz:
 		return
 	_env_iz = iz
-	for a: Array in kuresel(e, ornek_tur(e)):
+	for a: Array in kuresel(e, ornek_tur(e), g):
 		RenderingServer.global_shader_parameter_set(a[0], a[1])
+
+
+## Gölge payı: doğru toplamada gölge haritasının kendi üstüne düşen ince taraması (düz zeminde kumaş dokusu gibi) görünür oldu;
+## pay bütün güneş/ay ışıklarında ortak büyütülür (Look.apply_sun kalite değişince eskisini yazarsa yeniden)
+const PAY := 0.09
+const PAY_N := 2.0
+
+func _golge_payi(geri := false) -> void:
+	for n in _gunesler:
+		if is_instance_valid(n) and (n as DirectionalLight3D).shadow_enabled:
+			var l := n as DirectionalLight3D
+			if geri:
+				if l.has_meta("is_pay"):
+					l.shadow_bias = l.get_meta("is_pay")[0]
+					l.shadow_normal_bias = l.get_meta("is_pay")[1]
+			elif l.shadow_bias < PAY or l.shadow_normal_bias < PAY_N:
+				l.set_meta("is_pay", [l.shadow_bias, l.shadow_normal_bias])
+				l.shadow_bias = maxf(l.shadow_bias, PAY)
+				l.shadow_normal_bias = maxf(l.shadow_normal_bias, PAY_N)
+
+
+## Sahnenin güneşi/ayı: [enerji, yüksekliğin sinüsü, renk]; yoksa []
+func _gunes(w: World3D) -> Array:
+	var en := []
+	var i := _gunesler.size() - 1
+	while i >= 0:
+		var n = _gunesler[i]
+		if not is_instance_valid(n):
+			_gunesler.remove_at(i)
+		elif (n as Node3D).is_inside_tree() and (n as Node3D).is_visible_in_tree() and (n as Node3D).get_world_3d() == w and (n as DirectionalLight3D).sky_mode != DirectionalLight3D.SKY_MODE_SKY_ONLY \
+				and (en.is_empty() or n.light_energy > en[0]):
+			en = [n.light_energy, maxf((n as Node3D).global_basis.z.normalized().y, 0.0), n.light_color]
+		i -= 1
+	return en
 
 
 static func ornek_tur(e: Environment) -> String:
@@ -441,9 +584,13 @@ static func v3(c: Color) -> Vector3:
 	return Vector3(l.r, l.g, l.b)
 
 
-## Ortamın küresel değerleri: [[ad, değer], …]
-static func kuresel(e: Environment, tur: String) -> Array:
-	var d: Array = DENGE[tur]
+## Yerin sektirdiği ışığın rengi (doğrusal; bilinmeyen zemin: kuru toprak/taş)
+const YER := Vector3(0.36, 0.29, 0.21)
+
+## Ortamın küresel değerleri: [[ad, değer], …]. Ortalama parlaklık sahnenin bugünkü ortamıyla aynı; yalnız üst (gök/tavan)
+## ile alta (yerin sektirdiği) bölünür ve rengi ayrılır: düz ortamda gölgedeki yüzey maviye boyanmış levha gibi duruyordu.
+static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
+	var d: Dictionary = denge[tur]
 	var ust := Vector3.ZERO
 	var alt := Vector3.ZERO
 	var sis := Vector4(0, 0, 0, 0)
@@ -463,9 +610,23 @@ static func kuresel(e: Environment, tur: String) -> Array:
 		if e.fog_enabled:
 			var f := v3(e.fog_light_color) * e.fog_light_energy
 			sis = Vector4(f.x, f.y, f.z, e.fog_density)
-	ust *= d[1] * d[2]
-	alt *= d[1] * d[3]
-	return [["is_t0", ton(e)], ["is_ust", Vector4(ust.x, ust.y, ust.z, d[0])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)], ["is_sis", sis]]
+	var ort := parlak(ust + alt) * 0.5
+	var g0 := v3(gunes[2]) if not gunes.is_empty() else Vector3.ONE
+	var gun := g0.lerp(Vector3.ONE * parlak(g0), d["gunes_ak"])
+	var carp := Vector3(gun.x / maxf(g0.x, 0.01), gun.y / maxf(g0.y, 0.01), gun.z / maxf(g0.z, 0.01)) * float(d["gunes"])
+	if ort > 0.0:
+		ust = (ust / parlak(ust)).lerp(Vector3.ONE, d["gok_ak"]) if parlak(ust) > 0.0 else Vector3.ONE
+		var gr := gun if not gunes.is_empty() else ust
+		var ya := YER * (gr / parlak(gr)).lerp(ust, 0.35)
+		alt = (alt / parlak(alt)).lerp(ya / parlak(ya), d["yer"]) if parlak(alt) > 0.0 else ya / parlak(ya)
+	ust *= ort * d["ortam"] * d["ust"]
+	alt *= ort * d["ortam"] * d["alt"]
+	return [["is_t0", ton(e)], ["is_ust", Vector4(ust.x, ust.y, ust.z, d["kisi"])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)],
+		["is_gun", Vector4(carp.x, carp.y, carp.z, 0.0)], ["is_sis", sis]]
+
+
+static func parlak(v: Vector3) -> float:
+	return v.x * 0.2126 + v.y * 0.7152 + v.z * 0.0722
 
 
 ## x: poz, y: son (1: glow/ayar açık → ek geçiş yalnız sRGB), z: Filmic 1/F(beyaz)
@@ -500,6 +661,9 @@ static func gok(sm: ProceduralSkyMaterial) -> Array:
 ## iki kare arayla değiştirilip geri konur.
 func onceye_don() -> void:
 	set_process(false)
+	_golge_payi(true)
+	if _temas != null:
+		_temas.visible = false
 	var l: Array = []
 	for id in _bitti:
 		var m := instance_from_id(id) as BaseMaterial3D
@@ -523,4 +687,6 @@ func onceye_don() -> void:
 
 func geri_al() -> void:
 	_eklendi_agac(get_tree().root)
+	if _temas != null:
+		_temas.visible = true
 	set_process(true)

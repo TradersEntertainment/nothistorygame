@@ -12,6 +12,7 @@ var cikti := ""
 var otur := 45
 var yakin := false
 var tek := false
+var etki := false
 var _hud: Hud = null
 var _is := ""
 var _n := 0
@@ -29,6 +30,7 @@ func _ready() -> void:
 				"otur": h.otur = int(kv[1])
 				"yakin": h.yakin = true
 				"tek": h.tek = true
+				"etki": h.etki = true
 		h.name = "Isik36Kare"
 		h.process_mode = Node.PROCESS_MODE_ALWAYS
 		h.process_priority = -1000
@@ -59,14 +61,15 @@ func _satir(k: String) -> void:
 
 func _cek(k: String) -> void:
 	var kok := get_tree().root
-	kok.scaling_3d_scale = 0.25
-	kok.disable_3d = false
-	for i in otur:
+	for i in otur:                       # poz ve kamera çizim kapalıyken oturur (yazılım çizicisinde kare saniyeler sürer)
 		await get_tree().process_frame
-	kok.scaling_3d_scale = 1.0
+	kok.disable_3d = false
 	get_tree().paused = true
 	_hud.visible = false
 	var fd: Color = _hud._fade.color
+	if etki:
+		await _etki()
+		return
 	await _cift(k)
 	if yakin:
 		var kisi := _hud.find_speaker(str(_hud.simdiki.get("spk", "")))
@@ -107,6 +110,59 @@ func _cek(k: String) -> void:
 		await get_tree().process_frame
 
 
+## --etki: aynı anda bekler; <cikti>/komut.gd yazılınca (func kos(o) -> void) koşar, siler. Işık ayarını oyunu yeniden açmadan
+## denemek için (ayar turu); "cik" adlı dosya görülünce kapanır.
+func _etki() -> void:
+	var kok := get_tree().root
+	var yol := cikti.path_join("komut.gd")
+	print("KARE etki hazir t=%.1f" % (Time.get_ticks_msec() / 1000.0))
+	kok.disable_3d = true
+	while not FileAccess.file_exists(cikti.path_join("cik")):
+		if FileAccess.file_exists(yol):
+			var sc := GDScript.new()
+			sc.source_code = FileAccess.get_file_as_string(yol)
+			DirAccess.remove_absolute(yol)
+			if sc.reload() == OK:
+				kok.disable_3d = false
+				await sc.new().kos(self)
+				kok.disable_3d = true
+			print("KARE komut bitti t=%.1f" % (Time.get_ticks_msec() / 1000.0))
+		OS.delay_msec(100)
+		await get_tree().process_frame
+	get_tree().quit()
+
+
+## Kare al (N kare bekleyip)
+func al(ad: String, n := 2) -> void:
+	for i in n:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_yaz(ad)
+
+
+## Işık betiğini ve ortak gölgelendirici dosyasını diskten yeniden oku, bütün malzemeleri yeniden bağla
+func tazele() -> void:
+	var inc := load("res://scripts/shaders/isik.gdshaderinc") as ShaderInclude
+	inc.code = FileAccess.get_file_as_string("res://scripts/shaders/isik.gdshaderinc")
+	var o: Node = Isik.ornek
+	var ad := o.get_parent()
+	for id in o._yamali:
+		var sh := instance_from_id(id) as Shader
+		if sh:
+			sh.code = o._yamali[id]
+	o.queue_free()
+	var sc := GDScript.new()
+	sc.source_code = FileAccess.get_file_as_string("res://scripts/level/isik.gd")
+	print("KARE tazele ", sc.reload())
+	var y: Node = sc.new()
+	y.process_mode = Node.PROCESS_MODE_ALWAYS
+	y.process_priority = 100000
+	ad.add_child(y)
+	Isik.ornek = y
+	for i in 2:
+		await get_tree().process_frame
+
+
 func _cift(ad: String) -> void:
 	for i in 3:
 		await get_tree().process_frame
@@ -116,15 +172,20 @@ func _cift(ad: String) -> void:
 	if o:
 		print("KARE sayac %s %s" % [ad, o.sayac])
 	if o and not tek:
+		get_tree().root.disable_3d = true
 		await o.onceye_don()
+		get_tree().root.disable_3d = false
+		await get_tree().process_frame
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		_yaz(ad + "_once")
+		get_tree().root.disable_3d = true
 		o.geri_al()
-		for i in 2:
+		for i in 3:
 			await get_tree().process_frame
+		get_tree().root.disable_3d = false
 
 
 func _yaz(ad: String) -> void:
 	get_viewport().get_texture().get_image().save_png(cikti.path_join(ad + ".png"))
-	print("KARE yaz %s" % ad)
+	print("KARE yaz %s t=%.1f" % [ad, Time.get_ticks_msec() / 1000.0])

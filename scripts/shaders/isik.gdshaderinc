@@ -9,7 +9,8 @@
 
 global uniform vec4 is_t0;    // x: poz (Environment tonemap_exposure), y: son (1: glow/ayar açık, motor ton eğrisini en sonda uygular, ek
                               // geçiş yalnız sRGB'de toplanır — OYUN; 0: düz ortam, ek geçiş Filmic + sRGB'den sonra), z: Filmic k
-global uniform vec4 is_ust;   // gök yarım küresinin ışığı (doğrusal); w: güneş çarpanı
+global uniform vec4 is_ust;   // gök yarım küresinin ışığı (doğrusal); w: kişinin dolgu çarpanı
+global uniform vec4 is_gun;   // güneş/ay çarpanı (renk ve güç dengesi)
 global uniform vec4 is_alt;   // yerin sektirdiği ışık (doğrusal); w: gök yansımasının gücü
 global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
 
