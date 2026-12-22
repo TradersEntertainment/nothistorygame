@@ -3,7 +3,7 @@ import sys; sys.path.insert(0,'/root/is/blender/garaj'); sys.path.insert(0,'/roo
 from kit import *
 import kit, malz2 as z
 YF = "/root/is/w19/kapi/cevA/assets/fonts/"
-DEM = z.metal("3b3d40",0.5,ok=0.45); KRM = z.metal("b9bdc2",0.2,0.3); ALU = z.metal("8f949a",0.42,ok=0.1); SAC = z.boyali("8b8f92",0.45,0.8); MERM = z.duz("bdb8ab",0.42); KAUCUK = z.lastik(); PVC = z.duz("d6d3ca",0.35); AHC = z.ahsap("6b4527",0.5); KARA = z.boyali("23262a",0.45); GRI = z.boyali("6f757a",0.45); YES = z.boyali("27503f",0.4); CAMK = z.gece_cam()
+DEM = z.metal("3b3d40",0.5,ok=0.45); KRM = z.metal("b9bdc2",0.2,0.3); ALU = z.metal("8f949a",0.42,ok=0.1); SAC = z.boyali("8b8f92",0.45,0.8); MERM = z.duz("938e82",0.42); KAUCUK = z.lastik(); PVC = z.duz("a29e92",0.40); AHC = z.ahsap("6b4527",0.5); KARA = z.boyali("23262a",0.45); GRI = z.boyali("6f757a",0.45); YES = z.boyali("27503f",0.4); CAMK = z.gece_cam()
 SICAK = z.isik_cam("ffb964",2.6); SICAK2 = z.isik_cam("ffd9a0",2.0); SOGUK = z.isik_cam("9fc4ff",1.1,0.4); TV = z.isik_cam("6f9dff",0.9,0.9,"tv"); MERD = z.isik_cam("ffe2b0",1.5,0.); VITR = z.isik_cam("ffd8a0",2.4,0.)
 def k1(s,p,m,r=(0,0,0),pah=0.004,**k): return kutu(s,p,m,r,pah,seg=1,**k)
 def duzlem(w,h,p,mat,r=(0,0,0)):

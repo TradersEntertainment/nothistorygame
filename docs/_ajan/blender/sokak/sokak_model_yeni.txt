@@ -370,9 +370,9 @@ void fragment() {
 	// Su: yüzeyin çukurlarına dolar; kıyısı agregaya göre girintili
 	float su = (h.g - 0.5) * 2.0;
 	if (kar) su = su * 1.15 + 0.10 + (0.42 - nh.b) * 0.55 + kc * 0.25 + 0.42 * exp(-pow((p.x + 0.9) / 1.25, 2.0) - pow((p.y - 4.15) / 0.40, 2.0)) + 0.36 * exp(-pow((p.x - 1.9) / 0.8, 2.0) - pow((p.y - 3.85) / 0.30, 2.0));      // kapının önünde iki ince su birikintisi
-	else su += (0.40 - nh.b) * 0.10 + ct * 0.10;
+	else su += (0.40 - nh.b) * 0.035 + ct * 0.08;        // kıyı agregayla hafif girintili, testere dişi değil
 	if (tas) su -= 0.35;
-	float yum = 0.030 + 0.0022 * uz;
+	float yum = 0.055 + 0.0030 * uz;
 	float w = smoothstep(-yum * 0.4, yum, su);
 	float isl = smoothstep(-0.55, 0.0, su);                       // kıyıya yaklaştıkça koyulur, parlar
 	float solma = 1.0 - 0.88 * smoothstep(2.5, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
@@ -386,7 +386,7 @@ void fragment() {
 	float kiyi = smoothstep(-yum * 0.4, yum * 0.4, su) * (1.0 - smoothstep(yum * 0.4, yum * 2.2, su));
 	vec2 hl = halka(p) * (1.0 - smoothstep(5.0, 13.0, uz));
 	vec2 dal = (vec2(texture(harita, p * vec2(0.11, 0.37) + TIME * 0.0011).r, texture(harita, p.yx * vec2(0.09, 0.31) - TIME * 0.0013).r) - 0.5) * 0.018;
-	vec2 se = -g * kiyi * 2.6 + hl * 0.20 + dal;
+	vec2 se = -g * kiyi * 0.9 + hl * 0.20 + dal;
 	vec3 nk = normalize(vec3(egim.x + hl.x * 0.05, 1.0, egim.y + hl.y * 0.05));
 	vec3 n = normalize(mix(nk, normalize(vec3(se.x, 1.0, se.y)), w));
 	if (tas) n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + vec3(egim.x, 0.0, egim.y) * 0.6);
