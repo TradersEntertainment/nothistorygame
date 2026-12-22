@@ -805,15 +805,15 @@ func _alev_isigi(dt: float) -> void:
 			if not is_instance_valid(f):
 				_alevler.erase(id)
 				continue
-			if not f.is_visible_in_tree():
+			if not f.is_inside_tree() or not f.is_visible_in_tree():        # ağaçtan çıkarılmış alev (13, 26): yeri (0,0,0) görünür
 				continue
 			var d: float = _kam_p.distance_to(f.global_position)
 			if d < en and f.get_world_3d() == w and not _lambali(f.global_position):
 				en = d
 				_alev_h = f
-	if _alev_h != null and not is_instance_valid(_alev_h):
+	if _alev_h != null and (not is_instance_valid(_alev_h) or not _alev_h.is_inside_tree()):
 		_alev_h = null
-	if _alev != null and not is_instance_valid(_alev):
+	if _alev != null and (not is_instance_valid(_alev) or not _alev.is_inside_tree()):
 		_alev = null
 	if _alev_l == null:
 		if _alev_h == null:

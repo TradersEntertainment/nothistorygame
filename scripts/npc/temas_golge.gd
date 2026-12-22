@@ -117,7 +117,7 @@ func guncelle(dt: float) -> void:
 		if not is_instance_valid(g):
 			_kisi.remove_at(i)
 			continue
-		if g.model == null or g.skel == null or not is_instance_valid(g.kisi) or not g.skel.is_visible_in_tree():
+		if g.model == null or g.skel == null or not is_instance_valid(g.kisi) or not g.skel.is_inside_tree() or not g.skel.is_visible_in_tree():
 			continue
 		var d := kp.distance_to(g.skel.global_position)
 		if d < UZAK:
@@ -346,7 +346,7 @@ static func _gorunen_duvar(col: Object, kose: PackedVector3Array, nr: Vector3) -
 
 ## Köşelerin hepsi ağın kutusunun o yöne bakan yüzünde mi (6 cm)
 static func _yuz_mu(mi: MeshInstance3D, kose: PackedVector3Array, nr: Vector3) -> bool:
-	if mi.mesh == null or not mi.is_visible_in_tree() or not (mi.mesh is BoxMesh or mi.mesh is QuadMesh or mi.mesh is PlaneMesh or mi.mesh.get_aabb().get_volume() < 60.0):
+	if mi.mesh == null or not mi.is_inside_tree() or not mi.is_visible_in_tree() or not (mi.mesh is BoxMesh or mi.mesh is QuadMesh or mi.mesh is PlaneMesh or mi.mesh.get_aabb().get_volume() < 60.0):
 		return false
 	var ters := mi.global_transform.affine_inverse()
 	var n := (ters.basis * nr).normalized()

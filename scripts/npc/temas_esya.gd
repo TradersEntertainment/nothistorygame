@@ -50,7 +50,7 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	var le: MeshInstance3D = null
 	if h.is_empty() or (h["normal"] as Vector3).y < 0.97 or absf((h["position"] as Vector3).y - c.y) > 0.025 + minf(boy * 0.25, 0.12):
 		for l: Array in _levha:
-			if absf(float(l[1]) - c.y) < 0.03 and l[0] != mi and is_instance_valid(l[0]) and (l[0] as Node3D).is_visible_in_tree() \
+			if absf(float(l[1]) - c.y) < 0.03 and l[0] != mi and is_instance_valid(l[0]) and (l[0] as Node3D).is_inside_tree() and (l[0] as Node3D).is_visible_in_tree() \
 				and (l[0] as Node3D).global_position.distance_squared_to(l[2]) < 1e-6 and _ustunde(l[0], c):
 				le = l[0]
 				c.y = l[1]
@@ -263,7 +263,7 @@ func guncelle(kp: Vector3, dt: float) -> bool:
 		var v: Dictionary = e[1]
 		var m = v["n"]
 		var ac: float = v["a"]
-		if not is_instance_valid(m) or not (m as Node3D).is_visible_in_tree() or (m as Node3D).global_position.distance_squared_to(v["o"]) > 1e-6:
+		if not is_instance_valid(m) or not (m as Node3D).is_inside_tree() or not (m as Node3D).is_visible_in_tree() or (m as Node3D).global_position.distance_squared_to(v["o"]) > 1e-6:
 			if v.get("son", 0.0) > 0.0:
 				v["son"] = 0.0
 				v["a"] = 0.0
