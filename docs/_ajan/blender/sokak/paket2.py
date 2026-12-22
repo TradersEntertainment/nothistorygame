@@ -27,9 +27,9 @@ def kucult(y):
             if q.min() >= 0 and q.max() <= 1: d = np.round(q*65535).astype(np.uint16).tobytes(); a["componentType"] = 5123; a["normalized"] = True; a.pop("min",None); a.pop("max",None)
         cik += b"\0"*(-len(cik)%4); v["byteOffset"] = len(cik); v["byteLength"] = len(d); cik += d
     cik += b"\0"*(-len(cik)%4); j["buffers"] = [{"byteLength":len(cik)}]; h = json.dumps(j,separators=(",",":")).encode(); h += b" "*(-len(h)%4); open(y,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(h)+len(cik))+struct.pack("<I4s",len(h),b"JSON")+h+struct.pack("<I4s",len(cik),b"BIN\0")+cik)
-UZ = {"bina1b":0.20,"bina2":0.32,"bina2b":0.32,"bina3":0.20,"bina4":0.24,"bina5":0.20,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
-ORTA = {"bina1":(0.47,0.03),"bina3":(0.45,0.03),"bina5":(0.45,0.03),"bina4":(0.55,0.03),"bina2":(0.68,0.02),"bina2b":(0.68,0.02),"cephe":(0.70,0.),"araba":(0.52,0.),"araba2":(0.49,0.),"araba3":(0.49,0.),"araba4":(0.48,0.),"rogar":(0.40,0.),"cop":(0.70,0.),"moped":(0.60,0.),"kedi_a":(0.50,0.),"kedi_b":(0.55,0.),"kedi_c":(0.40,0.),"tepe":(0.32,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
-def uzak(y): return y["ad"] in UZ and not (-13.5 < y["p"][0] < (12. if y["ad"][:4] in ("arab","agac") else 20.))
+UZ = {"bina1b":0.26,"bina2":0.36,"bina2b":0.36,"bina3":0.26,"bina4":0.28,"bina5":0.26,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
+ORTA = {"bina1b":(0.50,0.03),"bina1":(0.47,0.03),"bina3":(0.45,0.03),"bina5":(0.45,0.03),"bina4":(0.65,0.03),"bina2":(0.80,0.02),"bina2b":(0.85,0.02),"cephe":(0.90,0.),"araba":(0.95,0.),"araba2":(0.72,0.),"araba3":(0.72,0.),"araba4":(0.72,0.),"rogar":(0.80,0.),"cop":(0.90,0.),"moped":(0.90,0.),"tepe":(0.32,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
+def uzak(y): return y["ad"] in UZ and not ((-13.5 < y["p"][0] < 25.) if y["ad"][:4] in ("arab","agac") else (-21. < y["p"][0] < 43.))
 def pahsiz(bm):
     """pahlı kutuların (24 nokta, 26 yüz) milimetrelik pahını kaldırır: her köşenin üç noktası, üç ana yüzün kesişimine kaynar (44 → 12 üçgen). Ana yüzlerin doku ve ışık koordinatı değişmez."""
     import bmesh; gor = set(); H = {}; n = 0
@@ -97,6 +97,16 @@ def sade(o,pay,yaprak=False,esik=0.11,koru=False):
     agirlikli_bl.uygula(o,45.); return T0, sum(len(q.vertices)-2 for q in o.data.polygons)
 def yaz(ad,lod,ren):
     bpy.ops.export_scene.gltf(filepath=HED+ad+".glb",use_selection=True,export_format='GLB',export_image_format='NONE',export_yup=True,export_tangents=False,export_apply=False,export_vertex_color='ACTIVE' if ren else 'NONE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=ren); kucult(HED+ad+".glb"); imp(HED+ad+".glb",SAHNE%(lod,"true" if ad == "zemin" else "false")); return os.path.getsize(HED+ad+".glb")
+def garaj_disi(x,y,z):      # cephe: tamirhanenin içine (yerel z < -0,135, y < 3,24) giren pencere/kapı dipleri ve oda tabanı garajın dışında kalır
+    if abs(x) > 4.05 or y > 3.30: return x,y,z
+    if z < -0.25: return x,max(y,3.27),z      # balkonlu odanın tabanı garaj tavanının üstüne
+    return x,y,(z if z > -0.10 else -0.10+(z+0.10)*0.30)
+def cam_duzelt(b):      # glb içindeki köşe konumları yerinde düzeltilir
+    import struct; b = bytearray(b); n = struct.unpack_from("<I",b,12)[0]; j = json.loads(bytes(b[20:20+n])); b0 = 28+n
+    for q in {pr["attributes"]["POSITION"] for m in j["meshes"] for pr in m["primitives"]}:
+        a = j["accessors"][q]; w = j["bufferViews"][a["bufferView"]]; o_ = b0+w.get("byteOffset",0)+a.get("byteOffset",0); st = w.get("byteStride",12); assert a["componentType"] == 5126
+        for i in range(a["count"]): struct.pack_into("<3f",b,o_+i*st,*garaj_disi(*struct.unpack_from("<3f",b,o_+i*st)))
+    return bytes(b)
 gr = sorted({y["ad"] for y in YR.Y}); top = 0
 for g in gr:
     if not os.path.exists(O+g+".json"): print("EKSIK",g); continue
@@ -112,13 +122,16 @@ for g in gr:
         if x in me.attributes: me.attributes.remove(me.attributes[x])
     if g == "zemin" and not me.uv_layers: me.uv_layers.new(name="UVMap")
     me.materials.clear(); me.materials.append(bpy.data.materials.new(g)); o = bpy.data.objects.new(g,me); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    if g == "cephe":
+        for v in me.vertices: q = garaj_disi(v.co.x,v.co.z,-v.co.y); v.co = (q[0],-q[2],q[1])
+        assert not any(v.co.z < 3.26 and abs(v.co.x) < 4.05 and -v.co.y < -0.14 for v in me.vertices)
     ren = bool(SIRA[g]) or g == "zemin"
     yed = o.data.copy() if g in UZ and not g.startswith("agac") else None
     if g in ORTA: print("ORTA",g,sade(o,ORTA[g][0],esik=ORTA[g][1],koru={"bina1":2,"cephe":2,"cop":2,"moped":2}.get(g,1 if g.startswith("bina") else 0)))
     b_ = yaz(g,"false" if g.startswith("agac") or g == "zemin" else "true",ren)
     if g in UZ and any(uzak(y) for y in YR.Y if y["ad"] == g): o.data = yed or o.data; print("SADE",g,sade(o,UZ[g],g.startswith("agac"))); b_ += yaz(g+"_u","false",ren)
     bpy.data.objects.remove(o)
-    if os.path.exists(O+g+"_cam.glb"): open(HED+g+"_cam.glb","wb").write(open(O+g+"_cam.glb","rb").read()); imp(HED+g+"_cam.glb",SAHNE%("false","false"))
+    if os.path.exists(O+g+"_cam.glb"): open(HED+g+"_cam.glb","wb").write(cam_duzelt(open(O+g+"_cam.glb","rb").read()) if g == "cephe" else open(O+g+"_cam.glb","rb").read()); imp(HED+g+"_cam.glb",SAHNE%("false","false"))
     for tur,hd,q,nm in (("renk","renk",86,2),("orm","orm",84,2),("normal","kabart",86,1)):
         p = O+f"{g}_{tur}.png"
         if os.path.exists(p):
@@ -135,7 +148,7 @@ for y in YR.Y:
     bos = A.sum(-1) < 1e-6; A = genislet(A,bos); B = genislet(B,bos); top += dok(Image.fromarray(kod(A,M)),f"is_{ad}_a.webp",2,"true",2,88)+dok(Image.fromarray((np.clip(B,0,1)*255+0.5).astype(np.uint8)).resize((A.shape[1]//(2 if A.shape[0] >= 1024 else 1),)*2,Image.BOX),f"is_{ad}_b.webp",2,"false",2,84)
 if not AD or "zemin_doku" in AD:
     for a in ("asfalt","karo"): top += dok(Image.open(O+f"z_{a}_renk.png"),f"z_{a}_renk.jpg",2,"false",2,88)+dok(Image.open(O+f"z_{a}_nh.png"),f"z_{a}_nh.jpg",2,"true",2,88)
-    top += dok(Image.open(O+"z_harita.png"),"z_harita.jpg",2,"true",2,94)
+    top += dok(Image.open(O+"z_harita.png"),"z_harita.jpg",2,"true",2,94); top += dok(Image.open(O+"z_catlak.png"),"z_catlak.png",2,"true",2,0)
 if os.path.exists(O+"is_zemin.npz"):
     A = np.load(O+"is_zemin.npz")["A"].astype(np.float32); M_["zemin"] = float(np.clip(np.percentile(A,99.9),1.,8.))
     if not AD or "isik" in AD or "zemin_isik" in AD: top += dok(Image.fromarray(kod(A,M_["zemin"])),"is_zemin.webp",2,"true",2,92)      # v = z artar

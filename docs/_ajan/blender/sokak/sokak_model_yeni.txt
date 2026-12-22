@@ -274,7 +274,7 @@ void fragment() {
 	float d = smoothstep(0.30 * s, 0.10 * s, length(f)) * step(0.62, s) * (1.0 - smoothstep(4.0, 9.0, length(VERTEX)));
 	n = normalize(n + vec3(f.x, f.y, f.x) * d * 1.6);
 	float fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
-	fr = min(fr * 1.7, 0.46);
+	fr = min(fr * 1.5, 0.24);                              // gece karanlık odanın camı koyudur, göğü ve karşı lambayı zayıf taşır
 	vec3 c = cevre(dn, reflect(-v, n), 0.004) * fr + lamba_parla(dn, n, v, 0.10, vec3(0.04)).yzw * 0.7;
 	float al = clamp(koyu + fr + d * 0.10 + max(c.r, max(c.g, c.b)) * 0.25, 0.0, 1.0);
 	float uz = length(VERTEX);
@@ -292,7 +292,8 @@ uniform sampler2D as_renk : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D as_nh : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ka_renk : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ka_nh : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D harita : filter_linear_mipmap_anisotropic, repeat_enable;     // R ton, G su yüzeyi, B çatlağa uzaklık
+uniform sampler2D harita : filter_linear_mipmap_anisotropic, repeat_enable;     // R ton, G su yüzeyi
+uniform sampler2D catlak : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D is_z : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float is_m = 1.0;
 uniform float ayna_guc = 1.0;
@@ -384,8 +385,9 @@ void fragment() {
 			float e1 = dot(f - c, n1) + dl;
 			float e2 = dot(f - c, n2) - dl;
 			float d = (e1 > 0.0 ? min(abs(e1), abs(e2)) : abs(e1)) * 0.4;
-			kc = 1.0 - smoothstep(0.0012, 0.0045 + 0.0006 * uz, d);
-			kc *= 1.0 - smoothstep(9.0, 20.0, uz);
+			float ek = 0.0026 + 0.8 * fwidth(d);                   // uzakta incelip noktalanmasın: genişler ve solar
+			kc = (1.0 - smoothstep(0.0, ek * 1.5, d)) * clamp(0.0038 / ek, 0.0, 1.0);
+			kc *= 1.0 - smoothstep(7.0, 16.0, uz);
 			a *= (e1 > 0.0 ? (e2 > 0.0 ? 0.86 : 1.10) : 0.97) * (1.0 - 0.80 * kc);
 		}
 	}
@@ -400,16 +402,15 @@ void fragment() {
 		kum = smoothstep(0.62, 0.05, kd + (kn2 - 0.5) * 1.3) * smoothstep(0.30, 0.62, kn2) * (0.65 + 0.35 * (1.0 - nh.b));
 		a = mix(a, vec3(0.088, 0.071, 0.050) * (0.75 + 0.5 * nh.b), kum * 0.70);
 	}
-	// Çatlak ve yama derzi: uzaklık alanı + agrega gürültüsü, keskin ama yumuşak kenarlı
-	float cu = h.b * h.b * 0.40;
+	// Çatlak ve yama derzi: 8 mm'lik kaplama haritası (R yarık, G ufalanmış açık kenar, B katran derz)
 	float ct = 0.0;
 	if (tur < 0.25) {
-		float kl = texture(harita, vec2(p.x * 0.047 + 0.23, p.y * 0.21 + 0.61)).r;      // çatlak kalınlaşır, incelir, yer yer kapanır
-		float kg = mix(0.0018, 0.011, smoothstep(0.42, 0.68, kl));
-		ct = 1.0 - smoothstep(kg * 0.20, kg, cu + (nh.b - 0.5) * 0.016);
-		ct *= (1.0 - smoothstep(14.0, 30.0, uz)) * mix(0.18, 1.0, smoothstep(0.36, 0.50, kl));
-		a *= 1.0 - 0.66 * ct;
-		a *= 1.0 + 0.22 * smoothstep(kg * 3.5, kg * 1.2, cu) * (1.0 - ct);      // ufalanmış açık kenar
+		vec2 cv = vec2((p.x + 14.0) / 32.0, (p.y - 4.95) / 10.1);
+		vec3 ck = cv.x > 0.0 && cv.x < 1.0 && cv.y > 0.0 && cv.y < 1.0 ? texture(catlak, cv).rgb : vec3(0.0);
+		ct = clamp(ck.r * 1.5 + (nh.b - 0.5) * 0.7 * ck.r, 0.0, 1.0);
+		a *= 1.0 + 0.24 * ck.g * (1.0 - ct);
+		a = mix(a, vec3(0.012, 0.012, 0.013), ck.b * 0.72);
+		a *= 1.0 - 0.80 * ct;
 		a = mix(a, a * 0.62 + 0.004, yaka);
 	}
 	// Su: yüzeyin çukurlarına dolar; kıyısı agregaya göre girintili
@@ -611,7 +612,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 	var cg := {}
 	var cam := _mal("cam", ort)
 	var cam_o := _mal("cam", ort)
-	cam_o.set_shader_parameter("koyu", 0.34)
+	cam_o.set_shader_parameter("koyu", 0.58)      # gece araba camı içeriyi göstermez
 	for y: Dictionary in j.yer:
 		var ad: String = y.ad
 		if y.get("ozel", "") == "kepenk" and not sec.get("kepenk", false):
@@ -634,7 +635,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 		var x := Transform3D(Basis(Vector3.UP, deg_to_rad(y.yaw)), Vector3(y.p[0], y.p[1], y.p[2]))
 		if ad == "zemin":
 			var mz := _mal("zemin", ort)
-			for t: String in ["as_renk:z_asfalt_renk.jpg", "as_nh:z_asfalt_nh.jpg", "ka_renk:z_karo_renk.jpg", "ka_nh:z_karo_nh.jpg", "harita:z_harita.jpg", "is_z:is_zemin.webp"]:
+			for t: String in ["as_renk:z_asfalt_renk.jpg", "as_nh:z_asfalt_nh.jpg", "ka_renk:z_karo_renk.jpg", "ka_nh:z_karo_nh.jpg", "harita:z_harita.jpg", "catlak:z_catlak.png", "is_z:is_zemin.webp"]:
 				mz.set_shader_parameter(t.get_slice(":", 0), _yol(t.get_slice(":", 1)))
 			mz.set_shader_parameter("is_m", j.mz)
 			mz.set_shader_parameter("ayna_guc", _ek("SAYNA", 1.5))

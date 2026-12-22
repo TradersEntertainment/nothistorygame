@@ -145,7 +145,7 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
     if tur == "sedan":
         ar_ = U[orta_r:][::-1]; yan_r = U[id_:orta_r+1][::-1]; mrk = [V(0,ara_(U[-1].y,T(dk)+0.012,i/(len(yan_r)-1)),ara_(U[-1].z,dk,i/(len(yan_r)-1))) for i in range(len(yan_r))]; deste(ar_,yan_r,mrk,None,lambda u,v: 0.012*math.sin(math.pi*v)*(1-u*u),0.02,False)
     # ---- kabin: taban ve tavan çevreleri, direkler arası boşluk
-    ZB, ZT = {"sedan":(-1.40,-0.98),"steyşın":(-2.00,-1.80),"kamyonet":(-0.50,-0.40)}[tur]; HT = 1.385 if tur != "kamyonet" else 1.42
+    ZB, ZT = {"sedan":(-1.40,-0.98),"steyşın":(-2.00,-1.80),"kamyonet":(-0.50,-0.40)}[tur]; HT = 1.385 if tur != "kamyonet" else 1.455
     Bp = [(0.,0.905),(0.30,0.895),(0.55,0.862),(0.640,0.838),(0.690,0.800),(0.722,0.745)]; Tp = [(0.,0.285),(0.28,0.275),(0.48,0.250),(0.535,0.235),(0.565,0.205),(0.583,0.165)]
     if tur == "kamyonet": by_ = [(0.60,-0.30,"dA"),(-0.24,-0.12,"dA"),(-0.34,-0.24,"B")]
     yanz = {"sedan":[(0.66,0.10,"w"),(0.50,0.02,"w"),(0.2,-0.06,"w"),(-0.205,-0.255,"B0"),(-0.275,-0.325,"B1"),(-0.6,-0.52,"w"),(-0.93,-0.76,"C0"),(-0.985,-0.80,"C1"),(-1.18,-0.90,"d")],
@@ -154,7 +154,7 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
     xb = lambda z: 0.742-0.03*max(0.,(-z-0.6)/1.0)**2; xt = lambda z: 0.600-0.022*max(0.,(-z-0.2)/0.8)**2
     C = [(V(a,0.,b),V(c,0.,d),"on") for (a,b),(c,d) in zip(Bp,Tp)]+[(V(xb(a),0.,a),V(xt(b),0.,b),e) for a,b,e in yanz]
     Br = [(0.708,ZB+0.10),(0.690,ZB+0.045),(0.640,ZB+0.012),(0.55,ZB-0.008),(0.30,ZB-0.03),(0.,ZB-0.035)]; Tr = [(0.578,ZT+0.055),(0.560,ZT+0.020),(0.525,ZT-0.002),(0.47,ZT-0.015),(0.28,ZT-0.028),(0.,ZT-0.034)]; C += [(V(a,0.,b),V(c,0.,d),"arka") for (a,b),(c,d) in zip(Br,Tr)]
-    vr = [0.,0.045,0.055,0.30,0.55,0.80,0.925,0.935,1.]; nk = len(C)
+    vr = [0.,0.045,0.055,0.30,0.55,0.80,0.925,0.935,1.] if tur != "kamyonet" else [0.,0.045,0.055,0.27,0.48,0.68,0.815,0.830,1.]; nk = len(C)      # kamyonette camın üstünde kalın tavan bandı
     def yt(p): return HT+0.0-0.016*(p.x/0.6)**2-0.018*abs((p.z+0.35)/0.9)**2
     def yb(p): return T(p.z)+0.004+0.016*(1-min(1,(p.x/0.74))**2)
     G = []
@@ -165,7 +165,7 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
     bos = [(0,3)]
     if tur == "sedan": bos += [(nb,ii_["B0"]),(ii_["B1"],ii_["C0"]),(nk-4,nk-1)]
     elif tur == "steyşın": bos += [(nb,ii_["B0"]),(ii_["B1"],ii_["C0"]),(ii_["C1"],ii_["D0"]),(nk-4,nk-1)]
-    else: bos += [(nb,ii_["B0"]),(nk-4,nk-1)]
+    else: bos += [(nb,ii_["B0"]),(nk-3,nk-1)]
     delik = lambda i,j: any(a <= i < b for a,b in bos) and 2 <= j < 6
     g.yama(G, delik)
     # omuz: kasa üstü → kabin tabanı
@@ -298,9 +298,20 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
     if tur == "kamyonet":     # açık kasa: iç yüzler, taban, yük
         zk0, zk1 = -0.56, zr+0.075; ustk = [U[i] for i in range(ib,n)]; a_ = Ag()
         icy = [V(min(p.x,0.700) if p.z > zk1+0.02 else min(p.x,0.700),p.y,min(max(p.z,zk1),zk0)) for p in ustk]; a_.yama([[p,p.lerp(q,0.5)+V(0,0.003,0),q] for p,q in zip(ustk,icy)]); a_.yama([[q,q-V(0,0.43,0)] for q in icy]); a_.bitir(by,True,26,"kasaic")
-        k1((1.42,0.02,zk0-zk1),(0,0.525,(zk0+zk1)/2),S.z.ahsap("5a4632",0.7),pah=0); k1((1.46,0.47,0.02),(0,0.73,zk0+0.03),by,pah=0.004); boru([(-0.70,1.36,zk0+0.03),(0.70,1.36,zk0+0.03)],0.02,SY,8,False); [boru([(s*0.70,0.95,zk0+0.03),(s*0.70,1.36,zk0+0.03)],0.02,SY,8,False) for s in (-1,1)]
-        rn = random.Random(5)
-        with ic((0,0.535,0)): kasalar((-0.30,0,-0.95),((0,0,4),(0.62,0.05,-6))); kasalar((-0.36,0,-1.45),((0,0,-3),(0.60,0.02,5)))
+        k1((1.42,0.02,zk0-zk1),(0,0.525,(zk0+zk1)/2),S.z.ahsap("5a4632",0.7),pah=0); k1((1.46,0.47,0.02),(0,0.73,zk0+0.03),by,pah=0.004); None
+        # yük: iple bağlı branda (altında sandıkların köşeleri belli olur)
+        z0b, z1b = zk1+0.05, zk0-0.07; bl = Ag(); NX, NZ = 40, 44; SN = ((-0.32,-0.92,0.30,0.24,0.36),(0.34,-0.98,0.27,0.28,0.24),(-0.05,-1.52,0.46,0.22,0.17))
+        def yb_(x,z):
+            h = 0.0
+            for cx,cz,ax,az,hh in SN:
+                a_ = math.atan2((z-cz)/az,(x-cx)/ax); e_ = 0.030*math.sin(a_*7+cx*9)+0.018*math.sin(a_*13); r_ = (abs((x-cx)/(ax+0.10+e_))**3.2+abs((z-cz)/(az+0.10+e_))**3.2)**(1/3.2); q_ = hh*(1-0.05*r_*r_)*yumu(1.32,0.62,r_); h = (h**4+q_**4)**0.25
+            kn = min(1.,(0.690-abs(x))/0.10)*min(1.,min(z-z0b,z1b-z)/0.09+0.0) if abs(x) < 0.690 else 0.
+            kr = 0.014*math.sin(x*21+z*9)*math.sin(z*17-x*6)+0.009*math.sin(x*37-z*29)+0.012*math.sin(x*11+4*math.sin(z*5))
+            ip_ = sum(0.050*math.exp(-((z-q)/0.050)**2) for q in IPZ)
+            return 0.885+max(0.,kn)*(0.055+h+kr-ip_*min(1.,0.3+h*3))
+        IPZ = (-0.78,-1.12,-1.50)
+        bl.yama([[V(-0.690+1.380*i/NX,yb_(-0.690+1.380*i/NX,z0b+(z1b-z0b)*j/NZ),z0b+(z1b-z0b)*j/NZ) for j in range(NZ+1)] for i in range(NX+1)]); bl.bitir(S.z.bez("4f5a3c"),False,60,"branda",dis=(0,0.2,-1.1))
+        for q in IPZ: boru([(x_,yb_(x_,q)+0.006,q) for x_ in [-0.690+1.380*i/24 for i in range(25)]],0.0065,S.z.bez("b9a57c"),6,False)
     return kasa
 def _tur(ad,renk,tur,plaka,hero=False,**k): return lambda: araba2(ad,renk,tur,plaka,hero,**k)
 S.BINA.update({"araba":_tur("araba","8a1d17","sedan","34 MN 1453",True,ic_renk="5a4630"),"araba2":_tur("araba2","f0eee6","sedan","34 TR 1977",ic_renk="4a3a2c"),"araba3":_tur("araba3","f0eee6","steyşın","34 HK 519",ic_renk="33383f"),"araba4":_tur("araba4","f0eee6","kamyonet","34 ZT 803",ic_renk="3a332c")})
