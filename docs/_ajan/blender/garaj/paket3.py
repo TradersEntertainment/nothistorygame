@@ -14,14 +14,36 @@ def exr(a, h, bit=5):
     if hasattr(st,"media_type"): st.media_type = "IMAGE"
     st.file_format = "OPEN_EXR"; st.color_depth = "16"; st.color_mode = "RGB"; st.exr_codec = "ZIP"; sc.view_settings.view_transform = "Raw"
     o = bpy.data.images.new("t",w,e,float_buffer=True); o.pixels.foreach_set(a.ravel()); o.save_render(h,scene=sc); d = bpy.data.images.load(h,check_existing=False); c = np.empty(w*e*4,np.float32); d.pixels.foreach_get(c); f = float(np.abs(c.reshape(-1,4)[:,:3]-a[:,:3]).max()); assert f < 0.02*max(1,a[:,:3].max()), (h,f); [bpy.data.images.remove(i) for i in (o,d)]
+def kucult(h):
+    """NORMAL → 16 bit normalize, UV → 16 bit normalize (göz fark etmez; Godot içe aktarırken zaten sıkıştırır)"""
+    import json, struct
+    b = open(h,"rb").read(); n = struct.unpack("<I",b[12:16])[0]; j = json.loads(b[20:20+n]); B = b[20+n+8:]; hed = {}
+    for m in j["meshes"]:
+        for p in m["primitives"]:
+            for ad,tip in (("NORMAL",5122),("TEXCOORD_0",5123)):
+                if ad in p["attributes"]: hed[p["attributes"][ad]] = tip
+    g = bytearray(); bv = []
+    for i,c in enumerate(j["accessors"]):
+        q = j["bufferViews"][c["bufferView"]]; o = q.get("byteOffset",0)+c.get("byteOffset",0); k = {"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4}[c["type"]]; dt = {5126:np.float32,5125:np.uint32,5123:np.uint16,5121:np.uint8}[c["componentType"]]; assert "byteStride" not in q; A = np.frombuffer(B,dt,c["count"]*k,o); yeni = {x:y for x,y in q.items() if x in ("buffer","target")}
+        if i in hed and dt is np.float32:
+            A = A.reshape(-1,k)
+            if hed[i] == 5122: A = A/np.maximum(np.linalg.norm(A,axis=1,keepdims=True),1e-9); Q = np.zeros((len(A),4),np.int16); Q[:,:3] = np.round(A*32767); yeni["byteStride"] = 8
+            elif A.min() >= 0 and A.max() <= 1: Q = np.round(A*65535).astype(np.uint16); yeni["byteStride"] = 4
+            else: Q = None
+            if Q is not None: c.update(componentType=hed[i],normalized=True); c.pop("min",None); c.pop("max",None); A = Q
+        while len(g) % 4: g.append(0)
+        yeni.update(byteOffset=len(g),byteLength=A.nbytes); g += A.tobytes(); c["bufferView"] = len(bv); c.pop("byteOffset",None); bv.append(yeni)
+    while len(g) % 4: g.append(0)
+    j["bufferViews"] = bv; j["buffers"] = [{"byteLength":len(g)}]; s = json.dumps(j,separators=(",",":")).encode(); s += b" "*(-len(s) % 4)
+    open(h,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(s)+len(g))+struct.pack("<I4s",len(s),b"JSON")+s+struct.pack("<I4s",len(g),b"BIN\0")+bytes(g))
 top = 0
 for g in sorted(glob.glob(K+"*.glb")):
     ad = os.path.basename(g)[:-4]
     if AD and ad not in AD: continue
     if ad == "kepenk": pass        # geometri kanat.glb'de
-    else: glb(g,H+ad+".glb"); imp(H+ad+".glb",SAHNE % "false")
-    KQ = int(os.environ.get("KABART","88"))
-    for tur,hed,q,nm in (("renk","renk",90,2),("renk_en","en_renk",90,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
+    else: glb(g,H+ad+".glb"); kucult(H+ad+".glb"); imp(H+ad+".glb",SAHNE % "false")
+    KQ = int(os.environ.get("KABART","85"))
+    for tur,hed,q,nm in (("renk","renk",88,2),("renk_en","en_renk",88,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
         p = K+ad+"_"+tur+".png"
         if os.path.exists(p):
             im = Image.open(p).convert("RGB"); im = im.resize((2048,2048),Image.BOX) if tur == "orm" and im.size[0] > 2048 else im; y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))

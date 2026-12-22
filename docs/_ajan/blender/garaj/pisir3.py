@@ -76,7 +76,7 @@ if G in ("afis","levha"):
         for nd in (m.node_tree.nodes if m.node_tree else []):
             if nd.name == "BASKI" and os.path.exists(f"/root/is/blender/garaj/baski/{nd.label}_en.png"): nd.image = bpy.data.images.load(f"/root/is/blender/garaj/baski/{nd.label}_en.png",check_existing=True)
     pis("renk_en",'EMIT',S_,BOY,"renk")
-orm = pis("orm",'EMIT',S_,min(BOY,2048),"orm"); nor = pis("normal",'NORMAL',S_,BOY)
+orm = pis("orm",'EMIT',S_,min(BOY,2048),"orm"); nor = pis("normal",'NORMAL',min(S_,2),min(BOY,3072))
 for ms in o.material_slots: ms.material.node_tree.nodes["P_isik"].inputs[1].default_value = ms.material.node_tree.nodes["BSDF"].inputs["Emission Strength"].default_value      # ışıma gücü dokuda (ampul ile kadran aynı parlamasın)
 yay = pis("yayin",'EMIT',4,max(64,BOY//4),"isik"); a = np.empty(len(yay.pixels),np.float32); yay.pixels.foreach_get(a); a = a.reshape(-1,4)[:,:3]
 f = f"{OUT}/{G}_yayin.exr"

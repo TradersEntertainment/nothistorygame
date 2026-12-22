@@ -44,9 +44,12 @@ def zemin2():
     """perdahlı beton: 2 m derzler, mala izleri, yağ ve lastik izleri, kapı önünde su birikintisi (metal kanalı yok; pürüz 0,04)"""
     def f(m):
         w = m.dunya; d = m.ayir(w); X, Z = d[0], m.mat('MULTIPLY',d[1],-1.); g = m.gur(w,0.8,6,0.6); g2 = m.gur(w,4.6,7,0.62); ince = m.gur(w,150.,3,0.7); mala = m.gur(m.kar(0.5,w,m.n_renk(w,1.1)),3.,5,0.62,1.8)
-        a = m.kar(m.ara(g,0.30,0.70), hx("5b5a57"), hx("8a867d")); a = m.kar(m.ara(mala,0.40,0.70,0.,0.38), a, hx("4a4947")); a = m.kar(m.ara(g2,0.55,0.78,0.,0.32), a, hx("a29c8f")); a = m.kar(m.ara(ince,0.62,0.80,0.,0.30), a, hx("2f2e2d"))
+        a = m.kar(m.ara(g,0.30,0.70), hx("5b5a57"), hx("8a867d")); a = m.kar(m.ara(mala,0.40,0.70,0.,0.38), a, hx("4a4947")); a = m.kar(m.ara(g2,0.55,0.78,0.,0.32), a, hx("a29c8f")); a = m.kar(m.ara(ince,0.50,0.72,0.,0.34), a, hx("33312e"))
+        # agrega: 3–7 mm taneler, yüzeyi aşınmış yerlerde belirir; açık kum noktaları
+        ag_ = m.vor(m.kar(0.10,w,m.n_renk(w,40.)),170.); ac_ = m.ayir(m.vor(m.kar(0.10,w,m.n_renk(w,40.)),170.,'F1',"Color")); yer_ = m.ara(m.gur(w,2.3,5,0.6),0.42,0.60,0.25,1.0); a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(ac_[0],0.70,0.74),m.ara(ag_,0.42,0.55,1.,0.)),m.mat('MULTIPLY',yer_,0.40)), a, hx("a9a294")); a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(ac_[1],0.74,0.78),m.ara(ag_,0.40,0.52,1.,0.)),m.mat('MULTIPLY',yer_,0.55)), a, hx("34322f"))
         # yürüme yolu: ortada aşınıp açılmış
-        dz = lambda ek, of: m.ara(m.mat('PINGPONG', m.mat('ADD',ek,of), 1.0), 0.0035, 0.0075, 1., 0.); derz = m.mat('MAXIMUM', dz(X,0.), dz(Z,1.)); a = m.kar(m.mat('MULTIPLY',derz,0.90), a, hx("1a1917")); dy = m.ara(m.mat('MINIMUM', m.mat('PINGPONG',X,1.), m.mat('PINGPONG',m.mat('ADD',Z,1.),1.)),0.01,0.10,0.35,0.); a = m.kar(m.mat('MULTIPLY',dy,m.ara(g2,0.35,0.6)), a, hx("33302c"))
+        tir = m.mat('ADD', m.mat('MULTIPLY', m.mat('SUBTRACT', m.gur(w,46.,5,0.68), 0.5), 0.010), m.mat('MULTIPLY', m.ara(m.mat('ADD', m.mat('MULTIPLY',m.gur(w,3.1,3),0.6), m.mat('MULTIPLY',m.gur(w,21.,4,0.62),0.4)),0.535,0.60), -0.013))      # kırık derz kenarı: ince tırtık + seyrek kopuk
+        dz = lambda ek, of: m.ara(m.mat('ADD', m.mat('PINGPONG', m.mat('ADD',ek,of), 1.0), tir), 0.0025, 0.0060, 1., 0.); derz = m.mat('MAXIMUM', dz(X,0.), dz(Z,1.)); a = m.kar(m.mat('MULTIPLY',derz,m.karf(m.ara(g2,0.38,0.62),0.62,0.92)), a, m.kar(m.ara(g2,0.40,0.60), hx("3a352d"), hx("1a1917"))); dy = m.ara(m.mat('MINIMUM', m.mat('PINGPONG',X,1.), m.mat('PINGPONG',m.mat('ADD',Z,1.),1.)),0.01,0.10,0.35,0.); a = m.kar(m.mat('MULTIPLY',dy,m.ara(g2,0.35,0.6)), a, hx("33302c"))
         ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(0.16,w,m.n_renk(w,2.6)),0.50,'DISTANCE_TO_EDGE'),0.,0.0026,1.,0.), m.ara(m.gur(w,0.5,3),0.53,0.60)); a = m.kar(m.mat('MULTIPLY',ct,0.7), a, hx("24221f"))
         # yağ lekeleri (yerleri elle): (x, z, yarıçap)
         kay = m.gur(w,2.6,5,0.6); yag = 0.
