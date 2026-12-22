@@ -24,6 +24,7 @@ static func _m(ad: String) -> ShaderMaterial:
 		m.shader = load("res://scripts/world/ist/%s.gdshader" % ("ist3d_alev" if ad == "alev" else "ist3d_duman"))
 		for k: String in (["alev"] if ad == "alev" else ["puf_a", "puf_b"]):
 			m.set_shader_parameter(k, load(KOK + "doku/" + k + ".png"))
+		m.render_priority = 1 if ad == "alev" else 0                       # bütün alevler tek düğüm: uzaklık sıralaması tutmaz, dumandan sonra çizilir
 		_mal[ad] = m
 	return _mal[ad]
 
@@ -58,62 +59,72 @@ static func _isaret(n: Node3D) -> void:
 ## Bölgenin bütün ateşleri. eski: FallenCity.fires (kok'un çerçevesine çevrilmiş yerler)
 static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	var no := 0
+	var ates: Array = []
+	var tutme: Array = []
 	for y in eski:
 		no += 1
 		if y.y < 1.0:
-			koy(kok, "ates", Vector3(y.x, 0.16, y.z), 0.95 + 0.05 * (no % 3), no)
+			ates.append([Vector3(y.x, 0.16, y.z), 0.95 + 0.05 * (no % 3), no])
 		else:                                                              # çatısız yanık evin içinden yükselen sütun
-			koy(kok, "sutun", Vector3(y.x, 0.0, y.z), 0.9, no)
+			_parcacik(kok, "sutun", [[Vector3(y.x, 0.0, y.z), 0.9, no]])
 	for q: Dictionary in tablo().get("yer", []):
 		if q["tur"] == "tutme" and q["yer"][2] > -34.0:
 			no += 1
-			koy(kok, "tutme", _v(q["yer"]), q["olcek"], no)
+			tutme.append([_v(q["yer"]), float(q["olcek"]), no])
+	# Çizim sayısı: alevlerin hepsi, tütenlerin hepsi ve sokağın bir yanındaki kıvılcımlar tek çizim. Ocak dumanı ateş başına ayrı kalır:
+	# motor pufun yerini rastgele seçer, birleşince sütunda boşluk açılırdı.
+	if not ates.is_empty():
+		_alev(kok, ates)
+		for q: Array in ates:
+			_parcacik(kok, "ocak_dumani", [q])
+		for yan: Array in [ates.filter(func(q): return q[0].x > 2.0), ates.filter(func(q): return q[0].x <= 2.0)]:
+			if not yan.is_empty():
+				_parcacik(kok, "kivilcim", yan)
+	if not tutme.is_empty():
+		_parcacik(kok, "tutme", tutme)
 
 
-static func koy(kok: Node3D, tur: String, yer: Vector3, olcek := 1.0, no := 0) -> void:
-	var T: Dictionary = tablo()["tur"][tur]
-	if T.has("alev"):
-		_alev(kok, T, yer, olcek, no)
-	else:
-		_parcacik(kok, tur, T, yer, olcek, no)
-	for b: String in T.get("birlikte", []):
-		koy(kok, b, yer, olcek, no + 40)
-
-
-## Bir ateşin bütün levhaları tek çizim (çoklu ağ)
-static func _alev(kok: Node3D, T: Dictionary, yer: Vector3, olcek: float, no: int) -> void:
+## L: [[yer, ölçek, numara], …]. Bütün ateşlerin bütün levhaları tek çizim (çoklu ağ); lamba ateş başına
+static func _alev(kok: Node3D, L: Array) -> void:
+	var T: Dictionary = tablo()["tur"]["ates"]
 	if _ag == null:
 		_ag = QuadMesh.new()
 		_ag.size = Vector2(T["en_boy"], 1.0)
 		_ag.center_offset = Vector3(0, 0.5 - float(T["dip_gomme"]), 0)
-	var L: Array = T["alev"]
+	var V: Array = T["alev"]
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = _ag
-	mm.instance_count = L.size()
-	for i in L.size():
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * float(L[i]["boy"]) * olcek), _v(L[i]["yer"]) * olcek))
-		mm.set_instance_custom_data(i, Color(float(L[i]["faz"]) + no * 1.7, float((i + no) % 2), 0, 0))
+	mm.instance_count = V.size() * L.size()
+	var I: Dictionary = T["isik"]
+	var kutu := AABB()
+	for j in L.size():
+		var yer: Vector3 = L[j][0]
+		var o: float = L[j][1]
+		var no: int = L[j][2]
+		for i in V.size():
+			mm.set_instance_transform(j * V.size() + i, Transform3D(Basis().scaled(Vector3.ONE * float(V[i]["boy"]) * o), yer + _v(V[i]["yer"]) * o))
+			mm.set_instance_custom_data(j * V.size() + i, Color(float(V[i]["faz"]) + no * 1.7, float((i + no) % 2), 0, 0))
+		var b := AABB(yer + Vector3(-0.9, -0.2, -0.9) * o, Vector3(1.8, 1.4, 1.8) * o)
+		kutu = b if j == 0 else kutu.merge(b)
+		var l := OmniLight3D.new()
+		l.name = "Ist3dAtesIsigi%d" % j
+		l.light_color = Color(String(I["renk"]))
+		l.light_energy = _tablo["gun"][_kip]["isik_enerji"]
+		l.omni_range = I["menzil"]
+		l.omni_attenuation = I["sonum"]
+		l.position = yer + Vector3(0, float(I["yukseklik"]), 0)
+		_isaret(l)
+		kok.add_child(l)
+		_lamba.append(l)
 	var a := MultiMeshInstance3D.new()
 	a.name = "Ist3dAlev"
 	a.multimesh = mm
 	a.material_override = _m("alev")
-	a.position = yer
-	a.custom_aabb = AABB(Vector3(-0.9, -0.2, -0.9) * olcek, Vector3(1.8, 1.4, 1.8) * olcek)
+	a.custom_aabb = kutu
 	_isaret(a)
 	kok.add_child(a)
-	var I: Dictionary = T["isik"]
-	var l := OmniLight3D.new()
-	l.name = "Ist3dAtesIsigi"
-	l.light_color = Color(String(I["renk"]))
-	l.light_energy = _tablo["gun"][_kip]["isik_enerji"]
-	l.omni_range = I["menzil"]
-	l.omni_attenuation = I["sonum"]
-	l.position = yer + Vector3(0, float(I["yukseklik"]), 0)
-	_isaret(l)
-	kok.add_child(l)
-	_lamba.append(l)
 
 
 static func _deger(e: Array, t: float) -> float:
@@ -123,7 +134,15 @@ static func _deger(e: Array, t: float) -> float:
 	return e[-1][1]
 
 
-static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: float, no: int) -> void:
+## L: [[yer, ölçek, numara], …]; birden çoksa tek sistem hepsinden doğurur (doğum noktaları önceden seçilir)
+static func _parcacik(kok: Node3D, ad: String, L: Array) -> void:
+	var T: Dictionary = tablo()["tur"][ad]
+	var yer := Vector3.ZERO
+	var o := 0.0
+	for q: Array in L:
+		yer += q[0] / float(L.size())
+		o += q[1] / float(L.size())
+	var no: int = L[0][2]
 	var dl: Array = T["doku"] if T["doku"] != null else []
 	var pay_a := 0.0                                                       # puf_a'nın payı (gerisi puf_b); ikisi tek sistemde
 	for i in dl.size():
@@ -132,12 +151,23 @@ static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: f
 	var c := CPUParticles3D.new()
 	c.name = "Ist3d_%s_%d" % [ad, no]
 	c.position = yer + Vector3(0, float(T["yukseklik"]) * o, 0)
-	c.amount = maxi(1, int(T["amount"]))
+	c.amount = maxi(1, int(T["amount"])) * L.size()
 	c.anim_offset_max = 1.0                                                # INSTANCE_CUSTOM.z: hangi puf
 	c.lifetime = T["lifetime"]
 	c.preprocess = T["preprocess"]
-	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	c.emission_sphere_radius = float(T["emission_sphere_radius"]) * o
+	if L.size() == 1:
+		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		c.emission_sphere_radius = float(T["emission_sphere_radius"]) * o
+	else:
+		var zar := RandomNumberGenerator.new()
+		zar.seed = 1453 + no
+		var nk := PackedVector3Array()
+		for q: Array in L:
+			for i in 40:
+				var y := Vector3(zar.randfn(), zar.randfn(), zar.randfn()).normalized() * zar.randf()
+				nk.append(q[0] - yer + y * float(T["emission_sphere_radius"]) * float(q[1]))
+		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		c.emission_points = nk
 	# ev dibindeki ateşin dumanı duvarın içine değil sokağa yatar (31o'da sokak ekseni x = 0)
 	var yat := Vector3(-1, 1, 1) if yer.x > 2.0 and ad in ["ocak_dumani", "kivilcim"] else Vector3.ONE
 	c.direction = _v(T["direction"]) * yat
@@ -178,6 +208,7 @@ static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: f
 			gt.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
 			gt.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
 			m.albedo_texture = gt
+			m.render_priority = 1
 			_mal["kivilcim"] = m
 		c.material_override = _mal["kivilcim"]
 	else:
