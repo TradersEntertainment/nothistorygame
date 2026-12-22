@@ -109,6 +109,7 @@ func guncelle(dt: float) -> void:
 	multimesh.visible_instance_count = n
 	if n > 0:
 		multimesh.buffer = _dizi
+	_har_gonder()
 
 
 func _bir(g: Node, d: float, n: int, dt: float) -> int:
@@ -258,7 +259,7 @@ func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float,
 func _zemin_rengi(g: Node, id: int, dt: float) -> void:
 	var p: Vector3 = (g.kisi as Node3D).global_position
 	if not _yer.has(id):
-		_yer[id] = [Vector3.INF, Vector4.ZERO, Vector4.ZERO]
+		_yer[id] = [Vector3.INF, Vector4.ZERO, Vector4.ZERO, Vector3.INF]
 	var y: Array = _yer[id]
 	if _yer_t <= 0.0 and (y[0] as Vector3).distance_squared_to(p) > 1.0:
 		_yer_t = 0.05                    # karede en çok bir zemin aranır
@@ -275,15 +276,43 @@ func _zemin_rengi(g: Node, id: int, dt: float) -> void:
 				y[1] = Vector4(c.x / par, c.y / par, c.z / par, k)
 				if ilk:
 					y[2] = y[1]
-					_yaz_zemin(g, y[2])
+	var yeni := false
 	if (y[2] as Vector4).distance_squared_to(y[1]) > 0.0004:
 		y[2] = y[1] if (y[2] as Vector4).w == 0.0 else (y[2] as Vector4).lerp(y[1], minf(dt * 3.0, 1.0))
-		_yaz_zemin(g, y[2])
+		yeni = true
+	if (y[2] as Vector4).w > 0.0 and (yeni or (y[3] as Vector3).distance_squared_to(p) > 0.09):
+		y[3] = p
+		_yaz_zemin(p, y[2])
 
 
-static func _yaz_zemin(g: Node, v: Vector4) -> void:
-	for mi in (g.model as Node).find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).set_instance_shader_parameter("is_zem", v)
+## Zemin rengi haritası: 32×32 kare, kare başına 1,5 m, dünya xz'sinde sarmal (48 m'de bir döner). Kişi bastığı yere yazar,
+## gölgelendirici köşede kendi yerinden okur. Kişi başına `instance uniform` OLMAZ: motor onu tanımlayan her ağa yer ayırır,
+## sınır ~256 ağ (gl_compatibility); 43o ve 18b'de doluyor, hayvanların ve kumaşın değişkenleri yer bulamıyordu.
+const HAR := 32
+const KARE := 1.5
+var _har := Image.create_empty(HAR, HAR, false, Image.FORMAT_RGBAH)
+var _har_t: ImageTexture
+var _har_yeni := false
+
+func _yaz_zemin(p: Vector3, v: Vector4) -> void:
+	# Konumun çevresindeki 2×2 kare: kare sınırında ayağı oynayan kişi boş kareye düşmez
+	var i := floori(p.x / KARE - 0.5)
+	var j := floori(p.z / KARE - 0.5)
+	var c := Color(v.x, v.y, v.z, v.w)
+	for q in 4:
+		_har.set_pixel(posmod(i + (q & 1), HAR), posmod(j + (q >> 1), HAR), c)
+	_har_yeni = true
+
+
+func _har_gonder() -> void:
+	if not _har_yeni:
+		return
+	_har_yeni = false
+	if _har_t == null:
+		_har_t = ImageTexture.create_from_image(_har)
+		RenderingServer.global_shader_parameter_set("is_zemin", _har_t.get_rid())
+	else:
+		_har_t.update(_har)
 
 
 ## Katının görünen ağının ortalama rengi (doğrusal; bulunamazsa sıfır). Bir kez hesaplanır.

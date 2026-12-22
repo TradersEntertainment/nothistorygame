@@ -28,11 +28,12 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.18, "gunes_ak": 0.55, "ortam": 1.7, "ust": 1.1, "alt": 1.1, "gok_ak": 0.55, "yer": 0.75, "kisi": 1.65, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.2, "yuzey": 0.012, "lamba": 1.2, "lamba_ak": 0.12},
+	"gunduz": {"gunes": 1.18, "gunes_ak": 0.55, "ortam": 1.7, "ust": 1.1, "alt": 1.1, "gok_ak": 0.55, "yer": 0.75, "kisi": 1.35, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.6, "lamba_ak": 0.12},
 	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.95, "ust": 1.25, "alt": 0.75, "gok_ak": 0.45, "yer": 0.35, "kisi": 1.2, "yuzey": 0.01, "lamba": 1.25, "lamba_ak": 0.35},
 }
 const GUNES_GUC := 1.3
+const ORTAM_GUC := 0.125
 static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
 
 ## Kişi gölge alır: çizgi film ışığında şapka gölgesi yüzü karartıyordu, bu yüzden kapalıydı; doğru toplamada gölge yumuşak
@@ -384,7 +385,8 @@ static func bildir(kisi: bool) -> String:
 ## aydınlatıyor: dolgu yarıya iner (gece okunur kalır ama kendi kendine parlamaz)
 const GECE_K := " * 0.5"
 const KISI_BILDIR := """uniform float is_kisi = 0.62;
-instance uniform vec4 is_zem = vec4(0.0);     // bastığı yerin sektirdiği renk (parlaklığı 1), w: gücü; w = 0: sahnenin ortak zemini
+global uniform sampler2D is_zemin : filter_nearest, repeat_disable;   // temas_golge.gd: bastığı yerin sektirdiği renk (parlaklığı 1), w: gücü; 0: ortak zemin
+varying vec4 is_zem;
 uniform sampler2D is_ao : filter_nearest, repeat_disable;
 uniform float is_ao_g = 0.0;
 varying float isg_ten;
@@ -393,6 +395,7 @@ varying vec2 isg_ao;             // x: kendi gölgesi, y: ten izni (baş, el, ay
 ## Kişinin köşe satırları: kendi gölgesi (köşe numarasıyla okunan örtme, kisi_ao.gd) ve yere yakınlık (kendi gölgesinin düştüğü
 ## yer az ışık sektirir: paçalar ve etek ucu dibe doğru hafif koyulur, kişi yere oturur)
 const KOSE := """	{
+		is_zem = textureSize(is_zemin, 0).x == 32 ? texelFetch(is_zemin, ivec2(mod(floor(MODEL_MATRIX[3].xz / 1.5), 32.0)), 0) : vec4(0.0);
 		isg_ao = vec2(1.0);
 		if (textureSize(is_ao, 0).x == 256) {
 			isg_ao = mix(vec2(1.0), texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rg, is_ao_g);
@@ -450,7 +453,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	s += "	y *= 1.0 - isg_m.x;\n"
 	if kisi:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
-		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * (0.08 + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (1.0 - isg_m.x);\n"
+		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * (0.08 + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 2.6) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
 	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
@@ -611,7 +614,7 @@ func _ortam_guncelle() -> void:
 ## Gündüzün doygunluk ve karşıtlık ayarı (Look: 1,12 / 1,08): sRGB'de toplanıp solan, düzleşen eski ışığı diriltmek içindi. Doğru
 ## toplamada renk ve karşıtlık ışıktan geliyor; üstüne bir kez daha bindirince taş tuğlaya, toprak pasa dönüyor.
 const DOYGUN := 1.12
-const KARSIT := 1.06
+const KARSIT := 1.0
 
 func _renk_ayari(e: Environment, geri := false) -> void:
 	if e == null or not e.adjustment_enabled:
@@ -707,7 +710,10 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 	# şafak ve gün batımı (0,7 altı) olduğu gibi
 	var guc := 1.0
 	if tur == "gunduz" and not gunes.is_empty() and gunes[0] > 0.7:
-		guc = lerpf(gunes[0], GUNES_GUC, 0.7 * smoothstep(0.7, 0.95, gunes[0])) / float(gunes[0])
+		var pay := 0.7 * smoothstep(0.7, 0.95, gunes[0])
+		guc = lerpf(gunes[0], GUNES_GUC, pay) / float(gunes[0])
+		# Ortam da öyle (43o 0,081, 18b 0,057: güneş gölgenin 10 katıydı; açık havada 5-7 katıdır)
+		ort = lerpf(ort, ORTAM_GUC, pay)
 	var carp := Vector3(gun.x / maxf(g0.x, 0.01), gun.y / maxf(g0.y, 0.01), gun.z / maxf(g0.z, 0.01)) * float(d["gunes"]) * guc
 	if ort > 0.0:
 		ust = (ust / parlak(ust)).lerp(Vector3.ONE, d["gok_ak"]) if parlak(ust) > 0.0 else Vector3.ONE
