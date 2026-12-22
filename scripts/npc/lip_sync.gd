@@ -530,7 +530,7 @@ static func poz_ek(c: Dictionary, t: float) -> Vector2:
 
 
 ## G35 ek 1: m/b/p kapanışının tutulması (yalnız yamalı ağız): 0 yok … 1 tam kapalı. poz()'un kapanışı 45–80 ms olabiliyor,
-## gözün seçtiği süre ≈ 90 ms. Eksik süre sesin iki yanına (öne 0,6, arkaya 0,4) eklenir; kapanış sesin KENDİ aralığını hep
+## gözün seçtiği süre ≈ 90 ms. Eksik süre sesin iki yanına (öne 0,45, arkaya 0,55) eklenir; kapanış sesin KENDİ aralığını hep
 ## kapsar (hiza korunur). Komşu ünlüye en az KAPANIS_UNLU, ünsüze KAPANIS_UNSUZ kalır; bir yan veremezse öbür yan verir.
 ## Kapanış KAPANIS_IN'de iner, KAPANIS_CIK'ta yumuşak açılır.
 const KAPANIS_TUT := 0.090
@@ -554,7 +554,7 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 	if k + 1 < vs.size() and vs[k + 1] != KAPALI and vs[k + 1] != DINLENME:
 		var s2: float = ts[k + 2] if k + 2 < ts.size() else son + 0.1
 		ard = maxf(s2 - son - (KAPANIS_UNLU if vs[k + 1] in UNLU else KAPANIS_UNSUZ), 0.0)
-	var a := minf(eksik * 0.6, on)
+	var a := minf(eksik * 0.45, on)
 	var b := minf(eksik - a, ard)
 	a = minf(eksik - b, on)
 	return Vector2(bas - a, son + b)
@@ -562,15 +562,35 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 
 ## Ünsüz sürerken çene payı tavanı (yalnız yamalı ağız): k/y/t karesinde ağız sonraki ünlü kadar açılmaz (kısa ünsüzde ünlünün
 ## öndenliği bütün ünsüzü kaplıyor, "aç-kapa-aç titreme" okunuyordu). 9: tavan yok.
-const UNSUZ_ORTA := 0.46
-const UNSUZ_DIS := 0.28
+const UNSUZ_ORTA := 0.34
+const UNSUZ_DIS := 0.20
+const UNSUZ_ON := 0.030
+const UNLU_UZUN := 0.075
 
 static func unsuz_tavan(c: Dictionary, t: float) -> float:
 	var i := _bul(c, t)
 	if i < 0:
 		return 9.0
-	var v: int = c["v"][i]
-	return UNSUZ_ORTA if v == ORTA else (UNSUZ_DIS if v == DIS else 9.0)
+	var vs: PackedByteArray = c["v"]
+	var v: int = vs[i]
+	if v == ORTA or v == DIS:
+		return UNSUZ_ORTA if v == ORTA else UNSUZ_DIS
+	# uzunca ünlünün son 30 ms'i: ağız ardındaki ünsüze daralmaya başlar (ünsüz bir iki kare; süzgeç yetişsin)
+	var ts: PackedFloat32Array = c["t"]
+	if v in UNLU and i + 1 < ts.size() and t > ts[i + 1] - UNSUZ_ON and ts[i + 1] - ts[i] > UNLU_UZUN and vs[i + 1] in [ORTA, DIS]:
+		return lerpf(1.0, UNSUZ_ORTA if vs[i + 1] == ORTA else UNSUZ_DIS, clampf((t - ts[i + 1] + UNSUZ_ON) / UNSUZ_ON, 0.0, 1.0))
+	return 9.0
+
+
+## m/b/p'den önce geniş ünlü daralmaya başlar (yalnız yamalı ağız): tam açık a'dan kapalıya tek karede geçilmez. 1: pay yok.
+const KAPANIS_ON := 0.075
+
+static func kapanis_oncesi(c: Dictionary, t: float) -> float:
+	var i := _bul(c, t)
+	var vs: PackedByteArray = c["v"]
+	if i < 0 or i + 1 >= vs.size() or vs[i + 1] != KAPALI or not (vs[i] in UNLU):
+		return 1.0
+	return 1.0 - 0.55 * smoothstep(0.0, 1.0, 1.0 - (kapanis_pencere(c, i + 1).x - t) / KAPANIS_ON)
 
 
 ## Uzun ünlüde ağız yayı (yalnız yamalı ağız): tepe ünlünün 0,4'ünde, başta ve sonda azalır; 4–5 kare aynı açıklıkta donmaz

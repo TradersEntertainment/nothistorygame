@@ -382,7 +382,7 @@ func _hedefler(dt: float) -> Dictionary:
 				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
 				_yama_tavan = LipSync.unsuz_tavan(r[0], kn)
 				_yama_bic = LipSync.bicim(r[0], kn2)
-				_yama_cene = ag2.x * LipSync.unlu_yayi(r[0], kn2)         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
+				_yama_cene = ag2.x * LipSync.unlu_yayi(r[0], kn2) * LipSync.kapanis_oncesi(r[0], kn)         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
 				# m/b/p en az KAPANIS_TUT sn tam kapalı tutulur, ardından yumuşak açılır (yalnız yamalı ağız)
 				var kp := LipSync.kapanis(r[0], kn)
 				if kp > 0.0:
@@ -726,7 +726,7 @@ func _yama_paylar(c: Dictionary, an: String, t: float) -> PackedFloat32Array:
 ## Geçiş: kısa ünlü (≈ 40 ms) 30 kare/sn'de bir kareye sığıyor, ardındaki ünsüzde ağız bir karede baştan sona değişiyordu:
 ## şekil hızla gelir (YAMA_GEL), biraz yavaş gider (YAMA_GIT); m/b/p (çene 0) gecikmesiz kapanır.
 const YAMA_GEL := 0.014
-const YAMA_GIT := 0.040
+const YAMA_GIT := 0.028
 const YAMA_ONDE := 0.016
 const YAMA_SUS := 1.6
 const YAMA_GIT_SUS := 0.050

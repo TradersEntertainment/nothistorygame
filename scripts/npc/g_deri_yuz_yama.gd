@@ -56,7 +56,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = specular;
 	ROUGHNESS = roughness;
-	RIM = rim * (1.0 - ic);
+	RIM = rim * (1.0 - ic) * (1.0 - 0.85 * clamp(UV2.x - 1.0, 0.0, 1.0));      // dudak kıvrımında parlak kenar çizgisi olmasın
 	RIM_TINT = rim_tint;
 	EMISSION = c * (ic_taban * ic) + emission.rgb * c * emission_energy * (1.0 - 0.6 * ic);
 }
@@ -262,7 +262,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
-	dis *= 1.0 - 0.58 * uzak * (1.0 - smoothstep(0.16, 0.45, cene_payi(o)))
+	dis *= 1.0 - 0.72 * uzak * (1.0 - smoothstep(0.18, 0.48, cene_payi(o)))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
