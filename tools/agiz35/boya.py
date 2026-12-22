@@ -111,7 +111,8 @@ def biyik_alfa(ay, S, T, tutam=True, yum=1.0):
     du = (egri(bi["ust"], S) - T) / egim(bi["ust"]); da = (T - egri(bi["alt"], S)) / egim(bi["alt"])          # kenara dik uzaklık
     yu, ya = bi.get("ust_yum", 0.0020) * yum, bi.get("alt_yum", 0.0016) * yum
     if tutam:
-        a = bi.get("tut", 0.0008); p = kil_yonu(bi, S, T)
+        p = kil_yonu(bi, S, T)
+        a = bi.get("tut", 0.0008) * (1 - 0.8 * np.exp(-((np.abs(S) / ay["hw"] - 1.1) / 0.35) ** 2))      # ağız köşesinde düzgün: ayrık tutam kalmasın
         d1, d2, d3 = dalga(p, 0.0052, 51), dalga(p, 0.0023, 52), dalga(p, 0.0011, 53)
         da = da + a * (0.75 * d1 + 0.50 * d2 + 0.35 * d3)
         du = du + a * (0.50 * d1 + 0.28 * d2 + 0.16 * d3)
@@ -154,6 +155,10 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     g = biyik_alfa(ay, S, T) * bi.get("pay", 1.0)
     if bi.get("sakalli"):                                                                  # bıyık sakala bağlı: yalnız silinen yer dolar
         g = g * np.clip(gaussian_filter(mas.astype(float), 0.8 * mm) * 1.6, 0, 1)
+    else:                                                                                  # altta yüze düşen yumuşak koyuluk
+        da = T - egri(bi["alt"], S)
+        yan = 1 - smooth(0.75, 1.0, np.abs(S) / bi["yar"])
+        alan = alan * (1 - (bi.get("golge", 0.26) * yan * np.exp(-(np.minimum(da, 0) / 0.0026) ** 2))[..., None] * np.array([0.90, 1.0, 1.06]))
     return alan * (1 - g)[..., None] + np.clip(B, 0, 1) * g[..., None]
 
 
@@ -163,6 +168,9 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     from scipy.ndimage import gaussian_filter, median_filter
     n = S.shape[0]; mm = 0.00056 / (2 * yari) * n
     al = doldur(im, ok & ~mas)
+    if ay.get("dolgu_ten"):                                # kır sakalın griliği dudağın çevresine yayılmasın: dolgu tene çekilir
+        w = ay["dolgu_ten"] * np.clip(gaussian_filter(mas.astype(float), 1.5 * mm) * 1.3, 0, 1)[..., None]
+        al = al * (1 - w) + ten * w
     k = int(2 * round(ay.get("leke", 1.6) * mm) + 1)
     yu = np.stack([median_filter(al[..., i], k, mode="nearest") for i in range(3)], -1)
     yu = np.stack([gaussian_filter(yu[..., i], ay.get("leke_yum", 0.8) * mm) for i in range(3)], -1)
@@ -298,7 +306,7 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
     # (0,72) ile birlikte en açık diş ≈ dis_tavan × tenin parlaklığı
     pl = np.array([0.2126, 0.7152, 0.0722])
     kis = min(1.0, ay.get("dis_tavan", 1.12) * float(bilgi["ten"] @ pl) / (0.72 * float(dis @ pl)))
-    dis, boyun = dis * kis * np.array([1.05, 0.985, 0.90]), boyun * kis * np.array([1.05, 0.985, 0.90])      # kısılınca zeytine kaçmasın
+    dis, boyun = dis * kis * np.array([1.03, 0.985, 0.95]), boyun * kis * np.array([1.03, 0.985, 0.95])      # kısılınca zeytine kaçmasın
     etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
     # sarımsı dipten açık uca; kesici ucu hafif saydam-gri
     c = dis * (1 - smooth(0.22, 1.0, h)[..., None]) + boyun * smooth(0.22, 1.0, h)[..., None]

@@ -61,6 +61,12 @@ func _model(ad: String, eski_ucgen: int) -> void:
 	var sk := m.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var ar := _dizi(ya)
 	var bl := am.surface_get_blend_shape_arrays(0)
+	if bl.size() != S.size():
+		# sahte çizici (--headless) şekil dizisi vermez: ölçülemeyen yüz PASS sayılmaz
+		print("SINAMA35 model=%s HATA=sekil_dizisi_okunamadi (--headless ile koşulmaz)" % ad)
+		hata += 1
+		m.queue_free()
+		return
 	var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
 	var I: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
 	var U2: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV2]

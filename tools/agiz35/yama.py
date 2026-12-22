@@ -26,6 +26,7 @@ from yuzey import KADRO, KOK, Kesim, Taban, Yuzey, deri_ucgen, dizi_agirlik, dok
 from glb import acc, ekle, yaz  # noqa: E402
 
 DUGUM = "Agiz35"
+NORMAL_TABAN = 0.60                # deri satırlarında taban yüzeyi normalinin payı (dudağa doğru)
 IC_ON = 0.72         # ağız içi normalinin yüzün önüne yaklaşma payı
 # dudak içi → cep → boşluk → gırtlak: dişten boğaza doğru koyulaşır, hiçbir yerde siyah değil (sıcak kahve-gül)
 IC_VARS = [[128, 63, 55], [132, 67, 58], [134, 70, 61], [110, 56, 49], [86, 43, 37], [64, 33, 28]]
@@ -420,6 +421,14 @@ def kur(ad, m, ay, ornek):
     J, Wt = dizi_agirlik(ag.AG)
     jw = (Wt * (J == ji)).sum(1)
 
+    e_ = 4e-4                                                       # taban yüzeyinin normali (model ekseni: x ön, y yukarı, z yan)
+    TN = []
+    for r in range(KD + 6):
+        s_, t_ = R0[r][:, 0], R0[r][:, 1]
+        ds = (B(s_ + 6 * e_, t_) - B(s_ - 6 * e_, t_)) / (12 * e_); dt = (B(s_, t_ + 6 * e_) - B(s_, t_ - 6 * e_)) / (12 * e_)
+        q = np.stack([np.ones_like(ds), -dt, -ds], 1)
+        TN.append(q / np.linalg.norm(q, axis=1, keepdims=True))
+
     def nrm(P, th=0.0):
         """normaller şeklin KENDİ çene açısındaki pozda hesaplanır, kemik karışımının tersiyle dinlenme uzayına döner
         (çene inmeden hesaplanırsa O/U'da köşenin alt yarısı katlıdır: üst-alt normali 120° sıçrar, sert ton çizgisi)"""
@@ -439,6 +448,13 @@ def kur(ad, m, ay, ornek):
             a, b = ag.dil["satir%d" % r]
             g_ = (1 - smooth(0.05, 0.75, (r + 0.5) / KD))
             q = nn[a:b] * (1 - g_) + HNc[cs] * g_
+            nn[a:b] = q / np.linalg.norm(q, axis=1, keepdims=True)
+        # dudak ve çevresi: normal, yüzün düzgün taban yüzeyine yaklaşır. Yalnız geometriden gelirse alçak yan ışıkta (12b meşalesi)
+        # dudak sınırındaki kıvrım ince parlak çizgi, alt dudağın altı sert leke oluyordu (toon ışık eşiği keskin).
+        for r in range(KD + 6):
+            a, b = ag.dil["satir%d" % r]
+            k_ = NORMAL_TABAN * smooth(0.3, 0.9, (r + 0.5) / KD) if r < KD else (0.70, 0.58, 0.44, 0.40, 0.48, 0.60)[r - KD]
+            q = nn[a:b] * (1 - k_) + TN[r][cs] * k_
             nn[a:b] = q / np.linalg.norm(q, axis=1, keepdims=True)
         # ağız içi gölge almaz (oyunda gölge kapalı): yana ya da yukarı bakan iç duvar güneşi tam alıp yüzden parlak kızıl
         # yanıyordu. İç yüzeyin normali yüzün önüne yaklaştırılır: içerisi, yanağın aldığı ışığı alır.

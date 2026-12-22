@@ -38,7 +38,9 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak, uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta ağız içi tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez)
 	float dil = step(0.64, UV.x) * (1.0 - dis);
-	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(0.45, 0.60, dil);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(0.42, 0.34, dil);
+	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
+	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
 	c *= 1.0 + uzak * ic * dis * 0.38;
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
