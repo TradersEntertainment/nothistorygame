@@ -148,7 +148,9 @@ void fragment() {
 	t.xy = nb.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
-	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Ayna payı: kabartmanın geniş dalgası düz tahtada pencereyi parça parça gösteriyordu; yansıma daha küçük kademeden ve yatıştırılmış normalle okunur
+	vec2 ny2 = (texture(kabart, UV, 3.0).xy * 2.0 - 1.0) * mix(0.22, 0.45, smoothstep(0.45, 0.8, pb));
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(TANGENT * ny2.x + BINORMAL * ny2.y + NORMAL * sqrt(max(0.0, 1.0 - dot(ny2, ny2))), 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-v, nw);
 	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);
@@ -276,7 +278,9 @@ void fragment() {
 	t.xy = nb.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
-	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Ayna payı: kabartmanın geniş dalgası düz tahtada pencereyi parça parça gösteriyordu; yansıma daha küçük kademeden ve yatıştırılmış normalle okunur
+	vec2 ny2 = (texture(kabart, UV, 3.0).xy * 2.0 - 1.0) * mix(0.22, 0.45, smoothstep(0.45, 0.8, pb));
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(TANGENT * ny2.x + BINORMAL * ny2.y + NORMAL * sqrt(max(0.0, 1.0 - dot(ny2, ny2))), 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-v, nw);
 	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);

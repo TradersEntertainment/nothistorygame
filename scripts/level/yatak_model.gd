@@ -90,8 +90,8 @@ static func giydir(b: Bedroom) -> void:
 		if n is MeshInstance3D or n is Label3D or n is CPUParticles3D:
 			(n as Node3D).visible = false
 	_ortam(b)
-	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 3.5
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.10
+	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 7.0
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.9
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.042, 0.069, 0.145) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1)}

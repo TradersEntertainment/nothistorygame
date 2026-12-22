@@ -11,6 +11,8 @@ def birlestir(l, ad):
 TUM = {a: birlestir(l, a) for a, l in GRUP.items() if l and a == G}; [setattr(q, 'hide_render', True) for a, l in GRUP.items() if a != G for q in l]; o = TUM[G]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
 bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=2.0/BOY); bpy.ops.object.mode_set(mode='OBJECT')
+# Pahlı düz yüzlerde köşe normali pahla ortalanıp yüzü "yastık" yapıyordu (ortalama 10–55° sapma): 50°'den keskin kenar sert, gerisi alan × açı ağırlıklı
+sys.path.append('/root/is/blender'); import agirlikli_bl; _o = agirlikli_bl.sapma(o); agirlikli_bl.uygula(o); print('NORMAL', G, 'sapma %.1f -> %.1f derece' % (_o, agirlikli_bl.sapma(o)), flush=True)
 print("UV", G, round(time.time()-t0), "tri", sum(len(p.vertices)-2 for p in o.data.polygons), flush=True)
 sc.render.engine = 'CYCLES'; sc.cycles.use_adaptive_sampling = False; sc.render.bake.margin = 6; sc.cycles.max_bounces = 4; sc.cycles.use_denoising = False
 def pis(ad, tip, spp, boy, uc=None, **k):
