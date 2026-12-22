@@ -3,7 +3,7 @@ extends RefCounted
 ## G35 ağız yaması: şekil sırası = karışım şekli (blend shape) sırası; cene: tam çene açısının payı; ic / dis: ağız içi ve
 ## diş aydınlığı (gölgelendirici). ACI: model başına tam çene açısı (rad).
 const SIRA := ["M", "F", "A", "E", "I", "O", "U", "S", "SH", "T", "GUL", "UZ"]
-const CENE := [0.000, 0.130, 1.000, 0.620, 0.280, 0.660, 0.340, 0.100, 0.120, 0.200, 0.000, 0.000]
+const CENE := [0.000, 0.130, 1.000, 0.620, 0.320, 0.660, 0.340, 0.100, 0.120, 0.200, 0.000, 0.000]
 const IC := [0.600, 0.600, 1.000, 1.000, 1.000, 0.800, 0.660, 1.000, 1.000, 1.000, 1.000, 1.000]
 const DIS := [1.000, 0.950, 1.000, 1.000, 0.860, 0.660, 0.550, 0.800, 0.780, 0.700, 1.000, 1.000]
 const ACI := {"hikmet": 0.2220, "nihat2": 0.2700, "fatih": 0.3600, "tolga2": 0.3600, "theodoros": 0.3300, "imparator": 0.4200, "giustiniani2": 0.4000}

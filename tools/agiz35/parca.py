@@ -105,6 +105,8 @@ def biyik(A, bi, xust):
     tut = 0.5 * np.sin(f * 1.9 + 0.7) + 0.35 * np.sin(f * 3.1 + 2.0) + 0.3 * rng.uniform(-1, 1, nc)
     env = np.power(np.clip(1 - np.abs(m) ** 3.0, 0, 1), 0.65)
     kal = bi.get("kal", 0.62) * A.X * (0.25 + 0.75 * env)
+    # sakala karışan kol: uca doğru yassılır (yapıştırma şerit gibi durmasın)
+    kal = kal * (1 - bi.get("uc_ince", 0.0) * smooth(0.35, 0.95, np.abs(m)))
     ta = ta + tut * bi.get("tutam", 0.10) * A.V * env
     satir = [(0.0, -0.25), (0.10, 0.30), (0.26, 0.66), (0.46, 0.92), (0.66, 1.02), (0.84, 0.94), (0.95, 0.72), (1.0, 0.40), (0.97, 0.10),
              (0.86, -0.08)]

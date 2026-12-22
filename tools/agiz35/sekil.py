@@ -19,30 +19,32 @@ BOSLUK = 5       # ağız boşluğu halkası
 
 
 def durum(**k):
-    d = dict(en=1.0, kose=0.0, kose_ileri=0.0, ust=0.0, alt=0.0, us=2.3, uq=0.62, ileri=0.0, ileri_alt=None, donme_u=0.0,
+    d = dict(en=1.0, kose=0.0, kose_ileri=0.0, ust=-0.022, alt=-0.022, us=2.3, uq=0.62, ileri=0.0, ileri_alt=None, donme_u=0.0,
              donme_a=0.0, hu=1.0, ha=1.0, tu=1.0, ta=1.0, yuv=0.0, cene=0.0, geri_alt=0.0, kivrim=0.0, ic_isik=1.0,
-             dis_isik=1.0, yanak=0.0, dil=0.0)
+             dis_isik=1.0, yanak=0.0, dil=0.0, dis_u=0.0, dis_a=0.0)
     d.update(k)
     return d
 
 
 # en: köşe yarı genişliği çarpanı; kose: köşe yukarı (V); kose_ileri: köşe öne (X); ust/alt: temas çizgisi ortasının ek
-# açılması (V; alt aşağı +, çenenin inişine ek); ileri: dudakların öne çıkması (X); donme: kesitin dışa kıvrılması (derece,
+# açılması (V; alt aşağı +, çenenin inişine ek; dinlenmede eksi: dudaklar birbirine biner, aradan diş rengi sızmaz); ileri: dudakların öne çıkması (X); donme: kesitin dışa kıvrılması (derece,
 # + dışa); hu/ha: kırmızı yükseklik çarpanı; tu/ta: kalınlık; yuv: halka yuvarlaklığı (köşede de tam dudak); cene: tam çene
-# açısı payı; geri_alt: alt dudak geri (X); ic_isik / dis_isik: ağız içi ve diş aydınlığı (gölgelendirici)
+# açısı payı; dis_u / dis_a: üst diş yukarı, alt diş aşağı-geri çekilir (V; yuvarlak ağızda dişler dudağın ardında); geri_alt: alt dudak geri (X); ic_isik / dis_isik: ağız içi ve diş aydınlığı (gölgelendirici)
 DURUM = {
     "M": durum(en=1.02, hu=0.62, ha=0.60, tu=0.80, ta=0.86, donme_u=-24, donme_a=-24, ust=-0.03, alt=-0.03, ileri=-0.10, ic_isik=0.6),
     "F": durum(en=1.04, ust=0.26, alt=-0.10, cene=0.13, geri_alt=0.85, donme_a=-34, ha=0.72, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
                dis_isik=0.95, ic_isik=0.6),
-    "A": durum(en=0.90, ust=0.50, alt=0.05, cene=1.00, us=2.15, uq=0.52, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25),
+    "A": durum(en=0.96, ust=0.50, alt=0.05, cene=1.00, us=2.15, uq=0.52, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25),
     "E": durum(en=1.13, ust=0.34, alt=0.06, cene=0.62, us=2.5, uq=0.60, donme_u=4, donme_a=4, tu=0.86, ta=0.86, hu=0.92, ha=0.92,
                kose=0.12, kose_ileri=-0.10, yuv=0.15),
-    "I": durum(en=1.22, ust=0.28, alt=0.06, cene=0.28, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
+    "I": durum(en=1.22, ust=0.32, alt=0.08, cene=0.32, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
                kose_ileri=-0.16, yuv=0.08, dis_isik=0.86),
-    "O": durum(en=0.45, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.30, donme_u=24, donme_a=26, tu=1.40, ta=1.30, hu=1.25,
-               ha=1.12, yuv=1.0, kose=-0.02, kose_ileri=0.85, ic_isik=0.80, dis_isik=0.66),
-    "U": durum(en=0.35, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.45, ta=1.35, hu=1.15,
-               ha=1.02, yuv=1.0, kose=0.0, kose_ileri=1.25, ic_isik=0.66, dis_isik=0.55),
+    "O": durum(en=0.45, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.30, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
+               ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=0.85, ic_isik=0.80, dis_isik=0.66,
+               dis_u=0.10, dis_a=0.55),
+    "U": durum(en=0.35, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
+               ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.25, ic_isik=0.66, dis_isik=0.55,
+               dis_u=0.30, dis_a=0.80),
     "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
                donme_a=8, yuv=0.1),
     "SH": durum(en=0.74, ust=0.28, alt=0.34, cene=0.12, us=2.4, uq=0.52, ileri=0.80, donme_u=26, donme_a=28, tu=1.1, ta=1.1, yuv=0.6,
@@ -109,7 +111,9 @@ class Agiz:
         rest = self.egri * np.abs(sg) ** 2.0
         t = rest + d["kose"] * np.abs(sg) ** 2.5
         if self.ay.get("yay", 0.05):      # üst dudak ortası inen küçük yumru: temas çizgisi hafif dalgalı
-            t = t - self.ay.get("yay", 0.05) * np.exp(-(sg / 0.16) ** 2) + 0.35 * self.ay.get("yay", 0.05) * np.exp(-((np.abs(sg) - 0.38) / 0.2) ** 2)
+            # ağız açıldıkça söner (alt dudakta tümüyle): yoksa O ve A'da alt dudağın ortası sivri uç olur
+            ya = self.ay.get("yay", 0.05) * np.where(self.ust, 1 - 0.5 * smooth(0.05, 0.6, d["cene"]), 1 - smooth(0.02, 0.30, d["cene"]))
+            t = t - ya * np.exp(-(sg / 0.16) ** 2) + 0.35 * ya * np.exp(-((np.abs(sg) - 0.38) / 0.2) ** 2)
         ek = np.where(self.ust, d["ust"], -d["alt"]) * op
         s = d["en"] * self.hw * sg
         return s, (t + ek) * self.V, op
@@ -122,7 +126,7 @@ class Agiz:
         # kesit kalınlığı yan profili: köşede ince (yuvarlak ağızda köşede de tam)
         env = np.power(np.clip(1 - np.abs(sg) ** 2.6, 0, 1), 0.60)
         env = np.maximum(env, 0.16)
-        env = env * (1 - d["yuv"]) + d["yuv"] * (0.80 + 0.20 * env)
+        env = env * (1 - d["yuv"]) + d["yuv"] * (0.60 + 0.40 * env)
         # köşede üst ve alt aynı kesite gelir (yuvarlak ağızda köşede genişlik/kalınlık basamağı olmasın)
         kk = smooth(0.0, 0.62, self.kalan)
         cift = lambda a, b: np.where(ust, a, b) * kk + 0.5 * (a + b) * (1 - kk)
@@ -142,14 +146,14 @@ class Agiz:
         ko = d["kose_ileri"] * self.X
         il = il * (1 - np.abs(sg) ** 4) + ko * np.abs(sg) ** 4
         # taban: dudak satırları temas noktasındaki tabandan (kesit yön boyunca tabanı izler)
-        rh = np.radians(np.where(ust, d["donme_u"], d["donme_a"])) * (0.35 + 0.65 * env)
+        rh = np.radians(cift(d["donme_u"], d["donme_a"])) * (0.35 + 0.65 * env)
         out = np.zeros((ND, N, 3))
         for r, (v, o) in enumerate(KESIT):
             vv = v * hu * (yay if r == 0 else (1 + (yay - 1) * v))
             oo = o * kal
             if r >= 6:             # iç yüz: kalınlıktan bağımsız derinlik
                 oo = o * 0.62 * self.X * (0.45 + 0.55 * env)
-                vv = v * np.where(ust, self.hu, self.ha) * self.V * (0.4 + 0.6 * env)
+                vv = v * cift(self.hu, self.ha) * self.V * (0.4 + 0.6 * env)
             # donme (+): kırmızı yüz öne-dışa açılır: kesit dışa kıvrılır (kenar geriye, temas öne)
             v2 = vv * np.cos(rh) + oo * np.sin(rh) * 0.35
             o2 = oo * np.cos(rh) - vv * np.sin(rh)

@@ -247,7 +247,12 @@ def kur(ad, m, ay, ornek):
     # 5) bıyık
     by = ay.get("biyik")
     if by:
-        g, Um, hh = parca.biyik(A, by, None); bg = g; R, C = g.shape[:2]
+        def eski_x(s_e, t_e):
+            """kesimin dışında bıyık gerçek yüzün (yanak, sakal) önüne oturur: taban yüzeyi orada yalnız tahmindir"""
+            X_, _, _ = yz.x(np.ravel(s_e), np.ravel(t_e))
+            X_ = np.where(np.isnan(X_), -9.0, X_).reshape(np.shape(s_e))
+            return np.where((Kesim2(ay, np.asarray(s_e), np.asarray(t_e), True) > -0.02) & (X_ < ay["x_on"] + 0.004), X_ + 0.0009, -9.0)
+        g, Um, hh = parca.biyik(A, by, eski_x); bg = g; R, C = g.shape[:2]
         uvv = boya.uv(boya.B_BIYIK, np.broadcast_to(Um, (R, C)), np.broadcast_to((np.arange(R) / (R - 1))[:, None], (R, C)))
         AGb = []
         for r in range(R):
@@ -282,6 +287,19 @@ def kur(ad, m, ay, ornek):
             sm = np.abs(P0[a:b, 0].reshape(gR, gC))
             uc_ = 1 - (1 - by.get("uc_oynar", 0.12)) * smooth(0.55 * A.hw, max(1.25 * A.hw, 0.80 * by["yar"]), sm)
             P[a:b] += (dv * uc_[..., None]).reshape(-1, 3)
+            # deri/dudak bıyığın önüne geçmez: ön yüz satırları o şeklin derisinin önünde, dinlenmedeki payın en az yarısı kadar
+            def deri_x(R_):
+                kk_ = np.concatenate([A.dis[None], R_[:KD + 4]], 0).reshape(-1, 3)
+                return LinearNDInterpolator(kk_[:, :2] / 0.02, kk_[:, 2])
+            r0 = P0[a:b, 2] - deri_x(R0)(P0[a:b, :2] / 0.02); r1 = P[a:b, 2] - deri_x(RS[d])(P[a:b, :2] / 0.02)
+            r0 = np.nan_to_num(r0, nan=0.0); r1 = np.where(np.isnan(r1), r0, r1)
+            it = np.where(r0 > 0, np.clip(0.55 * r0 - r1, 0, None), 0.0).reshape(gR, gC)
+            it = np.maximum(it, gaussian_filter1d(it, 1.5, axis=1, mode="nearest"))
+            P[a:b, 2] += it.reshape(-1)
+        for pk, an, yon in (("dis_ust", "dis_u", 1.0), ("dis_alt", "dis_a", -1.0)):
+            if DURUM[d][an]:
+                a, b = ag.dil[pk]
+                P[a:b, 1] += yon * DURUM[d][an] * A.V; P[a:b, 2] -= 0.35 * DURUM[d][an] * A.X
         if DURUM[d]["dil"]:
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11)
@@ -313,8 +331,21 @@ def kur(ad, m, ay, ornek):
     # --- normaller (halka ve ilk satırlar eski yüzün normaline yumuşak geçer)
     HNc = np.stack([np.interp(np.arange(N) / N, hu, HN[hs][:, z]) for z in range(3)], 1)
 
-    def nrm(P):
-        nn = normaller(P, I, ANA)
+    J, Wt = dizi_agirlik(ag.AG)
+    jw = (Wt * (J == ji)).sum(1)
+
+    def nrm(P, th=0.0):
+        """normaller şeklin KENDİ çene açısındaki pozda hesaplanır, kemik karışımının tersiyle dinlenme uzayına döner
+        (çene inmeden hesaplanırsa O/U'da köşenin alt yarısı katlıdır: üst-alt normali 120° sıçrar, sert ton çizgisi)"""
+        c_, s_ = np.cos(-th), np.sin(-th)
+        R_ = np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1]])
+        o_ = np.array([jaw[0], jaw[1], 0.0])
+        w_ = jw[:, None]
+        nn = normaller(P * (1 - w_) + ((P - o_) @ R_.T + o_) * w_, I, ANA)
+        if th:
+            M_ = np.eye(3)[None] * (1 - jw)[:, None, None] + R_[None] * jw[:, None, None]
+            nn = np.linalg.solve(M_, nn[:, :, None])[:, :, 0]
+            nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-20
         for p in ("etek", "halka"):
             a, b = ag.dil[p]
             nn[a:b] = HN[hs]
@@ -324,8 +355,7 @@ def kur(ad, m, ay, ornek):
             q = nn[a:b] * (1 - g_) + HNc[cs] * g_
             nn[a:b] = q / np.linalg.norm(q, axis=1, keepdims=True)
         return nn
-    NR0 = nrm(W0); NS = {d: nrm(WS[d]) for d in SIRA}
-    J, Wt = dizi_agirlik(ag.AG)
+    NR0 = nrm(W0); NS = {d: nrm(WS[d], (DURUM[d] | ay.get("durum", {}).get(d, {}))["cene"] * jaw_aci) for d in SIRA}
     bilgi = dict(ic=ay.get("ic", IC_VARS))
     # --- doku
     tex = doku(m)
@@ -334,7 +364,7 @@ def kur(ad, m, ay, ornek):
     mas = maske(ay, S, T_)
     ten = np.median(im[(Kesim2(ay, S, T_)) & ~mas & ok], axis=0) if not ay.get("ten") else boya.lin(ay["ten"])
     bilgi["ten"] = ten
-    alan = boya.doldur(im, ok & ~mas)
+    alan = boya.sakal(ay, boya.doldur(im, ok & ~mas), S, T_, yari, Kesim2(ay, S, T_, True))
     # doldurulan yerlere hafif boya dokusu
     alan = alan * (1 + (0.035 * boya.gurultu(mas.shape, 6, 1) + 0.02 * boya.gurultu(mas.shape, 2.5, 2)) * mas)[..., None]
     gs = np.concatenate([A.dis[None, :, 0], R0[:, :, 0]], 0); gt = np.concatenate([A.dis[None, :, 1], R0[:, :, 1]], 0)
@@ -368,6 +398,9 @@ def kur(ad, m, ay, ornek):
     ao = 1 - (1 - ao) * et
     # gölge sıcak: yeşil/mavi biraz daha çok kararır
     atl2 = atl * np.stack([ao ** 0.80, ao, ao ** 1.04], -1)
+    atl2[y0:y1, x0:x1] = kose_dengele(atl2[y0:y1, x0:x1], sv)
+    for k_ in range(1, 7):                                      # taşma payı (U sarar)
+        atl2[y0:y1, x0 - k_] = atl2[y0:y1, x1 - k_]; atl2[y0:y1, x1 - 1 + k_] = atl2[y0:y1, x0 - 1 + k_]
     img = np.clip(boya.srgb(atl2) + 0.5, 0, 255).astype(np.uint8)
     rapor = olc(boya.srgb(atl), ten, ay, sv)
     return dict(kes=k, P2=P2, N2=N2, UV2=UV2, C2=C2, AG2=AG2, P=W0, N=NR0, PS=WS, NS=NS, UV=UV, FL=FL, J=J, W=Wt, I=I, img=img, jaw_aci=jaw_aci,
@@ -378,9 +411,11 @@ def dis_yay_u(A, ust):
     return parca.dis_yayi(A, ust)[1]
 
 
-def Kesim2(ay, S, T):
+def Kesim2(ay, S, T, oran=False):
     from yuzey import yaricap
     r = np.hypot(S, T) / yaricap(np.arctan2(T, S), ay["kesim"])
+    if oran:
+        return r - 1.0
     return (r > 0.75) & (r < 1.15) & (T < 0.0)
 
 
@@ -393,6 +428,20 @@ def maske(ay, S, T):
         for sg in (1, -1):
             d.polygon([((sg * a + yari) / (2 * yari) * n, (b + yari) / (2 * yari) * n) for a, b in c], fill=255)
     return np.asarray(im) > 0
+
+
+def kose_dengele(b, sv):
+    """Ağız köşesi (U = 0 ve 0,5): pişen gölge dinlenmedeki dar kıvrımındır; O/U'da köşe açılınca üst-alt ton basamağı ve
+    koyu çentik görünür. Köşe çevresinde üst ve alt yarı aynı tona gelir, iç satırlarda gölge U boyunca yumuşar."""
+    from scipy.ndimage import gaussian_filter1d
+    h, w = b.shape[:2]
+    u = (np.arange(w) + 0.5) / w; v = (np.arange(h) + 0.5) / h
+    sn = np.abs(np.sin(2 * np.pi * u))
+    ic = smooth(sv[1 + KD + 1], sv[1 + KD + 5], v)[:, None, None]
+    genis = gaussian_filter1d(b, w * 0.035, axis=1, mode="wrap")
+    b = b + (genis - b) * (ic * (1 - smooth(0.25, 0.70, sn))[None, :, None])
+    k = (1 - smooth(0.0, 0.42, sn))[None, :, None] * smooth(sv[1] * 0.5, sv[1 + KD] * 0.8, v)[:, None, None]
+    return b * (1 - 0.5 * k) + b[:, ::-1] * 0.5 * k
 
 
 def agirlik_haritasi():

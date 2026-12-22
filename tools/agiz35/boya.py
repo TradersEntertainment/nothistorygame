@@ -81,6 +81,27 @@ def onden(yz, UV, tex, yari=0.05, n=512):
     return c.reshape(n, n, 3), ok.reshape(n, n), S, Tt
 
 
+def sakal(ay, alan, S, T, yari, F):
+    """Bıyık kolu ve ağız köşesi çevresindeki boyalı kıl (ayar "sakal": [{"kose": [[s, t], ...] sağ yarı, "renk", "yum" metre,
+    "pay"}]): bıyık hacmi ile eski sakal arasında çıplak ten kalmasın, bıyık sakala karışsın"""
+    from PIL import Image, ImageDraw
+    from scipy.ndimage import gaussian_filter
+    n = S.shape[0]
+    for k in ay.get("sakal", []):
+        im = Image.new("L", (n, n), 0); d = ImageDraw.Draw(im)
+        for sg in (1, -1):
+            d.polygon([((sg * a + yari) / (2 * yari) * n, (b + yari) / (2 * yari) * n) for a, b in k["kose"]], fill=255)
+        m = np.asarray(im) / 255.0
+        g = gaussian_filter(m, k.get("yum", 0.0012) / (2 * yari) * n)
+        # tel: aşağı-dışa akan ince çizgi, kenarda tek tek kıl gibi dağılır
+        x = gurultu((n, n), (5.0, 0.9), 31) * 0.55 + gurultu((n, n), (9.0, 2.2), 32) * 0.45
+        g = np.clip(smooth(0.12, 0.88, g + 0.10 * x * (g * (1 - g) * 4)), 0, 1) * k.get("pay", 0.92)
+        g = g * smooth(0.0, k.get("sonus", 0.24), -F)             # kesim sınırında eski dokuya döner (sert kenar olmasın)
+        r = lin(k["renk"]) * (1 + 0.22 * x)[..., None]
+        alan = alan * (1 - g)[..., None] + np.clip(r, 0, 1) * g[..., None]
+    return alan
+
+
 def ornekle(alan, yari, s, t):
     n = alan.shape[0]
     from scipy.ndimage import map_coordinates
@@ -252,7 +273,7 @@ def biyik_dokusu(ay, bi, Sg, Tg, satir):
         return map_coordinates(g, [(q / boy) % 64, (p / dalga + np.where(m < 0, 200.3, 0.0)) % n], order=1, mode="grid-wrap")
     x = 0.60 * tel(0.00060, 5, 0.006) + 0.60 * tel(0.00026, 6, 0.004) + 0.35 * tel(0.0019, 8, 0.012)
     koyu, orta, acik = [lin(k) for k in bi["renk"]]
-    k = np.clip(0.52 + 0.34 * x, 0, 1)[..., None]
+    k = np.clip(0.52 + bi.get("tel_guc", 0.34) * x, 0, 1)[..., None]
     c = np.where(k < 0.5, koyu + (orta - koyu) * (k / 0.5), orta + (acik - orta) * ((k - 0.5) / 0.5))
     # kök gölgesi (üst kenar) ve alt/arka gölge
     c = c * (1 - 0.20 * (1 - smooth(0.0, 0.16, h)))[..., None]
