@@ -443,6 +443,14 @@ def yer_():
         grup("ortu")
         for ad, m_, ek in (("havlu", kms("8f4a32", "d9c6a4", 4, .37, .13, tuy=.22), {}), ("tisort", kms("aeb6bf", tuy=.10), {}), ("gomlek", kms("c9cdd2", "4a6a94", 2, .034, .22, tuy=.06), {})):
             if var(ad): V, F, L, d = oku(ad); kumas_ekle(V, F, L, m_, kal=.0045 if ad == "havlu" else .0026, ad=ad)
+        if var("tisort"):      # yaka ribanası ve kol ağzı: kenar boyunca dolgun şerit
+            V, F, L, d = oku("tisort"); RB = kms("4a5d78", tuy=.10); E = kenarlar(F)
+            for sec in (lambda l: abs(l[0]) < .0855 and l[2] < -.255, lambda l: l[0] > .30 and l[2] < -.012 and l[0]*.77+l[2]*-.64 > .305, lambda l: l[0] < -.30 and l[2] < -.012 and -l[0]*.77+l[2]*-.64 > .305):
+                k = {a: b for a, b in E if sec(L[a]) and sec(L[b])}; bas = [a for a in k if a not in k.values()]
+                if bas:
+                    z_ = [bas[0]]
+                    while z_[-1] in k and len(z_) < 200: z_.append(k[z_[-1]])
+                    if len(z_) > 3: boru([tuple(V[i]) for i in z_], .0052, RB, 7, True, 1)
     corap_((.745, 0, -1.155), (0, 25, 0), "7a8590", "a03a2c"); corap_((.94, 0, -.985), (0, -70, 0), "7a8590", "a03a2c", 2.1, -1.)
     grup("esya"); ayakkabi_((-.300, 0, 1.560), (0, 187, 0), 1); ayakkabi_((-.430, 0, 1.585), (0, 172, 0), -1); evrak_((.215, 0, 1.700), (-9, 180, 0))
     with ic((-.75, 0, .55), (0, 20, 0)): terlik_()

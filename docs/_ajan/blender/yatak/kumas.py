@@ -260,5 +260,19 @@ def camasir():
     T_ = [(-.23, .33), (-.23, -.12), (-.33, -.02), (-.41, -.12), (-.27, -.31), (-.085, -.345)]+[(.085*math.cos(math.pi+math.pi*i/8), -.345+.075*abs(math.sin(math.pi*i/8))) for i in range(1, 8)]+[(.085, -.345), (.27, -.31), (.41, -.12), (.33, -.02), (.23, -.12), (.23, .33)]
     P, F, _ = kesim(T_, .0135); duser("tisort", P, F, (.03, .72, -.06), -38., .72, b=.18)
     G = [(-.20, .28), (-.20, -.22), (.20, -.22), (.20, -.14), (.52, .02), (.48, .11), (.20, .00), (.20, .28)]; P, F, _ = kesim(G, .0135); duser("gomlek", P, F, (-.05, .80, -.04), 28., .66, b=.18)
+def tisort():
+    """sepetin ağzından odaya doğru sarkan tişört: yaka ve iki kısa kol dışarıda, etek ucu sepetin içinde (biçimi tek bakışta okunur)"""
+    temiz(); kutu_c((3, .1, 3), (0, -.05, 0), pah=0); kure_c((.178, .105, .178), (0, .345, 0), sur=20.); kutu_c((.1, 2, 3), (-.33, 1, 0), pah=0); kutu_c((3, 2, .1), (0, 1, .43), pah=0)
+    [boru_c([(r*math.cos(TAU*i/28), y, r*math.sin(TAU*i/28)) for i in range(29)], .014, sur=22.) for r, y in ((.195, .428), (.191, .39), (.187, .35), (.183, .31), (.179, .27), (.175, .22), (.170, .17))]
+    Vh, Fh, _ = oku("havlu"); ag_c(Vh, Fh, kal=.006, ic=.02, sur=20.)
+    T_ = [(-.21, .33), (-.215, -.10), (-.315, -.015), (-.395, -.115), (-.25, -.305), (-.085, -.345)]+[(.085*math.cos(math.pi+math.pi*i/8), -.345+.085*abs(math.sin(math.pi*i/8))) for i in range(1, 8)]+[(.085, -.345), (.25, -.305), (.395, -.115), (.315, -.015), (.215, -.10), (.21, .33)]
+    P, F, _ = kesim(T_, .0125); q = .88; c, s = math.cos(math.radians(DON)), math.sin(math.radians(DON)); V = []
+    for x, z in P:
+        # z: boy (yaka -), dışarı doğru; içte kalan yarı sepetin içinde katlanır, dışarıdaki yarı kenardan aşağı eğik başlar
+        d = .125-z*q; w = x*q*(.93 if z > 0 else 1.); y = .535+.018*math.sin(x*23+z*8)+.022*noise.noise(Vector((x*6, z*6, 3.)))+(-.55*max(0., d-.235) if d > .235 else 0.)
+        if z > 0: d = .125-z*q*.62; y += .05*math.sin(z*38)
+        V.append((d*c+w*s, y, -d*s+w*c))
+    A = coz(V, F, [(x*.93, 0., z*.93) for x, z in P], 95, None, None, kutle=.09, ger=30., kes=8., bukul=.55, kend=.0045, mes=.0045, sur=30., ad="tisort"); A = yumusat(A, F, 2, .3); kaydet("tisort", A, F, [(x, 0., z) for x, z in P])
+DON = 14.
 if __name__ == "__main__":
     for ad in sys.argv[1].split(","): globals()[ad]()

@@ -37,12 +37,63 @@ vec3 nokta(vec2 uv, float ol) {
 void fragment() {
 	vec2 uv = UV * vec2(0.36, 0.83) * 3.0;
 	uv.y = 2.5 - uv.y;
-	vec3 a = damla(uv, TIME, 1.0) + damla(uv + 3.7, TIME * 1.3, 1.7) + nokta(uv, 16.0) + nokta(uv + 1.3, 31.0) * 0.7;
+	// Damla ekranda iki pikselden küçükken tek tek parlak noktaya dönüyordu: uzaklaştıkça söner
+	float px = max(length(dFdx(uv)), length(dFdy(uv)));
+	vec3 a = (damla(uv, TIME, 1.0) + damla(uv + 3.7, TIME * 1.3, 1.7)) * smoothstep(0.012, 0.005, px) + nokta(uv, 8.0) * 0.8 * smoothstep(0.010, 0.004, px) + nokta(uv + 1.3, 15.0) * 0.6 * smoothstep(0.006, 0.0025, px);
 	vec2 su = SCREEN_UV + a.xy * vec2(-0.020, 0.030);
 	float bugu = smoothstep(0.55, 1.0, UV.y) * 0.5 + 0.12;
-	vec3 c = textureLod(ekran, su, (1.0 - clamp(a.z, 0.0, 1.0)) * bugu * 4.0).rgb;
+	vec3 c = textureLod(ekran, su, (1.0 - clamp(a.z, 0.0, 1.0)) * bugu * 1.6).rgb;
+	// Compatibility'de okunan ekran, ikinci tonlamadan sonra camın arkasını koyultur; ölçülen fark sabit bir çarpandır (camsız kareyle aynı bölge)
+	c *= 3.5;
 	c += vec3(0.020, 0.026, 0.040) * bugu + vec3(0.05, 0.045, 0.04) * clamp(a.z, 0.0, 1.0) * max(0.0, -a.y);
 	ALBEDO = c;
+}
+"""
+
+## Sokağın arkasındaki gök: kentin altından aydınlattığı yağmur bulutu (altta kirli sıcak, üstte koyu gece mavisi)
+const GOK := """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float g(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 p = UV * vec2(9.0, 7.0) + vec2(TIME * 0.012, 0.0);
+	float b = g(p) * 0.52 + g(p * 2.1 + 3.7) * 0.28 + g(p * 4.3 + 9.1) * 0.20;
+	b = smoothstep(0.30, 0.75, b);
+	float y = 1.0 - UV.y;
+	vec3 c = mix(vec3(0.090, 0.066, 0.066), vec3(0.016, 0.027, 0.062), smoothstep(0.16, 0.60, y));
+	ALBEDO = c * mix(0.72, 1.35, b) + vec3(0.026, 0.014, 0.0) * b * (1.0 - y);
+}
+"""
+
+
+## Komodindeki su bardağı: kenarında koyulaşan ince cam, içinde su; odanın panoramasını yansıtır, telefon yanınca parlar.
+## Ekran dokusu okunmaz (tonlanmış görüntü ikinci kez tonlanıp grileşiyordu): ön çarpımlı saydamlık. UV.x < 0,5 cam, > 0,5 su
+const BARDAK := """shader_type spatial;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never;
+uniform sampler2D yansi : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform float yansi_guc = 1.0;
+uniform vec3 telefon = vec3(0.0);
+uniform vec3 telefon_yer;
+varying vec3 dn;
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+vec3 pano(vec3 r, float lod) { return textureLod(yansi, vec2(atan(r.x, -r.z) * 0.15915494 + 0.5, acos(clamp(r.y, -1.0, 1.0)) * 0.31830989), lod).rgb * yansi_guc; }
+void fragment() {
+	float su = step(0.5, UV.x);
+	vec3 n0 = FRONT_FACING ? NORMAL : -NORMAL;
+	float nv = clamp(dot(n0, VIEW), 0.0, 1.0);
+	float f = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+	vec3 r = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, n0), 0.0)).xyz);
+	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec3 n = normalize((INV_VIEW_MATRIX * vec4(n0, 0.0)).xyz);
+	vec3 s = min(pano(r, 0.6), vec3(3.0)) * f;
+	vec3 l = normalize(telefon_yer - dn);
+	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.55 * pow(1.0 - nv, 3.0));
+	// suyun içinden geçen ışık ters döner: karşı yanın görüntüsü, kenarda koyu halka
+	vec3 k = refract(-v, n, 0.75);
+	vec3 ic = pano(normalize(vec3(-k.x, k.y, -k.z)), 3.0) * 0.10 + telefon * 0.16 * max(dot(-n, l), 0.0);
+	float koyu = mix(0.05 + 0.50 * pow(1.0 - nv, 2.5), 0.16 + 0.42 * pow(1.0 - nv, 1.6), su);
+	ALBEDO = s + ic * su * (FRONT_FACING ? 1.0 : 0.0);
+	ALPHA = FRONT_FACING ? koyu : koyu * 0.45;
 }
 """
 
@@ -64,6 +115,8 @@ static func _ortam(b: Bedroom) -> void:
 	e.ambient_light_color = Color("3a4a6a")
 	e.ambient_light_energy = 0.25
 	e.fog_enabled = false
+	e.background_mode = Environment.BG_COLOR      # pencerede kentin aydınlattığı bulutlu gece göğü (siyah boşluk değil)
+	e.background_color = Color(0.03, 0.045, 0.09)
 	e.glow_intensity = 0.35
 	e.glow_bloom = 0.0
 	e.glow_hdr_threshold = 1.0
@@ -90,12 +143,12 @@ static func giydir(b: Bedroom) -> void:
 		if n is MeshInstance3D or n is Label3D or n is CPUParticles3D:
 			(n as Node3D).visible = false
 	_ortam(b)
-	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 7.0
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.9
+	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 8.5
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 2.0
 	var o := b.global_position
-	var sec := {"isik_guc": isik, "dolgu": Vector3(0.042, 0.069, 0.145) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
+	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1)}
-	for ad: String in ["oda", "mob", "ortu", "esya"]:
+	for ad: String in ["zemin", "oda", "mob", "ortu", "esya"]:
 		var mi := MeshInstance3D.new()
 		mi.name = "Y_" + ad
 		mi.mesh = MM.ag("yatak", ad)
@@ -108,32 +161,64 @@ static func giydir(b: Bedroom) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Y_isikli"
 		mi.mesh = ism
+		for i in ism.get_surface_count():      # saat rakamı doygun kırmızı kalsın: AgX parlak kırmızıyı pembeye çeviriyordu
+			var km := StandardMaterial3D.new()
+			km.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			km.albedo_color = Color(0.93, 0.05, 0.03) if ism.surface_get_material(i).resource_name.begins_with("KIRMIZI") else Color(0.55, 0.68, 0.95)
+			mi.set_surface_override_material(i, km)
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(mi)
 	for l in b.find_children("*", "OmniLight3D", true, false):
 		if l != b.phone_light:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
-	b.phone_light.omni_range = 1.7
-	b.phone_light.omni_attenuation = 1.6
-	# Telefon: gövde model, ekran gelen arama
+	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
+	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,9 m'de biter.
+	b.phone_light.light_color = Color(0.70, 0.86, 1.0)
+	b.phone_light.omni_range = 1.9
+	b.phone_light.omni_attenuation = 1.35
+	b.phone_light.light_specular = 0.6
+	b.phone_light.position = Bedroom.PHONE + Vector3(0.0, 0.075, 0.0)
+	# Telefon: gövde model, ekran gelen arama. PHONE komodinin 5 cm üstünde kalıyordu; görüntü tahtaya oturur (sabit ve oyun aynı)
 	var t := MeshInstance3D.new()
 	t.mesh = MM.ag("yatak", "telefon")
 	t.material_override = MM.malzeme("yatak", "telefon")
+	t.position.y = 0.5050 - Bedroom.PHONE.y
 	b.phone.add_child(t)
 	var ek := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.0695, 0.146)
+	q.size = Vector2(0.0690, 0.1440)
 	ek.mesh = q
 	ek.rotation_degrees = Vector3(-90, 0, 0)
-	ek.position.y = 0.0050
+	ek.position.y = t.position.y + 0.0052
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
+	em.albedo_color = Color(1.15, 1.18, 1.22)
 	ek.material_override = em
 	b.phone.add_child(ek)
-	# Belgenin yazısı (çevrilen metin) modelin çerçevesinde
-	Props.label(b, b.tr("UI_BED_CERT"), Vector3(Bedroom.W / 2 - 0.014, 1.565, 0.35), 30, Color("2a2a2a"), Vector3(0, -90, 0), 0.40)
+	# Su bardağı
+	var bm := MM.ag("yatak", "bardak")
+	if bm:
+		var mi := MeshInstance3D.new()
+		mi.name = "Y_bardak"
+		mi.mesh = bm
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = BARDAK
+		m.set_shader_parameter("yansi", sec.yansi)
+		m.set_shader_parameter("yansi_guc", isik)
+		m.set_shader_parameter("telefon", Vector3(0.10, 0.13, 0.15))
+		m.set_shader_parameter("telefon_yer", o + b.phone_light.position)
+		mi.material_override = m
+		mi.layers = ODA_KATMAN
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(mi)
+	# Belgenin yazısı (çevrilen metin): düz mürekkep; kontursuz, kesiksiz kenar, kâğıdın üstünde
+	var y := Props.label(b, b.tr("UI_BED_CERT"), Vector3(Bedroom.W / 2 - 0.0075, 1.555, 0.35), 34, Color(0.015, 0.017, 0.03, 0.88), Vector3(0, -90, 0), 0.36)
+	y.alpha_cut = Label3D.ALPHA_CUT_DISABLED
+	y.outline_size = 0
+	y.render_priority = 1
 	# Cam: yağmur damlaları
 	var c := MeshInstance3D.new()
 	c.mesh = MM.ag("yatak", "camlar")
@@ -148,4 +233,36 @@ static func giydir(b: Bedroom) -> void:
 	dis.position = Vector3(0.3, SOKAK_Y, -19.5)
 	b.add_child(dis)
 	var s := SM.kur(dis, {"x": 26.0, "z": 16.4, "kepenk": true, "ek_lamba": [Vector3(-1.2, 5.07, 15.1)]})
+	_gece(s)
+	var gk := MeshInstance3D.new()
+	gk.name = "Y_gok"
+	var gq := QuadMesh.new()
+	gq.size = Vector2(150, 70)
+	gk.mesh = gq
+	var gm := ShaderMaterial.new()
+	gm.shader = Shader.new()
+	gm.shader.code = GOK
+	gk.material_override = gm
+	gk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gk.position = Vector3(0, 26, -46)
+	b.add_child(gk)
 	SM.yagmur(dis, s, Vector3(0, 9.0, 13.0), Vector3(9, 0.8, 4.2), 1100)
+
+
+## Pencereden görünen sokak saat 03.00'te: gölgelendirici, ağ ve lamba yerleri ortak (sokak_model.gd değişmez); yalnız bu odanın örneğinde
+## cephe ve kaldırımın pişmiş ışığı kısılır, sokak lambaları sodyum sarısına döner ve zayıflar.
+static func _gece(s: Node3D) -> void:
+	var g := float(OS.get_environment("YSOKAK")) if OS.has_environment("YSOKAK") else 0.42
+	var bak := {}
+	for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
+		var m := mi.material_override as ShaderMaterial
+		if m == null or bak.has(m):
+			continue
+		bak[m] = true
+		var e = m.get_shader_parameter("isik_guc")
+		m.set_shader_parameter("isik_guc", (float(e) if e != null else 2.2) * g)
+		m.set_shader_parameter("gok", Color(0.016, 0.022, 0.044))
+		m.set_shader_parameter("pus", Color(0.030, 0.034, 0.052))
+	for l: OmniLight3D in s.find_children("*", "OmniLight3D", true, false):
+		l.light_color = Color(1.0, 0.58, 0.20)
+		l.light_energy *= 0.50
