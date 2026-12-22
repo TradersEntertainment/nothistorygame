@@ -96,9 +96,65 @@ def kademeli(ad, O, malzeme="kit", k0=None, k2=False, grup=""):
     dugum(f"{ad}_k0", A0, malzeme, 0.0, 0.0, f"{ad}_k1", grup=grup)
 
 
-def sev(a, y0=-0.05, tut=lambda P: P[:, 2] < -3.8):
-    """P6 dikişi: açık kenarı havada biten toprak levhanın (yol_etek31) kenarına yere inen şev ekler. tut: şev alacak kenar köşeleri.
-    Şev kendi levhasının UV (x/2, z/2), renk ve katmanıyla sürer; levhanın kendisine dokunulmaz."""
+_Z = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "zemin_31o.json")))
+_ZH = np.array(_Z["h"])
+
+
+def arazi(x, z):
+    """Kitin çevresinde görünmeye devam eden eski zeminin yüksekliği (ikidoğrusal)"""
+    u = np.clip((np.asarray(x, float) - _Z["x0"]) / _Z["d"], 0, _ZH.shape[0] - 1.001)
+    v = np.clip((np.asarray(z, float) - _Z["z0"]) / _Z["d"], 0, _ZH.shape[1] - 1.001)
+    i, j = u.astype(int), v.astype(int)
+    a, b = u - i, v - j
+    return (_ZH[i, j] * (1 - a) + _ZH[i + 1, j] * a) * (1 - b) + (_ZH[i, j + 1] * (1 - a) + _ZH[i + 1, j + 1] * a) * b
+
+
+def etek(U, n, kenar, N0, C0, O0, genis=2.4):
+    """P6 dikişi: açık kenarı havada biten toprağın kenarından (U: köşeler, n: dışa bakan yatay birim, kenar: köşe çiftleri) eski araziye inen şev
+    (kit) ve onun dibinden dışa doğru sönen toprak kuşağı (temas: COLOR.a örtme). Dönen: (şev, kuşak)"""
+    L = np.full(len(U), 0.2)
+    for _ in range(6):
+        A = U + n * L[:, None]
+        L = np.maximum(U[:, 1] - arazi(A[:, 0], A[:, 2]), 0) * 1.5 + 0.12
+    A[:, 1] = arazi(A[:, 0], A[:, 2]) - 0.01
+    h = np.maximum(U[:, 1] - A[:, 1], 0)
+    halka = [U]
+    for t in (0.3, 0.7):                                                       # S eğrisi: üstte yuvarlanır, dipte yayılır
+        q = U + (A - U) * t
+        q[:, 1] = U[:, 1] - h * (t * t * (3 - 2 * t))
+        halka.append(q)
+    halka.append(A)
+    k = np.minimum(h / np.maximum(L, 1e-3), 1.2)[:, None]
+    nn = [N0 * 0.6 + np.array([0, 0.4, 0])] + [n * k * g + np.array([0, 1.0, 0]) for g in (1.0, 1.0, 0.3)]
+    dis = [(-0.25, 1.0), (genis * 0.35, 0.75), (genis * 0.7, 0.35), (genis, 0.0)]
+    kusak = []
+    for d, _ in dis:
+        q = A + n * d
+        q[:, 1] = arazi(q[:, 0], q[:, 2]) + 0.02 if d > 0 else (A[:, 1] + 0.02 + h * 0.06)
+        kusak.append(q)
+    up = np.tile(np.array([0, 1.0, 0]), (len(U), 1))
+
+    def ag_(R, NN, ort):
+        m = len(U)
+        P = np.concatenate(R).astype("<f4")
+        F = []
+        for i, j in kenar:
+            for r in range(len(R) - 1):
+                a, b = r * m, (r + 1) * m
+                for t in ((a + i, a + j, b + j), (a + i, b + j, b + i)):
+                    V = P[list(t)]
+                    F.append(t if np.cross(V[2] - V[0], V[1] - V[0])[1] > 0 else t[::-1])       # Godot sarımı: (c−a)×(b−a) yukarı bakmalı
+        N = np.concatenate(NN)
+        C = np.concatenate([C0] * len(R)).copy()
+        if ort is not None:
+            C[:, 3] = np.repeat([255 * o if C0.dtype.kind == "u" else o for o in ort], m)
+        return {"P": P, "N": (N / np.linalg.norm(N, axis=1, keepdims=True)).astype("<f4"), "UV": (P[:, [0, 2]] / 2).astype("<f4"), "UV2": None,
+                "C": C, "O": np.concatenate([O0] * len(R)), "I": np.array(F, "<i4")}
+    return ag_(halka, nn, None), ag_(kusak, [up] * len(dis), [o for _, o in dis])
+
+
+def sev(a, tut=lambda P: P[:, 2] < -3.8):
+    """yol_etek31'in açık kenarını bulur, etek() ile araziye indirir. Levhanın kendisine dokunulmaz. Dönen: (levha + şev, kuşak)"""
     P, I = a["P"], a["I"]
     _, w = np.unique(np.round(P, 3), axis=0, return_inverse=True)
     w = w.reshape(-1)
@@ -107,35 +163,31 @@ def sev(a, y0=-0.05, tut=lambda P: P[:, 2] < -3.8):
         for k in range(3):
             i, j = int(t[k]), int(t[(k + 1) % 3])
             say.setdefault((min(w[i], w[j]), max(w[i], w[j])), []).append((i, j, int(t[(k + 2) % 3])))
+    ok = tut(P)
     kenar = [v[0] for v in say.values() if len(v) == 1]
-    ok = tut(P) & (P[:, 1] > y0 + 0.02) & (np.abs(P[:, 0]) < 29.95)
     kenar = [(i, j, o) for i, j, o in kenar if ok[i] and ok[j]]
-    dis = {}
+    dis, ilk = {}, {}
     for i, j, o in kenar:
         d = P[j] - P[i]
         n = np.array([d[2], 0, -d[0]])
         n *= -np.sign(np.dot(n, P[o] - P[i])) / max(np.linalg.norm(n), 1e-9)
         for v in (i, j):
-            dis[w[v]] = dis.get(w[v], 0) + n
-    K = sorted({v for i, j, _ in kenar for v in (i, j)})
+            dis[w[v]] = dis.get(w[v], 0) + n * np.hypot(d[0], d[2])
+            ilk.setdefault(w[v], v)
+    K = sorted(ilk)                                                            # kaynaklı köşe başına bir köşe
     y = {v: q for q, v in enumerate(K)}
-    n = np.array([dis[w[v]] / max(np.linalg.norm(dis[w[v]]), 1e-9) for v in K])
-    U, h = P[K], (P[K][:, 1] - y0)[:, None]
-    A = U + n * (h * 1.3 + 0.10)
-    A[:, 1] = y0
-    N = n * 0.6 + np.array([0, 0.8, 0])
-    m = len(K)
-    F = []
-    for i, j, o in kenar:
-        p, q = y[i], y[j]
-        for t in ((p, q, m + q), (p, m + q, m + p)):
-            V = np.concatenate([U, A])[list(t)]
-            F.append(t if np.cross(V[2] - V[0], V[1] - V[0])[1] > 0 else t[::-1])       # Godot sarımı: (c−a)×(b−a) yukarı bakmalı
-    PP = np.concatenate([U, A]).astype("<f4")
-    b = {"P": PP, "N": np.concatenate([a["N"][K] * 0.5 + N * 0.5, N]).astype("<f4"), "UV": (PP[:, [0, 2]] / 2).astype("<f4"), "UV2": None,
-         "C": np.concatenate([a["C"][K]] * 2), "O": np.concatenate([a["O"][K]] * 2), "I": np.array(F, "<i4")}
-    b["N"] /= np.linalg.norm(b["N"], axis=1, keepdims=True)
-    return birlestir([a, b])
+    n = np.array([dis[v] for v in K])
+    U = P[[ilk[v] for v in K]].astype(float)
+    kom = {}
+    for i, j, _ in kenar:
+        kom.setdefault(y[w[i]], []).append(y[w[j]])
+        kom.setdefault(y[w[j]], []).append(y[w[i]])
+    for _ in range(8):                                                         # dalgalı kenarda halkalar birbirine girmesin: yön kenar boyunca yumuşar
+        n = np.array([n[q] + 0.5 * sum(n[k] for k in kom[q]) for q in range(len(K))])
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    v = [ilk[k] for k in K]
+    s, kusak = etek(U, n, [(y[w[i]], y[w[j]]) for i, j, _ in kenar], a["N"][v], a["C"][v], a["O"][v])
+    return birlestir([a, s]), kusak
 
 
 # Koridorun iki duvar dibinde sur dibi eteğinin çarpışma üçgenleri 9–26 cm yükselir (SurDibiEtekGovde; tests/_ist/ist3d_yuz bunu buldu).
@@ -208,6 +260,17 @@ if "p2" not in EKSIK:
         if f"duvar31_{yan}_iz" in PARCA:
             kademeli(f"sur_kol_{yan}_iz", [yerinde(f"duvar31_{yan}_iz")], PARCA[f"duvar31_{yan}_iz"].get("malzeme", "temas"), k0=20.0, grup="sur")
         G.setdefault("golge_sur", []).extend(ag(f"{a}31_{yan}", "g") for a in ("duvar", "kule"))
+# P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası
+def levha(x0, x1, y0, y1, z, kat=7):
+    P = np.array([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], "<f4")
+    I = np.array([[0, 2, 1], [0, 3, 2]], "<i4")
+    if np.cross(P[I[0][2]] - P[I[0][0]], P[I[0][1]] - P[I[0][0]])[2] > 0:       # yüzü şehre (−z) baksın
+        I = I[:, ::-1]
+    return {"P": P, "N": np.tile(np.array([0, 0, -1], "<f4"), (4, 1)), "UV": P[:, [0, 1]] / 2, "UV2": None, "C": np.tile(np.array([20, 20, 200, 128], np.uint8), (4, 1)),
+            "O": np.full(4, float(kat), "<f4"), "I": I}
+
+
+dugum("sur_astar", [levha(2.95, 17.0, -0.3, 18.9, -3.46), levha(-17.0, -2.95, -0.3, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)], "kit", grup="sur")
 # ---------------------------------------------------------------- 2. kapı takımı (P3): 31o'da kanatlar açık durur
 if "p3" not in EKSIK:
     for p in ("yuz", "oda", "koridor_on", "koridor_arka", "dis"):
@@ -230,26 +293,36 @@ if "p5" not in EKSIK:
         return (P.min(0) + P.max(0)) / 2
     DIL = [("kapi", -3.9, 1.0), ("koridor", 1.0, 16.5), ("a", -14.0, -3.9), ("b", -24.0, -14.0), ("c", -40.0, -24.0)]
     M = {id(o): merkez(o) for o in Y + E}
-    etek = [o for o in Y if o["ad"] == "yol_etek31"]
-    if etek:
-        dugum("yol_etek_k1", [sev(ornek(etek[0], "k1"))], "kit", 40.0, 2.0, grup="yol")
-        dugum("yol_etek_k0", [sev(ornek(etek[0], "k0"))], "kit", 0, 0, "yol_etek_k1", grup="yol")
+    etek_ = [o for o in Y if o["ad"] == "yol_etek31"]
+    KUSAK = []
+    if etek_:
+        (e1, _), (e0, kusak) = sev(ornek(etek_[0], "k1")), sev(ornek(etek_[0], "k0"))
+        dugum("yol_etek_k1", [e1], "kit", 40.0, 2.0, grup="yol")
+        dugum("yol_etek_k0", [e0], "kit", 0, 0, "yol_etek_k1", grup="yol")
+        KUSAK.append(kusak)
     # kapı eşiğinin iki yanındaki 1–2 cm'lik aralıktan boşluk görünüyordu (kamera 6): altına toprak
     dugum("yol_esik_alti", [ornek({"ad": "yol_toprak25_b", "yer": [-2.5, -0.047, z], "donus_y": 0, "olcek": [1, 1, 0.32], "ton": .5}, "k1") for z in (-3.80, 0.95)], "kit", grup="yol")
     dugum("yol_koridor_toprak", [yigin(1), yigin(-1)], "kit", grup="yol")
-    # P6 tabanı: evlerin altı, arkası ve sur dibi ile kaldırım arasındaki açık yer (eski döşeme levhasının yeri). P5'in toprak karosu, 3,5 cm aşağıda
+    # P6 tabanı: evlerin altı, arkası ve sur dibi ile kaldırım arasındaki açık yer (eski döşeme levhasının yeri). P5'in toprak karosu, 2 cm aşağıda (gerçek bölümde arazi −0,03'te)
     for y, isr in (("sag", 1), ("sol", -1)):
-        T = [{"ad": f"yol_toprak25_{'abc'[(i * 2 + k + (isr > 0)) % 3]}", "yer": [4.40 + 5 * i if isr > 0 else -9.40 - 5 * i, -0.035, -4.85 - 2.5 * k], "donus_y": 0, "ton": .5} for i in range(2) for k in range(12)]
+        T = [{"ad": f"yol_toprak25_{'abc'[(i * 2 + k + (isr > 0)) % 3]}", "yer": [4.40 + 5 * i if isr > 0 else -9.40 - 5 * i, -0.020, -4.85 - 2.5 * k], "donus_y": 0, "ton": .5} for i in range(2) for k in range(12)]
         kademeli(f"yol_taban_{y}_yakin", [o for o in T if o["yer"][2] > -12 and abs(o["yer"][0] + 2.5) < 8], k0=16.0, grup="yol")
         dugum(f"yol_taban_{y}", [ornek(o, "k1") for o in T if not (o["yer"][2] > -12 and abs(o["yer"][0] + 2.5) < 8)], "kit", grup="yol")
+        z = np.arange(-34.85, -4.0, 1.25)                                               # karoların evlerin arkasındaki dış kenarı (x ±14,4)
+        U = np.stack([np.full(len(z), 14.4 * isr), np.full(len(z), -0.020), z], 1)
+        k = ornek(T[0], "k1")
+        s_, ku = etek(U, np.tile([float(isr), 0, 0], (len(z), 1)), [(i, i + 1) for i in range(len(z) - 1)], np.tile([0, 1.0, 0], (len(z), 1)), np.repeat(k["C"][:1], len(z), 0), np.repeat(k["O"][:1], len(z), 0))
+        dugum(f"yol_taban_{y}_sev", [s_], "kit", grup="yol")
+        KUSAK.append(ku)
+    dugum("yol_kusak_temas", KUSAK, "temas", grup="yol")
     for ad, z0, z1 in DIL:
-        S = [o for o in Y + E if o not in etek and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
+        S = [o for o in Y + E if o not in etek_ and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
         for m in ("kit", "temas", "kumas"):
             kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not kucuk(o)], m, k0=16.0, grup="yol")
             for y, f in (("sol", lambda x: x < 0), ("sag", lambda x: x >= 0)):
                 kademeli(f"ot_{ad}_{y}_{m}", [o for o in S if mal(o) == m and kucuk(o) and f(M[id(o)][0])], m, k0=12.0, grup="yol")
     for i, (x0, x1) in enumerate(((-31, -20.5), (-20.5, -12), (12, 20.5), (20.5, 31))):      # sur dibi: sokağın dışındaki etek otu
-        S = [o for o in Y + E if o not in etek and x0 <= M[id(o)][0] < x1]
+        S = [o for o in Y + E if o not in etek_ and x0 <= M[id(o)][0] < x1]
         for m in ("kit", "temas"):
             kademeli(f"ot_etek{i + 1}_{m}", [o for o in S if mal(o) == m], m, k0=12.0, grup="yol")
     G.setdefault("golge_yol", []).extend(tasi(ag(o["ad"], "g"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1))) for o in E if "g" in PARCA[o["ad"]]["kademe"])

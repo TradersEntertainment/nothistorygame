@@ -1,18 +1,19 @@
 shader_type spatial;
-// IST3D dumanı (P6): P5'in puf dokusu; RGB = ışık payı (gri), A = örtme. Renk GÜN kipinden: gölgeli yan `golge`, güneş gören yan `isik`.
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+// IST3D duman pufu (P5'in puf5 gölgelendiricisi). COLOR.r = koyuluk, COLOR.g = yangın payı, COLOR.a = örtme (yaşam eğrisi);
+// ışık ve gölge rengi duman.json'un gün satırından.
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform sampler2D puf : filter_linear_mipmap, repeat_disable;
-uniform vec3 isik = vec3(0.62, 0.58, 0.52);
-uniform vec3 golge = vec3(0.24, 0.23, 0.22);
-varying flat vec2 don;
+uniform vec3 isik = vec3(1.18, 1.0, 0.8);
+uniform vec3 golge = vec3(0.21, 0.19, 0.17);
+uniform float alev_kat = 2.3;
 void vertex() {
-	don = vec2(cos(INSTANCE_CUSTOM.x), sin(INSTANCE_CUSTOM.x));
-	float s = length(MODEL_MATRIX[0].xyz);
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
+	mat4 w = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
+	float c = cos(INSTANCE_CUSTOM.x), s = sin(INSTANCE_CUSTOM.x), b = length(MODEL_MATRIX[0].xyz);
+	w = w * mat4(vec4(c * b, -s * b, 0.0, 0.0), vec4(s * b, c * b, 0.0, 0.0), vec4(0.0, 0.0, b, 0.0), vec4(0.0, 0.0, 0.0, 1.0));
+	MODELVIEW_MATRIX = VIEW_MATRIX * w;
 }
 void fragment() {
-	vec2 u = UV - 0.5; u = vec2(u.x * don.x - u.y * don.y, u.x * don.y + u.y * don.x) + 0.5;
-	vec4 t = texture(puf, clamp(u, vec2(0.0), vec2(1.0)));
-	ALBEDO = mix(golge, isik, clamp(t.r * 1.15 - 0.08, 0.0, 1.0)) * COLOR.rgb;
-	ALPHA = t.a * COLOR.a * smoothstep(0.6, 2.2, length(VERTEX));     // yüze yapışmasın
+	vec4 t = texture(puf, UV);
+	ALBEDO = mix(golge, isik, clamp((t.r - 0.34) / 0.66, 0.0, 1.0)) * COLOR.r * 2.2 + COLOR.g * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35;
+	ALPHA = t.a * COLOR.a * smoothstep(0.5, 2.0, length(VERTEX));      // P6: yüze yapışmasın
 }

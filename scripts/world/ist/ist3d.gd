@@ -63,6 +63,11 @@ static func eksik(bolge: String, plan := {}) -> String:
 	for k in DOKU:
 		if not ResourceLoader.exists(KOK + DOKU[k]):
 			return k
+	for k in ["alev", "puf_a", "puf_b"]:
+		if not ResourceLoader.exists(KOK + "doku/%s.png" % k):
+			return "doku/" + k
+	if Ates.tablo().is_empty():
+		return "duman.json"
 	if not ResourceLoader.exists(KOK + "dunya/%s.png" % l["cerceve"]):
 		return "dunya/" + String(l["cerceve"])
 	for ad: String in l["plan"]:
@@ -118,7 +123,7 @@ static func saat(yeni: String, we: WorldEnvironment, gunes: DirectionalLight3D, 
 	Gun.ortama(yeni, we, gunes, gok)
 	for ad in GOLGELENDIRICI:
 		Gun.malzemeye(malzeme(ad) as ShaderMaterial, yeni, we.environment if we != null else null)
-	Ates.saat(Gun.GUN[yeni])
+	Ates.saat(yeni)
 
 
 # ------------------------------------------------------------------ kurulum
@@ -167,15 +172,11 @@ static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 	for d: Dictionary in l["dugum"]:
 		if d["ebeveyn"] != null:
 			(dug[d["ad"]] as Node3D).visibility_parent = (dug[d["ad"]] as Node).get_path_to(dug[d["ebeveyn"]])
-	var i := 0
+	var at: Array[Vector3] = []
 	for a: Node3D in sec.get("ates", []):
 		if is_instance_valid(a) and Kes.icinde(a.global_position, bolge):
-			var y := kok.to_local(a.global_position)
-			if y.y < 1.0:
-				Ates.ates(kok, Vector3(y.x, 0.10, y.z), 1.0, i)
-			else:                                                          # tüten yanık ev: duman duvar başının altından, içeriden çıkar
-				Ates.duman(kok, y + Vector3(0, -1.2, 0), 1.0, 14, 7.0, 0.42, "puf_a")
-			i += 1
+			at.append(kok.to_local(a.global_position))
+	Ates.kur(kok, at)
 	var t_dug := Time.get_ticks_usec()
 	var kes := {}
 	if sec.has("kes"):

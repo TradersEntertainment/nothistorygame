@@ -86,4 +86,7 @@ for f in ("puf_a.png", "puf_b.png", "alev.png"):
     y = f"{T}/p5/devir/ist3d/p5/cikti/{f}"
     if os.path.exists(y):
         shutil.copy(y, f"{D}/{f}"); open(f"{D}/{f}.import", "w").write(IKI % ("doku/" + f, 2, "true"))
+y = f"{T}/p5/devir/ist3d/p5/cikti/duman.json"
+if os.path.exists(y):
+    shutil.copy(y, f"{os.path.dirname(D)}/duman.json")
 print({f: os.path.getsize(f"{D}/{f}") // 1024 for f in sorted(os.listdir(D)) if f.endswith(".png")})

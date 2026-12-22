@@ -67,11 +67,24 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 	if we != null and we.environment != null:
 		var e := we.environment
 		e.tonemap_exposure = g["poz"]
-		e.fog_density = g["sis"]
+		if g.has("sis_bas"):                                               # KARAR 3: yakında pus yok; kit de kişi de aynı ortam sisinden geçer
+			var d: Vector3 = g["sis_d"]                                    # gun_yaz.py uydurur: son (m), eğri, en çok
+			e.fog_mode = Environment.FOG_MODE_DEPTH
+			e.fog_depth_begin = g["sis_bas"]
+			e.fog_depth_end = d.x
+			e.fog_depth_curve = d.y
+			e.fog_density = d.z
+		else:
+			e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			e.fog_density = g["sis"]
 		e.ambient_light_color = k[2]
 		e.ambient_light_energy = k[3]
 		if gok:
 			e.fog_light_color = k[4]
+		if g.has("sis_renk"):
+			var r: Variant = g["sis_renk"]
+			e.fog_light_color = r if r is Color else Color(r.x, r.y, r.z).linear_to_srgb()
+		if gok:
 			var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky != null else null
 			if sm != null:
 				sm.sky_top_color = k[5]

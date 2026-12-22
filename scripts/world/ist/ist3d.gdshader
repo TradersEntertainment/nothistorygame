@@ -57,18 +57,18 @@ void fragment() {
 	a = mix(a, a * mix(vec3(0.62, 0.68, 0.50), vec3(0.60, 0.57, 0.53), yer), ny); a = mix(a, vec3(0.30, 0.34, 0.17) * (0.55 + 0.9 * lu), 0.55 * yosun);
 	// --- ıslaklık: gözenekli yüz koyulur ve doyar; su yatay yüzde ve çukurda toplanır
 	float su = max(islak * clamp(0.55 + 0.45 * max(Ng.y, 0.0) + 0.6 * cukur, 0.0, 1.0), yer * smoothstep(0.25, 0.95, ny)); float gol = islak * smoothstep(0.75, 0.98, Ng.y) * smoothstep(0.50, 0.75, mk.b + 0.8 * cukur); gol = max(gol, yer * smoothstep(0.88, 1.0, nem));
-	a *= mix(vec3(1.0), vec3(0.60, 0.61, 0.63) + 0.10 * a, su); a = mix(a, vec3(0.29, 0.25, 0.195), 0.65 * gol * yer);    // tekerlek izinde duran su bulanıktır
+	a *= mix(vec3(1.0), vec3(0.60, 0.61, 0.63) + 0.10 * a, su); a = mix(a, vec3(0.27, 0.225, 0.165), 0.70 * gol * yer);    // tekerlek izinde duran su bulanıktır
 	// --- kabartma. Uzakta eğim zaten mip ile söner; kalanı pürüze aktarılır (parıltı titremesin)
-	vec2 n = ((q.rg * 2.0 - 1.0) + (nc.rg * 2.0 - 1.0) * ig) * (1.0 - 0.85 * gol);
+	vec2 n = ((q.rg * 2.0 - 1.0) * (1.0 - 0.65 * su * yer) + (nc.rg * 2.0 - 1.0) * ig) * (1.0 - 0.85 * gol);    // ıslak çamurda sayfa eğimi kısılır: BC3 basamağı parıltıda kare kare görünür, biçimi ağ taşır
 	vec3 b1 = cross(p2, N), b2 = cross(N, p1), Tu = b1 * u1.x + b2 * u2.x, Bv = b1 * u1.y + b2 * u2.y; float s = inversesqrt(max(max(dot(Tu, Tu), dot(Bv, Bv)), 1e-20)) * (dot(cross(p1, p2), N) < 0.0 ? -1.0 : 1.0);   // UV'den türev TBN: teğet akışı yok
 	// işaret ZORUNLU: Compatibility çizicisi y eksenini çevirerek çizer; işaretsiz hâlinde bütün kabartma ÇUKUR görünüyordu (ölçüldü 22.12.2026, sina.gd KUBBE)
 	NORMAL = normalize(N - (Tu * n.x + Bv * n.y) * s);                                                        // n = yüksekliğin +U ve +V yönündeki eğimi
 	vec3 Np = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float g = COLOR.r * dun_o.x * clamp((1.15 + Np.y) / (1.15 + Ng.y), 0.4, 1.7), y = COLOR.g * dun_o.y * clamp((1.15 - Np.y) / (1.15 - Ng.y), 0.4, 1.7);
 	vec3 isi = (mix(gok_ufuk, gok_ust, clamp(0.25 + 0.35 * Np.y, 0.0, 1.0)) * g + (yer_sekme + yangin) * y) * mix(1.0, q.a, 0.85);
-	float pz = mix(clamp(q.b + 0.10 * kr, 0.3, 1.0), mix(0.42, 0.12, gol), su), oy = min(2.0 * (dot(n1, n1) + dot(n2, n2)) + 0.08 * smoothstep(3.0, 14.0, uzk), 0.25);
+	float pz = mix(clamp(q.b + 0.10 * kr, 0.3, 1.0), mix(0.42 + 0.06 * yer, 0.12, gol), su), oy = min(2.0 * (dot(n1, n1) + dot(n2, n2)) + 0.08 * smoothstep(3.0, 14.0, uzk), 0.25);
 	// --- parlak yüzün göğü yansıtması (ıslak taş, dövme demir, cilalı mermer); pürüz 0,65 üstünde hiç yok, kuru taşın formülü değişmez
-	float md = kat > 20.5 && kat < 21.5 ? 0.80 * smoothstep(0.82, 0.45, q.b) * (1.0 - kr) : 0.0, duz = 1.0 - smoothstep(0.20, 0.65, pz); vec3 Rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz, F0 = mix(vec3(0.04 + 0.22 * gol), dog(a), md);
+	float md = kat > 20.5 && kat < 21.5 ? 0.80 * smoothstep(0.82, 0.45, q.b) * (1.0 - kr) : 0.0, duz = 1.0 - smoothstep(0.20, 0.65, pz); vec3 Rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz, F0 = mix(vec3(0.04 + 0.05 * gol), dog(a), md);
 	vec3 yan = mix(yer_sekme * 0.5 * COLOR.g * dun_o.y + yangin * COLOR.g, mix(gok_ufuk, gok_ust, clamp(Rw.y * 1.4, 0.0, 1.0)) * COLOR.r * dun_o.x, smoothstep(-0.25, 0.25, Rw.y)) * (F0 + (1.0 - F0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0) * (1.0 - pz)) * max(duz, md * 0.8) * q.a;
 	vec3 al = dog(a); float sp = mix(0.3, 0.5, su); al_l = al * (1.0 - md); f0_l = mix(vec3(0.16 * sp * sp), al, md); ao_l = mix(1.0, q.a, 0.35); is_l = al * isi * (1.0 - 0.75 * md) + yan;
 	ALBEDO = a; METALLIC = md; ROUGHNESS = sqrt(clamp(pz * pz + oy, 0.0, 1.0)); SPECULAR = sp;

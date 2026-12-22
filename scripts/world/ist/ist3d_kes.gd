@@ -16,10 +16,10 @@ const ALAN := {
 		{"kutu": AABB(Vector3(-3.55, 13.95, -3.6), Vector3(0.85, 10.0, 8.95)), "kal": TERAS},
 		{"kutu": AABB(Vector3(2.70, 13.95, -3.6), Vector3(0.85, 10.0, 8.95)), "kal": TERAS},
 		{"kutu": AABB(Vector3(16.55, 13.95, -3.6), Vector3(1.05, 10.0, 8.95)), "kal": TERAS},
-		{"kutu": AABB(Vector3(-3.39, 18.1, 5.3), Vector3(0.69, 5.9, 0.9))},                               # kulelerin arka köşesinde eski silmenin kit silmesinden taşan ucu (konsolların arasından da görünüyordu)
-		{"kutu": AABB(Vector3(2.70, 18.1, 5.3), Vector3(0.69, 5.9, 0.9))},
-		{"kutu": AABB(Vector3(-3.90, 18.1, 5.6), Vector3(0.52, 1.8, 1.0))},
-		{"kutu": AABB(Vector3(3.38, 18.1, 5.6), Vector3(0.52, 1.8, 1.0))},
+		{"kutu": AABB(Vector3(-3.46, 18.05, 5.3), Vector3(0.76, 5.95, 0.9))},                               # kulelerin arka köşesinde eski silmenin kit silmesinden taşan ucu (konsolların arasından da görünüyordu)
+		{"kutu": AABB(Vector3(2.70, 18.05, 5.3), Vector3(0.76, 5.95, 0.9))},
+		{"kutu": AABB(Vector3(-3.90, 18.05, 5.6), Vector3(0.52, 1.8, 1.0))},
+		{"kutu": AABB(Vector3(3.38, 18.05, 5.6), Vector3(0.52, 1.8, 1.0))},
 		{"kutu": AABB(Vector3(-6.35, 19.13, -3.25), Vector3(0.5, 4.0, 2.15))},                             # eski sancak ve direği: kitinki aynı yerde (kule31_*_tepe, _sancak)
 		{"kutu": AABB(Vector3(-3.76, -0.6, -4.2), Vector3(7.52, 14.6, 22.74))},                           # kapı gözü, oda, koridor, dış kapı (z ≤ 18,54)
 	],
