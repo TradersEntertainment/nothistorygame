@@ -41,3 +41,5 @@
   Birleştirme: hep görünen küçük yer parçaları, etek otları, iki kulenin izleri ve sancakları tek düğümde: 140 → 120 düğüm.
   `IST3DCARP` PASS fark 0. `IST3DYUZ` FAIL kotu 2 (9'dan): sur, kule, niş, zemin ve kapı içi tam geçiyor; kalan ikisi P4 saçağı (55,1 cm, sınır 55) ve P3 kapı mili taşı (1,9 cm, sınır 1,55).
   Kamera 1'in üçgen fazlası P5'in is lekelerinden: leke başına 2.400–15.600 üçgen; P5'e yazıldı.
+- 20:28 · **GOZ_ARA1 P6-1 çözüldü (tünelin ucundaki lacivert levha).** O, kapının önündeki yıkık köprünün çukuruydu; bugün onu 17 cm yüksek dış eşik gizliyor. P3'ün dış kapı tabanı 0'da olduğu için eşik kaybolmuştu (oyuncu da orada 17 cm havada dururdu). Taban çarpışma kotuna çıktı, önüne kitin kendi eşik taşları kondu.
+  Sınamanın kör noktası kapatıldı: `IST3DYUZ zemin` 12 cm'den yüksek zemini moloz sayıp atlıyordu; dış kapıda artık 20 cm'ye kadar ve z 18,5'e kadar ölçüyor. Sonuç: 5.638 noktanın hepsi sınırda. Toplam kotu 2 (P4 saçağı, P3 mili).

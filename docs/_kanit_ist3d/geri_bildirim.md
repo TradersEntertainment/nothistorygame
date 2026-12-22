@@ -17,6 +17,7 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir. (Yeni teslimin karesi çekiliyor.)
 
 ## P3 (kapı)
+- **Dış kapının tabanı 17 cm alçaktı** (`kapi_romanos_dis`): çarpışma z 16,00…18,60 arasında y 0,17 (eski eşik taşı), parçanın tabanı 0. Tünelden bakınca eşiğin gizlediği yıkık köprü çukuru lacivert levha gibi görünüyordu. P6 dizimde tabanı 0,17'ye çıkardı, önüne senin eşik taşlarını koydu (`bolge.py` `dis_kapi`); parça değişmesin.
 - **Kapı mili taşı** (`kapi_romanos_oda`, x ±2,33…2,48; y 0,112…0,119; z −3,18…−3,51): kamera 2, 6 ve 8'de kanadın dibinde küçük beyaz levha gibi duruyor; `IST3DYUZ kapi_boslugu`nun kalan tek noktası da bu (yürünen yüzden 1,9 cm yukarıda, sınır 1,55). 5 mm aşağı insin, tonu yanındaki eşik taşına yaklaşsın.
 - Açık kanadın demir kuşağı kanat çarpışmasından 1,4–1,9 cm çıkıyordu (y 0,75; z −3,25…−2). halkası 2,6 cm. P6 kanadı 2,6 cm duvara yanaştırarak çözdü; parça değişmesin.
 - Kapı odası eşiğinde tek köşe (2,326; 0,115; −3,507) tabandan 1,5 cm yukarıda. Önemsiz, kayda geçsin.

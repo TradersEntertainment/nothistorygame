@@ -195,6 +195,26 @@ ETEK_KORIDOR = [[(-2.39, .26, 6.36), (-1.89, .17, 6.86), (-3.73, .31, 8.03)], [(
                 [(-1.39, .09, 7.36), (-2.71, .09, 9.36), (-3.22, .18, 8.69)], [(3.44, .17, 8.40), (1.91, .17, 6.84), (2.41, .26, 6.34)], [(3.44, .17, 8.40), (3.01, .09, 8.97), (1.91, .17, 6.84)], [(3.01, .09, 8.97), (1.41, .09, 7.34), (1.91, .17, 6.84)]]
 
 
+def dis_kapi(k):
+    """Dış kapının içi çarpışmada 17 cm yüksek (z 16,00…18,60; bugünkü eşik taşı), P3'ün tabanı 0'da: taban eşik kotuna çıkar, önüne kapı gözünün kendi
+    eşik taşları konur. Yoksa oyuncu orada havada durur ve eşiğin gizlediği yıkık köprü çukuru tünelden görünür."""
+    a = dict(ag("kapi_romanos_dis", k))
+    P = a["P"] = a["P"].copy()
+    T = P[a["I"]]
+    tab = (abs(T[:, :, 0]) <= 2.502).all(1) & (T[:, :, 1] > -0.05).all(1) & (T[:, :, 1] < 0.046).all(1)
+    v = np.unique(a["I"][tab])
+    P[v, 1] += 0.1715
+    P[v, 2] = 16.10 + (P[v, 2] - P[v, 2].min()) * (18.59 - 16.10) / (P[v, 2].max() - P[v, 2].min())
+    o = ag("kapi_romanos_oda", k)
+    T = o["P"][o["I"]]
+    e = (abs(T[:, :, 0]) < 2.56).all(1) & (T[:, :, 1] < 0.12).all(1) & (T[:, :, 2] < -3.84).all(1)
+    kul, y = np.unique(o["I"][e], return_inverse=True)
+    es = {q: (o[q][kul].copy() if o[q] is not None else None) for q in ("P", "N", "UV", "UV2", "C", "O")}
+    es["I"] = y.reshape(-1, 3).astype("<i4")
+    es["P"] += np.array([0, 0.170 - es["P"][:, 1].max(), 15.985 - es["P"][:, 2].min()], "<f4")
+    return [a, es]
+
+
 def yigin(isr, d=0.12):
     """P6: o üçgenlerin görünen karşılığı: duvar dibine sürüklenmiş toprak (üst yüzü çarpışmada, kenarı yere yayılır). Renk ve katman yol_toprak25_a'nın toprağı."""
     x = np.arange(0.70, 2.72, d)
@@ -271,7 +291,11 @@ dugum("sur_astar", [levha(2.95, 17.0, -0.3, 18.9, -3.46), levha(-17.0, -2.95, -0
 # ---------------------------------------------------------------- 2. kapı takımı (P3): 31o'da kanatlar açık durur
 if "p3" not in EKSIK:
     for p in ("yuz", "oda", "koridor_on", "koridor_arka", "dis"):
-        kademeli(f"kapi_{p}", [yerinde(f"kapi_romanos_{p}")], grup="kapi")
+        if p == "dis":
+            dugum("kapi_dis_k1", dis_kapi("k1"), "kit", round(11.0 + yari_kosegen([ag("kapi_romanos_dis", "k1")]), 2), 2.0, None, grup="kapi")
+            dugum("kapi_dis_k0", dis_kapi("k0"), "kit", 0, 0, "kapi_dis_k1", grup="kapi")
+        else:
+            kademeli(f"kapi_{p}", [yerinde(f"kapi_romanos_{p}")], grup="kapi")
         G.setdefault("golge_kapi", []).append(ag(f"kapi_romanos_{p}", "g"))
     for y in ("sol", "sag"):
         o = yerinde(f"kapi_romanos_kanat_{y}", "acik")
@@ -367,7 +391,7 @@ for ad, L in G.items():
 # yürünen yüzün sınaması için yalnız zemin parçaları (moloz, ot, taş, sahte gölge olmadan): tests/_ist/ist3d_zemin.res
 if "p5" not in EKSIK:
     Z = [o for o in Y if mal(o) == "kit" and o["ad"].startswith(("yol_doseme", "yol_kenar", "yol_ara"))]
-    yaz(f"{ARA}/_zemin.i3d", birlestir([ornek(o, "k0") for o in Z] + ([ag("kapi_romanos_dis", "k0")] if "p3" not in EKSIK else []) + [yigin(1), yigin(-1)]), ad="_zemin")
+    yaz(f"{ARA}/_zemin.i3d", birlestir([ornek(o, "k0") for o in Z] + (dis_kapi("k0") if "p3" not in EKSIK else []) + [yigin(1), yigin(-1)]), ad="_zemin")
 ev_plan = {k: [q["yan"], q["z_orta"], q["uzunluk"], q["h"], q["durum"]] for k, q in OLC.items()}
 plan = {"bolge": "cadde", "cerceve": "31o", "plan": {k: v for k, v in ev_plan.items() if k in EV}, "eksik": EKSIK, "yer_tutucu": yer_tutucu, "dugum": DUGUM, "kaynak": KAYNAK}
 json.dump(plan, open(f"{ARA}/plan.json", "w"), ensure_ascii=False, indent=1)

@@ -80,11 +80,11 @@ func _is() -> void:
 	_yaz("kapi_ic", a, 0.01, -INF)
 	# 4) yürünen yüz
 	a = {}
-	for iz in range(-135, 74):
+	for iz in range(-135, 75):
 		for ix in range(-17, 18):
 			if iz > -16 and absf(ix * ADIM) > 2.4:
 				continue
-			_olc(a, Vector3(ix * ADIM + 0.03, 1.2, iz * ADIM + 0.03), Vector3(0, -1, 0), 1.6, ZEMIN, 0.12)
+			_olc(a, Vector3(ix * ADIM + 0.03, 1.2, iz * ADIM + 0.03), Vector3(0, -1, 0), 1.6, ZEMIN, 0.12 if iz < 64 else 0.20)      # dış kapının eşiği (z ≥ 16) çarpışmada 0,17
 	_yaz("zemin", a, 0.01, -0.03)
 	# 5) evler: caddeden iki yana
 	a = {}
