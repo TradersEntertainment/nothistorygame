@@ -1,0 +1,76 @@
+# zemin_doku.py [asfalt|karo|granit|harita|hepsi] : zeminin dokularını kodla üretir (numpy; hazır fotoğraf yok) → out/z_*.png
+#   z_asfalt (2,5 m döşenir), z_karo (2,4 m = 6×6 karo, döşenir), z_granit (1 m): _renk (sRGB) + _nh (R,G: eğim, B: yükseklik)
+#   z_harita (80 m × 14,4 m, x'te döner): R ton, G su yüzeyi (0,5 = kıyı), B çatlak/yama kenarına uzaklık, 51 px/m
+import sys, os, time; import numpy as np; from PIL import Image; from scipy import ndimage as nd
+OUT = "/root/is/blender/sokak/out/"; os.makedirs(OUT,exist_ok=True); rg = np.random.default_rng(1453)
+def gur(h,w,ol,okt=5,dus=0.5,iz=None,tohum=0):
+    """döşenebilir fBm: ol = görüntü başına dalga sayısı (y,x)"""
+    r = np.random.default_rng(tohum+7); t = np.zeros((h,w),np.float32); a = 1.; top = 0.; oy, ox = ol
+    for k in range(okt):
+        ny, nx = max(1,int(round(oy*2**k))), max(1,int(round(ox*2**k)))
+        if ny*2 > h or nx*2 > w: break
+        g = r.random((ny,nx)).astype(np.float32); g = np.pad(g,3,mode='wrap'); Y = (np.arange(h)+0.5)/h*ny-0.5+3; X = (np.arange(w)+0.5)/w*nx-0.5+3
+        t += a*nd.map_coordinates(g,np.meshgrid(Y,X,indexing='ij'),order=3,mode='nearest').astype(np.float32); top += a; a *= dus
+    t /= top; return t
+def norm(a,p=1.): lo, hi = np.percentile(a,p), np.percentile(a,100-p); return np.clip((a-lo)/(hi-lo+1e-9),0,1)
+def hucre(h,w,n,tohum,titre=0.9,olc=(1,1)):
+    """döşenebilir Voronoi: en yakın/ikinci uzaklık ve hücre no"""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(tohum); ny, nx = n; gy, gx = np.meshgrid(np.arange(ny),np.arange(nx),indexing='ij'); p = np.stack([(gy+0.5+titre*(r.random((ny,nx))-0.5))/ny*h,(gx+0.5+titre*(r.random((ny,nx))-0.5))/nx*w],-1).reshape(-1,2); no = np.arange(len(p)); P = []; N = []
+    for dy in (-1,0,1):
+        for dx in (-1,0,1): P.append(p+[dy*h,dx*w]); N.append(no)
+    P = np.concatenate(P); N = np.concatenate(N); m = ((P > [-h*0.15,-w*0.15]) & (P < [h*1.15,w*1.15])).all(1); P, N = P[m], N[m]
+    t = cKDTree(P); yy, xx = np.mgrid[0:h,0:w]; d, i = t.query(np.stack([yy.ravel()+.5,xx.ravel()+.5],-1),k=2,workers=2); return d[:,0].reshape(h,w).astype(np.float32), d[:,1].reshape(h,w).astype(np.float32), N[i[:,0]].reshape(h,w)
+def srgb(a): return np.where(a <= 0.0031308,a*12.92,1.055*np.maximum(a,1e-9)**(1/2.4)-0.055)
+def yaz(ad,renk,y,m_px,guc=1.):
+    """y: metre cinsinden yükseklik; eğim R,G (dünya x, z), B: yükseklik 0..1"""
+    dx = (np.roll(y,-1,1)-np.roll(y,1,1))/2*m_px*guc; dz = (np.roll(y,-1,0)-np.roll(y,1,0))/2*m_px*guc; n = np.stack([-dx,-dz,np.ones_like(dx)],-1); n /= np.linalg.norm(n,axis=-1,keepdims=True)
+    Image.fromarray((srgb(np.clip(renk,0,1))*255+0.5).astype(np.uint8)).save(OUT+f"z_{ad}_renk.png"); nh = np.stack([n[...,0]*0.5+0.5,n[...,1]*0.5+0.5,norm(y,0.2)],-1); Image.fromarray((nh*255+0.5).astype(np.uint8)).save(OUT+f"z_{ad}_nh.png"); print("DOKU",ad,renk.shape,"ort",renk.mean((0,1)).round(3),"eğim",float(np.degrees(np.arccos(n[...,2])).mean().round(1)),flush=True)
+def asfalt(N=2048,L=2.5):
+    px = N/L; y = np.zeros((N,N),np.float32); c = np.full((N,N,3),0.030,np.float32)*np.array([1.,1.,1.04],np.float32)
+    zem = gur(N,N,(10,10),7,0.6,tohum=1); c *= (0.8+0.5*zem)[...,None]; y += (zem-0.5)*0.004
+    for n, r_, tn, yk in ((150,0.0075,3,0.0022),(280,0.0042,5,0.0013)):      # iri ve ince agrega: yuvarlak taş, yarı gömülü
+        d, d2, no = hucre(N,N,(n,n),tn,0.95); r = np.random.default_rng(tn); rr = (r_*px*(0.55+0.65*r.random(n*n)))[no]; gor = (r.random(n*n) < 0.72)[no]; t = np.clip(1-(d/rr)**2,0,1)*gor; kub = np.sqrt(t); gom = (0.5+0.5*r.random(n*n))[no]; y = np.maximum(y,y*0.3+kub*yk*gom)
+        rn = np.array([(0.060,0.060,0.064),(0.085,0.082,0.080),(0.045,0.047,0.052),(0.105,0.098,0.090),(0.055,0.050,0.046)],np.float32)[r.integers(0,5,n*n)][no]*(0.75+0.5*r.random(n*n))[no][...,None]; m = np.clip(kub*2.2,0,1)[...,None]*0.62; c = c*(1-m)+rn*m
+    ince = gur(N,N,(260,260),3,0.6,tohum=9); y += (ince-0.5)*0.0006; c *= (0.88+0.24*ince)[...,None]; yaz("asfalt",c,y,px,0.85)
+def karo(N=2048,L=2.4,n=6):
+    """40 cm'lik beton karo: pahlı kenar, derz, aşınma, köşe kırığı; her karo hafif eğik ve ayrı tonda"""
+    px = N/L; r = np.random.default_rng(21); yy, xx = np.mgrid[0:N,0:N].astype(np.float32)/N*n; w1 = (gur(N,N,(24,24),4,0.55,tohum=31)-0.5)*0.022; w2 = (gur(N,N,(24,24),4,0.55,tohum=32)-0.5)*0.022; iy, ix = np.floor(yy).astype(int)%n, np.floor(xx).astype(int)%n; fy, fx = (yy+w1)-np.floor(yy), (xx+w2)-np.floor(xx)
+    kx = np.minimum(fx,1-fx)*0.4; ky = np.minimum(fy,1-fy)*0.4; k = np.minimum(kx,ky)-0.0035; kose = np.hypot(kx,ky); kr = (r.random((n,n,4))**3*0.055)[iy,ix]; kc = np.select([(fx < .5)&(fy < .5),(fx >= .5)&(fy < .5),(fx < .5)&(fy >= .5)],[kr[...,0],kr[...,1],kr[...,2]],kr[...,3])
+    kg = gur(N,N,(40,40),4,0.6,tohum=33); k = np.minimum(k,(kx+ky)-kc*(0.7+0.6*kg)); yz = np.clip(k/0.006,0,1); ust = yz*yz*(3-2*yz)
+    eg = (r.normal(0,0.006,(n,n,2)))[iy,ix]; yk = r.normal(0,0.0012,(n,n))[iy,ix]; duz = gur(N,N,(14,14),6,0.55,tohum=34); kum = gur(N,N,(300,300),3,0.65,tohum=35); d, d2, no = hucre(N,N,(210,210),36); goz = np.clip(1-d/(px*0.0026*(0.4+1.2*np.random.default_rng(3).random(210*210)))[no],0,1)*(np.random.default_rng(4).random(210*210) < 0.16)[no]
+    y = ust*(0.0075+yk+((fx-.5)*eg[...,0]+(fy-.5)*eg[...,1])*0.4+(duz-0.5)*0.0022)+(kum-0.5)*0.0005*ust-goz*0.0012*ust+(1-ust)*(gur(N,N,(90,90),4,0.6,tohum=37)-0.5)*0.003
+    tn = (0.80+0.36*r.random((n,n)))[iy,ix]; tb = np.array([(0.150,0.146,0.138),(0.132,0.134,0.136),(0.162,0.150,0.132)],np.float32)[r.integers(0,3,(n,n))][iy,ix]; c = tb*tn[...,None]*(0.72+0.55*duz)[...,None]*(0.90+0.2*kum)[...,None]; lek = np.clip((gur(N,N,(5,5),6,0.6,tohum=38)-0.5)*4,0,1); c *= (1-0.35*lek)[...,None]; c = c*(1-goz[...,None]*0.5)
+    derz = np.array([0.022,0.021,0.018],np.float32)*(0.6+0.9*gur(N,N,(120,120),4,0.6,tohum=39))[...,None]; yos = np.clip((gur(N,N,(7,7),5,0.6,tohum=40)-0.52)*7,0,1)[...,None]; derz = derz*(1-yos)+np.array([0.020,0.032,0.010],np.float32)*yos; u = np.clip(k/0.003+0.3,0,1)[...,None]; c = derz*(1-u)+c*u; kir = np.clip(1-k/0.03,0,1)[...,None]*0.28; yaz("karo",c*(1-kir),y,px,0.9)
+def granit(N=1024,L=1.):
+    px = N/L; d, d2, no = hucre(N,N,(150,150),51); r = np.random.default_rng(52); p = np.array([(0.17,0.165,0.155),(0.10,0.10,0.105),(0.22,0.21,0.195),(0.055,0.055,0.06),(0.15,0.13,0.115)],np.float32)[r.integers(0,5,150*150)][no]; g = gur(N,N,(5,5),6,0.55,tohum=53); c = p*(0.6+0.7*g)[...,None]; c *= (1-0.4*np.clip((gur(N,N,(3,3),6,0.6,tohum=54)-0.5)*4,0,1))[...,None]; y = (g-0.5)*0.006+(gur(N,N,(60,60),4,0.6,tohum=55)-0.5)*0.0018; yaz("granit",c,y,px,0.9)
+def harita(W=4096,H=736,X0=-40.,Z0=3.2,Lx=80.,Lz=14.375):
+    px = W/Lx; x = X0+(np.arange(W)+.5)/px; z = Z0+(np.arange(H)+.5)/px; Z, X = np.meshgrid(z,x,indexing='ij'); r = np.random.default_rng(77); g = lambda o,k,t: gur(H,W,(max(1,round(o*Lz/Lx*1.)) if o*Lz/Lx >= 1 else 1,o),k,0.55,tohum=t)
+    ip = lambda a,b,v: (lambda t: t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); buyuk = norm(g(14,5,61)); orta = norm(g(48,5,62)); ince = norm(g(200,4,63)); yol = (Z > 4.95) & (Z < 15.05)
+    ton = 0.50+0.20*(buyuk-0.5)+0.12*(orta-0.5)+0.05*(ince-0.5)
+    for zz in (6.65,8.15,11.75,13.25): ton += 0.075*np.exp(-((Z-zz-0.12*np.sin(X*0.21)-0.10*(orta-0.5))/0.30)**2)*(0.55+0.6*buyuk)       # teker izi: cilalı, biraz açık
+    for zz in (7.4,12.5): ton -= 0.055*np.exp(-((Z-zz)/0.40)**2)*(0.4+0.9*orta)                                                                  # orta hat: yağ damlası
+    sdf = np.full((H,W),9.,np.float32); w1, w2 = (norm(g(90,4,64))-0.5)*0.16, (norm(g(90,4,65))-0.5)*0.16
+    for (cx,cz,lx,lz,a,t) in ((3.4,9.6,3.2,1.15,4,-0.10),(-5.6,11.9,2.4,1.6,-3,0.07),(-9.8,7.4,4.6,0.95,1,-0.08),(12.8,8.4,2.0,2.6,6,0.06),(19.5,11.5,5.2,1.1,-2,-0.09),(-17.5,12.6,2.6,1.3,5,-0.07),(-25.,8.2,3.6,1.2,-4,0.06),(29.,9.,2.4,2.2,3,-0.08),(-33.,11.,4.2,1.1,2,-0.09),(36.,12.4,3.,1.3,-5,0.06)):      # yama: kesik kenarlı, katran derzli
+        ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); u = (X-cx)*ca+(Z-cz)*sa+w1*0.35; v = -(X-cx)*sa+(Z-cz)*ca+w2*0.35; q = np.maximum(np.abs(u)-lx/2,np.abs(v)-lz/2); ton += t*ip(0.03,-0.03,q); sdf = np.minimum(sdf,np.abs(q)*0.8)
+    def catlak(p0,yon,L,dal=2):
+        P = [np.array(p0,float)]; a = yon
+        for _ in range(int(L/0.16)): a += r.normal(0,0.24)+(yon-a)*0.10; P.append(P[-1]+0.16*np.array([np.cos(a),np.sin(a)]))
+        S = [P]
+        for _ in range(dal if len(P) > 6 else 0): i = r.integers(2,len(P)-2); S += catlak(P[i],yon+r.choice((-1,1))*r.uniform(0.6,1.2),L*r.uniform(0.2,0.45),1 if dal > 1 else 0)
+        return S
+    cz_ = np.ones((H,W),bool)
+    for (cx,cz,a,L) in ((-2.6,8.8,0.25,5.2),(1.6,6.9,-0.5,2.8),(6.2,10.8,2.7,4.4),(-8.4,10.2,0.9,3.4),(11.,6.6,0.1,4.),(16.5,9.4,-0.4,4.6),(-14.2,8.6,0.5,5.),(-20.5,10.4,-0.3,4.4),(24.,11.6,0.4,4.2),(-29.,9.4,0.2,5.),(33.,7.4,0.5,4.4),(0.4,12.6,0.05,4.),(-5.6,6.4,1.3,1.4)):
+        for S in catlak((cx,cz),a,L):
+            for p,q in zip(S,S[1:]):
+                n = max(2,int(np.linalg.norm(q-p)*px*2)); t = np.linspace(0,1,n)[:,None]; k = p*(1-t)+q*t; i = ((k[:,0]-X0)*px).astype(int)%W; j = ((k[:,1]-Z0)*px).astype(int); m = (j >= 0)&(j < H)&(k[:,1] > 5.0)&(k[:,1] < 14.9); cz_[j[m],i[m]] = False
+    dc = nd.distance_transform_edt(np.concatenate([cz_]*3,1))[:,W:2*W]/px; ku = 0.006+0.010*orta; sdf = np.minimum(sdf,dc+0.0*ku); 
+    # su: damlayla dolmuş çukurlar; kaldırım kenarı oluğu; garajın önünde büyük su birikintisi
+    su = 0.40*(norm(g(26,4,66))-0.5)+0.24*(norm(g(70,4,67))-0.5)+0.07*(ince-0.5)-0.215
+    def gol(cx,cz,rx,rz,guc,a=0.): ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); u = ((X-cx)*ca+(Z-cz)*sa)/rx; v = (-(X-cx)*sa+(Z-cz)*ca)/rz; return guc*np.exp(-(u*u+v*v)**1.3)
+    for q in ((-0.7,6.55,1.75,0.62,0.44,-3),(0.9,7.35,1.1,0.42,0.34,8),(-3.6,8.3,1.3,0.55,0.36,-6),(6.2,8.35,1.7,0.6,0.38,4),(2.6,11.4,2.0,0.62,0.38,-4),(-7.4,12.4,1.5,0.7,0.36,3),(9.8,11.9,1.9,0.55,0.38,2),(-11.8,8.5,2.2,0.7,0.40,-3),(14.6,7.0,1.8,0.6,0.38,5),(-17.,10.6,1.8,0.8,0.38,0),(20.5,8.6,2.2,0.7,0.38,-4),(-24.,11.6,2.4,0.7,0.40,3),(27.,11.,2.2,0.8,0.38,0),(-31.,7.,2.,0.7,0.38,2),(34.,9.6,2.2,0.7,0.38,-2),(-1.6,3.95,0.42,0.22,0.30,10),(1.9,4.35,0.36,0.17,0.28,-12),(-6.4,4.2,0.6,0.22,0.30,4),(7.6,4.1,0.7,0.22,0.30,-3),(3.4,16.2,0.8,0.30,0.30,3),(-3.,15.9,0.7,0.25,0.30,-5),(-9.,16.6,0.9,0.3,0.30,0),(10.5,16.0,0.9,0.3,0.30,4)): su += gol(*q)
+    su += 0.20*np.exp(-((Z-5.12)/0.13)**2)*(0.45+0.9*buyuk)+0.20*np.exp(-((Z-14.88)/0.13)**2)*(0.45+0.9*orta); su = np.where((Z > 4.72)&(Z < 4.97),-0.5,su); su = np.where((Z > 15.03)&(Z < 15.17),-0.5,su)
+    g_ = np.clip(0.5+su,0,1); g_ = nd.gaussian_filter(g_,1.0,mode=('nearest','wrap')); B = np.clip(sdf/0.40,0,1)**0.5; Image.fromarray((np.stack([np.clip(ton,0,1),g_,B],-1)*255+0.5).astype(np.uint8)).save(OUT+"z_harita.png"); print("HARITA",W,H,"su oranı %.3f"%float((g_[yol] > 0.5).mean()),flush=True)
+t = time.time(); n = sys.argv[1] if len(sys.argv) > 1 else "hepsi"
+for a,f in (("asfalt",asfalt),("karo",karo),("granit",granit),("harita",harita)):
+    if n in (a,"hepsi"): f(); print("SN",a,round(time.time()-t),flush=True)

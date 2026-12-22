@@ -38,7 +38,7 @@ def korkuluk(w,d,mat,h=0.95,ara=0.115,tip=0):
     n = int(w/ara)
     for i in range(n+1):
         x = -w/2+0.018+(w-0.036)*i/n
-        if tip == 1 and i%2: simit(0.05,0.006,(x,0.5,d-0.03),mat,(90,0,0),14,6)
+        if tip == 1 and i%2: simit(0.05,0.006,(x,0.5,d-0.03),mat,(90,0,0),10,4)
         k1((0.014,h-0.08,0.014),(x,h/2+0.04,d-0.03),mat,pah=0)
     for s in (-1,1):
         for i in range(1,int(d/ara)): k1((0.014,h-0.08,0.014),(s*(w/2-0.018),h/2+0.04,i*ara),mat,pah=0)
