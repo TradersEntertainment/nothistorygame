@@ -25,10 +25,12 @@ static var ornek: Node = null
 ##   gunes: güneş çarpanı · gunes_ak: güneş renginin beyaza çekilmesi (renkler sRGB'de üst üste binip solan eski toplamaya göre
 ##   seçilmişti; doğrusal çarpımda sarı güneş toprağı turuncuya boyuyor) · ortam: ortam çarpanı · ust/alt: yarım kürelerin payı
 ##   gok_ak: gök renginin beyaza çekilmesi · yer: yerin renginin alt yarım küredeki payı · kisi: kişinin dolgu çarpanı
+##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba_ak: lamba renginin
+##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.08, "gunes_ak": 0.75, "ortam": 1.55, "ust": 1.3, "alt": 0.7, "gok_ak": 0.55, "yer": 0.7, "kisi": 1.65},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.15, "alt": 0.85, "gok_ak": 0.0, "yer": 0.35, "kisi": 1.1},
+	"gunduz": {"gunes": 1.08, "gunes_ak": 0.75, "ortam": 1.75, "ust": 1.15, "alt": 0.85, "gok_ak": 0.55, "yer": 0.7, "kisi": 1.6, "yuzey": 0.024, "lamba_ak": 0.0},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1, "yuzey": 0.012, "lamba_ak": 0.15},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.1, "ust": 1.25, "alt": 0.75, "gok_ak": 0.35, "yer": 0.35, "kisi": 1.15, "yuzey": 0.008, "lamba_ak": 0.35},
 }
 static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
 
@@ -48,6 +50,7 @@ var _kare := 0
 var _env_iz := ""
 var _ortam: Environment = null
 var _gunesler: Array = []
+var lambalar: Array = []    # gölgesiz lambalar (temas_golge.gd: gövdenin yöne düşen yumuşak gölgesi)
 var _t := 0.0
 var _tara: Array = []
 var _tara_i := 0
@@ -79,6 +82,8 @@ func _eklendi(n: Node) -> void:
 		_bekleyen.append(n)
 	elif n is DirectionalLight3D:
 		_gunesler.append(n)
+	elif n is OmniLight3D or n is SpotLight3D:
+		lambalar.append(n)
 	elif _temas != null and n.get_script() == _gderi:
 		_temas.ekle(n)
 
@@ -89,6 +94,10 @@ func _eklendi_agac(k: Node) -> void:
 	for n in k.find_children("*", "DirectionalLight3D", true, false):
 		if not n in _gunesler:
 			_gunesler.append(n)
+	for tip in ["OmniLight3D", "SpotLight3D"]:
+		for n in k.find_children("*", tip, true, false):
+			if not n in lambalar:
+				lambalar.append(n)
 	if _temas != null:
 		for n in k.find_children("GDeri", "", true, false):
 			if n.get_script() == _gderi:
@@ -98,6 +107,7 @@ func _eklendi_agac(k: Node) -> void:
 ## İskeletler bu karenin pozunu aldıktan sonra (GDeri._tum aynı sinyale bağlı)
 func _cizimden_once() -> void:
 	if _temas.visible:
+		_temas.lambalar = lambalar if _ortam == null or ornek_tur(_ortam) != "gunduz" else []
 		_temas.guncelle(get_process_delta_time())
 
 
@@ -365,7 +375,7 @@ static func kod(m: BaseMaterial3D) -> String:
 # ------------------------------------------------------------------ ortak kod parçaları
 
 static func bildir(kisi: bool) -> String:
-	return "varying vec3 is_l;\nvarying vec4 isg_m;\n" + (KISI_BILDIR if kisi else "")
+	return "varying vec3 is_l;\nvarying vec4 isg_m;\n" + (KISI_BILDIR if kisi else "varying float isg_yp;\n")
 
 
 ## Gece dolgusu (GDeri GECE_DOLGU, dokunun kendi ışıması) düz çizgi film ışığına göre seçilmişti; ortam kişiyi artık kendisi
@@ -393,17 +403,17 @@ const KOSE := """	{
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
-	var s := "	{\n%s		ALBEDO = is_yuzey(ALBEDO, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "0.012" if kisi else ("0.0" if su else "0.024")]
+	var s := "	{\n%s		ALBEDO = is_yuzey(ALBEDO, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "is_t0.w * 0.6" if kisi else ("0.0" if su else "is_t0.w")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
 		s += "		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
 	if kisi:
 		s += "		vec3 is_e = mix(is_zem.w > 0.0 ? is_zem.rgb * (is_zem.w * dot(is_alt.rgb, vec3(0.2126, 0.7152, 0.0722))) : is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * is_ny);\n"
 	else:
-		s += "		vec3 is_e = is_ortam(is_ny);\n"
+		s += "		vec3 is_e = is_ortam(is_ny);\n		isg_yp = is_yaprak(ALBEDO);\n		is_e *= 1.0 + 0.6 * isg_yp;\n"
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
-		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.55 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);\n"
+		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
 		s += "		is_e *= is_ust.w;\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
 		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.85, 1.0, 1.06), isg_ten));\n"
@@ -423,14 +433,14 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 
 
 static func isik_kodu(kisi: bool, arka: String) -> String:
-	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb;\n"
+	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e);\n"
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
 		s += "	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
-		s += "	float d = max(dot(NORMAL, LIGHT), 0.0);\n"
+		s += "	float d = max(mix(dot(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 0.6 + 0.4, isg_yp), 0.0);\n"
 	s += "	vec3 y = e * d;\n"
 	if arka != "":
 		s += "	y += e * max(-dot(NORMAL, LIGHT), 0.0) * %s;\n" % arka
@@ -459,7 +469,8 @@ func _ozel(m: ShaderMaterial) -> void:
 			es.code = y
 			sayac["yama"] += 1
 		_yamali[sid] = es
-		sh.changed.connect(_kod_degisti.bind(sid), CONNECT_ONE_SHOT)
+		if not sh.changed.is_connected(_kod_degisti.bind(sid)):
+			sh.changed.connect(_kod_degisti.bind(sid), CONNECT_ONE_SHOT)
 	_bitti[id] = sid
 	var e: Shader = _yamali[sid]
 	if e != null:
@@ -692,8 +703,10 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 		alt = (alt / parlak(alt)).lerp(ya / parlak(ya), d["yer"]) if parlak(alt) > 0.0 else ya / parlak(ya)
 	ust *= ort * d["ortam"] * d["ust"]
 	alt *= ort * d["ortam"] * d["alt"]
-	return [["is_t0", ton(e)], ["is_ust", Vector4(ust.x, ust.y, ust.z, d["kisi"])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)],
-		["is_gun", Vector4(carp.x, carp.y, carp.z, 0.0)], ["is_sis", sis]]
+	var t0 := ton(e)
+	t0.w = d["yuzey"]
+	return [["is_t0", t0], ["is_ust", Vector4(ust.x, ust.y, ust.z, d["kisi"])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)],
+		["is_gun", Vector4(carp.x, carp.y, carp.z, d["lamba_ak"])], ["is_sis", sis]]
 
 
 static func parlak(v: Vector3) -> float:

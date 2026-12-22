@@ -6,16 +6,20 @@ extends MultiMeshInstance3D
 ## zemininin yüksekliğine ve eğimine yapışır (basamakta her ayak kendi basamağında); ayak kalkınca söner. Oturan, ata ya da
 ## kayığa binen, tırmanan, düşen kişide ayak zeminde değildir: leke yok. Gövde lekesi yalnız iki ayak aynı düzlemdeyse.
 
+## Lambalı yerde (gölge düşüren güneş yok) gövde, en güçlü lambanın ters yönüne yumuşak bir gölge uzatır: tek dörtgen, ayaktan uca
+## açılıp solar; önünde duvar ya da basamak varsa kısalır, ucunun altında aynı zemin yoksa çizilmez.
+##
 ## Aynı ışın kişinin bastığı zemini de verir: o zeminin ortalama rengi kişiye (is_zem) yazılır, alt yarım küreden seken ışık o
 ## renkte gelir (çimende hafif yeşil, taşta sıcak gri, halıda kızıl).
 
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
-const EN_COK := 96              # leke sayısı (yakından uzağa; 32 kişi)
+const EN_COK := 128             # leke sayısı (yakından uzağa; 32 kişi)
 const UZAK := 24.0              # bu uzaklıkta söner
 const AYAK := Vector2(0.24, 0.40)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle)
 const GOVDE := Vector2(0.95, 0.80)
 const AYAK_GUC := 0.62
 const GOVDE_GUC := 0.34
+const YON_GUC := 0.5
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 void vertex() {
@@ -24,16 +28,24 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
-	float r = length(UV * 2.0 - 1.0);
-	float a = 1.0 - smoothstep(0.0, 1.0, r);
+	float a;
+	if (COLOR.r > 0.5) {
+		a = 1.0 - smoothstep(0.0, 1.0, length(UV * 2.0 - 1.0));
+		a *= a * (1.6 - 0.6 * a);
+	} else {
+		float x = abs(UV.x * 2.0 - 1.0), s = mix(0.2, 0.55, UV.y);        // gövde gölgesi: v = 0 ayak, 1 uç
+		a = (1.0 - smoothstep(0.55 - s, 0.55 + s * 0.8, x)) * smoothstep(0.0, 0.14, UV.y) * (1.0 - smoothstep(0.25, 1.0, UV.y));
+	}
 	ALBEDO = vec3(0.012, 0.009, 0.008);
-	ALPHA = a * a * (1.6 - 0.6 * a) * COLOR.a;
+	ALPHA = a * COLOR.a;
 }
 """
 
 var _kisi: Array = []           # GDeri düğümleri
 var _z := {}                    # GDeri kimliği → [sol [p, y, n, t], sağ […]]
 var _dizi := PackedFloat32Array()
+var lambalar: Array = []        # isik.gd verir (gündüz boş)
+var _yon := {}                  # GDeri kimliği → [bakılan yer, süre, hedef [yön, boy, güç], şimdiki]
 var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Vector4, şimdiki Vector4]
 var _yer_t := 0.0
 static var _renk := {}          # katı/malzeme/doku kimliği → doğrusal ortalama renk (Vector3)
@@ -86,12 +98,12 @@ func guncelle(dt: float) -> void:
 		var d := kp.distance_to(g.skel.global_position)
 		if d < UZAK:
 			l.append([d, g])
-	if l.size() * 3 > EN_COK:
+	if l.size() * 4 > EN_COK:
 		l.sort_custom(func(a, b): return a[0] < b[0])
 	var n := 0
 	_yer_t -= dt
 	for e: Array in l:
-		if n + 3 > EN_COK:
+		if n + 4 > EN_COK:
 			break
 		n = _bir(e[1], e[0], n, dt)
 	multimesh.visible_instance_count = n
@@ -120,6 +132,8 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 		h[3] += dt
 		if h[3] > 0.4 or absf(p.x - (h[0] as Vector3).x) + absf(p.z - (h[0] as Vector3).z) > 0.03 or absf(p.y - (h[0] as Vector3).y) > 0.1:
 			var f: Array = Unclip_.floor_hit(g.kisi, p, 0.25, 0.7)
+			if f.is_empty():
+				f = _yedek(g.kisi, p, 0.085 * sc)
 			h[0] = p
 			h[1] = float(f[0]) if not f.is_empty() else NAN
 			h[2] = f[1] if not f.is_empty() else Vector3.UP
@@ -138,10 +152,84 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 		var o: Vector3 = ((yer[0][0] as Vector3) + (yer[1][0] as Vector3)) * 0.5
 		o.y = (yer[0][1] + yer[1][1]) * 0.5
 		n = _yaz(n, o + ileri * 0.03, ((yer[0][2] as Vector3) + (yer[1][2] as Vector3)).normalized(), ileri, GOVDE * sc, GOVDE_GUC * minf(yer[0][3], yer[1][3]) * sol)
+		if not lambalar.is_empty() or _yon.has(id):
+			var y: Array = _yone(g, id, o, sc, dt)
+			if y[2] > 0.02:
+				n = _yaz(n, o + (y[0] as Vector3) * (y[1] * 0.5 - 0.1), Vector3.UP, y[0], Vector2(0.78 * sc, y[1]), y[2] * minf(yer[0][3], yer[1][3]) * sol, 0.0)
 	return n
 
 
-func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float) -> int:
+## Ağı gizli zemin (dokulu dörtgenin altındaki çarpışma kutusu: arşiv, 10a) floor_hit'te basılmaz sayılır; tabanı TAM o yüzeyde
+## duran ayak için kabul edilir (4 cm), yoksa leke görünmez bir katının üstünde havada kalırdı
+static func _yedek(k: Node3D, p: Vector3, bilek: float) -> Array:
+	var h := k.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.1, 0), p + Vector3(0, -bilek - 0.06, 0), 1))
+	if h.is_empty() or not h["collider"] is StaticBody3D or (h["normal"] as Vector3).y < 0.9 or absf(p.y - (h["position"] as Vector3).y - bilek) > 0.04 + bilek * 0.6:
+		return []
+	return [(h["position"] as Vector3).y, h["normal"]]
+
+
+## Gövde gölgesinin yönü, boyu, gücü: lambaların o noktadaki payıyla ağırlıklı ortalama (karşılıklı iki lamba birbirini siler)
+func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float) -> Array:
+	if not _yon.has(id):
+		_yon[id] = [Vector3.INF, 0.0, [Vector3.FORWARD, 0.5, 0.0], [Vector3.FORWARD, 0.5, 0.0]]
+	var y: Array = _yon[id]
+	y[1] -= dt
+	if y[1] <= 0.0 or (y[0] as Vector3).distance_squared_to(o) > 0.06:
+		var ilk: bool = y[0] == Vector3.INF
+		y[1] = 0.6
+		y[0] = o
+		var yon := Vector3.ZERO
+		var top := 0.0
+		var boy := 0.0
+		var bas := 1.7 * sc
+		for i in range(lambalar.size() - 1, -1, -1):
+			var l = lambalar[i]
+			if not is_instance_valid(l):
+				lambalar.remove_at(i)
+				continue
+			if not l.is_inside_tree() or not l.is_visible_in_tree() or l.shadow_enabled:
+				continue
+			var v: Vector3 = l.global_position - o - Vector3(0, 0.9 * sc, 0)
+			var u := v.length()
+			var er: float = l.omni_range if l is OmniLight3D else l.spot_range
+			if u >= er or l.get_world_3d() != get_world_3d():
+				continue
+			var w: float = l.light_energy * (l.light_color as Color).srgb_to_linear().get_luminance() * pow(maxf(1.0 - pow(u / er, 4.0), 0.0), 2.0) \
+				* pow(maxf(u, 0.5), -(l.omni_attenuation if l is OmniLight3D else l.spot_attenuation))
+			if l is SpotLight3D and (-l.global_basis.z).angle_to(-v) > deg_to_rad(l.spot_angle):
+				continue
+			var yat := Vector3(v.x, 0, v.z)
+			top += w
+			yon -= yat / maxf(u, 0.01) * w
+			boy += clampf(bas * yat.length() / maxf(v.y + 0.9 * sc - bas, 0.25), 0.3, 1.9 * sc) * w
+		var guc := 0.0
+		if top > 0.0:
+			boy /= top
+			guc = YON_GUC * smoothstep(0.08, 0.5, yon.length() / top) * top / (top + 0.12)
+			yon = yon.normalized() if yon.length_squared() > 1e-8 else Vector3.FORWARD
+			var uz := (g.kisi as Node3D).get_world_3d().direct_space_state
+			var d := uz.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, 0.12, 0), o + Vector3(0, 0.12, 0) + yon * boy, 1))
+			if not d.is_empty():
+				boy = maxf(o.distance_to(d["position"]) - 0.12, 0.0)
+			var a := o + yon * boy
+			var z := uz.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3(0, 0.1, 0), a - Vector3(0, 0.1, 0), 1))
+			if boy < 0.3 or z.is_empty() or absf((z["position"] as Vector3).y - o.y) > 0.02:
+				guc = 0.0
+		y[2] = [yon, boy, guc]
+		if ilk:
+			y[3] = [yon, boy, guc]
+		elif (y[3] as Array)[2] < 0.02:
+			y[3] = [yon, boy, (y[3] as Array)[2]]
+	var hz := minf(dt * 5.0, 1.0)
+	var sm: Array = y[3]
+	var he: Array = y[2]
+	sm[0] = (sm[0] as Vector3).slerp(he[0], hz).normalized() if (sm[0] as Vector3).dot(he[0]) > -0.99 else he[0]
+	sm[1] = lerpf(sm[1], he[1], hz)
+	sm[2] = lerpf(sm[2], he[2], hz)
+	return sm
+
+
+func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float, tur := 1.0) -> int:
 	var x := nr.cross(ileri).normalized() * b.x
 	var z := x.cross(nr).normalized() * b.y
 	var o := p + nr * 0.004
@@ -158,7 +246,7 @@ func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float)
 	_dizi[k + 9] = nr.z
 	_dizi[k + 10] = z.z
 	_dizi[k + 11] = o.z
-	_dizi[k + 12] = 1.0
+	_dizi[k + 12] = tur
 	_dizi[k + 13] = 1.0
 	_dizi[k + 14] = 1.0
 	_dizi[k + 15] = a

@@ -10,7 +10,7 @@
 global uniform vec4 is_t0;    // x: poz (Environment tonemap_exposure), y: son (1: glow/ayar açık, motor ton eğrisini en sonda uygular, ek
                               // geçiş yalnız sRGB'de toplanır — OYUN; 0: düz ortam, ek geçiş Filmic + sRGB'den sonra), z: Filmic k
 global uniform vec4 is_ust;   // gök yarım küresinin ışığı (doğrusal); w: kişinin dolgu çarpanı
-global uniform vec4 is_gun;   // güneş/ay çarpanı (renk ve güç dengesi)
+global uniform vec4 is_gun;   // güneş/ay çarpanı (renk ve güç dengesi); w: lamba renginin beyaza çekilmesi
 global uniform vec4 is_alt;   // yerin sektirdiği ışık (doğrusal); w: gök yansımasının gücü
 global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
 
@@ -24,6 +24,12 @@ vec3 is_yuzey(vec3 srgb, float metal, float pay) {
 	a = mix(a * (1.0 - pay) + pay, a, metal);
 	return 1.055 * pow(a, vec3(0.41666667)) - 0.055;
 }
+
+// Lamba rengi: turuncu mum turuncu duvarı iki kez boyuyor, bütün oda tek kehribar tona boğuluyordu; ışığın gücü aynı kalır
+vec3 is_lamba(vec3 e) { return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), is_gun.w); }
+
+// Yaprak ve ot payı (yeşil baskın sRGB renk): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
+float is_yaprak(vec3 c) { return smoothstep(0.03, 0.14, c.g - max(c.r, c.b)); }
 
 vec3 T(vec3 x) {
 	x *= is_t0.x;

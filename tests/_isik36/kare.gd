@@ -65,6 +65,7 @@ func _cek(k: String) -> void:
 		await get_tree().process_frame
 	kok.disable_3d = false
 	get_tree().paused = true
+	_dondur(true)
 	_hud.visible = false
 	var fd: Color = _hud._fade.color
 	if etki:
@@ -97,6 +98,7 @@ func _cek(k: String) -> void:
 		get_tree().quit()
 		return
 	get_tree().paused = false
+	_dondur(false)
 	kok.disable_3d = true
 	GameState.autotest = true
 	_mesgul = false
@@ -108,6 +110,22 @@ func _cek(k: String) -> void:
 		ev.pressed = i % 2 == 0
 		Input.parse_input_event(ev)
 		await get_tree().process_frame
+
+
+## Duraklatılmışken kişilerin pozu ilerliyor (yürüyen kişinin kökü durur, kalçası yürür: uzun çekimde gövde metrelerce kayıyordu);
+## çekim boyunca durdurulur. Önce ve sonra kareleri de böylece aynı pozda.
+var _don: Array = []
+func _dondur(d: bool) -> void:
+	if d:
+		for b: Dictionary in RenderingServer.frame_pre_draw.get_connections():
+			var c: Callable = b["callable"]
+			if c.get_method() == &"_tum":
+				RenderingServer.frame_pre_draw.disconnect(c)
+				_don.append(c)
+	else:
+		for c: Callable in _don:
+			RenderingServer.frame_pre_draw.connect(c)
+		_don.clear()
 
 
 ## --etki: aynı anda bekler; <cikti>/komut.gd yazılınca (func kos(o) -> void) koşar, siler. Işık ayarını oyunu yeniden açmadan
