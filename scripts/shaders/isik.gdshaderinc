@@ -51,6 +51,15 @@ vec3 is_lamba(vec3 e) {
 // geldiği okunmuyordu. Payı DENGE "havuz" (is_t0.y'nin 1'in üstü): içeride çok, gecede az, gündüz yok.
 float is_havuz(float zay) { return mix(1.0, min(sqrt(zay) * 2.4, 1.7), max(is_t0.y - 1.0, 0.0)); }
 
+// İçeride ortam yukarıdan aşağı söner: lamba tavandadır, duvarın, tezgâhın, askının dibi loş kalır. Düz ortamda pano, tezgâh önü ve
+// kumaş "kendinden ışıklı" düz levha gibi duruyordu. Yalnız dik yüzeyler; dy: noktanın göz hizasına göre yüksekliği (m)
+float is_yuk(float ny, float dy) {
+	return mix(1.0, mix(0.62, 1.2, clamp((dy + 1.6) / 2.6, 0.0, 1.0)), (1.0 - abs(ny)) * min(max(is_t0.y - 1.0, 0.0) * 2.0, 1.0));
+}
+
+// Tenin gölge dolgusu: koyu boyanmış yüz (miğfer altı) çok, açık ten az alır (gölgedeki el kireç gibi parlamasın)
+vec3 is_tendolgu(vec3 c) { return mix(vec3(2.6, 2.36, 2.24), vec3(1.7, 1.56, 1.5), smoothstep(0.3, 0.62, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
+
 // Yaprak ve ot payı (yeşil baskın, sarıya çalan sRGB renk; mavimsi yeşil sancak kumaştır): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
 float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)) * smoothstep(-0.04, 0.02, c.r - c.b); }
 

@@ -8,7 +8,7 @@ extends RefCounted
 ## leke bırakmaz; ayaklı mobilya daha hafif gölgeler). Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
 
 const UZAK := 14.0
-const GUC := 0.58
+const GUC := 0.78
 const EN := 96
 
 var _red := {}                  # ağ kimliği → eşya olamaz (biçimi, malzemesi, kişinin parçası)
