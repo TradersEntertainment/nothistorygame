@@ -1122,6 +1122,9 @@ func _wave3() -> void:
 	await fall.finished
 	_t8_sonda("dusus")
 	Vfx.dust(self, giust.global_position, 0.6)
+	# W22: dövüşten kalan dost düellocu, komutan arkaya düşünce tam başucunda kalabiliyor (44 koşuda 1: VISAUDIT personhidden
+	# D26_G_HURT, kişi komutana 0,28 m). Düşüşün tozu kalkarken görüş hattı açılır
+	_clear_line(player.camera.global_position, [giust])
 	await hud.say("SPK_DEFENDER", "D26_S_GIUST")
 	await hud.say("SPK_GIUST", "D26_G_HURT")
 	await _lighter_back()
