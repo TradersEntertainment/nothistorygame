@@ -28,7 +28,7 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.85, "ust": 1.0, "alt": 1.45, "gok_ak": 0.68, "yer": 0.85, "kisi": 1.25, "yuzey": 0.024, "lamba": 1.7, "lamba_ak": 0.0, "havuz": 0.0},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.85, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 1.7, "lamba_ak": 0.0, "havuz": 0.0},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
 	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.35, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.5},
 }
@@ -57,6 +57,7 @@ var lambalar: Array = []    # gölgesiz lambalar (temas_golge.gd: gövdenin yön
 var _t := 0.0
 var _kam: Camera3D = null
 var _kam_p := Vector3.ZERO
+var _hepsi := {}            # sahneye giren bütün çizilen düğümlerin kimlikleri
 var _tara: Array = []
 var _tara_i := 0
 const TARA_US := 500
@@ -88,6 +89,7 @@ func _ready() -> void:
 func _eklendi(n: Node) -> void:
 	if n is GeometryInstance3D:
 		_bekleyen.append(n)
+		_hepsi[n.get_instance_id()] = true
 	elif n is DirectionalLight3D:
 		_gunesler.append(n)
 	elif n is OmniLight3D or n is SpotLight3D:
@@ -99,6 +101,7 @@ func _eklendi(n: Node) -> void:
 func _eklendi_agac(k: Node) -> void:
 	for n in k.find_children("*", "GeometryInstance3D", true, false):
 		_bekleyen.append(n)
+		_hepsi[n.get_instance_id()] = true
 	for n in k.find_children("*", "DirectionalLight3D", true, false):
 		if not n in _gunesler:
 			_gunesler.append(n)
@@ -133,6 +136,8 @@ func _process(dt: float) -> void:
 		for n in l:
 			if is_instance_valid(n):
 				_dugum(n)
+	_ikaz(dt)
+	_alev_isigi(dt)
 	Ao.isle()
 	for i in range(_ao_ac.size() - 1, -1, -1):
 		var a: Array = _ao_ac[i]
@@ -147,7 +152,7 @@ func _process(dt: float) -> void:
 	if _tara_i >= _tara.size():
 		if _t <= 0.0:
 			_t = 1.0
-			_tara = get_tree().root.find_children("*", "GeometryInstance3D", true, false)
+			_tara = _hepsi.keys()        # ağacı baştan aramak 13'te saniyede bir 100 ms takılma yapıyordu
 			_tara_i = 0
 			_bakilan.clear()
 	else:
@@ -158,8 +163,10 @@ func _process(dt: float) -> void:
 			for i in 8:
 				if _tara_i >= _tara.size():
 					break
-				var n = _tara[_tara_i]
-				if is_instance_valid(n) and (n as Node3D).is_visible_in_tree():
+				var n := instance_from_id(_tara[_tara_i]) as Node3D
+				if n == null:
+					_hepsi.erase(_tara[_tara_i])
+				elif n.is_visible_in_tree():
 					_dugum(n)
 				_tara_i += 1
 		_turda = false
@@ -174,6 +181,9 @@ func _dugum(n: Node) -> void:
 		return
 	if g is MeshInstance3D:
 		_ince(g)
+		var ata := g.get_parent()
+		if ata != null and ata.has_meta("flame"):
+			_alevler[ata.get_instance_id()] = ata
 		if _temas != null and _kam != null:
 			_temas.esya.aday(g, _kam_p)
 	if g.material_override:
@@ -481,9 +491,9 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
-		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.72, 1.57, 1.5), isg_ten);\n"
+		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.95, 1.78, 1.7), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
-		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.62, 0.74, 0.8), isg_ten));\n"
+		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.4, 0.5, 0.55), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
@@ -761,6 +771,94 @@ func _menzil(ic: bool, w: World3D = null) -> void:
 			l.remove_meta("is_menzil")
 
 
+## Duvarın arkasındaki ikaz lambası oyuncunun eline vurmasın (gölgesiz ışık duvardan geçer; 3: koridordaki kırmızı lamba terzide
+## eli ve kolu kıpkırmızı boyuyordu). Eldekiler kendi katmanındadır (Player.VM_LAYER); lamba görünmüyorsa o katmana değmez.
+const EL_KAT := 1 << 18
+var _ikaz_t := 0.0
+
+func _ikaz(dt: float) -> void:
+	_ikaz_t -= dt
+	if _ikaz_t > 0.0 or _kam == null:
+		return
+	_ikaz_t = 0.25
+	var w := _kam.get_world_3d()
+	for l in lambalar:
+		if not is_instance_valid(l) or not l is OmniLight3D or l.light_color.s < 0.8 or not l.is_inside_tree() or l.get_world_3d() != w:
+			continue
+		var p: Vector3 = l.global_position
+		var acik := true
+		if p.distance_to(_kam_p) < l.omni_range + 1.0:
+			var h := w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_kam_p, p, 1))
+			acik = h.is_empty() or not h["collider"] is StaticBody3D or (h["position"] as Vector3).distance_to(p) < 0.4
+		l.light_cull_mask = l.light_cull_mask | EL_KAT if acik else l.light_cull_mask & ~EL_KAT
+
+
+## Yanında lambası olmayan alev çevresine hiç ışık vermiyordu (26: sur dibindeki meşale). Oyuncuya en yakın böyle alev TEK paylaşılan
+## gölgesiz ışıkla çevresini ısıtır; alev değişince ışık söner, yeni yerinde açılır. Çizim çağrısı eklemez.
+const ALEV_UZAK := 9.0
+var _alevler := {}               # Flame.add düğümleri (kimlik → düğüm)
+var _alev: Node3D = null         # ışığın durduğu alev
+var _alev_l: OmniLight3D = null
+var _alev_t := 0.0
+var _alev_g := 0.0
+var _alev_s := 0.0
+var _alev_h: Node3D = null
+
+func _alev_isigi(dt: float) -> void:
+	if _alevler.is_empty() or _kam == null:
+		return
+	_alev_t -= dt
+	if _alev_t <= 0.0:
+		_alev_t = 0.3
+		_alev_h = null
+		var en := ALEV_UZAK
+		var w := _kam.get_world_3d()
+		for id in _alevler.keys():
+			var f = _alevler[id]
+			if not is_instance_valid(f):
+				_alevler.erase(id)
+				continue
+			if not f.is_visible_in_tree():
+				continue
+			var d: float = _kam_p.distance_to(f.global_position)
+			if d < en and f.get_world_3d() == w and not _lambali(f.global_position):
+				en = d
+				_alev_h = f
+	if _alev_h != null and not is_instance_valid(_alev_h):
+		_alev_h = null
+	if _alev != null and not is_instance_valid(_alev):
+		_alev = null
+	if _alev_l == null:
+		if _alev_h == null:
+			return
+		_alev_l = OmniLight3D.new()
+		_alev_l.name = "AlevIsigi"
+		_alev_l.light_color = Color("ff9a48")
+		_alev_l.omni_range = 5.0
+		_alev_l.omni_attenuation = 1.0
+		_alev_l.shadow_enabled = false
+		_alev_l.light_energy = 0.0
+		add_child(_alev_l)
+	if _alev != _alev_h:
+		_alev_g = maxf(_alev_g - dt * 3.0, 0.0)
+		if _alev_g <= 0.0:
+			_alev = _alev_h
+	elif _alev != null:
+		_alev_g = minf(_alev_g + dt * 2.0, 1.0)
+	_alev_l.visible = _alev_g > 0.01
+	if _alev != null and _alev_l.visible:
+		_alev_s += dt
+		_alev_l.global_position = _alev.global_position + Vector3(0, 0.25, 0)
+		_alev_l.light_energy = _alev_g * (1.15 + 0.12 * sin(_alev_s * 9.0) + 0.07 * sin(_alev_s * 17.3))
+
+
+func _lambali(p: Vector3) -> bool:
+	for l in lambalar:
+		if is_instance_valid(l) and l != _alev_l and l.is_inside_tree() and l.global_position.distance_squared_to(p) < 4.0:
+			return true
+	return false
+
+
 ## Sahnenin güneşi/ayı: [enerji, yüksekliğin sinüsü, renk]; yoksa []
 func _gunes(w: World3D) -> Array:
 	var en := []
@@ -881,6 +979,11 @@ func onceye_don() -> void:
 	_menzil(false)
 	if _temas != null:
 		_temas.visible = false
+	if _alev_l != null:
+		_alev_l.visible = false
+	for n in lambalar:
+		if is_instance_valid(n):
+			n.light_cull_mask |= EL_KAT
 	var l: Array = []
 	for id in _bitti:
 		var m := instance_from_id(id) as Material

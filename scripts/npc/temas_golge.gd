@@ -9,6 +9,8 @@ extends MultiMeshInstance3D
 ## Lambalı yerde (gölge düşüren güneş yok) gövde, en güçlü lambanın ters yönüne yumuşak bir gölge uzatır: tek dörtgen, ayaktan uca
 ## açılıp solar; önünde duvar ya da basamak varsa kısalır, ucunun altında aynı zemin yoksa çizilmez.
 ##
+## Işığın ters yönünde 3 m'den yakın düz duvar varsa gövdenin yumuşak gölgesi duvara da düşer (dört köşesi aynı düzlemdeyse).
+##
 ## Aynı ışın kişinin bastığı zemini de verir: o zeminin ortalama rengi kişiye (is_zem) yazılır, alt yarım küreden seken ışık o
 ## renkte gelir (çimende hafif yeşil, taşta sıcak gri, halıda kızıl).
 
@@ -19,8 +21,10 @@ const UZAK := 24.0              # bu uzaklıkta söner
 const AYAK := Vector2(0.3, 0.52)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle; ayakkabının dışına ~8 cm taşar)
 const AYAK_DAR := Vector2(0.24, 0.40) # basamak ya da döşeme kenarında: boşluğun üstüne taşmaz
 const GOVDE := Vector2(1.45, 1.25)
-const AYAK_GUC := 0.62
-const GOVDE_GUC := 0.5
+const AYAK_GUC := 0.72
+const GOVDE_GUC := 0.6
+const DUVAR_GUC := 0.95
+const DUVAR_UZAK := 3.0
 const YON_GUC := 0.65
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -28,8 +32,10 @@ void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	// Görünen döşeme, yol taşı, halı çarpışma katısının 1-3 cm üstünde olabilir (17: 1,4 cm) ve lekeyi örtüyordu. Köşe göz ışını
 	// boyunca 3 cm yüksekliğe çekilir: ekrandaki yeri aynı kalır, yalnız derinliği öne gelir.
+	// Duvardaki gölge de öyle, yalnız 4 cm (önündeki kişinin üstüne çıkmasın)
+	bool duvar = abs(MODEL_MATRIX[1].y) < 0.5;
 	float yuk = CAMERA_POSITION_WORLD.y - (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
-	v.xyz *= 1.0 - clamp(0.03 / max(yuk, 0.3), 0.003, 0.08);
+	v.xyz *= 1.0 - (duvar ? min(0.04 / max(length(v.xyz), 0.1), 0.1) : clamp(0.03 / max(yuk, 0.3), 0.003, 0.08));
 	POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
@@ -55,6 +61,7 @@ var _z := {}                    # GDeri kimliği → [sol [p, y, n, t], sağ [�
 var _dizi := PackedFloat32Array()
 var lambalar: Array = []        # isik.gd verir (gündüz boş)
 var _yon := {}                  # GDeri kimliği → [bakılan yer, süre, hedef [yön, boy, güç], şimdiki]
+var _duvar := {}                # GDeri kimliği → duvardaki gövde gölgesi (_duvara)
 var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Vector4, şimdiki Vector4]
 var _yer_t := 0.0
 var esya := Esya.new()
@@ -109,7 +116,7 @@ func guncelle(dt: float) -> void:
 		var d := kp.distance_to(g.skel.global_position)
 		if d < UZAK:
 			l.append([d, g])
-	if l.size() * 4 > EN_COK - Esya.EN:
+	if l.size() * 5 > EN_COK - Esya.EN:
 		l.sort_custom(func(a, b): return a[0] < b[0])
 	if esya.guncelle(kp, dt):
 		for i in esya.dizi.size():
@@ -117,7 +124,7 @@ func guncelle(dt: float) -> void:
 	var n: int = esya.sayi
 	_yer_t -= dt
 	for e: Array in l:
-		if n + 4 > EN_COK:
+		if n + 5 > EN_COK:
 			break
 		n = _bir(e[1], e[0], n, dt)
 	multimesh.visible_instance_count = n
@@ -172,6 +179,11 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 			var y: Array = _yone(g, id, o, sc, dt)
 			if y[2] > 0.02:
 				n = _yaz(n, o + (y[0] as Vector3) * (y[1] * 0.5 - 0.1), Vector3.UP, y[0], Vector2(0.78 * sc, y[1]), y[2] * minf(yer[0][3], yer[1][3]) * sol, 0.0)
+			var dv: Array = _duvar.get(id, [])
+			if not dv.is_empty() and dv[3] > 0.02 and n < EN_COK:
+				n = _yaz(n, dv[0], dv[1], Vector3.UP, dv[2], dv[3] * sol, 0.5)
+				_dizi[n * 16 - 3] = 0.12
+				_dizi[n * 16 - 2] = 0.3
 	return n
 
 
@@ -235,6 +247,7 @@ func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float) -> Array:
 			guc = YON_GUC * smoothstep(0.08, 0.5, yon.length() / top) * top / (top + 0.12)
 			yon = yon.normalized() if yon.length_squared() > 1e-8 else Vector3.FORWARD
 			var uz := (g.kisi as Node3D).get_world_3d().direct_space_state
+			_duvara(id, uz, o, yon, sc, guc)
 			var d := uz.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, 0.12, 0), o + Vector3(0, 0.12, 0) + yon * boy, 1))
 			if not d.is_empty():
 				boy = maxf(o.distance_to(d["position"]) - 0.12, 0.0)
@@ -248,12 +261,46 @@ func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float) -> Array:
 		elif (y[3] as Array)[2] < 0.02:
 			y[3] = [yon, boy, (y[3] as Array)[2]]
 	var hz := minf(dt * 5.0, 1.0)
+	if _duvar.has(id):
+		var dv: Array = _duvar[id]
+		dv[3] = move_toward(dv[3], dv[4], dt * 1.5)
 	var sm: Array = y[3]
 	var he: Array = y[2]
 	sm[0] = (sm[0] as Vector3).slerp(he[0], hz).normalized() if (sm[0] as Vector3).dot(he[0]) > -0.99 else he[0]
 	sm[1] = lerpf(sm[1], he[1], hz)
 	sm[2] = lerpf(sm[2], he[2], hz)
 	return sm
+
+
+## Gövdenin duvardaki gölgesi: _duvar[kimlik] = [orta, dik, boyut, şimdiki güç, hedef güç]
+func _duvara(id: int, uz: PhysicsDirectSpaceState3D, o: Vector3, yon: Vector3, sc: float, guc: float) -> void:
+	var a := o + Vector3(0, 1.0 * sc, 0)
+	var h := {}
+	if guc > 0.03:
+		h = uz.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + yon * DUVAR_UZAK, 1))
+	var g := 0.0
+	if not h.is_empty() and h["collider"] is StaticBody3D and absf((h["normal"] as Vector3).y) < 0.1 and yon.dot(h["normal"]) < -0.35:
+		var nr: Vector3 = h["normal"]
+		nr.y = 0.0
+		nr = nr.normalized()
+		var p: Vector3 = h["position"]
+		var d := a.distance_to(p)
+		var b := Vector2(1.25 + 0.35 * d, 2.05) * sc
+		var yan := Vector3.UP.cross(nr)
+		g = DUVAR_GUC * guc / YON_GUC * (1.0 - smoothstep(0.4, DUVAR_UZAK, d))
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var k := p + yan * q.x * b.x * 0.4 + Vector3.UP * q.y * b.y * 0.4
+			var z := uz.intersect_ray(PhysicsRayQueryParameters3D.create(k + nr * 0.25, k - nr * 0.05, 1))
+			if z.is_empty() or absf(((z["position"] as Vector3) - p).dot(nr)) > 0.02:
+				g = 0.0
+				break
+		if g > 0.0:
+			var e: Array = _duvar.get(id, [])
+			# Yeri belirgin değiştiyse sıfırdan açılır (duvarda atlayan gölge olmaz)
+			_duvar[id] = [p, nr, b, 0.0 if e.is_empty() or (e[0] as Vector3).distance_to(p) > 0.35 else e[3], g]
+			return
+	if _duvar.has(id):
+		_duvar[id][4] = 0.0
 
 
 func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float, tur := 1.0) -> int:
