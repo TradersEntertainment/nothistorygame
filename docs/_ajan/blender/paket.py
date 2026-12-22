@@ -107,7 +107,7 @@ def glb(k, h):
     open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
 
 
-def exr(k, h, bit=0):
+def exr(k, h, bit=0, carp=None):
     """bit: yarım kesirin 10 basamağından kaçı kalsın (0: hepsi). 7 basamak = %0,8 adım: gözle görülmez, ZIP yarı yarıya küçülür"""
     import bpy
     im = bpy.data.images.load(k)
@@ -127,6 +127,8 @@ def exr(k, h, bit=0):
     a = a.reshape(-1, 4)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
     a[:, 3] = 1.0
+    if carp is not None:
+        a[:, :3] *= carp[:, None]
     if bit:
         mt, us = np.frexp(a[:, :3])
         a[:, :3] = np.ldexp(np.round(mt * 2 ** (bit + 1)) / 2 ** (bit + 1), us)
@@ -140,6 +142,21 @@ def exr(k, h, bit=0):
     print("  exr", w, "x", e, "enb", round(float(a[:, :3].max()), 2), "sapma", round(f, 4))
     for i in (im, o, d):
         bpy.data.images.remove(i)
+
+
+def tavan(k, ad, diz=0.12):
+    """ışığa çok yakın yüzler (pencere çerçevesi, denizlik) patlamasın: üç yönün en parlağı diz'in üstünde yumuşak doyar (en çok 2,2 x diz); üç yöne aynı çarpan, renk ve kabartma bozulmaz"""
+    import bpy
+    m = None
+    for y in range(3):
+        im = bpy.data.images.load(k + ad + "_is%d.exr" % y)
+        a = np.empty(len(im.pixels), np.float32)
+        im.pixels.foreach_get(a)
+        a = a.reshape(-1, 4)[:, :3].max(1)
+        m = a if m is None else np.maximum(m, a)
+        bpy.data.images.remove(im)
+    u = diz + 1.2 * diz * (1.0 - np.exp(-np.maximum(m - diz, 0.0) / (1.2 * diz)))
+    return np.where(m > diz, u / np.maximum(m, 1e-6), 1.0).astype(np.float32)
 
 
 def main():
@@ -164,10 +181,11 @@ def main():
                 y = h + ad + "_" + hed + ".jpg"
                 im.save(y, quality=q, subsampling=0)
                 imp(y, DOKU % (2, "false", nm))
+            cr = tavan(k, ad) if yer == "yatak" and os.path.exists(k + ad + "_is2.exr") else None
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
-                    exr(e, h + ad + "_" + ht + ".exr", 7 if yer == "yatak" and ht[:2] == "is" else 0)
+                    exr(e, h + ad + "_" + ht + ".exr", 7 if yer == "yatak" and ht[:2] == "is" else 0, cr if ht[:2] == "is" else None)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
             print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
         for e in glob.glob(k + "yans*.exr"):

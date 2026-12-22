@@ -50,6 +50,55 @@ def kenarlar(F):
     for f in F:
         for a, b in zip(f, f[1:]+f[:1]): say[(a, b)] = say.get((a, b), 0)+1
     return [(a, b) for (a, b) in say if (b, a) not in say]
+def yatistir(V, F, n=3, k=.5):
+    """ince buruşmayı söndürür, büyük kat kalır (kenar kendi kenar komşularıyla)"""
+    V = np.asarray(V, float).copy(); E = {}; ks = {}
+    for f in F:
+        for a, b in zip(f, f[1:]+f[:1]): q = (min(a, b), max(a, b)); E[q] = E.get(q, 0)+1
+    e = np.array(list(E)); s = np.array(list(E.values())); kn = np.zeros(len(V), bool); kn[e[s == 1].ravel()] = True; ok = (s == 1) | ~(kn[e[:, 0]] | kn[e[:, 1]])
+    A = np.concatenate([e, e[:, ::-1]]); m = np.concatenate([s == 1, s == 1]) | ~kn[A[:, 0]]; A = A[m]; say = np.maximum(np.bincount(A[:, 0], minlength=len(V)), 1)[:, None]
+    for i in range(n*2):
+        T = np.zeros_like(V); np.add.at(T, A[:, 0], V[A[:, 1]]); V += (k if i % 2 == 0 else -k*.90)*(T/say-V)
+    return V
+def incelt(V, F, L, sec=None):
+    """Catmull-Clark bir adım, konum ve açılım birlikte (şerit ağla aynı eğriyi izler). sec(orta, en uzun kenar) -> bool: yalnız seçilen yüzler; komşu yüz ortak kenara nokta alır, çatlak olmaz"""
+    X = np.concatenate([np.asarray(V, float), np.asarray(L, float)], 1); F = [tuple(int(i) for i in f) for f in F]; S = [sec is None or bool(sec(X[list(f), :3].mean(0), max(np.linalg.norm(X[a, :3]-X[b, :3]) for a, b in zip(f, f[1:]+f[:1])))) for f in F]; n = len(X)
+    fo = np.array([X[list(f)].mean(0) for f in F]); KY = {}
+    for i, f in enumerate(F):
+        for a, b in zip(f, f[1:]+f[:1]): KY.setdefault((min(a, b), max(a, b)), []).append(i)
+    fk = {}; ek = {}; YE = []; P = [None]*n; kom = {}
+    for (a, b), l in KY.items():
+        if not any(S[i] for i in l): continue
+        o = (X[a]+X[b])/2; ek[(a, b)] = n+len(YE); YE.append((X[a]+X[b]+fo[l[0]]+fo[l[1]])/4 if len(l) == 2 and all(S[i] for i in l) else o)
+    b1 = n+len(YE); YF = []
+    for i, f in enumerate(F):
+        if S[i]: fk[i] = b1+len(YF); YF.append(fo[i])
+    top = [[] for _ in range(n)]; sinir = [[] for _ in range(n)]
+    for i, f in enumerate(F):
+        for v in f: top[v].append(i)
+    for (a, b), l in KY.items():
+        kom.setdefault(a, []).append(b); kom.setdefault(b, []).append(a)
+        if len(l) == 1: sinir[a].append(b); sinir[b].append(a)
+    Y = X.copy()
+    for v in range(n):
+        if not top[v] or not all(S[i] for i in top[v]): continue
+        if sinir[v]:
+            if len(sinir[v]) == 2: Y[v] = .75*X[v]+.125*(X[sinir[v][0]]+X[sinir[v][1]])
+        else: k = len(top[v]); Y[v] = (fo[top[v]].mean(0)+2*np.mean([(X[v]+X[q])/2 for q in kom[v]], 0)+(k-3)*X[v])/k
+    G = []; e_ = lambda a, b: ek.get((min(a, b), max(a, b)))
+    for i, f in enumerate(F):
+        m = len(f)
+        if S[i]: [G.append((f[j], e_(f[j], f[(j+1) % m]), fk[i], e_(f[j-1], f[j]))) for j in range(m)]
+        else:
+            q = []
+            for a, b in zip(f, f[1:]+f[:1]): q.append(a); k = e_(a, b); q += [k] if k is not None else []
+            G.append(tuple(q))
+    Z = np.concatenate([Y, np.array(YE).reshape(-1, X.shape[1]), np.array(YF).reshape(-1, X.shape[1])]); return Z[:, :3], G, Z[:, 3:]
+def orgu_yeni(V, L, n, m, kn, km):
+    """(m+1)x(n+1) düzenli ağı Catmull-Rom ile n yönünde kn kat sıklaştırır, m yönünde km'de bir satır bırakır"""
+    A = np.concatenate([np.asarray(V, float), np.asarray(L, float)], 1).reshape(m+1, n+1, -1); sat = sorted(set(list(range(0, m+1, km))+[m])); A = A[sat]; u = np.linspace(0, n, n*kn+1); i = np.minimum(u.astype(int), n-1); t = (u-i)[None, :, None]
+    c = lambda j: A[:, np.clip(j, 0, n)]; a, b, d, e = c(i-1), c(i), c(i+1), c(i+2); B = .5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t**3); M, N_ = len(sat)-1, n*kn; q = lambda r, s: r*(N_+1)+s
+    B = B.reshape(-1, A.shape[2]); return B[:, :3], [(q(r, s), q(r, s+1), q(r+1, s+1), q(r+1, s)) for r in range(M) for s in range(N_)], B[:, 3:]
 def kumas_ekle(V, F, L, mat, kal=0.004, ic=None, serit=None, ad="kumas", ters=False, eks=(0, 2), kat=None, sub=0, **k):
     """kalınlıklı kumaş: dış yüz + yuvarlak kenar (etek, aynı adada) + iç yüz. serit: iç yüzün yalnız kenardan bu kadar yüz halkası (None: hepsi, 0: yok);
        ic: iç yüz malzemesi; eks: L'nin açılımda kullanılan iki ekseni"""
@@ -162,7 +211,7 @@ def ahs(h, cila=.5, kont=1., olc=1., lif=1.):
         lf = m.gur(m.olc(v, (2.6, 62., 62.)), 1., 2, .6); gn = m.gur(m.olc(v, (.8, 5., 5.)), 1.3, 3, .55); a = m.kar(m.mat('MULTIPLY', hal, .55*kont), kati(c, 1.10), kati(c, .52)); a = m.kar(m.ara(lf, .36, .72, .34*lif, 0.), a, kati(c, .48)); a = m.kar(m.ara(gn, .35, .72, 0., .30), a, kati(c, .62)); a = m.kar(m.mat('MULTIPLY', m.rnd, .30), a, kati(c, .66))
         return m.son(a, m.karf(m.ara(gn, .3, .7), cila-.02, cila+.04), 0., m.mat('SUBTRACT', m.mat('MULTIPLY', lf, .5), m.mat('MULTIPLY', hal, .35)), .0007)
     return z._bir(f"ahs{h}{cila}{kont}{olc}{lif}", f)
-def parke(h="7a5232", en=.125, boy=.92, cila=.52):
+def parke(h="7a5232", en=.125, boy=.92, cila=.47):
     """tek parça döşeme: tahtalar ve derzler dokuda (derz kabartma, ayrı parça değil). Boy Godot z yönünde"""
     def f(m):
         c = z.hx(h); w = m.dunya; d = m.ayir(w); X = m.mat('ADD', d[0], 2.); Yy = m.mat('ADD', d[1], 9.); sr = m.mat('FLOOR', m.mat('DIVIDE', X, en))
