@@ -635,6 +635,18 @@ class Ortu extends Node3D:
 	var _merkez := Vector2i(1 << 30, 0)
 	var _kirli := false
 	var _yaklasik := 0
+	## IST3D: kitin kendi yeri serili bölgede örtü çizilmez (p: dünya konumu → true ise örnek atlanır). Boşken hiçbir şey değişmez; rastgele sıra her durumda aynı.
+	static var sus: Array[Callable] = []
+	static var sus_surum := 0
+	var _sus_surum := 0
+
+	static func sustur(f: Callable) -> void:
+		sus.append(f)
+		sus_surum += 1
+
+	static func birak(f: Callable) -> void:
+		sus.erase(f)
+		sus_surum += 1
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS      # bölüm duraklatılsa da (giriş kartı, menü) örtü akar
@@ -704,6 +716,10 @@ class Ortu extends Node3D:
 	var _kare := 0
 	func _process(_d: float) -> void:
 		_kare += 1
+		if _sus_surum != sus_surum:
+			_sus_surum = sus_surum
+			_hucre.clear()
+			_kirli = true
 		if _kare == 4 and ayar.get("temas", true):
 			var gx := global_transform
 			var yer := func(x: float, z: float) -> float:
@@ -838,6 +854,9 @@ class Ortu extends Node3D:
 			n += 1
 
 	func _ekle(arr: PackedFloat32Array, p: Vector3, yon: float, s: Vector3, c: Color, sira: float) -> void:
+		for f in sus:
+			if f.call(to_global(p)):
+				return
 		var b := Basis(Vector3.UP, yon).scaled(s)
 		arr.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, p.y, b.x.z, b.y.z, b.z.z, p.z,
 			c.r, c.g, c.b, c.a, sira]))

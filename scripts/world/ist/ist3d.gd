@@ -185,6 +185,10 @@ static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 	var kes := {}
 	if sec.has("kes"):
 		kes = await Kes.uygula(sec["kes"], bolge, bol)
+		var ortu: GDScript = load("res://scripts/level/zemin.gd").Ortu           # kameranın çevresine akan ot ve çakıl: kesim anında ağaçta olmayanı da kapsar
+		var sus := Kes.icinde.bind(bolge)
+		ortu.sustur(sus)
+		kok.tree_exiting.connect(func(): ortu.birak(sus))
 	kok.visible = true
 	kurulu[bolge] = "IST3D KUR bolge=%s dugum=%d ucgen_k0=%d kare=%d ms=%.0f en_uzun_is_ms=%.1f kes_ms=%.0f kes_en_uzun_ms=%.1f (%s) kesilen=%d agir=%s" % [bolge, dug.size(),
 		(l["dugum"] as Array).reduce(func(a, d): return a + (int(d["ucgen"]) if String(d["ad"]).ends_with("_k0") else 0), 0), Engine.get_process_frames() - kare0,
