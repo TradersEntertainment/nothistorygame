@@ -47,8 +47,8 @@ def ag(ad, k):
             print("UYARI md5 parcalar.json ile tutmuyor:", ad, k)
         KAYNAK[q["dosya"]] = {"paket": PARCA[ad]["paket"], "md5": m, "ucgen": int(q["ucgen"])}
         _ag[ad, k] = oku(y)
-        if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: 261 bin üçgen → 102 bin (tezgâhta kare farkı ölçülür)
-            _ag[ad, k] = sade(_ag[ad, k], .03, .0015, 20.)
+        if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: 254 bin üçgen → 86 bin (tezgâhta kare farkı ölçülür)
+            _ag[ad, k] = sade(_ag[ad, k], .03, .0015, 32.)
     return _ag[ad, k]
 
 
