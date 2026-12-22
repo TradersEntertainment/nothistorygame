@@ -22,7 +22,7 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(1.02, 1.13, 1.16);
+uniform vec3 uzak_dudak = vec3(0.985, 1.07, 1.10);
 uniform float ic_isik = 0.72;
 uniform float ic_taban = 0.10;
 
@@ -52,9 +52,6 @@ void fragment() {
 		c *= 1.0 + 0.12 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
 	}
-	// dudağın ağza dönen iç kenarı gölgede kalır (öz gölge yok: ters ışıkta uzak köşede parlak çizgi okunuyordu)
-	float kenar = smoothstep(0.10, 0.40, UV2.x) * (1.0 - smoothstep(0.70, 0.98, UV2.x)) * (1.0 - dis);
-	c *= vec3(1.0) - vec3(0.30, 0.34, 0.34) * kenar;
 	ALBEDO = c * mix(1.0, ic_isik, ic);
 	METALLIC = 0.0;
 	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);

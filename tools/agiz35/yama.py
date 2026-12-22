@@ -27,7 +27,7 @@ from glb import acc, ekle, yaz  # noqa: E402
 
 DUGUM = "Agiz35"
 # dudak içi → cep → boşluk → gırtlak: dişten boğaza doğru koyulaşır, hiçbir yerde siyah değil (sıcak kahve-gül)
-IC_VARS = [[172, 92, 82], [158, 84, 74], [136, 71, 62], [110, 56, 49], [86, 43, 37], [64, 33, 28]]
+IC_VARS = [[128, 63, 55], [132, 67, 58], [134, 70, 61], [110, 56, 49], [86, 43, 37], [64, 33, 28]]
 
 
 # ------------------------------------------------------------------------------------------------ söküm (yeniden koşum)

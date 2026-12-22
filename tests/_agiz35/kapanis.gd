@@ -27,20 +27,21 @@ func _ready() -> void:
 			w.resize(Yama.Veri.SIRA.size())
 			var t := 0.0
 			while t < son + 0.1:
-				var ag: Vector3 = L.poz(c, t)
+				var t1: float = L.kisa_uzat(c, t)
+				var ag: Vector3 = L.poz(c, t1)
 				var ek: Vector2 = L.poz_ek(c, t)
-				var t2 := t + 0.016
+				var t2 := t1 + (0.016 if t1 == t else 0.0)
 				var ag2: Vector3 = L.poz(c, t2)
 				var ek2: Vector2 = L.poz_ek(c, t2)
 				if ag.x < 0.001 or ag2.x < ag.x:
 					ag2.x = ag.x
 					ek2 = ek
-					t2 = t
+					t2 = t1
 				var kp: float = L.kapanis(c, t) if kip == 0 else 0.0
 				var bc: Vector2 = L.bicim(c, t2)
-				bc.x = maxf(bc.x, L.bicim(c, t).x)
+				bc.x = maxf(bc.x, L.bicim(c, t1).x)
 				var h: PackedFloat32Array = Yama.agirlik(L.paylar(c, t2), ag2.x * L.unlu_yayi(c, t2) * L.kapanis_oncesi(c, t) * (1.0 - kp), Vector2(ek2.x * (1.0 - kp), maxf(ek2.y, kp)), bc, 0.0)
-				Yama.tavanla(h, L.unsuz_tavan(c, t), bc.y)
+				Yama.tavanla(h, L.unsuz_tavan(c, t1), bc.y)
 				var kapan := Yama.cene_payi(h) < 0.001 and h[Yama.M_] > 0.5
 				for i in w.size():
 					w[i] = h[i] if kapan else lerpf(w[i], h[i], 1.0 - exp(-DT / (0.014 if h[i] > w[i] else 0.028)))

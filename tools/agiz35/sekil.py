@@ -41,7 +41,7 @@ DURUM = {
                kose_ileri=-0.16, yuv=0.08, dis_isik=0.92, dil_yan=1.0),
     "O": durum(en=0.50, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.05, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
                ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=1.02, ic_isik=0.95, dis_isik=0.80,
-               dis_u=0.0, dis_a=0.55, dil_geri=0.45, dil_yan=1.5),
+               dis_u=0.0, dis_a=0.95, dil_geri=0.45, dil_yan=1.5),
     "U": durum(en=0.38, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
                ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.68, ic_isik=0.86, dis_isik=0.72,
                dis_u=0.0, dis_a=0.80, dil_geri=0.9, dil_yan=1.2),

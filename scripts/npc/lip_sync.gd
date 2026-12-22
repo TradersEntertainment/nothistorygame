@@ -536,7 +536,7 @@ static func poz_ek(c: Dictionary, t: float) -> Vector2:
 const KAPANIS_TUT := 0.090
 const KAPANIS_UNLU := 0.045
 const KAPANIS_UNSUZ := 0.012
-const KAPANIS_IN := 0.040
+const KAPANIS_IN := 0.052
 const KAPANIS_CIK := 0.050
 
 static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
@@ -596,6 +596,22 @@ static func unsuz_tavan(c: Dictionary, t: float) -> float:
 	if v in UNLU and i + 1 < ts.size() and t > ts[i + 1] - UNSUZ_ON and ts[i + 1] - ts[i] > UNLU_UZUN and vs[i + 1] in [ORTA, DIS]:
 		return lerpf(1.0, UNSUZ_ORTA if vs[i + 1] == ORTA else UNSUZ_DIS, clampf((t - ts[i + 1] + UNSUZ_ON) / UNSUZ_ON, 0.0, 1.0))
 	return 9.0
+
+
+## Kısa ünlünün (30–45 ms: "arkası"daki ikinci a) biçimi, ardındaki ünsüz yeterince uzunsa ondan en çok 24 ms alır: tepe tek
+## kareye sıkışıp ekranda görünmeden geçmesin. Dönen: ağız biçiminin okunacağı an (yalnız yamalı ağız).
+const KISA_UZAT := 0.024
+
+static func kisa_uzat(c: Dictionary, t: float) -> float:
+	var i := _bul(c, t)
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	if i < 1 or i + 1 >= ts.size() or not (vs[i] == ORTA or vs[i] == DIS) or not (vs[i - 1] in UNLU):
+		return t
+	if ts[i] - ts[i - 1] >= KISA_TAVAN or ts[i + 1] - ts[i] < 0.050:
+		return t
+	var g := t - ts[i]
+	return ts[i] - 0.004 if g < KISA_UZAT else t
 
 
 ## m/b/p'den önce geniş ünlü daralmaya başlar (yalnız yamalı ağız): tam açık a'dan kapalıya tek karede geçilmez. 1: pay yok.

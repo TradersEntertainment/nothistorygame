@@ -372,17 +372,19 @@ func _hedefler(dt: float) -> Dictionary:
 			if _yama:
 				# geçiş süzgecinin (YAMA_GEL / YAMA_GIT) gecikmesi kadar ilerisi hedeflenir: ağız sesle aynı anda; m/b/p anı
 				# (çene 0) şimdiki konumdan: erken açılmaz
-				var kn2 := kn + YAMA_ONDE
+				var kn1 := LipSync.kisa_uzat(r[0], kn)
+				var kn2 := kn1 + (YAMA_ONDE if kn1 == kn else 0.0)
+				var ag1: Vector3 = ag if kn1 == kn else LipSync.poz(r[0], kn1)
 				var ag2 := LipSync.poz(r[0], kn2)
 				_yama_ek = LipSync.poz_ek(r[0], kn2)
-				if ag.x < 0.001 or ag2.x < ag.x:        # yalnız açılırken ileri: ünlü sürerken ağız kapanmasın
-					ag2.x = ag.x
+				if ag1.x < 0.001 or ag2.x < ag1.x:        # yalnız açılırken ileri: ünlü sürerken ağız kapanmasın
+					ag2.x = ag1.x
 					_yama_ek = ek
-					kn2 = kn
+					kn2 = kn1
 				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
-				_yama_tavan = LipSync.unsuz_tavan(r[0], kn)
+				_yama_tavan = LipSync.unsuz_tavan(r[0], kn1)
 				_yama_bic = LipSync.bicim(r[0], kn2)
-				_yama_bic.x = maxf(_yama_bic.x, LipSync.bicim(r[0], kn).x)      # öndenlik kısa ünlünün tepesini sesten önce söndürmesin
+				_yama_bic.x = maxf(_yama_bic.x, LipSync.bicim(r[0], kn1).x)      # öndenlik kısa ünlünün tepesini sesten önce söndürmesin
 				_yama_cene = ag2.x * LipSync.unlu_yayi(r[0], kn2) * LipSync.kapanis_oncesi(r[0], kn)         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
 				# m/b/p en az KAPANIS_TUT sn tam kapalı tutulur, ardından yumuşak açılır (yalnız yamalı ağız)
 				var kp := LipSync.kapanis(r[0], kn)
