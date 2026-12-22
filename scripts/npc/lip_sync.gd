@@ -554,6 +554,14 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 	if k + 1 < vs.size() and vs[k + 1] != KAPALI and vs[k + 1] != DINLENME:
 		var s2: float = ts[k + 2] if k + 2 < ts.size() else son + 0.1
 		ard = maxf(s2 - son - (KAPANIS_UNLU if vs[k + 1] in UNLU else KAPANIS_UNSUZ), 0.0)
+	# ünsüz ya da sessizlikten sonra gelip ünlüye açılan b/m/p ("saymadım", "Nihat Bey"): pay önce arkadaki ünsüzden alınır (dudak t/y
+	# sürerken kapanabilir), öndeki ünlüden en çok dörtte biri. Yoksa kısa ünlünün ilk iki karesi kapalı geçiyordu.
+	if k + 1 < vs.size() and vs[k + 1] in UNLU and (k == 0 or not (vs[k - 1] in UNLU)):
+		if k > 0 and vs[k - 1] != KAPALI and vs[k - 1] != DINLENME:
+			on = bas - ts[k - 1]
+		var a1 := minf(eksik, on)
+		var s3: float = ts[k + 2] if k + 2 < ts.size() else son + 0.1
+		return Vector2(bas - a1, son + minf(eksik - a1, minf(ard, 0.25 * (s3 - son))))
 	# ardı sessizlikse pay oradan alınır ("adam."): ünlü sürerken dudak erken kapanmaz
 	var a := minf(eksik * (0.0 if k + 1 >= vs.size() or vs[k + 1] == DINLENME else 0.40), on)
 	var b := minf(eksik - a, ard)
