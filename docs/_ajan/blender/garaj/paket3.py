@@ -56,6 +56,7 @@ for g in sorted(glob.glob(K+"*.glb")):
         if os.path.exists(p):
             im = Image.open(p).convert("RGB"); im = im.resize((im.size[0]//2,)*2,Image.BOX) if tur == "orm" and im.size[0] > 2048 else im
             if tur == "orm": im = yatistir(im,K+ad+"_normal.png",ad)
+            if ad[:5] == "halka" or ad == "kol": q = 97        # cilalı düz metalde JPEG'in 8 × 8 blokları yansımada kare kare görünüyordu
             y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))
     if os.path.exists(K+ad+"_is0.exr"):      # taban: ortalama renk + üç yönün payı (0…3 → JPG)
         I = [oku(K+f"{ad}_is{i}.exr") for i in range(3)]; ort = sum(I)/3; Y = np.array([.2126,.7152,.0722],np.float32); yo = ort[...,:3] @ Y; r = np.stack([(q[...,:3] @ Y)/np.maximum(yo,1e-5) for q in I],-1); r = np.clip(np.where(yo[...,None] > 1e-4,r,1.),0.,3.)

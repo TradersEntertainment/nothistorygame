@@ -247,6 +247,9 @@ static func giydir(g: Garage) -> void:
 		var y := g.to_local(l.global_position) if l.is_inside_tree() else l.position
 		if y.x < -3.9 or y.distance_to(Vector3(2.46, 2.07, -2.975)) < 0.05 or y.distance_to(Vector3(1.38, 1.62, -1.74)) < 0.05:
 			l.visible = false
+		else:
+			l.alpha_cut = Label3D.ALPHA_CUT_DISABLED      # keskin kesme ışıklı harfin kenarını basamaklandırıyordu
+	_ibreler(g)
 	var o := g.global_position
 	var isg := float(OS.get_environment("GI")) if OS.has_environment("GI") else 1.0
 	var yn := MM.KOK + YOL + "/yansima.exr"
@@ -262,7 +265,7 @@ static func giydir(g: Garage) -> void:
 	for ad: String in ["zemin", "duvar", "tavan", "duvar_on", "esya_sol", "esya_sag", "afis"]:
 		koy.call(g, ad)
 	mal[0].set_shader_parameter("yer", true)
-	mal[1].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.12) * 0.72)      # makinenin arkasındaki duvar düz naneye boğulmasın: boyanın sıcağı seçilsin
+	mal[1].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.14) * 0.70)      # makinenin arkasındaki duvar düz naneye boğulmasın: boyanın sıcağı seçilsin
 	for m: ShaderMaterial in [mal[2]]:                 # tavan: turkuaz sekmesi kısılır (oda tek renge boğulmasın)
 		m.set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.35) * 0.62)
 	for ad: String in ["duvar_sag", "ayna"]:      # aynanın arkası: yansımada görünmez
@@ -317,6 +320,7 @@ static func giydir(g: Garage) -> void:
 	# Kepenk: Kanat0…6 (açıkken üçü lentonun altında), alt çıta en alttaki dilimle gider
 	var kt := MM.sahne(YOL, "kanat")
 	var km := _malz("kepenk", sec)
+	km.set_shader_parameter("fl_renk", _dogru("dce8f0") * 0.72)      # floresan sacı karşıdan düz yıkıyordu: kapı lambasının sıyırdığı çıtalar okunsun
 	mal.append(km)
 	if kt:
 		for i in (3 if g.outside else 7):
@@ -346,6 +350,7 @@ static func giydir(g: Garage) -> void:
 		kl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for a: Mirror in g.find_children("*", "Mirror", true, false):
 		a.eskit()
+	_tepe_lambasi(g)
 	if g.outside:
 		_sokak(mal, o)
 	_lambalar(g, zm, mal)
@@ -368,6 +373,73 @@ static func giydir(g: Garage) -> void:
 static func _dogru(h: String) -> Vector3:
 	var c := Color(h).srgb_to_linear()
 	return Vector3(c.r, c.g, c.b)
+
+
+## Göstergelerin ibresi: ucu sivrilen ince çelik (kutu ibre ve onun kontur geçişi çift çizgi gibi görünüyordu). Düğüm aynı: titremesi Garage'da
+static func _ibreler(g: Garage) -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("7a1a14")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k: Array[Vector2] = [Vector2(-0.0045, -0.030), Vector2(0.0045, -0.030), Vector2(0.0050, 0.0), Vector2(0.0009, 0.100), Vector2(-0.0009, 0.100), Vector2(-0.0050, 0.0)]
+	for i in range(1, 5):
+		for v: Vector2 in [k[0], k[i + 1], k[i]]:
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(Vector3(v.x, v.y, 0.0))
+	for i in 20:      # göbek kapağı
+		for v: Vector2 in [Vector2.ZERO, Vector2.from_angle(TAU * (i + 1) / 20.0) * 0.0115, Vector2.from_angle(TAU * i / 20.0) * 0.0115]:
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(Vector3(v.x, v.y, 0.0006))
+	var ag := st.commit()
+	for n in g._needles:
+		for c in n.get_children():
+			if c is MeshInstance3D:
+				(c as MeshInstance3D).visible = false
+		var mi := MeshInstance3D.new()
+		mi.name = "Ibre"
+		mi.mesh = ag
+		mi.material_override = m
+		mi.position.z = -0.0085
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("model", true)
+		n.add_child(mi)
+
+
+## Alarm lambası: yuvarlak kırmızı cam kubbe (Garage yalnız rengini/ışımasını değiştirir), üstünde cam parıltısı
+static func _tepe_lambasi(g: Garage) -> void:
+	if g._beacon_ball == null:
+		return
+	var k := SphereMesh.new()
+	k.radius = 0.062
+	k.height = 0.13
+	k.radial_segments = 36
+	k.rings = 18
+	g._beacon_ball.mesh = k
+	var c := SphereMesh.new()
+	c.radius = 0.068
+	c.height = 0.142
+	c.radial_segments = 36
+	c.rings = 18
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float f = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.5);
+	vec3 w = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	float p = smoothstep(0.90, 0.97, dot(w, normalize(vec3(-0.35, 0.62, 0.70)))) * 0.55;
+	ALBEDO = vec3(0.55, 0.12, 0.08) * f * 0.55 + vec3(0.30, 0.55, 0.50) * f * 0.25 + vec3(1.0, 0.92, 0.85) * p + vec3(0.10, 0.012, 0.008);
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var mi := MeshInstance3D.new()
+	mi.name = "TepeCami"
+	mi.mesh = c
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("model", true)
+	g._beacon_ball.add_child(mi)
 
 
 ## Halkanın ışıyan şeridi (pişmiş ışıma dokusu)
@@ -431,9 +503,29 @@ class Esle extends Node:
 	var _esya := false
 	const ESYA := {"cube": 0.62, "tape": 0.66, "thermos": 0.80, "cologne": 0.85}      # yalnız görünüş: rafta gerçek boya yakın (etkileşim kutusu aynı)
 
+	## Eşyanın eski kontur geçişi kalkar (modellenmiş odada kesik siyah çizgi gibi duruyordu); çok parlak renk bir tık kısılır
+	static func _sade(k: Node, kis: float) -> void:
+		for n in k.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i) as BaseMaterial3D
+				if m == null or (m.next_pass == null and is_equal_approx(kis, 1.0)):
+					continue
+				m = m.duplicate()
+				m.next_pass = null
+				m.albedo_color = Color(m.albedo_color.r * kis, m.albedo_color.g * kis, m.albedo_color.b * kis, m.albedo_color.a)
+				if mi.material_override != null:
+					mi.material_override = m
+				else:
+					mi.set_surface_override_material(i, m)
+
 	func _process(_d: float) -> void:
 		if not _esya and not g.items.is_empty():
 			_esya = true
+			for id: String in g.items:
+				_sade(g.items[id]["node"], 0.72 if id == "lighter" else 1.0)
 			for id: String in ESYA:
 				if g.items.has(id):
 					for c in (g.items[id]["node"] as Node3D).get_children():
@@ -489,7 +581,7 @@ void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float a = smoothstep(0.30, 1.05, f + 0.24 * n);
 	float s = smoothstep(0.55, 0.95, abs(n)) * 0.5;
-	ALBEDO = mix(vec3(0.05, 0.68, 0.56), vec3(0.82, 1.0, 0.94), clamp(0.55 * a + 0.55 * s * f + 0.45 * f * f * f, 0.0, 1.0)) * (0.95 + 0.75 * a * f);
+	ALBEDO = mix(vec3(0.02, 0.50, 0.41), vec3(0.74, 1.0, 0.91), clamp(0.42 * a + 0.75 * s * f + 0.30 * f * f * f * f, 0.0, 1.0)) * (0.78 + 0.42 * a * f);
 }"""
 
 
@@ -507,6 +599,7 @@ static func _toz(g: Garage) -> void:
 		q.material = tm
 		p.mesh = q
 		p.amount = 70
+		p.layers = Mirror.HIDE_LAYER      # aynanın dibindeki zerre camda sabit beyaz nokta gibi duruyordu
 
 
 const KOD_HAVA := """shader_type spatial;
@@ -550,6 +643,13 @@ static func _havada(g: Garage) -> void:
 		var q := QuadMesh.new()
 		q.size = Vector2(3.4, 3.0)
 		_hava(zm, sh, q, Vector3(0, 1.35, -0.75), Color("4fd8c4"), 0.085, 0.0).name = "MakinePusu"
+		for sx: float in [-1.0, 1.0]:      # cam tüplerin çevresindeki hale: tüp düz beyaz çubuk değil, ışık kaynağı
+			var t := QuadMesh.new()
+			t.size = Vector2(0.42, 1.36)
+			_hava(zm, sh, t, Vector3(sx * 1.16, 1.35, -0.055), Color("5fe6d0"), 0.34, 0.0).name = "TupHalesi"
+	var tq := QuadMesh.new()
+	tq.size = Vector2(2.1, 0.86)
+	_hava(g, sh, tq, Vector3(2.75, 2.75, -2.915), Color("6fe0c4"), 0.10, 0.0).name = "TabelaHalesi"
 
 
 static func _hava(ust: Node3D, sh: Shader, ag: Mesh, yer: Vector3, renk: Color, guc: float, koni: float) -> MeshInstance3D:
