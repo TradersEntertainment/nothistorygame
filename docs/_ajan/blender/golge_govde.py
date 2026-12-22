@@ -1,6 +1,6 @@
 # golge_govde.py <yer> <ad:oran,...> : gölge için sadeleştirilmiş gövde (<ad>_g.glb; doku, UV, renk yok) -> imp_b1/mekan_b1/<yer>/
 import sys
-YER = sys.argv[1]; KOK = "/root/is/blender/" + YER; HED = "/root/is/imp_b1/assets/models/g/mekan_b1/" + YER + "/"
+YER = sys.argv[1]; KOK = "/root/is/blender/" + YER; import os; HED = os.environ.get("HED", "/home/user/nothistorygame/assets/models/g/mekan_b1/") + YER + "/"
 import bpy
 for a in sys.argv[2].split(","):
     ad, oran = a.split(":"); bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -13,6 +13,8 @@ for a in sys.argv[2].split(","):
     while m.uv_layers: m.uv_layers.remove(m.uv_layers[0])
     while m.color_attributes: m.color_attributes.remove(m.color_attributes[0])
     m.materials.clear()
+    if YER == "buro" and ad == "esya":      # borunun yatay kolu lambayla aynı yükseklikte: gölgesi duvarda metrelerce uzayıp merdivenleniyordu; yalnız dik boru gölge atar
+        import bmesh; b = bmesh.new(); b.from_mesh(m); W_ = o.matrix_world; sil = [f for f in b.faces if (lambda c: c.z > 2.2 and c.x < -0.71 and c.y < -4.3)(W_ @ f.calc_center_median())]; print("KOL", len(sil)); bmesh.ops.delete(b, geom=sil, context='FACES'); b.to_mesh(m); b.free()
     if m.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
     for md, kw in (("WELD", {"merge_threshold": 0.0004}), ("DECIMATE", {"ratio": float(oran)})):
         q = o.modifiers.new(md, md)

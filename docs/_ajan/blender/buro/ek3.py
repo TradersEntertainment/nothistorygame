@@ -23,7 +23,7 @@ class Palto:
         if y > 1.060: return -0.012
         return -0.012-0.052*((1.060-y)/0.51)**1.2
 def palto2():
-    s = Palto(); KP = kum("a08657",None,puruz=0.88); KK = kum("6a5636"); AS = kum("6e2f2a","c9a869",0.030,2,puruz=0.80); DG = q2.dz("3a2416",0.28); nx, ny = 132, 50; ys = [s.yt-(s.yt-s.ye)*((j/ny)*0.72+0.28*(j/ny)**2.2) if j > 6 else s.yt-(s.yt-s.yo)*(j/6)*0.9 for j in range(ny+1)]; ys = sorted(ys,reverse=True)
+    s = Palto(); KP = kum("a08657",None,puruz=0.88); KK = kum("6a5636"); AS = kum("6e2f2a","c9a869",0.030,2,puruz=0.80); DG = q2.dz("3a2416",0.28); nx, ny = 112, 36; ys = [s.yt-(s.yt-s.ye)*((j/ny)*0.72+0.28*(j/ny)**2.2) if j > 6 else s.yt-(s.yt-s.yo)*(j/6)*0.9 for j in range(ny+1)]; ys = sorted(ys,reverse=True)
     def sat(y,n_,ic__):
         fr, fl = s.aci(s.xr(y),y), s.aci(s.xl(y),y); L = fr-fl+TAU; r = []
         for i in range(n_+1): u = i/n_; f = fr-u*L; bin_ = 0.0075*max(0.,1-u/0.085)**0.5 if y > 0.9 else 0.0075*max(0.,1-u/0.085)**0.5*max(0,(y-0.55)/0.35); q = s.P(f,y,bin_-(0.0045 if ic__ else 0.)); q.y += (0.006*math.sin(4*f+0.6) if y <= s.ye+1e-6 else 0.); r.append(q)
@@ -74,13 +74,13 @@ def palto2():
         for i in range(len(yol)-1):
             g = lambda k: yol[max(0,min(len(yol)-1,k))]; a,b,c,d = g(i-1),g(i),g(i+1),g(i+2)
             for t in range(5): u = t/5; yy.append(0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3))
-        yy.append(yol[-1]); N = len(yy)-1; nn = 34; vs = []; ics = []
+        yy.append(yol[-1]); N = len(yy)-1; nn = 26; vs = []; ics = []
         for i,c in enumerate(yy):
             t = i/N; T_ = (yy[min(N,i+1)]-yy[max(0,i-1)]).normalized(); Z_ = Vector((0,0,1)); X_ = T_.cross(Z_).normalized(); Z_ = X_.cross(T_).normalized(); a_ = 0.050-0.018*min(1,t*2.2)+0.004*t; b_ = 0.052+0.020*math.sin(min(1,t*2.6)*1.57)-0.010*max(0,t-0.4); r = []; r2 = []
             for k in range(nn): h = TAU*k/nn; e = math.exp(-((t-0.56)/0.13)**2)+0.5*math.exp(-((t-0.86)/0.06)**2)+0.35*math.exp(-((t-0.24)/0.08)**2); dd = 0.0068*e*math.sin(t*62+2.0*math.cos(h)+q)*(0.5+0.5*math.cos(h*1.0-0.6))+0.0032*math.sin(3*h+t*7+q)*min(1,t*3); r.append(c+X_*(math.cos(h)*(a_+dd))+Z_*(math.sin(h)*(b_+dd))); r2.append(c+X_*(math.cos(h)*(a_+dd-0.004))+Z_*(math.sin(h)*(b_+dd-0.004)))
             vs.append(r); ics.append(r2)
-        izgara(vs,KP,"kol",kap=True,ters=q > 0,eksen=1); izgara(ics[-7:],AS,"kolic",kap=True,ters=q < 0,eksen=1); izgara([vs[-1],ics[-1]],KP,"kolagiz",kap=True,ters=q > 0,eksen=1); bm = bmesh.new(); f = [bm.verts.new(v) for v in ics[-7]]; bm.faces.new(f if q < 0 else f[::-1]); ekle(bm,q2.dz("1a1210",0.9),duz=True,eksen=1,ad="kolic")
-        m = N-6; bant = lambda i,o_: [yy[i]+(v-yy[i])*(1+o_/max(0.02,(v-yy[i]).length)) for v in vs[i]]; o = izgara([bant(i,0.0055) for i in (m,m+1,m+2)],KK,"kolbant",kap=True,ters=q > 0,eksen=1); p = max(vs[m+1],key=lambda v: v.z+abs(v.x)*0.4)+Vector((q*0.002,0,0.006)); kutu((0.022,0.028,0.006),tuple(p),DG,(0,q*20,0),pah=0.002)
+        izgara(vs,KP,"kol",kap=True,ters=True,eksen=1); izgara(ics[-7:],AS,"kolic",kap=True,ters=False,eksen=1); izgara([vs[-1],ics[-1]],KP,"kolagiz",kap=True,ters=True,eksen=1); bm = bmesh.new(); f = [bm.verts.new(v) for v in ics[-7]]; bm.faces.new(f[::-1]); ekle(bm,q2.dz("1a1210",0.9),duz=True,eksen=1,ad="kolic")
+        m = N-6; bant = lambda i,o_: [yy[i]+(v-yy[i])*(1+o_/max(0.02,(v-yy[i]).length)) for v in vs[i]]; o = izgara([bant(i,0.0055) for i in (m,m+1,m+2)],KK,"kolbant",kap=True,ters=True,eksen=1); p = max(vs[m+1],key=lambda v: v.z+abs(v.x)*0.4)+Vector((q*0.002,0,0.006)); kutu((0.022,0.028,0.006),tuple(p),DG,(0,q*20,0),pah=0.002)
 def aski():
     grup("mob"); rn = random.Random(5); AG = ahs("6e4226",0.40); KE = q2._bir("kece2",lambda m: m.son(m.kar(m.gur(m.loc,9.,3),q2.hx("453b34"),q2.hx("5c4f45")),0.94,0.,m.gur(m.loc,70.,2),0.0004,bevel=0.))
     with ic((2.45,0,0.45),(0,-50,0)):
@@ -117,7 +117,7 @@ def semsiyelik():
 # ---------------------------------------------------------------- duvarlar
 def bolge(x,y,w,h,N=1024.): return (x/N,y/N,(x+w)/N,(y+h)/N)
 def resimli(w,h,p,ry,mat,k,img,pas=0.0,suslu=False,puruz=0.72,kutu_=None):
-    with ic(p,(0,ry,0)): cerceve(w,h,mat,k,suslu); kutu((w-0.01,h-0.01,0.003),(0,0,0.006),q2.dz("e6dcc0",0.85),pah=0) if pas else None; duz_gor(w-2*pas,h-2*pas,(0,0,0.0085),gor(img,img,puruz),kutu_=kutu_)
+    with ic(p,(0,ry,0)): cerceve(w,h,mat,k,suslu); arkalik(w-0.01,h-0.01,pas+0.012,0.0075,q2.dz("e6dcc0",0.85)) if pas else None; duz_gor(w-2*pas,h-2*pas,(0,0,0.0085),gor(img,img,puruz),kutu_=kutu_)
 def igne(x,y,z_,h): kure(0.0078,(x,y,z_+0.013),q2.dz(h,0.22,0.03),n=14); boru([(x,y,z_-0.004),(x,y,z_+0.010)],0.0011,CELK,5,False)
 def mantar_pano(p,ry):
     with ic(p,(0,ry,0)):
@@ -186,7 +186,7 @@ def saat_():
         with ic((0,-0.48,0)): torna([(0,0),(0.045,0),(0.047,0.006),(0.030,0.012),(0.014,0.018),(0.014,0.040),(0.030,0.044),(0.036,0.052),(0.036,0.070),(0.028,0.078),(0,0.080)],(0,0,0),PIR,(90,0,0),n=40); [kutu((0.004,0.010,0.018),(math.cos(q)*0.036,math.sin(q)*0.036,0.061),PIR,(0,0,math.degrees(q)-90),pah=0.001) for q in [TAU*i/20 for i in range(20)]]
 def halka_():
     """dönen rakam halkası: yerel z öne; tek düz yüz + ince pirinç kenarlar"""
-    grup("saathalka"); n = 88; izgara([[(math.cos(TAU*i/n)*r,math.sin(TAU*i/n)*r,0.0036) for i in range(n+1)] for r in (0.1500,0.2500)],gor("saat_halka","saat_halka",0.50),"halka",ters=False,eksen=0); o = GRUP["saathalka"][-1]; resuv(o,lambda v: (v[0]/0.52+0.5,v[1]/0.52+0.5))
+    grup("saathalka"); n = 88; izgara([[(math.cos(TAU*i/n)*r,math.sin(TAU*i/n)*r,0.0036) for i in range(n+1)] for r in (0.1500,0.2500)],gor("saat_halka","saat_halka",0.50),"halka",ters=True,eksen=0); o = GRUP["saathalka"][-1]; resuv(o,lambda v: (v[0]/0.52+0.5,v[1]/0.52+0.5))
     for r,e in ((0.2500,1),(0.1500,-1)): torna([(r,-0.0015),(r+e*0.0024,-0.0010),(r+e*0.0024,0.0036),(r,0.0046),(r-e*0.0020,0.0042),(r-e*0.0020,0.0030)],(0,0,0),PIR,(90,0,0),n=88,kapali=True)
 def takvim_():
     grup("takvim")      # yerel: z öne

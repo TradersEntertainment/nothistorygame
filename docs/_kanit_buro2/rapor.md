@@ -1,0 +1,18 @@
+# BÜRO 2 · Nihat'ın odası — rapor
+
+Kaynak: `docs/_ajan/blender/buro/{ofis,ek,ek2,ek3,bmalz,desen2,isik}.py`; pişirme `docs/_ajan/blender/pisir3.py`, `buro/isik_takim2.sh`. Küçük deneme projesi: `buro/kucuk/`.
+
+## Kod farkları (ana oturum birleştirirken baksın)
+| Dosya | Fark | Neden |
+|---|---|---|
+| `scripts/level/buro_model.gd` | parça listesine `"zemin"`, `"duvar"` eklendi (tek satır) | parke+halı tek kuşbakışı doku; duvar eşyası ayrı atlas |
+| `scripts/level/bureau.gd` | pnömatik boru ve kapsül (-1.0, ·, 4.6) → (-0.62, ·, 4.66); kol (-0.78, 0.87, 4.6) → (-0.92, 0.87, 4.66); `bur_tube` alanı → (-0.72, 1.25, 4.66); fırlayan boş kapsül → (-0.62, 1.0, 4.66) | boru kurucu portresini ikiye bölüyordu (madde 5). Bölüm 3 ve 14 yalnız `position:y` oynatıyor, onlara dokunulmadı |
+| `scripts/level/bureau.gd` | eski Props bankacı lambası x -0.35 → -0.27 | `CEVRE3D` kapalıyken de iki görünüm aynı yerde kalsın |
+| `scripts/level/bureau.gd` | oda modeli açıkken odanın `Label3D`'leri `ALPHA_CUT_DISABLED` | `Props.label` sert alfa kesimi (`ALPHA_CUT_DISCARD`) harf kenarını dişliyordu. Ortak işleve dokunulmadı; bütün oyunda istenirse orada değişir |
+
+`mekan_model.gd` değiştirilmedi.
+
+## Kararlar
+- **Duvar saati (madde 10):** görev "akrep ve yelkovan görünür" diyor; seslendirilmiş `D3_N_LOOK_CLOCK` ("Akrep yok, yelkovan yok…") ve `BUR_CLOCKKNOB` tersini söylüyor. İbre konmadı, kadranda ibrelerin solmamış izi var. Rakamlar gerçek Romen rakamı.
+- **Kurucu çerçevesi:** `BUR_FOUNDER` "Fotoğraf yok; yalnızca daha az solmuş bir dikdörtgen" → solmuş kumaşta koyu dikdörtgen ve boş fotoğraf köşelikleri.
+- **Gizli parçalar:** `dosya` ve `kapsul` oyunda başta görünmez; öbür grupların ışığı pişerken sahnede değiller (eskiden boş yere hayalet gölge düşüyordu).

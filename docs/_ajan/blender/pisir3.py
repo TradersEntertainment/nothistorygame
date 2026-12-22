@@ -6,7 +6,7 @@ import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
 import importlib, math, numpy as np; oda = importlib.import_module(MOD)
 from mathutils.bvhtree import BVHTree
 from kit import *
-G, BOY = sys.argv[3], int(sys.argv[4]); SAY = len(sys.argv) > 5; OUT = f"/root/is/blender/{YER}/out"; sc = bpy.context.scene; t0 = time.time(); oda.hepsi()
+G, BOY = sys.argv[3], int(sys.argv[4]); SAY = len(sys.argv) > 5 and sys.argv[5] == "say"; YAL = os.environ.get("TUR","renk,orm,normal,yayin").split(","); OUT = f"/root/is/blender/{YER}/out"; sc = bpy.context.scene; t0 = time.time(); oda.hepsi()
 DUZ = {"zemin"}; GIZLI = {"damga","dosya","kapsul","cita"}; HAREKET = set(oda.YER); AGIRLIK = getattr(oda,"AGIRLIK",{}); GOZ = oda.GOZ
 def birlestir(l, ad):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.convert(target='MESH')
@@ -53,12 +53,21 @@ if G in DUZ:
     x0, z0, B = oda.ZEMIN; uv = o.data.uv_layers.new(name="UVMap"); v = np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get("co",v); v = v.reshape(-1,3); lv = np.empty(len(o.data.loops),np.int32); o.data.loops.foreach_get("vertex_index",lv); U = np.stack([(v[lv,0]-x0)/B, 1-(-v[lv,1]-z0)/B],1).astype(np.float32); uv.data.foreach_set("uv",U.ravel())
 else:
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-    W_ = np.array([next((w for k,w in AGIRLIK.items() if s.material.name.startswith(k)),1.0) for s in o.material_slots],np.float32); mi = np.empty(len(o.data.polygons),np.int32); o.data.polygons.foreach_get("material_index",mi); lt = np.empty(len(o.data.polygons),np.int32); o.data.polygons.foreach_get("loop_total",lt); w = np.repeat(W_[mi],lt); uv = o.data.uv_layers.active; U = np.empty(len(o.data.loops)*2,np.float32); uv.data.foreach_get("uv",U); U = U.reshape(-1,2)*w[:,None]; uv.data.foreach_set("uv",U.ravel())
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=2.5/BOY); bpy.ops.object.mode_set(mode='OBJECT')
+    W_ = np.array([next((w for k,w in AGIRLIK.items() if s.material.name.startswith(k)),1.0) for s in o.material_slots],np.float32); mi = np.empty(len(o.data.polygons),np.int32); o.data.polygons.foreach_get("material_index",mi); lt = np.empty(len(o.data.polygons),np.int32); o.data.polygons.foreach_get("loop_total",lt); w = np.repeat(W_[mi],lt); uv = o.data.uv_layers.active; U = np.empty(len(o.data.loops)*2,np.float32); uv.data.foreach_get("uv",U); U = U.reshape(-1,2)*w[:,None]; o.data.calc_loop_triangles(); _t = np.empty(len(o.data.loop_triangles)*3,np.int32); o.data.loop_triangles.foreach_get('loops',_t); _q = U[_t.reshape(-1,3)]; _a = np.abs((_q[:,1,0]-_q[:,0,0])*(_q[:,2,1]-_q[:,0,1])-(_q[:,1,1]-_q[:,0,1])*(_q[:,2,0]-_q[:,0,0])).sum()/2; U *= math.sqrt(0.55/max(_a,1e-9)); uv.data.foreach_set("uv",U.ravel())
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='ADD', margin=1.6/BOY); bpy.ops.object.mode_set(mode='OBJECT')
+sys.path.append('/root/is/blender'); import agirlikli_bl; _o = agirlikli_bl.sapma(o); agirlikli_bl.uygula(o); print('NORMAL', G, 'sapma %.1f -> %.1f derece' % (_o, agirlikli_bl.sapma(o)), round(time.time()-t0), flush=True)
 A3 = sum(p.area for p in o.data.polygons); U = np.empty(len(o.data.loops)*2,np.float32); o.data.uv_layers.active.data.foreach_get("uv",U); U = U.reshape(-1,2); o.data.calc_loop_triangles(); T3 = np.empty(len(o.data.loop_triangles)*3,np.int32); o.data.loop_triangles.foreach_get("loops",T3); q = U[T3.reshape(-1,3)]; e1, e2 = q[:,1]-q[:,0], q[:,2]-q[:,0]; A2 = np.abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum()/2
 print("UV", G, round(time.time()-t0), "doluluk", round(float(A2),2), "ort mm/piksel", round(1000*math.sqrt(A3/A2)/BOY,2), flush=True)
 sc.render.engine = 'CYCLES'; sc.cycles.use_adaptive_sampling = False; sc.cycles.max_bounces = 2; sc.cycles.use_denoising = False
+import hashlib; IZ = hashlib.md5(np.round(U,4).tobytes()).hexdigest()+f" {BOY}"; IZF = f"{OUT}/{G}_uv.txt"      # TUR=renk,yayin : yalnız değişen dokular (UV aynıysa)
+if len(YAL) < 4 and not os.path.exists(IZF) and os.path.exists(f"{OUT}/{G}.glb"):      # eski pişmenin izi yok: GLB'deki UV kümesiyle karşılaştır
+    import json, struct; _b = open(f"{OUT}/{G}.glb","rb").read(); _n = struct.unpack("<I",_b[12:16])[0]; _j = json.loads(_b[20:20+_n]); _a = _j["accessors"][_j["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"]]; _v = _j["bufferViews"][_a["bufferView"]]; _e = np.frombuffer(_b,np.float32,_a["count"]*2,28+_n+_v.get("byteOffset",0)+_a.get("byteOffset",0)).reshape(-1,2).copy(); _e[:,1] = 1-_e[:,1]
+    from mathutils.kdtree import KDTree; _k = KDTree(len(_e)); [_k.insert((float(a),float(b),0),i) for i,(a,b) in enumerate(_e)]; _k.balance(); _r = np.random.default_rng(0).choice(len(U),min(20000,len(U)),False); _s = np.array([_k.find((float(U[i,0]),float(U[i,1]),0))[2] for i in _r]); print("UV_KARSILASTIR", G, "enb sapma (piksel)", round(float(_s.max())*BOY,3), flush=True)
+    if _s.max()*BOY < 0.1: open(IZF,"w").write(IZ)
+if len(YAL) < 4 and (not os.path.exists(IZF) or open(IZF).read() != IZ): print("UV_DEGISTI", G, "tam pişirme gerekir", flush=True); sys.exit(3)
+open(IZF,"w").write(IZ)
 def pis(ad, tip, spp, boy, uc=None, pay=6, **k):
+    if ad not in YAL: im = bpy.data.images.load(f"{OUT}/{G}_{ad}.png"); im.colorspace_settings.name = 'sRGB' if ad == "renk" else 'Non-Color'; return im
     t = time.time(); fl = ad == "yayin"; im = bpy.data.images.new(G+"_"+ad, boy, boy, float_buffer=fl); im.colorspace_settings.name = 'sRGB' if ad == "renk" else 'Non-Color'; sc.render.bake.margin = pay
     for ms in o.material_slots:
         nt = ms.material.node_tree; n = nt.nodes.get("PIS") or nt.nodes.new("ShaderNodeTexImage"); n.name = "PIS"; n.image = im; nt.nodes.active = n; ck = nt.nodes["CIKIS"]
@@ -82,7 +91,7 @@ def pis(ad, tip, spp, boy, uc=None, pay=6, **k):
 renk = pis("renk",'EMIT',5 if BOY < 3000 else 4,BOY,"renk"); orm = pis("orm",'EMIT',4,BOY//2 if BOY > 1024 else BOY,"orm",4); nor = pis("normal",'NORMAL',4,BOY)
 f = f"{OUT}/{G}_yayin.exr"
 if any(s.material.node_tree.nodes["P_isik"].inputs["Color"].is_linked or max(s.material.node_tree.nodes["P_isik"].inputs["Color"].default_value[:3]) > 0 for s in o.material_slots):
-    yay = pis("yayin",'EMIT',4,max(64,BOY//2),"isik",2); yay.save()
+    if "yayin" in YAL: yay = pis("yayin",'EMIT',4,max(64,BOY//2),"isik",2); yay.save()
 elif os.path.exists(f): os.remove(f)
 m = bpy.data.materials.new(G); nt = m.node_tree; b = nt.nodes["Principled BSDF"]
 def t(im): n = nt.nodes.new("ShaderNodeTexImage"); n.image = im; return n

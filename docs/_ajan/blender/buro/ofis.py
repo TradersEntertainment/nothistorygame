@@ -2,6 +2,30 @@
 import sys; sys.path[1:1] = ["/root/is/blender/yatak","/root/is/blender/sokak","/root/is/blender/garaj"]
 import oda as Y, sokak as S
 from sokak import *
+import kit as _kit, math as _m
+if not hasattr(_kit,"_eski"):      # üçgen tutumu: dilim sayısı yarıçaptan (kiriş hatası ≤ 0,2 mm), boru yolunda doğrusal noktalar atılır
+    _kit._eski = (_kit.torna, _kit.simit, _kit.kure, _kit.boru); HATA = 0.0002
+    def _dil(rr, n, az=8): return min(n, max(az, int(_m.ceil(_m.pi/_m.acos(max(-1.,1-HATA/max(rr,HATA)))))))
+    def _torna(prof, p, mat, r=(0,0,0), n=40, kapali=False, eksen=1): return _kit._eski[0](prof, p, mat, r, n if n <= 8 else _dil(max(a for a,_ in prof), n, 10), kapali, eksen)
+    def _simit(RR, rr, p, mat, r=(0,0,0), n=48, m=14, bas=None, son=None): return _kit._eski[1](RR, rr, p, mat, r, n, _dil(rr, m, 6), bas, son)
+    def _kure(rr, p, mat, r=(0,0,0), s=(1,1,1), n=24):
+        k = max(6, min(14, _dil(rr, 28, 12)//2)); pr = [(_m.sin(_m.pi*i/k)*rr if 0 < i < k else 0., -_m.cos(_m.pi*i/k)*rr) for i in range(k+1)]; o = _kit._eski[0](pr, p, mat, r, _dil(rr, n, 10))
+        for v in o.data.vertices: v.co = _kit.Vector((v.co.x*s[0], v.co.y*s[1], v.co.z*s[2]))
+        return o
+    def _boru(nok, rr, mat, n=10, yumusat=True, adim=8, kapali=False):
+        P = [_kit.Vector(q) for q in nok]; n = _dil(rr, n, 6)
+        if yumusat and len(P) > 2:
+            yol = []
+            for i in range(len(P) if kapali else len(P)-1):
+                g = lambda k: P[k % len(P)] if kapali else P[max(0, min(len(P)-1, k))]
+                a, b, c, d = g(i-1), g(i), g(i+1), g(i+2); yol += [0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3) for u in [t/adim for t in range(adim)]]
+            yol += [] if kapali else [P[-1]]; tut = [yol[0]]
+            for i in range(1, len(yol)-1):
+                e, f = (yol[i]-tut[-1]), (yol[i+1]-yol[i])
+                if e.length > 1e-6 and f.length > 1e-6 and (e.angle(f) > _m.radians(5.5) or (yol[i+1]-tut[-1]).length > 0.10 and e.angle(f) > _m.radians(1.0)): tut.append(yol[i])
+            P = tut+[yol[-1]]
+        return _kit._eski[3](P, rr, mat, n, False, 1, kapali)
+    _kit.torna, _kit.simit, _kit.kure, _kit.boru = _torna, _simit, _kure, _boru
 from kit import *
 from oda import boya, kumas, kumas_ag, kitap
 W, D, H = 6.0, 6.0, 3.0; B_ = "/root/is/blender/buro/"
@@ -198,10 +222,13 @@ def esya_():
 def portre():
     """siluet büst: vesikalık havasında, sepya"""
     duzlem(0.36,0.47,(0,0,0.0085),z._bir("fon",lambda m: m.son(m.kar(m.ara(m.gur(m.loc,4.,4),0.3,0.7),z.hx("6e5a3c"),z.hx("a58d62")),0.5,0.))); sl = z.duz("1c140c",0.55,gur=0.2); om = [(-0.150,-0.235),(0.150,-0.235),(0.146,-0.150),(0.120,-0.105),(0.060,-0.075),(0.036,-0.055),(0.034,-0.030)]+[(0.062*math.cos(q)*1.0,0.045+0.080*math.sin(q)) for q in [-0.9+(math.pi+1.8)*i/22 for i in range(23)]]+[(-0.034,-0.030),(-0.036,-0.055),(-0.060,-0.075),(-0.120,-0.105),(-0.146,-0.150)]; levha(om,0.003,(0,0,0.0105),sl,pah=0,eksen=0); levha([(-0.095,0.098),(0.095,0.092),(0.090,0.104),(0.055,0.112),(0.048,0.158),(0.0,0.166),(-0.048,0.160),(-0.055,0.114),(-0.090,0.110)],0.004,(0,0,0.0115),sl,pah=0,eksen=0); levha([(-0.020,-0.075),(0.020,-0.075),(0.006,-0.100),(0.012,-0.180),(0,-0.200),(-0.012,-0.180),(-0.006,-0.100)],0.003,(0,0,0.0125),z.duz("6a1a1a",0.6),pah=0,eksen=0)
+def arkalik(w,h,b,z0,mat):
+    """çerçevenin arka tahtası: yalnız resmin kenarında görünen şerit (ortası resmin arkasında kalır, atlası yer)"""
+    bm = bmesh.new(); D_ = [[bm.verts.new((s*(w/2-i),t*(h/2-i),z0)) for s,t in ((-1,-1),(1,-1),(1,1),(-1,1))] for i in (0,b)]; [bm.faces.new((D_[0][i],D_[0][(i+1)%4],D_[1][(i+1)%4],D_[1][i])) for i in range(4)]; return ekle(bm,mat,duz=True,eksen=0,ad="arkalik")
 def cerceve(w,h,mat,k,suslu=False):
     pr = [(0,0),(0.026,0),(0.030,0.010),(0.022,0.018),(0.024,0.030),(0.012,k),(0,k)]
     for u,p,r in ((w,(0,-h/2,0),(0,0,0)),(w,(0,h/2,0),(0,0,180)),(h,(-w/2,0,0),(0,0,-90)),(h,(w/2,0,0),(0,0,90))): pervaz(pr,u,p,r,mat)
-    kutu((w,h,0.004),(0,0,0.002),CEVK,pah=0)
+    arkalik(w,h,0.075,0.004,CEVK)
     if suslu: [torna([(0,0),(0.030,0),(0.034,0.006),(0.020,0.014),(0.010,0.012),(0,0.018)],(a*(w/2-0.022),b*(h/2-0.022),0.024),mat,(90,0,0),n=24) for a in (-1,1) for b in (-1,1)]
 def askilik_():
     from ek3 import aski, semsiyelik; aski(); semsiyelik()
@@ -226,7 +253,7 @@ def fotr_(mt):
 def hareketli_():
     # yerel merkezler oyundaki düğümlerin merkezleri
     grup("damga"); torna([(0,0),(0.036,0),(0.037,0.004),(0.036,0.018),(0.028,0.024),(0.012,0.030),(0.010,0.040),(0.013,0.060),(0.019,0.085),(0.022,0.108),(0.019,0.126),(0.010,0.136),(0,0.138)],(0,0,0),CEV,n=36); torna([(0.0362,0.006),(0.0385,0.010),(0.0362,0.014)],(0,0,0),PIR,n=36)
-    grup("kol"); boru([(0,0,0),(0,0.19,0)],0.0075,CELK,14,False); torna([(0,0.178),(0.012,0.180),(0.017,0.192),(0.022,0.208),(0.020,0.226),(0.010,0.237),(0,0.238)],(0,0,0),z.duz("a01818",0.15,gur=0.03),n=30); silindir(0.013,0.020,(0,0,0),PIRE,(0,0,90),20)
+    grup("kol"); boru([(0,0,0),(0,0.19,0)],0.0075,CELK,14,False); _kit._eski[0]([(0,0.176)]+[(0.0215*math.sin(math.pi*(i/18))**0.82*(0.86+0.14*i/18),0.206-0.030*math.cos(math.pi*i/18)) for i in range(1,18)]+[(0,0.236)],(0,0,0),q2.dz("a01818",0.20,0.03),(0,0,0),32); torna([(0.0095,0.166),(0.0125,0.168),(0.0125,0.176),(0.0095,0.179)],(0,0,0),PIR,n=24); silindir(0.013,0.020,(0,0,0),PIRE,(0,0,90),20)
     from ek3 import halka_, takvim_, kurucu_; halka_(); takvim_(); kurucu_()
     grup("dosya"); kutu((0.36,0.003,0.26),(0,-0.013,0),z.karton("c29a50"),pah=0.0008); [kutu((0.335,0.0016,0.238),(0.004*math.sin(i*2.1),-0.010+i*0.0020,0.003*math.cos(i*1.7)),z.kagit("ece2c8"),(0,1.4*math.sin(i*3.),0),pah=0) for i in range(9)]; kutu((0.36,0.003,0.26),(0,0.0105,0),z.karton("c9a45a"),(0,0,0.6),pah=0.0008); kutu((0.20,0.0008,0.046),(0,0.0135,-0.05),z.duz("a01c20",0.6),pah=0); kutu((0.366,0.030,0.014),(0,0,0.075),z.duz("6d1a1c",0.7),pah=0.002)
     from ek2 import kapsul_; grup("kapsul"); kapsul_()
@@ -250,4 +277,4 @@ def hepsi():
 # ---- pisir3 ayarları: zemin adası, göz noktaları (yürünen yer; ayrıca alçak/yüksek bakış), UV yoğunluğu
 ZEMIN = (-3.07,-0.12,6.14)
 GOZ = [(x,y,zz) for y in (1.62,1.05,2.05) for x in (-2.6,-1.5,-0.4,0.7,1.8,2.4) for zz in (0.35,1.2,2.2,3.2)]+[(x,y,zz) for y in (1.62,1.15,2.0) for x,zz in ((-1.75,4.3),(-1.6,5.6),(-0.6,5.55),(0.1,5.3),(0.7,5.6),(1.6,5.5),(1.6,4.4),(-2.2,4.7))]+[(0,1.62,-0.8),(0,1.62,0.0),(-0.4,0.55,2.6),(0.6,0.55,2.2),(1.6,0.6,3.6),(-1.8,0.6,3.6),(0,0.7,5.5)]
-AGIRLIK = {"boya2":0.50,"dzd9cfb4":0.55,"dz35665c":0.72,"ahs63391f":0.62,"ahs4a2a18":0.62,"gormantar":0.9,"gorp_":1.7,"gortus":2.0,"gorgosterge":2.0,"gortelefon":2.2,"gorkunye":1.6,"gorpano":1.7,"gorkagit":1.7,"gorform":1.6,"gorsaat":1.4,"gorsema":1.05,"gorfoto":1.2,"gorbelge":1.3,"gorgravur":1.0,"resimharita":1.0,"kum78202a":0.62,"kumcfc0a0":0.5,"isil":0.8,"zumrut":1.3}
+AGIRLIK = {"boya2":0.50,"dzd9cfb4":0.55,"dz35665c":0.72,"ahs63391f":0.62,"ahs4a2a18":0.62,"gormantar":0.9,"gorp_":1.7,"gortus":2.0,"gorgosterge":2.0,"gortelefon":2.2,"gorkunye":1.6,"gorpano":1.7,"gorkagit":1.7,"gorform":1.6,"gorsaat":1.4,"gorsema":1.05,"gorfoto":1.2,"gorbelge":1.3,"gorgravur":1.0,"resimharita":1.0,"kum78202a":0.62,"kumcfc0a0":0.5,"isil":0.8,"zumrut":1.3,"emaye677a66":0.72,"ahs5c3520":1.12,"kumb07c26":0.85}

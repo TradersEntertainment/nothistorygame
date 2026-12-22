@@ -11,8 +11,8 @@ const A := {
 	"y_minder": [Vector3(1.75, 1.25, 2.2), Vector3(2.75, 0.55, 3.0), 55.0],
 	"y_portmanto": [Vector3(1.05, 1.45, 1.75), Vector3(2.45, 1.05, 0.45), 55.0],
 	"y_perde": [Vector3(1.9, 1.45, 3.9), Vector3(2.9, 1.2, 4.75), 50.0],
-	"y_boru": [Vector3(-0.55, 1.45, 3.5), Vector3(-1.0, 1.05, 4.6), 50.0],
-	"y_lamba": [Vector3(-0.15, 1.25, 3.95), Vector3(-0.35, 0.98, 4.62), 50.0],
+	"y_boru": [Vector3(-0.45, 1.45, 3.6), Vector3(-0.75, 1.12, 4.6), 52.0],
+	"y_lamba": [Vector3(-0.1, 1.25, 3.95), Vector3(-0.32, 0.98, 4.62), 50.0],
 	"y_daktilo": [Vector3(0.2, 1.3, 3.7), Vector3(0.45, 0.9, 4.25), 50.0],
 	"y_koltuk": [Vector3(0.2, 1.35, 5.2), Vector3(0.1, 0.8, 4.2), 62.0],
 	"y_sepet": [Vector3(-0.6, 1.25, 3.4), Vector3(-0.86, 0.85, 3.98), 45.0],
@@ -21,6 +21,10 @@ const A := {
 	"y_bati": [Vector3(0.6, 1.5, 3.9), Vector3(-3.0, 1.3, 3.9), 62.0],
 	"y_kiris": [Vector3(-1.2, 1.7, 3.2), Vector3(-2.6, 2.95, 4.6), 55.0],
 	"y_parke": [Vector3(-1.6, 1.5, 3.6), Vector3(-2.6, 0.0, 4.2), 50.0],
+	"y_lambaust": [Vector3(0.0, 1.9, 1.2), Vector3(0.0, 2.68, 3.0), 36.0],
+	"y_wiki": [Vector3(-0.8, 1.6, 1.4), Vector3(-3.0, 1.5, 1.0), 55.0],
+	"y_yastik": [Vector3(2.0, 1.0, 2.6), Vector3(2.85, 0.7, 2.2), 45.0],
+	"y_masaalti": [Vector3(0.0, 1.3, 2.6), Vector3(0.0, 0.35, 3.9), 60.0],
 	"y_guney": [Vector3(0.6, 1.5, 3.2), Vector3(1.7, 1.4, 0.0), 60.0],
 }
 func _arg(ad: String, v: String) -> String:

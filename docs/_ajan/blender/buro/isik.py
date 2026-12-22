@@ -5,15 +5,20 @@ import malz as z
 CANLI = [0]      # sarkıt lamba oyunda gerçek zamanlı (kişilerin gölgesi yere düşsün)
 YER = {"cita":(3.02,2.4,3.0,0),"cekmece":(-2.5,0.77,5.24,0),"damga":(0.98,0.82,3.95,0),"kol":(-0.92,0.852,4.66,0),"saathalka":(-2.97+0.03,2.2,3.0,90),"takvim":(-2.985,1.75,4.5,90),"kurucu":(-1.5,1.95,5.996,180),"dosya":(-0.45,0.8375,4.15,0),"kapsul":(-0.62,0.98,4.66,0),"kure":(2.3,1.1,1.5,0)}
 def isiklar(sc):
-    w=bpy.data.worlds.new("w"); sc.world=w; b=w.node_tree.nodes["Background"]; b.inputs[0].default_value=(*z.hx("241c34"),1); b.inputs[1].default_value=0.25
+    w=bpy.data.worlds.new("w"); sc.world=w; b=w.node_tree.nodes["Background"]; b.inputs[0].default_value=(*z.hx("2c2430"),1); b.inputs[1].default_value=0.25
     def l(tip,p,h,g,renk,**k):
         i=bpy.data.lights.new("i",tip); i.energy=g; i.color=z.hx(renk)
         for a,b_ in k.items(): setattr(i,a,b_)
         o=bpy.data.objects.new("i",i); sc.collection.objects.link(o); a=C4@Vector(p); q=C4@Vector(h); o.location=a; o.rotation_euler=(q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('POINT',(0,2.530,3.0),(0,0,0),150,"ffc684",shadow_soft_size=0.04)
-    l('AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.58),6.0,"ffcf94",shape='RECTANGLE',size=0.24,size_y=0.08)
-    l('AREA',(3.55,1.80,3.0),(0,0.9,3.0),30,"8f7cff",shape='RECTANGLE',size=2.4,size_y=1.4)
-    l('AREA',(0,2.2,-1.2),(0,0.6,1.5),30,"ffd9a0",shape='RECTANGLE',size=1.6,size_y=1.2)
+    l('AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.50),17.0,"ffcf94",shape='RECTANGLE',size=0.24,size_y=0.08)
+    l('AREA',(3.55,1.80,3.0),(0,0.9,3.0),13,"b89ae0",shape='RECTANGLE',size=2.4,size_y=1.4)
+    l('AREA',(0,2.2,-1.2),(0,0.6,1.5),44,"ffd6a0",shape='RECTANGLE',size=1.6,size_y=1.2)
+    # tavandan ve duvarlardan dönen ılık dolgu: masa önü, masa altı, arka lambri siyaha çökmesin; borunun duvardaki gölgesi mor kalmasın
+    l('AREA',(0,2.40,1.2),(0,0.0,1.9),15,"ffcf98",shape='RECTANGLE',size=4.6,size_y=1.6)
+    l('AREA',(0,2.40,5.0),(0,0.0,5.2),9,"ffcf98",shape='RECTANGLE',size=4.4,size_y=1.2)
+    l('AREA',(0,0.95,2.0),(0,3,2.0),7,"ffc890",shape='RECTANGLE',size=4.4,size_y=2.4)      # yerden tavana dönen ılık pay (abajurun tavandaki karanlık halkası yumuşasın)
+    l('AREA',(-0.6,2.30,3.7),(-0.6,1.55,6.0),9,"ffc78a",shape='RECTANGLE',size=3.6,size_y=0.7)
     l('POINT',(-2.62,1.56,5.40),(0,0,0),0.12,"ffb040",shadow_soft_size=0.03)
 def kabuk(sc):
     m=bpy.data.materials.new("kabuk"); m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(0.05,0.04,0.03,1)

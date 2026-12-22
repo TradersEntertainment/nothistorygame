@@ -35,11 +35,11 @@ def istasyon():
         def flans(y,k=1.): torna([(0.050,y-0.020),(0.056,y-0.018),(0.056,y-0.008),(0.072*k,y-0.006),(0.074*k,y-0.002),(0.074*k,y+0.002),(0.072*k,y+0.006),(0.056,y+0.008),(0.056,y+0.018),(0.050,y+0.020)],(0,0,0),PIR,n=44); [vida((math.cos(TAU*i/6)*0.064*k,y+0.006,math.sin(TAU*i/6)*0.064*k),PIRE,0.0052) for i in range(6)]
         torna([(0.0505,g1-0.004),(0.0505,Hh-0.02)],(0,0,0),PIR,n=40); flans(g1+0.012); flans(1.50); torna([(0,Hh),(0.118,Hh),(0.120,Hh-0.010),(0.096,Hh-0.020),(0.066,Hh-0.030),(0.052,Hh-0.044),(0,Hh-0.044)],(0,0,0),PIR,n=44)
         # yan kol: tavan altından batı duvarına giden hat
-        yb = 2.742-0.820; torna([(0.049,-0.020),(0.056,-0.018),(0.060,0),(0.056,0.018),(0.049,0.020)],(0,yb-0.400,0),PIR,n=36); pts = [(0,yb-0.400,0),(0.012,yb-0.300,0)]+[(0.30-0.29*math.cos(q),yb-0.27+0.27*math.sin(q),0) for q in [math.pi/2*i/9 for i in range(1,10)]]+[(0.70,yb,0),(3.0+CX+0.01,yb,0)]; boru(pts,0.044,PIR,24,True,3)
-        for x in (0.40,1.42): torna([(0.0435,-0.017),(0.051,-0.015),(0.053,0),(0.051,0.015),(0.0435,0.017)],(x,yb,0),PIR,(0,0,90),n=36)
-        torna([(0.0,0),(0.098,0),(0.100,0.008),(0.074,0.018),(0.052,0.026),(0.0435,0.040)],(3.0+CX-0.001,yb,0),PIR,(0,0,90),n=40); simit(0.0475,0.0055,(0.88,yb,0),PIRE,(0,0,90),n=32,m=8); boru([(0.88,yb+0.047,0),(0.88,H-0.820-0.127+0.01,0)],0.0055,PIRE,8,False) if False else None
-        with ic((0.62,yb,0)): simit(0.0475,0.0055,(0,0,0),PIRE,(0,0,90),n=32,m=8); boru([(0,0.046,0),(0,Hh-yb,0)],0.0050,PIRE,8,False); torna([(0,0),(0.024,0),(0.025,-0.004),(0.010,-0.012),(0,-0.012)],(0,Hh-yb,0),PIRE,n=22)
-        with ic((1.75,yb,0)): simit(0.0475,0.0055,(0,0,0),PIRE,(0,0,90),n=32,m=8); boru([(0,0.046,0),(0,Hh-yb,0)],0.0050,PIRE,8,False); torna([(0,0),(0.024,0),(0.025,-0.004),(0.010,-0.012),(0,-0.012)],(0,Hh-yb,0),PIRE,n=22)
+        yb = 2.742-0.820; torna([(0.049,-0.020),(0.056,-0.018),(0.060,0),(0.056,0.018),(0.049,0.020)],(0,yb-0.400,0),PIR,n=36); pts = [(0,yb-0.400,0),(0.012,yb-0.300,0)]+[(0.30-0.29*math.cos(q),yb-0.27+0.27*math.sin(q),0) for q in [math.pi/2*i/9 for i in range(1,10)]]+[(0.36,yb,-0.006),(0.46,yb,-0.060),(0.56,yb,-0.126),(0.68,yb,-0.150),(0.80,yb,-0.150),(3.0+CX+0.01,yb,-0.150)]; ZB = -0.150; boru(pts,0.044,PIR,24,True,3)
+        for x in (0.82,1.42): torna([(0.0435,-0.017),(0.051,-0.015),(0.053,0),(0.051,0.015),(0.0435,0.017)],(x,yb,ZB),PIR,(0,0,90),n=36)
+        torna([(0.0,0),(0.098,0),(0.100,0.008),(0.074,0.018),(0.052,0.026),(0.0435,0.040)],(3.0+CX-0.001,yb,ZB),PIR,(0,0,90),n=40)
+        with ic((1.12,yb,ZB)): simit(0.0475,0.0055,(0,0,0),PIRE,(0,0,90),n=32,m=8); boru([(0,0.046,0),(0,Hh-yb,0)],0.0050,PIRE,8,False); torna([(0,0),(0.024,0),(0.025,-0.004),(0.010,-0.012),(0,-0.012)],(0,Hh-yb,0),PIRE,n=22)
+        with ic((1.95,yb,ZB)): simit(0.0475,0.0055,(0,0,0),PIRE,(0,0,90),n=32,m=8); boru([(0,0.046,0),(0,Hh-yb,0)],0.0050,PIRE,8,False); torna([(0,0),(0.024,0),(0.025,-0.004),(0.010,-0.012),(0,-0.012)],(0,Hh-yb,0),PIRE,n=22)
         # basınç göstergesi: gövdenin omzundan dirsekli boruyla
         boru([(0.100,y0+0.268,0.012),(0.142,y0+0.276,0.014),(0.158,y0+0.300,0.016),(0.160,y0+0.332,0.018)],0.0078,PIR,12); silindir(0.0125,0.014,(0.112,y0+0.269,0.012),PIRE,(0,0,90),6,pah=0.002); silindir(0.0125,0.014,(0.160,y0+0.330,0.018),PIRE,(0,0,0),6,pah=0.002)
         with ic((0.160,y0+0.394,0.022),(-8,-10,0)):
@@ -66,10 +66,10 @@ def lamba_():
             return vs
         U = lambda u,v: (2*u-1,2*v-1)
         def cm(m):
-            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.ara(u,0.05,0.95,1.,0.),m.ara(v,0.30,1.0,1.,0.10)); s = m.mat('ADD',m.mat('MULTIPLY',s,0.90),0.10); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0f5a38"),q2.hx("177048")),0.12,0.,isik=m.kar(s,(0.0006,0.006,0.0025),(0.024,0.112,0.036)))
+            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(u,0.0,0.50,0.30,1.),m.ara(u,0.55,0.99,1.,0.0)),m.ara(v,0.05,0.80,1.,0.0)); s = m.mat('POWER',s,1.35); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0f5a38"),q2.hx("177048")),0.12,0.,isik=m.kar(s,(0.0,0.0004,0.0002),(0.0125,0.046,0.0135)))
         izgara(ab(0.136,0.071,0.070,y0),q2._bir("zumrut",cm),"abajur",uv=True,ters=True,don=U,eksen=0)
-        op = q2._bir("opal",lambda m: (lambda d: m.son(q2.hx("efe6cc"),0.35,0.,isik=m.kar(m.ara(m.mat('ABSOLUTE',d[1]),0.1,0.95,1.,0.),(0.05,0.036,0.018),(0.42,0.31,0.15))))(m.ayir(m.attr("resuv").outputs["Vector"]))); izgara(ab(0.131,0.0665,0.0655,y0),op,"opal",uv=True,ters=False,don=U,eksen=0)
-        d_, i_ = ab(0.136,0.071,0.070,y0), ab(0.131,0.0665,0.0655,y0); kn = q2._bir("camkenar",lambda m: m.son(q2.hx("9fd0ae"),0.15,0.,isik=(0.020,0.048,0.024)))
+        op = q2._bir("opal",lambda m: (lambda d: m.son(q2.hx("efe6cc"),0.35,0.,isik=m.kar(m.ara(m.mat('ABSOLUTE',d[1]),0.1,0.95,1.,0.),(0.03,0.022,0.011),(0.26,0.19,0.09))))(m.ayir(m.attr("resuv").outputs["Vector"]))); izgara(ab(0.131,0.0665,0.0655,y0),op,"opal",uv=True,ters=False,don=U,eksen=0)
+        d_, i_ = ab(0.136,0.071,0.070,y0), ab(0.131,0.0665,0.0655,y0); kn = q2._bir("camkenar",lambda m: m.son(q2.hx("9fd0ae"),0.15,0.,isik=(0.004,0.011,0.005)))
         for j in (0,nb): izgara([[r[j] for r in d_],[(r[j][0],r[j][1]-0.0012,r[j][2]) for r in i_]],kn,"kenar",ters=j != 0,eksen=0)
         silindir(0.0125,0.150,(0,y0+0.030,0),isil("ffd9a0",1.0,"fff0d0"),(0,0,90),18); [silindir(0.0135,0.022,(s*0.086,y0+0.030,0),PIR,(0,0,90),18) for s in (-1,1)]
         for i in range(9): kure(0.0030,(0.040+0.0004*math.sin(i),y0-0.010-i*0.0105,0.046),PIR,n=8)

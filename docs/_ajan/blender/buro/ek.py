@@ -58,7 +58,7 @@ def sarkit():
     dis = [(0.036,2.801),(0.060,2.795),(0.105,2.783),(0.150,2.766),(0.205,2.737),(0.250,2.702),(0.282,2.668),(0.301,2.638),(0.3075,2.622)]; ic_ = [(0.3055,2.620),(0.2985,2.632),(0.278,2.663),(0.246,2.697),(0.202,2.731),(0.147,2.760),(0.103,2.777),(0.060,2.788),(0.034,2.792)]
     n = 88
     def yuz(pr,mat,ic__): izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in pr],mat,"abajur",kap=True,ters=ic__,eksen=1)
-    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.26,0.2),False); yuz(ic_,dz("d9d0b6",0.62,0.03,0.0),False); simit(0.3068,0.0048,(0,2.6205,0),emaye("143328",0.30,0.2),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffd9a0",1.0,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
+    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.030,0.024,0.015),0.70,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.110,0.074,0.032),(0.300,0.235,0.130)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),emaye("143328",0.30,0.2),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffd9a0",1.0,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
 def zemin():
     """tek kuşbakışı ada: balıksırtı parke (düz) + halı; halının altı boş (UV örtüşmesin)"""
     grup("zemin"); (x0, z0, B) = ZEMIN; hx0, hx1, hz0, hz1 = -1.70, 1.70, 1.60, 4.00; f = lambda c: ((c[0]-x0)/B, 1-(c[2]-z0)/B); xs = [-3.02,-2.4,hx0,-0.7,0.,0.7,hx1,2.4,3.02]; zs = [0.,0.8,hz0,2.4,3.2,hz1,5.,6.02]; bm = bmesh.new(); V = {}
@@ -83,7 +83,7 @@ def zemin():
         bm = bmesh.new()
         for i in range(84):
             zz = hz0+0.02+(hz1-hz0-0.04)*i/83; xa = s*1.697
-            for k in range(3): dx = s*rs.uniform(0.050,0.066); dzz = (k-1)*0.0075+rs.uniform(-.004,.004); w_ = 0.0034; q = [(xa,0.0075,zz-w_),(xa,0.0075,zz+w_),(xa+dx*0.35,0.0062,zz+dzz*0.4+w_),(xa+dx*0.35,0.0062,zz+dzz*0.4-w_)]; r = [q[3],q[2],(xa+dx,0.0016,zz+dzz+w_*0.7),(xa+dx,0.0016,zz+dzz-w_*0.7)]; [bm.faces.new([bm.verts.new(p) for p in (t if s < 0 else t[::-1])]) for t in (q,r)]
+            for k in range(3): dx = s*rs.uniform(0.050,0.066); dzz = (k-1)*0.0075+rs.uniform(-.004,.004); w_ = 0.0034; q = [(xa,0.0075,zz-w_),(xa,0.0075,zz+w_),(xa+dx*0.35,0.0062,zz+dzz*0.4+w_),(xa+dx*0.35,0.0062,zz+dzz*0.4-w_)]; r = [q[3],q[2],(xa+dx,0.0016,zz+dzz+w_*0.7),(xa+dx,0.0016,zz+dzz-w_*0.7)]; [bm.faces.new([bm.verts.new(p) for p in (t if s > 0 else t[::-1])]) for t in (q,r)]
         ekle(bm,PS,duz=True,eksen=0,ad="sacak")
 def minder2(sx, sz, T, p, mat, bmat, dug=(3,2), tohum=1, cok=0.0):
     """düğmeli kutu minder: çöküntüden köşeye giden kıvrımlar, biyeli iki kenar, hafif karınlı yan"""
@@ -141,7 +141,7 @@ def sedir():
             kutu((0.37,0.18,0.016),(xx,0.225,0.222),MZ,pah=0.008); torna([(0,0),(0.013,0),(0.014,0.004),(0.008,0.010),(0.011,0.018),(0.007,0.024),(0,0.025)],(xx,0.290,0.229),met("b48a3c"),(90,0,0),n=22)
         HR = kum("b07c26",None,puruz=0.94); BY = kum("7c5218")
         for i,(t,c) in enumerate(((2,0.004),(5,0.014),(9,0.007))): minder2(0.712,0.470,0.092,((i-1)*0.722,0.478,0.004),HR,BY,(3,2),t,c)
-        yastik2(0.43,0.170,(-0.80,0.748,-0.150),(-19,10,5),kum("7a2430",None,par=0.5),IP,1,cukur=0.020); yastik2(0.41,0.160,(0.80,0.742,-0.150),(-21,-13,-4),gor("kilim","kilim",0.93),kum("16302a"),4,True,0.016)
+        yastik2(0.43,0.170,(-0.80,0.748,-0.150),(-19,10,5),kum("7a2430"),IP,1,cukur=0.020); yastik2(0.41,0.160,(0.80,0.742,-0.150),(-21,-13,-4),gor("kilim","kilim",0.93),kum("16302a"),4,True,0.016)
     # sedirin arkası: pencere altı ahşap sırtlık (çıplak sıva kalmasın)
     grup("oda"); PT = PETROL
     with ic((W/2,0,3.0),(0,-90,0)):
@@ -158,7 +158,7 @@ def perdeler():
         for j in range(ny+1):
             t = j/ny; y = yk-0.022-t*(yk-0.022-0.016); bag = math.exp(-abs((y-yb)/(0.40 if y > yb else 0.30))**1.7); gen = 0.66*(1-0.60*bag); kay = s*0.125*bag; sr = []; der = 0.050*(1-0.42*bag)
             for i in range(nx+1):
-                u = i/nx; f_ = TAU*kv*u+0.55*math.sin(t*2.6+s)*(1-bag)+0.4*math.sin(u*5+s); dl = der*(math.sin(f_)+0.22*math.sin(2*f_+0.8))*(0.62+0.38*min(1,t*3))+0.008*math.sin(f_*0.43+t*4.); sr.append((2.858-0.012*bag+dl,y+(0.008*math.sin(u*9.+s) if j == ny else 0),zc+kay+(u-0.5)*gen+0.010*math.sin(2*f_)))
+                u = i/nx; f_ = TAU*kv*u+0.55*math.sin(t*2.6+s)*(1-bag)+0.4*math.sin(u*5+s); dl = der*(math.sin(f_)+0.22*math.sin(2*f_+0.8))*(0.62+0.38*min(1,t*3))+0.008*math.sin(f_*0.43+t*4.); sr.append((2.858-0.012*bag+dl,y+(0.008*math.sin(u*9.+s) if j == ny else 0),zc+kay+(u-0.5)*gen))
             vs.append(sr)
         o = izgara(vs,PD,"perde",ters=False); o.data.polygons.foreach_get("normal",(nq := np.empty(len(o.data.polygons)*3,np.float32))); o.data.flip_normals() if nq[0::3].mean() > 0 else None
         for i in range(kv+1): simit(0.0225,0.0030,(2.86,yk-0.004,zc-0.315+0.63*i/kv),pir,(90,0,0),n=22,m=6); boru([(2.86,yk-0.026,zc-0.315+0.63*i/kv),(2.860,yk-0.040,zc-0.315+0.63*i/kv)],0.003,pir,6,False)

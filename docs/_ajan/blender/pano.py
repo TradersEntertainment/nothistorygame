@@ -11,6 +11,7 @@ if hasattr(isik, "kabuk"): isik.kabuk(sc)
 c = bpy.data.cameras.new("k"); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new("k", c); sc.collection.objects.link(o); sc.camera = o
 o.location = (P[0], -P[2], P[1]); o.rotation_euler = (math.radians(90), 0, 0)
 r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = int(sys.argv[4]) if len(sys.argv) > 4 else 64; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5
+sc.cycles.sample_clamp_direct = float(__import__("os").environ.get("TEPE","0")); sc.cycles.sample_clamp_indirect = 4.0
 r.resolution_x, r.resolution_y, r.resolution_percentage = 1024, 512, 100; st = r.image_settings
 if hasattr(st, "media_type"): st.media_type = 'IMAGE'
 st.file_format = 'OPEN_EXR'; st.color_depth = '16'; st.color_mode = 'RGB'; st.exr_codec = 'ZIP'; r.filepath = KOK + "/out/yansima.exr"
