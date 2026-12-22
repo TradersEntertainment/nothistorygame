@@ -1,0 +1,32 @@
+# G36 birleştirme notu
+
+Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ; yalnız ışık değişir. A (kişiler) ile B (bütün
+çevre) aynı anahtarla birlikte açılır. Kapatma: `GDERI_ISIK0=1` (yayınlanmış görünüş; hiçbir malzeme bağlanmaz).
+
+## Yeni dosyalar (çakışmaz, olduğu gibi alınır)
+| Dosya | İş |
+|---|---|
+| `scripts/level/isik.gd` | Tek merkez: denge tablosu (`DENGE`), malzemeleri ışıklı eşlerine bağlar, ortamı/güneşi küresel değerlere yazar |
+| `scripts/shaders/isik.gdshaderinc` | Ortak işlevler: `is_l`, `T`, `Ti`, `is_ekle`, yarım küre ortam, ten, yaprak, toprak, lamba |
+| `scripts/npc/kisi_ao.gd` | Kişinin kendi gölgesi: köşe başına örtme, iş parçacığında pişer, `user://isik_ao` önbelleği |
+| `scripts/npc/temas_golge.gd` | Ayak altı temas gölgesi, lambalı yerde gövde gölgesi (tek MultiMesh), kişinin bastığı yerin rengi |
+| `tests/_isik36/kare.gd`, `kare.tscn` | Kanıt karesi: aynı an, aynı kamera, önce/sonra |
+
+## Var olan dosyalarda değişen satırlar
+| Dosya | Değişiklik |
+|---|---|
+| `project.godot` | Sonuna `[shader_globals]` bölümü: `is_t0`, `is_gun`, `is_ust`, `is_alt`, `is_sis` (5 vec4). Başka bölüm değişmez |
+| `scripts/autoload/game_state.gd` | `_ready` içinde 1 satır: `preload("res://scripts/level/isik.gd").kur(self)` |
+| `scripts/npc/g_deri.gd` | 2 satır: `const KisiAo := preload(...)` ve `_malzeme()` içinde `KisiAo.iste(m, ad, model, mi, i)` |
+| `scripts/npc/kisi_isik.gd` | Malzemenin ışık ayarlarına artık dokunmaz; `kisi_isik` işaretini koyar, ShaderMaterial kodunun başına `//KISI_ISIK` yazar |
+
+## Öbür ekiplerle uyum
+- Kendi `light()` işlevi olan ya da içinde `is_l` geçen gölgelendirici ÇEVRİLMEZ: yeni İstanbul kiti (`is_l`/`T`/`Ti`) kendi ışığıyla
+  kalır, iki kez uygulanmaz.
+- Özgün `Shader.code` değişmez, `BaseMaterial3D` nesnesi ve özellikleri aynı kalır (`RenderingServer.material_set_shader`): malzemeyi
+  sonradan değiştiren betikler (ıslaklık, `//YAMA_KENAR`, `albedo_color` geçişleri) çalışır. Bir özellik gölgelendirici türünü
+  değiştirirse malzeme yeniden bağlanır.
+- Yeni malzeme/sahne için yapılacak iş yok: ağaca eklenen her `GeometryInstance3D` kendiliğinden bağlanır.
+- `unshaded`, ışımalı düz yüzeyler, gök ve duman/alev çevrilmez. Çarpan katman (`blend_mul`) yazan ekip `docs/_ajan/gorev/G36_ek1.md`
+  6. maddeye uysun.
+- Bölüm bölüm ayar YOK. Denge `isik.gd` → `DENGE` (gunduz / gece / ic).

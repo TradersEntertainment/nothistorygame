@@ -25,11 +25,19 @@ vec3 is_yuzey(vec3 srgb, float metal, float pay) {
 	return 1.055 * pow(a, vec3(0.41666667)) - 0.055;
 }
 
+// Taş, toprak, ahşap (turuncu ile sarı arası renk): renkleri sRGB'de toplanıp solan ışığa göre doygun seçilmişti; doğru toplamada
+// taş döşeme tahta gibi kahverengi duruyordu. Doygunluğu renksiz payla orantılı düşer; kırmızı kumaş, yeşil yaprak dokunulmaz.
+vec3 is_toprak(vec3 c) {
+	float d = max(c.r - c.b, 1e-3), o = (c.g - c.b) / d;
+	float k = smoothstep(0.02, 0.1, c.r - c.b) * smoothstep(0.3, 0.45, o) * (1.0 - smoothstep(0.8, 1.0, o));
+	return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), min(is_t0.w * 14.0, 0.5) * k);
+}
+
 // Lamba rengi: turuncu mum turuncu duvarı iki kez boyuyor, bütün oda tek kehribar tona boğuluyordu; ışığın gücü aynı kalır
 vec3 is_lamba(vec3 e) { return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), is_gun.w); }
 
 // Yaprak ve ot payı (yeşil baskın sRGB renk): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
-float is_yaprak(vec3 c) { return smoothstep(0.03, 0.14, c.g - max(c.r, c.b)); }
+float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)); }
 
 vec3 T(vec3 x) {
 	x *= is_t0.x;

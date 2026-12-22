@@ -32,6 +32,7 @@ const DENGE := {
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1, "yuzey": 0.012, "lamba_ak": 0.15},
 	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.1, "ust": 1.25, "alt": 0.75, "gok_ak": 0.35, "yer": 0.35, "kisi": 1.15, "yuzey": 0.008, "lamba_ak": 0.35},
 }
+const GUNES_GUC := 1.3
 static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
 
 ## Kişi gölge alır: çizgi film ışığında şapka gölgesi yüzü karartıyordu, bu yüzden kapalıydı; doğru toplamada gölge yumuşak
@@ -403,14 +404,14 @@ const KOSE := """	{
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
-	var s := "	{\n%s		ALBEDO = is_yuzey(ALBEDO, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "is_t0.w * 0.6" if kisi else ("0.0" if su else "is_t0.w")]
+	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.6" if kisi else ("0.0" if su else "is_t0.w")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
 		s += "		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
 	if kisi:
 		s += "		vec3 is_e = mix(is_zem.w > 0.0 ? is_zem.rgb * (is_zem.w * dot(is_alt.rgb, vec3(0.2126, 0.7152, 0.0722))) : is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * is_ny);\n"
 	else:
-		s += "		vec3 is_e = is_ortam(is_ny);\n		isg_yp = is_yaprak(ALBEDO);\n		is_e *= 1.0 + 0.6 * isg_yp;\n"
+		s += "		vec3 is_e = is_ortam(is_ny);\n		isg_yp = is_yaprak(ALBEDO);\n		is_e = mix(is_e, vec3(dot(is_e, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.35, 1.6, 0.95), isg_yp);\n"
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
@@ -695,7 +696,12 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 	var ort := parlak(ust + alt) * 0.5
 	var g0 := v3(gunes[2]) if not gunes.is_empty() else Vector3.ONE
 	var gun := g0.lerp(Vector3.ONE * parlak(g0), d["gunes_ak"])
-	var carp := Vector3(gun.x / maxf(g0.x, 0.01), gun.y / maxf(g0.y, 0.01), gun.z / maxf(g0.z, 0.01)) * float(d["gunes"])
+	# Gündüz güneşinin gücü bölümden bölüme 0,9–1,35 oynuyor (yanan toplamada fark edilmiyordu): ortak güce yaklaştırılır;
+	# şafak ve gün batımı (0,7 altı) olduğu gibi
+	var guc := 1.0
+	if tur == "gunduz" and not gunes.is_empty() and gunes[0] > 0.7:
+		guc = lerpf(gunes[0], GUNES_GUC, 0.7 * smoothstep(0.7, 0.95, gunes[0])) / float(gunes[0])
+	var carp := Vector3(gun.x / maxf(g0.x, 0.01), gun.y / maxf(g0.y, 0.01), gun.z / maxf(g0.z, 0.01)) * float(d["gunes"]) * guc
 	if ort > 0.0:
 		ust = (ust / parlak(ust)).lerp(Vector3.ONE, d["gok_ak"]) if parlak(ust) > 0.0 else Vector3.ONE
 		var gr := gun if not gunes.is_empty() else ust
