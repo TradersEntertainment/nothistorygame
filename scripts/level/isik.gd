@@ -28,9 +28,9 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.7, "ust": 1.0, "alt": 1.45, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.4, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.6, "lamba_ak": 0.12},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.72, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.3, "yuzey": 0.015, "lamba": 1.5, "lamba_ak": 0.42},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.85, "ust": 1.0, "alt": 1.45, "gok_ak": 0.68, "yer": 0.85, "kisi": 1.25, "yuzey": 0.024, "lamba": 1.7, "lamba_ak": 0.0, "havuz": 0.0},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.35, "yuzey": 0.017, "lamba": 1.8, "lamba_ak": 0.42, "havuz": 0.8},
 }
 const GUNES_GUC := 1.3
 const ORTAM_GUC := 0.135
@@ -55,8 +55,13 @@ var _ortam: Environment = null
 var _gunesler: Array = []
 var lambalar: Array = []    # gölgesiz lambalar (temas_golge.gd: gövdenin yöne düşen yumuşak gölgesi)
 var _t := 0.0
+var _kam: Camera3D = null
+var _kam_p := Vector3.ZERO
 var _tara: Array = []
 var _tara_i := 0
+const TARA_US := 500
+var _turda := false         # sürekli tarama mı (yeni düğüm değil)
+var _bakilan := {}          # bu turda bakılan malzemeler
 var sayac := {"malzeme": 0, "golgelendirici": 0, "yama": 0, "atlanan": 0, "ms": 0.0}
 
 
@@ -119,6 +124,9 @@ func _process(dt: float) -> void:
 	if _kare % 4 == 1:
 		_ortam_guncelle()
 	var t0 := Time.get_ticks_usec()
+	_kam = get_viewport().get_camera_3d()
+	if _kam != null:
+		_kam_p = _kam.global_position
 	if not _bekleyen.is_empty():
 		var l := _bekleyen
 		_bekleyen = []
@@ -141,13 +149,20 @@ func _process(dt: float) -> void:
 			_t = 1.0
 			_tara = get_tree().root.find_children("*", "GeometryInstance3D", true, false)
 			_tara_i = 0
+			_bakilan.clear()
 	else:
-		var son := mini(_tara_i + 200, _tara.size())
-		while _tara_i < son:
-			var n = _tara[_tara_i]
-			if is_instance_valid(n):
-				_dugum(n)
-			_tara_i += 1
+		# Kare başına süre bütçesi (26'da kare başına 4 ms yiyordu): görünmeyen ağ atlanır, ortak malzemeye turda bir kez bakılır
+		_turda = true
+		var bas := Time.get_ticks_usec()
+		while _tara_i < _tara.size() and Time.get_ticks_usec() - bas < TARA_US:
+			for i in 8:
+				if _tara_i >= _tara.size():
+					break
+				var n = _tara[_tara_i]
+				if is_instance_valid(n) and (n as Node3D).is_visible_in_tree():
+					_dugum(n)
+				_tara_i += 1
+		_turda = false
 	sayac["ms"] += (Time.get_ticks_usec() - t0) / 1000.0
 
 
@@ -159,6 +174,8 @@ func _dugum(n: Node) -> void:
 		return
 	if g is MeshInstance3D:
 		_ince(g)
+		if _temas != null and _kam != null:
+			_temas.esya.aday(g, _kam_p)
 	if g.material_override:
 		_malz(g.material_override)
 	if g.material_overlay:
@@ -229,6 +246,10 @@ func _ag(me: Mesh) -> void:
 
 
 func _malz(m: Material) -> void:
+	if _turda:
+		if _bakilan.has(m):
+			return
+		_bakilan[m] = true
 	var d := 0
 	while m != null and d < 4:
 		if m is BaseMaterial3D:
@@ -432,7 +453,7 @@ varying vec2 isg_ao;             // x: kendi gölgesi, y: ten izni (baş, el, ay
 ## yer az ışık sektirir: paçalar ve etek ucu dibe doğru hafif koyulur, kişi yere oturur)
 const KOSE := """	{
 		is_zem = textureSize(is_zemin, 0).x == 32 ? texelFetch(is_zemin, ivec2(mod(floor(MODEL_MATRIX[3].xz / 1.5), 32.0)), 0) : vec4(0.0);
-		isg_ao = vec2(1.0);
+		isg_ao = vec2(1.0, 0.85);
 		if (textureSize(is_ao, 0).x == 256) {
 			isg_ao = mix(vec2(1.0), texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rg, is_ao_g);
 			isg_ao.x *= mix(0.72, 1.0, smoothstep(0.0, 0.55, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y));
@@ -443,7 +464,7 @@ const KOSE := """	{
 
 ## El köşelerinin karartması (GDeri EL_TON 0,78/0,72/0,68) yanan çizgi film ışığına göreydi ("güneşte eldiven gibi beyaz"); ışık
 ## artık yakmıyor, aynı pay eli yüzden koyu ve kızıl gösteriyordu: tende çoğu geri alınır
-const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck) * isg_ao.y;\n		ALBEDO = mix(ALBEDO, is_ck, 0.75 * isg_ten);\n"
+const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck, isg_ao.y > 0.95) * min(isg_ao.y * 1.2, 1.0);\n		ALBEDO = mix(ALBEDO, is_ck, 0.75 * isg_ten);\n"
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
@@ -460,7 +481,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
-		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.48, 1.35, 1.29), isg_ten);\n"
+		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.72, 1.57, 1.5), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
 		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.62, 0.74, 0.8), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
@@ -479,7 +500,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 
 
 static func isik_kodu(kisi: bool, arka: String) -> String:
-	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e);\n"
+	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e) * is_havuz(ATTENUATION);\n"
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
@@ -731,7 +752,7 @@ func _menzil(ic: bool, w: World3D = null) -> void:
 		if not is_instance_valid(n) or not n is OmniLight3D:
 			continue
 		var l := n as OmniLight3D
-		if ic and not l.has_meta("is_menzil"):
+		if ic and not l.has_meta("is_menzil") and l.light_color.s < 0.8:      # doygun kırmızı: ikaz lambası (3), komşu odaya taşmasın
 			if l.is_inside_tree() and l.get_world_3d() == w and l.omni_range >= 4.0 and l.omni_range < MENZIL_EN:
 				l.set_meta("is_menzil", l.omni_range)
 				l.omni_range = minf(l.omni_range * MENZIL, MENZIL_EN)
@@ -814,6 +835,7 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 	alt *= ort * d["ortam"] * d["alt"]
 	var t0 := ton(e)
 	t0.w = d["yuzey"]
+	t0.y += d["havuz"] if t0.y > 0.5 else 0.0
 	return [["is_t0", t0], ["is_ust", Vector4(ust.x, ust.y, ust.z, d["kisi"])], ["is_alt", Vector4(alt.x, alt.y, alt.z, d["lamba"])],
 		["is_gun", Vector4(carp.x, carp.y, carp.z, d["lamba_ak"])], ["is_sis", sis]]
 

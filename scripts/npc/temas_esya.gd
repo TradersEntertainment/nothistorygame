@@ -1,0 +1,168 @@
+extends RefCounted
+## G36 EŞYANIN TEMAS GÖLGESİ: yere, tezgâha, masaya OTURAN eşyanın (şapka, küp, sıra, dolap, tezgâh) dibinde yumuşak koyuluk.
+## Lambalar gölge düşürmüyor (gölgeli lamba her eşyayı yeniden çizdirir), güneş gölgesinin içinde de temas kayboluyordu: eşya
+## yüzeyin üstünde yüzüyor gibiydi. Lekeler temas_golge.gd'nin tek çoklu ağında çizilir (çizim çağrısı artmaz, leke başına 2 üçgen).
+##
+## Leke yalnız eşyanın altı gerçekten bir katıya değiyorsa konur (alttan ışın, 2,5 cm); havada, elde, duvarda asılı, kımıldayan
+## eşyada yoktur. Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
+
+const UZAK := 14.0
+const GUC := 0.58
+const EN := 96
+
+var _red := {}                  # ağ kimliği → eşya olamaz (biçimi, malzemesi, kişinin parçası)
+var _var := {}                  # ağ kimliği → {n, o (dünya yeri), p, nr, il, b (yarım boy), f (altta kalan pay), a}
+var _sec: Array = []            # çizilenler
+var _t := 0.0
+var dizi := PackedFloat32Array()        # çizilenlerin çoklu ağ satırları
+var sayi := 0
+
+
+## isik.gd taraması her ağı sürekli yeniden getirir
+func aday(mi: MeshInstance3D, kp: Vector3) -> void:
+	var id := mi.get_instance_id()
+	if _red.has(id):
+		return
+	var o := mi.global_position
+	var v: Dictionary = _var.get(id, {})
+	if not v.is_empty():
+		if (v["o"] as Vector3).distance_squared_to(o) < 1e-6:
+			return
+		_var.erase(id)
+	if not mi.is_visible_in_tree() or o.distance_squared_to(kp) > UZAK * UZAK * 1.3:
+		return
+	var yk := _ayak(mi)
+	if yk.is_empty():
+		_red[id] = true
+		return
+	var uz := mi.get_world_3d().direct_space_state
+	var c: Vector3 = yk[0]                          # altın ortası
+	var boy: float = yk[4]
+	var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, minf(boy * 0.4, 0.25), 0), c - Vector3(0, 0.03, 0), 1))
+	_var[id] = {"n": mi, "o": o, "a": -1.0}         # aynı yerde duran eşya bir daha aranmaz
+	if h.is_empty() or (h["normal"] as Vector3).y < 0.97 or absf((h["position"] as Vector3).y - c.y) > 0.025 + minf(boy * 0.25, 0.12):
+		return
+	var y: float = (h["position"] as Vector3).y
+	var il: Vector3 = yk[1]
+	var ay := Vector2(yk[2], yk[3]) * 0.5
+	var pay := minf(clampf(boy * 0.35, 0.03, 0.26), minf(ay.x, ay.y) * 0.7 + 0.04)
+	c.y = y
+	for k: float in [1.0, 0.25]:
+		var b := ay + Vector2.ONE * pay * k
+		if _duz(uz, c, il, b * 0.96):
+			_var[id] = {"n": mi, "o": o, "p": c, "il": il, "b": b, "f": Vector2(ay.x / b.x, ay.y / b.y), "a": 0.0}
+			return
+
+
+## [altın ortası, yön, en, boy (yatay), yükseklik]; eşya sayılmazsa []
+static func _ayak(mi: MeshInstance3D) -> Array:
+	if mi.mesh == null or mi.has_meta("is_golgesiz") or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return []
+	var gt := mi.global_transform
+	var kut := mi.get_aabb()
+	var bs := [gt.basis.x, gt.basis.y, gt.basis.z]
+	var dik := -1
+	for i in 3:
+		var u: float = (bs[i] as Vector3).length()
+		if u > 1e-5 and absf((bs[i] as Vector3).y) / u > 0.985:
+			dik = i
+	if dik < 0:
+		return []
+	var j := (dik + 1) % 3
+	var k := (dik + 2) % 3
+	var boy: float = kut.size[dik] * (bs[dik] as Vector3).length()
+	var en: float = kut.size[j] * (bs[j] as Vector3).length()
+	var der: float = kut.size[k] * (bs[k] as Vector3).length()
+	var kisa := minf(en, der)
+	var uzun := maxf(en, der)
+	if kisa < 0.04 or boy < 0.03 or boy > 3.6 or boy < kisa * 0.12:        # çubuk, kâğıt, döşeme taşı, duvar
+		return []
+	if uzun > 2.6 and not (uzun < 8.0 and boy < 1.3 and kisa < 1.3):       # uzun tezgâh, sıra olur; yapı parçası olmaz
+		return []
+	var m := mi.get_active_material(0)
+	if m is BaseMaterial3D and ((m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or (m as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+		return []
+	if m is ShaderMaterial and ((m as ShaderMaterial).shader == null or (m as ShaderMaterial).shader.code.contains("unshaded")):
+		return []
+	var a: Node = mi.get_parent()
+	while a != null:                                                       # kişinin, hayvanın, elin parçası
+		if a is Skeleton3D or a is Camera3D or a is BoneAttachment3D or a is CharacterBody3D or a.has_node("GDeri") or "rig" in a:
+			return []
+		a = a.get_parent()
+	var il: Vector3 = bs[k]
+	il.y = 0.0
+	if il.length_squared() < 1e-8:
+		return []
+	var c := gt * kut.get_center()
+	c.y -= boy * 0.5
+	return [c, il.normalized(), en, der, boy]
+
+
+static func _duz(uz: PhysicsDirectSpaceState3D, o: Vector3, il: Vector3, b: Vector2) -> bool:
+	var yan := Vector3(il.z, 0.0, -il.x)
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var a := o + yan * q.x * b.x + il * q.y * b.y
+		if uz.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3(0, 0.03, 0), a - Vector3(0, 0.04, 0), 1)).is_empty():
+			return false
+	return true
+
+
+## Çizilecek satırlar; döndürdüğü: dizi değişti mi
+func guncelle(kp: Vector3, dt: float) -> bool:
+	_t -= dt
+	var yeni := false
+	if _t <= 0.0:
+		_t = 0.3
+		var l: Array = []
+		for id in _var.keys():
+			var v: Dictionary = _var[id]
+			if not is_instance_valid(v["n"]):
+				_var.erase(id)
+			elif v["a"] >= 0.0:
+				var d := kp.distance_to(v["p"])
+				if d < UZAK:
+					l.append([d, v])
+		if l.size() > EN:
+			l.sort_custom(func(a, b): return a[0] < b[0])
+			l.resize(EN)
+		_sec = l
+		yeni = true
+	var n := 0
+	for e: Array in _sec:
+		var v: Dictionary = e[1]
+		var m = v["n"]
+		var ac: float = v["a"]
+		if not is_instance_valid(m) or not (m as Node3D).is_visible_in_tree() or (m as Node3D).global_position.distance_squared_to(v["o"]) > 1e-6:
+			if v.get("son", 0.0) > 0.0:
+				v["son"] = 0.0
+				v["a"] = 0.0
+				yeni = true
+			continue
+		if ac < 1.0:
+			v["a"] = minf(ac + dt * 2.5, 1.0)
+			yeni = true
+		v["son"] = v["a"] * (1.0 - smoothstep(UZAK * 0.6, UZAK, e[0]))
+		n += 1
+	if not yeni:
+		return false
+	dizi.resize(n * 16)
+	sayi = 0
+	for e: Array in _sec:
+		var v: Dictionary = e[1]
+		if sayi < n and v.get("son", 0.0) > 0.0:
+			_yaz(v)
+	return true
+
+
+func _yaz(v: Dictionary) -> void:
+	var il: Vector3 = v["il"]
+	var b: Vector2 = v["b"] * 2.0
+	var x := Vector3(il.z, 0.0, -il.x) * b.x
+	var z := il * b.y
+	var p: Vector3 = v["p"]
+	var f: Vector2 = v["f"]
+	var s := [x.x, 0.0, z.x, p.x, 0.0, 1.0, 0.0, p.y + 0.003, x.z, 0.0, z.z, p.z, 0.5, f.x, f.y, GUC * float(v["son"])]
+	var k := sayi * 16
+	for i in 16:
+		dizi[k + i] = s[i]
+	sayi += 1

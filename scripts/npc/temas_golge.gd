@@ -13,13 +13,14 @@ extends MultiMeshInstance3D
 ## renkte gelir (çimende hafif yeşil, taşta sıcak gri, halıda kızıl).
 
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
-const EN_COK := 128             # leke sayısı (yakından uzağa; 32 kişi)
+const Esya := preload("res://scripts/npc/temas_esya.gd")
+const EN_COK := 224             # leke sayısı (en çok 96 eşya, kalanı yakından uzağa kişiler)
 const UZAK := 24.0              # bu uzaklıkta söner
-const AYAK := Vector2(0.34, 0.54)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle; ayakkabının dışına ~8 cm taşar)
+const AYAK := Vector2(0.3, 0.52)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle; ayakkabının dışına ~8 cm taşar)
 const AYAK_DAR := Vector2(0.24, 0.40) # basamak ya da döşeme kenarında: boşluğun üstüne taşmaz
-const GOVDE := Vector2(1.3, 1.12)
-const AYAK_GUC := 0.7
-const GOVDE_GUC := 0.55
+const GOVDE := Vector2(1.45, 1.25)
+const AYAK_GUC := 0.62
+const GOVDE_GUC := 0.5
 const YON_GUC := 0.65
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -33,9 +34,13 @@ void vertex() {
 }
 void fragment() {
 	float a;
-	if (COLOR.r > 0.5) {
+	if (COLOR.r > 0.75) {
 		a = 1.0 - smoothstep(0.0, 1.0, length(UV * 2.0 - 1.0));
 		a *= a * (1.6 - 0.6 * a);
+	} else if (COLOR.r > 0.25) {                                          // eşya: g, b = altında kalan pay; dibinden dışa söner
+		vec2 q = max(abs(UV * 2.0 - 1.0) - COLOR.gb, vec2(0.0)) / max(1.0 - COLOR.gb, vec2(0.01));
+		a = max(1.0 - length(q), 0.0);
+		a *= a;
 	} else {
 		float x = abs(UV.x * 2.0 - 1.0), s = mix(0.2, 0.55, UV.y);        // gövde gölgesi: v = 0 ayak, 1 uç
 		a = (1.0 - smoothstep(0.55 - s, 0.55 + s * 0.8, x)) * smoothstep(0.0, 0.14, UV.y) * (1.0 - smoothstep(0.25, 1.0, UV.y));
@@ -52,6 +57,7 @@ var lambalar: Array = []        # isik.gd verir (gündüz boş)
 var _yon := {}                  # GDeri kimliği → [bakılan yer, süre, hedef [yön, boy, güç], şimdiki]
 var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Vector4, şimdiki Vector4]
 var _yer_t := 0.0
+var esya := Esya.new()
 static var _aday := {}          # katı kimliği → [[dünya kutusu, ağ], …]
 static var _renk := {}          # katı/malzeme/doku kimliği → doğrusal ortalama renk (Vector3)
 
@@ -103,9 +109,12 @@ func guncelle(dt: float) -> void:
 		var d := kp.distance_to(g.skel.global_position)
 		if d < UZAK:
 			l.append([d, g])
-	if l.size() * 4 > EN_COK:
+	if l.size() * 4 > EN_COK - Esya.EN:
 		l.sort_custom(func(a, b): return a[0] < b[0])
-	var n := 0
+	if esya.guncelle(kp, dt):
+		for i in esya.dizi.size():
+			_dizi[i] = esya.dizi[i]
+	var n: int = esya.sayi
 	_yer_t -= dt
 	for e: Array in l:
 		if n + 4 > EN_COK:
