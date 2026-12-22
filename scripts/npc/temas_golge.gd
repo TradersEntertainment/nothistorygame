@@ -17,8 +17,8 @@ const EN_COK := 128             # leke sayısı (yakından uzağa; 32 kişi)
 const UZAK := 24.0              # bu uzaklıkta söner
 const AYAK := Vector2(0.24, 0.40)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle)
 const GOVDE := Vector2(0.95, 0.80)
-const AYAK_GUC := 0.62
-const GOVDE_GUC := 0.34
+const AYAK_GUC := 0.75
+const GOVDE_GUC := 0.46
 const YON_GUC := 0.5
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;

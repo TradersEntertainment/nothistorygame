@@ -11,7 +11,7 @@ global uniform vec4 is_t0;    // x: poz (Environment tonemap_exposure), y: son (
                               // geçiş yalnız sRGB'de toplanır — OYUN; 0: düz ortam, ek geçiş Filmic + sRGB'den sonra), z: Filmic k
 global uniform vec4 is_ust;   // gök yarım küresinin ışığı (doğrusal); w: kişinin dolgu çarpanı
 global uniform vec4 is_gun;   // güneş/ay çarpanı (renk ve güç dengesi); w: lamba renginin beyaza çekilmesi
-global uniform vec4 is_alt;   // yerin sektirdiği ışık (doğrusal); w: gök yansımasının gücü
+global uniform vec4 is_alt;   // yerin sektirdiği ışık (doğrusal); w: lambaların gücü
 global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
 
 vec3 dog(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }    // motorun sRGB → doğrusalı (birebir)
@@ -30,11 +30,11 @@ vec3 is_yuzey(vec3 srgb, float metal, float pay) {
 vec3 is_toprak(vec3 c) {
 	float d = max(c.r - c.b, 1e-3), o = (c.g - c.b) / d;
 	float k = smoothstep(0.02, 0.1, c.r - c.b) * smoothstep(0.3, 0.45, o) * (1.0 - smoothstep(0.8, 1.0, o));
-	return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), min(is_t0.w * 14.0, 0.5) * k);
+	return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), min(is_t0.w * 10.0, 0.5) * k);
 }
 
 // Lamba rengi: turuncu mum turuncu duvarı iki kez boyuyor, bütün oda tek kehribar tona boğuluyordu; ışığın gücü aynı kalır
-vec3 is_lamba(vec3 e) { return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), is_gun.w); }
+vec3 is_lamba(vec3 e) { return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), is_gun.w) * is_alt.w; }
 
 // Yaprak ve ot payı (yeşil baskın sRGB renk): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
 float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)); }
@@ -67,7 +67,7 @@ vec3 is_ortam(float ny) { return mix(is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * ny); }
 // Gök yansıması (metal, ıslak yüzey): iki renk ve ufukta pürüzle genişleyen geçiş
 vec3 is_yansi(float ry, float puruz) {
 	float w = 0.08 + 0.9 * puruz;
-	return mix(is_alt.rgb, is_ust.rgb * 1.25, smoothstep(-w, w, ry)) * is_alt.w;
+	return mix(is_alt.rgb, is_ust.rgb * 1.25, smoothstep(-w, w, ry));
 }
 
 float is_sispay(float uz) { return 1.0 - exp(-uz * is_sis.w); }

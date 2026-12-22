@@ -25,12 +25,12 @@ static var ornek: Node = null
 ##   gunes: güneş çarpanı · gunes_ak: güneş renginin beyaza çekilmesi (renkler sRGB'de üst üste binip solan eski toplamaya göre
 ##   seçilmişti; doğrusal çarpımda sarı güneş toprağı turuncuya boyuyor) · ortam: ortam çarpanı · ust/alt: yarım kürelerin payı
 ##   gok_ak: gök renginin beyaza çekilmesi · yer: yerin renginin alt yarım küredeki payı · kisi: kişinin dolgu çarpanı
-##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba_ak: lamba renginin
+##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.08, "gunes_ak": 0.75, "ortam": 1.75, "ust": 1.15, "alt": 0.85, "gok_ak": 0.55, "yer": 0.7, "kisi": 1.6, "yuzey": 0.024, "lamba_ak": 0.0},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1, "yuzey": 0.012, "lamba_ak": 0.15},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.1, "ust": 1.25, "alt": 0.75, "gok_ak": 0.35, "yer": 0.35, "kisi": 1.15, "yuzey": 0.008, "lamba_ak": 0.35},
+	"gunduz": {"gunes": 1.18, "gunes_ak": 0.55, "ortam": 1.7, "ust": 1.1, "alt": 1.1, "gok_ak": 0.55, "yer": 0.75, "kisi": 1.65, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.2, "yuzey": 0.012, "lamba": 1.2, "lamba_ak": 0.12},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.95, "ust": 1.25, "alt": 0.75, "gok_ak": 0.45, "yer": 0.35, "kisi": 1.2, "yuzey": 0.01, "lamba": 1.25, "lamba_ak": 0.35},
 }
 const GUNES_GUC := 1.3
 static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
@@ -43,6 +43,7 @@ var _bekleyen: Array[Node] = []
 var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
 var _kod := {}              # anahtar → Shader
 var _yamali := {}           # özgün Shader örnek kimliği → ışıklı eşi (null: çevrilmez)
+var _es := {}               # özgün kodun özeti → ışıklı eş
 var _ao_ok := {}            # kişinin kendi gölgesi (kisi_ao.gd) bağlanan malzeme kimlikleri
 var _ao_ac: Array = []      # yeni pişen örtme yumuşakça açılır: [malzeme (zayıf), oran]
 var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
@@ -404,7 +405,7 @@ const KOSE := """	{
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
-	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.6" if kisi else ("0.0" if su else "is_t0.w")]
+	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.8" if kisi else ("0.0" if su else "is_t0.w")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
 		s += "		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
@@ -447,6 +448,9 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		s += "	y += e * max(-dot(NORMAL, LIGHT), 0.0) * %s;\n" % arka
 	s += "	vec3 p = vec3(0.0);\n	if (isg_m.y < 0.93 && dot(NORMAL, LIGHT) > 0.0) p = e * is_ggx(NORMAL, VIEW, LIGHT, isg_m.y) * mix(vec3(isg_m.z), ALBEDO, isg_m.x) * SPECULAR_AMOUNT;\n"
 	s += "	y *= 1.0 - isg_m.x;\n"
+	if kisi:
+		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
+		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * (0.08 + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
 	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
@@ -463,13 +467,16 @@ func _ozel(m: ShaderMaterial) -> void:
 	if _bitti.get(id, 0) is int and _bitti.get(id, 0) == sid:
 		return
 	if not _yamali.has(sid):
-		var y := yama(sh.code)
-		var es: Shader = null
-		if y != "":
-			es = Shader.new()
-			es.code = y
-			sayac["yama"] += 1
-		_yamali[sid] = es
+		var ka := sh.code.hash()              # aynı kodu taşıyan ayrı Shader'lar tek eşi paylaşır (13'te 101 derleme → 13)
+		if not _es.has(ka):
+			var y := yama(sh.code)
+			var ye: Shader = null
+			if y != "":
+				ye = Shader.new()
+				ye.code = y
+				sayac["yama"] += 1
+			_es[ka] = ye
+		_yamali[sid] = _es[ka]
 		if not sh.changed.is_connected(_kod_degisti.bind(sid)):
 			sh.changed.connect(_kod_degisti.bind(sid), CONNECT_ONE_SHOT)
 	_bitti[id] = sid
@@ -711,7 +718,7 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 	alt *= ort * d["ortam"] * d["alt"]
 	var t0 := ton(e)
 	t0.w = d["yuzey"]
-	return [["is_t0", t0], ["is_ust", Vector4(ust.x, ust.y, ust.z, d["kisi"])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)],
+	return [["is_t0", t0], ["is_ust", Vector4(ust.x, ust.y, ust.z, d["kisi"])], ["is_alt", Vector4(alt.x, alt.y, alt.z, d["lamba"])],
 		["is_gun", Vector4(carp.x, carp.y, carp.z, d["lamba_ak"])], ["is_sis", sis]]
 
 
