@@ -11,6 +11,7 @@ const RANGE := 9.0
 
 var size := Vector2(0.66, 1.7)
 var oran := 0.5                  # yansımanın çözünürlüğü (ekranın payı); garajda 1: ayna yakından ve uzaktan net okunur
+var dik := false                 # yansıma kamerası cama dik bakar, yakın düzlemi camın kendisidir: aynanın arkasındaki duvar, komşu bina görüntüye giremez
 var _vp: SubViewport
 var _cam: Camera3D
 var _glass: MeshInstance3D
@@ -60,6 +61,7 @@ render_mode unshaded, cull_back;
 uniform sampler2D reflection : source_color, filter_linear, repeat_disable;
 uniform bool live = false;
 uniform float eski = 0.0;            // 1: yıllanmış ayna: kenarda sır dökülmesi, sağ üst köşe kırık (düşen parçanın altında tahta)
+uniform bool dik = false;            // görüntü ekrana değil cama oturur
 uniform vec2 boy = vec2(0.66, 1.7);
 float h1(float x) { return fract(sin(x * 91.17) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -95,7 +97,8 @@ void fragment() {
 		cizgi = max(cizgi, (1.0 - smoothstep(0.0, 0.035, abs(kose - 1.02))) * 0.9);
 	}
 	if (live) {
-		c = texture(reflection, vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + kay).rgb * vec3(0.92, 0.96, 1.0);
+		vec2 yu = dik ? clamp(vec2(1.0 - UV.x, UV.y) + kay * 2.2, vec2(0.002), vec2(0.998)) : vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + kay;
+		c = texture(reflection, yu).rgb * vec3(0.92, 0.96, 1.0);
 	}
 	if (eski > 0.5) {
 		vec2 ek = min(p, boy - p);
@@ -103,6 +106,7 @@ void fragment() {
 		float sir = smoothstep(0.52, 0.66, gur(p * 34.0) * 0.6 + gur(p * 110.0) * 0.4 + 0.50 * (1.0 - smoothstep(0.0, 0.06, kn)) - 0.34 * smoothstep(0.015, 0.09, kn));
 		c = mix(c, vec3(0.055, 0.045, 0.035) + c * 0.18, sir * 0.85);
 		c = mix(c, c * 0.8 + vec3(0.035, 0.032, 0.026), smoothstep(0.35, 0.8, gur(p * vec2(5.0, 3.0))) * 0.35);      // el değmiş, tozlu
+		c = c * 0.94 + vec3(0.012, 0.013, 0.012) * (0.6 + 0.8 * gur(p * vec2(9.0, 4.0)));      // tozun yaydığı oda ışığı: karanlığı yansıtırken de cam olduğu görülür
 		float pah = smoothstep(0.016, 0.018, kn);                     // 17 mm pahlı kenar: ince parlak hat
 		c = mix(c * 1.12 + 0.012, c, pah);
 		c += vec3(0.10, 0.12, 0.13) * (1.0 - smoothstep(0.0, 0.0012, abs(kn - 0.017)));
@@ -131,7 +135,9 @@ void fragment() {
 ## Yıllanmış cam (kırık köşe, sırı dökülmüş kenar) ve istenen çözünürlük
 func eskit(yeni_oran := 1.0) -> void:
 	oran = yeni_oran
+	dik = true
 	(_glass.material_override as ShaderMaterial).set_shader_parameter("eski", 1.0)
+	(_glass.material_override as ShaderMaterial).set_shader_parameter("dik", true)
 
 
 func _exit_tree() -> void:
@@ -154,6 +160,9 @@ func _process(_delta: float) -> void:
 		return
 	main.cull_mask &= ~REFLECT_LAYER
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if dik:
+		_dik_kur(main)
+		return
 	var full := get_viewport().get_visible_rect().size
 	var want := Vector2i(maxi(64, int(full.x * oran)), maxi(64, int(full.y * oran)))
 	if _vp.size != want:
@@ -180,6 +189,22 @@ func _process(_delta: float) -> void:
 			var corner: Vector3 = o + gb.x * (size.x * sx) + gb.y * (size.y * sy)
 			nearest = minf(nearest, (corner - _cam.global_position).dot(fwd))
 	_cam.near = maxf(0.05, nearest - 0.05)
+
+
+## Camın çerçevesi = kameranın görüş çerçevesi (yakın düzlem camın 5 mm önü). Görüntü yalnız camı kaplar: tam ekran çizmekten ucuz ve net
+func _dik_kur(main: Camera3D) -> void:
+	var l := to_local(main.global_position)
+	var gb := global_transform.basis.orthonormalized()
+	_cam.global_transform = Transform3D(Basis(-gb.x, gb.y, -gb.z), to_global(Vector3(l.x, l.y, -l.z)))
+	var yk := maxf(l.z + 0.005, 0.06)
+	var k := yk / l.z
+	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	_cam.set_frustum(size.y * k, Vector2(l.x, -l.y) * k, yk, main.far)
+	var px := get_viewport().get_visible_rect().size.y / (2.0 * tan(deg_to_rad(main.fov) * 0.5) * maxf(l.length(), 0.3)) * size.y * oran * 1.25
+	var h := clampi(int(ceilf(px / 128.0)) * 128, 256, 1408)      # basamaklı: yürürken her karede yeniden boyutlanmasın
+	var want := Vector2i(maxi(64, int(h * size.x / size.y)), h)
+	if _vp.size != want:
+		_vp.size = want
 
 
 static func _refl(v: Vector3, n: Vector3) -> Vector3:

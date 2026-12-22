@@ -1,7 +1,7 @@
 extends Node3D
 ## garaj_kare2.tscn -- out=<dizin> : altı kamera, floresan sabit (SONUK=1: titreyip söndüğü an). YALNIZ=oyuncu,sag… KISISIZ=1: Hikmet yok. DISARI=1: kapı yarım açık.
 ## Kameralar tests/_cevre/garaj_kare.gd ile aynı; fazladan yakın bakışlar (y_…).
-const K := {"y_ayak": [Vector3(-0.95, 0.10, 1.05), Vector3(-0.40, 0.10, 0.33)], "y_ayak2": [Vector3(0.45, 1.62, 1.75), Vector3(-0.38, 0.0, 0.33)], "oyuncu": [Vector3(0, 1.62, 2.3), Vector3(0, 1.3, -1.6)], "hikmet": [Vector3(0.45, 1.62, 1.75), Vector3(-0.6, 1.25, 0.2)], "sol": [Vector3(-0.6, 1.62, 1.6), Vector3(-3.4, 1.15, -0.8)],
+const K := {"y_koli": [Vector3(1.7, 1.0, 2.9), Vector3(3.4, 0.4, 2.35)], "y_ayak": [Vector3(-0.95, 0.10, 1.05), Vector3(-0.40, 0.10, 0.33)], "y_ayak2": [Vector3(0.45, 1.62, 1.75), Vector3(-0.38, 0.0, 0.33)], "oyuncu": [Vector3(0, 1.62, 2.3), Vector3(0, 1.3, -1.6)], "hikmet": [Vector3(0.45, 1.62, 1.75), Vector3(-0.6, 1.25, 0.2)], "sol": [Vector3(-0.6, 1.62, 1.6), Vector3(-3.4, 1.15, -0.8)],
 	"sag": [Vector3(0.8, 1.62, 0.6), Vector3(3.4, 1.35, -1.2)], "panel": [Vector3(0.75, 1.6, 0.35), Vector3(1.6, 1.0, -1.1)], "kapi": [Vector3(-1.2, 1.62, -0.6), Vector3(0.4, 0.9, 3.6)],
 	"y_ayna": [Vector3(2.5, 1.6, 1.5), Vector3(3.9, 1.3, 1.95)], "y_tezgah": [Vector3(-2.2, 1.6, 0.2), Vector3(-3.4, 1.0, -0.2)], "y_raf": [Vector3(2.4, 1.6, 0.1), Vector3(3.8, 1.3, 0.2)], "y_kol": [Vector3(0.3, 1.5, 1.5), Vector3(0.0, 0.3, 3.0)],
 	"y_kose": [Vector3(-2.2, 1.6, 1.4), Vector3(-3.4, 1.0, 3.0)], "arka": [Vector3(0.6, 1.62, -0.3), Vector3(-0.6, 1.3, 3.0)], "ac_b": [Vector3(0.0, 0.55, 3.6), Vector3(-0.55, 1.3, 0.35)], "cerceve": [Vector3(-1.9, 1.6, -1.2), Vector3(-2.6, 1.8, -3.0)], "yuz": [Vector3(-0.25, 1.56, 1.05), Vector3(-0.53, 1.5, 0.36)]}
@@ -30,13 +30,32 @@ func _ready() -> void:
 	g.fluoro_tube.material_override = Props.mat(Color("e8f4ff"), 0.3 if sonuk else 2.5)
 	for i in 12:
 		await get_tree().process_frame
+	# Temas gölgeleri wip/isik36'nın dosyalarıyla (temas_golge.gd, temas_esya.gd: yalnız bu küçük projede durur, birleşmede isik.gd bağlar)
+	var tg: Node = null
+	if ResourceLoader.exists("res://scripts/npc/temas_golge.gd"):
+		tg = (load("res://scripts/npc/temas_golge.gd") as GDScript).new()
+		add_child(tg)
+		for n in h.find_children("*", "", true, false):
+			if n.get_script() != null and (n.get_script() as Script).resource_path.ends_with("g_deri.gd"):
+				tg.ekle(n)
+		for l in g.find_children("*", "Light3D", true, false):
+			if (l is OmniLight3D or l is SpotLight3D) and not (l as Light3D).shadow_enabled and (l as Light3D).light_cull_mask & 1:
+				tg.lambalar.append(l)
+		print("TEMAS kisi=", tg._kisi.size(), " lamba=", tg.lambalar.size())
 	var ek := "_sonuk" if sonuk else ("_acik" if g.outside else ("_bos" if OS.get_environment("KISISIZ") == "1" else ""))
 	for k in OS.get_environment("YALNIZ").split(","):
-		h.visible = k in ["hikmet", "oyuncu", "yuz", "ac_b", "y_ayak", "y_ayak2"] and OS.get_environment("KISISIZ") != "1"
+		h.visible = k in ["hikmet", "oyuncu", "yuz", "ac_b", "y_ayak", "y_ayak2", "y_koli"] and OS.get_environment("KISISIZ") != "1"
 		c.global_position = K[k][0]
 		c.look_at(K[k][1])
 		for i in 4:
 			await get_tree().process_frame
+			if tg:
+				for id in g.items:
+					for m in (g.items[id]["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+						tg.esya.aday(m, c.global_position)
+				await get_tree().physics_frame
+				for q in 3:
+					tg.guncelle(0.25)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s%s.jpg" % [out, k, ek], 0.92)
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

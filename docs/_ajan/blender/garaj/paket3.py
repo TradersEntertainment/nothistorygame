@@ -54,7 +54,7 @@ for g in sorted(glob.glob(K+"*.glb")):
     for tur,hed,q,nm in (("renk","renk",88,2),("renk_en","en_renk",88,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
         p = K+ad+"_"+tur+".png"
         if os.path.exists(p):
-            im = Image.open(p).convert("RGB"); im = im.resize((2048,2048),Image.BOX) if tur == "orm" and im.size[0] > 2048 else im
+            im = Image.open(p).convert("RGB"); im = im.resize((im.size[0]//2,)*2,Image.BOX) if tur == "orm" and im.size[0] > 2048 else im
             if tur == "orm": im = yatistir(im,K+ad+"_normal.png",ad)
             y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))
     if os.path.exists(K+ad+"_is0.exr"):      # taban: ortalama renk + üç yönün payı (0…3 → JPG)
