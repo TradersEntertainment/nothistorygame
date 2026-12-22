@@ -130,6 +130,7 @@ static func apply_env(we: WorldEnvironment, q: int) -> void:
 	e.adjustment_contrast = float(cfg[2])
 	e.adjustment_brightness = 1.0
 	e.adjustment_color_correction = _grade(cfg[5], cfg[6])
+	preload("res://scripts/level/mekan_model.gd").tazele(e)      # doğru ışık toplamı pozlamayı bilmeli
 
 
 ## Kanal eğrileri: koyu uçta gölge tonuna, açık uçta ışık tonuna doğru hafif kayma (Compatibility'de de çalışır).

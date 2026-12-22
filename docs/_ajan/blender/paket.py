@@ -1,0 +1,181 @@
+# paket.py [yer[:ad,ad]] ... : pişmiş mekân parçalarını oyunun içe aktaracağı biçime çevirir (devir/blender)
+#   <ad>.glb (yalnız geometri + ışıyan malzemeler), <ad>_renk.jpg, <ad>_orm.jpg, <ad>_kabart.jpg, <ad>_isik.exr (yarım, ZIP) + .import
+import json, struct, sys, os, glob
+import numpy as np
+from PIL import Image
+Image.MAX_IMAGE_PIXELS = None
+HED = "/root/is/imp_b1/assets/models/g/mekan_b1/"
+KAY = "/root/is/blender/"
+
+DOKU = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=%d
+compress/high_quality=%s
+compress/lossy_quality=0.9
+compress/hdr_compression=1
+compress/normal_map=%d
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=1
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
+"""
+SAHNE = """[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=0
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=%s
+skins/use_named_skins=true
+animation/import=false
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+_subresources={}
+gltf/naming_version=1
+gltf/embedded_image_handling=1
+"""
+
+
+def imp(yol, met):
+    if not os.path.exists(yol + ".import"):
+        open(yol + ".import", "w").write(met)
+
+
+def glb(k, h):
+    b = open(k, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    bi = b[20 + n + 8:]
+    for m in j.get("materials", []):
+        p = m.get("pbrMetallicRoughness", {})
+        for t in ("baseColorTexture", "metallicRoughnessTexture"):
+            p.pop(t, None)
+        for t in ("normalTexture", "occlusionTexture", "emissiveTexture"):
+            m.pop(t, None)
+    for t in ("images", "textures", "samplers"):
+        j.pop(t, None)
+    eski, yeni, harita, govde = j["bufferViews"], [], {}, bytearray()
+    for a in j["accessors"]:
+        v = a.get("bufferView")
+        if v is None:
+            continue
+        if v not in harita:
+            q = dict(eski[v])
+            o = q.get("byteOffset", 0)
+            while len(govde) % 4:
+                govde.append(0)
+            q["byteOffset"] = len(govde)
+            govde += bi[o:o + q["byteLength"]]
+            harita[v] = len(yeni)
+            yeni.append(q)
+        a["bufferView"] = harita[v]
+    while len(govde) % 4:
+        govde.append(0)
+    j["bufferViews"] = yeni
+    j["buffers"] = [{"byteLength": len(govde)}]
+    s = json.dumps(j, separators=(",", ":")).encode()
+    s += b" " * (-len(s) % 4)
+    open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
+
+
+def exr(k, h):
+    import bpy
+    im = bpy.data.images.load(k)
+    w, e = im.size
+    a = np.empty(w * e * 4, np.float32)
+    im.pixels.foreach_get(a)
+    sc = bpy.context.scene
+    st = sc.render.image_settings
+    if hasattr(st, "media_type"):
+        st.media_type = "IMAGE"
+    st.file_format = "OPEN_EXR"
+    st.color_depth = "16"
+    st.color_mode = "RGB"
+    st.exr_codec = "ZIP"
+    sc.view_settings.view_transform = "Raw" if "Raw" in [i.name for i in type(sc.view_settings).bl_rna.properties["view_transform"].enum_items] else "Standard"
+    o = bpy.data.images.new("t", w, e, float_buffer=True)
+    a = a.reshape(-1, 4)
+    a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
+    a[:, 3] = 1.0
+    o.pixels.foreach_set(a.ravel())
+    o.save_render(h, scene=sc)
+    # doğrula
+    d = bpy.data.images.load(h)
+    c = np.empty(w * e * 4, np.float32)
+    d.pixels.foreach_get(c)
+    f = float(np.abs(c.reshape(-1, 4)[:, :3] - a[:, :3]).max())
+    print("  exr", w, "x", e, "enb", round(float(a[:, :3].max()), 2), "sapma", round(f, 4))
+    for i in (im, o, d):
+        bpy.data.images.remove(i)
+
+
+def main():
+    is_ = sys.argv[1:] or ["garaj", "sokak", "yatak"]
+    for a in is_:
+        yer, _, adlar = a.partition(":")
+        k, h = KAY + yer + "/out/", HED + yer + "/"
+        os.makedirs(h, exist_ok=True)
+        for g in sorted(glob.glob(k + "*.glb")):
+            ad = os.path.basename(g)[:-4]
+            if adlar and ad not in adlar.split(","):
+                continue
+            glb(g, h + ad + ".glb")
+            imp(h + ad + ".glb", SAHNE % ("true" if ad in ("yol", "kaldirim") else "false"))
+            for tur, hed, q, nm in (("renk", "renk", 92, 2), ("orm", "orm", 92, 2), ("normal", "kabart", 95, 1)):
+                p = k + ad + "_" + tur + ".png"
+                if not os.path.exists(p):
+                    continue
+                im = Image.open(p).convert("RGB")
+                if tur == "orm" and im.size[0] > 2048:
+                    im = im.resize((2048, 2048), Image.BOX)
+                y = h + ad + "_" + hed + ".jpg"
+                im.save(y, quality=q, subsampling=0)
+                imp(y, DOKU % (2, "false", nm))
+            for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
+                e = k + ad + "_" + kt + ".exr"
+                if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
+                    exr(e, h + ad + "_" + ht + ".exr")
+                    imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
+            print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
+        for e in glob.glob(k + "yans*.exr"):
+            if adlar and "yansi" not in adlar.split(","):
+                continue
+            exr(e, h + os.path.basename(e))
+            imp(h + os.path.basename(e), DOKU % (2, "false", 2))
+        if os.path.exists(k + "arama.png") and (not adlar or "arama" in adlar.split(",")):
+            Image.open(k + "arama.png").save(h + "arama.png")
+            imp(h + "arama.png", DOKU % (0, "false", 2))
+        if os.path.exists(k + "yerlesim.json"):
+            open(h + "yerlesim.json", "w").write(open(k + "yerlesim.json").read())
+
+
+main()

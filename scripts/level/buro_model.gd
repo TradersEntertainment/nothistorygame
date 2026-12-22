@@ -28,7 +28,7 @@ static func ofis(b: Bureau, yeni: Array) -> void:
 	var yn := MM.KOK + YOL + "/yansima.exr"
 	var sec := {"isik_guc": g, "yayin_guc": 5.0, "yansi": load(yn) if ResourceLoader.exists(yn) else null, "yansi_guc": g, "diz": 0.9,
 		"kutu_a": o + Vector3(-3, 0, 0), "kutu_b": o + Vector3(3, 3, 6), "kutu_o": o + Vector3(0, 1.5, 2.2),
-		"lamba": o + LAMBA, "sapka": Vector2(0.16, 0.44)}
+		"lamba": o + LAMBA, "sapka": Vector2(0.12, 0.72)}
 	# Gölgeyi görünen ağ değil sadeleştirilmiş gövde atar (lambanın altı yüzüne altı kez çiziliyordu); odanın kabuğu yerine eski
 	# duvar kutuları (görünmez, yalnız gölge): ışık koridora sızmaz. Abajurun kesimi gölgelendiricide (yumuşak sınır).
 	for ad: String in ["oda", "mob", "esya"]:
@@ -65,7 +65,7 @@ static func ofis(b: Bureau, yeni: Array) -> void:
 	l.name = "SarkitModel"
 	l.position = LAMBA
 	l.light_color = Color("ffc684")
-	l.light_energy = 3.8 * g
+	l.light_energy = 4.6 * g
 	l.omni_range = 9.0
 	l.omni_attenuation = 2.0
 	l.light_cull_mask = KATMAN
