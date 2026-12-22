@@ -529,6 +529,56 @@ static func poz_ek(c: Dictionary, t: float) -> Vector2:
 	return out
 
 
+## G35 ek 1: m/b/p kapanışının tutulması (yalnız yamalı ağız): 0 yok … 1 tam kapalı. poz()'un kapanışı 45–80 ms olabiliyor,
+## gözün seçtiği süre ≈ 90 ms. Eksik süre sesin iki yanına (öne 0,6, arkaya 0,4) eklenir; kapanış sesin KENDİ aralığını hep
+## kapsar (hiza korunur). Komşu ünlüye en az KAPANIS_UNLU, ünsüze KAPANIS_UNSUZ kalır; bir yan veremezse öbür yan verir.
+## Kapanış KAPANIS_IN'de iner, KAPANIS_CIK'ta yumuşak açılır.
+const KAPANIS_TUT := 0.090
+const KAPANIS_UNLU := 0.045
+const KAPANIS_UNSUZ := 0.012
+const KAPANIS_IN := 0.030
+const KAPANIS_CIK := 0.050
+
+static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var bas: float = ts[k]
+	var son: float = ts[k + 1] if k + 1 < ts.size() else bas + KAPALI_EN_AZ
+	var eksik := KAPANIS_TUT - (son - bas)
+	if eksik <= 0.0:
+		return Vector2(bas, son)
+	var on := INF
+	if k > 0 and vs[k - 1] != KAPALI and vs[k - 1] != DINLENME:
+		on = maxf(bas - ts[k - 1] - (KAPANIS_UNLU if vs[k - 1] in UNLU else KAPANIS_UNSUZ), 0.0)
+	var ard := INF
+	if k + 1 < vs.size() and vs[k + 1] != KAPALI and vs[k + 1] != DINLENME:
+		var s2: float = ts[k + 2] if k + 2 < ts.size() else son + 0.1
+		ard = maxf(s2 - son - (KAPANIS_UNLU if vs[k + 1] in UNLU else KAPANIS_UNSUZ), 0.0)
+	var a := minf(eksik * 0.6, on)
+	var b := minf(eksik - a, ard)
+	a = minf(eksik - b, on)
+	return Vector2(bas - a, son + b)
+
+
+static func kapanis(c: Dictionary, t: float) -> float:
+	if c.is_empty():
+		return 0.0
+	var vs: PackedByteArray = c["v"]
+	var i := _bul(c, t)
+	var out := 0.0
+	for k in [i - 2, i - 1, i, i + 1, i + 2]:
+		if k < 0 or k >= vs.size() or vs[k] != KAPALI:
+			continue
+		var p := kapanis_pencere(c, k)
+		if t < p.x:
+			out = maxf(out, 1.0 - smoothstep(0.0, KAPANIS_IN, p.x - t))
+		elif t > p.y:
+			out = maxf(out, 1.0 - smoothstep(0.0, KAPANIS_CIK, t - p.y))
+		else:
+			return 1.0
+	return out
+
+
 ## G35 (kodla modellenmiş ağız, g_deri_yuz_yama.gd): t anındaki SINIF PAYLARI — vizem sırası (DINLENME…DIS), sonra ş/ç/c/j
 ## payı (10) ve y payı (11): DIS sınıfının içinden, satır metniyle hizalanan harften (harf_ayir). poz() ile aynı öndenlik ve
 ## birlikte söyleme penceresi; kısa ya da tutulan ünlüde ünlü payı baskın (poz() de çeneyi orada tutar). Genlik poz()'dan gelir.

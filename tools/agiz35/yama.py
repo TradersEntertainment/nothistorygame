@@ -26,7 +26,8 @@ from yuzey import KADRO, KOK, Kesim, Taban, Yuzey, deri_ucgen, dizi_agirlik, dok
 from glb import acc, ekle, yaz  # noqa: E402
 
 DUGUM = "Agiz35"
-IC_VARS = [[166, 90, 80], [156, 86, 76], [142, 78, 69], [126, 70, 61], [112, 62, 54], [94, 52, 46]]
+# dudak içi → cep → boşluk → gırtlak: dişten boğaza doğru koyulaşır, hiçbir yerde siyah değil (sıcak kahve-gül)
+IC_VARS = [[172, 92, 82], [158, 84, 74], [136, 71, 62], [110, 56, 49], [86, 43, 37], [64, 33, 28]]
 
 
 # ------------------------------------------------------------------------------------------------ söküm (yeniden koşum)
@@ -37,6 +38,8 @@ def sok(yol):
     ex = j.get("extras", {}).get("agiz35")
     if not ex:
         return j, b, False
+    if ex.get("surum", 1) >= 2:
+        return sok2(j, b, ex)
     b = b[:ex["bin_boy"]]
     e = ex["eski"]
     j["accessors"] = j["accessors"][:e["accessors"]]
@@ -53,6 +56,124 @@ def sok(yol):
     j["meshes"][0]["primitives"][0].update(e["prim"])
     del j["extras"]["agiz35"]
     return j, b, True
+
+
+def geri_dizin(kalan, sira, ucgen):
+    """Eski üçgen dizini: çıkan üçgenler eski sırasına, kalanlar aradaki yerlere"""
+    n = len(kalan) + len(sira)
+    o = np.zeros((n, 3), np.int64); g = np.ones(n, bool)
+    o[sira] = ucgen; g[sira] = False
+    o[g] = kalan
+    return o
+
+
+def sok2(j, b, ex):
+    """Sürüm 2 (sıkı) yamalı GLB: eski köşeler yeni dizilerin ilk ex["eski_kose"] satırıdır, eski üçgen dizini kalan + ex["cikan"]"""
+    pr = j["meshes"][0]["primitives"][0]
+    for k, i in list(pr["attributes"].items()):
+        ac = j["accessors"][i]
+        yi = ekle(j, b, acc(j, b, i)[:ex["eski_kose"]], ac["type"], ac["componentType"], 34962)
+        if ac.get("normalized"):
+            j["accessors"][yi]["normalized"] = True
+        pr["attributes"][k] = yi
+    Id = acc(j, b, pr["indices"]).reshape(-1, 3).astype(np.int64)
+    ci, ct_ = [acc(j, b, i).astype(np.int64) for i in ex["cikan"]]
+    Ie = geri_dizin(Id[(Id < ex["eski_kose"]).all(1)], ci.ravel(), ct_.reshape(-1, 3))
+    if len(Ie) != ex["eski_ucgen"]:
+        raise SystemExit("AGIZ35 HATA: söküm üçgen sayısı")
+    tip = j["accessors"][pr["indices"]]["componentType"]
+    pr["indices"] = ekle(j, b, Ie.reshape(-1), "SCALAR", tip, 34963)
+    n = len(j["nodes"]) - 1
+    for x in j["nodes"]:
+        if "children" in x:
+            x["children"] = [c for c in x["children"] if c < n]
+    for sc in j["scenes"]:
+        sc["nodes"] = [x for x in sc["nodes"] if x < n]
+    for k in ("nodes", "meshes", "materials", "textures", "images"):
+        j[k] = j[k][:-1]
+    del j["extras"]["agiz35"]
+    j, b = siki(j, b)
+    return j, b, True
+
+
+def siki(j, b, kalsin=()):
+    """Kullanılmayan erişimcileri ve bufferView'ları atar, BIN'i yeniden dizer. kalsin: ayrıca korunacak erişimciler.
+    → (j, b) (dizinler yerinde güncellenir); kalsin'in yeni numaraları j["_kalan"]"""
+    kul = []
+
+    def gez(d, k):
+        if d.get(k) is not None:
+            kul.append((d, k))
+    for m in j["meshes"]:
+        for p in m["primitives"]:
+            for k in p["attributes"]:
+                gez(p["attributes"], k)
+            gez(p, "indices")
+            for t in p.get("targets", []):
+                for k in t:
+                    gez(t, k)
+    for s_ in j.get("skins", []):
+        gez(s_, "inverseBindMatrices")
+    for an in j.get("animations", []):
+        for s_ in an["samplers"]:
+            gez(s_, "input"); gez(s_, "output")
+    kal = {"_%d" % i: x for i, x in enumerate(kalsin)}
+    for k in kal:
+        gez(kal, k)
+    es = {}
+    for d, k in kul:
+        es.setdefault(d[k], None)
+    yeni_a = []
+    for i in sorted(es):
+        es[i] = len(yeni_a); yeni_a.append(j["accessors"][i])
+    for d, k in kul:
+        d[k] = es[d[k]]
+    j["accessors"] = yeni_a
+    # bufferView
+    bk = []
+    for a in yeni_a:
+        if "bufferView" in a:
+            bk.append((a, "bufferView"))
+        if "sparse" in a:
+            bk.append((a["sparse"]["indices"], "bufferView")); bk.append((a["sparse"]["values"], "bufferView"))
+    for im in j.get("images", []):
+        if "bufferView" in im:
+            bk.append((im, "bufferView"))
+    bs = {}
+    for d, k in bk:
+        bs.setdefault(d[k], None)
+    nb = bytearray(); nv = []
+    for i in sorted(bs):
+        v = dict(j["bufferViews"][i]); o = v.get("byteOffset", 0)
+        while len(nb) % 4:
+            nb.append(0)
+        v["byteOffset"] = len(nb); nb.extend(b[o:o + v["byteLength"]])
+        bs[i] = len(nv); nv.append(v)
+    for d, k in bk:
+        d[k] = bs[d[k]]
+    j["bufferViews"] = nv
+    j["_kalan"] = [kal["_%d" % i] for i in range(len(kalsin))]
+    if not kalsin:
+        del j["_kalan"]
+    return j, nb
+
+
+def ekle_seyrek(j, b, dizi, esik):
+    """Karışım şekli farkı: yalnız eşiği aşan köşeler (glTF sparse). Kayıpsıza yakın: atılan fark ≤ eşik"""
+    d = dizi.astype(np.float32)
+    ix = np.nonzero(np.abs(d).max(1) > esik)[0]
+    if len(ix) * 14 > len(d) * 12 or len(ix) == 0:
+        if len(ix) == 0:
+            ix = np.array([0]); d = d * 0
+        else:
+            return ekle(j, b, d, "VEC3", 5126, 34962)
+    ii = ekle(j, b, ix.astype(np.uint16)[:, None], "SCALAR", 5123)
+    vi = ekle(j, b, d[ix], "VEC3", 5126)
+    ab = {k: j["accessors"][k]["bufferView"] for k in (ii, vi)}
+    z = np.zeros_like(d); z[ix] = d[ix]
+    j["accessors"].append({"componentType": 5126, "count": len(d), "type": "VEC3", "min": [float(x) for x in z.min(0)], "max": [float(x) for x in z.max(0)],
+                           "sparse": {"count": len(ix), "indices": {"bufferView": ab[ii], "componentType": 5123}, "values": {"bufferView": ab[vi]}}})
+    return len(j["accessors"]) - 1
 
 
 def yukle_temiz(ad, yol):
@@ -287,13 +408,13 @@ def kur(ad, m, ay, ornek):
             sm = np.abs(P0[a:b, 0].reshape(gR, gC))
             uc_ = 1 - (1 - by.get("uc_oynar", 0.12)) * smooth(0.55 * A.hw, max(1.25 * A.hw, 0.80 * by["yar"]), sm)
             P[a:b] += (dv * uc_[..., None]).reshape(-1, 3)
-            # deri/dudak bıyığın önüne geçmez: ön yüz satırları o şeklin derisinin önünde, dinlenmedeki payın en az yarısı kadar
+            # deri/dudak bıyığın önüne geçmez: ön yüz satırları o şeklin derisinin önünde, dinlenmedeki payın en az %80'i kadar
             def deri_x(R_):
                 kk_ = np.concatenate([A.dis[None], R_[:KD + 4]], 0).reshape(-1, 3)
                 return LinearNDInterpolator(kk_[:, :2] / 0.02, kk_[:, 2])
             r0 = P0[a:b, 2] - deri_x(R0)(P0[a:b, :2] / 0.02); r1 = P[a:b, 2] - deri_x(RS[d])(P[a:b, :2] / 0.02)
             r0 = np.nan_to_num(r0, nan=0.0); r1 = np.where(np.isnan(r1), r0, r1)
-            it = np.where(r0 > 0, np.clip(0.55 * r0 - r1, 0, None), 0.0).reshape(gR, gC)
+            it = np.where(r0 > 0, np.clip(np.maximum(0.80 * r0, 0.0005) - r1, 0, None), 0.0).reshape(gR, gC)
             it = np.maximum(it, gaussian_filter1d(it, 1.5, axis=1, mode="nearest"))
             P[a:b, 2] += it.reshape(-1)
         for pk, an, yon in (("dis_ust", "dis_u", 1.0), ("dis_alt", "dis_a", -1.0)):
@@ -502,9 +623,21 @@ def glb_yaz(m, y, yol):
     from PIL import Image
     j, b = m["j"], m["b"]
     pr = m["pr"]; at = pr["attributes"]
-    eski = {k: len(j.get(k, [])) for k in ("accessors", "bufferViews", "images", "textures", "materials", "meshes", "nodes")}
-    eski["prim"] = json.loads(json.dumps({"attributes": at, "indices": pr["indices"]}))
-    bin_boy = len(b)
+    # söküm (yeniden koşum) için: çıkan üçgenlerin eski sırası ve köşeleri; kalanlar yeni dizinde sırasıyla durur
+    Id = y["kes"]["I_dis"]; n0 = len(m["P"]); kalan = Id[(Id < n0).all(1)]
+    say_ = {}
+    for t_ in map(tuple, kalan):
+        say_[t_] = say_.get(t_, 0) + 1
+    cik = []
+    for i_, t_ in enumerate(map(tuple, m["I"])):
+        if say_.get(t_, 0) > 0:
+            say_[t_] -= 1
+        else:
+            cik.append(i_)
+    cik = np.array(cik, np.int64)
+    if not np.array_equal(geri_dizin(kalan, cik, m["I"][cik]), m["I"]):
+        raise SystemExit("AGIZ35 HATA: eski üçgen dizini geri kurulamıyor")
+    cik_i = ekle(j, b, cik.astype(np.uint32)[:, None], "SCALAR", 5125); cik_t = ekle(j, b, m["I"][cik].astype(np.uint32).reshape(-1, 1), "SCALAR", 5125)
     # eski ağ: köşeler AYNEN + kesim köşeleri (sona)
     nm = {"POSITION": y["P2"], "NORMAL": y["N2"], "TEXCOORD_0": y["UV2"], "COLOR_0": y["C2"]}
     J2, W2 = dizi_agirlik(y["AG2"])
@@ -541,11 +674,11 @@ def glb_yaz(m, y, yol):
     at2 = {"POSITION": ekle(j, b, y["P"].astype(np.float32), "VEC3", 5126, 34962), "NORMAL": ekle(j, b, y["N"].astype(np.float32), "VEC3", 5126, 34962),
            "TEXCOORD_0": ekle(j, b, y["UV"].astype(np.float32), "VEC2", 5126, 34962), "TEXCOORD_1": ekle(j, b, y["FL"].astype(np.float32), "VEC2", 5126, 34962)}
     at2["JOINTS_0"] = ekle(j, b, y["J"].astype(np.uint8), "VEC4", 5121, 34962)
-    at2["WEIGHTS_0"] = ekle(j, b, y["W"].astype(np.float32), "VEC4", 5126, 34962)
+    at2["WEIGHTS_0"] = ekle(j, b, y["W"].astype(np.float32), "VEC4", 5126, 34962)       # 32 bit: 16 bitte dikiş 0,04 mm kayıyor
     hed = []
     for d in SIRA:
-        hed.append({"POSITION": ekle(j, b, (y["PS"][d] - y["P"]).astype(np.float32), "VEC3", 5126, 34962),
-                    "NORMAL": ekle(j, b, (y["NS"][d] - y["N"]).astype(np.float32), "VEC3", 5126, 34962)})
+        # 0,002 mm'den küçük konum, 0,6°'den küçük normal farkı yazılmaz (GLB boyu)
+        hed.append({"POSITION": ekle_seyrek(j, b, y["PS"][d] - y["P"], 2e-6), "NORMAL": ekle_seyrek(j, b, y["NS"][d] - y["N"], 1.0e-2)})
     pr2 = {"attributes": at2, "indices": ekle(j, b, y["I"].reshape(-1).astype(np.uint16), "SCALAR", 5123, 34963), "material": len(j["materials"]) - 1,
            "mode": 4, "targets": hed}
     j["meshes"].append({"name": DUGUM, "primitives": [pr2], "weights": [0.0] * len(SIRA), "extras": {"targetNames": SIRA}})
@@ -564,7 +697,10 @@ def glb_yaz(m, y, yol):
         for sc in j["scenes"]:
             if e in sc["nodes"]:
                 sc["nodes"].append(yi)
-    j.setdefault("extras", {})["agiz35"] = {"surum": 1, "bin_boy": bin_boy, "eski": eski, "kose": nv, "ucgen": len(y["I"]), "sekil": SIRA}
+    # eski köşe dizilerinin kopyası ve kullanılmayan her şey atılır
+    j, b = siki(j, b, (cik_i, cik_t))
+    j.setdefault("extras", {})["agiz35"] = {"surum": 2, "eski_kose": len(m["P"]), "eski_ucgen": len(m["I"]), "cikan": j.pop("_kalan"), "kose": nv,
+                                            "ucgen": len(y["I"]), "sekil": SIRA}
     yaz(yol, j, b)
 
 

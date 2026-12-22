@@ -52,6 +52,8 @@ DURUM = {
     "T": durum(en=1.02, ust=0.13, alt=0.03, cene=0.20, dis_isik=0.70, us=2.4, uq=0.58, tu=0.92, ta=0.92, yuv=0.15, kose=0.03, dil=1.0),
     "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
     "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
+    # DUD: uzaklık payı (ses değil): kamera 1,2 m'den 2,5 m'ye uzaklaşırken dudak kırmızısı 1,35 katına büyür (uzaktan okunsun)
+    "DUD": durum(en=1.0, hu=1.35, ha=1.35, tu=1.12, ta=1.18),
 }
 SIRA = list(DURUM)
 
@@ -130,10 +132,13 @@ class Agiz:
         # köşede üst ve alt aynı kesite gelir (yuvarlak ağızda köşede genişlik/kalınlık basamağı olmasın)
         kk = smooth(0.0, 0.62, self.kalan)
         cift = lambda a, b: np.where(ust, a, b) * kk + 0.5 * (a + b) * (1 - kk)
-        hu = cift(self.hu * d["hu"], self.ha * d["ha"]) * self.V * env
-        kal = cift(self.tu * d["tu"], self.ta * d["ta"]) * self.X * env
+        # dudak ortada dolgun, köşeye doğru incelir (alt dudak belirgin): eşit kalın halka gibi durmaz; yuvarlak ağızda az
+        ince = 1 - (1 - 0.6 * d["yuv"]) * np.where(ust, 0.14, self.ay.get("alt_ince", 0.36)) * smooth(0.10, 1.0, np.abs(sg)) ** 1.3
+        ince = ince * np.where(ust, 1.0, 1 + 0.07 * np.exp(-(sg / 0.42) ** 2))
+        hu = cift(self.hu * d["hu"], self.ha * d["ha"]) * self.V * env * ince
+        kal = cift(self.tu * d["tu"], self.ta * d["ta"]) * self.X * env * ince
         # üst dudakta yay (cupid): kenar yüksekliği ortada çukur, iki yanda tepe
-        yay = np.where(ust, 1 + 0.16 * np.exp(-((np.abs(sg) - 0.24) / 0.13) ** 2) - 0.12 * np.exp(-(sg / 0.10) ** 2), 1.0)
+        yay = np.where(ust, 1 + 0.20 * np.exp(-((np.abs(sg) - 0.22) / 0.13) ** 2) - 0.16 * np.exp(-(sg / 0.10) ** 2), 1.0)
         # yön: açıklık eğrisinin dış normali (yuvarlak ağızda köşede yana)
         k = d["yuv"]
         yn = np.stack([sg * (0.10 + 0.90 * k), np.where(ust, 1.0, -1.0) * np.maximum(self.kalan, 0.02 if k else 0.0) ** (0.35 + 0.65 * k)], 1)

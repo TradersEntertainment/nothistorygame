@@ -213,8 +213,10 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
     R = len(DIS_SATIR)
     h = np.interp(v * (R - 1), np.arange(R), [0.0, 0.0, 0.10, 0.45, 0.85, 1.0, 1.12, 1.75])
     dis = lin(ay.get("dis_renk", [232, 213, 184]))
-    boyun = lin([224, 198, 164]); etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
-    c = dis * (1 - smooth(0.45, 1.0, h)[..., None]) + boyun * smooth(0.45, 1.0, h)[..., None]
+    boyun = lin(ay.get("dis_boyun", [214, 182, 138])); etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
+    # sarımsı dipten açık uca; kesici ucu hafif saydam-gri
+    c = dis * (1 - smooth(0.22, 1.0, h)[..., None]) + boyun * smooth(0.22, 1.0, h)[..., None]
+    c = c * (1 - 0.07 * (1 - smooth(0.0, 0.16, h)))[..., None]
     c = c * (0.93 + 0.07 * ara)[..., None]
     # dişten dişe hafif ton farkı (köpek dişi daha koyu-sarı), sabit tohum
     di = np.clip(np.searchsorted(Us[ara_k], u, side="right") - 1, 0, len(ara_k) - 2)
@@ -244,6 +246,10 @@ def dil_dokusu(ay, bilgi):
     a = np.abs(u - 0.5) * 2
     c = c * (1 - 0.35 * smooth(0.55, 1.0, a))[..., None]
     c = c * (1 - 0.16 * np.exp(-(a / 0.10) ** 2))[..., None]
+    # sırtta loş ıslak parlaklık: oluğun iki yanında yumuşak bant, arkaya doğru söner
+    par = np.exp(-((a - 0.30) / 0.16) ** 2) * smooth(0.02, 0.16, v) * (1 - smooth(0.30, 0.66, v))
+    c = c * (1 + 0.24 * par)[..., None] + 0.030 * par[..., None]
+    c = c * (1 - 0.45 * smooth(0.35, 1.0, v))[..., None]
     c = c * (1 + 0.03 * gurultu(u.shape, 1.4, 21))[..., None]
     return c
 

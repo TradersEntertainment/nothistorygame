@@ -15,6 +15,8 @@ def dis_yayi(A, ust=True):
     olc = ay.get("dis_olc", 1.0)
     H, V, X = A.H * olc, A.V, A.X
     gen = np.array(DIS_GEN if ust else DIS_GEN_ALT) * H
+    # genişlikleri de ±%6 düzensiz (sağ ve sol ayrı değil: yay ortada kalır)
+    gen = gen * (1 + ay.get("dis_cesit", 1.0) * np.random.default_rng(41 if ust else 42).uniform(-0.06, 0.06, len(gen)))
     yari = []
     p = 0.0
     for i, g in enumerate(gen):
@@ -44,7 +46,7 @@ def dis_yayi(A, ust=True):
     rng = np.random.default_rng(35 if ust else 36)
     nd = 2 * len(gen); sag = (s > 0) | ((s == 0))
     sira = np.where(sag, no, no + len(gen))
-    cb, cx, cd = rng.uniform(-1, 1, (3, nd)) * ces * np.array([[0.07], [0.09], [0.10]]) * (1.0 if ust else 0.6)
+    cb, cx, cd = rng.uniform(-1, 1, (3, nd)) * ces * np.array([[0.07], [0.09], [0.10]]) * (1.0 if ust else 0.85)
     boy = boy * (1 + cb[sira])
     don_y = (cx[sira] + cd[sira] * (q - 0.5) * 2) * np.clip(ara / 0.12, 0, 1) * X
     xe = xe + don_y
@@ -107,6 +109,13 @@ def biyik(A, bi, xust):
     kal = bi.get("kal", 0.62) * A.X * (0.25 + 0.75 * env)
     # sakala karışan kol: uca doğru yassılır (yapıştırma şerit gibi durmasın)
     kal = kal * (1 - bi.get("uc_ince", 0.0) * smooth(0.35, 0.95, np.abs(m)))
+    # üst dudağın kırmızısı açıkta: alt kenar dudağın üst sınırında, dudak çizgisinin en az 3 mm (1,7e-3 model) üstünde biter;
+    # köşenin dışında kollar serbest
+    ke = A.rest["dudak"][0][A.ust]; o_ = np.argsort(ke[:, 0])
+    tk = np.interp(s, ke[o_, 0], ke[o_, 1])
+    enaz = np.maximum(tk - bi.get("ortme", 0.10) * A.hu * A.V, 0.0019 + A.egri * A.V)
+    ta = ta + np.clip(enaz - ta, 0, None) * (1 - smooth(1.0, 1.0 + bi.get("kol_gec", 0.30), asl / A.hw))
+    tu = np.maximum(tu, ta + bi.get("en_az", 0.42) * A.V * (1 - smooth(1.0, 1.3, asl / A.hw)))
     ta = ta + tut * bi.get("tutam", 0.10) * A.V * env
     satir = [(0.0, -0.25), (0.10, 0.30), (0.26, 0.66), (0.46, 0.92), (0.66, 1.02), (0.84, 0.94), (0.95, 0.72), (1.0, 0.40), (0.97, 0.10),
              (0.86, -0.08)]

@@ -7,7 +7,7 @@ extends RefCounted
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 const DUGUM := "Agiz35"
 ## Şekil sıraları (Veri.SIRA ile aynı; tests/_agiz35/sinama.gd denetler)
-enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_ }
+enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_ }
 
 const KOD := """shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_toon, specular_toon, shadows_disabled;
@@ -22,7 +22,7 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(0.80, 0.735, 0.72);
+uniform vec3 uzak_dudak = vec3(0.74, 0.675, 0.665);
 uniform float ic_isik = 0.72;
 uniform float ic_taban = 0.10;
 
@@ -36,6 +36,15 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: tenle karışmasın diye biraz koyulur (renk tonu aynı kalır)
 	c *= mix(vec3(1.0), uzak_dudak, mix(0.35, 1.0, uzak) * clamp(UV2.x - 1.0, 0.0, 1.0));
+	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
+	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
+	if (UV.x < 0.5) {
+		vec2 a = vec2((UV.x * 1024.0 - 6.0) / 500.0, (UV.y * 512.0 - 4.0) / 504.0);
+		float orta = abs(sin(6.2831853 * a.x));
+		float golge = exp(-pow((a.y - 0.345) / 0.055, 2.0)) * smoothstep(0.25, 0.9, orta) * step(0.5, a.x);
+		float isik = exp(-pow((a.y - 0.375) / 0.030, 2.0)) * smoothstep(0.35, 0.9, orta) * step(a.x, 0.5);
+		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.11, -0.10, -0.09) * isik * uzak;
+	}
 	ALBEDO = c * mix(1.0, ic_isik, ic);
 	METALLIC = 0.0;
 	SPECULAR = specular;
@@ -143,7 +152,9 @@ static func ag(kaynak: Mesh, skin: Skin, skel: Skeleton3D, kucult) -> ArrayMesh:
 const GENLIK_TAVAN := 1.2
 ## Kısık ünlüde biçim (yuvarlaklık, genişlik) çeneden biraz geç söner
 ## Uzak kamerada ünlü biçimi artırımı (GDeriYuz.UZAK_BAS … + UZAK_ARALIK m arasında 0 → bu)
-const UZAK_BICIM := 0.18
+const UZAK_BICIM := 0.25
+## o/u'da daha az: şekil 1,25 katında daralıp dikey yarığa döner
+const UZAK_YUVARLAK := 0.12
 const UZAK_UNSUZ := 0.35
 const BICIM_KALIR := 0.25
 
@@ -192,8 +203,8 @@ static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vec
 		o[U_] = maxf(o[U_], r * (1.0 - o[O_]))
 	# diyalog kamerasında (≈ 2–3 m) ağız 15–30 piksel: ünlü biçimleri hafif abartılır (kapanış aynen), ünsüz aralığı daralır
 	if uzak > 0.0:
-		for k in [A_, E_, O_, U_]:
-			o[k] = minf(o[k] * (1.0 + UZAK_BICIM * uzak), GENLIK_TAVAN)
+		for k in [A_, E_, I_, O_, U_]:
+			o[k] = minf(o[k] * (1.0 + (UZAK_YUVARLAK if k == O_ or k == U_ else UZAK_BICIM) * uzak), 1.0 + UZAK_BICIM)
 		for k in [T_, S_, SH_]:
 			o[k] *= 1.0 - UZAK_UNSUZ * uzak
 	o[M_] = clampf(ek.y, 0.0, 1.0) * (1.0 - clampf(cene / 0.25, 0.0, 1.0))
@@ -220,7 +231,7 @@ static func cene_payi(o: PackedFloat32Array) -> float:
 	var c := 0.0
 	for k in o.size():
 		c += o[k] * float(Veri.CENE[k])
-	return clampf(c, 0.0, 1.15)
+	return clampf(c, 0.0, 1.25)
 
 
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar
@@ -228,6 +239,8 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var n := mini(mi.get_blend_shape_count(), o.size())
 	var ic := 1.0
 	var dis := 1.0
+	# uzaklık payı: dudak kırmızısı 1,2 m'de 1,0 → 2,5 m'de 1,35 katı (ses şekli değil)
+	o[DUD_] = uzak
 	for k in n:
 		mi.set_blend_shape_value(k, o[k])
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)

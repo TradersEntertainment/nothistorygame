@@ -2,7 +2,7 @@ extends Node
 ## G35 ağız yaması denetimi (başsız), içe aktarılmış GLB'de. Yamalı her model için:
 ##   SINAMA35 model=<ad> sekil_sira=<0|1> dikis_kose=<n> dikis_en=<mm> delik=<n> kapali_ara=<mm> kapali_m=<mm>
 ##            perde_kayma=<ipd> ucgen_net=<n> … HATA=…
-## 1) karışım şekli adları = Veri.SIRA = sürücüdeki sıra (M_ … UZ_).
+## 1) karışım şekli adları = Veri.SIRA = sürücüdeki sıra (M_ … DUD_).
 ## 2) dikiş: yamanın dış halkası, eski yüzün kesim köşesiyle her şekilde (şekil 1 + kendi çenesi) aynı yerde (≤ 0,02 mm).
 ## 3) delik: yamanın ana parçasında (deri + dudak + ağız boşluğu) dış halka ve eteği dışında açık kenar yok: ağızdan arkası görünmez.
 ## 4) perde (tests/_yuz31/yuz_denetim.gd "perde_kayma" ölçütünün yamadaki karşılığı): ağız boşluğunun ilk halkası, dudağın
@@ -14,7 +14,7 @@ extends Node
 const Yama := preload("res://scripts/npc/g_deri_yuz_yama.gd")
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const KADRO := "res://assets/models/g/kadro/"
-const SURUCU := {"M": Yama.M_, "F": Yama.F_, "A": Yama.A_, "E": Yama.E_, "I": Yama.I_, "O": Yama.O_, "U": Yama.U_, "S": Yama.S_, "SH": Yama.SH_, "T": Yama.T_, "GUL": Yama.GUL_, "UZ": Yama.UZ_}
+const SURUCU := {"M": Yama.M_, "F": Yama.F_, "A": Yama.A_, "E": Yama.E_, "I": Yama.I_, "O": Yama.O_, "U": Yama.U_, "S": Yama.S_, "SH": Yama.SH_, "T": Yama.T_, "GUL": Yama.GUL_, "UZ": Yama.UZ_, "DUD": Yama.DUD_}
 var hata := 0
 
 

@@ -382,6 +382,11 @@ func _hedefler(dt: float) -> Dictionary:
 				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
 				_yama_bic = LipSync.bicim(r[0], kn2)
 				_yama_cene = ag2.x         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
+				# m/b/p en az KAPANIS_TUT sn tam kapalı tutulur, ardından yumuşak açılır (yalnız yamalı ağız)
+				var kp := LipSync.kapanis(r[0], kn)
+				if kp > 0.0:
+					_yama_cene *= 1.0 - kp
+					_yama_ek = Vector2(_yama_ek.x * (1.0 - kp), maxf(_yama_ek.y, kp))
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = kn
@@ -721,9 +726,12 @@ const YAMA_GEL := 0.013
 const YAMA_GIT := 0.034
 const YAMA_ONDE := 0.012
 
-## Uzak kamera payı (0 yakın … 1 diyalog uzaklığı)
+## Uzak kamera payı (0: ≤ 1,2 m … 1: ≥ 2,5 m): dudak kırmızısı 1,35, ünlü genliği 1,25 katına, dudak-ten ton farkı tama çıkar
+const YAMA_UZ_BAS := 1.2
+const YAMA_UZ_SON := 2.5
+
 func _yama_uz() -> float:
-	return clampf((_kam_uzak - UZAK_BAS) / UZAK_ARALIK, 0.0, 1.0)
+	return clampf((_kam_uzak - YAMA_UZ_BAS) / (YAMA_UZ_SON - YAMA_UZ_BAS), 0.0, 1.0)
 
 
 func _yama_adim(dt: float) -> float:
