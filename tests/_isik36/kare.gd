@@ -146,10 +146,6 @@ func tazele() -> void:
 	inc.code = FileAccess.get_file_as_string("res://scripts/shaders/isik.gdshaderinc")
 	var o: Node = Isik.ornek
 	var ad := o.get_parent()
-	for id in o._yamali:
-		var sh := instance_from_id(id) as Shader
-		if sh:
-			sh.code = o._yamali[id]
 	o.queue_free()
 	var sc := GDScript.new()
 	sc.source_code = FileAccess.get_file_as_string("res://scripts/level/isik.gd")

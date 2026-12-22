@@ -6,6 +6,9 @@ extends MultiMeshInstance3D
 ## zemininin yüksekliğine ve eğimine yapışır (basamakta her ayak kendi basamağında); ayak kalkınca söner. Oturan, ata ya da
 ## kayığa binen, tırmanan, düşen kişide ayak zeminde değildir: leke yok. Gövde lekesi yalnız iki ayak aynı düzlemdeyse.
 
+## Aynı ışın kişinin bastığı zemini de verir: o zeminin ortalama rengi kişiye (is_zem) yazılır, alt yarım küreden seken ışık o
+## renkte gelir (çimende hafif yeşil, taşta sıcak gri, halıda kızıl).
+
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const EN_COK := 96              # leke sayısı (yakından uzağa; 32 kişi)
 const UZAK := 24.0              # bu uzaklıkta söner
@@ -31,6 +34,9 @@ void fragment() {
 var _kisi: Array = []           # GDeri düğümleri
 var _z := {}                    # GDeri kimliği → [sol [p, y, n, t], sağ […]]
 var _dizi := PackedFloat32Array()
+var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Vector4, şimdiki Vector4]
+var _yer_t := 0.0
+static var _renk := {}          # katı/malzeme/doku kimliği → doğrusal ortalama renk (Vector3)
 
 
 func _init() -> void:
@@ -83,6 +89,7 @@ func guncelle(dt: float) -> void:
 	if l.size() * 3 > EN_COK:
 		l.sort_custom(func(a, b): return a[0] < b[0])
 	var n := 0
+	_yer_t -= dt
 	for e: Array in l:
 		if n + 3 > EN_COK:
 			break
@@ -105,6 +112,7 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 	var sc: float = float(g.olcek) * (g.kisi as Node3D).global_basis.get_scale().y / 1.75
 	sc = clampf(sc, 0.45, 1.4)
 	var sol := 1.0 - smoothstep(UZAK * 0.65, UZAK, d)
+	_zemin_rengi(g, id, dt)
 	var yer: Array = []
 	for s in 2:
 		var p: Vector3 = gx * sk.get_bone_global_pose(g._b["L_Foot" if s == 0 else "R_Foot"]).origin
@@ -155,3 +163,129 @@ func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float)
 	_dizi[k + 14] = 1.0
 	_dizi[k + 15] = a
 	return i + 1
+
+
+# ------------------------------------------------------------------ bastığı yerin rengi
+
+func _zemin_rengi(g: Node, id: int, dt: float) -> void:
+	var p: Vector3 = (g.kisi as Node3D).global_position
+	if not _yer.has(id):
+		_yer[id] = [Vector3.INF, Vector4.ZERO, Vector4.ZERO]
+	var y: Array = _yer[id]
+	if _yer_t <= 0.0 and (y[0] as Vector3).distance_squared_to(p) > 1.0:
+		_yer_t = 0.05                    # karede en çok bir zemin aranır
+		var ilk: bool = y[0] == Vector3.INF
+		y[0] = p
+		var r := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.3, 0), p + Vector3(0, -0.8, 0), 1)
+		var h := (g.kisi as Node3D).get_world_3d().direct_space_state.intersect_ray(r)
+		if not h.is_empty():
+			var c := _kati_rengi(h["collider"], h["position"])
+			var par := c.x * 0.2126 + c.y * 0.7152 + c.z * 0.0722
+			if par > 0.002:
+				# Açık zemin çok, koyu zemin az sektirir (0,2 doğrusal: kuru toprak = 1)
+				var k := clampf(sqrt(par / 0.2), 0.6, 1.45)
+				y[1] = Vector4(c.x / par, c.y / par, c.z / par, k)
+				if ilk:
+					y[2] = y[1]
+					_yaz_zemin(g, y[2])
+	if (y[2] as Vector4).distance_squared_to(y[1]) > 0.0004:
+		y[2] = y[1] if (y[2] as Vector4).w == 0.0 else (y[2] as Vector4).lerp(y[1], minf(dt * 3.0, 1.0))
+		_yaz_zemin(g, y[2])
+
+
+static func _yaz_zemin(g: Node, v: Vector4) -> void:
+	for mi in (g.model as Node).find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).set_instance_shader_parameter("is_zem", v)
+
+
+## Katının görünen ağının ortalama rengi (doğrusal; bulunamazsa sıfır). Bir kez hesaplanır.
+static func _kati_rengi(col: Object, p: Vector3) -> Vector3:
+	if not col is Node3D:
+		return Vector3.ZERO
+	var id := col.get_instance_id()
+	if _renk.has(id):
+		return _renk[id]
+	var aday: MeshInstance3D = null
+	var par := (col as Node).get_parent()
+	if par is MeshInstance3D:
+		aday = par
+	elif par != null:
+		var en := INF
+		for c in par.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh != null and (c as MeshInstance3D).visible:
+				var b := (c as MeshInstance3D).global_transform * (c as MeshInstance3D).get_aabb()
+				if p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z and p.y > b.position.y - 0.1 and p.y < b.end.y + 0.1:
+					var a := b.size.x * b.size.z
+					if a < en:
+						en = a
+						aday = c
+	var r := Vector3.ZERO
+	if aday != null:
+		r = _malz_rengi(aday)
+	_renk[id] = r
+	return r
+
+
+static func _malz_rengi(mi: MeshInstance3D) -> Vector3:
+	if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+		return Vector3.ZERO
+	var m := mi.get_active_material(0)
+	var r := Vector3.ZERO
+	var kose := false
+	if m is BaseMaterial3D:
+		var bm := m as BaseMaterial3D
+		r = _dog(bm.albedo_color)
+		if bm.albedo_texture != null:
+			r *= _doku_rengi(bm.albedo_texture)
+		kose = bm.vertex_color_use_as_albedo
+	elif m is ShaderMaterial:
+		var ip = (m as ShaderMaterial).get_shader_parameter("ipucu")      # ortak zemin (zemin.gd): ipucu ya da köşe rengi
+		if ip is Color:
+			return _dog(ip)
+		r = Vector3.ONE
+		kose = true
+	if kose and mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR:
+		var c = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		if c is PackedColorArray and not (c as PackedColorArray).is_empty():
+			var t := Vector3.ZERO
+			var ad := maxi(1, (c as PackedColorArray).size() / 97)
+			var n := 0
+			for i in range(0, (c as PackedColorArray).size(), ad):
+				t += _dog(c[i])
+				n += 1
+			r *= t / n
+	elif m is ShaderMaterial:
+		return Vector3.ZERO
+	return r
+
+
+static func _dog(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)
+
+
+static func _doku_rengi(t: Texture2D) -> Vector3:
+	var id := t.get_instance_id()
+	if _renk.has(id):
+		return _renk[id]
+	var r := Vector3.ONE
+	var im := t.get_image()
+	if im != null and not im.is_empty():
+		if im.has_mipmaps() and im.get_mipmap_count() > 3:
+			# Yalnız 4×4'lük kademe açılır: 2K dokuyu çözmek takılma yapardı
+			var k := im.get_mipmap_count() - 2
+			var w := maxi(im.get_width() >> k, 1)
+			var hh := maxi(im.get_height() >> k, 1)
+			var bas := im.get_mipmap_offset(k)
+			var son := im.get_mipmap_offset(k + 1)
+			im = Image.create_from_data(w, hh, false, im.get_format(), im.get_data().slice(bas, son))
+		if im.is_compressed():
+			im.decompress()
+		if not im.is_compressed():
+			var s := Vector3.ZERO
+			for y in im.get_height():
+				for x in im.get_width():
+					s += _dog(im.get_pixel(x, y))
+			r = s / (im.get_width() * im.get_height())
+	_renk[id] = r
+	return r

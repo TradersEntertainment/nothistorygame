@@ -16,6 +16,15 @@ global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
 
 vec3 dog(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }    // motorun sRGB → doğrusalı (birebir)
 
+// Yüzeyin renksiz yansıması: en mat taş, kumaş, toprak bile ışığın %3-4'ünü kendi rengine boyamadan geri verir. Dokular bunu
+// taşımıyor (siyah 0, mavi kanal 0,05): doğru toplamada taş tuğlaya, gölge kapkaraya dönüyordu. Taban renge eklenir; ortam,
+// güneş ve lamba aynı payı alır.
+vec3 is_yuzey(vec3 srgb, float metal, float pay) {
+	vec3 a = dog(srgb);
+	a = mix(a * (1.0 - pay) + pay, a, metal);
+	return 1.055 * pow(a, vec3(0.41666667)) - 0.055;
+}
+
 vec3 T(vec3 x) {
 	x *= is_t0.x;
 	if (is_t0.y < 0.5) x = ((x * (x * 0.88 + 0.06) + 0.002) / (x * (x * 0.88 + 0.6) + 0.06) - 0.0333333) * is_t0.z;

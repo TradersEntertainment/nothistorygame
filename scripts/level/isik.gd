@@ -8,7 +8,8 @@ extends Node
 ## (RenderingServer.material_set_shader). BaseMaterial3D'nin parametreleri (albedo, doku, ışıma…) aynı adlarla durur, oyun
 ## kodunun sonradan yaptığı renk/ışıma değişiklikleri çalışmayı sürdürür; malzeme ve çizim sayısı artmaz. Özelliği (saydamlık,
 ## ışıma açma…) sonradan değişen malzeme motorun gölgelendiricisine döner; tarama onu yeniden bağlar. Kendi Shader'ı olan
-## malzemelerin koduna ortak ışık işlevleri eklenir (kendi light()'ı ya da is_l'si olan, ışıksız olan hariç).
+## malzemelere, o kodun ortak ışık eklenmiş EŞİ bağlanır (kendi light()'ı ya da is_l'si olan, ışıksız olan hariç);
+## Shader nesnesinin kendi kodu özgün kalır (zemin.gd, cistern.gd, gorsel_dil.gd… kodu okuyup kendi türevini kuruyor).
 ##
 ## GDERI_ISIK0=1: hiçbir şey bağlanmaz, yayınlanmış görünüş birebir.
 
@@ -25,7 +26,7 @@ static var ornek: Node = null
 ##   seçilmişti; doğrusal çarpımda sarı güneş toprağı turuncuya boyuyor) · ortam: ortam çarpanı · ust/alt: yarım kürelerin payı
 ##   gok_ak: gök renginin beyaza çekilmesi · yer: yerin renginin alt yarım küredeki payı · kisi: kişinin dolgu çarpanı
 const DENGE := {
-	"gunduz": {"gunes": 1.0, "gunes_ak": 0.5, "ortam": 1.12, "ust": 1.32, "alt": 0.68, "gok_ak": 0.45, "yer": 0.75, "kisi": 1.4},
+	"gunduz": {"gunes": 0.97, "gunes_ak": 0.75, "ortam": 1.28, "ust": 1.32, "alt": 0.68, "gok_ak": 0.45, "yer": 0.7, "kisi": 1.3},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.3, "alt": 0.7, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.1},
 	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.15, "alt": 0.85, "gok_ak": 0.0, "yer": 0.35, "kisi": 1.1},
 }
@@ -38,13 +39,14 @@ const KISI_GOLGE := true
 var _bekleyen: Array[Node] = []
 var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
 var _kod := {}              # anahtar → Shader
-var _yamali := {}           # Shader örnek kimliği → özgün kod
-var _atla := {}             # çevrilmeyen malzeme/gölgelendirici kimlikleri
+var _yamali := {}           # özgün Shader örnek kimliği → ışıklı eşi (null: çevrilmez)
 var _ao_ok := {}            # kişinin kendi gölgesi (kisi_ao.gd) bağlanan malzeme kimlikleri
 var _ao_ac: Array = []      # yeni pişen örtme yumuşakça açılır: [malzeme (zayıf), oran]
 var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
 var _gderi: Script = null   # load: GameState bu dosyayı önden yükler, g_deri de GameState'i kullanır (preload döngü olurdu)
+var _kare := 0
 var _env_iz := ""
+var _ortam: Environment = null
 var _gunesler: Array = []
 var _t := 0.0
 var _tara: Array = []
@@ -100,7 +102,9 @@ func _cizimden_once() -> void:
 
 
 func _process(dt: float) -> void:
-	_ortam_guncelle()
+	_kare += 1
+	if _kare % 4 == 1:
+		_ortam_guncelle()
 	var t0 := Time.get_ticks_usec()
 	if not _bekleyen.is_empty():
 		var l := _bekleyen
@@ -181,7 +185,7 @@ func _malz(m: Material) -> void:
 		if m is BaseMaterial3D:
 			_taban(m)
 		elif m is ShaderMaterial:
-			_ozel((m as ShaderMaterial).shader)
+			_ozel(m)
 		if m.has_meta("kisi_ao") and not _ao_ok.has(m.get_instance_id()):
 			_ao_bagla(m)
 		m = m.next_pass
@@ -189,10 +193,7 @@ func _malz(m: Material) -> void:
 
 
 static func _param(m: Material, ad: String, v: Variant) -> void:
-	if m is ShaderMaterial:
-		(m as ShaderMaterial).set_shader_parameter(ad, v)
-	else:
-		RenderingServer.material_set_param(m.get_rid(), ad, (v as Texture2D).get_rid() if v is Texture2D else v)
+	RenderingServer.material_set_param(m.get_rid(), ad, (v as Texture2D).get_rid() if v is Texture2D else v)
 
 
 func _ao_bagla(m: Material) -> void:
@@ -239,7 +240,7 @@ static func anahtar(m: BaseMaterial3D) -> String:
 func _taban(m: BaseMaterial3D) -> void:
 	var id := m.get_instance_id()
 	var k := anahtar(m)
-	if _bitti.get(id, "-") == k:
+	if _bitti.has(id) and _bitti[id] is String and _bitti[id] == k:
 		return
 	_bitti[id] = k
 	if k == "":
@@ -358,6 +359,7 @@ static func bildir(kisi: bool) -> String:
 ## aydınlatıyor: dolgu yarıya iner (gece okunur kalır ama kendi kendine parlamaz)
 const GECE_K := " * 0.5"
 const KISI_BILDIR := """uniform float is_kisi = 0.62;
+instance uniform vec4 is_zem = vec4(0.0);     // bastığı yerin sektirdiği renk (parlaklığı 1), w: gücü; w = 0: sahnenin ortak zemini
 uniform sampler2D is_ao : filter_nearest, repeat_disable;
 uniform float is_ao_g = 0.0;
 varying float isg_ten;
@@ -376,12 +378,16 @@ const KOSE := """	{
 
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
-static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
-	var s := "	{\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n"
+## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
+static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
+	var s := "	{\n%s		ALBEDO = is_yuzey(ALBEDO, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "0.012" if kisi else ("0.0" if su else "0.024")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
-		s += "		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
-	s += "		vec3 is_e = is_ortam(is_ny);\n"
+		s += "		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
+	if kisi:
+		s += "		vec3 is_e = mix(is_zem.w > 0.0 ? is_zem.rgb * (is_zem.w * dot(is_alt.rgb, vec3(0.2126, 0.7152, 0.0722))) : is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * is_ny);\n"
+	else:
+		s += "		vec3 is_e = is_ortam(is_ny);\n"
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.55 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);\n"
@@ -391,8 +397,13 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
-	s += "		RADIANCE = vec4(is_y * (1.0 - ROUGHNESS) * (1.0 - is_me) + 0.004, 1.0);\n"
+	if su:
+		s += "		RADIANCE = vec4(is_y + 0.004, 0.02);\n"
+	else:
+		s += "		RADIANCE = vec4(is_y * (1.0 - ROUGHNESS) * (1.0 - is_me) + 0.004, 1.0);\n"
 	s += "		is_l = is_a * is_e%s%s;\n" % [" * AO" if ao else "", " + dog(EMISSION)" if isima else ""]
+	if su:
+		s += "		is_l += is_yansi(is_ry, 0.0) * (0.04 + 0.96 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0));\n"
 	s += "		isg_m = vec4(is_me, ROUGHNESS, 0.16 * SPECULAR * SPECULAR, %s);\n" % ("0.0" if sissiz else "is_sispay(length(VERTEX))")
 	s += "		METALLIC = 0.0;\n		SPECULAR = max(SPECULAR, 0.1);\n	}\n"
 	return s
@@ -419,19 +430,36 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 
 # ------------------------------------------------------------------ kendi gölgelendiricisi olanlar
 
-func _ozel(sh: Shader) -> void:
+func _ozel(m: ShaderMaterial) -> void:
+	var sh := m.shader
 	if sh == null:
 		return
-	var id := sh.get_instance_id()
-	if _yamali.has(id) or _atla.has(id):
+	var id := m.get_instance_id()
+	var sid := sh.get_instance_id()
+	if _bitti.get(id, 0) is int and _bitti.get(id, 0) == sid:
 		return
-	var y := yama(sh.code)
-	if y == "":
-		_atla[id] = true
-		return
-	_yamali[id] = sh.code
-	sh.code = y
-	sayac["yama"] += 1
+	if not _yamali.has(sid):
+		var y := yama(sh.code)
+		var es: Shader = null
+		if y != "":
+			es = Shader.new()
+			es.code = y
+			sayac["yama"] += 1
+		_yamali[sid] = es
+		sh.changed.connect(_kod_degisti.bind(sid), CONNECT_ONE_SHOT)
+	_bitti[id] = sid
+	var e: Shader = _yamali[sid]
+	if e != null:
+		RenderingServer.material_set_shader(m.get_rid(), e.get_rid())
+		sayac["malzeme"] += 1
+
+
+## Özgün kod sonradan değişti (cistern.gd gibi): eşi ve onu kullananlar yeniden kurulur
+func _kod_degisti(sid: int) -> void:
+	_yamali.erase(sid)
+	for id in _bitti.keys():
+		if _bitti[id] is int and _bitti[id] == sid:
+			_bitti.erase(id)
 
 
 ## Verilen spatial gölgelendirici koduna ortak ışığı ekler. "" → dokunulmaz (ışıksız, kendi light()'ı var, zaten is_l'li…)
@@ -484,6 +512,8 @@ static func yama(c: String) -> String:
 		ek += "	SPECULAR = 0.0;\n"
 	if not govde.contains("ROUGHNESS"):
 		ek += "	ROUGHNESS = 1.0;\n"
+	var pr := RegEx.create_from_string("ROUGHNESS\\s*=\\s*([0-9.]+)\\s*;").search_all(govde)
+	var su := not kisi and not pr.is_empty() and pr[-1].get_string(1).to_float() < 0.35
 	var arka := ""
 	var on := ""
 	if govde.contains("BACKLIGHT"):
@@ -493,7 +523,7 @@ static func yama(c: String) -> String:
 	var kose := "void vertex() {\n%s}\n" % KOSE if kisi and not temiz.contains("void vertex") else ""
 	# Bildirimler başta: köşe satırları vertex()'te, o da fragment'ten önce olabilir
 	return bas + bildir(kisi) + on + temiz.substr(0, fi) + kose + temiz.substr(fi, i - fi) + ek \
-		+ son(kisi, govde.contains("AO ") or govde.contains("AO="), govde.contains("EMISSION"), modlar.contains("fog_disabled")) \
+		+ son(kisi, govde.contains("AO ") or govde.contains("AO="), govde.contains("EMISSION"), modlar.contains("fog_disabled"), su) \
 		+ "}\n" + isik_kodu(kisi, arka) + temiz.substr(i + 1)
 
 
@@ -528,6 +558,8 @@ func _ortam_guncelle() -> void:
 	if kam and kam.environment:
 		e = kam.environment
 	var iz := "-"
+	_ortam = e
+	_renk_ayari(e)
 	if e:
 		var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky else null
 		iz = "%s" % [[e.glow_enabled, e.adjustment_enabled, e.tonemap_mode, e.tonemap_exposure, e.tonemap_white, e.background_mode, e.background_color, e.ambient_light_source,
@@ -542,6 +574,26 @@ func _ortam_guncelle() -> void:
 	_env_iz = iz
 	for a: Array in kuresel(e, ornek_tur(e), g):
 		RenderingServer.global_shader_parameter_set(a[0], a[1])
+
+
+## Gündüzün doygunluk ve karşıtlık ayarı (Look: 1,12 / 1,08): sRGB'de toplanıp solan, düzleşen eski ışığı diriltmek içindi. Doğru
+## toplamada renk ve karşıtlık ışıktan geliyor; üstüne bir kez daha bindirince taş tuğlaya, toprak pasa dönüyor.
+const DOYGUN := 1.08
+const KARSIT := 1.03
+
+func _renk_ayari(e: Environment, geri := false) -> void:
+	if e == null or not e.adjustment_enabled:
+		return
+	var a: Array = e.get_meta("is_ayar", [])
+	if geri:
+		if not a.is_empty():
+			e.adjustment_saturation = a[0]
+			e.adjustment_contrast = a[1]
+			e.remove_meta("is_ayar")
+	elif ornek_tur(e) == "gunduz" and (not is_equal_approx(e.adjustment_saturation, minf(DOYGUN, e.adjustment_saturation)) or not is_equal_approx(e.adjustment_contrast, minf(KARSIT, e.adjustment_contrast))):
+		e.set_meta("is_ayar", [e.adjustment_saturation, e.adjustment_contrast])
+		e.adjustment_saturation = minf(DOYGUN, e.adjustment_saturation)
+		e.adjustment_contrast = minf(KARSIT, e.adjustment_contrast)
 
 
 ## Gölge payı: doğru toplamada gölge haritasının kendi üstüne düşen ince taraması (düz zeminde kumaş dokusu gibi) görünür oldu;
@@ -668,19 +720,18 @@ static func gok(sm: ProceduralSkyMaterial) -> Array:
 func onceye_don() -> void:
 	set_process(false)
 	_golge_payi(true)
+	_renk_ayari(_ortam, true)
 	if _temas != null:
 		_temas.visible = false
 	var l: Array = []
 	for id in _bitti:
-		var m := instance_from_id(id) as BaseMaterial3D
-		if m and _bitti[id] != "":
+		var m := instance_from_id(id) as Material
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null:
+			RenderingServer.material_set_shader(m.get_rid(), (m as ShaderMaterial).shader.get_rid())
+		elif m is BaseMaterial3D and _bitti[id] is String and _bitti[id] != "":
 			l.append(m)
 			m.set_meta("is_dm", m.disable_ambient_light)
 			m.disable_ambient_light = not m.disable_ambient_light
-	for id in _yamali:
-		var sh := instance_from_id(id) as Shader
-		if sh:
-			sh.code = _yamali[id]
 	await get_tree().process_frame
 	await get_tree().process_frame
 	for m: BaseMaterial3D in l:
@@ -689,6 +740,7 @@ func onceye_don() -> void:
 	await get_tree().process_frame
 	_bitti.clear()
 	_yamali.clear()
+	_ao_ok.clear()
 
 
 func geri_al() -> void:
