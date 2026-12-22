@@ -525,7 +525,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	s += "	y *= 1.0 - isg_m.x;\n"
 	if kisi:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
-		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 2.3) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * (0.03 + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 4.0) * (1.0 - isg_m.x);\n"
+		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 2.3) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 4.0) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
 	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
