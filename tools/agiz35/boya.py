@@ -235,8 +235,8 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
     from parca import DIS_SATIR
     R = len(DIS_SATIR)
     h = np.interp(v * (R - 1), np.arange(R), [0.0, 0.0, 0.10, 0.45, 0.85, 1.0, 1.12, 1.75])
-    dis = lin(ay.get("dis_renk", [232, 213, 184]))
-    boyun = lin(ay.get("dis_boyun", [214, 182, 138])); etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
+    dis = lin(ay.get("dis_renk", [234, 222, 202]))
+    boyun = lin(ay.get("dis_boyun", [218, 196, 162])); etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
     # sarımsı dipten açık uca; kesici ucu hafif saydam-gri
     c = dis * (1 - smooth(0.22, 1.0, h)[..., None]) + boyun * smooth(0.22, 1.0, h)[..., None]
     c = c * (1 - 0.07 * (1 - smooth(0.0, 0.16, h)))[..., None]

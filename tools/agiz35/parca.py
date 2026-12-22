@@ -105,8 +105,11 @@ def biyik(A, bi, xust):
     tu = fu(np.clip(asl, ku[0, 0], ku[-1, 0])); ta = fa(np.clip(asl, ka[0, 0], ka[-1, 0]))
     rng = np.random.default_rng(bi.get("tohum", 7))
     # alt kenar tutamları: düzensiz uçlar
+    # (dalga boyu en az 5 sütun: daha sıkı dalga sütunlar arasında örneklenemez, kenar testere dişi okunur)
     f = m * nc / 2
-    tut = 0.5 * np.sin(f * 1.9 + 0.7) + 0.35 * np.sin(f * 3.1 + 2.0) + 0.3 * rng.uniform(-1, 1, nc)
+    from scipy.ndimage import gaussian_filter1d
+    gz = gaussian_filter1d(rng.uniform(-1, 1, nc + 8), 1.5)[4:-4]
+    tut = 0.45 * np.sin(f * 0.62 + 0.7) + 0.30 * np.sin(f * 1.17 + 2.0) + 0.75 * gz
     env = np.power(np.clip(1 - np.abs(m) ** 3.0, 0, 1), 0.65)
     kal = bi.get("kal", 0.62) * A.X * (0.25 + 0.75 * env)
     # sakala karışan kol: uca doğru yassılır (yapıştırma şerit gibi durmasın)
