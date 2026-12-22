@@ -4,7 +4,7 @@ import bpy, numpy as np, math
 import sahne2 as SH, yerlesim2 as YR
 from kit import C4, Vector
 AD, SPP = sys.argv[1].split(","), int(sys.argv[2]); CR = float(sys.argv[3]) if len(sys.argv) > 3 else 1.; O = SH.O
-BOY = {"bina":1024,"ceph":1024,"agac":1024,"arab":512,"tepe":1024,"esik":512,"cop":384,"lamb":256,"moped":384,"mope":384,"bisi":384,"kedi":192,"roga":256,"izga":192,"kabl":256,"kepe":512}
+BOY = {"bina":1024,"ceph":1024,"agac":512,"arab":512,"tepe":1024,"esik":512,"cop":384,"lamb":256,"moped":384,"mope":384,"bisi":384,"kedi":192,"roga":256,"izga":192,"kabl":256,"kepe":512}
 YON = [(math.sqrt(2/3),0.,1/math.sqrt(3)),(-1/math.sqrt(6),1/math.sqrt(2),1/math.sqrt(3)),(-1/math.sqrt(6),-1/math.sqrt(2),1/math.sqrt(3))]
 def hazirla(sc):
     sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 4; c.diffuse_bounces = 3; c.transmission_bounces = 3; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 3.0; c.sample_clamp_direct = 0.; sc.render.bake.margin = 10; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("IPLIK","4"))

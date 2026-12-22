@@ -28,7 +28,7 @@ def kucult(y):
         cik += b"\0"*(-len(cik)%4); v["byteOffset"] = len(cik); v["byteLength"] = len(d); cik += d
     cik += b"\0"*(-len(cik)%4); j["buffers"] = [{"byteLength":len(cik)}]; h = json.dumps(j,separators=(",",":")).encode(); h += b" "*(-len(h)%4); open(y,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(h)+len(cik))+struct.pack("<I4s",len(h),b"JSON")+h+struct.pack("<I4s",len(cik),b"BIN\0")+cik)
 UZ = {"bina1b":0.20,"bina2":0.32,"bina2b":0.32,"bina3":0.20,"bina4":0.24,"bina5":0.20,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
-ORTA = {"bina1":(0.62,0.02),"bina3":(0.62,0.02),"bina5":(0.62,0.02),"bina4":(0.75,0.02),"araba":(0.72,0.),"araba2":(0.70,0.),"araba3":(0.70,0.),"araba4":(0.70,0.),"rogar":(0.45,0.),"kedi_a":(0.55,0.),"kedi_b":(0.55,0.),"kedi_c":(0.45,0.),"tepe":(0.48,0.11)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
+ORTA = {"bina1":(0.46,0.03),"bina3":(0.50,0.03),"bina5":(0.50,0.03),"bina4":(0.60,0.03),"bina2":(0.72,0.02),"bina2b":(0.72,0.02),"cephe":(0.74,0.),"araba":(0.55,0.),"araba2":(0.55,0.),"araba3":(0.55,0.),"araba4":(0.52,0.),"rogar":(0.40,0.),"cop":(0.75,0.),"moped":(0.70,0.),"kedi_a":(0.55,0.),"kedi_b":(0.55,0.),"kedi_c":(0.45,0.),"tepe":(0.36,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
 def uzak(y): return y["ad"] in UZ and not (-13.5 < y["p"][0] < (12. if y["ad"][:4] in ("arab","agac") else 20.))
 def sade(o,pay,yaprak=False,esik=0.11):
     """uzak ağ: küçük kopuk parçalar (şişe, halka, vida) atılır, kalan kenar çökertmeyle azalır, normaller yeniden ağırlıklanır"""
@@ -51,7 +51,10 @@ def sade(o,pay,yaprak=False,esik=0.11):
         elif b < esik: at += P
     bmesh.ops.delete(bm,geom=at,context='VERTS'); bm.to_mesh(o.data); T1 = sum(len(f.verts)-2 for f in bm.faces); bm.free()
     if not yaprak:
-        d = o.modifiers.new("d",'DECIMATE'); d.ratio = min(1.,pay*T0/max(1,T1)); bpy.ops.object.modifier_apply(modifier="d")
+        # ışıyan yüzeyler (pano, avize, harf) dokunulmaz: yalnız ötekiler seçilip çökertilir
+        me = o.data; c = np.empty(len(me.vertices)*4,np.float32); me.color_attributes["Col"].data.foreach_get("color",c); isik = c.reshape(-1,4)[:,3] > 0; bpy.context.tool_settings.mesh_select_mode = (False,False,True)
+        sec = np.array([not isik[list(q.vertices)].any() for q in me.polygons]); me.polygons.foreach_set("select",sec); me.edges.foreach_set("select",np.zeros(len(me.edges),bool)); me.vertices.foreach_set("select",np.zeros(len(me.vertices),bool)); Ts = sum(len(q.vertices)-2 for q,k_ in zip(me.polygons,sec) if k_)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.decimate(ratio=max(0.05,min(1.,(pay*T0-(T1-Ts))/max(1,Ts)))); bpy.ops.object.mode_set(mode='OBJECT')
     if "custom_normal" in o.data.attributes: o.data.attributes.remove(o.data.attributes["custom_normal"])
     agirlikli_bl.uygula(o,45.); return T0, sum(len(q.vertices)-2 for q in o.data.polygons)
 def yaz(ad,lod,ren):
