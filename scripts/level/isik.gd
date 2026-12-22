@@ -28,7 +28,7 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.6, "lamba_ak": 0.0, "havuz": 0.0},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.1, "lamba_ak": 0.0, "havuz": 0.0},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
 	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.35, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.5},
 }
@@ -62,6 +62,7 @@ var _hepsi := {}            # sahneye giren bütün çizilen düğümlerin kimli
 var _tara: Array = []
 var _tara_i := 0
 const TARA_US := 500
+var _tara_us := TARA_US
 var _turda := false         # sürekli tarama mı (yeni düğüm değil)
 var _bakilan := {}          # bu turda bakılan malzemeler
 var sayac := {"malzeme": 0, "golgelendirici": 0, "yama": 0, "atlanan": 0, "ms": 0.0}
@@ -152,6 +153,7 @@ func _process(dt: float) -> void:
 	if _tara_i >= _tara.size():
 		if _t <= 0.0:
 			_t = 1.0
+			_tara_us = TARA_US * (4 if _hepsi.size() > _tara.size() + 400 else 1)        # yeni bölüm: ilk tur çabuk bitsin
 			_tara = _hepsi.keys()        # ağacı baştan aramak 13'te saniyede bir 100 ms takılma yapıyordu
 			_tara_i = 0
 			_bakilan.clear()
@@ -159,7 +161,7 @@ func _process(dt: float) -> void:
 		# Kare başına süre bütçesi (26'da kare başına 4 ms yiyordu): görünmeyen ağ atlanır, ortak malzemeye turda bir kez bakılır
 		_turda = true
 		var bas := Time.get_ticks_usec()
-		while _tara_i < _tara.size() and Time.get_ticks_usec() - bas < TARA_US:
+		while _tara_i < _tara.size() and Time.get_ticks_usec() - bas < _tara_us:
 			for i in 8:
 				if _tara_i >= _tara.size():
 					break

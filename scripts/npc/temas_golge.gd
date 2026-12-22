@@ -22,8 +22,8 @@ const UZAK := 24.0              # bu uzaklıkta söner
 const AYAK := Vector2(0.3, 0.52)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle; ayakkabının dışına ~8 cm taşar)
 const AYAK_DAR := Vector2(0.24, 0.40) # basamak ya da döşeme kenarında: boşluğun üstüne taşmaz
 const GOVDE := Vector2(1.45, 1.25)
-const AYAK_GUC := 0.72
-const GOVDE_GUC := 0.6
+const AYAK_GUC := 0.8
+const GOVDE_GUC := 0.76
 const DUVAR_GUC := 0.95
 const DUVAR_UZAK := 3.0
 const YON_GUC := 0.65
@@ -35,8 +35,10 @@ void vertex() {
 	// boyunca 3 cm yüksekliğe çekilir: ekrandaki yeri aynı kalır, yalnız derinliği öne gelir.
 	// Duvardaki gölge de öyle, yalnız 4 cm (önündeki kişinin üstüne çıkmasın)
 	bool duvar = abs(MODEL_MATRIX[1].y) < 0.5;
+	// Alçak eşyanın (şapka siperi, zil) lekesi bu payla eşyanın üstüne binerdi: temas_esya.gd dik eksenin boyuyla payı küçültür
+	float cek = 0.03 / max(MODEL_MATRIX[1].y, 1.0);
 	float yuk = CAMERA_POSITION_WORLD.y - (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
-	v.xyz *= 1.0 - (duvar ? min(0.04 / max(length(v.xyz), 0.1), 0.1) : clamp(0.03 / max(yuk, 0.3), 0.003, 0.08));
+	v.xyz *= 1.0 - (duvar ? min(0.04 / max(length(v.xyz), 0.1), 0.1) : clamp(cek / max(yuk, 0.3), cek * 0.1, 0.08));
 	POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
@@ -46,6 +48,8 @@ void fragment() {
 		a *= a * (1.6 - 0.6 * a);
 	} else if (COLOR.r > 0.25) {                                          // eşya: g, b = altında kalan pay; dibinden dışa söner
 		vec2 q = max(abs(UV * 2.0 - 1.0) - COLOR.gb, vec2(0.0)) / max(1.0 - COLOR.gb, vec2(0.01));
+		if (COLOR.r > 0.6)                                                 // yuvarlak taban (şapka siperi, küp, tabak)
+			q = vec2(max(length(UV * 2.0 - 1.0) - COLOR.g, 0.0) / max(1.0 - COLOR.g, 0.01), 0.0);
 		a = max(1.0 - length(q), 0.0);
 		a *= a;
 	} else {
@@ -181,11 +185,21 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 			var y: Array = _yone(g, id, o, sc, dt)
 			if y[2] > 0.02:
 				n = _yaz(n, o + (y[0] as Vector3) * (y[1] * 0.5 - 0.1), Vector3.UP, y[0], Vector2(0.78 * sc, y[1]), y[2] * minf(yer[0][3], yer[1][3]) * sol, 0.0)
-			var dv: Array = _duvar.get(id, [])
-			if not dv.is_empty() and dv[3] > 0.02 and n < EN_COK:
-				n = _yaz(n, dv[0], dv[1], Vector3.UP, dv[2], dv[3] * sol, 0.5)
-				_dizi[n * 16 - 3] = 0.12
-				_dizi[n * 16 - 2] = 0.3
+			n = _duvar_yaz(id, n, sol)
+	elif yer.size() < 2 and d < UZAK * 0.6 and not lambalar.is_empty() and g._b.has("Head"):      # oturan: yere değil, yalnız arkasındaki duvara
+		var bas: Vector3 = gx * sk.get_bone_global_pose(g._b["Head"]).origin
+		_yone(g, id, bas - Vector3(0, 1.3 * sc, 0), sc, dt, true)
+		n = _duvar_yaz(id, n, sol)
+	return n
+
+
+func _duvar_yaz(id: int, n: int, sol: float) -> int:
+	var dv: Array = _duvar.get(id, [])
+	if dv.is_empty() or dv[3] <= 0.02 or n >= EN_COK:
+		return n
+	n = _yaz(n, dv[0], dv[1], Vector3.UP, dv[2], dv[3] * sol, 0.5)
+	_dizi[n * 16 - 3] = 0.12
+	_dizi[n * 16 - 2] = 0.3
 	return n
 
 
@@ -210,7 +224,7 @@ static func _yedek(k: Node3D, p: Vector3, bilek: float) -> Array:
 
 
 ## Gövde gölgesinin yönü, boyu, gücü: lambaların o noktadaki payıyla ağırlıklı ortalama (karşılıklı iki lamba birbirini siler)
-func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float) -> Array:
+func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float, oturan := false) -> Array:
 	if not _yon.has(id):
 		_yon[id] = [Vector3.INF, 0.0, [Vector3.FORWARD, 0.5, 0.0], [Vector3.FORWARD, 0.5, 0.0]]
 	var y: Array = _yon[id]
@@ -249,7 +263,7 @@ func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float) -> Array:
 			guc = YON_GUC * smoothstep(0.08, 0.5, yon.length() / top) * top / (top + 0.12)
 			yon = yon.normalized() if yon.length_squared() > 1e-8 else Vector3.FORWARD
 			var uz := (g.kisi as Node3D).get_world_3d().direct_space_state
-			_duvara(id, uz, o, yon, sc, guc)
+			_duvara(id, uz, o, yon, sc, guc, oturan)
 			var d := uz.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, 0.12, 0), o + Vector3(0, 0.12, 0) + yon * boy, 1))
 			if not d.is_empty():
 				boy = maxf(o.distance_to(d["position"]) - 0.12, 0.0)
@@ -275,7 +289,7 @@ func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float) -> Array:
 
 
 ## Gövdenin duvardaki gölgesi: _duvar[kimlik] = [orta, dik, boyut, şimdiki güç, hedef güç]
-func _duvara(id: int, uz: PhysicsDirectSpaceState3D, o: Vector3, yon: Vector3, sc: float, guc: float) -> void:
+func _duvara(id: int, uz: PhysicsDirectSpaceState3D, o: Vector3, yon: Vector3, sc: float, guc: float, oturan := false) -> void:
 	var a := o + Vector3(0, 1.0 * sc, 0)
 	var h := {}
 	if guc > 0.03:
@@ -287,7 +301,7 @@ func _duvara(id: int, uz: PhysicsDirectSpaceState3D, o: Vector3, yon: Vector3, s
 		nr = nr.normalized()
 		var p: Vector3 = h["position"]
 		var d := a.distance_to(p)
-		var b := Vector2(1.25 + 0.35 * d, 2.05) * sc
+		var b := Vector2(1.25 + 0.35 * d, 1.45 if oturan else 2.05) * sc
 		var yan := Vector3.UP.cross(nr)
 		g = DUVAR_GUC * guc / YON_GUC * (1.0 - smoothstep(1.2, DUVAR_UZAK, d))
 		var kose := PackedVector3Array([p])

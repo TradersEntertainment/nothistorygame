@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Leke yalnız eşyanın altı gerçekten bir katıya değiyorsa konur (alttan ışın, 2,5 cm); havada, elde, duvarda asılı, kımıldayan
 ## eşyada yoktur. Lekenin boyu eşyanın kutusundan değil, ağın en alt diliminin gerçek izinden gelir (dağınık tahta yığını koca bir
-## leke bırakmaz; ayaklı mobilya daha hafif gölgeler). Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
+## leke bırakmaz; ayaklı mobilya daha hafif gölgeler). Çarpışma kutusu olmayan tezgâh üstü ve raf tahtası da katı sayılır (`_levha`). Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
 
 const UZAK := 14.0
 const GUC := 0.78
@@ -15,7 +15,8 @@ var _red := {}                  # ağ kimliği → eşya olamaz (biçimi, malzem
 var _var := {}                  # ağ kimliği → {n, o (dünya yeri), p, nr, il, b (yarım boy), f (altta kalan pay), a}
 var _sec: Array = []            # çizilenler
 var _t := 0.0
-var _taban := {}                # ağ + dik eksen → [en az, en çok (yatay iki eksen, ağın yerelinde), doluluk]
+var _taban := {}                # ağ + dik eksen → [en az, en çok (yatay iki eksen, ağın yerelinde), doluluk, yuvarlak]
+var _levha: Array = []          # ince yatay levhalar (tezgâh üstü, raf tahtası): [ağ, üst yüz y, dünya yeri]; çarpışma kutusu olmaz
 var _butce := 1                 # kare başına en çok bir ağın üçgenleri okunur
 var dizi := PackedFloat32Array()        # çizilenlerin çoklu ağ satırları
 var sayi := 0
@@ -29,7 +30,7 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	var o := mi.global_position
 	var v: Dictionary = _var.get(id, {})
 	if not v.is_empty():
-		if (v["o"] as Vector3).distance_squared_to(o) < 1e-6:
+		if (v["o"] as Vector3).distance_squared_to(o) < 1e-6 and v.get("ls", _levha.size()) == _levha.size():
 			return
 		_var.erase(id)
 	if not mi.is_visible_in_tree() or o.distance_squared_to(kp) > UZAK * UZAK * 1.3:
@@ -39,24 +40,68 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 		return                                      # taban ölçümü sıraya kaldı: sonraki turda
 	if yk.is_empty():
 		_red[id] = true
+		_levha_al(mi)
 		return
 	var uz := mi.get_world_3d().direct_space_state
 	var c: Vector3 = yk[0]                          # altın ortası
 	var boy: float = yk[4]
 	var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, minf(boy * 0.4, 0.25), 0), c - Vector3(0, 0.03, 0), 1))
-	_var[id] = {"n": mi, "o": o, "a": -1.0}         # aynı yerde duran eşya bir daha aranmaz
+	_var[id] = {"n": mi, "o": o, "a": -1.0, "ls": _levha.size()}         # yeri bulunamayan, yeni levha görülünce bir daha denenir
+	var le: MeshInstance3D = null
 	if h.is_empty() or (h["normal"] as Vector3).y < 0.97 or absf((h["position"] as Vector3).y - c.y) > 0.025 + minf(boy * 0.25, 0.12):
-		return
-	var y: float = (h["position"] as Vector3).y
+		for l: Array in _levha:
+			if absf(float(l[1]) - c.y) < 0.03 and l[0] != mi and is_instance_valid(l[0]) and (l[0] as Node3D).is_visible_in_tree() \
+				and (l[0] as Node3D).global_position.distance_squared_to(l[2]) < 1e-6 and _ustunde(l[0], c):
+				le = l[0]
+				c.y = l[1]
+				break
+		if le == null:
+			return
+	else:
+		c.y = (h["position"] as Vector3).y
 	var il: Vector3 = yk[1]
 	var ay := Vector2(yk[2], yk[3]) * 0.5
-	var pay := minf(clampf(boy * 0.35, 0.03, 0.26), minf(ay.x, ay.y) * 0.7 + 0.04)
-	c.y = y
+	var pay := minf(clampf(boy * 0.35, 0.055, 0.26), minf(ay.x, ay.y) * 0.7 + 0.04)
 	for k: float in [1.0, 0.25]:
 		var b := ay + Vector2.ONE * pay * k
-		if _duz(uz, c, il, b * 0.96):
-			_var[id] = {"n": mi, "o": o, "p": c, "il": il, "b": b, "f": Vector2(ay.x / b.x, ay.y / b.y), "g": yk[5], "a": 0.0}
+		if _tasmaz(le, c, il, b * 0.96) if le != null else _duz(uz, c, il, b * 0.96):
+			_var[id] = {"n": mi, "o": o, "p": c, "il": il, "b": b, "f": Vector2(ay.x / b.x, ay.y / b.y), "g": yk[5], "y": 0.7 if yk[6] else 0.5, "c": 0.03 / (0.004 if le != null else clampf(boy * 0.25, 0.006, 0.03)), "a": 0.0}
 			return
+
+
+## Tezgâhın üst tablası, raf tahtası: görünür ama çarpışma kutusu olmayan ince yatay levha. Üstündeki eşya onun üst yüzüne basar
+func _levha_al(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or mi.has_meta("is_golgesiz"):
+		return
+	var a := mi.global_transform * mi.get_aabb()
+	if minf(a.size.x, a.size.z) < 0.18 or maxf(a.size.x, a.size.z) < 0.5 or maxf(a.size.x, a.size.z) > 9.0 or a.size.y > 0.1 or a.size.y < 0.008:
+		return
+	var m := mi.get_active_material(0)
+	if m is BaseMaterial3D and (m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+		return
+	var kut := mi.get_aabb().size
+	var u := (mi.global_basis.inverse() * Vector3.UP).normalized().abs()
+	if maxf(u.x, maxf(u.y, u.z)) < 0.999 or kut[u.max_axis_index()] * mi.global_basis[u.max_axis_index()].length() > 0.1:
+		return
+	_levha.append([mi, a.end.y, mi.global_position])
+
+
+static func _ustunde(le: MeshInstance3D, p: Vector3) -> bool:
+	var q := le.global_transform.affine_inverse() * p
+	var k := le.get_aabb()
+	var dik := (le.global_basis.inverse() * Vector3.UP).abs().max_axis_index()
+	for i in 3:
+		if i != dik and (q[i] < k.position[i] or q[i] > k.end[i]):
+			return false
+	return true
+
+
+static func _tasmaz(le: MeshInstance3D, o: Vector3, il: Vector3, b: Vector2) -> bool:
+	var yan := Vector3(il.z, 0.0, -il.x)
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		if not _ustunde(le, o + yan * q.x * b.x + il * q.y * b.y):
+			return false
+	return true
 
 
 ## [altın ortası, yön, en, boy (yatay), yükseklik, güç]; eşya sayılmazsa [], ölçüm sıraya kaldıysa [0]
@@ -80,7 +125,8 @@ func _ayak(mi: MeshInstance3D) -> Array:
 	var der: float = kut.size[k] * (bs[k] as Vector3).length()
 	var kisa := minf(en, der)
 	var uzun := maxf(en, der)
-	if kisa < 0.04 or boy < 0.03 or boy > 3.6 or boy < kisa * 0.12:        # çubuk, kâğıt, döşeme taşı, duvar
+	var yassi := boy >= 0.015 and kisa > 0.12 and uzun < 0.55              # şapka siperi, tabak, kitap
+	if kisa < 0.04 or boy > 3.6 or ((boy < 0.03 or boy < kisa * 0.12) and not yassi):        # çubuk, kâğıt, döşeme taşı, duvar
 		return []
 	if uzun > 2.6 and not (uzun < 8.0 and boy < 1.3 and kisa < 1.3):       # uzun tezgâh, sıra olur; yapı parçası olmaz
 		return []
@@ -124,20 +170,20 @@ func _ayak(mi: MeshInstance3D) -> Array:
 		return []
 	var c := gt * or_
 	c.y = (gt * kut.get_center()).y - boy * 0.5
-	return [c, il.normalized(), en, der, boy, guc]
+	return [c, il.normalized(), en, der, boy, guc, iz[3]]
 
 
-## Ağın en alt diliminin yatay izi ve 8×8 ızgarada doluluğu
+## Ağın en alt diliminin yatay izi, 8×8 ızgarada doluluğu, yuvarlak mı
 static func _iz(me: Mesh, dik: int, j: int, k: int, alt: bool) -> Array:
 	if me is ArrayMesh:                          # yoğun ağın üçgenlerini okumak takılma yapar: kutusuyla, hafif gölgeler
 		var say := 0
 		for i in me.get_surface_count():
 			say += maxi((me as ArrayMesh).surface_get_array_index_len(i), 0)
 		if say > 9000:
-			return [Vector2.ZERO, Vector2.ZERO, 0.0]
+			return [Vector2.ZERO, Vector2.ZERO, 0.0, false]
 	var f := me.get_faces()
 	if f.is_empty() or f.size() > 9000:
-		return [Vector2.ZERO, Vector2.ZERO, 0.0]
+		return [Vector2.ZERO, Vector2.ZERO, 0.0, false]
 	var kut := me.get_aabb()
 	var pay := maxf(kut.size[dik] * 0.18, 0.004)
 	var sinir := kut.position[dik] + pay if alt else kut.end[dik] - pay
@@ -159,7 +205,7 @@ static func _iz(me: Mesh, dik: int, j: int, k: int, alt: bool) -> Array:
 				b = b.max(w)
 	var s := b - a
 	if u.is_empty() or s.x < 1e-5 or s.y < 1e-5:
-		return [Vector2.ZERO, Vector2.ZERO, 0.0]
+		return [Vector2.ZERO, Vector2.ZERO, 0.0, false]
 	var iz := PackedByteArray()
 	iz.resize(64)
 	for i in range(0, u.size(), 3):
@@ -172,7 +218,14 @@ static func _iz(me: Mesh, dik: int, j: int, k: int, alt: bool) -> Array:
 			for y in range(maxi(floori(en.y), 0), mini(floori(co.y), 7) + 1):
 				if iz[x * 8 + y] == 0 and (co.x - en.x < 1.0 or co.y - en.y < 1.0 or Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, y + 0.5), p0, p1, p2)):
 					iz[x * 8 + y] = 1
-	return [a, b, iz.count(1) / 64.0]
+	# Yuvarlak taban: enle boy yakın ve köşelerin yanına hiçbir nokta düşmüyor
+	var yuv := minf(s.x, s.y) > maxf(s.x, s.y) * 0.8
+	for w in u:
+		var q := ((w - a) / s * 2.0 - Vector2.ONE).abs()
+		if q.x + q.y > 1.6:
+			yuv = false
+			break
+	return [a, b, iz.count(1) / 64.0, yuv]
 
 
 static func _duz(uz: PhysicsDirectSpaceState3D, o: Vector3, il: Vector3, b: Vector2) -> bool:
@@ -239,7 +292,7 @@ func _yaz(v: Dictionary) -> void:
 	var z := il * b.y
 	var p: Vector3 = v["p"]
 	var f: Vector2 = v["f"]
-	var s := [x.x, 0.0, z.x, p.x, 0.0, 1.0, 0.0, p.y + 0.003, x.z, 0.0, z.z, p.z, 0.5, f.x, f.y, GUC * float(v["g"]) * float(v["son"])]
+	var s := [x.x, 0.0, z.x, p.x, 0.0, v["c"], 0.0, p.y + 0.003, x.z, 0.0, z.z, p.z, v["y"], f.x, f.y, GUC * float(v["g"]) * float(v["son"])]
 	var k := sayi * 16
 	for i in 16:
 		dizi[k + i] = s[i]

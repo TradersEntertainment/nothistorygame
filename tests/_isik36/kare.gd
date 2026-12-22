@@ -66,6 +66,8 @@ func _satir(k: String) -> void:
 func _cek(k: String) -> void:
 	var kok := get_tree().root
 	for i in otur:                       # poz ve kamera çizim kapalıyken oturur (yazılım çizicisinde kare saniyeler sürer)
+		if i == maxi(otur - 25, 0):
+			_tara_bitir()
 		await get_tree().process_frame
 	kok.disable_3d = false
 	get_tree().paused = true
@@ -169,6 +171,26 @@ func al(ad: String, n := 2) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	_yaz(ad)
+
+
+## Ağaç taraması 90 karelik beklemede yarım kalabiliyordu: oyuncunun birkaç saniye sonra gördüğü kararlı hâl için tamamlanır.
+## kare = ilk turun oyunda kaç kare sürdüğü (yeni bölümde pay 4 kat: isik.gd _tara_us)
+func _tara_bitir() -> void:
+	var I: Node = Isik.ornek
+	if I == null or I._temas == null:
+		return
+	var t := Time.get_ticks_usec()
+	var say := 0
+	for tur in 3:
+		if tur == 1:
+			t = Time.get_ticks_usec() - t      # yalnız ilk tur ölçülür
+		for id in I._hepsi.keys():
+			var n := instance_from_id(id) as Node3D
+			if n and n.is_visible_in_tree():
+				I._temas.esya._butce = 1
+				I._dugum(n)
+				say += 1 if tur == 0 else 0
+	print("KARE tarama dugum=%d ms=%.1f kare=%d levha=%d" % [say, t / 1000.0, ceili(t / float(I.TARA_US * 4)), I._temas.esya._levha.size()])
 
 
 ## Işık betiğini ve ortak gölgelendirici dosyasını diskten yeniden oku, bütün malzemeleri yeniden bağla
