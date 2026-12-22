@@ -560,6 +560,33 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 	return Vector2(bas - a, son + b)
 
 
+## Ünsüz sürerken çene payı tavanı (yalnız yamalı ağız): k/y/t karesinde ağız sonraki ünlü kadar açılmaz (kısa ünsüzde ünlünün
+## öndenliği bütün ünsüzü kaplıyor, "aç-kapa-aç titreme" okunuyordu). 9: tavan yok.
+const UNSUZ_ORTA := 0.50
+const UNSUZ_DIS := 0.34
+
+static func unsuz_tavan(c: Dictionary, t: float) -> float:
+	var i := _bul(c, t)
+	if i < 0:
+		return 9.0
+	var v: int = c["v"][i]
+	return UNSUZ_ORTA if v == ORTA else (UNSUZ_DIS if v == DIS else 9.0)
+
+
+## Uzun ünlüde ağız yayı (yalnız yamalı ağız): tepe ünlünün 0,4'ünde, başta ve sonda azalır; 4–5 kare aynı açıklıkta donmaz
+const YAY_SURE := 0.09
+const YAY_PAY := 0.34
+
+static func unlu_yayi(c: Dictionary, t: float) -> float:
+	var i := _bul(c, t + ONDEN)
+	var ts: PackedFloat32Array = c["t"]
+	if i < 0 or i + 1 >= ts.size() or not (int(c["v"][i]) in UNLU):
+		return 1.0
+	var d: float = ts[i + 1] - ts[i]
+	var u: float = (t + ONDEN - ts[i]) / maxf(d, 0.001)
+	return 1.0 - YAY_PAY * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((d - YAY_SURE) / 0.06, 0.0, 1.0)
+
+
 static func kapanis(c: Dictionary, t: float) -> float:
 	if c.is_empty():
 		return 0.0
@@ -649,7 +676,8 @@ static func bicim(c: Dictionary, t: float) -> Vector2:
 		g = lerpf(PAY_YAY.x, PAY_YAY.y, sin(PI * pow(u, 0.85)))
 	elif vs[i] == ORTA or vs[i] == DIS:
 		if i + 1 < vs.size() and (vs[i + 1] == YUV_O or vs[i + 1] == YUV_U):
-			yv = (0.35 + 0.65 * u) * (0.75 if vs[i + 1] == YUV_O else 1.0)
+			# yuvarlanma ünlüden ≈ 100 ms önce başlar: uzun t/k boyunca ağız yarı açık yuvarlak beklemez
+			yv = (0.10 + 0.90 * clampf(1.0 - (s0 - t) / 0.10, 0.0, 1.0)) * (0.75 if vs[i + 1] == YUV_O else 1.0)
 		if i > 0 and (vs[i - 1] == YUV_O or vs[i - 1] == YUV_U):
 			yv = maxf(yv, (1.0 - u) * 0.85)
 	return Vector2(g, yv)

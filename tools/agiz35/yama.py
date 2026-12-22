@@ -414,7 +414,7 @@ def kur(ad, m, ay, ornek):
                 return LinearNDInterpolator(kk_[:, :2] / 0.02, kk_[:, 2])
             r0 = P0[a:b, 2] - deri_x(R0)(P0[a:b, :2] / 0.02); r1 = P[a:b, 2] - deri_x(RS[d])(P[a:b, :2] / 0.02)
             r0 = np.nan_to_num(r0, nan=0.0); r1 = np.where(np.isnan(r1), r0, r1)
-            it = np.where(r0 > 0, np.clip(np.maximum(0.80 * r0, 0.0005) - r1, 0, None), 0.0).reshape(gR, gC)
+            it = np.where(r0 > 0, np.clip(np.maximum(0.80 * r0, ay["biyik"].get("pay", 0.0008)) - r1, 0, None), 0.0).reshape(gR, gC)
             it = np.maximum(it, gaussian_filter1d(it, 1.5, axis=1, mode="nearest"))
             P[a:b, 2] += it.reshape(-1)
         for pk, an, yon in (("dis_ust", "dis_u", 1.0), ("dis_alt", "dis_a", -1.0)):

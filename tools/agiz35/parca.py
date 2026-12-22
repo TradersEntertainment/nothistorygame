@@ -74,11 +74,11 @@ def dil(A, nc=11, nr=8):
     out = np.zeros((nr, nc, 3))
     for i in range(nr):
         u = i / (nr - 1)            # 0 uç … 1 kök
-        gen = 1.75 * H * np.power(np.clip(1 - (1 - min(u / 0.45, 1.0)) ** 2.2, 0, 1), 0.5) + 0.15 * H
+        gen = 1.98 * H * np.power(np.clip(1 - (1 - min(u / 0.45, 1.0)) ** 2.2, 0, 1), 0.5) + 0.15 * H
         for k in range(nc):
             a = -1 + 2 * k / (nc - 1)
             s = gen * np.sin(a * np.pi / 2)
-            tum = np.cos(a * np.pi / 2) ** 0.7
+            tum = np.cos(a * np.pi / 2) ** 0.5
             t = (-0.56 + 0.62 * np.sin(np.clip(u * 1.15, 0, 1) * np.pi * 0.62)) * V - (1 - tum) * 0.55 * V
             t -= 0.10 * V * np.exp(-(a / 0.16) ** 2) * (0.3 + 0.7 * u)            # orta oluk
             if i == 0:

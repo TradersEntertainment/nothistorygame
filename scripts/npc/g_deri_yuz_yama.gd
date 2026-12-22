@@ -22,7 +22,7 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(0.86, 0.79, 0.77);
+uniform vec3 uzak_dudak = vec3(0.95, 0.87, 0.87);
 uniform float ic_isik = 0.72;
 uniform float ic_taban = 0.10;
 
@@ -36,6 +36,10 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: tenle karışmasın diye biraz koyulur (renk tonu aynı kalır)
 	c *= mix(vec3(1.0), uzak_dudak, mix(0.35, 1.0, uzak) * clamp(UV2.x - 1.0, 0.0, 1.0));
+	// uzakta ağız içi tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (dil daha çok), derin boğaz koyu kalır
+	float dil = step(0.5, UV.x) * (1.0 - dis);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(0.22, 0.55, dil);
+	c *= 1.0 + uzak * ic * dis * 0.38;
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.5) {
@@ -43,6 +47,8 @@ void fragment() {
 		float orta = abs(sin(6.2831853 * a.x));
 		float golge = exp(-pow((a.y - 0.345) / 0.055, 2.0)) * smoothstep(0.25, 0.9, orta) * step(0.5, a.x);
 		float isik = exp(-pow((a.y - 0.375) / 0.030, 2.0)) * smoothstep(0.35, 0.9, orta) * step(a.x, 0.5);
+		// alt dudağın dolgun yerinde yumuşak ışık (dolgunluk uzaktan okunsun)
+		c *= 1.0 + 0.26 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
 	}
 	ALBEDO = c * mix(1.0, ic_isik, ic);
@@ -209,6 +215,15 @@ static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vec
 			o[k] *= 1.0 - UZAK_UNSUZ * uzak
 	o[M_] = clampf(ek.y, 0.0, 1.0) * (1.0 - clampf(cene / 0.25, 0.0, 1.0))
 	return o
+
+
+## Açık şekilleri toplam çene payı en çok `tavan` olacak biçimde küçültür (yerinde)
+static func tavanla(o: PackedFloat32Array, tavan: float) -> void:
+	var c := cene_payi(o)
+	if c <= tavan:
+		return
+	for k in range(F_, T_ + 1):
+		o[k] *= tavan / c
 
 
 ## Vizemsiz ağız (kıpırtı, sohbet): Vector3(çene, yuvarlak, geniş) → şekiller

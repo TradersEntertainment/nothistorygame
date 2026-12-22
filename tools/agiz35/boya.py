@@ -186,6 +186,11 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     if ay.get("biyik"):
         bg = ust * smooth(-0.75, -0.30, p) * (1 - smooth(-0.02, 0.30, p)) * (1 - smooth(0.80, 0.98, np.abs(np.cos(ph))))
         g_ = ay.get("biyik_golge", 0.30)
+        # bıyığın örttüğü deri kıl dibi rengindedir: ağız çok açılıp deri kıvrılınca bıyığın ortasından açık ten görünmez
+        bi = ay["biyik"]; ku = np.array(bi["ust"]); sa = np.abs(s)
+        ort = lin(np.mean(bi["renk"], 0)) * 0.55
+        ic_ = ust * (1 - smooth(-0.22, -0.06, p)) * (1 - smooth(-0.0012, 0.0, t - np.interp(sa, ku[:, 0], ku[:, 1]) + 0.0012)) * (1 - smooth(0.45, 0.85, sa / ay["hw"]))
+        d = d * (1 - 0.88 * ic_[..., None]) + ort * 0.88 * ic_[..., None]
         d *= 1 - bg[..., None] * g_ * np.array([0.92, 1.0, 1.05])
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]

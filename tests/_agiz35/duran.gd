@@ -53,6 +53,7 @@ func _ready() -> void:
 		var ol := OmniLight3D.new(); ol.position = Vector3(0.8, 1.9, 1.2); ol.light_color = Color(1, 0.62, 0.3); ol.light_energy = 0.9; ol.omni_range = 5; add_child(ol)
 	var kam := Camera3D.new(); add_child(kam); kam.near = 0.02
 	var uz := float(o["uzak"]); var boy := int(o["boy"])
+	var pu := clampf((uz - 1.2) / 1.3, 0.0, 1.0)          # GDeriYuz._yama_uz
 	# baş: ağız konumu
 	var ji := skel.find_bone("Jaw"); var du := skel.find_bone("DudakUst")
 	await get_tree().process_frame
@@ -73,9 +74,14 @@ func _ready() -> void:
 				for pr: String in s.split("+"):
 					var ad2 := pr.rstrip("0123456789."); var wv := pr.substr(ad2.length()); var w := float(wv) if wv != "" else 1.0
 					var i: int = V.SIRA.find(ad2)
+					if pu > 0.0 and ad2 in ["A", "E", "I", "O", "U"]:      # oyundaki uzaklık payı (Yama.agirlik)
+						w *= 1.0 + (Y.UZAK_YUVARLAK if ad2 in ["O", "U"] else Y.UZAK_BICIM) * pu
 					if ya: ya.set_blend_shape_value(i, w)
 					aci += w * float(V.CENE[i]); ic += w * (float(V.IC[i]) - 1.0); dis += w * (float(V.DIS[i]) - 1.0)
+			if ya and pu > 0.0:
+				ya.set_blend_shape_value(V.SIRA.find("DUD"), pu)
 			if ymal:
+				ymal.set_shader_parameter("uzak", pu)
 				ymal.set_shader_parameter("agiz_ic", ic); ymal.set_shader_parameter("agiz_dis", dis)
 			var tam: float = V.ACI.get(ad, 0.2)
 			var q := Quaternion(hinv * Basis(Quaternion(Vector3(0, 0, 1), -aci * tam)) * hinv.inverse())

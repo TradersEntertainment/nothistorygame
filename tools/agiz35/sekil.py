@@ -53,7 +53,7 @@ DURUM = {
     "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
     "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
     # DUD: uzaklık payı (ses değil): kamera 1,2 m'den 2,5 m'ye uzaklaşırken dudak kırmızısı 1,35 katına büyür (uzaktan okunsun)
-    "DUD": durum(en=1.0, hu=1.35, ha=1.35, tu=1.12, ta=1.18),
+    "DUD": durum(en=1.0, hu=1.35, ha=1.35, tu=1.12, ta=1.18, dis_u=-0.16),
 }
 SIRA = list(DURUM)
 
