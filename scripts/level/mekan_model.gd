@@ -134,7 +134,10 @@ void fragment() {
 	vec3 a0 = texture(renk, UV).rgb;
 	vec3 a = dog(a0);
 	vec3 nm = texture(kabart, UV).rgb;
-	NORMAL_MAP = nm;
+	// Parlak yüzeyde (pirinç, deri, cila) ince kabartma ve pürüz yansımayı piksel piksel dağıtıp kumluyordu: ayna payı bir iki kademe küçük dokudan
+	float pb = texture(orm, UV, 2.0).g;
+	vec3 nb = texture(kabart, UV, 2.0 * (1.0 - smoothstep(0.45, 0.8, pb))).rgb;
+	NORMAL_MAP = nb;
 	vec3 t;
 	t.xy = nm.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
@@ -142,6 +145,8 @@ void fragment() {
 	w *= w;
 	vec3 L = (texture(is0, UV).rgb * w.x + texture(is1, UV).rgb * w.y + texture(is2, UV).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;
 	L = doy(L);
+	t.xy = nb.xy * 2.0 - 1.0;
+	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
@@ -149,11 +154,11 @@ void fragment() {
 	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);
 	vec3 h = dn + r * max(0.0, min(min(u.x, u.y), u.z)) - kutu_o;
 	h = normalize(mix(r, h, 0.85));
-	float kaba = clamp(o.g, 0.04, 1.0);
+	float kaba = clamp(mix(pb, o.g, 0.25), 0.04, 1.0);
 	// Kabartmanın pikselden ince titreşimi parıltıda beyaz kum gibi yanıp sönüyordu: normalin ekrandaki değişimi pürüze eklenir
 	vec3 nx = dFdx(nw);
 	vec3 ny = dFdy(nw);
-	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.18, 0.5 * (dot(nx, nx) + dot(ny, ny)))));
+	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.10, 0.35 * (dot(nx, nx) + dot(ny, ny)))));
 	vec3 F0 = mix(vec3(0.04), a, o.b);
 	vec3 F = F0 + (max(vec3(1.0 - kaba), F0) - F0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	vec3 s = textureLod(yansi, vec2(atan(h.x, -h.z) * 0.15915494 + 0.5, acos(clamp(h.y, -1.0, 1.0)) * 0.31830989), kaba * 7.0).rgb;
@@ -257,7 +262,10 @@ void fragment() {
 	vec3 a0 = a;
 	a = dog(a0);
 	vec3 nm = texture(kabart, UV).rgb;
-	NORMAL_MAP = nm;
+	// Parlak yüzeyde (pirinç, deri, cila) ince kabartma ve pürüz yansımayı piksel piksel dağıtıp kumluyordu: ayna payı bir iki kademe küçük dokudan
+	float pb = texture(orm, UV, 2.0).g;
+	vec3 nb = texture(kabart, UV, 2.0 * (1.0 - smoothstep(0.45, 0.8, pb))).rgb;
+	NORMAL_MAP = nb;
 	vec3 t;
 	t.xy = nm.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
@@ -265,6 +273,8 @@ void fragment() {
 	w *= w;
 	vec3 L = (texture(is0, UV2).rgb * w.x + texture(is1, UV2).rgb * w.y + texture(is2, UV2).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;
 	L = doy(L);
+	t.xy = nb.xy * 2.0 - 1.0;
+	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
@@ -273,11 +283,11 @@ void fragment() {
 	vec3 o0 = vec3(kutu_o.xy, mix(kutu_o.z, dn.z, boyuna));
 	vec3 h = dn + r * max(0.0, min(min(u.x, u.y), u.z)) - o0;
 	h = normalize(mix(r, h, 0.85));
-	float kaba = clamp(o.g, 0.04, 1.0);
+	float kaba = clamp(mix(pb, o.g, 0.25), 0.04, 1.0);
 	// Kabartmanın pikselden ince titreşimi parıltıda beyaz kum gibi yanıp sönüyordu: normalin ekrandaki değişimi pürüze eklenir
 	vec3 nx = dFdx(nw);
 	vec3 ny = dFdy(nw);
-	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.18, 0.5 * (dot(nx, nx) + dot(ny, ny)))));
+	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.10, 0.35 * (dot(nx, nx) + dot(ny, ny)))));
 	vec3 F0 = mix(vec3(0.04), a, o.b);
 	vec3 F = F0 + (max(vec3(1.0 - kaba), F0) - F0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	vec3 s = textureLod(yansi, vec2(atan(h.x, -h.z) * 0.15915494 + 0.5, acos(clamp(h.y, -1.0, 1.0)) * 0.31830989), kaba * 7.0).rgb;
