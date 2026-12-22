@@ -8,6 +8,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from ortak import yukle
+from yuz import YUZ_KEMIK
 
 
 def bir(kd, cd, ad):
@@ -16,7 +17,9 @@ def bir(kd, cd, ad):
     nj = len(s["adlar"])
     hi = s["adlar"].index("Head")
     wh = (s["W"] * (s["J"] == hi)).sum(1)
-    yz = ((o["W"][:n] > 0) & (o["J"][:n] >= nj)).any(1)
+    # kaynak da yüzlüyse (G35: ağız yamasının kaynağı bugünkü GLB) yüz kemikleri adından bulunur
+    yk = [i for i, a in enumerate(o["adlar"]) if i >= nj or a in YUZ_KEMIK]
+    yz = ((o["W"][:n] > 0) & np.isin(o["J"][:n], yk)).any(1)
     sec = (wh <= 0) & ~yz
     fark = ~(np.all(s["P"][sec] == o["P"][:n][sec], 1) & np.all(s["N"][sec] == o["N"][:n][sec], 1)
              & np.all(s["UV"][sec] == o["UV"][:n][sec], 1) & np.all(s["J"][sec] == o["J"][:n][sec], 1)

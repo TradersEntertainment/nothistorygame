@@ -199,7 +199,8 @@ func kur(gd) -> bool:
 		return false
 	ipd = float(v.get("ipd", 0.03)) * float(v.get("genlik", 1.0))
 	kapak = v.get("kapak", [0.0, 0.0])
-	cene = float(v.get("cene", 0.30))
+	# G35: yamalı modelde tam çene açısı yamanınki (yama ağı kurulmasa da: başsız denetim oyundaki açıyı ölçsün)
+	cene = float(Yama.Veri.ACI.get(ad, v.get("cene", 0.30)))
 	konusma = float(v.get("konusma", 1.0))
 	kose_o = float(v.get("kose_o", 1.0))
 	kose_e = float(v.get("kose_e", 1.0))
@@ -369,9 +370,18 @@ func _hedefler(dt: float) -> Dictionary:
 			ag = LipSync.poz(r[0], kn)
 			ek = LipSync.poz_ek(r[0], kn)
 			if _yama:
-				_yama_pay = _yama_paylar(r[0], str(r[3]), kn)
-				_yama_bic = LipSync.bicim(r[0], kn)
-				_yama_cene = ag.x          # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
+				# geçiş süzgecinin (YAMA_GEL / YAMA_GIT) gecikmesi kadar ilerisi hedeflenir: ağız sesle aynı anda; m/b/p anı
+				# (çene 0) şimdiki konumdan: erken açılmaz
+				var kn2 := kn + YAMA_ONDE
+				var ag2 := LipSync.poz(r[0], kn2)
+				_yama_ek = LipSync.poz_ek(r[0], kn2)
+				if ag.x < 0.001 or ag2.x < ag.x:        # yalnız açılırken ileri: ünlü sürerken ağız kapanmasın
+					ag2.x = ag.x
+					_yama_ek = ek
+					kn2 = kn
+				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
+				_yama_bic = LipSync.bicim(r[0], kn2)
+				_yama_cene = ag2.x         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = kn
@@ -400,8 +410,7 @@ func _hedefler(dt: float) -> Dictionary:
 	h["agiz_m"] = ek.y
 	if _yama:
 		if _vizem:
-			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, ek, _yama_bic,
-				clampf((_kam_uzak - UZAK_BAS) / UZAK_ARALIK, 0.0, 1.0))
+			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, _yama_ek, _yama_bic, _yama_uz())
 		else:
 			_yama_h = Yama.agirlik_basit(ag)
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
@@ -696,6 +705,7 @@ func _goz(dt: float, konusan: bool) -> float:
 var _yama_pay := PackedFloat32Array()
 var _yama_bic := Vector2(1.0, 0.0)
 var _yama_cene := 0.0
+var _yama_ek := Vector2.ZERO
 
 func _yama_paylar(c: Dictionary, an: String, t: float) -> PackedFloat32Array:
 	if not c.has("harf"):
@@ -709,6 +719,12 @@ func _yama_paylar(c: Dictionary, an: String, t: float) -> PackedFloat32Array:
 ## şekil hızla gelir (YAMA_GEL), biraz yavaş gider (YAMA_GIT); m/b/p (çene 0) gecikmesiz kapanır.
 const YAMA_GEL := 0.013
 const YAMA_GIT := 0.034
+const YAMA_ONDE := 0.012
+
+## Uzak kamera payı (0 yakın … 1 diyalog uzaklığı)
+func _yama_uz() -> float:
+	return clampf((_kam_uzak - UZAK_BAS) / UZAK_ARALIK, 0.0, 1.0)
+
 
 func _yama_adim(dt: float) -> float:
 	var im := 0.0
@@ -736,9 +752,10 @@ func _yama_adim(dt: float) -> float:
 		im += c * k
 		k *= 1.613
 	_yama_acik = Yama.cene_payi(_yama_w)
+	im += _yama_uz() * 0.1
 	if absf(im - _yama_im) > 1e-4 or _sifir:
 		_yama_im = im
-		Yama.yaz(_yama, _yama_w)
+		Yama.yaz(_yama, _yama_w, _yama_uz())
 	return im * 0.37
 
 
@@ -793,7 +810,7 @@ func _uygula() -> void:
 					rot[h] = Quaternion(Vector3(0, 0, 1), -ac * float(v["kapa"]) * a) * rot[h]
 	rot["Jaw"] = Quaternion(Vector3(0, 0, 1), maxf(jaw, -cene)) * rot["Jaw"]
 	if _yama:
-		rot["Jaw"] = Quaternion(Vector3(0, 0, 1), -_yama_acik * float(Yama.Veri.ACI.get(ad, cene)))
+		rot["Jaw"] = Quaternion(Vector3(0, 0, 1), -_yama_acik * cene)
 	# G33e: modelin dinlenme ağzı dokudaki eski gülümsemeyi izliyorsa köşe sürekli aşağı (U biçimi düzelir)
 	var kd: Vector2 = Vector2.ZERO if _yama else KOSE_DUZELT.get(ad, Vector2.ZERO)
 	if kd != Vector2.ZERO:

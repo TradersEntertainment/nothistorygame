@@ -214,7 +214,7 @@ def kur(ad, m, ay, ornek):
     cs = list(range(N)) + [0]
     s0 = None
     for r in range(nR):
-        deri_mi = 1.0 if r < KD + 5 else (0.5 if r == KD + 5 else 0.0)
+        deri_mi = 0.0 if r > KD + 5 else [1.4, 2.0, 2.0, 2.0, 1.8, 0.5][r - KD] if r >= KD else 1.0     # 2: dudak kırmızısı (uzak okunurluk)
         ga = ag_sat(r)
         b_ = ag.ekle("satir%d" % r, R0[r][cs], boya.uv(boya.B_AGIZ, np.arange(N + 1) / N, np.full(N + 1, sv[1 + r])), [ga[c] for c in cs],
                      (deri_mi, 0.0), np.array(cs))
@@ -275,7 +275,13 @@ def kur(ad, m, ay, ornek):
             dv = LinearNDInterpolator(nk, kd.reshape(-1, 3))(q); bos_ = np.isnan(dv[:, 0])
             if bos_.any():
                 dv[bos_] = NearestNDInterpolator(nk, kd.reshape(-1, 3))(q[bos_])
-            P[a:b] += dv
+            # uç sakala/yanağa bağlıdır: ağız köşesinin dışında fark söner, sütunlar boyunca yumuşar (uç kırışmasın)
+            from scipy.ndimage import gaussian_filter1d
+            gR = 10; gC = (b - a) // gR
+            dv = gaussian_filter1d(dv.reshape(gR, gC, 3), 3.4, axis=1, mode="nearest")
+            sm = np.abs(P0[a:b, 0].reshape(gR, gC))
+            uc_ = 1 - (1 - by.get("uc_oynar", 0.12)) * smooth(0.55 * A.hw, max(1.25 * A.hw, 0.80 * by["yar"]), sm)
+            P[a:b] += (dv * uc_[..., None]).reshape(-1, 3)
         if DURUM[d]["dil"]:
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11)

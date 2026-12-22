@@ -145,7 +145,8 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     pay = ay.get("dudak_pay", 0.88) * smooth(-0.12, 0.34, p) * (0.85 + 0.15 * smooth(0.3, 1.0, p))
     # köşede dudak rengi söner
     kos = 1 - 0.18 * np.exp(-((np.abs(np.cos(ph)) - 1.0) / 0.05) ** 2)
-    pay = pay * kos
+    # kırmızı köşeye doğru incelip tene karışır (halka gibi tek ton değil)
+    pay = pay * kos * (1 - 0.14 * smooth(0.60, 1.0, np.abs(np.cos(ph))))
     d = ten * (1 - pay[..., None]) + (dud * (0.55 + 0.45 * ten / np.maximum(ten_ort, 1e-4))) * pay[..., None]
     # dudak çizgileri (dikey ince) ve hafif ışık payı
     ciz = gurultu((8, u.shape[1]), (0.1, 1.6), 3)[2][None, :]

@@ -136,7 +136,32 @@ def kes(m, ay):
             ab, ac = kes_kose(a, b), kes_kose(a, c_)
             I_dis += [(a, ab, ac)]
             kenar.append((ab, ac))
-    return dict(I_dis=np.array(I_dis, np.int64), yeni=yeni, sec=sec, kenar=kenar)
+    I_dis = np.array(I_dis, np.int64)
+    I_dis, kenar = adacik_at(P, I_dis, yeni, kenar, ay)
+    return dict(I_dis=I_dis, yeni=yeni, sec=sec, kenar=kenar)
+
+
+def adacik_at(P, I_dis, yeni, kenar, ay):
+    """Eski modelin ağzının içinde, yüze bağlı olmayan gizli parçalar (Fatih: 4 adacık) yeni ağzın içinden görünür: atılır.
+    Ölçüt: bağlı parçanın bütün köşeleri kesim eğrisinin içinde (en çok %30 taşar) ve yüz yüzeyinin > 4 mm arkasında."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    PY = np.concatenate([P, np.array([P[a] * (1 - u) + P[b] * u for a, b, u in yeni])]) if yeni else P
+    q = kaynat(PY, 1e-6)
+    e = q[I_dis]
+    G = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 2]])), shape=(len(PY),) * 2)
+    et = connected_components(G, False)[1]
+    F = Kesim(ay)(PY)
+    at = np.zeros(len(I_dis), bool)
+    lab = et[e[:, 0]]
+    for c in np.unique(lab):
+        t = lab == c
+        v = np.unique(I_dis[t])
+        if len(v) < 400 and F[v].max() < 0.30 and PY[v, 0].max() < ay["x_on"] - 0.004:
+            at |= t
+    ko = np.unique(et[q[np.unique(I_dis[at])]]) if at.any() else np.array([], int)
+    kenar = [k for k in kenar if et[q[k[0]]] not in ko]
+    return I_dis[~at], kenar
 
 
 def kose_uret(m, yeni):

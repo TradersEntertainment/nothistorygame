@@ -9,7 +9,7 @@ LISTE=(
 	"nihat 10a SPK_NIHAT D10A_N_FORM_3 0.35"
 	"nihat3 3 SPK_NIHAT D3_N_20 0.35"
 	"fatih 43o SPK_FATIH D43O_F_DARK_B 0.45"
-	"fatih12 12 SPK_FATIH D12_F_01 0.36"
+	"fatih12 12 SPK_FATIH D12_F_01 0.36 2.36"
 	"tolga 10a SPK_TOLGA D1P_T_10 0.35"
 	"tolga14 14 SPK_TOLGA D14_T_W1 0.35"
 	"theodoros 23 SPK_THEODOROS D23_TH_01 0.35"
@@ -17,7 +17,9 @@ LISTE=(
 	"giustiniani 26 SPK_GIUST D26_G_01 0.3"
 )
 for satir in "${LISTE[@]}"; do
-	read -r ad bolum spk an t0 <<< "$satir"
+	read -r ad bolum spk an t0 t0o <<< "$satir"
+	# altıncı sütun: oyuncu çekiminin şerit başı (Fatih bölüm 12: replik 1,07 sn'ye dek kamera dönerken akıyor, yüz görünmüyor)
+	[ "$KIP" = oyun ] && [ -n "$t0o" ] && t0=$t0o
 	[[ " $* " == *" $ad "* ]] || continue
 	d="$KOK/${ad}_${KIP}_${COZ#*x}"; mkdir -p "$d"; rm -f "$d"/kare_*.png
 	b=$(date +%s)

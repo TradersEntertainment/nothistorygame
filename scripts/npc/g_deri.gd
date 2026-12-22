@@ -1787,6 +1787,8 @@ func _etek_agirlik() -> void:
 				var kk := _kucuk_k()
 				yeni = Yuz.Yama.ag(mi.mesh, mi.skin, skel, (func(v, bo, we, bone_of, m): _kucuk_ag(v, bo, we, bone_of, m, kk)) \
 					if kk.min() < 0.999 else null)
+				if yeni == null:          # başsız koşu: yama kaynak ağla
+					continue
 				_ag_diske(key, yeni, mi.mesh)
 			elif yeni == null:
 				yeni = _etek_kur(mi, etek, en, dissiz, el, _kucuk_k())

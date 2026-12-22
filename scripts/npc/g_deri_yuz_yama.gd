@@ -21,17 +21,21 @@ uniform vec4 emission : source_color = vec4(1.0);
 uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
+uniform float uzak = 0.0;
+uniform vec3 uzak_dudak = vec3(0.80, 0.735, 0.72);
 uniform float ic_isik = 0.72;
 uniform float ic_taban = 0.10;
 
 void fragment() {
-	// UV2.x: 1 deri/dudak/bıyık, 0 ağız içi; UV2.y: diş payı
+	// UV2.x: 2 dudak kırmızısı, 1 deri/bıyık, 0 ağız içi; UV2.y: diş payı
 	vec3 c = texture(texture_albedo, UV).rgb * albedo.rgb;
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
 	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), vec3(0.98, 1.06, 1.18));
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
+	// uzakta dudak 2–3 piksel: tenle karışmasın diye biraz koyulur (renk tonu aynı kalır)
+	c *= mix(vec3(1.0), uzak_dudak, mix(0.35, 1.0, uzak) * clamp(UV2.x - 1.0, 0.0, 1.0));
 	ALBEDO = c * mix(1.0, ic_isik, ic);
 	METALLIC = 0.0;
 	SPECULAR = specular;
@@ -103,6 +107,9 @@ static func ag(kaynak: Mesh, skin: Skin, skel: Skeleton3D, kucult) -> ArrayMesh:
 	out.blend_shape_mode = am.blend_shape_mode
 	for si in am.get_surface_count():
 		var arr := am.surface_get_arrays(si)
+		# başsız koşuda (sahte çizim sunucusu) şekil dizileri okunmaz: kaynak ağ olduğu gibi kalır (ölçek ve LOD görüntü işi)
+		if DisplayServer.get_name() == "headless":
+			return null
 		var bs := am.surface_get_blend_shape_arrays(si)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var v0 := v.duplicate()
@@ -137,6 +144,7 @@ const GENLIK_TAVAN := 1.2
 ## Kısık ünlüde biçim (yuvarlaklık, genişlik) çeneden biraz geç söner
 ## Uzak kamerada ünlü biçimi artırımı (GDeriYuz.UZAK_BAS … + UZAK_ARALIK m arasında 0 → bu)
 const UZAK_BICIM := 0.18
+const UZAK_UNSUZ := 0.35
 const BICIM_KALIR := 0.25
 
 static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vector2(1.0, 0.0), uzak := 0.0) -> PackedFloat32Array:
@@ -182,10 +190,12 @@ static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vec
 			if k != O_ and k != U_:
 				o[k] *= 1.0 - 0.7 * r
 		o[U_] = maxf(o[U_], r * (1.0 - o[O_]))
-	# diyalog kamerasında (≈ 2–3 m) ağız 15–30 piksel: ünlü biçimleri hafif abartılır (ünsüz ve kapanış aynen)
+	# diyalog kamerasında (≈ 2–3 m) ağız 15–30 piksel: ünlü biçimleri hafif abartılır (kapanış aynen), ünsüz aralığı daralır
 	if uzak > 0.0:
 		for k in [A_, E_, O_, U_]:
 			o[k] = minf(o[k] * (1.0 + UZAK_BICIM * uzak), GENLIK_TAVAN)
+		for k in [T_, S_, SH_]:
+			o[k] *= 1.0 - UZAK_UNSUZ * uzak
 	o[M_] = clampf(ek.y, 0.0, 1.0) * (1.0 - clampf(cene / 0.25, 0.0, 1.0))
 	return o
 
@@ -214,7 +224,7 @@ static func cene_payi(o: PackedFloat32Array) -> float:
 
 
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar
-static func yaz(mi: MeshInstance3D, o: PackedFloat32Array) -> void:
+static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var n := mini(mi.get_blend_shape_count(), o.size())
 	var ic := 1.0
 	var dis := 1.0
@@ -222,7 +232,10 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array) -> void:
 		mi.set_blend_shape_value(k, o[k])
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
+	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
+	dis *= 1.0 - 0.45 * uzak * (1.0 - smoothstep(0.16, 0.45, cene_payi(o)))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
 		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 1.0))
 		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, 0.3, 1.0))

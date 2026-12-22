@@ -561,6 +561,8 @@ static func paylar(c: Dictionary, t: float) -> PackedFloat32Array:
 		var ts: PackedFloat32Array = c["t"]
 		var s1: float = ts[u + 1] if u + 1 < ts.size() else ts[u] + 0.1
 		var bk := 0.65 if t >= ts[u] and t < s1 else 0.35
+		if vs[u] == YUV_O or vs[u] == YUV_U:      # yuvarlaklık dudağın yavaş hareketi: kısa ünlüde de bütün pencerede sürer
+			bk = 0.90 if t >= ts[u] and t < s1 else 0.72
 		for k in out.size():
 			out[k] *= 1.0 - bk
 		out[vs[u]] += bk
@@ -586,7 +588,7 @@ static func bicim(c: Dictionary, t: float) -> Vector2:
 		var ya := 0.5 * (s - ts[k])
 		var d := absf(t - ts[k] - ya) - 0.5 * ya
 		if d > 0.0:
-			g = 1.0 - 0.66 * clampf(d / 0.034, 0.0, 1.0)
+			g = 1.0 - (0.30 if vs[k] == YUV_O or vs[k] == YUV_U else 0.66) * clampf(d / 0.034, 0.0, 1.0)
 	var i := _bul(c, t)
 	if i < 0:
 		return Vector2(g, 0.0)

@@ -44,7 +44,7 @@ def dis_yayi(A, ust=True):
     rng = np.random.default_rng(35 if ust else 36)
     nd = 2 * len(gen); sag = (s > 0) | ((s == 0))
     sira = np.where(sag, no, no + len(gen))
-    cb, cx, cd = rng.uniform(-1, 1, (3, nd)) * ces * np.array([[0.07], [0.09], [0.10]])
+    cb, cx, cd = rng.uniform(-1, 1, (3, nd)) * ces * np.array([[0.07], [0.09], [0.10]]) * (1.0 if ust else 0.6)
     boy = boy * (1 + cb[sira])
     don_y = (cx[sira] + cd[sira] * (q - 0.5) * 2) * np.clip(ara / 0.12, 0, 1) * X
     xe = xe + don_y
@@ -124,5 +124,6 @@ def biyik(A, bi, xust):
         # tel yönü: aşağı doğru yanlara açılır
         ss = s * (1 + 0.035 * h)
         x = np.maximum(A.B(ss, t), 0 if xust is None else xust(ss, t))
-        out[r] = np.stack([ss, t, x + k], 1)
+        # uç yüze gömülür (yandan yüzle arasında ışık kalmasın)
+        out[r] = np.stack([ss, t, x + k - 0.16 * A.X * (1 - son)], 1)
     return out, (m + 1) / 2, np.array([h for h, _ in satir])
