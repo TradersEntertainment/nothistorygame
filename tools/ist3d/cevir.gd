@@ -70,6 +70,8 @@ func _init() -> void:
 		for s in ["ucgen"]:
 			k[s] = int(k[s])
 		dug.append(k)
+	if FileAccess.file_exists(ara + "/_zemin.i3d"):
+		ResourceSaver.save(oku(ara + "/_zemin.i3d", true), "res://tests/_ist/ist3d_zemin.res", ResourceSaver.FLAG_COMPRESS)
 	for f in DirAccess.get_files_at(d):
 		if f.ends_with(".res") and not adlar.has(f):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(d + "/" + f))

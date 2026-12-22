@@ -36,4 +36,10 @@ kamera 3: sol kenarda, sur boyunca bakarken |x| > 30'da bir sonraki kule ve duva
           taş ve ot görünür. Yapı var → kapsam tablosuna sahibi eklendi: P6 (dikiş |x| = 30'da eski yeni sura bağlanır; ağ P2'nin aynı takımından, paket "kara" dalgasında).
 
 GPU kare süresi: ölçülmedi (bu makinede ekran kartı yok).
-perf_run 31o/26/23: koşuyor, bitince eklenecek.
+PERF_RUN (tests/perf_run.sh, varsayılan kalite, 1280x720, test botu, yazılım çizici, bölüm başına en çok 1500 s; yanında kare koşusu da vardı,
+bu yüzden süreler değil yalnız çizim ve üçgen sayıları taban sayılır)
+sahne       ölçüm  çizim ort./en yüksek  üçgen ort./en yüksek (bin)  örnekli üçgen ort./en yüksek (bin)  gölge  bütçe (6000 çizim, 5 M)
+chapter31o  51     1707 / 11677          1979 / 12950                2328 / 18570                        %8     tamam
+chapter26   32     5263 / 7372           6013 / 10759                20249 / 35775                       %20    AŞIYOR (kit olmadan, bugünkü hâli)
+  (26: 1500 s sınırında durdu, AUTOTEST satırı yok; 31o ve 23: AUTOTEST PASS)
+chapter23   6      1891 / 1986           3824 / 3838                 4592 / 4650                         %25    tamam

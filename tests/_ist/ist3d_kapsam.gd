@@ -7,9 +7,11 @@ extends "res://tests/_ist/ist3d_kare.gd"
 const MOR := Color(1, 0, 1)
 static var _mor: ShaderMaterial
 static var _gri: StandardMaterial3D
+static var _siyah: StandardMaterial3D
 
 
 ## Kit ve kişi dışındaki her görünür ağı boyar: bölge kutusunda (|x| ≤ 30, z ≤ 18,5) mor, ötesinde gri. Dönen: boyanan düğüm sayısı
+## Kit düz siyaha çekilir, parıltı, renk düzeltmesi ve sis kapanır: mor yalnız kit dışı ağdan gelebilir (pembe sıva mor sayılmaz).
 static func boya(kok: Node) -> int:
 	if _mor == null:
 		_mor = ShaderMaterial.new()
@@ -17,6 +19,18 @@ static func boya(kok: Node) -> int:
 		_mor.shader.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, fog_disabled;\nvarying vec3 w;\nvoid vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }\nvoid fragment() { bool ic = abs(w.x) <= 30.0 && w.z <= 18.5; ALBEDO = ic ? vec3(1.0, 0.0, 1.0) : vec3(0.35); }\n"
 		_gri = StandardMaterial3D.new()
 		_gri.albedo_color = Color(0.5, 0.5, 0.5)
+		_siyah = StandardMaterial3D.new()
+		_siyah.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_siyah.albedo_color = Color.BLACK
+		_siyah.disable_fog = true
+		_siyah.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for we: WorldEnvironment in kok.get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		we.environment.glow_enabled = false
+		we.environment.adjustment_enabled = false
+		we.environment.fog_enabled = false
+	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("ist3d"):
+			m.material_override = _siyah
 	var n := 0
 	for d in _hepsi(kok, []):
 		(d as GeometryInstance3D).material_override = _mor

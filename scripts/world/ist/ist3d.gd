@@ -16,6 +16,7 @@ const IST3D := {"cadde": false, "kara": false, "sehir": false, "deniz": false, "
 const KOK := "res://assets/ist3d/"
 const Gun := preload("res://scripts/world/ist/ist3d_gun.gd")
 const Kes := preload("res://scripts/world/ist/ist3d_kes.gd")
+const Ates := preload("res://scripts/world/ist/ist3d_ates.gd")
 const DOKU := {"ist_renk": "doku/ist_renk.png", "ist_nrk": "doku/ist_nrk.png", "ist_ince": "doku/ist_ince.png", "ist_makro": "doku/ist_makro.png",
 	"ist_palet": "doku/ist_palet.png", "uzak_renk": "doku/uzak_renk.png", "uzak_nrk": "doku/uzak_nrk.png"}
 const GOLGELENDIRICI := {"kit": "ist3d", "kumas": "ist3d_kumas", "temas": "ist3d_temas"}
@@ -24,6 +25,7 @@ static var _liste: Dictionary = {}
 static var _mal := {}                # "kit" | "kumas" | "temas" | "golge" → Material
 static var _komut: Variant = null    # komut satırı: null yok, Dictionary açılan bölgeler
 static var kip := ""                 # etkin GÜN kipi
+static var kurulu := {}              # bölge → kurulum satırı (kurulum bitince; eksikse "EKSIK …")
 
 
 static func acik(bolge: String) -> bool:
@@ -116,16 +118,19 @@ static func saat(yeni: String, we: WorldEnvironment, gunes: DirectionalLight3D, 
 	Gun.ortama(yeni, we, gunes, gok)
 	for ad in GOLGELENDIRICI:
 		Gun.malzemeye(malzeme(ad) as ShaderMaterial, yeni, we.environment if we != null else null)
+	Ates.saat(Gun.GUN[yeni])
 
 
 # ------------------------------------------------------------------ kurulum
 
 ## Bölgeyi kurar; başarısızsa null (eski hâl bozulmadan durur). Ağaç içinde çağrılmalı (host ağaçta); `await` ister.
-##   sec: "plan" (ev planı), "kes": Array[Node] (çizimi kesilecek eski kökler), "kip", "we", "gunes", "bekle" (false: kareye bölmeden)
+##   sec: "plan" (ev planı), "kes": Array[Node] (çizimi kesilecek eski kökler), "ates": Array[Node3D] (eski ateş ve tüten yerler: bölgenin
+##   içindekilerin yerine kitin ateşi, dumanı), "kip", "we", "gunes", "bekle" (false: kareye bölmeden)
 static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 	var e := eksik(bolge, sec.get("plan", {}))
 	if e != "":
 		push_error("IST3D EKSIK %s/%s" % [bolge, e])
+		kurulu[bolge] = "EKSIK " + e
 		return null
 	var l: Dictionary = liste()["bolge"][bolge]
 	var t0 := Time.get_ticks_usec()
@@ -136,12 +141,15 @@ static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 	kok.set_meta("no_bake", true)
 	kok.set_meta("birlik_yok", true)
 	kok.set_meta("ist3d", bolge)
+	kok.visible = false                                                    # eski çizim kesilene dek görünmez: iki görünüş hiçbir karede üst üste gelmez
+	kurulu.erase(bolge)
 	host.add_child(kok)
 	dunya_bagla(l["cerceve"], kok.global_transform)
 	saat(sec.get("kip", "gunduz"), sec.get("we"), sec.get("gunes"), bool(sec.get("gok", true)))
 	var dug := {}
 	var en_uzun := 0.0
-	var bol: bool = sec.get("bekle", true)
+	var bol: bool = sec.get("bekle", true) and not OS.get_cmdline_user_args().has("--ist3d-hemen")     # kare araçları: yazılımla çizimde kare saniyeler sürer
+	var kare0 := Engine.get_process_frames()
 	var t1 := Time.get_ticks_usec()
 	for d: Dictionary in l["dugum"]:
 		var y := _yol(bolge, d["ad"])
@@ -152,20 +160,31 @@ static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 		var n := _dugum(d, ResourceLoader.load_threaded_get(y))
 		kok.add_child(n)
 		dug[d["ad"]] = n
-		if bol and Time.get_ticks_usec() - t1 > 3000:
+		if bol and Time.get_ticks_usec() - t1 > 4000:
 			en_uzun = maxf(en_uzun, Time.get_ticks_usec() - t1)
 			await host.get_tree().process_frame
 			t1 = Time.get_ticks_usec()
 	for d: Dictionary in l["dugum"]:
 		if d["ebeveyn"] != null:
 			(dug[d["ad"]] as Node3D).visibility_parent = (dug[d["ad"]] as Node).get_path_to(dug[d["ebeveyn"]])
+	var i := 0
+	for a: Node3D in sec.get("ates", []):
+		if is_instance_valid(a) and Kes.icinde(a.global_position, bolge):
+			var y := kok.to_local(a.global_position)
+			if y.y < 1.0:
+				Ates.ates(kok, Vector3(y.x, 0.10, y.z), 1.0, i)
+			else:                                                          # tüten yanık ev: duman duvar başının altından, içeriden çıkar
+				Ates.duman(kok, y + Vector3(0, -1.2, 0), 1.0, 14, 7.0, 0.42, "puf_a")
+			i += 1
 	var t_dug := Time.get_ticks_usec()
 	var kes := {}
 	if sec.has("kes"):
 		kes = await Kes.uygula(sec["kes"], bolge, bol)
-	print("IST3D KUR bolge=%s dugum=%d ucgen_k0=%d ms=%.0f en_uzun_is_ms=%.1f kes_ms=%.0f kes_en_uzun_ms=%.1f kesilen=%d" % [bolge, dug.size(),
-		(l["dugum"] as Array).reduce(func(a, d): return a + (int(d["ucgen"]) if String(d["ad"]).ends_with("_k0") else 0), 0),
-		(t_dug - t0) / 1000.0, en_uzun / 1000.0, (Time.get_ticks_usec() - t_dug) / 1000.0, float(kes.get("en_uzun", 0.0)) / 1000.0, int(kes.get("ucgen", 0))])
+	kok.visible = true
+	kurulu[bolge] = "IST3D KUR bolge=%s dugum=%d ucgen_k0=%d kare=%d ms=%.0f en_uzun_is_ms=%.1f kes_ms=%.0f kes_en_uzun_ms=%.1f (%s) kesilen=%d agir=%s" % [bolge, dug.size(),
+		(l["dugum"] as Array).reduce(func(a, d): return a + (int(d["ucgen"]) if String(d["ad"]).ends_with("_k0") else 0), 0), Engine.get_process_frames() - kare0,
+		(t_dug - t0) / 1000.0, en_uzun / 1000.0, (Time.get_ticks_usec() - t_dug) / 1000.0, float(kes.get("en_uzun", 0.0)) / 1000.0, kes.get("en_uzun_ad", ""), int(kes.get("ucgen", 0)), kes.get("agir", "-")]
+	print(kurulu[bolge])
 	return kok
 
 

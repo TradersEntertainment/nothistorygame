@@ -61,7 +61,7 @@ func kur(yeni: bool) -> void:
 	_sun.light_energy = 1.15
 	var t1 := Time.get_ticks_msec()
 	if yeni:
-		kit = await Ist3d.kur(_stage, "cadde", {"plan": city.ev_plan, "kes": [sur_hub["tutucu"], city], "kip": "gunduz_duman", "we": _env, "gunes": _sun, "gok": false})
+		kit = await Ist3d.kur(_stage, "cadde", {"plan": city.ev_plan, "kes": [sur_hub["tutucu"], city], "ates": city.fires, "kip": "gunduz_duman", "we": _env, "gunes": _sun, "gok": false})
 	await get_tree().process_frame
 	print("TEZGAH kur_ms=%d kit_ms=%d kit=%s" % [t1 - t0, Time.get_ticks_msec() - t1, kit != null])
 
@@ -71,6 +71,7 @@ func _is() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	cam.near = 0.05
+	cam.fov = float(arg.get("fov", 70))
 	cam.far = 4000.0
 	add_child(cam)
 	cam.make_current()

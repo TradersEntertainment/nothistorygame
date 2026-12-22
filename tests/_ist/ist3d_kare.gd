@@ -20,6 +20,7 @@ const KAMERA := {
 var kamlar: Array = [1, 2, 3, 4, 5, 6, 7, 8]
 var saatler: Array = ["gunduz"]
 var bekle_sn := 14.0
+var goz: Array = []                 # ek kameralar: goz=x,y,z,x,y,z;x,y,z,x,y,z (göz, hedef)
 
 
 func _ready() -> void:
@@ -31,6 +32,10 @@ func _ready() -> void:
 			"kam": kamlar = Array(kv[1].split(",")).map(func(s): return int(s))
 			"saat": saatler = Array(kv[1].split(","))
 			"bekle": bekle_sn = float(kv[1])
+			"goz":
+				for q in kv[1].split(";"):
+					var f := q.split_floats(",")
+					goz.append(["goz%d" % goz.size(), Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5])])
 	super._ready()
 
 
@@ -39,8 +44,7 @@ func _surus() -> void:
 	for s: String in saatler:
 		saat_kur(ch, s)
 		await _bekle(1.5)
-		for k: int in kamlar:
-			var b: Array = KAMERA[k]
+		for b: Array in kamlar.map(func(k): return KAMERA[k]) + goz:
 			_kamera(b[1], b[2])
 			await _bekle(1.2)
 			await _akis_bekle(6.0)
@@ -60,6 +64,9 @@ func _kur31() -> void:
 	while ch.get("city") == null and Time.get_ticks_msec() - t0 < 400000:
 		await get_tree().process_frame
 	print("T10KARE_YUKLE bolum=31o v2=%s yeni=%s ms=%d" % [IstBaglama.aktif(), bool(ch.get("sur_v2")), Time.get_ticks_msec() - t0])
+	var kit: Script = load("res://scripts/world/ist/ist3d.gd")
+	while kit.call("acik", "cadde") and not (kit.get("kurulu") as Dictionary).has("cadde") and Time.get_ticks_msec() - t0 < 900000:
+		await get_tree().process_frame
 	await _bekle(bekle_sn)
 
 
