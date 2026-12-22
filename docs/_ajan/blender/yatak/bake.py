@@ -59,8 +59,9 @@ renk = pis("renk", 'EMIT', 5 if BOY < 3000 else 3, BOY, "renk"); orm = pis("orm"
 if TEK: ao = None; yaz(renk, oku(renk)); yaz(orm, oku(orm))
 else:
     aoi = pis("ao", 'EMIT', 6, AOB, "ao"); aoi.save(); oidn(f"{OUT}/{G}_ao.exr"); ai = bpy.data.images.load(f"{OUT}/{G}_ao.exr"); ai.colorspace_settings.name = 'Non-Color'; A = oku(ai)[:, :, 0]; os.remove(f"{OUT}/{G}_ao.exr")
-    from scipy.ndimage import zoom; A = np.clip(zoom(A, BOY/AOB, order=1), 0, 1)
-    a = oku(renk); k = np.clip((.44-A)/.40, 0, 1)**1.5; a[:, :, :3] *= (1-(.24 if G != 'ortu' else .12)*k)[:, :, None]; yaz(renk, a); a = oku(orm); a[:, :, 0] = A; yaz(orm, a)      # kuytuya ince kir
+    from scipy.ndimage import zoom, median_filter; rr = BOY//AOB; ML = DOLU.reshape(AOB, rr, AOB, rr).mean((1, 3)) > .55; A = doldur(np.repeat(A[:, :, None], 3, 2), ML)[:, :, 0]; A = median_filter(A, 3)      # dar ada dışındaki siyahı okumasın (petekte tırnak izi gibi çizik)
+    A = np.clip(zoom(A, BOY/AOB, order=1), 0, 1)
+    a = oku(renk); k = np.clip((.44-A)/.40, 0, 1)**1.5; a[:, :, :3] *= (1-(.24 if G != 'ortu' else .12)*k)[:, :, None]; yaz(renk, a); a = oku(orm); a[:, :, 0] = .18+.82*A; yaz(orm, a)      # kuytuya ince kir
 yay = pis("yayin", 'EMIT', 3, max(64, BOY//4), "isik"); a = oku(yay)[:, :, :3]; f = f"{OUT}/{G}_yayin.exr"
 if a.max() > .01: yay.save()
 elif os.path.exists(f): os.remove(f)

@@ -107,7 +107,18 @@ def glb(k, h):
     open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
 
 
-def exr(k, h, bit=0, carp=None):
+def kutup(a, w, e):
+    """panoramanın kutuplarında bir sütun bütün yönleri gösterir; küçük kademede masa eteğine ışınsal çizgi düşürüyordu: satır, enlemine göre yatay yumuşar"""
+    b = a.reshape(e, w, 4).copy()
+    th = (np.arange(e) + 0.5) / e * np.pi
+    si = np.minimum(12.0 / np.sin(th) - 12.0, w / 3.0) * (np.sin(th) < 0.6) + 1e-3
+    f = np.fft.rfftfreq(w)
+    g = np.exp(-2.0 * (np.pi * f[None] * si[:, None]) ** 2)
+    b[:, :, :3] = np.fft.irfft(np.fft.rfft(b[:, :, :3], axis=1) * g[:, :, None], n=w, axis=1)
+    return b.reshape(-1, 4)
+
+
+def exr(k, h, bit=0, carp=None, kutup_=False):
     """bit: yarım kesirin 10 basamağından kaçı kalsın (0: hepsi). 7 basamak = %0,8 adım: gözle görülmez, ZIP yarı yarıya küçülür"""
     import bpy
     im = bpy.data.images.load(k)
@@ -127,6 +138,8 @@ def exr(k, h, bit=0, carp=None):
     a = a.reshape(-1, 4)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
     a[:, 3] = 1.0
+    if kutup_:
+        a = np.maximum(kutup(a, w, e), 0.0).astype(np.float32)
     if carp is not None:
         a[:, :3] *= carp[:, None]
     if bit:
@@ -160,7 +173,7 @@ def tavan(k, ad, diz=0.12):
         p = np.load(kn).astype(np.float32).reshape(-1, 3)      # Blender: x, -z, y
         if len(p) == len(m):
             pen = (np.abs(p[:, 0] - 0.3) < 0.62) & (np.abs(p[:, 2] - 1.5) < 0.56) & (-p[:, 1] < -1.64)
-            diz = np.where(pen, 0.024, diz).astype(np.float32)
+            diz = np.where(pen, 0.045, diz).astype(np.float32)
             print("  pencere dokusu", int(pen.sum()))
     u = diz + 1.2 * diz * (1.0 - np.exp(-np.maximum(m - diz, 0.0) / (1.2 * diz)))
     return np.where(m > diz, u / np.maximum(m, 1e-6), 1.0).astype(np.float32)
@@ -198,7 +211,7 @@ def main():
         for e in glob.glob(k + "yans*.exr"):
             if adlar and "yansi" not in adlar.split(","):
                 continue
-            exr(e, h + os.path.basename(e))
+            exr(e, h + os.path.basename(e), kutup_=yer == "yatak")
             imp(h + os.path.basename(e), DOKU % (2, "false", 2))
         if os.path.exists(k + "arama.png") and (not adlar or "arama" in adlar.split(",")):
             Image.open(k + "arama.png").save(h + "arama.png")
