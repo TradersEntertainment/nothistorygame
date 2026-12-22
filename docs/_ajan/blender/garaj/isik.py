@@ -1,0 +1,27 @@
+# Hikmet'in garajının ışığı (GARAJ2). Sahnenin kalbi: sıcak tezgâh lambası ↔ turkuaz makine. Güçler Blender W.
+import bpy, math
+from kit import *
+import malz as z
+CANLI = []        # doğrudan payı pişmişten çıkarılan lambalar (pisir ayrıca maske verir)
+YER = {"altcita":(0,0,0,0),"ic":(-2.6,1.9,-2.965,0)}
+FL, TZ, MK = 0, 1, 2       # floresan, tezgâh, makine: dizideki yerleri
+def isiklar(sc, kis=1.0):
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*z.hx("3a4654"),1); b.inputs[1].default_value = 0.0
+    def l(tip,p,h,g,renk,**k):
+        i = bpy.data.lights.new("i",tip); i.energy = g; i.color = z.hx(renk)
+        for a,b_ in k.items(): setattr(i,a,b_)
+        o = bpy.data.objects.new("i",i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z','Y').to_euler(); return o
+    l('AREA',(0,3.045,0.3),(0,0,0.301),62,"e4ecf0",shape='RECTANGLE',size=1.5,size_y=0.09)
+    l('POINT',(-3.20,1.985,-0.36),(0,0,0),95,"ffb566",shadow_soft_size=0.030)
+    l('POINT',(0,1.55,-1.6),(0,0,0),120,"58efc4",shadow_soft_size=0.16)
+    l('POINT',(-2.665,0.42,2.905),(0,0,0),3.2,"ff9440",shadow_soft_size=0.03)
+    l('POINT',(3.84,2.80,0.45),(0,0,0),16,"ffb466",shadow_soft_size=0.05)
+    l('AREA',(0,0.022,2.925),(0,0.0,1.6),7,"ff9a4a",shape='RECTANGLE',size=4.2,size_y=0.02)
+    l('POINT',(3.47,2.24,0.05),(0,0,0),0.7,"7dff9a",shadow_soft_size=0.06)
+    l('AREA',(0,3.02,1.4),(0,0,1.401),20,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
+def kabuk(sc):
+    m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)
+    def k(b,p):
+        me = bpy.data.meshes.new("k"); x,y,q = [v/2 for v in b]; V = [(sx*x+p[0],sy*y+p[1],sz*q+p[2]) for sx in (-1,1) for sy in (-1,1) for sz in (-1,1)]
+        me.from_pydata([C4@Vector(v) for v in V],[],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]); me.materials.append(m); o = bpy.data.objects.new("k",me); sc.collection.objects.link(o)
+    k((8.8,0.06,7.0),(0,3.46,0)); k((8.8,0.06,7.0),(0,-0.26,0)); k((8.8,3.8,0.06),(0,1.6,3.30)); k((8.8,3.8,0.06),(0,1.6,-3.30)); k((0.06,3.8,7.0),(-4.3,1.6,0)); k((0.06,3.8,7.0),(4.3,1.6,0))
