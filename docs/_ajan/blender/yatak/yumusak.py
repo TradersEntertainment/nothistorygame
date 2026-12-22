@@ -27,16 +27,16 @@ def battaniye():
 def genel(ad, tur, k=.45):
     d, V, F, L = ham(ad); B = yumusat(V, F, tur, k); print(ad, "oynama cm", round(float(np.linalg.norm(B-V, axis=1).mean()*100), 2)); kaydet(ad, B, F, L, **{q: d[q] for q in d.files if q not in ("V", "F", "L")})
 def carsaf():
-    d, V, F, L = ham("carsaf"); w = np.clip((abs(L[:, 0])-.40)/.16, 0, 1)[:, None]; B = yumusat(V, F, 3, .45); C = yumusat(V, F, 16, .5); B = B*(1-w)+C*w
+    d, V, F, L = ham("carsaf"); B = V.copy()
     # süzgeçten sonra battaniyeye girmesin: üst kanat dışında, alt kanat altında en az 1,1 cm kalır
     from mathutils.bvhtree import BVHTree
     VB, FB, _ = oku("battaniye"); bv = BVHTree.FromPolygons([tuple(q) for q in VB], [list(f) for f in FB]); v_ = L[:, 2]
     for tur in range(4):
         say = 0
-        for i in np.nonzero((v_ > .13) | (v_ < .045))[0]:
+        for i in np.nonzero(v_ > .20)[0]:
             p, n, _, m = bv.find_nearest(Vector(B[i]))
             if p is None or m > .05: continue
-            n = n if n.y > 0 else -n; yon = 1. if v_[i] > .13 else -1.; o = (Vector(B[i])-p).dot(n)*yon
+            n = n if n.y > 0 else -n; yon = 1.; o = (Vector(B[i])-p).dot(n)*yon
             if o < .011: B[i] += np.array(n)*yon*(.011-o); say += 1
         B = yumusat(B, F, 1, .3) if tur < 3 else B
     print("carsaf itilen", say); kaydet("carsaf", B, F, L, n=d["n"])

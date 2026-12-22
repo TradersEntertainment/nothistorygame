@@ -98,6 +98,31 @@ void fragment() {
 """
 
 
+## Odanın renk tablosu (sRGB, 24³): en koyu uç siyaha ezilmez, ay mavisine yaslanır; parlak ve sıcak yer (sodyum lekesi) somona kaymaz,
+## dar turuncuda kalır. Orta tonlar ve soğuk renkler olduğu gibi geçer.
+static func _ton() -> ImageTexture3D:
+	var n := 24
+	var k: Array[Image] = []
+	for bi in n:
+		var im := Image.create(n, n, false, Image.FORMAT_RGB8)
+		for gi in n:
+			for ri in n:
+				var c := Vector3(ri, gi, bi) / float(n - 1)
+				var u := maxf(c.x, maxf(c.y, c.z))
+				var w := smoothstep(0.40, 0.70, u) * smoothstep(0.10, 0.34, c.x - c.z) * smoothstep(-0.02, 0.10, c.x - c.y)
+				var y := c.dot(Vector3(0.2126, 0.7152, 0.0722))
+				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.70 * w)
+				c.z *= 1.0 - 0.30 * w
+				var a := Vector3(0.032, 0.040, 0.060) * (1.0 - smoothstep(0.0, 0.24, u))
+				c = c.clamp(Vector3.ZERO, Vector3.ONE)
+				c = c * (Vector3.ONE - a) + a
+				im.set_pixel(ri, gi, Color(c.x, c.y, c.z))
+		k.append(im)
+	var t := ImageTexture3D.new()
+	t.create(Image.FORMAT_RGB8, n, n, n, false, k)
+	return t
+
+
 ## Odanın kendi ton ayarı: oyunun genel renk düzeltmesi gece ışığını siyaha eziyor, çerçeveyi patlatıyordu
 static func _ortam(b: Bedroom) -> void:
 	var l := b.get_parent().find_children("*", "WorldEnvironment", true, false)
@@ -110,9 +135,9 @@ static func _ortam(b: Bedroom) -> void:
 	# AgX doygunluğu yiyor (sodyum somon rengine, gece mavisi griye kayıyordu): odanın kendi ayarı biraz geri verir
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.0
-	e.adjustment_contrast = float(OS.get_environment("YKON")) if OS.has_environment("YKON") else 1.05
-	e.adjustment_saturation = float(OS.get_environment("YDOY")) if OS.has_environment("YDOY") else 1.22
-	e.adjustment_color_correction = null
+	e.adjustment_contrast = float(OS.get_environment("YKON")) if OS.has_environment("YKON") else 1.0
+	e.adjustment_saturation = float(OS.get_environment("YDOY")) if OS.has_environment("YDOY") else 1.15
+	e.adjustment_color_correction = _ton()
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = float(OS.get_environment("YPOZ")) if OS.has_environment("YPOZ") else 1.0
 	e.tonemap_white = 8.0

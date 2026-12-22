@@ -155,6 +155,13 @@ def tavan(k, ad, diz=0.12):
         a = a.reshape(-1, 4)[:, :3].max(1)
         m = a if m is None else np.maximum(m, a)
         bpy.data.images.remove(im)
+    kn = k + ad + "_konum.npy"
+    if ad == "oda" and os.path.exists(kn):      # pencere doğraması ve denizlik odanın en parlak şeyi olmasın: eşiği daha alçak
+        p = np.load(kn).astype(np.float32).reshape(-1, 3)      # Blender: x, -z, y
+        if len(p) == len(m):
+            pen = (np.abs(p[:, 0] - 0.3) < 0.62) & (np.abs(p[:, 2] - 1.5) < 0.56) & (-p[:, 1] < -1.64)
+            diz = np.where(pen, 0.024, diz).astype(np.float32)
+            print("  pencere dokusu", int(pen.sum()))
     u = diz + 1.2 * diz * (1.0 - np.exp(-np.maximum(m - diz, 0.0) / (1.2 * diz)))
     return np.where(m > diz, u / np.maximum(m, 1e-6), 1.0).astype(np.float32)
 

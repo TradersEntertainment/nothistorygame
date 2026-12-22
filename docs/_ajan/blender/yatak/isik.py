@@ -16,7 +16,9 @@ def isiklar(sc):
     if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 1150), "5f7fd6", shape='RECTANGLE', size=5.0, size_y=4.0)
     else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 12), "6f8cd8", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
     # sodyum (dar tayf: turuncu-sarı, mavisi yok); küçük kaynak: pencere kaydı ve perde gölgesi net düşer
-    l('POINT', (-1.45, 0.30, -4.25), (0, 1, 0), G_("GSOD", 312), (1.0, 0.34, 0.018), shadow_soft_size=0.04)
+    l('POINT', (-1.45, 0.30, -4.25), (0, 1, 0), G_("GSOD", 312), (1.0, 0.34, 0.018), shadow_soft_size=0.085)
+    # lambanın önündeki tabela kenarı: ışık pencerenin üst üçte birine çıkmaz; tavandaki leke küçülür, uzaktaki kenarı yumuşar (ay ve gök bunun üstünden geçer)
+    me = bpy.data.meshes.new("tabela"); me.from_pydata([C4@Vector(v) for v in ((-1.10, 0.945, -3.2), (-0.30, 0.930, -3.2), (-0.30, 1.35, -3.2), (-1.10, 1.35, -3.2))], [], [(0, 1, 2, 3)]); sc.collection.objects.link(bpy.data.objects.new("tabela", me))
     l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.035, "ff2418", shadow_soft_size=0.03)
 def kabuk(sc):
     """dış örtü: duvar-tavan-döşeme aralıklarından ay sızmasın (yalnız pencere açık)"""

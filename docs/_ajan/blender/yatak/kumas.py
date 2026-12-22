@@ -27,26 +27,24 @@ def battaniye():
     B = coz(A, F, R, 40, None, sur=25., ad="battaniye2", **P)
     B = yumusat(B, F, 2, .35); kaydet("battaniye", B, F, [(r[0], 0., r[2]) for r in R], kenar=np.array([u0, u1, v0, v1]), n=np.array([nx, nz]))
 def carsaf():
-    """battaniyenin baş kenarını saran ince çarşaf: iki kat (uç içe kıvrık)"""
-    temiz(); yatak_carpan(); B, F, L = oku("battaniye"); d = np.load(SIM+"battaniye.npz"); nx0, nz0 = [int(q) for q in d["n"]]; ag_c(B, F, kal=0.012, sur=25., ic=0.05)
-    bas = B[:nx0+1]; X = bas[:, 0]
-    nx, nz = 120, 62; W0 = 1.50; uz = 0.52; V, R, pin = [], [], []
-    srt = np.argsort(X)
+    """battaniyenin baş kenarını saran ince çarşaf: battaniyenin yüzeyini birebir izleyerek sarılır, sonra kendi ağırlığıyla oturur; duvar yanında yatağın kenarında biter"""
+    temiz(); yatak_carpan(); B, F, L = oku("battaniye"); d = np.load(SIM+"battaniye.npz"); nx0, nz0 = [int(q) for q in d["n"]]; ag_c(B, F, kal=0.010, sur=25., ic=0.04); G = np.asarray(B, float).reshape(nz0+1, nx0+1, 3); ru = np.asarray(L).reshape(nz0+1, nx0+1, 3)
+    GY = yumusat(G.reshape(-1, 3), F, 10, .5).reshape(G.shape); Tv = np.gradient(GY, axis=0); Tu = np.gradient(GY, axis=1); N = np.cross(Tv, Tu); N /= np.maximum(np.linalg.norm(N, axis=2), 1e-9)[..., None]; N *= np.sign(N[nz0//3, nx0//2, 1]); u0, u1, v0, v1 = [float(q) for q in d["kenar"]]
+    def bk(A, u, s):      # battaniye yüzeyinde (u, kenardan s) noktası
+        a = min(max((u-u0)/(u1-u0)*nx0, 0), nx0-1e-6); b = min(max(s/(v1-v0)*nz0, 0), nz0-1e-6); i, j = int(a), int(b); p, q = a-i, b-j; return (A[j, i]*(1-p)+A[j, i+1]*p)*(1-q)+(A[j+1, i]*(1-p)+A[j+1, i+1]*p)*q
+    nx, nz = 120, 62; ua, ub = -.585, .745; uz = 0.50; V, R, pin = [], [], []; r = .0165; k = .13; y1 = r*math.pi
     for j in range(nz+1):
         for i in range(nx+1):
-            u = (i/nx-0.5)*W0; v = uz*j/nz; R.append((u, 0., v)); x = u*0.985; zb = np.interp(x, X[srt], bas[srt, 2]); yb = np.interp(x, X[srt], bas[srt, 1]); r = 0.030
-            # v: 0 alttan başlar → kenarı döner → üstte ayak ucuna uzanır → uçta içe kıvrılıp geri gelir
-            k = 0.05; y1 = r*math.pi; ust = 0.23
-            if v < k: p = (yb-r*0.6, zb+k-v)
-            elif v < k+y1: a = (v-k)/r; p = (yb+r*0.4-r*math.cos(a), zb-r*math.sin(a))
-            elif v < k+y1+ust: p = (yb+1.4*r+0.02, zb+(v-k-y1))
-            else:
-                r2 = 0.008; q = v-k-y1-ust; a = min(math.pi, q/r2); p = (yb+1.4*r+0.02-r2+r2*math.cos(a), zb+ust+r2*math.sin(a)-max(0., q-math.pi*r2))
-            V.append((x, p[0]+0.05+0.006*g_(u, v, 2., 9.), p[1]+0.05*u))
+            u = ua+(ub-ua)*i/nx; v = uz*j/nz; R.append((u, 0., v)); ust = .23+.016*math.sin(u*4.2+.6)+.010*math.sin(u*9.1+2.); n0 = bk(N, u, 0.); n0 /= np.linalg.norm(n0); t0 = bk(G, u, .02)-bk(G, u, 0.); t0 /= max(np.linalg.norm(t0), 1e-6); kt = lambda f, e, en, k0: math.exp(-(((v-k-y1)-(k0+e*(u-f)))/en)**2)      # elin bıraktığı eğik, uzun katlar
+            w_ = max(0., min(1., (v-k-y1)/.04))*(.35+.65*max(0., min(1., (k+y1+ust+.02-v)/.05))); ek = w_*(.0085*kt(-.30, .34, .018, .09)*max(0., 1-abs(u+.22)/.36)+.0100*kt(.28, -.42, .021, .11)*max(0., 1-abs(u-.24)/.34)+.0060*kt(.05, .10, .016, .16)*max(0., 1-abs(u-.02)/.42)+.0030*(1+g_(u, v, 2., 5.)))
+            if v < k: s = k-v; p = bk(G, u, s)-bk(N, u, s)*(r-.0055*min(1., s/.05))
+            elif v < k+y1: a = (v-k)/r; p = bk(G, u, 0.)-n0*r*math.cos(a)-t0*r*math.sin(a)
+            elif v < k+y1+ust: s = v-k-y1; p = bk(G, u, s)+bk(N, u, s)*(r+ek)
+            else:      # ucu içe kıvrık ikinci kat
+                r2 = .0045; q = v-k-y1-ust; a = min(math.pi, q/r2); s = ust+r2*math.sin(a)-max(0., q-math.pi*r2); p = bk(G, u, s)+bk(N, u, s)*(r-r2+r2*math.cos(a)+ek)
+            V.append(tuple(p))
             if j <= 1: pin.append(len(V)-1)
-    H = np.array(V)
-    A = coz(V, izgara(nx, nz), R, 90, pin, None, kutle=0.05, ger=25., kes=4., bukul=0.12, kend=0.0035, mes=0.0035, sur=25., ad="carsaf")
-    A = yumusat(A, izgara(nx, nz), 1, .35); kaydet("carsaf", A, izgara(nx, nz), R, n=np.array([nx, nz]))
+    A = yumusat(np.array(V), izgara(nx, nz), 7, .48); kaydet("carsaf", A, izgara(nx, nz), R, n=np.array([nx, nz]))
 def yastik():
     """iki yüzü dikili kılıf, şişirilir; kapı yanındaki ağzı açık, içeride baş izi"""
     temiz(); yatak_carpan(); kutu_c((1.12, 0.6, 0.05), (0, 0.80, -1.035), pah=0.01)

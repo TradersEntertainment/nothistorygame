@@ -59,7 +59,7 @@ for a in GR:
     # açılımın kapladığı dokular: konum pişirmesi (ışıktan okunmaz; karanlık doku boş sanılırsa kıvılcım bloklara yayılır)
     im = bpy.data.images.new(a+"_kap", GB, GB, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
     for s in o.material_slots: nt = s.material.node_tree; n = nt.nodes.get("PIS") or nt.nodes.new("ShaderNodeTexImage"); n.name = "PIS"; n.image = im; nt.nodes.active = n
-    c.samples = 1; bpy.ops.object.bake(type='POSITION'); c.samples = SPP; A = np.empty(GB*GB*4, np.float32); im.pixels.foreach_get(A); KAP = np.abs(A.reshape(GB, GB, 4)[:, :, :3]).max(2) > 1e-6; print("KAPLAMA", a, round(float(KAP.mean()), 3), flush=True)
+    c.samples = 1; bpy.ops.object.bake(type='POSITION'); c.samples = SPP; A = np.empty(GB*GB*4, np.float32); im.pixels.foreach_get(A); KAP = np.abs(A.reshape(GB, GB, 4)[:, :, :3]).max(2) > 1e-6; np.save(OUT+a+"_konum.npy", A.reshape(GB, GB, 4)[:, :, :3].astype(np.float16)); print("KAPLAMA", a, round(float(KAP.mean()), 3), flush=True)
     for y in [int(v) for v in os.environ.get('YON', '0,1,2').split(',')]:      # YON=2: yalnız o yön (uzun iş bölünür)
         t = time.time(); im = bpy.data.images.new(f"{a}{y}", GB, GB, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
         for s in o.material_slots:

@@ -8,7 +8,7 @@ W, D, H = 4.0, 3.6, 2.6
 SIM = KOK+"/sim/"
 BYZ = ybo("d3cfc4", .46); PEN = ybo("d2d0c9", .40); TVN = duvarb("c6c5bd", False); DV = duvarb("9fa9a4", False)
 PET = dz("d3cfc4", .44, gur=.03, kab=.00006); ALT = mtl("b08a3e", .32); KROM = mtl("9aa0a6", .30); KARM = mtl("4a4c50", .5)
-CEV = ahs("6f4a2c", .52, kab=.00030); MES = ahs("8a6238", .52, kab=.00045); KOY = ahs("3f2a1a", .44); SYH = dz("17181b", .5); SYM = dz("23252a", .78); DER = dz("4a2f22", .52, gur=.16, kab=.0004, ol=70.); DER2 = dz("6d4a30", .55, gur=.12, kab=.0003, ol=70.)
+CEV = ahs("6f4a2c", .52, kab=.00030, dalga=.45); MES = ahs("8a6238", .52, kont=.8, kab=.00040, dalga=.26); KOY = ahs("55392a", .50, kab=.00035, dalga=.5); SYH = dz("17181b", .5); SYM = dz("23252a", .78); DER = dz("4a2f22", .52, gur=.16, kab=.0004, ol=70.); DER2 = dz("6d4a30", .55, gur=.12, kab=.0003, ol=70.)
 def oku(ad): d = np.load(SIM+ad+".npz"); return d["V"], [tuple(int(i) for i in f if i >= 0) for f in d["F"]], d["L"], d
 def var(ad): return os.path.exists(SIM+ad+".npz")
 def K(s, p, m, r=(0,0,0), pah=.004, seg=3, **k): return kutu(s, p, m, r, pah=pah, seg=seg, **k)
@@ -136,6 +136,7 @@ def saksi_(p):
 # ------------------------------------------------------------------ yatak
 GOZ = (-1.2+1.32, .8, -1.15+.72)      # yastıktaki göz, yatak uzayında: bu yakındaki kumaş bir kat sık
 def yakin(px): return lambda c, e: e/max(math.dist(c, GOZ), .12)*586 > px      # kareye düşen kenarı px'i aşan yüz
+def dikis_pay(u, en, yk): t = max(0., min(1., (en+.004-u)/.008)); return yk*t*t*(3-2*t)      # u: kenara uzaklık; dikişten dışarısı bir kat daha dolgun
 def alt_sil(o, f):
     """başka yüzeye yaslanan, hiç görünmeyen iç yüzleri atar (köşe normali önceden sabitlenir, kenar gölgesi değişmez). f(ortalama dikim koordinatı)"""
     bm = bmesh.new(); bm.from_mesh(o.data); a = bm.verts.layers.float_vector["loc"]; bmesh.ops.delete(bm, geom=[q for q in bm.faces if f(sum((v[a] for v in q.verts), Vector())/len(q.verts))], context='FACES'); bm.to_mesh(o.data); bm.free(); return o
@@ -158,8 +159,8 @@ def yatak_():
         with yog(.8): sl = yumru((1.02, .19, 1.99), (14, 14, 14), NEV, (0, .425, -.005), n=34, f=lambda c: buz(c), eksen=0)
         bm = bmesh.new(); bm.from_mesh(sl.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -.8 or (f.normal.y > .8 and f.calc_center_median().z > .10 and abs(f.calc_center_median().x) < .47)], context='FACES'); bm.to_mesh(sl.data); bm.free()
         if var("battaniye"):
-            V, F, L, d = oku("battaniye"); F = [f for f in F if not (V[list(f), 0].max() < -.555 and V[list(f), 1].max() < .43)]; V, F, L = incelt(V, F, L, yakin2(20., 9.5, .31, .0)); kumas_ekle(V, F, L, YOR, kal=.0105, serit=7, ad="battaniye")
-        if var("carsaf"): V, F, L, d = oku("carsaf"); V, F, L = incelt(V, F, L, yakin2(26., 11., .36, .1)); kumas_ekle(V, F, L, CAR, kal=.0024, serit=3, ad="carsaf")
+            V, F, L, d = oku("battaniye"); F = [f for f in F if not (V[list(f), 0].max() < -.555 and V[list(f), 1].max() < .43)]; V, F, L = incelt(V, F, L, yakin2(20., 9.5, .31, .0)); kumas_ekle(V, F, L, YOR, kal=.0105, serit=7, ad="battaniye", pay=lambda l: dikis_pay(min(l[0]-bat[0], bat[1]-l[0], l[2]-bat[2], bat[3]-l[2]), .034, .0024))
+        if var("carsaf"): V, F, L, d = oku("carsaf"); V, F, L = incelt(V, F, L, yakin2(26., 11., .36, .1)); kumas_ekle(V, F, L, CAR, kal=.0024, serit=3, ad="carsaf", pay=lambda l: dikis_pay(.50-l[2], .030, .0012))
         if var("yastik"):
             V, F, L, d = oku("yastik"); V, F, lk = incelt(V, F, L, yakin2(28., 9., .20, 9.)); alt_sil(kumas_ekle(V, F, lk, YAS, kal=.0026, serit=9, ad="yastik", kat=lambda l: .85 if l[1] > .1 else 0.), lambda l: l.y < .35 and -.29 < l.x < .20 and abs(l.z) < .19)
 def komodin_():
@@ -436,7 +437,7 @@ def evrak_(p, r):
 def yer_():
     kilim_(); grup("esya"); yk = 0.
     for ad, a, (w, k, h), dx in (("sozluk", 0, (.150, .044, .215), 0.), ("deniz", 14, (.138, .028, .200), .004), ("polis", 31, (.130, .030, .190), -.003), ("sigorta", 20, (.140, .034, .200), .002)): kitap(ad, (w, k, h), (-.02+dx, yk+k/2+.0004, -1.42), (0, 180+a, 0)); yk += k+.0004
-    kitap("roman", (.128, .028, .190), (.60, .0144, -.70), (0, 205, 0), ezik=.007)
+    kitap("deniz", (.130, .024, .190), (.60, .0124, -.70), (0, 205, 0), ezik=.007)
     with ic((-1.72, 0, 1.42)):                    # hasır sepet: hasır örgü, taşan çamaşır
         SP = hasir(); n, m = 80, 7; nk = 16
         for i in range(nk):
