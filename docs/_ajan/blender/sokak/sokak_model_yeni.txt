@@ -87,7 +87,7 @@ vec3 lamba_pusu(vec3 k, vec3 v, float uz) {
 }
 vec3 pusla(vec3 c, vec3 k, vec3 v, float uz) {
 	float t = exp(-max(uz - 5.0, 0.0) * pus_yog);
-	return mix(mix(pus, gok(vec3(0.0, 0.12, 0.0)), smoothstep(40.0, 120.0, uz)), c, t) + lamba_pusu(k, v, uz);
+	return mix(mix(pus, gok(vec3(0.0, 0.12, 0.0)), smoothstep(40.0, 120.0, uz)), c, t) + lamba_pusu(k, v, uz) + vec3(0.0021, 0.0022, 0.0031);      // son terim: nemli havanın gözdeki perdesi (siyaha ezilme olmaz)
 }
 /// lambalar: x = gölgesiz mat ışık (parlaklık), yzw = ayna parıltısı
 vec4 lamba_parla(vec3 p, vec3 n, vec3 v, float kaba, vec3 F0) {
@@ -212,6 +212,7 @@ void fragment() {
 		L = kup(texture(is_a, UV).rgb) * is_m * 3.0 * dot(b, w) / max(w.x + w.y + w.z, 1e-3);
 		gor = clamp(L.r / max(lp.x * lmb_renk.r, 0.02) * 1.35 - 0.15, 0.0, 1.0);
 	}
+	L += vec3(0.012, 0.013, 0.019) * (0.35 + 0.65 * o.r);        // gece göğünün taban dolgusu
 	L += garaj_isigi(dn, nw);
 	vec3 mat_ = a * (1.0 - met) * L;
 	vec3 r = reflect(-v, sw);
@@ -224,7 +225,7 @@ void fragment() {
 		vec3 cn = normalize(sw + dm * 0.55);
 		float cv = clamp(dot(cn, v), 0.0, 1.0);
 		float f = 0.055 + 0.945 * pow(1.0 - cv, 4.6);
-		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5)) * cila;
+		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5)) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
 	}
 	vec3 c = (mat_ + ay) * isik_guc + doy(isima, 1.6);
 	vec3 kam = (INV_VIEW_MATRIX[3].xyz - ofs);
@@ -369,8 +370,8 @@ void fragment() {
 	}
 	// Su: yüzeyin çukurlarına dolar; kıyısı agregaya göre girintili
 	float su = (h.g - 0.5) * 2.0;
-	if (kar) su = su * 1.15 + 0.10 + (0.42 - nh.b) * 0.55 + kc * 0.25 + 0.42 * exp(-pow((p.x + 0.9) / 1.25, 2.0) - pow((p.y - 4.15) / 0.40, 2.0)) + 0.36 * exp(-pow((p.x - 1.9) / 0.8, 2.0) - pow((p.y - 3.85) / 0.30, 2.0));      // kapının önünde iki ince su birikintisi
-	else su += (0.40 - nh.b) * 0.035 + ct * 0.08;        // kıyı agregayla hafif girintili, testere dişi değil
+	if (kar) su = su * 1.15 + 0.10 + (0.42 - nh.b) * 0.55 + kc * 0.25 + 0.62 * exp(-pow((p.x + 0.9) / 1.25, 2.0) - pow((p.y - 4.15) / 0.42, 2.0)) + 0.40 * exp(-pow((p.x - 1.9) / 0.8, 2.0) - pow((p.y - 3.85) / 0.30, 2.0));      // kapının önünde iki ince su birikintisi
+	else su += (0.40 - nh.b) * 0.035 + ct * 0.08 + 0.62 * exp(-pow((p.x + 1.7) / 1.7, 2.0) - pow((p.y - 7.75) / 0.62, 2.0)) - 0.9 * exp(-pow((p.x + 6.4) / 1.3, 2.0) - pow((p.y - 12.6) / 1.1, 2.0));        // kıyı agregayla hafif girintili, testere dişi değil
 	if (tas) su -= 0.35;
 	float yum = 0.055 + 0.0030 * uz;
 	float w = smoothstep(-yum * 0.4, yum, su);
@@ -400,6 +401,7 @@ void fragment() {
 	L = mix(L, lp.x * lmb_renk * 0.8 + vec3(0.020, 0.026, 0.050), dis);
 	gor = mix(gor, 0.9, dis);
 	if (!tas) L *= mix(1.0, clamp(dot(n, normalize(vec3(0.0, 1.0, 0.0) + v * 0.15)), 0.0, 1.0) * 1.05, 0.8);
+	L += vec3(0.010, 0.011, 0.017);
 	vec3 gi = garaj_isigi(dn, n);
 	L += gi;
 	vec3 dip = mix(a, a * vec3(0.55, 0.62, 0.66), w * smoothstep(0.0, 0.35, su));

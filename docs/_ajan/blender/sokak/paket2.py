@@ -28,8 +28,9 @@ def kucult(y):
         cik += b"\0"*(-len(cik)%4); v["byteOffset"] = len(cik); v["byteLength"] = len(d); cik += d
     cik += b"\0"*(-len(cik)%4); j["buffers"] = [{"byteLength":len(cik)}]; h = json.dumps(j,separators=(",",":")).encode(); h += b" "*(-len(h)%4); open(y,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(h)+len(cik))+struct.pack("<I4s",len(h),b"JSON")+h+struct.pack("<I4s",len(cik),b"BIN\0")+cik)
 UZ = {"bina1b":0.20,"bina2":0.32,"bina2b":0.32,"bina3":0.20,"bina4":0.24,"bina5":0.20,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
-def uzak(y): return y["ad"] in UZ and not (-13.5 < y["p"][0] < 21.)
-def sade(o,pay,yaprak=False):
+ORTA = {"bina1":(0.62,0.02),"bina3":(0.62,0.02),"bina5":(0.62,0.02),"bina4":(0.75,0.02),"araba":(0.72,0.),"araba2":(0.70,0.),"araba3":(0.70,0.),"araba4":(0.70,0.),"rogar":(0.45,0.),"kedi_a":(0.55,0.),"kedi_b":(0.55,0.),"kedi_c":(0.45,0.),"tepe":(0.48,0.11)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
+def uzak(y): return y["ad"] in UZ and not (-13.5 < y["p"][0] < (12. if y["ad"][:4] in ("arab","agac") else 20.))
+def sade(o,pay,yaprak=False,esik=0.11):
     """uzak ağ: küçük kopuk parçalar (şişe, halka, vida) atılır, kalan kenar çökertmeyle azalır, normaller yeniden ağırlıklanır"""
     import bmesh, agirlikli_bl; bm = bmesh.new(); bm.from_mesh(o.data); T0 = sum(len(f.verts)-2 for f in bm.faces); gor = set(); at = []
     bm.verts.ensure_lookup_table(); k = 0
@@ -47,7 +48,7 @@ def sade(o,pay,yaprak=False):
             if k%2: at += P
             else:
                 for q in P: q.co = m+(q.co-m)*1.38
-        elif b < 0.11: at += P
+        elif b < esik: at += P
     bmesh.ops.delete(bm,geom=at,context='VERTS'); bm.to_mesh(o.data); T1 = sum(len(f.verts)-2 for f in bm.faces); bm.free()
     if not yaprak:
         d = o.modifiers.new("d",'DECIMATE'); d.ratio = min(1.,pay*T0/max(1,T1)); bpy.ops.object.modifier_apply(modifier="d")
@@ -61,7 +62,7 @@ for g in gr:
     with bpy.data.libraries.load(O+g+".blend") as (a,b): b.meshes = [m for m in a.meshes if m == g]
     me = b.meshes[0]; n = len(me.vertices); C = np.zeros((n,4),np.float32)
     if "isr" in me.attributes and "isi" in me.attributes:
-        v = np.empty(n*3,np.float32); me.attributes["isr"].data.foreach_get("vector",v); k = np.empty(n,np.float32); me.attributes["isi"].data.foreach_get("value",k); k = np.round(k).astype(int); var = v.reshape(-1,3).max(1) > 1e-5; kim = sorted({int(q) for q in k[var]}); assert len(kim) < 126, g; SIRA[g] = {q:i+1 for i,q in enumerate(kim)}; C[:,:3] = np.clip(v.reshape(-1,3)/16,0,1)**(1/3); C[:,3] = np.array([SIRA[g].get(int(q),0) if t else 0 for q,t in zip(k,var)],np.float32)/255
+        v = np.empty(n*3,np.float32); me.attributes["isr"].data.foreach_get("vector",v); k = np.empty(n,np.float32); me.attributes["isi"].data.foreach_get("value",k); k = np.round(k).astype(int); [v.reshape(-1,3).__setitem__(k == q,v.reshape(-1,3)[k == q]*g_) for q,g_ in YR.ISIK_PAY.items()]; var = v.reshape(-1,3).max(1) > 1e-5; kim = sorted({int(q) for q in k[var]}); assert len(kim) < 126, g; SIRA[g] = {q:i+1 for i,q in enumerate(kim)}; C[:,:3] = np.clip(v.reshape(-1,3)/16,0,1)**(1/3); C[:,3] = np.array([SIRA[g].get(int(q),0) if t else 0 for q,t in zip(k,var)],np.float32)/255
     else: SIRA[g] = {}
     if AD and g not in AD: bpy.data.meshes.remove(me); continue
     if "tur" in me.attributes: t = np.empty(n,np.float32); me.attributes["tur"].data.foreach_get("value",t); C[:,0] = t
@@ -71,9 +72,10 @@ for g in gr:
     if g == "zemin" and not me.uv_layers: me.uv_layers.new(name="UVMap")
     me.materials.clear(); me.materials.append(bpy.data.materials.new(g)); o = bpy.data.objects.new(g,me); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     ren = bool(SIRA[g]) or g == "zemin"
-    if g == "tepe": print("SADE tepe",sade(o,0.55))
+    yed = o.data.copy() if g in UZ and not g.startswith("agac") else None
+    if g in ORTA: print("ORTA",g,sade(o,ORTA[g][0],esik=ORTA[g][1]))
     b_ = yaz(g,"false" if g.startswith("agac") or g == "zemin" else "true",ren)
-    if g in UZ and any(uzak(y) for y in YR.Y if y["ad"] == g): print("SADE",g,sade(o,UZ[g],g.startswith("agac"))); b_ += yaz(g+"_u","false",ren)
+    if g in UZ and any(uzak(y) for y in YR.Y if y["ad"] == g): o.data = yed or o.data; print("SADE",g,sade(o,UZ[g],g.startswith("agac"))); b_ += yaz(g+"_u","false",ren)
     bpy.data.objects.remove(o)
     if os.path.exists(O+g+"_cam.glb"): open(HED+g+"_cam.glb","wb").write(open(O+g+"_cam.glb","rb").read()); imp(HED+g+"_cam.glb",SAHNE%("false","false"))
     for tur,hd,q,nm in (("renk","renk",86,2),("orm","orm",84,2),("normal","kabart",86,1)):

@@ -22,7 +22,7 @@ def malzeme(ad, isima):
     lp = N("ShaderNodeAddShader"); L(mx.outputs[0],lp.inputs[0]); L(e.outputs[0],lp.inputs[1]); L(lp.outputs[0],ck.inputs[0]); nm = N("ShaderNodeNormalMap"); nm.name = "YON"; m.cycles.emission_sampling = "NONE"; return m
 def _sondur(me, ids):
     if "isr" in me.attributes:
-        n = len(me.vertices); v = np.empty(n*3,np.float32); me.attributes["isr"].data.foreach_get("vector",v); k = np.empty(n,np.float32); me.attributes["isi"].data.foreach_get("value",k); on = np.isin(np.round(k).astype(int),list(ids)); v.reshape(-1,3)[~on] = 0; me.attributes["isr"].data.foreach_set("vector",v)
+        n = len(me.vertices); v = np.empty(n*3,np.float32); me.attributes["isr"].data.foreach_get("vector",v); k = np.empty(n,np.float32); me.attributes["isi"].data.foreach_get("value",k); on = np.isin(np.round(k).astype(int),list(ids)); v.reshape(-1,3)[~on] = 0; kk = np.round(k).astype(int); [v.reshape(-1,3).__setitem__(kk == q,v.reshape(-1,3)[kk == q]*g) for q,g in YR.ISIK_PAY.items() if (kk == q).any()] if len(ids) != len(ALAN) else None; me.attributes["isr"].data.foreach_set("vector",v)
 def koy(sc, y, tam, tek=False):
     """tam: bütün yanan yüzeyler ışır (yansıma görüntüsü, yer başına ağ); değilse yalnız lambası olmayan alanlar (kapı camı, harf) ve ağ paylaşılır (BVH bir kez kurulur). tek: pişecek nesne, kendi ağı"""
     yeni = y["ad"] not in AG; me = ag(y["ad"])
