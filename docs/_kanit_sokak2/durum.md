@@ -11,3 +11,5 @@
 - Karar: aynalı yer yok (tabela ters okunurdu); aynı binanın tekrarı yerine beş bina türü + iki renk/dükkân çeşidi, her yerde başka pencereler yanıyor. Tek açık bakkal var.
 - Karar: Godot'nun kendi uzak-ağ üreticisi ağırlıklı normalli ağlarda iş görmüyor; uzak yerler için sade ağ (`*_u.glb`) Blender'da üretiliyor, doku ve ışık aynı.
 - Karar: kırık karolar ve kaldırım çatlakları gölgelendiricide çiziliyor (karo ızgarasıyla birebir hizalı kalsın diye).
+- 22 Aralık 20:40 — Yeni betik (yedekte: `docs/_ajan/blender/sokak/sokak_model_yeni.txt`; paket hazır olunca `scripts/level/`e girecek) küçük projede: kaportada yağmur damlası, aşağı bakan yansımada ıslak yol, bordür yan yüzü düzgün. Yatak odası penceresi denendi: sokak kaydırılmış konumda da doğru ışıkta. Doku ve taslak ışık yeniden pişiyor. Açık: üçgen sayısı (cadde 2,3 M; sade ağlar pakette ölçülecek), klasör boyutu, eleştirmen turu yapılmadı.
+- Gözlem (dokunulmadı): yatak odasında cam kanatların arkası açık kanada göre çok koyu. Koda göre `yatak_model.gd`'deki CAM ekran dokusunu yeniden sRGB'ye çevirmeden yazıyor; eski sokakla karşılaştırılıp doğrulanmadı.

@@ -22,7 +22,8 @@ uniform sampler2D yn_cephe : hint_default_transparent, filter_linear_mipmap, rep
 uniform sampler2D yn_esya : hint_default_transparent, filter_linear_mipmap, repeat_disable;      // önlerindeki arabalar, lambalar, ağaçlar
 uniform sampler2D yn_garaj : hint_default_black, filter_linear_mipmap, repeat_disable;           // açık kepenkten görünen tamirhane
 uniform float yn_m = 10.0;
-varying vec3 dn;
+varying vec3 dn;                            // sokağın kendi koordinatı
+uniform vec3 ofs = vec3(0.0);               // sokak kökünün dünyadaki yeri (yatak odasından görünen sokak kaydırılmış durur)
 //RENK
 vec3 kup(vec3 c) { return c * c * c; }
 vec3 doy(vec3 c, float d) {                  // d'nin üstü yumuşak doyar: ışıklı cam patlamasın, rengi kalsın
@@ -61,12 +62,14 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 		}
 	}
 	c = mix(pus, c, exp(-u * pus_yog));
+	vec3 zm = mix(vec3(0.030, 0.018, 0.012), vec3(0.009, 0.006, 0.005), smoothstep(0.0, 0.5, -r.y));       // aşağı bakan yansıma: ıslak yol
+	c = mix(c, zm, smoothstep(0.10, -0.25 - yay * u, h.y));
 	float ue = ((ileri ? 14.6 : 5.3) - p.z) / rz;
 	if (ue > 0.05) {
 		vec3 e = p + r * ue;
 		if (abs(e.x) < 32.0 && e.y < 18.0) {
 			vec4 a = oku(yn_esya, vec2((e.x + 32.0) / 64.0, 1.0 - max(e.y, 0.0) / 18.0), ust, log2(1.0 + yay * ue * 48.0));
-			c = mix(c, a.rgb, a.a * smoothstep(0.05, 0.6, ue));
+			c = mix(c, a.rgb, a.a * smoothstep(0.05, 0.6, ue) * smoothstep(-0.45, -0.10, e.y));
 		}
 	}
 	return c;
@@ -150,8 +153,26 @@ uniform ivec4 yan = ivec4(0);               // yanan iç lambalar (128 bit)
 //ORTAK
 varying flat vec3 isima;
 varying vec3 al_l;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+/// kaportada duran yağmur damlaları: baskın eksende hücre başına bir damla, normali kabartır
+vec3 damla(vec3 p, vec3 n, float uz) {
+	vec3 an = abs(n);
+	vec3 u = an.x > an.z && an.x > an.y ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+	vec3 w = an.y > max(an.x, an.z) ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+	vec3 t = vec3(0.0);
+	for (int k = 0; k < 2; k++) {
+		vec2 q = vec2(dot(p, u), dot(p, w)) * (k == 0 ? 46.0 : 88.0) + float(k) * 5.7;
+		vec2 i = floor(q);
+		float s = h21(i + 1.9);
+		vec2 f = fract(q) - 0.5 - (vec2(h21(i), h21(i + 7.1)) - 0.5) * 0.5;
+		f.y *= an.y > 0.7 ? 1.0 : 0.72;                // dik yüzde aşağı uzar
+		float b = 0.10 + 0.20 * fract(s * 7.0);
+		t += (u * f.x + w * f.y) / b * smoothstep(b, b * 0.55, length(f)) * step(0.48, s);
+	}
+	return t * (1.0 - smoothstep(3.5, 9.0, uz));
+}
 void vertex() {
-	dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs;
 	int k = int(COLOR.a * 255.0 + 0.5);
 	isima = vec3(0.0);
 	if (k > 0 && ((yan[k / 32] >> (k % 32)) & 1) == 1) isima = kup(COLOR.rgb) * 16.0;
@@ -199,11 +220,14 @@ void fragment() {
 	float ic = canli ? 1.0 : clamp(0.25 + L.r * 3.0 + L.b * 2.0, 0.0, 1.0);        // kuytuda ayna da kararır
 	vec3 ay = lp.yzw * gor * mix(ay_pay, 1.0, 0.5) + cevre(dn, normalize(r), kb * kb * 0.9) * F * o.r * ic * ay_pay;
 	if (cila > 0.0) {                       // vernik: üstte ince, pürüzsüz ikinci kat; yağmur damlaları
-		float f = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-		ay += (lamba_parla(dn, sw, v, 0.10, vec3(0.04)).yzw * gor + cevre(dn, normalize(r), 0.012) * f * ic) * cila;
+		vec3 dm = canli ? vec3(0.0) : damla(dn, sw, length(VERTEX));
+		vec3 cn = normalize(sw + dm * 0.55);
+		float cv = clamp(dot(cn, v), 0.0, 1.0);
+		float f = 0.055 + 0.945 * pow(1.0 - cv, 4.6);
+		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5)) * cila;
 	}
 	vec3 c = (mat_ + ay) * isik_guc + doy(isima, 1.6);
-	vec3 kam = INV_VIEW_MATRIX[3].xyz;
+	vec3 kam = (INV_VIEW_MATRIX[3].xyz - ofs);
 	c = pusla(doy(c, 1.5), kam, -v, length(VERTEX));
 	al_l = a * (1.0 - met);
 	ALBEDO = cik(al_l);
@@ -221,7 +245,7 @@ render_mode ambient_light_disabled, cull_disabled, depth_draw_never, blend_mix, 
 uniform vec3 ton = vec3(0.010, 0.013, 0.016);
 uniform float koyu = 0.10;
 //ORTAK
-void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void fragment() {
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
@@ -238,7 +262,7 @@ void fragment() {
 	vec3 c = cevre(dn, reflect(-v, n), 0.004) * fr + lamba_parla(dn, n, v, 0.10, vec3(0.04)).yzw * 0.7;
 	float al = clamp(koyu + fr + d * 0.10 + max(c.r, max(c.g, c.b)) * 0.25, 0.0, 1.0);
 	float uz = length(VERTEX);
-	c = pusla(doy((c + ton * koyu) * isik_guc / al, 1.5), INV_VIEW_MATRIX[3].xyz, -v, uz);
+	c = pusla(doy((c + ton * koyu) * isik_guc / al, 1.5), (INV_VIEW_MATRIX[3].xyz - ofs), -v, uz);
 	ALBEDO = cik(c);
 	ALPHA = al;
 	FOG = vec4(0.0);
@@ -260,7 +284,7 @@ uniform float ayna_guc = 1.0;
 varying vec3 al_l;
 varying vec3 nw_l;
 varying float kb_l;
-void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 halka(vec2 p) {                 // yağmur damlası halkaları: hücre başına bir damla
 	vec2 t = vec2(0.0);
@@ -345,7 +369,7 @@ void fragment() {
 	}
 	// Su: yüzeyin çukurlarına dolar; kıyısı agregaya göre girintili
 	float su = (h.g - 0.5) * 2.0;
-	if (kar) su = su * 0.9 - 0.02 + (0.42 - nh.b) * 0.55 + kc * 0.25;
+	if (kar) su = su * 1.15 + 0.10 + (0.42 - nh.b) * 0.55 + kc * 0.25 + 0.42 * exp(-pow((p.x + 0.9) / 1.25, 2.0) - pow((p.y - 4.15) / 0.40, 2.0)) + 0.36 * exp(-pow((p.x - 1.9) / 0.8, 2.0) - pow((p.y - 3.85) / 0.30, 2.0));      // kapının önünde iki ince su birikintisi
 	else su += (0.40 - nh.b) * 0.10 + ct * 0.10;
 	if (tas) su -= 0.35;
 	float yum = 0.030 + 0.0022 * uz;
@@ -353,7 +377,7 @@ void fragment() {
 	float isl = smoothstep(-0.55, 0.0, su);                       // kıyıya yaklaştıkça koyulur, parlar
 	float solma = 1.0 - 0.88 * smoothstep(2.5, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
 	vec2 egim = (nh.rg * 2.0 - 1.0) * solma * (kar ? 1.0 : 0.8);
-	float kb = kar ? mix(0.56, 0.34, isl) : mix(0.60, 0.36, isl);
+	float kb = kar ? mix(0.46, 0.24, isl) : mix(0.52, 0.28, isl);
 	if (tas) kb = 0.46;
 	kb = sqrt(kb * kb + (1.0 - solma) * 0.030);
 	a *= mix(0.95, 0.52, isl);
@@ -397,9 +421,9 @@ void fragment() {
 		tw += ag;
 	}
 	y /= tw;
-	float ory = mix(0.60, 1.0, w) * mix(0.35, 1.0, clamp(L.r * 5.0 + L.b * 3.0, 0.0, 1.0));
+	float ory = mix(0.85, 1.0, w) * mix(0.35, 1.0, clamp(L.r * 5.0 + L.b * 3.0, 0.0, 1.0));
 	vec3 c = (mat_ + (y * ory + lp.yzw * gor * mix(0.75, 1.0, w)) * ayna_guc) * isik_guc;
-	c = pusla(doy(c, 1.4), INV_VIEW_MATRIX[3].xyz, -v, uz);
+	c = pusla(doy(c, 1.4), (INV_VIEW_MATRIX[3].xyz - ofs), -v, uz);
 	al_l = dip;
 	ALBEDO = cik(dip);
 	EMISSION = cik(c);
@@ -414,7 +438,7 @@ void fragment() {
 const KOD_GOK := """shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled, depth_draw_never;
 //ORTAK
-void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float gur(vec2 p) {
 	vec2 i = floor(p);
@@ -433,7 +457,7 @@ float fbm(vec2 p) {
 	return t;
 }
 void fragment() {
-	vec3 kam = INV_VIEW_MATRIX[3].xyz;
+	vec3 kam = (INV_VIEW_MATRIX[3].xyz - ofs);
 	vec3 r = normalize(dn - kam);
 	vec3 c = gok(r);
 	if (r.y > 0.0) {
@@ -517,6 +541,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 	var kok := Node3D.new()
 	kok.name = "Sokak"
 	root.add_child(kok)
+	var tum: Array[ShaderMaterial] = []
 	var ort := _ortam(j, sec)
 	var ag := {}
 	var dk := {}
@@ -584,6 +609,18 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 		kok.set_meta("araba", [ag["araba2"], ma, ag["araba2_cam"], cam_o])
 	else:
 		kok.set_meta("araba", [null, null, null, null])
+	for q in kok.get_children():
+		if q is MeshInstance3D and q.material_override is ShaderMaterial:
+			tum.append(q.material_override)
+	if ag.get("araba2") != null:
+		tum.append(kok.get_meta("araba")[1])
+	var yer := func() -> void:
+		if is_instance_valid(kok) and kok.is_inside_tree():
+			for m in tum:
+				m.set_shader_parameter("ofs", kok.global_position)
+	yer.call()
+	kok.tree_entered.connect(func() -> void: yer.call_deferred())
+	yer.call_deferred()
 	return kok
 
 

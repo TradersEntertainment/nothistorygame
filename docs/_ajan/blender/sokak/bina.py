@@ -208,7 +208,7 @@ def kapi(x,w,h,z=-0.13,kim=950,renk="2c3a33",tip=0):
 def tabela(t,x,y,w,h,zemin,harf="f2e6c4",boy=None,lamba_=True,kim=960,z=0.0,font="title.ttf"):
     """koyu zemin, açık harf (parlaklık oranı > 5:1), iki küçük tabela lambası"""
     k1((w,h,0.09),(x,y,z+0.045),S.z.boyali(zemin,0.45,0.35,pas=0.4),pah=0.012); [k1((w+0.03,0.03,0.11),(x,y+s*h/2,z+0.05),DEM) for s in (-1,1)]; [k1((0.03,h,0.11),(x+s*w/2,y,z+0.05),DEM) for s in (-1,1)]
-    o = yazi(t,(x,y-0.01,z+0.10),boy or h*0.62,S.z.duz(harf,0.5,gur=0.04,kir=0.2),0.02,font=font); yog(o,1.3)
+    o = yazi(t,(x,y-0.01,z+0.10),boy or h*0.62,S.z.duz(harf,0.5,gur=0.04,kir=0.2),0.02,font=font); yog(o,2.4)
     if lamba_:
         for q in ((-0.25,0.25) if w > 2.2 else (0.,)):
             with ic((x+q*w,y+h/2+0.04,z)): boru([(0,0,0.02),(0,0.12,0.10),(0,0.15,0.28),(0,0.07,0.36)],0.010,DEM,7); torna([(0.02,0.05),(0.03,0.035),(0.075,-0.01),(0.095,-0.05),(0.09,-0.05),(0.03,0.02)],(0,0.045,0.37),S.z.boyali("24302b",0.4,0.6),(20,0,0),18); ampul((0,0.012,0.375),kim,"ffc27a",0.95)
