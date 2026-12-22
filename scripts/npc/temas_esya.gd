@@ -155,7 +155,7 @@ func _ayak(mi: MeshInstance3D) -> Array:
 	var iz: Array = _taban[ka]
 	var guc := 1.0
 	var or_ := kut.get_center()
-	if iz[2] >= 0.42:
+	if iz[2] >= (0.42 if iz[3] else 0.7):                                  # dağınık kalas yığını 0,53, silindir 0,56, kutu 1
 		var b0: Vector2 = iz[0]
 		var b1: Vector2 = iz[1]
 		or_[j] = (b0.x + b1.x) * 0.5
