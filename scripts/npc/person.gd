@@ -804,6 +804,11 @@ func reach_to(target: Vector3, hold := 0.4, left := false) -> void:
 		Stage.work_end(self)
 
 
+## W20 FX-E: geri alma bayrağı (GDERI_FXE0=1 bu dalın bütün değişikliklerini kapatır)
+static var FXE := not OS.has_environment("GDERI_FXE0")
+static var FXE_FICI := FXE and not OS.has_environment("GDERI_FXEFICI0")
+
+
 ## Önünde yük taşır (sandık, sepet ya da çuval) ve "carry" hareketine geçer.
 func carry(kind := "crate") -> void:
 	var c := Node3D.new()
@@ -842,9 +847,19 @@ func carry(kind := "crate") -> void:
 			else:
 				Props.ball(c, 0.24, Vector3(0, 0.13, 0), Color("5a4630"), Vector3(1, 0.45, 1), 6)
 		"barrel":
-			Props.cyl(c, 0.2, 0.46, Vector3(0, 0.05, 0), Color("7a5634"), Vector3(90, 0, 0), 10)
-			for z: float in [-0.14, 0.14]:
-				Props.cyl(c, 0.205, 0.04, Vector3(0, 0.05, z), Color("3a3634"), Vector3(90, 0, 0), 10)
+			if FXE_FICI:
+				# W20 FX-E: fıçı DİK, göğse/karna dayalı kucaklanır (gerçek taşıma: fıçı gövdeye yaslanır, kollar yanlarından
+				# sarar, eller yüzeyin önüne kıvrılır). Eskiden uzun ekseni ileri yatıktı: eller düz uçlara (yarıçap 0,5) yapışık,
+				# avuç fıçının üstünde düz görünüyordu (26 biz-erkek). Merkez dirsek bandında (g_deri _kucak KUCAK_ALT)
+				c.position.y = 1.06
+				c.set_meta("fici_dik", true)
+				Props.cyl(c, 0.2, 0.46, Vector3.ZERO, Color("7a5634"), Vector3.ZERO, 10)
+				for y: float in [-0.14, 0.14]:
+					Props.cyl(c, 0.205, 0.04, Vector3(0, y, 0), Color("3a3634"), Vector3.ZERO, 10)
+			else:
+				Props.cyl(c, 0.2, 0.46, Vector3(0, 0.05, 0), Color("7a5634"), Vector3(90, 0, 0), 10)
+				for z: float in [-0.14, 0.14]:
+					Props.cyl(c, 0.205, 0.04, Vector3(0, 0.05, z), Color("3a3634"), Vector3(90, 0, 0), 10)
 		"plank":
 			# Omuzda: sağ omzun üstünde, gövdeye paralel (gövdenin ve başın dışında), arka ucu biraz aşağıda
 			c.position = Vector3(0.3, 1.43, 0.0)
@@ -1683,11 +1698,119 @@ func receive_item(model: Node3D, from: Vector3, read := false, spin := true) -> 
 		return
 	get_tree().current_scene.add_child(model)
 	model.global_position = from
+	if FXE_AL and await _al_ucan(model, read, spin):
+		return
 	var to := global_position + Vector3(0, 1.25 * scale.y, 0) + global_transform.basis.z * 0.35
 	var tw := create_tween()
 	tw.tween_property(model, "global_position", to, 0.05 if GameState.autotest else 0.45).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	hold_item(model, read, spin)
+
+
+## W20 FX-E ALAN UZANIP ALIR (Handover.pass_to, sahnelerin receive_item'ı: 23 İsmail kartvizit, 10a/12 iç oğlanı, Fatih):
+## eskiden eşya alanın göğsünün önüne (1,25 m) 0,45 sn uçuyor, hold_item onu tek karede bebeğin sarkık eline (0,72 m)
+## atlatıyor, model eli eşyaya geç varıyordu. Şimdi eşya alanın kol erimindeki buluşma noktasına (göğsün önü, sağ omzun
+## önüne yakın) DEVIR_AL'da gelirken alan aynı sürede eşyaya uzanır (_uzan_w; el hedefi eşyanın ortası); buluşunca aynı
+## düğüm alanın eline geçer (dünya dönüşümü korunur) ve receive_from'un tutuşa kayma yolundan (_devir_tutus) tutuşa iner.
+## Modelsiz (GDeri giyili değil) alan eski yoldan. Döner: true (eşya alındı), false (eski yol uygulanmalı).
+## GDERI_FXE0=1 ya da GDERI_FXEAL0=1: eski yol
+static var FXE_AL := FXE and not OS.has_environment("GDERI_FXEAL0")
+const AL_ONDE := 0.36        # buluşma: göğüs hizasında omzun önünde (m)
+const AL_ICE := 0.4          # sağ omuzdan göğüs ortasına doğru oran
+
+func _al_ucan(model: Node3D, read: bool, spin: bool) -> bool:
+	var gd_a = get_node_or_null("GDeri")
+	if rig == null or _arm_r == null or _elbow_r == null or gd_a == null or not gd_a.has_method("giyili") or not gd_a.giyili() \
+			or not gd_a.has_method("omuz_erim"):
+		return false
+	var oa: Array = gd_a.omuz_erim("r")
+	if oa.is_empty() or oa[0] == Vector3.INF:
+		return false
+	var ileri := global_transform.basis.z
+	ileri.y = 0.0
+	ileri = ileri.normalized() if ileri.length() > 0.01 else Vector3.FORWARD
+	var om: Vector3 = oa[0]
+	var gogus := global_position + Vector3(0, 1.12 * scale.y, 0) + ileri * 0.28 * scale.y
+	var M := om.lerp(Vector3(gogus.x, om.y, gogus.z), AL_ICE) + ileri * AL_ONDE * scale.y
+	M.y = lerpf(om.y, gogus.y, 0.7)
+	# Kol eriminde (DEVIR_ERIM_PAY): uzanan el eşyaya varır
+	var ra := float(oa[1]) * DEVIR_ERIM_PAY
+	if M.distance_to(om) > ra:
+		M = om + (M - om).normalized() * ra
+	rig.lock += 1
+	if FXE_AL2:
+		return await _al_uzan(model, read, spin, om, ra, gd_a)
+	if gd_a.get("_w2") != null and float(gd_a.get("_w2")) < Rig.EMOTE_W2:
+		if float(gd_a.get("_w2")) <= 0.0:
+			rig.kol_dinlen()
+		var bek := 0.0
+		while is_inside_tree() and is_instance_valid(model) and float(gd_a.get("_w2")) < Rig.EMOTE_W2 and bek < Rig.EMOTE_W2_SN:
+			await get_tree().process_frame
+			bek += maxf(get_process_delta_time(), 0.01)
+	if not is_inside_tree() or not is_instance_valid(model) or not model.is_inside_tree():
+		rig.lock = maxi(0, rig.lock - 1)
+		return is_instance_valid(model) == false
+	var x0 := model.global_position
+	_uzan_hedef = _esya_orta(model)
+	_uzan_sol = false
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Eşya buluşmaya yavaşlayarak gelir; el aynı sürede eşyanın ortasına uzanır (hedef her karede eşyanın o anki ortası)
+	tw.tween_method(func(w: float):
+		if is_instance_valid(model) and model.is_inside_tree():
+			model.global_position = x0.lerp(M, w)
+			_uzan_hedef = _esya_orta(model), 0.0, 1.0, DEVIR_AL).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(w: float):
+		_uzan_w = w, 0.0, 1.0, DEVIR_AL)
+	await tw.finished
+	if not is_inside_tree() or not is_instance_valid(model) or not model.is_inside_tree():
+		rig.lock = maxi(0, rig.lock - 1)
+		_uzan_w = 0.0
+		return true
+	# Tutuşa kayma çağıranı bekletmez (eşya artık elde; eski yolda da hold_item'dan sonra dönülüyordu)
+	_devir_tutus(model, read, spin, null, null, null, 0.0, rig.body.rotation.x if rig.body != null else 0.0)
+	return true
+
+
+## W20 FX-E onarım (#7, çürütücü önemli 4): _al_ucan'da eşya hiçbir elde değilken ~1 sn kalıyordu: alanın katman ağırlığı
+## (_w2 < EMOTE_W2) beklenirken 0,17 sn verenin elinin önünde duruyor, sonra 0,8 sn tek başına göğsün önündeki buluşmaya
+## süzülüyor (EASE_OUT: yolun çoğu ilk yarıda), alanın eli ona ancak sonda varıyordu; tutuşa kayma da beklenmiyordu.
+## Şimdi: buluşma verenin elinin (from) kendisi, alanın kol eriminin dışındaysa erimin ucu (AL2_ERIM); eşya AL2_BEKLE boyunca
+## verenin elinde durur (oyuncunun "give" uzatışı 0,18 sn'de varır, 0,53'e dek durur), sonra buluşmaya iner; alanın eli
+## beklemeden (katman ağırlığı aynı anda açılır) eşyanın o anki ortasına uzanır ve AL2_SURE'de onunla buluşur. Kayıp yol
+## yalnız verenin eli alanın eriminden uzaksa (aradaki fark), o da elin uzanışıyla eş zamanlı. Tutuşa kayma beklenir.
+## GDERI_FXE0=1 / GDERI_FXEAL0=1 / GDERI_FXEAL20=1: tur 1 yolu (_al_ucan'ın kalanı)
+static var FXE_AL2 := FXE_AL and not OS.has_environment("GDERI_FXEAL20")
+const AL2_BEKLE := 0.3
+const AL2_SURE := 0.6
+const AL2_ERIM := 0.95
+
+func _al_uzan(model: Node3D, read: bool, spin: bool, om: Vector3, ra: float, gd_a: Node) -> bool:
+	if gd_a.get("_w2") != null and float(gd_a.get("_w2")) <= 0.0:
+		rig.kol_dinlen()
+	var x0 := model.global_position
+	var c0 := _esya_orta(model)
+	var M := c0
+	if M.distance_to(om) > ra * AL2_ERIM:
+		M = om + (M - om).normalized() * ra * AL2_ERIM
+	var dM := M - c0
+	_uzan_hedef = c0
+	_uzan_sol = false
+	_uzan_w = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_method(func(w: float):
+		if is_instance_valid(model) and model.is_inside_tree():
+			model.global_position = x0 + dM * w
+			_uzan_hedef = _esya_orta(model), 0.0, 1.0, AL2_SURE - AL2_BEKLE).set_delay(AL2_BEKLE) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(w: float):
+		_uzan_w = w, 0.0, 1.0, AL2_SURE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	if not is_inside_tree() or not is_instance_valid(model) or not model.is_inside_tree():
+		rig.lock = maxi(0, rig.lock - 1)
+		_uzan_w = 0.0
+		return true
+	await _devir_tutus(model, read, spin, null, null, null, 0.0, rig.body.rotation.x if rig.body != null else 0.0)
+	return true
 
 
 ## W19 adım 16 ELDEN ELE: veren eşyalı elini ortaya uzatıp tutar, alan oraya uzanır; eller buluşunca AYNI düğüm alanın eline
@@ -1896,6 +2019,12 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 		_uzan_w = 0.0
 		_devir_vazgec(gp)
 		return yedek
+	return await _devir_tutus(m, read, spin, yedek, gp, g_rig, egil, govde_x)
+
+
+## W20 FX-E: receive_from'un el ele kısmı (buluşmada aynı düğüm alanın eline geçer, tutuşa kayar, veren bırakır) ayrı
+## işlevde: uçarak gelen eşyayı (receive_item) alan da aynı yoldan alır (_al_ucan). Davranış receive_from için aynı.
+func _devir_tutus(m: Node3D, read: bool, spin: bool, yedek: Node3D, gp: Person, g_rig: Rig, egil: float, govde_x: float) -> Node3D:
 	# El ele: aynı düğüm alanın eline (dünya dönüşümü korunur), sonra tutuşa kayar. GDeri'de alanın eli uzanma hedefinden
 	# (_uzan_w) gösterme tutuşuna geçer; tutan el buluşmada kalır (_devir_w 1) ve DEVIR_KOL'da tutuş yerine çekilir. Uzanma
 	# ağırlığı 0,35 sn'de sönünce el uzanılan noktadan tutuşa tek karede 13 cm sıçrıyordu (stüdyo v4)

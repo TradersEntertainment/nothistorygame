@@ -84,6 +84,7 @@ const C_METAL := Color("8b939a")
 const YEARS := ["MÖ 2560", "MÖ 776", "MÖ 44", "1215", "1347", "1453", "1455", "1492", "1517", "1687", "1769", "1789",
 	"1815", "1903", "1914", "1945", "1969", "1989", "2026", "2150"]
 
+const BuroModel := preload("res://scripts/level/buro_model.gd")
 var mufide: Person
 var riza: Person
 var file_node: Node3D
@@ -556,7 +557,10 @@ func _ready() -> void:
 	GModel.on_yukle(["buro_su_sebili", "buro_saksi", "bekleme_banki_1977", "semaver_1977", "tahta_sandalye_1977", "buro_arsiv_rafi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
+	var ilk := get_child_count()
 	_build_office()
+	if BuroModel.acik():      # yeni oda: Blender modeli + pişmiş ışık (etkileşimler ve çarpışmalar aynı)
+		BuroModel.ofis(self, get_children().slice(ilk))
 	_build_corridor()
 	_build_depot()
 	_build_desk()
@@ -1130,7 +1134,8 @@ func _of_tube_use() -> void:
 	var cap := Node3D.new()
 	cap.position = Vector3(-1.0, 1.0, 4.6)
 	add_child(cap)
-	Props.cyl(cap, 0.1, 0.2, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)
+	if not BuroModel.kapsul(cap):
+		Props.cyl(cap, 0.1, 0.2, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)
 	var ct := cap.create_tween()
 	ct.tween_property(cap, "position:y", 2.95, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	ct.tween_callback(cap.queue_free)

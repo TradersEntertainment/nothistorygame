@@ -7,6 +7,7 @@ extends Node3D
 ## Yerel eksen (sağ el): parmaklar -Z, el sırtı +Y (avuç -Y'ye bakar), başparmak -X yanında. Bilek orijinde, avuç
 ## ortası (0, 0, -PALM_L/2). Kıvrım açıları derece; eksi = parmak avuca doğru bükülür.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const PALM_W := 0.078
 const PALM_T := 0.026
 const PALM_L := 0.082
@@ -436,7 +437,7 @@ func _kur_model() -> void:
 	mi.extra_cull_margin = 0.6                                            # kemikler ağı rest kutusunun dışına taşır
 	mi.set_meta("birlik_yok", true)                                       # eşyalar gibi dokulu toon (tek görsel dil)
 	mi.set_meta("kol_model", kol)
-	var m: Material = _malz.get(kol)
+	var m: Material = _malz.get(kol + Isik.ek())
 	if m == null:
 		var src := mi.get_active_material(0) as BaseMaterial3D
 		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
@@ -445,8 +446,9 @@ func _kur_model() -> void:
 		mm.roughness = 0.9
 		mm.metallic = 0.0
 		mm.next_pass = null
+		Isik.uygula(mm)
 		m = mm
-		_malz[kol] = m
+		_malz[kol + Isik.ek()] = m
 	for i in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(i, m)
 	_model = Node3D.new()

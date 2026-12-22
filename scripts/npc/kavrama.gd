@@ -15,6 +15,7 @@ extends RefCounted
 ## tutuş noktasına en yakın, uzun saplarda), boy (oyun boyu; KARAR 5) ve gerçek boy (ayrı sütun). Eşya düğümü kuran
 ## dosyada set_meta("esya_tur", <anahtar>) alır (DÜZELTME 10); kalkan Rig.arm_shield'den tanınır.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const PARMAK := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 ## Avucun yarı kalınlığı (m): avuç ortası kemiği elin ortasında; kabza avucun yüzeyine dayanır
 const AVUC_YARI := 0.014
@@ -1327,6 +1328,7 @@ static func _kiris(w: Node3D, k: Dictionary) -> void:
 	mat.albedo_color = Color("e8e0cc")
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	mat.roughness = 0.9
+	Isik.uygula(mat, 0.9)
 	cm.material = mat
 	var ki := MeshInstance3D.new()
 	ki.name = "Kiris"
@@ -1472,7 +1474,7 @@ static func _renk_ornek(w: Node3D) -> void:
 
 
 static func _malzeme(src: BaseMaterial3D) -> Material:
-	var k := str(src.get_instance_id()) if src else "-"
+	var k := (str(src.get_instance_id()) if src else "-") + Isik.ek()
 	if _malz.has(k):
 		return _malz[k]
 	var mm: StandardMaterial3D = src.duplicate() if src is StandardMaterial3D else StandardMaterial3D.new()
@@ -1485,6 +1487,7 @@ static func _malzeme(src: BaseMaterial3D) -> Material:
 	mm.rim_enabled = true
 	mm.rim = 0.2
 	mm.rim_tint = 0.5
+	Isik.uygula(mm)
 	# 0.99.141 (Fable: kalkan ve tunikte kara kontur dikenleri, üçgen kıymıklar): eşya modelinde kontur yok. Düz büyütmeli
 	# kontur Tripo ağlarının dikiş yerlerinde (kırık normaller) kenardan fırlayan kara dikenler bırakıyordu. Mızrak ve
 	# değnek gibi (sahibi: "mızrak sapları kara çizgili"): eşyalar dokusuyla okunur

@@ -33,6 +33,11 @@ func _ready() -> void:
 	_window()
 	_lights()
 	_ceiling()
+	if YENI:
+		preload("res://scripts/level/yatak_model.gd").giydir(self)
+
+
+static var YENI: bool = preload("res://scripts/level/garaj_model.gd").ACIK
 
 
 func _process(delta: float) -> void:
@@ -230,16 +235,25 @@ func _lights() -> void:
 
 ## Hikmet'in terliği aralık pencereden fırlar, hedefe (oyuncunun kafası) çarpar, yere düşer ve alınabilir olur.
 func throw_slipper(hit: Vector3) -> Node3D:
-	var s := Node3D.new()
-	add_child(s)
-	Props.box(s, Vector3(0.12, 0.03, 0.28), Vector3(0, 0.015, 0), Color("3a5a8a"))
-	Props.box(s, Vector3(0.13, 0.04, 0.08), Vector3(0, 0.05, 0.06), Color("2a4a7a"))
+	var s: Node3D
 	var from := WINDOW + Vector3(0.3, 0.1, -1.2)
 	var to := hit - ORIGIN
+	if YENI:
+		s = preload("res://scripts/level/yatak_model.gd").terlik()
+		from = Vector3(1.2, 0.9, -4.2)
+	else:
+		s = Node3D.new()
+		Props.box(s, Vector3(0.12, 0.03, 0.28), Vector3(0, 0.015, 0), Color("3a5a8a"))
+		Props.box(s, Vector3(0.13, 0.04, 0.08), Vector3(0, 0.05, 0.06), Color("2a4a7a"))
+	add_child(s)
 	s.position = from
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
-		s.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.35, 0)
+		if YENI:      # aralık kanattan girer: yolun ortası pencere boşluğunda (duvardan geçmez)
+			var w := 2.0 * Vector3(0.52, 1.56, -1.88) - 0.5 * (from + to)
+			s.position = from.lerp(w, k).lerp(w.lerp(to, k), k)
+		else:
+			s.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.35, 0)
 		s.rotation = Vector3(k * TAU * 1.5, k * TAU, 0), 0.0, 1.0, 0.55)
 	tw.tween_callback(func(): Audio.sfx("cartoon_boing", -4.0))
 	tw.tween_property(s, "position", SLIPPER_REST, 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)

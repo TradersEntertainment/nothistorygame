@@ -10,6 +10,7 @@ extends RefCounted
 ## (albedo = doku × köşe rengi): çizim çağrısı eski kalabalıkla aynı. Malzeme önbelleğe YAZILMAZ: ağ "gderi" metasıyla
 ## kaydedilir, malzeme her açılışta modelden kurulur (Crowd.mat_for).
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const DOKU := 1024
@@ -130,7 +131,7 @@ static func ton_rengi(kisi: Node3D) -> Color:
 ## Modelli kalabalık ağının malzemesi: modelin dokusu (beyaz şeritli) × köşe rengi, karakter malzemesi gibi toon, gölge
 ## almaz, kenar ışığı, dış çizgi. Model başına bir kez.
 static func malzeme(ad: String) -> Material:
-	var key := "%s|%s" % [ad, Props.outlines]
+	var key := "%s|%s" % [ad, Props.outlines] + Isik.ek()
 	if _malz.has(key):
 		return _malz[key]
 	var m := StandardMaterial3D.new()
@@ -146,6 +147,7 @@ static func malzeme(ad: String) -> Material:
 	m.rim_enabled = true
 	m.rim = 0.22
 	m.rim_tint = 0.5
+	Isik.uygula(m)
 	if Props.outlines:
 		m.next_pass = CharKit._outline()
 	_malz[key] = m

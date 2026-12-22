@@ -1,5 +1,6 @@
 class_name Garage
 extends Node3D
+const GARAJ_MODEL := preload("res://scripts/level/garaj_model.gd")
 ## Hikmet'in garajı (Bölüm 1). Bütün geometri kodla, low-poly parçalardan kurulur.
 ## Garaj: x -4..4, z -3..3, tavan 3.2 m. Zamanatör arka duvarın önünde.
 
@@ -62,6 +63,8 @@ func _ready() -> void:
 	_build_furniture()
 	_build_clutter()
 	_build_machine()
+	if GARAJ_MODEL.ACIK:
+		GARAJ_MODEL.giydir(self)
 	_build_items()
 	if outside:
 		_build_outside()
@@ -216,7 +219,10 @@ func _build_furniture() -> void:
 	Props.box(self, Vector3(0.85, 0.05, 3.7), Vector3(-3.5, 0.25, 0.0), C_WOOD_DARK)
 	# Tezgâhın üstünde alet panosu (G26: alet panosu modeli, duvara yaslı, tezgâhın üstünde)
 	# G26b (DÜZELTME 22): pano 1,35 m (üstü 2,28 m; mantar panonun altında): "E = mc² (?)" yazısını örtmez
-	if GModel.koy(self, "istanbul2026_alet_panosu", Vector3(-3.88, 0.93, 0.0), -90.0, {"on": "+x", "ayak": Vector2(2.2, 0.24), "boy": 1.33, "kat": "ahsap"}) == null:
+	var pano_ = GModel.koy(self, "istanbul2026_alet_panosu", Vector3(-3.88, 0.93, 0.0), -90.0, {"on": "+x", "ayak": Vector2(2.2, 0.24), "boy": 1.33, "kat": "ahsap"})
+	if pano_ is Node:
+		set_meta("alet_panosu", pano_)
+	if pano_ == null:
 		Props.box(self, Vector3(0.04, 1.0, 2.4), Vector3(-3.97, 1.7, 0.0), Color("b89060"))
 		for i in 7:
 			Props.box(self, Vector3(0.05, 0.3 + (i % 3) * 0.1, 0.05), Vector3(-3.93, 1.75, -1.0 + i * 0.33), C_METAL)
@@ -525,6 +531,9 @@ void fragment() {
 ## çevresindeki apartmanlar (GarageStreet), yağmur ve sıçramalar; arada bir araba geçer, farları kapının altından
 ## garaja vurur. Garajın içinden kapı açıklığına her açıdan bakılabildiği için dış dünya her yöne kapanır.
 func _build_outside() -> void:
+	if preload("res://scripts/level/garaj_model.gd").ACIK:
+		preload("res://scripts/level/sokak_model.gd").disari(self)
+		return
 	# Sokağın kendisi (yol, kaldırım, komşu ve karşı binalar, ağaçlar, lamba, araba, kedi, gök): GarageStreet
 	GarageStreet.build(self)
 	var pud := StandardMaterial3D.new()

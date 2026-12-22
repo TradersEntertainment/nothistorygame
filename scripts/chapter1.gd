@@ -298,6 +298,7 @@ var _bed_slipper_taken := false
 func _bedroom() -> void:
 	var bed := Bedroom.new()
 	add_child(bed)
+	garage.visible = false      # duvarın ardında kalan garaj ve sokak boşuna çizilmesin
 	var fast := GameState.autotest
 	var cam := Camera3D.new()
 	bed.add_child(cam)
@@ -419,6 +420,7 @@ func _bedroom() -> void:
 	# WARN_VOID_TELEPORT: oda sökülünce donmuş oyuncunun altı boşalıyordu)
 	player.global_position = Garage.SPAWN_POS
 	bed.queue_free()
+	garage.visible = true
 
 
 ## Yağmurlu sokaktan garaja: kamera kaldırımdan yarı açık kepengin altından süzülür, Hikmet'e varınca oyuncunun
@@ -457,6 +459,8 @@ var _held_slipper: Node3D
 
 
 func _slipper_model() -> Node3D:
+	if Bedroom.YENI:
+		return preload("res://scripts/level/yatak_model.gd").terlik()
 	var n := Node3D.new()
 	Props.box(n, Vector3(0.12, 0.03, 0.28), Vector3(0, 0.015, 0), Color("3a5a8a"))
 	Props.box(n, Vector3(0.13, 0.04, 0.08), Vector3(0, 0.05, 0.06), Color("2a4a7a"))

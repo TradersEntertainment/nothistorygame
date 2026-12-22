@@ -74,6 +74,8 @@ static func mat(color: Color, emission := 0.0, transparent := false, pattern := 
 				m.uv1_scale = Vector3(0.14, 0.14, 0.14)
 			_:
 				m.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	if CEVRE and emission <= 0.0 and not transparent and not (pattern in PAINTED):
+		_cevre_doku(m, color, pattern)
 	if emission > 0.0:
 		m.emission_enabled = true
 		m.emission = color
@@ -81,9 +83,67 @@ static func mat(color: Color, emission := 0.0, transparent := false, pattern := 
 	if transparent:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	elif outlines and outline:
-		m.next_pass = _outline_mat()
+		m.next_pass = _outline_mat() if not CEVRE else _hat_mat(color)
 	_materials[key] = m
 	return m
+
+
+## DENEME (çevre–karakter uyumu): düz renkli ilkel yüzeyler modellerle aynı doku yoğunluğuna gelsin
+static var CEVRE := OS.get_environment("CEVRE") == "1"
+static var _cv_t := {}
+static var _cv_h := {}
+
+static func _cv_tex(ad: String) -> Texture2D:
+	if not _cv_t.has(ad):
+		var im := Image.load_from_file("/root/is/w20/cevre/doku/%s.png" % ad)
+		im.generate_mipmaps(ad.ends_with("_n"))
+		_cv_t[ad] = ImageTexture.create_from_image(im)
+	return _cv_t[ad]
+
+
+static func _cv_sinif(c: Color, pattern: String) -> String:
+	if pattern == "wood":
+		return "ahsap"
+	if pattern in ["wall", "concrete"]:
+		return "siva"
+	if c.s < 0.2:
+		return "emaye" if c.v > 0.72 else "metal"
+	if c.h > 0.03 and c.h < 0.135 and c.v < 0.9:
+		return "ahsap"
+	if c.h >= 0.09 and c.h < 0.17 and c.v >= 0.7 and c.s > 0.45:
+		return "metal"
+	return "boya"
+
+
+static func _cevre_doku(m: StandardMaterial3D, c: Color, pattern: String) -> void:
+	var sn := _cv_sinif(c, pattern)
+	m.albedo_texture = _cv_tex(sn)
+	m.normal_enabled = true
+	m.normal_texture = _cv_tex(sn + "_n")
+	m.normal_scale = {"ahsap": 0.9, "metal": 0.6, "boya": 0.7, "emaye": 0.4, "siva": 0.8}.get(sn, 0.6)
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = pattern != ""
+	m.uv1_triplanar_sharpness = 6.0
+	m.uv1_scale = Vector3.ONE * float({"ahsap": 1.1, "metal": 1.4, "boya": 1.3, "emaye": 1.0, "siva": 0.45}.get(sn, 1.0))
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+	m.roughness = {"ahsap": 0.62, "metal": 0.42, "boya": 0.55, "emaye": 0.5, "siva": 0.95}.get(sn, 0.8)
+	m.metallic_specular = 0.45
+	m.rim = 0.08
+	if sn == "metal":
+		m.metallic = 0.35
+
+
+## İnce, yüzeyin kendi koyusunda dış hat (kara çizgi yerine)
+static func _hat_mat(c: Color) -> StandardMaterial3D:
+	var k := Color.from_hsv(c.h, minf(c.s * 1.05, 1.0), c.v * 0.28)
+	var a := k.to_html()
+	if not _cv_h.has(a):
+		var o := _outline_mat().duplicate() as StandardMaterial3D
+		o.albedo_color = k
+		o.grow_amount = 0.0045
+		_cv_h[a] = o
+	return _cv_h[a]
 
 
 static func _outline_mat() -> StandardMaterial3D:

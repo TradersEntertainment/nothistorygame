@@ -1660,6 +1660,8 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 					dik_hiz = minf(dik_hiz, minf(DIK_ACI_HIZ * delta, DIK_KARE_EN) / qa)
 			_held_dik = move_toward(_held_dik, 1.0 if dik and not _held_on_kol else 0.0, dik_hiz)
 			_held.basis = held_basis().scaled(_held.basis.get_scale())
+			if FXE_KONUS_ESYA:
+				_konus_esya(delta, talking and dik)
 			if _held.has_meta("devir_q"):
 				# GDeri'li kişide dönüşü karenin sonunda GDeri yürütür (kol tween'lerinden sonra); burada son yerinde tutulur
 				var gd = (owner as Node).get_node_or_null("GDeri")
@@ -2293,6 +2295,24 @@ func _carry_arms(k: float) -> void:
 	_elbow(elbow_r, -0.95, k)
 
 
+## W20 FX-E (#53, 20 gedikteki işçiler: hamal modeli, sırtta çanta): tek elli tokmak/balta işinde BOŞ sol kol öne-dışa
+## açıktı (tokmak omuz -0,8 öne/-0,25 dışa, dirsek -0,7; balta -0,85/-0,1, dirsek -0,9): GDeri IS_KOL'da boş el de bebeğin
+## avucuna gittiğinden modelin uzun kolu bel hizasında öne-yana dümdüz, avuç açık havada ("T kol"; çürütücü: 20 hamal-1/2
+## bos on34). Gerçekte tek elle vuran işçinin boş kolu yanında sarkar: gövde işe eğikken kol dikeyde kalır (omuz açısı
+## gövdenin eğimini geri alır), dirsek hafif bükük, el uyluğun önünde; vuruşla (vur 0..1: kaldırış) gövdenin tepkisiyle
+## birkaç derece geri-ileri gider. GDERI_FXE0=1 / GDERI_FXEISKOL0=1: eski pozlar
+static var FXE_ISKOL := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXEISKOL0")
+## Tokmağın en yüksek kalkışı (omuz açısı, rad; eskisi 2,5)
+const ISKOL_KALK := 1.95
+
+func _is_bos_kol(egim: float, vur: float, k: float) -> void:
+	# Dünyada dikeyin biraz önü: gövde egim kadar öne eğikse (+x) sarkık kol gövdeyle geriye döner; omuz -x'e (öne) o kadar
+	# açılır (stüdyo tepsi_kare t1-t2: +egim'de el kalçanın arkasında, -egim'de önünde). Tokmak kalkarken kol biraz geri
+	var x := -egim - 0.08 + vur * 0.06
+	arm_l.rotation = arm_l.rotation.lerp(Vector3(x, 0, -arm_rest_z + 0.02), k)
+	_elbow(elbow_l, -0.32 - vur * 0.08, k)
+
+
 ## Önündeki arabanın tutamağını iki eliyle kavrar (Kurye Zeki): yürürken de, dururken de
 func _push_arms(k: float) -> void:
 	arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.9, 0, 0.1), k)
@@ -2624,20 +2644,44 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		"chop":
 			arm_r.rotation = Vector3(-0.7 - absf(sin(t * 8.0)) * 0.25, 0, 0.2)
 			_elbow(elbow_r, -0.6 - absf(sin(t * 8.0)) * 0.5)
-			_elbow(elbow_l, -0.9, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.85, 0, -0.1), k)
 			body.rotation.x = lerpf(body.rotation.x, 0.1, k)
+			if FXE_ISKOL:
+				_is_bos_kol(0.1, absf(sin(t * 8.0)), k)
+			else:
+				_elbow(elbow_l, -0.9, k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.85, 0, -0.1), k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.35, sin(t * 0.5) * 0.1, 0), k)
 		"hammer":
 			var ph := fmod(t * 1.4, 1.0)
 			var swing := -2.5 + pow(ph, 3.0) * 1.9 if ph < 0.85 else -0.6 - (ph - 0.85) / 0.15 * 1.9
-			arm_r.rotation = Vector3(swing, 0, 0.15)
-			# Çekiç kalkarken dirsek bükülür, inerken kol açılır
-			_elbow(elbow_r, -1.3 * (1.0 - clampf((swing + 2.5) / 1.9, 0.0, 1.0)) - 0.2)
-			_elbow(elbow_l, -0.7, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.8, 0, -0.25), k)
+			var kalk := 0.0
+			if FXE_ISKOL:
+				# W20 FX-E (#53): tokmak baş hizasına kalkar (omuz en çok ISKOL_KALK); -2,5 rad'da (143°) üst kol başın üstünde
+				# arkaya, el başın arkasında, modelin omzu deri bükümüyle kesik görünüyordu (20 hamal-1 on34/yan #1-#7). Evre de
+				# gerçek vuruş sırasında: yavaş kaldırış (0-0,55), tepede kısa duruş, hızlanan iniş (0,65-0,8), vuruşta kısa
+				# sekme. Eskisinde kol yavaş iniyor, ph 0,85'te tek karede 0,73 rad sıçrıyor, 0,1 sn'de geri kalkıyordu
+				if ph < 0.55:
+					kalk = smoothstep(0.0, 0.55, ph)
+				elif ph < 0.65:
+					kalk = 1.0
+				elif ph < 0.8:
+					kalk = 1.0 - pow((ph - 0.65) / 0.15, 2.0)
+				else:
+					kalk = 0.05 * sin((ph - 0.8) / 0.2 * PI)
+				swing = lerpf(-0.6, -ISKOL_KALK, kalk)
+				arm_r.rotation = Vector3(swing, 0, 0.15)
+				_elbow(elbow_r, -0.2 - 1.15 * kalk)
+			else:
+				arm_r.rotation = Vector3(swing, 0, 0.15)
+				# Çekiç kalkarken dirsek bükülür, inerken kol açılır
+				_elbow(elbow_r, -1.3 * (1.0 - clampf((swing + 2.5) / 1.9, 0.0, 1.0)) - 0.2)
 			body.rotation.x = lerpf(body.rotation.x, 0.18, k)
+			if FXE_ISKOL:
+				_is_bos_kol(0.18, kalk, k)
+			else:
+				_elbow(elbow_l, -0.7, k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.8, 0, -0.25), k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.35, 0, 0), k)
 		"paint":
@@ -3983,6 +4027,35 @@ func _devir_don(delta: float, ilerle: bool) -> void:
 	_held.set_meta("devir_q", qn)
 
 
+## W20 FX-E (#6, 12 Nihat formu gösterir): gösterilen eşyayı tutan kol konuşurken kilitliydi (hold_item'ın tutuş pozu, lock):
+## el ve kâğıt 12 karelik şeritte kıpırtısız, konuşan kişinin canlı jestli gövdesinde donuk duruyordu. Gerçekte kâğıdı
+## gösteren konuşurken onu söze eşlik eden küçük vuruşlarla oynatır (birkaç cm, 0,5-1 Hz). Tutuş düğümü (dirseğe bağlı;
+## GDeri el kâğıdı ondan kavrar, kâğıt çizilen elle gider) konuşurken düşük frekanslı birkaç sinüsün toplamı kadar kayar
+## (kişiye göre evre; ağırlık KE_GECIS'te açılıp kapanır). Okunan (iki el), devirde kayan, yere konan eşyaya dokunmaz.
+## GDERI_FXE0=1 / GDERI_FXEKONUS0=1: eski yol
+static var FXE_KONUS_ESYA := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXEKONUS0")
+const KE_GECIS := 0.45
+const KE_GENLIK := Vector3(0.012, 0.022, 0.014)
+var _ke_w := 0.0
+var _ke_t := 0.0
+
+func _konus_esya(delta: float, talking: bool) -> void:
+	var m: Node = _held.get_child(0) if _held.get_child_count() > 0 else null
+	var serbest: bool = not (_held.has_meta("devir_q") or _held.has_meta("devir_kay") or _held.has_meta("gd_devir") \
+			or _held.has_meta("fxe_koy") or (m != null and m.has_meta("gd_devir")) or not _held.has_meta("rig_taban") \
+			or (owner != null and owner.get("_devir_veren") == true))
+	var w0 := _ke_w
+	_ke_w = move_toward(_ke_w, 1.0 if talking and serbest else 0.0, delta / KE_GECIS)
+	if not serbest or (w0 <= 0.0 and _ke_w <= 0.0):
+		return
+	_ke_t += delta
+	var ph := float(owner.get_instance_id() % 997) * 0.37 if owner != null else 0.0
+	var t := _ke_t
+	var o := Vector3(sin(t * 1.9 + ph), sin(t * 2.7 + ph * 1.3) * 0.6 + sin(t * 1.15 + ph * 0.7) * 0.4,
+		sin(t * 1.5 + ph * 0.5)) * KE_GENLIK * smoothstep(0.0, 1.0, _ke_w)
+	_held.position = (_held.get_meta("rig_taban") as Vector3) + o
+
+
 func hold_item(model: Node3D, read := false, spin := true) -> void:
 	release_item()
 	_held_on_kol = model.has_meta("on_kol")
@@ -3995,6 +4068,8 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	# Okurken kitap göğüs hizasında, yüzden bir karış önde, okuyana doğru eğik (eskiden el yüze kadar kalkıyordu:
 	# kısa kollu çocukta kitap yüzün içine giriyordu, Edirne kütüphanesi)
 	n.position = Vector3(0, -0.3, 0.16) if read else Vector3(0, -0.3, 0.1)
+	n.set_meta("rig_taban", n.position)      # W20 FX-E: konuşurken kayan gösterilen eşyanın dayanağı (_konus_esya)
+	_ke_w = 0.0
 	if model.get_parent():
 		model.get_parent().remove_child(model)
 	n.add_child(model)
@@ -4044,7 +4119,12 @@ func release_item() -> void:
 ## hold_item'da hemen başlıyor ve karışımda eşyası taşınmayan yollarda (gösterilen yaprak, devir, tepsi, okunan) el eşyadan
 ## denetime açık karede 2-9 cm ayrılabiliyor (12:nihat iç oğlanı f=110), 12:nihat'ta LOOKAUDIT raw (walk) 6/10 koşuda çıkıyor
 ## (kapalıyken 0/8); bu yollar W20 FX-E'de (elden ele, eşya) birlikte ele alınacak
-static var HOLD_YOKLA := OS.has_environment("GDERI_YOKLA1")
+## W20 FX-E: VARSAYILAN AÇIK. LOOKAUDIT'in YOKLA ile ilgisi yok: kökü otomatik testte iç oğlanının ışınlanması (OtagHall.page_walk
+## FXE_ISIN); kapalıyken de çıkıyor (FXE0 1/2, varsayılan 1/2 koşu). Karışımda eşyası taşınmayan yassı tepsi ve gösterilen
+## yaprak artık D ile taşınıyor (GDeri FXE_KAY_TUM); YOKLA açık 12:nihat ×6, 10a, 23, 3 izlerinde (FXEHER, her kare, denetim
+## koşulları) eşik üstü ayrılma 0. GDERI_FXE0=1 ya da GDERI_YOKLA0=1: kapalı (eski)
+static var HOLD_YOKLA := OS.has_environment("GDERI_YOKLA1") \
+		or (not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_YOKLA0"))
 
 func hold_yokla() -> void:
 	if HOLD_YOKLA:

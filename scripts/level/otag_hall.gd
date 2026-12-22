@@ -408,9 +408,21 @@ const SAYFA_DON_YURU := 0.9
 static var SAYFA_DON := not OS.has_environment("GDERI_PAGEDON0")
 
 
+## W20 FX-E (LOOKAUDIT kökü, 12:nihat "LOOKAUDIT raw ... kind=walk", koşudan koşuya 0-1): otomatik testte iç oğlanı
+## yürümez, ışınlanır (Fatih'in yanından PAGE_HOME'a 1,77 m, tek karede). Bakış denetimi 0,25 sn'lik örnekte bunu 7 m/s
+## yürüyüş sayıyordu (2 m'nin altı); iç oğlanı Fatih'e dönük (look_target) ve Person._process onu kayma yönüne delta × 8 ile
+## çevirdiğinden açı örneğin düştüğü kareye göre 66-111° (FXELOOK izi, YOKLA açık da kapalı da). Stage.walk_to'nun hızlı yolu
+## gibi ışınlama discount_move ile yürüyüşten düşülür (gövde kayma yönüne dönmez, denetim görmez). GDERI_FXE0=1 /
+## GDERI_FXEISIN0=1: eski yol
+static var FXE_ISIN := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXEISIN0")
+
+
 func page_walk(to_local: Vector3) -> void:
 	to_local.y = 0.0
 	if GameState.autotest and not GameState.pace:
+		var adim := to_global(to_local) - page.global_position
+		if FXE_ISIN and page.is_inside_tree():
+			page.discount_move(adim)
 		page.position = to_local
 		return
 	var d := page.position.distance_to(to_local)
