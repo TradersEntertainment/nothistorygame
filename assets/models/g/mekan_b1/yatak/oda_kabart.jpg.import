@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/oda_kabart.jpg-a4ba559384dc2c60d53bca8d33659c
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=1

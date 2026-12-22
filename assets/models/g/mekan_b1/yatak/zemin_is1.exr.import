@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2bmmu5o6rwyg"
-path.bptc="res://.godot/imported/esya_isik.exr-24f5ad9707fdf0798e28bb012e71d231.bptc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/yatak/esya_isik.exr"
-dest_files=["res://.godot/imported/esya_isik.exr-24f5ad9707fdf0798e28bb012e71d231.bptc.ctex"]
 
 [params]
 
