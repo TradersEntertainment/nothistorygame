@@ -76,7 +76,8 @@ const KOD_DISARI := """uniform float disari = 0.0;
 uniform bool yer = false;
 uniform vec3 oda = vec3(0.0);
 uniform sampler2D karsi : hint_default_black, filter_linear_mipmap, repeat_enable;      // karşı yakanın düz görüntüsü (z 17,5)
-const vec3 SOKAK_LAMBA = vec3(-5.35, 5.0, 5.72);      // sokak/yerlesim.json
+uniform vec3 sokak_lamba = vec3(-5.35, 5.0, 5.72);
+uniform float karsi_iki = 0.0;       // > 0: iki yakalı webp (üst yarı karşı yaka, küp kök kodlu, çarpanı bu)
 float hd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float gd2(vec2 p) {
 	vec2 i = floor(p);
@@ -112,12 +113,14 @@ vec3 sokak_isik(vec3 p, vec3 n) {
 	vec3 b = vec3(2.18, 0.0, 3.0) - p;
 	vec3 c = vec3(2.18, 1.60, 3.0) - p;
 	vec3 d = vec3(-2.18, 1.60, 3.0) - p;
+	// Açıklık yüzün büsbütün arkasındaysa izdüşümü ufku dolanıp tam ışık veriyordu
+	float on = smoothstep(0.0, 0.30, max(max(dot(normalize(a), n), dot(normalize(b), n)), max(dot(normalize(c), n), dot(normalize(d), n))));
 	a = normalize(a - n * min(dot(a, n), 0.0) + n * 1e-3);
 	b = normalize(b - n * min(dot(b, n), 0.0) + n * 1e-3);
 	c = normalize(c - n * min(dot(c, n), 0.0) + n * 1e-3);
 	d = normalize(d - n * min(dot(d, n), 0.0) + n * 1e-3);
-	float e = abs(kose(a, b, n) + kose(b, c, n) + kose(c, d, n) + kose(d, a, n)) * 0.15915494;
-	vec3 l = SOKAK_LAMBA - p;                                            // sokak lambası: eşikte, kepenk çıtasının gölgesiyle kesilen şerit
+	float e = abs(kose(a, b, n) + kose(b, c, n) + kose(c, d, n) + kose(d, a, n)) * 0.15915494 * on;
+	vec3 l = sokak_lamba - p;                                            // sokak lambası: eşikte, kepenk çıtasının gölgesiyle kesilen şerit
 	float t = (3.0 - p.z) / l.z;
 	vec2 h = p.xy + l.xy * t;
 	float yu = 0.012 + (3.0 - p.z) * 0.10;
@@ -135,9 +138,41 @@ vec3 sokak_yansi(vec3 p, vec3 r, float kaba, vec3 s) {
 	float yu = 0.01 + kaba * kaba * t * 0.9;
 	float m = (1.0 - smoothstep(1.60 - yu, 1.60 + yu, h.y)) * (1.0 - smoothstep(2.18 - yu, 2.18 + yu, abs(h.x)));
 	vec3 q = p + r * ((17.5 - p.z) / r.z);
-	vec3 c = textureLod(karsi, vec2((q.x + 24.0) / 48.0, clamp(1.0 - q.y / 18.0, 0.002, 0.998)), log2(1.0 + kaba * kaba * 900.0)).rgb;
+	vec3 c;
+	if (karsi_iki > 0.0) {
+		vec4 e = textureLod(karsi, vec2((q.x + 32.0) / 64.0, clamp(1.0 - q.y / 18.0, 0.02, 0.98) * 0.5), log2(1.0 + kaba * kaba * 700.0));
+		c = mix(vec3(0.034, 0.033, 0.043), e.rgb * e.rgb * e.rgb * karsi_iki, e.a);
+	} else {
+		c = textureLod(karsi, vec2((q.x + 24.0) / 48.0, clamp(1.0 - q.y / 18.0, 0.002, 0.998)), log2(1.0 + kaba * kaba * 900.0)).rgb;
+	}
 	return mix(s, min(c * disari, vec3(3.0)), m);
 }"""
+
+
+## Karşı yakanın düz görüntüsü ve kapıya en yakın sokak lambası sokağın kendi dosyalarından: önce 2. sürüm (yn_cephe.webp, sokak2.json), yoksa ilk sürüm
+static func _sokak(mal: Array[ShaderMaterial], o: Vector3) -> void:
+	var yn := MM.KOK + "sokak/yn_cephe.webp"
+	var iki := ResourceLoader.exists(yn)
+	var res := yn if iki else MM.KOK + "sokak/yansi_karsi.exr"
+	var yer := MM.KOK + ("sokak/sokak2.json" if iki else "sokak/yerlesim.json")
+	if not ResourceLoader.exists(res):
+		push_warning("garaj_model: sokağın yansıma görüntüsü yok, eşikten ışık girmiyor")
+		return
+	var lm := Vector3(-5.35, 5.0, 5.72)
+	var j = JSON.parse_string(FileAccess.get_file_as_string(yer)) if FileAccess.file_exists(yer) else null
+	if j is Dictionary and j.has("lamba"):
+		var en := INF
+		for p in j.lamba:
+			var v := Vector3(p[0], p[1], p[2])
+			if v.z > 3.0 and v.distance_to(Vector3(0, 0, 3)) < en:
+				en = v.distance_to(Vector3(0, 0, 3))
+				lm = v
+	for m in mal:
+		m.set_shader_parameter("disari", 1.0)
+		m.set_shader_parameter("oda", o)
+		m.set_shader_parameter("karsi", load(res))
+		m.set_shader_parameter("sokak_lamba", lm)
+		m.set_shader_parameter("karsi_iki", float(j.get("yn", 10.0)) if iki and j is Dictionary else 0.0)
 
 
 static func _yerine(k: String, a: String, b: String) -> String:
@@ -227,6 +262,7 @@ static func giydir(g: Garage) -> void:
 	for ad: String in ["zemin", "duvar", "tavan", "duvar_on", "esya_sol", "esya_sag", "afis"]:
 		koy.call(g, ad)
 	mal[0].set_shader_parameter("yer", true)
+	mal[1].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.12) * 0.72)      # makinenin arkasındaki duvar düz naneye boğulmasın: boyanın sıcağı seçilsin
 	for m: ShaderMaterial in [mal[2]]:                 # tavan: turkuaz sekmesi kısılır (oda tek renge boğulmasın)
 		m.set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.35) * 0.62)
 	for ad: String in ["duvar_sag", "ayna"]:      # aynanın arkası: yansımada görünmez
@@ -237,7 +273,7 @@ static func giydir(g: Garage) -> void:
 		var mk: MeshInstance3D = koy.call(zm, "makine")
 		if mk:
 			mk.position = -zm.position
-			(mk.material_override as ShaderMaterial).set_shader_parameter("yayin_guc", 0.5)      # ışık oluğu ve tüpler: düz beyaz değil, nane
+			(mk.material_override as ShaderMaterial).set_shader_parameter("yayin_guc", 0.16)      # ışık oluğu ve tüpler: düz beyaz değil, nane
 		koy.call(zm, "levha")
 	if g.panel_node:
 		var pn: MeshInstance3D = koy.call(g.panel_node, "panel")
@@ -252,6 +288,25 @@ static func giydir(g: Garage) -> void:
 		var cm := ShaderMaterial.new()
 		cm.shader = cs
 		g._core.material_override = cm
+		var kure := SphereMesh.new()      # 12 dilimli top köşeli görünüyordu
+		kure.radius = 0.12
+		kure.height = 0.24
+		kure.radial_segments = 40
+		kure.rings = 20
+		g._core.mesh = kure
+		var hs := Shader.new()
+		hs.code = KOD_HALE
+		var hm := ShaderMaterial.new()
+		hm.shader = hs
+		var hq := QuadMesh.new()
+		hq.size = Vector2(1.5, 1.5)
+		var hl := MeshInstance3D.new()
+		hl.name = "CekirdekHalesi"
+		hl.mesh = hq
+		hl.material_override = hm
+		hl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hl.set_meta("model", true)
+		g._core.add_child(hl)
 	# Boş çerçevenin içi: aynı düğüm (gizli sonda yerine düğün fotoğrafı gelir)
 	g.frame_inner.mesh = MM.ag(YOL, "ic")
 	var im := _malz("ic", sec)
@@ -291,12 +346,8 @@ static func giydir(g: Garage) -> void:
 		kl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for a: Mirror in g.find_children("*", "Mirror", true, false):
 		a.eskit()
-	var ky := MM.KOK + "sokak/yansi_karsi.exr"
-	if g.outside and ResourceLoader.exists(ky):
-		for m in mal:
-			m.set_shader_parameter("disari", 1.0)
-			m.set_shader_parameter("oda", o)
-			m.set_shader_parameter("karsi", load(ky))
+	if g.outside:
+		_sokak(mal, o)
 	_lambalar(g, zm, mal)
 	_toz(g)
 	_havada(g)
@@ -329,7 +380,7 @@ static func _isit(h: MeshInstance3D, ad: String) -> void:
 	m.emission = Color.BLACK
 	m.emission_texture = y
 	m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
-	m.emission_energy_multiplier = 1.0
+	m.emission_energy_multiplier = 0.55
 
 
 static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void:
@@ -406,6 +457,20 @@ class Esle extends Node:
 				kisi.visible = var_mi
 
 
+## Çekirdeğin çevresindeki ışıklı hava (kameraya dönük, toplanır; halkaların arkasında kalır)
+const KOD_HALE := """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled;
+void vertex() {
+	float o = length(MODEL_MATRIX[0].xyz);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * o, INV_VIEW_MATRIX[1] * o, INV_VIEW_MATRIX[2] * o, MODEL_MATRIX[3]);
+}
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	float a = max(1.0 - r, 0.0);
+	ALBEDO = vec3(0.16, 0.95, 0.78) * (a * a * a * 0.55 + a * a * 0.10) * (0.94 + 0.06 * sin(TIME * 2.3));
+}"""
+
+
 ## Makinenin çekirdeği: düz beyaz top yerine kaynayan nane ışığı (ortası ak, kenarı renkli)
 const KOD_CEKIRDEK := """shader_type spatial;
 render_mode unshaded, shadows_disabled;
@@ -424,7 +489,7 @@ void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float a = smoothstep(0.30, 1.05, f + 0.24 * n);
 	float s = smoothstep(0.55, 0.95, abs(n)) * 0.5;
-	ALBEDO = mix(vec3(0.05, 0.62, 0.52), vec3(0.92, 1.0, 0.96), clamp(a + s * f, 0.0, 1.0)) * (0.9 + 0.7 * a);
+	ALBEDO = mix(vec3(0.05, 0.68, 0.56), vec3(0.82, 1.0, 0.94), clamp(0.55 * a + 0.55 * s * f + 0.45 * f * f * f, 0.0, 1.0)) * (0.95 + 0.75 * a * f);
 }"""
 
 

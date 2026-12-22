@@ -38,7 +38,7 @@ def kucult(h):
     open(h,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(s)+len(g))+struct.pack("<I4s",len(s),b"JSON")+s+struct.pack("<I4s",len(g),b"BIN\0")+bytes(g))
 def yatistir(im, nk, ad):
     """Toksvig: pikselden ince kabartma parıltıda beyaz kum gibi yanıp sönüyordu (lastik, tel, vida); normalin yerel dağılımı pürüze eklenir. Yağlıboya duvar: yansıma su dalgası gibi kıvrılıyordu → pürüz yükselir, düzleşir."""
-    o = np.asarray(im).astype(np.float32)/255; n_ = im.size[0]; b = Image.open(nk).convert("RGB"); N = np.asarray(b).astype(np.float32)/127.5-1; N[...,2] = np.sqrt(np.clip(1-N[...,0]**2-N[...,1]**2,0,1)); k = b.size[0]//n_
+    o = np.asarray(im).astype(np.float32)/255; n_ = im.size[0]; b = Image.open(nk).convert("RGB"); b = b if b.size[0] % n_ == 0 else b.resize((n_,n_),Image.BOX); N = np.asarray(b).astype(np.float32)/127.5-1; N[...,2] = np.sqrt(np.clip(1-N[...,0]**2-N[...,1]**2,0,1)); k = b.size[0]//n_
     if k > 1: N = N.reshape(n_,k,n_,k,3).mean((1,3))
     for e in (0,1): N = (np.roll(N,2,e)+np.roll(N,1,e)*2+N*2+np.roll(N,-1,e)*2+np.roll(N,-2,e))/8
     r = np.clip(np.linalg.norm(N,axis=2),0.05,1); g = o[...,1]
