@@ -15,9 +15,11 @@ hacimli dudak, tek tek dişler, diş eti, dil, aydınlık ağız içi, hacimli b
 | Theodoros | 7-7-7, 8-7-8 | 6-5-4, 6-5-3 | geçmedi |
 | Tolga | 7-6-7, 8-7-7 | 5-5-3, 4-4-2 | geçmedi |
 | Giustiniani | 7-7-6, 8-7-6 | 6-5-3, 5-4-2 | geçmedi |
-| İmparator | 7-6-6, 7-6-6 | 6-5-3, 6-5-3 | geçmedi |
+| İmparator | 7-7-6, 7-6-6 | 6-6-3, 6-6-3 | geçmedi (21. ölçüm) |
 
-Oyuncu uzaklığında (1920×1080) hiçbir yüz geçmedi: @@OYUN@@
+Oyuncu uzaklığında (1920×1080) hiçbir yüz geçmedi: Hikmet 8-8-7, 7-7-7 (önce 5-5-3, 5-4-3), Nihat 8-7-7, 7-7-7 (önce
+6-5-4, 4-4-4), Fatih 7-7-6, 7-7-6 (önce 4-4-3, 3-3-2), Tolga 7-7-7, 6-6-7 (önce 6-6-4, 6-6-4). Theodoros, İmparator ve
+Giustiniani'nin oyuncu görüntüsü henüz ÖLÇÜLMEDİ (çekim sürüyor).
 
 Puan ne kadar güvenilir: aynı ağzın puanı turdan tura ±1 oynuyor (her çekimde baş açısı, her turda eleştirmen değişiyor).
 Hikmet yakın, düzeltilmiş çekimle yapılan on bir ölçümün beşinde (7, 8, 9, 16, 18) iki eleştirmenden birden tam 8 aldı; ötekilerde bir iki puan 7'ye
@@ -26,10 +28,11 @@ düştü. "Geçti" bu yüzden "sınırda ve üstünde" diye okunmalı. Yalnız g
 ## Bakılacak kareler
 
 - `kare/<ad>_yakin_once_sonra.jpg`: yedi yüz, üstte eski, altta yeni, aynı cümlenin ardışık 16 karesi (30 kare/sn).
-- `kare/hikmet_oyuncu.jpg`, `kare/nihat_oyuncu.jpg`, `kare/fatih_oyuncu.jpg`: oyuncunun gördüğü boy.
+- `kare/<ad>_oyuncu.jpg`: oyuncunun gördüğü boy.
 - `kare/sekiller_<ad>.jpg`: sekiz ağız şekli, önden ve 3/4. `duran/duran_<ad>.jpg`: on iki şekil, önden, 3/4, yandan, 0,6 m ve
   2,2 m, gündüz ve loş.
-- `kare/hikmet_konusma.mp4`, `kare/nihat_konusma.mp4`: tam cümle, önce/sonra yan yana, oyunun kendi sesiyle.
+- `kare/hikmet_konusma.mp4`, `kare/nihat_konusma.mp4`: tam cümle, önce/sonra yan yana, oyunun kendi sesiyle. Son
+  zamanlama düzeltmesinden önce çekildiler; Hikmet'in cümlesinde iki yerde 10–15 ms fark eder, Nihat'ınkinde hiç.
 
 ## Bütün kör ölçümler
 
@@ -51,8 +54,8 @@ düştü. "Geçti" bu yüzden "sınırda ve üstünde" diye okunmalı. Yalnız g
 | 18 | 8-8-8, 8-8-8 | 8-8-8, 9-8-7 | 8-8-8, 8-8-8 | 7-7-7, 7-7-6 | 8-8-7, 7-7-7 | 8-7-7, 7-7-7 |
 | 19 | – | – | – | 7-6-7, 8-7-7 | – | – |
 
-Theodoros ve Giustiniani yalnız 19., İmparator 19. ve 20. ölçümde puanlandı.
-@@OLCUM21@@
+İmparator yakın: 19. ölçümde 7-6-6, 7-6-6; 20.'de 7-6-6, 7-6-6; 21.'de 7-7-6, 7-6-6.
+TASLAK: 21. ölçümün ikinci yarısı (üç yüzün oyuncu görüntüsü, Hikmet 2560×1440) sürüyor.
 
 Eski ağız aynı turlarda, aynı eleştirmenlerden a ve b'de 3–7, c'de 2–5 aldı.
 
@@ -74,8 +77,10 @@ Eski ağız aynı turlarda, aynı eleştirmenlerden a ve b'de 3–7, c'de 2–5 
 - **Oyuncu uzaklığı.** Ağız 15–30, dudak 2–3 piksel. Dudak açıklığı tenin 0,80–0,84'ü, ağız içi siyah değil; yine de kısık karelerde
   diş ile dudak tek soluk banda karışıyor. On bir ölçümdür c 6–7'de. Aynı yöntemle 8'e çıkacağını sanmıyorum (tahmin); kamerayı
   yaklaştırmak ya da bu uzaklıkta ayrı, sadeleştirilmiş bir ağız çizmek gerekir.
-- **m/b/p tutuşu ile kısa ünlü çatışıyor.** 90 ms kapalı tutma kuralı, "saymadım"daki kısa a'nın ilk karesini yutuyor (İmparator).
-- 39 m/b/p'nin 5'i 90 ms'nin, 3'ü 70 ms'nin altında (en kısası 42 ms; eski ağızda 19'u 90 ms'nin altındaydı). Bunlarda iki ünlü
+- **m/b/p tutuşu ile kısa ünlü çatışıyor.** 90 ms kapalı tutma kuralı kısa ünlünün ilk karelerini yutuyordu ("saymadım", "Nihat Bey").
+  Son sürümde pay önce arkadaki ünsüzden alınıyor; "Bey"in e'si iki kare açık. İlk ünlü karesi yine de neredeyse kapalı ve
+  kapalıdan geniş a'ya tek karede geçiliyor; 21. ölçümde iki eleştirmen de bunu yazdı.
+- 39 m/b/p'nin 6'sı 90 ms'nin, 3'ü 70 ms'nin altında (en kısası 42 ms; eski ağızda 19'u 90 ms'nin altındaydı). Bunlarda iki ünlü
   arası sesin kendisi kısa.
 - **Tolga:** ü'de üst dudağın üstündeki boyalı bıyık gölgesi esniyor; "terlikle"de l-i-k-l birbirine benziyor.
 - **Giustiniani:** 3/4 bakışta dil ve alt dişler bir yana yığılmış görünüyor. Dili genişletmek denendi, dil yanaktan çıktı, geri alındı.
@@ -83,6 +88,10 @@ Eski ağız aynı turlarda, aynı eleştirmenlerden a ve b'de 3–7, c'de 2–5 
   sonra yinelenmedi.
 
 ## Denetimler (son sürüm)
+
+Son değişiklik yalnız b/m/p zamanlamasıydı (`lip_sync.gd`). Ondan sonra PARSECHECK, AGIZBIRIM, açık kare ve dört bölüm yinelendi;
+ağa ve renge bakan denetimler ondan önceki koşudandır, GLB'ler o günden beri değişmedi. Hikmet, Nihat ve Fatih'in puanlanan yakın
+pencerelerinde bu değişikliğin etkisi 0 (iki sürümün kapanış aralıkları karşılaştırıldı).
 
 | Denetim | Sonuç |
 |---|---|
