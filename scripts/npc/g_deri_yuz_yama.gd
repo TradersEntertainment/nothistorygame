@@ -22,7 +22,7 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(0.74, 0.675, 0.665);
+uniform vec3 uzak_dudak = vec3(0.86, 0.79, 0.77);
 uniform float ic_isik = 0.72;
 uniform float ic_taban = 0.10;
 
@@ -43,7 +43,7 @@ void fragment() {
 		float orta = abs(sin(6.2831853 * a.x));
 		float golge = exp(-pow((a.y - 0.345) / 0.055, 2.0)) * smoothstep(0.25, 0.9, orta) * step(0.5, a.x);
 		float isik = exp(-pow((a.y - 0.375) / 0.030, 2.0)) * smoothstep(0.35, 0.9, orta) * step(a.x, 0.5);
-		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.11, -0.10, -0.09) * isik * uzak;
+		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
 	}
 	ALBEDO = c * mix(1.0, ic_isik, ic);
 	METALLIC = 0.0;

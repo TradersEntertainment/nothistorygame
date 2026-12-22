@@ -45,7 +45,19 @@ func _process(dt: float) -> void:
 ## kare geride; şerit etiketi ağzın kendi karesiyle birebir olsun
 var _olc35: FileAccess
 
+## Yüz sistemi iki güncelleme arasında duvar saatiyle 500 ms geçerse sıfırlanır (g_deri_yuz.gd _guncelle: duraklatma koruması).
+## Yazılım çizicide bir karenin çizimi bundan uzun sürüyor: şekil süzgeci HER karede sıfırdan başlıyordu, şeritte ağız oyunda
+## olmayan tek karelik sıçramalarla görünüyordu. Çizim süresi o saate sayılmaz (oyun kare hızında bu dal hiç çalışmaz).
+func _saat_koru() -> void:
+	if not is_instance_valid(_kisi):
+		return
+	var g = _kisi.get_node_or_null("GDeri")
+	if g and g._yuz and int(g._yuz._son_ms) > 0:
+		g._yuz._son_ms = Time.get_ticks_msec()
+
+
 func _kare_sonu() -> void:
+	_saat_koru()
 	if not _al or not _kayit or not is_instance_valid(_kisi):
 		return
 	var kare := Engine.get_frames_drawn()

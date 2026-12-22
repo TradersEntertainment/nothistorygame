@@ -182,6 +182,11 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     # kenarın hemen altında (alt dudak altı) yumuşak gölge
     alt_g = (1 - ust) * np.exp(-((p + 0.20) / 0.16) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
     d *= (1 - ay.get("alt_golge", 0.32) * alt_g)[..., None]
+    # bıyığın dudak üstüne düşürdüğü gölge (bıyık ile dudak arasındaki ince deri uzaktan açık renk nokta gibi parlamasın)
+    if ay.get("biyik"):
+        bg = ust * smooth(-0.75, -0.30, p) * (1 - smooth(-0.02, 0.30, p)) * (1 - smooth(0.80, 0.98, np.abs(np.cos(ph))))
+        g_ = ay.get("biyik_golge", 0.30)
+        d *= 1 - bg[..., None] * g_ * np.array([0.92, 1.0, 1.05])
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) for x in bilgi["ic"]]

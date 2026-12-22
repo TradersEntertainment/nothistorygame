@@ -39,11 +39,11 @@ DURUM = {
                kose=0.12, kose_ileri=-0.10, yuv=0.15),
     "I": durum(en=1.22, ust=0.32, alt=0.08, cene=0.32, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
                kose_ileri=-0.16, yuv=0.08, dis_isik=0.86),
-    "O": durum(en=0.45, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.30, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
-               ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=0.85, ic_isik=0.80, dis_isik=0.66,
+    "O": durum(en=0.50, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.30, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
+               ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=1.22, ic_isik=0.80, dis_isik=0.66,
                dis_u=0.10, dis_a=0.55),
-    "U": durum(en=0.35, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
-               ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.25, ic_isik=0.66, dis_isik=0.55,
+    "U": durum(en=0.38, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
+               ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.68, ic_isik=0.66, dis_isik=0.55,
                dis_u=0.30, dis_a=0.80),
     "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
                donme_a=8, yuv=0.1),
@@ -139,6 +139,7 @@ class Agiz:
         kal = cift(self.tu * d["tu"], self.ta * d["ta"]) * self.X * env * ince
         # üst dudakta yay (cupid): kenar yüksekliği ortada çukur, iki yanda tepe
         yay = np.where(ust, 1 + 0.20 * np.exp(-((np.abs(sg) - 0.22) / 0.13) ** 2) - 0.16 * np.exp(-(sg / 0.10) ** 2), 1.0)
+        yay = 1 + (yay - 1) * (1 - 0.65 * d["yuv"])          # büzülen ağızda sivri çift tepe olmasın
         # yön: açıklık eğrisinin dış normali (yuvarlak ağızda köşede yana)
         k = d["yuv"]
         yn = np.stack([sg * (0.10 + 0.90 * k), np.where(ust, 1.0, -1.0) * np.maximum(self.kalan, 0.02 if k else 0.0) ** (0.35 + 0.65 * k)], 1)

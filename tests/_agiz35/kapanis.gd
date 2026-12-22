@@ -29,7 +29,7 @@ func _ready() -> void:
 			while t < son + 0.1:
 				var ag: Vector3 = L.poz(c, t)
 				var ek: Vector2 = L.poz_ek(c, t)
-				var t2 := t + 0.012
+				var t2 := t + 0.016
 				var ag2: Vector3 = L.poz(c, t2)
 				var ek2: Vector2 = L.poz_ek(c, t2)
 				if ag.x < 0.001 or ag2.x < ag.x:
@@ -38,9 +38,9 @@ func _ready() -> void:
 					t2 = t
 				var kp: float = L.kapanis(c, t) if kip == 0 else 0.0
 				var h: PackedFloat32Array = Yama.agirlik(L.paylar(c, t2), ag2.x * (1.0 - kp), Vector2(ek2.x * (1.0 - kp), maxf(ek2.y, kp)), L.bicim(c, t2), 0.0)
-				var kapan := Yama.cene_payi(h) < 0.001
+				var kapan := Yama.cene_payi(h) < 0.001 and h[Yama.M_] > 0.5
 				for i in w.size():
-					w[i] = h[i] if kapan else lerpf(w[i], h[i], 1.0 - exp(-DT / (0.013 if h[i] > w[i] else 0.034)))
+					w[i] = h[i] if kapan else lerpf(w[i], h[i], 1.0 - exp(-DT / (0.018 if h[i] > w[i] else 0.040)))
 				iz[kip].append(Yama.cene_payi(w))
 				t += DT
 		for k in vs.size():

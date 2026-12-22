@@ -722,9 +722,9 @@ func _yama_paylar(c: Dictionary, an: String, t: float) -> PackedFloat32Array:
 ## kıpırtı/sohbet ve satır sonu eski ağzın hızlarıyla. İfade: gülümseme ve üzgün köşe, ağız açıkken azalır.
 ## Geçiş: kısa ünlü (≈ 40 ms) 30 kare/sn'de bir kareye sığıyor, ardındaki ünsüzde ağız bir karede baştan sona değişiyordu:
 ## şekil hızla gelir (YAMA_GEL), biraz yavaş gider (YAMA_GIT); m/b/p (çene 0) gecikmesiz kapanır.
-const YAMA_GEL := 0.013
-const YAMA_GIT := 0.034
-const YAMA_ONDE := 0.012
+const YAMA_GEL := 0.018
+const YAMA_GIT := 0.040
+const YAMA_ONDE := 0.016
 
 ## Uzak kamera payı (0: ≤ 1,2 m … 1: ≥ 2,5 m): dudak kırmızısı 1,35, ünlü genliği 1,25 katına, dudak-ten ton farkı tama çıkar
 const YAMA_UZ_BAS := 1.2
@@ -736,7 +736,8 @@ func _yama_uz() -> float:
 
 func _yama_adim(dt: float) -> float:
 	var im := 0.0
-	var kapan := _vizem and _yama_h.size() > 0 and Yama.cene_payi(_yama_h) < 0.001
+	# yalnız m/b/p'de gecikmesiz kapanır; cümle sonu ve ses arası (sessizlik) dudaklar yumuşak iner (tek karede çarpmaz)
+	var kapan := _vizem and _yama_h.size() > 0 and Yama.cene_payi(_yama_h) < 0.001 and _yama_h[Yama.M_] > 0.5
 	var gel := 1.0 - exp(-dt / YAMA_GEL)
 	var git := 1.0 - exp(-dt / YAMA_GIT)
 	var k := 1.0
