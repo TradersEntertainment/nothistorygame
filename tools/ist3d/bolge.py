@@ -339,6 +339,19 @@ if "p5" not in EKSIK:
         s_, ku = etek(U, np.tile([float(isr), 0, 0], (len(z), 1)), [(i, i + 1) for i in range(len(z) - 1)], np.tile([0, 1.0, 0], (len(z), 1)), np.repeat(k["C"][:1], len(z), 0), np.repeat(k["O"][:1], len(z), 0))
         TABAN.append(s_)
         KUSAK.append(ku)
+    # karo aralarından alttaki arazi (evlerin altı, 5 piksel) ve kapı ile koridorun altındaki eski ağ (2 piksel) görünüyordu (IST3DKAPSAM): altlarına toprak
+    k = ornek({"ad": "yol_toprak25_a", "yer": [0, 0, 0], "donus_y": 0, "olcek": [1, 1, 1], "ton": .5}, "k1")
+    def yer_levha(x0, x1, z0, z1, y, d=2.5):
+        X, Z = np.meshgrid(np.linspace(x0, x1, int((x1 - x0) / d) + 2), np.linspace(z0, z1, int((z1 - z0) / d) + 2), indexing="ij")
+        P = np.stack([X.ravel(), np.full(X.size, y), Z.ravel()], 1).astype("<f4")
+        i = np.arange(X.size).reshape(X.shape)
+        a, b, c, e = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()
+        I = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, e], 1)])
+        if (np.cross(P[I[0][2]] - P[I[0][0]], P[I[0][1]] - P[I[0][0]])[1] > 0) != (np.cross(k["P"][k["I"][0][2]] - k["P"][k["I"][0][0]], k["P"][k["I"][0][1]] - k["P"][k["I"][0][0]])[1] > 0):
+            I = I[:, ::-1]                                                              # karonun yüz yönüyle aynı
+        return {"P": P, "N": np.tile(np.array([0, 1, 0], "<f4"), (len(P), 1)), "UV": P[:, [0, 2]] / 2, "UV2": None, "C": np.repeat(np.median(k["C"], 0)[None].astype(k["C"].dtype), len(P), 0),
+                "O": np.full(len(P), np.median(k["O"]), "<f4"), "I": I.astype("<i4")}
+    TABAN += [yer_levha(4.45, 14.35, -34.7, -3.9, -0.0268), yer_levha(-14.35, -4.45, -34.7, -3.9, -0.0268), yer_levha(-3.6, 3.6, -3.95, 18.5, -0.06)]
     dugum("yol_taban", TABAN, "kit", grup="yol")
     dugum("yol_kusak_temas", KUSAK, "temas", grup="yol")
     for ad, z0, z1 in DIL:
