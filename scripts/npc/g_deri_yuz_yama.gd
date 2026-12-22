@@ -1,6 +1,6 @@
 extends RefCounted
 ## G35 AĞIZ YAMASI sürücüsü: tools/agiz35/yama.py'nin Blender'da modellediği ağız (GLB'de ayrı düğüm "Agiz35": dudaklar,
-## dişler, dil, ağız boşluğu, bıyık). Ağız şekilleri karışım şeklidir (blend shape, g_deri_yuz_yama_veri.gd SIRA); çenenin
+## dişler, dil, ağız boşluğu, kabartma bıyık). Ağız şekilleri karışım şeklidir (blend shape, g_deri_yuz_yama_veri.gd SIRA); çenenin
 ## inişi Jaw kemiğinden gelir. Malzeme: yamanın kendi dokusu, yüzün toon ışığıyla aynı ayar; ağız içi ve diş aydınlığı
 ## şekle göre (IC / DIS). Yamalı modelde eski uzak-ağız gölgelendiricisi (g_deri_yuz.gd uzak_malz) kullanılmaz.
 
@@ -24,7 +24,6 @@ uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
 uniform vec3 uzak_dudak = vec3(0.985, 1.07, 1.10);
 uniform float ic_isik = 0.72;
-uniform float ic_taban = 0.10;
 
 void fragment() {
 	// UV2.x: 2 dudak kırmızısı, 1 deri/bıyık, 0 ağız içi; UV2.y: diş payı
@@ -38,13 +37,13 @@ void fragment() {
 	// okunuyordu (G35 ek 2). Yakında hafifçe koyulur.
 	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak, uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta ağız içi tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez)
-	float dil = step(0.5, UV.x) * (1.0 - dis);
+	float dil = step(0.64, UV.x) * (1.0 - dis);
 	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(0.45, 0.60, dil);
 	c *= 1.0 + uzak * ic * dis * 0.38;
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
-	if (UV.x < 0.5) {
-		vec2 a = vec2((UV.x * 1024.0 - 6.0) / 500.0, (UV.y * 512.0 - 4.0) / 504.0);
+	if (UV.x < 0.64) {
+		vec2 a = vec2((UV.x * 1024.0 - 6.0) / 640.0, (UV.y * 512.0 - 4.0) / 504.0);
 		float orta = abs(sin(6.2831853 * a.x));
 		float golge = exp(-pow((a.y - 0.345) / 0.055, 2.0)) * smoothstep(0.25, 0.9, orta) * step(0.5, a.x);
 		float isik = exp(-pow((a.y - 0.375) / 0.030, 2.0)) * smoothstep(0.35, 0.9, orta) * step(a.x, 0.5);
@@ -58,7 +57,8 @@ void fragment() {
 	ROUGHNESS = roughness;
 	RIM = rim * (1.0 - ic) * (1.0 - 0.85 * clamp(UV2.x - 1.0, 0.0, 1.0));      // dudak kıvrımında parlak kenar çizgisi olmasın
 	RIM_TINT = rim_tint;
-	EMISSION = c * (ic_taban * ic) + emission.rgb * c * emission_energy * (1.0 - 0.6 * ic);
+	// ağız içi kendinden parlamaz: yalnız sahnenin ışığı (normali yama.py IC_ON ile yüzün önüne yakın → yanakla aynı ışık)
+	EMISSION = emission.rgb * c * emission_energy * (1.0 - ic);
 }
 """
 static var _sh: Shader
@@ -153,83 +153,6 @@ static func ag(kaynak: Mesh, skin: Skin, skel: Skeleton3D, kucult) -> ArrayMesh:
 
 
 ## ---------------------------------------------------------------------------------------------------------------------
-## Ağırlıklar: LipSync.paylar (hangi sesler) × LipSync.poz çenesi (ne kadar açık) → karışım şekli ağırlıkları (Veri.SIRA).
-## Genlik a = çene / payların beklediği çene: poz()'un bütün zamanlama kuralları (m/b/p tam kapanış, ünlü tutması, zarf)
-## aynen geçerli; çene 0 iken bütün açık şekiller 0, m/b/p'de yalnız bastırılmış dudak (M).
-const GENLIK_TAVAN := 1.2
-## Kısık ünlüde biçim (yuvarlaklık, genişlik) çeneden biraz geç söner
-## Uzak kamerada ünlü biçimi artırımı (GDeriYuz.UZAK_BAS … + UZAK_ARALIK m arasında 0 → bu)
-const UZAK_BICIM := 0.25
-## o/u'da daha az: şekil 1,25 katında daralıp dikey yarığa döner
-const UZAK_YUVARLAK := 0.12
-const UZAK_UNSUZ := 0.58
-const BICIM_KALIR := 0.25
-
-static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vector2(1.0, 0.0), uzak := 0.0, ara := false) -> PackedFloat32Array:
-	var cene := cene0 * bic.x
-	var o := PackedFloat32Array()
-	o.resize(Veri.SIRA.size())
-	var L := LipSync.POZ
-	var W := PackedFloat32Array()       # şekil payı
-	W.resize(o.size())
-	W[F_] = p[LipSync.F]
-	W[A_] = p[LipSync.ACIK]
-	W[E_] = p[LipSync.GEN_E]
-	W[I_] = p[LipSync.GEN_I] + 0.5 * p[LipSync.PAY_Y]
-	W[O_] = p[LipSync.YUV_O]
-	W[U_] = p[LipSync.YUV_U]
-	W[S_] = p[LipSync.DIS]
-	W[SH_] = p[LipSync.PAY_SH]
-	W[T_] = p[LipSync.ORTA] + 0.5 * p[LipSync.PAY_Y]
-	var x := W[F_] * float(L[LipSync.F][0]) + W[A_] * float(L[LipSync.ACIK][0]) + W[E_] * float(L[LipSync.GEN_E][0]) \
-		+ W[I_] * float(L[LipSync.GEN_I][0]) + W[O_] * float(L[LipSync.YUV_O][0]) + W[U_] * float(L[LipSync.YUV_U][0]) \
-		+ (W[S_] + W[SH_]) * float(L[LipSync.DIS][0]) + W[T_] * float(L[LipSync.ORTA][0])
-	if cene > 0.0 and x > 0.001:
-		# paylar toplamı 1'den az olabilir (sessizlik, m/b/p karışımı): biçim en çok kendi payı kadar
-		var top := 0.0
-		for k in W.size():
-			top += W[k]
-		var a := clampf(cene / x, 0.0, GENLIK_TAVAN / maxf(top, 0.05))
-		var ab := lerpf(a, sqrt(a), BICIM_KALIR) if a < 1.0 else a
-		for k in W.size():
-			o[k] = minf(W[k] * ab, GENLIK_TAVAN)
-	# f/v: alt dudak üst dişe tam gelsin
-	if ek.x > 0.0 and cene > 0.0:
-		var f := maxf(o[F_], ek.x)
-		var yer := 1.0 - 0.75 * f
-		for k in o.size():
-			if k != F_:
-				o[k] *= yer
-		o[F_] = f
-	# yuvarlak ünlüye giden ünsüz: dudak öne gelip daralır (çene payı küçük); m/b/p sırasında değil
-	if bic.y > 0.0 and ek.y < 0.2 and cene > 0.0:
-		var r := bic.y * 0.80
-		for k in o.size():
-			if k != O_ and k != U_:
-				o[k] *= 1.0 - 0.7 * r
-		o[U_] = maxf(o[U_], r * (1.0 - o[O_]))
-	# diyalog kamerasında (≈ 2–3 m) ağız 15–30 piksel: ünlü biçimleri hafif abartılır (kapanış aynen), ünsüz aralığı daralır
-	if uzak > 0.0:
-		for k in [A_, E_, I_, O_, U_]:
-			o[k] = minf(o[k] * (1.0 + (UZAK_YUVARLAK if k == O_ or k == U_ else UZAK_BICIM) * uzak), 1.0 + UZAK_BICIM)
-		if not ara:
-			for k in [T_, S_, SH_]:
-				o[k] *= 1.0 - UZAK_UNSUZ * uzak
-	o[M_] = clampf(ek.y, 0.0, 1.0) * (1.0 - clampf(cene / 0.25, 0.0, 1.0))
-	return o
-
-
-## Açık şekilleri toplam çene payı en çok `tavan` olacak biçimde küçültür (yerinde)
-## yuv (bicim().y): yuvarlak ünlü komşuluğunda tavan yuvarlak dudağın küçük deliğinden (0,30) aşağı inmez: "üçün" ç'sinde dudak yuvarlak kalır
-static func tavanla(o: PackedFloat32Array, tavan: float, yuv := 0.0) -> void:
-	tavan = maxf(tavan, 0.30 * yuv)
-	var c := cene_payi(o)
-	if c <= tavan:
-		return
-	for k in range(F_, T_ + 1):
-		o[k] *= tavan / c
-
-
 ## Vizemsiz ağız (kıpırtı, sohbet): Vector3(çene, yuvarlak, geniş) → şekiller
 static func agirlik_basit(ag3: Vector3) -> PackedFloat32Array:
 	var o := PackedFloat32Array()

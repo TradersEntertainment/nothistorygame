@@ -1,4 +1,4 @@
-"""G35 ağız parçaları: diş yayları (diş etiyle), dil, bıyık. Hepsi ızgara: (satır, sütun, 3) yerel (s, t, x)."""
+"""G35 ağız parçaları: diş yayları (diş etiyle), dil. Hepsi ızgara: (satır, sütun, 3) yerel (s, t, x)."""
 import numpy as np
 from sekil import smooth
 
@@ -88,58 +88,3 @@ def dil(A, nc=11, nr=8):
             x = b0 - (1.75 + 2.9 * u) * X - 0.25 * X * a * a * (1 - u)
             out[i, k] = (s, t, x)
     return out
-
-
-def biyik(A, bi, xust):
-    """Bıyık hacmi: üst kenarı burun altına/yanağa oturan, alt kenarı üst dudağın önüne sarkan kütle.
-    bi: {"yar": yarı genişlik, "ust": [[s, t], ...] sağ yarı üst kenar, "alt": [[s, t], ...] alt kenar, "kal": kalınlık X}
-    → izgara (R, C, 3) kapalı kabuk (ön + alt + arka), U (0..1), satır payı"""
-    from scipy.interpolate import PchipInterpolator
-    nc = bi.get("kol", 61)
-    yar = bi["yar"]
-    m = np.linspace(-1, 1, nc)
-    s = yar * np.sign(m) * np.abs(m) ** 0.92
-    ku = np.array(bi["ust"]); ka = np.array(bi["alt"])
-    fu = PchipInterpolator(ku[:, 0], ku[:, 1]); fa = PchipInterpolator(ka[:, 0], ka[:, 1])
-    asl = np.abs(s)
-    tu = fu(np.clip(asl, ku[0, 0], ku[-1, 0])); ta = fa(np.clip(asl, ka[0, 0], ka[-1, 0]))
-    rng = np.random.default_rng(bi.get("tohum", 7))
-    # alt kenar tutamları: düzensiz uçlar
-    # (dalga boyu en az 5 sütun: daha sıkı dalga sütunlar arasında örneklenemez, kenar testere dişi okunur)
-    f = m * nc / 2
-    from scipy.ndimage import gaussian_filter1d
-    gz = gaussian_filter1d(rng.uniform(-1, 1, nc + 8), 1.5)[4:-4]
-    tut = 0.45 * np.sin(f * 0.62 + 0.7) + 0.30 * np.sin(f * 1.17 + 2.0) + 0.75 * gz
-    env = np.power(np.clip(1 - np.abs(m) ** 3.0, 0, 1), 0.65)
-    kal = bi.get("kal", 0.62) * A.X * (0.25 + 0.75 * env)
-    # sakala karışan kol: uca doğru yassılır (yapıştırma şerit gibi durmasın)
-    kal = kal * (1 - bi.get("uc_ince", 0.0) * smooth(0.35, 0.95, np.abs(m)))
-    # üst dudağın kırmızısı açıkta: alt kenar dudağın üst sınırında, dudak çizgisinin en az 3 mm (1,7e-3 model) üstünde biter;
-    # köşenin dışında kollar serbest
-    ke = A.rest["dudak"][0][A.ust]; o_ = np.argsort(ke[:, 0])
-    tk = np.interp(s, ke[o_, 0], ke[o_, 1])
-    enaz = np.maximum(tk - bi.get("ortme", 0.10) * A.hu * A.V, 0.0019 + A.egri * A.V)
-    ta = ta + np.clip(enaz - ta, 0, None) * (1 - smooth(1.0, 1.0 + bi.get("kol_gec", 0.30), asl / A.hw))
-    tu = np.maximum(tu, ta + bi.get("en_az", 0.42) * A.V * (1 - smooth(1.0, 1.3, asl / A.hw)))
-    ta = ta + tut * bi.get("tutam", 0.10) * A.V * env
-    satir = [(0.0, -0.25), (0.10, 0.30), (0.26, 0.66), (0.46, 0.92), (0.66, 1.02), (0.84, 0.94), (0.95, 0.72), (1.0, 0.40), (0.97, 0.10),
-             (0.86, -0.08)]
-    # uçta kabuk tek noktada kapanır (yandan açık çentik kalmasın)
-    son = np.sqrt(np.clip(1 - np.clip((np.abs(m) - 0.90) / 0.10, 0, 1) ** 2, 0, 1))
-    to = 0.45 * tu + 0.55 * ta
-    tu = to + (tu - to) * son; ta = to + (ta - to) * son
-    kal = kal * (0.12 + 0.88 * son)
-    ol = 0.10 * np.sin(f * 1.35 + 1.0) + 0.08 * np.sin(f * 2.3 + 0.3)          # tel öbekleri: hafif oluk
-    out = np.zeros((len(satir), nc, 3))
-    orta = 1 - bi.get("orta_oluk", 0.22) * np.exp(-(s / (0.16 * yar)) ** 2)     # burun altında orta oluk
-    for r, (h, o) in enumerate(satir):
-        t = tu + (ta - tu) * h
-        k = kal * o * (orta if o > 0 else 1.0)
-        if 1 <= r <= 7:
-            k = k * (1 + ol)
-        # tel yönü: aşağı doğru yanlara açılır
-        ss = s * (1 + 0.035 * h)
-        x = np.maximum(A.B(ss, t), 0 if xust is None else xust(ss, t))
-        # uç yüze gömülür (yandan yüzle arasında ışık kalmasın)
-        out[r] = np.stack([ss, t, x + k - 0.16 * A.X * (1 - son)], 1)
-    return out, (m + 1) / 2, np.array([h for h, _ in satir])

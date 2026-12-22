@@ -1,15 +1,15 @@
 """G35 ağız dokusu: ten eski yüz dokusundan akar (eski boyalı dudak/bıyık maskelenip çevreden doldurulur), dudak tenden
-türer, ağız içi sıcak kahve-gül, diş kırık beyaz, bıyık teli. Tek atlas 1024 × 512, sRGB."""
+türer, ağız içi sıcak kahve-gül, diş kırık beyaz. Bıyık ayrı bir parça değil: eski yüzün KENDİ boyalı bıyığı deri satırlarının
+kabartmasına oturur (biyik_boya). Tek atlas 1024 × 512, sRGB."""
 import numpy as np
 from sekil import N, KD, ND, BOSLUK, smooth
 
 AW, AH = 1024, 512
 # atlas bölgeleri: (x0, y0, x1, y1) texel
-B_AGIZ = (6, 4, 506, 508)
-B_BIYIK = (522, 6, 1016, 214)
-B_DISU = (522, 230, 1016, 316)
-B_DISA = (522, 332, 1016, 408)
-B_DIL = (522, 424, 760, 504)
+B_AGIZ = (6, 4, 646, 508)
+B_DISU = (664, 10, 1016, 126)
+B_DISA = (664, 146, 1016, 246)
+B_DIL = (664, 266, 900, 376)
 # ağız satırlarının V konumu (0..1): kesim halkası, deri, dudak kesiti, boşluk
 _v = [0.0] + list(np.linspace(0, 0.40, KD + 1)[1:])                       # halka + KD deri satırı
 _v += list(0.40 + 0.34 * np.linspace(0, 1, 6)[1:])                       # KESIT 1..5 (kenar = 0.40'taki son deri satırıyla ayrı)
@@ -81,25 +81,98 @@ def onden(yz, UV, tex, yari=0.05, n=512):
     return c.reshape(n, n, 3), ok.reshape(n, n), S, Tt
 
 
-def sakal(ay, alan, S, T, yari, F):
-    """Bıyık kolu ve ağız köşesi çevresindeki boyalı kıl (ayar "sakal": [{"kose": [[s, t], ...] sağ yarı, "renk", "yum" metre,
-    "pay"}]): bıyık hacmi ile eski sakal arasında çıplak ten kalmasın, bıyık sakala karışsın"""
-    from PIL import Image, ImageDraw
+def egri(k, x):
+    """Ayardaki [[s, t], …] eğrisi (sağ yarı) → t(|s|), yumuşak"""
+    from scipy.interpolate import PchipInterpolator
+    q = np.array(k, float)
+    return PchipInterpolator(q[:, 0], q[:, 1])(np.clip(np.abs(x), q[0, 0], q[-1, 0]))
+
+
+def dalga(x, boy, tohum):
+    """1B düzensiz dalga (ortalama 0, sapma 1): x metre-model, boy dalga boyu"""
+    r = np.random.default_rng(tohum).uniform(-1, 1, 4096)
+    q = np.asarray(x) / boy * 2 + 2048.0
+    i = np.floor(q).astype(int); f = q - i; f = f * f * (3 - 2 * f)
+    return (r[i % 4096] * (1 - f) + r[(i + 1) % 4096] * f) * 1.7
+
+
+def kil_yonu(bi, S, T):
+    """Kılın boyunca sabit kalan koordinat: ortada kıl aşağı, uca doğru dışa yatar; iki yarı ayrı"""
+    m = np.clip(np.abs(S) / bi["yar"], 0, 1)
+    return np.abs(S) + (0.25 + 1.3 * m) * (T - egri(bi["alt"], S)) + np.where(S < 0, 0.31, 0.0)
+
+
+def biyik_alfa(ay, S, T, tutam=True, yum=1.0):
+    """Bıyığın yeri 0 … 1: üst kenar tene yumuşak karışır, alt kenar kıl yönünde seyrelen düzensiz tutamlarla biter (testere
+    dişi değil), kollar uca doğru söner. ayar biyik: ust / alt [[s, t], …] (eski boyadan ölçülen kenarlar), yar (kol ucu),
+    ust_yum, alt_yum (geçiş), tut (tutam boyu; metre-model)"""
+    bi = ay["biyik"]
+    egim = lambda k: np.sqrt(1 + ((egri(k, np.abs(S) + 4e-4) - egri(k, np.abs(S) - 4e-4)) / 8e-4) ** 2)
+    du = (egri(bi["ust"], S) - T) / egim(bi["ust"]); da = (T - egri(bi["alt"], S)) / egim(bi["alt"])          # kenara dik uzaklık
+    yu, ya = bi.get("ust_yum", 0.0020) * yum, bi.get("alt_yum", 0.0016) * yum
+    if tutam:
+        a = bi.get("tut", 0.0008); p = kil_yonu(bi, S, T)
+        d1, d2, d3 = dalga(p, 0.0052, 51), dalga(p, 0.0023, 52), dalga(p, 0.0011, 53)
+        da = da + a * (0.75 * d1 + 0.50 * d2 + 0.35 * d3)
+        du = du + a * (0.50 * d1 + 0.28 * d2 + 0.16 * d3)
+    g = smooth(-0.5, 0.5, du / yu) * smooth(-0.5, 0.5, da / ya)
+    return g * (1 - smooth(bi.get("uc_bas", 0.86), 1.0, np.abs(S) / bi["yar"]))
+
+
+def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
+    """Eski yüzün boyalı bıyığı: rengi ve açıklık dağılımı eski dokunun kendi bıyık piksellerinden (dudağa bitişik yırtık
+    üçgenler elenir, boşluk komşu kıldan dolar), kenarı düzensiz tutam. Maske dışındaki özgün boya aynen kalır."""
     from scipy.ndimage import gaussian_filter
-    n = S.shape[0]
-    for k in ay.get("sakal", []):
-        im = Image.new("L", (n, n), 0); d = ImageDraw.Draw(im)
-        for sg in (1, -1):
-            d.polygon([((sg * a + yari) / (2 * yari) * n, (b + yari) / (2 * yari) * n) for a, b in k["kose"]], fill=255)
-        m = np.asarray(im) / 255.0
-        g = gaussian_filter(m, k.get("yum", 0.0012) / (2 * yari) * n)
-        # tel: aşağı-dışa akan ince çizgi, kenarda tek tek kıl gibi dağılır
-        x = gurultu((n, n), (5.0, 0.9), 31) * 0.55 + gurultu((n, n), (9.0, 2.2), 32) * 0.45
-        g = np.clip(smooth(0.12, 0.88, g + 0.10 * x * (g * (1 - g) * 4)), 0, 1) * k.get("pay", 0.92)
-        g = g * smooth(0.0, k.get("sonus", 0.24), -F)             # kesim sınırında eski dokuya döner (sert kenar olmasın)
-        r = lin(k["renk"]) * (1 + 0.22 * x)[..., None]
-        alan = alan * (1 - g)[..., None] + np.clip(r, 0, 1) * g[..., None]
-    return alan
+    bi = ay["biyik"]; n = S.shape[0]; mm = 0.00056 / (2 * yari) * n                  # 1 mm kaç piksel
+    lum = lambda c: c @ np.array([0.2126, 0.7152, 0.0722])
+    L = gaussian_filter(lum(im), 0.6 * mm); Lt = float(lum(ten))
+    doy = (im.max(-1) - im.min(-1)) / np.maximum(im.max(-1), 1e-4)
+    if bi.get("kil", "koyu") == "ak":
+        kil = (L > 0.95 * Lt) & (gaussian_filter(doy, 0.6 * mm) < bi.get("doy", 0.38))
+    else:
+        kil = L < bi.get("koyu", 0.42) * Lt
+    ic = biyik_alfa(ay, S, T, False, 0.6) > 0.6
+    if bi.get("kil", "koyu") != "ak":                                                      # eski dudağın koyu kırmızısı kıl sayılmaz
+        kg = im[..., 0] / np.maximum(im[..., 1], 1e-4)
+        kil &= gaussian_filter(kg, 0.6 * mm) < bi.get("kizil", 1.35) * np.median(kg[kil & ic & ok])
+    for a, b in bi.get("disla", []):                                                       # eski dudak bandı: kaynak değil
+        ic &= ~((np.abs(S) < a) & (T < b))
+    kay = kil & ic & ok
+    if kay.sum() < 200:
+        raise SystemExit("AGIZ35 HATA: eski bıyık pikseli az (%d)" % kay.sum())
+    B = doldur(im, kay)
+    yu = np.stack([gaussian_filter(B[..., k], 0.9 * mm) for k in range(3)], -1)
+    B = 0.35 * B + 0.65 * yu                                                               # doku üçgenlerinin kesik kenarı yumuşar
+    # geniş, düşük karşıtlıklı tel: ortada aşağı, uca doğru dışa
+    p = kil_yonu(bi, S, T)
+    tel = 0.6 * dalga(p, 0.0026, 71) + 0.4 * dalga(p + 0.12 * T, 0.0011, 72)
+    kr = bi.get("tel", 0.10)
+    B = B * (1 + kr * tel)[..., None]
+    # hacim: ortası biraz açık, alt kenarı koyu (kabartmanın gölgesi)
+    h = (T - egri(bi["alt"], S)) / np.maximum(egri(bi["ust"], S) - egri(bi["alt"], S), 1e-4)
+    B = B * (1 - bi.get("dip", 0.22) * (1 - smooth(0.0, 0.42, h)) + 0.06 * np.exp(-((h - 0.62) / 0.25) ** 2))[..., None]
+    g = biyik_alfa(ay, S, T) * bi.get("pay", 1.0)
+    if bi.get("sakalli"):                                                                  # bıyık sakala bağlı: yalnız silinen yer dolar
+        g = g * np.clip(gaussian_filter(mas.astype(float), 0.8 * mm) * 1.6, 0, 1)
+    return alan * (1 - g)[..., None] + np.clip(B, 0, 1) * g[..., None]
+
+
+def ten_alani(ay, im, ok, mas, S, T, yari, ten):
+    """Ağız çevresinin ten rengi → (özgün, yumuşak): eski boyalı dudak (maske) çevreden dolar, bıyık yerine boyanır. Yumuşak
+    olanı eski dokunun kesik üçgenlerini ortanca süzgeçle siler: lekeler gider, boyalı bıyık ve sakalın kenarı durur."""
+    from scipy.ndimage import gaussian_filter, median_filter
+    n = S.shape[0]; mm = 0.00056 / (2 * yari) * n
+    al = doldur(im, ok & ~mas)
+    k = int(2 * round(ay.get("leke", 1.6) * mm) + 1)
+    yu = np.stack([median_filter(al[..., i], k, mode="nearest") for i in range(3)], -1)
+    yu = np.stack([gaussian_filter(yu[..., i], ay.get("leke_yum", 0.8) * mm) for i in range(3)], -1)
+    gr = (0.035 * gurultu(mas.shape, 6, 1) + 0.02 * gurultu(mas.shape, 2.5, 2)) * mas      # doldurulan yere hafif boya dokusu
+    out = []
+    for a in (al, yu):
+        if ay.get("biyik"):
+            a = biyik_boya(ay, im, ok, a, S, T, yari, ten, mas)
+        out.append(a * (1 + gr)[..., None])
+    return out
 
 
 def ornekle(alan, yari, s, t):
@@ -148,13 +221,10 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     from scipy.ndimage import map_coordinates
     ri = np.interp(v, sv, np.arange(len(sv))); ci = u * N
     s = map_coordinates(grid_s, [ri, ci], order=1, mode="nearest"); t = map_coordinates(grid_t, [ri, ci], order=1, mode="nearest")
-    ten = ornekle(alan, yari, s, t)
+    ten = ornekle(alan[0], yari, s, t)
     # eski dokunun üçgen lekeleri dudağın çevresinde yumuşar; halkaya doğru özgün dokuya döner (sınırda ton farkı yok)
-    from scipy.ndimage import gaussian_filter
-    n_ = alan.shape[0]; sg = ay.get("ten_yumusat", 0.0028) / (2 * yari) * n_
-    yum = np.stack([gaussian_filter(alan[..., k], sg, mode="nearest") for k in range(3)], -1)
-    ky = smooth(sv[1] * 0.3, sv[1 + KD] * 0.75, v)[..., None]
-    ten = ten * (1 - ky) + ornekle(yum, yari, s, t) * ky
+    ky = smooth(0.0, sv[1 + KD] * 0.45, v)[..., None]
+    ten = ten * (1 - ky) + ornekle(alan[1], yari, s, t) * ky
     # dudak kırmızısı: tenden türer (yerel tenin % payı + dudak tonu)
     vk = sv[1 + KD]; vt = sv[1 + KD + 5]                # kenar, temas
     p = (v - vk) / (vt - vk)                              # 0 kenar … 1 temas
@@ -182,24 +252,11 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     # kenarın hemen altında (alt dudak altı) yumuşak gölge
     alt_g = (1 - ust) * np.exp(-((p + 0.20) / 0.16) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
     d *= (1 - ay.get("alt_golge", 0.32) * alt_g)[..., None]
-    # bıyığın dudak üstüne düşürdüğü gölge (bıyık ile dudak arasındaki ince deri uzaktan açık renk nokta gibi parlamasın)
     if ay.get("biyik"):
-        bg = ust * smooth(-0.75, -0.30, p) * (1 - smooth(-0.02, 0.30, p)) * (1 - smooth(0.80, 0.98, np.abs(np.cos(ph))))
-        g_ = ay.get("biyik_golge", 0.30)
-        # bıyığın örttüğü deri kıl dibi rengindedir: ağız çok açılıp deri kıvrılınca bıyığın ortasından açık ten görünmez
-        bi = ay["biyik"]; ku = np.array(bi["ust"]); sa = np.abs(s)
-        ort = lin(np.mean(bi["renk"], 0)) * 0.55
-        ic_ = ust * (1 - smooth(-0.22, -0.06, p)) * (1 - smooth(-0.0012, 0.0, t - np.interp(sa, ku[:, 0], ku[:, 1]) + 0.0012)) * (1 - smooth(0.45, 0.85, sa / ay["hw"]))
-        d = d * (1 - 0.88 * ic_[..., None]) + ort * 0.88 * ic_[..., None]
-        d *= 1 - bg[..., None] * g_ * np.array([0.92, 1.0, 1.05])
-    if ay.get("biyik"):
-        # bıyığın kenarında yumuşak kıl gölgesi: hacim yüze yapıştırılmış gibi kesik durmaz
-        bi = ay["biyik"]; ku = np.array(bi["ust"]); ka = np.array(bi["alt"]); sa = np.abs(s)
-        du_ = t - np.interp(sa, ku[:, 0], ku[:, 1]); da_ = np.interp(sa, ka[:, 0], ka[:, 1]) - t; ds_ = (sa - bi["yar"]) * 1.2
-        uz_ = np.maximum(np.maximum(du_, da_), np.maximum(ds_, 0))
-        go_ = np.exp(-np.clip(uz_, 0, None) / ay.get("biyik_ao", 0.0019)) * ust * (1 - smooth(-0.15, 0.02, p)) * smooth(0.02, 0.22, v / vk)
-        ko_ = lin(np.mean(bi["renk"], 0)) / np.maximum(ten_ort, 1e-4)
-        d = d * (1 - (0.42 * go_)[..., None] * (1 - np.clip(ko_, 0, 1)))
+        # bıyığın üst dudağa düşürdüğü yumuşak gölge (kenarı tutamlı: kırmızının üst kıyısında kıl uçları)
+        g_ = ay.get("biyik_golge", 0.30) * ust * (1 - smooth(-0.05, 0.62, p + 0.10 * dalga(s, 0.0019, 81) + 0.05 * dalga(s, 0.0008, 82))) \
+            * smooth(-0.45, -0.05, p) * (1 - smooth(0.80, 1.0, np.abs(np.cos(ph))))
+        d *= 1 - g_[..., None] * np.array([0.92, 1.0, 1.05])
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) for x in bilgi["ic"]]
@@ -236,7 +293,13 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
     R = len(DIS_SATIR)
     h = np.interp(v * (R - 1), np.arange(R), [0.0, 0.0, 0.10, 0.45, 0.85, 1.0, 1.12, 1.75])
     dis = lin(ay.get("dis_renk", [234, 222, 202]))
-    boyun = lin(ay.get("dis_boyun", [218, 196, 162])); etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
+    boyun = lin(ay.get("dis_boyun", [218, 196, 162]))
+    # diş, aynı ışıkta yanaktan parlak olmasın (ağızda gölge yok, kendi rengi gölgeyi taşır): gölgelendiricinin ağız içi payı
+    # (0,72) ile birlikte en açık diş ≈ dis_tavan × tenin parlaklığı
+    pl = np.array([0.2126, 0.7152, 0.0722])
+    kis = min(1.0, ay.get("dis_tavan", 1.12) * float(bilgi["ten"] @ pl) / (0.72 * float(dis @ pl)))
+    dis, boyun = dis * kis * np.array([1.05, 0.985, 0.90]), boyun * kis * np.array([1.05, 0.985, 0.90])      # kısılınca zeytine kaçmasın
+    etl = lin([168, 92, 82]); etk = lin([120, 62, 55])
     # sarımsı dipten açık uca; kesici ucu hafif saydam-gri
     c = dis * (1 - smooth(0.22, 1.0, h)[..., None]) + boyun * smooth(0.22, 1.0, h)[..., None]
     c = c * (1 - 0.07 * (1 - smooth(0.0, 0.16, h)))[..., None]
@@ -274,37 +337,4 @@ def dil_dokusu(ay, bilgi):
     c = c * (1 + 0.24 * par)[..., None] + 0.030 * par[..., None]
     c = c * (1 - 0.45 * smooth(0.35, 1.0, v))[..., None]
     c = c * (1 + 0.03 * gurultu(u.shape, 1.4, 21))[..., None]
-    return c
-
-
-def biyik_dokusu(ay, bi, Sg, Tg, satir):
-    """Sg, Tg: (R, C) yerel konum; tel yönü ortada aşağı, uçta yana"""
-    U, Vv = bolge(B_BIYIK)
-    u = np.clip(U, 0, 1); v = np.clip(Vv, 0, 1)
-    from scipy.ndimage import map_coordinates
-    R, C = Sg.shape
-    ri = v * (R - 1); ci = u * (C - 1)
-    s = map_coordinates(Sg, [ri, ci], order=1, mode="nearest"); t = map_coordinates(Tg, [ri, ci], order=1, mode="nearest")
-    m = np.clip(s / bi["yar"], -1, 1)
-    h = ri / (R - 1)
-    # tel çizgisi işlevi (düzey eğrileri tel): ortada aşağı, uca doğru dışa akan teller
-    am = np.abs(m)
-    psi = am - 0.30 * am * am - (bi.get("ak0", 0.06) + bi.get("ak1", 0.22) * am) * h
-    p = psi * bi["yar"]
-    q = (h + np.where(m < 0, 3.7, 0.0)) * 0.012
-    # 1B gürültü tellerini p boyunca, q boyunca yavaş değişen
-    def tel(dalga, tohum, boy):
-        rng = np.random.default_rng(tohum)
-        n = 512
-        g = rng.standard_normal((64, n))
-        from scipy.ndimage import gaussian_filter
-        g = gaussian_filter(g, (1.0, 0.8), mode="wrap"); g /= g.std()
-        return map_coordinates(g, [(q / boy) % 64, (p / dalga + np.where(m < 0, 200.3, 0.0)) % n], order=1, mode="grid-wrap")
-    x = 0.60 * tel(0.00060, 5, 0.006) + 0.60 * tel(0.00026, 6, 0.004) + 0.35 * tel(0.0019, 8, 0.012)
-    koyu, orta, acik = [lin(k) for k in bi["renk"]]
-    k = np.clip(0.52 + bi.get("tel_guc", 0.34) * x, 0, 1)[..., None]
-    c = np.where(k < 0.5, koyu + (orta - koyu) * (k / 0.5), orta + (acik - orta) * ((k - 0.5) / 0.5))
-    # kök gölgesi (üst kenar) ve alt/arka gölge
-    c = c * (1 - 0.20 * (1 - smooth(0.0, 0.16, h)))[..., None]
-    c = c * (1 - 0.50 * smooth(0.52, 0.90, h))[..., None]
     return c

@@ -1,4 +1,4 @@
-"""G35 ağız biçimi: halkalı dudak, dudak içi, ağız boşluğu; diş yayları, dil, bıyık. Her ağız şekli (DURUM) aynı köşe
+"""G35 ağız biçimi: halkalı dudak, dudak içi, ağız boşluğu; diş yayları, dil; bıyık = deri satırlarında kabartma. Her ağız şekli (DURUM) aynı köşe
 düzeninin başka konumudur → karışım şekli (blend shape) farkı.
 
 Halka düzeni: N sütun (0 sağ köşe σ=+1, N/4 üst orta, N/2 sol köşe, 3N/4 alt orta). Satırlar dıştan içe:
@@ -9,7 +9,7 @@ durumlar dinlenme uzayındaki ek biçimdir."""
 import numpy as np
 
 N = 64
-KD = 6           # deri satırı (kesim halkası hariç, dudak kenarı hariç)
+KD = 8           # deri satırı (kesim halkası hariç, dudak kenarı hariç)
 
 # --- dudak kesiti: (v: dudak kırmızısı yüksekliği payı, o: öne taşma payı)
 KESIT = [(1.00, 0.10), (0.80, 0.52), (0.52, 0.92), (0.26, 1.00), (0.07, 0.72), (0.00, 0.30),     # kenar … temas
@@ -184,7 +184,7 @@ class Agiz:
             # kenarlarda: halkada gerçek yüzey, dudakta dudak kenarı
             e0 = (self.dis[:, 2] - self.B(self.dis[:, 0], self.dis[:, 1])) * (1 - smooth(0, 0.35, u))
             e1 = (k0[:, 2] - self.B(k0[:, 0], k0[:, 1])) * smooth(0.45, 1.0, u) ** 1.4
-            out[i] = np.stack([st[:, 0], st[:, 1], x + e0 + e1], 1)
+            out[i] = np.stack([st[:, 0], st[:, 1], x + e0 + e1 + self.kabartma(st[:, 0], st[:, 1], u)], 1)
             f = smooth(0.0, 1.0, u) ** 1.15
             out[i] += dl * f
             if d is not None and d["yanak"]:
@@ -192,6 +192,20 @@ class Agiz:
                 g = np.exp(-((np.abs(self.sig) - 0.98) / 0.25) ** 2) * np.exp(-((u - 0.45) / 0.28) ** 2)
                 out[i][:, 2] += d["yanak"] * 0.28 * self.X * g
         return out
+
+    def kabartma(self, s, t, u):
+        """Bıyık hacmi: derinin kendisi kabarır (ayrı levha yok; kenarı boyayla birlikte tene iner). Alt kenarda dudağın
+        önüne taşan küçük basamak, burun altında oluk, kollarda uca doğru incelir."""
+        bi = self.ay.get("biyik")
+        if not bi:
+            return 0.0
+        from boya import biyik_alfa, egri
+        g = biyik_alfa(self.ay, s, t, False, 1.5)
+        tu, ta = egri(bi["ust"], s), egri(bi["alt"], s)
+        h = np.clip((t - ta) / np.maximum(tu - ta, 1e-4), 0, 1)
+        pr = np.sin(np.pi * np.clip(0.30 + 0.66 * h, 0, 1)) ** 0.8                # en dolgun yeri alt üçte birde
+        ol = 1 - bi.get("orta_oluk", 0.18) * np.exp(-(s / (0.10 * bi["yar"])) ** 2)
+        return bi.get("kal", 0.5) * self.X * g * pr * ol * smooth(0.0, 0.22, u)
 
     def bosluk(self):
         """Ağız boşluğu halkaları (dinlenme; duruma bağlı fark yok, yalnız çene kemiği) (s,t,x)"""

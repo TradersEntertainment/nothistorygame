@@ -5,7 +5,7 @@
 
 Eski yüzde ağız çevresini (burun altı – çene çukuru – yanak kıvrımı içi) düzgün bir eğri boyunca keser, yerine halkalı
 gerçek ağız koyar: dudaklar (kabarık ön yüz, ıslak temas, iç yüz), ağız boşluğu, üst/alt diş yayı ve diş eti, dil, (varsa)
-bıyık hacmi. Eski ağın KÖŞELERİ bit bit aynı kalır (gövde, el, giysi, yüz); yalnız dizin değişir, kesim köşeleri sona
+bıyık kabartması (derinin kendisi). Eski ağın KÖŞELERİ bit bit aynı kalır (gövde, el, giysi, yüz); yalnız dizin değişir, kesim köşeleri sona
 eklenir. Ağız ayrı bir ağdır (düğüm "Agiz35", aynı deri/skin), ağız şekilleri karışım şeklidir (blend shape), çene inişi
 Jaw kemiğinden gelir. Doku: yamanın kendi atlası (rengi eski yüz dokusundan akar), Blender Cycles ile ortam gölgesi (AO)
 pişirilir. Araç tekrar koşulabilir: girdi zaten yamalıysa önce yama sökülür. Ayar: ayar.json (model başına)."""
@@ -26,6 +26,7 @@ from yuzey import KADRO, KOK, Kesim, Taban, Yuzey, deri_ucgen, dizi_agirlik, dok
 from glb import acc, ekle, yaz  # noqa: E402
 
 DUGUM = "Agiz35"
+IC_ON = 0.72         # ağız içi normalinin yüzün önüne yaklaşma payı
 # dudak içi → cep → boşluk → gırtlak: dişten boğaza doğru koyulaşır, hiçbir yerde siyah değil (sıcak kahve-gül)
 IC_VARS = [[128, 63, 55], [132, 67, 58], [134, 70, 61], [110, 56, 49], [86, 43, 37], [64, 33, 28]]
 
@@ -365,24 +366,9 @@ def kur(ad, m, ay, ornek):
     uvv = boya.uv(boya.B_DIL, np.broadcast_to(np.linspace(0, 1, C), (R, C)), np.broadcast_to(np.linspace(0, 1, R)[:, None], (R, C)))
     b_ = ag.ekle("dil", g.reshape(-1, 3), uvv.reshape(-1, 2), [{ji: 1.0}] * (R * C) if True else None, (0.0, 0.4))
     ag.ucgen(izgara_ucgen(b_, R, C))
-    # 5) bıyık
-    by = ay.get("biyik")
-    if by:
-        def eski_x(s_e, t_e):
-            """kesimin dışında bıyık gerçek yüzün (yanak, sakal) önüne oturur: taban yüzeyi orada yalnız tahmindir"""
-            X_, _, _ = yz.x(np.ravel(s_e), np.ravel(t_e))
-            X_ = np.where(np.isnan(X_), -9.0, X_).reshape(np.shape(s_e))
-            return np.where((Kesim2(ay, np.asarray(s_e), np.asarray(t_e), True) > -0.02) & (X_ < ay["x_on"] + 0.004), X_ + 0.0009, -9.0)
-        g, Um, hh = parca.biyik(A, by, eski_x); bg = g; R, C = g.shape[:2]
-        uvv = boya.uv(boya.B_BIYIK, np.broadcast_to(Um, (R, C)), np.broadcast_to((np.arange(R) / (R - 1))[:, None], (R, C)))
-        AGb = []
-        for r in range(R):
-            for c in range(C):
-                AGb.append({hi: 1.0})
-        b_ = ag.ekle("biyik", g.reshape(-1, 3), uvv.reshape(-1, 2), AGb, (1.0, 0.0))
-        ag.ucgen(izgara_ucgen(b_, R, C))
     P0 = np.concatenate(ag.P); UV = np.concatenate(ag.UV); FL = np.concatenate(ag.F); ANA = np.concatenate(ag.ana)
     I = np.array(ag.I, np.int64)
+    ic_kose = FL[:, 0] < 0.4                       # ağız içi, diş, dil
     # --- durum konumları
     PS = {}
     for d in SIRA:
@@ -390,33 +376,6 @@ def kur(ad, m, ay, ornek):
         for r in range(nR):
             a, b = ag.dil["satir%d" % r]
             P[a:b] = RS[d][r][cs]
-        if by:
-            a, b = ag.dil["biyik"]
-            # bıyık altındaki derinin/üst dudağın farkını taşır (dinlenme (s,t)'sine göre): deriden ayrılmaz, içine girmez
-            us = np.concatenate([np.nonzero(A.ust)[0], [N // 2 + 1, N - 1]])
-            ks = np.concatenate([A.dis[None], R0[:KD + 3]], 0)[:, us]; kd = np.concatenate([A.dis[None] * 0, (RS[d] - R0)[:KD + 3]], 0)[:, us]
-            from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
-            nk = ks[..., :2].reshape(-1, 2) / 0.02
-            q = P0[a:b, :2] / 0.02
-            dv = LinearNDInterpolator(nk, kd.reshape(-1, 3))(q); bos_ = np.isnan(dv[:, 0])
-            if bos_.any():
-                dv[bos_] = NearestNDInterpolator(nk, kd.reshape(-1, 3))(q[bos_])
-            # uç sakala/yanağa bağlıdır: ağız köşesinin dışında fark söner, sütunlar boyunca yumuşar (uç kırışmasın)
-            from scipy.ndimage import gaussian_filter1d
-            gR = 10; gC = (b - a) // gR
-            dv = gaussian_filter1d(dv.reshape(gR, gC, 3), 3.4, axis=1, mode="nearest")
-            sm = np.abs(P0[a:b, 0].reshape(gR, gC))
-            uc_ = 1 - (1 - by.get("uc_oynar", 0.12)) * smooth(0.55 * A.hw, max(1.25 * A.hw, 0.80 * by["yar"]), sm)
-            P[a:b] += (dv * uc_[..., None]).reshape(-1, 3)
-            # deri/dudak bıyığın önüne geçmez: ön yüz satırları o şeklin derisinin önünde, dinlenmedeki payın en az %80'i kadar
-            def deri_x(R_):
-                kk_ = np.concatenate([A.dis[None], R_[:KD + 4]], 0).reshape(-1, 3)
-                return LinearNDInterpolator(kk_[:, :2] / 0.02, kk_[:, 2])
-            r0 = P0[a:b, 2] - deri_x(R0)(P0[a:b, :2] / 0.02); r1 = P[a:b, 2] - deri_x(RS[d])(P[a:b, :2] / 0.02)
-            r0 = np.nan_to_num(r0, nan=0.0); r1 = np.where(np.isnan(r1), r0, r1)
-            it = np.where(r0 > 0, np.clip(np.maximum(0.80 * r0, ay["biyik"].get("pay", 0.0008)) - r1, 0, None), 0.0).reshape(gR, gC)
-            it = np.maximum(it, gaussian_filter1d(it, 1.5, axis=1, mode="nearest"))
-            P[a:b, 2] += it.reshape(-1)
         for pk, an, yon in (("dis_ust", "dis_u", 1.0), ("dis_alt", "dis_a", -1.0)):
             if DURUM[d][an]:
                 a, b = ag.dil[pk]
@@ -441,16 +400,14 @@ def kur(ad, m, ay, ornek):
     n = normaller(W0, I, ANA)
     if n[a:a + N, 0].mean() < 0:
         I = I[:, ::-1]; n = -n
-    # parça parça dışa bakma: diş, bıyık, dil ön yüzü +x / dil üstü +y
+    # parça parça dışa bakma: diş, dil ön yüzü +x / dil üstü +y
     n = normaller(W0, I, ANA)
-    for p, ek in (("dis_ust", 0), ("dis_alt", 0), ("dil", 1), ("biyik", 0)):
+    for p, ek in (("dis_ust", 0), ("dis_alt", 0), ("dil", 1)):
         if p not in ag.dil:
             continue
         a, b = ag.dil[p]
         orta = slice(a, b)
-        if p == "biyik":
-            v = n[a + 4 * C:a + 5 * C, 0].mean()
-        elif p == "dil":
+        if p == "dil":
             v = n[orta, 1].mean()
         else:
             v = n[orta, 0].mean()
@@ -483,6 +440,10 @@ def kur(ad, m, ay, ornek):
             g_ = (1 - smooth(0.05, 0.75, (r + 0.5) / KD))
             q = nn[a:b] * (1 - g_) + HNc[cs] * g_
             nn[a:b] = q / np.linalg.norm(q, axis=1, keepdims=True)
+        # ağız içi gölge almaz (oyunda gölge kapalı): yana ya da yukarı bakan iç duvar güneşi tam alıp yüzden parlak kızıl
+        # yanıyordu. İç yüzeyin normali yüzün önüne yaklaştırılır: içerisi, yanağın aldığı ışığı alır.
+        q = nn[ic_kose] * (1 - IC_ON) + np.array([1.0, 0, 0]) * IC_ON
+        nn[ic_kose] = q / np.linalg.norm(q, axis=1, keepdims=True)
         return nn
     NR0 = nrm(W0); NS = {d: nrm(WS[d], (DURUM[d] | ay.get("durum", {}).get(d, {}))["cene"] * jaw_aci) for d in SIRA}
     bilgi = dict(ic=ay.get("ic", IC_VARS))
@@ -493,9 +454,7 @@ def kur(ad, m, ay, ornek):
     mas = maske(ay, S, T_)
     ten = np.median(im[(Kesim2(ay, S, T_)) & ~mas & ok], axis=0) if not ay.get("ten") else boya.lin(ay["ten"])
     bilgi["ten"] = ten
-    alan = boya.sakal(ay, boya.doldur(im, ok & ~mas), S, T_, yari, Kesim2(ay, S, T_, True))
-    # doldurulan yerlere hafif boya dokusu
-    alan = alan * (1 + (0.035 * boya.gurultu(mas.shape, 6, 1) + 0.02 * boya.gurultu(mas.shape, 2.5, 2)) * mas)[..., None]
+    alan = boya.ten_alani(ay, im, ok, mas, S, T_, yari, ten)
     gs = np.concatenate([A.dis[None, :, 0], R0[:, :, 0]], 0); gt = np.concatenate([A.dis[None, :, 1], R0[:, :, 1]], 0)
     gs = np.concatenate([gs, gs[-1:]], 0); gt = np.concatenate([gt, gt[-1:]], 0)
     gs = np.concatenate([gs, gs[:, :1]], 1); gt = np.concatenate([gt, gt[:, :1]], 1)
@@ -504,8 +463,6 @@ def kur(ad, m, ay, ornek):
     boya.yaz_bolge(atl, boya.B_DISU, boya.dis_dokusu(ay, boya.B_DISU, None, dis_yay_u(A, True), True, bilgi))
     boya.yaz_bolge(atl, boya.B_DISA, boya.dis_dokusu(ay, boya.B_DISA, None, dis_yay_u(A, False), False, bilgi))
     boya.yaz_bolge(atl, boya.B_DIL, boya.dil_dokusu(ay, bilgi))
-    if by:
-        boya.yaz_bolge(atl, boya.B_BIYIK, boya.biyik_dokusu(ay, by, bg[:, :, 0], bg[:, :, 1], hh))
     # --- ortam gölgesi (Blender Cycles)
     aci = jaw_aci * 1.0
 
@@ -730,6 +687,23 @@ def main():
           len(m["I"]) - len(y["kes"]["I_dis"]), len(y["P"]), len(y["I"]), len(y["I"]) + len(y["kes"]["I_dis"]) - len(m["I"]), json.dumps(y["rapor"])))
 
 
+def araliklar(ay):
+    """Şekil başına dudak aralığı (orta sütun, üst–alt temas çizgisi, çene inişiyle), a şekline göre: oyundaki ağız yolu
+    (g_deri_yuz_yol.gd) dudakların ne kadar ayrılacağını bununla hesaplar. Ses şekli olmayanlar 0."""
+    a = sekil.Agiz.__new__(sekil.Agiz)
+    a.ay = ay; a.hw = ay["hw"]; a.V = ay["V"]; a.egri = ay.get("egri", 0.0)
+    ph = 2 * np.pi * np.arange(N) / N
+    a.sig = np.cos(ph); a.kalan = np.abs(np.sin(ph)); a.ust = np.sin(ph) >= -1e-9
+    out = {}
+    for k in SIRA:
+        d = DURUM[k] | ay.get("durum", {}).get(k, {})
+        t = a.temas(d)[1]; th = d["cene"] * float(ay["cene"])
+        rx, ry = ay["x_on"] - ay["mente"][0], ay["y0"] + t[3 * N // 4] - ay["mente"][1]
+        alt = ay["mente"][1] + ry * np.cos(th) - rx * np.sin(th) - ay["y0"]
+        out[k] = max(float(t[N // 4] - alt), 0.0)
+    return [out[k] / out["A"] if k in ("F", "A", "E", "I", "O", "U", "S", "SH", "T") else 0.0 for k in SIRA]
+
+
 def veri_yaz():
     """scripts/npc/g_deri_yuz_yama_veri.gd: şekil tablosu (araçla aynı kaynaktan)"""
     ay = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayar.json")))
@@ -742,6 +716,8 @@ def veri_yaz():
     s.append("const ACI := {%s}" % ", ".join('"%s": %.4f' % (a, float(v.get("cene", olcu[a]["jaw_aci"]))) for a, v in ay.items() if not a.startswith("_")))
     s.append("const CENE_M := {%s}" % ", ".join('"%s": {%s}' % (a, ", ".join('"%s": %.3f' % (k, x["cene"]) for k, x in v.get("durum", {}).items() if "cene" in x))
              for a, v in ay.items() if not a.startswith("_")))
+    s.append("## Şekil başına dudak aralığı, a şekline göre (g_deri_yuz_yol.gd)")
+    s.append("const ARALIK := {%s}" % ", ".join('"%s": [%s]' % (a, ", ".join("%.3f" % x for x in araliklar(v))) for a, v in ay.items() if not a.startswith("_")))
     open(os.path.join(KOK, "scripts", "npc", "g_deri_yuz_yama_veri.gd"), "w").write("\n".join(s) + "\n")
 
 

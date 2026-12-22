@@ -23,6 +23,7 @@ const Veri := preload("res://scripts/npc/g_deri_yuz_veri.gd")
 const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
 ## G35: kodla modellenmiş ağız (GLB'de "Agiz35" düğümü olan modeller: karışım şekilleri + çene)
 const Yama := preload("res://scripts/npc/g_deri_yuz_yama.gd")
+const Yol := preload("res://scripts/npc/g_deri_yuz_yol.gd")
 
 ## G33c: DudakUst / DudakAlt (üst ve alt dudak ortası; dudak halkası). DudakAlt çeneyle döner (_uygula).
 const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt"]
@@ -113,7 +114,7 @@ var _hinv := Basis()     # Head küresel dinlenme yönelimi⁻¹ (model uzayı �
 var _bas_i := -1         # Head kemiği
 var _yama: MeshInstance3D = null            # G35: ağız yaması (yoksa null: eski ağız)
 var _yama_h := PackedFloat32Array()         # hedef şekil ağırlıkları
-var _yama_ara := false                       # iki ünlü arasında kısa ünsüz
+var _yama_ar: Array = []                     # şekil başına dudak aralığı (Yama.Veri.ARALIK)
 var _yama_w := PackedFloat32Array()         # şimdiki
 var w := {}              # ifade → şimdiki ağırlık
 var _sifir := true
@@ -230,6 +231,7 @@ func kur(gd) -> bool:
 	if _yama:
 		_yama_w.resize(Yama.Veri.SIRA.size())
 		_yama_h.resize(_yama_w.size())
+		_yama_ar = Yama.Veri.ARALIK.get(ad, Yama.Veri.ARALIK["hikmet"])
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
 	var_mi = true
@@ -371,32 +373,9 @@ func _hedefler(dt: float) -> Dictionary:
 			ag = LipSync.poz(r[0], kn)
 			ek = LipSync.poz_ek(r[0], kn)
 			if _yama:
-				# geçiş süzgecinin (YAMA_GEL / YAMA_GIT) gecikmesi kadar ilerisi hedeflenir: ağız sesle aynı anda; m/b/p anı
-				# (çene 0) şimdiki konumdan: erken açılmaz
-				var kn1 := LipSync.kisa_uzat(r[0], kn)
-				var kn2 := kn1 + (YAMA_ONDE if kn1 == kn else 0.0)
-				var ag1: Vector3 = ag if kn1 == kn else LipSync.poz(r[0], kn1)
-				var ag2 := LipSync.poz(r[0], kn2)
-				_yama_ek = LipSync.poz_ek(r[0], kn2)
-				if ag1.x < 0.001 or ag2.x < ag1.x:        # yalnız açılırken ileri: ünlü sürerken ağız kapanmasın
-					ag2.x = ag1.x
-					_yama_ek = ek
-					kn2 = kn1
-				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
-				_yama_tavan = LipSync.unsuz_tavan(r[0], kn1)
-				_yama_ara = LipSync.ara_unsuz(r[0], kn)
-				_yama_bic = LipSync.bicim(r[0], kn2)
-				_yama_bic.x = maxf(_yama_bic.x, LipSync.bicim(r[0], kn1).x)      # öndenlik kısa ünlünün tepesini sesten önce söndürmesin
-				_yama_cene = ag2.x * LipSync.unlu_yayi(r[0], kn2) * LipSync.kapanis_oncesi(r[0], kn)         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
-				if _yama_ara:
-					var ta := LipSync.ARA_CENE * _yama_uz()
-					_yama_cene = maxf(_yama_cene, ta)
-					_yama_tavan = maxf(_yama_tavan, ta)
-				# m/b/p en az KAPANIS_TUT sn tam kapalı tutulur, ardından yumuşak açılır (yalnız yamalı ağız)
-				var kp := LipSync.kapanis(r[0], kn)
-				if kp > 0.0:
-					_yama_cene *= 1.0 - kp
-					_yama_ek = Vector2(_yama_ek.x * (1.0 - kp), maxf(_yama_ek.y, kp))
+				if not (r[0] as Dictionary).has("harf"):         # ş/s ve y ayrımı için metin bir kez hizalanır
+					LipSync.harf_ayir(r[0], TranslationServer.translate(str(r[3])))
+				_yama_h = Yol.agirlik(r[0], _yama_ar, kn, _yama_uz())
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = kn
@@ -424,10 +403,7 @@ func _hedefler(dt: float) -> Dictionary:
 	h["agiz_f"] = ek.x
 	h["agiz_m"] = ek.y
 	if _yama:
-		if _vizem:
-			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, _yama_ek, _yama_bic, _yama_uz(), _yama_ara)
-			Yama.tavanla(_yama_h, _yama_tavan, _yama_bic.y)
-		else:
+		if not _vizem:
 			_yama_h = Yama.agirlik_basit(ag)
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
 	var mood := ""
@@ -717,29 +693,6 @@ func _goz(dt: float, konusan: bool) -> float:
 	return k
 
 
-## G35: satırın sınıf payları (ş/s ayrımı için metin bir kez hizalanır)
-var _yama_pay := PackedFloat32Array()
-var _yama_bic := Vector2(1.0, 0.0)
-var _yama_cene := 0.0
-var _yama_tavan := 9.0
-var _yama_ek := Vector2.ZERO
-
-func _yama_paylar(c: Dictionary, an: String, t: float) -> PackedFloat32Array:
-	if not c.has("harf"):
-		LipSync.harf_ayir(c, TranslationServer.translate(an))
-	return LipSync.paylar(c, t)
-
-
-## G35: şekil ağırlıklarını hedefe götürür ve yazar; dönüş: değişim imzası. Vizem çizelgesi zaten yumuşak (doğrudan);
-## kıpırtı/sohbet ve satır sonu eski ağzın hızlarıyla. İfade: gülümseme ve üzgün köşe, ağız açıkken azalır.
-## Geçiş: kısa ünlü (≈ 40 ms) 30 kare/sn'de bir kareye sığıyor, ardındaki ünsüzde ağız bir karede baştan sona değişiyordu:
-## şekil hızla gelir (YAMA_GEL), biraz yavaş gider (YAMA_GIT); m/b/p (çene 0) gecikmesiz kapanır.
-const YAMA_GEL := 0.014
-const YAMA_GIT := 0.028
-const YAMA_ONDE := 0.016
-const YAMA_SUS := 1.6
-const YAMA_GIT_SUS := 0.050
-
 ## Uzak kamera payı (0: ≤ 1,2 m … 1: ≥ 2,5 m): dudak kırmızısı 1,35, ünlü genliği 1,25 katına, dudak-ten ton farkı tama çıkar
 const YAMA_UZ_BAS := 1.2
 const YAMA_UZ_SON := 2.5
@@ -748,14 +701,17 @@ func _yama_uz() -> float:
 	return clampf((_kam_uzak - YAMA_UZ_BAS) / (YAMA_UZ_SON - YAMA_UZ_BAS), 0.0, 1.0)
 
 
+## G35: şekil ağırlıklarını hedefe götürür ve yazar; dönüş: değişim imzası. Konuşmada hedef, hızı zaten sınırlı ağız yoludur
+## (g_deri_yuz_yol.gd): doğrudan yazılır, süzgeç yok (süzgeç ağzı sesten geciktirir). Yola girerken (satır başı, kıpırtıdan
+## konuşmaya) son ağızdan YAMA_GIR sn'de geçilir. Kıpırtı/sohbet ve satır sonu eski ağzın hızlarıyla. İfade: gülümseme ve
+## üzgün köşe, ağız açıkken azalır.
+const YAMA_GIR := 0.080
+var _yama_gir := 0.0
+
 func _yama_adim(dt: float) -> float:
 	var im := 0.0
-	# yalnız m/b/p'de gecikmesiz kapanır; cümle sonu ve ses arası (sessizlik) dudaklar yumuşak iner (tek karede çarpmaz)
-	var sus := _vizem and _yama_h.size() > 0 and Yama.cene_payi(_yama_h) < 0.001
-	var kapan := sus and _yama_h[Yama.M_] > 0.5
-	var once := _yama_acik
-	var gel := 1.0 - exp(-dt / YAMA_GEL)
-	var git := 1.0 - exp(-dt / (YAMA_GIT_SUS if sus and not kapan else YAMA_GIT))
+	_yama_gir = minf(_yama_gir + dt / YAMA_GIR, 1.0) if _vizem else 0.0
+	var gir := 1.0 if _yama_gir >= 1.0 else clampf(dt / maxf(YAMA_GIR * (1.0 - _yama_gir) + dt, 0.001), 0.0, 1.0)
 	var k := 1.0
 	for i in _yama_w.size():
 		var c := _yama_w[i]
@@ -766,30 +722,14 @@ func _yama_adim(dt: float) -> float:
 		elif i == Yama.UZ_:
 			h = clampf(float(w["uzgun"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
 			c = move_toward(c, h, dt * 4.0)
+		elif _vizem:
+			c = lerpf(c, h, gir)
 		else:
-			if kapan:
-				c = h
-			elif _vizem:
-				c = lerpf(c, h, gel if h > c else git)
-				if sus:                   # ses arası: süzgecin uzun kuyruğu dudak arasında ince aralık bırakmasın (≈ 100 ms'de kapalı)
-					c = move_toward(c, h, dt * YAMA_SUS)
-			else:
-				c = move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
+			c = move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
 		_yama_w[i] = c
 		im += c * k
 		k *= 1.613
-	# iki ünlü arası geçişte (o → a) biri sönerken öbürü gelir: toplam açıklık ikisinin de üstüne çıkmasın (y'de ağız a'dan
-	# fazla açılıyordu). Açıklık kendi süzgecinden gider, şekiller ona ölçeklenir.
 	_yama_acik = Yama.cene_payi(_yama_w)
-	if _vizem and not sus:
-		var ch := Yama.cene_payi(_yama_h)
-		var ust := lerpf(once, ch, gel if ch > once else git)
-		if _yama_acik > ust + 0.001:
-			var o2 := ust / _yama_acik
-			for i in range(Yama.F_, Yama.T_ + 1):
-				_yama_w[i] *= o2
-			_yama_acik = ust
-			im *= o2
 	im += _yama_uz() * 0.1
 	if absf(im - _yama_im) > 1e-4 or _sifir:
 		_yama_im = im

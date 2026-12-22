@@ -10,6 +10,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://scripts/npc")
 	var Y = load("res://scripts/npc/g_deri_yuz_yama.gd")
 	var V = load("res://scripts/npc/g_deri_yuz_yama_veri.gd")
+	var YO = load("res://scripts/npc/g_deri_yuz_yol.gd")
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	st.handle_binary_image = GLTFState.HANDLE_BINARY_EMBED_AS_UNCOMPRESSED
 	if doc.append_from_file(o["glb"], st) != OK: print("HATA glb"); get_tree().quit(1); return
@@ -74,8 +75,8 @@ func _ready() -> void:
 				for pr: String in s.split("+"):
 					var ad2 := pr.rstrip("0123456789."); var wv := pr.substr(ad2.length()); var w := float(wv) if wv != "" else 1.0
 					var i: int = V.SIRA.find(ad2)
-					if pu > 0.0 and ad2 in ["A", "E", "I", "O", "U"]:      # oyundaki uzaklık payı (Yama.agirlik)
-						w *= 1.0 + (Y.UZAK_YUVARLAK if ad2 in ["O", "U"] else Y.UZAK_BICIM) * pu
+					if pu > 0.0 and ad2 in ["A", "E", "I", "O", "U"]:      # oyundaki uzaklık payı (g_deri_yuz_yol.gd)
+						w *= 1.0 + YO.UZAK * (0.5 if ad2 in ["O", "U"] else 1.0) * pu
 					if ya: ya.set_blend_shape_value(i, w)
 					aci += w * float(V.CENE[i]); ic += w * (float(V.IC[i]) - 1.0); dis += w * (float(V.DIS[i]) - 1.0)
 			if ya and pu > 0.0:
