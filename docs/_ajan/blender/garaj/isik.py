@@ -3,7 +3,7 @@ import bpy, math
 from kit import *
 import malz as z
 YER = {"ic":(-2.6,1.9,-2.965,0),"levha":(0,0,-1.6,0)}
-KUME = {"floresan":[0],"makine":[2,8]}      # ayrı katmanda pişen lambalar (gerisi: taban, üç yönlü). Oyun: titreme ve makinenin gücü bu katmanları çarpar
+KUME = {"floresan":[0],"makine":[2,7]}      # ayrı katmanda pişen lambalar (gerisi: taban, üç yönlü). Oyun: titreme ve makinenin gücü bu katmanları çarpar
 RENK = {"floresan":"dce8f0","makine":"62e8d2"}
 def isiklar(sc, kis=1.0):
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*z.hx("3a4654"),1); b.inputs[1].default_value = 0.0

@@ -86,6 +86,8 @@ def kepenk():
     """yedi dilim (Kanat0…6): 34,5 cm'lik takımda dört kavisli lama; uçları U rayın içinde. Kök: dilimin ortası"""
     grup("kepenk"); mt = sac("9aa396",0.42); rn = random.Random(77); h4 = 0.345/4
     pr = [(0.0,-0.004),(0.003,0.003),(0.010,0.0085),(0.024,0.0135),(0.043,0.0150),(0.058,0.0130),(0.069,0.0080),(0.0745,0.0020),(0.0785,-0.0045),(0.0835,-0.0055)]
+    cr = lambda a,b,c,d,t: 0.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3); q_ = [pr[0]]+pr+[pr[-1]]      # kavis üç kat sık (normal sapması ≤ 5°)
+    pr = [tuple(cr(q_[i-1][e],q_[i][e],q_[i+1][e],q_[i+2][e],t/3) for e in (0,1)) for i in range(1,len(q_)-2) for t in range(3)]+[pr[-1]]
     for k in range(7):
         with ic((0,0.25+k*0.345,D/2-0.02),(0,180,0)):
             for j in range(4):
