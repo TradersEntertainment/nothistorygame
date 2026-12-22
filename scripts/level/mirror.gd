@@ -100,7 +100,7 @@ void fragment() {
 	if (eski > 0.5) {
 		vec2 ek = min(p, boy - p);
 		float kn = min(ek.x, ek.y);
-		float sir = smoothstep(0.52, 0.66, gur(p * 34.0) * 0.6 + gur(p * 110.0) * 0.4 + 0.42 * (1.0 - smoothstep(0.0, 0.055, kn)) - 0.10);
+		float sir = smoothstep(0.52, 0.66, gur(p * 34.0) * 0.6 + gur(p * 110.0) * 0.4 + 0.50 * (1.0 - smoothstep(0.0, 0.06, kn)) - 0.34 * smoothstep(0.015, 0.09, kn));
 		c = mix(c, vec3(0.055, 0.045, 0.035) + c * 0.18, sir * 0.85);
 		c = mix(c, c * 0.8 + vec3(0.035, 0.032, 0.026), smoothstep(0.35, 0.8, gur(p * vec2(5.0, 3.0))) * 0.35);      // el değmiş, tozlu
 		float pah = smoothstep(0.016, 0.018, kn);                     // 17 mm pahlı kenar: ince parlak hat

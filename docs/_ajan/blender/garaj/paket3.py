@@ -36,6 +36,14 @@ def kucult(h):
     while len(g) % 4: g.append(0)
     j["bufferViews"] = bv; j["buffers"] = [{"byteLength":len(g)}]; s = json.dumps(j,separators=(",",":")).encode(); s += b" "*(-len(s) % 4)
     open(h,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(s)+len(g))+struct.pack("<I4s",len(s),b"JSON")+s+struct.pack("<I4s",len(g),b"BIN\0")+bytes(g))
+def yatistir(im, nk, ad):
+    """Toksvig: pikselden ince kabartma parıltıda beyaz kum gibi yanıp sönüyordu (lastik, tel, vida); normalin yerel dağılımı pürüze eklenir. Yağlıboya duvar: yansıma su dalgası gibi kıvrılıyordu → pürüz yükselir, düzleşir."""
+    o = np.asarray(im).astype(np.float32)/255; n_ = im.size[0]; b = Image.open(nk).convert("RGB"); N = np.asarray(b).astype(np.float32)/127.5-1; N[...,2] = np.sqrt(np.clip(1-N[...,0]**2-N[...,1]**2,0,1)); k = b.size[0]//n_
+    if k > 1: N = N.reshape(n_,k,n_,k,3).mean((1,3))
+    for e in (0,1): N = (np.roll(N,2,e)+np.roll(N,1,e)*2+N*2+np.roll(N,-1,e)*2+np.roll(N,-2,e))/8
+    r = np.clip(np.linalg.norm(N,axis=2),0.05,1); g = o[...,1]
+    if ad in ("duvar","duvar_sag","tavan"): g = np.clip(0.62+(g-g.mean())*0.3,0.55,0.95)
+    o[...,1] = np.clip((g**4+np.minimum(2*(1-r)/r,0.35))**0.25,0,1); return Image.fromarray((o*255+.5).astype(np.uint8))
 top = 0
 for g in sorted(glob.glob(K+"*.glb")):
     ad = os.path.basename(g)[:-4]
@@ -46,7 +54,9 @@ for g in sorted(glob.glob(K+"*.glb")):
     for tur,hed,q,nm in (("renk","renk",88,2),("renk_en","en_renk",88,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
         p = K+ad+"_"+tur+".png"
         if os.path.exists(p):
-            im = Image.open(p).convert("RGB"); im = im.resize((2048,2048),Image.BOX) if tur == "orm" and im.size[0] > 2048 else im; y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))
+            im = Image.open(p).convert("RGB"); im = im.resize((2048,2048),Image.BOX) if tur == "orm" and im.size[0] > 2048 else im
+            if tur == "orm": im = yatistir(im,K+ad+"_normal.png",ad)
+            y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))
     if os.path.exists(K+ad+"_is0.exr"):      # taban: ortalama renk + üç yönün payı (0…3 → JPG)
         I = [oku(K+f"{ad}_is{i}.exr") for i in range(3)]; ort = sum(I)/3; Y = np.array([.2126,.7152,.0722],np.float32); yo = ort[...,:3] @ Y; r = np.stack([(q[...,:3] @ Y)/np.maximum(yo,1e-5) for q in I],-1); r = np.clip(np.where(yo[...,None] > 1e-4,r,1.),0.,3.)
         exr(ort,H+ad+"_is0.exr"); imp(H+ad+"_is0.exr",DOKU % (2,"false",2)); y = H+ad+"_oran.jpg"; Image.fromarray((r[::-1]/3*255+.5).astype(np.uint8)).save(y,quality=92,subsampling=0,optimize=True); imp(y,DOKU % (2,"true",2))

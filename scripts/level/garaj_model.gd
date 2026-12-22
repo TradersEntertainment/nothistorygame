@@ -30,6 +30,49 @@ uniform float fl = 1.0;
 uniform float mk = 1.0;
 uniform float pay = 0.5;
 uniform vec3 mk_yer = vec3(0.0);
+// Kişinin yerdeki gölgesi (yalnız zemin): bacak ve gövde birer kapsül; makineden ve tezgâh lambasından düşen yumuşak gölge + pabuç teması
+uniform int kap_n = 0;
+uniform vec4 kap_a[6];
+uniform vec4 kap_b[6];
+uniform int ayk_n = 0;
+uniform vec4 ayk_a[4];
+uniform vec4 ayk_b[4];
+uniform vec3 tz_yer = vec3(0.0);
+float kap_golge(vec3 o, vec3 l, vec3 a, vec3 b, float r, float k) {
+	vec3 d = normalize(l - o);
+	vec3 ba = b - a;
+	vec3 oa = o - a;
+	float oad = dot(oa, d);
+	float dba = dot(d, ba);
+	float bb = dot(ba, ba);
+	float ob = dot(oa, ba);
+	vec2 th = vec2(-oad * bb + dba * ob, ob - oad * dba) / max(bb - dba * dba, 1e-4);
+	th = vec2(max(th.x, 1e-3), clamp(th.y, 0.0, 1.0));
+	float u = length(a + ba * th.y - o - d * th.x) - r;
+	float s = clamp(k * u / th.x + 0.5, 0.0, 1.0);
+	return s * s * (3.0 - 2.0 * s);
+}
+vec3 kisi_golge(vec3 p) {              // x: taban, y: makine, z: çevre
+	vec3 g = vec3(1.0);
+	for (int i = 0; i < kap_n; i++) {
+		vec3 a = kap_a[i].xyz;
+		vec3 b = kap_b[i].xyz;
+		float r = kap_a[i].w;
+		g.y = min(g.y, kap_golge(p, mk_yer, a, b, r, 4.5));
+		g.x = min(g.x, kap_golge(p, tz_yer, a, b, r, 6.0));
+		vec3 q = a - p + (b - a) * clamp(dot(p - a, b - a) / dot(b - a, b - a), 0.0, 1.0);
+		float l = max(length(q), r);
+		g.z *= 1.0 - 0.85 * clamp(q.y / l, 0.0, 1.0) * min(r * r / (l * l), 1.0);
+	}
+	for (int i = 0; i < ayk_n; i++) {
+		vec2 a = ayk_a[i].xz;
+		vec2 e = ayk_b[i].xz - a;
+		vec2 q = p.xz - a;
+		float u = length(q - e * clamp(dot(q, e) / max(dot(e, e), 1e-5), 0.0, 1.0));
+		g.z *= max(0.06, 1.0 - ayk_a[i].w * (0.70 * (1.0 - smoothstep(0.040, 0.105, u)) + 0.30 * (1.0 - smoothstep(0.05, 0.36, u))));
+	}
+	return vec3(mix(0.34, 1.0, g.x) * g.z, mix(0.06, 1.0, g.y) * g.z, g.z * mix(0.80, 1.0, g.y));
+}
 float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / (max(dot(g, d), 0.0) + 0.3), 0.45, 1.6); }""")
 	# Taban ışığı: is0 = ortalama renk (EXR), oran = üç RNM yönünün payı (JPG, 0…3): üç EXR'nin yarı boyu
 	k = _yerine(k, "vec3 L = (texture(is0, UV).rgb * w.x + texture(is1, UV).rgb * w.y + texture(is2, UV).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;",
@@ -37,6 +80,12 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	k = _yerine(k, "uniform sampler2D is1 : hint_default_black, filter_linear_mipmap, repeat_disable;\nuniform sampler2D is2 : hint_default_black, filter_linear_mipmap, repeat_disable;",
 		"uniform sampler2D oran : hint_default_white, filter_linear_mipmap, repeat_disable;")
 	k = _yerine(k, "	L = doy(L);", """	vec3 kt = texture(is3, UV).rgb;
+	if (kap_n + ayk_n > 0) {
+		vec3 kg = kisi_golge(dn);
+		L *= kg.x;
+		kt *= kg.zzy;
+		o.r *= kg.z;
+	}
 	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
 	vec3 gd = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	dg_l = fl_renk * (fl * kt.r * egim(nd, gd, normalize(lamba - dn)) * isik_guc);
@@ -48,6 +97,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	q *= q; q *= q; q = max(1.0 - q, 0.0); q *= q;
 	vec3 g = ana ? dg_l * (al_l + fr * dv * 0.6) * clamp(ATTENUATION / max(q, 1e-3), 0.0, 1.0) : LIGHT_COLOR""" % GOLGE_MENZIL)
 	k = _yerine(k, "	bool ana = dot(normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), normalize(lamba - dn)) > 0.9999;\n	SPECULAR_LIGHT", "	SPECULAR_LIGHT")
+	k = _yerine(k, "(L + dolgu * o.r)", "(L + dolgu * mix(0.5, 1.0, o.r))")      # dar aralıkta (koli–ayna, raf altı) dolgu bütünüyle sönmesin
 	_sh = Shader.new()
 	_sh.code = k
 	return _sh
@@ -139,6 +189,10 @@ static func giydir(g: Garage) -> void:
 		return _ekle(ust, ad, m, katman)
 	for ad: String in ["zemin", "duvar", "tavan", "duvar_on", "esya_sol", "esya_sag", "afis"]:
 		koy.call(g, ad)
+	var zz := mal[0]
+	zz.set_shader_parameter("tz_yer", o + Vector3(-3.20, 1.93, -0.36))
+	for m: ShaderMaterial in [mal[2]]:                 # tavan: turkuaz sekmesi kısılır (oda tek renge boğulmasın)
+		m.set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.35) * 0.62)
 	for ad: String in ["duvar_sag", "ayna"]:      # aynanın arkası: yansımada görünmez
 		koy.call(g, ad, Mirror.HIDE_LAYER)
 	# Makine ve panel kendi düğümlerinde: hikâyede gidince parçaları da gider
@@ -147,6 +201,7 @@ static func giydir(g: Garage) -> void:
 		var mk: MeshInstance3D = koy.call(zm, "makine")
 		if mk:
 			mk.position = -zm.position
+			(mk.material_override as ShaderMaterial).set_shader_parameter("yayin_guc", 0.5)      # ışık oluğu ve tüpler: düz beyaz değil, nane
 		koy.call(zm, "levha")
 	if g.panel_node:
 		var pn: MeshInstance3D = koy.call(g.panel_node, "panel")
@@ -155,6 +210,12 @@ static func giydir(g: Garage) -> void:
 		if g.panel_screen:      # yazı camın üstünde ve ortada
 			g.panel_screen.position = Vector3(0, 1.247, -0.1105)
 			g.panel_screen.pixel_size *= 1.25
+	if g._core:
+		var cs := Shader.new()
+		cs.code = KOD_CEKIRDEK
+		var cm := ShaderMaterial.new()
+		cm.shader = cs
+		g._core.material_override = cm
 	# Boş çerçevenin içi: aynı düğüm (gizli sonda yerine düğün fotoğrafı gelir)
 	g.frame_inner.mesh = MM.ag(YOL, "ic")
 	var im := _malz("ic", sec)
@@ -254,14 +315,15 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	g.add_child(s)
 	g.get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
 	# Makinenin turkuazı arkadan omuza ve saça, tezgâhın sıcağı yandan yüze vurur
-	var t := _kisi(g, "TezgahKisi", Vector3(-2.6, 1.7, 0.0), Color("ffa850"), 2.6, 5.0, 1.0, 0.5)
-	var k := _kisi(g, "MakineKisi", Vector3(0.75, 1.85, -0.75), Color("4fe6cc"), KISI_MAKINE, 4.6, 0.9, 1.0)
+	var t := _kisi(g, "TezgahKisi", Vector3(-2.6, 1.7, 0.0), Color("ffa850"), 2.6, 5.0, 1.0, 0.35)
+	var k := _kisi(g, "MakineKisi", Vector3(0.75, 1.85, -0.75), Color("4fe6cc"), KISI_MAKINE, 4.6, 0.9, 0.25)      # parıltı kısık: hırka deri gibi parlıyordu
 	var e := Esle.new()
 	e.name = "IsikEsle"
 	e.g = g
 	e.mal = mal
 	e.kisi = k
 	e.zm = zm
+	e.zemin = mal[0]
 	g.add_child(e)
 	t.set_meta("kisi", true)
 
@@ -272,10 +334,35 @@ class Esle extends Node:
 	var mal: Array[ShaderMaterial] = []
 	var kisi: OmniLight3D
 	var zm: Node3D
+	var zemin: ShaderMaterial
 	var _fl := -1.0
 	var _mk := -1.0
+	var _isk: Array[Skeleton3D] = []      # yerde gölgesi olan kişiler (en çok iki)
+	var _say := 0.0
+	var _esya := false
+	const ESYA := {"cube": 0.62, "tape": 0.66, "thermos": 0.80, "cologne": 0.85}      # yalnız görünüş: rafta gerçek boya yakın (etkileşim kutusu aynı)
 
-	func _process(_d: float) -> void:
+	func _process(d: float) -> void:
+		if not _esya and not g.items.is_empty():
+			_esya = true
+			for id: String in ESYA:
+				if g.items.has(id):
+					for c in (g.items[id]["node"] as Node3D).get_children():
+						if c is Node3D and not c is CollisionObject3D:
+							(c as Node3D).position *= ESYA[id]
+							(c as Node3D).scale *= ESYA[id]
+		_say -= d
+		if _say <= 0.0:
+			_say = 0.5
+			_isk.clear()
+			for gr: String in ["persons_hikmet", "persons"]:
+				for n in get_tree().get_nodes_in_group(gr):
+					if n is Node3D and _isk.size() < 2 and (n as Node3D).is_visible_in_tree() and g.to_local((n as Node3D).global_position).abs() < Vector3(4.2, 1.0, 3.2):
+						for sk in n.find_children("*", "Skeleton3D", true, false):
+							if (sk as Skeleton3D).find_bone("L_Foot") >= 0 and not sk in _isk:
+								_isk.append(sk)
+								break
+		_golge()
 		var fl := clampf(g.fluoro_light.light_energy / 1.3, 0.0, 2.0) if g.fluoro_light.is_visible_in_tree() else 0.0
 		fl = lerpf(0.16, 1.0, clampf((fl - 0.27) / 0.73, 0.0, 1.0)) if fl > 0.0 else 0.0
 		var var_mi := g.machine_light != null and (zm == null or zm.is_visible_in_tree())
@@ -291,6 +378,79 @@ class Esle extends Node:
 			if kisi:
 				kisi.light_energy = KISI_MAKINE * minf(mk, 2.0)
 				kisi.visible = var_mi
+
+
+	## Bacak ve gövde kapsülleri, pabuçlar → zemin gölgelendiricisi
+	func _golge() -> void:
+		var ka := PackedVector4Array()
+		var kb := PackedVector4Array()
+		var aa := PackedVector4Array()
+		var ab := PackedVector4Array()
+		var y0 := g.global_position.y
+		for sk in _isk:
+			if not is_instance_valid(sk) or not sk.is_visible_in_tree():
+				continue
+			var yer := func(ad: String) -> Vector3:
+				var i := sk.find_bone(ad)
+				return sk.global_transform * sk.get_bone_global_pose(i).origin if i >= 0 else Vector3.INF
+			var bas: Vector3 = yer.call("Head")
+			for y: String in ["L_", "R_"]:
+				var f: Vector3 = yer.call(y + "Foot")
+				var t: Vector3 = yer.call(y + "Thigh")
+				var u: Vector3 = yer.call(y + "ToeBase")
+				if f == Vector3.INF or t == Vector3.INF:
+					continue
+				if u == Vector3.INF:
+					u = f + sk.global_transform.basis.z.normalized() * 0.13
+				ka.append(Vector4(f.x, f.y, f.z, 0.065))
+				kb.append(Vector4(t.x, t.y, t.z, 0.0))
+				var il := Vector3(u.x - f.x, 0, u.z - f.z).normalized()
+				var bs := 1.0 - smoothstep(0.10, 0.28, f.y - y0)      # kalkan ayağın teması söner
+				var w := f - il * 0.035
+				var q := f + il * 0.175
+				aa.append(Vector4(w.x, y0, w.z, bs))
+				ab.append(Vector4(q.x, y0, q.z, 0.0))
+			var p: Vector3 = yer.call("Pelvis")
+			if p == Vector3.INF:
+				p = yer.call("Hip")
+			if p != Vector3.INF and bas != Vector3.INF:
+				ka.append(Vector4(p.x, p.y, p.z, 0.17))
+				kb.append(Vector4(bas.x, bas.y, bas.z, 0.0))
+		var n := ka.size()
+		var m := aa.size()
+		ka.resize(6)
+		kb.resize(6)
+		aa.resize(4)
+		ab.resize(4)
+		zemin.set_shader_parameter("kap_n", n)
+		zemin.set_shader_parameter("ayk_n", m)
+		if n + m > 0:
+			zemin.set_shader_parameter("kap_a", ka)
+			zemin.set_shader_parameter("kap_b", kb)
+			zemin.set_shader_parameter("ayk_a", aa)
+			zemin.set_shader_parameter("ayk_b", ab)
+
+
+## Makinenin çekirdeği: düz beyaz top yerine kaynayan nane ışığı (ortası ak, kenarı renkli)
+const KOD_CEKIRDEK := """shader_type spatial;
+render_mode unshaded, shadows_disabled;
+varying vec3 yer;
+void vertex() { yer = normalize(VERTEX); }
+void fragment() {
+	vec3 p = yer * 3.2;
+	float n = 0.0;
+	float g = 0.55;
+	for (int i = 0; i < 4; i++) {
+		p += sin(p.yzx * 1.7 + TIME * (0.9 + 0.3 * float(i))) * 0.55;
+		n += g * sin(p.x + p.y * 0.7 - p.z);
+		p *= 1.7;
+		g *= 0.6;
+	}
+	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float a = smoothstep(0.30, 1.05, f + 0.24 * n);
+	float s = smoothstep(0.55, 0.95, abs(n)) * 0.5;
+	ALBEDO = mix(vec3(0.05, 0.62, 0.52), vec3(0.92, 1.0, 0.96), clamp(a + s * f, 0.0, 1.0)) * (0.9 + 0.7 * a);
+}"""
 
 
 ## Toz zerresi yakında altıgen parça gibi görünüyordu: yumuşak nokta, kameranın dibinde söner

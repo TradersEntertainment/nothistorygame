@@ -49,8 +49,8 @@ def kutu(s, p, mat, r=(0,0,0), pah=0.006, seg=2, cekik=None, eksen=None):
         v.co = Vector((v.co.x*s[0]*k[0], v.co.y*s[1], v.co.z*s[2]*k[1]))
     _pah(bm, min(pah, min(s)*0.3), seg)
     return ekle(bm, mat, p, r, eksen=eksen, ad="kutu")
-def torna(prof, p, mat, r=(0,0,0), n=40, kapali=False, eksen=1):
-    """prof: [(yarıçap, y)] y ekseni çevresinde döner"""
+def torna(prof, p, mat, r=(0,0,0), n=40, kapali=False, eksen=1, icten=False):
+    """prof: [(yarıçap, y)] y ekseni çevresinde döner. Açık kabuk dışa (yassı pul +y'ye) bakar; icten: içe/aşağı (abajurun içi). Oyun yüzü tek yandan çizer."""
     bm = bmesh.new(); hal = []
     for (rr, y) in prof:
         if rr < 1e-5: hal.append([bm.verts.new((0,y,0))])
@@ -64,6 +64,10 @@ def torna(prof, p, mat, r=(0,0,0), n=40, kapali=False, eksen=1):
             elif len(b) == 1: bm.faces.new((a[i], b[0], a[j]))
             else: bm.faces.new((a[i], b[i], b[j], a[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if not kapali and (max(prof[0][0],prof[-1][0]) > 1e-5):      # açık kabukta yön belirsizdi (makara göbeği ve delik pulları ters dönüp görünmez oluyordu)
+        T_ = sum(f.calc_area() for f in bm.faces); D_ = sum(f.calc_area()*(f.normal.x*f.calc_center_median().x+f.normal.z*f.calc_center_median().z)/max(1e-6,math.hypot(f.calc_center_median().x,f.calc_center_median().z)) for f in bm.faces)
+        if abs(D_) < 0.02*T_: D_ = sum(f.calc_area()*f.normal.y for f in bm.faces)
+        if (D_ < 0) != icten: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     o = ekle(bm, mat, p, r, eksen=eksen, ad="torna")
     return keskin(o)
 TAU = math.tau

@@ -13,7 +13,7 @@ def birlestir(l, ad):
 for i,q in enumerate(GRUP[G]):
     a = q.data.attributes.new("pno",'INT','FACE'); a.data.foreach_set("value",[i]*len(q.data.polygons))
     if len(q.modifiers): q.data.update()
-ELLE = np.array([1.9 if q.name.startswith(("et_",)) else (1.35 if q.name.startswith("yaprak") else 1.0) for q in GRUP[G]], np.float32)
+ELLE = np.array([(3.2 if G == "panel" else 1.9) if q.name.startswith(("et_",)) else 1.7 if G == "panel" and max(q.dimensions) > 0.41 and min(q.dimensions) < 0.02 else (1.35 if q.name.startswith("yaprak") else 1.0) for q in GRUP[G]], np.float32)
 o = birlestir(GRUP[G], G); me = o.data
 if not YERLI and G not in ("zemin","tavan","duvar","duvar_sag"):
     # örtüler: odadaki her şey (kaba); göz noktaları: yürünebilir alan × üç boy
@@ -42,7 +42,14 @@ if G == "zemin":      # yalnız üst yüz; açılım düz (paketleyici altı yü
         for l in f.loops: l[u_].uv = (0.002+0.996*(l.vert.co.x-min(xs))/(max(xs)-min(xs)),0.002+0.996*(l.vert.co.y-min(ys))/(max(ys)-min(ys)))
     bm.to_mesh(me); bm.free()
 [setattr(q, 'hide_render', True) for a, l in GRUP.items() if a != G for q in l]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-if G != 'zemin': bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+def dilimle(anah):        # uzun/halka parçalar tek ada olunca doku boşa gidiyordu (dolu % 4): her dilim ayrı açılır
+    for k in sorted(set(anah)):
+        me.polygons.foreach_set("select",(anah == k)); me.update(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+if G.startswith("halka") or G in ("kepenk","altcita"):
+    bpy.context.tool_settings.mesh_select_mode = (False,False,True); me.vertices.foreach_set("select",np.zeros(len(me.vertices),bool)); me.edges.foreach_set("select",np.zeros(len(me.edges),bool)); _c = np.empty(len(me.polygons)*3); me.polygons.foreach_get("center",_c); _c = _c.reshape(-1,3); _b = np.ptp(_c,axis=0); _s = np.argsort(-_b)
+    if G.startswith("halka"): dilimle(((np.arctan2(_c[:,_s[0]],_c[:,_s[1]])/(2*np.pi)+0.5)*(24 if G != "halka2" else 20)).astype(int))
+    else: dilimle(np.minimum(((_c[:,_s[0]]-_c[:,_s[0]].min())/max(_b[_s[0]],1e-6)*4).astype(int),3))
+elif G != 'zemin': bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
 if G != 'zemin': bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
 n = len(me.polygons); pn = np.empty(n,np.int32); me.attributes["pno"].data.foreach_get("value",pn); lt = np.empty(n,np.int32); me.polygons.foreach_get("loop_total",lt); uv = np.empty(len(me.loops)*2,np.float32); me.uv_layers.active.uv.foreach_get("vector",uv); uv = uv.reshape(-1,2)*np.repeat(ELLE[pn],lt)[:,None]; me.uv_layers.active.uv.foreach_set("vector",uv.ravel())
 if G != 'zemin': bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=2.0/BOY); bpy.ops.object.mode_set(mode='OBJECT')

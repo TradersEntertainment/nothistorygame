@@ -220,7 +220,26 @@ def etiketler():
     p = Image.new("RGB",(400*S,400*S),(214,178,126)); d = ImageDraw.Draw(p); u = S; d.ellipse([60*u,84*u,340*u,364*u],outline=(168,36,28),width=9*u); d.ellipse([78*u,102*u,322*u,346*u],outline=(44,104,56),width=5*u)
     d.polygon([(200*u,330*u),(128*u,170*u),(272*u,170*u)],fill=(232,178,72)); d.rounded_rectangle([118*u,150*u,282*u,180*u],14*u,fill=(176,104,48)); [d.ellipse([(x-13)*u,(y-13)*u,(x+13)*u,(y+13)*u],fill=(172,40,30)) for x,y in ((170,206),(226,204),(202,250),(190,288))]
     yazi(d,(200*u,42*u),"PİZZA",yt(OSB,66*u),(168,36,28),"mm",3*u); yazi(d,(200*u,384*u),"sıcak servis · odun ateşinde",yt(OS,18*u),(44,104,56)); n = gur(*p.size,3,36); p = Image.blend(p,ImageChops.overlay(p,Image.merge("RGB",(n,)*3)),0.30); d = ImageDraw.Draw(p,"RGBA"); [d.ellipse([(x-r)*u,(y-r)*u,(x+r)*u,(y+r)*u],fill=(120,80,36,46)) for x,y,r in ((330,120,20),(60,320,28),(300,356,14))]; koy("pizza",p)
-    koy("kepenk",kart(380,260,(244,238,218),asi)); im.save(O+"etiket.png"); json.dump(ET,open(O+"etiket.json","w")); print("etiket",kon,len(ET),flush=True)
+    koy("kepenk",kart(380,260,(244,238,218),asi))
+    # panel tuşları: zemin tuşun kendi rengi
+    for i,t in enumerate("1234567890+−×÷="):
+        r_,c_ = i//5,i%5; p = Image.new("RGB",(64*S,64*S),[(230,223,201),(230,223,201),(194,58,40),(230,223,201),(217,162,42)][(c_+r_*2)%5]); yazi(ImageDraw.Draw(p),(32*S,31*S),t,yt(OSB,50*S),(246,240,226) if (c_+r_*2)%5 == 2 else (34,32,30)); koy("tus%d" % i,p)
+    im.save(O+"etiket.png"); json.dump(ET,open(O+"etiket.json","w")); print("etiket",kon,len(ET),flush=True)
+def tebesir():
+    """yerdeki tebeşir karalaması (beyaz: tebeşir): makinenin yandan taslağı, 1453 – 1977 – 2026 çizgisi, üstünden atlayan oklar, soru işareti. Yazı yok, rakam var: iki dilde aynı."""
+    w,h = 1900,1300; im = Image.new("L",(w,h),0); d = ImageDraw.Draw(im); C = 235
+    T = 940; cizgi(d,[(110+i*40,T+rn.uniform(-3,3)) for i in range(43)],C,11,2); cizgi(d,[(1740,T-36),(1800,T),(1742,T+34)],C,11,2)
+    for x,t in ((250,"1453"),(900,"1977"),(1560,"2026")): cizgi(d,[(x,T-34),(x+3,T+34)],C,12,2); el(im,(x-150,T+130),t,yt(CVB,190),(C,C,C),rn.uniform(-3,3))
+    for a,b,y in ((1560,900,250),(900,250,330),(1560,250,470)):
+        P = [(a+(b-a)*k/40,T-60-y*math.sin(math.pi*k/40)) for k in range(41)]
+        if y > 400: [cizgi(d,P[k:k+3],C-30,8,2) for k in range(0,40,4)]
+        else: cizgi(d,P,C,10,2)
+        x,yy = P[-1]; cizgi(d,[(x+56,yy-46),(x,yy),(x-14,yy-72)],C,10,2)
+    el(im,(1090,250),"?",yt(CVB,330),(C,C,C),-6); makine(d,330,250,150,C,8,2.5)
+    for k in range(3): cizgi(d,yay(1560,230,120-k*34,120-k*34,20,340-k*40,40),C,9,3)
+    cizgi(d,[(1560,230),(1560,160)],C,9,2); cizgi(d,[(1560,230),(1612,254)],C,9,2)
+    toz = gur(w,h,3.0,90); im = ImageChops.multiply(im.filter(ImageFilter.GaussianBlur(1.6)),toz.point(lambda v: 255 if v > 118 else int(max(0,v-58)*4.2))); im = ImageChops.lighter(im,im.filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v*0.55))); im.save(O+"tebesir.png")
 if __name__ == "__main__":
+    tebesir()
     for en in (False,True): afis(en); levha(en); takvim(en); notlar(en)
     cerceve(); pirinc(); etiketler()
