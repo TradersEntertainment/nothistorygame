@@ -28,9 +28,9 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.1, "lamba_ak": 0.0, "havuz": 0.0},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.35, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.5},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.6, "lamba_ak": 0.0, "havuz": 0.0},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.15, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.08, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.5},
 }
 const GUNES_GUC := 1.3
 const ORTAM_GUC := 0.135
@@ -516,6 +516,8 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
+		# Lamba ve meşale yakındadır: dar sarmal, güçlü pay; kişinin bir yanı ışığa döner, öbürü loş kalır (geniş sarmalda düz duruyordu)
+		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.3; }\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
 		s += "	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
