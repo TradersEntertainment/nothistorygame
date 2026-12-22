@@ -89,5 +89,5 @@ float is_ggx(vec3 n, vec3 v, vec3 l, float r) {
 // Ten payı (sRGB doku rengi): sıcak, orta doygun, orta-açık
 float is_tenmi(vec3 c) {
 	float mx = max(c.r, 1e-3), rg = (c.r - c.g) / mx, gb = (c.g - c.b) / mx;
-	return smoothstep(0.08, 0.16, rg) * (1.0 - smoothstep(0.5, 0.62, rg)) * smoothstep(0.03, 0.08, gb) * (1.0 - smoothstep(0.36, 0.46, gb)) * smoothstep(0.32, 0.5, c.r);
+	return smoothstep(0.08, 0.16, rg) * (1.0 - smoothstep(0.44, 0.54, rg)) * smoothstep(0.03, 0.08, gb) * (1.0 - smoothstep(0.32, 0.42, gb)) * smoothstep(0.32, 0.5, c.r);
 }

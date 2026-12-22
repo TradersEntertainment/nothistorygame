@@ -443,12 +443,12 @@ const KOSE := """	{
 
 ## El köşelerinin karartması (GDeri EL_TON 0,78/0,72/0,68) yanan çizgi film ışığına göreydi ("güneşte eldiven gibi beyaz"); ışık
 ## artık yakmıyor, aynı pay eli yüzden koyu ve kızıl gösteriyordu: tende çoğu geri alınır
-const EL := "		ALBEDO = mix(ALBEDO, min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0)), 0.75 * isg_ten);\n"
+const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck) * isg_ao.y;\n		ALBEDO = mix(ALBEDO, is_ck, 0.75 * isg_ten);\n"
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
-	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" + EL if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.55" if kisi else ("0.0" if su else "is_t0.w")]
+	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % [EL if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.55" if kisi else ("0.0" if su else "is_t0.w")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
 		s += "		ROUGHNESS = mix(max(is_kisi, 0.86), 0.5, isg_ten);\n		SPECULAR = mix(0.18, 0.42, isg_ten);\n"
@@ -460,7 +460,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
-		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.55, 1.34, 1.24), isg_ten);\n"
+		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.48, 1.35, 1.29), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
 		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.62, 0.74, 0.8), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
