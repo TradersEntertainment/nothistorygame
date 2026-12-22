@@ -6,10 +6,12 @@ static var ACIK := OS.get_environment("CEVRE3D") == "1"
 const MM := preload("res://scripts/level/mekan_model.gd")
 const YOL := "garaj"
 const KATMAN := 1 << 15                              # garajın duran ağları: gerçek zamanlı kişi lambaları bunlara değmez (ışıkları pişmiş)
+const HALKA := 1 << 14                               # dönen halkalar: kişi lambaları bunlara da değmez
 const TUP := Vector3(0, 2.96, 0.3)                   # floresanın gölge düşüren noktası
 const CEKIRDEK := Vector3(0, 1.3, -1.6)
 const GOLGE_MENZIL := 15.0
 const GOLGE_PAY := 0.5                               # kişinin ve halkaların gölgesi floresanın yalnız bu payını keser (uzun tüpün gölgesi yumuşaktır)
+const KISI_MAKINE := 5.0                             # makinenin kişiye vurduğu turkuaz (omuz, saç, yanak)
 static var _sh: Shader
 
 
@@ -29,6 +31,11 @@ uniform float mk = 1.0;
 uniform float pay = 0.5;
 uniform vec3 mk_yer = vec3(0.0);
 float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / (max(dot(g, d), 0.0) + 0.3), 0.45, 1.6); }""")
+	# Taban ışığı: is0 = ortalama renk (EXR), oran = üç RNM yönünün payı (JPG, 0…3): üç EXR'nin yarı boyu
+	k = _yerine(k, "vec3 L = (texture(is0, UV).rgb * w.x + texture(is1, UV).rgb * w.y + texture(is2, UV).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;",
+		"vec3 L = texture(is0, UV).rgb * (dot(texture(oran, UV).rgb, w) * 3.0 / max(w.x + w.y + w.z, 1e-4) * isik_guc);")
+	k = _yerine(k, "uniform sampler2D is1 : hint_default_black, filter_linear_mipmap, repeat_disable;\nuniform sampler2D is2 : hint_default_black, filter_linear_mipmap, repeat_disable;",
+		"uniform sampler2D oran : hint_default_white, filter_linear_mipmap, repeat_disable;")
 	k = _yerine(k, "	L = doy(L);", """	vec3 kt = texture(is3, UV).rgb;
 	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
 	vec3 gd = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -56,6 +63,9 @@ static func _malz(ad: String, sec: Dictionary) -> ShaderMaterial:
 	var m := MM.ic_malzeme(YOL, ad, sec)
 	m.shader = _kod()
 	m.set_shader_parameter("is3", MM.doku(YOL, ad, "is3"))
+	var oy := MM.KOK + YOL + "/" + ad + "_oran.jpg"
+	if ResourceLoader.exists(oy):
+		m.set_shader_parameter("oran", load(oy))
 	if ad in ["afis", "levha"] and TranslationServer.get_locale().begins_with("en"):
 		var en := MM.doku(YOL, ad + "_en", "renk")
 		if en != null:
@@ -97,7 +107,7 @@ static func _kisi(ust: Node3D, ad: String, yer: Vector3, renk: Color, guc: float
 	l.omni_range = menzil
 	l.omni_attenuation = sonum
 	l.light_specular = parilti
-	l.light_cull_mask = 0xFFFFFFFF ^ (KATMAN | Mirror.HIDE_LAYER)
+	l.light_cull_mask = 0xFFFFFFFF ^ (KATMAN | HALKA | Mirror.HIDE_LAYER)
 	ust.add_child(l)
 	return l
 
@@ -175,7 +185,7 @@ static func giydir(g: Garage) -> void:
 		ac.position.y = 1.625
 	# Dönenler (halkalar, kol): gerçek zamanlı ışık + ortam yansıması; gölgeleri duvara ve yere düşer
 	for i in 3:
-		var h := _ekle(g.rings[i], "halka%d" % i, MM.malzeme(YOL, "halka%d" % i), 1)
+		var h := _ekle(g.rings[i], "halka%d" % i, MM.malzeme(YOL, "halka%d" % i), HALKA)
 		if h:
 			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_isit(h, "halka%d" % i)
@@ -225,6 +235,7 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	for l: Light3D in [g.fluoro_light, g.machine_light]:
 		l.light_cull_mask = maske
 		l.shadow_enabled = false
+	g.fluoro_light.light_color = Color("cfdde6") * 0.72      # kişide önden gelen düz beyaz azalır; renk iki yandan gelir
 	for l in g.find_children("*", "SpotLight3D", false, false):
 		(l as SpotLight3D).light_cull_mask = maske
 		(l as SpotLight3D).position = Vector3(-3.20, 1.97, -0.36)
@@ -243,8 +254,8 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	g.add_child(s)
 	g.get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
 	# Makinenin turkuazı arkadan omuza ve saça, tezgâhın sıcağı yandan yüze vurur
-	var t := _kisi(g, "TezgahKisi", Vector3(-2.75, 1.75, 0.1), Color("ffb566"), 1.15, 5.0, 1.0, 0.4)
-	var k := _kisi(g, "MakineKisi", Vector3(0.25, 1.75, -1.15), Color("62e8d2"), 1.6, 4.6, 0.9, 1.0)
+	var t := _kisi(g, "TezgahKisi", Vector3(-2.6, 1.7, 0.0), Color("ffa850"), 2.6, 5.0, 1.0, 0.5)
+	var k := _kisi(g, "MakineKisi", Vector3(0.75, 1.85, -0.75), Color("4fe6cc"), KISI_MAKINE, 4.6, 0.9, 1.0)
 	var e := Esle.new()
 	e.name = "IsikEsle"
 	e.g = g
@@ -278,7 +289,7 @@ class Esle extends Node:
 			for m in mal:
 				m.set_shader_parameter("mk", mk)
 			if kisi:
-				kisi.light_energy = 1.6 * minf(mk, 2.6)
+				kisi.light_energy = KISI_MAKINE * minf(mk, 2.0)
 				kisi.visible = var_mi
 
 

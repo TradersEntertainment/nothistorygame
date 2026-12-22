@@ -6,7 +6,7 @@ KOK = "/root/is/blender/garaj"; sys.path.insert(0, KOK); sys.path.insert(1, "/ro
 import bpy, numpy as np
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import isik; from kit import *; import malz as z
-OUT = KOK + "/out/"; GR = sys.argv[1].split(","); GB = int(sys.argv[2]); SPP = int(sys.argv[3])
+OUT = os.environ.get("CIKIS", KOK + "/out/"); GR = sys.argv[1].split(","); GB = int(sys.argv[2]); SPP = int(sys.argv[3])
 SAH = ["zemin","duvar","duvar_sag","duvar_on","tavan","kepenk","altcita","esya_sol","esya_sag","makine","panel","afis","levha","ic","kol","ayna"]
 SAH = [a for a in SAH if os.path.exists(OUT+a+".glb")]; sc = bpy.context.scene; t0 = time.time()
 Y = [(math.sqrt(2/3),0.,1/math.sqrt(3)),(-1/math.sqrt(6),1/math.sqrt(2),1/math.sqrt(3)),(-1/math.sqrt(6),-1/math.sqrt(2),1/math.sqrt(3))]

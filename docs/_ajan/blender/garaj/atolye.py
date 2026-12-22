@@ -72,7 +72,7 @@ def on_duvar():
         with ic((2.52,2.665,0.175),(0,0,90)): torna([(0.022,-0.016),(0.105,-0.018),(0.128,-0.012),(0.108,0.0),(0.128,0.012),(0.105,0.018),(0.022,0.016)],(0,0,0),DEM,n=36,kapali=True); silindir(0.018,0.24,(0,0.10,0),CEL); [boru([(math.cos(t)*0.024,0,math.sin(t)*0.024),(math.cos(t)*0.100,0,math.sin(t)*0.100)],0.010,DEM,8,False) for t in (0,1.257,2.513,3.77,5.027)]
         ZN = z.metal("8c8f92",0.30,ok=0.25)
         def bakla(p, yn, eg=0.):
-            with ic(p,(0,90 if yn else 0,eg)): kapali_boru([(math.cos(t)*0.0085,math.sin(t)*0.0085+(0.0075 if math.sin(t) > 0 else -0.0075),0) for t in [TAU*k/10 for k in range(10)]],0.0030,ZN,6)
+            with ic(p,(0,90 if yn else 0,eg)): boru([(math.cos(t)*0.0085,math.sin(t)*0.0085+(0.0075 if math.sin(t) > 0 else -0.0075),0) for t in [TAU*k/12 for k in range(12)]],0.0030,ZN,6,adim=1,kapali=True)
         for sg,alt in ((-1,1.02),(1,0.98)):
             N_ = int((2.66-alt)/0.0262)
             for i in range(N_): bakla((2.52,2.66-i*0.0262,0.175+sg*0.118-(sg*0.020*(i/N_)**2)),i%2)
