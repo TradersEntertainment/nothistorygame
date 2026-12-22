@@ -43,12 +43,26 @@ def kareler(video, idx):
     return ims
 
 
+## agizO (G33h r3 Fatih "sessiz" etiketli açık kareler 0,6664 / 0,7243): kare zamanı (CSV konumu) kare başına bir kez
+## örneklenir ve kare 1/30 sn görünür; ağız sesi ONDEN (15 ms) önden götürür. Harf aralıklarının arasına düşen kare, en
+## yakın sesin aralığına YARIM_KARE'den yakınsa o sesle etiketlenir ("·" yalnız gerçek boşlukta). Fatih'in iki karesi
+## sesin −11 / −8 dB'lik (satır tepesine göre) ünlüsündeydi; dolgu33e'nin E aralığı (0,672–0,722) duyulan ünlüden
+## (≈ 0,652–0,752) dar kaldığı için 5,6 / 2,3 ms dışarıda "·" yazıyordu.
+YARIM_KARE = 1.0 / 60.0
+
+
 def harf_an(harf, t):
     cur = ""
     i_cur = -1
     for i, (a, b, h) in enumerate(harf):
         if a <= t < b:
             cur, i_cur = h, i
+    if i_cur < 0:
+        en = YARIM_KARE
+        for i, (a, b, h) in enumerate(harf):
+            d = a - t if t < a else t - b
+            if d <= en:
+                en, cur, i_cur = d, h, i
     if i_cur < 0:
         return "·"
     on = "".join(h for _, _, h in harf[max(0, i_cur - 2):i_cur])

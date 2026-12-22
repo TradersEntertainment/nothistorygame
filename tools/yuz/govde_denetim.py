@@ -17,10 +17,6 @@ def bir(kd, cd, ad):
     hi = s["adlar"].index("Head")
     wh = (s["W"] * (s["J"] == hi)).sum(1)
     yz = ((o["W"][:n] > 0) & (o["J"][:n] >= nj)).any(1)
-    # G33d: kaynak zaten yüzlüyse (önceki turun çıktısı) yüz kemiği ağırlıklı köşeler (ör. Jaw'lı alt dişler) yüz bölgesidir
-    yk = [i for i, a in enumerate(s["adlar"]) if a in ("Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapak_L", "DudakUst", "DudakAlt")]
-    if yk:
-        yz |= ((s["W"] > 0) & np.isin(s["J"], yk)).any(1) | ((o["W"][:n] > 0) & np.isin(o["J"][:n], yk)).any(1)
     sec = (wh <= 0) & ~yz
     fark = ~(np.all(s["P"][sec] == o["P"][:n][sec], 1) & np.all(s["N"][sec] == o["N"][:n][sec], 1)
              & np.all(s["UV"][sec] == o["UV"][:n][sec], 1) & np.all(s["J"][sec] == o["J"][:n][sec], 1)

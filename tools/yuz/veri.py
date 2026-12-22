@@ -28,7 +28,8 @@ for ad in sorted(olc):
         r.get("acik_cene_yuzde", 0.0), "true" if r.get("dar") else "false", int(r.get("ucgen_ek", 0)), konusma,
         float(r.get("kose_o", 1.0)), float(r.get("kose_e", 1.0)), float(r.get("kose_g", 1.0)), float(r.get("cene_a", 0.8)),
         float(r["agiz_yar"]) / float(r["ipd"]) / 0.40 if r.get("agiz_yar") else 1.0,
-        ', "g33c": true' if r.get("g33c") else ""))
+        (', "g33c": true' if r.get("g33c") else "")
+        + ("".join(', "%s": %.2f' % (a, float(r[a])) for a in ("kose_on", "kose_ic") if a in r))))
 
 
 def gd(v):
@@ -52,6 +53,8 @@ yaz = ["extends RefCounted", "## ÜRETİLDİ: tools/yuz/veri.py (tools/yuz/olcu.
        "## kose_g: G33b açık ağızda (konuşurken) gülümseme köşesi çarpanı (tools/agiz/kose_sinir.py).",
        "## g33c: G33c ağız geometrisi (tools/yuz/agiz3.py: dudak rulosu, cep, diş yayı, dil; oyun içi ağız boyaması yok).",
        "## cene_a: G33b vizem A'nın tam çene ağırlığı (A'da yakın karede dudak arası ≈ yüz boyunun 0,078'i; tools/agiz/cene_a.py).",
+       "## kose_on / kose_ic: agizR O/U (agiz_o, vz_O, vz_U) köşe öne / içe ötelemesi (ipd; yoksa POZ: 0,16 / −0,26;",
+       "## tests/_agizR/kose_ou.py: YUZTASMA artırmayan en büyük öne, içe −0,18…−0,26 içinde en küçük D).",
        "const M := {"] + sat + ["}", "## Yüzü olmayan modeller (neden); YUZTEST bunları hata saymaz, verisi olmayan ötekini sayar",
        "const YUZ_YOK := {"] + yok + ["}", "## tools/yuz/sayfa.py POZ (g_deri_yuz.gd POZ ile eşitliği YUZTEST denetler)"] + poz + [""]
 open(os.path.join(K, "scripts", "npc", "g_deri_yuz_veri.gd"), "w").write("\n".join(yaz))

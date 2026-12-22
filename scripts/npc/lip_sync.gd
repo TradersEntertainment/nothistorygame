@@ -73,10 +73,10 @@ const POZ := [
 	[0.00, 0.00, 0.00],   # DINLENME: dudaklar birleşik, gevşek
 	[0.00, 0.00, 0.00],   # KAPALI (m b p): dudaklar birleşik (dinlenme biçimi; çene 0)
 	[0.15, 0.00, 0.30],   # F (f v): alt dudak üst dişe, çene az
-	[0.76, 0.80, 0.00],   # YUVARLAK_O (o ö): dikey oval, köşe içe, dudak öne (G33d-2: stilize açıklık O ≈ 0,10 yüz boyu)
-	[0.62, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne (G33d-2: U ≈ 0,06–0,07; G33f: 0,56 → 0,62, Theodoros/İmparator ilintisi)
+	[0.70, 0.80, 0.00],   # YUVARLAK_O (o ö): yuvarlak, köşe içe, dudak öne (G33d-2: stilize açıklık O ≈ 0,10 yüz boyu; G33h tur 2: 0,76 → 0,70, kör inceleme tur 1 Nihat "O yuvarlak/öne değil, çene düşmüş geniş oval", Giustiniani "Ü/O dar yuvarlak yerine büyük açık oval"; 0,62 denendi: YUZTASMA biz_muhafiz O'da +2; 0,70'te O pozlarının taşması bütün kadroda 0,76 ile model model aynı)
+	[0.62, 0.85, 0.00],   # YUVARLAK_U (u ü): daha dar, daha öne (G33d-2: U ≈ 0,06–0,07; G33f: 0,56 → 0,62, Theodoros/İmparator ilintisi; G33h tur 2: 0,48 denendi, YUZTASMA biz_erkek4 / kukuletali U'da +1 → 0,62 kaldı)
 	[0.68, 0.00, 0.80],   # GENIS_E (e): köşe yana, dişler (G33d-2: stilize E ≈ 0,075 yüz boyu; G33e: 0,60 → 0,68, I ile ayrışsın)
-	[0.58, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene (G33d-2: I ≈ 0,065; G33f: 0,52 → 0,58, i/ı ağırlıklı satırlar)
+	[0.50, 0.00, 1.00],   # GENIS_I (i ı): en geniş köşe, az çene (G33d-2: I ≈ 0,065; G33f: 0,52 → 0,58 (E'den açık); G33g: 0,50, kör inceleme iki inceleyici "y/ı karelerinde açıklık hâlâ geniş, E kadar"; 0,46 YUZTASMA vz_I lutfi +1)
 	[1.00, 0.00, 0.25],   # ACIK (a)
 	[0.22, 0.00, 0.20],   # ORTA (d t n l r k g h): komşu ünlüye yarı yarıya karışır
 	[0.17, 0.00, 0.55],   # DIS (s z ş ç c j y): dişler yakın, dudak yana
@@ -111,6 +111,50 @@ const ZARF_KAZANC := 0.90
 const UNLU_TUT := 1.0
 ## ünlü tutmasının zarf payı: tut × (TUT_ZARF + (1 − TUT_ZARF) · z / 0,8) (yüksek sesli ünlü tam, kısık ünlü biraz az)
 const TUT_ZARF := 0.25
+## G33g tur 2 ÜNSÜZÜN KENDİ ARALIĞI (kör inceleme: Tolga "D (0.69) ve T (0.82) karelerinde ağız E kadar geniş açık",
+## "0.69–0.90 arası dört kare aynı yayvan açıklıkta donuyor"; Theodoros "[C] karesinde (0.90) ağız küçük yuvarlak deliğe
+## dönüyor, ü'yü erken öne almış"; Fatih "D karesi (0.46) fazla açık"). Ölçü (tests/_agiz33g/zaman.gd, şerit kareleri):
+## iki ünlü arasındaki kısa ünsüzde (20–50 ms) ±20 ms birlikte söyleme + 15 ms öndenlik pencereyi sonraki ünlüyle
+## dolduruyor: Tolga [D] 0,605 / [T] 0,484 (E 0,670), Hikmet [Ç] 0,702, Nihat [G] 0,702, Theodoros [Ç] çene 0,441 yuvarlak
+## 0,648. Sesin kendi (öndenliksiz) ünsüz aralığında çene ve yuvarlaklık üst sınırlı: ünsüz karesinde ağız ünlüden belirgin
+## kapalı (açılıp kapanma okunur), yuvarlama ünlünün kendisinde.
+const UNSUZ_KENDI_ORTA := 0.30
+const UNSUZ_KENDI_DIS := 0.22
+const UNSUZ_KENDI_YUV := 0.25
+## G33g tur 2 ÜNLÜ YAYI (Theodoros "I karelerinde (0.37–0.50) üç kare neredeyse aynı açıklıkta kalıyor"): uzun ünlüde
+## (≥ UNLU_YAY_SURE) çene düz bir tabla değil, çekirdeğe açılıp sona doğru biraz kapanan yay: × (YAY_TABAN + (1 −
+## YAY_TABAN)·min(sin(π·u) / 0,9, 1)), u ünlünün ses aralığındaki yeri (ortası düz: tutulan vurgulu ünlü, statik_poz aynı).
+const UNLU_YAY_SURE := 0.12
+const YAY_TABAN := 0.75
+## G33h KISA ÜNLÜ TEPESİ (G33g r3 §6.1, kör inceleme: İmparator "D ve I'da ağız neredeyse hiç açılmıyor", Hikmet [O]
+## karesi A'ya geçmiş). Ölçü (tests/_agiz33h/zaman.gd, 30 kare/sn × 6 evre): D12B_K_COUNT2 + D3_H_22'de 28 kısa ünlüden
+## (≤ 90 ms) 24'ünün tepesi en kötü evrede tek kare, 13'ünde tepe karesi yok. İki kök: (1) ünlü tutması (çene ≥ ünlü
+## pozu) yalnız ünlünün KENDİ ses aralığında: 30–50 ms'lik ünlü 30 kare/sn'de bir kareye ya da hiç kareye düşmüyor;
+## (2) m/b/p kapanışı ONDEN + 8 ms ÖNDEN başlıyor: ardından M gelen 30 ms'lik ünlü yalnız 7 ms açık ("Saymadım" ı).
+## Düzeltme: TEPE_EN_AZ'dan kısa ünlünün tutması komşu ünsüze (ORTA/DIS/F) uzar (ünsüze kendi kapanışı için en az
+## UNSUZ_EN_AZ kalır; iki kısa ünlü arasındaki ünsüzün payı ikiye bölünür); bu pencerede yuvarlak/geniş de ünlü
+## pozunda tutulur, ünsüz tavanı uygulanmaz; ünlünün zarf payı ünlünün ortasından. Kısa ünlüden sonraki m/b/p kapanışı
+## en erken ünlü başı + KAPANIS_ONCE_UNLU'da başlar (ses aralığında yine en az KAPALI_EN_AZ tam kapalı).
+const TEPE_EN_AZ := 0.067
+const UNSUZ_EN_AZ := 0.034
+const KAPANIS_ONCE_UNLU := 0.05
+## G33h tur 2 (kör inceleme tur 1: İmparator "12 karede yalnız 0.45'te belirgin açılma", b 4/4; ölçü r1 çekimi: "Saymadım"
+## a'sı (0,322–0,372, M ile D arasında) 30 kare/sn'de TEK karede tepe (kare 242), 15 kare/sn şerit evresi onu atlıyor):
+## kısa ünlünün tutması komşu m/b/p'ye de uzar; m/b/p'ye en az KAPALI_EN_AZ + KAPALI_PAY tam kapanış kalır (kapanış o
+## kadar kısalır; AGIZBIRIM ±95 ms penceresi korunur).
+const KAPALI_PAY := 0.012
+## G33h tur 3 (kör inceleme tur 2: Theodoros "M (0.96) kapanmıyor, küçük bir huni gibi açık", Giustiniani "ikinci M (0.79)
+## dişli yarık olarak açık"; ölçü tests/_agiz33h/zaman.gd MBP_ACIK): şerit karesi m/b/p'nin KENDİ ses aralığına düşünce
+## [M] etiketli; tur 2'nin m/b/p payı (kısa ünlü m/b/p'nin 23–37 ms'sini alıyordu: "cü[M]an" ü'sü 0,942–0,961, "da[M]ıy" ı'sı
+## 0,775–0,812) o karelerde ağzı açık bırakıyordu. m/b/p artık kısa ünlüye PAY VERMEZ (KAPALI_PAY yalnız eski ölçüler için);
+## onun yerine komşu SESSİZLİK (DINLENME; cümle başı/sonu) en çok SESSIZ_PAY verir (ünlü sesin bitiminden sonra bir an açık).
+const MBP_PAY := false
+const SESSIZ_PAY := 0.05
+## G33h tur 3 ÜNLÜ TABLASI (kör inceleme tur 2: Fatih "genlik çok küçük", "E karesi yeterince açılmıyor"; ölçü r2 çekimi:
+## "ed[E]ep" (0,462–0,532, 70 ms) 30 kare/sn'de çene 0,095 → 0,213 → 0,115: tepe TEK karede, şerit 0,52'de yarım): ünlü
+## tutmasının zarf payı ANLIK zarftan (sesin ünlü sonunda kısılması tutmayı yarıya indiriyordu); artık ünlünün ORTASINDAKİ
+## zarfla anlıktan büyüğü: ünlü kendi ses aralığı boyunca düz tabla (uzun ünlüde yay aynı).
+const TABLA_ORTA := true
 
 static var _dil := ""
 static var _veri := PackedByteArray()
@@ -334,27 +378,133 @@ static func poz(c: Dictionary, t: float) -> Vector3:
 	var vs0: PackedByteArray = c["v"]
 	var iu := _bul(c, t)
 	if iu >= 0 and vs0[iu] in UNLU:
-		var tz := 1.0 if z < 0.0 else clampf(TUT_ZARF + (1.0 - TUT_ZARF) * z / 0.8, 0.0, 1.0)
+		var zu := z
+		if TABLA_ORTA and z >= 0.0:
+			var tsu: PackedFloat32Array = c["t"]
+			zu = maxf(z, zarf(c, 0.5 * (tsu[iu] + (tsu[iu + 1] if iu + 1 < tsu.size() else tsu[iu] + 0.1))))
+		var tz := 1.0 if z < 0.0 else clampf(TUT_ZARF + (1.0 - TUT_ZARF) * zu / 0.8, 0.0, 1.0)
 		var tut: float = float(POZ[vs0[iu]][0]) * UNLU_TUT * tz \
 			* (VURGU_TABAN + (1.0 - VURGU_TABAN) * float((c["g"] as PackedByteArray)[iu]) / 255.0)
 		out.x = maxf(out.x, tut)
+	# G33h: kısa ünlünün uzatılmış tutma penceresi (t ünlünün kendisinde ya da komşu ünsüzün ona ayrılan payında)
+	var ku := _kisa_unlu(c, t)
+	if ku >= 0:
+		var ts1: PackedFloat32Array = c["t"]
+		var orta1: float = 0.5 * (ts1[ku] + (ts1[ku + 1] if ku + 1 < ts1.size() else ts1[ku] + 0.1))
+		var z1 := zarf(c, orta1)
+		var tz1 := 1.0 if z1 < 0.0 else clampf(TUT_ZARF + (1.0 - TUT_ZARF) * z1 / 0.8, 0.0, 1.0)
+		var p1: Array = POZ[vs0[ku]]
+		out.x = maxf(out.x, float(p1[0]) * UNLU_TUT * tz1 * (VURGU_TABAN + (1.0 - VURGU_TABAN) * float((c["g"] as PackedByteArray)[ku]) / 255.0))
+		out.y = maxf(out.y, float(p1[1]))
+		out.z = maxf(out.z, float(p1[2]))
 	out.x = clampf((out.x - CENE_OLU) / (1.0 - CENE_OLU), 0.0, 1.0)
+	if iu >= 0:
+		var ts0: PackedFloat32Array = c["t"]
+		var vz0: int = vs0[iu]
+		var son0: float = ts0[iu + 1] if iu + 1 < ts0.size() else ts0[iu] + 0.1
+		if (vz0 == ORTA or vz0 == DIS) and ku < 0:
+			# G33g tur 2: ünsüzün kendi aralığı
+			out.x = minf(out.x, UNSUZ_KENDI_ORTA if vz0 == ORTA else UNSUZ_KENDI_DIS)
+			out.y = minf(out.y, UNSUZ_KENDI_YUV)
+		elif vz0 in UNLU and son0 - ts0[iu] >= UNLU_YAY_SURE:
+			# G33g tur 2: uzun ünlünün yayı
+			var u := clampf((t - ts0[iu]) / (son0 - ts0[iu]), 0.0, 1.0)
+			out.x *= YAY_TABAN + (1.0 - YAY_TABAN) * minf(sin(PI * u) / 0.9, 1.0)
 	# köşe biçimi çene açıklığıyla birlikte: kapalıya yakın ağızda köşeyi tam germek cebi ve dişi dudak kenarından
 	# sızdırıyordu (YUZTASMA); konuşan insanda da yuvarlak/geniş dudak çeneyle birlikte açılır
 	out.y *= 0.5 + 0.5 * clampf(out.x / 0.4, 0.0, 1.0)
 	out.z *= 0.35 + 0.65 * clampf(out.x / 0.5, 0.0, 1.0)
-	# m b p: kapalı vizemin içinde (en az KAPALI_EN_AZ) dudaklar tam birleşir
+	# m b p: kapalı vizemin içinde (en az KAPALI_EN_AZ) dudaklar tam birleşir. G33g: kapanış hem öndenlikli (tt) hem
+	# sesin kendi (t) aralığında: kapanış ONDEN kadar erken bitip sesin son 15 ms'sinde ağız sonraki ünlüye açılıyordu
+	# (kör inceleme Theodoros "cüMan": [M] karesinde ağız açık)
 	var ts: PackedFloat32Array = c["t"]
 	var vs: PackedByteArray = c["v"]
 	var i := _bul(c, tt)
-	for k in [i, i - 1]:
+	for k in [i, i - 1, i - 2]:
 		if k >= 0 and k < vs.size() and vs[k] == KAPALI:
 			var bas: float = ts[k]
 			var son: float = ts[k + 1] if k + 1 < ts.size() else bas + KAPALI_EN_AZ
-			if tt >= bas - 0.008 and tt <= maxf(son, bas + KAPALI_EN_AZ):
+			var ilk := bas - 0.008 - ONDEN
+			var bit := maxf(son, bas + KAPALI_EN_AZ)
+			# G33h: kısa ünlüden sonra kapanış ünlüyü yemez (en erken ünlü başı + KAPANIS_ONCE_UNLU, en geç m/b/p başı)
+			if k > 0 and vs[k - 1] in UNLU and ts[k] - ts[k - 1] < TEPE_EN_AZ + 0.023:
+				ilk = maxf(ilk, minf(bas, ts[k - 1] + KAPANIS_ONCE_UNLU))
+			# G33h tur 2: komşu kısa ünlünün m/b/p'den aldığı pay (kapanış en az KAPALI_EN_AZ)
+			if k > 0 and _kisa_mi(c, k - 1):
+				ilk = maxf(ilk, minf(_kisa_pencere(c, k - 1).y, bit - KAPALI_EN_AZ))
+			if k + 1 < vs.size() and _kisa_mi(c, k + 1):
+				bit = maxf(minf(bit, _kisa_pencere(c, k + 1).x), ilk + KAPALI_EN_AZ)
+			if t >= ilk and t <= bit:
 				out.x = 0.0
 				out.z *= 0.3
 	return out
+
+
+## G33h: t anında tutması süren KISA ünlünün indeksi (−1 yok). Ünlü TEPE_EN_AZ'dan kısaysa eksik süre komşu ünsüzlerden
+## (ORTA/DIS/F; ünsüzün UNSUZ_EN_AZ'ı aşan kısmı; tur 2: m/b/p'nin KAPALI_EN_AZ + KAPALI_PAY'ı aşan kısmı) iki yana
+## paylaştırılır.
+static func _kisa_unlu(c: Dictionary, t: float) -> int:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var i := _bul(c, t)
+	if i < 0:
+		return -1
+	for k in [i, i - 1, i + 1]:
+		if k < 0 or k >= vs.size() or not (vs[k] in UNLU):
+			continue
+		if not _kisa_mi(c, k):
+			if k == i:
+				return -1          # uzun ünlü: olağan tutma
+			continue
+		var pw := _kisa_pencere(c, k)
+		if t >= pw.x and t < pw.y:
+			return k
+	return -1
+
+
+## G33h tur 2: kısa ünlünün (k) tutma penceresi [baş, son) (sn); kısa değilse kendi ses aralığı
+static func _kisa_pencere(c: Dictionary, k: int) -> Vector2:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var b: float = ts[k]
+	var s: float = ts[k + 1] if k + 1 < ts.size() else b + 0.1
+	var d := s - b
+	if d >= TEPE_EN_AZ:
+		return Vector2(b, s)
+	var gerek := TEPE_EN_AZ - d
+	# komşu ünsüzün kendine en az UNSUZ_EN_AZ (m/b/p: KAPALI_EN_AZ + KAPALI_PAY) kalır; öbür yanında da kısa ünlü varsa payın yarısı
+	# G33h tur 3: m/b/p pay vermez (MBP_PAY), sessizlik (DINLENME) en çok SESSIZ_PAY verir
+	var veren := [ORTA, DIS, F, KAPALI] if MBP_PAY else [ORTA, DIS, F]
+	var sol_oda := 0.0
+	if k > 0 and vs[k - 1] in veren:
+		var en_az := (KAPALI_EN_AZ + KAPALI_PAY) if vs[k - 1] == KAPALI else UNSUZ_EN_AZ
+		sol_oda = maxf(b - ts[k - 1] - en_az, 0.0) * (0.5 if _kisa_mi(c, k - 2) else 1.0)
+	elif k > 0 and vs[k - 1] == DINLENME:
+		sol_oda = minf(b - ts[k - 1], SESSIZ_PAY)
+	var sag_oda := 0.0
+	var s2: float = ts[k + 2] if k + 2 < ts.size() else s + 0.1
+	if k + 1 < vs.size() and vs[k + 1] in veren:
+		var en_az2 := (KAPALI_EN_AZ + KAPALI_PAY) if vs[k + 1] == KAPALI else UNSUZ_EN_AZ
+		sag_oda = maxf(s2 - s - en_az2, 0.0) * (0.5 if _kisa_mi(c, k + 2) else 1.0)
+	elif k + 1 >= vs.size() or vs[k + 1] == DINLENME:
+		sag_oda = minf(s2 - s, SESSIZ_PAY)
+	var sol := minf(sol_oda, 0.5 * gerek)
+	var sag := minf(sag_oda, 0.5 * gerek)
+	var kalan := gerek - sol - sag
+	var ek := minf(sol_oda - sol, kalan)
+	sol += ek
+	kalan -= ek
+	sag += minf(sag_oda - sag, kalan)
+	return Vector2(b - sol, s + sag)
+
+
+static func _kisa_mi(c: Dictionary, k: int) -> bool:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	if k < 0 or k >= vs.size() or not (vs[k] in UNLU):
+		return false
+	var s: float = ts[k + 1] if k + 1 < ts.size() else ts[k] + 0.1
+	return s - ts[k] < TEPE_EN_AZ
 
 
 ## G33c DUDAK HALKASI: Vector2(f, m) 0..1 — f: alt dudak üst dişlere (F/V vizemi), m: dudaklar birleşik ve hafif basık

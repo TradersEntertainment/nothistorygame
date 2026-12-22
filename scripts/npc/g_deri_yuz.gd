@@ -37,7 +37,22 @@ const POZ := {
 	# G33b: içe öteleme × yuvarlak_k (ağız yarı genişliği). G33c: dudak ortaları öne (O/U yuvarlak, bıyıklıda alt dudak
 	# görünür); E/I'de üst dudak kalkar (üst dişler)
 	# G33d: O/U daha toplu ve yuvarlak (köşe daha içe, dudak ortaları öne, üst yukarı / alt aşağı)
-	"agiz_o": {"Agiz": {"t": Vector3(0.16, 0.0, -0.36)}, "DudakUst": {"t": Vector3(0.17, 0.045, 0.0)}, "DudakAlt": {"t": Vector3(0.17, -0.035, 0.0)}},
+	# G33g tur 3 (kör inceleme: O/U "kırmızı çerçeveli küçük delik", "sola kayık", "anahtar deliği"): köşe içe 0,36 → 0,26.
+	# G33h tur 3 (kör inceleme tur 2: Tolga/Giustiniani/Nihat "Ü/O açıklığı sola kayık, tek yana çekilmiş", "D biçimi"; ölçü
+	# r3/poz tol_a0 ↔ tol_a25, YUVARLAK_U: önden (0°) açıklık bakışık badem, 14°'de dudak ortası kemikleri köşe ortasından
+	# 9 px (köşe yarı genişliğinin %42'si) yana kayık): yüz eğrisinde köşeler dudak ortasının ≈ 0,3 ipd gerisinde; O/U'da köşe
+	# içe gelince halka derin bir huni olur (derinlik/yarı genişlik ≈ 1,5), eğik bakışta yakın köşe sivri kuyruk, uzak yan
+	# dudak lobu. Köşeyi O/U'da daha çok öne almak (0,16 → 0,20 / 0,24 / 0,28 ipd) denendi: halka biraz düzleşiyor ama
+	# O/U YUZTASMA tolga_kaftan 1 → 4 / 8 / 13, fatih 8 → 9 (r3/araclar/tasma_ou.py): geri alındı. Gölgelendiricide köşe
+	# kuyruğunu dudak içi rengiyle doldurmak da denendi (r3/poz t2): uzak yanda kırmızı leke, geri alındı. Bu tur O/U'da
+	# eğik bakış için iç rengin YAN DERİNLİĞİ (uzak yanağın iç duvarı karanlık) kalır.
+	# yuvarlak_k (ağız yarı genişliği / 0,40 ipd) ile 0,36 köşe kemiğini O'da yarı genişliğin %72'si, tam ağırlıkta %90'ı
+	# kadar içe çekiyordu (insan O'sunda ağız ≈ %35–45 daralır): ağız ıslık gibi büzülüyor, yanağa uzanan kesik üçgenleri
+	# katlanıp 14°'lik yakın kamerada açıklığın bir yanını dümdüz kesiyordu. 0,26: O'da %52, U'da %55.
+	# agizR: "Agiz" ötelemesi (0,16 öne, −0,26 içe) artık yalnız VARSAYILAN; model başına g_deri_yuz_veri.gd kose_on / kose_ic
+	# (tools/yuz/olcu.json; tests/_agizR/kose_ou.py: O/U YUZTASMA'yı artırmayan en büyük öne ≤ 0,40, içe −0,18…−0,26 içinde
+	# O/U ±14° açıklık asimetrisi D en küçük) _uygula'da bunun yerine geçer (tools/yuz/sayfa.py poz_karisim ile aynı).
+	"agiz_o": {"Agiz": {"t": Vector3(0.16, 0.0, -0.26)}, "DudakUst": {"t": Vector3(0.17, 0.045, 0.0)}, "DudakAlt": {"t": Vector3(0.17, -0.035, 0.0)}},
 	"agiz_e": {"Agiz": {"t": Vector3(-0.03, 0.04, 0.18)}, "DudakUst": {"t": Vector3(-0.01, 0.035, 0.0)}, "DudakAlt": {"t": Vector3(-0.01, -0.01, 0.0)}},
 	"gulumse": {"Agiz": {"t": Vector3(-0.03, 0.13, 0.08)}, "Kas": {"t": Vector3(0, 0.03, 0)}},
 	"uzgun": {"Agiz": {"t": Vector3(0.0, -0.10, -0.03)}, "Kas": {"t": Vector3(0, 0.05, 0), "ic": 0.70}},
@@ -93,6 +108,7 @@ var boyali_kas := false    # dokuda boyalı çatık/kalkık kaş
 var _ki := {}            # kemik adı → indeks
 var _rest := {}          # indeks → Transform3D
 var _hinv := Basis()     # Head küresel dinlenme yönelimi⁻¹ (model uzayı → kemik yereli)
+var _bas_i := -1         # Head kemiği
 var w := {}              # ifade → şimdiki ağırlık
 var _sifir := true
 var _t := 0.0
@@ -122,7 +138,14 @@ var cene_a := 0.8
 var kose_g := 1.0
 ## G33b: O/U köşe içe öteleme çarpanı (ağız yarı genişliği / 0,40 ipd; g_deri_yuz_veri.gd yuvarlak_k)
 var yuvarlak_k := 1.0
+## agizR: O/U köşe öne / içe ötelemesi (ipd; g_deri_yuz_veri.gd kose_on / kose_ic, yoksa POZ agiz_o "Agiz" değeri)
+var kose_on := 0.16
+var kose_ic := -0.26
 var son_konum := -1.0
+## G33h: dudak ortası kemiklerinin dinlenmede kesikten uzaklığı (iskelet birimi) ve ham ipd (genliksiz)
+var _kes_ust := 0.0
+var _kes_alt := 0.0
+var _ipd0 := 0.03
 ## Ölçüm/denetim (YUZ_OLC=1: beş saniyede bir YUZPERF satırı: yüz güncellemesinin kare başına µs'si, kare başına
 ## güncellenen yüz, kare başına işlem süresi ms)
 static var guncellenen := 0
@@ -178,11 +201,21 @@ func kur(gd) -> bool:
 	cene_a = float(v.get("cene_a", 0.8))
 	kose_g = float(v.get("kose_g", 1.0))
 	yuvarlak_k = float(v.get("yuvarlak_k", 1.0))
+	var ko: Vector3 = POZ["agiz_o"]["Agiz"]["t"]
+	kose_on = float(v.get("kose_on", ko.x))
+	kose_ic = float(v.get("kose_ic", ko.z))
 	var by := str(v.get("boyali", ""))
 	boyali_agiz = "sırıtma" in by or "gülümseme" in by
 	boyali_kas = "kaş" in by
 	var hi := skel.find_bone("Head")
+	_bas_i = hi
 	_hinv = skel.get_bone_global_rest(hi).basis.orthonormalized().inverse()
+	# G33h: dinlenmede dudak ortası kemiklerinin kesik çizgisine (köşe kemiklerinin ortası) dikey uzaklığı (iskelet birimi)
+	var up0 := _hinv.inverse() * Vector3.UP
+	var c0 := 0.5 * (skel.get_bone_global_rest(_ki["Agiz_R"]).origin + skel.get_bone_global_rest(_ki["Agiz_L"]).origin)
+	_kes_ust = maxf((skel.get_bone_global_rest(_ki["DudakUst"]).origin - c0).dot(up0), 0.0)
+	_kes_alt = maxf((c0 - skel.get_bone_global_rest(_ki["DudakAlt"]).origin).dot(up0), 0.0)
+	_ipd0 = float(v.get("ipd", 0.03))
 	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	_rng.seed = hash(kisi.get_instance_id())
@@ -288,6 +321,7 @@ func _kapi_acik() -> bool:
 func _sifirla() -> void:
 	for m: ShaderMaterial in _uzak_malz:
 		m.set_shader_parameter("agiz_x", Vector3.ZERO)
+		m.set_shader_parameter("agiz_n", Vector3.ZERO)
 	for k in IFADE + EK_IFADE:
 		w[k] = 0.0
 	for i: int in _rest:
@@ -315,13 +349,15 @@ func _hedefler(dt: float) -> Dictionary:
 	if konusan:
 		var r := _agiz_cizelge(satir, hud, benim)
 		if not r.is_empty():
-			ag = LipSync.poz(r[0], r[1])
-			ek = LipSync.poz_ek(r[0], r[1])
+			var kn := _konum_suz(str(r[3]), float(r[1]), dt)
+			ag = LipSync.poz(r[0], kn)
+			ek = LipSync.poz_ek(r[0], kn)
 			_vizem = true
 			son_kaynak = r[2]
-			son_konum = r[1]
+			son_konum = kn
 		else:
-			ag.x = _kipirti(dt)
+			_kz_an = ""
+			ag.x = _kipirti(dt).x
 			son_kaynak = "kipirti"
 	elif kisi.get("chatting") == true:
 		# G33e: sohbet eden figüran KONUŞUR gibi (görünür hece salınımı, sırayla susar; herkes aynı anda değil)
@@ -331,7 +367,7 @@ func _hedefler(dt: float) -> Dictionary:
 		ag.z = sh.z
 		son_kaynak = "sohbet"
 	elif hud and hud.line_open and kisi.get("look_target") != null:
-		ag.x = _kipirti(dt)
+		ag = _kipirti(dt)
 		son_kaynak = "kipirti"
 	# G33d UZAK KAMERA: oyunun diyalog kamerası uzaklığında (≈ 2–4 m) ağız birkaç piksel: ünlü açıklığı uzaklıkla artar
 	# (yakın plan ≤ UZAK_BAS m aynen; A zaten tam açık, cene_a sınırı aşılmaz)
@@ -449,7 +485,51 @@ func _agiz_cizelge(satir: Dictionary, hud, benim: bool) -> Array:
 		return []
 	if str(c.get("kaynak", "")) == "metin":
 		kaynak = "metin"
-	return [c, konum, kaynak]
+	return [c, konum, kaynak, an]
+
+
+## G33g tur 3 OYNATMA SAATİ (kör inceleme, iki inceleyici, birçok şerit: "zaman damgaları sırasız (0.61 → 0.57, 0.81 →
+## 0.77)", "O dört kare aynı pozda kalıyor", "0.79 s iki kez", "son dört kare aynı kapalı pozda"). Ölçü (r2 çekim CSV'leri,
+## konum − kare saati): Hud.ses_durum'un konumu (oynatma konumu + karıştırıcıdan beri geçen DUVAR saati) kareden kareye
+## 0 … +0,24 sn oynuyor (ortanca +0,03, p90 +0,09–0,11): ağız ileri-geri sıçrıyor, ünlü atlanıyor ya da kareler donuyor.
+## Gürültü tek yönlü (karıştırıcıdan beri geçen süre ≥ 0): yüz kendi saatini kare süresi × konuşma hızıyla ilerletir, ham
+## konumun ALT ZARFINI izler (ham geride: en çok KONUM_GERI payı yavaşlar; ham ileride: farkın KONUM_ILERI_K'sı, en çok
+## KONUM_ILERI payı hızlanır); geri gitmez. Satır değişir ya da fark KONUM_SICRA'yı aşarsa (atlama, duraklatma) ham konuma
+## oturur. Oyunda (gerçek zaman) gürültü bir karıştırma arabelleği kadar (≈ 10–20 ms); yüz ham konumun ≈ 10 ms gerisinde kalır.
+## agizR tur 2 (r1 ölçüsü, araclar/konum_sapma.py: 12b D12B_K_COUNT2 çekiminde ilk 10 karede ham konum +0,2…+0,6 sn ileri,
+## süzülmüş konum KONUM_SICRA'yı aşınca ileri oturup sonra GERİ dönüyordu: CSV geri 7–15 kare): ham konum İLERİDE ise
+## yalnız KONUM_ILERI_KARE kare üst üste KONUM_SICRA'dan ileride kalırsa ya da KONUM_SICRA_BUYUK'ten ileriyse oturur;
+## arada olağan sınırlı yetişme (en çok KONUM_ILERI payı hızlanma). Geride (geri atlama) eskisi gibi hemen oturur.
+const KONUM_SICRA := 0.25
+const KONUM_SICRA_BUYUK := 1.0
+const KONUM_ILERI_KARE := 15
+const KONUM_GERI := 0.6
+const KONUM_ILERI := 0.3
+const KONUM_ILERI_K := 0.1
+var _kz_an := ""
+var _kz := -1.0
+var _kz_ileri := 0
+
+
+func _konum_suz(an: String, ham: float, dt: float) -> float:
+	var hiz := GameState.voice_speed()
+	var ileri := ham - _kz > KONUM_SICRA
+	_kz_ileri = _kz_ileri + 1 if ileri else 0
+	if an != _kz_an or _kz < 0.0 or ham - _kz < -KONUM_SICRA or ham - _kz > KONUM_SICRA_BUYUK \
+			or (ileri and _kz_ileri >= KONUM_ILERI_KARE) or dt <= 0.0 or dt > 0.1:
+		_kz_an = an
+		_kz = ham
+		_kz_ileri = 0
+		return _kz
+	var adim := dt * hiz
+	var tahmin := _kz + adim
+	var fark := ham - tahmin
+	if fark < 0.0:
+		tahmin += maxf(fark, -KONUM_GERI * adim)
+	else:
+		tahmin += minf(fark * KONUM_ILERI_K, KONUM_ILERI * adim)
+	_kz = maxf(tahmin, _kz)
+	return _kz
 
 
 static func _cizelge_bul(an: String, sure: float) -> Dictionary:
@@ -460,22 +540,42 @@ static func _cizelge_bul(an: String, sure: float) -> Dictionary:
 
 
 ## Sesi olmayan konuşan, dinleyen ve sohbet eden figüran: KIPIRTI_ARALIK'ta bir ≈ 1 sn'lik küçük, yavaş dudak kıpırtısı
-func _kipirti(dt: float) -> float:
+## G33h tur 2 (kör inceleme tur 1, figüran2 b 6/6: "yarı açık donma yok ama dudakta hiç canlılık yok"; ölçü r1 çekimi:
+## şerit penceresi ilk kıpırtının içinde, çene en çok 0,032 — görünmüyor): dinleyenin kıpırtısı yalnız aralık değil, KAPALI
+## dudakla biçim değişimi de: sırayla dudak aralığı (eski), hafif büzme (dudak öne, köşe içe) ve hafif germe (köşe yana);
+## büzme/germe çenesi ≈ 0 (diş çizgisi açılmaz). Döndürür: (çene, yuvarlak, geniş) çizelge ölçeğinde.
+const KIPIRTI_BUZ := 0.30
+const KIPIRTI_GER := 0.35
+var _kip_tur := -1
+
+
+func _kipirti(dt: float) -> Vector3:
+	if _kip_tur < 0:
+		_kip_tur = 1 + _rng.randi_range(0, 1)      # ilk kıpırtı kapalı dudakla (büzme ya da germe)
 	_kip_t += dt
 	if _kip_t > _kip_ara:
 		_kip_t = 0.0
 		_kip_ara = _rng.randf_range(KIPIRTI_ARALIK.x, KIPIRTI_ARALIK.y)
+		_kip_tur = (_kip_tur + 1 + _rng.randi_range(0, 1)) % 3
 	if _kip_t > 1.1:
-		return 0.0
-	return KIPIRTI_CENE * sin(PI * _kip_t / 1.1) * (0.65 + 0.35 * sin(_kip_t * 6.0))
+		return Vector3.ZERO
+	var z := sin(PI * _kip_t / 1.1)
+	match _kip_tur:
+		1:
+			return Vector3(0.02 * z, KIPIRTI_BUZ * z, 0.0)
+		2:
+			return Vector3(0.02 * z, 0.0, KIPIRTI_GER * z)
+	return Vector3(KIPIRTI_CENE * z * (0.65 + 0.35 * sin(_kip_t * 6.0)), 0.0, 0.0)
 
 
 ## G33e SOHBET (figüran): sohbet eden figürlerin çoğunda kıpırtı görünmüyordu (KIPIRTI_CENE 0,10, 4,5–9 sn'de bir).
 ## Konuşma öbeği (SOHBET_KONUS sn) ↔ dinleme arası (SOHBET_DINLE sn) sırayla; öbek içinde hece salınımı (4–6 hece/sn,
 ## çene SOHBET_CENE aralığında rastgele, arada ünsüz kapanması), ara sıra yuvarlak/geniş köşe. Başlangıç evresi kişiye
 ## göre rastgele: aynı gruptaki figüranlar aynı anda konuşmaz.
-const SOHBET_KONUS := Vector2(1.6, 3.4)
-const SOHBET_DINLE := Vector2(1.2, 3.0)
+## G33g tur 2 (kör inceleme figüran2 b 5/6: "kareler arasında ağızda neredeyse hiç değişim yok, sohbet eden figüran gibi
+## okunmuyor"): dinleme araları kısa, konuşma öbekleri uzun (öbek içinde olma payı ≈ %55 → %70), hece çenesi düzgün dağılım
+const SOHBET_KONUS := Vector2(2.0, 3.6)
+const SOHBET_DINLE := Vector2(0.6, 1.8)
 ## G33f: kör inceleme "sürekli çok açık" (0,35–0,75): daha küçük ve değişken; hecelerin çoğu küçük (kare dağılım),
 ## arada neredeyse kapalı hece (ünsüz öbeği)
 const SOHBET_CENE := Vector2(0.10, 0.55)
@@ -505,7 +605,7 @@ func _sohbet(dt: float) -> Vector3:
 		_hec_sure = _rng.randf_range(0.16, 0.26)
 		var r := _rng.randf()
 		var q := _rng.randf()
-		var c := lerpf(SOHBET_CENE.x, SOHBET_CENE.y, q * q)
+		var c := lerpf(SOHBET_CENE.x, SOHBET_CENE.y, q)
 		if _rng.randf() < 0.18:
 			c = 0.03
 		_hec_hedef = Vector3(c, 0.7 if r < 0.2 else 0.0, 0.7 if r > 0.75 else 0.0)
@@ -597,6 +697,8 @@ func _uygula() -> void:
 				if v.has("t"):
 					var t: Vector3 = v["t"] * ipd * a
 					if ifd == "agiz_o":
+						if kn == "Agiz":
+							t = Vector3(kose_on, (v["t"] as Vector3).y, kose_ic) * ipd * a
 						t.z *= yuvarlak_k
 					if not sag:
 						t.z = -t.z
@@ -800,13 +902,145 @@ static func agiz_ic(arr: Array, bo: PackedInt32Array, we: PackedFloat32Array, bp
 ## (başsız sürücü) malzeme değişmez.
 const UZAK_KONT_BAS := 1.3
 const UZAK_KONT_SON := 3.2
-const UZAK_IC_K := 0.42         # ağız içi çarpanı (tam uzaklıkta)
+## G33g (kör inceleme, oyun kamerası: "beyaz bıyık altında siyah leke / siyah ruj"; ölçü: hikmet_oyun G33f videosunda
+## ağız KAPALIYKEN ağız pikselinin en koyusu L 22–90, açıkken L 1–10, ten 190): dudak elipsi kapalıyken de × (0,62, 0,50,
+## 0,48) koyulaşıyordu (sürekli koyu dudak = ruj) ve iç × 0,42 kapkara. Artık dudak yalnız hafif kızıl (kapalı ağız
+## doğal), iç koyu kırmızı-kahve (kara değil): açıklık/kapanış zıtlığı iç ↔ ten arasında kalır.
+## Ölçü 2 (G33g çekimi, iç × 1,4): açık ağzın en koyu pikseli (37,0,0) → (61,4,0): çarpma doygun koyu kırmızıyı (köşe rengi
+## G33e iç rengi) yalnız biraz açar, "siyah/kırmızı ruj" kalır; rulo (alfa 254, dudak ön yüzü dahil, dudak33g) çarpılınca
+## dudak da kızarır/kararır. Artık yalnız CEP (alfa 253) uzaklıkla UZAK_IC_RENK'e (doğrusal; ekranda ≈ kırmızı-kahve,
+## L ≈ 55–70) KARIŞIR; rulo × UZAK_IC_K (1: dudak yakındaki renginde).
+const UZAK_IC_K := 1.0          # rulo (alfa 254) çarpanı (tam uzaklıkta)
+## agizR: (0,17, 0,075, 0,06) × 2,0 ışıma, yakın yolun iç ışımasının ÜSTÜNE eklenince oyun kamerasında parlak somon/kızıl
+## leke (aşağıda); artık ışıma rengi (albedo × UZAK_IC_AL) ve YERİNE geçer.
+## agizR donmuş kare ölçüsü (oyun kamerası 2,2 m, ACIK, iç ortancası sRGB): (0,07, 0,032, 0,03) hikmet (bölüm 3) (76,35,26)
+## G/R ,46 ama theodoros (23, sıcak derecelendirme) (63,19,18) G/R ,30; (0,06, 0,035, 0,033) theodoros (52,22,21) ,42.
+## Yeşil/mavi payı artırıldı: koyu kahve (kızıl değil) her iki sahnede G/R ≥ 0,4.
+## agizR tur 3 (r2 kör inceleme, oyun kamerası: hikmet/tolga14 b 4 "koyu ruj / beyaz bıyık altında kara blok", "Ü/O yüze
+## yapıştırılmış kara yuvarlak delik", nihat3 "açık ağız bıyıkla birleşip büyük koyu blok"; sınıf boyaması r3/tani hik1/tol1 s:
+## açıklığın çevresindeki koyu halka ve tolga'nın alt %40 koyu bordo bandı RULONUN ARKA YÜZÜ, yani dudağın iç yüzü; uzak yolda
+## alt yarıda UZAK_IC_DIL (0,15, 0,065, 0,058), kenarda UZAK_IC_KENAR rengini alıyordu: doygun koyu bordo, tenle sert sınır):
+## dil / dudak içi (alt bant ve kenar) açık, az doygun gül kurusu-kahve; orta (gırtlak yönü) biraz daha koyu kalır: açıklık
+## dişten → koyu ortaya → dudak içine kademeli okunur, kara/kızıl leke değil. Ölçü (donmuş kare 2,25 m, ACIK en koyu %20):
+## hikmet (92,40,29) G/R ,43 → (118,61,41) ,52 (a1), tolga14 (94,38,29) ,41 → (129,65,42) ,50, O (47,20,18) → (67,33,25);
+## nihat3 bıyık altında O halkası bıyıktan ayrılıyor (r3/tani nih2 c-ailesi). Yakın yol (≤ UZAK_KONT_BAS) değişmez.
+const UZAK_IC_RENK := Vector3(0.085, 0.055, 0.05)   # iç hedef rengi (doğrusal; tam uzaklıkta × UZAK_IC_ISIK ışıma)
+## Ölçü 3 (hedef renge karışım, ışımasız): açık ağız en koyusu (61,4,0) → (55,0,0); ışımayla (48,0,0): uzaktan görünen
+## en koyu yer CEP değil RULONUN İÇ SIRALARI (alfa 254, koyu doygun kırmızı, ışığa dönük değil). Hedef renk (karışım +
+## × UZAK_IC_ISIK ışıma) cep ve rulonun bakana dönük olmayan yüzlerine (görünüm uzayı normal z < 0,3…0,7) verilir;
+## rulonun öne bakan dudak yüzü (dudak33g) yakındaki renginde kalır.
+## agizR (agizO kör inceleme, oyun kamerası: "ağız içinde parlak somon/kızıl leke", dudak "ruj"; ölçü tests/_agizR/tani.gd
+## + tani_olc.py, r1/tani: imparator t0 → t1 (uzak ışıma yok) en kızıl %20 (205,115,75) → (156,75,45), t2 (uzak blok yok)
+## (133,60,43): leke uzak ışımanın yakın yolun iç ışımasının (IC_ON) ÜSTÜNE eklenmesi; en koyu pikseller arka yüzler (gırtlak,
+## g33h_arka) uzak terimin dışındaydı; oyun kamerası (cek.gd oyun: baştan 2,4 m) ağza 2,2–2,3 m → g33e_f ≈ 0,48 ve yakın
+## yolun parlak içinin yarısı kalıyordu). Artık uzakta BÜTÜN iç (cep, rulonun bakana dönük olmayan ön yüzleri, rulonun arka
+## yüzleri, ağızdan görünen baş iç yüzleri) AYRI ve kısa rampayla (UZAK_KONT_BAS … UZAK_IC_SON) tek orta koyu kahve-bordoya
+## YERİNE geçer: albedo UZAK_IC_RENK × UZAK_IC_AL (sahne ışığı payı), ışıma UZAK_IC_RENK × UZAK_IC_ISIK; parıltı/yansıma yok.
+## Hikmet (r1/tani/hik6 i4): açık ağız en koyu %20 (110,44,30) → (76,34,25), G/R 0,45. Yakın (≤ UZAK_KONT_BAS) değişmez.
+## agizR tur 2 (r1 kör inceleme: hikmet/nihat3 "bıyık altında düz siyah blok / kara ruj", tolga14 "Ö simsiyah yuvarlak";
+## r2/tani hik1–hik4, nih1–nih2, tol3–tol4 donmuş kare): tek düz renk açıklığı dudak bandı olmadan tenle sınırlanan koyu
+## bir leke yapıyordu (nihat'ta koyu bıyıkla aynı ton → açıklık seçilmez). Artık iç, bakış ışınının ağız düzlemini kestiği
+## yere göre: açıklığın alt/üst kenarında (UZAK_IC_KB) ve köşelerinde dudağın iç yanı (UZAK_IC_KENAR), altta dil
+## (UZAK_IC_DIL, dil açıklığıyla; UZAK_IC_DY aralığında), ortada UZAK_IC_RENK; albedo × UZAK_IC_AL sahne ışığıyla (normal
+## kameraya: yüzün önü gibi aydınlanır), ışıma × UZAK_IC_ISIK taban. Ölçü (r2/tani c1, 2,25 m): hikmet açık en koyu %20
+## (75,38,29) → (90,39,28) G/R 0,43, O (49,22,18); tolga14 açık (91,37,29) 0,41, O (49,22,18) 0,44; kapalı değişmez.
+const UZAK_IC_ISIK := 2.0
+const UZAK_IC_SON := 2.0
+const UZAK_IC_AL := 1.0
+const UZAK_IC_DIL := Vector3(0.26, 0.14, 0.12)
+const UZAK_IC_KENAR := Vector3(0.20, 0.12, 0.10)
+const UZAK_IC_KB := 0.12
+const UZAK_IC_DY := Vector2(0.15, 0.55)
 const UZAK_DIS_K := 1.25        # diş
-const UZAK_DUDAK_K := Vector3(0.62, 0.50, 0.48)   # dudak (tam uzaklıkta, elips ortasında)
+## agizR: elips çarpımı (0,96, 0,88, 0,86) dudağı uzakta daha da kızıllaştırıp "ruj" halkası yapıyordu → nötr
+const UZAK_DUDAK_K := Vector3(1.0, 1.0, 1.0)   # dudak (tam uzaklıkta, elips ortasında)
+## agizR dudak (ölçü r1/tani/hik5: dokuya BOYALI dudak ağız elipsindeki deride, rulonun öne bakan yüzü yalnız açıklığın iç
+## kenarı; doğrusal (R−G)/R ten < 0,35, boyalı dudak 0,4–0,6): uzakta yalnız tenden kızıl pikseller (UZAK_DUDAK_KZ
+## aralığında 0 → 1) parlaklığı × UZAK_DUDAK_PARLAK korunarak UZAK_DUDAK_TON (düşük doygun ten yönü) tonuna, dokudaki
+## rengin UZAK_DUDAK_DOYUM payı kalır: dudak tenden türer, hafif koyu/kızılımsı (r1/tani/hik6 v1).
+const UZAK_DUDAK_TON := Vector3(1.0, 0.6, 0.45)
+const UZAK_DUDAK_KZ := Vector2(0.36, 0.55)
+const UZAK_DUDAK_DOYUM := 0.3
+const UZAK_DUDAK_PARLAK := 1.2
 const UZAK_KONT := true
 ## G33f: ağız içi / diş en az aydınlığı (albedo × pay, ışıma): ışık yönünden bağımsız
 const IC_ISIK := 0.15
-const DIS_ISIK := 0.10
+const DIS_ISIK := 0.30
+## G33g DİŞ GÖLGESİ (kişi başına, her kare): dar aralıkta (kıpırtı, sohbet, ünsüz) ve yuvarlak dudakta (O/U: dudak öne,
+## dişler derinde) dişler ışık almaz. Figüran2 (osm_ulema) "sol köşede ince beyaz çizgi": kapalıya yakın ağızda (çene
+## 0,03–0,10) aralığı duvardan duvara diş dolduruyordu (tools/agiz/kose_cizgi33g.py sınıf çizimi); O/U'da "ortada beyaz
+## blok". Diş albedosu × DIS_KAPALI (aralık) … 1 (çene vizemi ≥ DIS_ACIK.y) × (1 − DIS_YUV × yuvarlaklık).
+## (O/U üst dudak kalkışını 0'a indirmek denendi: blok çekimde sürdü, YUZTASMA vz_O/vz_U biz_erkek4 0 → 7, biz_muhafiz
+## 1 → 8: geri alındı; O/U dişi yalnız bu gölgeyle, DIS_YUV 0,45 → 0,6.)
+## G33g tur 2 (kör inceleme: figüran2 "dudak arasında birçok karede ince beyaz çizgi, dikiş/parlama gibi"; Fatih sessiz
+## karede diş; Tolga/Giustiniani Ü/O'da "delikte tek diş / iki ayrık diş"): dar aralıkta × 0,38 diş hâlâ açık çizgi,
+## yuvarlakta × 0,4 orta kesiciler seçiliyor → DIS_KAPALI 0,22, DIS_YUV 0,75; kararan diş nötr gri değil ağız içi gibi
+## sıcak koyulaşır (gölgelendirici: × mix((1, 0,72, 0,66), 1, agiz_dis_an)).
+const DIS_KAPALI := 0.22
+const DIS_ACIK := Vector2(0.10, 0.45)
+const DIS_YUV := 0.75
+## G33g KÖŞE DİŞİ (yanak gölgesi): figüran2 çekiminde diş gölgesi (× 0,38) çizgiyi yalnız soldurdu; dar aralıkta köşeye
+## kadar uzanan diş ucu hâlâ ince açık çizgi. Dar aralıkta (güç = 1 − smoothstep(DIS_ACIK, çene vizemi)) diş, ağız
+## ekseninde merkezden uzaklığa göre (köşe kemiğinde u ≈ 0,87; u 0,45 → 0,8) × DIS_KOSE'ye kararır. Geniş açıklıkta (A/E)
+## güç 0: diş yayı aynen.
+## G33g tur 3: tur 2 çekiminde agiz_m yanlış yerde olduğundan u her dişte > 0,8 idi (etkin: dar aralıkta BÜTÜN diş × 0,25);
+## kör inceleme o davranışı gördü (figüran2 çizgisi seyreldi). agiz_m düzeldi; terim artık bilerek bütün dişe.
+const DIS_KOSE := 0.25
+## G33g tur 3 ağız düzlemi terimleri (gölgelendirici (1)–(3)): ağız içinden görünen arka yüzün rengi (doğrusal albedo; cebin
+## derin sırası ≈ sRGB (43, 20, 19) ile aynı ton), rulonun bakana dönük olmayan yüzünün çarpanı, diş parlaklığı ve üst
+## dudak altı gölgesi
+const ARKA_RENK := Vector3(0.035, 0.017, 0.015)
+const RULO_K := 0.7
+## ağız içi: sahne ışığı payı, derinlikle ışıma (ön → arka; albedo çarpanı)
+const IC_ISIK_K := 0.14
+const IC_ON := 0.75
+const IC_ARKA := 0.14
+const DIS_PARLAK := 0.78
+const DIS_UST_K := 0.62
+const DIS_ALT_K := 0.32
+## G33h dudak kenarı (rulonun ön yüzü): normal yönlendirme payı, ışıma (albedo payı), alt dudak parlaklığı
+const DUDAK_N := 0.85
+const DUDAK_ISIMA := 0.07
+const DUDAK_PARLAK := 0.95
+## G33h ağızdan görünen dil sırtı (doğrusal renk, ışıma payı) ve görünme açıklığı (ipd: dudak kenarları arası)
+const DIL_RENK := Vector3(0.46, 0.20, 0.18)
+const DIL_ISIK := 0.85
+## G33h dudağın iç yanı (rulonun düzleme yakın arka yüzü) rengi ve payı; deri üzerinde dudak hacmi ışık/gölgesi payı
+const DUDAK_IC_RENK := Vector3(0.24, 0.10, 0.09)
+const DUDAK_IC_PAY := 0.6
+const DUDAK_HACIM := 1.0
+const DIL_ACIK := Vector2(0.06, 0.22)
+## G33h tur 2: dudak ön yüzünün doygunluk payı (1 = dokudaki gibi), üst dudak kenarı normalinin aşağı payı (tur 1: 0,5),
+## ağız içi derinlik renk yolu (dudak içi → derin; doğrusal albedo) ve payı
+const DUDAK_DOYUM := 0.5
+const DUDAK_UST_N := 0.25
+const IC_YAKIN := Vector3(0.16, 0.088, 0.078)
+const IC_DERIN := Vector3(0.045, 0.026, 0.023)
+const IC_BOYA := 0.9
+## ışımanın ön → arka geçişinin derinliği (ağız yarı boyu birimi; tur 1: 1 — ölçü r2/poz/tolga_h2: A'da görünen iç yüzlerin
+## derinliği 0,6–1,0: hepsi "derin" sayılıp kararıyordu)
+const IC_DERINLIK := 1.8
+## G33h tur 3 (kör inceleme tur 2: Giustiniani/İmparator "ağız içi aşırı doygun kırmızı, çiğ et gibi", "açıklık sola kayık
+## kırmızı delik"; Nihat/Tolga "ağız içi düz koyu"; Fatih/Theodoros "dişler gri-mavi, cansız"). Ölçü (r2 şeritleri,
+## r3/poz t0): sıcak sahne ışığında (12b gün batımı, 26 meşale) iç yüzler ışığın %35'ini alıp doygun parlak kırmızı; eğik
+## bakışta (14°) açıklıktan görünen en büyük iç yüz UZAK YANAĞIN İÇ DUVARI (ağız düzlemine yakın: en açık iç rengi ve en çok
+## ışıma) → kırmızı delik uzak yana kayık okunuyor. Sahne ışığı payı 0,35 → 0,28, doku payı 0,2 → 0,1, iç rengi biraz
+## daha az doygun; YAN DERİNLİK: iç yüzün ağız ekseninde merkezden uzaklığı (köşede ≈ 0,87) IC_YAN aralığında derinlik
+## gibi sayılır (yanağın içi karanlık, açıklığın ortası dudak içi/dil). Dişler: sıcak ışıma (mavi ortam ışığında gri-mavi
+## kalmasın) DIS_ISIK 0,10 → 0,30, albedo ve ışıma × DIS_SICAK; diş parıltısı (toon, gök yansıması) × 0,6. (Deneme t1: payı 0,22
+## ve yan katsayıları 0,85 / 0,8 Hikmet'in gün ışığındaki iç rengini kapkara yapıyordu: 0,28 ve 0,6 / 0,5. Deneme t3: derin
+## iç doğrusal R/G 4,3 sıcak sahne ışığında sRGB (40–156, 6, 9) saf kızıl (r3/poz *_t3 ACIK, g ≤ 10 piksel imparator 3586):
+## IC_YAKIN / IC_DERIN R/G 2,3 / 2,5 de yetmedi. KÖK (r3/poz/*_dbg, *_dbg2: ışıma sıfırken de aynı): sahne renk düzeltmesi
+## (look.gd kontrast 1,05–1,1 + gölge tonu eğrisi) koyu kanalları siyah tabana (12b'de sRGB 6, 6, 9) eziyor; koyu kızıl
+## içte G/B tabana düşüp yalnız R kalıyor → saf kızıl. İç renk yolu R/G ≈ 1,8 (yakın 0,16/0,088, derin 0,045/0,026), dil,
+## dudak içi ve gırtlak R/G 2,1–2,4: G/B ezilme eşiğinin üstünde, koyu kahve-bordo okunur. Hikmet dişleri DIS_SICAK (1, 0,92, 0,80) ile zeytin-kahve: (1, 0,95, 0,86), parıltı × 0,6.)
+const IC_YAN := Vector2(0.45, 0.95)
+const DIS_SICAK := Vector3(1.0, 0.95, 0.86)
+## G33h tur 3: iç yolu sahne ışığı payı 0,28 → 0,14, ışıma ön/arka 0,55/0,06 → 0,75/0,08 (r3/poz *_t6: 12b'nin sıcak
+## ışığında iç hâlâ kızıl, ışıma payıyla renk ışıktan bağımsız); dil sırtı ve gırtlak (ışın yolu) albedosu sahne ışığını
+## 0,5 payla alıyordu (İmparator A'da açıklığın alt yarısı parlak kızıl dil): 0,25. t7'de Nihat'ın (10a, loş) içi kara-kahve:
+## derin ışıma IC_ARKA 0,08 → 0,14, dil ışıması DIL_ISIK 0,7 → 0,85 (ışıktan bağımsız; renk R/G ≈ 1,8–2,3)
+const IC_DIL_K := 0.25
 static var _uzak_sh := {}       # taban kodu → Shader
 
 const _UZAK_KOD := """shader_type spatial;
@@ -830,10 +1064,67 @@ uniform vec3 agiz_y = vec3(0.0);
 uniform float agiz_uzak_bas = 1.3;
 uniform float agiz_uzak_son = 3.2;
 uniform float agiz_ic_k = 0.42;
+uniform vec3 agiz_ic_renk = vec3(0.17, 0.075, 0.06);
+uniform float agiz_ic_uzak_isik = 0.6;
+uniform float agiz_ic_uzak_al = 1.0;
+uniform float agiz_ic_uzak_son = 3.2;
+uniform vec3 agiz_ic_uzak_dil = vec3(0.15, 0.065, 0.058);
+uniform vec3 agiz_ic_uzak_kenar = vec3(0.09, 0.05, 0.045);
+uniform float agiz_ic_uzak_kb = 0.12;
+uniform vec2 agiz_ic_uzak_dy = vec2(0.15, 0.55);
+uniform float agiz_ic_uzak_n = 1.0;
+uniform vec3 agiz_dudak_uzak_ton = vec3(1.0, 0.6, 0.45);
+uniform vec2 agiz_dudak_uzak_kz = vec2(0.36, 0.55);
+uniform float agiz_dudak_uzak_doyum = 1.0;
+uniform float agiz_dudak_uzak_parlak = 1.0;
 uniform float agiz_dis_k = 1.25;
 uniform vec3 agiz_dudak_k = vec3(0.7, 0.52, 0.5);
 uniform float agiz_ic_isik = 0.0;
 uniform float agiz_dis_isik = 0.0;
+uniform float agiz_dis_an = 1.0;
+uniform float agiz_dis_kose = 0.0;
+uniform float agiz_dis_kose_k = 0.25;
+uniform vec3 agiz_n = vec3(0.0);
+uniform vec3 agiz_arka_renk = vec3(0.035, 0.012, 0.010);
+uniform float agiz_rulo_k = 0.45;
+uniform float agiz_ic_isik_k = 0.3;
+uniform float agiz_ic_on = 0.45;
+uniform float agiz_ic_arka = 0.06;
+uniform float agiz_dis_parlak = 0.86;
+uniform float agiz_dis_ust_k = 0.62;
+uniform float agiz_dis_alt_k = 0.5;
+uniform vec2 agiz_kes = vec2(0.0);
+uniform float agiz_dil_ac = 0.0;
+uniform float agiz_ipd = 0.0;
+uniform vec3 agiz_dudak_ic_renk = vec3(0.30, 0.10, 0.09);
+uniform float agiz_dudak_ic = 0.0;
+uniform float agiz_dudak_hacim = 0.0;
+uniform vec3 agiz_dil_renk = vec3(0.30, 0.085, 0.085);
+uniform float agiz_dil_isik = 0.55;
+uniform float agiz_dudak_n = 0.0;
+uniform float agiz_dudak_isima = 0.0;
+uniform float agiz_dudak_parlak = 1.0;
+uniform float agiz_dudak_doyum = 1.0;
+uniform float agiz_dudak_ust_n = 0.5;
+uniform vec3 agiz_ic_yakin = vec3(0.20, 0.065, 0.055);
+uniform vec3 agiz_ic_derin = vec3(0.05, 0.016, 0.014);
+uniform float agiz_ic_boya = 0.0;
+uniform float agiz_ic_derinlik = 1.0;
+uniform vec2 agiz_ic_yan = vec2(9.0, 10.0);
+uniform vec3 agiz_dis_sicak = vec3(1.0);
+// G33h tur 3: dil / gırtlak / ağız içinden görünen arka yüzün sahne ışığı albedo payı (tur 2: 0,5)
+uniform float agiz_ic_dil_k = 0.5;
+
+// G33h tur 2 ETİKET MASKESİ (kör inceleme: Fatih "çene sakalında küçük koyu çizgi", figüran2 "sakal kenarında noktalı açık
+// dikiş", Hikmet/Tolga boynunda noktalı çizgi; sınıf boyaması r2/poz/tolga_h): ağız etiketleri köşe alfasında (252 diş, 253
+// cep, 254 rulo); etiketsiz deri 255 ya da <= 200. 255 ile <= 200 arasındaki bir üçgende ara değer 252-254'ten geçer: ince
+// bir bant diş/cep/rulo sayılıp parlatılıyor ya da karartılıyordu (geometri çatlağı değil). Köşede etiketli mi (0/1) ara
+// değerlenir: etiketsiz köşelerden oluşan üçgende 0 (sınıflama kapalı); etiketli köşeye komşu üçgende sınır olduğu gibi.
+varying float g33h_etk;
+void vertex() {
+	float g33h_va = COLOR.a * 255.0;
+	g33h_etk = (g33h_va > 251.5 && g33h_va < 254.5) ? 1.0 : 0.0;
+}
 
 void fragment() {
 	vec4 albedo_tex = texture(texture_albedo, UV);
@@ -851,22 +1142,227 @@ void fragment() {
 	// G33f: ağız içi ve dişler ışık yönünden bağımsız en az bir aydınlık alır (toon ışıkta ışık yandan/arkadan gelince iç
 	// "düz siyah delik", önden gelince parlak: Theodoros 23 / İmparator 12b poz karesi); albedonun payı kadar ışıma
 	float g33f_a = COLOR.a * 255.0;
-	float g33f_ic = smoothstep(252.6, 252.9, g33f_a) * (1.0 - smoothstep(254.6, 254.9, g33f_a));
-	float g33f_dis = smoothstep(251.6, 251.9, g33f_a) * (1.0 - smoothstep(252.1, 252.4, g33f_a));
-	EMISSION += ALBEDO * (agiz_ic_isik * g33f_ic + agiz_dis_isik * g33f_dis);
+	float g33h_et = smoothstep(0.15, 0.35, g33h_etk);
+	float g33f_ic = smoothstep(252.6, 252.9, g33f_a) * (1.0 - smoothstep(254.6, 254.9, g33f_a)) * g33h_et;
+	float g33f_dis = smoothstep(251.6, 251.9, g33f_a) * (1.0 - smoothstep(252.1, 252.4, g33f_a)) * g33h_et;
+	// G33g: diş gölgesi (dar aralık / yuvarlak dudak; kişi başına her kare)
+	ALBEDO *= mix(vec3(1.0), agiz_dis_an * mix(vec3(1.0, 0.72, 0.66), vec3(1.0), agiz_dis_an), g33f_dis);
+	// G33g tur 3: dar aralıkta diş bütünüyle (tur 2'de agiz_m çizilen pozdan ≈ 0,2 m yanda kaldığından yan uzaklık u her
+	// dişte > 0,8 idi: çekimde etkin davranış zaten buydu; agiz_m düzelince merkez dişleri 4 kat açılmasın)
+	ALBEDO *= mix(1.0, agiz_dis_kose_k, agiz_dis_kose * g33f_dis);
+	// G33g tur 3 (kör inceleme: "açıklık kırmızı çerçeveli delik / sakala yapıştırılmış çıkartma", "kenarda çizilmiş koyu
+	// kontur", "dişler çok beyaz parlak şerit"): ağız düzlemi (agiz_m merkez, agiz_x / agiz_y yarı eksen, agiz_n ön; kişi
+	// başına, çizimden hemen önce yazılır)
+	float g33r_arka = 0.0;    // agizR: ağızdan görünen arka yüz payı (aşağıda uzak iç maskesi)
+	bool g33h_var = dot(agiz_n, agiz_n) > 0.5 && dot(agiz_x, agiz_x) > 1e-12;
+	if (g33h_var) {
+		vec3 g33h_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float g33h_xx = max(dot(agiz_x, agiz_x), 1e-12);
+		float g33h_yy = max(dot(agiz_y, agiz_y), 1e-12);
+		// (1) ağzın İÇİNDEN görünen arka yüz (cebin yanlarından ensenin/başın iç yüzü, alfa 255 ya da etiketsiz deri: saç
+		// dokusu, kara şerit): bakış ışını ağız düzlemini ağız elipsinde kesip bu yüze ondan SONRA varıyorsa derin ağız içi
+		float g33h_rulo = smoothstep(253.6, 253.9, g33f_a) * (1.0 - smoothstep(254.6, 254.9, g33f_a)) * g33h_et;
+		float g33h_cep = smoothstep(252.6, 252.9, g33f_a) * (1.0 - smoothstep(253.1, 253.4, g33f_a)) * g33h_et;
+		float g33h_ic = g33h_cep + (FRONT_FACING ? 0.0 : g33h_rulo);
+		bool g33h_arka = !FRONT_FACING && (g33f_a < 251.5 || g33f_a > 254.6 || g33h_et < 0.5);
+		bool g33h_ok = false;
+		if (g33h_arka || g33h_ic > 0.0) {
+			vec3 g33h_c = INV_VIEW_MATRIX[3].xyz;
+			vec3 g33h_d = g33h_w - g33h_c;
+			float g33h_dn = dot(g33h_d, agiz_n);
+			if (g33h_dn < -1e-6) {
+				float g33h_t = dot(agiz_m - g33h_c, agiz_n) / g33h_dn;
+				if (g33h_t > 0.0 && g33h_t < 1.0) {
+					g33h_ok = true;
+					vec3 g33h_q = g33h_c + g33h_d * g33h_t - agiz_m;
+					vec2 g33h_e = vec2(dot(g33h_q, agiz_x) / g33h_xx, dot(g33h_q, agiz_y) / g33h_yy);
+					float g33h_r = length(g33h_e);
+					float g33h_k = 1.0 - smoothstep(1.3, 1.6, g33h_r);
+					// G33h DİL VE GIRTLAK (kör inceleme: "ağız içi düz koyu"; sınıf boyaması r1/poz/giust_h: A'da açıklığın alt
+					// yarısında başın iç arka yüzü ya da cep görünür, dil geometrisi küçük bir nokta). Işının ağız düzlemini
+					// kestiği yer alt dudak kenarına (agiz_kes.y; rulo köşelerinden deri ile) yakınsa dil sırtı: açıklığın
+					// alt ~%38'i, yanlara doğru alçalan yay; sırtı açık, aşağısı koyu; üstü gırtlak karanlığı (yalnız arka yüz).
+					// Cep ve rulonun arka yüzünde dil yalnız ağız düzleminin gerisinde (dudağın iç yanı dudak kalır)
+					float g33h_ab = max(agiz_kes.x - agiz_kes.y, 0.05);
+					float g33h_dt = agiz_kes.y + 0.38 * g33h_ab * (1.0 - 0.55 * g33h_e.x * g33h_e.x);
+					float g33h_dil = (1.0 - smoothstep(g33h_dt - 0.05 * g33h_ab, g33h_dt + 0.05 * g33h_ab, g33h_e.y)) * agiz_dil_ac;
+					float g33h_sirt = 1.0 - smoothstep(0.0, 0.3 * g33h_ab, g33h_dt - g33h_e.y);
+					vec3 g33h_dr = agiz_dil_renk * agiz_dil_isik * (0.45 + 0.55 * g33h_sirt);
+					if (g33h_arka) {
+						// G33h tur 2 (sınıf boyaması r2/poz/tolga_h: alt dudak kenarı ve köşelerde ağız düzlemine yakın arka yüz
+						// görünüyor; gırtlak karası "çizilmiş siyah kontur / sakala kesik"): düzleme yakın arka yüz dudağın iç
+						// yanı rengi, derine doğru gırtlak/dil
+						float g33h_ad = max(-dot(g33h_w - agiz_m, agiz_n), 0.0) / sqrt(g33h_yy);
+						// açıklığın kenarına yakın (mercek yaklaşımı: köşe |e.x| ≈ 0,87, kenarlar kes.x / kes.y × (1 − u²))
+						// ışının gördüğü arka yüz de dudağın iç yanı sayılır: gırtlak karanlığı yalnız açıklığın ortasında
+						float g33h_u = clamp(g33h_e.x / 0.87, -1.0, 1.0);
+						float g33h_w2 = max(1.0 - g33h_u * g33h_u, 0.05);
+						float g33h_vv = (g33h_e.y - agiz_kes.y * g33h_w2) / max((agiz_kes.x - agiz_kes.y) * g33h_w2, 1e-3);
+						float g33h_kn = max(1.0 - smoothstep(0.0, 0.22, min(g33h_vv, 1.0 - g33h_vv)), smoothstep(0.7, 0.92, abs(g33h_u)));
+						float g33h_gir = smoothstep(0.1, 0.7, g33h_ad) * (1.0 - g33h_kn);
+						vec3 g33h_ir = mix(mix(agiz_ic_yakin, agiz_arka_renk, g33h_gir), g33h_dr, g33h_dil);
+						ALBEDO = mix(ALBEDO, g33h_ir * agiz_ic_dil_k, g33h_k);
+						g33r_arka = g33h_k;
+						EMISSION = mix(EMISSION, g33h_ir * 0.8, g33h_k);
+						RIM *= 1.0 - g33h_k;
+						SPECULAR *= 1.0 - g33h_k;
+					} else {
+						float g33h_de = max(-dot(g33h_w - agiz_m, agiz_n), 0.0) / sqrt(g33h_yy);
+						float g33h_dw = g33h_dil * g33h_k * (0.35 + 0.65 * smoothstep(0.02, 0.15, g33h_de)) * g33h_ic;
+						ALBEDO = mix(ALBEDO, g33h_dr * agiz_ic_dil_k, g33h_dw);
+						EMISSION = mix(EMISSION, g33h_dr * 0.8, g33h_dw);
+						g33h_ic *= 1.0 - g33h_dw;
+					}
+				}
+			}
+		}
+		// G33h tur 2: ağız düzleminin ÖNÜNDE kalan arka yüz (dudak çevresi derinin iç yüzü; sınıf boyaması r2/poz/tolga_h: alt
+		// kenar ve köşelerde açıklığı çevreleyen ince bant, arkadan ışıkta kara "çizilmiş kontur"): ışın düzlemi kesmiyor;
+		// noktanın kendi izdüşümü AÇIKLIĞIN içindeyse (mercek yaklaşımı; ağız açıkken) dudağın iç yanı rengi. (Elips yetmiyor:
+		// kapalı ağızda bıyık altı kıvrımın arka yüzü de elipste kalıp ince koyu çizgi oluyordu, r2/poz/hik_7 KAPALI.)
+		if (g33h_arka && !g33h_ok && agiz_kes.x - agiz_kes.y > 0.05) {
+			vec3 g33h_q2 = g33h_w - agiz_m;
+			vec2 g33h_e2 = vec2(dot(g33h_q2, agiz_x) / g33h_xx, dot(g33h_q2, agiz_y) / g33h_yy);
+			float g33h_u2 = g33h_e2.x / 0.87;
+			float g33h_w3 = max(1.0 - g33h_u2 * g33h_u2, 0.0);
+			float g33h_v2 = (g33h_e2.y - agiz_kes.y * g33h_w3) / max((agiz_kes.x - agiz_kes.y) * g33h_w3, 1e-3);
+			float g33h_k2 = (1.0 - smoothstep(0.95, 1.05, abs(g33h_u2))) * smoothstep(-0.2, -0.05, g33h_v2) * (1.0 - smoothstep(1.05, 1.2, g33h_v2));
+			ALBEDO = mix(ALBEDO, agiz_ic_yakin * 0.5, g33h_k2);
+			g33r_arka = max(g33r_arka, g33h_k2);
+			EMISSION = mix(EMISSION, agiz_ic_yakin * 0.8, g33h_k2);
+			RIM *= 1.0 - g33h_k2;
+			SPECULAR *= 1.0 - g33h_k2;
+		}
+		// (2) AĞIZ İÇİ IŞIĞI DERİNLİKLE: ağız içini gören yüzler (cep 253; rulonun 254 ARKA yüzü: dil, damak, dudağın iç yanı)
+		// sahne ışığını yalnız agiz_ic_isik_k payıyla alır, yerine ağız düzleminin gerisindeki derinlikle (ağız yarı boyu
+		// biriminde) kararan bir ışıma: ön sıra (dudak iç yanı, dilin ucu) açık, derin koyu. Işık arkadan/yandan gelince
+		// "düz siyah delik", önden gelince "parlak düz kırmızı / kırmızı çerçeve" olmaz; iç derinlik okunur.
+		if (g33h_ic > 0.0) {
+			float g33h_dp = max(-dot(g33h_w - agiz_m, agiz_n), 0.0) / sqrt(g33h_yy);
+			// G33h tur 3 YAN DERİNLİK: yanağın iç duvarı (ağız ekseninde merkezden uzak) derin sayılır
+			float g33h_yan = smoothstep(agiz_ic_yan.x, agiz_ic_yan.y, abs(dot(g33h_w - agiz_m, agiz_x)) / g33h_xx);
+			// G33h DUDAĞIN İÇ YANI (kör inceleme: "açıklık sert kesik / koyu kontur"; Giustiniani'de rulonun arka yüzü
+			// sakal dokusunun koyu mor noktasından): ağız düzlemine yakın arka rulo yüzü tek bir dudak içi rengine çekilir,
+			// derine doğru eski koyu iç rengine döner (kenar içe yuvarlanır)
+			float g33h_dyi = (FRONT_FACING ? 0.0 : g33h_rulo) * (1.0 - smoothstep(0.05, 0.45, g33h_dp)) * agiz_dudak_ic;
+			ALBEDO = mix(ALBEDO, agiz_dudak_ic_renk, g33h_dyi);
+			// G33h tur 2 İÇ DERİNLİK RENGİ (kör inceleme tur 1: "ağız içi düz koyu kırmızı", "dişsiz düz kırmızı-koyu oyuk";
+			// ölçü r2/poz/tolga_h: A'da açıklığın çoğu rulonun arka yüzü, sRGB ortalama (58, 8, 5): doygun kara-kızıl,
+			// derinlik okunmuyor): dudak içinden (sıcak, orta koyu) derine (koyu kahve-kızıl) tek bir renk yolu; dokunun koyu
+			// noktaları ve köşe rengi bu yolun üstüne agiz_ic_boya payıyla
+			vec3 g33h_icr = mix(agiz_ic_yakin, agiz_ic_derin, max(smoothstep(0.35, 1.6, g33h_dp), 0.6 * g33h_yan));
+			ALBEDO = mix(ALBEDO, g33h_icr, agiz_ic_boya * g33h_ic * (1.0 - g33h_dyi));
+			EMISSION += ALBEDO * mix(agiz_ic_on, agiz_ic_arka, max(smoothstep(0.0, 1.0, g33h_dp / agiz_ic_derinlik), 0.5 * g33h_yan)) * g33h_ic;
+			ALBEDO *= mix(1.0, agiz_ic_isik_k, g33h_ic);
+		}
+		// dudak rulosunun ÖN yüzü bakana yan dönükse (O/U'da öne çıkan halkanın yan duvarı): × agiz_rulo_k
+		if (g33h_rulo > 0.0 && FRONT_FACING) {
+			ALBEDO *= mix(1.0, agiz_rulo_k, (1.0 - smoothstep(0.15, 0.65, NORMAL.z)) * g33h_rulo);
+			// G33h DUDAK KENARI (kör inceleme: "dudak çıkıntısı yok", "açıklık sakala oyulmuş delik"; sınıf boyaması: açıklığın
+			// dış halkası rulonun ÖN yüzü, saklanan normali (0,9, −0,44) düz aşağı-ileri: üstten gelen ışıkta toon gölge
+			// bandında, koyu kahve halka): alt rulonun ön yüzü yukarı-ileri bakar (alt dudağın ıslak üst yüzü ışık alır),
+			// üst rulonunki aşağı-ileri (bıyık altında gölgeli); hafif ışıma (hiç kara olmaz), alt dudakta parlaklık
+			float g33h_vk = dot(g33h_w - agiz_m, agiz_y) / g33h_yy;
+			float g33h_alt = 1.0 - smoothstep(-0.12, 0.12, g33h_vk - 0.5 * (agiz_kes.x + agiz_kes.y));
+			vec3 g33h_nv = normalize((VIEW_MATRIX * vec4(agiz_n, 0.0)).xyz);
+			vec3 g33h_yv = normalize((VIEW_MATRIX * vec4(agiz_y, 0.0)).xyz);
+			vec3 g33h_nd = mix(normalize(g33h_nv * 0.9 - g33h_yv * agiz_dudak_ust_n), normalize(g33h_nv * 0.55 + g33h_yv * 0.85), g33h_alt);
+			NORMAL = normalize(mix(NORMAL, g33h_nd, agiz_dudak_n * g33h_rulo));
+			ALBEDO *= mix(1.0, agiz_dudak_parlak, g33h_alt * g33h_rulo);
+			// G33h tur 2 (kör inceleme tur 1: Hikmet "dudak rengi yaşlı adamda ruj gibi doygun kırmızı", Tolga "kırmızı
+			// kontur boyanmış gibi"; ölçü: alt dudak sRGB (211, 74, 38), ten (252, 229, 170)): rulo ön yüzünün doygunluğu
+			// agiz_dudak_doyum payına (parlaklık korunur)
+			vec3 g33h_lm = vec3(dot(ALBEDO, vec3(0.30, 0.59, 0.11)));
+			ALBEDO = mix(ALBEDO, mix(g33h_lm, ALBEDO, agiz_dudak_doyum), g33h_rulo);
+			EMISSION += ALBEDO * agiz_dudak_isima * g33h_rulo;
+		}
+		// G33h DUDAK HACMİ (kör inceleme: "dudak çıkıntısı yok", "ince zayıf alt dudak", "sakala delinmiş koyu boşluk"):
+		// açıklığın çevresindeki öne bakan deri (sakal dahil) üzerinde ışık/gölge: alt dudak gövdesi (kenardan ~0,15 ipd,
+		// köşelere doğru incelir) üstü hafif aydınlık ve sıcak, altında geniş ve hafif gölge (dar oluk Tolga'da
+		// dudaktan ayrı gri çizgi gibi okunuyordu: r1/poz/lv_tolga4); üst dudak bıyık altında ince
+		// gölgeli bant. Renk eklenmez, dokunun kendi tonu oynar (çıkartma olmaz); kenarlar her kare rulo köşelerinden
+		if (agiz_dudak_hacim > 0.0 && agiz_ipd > 0.0 && FRONT_FACING && g33f_ic + g33f_dis < 0.01) {
+			vec3 g33h_p = g33h_w - agiz_m;
+			float g33h_u = dot(g33h_p, agiz_x) / g33h_xx;
+			float g33h_vs = dot(g33h_p, agiz_y) / g33h_yy;
+			float g33h_ly = sqrt(g33h_yy) / agiz_ipd;
+			float g33h_dz = abs(dot(g33h_p, agiz_n)) / agiz_ipd;
+			float g33h_ya = (1.0 - smoothstep(0.6, 1.05, abs(g33h_u))) * (1.0 - smoothstep(0.35, 0.6, g33h_dz));
+			if (g33h_ya > 0.0) {
+				float g33h_H = 0.15 * (1.0 - 0.55 * g33h_u * g33h_u);
+				float g33h_ha = (agiz_kes.y - g33h_vs) * g33h_ly;   // alt kenarın altında (ipd)
+				float g33h_hu = (g33h_vs - agiz_kes.x) * g33h_ly;   // üst kenarın üstünde (ipd)
+				float g33h_tx = g33h_ha / g33h_H;
+				float g33h_isik = smoothstep(-0.05, 0.25, g33h_tx) * (1.0 - smoothstep(0.35, 0.85, g33h_tx));
+				float g33h_olk = smoothstep(0.7, 1.2, g33h_tx) * (1.0 - smoothstep(1.3, 2.1, g33h_tx));
+				float g33h_ug = smoothstep(-0.01, 0.02, g33h_hu) * (1.0 - smoothstep(0.05, 0.09, g33h_hu));
+				float g33h_f = 1.0 + agiz_dudak_hacim * g33h_ya * (0.16 * g33h_isik - 0.09 * g33h_olk - 0.16 * g33h_ug);
+				ALBEDO *= g33h_f;
+				ALBEDO *= mix(vec3(1.0), vec3(1.03, 0.97, 0.96), agiz_dudak_hacim * g33h_ya * g33h_isik);
+			}
+		}
+		// (3) diş: üst dudağın altında gölge (üst sıralar koyu, kesici ucu açık) ve biraz daha az parlak
+		if (g33f_dis > 0.0) {
+			float g33h_v = dot(g33h_w - agiz_m, agiz_y) / g33h_yy;
+			// alt diş yayı (ağız ortasının altı) dil ve alt dudağın gölgesinde: ağız içinde ince açık "V" teli gibi okunmasın
+			float g33h_dk = mix(1.0, agiz_dis_ust_k, smoothstep(0.1, 0.8, g33h_v)) * mix(1.0, agiz_dis_alt_k, smoothstep(-0.05, -0.45, g33h_v));
+			ALBEDO *= mix(1.0, agiz_dis_parlak * g33h_dk, g33f_dis);
+		}
+	}
+	EMISSION += ALBEDO * (agiz_ic_isik * g33f_ic) + ALBEDO * agiz_dis_sicak * (agiz_dis_isik * g33f_dis);
+	SPECULAR *= 1.0 - 0.4 * g33f_dis;
+	ALBEDO *= mix(vec3(1.0), agiz_dis_sicak, g33f_dis);
 	float g33e_f = smoothstep(agiz_uzak_bas, agiz_uzak_son, length(VERTEX));
 	if (g33e_f > 0.0) {
 		float g33e_a = COLOR.a * 255.0;
-		float g33e_ic = smoothstep(252.6, 252.9, g33e_a) * (1.0 - smoothstep(254.6, 254.9, g33e_a));
-		float g33e_dis = smoothstep(251.6, 251.9, g33e_a) * (1.0 - smoothstep(252.1, 252.4, g33e_a));
+		float g33e_ic = smoothstep(252.6, 252.9, g33e_a) * (1.0 - smoothstep(254.6, 254.9, g33e_a)) * g33h_et;
+		float g33e_dis = smoothstep(251.6, 251.9, g33e_a) * (1.0 - smoothstep(252.1, 252.4, g33e_a)) * g33h_et;
 		vec3 g33e_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - agiz_m;
 		float g33e_xx = max(dot(agiz_x, agiz_x), 1e-12);
 		float g33e_yy = max(dot(agiz_y, agiz_y), 1e-12);
 		vec2 g33e_uv = vec2(dot(g33e_p, agiz_x) / g33e_xx, dot(g33e_p, agiz_y) / g33e_yy);
 		float g33e_d = (1.0 - smoothstep(0.65, 1.0, length(g33e_uv))) * step(1e-9, dot(agiz_x, agiz_x)) * (1.0 - g33e_ic - g33e_dis);
-		ALBEDO *= mix(vec3(1.0), vec3(agiz_ic_k), g33e_f * g33e_ic);
+		// G33g: cep (253) ve rulonun bakana dönük OLMAYAN (iç) yüzleri hedef renge karışır ve onunla ışır; rulonun öne
+		// bakan yüzü (dudak ön yüzü, dudak33g rengi) dokunulmaz; rulo ayrıca × agiz_ic_k
+		float g33g_cep = smoothstep(252.6, 252.9, g33e_a) * (1.0 - smoothstep(253.1, 253.4, g33e_a)) * g33h_et;
+		float g33g_ic = g33g_cep + (g33e_ic - g33g_cep) * (1.0 - smoothstep(0.3, 0.7, NORMAL.z));
+		// agizR: BÜTÜN iç (cep; rulonun bakana dönük olmayan ön yüzleri; rulonun ve ağızdan görünen başın arka yüzleri) ayrı
+		// kısa rampayla tek renge YERİNE geçer (yakın yolun ışıması üstüne eklenmez: kızıl leke); parıltı/yansıma yok
+		float g33r_f = smoothstep(agiz_uzak_bas, agiz_ic_uzak_son, length(VERTEX));
+		float g33r_ic = clamp(g33g_cep + (g33e_ic - g33g_cep) * (FRONT_FACING ? (1.0 - smoothstep(0.3, 0.7, NORMAL.z)) : 1.0) + g33r_arka, 0.0, 1.0);
+		// agizR tur 2: iç açıklıktaki yerine göre (bakış ışınının ağız düzlemini kestiği nokta, açıklığın alt/üst kenarı
+		// agiz_kes): kenarda dudağın iç yanı, altta dil, ortada koyu; albedo sahne ışığıyla (normal kameraya), ışıma tabanı
+		vec3 g33r_c = INV_VIEW_MATRIX[3].xyz;
+		vec3 g33r_dd = (g33e_p + agiz_m) - g33r_c;
+		float g33r_dn = dot(g33r_dd, agiz_n);
+		vec2 g33r_e = g33e_uv;
+		if (g33r_dn < -1e-6) {
+			vec3 g33r_q = g33r_c + g33r_dd * (dot(agiz_m - g33r_c, agiz_n) / g33r_dn) - agiz_m;
+			g33r_e = vec2(dot(g33r_q, agiz_x) / g33e_xx, dot(g33r_q, agiz_y) / g33e_yy);
+		}
+		float g33r_u = clamp(g33r_e.x / 0.87, -1.0, 1.0);
+		float g33r_w = max(1.0 - g33r_u * g33r_u, 0.05);
+		float g33r_vv = clamp((g33r_e.y - agiz_kes.y * g33r_w) / max((agiz_kes.x - agiz_kes.y) * g33r_w, 1e-3), 0.0, 1.0);
+		float g33r_kn = max(1.0 - smoothstep(0.0, agiz_ic_uzak_kb, min(g33r_vv, 1.0 - g33r_vv)), smoothstep(0.55, 0.9, abs(g33r_u)));
+		float g33r_dl = (1.0 - smoothstep(agiz_ic_uzak_dy.x, agiz_ic_uzak_dy.y, g33r_vv)) * agiz_dil_ac;
+		vec3 g33r_r = mix(mix(agiz_ic_renk, agiz_ic_uzak_dil, g33r_dl), agiz_ic_uzak_kenar, g33r_kn);
+		float g33r_m = g33r_f * g33r_ic;
+		ALBEDO = mix(ALBEDO, g33r_r * agiz_ic_uzak_al, g33r_m);
+		EMISSION = mix(EMISSION, g33r_r * agiz_ic_uzak_isik, g33r_m);
+		NORMAL = normalize(mix(NORMAL, vec3(0.0, 0.0, 1.0), g33r_m * agiz_ic_uzak_n));
+		RIM *= 1.0 - g33r_f * g33r_ic;
+		SPECULAR *= 1.0 - g33r_f * g33r_ic;
+		ALBEDO *= mix(vec3(1.0), vec3(agiz_ic_k), g33e_f * (g33e_ic - g33g_cep));
 		ALBEDO *= mix(1.0, agiz_dis_k, g33e_f * g33e_dis);
 		ALBEDO *= mix(vec3(1.0), agiz_dudak_k, g33e_f * clamp(g33e_d, 0.0, 1.0));
+		// agizR: dudak (elipsteki deri: dokuya boyalı dudak; rulonun öne bakan yüzü) uzakta ten türevi tonda: yalnız tenden
+		// kızıl pikseller, parlaklık korunur
+		float g33r_on = (FRONT_FACING ? 1.0 : 0.0) * (g33e_ic - g33g_cep) * smoothstep(0.3, 0.7, NORMAL.z);
+		float g33r_kz = (ALBEDO.r - ALBEDO.g) / max(ALBEDO.r, 1e-4);
+		float g33r_dw = g33r_f * max(clamp(g33e_d, 0.0, 1.0), g33r_on) * smoothstep(agiz_dudak_uzak_kz.x, agiz_dudak_uzak_kz.y, g33r_kz);
+		vec3 g33r_ton = agiz_dudak_uzak_ton / max(dot(agiz_dudak_uzak_ton, vec3(0.30, 0.59, 0.11)), 1e-4);
+		vec3 g33r_da = g33r_ton * (dot(ALBEDO, vec3(0.30, 0.59, 0.11)) * agiz_dudak_uzak_parlak);
+		ALBEDO = mix(ALBEDO, mix(g33r_da, ALBEDO, agiz_dudak_uzak_doyum), g33r_dw);
 	}
 }
 """
@@ -907,10 +1403,48 @@ static func uzak_malz(mm: Material) -> Material:
 	sm.set_shader_parameter("agiz_uzak_bas", UZAK_KONT_BAS)
 	sm.set_shader_parameter("agiz_uzak_son", UZAK_KONT_SON)
 	sm.set_shader_parameter("agiz_ic_k", UZAK_IC_K)
+	sm.set_shader_parameter("agiz_ic_renk", UZAK_IC_RENK)
+	sm.set_shader_parameter("agiz_ic_uzak_isik", UZAK_IC_ISIK)
+	sm.set_shader_parameter("agiz_ic_uzak_al", UZAK_IC_AL)
+	sm.set_shader_parameter("agiz_ic_uzak_son", UZAK_IC_SON)
+	sm.set_shader_parameter("agiz_ic_uzak_dil", UZAK_IC_DIL)
+	sm.set_shader_parameter("agiz_ic_uzak_kenar", UZAK_IC_KENAR)
+	sm.set_shader_parameter("agiz_ic_uzak_kb", UZAK_IC_KB)
+	sm.set_shader_parameter("agiz_ic_uzak_dy", UZAK_IC_DY)
+	sm.set_shader_parameter("agiz_dudak_uzak_ton", UZAK_DUDAK_TON)
+	sm.set_shader_parameter("agiz_dudak_uzak_kz", UZAK_DUDAK_KZ)
+	sm.set_shader_parameter("agiz_dudak_uzak_doyum", UZAK_DUDAK_DOYUM)
+	sm.set_shader_parameter("agiz_dudak_uzak_parlak", UZAK_DUDAK_PARLAK)
+	sm.set_shader_parameter("agiz_dis_kose_k", DIS_KOSE)
 	sm.set_shader_parameter("agiz_dis_k", UZAK_DIS_K)
 	sm.set_shader_parameter("agiz_dudak_k", UZAK_DUDAK_K)
 	sm.set_shader_parameter("agiz_ic_isik", IC_ISIK)
 	sm.set_shader_parameter("agiz_dis_isik", DIS_ISIK)
+	sm.set_shader_parameter("agiz_arka_renk", ARKA_RENK)
+	sm.set_shader_parameter("agiz_rulo_k", RULO_K)
+	sm.set_shader_parameter("agiz_ic_isik_k", IC_ISIK_K)
+	sm.set_shader_parameter("agiz_ic_on", IC_ON)
+	sm.set_shader_parameter("agiz_ic_arka", IC_ARKA)
+	sm.set_shader_parameter("agiz_dis_parlak", DIS_PARLAK)
+	sm.set_shader_parameter("agiz_dis_ust_k", DIS_UST_K)
+	sm.set_shader_parameter("agiz_dis_alt_k", DIS_ALT_K)
+	sm.set_shader_parameter("agiz_dudak_n", DUDAK_N)
+	sm.set_shader_parameter("agiz_dudak_isima", DUDAK_ISIMA)
+	sm.set_shader_parameter("agiz_dudak_parlak", DUDAK_PARLAK)
+	sm.set_shader_parameter("agiz_dil_renk", DIL_RENK)
+	sm.set_shader_parameter("agiz_dil_isik", DIL_ISIK)
+	sm.set_shader_parameter("agiz_dudak_ic_renk", DUDAK_IC_RENK)
+	sm.set_shader_parameter("agiz_dudak_ic", DUDAK_IC_PAY)
+	sm.set_shader_parameter("agiz_dudak_hacim", DUDAK_HACIM)
+	sm.set_shader_parameter("agiz_dudak_doyum", DUDAK_DOYUM)
+	sm.set_shader_parameter("agiz_dudak_ust_n", DUDAK_UST_N)
+	sm.set_shader_parameter("agiz_ic_yakin", IC_YAKIN)
+	sm.set_shader_parameter("agiz_ic_derin", IC_DERIN)
+	sm.set_shader_parameter("agiz_ic_boya", IC_BOYA)
+	sm.set_shader_parameter("agiz_ic_derinlik", IC_DERINLIK)
+	sm.set_shader_parameter("agiz_ic_yan", IC_YAN)
+	sm.set_shader_parameter("agiz_dis_sicak", DIS_SICAK)
+	sm.set_shader_parameter("agiz_ic_dil_k", IC_DIL_K)
 	sm.next_pass = bm.next_pass
 	sm.render_priority = bm.render_priority
 	return sm
@@ -926,7 +1460,15 @@ static func uzak_kisi(m: Material) -> Material:
 	return m
 
 
-## ağız elipsini malzemelere yazar (kapı açıkken her kare)
+## ağız elipsini malzemelere yazar (kapı açıkken her kare).
+## G33g tur 3: ÇİZİMDEN HEMEN ÖNCE (RenderingServer.frame_pre_draw, GDeri._tum'den SONRA bağlı). Kök (tur 2 ölçüsü):
+## _process'te okunan kemik konumu çizilen pozdan ≈ 0,2 m yandaydı (GDeri kemikleri bebekten kare sonunda, frame_pre_draw'da
+## aktarır); ağız elipsi (uzak dudak, köşe dişi, ağız düzlemi terimleri) yanlış yerde kalıyordu.
+static var _uzak_sira: Array = []
+static var _uzak_bagli := false
+var _uzak_sirada := false
+
+
 func _uzak_yaz() -> void:
 	if _uzak_malz.is_empty():
 		if _uzak_ara:
@@ -940,6 +1482,27 @@ func _uzak_yaz() -> void:
 					_uzak_malz.append(m)
 		if _uzak_malz.is_empty():
 			return
+	if DisplayServer.get_name() == "headless":
+		_uzak_yaz_simdi()
+		return
+	if not _uzak_bagli:
+		# GDeri._tum ilk GDeri kurulurken bağlanır; yüz güncellemesi ancak kurulumdan sonra çalışır: bu bağ ondan sonra
+		_uzak_bagli = true
+		RenderingServer.frame_pre_draw.connect(_uzak_tum)
+	if not _uzak_sirada:
+		_uzak_sirada = true
+		_uzak_sira.append(self)
+
+
+static func _uzak_tum() -> void:
+	for y in _uzak_sira:
+		y._uzak_sirada = false
+		if y.var_mi and not y._sifir and is_instance_valid(y.skel):
+			y._uzak_yaz_simdi()
+	_uzak_sira.clear()
+
+
+func _uzak_yaz_simdi() -> void:
 	var gt := skel.global_transform
 	var pr: Vector3 = gt * skel.get_bone_global_pose(_ki["Agiz_R"]).origin
 	var pl: Vector3 = gt * skel.get_bone_global_pose(_ki["Agiz_L"]).origin
@@ -952,10 +1515,136 @@ func _uzak_yaz() -> void:
 	var olc := gt.basis.get_scale().x
 	var ry := 0.5 * dik.length() + 0.11 * ipd * olc
 	var y := yuk.normalized() * ry
+	var dk := dis_golge()
+	var dkk := 1.0 - smoothstep(DIS_ACIK.x, DIS_ACIK.y, _cene_vizem())
+	# yüzün önü: ağız düzleminin normali, baş kemiğinden ağza doğru yönlü
+	var on := x.cross(y).normalized()
+	var bas: Vector3 = gt * skel.get_bone_global_pose(_bas_i).origin
+	if on.dot(orta - bas) < 0.0:
+		on = -on
+	# G33h: üst / alt dudak kenarının ortası elips biriminde ve dil görünürlüğü (kenarlar arası açıklık, ipd). Kenar, rulonun
+	# ortadaki ön köşesinin (kesik kenarının kopyası) bu karedeki deri dönüşümüyle (kemik pozu × bağ × köşe); bulunamazsa
+	# dudak ortası kemiği − dinlenmedeki kesik uzaklığı. (Ölçü r1/poz/theo_h2: A'da DudakAlt kemiği alt dudak kenarının
+	# ≈ 0,3 ipd altında: dudak köşeleri çeneye ve kemiğe paylı bağlı, kemik kadar inmiyor.)
+	var yn := yuk.normalized()
+	var e_ust := pu - yn * (_kes_ust * olc)
+	var e_alt := pa + yn * (_kes_alt * olc)
+	if not _kes_ara:
+		_kes_kur()
+	if _kes_k.size() == 2:
+		e_ust = gt * _kes_derile(_kes_k[0])
+		e_alt = gt * _kes_derile(_kes_k[1])
+	var yy := maxf(y.length_squared(), 1e-12)
+	var kes := Vector2((e_ust - orta).dot(y) / yy, (e_alt - orta).dot(y) / yy)
+	var dil := smoothstep(DIL_ACIK.x, DIL_ACIK.y, (e_ust - e_alt).dot(yn) / maxf(_ipd0 * olc, 1e-6))
 	for m: ShaderMaterial in _uzak_malz:
 		m.set_shader_parameter("agiz_m", orta)
 		m.set_shader_parameter("agiz_x", x)
 		m.set_shader_parameter("agiz_y", y)
+		m.set_shader_parameter("agiz_n", on)
+		m.set_shader_parameter("agiz_dis_an", dk)
+		m.set_shader_parameter("agiz_dis_kose", dkk)
+		m.set_shader_parameter("agiz_kes", kes)
+		m.set_shader_parameter("agiz_dil_ac", dil)
+		m.set_shader_parameter("agiz_ipd", _ipd0 * olc)
+
+
+## G33g: o anki ağırlıklardan diş albedo çarpanı (çene vizemi = agiz_ac × konusma / cene_a: A 1, E 0,67, ORTA 0,2,
+## kıpırtı ≈ 0,03; yuvarlaklık = agiz_o / kose_o / 0,8)
+func dis_golge() -> float:
+	var yuv := clampf(float(w["agiz_o"]) / maxf(kose_o, 0.3) / 0.8, 0.0, 1.0)
+	return lerpf(DIS_KAPALI, 1.0, smoothstep(DIS_ACIK.x, DIS_ACIK.y, _cene_vizem())) * (1.0 - DIS_YUV * yuv)
+
+
+## o anki çene vizemi (A = 1): agiz_ac × konusma / cene_a
+func _cene_vizem() -> float:
+	return clampf(float(w["agiz_ac"]) * konusma / maxf(cene_a, 0.3), 0.0, 1.0)
 
 
 var _uzak_ara := false
+## G33h: üst ve alt dudak kenarının ortadaki köşesi: [dinlenme konumu (ağ uzayı), [[iskelet kemiği, bağ dönüşümü, ağırlık], ...]]
+var _kes_k: Array = []
+var _kes_ara := false
+
+
+func _kes_derile(k: Array) -> Vector3:
+	var p := Vector3.ZERO
+	var v: Vector3 = k[0]
+	for b: Array in k[1]:
+		p += (skel.get_bone_global_pose(b[0]) * (b[1] as Transform3D) * v) * float(b[2])
+	return p
+
+
+## Yüz ağından (alfa 254 rulo) üst ve alt dudak kenarının ortadaki ön köşesi (bir kez; ağ GDeri'nin kurduğu, önbellekten
+## de gelse alfa etiketleri aynı)
+func _kes_kur() -> void:
+	_kes_ara = true
+	# model uzayı = iskelet uzayı (x ön, y yukarı, z yan; POZ ötelemesi _hinv ile kemik yereline çevrilip ana kemik (Head)
+	# yönelimiyle geri döner)
+	var on := Vector3(1, 0, 0)
+	var yan := Vector3(0, 0, 1)
+	var pr := skel.get_bone_global_rest(_ki["Agiz_R"]).origin
+	var pl := skel.get_bone_global_rest(_ki["Agiz_L"]).origin
+	var yar := maxf(absf((pr - pl).dot(yan)) * 0.5, 1e-6)
+	var orta_yan := (0.5 * (pr + pl)).dot(yan)
+	var jaw := _ki["Jaw"] as int
+	var dalt := _ki["DudakAlt"] as int
+	for n in g.model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.skin == null or mi.mesh == null:
+			continue
+		var skin := mi.skin
+		var kem := PackedInt32Array()
+		for b in skin.get_bind_count():
+			var bi := skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(skin.get_bind_name(b))
+			kem.append(bi)
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or not (arr[Mesh.ARRAY_BONES] is PackedInt32Array):
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			if cl.size() != v.size() or v.is_empty():
+				continue
+			var bpv := bo.size() / v.size()
+			var en := [-INF, -INF]
+			var sec := [-1, -1]
+			var dinlen := [Vector3.ZERO, Vector3.ZERO]
+			for k in v.size():
+				if roundi(cl[k].a * 255.0) != 254:
+					continue
+				var p := Vector3.ZERO
+				var cw := 0.0
+				for j in bpv:
+					var w := we[k * bpv + j]
+					var b := bo[k * bpv + j]
+					if w <= 0.0 or b >= kem.size() or kem[b] < 0:
+						continue
+					p += (skel.get_bone_global_rest(kem[b]) * skin.get_bind_pose(b) * v[k]) * w
+					if kem[b] == jaw or kem[b] == dalt:
+						cw += w
+				if absf(p.dot(yan) - orta_yan) > 0.15 * yar:
+					continue
+				# açıklığın görünen kenarı: alt rulonun en üst, üst rulonun en alt köşesi (rulolar içe kıvrılır), eşitte öndeki
+				var alt := 1 if cw > 0.5 else 0
+				var ileri := (p.y if alt == 1 else -p.y) + 0.05 * p.dot(on)
+				if ileri > en[alt]:
+					en[alt] = ileri
+					sec[alt] = k
+					dinlen[alt] = p
+			if sec[0] < 0 or sec[1] < 0:
+				continue
+			for a in 2:
+				var k: int = sec[a]
+				var bl: Array = []
+				for j in bpv:
+					var w := we[k * bpv + j]
+					var b := bo[k * bpv + j]
+					if w > 0.0 and b < kem.size() and kem[b] >= 0:
+						bl.append([kem[b], skin.get_bind_pose(b), w])
+				_kes_k.append([v[k], bl])
+			return
