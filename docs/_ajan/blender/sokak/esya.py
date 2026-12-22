@@ -203,3 +203,7 @@ def zemin(X=57):
     for bz in (4.85,15.05):
         for i in range(-57,57): izi(kutu((0.988,0.26,0.19),(i+0.5,-0.125+rn.uniform(-0.004,0.004),bz),GRI,(rn.gauss(0,.3),rn.gauss(0,.3),rn.gauss(0,.25)),0.016,2,eksen=0),1.)
 S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"kedi_a":lambda: kedi("kedi_a","otur","9a5a26","6a3412"),"kedi_b":lambda: kedi("kedi_b","somun","6a6258","2a2622"),"kedi_c":lambda: kedi("kedi_c","yuru","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"zemin":zemin})
+def kepenk_kapali():
+    """tamirhanenin kepengi inik (yatak odasından görünen hâli): altından ışık sızar"""
+    grup("kepenk"); bina.kepenk(0,4.50,2.50,"7b8791"); o = kutu((4.3,0.014,0.02),(0,0.007,-0.02),bina.AMP,pah=0,seg=1); yak(o,955,hx("ffe2b0"),5.)
+S.BINA["kepenk"] = kepenk_kapali

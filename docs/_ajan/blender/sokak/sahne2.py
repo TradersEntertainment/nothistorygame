@@ -1,5 +1,5 @@
 # sahne2.py: dokusu pişmiş modülleri (out/<ad>.blend) yerleşime göre sahneye dizer; iç lambalar + sokak lambaları + gece göğü
-import sys, os, json, math; sys.path[0:0] = ['/root/is/blender/sokak','/root/is/blender']
+import sys, os, json, math; sys.path[0:0] = ['/root/is/blender/sokak','/root/is/blender/garaj','/root/is/blender']
 import bpy, numpy as np
 from mathutils import Matrix, Vector
 import yerlesim2 as YR
