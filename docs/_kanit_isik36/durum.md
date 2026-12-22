@@ -6,7 +6,12 @@
 | 17:05 | **Geçiş ayrımı kanıtlandı** (`olc_gecis.gd`): `fragment()` `RADIANCE`'a küçük pozitif değer yazarsa `light()` içinde `SPECULAR_LIGHT.x > 0` yalnız taban geçişinde doğru. Güneş, omni, spot: gölgesizken hepsi tabanda (0,796 / 0,690 / 0,612; ek 0,000), gölgeliyken hepsi ek geçişte. | – | – |
 | 17:06 | **Dosyalara dokunmadan çeviri yolu** (`olc_rid.gd`): `RenderingServer.material_set_shader` ile malzeme nesnesi aynı kalır, sonradan yapılan `albedo_color` değişikliği çalışır; özellik değişirse motora döner. | – | – |
 | 17:20 | Tek merkez `scripts/level/isik.gd` + `scripts/shaders/isik.gdshaderinc`. Küre sınaması (`olc_kureler.gd`): bizim gölgeli = bizim gölgesiz (fark ≤ 0,004), geri dönüş = motor (birebir). | – | Oyunda dene; ten/kumaş, örtme, denge |
+| 17:25 | Ek 1 ve 6. madde (glow + ayar açıkken yalnız sRGB'de toplama) kendi koşumla doğrulandı (`olc_son.gd` tablosu birebir). | – | – |
+| 17:55 | **Oyunda ilk çiftler** (aynı an, aynı kamera): 10a Nihat + Fatih, 43o ordugâh, 3 terzi. Kendi gölgesi (`kisi_ao.gd`, model başına ≈ 0,3 sn iş parçacığında), ayak altı temas gölgesi (`temas_golge.gd`, tek çizim), güneş/ortam dengesi. Ölçü kartı 43o: güneşte açık taş 0,76–0,79, gölgede 0,28–0,33; güneşte ten rengi kart 0,68–0,71 (en parlak kanal 0,88). | – | Gece dolgusu fazla (kişi kendi kendine parlıyor), devetüyü ceket ten sayılıyor |
 
 ## Notlar ve kararlar
 - **10a'da açık hava yok.** Bölümün iki yeri arşiv ve otağ içi; ikisinde de gölgeli güneş yok (yalnız gölgesiz lambalar, tabanda doğrusal). Pilot Nihat bu yüzden iki yerde çekilir: 10a (oyuncunun gördüğü iç ışık) ve güneşli bir bölümde (kökün göründüğü yer).
 - `GDERI_ISIK0=1`: hiçbir malzeme bağlanmaz, yayınlanmış görünüş (çizgi film ışığı) birebir. Kanıt karelerinde "önce", aynı karede çalışırken geri dönerek alınır; ayrıca ayrı koşuyla sağlaması yapılır.
+- 108 modelin içe aktarılması ilk turda eksik kalmıştı; oyun bu yüzden 43o'yu eski bebeklerle çiziyordu (adlı kişilerden biri eksikse bütün sahne eski kalır). Tamamlandı; kareler modelli.
+- Gölge haritası payı (`PAY`, `PAY_N`) büyütüldü: doğru toplamada zeminde kumaş dokusu gibi ince tarama görünür olmuştu (eskide de vardı, yanan güneş örtüyordu).
+- Güneşin rengi yarı yarıya beyaza çekilir (`gunes_ak`): renkler sRGB'de üst üste binip solan toplamaya göre seçilmişti, doğrusal çarpımda toprak turuncu oluyordu.

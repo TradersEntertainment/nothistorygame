@@ -58,7 +58,8 @@ func _init() -> void:
 
 
 func ekle(g: Node) -> void:
-	_kisi.append(g)
+	if not g in _kisi:
+		_kisi.append(g)
 
 
 ## Çizimden hemen önce (iskeletler bu karenin pozunu aldıktan sonra)

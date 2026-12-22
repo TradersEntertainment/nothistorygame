@@ -336,7 +336,7 @@ static func kod(m: BaseMaterial3D) -> String:
 		s += "	AO = dot(%s, %s);\n" % [ornekle.call("texture_ambient_occlusion", m.ao_on_uv2), KANAL[m.ao_texture_channel]]
 	if m.emission_enabled:
 		var et: String = "%s.rgb" % ornekle.call("texture_emission", m.emission_on_uv2) if m.emission_texture else ("vec3(0.0)" if m.emission_operator == BaseMaterial3D.EMISSION_OP_ADD else "vec3(0.0)")
-		s += "	EMISSION = (emission.rgb %s %s) * emission_energy;\n" % ["+" if m.emission_operator == BaseMaterial3D.EMISSION_OP_ADD else "*", et]
+		s += "	EMISSION = (emission.rgb %s %s) * emission_energy%s;\n" % ["+" if m.emission_operator == BaseMaterial3D.EMISSION_OP_ADD else "*", et, GECE_K if m.has_meta("kisi_isik") else ""]
 	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		s += "	ALPHA *= albedo.a * at.a;\n"
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
@@ -354,19 +354,22 @@ static func bildir(kisi: bool) -> String:
 	return "varying vec3 is_l;\nvarying vec4 isg_m;\n" + (KISI_BILDIR if kisi else "")
 
 
+## Gece dolgusu (GDeri GECE_DOLGU, dokunun kendi ışıması) düz çizgi film ışığına göre seçilmişti; ortam kişiyi artık kendisi
+## aydınlatıyor: dolgu yarıya iner (gece okunur kalır ama kendi kendine parlamaz)
+const GECE_K := " * 0.5"
 const KISI_BILDIR := """uniform float is_kisi = 0.62;
 uniform sampler2D is_ao : filter_nearest, repeat_disable;
 uniform float is_ao_g = 0.0;
 varying float isg_ten;
-varying float isg_ao;
+varying vec2 isg_ao;             // x: kendi gölgesi, y: ten izni (baş, el, ayak köşesi)
 """
 ## Kişinin köşe satırları: kendi gölgesi (köşe numarasıyla okunan örtme, kisi_ao.gd) ve yere yakınlık (kendi gölgesinin düştüğü
 ## yer az ışık sektirir: paçalar ve etek ucu dibe doğru hafif koyulur, kişi yere oturur)
 const KOSE := """	{
-		isg_ao = 1.0;
+		isg_ao = vec2(1.0);
 		if (textureSize(is_ao, 0).x == 256) {
-			isg_ao = mix(1.0, texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).r, is_ao_g);
-			isg_ao *= mix(0.72, 1.0, smoothstep(0.0, 0.55, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y));
+			isg_ao = mix(vec2(1.0), texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rg, is_ao_g);
+			isg_ao.x *= mix(0.72, 1.0, smoothstep(0.0, 0.55, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y));
 		}
 	}
 """
@@ -377,14 +380,14 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
 	var s := "	{\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n"
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
-		s += "		isg_ten = is_tenmi(ALBEDO);\n		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
+		s += "		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
 	s += "		vec3 is_e = is_ortam(is_ny);\n"
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.55 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);\n"
 		s += "		is_e *= is_ust.w;\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
-		s += "		is_e *= pow(vec3(isg_ao), mix(vec3(1.0), vec3(0.85, 1.0, 1.06), isg_ten));\n"
+		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.85, 1.0, 1.06), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
@@ -401,7 +404,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
-		s += "	e *= mix(1.0, isg_ao, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
+		s += "	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
 		s += "	float d = max(dot(NORMAL, LIGHT), 0.0);\n"
 	s += "	vec3 y = e * d;\n"
@@ -462,6 +465,9 @@ static func yama(c: String) -> String:
 		return ""
 	var govde := temiz.substr(a, i - a)
 	if kisi:
+		temiz = temiz.substr(0, a) + govde.replace("emission_energy", "(emission_energy%s)" % GECE_K) + temiz.substr(i)
+		i = _govde_sonu(temiz, a)
+		govde = temiz.substr(a, i - a)
 		var vi := temiz.find("void vertex")
 		if vi >= 0:
 			var ve := _govde_sonu(temiz, temiz.find("{", vi))

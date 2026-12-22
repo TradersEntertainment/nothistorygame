@@ -3,13 +3,16 @@ extends RefCounted
 ## parmak arası). Yüklemede modelin kendi ağında ışın yürütülerek İŞ PARÇACIĞINDA pişirilir, user://isik_ao'ya yazılır (bir kez).
 ##
 ## Ağa ve köşe rengine DOKUNULMAZ (köşe rengi el tenini ve kontur maskesini taşıyor): sonuç köşe numarasıyla okunan küçük bir
-## veri dokusudur (R8; gölgelendiricide texelFetch(is_ao, VERTEX_ID)). LOD dizinleri aynı köşeleri kullandığından aynı doku
+## veri dokusudur (RG8: örtme + ten izni; gölgelendiricide texelFetch(is_ao, VERTEX_ID)). LOD dizinleri aynı köşeleri kullandığından aynı doku
 ## her uzaklıkta doğrudur.
 ##
 ## Yüz: ağız, göz, burun çukurları pişmez. Baş köşelerinde ışınlar yüzün BAS_UZAK dışından başlar: yalnız şapkanın/sarığın ve
 ## çenenin geniş, yumuşak gölgesi kalır; sonuç BAS_GUC ile zayıflatılır.
+##
+## Ten izni: ışık betiği teni dokunun renginden tanır; devetüyü ceket, deri kemer de ten rengindedir. Baş, boyun, el ve ayak
+## kemiklerine bağlı olmayan köşede ten sayılmaz.
 
-const SURUM := 4
+const SURUM := 5
 const DIZIN := "user://isik_ao"
 const EN := 256                 # veri dokusunun eni
 const ISIN := 24                # küme başına ışın (kosinüs ağırlıklı yarım küre)
@@ -18,6 +21,7 @@ const ADIM := 9                 # ışının erimi (hücre; adım 1,35 hücre �
 const CIKIS := 2.1              # ışının yüzeyden çıkışı (hücre): kendi yüzeyine çarpmaz
 const BAS_UZAK := 3.4
 const BAS_GUC := 0.6
+const TEN_KEMIK := ["head", "neck", "hand", "finger", "thumb", "index", "middle", "ring", "pinky", "foot", "toe", "jaw", "eye"]
 
 static var ACIK := not OS.has_environment("GDERI_ISIK0") and not OS.has_environment("ISIK_AO0")
 static var _doku := {}          # anahtar → ImageTexture
@@ -43,7 +47,7 @@ static func iste(m: Material, ad: String, model: Node3D, mi: MeshInstance3D, si:
 	var yol := DIZIN.path_join(k + ".bin")
 	if FileAccess.file_exists(yol):
 		var b := FileAccess.get_file_as_bytes(yol)
-		if b.size() == n:
+		if b.size() == n * 2:
 			_doku[k] = _yap(b)
 			return
 	_bekle[k] = true
@@ -56,7 +60,33 @@ static func iste(m: Material, ad: String, model: Node3D, mi: MeshInstance3D, si:
 				if (q.mesh as ArrayMesh).surface_get_primitive_type(i) == Mesh.PRIMITIVE_TRIANGLES:
 					var a := q.mesh.surface_get_arrays(i)
 					ag.append([a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX], q == mi and i == si, a[Mesh.ARRAY_NORMAL]])
-	_sira.append([k, ag])
+	# Ten izni: köşenin en ağır kemiği baş/boyun/el/kol/ayak mı
+	var dz := mi.mesh.surface_get_arrays(si)
+	var izin := PackedByteArray()
+	izin.resize(n)
+	izin.fill(255)
+	if dz[Mesh.ARRAY_BONES] is PackedInt32Array and mi.skin != null:
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		var ten := {}
+		for b in mi.skin.get_bind_count():
+			var ba := str(mi.skin.get_bind_name(b))
+			if ba == "" and sk != null and mi.skin.get_bind_bone(b) >= 0:
+				ba = sk.get_bone_name(mi.skin.get_bind_bone(b))
+			ba = ba.to_lower()
+			for p in TEN_KEMIK:
+				if ba.contains(p):
+					ten[b] = true
+		var bo: PackedInt32Array = dz[Mesh.ARRAY_BONES]
+		var we: PackedFloat32Array = dz[Mesh.ARRAY_WEIGHTS]
+		var adim := bo.size() / n
+		if not ten.is_empty():
+			for i in n:
+				var top := 0.0
+				for j in adim:
+					if ten.has(bo[i * adim + j]):
+						top += we[i * adim + j]
+				izin[i] = roundi(255.0 * smoothstep(0.25, 0.6, top))
+	_sira.append([k, ag, izin])
 
 
 static func doku(m: Material) -> Texture2D:
@@ -88,21 +118,18 @@ static func isle() -> String:
 		var s: Array = _sira.pop_front()
 		var v := {"k": s[0], "b": PackedByteArray(), "ms": 0.0}
 		_is_v = v
-		_is = WorkerThreadPool.add_task(_pisir.bind(s[1], v), false, "kisi_ao")
+		_is = WorkerThreadPool.add_task(_pisir.bind(s[1], s[2], v), false, "kisi_ao")
 	return ""
 
 
 static func _yap(b: PackedByteArray) -> ImageTexture:
-	var h := ceili(b.size() / float(EN))
+	var h := ceili(b.size() / float(EN * 2))
 	var d := b.duplicate()
-	var eski := d.size()
-	d.resize(EN * h)
-	for i in range(eski, d.size()):
-		d[i] = 255
-	return ImageTexture.create_from_image(Image.create_from_data(EN, h, false, Image.FORMAT_R8, d))
+	d.resize(EN * h * 2)
+	return ImageTexture.create_from_image(Image.create_from_data(EN, h, false, Image.FORMAT_RG8, d))
 
 
-static func _pisir(ag: Array, v: Dictionary) -> void:
+static func _pisir(ag: Array, izin: PackedByteArray, v: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	var V := PackedVector3Array()
 	var N := PackedVector3Array()
@@ -112,7 +139,13 @@ static func _pisir(ag: Array, v: Dictionary) -> void:
 			N = a[3]
 	if V.is_empty() or N.size() != V.size():
 		return
-	v["b"] = ortme(ag, V, N)
+	var o := ortme(ag, V, N)
+	var b := PackedByteArray()
+	b.resize(o.size() * 2)
+	for i in o.size():
+		b[i * 2] = o[i]
+		b[i * 2 + 1] = izin[i]
+	v["b"] = b
 	v["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 
 
