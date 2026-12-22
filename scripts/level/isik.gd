@@ -27,6 +27,10 @@ const DENGE := {
 	"ic": [1.0, 1.0, 1.15, 0.85],
 }
 
+## Kişi gölge alır: çizgi film ışığında şapka gölgesi yüzü karartıyordu, bu yüzden kapalıydı; doğru toplamada gölge yumuşak
+## koyuluktur ve kişi bulunduğu yerin ışığında durur (binanın gölgesinde güneşte gibi parlamaz).
+const KISI_GOLGE := true
+
 var _bekleyen: Array[Node] = []
 var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
 var _kod := {}              # anahtar → Shader
@@ -200,7 +204,7 @@ static func kod(m: BaseMaterial3D) -> String:
 		rm.append("depth_prepass_alpha")
 	if m.no_depth_test:
 		rm.append("depth_test_disabled")
-	if m.disable_receive_shadows:
+	if m.disable_receive_shadows and not (m.has_meta("kisi_isik") and KISI_GOLGE):
 		rm.append("shadows_disabled")
 	if m.disable_fog:
 		rm.append("fog_disabled")
@@ -281,37 +285,44 @@ static func kod(m: BaseMaterial3D) -> String:
 # ------------------------------------------------------------------ ortak kod parçaları
 
 static func bildir(kisi: bool) -> String:
-	return "varying vec3 is_l;\nvarying vec4 is_m;\n" + ("uniform float is_kisi = 0.62;\n" if kisi else "")
+	return "varying vec3 is_l;\nvarying vec4 isg_m;\n" + ("uniform float is_kisi = 0.62;\nvarying float isg_ten;\n" if kisi else "")
 
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
 	var s := "	{\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n"
+	if kisi:
+		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
+		s += "		isg_ten = is_tenmi(ALBEDO);\n		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
 	s += "		vec3 is_e = is_ortam(is_ny);\n"
+	if kisi:
+		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
+		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.55 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
 	s += "		RADIANCE = vec4(is_y * (1.0 - ROUGHNESS) * (1.0 - is_me) + 0.004, 1.0);\n"
 	s += "		is_l = is_a * is_e%s%s;\n" % [" * AO" if ao else "", " + dog(EMISSION)" if isima else ""]
-	s += "		is_m = vec4(is_me, ROUGHNESS, 0.16 * SPECULAR * SPECULAR, %s);\n" % ("0.0" if sissiz else "is_sispay(length(VERTEX))")
+	s += "		isg_m = vec4(is_me, ROUGHNESS, 0.16 * SPECULAR * SPECULAR, %s);\n" % ("0.0" if sissiz else "is_sispay(length(VERTEX))")
 	s += "		METALLIC = 0.0;\n		SPECULAR = max(SPECULAR, 0.1);\n	}\n"
 	return s
 
 
 static func isik_kodu(kisi: bool, arka: String) -> String:
 	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_ust.w;\n"
-	s += "	float d = dot(NORMAL, LIGHT);\n"
 	if kisi:
-		s += "	float sar = 0.25;\n	d = max((d + sar) / ((1.0 + sar) * (1.0 + sar)), 0.0);\n"
+		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
+		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
+		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
 	else:
-		s += "	d = max(d, 0.0);\n"
+		s += "	float d = max(dot(NORMAL, LIGHT), 0.0);\n"
 	s += "	vec3 y = e * d;\n"
 	if arka != "":
 		s += "	y += e * max(-dot(NORMAL, LIGHT), 0.0) * %s;\n" % arka
-	s += "	vec3 p = vec3(0.0);\n	if (is_m.y < 0.93 && d > 0.0) p = e * is_ggx(NORMAL, VIEW, LIGHT, is_m.y) * mix(vec3(is_m.z), ALBEDO, is_m.x) * SPECULAR_AMOUNT;\n"
-	s += "	y *= 1.0 - is_m.x;\n"
+	s += "	vec3 p = vec3(0.0);\n	if (isg_m.y < 0.93 && dot(NORMAL, LIGHT) > 0.0) p = e * is_ggx(NORMAL, VIEW, LIGHT, isg_m.y) * mix(vec3(isg_m.z), ALBEDO, isg_m.x) * SPECULAR_AMOUNT;\n"
+	s += "	y *= 1.0 - isg_m.x;\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
-	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, is_m.w);\n	}\n}\n"
+	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
 
 
@@ -334,7 +345,7 @@ func _ozel(sh: Shader) -> void:
 
 ## Verilen spatial gölgelendirici koduna ortak ışığı ekler. "" → dokunulmaz (ışıksız, kendi light()'ı var, zaten is_l'li…)
 static func yama(c: String) -> String:
-	if not c.contains("shader_type spatial") or c.contains("is_l") or c.contains("void light") or not c.contains("void fragment"):
+	if not c.contains("shader_type spatial") or RegEx.create_from_string("\\bis_l\\b").search(c) != null or c.contains("void light") or not c.contains("void fragment"):
 		return ""
 	var temiz := _yorumsuz(c)
 	var rx := RegEx.create_from_string("render_mode([^;]*);")
@@ -345,6 +356,8 @@ static func yama(c: String) -> String:
 	var yeni: PackedStringArray = []
 	for q in modlar.split(",", false):
 		var t := q.strip_edges()
+		if t == "shadows_disabled" and KISI_GOLGE and c.contains("//KISI_ISIK"):
+			continue
 		if t != "" and not t.begins_with("diffuse_") and not t.begins_with("specular_"):
 			yeni.append(t)
 	var bas := "shader_type spatial;\n" + ("render_mode %s;\n" % ", ".join(yeni) if not yeni.is_empty() else "") + EK
@@ -380,9 +393,9 @@ static func yama(c: String) -> String:
 	var arka := ""
 	var on := ""
 	if govde.contains("BACKLIGHT"):
-		on = "varying vec3 is_b;\n"
-		ek += "	is_b = BACKLIGHT;\n	BACKLIGHT = vec3(0.0);\n"
-		arka = "is_b"
+		on = "varying vec3 isg_b;\n"
+		ek += "	isg_b = BACKLIGHT;\n	BACKLIGHT = vec3(0.0);\n"
+		arka = "isg_b"
 	return bas + temiz.substr(0, fi) + bildir(kisi) + on + temiz.substr(fi, i - fi) + ek \
 		+ son(kisi, govde.contains("AO ") or govde.contains("AO="), govde.contains("EMISSION"), modlar.contains("fog_disabled")) \
 		+ "}\n" + isik_kodu(kisi, arka) + temiz.substr(i + 1)
@@ -406,7 +419,7 @@ func _ortam_guncelle() -> void:
 	var iz := "-"
 	if e:
 		var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky else null
-		iz = "%s" % [[e.tonemap_mode, e.tonemap_exposure, e.tonemap_white, e.background_mode, e.background_color, e.ambient_light_source,
+		iz = "%s" % [[e.glow_enabled, e.adjustment_enabled, e.tonemap_mode, e.tonemap_exposure, e.tonemap_white, e.background_mode, e.background_color, e.ambient_light_source,
 			e.ambient_light_color, e.ambient_light_energy, e.ambient_light_sky_contribution, e.fog_enabled, e.fog_density, e.fog_light_color, e.fog_light_energy,
 			[sm.sky_top_color, sm.sky_horizon_color, sm.ground_horizon_color, sm.ground_bottom_color, sm.sky_energy_multiplier, sm.sky_curve, sm.ground_curve] if sm else 0]]
 	if iz == _env_iz:
@@ -433,7 +446,6 @@ static func kuresel(e: Environment, tur: String) -> Array:
 	var d: Array = DENGE[tur]
 	var ust := Vector3.ZERO
 	var alt := Vector3.ZERO
-	var t := ton(e)
 	var sis := Vector4(0, 0, 0, 0)
 	if e:
 		var kay := e.ambient_light_source
@@ -453,17 +465,17 @@ static func kuresel(e: Environment, tur: String) -> Array:
 			sis = Vector4(f.x, f.y, f.z, e.fog_density)
 	ust *= d[1] * d[2]
 	alt *= d[1] * d[3]
-	return [["is_t0", t[0]], ["is_t1", t[1]], ["is_ust", Vector4(ust.x, ust.y, ust.z, d[0])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)], ["is_sis", sis]]
+	return [["is_t0", ton(e)], ["is_ust", Vector4(ust.x, ust.y, ust.z, d[0])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)], ["is_sis", sis]]
 
 
-## Ton eğrisi katsayıları: F(x) = ((x(ax+b)+c)/(x(dx+e)+f) − c/f)·k, motorun Filmic'iyle birebir; AgX aynı biçime oturtuldu
-static func ton(e: Environment) -> Array:
-	var poz := e.tonemap_exposure if e else 1.0
-	if e == null or e.tonemap_mode == Environment.TONE_MAPPER_LINEAR:
-		return [Vector4(0.002, 1.0, 0.0, poz), Vector4(0.0, 0.0, 1.0, 1.0)]
+## x: poz, y: son (1: glow/ayar açık → ek geçiş yalnız sRGB), z: Filmic 1/F(beyaz)
+static func ton(e: Environment) -> Vector4:
+	if e == null:
+		return Vector4(1.0, 1.0, 1.0, 0.0)
 	var w := 2.0 * e.tonemap_white
 	var bw := (w * (0.22 * w + 0.03) + 0.002) / (w * (0.22 * w + 0.3) + 0.06) - 0.0333333
-	return [Vector4(0.88, 0.06, 0.002, poz), Vector4(0.88, 0.6, 0.06, 1.0 / bw)]
+	var son := e.glow_enabled or e.adjustment_enabled or e.tonemap_mode != Environment.TONE_MAPPER_FILMIC
+	return Vector4(e.tonemap_exposure, 1.0 if son else 0.0, 1.0 / bw, 0.0)
 
 
 ## ProceduralSkyMaterial'ın kosinüs ağırlıklı üst ve alt yarım küre ortalaması (doğrusal)

@@ -1,14 +1,14 @@
 // G36 ORTAK IŞIK: Compatibility çizicisinde ışığı DOĞRUSAL toplayan ortak işlevler (is_l / T / Ti adları bütün ekiplerde aynı).
-// Kök: gölge düşüren ışık ayrı geçişte, ekran eğrisinden (ton + sRGB) SONRA eklenir → ekranda T(ortam) + T(güneş); doğrusu
-// T(ortam + güneş). light() ek geçişte ekrana T(ortam + güneş) − T(ortam) çıkacak değeri yazar.
+// Kök: gölge düşüren ışık ayrı geçişte, sRGB'ye çevrildikten SONRA eklenir → tamponda T(ortam) + T(güneş); doğrusu
+// T(ortam + güneş). Oyunda (glow + ayar açık) T yalnız sRGB × poz'dur (docs/_ajan/gorev/G36_ek1.md, olc_son.gd). light() ek geçişte ekrana T(ortam + güneş) − T(ortam) çıkacak değeri yazar.
 // GEÇİŞ AYRIMI (ölçüldü, docs/_kanit_isik36/olc_gecis.gd): fragment() RADIANCE'a küçük pozitif bir değer yazar; motor onu
 // yalnız TABAN geçişinde SPECULAR_LIGHT'a koyar. light() içinde SPECULAR_LIGHT.x > 0 → taban (gölgesiz ışıklar, doğrusal
 // toplanır, düzeltme YOK); 0 → ek geçiş (gölgeli ışık, düzeltme VAR).
 // Küresel değerleri scripts/level/isik.gd tek yerden yazar (Environment ve güneş değişince).
 #define IS_PI 3.14159265
 
-global uniform vec4 is_t0;    // ton eğrisi F(x) = ((x(ax+b)+c) / (x(dx+e)+f) − c/f)·k ; a b c, w: poz
-global uniform vec4 is_t1;    // d e f, w: k
+global uniform vec4 is_t0;    // x: poz (Environment tonemap_exposure), y: son (1: glow/ayar açık, motor ton eğrisini en sonda uygular, ek
+                              // geçiş yalnız sRGB'de toplanır — OYUN; 0: düz ortam, ek geçiş Filmic + sRGB'den sonra), z: Filmic k
 global uniform vec4 is_ust;   // gök yarım küresinin ışığı (doğrusal); w: güneş çarpanı
 global uniform vec4 is_alt;   // yerin sektirdiği ışık (doğrusal); w: gök yansımasının gücü
 global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
@@ -16,21 +16,25 @@ global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
 vec3 dog(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }    // motorun sRGB → doğrusalı (birebir)
 
 vec3 T(vec3 x) {
-	x *= is_t0.w;
-	vec3 f = ((x * (x * is_t0.x + is_t0.y) + is_t0.z) / (x * (x * is_t1.x + is_t1.y) + is_t1.z) - is_t0.z / is_t1.z) * is_t1.w;
-	return max(1.055 * pow(max(f, vec3(0.0)), vec3(0.41666667)) - 0.055, vec3(0.0));
+	x *= is_t0.x;
+	if (is_t0.y < 0.5) x = ((x * (x * 0.88 + 0.06) + 0.002) / (x * (x * 0.88 + 0.6) + 0.06) - 0.0333333) * is_t0.z;
+	return max(1.055 * pow(max(x, vec3(0.0)), vec3(0.41666667)) - 0.055, vec3(0.0));
 }
 
 vec3 Ti(vec3 y) {
-	vec3 f = pow((clamp(y, vec3(0.0), vec3(0.998)) + 0.055) / 1.055, vec3(2.4)) / is_t1.w + is_t0.z / is_t1.z;
-	vec3 a = is_t0.x - f * is_t1.x, b = is_t0.y - f * is_t1.y, c = is_t0.z - f * is_t1.z;
-	return max((sqrt(max(b * b - 4.0 * a * c, vec3(0.0))) - b) / (2.0 * a), vec3(0.0)) / is_t0.w;
+	vec3 x = pow((max(y, vec3(0.0)) + 0.055) / 1.055, vec3(2.4));
+	if (is_t0.y < 0.5) {
+		vec3 f = min(x, vec3(0.99)) / is_t0.z + 0.0333333;
+		vec3 a = 0.88 * (1.0 - f), b = 0.06 - 0.6 * f;
+		x = (sqrt(max(b * b - 4.0 * a * (0.002 - 0.06 * f), vec3(0.0))) - b) / (2.0 * a);
+	}
+	return x / is_t0.x;
 }
 
 // Ek geçişte yazılacak ışık: l tabanın doğrusal rengi (ortam + ışıma), g bu ışığın doğrusal katkısı, sis payı s
 vec3 is_ekle(vec3 l, vec3 g, float s) {
 	vec3 t = l * (1.0 - s) + is_sis.rgb * s;
-	return Ti(min(T(t + g * (1.0 - s)), vec3(1.0)) - T(t)) / max(1.0 - s, 0.02);
+	return Ti(T(t + g * (1.0 - s)) - T(t)) / max(1.0 - s, 0.02);
 }
 
 // Yarım küre ortam: üstten gök/tavan, alttan yerin sektirdiği renk (ny: normalin dünya y'si)
@@ -50,4 +54,10 @@ float is_ggx(vec3 n, vec3 v, vec3 l, float r) {
 	float a = max(r * r, 0.02), nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3), nh = clamp(dot(n, h), 0.0, 1.0);
 	float k = a / (1.0 - nh * nh + nh * nh * a * a);
 	return k * k * 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-3) * nl;
+}
+
+// Ten payı (sRGB doku rengi): sıcak, orta doygun, orta-açık
+float is_tenmi(vec3 c) {
+	float mx = max(c.r, 1e-3), rg = (c.r - c.g) / mx, gb = (c.g - c.b) / mx;
+	return smoothstep(0.08, 0.16, rg) * (1.0 - smoothstep(0.42, 0.52, rg)) * smoothstep(0.03, 0.08, gb) * (1.0 - smoothstep(0.3, 0.4, gb)) * smoothstep(0.32, 0.5, c.r);
 }

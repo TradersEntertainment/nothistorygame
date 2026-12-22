@@ -51,11 +51,7 @@ theme/custom_font="res://assets/fonts/ui_regular.ttf"
 
 is_t0={
 "type": "vec4",
-"value": Vector4(0.88, 0.06, 0.002, 1)
-}
-is_t1={
-"type": "vec4",
-"value": Vector4(0.88, 0.6, 0.06, 1.72904)
+"value": Vector4(0.9, 1, 1.72904, 0)
 }
 is_ust={
 "type": "vec4",
