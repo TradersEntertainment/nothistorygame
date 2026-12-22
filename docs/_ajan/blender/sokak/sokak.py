@@ -66,7 +66,7 @@ def inis(x,y0,y1,mat=None):
 def kablo(a,b,sark,rr=0.008,n=9): boru([tuple(Vector(a).lerp(Vector(b),i/n)-Vector((0,sark*4*(i/n)*(1-i/n),0))) for i in range(n+1)],rr,KAUCUK,5,False)
 _font = {}
 def yazi(t,p,boy,mat,der=0.02,r=(0,0,0),font="title.ttf",orta=True):
-    f = _font.setdefault(font, bpy.data.fonts.load(YF+font)); c = bpy.data.curves.new("y",'FONT'); c.body = t; c.font = f; c.size = boy; c.extrude = der/2; c.bevel_depth = 0.002; c.bevel_resolution = 0; c.resolution_u = 3; c.align_x = 'CENTER' if orta else 'LEFT'; c.align_y = 'CENTER'
+    f = _font.setdefault(font, bpy.data.fonts.load(YF+font)); c = bpy.data.curves.new("y",'FONT'); c.body = t; c.font = f; c.size = boy; c.extrude = der/2; c.bevel_depth = 0.002 if boy > 0.2 else 0.; c.bevel_resolution = 0; c.resolution_u = 3 if boy > 0.2 else 2; c.space_character = 1.08 if boy > 0.2 else 1.; c.align_x = 'CENTER' if orta else 'LEFT'; c.align_y = 'CENTER'
     o = bpy.data.objects.new("y",c); bpy.context.scene.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me)
     for v in bm.verts: v.co = Vector(v.co)
     return ekle(bm,mat,p,r,duz=True,eksen=0,ad="yazi")

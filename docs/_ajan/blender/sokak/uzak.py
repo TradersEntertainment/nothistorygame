@@ -20,8 +20,8 @@ def ev(x,zz,yw,w,d,kat,sv,kir,rn,koy=0.):
                 for k in range(kat):
                     for i in range(n):
                         px, py = -gen/2+gen*(i+0.5)/n, 1.2+2.9*k+1.45; yn = rn.random() < (0.30 if koy == 0 else koy); k1((1.06,1.56,0.10),(px,py,der/2+0.02),z.siva("c9bfa6"),pah=0); o = duzlem(0.86,1.36,(px,py,der/2+0.075),z.duz("10141a",0.2)); c = rn.choice(("ffb25c","ffc27a","ff9f4a","ffd9a0","cfe0ff"))
-                        if yn: yak(o,956,hx(c),rn.uniform(0.9,2.2)); k1((0.40,1.30,0.02),(px+rn.choice((-0.22,0.22)),py,der/2+0.082),z.bez("6a4a3a"),pah=0)
-                        k1((0.05,1.36,0.03),(px,py,der/2+0.085),PVC,pah=0); k1((0.86,0.05,0.03),(px,py+0.25,der/2+0.085),PVC,pah=0)
+                        if yn: yak(o,956,hx(c),rn.uniform(0.9,2.2))
+                        duzlem(0.06,1.36,(px,py,der/2+0.09),PVC)
                         if yn and rn.random() < 0.5: lamba_koy(956,(px,py,der/2+0.7),c,26.,0.3)
 def kubbe(x,y,zz,r,mat,kab=12,sis=1.0): torna([(r*math.cos(t*math.pi/24),r*sis*math.sin(t*math.pi/24)) for t in range(12)]+[(0,r*sis)],(x,y,zz),mat,n=36); [boru([(x+math.cos(TAU*i/kab)*r*1.005*math.cos(t),y+r*sis*1.005*math.sin(t),zz+math.sin(TAU*i/kab)*r*1.005*math.cos(t)) for t in (0,0.3,0.6,0.9,1.2,1.5)],0.05,mat,4,False) for i in range(kab)]
 def minare(x,y,zz,H,ts,kr):

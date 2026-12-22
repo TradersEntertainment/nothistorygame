@@ -16,6 +16,45 @@ def genislet(a,bos,n=6):
     if bos.all() or not bos.any(): return a
     d, i = nd.distance_transform_edt(bos,return_indices=True); return a[i[0],i[1]]
 SIRA = {}
+def kucult(y):
+    """köşe rengi 16 → 8 bit, UV 32 bit kayan → 16 bit tam (glTF çekirdeğinde var): köşe başına 40 → 32 bayt"""
+    b = open(y,"rb").read(); n = struct.unpack("<I",b[12:16])[0]; j = json.loads(b[20:20+n]); bn = b[20+n+8:]; ac, bv = j["accessors"], j["bufferViews"]; pr = [q["attributes"] for m in j["meshes"] for q in m["primitives"]]; RK = {a[k] for a in pr for k in a if k.startswith("COLOR")}; UV = {a[k] for a in pr for k in a if k.startswith("TEXCOORD")}; cik = b""
+    for i,a in enumerate(ac):
+        v = bv[a["bufferView"]]; d = bn[v.get("byteOffset",0):v.get("byteOffset",0)+v["byteLength"]]
+        if i in RK and a["componentType"] == 5123: d = ((np.frombuffer(d,np.uint16).astype(np.uint32)+128)//257).astype(np.uint8).tobytes(); a["componentType"] = 5121
+        if i in UV and a["componentType"] == 5126:
+            q = np.frombuffer(d,np.float32)
+            if q.min() >= 0 and q.max() <= 1: d = np.round(q*65535).astype(np.uint16).tobytes(); a["componentType"] = 5123; a["normalized"] = True; a.pop("min",None); a.pop("max",None)
+        cik += b"\0"*(-len(cik)%4); v["byteOffset"] = len(cik); v["byteLength"] = len(d); cik += d
+    cik += b"\0"*(-len(cik)%4); j["buffers"] = [{"byteLength":len(cik)}]; h = json.dumps(j,separators=(",",":")).encode(); h += b" "*(-len(h)%4); open(y,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(h)+len(cik))+struct.pack("<I4s",len(h),b"JSON")+h+struct.pack("<I4s",len(cik),b"BIN\0")+cik)
+UZ = {"bina1b":0.20,"bina2":0.32,"bina2b":0.32,"bina3":0.20,"bina4":0.24,"bina5":0.20,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
+def uzak(y): return y["ad"] in UZ and not (-13.5 < y["p"][0] < 21.)
+def sade(o,pay,yaprak=False):
+    """uzak ağ: küçük kopuk parçalar (şişe, halka, vida) atılır, kalan kenar çökertmeyle azalır, normaller yeniden ağırlıklanır"""
+    import bmesh, agirlikli_bl; bm = bmesh.new(); bm.from_mesh(o.data); T0 = sum(len(f.verts)-2 for f in bm.faces); gor = set(); at = []
+    bm.verts.ensure_lookup_table(); k = 0
+    for v in bm.verts:
+        if v in gor: continue
+        yig = [v]; gor.add(v); P = []
+        while yig:
+            q = yig.pop(); P.append(q)
+            for e in q.link_edges:
+                w = e.other_vert(q)
+                if w not in gor: gor.add(w); yig.append(w)
+        c = [q.co for q in P]; e = [max(a[i] for a in c)-min(a[i] for a in c) for i in range(3)]; b = max(e)
+        if yaprak and len(P) == 4 and b < 0.25:
+            k += 1; m = sum(c,c[0]*0)/4
+            if k%2: at += P
+            else:
+                for q in P: q.co = m+(q.co-m)*1.38
+        elif b < 0.11: at += P
+    bmesh.ops.delete(bm,geom=at,context='VERTS'); bm.to_mesh(o.data); T1 = sum(len(f.verts)-2 for f in bm.faces); bm.free()
+    if not yaprak:
+        d = o.modifiers.new("d",'DECIMATE'); d.ratio = min(1.,pay*T0/max(1,T1)); bpy.ops.object.modifier_apply(modifier="d")
+    if "custom_normal" in o.data.attributes: o.data.attributes.remove(o.data.attributes["custom_normal"])
+    agirlikli_bl.uygula(o,45.); return T0, sum(len(q.vertices)-2 for q in o.data.polygons)
+def yaz(ad,lod,ren):
+    bpy.ops.export_scene.gltf(filepath=HED+ad+".glb",use_selection=True,export_format='GLB',export_image_format='NONE',export_yup=True,export_tangents=False,export_apply=False,export_vertex_color='ACTIVE' if ren else 'NONE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=ren); kucult(HED+ad+".glb"); imp(HED+ad+".glb",SAHNE%(lod,"true" if ad == "zemin" else "false")); return os.path.getsize(HED+ad+".glb")
 gr = sorted({y["ad"] for y in YR.Y}); top = 0
 for g in gr:
     if not os.path.exists(O+g+".json"): print("EKSIK",g); continue
@@ -31,7 +70,11 @@ for g in gr:
         if x in me.attributes: me.attributes.remove(me.attributes[x])
     if g == "zemin" and not me.uv_layers: me.uv_layers.new(name="UVMap")
     me.materials.clear(); me.materials.append(bpy.data.materials.new(g)); o = bpy.data.objects.new(g,me); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-    bpy.ops.export_scene.gltf(filepath=HED+g+".glb",use_selection=True,export_format='GLB',export_image_format='NONE',export_yup=True,export_tangents=False,export_apply=False,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=True); imp(HED+g+".glb",SAHNE%("false" if g.startswith("agac") or g == "zemin" else "true","true" if g == "zemin" else "false")); bpy.data.objects.remove(o); b_ = os.path.getsize(HED+g+".glb")
+    ren = bool(SIRA[g]) or g == "zemin"
+    if g == "tepe": print("SADE tepe",sade(o,0.55))
+    b_ = yaz(g,"false" if g.startswith("agac") or g == "zemin" else "true",ren)
+    if g in UZ and any(uzak(y) for y in YR.Y if y["ad"] == g): print("SADE",g,sade(o,UZ[g],g.startswith("agac"))); b_ += yaz(g+"_u","false",ren)
+    bpy.data.objects.remove(o)
     if os.path.exists(O+g+"_cam.glb"): open(HED+g+"_cam.glb","wb").write(open(O+g+"_cam.glb","rb").read()); imp(HED+g+"_cam.glb",SAHNE%("false","false"))
     for tur,hd,q,nm in (("renk","renk",86,2),("orm","orm",84,2),("normal","kabart",86,1)):
         p = O+f"{g}_{tur}.png"
@@ -59,5 +102,7 @@ if not AD or "yansi" in AD:
         p = [O+f"yn_{k}_{t}.npz" for k in ("karsi","yakin")]
         if all(map(os.path.exists,p)):
             I = np.concatenate([np.load(q)["A"].astype(np.float32) for q in p],0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),f"yn_{t}.webp",2,"true",2,88)
-Y = [{**{k:v for k,v in y.items() if k != "yanik"},"m":round(M_.get(y["isik"],0.),4),"yan":[SIRA.get(y["ad"],{})[q] for q in y["yanik"] if q in SIRA.get(y["ad"],{})]} for y in YR.Y]
+if (not AD or "yansi" in AD) and os.path.exists("/root/is/yn_garaj.png"):      # küçük projede çekilen tamirhane (garaj_yansi.gd): sRGB → doğrusal, /4, küp kök
+    a = np.asarray(Image.open("/root/is/yn_garaj.png").convert("RGB")).astype(np.float32)/255; a = np.where(a <= 0.04045,a/12.92,((a+0.055)/1.055)**2.4); a *= 0.55+0.9*a.max(-1,keepdims=True)**2; top += dok(Image.fromarray(kod(a,4.)),"yn_garaj.webp",2,"false",2,88)
+Y = [{**{k:v for k,v in y.items() if k != "yanik"},**({"u":1} if uzak(y) else {}),"m":round(M_.get(y["isik"],0.),4),"yan":[SIRA.get(y["ad"],{})[q] for q in y["yanik"] if q in SIRA.get(y["ad"],{})]} for y in YR.Y]
 json.dump({"yer":Y,"lamba":YR.LAMBA,"mz":round(M_.get("zemin",1.),4),"yn":YN},open(HED+"sokak2.json","w"),separators=(",",":")); print("PAKET_BITTI %.1f MB"%(top/1e6),"klasör %.1f MB"%(sum(os.path.getsize(f) for f in glob.glob(HED+"*"))/1e6),flush=True)
