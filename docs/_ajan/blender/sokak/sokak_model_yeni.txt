@@ -54,7 +54,7 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 	vec3 c = mix(g, pus * 1.6, 0.6);
 	if (kx > 0.0 && h.y > -0.5) {
 		vec4 a = oku(yn_cephe, vec2((h.x + 32.0) / 64.0, 1.0 - max(h.y, 0.02) / 18.0), ust, log2(1.0 + yay * u * 48.0));
-		c = mix(c, mix(g, a.rgb, a.a * (1.0 - smoothstep(17.0, 18.0, h.y))), kx);
+		c = mix(c, mix(g, a.rgb, max(a.a, 1.0 - smoothstep(6.0, 8.0, h.y)) * (1.0 - smoothstep(17.0, 18.0, h.y))), kx);      // bitişik iki evin arasından gök sızmaz
 		if (!ileri && garaj.w > 0.5) {
 			vec2 q = vec2((h.x + 2.25) / 4.5, 1.0 - h.y / 2.5);
 			float ic = smoothstep(0.0, 0.03, q.x) * smoothstep(1.0, 0.97, q.x) * smoothstep(0.0, 0.03, q.y) * step(q.y, 1.02);
@@ -429,7 +429,7 @@ void fragment() {
 		vec3 r = reflect(-v, ni);
 		r.y = max(abs(r.y), 0.004);
 		float f = 0.03 + 0.97 * pow(1.0 - clamp(dot(ni, v), 0.0, 1.0), 5.0);
-		y += doy(cevre(dn + vec3(0.0, 0.01, 0.0), normalize(r), 0.0015 + ac * 0.55) * f, mix(0.35, 0.042, w)) * ag;      // durgun suda yansıma kaynağın en çok %60 parlaklığında
+		y += doy(cevre(dn + vec3(0.0, 0.01, 0.0), normalize(r), 0.0015 + ac * 0.55) * f, mix(0.35, 0.032, w)) * ag;      // durgun suda yansıma kaynağın en çok %60 parlaklığında
 		tw += ag;
 	}
 	y /= tw;

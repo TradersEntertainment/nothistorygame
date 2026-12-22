@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://y4o5o3u0u1b4"
+uid="uid://cht86pdmpg6b6"
 path="res://.godot/imported/bina2.glb-74483d35dbcf6b84c936fd91a39c8c31.scn"
 
 [deps]
@@ -21,7 +21,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
 meshes/generate_lods=true
-meshes/create_shadow_meshes=true
+meshes/create_shadow_meshes=false
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false

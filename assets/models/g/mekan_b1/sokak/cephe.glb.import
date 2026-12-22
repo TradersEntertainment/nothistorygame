@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dgu121j7snfsk"
+uid="uid://7s5mm0084wqk"
 path="res://.godot/imported/cephe.glb-4d0af4db9491201203179b3cdb286bb5.scn"
 
 [deps]
@@ -21,7 +21,7 @@ nodes/import_as_skeleton_bones=false
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
 meshes/generate_lods=true
-meshes/create_shadow_meshes=true
+meshes/create_shadow_meshes=false
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false

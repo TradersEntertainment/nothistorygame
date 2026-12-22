@@ -28,11 +28,40 @@ def kucult(y):
         cik += b"\0"*(-len(cik)%4); v["byteOffset"] = len(cik); v["byteLength"] = len(d); cik += d
     cik += b"\0"*(-len(cik)%4); j["buffers"] = [{"byteLength":len(cik)}]; h = json.dumps(j,separators=(",",":")).encode(); h += b" "*(-len(h)%4); open(y,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(h)+len(cik))+struct.pack("<I4s",len(h),b"JSON")+h+struct.pack("<I4s",len(cik),b"BIN\0")+cik)
 UZ = {"bina1b":0.20,"bina2":0.32,"bina2b":0.32,"bina3":0.20,"bina4":0.24,"bina5":0.20,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
-ORTA = {"bina1":(0.46,0.03),"bina3":(0.50,0.03),"bina5":(0.50,0.03),"bina4":(0.60,0.03),"bina2":(0.72,0.02),"bina2b":(0.72,0.02),"cephe":(0.74,0.),"araba":(0.55,0.),"araba2":(0.55,0.),"araba3":(0.55,0.),"araba4":(0.52,0.),"rogar":(0.40,0.),"cop":(0.75,0.),"moped":(0.70,0.),"kedi_a":(0.55,0.),"kedi_b":(0.55,0.),"kedi_c":(0.45,0.),"tepe":(0.36,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
+ORTA = {"bina1":(0.47,0.03),"bina3":(0.45,0.03),"bina5":(0.45,0.03),"bina4":(0.55,0.03),"bina2":(0.68,0.02),"bina2b":(0.68,0.02),"cephe":(0.70,0.),"araba":(0.52,0.),"araba2":(0.49,0.),"araba3":(0.49,0.),"araba4":(0.48,0.),"rogar":(0.40,0.),"cop":(0.70,0.),"moped":(0.60,0.),"kedi_a":(0.50,0.),"kedi_b":(0.55,0.),"kedi_c":(0.40,0.),"tepe":(0.32,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
 def uzak(y): return y["ad"] in UZ and not (-13.5 < y["p"][0] < (12. if y["ad"][:4] in ("arab","agac") else 20.))
-def sade(o,pay,yaprak=False,esik=0.11):
+def pahsiz(bm):
+    """pahlı kutuların (24 nokta, 26 yüz) milimetrelik pahını kaldırır: her köşenin üç noktası, üç ana yüzün kesişimine kaynar (44 → 12 üçgen). Ana yüzlerin doku ve ışık koordinatı değişmez."""
+    import bmesh; gor = set(); H = {}; n = 0
+    for v in list(bm.verts):
+        if v in gor: continue
+        yig = [v]; gor.add(v); P = []
+        while yig:
+            q = yig.pop(); P.append(q)
+            for e in q.link_edges:
+                w = e.other_vert(q)
+                if w not in gor: gor.add(w); yig.append(w)
+        if len(P) != 24: continue
+        uc = {f for q in P for f in q.link_faces}; U = [f for f in uc if len(f.verts) == 3]
+        if len(uc) != 26 or len(U) != 8: continue
+        yer = []
+        for f in U:
+            N = []; D = []; ke = set(f.edges)
+            for q in f.verts:
+                A = [g for g in q.link_faces if g is not f and not (set(g.edges) & ke)]
+                if len(A) != 1: break
+                m = A[0].normal; N.append(tuple(m)); D.append(m.dot(q.co))
+            if len(N) == 3 and abs(np.linalg.det(np.array(N))) > 0.3:
+                k = np.linalg.solve(np.array(N),np.array(D))
+                if max(np.linalg.norm(k-np.array(q.co)) for q in f.verts) < 0.03: yer.append((f,k))
+        if len(yer) != 8: continue
+        for f,k in yer:
+            a_, b_, c_ = f.verts; a_.co = k; H[b_] = a_; H[c_] = a_
+        n += 1
+    bmesh.ops.weld_verts(bm,targetmap=H); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); return n
+def sade(o,pay,yaprak=False,esik=0.11,koru=False):
     """uzak ağ: küçük kopuk parçalar (şişe, halka, vida) atılır, kalan kenar çökertmeyle azalır, normaller yeniden ağırlıklanır"""
-    import bmesh, agirlikli_bl; bm = bmesh.new(); bm.from_mesh(o.data); T0 = sum(len(f.verts)-2 for f in bm.faces); gor = set(); at = []
+    import bmesh, agirlikli_bl; bm = bmesh.new(); bm.from_mesh(o.data); T0 = sum(len(f.verts)-2 for f in bm.faces); (print("PAHSIZ",o.name,pahsiz(bm),"kutu") if o.name.startswith("bina") else None); gor = set(); at = []; ince = set(); bm.faces.ensure_lookup_table(); im_ = bm.faces.layers.int.new("ince") if koru else None
     bm.verts.ensure_lookup_table(); k = 0
     for v in bm.verts:
         if v in gor: continue
@@ -49,12 +78,21 @@ def sade(o,pay,yaprak=False,esik=0.11):
             else:
                 for q in P: q.co = m+(q.co-m)*1.38
         elif b < esik: at += P
+        elif koru:      # ince demir çubuk (korkuluk, parmaklık, tel): hacmi çok küçük olduğu için çökertme onu yok eder → dokunulmaz
+            uc = {f for q in P for f in q.link_faces}
+            if len(uc) > 60: continue
+            Q = np.array([tuple(q) for q in c]); Q = Q-Q.mean(0); s3 = sorted(np.ptp(Q@np.linalg.eigh(Q.T@Q)[1],axis=0))      # parçanın kendi eksenlerinde boyutlar (dönük tahta da ince sayılır)
+            if (s3[1] < 0.045 and s3[2] > 0.12 and len(uc) <= 40) or (koru == 2 and (len(uc) <= 14 or (s3[0] < 0.028 and s3[2] > 0.06))):
+                for f in uc: ince.add(f.index)
+    for q in ince: bm.faces[q][im_] = 1
     bmesh.ops.delete(bm,geom=at,context='VERTS'); bm.to_mesh(o.data); T1 = sum(len(f.verts)-2 for f in bm.faces); bm.free()
     if not yaprak:
         # ışıyan yüzeyler (pano, avize, harf) dokunulmaz: yalnız ötekiler seçilip çökertilir
         me = o.data; c = np.empty(len(me.vertices)*4,np.float32); me.color_attributes["Col"].data.foreach_get("color",c); isik = c.reshape(-1,4)[:,3] > 0; bpy.context.tool_settings.mesh_select_mode = (False,False,True)
-        sec = np.array([not isik[list(q.vertices)].any() for q in me.polygons]); me.polygons.foreach_set("select",sec); me.edges.foreach_set("select",np.zeros(len(me.edges),bool)); me.vertices.foreach_set("select",np.zeros(len(me.vertices),bool)); Ts = sum(len(q.vertices)-2 for q,k_ in zip(me.polygons,sec) if k_)
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.decimate(ratio=max(0.05,min(1.,(pay*T0-(T1-Ts))/max(1,Ts)))); bpy.ops.object.mode_set(mode='OBJECT')
+        sec = np.array([not isik[list(q.vertices)].any() for q in me.polygons])
+        if koru: i_ = np.zeros(len(me.polygons),np.int32); me.attributes["ince"].data.foreach_get("value",i_); sec &= i_ == 0; print("İNCE",o.name,int(i_.sum()),"yüz korunur"); me.attributes.remove(me.attributes["ince"]); me = o.data
+        me.polygons.foreach_set("select",sec); me.edges.foreach_set("select",np.zeros(len(me.edges),bool)); me.vertices.foreach_set("select",np.zeros(len(me.vertices),bool)); Ts = sum(len(q.vertices)-2 for q,k_ in zip(me.polygons,sec) if k_)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.decimate(ratio=max(0.05,min(1.,(pay*T0-(T1-Ts))/max(1,Ts)))); bpy.ops.object.mode_set(mode='OBJECT'); print("PAY",o.name,round((pay*T0-(T1-Ts))/max(1,Ts),2))
     if "custom_normal" in o.data.attributes: o.data.attributes.remove(o.data.attributes["custom_normal"])
     agirlikli_bl.uygula(o,45.); return T0, sum(len(q.vertices)-2 for q in o.data.polygons)
 def yaz(ad,lod,ren):
@@ -76,7 +114,7 @@ for g in gr:
     me.materials.clear(); me.materials.append(bpy.data.materials.new(g)); o = bpy.data.objects.new(g,me); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     ren = bool(SIRA[g]) or g == "zemin"
     yed = o.data.copy() if g in UZ and not g.startswith("agac") else None
-    if g in ORTA: print("ORTA",g,sade(o,ORTA[g][0],esik=ORTA[g][1]))
+    if g in ORTA: print("ORTA",g,sade(o,ORTA[g][0],esik=ORTA[g][1],koru={"bina1":2,"cephe":2,"cop":2,"moped":2}.get(g,1 if g.startswith("bina") else 0)))
     b_ = yaz(g,"false" if g.startswith("agac") or g == "zemin" else "true",ren)
     if g in UZ and any(uzak(y) for y in YR.Y if y["ad"] == g): o.data = yed or o.data; print("SADE",g,sade(o,UZ[g],g.startswith("agac"))); b_ += yaz(g+"_u","false",ren)
     bpy.data.objects.remove(o)
