@@ -37,3 +37,7 @@
   Çizim / üçgen (önce → ara1): 1: 1147/2,15 M → 1260/2,57 M · 2: 1114/2,22 → 971/2,17 · 3: 1284/2,56 → 1294/2,58 · 4: 1471/3,00 → 1470/3,07 · 5: 1549/3,22 → 1582/3,39 · 6: 1543/3,39 → 1550/3,36 · 7: 1728/4,14 → 1707/4,06 · 8: 1548/4,27 → 1547/4,03. Kamera 1 üçgende sınırın (+0,4 M) %5 üstünde, çizimde +113.
   `IST3DCARP` PASS fark 0 (tezgâh); `IST3DYUZ` FAIL kotu 2 (P2 kule köşesi; zemin düzeltmesi henüz yeniden ölçülmedi); mor: tezgâh 0/0/0/0/9/1, gerçek bölümde yeniden ölçülecek.
   Hâlâ kötü: P4 kapı, kepenk ve pencere içleri zifiri; `ev31_12` kırık duvar ucu ve `ev31_11` sıva kenarı makasla kesilmiş gibi; ateşin üstünde kiremit rengi duman topakları (P5); kamera 3'te yakın taşta ince yarık ve bulanık yüz (P2, P1).
+- 20:22 · **ara1'e deneme sokağının iki karesi eklendi** (`9_deneme_goz.jpg`, `10_deneme_cati.jpg`; yüzde 1/5/50/95: 23/33/81/169 ve 16/34/92/222). On ev, küp, sepet, çuval ve ot kitin; sokak döşemesi, karşıdaki eski evler, ağaçlar ve koyunlar bugünkü şehrin. Kalkan evlerin arasına gerili çamaşır ipi ve bezi de susturuldu.
+  Birleştirme: hep görünen küçük yer parçaları, etek otları, iki kulenin izleri ve sancakları tek düğümde: 140 → 120 düğüm.
+  `IST3DCARP` PASS fark 0. `IST3DYUZ` FAIL kotu 2 (9'dan): sur, kule, niş, zemin ve kapı içi tam geçiyor; kalan ikisi P4 saçağı (55,1 cm, sınır 55) ve P3 kapı mili taşı (1,9 cm, sınır 1,55).
+  Kamera 1'in üçgen fazlası P5'in is lekelerinden: leke başına 2.400–15.600 üçgen; P5'e yazıldı.

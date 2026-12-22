@@ -46,7 +46,7 @@ func _eski_kalinti() -> void:
 	var n_u := 0
 	for n in dunya.find_children("*", "MeshInstance3D", true, false):
 		var yol := String(n.get_path())
-		if not yol.contains("/IstSehir/") or String(n.name).begins_with("Zemin") or n.mesh == null or n.get_meta("deneme_kes", null) == n.mesh:
+		if not yol.contains("/IstSehir/") or String(n.name).begins_with("Zemin") or n.mesh == null or (n.has_meta("deneme_kes") and n.get_meta("deneme_kes") == n.mesh):
 			continue
 		var x: Transform3D = n.global_transform
 		var k: AABB = x * (n.mesh as Mesh).get_aabb()
@@ -65,7 +65,7 @@ func _eski_kalinti() -> void:
 				var b := r.dot(YON)
 				var sy := r.dot(yan)
 				# sokağın kendisi (duvar dibi eşyası, üstten geçen ipler) ile iki yandaki on evin ayak izi; sıranın sonundaki eski komşu ev bütün kalır
-				var icte := b > -2.5 and b < 30.4 if absf(sy) < 3.0 else (b > 0.4 and b < (28.7 if sy < 0.0 else 30.5) and absf(sy) < 13.0)
+				var icte := b > -2.5 and b < 30.4 if absf(sy) < 3.0 else (b > 0.4 and b < (28.3 if sy < 0.0 else 30.5) and absf(sy) < 13.0)
 				if icte and c.y > IstGeo.h(c.x, c.z) + 0.06:
 					kesilen += 1
 				else:
@@ -82,6 +82,19 @@ func _eski_kalinti() -> void:
 			n.mesh = y
 			n_u += kesilen
 		n.set_meta("deneme_kes", n.mesh)
+	# yaşam katmanı: kalkan evlerin arasına gerili çamaşır ipi ve bezi (örnekli çizim)
+	var ip := 0
+	for n: MultiMeshInstance3D in dunya.find_children("Hayat_*", "MultiMeshInstance3D", true, false):
+		if not (n.name.begins_with("Hayat_bez") or n.name.begins_with("Hayat_kutu")):
+			continue
+		var mm := n.multimesh
+		for i in mm.visible_instance_count:
+			var t := mm.get_instance_transform(i)
+			var r := Vector2(t.origin.x, t.origin.z) - SOKAK
+			if absf(r.dot(YON) - 14.0) < 17.0 and absf(r.dot(yan)) < 4.0 and t.origin.y > IstGeo.h(t.origin.x, t.origin.z) + 2.0 and t.basis.determinant() != 0.0:
+				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), t.origin))
+				ip += 1
+	print("IST3DDENEME ip ve bez=", ip)
 	print("IST3DDENEME eski kalıntı üçgen=", n_u)
 
 

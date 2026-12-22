@@ -10,17 +10,19 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `sis_bas` için gölgelendiriciye değişken eklemene gerek yok: P6 onu motorun derinlik sisiyle veriyor, `ist3d.gdshader` motorun sisini kullanmaya devam etsin (kendi sisini yazarsan kit ile kişi ayrışır).
 
 ## P2 (sur)
-- **Teslim bc9e69ae ile çözüldü:** denizlik (+0,9), pencere kemeri, niş derinliği, (−16,93; 12,5–13,25) deliği. `IST3DYUZ sur_yuz` artık yalnız 2 noktada kalıyor: (−16,93; 2,25 ve 4,75; −4,25), yüz çarpışmadan 25 cm geride. Kule köşesi taşla kenetlenirken içeri biten sıraların boşluğundan kol duvarı (z −4,0) görünüyor; girinti 4 cm kalsın ama arkasında köşe taşının devamı olsun (`kule31_sol`).
+- **Son teslimle (dc4ccf77) hepsi çözüldü:** denizlik, pencere kemeri, niş derinliği, kule köşesindeki iki geri nokta. `IST3DYUZ sur_yuz`, `kule_nisi`, `kule_yan`, `kule_silmesi`: dışarıda 0, geride 0.
 - **Yakın taşta yarık** (bc9e69ae, kamera 3, ekranın sağı, 42 cm uzaktan): `kule31_sag_alt` k0'da x 3,636…3,640, y 1,52…1,60, z −4,238 boyunca pah ile yüz arasında üçgen eksik (0,5–3 mm); arkadaki harç (z −4,218) altın bir çizgi gibi görünüyor. k1'de yok. Pah kesiminde kalan ince üçgen atılıyor olmalı: bütün taşlarda aynı eşiği tara.
 - Aynı karede taşın pah köşesi yelpaze gibi üçgen üçgen parlıyor (köşe normali ortalanmamış), 40 cm'den taş yüzü bulanık.
 - Kule yan yüzleri z 5,35'te bitiyor; terasın arkası eski ağdan geliyor (P6 dikişi, bilgi için). Bütün kule seti "kara" dalgasında gerekir.
 - Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir. (Yeni teslimin karesi çekiliyor.)
 
 ## P3 (kapı)
+- **Kapı mili taşı** (`kapi_romanos_oda`, x ±2,33…2,48; y 0,112…0,119; z −3,18…−3,51): kamera 2, 6 ve 8'de kanadın dibinde küçük beyaz levha gibi duruyor; `IST3DYUZ kapi_boslugu`nun kalan tek noktası da bu (yürünen yüzden 1,9 cm yukarıda, sınır 1,55). 5 mm aşağı insin, tonu yanındaki eşik taşına yaklaşsın.
 - Açık kanadın demir kuşağı kanat çarpışmasından 1,4–1,9 cm çıkıyordu (y 0,75; z −3,25…−2). halkası 2,6 cm. P6 kanadı 2,6 cm duvara yanaştırarak çözdü; parça değişmesin.
 - Kapı odası eşiğinde tek köşe (2,326; 0,115; −3,507) tabandan 1,5 cm yukarıda. Önemsiz, kayda geçsin.
 
 ## P4 (evler)
+- **`ev_32_dukkan` kalkan duvarı kiremide değmiyor** (deneme sokağı, çatı karesi, sağdaki ilk ev; `sonra/ara1/10_deneme_cati.jpg`): duvarın üst eğik kenarı ile kiremidin altı arasında boydan boya 10–20 cm açık var, arkadaki evler ve ağaç görünüyor. Kalkan eğimi kiremidin altına kadar çıksın; on evin hepsini iki yan yüzden tara.
 - **e99e15e4'ten önceki ara teslimin oyun içi kareleri (kamera 1–8):**
   - `ev31_12` kırık duvar ucu (kamera 1, sol kenar, yakın): taş ve tuğlaların arkası yok, kâğıt gibi ince levhalar yan yana duruyor; tuğla uçları duvardan dışarı çıkıp havada bitiyor; önündeki sıva sivri tek bir levha. Duvar kalınlığı (0,5–0,6 m) dolu görünmeli.
   - `ev31_11` sokağa dik yan duvar (kamera 1, sol, güneşli): sarı sıvanın üst kenarı makasla kesilmiş dört eş diş; altındaki yüz 5 × 3 m tek parça ve boş. Dişler düzensiz, kenar 2–3 cm kalın olmalı.
@@ -41,6 +43,7 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
   - Hedef: 1 → 20–45, 5 → 30–60, 50 → 90–140, 99 ≤ 235. Kamera 1 ve 7'nin ortancası içeride, %99 dördünde de içeride. Alt uç dışarıda; kareleri inceledim, 12'nin altındaki pay kamera 2'de %9,3, 7'de %5,7 ve neredeyse tamamı P4'ün yanık kapı, kepenk ve pencere içi. Kamera 3 bütünüyle gölgede olduğu için ortancası 57.
   - Gölgedeki kireç taşı hakiye kaçmıyor: kırmızı − yeşil +7,8 (koridor) … +14,2 (kule), hepsinde kırmızı ≥ yeşil. Güneşteki yakın kemer taşı 227/197/148 (parlaklık ≈ 200, hedef 165–185): kamera 2'de fazla açık.
   - **Öneri: satırı bir daha koyultma ya da açma; bu hâliyle kilitlenebilir.** Kalan zifiri P4 kapısı düzelince yeniden ölçülür.
+- **Yerdeki is lekeleri üçgen yutuyor:** `yol_is31_*` k0'da leke başına 2.400–15.600 üçgen (k1'de 80–530). Yakın dilimde (z −40…−24) düz lekelere giden üçgen 94.587, döşemenin kendisi 45.165. Kamera 1 bu yüzden üçgen sınırının üstünde. k0 leke başına ≤ 1.500 olsun: taş kenarlarını izlesin, taş yüzünün içini bölmesin.
 - **Yangın dumanının dibi** (kamera 1, 4, 5, 7): `ocak_dumani` `yangin_payi` genç pufları kiremit rengi topaklara çeviriyor; alevden kopuk, duvarın önünde asılı kırmızı bulut gibi okunuyor. Parıltı yalnız ilk %6–8'de ve 0,2'yi geçmeden kalsın, `yukseklik` alevin içinden başlasın (0,85 → ≈ 0,5).
 - **KARAR 3 EK ölçümü, 5edd22b7'den önce** (oyunun son görüntüsü; tezgâh artık gerçek bölümle aynı sayıyı veriyor; yüzde 1/5/50/95). Solda bugünkü satır (ortam 0,68), sağda ortam × 1,3235 (= eskinin 0,90'ı), güneş aynı:
   - kamera 1: 8/26/113/196 → 9/29/116/200 · kamera 2: 6/7/61/205 → 6/7/69/210 · kamera 3: 7/10/57/169 → 7/13/63/170 · kamera 6: 6/7/31/169 → 6/7/37/171
