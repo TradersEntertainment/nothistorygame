@@ -942,6 +942,9 @@ const TEPKI_KALCA_YOL := 0.3
 const TEPKI_GOVDE_YOL := 0.07
 ## Klibe giriş ve klipten çıkış karışımı (sn). Çıkış 0,6: 0,4 ile victory_celebration çıkışı 8,5 m/s (w18 d e2)
 const TEPKI_GIRIS := 0.3
+## G38: klip başına oynatma hızı. agree'de sağ el ham klipte de 13-14°/kare (400°/sn) dönüyor (el_tepki): %76 hızla en çok 12.
+## Klibin aynı yeri oynar (süre hızla bölünür). GDERI_KALKIK0=1: 1,0
+const TEPKI_HIZ := {"agree": 0.76}
 const TEPKI_CIKIS := 0.6
 ## Klip sürerken kişi konuşmaya başlar ya da katman 1'e uygunluğu biterse klip en geç bu kadar sonra biter (sn)
 const TEPKI_KES := 0.4
@@ -1004,6 +1007,10 @@ func _cikis_karis(dt: float) -> void:
 static var KLIP_KALCA := not OS.has_environment("GDERI_KLIPKALCA0")
 
 
+static func _tepki_hiz(k: String) -> float:
+	return float(TEPKI_HIZ.get(k, 1.0)) if _kalkik else 1.0
+
+
 ## Rig._emote_yeni sorar: tür için klip oynatılacaksa süresi (sn), yoksa 0 (Rig kendi tween'iyle oynar)
 func tepki_klip(kind: String) -> float:
 	if not TEPKI_KLIP or ap == null or not _hazir or not TEPKI_KLIPLER.has(kind):
@@ -1026,7 +1033,7 @@ func tepki_klip(kind: String) -> float:
 		if en * olcek > TEPKI_GOVDE_YOL:
 			continue
 		_em_klip = k
-		_em_kalan = sure
+		_em_kalan = sure / _tepki_hiz(k)
 		return _em_kalan
 	return 0.0
 
@@ -1175,7 +1182,7 @@ func _animasyon(delta: float) -> void:
 		# karışımı; klip sürerken yürüme/boşta seçimi yapılmaz (erken dönüş)
 		_cik_klip = ""
 		if _anim != _em_klip:
-			ap.speed_scale = 1.0
+			ap.speed_scale = _tepki_hiz(_em_klip)
 			ap.play(_em_klip, TEPKI_GIRIS)
 			_anim = _em_klip
 		return
@@ -6201,7 +6208,11 @@ func _son_ic() -> void:
 			# ağırlığıyla (ω × 0,6, üstüne _jw_yumusat) çarpılınca kalkışta iki kez sönüyordu: dirsek %65 bükükken burulma %25
 			# (t 0,2 sn), %84'te %50 (0,3 sn). Bükülen ön kol içe dönmeden dışa bakıyor, el kalçanın yanından yana süpürüyordu
 			# (12 nihat on34, W19 FX-A kalan 5). Burulma ağırlığı jw'nin BURUL_W'de doyan smoothstep'i
-			var jek := (rig.jest_kol(z["yan"]) * Vector2(1.0, 1.0 if _fx3a0 else JEST_AVUC_KAT) + Vector2(0.0, float(JEST_AVUC.get(ad, 0.0)))) * (jw if _fxd0 else smoothstep(0.0, BURUL_W, jw))
+			var jek_w := jw if _fxd0 else smoothstep(0.0, BURUL_W, jw)
+			# G38: modele özel sabit avuç payı (fatih 0,43 rad) yayı izlemez; BURUL_W'de doyan ağırlıkla 2-3 karede açılıyordu (laugh
+			# dönüşü L 13,1°/kare). Kendi payı jestin bütün ağırlığı boyunca açılır
+			var jek := rig.jest_kol(z["yan"]) * Vector2(1.0, 1.0 if _fx3a0 else JEST_AVUC_KAT) * jek_w \
+				+ Vector2(0.0, float(JEST_AVUC.get(ad, 0.0))) * (smoothstep(0.0, 1.0, jw) if _kalkik else jek_w)
 			if not _fx3a0:
 				jek.y = minf(jek.y, JEST_AVUC_EN)
 			if rig.activity == "ride" and kv_dizgin_ok(z) and not OS.has_environment("GDERI_BINIS0"):
@@ -6733,6 +6744,31 @@ func _kol_sark(katman1: bool) -> void:
 static var _fxb := not OS.has_environment("GDERI_FXB0")
 ## Ön kolun koronal izdüşüm oranı (izdüşüm / boy) bu aralıkta: sarkıtmanın (1) ve bilek düzeltmesi 0 -> tam (_kol_sark3)
 const FXB_IZD := Vector2(0.35, 0.7)
+## G38 KALKIK ÖN KOL (kök, "tepki başında bilek dönmesi"): sarkıtmanın dirsek ve bilek düzeltmesi ön kolu koronal düzlemde üst kola
+## koşut yapar; kapısı (kol_g) yalnız omuz-bilek çizgisine bakıyordu. Klip dirseği büküp ön kolu kaldırınca (agree) çizgi hâlâ aşağı,
+## ön kolun koronal açısı ise 90°'yi geçip dönüyor: düzeltme ön kolu her karede başka yana çeviriyordu. Ölçü (tests/_k38/el_tepki,
+## 30 fps, nihat2 "nod"): el ön kola göre 31,6°/kare, dünyada 39,6° (ham klip 12 / 16°; sarkıtma kapalıyken 13). Düzeltme sarkan
+## kolun: dirseğin gerçek (3B) bükümü bu aralıkta söner (derece; boşta 20-45°). GDERI_KALKIK0=1: eskisi
+const KALKIK_DIRSEK := Vector2(50.0, 80.0)
+static var _kalkik := not OS.has_environment("GDERI_KALKIK0")
+## G38: düzeltmenin (ön kol r1, bilek rw) kendi dönüş hızı (rad/sn; 30 fps'te 4°/kare): düzeltme klibin hareketine kendinden hız
+## katmaz. Boştaki düzeltme yavaş değişir (< 1°/kare), dokunulmaz. Kol 0,4 sn işlenmediyse (tepki kilidi, eşya) doğrudan hedef
+const DUZ_DON_HIZ := deg_to_rad(120.0)
+var _duz_iz := {}
+
+
+func _duz_sinir(ad_k: String, q: Quaternion, dt: float, kare: int) -> Quaternion:
+	if not _kalkik:
+		return q
+	var e: Array = _duz_iz.get(ad_k, [])
+	if not e.is_empty() and kare - int(e[1]) <= 12:
+		var o: Quaternion = e[0]
+		var d := o.angle_to(q)
+		var en := DUZ_DON_HIZ * dt      # dt: son işlemeden bu yana geçen süre
+		if d > en and d > 1e-5:
+			q = o.slerp(q, en / d)
+	_duz_iz[ad_k] = [q, kare]
+	return q
 ## Rad/sn: salınan kolda taban bulunmayınca yumuşatılmış tabanın inişi
 const SALLA_TABAN_INIS := 0.5
 ## W20 FX-F KOŞU KOLU YANA AÇIK (alan F; koşuda abd 33-39°: kol_dinamik k0 asker_yeniceri L4..37 R6..38, nihat2 5..33, hikmet R 31):
@@ -6981,11 +7017,18 @@ const DUR_OMUZ_ON := 0.09
 const DUR_GERI1 := 0.15
 const DUR_DUZLES := 0.3
 ## Etekli giyside (_dur_etek 1: kaftan, cübbe) hedefler: kol yanda duramaz, bir ölçü önde ve bükük
-const DUR_ETEK_ON := 0.07
-const DUR_ETEK_DIRSEK := 0.42
+## G38 ETEKLİ DURUŞ (43o Fatih boşta: dirsek 35-38°, eller kalçanın 15-19 cm önünde "uyurgezer"): kaftanın yan genişliği kolu en az
+## 10-12° açar; kaçış payı kolu yine öne alıp bükerek kapatmaya çalışıyordu (KAC_DIRSEK 0,35 rad, DUR_KAC_ON 6 cm). Kaftanlı
+## insanda kol kumaşa yaslanıp aşağı sarkar. Ölçü (_fxa/kol_olc boşta, eski -> yeni): fatih dirsek 38/35 -> 24/24°, öne 15/16 ->
+## 6/10 cm, omuz-bilek 6/7 -> 11/13°; biz_kadin R 41 -> 23°, 20 -> 10 cm; minotto 34/32 -> 23/24°; theodoros, notaras, osm_ulema
+## 24-31 -> 18-23°; el giysi içinde %0 (kesiş L 6 -> 0), ön kol içeride aynı ya da az. GDERI_ETEKDUR0=1: eskisi
+static var _etekdur0 := OS.has_environment("GDERI_ETEKDUR0")
+static var DUR_ETEK_ON := 0.07 if _etekdur0 else 0.05
+static var DUR_ETEK_DIRSEK := 0.42 if _etekdur0 else 0.3
+static var DUR_ETEK_KAC_DIRSEK := KAC_DIRSEK if _etekdur0 else 0.1
 const DUR_KAC_IC := 0.3
 ## M: tam kaçışta (kaftan) kol ayrıca bu kadar öne (kaçış payının küpüyle: ceketlide söner)
-const DUR_KAC_ON := 0.06
+static var DUR_KAC_ON := 0.06 if _etekdur0 else 0.02
 
 
 ## Katman 2'de (konuşma) jest yapmayan kol: öne dönüşün ortalaması dirsek bükümünden ÖNCEKİ bilekten okunur, büküm bileği 4-6 cm
@@ -7008,7 +7051,7 @@ var _dur_fbon := {}      # yan harfi -> dirsek düzeltmesinin bileği öne taş�
 
 ## Kaçış payının dirsek bükümüne katkısı (rad)
 func _dur_kac_dirsek(kac: float) -> float:
-	return kac * KAC_DIRSEK if _fx3a0 else lerpf(kac * DUR_KAC_DIRSEK, kac * kac * KAC_DIRSEK, _dur_etek())
+	return kac * KAC_DIRSEK if _fx3a0 else lerpf(kac * DUR_KAC_DIRSEK, kac * kac * DUR_ETEK_KAC_DIRSEK, _dur_etek())
 
 
 ## W20 FX-A DURUŞ: giysi kalçadan aşağı açılıyor mu (kaftan, cübbe, uzun elbise: 1; ceket, hırka, kısa gömlek: 0). Dinlenme
@@ -7806,6 +7849,8 @@ func _kol_sark3(katman1: bool) -> void:
 			var fal := fa.length()
 			if fal > 1e-5:
 				izd = smoothstep(FXB_IZD.x, FXB_IZD.y, (fa - fwd * fa.dot(fwd)).length() / fal)
+				if _kalkik and (el - sh).length() > 1e-5:
+					izd *= 1.0 - smoothstep(KALKIK_DIRSEK.x, KALKIK_DIRSEK.y, rad_to_deg((el - sh).angle_to(fa)))      # G38 KALKIK ÖN KOL
 		# W20 FX-D ÖNE KAÇIŞ: üst kol kendi ekseninde içe döner (kaç x KAC_IC; ağırlık dirsek bükümüyle aynı). İskeletin (anim)
 		# pozu öne dönüş gibi taşınır (taban, bilek, yazım bununla); ön kol kuralları (koşutluk, dirsek bükümü, bilek) üst kolla
 		# dönen çerçevede (fwd_a, dis_a): bükülen ön kol öne-içe, el kalçanın/uyluğun önüne
@@ -7879,6 +7924,9 @@ func _kol_sark3(katman1: bool) -> void:
 				if absf(d1) > 1e-4:
 					r1 = Quaternion(eks_a, d1) * rfb
 					wr = el + r1 * (wr0 - el)
+		if _kalkik:
+			r1 = _duz_sinir(y + "r1", r1, dt, kare)
+			wr = el + r1 * (wr0 - el)
 		# (3) omuz->bilek çizgisi (bilekten önce: durum ve bilek açılımı hedefi için)
 		var d := wr - sh
 		d -= fwd * d.dot(fwd)
@@ -7908,6 +7956,7 @@ func _kol_sark3(katman1: bool) -> void:
 			bek = move_toward(float(_sark_bek.get(y, 0.0)), bek, BILEK_TAVAN_HIZ * dt)
 			_sark_bek[y] = bek
 			rw = _bilek_duzle(kb, m0, el, wr, wr0, r1 * qtw * pqs, dis_a, down, fwd_a, eks_a, gb * izd, bek, r1)
+		rw = _duz_sinir(y + "rw", rw, dt, kare)
 		var rh := rw * r1
 		var a_y := a
 		var tb := -INF
@@ -9801,6 +9850,8 @@ func _tepsi_el(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var alt := tx * (tb[0] as Vector3) + (yan * cos(TEPSI_EL_ACI) - on * sin(TEPSI_EL_ACI)) * R - yuk * 0.004
 	# Bırakış: eller parmak yönünün tersine (geriye ve dışa) kayar, tepsinin altından çıkar
 	alt -= fd * float(hn.get_meta("fxe_el", 0.0))
+	# G38: el çekilirken tabanın altında yalnız aşağı kıvrık parmak uçları kalır; avuç o kadar kalkar, uçlar tabana değer
+	alt += yuk * float(hn.get_meta("fxe_kalk", 0.0))
 	z["kv_tur"] = "duz"
 	z["kv_yassi"] = true
 	var r_s := 0.25 / olc

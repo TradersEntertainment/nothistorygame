@@ -93,6 +93,17 @@ const TABLO := {
 	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
 }
 
+## G38 TARAK (kök, "jest yapan el yarı yumruk", boşta "C/pençe"): poz tabloları (RAHAT, JEST_PARMAK) kök eklemi parmak yönü f0'ın
+## düzleminden (n0) sayıyor. Tripo modellerinin çoğunda parmaklar dinlenmede tarak kemiklerine (Hand -> Middle1: elin sırtı) göre
+## zaten avuca bükük; ölçü (tests/_k38/el_olc, deri kesitleriyle doğrulandı el_ag): nihat2 33 / 30°, buro_riza 31 / 36°,
+## asker_yeniceri 32 / 23°, azap2 23 / 8° (iki eli farklı!), hikmet 23 / 20°, biz_kadin 18 / 14°, theodoros 8 / 11°, fatih 0 / 3°.
+## Bilek ise tarak eksenine göre düzleniyor (GDeri._jest_sapma): jestte orta parmak el sırtından 57°, serçe 66° bükülüp avucun
+## üstüne kapanıyor, arkadan yumruk okunuyordu. Rahat, açık ve jest pozunda kök eklemden bu pay düşülür: tablo her modelde
+## tarak düzleminden sayılır (Fatih'in eli ölçü). Kavramalar (guc, kart, cimdik, yassi) f0/n0 çerçevesinde hesaplandığından değişmez.
+## GDERI_TARAK0=1: eskisi
+static var _tarak := not OS.has_environment("GDERI_TARAK0")
+const TARAK_EN := 38.0
+
 static var _el: Dictionary = {}
 static var _poz: Dictionary = {}
 
@@ -180,6 +191,8 @@ static func el_bilgi(sk: Skeleton3D, ad: String, y: String) -> Dictionary:
 	b["s"] = s
 	b["hq0"] = Quaternion(hb)
 	b["avuc_l"] = hb.inverse() * (av - hg.origin)
+	# G38 TARAK: tarak ekseninin (elin sırtı) parmak düzleminden el sırtına açısı (derece): parmakların dinlenmedeki kök bükümü
+	b["on_kiv"] = clampf(rad_to_deg(asin(clampf(-(m1 - hg.origin).normalized().dot(nn), -1.0, 1.0))), 0.0, TARAK_EN) if _tarak else 0.0
 	b["kok_f"] = (m1 - av).dot(f0)
 	b["kok_n"] = (m1 - av).dot(nn)
 	b["eklem"] = eklem
@@ -1010,7 +1023,7 @@ static func _parmak_zincir(bilgi: Dictionary, k0: int, n: int, aci: Array, k_aci
 ## başlayarak her boğum, ucu silindirin (merkez: avuç ortasından n yönünde AVUC_YARI + r, yarıçap r + PARMAK_YARI)
 ## çevresine değdirecek en küçük açıyla bükülür (en çok 105°).
 static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> PackedFloat32Array:
-	var anahtar := "%s|%s|%.4f" % [bilgi["id"], tur, r_s]
+	var anahtar := "%s|%s|%.4f|%.1f" % [bilgi["id"], tur, r_s, float(bilgi.get("on_kiv", 0.0))]
 	if _poz.has(anahtar):
 		return _poz[anahtar]
 	var eklem: Array = bilgi["eklem"]
@@ -1045,6 +1058,8 @@ static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> P
 						else float(RAHAT.get(p, RAHAT["Middle"])[mini(j, 2)]) * ka
 			elif p == "Thumb":
 				out[k + j] = GUC_BAS[mini(j, 2)]
+			if j == 0 and p != "Thumb" and tur in ["rahat", "jest", "acik"]:
+				out[k] -= float(bilgi.get("on_kiv", 0.0))      # G38 TARAK
 		if tur != "rahat" and tur != "acik" and tur != "jest" and p != "Thumb":
 			# Kök: avuç ortasından parmak yönünde kok_f, avuç yüzeyinde
 			var pos := Vector2(bilgi["kok_f"], 0.0)

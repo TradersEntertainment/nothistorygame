@@ -91,7 +91,7 @@ const TUCK_EL := -0.55
 ## eksi) ve eller omuzdan 0,32–0,41 m önde, göğüs-yaka hizasındaydı. Şimdi üst kol gövdenin yanında (x artı), dirsek bükük:
 ## ön kol öne ve içe, el göğsün altında-bel önünde (omuzdan 0,20–0,31 m önde, 0,27–0,41 m aşağıda). Avuç dönüşü modele göre
 ## ayrıca (GDeri.JEST_AVUC: Fatih'in avucu dinlenmede öbür modellerden ~25° ters yuvarlanmış).
-const JEST_MODEL := [
+const JEST_MODEL_TEMEL := [
 	[0.05, 0.08, -0.06, 0.04, -1.45, -0.35, -0.85, 0.0, 0.42, 0.1],     # sağ el göğsün altında açıklar, sol kol gevşek
 	[0.08, 0.08, 0.13, 0.12, -1.4, -1.6, -0.75, -0.65, 0.42, 0.32],     # iki el bel önünde (asimetrik)
 	[-0.06, 0.04, 0.1, 0.1, -0.35, -1.65, 0.0, -0.7, 0.1, 0.42],       # sol el göğsün altında açıklar
@@ -122,6 +122,25 @@ const JEST_MODEL := [
 	[0.08, 0.14, 0.23, 0.12, -1.55, -1.7, -0.75, -0.7, 0.42, 0.32],     # 9 iki el bel önünde (asimetrik)
 	[-0.06, 0.04, 0.23, 0.16, -0.35, -1.7, 0.0, -0.7, 0.1, 0.42],       # 10 sol el göğsün altında açıklar
 ]
+## G38 JEST YÜKSEKLİĞİ (kök, "jest eli yarı yumruk", ikinci pay): ön kol yatay ve içe dönük uzanıyordu; dinleyenden (oyun) ve 3/4
+## önden (on34) bakınca uzak el tam kameraya doğruluyor, parmaklar kendi boyunca görünüyordu. Ölçü (tests/_k38/el_secim: elin ve
+## parmağın kameraya dik düşen boy oranı): nihat2 8 L_ on34 aynası 0,21/0,24, karşıdan 0,49/0,40; 10 R_ on34 parmak 0,12. Dirsek
+## 0,1-0,4 rad daha bükük (ön kol yataydan 5° yerine 25-30° yukarı), avuç biraz daha içe: 0,59 / 0,67; parmaklar yukarı-öne
+## yelpaze açılır, başparmak ayrı okunur. On beş modelde kareyle bakıldı (cübbelilerde el giysinin dışında). [öğe, alan, fark]
+## GDERI_JESTYUK0=1: eskisi
+const JEST_YUK := [[5, 4, -0.25], [7, 5, -0.3], [8, 4, -0.35], [8, 8, -0.2], [9, 4, -0.4], [9, 8, -0.2], [9, 5, -0.1], [9, 9, 0.1],
+	[10, 5, -0.35], [10, 9, -0.2]]
+static var JEST_MODEL: Array = _jest_tablo()
+
+
+static func _jest_tablo() -> Array:
+	var t: Array = JEST_MODEL_TEMEL.duplicate(true)
+	if not OS.has_environment("GDERI_JESTYUK0"):
+		for f: Array in JEST_YUK:
+			t[f[0]][f[1]] += float(f[2])
+	return t
+
+
 ## Jest seçim ağırlıkları ve jesti yapan el (iki elli jestler azınlıkta: çoğu konuşmacı tek eliyle anlatır, öbür el
 ## dinlenir). Yeni jest %70 olasılıkla önceki jestin eliyle yapılır (el her 1–2 sn'de değişmesin). JEST_SECIM yalnız ilk
 ## beş pozu seçer (eski dal); 5-10 konuşma planının.
