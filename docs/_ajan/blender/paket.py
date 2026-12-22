@@ -4,7 +4,7 @@ import json, struct, sys, os, glob
 import numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
-HED = "/root/is/imp_b1/assets/models/g/mekan_b1/"
+HED = os.environ.get("HED", "/home/user/nothistorygame/assets/models/g/mekan_b1/")
 KAY = "/root/is/blender/"
 
 DOKU = """[remap]

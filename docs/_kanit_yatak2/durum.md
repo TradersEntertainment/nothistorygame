@@ -1,3 +1,4 @@
 # YATAK 2 — durum (UTC)
 
 - 18:37 · Kaynaklar `/root/is/blender/`, Godot 4.4.1 ve küçük proje (`docs/_ajan/blender/yatak/kucuk/`) kuruldu. Bugünkü yedi kare yeniden üretildi (`bugun_7/`; `1_yatis` girdideki `bugun_a` ile piksel farkı ortalama 0,6/255: aynı kare). Kare 3'te yazılmamış kusur: pencere yanağının yüzleri ters (duvar kalınlığı görünmüyor, dışarısı aralıktan sızıyor).
+- 19:17 UTC: Oda modeli baştan yazıldı (oda.py, parca.py) ve kumaşlar benzetimle üretildi: battaniye, çarşaf katı, yastık, perdeler, ceket + kollar + devrik yaka + kravat, bez çanta, havlu, tişört. Ortak zincir (dokular → üç yönlü ışık → 2048×1024 panorama → paket) 512 denemede hatasız yürüyor; henüz oyuna girmedi, puan yok. Hâlâ kötü: üçgen toplamı 448 bin (sınır 320 bin), seyreltiliyor; sepetteki gömlek benzetimi tişörtün içine geçtiği için çıkarıldı.

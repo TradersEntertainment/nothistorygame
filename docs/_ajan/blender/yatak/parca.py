@@ -22,10 +22,10 @@ class yog:
     def __enter__(s): YOG.append(s.k)
     def __exit__(s, *a): YOG.pop()
 _ekle0 = kit.ekle
-def ekle(bm, mat, p=(0,0,0), r=(0,0,0), duz=False, eksen=None, ad="p"): o = _ekle0(bm, mat, p, r, duz, eksen, ad); o["yog"] = YOG[-1]; return o
+def ekle(bm, mat, p=(0,0,0), r=(0,0,0), duz=False, eksen=None, ad="p"): o = _ekle0(bm, mat, p, r, duz, eksen, ad); a = o.data.attributes.new("yog", 'FLOAT', 'FACE'); a.data.foreach_set("value", [YOG[-1]]*len(o.data.polygons)); return o
 kit.ekle = ekle
-def agdan(V, F, mat, L=None, p=(0,0,0), r=(0,0,0), eksen=0, ad="ag", sert=False):
-    """hazır ağ; L: malzeme koordinatı (kumaşta dikilmemiş yer)"""
+def agdan(V, F, mat, L=None, p=(0,0,0), r=(0,0,0), eksen=0, ad="ag", sert=False, uv=None, kat=None):
+    """hazır ağ; L: malzeme koordinatı (kumaşta dikilmemiş yer); uv: köşe başına hazır açılım (tek ada, dikişsiz); kat(yüzün L ortalaması) → ada kayması"""
     bm = bmesh.new(); vs = [bm.verts.new(tuple(float(q) for q in v)) for v in V]
     for f in F:
         if len(set(f)) > 2:
@@ -33,6 +33,11 @@ def agdan(V, F, mat, L=None, p=(0,0,0), r=(0,0,0), eksen=0, ad="ag", sert=False)
             except ValueError: pass
     o = ekle(bm, mat, p, r, eksen=eksen, ad=ad)
     if L is not None: o.data.attributes["loc"].data.foreach_set("vector", np.asarray(L, np.float32).ravel())
+    if uv is not None:
+        me = o.data; ul = me.uv_layers.new(name="UVMap"); uv = np.asarray(uv, float); a = me.attributes.new("kum", 'INT', 'FACE'); a.data.foreach_set("value", [1]*len(me.polygons))
+        for f in me.polygons:
+            k = kat(np.asarray(L)[list(f.vertices)].mean(0)) if kat else 0.
+            for q, v in zip(f.loop_indices, f.vertices): ul.data[q].uv = (uv[v][0]+k, uv[v][1])
     return keskin(o, 40) if sert else o
 def nrm(V, F):
     V = np.asarray(V, float); N = np.zeros_like(V)
@@ -45,28 +50,30 @@ def kenarlar(F):
     for f in F:
         for a, b in zip(f, f[1:]+f[:1]): say[(a, b)] = say.get((a, b), 0)+1
     return [(a, b) for (a, b) in say if (b, a) not in say]
-def kumas_ekle(V, F, L, mat, kal=0.004, ic=None, serit=None, ad="kumas", ters=False, sis=0., **k):
-    """kalınlıklı kumaş: dış yüz + yuvarlak kenar (etek) + iç yüz. serit: iç yüzün yalnız kenardan bu kadar yüz halkası (None: hepsi); ic: iç yüz malzemesi"""
+def kumas_ekle(V, F, L, mat, kal=0.004, ic=None, serit=None, ad="kumas", ters=False, eks=(0, 2), kat=None, sub=0, **k):
+    """kalınlıklı kumaş: dış yüz + yuvarlak kenar (etek, aynı adada) + iç yüz. serit: iç yüzün yalnız kenardan bu kadar yüz halkası (None: hepsi, 0: yok);
+       ic: iç yüz malzemesi; eks: L'nin açılımda kullanılan iki ekseni"""
     V = np.asarray(V, float); L = np.asarray(L, float); F = [tuple(int(i) for i in f) for f in F]
     if ters: F = [f[::-1] for f in F]
-    N = nrm(V, F); E = kenarlar(F); D = V+N*kal/2; I = V-N*kal/2; kn = {a for e in E for a in e}
-    # kenar yönü: yüzün dışına, kenara dik
-    T = np.zeros_like(V)
-    for a, b in E: t = np.cross(V[b]-V[a], (N[a]+N[b])/2); T[a] += t; T[b] += t
-    T /= np.maximum(np.linalg.norm(T, axis=1), 1e-12)[:, None]; sr = sorted(kn); no = {v: i for i, v in enumerate(sr)}; r = kal/2+sis; n = 5 if kal > 0.006 else 3
-    o = agdan(D, F, mat, L, ad=ad, **k)
-    VV, LL, FF = [], [], []
+    N = nrm(V, F); E = kenarlar(F); D = V+N*kal/2; I = V-N*kal/2; UV = L[:, eks]; T = np.zeros_like(V); TL = np.zeros_like(UV); yuz = {}
+    for f in F:
+        for x, y in zip(f, f[1:]+f[:1]): yuz[(x, y)] = f
+    for x, y in E:
+        t = np.cross(V[y]-V[x], (N[x]+N[y])/2); T[x] += t; T[y] += t; o_ = UV[list(yuz[(x, y)])].mean(0); d = UV[y]-UV[x]; n_ = np.array((d[1], -d[0])); n_ = n_ if n_.dot(o_-UV[x]) < 0 else -n_; TL[x] += n_; TL[y] += n_
+    T /= np.maximum(np.linalg.norm(T, axis=1), 1e-12)[:, None]; TL /= np.maximum(np.linalg.norm(TL, axis=1), 1e-12)[:, None]; sr = sorted({v for e in E for v in e}); no = {v: i for i, v in enumerate(sr)}; r = kal/2; n = 4 if kal > 0.006 else 2
+    VV, LL, UU, FF = list(D), list(L), list(UV), list(F); b0 = len(VV); ix = lambda v, q: v if q == 0 else b0+no[v]*n+q-1
     for v in sr:
-        for q in range(n+1): a = math.pi*q/n; VV.append(V[v]+T[v]*math.sin(a)*r+N[v]*math.cos(a)*(kal/2)); LL.append(L[v]+np.array((0, .5+.002*q, 0)))
-    for a, b in E:
-        for q in range(n): FF.append((no[a]*(n+1)+q, no[a]*(n+1)+q+1, no[b]*(n+1)+q+1, no[b]*(n+1)+q))
-    agdan(VV, FF, mat, LL, ad=ad+"_etek", **k)
-    if serit is not None:
-        s = set(kn); G = [f for f in F if any(i in s for i in f)]
-        for _ in range(serit-1): s |= {i for f in G for i in f}; G = [f for f in F if any(i in s for i in f)]
-        kul = sorted({i for f in G for i in f}); m = {v: i for i, v in enumerate(kul)}; IV, IL, IF = I[kul], L[kul], [tuple(m[i] for i in f)[::-1] for f in G]
-    else: IV, IL, IF = I, L, [f[::-1] for f in F]
-    if serit != 0: agdan(IV, IF, ic or mat, IL, ad=ad+"_ic", **k)
+        for q in range(1, n+1): a = math.pi*q/n; VV.append(V[v]+T[v]*math.sin(a)*r+N[v]*math.cos(a)*r); uz = r*a; l = L[v].copy(); l[list(eks)] += TL[v]*uz; LL.append(l); UU.append(UV[v]+TL[v]*uz)
+    for x, y in E:
+        for q in range(n): FF.append((ix(y, q), ix(x, q), ix(x, q+1), ix(y, q+1)))
+    o = agdan(VV, FF, mat, LL, ad=ad, uv=UU, kat=kat, **k)
+    if sub: md = o.modifiers.new("s", 'SUBSURF'); md.levels = md.render_levels = sub
+    if serit != 0:
+        G = F
+        if serit is not None:
+            s = set(sr); G = [f for f in F if any(i in s for i in f)]
+            for _ in range(serit-1): s |= {i for f in G for i in f}; G = [f for f in F if any(i in s for i in f)]
+        kul = sorted({i for f in G for i in f}); m = {v: i for i, v in enumerate(kul)}; agdan(I[kul], [tuple(m[i] for i in f)[::-1] for f in G], ic or mat, L[kul], ad=ad+"_ic", uv=UV[kul]*np.array((-1, 1)), kat=kat, **k)
     return o
 # ------------------------------------------------------------------ profiller
 def yuvar(P, r, n=3):
@@ -91,7 +98,7 @@ def cerceve(w, h, prof, mat, p=(0,0,0), r=(0,0,0), ic_=False):
     s = -1. if ic_ else 1.; prof = [(d, q) for d, q in prof]
     with ic(p, r):
         for a, u, k in ((0, w, h/2), (180, w, h/2), (90, h, w/2), (-90, h, w/2)):
-            with ic((0, 0, 0), (0, 0, a)): cubuk(u, [(s*d, q) for d, q in prof], mat, (0, k, 0), m0=s, m1=s)
+            with ic((0, 0, 0), (0, 0, a)): cubuk(u, [(s*d, q) for d, q in prof], mat, (0, k, 0), m0=1., m1=1.)
 def levha_delik(w, h, delik, derin, mat, pah=0.003, arka=0.03, p=(0,0,0), r=(0,0,0), eksen=0):
     """ön yüzü z=0 düz levha, dikdörtgen çukurlar (x0,x1,y0,y1); tek ağ, pahlı"""
     xs = sorted({-w/2, w/2, *[q for d in delik for q in d[:2]]}); ys = sorted({-h/2, h/2, *[q for d in delik for q in d[2:4]]}); bm = bmesh.new(); G = {(i, j): bm.verts.new((x, y, 0)) for i, x in enumerate(xs) for j, y in enumerate(ys)}
@@ -193,3 +200,14 @@ def yaprak_sayfa(h="d9cfb6"):
     """kitap ağzı: ince yaprak çizgileri (loc.y yükseklik)"""
     def f(m): c = z.hx(h); d = m.ayir(m.dunya); s = m.mat('SINE', m.mat('MULTIPLY', d[2], TAU/.0034)); g = m.gur(m.olc(m.dunya, (3., 3., 160.)), 1., 2); return m.son(m.kar(m.ara(m.mat('ADD', m.mat('MULTIPLY', s, .25), g), .2, .9), kati(c, .72), kati(c, 1.06)), .9, 0., s, .0002)
     return z._bir("sayfa"+h, f)
+
+def krt(h="b48a5a"):
+    """karton: düz, hafif oluk"""
+    def f(m): c = z.hx(h); d = m.ayir(m.loc); g = m.gur(m.dunya, 5., 3, .5); return m.son(m.kar(m.ara(g, .3, .7), kati(c, .86), kati(c, 1.06)), .88, 0., m.mat('SINE', m.mat('MULTIPLY', d[0], TAU/.0085)), .00012)
+    return z._bir("krt"+h, f)
+def hasir(h="a5814c"):
+    def f(m): c = z.hx(h); g = m.gur(m.olc(m.loc, (6., 60., 60.)), 1., 3, .6); g2 = m.gur(m.dunya, 7., 3); return m.son(m.kar(m.mat('MULTIPLY', m.rnd, .4), m.kar(m.ara(g, .3, .72), kati(c, .6), kati(c, 1.12)), kati(c, .55)), .72, 0., g, .0005)
+    return z._bir("hasir"+h, f)
+def yaprak(h="2f5a34"):
+    def f(m): c = z.hx(h); d = m.ayir(m.attr("resuv").outputs["Vector"]); o = m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', d[0], .5)), .010, .032, 1., 0.); y = m.ara(m.mat('PINGPONG', m.mat('ADD', d[1], m.mat('MULTIPLY', m.mat('ABSOLUTE', m.mat('SUBTRACT', d[0], .5)), -.55)), .055), .0, .010, 1., 0.); g = m.gur(m.loc, 14., 3); a = m.kar(m.ara(g, .3, .7), kati(c, .75), kati(c, 1.2)); a = m.kar(m.mat('MULTIPLY', m.mat('MAXIMUM', o, m.mat('MULTIPLY', y, .4)), .6), a, z.hx("a8bf78")); return m.son(a, .46, 0., m.mat('SUBTRACT', 0., m.mat('MAXIMUM', o, m.mat('MULTIPLY', y, .5))), .0008)
+    return z._bir("yaprak"+h, f)

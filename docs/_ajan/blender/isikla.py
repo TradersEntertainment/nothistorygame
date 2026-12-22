@@ -33,7 +33,7 @@ for a in SAH:
     if a in getattr(isik, "YER", {}):
         x, y_, zz, r = isik.YER[a]
         for o in ms: o.matrix_world = isik.C4 @ isik.T((x, y_, zz)) @ isik.R(0, r, 0) @ isik.C4.inverted() @ o.matrix_world
-    OB[a] = [o for o in ms if any(n.type == 'TEX_IMAGE' for s in o.material_slots for n in s.material.node_tree.nodes)][0]
+    OB[a] = [o for o in ms if any(n.type == 'TEX_IMAGE' for s in o.material_slots for n in s.material.node_tree.nodes)] or [None]; OB[a] = OB[a][0]
 isik.isiklar(sc)
 if hasattr(isik, "kabuk"): isik.kabuk(sc)
 LAMBA = [o for o in sc.objects if o.type == "LIGHT"]; CANLI = [LAMBA[i] for i in getattr(isik, "CANLI", [])]; ISIYAN = [n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "EMISSION"]

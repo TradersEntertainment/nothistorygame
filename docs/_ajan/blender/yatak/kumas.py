@@ -9,26 +9,22 @@ def yatak_carpan(ortu=True):
     kutu_c((1.13, 0.43, 0.045), (0, 0.325, 1.027), pah=0.015, sur=25.)
     kutu_c((0.12, 2.4, 2.6), (-0.74, 1.2, 0), pah=0.0)           # duvar
 def battaniye():
-    temiz(); yatak_carpan(); nx, nz = 136, 156; u0, u1, v0, v1 = -0.68, 0.80, -0.36, 1.30; V, R, H = [], [], []
-    a = math.radians(4.)
+    """ağır yün battaniye: düz serilir, diz izi; baş kenarı ayak ucuna doğru (kapı yanı daha çok) çekilir → çapraz, büyük katlar"""
+    temiz(); yatak_carpan(); nx, nz = 100, 112; u0, u1, v0, v1 = -0.68, 0.82, -0.40, 1.28; V, R = [], []; a = math.radians(3.5)
     for j in range(nz+1):
         for i in range(nx+1):
-            u = u0+(u1-u0)*i/nx; v = v0+(v1-v0)*j/nz; R.append((u, 0.60, v)); x = u*math.cos(a)+v*math.sin(a)*0.6; zz = -u*math.sin(a)*0.55+v
-            x *= 0.965; zz = zz*0.955+0.02                                   # boyundan kısa serilir: fazlası kat olur
-            V.append((x, 0.60+0.030*g_(u, v, 1., 2.6)+0.022*g_(u+0.6*v, v, 4., 5.), zz))
-    d1 = kure_c((0.15, 0.20, 0.30), (-0.14, 0.52, 0.10), sur=20.); d2 = kure_c((0.11, 0.13, 0.42), (0.17, 0.50, 0.34), sur=20.)      # bacaklar: çekilince çöken diz izi
-    oynat(d1, [(34, (0, 0, 0)), (62, (0.03, -0.15, 0.06))]); oynat(d2, [(34, (0, 0, 0)), (62, (0.0, -0.13, 0.02))])
+            u = u0+(u1-u0)*i/nx; v = v0+(v1-v0)*j/nz; R.append((u, 0.60, v)); V.append((u*math.cos(a)+v*math.sin(a)*0.6, 0.585+0.016*g_(u, v, 1., 2.0), -u*math.sin(a)*0.55+v))
+    diz = lambda: (kure_c((0.13, 0.17, 0.26), (-0.12, 0.50, 0.20), sur=12.), kure_c((0.10, 0.12, 0.44), (0.19, 0.48, 0.42), sur=12.))
+    d1, d2 = diz(); oynat(d1, [(38, (0, 0, 0)), (62, (0.02, -0.11, 0.04))]); oynat(d2, [(38, (0, 0, 0)), (62, (0.0, -0.10, 0.02))])
     F = izgara(nx, nz); H = np.array(V); pin = {}
-    # kapı yanındaki üst köşe avuçlanıp ayak ucuna çekilir: çapraz gergi katları
-    for k, (u, y, v) in enumerate(R):
-        r = math.hypot(u-0.40, v+0.30)
-        if r < 0.045: pin[k] = 1.
-    for k in pin: H[k] += (-0.10, 0.035, 0.17)
-    A = coz(V, F, R, 46, pin, H, (24, 44), kutle=0.10, ger=35., kes=9., bukul=1.6, kend=0.0065, mes=0.007, sur=25., ad="battaniye1")
-    # bırakılır, çöker
-    temiz(); yatak_carpan(); d1 = kure_c((0.15, 0.20, 0.30), (-0.14, 0.52, 0.10)); d2 = kure_c((0.11, 0.13, 0.42), (0.17, 0.50, 0.34))
-    oynat(d1, [(1, (0.012, -0.06, 0.02)), (14, (0.03, -0.155, 0.06))]); oynat(d2, [(1, (0, -0.05, 0)), (14, (0, -0.13, 0.02))])
-    B = coz(A, F, R, 60, None, kutle=0.10, ger=35., kes=9., bukul=1.6, kend=0.0065, mes=0.007, sur=30., ad="battaniye2")
+    for i in range(nx+1):
+        u = R[i][0]; k = i
+        if u > 0.60 or u < -0.55: continue
+        q = (u+0.55)/1.15; pin[k] = 1.; H[k] += (-0.05*q, 0.020+0.020*math.sin(q*7.), 0.09+0.16*q**1.4+0.012*math.sin(q*11.))
+    P = dict(kutle=0.16, ger=60., kes=22., bukul=9., kend=0.0065, mes=0.007, kalite=6)
+    A = coz(V, F, R, 50, pin, H, (6, 40), sur=14., ad="battaniye1", **P)
+    temiz(); yatak_carpan(); d1, d2 = diz(); oynat(d1, [(1, (0.010, -0.055, 0.02)), (14, (0.02, -0.115, 0.04))]); oynat(d2, [(1, (0, -0.05, 0.01)), (14, (0, -0.105, 0.02))])
+    B = coz(A, F, R, 40, None, sur=25., ad="battaniye2", **P)
     B = yumusat(B, F, 2, .35); kaydet("battaniye", B, F, [(r[0], 0., r[2]) for r in R], kenar=np.array([u0, u1, v0, v1]), n=np.array([nx, nz]))
 def carsaf():
     """battaniyenin baş kenarını saran ince çarşaf: iki kat (uç içe kıvrık)"""
@@ -68,18 +64,18 @@ def yastik():
     # yastığın içi ağız çizgisinde biter: iki yüz orada ince bir dikişle tutulur (şişkinlik ağza taşmasın)
     V = np.array(V); c, s = math.cos(math.radians(9)), math.sin(math.radians(9)); V = np.stack([V[:, 0]*c+V[:, 2]*s, V[:, 1], -V[:, 0]*s+V[:, 2]*c], 1)+np.array((0.02, 0.64, -0.735))
     b = kure_c((0.105, 0.085, 0.125), (0.0, 0.92, -0.735), sur=8.); oynat(b, [(26, (0, 0, 0)), (54, (0, -0.215, 0)), (66, (0, -0.215, 0)), (76, (0, 0, 0))])
-    A = coz(V, F, R, 92, None, basinc=13., bgrup=bas, kutle=0.05, ger=30., kes=6., bukul=0.10, kend=0.004, mes=0.004, sur=12., sonum=10., ad="yastik")
+    A = coz(V, F, R, 92, None, basinc=9., bgrup=bas, kutle=0.05, ger=30., kes=6., bukul=0.10, kend=0.004, mes=0.004, sur=12., sonum=10., ad="yastik")
     kaydet("yastik", yumusat(A, F, 1, .3), F, [(r[0], 0. if r[1] < 0 else 0.7, r[2]) for r in R])
 def perde(ad, xa, xb, kv, zz, w, yalt, carp, dn=1.0):
     """pilili perde: halkalardan asılır, kendi ağırlığıyla kıvrılır"""
-    temiz(); [f() for f in carp]; nx, ny = kv*18, int((2.165-yalt)/0.022); V, R, pin = [], [], []; bol = (xb-xa); rn = np.random.default_rng(len(ad)); fz = rn.uniform(-.25, .25, kv*2+2)
+    temiz(); [f() for f in carp]; nx, ny = kv*15, int((2.165-yalt)/0.030); V, R, pin = [], [], []; bol = (xb-xa); rn = np.random.default_rng(len(ad)); fz = rn.uniform(-.25, .25, kv*2+2)
     for j in range(ny+1):
         t = j/ny
         for i in range(nx+1):
-            q = i/nx; f = TAU*kv*q; am = 0.030*(0.8+0.35*g_(q*kv*.9, 0., 3.)); R.append((q*w, -t*(2.165-yalt), 0.)); pf = f+0.5*g_(q*4., t*1.3, 7.)*min(1, t*3)*2.2
+            q = i/nx; f = TAU*kv*q; am = 0.030*(0.85+0.9*g_(q*kv*.9, t*.8, 3.)); R.append((q*w, -t*(2.165-yalt), 0.)); pf = f+3.2*g_(q*3.1, t*1.1, 7.)*min(1, t*2.2)+.6*math.sin(t*2.4+q*5)*min(1, t*2)
             V.append((xa+bol*q+0.010*g_(q*5., t*2., 1.)*min(1, t*4), 2.165-t*(2.165-yalt), zz+am*math.sin(pf)*(0.55+0.45*min(1, t*5))))
             if j == 0: pin.append(len(V)-1)
-    F = izgara(nx, ny); A = coz(V, F, R, 70, pin, None, kutle=0.10, ger=30., kes=5., bukul=0.35, kend=0.005, mes=0.004, sur=10., hava=2.5, ad=ad)
+    F = izgara(nx, ny); A = coz(V, F, R, 60, pin, None, kutle=0.10, ger=30., kes=5., bukul=0.6, kend=0., mes=0.004, sur=10., hava=2.5, kalite=5, ad=ad)
     kaydet(ad, yumusat(A, F, 1, .3), F, [(r[0], r[1], 0.) for r in R], n=np.array([nx, ny]))
 def perde_sol(): perde("perde_sol", -0.86, -0.36, 7, -1.705, 1.05, 0.10, [lambda: kutu_c((4, 2.6, 0.1), (0, 1.3, -1.850), pah=0), lambda: kutu_c((0.45, 0.50, 0.40), (-0.45, 0.25, -1.45), pah=0.006), lambda: kutu_c((1.13, 1.05, 0.07), (-1.32, 0.52, -1.75), pah=0.01)])
 def perde_sag(): perde("perde_sag", 0.775, 0.938, 5, -1.690, 0.72, 0.12, [lambda: kutu_c((4, 2.6, 0.1), (0, 1.3, -1.850), pah=0), lambda: kutu_c((1.0, 2.1, 0.55), (1.455, 1.05, -1.51), pah=0.004)])
@@ -134,16 +130,22 @@ def kesim(cok, h, delik=None):
 def sandalye_carpan():
     for s in (-1, 1): boru_c([(s*.190, 0, -.225), (s*.178, .44, -.185), (s*.172, .905, -.255)], .0165, sur=25.)
     for q in (.62, .75, .88): kutu_c((.36, .062, .024), (0, q, -.215-(q-.6)*.13), pah=.008, sur=25.)
-    kutu_c((.40, .085, .365), (0, .460, .018), pah=.02); kutu_c((3, .1, 3), (0, -.05, 0), pah=0)
+    kutu_c((.40, .085, .330), (0, .460, .037), pah=.02); kutu_c((3, .1, 3), (0, -.05, 0), pah=0)
 def ceket():
     """arkalığa giydirilmiş takım ceketi: gövde (önü açık, arkada yırtmaç) + iki kol; sandalyenin yerel çerçevesinde, dış yüz -z"""
-    temiz(); sandalye_carpan(); na, ns, nb = 96, 11, 50; ort = na//2; YT = 36          # YT: yırtmaç bu satırdan sonra açık
+    temiz(); DN = os.environ.get("DN", ""); sandalye_carpan() if DN != "b" else None; na, ns, nb = 96, 11, 50; ort = na//2; YT = 36          # YT: yırtmaç bu satırdan sonra açık
     sg = lambda v, p: math.copysign(abs(v)**p, v); V, F, L, ix = [], [], [], {}
+    _yay = {}
+    def aci(i, j, th0, W_, D_):
+        if j not in _yay:
+            T_ = np.linspace(th0, TAU-th0, 721); X_ = np.sign(np.sin(T_))*abs(np.sin(T_))**.72*W_; Z_ = np.sign(np.cos(T_))*abs(np.cos(T_))**.85*D_; q = np.concatenate([[0], np.cumsum(np.hypot(np.diff(X_), np.diff(Z_)))]); _yay[j] = np.interp(np.linspace(0, q[-1], na+1), q, T_)
+        return float(_yay[j][i])
     def nokta(i, j, yan=0):
-        s = min(1., j/ns); t = max(0., (j-ns)/nb); th0 = .80-.62*min(1., s*.35+t*2.2); th = th0+(TAU-2*th0)*i/na; sn, cs = math.sin(th), math.cos(th); X, Z = sg(sn, .72), sg(cs, .85)
+        s = min(1., j/ns); t = max(0., (j-ns)/nb); th0 = .80-.62*min(1., s*.35+t*2.2); W_ = (.082+(.226-.082)*s**.85) if j <= ns else .226; th = aci(i, j, th0, W_, .066); sn, cs = math.sin(th), math.cos(th); X, Z = sg(sn, .72), sg(cs, .85)
         W = (.082+(.226-.082)*s**.85) if j <= ns else .226-.012*math.sin(math.pi*min(1, t*1.4))+.016*t; D = (.052+(.066-.052)*s) if j <= ns else .066+.004*t
         x = W*X; z = -.246+D*Z; y = .972-.26*max(0., abs(x)-.080)-.075*s*abs(Z)**1.5-(.035*(1-s)*max(0., cs))
-        if j > ns: y0 = y; y = y0+(.262-y0)*t; z += .012*t*(1 if cs < 0 else -.4)
+        if j > ns:
+            y0 = y; y = y0+(.262-y0)*t; on = max(0., Z); z += .012*t*(1 if Z < 0 else 0)+on*.034*min(1., t*2.2)      # ön parça arkalık çubuklarının önünden iner
         if yan: x += .010*yan*(-1); z -= .0015*yan
         return (x, y, z)
     for j in range(ns+nb+1):
@@ -161,29 +163,52 @@ def ceket():
         for j in range(ns+nb+1):
             if j: b += (Vector(nokta(i, j))-Vector(nokta(i, j-1))).length
             for q in (0, 1): L[ix[(i, j, q)]] = (yay[i]-yay[ort], -b, 0.)
-    V = np.array(V); nz = np.array([[noise.noise(Vector(v)*9.)*.004, 0, noise.noise(Vector(v)*7.+Vector((5, 0, 0)))*.006] for v in V]); V0 = V+nz*np.clip((.90-V[:, 1])*6, 0, 1)[:, None]
-    pin = {k: .9 for (i, j, q), k in ix.items() if j <= 1}
-    A = coz(V0, F, V, 70, pin, None, kutle=.09, ger=45., kes=16., bukul=1.4, kend=.004, mes=.004, sur=25., sonum=12., ad="ceket")
-    A = yumusat(A, F, 1, .3); kaydet("ceket", A, F, L, na=na, ns=ns, nb=nb, izg=np.array([[ix[(i, j, 0)] for i in range(na+1)] for j in range(ns+nb+1)]))
-    # kollar: üst halka gövdenin omuz ucuna iğneli
+    V = np.array(V); G = np.array([[ix[(i, j, 0)] for i in range(na+1)] for j in range(ns+nb+1)])
+    for _ in range(26):      # omuz kenarı yuvarlansın (vatka)
+        P_ = V[G]; w_ = np.exp(-((np.arange(ns+nb+1)-ns)/3.2)**2)[:, None, None]; Q_ = P_.copy(); Q_[1:-1] = (P_[:-2]+P_[2:])/2; Q_[:, 1:-1] = (Q_[:, 1:-1]*2+P_[:, :-2]+P_[:, 2:])/4; V[G] = P_+(Q_-P_)*w_*.6
+    N = np.zeros_like(V)
+    for f in F: q = np.cross(V[f[2]]-V[f[0]], V[f[3]]-V[f[1]]); N[list(f)] += q
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]; N *= np.sign((N*(V-np.array((0, 0, -.235)))*(1, 0, 1)).sum(1))[:, None]
+    # döküm: omuzdan eteğe açılan yumuşak dik dalgalar, kürek altından bele çapraz iki çekme, belde yatay kırık
+    for (i, j, q), k in ix.items():
+        x, y, zz = V[k]; t = min(1., max(0., (.90-y)/.62)); ar = 1. if zz < -.246 else .5
+        h = .0095*t**1.3*math.sin(x*33.+1.2*math.sin(y*7.)+.7)+.0050*t*math.sin(x*61.+y*5.+2.)+.010*noise.noise(Vector((x*7., y*3.2, zz*5.)))*min(1., t*2.5)
+        for s_ in (-1, 1): d = (x*s_-.190+(.86-y)*.62)/.016; h += .0070*math.exp(-d*d)*math.exp(-((y-.72)/.10)**2)*ar; d = (x*s_-.215+(.80-y)*.42)/.014; h += .0055*math.exp(-d*d)*math.exp(-((y-.62)/.08)**2)*ar
+        d = (y-.565-.05*x-.012*math.sin(x*19.))/.011; h += .0050*math.exp(-d*d)*ar*(.5+.5*math.sin(x*11.+1.)); V[k] += N[k]*h
+    # yırtmaç: sol parça hafif üste biner
+    for (i, j, q), k in ix.items():
+        if j > ns+YT and ort-3 <= i <= ort+3: V[k][2] -= .004*(1 if q == 0 and i >= ort else -.4)*min(1., (j-ns-YT)/3)
+    pin = {k: (1. if j <= ns+3 else .35) for (i, j, q), k in ix.items() if j <= ns+3 or i in (0, na)}
+    A = coz(V, F, V, int(os.environ.get("KR", 9)), pin, None, kutle=.10, ger=60., kes=24., bukul=3.0, kend=0., mes=.004, sur=10., sonum=12., kalite=6, ad="ceket")
+    A = yumusat(A, F, 1, .3); kaydet("ceket"+DN, A, F, L, na=na, ns=ns, nb=nb, izg=G)
+    if DN: return
+    kollar()
+def kollar():
+    """kollar: omuzdan sarkar, dirsekte öne kırık; gövdeye değmeden başlar, bilek hafif öne ve yukarı itilir (dirsek içi katları)"""
+    A, F, _ = oku("ceket"); d = np.load(SIM+"ceket.npz"); izg = d["izg"]; na, ns = int(d["na"]), int(d["ns"])
     for s, ad in ((1, "kol_sag"), (-1, "kol_sol")):
-        temiz(); sandalye_carpan(); ag_c(A, F, kal=.004, ic=.012, sur=10.); n, m = 34, 46; om = A[[ix[(int(na*(.25 if s > 0 else .75))+q, ns, 0)] for q in range(-3, 4)]].mean(0); V, Lk, pin = [], [], {}; top = 0.
-        yol = []; p = np.array((om[0]-s*.010, om[1]-.070, om[2])); yon = math.radians(8)
-        for j in range(m+1): yol.append((p.copy(), yon)); hed = math.radians(88); yon += (hed-yon)*.20; p = p+np.array((s*math.cos(yon), -math.sin(yon), .06*(j/m)*0.6))*(.62/m)
-        for j, (q, y) in enumerate(yol):
-            t = j/m; rv = .078*(1-t)**1.2+.062*(1-(1-t)**1.2)-.006*t; rz = .060-.006*t; e = np.array((s*math.sin(y), math.cos(y), 0.))
+        temiz(); n, m = 32, 48; i0 = int(na*(.25 if s > 0 else .75)); om = A[[izg[ns-1, i0+q] for q in range(-3, 4)]].mean(0); gv = max(abs(A[(A[:, 1] > .45) & (A[:, 1] < .85) & (A[:, 0]*s > 0)][:, 0])); print("KOL", ad, "omuz", om.round(3), "gövde yarı en", gv.round(3))
+        V, Lk, pin, yol = [], [], {}, []; rx, rz = .047, .069; uz = .605; xs = gv+.040; q = np.array((s*.158, .880, -.246)); aci = math.radians(24)
+        for j in range(m+1):
+            t = j/m; yol.append(q.copy()); hd = math.radians(90)+(.9*(xs-abs(q[0]))/.10 if abs(q[0]) > xs else 0.)-min(.9, max(0., (xs-abs(q[0]))*9.)); aci += (hd-aci)*.24; q = q+np.array((s*math.cos(aci), -math.sin(aci), .085*max(0., t-.42)-.02*math.exp(-((t-.2)/.15)**2)*0))*(uz/m)
+        yol = np.array(yol)
+        for j in range(m+1):
+            t = j/m; q = yol[j]; tn = yol[min(j+1, m)]-yol[max(j-1, 0)]; tn /= np.linalg.norm(tn); b = np.array((0, 0, 1.)); b = b-tn*b.dot(tn); b /= np.linalg.norm(b); c = np.cross(tn, b); k = (1.-.25*t)*(.84+.16*min(1., t*7))
             for i in range(n+1):
-                a = TAU*i/n-math.pi/2; V.append(tuple(q+e*rv*math.sin(a)*-1*-1+np.array((0, 0, 1.))*rz*math.cos(a)*s)); Lk.append((.8*s+(i/n)*.40, -.62*t, 0.))
-                if j <= 1: pin[len(V)-1] = 1.
-        Fk = izgara(n, m); V = np.array(V); dk = {}                                    # boru dikişi: ilk ve son sütun aynı köşe
-        Fk = [tuple((k//(n+1))*(n+1)+(k % (n+1)) % n if k % (n+1) == n else k for k in f) for f in Fk]; W = V.copy(); nz = np.array([[noise.noise(Vector(v)*11.)*.007, 0, noise.noise(Vector(v)*8.)*.008] for v in V]); V0 = V+nz*np.clip(np.repeat(np.arange(m+1)/m, n+1)*3, 0, 1)[:, None]
-        B = coz(V0, Fk, W, 70, pin, None, kutle=.08, ger=45., kes=14., bukul=.9, kend=.004, mes=.004, sur=12., sonum=12., ad=ad)
+                a = TAU*i/n; dis = c*math.cos(a)*rx*s+b*math.sin(a)*rz; yn = dis/np.linalg.norm(dis); h = 0.
+                on = max(0., math.sin(a))      # dirsek içi (öne bakan yüz) yatay kırıklar; dışta uzun yumuşak dalga
+                for t0, eg, gu in ((.40, .5, .0060), (.455, -.6, .0075), (.505, .35, .0070), (.56, -.3, .0050), (.16, .8, .0045), (.215, .7, .0035)): d = (t-t0-eg*.05*math.cos(a+.6))/.017; h += gu*math.exp(-d*d)*(.35+.65*on if t0 > .3 else 1.)
+                h += .0040*math.sin(3*a+t*5.+s)*min(1., t*4)+.006*noise.noise(Vector((math.cos(a)*1.3+s*4, math.sin(a)*1.3, t*5.)))*min(1., t*4); V.append(q+dis*k+yn*h); Lk.append((.8*s+(i/n)*.40, -uz*t, 0.))
+                if j <= 2: pin[len(V)-1] = 1.
+                elif j >= m-1: pin[len(V)-1] = .8
+        Fk = izgara(n, m); V = np.array(V); V[n::n+1] = V[0::n+1]; Fk = [tuple((k//(n+1))*(n+1)+(k % (n+1)) % n if k % (n+1) == n else k for k in f) for f in Fk]
+        B = coz(V, Fk, V, 9, pin, None, kutle=.09, ger=60., kes=20., bukul=1.6, kend=0., mes=.004, sur=8., sonum=12., kalite=6, ad=ad)
         for j in range(m+1): B[j*(n+1)+n] = B[j*(n+1)]
-        kaydet(ad, yumusat(B, Fk, 1, .3) if False else B, izgara(n, m), Lk, n=n, m=m)
+        kaydet(ad, B, izgara(n, m), Lk, n=n, m=m)
 def kravat():
     """yakanın altından geçip sırttan sarkan kravat (yaka sonra üstüne örtülür)"""
-    temiz(); sandalye_carpan(); A, F, _ = oku("ceket"); ag_c(A, F, kal=.004, ic=.02, sur=14.); [ag_c(*oku(k)[:2], kal=.004, ic=.02) for k in ("kol_sag", "kol_sol")]
-    for ad, xo, ic_, dis, gen0, gen1 in (("kravat", -.088, .10, .58, .017, .043), ("kravat2", -.066, .10, .40, .015, .022)):
+    temiz(); sandalye_carpan(); A, F, _ = oku("ceket"); ag_c(A, F, kal=.004, ic=.02, sur=14.); None
+    for ad, xo, ic_, dis, gen0, gen1 in (("kravat", -.058, .10, .56, .017, .043), ("kravat2", -.030, .10, .38, .015, .022)):
         n, m = 6, 90; V, L = [], []; uz = ic_+.10+dis; ust = max(A[(abs(A[:, 0]-xo) < .02)][:, 1])+.012
         for j in range(m+1):
             t = j/m; q = uz*t; g = gen0+(gen1-gen0)*max(0., (t-.35)/.65) if t < .93 else (gen1*(1-(t-.93)/.07)+.001)
@@ -192,6 +217,32 @@ def kravat():
             else: y, z = ust-(q-ic_-.10), -.296-.020
             for i in range(n+1): k = (i/n-.5)*2; V.append((xo+k*g+.004*math.sin(t*9), y, z-(.004 if ad == "kravat2" else .0)-.0015*k*k)); L.append((k*g, -q, 0.))
         pin = [j*(n+1)+i for j in range(m+1) for i in range(n+1) if ic_*.6 < uz*j/m < ic_+.07]; Fk = izgara(n, m); B = coz(V, Fk, None, 60, pin, None, kutle=.07, ger=50., kes=20., bukul=.7, kend=0., mes=.0045, sur=8., ad=ad); kaydet(ad, B, Fk, L, n=n, m=m); ag_c(B, Fk, kal=.003, ic=.01) if ad == "kravat" and False else None
+def yaka():
+    """devrik yaka + klapalar: gövdenin üstüne oturan, ense çizgisinden katlanan ikinci kat"""
+    A, F, _ = oku("ceket"); d = np.load(SIM+"ceket.npz"); G = d["izg"]; na, ns = int(d["na"]), int(d["ns"]); N = np.zeros_like(A)
+    for f in F: q = np.cross(A[f[2]]-A[f[0]], A[f[3]]-A[f[1]]); N[list(f)] += q
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]; N *= np.sign((N*(A-np.array((0, 0, -.235)))*(1, 0, 1)).sum(1))[:, None]; V, L, FF = [], [], []
+    P = lambda j, i: (lambda a, b: A[G[a, i]]*(1-b)+A[G[a+1, i]]*b)(int(j), j-int(j)); Nn = lambda j, i: N[G[int(round(j)), i]]
+    # yaka: her ense sütununda kesit
+    i0, i1 = 3, na-3; K = [(0., 0., -.004), (0., .010, -.005), (0., .019, -.003), (0., .0245, .002), (0., .0245, .008)]; JJ = [1.2, 2.0, 2.9, 3.7, 4.4, 5.0]; nk = len(K)+len(JJ)
+    for i in range(i0, i1+1):
+        t = (i-i0)/(i1-i0); u = abs(2*t-1); kis = 1-.22*u**4; x = A[G[0, i]][0]; arka = A[G[0, i]][2] < -.25; kb = .0105*sum(math.exp(-((x-c)/.026)**2) for c in (-.058, -.030)) if arka else 0.; kb = min(kb, .011); yay = i*.011; b = 0.; on = None
+        for q in range(nk):
+            if q < len(K): _, h, o = K[q]; n = Nn(1, i)*(1, 0, 1); n = n/max(1e-6, np.linalg.norm(n)); p = P(0, i)+np.array((0, h*kis, 0))+n*(o+kb*(q/len(K)))
+            else: j = 1.0+(JJ[q-len(K)]-1.0)*kis*(1.06 if arka else 1.); p = P(j, i)+Nn(j, i)*(.0085+kb*.9-.0025*(q-len(K))/len(JJ))+np.array((0, .0045*max(0., 1-(q-len(K))/2), 0))
+            b += 0. if on is None else np.linalg.norm(p-on); on = p; V.append(p); L.append((yay, -b, 0.))
+    m = i1-i0; FF += [(i*nk+q, i*nk+q+1, (i+1)*nk+q+1, (i+1)*nk+q) for i in range(m) for q in range(nk-1)]
+    # klapalar: ön kenardan dışa katlanır, göğüste kapanır
+    for s in (0, 1):
+        b0 = len(V); J = ns+17; nq = 7
+        for j in range(1, J+1):
+            t = (j-1)/(J-1); en = .074*(1-t)**.75*(1 if t > .16 else .72+.28*(t/.16))+.004
+            for q in range(nq+1):
+                w = q/nq*en/.0112; i = min(w, 14.); i = i if s == 0 else na-i; a_ = int(min(na-1, math.floor(i))); f_ = i-a_; p = A[G[j, a_]]*(1-f_)+A[G[j, a_+1]]*f_; n = N[G[j, a_]]; p = p+n*(.0075 if q else .0015)+np.array((0, .008*(q/nq)*(1-t), 0)); V.append(p); L.append((2.+s+q/nq*en, -j*.0125, 0.))
+        fs = [(b0+(j)*(nq+1)+q, b0+(j+1)*(nq+1)+q, b0+(j+1)*(nq+1)+q+1, b0+j*(nq+1)+q+1) for j in range(J-1) for q in range(nq)]; FF += fs
+    V = np.array(V); C = np.array((0, 0, -.235)); FY = []      # yüz yönü dışa
+    for f in FF: n = np.cross(V[f[2]]-V[f[0]], V[f[3]]-V[f[1]]); FY.append(f if (n*(V[list(f)].mean(0)-C)*(1, .4, 1)).sum() > 0 else f[::-1])
+    kaydet("yaka", V, FF if sum(a != b for a, b in zip(FY, FF)) < len(FF)/2 else [f[::-1] for f in FF], L)
 def camasir():
     """hasır sepetten taşan çamaşır: havlu, tişört, gömlek sırayla düşer. Yerel: sepet kökü"""
     def sepet():
