@@ -7,4 +7,4 @@ const CENE := [0.000, 0.130, 1.000, 0.620, 0.320, 0.660, 0.340, 0.100, 0.120, 0.
 const IC := [0.600, 0.600, 1.000, 1.000, 1.000, 0.950, 0.860, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000]
 const DIS := [1.000, 0.950, 1.000, 1.000, 0.920, 0.800, 0.720, 0.880, 0.860, 0.860, 1.000, 1.000, 1.000]
 const ACI := {"hikmet": 0.2220, "nihat2": 0.2700, "fatih": 0.3600, "tolga2": 0.3600, "theodoros": 0.3300, "imparator": 0.4200, "giustiniani2": 0.4000}
-const CENE_M := {"hikmet": {}, "nihat2": {}, "fatih": {}, "tolga2": {}, "theodoros": {}, "imparator": {}, "giustiniani2": {}}
+const CENE_M := {"hikmet": {}, "nihat2": {}, "fatih": {}, "tolga2": {"I": 0.380}, "theodoros": {}, "imparator": {}, "giustiniani2": {}}
