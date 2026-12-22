@@ -285,11 +285,13 @@ def bina1(ad="bina1",w=12.4,kat=4,b=False):
     grup(ad); rn = random.Random(71); H0 = 3.5; HK = 2.95; h = H0+kat*HK+0.7; gv = S.z.siva("9a7a62") if b else S.z.siva("76897c"); bt = S.z.siva("807b70"); C = 0.55; ts = S.z.tas("8e8778")
     d0 = [(-5.7,-2.35,0.,2.75),(-1.95,1.35,0.42,2.75),(1.75,2.95,0.,2.6),(3.3,5.8,0.,2.75)]
     with yogun(1.25):
-        cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 2,yazi_=None if b else ("AYŞE + MURAT",-0.35,1.05,0.20,"b8c4c0",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
+        cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 0,yazi_=None if b else ("AYŞE + MURAT",-0.35,1.05,0.20,"b8c4c0",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
         if b: radyocu(-0.3,3.3,0.42,2.75); tabela("RADYO TAMİRİ",-0.3,3.05,3.4,0.48,"17323e","ffe2a4",0.32,kim=965,tip="kutu")
         else: bakkal(-0.3,3.3,0.42,2.75); tabela("BAKKAL",-0.3,3.05,3.6,0.50,"7a1a16","f6e7b8",0.38,kim=960,kol=0.085); tente(-0.3,2.78,3.6,1.15,"8a2a24","d9cfb6",24)
+        if not b:
+            with ic((-4.95,1.78,-0.072),(0,0,-3)): afis_(random.Random(5),0.42,0.58)
         kapi(2.35,1.2,2.6,tip=1); k1((1.5,0.13,0.45),(2.35,0.065,0.15),MERM,pah=0.01); zil(3.12,1.45)
-        tabela("NALBUR" if b else "SAATÇİ",4.55,3.05,2.4,0.46,"4a2a14" if b else "18294a","f4e6c4" if b else "ffe6bc",0.32,True,964,tip="sac" if b else "kutu",kol=0.085); tabela("PASTANE" if b else "HIRDAVAT",-4.025,3.05,3.3,0.46,"7a1c3a" if b else "16402c","ffd9c4" if b else "f6e08c",0.33,True,964,tip="kutu" if b else "sac",kol=0.085)
+        tabela("NALBUR" if b else "SAATÇİ",4.55,3.05,2.4,0.46,"4a2a14" if b else "18294a","f4e6c4" if b else "ffe6bc",0.32,True,962 if b else 964,tip="sac" if b else "kutu",kol=0.085); tabela("PASTANE" if b else "HIRDAVAT",-4.025,3.05,3.3,0.46,"7a1c3a" if b else "16402c","ffd9c4" if b else "f6e08c",0.33,True,964 if b else 962,tip="kutu" if b else "sac",kol=0.085)
     if not b:
         with yogun(1.1): meyve(-1.35,0.0,0.62)
     k1((w,0.16,C),(0,H0-0.02,C/2),bt,pah=0.01)
@@ -339,6 +341,7 @@ def bina2(ad="bina2",w=9.0,renk="6e3b2a",sol="berber"):
         with ic((0.15,0,-0.12)):
             [k1((0.56,2.1,0.05),(s*0.29,1.05,0),kh) for s in (-1,1)]; [k1((0.38,p,0.02),(s*0.29,q,0.03),kh,pah=0.008) for s in (-1,1) for p,q in ((0.6,0.45),(0.85,1.5))]; k1((1.24,2.72,0.02),(0,1.36,-0.045),KARA,pah=0); merdiven(1.14,2.67,950,2.17); cam(1.14,0.5,(0,2.42,0.0)); [k1((0.03,0.5,0.03),(-0.4+i*0.2,2.42,0.02),DEM,pah=0) for i in range(5)]; torna([(0.03,0),(0.035,0.02),(0.02,0.035),(0,0.04)],(0.06,1.05,0.03),S.z.metal("c69a48",0.25),(90,0,0),16); torna([(0.05,0),(0.055,0.012),(0.03,0.02),(0,0.02)],(-0.29,1.55,0.045),PRC,(90,0,0),16)
         [k1((0.12,2.85,0.08),(0.15+s*0.66,1.42,0.03),sv,pah=0.01) for s in (-1,1)]; k1((1.6,0.16,0.16),(0.15,2.86,0.06),sv,pah=0.02); [k1((1.9-0.25*i,0.15,0.62-0.28*i),(0.15,0.075+0.15*i,0.31-0.14*i),ts,pah=0.012) for i in range(2)]
+        with ic((0.15,3.10,0.0)): torna([(0.045,0),(0.05,0.01),(0.03,0.025),(0,0.025)],(0,0.02,0.0),DEM,(90,0,0),16); boru([(0,0.02,0.02),(0,0.075,0.09),(0,0.085,0.20),(0,0.03,0.255)],0.009,DEM,7); torna([(0.018,0.05),(0.03,0.035),(0.095,-0.012),(0.105,-0.035),(0.10,-0.035),(0.03,0.022)],(0,0.01,0.262),S.z.boyali("2c3a34",0.4,0.8),(8,0,0),20); ampul((0,-0.035,0.262),957,"ffb45e",2.3)      # kapı lambası
         for x in (2.05,3.55): pencere(x,1.775,1.1,1.65,0,sv,1,ust=True,tip="yatak",der=0.8); [k1((0.018,1.6,0.018),(x-0.45+i*0.15,1.775,0.02),DEM,pah=0) for i in range(7)]; [k1((1.05,0.025,0.02),(x,1.775+q,0.02),DEM,pah=0) for q in (-0.7,0.,0.7)]
         with ic((1.0,1.35,0.0)): afis_(rn,0.36,0.50)
         zil(1.02,1.95) if False else None; sayac(-0.85,1.55,"8f8a78")

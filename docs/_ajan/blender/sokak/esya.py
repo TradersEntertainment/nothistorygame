@@ -118,6 +118,14 @@ def esik():
     for i in range(70): yere(bm,rn,(rn.uniform(-9,14),-0.172,5.02+abs(rn.gauss(0,0.16))))
     ekle(bm,z.yaprak("6a4a1a"),ad="dokuk")
 CEL_ = z.metal('8f959c',0.34)
+def birikinti():
+    """yağmurun bordür dibine sürüklediği çınar yaprakları, ince dallar, buruşuk fiş (kök: yol yüzeyi, bordür dibi)"""
+    grup("birikinti"); rn = random.Random(23); CM = [bmesh.new() for _ in range(3)]
+    for i in range(64):
+        t = rn.gauss(0,0.36); kat = rn.random()**2.2; yere(CM[rn.randrange(3)],rn,(max(-.92,min(.92,t)),0.004+0.022*kat*math.exp(-(t/.45)**2),abs(rn.gauss(0,0.055+0.07*math.exp(-(t/.5)**2)))-0.02),(0.036,0.062))
+    [ekle(b,z.yaprak(h),ad="dokuk") for b,h in zip(CM,("6a4a1a","7a5a1e","4a3216"))]
+    for i in range(9):
+        x, zz, a = rn.uniform(-.7,.7), abs(rn.gauss(0.03,0.05)), rn.uniform(-.7,.7); l = rn.uniform(.06,.15); boru([(x-l*math.cos(a),0.008,zz-l*math.sin(a)*.6),(x,0.014+rn.uniform(0,.01),zz+rn.uniform(-.01,.01)),(x+l*math.cos(a),0.007,zz+l*math.sin(a)*.6)],0.0028,z.ahsap("3a2a1a",0.8),5,False)
 def tuy(h,h2,karin="d8cfc0",sik=26.):
     """tekir kürk: çizgi + ince tüy"""
     def f(m):
@@ -207,7 +215,7 @@ def zemin(X=57):
         halka(4.93,14.97,8,YB,0.); halka(3.0,4.752,2,lambda q: 0.0,0.5); halka(15.148,17.7,2,lambda q: 0.0,0.5); halka(4.755,4.945,1,lambda q: 0.004,1.); halka(4.93,4.945,1,lambda q: 0.004 if q < 4.94 else -0.19,1.); halka(14.955,15.145,1,lambda q: 0.004,1.)
     for bz in (4.85,15.05):
         for i in range(-57,57): izi(kutu((0.988,0.26,0.19),(i+0.5,-0.125+rn.uniform(-0.004,0.004),bz),GRI,(rn.gauss(0,.3),rn.gauss(0,.3),rn.gauss(0,.25)),0.016,2,eksen=0),1.)
-S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"kedi_a":lambda: kedi("kedi_a","otur","9a5a26","6a3412"),"kedi_b":lambda: kedi("kedi_b","otur","6a6258","2a2622"),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"zemin":zemin})
+S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"birikinti":birikinti,"kedi_a":lambda: kedi("kedi_a","otur","6e4a2c","45281a","9a8c78"),"kedi_b":lambda: kedi("kedi_b","otur","6a6258","2a2622"),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"zemin":zemin})
 def kepenk_kapali():
     """tamirhanenin kepengi inik (yatak odasından görünen hâli): altından ışık sızar"""
     grup("kepenk"); bina.kepenk(0,4.50,2.50,"7b8791"); o = kutu((4.3,0.014,0.02),(0,0.007,-0.02),bina.AMP,pah=0,seg=1); yak(o,955,hx("ffe2b0"),5.)

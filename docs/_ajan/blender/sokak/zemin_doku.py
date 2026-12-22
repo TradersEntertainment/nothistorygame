@@ -47,12 +47,12 @@ def granit(N=1024,L=1.):
 def harita(W=4096,H=736,X0=-40.,Z0=3.2,Lx=80.,Lz=14.375):
     px = W/Lx; x = X0+(np.arange(W)+.5)/px; z = Z0+(np.arange(H)+.5)/px; Z, X = np.meshgrid(z,x,indexing='ij'); r = np.random.default_rng(77); g = lambda o,k,t: gur(H,W,(max(1,round(o*Lz/Lx*1.)) if o*Lz/Lx >= 1 else 1,o),k,0.55,tohum=t)
     ip = lambda a,b,v: (lambda t: t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); buyuk = norm(g(14,5,61)); orta = norm(g(48,5,62)); ince = norm(g(200,4,63)); yol = (Z > 4.95) & (Z < 15.05)
-    ton = 0.50+0.20*(buyuk-0.5)+0.12*(orta-0.5)+0.05*(ince-0.5)
-    for zz in (6.65,8.15,11.75,13.25): ton += 0.075*np.exp(-((Z-zz-0.12*np.sin(X*0.21)-0.10*(orta-0.5))/0.30)**2)*(0.55+0.6*buyuk)       # teker izi: cilalı, biraz açık
+    ton = 0.50+0.27*(buyuk-0.5)+0.15*(orta-0.5)+0.05*(ince-0.5)
+    for zz in (6.65,8.15,11.75,13.25): ton += 0.10*np.exp(-((Z-zz-0.12*np.sin(X*0.21)-0.10*(orta-0.5))/0.30)**2)*(0.55+0.6*buyuk)       # teker izi: cilalı, biraz açık
     for zz in (7.4,12.5): ton -= 0.055*np.exp(-((Z-zz)/0.40)**2)*(0.4+0.9*orta)                                                                  # orta hat: yağ damlası
     sdf = np.full((H,W),9.,np.float32); w1, w2 = (norm(g(90,4,64))-0.5)*0.16, (norm(g(90,4,65))-0.5)*0.16
-    for (cx,cz,lx,lz,a,t) in ((3.4,9.6,3.2,1.15,4,-0.10),(-5.6,11.9,2.4,1.6,-3,0.07),(-9.8,7.4,4.6,0.95,1,-0.08),(12.8,8.4,2.0,2.6,6,0.06),(19.5,11.5,5.2,1.1,-2,-0.09),(-17.5,12.6,2.6,1.3,5,-0.07),(-25.,8.2,3.6,1.2,-4,0.06),(29.,9.,2.4,2.2,3,-0.08),(-33.,11.,4.2,1.1,2,-0.09),(36.,12.4,3.,1.3,-5,0.06)):      # yama: kesik kenarlı, katran derzli
-        ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); u = (X-cx)*ca+(Z-cz)*sa+w1*0.35; v = -(X-cx)*sa+(Z-cz)*ca+w2*0.35; q = np.maximum(np.abs(u)-lx/2,np.abs(v)-lz/2); ton += t*ip(0.03,-0.03,q); sdf = np.minimum(sdf,np.abs(q)*0.8)
+    for (cx,cz,lx,lz,a,t) in ((3.25,6.35,2.3,1.7,-3,-0.12),(-4.5,6.75,1.9,2.1,3,0.09),(-3.2,12.9,2.6,1.1,-2,-0.09),(3.4,9.6,3.2,1.15,4,-0.10),(-5.6,11.9,2.4,1.6,-3,0.07),(-9.8,7.4,4.6,0.95,1,-0.08),(12.8,8.4,2.0,2.6,6,0.06),(19.5,11.5,5.2,1.1,-2,-0.09),(-17.5,12.6,2.6,1.3,5,-0.07),(-25.,8.2,3.6,1.2,-4,0.06),(29.,9.,2.4,2.2,3,-0.08),(-33.,11.,4.2,1.1,2,-0.09),(36.,12.4,3.,1.3,-5,0.06)):      # yama: kesik kenarlı, katran derzli
+        ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); u = (X-cx)*ca+(Z-cz)*sa+w1*0.9; v = -(X-cx)*sa+(Z-cz)*ca+w2*0.9; q1, q2 = np.abs(u)-lx/2+0.16, np.abs(v)-lz/2+0.16; q = np.hypot(np.maximum(q1,0),np.maximum(q2,0))+np.minimum(np.maximum(q1,q2),0)-0.16; ton += t*0.85*ip(0.05,-0.07,q); sdf = np.minimum(sdf,np.abs(q)*0.8)
     def catlak(p0,yon,L,dal=2):
         P = [np.array(p0,float)]; a = yon
         for _ in range(int(L/0.16)): a += r.normal(0,0.24)+(yon-a)*0.10; P.append(P[-1]+0.16*np.array([np.cos(a),np.sin(a)]))

@@ -358,8 +358,17 @@ void fragment() {
 			a *= (e1 > 0.0 ? (e2 > 0.0 ? 0.86 : 1.10) : 0.97) * (1.0 - 0.80 * kc);
 		}
 	}
-	float ton = clamp(0.35 + 1.30 * h.r, 0.3, 1.6);
+	float ton = clamp(0.10 + 1.80 * h.r, 0.3, 1.7);
 	a *= ton;
+	// Bordür dibi: suyun sürüklediği kum ve toz; bölgelere göre değişen kuruluk
+	float blg = texture(harita, vec2(p.x * 0.043 + 0.17, p.y * 0.061 + 0.4)).r + 0.6 * (texture(harita, vec2(p.x * 0.021 + 0.63, p.y * 0.034 + 0.1)).r - 0.5);
+	float kum = 0.0;
+	if (tur < 0.25) {
+		float kd = min(abs(s.y - 4.98), abs(s.y - 15.02));
+		float kn2 = texture(harita, vec2(s.x * 0.19, s.y * 0.35 + 0.2)).r + (nh.b - 0.5) * 0.35;
+		kum = smoothstep(0.62, 0.05, kd + (kn2 - 0.5) * 1.3) * smoothstep(0.30, 0.62, kn2) * (0.65 + 0.35 * (1.0 - nh.b));
+		a = mix(a, vec3(0.088, 0.071, 0.050) * (0.75 + 0.5 * nh.b), kum * 0.70);
+	}
 	// Çatlak ve yama derzi: uzaklık alanı + agrega gürültüsü, keskin ama yumuşak kenarlı
 	float cu = h.b * h.b * 0.40;
 	float ct = 0.0;
@@ -375,13 +384,14 @@ void fragment() {
 	if (tas) su -= 0.35;
 	float yum = 0.055 + 0.0030 * uz;
 	float w = smoothstep(-yum * 0.4, yum, su);
-	float isl = smoothstep(-0.55, 0.0, su);                       // kıyıya yaklaştıkça koyulur, parlar
+	float isl = smoothstep(-0.55, 0.0, su + (kar ? 0.0 : (blg - 0.5) * 1.5)) * (1.0 - 0.45 * kum);                       // kıyıya yaklaştıkça koyulur, parlar; bölge bölge kuru
+	isl = max(isl, w);
 	float solma = 1.0 - 0.88 * smoothstep(2.5, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
 	vec2 egim = (nh.rg * 2.0 - 1.0) * solma * (kar ? 1.0 : 0.8);
-	float kb = kar ? mix(0.46, 0.24, isl) : mix(0.52, 0.28, isl);
+	float kb = kar ? mix(0.46, 0.24, isl) : mix(0.58, 0.26, isl);
 	if (tas) kb = 0.46;
 	kb = sqrt(kb * kb + (1.0 - solma) * 0.030);
-	a *= mix(0.95, 0.52, isl);
+	a *= mix(1.06, 0.50, isl);
 	vec2 e = vec2(1.0 / 4096.0, 1.0 / 736.0) * 1.5;               // kıyıda suyun kalkan kenarı (menisk)
 	vec2 g = vec2(texture(harita, hu + vec2(e.x, 0.0)).g - texture(harita, hu - vec2(e.x, 0.0)).g, texture(harita, hu + vec2(0.0, e.y)).g - texture(harita, hu - vec2(0.0, e.y)).g);
 	float kiyi = smoothstep(-yum * 0.4, yum * 0.4, su) * (1.0 - smoothstep(yum * 0.4, yum * 2.2, su));
@@ -419,7 +429,7 @@ void fragment() {
 		vec3 r = reflect(-v, ni);
 		r.y = max(abs(r.y), 0.004);
 		float f = 0.03 + 0.97 * pow(1.0 - clamp(dot(ni, v), 0.0, 1.0), 5.0);
-		y += doy(cevre(dn + vec3(0.0, 0.01, 0.0), normalize(r), 0.0015 + ac * 0.55), 3.0) * f * ag;
+		y += doy(cevre(dn + vec3(0.0, 0.01, 0.0), normalize(r), 0.0015 + ac * 0.55) * f, mix(0.35, 0.042, w)) * ag;      // durgun suda yansıma kaynağın en çok %60 parlaklığında
 		tw += ag;
 	}
 	y /= tw;
@@ -627,7 +637,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 
 
 static func _nesne(ort: Dictionary, dk: Dictionary, ad: String, boya: Color, yan: Array) -> ShaderMaterial:
-	var m := _mal("yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara"] else "nesne", ort)      # yaprağın iki yüzü de görünür
+	var m := _mal("yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti"] else "nesne", ort)      # yaprağın iki yüzü de görünür
 	for t: String in ["renk", "orm", "kabart"]:
 		m.set_shader_parameter(t, dk[ad + t])
 	var b := boya.srgb_to_linear()
