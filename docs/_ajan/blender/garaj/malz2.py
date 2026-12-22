@@ -59,10 +59,10 @@ def zemin2():
         rr = m.mat('SQRT', m.mat('ADD', m.mat('POWER',X,2.), m.mat('POWER',m.mat('ADD',Z,1.6),2.))); sr2 = m.mat('MULTIPLY', m.ara(rr,1.600,1.604), m.ara(rr,1.690,1.694,1.,0.)); asi = m.mat('MULTIPLY', m.ara(g2,0.36,0.50), m.ara(ince,0.25,0.45)); sr2 = m.mat('MULTIPLY',sr2,m.karf(asi,0.22,0.95)); a = m.kar(sr2, a, m.kar(g2,hx("a87a18"),hx("cf9c26")))
         # su: kapının sol yanında birikinti + alttan sızan ince dil
         su = 0.; dl = m.gur(w,1.5,4,0.55)
-        for x,z_,rx,rz in ((-1.35,2.38,0.62,0.30),(-0.55,2.66,0.60,0.16),(-2.05,2.62,0.35,0.20)):
-            u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',X,x),rx),2.), m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',Z,z_),rz),2.))); u_ = m.mat('ADD',u_,m.mat('MULTIPLY',m.mat('SUBTRACT',dl,0.5),1.6)); su = m.mat('MAXIMUM',su,m.ara(u_,0.80,0.90,1.,0.)); isl = m.ara(u_,0.9,1.35,1.,0.) if x == -1.35 else m.mat('MAXIMUM',isl,m.ara(u_,0.9,1.35,1.,0.))
+        for x,z_,rx,rz in ((-1.05,2.52,0.95,0.34),(-0.25,2.74,0.70,0.15)):
+            u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',X,x),rx),2.), m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',Z,z_),rz),2.))); u_ = m.mat('ADD',u_,m.mat('MULTIPLY',m.mat('SUBTRACT',dl,0.5),0.75)); su = m.mat('MAXIMUM',su,m.ara(u_,0.80,0.90,1.,0.)); isl = m.ara(u_,0.9,1.35,1.,0.) if x == -1.05 else m.mat('MAXIMUM',isl,m.ara(u_,0.9,1.35,1.,0.))
         a = m.kar(m.mat('MULTIPLY',isl,0.42), a, hx("2a2825")); a = m.kar(m.mat('MULTIPLY',su,0.45), a, hx("1c1b1a")); a = m.kar(m.mat('MULTIPLY',m.kir(0.40),0.55), a, hx("171512"))
-        p = m.karf(g2,0.40,0.66); p = m.karf(m.ara(mala,0.45,0.7),p,0.72); p = m.karf(m.mat('MULTIPLY',yag,0.9),p,0.20); p = m.karf(isl,p,0.30); p = m.karf(su,p,0.035)
+        p = m.karf(g2,0.40,0.66); p = m.karf(m.ara(mala,0.45,0.7),p,0.72); p = m.karf(m.mat('MULTIPLY',yag,0.9),p,0.34); p = m.karf(isl,p,0.36); p = m.karf(su,p,0.035)
         hh = m.mat('MULTIPLY', m.mat('SUBTRACT',1.,su), m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',mala,0.55), m.mat('MULTIPLY',ince,0.16)), m.mat('MULTIPLY', m.mat('MAXIMUM',m.mat('MULTIPLY',ct,0.35),derz),3.0)))
         return m.son(a,p,0.,hh,0.0018,bevel=0.002)
     return _bir("zemin2", f)
@@ -86,7 +86,7 @@ def sac(h, puruz=0.44, alt_pas=1.0):
     def f(m):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,1.3,6,0.6); g1 = m.gur(w,24.,6,0.62); ince = m.gur(w,130.,3); y = d[2]; ak = m.gur(m.olc(w,(16.,16.,0.7)),1.,4,0.6); cz = m.ara(m.gur(m.olc(w,(2.2,2.2,60.)),2.,2,0.4,1.),0.70,0.73)
         a = m.kar(m.ara(g,0.3,0.7),koyu(c,0.84),acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',m.ara(ak,0.50,0.75),0.38),a,hx("4a4438")); kr = m.mat('MULTIPLY',m.kir(0.030),0.8); a = m.kar(kr,a,koyu(c,0.16)); a = m.kar(m.mat('MULTIPLY',cz,0.45),a,acik(c,1.7))
-        ps = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.64,0.72), m.ara(y,0.05,0.85,alt_pas,0.10)); hl = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.56,0.70), m.ara(y,0.05,0.95,alt_pas,0.06)); a = m.kar(m.mat('MULTIPLY',hl,0.6),a,hx("7d5230")); a = m.kar(ps,a,m.kar(g1,hx("40200f"),hx("76401f"))); a = m.kar(m.ara(y,0.05,0.55,0.42,0.),a,hx("2b261f"))
+        ps = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.66,0.75), m.ara(y,0.02,0.55,alt_pas,0.05)); hl = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.58,0.74), m.ara(y,0.03,0.70,alt_pas,0.05)); a = m.kar(m.mat('MULTIPLY',hl,0.6),a,hx("7d5230")); a = m.kar(ps,a,m.kar(g1,hx("40200f"),hx("76401f"))); a = m.kar(m.ara(y,0.05,0.55,0.42,0.),a,hx("2b261f"))
         return m.son(a,m.karf(ps,m.karf(g1,puruz-0.08,puruz+0.14),0.86),0.,m.mat('ADD',m.mat('MULTIPLY',ince,0.10),m.mat('MULTIPLY',ps,0.6)),0.0006,bevel=0.0025)
     return _bir("sac"+h, f)
 def dok(ad, dosya, puruz=0.8, kab=0.0002, met=0., eski=0.0):

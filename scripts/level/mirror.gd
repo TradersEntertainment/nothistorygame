@@ -10,6 +10,7 @@ const HIDE_LAYER := 1 << 18      # aynanın arkası (duvar, çerçeve): yansıma
 const RANGE := 9.0
 
 var size := Vector2(0.66, 1.7)
+var oran := 0.5                  # yansımanın çözünürlüğü (ekranın payı); garajda 1: ayna yakından ve uzaktan net okunur
 var _vp: SubViewport
 var _cam: Camera3D
 var _glass: MeshInstance3D
@@ -58,10 +59,55 @@ shader_type spatial;
 render_mode unshaded, cull_back;
 uniform sampler2D reflection : source_color, filter_linear, repeat_disable;
 uniform bool live = false;
+uniform float eski = 0.0;            // 1: yıllanmış ayna: kenarda sır dökülmesi, sağ üst köşe kırık (düşen parçanın altında tahta)
+uniform vec2 boy = vec2(0.66, 1.7);
+float h1(float x) { return fract(sin(x * 91.17) * 43758.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gur(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void fragment() {
 	vec3 c = mix(vec3(0.10, 0.12, 0.14), vec3(0.03, 0.04, 0.05), smoothstep(0.2, 0.9, UV.y + 0.25 * UV.x));   // uzaktan: loş cam
+	vec2 kay = vec2(0.0);
+	vec2 p = UV * boy;
+	float cizgi = 0.0;
+	float dusuk = 0.0;
+	if (eski > 0.5) {
+		vec2 q = p - vec2(boy.x - 0.115, 0.150);         // darbe noktası
+		float r = length(q);
+		float a = atan(q.y, q.x) + 3.14159265;
+		float dl = 7.0;
+		float s = a / 6.2831853 * dl;
+		float k = floor(s);
+		float f = fract(s);
+		float egri = 0.10 * sin(r * 46.0 + k * 2.1);
+		float ke = min(abs(f + egri - 0.04), abs(1.0 + egri - f));
+		float uzun = 0.13 + 0.30 * h1(k + 3.0);
+		cizgi = (1.0 - smoothstep(0.0005, 0.0016, ke * r * 6.2831853 / dl)) * (1.0 - smoothstep(uzun * 0.75, uzun, r));
+		float hal = abs(r - 0.052 - 0.010 * sin(a * 5.0));
+		cizgi = max(cizgi, (1.0 - smoothstep(0.0004, 0.0013, hal)) * step(0.35, h1(k + 9.0)));
+		kay = (vec2(h1(k), h1(k + 17.0)) - 0.5) * 0.020 * (1.0 - smoothstep(uzun * 0.6, uzun, r));
+		float kose = (boy.x - p.x) / 0.105 + p.y / 0.135 + 0.10 * (gur(p * 60.0) - 0.5);
+		dusuk = 1.0 - smoothstep(0.985, 1.0, kose);
+		cizgi = max(cizgi, (1.0 - smoothstep(0.0, 0.035, abs(kose - 1.02))) * 0.9);
+	}
 	if (live) {
-		c = texture(reflection, vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y)).rgb * vec3(0.92, 0.96, 1.0);
+		c = texture(reflection, vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + kay).rgb * vec3(0.92, 0.96, 1.0);
+	}
+	if (eski > 0.5) {
+		vec2 ek = min(p, boy - p);
+		float kn = min(ek.x, ek.y);
+		float sir = smoothstep(0.52, 0.66, gur(p * 34.0) * 0.6 + gur(p * 110.0) * 0.4 + 0.42 * (1.0 - smoothstep(0.0, 0.055, kn)) - 0.10);
+		c = mix(c, vec3(0.055, 0.045, 0.035) + c * 0.18, sir * 0.85);
+		c = mix(c, c * 0.8 + vec3(0.035, 0.032, 0.026), smoothstep(0.35, 0.8, gur(p * vec2(5.0, 3.0))) * 0.35);      // el değmiş, tozlu
+		float pah = smoothstep(0.016, 0.018, kn);                     // 17 mm pahlı kenar: ince parlak hat
+		c = mix(c * 1.12 + 0.012, c, pah);
+		c += vec3(0.10, 0.12, 0.13) * (1.0 - smoothstep(0.0, 0.0012, abs(kn - 0.017)));
+		c = mix(c, vec3(0.05, 0.034, 0.022) * (0.7 + 0.6 * gur(p * vec2(20.0, 160.0))), dusuk);
+		c = mix(c, vec3(0.42, 0.50, 0.50) * (0.25 + dot(c, vec3(0.5))) + 0.02, cizgi * (1.0 - dusuk) * 0.85);
 	}
 	// Kenarlara doğru hafif buğu
 	vec2 e = abs(UV - 0.5) * 2.0;
@@ -75,9 +121,17 @@ void fragment() {
 	_glass.material_override = mat
 	add_child(_glass)
 
+	mat.set_shader_parameter("boy", size)
+
 	_notifier = VisibleOnScreenNotifier3D.new()
 	_notifier.aabb = AABB(Vector3(-size.x / 2, -size.y / 2, -0.05), Vector3(size.x, size.y, 0.1))
 	add_child(_notifier)
+
+
+## Yıllanmış cam (kırık köşe, sırı dökülmüş kenar) ve istenen çözünürlük
+func eskit(yeni_oran := 1.0) -> void:
+	oran = yeni_oran
+	(_glass.material_override as ShaderMaterial).set_shader_parameter("eski", 1.0)
 
 
 func _exit_tree() -> void:
@@ -101,7 +155,7 @@ func _process(_delta: float) -> void:
 	main.cull_mask &= ~REFLECT_LAYER
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var full := get_viewport().get_visible_rect().size
-	var want := Vector2i(maxi(64, int(full.x * 0.5)), maxi(64, int(full.y * 0.5)))
+	var want := Vector2i(maxi(64, int(full.x * oran)), maxi(64, int(full.y * oran)))
 	if _vp.size != want:
 		_vp.size = want
 

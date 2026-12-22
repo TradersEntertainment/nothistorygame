@@ -2,22 +2,23 @@
 import bpy, math
 from kit import *
 import malz as z
-CANLI = []        # doğrudan payı pişmişten çıkarılan lambalar (pisir ayrıca maske verir)
-YER = {"altcita":(0,0,0,0),"ic":(-2.6,1.9,-2.965,0)}
-FL, TZ, MK = 0, 1, 2       # floresan, tezgâh, makine: dizideki yerleri
+YER = {"ic":(-2.6,1.9,-2.965,0),"levha":(0,0,-1.6,0)}
+KUME = {"floresan":[0],"makine":[2,8]}      # ayrı katmanda pişen lambalar (gerisi: taban, üç yönlü). Oyun: titreme ve makinenin gücü bu katmanları çarpar
+RENK = {"floresan":"dce8f0","makine":"62e8d2"}
 def isiklar(sc, kis=1.0):
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*z.hx("3a4654"),1); b.inputs[1].default_value = 0.0
     def l(tip,p,h,g,renk,**k):
         i = bpy.data.lights.new("i",tip); i.energy = g; i.color = z.hx(renk)
         for a,b_ in k.items(): setattr(i,a,b_)
         o = bpy.data.objects.new("i",i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z','Y').to_euler(); return o
-    l('AREA',(0,3.045,0.3),(0,0,0.301),62,"e4ecf0",shape='RECTANGLE',size=1.5,size_y=0.09)
+    l('AREA',(0,3.045,0.3),(0,0,0.301),50,"dce8f0",shape='RECTANGLE',size=1.5,size_y=0.09)
     l('POINT',(-3.20,1.985,-0.36),(0,0,0),95,"ffb566",shadow_soft_size=0.030)
-    l('POINT',(0,1.55,-1.6),(0,0,0),120,"58efc4",shadow_soft_size=0.16)
+    l('POINT',(0,1.30,-1.6),(0,0,0),190,"62e8d2",shadow_soft_size=0.16)
     l('POINT',(-2.665,0.42,2.905),(0,0,0),3.2,"ff9440",shadow_soft_size=0.03)
     l('POINT',(3.84,2.80,0.45),(0,0,0),16,"ffb466",shadow_soft_size=0.05)
     l('AREA',(0,0.022,2.925),(0,0.0,1.6),7,"ff9a4a",shape='RECTANGLE',size=4.2,size_y=0.02)
     l('POINT',(3.47,2.24,0.05),(0,0,0),0.7,"7dff9a",shadow_soft_size=0.06)
+    l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),44,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)
     l('AREA',(0,3.02,1.4),(0,0,1.401),20,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
 def kabuk(sc):
     m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)

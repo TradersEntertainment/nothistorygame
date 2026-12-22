@@ -120,7 +120,7 @@ def altcita():
             boru([(0,0.030,-0.010),(0,0.030,0.012),(0,0.012,0.016),(0,-0.004,0.012),(0,-0.004,-0.010)],0.005,CEL,10); boru([(-0.016,-0.020,0.012),(-0.016,0.006,0.012),(0,0.020,0.012),(0.016,0.006,0.012),(0.016,-0.020,0.012)],0.0045,KRM,10); kutu((0.052,0.044,0.020),(0,-0.040+0.018,0.012),PIR,pah=0.005,seg=3) if False else kutu((0.052,0.034,0.020),(0,-0.030,0.012),PIR,pah=0.005,seg=3)
 def ayna():
     """boy aynası çerçevesi: oymalı ceviz, tepesi taçlı, çiviye asılı kordon (cam kodda: x 3,87, y 1,15, z 1,9, 0,66×1,70)"""
-    grup("esya_sag")
+    grup("ayna")
     with ic((4.0,1.15,1.9),(0,-90,0)):
         ch = CEVIZ; kutu((0.70,1.74,0.016),(0,0,0.112),z.duz("2a1c12",0.8),pah=0.002)
         PRF = [(0.0,0.0),(0.070,0.0),(0.074,0.020),(0.070,0.060),(0.060,0.090),(0.074,0.112),(0.074,0.128),(0.060,0.146),(0.040,0.140),(0.026,0.150),(0.010,0.146),(-0.004,0.134),(-0.006,0.122),(0.0,0.118)]
@@ -612,7 +612,7 @@ def on_kose():
     grup("duvar_on"); MD = z.metal("a8acae",0.32,ok=0.25)
     with ic((0,0,D/2),(0,180,0)):       # yerel x = -dünya x
         # --- sol taraf (oyuncunun arkasına dönünce sağı): el arabası, iki parçalı merdiven, hortum, süpürge–kürek
-        with ic((3.02,0,0.055),(-7,0,0)):
+        with ic((3.02,0,0.205),(-6.6,0,0)):
             TM = z.boyali("9a3a22",0.40,1.2)
             for s in (-1,1): boru([(s*0.185,0.11,0.0),(s*0.185,0.95,0.0),(s*0.180,1.08,0.03),(s*0.165,1.145,0.10),(s*0.150,1.155,0.125)],0.0135,TM,12); silindir(0.0165,0.10,(s*0.158,1.150,0.112),KAUCUK,(62,0,0),16)
             for y in (0.22,0.46,0.70,0.94): boru([(-0.185,y,0),(0,y,0.012),(0.185,y,0)],0.0105,TM,10)
@@ -678,4 +678,7 @@ def hepsi():
     for f in (oda,on_duvar,kepenk,altcita,ayna): f()
     S_.tesisat(); lambalar(); tezgah(); takim_panosu(); mantar_pano(); afisler(); cerceve_ic(); S_.cerceve_sandalye(); S_.semaver()
     raflar2(); on_kutular(); S_.KAUCUK = LASTIK; S_.ufaklar(); S_.KAUCUK = z.lastik(); bisiklet2(); on_kose(); zemin_ufak()
-    S_.makine(); levha_(); panel2(); S_.hareketli()
+    S_.makine()
+    # tabela makinenin değil duvarın eşyası (Zamanatör gidince yerinde kalır, sıcak ampulleri taban ışığında)
+    tb = [o for o in GRUP["makine"] if o.matrix_world.translation.z > 2.4 and o.matrix_world.translation.x > 1.85 and o.matrix_world.translation.y > 2.8]; GRUP["makine"] = [o for o in GRUP["makine"] if o not in tb]; GRUP["esya_sag"] += tb; print("TABELA", len(tb))
+    levha_(); panel2(); S_.hareketli()
