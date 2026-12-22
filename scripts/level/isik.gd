@@ -28,9 +28,9 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.7, "ust": 1.05, "alt": 1.2, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.4, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.6, "lamba_ak": 0.12},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.76, "ust": 1.25, "alt": 0.75, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.25, "yuzey": 0.01, "lamba": 1.3, "lamba_ak": 0.42},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.7, "ust": 1.0, "alt": 1.45, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.4, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
+	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.6, "lamba_ak": 0.12},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.72, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.3, "yuzey": 0.015, "lamba": 1.5, "lamba_ak": 0.42},
 }
 const GUNES_GUC := 1.3
 const ORTAM_GUC := 0.135
@@ -157,6 +157,8 @@ func _dugum(n: Node) -> void:
 	var g := n as GeometryInstance3D
 	if g == null or g is Label3D or g is SpriteBase3D:
 		return
+	if g is MeshInstance3D:
+		_ince(g)
 	if g.material_override:
 		_malz(g.material_override)
 	if g.material_overlay:
@@ -183,6 +185,40 @@ func _dugum(n: Node) -> void:
 				_ag(me)
 	elif g is CSGShape3D and "material" in g and g.get("material"):
 		_malz(g.get("material"))
+
+
+## Elde ya da masada duran ince, açık renkli yaprak (form, mektup, harita): kâğıt ışığı öbür yüzüne geçirir; arkadan aydınlanan
+## kâğıt ölü bej duruyordu
+func _ince(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or mi.has_meta("is_ince"):
+		return
+	var b := mi.mesh.get_aabb().size.abs()
+	var uz := b[b.max_axis_index()]
+	mi.set_meta("is_ince", true)
+	if uz < 0.08 or uz > 0.7:
+		return
+	var m := mi.get_active_material(0) as BaseMaterial3D
+	if m == null or m.metallic > 0.1 or m.albedo_color.get_luminance() < 0.55 or m.albedo_color.s > 0.4 or (m.albedo_texture != null and not _duz_mu(b)):
+		return
+	if _duz_mu(b) or _egri_yaprak(mi.mesh):
+		m.set_meta("is_yaprak", true)
+
+
+static func _duz_mu(b: Vector3) -> bool:
+	return b[b.min_axis_index()] < 0.008
+
+
+## Kıvrık yaprak: kutusu kalın, ama hacmi ince (yüzey alanının yarısı × kalınlık)
+static func _egri_yaprak(me: Mesh) -> bool:
+	var f := me.get_faces()
+	if f.is_empty() or f.size() > 6000:
+		return false
+	var v := 0.0
+	var a := 0.0
+	for i in range(0, f.size(), 3):
+		v += f[i].dot(f[i + 1].cross(f[i + 2])) / 6.0
+		a += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length() * 0.5
+	return a > 0.0 and absf(v) / (a * 0.5) < 0.006
 
 
 func _ag(me: Mesh) -> void:
@@ -248,7 +284,7 @@ static func anahtar(m: BaseMaterial3D) -> String:
 		int(m.no_depth_test), int(m.vertex_color_use_as_albedo), int(m.disable_receive_shadows), int(m.disable_fog), int(m.disable_ambient_light),
 		emis, tri, m.texture_filter, int(m.texture_repeat), int(m.albedo_texture != null), int(m.metallic_texture != null) * (1 + m.metallic_texture_channel), int(m.roughness_texture != null) * (1 + m.roughness_texture_channel),
 		int(m.normal_enabled and m.normal_texture != null), int(m.ao_enabled and m.ao_texture != null) * (1 + m.ao_texture_channel + 5 * int(m.ao_on_uv2)),
-		int(m.grow), fade, int(m.has_meta("kisi_isik")) + int(m.backlight_enabled) * 2,
+		int(m.grow), fade, int(m.has_meta("kisi_isik")) + int(m.backlight_enabled) * 2 + int(m.has_meta("is_yaprak")) * 4,
 		(1 + m.detail_blend_mode) if m.detail_enabled and m.detail_albedo != null else 0]
 
 
@@ -371,7 +407,7 @@ static func kod(m: BaseMaterial3D) -> String:
 	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
 		s += "	ALPHA *= clamp(smoothstep(distance_fade_min, distance_fade_max, length(VERTEX)), 0.0, 1.0);\n"
 	s += son(m.has_meta("kisi_isik"), m.ao_enabled and m.ao_texture != null, m.emission_enabled, m.disable_fog)
-	s += "}\n" + isik_kodu(m.has_meta("kisi_isik"), "backlight.rgb" if m.backlight_enabled else "")
+	s += "}\n" + isik_kodu(m.has_meta("kisi_isik"), "backlight.rgb" if m.backlight_enabled else ("vec3(0.6, 0.55, 0.47)" if m.has_meta("is_yaprak") else ""))
 	return s
 
 
@@ -405,10 +441,14 @@ const KOSE := """	{
 """
 
 
+## El köşelerinin karartması (GDeri EL_TON 0,78/0,72/0,68) yanan çizgi film ışığına göreydi ("güneşte eldiven gibi beyaz"); ışık
+## artık yakmıyor, aynı pay eli yüzden koyu ve kızıl gösteriyordu: tende çoğu geri alınır
+const EL := "		ALBEDO = mix(ALBEDO, min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0)), 0.75 * isg_ten);\n"
+
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
-	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.55" if kisi else ("0.0" if su else "is_t0.w")]
+	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" + EL if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.55" if kisi else ("0.0" if su else "is_t0.w")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
 		s += "		ROUGHNESS = mix(max(is_kisi, 0.86), 0.5, isg_ten);\n		SPECULAR = mix(0.18, 0.42, isg_ten);\n"
@@ -420,9 +460,9 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
-		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.42, 1.24, 1.16), isg_ten);\n"
+		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.55, 1.34, 1.24), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
-		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.85, 1.0, 1.06), isg_ten));\n"
+		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.62, 0.74, 0.8), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
@@ -540,16 +580,21 @@ static func yama(c: String) -> String:
 			temiz = temiz.substr(0, ve) + KOSE + temiz.substr(ve)
 			if vi < fi:                      # fragment ileri kaydı
 				fi += KOSE.length()
+				a += KOSE.length()
 				i += KOSE.length()
 	if RegEx.create_from_string("\\breturn\\b").search(govde):
 		return ""                        # erken çıkış: sona eklenen satırlar atlanabilir
 	var ek := ""
+	var n0 := ""
 	if ayna:
 		ek += "	SPECULAR = 0.0;\n"
 	if not govde.contains("ROUGHNESS"):
 		ek += "	ROUGHNESS = 1.0;\n"
 	var pr := RegEx.create_from_string("ROUGHNESS\\s*=\\s*([0-9.]+)\\s*;").search_all(govde)
 	var su := not kisi and not pr.is_empty() and pr[-1].get_string(1).to_float() < 0.35
+	if not kisi and not su and govde.contains("dFdx(") and RegEx.create_from_string("\\bNORMAL\\s*=").search(govde) != null:
+		n0 = "	vec3 isg_n0 = normalize(NORMAL);\n"
+		ek += KABARTMA
 	var arka := ""
 	var on := ""
 	if govde.contains("BACKLIGHT"):
@@ -558,9 +603,19 @@ static func yama(c: String) -> String:
 		arka = "isg_b"
 	var kose := "void vertex() {\n%s}\n" % KOSE if kisi and not temiz.contains("void vertex") else ""
 	# Bildirimler başta: köşe satırları vertex()'te, o da fragment'ten önce olabilir
-	return bas + bildir(kisi) + on + temiz.substr(0, fi) + kose + temiz.substr(fi, i - fi) + ek \
+	return bas + bildir(kisi) + on + temiz.substr(0, fi) + kose + temiz.substr(fi, a + 1 - fi) + "\n" + n0 + temiz.substr(a + 1, i - a - 1) + ek \
 		+ son(kisi, govde.contains("AO ") or govde.contains("AO="), govde.contains("EMISSION"), modlar.contains("fog_disabled"), su) \
 		+ "}\n" + isik_kodu(kisi, arka) + temiz.substr(i + 1)
+
+
+## Ekran türeviyle kurulan kabartma (sur_doku.gd) derzde piksel öbeğinden öbeğe 90° sapıyor: çizgi film ışığı bunu eziyordu,
+## doğru ışıkta derzler siyah benekli çiziliyordu. Eğim yüzeyin kendi normalinden en çok ~27° sapar.
+const KABARTMA := """	{
+		float is_c = dot(NORMAL, isg_n0);
+		vec3 is_s = NORMAL - isg_n0 * is_c;
+		NORMAL = normalize(isg_n0 + is_s * min(1.0 / max(is_c, 0.05), 0.5 / max(length(is_s), 1e-4)));
+	}
+"""
 
 
 ## Süslü ayracın kapanışı (-1: yok)
@@ -617,9 +672,23 @@ func _ortam_guncelle() -> void:
 ## toplamada renk ve karşıtlık ışıktan geliyor; üstüne bir kez daha bindirince taş tuğlaya, toprak pasa dönüyor.
 const DOYGUN := 1.12
 const KARSIT := 1.0
+## Gündüz pusu: eski toplamada yanan renkleri uzaklaştırıyordu; doğru toplamada orta planı griye boyuyor
+const PUS := 0.62
 
 func _renk_ayari(e: Environment, geri := false) -> void:
-	if e == null or not e.adjustment_enabled:
+	if e == null:
+		return
+	if geri:
+		if e.has_meta("is_pus"):
+			e.fog_density = (e.get_meta("is_pus") as Array)[0]
+			e.remove_meta("is_pus")
+	elif e.fog_enabled and e.fog_density < 0.03 and ornek_tur(e) == "gunduz":      # üstü: sahnenin kendi dumanı
+		var pu: Array = e.get_meta("is_pus", [-1.0, -1.0])
+		if not is_equal_approx(e.fog_density, pu[1]):        # bölüm kodu yoğunluğu değiştirdiyse yenisinden
+			e.set_meta("is_pus", [e.fog_density, e.fog_density * PUS])
+			e.fog_density *= PUS
+			(e.get_meta("is_pus") as Array)[1] = e.fog_density
+	if not e.adjustment_enabled:
 		return
 	var a: Array = e.get_meta("is_ayar", [])
 	if geri:

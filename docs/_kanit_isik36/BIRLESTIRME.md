@@ -15,7 +15,7 @@ Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ;
 ## Var olan dosyalarda değişen satırlar
 | Dosya | Değişiklik |
 |---|---|
-| `project.godot` | Sonuna `[shader_globals]` bölümü: `is_t0`, `is_gun`, `is_ust`, `is_alt`, `is_sis` (5 vec4). Başka bölüm değişmez |
+| `project.godot` | Sonuna `[shader_globals]` bölümü: `is_t0`, `is_gun`, `is_ust`, `is_alt`, `is_sis` (5 vec4) ve `is_zemin` (sampler2D). Başka bölüm değişmez |
 | `scripts/autoload/game_state.gd` | `_ready` içinde 1 satır: `preload("res://scripts/level/isik.gd").kur(self)` |
 | `scripts/npc/g_deri.gd` | 2 satır: `const KisiAo := preload(...)` ve `_malzeme()` içinde `KisiAo.iste(m, ad, model, mi, i)` |
 | `scripts/npc/kisi_isik.gd` | Malzemenin ışık ayarlarına artık dokunmaz; `kisi_isik` işaretini koyar, ShaderMaterial kodunun başına `//KISI_ISIK` yazar |
@@ -29,4 +29,12 @@ Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ;
 - Yeni malzeme/sahne için yapılacak iş yok: ağaca eklenen her `GeometryInstance3D` kendiliğinden bağlanır.
 - `unshaded`, ışımalı düz yüzeyler, gök ve duman/alev çevrilmez. Çarpan katman (`blend_mul`) yazan ekip `docs/_ajan/gorev/G36_ek1.md`
   6. maddeye uysun.
+- **Örnek değişkeni (`instance uniform`) kullanılmaz:** gl_compatibility'de sınır 4096 öğe, ağ başına 16 öğe; 26'da taşma hatası verdi.
+  Kişinin bastığı yerin rengi 32×32'lik `is_zemin` haritasından okunur (`temas_golge.gd` yazar).
+- Aynı kodu taşıyan ayrı `Shader` nesneleri tek ışıklı eşi paylaşır (`isik.gd` `_es`): kendi kopyasını kuran betikler derleme sayısını artırmaz.
+- Çalışırken geçici değiştirilen sahne değerleri (hepsi `isik.gd`'de, özgün değer düğümün/ortamın `meta`'sında durur, `onceye_don()` geri
+  koyar): iç mekân `OmniLight3D.omni_range` (`is_menzil`), güneşin `shadow_bias`/`shadow_normal_bias` (`is_pay`), gündüz `Environment`
+  doygunluk/karşıtlık (`is_ayar`) ve gündüz pusu `fog_density` × 0,62 (`is_pus`; 0,03'ten yoğun sahne dumanına dokunulmaz).
+- Ekran türeviyle (`dFdx`) kabartma normali kuran taş gölgelendiricilerinde eğim ~27° ile sınırlanır (`KABARTMA`; su hariç).
+- Elde/masada ince açık yaprak (kâğıt, form) ışığı öbür yüzüne geçirir (`_ince`; malzemeye `is_yaprak` işareti koyar).
 - Bölüm bölüm ayar YOK. Denge `isik.gd` → `DENGE` (gunduz / gece / ic).

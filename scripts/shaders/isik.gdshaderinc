@@ -16,13 +16,19 @@ global uniform vec4 is_sis;   // sis rengi (doğrusal); w: yoğunluk
 
 vec3 dog(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }    // motorun sRGB → doğrusalı (birebir)
 
+// Doğrusal → sRGB, karekökle (kesiri 0,002'nin altında): pow yazılım çizicisinde ve eski ekran kartında ışık başına en pahalı işti
+vec3 cik(vec3 x) {
+	vec3 a = sqrt(max(x, vec3(0.0))), b = sqrt(a);
+	return max(0.662002687 * a + 0.684122060 * b - 0.323583601 * sqrt(b) - 0.0225411470 * x, vec3(0.0));
+}
+
 // Yüzeyin renksiz yansıması: en mat taş, kumaş, toprak bile ışığın %3-4'ünü kendi rengine boyamadan geri verir. Dokular bunu
 // taşımıyor (siyah 0, mavi kanal 0,05): doğru toplamada taş tuğlaya, gölge kapkaraya dönüyordu. Taban renge eklenir; ortam,
 // güneş ve lamba aynı payı alır.
 vec3 is_yuzey(vec3 srgb, float metal, float pay) {
 	vec3 a = dog(srgb);
 	a = mix(a * (1.0 - pay) + pay, a, metal);
-	return 1.055 * pow(a, vec3(0.41666667)) - 0.055;
+	return cik(a);
 }
 
 // Taş, toprak, ahşap (turuncu ile sarı arası renk): renkleri sRGB'de toplanıp solan ışığa göre doygun seçilmişti; doğru toplamada
@@ -36,17 +42,17 @@ vec3 is_toprak(vec3 c) {
 // Lamba rengi: turuncu mum turuncu duvarı iki kez boyuyor, bütün oda tek kehribar tona boğuluyordu; ışığın gücü aynı kalır
 vec3 is_lamba(vec3 e) { return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), is_gun.w) * is_alt.w; }
 
-// Yaprak ve ot payı (yeşil baskın sRGB renk): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
-float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)); }
+// Yaprak ve ot payı (yeşil baskın, sarıya çalan sRGB renk; mavimsi yeşil sancak kumaştır): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
+float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)) * smoothstep(-0.04, 0.02, c.r - c.b); }
 
 vec3 T(vec3 x) {
 	x *= is_t0.x;
 	if (is_t0.y < 0.5) x = ((x * (x * 0.88 + 0.06) + 0.002) / (x * (x * 0.88 + 0.6) + 0.06) - 0.0333333) * is_t0.z;
-	return max(1.055 * pow(max(x, vec3(0.0)), vec3(0.41666667)) - 0.055, vec3(0.0));
+	return cik(x);
 }
 
 vec3 Ti(vec3 y) {
-	vec3 x = pow((max(y, vec3(0.0)) + 0.055) / 1.055, vec3(2.4));
+	vec3 x = dog(max(y, vec3(0.0)));
 	if (is_t0.y < 0.5) {
 		vec3 f = min(x, vec3(0.99)) / is_t0.z + 0.0333333;
 		vec3 a = 0.88 * (1.0 - f), b = 0.06 - 0.6 * f;

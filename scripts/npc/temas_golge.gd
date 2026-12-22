@@ -17,9 +17,9 @@ const EN_COK := 128             # leke sayısı (yakından uzağa; 32 kişi)
 const UZAK := 24.0              # bu uzaklıkta söner
 const AYAK := Vector2(0.34, 0.54)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle; ayakkabının dışına ~8 cm taşar)
 const AYAK_DAR := Vector2(0.24, 0.40) # basamak ya da döşeme kenarında: boşluğun üstüne taşmaz
-const GOVDE := Vector2(1.15, 1.0)
-const AYAK_GUC := 0.8
-const GOVDE_GUC := 0.46
+const GOVDE := Vector2(1.3, 1.12)
+const AYAK_GUC := 0.7
+const GOVDE_GUC := 0.55
 const YON_GUC := 0.65
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
