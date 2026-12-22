@@ -24,10 +24,37 @@ Kaynak: `docs/_ajan/blender/buro/{ofis,ek,ek2,ek3,bmalz,desen2,isik}.py`; pişir
 - **Kurucu çerçevesi:** `BUR_FOUNDER` "Fotoğraf yok; yalnızca daha az solmuş bir dikdörtgen" → solmuş kumaşta koyu dikdörtgen ve boş fotoğraf köşelikleri.
 - **Gizli parçalar:** `dosya` ve `kapsul` oyunda başta görünmez; öbür grupların ışığı pişerken sahnede değiller (eskiden boş yere hayalet gölge düşüyordu).
 
+## Ek 1 denetimi (tur 2 kareleri, tam boy, madde madde)
+| Madde | Sonuç |
+|---|---|
+| 1. sepet kâğıdında sarı parlak leke | yok (`masa` 1430,640): mat kâğıt, yazılı |
+| 2. parkede/masa altında beyaz kıymık | yok (`masa` 200,600; `dolap` 1100,700): pah küçüldü, cila pürüzü en az 0,38 |
+| 3. koltuk sırtında duvara bitişik beyaz piksel | yok (`masa` 960–1040,260) |
+| 4. sümen köşesinde toz gibi yıpranma | yok; yıpranma kenarda koyu |
+| 5. kiriş yan yüzünde kesik beyaz çizgi | yok (`oyuncu` 760,100) |
+
+## Ek 3 denetimi: pencere yanağı
+Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim: **duvar kalınlığı dolu, dışarısı sızmıyor**, yanak ve denizlik yüzleri doğru yöne bakıyor. Mor çıkan tek yer iki perdenin pencereye bakan dik kenarıydı (143–641 teksel); kenarlar arkaya kıvrıldı, denetim 0–7 tekselde. Büronun öteki dört hüküm kamerasında ters yüz 0–1 teksel.
+
+## Ek 4
+| Madde | Yapılan |
+|---|---|
+| 1. Nihat odaya ait durmuyor | `buro_kisi.gd` (yukarıdaki tablo) |
+| 2. kapı boşluğu düz mor | `koridor.py`: koridorun oyundaki ölçü/renk/kapı düzeniyle pişmiş görüntüsü. **Yalnız deneme projesinin sahne arkası**; oyunda koridoru hâlâ `bureau.gd` kutularla kurar, orası bu işin dışında |
+| 3. pencerenin dışı bulanık | `time_window_ofis.gdshader` |
+| 4. sarkıtın içi sarı-yeşil | iç yüz sıcak beyaz, ampul seçiliyor, kenar bileziği koyu emaye |
+| 5. masa damarı | `bmalz.tabla()`: uzun kenar boyunca, dört tahta, fincan izi, kenar aşınması; ön aynalarda düşey |
+| 6. lambri çizgisi | kir payı 0,65 → 0,30; olukta üst üste binen karartma `paket.py`'de yatıştırıldı |
+| 7. boş yerler | `ek4.yerde()`: kapının solunda vantilatör, dosya yığını, ayakkabılık; sedirin önünde terlik, gazete balyası. Hepsi duvardan/sedirden en çok 24–28 cm |
+
 ## Eleştirmen turları (kör, üretimde görev almamış iki eleştirmen)
 | Tur | Eleştirmen | oyuncu | giris | pencere | masa | dolap | geri | ort. |
 |---|---|---|---|---|---|---|---|---|
 | 1 (yarım boy ışık) | A | 6,5 | 6,5 | 6,5 | 7 | 6 | 6 | 6,4 |
 | 1 (yarım boy ışık) | B | 6,5 | 6,5 | 6,5 | 6,5 | 6 | 5,5 | 6,25 |
+| 2 (yarım boy ışık) | A | 7 | 7 | 6,5 | 7 | 6,5 | 6 | 6,7 |
+| 2 (yarım boy ışık) | B | 7 | 7 | 6,5 | 7 | 7 | 6 | 6,75 |
 
 Tur 1'de ikisinin de yazdığı kusurlar: borunun gölgesi sert ve kenarı kırık; ışıkta öncelik yok, tek kehribar; sarkıtın içi patlak, tavanda kahverengi halka; batı duvarının önü boş; kapsül makinesinin arkası boş kutu; dosya dolabı düz; palto içi dolu gibi; büyüteç camı turuncu disk; masa ahşabı bulanık; halı fazla bağırıyor; KURUCU levhası okunmuyor.
+
+Tur 2'de ortak kusurlar: koridor görüntüsünde kaynağı belirsiz oval ışık; pnömatik boru `dolap`ta kurucu çerçevesini, `geri`de pencereyi bölüyor; pencere manzarası karton gibi düz ve ışığı odaya girmiyor; temas gölgeleri zayıf; masa altında aydınlık parke; halı masadan baskın; palto içi dolu gibi; boru camı düz; daktilo kâğıdı soluk.
