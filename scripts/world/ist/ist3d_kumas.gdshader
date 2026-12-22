@@ -42,10 +42,11 @@ void fragment() {
 		 n1 = dFdx(NORMAL), n2 = dFdy(NORMAL); float uzk = length(VERTEX);
 	vec4 a4 = uz ? textureGrad(uzak_renk, uv, u1, u2) : textureGrad(ist_renk, vec3(uv, kat), u1, u2); vec4 q = uz ? textureGrad(uzak_nrk, uv, u1, u2) : textureGrad(ist_nrk, vec3(uv, kat), u1, u2);
 	// --- BC1'in 565 yuvarlaması yakında yeşil-pembe leke yapar: parlaklık asıl mipten; renk tonu bir üst öbekten, katman ortalamasından küçük sapması silinir (pas, kabuk gibi gerçek renk farkı kalır)
-	if (!uz) { const vec3 LU = vec3(0.30, 0.59, 0.11); float lod = 0.5 * log2(max(max(dot(u1, u1), dot(u2, u2)), 1e-12)) + 10.0; vec3 rt = textureLod(ist_renk, vec3(uv, kat), max(lod, 0.0) + 2.6 * (1.0 - smoothstep(1.0, 3.0, lod))).rgb; vec3 c0 = ort_r / max(dot(ort_r, LU), 0.004), dc = rt / max(dot(rt, LU), 0.004) - c0; a4.rgb = (c0 + dc * smoothstep(0.014, 0.045, length(dc) * dot(rt, LU))) * dot(a4.rgb, LU); }
+	if (!uz) { const vec3 LU = vec3(0.30, 0.59, 0.11); float lod = 0.5 * log2(max(max(dot(u1, u1), dot(u2, u2)), 1e-12)) + 10.0; vec3 rt = textureLod(ist_renk, vec3(uv, kat), max(lod, 0.0) + 2.6 * (1.0 - smoothstep(1.0, 3.0, lod))).rgb; vec3 c0 = ort_r / max(dot(ort_r, LU), 0.004), dc = rt / max(dot(rt, LU), 0.004) - c0; a4.rgb = (c0 + dc * smoothstep(0.014, 0.045, length(dc) * dot(rt, LU))) * mix(dot(a4.rgb, LU), dot(rt, LU), kat > 20.5 && kat < 21.5 ? 0.85 * (1.0 - smoothstep(0.0, 2.0, lod)) : 0.0); }    // koyu demirde 565 basamağı kare kare görünür: yakında parlaklık da üst mipten
 	// --- yakın katman: 1,5 m'de tam, 4 m'de yok; ahşapta (14, 15) damar boyunca uzar, dokumada (22, 23) kısık
 	bool ahsap = kat > 13.5 && kat < 15.5; float ig = uz ? 0.0 : ince_guc * (1.0 - smoothstep(1.5, 4.0, uzk)) * (kat > 21.5 ? 0.35 : kat > 9.5 && kat < 12.5 ? 0.6 : 1.0) * (0.25 + 0.75 * smoothstep(0.50, 0.82, q.b)); vec2 io = ahsap ? vec2(0.7, 4.0) : vec2(4.0); vec3 nc = textureGrad(ist_ince, UV * io, u1 * io, u2 * io).rgb;
 	vec3 Ng = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float dik = 1.0 - abs(Ng.y);
+	bool dsu = kat > 18.5 && kat < 19.5 && nem > 0.84;
 	vec3 mk = texture(ist_makro, vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0).rgb;
 	// --- kenar: köşe normallerinin ekrandaki eğriliği (1/m). + dışbükey pah (aşınmış, açık), − içbükey (toz tutar). Ağdan ek veri istemez; uzakta söner
 	float eg = (dot(n1, p1) + dot(n2, p2)) / max(dot(p1, p1) + dot(p2, p2), 1e-12); float yakin = 1.0 - smoothstep(7.0, 22.0, uzk); float lu = dot(a4.rgb, vec3(0.30, 0.59, 0.11));
@@ -53,8 +54,8 @@ void fragment() {
 	vec3 a = a4.rgb * boya * (0.80 + 0.40 * COLOR.a) * (0.90 + 0.20 * ton_o) * (0.92 + 0.16 * mk.r) * (0.95 + 0.10 * mk.b) * (1.0 + (nc.b - 0.5) * 0.25 * ig);    // makro B: 2 m'lik tekrarı geniş yüzde kırar
 	a *= 1.0 + 0.07 * kenar;
 	// --- bez dokuması (22): doku 2 mm'lik, ipi taşıyamaz; yakında iki atkı-çözgü dalgası, ipin eni pikselin altına inerken söner
-	vec2 ip = uv * 512.0, ipn = vec2(0.0); float bez = kat > 21.5 && kat < 22.5 ? 1.0 - smoothstep(0.14, 0.40, 512.0 * max(length(u1), length(u2))) : 0.0;
-	if (bez > 0.0) { float ust = mod(floor(ip.x) + floor(ip.y), 2.0); vec2 sn = sin(ip * 2.0 * PI), cs = 0.5 - 0.5 * cos(ip * 2.0 * PI); ipn = -sn * mix(vec2(0.10, 0.30), vec2(0.30, 0.10), ust) * bez; a *= 1.0 - 0.20 * bez * (1.0 - mix(cs.y * (0.55 + 0.45 * cs.x), cs.x * (0.55 + 0.45 * cs.y), ust)) + 0.07 * bez; }
+	vec2 ip = uv * 704.0 + (nc.rg - 0.5) * 1.1, ipn = vec2(0.0); float bez = kat > 21.5 && kat < 22.5 ? 1.0 - smoothstep(0.16, 0.46, 704.0 * max(length(u1), length(u2))) : 0.0;
+	if (bez > 0.0) { float ust = mod(floor(ip.x) + floor(ip.y), 2.0); vec2 sn = sin(ip * 2.0 * PI), cs = 0.5 - 0.5 * cos(ip * 2.0 * PI); ipn = -sn * mix(vec2(0.10, 0.30), vec2(0.30, 0.10), ust) * bez; vec2 ic_ = fract(sin(floor(ip) * vec2(12.9898, 78.233)) * 43758.5453); a *= 1.0 + 0.17 * bez * (mix(ic_.y, ic_.x, ust) - 0.5); a *= 1.0 - 0.20 * bez * (1.0 - mix(cs.y * (0.55 + 0.45 * cs.x), cs.x * (0.55 + 0.45 * cs.y), ust)) + 0.07 * bez; }
 	// --- kir: önce çukura ve su yoluna oturur; nem: koyu ıslaklık, çokluğunda yosun
 	float cukur = 1.0 - q.a, kb = COLOR.b, kr = clamp(kb * (1.05 + 1.1 * cukur + 0.28 * (mk.b - 0.5) + 0.45 * (mk.g - 0.5) * dik) - 0.14 * kenar * kb, 0.0, 1.0);
 	a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);
@@ -64,17 +65,20 @@ void fragment() {
 	float su = max(islak * clamp(0.55 + 0.45 * max(Ng.y, 0.0) + 0.6 * cukur, 0.0, 1.0), yer * smoothstep(0.25, 0.95, ny)); float gol = islak * smoothstep(0.75, 0.98, Ng.y) * smoothstep(0.50, 0.75, mk.b + 0.8 * cukur); gol = max(gol, yer * smoothstep(0.88, 1.0, nem));
 	a *= mix(vec3(1.0), vec3(0.60, 0.61, 0.63) + 0.10 * a, su); a = mix(a, vec3(0.150, 0.118, 0.080), 0.80 * gol * yer);    // tekerlek izinde duran su bulanıktır
 	// --- kabartma. Uzakta eğim zaten mip ile söner; kalanı pürüze aktarılır (parıltı titremesin)
-	vec2 n = ((q.rg * 2.0 - 1.0) * (1.0 - 0.65 * su * yer) * (1.0 - 0.20 * gol * yer) * (uz ? 1.0 : mix(0.60, 1.0, smoothstep(-2.6, -0.8, 0.5 * log2(max(max(dot(u1, u1), dot(u2, u2)), 1e-12)) + 10.0))) + (nc.rg * 2.0 - 1.0) * ig) * (1.0 - 0.62 * gol) + ipn + (nc.rg * 2.0 - 1.0) * 0.06 * gol;    // ıslak çamurda sayfa eğimi kısılır: BC3 basamağı parıltıda kare kare görünür, biçimi ağ taşır
+	vec2 n = ((q.rg * 2.0 - 1.0) * (1.0 - 0.65 * su * yer) * (1.0 - 0.20 * gol * yer) * (uz ? 1.0 : mix(0.60, 1.0, smoothstep(-2.6, -0.8, 0.5 * log2(max(max(dot(u1, u1), dot(u2, u2)), 1e-12)) + 10.0))) + (nc.rg * 2.0 - 1.0) * ig) * (1.0 - 0.62 * gol) + ipn + (nc.rg * 2.0 - 1.0) * 0.022 * gol;    // ıslak çamurda sayfa eğimi kısılır: BC3 basamağı parıltıda kare kare görünür, biçimi ağ taşır
 	vec3 b1 = cross(p2, N), b2 = cross(N, p1), Tu = b1 * u1.x + b2 * u2.x, Bv = b1 * u1.y + b2 * u2.y; float s = inversesqrt(max(max(dot(Tu, Tu), dot(Bv, Bv)), 1e-20)) * (dot(cross(p1, p2), N) < 0.0 ? -1.0 : 1.0);   // UV'den türev TBN: teğet akışı yok
 	// işaret ZORUNLU: Compatibility çizicisi y eksenini çevirerek çizer; işaretsiz hâlinde bütün kabartma ÇUKUR görünüyordu (ölçüldü 22.12.2026, sina.gd KUBBE)
 	NORMAL = normalize(N - (Tu * n.x + Bv * n.y) * s);                                                        // n = yüksekliğin +U ve +V yönündeki eğimi
 	vec3 Np = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); if (!FRONT_FACING) { Np.y = abs(Np.y) * 0.6; Ng.y = abs(Ng.y) * 0.6; }    // köşe ışığı ön yüze pişti; arkadan da ışık geçer
 	float g = COLOR.r * dun_o.x * clamp((1.15 + Np.y) / (1.15 + Ng.y), 0.4, 1.7), y = COLOR.g * dun_o.y * clamp((1.15 - Np.y) / (1.15 - Ng.y), 0.4, 1.7);
-	vec3 isi = (mix(gok_ufuk, gok_ust, clamp(0.25 + 0.35 * Np.y, 0.0, 1.0)) * g + (yer_sekme + yangin) * y) * mix(1.0, q.a, 0.85);
-	float pz = mix(clamp(q.b + 0.10 * kr, 0.3, 1.0), mix(0.42 + 0.20 * yer, 0.10, gol), su), oy = min(2.0 * (dot(n1, n1) + dot(n2, n2)) + 0.08 * smoothstep(3.0, 14.0, uzk), 0.25);
+	// --- seken ışık: komşu yapının kapattığı gök yönünden o yapının yüzü görünür (güneşli sokakta parlak), gölgedeki zemin de göğü sektirir. Dip kapalı yerde (geçit) söner
+	float ack = 0.25 + 0.75 * smoothstep(0.0, 0.45, dun_o.x), skm = (COLOR.r * (1.0 - dun_o.x) * (0.40 + 0.45 * dun_o.y) + COLOR.g * (1.0 - dun_o.y) * 0.35) * ack;
+	vec3 isi = (mix(gok_ufuk, gok_ust, clamp(0.25 + 0.35 * Np.y, 0.0, 1.0)) * g + (yer_sekme + yangin) * y + yer_sekme * skm) * mix(1.0, q.a, 0.85);
+	float sulu = yer * smoothstep(0.60, 0.86, nem), pz = mix(clamp(q.b + 0.10 * kr, 0.3, 1.0), mix(0.42 + 0.20 * yer - 0.22 * sulu, 0.08, gol), su), oy = min(2.0 * (dot(n1, n1) + dot(n2, n2)) + 0.08 * smoothstep(3.0, 14.0, uzk), 0.25);
 	// --- parlak yüzün göğü yansıtması (ıslak taş, dövme demir, cilalı mermer); pürüz 0,65 üstünde hiç yok, kuru taşın formülü değişmez
-	float md = kat > 20.5 && kat < 21.5 ? 0.55 * smoothstep(0.82, 0.45, q.b) * (1.0 - kr) : 0.0, duz = 1.0 - smoothstep(0.20, 0.65, pz); vec3 Rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz, F0 = mix(vec3(0.04 + 0.10 * gol), dog(a), md);
-	vec3 yan = mix(yer_sekme * 0.5 * COLOR.g * dun_o.y + yangin * COLOR.g, mix(gok_ufuk * (1.0 + 0.35 * gol), gok_ust, mix(clamp(Rw.y * 1.4, 0.0, 1.0), smoothstep(0.04, 0.42, Rw.y), gol)) * (1.0 - 0.62 * gol * smoothstep(0.45, 0.95, Rw.y)) * COLOR.r * dun_o.x, smoothstep(-0.25, 0.25, Rw.y)) * (F0 + (1.0 - F0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0 - 2.0 * gol) * (1.0 - pz)) * max(duz, md * 0.8) * q.a;
+	float md = kat > 20.5 && kat < 21.5 ? 0.55 * smoothstep(0.82, 0.45, q.b) * (1.0 - kr) : 0.0, duz = 1.0 - smoothstep(0.20, 0.65, pz); vec3 Rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz, F0 = mix(vec3(0.04 + 0.05 * sulu + 0.10 * gol), dog(a), md); float blt = 0.0;
+	if (dsu) { vec2 yp = Rw.xz / (max(Rw.y, 0.0) + 0.25) * 3.6 + dp.xz * 0.20; yp += 0.38 * sin(yp.yx * 2.3 + vec2(0.0, 1.7)); blt = smoothstep(0.02, 0.62, sin(yp.x) * sin(yp.y * 1.3 + 0.6) + 0.35 * sin(yp.x * 2.7 + yp.y * 1.9)); }    // duran sudaki yumuşak bulut yansıması: hesaplanır, ayrı okuma yok
+	vec3 yan = mix(yer_sekme * 0.5 * COLOR.g * dun_o.y + yangin * COLOR.g, mix(mix(gok_ufuk * (1.0 + 0.35 * gol), gok_ust, mix(clamp(Rw.y * 1.4, 0.0, 1.0), smoothstep(0.04, 0.42, Rw.y), gol)) * (1.0 - 0.45 * gol * smoothstep(0.45, 0.95, Rw.y)), gok_ufuk * 2.6, 0.85 * blt) * COLOR.r * dun_o.x, smoothstep(-0.25, 0.25, Rw.y)) * (F0 + (1.0 - F0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0 - 2.0 * gol) * (1.0 - pz)) * max(duz, md * 0.8) * q.a;
 	vec3 al = dog(a); float sp = mix(0.3, 0.5, su); al_l = al * (1.0 - md); f0_l = mix(vec3(0.16 * sp * sp), al, md); ao_l = mix(1.0, q.a, 0.35); is_l = al * isi * (1.0 - 0.75 * md) + yan;
 	ALBEDO = a; METALLIC = md; ROUGHNESS = sqrt(clamp(pz * pz + oy, 0.0, 1.0)); SPECULAR = sp;
 	if (hata_ayikla > 0) { al_l = vec3(0.0); f0_l = vec3(0.0); is_l = dog(hata_ayikla == 1 ? COLOR.rgb : hata_ayikla == 2 ? vec3(kat / 24.0, ton_o, nem * 0.5 + gevsek) : hata_ayikla == 3 ? boya : Np * 0.5 + 0.5); }

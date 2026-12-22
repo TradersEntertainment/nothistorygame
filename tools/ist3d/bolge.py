@@ -48,7 +48,7 @@ def ag(ad, k):
         KAYNAK[q["dosya"]] = {"paket": PARCA[ad]["paket"], "md5": m, "ucgen": int(q["ucgen"])}
         _ag[ad, k] = oku(y)
         if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: 254 bin üçgen → 86 bin (tezgâhta kare farkı ölçülür)
-            _ag[ad, k] = sade(_ag[ad, k], .03, .0015, 32.)
+            _ag[ad, k] = sade(_ag[ad, k], .03, .002, 40.)
     return _ag[ad, k]
 
 
@@ -218,28 +218,32 @@ def dis_kapi(k):
     return [a, es]
 
 
-def yigin(isr, d=0.12):
-    """P6: o üçgenlerin görünen karşılığı: duvar dibine sürüklenmiş toprak (üst yüzü çarpışmada, kenarı yere yayılır). Renk ve katman yol_toprak25_a'nın toprağı."""
-    x = np.arange(0.70, 2.72, d)
-    z = np.arange(5.4, 10.4, d)
-    X, Z = np.meshgrid(x * isr, z, indexing="ij")
-    Q = np.stack([X.ravel(), Z.ravel()], 1)
+def yigin_kot(Q, isr):
+    """Q (x, z) noktalarında toprağın kotu: çarpışma üçgeninin üstünde onun yüzü, dışında 10 cm'de iner (IST3DYUZ kenar payı 12 cm), ötesine 8 mm'lik toprak düzensiz bir kıyıyla 35–65 cm yayılır"""
+    dal = lambda f, a: np.sin(Q[:, 0] * f + Q[:, 1] * f * .47 + a) * np.sin(Q[:, 1] * f * .81 - Q[:, 0] * f * .33 + 2.1 * a)
+    en = 0.50 + 0.10 * dal(4.1, .3) + 0.07 * dal(9.7, 1.9)
     h = np.full(len(Q), -9.0)
     for t in ETEK_KORIDOR:
         T = np.array(t)
         if np.sign(T[0, 0]) != isr:
             continue
         A, B, C = T[:, [0, 2]]
-        M = np.linalg.inv(np.stack([B - A, C - A], 1))
-        uv = (Q - A) @ M.T
-        k = np.clip(uv, 0, 1)
-        s = np.maximum(k.sum(1), 1)
-        k = k / s[:, None]
+        k = np.clip((Q - A) @ np.linalg.inv(np.stack([B - A, C - A], 1)).T, 0, 1)
+        k = k / np.maximum(k.sum(1), 1)[:, None]
         e = np.linalg.norm(A + k @ np.stack([B - A, C - A]) - Q, axis=1)
         y = T[0, 1] + k @ (T[1:, 1] - T[0, 1])
-        h = np.maximum(h, y - 0.006 - 2.2 * e)                     # üçgenin dışında yere iner
-    g = 0.012 * np.sin(Q[:, 0] * 7.1 + Q[:, 1] * 3.3) * np.sin(Q[:, 1] * 5.7 - Q[:, 0] * 2.1)
-    h = np.maximum(h - 0.006 + g * (h < 0.08), -0.05).reshape(X.shape)
+        b, y2 = np.clip(e / 0.10, 0, 1), np.clip(e / en, 0, 1)
+        h = np.maximum(h, np.maximum(y * (1 - b * b * (3 - 2 * b)), 0.014 - 0.048 * y2 ** 3))
+    return h - 0.006 + (0.008 * dal(7.1, .7) + 0.005 * dal(17.3, 2.6)) * (h > 0.02)
+
+
+def yigin(isr, d=0.08):
+    """P6: o üçgenlerin görünen karşılığı: duvar dibine sürüklenmiş toprak (üst yüzü çarpışmada, kenarı yere yayılır). Renk ve katman yol_toprak25_a'nın toprağı."""
+    x = np.arange(0.60, 2.72, d)
+    z = np.arange(5.2, 10.6, d)
+    X, Z = np.meshgrid(x * isr, z, indexing="ij")
+    Q = np.stack([X.ravel(), Z.ravel()], 1)
+    h = np.maximum(yigin_kot(Q, isr), -0.05).reshape(X.shape)
     P = np.stack([X, h, Z], -1)
     gx, gz = np.gradient(h, d * isr, d)
     N = np.stack([-gx, np.ones_like(h), -gz], -1)
@@ -255,8 +259,8 @@ def yigin(isr, d=0.12):
         I = I[:, ::-1]
     kul = np.unique(I)
     y = np.full(len(P), -1); y[kul] = np.arange(len(kul))
-    C = np.tile(np.array([150, 18, 60, 118], np.uint8), (len(kul), 1))                # koridorun içi: gök payı az
-    return {"P": P[kul].astype("<f4"), "N": N[kul].astype("<f4"), "UV": (P[kul][:, [0, 2]] / 2).astype("<f4"), "UV2": None, "C": C, "O": np.full(len(kul), 18, "<f4"), "I": y[I].astype("<i4")}
+    C = np.tile(np.array([150, 18, 118, 84], np.uint8), (len(kul), 1))                # koridorun içi: gök payı az
+    return sade({"P": P[kul].astype("<f4"), "N": N[kul].astype("<f4"), "UV": (P[kul][:, [0, 2]] / 2).astype("<f4"), "UV2": None, "C": C, "O": np.full(len(kul), 18, "<f4"), "I": y[I].astype("<i4")}, .004, .004, egik=True)
 
 
 # ---------------------------------------------------------------- 1. duvar kolları (P2): 6,5 m'lik iki dilim; k0 yalnız kaide + iki sıra + tepe takımı
@@ -309,6 +313,14 @@ if "p3" not in EKSIK:
 if "p5" not in EKSIK:
     Y, E = dizim("p5", "dizim_yol31.json"), dizim("p5", "dizim_esya31.json")
     mal = lambda o: PARCA[o["ad"]].get("malzeme", "kit")
+    # koridorun duvar dibindeki toprağın üstünde sıvadan dökülmüş taş ve kırık (yığın tanınsın; P5'in kendi parçaları)
+    zar = np.random.default_rng(1453)
+    for isr in (1, -1):
+        for i in range(16):
+            q = np.array([[isr * (2.45 - 1.25 * zar.random() ** 1.6), 6.1 + 3.1 * zar.random()]])
+            h = float(yigin_kot(q, isr)[0])
+            if h > 0.03:
+                E.append({"ad": f"esya_tas_{'abfdabcb'[i % 8]}", "yer": [float(q[0, 0]), h - 0.012, float(q[0, 1])], "donus_y": float(zar.random() * 360), "olcek": [1, 1, 1], "ton": float(.35 + .4 * zar.random())})
     kucuk = lambda o: o["ad"].startswith(("esya_ot_", "esya_cali_", "esya_tas_a", "esya_tas_b", "esya_tas_c", "esya_temas_ot_", "esya_temas_tas_"))   # ot ve çakıl: ayrı, kısa kademe
     def merkez(o):
         P = tasi(ag(o["ad"], "k0"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)))["P"]
@@ -361,7 +373,7 @@ if "p5" not in EKSIK:
     for ad, z0, z1 in DIL:
         S = [o for o in Y + E if o not in etek_ and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
         for m in ("kit", "temas", "kumas"):
-            kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not kucuk(o)], m, k0=16.0, grup="yol")
+            kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not kucuk(o)], m, k0=9.5 if m == "temas" else 16.0, grup="yol")
             for y, f in (("sol", lambda x: x < 0), ("sag", lambda x: x >= 0)) if ad in "abc" else (("orta", lambda x: True),):
                 O_ = [o for o in S if mal(o) == m and kucuk(o) and f(M[id(o)][0])]
                 if m == "temas":

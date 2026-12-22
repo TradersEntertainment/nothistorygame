@@ -16,8 +16,8 @@ def _ic(P, I, q, e=.012):
     return cKDTree(np.concatenate(O)).query(q, distance_upper_bound=e * 1.2)[0] < 1e9
 
 
-def sade(a, ust=.012, alt=.0008, ort=9., tur=60):
-    if len(a["I"]) < 400 or np.percentile(a["N"][:, 1], 2) < .97:
+def sade(a, ust=.012, alt=.0008, ort=9., tur=60, egik=False):
+    if len(a["I"]) < 24 or not egik and np.percentile(a["N"][:, 1], 2) < .97:
         return a
     P, C, CO, UV = a["P"].astype(float), a["C"], a["O"], a["UV"].astype(float)
     grup = np.unique(np.c_[np.round(CO).astype(np.int64), C[:, :3].astype(np.int64)], axis=0, return_inverse=True)[1].ravel()

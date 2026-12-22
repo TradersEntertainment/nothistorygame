@@ -21,7 +21,7 @@ for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     for a, b in YAMA:
         assert s.count(a) == 1, (ad, a, s.count(a))
         s = s.replace(a, b)
-    for a, b in KIR:
+    for a, b in KIR if "//IS{" not in s else []:                                    # KARAR 4: P1 kir geçişini `IS` bloğunda baştan yazdı, bu iki pay orada yok
         assert s.count(a) + s.count(b) == 1, (ad, a)
         s = s.replace(a, b)
     if ad == "ist3d_kumas":

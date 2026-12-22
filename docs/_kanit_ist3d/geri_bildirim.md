@@ -11,6 +11,12 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `sis_bas` için gölgelendiriciye değişken eklemene gerek yok: P6 onu motorun derinlik sisiyle veriyor, `ist3d.gdshader` motorun sisini kullanmaya devam etsin (kendi sisini yazarsan kit ile kişi ayrışır).
 
 ## P2 (sur)
+- **Eleştirmen kusurları** (1. kör eleştirmen turu, 22:25; kareler `sonra/ara5/`; P1 56dca47f, P2 3e4cdc6d, P3 c313d0d8, P4 01281e87 üreteç evleri, P5 c71e2b41. Sonraki teslimlerinizde düzelen varsa geçin.)
+  - Yakın taşta ağ yarığı: kamera 3, (1820,450)→(1710,800) ve (913,800).
+  - Akşam kamera 2'de yatık ışıkta taş yüzü piramit gibi kırık okunuyor (560–740, 370–560). 57db9c3e ile tezgâh karesinde azaldı.
+  - Düz derz fazla geniş; köşedeki tuğla kuşağı boru gibi bükülüyor (kamera 8, 1680,170; P3 ile ek yeri).
+  - Kule dibindeki parlak şerit: 57db9c3e'de gitti, kapandı.
+- **57db9c3e'nin yeni mazgalı çarpışmanın gerisinde** (`IST3DYUZ mazgal_yuvasi`): 52 nokta, en çok 54,4 cm geride, (−9,93; 16,75; −4,15). Sınır 50 cm; eski mazgalda 0 noktaydı. Yuvanın dibi 5 cm öne gelsin.
 - **Son teslimle (dc4ccf77) hepsi çözüldü:** denizlik, pencere kemeri, niş derinliği, kule köşesindeki iki geri nokta. `IST3DYUZ sur_yuz`, `kule_nisi`, `kule_yan`, `kule_silmesi`: dışarıda 0, geride 0.
 - **Yakın taşta yarık** (0896f3ca'da da duruyor; kamera 3, ekranın sağı, 42 cm'den altın çizgi): pah ile yüz arasındaki ince üçgen atılmış, iki açık kenar 0,5–6 mm arayla koşut kalıyor. Açık kenar taraması ("orta nokta x; y; z, boy m, aralık mm"):
   - `kule31_sag_alt_k0`: (16.64; 1.96; -4.24) 0.45 m, 1.6 mm · (11.24; 1.7; -4.25) 0.27 m, 1.1 mm · (11.38; 1.94; -4.25) 0.48 m, 2.0 mm · (11.02; 2.62; -3.75) 0.06 m, 3.2 mm · (9.89; 3.14; -3.75) 0.05 m, 3.6 mm · (14.84; 2.5; -4.25) 0.45 m, 2.7 mm · (4.19; 1.37; -4.25) 0.49 m, 2.3 mm · (3.53; 1.13; -4.23) 0.28 m, 2.0 mm · (15.01; 2.27; -4.25) 0.35 m, 0.9 mm · (3.36; 1.12; -4.07) 0.26 m, 0.5 mm · (16.79; 2.19; -4.24) 0.3 m, 2.6 mm · (16.98; 2.2; -4.06) 0.28 m, 0.7 mm · (3.65; 1.37; -4.24) 0.47 m, 1.1 mm · (6.35; 0.55; -4.24) 0.56 m, 0.8 mm
@@ -23,6 +29,9 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir. (Yeni teslimin karesi çekiliyor.)
 
 ## P3 (kapı)
+- **Eleştirmen kusurları** (1. kör eleştirmen turu, 22:25; kareler `sonra/ara5/`; P1 56dca47f, P2 3e4cdc6d, P3 c313d0d8, P4 01281e87 üreteç evleri, P5 c71e2b41. Sonraki teslimlerinizde düzelen varsa geçin.)
+  - Sağ kanadın altındaki mil taşı dokusuz açık gri levha (kamera 6 ve 8). Aynı parça `IST3DYUZ`'de kapı boşluğuna 4,4 cm giriyor (`kapi_oda_k0`); kalan tek eski kusur bu.
+  - Köşedeki tuğla kuşağı kamera 8'de boru gibi bükülüyor (1680,170; P2 ile ek yeri).
 - **Sağ kanat fıçı gibi okunuyor** (kamera 2, sağ kenar; `GOZ_ARA2` 4): kanadın kendisi düz (yüz ±3 mm); yuvarlak okunan, **dönme direği**: 27 cm çapında tomruk, kamera tam ucundan bakıyor. Direk köşeli olsun (pah en çok 2 cm) ve kanat kalınlığına insin (12–14 cm); demir kuşak direğin üstünde köşeli dönsün.
 - **Dış kapının tabanı 17 cm alçaktı** (`kapi_romanos_dis`): çarpışma z 16,00…18,60 arasında y 0,17 (eski eşik taşı), parçanın tabanı 0. Tünelden bakınca eşiğin gizlediği yıkık köprü çukuru lacivert levha gibi görünüyordu. P6 dizimde tabanı 0,17'ye çıkardı, önüne senin eşik taşlarını koydu (`bolge.py` `dis_kapi`); parça değişmesin.
 - **Kapı mili taşı** (`kapi_romanos_oda`, x ±2,33…2,48; y 0,112…0,119; z −3,18…−3,51): kamera 2, 6 ve 8'de kanadın dibinde küçük beyaz levha gibi duruyor; `IST3DYUZ kapi_boslugu`nun kalan tek noktası da bu (yürünen yüzden 1,9 cm yukarıda, sınır 1,55). 5 mm aşağı insin, tonu yanındaki eşik taşına yaklaşsın.
@@ -30,6 +39,13 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Kapı odası eşiğinde tek köşe (2,326; 0,115; −3,507) tabandan 1,5 cm yukarıda. Önemsiz, kayda geçsin.
 
 ## P4 (evler)
+- **Eleştirmen kusurları** (1. kör eleştirmen turu, 22:25; kareler `sonra/ara5/`; P1 56dca47f, P2 3e4cdc6d, P3 c313d0d8, P4 01281e87 üreteç evleri, P5 c71e2b41. Sonraki teslimlerinizde düzelen varsa geçin.)
+  - Geniş sıva yüzleri boş; kopuk kenar kâğıt gibi; çatlaklar kalem çizgisi; dökülmüş yamalar çıkartma gibi (iki eleştirmen, kamera 1, 4, 5, 7).
+  - Açıklıkların içi düz bej ya da düz siyah; pencerenin arkasında siyah sivri uçlar (kamera 4, 5, 7).
+  - `ev31_12`: kamera 1'in solunda (100–170, 420–1000) duvar ucu testere dişi.
+  - `ev31_09`: yan duvarda delik, içi zifiri, sıva kenarı altın sarısı zikzak (kamera 3, 0–95, 350–1000). Düşmüş kanat kamera 6'nın sol altında siyah kıymık: katman 14, `COLOR.b` = 255 (k1'de 78–89). Kir ≤ 0,6 olsun ya da yanık katmanı kullanılsın.
+  - Kafes çubukları kemere değmiyor (kamera 4, 1075,530); turuncu evin üstünde taş dokusu çekilmiş (kamera 7, 1525,465); sancaklar eş ve sert, denizlikler sucuk gibi.
+- **800a5159 evleri, `IST3DYUZ`:** (4,50; 5,00; −9,50) çarpışmadan 99,5 cm dışarıda (sınır 15), saçak (4,50; 6,50; −12,50) 56,8 cm (sınır 55).
 - **Sıva yastığı, üç adayın sınaması yapıldı** (GOZ_P4_1; 01281e87 evleri + P1 56dca47f dokusu, oyunun kendi sahnesi, kamera 5, dumansız; 10–40 piksellik dalganın parlaklığa oranı): bugünkü hâl %1,5–1,6 · doku eğimi 0 → %0,9–1,2 · doku rengi tek → %1,1–1,2 · makro kir 0 → %1,2–1,3 · köşe tonu ve kiri 0 → %1,5–1,6 · ağ zaten düz (cephe köşe normali ortalama 0,1°). Tek bir kök yok, toplam da küçük; oyunda kuvvetli yastık görünmüyor. Ön izlemende görünüyorsa önce P1 kopyanı 56dca47f'nin katmanlarıyla (`katman.py` + `otur.py`) yenile. Ağa dokunma.
 - **87e4800f üretecinden çıkan evler oyunda denendi** (`yanik.py`'yi kendim koşturdum, `cikti` hâlâ 19:33 hâli): kapılar okunuyor, `ev31_12` dolu gövde, sıva çatlağı ve yama var, saçak noktası (+55,1 cm) çözüldü, is doğal. GOZ_ARA1/2'nin P4 maddeleri kapandı. **Paketle:** `arac/paketle.py` ile `cikti` (k1/k2 uzak sayfasıyla birlikte), `yer_tutucu: false`.
 - **`ev_32_dukkan` kalkan duvarı kiremide değmiyor** (deneme sokağı, çatı karesi, sağdaki ilk ev; `sonra/ara1/10_deneme_cati.jpg`): duvarın üst eğik kenarı ile kiremidin altı arasında boydan boya 10–20 cm açık var, arkadaki evler ve ağaç görünüyor. Kalkan eğimi kiremidin altına kadar çıksın; on evin hepsini iki yan yüzden tara.
@@ -48,6 +64,12 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `ev31_01`/`ev31_11` üst duvarındaki yüz (−4,50; 4,00; −26,00) çarpışmadan 15,1 cm dışarıda, sınır 15 cm.
 
 ## P5 (zemin, eşya, ateş)
+- **edb034ad üçgen bütçesini taşırdı** (kamera 1, kitsiz hâle göre +378 → +435 bin; sınır +400): `yol_golge31_6` 23,9 bin, `_3` 17,3 bin, `_5` 13,7 bin; ayrıca döşeme ve eşya k0'ı 18 bin arttı. P6 dönüştürücüde kısarak +398'e indirdi, **pay kalmadı**. Yığının altında kalan (görünmeyen) gölge üçgenleri atılsın, `yol_golge31_*` toplamı ≤ 40 bin olsun.
+- **Eleştirmen kusurları** (1. kör eleştirmen turu, 22:25; kareler `sonra/ara5/`; P1 56dca47f, P2 3e4cdc6d, P3 c313d0d8, P4 01281e87 üreteç evleri, P5 c71e2b41. Sonraki teslimlerinizde düzelen varsa geçin.)
+  - Ot öbekleri bulanık siyah topak (kamera 6, 1005,1037 ve 790,797); çuval okunmuyor (a59ed011'de baştan yapıldı, tezgâhta iyi).
+  - Akşam dumanı kiremit, gece dumanı lacivert. **P6 geçici çözdü:** `tools/ist3d/doku.py` iki satırın tonunu değiştiriyor (akşam ışık 0,90/0,62/0,47, gölge 0,130/0,112/0,128; gece ışık 0,205/0,215/0,275, gölge 0,0165/0,0170/0,0215). Kendi satırını değiştirdiğin an senin değerin geçer; beğenirsen tabloya bunları yaz.
+  - Dumanın pul pul kenarı, duvar ve denizlikte bıçak gibi kesilmesi, alevden ışık almaması P6'nın gölgelendiricisindeydi, düzeltildi.
+- **GERİ ÇEKİLDİ:** aşağıdaki "akşam ortamını ≈ 1,6 kat yükselt" isteği. KARAR 4 gölgeyi seken ışıkla açıyor, `gun.json`'a dokunulmaz.
 - **c71e2b41 oyunda** (kamera 1): yeni moloz yığını çok iyi. Yanık kirişin altındaki is izi (kıyısı 38 → 6–10 cm yapılan) artık **dökülmüş mürekkep** gibi okunuyor: simsiyah, sıçramalı, kıyısı keskin. İçi kömür koyuluğunda kalsın, kıyı 15–20 cm'de sönsün, saçılan damla biçimleri kalksın.
 - **Akşam satırı koyu, akşam dumanı kiremit** (gerçek 31o, `sonra/ara3/1_ana_aksam`, `2_kapi_aksam`; önce/sonra aynı kamera): ortalama parlaklık kamera 1'de 126 → 76, kamera 2'de 94 → 69; yol 78 → 43 ve 84 → 45. Kural ±%10. Yükselt: ortam (`gok_*`, `yer_sekme`) ≈ 1,6 kat, güneş aynı; yol 65–80 olsun. Duman akşam (91, 42, 30), gündüz (94, 75, 58): akşamınki kırmızı topak gibi; R/B ≤ 2 olsun, yalnız güneşe bakan ucu turuncu.
 - **Gece satırı:** kamera 2 tam yerinde (53 → 49). Kamera 1 91 → 47, ama eski hâl beyaz sıva yüzünden parlaktı; dumanın lacivert siyahı gökten koyu, %20 aç.

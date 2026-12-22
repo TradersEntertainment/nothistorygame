@@ -40,6 +40,7 @@ static func saat(kip: String) -> void:
 	_m("duman").set_shader_parameter("isik", _v(g["isik"]))
 	_m("duman").set_shader_parameter("golge", _v(g["golge"]))
 	_m("duman").set_shader_parameter("alev_kat", g["alev_kat"])
+	_m("duman").set_shader_parameter("ates_guc", maxf(float(g["isik_enerji"]) - 0.5, 0.0) / 2.1)      # gündüz ≈ 0,1 · akşam ≈ 0,5 · gece 1
 	_m("alev").set_shader_parameter("alev_kat", g["alev_kat"])
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
 	for l: OmniLight3D in _lamba:
@@ -137,11 +138,13 @@ static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: f
 	c.preprocess = T["preprocess"]
 	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	c.emission_sphere_radius = float(T["emission_sphere_radius"]) * o
-	c.direction = _v(T["direction"])
+	# ev dibindeki ateşin dumanı duvarın içine değil sokağa yatar (31o'da sokak ekseni x = 0)
+	var yat := Vector3(-1, 1, 1) if yer.x > 2.0 and ad in ["ocak_dumani", "kivilcim"] else Vector3.ONE
+	c.direction = _v(T["direction"]) * yat
 	c.spread = T["spread"]
 	c.initial_velocity_min = T["initial_velocity"][0]
 	c.initial_velocity_max = T["initial_velocity"][1]
-	c.gravity = _v(T["gravity"])
+	c.gravity = _v(T["gravity"]) * yat
 	c.scale_amount_min = float(T["scale"][0]) * o
 	c.scale_amount_max = float(T["scale"][1]) * o
 	c.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
@@ -197,4 +200,6 @@ static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: f
 	c.color_ramp = g
 	_isaret(c)
 	kok.add_child(c)
+	if ad == "ocak_dumani" and c.is_inside_tree():
+		_m("duman").set_shader_parameter("ates_y", c.global_position.y)
 	c.emitting = true

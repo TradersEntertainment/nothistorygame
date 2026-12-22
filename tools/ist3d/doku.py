@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # doku.py — IST3D dokularını assets/ist3d/doku ve assets/ist3d/dunya'ya dizer, .import ayarlarını yazar (ŞARTNAME §3.1, §6).
 #   python3 tools/ist3d/doku.py <teslim kökü> <katman PNG klasörü (P1 arac/katman.py çıktısı ya da cikti/kat)>
-import os, shutil, sys
+import json, os, shutil, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import dunya_yaz
@@ -90,5 +90,11 @@ for f in ("puf_a.png", "puf_b.png", "alev.png"):
         shutil.copy(y, f"{D}/{f}"); open(f"{D}/{f}.import", "w").write(IKI % ("doku/" + f, 2, "true"))
 y = f"{T}/p5/devir/ist3d/p5/cikti/duman.json"
 if os.path.exists(y):
-    shutil.copy(y, f"{os.path.dirname(D)}/duman.json")
+    # P6 ton payı: akşam dumanı kiremit, gece dumanı lacivert okunuyordu (iki kör eleştirmen, 22:25). Yalnız P5'in o satırları DEĞİŞMEDİYSE uygulanır.
+    d = json.load(open(y))
+    for kip, eski, isik, golge in (("aksam", [1.0, 0.52, 0.33], [0.90, 0.62, 0.47], [0.130, 0.112, 0.128]), ("gece", [0.1489, 0.1947, 0.4173], [0.205, 0.215, 0.275], [0.0165, 0.0170, 0.0215])):
+        if d["gun"][kip]["isik"] == eski:
+            d["gun"][kip].update(isik=isik, golge=golge)
+            print("duman", kip, "satırı P6'nın")
+    json.dump(d, open(f"{os.path.dirname(D)}/duman.json", "w"), ensure_ascii=False, indent=1)
 print({f: os.path.getsize(f"{D}/{f}") // 1024 for f in sorted(os.listdir(D)) if f.endswith(".png")})
