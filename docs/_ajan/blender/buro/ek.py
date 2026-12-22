@@ -54,11 +54,11 @@ def kirisler():
     [konsol((-W/2,yb,q),90) for q in (1.5,4.5)]; [konsol((W/2,yb,q),-90,0.070,0.150) for q in (1.5,4.5)]; [konsol((q,yb,0),0) for q in (-1.5,1.5)]; [konsol((q,yb,D),180) for q in (-1.5,1.5)]
 def sarkit():
     """emaye abajur: dışı koyu yeşil, içi krem; kenarında boncuk; ayrıca ampul ve duy"""
-    pir = met("b48a3c",0.30); torna([(0,H),(0.26,H),(0.265,H-0.012),(0.22,H-0.022),(0.20,H-0.040),(0.12,H-0.046),(0.09,H-0.062),(0.035,H-0.070),(0,H-0.072)],(0,0,3.0),dz("d9cfb4",0.7,0.04),n=56); boru([(0,H-0.06,3.0),(0,H-0.21,3.0)],0.0075,pir,12,False); torna([(0,2.835),(0.020,2.835),(0.034,2.820),(0.038,2.795),(0.030,2.785),(0,2.785)],(0,0,3.0),pir,n=36)
+    pir = met("b48a3c",0.30); torna([(0,H),(0.26,H),(0.265,H-0.010),(0.22,H-0.017),(0.20,H-0.028),(0.12,H-0.031),(0.09,H-0.039),(0.035,H-0.043),(0,H-0.043)],(0,0,3.0),dz("d9cfb4",0.7,0.04),n=56); boru([(0,H-0.06,3.0),(0,H-0.21,3.0)],0.0075,pir,12,False); torna([(0,2.835),(0.020,2.835),(0.034,2.820),(0.038,2.795),(0.030,2.785),(0,2.785)],(0,0,3.0),pir,n=36)
     dis = [(0.036,2.801),(0.060,2.795),(0.105,2.783),(0.150,2.766),(0.205,2.737),(0.250,2.702),(0.282,2.668),(0.301,2.638),(0.3075,2.622)]; ic_ = [(0.3055,2.620),(0.2985,2.632),(0.278,2.663),(0.246,2.697),(0.202,2.731),(0.147,2.760),(0.103,2.777),(0.060,2.788),(0.034,2.792)]
     n = 88
     def yuz(pr,mat,ic__): izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in pr],mat,"abajur",kap=True,ters=ic__,eksen=1)
-    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.030,0.024,0.015),0.70,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.125,0.072,0.026),(0.330,0.225,0.105)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),emaye("143328",0.30,0.2),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffd9a0",1.0,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
+    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0032,0.0026,0.0018),0.92,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.060,0.033,0.0135),(0.205,0.132,0.064)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffd9a0",1.0,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
 def zemin():
     """tek kuşbakışı ada: balıksırtı parke (düz) + halı; halının altı boş (UV örtüşmesin)"""
     grup("zemin"); (x0, z0, B) = ZEMIN; hx0, hx1, hz0, hz1 = -1.70, 1.70, 1.60, 4.00; f = lambda c: ((c[0]-x0)/B, 1-(c[2]-z0)/B); xs = [-3.02,-2.4,hx0,-0.7,0.,0.7,hx1,2.4,3.02]; zs = [0.,0.8,hz0,2.4,3.2,hz1,5.,6.02]; bm = bmesh.new(); V = {}
@@ -70,7 +70,7 @@ def zemin():
     for a,b in ((-0.7,0.),(0.,0.7)): bm.faces.new((v(a,0.),v(b,0.),v(b,-0.10),v(a,-0.10)))
     o = ekle(bm,q2.zemin_(),duz=True,eksen=0,ad="parke"); resuv(o,f)
     def hm(m):
-        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load(B_+"hali.png",check_existing=True); i.extension = 'EXTEND'; m.bag(m.attr("resuv").outputs["Vector"],i.inputs[0]); t = m.gur(m.dunya,95.,2,0.5); g = m.gur(m.dunya,2.4,3); a = m.kar(m.ara(t,0.35,0.70,0.,0.16),i.outputs[0],(0.012,0.008,0.006)); a = m.kar(m.ara(g,0.48,0.8,0.,0.12),a,q2.hx("8a7a62")); return m.son(a,0.95,0.,t,0.0012,bevel=0.)
+        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load(B_+"hali.png",check_existing=True); i.extension = 'EXTEND'; m.bag(m.attr("resuv").outputs["Vector"],i.inputs[0]); t = m.gur(m.dunya,95.,2,0.5); g = m.gur(m.dunya,2.4,3); a = m.kar(0.26,i.outputs[0],(0.090,0.050,0.034)); a = m.kar(m.ara(t,0.35,0.70,0.,0.22),a,(0.012,0.008,0.006)); a = m.kar(m.ara(g,0.48,0.8,0.,0.12),a,q2.hx("8a7a62")); return m.son(a,0.95,0.,t,0.0012,bevel=0.)
     bm = bmesh.new(); nx, nz = 68, 48; hy = []
     def Y(x,zz): e = min(x-hx0,hx1-x,zz-hz0,hz1-zz); return 0.0005+0.0125*math.sqrt(max(0.,1-(1-min(1,e/0.016))**2))+0.0012*noise.noise(Vector((x*2.3,zz*2.3,4.)))*min(1,e/0.1)
     dl = lambda a,b,n: [a,a+0.005,a+0.016]+[a+0.016+(b-a-0.032)*i/n for i in range(1,n)]+[b-0.016,b-0.005,b]; X = dl(hx0,hx1,nx); Z = dl(hz0,hz1,nz); G = [[bm.verts.new((x,Y(x,zz),zz)) for x in X] for zz in Z]
@@ -156,10 +156,10 @@ def perdeler():
     for s in (-1,1):
         zc = 3.0+s*1.53; nx, ny, kv = 126, 32, 7; vs = []; yb = 1.20
         for j in range(ny+1):
-            t = j/ny; y = yk-0.022-t*(yk-0.022-0.016); bag = math.exp(-abs((y-yb)/(0.40 if y > yb else 0.30))**1.7); gen = 0.66*(1-0.60*bag); kay = s*0.125*bag; sr = []; der = 0.050*(1-0.42*bag)
+            t = j/ny; y = yk-0.022-t*(yk-0.022-0.016); bag = math.exp(-abs((y-yb)/(0.40 if y > yb else 0.30))**1.7); gen = 0.66*(1-0.60*bag); kay = s*0.125*bag; sr = []; der = 0.052*(1-0.34*bag)
             for i in range(nx+1):
-                u = i/nx; f_ = TAU*kv*u+0.55*math.sin(t*2.6+s)*(1-bag)+0.4*math.sin(u*5+s); dl = der*(math.sin(f_)+0.22*math.sin(2*f_+0.8))*(0.62+0.38*min(1,t*3))+0.008*math.sin(f_*0.43+t*4.); sr.append((2.858-0.012*bag+dl,y+(0.008*math.sin(u*9.+s) if j == ny else 0),zc+kay+(u-0.5)*gen))
-            vs.append(sr)
+                u = i/nx; uw = u+0.034*math.sin(TAU*1.7*u+s*1.3)+0.017*math.sin(TAU*3.3*u+2.1*s); f_ = TAU*kv*uw+0.75*math.sin(t*2.6+s)*(1-bag)+0.5*math.sin(u*5+s)*(0.4+t); amp = 0.72+0.42*noise.noise(Vector((uw*kv*0.95,s*3.,t*0.8)))*2.; yig = math.exp(-((y-yb-0.13)/0.085)**2)*0.022+math.exp(-((y-yb+0.10)/0.07)**2)*0.014; dl = der*amp*(math.sin(f_)+0.30*math.sin(2*f_+0.8))*(0.62+0.38*min(1,t*3))+0.012*math.sin(f_*0.43+t*4.)*(1-0.6*bag)+yig*math.cos(TAU*(u-0.5)*0.9)*-1.+0.0065*bag*math.sin(3.*f_+y*46.); sr.append((2.858-0.012*bag+dl,y+(0.008*math.sin(u*9.+s) if j == ny else 0),zc+kay+(u-0.5)*gen))
+            i0, i1 = sr[0], sr[-1]; sr = [(i0[0]+0.034,i0[1],i0[2]+0.040),(i0[0]+0.030,i0[1],i0[2]+0.010),(i0[0]+0.014,i0[1],i0[2]-0.001)]+sr+[(i1[0]+0.014,i1[1],i1[2]+0.001),(i1[0]+0.030,i1[1],i1[2]-0.010),(i1[0]+0.034,i1[1],i1[2]-0.040)]; vs.append(sr)      # iki kenar arkaya kıvrılır: yandan bakınca arka yüz görünmez
         o = izgara(vs,PD,"perde",ters=False); o.data.polygons.foreach_get("normal",(nq := np.empty(len(o.data.polygons)*3,np.float32))); o.data.flip_normals() if nq[0::3].mean() > 0 else None
         for i in range(kv+1): simit(0.0225,0.0030,(2.86,yk-0.004,zc-0.315+0.63*i/kv),pir,(90,0,0),n=22,m=6); boru([(2.86,yk-0.026,zc-0.315+0.63*i/kv),(2.860,yk-0.040,zc-0.315+0.63*i/kv)],0.003,pir,6,False)
         # bağ: duvar topuzundan çıkan kordon perdeyi dolanır, topuza döner; topuzda iki püskül

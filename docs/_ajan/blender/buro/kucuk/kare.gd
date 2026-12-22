@@ -53,6 +53,7 @@ func _ready() -> void:
 		for ad in gizle.split(","):
 			for q in b.find_children("M_" + ad, "", true, false):
 				(q as Node3D).visible = false
+	_koridor()
 	var c := Camera3D.new()
 	add_child(c)
 	c.make_current()
@@ -71,3 +72,33 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, k])
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
+
+
+## Deneme projesinde koridor boştur (oyunda bureau.gd kurar). Kapı boşluğundan görünen: koridor.py'nin eşikten bakan pişmiş
+## panoraması, koridorun iç yüzlerine (4 x 3,4 m) yansıtılır.
+func _koridor() -> void:
+	var yol := "res://tests/_buro2/koridor.exr"
+	if not ResourceLoader.exists(yol):
+		return
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;
+render_mode unshaded, cull_front, fog_disabled;
+uniform sampler2D pano : filter_linear_mipmap;
+varying vec3 p;
+void vertex() { p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 d = normalize(p - vec3(0.0, 1.5, -0.30));
+	vec2 uv = vec2(0.5 + atan(d.x, -d.z) / TAU, acos(d.y) / PI);
+	vec3 c = textureLod(pano, uv, 0.0).rgb;
+	ALBEDO = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.78) * 1.25 + vec3(0.016, 0.012, 0.010);
+}"
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("pano", load(yol))
+	var k := BoxMesh.new()
+	k.size = Vector3(4.0, 3.4, 60.0)
+	var g := MeshInstance3D.new()
+	g.mesh = k
+	g.material_override = m
+	g.position = Vector3(0, 1.7, -30.12)
+	add_child(g)

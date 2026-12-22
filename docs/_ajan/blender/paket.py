@@ -5,6 +5,8 @@ import numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 HED = os.environ.get("HED", "/home/user/nothistorygame/assets/models/g/mekan_b1/")
+OLUK = {"oda": 0.80, "mob": 0.55}
+GOLGE = float(os.environ.get("GOLGE", "0.10"))
 KAY = os.environ.get("KAY", "/root/is/blender/")
 
 DOKU = """[remap]
@@ -141,6 +143,30 @@ def exr(k, h, bit=10):
         bpy.data.images.remove(i)
 
 
+def doldur(im, tur):
+    """pişirmenin üçgen köşegeninde boş bıraktığı tekseller (pürüz ya da normal = 0) ve ada dışı: en yakın dolu teksel"""
+    from scipy.ndimage import distance_transform_edt
+    a = np.asarray(im)
+    bos = (a[..., 1] == 0) if tur == "orm" else (a.max(-1) == 0)
+    if tur == "renk" or not bos.any():
+        return im
+    i = distance_transform_edt(bos, return_distances=False, return_indices=True)
+    return Image.fromarray(a[i[0], i[1]])
+
+
+def noktasil(im, maske, esik=22):
+    """ortak kenar çizgisinde (dikis.py) aykırı kalan teksel: 5x5 ortanca. maske None: bütün doku (bir piksellik iplik)"""
+    from scipy.ndimage import median_filter
+    if maske is not None and not os.path.exists(maske):
+        return im
+    a = np.asarray(im)
+    m = np.ones(a.shape[:2], bool) if maske is None else np.asarray(Image.open(maske).resize((a.shape[1], a.shape[0]), Image.NEAREST)) > 0
+    o = np.stack([median_filter(a[..., i], 5) for i in range(3)], -1)
+    d = np.abs(a.astype(np.int16) - o.astype(np.int16)).max(-1) > esik
+    a = np.where((m & d)[..., None], o, a)
+    return Image.fromarray(a)
+
+
 def main():
     is_ = sys.argv[1:] or ["garaj", "sokak", "yatak"]
     for a in is_:
@@ -157,9 +183,22 @@ def main():
                 p = k + ad + "_" + tur + ".png"
                 if not os.path.exists(p):
                     continue
-                im = Image.open(p).convert("RGB")
+                im = doldur(Image.open(p).convert("RGB"), tur)
+                if tur != "renk" or ad in OLUK:      # yazılı eşyanın rengine dokunma: ince harf aykırı sayılmasın
+                    im = noktasil(im, None if tur == "renk" and ad == "oda" else k + ad + "_dikis.png", 40 if tur == "renk" else 22)
                 if tur == "orm" and im.size[0] > 2048:
                     im = im.resize((2048, 2048), Image.BOX)
+                if tur == "orm" and yer == "buro" and ad in OLUK:      # oluktaki temas karartması + gölge + kir üst üste binince silme siyah çizgi okunuyordu
+                    from scipy.ndimage import grey_closing
+                    r_, g_, b_ = im.split()
+                    q_ = np.asarray(r_).astype(np.float32)
+                    q_ = np.maximum(q_ + OLUK[ad] * (grey_closing(q_, (3, 3)) - q_), 60)
+                    im = Image.merge("RGB", (Image.fromarray(q_.astype(np.uint8)), g_, b_))
+                gl = k + ad + "_golge.png"
+                if tur == "orm" and os.path.exists(gl):      # duran eşyanın yumuşak lamba gölgesi (golge_pis.py): orm.r lambayı en çok %70 keser
+                    r_, g_, b_ = im.split()
+                    s_ = np.asarray(Image.open(gl).convert("L").resize(im.size, Image.BICUBIC)).astype(np.float32) / 255
+                    im = Image.merge("RGB", (Image.fromarray((np.asarray(r_).astype(np.float32) * (GOLGE + (1 - GOLGE) * s_) + 0.5).astype(np.uint8)), g_, b_))
                 y = h + ad + "_" + hed + ".jpg"
                 im.save(y, quality=q, subsampling=0)
                 imp(y, DOKU % (2, "false", nm))

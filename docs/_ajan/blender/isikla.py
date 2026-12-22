@@ -37,7 +37,7 @@ for a in SAH:
 isik.isiklar(sc)
 if hasattr(isik, "kabuk"): isik.kabuk(sc)
 LAMBA = [o for o in sc.objects if o.type == "LIGHT"]; CANLI = [LAMBA[i] for i in getattr(isik, "CANLI", [])]; ISIYAN = [n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "EMISSION"]
-sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 6; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8
+sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 6; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8; sc.render.bake.margin_type = 'EXTEND'
 
 def oidn(yol):
     """yol: .exr (Non-Color) yerinde temizlenir"""

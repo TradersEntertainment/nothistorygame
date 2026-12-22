@@ -71,7 +71,7 @@ if len(YAL) < 4:      # TUR=renk,yayin : yalnız değişen dokular; UV önceki G
     U = np.zeros((len(o.data.loops),2),np.float32); U[_L] = np.stack([_U[_I][:,0],1-_U[_I][:,1]],1); o.data.uv_layers.active.data.foreach_set("uv",U.ravel()); o.data.update()
 def pis(ad, tip, spp, boy, uc=None, pay=6, **k):
     if ad not in YAL: im = bpy.data.images.load(f"{OUT}/{G}_{ad}.png"); im.colorspace_settings.name = 'sRGB' if ad == "renk" else 'Non-Color'; return im
-    t = time.time(); fl = ad == "yayin"; im = bpy.data.images.new(G+"_"+ad, boy, boy, float_buffer=fl); im.colorspace_settings.name = 'sRGB' if ad == "renk" else 'Non-Color'; sc.render.bake.margin = pay
+    t = time.time(); fl = ad == "yayin"; im = bpy.data.images.new(G+"_"+ad, boy, boy, float_buffer=fl); im.colorspace_settings.name = 'sRGB' if ad == "renk" else 'Non-Color'; sc.render.bake.margin = pay; sc.render.bake.margin_type = 'EXTEND'
     for ms in o.material_slots:
         nt = ms.material.node_tree; n = nt.nodes.get("PIS") or nt.nodes.new("ShaderNodeTexImage"); n.name = "PIS"; n.image = im; nt.nodes.active = n; ck = nt.nodes["CIKIS"]
         if uc == "orm":

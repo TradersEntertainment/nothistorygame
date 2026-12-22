@@ -10,10 +10,38 @@ def ahs(h, cila=0.44, dam=1.0, bev=0.003, ol=1.0):
     def f(m):
         c = hx(h); L = m.loc if ol == 1.0 else m.olc(m.loc, (ol,)*3); bk = m.gur(m.olc(L,(0.5,2.0,2.0)),1.6,2); d = m.ayir(L)
         hal = m.mat('SINE', m.mat('MULTIPLY', m.mat('ADD', m.mat('ADD', d[1], m.mat('MULTIPLY', d[2], 0.55)), m.mat('MULTIPLY', bk, 0.16)), 120.)); hal = m.ara(hal, -0.4, 1.0); lif = m.gur(m.olc(L,(2.2,46.,46.)),1.0,2,0.5); leke = m.gur(L,2.6,3,0.5)
-        a = m.kar(m.mat('MULTIPLY', hal, 0.62*dam), ton(c,1.12), ton(c,0.56)); a = m.kar(m.ara(lif,0.32,0.70,0.34*dam,0.), a, ton(c,0.50)); a = m.kar(m.mat('MULTIPLY', m.rnd, 0.22), a, ton(c,0.66)); a = m.kar(m.ara(leke,0.50,0.75,0.,0.22), a, ton(c,0.50))
+        a = m.kar(m.mat('MULTIPLY', hal, 0.62*dam), ton(c,1.18), ton(c,0.58)); a = m.kar(m.ara(lif,0.32,0.70,0.34*dam,0.), a, ton(c,0.50)); inc = m.ara(m.gur(m.olc(L,(1.3,92.,92.)),1.0,2,0.5),0.42,0.62); a = m.kar(m.mat('MULTIPLY',inc,0.30*dam),a,ton(c,0.52)); a = m.kar(m.mat('MULTIPLY', m.rnd, 0.22), a, ton(c,0.66)); a = m.kar(m.ara(leke,0.50,0.75,0.,0.22), a, ton(c,0.50))
         a = m.kar(m.mat('MULTIPLY', m.kenar(0.007,0.03,0.30), 0.30), a, ton(c,1.55)); a = m.kar(m.mat('MULTIPLY', m.kir(0.07), 0.42), a, ton(c,0.30))
         return m.son(a, m.karf(m.ara(leke,0.3,0.7), cila, min(1,cila+0.12)), 0., m.mat('MULTIPLY', lif, 1.), 0.0004, bevel=bev)
     return _bir(f"ahs{h}{cila}{dam}{bev}{ol}", f)
+def tabla(h="5f3821", X0=-0.27, Z0=4.49):
+    """masa tablası: dört enli tahta, keskin ince damar, kenarda el aşınması, fincan izleri, cila farkı; bankacı lambasının havuzu"""
+    def f(m):
+        c = hx(h); d = m.ayir(m.dunya); X = d[0]; Z = m.mat('MULTIPLY',d[1],-1.); th = m.mat('FLOOR',m.mat('DIVIDE',Z,0.25)); kay = m.mat('MULTIPLY',m.mat('SINE',m.mat('MULTIPLY',th,12.9898)),43.7)
+        v = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('ADD',X,kay),v.inputs[0]); m.bag(Z,v.inputs[1]); m.bag(kay,v.inputs[2]); V = v.outputs[0]; eg = m.gur(m.olc(V,(0.9,3.2,1.)),1.,2,0.5)
+        hal = m.mat('SINE',m.mat('ADD',m.mat('MULTIPLY',Z,250.),m.mat('MULTIPLY',eg,34.))); hal = m.ara(hal,-0.1,0.95); lif = m.ara(m.gur(m.olc(V,(3.0,115.,1.)),1.,2,0.55),0.40,0.66); uz = m.gur(m.olc(V,(1.6,16.,1.)),1.,3,0.55)
+        a = m.kar(m.mat('MULTIPLY',hal,0.58),ton(c,1.22),ton(c,0.60)); a = m.kar(m.mat('MULTIPLY',lif,0.34),a,ton(c,0.46)); a = m.kar(m.ara(uz,0.35,0.72,0.,0.34),a,ton(c,1.62)); a = m.kar(m.mat('MULTIPLY',m.mat('FRACT',kay),0.22),a,ton(c,0.62))
+        dz_ = m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('FRACT',m.mat('DIVIDE',Z,0.25)),0.5)); ek_ = m.ara(dz_,0.4935,0.5,0.,1.); a = m.kar(m.mat('MULTIPLY',ek_,0.62),a,ton(c,0.22))
+        iz = None
+        for x,q,r_ in ((-0.045,3.985,0.034),(0.285,3.890,0.034),(0.318,3.915,0.034),(-0.66,4.22,0.036),(0.83,4.16,0.034)):
+            r = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('ABSOLUTE',m.mat('SUBTRACT',X,x)),2.),m.mat('POWER',m.mat('ABSOLUTE',m.mat('SUBTRACT',Z,q)),2.))); h_ = m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',r,r_)),0.0010,0.0036,1.,0.); iz = h_ if iz is None else m.mat('MAXIMUM',iz,h_)
+        iz = m.mat('MULTIPLY',iz,m.ara(m.gur(m.dunya,24.,2),0.36,0.58)); a = m.kar(m.mat('MULTIPLY',iz,0.50),a,ton(c,0.30))
+        ke = m.mat('MULTIPLY',m.kenar(0.010,0.05,0.32),m.ara(m.gur(m.dunya,7.,3,0.55),0.34,0.60)); a = m.kar(m.mat('MULTIPLY',ke,0.80),a,hx("b98450")); a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.55),a,ton(c,0.24)); g = m.gur(m.dunya,6.,3,0.5)
+        r = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',X,X0)),0.44),2.),m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',Z,Z0)),0.34),2.))); hv = m.mat('POWER',m.ara(r,0.0,1.0,1.,0.),1.6)
+        p = m.karf(m.ara(g,0.30,0.70),0.38,0.52); p = m.karf(iz,p,0.62); return m.son(a, p, 0., m.mat('SUBTRACT',1.,m.mat('ADD',m.mat('MULTIPLY',lif,0.4),ek_)), 0.0003, isik=m.kar(hv,(0.,0.,0.),(0.075,0.034,0.011)), bevel=0.003)
+    return _bir("tabla"+h, f)
+def sac(h, puruz=0.42):
+    """boyalı çelik dolap: kenarda ve köşede boya atığı (koyu astar, açık kenar), dikey sürtme izi, dipte toz"""
+    def f(m):
+        c = hx(h); g = m.gur(m.dunya,3.0,3,0.5); a = m.kar(m.ara(g,0.3,0.7),ton(c,0.84),ton(c,1.12)); s_ = m.ara(m.gur(m.olc(m.dunya,(26.,26.,1.6)),1.,3,0.55),0.60,0.74,0.,0.22); a = m.kar(s_,a,ton(c,1.45))
+        n = m.gur(m.dunya,26.,3,0.55); ke = m.kenar(0.007,0.03,0.30); at = m.ara(m.mat('ADD',m.mat('MULTIPLY',ke,0.42),n),0.80,0.86); cev = m.ara(m.mat('ADD',m.mat('MULTIPLY',ke,0.42),n),0.75,0.80); a = m.kar(m.mat('MULTIPLY',ke,0.28),a,ton(c,1.5)); a = m.kar(cev,a,ton(c,1.75)); a = m.kar(at,a,hx("3b332c")); a = m.kar(m.mat('MULTIPLY',m.kir(0.06),0.6),a,ton(c,0.24)); a = m.kar(m.ara(m.ayir(m.dunya)[2],0.02,0.30,0.38,0.),a,hx("3a3226"))
+        return m.son(a, m.karf(at,m.karf(m.ara(g,0.3,0.7),puruz,puruz+0.10),0.62), 0., m.mat('SUBTRACT',1.,at), 0.0005, bevel=0.003)
+    return _bir(f"sac{h}{puruz}", f)
+def bakir(h="a4592f"):
+    """dövme bakır: yuvarlak çekiç izleri, kuytuda koyu kir"""
+    def f(m):
+        c = hx(h); v = m.vor(m.loc,46.,'F1'); g = m.gur(m.dunya,5.,3,0.5); a = m.kar(m.ara(g,0.3,0.7),ton(c,0.72),ton(c,1.12)); a = m.kar(m.ara(v,0.25,0.70,0.,0.35),a,ton(c,0.45)); k = m.kir(0.05); a = m.kar(m.mat('MULTIPLY',k,0.7),a,(0.020,0.014,0.010)); return m.son(a, m.karf(g,0.30,0.44), m.mat('SUBTRACT',0.92,m.mat('MULTIPLY',k,0.5)), m.mat('SUBTRACT',1.,m.ara(v,0.,0.7)), 0.0016, bevel=0.002)
+    return _bir("bakir"+h, f)
 def met(h, puruz=0.30, kir=0.5, bev=0.0025):
     def f(m):
         c = hx(h); g = m.gur(m.dunya,4.,2,0.5); g2 = m.gur(m.dunya,13.,2,0.5); k = m.mat('MULTIPLY', m.kir(0.035), kir); a = m.kar(m.ara(g,0.3,0.7), ton(c,0.82), ton(c,1.08)); a = m.kar(m.ara(g2,0.55,0.75,0.,0.25), a, ton(c,0.62)); a = m.kar(k, a, ton(c,0.28)); a = m.kar(m.mat('MULTIPLY', m.kenar(0.004,0.03,0.3), 0.30), a, ton(c,1.40))
@@ -55,8 +83,8 @@ def sumen(x0, x1, z0, z1, h="24553f"):
         ke = m.ara(m.mat('ADD',e,m.mat('MULTIPLY',g,-0.05)),-0.030,0.045,1.,0.); el = m.mat('MULTIPLY',m.ara(m.mat('SUBTRACT',z1,Z),0.03,0.26,1.,0.),m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',X,(x0+x1)/2-0.12)),0.10,0.42,1.,0.)); y = m.mat('MAXIMUM',m.mat('MULTIPLY',ke,0.85),m.mat('MULTIPLY',el,m.ara(g,0.25,0.6,0.4,0.9)))
         v = m.vor(m.dunya,80.,'DISTANCE_TO_EDGE'); a = m.kar(m.ara(g,0.3,0.7),ton(c,0.90),ton(c,1.12)); a = m.kar(y,a,ton(c,0.52)); a = m.kar(m.ara(v,0.,0.10,0.14,0.),a,ton(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.6),a,ton(c,0.25))
         # bankacı lambasının havuzu: gölgelendirici pişmiş ışığı 1,8'de sınırlıyor; sınırın üstünde kalan ılık pay burada (deri rengiyle)
-        r = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',X,-0.27)),0.36),2.),m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',Z,4.49)),0.27),2.))); hv = m.mat('POWER',m.ara(r,0.0,1.0,1.,0.),1.6)
-        return m.son(a, m.karf(y,m.karf(m.ara(g2,0.3,0.7),0.54,0.62),0.40), 0., m.ara(v,0.,0.16), 0.00030, isik=m.kar(hv,(0.,0.,0.),(0.030,0.034,0.0085)), bevel=0.001)
+        r = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',X,-0.27)),0.44),2.),m.mat('POWER',m.mat('DIVIDE',m.mat('ABSOLUTE',m.mat('SUBTRACT',Z,4.49)),0.34),2.))); hv = m.mat('POWER',m.ara(r,0.0,1.0,1.,0.),1.6)
+        return m.son(a, m.karf(y,m.karf(m.ara(g2,0.3,0.7),0.54,0.62),0.40), 0., m.ara(v,0.,0.16), 0.00030, isik=m.kar(hv,(0.,0.,0.),(0.050,0.042,0.0105)), bevel=0.001)
     return _bir(f"sumen{h}", f)
 def gor(ad, dosya, puruz=0.86, met_=0., yansi=None, koyu=0.0):
     """görüntü (d/<dosya>.png), resuv koordinatıyla"""

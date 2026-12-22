@@ -2,17 +2,17 @@
 from ek2 import *
 # ---------------------------------------------------------------- palto: askıda boş kumaş
 class Palto:
-    z0 = 0.102; yt = 1.560; yo = 1.490; ye = 0.550; n = 2.4
+    z0 = 0.102; yt = 1.560; yo = 1.478; ye = 0.550; n = 2.4
     def rx(s,y):
-        if y > s.yo: return 0.068+0.146*max(0.,(s.yt-y)/(s.yt-s.yo))**0.85
-        t = (s.yo-y)/(s.yo-s.ye); return 0.214-0.024*math.sin(math.pi*min(1,t*1.15))+0.040*t**1.5
+        if y > s.yo: return 0.068+0.136*max(0.,(s.yt-y)/(s.yt-s.yo))**0.80
+        t = (s.yo-y)/(s.yo-s.ye); return 0.204-0.034*math.sin(math.pi*min(1,t*1.10))+0.030*t**1.5
     def rz(s,y):
-        if y > s.yo: return 0.042+0.014*(s.yt-y)/(s.yt-s.yo)
-        t = (s.yo-y)/(s.yo-s.ye); return 0.056+0.012*math.sin(math.pi*min(1,t*2.2))*(t < 0.45)+0.050*t**1.3
+        if y > s.yo: return 0.036+0.010*(s.yt-y)/(s.yt-s.yo)
+        t = (s.yo-y)/(s.yo-s.ye); return 0.046+0.004*math.sin(math.pi*min(1,t*2.2))*(t < 0.45)+0.052*t**1.3
     def aci(s,x,y): c = max(-1,min(1,x/s.rx(y))); c = math.copysign(abs(c)**(s.n/2),c); return math.acos(c)
     def P(s,f,y,off=0.):
         rx,rz_ = s.rx(y),s.rz(y); c,q = math.cos(f),math.sin(f); x = math.copysign(abs(c)**(2/s.n),c)*rx; zz = math.copysign(abs(q)**(2/s.n),q)*rz_; nx,nz = c/rx,q/rz_; L = math.hypot(nx,nz); nx/=L; nz/=L
-        t = max(0.,(s.yo-y)/(s.yo-s.ye)); a = f+0.10*math.sin(t*2.4+1.)*math.cos(f); w = 8.*a+0.6*math.sin(2.3*a+0.7); k = math.sin(w)+0.30*math.sin(2*w+0.5); A = 0.0005+0.021*t**1.25+0.0055*math.exp(-((t-0.10)/0.10)**2)*abs(c)
+        t = max(0.,(s.yo-y)/(s.yo-s.ye)); a = f+0.10*math.sin(t*2.4+1.)*math.cos(f); w = 8.*a+0.6*math.sin(2.3*a+0.7); k = math.sin(w)+0.30*math.sin(2*w+0.5); A = 0.0010+0.026*t**1.05+0.0085*math.exp(-((t-0.12)/0.12)**2)*abs(c)
         d = A*k+0.004*math.sin(17*a+t*5.)*t+0.0035*noise.noise(Vector((c*3,y*7,q*3)))*min(1,t*5)+off; return Vector((x+nx*d,y,s.z0+zz+nz*d))
     def xr(s,y):      # sağ önün kenarı (üste binen)
         if y > 1.235: return -0.046+0.090*((y-1.235)/0.32)**0.9
@@ -70,14 +70,14 @@ def palto2():
     o = izgara(vs,KP,"yaka",ters=True,eksen=0); md = o.modifiers.new("s",'SOLIDIFY'); md.thickness = 0.0035; md.offset = 0.; duz_gor(0.034,0.016,(0,s.yt-0.018,s.z0-0.041),gor("bos","bos",0.90))
     # kollar: içi boş, yassılmış; dirsekte çapraz kırışık
     for q in (-1,1):
-        yol = [Vector((q*a,b,s.z0+c)) for a,b,c in ((0.150,1.488,0.0),(0.196,1.478,0.0),(0.232,1.440,0.002),(0.252,1.370,0.006),(0.262,1.270,0.010),(0.266,1.170,0.014),(0.264,1.070,0.020),(0.258,0.985,0.026),(0.254,0.915,0.030))]; yy = []
+        yol = [Vector((q*a,b,s.z0+c)) for a,b,c in ((0.140,1.482,0.0),(0.180,1.468,0.0),(0.208,1.430,0.002),(0.219,1.365,0.004),(0.222,1.270,0.004),(0.224,1.170,0.006),(0.226,1.070,0.010),(0.227,0.985,0.012),(0.228,0.905,0.012))]; yy = []
         for i in range(len(yol)-1):
             g = lambda k: yol[max(0,min(len(yol)-1,k))]; a,b,c,d = g(i-1),g(i),g(i+1),g(i+2)
             for t in range(5): u = t/5; yy.append(0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u**3))
         yy.append(yol[-1]); N = len(yy)-1; nn = 26; vs = []; ics = []
         for i,c in enumerate(yy):
-            t = i/N; T_ = (yy[min(N,i+1)]-yy[max(0,i-1)]).normalized(); Z_ = Vector((0,0,1)); X_ = T_.cross(Z_).normalized(); Z_ = X_.cross(T_).normalized(); a_ = 0.050-0.018*min(1,t*2.2)+0.004*t; b_ = 0.052+0.020*math.sin(min(1,t*2.6)*1.57)-0.010*max(0,t-0.4); r = []; r2 = []
-            for k in range(nn): h = TAU*k/nn; e = math.exp(-((t-0.56)/0.13)**2)+0.5*math.exp(-((t-0.86)/0.06)**2)+0.35*math.exp(-((t-0.24)/0.08)**2); dd = 0.0068*e*math.sin(t*62+2.0*math.cos(h)+q)*(0.5+0.5*math.cos(h*1.0-0.6))+0.0032*math.sin(3*h+t*7+q)*min(1,t*3); r.append(c+X_*(math.cos(h)*(a_+dd))+Z_*(math.sin(h)*(b_+dd))); r2.append(c+X_*(math.cos(h)*(a_+dd-0.004))+Z_*(math.sin(h)*(b_+dd-0.004)))
+            t = i/N; T_ = (yy[min(N,i+1)]-yy[max(0,i-1)]).normalized(); Z_ = Vector((0,0,1)); X_ = T_.cross(Z_).normalized(); Z_ = X_.cross(T_).normalized(); a_ = 0.046-0.026*min(1,t*2.2)+0.002*t; b_ = 0.046+0.021*math.sin(min(1,t*2.6)*1.57)-0.008*max(0,t-0.4); r = []; r2 = []
+            for k in range(nn): h = TAU*k/nn; e = math.exp(-((t-0.56)/0.13)**2)+0.5*math.exp(-((t-0.86)/0.06)**2)+0.35*math.exp(-((t-0.24)/0.08)**2); dd = 0.0072*e*math.sin(t*54+2.0*math.cos(h)+q)*(0.5+0.5*math.cos(h*1.0-0.6))+0.0050*math.sin(3*h+t*5+q)*min(1,t*3); r.append(c+X_*(math.cos(h)*(a_+dd))+Z_*(math.sin(h)*(b_+dd))); r2.append(c+X_*(math.cos(h)*(a_+dd-0.004))+Z_*(math.sin(h)*(b_+dd-0.004)))
             vs.append(r); ics.append(r2)
         izgara(vs,KP,"kol",kap=True,ters=True,eksen=1); izgara(ics[-7:],AS,"kolic",kap=True,ters=False,eksen=1); izgara([vs[-1],ics[-1]],KP,"kolagiz",kap=True,ters=True,eksen=1); bm = bmesh.new(); f = [bm.verts.new(v) for v in ics[-7]]; bm.faces.new(f[::-1]); ekle(bm,q2.dz("1a1210",0.9),duz=True,eksen=1,ad="kolic")
         m = N-6; bant = lambda i,o_: [yy[i]+(v-yy[i])*(1+o_/max(0.02,(v-yy[i]).length)) for v in vs[i]]; o = izgara([bant(i,0.0055) for i in (m,m+1,m+2)],KK,"kolbant",kap=True,ters=True,eksen=1); p = max(vs[m+1],key=lambda v: v.z+abs(v.x)*0.4)+Vector((q*0.002,0,0.006)); kutu((0.022,0.028,0.006),tuple(p),DG,(0,q*20,0),pah=0.002)
@@ -106,7 +106,7 @@ def semsiye(p,r,L=0.92,h="22304a"):
         for j in range(21): t = j/20; rr = 0.0095+0.030*math.sin(math.pi*min(1,0.08+t*0.80))+0.003*t; vs.append([(math.cos(TAU*k/nn)*rr*(1+0.17*math.sin(8*TAU*k/nn+t*5.5)),0.085+0.545*t,math.sin(TAU*k/nn)*rr*(1+0.17*math.sin(8*TAU*k/nn+t*5.5))) for k in range(nn)])
         izgara(vs,KU,"semsiye",kap=True,ters=True,eksen=1); torna([(0,0.625),(0.030,0.622),(0.014,0.655),(0.008,0.668),(0,0.668)],(0,0,0),KU,n=30); simit(0.0375,0.0042,(0,0.44,0),kum("16202f"),n=32,m=8); boru([(0,0.66,0),(0,L-0.150,0)],0.0055,CELK,10,False); torna([(0.0125,0),(0.0150,0.004),(0.0150,0.014),(0.0125,0.018)],(0,L-0.160,0),PIR,n=22); boru([(0,L-0.155,0),(0,L-0.040,0),(0.010,L-0.004,0),(0.038,L+0.012,0),(0.066,L-0.004,0),(0.072,L-0.044,0)],0.0115,MESE,14)
 def semsiyelik():
-    grup("mob"); SR = emaye("3a6a6c",0.24,0.2); BY = q2.dz("e0d4b4",0.30)
+    grup("mob"); SR = q2.bakir(); BY = PIRE
     with ic((1.93,0,0.215)):
         torna([(0,0.004),(0.098,0.004),(0.104,0.010),(0.104,0.030),(0.096,0.042),(0.093,0.060),(0.100,0.14),(0.106,0.25),(0.104,0.36),(0.100,0.420),(0.106,0.446),(0.116,0.462),(0.118,0.470),(0.112,0.475),(0.104,0.468),(0.095,0.440),(0.094,0.30),(0.092,0.05),(0,0.05)],(0,0,0),SR,n=60)
         for y,r_ in ((0.110,0.0990),(0.385,0.1035)): torna([(r_-0.002,y-0.013),(r_+0.0022,y-0.011),(r_+0.0022,y+0.011),(r_-0.002,y+0.013)],(0,0,0),BY,n=60)
@@ -174,6 +174,7 @@ def anahtarlik(p,ry):
                 with ic((-0.011,-0.017,0.0015),(0,0,-15)): simit(0.0092,0.0024,(0,-0.010,0),AN,(90,0,0),n=22,m=8); boru([(0,-0.020,0),(0,-0.062,0)],0.0024,AN,8,False); [kutu((0.0085,0.0045,0.0028),(0.0052,q,0),AN,pah=0.0006) for q in (-0.050,-0.058)]
                 with ic((0.017,-0.034,0.0035),(0,0,10)): kutu((0.047,0.0330,0.0016),(0,0,0),q2.dz("d9cba6",0.85),pah=0.0004); duz_gor(0.047,0.0330,(0,0,0.0010),gor("kunye","kunye",0.85),kutu_=bolge((i%4)*256,(i//4)*170,256,170))
 def duvarlar():
+    from ek4 import bati_onu; bati_onu()
     grup("duvar"); xb = -W/2+0.001
     mantar_pano((xb,1.680,3.815),90); raf((xb,1.176,3.815),90); cep_raf((xb,1.560,2.205),90); resimli(1.26,0.835,(xb,1.670,1.0),90,CEV,0.034,"sema")
     resimli(0.40,0.295,(xb,1.930,5.300),90,CEV,0.028,"belge",0.0); resimli(0.44,0.313,(1.47,2.060,0.001),0,CEV,0.030,"foto",0.012); anahtarlik((1.47,1.600,0.001),0)
@@ -193,4 +194,4 @@ def takvim_():
     kutu((0.30,0.44,0.014),(0,0,0),CEV,pah=0.006,seg=3); levha([(-0.15,0.22),(0.15,0.22),(0.12,0.255),(0.05,0.268),(0,0.290),(-0.05,0.268),(-0.12,0.255)][::-1],0.014,(0,0,0),CEV,pah=0.004,eksen=0); [kutu((0.262-0.0006*i,0.302-0.0008*(i%3),0.0027),(0.0006*math.sin(i*2.),-0.030,0.0085+i*0.0028),q2.dz(("e2d6b8","ece2c8")[i%2],0.9,0.04,0.7),pah=0,seg=1) for i in range(9)]
     duz_gor(0.262,0.302,(0,-0.030,0.0334),gor("takvim","takvim",0.90),(0,0,0.0),0.0,6); kutu((0.272,0.052,0.040),(0,0.148,0.022),q2.emaye("9a1f26",0.34,0.4),pah=0.007,seg=3); boru([(-0.120,0.120,0.040),(0.120,0.120,0.040)],0.0035,PIR,8,False); [torna([(0,0),(0.0085,0),(0.0095,0.003),(0,0.006)],(s*0.10,0.150,0.0415),PIR,(90,0,0),n=18) for s in (-1,1)]
 def kurucu_():
-    grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.22,0.052,0.006),(0,-0.462,0.012),PIR,pah=0.002)
+    grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.22,0.052,0.006),(0,-0.462,0.012),LEV,pah=0.002); [vida((s*0.101,-0.462,0.0148),PIRE,0.0030,(90,0,0)) for s in (-1,1)]

@@ -85,6 +85,7 @@ const YEARS := ["MÖ 2560", "MÖ 776", "MÖ 44", "1215", "1347", "1453", "1455",
 	"1815", "1903", "1914", "1945", "1969", "1989", "2026", "2150"]
 
 const BuroModel := preload("res://scripts/level/buro_model.gd")
+const BuroKisi := preload("res://scripts/level/buro_kisi.gd")
 var mufide: Person
 var riza: Person
 var file_node: Node3D
@@ -952,7 +953,7 @@ func _of_window() -> void:
 	q.size = Vector2(2.6, 1.6)
 	win.mesh = q
 	var sm := ShaderMaterial.new()
-	sm.shader = load("res://assets/shaders/time_window.gdshader")
+	sm.shader = load("res://assets/shaders/time_window_ofis.gdshader" if BuroModel.acik() else "res://assets/shaders/time_window.gdshader")
 	sm.set_shader_parameter("quad_size", Vector2(2.6, 1.6))
 	sm.set_shader_parameter("view_ref", 1.6)
 	win.material_override = sm
@@ -1008,10 +1009,19 @@ func _of_blind_use() -> void:
 
 
 ## Yeni oda modeliyle: yazıların kenarı yumuşak (sert alfa kesimi ve mipmap'siz yazı tipi harfi dişliyordu), sarkıtın gölgesi
-## atlasın bir çeyreğini tek başına alır (borunun ve perdenin gölgesi merdivenliydi; garajdaki çözümün aynısı)
+## atlasın bir çeyreğini tek başına alır (kişinin gölgesi merdivenliydi; garajdaki çözümün aynısı). Duran eşyanın gölgesi pişmiş
+## (orm.r, 13 cm yarıçaplı lamba): <ad>_g gövdeleri bu odada boştur. Abajurun kesimi geniş: tavanda ışık halkası kalmaz.
+const OF_SAPKA := Vector2(-0.05, 0.30)
+
+
 func _ofis_ince_ayar(yeni: Array) -> void:
 	var yt: FontFile = null
 	for n: Node in yeni:
+		for m: Node in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+			var ml := (m as MeshInstance3D).material_override as ShaderMaterial
+			if ml and ml.get_shader_parameter("sapka") != null:
+				ml.set_shader_parameter("sapka", OF_SAPKA)
+				(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # küre ve çekmece: gölgeleri pişmiş
 		for l: Node in n.find_children("*", "Label3D", true, false) + ([n] if n is Label3D else []):
 			var lb := l as Label3D
 			lb.alpha_cut = Label3D.ALPHA_CUT_DISABLED
@@ -1021,6 +1031,10 @@ func _ofis_ince_ayar(yeni: Array) -> void:
 					yt.generate_mipmaps = true
 				lb.font = yt
 	get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+	var ks := BuroKisi.new()
+	ks.name = "OfisKisi"
+	add_child(ks)
+	ks.kur(yeni)
 
 
 ## Masa, sandalye, daktilo, yeşil lamba, damga takımı, pnömatik tüp ve kolu

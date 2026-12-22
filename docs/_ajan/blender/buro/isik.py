@@ -11,15 +11,22 @@ def isiklar(sc):
         for a,b_ in k.items(): setattr(i,a,b_)
         o=bpy.data.objects.new("i",i); sc.collection.objects.link(o); a=C4@Vector(p); q=C4@Vector(h); o.location=a; o.rotation_euler=(q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('POINT',(0,2.530,3.0),(0,0,0),150,"ffc684",shadow_soft_size=0.04)
-    l('AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.50),9.0,"ffc080",shape='RECTANGLE',size=0.24,size_y=0.08)
-    l('POINT',(-0.27,1.05,5.02),(0,0,0),3.5,"ffb870",shadow_soft_size=0.06)      # lambanın arkaya, lambriye düşen payı
-    l('AREA',(3.55,1.80,3.0),(0,0.9,3.0),13,"b89ae0",shape='RECTANGLE',size=2.4,size_y=1.4)
+    # bankacı lambası: sümende ve ahşapta süren havuz; ikinci küçük pay arkaya, lambriye ve koltuğa
+    l('AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.50),22,"ffbe78",shape='RECTANGLE',size=0.24,size_y=0.10)
+    l('POINT',(-0.27,1.05,5.02),(0,0,0),5.0,"ffb870",shadow_soft_size=0.06)
+    # zaman penceresi: üst yarı mor, alt yarı turuncu-pembe; sedire, perdeye, parkeye yumuşak düşer
+    l('AREA',(3.52,2.15,3.0),(0.4,0.6,3.0),26,"a07ef0",shape='RECTANGLE',size=2.4,size_y=0.7)
+    l('AREA',(3.52,1.40,3.0),(0.8,0.2,2.8),24,"ff8878",shape='RECTANGLE',size=2.4,size_y=0.7)
     l('AREA',(0,2.2,-1.2),(0,0.6,1.5),44,"ffd6a0",shape='RECTANGLE',size=1.6,size_y=1.2)
-    # tavandan ve duvarlardan dönen ılık dolgu: masa önü, masa altı, arka lambri siyaha çökmesin; borunun duvardaki gölgesi mor kalmasın
-    l('AREA',(0,2.40,1.2),(0,0.0,1.9),15,"ffcf98",shape='RECTANGLE',size=4.6,size_y=1.6)
-    l('AREA',(0,2.40,5.0),(0,0.0,5.2),9,"ffcf98",shape='RECTANGLE',size=4.4,size_y=1.2)
-    l('AREA',(0,0.95,2.0),(0,3,2.0),7,"ffc890",shape='RECTANGLE',size=4.4,size_y=2.4)      # yerden tavana dönen ılık pay (abajurun tavandaki karanlık halkası yumuşasın)
-    l('AREA',(-0.6,2.30,3.7),(-0.6,1.55,6.0),9,"ffc78a",shape='RECTANGLE',size=3.6,size_y=0.7)
+    # tavandan dönen dolgu (hafif serin: koyu yer siyaha çökmesin ama sarı da olmasın)
+    l('AREA',(0,2.40,1.2),(0,0.0,1.9),12,"e8c8b8",shape='RECTANGLE',size=4.6,size_y=1.6)
+    l('AREA',(0,2.40,5.0),(0,0.0,5.2),9,"e8c8b8",shape='RECTANGLE',size=4.4,size_y=1.2)
+    l('AREA',(0,1.55,5.90),(0,0.35,4.6),5,"d8bcc4",shape='RECTANGLE',size=2.6,size_y=0.6)      # masanın çalışma yanı, diz boşluğu
+    l('AREA',(0,0.80,3.0),(0,3,3.0),15,"ffc890",shape='RECTANGLE',size=5.2,size_y=5.0)      # döşemeden tavana dönen ılık pay
+    l('AREA',(-0.6,2.30,3.7),(-0.6,1.55,6.0),7,"ffc78a",shape='RECTANGLE',size=3.6,size_y=0.7)
+    # tablo lambaları (ek4.tablo_lambasi): teşkilât şeması ve zaman haritası
+    l('AREA',(-2.826,2.225,1.0),(-2.99,1.55,1.0),6.0,"ffcf98",shape='RECTANGLE',size=0.40,size_y=0.03)
+    l('AREA',(-1.87,2.340,0.172),(-1.87,1.65,0.0),7.0,"ffcf98",shape='RECTANGLE',size=0.44,size_y=0.03)
     l('POINT',(-2.62,1.56,5.40),(0,0,0),0.12,"ffb040",shadow_soft_size=0.03)
 def kabuk(sc):
     m=bpy.data.materials.new("kabuk"); m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(0.05,0.04,0.03,1)

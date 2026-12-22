@@ -1,0 +1,45 @@
+# desen3.py : büronun üçüncü tur dokuları -> buro/d/*.png (kitap sırtları, bakım levhası, ıstampa kapağı, kâğıt arkası, not kâğıdı ve büyüteç camı)
+import sys; sys.argv = ["desen2.py","yok"]
+exec(open("/root/is/blender/buro/desen2.py").read())
+def sirtlar():
+    """16 kitap/defter sırtı: 1024 x 512, her biri 64 px"""
+    im = Image.new("RGB",(1024,512),(40,30,26)); d = ImageDraw.Draw(im); rn = random.Random(12); R_ = ["5a2220","26443a","6b4a24","2a3a56","7a3024","3a2a22","8a6a3a","20363a","6a2a30","4a5236","2c2a3c","7a5528","5c1c1e","30503f","403022","8a7446"]
+    ET = ["DÜN","I","II","III","1453","ZABIT","1789","KAYIP","IV","1908","ÇAY","V","1923","SAAT","1977","VI"]
+    for i in range(16):
+        x = i*64; c = hx(R_[i]); d.rectangle([x,0,x+63,511],fill=c); [d.line([(x+j,0),(x+j,511)],fill=tuple(int(q*(0.62+0.52*math.sin(math.pi*(j+0.5)/64)**0.7)) for q in c)) for j in range(64)]
+        A = (206,166,84)
+        for y in ((36,44,150,158,360,368,470,478) if i%3 != 1 else (60,64,440,444)): d.line([(x+3,y),(x+60,y)],fill=A,width=3)
+        q = Image.new("L",(190,52),0); dd = ImageDraw.Draw(q); f = F("title.ttf",40 if len(ET[i]) < 5 else 34); dd.text((95,26),ET[i],font=f,fill=255,anchor="mm"); q = q.rotate(90,expand=True)
+        if i%4 == 2: d.rectangle([x+7,168,x+56,350],fill=(228,214,178)); im.paste(Image.new("RGB",q.size,(60,34,28)),(x+6,164),q)
+        else: im.paste(Image.new("RGB",q.size,A),(x+6,164),q)
+    eskit(im,0.10,0.18,61,0.04).save(O+"sirt.png")
+def levhalar():
+    def plaka(ad,t,w,h,zem,yz,boy,alt=None,ab=0.42):
+        im = Image.new("RGB",(w,h),hx(zem)); d = ImageDraw.Draw(im); d.rounded_rectangle([9,9,w-10,h-10],12,outline=hx(yz),width=5); boy = next(b for b in range(boy,8,-1) if F("title.ttf",b).getlength(t) < w-64); d.text((w/2,h/2-(h*0.14 if alt else 0)+2),t,font=F("title.ttf",boy),fill=hx(yz),anchor="mm")
+        if alt: d.text((w/2,h*0.74),alt,font=F(SERIF,int(boy*ab)),fill=hx(yz),anchor="mm")
+        im.save(O+ad+".png")
+    plaka("p_bakim","BAKIM KAPAĞI",640,176,"e9dcb4","3a1d14",74,"yalnız dün açılır",0.52); plaka("p_basinc","BASINÇ VAR",512,120,"8c1c20","f0dca0",70); plaka("p_istampa","ISTAMPA",512,300,"e4d3a2","7a1c20",104,"yalnız kırmızı",0.44)
+    plaka("p_kutu1","1453 – 1977",512,200,"ece2c8","3a2a26",80,"eksiksiz",0.5); plaka("p_kutu2","ÖĞLE ARALARI",512,200,"ece2c8","6a1e22",64,"cilt 1 – 9",0.6)
+    # daktilo kâğıdının arkası: yazı ışığa karşı ters ve soluk görünür
+    im = Image.open(O+"kagit3.png").convert("RGB"); g = np.asarray(im.transpose(Image.FLIP_LEFT_RIGHT).convert("L").filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32)/255; z_ = np.array(hx("efe6cd"),np.float32); k = np.clip((0.86-g)/0.6,0,1)*0.34; A = z_*(1-k[...,None])+np.array((110,96,88),np.float32)*k[...,None]; eskit(Image.fromarray(A.astype(np.uint8)),0.10,0.12,33,0.10).save(O+"kagit3a.png")
+def not_():
+    """büyütecin altındaki pusula: 148 x 105 mm; mercek aynı kâğıdı 2,1 kat iri gösterir"""
+    S = 10; w,h = 148*S,105*S; im = Image.new("RGB",(w,h),hx("eadfbe")); d = ImageDraw.Draw(im); d.text((w/2,120),"PUSULA",font=F("title.ttf",110),fill=(140,32,34),anchor="mm"); d.line([90,196,w-90,196],fill=(80,64,58),width=8)
+    for i,t in enumerate(("Saat 14'teki toplantı","saat 13'e alınmıştır.","Toplantı bitmiştir.","","                    N. Z.")): daktilo_yaz(d,96,270+i*142,[t],88,tohum=70+i)
+    im = eskit(im,0.10,0.12,34,0.08); im.save(O+"not.png")
+    # mercek: merkez (cx,cy) mm, 0,0 sol üst; çap 81 mm
+    N = 768; cx,cy = 84.,58.; y,x = np.mgrid[0:N,0:N].astype(np.float32); u = (x+0.5)/N*2-1; v = (y+0.5)/N*2-1; r = np.sqrt(u*u+v*v); k = (1/2.1)*(1+0.34*np.clip(r,0,1.05)**4); A = np.asarray(im).astype(np.float32); px = (cx+u*40.5*k)*S; py = (cy+v*40.5*k)*S
+    L = np.stack([map_coordinates(A[...,i],[py,px],order=1,mode='nearest') for i in range(3)],-1)/255; L *= (1-0.62*np.clip((r-0.80)/0.20,0,1)**1.6)[...,None]*np.array([0.84,0.88,0.87])
+    par = np.exp(-((r-0.74)/0.055)**2)*np.exp(-((np.arctan2(v,u)+2.25)/0.42)**2)*0.80+np.exp(-((r-0.80)/0.035)**2)*np.exp(-((np.arctan2(v,u)-0.90)/0.30)**2)*0.35; L = L*(1-par[...,None])+np.array([1.0,0.97,0.90])*par[...,None]; Image.fromarray((np.clip(L,0,1)*255).astype(np.uint8)).save(O+"mercek.png")
+def sema2():
+    w,h = 1600,1060; im = Image.new("RGB",(w,h),hx("e6d9b6")); d = ImageDraw.Draw(im); S = (52,40,36); d.rectangle([26,26,w-27,h-27],outline=S,width=8); d.rectangle([42,42,w-43,h-43],outline=(150,40,38),width=3); d.text((w/2,112),"ZAMAN BÜROSU",font=F("title.ttf",104),fill=(140,32,34),anchor="mm"); d.text((w/2,200),"TEŞKİLÂT ŞEMASI",font=F("title.ttf",62),fill=S,anchor="mm")
+    def k(x,y,t,b,hh,c="f3ead0"):
+        d.rounded_rectangle([x-b/2+8,y-hh/2+8,x+b/2+8,y+hh/2+8],12,fill=(196,178,138)); d.rounded_rectangle([x-b/2,y-hh/2,x+b/2,y+hh/2],12,fill=hx(c),outline=S,width=7); by = 58
+        while max(F("title.ttf",by).getlength(q) for q in t) > b-34: by -= 1
+        [d.text((x,y+(i-(len(t)-1)/2)*by*1.02),q,font=F("title.ttf",by),fill=S,anchor="mm") for i,q in enumerate(t)]
+    L = lambda *p: d.line(p,fill=S,width=8); X = (240,613,987,1360)
+    L((800,300),(800,590)); L((X[0],590),(X[3],590)); [L((x,590),(x,880)) for x in X]
+    k(800,316,["KURUCU"],420,112,"d9b25a"); k(800,466,["GENEL MÜDÜRLÜK"],620,108); [k(x,690,t,326,136,c) for x,t,c in zip(X,(["TASHİH"],["DENETİM"],["ARŞİV"],["EVRAK","KAPSÜL"]),("c9d6b8","e2b59a","b9cdd2","dcc48c"))]; [k(x,872,t,326,112) for x,t in zip(X,(["DÜN"],["BUGÜN"],["KAYIP"],["YARIN"]))]
+    for i in range(28): x = 1350-i*40; d.line([(x,972),(x-24,972)],fill=(150,40,38),width=9)
+    d.line([(X[0],934),(X[0],976)],fill=(150,40,38),width=9); d.polygon([(X[0],930),(X[0]-18,960),(X[0]+18,960)],fill=(150,40,38)); d.line([(1360,930),(1360,976)],fill=(150,40,38),width=9); eskit(im,0.08,0.14,31,0.10).save(O+"sema.png")
+sirtlar(); levhalar(); not_(); sema2(); print("DESEN3")
