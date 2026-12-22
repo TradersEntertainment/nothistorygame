@@ -622,6 +622,19 @@ static func kisa_uzat(c: Dictionary, t: float) -> float:
 	return ts[i] - 0.004 if g < KISA_UZAT else t
 
 
+## İki ünlü arasındaki kısa ünsüz ("saymaDım": 50 ms), yalnız yamalı ağız ve yalnız uzak kamera. Uzakta ünlüler büyütülüp ünsüz
+## küçültülünce (Yama.UZAK_*) aradaki tek kare kapalı okunuyor, ağız açık → kapalı → açık → kapalı titriyordu. Burada çene payı
+## ARA_CENE'nin altına inmez, ünsüz daralması uygulanmaz.
+const ARA_KISA := 0.055
+const ARA_CENE := 0.40
+
+static func ara_unsuz(c: Dictionary, t: float) -> bool:
+	var i := _bul(c, t)
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	return i >= 1 and i + 1 < ts.size() and vs[i] == ORTA and vs[i - 1] in UNLU and vs[i + 1] in UNLU and ts[i + 1] - ts[i] <= ARA_KISA
+
+
 ## m/b/p'den önce geniş ünlü daralmaya başlar (yalnız yamalı ağız): tam açık a'dan kapalıya tek karede geçilmez. 1: pay yok.
 const KAPANIS_ON := 0.085
 

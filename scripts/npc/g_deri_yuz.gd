@@ -113,6 +113,7 @@ var _hinv := Basis()     # Head küresel dinlenme yönelimi⁻¹ (model uzayı �
 var _bas_i := -1         # Head kemiği
 var _yama: MeshInstance3D = null            # G35: ağız yaması (yoksa null: eski ağız)
 var _yama_h := PackedFloat32Array()         # hedef şekil ağırlıkları
+var _yama_ara := false                       # iki ünlü arasında kısa ünsüz
 var _yama_w := PackedFloat32Array()         # şimdiki
 var w := {}              # ifade → şimdiki ağırlık
 var _sifir := true
@@ -383,9 +384,14 @@ func _hedefler(dt: float) -> Dictionary:
 					kn2 = kn1
 				_yama_pay = _yama_paylar(r[0], str(r[3]), kn2)
 				_yama_tavan = LipSync.unsuz_tavan(r[0], kn1)
+				_yama_ara = LipSync.ara_unsuz(r[0], kn)
 				_yama_bic = LipSync.bicim(r[0], kn2)
 				_yama_bic.x = maxf(_yama_bic.x, LipSync.bicim(r[0], kn1).x)      # öndenlik kısa ünlünün tepesini sesten önce söndürmesin
 				_yama_cene = ag2.x * LipSync.unlu_yayi(r[0], kn2) * LipSync.kapanis_oncesi(r[0], kn)         # UZAK_ARTI'dan önce: yama uzaktan da okunur, ünlü yayı kırpılmasın
+				if _yama_ara:
+					var ta := LipSync.ARA_CENE * _yama_uz()
+					_yama_cene = maxf(_yama_cene, ta)
+					_yama_tavan = maxf(_yama_tavan, ta)
 				# m/b/p en az KAPANIS_TUT sn tam kapalı tutulur, ardından yumuşak açılır (yalnız yamalı ağız)
 				var kp := LipSync.kapanis(r[0], kn)
 				if kp > 0.0:
@@ -419,7 +425,7 @@ func _hedefler(dt: float) -> Dictionary:
 	h["agiz_m"] = ek.y
 	if _yama:
 		if _vizem:
-			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, _yama_ek, _yama_bic, _yama_uz())
+			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, _yama_ek, _yama_bic, _yama_uz(), _yama_ara)
 			Yama.tavanla(_yama_h, _yama_tavan, _yama_bic.y)
 		else:
 			_yama_h = Yama.agirlik_basit(ag)

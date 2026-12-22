@@ -165,7 +165,7 @@ const UZAK_YUVARLAK := 0.12
 const UZAK_UNSUZ := 0.58
 const BICIM_KALIR := 0.25
 
-static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vector2(1.0, 0.0), uzak := 0.0) -> PackedFloat32Array:
+static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vector2(1.0, 0.0), uzak := 0.0, ara := false) -> PackedFloat32Array:
 	var cene := cene0 * bic.x
 	var o := PackedFloat32Array()
 	o.resize(Veri.SIRA.size())
@@ -212,8 +212,9 @@ static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vec
 	if uzak > 0.0:
 		for k in [A_, E_, I_, O_, U_]:
 			o[k] = minf(o[k] * (1.0 + (UZAK_YUVARLAK if k == O_ or k == U_ else UZAK_BICIM) * uzak), 1.0 + UZAK_BICIM)
-		for k in [T_, S_, SH_]:
-			o[k] *= 1.0 - UZAK_UNSUZ * uzak
+		if not ara:
+			for k in [T_, S_, SH_]:
+				o[k] *= 1.0 - UZAK_UNSUZ * uzak
 	o[M_] = clampf(ek.y, 0.0, 1.0) * (1.0 - clampf(cene / 0.25, 0.0, 1.0))
 	return o
 
