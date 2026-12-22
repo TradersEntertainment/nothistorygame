@@ -9,6 +9,10 @@ extends Node3D
 ##   --autotest[=miss]   (varsayılan: 18B.1)
 
 const SHOTS := 3
+const TASKIT := preload("res://scripts/world/ist/tas_kit.gd")
+const AILE := preload("res://scripts/world/ist/sur_aile.gd")
+const AILE_VERI := preload("res://scripts/world/ist/sur_18b_veri.gd")
+const DISISIK := preload("res://scripts/world/ist/dis_isik.gd")
 const WALL_Z := 62.0
 const WALK_Y := 9.6
 const BRIDGE_Z0 := 2.0
@@ -75,9 +79,12 @@ func _build() -> void:
 	e.fog_density = 0.0022
 	we.environment = e
 	add_child(we)
+	DISISIK.ortam(e, Color("7c8a86"))      # sudan ve taştan seken ışık
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-45, 120, 0)
-	sun.light_energy = 1.0
+	# Kuşluk güneşi güneydoğudan (İstanbul'da güneş kuzeyden gelmez): dişlerin iç yüzü ve top aydınlık, gölge denize düşer
+	sun.rotation_degrees = Vector3(-38, 38, 0)
+	sun.light_color = Color("fff0d8")
+	sun.light_energy = 1.1
 	sun.shadow_enabled = true
 	add_child(sun)
 	SkyBody.attach(self, sun)
@@ -156,9 +163,11 @@ func _build() -> void:
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, -1.36)
 	pv.add_child(mz)
-	EsyaModel.top_kucuk(gun, pv)      # G28: yeni modeller açıkken kundak ve namlu modelle (nişan, ateş noktası aynı)
-	for k in 3:
-		EsyaModel.gulle(Props.ball(gun, 0.12, Vector3(0.8, 0.12, 0.8 + k * 0.26), Color("8a8480"), Vector3.ONE, 8))
+	if not TASKIT.top(gun, pv):
+		EsyaModel.top_kucuk(gun, pv)  # G28: yeni modeller açıkken kundak ve namlu modelle (nişan, ateş noktası aynı)
+	if not TASKIT.mevzi_esya(gun):
+		for k in 3:
+			EsyaModel.gulle(Props.ball(gun, 0.12, Vector3(0.8, 0.12, 0.8 + k * 0.26), Color("8a8480"), Vector3.ONE, 8))
 	gunner = Person.new({"coat": Color("7a2a24"), "pants": Color("3a2a22"), "hat": "helm", "beard": true, "mustache": true, "skin": Color("e0b08a")})
 	gunner.set_meta("spk", "SPK_DEFENDER")
 	gunner.position = Vector3(-2.6, WALK_Y, WALL_Z - 0.4)
@@ -259,6 +268,11 @@ func _yeni_sur(govde: StaticBody3D, yol: StaticBody3D, kule_kutu: Array) -> void
 	D.gizle(yol, true)
 	for kb: StaticBody3D in kule_kutu:
 		D.gizle(kb)
+	# Blender'da taş taş örülmüş aile (yüz, dip, konsol, mazgal, yol, kule, merdiven): hepsi yüklüyse eski kalem hiç kurulmaz
+	if AILE.var_mi(AILE_VERI.PARCA) and OS.get_environment("TASKIT0") != "1":
+		var aile := AILE.kur(self, AILE_VERI.PARCA, Vector3(0, 0, WALL_Z))
+		print("SURAILE cizim=%d" % aile.get_child_count())
+		return
 	var gor := Node3D.new()
 	gor.name = "DenizSetGorunus"
 	add_child(gor)
@@ -272,10 +286,15 @@ func _yeni_sur(govde: StaticBody3D, yol: StaticBody3D, kule_kutu: Array) -> void
 	for x: float in xs:
 		if absf(x) < 13.0:
 			bingi.append(x)
-	D.konsol(gor, -13.9, 13.9, {"s": -1.0, "zf": WALL_Z, "zk": WALL_Z - 2.5, "zy": WALL_Z + 3.0, "yk": WALK_Y - 0.28, "yt": yt}, bingi)
+	# Blender'da taş taş örülmüş mazgal dizisi ve döşeme (SurKit): dilim başları eski diş dizisiyle aynı (−2,1 + 2,5 k)
+	var kit: bool = TASKIT.var_mi("mazgal_a") and OS.get_environment("TASKIT0") != "1"
+	D.konsol(gor, -13.9, 13.9, {"s": -1.0, "zf": WALL_Z, "zk": WALL_Z - 2.5, "zy": WALL_Z + 3.0, "yk": WALK_Y - 0.28, "yt": yt - (0.04 if kit and TASKIT.var_mi("yol_a") else 0.0)}, bingi)
 	var mazgal := Vector2(-0.9, 0.4)
-	D.korkuluk(gor, -13.9, 13.9, g, [mazgal])
-	D.disler(gor, xs, 1.2, 0.6, g, 1814)
+	if kit:
+		TASKIT.mevzi(self, -14.6, yt, WALL_Z - 1.4, 12, 5, 18)
+	else:
+		D.korkuluk(gor, -13.9, 13.9, g, [mazgal])
+		D.disler(gor, xs, 1.2, 0.6, g, 1814)
 	for i in 2:
 		var sx := -1.0 if i == 0 else 1.0
 		D.kule(gor, {"cx": sx * 17.0, "w": 6.2, "zi": WALL_Z + 3.1, "zo": WALL_Z - 3.1, "HT": WALK_Y + 5.0, "yb": yt, "pah": 0.45,

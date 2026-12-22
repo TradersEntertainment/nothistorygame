@@ -53,7 +53,7 @@ static func refresh(we: WorldEnvironment) -> void:
 
 static func apply_env(we: WorldEnvironment, q: int) -> void:
 	var e := we.environment
-	if e == null:
+	if e == null or e.has_meta("kendi_tonu"):
 		return
 	var m := mood(we)
 	if m == "" and e.background_mode == Environment.BG_SKY:
@@ -130,6 +130,7 @@ static func apply_env(we: WorldEnvironment, q: int) -> void:
 	e.adjustment_contrast = float(cfg[2])
 	e.adjustment_brightness = 1.0
 	e.adjustment_color_correction = _grade(cfg[5], cfg[6])
+	preload("res://scripts/world/ist/dis_isik.gd").tazele(e)      # doğru ışık toplamı pozlamayı ve göğü bilmeli
 
 
 ## Kanal eğrileri: koyu uçta gölge tonuna, açık uçta ışık tonuna doğru hafif kayma (Compatibility'de de çalışır).
@@ -154,7 +155,8 @@ static func apply_sun(l: DirectionalLight3D, q: int) -> void:
 	# 15 bin çizim çağrısı); "yüksek" 2 dilimle aynı görüntüye yakın, çizim yükü çok daha az (GTX 1050 Ti sınıfı)
 	l.directional_shadow_blend_splits = q >= 3
 	l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	l.shadow_bias = 0.04
-	l.shadow_normal_bias = 1.2
+	# 0,04 / 1,2 güneş alan taşta ve zeminde pul pul gölge deseni bırakıyordu (18B, 1280 ve 1920 ölçüldü)
+	l.shadow_bias = 0.10
+	l.shadow_normal_bias = 3.0
 	l.light_angular_distance = 0.6 if q >= 2 else 0.0
 	l.shadow_opacity = 0.92
