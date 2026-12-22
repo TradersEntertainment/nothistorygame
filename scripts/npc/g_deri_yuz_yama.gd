@@ -7,7 +7,7 @@ extends RefCounted
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 const DUGUM := "Agiz35"
 ## Şekil sıraları (Veri.SIRA ile aynı; tests/_agiz35/sinama.gd denetler)
-enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_ }
+enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_, YK_ }
 
 const KOD := """shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_toon, specular_toon, shadows_disabled;
@@ -22,7 +22,7 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(0.975, 0.985, 1.0);
+uniform vec3 uzak_dudak = vec3(0.955, 0.90, 0.895);
 uniform float ic_isik = 0.72;
 
 void fragment() {
@@ -42,7 +42,7 @@ void fragment() {
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
-	c *= vec3(1.0) + uzak * ic * dis * vec3(0.48, 0.54, 0.66);
+	c *= vec3(1.0) + uzak * ic * dis * vec3(0.30, 0.35, 0.46);
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.64) {

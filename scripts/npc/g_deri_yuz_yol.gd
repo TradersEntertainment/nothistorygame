@@ -12,18 +12,18 @@ extends RefCounted
 const L := preload("res://scripts/npc/lip_sync.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 ## Şekil sıraları: g_deri_yuz_yama.gd ile aynı (Veri.SIRA)
-enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_ }
+enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_, YK_ }
 
 ## Hız tavanı (dudak aralığı / sn): açılma, kapanma, cümle sonunda kapanma
-const HIZ_AC := 12.5
-const HIZ_KAP := 14.0
+const HIZ_AC := 11.5
+const HIZ_KAP := 12.5
 const HIZ_SUS := 7.5
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.5
 const HIZ_DUZEY := 0.35
 const KISA_HEDEF := 0.85
 ## Dudak sesten biraz önce biçimlenir (sn)
-const ONDE := 0.010
+const ONDE := 0.004
 ## Ünsüz tavanları: d t n l r k g h / s z / ş ç c j / y / f v
 const T_ORTA := 0.17
 const T_DIS := 0.17
@@ -49,6 +49,10 @@ const UZAK := 0.18
 const P_GENEL := 0.046
 const P_YUV := 0.085
 const P_F := 0.030
+## Büzülme (yuvarlak dudak) aralıktan önce gelir: bu kadar ileriden okunur, penceresi (yarı en, sn)
+const BUZ_ON := 0.022
+const BUZ_P := 0.095
+const BUZ := 0.92
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.28
 
@@ -104,7 +108,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		q[i] = s
 		if vs[i] in L.UNLU:
 			var z := L.zarf(c, 0.5 * (b + s))
-			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.70 + 0.30 * clampf(z / 0.65, 0.0, 1.0))
+			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0))
 		elif vs[i] == L.ORTA:
 			d[i] = T_ORTA
 		elif vs[i] == L.DIS:
@@ -280,6 +284,18 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 	return o
 
 
+## Dudağın büzülmesi (0 … 1): o/ö/u/ü'nün zaman payı, ağız aralığından bağımsız (ünsüzde ve m/b/p'de de sürer)
+static func buzulme(c: Dictionary, t: float) -> float:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var i := L._bul(c, t)
+	var o := 0.0
+	for j in range(maxi(i - 4, 0), mini(i + 5, ts.size())):
+		if vs[j] == L.YUV_O or vs[j] == L.YUV_U:
+			o += _bir((_son(ts, j) - t) / BUZ_P) - _bir((ts[j] - t - BUZ_ON) / BUZ_P)
+	return clampf(o, 0.0, 1.0)
+
+
 ## Şekil ağırlıkları (Veri.SIRA). ar: modelin şekil başına dudak aralığı (Veri.ARALIK); uz: uzaklık payı 0–1
 static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloat32Array:
 	var y := hazirla(c, ar)
@@ -304,4 +320,6 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 			for k in range(F_, T_ + 1):
 				o[k] *= u
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.12, 0.0, 1.0))
+	# büzülmenin o/u şekillerinin taşımadığı kısmı: yuvarlak kapalı dudak
+	o[YK_] = BUZ * maxf(buzulme(c, t) - o[O_] - o[U_], 0.0)
 	return o

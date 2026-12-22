@@ -45,15 +45,18 @@ DURUM = {
     "U": durum(en=0.38, ust=0.12, alt=-0.08, cene=0.34, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
                ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.68, ic_isik=0.86, dis_isik=0.72,
                dis_u=0.0, dis_a=0.80, dil_geri=0.9, dil_yan=1.2),
-    "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.88, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
+    "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.97, ic_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
                donme_a=8, yuv=0.1, dil_yan=0.9),
     "SH": durum(en=0.74, ust=0.28, alt=0.34, cene=0.12, us=2.4, uq=0.52, ileri=0.80, donme_u=26, donme_a=28, tu=1.1, ta=1.1, yuv=0.6,
-                kose_ileri=0.35, dis_isik=0.86, dil_yan=0.7),
-    "T": durum(en=0.95, ust=0.055, alt=0.05, cene=0.20, dis_isik=0.86, us=2.05, uq=0.62, tu=0.95, ta=0.95, yuv=0.18, kose=0.0, dil=1.0, dil_yan=1.0),
+                kose_ileri=0.35, dis_isik=0.95, ic_isik=0.76, dil_yan=0.7),
+    "T": durum(en=0.95, ust=0.055, alt=0.05, cene=0.20, dis_isik=0.95, ic_isik=0.80, us=2.05, uq=0.62, tu=0.95, ta=0.95, yuv=0.18, kose=0.0, dil=1.0, dil_yan=1.0),
     "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
     "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
     # DUD: uzaklık payı (ses değil): kamera 1,2 m'den 2,5 m'ye uzaklaşırken dudak kırmızısı 1,35 katına büyür (uzaktan okunsun)
     "DUD": durum(en=1.0, hu=1.35, ha=1.35, tu=1.12, ta=1.18, dis_u=-0.16),
+    # YK: yuvarlak KAPALI dudak. o/u'nun yanındaki ünsüzde ve m/b/p'de dudak daralmadan önce büzülür (aralıktan bağımsız)
+    "YK": durum(en=0.60, ileri=1.00, kose_ileri=0.95, tu=1.18, ta=1.14, hu=1.06, ha=1.02, donme_u=8, donme_a=8, yuv=0.55, us=2.0,
+                ust=-0.022, alt=-0.022),
 }
 SIRA = list(DURUM)
 

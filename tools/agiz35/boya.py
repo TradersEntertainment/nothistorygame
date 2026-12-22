@@ -256,13 +256,13 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     isik = np.where(ust, 1 - 0.16 * kk, 1.0 + 0.20 * np.exp(-((p - 0.42) / 0.24) ** 2) * np.exp(-(np.cos(ph) / 0.55) ** 2))
     d *= (1 + (isik - 1) * kir)[..., None]
     # temas çizgisine doğru ıslak koyulaşma
-    d *= (1 - 0.30 * smooth(0.72, 1.05, p))[..., None]
+    d *= (1 - ay.get("temas", 0.38) * smooth(0.70, 1.02, p))[..., None]
     # kenarın hemen altında (alt dudak altı) yumuşak gölge
     alt_g = (1 - ust) * np.exp(-((p + 0.20) / 0.16) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
     d *= (1 - ay.get("alt_golge", 0.32) * alt_g)[..., None]
     if ay.get("biyik"):
         # bıyığın üst dudağa düşürdüğü yumuşak gölge (kenarı tutamlı: kırmızının üst kıyısında kıl uçları)
-        g_ = ay.get("biyik_golge", 0.30) * ust * (1 - smooth(-0.05, 0.62, p + 0.10 * dalga(s, 0.0019, 81) + 0.05 * dalga(s, 0.0008, 82))) \
+        g_ = ay.get("biyik_golge", 0.30) * ust * (1 - smooth(-0.05, 0.62, p + 0.045 * dalga(s, 0.0026, 81) + 0.02 * dalga(s, 0.0011, 82))) \
             * smooth(-0.45, -0.05, p) * (1 - smooth(0.80, 1.0, np.abs(np.cos(ph))))
         d *= 1 - g_[..., None] * np.array([0.92, 1.0, 1.05])
     # iç: ıslak yüz → cep → boşluk → gırtlak
@@ -270,7 +270,7 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     renk = [lin(x) for x in bilgi["ic"]]
     ic = yumusak_ara(v, dug, renk)
     # yanağın iç duvarı (köşeler) boğazdan açık: 3/4 bakışta uzak köşe koyu üçgen okunmasın
-    ic = ic * (1 + 0.95 * smooth(0.55, 0.95, np.abs(np.cos(ph))) * smooth(sv[1 + KD + 6], sv[1 + KD + ND], v) * (1 - smooth(sv[1 + KD + ND], 1.0, v)))[..., None]
+    ic = ic * (1 + 0.42 * smooth(0.55, 0.95, np.abs(np.cos(ph))) * smooth(sv[1 + KD + 6], sv[1 + KD + ND], v) * (1 - smooth(sv[1 + KD + ND], 1.0, v)))[..., None]
     # ağız tabanı dil rengine yakın: o'da 3/4'ten dilin yanı koyu boşlukta kesik bitmesin
     tb = (1 - ust) * (1 - smooth(0.55, 0.98, np.abs(np.cos(ph)))) * smooth(sv[1 + KD + 6], sv[1 + KD + 8], v) * (1 - smooth(sv[1 + KD + ND], sv[1 + KD + ND + 2], v)) * 0.62
     ic = ic * (1 - tb[..., None]) + lin([176, 78, 70]) * tb[..., None]
