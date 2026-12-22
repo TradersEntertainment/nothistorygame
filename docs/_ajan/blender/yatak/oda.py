@@ -7,8 +7,8 @@ import parca, sokak2, os
 W, D, H = 4.0, 3.6, 2.6
 SIM = KOK+"/sim/"
 BYZ = ybo("d3cfc4", .46); PEN = ybo("d2d0c9", .40); TVN = duvarb("c6c5bd", False); DV = duvarb("9fa9a4", False)
-ALT = mtl("b08a3e", .32); KROM = mtl("9aa0a6", .30); KARM = mtl("4a4c50", .5)
-CEV = ahs("5b3a22", .46); MES = ahs("8a6238", .50); KOY = ahs("3f2a1a", .44); SYH = dz("17181b", .5); SYM = dz("23252a", .78); DER = dz("4a2f22", .52, gur=.16, kab=.0004, ol=70.); DER2 = dz("6d4a30", .55, gur=.12, kab=.0003, ol=70.)
+PET = dz("d3cfc4", .44, gur=.03, kab=.00006); ALT = mtl("b08a3e", .32); KROM = mtl("9aa0a6", .30); KARM = mtl("4a4c50", .5)
+CEV = ahs("6f4a2c", .52, kab=.00030); MES = ahs("8a6238", .52, kab=.00045); KOY = ahs("3f2a1a", .44); SYH = dz("17181b", .5); SYM = dz("23252a", .78); DER = dz("4a2f22", .52, gur=.16, kab=.0004, ol=70.); DER2 = dz("6d4a30", .55, gur=.12, kab=.0003, ol=70.)
 def oku(ad): d = np.load(SIM+ad+".npz"); return d["V"], [tuple(int(i) for i in f if i >= 0) for f in d["F"]], d["L"], d
 def var(ad): return os.path.exists(SIM+ad+".npz")
 def K(s, p, m, r=(0,0,0), pah=.004, seg=3, **k): return kutu(s, p, m, r, pah=pah, seg=seg, **k)
@@ -110,9 +110,9 @@ def pencere_():
         XX = [(-w/2, -.010, 0), (-w/2+.003, -.003, 0), (-w/2+.010, 0, 0)]+[(-w/2+.018+(w-.036)*(i+q)/n, 0, a) for i in range(n) for q, a in ((.04, 0), (.20, .25), (.32, .9), (.50, 1.), (.68, .9), (.80, .25))]+[(w/2-.018, 0, 0), (w/2-.010, 0, 0), (w/2-.003, -.003, 0), (w/2, -.010, 0)]
         for y, zy, ay in YY:
             for x, zx, ax in XX: V.append((x, y, .036+min(zy, zx)+.0095*ax*ay))
-        m = len(XX); F = [(j*m+i, j*m+i+1, (j+1)*m+i+1, (j+1)*m+i) for j in range(len(YY)-1) for i in range(m-1)]; o = agdan(V, F, BYZ, None, eksen=0, ad="petek"); keskin(o, 60)
-        K((.90, .56, .018), (0, 0, -.034), BYZ, pah=.005); [K((.0075, .014, .058), (-.432+i*.0288, .274, .001), BYZ, pah=.0025, seg=2) for i in range(31)]; [K((.012, .552, .070), (s*.449, 0, .0), BYZ, pah=.004) for s in (-1, 1)]; K((.88, .010, .010), (0, .262, .030), BYZ, pah=.003)
-        [boru([(q, -.28, 0), (q, -.34, 0), (q, -.36, -.02), (q, -.47, -.02)], .0095, BYZ, 14) for q in (-.40, .40)]; torna([(0, -.028), (.013, -.028), (.016, -.024), (.016, .024), (.013, .028), (0, .028)], (.474, -.235, 0), KROM, (0, 0, 90), 20); torna([(0, 0), (.019, 0), (.0225, .004), (.0225, .010), (.0195, .014), (.0215, .044), (.018, .051), (0, .052)], (.500, -.235, 0), BYZ, (0, 0, -90), 28)
+        m = len(XX); F = [(j*m+i, j*m+i+1, (j+1)*m+i+1, (j+1)*m+i) for j in range(len(YY)-1) for i in range(m-1)]; o = agdan(V, F, PET, None, eksen=0, ad="petek"); keskin(o, 60)
+        K((.90, .56, .018), (0, 0, -.034), PET, pah=.005); [K((.0075, .014, .058), (-.432+i*.0288, .274, .001), PET, pah=.0025, seg=2) for i in range(31)]; [K((.012, .552, .070), (s*.449, 0, .0), PET, pah=.004) for s in (-1, 1)]; K((.88, .010, .010), (0, .262, .030), PET, pah=.003)
+        [boru([(q, -.28, 0), (q, -.34, 0), (q, -.36, -.02), (q, -.47, -.02)], .0095, PET, 14) for q in (-.40, .40)]; torna([(0, -.028), (.013, -.028), (.016, -.024), (.016, .024), (.013, .028), (0, .028)], (.474, -.235, 0), KROM, (0, 0, 90), 20); torna([(0, 0), (.019, 0), (.0225, .004), (.0225, .010), (.0195, .014), (.0215, .044), (.018, .051), (0, .052)], (.500, -.235, 0), PET, (0, 0, -90), 28)
     saksi_((-.095, 1.004, -1.765))
 def saksi_(p):
     """denizlikte salon bitkisi: kıvrık, damarlı yapraklar"""
@@ -136,6 +136,10 @@ def saksi_(p):
 # ------------------------------------------------------------------ yatak
 GOZ = (-1.2+1.32, .8, -1.15+.72)      # yastıktaki göz, yatak uzayında: bu yakındaki kumaş bir kat sık
 def yakin(px): return lambda c, e: e/max(math.dist(c, GOZ), .12)*586 > px      # kareye düşen kenarı px'i aşan yüz
+def alt_sil(o, f):
+    """başka yüzeye yaslanan, hiç görünmeyen iç yüzleri atar (köşe normali önceden sabitlenir, kenar gölgesi değişmez). f(ortalama dikim koordinatı)"""
+    bm = bmesh.new(); bm.from_mesh(o.data); a = bm.verts.layers.float_vector["loc"]; bmesh.ops.delete(bm, geom=[q for q in bm.faces if f(sum((v[a] for v in q.verts), Vector())/len(q.verts))], context='FACES'); bm.to_mesh(o.data); bm.free(); return o
+def yakin2(px, px2, x0, z1): a, b = yakin(px), yakin(px2); return lambda c, e: b(c, e) if c[0] > x0 and c[2] < z1 else a(c, e)      # telefon karesinin önündeki köşe bir kademe daha ince
 def yatak_():
     bx, bz = -1.32, -.72
     with ic((bx, 0, bz)):
@@ -143,8 +147,8 @@ def yatak_():
         for s in (-1, 1): cubuk(1.99, yuvar([(0, -.016), (.010, -.016, .004), (.160, -.016, .004), (.170, -.012, .004), (.170, .012, .004), (.160, .016, .004), (.010, .016, .004), (0, .012, .004), (0, -.016)], .004), MES, (s*.535, .17, 0), (0, 90*s, 0))
         # baş ve ayak tahtası: kemerli kayıt, tornalı ayaklar
         def kemer(w, y0, y1, dy, kal, zz, m=MES): n = 20; levha([(-w/2, y0), (w/2, y0)]+[(w/2-w*i/n, y1+dy*math.sin(math.pi*i/n)) for i in range(n+1)], kal, (0, 0, zz), m, pah=.007, eksen=0)
-        def ayak(x, zz, h): K((.058, h, .058), (x, h/2, zz), MES, pah=.007, eksen=1); torna([(0, 0), (.026, 0), (.029, .004), (.022, .012), (.030, .030), (.031, .040), (.024, .056), (.010, .066), (0, .068)], (x, h-.001, zz), MES, n=28)
-        [ayak(s*.535, -1.03, .985) for s in (-1, 1)]; [ayak(s*.535, 1.025, .505) for s in (-1, 1)]; kemer(1.03, .925, .985, .050, .034, -1.03); kemer(1.03, .565, .625, 0., .030, -1.03); [K((.050, .325, .017), (-.44+i*.11, .775, -1.03), MES, pah=.006, eksen=1) for i in range(9)]
+        def ayak(x, zz, h, top=True): K((.058, h, .058), (x, h/2, zz), MES, pah=.007, eksen=1); top and torna([(0, 0), (.026, 0), (.0285, .0015), (.029, .004), (.0265, .0065), (.0205, .0085), (.0185, .0105), (.0195, .0130)]+[(.0310*math.sin(a), .0400-.0310*math.cos(a)) for a in [math.radians(q) for q in range(40, 180, 14)]]+[(0, .0710)], (x, h-.001, zz), MES, n=36)
+        [ayak(s*.535, -1.03, .985) for s in (-1, 1)]; [ayak(s*.535, 1.025, .520, False) for s in (-1, 1)]; kemer(1.03, .925, .985, .050, .034, -1.03); kemer(1.03, .565, .625, 0., .030, -1.03); [K((.050, .325, .017), (-.44+i*.11, .775, -1.03), MES, pah=.006, eksen=1) for i in range(9)]
         kemer(1.03, .455, .505, .030, .036, 1.025); levha_delik(1.03, .345, [(-.475, -.02, -.125, .125), (.02, .475, -.125, .125)], .010, MES, pah=.003, arka=.026, p=(0, .285, 1.038))
         [gobek(.44, .235, MES, yuk=.008, egim=.030, p=(s*.2475, .285, 1.028)) for s in (-1, 1)]; K((1.05, .03, 1.98), (0, .32, 0), KOY, pah=.004)
         grup("ortu"); NEV = kms("cfc9ba", tuy=.08); CAR = kms("d8d3c7", tuy=.08, dikis="b9b3a4"); bat = np.load(SIM+"battaniye.npz")["kenar"] if var("battaniye") else (-.68, .82, -.40, 1.28)
@@ -152,12 +156,12 @@ def yatak_():
         def buz(c):      # şilte: gergin ama yaşanmış çarşaf
             n1 = noise.noise(Vector((c.x*3.1+c.z*1.7, c.z*5.2-c.x*2., 1.))); n2 = noise.noise(Vector((c.x*9., c.z*13., 4.))); up = 1. if c.y > 0 else .25; r = abs(noise.noise(Vector((c.x*4.+c.z*3., c.z*3.-c.x*2., 7.)))); return (c.x*(1+.004*n1), c.y+up*(.006*n1+.0025*n2-.010*max(0., .10-r)*4), c.z*(1+.003*n2))
         with yog(.8): sl = yumru((1.02, .19, 1.99), (14, 14, 14), NEV, (0, .425, -.005), n=34, f=lambda c: buz(c), eksen=0)
-        bm = bmesh.new(); bm.from_mesh(sl.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -.8], context='FACES'); bm.to_mesh(sl.data); bm.free()
+        bm = bmesh.new(); bm.from_mesh(sl.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -.8 or (f.normal.y > .8 and f.calc_center_median().z > .10 and abs(f.calc_center_median().x) < .47)], context='FACES'); bm.to_mesh(sl.data); bm.free()
         if var("battaniye"):
-            V, F, L, d = oku("battaniye"); V, F, L = incelt(yatistir(V, F, 4), F, L, yakin(15.)); kumas_ekle(V, F, L, YOR, kal=.0105, serit=7, ad="battaniye")
-        if var("carsaf"): V, F, L, d = oku("carsaf"); V, F, L = incelt(yatistir(V, F, 2), F, L, yakin(18.)); kumas_ekle(V, F, L, CAR, kal=.0024, serit=3, ad="carsaf")
+            V, F, L, d = oku("battaniye"); F = [f for f in F if not (V[list(f), 0].max() < -.555 and V[list(f), 1].max() < .43)]; V, F, L = incelt(V, F, L, yakin2(20., 9.5, .31, .0)); kumas_ekle(V, F, L, YOR, kal=.0105, serit=7, ad="battaniye")
+        if var("carsaf"): V, F, L, d = oku("carsaf"); V, F, L = incelt(V, F, L, yakin2(26., 11., .36, .1)); kumas_ekle(V, F, L, CAR, kal=.0024, serit=3, ad="carsaf")
         if var("yastik"):
-            V, F, L, d = oku("yastik"); V, F, lk = incelt(V, F, L, yakin(20.)); kumas_ekle(V, F, lk, YAS, kal=.0026, serit=9, ad="yastik", kat=lambda l: .85 if l[1] > .1 else 0.)
+            V, F, L, d = oku("yastik"); V, F, lk = incelt(V, F, L, yakin2(28., 9., .20, 9.)); alt_sil(kumas_ekle(V, F, lk, YAS, kal=.0026, serit=9, ad="yastik", kat=lambda l: .85 if l[1] > .1 else 0.), lambda l: l.y < .35 and -.29 < l.x < .20 and abs(l.z) < .19)
 def komodin_():
     grup("mob")
     with ic((-.45, 0, -1.5)):

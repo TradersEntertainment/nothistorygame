@@ -107,7 +107,11 @@ static func _ortam(b: Bedroom) -> void:
 	var eski := we.environment
 	var e := eski.duplicate() as Environment
 	e.set_meta("kendi_tonu", true)      # Look dokunmaz
-	e.adjustment_enabled = false
+	# AgX doygunluğu yiyor (sodyum somon rengine, gece mavisi griye kayıyordu): odanın kendi ayarı biraz geri verir
+	e.adjustment_enabled = true
+	e.adjustment_brightness = 1.0
+	e.adjustment_contrast = float(OS.get_environment("YKON")) if OS.has_environment("YKON") else 1.05
+	e.adjustment_saturation = float(OS.get_environment("YDOY")) if OS.has_environment("YDOY") else 1.22
 	e.adjustment_color_correction = null
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = float(OS.get_environment("YPOZ")) if OS.has_environment("YPOZ") else 1.0
@@ -147,7 +151,10 @@ static func giydir(b: Bedroom) -> void:
 	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 2.0
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
-		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1)}
+		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1),
+		# Bu odada gölgeli ana lamba yok; ayar boş kalınca dünya başlangıcına hizalı noktada telefon ışığı ana lamba sanılıp perdede koyu bir benek
+		# bırakıyordu. Yön, telefonun ışığının 1,9 m içinde hiçbir yüze değmediği yana (yukarının tersi) çekildi
+		"lamba": o + Vector3(3.0e4, -1.0e5, 0.0)}
 	for ad: String in ["zemin", "oda", "mob", "ortu", "esya"]:
 		var mi := MeshInstance3D.new()
 		mi.name = "Y_" + ad
@@ -263,6 +270,11 @@ static func _gece(s: Node3D) -> void:
 		m.set_shader_parameter("isik_guc", (float(e) if e != null else 2.2) * g)
 		m.set_shader_parameter("gok", Color(0.016, 0.022, 0.044))
 		m.set_shader_parameter("pus", Color(0.030, 0.034, 0.052))
+	# Kaldırımdaki ağacın tacı cephe duvarını geçip odanın içine yaprak sarkıtıyordu: bu örnekte biraz küçülür ve yola doğru çekilir
+	for ag: MeshInstance3D in s.find_children("S_agac", "MeshInstance3D", true, false):
+		var ab := ag.get_aabb()
+		var c := ab.position + ab.size * Vector3(0.5, 0.0, 0.5)
+		ag.transform = ag.transform * Transform3D(Basis.from_scale(Vector3.ONE * 0.8), c * 0.2 + Vector3(0, 0, -0.6))
 	for l: OmniLight3D in s.find_children("*", "OmniLight3D", true, false):
 		l.light_color = Color(1.0, 0.58, 0.20)
 		l.light_energy *= 0.50

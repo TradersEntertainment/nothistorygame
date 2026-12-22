@@ -204,13 +204,13 @@ def duvarb(h, catlak=True):
             ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(.14, w, m.n_renk(w)), .5, 'DISTANCE_TO_EDGE'), 0., .0035, 1., 0.), m.ara(m.gur(w, .7, 3), .575, .65)); a = m.kar(m.mat('MULTIPLY', ct, .55), a, kati(c, .34)); kb = m.mat('SUBTRACT', kb, ct)
         return m.son(a, .93, 0., kb, .0009)
     return z._bir("duvarb"+h+str(catlak), f)
-def ahs(h, cila=.5, kont=1., olc=1., lif=1.):
+def ahs(h, cila=.5, kont=1., olc=1., lif=1., kab=.0007):
     """uzun damarlı ahşap: loc.x damar boyunca; geniş yıl halkası + ince lif (en ince bant ≥ 5 mm), parçadan parçaya ton"""
     def f(m):
         c = z.hx(h); v = m.loc; wr = m.gur(m.olc(v, (.55*olc, 3.0*olc, 3.0*olc)), 1.5, 3, .5); d = m.ayir(v); fz = m.mat('ADD', m.mat('MULTIPLY', m.mat('ADD', d[1], m.mat('MULTIPLY', d[2], .6)), 26.*olc), m.mat('MULTIPLY', wr, 7.5)); hal = m.mat('ABSOLUTE', m.mat('SINE', m.mat('MULTIPLY', fz, math.pi))); hal = m.ara(hal, .10, .95, 1., 0.)
         lf = m.gur(m.olc(v, (2.6, 62., 62.)), 1., 2, .6); gn = m.gur(m.olc(v, (.8, 5., 5.)), 1.3, 3, .55); a = m.kar(m.mat('MULTIPLY', hal, .55*kont), kati(c, 1.10), kati(c, .52)); a = m.kar(m.ara(lf, .36, .72, .34*lif, 0.), a, kati(c, .48)); a = m.kar(m.ara(gn, .35, .72, 0., .30), a, kati(c, .62)); a = m.kar(m.mat('MULTIPLY', m.rnd, .30), a, kati(c, .66))
-        return m.son(a, m.karf(m.ara(gn, .3, .7), cila-.02, cila+.04), 0., m.mat('SUBTRACT', m.mat('MULTIPLY', lf, .5), m.mat('MULTIPLY', hal, .35)), .0007)
-    return z._bir(f"ahs{h}{cila}{kont}{olc}{lif}", f)
+        return m.son(a, m.karf(m.ara(gn, .3, .7), cila-.02, cila+.04), 0., m.mat('SUBTRACT', m.mat('MULTIPLY', lf, .5), m.mat('MULTIPLY', hal, .35)), kab)
+    return z._bir(f"ahs{h}{cila}{kont}{olc}{lif}{kab}", f)
 def parke(h="7a5232", en=.125, boy=.92, cila=.47):
     """tek parça döşeme: tahtalar ve derzler dokuda (derz kabartma, ayrı parça değil). Boy Godot z yönünde"""
     def f(m):
