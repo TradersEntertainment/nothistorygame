@@ -119,5 +119,5 @@ def izgara():
     def f(m):
         d = m.ayir(m.dunya); u = m.mat('ADD', d[0], d[1]); v = m.mat('SUBTRACT', d[0], d[1]); a1 = m.mat('PINGPONG', u, 0.024); a2 = m.mat('PINGPONG', v, 0.024)
         k = m.mat('MAXIMUM', m.mat('MULTIPLY', m.ara(a1, 0.004, 0.007, 1., 0.), m.ara(a2, 0.006, 0.010)), 0.); g = m.gur(m.dunya, 10., 6, 0.62)
-        a = m.kar(m.ara(g, 0.3, 0.7), hx("4a4e55"), hx("7c828b")); a = m.kar(k, a, hx("a7adb5")); a = m.kar(m.mat('MULTIPLY', m.ara(g, 0.58, 0.72), 0.7), a, hx("3a2416")); a = m.kar(m.mat('MULTIPLY', m.kir(0.06), 0.7), a, hx("0c0d10")); return m.son(a, m.karf(k, 0.52, 0.28), 0.85, k, 0.0022)
+        a = m.kar(m.ara(g, 0.3, 0.7), hx("4a4e55"), hx("7c828b")); a = m.kar(k, a, hx("a7adb5")); a = m.kar(m.mat('MULTIPLY', m.ara(g, 0.58, 0.72), 0.7), a, hx("3a2416")); a = m.kar(m.mat('MULTIPLY', m.kir(0.06), 0.7), a, hx("0c0d10")); return m.son(a, m.karf(k, 0.62, 0.44), 0.55, k, 0.0022)
     return _bir("izgara", f)

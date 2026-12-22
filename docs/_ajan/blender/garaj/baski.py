@@ -187,7 +187,7 @@ def etiketler():
         def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); el(p,(18*u,72*u),t,yt(CVB,58*u if len(t) < 7 else 46*u),(30,36,70),0,0.02)
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
-    for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA — KIRILIR",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1)):
+    for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA — KIRILIR",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):
         p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+60*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.05); koy("koli_"+ad,p)
     # dergi kapakları
     for i,(t,al,r1,r2) in enumerate((("RADYO","amatör · sayı 41",(188,58,40),(240,214,150)),("BİLİM","ve gelecek",(28,84,110),(236,226,196)),("ELEKTRİK","teknik mecmua",(216,160,44),(40,44,60)),("USTA","elişi · tamir",(66,104,70),(238,226,190)))):

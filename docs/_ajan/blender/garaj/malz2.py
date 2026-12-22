@@ -53,19 +53,19 @@ def zemin2():
         ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(0.16,w,m.n_renk(w,2.6)),0.50,'DISTANCE_TO_EDGE'),0.,0.0026,1.,0.), m.ara(m.gur(w,0.5,3),0.53,0.60)); a = m.kar(m.mat('MULTIPLY',ct,0.7), a, hx("24221f"))
         # yağ lekeleri (yerleri elle): (x, z, yarıçap)
         kay = m.gur(w,2.6,5,0.6); yag = 0.
-        for x,z_,r,k in ((1.75,0.95,0.52,1.),(-0.95,1.55,0.30,.8),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8)):
+        for x,z_,r,k in ((1.75,0.95,0.40,.85),(-0.95,1.62,0.15,.45),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8)):
             u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('SUBTRACT',X,x),2.), m.mat('POWER',m.mat('SUBTRACT',Z,z_),2.))); u_ = m.mat('ADD', m.mat('DIVIDE',u_,r), m.mat('MULTIPLY',m.mat('SUBTRACT',kay,0.5),1.5)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY', m.ara(u_,0.62,1.08,1.,0.), k))
         dam = m.mat('MULTIPLY', m.ara(m.vor(w,7.),0.05,0.10,1.,0.), m.ara(m.gur(w,0.7,3),0.55,0.62)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY',dam,0.8)); a = m.kar(m.mat('MULTIPLY',yag,0.58), a, hx("25211c"))
         # lastik izleri: kepenkten içeri iki şerit
         sr = m.mat('ADD', X, m.mat('MULTIPLY', m.mat('SINE', m.mat('MULTIPLY',Z,1.3)),0.10)); iz = m.mat('MAXIMUM', m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',sr,0.74)),0.07,0.10,1.,0.), m.ara(m.mat('ABSOLUTE',m.mat('ADD',sr,0.70)),0.07,0.10,1.,0.)); dis = m.ara(m.mat('PINGPONG', m.mat('ADD', Z, m.mat('MULTIPLY', m.mat('ABSOLUTE', m.mat('SUBTRACT', m.mat('PINGPONG',sr,0.72),0.36)),0.)),0.016),0.004,0.009); iz = m.mat('MULTIPLY', m.mat('MULTIPLY',iz,m.karf(dis,0.55,1.)), m.mat('MULTIPLY', m.ara(Z,0.6,2.4), m.ara(g2,0.40,0.62))); a = m.kar(m.mat('MULTIPLY',iz,0.50), a, hx("1d1c1b"))
         # tebeşir karalaması (kepenge bakınca okunur): merkez x 0,30, z 1,42, 2,05 × 1,40 m; ayak ve lastikle yer yer silinmiş
-        tb = m.n("ShaderNodeTexImage"); tb.image = bpy.data.images.load(B_+"tebesir.png",check_existing=True); tb.image.colorspace_settings.name = 'Non-Color'; tb.extension = 'CLIP'; tk = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',0.30+1.025,X),2.05),tk.inputs[0]); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',Z,1.42-0.70),1.40),tk.inputs[1]); m.bag(tk.outputs[0],tb.inputs[0])
+        tb = m.n("ShaderNodeTexImage"); tb.image = bpy.data.images.load(B_+"tebesir.png",check_existing=True); tb.image.colorspace_settings.name = 'Non-Color'; tb.extension = 'CLIP'; tk = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',0.30+1.105,X),2.21),tk.inputs[0]); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',Z,1.10),1.51),tk.inputs[1]); m.bag(tk.outputs[0],tb.inputs[0])
         a = m.kar(m.mat('MULTIPLY', m.mat('MULTIPLY',m.ayir(tb.outputs[0])[0],m.karf(m.ara(ince,0.35,0.60),0.45,1.)), m.ara(g2,0.30,0.52,0.25,0.78)), a, hx("d6d2c6"))
         # sarı uyarı halkası (merkez Godot 0,-1.6)
         rr = m.mat('SQRT', m.mat('ADD', m.mat('POWER',X,2.), m.mat('POWER',m.mat('ADD',Z,1.6),2.))); sr2 = m.mat('MULTIPLY', m.ara(rr,1.600,1.604), m.ara(rr,1.690,1.694,1.,0.)); asi = m.mat('MULTIPLY', m.ara(g2,0.36,0.50), m.ara(ince,0.25,0.45)); sr2 = m.mat('MULTIPLY',sr2,m.karf(asi,0.22,0.95)); a = m.kar(sr2, a, m.kar(g2,hx("a87a18"),hx("cf9c26")))
         # su: kapının sol yanında birikinti + alttan sızan ince dil
         su = 0.; dl = m.gur(w,1.5,4,0.55)
-        for x,z_,rx,rz in ((-1.05,2.52,0.95,0.34),(-0.25,2.74,0.70,0.15)):
+        for x,z_,rx,rz in ((-1.05,2.86,0.60,0.055),(0.75,2.88,0.45,0.040)):
             u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',X,x),rx),2.), m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',Z,z_),rz),2.))); u_ = m.mat('ADD',u_,m.mat('MULTIPLY',m.mat('SUBTRACT',dl,0.5),0.75)); su = m.mat('MAXIMUM',su,m.ara(u_,0.80,0.90,1.,0.)); isl = m.ara(u_,0.9,1.35,1.,0.) if x == -1.05 else m.mat('MAXIMUM',isl,m.ara(u_,0.9,1.35,1.,0.))
         a = m.kar(m.mat('MULTIPLY',isl,0.42), a, hx("2a2825")); a = m.kar(m.mat('MULTIPLY',su,0.45), a, hx("1c1b1a")); a = m.kar(m.mat('MULTIPLY',m.kir(0.40),0.55), a, hx("171512"))
         p = m.karf(g2,0.40,0.66); p = m.karf(m.ara(mala,0.45,0.7),p,0.72); p = m.karf(m.mat('MULTIPLY',yag,0.9),p,0.34); p = m.karf(isl,p,0.36); p = m.karf(su,p,0.035)
@@ -92,7 +92,7 @@ def sac(h, puruz=0.44, alt_pas=1.0):
     def f(m):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,1.3,6,0.6); g1 = m.gur(w,24.,6,0.62); ince = m.gur(w,130.,3); y = d[2]; ak = m.gur(m.olc(w,(16.,16.,0.7)),1.,4,0.6); cz = m.ara(m.gur(m.olc(w,(2.2,2.2,60.)),2.,2,0.4,1.),0.70,0.73)
         a = m.kar(m.ara(g,0.3,0.7),koyu(c,0.84),acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',m.ara(ak,0.50,0.75),0.38),a,hx("4a4438")); kr = m.mat('MULTIPLY',m.kir(0.030),0.8); a = m.kar(kr,a,koyu(c,0.16)); a = m.kar(m.mat('MULTIPLY',cz,0.45),a,acik(c,1.7))
-        ps = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.66,0.75), m.ara(y,0.02,0.55,alt_pas,0.05)); hl = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.58,0.74), m.ara(y,0.03,0.70,alt_pas,0.05)); a = m.kar(m.mat('MULTIPLY',hl,0.6),a,hx("7d5230")); a = m.kar(ps,a,m.kar(g1,hx("40200f"),hx("76401f"))); a = m.kar(m.ara(y,0.05,0.55,0.42,0.),a,hx("2b261f"))
+        ob = m.ara(m.gur(m.olc(w,(1.,1.,0.55)),2.1,3,0.5),0.44,0.60,0.12,1.); ps = m.mat('MULTIPLY', m.mat('MULTIPLY',ob,m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.64,0.74)), m.ara(y,0.02,0.55,alt_pas,0.05)); hl = m.mat('MULTIPLY', m.mat('MULTIPLY', m.mat('MULTIPLY',ob,m.ara(m.gur(m.olc(w,(14.,14.,1.1)),1.,4,0.6),0.38,0.62,0.45,1.)), m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.58,0.74)), m.ara(y,0.03,0.70,alt_pas,0.05)); a = m.kar(m.mat('MULTIPLY',hl,0.6),a,hx("7d5230")); a = m.kar(ps,a,m.kar(g1,hx("40200f"),hx("76401f"))); a = m.kar(m.ara(y,0.05,0.55,0.42,0.),a,hx("2b261f"))
         return m.son(a,m.karf(ps,m.karf(g1,puruz-0.08,puruz+0.14),0.86),0.,m.mat('ADD',m.mat('MULTIPLY',ince,0.10),m.mat('MULTIPLY',ps,0.6)),0.0006,bevel=0.0025)
     return _bir("sac"+h, f)
 def dok(ad, dosya, puruz=0.8, kab=0.0002, met=0., eski=0.0):
@@ -133,7 +133,7 @@ def halka(h, puruz, met, h2=None):
     """dönen halka: çevresi boyunca ince torna izi, sakin yüz, yalnız keskin kenarda aşınma (benek yok). Eksen: yerel z"""
     def f(m):
         c = hx(h); d = m.ayir(m.loc); r = m.mat('SQRT', m.mat('ADD', m.mat('POWER',d[0],2.), m.mat('POWER',d[1],2.))); k = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('MULTIPLY',r,260.),k.inputs[0]); m.bag(m.mat('MULTIPLY',d[2],260.),k.inputs[2]); m.bag(m.mat('MULTIPLY',d[0],1.5),k.inputs[1])
-        iz = m.gur(k.outputs[0],1.,3,0.6); g = m.gur(m.dunya,2.2,3,0.5); a = m.kar(m.ara(g,0.3,0.7), koyu(c,0.90), acik(c,1.05)); a = m.kar(m.mat('MULTIPLY',iz,0.16), a, koyu(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.kir(0.03),0.55), a, koyu(c,0.22))
+        iz = m.gur(k.outputs[0],1.,3,0.6); g = m.gur(m.dunya,2.2,3,0.5); a = m.kar(m.ara(g,0.3,0.7), koyu(c,0.90), acik(c,1.05)); a = m.kar(m.mat('MULTIPLY',iz,0.10), a, koyu(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.kir(0.03),0.55), a, koyu(c,0.22))
         ke = m.mat('MULTIPLY', m.kenar(0.004,0.03,0.22), m.ara(m.gur(m.dunya,16.,3),0.40,0.62)); a = m.kar(m.mat('MULTIPLY',ke,0.7), a, hx(h2 or h) if h2 else acik(c,1.25))
-        return m.son(a, m.mat('ADD', m.karf(g,puruz-0.03,puruz+0.05), m.mat('MULTIPLY',iz,0.06)), m.mat('MAXIMUM',met,m.mat('MULTIPLY',ke,0.8)), iz, 0.00012, bevel=0.0015)
+        return m.son(a, m.mat('ADD', m.karf(g,puruz-0.03,puruz+0.05), m.mat('MULTIPLY',iz,0.06)), m.mat('MAXIMUM',met,m.mat('MULTIPLY',ke,0.5)), iz, 0.00004, bevel=0.0025)
     return _bir("halka"+h+str(puruz), f)
