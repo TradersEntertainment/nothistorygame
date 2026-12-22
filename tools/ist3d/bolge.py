@@ -9,6 +9,7 @@ import json, os, sys, hashlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
+from sade import sade
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -46,6 +47,8 @@ def ag(ad, k):
             print("UYARI md5 parcalar.json ile tutmuyor:", ad, k)
         KAYNAK[q["dosya"]] = {"paket": PARCA[ad]["paket"], "md5": m, "ucgen": int(q["ucgen"])}
         _ag[ad, k] = oku(y)
+        if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: 261 bin üçgen → 102 bin (tezgâhta kare farkı ölçülür)
+            _ag[ad, k] = sade(_ag[ad, k], .03, .0015, 20.)
     return _ag[ad, k]
 
 
@@ -354,16 +357,22 @@ if "p5" not in EKSIK:
     TABAN += [yer_levha(4.45, 14.35, -34.7, -3.9, -0.0268), yer_levha(-14.35, -4.45, -34.7, -3.9, -0.0268), yer_levha(-3.6, 3.6, -3.95, 18.5, -0.06)]
     dugum("yol_taban", TABAN, "kit", grup="yol")
     dugum("yol_kusak_temas", KUSAK, "temas", grup="yol")
+    OT_TEMAS = []
     for ad, z0, z1 in DIL:
         S = [o for o in Y + E if o not in etek_ and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
         for m in ("kit", "temas", "kumas"):
             kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not kucuk(o)], m, k0=16.0, grup="yol")
             for y, f in (("sol", lambda x: x < 0), ("sag", lambda x: x >= 0)) if ad in "abc" else (("orta", lambda x: True),):
-                kademeli(f"ot_{ad}_{y}_{m}", [o for o in S if mal(o) == m and kucuk(o) and f(M[id(o)][0])], m, k0=12.0, grup="yol")
+                O_ = [o for o in S if mal(o) == m and kucuk(o) and f(M[id(o)][0])]
+                if m == "temas":
+                    OT_TEMAS += O_                                                    # ot ve çakılın yer gölgesi: tek kademeli, az üçgenli → bütün bölge tek çizim
+                else:
+                    kademeli(f"ot_{ad}_{y}_{m}", O_, m, k0=12.0, grup="yol")
     for i, (x0, x1) in enumerate(((-31, -12), (12, 31))):      # sur dibi: sokağın dışındaki etek otu
         S = [o for o in Y + E if o not in etek_ and x0 <= M[id(o)][0] < x1]
-        for m in ("kit", "temas"):
-            kademeli(f"ot_etek{i + 1}_{m}", [o for o in S if mal(o) == m], m, k0=12.0, grup="yol")
+        kademeli(f"ot_etek{i + 1}_kit", [o for o in S if mal(o) == "kit"], "kit", k0=12.0, grup="yol")
+        OT_TEMAS += [o for o in S if mal(o) == "temas"]
+    kademeli("ot_temas", OT_TEMAS, "temas", k0=12.0, grup="yol")
     G.setdefault("golge_yol", []).extend(tasi(ag(o["ad"], "g"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1))) for o in E if "g" in PARCA[o["ad"]]["kademe"])
 # ---------------------------------------------------------------- 4. evler (P4)
 EV = ["ev31_01", "ev31_02", "ev31_03", "ev31_09", "ev31_10", "ev31_11", "ev31_12"]

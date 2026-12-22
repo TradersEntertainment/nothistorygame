@@ -22,7 +22,8 @@ static func _m(ad: String) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.resource_name = "ist3d_" + ad
 		m.shader = load("res://scripts/world/ist/%s.gdshader" % ("ist3d_alev" if ad == "alev" else "ist3d_duman"))
-		m.set_shader_parameter("alev" if ad == "alev" else "puf", load(KOK + "doku/" + ad + ".png"))
+		for k: String in (["alev"] if ad == "alev" else ["puf_a", "puf_b"]):
+			m.set_shader_parameter(k, load(KOK + "doku/" + k + ".png"))
 		_mal[ad] = m
 	return _mal[ad]
 
@@ -36,10 +37,9 @@ static func saat(kip: String) -> void:
 	if tablo().is_empty():
 		return
 	var g: Dictionary = _tablo["gun"][kip]
-	for ad in ["puf_a", "puf_b"]:
-		_m(ad).set_shader_parameter("isik", _v(g["isik"]))
-		_m(ad).set_shader_parameter("golge", _v(g["golge"]))
-		_m(ad).set_shader_parameter("alev_kat", g["alev_kat"])
+	_m("duman").set_shader_parameter("isik", _v(g["isik"]))
+	_m("duman").set_shader_parameter("golge", _v(g["golge"]))
+	_m("duman").set_shader_parameter("alev_kat", g["alev_kat"])
 	_m("alev").set_shader_parameter("alev_kat", g["alev_kat"])
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
 	for l: OmniLight3D in _lamba:
@@ -123,74 +123,78 @@ static func _deger(e: Array, t: float) -> float:
 
 
 static func _parcacik(kok: Node3D, ad: String, T: Dictionary, yer: Vector3, o: float, no: int) -> void:
-	var dl: Array = T["doku"] if T["doku"] != null else [null]
+	var dl: Array = T["doku"] if T["doku"] != null else []
+	var pay_a := 0.0                                                       # puf_a'nın payı (gerisi puf_b); ikisi tek sistemde
 	for i in dl.size():
-		var c := CPUParticles3D.new()
-		c.name = "Ist3d_%s_%d_%d" % [ad, no, i]
-		c.position = yer + Vector3(0, float(T["yukseklik"]) * o, 0)
-		c.amount = maxi(1, roundi(float(T["amount"]) * (float(T["doku_payi"][i]) if T.has("doku_payi") else 1.0)))
-		c.lifetime = T["lifetime"]
-		c.preprocess = T["preprocess"]
-		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		c.emission_sphere_radius = float(T["emission_sphere_radius"]) * o
-		c.direction = _v(T["direction"])
-		c.spread = T["spread"]
-		c.initial_velocity_min = T["initial_velocity"][0]
-		c.initial_velocity_max = T["initial_velocity"][1]
-		c.gravity = _v(T["gravity"])
-		c.scale_amount_min = float(T["scale"][0]) * o
-		c.scale_amount_max = float(T["scale"][1]) * o
-		c.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
-		c.use_fixed_seed = true
-		c.seed = 100 * no + i
-		var q := QuadMesh.new()
-		q.size = Vector2.ONE
-		c.mesh = q
-		var g := Gradient.new()
-		var of := PackedFloat32Array()
-		var co := PackedColorArray()
-		if T["doku"] == null:                                              # kıvılcım
-			for e: Array in T["renk_ucu"]:
-				of.append(e[0])
-				co.append(Color(e[1][0], e[1][1], e[1][2], e[1][3]))
-			if not _mal.has("kivilcim"):
-				var m := StandardMaterial3D.new()
-				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-				m.billboard_keep_scale = true
-				m.vertex_color_use_as_albedo = true
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				m.disable_receive_shadows = true
-				var gt := GradientTexture2D.new()                          # yuvarlak, sönen nokta: düz levha yakında kare görünüyordu
-				gt.fill = GradientTexture2D.FILL_RADIAL
-				gt.fill_from = Vector2(0.5, 0.5)
-				gt.fill_to = Vector2(0.98, 0.5)
-				gt.width = 32
-				gt.height = 32
-				gt.gradient = Gradient.new()
-				gt.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-				gt.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
-				m.albedo_texture = gt
-				_mal["kivilcim"] = m
-			c.material_override = _mal["kivilcim"]
-		else:
-			var cu := Curve.new()
-			cu.max_value = 100.0
-			for e: Array in T["scale_curve"]:
-				cu.add_point(Vector2(e[0], e[1]), 0, 0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
-			c.scale_amount_curve = cu
-			for j in 21:
-				var t := j / 20.0
-				of.append(t)
-				co.append(Color(_deger(T["koyuluk"], t), _deger(T["yangin_payi"], t), 0, _deger(T["alfa"], t)))
-			c.angle_min = T["angle"][0]
-			c.angle_max = T["angle"][1]
-			c.angular_velocity_min = T["angular_velocity"][0]
-			c.angular_velocity_max = T["angular_velocity"][1]
-			c.material_override = _m(String(dl[i]).get_basename())
-		g.offsets = of
-		g.colors = co
-		c.color_ramp = g
-		_isaret(c)
-		kok.add_child(c)
-		c.emitting = true
+		if dl[i] == "puf_a.png":
+			pay_a += float(T["doku_payi"][i])
+	var c := CPUParticles3D.new()
+	c.name = "Ist3d_%s_%d" % [ad, no]
+	c.position = yer + Vector3(0, float(T["yukseklik"]) * o, 0)
+	c.amount = maxi(1, int(T["amount"]))
+	c.anim_offset_max = 1.0                                                # INSTANCE_CUSTOM.z: hangi puf
+	c.lifetime = T["lifetime"]
+	c.preprocess = T["preprocess"]
+	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	c.emission_sphere_radius = float(T["emission_sphere_radius"]) * o
+	c.direction = _v(T["direction"])
+	c.spread = T["spread"]
+	c.initial_velocity_min = T["initial_velocity"][0]
+	c.initial_velocity_max = T["initial_velocity"][1]
+	c.gravity = _v(T["gravity"])
+	c.scale_amount_min = float(T["scale"][0]) * o
+	c.scale_amount_max = float(T["scale"][1]) * o
+	c.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
+	c.use_fixed_seed = true
+	c.seed = 100 * no
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	c.mesh = q
+	var g := Gradient.new()
+	var of := PackedFloat32Array()
+	var co := PackedColorArray()
+	if T["doku"] == null:                                              # kıvılcım
+		for e: Array in T["renk_ucu"]:
+			of.append(e[0])
+			co.append(Color(e[1][0], e[1][1], e[1][2], e[1][3]))
+		if not _mal.has("kivilcim"):
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			m.billboard_keep_scale = true
+			m.vertex_color_use_as_albedo = true
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.disable_receive_shadows = true
+			var gt := GradientTexture2D.new()                          # yuvarlak, sönen nokta: düz levha yakında kare görünüyordu
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(0.98, 0.5)
+			gt.width = 32
+			gt.height = 32
+			gt.gradient = Gradient.new()
+			gt.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+			gt.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
+			m.albedo_texture = gt
+			_mal["kivilcim"] = m
+		c.material_override = _mal["kivilcim"]
+	else:
+		var cu := Curve.new()
+		cu.max_value = 100.0
+		for e: Array in T["scale_curve"]:
+			cu.add_point(Vector2(e[0], e[1]), 0, 0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
+		c.scale_amount_curve = cu
+		for j in 21:
+			var t := j / 20.0
+			of.append(t)
+			co.append(Color(_deger(T["koyuluk"], t), _deger(T["yangin_payi"], t), (0.9 * pay_a + (1.0 if T.get("yangin_alt", false) else 0.0)) / 2.0, _deger(T["alfa"], t)))
+		c.angle_min = T["angle"][0]
+		c.angle_max = T["angle"][1]
+		c.angular_velocity_min = T["angular_velocity"][0]
+		c.angular_velocity_max = T["angular_velocity"][1]
+		c.material_override = _m("duman")
+	g.offsets = of
+	g.colors = co
+	c.color_ramp = g
+	_isaret(c)
+	kok.add_child(c)
+	c.emitting = true
