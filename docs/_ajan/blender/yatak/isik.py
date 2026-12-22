@@ -2,9 +2,9 @@
 import bpy, math, os
 from kit import *
 import malz as z
-G_ = lambda ad, v: float(os.environ.get(ad, v))
+G_ = lambda ad, v: float(os.environ.get(ad, v)); PANO = "PANO" in os.environ
 def isiklar(sc):
-    w = bpy.data.worlds.new("w"); sc.world = w; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*z.hx("33508e"), 1); b.inputs[1].default_value = G_("GDUNYA", 1.0)
+    w = bpy.data.worlds.new("w"); sc.world = w; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*z.hx("33508e"), 1); b.inputs[1].default_value = G_("GDUNYA", 1.0) if PANO else 0.
     def l(tip, p, h, g, renk, **k):
         i = bpy.data.lights.new("i", tip); i.energy = g; i.color = z.hx(renk) if isinstance(renk, str) else renk
         for a, b_ in k.items(): setattr(i, a, b_)
@@ -12,9 +12,11 @@ def isiklar(sc):
     # ay: ince mavi; bulut arası, yumuşak kenarlı
     l('SUN', (-0.25, 3.1, -3.9), (0.40, 0.0, 0.3), G_("GAY", 3.2), "7f9fe8", angle=0.035)
     # gök: pencereden uzakta geniş yüzey; koyu, doygun gece mavisi
-    l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 1150), "5f7fd6", shape='RECTANGLE', size=5.0, size_y=4.0)
+    # panoramada görünen gök; pişirmede onun pencereden giren payı: boşluğa oturan eşdeğer yüzey (her örnek içeri düşer, duvarda gürültü kalmaz)
+    if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 1150), "5f7fd6", shape='RECTANGLE', size=5.0, size_y=4.0)
+    else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 12), "6f8cd8", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
     # sodyum (dar tayf: turuncu-sarı, mavisi yok); küçük kaynak: pencere kaydı ve perde gölgesi net düşer
-    l('POINT', (-0.9, 0.35, -4.4), (0, 1, 0), G_("GSOD", 330), (1.0, 0.36, 0.045), shadow_soft_size=0.045)
+    l('POINT', (-1.45, 0.30, -4.25), (0, 1, 0), G_("GSOD", 250), (1.0, 0.27, 0.018), shadow_soft_size=0.04)
     l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.035, "ff2418", shadow_soft_size=0.03)
 def kabuk(sc):
     """dış örtü: duvar-tavan-döşeme aralıklarından ay sızmasın (yalnız pencere açık)"""

@@ -4,14 +4,14 @@ import sys, time, os; sys.path[0:0] = ['/root/is/blender/yatak', '/root/is/blend
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
 import oda, math, numpy as np, bmesh, agirlikli_bl
 from kit import *
-from temizle import oidn
+from temizle import oidn, doldur
 G, BOY = sys.argv[1], int(sys.argv[2]); AOB = int(sys.argv[3]) if len(sys.argv) > 3 else max(256, BOY//2); OUT = "/root/is/blender/yatak/out"; os.makedirs(OUT, exist_ok=True); sc = bpy.context.scene; t0 = time.time(); TEK = G in ("telefon", "terlik"); getattr(oda, G)() if TEK else oda.hepsi()
 def birlestir(l, ad):
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.convert(target='MESH')
     if len(l) > 1: bpy.ops.object.join()
     o = bpy.context.view_layer.objects.active; o.name = ad; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
 # üçgen bütçesi: sık ama yuvarlak parçalar biçimi bozmadan seyreltilir (dış çizgi ağın kendisinden, ince ayrıntı normalden)
-SEYREK = dict(battaniye=.36, boru=.55, orgu=.60, torna=.72, yumru=.60, kilim=.60, carsaf=.75, perde_sol=.70, perde_sag=.70, yastik=.60, ceket_ic=.45, havlu=.75, tisort=.70, canta=.75, sacak=.6, yaprak=.8, ceket=.8, kol_ic=.5)
+SEYREK = dict(boru=.55, orgu=.60, torna=.72, yumru=.60, kilim=.60, carsaf=.75, battaniye_ic=.5, ceket_ic=.45, perde_sol_ic=.5, perde_sag_ic=.5, tisort=.70, tisort_ic=.5, havlu_ic=.5, yastik_ic=.5, sacak=.6, yaprak=.8, kol_ic=.5)      # desenli kumaş seyreltilmez: açılım kayar, şerit zikzaklanır
 for l in GRUP.values():
     for q in l:
         k = SEYREK.get(q.name.split(".")[0])
@@ -29,7 +29,7 @@ bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 if "yog" in me.attributes:
     y = np.ones(len(me.polygons), np.float32); me.attributes["yog"].data.foreach_get("value", y); n = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", n); uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)*np.repeat(np.maximum(y, .05), n)[:, None]; me.uv_layers.active.data.foreach_set("uv", uv.ravel())
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=(3.5 if G != "zemin" else 6.)/4096 if BOY >= 1024 else 2./BOY); bpy.ops.object.mode_set(mode='OBJECT')
-_o = agirlikli_bl.sapma(o); agirlikli_bl.uygula(o); print('NORMAL', G, 'sapma %.1f -> %.1f derece' % (_o, agirlikli_bl.sapma(o)), flush=True)
+_o = agirlikli_bl.sapma(o); agirlikli_bl.uygula(o, serbest=set(np.nonzero(kum)[0].tolist())); print('NORMAL', G, 'sapma %.1f -> %.1f derece' % (_o, agirlikli_bl.sapma(o)), flush=True)
 uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers.active.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2); dolu = sum(.5*abs(sum(uv[i][0]*uv[j][1]-uv[j][0]*uv[i][1] for i, j in zip(p.loop_indices, list(p.loop_indices)[1:]+[p.loop_start]))) for p in me.polygons)
 print("UV", G, round(time.time()-t0), "tri", sum(len(p.vertices)-2 for p in me.polygons), "doluluk %.2f" % dolu, "px/m %d" % (BOY*math.sqrt(dolu/max(1e-9, sum(p.area for p in me.polygons)))), flush=True)
 for a, q in TUM.items():      # öbür gruplar yalnız kuytu gölgesine girer: malzemeleri sade
@@ -53,8 +53,9 @@ def pis(ad, tip, spp, boy, uc=None, **k):
     if fl: im.filepath_raw = f"{OUT}/{G}_{ad}.exr"; im.file_format = 'OPEN_EXR'
     print("PIS", G, ad, round(time.time()-t), flush=True); return im
 def oku(im): a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)
-def yaz(im, a): im.pixels.foreach_set(a.astype(np.float32).ravel()); im.filepath_raw = f"{OUT}/{im.name}.png"; im.file_format = 'PNG'; im.save()
-renk = pis("renk", 'EMIT', 5 if BOY < 3000 else 3, BOY, "renk"); orm = pis("orm", 'EMIT', 3, BOY, "orm"); nor = pis("normal", 'NORMAL', 4, BOY); yaz(nor, oku(nor))
+def yaz(im, a):
+    a[:, :, :3] = doldur(a[:, :, :3], DOLU); a[:, :, 3] = 1.; im.pixels.foreach_set(a.astype(np.float32).ravel()); im.filepath_raw = f"{OUT}/{im.name}.png"; im.file_format = 'PNG'; im.save()
+renk = pis("renk", 'EMIT', 5 if BOY < 3000 else 3, BOY, "renk"); orm = pis("orm", 'EMIT', 3, BOY, "orm"); nor = pis("normal", 'NORMAL', 4, BOY); from scipy.ndimage import binary_erosion; DOLU = binary_erosion((oku(orm)[:, :, 0] > .5) & (oku(renk)[:, :, :3].max(2) > .03), iterations=2); _n = oku(nor); _n[_n[:, :, 2] < .55] = (.5, .5, 1., 1.); yaz(nor, _n)      # dar kıvrımda ters dönen köşe normali: düz say
 if TEK: ao = None; yaz(renk, oku(renk)); yaz(orm, oku(orm))
 else:
     aoi = pis("ao", 'EMIT', 6, AOB, "ao"); aoi.save(); oidn(f"{OUT}/{G}_ao.exr"); ai = bpy.data.images.load(f"{OUT}/{G}_ao.exr"); ai.colorspace_settings.name = 'Non-Color'; A = oku(ai)[:, :, 0]; os.remove(f"{OUT}/{G}_ao.exr")

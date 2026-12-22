@@ -5,6 +5,8 @@ import sys, time, os, math
 YER = sys.argv[1]; KOK = "/root/is/blender/" + YER
 sys.path.insert(0, KOK); sys.path[1:1] = ["/root/is/blender/sokak", "/root/is/blender/garaj"]
 import bpy, numpy as np
+sys.path.append('/root/is/blender')
+from temizle import doldur
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import isik
 OUT = KOK + "/out/"; GR = sys.argv[2].split(","); GB = int(sys.argv[3]); SPP = int(sys.argv[4])
@@ -54,6 +56,10 @@ def oidn(yol):
 
 for a in GR:
     o = OB[a]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    # açılımın kapladığı dokular: konum pişirmesi (ışıktan okunmaz; karanlık doku boş sanılırsa kıvılcım bloklara yayılır)
+    im = bpy.data.images.new(a+"_kap", GB, GB, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+    for s in o.material_slots: nt = s.material.node_tree; n = nt.nodes.get("PIS") or nt.nodes.new("ShaderNodeTexImage"); n.name = "PIS"; n.image = im; nt.nodes.active = n
+    c.samples = 1; bpy.ops.object.bake(type='POSITION'); c.samples = SPP; A = np.empty(GB*GB*4, np.float32); im.pixels.foreach_get(A); KAP = np.abs(A.reshape(GB, GB, 4)[:, :, :3]).max(2) > 1e-6; print("KAPLAMA", a, round(float(KAP.mean()), 3), flush=True)
     for y in [int(v) for v in os.environ.get('YON', '0,1,2').split(',')]:      # YON=2: yalnız o yön (uzun iş bölünür)
         t = time.time(); im = bpy.data.images.new(f"{a}{y}", GB, GB, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
         for s in o.material_slots:
@@ -68,7 +74,7 @@ for a in GR:
             bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'}); B_ = np.empty_like(A); im.pixels.foreach_get(B_); A = np.maximum(A - B_, 0.); dn.default_value = dg
             for l, v in eski: l.hide_render = v
             for n, v in eg: n.inputs[1].default_value = v
-        A = np.clip(np.nan_to_num(A), 0., 200.); A[3::4] = 1.; im.pixels.foreach_set(A)
+        A = np.clip(np.nan_to_num(A), 0., 200.).reshape(GB, GB, 4); A[:, :, :3] = doldur(A[:, :, :3], KAP); A[:, :, 3] = 1.; A = A.ravel(); im.pixels.foreach_set(A)
         yol = f"{OUT}{a}_is{y}.exr"; im.filepath_raw = yol; im.file_format = 'OPEN_EXR'; im.save(); B = A.reshape(-1, 4)[:, :3]
         t1 = time.time(); oidn(yol); print("ISIKLA", YER, a, y, "sn", round(t1-t), "oidn", round(time.time()-t1), "ort", round(float(B.mean()), 4), "p90", np.percentile(B, 90).round(3), "enb", round(float(B.max()), 1), flush=True)
     for s in o.material_slots:

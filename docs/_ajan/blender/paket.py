@@ -47,7 +47,7 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
-meshes/generate_lods=true
+meshes/generate_lods=%s
 meshes/create_shadow_meshes=true
 meshes/light_baking=0
 meshes/lightmap_texel_size=0.2
@@ -107,7 +107,8 @@ def glb(k, h):
     open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
 
 
-def exr(k, h):
+def exr(k, h, bit=0):
+    """bit: yarım kesirin 10 basamağından kaçı kalsın (0: hepsi). 7 basamak = %0,8 adım: gözle görülmez, ZIP yarı yarıya küçülür"""
     import bpy
     im = bpy.data.images.load(k)
     w, e = im.size
@@ -126,6 +127,9 @@ def exr(k, h):
     a = a.reshape(-1, 4)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
     a[:, 3] = 1.0
+    if bit:
+        mt, us = np.frexp(a[:, :3])
+        a[:, :3] = np.ldexp(np.round(mt * 2 ** (bit + 1)) / 2 ** (bit + 1), us)
     o.pixels.foreach_set(a.ravel())
     o.save_render(h, scene=sc)
     # doğrula
@@ -149,7 +153,7 @@ def main():
             if adlar and ad not in adlar.split(","):
                 continue
             glb(g, h + ad + ".glb")
-            imp(h + ad + ".glb", SAHNE % ("true" if ad in ("yol", "kaldirim") else "false"))
+            imp(h + ad + ".glb", SAHNE % ("false" if yer == "yatak" else "true", "true" if ad in ("yol", "kaldirim") else "false"))
             for tur, hed, q, nm in (("renk", "renk", 92, 2), ("orm", "orm", 92, 2), ("normal", "kabart", 95, 1)):
                 p = k + ad + "_" + tur + ".png"
                 if not os.path.exists(p):
@@ -163,7 +167,7 @@ def main():
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
-                    exr(e, h + ad + "_" + ht + ".exr")
+                    exr(e, h + ad + "_" + ht + ".exr", 7 if yer == "yatak" and ht[:2] == "is" else 0)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
             print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
         for e in glob.glob(k + "yans*.exr"):

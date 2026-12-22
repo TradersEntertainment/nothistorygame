@@ -10,3 +10,14 @@ def oidn(yol):
     if hasattr(st, "media_type"): st.media_type = 'IMAGE'
     st.file_format = 'OPEN_EXR'; st.color_depth = '32'; st.color_mode = 'RGB'; st.exr_codec = 'ZIP'; s2.render.filepath = yol+".t.exr"
     bpy.ops.render.render(write_still=True, scene=s2.name); os.replace(yol+".t.exr", yol); bpy.data.scenes.remove(s2); bpy.data.images.remove(im)
+
+def doldur(a, dolu):
+    """a: (h, w, k) atlas, dolu: (h, w) bool. Boş dokuları en yakın dolu komşuların ortalamasıyla doldurur (küçült-büyüt): mip'lerde koyu dikiş çizgisi kalmaz"""
+    import numpy as np
+    if dolu.all() or not dolu.any(): return a
+    w = dolu.astype(np.float32); K = [(a*w[:, :, None], w)]
+    while K[-1][1].shape[0] > 1:
+        c, m = K[-1]; h, g = m.shape; c = c.reshape(h//2, 2, g//2, 2, -1).sum((1, 3)); m = m.reshape(h//2, 2, g//2, 2).sum((1, 3)); q = np.maximum(m, 1e-6); d = np.minimum(m, 1.); K.append((c/q[:, :, None]*d[:, :, None], d))
+    r = K[-1][0]/np.maximum(K[-1][1], 1e-6)[:, :, None]
+    for c, m in K[-2::-1]: r = r.repeat(2, 0).repeat(2, 1); r = c+r*(1-m)[:, :, None]
+    return np.where(dolu[:, :, None], a, r)
