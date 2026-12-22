@@ -219,7 +219,9 @@ static func agirlik(p: PackedFloat32Array, cene0: float, ek: Vector2, bic := Vec
 
 
 ## Açık şekilleri toplam çene payı en çok `tavan` olacak biçimde küçültür (yerinde)
-static func tavanla(o: PackedFloat32Array, tavan: float) -> void:
+## yuv (bicim().y): yuvarlak ünlü komşuluğunda tavan yuvarlak dudağın küçük deliğinden (0,30) aşağı inmez: "üçün" ç'sinde dudak yuvarlak kalır
+static func tavanla(o: PackedFloat32Array, tavan: float, yuv := 0.0) -> void:
+	tavan = maxf(tavan, 0.30 * yuv)
 	var c := cene_payi(o)
 	if c <= tavan:
 		return

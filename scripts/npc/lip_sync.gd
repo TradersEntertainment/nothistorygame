@@ -536,7 +536,7 @@ static func poz_ek(c: Dictionary, t: float) -> Vector2:
 const KAPANIS_TUT := 0.090
 const KAPANIS_UNLU := 0.045
 const KAPANIS_UNSUZ := 0.012
-const KAPANIS_IN := 0.030
+const KAPANIS_IN := 0.040
 const KAPANIS_CIK := 0.050
 
 static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
@@ -554,9 +554,10 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 	if k + 1 < vs.size() and vs[k + 1] != KAPALI and vs[k + 1] != DINLENME:
 		var s2: float = ts[k + 2] if k + 2 < ts.size() else son + 0.1
 		ard = maxf(s2 - son - (KAPANIS_UNLU if vs[k + 1] in UNLU else KAPANIS_UNSUZ), 0.0)
-	var a := minf(eksik * 0.45, on)
+	# ardı sessizlikse pay oradan alınır ("adam."): ünlü sürerken dudak erken kapanmaz
+	var a := minf(eksik * (0.0 if k + 1 >= vs.size() or vs[k + 1] == DINLENME else 0.40), on)
 	var b := minf(eksik - a, ard)
-	a = minf(eksik - b, on)
+	a = maxf(a, minf(eksik - b, on))
 	return Vector2(bas - a, son + b)
 
 
@@ -566,6 +567,9 @@ const UNSUZ_ORTA := 0.34
 const UNSUZ_DIS := 0.20
 const UNSUZ_ON := 0.030
 const UNLU_UZUN := 0.075
+const KISA_TAVAN := 0.055
+const KISA_ON := 0.024
+const KISA_ARD := 0.020
 
 static func unsuz_tavan(c: Dictionary, t: float) -> float:
 	var i := _bul(c, t)
@@ -574,7 +578,19 @@ static func unsuz_tavan(c: Dictionary, t: float) -> float:
 	var vs: PackedByteArray = c["v"]
 	var v: int = vs[i]
 	if v == ORTA or v == DIS:
-		return UNSUZ_ORTA if v == ORTA else UNSUZ_DIS
+		var tv := UNSUZ_ORTA if v == ORTA else UNSUZ_DIS
+		# kısa ünlü (30–45 ms) iki ünsüzün tavanı arasında boğulmasın: ağız ona ünsüzün son ≈ 24 ms'inde açılmaya başlar
+		if i + 1 < c["t"].size() and vs[i + 1] in UNLU and i + 2 < c["t"].size() and c["t"][i + 2] - c["t"][i + 1] < KISA_TAVAN:
+			var kal: float = c["t"][i + 1] - t
+			var on2 := minf(KISA_ON, 0.5 * (c["t"][i + 1] - c["t"][i]))
+			if kal < on2:
+				tv = lerpf(tv, 1.0, clampf(1.0 - kal / maxf(on2, 0.001), 0.0, 1.0) * 0.8)
+		if i > 0 and vs[i - 1] in UNLU and c["t"][i] - c["t"][i - 1] < KISA_TAVAN:
+			var ge: float = t - c["t"][i]
+			var ar2 := minf(KISA_ARD, 0.5 * ((c["t"][i + 1] if i + 1 < c["t"].size() else c["t"][i] + 0.1) - c["t"][i]))
+			if ge < ar2:
+				tv = maxf(tv, lerpf(0.7, tv, clampf(ge / maxf(ar2, 0.001), 0.0, 1.0)))
+		return tv
 	# uzunca ünlünün son 30 ms'i: ağız ardındaki ünsüze daralmaya başlar (ünsüz bir iki kare; süzgeç yetişsin)
 	var ts: PackedFloat32Array = c["t"]
 	if v in UNLU and i + 1 < ts.size() and t > ts[i + 1] - UNSUZ_ON and ts[i + 1] - ts[i] > UNLU_UZUN and vs[i + 1] in [ORTA, DIS]:
@@ -583,7 +599,7 @@ static func unsuz_tavan(c: Dictionary, t: float) -> float:
 
 
 ## m/b/p'den önce geniş ünlü daralmaya başlar (yalnız yamalı ağız): tam açık a'dan kapalıya tek karede geçilmez. 1: pay yok.
-const KAPANIS_ON := 0.075
+const KAPANIS_ON := 0.085
 
 static func kapanis_oncesi(c: Dictionary, t: float) -> float:
 	var i := _bul(c, t)
@@ -695,11 +711,18 @@ static func bicim(c: Dictionary, t: float) -> Vector2:
 	if vs[i] in UNLU and s0 - b0 >= UNLU_YAY_SURE:
 		g = lerpf(PAY_YAY.x, PAY_YAY.y, sin(PI * pow(u, 0.85)))
 	elif vs[i] == ORTA or vs[i] == DIS:
-		if i + 1 < vs.size() and (vs[i + 1] == YUV_O or vs[i + 1] == YUV_U):
-			# yuvarlanma ünlüden ≈ 100 ms önce başlar: uzun t/k boyunca ağız yarı açık yuvarlak beklemez
-			yv = (0.10 + 0.90 * clampf(1.0 - (s0 - t) / 0.10, 0.0, 1.0)) * (0.75 if vs[i + 1] == YUV_O else 1.0)
-		if i > 0 and (vs[i - 1] == YUV_O or vs[i - 1] == YUV_U):
-			yv = maxf(yv, (1.0 - u) * 0.85)
+		var once_y: bool = i > 0 and (vs[i - 1] == YUV_O or vs[i - 1] == YUV_U)
+		var ard_y: bool = i + 1 < vs.size() and (vs[i + 1] == YUV_O or vs[i + 1] == YUV_U)
+		if ard_y:
+			# yuvarlanma ünlüden ≈ 120 ms önce başlar: uzun t/k boyunca ağız yarı açık yuvarlak beklemez
+			yv = (0.10 + 0.90 * clampf(1.0 - (s0 - t) / 0.12, 0.0, 1.0)) * (0.88 if vs[i + 1] == YUV_O else 1.0)
+		if once_y:                       # ünlüden sonra ≈ 80 ms'de çözülür (tek karede düz dudağa dönmez)
+			yv = maxf(yv, 0.9 * clampf(1.0 - (t - b0 - 0.01) / 0.08, 0.0, 1.0))
+		if once_y and ard_y:             # "üçün", "soru": iki yuvarlak arasında dudak yuvarlak kalır
+			yv = maxf(yv, 0.80)
+	elif vs[i] == YUV_O or vs[i] == YUV_U:
+		# ünlünün kendisinde de sürer: biçim payı öndenlikle bakıldığından ünlüye girilen karede yuvarlaklık bir an kesiliyordu
+		yv = 1.0 if vs[i] == YUV_U else 0.88
 	return Vector2(g, yv)
 
 

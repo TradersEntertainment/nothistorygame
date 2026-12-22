@@ -417,7 +417,7 @@ func _hedefler(dt: float) -> Dictionary:
 	if _yama:
 		if _vizem:
 			_yama_h = Yama.agirlik(_yama_pay, _yama_cene, _yama_ek, _yama_bic, _yama_uz())
-			Yama.tavanla(_yama_h, _yama_tavan)
+			Yama.tavanla(_yama_h, _yama_tavan, _yama_bic.y)
 		else:
 			_yama_h = Yama.agirlik_basit(ag)
 	# --- ifade: satır tablosu > rig.mood > sahne kipi; en yakın-kişi yedeği konuşanda duygu yok
