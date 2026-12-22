@@ -97,10 +97,10 @@ def sade(o,pay,yaprak=False,esik=0.11,koru=False):
     agirlikli_bl.uygula(o,45.); return T0, sum(len(q.vertices)-2 for q in o.data.polygons)
 def yaz(ad,lod,ren):
     bpy.ops.export_scene.gltf(filepath=HED+ad+".glb",use_selection=True,export_format='GLB',export_image_format='NONE',export_yup=True,export_tangents=False,export_apply=False,export_vertex_color='ACTIVE' if ren else 'NONE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=ren); kucult(HED+ad+".glb"); imp(HED+ad+".glb",SAHNE%(lod,"true" if ad == "zemin" else "false")); return os.path.getsize(HED+ad+".glb")
-def garaj_disi(x,y,z):      # cephe: tamirhanenin içine (yerel z < -0,135, y < 3,24) giren pencere/kapı dipleri ve oda tabanı garajın dışında kalır
+def garaj_disi(x,y,z):      # cephe: tamirhanenin içine (yerel z < -0,18, y < 3,24) giren pencere/kapı dipleri ve oda tabanı garajın dışında kalır
     if abs(x) > 4.05 or y > 3.30: return x,y,z
     if z < -0.25: return x,max(y,3.27),z      # balkonlu odanın tabanı garaj tavanının üstüne
-    return x,y,(z if z > -0.10 else -0.10+(z+0.10)*0.30)
+    return x,y,(z if z > -0.10 else -0.10+(z+0.10)*0.65)
 def cam_duzelt(b):      # glb içindeki köşe konumları yerinde düzeltilir
     import struct; b = bytearray(b); n = struct.unpack_from("<I",b,12)[0]; j = json.loads(bytes(b[20:20+n])); b0 = 28+n
     for q in {pr["attributes"]["POSITION"] for m in j["meshes"] for pr in m["primitives"]}:
@@ -124,7 +124,7 @@ for g in gr:
     me.materials.clear(); me.materials.append(bpy.data.materials.new(g)); o = bpy.data.objects.new(g,me); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     if g == "cephe":
         for v in me.vertices: q = garaj_disi(v.co.x,v.co.z,-v.co.y); v.co = (q[0],-q[2],q[1])
-        assert not any(v.co.z < 3.26 and abs(v.co.x) < 4.05 and -v.co.y < -0.14 for v in me.vertices)
+        assert not any(v.co.z < 3.26 and abs(v.co.x) < 4.05 and -v.co.y < -0.18 for v in me.vertices)
     ren = bool(SIRA[g]) or g == "zemin"
     yed = o.data.copy() if g in UZ and not g.startswith("agac") else None
     if g in ORTA: print("ORTA",g,sade(o,ORTA[g][0],esik=ORTA[g][1],koru={"bina1":2,"cephe":2,"cop":2,"moped":2}.get(g,1 if g.startswith("bina") else 0)))

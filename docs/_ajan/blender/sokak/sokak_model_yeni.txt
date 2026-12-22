@@ -57,10 +57,11 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 		c = mix(c, mix(g, a.rgb, max(a.a, 1.0 - smoothstep(6.0, 8.0, h.y)) * (1.0 - smoothstep(17.0, 18.0, h.y))), kx);      // bitişik iki evin arasından gök sızmaz
 		if (!ileri && garaj.w > 0.5) {
 			vec2 q = vec2((h.x + 2.25) / 4.5, 1.0 - h.y / 2.5);
-			float ic = smoothstep(0.0, 0.03, q.x) * smoothstep(1.0, 0.97, q.x) * smoothstep(0.0, 0.03, q.y) * step(q.y, 1.02);
+			float ks = 0.03 + min(yay * u * 1.1, 0.34);        // pürüzlü yolda leke yana dağılır, kenarı düz kesilmez
+			float ic = smoothstep(-ks, ks, q.x) * smoothstep(-ks, ks, 1.0 - q.x) * smoothstep(0.0, 0.03, q.y) * step(q.y, 1.02);
 			if (ic > 0.0) {
 				vec3 gk = kup(textureLod(yn_garaj, q, log2(1.0 + yay * u * 200.0)).rgb) * 4.0;
-				vec3 kpn = vec3(0.017, 0.025, 0.043) * (0.75 + 0.35 * sin(h.y * 63.0) * exp(-yay * u * 40.0));      // yarı inik kepengin dış yüzü
+				vec3 kpn = vec3(0.038, 0.030, 0.033) * (0.75 + 0.35 * sin(h.y * 63.0) * exp(-yay * u * 40.0));      // yarı inik kepengin dış yüzü
 				c = mix(c, mix(gk, kpn, smoothstep(1.50, 1.58, h.y)), ic);
 			}
 		}
@@ -73,7 +74,7 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 		vec3 e = p + r * ue;
 		if (abs(e.x) < 32.0 && e.y < 18.0) {
 			vec4 a = oku(yn_esya, vec2((e.x + 32.0) / 64.0, 1.0 - max(e.y, 0.0) / 18.0), ust, log2(1.0 + yay * ue * 48.0));
-			c = mix(c, a.rgb, a.a * smoothstep(0.05, 0.6, ue) * smoothstep(-0.45, -0.10, e.y));
+			c = mix(c, a.rgb, a.a * smoothstep(0.05, 0.6, ue) * (1.0 - smoothstep(11.0, 19.0, ue)) * smoothstep(-0.45, -0.10, e.y));
 		}
 	}
 	return c;
@@ -122,6 +123,7 @@ vec4 lamba_parla(vec3 p, vec3 n, vec3 v, float kaba, vec3 F0) {
 /// garaj kapısından dökülen ışık: kapı düzlemindeki dikdörtgen alan ışığı (çokgen ışınımı), 3 m'de söner
 vec3 garaj_isigi(vec3 p, vec3 n) {
 	if (garaj.w < 0.5) return vec3(0.0);
+	if (p.y < -0.004 && p.z < 3.42 && abs(p.x) < 2.25) return vec3(0.0);      // oluğun içi: ışık almaz
 	if (p.z < 3.24) return p.y < 0.3 && p.z > 2.85 && abs(p.x) < 2.25 ? garaj.rgb * 0.34 * max(n.y, 0.0) : vec3(0.0);      // eşik sacı: ışık içeriden gelir
 	vec3 k[4];
 	k[0] = normalize(vec3(-2.15, 0.03, 3.02) - p);
@@ -137,7 +139,8 @@ vec3 garaj_isigi(vec3 p, vec3 n) {
 		e += acos(clamp(dot(a, b), -0.9999, 0.9999)) * dot(c, n) / max(s, 1e-4);
 	}
 	float uz = length(vec3(max(abs(p.x) - 1.6, 0.0), max(p.y - 1.2, 0.0), p.z - 3.02));
-	return garaj.rgb * max(-e, 0.0) / (2.0 * PI_) * (1.0 - 0.80 * smoothstep(1.7, 2.6, p.y)) * (1.0 - smoothstep(0.9, 3.3, uz));
+	float yn = 1.0 - smoothstep(0.35, 1.5, max(abs(p.x) - 2.2, 0.0) / max(p.z - 3.1, 0.05));      // kapı pervazı yana kaçan ışığı keser
+	return garaj.rgb * yn * max(-e, 0.0) / (2.0 * PI_) * (1.0 - 0.80 * smoothstep(1.7, 2.6, p.y)) * (1.0 - smoothstep(0.9, 3.3, uz));
 }
 """
 
@@ -416,7 +419,7 @@ void fragment() {
 	// Su: yüzeyin çukurlarına dolar; kıyısı agregaya göre girintili
 	float su = (h.g - 0.5) * 2.0;
 	if (kar) su = su * 1.15 + 0.10 + (0.42 - nh.b) * 0.55 + kc * 0.25 + 0.22 * exp(-pow((p.x + 0.9) / 1.25, 2.0) - pow((p.y - 4.15) / 0.42, 2.0)) + 0.40 * exp(-pow((p.x - 1.9) / 0.8, 2.0) - pow((p.y - 3.85) / 0.30, 2.0));      // kapının önünde iki ince su birikintisi
-	else su += (0.40 - nh.b) * 0.035 + ct * 0.16 + 0.62 * exp(-pow((p.x + 1.9) / 2.0, 2.0) - pow((p.y - 7.62) / 0.78, 2.0)) - 0.9 * exp(-pow((p.x + 6.4) / 1.3, 2.0) - pow((p.y - 12.6) / 1.1, 2.0)) + 0.50 * exp(-pow((p.x + 5.7) / 1.05, 2.0) - pow((p.y - 10.55) / 0.42, 2.0)) + 0.60 * exp(-pow((p.x + 2.45) / 1.45, 2.0) - pow((p.y - 12.40) / 0.52, 2.0)) + 0.42 * yakas - 0.10 * yaka;        // kıyı agregayla hafif girintili, testere dişi değil
+	else su += (0.40 - nh.b) * 0.035 + ct * 0.16 + 0.62 * exp(-pow((p.x + 1.9) / 2.0, 2.0) - pow((p.y - 7.62) / 0.78, 2.0)) - 0.9 * exp(-pow((p.x + 6.4) / 1.3, 2.0) - pow((p.y - 12.6) / 1.1, 2.0)) - 0.55 * exp(-pow((p.x - 1.5) / 0.95, 2.0) - pow((p.y - 7.45) / 0.55, 2.0)) + 0.50 * exp(-pow((p.x + 5.7) / 1.05, 2.0) - pow((p.y - 10.55) / 0.42, 2.0)) + 0.42 * yakas - 0.10 * yaka;        // kıyı agregayla hafif girintili, testere dişi değil
 	if (tas) su -= 0.35;
 	float yum = 0.115 + 0.0040 * uz;                               // kıyı geniş ve yumuşak: film kalınlaşa kalınlaşa suya döner
 	float yari = smoothstep(-0.36, 0.0, su);                        // kıyı kuşağı: yarı ıslak, parlak film
@@ -714,7 +717,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 
 
 static func _nesne(ort: Dictionary, dk: Dictionary, ad: String, boya: Color, yan: Array) -> ShaderMaterial:
-	var m := _mal("yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti"] else "nesne", ort)      # yaprağın iki yüzü de görünür
+	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti"] else "nesne", ort)      # yaprağın iki yüzü de görünür
 	for t: String in ["renk", "orm", "kabart"]:
 		m.set_shader_parameter(t, dk[ad + t])
 	var b := boya.srgb_to_linear()
