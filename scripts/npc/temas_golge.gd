@@ -125,6 +125,8 @@ func guncelle(dt: float) -> void:
 	if l.size() * 5 > EN_COK - Esya.EN:
 		l.sort_custom(func(a, b): return a[0] < b[0])
 	esya.lambali = not lambalar.is_empty()
+	if not esya.duvar_mi.is_valid():
+		esya.duvar_mi = _gorunen_duvar
 	if esya.guncelle(kp, dt):
 		for i in esya.dizi.size():
 			_dizi[i] = esya.dizi[i]

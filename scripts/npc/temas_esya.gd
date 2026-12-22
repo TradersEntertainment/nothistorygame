@@ -20,6 +20,7 @@ var _levha: Array = []          # ince yatay levhalar (tezgâh üstü, raf tahta
 var _butce := 1                 # kare başına en çok bir ağın üçgenleri okunur
 var dizi := PackedFloat32Array()        # çizilenlerin çoklu ağ satırları
 var sayi := 0
+var duvar_mi := Callable()      # temas_golge.gd _gorunen_duvar: ışının bulduğu katı görünen düz bir duvar mı (tahtın görünmez katısı değil)
 var lambali := false            # temas_golge.gd yazar: içeride/gecede; gündüz duvar gölgesini güneş kendisi düşürür
 
 
@@ -64,7 +65,7 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 		c.y = (h["position"] as Vector3).y
 	var il: Vector3 = yk[1]
 	var ay := Vector2(yk[2], yk[3]) * 0.5
-	var pay := minf(clampf(boy * 0.35, 0.055, 0.26), minf(ay.x, ay.y) * 0.7 + 0.04)
+	var pay := minf(clampf(boy * 0.35, 0.055, 0.26), minf(ay.x, ay.y) * 0.7 + 0.04 + clampf(boy - 0.5, 0.0, 2.0) * 0.055)        # direk, sırık: dar iz, boyuyla genişleyen yumuşak leke
 	for k: float in [1.0, 0.25]:
 		var b := ay + Vector2.ONE * pay * k
 		if _tasmaz(le, c, il, b * 0.96) if le != null else _duz(uz, c, il, b * 0.96):
@@ -113,12 +114,17 @@ func _asili(mi: MeshInstance3D, id: int) -> bool:
 		var b := Vector2(boy[gen], boy[dik]) * 0.5 + Vector2.ONE * pay
 		var p: Vector3 = (h["position"] as Vector3) - Vector3(0, minf(ara * 0.7, 0.2), 0)
 		var tam := true
+		var kose := PackedVector3Array([p])
+		for o: Dictionary in _var.values():                                  # dilimlerden yapılmış kurs, üst üste kumaş: tek gölge
+			if o.has("nr") and (o["nr"] as Vector3).dot(n) > 0.97 and (o["p"] as Vector3).distance_to(p) < minf(b.x, b.y) * 0.6:
+				tam = false
 		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			var a := p + yan * q.x * b.x * 0.92 + Vector3(0, q.y * b.y * 0.92, 0)
 			var g := uz.intersect_ray(PhysicsRayQueryParameters3D.create(a + n * 0.1, a - n * 0.05, 1))
 			if g.is_empty() or (g["normal"] as Vector3).dot(n) < 0.97:
 				tam = false
-		if tam:
+			kose.append(p + yan * q.x * b.x * 0.6 + Vector3(0, q.y * b.y * 0.6, 0))
+		if tam and duvar_mi.is_valid() and duvar_mi.call(h["collider"], kose, n):
 			_var[id] = {"n": mi, "o": mi.global_position, "p": p + n * 0.004, "il": Vector3.UP, "nr": n, "b": b,
 				"f": Vector2(maxf(1.0 - pay * 1.15 / b.x, 0.0), maxf(1.0 - pay * 1.15 / b.y, 0.0)), "g": 0.85, "y": 0.5, "c": 0.0, "a": 0.0}
 			return true
@@ -314,6 +320,8 @@ func guncelle(kp: Vector3, dt: float) -> bool:
 				_var.erase(id)
 			elif v["a"] >= 0.0 and (lambali or not v.has("nr")):
 				var d := kp.distance_to(v["p"])
+				if v.has("nr") and (kp - (v["p"] as Vector3)).dot(v["nr"]) < 0.2:          # duvarın arkasındayız
+					d = INF
 				if d < UZAK:
 					l.append([d, v])
 		if l.size() > EN:
