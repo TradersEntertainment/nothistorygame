@@ -28,9 +28,13 @@ Bunlar pişmiş ağlara değmez (katman 15/14). Kişinin yerdeki gölgesi garajd
 - Hikmet'in gözlerinin gözlük ardında koyu kalması ve kollarının duruşu kadro modelinin işi (bu görevin dışında).
 
 ## Kepenk açık hâl (yalnız Bölüm 1, `outside = true`)
-- Sokağın ışığı eşikten girer (gölgelendiricide açıklığın gerçek katı açısı + sokak lambasının kepenk çıtasıyla kesilen şeridi, kolilerin gölgesi); eşiğin içi ıslaktır ve karşı yakayı yansıtır. Lambanın yeri `sokak/yerlesim.json`'daki ilk lambadan (−5,35 · 5,0 · 5,72), yansıma `sokak/yansi_karsi.exr`'den. **SOKAK 2 bu dosyanın adını ya da ilk lambanın yerini değiştirirse** `garaj_model.gd: KOD_DISARI` içindeki `SOKAK_LAMBA` güncellenmeli; dosya yoksa ışık eklenmez, hata vermez.
-- Kanıt karelerinde kapıdan görünen sokak ESKİ sokaktır: `wip/sokak-atolye`'de yeni pişmiş dosyalar henüz yok.
+- Sokağın ışığı eşikten girer (gölgelendiricide açıklığın katı açısı + sokak lambasının kepenk çıtasıyla kesilen şeridi, kolilerin gölgesi); eşiğin içi ıslaktır ve karşı yakayı yansıtır.
+- Lambanın yeri ve yansıma görüntüsü sokağın kendi dosyalarından okunur: önce 2. sürüm (`sokak/sokak2.json`, `sokak/yn_cephe.webp`), yoksa ilk sürüm (`yerlesim.json`, `yansi_karsi.exr`). İkisi de yoksa uyarı yazar, ışık girmez.
+- **SOKAK 2 dalının düzeltmesi gerekiyor (`wip/sokak-atolye` a3e3e5cd3):** `cephe` modeli garajın içine taşıyor. `S_cephe`'nin 9 köşesi garajın tavanında (x ±1,275 · y 3,12 · z 1,87) kırmızı bir kiriş gibi görünüyor; pencere ve kapı çerçevelerinin arkası da ön duvarın iç yüzünden (z 3,0) dışarı çıkıyor: lastiklerin ardında lacivert levhalar, el arabasının yanında mor çerçeve. Doğrusu, modelde z < 3,06 kalan yüzlerin silinmesi. Kanıt karelerini çekebilmek için **yalnız küçük deneme projemdeki kopyaya** şu satırı koydum (nesne ve cam gölgelendiricisinin `fragment()` başına):
+  `if (dn.z < 3.06 && dn.z > -3.0 && abs(dn.x) < 4.0 && dn.y > 0.0 && dn.y < 3.25) discard;`
+  Bu düzeltme yapılmadan iki dal birleşirse Bölüm 1'de taşma görünür.
 
 ## Doku sıklığı (GARAJ2_ek1, madde 6)
 `siklik.py`: altı kameranın gördüğü yüzlerde sıklık × uzaklık = "1 m'den px/m" (hedef 600, panel 1200), ekran alanıyla ağırlıklı.
 Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu, yaklaşık √2 kat düşük gösteriyordu; düzeltildi.
+Ölçüm (en seyrek %10 / ortanca): `sag`: raf eşyası 1169/1400, makine 825/1160, panel 1385/2401 · `panel`: panel 1269/2153, raf eşyası 1212/1426, makine 789/1002. Tavan 537/552 (hedefin biraz altında, düz yüzey).
