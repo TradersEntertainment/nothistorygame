@@ -1383,6 +1383,7 @@ func _apply_quality() -> void:
 		_env_quality(n as WorldEnvironment)
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
+	preload("res://scripts/level/isik.gd").kur(self)      # G36: doğru toplanan ışık (GDERI_ISIK0=1: eski görünüş)
 
 
 func _on_node_added(n: Node) -> void:

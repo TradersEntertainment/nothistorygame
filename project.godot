@@ -46,3 +46,26 @@ occlusion_culling/use_occlusion_culling=true
 [gui]
 
 theme/custom_font="res://assets/fonts/ui_regular.ttf"
+
+[shader_globals]
+
+is_t0={
+"type": "vec4",
+"value": Vector4(0.88, 0.06, 0.002, 1)
+}
+is_t1={
+"type": "vec4",
+"value": Vector4(0.88, 0.6, 0.06, 1.72904)
+}
+is_ust={
+"type": "vec4",
+"value": Vector4(0.3, 0.3, 0.3, 1)
+}
+is_alt={
+"type": "vec4",
+"value": Vector4(0.2, 0.2, 0.2, 1)
+}
+is_sis={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

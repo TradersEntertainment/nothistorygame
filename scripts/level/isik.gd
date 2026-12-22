@@ -1,0 +1,514 @@
+extends Node
+## G36 DOĞRU IŞIK (22 Aralık): bütün oyunun malzemeleri tek yerden doğru ışığa bağlanır.
+##
+## Kök (ölçüldü): Compatibility çizicisi gölge düşüren ışığı ekran eğrisinden SONRA ekler: ekranda T(ortam) + T(güneş).
+## Mat levha: 1,000 (kırpık) ↔ doğrusu 0,851. Düzeltme gölgelendiricide (scripts/shaders/isik.gdshaderinc).
+##
+## Yöntem: malzeme nesnelerine DOKUNULMAZ; yalnız çizim sunucusundaki gölgelendiricileri değişir
+## (RenderingServer.material_set_shader). BaseMaterial3D'nin parametreleri (albedo, doku, ışıma…) aynı adlarla durur, oyun
+## kodunun sonradan yaptığı renk/ışıma değişiklikleri çalışmayı sürdürür; malzeme ve çizim sayısı artmaz. Özelliği (saydamlık,
+## ışıma açma…) sonradan değişen malzeme motorun gölgelendiricisine döner; tarama onu yeniden bağlar. Kendi Shader'ı olan
+## malzemelerin koduna ortak ışık işlevleri eklenir (kendi light()'ı ya da is_l'si olan, ışıksız olan hariç).
+##
+## GDERI_ISIK0=1: hiçbir şey bağlanmaz, yayınlanmış görünüş birebir.
+
+const Kisi := preload("res://scripts/npc/kisi_isik.gd")
+const EK := "#include \"res://scripts/shaders/isik.gdshaderinc\"\n"
+
+static var ACIK := not OS.has_environment("GDERI_ISIK0")
+static var ornek: Node = null
+
+# ------------------------------------------------------------------ C. DENGE (tek yer; ekran hedefleri görev belgesinde)
+## Doğru toplama güneşi koyultur; bütün sahnelerin güneş/ortam oranı burada, ortak kuralla. [güneş çarpanı, ortam çarpanı,
+## üst yarım küre payı, alt yarım küre payı (yerin sektirdiği)]
+const DENGE := {
+	"gunduz": [1.0, 1.0, 1.0, 1.0],
+	"gece": [1.0, 1.0, 1.25, 0.75],
+	"ic": [1.0, 1.0, 1.15, 0.85],
+}
+
+var _bekleyen: Array[Node] = []
+var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
+var _kod := {}              # anahtar → Shader
+var _yamali := {}           # Shader örnek kimliği → özgün kod
+var _atla := {}             # çevrilmeyen malzeme/gölgelendirici kimlikleri
+var _env_iz := ""
+var _t := 0.0
+var _tara: Array = []
+var _tara_i := 0
+var sayac := {"malzeme": 0, "golgelendirici": 0, "yama": 0, "atlanan": 0, "ms": 0.0}
+
+
+static func kur(kok: Node) -> void:
+	if not ACIK or ornek != null or DisplayServer.get_name() == "headless":
+		return
+	ornek = (load("res://scripts/level/isik.gd") as GDScript).new()
+	ornek.name = "Isik"
+	ornek.process_mode = Node.PROCESS_MODE_ALWAYS
+	ornek.process_priority = 100000        # kare içinde en son: o kare eklenen her şey çizilmeden önce bağlansın
+	kok.add_child(ornek)
+
+
+func _ready() -> void:
+	get_tree().node_added.connect(_eklendi)
+	_eklendi_agac(get_tree().root)
+
+
+func _eklendi(n: Node) -> void:
+	if n is GeometryInstance3D:
+		_bekleyen.append(n)
+
+
+func _eklendi_agac(k: Node) -> void:
+	for n in k.find_children("*", "GeometryInstance3D", true, false):
+		_bekleyen.append(n)
+
+
+func _process(dt: float) -> void:
+	_ortam_guncelle()
+	var t0 := Time.get_ticks_usec()
+	if not _bekleyen.is_empty():
+		var l := _bekleyen
+		_bekleyen = []
+		for n in l:
+			if is_instance_valid(n):
+				_dugum(n)
+	# Sonradan takılan/özelliği değişen malzemeler: ağaç küçük dilimlerle sürekli taranır
+	_t -= dt
+	if _tara_i >= _tara.size():
+		if _t <= 0.0:
+			_t = 1.0
+			_tara = get_tree().root.find_children("*", "GeometryInstance3D", true, false)
+			_tara_i = 0
+	else:
+		var son := mini(_tara_i + 200, _tara.size())
+		while _tara_i < son:
+			var n = _tara[_tara_i]
+			if is_instance_valid(n):
+				_dugum(n)
+			_tara_i += 1
+	sayac["ms"] += (Time.get_ticks_usec() - t0) / 1000.0
+
+
+# ------------------------------------------------------------------ malzemeleri bul
+
+func _dugum(n: Node) -> void:
+	var g := n as GeometryInstance3D
+	if g == null or g is Label3D or g is SpriteBase3D:
+		return
+	if g.material_override:
+		_malz(g.material_override)
+	if g.material_overlay:
+		_malz(g.material_overlay)
+	if g is MeshInstance3D:
+		var mi := g as MeshInstance3D
+		if mi.mesh:
+			for i in mi.get_surface_override_material_count():
+				var m := mi.get_surface_override_material(i)
+				if m:
+					_malz(m)
+			_ag(mi.mesh)
+	elif g is MultiMeshInstance3D:
+		var mm := (g as MultiMeshInstance3D).multimesh
+		if mm and mm.mesh:
+			_ag(mm.mesh)
+	elif g is CPUParticles3D:
+		if (g as CPUParticles3D).mesh:
+			_ag((g as CPUParticles3D).mesh)
+	elif g is GPUParticles3D:
+		for i in (g as GPUParticles3D).draw_passes:
+			var me := (g as GPUParticles3D).get_draw_pass_mesh(i)
+			if me:
+				_ag(me)
+	elif g is CSGShape3D and "material" in g and g.get("material"):
+		_malz(g.get("material"))
+
+
+func _ag(me: Mesh) -> void:
+	for i in me.get_surface_count():
+		var m := me.surface_get_material(i)
+		if m:
+			_malz(m)
+
+
+func _malz(m: Material) -> void:
+	var d := 0
+	while m != null and d < 4:
+		if m is BaseMaterial3D:
+			_taban(m)
+		elif m is ShaderMaterial:
+			_ozel((m as ShaderMaterial).shader)
+		m = m.next_pass
+		d += 1
+
+
+# ------------------------------------------------------------------ BaseMaterial3D
+
+## Malzemenin gölgelendiriciyi belirleyen ayarları ("" → çevrilmez, motorda kalır)
+static func anahtar(m: BaseMaterial3D) -> String:
+	if m.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED \
+			or m.refraction_enabled or m.heightmap_enabled or m.subsurf_scatter_enabled or m.detail_enabled \
+			or m.fixed_size or m.use_point_size or m.proximity_fade_enabled or m.shadow_to_opacity or m.anisotropy_enabled \
+			or m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH or m.uv2_triplanar \
+			or m.albedo_texture_msdf or m.blend_mode == BaseMaterial3D.BLEND_MODE_SUB or m.blend_mode == BaseMaterial3D.BLEND_MODE_MUL:
+		return ""
+	var fade := m.distance_fade_mode
+	if fade != BaseMaterial3D.DISTANCE_FADE_DISABLED and fade != BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA:
+		return ""
+	var emis := 0
+	if m.emission_enabled:
+		emis = 1 + int(m.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY) * 2 + int(m.emission_on_uv2) * 4 + int(m.emission_texture != null) * 8
+	var tri := 0
+	if m.uv1_triplanar:
+		tri = 2 if m.uv1_world_triplanar else 1
+	return "%d%d%d%d_%d%d%d%d%d_%d%d_%d%d%d%d%d_%d%d_%d%d%d" % [m.transparency, m.blend_mode, m.cull_mode, m.depth_draw_mode,
+		int(m.no_depth_test), int(m.vertex_color_use_as_albedo), int(m.disable_receive_shadows), int(m.disable_fog), int(m.disable_ambient_light),
+		emis, tri, m.texture_filter, int(m.texture_repeat), int(m.albedo_texture != null), int(m.metallic_texture != null) * (1 + m.metallic_texture_channel), int(m.roughness_texture != null) * (1 + m.roughness_texture_channel),
+		int(m.normal_enabled and m.normal_texture != null), int(m.ao_enabled and m.ao_texture != null) * (1 + m.ao_texture_channel + 5 * int(m.ao_on_uv2)),
+		int(m.grow), fade, int(m.has_meta("kisi_isik")) + int(m.backlight_enabled) * 2]
+
+
+func _taban(m: BaseMaterial3D) -> void:
+	var id := m.get_instance_id()
+	var k := anahtar(m)
+	if _bitti.get(id, "-") == k:
+		return
+	_bitti[id] = k
+	if k == "":
+		sayac["atlanan"] += 1
+		return
+	var sh: Shader = _kod.get(k)
+	if sh == null:
+		sh = Shader.new()
+		sh.code = kod(m)
+		_kod[k] = sh
+		sayac["golgelendirici"] += 1
+	RenderingServer.material_set_shader(m.get_rid(), sh.get_rid())
+	if m.has_meta("kisi_isik"):
+		RenderingServer.material_set_param(m.get_rid(), "is_kisi", m.get_meta("kisi_isik"))
+	sayac["malzeme"] += 1
+
+
+const SUZGEC := ["filter_nearest", "filter_linear", "filter_nearest_mipmap", "filter_linear_mipmap", "filter_nearest_mipmap_anisotropic", "filter_linear_mipmap_anisotropic"]
+const KANAL := ["vec4(1.0, 0.0, 0.0, 0.0)", "vec4(0.0, 1.0, 0.0, 0.0)", "vec4(0.0, 0.0, 1.0, 0.0)", "vec4(0.0, 0.0, 0.0, 1.0)", "vec4(0.3333333, 0.3333333, 0.3333333, 0.0)"]
+
+## BaseMaterial3D'nin aynı adlı parametrelerle yazılmış eşi + ortak ışık
+static func kod(m: BaseMaterial3D) -> String:
+	var rm: PackedStringArray = [["blend_mix", "blend_add", "blend_sub", "blend_mul", "blend_premul_alpha"][m.blend_mode],
+		["depth_draw_opaque", "depth_draw_always", "depth_draw_never"][m.depth_draw_mode], ["cull_back", "cull_front", "cull_disabled"][m.cull_mode]]
+	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
+		rm.append("depth_prepass_alpha")
+	if m.no_depth_test:
+		rm.append("depth_test_disabled")
+	if m.disable_receive_shadows:
+		rm.append("shadows_disabled")
+	if m.disable_fog:
+		rm.append("fog_disabled")
+	var su: String = SUZGEC[m.texture_filter] + (", repeat_enable" if m.texture_repeat else ", repeat_disable")
+	var tri := m.uv1_triplanar
+	var dunya := m.uv1_world_triplanar
+	var s := "shader_type spatial;\nrender_mode %s;\n%s" % [", ".join(rm), EK]
+	s += "uniform vec4 albedo : source_color;\nuniform float roughness;\nuniform float metallic;\nuniform float specular;\nuniform vec3 uv1_scale;\nuniform vec3 uv1_offset;\n"
+	var ornekle := func(ad: String, uv2 := false) -> String:
+		if uv2:
+			return "texture(%s, UV2)" % ad
+		return "is_tri(%s, is_w, is_p)" % ad if tri else "texture(%s, UV)" % ad
+	if m.albedo_texture:
+		s += "uniform sampler2D texture_albedo : source_color, %s;\n" % su
+	if m.metallic_texture:
+		s += "uniform sampler2D texture_metallic : hint_default_white, %s;\n" % su
+	if m.roughness_texture:
+		s += "uniform sampler2D texture_roughness : hint_default_white, %s;\n" % su
+	if m.normal_enabled and m.normal_texture:
+		s += "uniform sampler2D texture_normal : hint_roughness_normal, %s;\nuniform float normal_scale;\n" % su
+	if m.ao_enabled and m.ao_texture:
+		s += "uniform sampler2D texture_ambient_occlusion : hint_default_white, %s;\n" % su
+	if m.emission_enabled:
+		s += "uniform vec4 emission : source_color;\nuniform float emission_energy;\n"
+		if m.emission_texture:
+			s += "uniform sampler2D texture_emission : source_color, hint_default_black, %s;\n" % su
+	if m.grow:
+		s += "uniform float grow;\n"
+	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		s += "uniform float alpha_scissor_threshold;\n"
+	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		s += "uniform float distance_fade_min;\nuniform float distance_fade_max;\n"
+	if m.backlight_enabled:
+		s += "uniform vec4 backlight : source_color;\n"
+	if tri:
+		s += "uniform float uv1_blend_sharpness;\nvarying vec3 is_p;\nvarying vec3 is_w;\n"
+		s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
+	s += bildir(m.has_meta("kisi_isik"))
+	s += "void vertex() {\n"
+	if tri:
+		s += "	vec3 is_n = %s;\n" % ("MODEL_NORMAL_MATRIX * NORMAL" if dunya else "NORMAL")
+		if m.normal_enabled and m.normal_texture:
+			s += "	TANGENT = vec3(0.0, 0.0, -1.0) * abs(is_n.x) + vec3(1.0, 0.0, 0.0) * abs(is_n.y) + vec3(1.0, 0.0, 0.0) * abs(is_n.z);\n"
+			s += "	TANGENT = %snormalize(TANGENT);\n" % ("inverse(MODEL_NORMAL_MATRIX) * " if dunya else "")
+			s += "	BINORMAL = vec3(0.0, 1.0, 0.0) * abs(is_n.x) + vec3(0.0, 0.0, -1.0) * abs(is_n.y) + vec3(0.0, 1.0, 0.0) * abs(is_n.z);\n"
+			s += "	BINORMAL = %snormalize(BINORMAL);\n" % ("inverse(MODEL_NORMAL_MATRIX) * " if dunya else "")
+		s += "	is_w = pow(abs(is_n), vec3(uv1_blend_sharpness));\n	is_w /= dot(is_w, vec3(1.0));\n"
+		s += "	is_p = (%s * uv1_scale + uv1_offset) * vec3(1.0, -1.0, 1.0);\n" % ("(MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz" if dunya else "VERTEX")
+	else:
+		s += "	UV = UV * uv1_scale.xy + uv1_offset.xy;\n"
+	if m.grow:
+		s += "	VERTEX += NORMAL * grow;\n"
+	s += "}\nvoid fragment() {\n	vec4 at = %s;\n" % (ornekle.call("texture_albedo") if m.albedo_texture else "vec4(1.0)")
+	if m.vertex_color_use_as_albedo:
+		s += "	at *= COLOR;\n"
+	s += "	ALBEDO = albedo.rgb * at.rgb;\n"
+	s += "	METALLIC = metallic%s;\n" % (" * dot(%s, %s)" % [ornekle.call("texture_metallic"), KANAL[m.metallic_texture_channel]] if m.metallic_texture else "")
+	s += "	ROUGHNESS = roughness%s;\n" % (" * dot(%s, %s)" % [ornekle.call("texture_roughness"), KANAL[m.roughness_texture_channel]] if m.roughness_texture else "")
+	s += "	SPECULAR = specular;\n"
+	if m.normal_enabled and m.normal_texture:
+		s += "	NORMAL_MAP = %s.rgb;\n	NORMAL_MAP_DEPTH = normal_scale;\n" % ornekle.call("texture_normal")
+	if m.ao_enabled and m.ao_texture:
+		s += "	AO = dot(%s, %s);\n" % [ornekle.call("texture_ambient_occlusion", m.ao_on_uv2), KANAL[m.ao_texture_channel]]
+	if m.emission_enabled:
+		var et: String = "%s.rgb" % ornekle.call("texture_emission", m.emission_on_uv2) if m.emission_texture else ("vec3(0.0)" if m.emission_operator == BaseMaterial3D.EMISSION_OP_ADD else "vec3(0.0)")
+		s += "	EMISSION = (emission.rgb %s %s) * emission_energy;\n" % ["+" if m.emission_operator == BaseMaterial3D.EMISSION_OP_ADD else "*", et]
+	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		s += "	ALPHA *= albedo.a * at.a;\n"
+	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		s += "	ALPHA_SCISSOR_THRESHOLD = alpha_scissor_threshold;\n"
+	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
+		s += "	ALPHA *= clamp(smoothstep(distance_fade_min, distance_fade_max, length(VERTEX)), 0.0, 1.0);\n"
+	s += son(m.has_meta("kisi_isik"), m.ao_enabled and m.ao_texture != null, m.emission_enabled, m.disable_fog)
+	s += "}\n" + isik_kodu(m.has_meta("kisi_isik"), "backlight.rgb" if m.backlight_enabled else "")
+	return s
+
+
+# ------------------------------------------------------------------ ortak kod parçaları
+
+static func bildir(kisi: bool) -> String:
+	return "varying vec3 is_l;\nvarying vec4 is_m;\n" + ("uniform float is_kisi = 0.62;\n" if kisi else "")
+
+
+## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
+static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool) -> String:
+	var s := "	{\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n"
+	s += "		vec3 is_e = is_ortam(is_ny);\n"
+	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
+	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
+	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
+	s += "		RADIANCE = vec4(is_y * (1.0 - ROUGHNESS) * (1.0 - is_me) + 0.004, 1.0);\n"
+	s += "		is_l = is_a * is_e%s%s;\n" % [" * AO" if ao else "", " + dog(EMISSION)" if isima else ""]
+	s += "		is_m = vec4(is_me, ROUGHNESS, 0.16 * SPECULAR * SPECULAR, %s);\n" % ("0.0" if sissiz else "is_sispay(length(VERTEX))")
+	s += "		METALLIC = 0.0;\n		SPECULAR = max(SPECULAR, 0.1);\n	}\n"
+	return s
+
+
+static func isik_kodu(kisi: bool, arka: String) -> String:
+	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_ust.w;\n"
+	s += "	float d = dot(NORMAL, LIGHT);\n"
+	if kisi:
+		s += "	float sar = 0.25;\n	d = max((d + sar) / ((1.0 + sar) * (1.0 + sar)), 0.0);\n"
+	else:
+		s += "	d = max(d, 0.0);\n"
+	s += "	vec3 y = e * d;\n"
+	if arka != "":
+		s += "	y += e * max(-dot(NORMAL, LIGHT), 0.0) * %s;\n" % arka
+	s += "	vec3 p = vec3(0.0);\n	if (is_m.y < 0.93 && d > 0.0) p = e * is_ggx(NORMAL, VIEW, LIGHT, is_m.y) * mix(vec3(is_m.z), ALBEDO, is_m.x) * SPECULAR_AMOUNT;\n"
+	s += "	y *= 1.0 - is_m.x;\n"
+	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
+	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, is_m.w);\n	}\n}\n"
+	return s
+
+
+# ------------------------------------------------------------------ kendi gölgelendiricisi olanlar
+
+func _ozel(sh: Shader) -> void:
+	if sh == null:
+		return
+	var id := sh.get_instance_id()
+	if _yamali.has(id) or _atla.has(id):
+		return
+	var y := yama(sh.code)
+	if y == "":
+		_atla[id] = true
+		return
+	_yamali[id] = sh.code
+	sh.code = y
+	sayac["yama"] += 1
+
+
+## Verilen spatial gölgelendirici koduna ortak ışığı ekler. "" → dokunulmaz (ışıksız, kendi light()'ı var, zaten is_l'li…)
+static func yama(c: String) -> String:
+	if not c.contains("shader_type spatial") or c.contains("is_l") or c.contains("void light") or not c.contains("void fragment"):
+		return ""
+	var temiz := _yorumsuz(c)
+	var rx := RegEx.create_from_string("render_mode([^;]*);")
+	var r := rx.search(temiz)
+	var modlar := r.get_string(1) if r else ""
+	if modlar.contains("unshaded") or modlar.contains("ambient_light_disabled") or modlar.contains("blend_mul") or modlar.contains("blend_sub"):
+		return ""
+	var yeni: PackedStringArray = []
+	for q in modlar.split(",", false):
+		var t := q.strip_edges()
+		if t != "" and not t.begins_with("diffuse_") and not t.begins_with("specular_"):
+			yeni.append(t)
+	var bas := "shader_type spatial;\n" + ("render_mode %s;\n" % ", ".join(yeni) if not yeni.is_empty() else "") + EK
+	var ayna := modlar.contains("specular_disabled")
+	var kisi := c.contains("//KISI_ISIK")
+	temiz = RegEx.create_from_string("shader_type\\s+spatial\\s*;").sub(temiz, "")
+	if r:
+		temiz = rx.sub(temiz, "")
+	# fragment gövdesinin sonu
+	var fi := temiz.find("void fragment")
+	var a := temiz.find("{", fi)
+	var der := 0
+	var i := a
+	while i < temiz.length():
+		var ch := temiz.unicode_at(i)
+		if ch == 123:
+			der += 1
+		elif ch == 125:
+			der -= 1
+			if der == 0:
+				break
+		i += 1
+	if der != 0:
+		return ""
+	var govde := temiz.substr(a, i - a)
+	if RegEx.create_from_string("\\breturn\\b").search(govde):
+		return ""                        # erken çıkış: sona eklenen satırlar atlanabilir
+	var ek := ""
+	if ayna:
+		ek += "	SPECULAR = 0.0;\n"
+	if not govde.contains("ROUGHNESS"):
+		ek += "	ROUGHNESS = 1.0;\n"
+	var arka := ""
+	var on := ""
+	if govde.contains("BACKLIGHT"):
+		on = "varying vec3 is_b;\n"
+		ek += "	is_b = BACKLIGHT;\n	BACKLIGHT = vec3(0.0);\n"
+		arka = "is_b"
+	return bas + temiz.substr(0, fi) + bildir(kisi) + on + temiz.substr(fi, i - fi) + ek \
+		+ son(kisi, govde.contains("AO ") or govde.contains("AO="), govde.contains("EMISSION"), modlar.contains("fog_disabled")) \
+		+ "}\n" + isik_kodu(kisi, arka) + temiz.substr(i + 1)
+
+
+static func _yorumsuz(c: String) -> String:
+	var s := RegEx.create_from_string("(?s)/\\*.*?\\*/").sub(c, "", true)
+	return RegEx.create_from_string("//[^\\n]*").sub(s, "", true)
+
+
+# ------------------------------------------------------------------ ortam → küresel değerler
+
+func _ortam_guncelle() -> void:
+	var w := get_viewport().find_world_3d()
+	if w == null:
+		return
+	var e: Environment = w.environment if w.environment else w.fallback_environment
+	var kam := get_viewport().get_camera_3d()
+	if kam and kam.environment:
+		e = kam.environment
+	var iz := "-"
+	if e:
+		var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky else null
+		iz = "%s" % [[e.tonemap_mode, e.tonemap_exposure, e.tonemap_white, e.background_mode, e.background_color, e.ambient_light_source,
+			e.ambient_light_color, e.ambient_light_energy, e.ambient_light_sky_contribution, e.fog_enabled, e.fog_density, e.fog_light_color, e.fog_light_energy,
+			[sm.sky_top_color, sm.sky_horizon_color, sm.ground_horizon_color, sm.ground_bottom_color, sm.sky_energy_multiplier, sm.sky_curve, sm.ground_curve] if sm else 0]]
+	if iz == _env_iz:
+		return
+	_env_iz = iz
+	for a: Array in kuresel(e, ornek_tur(e)):
+		RenderingServer.global_shader_parameter_set(a[0], a[1])
+
+
+static func ornek_tur(e: Environment) -> String:
+	if e == null or e.background_mode != Environment.BG_SKY:
+		return "ic"
+	var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky else null
+	return "gece" if sm and sm.sky_top_color.get_luminance() < 0.25 else "gunduz"
+
+
+static func v3(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)
+
+
+## Ortamın küresel değerleri: [[ad, değer], …]
+static func kuresel(e: Environment, tur: String) -> Array:
+	var d: Array = DENGE[tur]
+	var ust := Vector3.ZERO
+	var alt := Vector3.ZERO
+	var t := ton(e)
+	var sis := Vector4(0, 0, 0, 0)
+	if e:
+		var kay := e.ambient_light_source
+		if kay == Environment.AMBIENT_SOURCE_BG:
+			kay = Environment.AMBIENT_SOURCE_SKY if e.background_mode == Environment.BG_SKY else Environment.AMBIENT_SOURCE_COLOR
+		var renk := v3(e.ambient_light_color if e.ambient_light_source != Environment.AMBIENT_SOURCE_BG else e.background_color) * e.ambient_light_energy
+		if kay == Environment.AMBIENT_SOURCE_SKY and e.sky and e.sky.sky_material is ProceduralSkyMaterial:
+			var g := gok(e.sky.sky_material)
+			var p := e.ambient_light_sky_contribution
+			ust = renk.lerp(g[0] * e.ambient_light_energy, p)
+			alt = renk.lerp(g[1] * e.ambient_light_energy, p)
+		elif kay == Environment.AMBIENT_SOURCE_COLOR:
+			ust = renk
+			alt = renk
+		if e.fog_enabled:
+			var f := v3(e.fog_light_color) * e.fog_light_energy
+			sis = Vector4(f.x, f.y, f.z, e.fog_density)
+	ust *= d[1] * d[2]
+	alt *= d[1] * d[3]
+	return [["is_t0", t[0]], ["is_t1", t[1]], ["is_ust", Vector4(ust.x, ust.y, ust.z, d[0])], ["is_alt", Vector4(alt.x, alt.y, alt.z, 1.0)], ["is_sis", sis]]
+
+
+## Ton eğrisi katsayıları: F(x) = ((x(ax+b)+c)/(x(dx+e)+f) − c/f)·k, motorun Filmic'iyle birebir; AgX aynı biçime oturtuldu
+static func ton(e: Environment) -> Array:
+	var poz := e.tonemap_exposure if e else 1.0
+	if e == null or e.tonemap_mode == Environment.TONE_MAPPER_LINEAR:
+		return [Vector4(0.002, 1.0, 0.0, poz), Vector4(0.0, 0.0, 1.0, 1.0)]
+	var w := 2.0 * e.tonemap_white
+	var bw := (w * (0.22 * w + 0.03) + 0.002) / (w * (0.22 * w + 0.3) + 0.06) - 0.0333333
+	return [Vector4(0.88, 0.06, 0.002, poz), Vector4(0.88, 0.6, 0.06, 1.0 / bw)]
+
+
+## ProceduralSkyMaterial'ın kosinüs ağırlıklı üst ve alt yarım küre ortalaması (doğrusal)
+static func gok(sm: ProceduralSkyMaterial) -> Array:
+	var u := Vector3.ZERO
+	var a := Vector3.ZERO
+	var tw := 0.0
+	for i in 32:
+		var y := (i + 0.5) / 32.0                     # sin(yükseklik); kosinüs ağırlığı y, halka alanı dy
+		var c := asin(y) / (PI * 0.5)
+		var g := sm.sky_horizon_color.lerp(sm.sky_top_color, clampf(1.0 - pow(1.0 - c, 0.6 / sm.sky_curve), 0.0, 1.0)) * sm.sky_energy_multiplier
+		var z := sm.ground_horizon_color.lerp(sm.ground_bottom_color, clampf(1.0 - pow(1.0 - c, 0.6 / sm.ground_curve), 0.0, 1.0)) * sm.ground_energy_multiplier
+		u += v3(g) * y
+		a += v3(z) * y
+		tw += y
+	return [u / tw, a / tw]
+
+
+# ------------------------------------------------------------------ önce/sonra (yalnız kanıt kareleri: tests/_isik36)
+
+## Çalışırken eski görünüşe dön / geri al (aynı an, aynı kamera). Motorun kendi gölgelendiricisine dönmek için bir özellik
+## iki kare arayla değiştirilip geri konur.
+func onceye_don() -> void:
+	set_process(false)
+	var l: Array = []
+	for id in _bitti:
+		var m := instance_from_id(id) as BaseMaterial3D
+		if m and _bitti[id] != "":
+			l.append(m)
+			m.set_meta("is_dm", m.disable_ambient_light)
+			m.disable_ambient_light = not m.disable_ambient_light
+	for id in _yamali:
+		var sh := instance_from_id(id) as Shader
+		if sh:
+			sh.code = _yamali[id]
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for m: BaseMaterial3D in l:
+		m.disable_ambient_light = m.get_meta("is_dm")
+		m.remove_meta("is_dm")
+	await get_tree().process_frame
+	_bitti.clear()
+	_yamali.clear()
+
+
+func geri_al() -> void:
+	_eklendi_agac(get_tree().root)
+	set_process(true)
