@@ -543,7 +543,7 @@ static var _shd := {}
 static func _sh(ad: String) -> Shader:
 	if not _shd.has(ad):
 		var s := Shader.new()
-		var k: String = {"nesne": KOD_NESNE, "cam": KOD_CAM, "zemin": KOD_ZEMIN, "gok": KOD_GOK, "yaprak": KOD_NESNE.replace("cull_back", "cull_disabled").replace("\tNORMAL = n;", "\tif (!FRONT_FACING) { n = -n; ns = -ns; }\n\tNORMAL = n;")}[ad]
+		var k: String = {"nesne": KOD_NESNE, "cam": KOD_CAM, "zemin": KOD_ZEMIN, "gok": KOD_GOK, "kepenk": KOD_NESNE.replace("	vec3 o = texture(orm, UV).rgb;", "	if (dn.y > 2.49) discard;\n	vec3 o = texture(orm, UV).rgb;"), "yaprak": KOD_NESNE.replace("cull_back", "cull_disabled").replace("\tNORMAL = n;", "\tif (!FRONT_FACING) { n = -n; ns = -ns; }\n\tNORMAL = n;")}[ad]
 		s.code = k.replace("//ORTAK", KOD_ORTAK.replace("//RENK", MM.KOD_RENK))
 		_shd[ad] = s
 	return _shd[ad]
@@ -615,7 +615,8 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 	cam_o.set_shader_parameter("koyu", 0.58)      # gece araba camı içeriyi göstermez
 	for y: Dictionary in j.yer:
 		var ad: String = y.ad
-		if y.get("ozel", "") == "kepenk" and not sec.get("kepenk", false):
+		var acik: bool = y.get("ozel", "") == "kepenk" and not sec.get("kepenk", false)      # yarı açık kepenk: aynı ağ 1,62 m yukarıda, lentodan yukarısı kırpılır (garajın kanatları yalnız içe bakar)
+		if acik and not sec.is_empty():
 			continue
 		var uz: float = 120.0 if ad == "tepe" else absf(y.p[0])
 		if uz > sec.get("x", INF) or (y.p[2] > sec.get("z", INF) and ad != "lamba"):
@@ -658,7 +659,9 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 			_ekle(kok, ad, ag[ad], mz, x)
 			continue
 		var araba := ad.begins_with("araba")
-		var m := _nesne(ort, dk, ad, Color(str(y.renk)), y.yan)
+		var m := _nesne(ort, dk, ad, Color(str(y.renk)), [] if acik else y.yan)
+		if acik:
+			x.origin.y += 1.62
 		m.set_shader_parameter("is_a", _yol("is_" + str(y.isik) + "_a.webp"))
 		m.set_shader_parameter("is_b", _yol("is_" + str(y.isik) + "_b.webp"))
 		m.set_shader_parameter("is_m", y.m)
