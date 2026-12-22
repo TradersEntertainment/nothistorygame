@@ -45,6 +45,7 @@ var _bitti := {}            # malzeme örnek kimliği → bağlandığı anahtar
 var _kod := {}              # anahtar → Shader
 var _yamali := {}           # özgün Shader örnek kimliği → ışıklı eşi (null: çevrilmez)
 var _es := {}               # özgün kodun özeti → ışıklı eş
+var _cikan := {}            # eş kodun özeti → ışıklı eş
 var _ao_ok := {}            # kişinin kendi gölgesi (kisi_ao.gd) bağlanan malzeme kimlikleri
 var _ao_ac: Array = []      # yeni pişen örtme yumuşakça açılır: [malzeme (zayıf), oran]
 var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
@@ -136,7 +137,6 @@ func _process(dt: float) -> void:
 		for n in l:
 			if is_instance_valid(n):
 				_dugum(n)
-	_ikaz(dt)
 	_alev_isigi(dt)
 	Ao.isle()
 	for i in range(_ao_ac.size() - 1, -1, -1):
@@ -547,9 +547,14 @@ func _ozel(m: ShaderMaterial) -> void:
 			var y := yama(sh.code)
 			var ye: Shader = null
 			if y != "":
-				ye = Shader.new()
-				ye.code = y
-				sayac["yama"] += 1
+				# Yalnız ışık kipinde (diffuse_toon, specular_…) ayrılan kodların eşi birebir aynıdır: tek derleme (13'te 43 → yarısı)
+				var kc := y.hash()
+				if not _cikan.has(kc):
+					ye = Shader.new()
+					ye.code = y
+					_cikan[kc] = ye
+					sayac["yama"] += 1
+				ye = _cikan[kc]
 			_es[ka] = ye
 		_yamali[sid] = _es[ka]
 		if not sh.changed.is_connected(_kod_degisti.bind(sid)):
@@ -771,28 +776,6 @@ func _menzil(ic: bool, w: World3D = null) -> void:
 			l.remove_meta("is_menzil")
 
 
-## Duvarın arkasındaki ikaz lambası oyuncunun eline vurmasın (gölgesiz ışık duvardan geçer; 3: koridordaki kırmızı lamba terzide
-## eli ve kolu kıpkırmızı boyuyordu). Eldekiler kendi katmanındadır (Player.VM_LAYER); lamba görünmüyorsa o katmana değmez.
-const EL_KAT := 1 << 18
-var _ikaz_t := 0.0
-
-func _ikaz(dt: float) -> void:
-	_ikaz_t -= dt
-	if _ikaz_t > 0.0 or _kam == null:
-		return
-	_ikaz_t = 0.25
-	var w := _kam.get_world_3d()
-	for l in lambalar:
-		if not is_instance_valid(l) or not l is OmniLight3D or l.light_color.s < 0.8 or not l.is_inside_tree() or l.get_world_3d() != w:
-			continue
-		var p: Vector3 = l.global_position
-		var acik := true
-		if p.distance_to(_kam_p) < l.omni_range + 1.0:
-			var h := w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_kam_p, p, 1))
-			acik = h.is_empty() or not h["collider"] is StaticBody3D or (h["position"] as Vector3).distance_to(p) < 0.4
-		l.light_cull_mask = l.light_cull_mask | EL_KAT if acik else l.light_cull_mask & ~EL_KAT
-
-
 ## Yanında lambası olmayan alev çevresine hiç ışık vermiyordu (26: sur dibindeki meşale). Oyuncuya en yakın böyle alev TEK paylaşılan
 ## gölgesiz ışıkla çevresini ısıtır; alev değişince ışık söner, yeni yerinde açılır. Çizim çağrısı eklemez.
 const ALEV_UZAK := 9.0
@@ -981,9 +964,6 @@ func onceye_don() -> void:
 		_temas.visible = false
 	if _alev_l != null:
 		_alev_l.visible = false
-	for n in lambalar:
-		if is_instance_valid(n):
-			n.light_cull_mask |= EL_KAT
 	var l: Array = []
 	for id in _bitti:
 		var m := instance_from_id(id) as Material

@@ -4,6 +4,8 @@ extends Node
 ## Kullanım: godot --path . --rendering-driver opengl3 --resolution 1600x900 --fixed-fps 30 res://tests/_isik36/kare.tscn --
 ##   --chapter=10a --autotest --an=D10A_N_FORM_3,D10A_F_2 --cikti=/dizin [--otur=45] [--yakin] [--tek]
 ## --otur: replik görününce poz/kamera otursun diye beklenen kare; --yakin: konuşanın önünden ek kare; --tek: yalnız sonra
+## --ilk: kare yazmaz; sahnenin İLK çizilen 8 karesinin süresini yazar (gölgelendirici derleme takılması; XDG_DATA_HOME boş bir
+## dizine ve MESA_SHADER_CACHE_DISABLE=true verilirse önbelleksiz) ve kapanır.
 ## GDERI_ISIK0=1 ile koşulunca yalnız <ad>_eski.png yazılır (once karesinin sağlaması).
 
 const Isik := preload("res://scripts/level/isik.gd")
@@ -13,6 +15,7 @@ var otur := 45
 var yakin := false
 var tek := false
 var etki := false
+var ilk := false
 var _hud: Hud = null
 var _is := ""
 var _n := 0
@@ -31,6 +34,7 @@ func _ready() -> void:
 				"yakin": h.yakin = true
 				"tek": h.tek = true
 				"etki": h.etki = true
+				"ilk": h.ilk = true
 		h.name = "Isik36Kare"
 		h.process_mode = Node.PROCESS_MODE_ALWAYS
 		h.process_priority = -1000
@@ -68,6 +72,15 @@ func _cek(k: String) -> void:
 	_dondur(true)
 	_hud.visible = false
 	var fd: Color = _hud._fade.color
+	if ilk:
+		var l: Array = []
+		for i in 8:
+			var t := Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			l.append(roundi((Time.get_ticks_usec() - t) / 1000.0))
+		print("KARE ilk %s isik=%s ms=%s" % [k, Isik.ornek != null, l])
+		get_tree().quit()
+		return
 	if etki:
 		await _etki()
 		return

@@ -39,7 +39,8 @@ Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ;
 - Ekran türeviyle (`dFdx`) kabartma normali kuran taş gölgelendiricilerinde eğim ~27° ile sınırlanır (`KABARTMA`; su hariç).
 - Elde/masada ince açık yaprak (kâğıt, form) ışığı öbür yüzüne geçirir (`_ince`; malzemeye `is_yaprak` işareti koyar).
 - Işıklar: yanında lambası olmayan en yakın alevin (`Flame.add`) yerine TEK paylaşılan gölgesiz ışık gelir (`AlevIsigi`, `isik.gd`'nin
-  çocuğu). Doygun kırmızı ikaz lambası oyuncunun görüş hattında değilse el katmanına (`Player.VM_LAYER`) değmez (`light_cull_mask`).
+  çocuğu). Doygun kırmızı (ikaz)
+  lambanın payı 0,4'tür (`is_lamba`).
 - `is_t0.y` artık yalnız 0/1 değil: 1'in üstü lambaların "havuz" payıdır (`is_havuz`). `son` sınayan kod `> 0.5` diye baksın.
 - Sürekli tarama kare başına en çok 0,5 ms (`TARA_US`); ağaç yeniden aranmaz, giren düğümler listede tutulur.
 - Bölüm bölüm ayar YOK. Denge `isik.gd` → `DENGE` (gunduz / gece / ic).

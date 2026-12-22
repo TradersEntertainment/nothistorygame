@@ -40,10 +40,11 @@ vec3 is_toprak(vec3 c) {
 }
 
 // Lamba rengi: turuncu mum turuncu duvarı iki kez boyuyor, bütün oda tek kehribar tona boğuluyordu; ışığın gücü aynı kalır. Doygun
-// kırmızı ikaz lambası olduğu gibi (beyaza çekilince duvarı pembeye boyuyordu)
+// kırmızı ikaz lambası kırmızı kalır (beyaza çekilince duvarı pembeye boyuyordu) ama gücü azalır: 6'lık parlama eski, yanan toplamaya
+// göre seçilmişti; eli ve kolu kıpkırmızı bir levhaya çeviriyordu.
 vec3 is_lamba(vec3 e) {
 	float s = step(e.g, e.r * 0.12);                 // doğrusal: 0,12 ≈ sRGB 0,38
-	return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), is_gun.w * (1.0 - s)) * mix(is_alt.w, 1.0, s);
+	return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), mix(is_gun.w, 0.15, s)) * mix(is_alt.w, 0.4, s);
 }
 
 // Işık havuzu: lambanın yakını aydınlık, uzağı loş. Sönümü 1/uzaklık olan lamba odanın her yerini aynı aydınlatıyor, ışığın nereden
