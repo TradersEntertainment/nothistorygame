@@ -107,7 +107,7 @@ def glb(k, h):
     open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
 
 
-def exr(k, h):
+def exr(k, h, bit=10):
     import bpy
     im = bpy.data.images.load(k)
     w, e = im.size
@@ -125,6 +125,9 @@ def exr(k, h):
     o = bpy.data.images.new("t", w, e, float_buffer=True)
     a = a.reshape(-1, 4)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
+    if bit < 10:      # yarım sayının son bitleri gürültü: yuvarlanınca ZIP dörtte bir küçülür (7 bit = en çok %0,4 hata)
+        u = a[:, :3].astype(np.float16).view(np.uint16).astype(np.uint32)
+        a[:, :3] = (((u + (1 << (9 - bit))) >> (10 - bit)) << (10 - bit)).astype(np.uint16).view(np.float16).astype(np.float32)
     a[:, 3] = 1.0
     o.pixels.foreach_set(a.ravel())
     o.save_render(h, scene=sc)
@@ -150,7 +153,7 @@ def main():
                 continue
             glb(g, h + ad + ".glb")
             imp(h + ad + ".glb", SAHNE % ("true" if ad in ("yol", "kaldirim") else "false"))
-            for tur, hed, q, nm in (("renk", "renk", 92, 2), ("orm", "orm", 92, 2), ("normal", "kabart", 95, 1)):
+            for tur, hed, q, nm in (("renk", "renk", 91, 2), ("orm", "orm", 88, 2), ("normal", "kabart", 92, 1)):
                 p = k + ad + "_" + tur + ".png"
                 if not os.path.exists(p):
                     continue
@@ -163,7 +166,7 @@ def main():
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
-                    exr(e, h + ad + "_" + ht + ".exr")
+                    exr(e, h + ad + "_" + ht + ".exr", 7 if kt.startswith("is") else 10)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
             print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
         for e in glob.glob(k + "yans*.exr"):

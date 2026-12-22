@@ -11,7 +11,8 @@ def isiklar(sc):
         for a,b_ in k.items(): setattr(i,a,b_)
         o=bpy.data.objects.new("i",i); sc.collection.objects.link(o); a=C4@Vector(p); q=C4@Vector(h); o.location=a; o.rotation_euler=(q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('POINT',(0,2.530,3.0),(0,0,0),150,"ffc684",shadow_soft_size=0.04)
-    l('AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.50),17.0,"ffcf94",shape='RECTANGLE',size=0.24,size_y=0.08)
+    l('AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.50),9.0,"ffc080",shape='RECTANGLE',size=0.24,size_y=0.08)
+    l('POINT',(-0.27,1.05,5.02),(0,0,0),3.5,"ffb870",shadow_soft_size=0.06)      # lambanın arkaya, lambriye düşen payı
     l('AREA',(3.55,1.80,3.0),(0,0.9,3.0),13,"b89ae0",shape='RECTANGLE',size=2.4,size_y=1.4)
     l('AREA',(0,2.2,-1.2),(0,0.6,1.5),44,"ffd6a0",shape='RECTANGLE',size=1.6,size_y=1.2)
     # tavandan ve duvarlardan dönen ılık dolgu: masa önü, masa altı, arka lambri siyaha çökmesin; borunun duvardaki gölgesi mor kalmasın

@@ -561,6 +561,7 @@ func _ready() -> void:
 	_build_office()
 	if BuroModel.acik():      # yeni oda: Blender modeli + pişmiş ışık (etkileşimler ve çarpışmalar aynı)
 		BuroModel.ofis(self, get_children().slice(ilk))
+		_ofis_ince_ayar(get_children().slice(ilk))
 	_build_corridor()
 	_build_depot()
 	_build_desk()
@@ -1006,6 +1007,22 @@ func _of_blind_use() -> void:
 	_say("BUR_BLIND" if _of_blind_closed else "BUR_BLIND_2")
 
 
+## Yeni oda modeliyle: yazıların kenarı yumuşak (sert alfa kesimi ve mipmap'siz yazı tipi harfi dişliyordu), sarkıtın gölgesi
+## atlasın bir çeyreğini tek başına alır (borunun ve perdenin gölgesi merdivenliydi; garajdaki çözümün aynısı)
+func _ofis_ince_ayar(yeni: Array) -> void:
+	var yt: FontFile = null
+	for n: Node in yeni:
+		for l: Node in n.find_children("*", "Label3D", true, false) + ([n] if n is Label3D else []):
+			var lb := l as Label3D
+			lb.alpha_cut = Label3D.ALPHA_CUT_DISABLED
+			if lb.font is FontFile:
+				if yt == null:
+					yt = (lb.font as FontFile).duplicate()
+					yt.generate_mipmaps = true
+				lb.font = yt
+	get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+
+
 ## Masa, sandalye, daktilo, yeşil lamba, damga takımı, pnömatik tüp ve kolu
 func _of_desk() -> void:
 	var desk_z := 4.3
@@ -1030,27 +1047,27 @@ func _of_desk() -> void:
 	Props.label(file_node, "1453-T", Vector3(0.0, 0.021, 0.04), 30, Color("3a2a18"), Vector3(-90, 0, 0), 0.22)
 	file_node.visible = false
 	Props.interactable(file_node, "file", Vector3(0.5, 0.3, 0.4), Vector3(0, 0.1, 0)).collision_layer = 0
-	# Pnömatik pirinç tüp: tavandan masanın köşesine inen kap
-	Props.cyl(self, 0.09, 2.1, Vector3(-1.0, 1.95, 4.6), C_BRASS, Vector3.ZERO, 10)
-	Props.cyl(self, 0.13, 0.12, Vector3(-1.0, 0.88, 4.6), C_BRASS, Vector3.ZERO, 10)
+	# Pnömatik posta istasyonu: tavandan masanın arka soluna inen boru (kurucu portresinin önünden çekildi)
+	Props.cyl(self, 0.09, 2.1, Vector3(-0.62, 1.95, 4.66), C_BRASS, Vector3.ZERO, 10)
+	Props.cyl(self, 0.13, 0.12, Vector3(-0.62, 0.88, 4.66), C_BRASS, Vector3.ZERO, 10)
 	capsule = Node3D.new()
-	capsule.position = Vector3(-1.0, 2.9, 4.6)
+	capsule.position = Vector3(-0.62, 2.9, 4.66)
 	add_child(capsule)
 	Props.cyl(capsule, 0.07, 0.22, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)
 	capsule.visible = false
 	# Kırmızı kol tüpün yanında
-	Props.box(self, Vector3(0.1, 0.05, 0.07), Vector3(-0.78, 0.845, 4.6), C_WOOD_DARK)
+	Props.box(self, Vector3(0.1, 0.05, 0.07), Vector3(-0.92, 0.845, 4.66), C_WOOD_DARK)
 	_of_lever = Node3D.new()
-	_of_lever.position = Vector3(-0.78, 0.87, 4.6)
+	_of_lever.position = Vector3(-0.92, 0.87, 4.66)
 	add_child(_of_lever)
 	Props.cyl(_of_lever, 0.012, 0.2, Vector3(0, 0.1, 0), Color("b8323a"), Vector3.ZERO, 6)
 	Props.ball(_of_lever, 0.03, Vector3(0, 0.21, 0), Color("b8323a"), Vector3.ONE, 8)
-	_reg("bur_tube", Vector3(0.5, 0.8, 0.5), Vector3(-1.0, 1.25, 4.6), "UI_BUR_PULL", _of_tube_use)
+	_reg("bur_tube", Vector3(0.5, 0.8, 0.5), Vector3(-0.72, 1.25, 4.66), "UI_BUR_PULL", _of_tube_use)
 	# Yeşil bankacı lambası + küçük sıcak ışık
-	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(-0.35, 0.8325, 4.62), C_BRASS)
-	Props.cyl(self, 0.008, 0.24, Vector3(-0.35, 0.965, 4.62), C_BRASS, Vector3.ZERO, 5)
-	Props.cyl(self, 0.055, 0.26, Vector3(-0.35, 1.1, 4.62), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
-	_glow(self, Vector3(-0.35, 0.83, 4.55), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
+	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(-0.27, 0.8325, 4.62), C_BRASS)
+	Props.cyl(self, 0.008, 0.24, Vector3(-0.27, 0.965, 4.62), C_BRASS, Vector3.ZERO, 5)
+	Props.cyl(self, 0.055, 0.26, Vector3(-0.27, 1.1, 4.62), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
+	_glow(self, Vector3(-0.27, 0.83, 4.55), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
 	# Damga takımı: kırmızı ped, sap damga, iki form
 	Props.box(self, Vector3(0.14, 0.015, 0.1), Vector3(0.82, 0.8275, 3.95), Color("a8242a"))
 	_of_stamp_node = Node3D.new()
@@ -1132,7 +1149,7 @@ func _of_tube_use() -> void:
 	lt.tween_callback(_of_tube_done)
 	# Ayrı, boş bir kapsül (Bölüm 3'ün `capsule`ına dokunmaz): tüpün dışında bir manşon gibi fırlar
 	var cap := Node3D.new()
-	cap.position = Vector3(-1.0, 1.0, 4.6)
+	cap.position = Vector3(-0.62, 1.0, 4.66)
 	add_child(cap)
 	if not BuroModel.kapsul(cap):
 		Props.cyl(cap, 0.1, 0.2, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)

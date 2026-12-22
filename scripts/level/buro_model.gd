@@ -31,7 +31,7 @@ static func ofis(b: Bureau, yeni: Array) -> void:
 		"lamba": o + LAMBA, "sapka": Vector2(0.12, 0.72)}
 	# Gölgeyi görünen ağ değil sadeleştirilmiş gövde atar (lambanın altı yüzüne altı kez çiziliyordu); odanın kabuğu yerine eski
 	# duvar kutuları (görünmez, yalnız gölge): ışık koridora sızmaz. Abajurun kesimi gölgelendiricide (yumuşak sınır).
-	for ad: String in ["oda", "mob", "esya"]:
+	for ad: String in ["oda", "zemin", "duvar", "mob", "esya"]:
 		_ekle(b, ad, sec, false)
 	for ad: String in ["mob_g", "esya_g"]:
 		var gm := MeshInstance3D.new()
