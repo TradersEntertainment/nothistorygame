@@ -32,7 +32,7 @@ void fragment() {
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
-	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), vec3(0.98, 1.06, 1.18));
+	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.98, 1.06, 1.18), vec3(0.72, 1.24, 1.34), uzak));      // uzakta dudak arası gölgesi kızıl
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Yakında hafifçe koyulur.
@@ -54,7 +54,7 @@ void fragment() {
 	}
 	// dudağın ağza dönen iç kenarı gölgede kalır (öz gölge yok: ters ışıkta uzak köşede parlak çizgi okunuyordu)
 	float kenar = smoothstep(0.10, 0.40, UV2.x) * (1.0 - smoothstep(0.70, 0.98, UV2.x)) * (1.0 - dis);
-	c *= vec3(1.0) - vec3(0.42, 0.46, 0.46) * kenar;
+	c *= vec3(1.0) - vec3(0.30, 0.34, 0.34) * kenar;
 	ALBEDO = c * mix(1.0, ic_isik, ic);
 	METALLIC = 0.0;
 	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);
@@ -267,7 +267,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
-	dis *= 1.0 - 0.55 * uzak * (1.0 - smoothstep(0.05, 0.16, cene_payi(o)))
+	dis *= 1.0 - 0.70 * uzak * (1.0 - smoothstep(0.10, 0.30, cene_payi(o)))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
