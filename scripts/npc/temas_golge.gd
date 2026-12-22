@@ -9,7 +9,8 @@ extends MultiMeshInstance3D
 ## Lambalı yerde (gölge düşüren güneş yok) gövde, en güçlü lambanın ters yönüne yumuşak bir gölge uzatır: tek dörtgen, ayaktan uca
 ## açılıp solar; önünde duvar ya da basamak varsa kısalır, ucunun altında aynı zemin yoksa çizilmez.
 ##
-## Işığın ters yönünde 3 m'den yakın düz duvar varsa gövdenin yumuşak gölgesi duvara da düşer (dört köşesi aynı düzlemdeyse).
+## Işığın ters yönünde 3 m'den yakın düz duvar varsa gövdenin yumuşak gölgesi duvara da düşer (dört köşesi aynı düzlemdeyse
+## ve orada görünen bir ağ varsa).
 ##
 ## Aynı ışın kişinin bastığı zemini de verir: o zeminin ortalama rengi kişiye (is_zem) yazılır, alt yarım küreden seken ışık o
 ## renkte gelir (çimende hafif yeşil, taşta sıcak gri, halıda kızıl).
@@ -66,6 +67,7 @@ var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Ve
 var _yer_t := 0.0
 var esya := Esya.new()
 static var _aday := {}          # katı kimliği → [[dünya kutusu, ağ], …]
+static var _duvar_ag := {}      # düğüm kimliği → çocuk ağlar
 static var _renk := {}          # katı/malzeme/doku kimliği → doğrusal ortalama renk (Vector3)
 
 
@@ -288,19 +290,71 @@ func _duvara(id: int, uz: PhysicsDirectSpaceState3D, o: Vector3, yon: Vector3, s
 		var b := Vector2(1.25 + 0.35 * d, 2.05) * sc
 		var yan := Vector3.UP.cross(nr)
 		g = DUVAR_GUC * guc / YON_GUC * (1.0 - smoothstep(0.4, DUVAR_UZAK, d))
+		var kose := PackedVector3Array([p])
 		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			var k := p + yan * q.x * b.x * 0.4 + Vector3.UP * q.y * b.y * 0.4
+			kose.append(k)
 			var z := uz.intersect_ray(PhysicsRayQueryParameters3D.create(k + nr * 0.25, k - nr * 0.05, 1))
 			if z.is_empty() or absf(((z["position"] as Vector3) - p).dot(nr)) > 0.02:
 				g = 0.0
 				break
-		if g > 0.0:
+		if g > 0.0 and _gorunen_duvar(h["collider"], kose, nr):
 			var e: Array = _duvar.get(id, [])
 			# Yeri belirgin değiştiyse sıfırdan açılır (duvarda atlayan gölge olmaz)
 			_duvar[id] = [p, nr, b, 0.0 if e.is_empty() or (e[0] as Vector3).distance_to(p) > 0.35 else e[3], g]
 			return
 	if _duvar.has(id):
 		_duvar[id][4] = 0.0
+
+
+## Çarpılan yerde gerçekten görünen, düz yüzlü bir ağ var mı: oyuncuyu tutan görünmez sınır kutusunda gölge havada kalırdı. Aday ağlar
+## katının kardeşleri ve bir üst düzeyi (arşivde duvarın kutusu gizli, görünen dokulu yüz onun yanında durur).
+static func _gorunen_duvar(col: Object, kose: PackedVector3Array, nr: Vector3) -> bool:
+	var ust := (col as Node).get_parent()
+	for kat in 3:
+		if ust == null:
+			return false
+		if ust is MeshInstance3D and _yuz_mu(ust, kose, nr):
+			return true
+		var id := ust.get_instance_id()
+		if not _duvar_ag.has(id):
+			var l: Array = []
+			for c in ust.get_children():
+				if c is MeshInstance3D:
+					l.append(c)
+			_duvar_ag[id] = l
+		for c in _duvar_ag[id]:
+			if is_instance_valid(c) and _yuz_mu(c, kose, nr):
+				return true
+		ust = ust.get_parent()
+	return false
+
+
+## Köşelerin hepsi ağın kutusunun o yöne bakan yüzünde mi (6 cm)
+static func _yuz_mu(mi: MeshInstance3D, kose: PackedVector3Array, nr: Vector3) -> bool:
+	if mi.mesh == null or not mi.is_visible_in_tree() or not (mi.mesh is BoxMesh or mi.mesh is QuadMesh or mi.mesh is PlaneMesh or mi.mesh.get_aabb().get_volume() < 60.0):
+		return false
+	var ters := mi.global_transform.affine_inverse()
+	var n := (ters.basis * nr).normalized()
+	var a := n.abs().max_axis_index()
+	if absf(n[a]) < 0.98:
+		return false
+	var m := mi.get_active_material(0)
+	if m is BaseMaterial3D and (m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+		return false
+	var b := mi.mesh.get_aabb()
+	var yuz := b.end[a] if n[a] > 0.0 else b.position[a]
+	var olc := mi.global_basis.get_scale()
+	for k in kose:
+		var q := ters * k
+		for i in 3:
+			var pay := 0.06 / maxf(olc[i], 1e-4)
+			if i == a:
+				if absf(q[i] - yuz) > pay:
+					return false
+			elif q[i] < b.position[i] - pay or q[i] > b.end[i] + pay:
+				return false
+	return true
 
 
 func _yaz(i: int, p: Vector3, nr: Vector3, ileri: Vector3, b: Vector2, a: float, tur := 1.0) -> int:

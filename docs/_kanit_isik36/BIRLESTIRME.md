@@ -9,7 +9,8 @@ Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ;
 | `scripts/level/isik.gd` | Tek merkez: denge tablosu (`DENGE`), malzemeleri ışıklı eşlerine bağlar, ortamı/güneşi küresel değerlere yazar |
 | `scripts/shaders/isik.gdshaderinc` | Ortak işlevler: `is_l`, `T`, `Ti`, `is_ekle`, yarım küre ortam, ten, yaprak, toprak, lamba |
 | `scripts/npc/kisi_ao.gd` | Kişinin kendi gölgesi: köşe başına örtme, iş parçacığında pişer, `user://isik_ao` önbelleği |
-| `scripts/npc/temas_golge.gd` | Ayak altı temas gölgesi, lambalı yerde gövde gölgesi (tek MultiMesh), kişinin bastığı yerin rengi |
+| `scripts/npc/temas_golge.gd` | Ayak altı temas gölgesi, lambalı yerde gövdenin yere ve yakın duvara düşen yumuşak gölgesi (tek MultiMesh), kişinin bastığı yerin rengi |
+| `scripts/npc/temas_esya.gd` | Yere/tezgâha oturan eşyanın temas gölgesi (aynı MultiMesh'in satırları; ek çizim çağrısı yok) |
 | `tests/_isik36/kare.gd`, `kare.tscn` | Kanıt karesi: aynı an, aynı kamera, önce/sonra |
 
 ## Var olan dosyalarda değişen satırlar
@@ -37,4 +38,8 @@ Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ;
   doygunluk/karşıtlık (`is_ayar`) ve gündüz pusu `fog_density` × 0,62 (`is_pus`; 0,03'ten yoğun sahne dumanına dokunulmaz).
 - Ekran türeviyle (`dFdx`) kabartma normali kuran taş gölgelendiricilerinde eğim ~27° ile sınırlanır (`KABARTMA`; su hariç).
 - Elde/masada ince açık yaprak (kâğıt, form) ışığı öbür yüzüne geçirir (`_ince`; malzemeye `is_yaprak` işareti koyar).
+- Işıklar: yanında lambası olmayan en yakın alevin (`Flame.add`) yerine TEK paylaşılan gölgesiz ışık gelir (`AlevIsigi`, `isik.gd`'nin
+  çocuğu). Doygun kırmızı ikaz lambası oyuncunun görüş hattında değilse el katmanına (`Player.VM_LAYER`) değmez (`light_cull_mask`).
+- `is_t0.y` artık yalnız 0/1 değil: 1'in üstü lambaların "havuz" payıdır (`is_havuz`). `son` sınayan kod `> 0.5` diye baksın.
+- Sürekli tarama kare başına en çok 0,5 ms (`TARA_US`); ağaç yeniden aranmaz, giren düğümler listede tutulur.
 - Bölüm bölüm ayar YOK. Denge `isik.gd` → `DENGE` (gunduz / gece / ic).
