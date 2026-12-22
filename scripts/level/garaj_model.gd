@@ -119,7 +119,7 @@ static func giydir(g: Garage) -> void:
 	var isg := float(OS.get_environment("GI")) if OS.has_environment("GI") else 1.0
 	var yn := MM.KOK + YOL + "/yansima.exr"
 	var sec := {"isik_guc": isg, "yayin_guc": 1.0, "yansi": load(yn) if ResourceLoader.exists(yn) else null, "yansi_guc": isg, "diz": 1.6,
-		"dolgu": Vector3(0.010, 0.013, 0.016), "kutu_a": o + Vector3(-4, 0, -3), "kutu_b": o + Vector3(4, 3.2, 3), "kutu_o": o + Vector3(0, 1.5, 0.6),
+		"dolgu": Vector3(0.010, 0.013, 0.016) if not OS.has_environment("DOLGU") else Vector3.ONE * float(OS.get_environment("DOLGU")), "kutu_a": o + Vector3(-4, 0, -3), "kutu_b": o + Vector3(4, 3.2, 3), "kutu_o": o + Vector3(0, 1.5, 0.6),
 		"lamba": o + TUP, "mk_yer": o + CEKIRDEK, "pay": GOLGE_PAY,
 		"fl_renk": _dogru("dce8f0"), "mk_renk": _dogru("62e8d2")}
 	var mal: Array[ShaderMaterial] = []

@@ -12,14 +12,14 @@ def isiklar(sc, kis=1.0):
         for a,b_ in k.items(): setattr(i,a,b_)
         o = bpy.data.objects.new("i",i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('AREA',(0,3.045,0.3),(0,0,0.301),50,"dce8f0",shape='RECTANGLE',size=1.5,size_y=0.09)
-    l('POINT',(-3.20,1.985,-0.36),(0,0,0),95,"ffb566",shadow_soft_size=0.030)
+    l('POINT',(-3.20,1.932,-0.36),(0,0,0),118,"ffb566",shadow_soft_size=0.030)
     l('POINT',(0,1.30,-1.6),(0,0,0),190,"62e8d2",shadow_soft_size=0.16)
     l('POINT',(-2.665,0.42,2.905),(0,0,0),3.2,"ff9440",shadow_soft_size=0.03)
-    l('POINT',(3.84,2.80,0.45),(0,0,0),16,"ffb466",shadow_soft_size=0.05)
+    l('POINT',(3.84,2.80,0.45),(0,0,0),22,"ffb466",shadow_soft_size=0.05)
     l('AREA',(0,0.022,2.925),(0,0.0,1.6),7,"ff9a4a",shape='RECTANGLE',size=4.2,size_y=0.02)
     l('POINT',(3.47,2.24,0.05),(0,0,0),0.7,"7dff9a",shadow_soft_size=0.06)
     l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),44,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)
-    l('AREA',(0,3.02,1.4),(0,0,1.401),20,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
+    l('AREA',(0,3.02,1.4),(0,0,1.401),34,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
 def kabuk(sc):
     m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)
     def k(b,p):

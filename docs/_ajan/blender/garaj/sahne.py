@@ -1,5 +1,5 @@
 from kit import *
-import malz as z
+import malz as z, malz2 as y2
 W, D, H = 8.0, 6.0, 3.2
 KY = z.ahsap("8a5a36"); KYK = z.ahsap("5d3b22", 0.62); KYA = z.ahsap("b07a48", 0.5)
 CEL = z.metal("8f959c", 0.34); KRM = z.metal("c4c8cc", 0.14, 0.3); BAK = z.metal("c06a35", 0.26, 0.6); PIR = z.metal("c69a48", 0.24, 0.5); DEM = z.metal("55585d", 0.5, ok=0.35)
@@ -220,7 +220,7 @@ def ufaklar():
     # pizza kutusu, bardak; üçlü priz
     grup("esya_sol")
     with ic((-2.75,0,-0.35),(0,18,0)):
-        kutu((0.42,0.042,0.42),(0,0.021,0),z.karton("d0ae7c"),pah=0.004); kutu((0.424,0.003,0.424),(0,0.0435,0.002),z.karton("d8b684"),(0.6,0,0),0.001); simit(0.12,0.004,(0,0.0445,0),z.duz("a82a1c",0.8),n=44,m=6); simit(0.085,0.003,(0,0.0445,0),z.duz("2f6a34",0.8),n=40,m=6)
+        kutu((0.408,0.036,0.408),(0,0.018,0),z.karton("b98f5c"),pah=0.004); kutu((0.424,0.0075,0.424),(0,0.0400,0.001),z.karton("cda874"),pah=0.0025); [kutu((0.10,0.020,0.003),(x,0.028,0.2125),z.karton("cda874"),pah=0.001) for x in (-0.11,0.11)]
     with ic((-2.7,0.046,-0.3)): torna([(0,0),(0.018,0),(0.020,0.006),(0.0165,0.032),(0.0215,0.058),(0.0225,0.078),(0.0212,0.078),(0.0202,0.058),(0.0155,0.033),(0,0.010)],(0,0,0),z.cam("d8e6e0"),n=28)
     with ic((-3.55,0,-2.65)):
         kutu((0.50,0.042,0.085),(0,0.021,0),PORSELEN,pah=0.010,seg=3)
@@ -335,7 +335,7 @@ def panel():
 def hareketli():
     # halkalar: kökte, dik (eksen z); 3. yatık (eksen y). Kodun halka düğümlerine konur
     for i,rr in enumerate((1.02,0.86,0.70)):
-        grup("halka%d"%i); mt = [z.boyali("5f6d78",0.34,1.0),CEL,PIR][i]
+        grup("halka%d"%i); mt = [y2.halka("3c5560",0.30,0.0,"aab4ba"),y2.halka("a4aaae",0.24,1.0),y2.halka("d0a044",0.20,1.0)][i]
         with ic((0,0,0),(90,0,0) if i < 2 else (0,0,0)):
             g = 0.030 if i < 2 else 0.024; ic_,dis = rr,rr+0.08
             torna([(ic_+0.010,-g),(dis-0.010,-g),(dis,-g+0.008),(dis,-0.010),(dis-0.012,-0.006),(dis-0.012,0.006),(dis,0.010),(dis,g-0.008),(dis-0.010,g),(ic_+0.010,g),(ic_,g-0.008),(ic_,0.012),(ic_+0.008,0.008),(ic_+0.008,-0.008),(ic_,-0.012),(ic_,-g+0.008)],(0,0,0),mt,n=112,kapali=True)

@@ -7,7 +7,7 @@ src = open('/home/user/nothistorygame/docs/_ajan/blender/paket.py').read().rspli
 Image.MAX_IMAGE_PIXELS = None; K = "/root/is/blender/garaj/out/"; H = sys.argv[1].rstrip("/")+"/"; AD = sys.argv[2].split(",") if len(sys.argv) > 2 else None; os.makedirs(H,exist_ok=True)
 def exr(k, h, bit=6):
     im = bpy.data.images.load(k,check_existing=False); w,e = im.size; a = np.empty(w*e*4,np.float32); im.pixels.foreach_get(a); a = np.clip(np.nan_to_num(a.reshape(-1,4)),0.,6e4); hf = a[:,:3].astype(np.float16).view(np.uint16); s = 10-bit
-    hf = (np.minimum(hf.astype(np.uint32)+(1 << (s-1)),0x7bff) & ~((1 << s)-1)).astype(np.uint16); a[:,:3] = hf.view(np.float16); a[:,3] = 1.
+    hf = (np.minimum(hf.astype(np.uint32)+(1 << (s-1)),0x7bff) & np.uint32(0xffff ^ ((1 << s)-1))).astype(np.uint16); a[:,:3] = hf.view(np.float16); a[:,3] = 1.
     sc = bpy.context.scene; st = sc.render.image_settings
     if hasattr(st,"media_type"): st.media_type = "IMAGE"
     st.file_format = "OPEN_EXR"; st.color_depth = "16"; st.color_mode = "RGB"; st.exr_codec = "ZIP"; sc.view_settings.view_transform = "Raw"
