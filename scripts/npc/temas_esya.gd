@@ -4,7 +4,8 @@ extends RefCounted
 ## yüzeyin üstünde yüzüyor gibiydi. Lekeler temas_golge.gd'nin tek çoklu ağında çizilir (çizim çağrısı artmaz, leke başına 2 üçgen).
 ##
 ## Leke yalnız eşyanın altı gerçekten bir katıya değiyorsa konur (alttan ışın, 2,5 cm); havada, elde, duvarda asılı, kımıldayan
-## eşyada yoktur. Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
+## eşyada yoktur. Lekenin boyu eşyanın kutusundan değil, ağın en alt diliminin gerçek izinden gelir (dağınık tahta yığını koca bir
+## leke bırakmaz; ayaklı mobilya daha hafif gölgeler). Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
 
 const UZAK := 14.0
 const GUC := 0.58
@@ -14,6 +15,8 @@ var _red := {}                  # ağ kimliği → eşya olamaz (biçimi, malzem
 var _var := {}                  # ağ kimliği → {n, o (dünya yeri), p, nr, il, b (yarım boy), f (altta kalan pay), a}
 var _sec: Array = []            # çizilenler
 var _t := 0.0
+var _taban := {}                # ağ + dik eksen → [en az, en çok (yatay iki eksen, ağın yerelinde), doluluk]
+var _butce := 1                 # kare başına en çok bir ağın üçgenleri okunur
 var dizi := PackedFloat32Array()        # çizilenlerin çoklu ağ satırları
 var sayi := 0
 
@@ -21,7 +24,7 @@ var sayi := 0
 ## isik.gd taraması her ağı sürekli yeniden getirir
 func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	var id := mi.get_instance_id()
-	if _red.has(id):
+	if _red.has(id) or not mi.is_inside_tree() or mi.get_world_3d() == null:
 		return
 	var o := mi.global_position
 	var v: Dictionary = _var.get(id, {})
@@ -32,6 +35,8 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	if not mi.is_visible_in_tree() or o.distance_squared_to(kp) > UZAK * UZAK * 1.3:
 		return
 	var yk := _ayak(mi)
+	if yk.size() == 1:
+		return                                      # taban ölçümü sıraya kaldı: sonraki turda
 	if yk.is_empty():
 		_red[id] = true
 		return
@@ -50,12 +55,12 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	for k: float in [1.0, 0.25]:
 		var b := ay + Vector2.ONE * pay * k
 		if _duz(uz, c, il, b * 0.96):
-			_var[id] = {"n": mi, "o": o, "p": c, "il": il, "b": b, "f": Vector2(ay.x / b.x, ay.y / b.y), "a": 0.0}
+			_var[id] = {"n": mi, "o": o, "p": c, "il": il, "b": b, "f": Vector2(ay.x / b.x, ay.y / b.y), "g": yk[5], "a": 0.0}
 			return
 
 
-## [altın ortası, yön, en, boy (yatay), yükseklik]; eşya sayılmazsa []
-static func _ayak(mi: MeshInstance3D) -> Array:
+## [altın ortası, yön, en, boy (yatay), yükseklik, güç]; eşya sayılmazsa [], ölçüm sıraya kaldıysa [0]
+func _ayak(mi: MeshInstance3D) -> Array:
 	if mi.mesh == null or mi.has_meta("is_golgesiz") or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		return []
 	var gt := mi.global_transform
@@ -93,9 +98,81 @@ static func _ayak(mi: MeshInstance3D) -> Array:
 	il.y = 0.0
 	if il.length_squared() < 1e-8:
 		return []
-	var c := gt * kut.get_center()
-	c.y -= boy * 0.5
-	return [c, il.normalized(), en, der, boy]
+	# Gerçek iz: en alt dilim
+	var alt := (bs[dik] as Vector3).y > 0.0                               # yerel eksenin küçük ucu mu altta
+	var ka := "%d_%d_%s" % [mi.mesh.get_instance_id(), dik, alt]
+	if not _taban.has(ka):
+		if _butce <= 0:
+			return [0]
+		_butce -= 1
+		_taban[ka] = _iz(mi.mesh, dik, j, k, alt)
+	var iz: Array = _taban[ka]
+	var guc := 1.0
+	var or_ := kut.get_center()
+	if iz[2] >= 0.42:
+		var b0: Vector2 = iz[0]
+		var b1: Vector2 = iz[1]
+		or_[j] = (b0.x + b1.x) * 0.5
+		or_[k] = (b0.y + b1.y) * 0.5
+		en = (b1.x - b0.x) * (bs[j] as Vector3).length()
+		der = (b1.y - b0.y) * (bs[k] as Vector3).length()
+		if minf(en, der) < 0.035:
+			return []
+	elif boy >= 0.3 and boy >= kisa * 0.35 and uzun < 2.6:
+		guc = 0.6                                                          # ayaklı mobilya: altı loş
+	else:
+		return []
+	var c := gt * or_
+	c.y = (gt * kut.get_center()).y - boy * 0.5
+	return [c, il.normalized(), en, der, boy, guc]
+
+
+## Ağın en alt diliminin yatay izi ve 8×8 ızgarada doluluğu
+static func _iz(me: Mesh, dik: int, j: int, k: int, alt: bool) -> Array:
+	if me is ArrayMesh:                          # yoğun ağın üçgenlerini okumak takılma yapar: kutusuyla, hafif gölgeler
+		var say := 0
+		for i in me.get_surface_count():
+			say += maxi((me as ArrayMesh).surface_get_array_index_len(i), 0)
+		if say > 9000:
+			return [Vector2.ZERO, Vector2.ZERO, 0.0]
+	var f := me.get_faces()
+	if f.is_empty() or f.size() > 9000:
+		return [Vector2.ZERO, Vector2.ZERO, 0.0]
+	var kut := me.get_aabb()
+	var pay := maxf(kut.size[dik] * 0.18, 0.004)
+	var sinir := kut.position[dik] + pay if alt else kut.end[dik] - pay
+	var u := PackedVector2Array()
+	var a := Vector2.INF
+	var b := -Vector2.INF
+	for i in range(0, f.size(), 3):
+		var ic := true
+		for q in 3:
+			var d := f[i + q][dik]
+			if (d > sinir) if alt else (d < sinir):
+				ic = false
+				break
+		if ic:
+			for q in 3:
+				var w := Vector2(f[i + q][j], f[i + q][k])
+				u.append(w)
+				a = a.min(w)
+				b = b.max(w)
+	var s := b - a
+	if u.is_empty() or s.x < 1e-5 or s.y < 1e-5:
+		return [Vector2.ZERO, Vector2.ZERO, 0.0]
+	var iz := PackedByteArray()
+	iz.resize(64)
+	for i in range(0, u.size(), 3):
+		var p0 := (u[i] - a) / s * 8.0
+		var p1 := (u[i + 1] - a) / s * 8.0
+		var p2 := (u[i + 2] - a) / s * 8.0
+		var en := p0.min(p1).min(p2)
+		var co := p0.max(p1).max(p2)
+		for x in range(maxi(floori(en.x), 0), mini(floori(co.x), 7) + 1):
+			for y in range(maxi(floori(en.y), 0), mini(floori(co.y), 7) + 1):
+				if iz[x * 8 + y] == 0 and (co.x - en.x < 1.0 or co.y - en.y < 1.0 or Geometry2D.point_is_inside_triangle(Vector2(x + 0.5, y + 0.5), p0, p1, p2)):
+					iz[x * 8 + y] = 1
+	return [a, b, iz.count(1) / 64.0]
 
 
 static func _duz(uz: PhysicsDirectSpaceState3D, o: Vector3, il: Vector3, b: Vector2) -> bool:
@@ -110,6 +187,7 @@ static func _duz(uz: PhysicsDirectSpaceState3D, o: Vector3, il: Vector3, b: Vect
 ## Çizilecek satırlar; döndürdüğü: dizi değişti mi
 func guncelle(kp: Vector3, dt: float) -> bool:
 	_t -= dt
+	_butce = 1
 	var yeni := false
 	if _t <= 0.0:
 		_t = 0.3
@@ -161,7 +239,7 @@ func _yaz(v: Dictionary) -> void:
 	var z := il * b.y
 	var p: Vector3 = v["p"]
 	var f: Vector2 = v["f"]
-	var s := [x.x, 0.0, z.x, p.x, 0.0, 1.0, 0.0, p.y + 0.003, x.z, 0.0, z.z, p.z, 0.5, f.x, f.y, GUC * float(v["son"])]
+	var s := [x.x, 0.0, z.x, p.x, 0.0, 1.0, 0.0, p.y + 0.003, x.z, 0.0, z.z, p.z, 0.5, f.x, f.y, GUC * float(v["g"]) * float(v["son"])]
 	var k := sayi * 16
 	for i in 16:
 		dizi[k + i] = s[i]

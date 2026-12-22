@@ -30,7 +30,7 @@ static var ornek: Node = null
 const DENGE := {
 	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.85, "ust": 1.0, "alt": 1.45, "gok_ak": 0.68, "yer": 0.85, "kisi": 1.25, "yuzey": 0.024, "lamba": 1.7, "lamba_ak": 0.0, "havuz": 0.0},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.35, "yuzey": 0.017, "lamba": 1.8, "lamba_ak": 0.42, "havuz": 0.8},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.35, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.5},
 }
 const GUNES_GUC := 1.3
 const ORTAM_GUC := 0.135
