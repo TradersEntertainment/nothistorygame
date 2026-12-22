@@ -14,10 +14,15 @@ YAMA = [
     ("vec3 g = LIGHT_COLOR * gm * nlp *", "vec3 lr = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR * gunes_carpan : LIGHT_COLOR, g = lr * gm * nlp *"),
     ("(LIGHT_IS_DIRECTIONAL ? golgeli : lamba_golgeli) > 0.5 ?", "(LIGHT_IS_DIRECTIONAL ? golgeli > 0.5 : SPECULAR_AMOUNT < 0.01) ?"),
 ]
+# Kirin geniş lekesi yarıya (docs/_kanit_ist3d/BULUT_KOK.md): gölgede 4–40 cm'lik "solucan" lekeyi bu iki pay büyütüyordu. P1 kendi dosyasına alınca bu adım kendiliğinden boşa düşer.
+KIR = [("0.55 * (mk.b - 0.5)", "0.28 * (mk.b - 0.5)"), ("0.9 * (mk.g - 0.5)", "0.45 * (mk.g - 0.5)")]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
     for a, b in YAMA:
         assert s.count(a) == 1, (ad, a, s.count(a))
+        s = s.replace(a, b)
+    for a, b in KIR:
+        assert s.count(a) + s.count(b) == 1, (ad, a)
         s = s.replace(a, b)
     if ad == "ist3d_kumas":
         assert s.count("g += LIGHT_COLOR * gm * (1.0 - nlp)") == 1

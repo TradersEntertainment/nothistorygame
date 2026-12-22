@@ -3,6 +3,8 @@
 # tests/_ist/ist3d_deneme.tscn kurar (çıktı tests/_ist/_deneme/, sürüme konmaz).
 #   python3 tools/ist3d/deneme.py <teslim kökü> <ara klasör>
 import json, os, shutil, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i3d import dunya_yaz
 KOK, ARA = sys.argv[1], sys.argv[2]
 P4 = f"{KOK}/p4/devir/ist3d/p4/cikti"
 P5 = f"{KOK}/p5/devir/ist3d/p5"
@@ -36,6 +38,6 @@ json.dump({"ad": "dunya_deneme", "x": [-20, 20], "z": [-44, 12], "y0": 0, "px_m"
 subprocess.run([sys.executable, W + "/arac/dunya_yap.py", ARA + "/_dunya/bolge.json"], check=True)
 C = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tests/_ist/_deneme")
 os.makedirs(C, exist_ok=True)
-for f in ("dunya_deneme.png", "dunya_deneme.json"):
-    shutil.copy(f"{W}/cikti/{f}", f"{C}/{f}")
+dunya_yaz(f"{W}/cikti/dunya_deneme.png", f"{C}/dunya_deneme.png")
+shutil.copy(f"{W}/cikti/dunya_deneme.json", f"{C}/dunya_deneme.json")
 print("DENEME", len(D), "düğüm")

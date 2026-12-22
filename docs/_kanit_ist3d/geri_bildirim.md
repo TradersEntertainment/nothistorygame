@@ -3,6 +3,7 @@ Oyunun içinde, gerçek 31o akışında ve tezgâhta görülenler. Her satır: k
 Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01befc ile) · P3 bitti · P4 fe4b991d (kareler 873fbb3c ile) · P5 e18d9621 (kareler 608864f0 ile).
 
 ## P1 (malzeme)
+- **Kirin geniş lekesi yarıya indi, oyunda denendi** (`BULUT_KOK.md`): `kr` içinde `0.55 * (mk.b - 0.5)` → `0.28`, `0.9 * (mk.g - 0.5)` → `0.45`. Tezgâhta aynı kamerayla yan yana (kamera 3 ve 4): gölgedeki "solucan" leke belirgin azaldı, taşın rengi ve kiri yerinde. Oyunda `tools/ist3d/golgelendirici.py` işliyor; **aynı iki sayıyı `cikti/ist3d.gdshader`, `_kumas`, `_temas` içine al**, ön izlemeler de aynı görünsün (araç iki hâli de tanır). Eğim ve kuytu düzeltmesi (dosyanın 1. ve 2. maddesi) hâlâ sende.
 - Atlas sayfaları `cikti`'da yok; ben `arac/katman.py` ile üretiyorum. `BİTTİ` derken sayfaları ya da "katman.py son hâli" satırını yaz.
 - Sıvanın orta boy kabarıklığı iri ve her yerde aynı: evin yan ve arka yüzü "buruşturulmuş kâğıt" gibi · kamera 1 sol ön ev, kamera 7 sağ ev · katman 10–12.
 - Söve ve denizlik taşında tarak izleri çok sık ve çapraz; 3 m'den çizik gibi · kamera 7 sağ üst pencere.
@@ -22,6 +23,7 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir. (Yeni teslimin karesi çekiliyor.)
 
 ## P3 (kapı)
+- **Sağ kanat fıçı gibi okunuyor** (kamera 2, sağ kenar; `GOZ_ARA2` 4): kanadın kendisi düz (yüz ±3 mm); yuvarlak okunan, **dönme direği**: 27 cm çapında tomruk, kamera tam ucundan bakıyor. Direk köşeli olsun (pah en çok 2 cm) ve kanat kalınlığına insin (12–14 cm); demir kuşak direğin üstünde köşeli dönsün.
 - **Dış kapının tabanı 17 cm alçaktı** (`kapi_romanos_dis`): çarpışma z 16,00…18,60 arasında y 0,17 (eski eşik taşı), parçanın tabanı 0. Tünelden bakınca eşiğin gizlediği yıkık köprü çukuru lacivert levha gibi görünüyordu. P6 dizimde tabanı 0,17'ye çıkardı, önüne senin eşik taşlarını koydu (`bolge.py` `dis_kapi`); parça değişmesin.
 - **Kapı mili taşı** (`kapi_romanos_oda`, x ±2,33…2,48; y 0,112…0,119; z −3,18…−3,51): kamera 2, 6 ve 8'de kanadın dibinde küçük beyaz levha gibi duruyor; `IST3DYUZ kapi_boslugu`nun kalan tek noktası da bu (yürünen yüzden 1,9 cm yukarıda, sınır 1,55). 5 mm aşağı insin, tonu yanındaki eşik taşına yaklaşsın.
 - Açık kanadın demir kuşağı kanat çarpışmasından 1,4–1,9 cm çıkıyordu (y 0,75; z −3,25…−2). halkası 2,6 cm. P6 kanadı 2,6 cm duvara yanaştırarak çözdü; parça değişmesin.
@@ -44,6 +46,11 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `ev31_01`/`ev31_11` üst duvarındaki yüz (−4,50; 4,00; −26,00) çarpışmadan 15,1 cm dışarıda, sınır 15 cm.
 
 ## P5 (zemin, eşya, ateş)
+- **Akşam satırı koyu, akşam dumanı kiremit** (gerçek 31o, `sonra/ara3/1_ana_aksam`, `2_kapi_aksam`; önce/sonra aynı kamera): ortalama parlaklık kamera 1'de 126 → 76, kamera 2'de 94 → 69; yol 78 → 43 ve 84 → 45. Kural ±%10. Yükselt: ortam (`gok_*`, `yer_sekme`) ≈ 1,6 kat, güneş aynı; yol 65–80 olsun. Duman akşam (91, 42, 30), gündüz (94, 75, 58): akşamınki kırmızı topak gibi; R/B ≤ 2 olsun, yalnız güneşe bakan ucu turuncu.
+- **Gece satırı:** kamera 2 tam yerinde (53 → 49). Kamera 1 91 → 47, ama eski hâl beyaz sıva yüzünden parlaktı; dumanın lacivert siyahı gökten koyu, %20 aç.
+- **Yerdeki leke ve temas gölgeleri** (6e5a1c40): `yol_is31_*` 108164, `yol_golge31_*` 73327 üçgen (k0). Cadde kitinin tamamı 716 bin; kamera 1'i üçgen sınırının üstüne çıkaran iki kalemden biri bu. Hedef: leke başına ≤ 1.500, gölge başına ≤ 800; düz karoda büyük üçgen, yalnız derz ve basamakta sık ağ.
+- **Yeni alev ve duman (10. tur) oyunda çok daha iyi:** alev dil dil, duman alevin ucundan ince başlıyor, kopuk kiremit topu yok (kamera 4).
+- **Kapanma haritasının B kanalı oyunda değişti (bilgi):** `dunya_31o.png` B'si yalnız güneş gören zemini sayıyordu; sur dibinde aşağı bakan pah yansımanın %2'sini alıp düz siyah çıkıyordu. P6 koyarken `B' = B + (1 − B)·0,55·R` yapıyor (`tools/ist3d/i3d.py`, `dunya_yaz`). Senin aracın aynı kalsın; ön izlemende de istersen aynı satırı kullan.
 - **KARAR 3 EK ölçümü, 5edd22b7 satırı takılı (ortam 0,90, güneş 2,05), gerçek 31o'nun son görüntüsü, 20:17** (kareler `sonra/ara1/`; yüzde 1/5/50/95/99):
   - kamera 1: 9/28/111/195/222 · kamera 2: 6/7/68/207/223 · kamera 3: 7/11/57/154/187 · kamera 7: 6/10/118/192/209
   - Hedef: 1 → 20–45, 5 → 30–60, 50 → 90–140, 99 ≤ 235. Kamera 1 ve 7'nin ortancası içeride, %99 dördünde de içeride. Alt uç dışarıda; kareleri inceledim, 12'nin altındaki pay kamera 2'de %9,3, 7'de %5,7 ve neredeyse tamamı P4'ün yanık kapı, kepenk ve pencere içi. Kamera 3 bütünüyle gölgede olduğu için ortancası 57.

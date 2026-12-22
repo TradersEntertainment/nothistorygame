@@ -3,6 +3,8 @@
 #   python3 tools/ist3d/doku.py <teslim kökü> <katman PNG klasörü (P1 arac/katman.py çıktısı ya da cikti/kat)>
 import os, shutil, sys
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i3d import dunya_yaz
 T, KAT = sys.argv[1], sys.argv[2]
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 D, W = KOK + "/assets/ist3d/doku", KOK + "/assets/ist3d/dunya"
@@ -79,8 +81,8 @@ for ad, kip, bos in (("renk", "RGB", (150, 138, 116)), ("nrk", "RGBA", (128, 128
             print("EKSIK", yol)
     s.save(f"{D}/uzak_{ad}.png", compress_level=6)
     open(f"{D}/uzak_{ad}.png.import", "w").write(IKI % (f"doku/uzak_{ad}.png", 2, "true"))
-for f in ("dunya_31o.png", "dunya_31o.json"):
-    shutil.copy(f"{T}/p5/devir/ist3d/p5/cikti/{f}", f"{W}/{f.replace('dunya_', '')}")
+dunya_yaz(f"{T}/p5/devir/ist3d/p5/cikti/dunya_31o.png", f"{W}/31o.png")
+shutil.copy(f"{T}/p5/devir/ist3d/p5/cikti/dunya_31o.json", f"{W}/31o.json")
 open(f"{W}/31o.png.import", "w").write(IKI % ("dunya/31o.png", 0, "false"))
 for f in ("puf_a.png", "puf_b.png", "alev.png"):
     y = f"{T}/p5/devir/ist3d/p5/cikti/{f}"

@@ -62,3 +62,14 @@ def birlestir(L):
     k = lambda ad: np.concatenate([q[ad] for q in L])
     return {"P": k("P"), "N": k("N"), "UV": k("UV"), "UV2": np.concatenate([q["UV2"] if q["UV2"] is not None else np.zeros((len(q["P"]), 2), "<f4") for q in L]) if uv2 else None,
             "C": k("C"), "O": k("O"), "I": np.concatenate([q["I"] + o[i] for i, q in enumerate(L)])}
+
+
+def dunya_yaz(kaynak, hedef):
+    """Kapanma haritasını koyar; B kanalı "güneş gören zemin payı" (P5) → "zeminin geri verdiği pay". Gölgedeki zemin de gökten ışık alıp geri verir:
+    B' = B + (1 - B) · 0,55 · R. 0,55 = zemin yansıması 0,38 × gök ortalaması / yer_sekme (GUN, gunduz_duman: 0,48 / 0,58 / 0,79). Bu pay yokken sur dibinde
+    aşağı bakan her pah ve kemer altı, zemin payı 0,55 iken yansımanın %2'sini alıyor, düz siyah çıkıyordu (ara2, kamera 3)."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(kaynak).convert("RGBA")).astype(float) / 255
+    a[..., 2] += (1 - a[..., 2]) * .55 * a[..., 0]
+    Image.fromarray((a * 255 + .5).astype("uint8"), "RGBA").save(hedef)

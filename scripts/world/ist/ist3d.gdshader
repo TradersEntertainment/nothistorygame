@@ -54,7 +54,7 @@ void fragment() {
 	vec2 ip = uv * 512.0, ipn = vec2(0.0); float bez = kat > 21.5 && kat < 22.5 ? 1.0 - smoothstep(0.14, 0.40, 512.0 * max(length(u1), length(u2))) : 0.0;
 	if (bez > 0.0) { float ust = mod(floor(ip.x) + floor(ip.y), 2.0); vec2 sn = sin(ip * 2.0 * PI), cs = 0.5 - 0.5 * cos(ip * 2.0 * PI); ipn = -sn * mix(vec2(0.10, 0.30), vec2(0.30, 0.10), ust) * bez; a *= 1.0 - 0.20 * bez * (1.0 - mix(cs.y * (0.55 + 0.45 * cs.x), cs.x * (0.55 + 0.45 * cs.y), ust)) + 0.07 * bez; }
 	// --- kir: önce çukura ve su yoluna oturur; nem: koyu ıslaklık, çokluğunda yosun
-	float cukur = 1.0 - q.a, kb = COLOR.b, kr = clamp(kb * (1.05 + 1.1 * cukur + 0.55 * (mk.b - 0.5) + 0.9 * (mk.g - 0.5) * dik) - 0.14 * kenar * kb, 0.0, 1.0);
+	float cukur = 1.0 - q.a, kb = COLOR.b, kr = clamp(kb * (1.05 + 1.1 * cukur + 0.28 * (mk.b - 0.5) + 0.45 * (mk.g - 0.5) * dik) - 0.14 * kenar * kb, 0.0, 1.0);
 	a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);
 	float ny = clamp(nem * (1.0 + 0.9 * (mk.b - 0.5) + 0.8 * cukur), 0.0, 1.0), yer = float(kat > 17.5 && kat < 19.5), yosun = (1.0 - yer) * smoothstep(0.45, 0.95, ny + 0.35 * cukur);    // toprak ve çamurda (18, 19) nem = ıslak parıltı, yosun değil
 	a = mix(a, a * mix(vec3(0.62, 0.68, 0.50), vec3(0.60, 0.57, 0.53), yer), ny); a = mix(a, vec3(0.30, 0.34, 0.17) * (0.55 + 0.9 * lu), 0.55 * yosun);
