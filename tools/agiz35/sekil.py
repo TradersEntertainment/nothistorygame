@@ -31,7 +31,7 @@ def durum(**k):
 # + dışa); hu/ha: kırmızı yükseklik çarpanı; tu/ta: kalınlık; yuv: halka yuvarlaklığı (köşede de tam dudak); cene: tam çene
 # açısı payı; dis_u / dis_a: üst diş yukarı, alt diş aşağı-geri çekilir (V; yuvarlak ağızda dişler dudağın ardında); geri_alt: alt dudak geri (X); ic_isik / dis_isik: ağız içi ve diş aydınlığı (gölgelendirici)
 DURUM = {
-    "M": durum(en=1.02, hu=0.62, ha=0.60, tu=0.80, ta=0.86, donme_u=-24, donme_a=-24, ust=-0.03, alt=-0.03, ileri=-0.10, ic_isik=0.6),
+    "M": durum(en=1.01, hu=0.80, ha=0.80, tu=0.90, ta=0.94, donme_u=-13, donme_a=-13, ust=-0.03, alt=-0.03, ileri=-0.05, ic_isik=0.6),
     "F": durum(en=1.04, ust=0.26, alt=-0.10, cene=0.13, geri_alt=0.85, donme_a=-34, ha=0.72, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
                dis_isik=0.95, ic_isik=0.6),
     "A": durum(en=0.96, ust=0.50, alt=0.05, cene=1.00, us=2.15, uq=0.52, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25, dil_yan=0.4),
@@ -49,7 +49,7 @@ DURUM = {
                donme_a=8, yuv=0.1, dil_yan=0.9),
     "SH": durum(en=0.74, ust=0.28, alt=0.34, cene=0.12, us=2.4, uq=0.52, ileri=0.80, donme_u=26, donme_a=28, tu=1.1, ta=1.1, yuv=0.6,
                 kose_ileri=0.35, dis_isik=0.86, dil_yan=0.7),
-    "T": durum(en=1.02, ust=0.13, alt=0.03, cene=0.20, dis_isik=0.86, us=2.4, uq=0.58, tu=0.92, ta=0.92, yuv=0.15, kose=0.03, dil=1.0, dil_yan=1.0),
+    "T": durum(en=0.95, ust=0.055, alt=0.05, cene=0.20, dis_isik=0.86, us=2.05, uq=0.62, tu=0.95, ta=0.95, yuv=0.18, kose=0.0, dil=1.0, dil_yan=1.0),
     "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
     "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
     # DUD: uzaklık payı (ses değil): kamera 1,2 m'den 2,5 m'ye uzaklaşırken dudak kırmızısı 1,35 katına büyür (uzaktan okunsun)

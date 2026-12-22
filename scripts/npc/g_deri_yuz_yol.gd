@@ -17,7 +17,7 @@ enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_ }
 ## Hız tavanı (dudak aralığı / sn): açılma, kapanma, cümle sonunda kapanma
 const HIZ_AC := 12.5
 const HIZ_KAP := 14.0
-const HIZ_SUS := 9.0
+const HIZ_SUS := 7.5
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.5
 const HIZ_DUZEY := 0.35
@@ -25,7 +25,7 @@ const KISA_HEDEF := 0.85
 ## Dudak sesten biraz önce biçimlenir (sn)
 const ONDE := 0.010
 ## Ünsüz tavanları: d t n l r k g h / s z / ş ç c j / y / f v
-const T_ORTA := 0.21
+const T_ORTA := 0.17
 const T_DIS := 0.17
 const T_SH := 0.24
 const T_Y := 0.25
@@ -50,7 +50,7 @@ const P_GENEL := 0.046
 const P_YUV := 0.085
 const P_F := 0.030
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
-const YAY := 0.20
+const YAY := 0.28
 
 const _SEKIL := {L.F: F_, L.YUV_O: O_, L.YUV_U: U_, L.GEN_E: E_, L.GEN_I: I_, L.ACIK: A_, L.ORTA: T_, L.DIS: S_}
 
@@ -193,9 +193,10 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			if v in L.UNLU:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
 				dz *= 1.0 - YAY * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
-				kt = 1.0 + UZAK * uz * (0.5 if v == L.YUV_U or v == L.YUV_O else 1.0)
+				kt = 1.0 + UZAK * uz
 				dz *= kt
-			var uk := HIZ_AC * (b - t) if t < b else (HIZ_KAP * (t - s) if t > s else 0.0)
+			var hk := HIZ_SUS if j + 1 >= n or int(vs[j + 1]) == L.DINLENME else HIZ_KAP      # söz bitince dudak yumuşak kapanır
+			var uk := HIZ_AC * (b - t) if t < b else (hk * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
 		if cv >= 0.0:
