@@ -514,8 +514,15 @@ func _freeze() -> void:
 				(n as Node3D).global_position = np + Vector3(0, randf_range(0.5, 1.1), 0) + away * 0.6
 				(n as Node3D).rotate(Vector3.UP.cross(away).normalized(), randf_range(0.5, 0.9))
 				n.set_meta("no_audit", true)      # donmuş karede havada savrulmuş: kasıtlı
+				# W22: kucağındaki yük elinden kopup onunla savrulur. "fall" pozunda eller yükü bırakıyor ama yük gövdeye bağlı
+				# kalıyordu: donan karede toprak sepeti hiçbir el tutmadan göğsün önünde duruyordu
+				if n is Person and is_instance_valid((n as Person)._carried):
+					var yuk := (n as Person).drop_carry()
+					yuk.global_position += away * randf_range(0.45, 0.7) + Vector3(0, randf_range(0.3, 0.6), 0)
+					yuk.rotate(Vector3.UP.cross(away).normalized(), randf_range(0.7, 1.2))
 				var nr: Variant = n.get("rig")
 				if nr is Rig:
+					(nr as Rig).yuk_egim = 0.0
 					(nr as Rig).activity = "fall"
 	# Savrulan son ok demeti: havada dağılan oklar
 	var loose := Node3D.new()

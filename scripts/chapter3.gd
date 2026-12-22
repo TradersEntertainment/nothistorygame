@@ -595,20 +595,33 @@ func _tea_glass() -> Node3D:
 func _serve_tea() -> void:
 	if _tea.is_empty():
 		_brew_tea()
-	Props.solid(self, Vector3(0.5, 0.45, 0.5), TEA_TABLE + Vector3(0, 0.225, 0), Color("8a6440"))
+	masa_kur(self, tepsi_dur())
 	Audio.sfx("tea_stir", -10.0)
 	# Tepsi: iki bardak Hikmet'in elinde gelir (eskiden bardaklar ocaktan masaya havada süzülüyordu)
 	var tray := Node3D.new()
 	add_child(tray)
-	Props.box(tray, Vector3(0.3, 0.012, 0.18), Vector3.ZERO, Color("b8bcc4"))
+	if FXE_TEPSI:
+		tray.add_child(tepsi_model())      # W20 FX-E: onaylı bakır sininin tepsisi (Props.box levha KUTU idi)
+	else:
+		Props.box(tray, Vector3(0.3, 0.012, 0.18), Vector3.ZERO, Color("b8bcc4"))
 	for i in _tea.size():
 		_tea[i].reparent(tray, false)
-		_tea[i].position = Vector3(-0.07 + i * 0.14, 0.006, 0)
+		_tea[i].position = Vector3(-0.07 + i * 0.14, 0.003 if FXE_TEPSI else 0.006, 0)
+	if FX3E_TEPSI:
+		tray.set_meta("iki_el_tepsi", TEPSI_R * 1.05)      # GDeri: iki elle, iki yanından
 	if hikmet.get("rig"):
 		hikmet.rig.hold_item(tray, false, false)
-	var tw := _walk_hikmet(Vector3(-1.2, 0, 0.2), 1.0)
+	var dur := tepsi_dur() if FXE_TEPSI else Vector3(-1.2, 0, 0.2)
+	# W20 FX-E (3. tur): 1 sn'de 2-2,8 m/sn ile KOŞUYORDU (elinde iki bardak çay); şimdi yürüyüş hızında (TEPSI_HIZ)
+	var sure := 1.0
+	if FX3E_TEPSI:
+		sure = maxf(1.0, (dur - hikmet.position).length() / TEPSI_HIZ)
+	var tw := _walk_hikmet(dur, sure)
 	await tw.finished
 	hikmet.face_toward(TEA_TABLE)
+	if FXE_TEPSI and hikmet.get("rig") and is_instance_valid(hikmet.rig._held) and tray.get_parent() == hikmet.rig._held:
+		await _tepsi_koy(tray, tepsi_yeri(hikmet.global_position))
+		return
 	tray.reparent(self)
 	if hikmet.get("rig"):
 		hikmet.rig.release_item()
@@ -618,6 +631,471 @@ func _serve_tea() -> void:
 	put.parallel().tween_property(tray, "global_rotation", Vector3.ZERO, 0.35)
 	Audio.sfx("land_pot", -16.0, 1.2)
 	await put.finished
+
+
+## W20 FX-E (#5): Hikmet tepsiyi masaya ELİYLE koyar. Eskiden release_item'dan sonra tepsi ayakta duran Hikmet'in elinden
+## masaya 0,35 sn'de havada süzülüyordu (masa diz hizasında, el bel hizasında). Şimdi Person.put_carry gibi: diz kırıp öne
+## eğilir (adım adım, bebeğin eli tepsiyi masaya indirecek kadar), aynı sürede tepsi taşıma yerinden masaya iner (kadro
+## modelinde GDeri FX-C yassı taşıma yeri "fxe_koy" ile masaya karışır, el tepsinin altında kalır); masaya değince bırakır,
+## doğrulur. GDERI_FXE0=1 / GDERI_FXETEPSI0=1: eski yol (Props.box tepsi, sandık kutusu, süzülme)
+static var FXE_TEPSI := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXETEPSI0")
+const TEPSI_R := 0.165
+## W20 FX-E onarım (çürütücü: "prosedürel beyaz disk, onaylı model değil"): tepsi onaylı edirne_bakir_sini modelinin kendi
+## tepsisi (EsyaModel.sini_tepsi: ayaklık, ibrik, fincanlar ayıklanmış dövme bakır sini). Model yoksa ya da
+## GDERI_FXESINI0=1: önceki döner kesit (EsyaModel.cay_tepsisi)
+static var FXE_SINI := FXE_TEPSI and not OS.has_environment("GDERI_FXESINI0")
+
+static func tepsi_model() -> Node3D:
+	var m: Node3D = EsyaModel.sini_tepsi(TEPSI_R) if FXE_SINI else null
+	return m if m != null else EsyaModel.cay_tepsisi(TEPSI_R)
+## Masanın önünde durulan yer (eskisi 0,25 m geride: eğilen kolun eriminin dışında)
+## (sandığın ön yüzü 0,47 m önde: çömelen dizler sandığa girmez; kol kalçadan eğilerek yetişir)
+const TEPSI_DUR := Vector3(-1.05, 0.0, 0.3)
+## Tepsinin konduğu yer: masanın ortasından Hikmet'e doğru (m)
+const TEPSI_ICERI := 0.07
+const TEPSI_IN := 0.85
+const TEPSI_KALK := 0.7
+## Çömelme ve eğilme adımları (kalça inişi m, öne eğilme rad): tepsi masaya 2 cm'den yakın olana dek derinleşir
+## Garson gibi kalçadan eğilir, dizini az kırar (ilk denemede 0,24 m çömelip 0,6 rad eğiliyordu: stüdyoda çömelik, dizler sandığın
+## içinde)
+const TEPSI_COMEL := [Vector2(0.0, 0.15), Vector2(0.02, 0.3), Vector2(0.03, 0.45), Vector2(0.04, 0.6), Vector2(0.05, 0.72),
+	Vector2(0.06, 0.82), Vector2(0.07, 0.9), Vector2(0.08, 0.97), Vector2(0.1, 1.05)]
+## Bebeğin kolu modelinkinden kısa: modelin kolu (GDeri yassı IK tepsiye gider) bebeğin eli tepsi yerine bu kadar yakınken yetişir
+## (stüdyo tepsi_kare: 1,10'da avuç tepsinin altında 2 mm)
+const TEPSI_ERIM := 0.05
+
+func _tepsi_koy(tray: Node3D, yer: Vector3) -> void:
+	await tepsi_koy(self, hikmet, tray, yer)
+
+
+## W20 FX-E onarım (çürütücü, 3 Hikmet koyuşu: "gövde kalçadan 80-90° katlanıyor, dizler ve pantolon sandığın ön üst köşesine
+## giriyor, öbür el bel arkasında, tutan el tepsinin altında değil üstünde/kenarında"; ölçü stüdyo tepsi_kare t0: gövde
+## (kalça → boyun) 58°, diz eklemi sandıktan 4,6 cm (diz kapağı ve paça içinde), boş el kalça hizasında (0,61 m) gövdenin
+## arkasında, bırakınca avuç tepsi tabanının 6,4 cm ALTINDA = sandığın içinde). Kök: sorgu masası diz hizasında (0,45 m)
+## bir sandık; ayakta karşılıklı sorguda (bölümün kendi kurgusu) bir tepsiyi diz hizasına koymak bel kırmayı zorunlu kılıyor,
+## Hikmet de sandığa çapraz yaklaşıyordu (sandık eksene dik değil: önündeki köşe). Masa bel hizasında (MASA_Y_YENI: dik
+## duran sandık; aynı onaylı model) ve yüzü Hikmet'in geldiği yere dönük: koymak hafif öne eğilme + az diz bükme ister.
+## GDERI_FXEMASA0=1: eski masa (0,45 m, eksene hizalı) ve eski koyuş
+static var FXE_MASA := FXE_TEPSI and not OS.has_environment("GDERI_FXEMASA0")
+const MASA_Y_YENI := 0.72
+const MASA_YARI := 0.25
+
+static func masa_y() -> float:
+	return MASA_Y_YENI if FXE_MASA else 0.45
+
+
+## Sorgu masasını kurar (yuz: masanın ön yüzünün döneceği yer, Hikmet'in durduğu yer). Döner: masa düğümü
+static func masa_kur(ev: Node3D, yuz: Vector3) -> Node3D:
+	var h := masa_y()
+	var masa := Props.solid(ev, Vector3(0.5, h, 0.5), TEA_TABLE + Vector3(0, h * 0.5, 0), Color("8a6440"))
+	if FXE_TEPSI:
+		# W20 FX-E (KUTU): sorgu masası sandığı onaylı sandık modeli (Person.carry "crate" ile aynı: seri/sandik); çarpışma kalır
+		EsyaModel.degistir(masa, "seri/sandik", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1),
+			"doygunluk": 0.3, "ton": Color(0.85, 0.75, 0.62)})
+	if FXE_MASA:
+		var d := yuz - TEA_TABLE
+		d.y = 0.0
+		if d.length() > 0.01:
+			masa.rotation.y = atan2(d.x, d.z)
+	return masa
+
+
+## Tepsinin konacağı yer (tabanın altının ortası). Yeni yolda tepsinin yakın kenarı masanın ön kenarından TEPSI_TASMA taşar
+## (avuç onun altında; bırakınca itilir)
+static func tepsi_yeri(kisi_pos: Vector3) -> Vector3:
+	var yon := kisi_pos - TEA_TABLE
+	yon.y = 0.0
+	yon = yon.normalized()
+	if FXE_MASA:
+		# W20 FX-E (3. tur): sandık modelinin çerçevesi 0,715'te (kutusunun üstü 0,72): tepsi 5 mm havada duruyordu
+		return TEA_TABLE + Vector3(0, masa_y() - (0.005 if FX3E_TEPSI else 0.0), 0) + yon * (MASA_YARI - (TEPSI_R * 1.05 - (KOY3_TASMA if FX3E_TEPSI else TEPSI_TASMA)))
+	return TEA_TABLE + Vector3(0, 0.45, 0) + yon * TEPSI_ICERI
+
+
+## W20 FX-E onarım: bel hizasındaki masaya koyuş (garsonun tepsiyi avucundan kaydırarak bırakışı). Adımlar:
+## A (TEPSI_IN) hafif öne eğilip dizini az büker (TEPSI_EGIL: bebeğin avucu masanın TEPSI_HAVA üstüne yetişene dek), boş kol
+##   dikeyde sarkar (gövdenin eğimini omuzda geri alır: eskiden bel arkasında kalıyordu), tepsi taşıma yerinden masanın
+##   hemen üstüne iner (yatay);
+## B (TEPSI_DEGME) tepsinin uzak kenarı masaya değer: tepsi o kenar üstünde TEPSI_EGIK kadar eğilir (yakın yanı kalkık; avuç
+##   altında, bardaklar hafif eğik);
+## C (TEPSI_CEK) avuç tepsinin altından yakın kenara ve dışına kayar (parmak uçları kenardan çıkana dek, TEPSI_R + TEPSI_PARMAK;
+##   el tepsinin eğik tabanının hemen altında: GDeri kavrama "duz" fxe_el); son çeyrekte tepsi masaya yatar;
+## D tepsi bırakılır (masada, yatay); model eli bıraktığı yerden (Person reach: _uzan_hedef) geri-yukarı çekilir, Hikmet
+##   doğrulur. Masaya hiçbir an girilmez (diz, el), tepsi hiçbir an elden ya da masadan ayrı değildir.
+const TEPSI_EGIL := [Vector2(0.0, 0.05), Vector2(0.01, 0.1), Vector2(0.015, 0.15), Vector2(0.02, 0.2), Vector2(0.03, 0.25),
+	Vector2(0.04, 0.3), Vector2(0.05, 0.35), Vector2(0.06, 0.4), Vector2(0.07, 0.45), Vector2(0.08, 0.5)]
+const TEPSI_HAVA := 0.03
+const TEPSI_DEGME := 0.2
+const TEPSI_CEK := 0.45
+const TEPSI_EGIK := 0.14
+const TEPSI_PARMAK := 0.14
+## Tepsinin yakın kenarının masanın ön kenarından taşması (m)
+const TEPSI_TASMA := 0.01
+
+## W20 FX-E (3. tur, #3a) İKİ ELLE BIRAKIŞ (GDeri FX3E_TEPSI). Çürütücü: "bırakırken yen ve bilek tepsiyi deliyor, yarı çömelik
+## + 35-40° öne yatma". Hikmet masaya bir adım daha yakın durur (tepsi_dur), dizini kırıp (KOY3 adımları: kalça inişi m, gövde
+## eğimi rad; sırt en çok KOY3_EGIM_EN) iki kolunun erimi yetene dek alçalır (GDeri.tepsi_erim). Adımlar:
+## A tepsi yatay, masanın KOY3_HAVA üstüne; B uzak kenar masaya değer, yakın kenar KOY3_EGIK kadar kalkık (eller altında);
+## C tepsi masaya yatarken eller parmak yönünün tersine, geriye ve dışa kayıp çıkar (GDeri "fxe_el"); D bırakır, doğrulur.
+## GDERI_FX3E0=1 / GDERI_FX3ETEPSI0=1: tek avuçlu tepsi_koy2
+static var FX3E_TEPSI := FXE_MASA and not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3ETEPSI0")
+const TEPSI_HIZ := 1.15
+const KOY3_UZAK := 0.62           # masanın ortasından Hikmet'in durduğu yere (m)
+const KOY3_TASMA := 0.075         # tepsinin yakın kenarının masanın ön kenarından taşması (eller masanın önünde kalır; m)
+const KOY3_HAVA := 0.06
+const KOY3_EGIK := 0.2
+const KOY3_EGIM_EN := 0.3
+const KOY3_ERIM := 0.965
+const KOY3_IN := 0.8
+const KOY3_DEGME := 0.25
+const KOY3_CEK := 0.5
+const KOY3_PARMAK := 0.2
+const KOY3_KALK := 0.7
+## Tepsinin arka kenarı parmaklar altından çıkarken iner: ellerin çekilişinin bu aralığında, hızlanarak (düşen 5 cm). Eskiden 0,45-1,0
+## arasında yumuşak iniyordu: el 0,55'te çıkmış, tepsi 0,1-0,2 sn elsiz ve 8-1° eğik asılıydı. Daha erken (0-0,5) yatınca parmaklar
+## sandığın tahtasına giriyor (270 köşe)
+const KOY3_YAT := Vector2(0.36, 0.62)
+const KOY3_DIZ := 0.62            # kalkışta dizlerin açılışı bu anda biter (gövde eğimi 1,0'da)
+static var FX3E_YAT := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EBIRAK0")
+
+static func tepsi_dur() -> Vector3:
+	if not FX3E_TEPSI:
+		return TEPSI_DUR
+	var d := TEPSI_DUR - TEA_TABLE
+	d.y = 0.0
+	return TEA_TABLE * Vector3(1, 0, 1) + d.normalized() * KOY3_UZAK
+
+
+static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> void:
+	var rg: Rig = kisi.rig
+	var hn: Node3D = rg._held
+	var gd = kisi.get_node_or_null("GDeri")
+	rg.lock += 1
+	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r]
+	var once: Array = []
+	for n in dugum:
+		once.append([n.position, n.rotation])
+	var L := -rg.knee_l.position.y * 2.0
+	var h := rg.leg_l.position.y
+	var fz := yer - kisi.global_position
+	fz.y = 0.0
+	fz = fz.normalized()
+	var Rt := TEPSI_R * 1.05
+	var hava := yer + Vector3(0, KOY3_HAVA, 0)
+	var son: Array = []
+	var poz := func(in_y: float, egim: float) -> void:
+		var a := acos(clampf(1.0 - in_y / maxf(L, 0.1), -1.0, 1.0))
+		rg.body.position.y = (once[0][0] as Vector3).y - in_y + h * (1.0 - cos(egim))
+		rg.body.position.z = (once[0][0] as Vector3).z - h * sin(egim) * 1.35
+		rg.body.rotation.x = egim
+		rg.leg_l.rotation.x = -(a + egim)
+		rg.leg_r.rotation.x = -(a + egim)
+		rg.knee_l.rotation.x = 2.0 * a
+		rg.knee_r.rotation.x = 2.0 * a
+	var coz := Vector2.ZERO      # [dizle iniş (m), gövde eğimi (rad)]
+	for i in 16:
+		coz = Vector2(i * 0.012, minf(KOY3_EGIM_EN, 0.06 + i * 0.03))
+		poz.call(coz.x, coz.y)
+		son = []
+		for n in dugum:
+			son.append([n.position, n.rotation])
+		if gd.tepsi_erim(yer, fz, Rt) < KOY3_ERIM:
+			break
+	for i in dugum.size():
+		dugum[i].position = once[i][0]
+		dugum[i].rotation = once[i][1]
+	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in dugum.size():
+		tw.tween_property(dugum[i], "position", son[i][0], KOY3_IN)
+		tw.tween_property(dugum[i], "rotation", son[i][1], KOY3_IN)
+	if rg.head:
+		tw.tween_property(rg.head, "rotation:x", 0.3, KOY3_IN)
+	tw.tween_method(func(w: float):
+		if is_instance_valid(hn):
+			hn.set_meta("fxe_koy", [hava, w, 0.0, Rt]), 0.0, 1.0, KOY3_IN)
+	await tw.finished
+	if is_instance_valid(tray) and is_instance_valid(hn):
+		var twb := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		twb.tween_method(func(k: float):
+			if is_instance_valid(hn):
+				hn.set_meta("fxe_koy", [yer + Vector3(0, KOY3_HAVA * (1.0 - k), 0), 1.0, KOY3_EGIK * k, Rt]), 0.0, 1.0, KOY3_DEGME)
+		await twb.finished
+	if is_instance_valid(tray) and is_instance_valid(hn):
+		Audio.sfx("land_pot", -18.0, 1.3)
+		# Bebeğin (görünmeyen) kolları dinlenmeye: bırakınca model eli bebeğin taşıma pozundan (önde, bardakların üstünden)
+		# geçiyordu (stüdyo t0 1,70: yen bardakların 24 cm üstünde)
+		rg.arm_r.rotation = Vector3(0, 0, rg.arm_rest_z)
+		rg.elbow_r.rotation = Vector3(-0.14, 0, 0)
+		rg.arm_l.rotation = Vector3(0, 0, -rg.arm_rest_z)
+		rg.elbow_l.rotation = Vector3(-0.14, 0, 0)
+		var twc := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		twc.tween_method(func(k: float):
+			if is_instance_valid(hn):
+				hn.set_meta("fxe_el", KOY3_PARMAK * k)
+				# W20 FX-E onarım: tepsi eller altından çıkmadan yatar; eskiden 0,45'ten sonra yatıyor, el çekildikten sonra 0,1-0,2 sn
+				# elsiz ve 9-11° eğik kalıyordu
+				hn.set_meta("fxe_koy", [yer, 1.0, KOY3_EGIK * (1.0 - (pow(clampf(inverse_lerp(KOY3_YAT.x, KOY3_YAT.y, k), 0.0, 1.0), 2.0) if FX3E_YAT else smoothstep(0.45, 1.0, k))), Rt]), 0.0, 1.0, KOY3_CEK)
+		await twc.finished
+	if not is_instance_valid(tray):
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	var olcu := tray.global_basis.get_scale()
+	tray.reparent(ev)
+	if is_instance_valid(hn):
+		hn.remove_meta("fxe_koy")
+		hn.remove_meta("fxe_el")
+	rg.release_item()
+	tray.global_transform = Transform3D(Basis.from_euler(Vector3(0, atan2(fz.x, fz.z), 0)).scaled(olcu), yer)
+	var tw2 := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if FX3E_YAT:
+		# W20 FX-E onarım: önce dizler açılır, gövde sonra doğrulur (yerden kalkan insan). Hepsi birlikte kapanınca gövde eğimi 0,12
+		# rad'ın altına indiği karede (GDeri._bacak_anim_mi bacağı klibe verir) kalça hâlâ 2-4 cm alçaktı: bütün gövde tek karede
+		# 1,6-4 cm yukarı sıçrıyordu. Eğim eşiği geçerken iniş artık 0
+		tw2.set_trans(Tween.TRANS_LINEAR)
+		tw2.tween_method(func(k: float):
+			if not is_instance_valid(rg) or rg.body == null:
+				return
+			poz.call(coz.x * (1.0 - smoothstep(0.0, KOY3_DIZ, k)), coz.y * (1.0 - smoothstep(0.0, 1.0, k)))
+			# Başlangıç duruşunun kendi açıları (boşta salınım) sona doğru geri gelir (sonunda tek karede konmaz)
+			var b := smoothstep(0.35, 1.0, k)
+			for i in dugum.size():
+				dugum[i].position = dugum[i].position.lerp(once[i][0], b)
+				dugum[i].rotation = dugum[i].rotation.lerp(once[i][1], b), 0.0, 1.0, KOY3_KALK)
+		if rg.head:
+			tw2.tween_property(rg.head, "rotation:x", 0.0, KOY3_KALK).set_trans(Tween.TRANS_SINE)
+		await tw2.finished
+		for i in dugum.size():
+			dugum[i].position = once[i][0]
+			dugum[i].rotation = once[i][1]
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	for i in dugum.size():
+		tw2.tween_property(dugum[i], "position", once[i][0], KOY3_KALK)
+		tw2.tween_property(dugum[i], "rotation", once[i][1], KOY3_KALK)
+	if rg.head:
+		tw2.tween_property(rg.head, "rotation:x", 0.0, KOY3_KALK)
+	await tw2.finished
+	rg.lock = maxi(0, rg.lock - 1)
+
+
+static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> void:
+	var rg: Rig = kisi.rig
+	var hn: Node3D = rg._held
+	if rg.body == null or rg.leg_l == null or rg.leg_r == null or rg.knee_l == null or rg.knee_r == null or rg.arm_r == null \
+			or rg.elbow_r == null or rg.arm_l == null or rg.elbow_l == null or hn == null:
+		tray.reparent(ev)
+		rg.release_item()
+		tray.global_position = yer
+		return
+	rg.lock += 1
+	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r, rg.arm_r, rg.elbow_r, rg.arm_l, rg.elbow_l]
+	var once: Array = []
+	for n in dugum:
+		once.append([n.position, n.rotation])
+	var L := -rg.knee_l.position.y * 2.0
+	var h := rg.leg_l.position.y
+	var x := kisi.global_transform.basis.x.normalized()
+	var fz := yer - kisi.global_position
+	fz.y = 0.0
+	fz = fz.normalized()
+	var Rt := TEPSI_R * 1.05
+	var hava := yer + Vector3(0, TEPSI_HAVA, 0)
+	var son: Array = []
+	var el_h: Vector3 = rg.elbow_r.get_meta("hand", Vector3(0, rg.elbow_r.position.y - 0.01, 0.01))
+	for cm: Vector2 in TEPSI_EGIL:
+		var a := acos(clampf(1.0 - cm.x / maxf(L, 0.1), -1.0, 1.0))
+		rg.body.position.y = (once[0][0] as Vector3).y - cm.x + h * (1.0 - cos(cm.y))
+		rg.body.position.z = (once[0][0] as Vector3).z - h * sin(cm.y)
+		rg.body.rotation.x = cm.y
+		rg.leg_l.rotation.x = -(a + cm.y)
+		rg.leg_r.rotation.x = -(a + cm.y)
+		rg.knee_l.rotation.x = 2.0 * a
+		rg.knee_r.rotation.x = 2.0 * a
+		# Boş kol dikeyde sarkar: omuz gövdenin öne eğimini geri alır (bebekte -x kolu öne kaldırır), dirsek hafif bükük
+		rg.arm_l.rotation = Vector3(-cm.y * 0.9, 0.0, -rg.arm_rest_z)
+		rg.elbow_l.rotation = Vector3(-0.22, 0.0, 0.0)
+		var hedef_el := rg.elbow_r.global_transform * el_h + (hava - hn.global_position)
+		var kalan := INF
+		for k in 3:
+			Rig.reach(rg.arm_r, rg.elbow_r, hedef_el, Vector3.DOWN - x * 0.6)
+			var fark := hava - hn.global_position
+			kalan = fark.length()
+			if kalan < 0.02:
+				break
+			hedef_el += fark
+		son = []
+		for n in dugum:
+			son.append([n.position, n.rotation])
+		if kalan < TEPSI_ERIM:
+			break
+	for i in dugum.size():
+		dugum[i].position = once[i][0]
+		dugum[i].rotation = once[i][1]
+	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in dugum.size():
+		tw.tween_property(dugum[i], "position", son[i][0], TEPSI_IN)
+		tw.tween_property(dugum[i], "rotation", son[i][1], TEPSI_IN)
+	if rg.head:
+		tw.tween_property(rg.head, "rotation:x", 0.25, TEPSI_IN)
+	# A: taşıma yerinden masanın hemen üstüne (GDeri yassı fxe_koy: [taban yeri, ağırlık, eğim, yarıçap])
+	tw.tween_method(func(w: float):
+		if is_instance_valid(hn):
+			hn.set_meta("fxe_koy", [hava, w, 0.0, Rt]), 0.0, 1.0, TEPSI_IN)
+	await tw.finished
+	if not is_instance_valid(tray) or not is_instance_valid(hn):
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	# B: uzak kenar masaya değer, tepsi o kenar üstünde eğilir (yakın yanı kalkar)
+	var twb := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	twb.tween_method(func(k: float):
+		if is_instance_valid(hn):
+			hn.set_meta("fxe_koy", [yer + Vector3(0, TEPSI_HAVA * (1.0 - k), 0), 1.0, TEPSI_EGIK * k, Rt]), 0.0, 1.0, TEPSI_DEGME)
+	await twb.finished
+	if not is_instance_valid(tray) or not is_instance_valid(hn):
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	Audio.sfx("land_pot", -18.0, 1.3)
+	# C: avuç tepsinin altından yakın kenarın dışına kayar; son çeyrekte tepsi masaya yatar
+	var cek := Rt + TEPSI_PARMAK
+	var twc := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	twc.tween_method(func(k: float):
+		if is_instance_valid(hn):
+			hn.set_meta("fxe_el", cek * k)
+			hn.set_meta("fxe_koy", [yer, 1.0, TEPSI_EGIK * (1.0 - smoothstep(0.75, 1.0, k)), Rt]), 0.0, 1.0, TEPSI_CEK)
+	await twc.finished
+	if not is_instance_valid(tray):
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	# D: bırakır. Model eli bıraktığı yerden reach ile sürer (bebeğin kolu modelinkinden kısa: bırakınca model eli bebeğin
+	# avucuna değil, kol açısına göre sandığın içine düşüyordu, stüdyo t0 0,85: avuç tepsinin 6,4 cm altında)
+	var gd = kisi.get_node_or_null("GDeri")
+	var el0 := Vector3.INF
+	if gd != null and gd.has_method("avuc") and gd.giyili():
+		var av: Array = gd.avuc("r")
+		el0 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+	if el0 != Vector3.INF and kisi.get("_uzan_w") != null:
+		kisi.set("_uzan_hedef", el0)
+		kisi.set("_uzan_sol", false)
+		kisi.set("_uzan_w", 1.0)
+	tray.reparent(ev)
+	if is_instance_valid(hn):
+		hn.remove_meta("fxe_koy")
+		hn.remove_meta("fxe_el")
+	rg.release_item()
+	tray.global_transform = Transform3D(Basis.from_euler(Vector3(0, atan2(fz.x, fz.z), 0)).scaled(tray.global_basis.get_scale()), yer)
+	var tw2 := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if el0 != Vector3.INF and kisi.get("_uzan_w") != null:
+		tw2.tween_method(func(k: float):
+			if is_instance_valid(kisi):
+				kisi.set("_uzan_hedef", el0 + Vector3(0, 0.12, 0) * k - fz * 0.12 * k), 0.0, 1.0, TEPSI_KALK * 0.6)
+		tw2.tween_property(kisi, "_uzan_w", 0.0, TEPSI_KALK * 0.5).set_delay(TEPSI_KALK * 0.5)
+	for i in dugum.size():
+		var r1: Vector3 = once[i][1]
+		if dugum[i] == rg.arm_r:
+			r1 = Vector3(0, 0, rg.arm_rest_z)          # tepsi bırakıldı: taşıma kolu dinlenmeye
+		elif dugum[i] == rg.elbow_r:
+			r1 = Vector3(-0.14, 0, 0)
+		tw2.tween_property(dugum[i], "position", once[i][0], TEPSI_KALK)
+		tw2.tween_property(dugum[i], "rotation", r1, TEPSI_KALK)
+	if rg.head:
+		tw2.tween_property(rg.head, "rotation:x", 0.0, TEPSI_KALK)
+	await tw2.finished
+	if is_instance_valid(kisi) and kisi.get("_uzan_w") != null:
+		kisi.set("_uzan_w", 0.0)
+	rg.lock = maxi(0, rg.lock - 1)
+
+
+## Bölümden bağımsız (stüdyo sınaması tests/_fxe/tepsi_kare de çağırır): ev = tepsinin bırakıldığı düğüm
+static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> void:
+	if FXE_MASA:
+		var gd = kisi.get_node_or_null("GDeri")
+		var r3: Rig = kisi.rig
+		if FX3E_TEPSI and gd != null and gd.giyili() and gd.has_method("tepsi_erim") and tray.has_meta("iki_el_tepsi") and r3._held != null \
+				and r3.leg_l != null and r3.leg_r != null and r3.knee_l != null and r3.knee_r != null and r3.elbow_l != null and r3.arm_l != null:
+			await tepsi_koy3(ev, kisi, tray, yer)
+		else:
+			await tepsi_koy2(ev, kisi, tray, yer)
+		return
+	var rg: Rig = kisi.rig
+	var hn: Node3D = rg._held
+	if rg.body == null or rg.leg_l == null or rg.leg_r == null or rg.knee_l == null or rg.knee_r == null or rg.arm_r == null \
+			or rg.elbow_r == null:
+		tray.reparent(ev)
+		rg.release_item()
+		tray.global_position = yer
+		return
+	rg.lock += 1
+	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r, rg.arm_r, rg.elbow_r]
+	var once: Array = []
+	for n in dugum:
+		once.append([n.position, n.rotation])
+	var L := -rg.knee_l.position.y * 2.0
+	var h := rg.leg_l.position.y
+	var x := kisi.global_transform.basis.x.normalized()
+	var son: Array = []
+	var el_h: Vector3 = rg.elbow_r.get_meta("hand", Vector3(0, rg.elbow_r.position.y - 0.01, 0.01))
+	for cm: Vector2 in TEPSI_COMEL:
+		var a := acos(clampf(1.0 - cm.x / maxf(L, 0.1), -1.0, 1.0))
+		rg.body.position.y = (once[0][0] as Vector3).y - cm.x + h * (1.0 - cos(cm.y))
+		rg.body.position.z = (once[0][0] as Vector3).z - h * sin(cm.y)
+		rg.body.rotation.x = cm.y
+		rg.leg_l.rotation.x = -(a + cm.y)
+		rg.leg_r.rotation.x = -(a + cm.y)
+		rg.knee_l.rotation.x = 2.0 * a
+		rg.knee_r.rotation.x = 2.0 * a
+		# Bebeğin eli öyle konur ki tutuş düğümü (dirseğe bağlı; tepsinin kökü) masaya gelsin (üç yinelemede)
+		var hedef_el := rg.elbow_r.global_transform * el_h + (yer - hn.global_position)
+		var kalan := INF
+		for k in 3:
+			Rig.reach(rg.arm_r, rg.elbow_r, hedef_el, Vector3.DOWN - x * 0.6)
+			var fark := yer - hn.global_position
+			kalan = fark.length()
+			if kalan < 0.02:
+				break
+			hedef_el += fark
+		son = []
+		for n in dugum:
+			son.append([n.position, n.rotation])
+		if kalan < TEPSI_ERIM:
+			break
+	for i in dugum.size():
+		dugum[i].position = once[i][0]
+		dugum[i].rotation = once[i][1]
+	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in dugum.size():
+		tw.tween_property(dugum[i], "position", son[i][0], TEPSI_IN)
+		tw.tween_property(dugum[i], "rotation", son[i][1], TEPSI_IN)
+	if rg.head:
+		tw.tween_property(rg.head, "rotation:x", 0.3, TEPSI_IN)
+	# Kadro modelinde tepsi bebeğin kolunu değil taşıma yerini izler (GDeri FX-C yassı): taşıma yerinden masaya aynı sürede
+	tw.tween_method(func(w: float):
+		if is_instance_valid(hn):
+			hn.set_meta("fxe_koy", [yer, w]), 0.0, 1.0, TEPSI_IN)
+	await tw.finished
+	if not is_instance_valid(tray):
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	tray.reparent(ev)
+	if is_instance_valid(hn):
+		hn.remove_meta("fxe_koy")
+	rg.release_item()
+	# Tepsi çizildiği yerde kalır: masada, yatay, gövdenin yönünde (GDeri yassı fxe_koy son karesi). reparent süreçteki
+	# bebek pozunu alıyordu (eğilen dirsekle 30° yatık: stüdyo tepsi_kare 1,30), sonra 0,12 sn'de düzeliyordu
+	tray.global_transform = Transform3D(Basis.from_euler(Vector3(0, kisi.global_rotation.y, 0)).scaled(tray.global_basis.get_scale()), yer)
+	Audio.sfx("land_pot", -16.0, 1.2)
+	await ev.get_tree().create_timer(0.2, false).timeout
+	var tw2 := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in dugum.size():
+		tw2.tween_property(dugum[i], "position", once[i][0], TEPSI_KALK)
+	tw2.tween_property(rg.body, "rotation", Vector3.ZERO, TEPSI_KALK)
+	for n: Node3D in [rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r]:
+		tw2.tween_property(n, "rotation", Vector3.ZERO, TEPSI_KALK)
+	tw2.tween_property(rg.arm_r, "rotation", Vector3(0, 0, rg.arm_rest_z), TEPSI_KALK)
+	tw2.tween_property(rg.elbow_r, "rotation", Vector3(-0.14, 0, 0), TEPSI_KALK)
+	if rg.head:
+		tw2.tween_property(rg.head, "rotation:x", 0.0, TEPSI_KALK)
+	await tw2.finished
+	rg.lock = maxi(0, rg.lock - 1)
 
 
 ## Bir ipucunu tara: kısa bir tarama, Nihat'ın yorumu. Koli bandı tekmenin hologramını oynatır.
@@ -1021,7 +1499,7 @@ func _radio_interrupt() -> bool:
 	if _radio == null:
 		_radio = Node3D.new()
 		add_child(_radio)
-		_radio.position = TEA_TABLE + Vector3(0.18, 0.45, -0.12)
+		_radio.position = TEA_TABLE + Vector3(0.18, masa_y(), -0.12)
 		Props.box(_radio, Vector3(0.08, 0.14, 0.04), Vector3(0, 0.07, 0), Color("2a2a2a"))
 		Props.cyl(_radio, 0.006, 0.18, Vector3(0.025, 0.22, 0), Color("444444"), Vector3.ZERO, 4)
 		Props.ball(_radio, 0.015, Vector3(-0.02, 0.12, 0.022), Color("ff3a2a"), Vector3.ONE, 5, 2.0)

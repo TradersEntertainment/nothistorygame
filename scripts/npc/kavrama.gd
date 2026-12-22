@@ -39,6 +39,17 @@ const GUC_BAS := [30.0, 30.0, 25.0]
 ## Başparmak karşıtlığı (derece): rahat elde hafif, güç tutuşunda kabzanın altına
 const KARSI_RAHAT := 20.0
 const KARSI_GUC := 45.0
+## W20 FX-D AÇIK EL (irkilme: 3 Hikmet D3_H_17 "gevşek yumruk"): "acik" pozu rahat elin kıvrımının r_s katı (0 düz, 1 rahat;
+## başparmak ve karşıtlık yarı yarıya). İrkilen insanın eli açılır: parmaklar hafif kıvrık, yumruk değil. GDeri kıvrım
+## katını kare kare yaklaştırır (sıçramasız açılıp kapanır). Önbellek anahtarı r_s ile (GDeri 0,05 adımla verir)
+const ACIK_BAS_PAY := 0.5
+## W20 FX-A JEST ELİ (çürütücü 3: "jest eli hâlâ yumruk"): konuşurken anlatan el. "acik" (rahat kıvrımın katı) dört parmağı bitişik
+## ve eşit bükük bırakıyordu: el eldiven gibi, parmak boyunca bakan kamerada yumruk. Anlatan elde kıvrım işaretten serçeye
+## artar, parmaklar hafif yelpaze (JEST_YAN: orta parmaktan uzağa, derece), başparmak işaretten ayrı (JEST_BAS_ACI). r_s: 1 rahat,
+## 0 tam jest eli
+const JEST_PARMAK := {"Index": [5.0, 11.0, 7.0], "Middle": [11.0, 17.0, 9.0], "Ring": [18.0, 23.0, 11.0], "Pinky": [23.0, 26.0, 12.0]}
+const JEST_YAN := {"Index": 5.0, "Ring": 4.0, "Pinky": 9.0}
+const JEST_BAS_ACI := 45.0
 const YASSI_BAS := [-30.0, -20.0, -5.0]
 
 const TABLO := {
@@ -275,6 +286,9 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 	var acilar: PackedFloat32Array
 	var yan := {}
 	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else KARSI_GUC)
+	if tur == "acik" or tur == "jest":
+		# W20 FX-D: rahat karşıtlığın kıvrım katıyla ölçeklisi
+		karsi_aci = KARSI_RAHAT * lerpf(ACIK_BAS_PAY, 1.0, clampf(r_s, 0.0, 1.0))
 	if tur == "yassi":
 		# Yassı eşya avuçta (tepsi, tabak, katlı kaftan): parmaklar düz, başparmak yanda (kıvrılan parmak tepsiyi deliyordu)
 		acilar = PackedFloat32Array()
@@ -296,8 +310,10 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		karsi_aci = cp["karsi"]
 	else:
 		acilar = _acilar(bilgi, tur, r_s, olc)
-		if tur == "rahat" and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+		if (tur == "rahat" or tur == "acik") and not OS.has_environment("KAVRAMA_RAHATYAN0"):
 			yan = rahat_yan(sk, bilgi, olc)
+		elif tur == "jest":
+			yan = _jest_yan(sk, bilgi, olc, clampf(r_s, 0.0, 1.0))
 	var eklem: Array = bilgi["eklem"]
 	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
 	for k in eklem.size():
@@ -305,15 +321,15 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
 			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
-			if tur == "rahat" and not OS.has_environment("KAVRAMA_RAHATYAN0"):
-				# Rahat elde başparmak avuç düzleminde işarete yaklaşır (avuç normali çevresinde)
+			if (tur == "rahat" or tur == "acik" or tur == "jest") and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+				# Rahat elde başparmak avuç düzleminde işarete yaklaşır (avuç normali çevresinde; W20 FX-D: açık elde de)
 				q = (e[1] as Quaternion) * Quaternion(e[8], deg_to_rad(RAHAT_BAS_YAN * float(bilgi.get("s", 1.0)))) * \
 					Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		elif e[5] == 1 and yan.has(e[4]):
 			q = (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k])) * Quaternion(e[8], deg_to_rad(float(yan[e[4]])))
 		sk.set_bone_pose_rotation(e[0], q)
-	if tur == "rahat" and _bas_rahat_acik:
-		_bas_rahat(sk, bilgi)
+	if (tur == "rahat" or tur == "acik" or tur == "jest") and _bas_rahat_acik:
+		_bas_rahat(sk, bilgi, lerpf(JEST_BAS_ACI, BAS_RAHAT_ACI, clampf(r_s, 0.0, 1.0)) if tur == "jest" else BAS_RAHAT_ACI)
 
 
 ## W19E RAHAT BAŞPARMAK (sahibi: "el kol hareketleri bozuk"; w18 A/AV: boşta ve konuşurken herkesin eli "C/pençe"):
@@ -333,7 +349,7 @@ const BAS_RAHAT_ACI := 38.0
 const BAS_RAHAT_PAY := 3.0
 const BAS_UI_ARA := Vector2(0.033, 0.058)
 
-static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary) -> void:
+static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary, aci := BAS_RAHAT_ACI) -> void:
 	# Kemik dizinleri el bilgisinde (model ve yan başına; her kare dize birleştirmesi ve arama olmasın)
 	var kem: Array = bilgi.get("bas_kem", [])
 	if kem.is_empty():
@@ -355,7 +371,7 @@ static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary) -> void:
 	if tv.length() < 1e-6:
 		return
 	var a := tv.angle_to(ax)
-	var hedef := deg_to_rad(BAS_RAHAT_ACI)
+	var hedef := deg_to_rad(aci)
 	var n := tv.cross(ax)
 	if n.length() < 1e-6:
 		return
@@ -368,7 +384,7 @@ static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary) -> void:
 		var pay := deg_to_rad(BAS_RAHAT_PAY)
 		var u0 := (g1.origin + Quaternion(n, a - hedef) * tv).distance_to(pi2) * ws
 		var sn := BAS_UI_ARA.y if u0 > BAS_UI_ARA.y else (BAS_UI_ARA.x if u0 < BAS_UI_ARA.x else -1.0)
-		if sn > 0.0:
+		if sn > 0.0 and aci == BAS_RAHAT_ACI:
 			var h1 := hedef - pay if sn == BAS_UI_ARA.y else hedef + pay
 			var u1 := (g1.origin + Quaternion(n, a - h1) * tv).distance_to(pi2) * ws
 			if absf(u1 - u0) > 1e-5:
@@ -828,6 +844,36 @@ static func rahat_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float) -> Dictiona
 	return out
 
 
+## W20 FX-A JEST ELİ: parmakların yelpazesi (derece). k 1: rahat elin yanlaması, 0: komşusundan uzağa JEST_YAN. İşaret (+/-) model
+## ve ele göre: yan uzaklığı büyüten yön
+static func _jest_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float, k: float) -> Dictionary:
+	var rah := {} if OS.has_environment("KAVRAMA_RAHATYAN0") else rahat_yan(sk, bilgi, olc)
+	if not bilgi.has("_jest_yan"):
+		parmak_olc(sk, bilgi)
+		var eklem: Array = bilgi["eklem"]
+		var bas := {}
+		for i in eklem.size():
+			var p: String = eklem[i][4]
+			if not bas.has(p):
+				bas[p] = [i, 0]
+			bas[p][1] += 1
+		var yon := {}
+		if bilgi.has("k0") and bas.has("Middle"):
+			var k0: Vector3 = bilgi["k0"]
+			var zin := func(p: String, y: float) -> float:
+				var z := _parmak_zincir(bilgi, int(bas[p][0]), int(bas[p][1]), JEST_PARMAK[p], 0.0, y)
+				return z[z.size() - 1].dot(k0)
+			var om: float = zin.call("Middle", 0.0)
+			for p: String in JEST_YAN:
+				if bas.has(p):
+					yon[p] = signf(absf(float(zin.call(p, 4.0)) - om) - absf(float(zin.call(p, -4.0)) - om)) * float(JEST_YAN[p])
+		bilgi["_jest_yan"] = yon
+	var out := {}
+	for p: String in bilgi["_jest_yan"]:
+		out[p] = lerpf(float(bilgi["_jest_yan"][p]), float(rah.get(p, 0.0)), k)
+	return out
+
+
 static func _oku_yan(bilgi: Dictionary, bas: Dictionary, A: Dictionary, olc: float) -> Dictionary:
 	var out := {}
 	var rk := float(bilgi.get("parmak_r_k", 0.0))
@@ -987,9 +1033,19 @@ static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> P
 		for j in n:
 			if tur == "rahat":
 				out[k + j] = (RAHAT_BAS if p == "Thumb" else RAHAT.get(p, RAHAT["Middle"]))[mini(j, 2)]
+			elif tur == "jest":
+				# W20 FX-A JEST ELİ: rahat kıvrımdan jest elininkine (r_s 1 -> 0)
+				var kj := clampf(r_s, 0.0, 1.0)
+				out[k + j] = (RAHAT_BAS[mini(j, 2)] * lerpf(ACIK_BAS_PAY, 1.0, kj)) if p == "Thumb" \
+						else lerpf(float(JEST_PARMAK.get(p, JEST_PARMAK["Middle"])[mini(j, 2)]), float(RAHAT.get(p, RAHAT["Middle"])[mini(j, 2)]), kj)
+			elif tur == "acik":
+				# W20 FX-D AÇIK EL: rahat kıvrımın r_s katı (başparmak ACIK_BAS_PAY'dan)
+				var ka := clampf(r_s, 0.0, 1.0)
+				out[k + j] = (RAHAT_BAS[mini(j, 2)] * lerpf(ACIK_BAS_PAY, 1.0, ka)) if p == "Thumb" \
+						else float(RAHAT.get(p, RAHAT["Middle"])[mini(j, 2)]) * ka
 			elif p == "Thumb":
 				out[k + j] = GUC_BAS[mini(j, 2)]
-		if tur != "rahat" and p != "Thumb":
+		if tur != "rahat" and tur != "acik" and tur != "jest" and p != "Thumb":
 			# Kök: avuç ortasından parmak yönünde kok_f, avuç yüzeyinde
 			var pos := Vector2(bilgi["kok_f"], 0.0)
 			var yon := 0.0
@@ -1215,6 +1271,74 @@ static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 		o = {"merkez": m, "eksen": e, "yan": yan, "boy": hi - lo, "dip": m + e * lo}
 	_kal[anahtar] = o
 	return o
+
+
+## W20 FX-E onarım (20 hamal-1/3 on34, çürütücü engel: "parmaklar / kol yırtık kumaş gibi"): iş aletlerinin kabza yarıçapı tabloda
+## tek sayıydı (arac r 1,7 cm); görünen modellerin sapı ondan kalın (tokmak ~3 cm): parmaklar 1,7 cm'lik sapa göre kıvrılıp
+## uçları sapın İÇİNDE kalıyor, dışarıda testere dişi gibi dört parça görünüyordu. Kabza, görünen ağın tutuş noktasındaki
+## kesitinden ölçülür (5 düzlem; merkez ve yarıçap, aletin yereli). Model başına bir kez. GDERI_FX3E0=1 / GDERI_FX3EKABZA0=1: tablo
+static var FX3E_KABZA := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EKABZA0")
+const KABZA_YARI := 0.03      # ölçülen dilimin yarı boyu (m)
+const KABZA_EN := 0.05        # bundan kalın kesit sap değildir (tabloya dönülür)
+static var _kabza: Dictionary = {}
+
+static func arac_tablo(node: Node3D, t: Dictionary) -> Dictionary:
+	if not FX3E_KABZA:
+		return t
+	var sil: Array = node.get_meta("gderi_silah", [])
+	if sil.is_empty() or not is_instance_valid(sil[0]):
+		return t
+	var key := str(node.get_meta("tool_kind", ""))
+	if not _kabza.has(key):
+		var k := _kabza_olc(sil[0] as Node3D)
+		var yeni := {}
+		if k.size() == 2 and float(k[1]) > 0.006 and float(k[1]) < KABZA_EN:
+			yeni = t.duplicate()
+			yeni["r"] = k[1]
+			yeni["o"] = k[0]
+		_kabza[key] = yeni
+	var y: Dictionary = _kabza[key]
+	return t if y.is_empty() else y
+
+
+## [kesitin merkezi (aletin yereli), yarıçap]: sap yerel +Z, tutuş noktası z 0
+static func _kabza_olc(w: Node3D) -> Array:
+	var ps := PackedVector2Array()
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := mi.transform
+		var pp: Node = mi.get_parent()
+		while pp != w and pp is Node3D:
+			xf = (pp as Node3D).transform * xf
+			pp = pp.get_parent()
+		xf = w.transform * xf
+		var f := mi.mesh.get_faces()
+		for i in f.size():
+			f[i] = xf * f[i]
+		for i in range(0, f.size(), 3):
+			for d in 5:
+				var z0 := KABZA_YARI * (d - 2) * 0.5
+				for j in 3:
+					var a := f[i + j]
+					var b := f[i + (j + 1) % 3]
+					if (a.z - z0) * (b.z - z0) < 0.0:
+						var q := a.lerp(b, (z0 - a.z) / (b.z - a.z))
+						ps.append(Vector2(q.x, q.y))
+	if ps.size() < 12:
+		return []
+	var lo := ps[0]
+	var hi := ps[0]
+	for q in ps:
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var m := (lo + hi) * 0.5
+	var r := PackedFloat32Array()
+	for q in ps:
+		r.append(q.distance_to(m))
+	r.sort()
+	return [Vector3(m.x, m.y, 0.0), r[int(r.size() * 0.75)]]
 
 
 ## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.

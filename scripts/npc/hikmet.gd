@@ -24,6 +24,12 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _eyes: Node3D
 var rig: Rig
+## W20 FX-E onarım (#5): GDeri'nin el uzanma IK'sı (Person.reach_to'nun alanları; GDeri kisi.get ile okur). Chapter3.tepsi_koy2
+## tepsiyi bırakan eli bıraktığı yerden bununla çeker: Hikmet Person değil, alanlar yoktu, model eli bebeğin (kısa) kolunun
+## açısıyla tepsinin üstüne fırlıyordu (stüdyo tepsi_kare t2 1,70: avuç tepsinin 19 cm üstünde, ortasında)
+var _uzan_w := 0.0
+var _uzan_hedef := Vector3.ZERO
+var _uzan_sol := false
 
 signal kick_hit
 

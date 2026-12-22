@@ -3107,6 +3107,74 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 			_hand_tween.tween_property(hand, "position", base, 0.3)
 
 
+## W20 FX-E (3. tur, #3d) OYUNCU ELİNDEN VERİR (Handover.pass_to; 23 İsmail kartvizit, 3 Hikmet kartvizit, 15 banknot, izin,
+## mektup): verilen yaprak kameranın önünde bir noktada beliriyor, oyuncunun yumruğu ("give") yanından geçiyordu; kart havada
+## karşıdakine süzülüyordu. Şimdi el cebe iner, yaprağı iki parmağının arasında çıkarır (HandRig "kart"), buluşmaya uzatır,
+## karşıdaki tutunca bırakır. Döner: false (el görünmüyor, hızlı otomatik test, yaprak değil: çağıran eski yoldan verir).
+## GDERI_FX3E0=1 / GDERI_FX3EDEVIR0=1: eski yol
+const VER_UZAT := Vector3(-0.13, -0.02, -0.14)
+## Elin tabandan en çok uzanışı (m, kamera uzayı; daha ötesinde kol modelinin dirsek ucu kadraja girer)
+const VER_EN := Vector3(0.2, 0.22, 0.3)
+var _ver_poz := ""
+
+func el_ver_basla(m: Node3D) -> bool:
+	if rig == null or rig.palm == null or hand == null or not hand.visible or not _hand_shown or _instant() or camera == null \
+			or not is_inside_tree() or _ver_poz != "":
+		return false
+	var kutu := Person.yaprak_kutu(m)
+	if kutu.size == Vector3.ZERO:
+		return false
+	if _hand_tween and _hand_tween.is_running():
+		_hand_tween.kill()
+	_ver_poz = rig.grip
+	var tw := create_tween()
+	_hand_tween = tw
+	tw.tween_property(hand, "position", _hand_base + Vector3(0.02, -0.32, 0.05), 0.14).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		rig.pose("kart")
+		rig.kart_tak(m, kutu)
+		for g in m.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	tw.tween_property(hand, "position", _hand_base + VER_UZAT, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	return is_instance_valid(m) and m.is_inside_tree()
+
+
+## Tutulan yaprağın ortası dunya noktasına gelecek kadar el uzanır (VER_EN içinde). Döner: ortanın varacağı yer
+func el_ver_uzat(orta: Vector3, dunya: Vector3, sure: float) -> Vector3:
+	var fark := camera.global_basis.inverse() * (dunya - orta)
+	var h := hand.position + fark
+	var d := h - _hand_base
+	h = _hand_base + Vector3(clampf(d.x, -VER_EN.x, 0.04), clampf(d.y, -VER_EN.y, VER_EN.y), clampf(d.z, -VER_EN.z, 0.0))
+	var son := orta + camera.global_basis * (h - hand.position)
+	if _hand_tween and _hand_tween.is_running():
+		_hand_tween.kill()
+	_hand_tween = create_tween()
+	_hand_tween.tween_property(hand, "position", h, sure).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_hand_tween.tween_interval(3.0)          # karşıdaki alana dek durur (el_ver_birak keser)
+	return son
+
+
+## Karşıdaki tuttu: el bek sn daha tutar, sonra boş iner ve önceki tutuşuyla kalkar
+func el_ver_birak(bek: float) -> void:
+	if _ver_poz == "":
+		return
+	if _hand_tween and _hand_tween.is_running():
+		_hand_tween.kill()
+	var tw := create_tween()
+	_hand_tween = tw
+	tw.tween_interval(bek)
+	tw.tween_property(hand, "position", _hand_base + Vector3(0.02, -0.32, 0.05), 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		var g := _ver_poz
+		_ver_poz = ""
+		if rig.grip == "kart":
+			rig.pose(g)
+		_stow(false)
+		tarayici_gizle(false))
+	tw.tween_property(hand, "position", _hand_base, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 ## Leblebi verilince (GameState.spend): kese elde değilse bir an ele gelir, karşıdakine uzanır, eğilir ve ağzından
 ## bir avuç tane dökülür (kullanıcı: "leblebi yerken verirken içinden leblebi çıksın"). Kese bittiyse (empty) son
 ## taneler dökülünce el boşalır.

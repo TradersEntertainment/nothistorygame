@@ -47,6 +47,10 @@ const GRIPS := {
 		"thumb": [-40, 10, -10, -10], "at": Vector3(0.0, -0.016, -0.07), "rot": Vector3(0, 0, 180), "s": 0.32, "grip": Vector3.ZERO},
 	"chickpeas": {"rig": Vector3(50, 20, 180), "root": [Vector3(-0.1, 0.07, 0.04), Vector3(0, 0, 0)], "fingers": [[-50, -50], [-50, -50], [-50, -50], [-50, -50]], "spread": [3, 0, -3, -6],
 		"thumb": [-40, 10, -10, -10], "at": Vector3(0.0, -0.016, -0.065), "rot": Vector3(90, 0, 180), "s": 0.46, "grip": Vector3(0, 0.11, -0.047)},     # kese kağıdının arka yüzü
+	# W20 FX-E (3. tur, #3d): kâğıdı / kartı verirken yan çimdik: el tokalaşma duruşunda, yaprak işaretin yanıyla başparmağın
+	# altı arasında; el öne ve yukarı eğik, yaprağın yüzü verene dönük (yatayken elin arkasında kalıyordu). Soketin yeri başparmak ucundan (kart_tak)
+	"kart": {"rig": Vector3(34, -16, -62), "fingers": [[-46, -58], [-58, -62], [-66, -64], [-72, -66]], "spread": [0, 0, 0, 0],
+		"thumb": [-62, -8, 0, -14], "at": Vector3(-0.04, -0.02, -0.1), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
 	"open": {"rig": Vector3(8, -8, -20), "fingers": [[-25, -30], [-28, -30], [-30, -32], [-34, -34]], "spread": [5, 0, -5, -10],
 		"thumb": [10, 10, -10, -10], "at": Vector3.ZERO, "rot": Vector3.ZERO, "s": 1.0, "grip": Vector3.ZERO},
 }
@@ -324,6 +328,46 @@ func attach(model: Node3D) -> void:
 	model.position = -(tutus(grip)["grip"] as Vector3)
 	model.rotation = Vector3.ZERO
 	model.scale = Vector3.ONE
+
+
+## W20 FX-E (3. tur, #3d): ince yaprağı (kart, mektup) "kart" tutuşuna takar: yaprağın düzlemi avucun −X'ine dik (tokalaşma
+## duruşunda yatay), uzun kenarı parmakların doğrultusunda (−Z), yakın kenarı başparmak ucunun KART_ICERI gerisinde; üst yüzü
+## başparmağın derisinin altında. kutu: yaprağın kendi uzayındaki kutusu
+const KART_ICERI := 0.02
+const KART_BAS := 0.0085          # başparmak ucunun yarıçapı (m)
+func kart_tak(m: Node3D, kutu: AABB) -> void:
+	if _iskelet != null:
+		_senkron()
+	var ol := m.scale
+	if m.get_parent():
+		m.get_parent().remove_child(m)
+	socket.add_child(m)
+	var ni := kutu.get_shortest_axis_index()
+	var ui := kutu.get_longest_axis_index()
+	var b := Basis.IDENTITY
+	# Avuç uzayında: ince eksen −X (yukarı), uzun eksen −Z (öne)
+	b[ni] = Vector3(-1, 0, 0)
+	b[ui] = Vector3(0, 0, -1)
+	b[3 - ni - ui] = Vector3(0, 1, 0)
+	if b.determinant() < 0.0:
+		b[3 - ni - ui] = -b[3 - ni - ui]
+	var uc := bas_uc()
+	var boy: float = kutu.size[ui] * ol[ui]
+	var orta := uc + Vector3(KART_BAS + kutu.size[ni] * ol[ni] * 0.5, 0.0, -(boy * 0.5 - KART_ICERI))
+	var hb := b * Basis.from_scale(ol)
+	m.transform = socket.transform.affine_inverse() * Transform3D(hb, orta - hb * kutu.get_center())
+
+
+## Başparmak ucunun yastığı (avuç uzayı)
+func bas_uc() -> Vector3:
+	var i: int = _kem.get("Bas3", -1)
+	if _iskelet != null and i >= 0:
+		var x := palm.global_transform.affine_inverse() * _iskelet.global_transform
+		var a: Vector3 = x * _iskelet.get_bone_global_pose(int(_kem["Bas2"])).origin
+		var c: Vector3 = x * _iskelet.get_bone_global_pose(i).origin
+		return c + (c - a).normalized() * 0.018
+	var t2 := thumb[2] as Node3D
+	return palm.global_transform.affine_inverse() * (t2.global_transform * Vector3(0, 0, -T_LEN[1]))
 
 
 ## Tutuşun o anki verisi: GRIPS, model kipinde GRIPS_MODEL farkları ve soketin model avucunun iç yüzüne inmesi.

@@ -14,8 +14,10 @@ var _kam: Camera3D
 var _kisiler: Array = []   # [ad, düğüm]
 var _t := 0.0
 var _kare := 0
+var _bpen := PackedFloat64Array()   # W20 FX-D tanı: bilek kare serisi penceresi
 var _o := {}               # ad -> ölçü sözlüğü
 var _kam_d := 5.0
+var _kam_yz := 0.0   # W20 FX-D: yuru= ile kameranın kişilerle kaydığı z (kam= yeniden kurunca kişi kadrajda kalsın)
 
 
 func _arg(ad: String, v := "") -> String:
@@ -32,9 +34,13 @@ func _kam_ayarla(tur: String) -> void:
 		_kam.position = Vector3(_kam_d, ky, 0.0)
 	elif tur == "on34":
 		_kam.position = Vector3(_kam_d * 0.55, ky, _kam_d * 0.85)
+	elif tur == "arka34":
+		# W20 FX-D: sırttan (eller arkada duruşu)
+		_kam.position = Vector3(_kam_d * 0.55, ky, -_kam_d * 0.85)
 	else:
 		_kam.position = Vector3(0, ky, _kam_d)
-	_kam.look_at(Vector3(0, oy, 0), Vector3.UP)
+	_kam.position.z += _kam_yz
+	_kam.look_at(Vector3(0, oy, _kam_yz), Vector3.UP)
 
 
 func _ready() -> void:
@@ -70,6 +76,8 @@ func _ready() -> void:
 	var dir := _arg("kare")
 	if dir != "":
 		DirAccess.make_dir_recursive_absolute(dir)
+	if _arg("bpen") != "":
+		_bpen = _arg("bpen").split_floats(",")
 	var kw := PackedFloat64Array()
 	if _arg("konus") != "":
 		kw = _arg("konus").split_floats(",")
@@ -83,6 +91,9 @@ func _ready() -> void:
 		emo.append([float(es.get_slice(":", 0)), es.get_slice(":", 1)])
 	var pk := -1
 	var pi := -1
+	# W20 FX-A: çekim dışında ana 3B görüntü kapalı (yazılım işleyicide kare 1-3 sn; iskelet ve frame_pre_draw işler)
+	if dir != "" and DisplayServer.get_name() != "headless":
+		get_viewport().disable_3d = true
 	while _t < sure:
 		await get_tree().process_frame
 		var dt := get_process_delta_time() if get_process_delta_time() > 0.0 else 1.0 / 30.0
@@ -95,12 +106,24 @@ func _ready() -> void:
 				if r != null:
 					r.emote(em[1])
 			print("KO_EMOTE t=%.3f %s" % [_t, em[1]])
+		# W20 FX-D onarım 2: klip=ad@t (ör. look_around@0.5): o anda boşta klibi zorlanır (GDeri _anim/_bos_t; yalnız ölçü)
+		if _arg("klip") != "" and not has_meta("klip_ok") and _t >= float(_arg("klip").get_slice("@", 1)):
+			set_meta("klip_ok", true)
+			var kad := _arg("klip").get_slice("@", 0)
+			for e: Array in _kisiler:
+				var g = (e[1] as Node).get_node_or_null("GDeri")
+				if g != null and g.giyili() and g.ap.has_animation(kad):
+					g._anim = kad
+					g._bos_t = 60.0
+					g.ap.play(kad, 1.0)
+			print("KO_KLIP t=%.3f %s" % [_t, kad])
 		if yw.size() == 3 and _t >= yw[0] and _t < yw[1]:
 			# yuru=t0,t1,v: kişiler o aralıkta kameraya doğru (+z) v m/sn yürür; kamera onlarla gider (yürürken konuşup durma:
 			# kollar katman 2'de, alt beden katman 1'de "kol ayrı" yolu)
 			for e: Array in _kisiler:
 				(e[1] as Node3D).position.z += yw[2] * dt
 			_kam.position.z += yw[2] * dt
+			_kam_yz += yw[2] * dt
 		if kw.size() >= 2:
 			for e: Array in _kisiler:
 				var kon := _t >= kw[0] and _t < kw[1]
@@ -145,6 +168,7 @@ func _ready() -> void:
 					if j > pi and _t >= float(pencere[j]):
 						pi = j
 						pk = 0
+						get_viewport().disable_3d = false      # W20 FX-A
 						if _arg("kam") != "":
 							var kl := _arg("kam").split(",")
 							_kam_ayarla(kl[mini(j, kl.size() - 1)])
@@ -158,6 +182,7 @@ func _ready() -> void:
 				pk += 1
 				if pk >= kn * 2:
 					pk = -1
+					get_viewport().disable_3d = true      # W20 FX-A
 	_ozet(kw)
 	get_tree().quit()
 
@@ -192,12 +217,61 @@ func _olc(dt: float, kw: PackedFloat64Array) -> String:
 		var gogus_inv := gogus.affine_inverse()
 		var kon := kw.size() >= 2 and _t >= kw[0] and _t < kw[1]
 		var bos := kw.size() < 2 or _t < kw[0] - 0.2 or _t > kw[1] + 1.5
-		satir += " | %s %s w2=%.2f" % [ad, g._anim, g._w2]
+		satir += " | %s %s w2=%.2f w2k=%.2f" % [ad, g._anim, g._w2, g._w2k]
 		var wr_b := {}
 		for k in ["L", "R"]:
 			var sh: Vector3 = gx * sk.get_bone_global_pose(g._b[k + "_Upperarm"]).origin
 			var el: Vector3 = gx * sk.get_bone_global_pose(g._b[k + "_Forearm"]).origin
 			var wr: Vector3 = gx * sk.get_bone_global_pose(g._b[k + "_Hand"]).origin
+			# W20 FX-D: elin ön kola göre dönüşü (kare başı açı değişimi, derece; #37 tepki başı bilek dönmesi)
+			var qf := sk.get_bone_global_pose(g._b[k + "_Forearm"]).basis.orthonormalized().get_rotation_quaternion()
+			var qh := sk.get_bone_global_pose(g._b[k + "_Hand"]).basis.orthonormalized().get_rotation_quaternion()
+			var qr := (qf.inverse() * qh).normalized()
+			var bkk: String = "bq_" + k
+			if o.has(bkk) and _kare > 10:
+				var da := rad_to_deg((o[bkk] as Quaternion).angle_to(qr))
+				var bl: Array = o.get("bd_" + k, [])
+				bl.append([da, _t])
+				o["bd_" + k] = bl
+				if _bpen.size() == 2 and _t >= _bpen[0] and _t <= _bpen[1]:
+					# W20 FX-D tanı: bpen=a,b penceresinde kare kare bilek dönüşü ve ağırlıklar
+					print("KO_BS t=%.3f %s %s da=%.2f lock=%d gv=%d w2=%.2f w2k=%.2f sw=%.2f swf=%.2f bw=%.2f k=%d jr=%.2f jl=%.2f talk=%s em=%s" % [_t, ad, k, da,
+						rig.lock, rig.emote_govde, g._w2, g._w2k, g._sark_w, g._sark_wf, g._bilek_w, g.katman(), rig.jest_agirlik("r"), rig.jest_agirlik("l"), str(g.kisi.get("talking")), rig.emote_tur])
+			o[bkk] = qr
+			# W20 FX-D: burulma denetiminin açıları (VISAUDIT_ADAY burulma ile aynı ölçü; eşik 86°): omuz, dirsek, bilek.
+			# En büyük mutlak değer ve anı saklanır
+			var u2 := sk.find_bone(k + "_UpperarmTwist02")
+			var f1 := sk.find_bone(k + "_ForearmTwist01")
+			var f2 := sk.find_bone(k + "_ForearmTwist02")
+			var hbi: int = g._b[k + "_Hand"]
+			var ac: Array = [rad_to_deg(g._burulma(g._b[k + "_Upperarm"])),
+				rad_to_deg(g._burulma(f1, u2) if f1 >= 0 and u2 >= 0 else g._burulma(g._b[k + "_Forearm"])),
+				rad_to_deg(g._burulma(hbi, f2) if f2 >= 0 else g._burulma(hbi))]
+			# Elin ve ön kolun küresel (iskelet uzayı) kare başı dönüşü (derece): göze görünen sıçrama
+			var dkk: String = "bg_" + k
+			var dh := rad_to_deg((o[dkk][0] as Quaternion).angle_to(qh)) if o.has(dkk) else 0.0
+			var df := rad_to_deg((o[dkk][1] as Quaternion).angle_to(qf)) if o.has(dkk) else 0.0
+			o[dkk] = [qh, qf]
+			if _kare > 10:
+				var ek: Array = o.get("eld_" + k, [[0.0, 0.0], [0.0, 0.0]])
+				if dh > float(ek[0][0]):
+					ek[0] = [dh, _t]
+				if df > float(ek[1][0]):
+					ek[1] = [df, _t]
+				o["eld_" + k] = ek
+				var el_l: Array = o.get("eldl_" + k, [])
+				el_l.append(dh)
+				o["eldl_" + k] = el_l
+			var bi_pen := _arg("burul_pen", "").split(",")
+			if _arg("burul_iz") == "1" and (_kare % 3 == 0 or bi_pen.size() == 2 and _t >= float(bi_pen[0]) and _t <= float(bi_pen[1])):
+				print("KO_BI t=%.3f %s %s k=%d ow=%.2f w2=%.2f omuz=%.0f dirsek=%.0f bilek=%.0f el_d=%.1f onkol_d=%.1f" % [_t, ad, k,
+					g.katman(), float(g.get("_fxd_ow")), g._w2, ac[0], ac[1], ac[2], dh, df])
+			if _kare > 10:
+				for j in 3:
+					var bk2 := "bur_%s_%d" % [k, j]
+					var en_b: Array = o.get(bk2, [0.0, 0.0])
+					if absf(float(ac[j])) > absf(float(en_b[0])):
+						o[bk2] = [ac[j], _t]
 			var dis := sh - hip
 			dis -= fwd * dis.dot(fwd) + down * dis.dot(down)
 			dis = dis.normalized()
@@ -218,7 +292,9 @@ func _olc(dt: float, kw: PackedFloat64Array) -> String:
 			iz.append([_t, wg, kon, bos])
 			o["iz_" + key] = iz
 			if bos and _kare > 10:
+				var kac_d = g.get("_fxd_kac")
 				for kv in [["abd", abd], ["uab", uab], ["dir", dirsek], ["sag", sag], ["on", on_cm], ["yan", (wr - hip).dot(dis) * 100.0],
+						["kac", float((kac_d as Dictionary).get(k, 0.0)) if kac_d is Dictionary else 0.0],
 						["shy", (sh - hip).dot(dis) * 100.0], ["ely", (el - hip).dot(dis) * 100.0]]:
 					var kk: String = key + "_" + kv[0]
 					var a: Array = o.get(kk, [])
@@ -236,13 +312,49 @@ func _olc(dt: float, kw: PackedFloat64Array) -> String:
 					var a: Array = o.get(kk, [])
 					a.append(kv[1])
 					o[kk] = a
-			satir += " %s abd=%.1f uab=%.1f dir=%.0f h=%.2f" % [k, abd, uab, dirsek, h]
+			satir += " %s abd=%.1f uab=%.1f dir=%.0f h=%.2f yan=%.1f on=%.1f" % [k, abd, uab, dirsek, h, (wr - hip).dot(dis) * 100.0, on_cm]
+			if _arg("seri") == "1":
+				var sd: Array = (g._sark_dur as Dictionary).get(k, [])
+				satir += " c=%s ps=%s fb=%s" % ["%.3f" % float(sd[1]) if sd.size() > 1 else "-", "%.3f" % float(sd[14]) if sd.size() > 14 else "-",
+					"%.3f" % float(sd[16]) if sd.size() > 16 else "-"]
+				var on2_s = g.get("_fxd_on2")      # W20 FX-D onarım 3: katman 2 öne dönüşü (ps = katman 1)
+				satir += " p2=%s" % ["%.3f" % float(((on2_s as Dictionary).get(k, [0.0]) as Array)[0]) if on2_s is Dictionary and (on2_s as Dictionary).has(k) else "-"]
+				var fb2_s = g.get("_fxd_fb2")      # W20 FX-D onarım 3: katman 2 dirsek bükümü (fb = katman 1)
+				satir += " f2=%s" % ["%.3f" % float((fb2_s as Dictionary).get(k, 0.0)) if fb2_s is Dictionary and (fb2_s as Dictionary).has(k) else "-"]
+				var kac_s = g.get("_fxd_kac")      # W20 FX-D onarım 2: kare başına kaçış payı
+				satir += " kc=%.2f/%.2f" % [float((kac_s as Dictionary).get(k, 0.0)) if kac_s is Dictionary else 0.0,
+					float((kac_s as Dictionary).get(k + "2", 0.0)) if kac_s is Dictionary else 0.0]
+				# Avuç normali (işaret/serçe kökü ile bilekten; işaret L/R aynı yöne): avy yukarı, avd dışa, avo öne bileşeni
+				var i1 := int(g._b.get(k + "_Index1", -1))
+				var p1 := int(g._b.get(k + "_Pinky1", -1))
+				if i1 >= 0 and p1 >= 0:
+					var pi: Vector3 = gx * sk.get_bone_global_pose(i1).origin
+					var pp: Vector3 = gx * sk.get_bone_global_pose(p1).origin
+					var avn := ((pi - wr).cross(pp - wr)).normalized() * (1.0 if k == "R" else -1.0)
+					satir += " avy=%.2f avd=%.2f avo=%.2f" % [avn.dot(up), avn.dot(dis), avn.dot(fwd)]
+			# W20 FX-D SÜPÜRME: jest kalkışında (el ağırlığı artarken 0,03-0,95) ön kolun yatay yönü (0 ileri, + dışa; ön kol
+			# aşağıdan 40°'den çok kalkıkken) ve bileğin kalkış başına göre dışa kayması (cm)
+			var ry := _rig_yan(g, k)
+			var jwk := rig.jest_agirlik(ry) if ry != "" else 0.0
+			var jo := float(o.get("jw_" + k, 0.0))
+			o["jw_" + k] = jwk
+			var yan_k := (wr - hip).dot(dis)
+			if jwk <= 0.03:
+				o["sb_" + k] = yan_k
+			elif jwk > jo + 1e-4 and jwk < 0.95 and _kare > 10:
+				var fv := wr - el
+				var hv := fv - up * fv.dot(up)
+				var yuk := rad_to_deg(fv.angle_to(down))
+				var sl: Array = o.get("sup_" + k, [])
+				sl.append([rad_to_deg(atan2(hv.dot(dis), hv.dot(fwd))) if yuk > 40.0 and hv.length() > 1e-4 else -999.0,
+					(yan_k - float(o.get("sb_" + k, yan_k))) * 100.0, _t])
+				o["sup_" + k] = sl
 		if kon:
 			var ay := (Vector3(wr_b["L"].x - wr_b["R"].x, wr_b["L"].y - wr_b["R"].y, wr_b["L"].z - wr_b["R"].z)).length() * 100.0
 			var a2: Array = o.get("ayna", [])
 			a2.append(ay)
 			o["ayna"] = a2
-		satir += " jr=%.2f jl=%.2f lock=%d" % [rig.jest_agirlik("r"), rig.jest_agirlik("l"), rig.lock]
+		satir += " jr=%.2f jl=%.2f lock=%d k=%d sw=%.2f swf=%.2f" % [rig.jest_agirlik("r"), rig.jest_agirlik("l"), rig.lock, g.katman(), g._sark_w, g._sark_wf]
 	return satir
 
 
@@ -273,6 +385,8 @@ func _ozet(kw: PackedFloat64Array) -> void:
 				_yuzde(o.get(k + "_shy", []), 0.5), _yuzde(o.get(k + "_ely", []), 0.5), _yuzde(o.get(k + "_yan", []), 0.5),
 				_yuzde(o.get(k + "_bos", []), 0.5), _yuzde(o.get(k + "_bos", []), 0.1),
 				_yuzde(o.get(k + "_elic", []), 0.5), _yuzde(o.get(k + "_onic", []), 0.5)])
+			# W20 FX-D: öne kaçış payı (boşta p50 / en çok)
+			print("KO_KAC %-12s %s p50=%.2f maks=%.2f" % [ad, k, _yuzde(o.get(k + "_kac", []), 0.5), _yuzde(o.get(k + "_kac", []), 1.0)])
 			# Salınım: yalnız boşta karelerde 0,8 sn (24 kare) ve 4 sn (120 kare) pencereler, yarı kaydırma
 			var iz: Array = o.get("iz_" + k, [])
 			var bos_iz: Array = []
@@ -294,6 +408,39 @@ func _ozet(kw: PackedFloat64Array) -> void:
 					i += n / 2
 				s += " g%.1fsn=%.2f/%.2f/%.2f" % [n / 30.0, _yuzde(gen, 0.5), _yuzde(gen, 0.0), _yuzde(gen, 1.0)]
 			print(s)
+			# W20 FX-D: elin ön kola göre kare başı dönüşü (en büyük 3 ve anları; p95)
+			var bdl: Array = o.get("bd_" + k, [])
+			if not bdl.is_empty():
+				var bs := bdl.duplicate()
+				bs.sort_custom(func(x, y): return x[0] > y[0])
+				var da: Array = []
+				for x: Array in bdl:
+					da.append(x[0])
+				var en := ""
+				for x: Array in bs.slice(0, 3):
+					en += " %.1f@%.3f" % [x[0], x[1]]
+				print("KO_BILEK %-12s %s p95=%.2f maks=%s" % [ad, k, _yuzde(da, 0.95), en])
+			var bs2 := "KO_BURUL %-12s %s" % [ad, k]
+			for j in 3:
+				var en_b: Array = o.get("bur_%s_%d" % [k, j], [0.0, 0.0])
+				bs2 += " %s=%.0f@%.2f" % [["omuz", "dirsek", "bilek"][j], en_b[0], en_b[1]]
+			print(bs2)
+			var sl2: Array = o.get("sup_" + k, [])
+			if not sl2.is_empty():
+				var hd: Array = []
+				var dk2: Array = []
+				var hm := [-999.0, 0.0]
+				for x: Array in sl2:
+					if float(x[0]) > -900.0:
+						hd.append(x[0])
+						if float(x[0]) > float(hm[0]):
+							hm = [x[0], x[2]]
+					dk2.append(x[1])
+				print("KO_SUPUR %-12s %s n=%d yon_p50=%.0f yon_maks=%.0f@%.2f disa_maks=%.1fcm" % [ad, k, sl2.size(), _yuzde(hd, 0.5),
+					hm[0], hm[1], _yuzde(dk2, 1.0)])
+			var ek2: Array = o.get("eld_" + k, [[0.0, 0.0], [0.0, 0.0]])
+			print("KO_ELD %-12s %s el_maks=%.1f@%.3f onkol_maks=%.1f@%.3f el_p95=%.2f" % [ad, k, ek2[0][0], ek2[0][1], ek2[1][0], ek2[1][1],
+				_yuzde(o.get("eldl_" + k, []), 0.95)])
 			if kw.size() >= 2:
 				var p0 := Vector3.INF
 				var bas := -1.0
@@ -322,6 +469,14 @@ func _ozet(kw: PackedFloat64Array) -> void:
 					_yuzde(hiz, 1.0), _yuzde(ikinci, 1.0), _yuzde(ikinci, 0.95)])
 		if kw.size() >= 2:
 			print("KO_AYNA %-12s p50=%.1fcm" % [ad, _yuzde(o.get("ayna", []), 0.5)])
+
+
+## W20 FX-D: modelin kol yanı (L/R kemik adı) -> Rig yanı ("l"/"r"; GDeri zincirinden)
+static func _rig_yan(g, k: String) -> String:
+	for z: Dictionary in g._zincir:
+		if z["tur"] == "kol" and g.skel.get_bone_name(z["kem"][0]).begins_with(k + "_"):
+			return z["yan"]
+	return ""
 
 
 const KOL_KEM := ["Upperarm", "Forearm", "Hand", "Thumb", "Index", "Middle", "Ring", "Pinky", "Avuc", "Clavicle"]

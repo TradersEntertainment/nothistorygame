@@ -37,6 +37,13 @@ static func olc(g) -> Dictionary:
 	var once_an := ap.current_animation
 	var once_t := ap.current_animation_position if once_an != "" else 0.0
 	var once_hiz := ap.speed_scale
+	# W20 FX-E onarım (3 Hikmet tepsi izi, E/stu/u0-u1: kollar yandayken bütün gövde tek karede 20 cm yana, sonraki karede geri):
+	# ölçü modelin ilk katman 1 karesinde, _hip_sabitle'den SONRA yapılıyor ve seek ham klip pozunu bırakıyordu (kalça x'i 11,4
+	# birim). Ölçüden önceki kemik pozu geri konur. GDERI_FX3E0=1 / GDERI_FX3EOLCPOZ0=1: eski
+	var pozlar: Array = []
+	if not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EOLCPOZ0"):
+		for i in sk.get_bone_count():
+			pozlar.append(sk.get_bone_pose(i))
 	ap.speed_scale = 1.0
 	var veri := {}
 	for an_ad in ["idle"] + KLIPLER:
@@ -77,6 +84,8 @@ static func olc(g) -> Dictionary:
 	if once_an != "":
 		ap.seek(once_t, true)
 	ap.speed_scale = once_hiz
+	for i in pozlar.size():
+		sk.set_bone_pose(i, pozlar[i])
 	if not veri.has("idle"):
 		_olcu[ad] = sonuc
 		return sonuc

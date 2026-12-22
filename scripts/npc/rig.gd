@@ -33,6 +33,10 @@ var speed := 0.0
 var activity := ""
 ## Kalkan başın üstünde (ok yağmuru): 0 yok, 1 sol kol (sağ el serbest: kova), 2 iki kol. Yürürken de sürer.
 var shield_up := 0
+## W20 FX-F ANİ DÖNÜŞ: GDeri'nin gövdeye (body) yazdığı dikey eksen farkı (rad): kişinin kökü tek karede dönünce gövde
+## (model ve eldeki eşyalar) eski yönden doğal hızla döner (GDeri._donus_yumusat). _set_xz gövdede bu farkı korur (0 iken
+## davranış eskisi; GDERI_FXF0=1 iken hep 0)
+var yaw_ofs := 0.0
 ## Kürek evresi (0..1, 0 = pala suya girer), "row" işi için; -1 ise kendi temposuyla çeker, ROW_REST ise kürek
 ## başında dinlenir (kayık durgun). Kürek tutan kürekçinin kollarını ve küreği OarGrip yönetir.
 var row_phase := -1.0
@@ -187,6 +191,16 @@ static var JP_POZ := not OS.has_environment("GDERI_JPOZ0")
 ## kalkmaya başlar, ~0,4 sn'de pozda), ilk öbek seçimde öne (+FXA_ILK_PUAN), 1,2 sn'den uzun satırda en az bir jest.
 ## GDERI_FXA0=1: eskisi
 static var _fxa0 := OS.has_environment("GDERI_FXA0")
+## W20 FX-D: bayrak (GDERI_FXD0=1: alan D'nin bütün değişiklikleri kapalı; GDeri ile aynı ortam değişkeni)
+static var _fxd0 := OS.has_environment("GDERI_FXD0")
+## W20 FX-D GİZLİ JEST (onarım; çürütücü engel 2, 10a Nihat D10A_N_INTRO süpürme): konuşarak yürüyen durunca GDeri kolları
+## _yuru_t (0,25 sn) daha katman 1'de tutar (katman() 1). Yay o arada görünmezken jesti kaldırıyordu (jl 0,10 -> 0,55, kol
+## katman 1'de taban itişiyle yana açık: uab 8 -> 18°), sonra kol karışımı (_w2k 0 -> 1, 0,43 sn) bebeğe yarı kalkmış jestle
+## geçince el önce öne sonra içe kayıp ön kol yatay yana süpürüyordu (onarim/olc/sup_iz2.txt 3,625-4,258). Bebek gizliyken
+## konuşma yayı işlemez: kol görününce yay dinlenmeden (gizli/ağırlık ~0 dalı) başlar, kalkış karışımla birlikte görünür.
+## GDERI_FXDGIZ0=1: eskisi
+static var _gizjest0 := OS.has_environment("GDERI_FXDGIZ0")
+var _fxd_giz_son := -1e9
 const FXA_ILK := 0.1
 const FXA_ILK_PUAN := 3.0
 ## W19 FX-A: satır başındaki kısa öbek sonraki öbekle birleşir, aradaki durak bundan kısaysa (sn); bkz. _jplan_obekler
@@ -413,6 +427,12 @@ func _jplan_kur() -> void:
 			if lt0 >= float(j[0]) - JP_HAZIR and lt0 < float(j[1]):
 				sur = [float(j[0]) + _jbas, float(j[1]) + _jbas, int(j[2]), float(j[3]) if j.size() > 3 else 1.0]
 				break
+	if not _fxd0:
+		# W20 FX-D: önceki planın son biten jesti (mutlak) satır sınırındaki kısmi tutuş için (bkz. _fxd_kismi)
+		var lt1 := _t - _jbas
+		for j: Array in _jplan:
+			if float(j[1]) <= lt1 and (_fxd_onc.is_empty() or float(j[1]) + _jbas > float(_fxd_onc[0])):
+				_fxd_onc = [float(j[1]) + _jbas, int(j[2])]
 	_jbas = _t
 	_jplan.clear()
 	_jvur.clear()
@@ -426,6 +446,7 @@ func _jplan_kur() -> void:
 	if _jfaz < 0.0:
 		_jfaz = randf() * TAU
 	var hs := _hud_satir()
+	_fxa3_satir = float(hs[1]) if hs.size() == 3 else 0.0
 	if hs.size() == 3 and float(hs[1]) > 0.0:
 		if JP_SES and String(hs[2]) != "" and _ses_coz_al(_ses_yol(String(hs[2]))) == null:
 			# Ses çözümlemesi iş parçacığında (~1 ms / ses sn; çoğunlukla sonraki kare): plan _jest_satir'da kurulur; o ana
@@ -453,6 +474,8 @@ func _jplan_sur(sur: Array) -> void:
 		# elli poz art arda gelmez: eşi poza geçer (bkz. _jplan_obekler)
 		var yeni: Array = [[float(sur[0]) - _jbas, s1, sur[2], sur[3]]]
 		if not _jplan.is_empty() and float(_jplan[0][0]) - JP_HAZIR < s1 + 0.45:
+			if not _fx3a0:
+				_fxa3_ayni_el(int(sur[2]))
 			yeni[0][1] = float(_jplan[0][0]) - JP_HAZIR
 			if float(yeni[0][1]) <= 0.0:
 				yeni.clear()
@@ -464,6 +487,24 @@ func _jplan_sur(sur: Array) -> void:
 					j[2] = {8: 5, 5: 8, 10: 7, 7: 10, 6: 10}.get(int(j[2]), int(j[2]))
 				yeni.append(j)
 		_jplan = yeni
+
+
+## W20 FX-A: süren jestin hemen ardından gelen yeni planın ilk jesti (tek elli) öbür elle ise aynı ele aktarılır (pozun öbür el
+## karşılığı ve vuruşları). Talking satır HUD'da açılmadan yükselince uydurma plan bir eli kaldırıyor, 0,3 sn sonra satırın planı
+## öbür eli seçince iki ön kol birden önde kalıyordu (3 Rıza D3_R_13 tam34 #0-#5 "boksör": jl 0,43 -> 0,79 iken jr 0 -> 0,69).
+const JEST_ES := {0: 2, 2: 0, 3: 2, 5: 7, 7: 5, 8: 10, 10: 8, 6: 8}
+
+func _fxa3_ayni_el(sgi: int) -> void:
+	var j: Array = _jplan[0]
+	var g := int(j[2])
+	var e0: String = JEST_EL[sgi]
+	var e1: String = JEST_EL[g]
+	if e0 == e1 or e0 == "iki" or e1 == "iki" or not JEST_ES.has(g):
+		return
+	j[2] = int(JEST_ES[g])
+	for v: Array in _jvur:
+		if v[1] == e1 and float(v[0]) > float(j[0]) - 0.5 and float(v[0]) < float(j[1]) + 0.3:
+			v[1] = e0
 
 
 ## HUD'un şimdiki satırı bu kişininse [metin, süre, anahtar]. Konuşanı bulunamayan satır (kisi null) yeni açılmışsa (600 ms)
@@ -1222,6 +1263,9 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		_jv.resize(12)
 		_jy.fill(0.0)
 		_jv.fill(0.0)
+	if not (_fxd0 or _gizjest0) and not yalniz_sol and _bebek_gizli():
+		_fxd_giz_son = _t
+		return      # W20 FX-D GİZLİ JEST: kol görünmüyor (katman 1); yay görününce dinlenmeden başlar
 	if _t - delta - _jy_son > 0.001:
 		# Yay bir süre işlemedi (yeni konuşma, tepki kilidi, yürüme): kol kanalları şimdiki açılardan hızsız başlar (sıçrama
 		# yok); ağırlık/burulma _jest_son_yay'dan sürüyorsa olduğu gibi, yoksa şimdiki değerlerinden
@@ -1233,7 +1277,9 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		_jy[3] = arm_l.rotation.z
 		_jy[4] = elbow_r.rotation.x if elbow_r else 0.0
 		_jy[5] = elbow_l.rotation.x if elbow_l else 0.0
-		var gizli := _bebek_gizli()
+		# W20 FX-D GİZLİ JEST: önceki kare bebek gizli olduğu için atlandıysa da gizli sayılır (bebeğin kolu yürüyüş dalının
+		# son pozunda kalmıştı; ondan dönüş yolu kurulunca ağırlık 6 kare 1'e çıkıp kol sarkıtmadan kopuyordu, sup_iz3)
+		var gizli := _bebek_gizli() or (not (_fxd0 or _gizjest0) and _t - delta - _fxd_giz_son <= 0.001)
 		# Bebek görünmüyordu (model Tripo boşta animasyonunda) ya da kolun jest ağırlığı ~0 (GDeri kolu sarkıtıyor): bebeğin
 		# kolu görünmez bir pozda (kıpırdanma _fidget, sahne pozu) olabilir; oradan başlayan yay ağırlık kalkınca kolu o
 		# pozdan geçirip savuruyordu (jo_olc sonra_a3 Fatih F_3 satır başı 8,8 m/s, bilek 0,53 m önde; W19K2 sonra_3 Hikmet
@@ -1317,6 +1363,10 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		hd[0] = JP_DIN[0]
 		hd[1] = arm_rest_z + JP_DIN[1]
 		hd[4] = JP_DIN[4]
+	if not (_fxd0 or _fx3a0):
+		hd = _fxa3_tutus(lt, gi, hd)      # W20 FX-A: TUTUŞ (kol başına mandal)
+	elif gi < 0 and not _fxd0:
+		hd = _fxd_kismi(lt, hd)
 	if activity in SEATED:
 		# Oturan konuşurken jest dizlerin üstünde, önde ve gövdeye yakın; burulma yok (eski daldaki gibi)
 		hd[0] = minf(hd[0], -0.6)
@@ -1430,6 +1480,141 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		jest_ek.y = lerpf(_jdon_ek.y, jest_ek.y, bek[1])
 		jest_ek.w = lerpf(_jdon_ek.w, jest_ek.w, bek[1])
 	_jest_gi = gi
+
+
+## W20 FX-A TUTUŞ (FX-D KISMİ DİNLENME'nin yerine; çürütücü 2 engel 1, 10a Nihat D10A_N_01 on34 #0-#3): _fxd_kismi satır başında
+## önceki planın son jestini, ekranda ne göründüğüne bakmadan, ağırlık 1 ile yazıyordu: (i) JEST_MODEL'in açılması (z) ve
+## yarıya inen burulması ön kolu kalçadan 20-25 cm YANA açıyordu, (ii) bırakma kararı BİTEN jestten sayılan süreye (1,5 sn)
+## bağlıydı: kol yeni satır başlarken iniyor, 0,2 sn sonra yeniden kalkıyordu (jl 1,0 -> 0,48 -> 0,85; stüdyo jo_taban_1 nihat2
+## t 12,73: bilek 24 cm inip kalkıyor). Şimdi kol başına mandal, karar jestin bittiği anda bir kez:
+## - Tutulur: kol O ANDA kalkıksa (jest ağırlığı > TUT_W) ve aynı kolun SONRAKİ jestine kalan süre TUT_KISA'dan kısaysa;
+##   satırda başka jest yoksa aynı kişinin sonraki satırı en erken satır sonundan TUT_SATIR sonra gelir: o süre sayılır, satır
+##   gelmezse TUT_PAY sonra bırakılır. Yoksa TAM iner. Bırakılan kol o jeste dek yeniden tutulmaz (histerezis TUT_PAY); yalnız
+##   inişin başındayken (ağırlık > TUT_W) yeni planın jesti TUT_YAKIN'dan yakınsa yeniden mandallanır (yarım iniş olmasın).
+## - Poz: üst kol gövdenin yanında (x ve z dinlenmede), yalnız dirsek yarı bükük (jest anındakinin TUT_DIRSEK'i; hiçbir zaman
+##   daha bükük değil: tutuş kolu KALDIRMAZ), burulma jestinki (ön kol karnın önünde kalır), avuç gevşer, ağırlık artmaz.
+## GDERI_FX3A0=1: eskisi (_fxd_kismi)
+static var _fx3a0 := OS.has_environment("GDERI_FX3A0")
+const TUT_W := 0.6
+const TUT_KISA := 1.3
+const TUT_PAY := 0.3
+const TUT_SATIR := 0.4
+var _fxa3_satir := 0.0            # satırın süresi (sn; HUD'un verdiği, sesin sondaki sessizliği dahil), uydurma planda 0
+const TUT_YAKIN := 0.6
+const TUT_DIRSEK := 0.72
+const TUT_IN := 0.6
+## kol (0 'r', 1 'l') -> [jestte mi, tutuluyor mu, tutuşun başı (_t), x, z, dirsek, burulma, avuç, ağırlık, en geç bırakma (_t)]
+var _fxa3_kol := [[false, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [false, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]
+
+
+func _fxa3_tutus(lt: float, gi: int, hd: PackedFloat32Array) -> PackedFloat32Array:
+	for k in 2:
+		var y := "r" if k == 0 else "l"
+		var s: Array = _fxa3_kol[k]
+		if gi >= 0 and JEST_EL[gi] in [y, "iki"]:
+			s[0] = true
+			s[1] = false
+			continue
+		# Bu kolun sonraki jestinin kalkışına kalan süre (bilinmiyorsa INF)
+		var kal := INF
+		for j: Array in (_jplan if _konus0 else []):
+			if JEST_EL[int(j[2])] in [y, "iki"] and float(j[1]) > lt:
+				kal = minf(kal, float(j[0]) - JP_HAZIR - lt)
+		var bilinir := kal < INF
+		if not bilinir:
+			# Satırda bu kolun jesti kalmadı: sonraki satır en erken (satırın sonu + satır arası)
+			kal = (maxf(maxf(_json, _fxa3_satir) - lt, 0.0) if _konus0 else 0.0) + TUT_SATIR
+		var ix: Array = [0, 1, 4, 6, 8, 10] if k == 0 else [2, 3, 5, 7, 9, 11]
+		var w := _jy[ix[5]]
+		var tut := false
+		if s[0]:
+			s[0] = false
+			tut = w > TUT_W and kal < TUT_KISA
+		elif s[1]:
+			# Bilinen jest gelince bırakma anı ona göre uzar (kalkana dek); bilinmiyorsa mandaldaki an
+			if bilinir and kal < TUT_KISA:
+				s[9] = _t + kal + TUT_PAY
+			if (bilinir and kal > TUT_KISA + TUT_PAY) or _t > float(s[9]):
+				s[1] = false
+		elif w > TUT_W and bilinir and kal < TUT_YAKIN:
+			tut = true
+		if tut:
+			s[1] = true
+			s[2] = _t
+			s[9] = _t + maxf(kal, 0.0) + TUT_PAY
+			for c in 6:
+				s[3 + c] = _jy[ix[c]]
+		if not s[1]:
+			continue
+		var din := _jdin(k)
+		var b := smoothstep(0.0, TUT_IN, _t - float(s[2]))
+		hd[ix[0]] = lerpf(float(s[3]), din[0], b)
+		hd[ix[1]] = lerpf(float(s[4]), din[1], b)
+		# dirsek (eksi: bükük): dinlenmeye TUT_DIRSEK kadar iner, daha bükülmez
+		hd[ix[2]] = maxf(float(s[5]), lerpf(float(s[5]), din[2], (1.0 - TUT_DIRSEK) * b))
+		hd[ix[3]] = float(s[6])
+		hd[ix[4]] = float(s[7]) * (1.0 - 0.5 * b)
+		hd[ix[5]] = minf(float(s[8]), 1.0)
+	return hd
+
+
+## W20 FX-D KISMİ DİNLENME: iki jest arası JP_KISMI_ARA'dan kısa ve sonraki jest aynı eli (elleri) kullanıyorsa el sarkmaz:
+## önceki jestin pozundan dinlenmeye JP_KISMI_PAY kadar iner (bel önünde, dirsek yarı bükük), ağırlık 1'de kalır. Eskiden
+## 0,45 sn'den uzun arada hedef dinlenme pozu ve ağırlık 0'dı: kol yayla sarkıp (ω 7,5) sonraki jeste yeniden kalkıyor,
+## ağırlık 1 -> 0,48 -> 0,98 çukur yapıyordu (10a nihat konus jl; W19 FX-A kalan 9). İnsan aynı anlatım birimindeki jestler
+## arasında elleri tam indirmez (kısmi geri çekilme), uzun durakta indirir. Değişmiş hd döner (yalnız tutulan kolun
+## kanalları: x, z, dirsek, burulma, avuç, ağırlık)
+const JP_KISMI_ARA := 1.5
+const JP_KISMI_PAY := 0.5
+## Sn: önceki jestin pozundan kısmi poza geçiş (smoothstep; yay ayrıca yumuşatır)
+const JP_KISMI_IN := 0.5
+var _fxd_onc: Array = []          # W20 FX-D: önceki planın son biten jesti [mutlak bitiş, gi]
+
+
+func _fxd_kismi(lt: float, hd: PackedFloat32Array) -> PackedFloat32Array:
+	# Önceki (biten) jest ve sonraki jest (planda). Yeni satırın ilk jestinden önce önceki jest önceki planın son biten jestidir
+	# (_fxd_onc, mutlak): satır sınırında kol iniyordu (jo_sonra nihat2 D10A_N_01 -> D12_N_03: jest 7,2'de bitti, sonraki 8,03'te;
+	# ağırlık 0,08'e, el 15,5 cm indi). Sonraki jest bilinmiyorsa (satır sonu yakın, satır arası) tutuş JP_KISMI_ARA'yla sınırlı
+	var p1 := -1e9
+	var pg := -1
+	var n0 := 1e9
+	var ng := -1
+	for j: Array in _jplan:
+		if float(j[1]) <= lt:
+			if float(j[1]) > p1:
+				p1 = float(j[1])
+				pg = int(j[2])
+		elif float(j[0]) - JP_HAZIR > lt and float(j[0]) - JP_HAZIR < n0:
+			n0 = float(j[0]) - JP_HAZIR
+			ng = int(j[2])
+	if pg < 0 and _fxd_onc.size() == 2:
+		p1 = float(_fxd_onc[0]) - _jbas
+		pg = int(_fxd_onc[1])
+	if pg < 0 or lt - p1 >= JP_KISMI_ARA:
+		return hd
+	if ng >= 0:
+		if n0 - p1 >= JP_KISMI_ARA:
+			return hd
+	elif _konus0 and not (_json > 0.0 and _json - p1 < JP_KISMI_ARA):
+		return hd
+	var ej: String = JEST_EL[pg]
+	var en: String = JEST_EL[ng] if ng >= 0 else ej
+	var src: Array = JEST_MODEL[pg]
+	var k := smoothstep(0.0, JP_KISMI_IN, lt - p1) * JP_KISMI_PAY
+	# kol başına: [x, z, dirsek, burulma, avuç, ağırlık] kanalları ve dinlenme değerleri
+	for e: Array in [["r", [0, 1, 4, 6, 8, 10], [JP_DIN[0], arm_rest_z + JP_DIN[1], JP_DIN[4]], [src[0], arm_rest_z + src[1], src[4], src[6], src[8]]],
+			["l", [2, 3, 5, 7, 9, 11], [JP_DIN[2], -arm_rest_z - JP_DIN[3], JP_DIN[5]], [src[2], -arm_rest_z - src[3], src[5], src[7], src[9]]]]:
+		var y: String = e[0]
+		if not (ej in [y, "iki"] and en in [y, "iki"]):
+			continue
+		var ix: Array = e[1]
+		var din: Array = e[2]
+		var js: Array = e[3]
+		for c in 5:
+			var d0: float = din[c] if c < 3 else 0.0
+			hd[ix[c]] = lerpf(float(js[c]), d0, k)
+		hd[ix[5]] = 1.0
+	return hd
 
 
 ## Konuşmuyorken: el ağırlıkları ve burulma yayla söner (kollar boşta dalında iner)
@@ -1660,6 +1845,8 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 					dik_hiz = minf(dik_hiz, minf(DIK_ACI_HIZ * delta, DIK_KARE_EN) / qa)
 			_held_dik = move_toward(_held_dik, 1.0 if dik and not _held_on_kol else 0.0, dik_hiz)
 			_held.basis = held_basis().scaled(_held.basis.get_scale())
+			if FXE_KONUS_ESYA:
+				_konus_esya(delta, talking and dik)
 			if _held.has_meta("devir_q"):
 				# GDeri'li kişide dönüşü karenin sonunda GDeri yürütür (kol tween'lerinden sonra); burada son yerinde tutulur
 				var gd = (owner as Node).get_node_or_null("GDeri")
@@ -2056,7 +2243,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 				_elbow(elbow_r, -(0.25 + run * 1.0 + maxf(0.0, sw) * 0.25) * amp * held_r, k)
 		# Adımda iki kez inip kalkma, kalça yalpası, koşuda öne eğilme; baş sarsıntıyı dengeler
 		body.position.y = lerpf(body.position.y, (absf(sw) * 0.035 - 0.012 * run) * amp, gk)
-		_set_xz(body, lerpf(body.rotation.x, (0.06 + run * 0.14) * amp, k), lerpf(body.rotation.z, sw * 0.035 * amp, k))
+		_set_xz(body, lerpf(body.rotation.x, (0.06 + run * 0.14) * amp - (yuk_egim if activity == "carry" else 0.0), k), lerpf(body.rotation.z, sw * 0.035 * amp, k))
 		if head and not tut_yuru:     # W19Y (adım 14): eşya gösteren yürürken de başı eşyada kalır (hold_item'ın eğişi)
 			var wg := _player_glance() if stare_t > 0.0 else Vector3.INF      # sokak gözü: yürürken de başını çevirir
 			head.rotation = head.rotation.lerp(wg if wg != Vector3.INF else Vector3(-0.04 * run - absf(sw) * 0.03, 0, -sw * 0.03), k)
@@ -2261,7 +2448,9 @@ func _savrulma(k: float) -> void:
 
 func _set_xz(n: Node3D, x: float, z: float) -> void:
 	var r := n.rotation
-	if absf(r.y) > 0.01:
+	# W20 FX-F: gövdenin GDeri'nin yazdığı dönüş farkı (yaw_ofs) korunur (yoksa aşağıdaki dal onu karede %30 sıfıra çekiyordu)
+	var y0 := yaw_ofs if n == body and yaw_ofs != 0.0 and absf(r.y - yaw_ofs) < 0.01 else 0.0
+	if absf(r.y - y0) > 0.01:
 		# 0.99.139: bağdaştan kalkış (bacak Y'de büyük açıda): Euler bileşenleri tek tek sıfırlanırsa bacak garip
 		# ara pozlardan geçer; kuaterniyonla hedefe yumuşakça döner
 		n.quaternion = n.quaternion.slerp(Quaternion.from_euler(Vector3(x, 0.0, z)), 0.3)
@@ -2279,6 +2468,10 @@ func _knee(n: Node3D, a: float, k := 1.0) -> void:
 
 
 ## Yük taşıma kolları: önde tutulan yük (iki kol öne) ya da omuzda kalas (sağ el omuzdaki kalası tutar, sol kol serbest).
+## W20 FX-E (3. tur, #3b): önünde ağır yük taşıyan gövdesini hafifçe geriye verir (rad; yükün ağırlığı ayakların üstüne gelir).
+## Person.carry yazar (yük türüne göre); yürüyüşün öne eğimini (0,06) geri alır. GDERI_FX3E0=1 / GDERI_FX3EEGIM0=1: 0
+var yuk_egim := 0.0
+
 func _carry_arms(k: float) -> void:
 	if owner and owner.has_meta("shoulder_load"):
 		arm_r.rotation = arm_r.rotation.lerp(Vector3(-2.75, 0, 0.3), k)
@@ -2291,6 +2484,327 @@ func _carry_arms(k: float) -> void:
 	arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.72, 0, 0.2), k)
 	_elbow(elbow_l, -0.95, k)
 	_elbow(elbow_r, -0.95, k)
+
+
+## W20 FX-E (#53, 20 gedikteki işçiler: hamal modeli, sırtta çanta): tek elli tokmak/balta işinde BOŞ sol kol öne-dışa
+## açıktı (tokmak omuz -0,8 öne/-0,25 dışa, dirsek -0,7; balta -0,85/-0,1, dirsek -0,9): GDeri IS_KOL'da boş el de bebeğin
+## avucuna gittiğinden modelin uzun kolu bel hizasında öne-yana dümdüz, avuç açık havada ("T kol"; çürütücü: 20 hamal-1/2
+## bos on34). Gerçekte tek elle vuran işçinin boş kolu yanında sarkar: gövde işe eğikken kol dikeyde kalır (omuz açısı
+## gövdenin eğimini geri alır), dirsek hafif bükük, el uyluğun önünde; vuruşla (vur 0..1: kaldırış) gövdenin tepkisiyle
+## birkaç derece geri-ileri gider. GDERI_FXE0=1 / GDERI_FXEISKOL0=1: eski pozlar
+static var FXE_ISKOL := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXEISKOL0")
+## Tokmağın en yüksek kalkışı (omuz açısı, rad; eskisi 2,5)
+const ISKOL_KALK := 1.95
+
+## W20 FX-E (3. tur, #3c: 20 gedikteki hamallar) GERÇEK VURUŞ. Çürütücü 2: "tokmak bel hizasında BOŞLUĞA vuruyor, kalkan üst kol
+## başın yanında biçimsiz et kütlesi; balta göğsün önünde havayı kesiyor, ağzı yüzün önünden geçiyor". Kök: "hammer"/"chop"
+## pozları hedefsiz açı salınımıydı; vurulacak bir iş yoktu (WallFight.add_builders yalnız kişiyi koyuyordu). is_hedef verilince
+## (dünya noktası) vuruş açıları aletin GERÇEK ucundan çözülür (_vurus_coz): vuruş anında uç hedefe değer; kaldırışta üst kol en
+## çok VURUS_OMUZ (omuz hizasının altında), alet omzun dışında (kol dışa VURUS_DIS açık) kalkar, savuruş düzlemi yüzün
+## dışından geçer. GDERI_FX3E0=1 / GDERI_FX3EHAMAL0=1: hedef verilmez (eski salınım)
+var is_hedef := Vector3.INF
+var is_alet: Node3D = null
+var is_dinlen := false        # işi var ama vuracak yeri yok (WallFight._is_kur): alet elinde bekler
+var is_uc := Vector3.ZERO      # aletin vuran ucu (aletin yereli; görünen ağından ölçülür)
+var _vr_ag := 0                # ölçülen görünen ağ (model sonradan takılır: GDeri kavrama)
+var _vr_don := 0.0             # gövdenin köke göre son dönüşü (kare kare)
+var _vr_w := 0.0               # beklemeden vuruşa geçiş ağırlığı
+var _vr := []                  # vuruş açıları [omuz x, omuz z, dirsek x, gövde y dönüşü] ve hedefi
+const VURUS_OMUZ := 1.1
+const VURUS_DIS := 0.55
+const VURUS_KABAR := 0.16      # kalkışın ortasında dirsek gövdeden bu kadar daha açılır
+const VURUS_AC := 0.28         # vuruşta kolun en az dışa açıklığı: dirsek giysinin / çanta kayışının içinden geçmez
+## W20 FX-E onarım (20 hamal-1/3 on34, çürütücü engel: "çanta kayışı üst kola testere gibi giriyor"): hamal modelinde kayış omzun
+## önünden koltuk altına iner; üst kol gövdeye 12-20° açıkken pazının içi kayışın İÇİNDEN geçiyor, iki kaba ağın kesişimi yırtık deri
+## gibi görünüyordu (çizilen ağın çevrimdışı çözümü, E/model/ten2.py: vuruşta +12°, kalkışta +20° açıklıkta kesişim görünmüyor;
+## iri, sırtı yüklü adamın kolu zaten bu kadar açık durur). GDERI_FX3E0=1 / GDERI_FX3EKOLAC0=1: eski açıklık
+static var FX3E_KOLAC := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EKOLAC0")
+## Kol açılınca uç dışa kayar ve kazığa yetişmez: üst kol kendi ekseninde İÇE döner (dirsek dışta, ön kol işe doğru; gerçek vuruş),
+## çözücü omuz öne / üst kol dönüşü / dirsek üçlüsünü arar. Yetişmeyen işte açıklık bir basamak iner. Aletin yüzü (ağzı) çözülen
+## kola göre sapın çevresinde işe düz çevrilir (sabit SAP_DON yalnız eski kola uyuyordu)
+const KOLAC_VUR := [0.5, 0.36, 0.28]       # vuruşta üst kolun dışa açıklığı (rad), sırayla denenir
+const KOLAC_KALK := 0.95                    # tepede omuz z'si
+## Vuruş boyunca gövde eğimi 0,12 rad'ın ALTINDA kalır: GDeri._bacak_anim_mi eğik gövdede yere basmayı bırakıyor. Eğim 0,20 ile 0,08
+## arasında salınınca ayak kilidi her vuruşta açılıp yeniden kuruluyordu: ayak 15-25 cm yana adım atıp yerde geri kayıyordu
+## (20, tokmakçı ve baltacı: 25 sn'de 3,2 / 3,5 m kayma; eski salınımda 0,3 m)
+## W20 FX-E onarım (çürütücü engel: 20 hamal-3 hep dizleri bükük, öne devrilecek gibi): gövde kökten (ayak bileğinden) eğiliyor; 0,11
+## rad'da kalça 10 cm öne kayıyor, hamalın gövdesi zaten kökün 18 cm önünde: kalça basan ayakların 20-25 cm önündeydi (is_yer
+## IS_AYAK=1: işçi 2 kalça z 0,23, ayaklar -0,05 / 0,04). Kalçadan eğmek (gövdeyi geri kaydırmak) denendi: ayakların evi de gövdeyle
+## kaydı, kayma 0,1 -> 0,8 m. Gövde vuruş boyunca dik ve sabit (0,03), işi kol görür; iş 10 cm yakında (WallFight.DIK_PAY).
+## GDERI_FX3E0=1 / GDERI_FX3EDIK0=1: 0,05-0,11 rad salınan eğim
+static var FX3E_DIK := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EDIK0")
+static var VURUS_EGIM := 0.03 if FX3E_DIK else 0.11
+static var VURUS_EGIM_SAL := 0.0 if FX3E_DIK else 0.06   # kaldırışta gövde bu kadar doğrulur
+## W20 FX-E onarım: hedef bel üstündeyken (20: kazık başı 0,82-0,89 m) ön kol yataya yaklaşıyor, alet ona sabit açıda: tokmağın yüzü
+## kazığa 14-21° eğik iniyordu (kenarıyla vuruyordu). Gerçek vuruşta fark bilekten gelir: vuruşta bilek işe doğru bükülür (en çok
+## VBILEK_EN), kaldırışta geri kurulur (VBILEK_KUR), iniş sonunda açılır. GDERI_FX3E0=1 / GDERI_FX3EVBILEK0=1: sap ön kola hep sabit
+static var FX3E_VBILEK := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EVBILEK0")
+const VBILEK_EN := 0.3
+const VBILEK_KUR := 0.3
+var _vr_sap = null             # aletin çözümden önceki yönü (her çözüm buradan başlar: pay birikmez)
+var _vr_alt: Node3D = null     # onun aleti
+var _vr_duz := Basis.IDENTITY  # aletin bilek payı katılmamış yönü (vuruş çözümünden)
+var _vr_byt := 0.0             # vuruş anındaki bilek payı (rad, aletin yan ekseninde)
+const VURUS_PAY := 0.07        # çözülen vuruşta ucun hedefe en çok uzaklığı (m); fazlası boşluğa vurmaktır
+
+func _vurus_var() -> bool:
+	return is_hedef != Vector3.INF and is_instance_valid(is_alet) and arm_r != null and elbow_r != null \
+			and is_alet.get_parent() == elbow_r
+
+
+## Aletin vuran ucu: görünen ağının sap ucundaki (+z) yarısında en alçak (-y: vuran ağız) köşelerinin ortası
+func _vurus_uc() -> void:
+	var inv := is_alet.global_transform.affine_inverse()
+	var v := PackedVector3Array()
+	_vr_ag = 0
+	for m in is_alet.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		_vr_ag += int(mi.get_instance_id() % 1000003)
+		var x := inv * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(si)
+			if not a.is_empty() and a[Mesh.ARRAY_VERTEX] != null:
+				for q: Vector3 in a[Mesh.ARRAY_VERTEX]:
+					v.append(x * q)
+	var zen := -INF
+	for q in v:
+		zen = maxf(zen, q.z)
+	var alt := INF
+	for q in v:
+		if q.z > zen * 0.55:
+			alt = minf(alt, q.y)
+	var top := Vector3.ZERO
+	var n := 0
+	for q in v:
+		if q.z > zen * 0.55 and q.y < alt + 0.012:
+			top += q
+			n += 1
+	if n > 0:
+		is_uc = top / n
+
+
+## Vuruş anının açıları: aletin ucu hedefe en yakın (kaba ızgara, sonra inceltme). Gövde VURUS_EGIM eğik
+func _vurus_coz() -> void:
+	if FX3E_VBILEK:
+		if _vr_alt != is_alet:
+			_vr_alt = is_alet
+			_vr_sap = is_alet.basis
+		is_alet.basis = _vr_sap
+		_vr_byt = 0.0
+	_vurus_coz_sap()
+	_vr_duz = is_alet.basis
+	if not FX3E_KOLAC or _vr.is_empty() or float(_vr[4]) > VURUS_PAY:
+		return
+	for i in (4 if FX3E_VBILEK else 2):
+		# Vuruş anında yüzün (aletin -y'si) dünyada aşağıya açısı, sapın çevresinde
+		var ks := [body.rotation, arm_r.rotation, elbow_r.rotation]
+		body.rotation.x = VURUS_EGIM
+		arm_r.rotation = Vector3(float(_vr[0]), float(_vr[7]), float(_vr[1]))
+		elbow_r.rotation = Vector3(float(_vr[2]), 0, 0)
+		var asagi := is_alet.global_basis.orthonormalized().inverse() * Vector3.DOWN
+		body.rotation = ks[0]
+		arm_r.rotation = ks[1]
+		elbow_r.rotation = ks[2]
+		var don := clampf(Vector2(0, -1).angle_to(Vector2(asagi.x, asagi.y)), -0.7, 0.7)
+		var yat := 0.0      # yüzün sap boyunca eğimi (sap yatay değil): bilekten, toplam en çok VBILEK_EN
+		if FX3E_VBILEK:
+			yat = clampf(_vr_byt + atan2(-asagi.z, Vector2(asagi.x, asagi.y).length()), -VBILEK_EN, VBILEK_EN) - _vr_byt
+		if absf(don) < 0.03 and absf(yat) < 0.03:
+			return
+		var eb := is_alet.basis
+		var ev := _vr
+		var ed := [_vr_duz, _vr_byt]
+		_vr_duz = (_vr_duz.orthonormalized() * Basis(Vector3.BACK, don)).scaled(eb.get_scale())
+		_vr_byt += yat
+		_vurus_bilek(0.0)
+		_vurus_coz1()
+		if float(_vr[4]) > maxf(float(ev[4]) + 0.01, 0.03):
+			is_alet.basis = eb
+			_vr = ev
+			_vr_duz = ed[0]
+			_vr_byt = ed[1]
+			return
+
+
+## Aletin yönü: vuruşta (kalk 0) çözülen bilek payı, kalkışta (kalk 1) geri kurulmuş bilek
+func _vurus_bilek(kalk: float) -> void:
+	is_alet.basis = (_vr_duz.orthonormalized() * Basis(Vector3.RIGHT, lerpf(_vr_byt, -VBILEK_KUR if FX3E_VBILEK else 0.0, kalk))).scaled(_vr_duz.get_scale())
+
+
+func _vurus_coz_sap() -> void:
+	_vurus_coz1()
+	# Hedef bel üstündeyse (fıçının tepesindeki kazık) sap önkola daha dik tutulur: en iyi erişen sap açısı kalır
+	var sm: Array = is_alet.get_meta("sap", [])
+	if sm.is_empty() or float(_vr[4]) < 0.03:
+		return
+	var sc := is_alet.basis.get_scale()
+	var en: Array = _vr
+	var esap: Basis = is_alet.basis
+	for sap: float in [0.7, 0.4, 0.1, -0.2]:
+		is_alet.basis = (Basis(Vector3.RIGHT, sap) * Basis(Vector3.BACK, float(sm[1]))).scaled(sc)
+		_vurus_coz1()
+		if float(_vr[4]) < float(en[4]) - 0.01:
+			en = _vr
+			esap = is_alet.basis
+	_vr = en
+	is_alet.basis = esap
+
+
+func _vurus_coz1() -> void:
+	if FX3E_KOLAC:
+		var eni: Array = []
+		for ac: float in KOLAC_VUR:
+			_vurus_coz_ac(ac)
+			if eni.is_empty() or float(_vr[4]) < float(eni[4]) - 0.01:
+				eni = _vr
+			if float(eni[4]) < 0.03:
+				break
+		_vr = eni
+		return
+	var ks := [body.rotation, arm_r.rotation, elbow_r.rotation]
+	body.rotation.x = VURUS_EGIM
+	var en := [-0.7, 0.1, -0.4]
+	var enm := INF
+	var adim := [0.15, 0.1, 0.15]
+	for tur in 4:
+		var m: Array = en.duplicate()
+		var n := 7 if tur == 0 else 2
+		for i in range(-n, n + 1):
+			for j in range(-n if tur > 0 else -3, (n if tur > 0 else 3) + 1):
+				for l in range(-n, n + 1):
+					var ax := clampf(float(m[0]) + i * float(adim[0]), -1.25, 0.1)
+					var az := clampf(float(m[1]) + j * float(adim[1]), VURUS_AC, 0.6)
+					var ex := clampf(float(m[2]) + l * float(adim[2]), -1.9, -0.12)
+					arm_r.rotation = Vector3(ax, 0, az)
+					elbow_r.rotation = Vector3(ex, 0, 0)
+					var d := (is_alet.global_transform * is_uc).distance_to(is_hedef) + absf(ex + 0.45) * 0.004
+					if d < enm:
+						enm = d
+						en = [ax, az, ex]
+		for a in 3:
+			adim[a] = float(adim[a]) * 0.4
+	body.rotation = ks[0]
+	arm_r.rotation = ks[1]
+	elbow_r.rotation = ks[2]
+	_vr = [en[0], en[1], en[2], is_hedef, enm, owner.global_transform, body.rotation.y, 0.0]
+
+
+## Üst kol dışa ac kadar açıkken uca en yakın [omuz öne, üst kolun kendi ekseninde dönüşü, dirsek]
+func _vurus_coz_ac(ac: float) -> void:
+	var ks := [body.rotation, arm_r.rotation, elbow_r.rotation]
+	body.rotation.x = VURUS_EGIM
+	# Arama düğüm yazmadan: ucun üst kol çerçevesindeki yeri yalnız dirseğe bağlı, omuz yalnız çevirir (ölçüldü: 6,4 ms → 1,2 ms, sonuç aynı)
+	var uc := elbow_r.global_transform.affine_inverse() * (is_alet.global_transform * is_uc) * elbow_r.scale
+	var ust := (arm_r.get_parent() as Node3D).global_transform
+	var om := ust * arm_r.position
+	var en := [-0.7, 0.0, -0.4]
+	var enm := INF
+	var adim := [0.15, 0.15, 0.15]
+	for tur in 4:
+		var m: Array = en.duplicate()
+		var n := 7 if tur == 0 else 2
+		var exs := PackedFloat32Array()
+		var ucs := PackedVector3Array()
+		for l in range(-n, n + 1):
+			var ex := clampf(float(m[2]) + l * float(adim[2]), -1.9, -0.12)
+			exs.append(ex)
+			ucs.append((elbow_r.position + uc.rotated(Vector3.RIGHT, ex)) * arm_r.scale)
+		for i in range(-n, n + 1):
+			var ax := clampf(float(m[0]) + i * float(adim[0]), -1.25, 0.1)
+			var bx := ust.basis * Basis.from_euler(Vector3(ax, 0, ac))
+			for j in range(-mini(n, 6), mini(n, 6) + 1):
+				var don := clampf(float(m[1]) + j * float(adim[1]), -0.9, 0.9)
+				var b := bx * Basis(Vector3.UP, don)
+				var ek := absf(don) * 0.004
+				for l in exs.size():
+					var d := (om + b * ucs[l]).distance_to(is_hedef) + absf(exs[l] + 0.45) * 0.004 + ek
+					if d < enm:
+						enm = d
+						en = [ax, don, exs[l]]
+		for a in 3:
+			adim[a] = float(adim[a]) * 0.4
+	var e := (Basis.from_euler(Vector3(float(en[0]), 0, ac)) * Basis(Vector3.UP, float(en[1]))).get_euler()
+	body.rotation = ks[0]
+	arm_r.rotation = ks[1]
+	elbow_r.rotation = ks[2]
+	_vr = [e.x, e.z, en[2], is_hedef, enm, owner.global_transform, body.rotation.y, e.y]
+
+
+func _vurus(k: float, tempo: float, bukum: float) -> void:
+	# Gövde köke göre dönüyorsa (GDeri._donus_yumusat: kökün ani dönüşü gövdeye 0,45 sn'de geçer) vuruş dönüş bitince çözülür:
+	# dönerken çözülünce kök yerinde olduğundan bir daha çözülmüyordu (20o tokmakçı: uç hedeften 1,31 m uzakta, alet hep elde bekliyor)
+	var don := absf(angle_difference(_vr_don, body.rotation.y)) > 0.002
+	_vr_don = body.rotation.y
+	if don:
+		_vr = []
+		_vr_w = 0.0
+		_vurus_dinlen(k)
+		return
+	if not _vr.is_empty():
+		# Kişi yerinden oynadıysa (itilme, dönüş) açılar yeni yerinden
+		var g0: Transform3D = _vr[5]
+		if g0.origin.distance_to(owner.global_position) > 0.03 or g0.basis.z.angle_to(owner.global_basis.z) > 0.04 \
+				or absf(angle_difference(float(_vr[6]), body.rotation.y)) > 0.04:
+			_vr = []
+	if _vr.is_empty() or _vr[3] != is_hedef or Engine.get_process_frames() % 30 == 0:
+		var ag := 0
+		for m in is_alet.find_children("*", "MeshInstance3D", true, false):
+			if (m as MeshInstance3D).mesh != null and (m as MeshInstance3D).is_visible_in_tree():
+				ag += int(m.get_instance_id() % 1000003)
+		if _vr.is_empty() or _vr[3] != is_hedef or (ag != _vr_ag and ag != 0):
+			_vurus_uc()
+			_vurus_coz()
+	if float(_vr[4]) > VURUS_PAY:
+		_vr_w = 0.0
+		_vurus_dinlen(k)      # uç hedefe yetişmiyor: havaya vurmaz
+		return
+	var ph := fmod(_t * tempo, 1.0)
+	# Kaldırış yavaş, tepede kısa duruş, hızlanan iniş, vuruşta kısa duraklama ve sekme
+	var kalk := 0.0
+	if ph < 0.12:
+		kalk = 0.0
+	elif ph < 0.6:
+		kalk = smoothstep(0.12, 0.6, ph)
+	elif ph < 0.72:
+		kalk = 1.0
+	elif ph < 0.86:
+		kalk = 1.0 - pow((ph - 0.72) / 0.14, 2.0)
+	else:
+		kalk = 0.07 * sin((ph - 0.86) / 0.14 * PI)
+	# Kaldırışta önce dirsek bükülür (alet gövdeye yakın kalkar), inişte omuz önden gider, bilek kamçısı
+	var kd := pow(kalk, 0.8)
+	_vr_w = 1.0 if _vr_w > 0.97 else lerpf(_vr_w, 1.0, k * 0.5)      # beklemeden vuruşa yumuşak giriş (tek karede sıçrama yok)
+	arm_r.rotation = arm_r.rotation.lerp(Vector3(lerpf(float(_vr[0]), -VURUS_OMUZ, kalk), lerpf(float(_vr[7]), 0.0, kalk),
+			lerpf(float(_vr[1]), maxf(KOLAC_KALK, float(_vr[1])) if FX3E_KOLAC else VURUS_DIS, kalk) + VURUS_KABAR * sin(kalk * PI)), _vr_w)
+	_elbow(elbow_r, lerpf(float(_vr[2]), minf(-bukum, float(_vr[2]) - 0.25), kd), _vr_w)
+	if FX3E_VBILEK:
+		_vurus_bilek(kalk)
+		is_alet.basis = (_vr_sap as Basis).orthonormalized().slerp(is_alet.basis.orthonormalized(), _vr_w).scaled(_vr_duz.get_scale()) if _vr_w < 0.999 else is_alet.basis
+	var egim := VURUS_EGIM - VURUS_EGIM_SAL * kalk
+	body.rotation.x = egim if absf(body.rotation.x - egim) < 0.08 else lerpf(body.rotation.x, egim, k)
+	_is_bos_kol(egim, kalk, k)
+	if head:
+		head.rotation = head.rotation.lerp(Vector3(0.38, 0.3, 0), k)
+
+
+## Vuracak yer yokken: alet eli belin önünde, öbür kol sarkık
+func _vurus_dinlen(k: float) -> void:
+	arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.12, 0, 0.42 if FX3E_KOLAC else 0.2), k)
+	_elbow(elbow_r, -0.75, k)
+	body.rotation.x = lerpf(body.rotation.x, 0.02, k)
+	_is_bos_kol(0.02, 0.0, k)
+	if head:
+		head.rotation = head.rotation.lerp(Vector3(0.1, sin(_t * 0.4) * 0.25, 0), k)
+
+
+func _is_bos_kol(egim: float, vur: float, k: float) -> void:
+	# Dünyada dikeyin biraz önü: gövde egim kadar öne eğikse (+x) sarkık kol gövdeyle geriye döner; omuz -x'e (öne) o kadar
+	# açılır (stüdyo tepsi_kare t1-t2: +egim'de el kalçanın arkasında, -egim'de önünde). Tokmak kalkarken kol biraz geri
+	var x := -egim - 0.08 + vur * 0.06
+	arm_l.rotation = arm_l.rotation.lerp(Vector3(x, 0, -arm_rest_z + 0.02), k)
+	_elbow(elbow_l, -0.32 - vur * 0.08, k)
 
 
 ## Önündeki arabanın tutamağını iki eliyle kavrar (Kurye Zeki): yürürken de, dururken de
@@ -2621,23 +3135,53 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			body.rotation.x = lerpf(body.rotation.x, 0.16, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.45, -0.12 + sin(t * 0.3) * 0.08, 0), k)
+		"chop", "hammer" when is_dinlen:
+			_vurus_dinlen(k)
+		"chop" when _vurus_var():
+			_vurus(k, 0.95, 1.0)
+		"hammer" when _vurus_var():
+			_vurus(k, 0.85, 1.0)
 		"chop":
 			arm_r.rotation = Vector3(-0.7 - absf(sin(t * 8.0)) * 0.25, 0, 0.2)
 			_elbow(elbow_r, -0.6 - absf(sin(t * 8.0)) * 0.5)
-			_elbow(elbow_l, -0.9, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.85, 0, -0.1), k)
 			body.rotation.x = lerpf(body.rotation.x, 0.1, k)
+			if FXE_ISKOL:
+				_is_bos_kol(0.1, absf(sin(t * 8.0)), k)
+			else:
+				_elbow(elbow_l, -0.9, k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.85, 0, -0.1), k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.35, sin(t * 0.5) * 0.1, 0), k)
 		"hammer":
 			var ph := fmod(t * 1.4, 1.0)
 			var swing := -2.5 + pow(ph, 3.0) * 1.9 if ph < 0.85 else -0.6 - (ph - 0.85) / 0.15 * 1.9
-			arm_r.rotation = Vector3(swing, 0, 0.15)
-			# Çekiç kalkarken dirsek bükülür, inerken kol açılır
-			_elbow(elbow_r, -1.3 * (1.0 - clampf((swing + 2.5) / 1.9, 0.0, 1.0)) - 0.2)
-			_elbow(elbow_l, -0.7, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.8, 0, -0.25), k)
+			var kalk := 0.0
+			if FXE_ISKOL:
+				# W20 FX-E (#53): tokmak baş hizasına kalkar (omuz en çok ISKOL_KALK); -2,5 rad'da (143°) üst kol başın üstünde
+				# arkaya, el başın arkasında, modelin omzu deri bükümüyle kesik görünüyordu (20 hamal-1 on34/yan #1-#7). Evre de
+				# gerçek vuruş sırasında: yavaş kaldırış (0-0,55), tepede kısa duruş, hızlanan iniş (0,65-0,8), vuruşta kısa
+				# sekme. Eskisinde kol yavaş iniyor, ph 0,85'te tek karede 0,73 rad sıçrıyor, 0,1 sn'de geri kalkıyordu
+				if ph < 0.55:
+					kalk = smoothstep(0.0, 0.55, ph)
+				elif ph < 0.65:
+					kalk = 1.0
+				elif ph < 0.8:
+					kalk = 1.0 - pow((ph - 0.65) / 0.15, 2.0)
+				else:
+					kalk = 0.05 * sin((ph - 0.8) / 0.2 * PI)
+				swing = lerpf(-0.6, -ISKOL_KALK, kalk)
+				arm_r.rotation = Vector3(swing, 0, 0.15)
+				_elbow(elbow_r, -0.2 - 1.15 * kalk)
+			else:
+				arm_r.rotation = Vector3(swing, 0, 0.15)
+				# Çekiç kalkarken dirsek bükülür, inerken kol açılır
+				_elbow(elbow_r, -1.3 * (1.0 - clampf((swing + 2.5) / 1.9, 0.0, 1.0)) - 0.2)
 			body.rotation.x = lerpf(body.rotation.x, 0.18, k)
+			if FXE_ISKOL:
+				_is_bos_kol(0.18, kalk, k)
+			else:
+				_elbow(elbow_l, -0.7, k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.8, 0, -0.25), k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.35, 0, 0), k)
 		"paint":
@@ -2684,6 +3228,8 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 				head.rotation = head.rotation.lerp(Vector3(0.4, 0, 0), k)
 		"carry":
 			_carry_arms(k)
+			if yuk_egim > 0.0:
+				body.rotation.x = lerpf(body.rotation.x, -yuk_egim * 0.7, k)
 			# Yük taşıyan da nefes alır, ağırlığını yükün altında hafifçe değiştirir (yoksa bütünüyle donuk duruyordu)
 			if speed < 0.2:
 				var br := sin(_t * 1.7)
@@ -3407,11 +3953,16 @@ func _emote_yeni(kind: String) -> void:
 	tw.set_speed_scale(_em_hiz)
 	if EMOTE_IZ:
 		print("EMOTEIZ kalk %d %s hiz=%.3f %s" % [Engine.get_process_frames(), str(owner.get_meta("gderi_model", owner.name)), _em_hiz, kind])
+	var acik := kind == "surprise" and not _fxd0
+	if acik:
+		irk_acik += 1      # W20 FX-D: irkilen el açık (GDeri _fxd_parmak); dönüş başlayınca kapanmaya başlar
 	if not _emote_yeni_tw(kind, tw):
 		_emote_tw(kind, tw)
 	await tw.finished
+	if acik:
+		irk_acik = maxi(0, irk_acik - 1)
 	if is_instance_valid(owner) and owner.is_inside_tree() and _em_aktif == 1 and _em_kol:
-		var dw := _emote_donus(_em_once)
+		var dw := _emote_donus(_em_once, IRK_DON_EN if acik else 0.0)
 		await dw.finished
 	_em_aktif -= 1
 	lock -= 1
@@ -3474,7 +4025,7 @@ func _em_tek() -> Array:
 
 
 ## Kilit bırakılmadan önceki poza SINE dönüş; kalkık kol önce dirsekten bükülüp yana açılır
-func _emote_donus(once: Dictionary) -> Tween:
+func _emote_donus(once: Dictionary, en_az := 0.0) -> Tween:
 	# Dönüş süresi: bebeğin elinin dönüş eğrisi boyunca EMOTE_ORNEK noktada (Bezier ya da Euler arası) SINE hız tepesi, modelin
 	# elinin bu dönüşteki düz yolunun bebeğinkine oranıyla ölçeklenip EMOTE_DON_V'yi aşmayacak süre
 	var tepe := 0.0
@@ -3516,6 +4067,7 @@ func _emote_donus(once: Dictionary) -> Tween:
 			m_duz = maxf(m_duz, (el[i] as Vector3).distance_to(_em_el0[i]))
 		olc = clampf(m_duz / b_duz, EMOTE_OLC.x, EMOTE_OLC.y)
 	var sure := clampf(tepe * olc / v_don, EMOTE_DON_EN, EMOTE_DON_UST)
+	sure = maxf(sure, en_az)      # W20 FX-D: irkilmenin dönüşü en az IRK_DON_EN
 	if EMOTE_IZ:
 		print("EMOTEIZ donus %d %s yol=%.3f sure=%.3f" % [Engine.get_process_frames(), str(owner.get_meta("gderi_model", owner.name)), olc, sure])
 	var dw := owner.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -3658,6 +4210,46 @@ const EMOTE_HIZ_EN := {"cheer": 1.0, "wave": 1.0}
 ## 4,99 m/s (t8_e30), hız 1,087 ile facepalm 4,69 (t7_e30); hızla orantılayınca 1,15'te wave 5,16, facepalm 4,96-5,26
 ## (t7/t9; plan < 5). 1,08 / 1,05'te ≤ 4,85 / 4,80
 const EMOTE_HIZ_UST := {"wave": 1.08, "facepalm": 1.05}
+## W20 FX-D İRKİLME ZAMANLAMASI: 3 D3_H_17 (Hikmet) şeridinde el kalçadan göğse 2-3 karede fırlıyor, tepede 0,1 sn durup
+## 0,4-0,5 sn'de iniyordu (kalkış 0,45 sn SINE: hız ortada tepe, varışta yine sert yavaşlama; tutuş EMOTE_IRK_IN 0,1;
+## dönüş elin yolundan EMOTE_DON_EN 0,4'e). İnsan irkilmesi: hızlı başlar, göğse yavaşlayarak varır (hız tepesi yolun
+## ilk üçte birinde: _fxd_irk_e, hız ve ivme iki uçta 0), el göğüste bir an kalıp hafifçe iner (IRK_TUT), sonra yavaş
+## bırakılır (IRK_DON_EN). El açık (irk_acik: GDeri parmakları açar). GDERI_FXD0=1: W19 FX-A dalı
+const IRK_KALK := 0.6
+const IRK_TUT := 0.55
+const IRK_DON_EN := 0.85
+var irk_acik := 0
+
+
+## Hız profili t(1-t)² (tepe t = 1/3): konum 6t² - 8t³ + 3t⁴
+static func _fxd_irk_e(t: float) -> float:
+	t = clampf(t, 0.0, 1.0)
+	return t * t * (6.0 - 8.0 * t + 3.0 * t * t)
+
+
+## W20 FX-D İRKİLME 2 (onarım; çürütücü önemli, 3 Hikmet D3_H_17 6,5: "öbür kol düz, kalçanın ~10 cm dışında; kalkış 0,2-0,25
+## sn'de bitiyor"). Ölçü (onarim/olc/irk_i0.txt, kol_olc H:hikmet emote=3:surprise): kilit başında sarkıtma kalkınca öbür kol
+## bebeğin dinlenme açıklığına döner, hedefi (x -0,18, z 0,05 dışa) ve gecikmeli/yavaş başlayan eğrisi onu tutmuyordu: sol el
+## 0,17 sn'de yan 27,1 -> 36,9 cm dışa, sonra 30,7'de (dinlenmenin 3,6 cm dışı) kaldı; baskın el 0,2 sn'de h 0,24 -> 0,72
+## (yolun %75'i). Öbür kol öne ve içe (uyluğun önü, dirsek bükük) gecikmesiz, hızlı başlayan eğriyle (sarkıtmanın bıraktığı
+## yeri hemen alır); baskın kol IRK_KALK2 sn'de _fxd_irk_e ile smoothstep'in ortalamasıyla (hız tepesi yolun ~%40'ında).
+## GDERI_FXDIRK0=1: W20 FX-D tur 1 dalı
+static var _irk0 := OS.has_environment("GDERI_FXDIRK0")
+const IRK_KALK2 := 0.75
+const IRK_O := Vector3(-0.26, 0.09, -0.8)       # öbür kol: x, içe z, dirsek (kalkış)
+const IRK_O_TUT := Vector3(-0.22, 0.09, -0.7)    # öbür kol tutuşta
+
+
+static func _fxd_irk_e2(t: float) -> float:
+	t = clampf(t, 0.0, 1.0)
+	return 0.5 * (_fxd_irk_e(t) + t * t * (3.0 - 2.0 * t))
+
+
+static func _fxd_irk_o(t: float) -> float:
+	t = clampf(t, 0.0, 1.0)
+	return 1.0 - pow(1.0 - t, 2.5)
+
+
 func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 	var tek := _em_tek()
 	var K: Node3D = tek[0]
@@ -3665,6 +4257,48 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 	var zs: float = tek[2]
 	var sol := K == arm_l
 	match kind:
+		"surprise" when not _fxd0 and not _fxa0:
+			# W20 FX-D: W19 FX-A pozu (baskın el göğse, öbürü uyluk önüne, biraz geç) _fxd_irk_e eğrisiyle; tutuş IRK_TUT
+			var O: Node3D = arm_r if K == arm_l else arm_l
+			var DO: Node3D = elbow_r if K == arm_l else elbow_l
+			var e := _fxd_irk_e if _irk0 else _fxd_irk_e2
+			var kalk := IRK_KALK if _irk0 else IRK_KALK2
+			tw.set_parallel(true)
+			tw.tween_property(K, "rotation", _ek(Vector3(-0.42, -0.32 * zs, -0.15 * zs), sol), kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+			if D:
+				tw.tween_property(D, "rotation:x", -1.6, kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+			if _irk0:
+				tw.tween_property(O, "rotation", _ek(Vector3(-0.18, 0, 0.05 * -zs), not sol), IRK_KALK * 0.9).set_delay(0.08) \
+						.set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+				if DO:
+					tw.tween_property(DO, "rotation:x", -0.7, IRK_KALK * 0.9).set_delay(0.08).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+			else:
+				# W20 FX-D İRKİLME 2: öbür kol öne/içe, gecikmesiz (z işareti: zs baskın kolun dışı; öbür kolun içi aynı işaret)
+				tw.tween_property(O, "rotation", _ek(Vector3(IRK_O.x, 0, IRK_O.y * zs), not sol), kalk * 0.8) \
+						.set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(_fxd_irk_o)
+				if DO:
+					tw.tween_property(DO, "rotation:x", IRK_O.z, kalk * 0.8).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(_fxd_irk_o)
+			tw.tween_property(body, "rotation:x", -0.08, kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+			if head:
+				tw.tween_property(head, "rotation:x", -0.15, kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+			if brows:
+				tw.tween_property(brows, "position:y", _brow_y0 + 0.03, kalk * 0.6)
+			tw.set_parallel(false)
+			# Tutuş: el göğüste kalır, gövde ve el yavaşça biraz iner (donuk değil)
+			tw.tween_property(K, "rotation", _ek(Vector3(-0.36, -0.3 * zs, -0.15 * zs), sol), IRK_TUT)
+			if D:
+				tw.parallel().tween_property(D, "rotation:x", -1.5, IRK_TUT)
+			if _irk0:
+				tw.parallel().tween_property(O, "rotation", _ek(Vector3(-0.14, 0, 0.05 * -zs), not sol), IRK_TUT)
+				if DO:
+					tw.parallel().tween_property(DO, "rotation:x", -0.6, IRK_TUT)
+			else:
+				tw.parallel().tween_property(O, "rotation", _ek(Vector3(IRK_O_TUT.x, 0, IRK_O_TUT.y * zs), not sol), IRK_TUT)
+				if DO:
+					tw.parallel().tween_property(DO, "rotation:x", IRK_O_TUT.z, IRK_TUT)
+			tw.parallel().tween_property(body, "rotation:x", -0.05, IRK_TUT)
+			if head:
+				tw.parallel().tween_property(head, "rotation:x", -0.1, IRK_TUT)
 		"surprise" when not _fxa0:
 			# W19 FX-A İRKİLME (asimetrik): 3 D3_H_17 şeridinde (iki puanlayıcı 4/4) iki el omuz/çene hizasında ayna simetrisinde
 			# ("ta-da", dirsekler yana), el 2 karede kalçadan omza fırlıyordu. İnsan irkilmesi: baskın el göğse (sternum) gelir,
@@ -3983,6 +4617,35 @@ func _devir_don(delta: float, ilerle: bool) -> void:
 	_held.set_meta("devir_q", qn)
 
 
+## W20 FX-E (#6, 12 Nihat formu gösterir): gösterilen eşyayı tutan kol konuşurken kilitliydi (hold_item'ın tutuş pozu, lock):
+## el ve kâğıt 12 karelik şeritte kıpırtısız, konuşan kişinin canlı jestli gövdesinde donuk duruyordu. Gerçekte kâğıdı
+## gösteren konuşurken onu söze eşlik eden küçük vuruşlarla oynatır (birkaç cm, 0,5-1 Hz). Tutuş düğümü (dirseğe bağlı;
+## GDeri el kâğıdı ondan kavrar, kâğıt çizilen elle gider) konuşurken düşük frekanslı birkaç sinüsün toplamı kadar kayar
+## (kişiye göre evre; ağırlık KE_GECIS'te açılıp kapanır). Okunan (iki el), devirde kayan, yere konan eşyaya dokunmaz.
+## GDERI_FXE0=1 / GDERI_FXEKONUS0=1: eski yol
+static var FXE_KONUS_ESYA := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXEKONUS0")
+const KE_GECIS := 0.45
+const KE_GENLIK := Vector3(0.012, 0.022, 0.014)
+var _ke_w := 0.0
+var _ke_t := 0.0
+
+func _konus_esya(delta: float, talking: bool) -> void:
+	var m: Node = _held.get_child(0) if _held.get_child_count() > 0 else null
+	var serbest: bool = not (_held.has_meta("devir_q") or _held.has_meta("devir_kay") or _held.has_meta("gd_devir") \
+			or _held.has_meta("fxe_koy") or (m != null and m.has_meta("gd_devir")) or not _held.has_meta("rig_taban") \
+			or (owner != null and owner.get("_devir_veren") == true))
+	var w0 := _ke_w
+	_ke_w = move_toward(_ke_w, 1.0 if talking and serbest else 0.0, delta / KE_GECIS)
+	if not serbest or (w0 <= 0.0 and _ke_w <= 0.0):
+		return
+	_ke_t += delta
+	var ph := float(owner.get_instance_id() % 997) * 0.37 if owner != null else 0.0
+	var t := _ke_t
+	var o := Vector3(sin(t * 1.9 + ph), sin(t * 2.7 + ph * 1.3) * 0.6 + sin(t * 1.15 + ph * 0.7) * 0.4,
+		sin(t * 1.5 + ph * 0.5)) * KE_GENLIK * smoothstep(0.0, 1.0, _ke_w)
+	_held.position = (_held.get_meta("rig_taban") as Vector3) + o
+
+
 func hold_item(model: Node3D, read := false, spin := true) -> void:
 	release_item()
 	_held_on_kol = model.has_meta("on_kol")
@@ -3995,6 +4658,8 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	# Okurken kitap göğüs hizasında, yüzden bir karış önde, okuyana doğru eğik (eskiden el yüze kadar kalkıyordu:
 	# kısa kollu çocukta kitap yüzün içine giriyordu, Edirne kütüphanesi)
 	n.position = Vector3(0, -0.3, 0.16) if read else Vector3(0, -0.3, 0.1)
+	n.set_meta("rig_taban", n.position)      # W20 FX-E: konuşurken kayan gösterilen eşyanın dayanağı (_konus_esya)
+	_ke_w = 0.0
 	if model.get_parent():
 		model.get_parent().remove_child(model)
 	n.add_child(model)
@@ -4044,11 +4709,37 @@ func release_item() -> void:
 ## hold_item'da hemen başlıyor ve karışımda eşyası taşınmayan yollarda (gösterilen yaprak, devir, tepsi, okunan) el eşyadan
 ## denetime açık karede 2-9 cm ayrılabiliyor (12:nihat iç oğlanı f=110), 12:nihat'ta LOOKAUDIT raw (walk) 6/10 koşuda çıkıyor
 ## (kapalıyken 0/8); bu yollar W20 FX-E'de (elden ele, eşya) birlikte ele alınacak
-static var HOLD_YOKLA := OS.has_environment("GDERI_YOKLA1")
+## W20 FX-E: VARSAYILAN AÇIK. LOOKAUDIT'in YOKLA ile ilgisi yok: kökü otomatik testte iç oğlanının ışınlanması (OtagHall.page_walk
+## FXE_ISIN); kapalıyken de çıkıyor (FXE0 1/2, varsayılan 1/2 koşu). Karışımda eşyası taşınmayan yassı tepsi ve gösterilen
+## yaprak artık D ile taşınıyor (GDeri FXE_KAY_TUM); YOKLA açık 12:nihat ×6, 10a, 23, 3 izlerinde (FXEHER, her kare, denetim
+## koşulları) eşik üstü ayrılma 0. GDERI_FXE0=1 ya da GDERI_YOKLA0=1: kapalı (eski)
+static var HOLD_YOKLA := OS.has_environment("GDERI_YOKLA1") \
+		or (not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_YOKLA0"))
+
+## W20 FX-E onarım (3 Hikmet, çürütücü engel): bırakma tween'de olur (extremities bu kare çalışmıştır): _holding bir kare daha
+## true kalıyor, GDeri boşalan eli eşyanın yerine gizli bebeğin eline götürüyordu (tek karede bilek 26,5 cm, parmak ucu 51 cm).
+## Boşalan el aynı karede boş sayılır (yalnız true -> false; alışta sayım eskisi gibi extremities'te).
+## GDERI_FX3E0=1 / GDERI_FX3EBIRAK0=1: eski
+static var FX3E_BIRAK := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EBIRAK0")
 
 func hold_yokla() -> void:
 	if HOLD_YOKLA:
 		_hold_check = 0
+		if FX3E_BIRAK and _ext_ready:
+			for side in 2:
+				if _holding[side] and not _el_dolu(side):
+					_holding[side] = false
+
+
+func _el_dolu(side: int) -> bool:
+	var el := elbow_l if side == 0 else elbow_r
+	if el == null:
+		return false
+	for c in el.get_children():
+		if c != _wrists[side] and c is Node3D and String(c.name) != "Baked" and (c as Node3D).visible and not c.has_meta("not_held") \
+				and not c.is_queued_for_deletion():
+			return true
+	return false
 
 
 ## Hareketin el eşyası (_hand_prop) hareket bitince kalkar; sayım hemen yenilenir (hold_yokla)

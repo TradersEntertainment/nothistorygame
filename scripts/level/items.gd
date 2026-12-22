@@ -443,6 +443,12 @@ static func attach_tool(who: Node3D, kind: String, opts := {}) -> Node3D:
 			# Doğrama aletleri önkolun uzantısında, ağız aşağıda (önkol yatayken bıçak tahtaya / kütüğe iner); çekiç
 			# türleri önkola dik (kol inerken baş vurur)
 			t.basis = Basis(Vector3.RIGHT, Vector3(0, 0, 1), Vector3(0, -1, 0))
+		if opts.has("sap_aci"):
+			# W20 FX-E (3. tur, #3c): sapın önkola dikten sapması (rad). Sap önkolun uzantısındayken yumruk 87-88° kırık
+			# duruyordu (20 hamal-2 baltası); gerçek yumrukta sap önkola dike yakındır
+			# sap_don: aletin sapı çevresinde dönüşü (kol dışa açıkken tokmağın yüzü kazığa düz insin)
+			t.basis = Basis(Vector3.RIGHT, float(opts["sap_aci"])) * Basis(Vector3.BACK, float(opts.get("sap_don", 0.0)))
+			t.set_meta("sap", [float(opts["sap_aci"]), float(opts.get("sap_don", 0.0))])
 		t.scale = Vector3.ONE * float(opts.get("scale", 1.0))
 	if mode != "fix":
 		_tool_loop(who, t)

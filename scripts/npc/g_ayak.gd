@@ -45,6 +45,14 @@ const DUR_EV_T := 0.25
 ## YATAY uzaklığından gelen leğen inişi de PEL_YATAY ile sınırlı (kalanı ayak erime çekilir, aşağıda); tek dayanakta
 ## (öbür ayak havada) kilitli ayağın animasyon evinden geride kalışından gelen iniş de (koşu başı). GDERI_FXB0=1: eskisi
 static var _fxb := not OS.has_environment("GDERI_FXB0")
+## W20 FX-F YÜRÜYÜŞ BAŞI LEĞEN: FX-B'nin basmayan ayak kuralı (PEL_YATAY 8 cm) yürüyüş başında hâlâ tek karede 8 cm iniş
+## bırakıyordu (3 Hikmet; oyun içi iz fx/B/oyun/s3iz3 f=254: kip 2, sol basılı, sağ salınıma atılmış ek=0,376 m, leğen
+## hedefi tam -0,080 = PEL_YATAY; f=253 kip 1 inişteki adımda -0,046). Havadaki (salınan/adımdaki) ayak gövdeyi taşımaz:
+## gerçek yürüyüşte leğen salınan bacak için inmez, ayak bacağın erimine çekilir (aşağıdaki "yetişemeyen ayak" dalı).
+## Basmayan ayağın yatay uzaklığından gelen iniş PEL_YATAY_SAL'la (1,5 cm) sınırlı; zemin farkı (merdiven, eğim) yine sınırsız.
+## GDERI_FXF0=1: eskisi (PEL_YATAY)
+static var _fxf := not OS.has_environment("GDERI_FXF0")
+const PEL_YATAY_SAL := 0.015
 const ADIM_BITIR := 0.8
 ## W19 FX-B: dayanaklı kilit öbür ayak havadayken de bu uzaklıkta bırakılır (iki ayak havada kalırsa _iki_havada alçaktakini
 ## olduğu yere bastırır): kilitli ayak gövdenin 0,6 m gerisinde parmak ucunda kalmaz
@@ -836,10 +844,14 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			# ayak erime çekilir (aşağıda), sıradaki adımla yetişir. Zemin farkından gelen iniş (merdiven, eğim) sınırsız
 			# W19 FX-B: basmayan (salınan/adımdaki) ayakta da (yürüyüş başında uzak hedefli salınan ayak leğeni 56 cm indiriyordu)
 			var yatay := erim - sqrt(maxf(erim * erim - hd * hd, 0.0))
-			hedef_pel = minf(hedef_pel, T.y + erim - K.y - minf(yatay, PEL_YATAY * _ks))
+			var py := PEL_YATAY_SAL if _fxf and not bas[s] else PEL_YATAY      # W20 FX-F: havadaki ayak leğeni indirmez
+			hedef_pel = minf(hedef_pel, T.y + erim - K.y - minf(yatay, py * _ks))
 		elif hd < erim:
 			var ip := T.y + sqrt(erim * erim - hd * hd) - K.y
-			if _fxb and kip == 2 and bas[s] and not bas[1 - s]:
+			# W20 FX-F: iki ayak basılıyken de (koşu başında iki kilitli ayak gövdenin gerisinde: 3 Hikmet oyun içi iz sonra/s3
+			# f=965 leğen -0,171, baş 1,42 -> 1,28 m) ve pay PEL_YATAY_SAL (yürüyüş başında tek dayanakta -0,069/-0,073/-0,080:
+			# geride kalan ayak için gerçek yürüyüşte leğen inmez, topuk kalkar / ayak bırakılır). GDERI_FXF0=1: eskisi
+			if _fxb and kip == 2 and bas[s] and (_fxf or not bas[1 - s]):
 				# W19 FX-B TEK DAYANAK: öbür ayak havadayken (dayanaklı kilit KOP'la bırakılmaz) kilitli ayağın animasyon
 				# evinden (H) geride kalışından gelen iniş PEL_YATAY'la sınırlı: evin kendi gereği (koşu/yürüyüş döngüsü) ve
 				# zemin farkı sınırsız. 3 Hikmet yuru2 koşu başında geride kalan sol ayak leğeni 39 cm indiriyordu (diz yere
@@ -847,7 +859,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 				var Th := _pt * Vector3((H[s] as Vector3).x, (hedef[s] as Vector3).y, (H[s] as Vector3).z)
 				var hdh := _xz(Th, K)
 				var ih := Th.y + sqrt(maxf(erim * erim - hdh * hdh, 0.0)) - K.y
-				ip = maxf(ip, minf(ih, 0.0) - PEL_YATAY * _ks)
+				ip = maxf(ip, minf(ih, 0.0) - (PEL_YATAY_SAL if _fxf else PEL_YATAY) * _ks)
 			hedef_pel = minf(hedef_pel, ip)
 
 

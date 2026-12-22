@@ -1135,7 +1135,8 @@ func _slope() -> void:
 			_red_l = 0.0
 	# Sona
 	var tw := create_tween()
-	tw.tween_method(func(v: float): level.update_convoy(v), s, S_SLOPE1, 2.0)
+	# W20 (#64): süre yola göre (ibre hep geride kalınca konvoy kalan 20–30 m'yi 2 sn'de "uçuyordu")
+	tw.tween_method(func(v: float): level.update_convoy(v), s, S_SLOPE1, maxf(2.0, (S_SLOPE1 - s) / 3.0))
 	await tw.finished
 	balance.visible = false
 	hud.set_objective("")

@@ -111,6 +111,12 @@ static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, 
 	# sonra tarayıcılı el Hikmet'in yüzünün önünde kalıyordu
 	player._stow(true)
 	player.tarayici_gizle(true)
+	if Person.FX3E_DEVIR and node is Person and (node as Person).giyili_mi() and await player.el_ver_basla(model):
+		# W20 FX-E (3. tur, #3d): yaprak oyuncunun iki parmağının arasında gelir, karşıdaki tutunca oyuncu bırakır (elin
+		# eşyası ve tarayıcısı el_ver_birak'ta geri çıkar)
+		await (node as Person).receive_item(model, model.global_position, read, true, player)
+		player.el_ver_birak(0.0)
+		return
 	var geri := func():
 		player._stow(false)
 		player.tarayici_gizle(false)

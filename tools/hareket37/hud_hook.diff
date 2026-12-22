@@ -1,0 +1,40 @@
+--- /root/is/w19/kapi/hud_kayit.gd	2026-12-16 12:54:55.192972141 +0000
++++ /root/is/w19/birlesik/proj/scripts/ui/hud.gd	2026-12-16 08:15:38.671889797 +0000
+@@ -684,6 +684,25 @@
+ 	return Time.get_ticks_msec() / 1000.0 - _pace_t0
+ 
+ 
++## Deneme projesi aracı (scripts/npc/yakin_dizi.gd, yalnız YAKINDIZI ortamıyla): replik süresi duvar saatiyle işler, ama
++## hareket şeridi çekimi sürerken oyun zamanıyla (xvfb'de ağır sahnede çekim duvar saatinde 30-80 sn sürüyor; replik çekim
++## bitmeden kapanıyor, konuşan kol iniyordu). Ortam yoksa hiç çağrılmaz.
++var _yakindizi := OS.has_environment("YAKINDIZI")
++
++func _yakindizi_bekle(hold: float) -> void:
++	var yd := get_tree().root.get_node_or_null("YakinDizi")
++	var kalan := hold
++	var t := Time.get_ticks_usec()
++	while kalan > 0.0:
++		await get_tree().process_frame
++		var n := Time.get_ticks_usec()
++		if is_instance_valid(yd) and yd.get("_aktif") == true:
++			kalan -= get_process_delta_time()
++		else:
++			kalan -= (n - t) / 1e6
++		t = n
++
++
+ func _pace_tick() -> void:
+ 	if Engine.time_scale > 1.01:
+ 		Engine.time_scale = 1.0          # bölümün otomatik testteki hızlandırması ölçümde kapalı
+@@ -1877,7 +1896,10 @@
+ 		var hold := (GameState.voice_len(vs) if vs else maxf(dur, clampf(text_len * 0.045 + 0.8, 1.4, 8.0))) + line_gap(vs != null)
+ 		print("PACE say t=%.1f len=%.1f key=%s" % [_pace_now(), hold, text_key])
+ 		_pace_key = text_key
+-		await get_tree().create_timer(hold, true, false, true).timeout
++		if _yakindizi:
++			await _yakindizi_bekle(hold)
++		else:
++			await get_tree().create_timer(hold, true, false, true).timeout
+ 		_sub_box.visible = false
+ 		if _choice_box.visible:
+ 			_place_choices()

@@ -318,6 +318,181 @@ static func _duz(c: Color, r := 0.8) -> StandardMaterial3D:
 	return m
 
 
+## W20 FX-E (#5, 3 Hikmet çay tepsisi): yuvarlak alüminyum çay tepsisi (düz taban, taban kenarında dövme halka, yuvarlak
+## köşeden hafif açılan kenar, kıvrık dudak). Döner kesit (48 dilim, yumuşak normaller): Props.box levhanın (KUTU) yerine.
+## Katalogda tek başına tepsi yok (edirne_bakir_sini ayaklı ve üstünde ibrik/fincanla, otag_ici_sofra ayaklı sofra); bu
+## yüzden kesit burada. Kökü tabanın altının ortası (y = 0, üst yüzü +y); r dudağın iç yarıçapı.
+static func cay_tepsisi(r := 0.17) -> MeshInstance3D:
+	var key := "tepsi|%s" % r
+	var am: ArrayMesh = _ag.get(key)
+	if am == null:
+		# Kesit (yarıçap, yükseklik), üst yüzden dışa, dudaktan aşağı, alttan içe
+		var pr: Array[Vector2] = [Vector2(0.0, 0.0025), Vector2(r * 0.56, 0.0025), Vector2(r * 0.6, 0.004), Vector2(r * 0.64, 0.0025),
+			Vector2(r * 0.84, 0.0025), Vector2(r * 0.9, 0.0035), Vector2(r * 0.935, 0.008), Vector2(r * 0.965, 0.016),
+			Vector2(r * 0.99, 0.021), Vector2(r * 1.02, 0.0225), Vector2(r * 1.045, 0.0205), Vector2(r * 1.05, 0.0175),
+			Vector2(r * 1.03, 0.0165), Vector2(r * 0.985, 0.0135), Vector2(r * 0.95, 0.006), Vector2(r * 0.91, 0.0008),
+			Vector2(r * 0.86, 0.0), Vector2(0.0, 0.0)]
+		var n := pr.size()
+		var nr: Array[Vector2] = []
+		for i in n:
+			var a := pr[maxi(i - 1, 0)]
+			var b := pr[mini(i + 1, n - 1)]
+			var d := (b - a).normalized()
+			nr.append(Vector2(-d.y, d.x))
+		var dilim := 48
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for j in dilim:
+			var t0 := TAU * j / dilim
+			var t1 := TAU * (j + 1) / dilim
+			for i in n - 1:
+				var q := [[i, t0], [i + 1, t0], [i + 1, t1], [i, t0], [i + 1, t1], [i, t1]]
+				for e: Array in q:
+					var k: int = e[0]
+					var t: float = e[1]
+					st.set_normal(Vector3(nr[k].x * cos(t), nr[k].y, nr[k].x * sin(t)).normalized())
+					st.add_vertex(Vector3(pr[k].x * cos(t), pr[k].y, pr[k].x * sin(t)))
+		am = st.commit()
+		_ag[key] = am
+	var mi := MeshInstance3D.new()
+	mi.name = "Tepsi"
+	mi.mesh = am
+	mi.material_override = _duz(Color("c3c6cc"), 0.35)
+	return mi
+
+
+## W20 FX-E onarım (#5; çürütücü: "tepsi onaylı model değil, prosedürel beyaz disk, TEK GÖRSEL DİL"): çay tepsisi onaylı
+## edirne_bakir_sini modelinin (dövme bakır sini) KENDİ tepsisidir. Modelde sini ayaklığın üstünde, üstünde ibrik ve iki fincan
+## (tek ağ, tek doku); bu yüzden ağdan yalnız sininin düz kenar bandı, yükselen kenarı ve dudağı alınır (üç köşesi de eksenden
+## SINI_IC'ten uzak, yüksekliği SINI_Y bandında üçgenler; ölçüm: kenar bandı r 0,36-0,44 y -0,013..-0,003, kenar r 0,44-0,48,
+## dudak 0,042; ayaklık y < -0,2, ibrik/fincan r < 0,3). İbriğin oturduğu ortada modelde tepsi yüzü yok: kenar bandının iç
+## sınırından ortaya bir yelpazeyle kapanır; her dilim sınırdaki kenarın kendi doku koordinatlarını alır (bakırın dövme dokusu
+## ışınsal sürer, aynı doku). Malzeme öbür eşya modelleri gibi (_malzeme, toon). Dış yarıçap r × 1,05; kök tabanın altının
+## ortası (üst yüzü +y). Döner: tepsi düğümü (ya da model yoksa null: çağıran prosedürel yola düşer)
+const SINI := "edirne/edirne_bakir_sini"
+const SINI_IC := 0.33
+const SINI_Y := Vector2(-0.06, 0.07)
+
+static func sini_tepsi(r := 0.165) -> Node3D:
+	if not acik() or not var_mi(SINI):
+		return null
+	var key := "sini_tepsi|%s" % r
+	var am: ArrayMesh = _ag.get(key)
+	if am == null:
+		var kok := _sahne(SINI).instantiate() as Node3D
+		var mis := kok.find_children("*", "MeshInstance3D", true, false)
+		if mis.is_empty():
+			kok.free()
+			return null
+		var src := (mis[0] as MeshInstance3D).mesh
+		var a := src.surface_get_arrays(0)
+		var malz := src.surface_get_material(0)
+		kok.free()
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var UVs: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var NR: PackedVector3Array = a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var IX: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if IX.is_empty():
+			for i in V.size():
+				IX.append(i)
+		# Ağın kendi ölçüsü (en büyük yatay yarıçap): eşikler 1 birim genişliğe göre
+		var R := 0.0
+		for v in V:
+			R = maxf(R, Vector2(v.x, v.z).length())
+		if R < 0.001 or UVs.size() != V.size():
+			return null
+		var bir := R / 0.497
+		var ic := SINI_IC * bir
+		var ust := Vector3.ZERO
+		var cikis_v := PackedVector3Array()
+		var cikis_n := PackedVector3Array()
+		var cikis_uv := PackedVector2Array()
+		# Kaynak köşeyi konumuyla birleştir (kenar sayımı); kenar -> [kaynak a, kaynak b, kaç kez]
+		var kimlik := {}
+		var kid := func(i: int) -> int:
+			var q := V[i]
+			var kk := Vector3i(roundi(q.x * 10000.0), roundi(q.y * 10000.0), roundi(q.z * 10000.0))
+			if not kimlik.has(kk):
+				kimlik[kk] = kimlik.size()
+			return kimlik[kk]
+		var kenar := {}
+		var taban_y := 0.0
+		var taban_n := 0
+		for t in range(0, IX.size() - 2, 3):
+			var tut := true
+			for j in 3:
+				var q := V[IX[t + j]]
+				if Vector2(q.x, q.z).length() < ic or q.y < SINI_Y.x * bir or q.y > SINI_Y.y * bir:
+					tut = false
+					break
+			if not tut:
+				continue
+			for j in 3:
+				var i := IX[t + j]
+				cikis_v.append(V[i])
+				cikis_n.append(NR[i] if NR.size() == V.size() else Vector3.UP)
+				cikis_uv.append(UVs[i])
+			for j in 3:
+				var i0 := IX[t + j]
+				var i1 := IX[t + (j + 1) % 3]
+				var k0: int = kid.call(i0)
+				var k1: int = kid.call(i1)
+				var ek := Vector2i(mini(k0, k1), maxi(k0, k1))
+				if kenar.has(ek):
+					(kenar[ek] as Array)[2] = int((kenar[ek] as Array)[2]) + 1
+				else:
+					kenar[ek] = [i0, i1, 1]
+		# İç sınır (tek üçgende geçen, ortaya yakın kenarlar): ortaya yelpaze. Dilim, komşu üçgenin kenarı ters yönde gezer
+		var sinir: Array = []
+		for ek in kenar:
+			var e: Array = kenar[ek]
+			if int(e[2]) != 1:
+				continue
+			var qa := V[int(e[0])]
+			var qb := V[int(e[1])]
+			if maxf(Vector2(qa.x, qa.z).length(), Vector2(qb.x, qb.z).length()) < 0.43 * bir:
+				sinir.append(e)
+				taban_y += qa.y + qb.y
+				taban_n += 2
+		if sinir.size() < 12 or cikis_v.is_empty():
+			return null
+		taban_y /= float(taban_n)
+		var orta := Vector3(0.0, taban_y, 0.0)
+		for e: Array in sinir:
+			var ia: int = e[0]
+			var ib: int = e[1]
+			for q: Array in [[V[ib], UVs[ib]], [V[ia], UVs[ia]], [orta, (UVs[ia] + UVs[ib]) * 0.5]]:
+				cikis_v.append(q[0])
+				cikis_n.append(Vector3.UP)
+				cikis_uv.append(q[1])
+		# Ölçek ve yer: dış yarıçap r × 1,05, tabanın en altı y = 0
+		var en_alt := INF
+		for v in cikis_v:
+			en_alt = minf(en_alt, v.y)
+		var olc := r * 1.05 / R
+		for i in cikis_v.size():
+			cikis_v[i] = Vector3(cikis_v[i].x, cikis_v[i].y - en_alt, cikis_v[i].z) * olc
+		var dz: Array = []
+		dz.resize(Mesh.ARRAY_MAX)
+		dz[Mesh.ARRAY_VERTEX] = cikis_v
+		dz[Mesh.ARRAY_NORMAL] = cikis_n
+		dz[Mesh.ARRAY_TEX_UV] = cikis_uv
+		am = ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
+		am.surface_set_material(0, malz)
+		_ag[key] = am
+	var n := Node3D.new()
+	n.name = "Tepsi"
+	var mi := MeshInstance3D.new()
+	mi.name = "Sini"
+	mi.mesh = am
+	n.add_child(mi)
+	_malzeme(n, SINI, {})
+	n.set_meta("esya_tur", SINI)
+	n.set_meta("esya_model", true)
+	return n
+
+
 ## Köşeleri yuvarlatılmış kare levha (yerel XY düzleminde, kalınlık +Z'ye): küpün çıkartması.
 static func _yuvarlak_levha(boy: float, r: float, t: float) -> ArrayMesh:
 	var key := "levha|%s|%s|%s" % [boy, r, t]
@@ -823,6 +998,9 @@ static func yuk(c: Node3D, kind: String) -> void:
 				c.set_meta("esya_model", true)
 				return
 		return
+	if kind == "barrel" and c.has_meta("fici_dik"):
+		# W20 FX-E: dik fıçı (Person.carry FXE_FICI): modelin dik ekseni dik kalır, en ve derinlik kutuya oturur
+		o = {"e": _DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez"}
 	degistir(c, str(spec[0]), o)
 
 

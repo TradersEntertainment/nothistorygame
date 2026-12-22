@@ -413,6 +413,62 @@ func katidan_cikar(kutular: Array) -> int:
 	return n
 
 
+## W20 FX-E (3. tur, #3c): hamallar GERÇEK işe vurur. Çürütücü 2 (20): "tokmak bel hizasında boşluğa, balta göğsün önünde havaya
+## vuruyor". Tokmaklı, önündeki kazık sırasının ortadakini çakar; baltalı, iki kütük takozun üstündeki tomruğu yontar (onaylı
+## modeller: esya_kalas, edirne_kutuk_tabure, edirne_yontma_kutugu; Edirne avlusundaki yontma tezgâhıyla aynı kuruluş). Vuruş
+## noktası Person.is_hedefi → Rig._vurus. GDERI_FX3E0=1 / GDERI_FX3EHAMAL0=1: işsiz salınım
+static var FX3E_HAMAL := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EHAMAL0")
+const BALTA_SAP := 0.4         # balta sapının önkola dikten sapması (rad)
+const TOKMAK_SAP := 0.7        # tokmak: vuruşta sap yataya yakın (9°), baş düz iner (0'da sap 42° yukarı, başın kenarı değiyordu)
+const IS_BOY := 0.82          # barikatta vurulabilecek en yüksek üst yüz (m)
+const SAP_DON := -0.3           # aletin sapı çevresinde dönüşü: kol dışa açıkken yüzü / ağzı işe düz iner (yüz sapması 18-20° -> 8-9°)
+# W20 FX-E onarım: dik duran işçinin (Rig.FX3E_DIK) omzu 10 cm geride: iş o kadar yakında
+static var DIK_PAY := 0.1 if Rig.FX3E_DIK else 0.0
+static var KAZIK := Vector3(0.46, 0.75, 0.73 - DIK_PAY)     # çakılan kazığın tepesi (kişinin yereli)
+const KAZIK_EN := Vector2(0.12, 0.1)
+static var TOMRUK := Vector3(0.45, 0.76, 0.84 - DIK_PAY)      # tomruğun üstündeki vuruş yeri (kişinin yereli; eğimi Rig.VURUS_EGIM)
+
+var _is := {}      # işçi (Person) -> {"alet", "yaw" (kuruluş yönü), "at" (iş yerinin kurulduğu yeri), "n" (parçalar), "is" (vuruş noktası xz)}
+var _is_t := 0.0
+var _is_kure: SphereShape3D = null
+
+## İşin parçaları (kök: kişinin durduğu yer, kişinin yönü; parçalar yerel zeminde y 0)
+static func is_yeri(alet: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = "IsYeri"
+	if alet == "mallet":
+		# Kazık sırası: çakılmış iki komşu, ortada çakılan
+		for k: Array in [[0.0, KAZIK.y, 0.0], [-0.27, 0.52, 0.05], [0.27, 0.47, -0.03]]:
+			var h: float = k[1]
+			var c := EsyaModel.kur("esya_kalas", AABB(Vector3(-KAZIK_EN.x * 0.5, -0.12, -KAZIK_EN.y * 0.5),
+					Vector3(KAZIK_EN.x, h + 0.12, KAZIK_EN.y)), {"e": [Vector3(0, 0, 1), Vector3(1, 0, 0)], "k": Vector3(1, 1, 1)})
+			c.position = Vector3(KAZIK.x + float(k[0]), 0, KAZIK.z + float(k[2]))
+			c.rotation.y = float(k[0]) * 0.8
+			n.add_child(c)
+	else:
+		for s: float in [-1.0, 1.0]:
+			var t := EsyaModel.kur("edirne/edirne_kutuk_tabure", AABB(Vector3(-0.2, -0.03, -0.2), Vector3(0.4, 0.38, 0.4)), {"k": Vector3(1, 1, 1)})
+			t.position = Vector3(TOMRUK.x + s * 0.27, 0, TOMRUK.z)
+			t.rotation.y = s * 0.9
+			n.add_child(t)
+		var k := EsyaModel.kur("edirne/edirne_yontma_kutugu", AABB(Vector3(-0.5, 0.34, -0.2), Vector3(1.0, TOMRUK.y - 0.34, 0.4)),
+				{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1)})
+		k.position = Vector3(TOMRUK.x, 0, TOMRUK.z)
+		n.add_child(k)
+	n.set_meta("is_alet", alet)
+	return n
+
+
+## Vuruş noktası (iş düğümünün yereli): parçanın zemine oturmuş üst yüzü
+static func is_ustu(n: Node3D) -> Vector3:
+	if n.has_meta("is_ust"):
+		return n.get_meta("is_ust")
+	var tokmak := str(n.get_meta("is_alet", "")) == "mallet"
+	var h := KAZIK if tokmak else TOMRUK
+	var c := n.get_child(0 if tokmak else 2) as Node3D
+	return Vector3(h.x, h.y + c.position.y, h.z)
+
+
 ## Gedikte çalışanlar: kazık çakanlar ve taş dizenler (yerinde; iş hareketi).
 func add_builders(site: Vector3, n: int, seed := 0) -> void:
 	for i in n:
@@ -429,7 +485,362 @@ func add_builders(site: Vector3, n: int, seed := 0) -> void:
 		builders.append(p)
 		p.set_activity(["hammer", "chop"][i % 2])
 		# Elde iş aleti (yayma P6): kazık çakan tokmakla, taş yontan baltayla (boş elle havayı dövüyorlardı)
-		p.give_tool(["mallet", "axe"][i % 2])
+		p.give_tool(["mallet", "axe"][i % 2], {"sap_aci": [TOKMAK_SAP, BALTA_SAP][i % 2], "sap_don": SAP_DON}
+				if FX3E_HAMAL else {})
+		if FX3E_HAMAL and EsyaModel.acik():
+			_is[p] = {"alet": ["mallet", "axe"][i % 2], "yaw": p.rotation.y, "n": null, "at": p.position}
+	if not _is.is_empty():
+		_is_kur_hepsi()
+
+
+## İş yerleri katılar yerine oturunca kurulur (fizik uzayı ilk karede boş)
+func _is_kur_hepsi() -> void:
+	if not is_inside_tree():
+		await ready
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for p in _is:
+		if is_instance_valid(p):
+			_is_kur(p)
+
+
+## Nokta (yerel) bir katının içinde / dibinde mi (iş parçaları diz ile bel arasında: iki boyda küre)
+func _is_kati(w: Vector3, r: float, boylar: Array = [0.36, 0.8]) -> bool:
+	if _is_kure == null:
+		_is_kure = SphereShape3D.new()
+	_is_kure.radius = r
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _is_kure
+	q.collision_mask = 1
+	for y: float in boylar:
+		q.transform = Transform3D(Basis(), global_transform * (w + Vector3(0, y, 0)))
+		for h in get_world_3d().direct_space_state.intersect_shape(q, 6):
+			if h["collider"] is StaticBody3D:      # setin çarpışma kutuları (…_Carp) ayrı gövdedir: görünür ağı aranmaz
+				return true
+	return false
+
+
+## o ile w arasında (diz ve bel boyunda) katı var mı: çarpışma ağının içinde kalan nokta küreyle görünmez
+func _is_arada(o: Vector3, w: Vector3) -> bool:
+	for y: float in [0.36, 0.8]:
+		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+				global_transform * (o + Vector3(0, y, 0)), global_transform * (w + Vector3(0, y, 0)), 1))
+		if not h.is_empty() and h["collider"] is StaticBody3D:
+			return true
+	return false
+
+
+## Taşıyıcı şeritlerine en yakın yatay uzaklık (yerel)
+func _is_serit(w: Vector3) -> float:
+	var en := INF
+	for c: Dictionary in crew:
+		var a: Vector3 = c["a"]
+		var b: Vector3 = c["b"]
+		var q := Vector2(w.x, w.z)
+		en = minf(en, Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(q))
+	return en
+
+
+## o yerinde b yönüyle duran p'nin iş parçalarının yeri dolu mu: katı, taşıyıcı şeridi, dik zemin, ayakta biri, öbür iş
+func _is_engel(p: Node3D, o: Vector3, b: Basis, h: Vector3, yari: float, kisi := true) -> bool:
+	for s: float in [0.0, -1.0, 1.0]:
+		var w := o + b * Vector3(h.x + s * yari, 0, h.z)
+		w.y = _ry(w.x, w.z)
+		# Vurulan parça işçiden 8 cm'den alçakta duramaz: kol dümdüz uzansa da yetişmez (20: 16 cm alçakta tokmak kazığın 4,8 cm uzağında)
+		# 15 cm'den yüksekte de: kazığın tepesi göğse gelir, alet üstten inemez (20: 20 cm yüksekte 2,1 cm uzakta)
+		if w.y - o.y > (0.15 if s == 0.0 else 0.22) or w.y - o.y < (-0.08 if s == 0.0 else -0.22) or _is_serit(w) < 0.42 or _is_kati(w, 0.14) or _is_arada(o, w):
+			return true
+		if kisi and Unclip.crowded(p, global_transform * w, 0.5):
+			return true
+		for q in _is:
+			if kisi and q != p and is_instance_valid(_is[q]["n"]) and Vector2(w.x, w.z).distance_to(_is[q]["is"]) < 0.75:
+				return true
+	return false
+
+
+## İşçinin iş yerini kurar. Kök (oyunda ölçüldü, 20/22/26/0): işçiler barikatın dibinde ona dönük duruyor (önlerinde 0,2–0,8 m);
+## parçalar fıçı sırasının içinde kalıyordu (tokmak görünmeyen kazığa iniyordu). En az dönen / kayan yer aranır: kazık sırası ya da
+## tomruk katıların, taşıyıcı şeridinin, ayakta birinin ve öbür işin dışında. Yer yoksa kazık önündeki barikatın üstüne çakılır
+## (toprak dolu fıçılar). kay false: kişi yerinden kaymaz (yalnız döner)
+func _is_kur(p: Person, kay := true) -> void:
+	var d: Dictionary = _is[p]
+	var tokmak: bool = d["alet"] == "mallet"
+	var h := KAZIK if tokmak else TOMRUK
+	var yari := 0.3 if tokmak else 0.48
+	if is_instance_valid(d["n"]):
+		(d["n"] as Node).queue_free()
+		d["n"] = null
+	var o0 := p.position
+	var serit0 := _is_serit(o0)
+	var yaw0: float = d["yaw"]
+	var kv := [Vector3.ZERO]
+	if kay:
+		for r: float in [0.3, 0.6, 0.9, 1.2]:
+			for k in 8:
+				kv.append(Vector3(cos(k * PI / 4.0), 0, sin(k * PI / 4.0)) * r)
+	var bul := _is_ara(p, kv, o0, yaw0, serit0, h, yari, kay)
+	if FX3E_ZEMIN and FX3E_UZAK and kay and not d.has("arandi") and bul[0] < INF and bul[0] > 1.5:
+		# Yakındaki tek yer eğimli ya da taşlık: ilk kurulumda (görülmeden) daha uzaktaki düz yer de denenir
+		var uz := _is_ara(p, kv_uzak().slice(0, 48), o0, yaw0, serit0, h, yari, kay)
+		if uz[0] < bul[0]:
+			bul = uz
+	var en: float = bul[0]
+	p.position = bul[1]
+	p.rotation.y = bul[2]
+	d["at"] = bul[1]
+	var n: Node3D
+	if en == INF:
+		n = _is_barikat(p, h)
+		if n == null and FX3E_UZAK and kay and not d.has("arandi"):
+			bul = _is_ara(p, kv_uzak(), o0, yaw0, serit0, h, yari, kay)
+			en = bul[0]
+			p.position = bul[1]
+			p.rotation.y = bul[2]
+			d["at"] = bul[1]
+	d["arandi"] = true
+	if en < INF:
+		n = is_yeri(d["alet"])
+		add_child(n)
+		n.transform = p.transform
+		for c in n.get_children():
+			# Her parça kendi yerinde zemine oturur (hendek kenarı eğimli)
+			var w := n.transform * Vector3((c as Node3D).position.x, 0, (c as Node3D).position.z)
+			(c as Node3D).position.y += _ry(w.x, w.z) - p.position.y
+	elif n == null:
+		_is_bekle(p, kv + (kv.slice(1).map(func(v: Vector3): return v * 1.5).filter(func(v: Vector3): return v.length() < 0.5)
+				if kay else []))      # 0,45 m halkası da
+		d["at"] = p.position
+	if FX3E_ZEMIN:
+		_is_zemin(p)
+	d["n"] = n
+	d["yerde"] = en < INF
+	d["is"] = Vector2.INF
+	p.rig.is_dinlen = n == null      # vuracak yeri yok: alet elinde bekler (havaya vurmaz)
+	if n != null:
+		# İş başındaki işçi itilmez (20 ve 0 bunu kendisi yazıyordu; 20o'da taşıyıcılar işçiyi adım adım sürüyor, kazığı ardından
+		# yer değiştiriyordu: 8 sn'de 32 oynama)
+		p.set_meta("no_yield", true)
+		var u := n.transform * is_ustu(n)
+		d["is"] = Vector2(u.x, u.z)
+		p.is_hedefi(global_transform * u)
+
+
+## W20 FX-E onarım (çürütücü engel: 20 hamal-3 hep dizleri bükük). İşçinin kökünü moloz eğrisi (_ry) koyuyor; bastığı taşların üstü
+## orada 5-8 cm yukarıda (20 işçi 0, 8 sn ortalaması: sol 7,8, sağ 4,9 cm). Ayak kodu ayağı taşın üstüne koyuyor, kök alçakta
+## kaldığından diz bükülüyordu (45° / 29°; düz yerdeki işçide 17° / 17°). Kök iki ayağın bastığı zeminin alçağına çıkar (inmez);
+## yer aranırken iki ayağı aynı düzeyde basan duruş yeğlenir. GDERI_FX3E0=1 / GDERI_FX3EZEMIN0=1: kök moloz eğrisinde
+static var FX3E_ZEMIN := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EZEMIN0")
+
+## Yerel t duruşunda sol / sağ ayağın bastığı çarpışma zemininin t'ye göre yüksekliği. Vuruş duruşunda ayaklar kökün 5-18 cm önünde
+## basar (ölçü, dört işçi). Zemin bulunamazsa ya da dikse x = INF
+func _is_ayak_zemin(t: Transform3D) -> Vector2:
+	var sp := get_world_3d().direct_space_state
+	var yuk := Vector2.ZERO
+	for i in 2:
+		for z: float in [0.02, 0.11, 0.2]:
+			var w := global_transform * (t * Vector3(-0.12 if i == 0 else 0.12, 0, z))
+			var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(w + Vector3(0, 0.5, 0), w - Vector3(0, 0.3, 0), 1))
+			if h.is_empty() or (h["normal"] as Vector3).y < 0.7:
+				return Vector2(INF, 0)
+			yuk[i] += (h["position"].y - w.y) / 3.0
+	return yuk
+
+
+func _is_zemin(p: Person) -> void:
+	var yuk := _is_ayak_zemin(p.transform)
+	if yuk.x < INF:
+		p.position.y += clampf(minf(yuk.x, yuk.y), 0.0, 0.12)
+
+
+## W20 FX-E onarım (çürütücü önemli: 22 ve 26'da barikattaki işçiler vurmuyor, alet elde bekliyor): 1,2 m içinde yer, barikatın üstünde
+## de erişilen yüzey yoksa işçi ilk kurulumda (daha kimse görmeden) 3,6 m'ye kadar boş yere geçer ve orada çalışır. Sonraki
+## kurulumlarda uzağa gitmez (göz önünde sıçramaz). GDERI_FX3E0=1 / GDERI_FX3EUZAK0=1: yalnız 1,2 m
+static var FX3E_UZAK := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EUZAK0")
+
+static func kv_uzak() -> Array:
+	var kv := []
+	for r: float in [1.5, 1.8, 2.1, 2.4, 2.8, 3.2, 3.6]:
+		for k in 12:
+			kv.append(Vector3(cos(k * PI / 6.0), 0, sin(k * PI / 6.0)) * r)
+	return kv
+
+
+## İş parçalarına yeri olan, en az kayan ve dönen duruş: [bedel (INF: yok), yer, yön]
+func _is_ara(p: Person, kv: Array, o0: Vector3, yaw0: float, serit0: float, h: Vector3, yari: float, kay: bool) -> Array:
+	var en := INF
+	var yer := o0
+	var yaw := yaw0
+	for v: Vector3 in kv:
+		var o := o0 + v
+		o.y = _ry(o.x, o.z)
+		if v != Vector3.ZERO and (_is_serit(o) < minf(serit0, 0.95) or _is_kati(o, 0.28) or _is_arada(o0, o)
+				or Unclip.crowded(p, global_transform * o, 0.75)):
+			continue
+		var yol := maxf(0.0, 0.95 - _is_serit(o)) * 3.0 if kay else 0.0      # taşıyıcı şeridinin üstünde kalmaktansa yana geçer
+		for k in 16:
+			var y := yaw0 + k * TAU / 16.0
+			var m := v.length() * 1.2 + absf(wrapf(y - yaw0, -PI, PI)) * 0.2 + yol
+			if m >= en:
+				continue
+			var b := Basis(Vector3.UP, y)
+			var orta := o + b * Vector3(h.x, 0, h.z)
+			m += absf(_ry(orta.x, orta.z) - o.y) * 1.5
+			if FX3E_ZEMIN and m < en:
+				# 1,5 cm'den çok fark bir dizi büker: 5 cm fark ~60 cm yürümeye değer
+				var az := _is_ayak_zemin(Transform3D(b, o))
+				m += clampf(absf(az.x - az.y) - 0.015, 0.0, 0.1) * 20.0 if az.x < INF else 2.0
+			var ok := not _is_engel(p, o, b, h, yari)
+			if ok and m < en:
+				en = m
+				yer = o
+				yaw = y
+	return [en, yer, yaw]
+
+
+## Vuracak yeri olmayan işçi elindeki aletle bekler: alet bel boyunda 0,82 m öne uzanır, barikata dönük duranın baltası öndeki
+## fıçının içinden geçiyordu (26: başı fıçının kapağından çıkıyor). En az dönen / kayan, aletin yeri açık duruş seçilir. kv: denenecek kaymalar
+func _is_bekle(p: Person, kv: Array) -> void:
+	var o0 := p.position
+	var yaw0 := p.rotation.y
+	var serit0 := _is_serit(o0)
+	var en := INF
+	var yer := o0
+	var yaw := yaw0
+	for v: Vector3 in kv:
+		var o := o0 + v
+		if v != Vector3.ZERO:
+			o.y = _ry(o.x, o.z)
+			if _is_serit(o) < minf(serit0, 0.95) or _is_kati(o, 0.28) or _is_arada(o0, o) or Unclip.crowded(p, global_transform * o, 0.5):
+				continue
+		# Omuz omuza (0,65 m'den yakın) durmaktansa yarım adım kayar: kolları birbirinin içine giriyordu
+		var dar := 1.0 if Unclip.crowded(p, global_transform * o, 0.65) else 0.0
+		for k in 32:
+			var y := yaw0 + k * TAU / 32.0
+			var m := v.length() * 1.2 + absf(wrapf(y - yaw0, -PI, PI)) * 0.2 + dar
+			if m < en and _is_alet_acik(p, o, Basis(Vector3.UP, y)):
+				en = m
+				yer = o
+				yaw = y
+	p.position = yer
+	p.rotation.y = yaw
+
+
+## o yerinde b yönüyle bekleyen p'nin elindeki aletin yeri boş mu (kişinin yerelinde x 0,24-0,55, y 0,72-1,16, z 0,14-0,82; ölçüldü)
+func _is_alet_acik(p: Person, o: Vector3, b: Basis) -> bool:
+	# Aleti tutan kolun yanında da kimse durmaz (26: yandaki muhafızın dirseği baltacının üst kolunun içindeydi)
+	if Unclip.crowded(p, global_transform * (o + b * Vector3(0.42, 0, 0.05)), 0.47):
+		return false
+	for z: float in [0.4, 0.62, 0.84]:
+		var w := o + b * Vector3(0.4, 0, z)
+		if _is_kati(w, 0.18, [0.8, 1.05]) or _is_serit(w) < 0.3 or Unclip.crowded(p, global_transform * w, 0.5):
+			return false
+	return not _is_arada(o, o + b * Vector3(0.4, 0, 0.84))
+
+
+## kok'un altındaki görünen ağların o çevresindeki (yatay r, boy alt..ust) üçgenleri, dünyada
+func _is_ucgenler(kok: Node, o: Vector3, r: float, alt: float, ust: float) -> PackedVector3Array:
+	var en := PackedVector3Array()
+	var gz := AABB(Vector3(o.x - r, o.y + alt, o.z - r), Vector3(2.0 * r, ust - alt, 2.0 * r))
+	for n in kok.find_children("*", "GeometryInstance3D", true, false):
+		var ag: Array = []      # [ağ, dönüşüm]
+		if n is MeshInstance3D and (n as MeshInstance3D).is_visible_in_tree():
+			ag.append([(n as MeshInstance3D).mesh, (n as MeshInstance3D).global_transform])
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).is_visible_in_tree() and (n as MultiMeshInstance3D).multimesh:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			for i in (mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count):
+				ag.append([mm.mesh, (n as MultiMeshInstance3D).global_transform * mm.get_instance_transform(i)])
+		for e: Array in ag:
+			if e[0] == null or not gz.intersects((e[1] as Transform3D) * (e[0] as Mesh).get_aabb()):
+				continue
+			var yz: PackedVector3Array = (e[1] as Transform3D) * (e[0] as Mesh).get_faces()
+			for i in range(0, yz.size() - 2, 3):
+				if gz.intersects(AABB(yz[i], Vector3.ZERO).expand(yz[i + 1]).expand(yz[i + 2]).grow(0.001)):
+					en.append(yz[i])
+					en.append(yz[i + 1])
+					en.append(yz[i + 2])
+	return en
+
+
+## Aletin vuruş yolu açık mı: üstten inen başın ve yatay gelen sapın yeri (yarı eni 9 cm) görünen hiçbir üçgeni kesmez.
+## g: vurulan yer (dünya), y: üst yüzü, on: kişiden işe yatay yön, r: uzaklığı
+func _is_yol_acik(uc: PackedVector3Array, g: Vector3, y: float, on: Vector3, r: float) -> bool:
+	var yan := on.cross(Vector3.UP).normalized() * 0.09
+	var h := Vector3(g.x, y + 0.03, g.z)
+	var el := h - on * minf(0.45, r - 0.3) + Vector3(0, 0.1, 0)
+	for k: float in [-1.0, 0.0, 1.0]:
+		var a := h + yan * k
+		for uca: Vector3 in [a + Vector3(0, 0.7, 0), el + yan * k, a + on * 0.1]:
+			for i in range(0, uc.size(), 3):
+				if Geometry3D.segment_intersects_triangle(a, uca, uc[i], uc[i + 1], uc[i + 2]) != null:
+					return false
+	return true
+
+
+## Önündeki barikatın üstüne çakılan kazık (yer dar): önde-yanda, erişilen boyda GÖRÜNEN ilk üst yüz (setin çarpışma kutusu
+## barikatın bütününden kaba: 26'da 1,62 m, öndeki fıçılar bel boyunda). Yoksa null
+func _is_barikat(p: Person, h: Vector3) -> Node3D:
+	var sp := get_world_3d().direct_space_state
+	var o := p.global_position
+	var uc := PackedVector3Array()
+	var kok: Node = null
+	for a: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]:
+		for r: float in ([0.8, 0.7, 0.9, 0.6] if h == KAZIK else [0.95, 0.88, 1.0, 0.8]):      # balta daha uzun
+			var yon := Vector3(h.x, 0, KAZIK.z).normalized().rotated(Vector3.UP, a) * (r - DIK_PAY)
+			var g := p.global_transform * yon
+			var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3(0, 2.2, 0), g + Vector3(0, 0.4, 0), 1))
+			if hit.is_empty() or not (hit["collider"] is StaticBody3D):
+				continue
+			if kok != (hit["collider"] as Node).get_parent():
+				kok = (hit["collider"] as Node).get_parent()
+				uc = _is_ucgenler(kok, o, 1.2, 0.4, 2.2)
+			var boy := -INF
+			for i in range(0, uc.size(), 3):
+				var q = Geometry3D.segment_intersects_triangle(Vector3(g.x, o.y + 2.2, g.z), Vector3(g.x, o.y + 0.4, g.z), uc[i], uc[i + 1], uc[i + 2])
+				if q != null:
+					boy = maxf(boy, (q as Vector3).y - o.y)
+			if boy < 0.5 or boy > IS_BOY:      # göğüs hizasındaki fıçıya tokmak ancak yandan, sap dikken yetişir
+				continue
+			if not _is_yol_acik(uc, g, o.y + boy + 0.1, p.global_transform.basis * (yon.normalized()), r - DIK_PAY):
+				continue      # iki fıçının arası: alet fıçının içinden geçerdi
+			p.rotation.y += a
+			var n := Node3D.new()
+			n.name = "IsYeri"
+			var c := EsyaModel.kur("esya_kalas", AABB(Vector3(-KAZIK_EN.x * 0.5, -0.4, -KAZIK_EN.y * 0.5),
+					Vector3(KAZIK_EN.x, 0.4, KAZIK_EN.y)), {"e": [Vector3(0, 0, 1), Vector3(1, 0, 0)], "k": Vector3(1, 1, 1)})
+			c.position = Vector3(h.x, 0, KAZIK.z).normalized() * (r - DIK_PAY) + Vector3(0, boy + 0.1, 0)
+			n.add_child(c)
+			n.set_meta("is_ust", c.position)
+			add_child(n)
+			n.transform = p.transform
+			return n
+	return null
+
+
+## İşçi yerinden ayrıldıysa (replikte görüşten çekilme, itilme) işi yanında yeniden kurulur; 12 cm'den azı sürer (vuruş açıları
+## Rig._vurus'ta yeniden çözülür)
+func _is_izle(delta: float) -> void:
+	_is_t += delta
+	if _is_t < 0.5:
+		return
+	_is_t = 0.0
+	for p in _is:
+		if not is_instance_valid(p):
+			continue
+		if is_instance_valid(_is[p]["n"]):
+			(_is[p]["n"] as Node3D).visible = p.visible
+		if not p.visible or not _is[p].has("is"):
+			continue
+		# W22: savrulan ya da düşen işçinin işi yeniden kurulmaz (bölüm 0 patlaması: donma karesinden önce yere geri konuyordu)
+		if p.has_meta("no_audit") or (p.rig != null and p.rig.activity == "fall"):
+			continue
+		var d: Dictionary = _is[p]
+		if Vector2(p.position.x - d["at"].x, p.position.z - d["at"].z).length() > 0.12:
+			_is_kur(p, false)
+		elif d["yerde"]:
+			# Katılar sonradan kurulur (set arka planda yüklenir, barikat aşama atlar): parçaların yeri dolduysa iş yanına taşınır
+			var tokmak: bool = d["alet"] == "mallet"
+			if _is_engel(p, p.position, p.basis, KAZIK if tokmak else TOMRUK, 0.3 if tokmak else 0.48, false):
+				_is_kur(p)
 
 
 ## Onarım ekibini gösterir / gizler (giriş konuşmasında kameranın önünden geçmesinler; iş başlayınca çıkarlar).
@@ -535,6 +946,8 @@ func _dodge_builders(hud: Node) -> void:
 			if hud.sightline_gap(g) < 1.0 or Unclip.in_solid(self, g, 0.25) or Unclip.crowded(p, g, 0.55):
 				continue
 			p.position = at
+			if _is.has(p):
+				_is_kur(p, false)      # iş yeri de onunla (kesme anında)
 			break
 
 
@@ -619,6 +1032,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	_update_burning(delta)
 	_update_crew(delta)
+	if not _is.is_empty():
+		_is_izle(delta)
 	for d: Dictionary in cauldrons:
 		var l: OmniLight3D = d["light"]
 		l.light_energy = 1.4 + sin(_t * 9.0 + l.position.x) * 0.25 + randf() * 0.15
