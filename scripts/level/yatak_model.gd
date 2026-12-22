@@ -52,16 +52,29 @@ void fragment() {
 
 ## Sokağın arkasındaki gök: kentin altından aydınlattığı yağmur bulutu (altta kirli sıcak, üstte koyu gece mavisi)
 const GOK := """shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+varying vec3 dy;
+void vertex() { dy = VERTEX; }
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float g(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void fragment() {
-	vec2 p = UV * vec2(9.0, 7.0) + vec2(TIME * 0.012, 0.0);
-	float b = g(p) * 0.52 + g(p * 2.1 + 3.7) * 0.28 + g(p * 4.3 + 9.1) * 0.20;
-	b = smoothstep(0.30, 0.75, b);
-	float y = 1.0 - UV.y;
-	vec3 c = mix(vec3(0.090, 0.066, 0.066), vec3(0.016, 0.027, 0.062), smoothstep(0.16, 0.60, y));
-	ALBEDO = c * mix(0.72, 1.35, b) + vec3(0.026, 0.014, 0.0) * b * (1.0 - y);
+	vec3 d = normalize(dy);
+	vec2 p = d.xz / (max(d.y, 0.0) + 0.42) * 3.4 + vec2(TIME * 0.006, 0.0);
+	p += 0.35 * vec2(g(p * 1.7 + 5.0), g(p * 1.7 + 11.0));
+	float b = g(p) * 0.50 + g(p * 2.2 + 3.7) * 0.27 + g(p * 4.6 + 9.1) * 0.15 + g(p * 9.7 + 1.3) * 0.08;
+	float bulut = smoothstep(0.42, 0.72, b);
+	float ay = max(dot(d, normalize(vec3(-0.65, 3.1, -4.2))), 0.0);
+	vec3 c = mix(vec3(0.085, 0.066, 0.072), vec3(0.013, 0.021, 0.050), smoothstep(-0.02, 0.45, d.y));
+	// bulutun ay gören kenarı ışır, ortası gölgede kalır
+	float kenar = bulut * (1.0 - smoothstep(0.60, 0.86, b));
+	vec3 bl = mix(vec3(0.026, 0.034, 0.062), vec3(0.085, 0.105, 0.160), kenar * (0.45 + 0.55 * ay));
+	c = mix(c, bl + vec3(0.040, 0.022, 0.010) * (1.0 - smoothstep(0.0, 0.40, d.y)), bulut * 0.85);
+	vec2 q = d.xz / (d.y + 1.2) * 150.0;
+	vec2 iq = floor(q);
+	float yl = step(0.985, h(iq)) * smoothstep(0.22, 0.02, length(fract(q) - 0.5 - (vec2(h(iq + 3.1), h(iq + 7.7)) - 0.5) * 0.5));
+	c += vec3(0.55, 0.65, 0.85) * yl * h(iq + 1.9) * (1.0 - bulut) * smoothstep(0.10, 0.40, d.y);
+	c += vec3(0.10, 0.12, 0.17) * pow(ay, 60.0) + vec3(0.9, 0.95, 1.05) * smoothstep(0.99985, 0.99990, ay) * (1.0 - 0.6 * bulut);
+	ALBEDO = c;
 }
 """
 
@@ -111,8 +124,8 @@ static func _ton() -> ImageTexture3D:
 				var u := maxf(c.x, maxf(c.y, c.z))
 				var w := smoothstep(0.40, 0.70, u) * smoothstep(0.10, 0.34, c.x - c.z) * smoothstep(-0.02, 0.10, c.x - c.y)
 				var y := c.dot(Vector3(0.2126, 0.7152, 0.0722))
-				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.70 * w)
-				c.z *= 1.0 - 0.30 * w
+				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.32 * w)
+				c.z *= 1.0 - 0.18 * w
 				var a := Vector3(0.032, 0.040, 0.060) * (1.0 - smoothstep(0.0, 0.24, u))
 				c = c.clamp(Vector3.ZERO, Vector3.ONE)
 				c = c * (Vector3.ONE - a) + a
@@ -136,7 +149,7 @@ static func _ortam(b: Bedroom) -> void:
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.0
 	e.adjustment_contrast = float(OS.get_environment("YKON")) if OS.has_environment("YKON") else 1.0
-	e.adjustment_saturation = float(OS.get_environment("YDOY")) if OS.has_environment("YDOY") else 1.15
+	e.adjustment_saturation = float(OS.get_environment("YDOY")) if OS.has_environment("YDOY") else 1.05
 	e.adjustment_color_correction = _ton()
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = float(OS.get_environment("YPOZ")) if OS.has_environment("YPOZ") else 1.0
@@ -173,7 +186,7 @@ static func giydir(b: Bedroom) -> void:
 			(n as Node3D).visible = false
 	_ortam(b)
 	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 8.5
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 2.0
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.6
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1),
@@ -209,24 +222,28 @@ static func giydir(b: Bedroom) -> void:
 	b.phone_light.light_color = Color(0.70, 0.86, 1.0)
 	b.phone_light.omni_range = 1.9
 	b.phone_light.omni_attenuation = 1.35
-	b.phone_light.light_specular = 0.6
+	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
 	b.phone_light.position = Bedroom.PHONE + Vector3(0.0, 0.075, 0.0)
 	# Telefon: gövde model, ekran gelen arama. PHONE komodinin 5 cm üstünde kalıyordu; görüntü tahtaya oturur (sabit ve oyun aynı)
 	var t := MeshInstance3D.new()
 	t.mesh = MM.ag("yatak", "telefon")
 	t.material_override = MM.malzeme("yatak", "telefon")
 	t.position.y = 0.5050 - Bedroom.PHONE.y
+	# Ekran yastıktaki göze dik durur (yan yatınca arayanın adı okunmuyordu); telefonun yeri aynı
+	var yon := -85.5
+	t.rotation_degrees.y = yon
 	b.phone.add_child(t)
 	var ek := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.0690, 0.1440)
 	ek.mesh = q
-	ek.rotation_degrees = Vector3(-90, 0, 0)
+	ek.rotation_degrees = Vector3(-90, yon, 0)
 	ek.position.y = t.position.y + 0.0052
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(1.15, 1.18, 1.22)
+	em.albedo_color = Color(1.30, 1.32, 1.36)
+	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)
 	# Su bardağı
@@ -247,10 +264,29 @@ static func giydir(b: Bedroom) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(mi)
 	# Belgenin yazısı (çevrilen metin): düz mürekkep; kontursuz, kesiksiz kenar, kâğıdın üstünde
-	var y := Props.label(b, b.tr("UI_BED_CERT"), Vector3(Bedroom.W / 2 - 0.0075, 1.555, 0.35), 34, Color(0.015, 0.017, 0.03, 0.88), Vector3(0, -90, 0), 0.36)
+	var y := Props.label(b, b.tr("UI_BED_CERT"), Vector3(Bedroom.W / 2 - 0.0075, 1.555, 0.35), 38, Color(0.015, 0.017, 0.03, 0.88), Vector3(0, -90, 0), 0.36)
 	y.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	y.outline_size = 0
-	y.render_priority = 1
+	y.visible = false
+	# Harfler dokudan değil ağdan çizilir: uzaktan ince çizgileri kırılmıyor (kenarı ekran yumuşatması alır)
+	var ym := TextMesh.new()
+	ym.text = y.text
+	ym.font = y.font
+	ym.font_size = y.font_size
+	ym.pixel_size = y.pixel_size
+	ym.depth = 0.0
+	ym.curve_step = 1.0
+	var yz := MeshInstance3D.new()
+	yz.name = "Y_belge_yazi"
+	yz.mesh = ym
+	yz.transform = y.transform
+	var yt := StandardMaterial3D.new()
+	yt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	yt.albedo_color = Color(0.018, 0.021, 0.036)
+	yz.material_override = yt
+	yz.layers = ODA_KATMAN
+	yz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.add_child(yz)
 	# Cam: yağmur damlaları
 	var c := MeshInstance3D.new()
 	c.mesh = MM.ag("yatak", "camlar")
@@ -268,15 +304,18 @@ static func giydir(b: Bedroom) -> void:
 	_gece(s)
 	var gk := MeshInstance3D.new()
 	gk.name = "Y_gok"
-	var gq := QuadMesh.new()
-	gq.size = Vector2(150, 70)
+	var gq := SphereMesh.new()      # kubbe: yastıktan pencereye çapraz bakınca düz levhanın dışına düşülüyordu
+	gq.radius = 160.0
+	gq.height = 320.0
+	gq.radial_segments = 48
+	gq.rings = 24
 	gk.mesh = gq
 	var gm := ShaderMaterial.new()
 	gm.shader = Shader.new()
 	gm.shader.code = GOK
 	gk.material_override = gm
 	gk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gk.position = Vector3(0, 26, -46)
+	gk.position = Vector3(0, SOKAK_Y, 0)
 	b.add_child(gk)
 	SM.yagmur(dis, s, Vector3(0, 9.0, 13.0), Vector3(9, 0.8, 4.2), 1100)
 
