@@ -11,6 +11,8 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 
 ## P2 (sur)
 - **Teslim bc9e69ae ile çözüldü:** denizlik (+0,9), pencere kemeri, niş derinliği, (−16,93; 12,5–13,25) deliği. `IST3DYUZ sur_yuz` artık yalnız 2 noktada kalıyor: (−16,93; 2,25 ve 4,75; −4,25), yüz çarpışmadan 25 cm geride. Kule köşesi taşla kenetlenirken içeri biten sıraların boşluğundan kol duvarı (z −4,0) görünüyor; girinti 4 cm kalsın ama arkasında köşe taşının devamı olsun (`kule31_sol`).
+- **Yakın taşta yarık** (bc9e69ae, kamera 3, ekranın sağı, 42 cm uzaktan): `kule31_sag_alt` k0'da x 3,636…3,640, y 1,52…1,60, z −4,238 boyunca pah ile yüz arasında üçgen eksik (0,5–3 mm); arkadaki harç (z −4,218) altın bir çizgi gibi görünüyor. k1'de yok. Pah kesiminde kalan ince üçgen atılıyor olmalı: bütün taşlarda aynı eşiği tara.
+- Aynı karede taşın pah köşesi yelpaze gibi üçgen üçgen parlıyor (köşe normali ortalanmamış), 40 cm'den taş yüzü bulanık.
 - Kule yan yüzleri z 5,35'te bitiyor; terasın arkası eski ağdan geliyor (P6 dikişi, bilgi için). Bütün kule seti "kara" dalgasında gerekir.
 - Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir. (Yeni teslimin karesi çekiliyor.)
 
@@ -34,6 +36,12 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `ev31_01`/`ev31_11` üst duvarındaki yüz (−4,50; 4,00; −26,00) çarpışmadan 15,1 cm dışarıda, sınır 15 cm.
 
 ## P5 (zemin, eşya, ateş)
+- **KARAR 3 EK ölçümü, 5edd22b7 satırı takılı (ortam 0,90, güneş 2,05), gerçek 31o'nun son görüntüsü, 20:17** (kareler `sonra/ara1/`; yüzde 1/5/50/95/99):
+  - kamera 1: 9/28/111/195/222 · kamera 2: 6/7/68/207/223 · kamera 3: 7/11/57/154/187 · kamera 7: 6/10/118/192/209
+  - Hedef: 1 → 20–45, 5 → 30–60, 50 → 90–140, 99 ≤ 235. Kamera 1 ve 7'nin ortancası içeride, %99 dördünde de içeride. Alt uç dışarıda; kareleri inceledim, 12'nin altındaki pay kamera 2'de %9,3, 7'de %5,7 ve neredeyse tamamı P4'ün yanık kapı, kepenk ve pencere içi. Kamera 3 bütünüyle gölgede olduğu için ortancası 57.
+  - Gölgedeki kireç taşı hakiye kaçmıyor: kırmızı − yeşil +7,8 (koridor) … +14,2 (kule), hepsinde kırmızı ≥ yeşil. Güneşteki yakın kemer taşı 227/197/148 (parlaklık ≈ 200, hedef 165–185): kamera 2'de fazla açık.
+  - **Öneri: satırı bir daha koyultma ya da açma; bu hâliyle kilitlenebilir.** Kalan zifiri P4 kapısı düzelince yeniden ölçülür.
+- **Yangın dumanının dibi** (kamera 1, 4, 5, 7): `ocak_dumani` `yangin_payi` genç pufları kiremit rengi topaklara çeviriyor; alevden kopuk, duvarın önünde asılı kırmızı bulut gibi okunuyor. Parıltı yalnız ilk %6–8'de ve 0,2'yi geçmeden kalsın, `yukseklik` alevin içinden başlasın (0,85 → ≈ 0,5).
 - **KARAR 3 EK ölçümü, 5edd22b7'den önce** (oyunun son görüntüsü; tezgâh artık gerçek bölümle aynı sayıyı veriyor; yüzde 1/5/50/95). Solda bugünkü satır (ortam 0,68), sağda ortam × 1,3235 (= eskinin 0,90'ı), güneş aynı:
   - kamera 1: 8/26/113/196 → 9/29/116/200 · kamera 2: 6/7/61/205 → 6/7/69/210 · kamera 3: 7/10/57/169 → 7/13/63/170 · kamera 6: 6/7/31/169 → 6/7/37/171
   - Yalnız kapı ve taş (P4 evleri kırpılınca): kamera 2 sağ yarı 12/22/95/212 → 16/27/102/218; kamera 3'ün taş yüzü 7/16/56/73 → 7/19/62/81.

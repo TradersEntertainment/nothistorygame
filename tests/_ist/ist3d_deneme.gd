@@ -64,7 +64,9 @@ func _eski_kalinti() -> void:
 				var r := Vector2(c.x, c.z) - SOKAK
 				var b := r.dot(YON)
 				var sy := r.dot(yan)
-				if b > 0.5 and b < 30.4 and absf(sy) < 13.0 and c.y > IstGeo.h(c.x, c.z) + 0.06:
+				# sokağın kendisi (duvar dibi eşyası, üstten geçen ipler) ile iki yandaki on evin ayak izi; sıranın sonundaki eski komşu ev bütün kalır
+				var icte := b > -2.5 and b < 30.4 if absf(sy) < 3.0 else (b > 0.4 and b < (28.7 if sy < 0.0 else 30.5) and absf(sy) < 13.0)
+				if icte and c.y > IstGeo.h(c.x, c.z) + 0.06:
 					kesilen += 1
 				else:
 					kal.append(ix[i]); kal.append(ix[i + 1]); kal.append(ix[i + 2])

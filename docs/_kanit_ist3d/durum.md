@@ -32,3 +32,8 @@
   Işık: tezgâh gerçek bölümle aynı yüzdelikleri veriyor. Ortamı 0,90'a çıkarmak zifiri yerleri açmıyor; nedeni P4 kapılarında kir ≈ 1 ile gök payı ≈ 0'ın çarpılması (`geri_bildirim.md`).
   Kit artık ortama `kendi_tonu` işareti koyuyor: oyuncu kaliteyi değiştirince ortak görünüm poz ve sisi ezmesin.
   perf_run 31o kitle: 39 ölçümde belleğe takıldı (iki koşu aynı andaydı), tek başına yinelenecek; o ana dek en yüksek 11.552 çizim / 12,96 M üçgen (kitsiz 11.677 / 12,95 M).
+- 20:20 · **ara1** (`sonra/ara1/`, ARA KARE: kusurları bilinen, onaya sunulmayan kareler): gerçek 31o, sekiz kamera, kitli. Sürümler: P1 7cc7f635, P2 bc9e69ae, P3 c313d0d8, P4 c3ae27e3 (ara), P5 5edd22b7.
+  Yüzde 1/5/50/95: 1: 9/28/111/195 · 2: 6/7/68/207 · 3: 7/11/57/154 · 4: 6/9/48/191 · 5: 16/37/148/201 · 6: 6/7/35/178 · 7: 6/10/118/192 · 8: 14/24/70/198.
+  Çizim / üçgen (önce → ara1): 1: 1147/2,15 M → 1260/2,57 M · 2: 1114/2,22 → 971/2,17 · 3: 1284/2,56 → 1294/2,58 · 4: 1471/3,00 → 1470/3,07 · 5: 1549/3,22 → 1582/3,39 · 6: 1543/3,39 → 1550/3,36 · 7: 1728/4,14 → 1707/4,06 · 8: 1548/4,27 → 1547/4,03. Kamera 1 üçgende sınırın (+0,4 M) %5 üstünde, çizimde +113.
+  `IST3DCARP` PASS fark 0 (tezgâh); `IST3DYUZ` FAIL kotu 2 (P2 kule köşesi; zemin düzeltmesi henüz yeniden ölçülmedi); mor: tezgâh 0/0/0/0/9/1, gerçek bölümde yeniden ölçülecek.
+  Hâlâ kötü: P4 kapı, kepenk ve pencere içleri zifiri; `ev31_12` kırık duvar ucu ve `ev31_11` sıva kenarı makasla kesilmiş gibi; ateşin üstünde kiremit rengi duman topakları (P5); kamera 3'te yakın taşta ince yarık ve bulanık yüz (P2, P1).
