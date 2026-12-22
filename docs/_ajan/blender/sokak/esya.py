@@ -47,20 +47,39 @@ def agac(ad="agac",tohum=4):
         for a in range(28):
             t = TAU*a/28; r1 = 0.50/max(abs(math.cos(t)),abs(math.sin(t))); x0, x1 = 0.27, r1; m = (x0+x1)/2; k1((x1-x0,0.016,0.020),(math.cos(t)*m,0.004,-math.sin(t)*m),dk,(0,math.degrees(t),0),pah=0.003)
         simit(0.27,0.014,(0,0.004,0),dk,n=24,m=6); simit(0.42,0.009,(0,0.005,0),dk,n=28,m=5)
-    bm = bmesh.new()
-    for _ in range(46):
-        a, r_ = rn.uniform(0,TAU), 0.25+1.7*rn.random()**1.4; yere(bm,rn,(math.cos(a)*r_,0.008,max(-0.9,min(0.9,math.sin(a)*r_))))
-    ekle(bm,z.yaprak("7a5a1e"),ad="dokuk")
-def yere(bm,rn,p,boy=(0.034,0.056)):
-    """yere yapışmış ıslak çınar yaprağı: beş dilimli, kenarı hafif kıvrık, saplı"""
-    a = rn.uniform(0,TAU); l = rn.uniform(*boy); e = Matrix.Rotation(rn.uniform(-.12,.12),3,'X')@Matrix.Rotation(a,3,'Y'); c = Vector(p); K = rn.uniform(0.02,0.14)
-    P = [(-90,.06),(-52,.62),(-38,.42),(-8,.95),(18,.50),(52,.98),(70,.62),(90,1.12),(110,.62),(128,.98),(162,.50),(188,.95),(218,.42),(232,.62)]; V = []
-    for g,r in P: q = r*rn.uniform(.86,1.10); t = math.radians(g); V.append(bm.verts.new(c+e@Vector((math.cos(t)*q*l,l*K*q*q,math.sin(t)*q*l))))
-    o = bm.verts.new(c+Vector((0,0.0012,0))); n = len(V); [bm.faces.new((o,V[(i+1)%n],V[i])) for i in range(n)]
-    s0 = bm.verts.new(c+e@Vector((0.0016,0.0012,-0.9*l))); s1 = bm.verts.new(c+e@Vector((-0.0016,0.0012,-0.9*l))); bm.faces.new((V[0],s0,s1))
+    L = []
+    for _ in range(46): a, r_ = rn.uniform(0,TAU), 0.25+1.7*rn.random()**1.4; L.append((math.cos(a)*r_,0.008,max(-0.9,min(0.9,math.sin(a)*r_))))
+    yapraklar(rn,L)
+def yere(bm,rn,p,boy=(0.034,0.056),golge=None,tip=None):
+    """yere düşmüş ıslak yaprak. tip 0: çınar (beş dilim, her dilimi ayrı boyda, bir yanı katlanabilir) · 1: oval, orta damardan kırık, ucu kalkık · 2: kurumuş, kıvrılmış. golge: altına biraz büyüğü konan koyu ağ (temas gölgesi)"""
+    tip = tip if tip is not None else rn.choice((0,0,0,1,1,1,2)); a = rn.uniform(0,TAU); l = rn.uniform(*boy)*(1. if tip == 0 else 0.92); e = Matrix.Rotation(rn.uniform(-.10,.10),3,'X')@Matrix.Rotation(a,3,'Y'); c = Vector(p); V = []; al = []
+    if tip == 0:
+        K = rn.uniform(0.03,0.26); D = [rn.uniform(.62,1.18) for _ in range(5)]; kat = rn.choice((0,0,1,-1)); ky = rn.uniform(0.5,1.1); eg = rn.uniform(-.25,.25)
+        P = [(-90,.06,0),(-52,.62,0),(-38,.42,0),(-8,.95,0),(18,.50,1),(52,.98,1),(70,.62,2),(90,1.12,2),(110,.62,2),(128,.98,3),(162,.50,3),(188,.95,4),(218,.42,4),(232,.62,4)]
+        def yer(x,q,z_): h = K*(x*x+z_*z_)*l+max(0.,x*kat-0.25)*ky*l; return c+e@Vector(((x if x*kat < 0.25 else (0.25+(x*kat-0.25)*0.45)*kat)*l+eg*z_*z_*l,h,z_*l))
+        for g,r,k in P: q = r*D[k]*rn.uniform(.88,1.10); t = math.radians(g); V.append(bm.verts.new(yer(math.cos(t)*q,q,math.sin(t)*q)))
+        o = bm.verts.new(c+Vector((0,0.0012,0))); n = len(V); [bm.faces.new((o,V[(i+1)%n],V[i])) for i in range(n)]; s0 = bm.verts.new(c+e@Vector((0.0016,0.0012,-0.9*l))); s1 = bm.verts.new(c+e@Vector((-0.0016,0.0012,-0.9*l))); bm.faces.new((V[0],s0,s1)); al = [v.co.copy() for v in V]
+    else:
+        en = rn.uniform(.30,.44) if tip == 1 else rn.uniform(.34,.48); kr = rn.uniform(.10,.30) if tip == 1 else rn.uniform(.9,1.5); uc = rn.uniform(0.05,0.35) if tip == 1 else rn.uniform(.2,.5); ya = rn.uniform(-.22,.22); m = 6; S_ = []
+        for i in range(m+1):
+            t = i/m; w_ = en*math.sin(math.pi*min(1,t*0.94+0.05))**0.75*(1-0.25*t); z_ = (t-0.5)*2; y0 = uc*max(0,t-0.45)**2*l*2; yb = ya*z_*z_; S_.append([bm.verts.new(c+e@Vector(((yb+s_*w_*(1 if tip == 1 else math.cos(kr*0.6)))*l,y0+abs(s_)*w_*kr*l*(1 if tip == 1 else 0.75)+0.0010,z_*l))) for s_ in (-1,0,1)])
+        for A,B in zip(S_,S_[1:]): [bm.faces.new((B[k],B[k+1],A[k+1],A[k])) for k in (0,1)]
+        s0 = bm.verts.new(c+e@Vector((0.0013,0.0010,-1.35*l))); s1 = bm.verts.new(c+e@Vector((-0.0013,0.0010,-1.35*l))); bm.faces.new((S_[0][1],s0,s1)); al = [q[0].co.copy() for q in S_]+[q[2].co.copy() for q in S_[::-1]]
+    if golge is not None and tip < 3:      # izdüşüm: biraz büyük, yere yapışık
+        m_ = sum(al,Vector())/len(al); y_ = p[1]-0.0045; V = [golge.verts.new((m_.x+(q.x-m_.x)*1.16+0.003,y_,m_.z+(q.z-m_.z)*1.16+0.002)) for q in al]; o = golge.verts.new((m_.x,y_,m_.z)); n = len(V)
+        for i in range(n):
+            f = golge.faces.new((o,V[(i+1)%n],V[i])); f.normal_update()
+            if f.normal.y < 0: f.normal_flip()
+YPR = ("7a5a1e","6a4218","4e3a18","5c5a24","8a6a26","3a2a16")
+def yapraklar(rn,L,boy=(0.034,0.056),gol=True,R_=YPR):
+    """L: yerler → her biri rastgele renk ve biçimde; ortak gölge ağı"""
+    B = [bmesh.new() for _ in R_]; G = bmesh.new() if gol else None
+    for p in L: yere(B[rn.randrange(len(B))],rn,p,(boy[0]*0.62,boy[1]*1.10),G)
+    [ekle(b,z.yaprak(h),ad="dokuk") for b,h in zip(B,R_) if len(b.verts)]
+    if gol and len(G.verts): ekle(G,z.duz("0c0a07",0.6,gur=0.1,kir=0.,kab=0.),eksen=0,ad="golge")
 def cop():
     """yeşil konteyner: yuvarlak köşe, kaburga, pas; ağzı bağlı torbalar, karton, şişe"""
-    grup("cop"); ys = z.boyali("2c5a3a",0.45,1.2); dk = DEM
+    grup("cop"); ys = z.boyali("35503e",0.55,2.6,1.4,kir=1.0); dk = DEM
     with ic((0,0.12,0)):
         kutu((1.25,0.95,0.80),(0,0.52,0),ys,pah=0.06,seg=3,cekik=(1.08,1.12)); [kutu((0.055,0.85,0.035),(-0.48+i*0.24,0.50,0.425),ys,(7,0,0),pah=0.012) for i in range(5)]; kutu((1.42,0.07,0.98),(0,1.02,0),ys,pah=0.025)
         for s in (-1,1):
@@ -97,7 +116,7 @@ def rogar():
     for s in (-1,1): torna([(0.020,0.006),(0.022,0.003),(0.020,-0.02),(0,-0.02)],(s*0.247,0.002,0),KARA,n=12)
 def izgara():
     grup("izgara"); d = z.metal("44474a",0.45,ok=0.55); k1((0.70,0.05,0.045),(0,-0.012,0.195),d); k1((0.70,0.05,0.045),(0,-0.012,-0.195),d); [k1((0.045,0.05,0.36),(s*0.3275,-0.012,0),d) for s in (-1,1)]; [k1((0.026,0.045,0.35),(-0.282+i*0.047,-0.012,0),d,(0,14,0) if False else (0,0,0),pah=0.005) for i in range(13)]; o = duzlem(0.62,0.36,(0,-0.12,0),z.duz("050505",0.3),(-90,0,0)); k1((0.62,0.03,0.022),(0,-0.016,0),d)
-    bm = bmesh.new(); rn = random.Random(5); [yere(bm,rn,(rn.uniform(-.5,.5),0.018,rn.uniform(-.3,.35))) for _ in range(26)]; ekle(bm,z.yaprak("7a5a1e"),ad="dokuk")
+    rn = random.Random(5); yapraklar(rn,[(rn.uniform(-.5,.5),0.018,rn.uniform(-.3,.35)) for _ in range(26)],gol=False)
 def esik():
     """tamirhanenin eşiği: yağmur oluğu ızgarası, kırık karo parçaları, izmarit, gazoz kapağı, yaprak, somun (dünya konumlu)"""
     grup("esik"); rn = random.Random(14); d = z.metal("585c60",0.38,ok=0.4); KT = [z.karo_tas(h) for h in ("5c5953","55575a")]
@@ -106,36 +125,43 @@ def esik():
         for j in range(5): kutu((0.030,0.0036,0.008),(-2.2+0.0404*i,0.0045,3.025+0.040*j),sc_,(0,45 if (i+j)%2 else -45,0),pah=0,seg=1)
     [torna([(0.009,0),(0.008,0.003),(0,0.0035)],(q,0.004,3.105),CEL_,n=8) for q in (-2.18,-1.1,0,1.1,2.18)]
     for s in (3.245,3.415): k1((4.40,0.022,0.022),(0,0.000,s),d,pah=0.004)
-    [k1((0.012,0.018,0.150),(-2.18+i*0.034,-0.001,3.33),d,pah=0) for i in range(129)]; k1((4.40,0.004,0.15),(0,-0.035,3.33),z.duz("060606",0.25),pah=0)
+    [k1((0.012,0.026,0.150),(-2.18+i*0.034,-0.004,3.33),d,pah=0) for i in range(129)]
+    bt_ = z.duz("35322c",0.75,gur=0.35,kir=0.6,ol=9.); su_ = z.duz("0b0c0c",0.10,gur=0.2,kir=0.2,kab=0.0004)      # kanal: beton yanaklar, dipte su ve yaprak
+    for zz,a in ((3.2505,0),(3.4095,180)): duzlem(4.40,0.115,(0,-0.0575,zz),bt_,(0,a,0))
+    duzlem(4.40,0.159,(0,-0.108,3.33),su_,(-90,0,0)); [duzlem(0.159,0.115,(q,-0.0575,3.33),bt_,(0,90 if q < 0 else -90,0)) for q in (-2.2,2.2)]; yapraklar(rn,[(rn.uniform(-2.1,2.1),-0.100+0.01*rn.random(),rn.uniform(3.28,3.38)) for _ in range(26)],(0.03,0.05),False,YPR[1:3])
     for _ in range(9):
         x, zz, a = rn.uniform(-3.8,3.6), rn.uniform(3.6,4.7), rn.uniform(0,360)
         with ic((x,0.0055,zz),(0,a,0)): silindir(0.0042,0.020,(0.012,0,0),z.duz("b87a3a",0.7),(0,0,90),7,0); silindir(0.0042,0.016,(-0.006,0,0),z.duz("d8d4c8",0.8),(0,0,90),7,0); kure(0.0045,(-0.015,0,0),z.duz("2a2826",0.9),n=6)
     for _ in range(4): torna([(0.0145,0.0),(0.013,0.004),(0.011,0.0055),(0,0.0055)],(rn.uniform(-3.5,3.5),0.001,rn.uniform(3.6,4.7)),z.boyali(rn.choice(("a82a1c","c8a02a","1f5a8a")),0.3,0.8),(rn.uniform(-6,6),0,0),14)
     for x,zz in ((0.62,3.72),(-0.35,3.95)): torna([(0.007,0),(0.0135,0),(0.0135,0.009),(0.007,0.009)],(x,0.0005,zz),CEL_,n=6,kapali=True)
-    bm = bmesh.new()
-    for i in range(58): x = rn.uniform(-4.1,4.1); zz = rn.choice((rn.uniform(3.45,4.75),rn.gauss(3.52,0.05),rn.gauss(4.70,0.03))); yere(bm,rn,(x,0.007,max(3.44,min(4.76,zz))))
-    ekle(bm,z.yaprak("6e4a1c"),ad="dokuk"); bm = bmesh.new()
-    for i in range(70): yere(bm,rn,(rn.uniform(-9,14),-0.172,5.02+abs(rn.gauss(0,0.16))))
-    ekle(bm,z.yaprak("6a4a1a"),ad="dokuk")
+    L = [(rn.uniform(-4.1,4.1),0.0065,rn.choice((rn.uniform(3.45,4.75),rn.gauss(3.52,0.05),rn.gauss(4.70,0.03)))) for i in range(58)]; yapraklar(rn,[(a,b,max(3.47,min(4.74,c))) for a,b,c in L])
+    for q in (-2.6,2.9,-0.4): yapraklar(rn,[(q+rn.gauss(0,0.16),0.0065+0.010*rn.random(),4.72-abs(rn.gauss(0,0.05))) for _ in range(9)])      # bordür dibinde küçük öbekler
+    yapraklar(rn,[(rn.uniform(-9,14),-0.172,5.02+abs(rn.gauss(0,0.16))) for i in range(70)])
 CEL_ = z.metal('8f959c',0.34)
 def birikinti():
     """yağmurun bordür dibine sürüklediği çınar yaprakları, ince dallar, buruşuk fiş (kök: yol yüzeyi, bordür dibi)"""
-    grup("birikinti"); rn = random.Random(23); CM = [bmesh.new() for _ in range(3)]
-    for i in range(64):
-        t = rn.gauss(0,0.36); kat = rn.random()**2.2; yere(CM[rn.randrange(3)],rn,(max(-.92,min(.92,t)),0.004+0.022*kat*math.exp(-(t/.45)**2),abs(rn.gauss(0,0.055+0.07*math.exp(-(t/.5)**2)))-0.02),(0.036,0.062))
-    [ekle(b,z.yaprak(h),ad="dokuk") for b,h in zip(CM,("6a4a1a","7a5a1e","4a3216"))]
+    grup("birikinti"); rn = random.Random(23); L = []
+    for i in range(58):
+        t = rn.gauss(0,0.40); kat = rn.random()**2.2; L.append((max(-1.05,min(1.05,t)),0.0055+0.026*kat*math.exp(-(t/.45)**2),abs(rn.gauss(0,0.06+0.08*math.exp(-(t/.5)**2)))-0.02))
+    yapraklar(rn,L,(0.040,0.066))
     for i in range(9):
         x, zz, a = rn.uniform(-.7,.7), abs(rn.gauss(0.03,0.05)), rn.uniform(-.7,.7); l = rn.uniform(.06,.15); boru([(x-l*math.cos(a),0.008,zz-l*math.sin(a)*.6),(x,0.014+rn.uniform(0,.01),zz+rn.uniform(-.01,.01)),(x+l*math.cos(a),0.007,zz+l*math.sin(a)*.6)],0.0028,z.ahsap("3a2a1a",0.8),5,False)
-def tuy(h,h2,karin="d8cfc0",sik=26.):
-    """tekir kürk: çizgi + ince tüy"""
+def tuy(h,h2,karin="d8cfc0",sik=26.,ak=(),akr="d9cfbd"):
+    """tekir kürk: çizgi + ince tüy; ak: beyaz bölgeler [(merkez, yarıçap)] (kedinin kendi koordinatında)"""
     def f(m):
-        w = m.dunya; g = m.gur(w,14.,4); s = m.gur(m.olc(w,(sik,sik*0.28,sik)),1.,3,0.55); a = m.kar(m.ara(s,0.46,0.56), hx(h), hx(h2)); t = m.gur(m.olc(w,(260.,90.,260.)),1.,3,0.7); a = m.kar(m.ara(t,0.3,0.7,0.,0.55), a, tuple(min(1,x*1.7+0.02) for x in hx(h))); a = m.kar(m.ara(g,0.62,0.78,0.,0.35),a,hx(karin)); return m.son(a,0.62,0.,t,0.0014,bevel=0.)
-    return z._bir("tuy"+h+h2, f)
+        w = m.dunya; g = m.gur(w,14.,4); s = m.gur(m.olc(w,(sik,sik*0.28,sik)),1.,3,0.55); a = m.kar(m.ara(s,0.46,0.54), hx(h), hx(h2)); t = m.gur(m.olc(w,(260.,90.,260.)),1.,3,0.7); a = m.kar(m.ara(t,0.3,0.7,0.,0.55), a, tuple(min(1,x*1.7+0.02) for x in hx(h))); a = m.kar(m.ara(g,0.62,0.78,0.,0.35),a,hx(karin))
+        d = m.ayir(w); M = 0.
+        for (cx,cy,cz),(rx,ry,rz) in ak:
+            k = [m.mat('DIVIDE',m.mat('SUBTRACT',d[q],c),r) for q,c,r in ((0,cx,rx),(1,-cz,rz),(2,cy,ry))]; u = m.mat('SQRT',m.mat('ADD',m.mat('ADD',m.mat('MULTIPLY',k[0],k[0]),m.mat('MULTIPLY',k[1],k[1])),m.mat('MULTIPLY',k[2],k[2]))); M = m.mat('MAXIMUM',M,m.ara(m.mat('ADD',u,m.mat('MULTIPLY',m.mat('SUBTRACT',m.gur(w,55.,3),0.5),0.5)),0.90,1.06,1.,0.))
+        if ak: a = m.kar(M,a,m.kar(m.ara(t,0.3,0.7,0.,0.6),hx(akr),tuple(x*0.72 for x in hx(akr))))
+        return m.son(a,0.62,0.,t,0.0014,bevel=0.)
+    return z._bir("tuy"+h+h2+str(len(ak)), f)
 def _kapsul(bm,a,b,ra,rb,n=12):
     a, b = Vector(a), Vector(b); L = max(1e-4,(b-a).length); k = max(2,int(L/(min(ra,rb)*0.5)))
     for i in range(k+1): t = i/k; bmesh.ops.create_icosphere(bm,subdivisions=2,radius=ra+(rb-ra)*t,matrix=Matrix.Translation(a.lerp(b,t)))
 def _elips(bm,p,r,a=(0,0,0)): bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1.,matrix=T(p)@R(*a)@Matrix.Diagonal((*r,1)))
-def kedi(ad,poz,h,h2,karin="d8cfc0"):
+AK_OTUR = [((0,0.215,0.112),(0.040,0.078,0.060)),((0,0.316,0.128),(0.027,0.021,0.030)),((0,0.352,0.124),(0.007,0.030,0.022)),((-0.034,0.012,0.10),(0.032,0.040,0.055)),((0.034,0.012,0.10),(0.032,0.055,0.055))]
+def kedi(ad,poz,h,h2,karin="d8cfc0",ak=()):
     """kod heykel: kapsül ve elipsoitlerin birleşimi voksel ağa çevrilir, yumuşatılır. Yüz +z."""
     grup(ad); bm = bmesh.new(); K = lambda a,b,ra,rb: _kapsul(bm,a,b,ra,rb); E = lambda p,r,a=(0,0,0): _elips(bm,p,r,a)
     if poz == "otur": BAS = Vector((0,0.338,0.072)); E((0,0.105,-0.055),(0.088,0.105,0.105)); K((0,0.13,-0.04),(0,0.240,0.030),0.084,0.062); K((0,0.24,0.03),(0,0.315,0.055),0.060,0.050); [E((s*0.066,0.068,-0.020),(0.040,0.068,0.082)) for s in (-1,1)]; [K((s*0.036,0.215,0.050),(s*0.034,0.020,0.082),0.028,0.0165) for s in (-1,1)]; [E((s*0.034,0.014,0.094),(0.020,0.014,0.027)) for s in (-1,1)]; [E((s*0.070,0.014,0.050),(0.020,0.014,0.036)) for s in (-1,1)]; KU = [(0.02,0.03,-0.14),(0.09,0.022,-0.15),(0.145,0.020,-0.09),(0.150,0.019,-0.01),(0.115,0.018,0.065),(0.070,0.018,0.115)]
@@ -145,7 +171,7 @@ def kedi(ad,poz,h,h2,karin="d8cfc0"):
     B = BAS; E(B,(0.058,0.048,0.052)); E(B+Vector((0,-0.012,0.016)),(0.053,0.035,0.041)); [E(B+Vector((s*0.014,-0.018,0.046)),(0.019,0.015,0.017)) for s in (-1,1)]; E(B+Vector((0,-0.033,0.040)),(0.015,0.011,0.016)); E(B+Vector((0,0.001,0.045)),(0.012,0.018,0.018))
     for s in (-1,1):       # kulak: içi oyuk üçgen koni
         for t in range(9): k = t/8; E(B+Vector((s*(0.032+0.010*k),0.028+0.040*k,-0.004-0.005*k)),(0.025*(1-k*0.85),0.010,0.010*(1-k*0.6)),(0,s*-18,s*-14))
-    me = bpy.data.meshes.new("k"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("k",me); bpy.context.scene.collection.objects.link(o); md = o.modifiers.new("v",'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.0052; md2 = o.modifiers.new("y",'SMOOTH'); md2.factor = 0.5; md2.iterations = 5; md3 = o.modifiers.new("d",'DECIMATE'); md3.ratio = 0.22; dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); ekle(bm,tuy(h,h2,karin),eksen=0,ad="kedi")
+    me = bpy.data.meshes.new("k"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("k",me); bpy.context.scene.collection.objects.link(o); md = o.modifiers.new("v",'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.0052; md2 = o.modifiers.new("y",'SMOOTH'); md2.factor = 0.5; md2.iterations = 5; md3 = o.modifiers.new("d",'DECIMATE'); md3.ratio = 0.22; dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); ekle(bm,tuy(h,h2,karin,ak=ak),eksen=0,ad="kedi")
     gz = z.duz("a8b040",0.06,gur=0.1,kir=0.,kab=0.); [(yak(kure(0.0105,B+Vector((s*0.0215,0.006,0.0435)),gz,n=12,s=(1,0.92,0.7)),955,hx("c8d860"),0.35), kure(0.0052,B+Vector((s*0.0225,0.006,0.0500)),SIY_,n=8,s=(0.55,1.5,0.4))) for s in (-1,1)]; kure(0.0052,B+Vector((0,-0.0075,0.0635)),z.duz("b8706a",0.35),n=8,s=(1.2,0.8,0.7))
     for s in (-1,1): [boru([tuple(B+Vector((s*0.020,-0.018+0.004*q,0.056))),tuple(B+Vector((s*0.050,-0.016+0.010*q,0.062))),tuple(B+Vector((s*0.082,-0.026+0.016*q,0.050)))],0.0006,z.duz("e8e4da",0.5),3) for q in (-1,0,1)]
 SIY_ = z.duz("0a0a0a",0.12,kab=0.)
@@ -215,7 +241,7 @@ def zemin(X=57):
         halka(4.93,14.97,8,YB,0.); halka(3.0,4.752,2,lambda q: 0.0,0.5); halka(15.148,17.7,2,lambda q: 0.0,0.5); halka(4.755,4.945,1,lambda q: 0.004,1.); halka(4.93,4.945,1,lambda q: 0.004 if q < 4.94 else -0.19,1.); halka(14.955,15.145,1,lambda q: 0.004,1.)
     for bz in (4.85,15.05):
         for i in range(-57,57): izi(kutu((0.988,0.26,0.19),(i+0.5,-0.125+rn.uniform(-0.004,0.004),bz),GRI,(rn.gauss(0,.3),rn.gauss(0,.3),rn.gauss(0,.25)),0.016,2,eksen=0),1.)
-S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"birikinti":birikinti,"kedi_a":lambda: kedi("kedi_a","otur","6e4a2c","45281a","9a8c78"),"kedi_b":lambda: kedi("kedi_b","otur","6a6258","2a2622"),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"zemin":zemin})
+S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"birikinti":birikinti,"kedi_a":lambda: kedi("kedi_a","otur","8a5630","56301a","9a8c78",AK_OTUR),"kedi_b":lambda: kedi("kedi_b","otur","857d70","2e2925","a09688",AK_OTUR),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"zemin":zemin})
 def kepenk_kapali():
     """tamirhanenin kepengi inik (yatak odasından görünen hâli): altından ışık sızar"""
     grup("kepenk"); bina.kepenk(0,4.50,2.50,"7b8791"); o = kutu((4.3,0.014,0.02),(0,0.007,-0.02),bina.AMP,pah=0,seg=1); yak(o,955,hx("ffe2b0"),5.)

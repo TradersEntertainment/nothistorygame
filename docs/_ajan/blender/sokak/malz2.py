@@ -29,7 +29,8 @@ def tahta(h="6a3f2a"):
     """yatay bindirme tahta cephe, boyası kabarmış"""
     def f(m):
         w = m.dunya; d = m.ayir(w); c = hx(h); y = m.mat('ADD', d[2], m.mat('MULTIPLY', m.gur(m.olc(w,(0.5,0.5,0.)),1.,2),0.006)); t = m.mat('FRACT', m.mat('DIVIDE', y, 0.155)); sir = m.mat('FLOOR', m.mat('DIVIDE', y, 0.155)); ki = m.mat('FRACT', m.mat('MULTIPLY', m.mat('SINE', m.mat('MULTIPLY',sir,12.9898)),437.5))
-        lif = m.gur(m.olc(w,(1.6,1.6,75.)),2.,5,0.68); g = m.gur(w,2.2,7,0.64); a = m.kar(ki, tuple(x*0.72 for x in c), tuple(min(1,x*1.25) for x in c)); a = m.kar(m.ara(lif,0.42,0.75,0.,0.5), a, tuple(x*0.4 for x in c)); so = m.ara(m.mat('ADD',g,m.mat('MULTIPLY',lif,0.18)),0.665,0.70); a = m.kar(so, a, m.kar(lif,hx("6f675c"),hx("a39a8b")))
+        lif = m.gur(m.olc(w,(1.6,1.6,75.)),2.,5,0.68); g = m.gur(w,2.2,7,0.64); a = m.kar(ki, tuple(x*0.72 for x in c), tuple(min(1,x*1.25) for x in c)); a = m.kar(m.ara(lif,0.42,0.75,0.,0.5), a, tuple(x*0.4 for x in c)); sv_ = m.mat('ADD',m.gur(m.olc(w,(1.0,1.0,2.6)),2.2,7,0.64),m.mat('MULTIPLY',lif,0.24)); so = m.ara(sv_,0.705,0.715); ast = m.mat('MULTIPLY',m.ara(sv_,0.690,0.698),m.mat('SUBTRACT',1.,so)); a = m.kar(m.mat('MULTIPLY',ast,0.75), a, tuple(min(1,x*1.5+0.10) for x in c)); a = m.kar(so, a, m.kar(m.ara(lif,0.36,0.62),hx("33291f"),hx("75634c")))      # dökülen boya: önce astar kenarı, altında damarlı koyu tahta
+       
         cz = m.ara(t,0.0,0.06,1.,0.); a = m.kar(m.mat('MULTIPLY',cz,0.85), a, hx("0d0906")); iz, dip = _su(m,d); a = m.kar(m.mat('MULTIPLY',iz,0.5), a, tuple(x*0.3 for x in c)); a = m.kar(dip, a, hx("1c1712")); a = m.kar(m.mat('MULTIPLY',m.kir(0.25),0.7), a, hx("0f0c09"))
         return m.son(a, m.karf(so,0.52,0.9), 0., m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY', m.mat('SUBTRACT',1.,t),5.5), m.mat('MULTIPLY',lif,0.6)), m.mat('MULTIPLY',so,0.5)), 0.003, bevel=0.002)
     return _bir("tahta"+h, f)

@@ -144,7 +144,14 @@ if not AD or "yansi" in AD:
     for t in ("cephe","esya"):
         p = [O+f"yn_{k}_{t}.npz" for k in ("karsi","yakin")]
         if all(map(os.path.exists,p)):
-            I = np.concatenate([np.load(q)["A"].astype(np.float32) for q in p],0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),f"yn_{t}.webp",2,"true",2,88)
+            PR = []
+            for q,krs in zip(p,(True,False)):      # arabaların altı: tekerleklerin arasından arka görünmesin (yansımada kopuk lekeler)
+                R_ = np.load(q)["A"].astype(np.float32); hh, ww = R_.shape[:2]; ys = 18*(1-(np.arange(hh)+.5)/hh); xs = -32+64*(np.arange(ww)+.5)/ww
+                if t == "esya":
+                    for y in YR.Y:
+                        if y["ad"].startswith("araba") and (y["p"][2] > 10) == krs: m = (np.abs(xs-y["p"][0]) < 1.95)[None]&(ys < 0.36)[:,None]; k_ = m[...,None]*(1-R_[...,3:4]); R_[...,:3] += k_*0.003; R_[...,3:4] += k_
+                PR.append(R_)
+            I = np.concatenate(PR,0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),f"yn_{t}.webp",2,"true",2,88)
 if (not AD or "yansi" in AD) and os.path.exists("/root/is/yn_garaj.png"):      # küçük projede çekilen tamirhane (garaj_yansi.gd): sRGB → doğrusal, /4, küp kök
     a = np.asarray(Image.open("/root/is/yn_garaj.png").convert("RGB")).astype(np.float32)/255; a = np.where(a <= 0.04045,a/12.92,((a+0.055)/1.055)**2.4); a *= 0.55+0.9*a.max(-1,keepdims=True)**2; top += dok(Image.fromarray(kod(a,4.)),"yn_garaj.webp",2,"false",2,88)
 Y = [{**{k:v for k,v in y.items() if k != "yanik"},**({"u":1} if uzak(y) else {}),"m":round(M_.get(y["isik"],0.),4),"yan":[SIRA.get(y["ad"],{})[q] for q in y["yanik"] if q in SIRA.get(y["ad"],{})]} for y in YR.Y]
