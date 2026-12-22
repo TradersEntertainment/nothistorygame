@@ -15,16 +15,20 @@ extends MultiMeshInstance3D
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const EN_COK := 128             # leke sayısı (yakından uzağa; 32 kişi)
 const UZAK := 24.0              # bu uzaklıkta söner
-const AYAK := Vector2(0.24, 0.40)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle)
-const GOVDE := Vector2(0.95, 0.80)
-const AYAK_GUC := 0.75
+const AYAK := Vector2(0.34, 0.54)     # taban lekesinin eni, boyu (m, kişi ölçeğiyle; ayakkabının dışına ~8 cm taşar)
+const AYAK_DAR := Vector2(0.24, 0.40) # basamak ya da döşeme kenarında: boşluğun üstüne taşmaz
+const GOVDE := Vector2(1.15, 1.0)
+const AYAK_GUC := 0.8
 const GOVDE_GUC := 0.46
-const YON_GUC := 0.5
+const YON_GUC := 0.65
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	v.xyz *= 0.997;                  // zeminle çakışmasın: göze doğru binde üç
+	// Görünen döşeme, yol taşı, halı çarpışma katısının 1-3 cm üstünde olabilir (17: 1,4 cm) ve lekeyi örtüyordu. Köşe göz ışını
+	// boyunca 3 cm yüksekliğe çekilir: ekrandaki yeri aynı kalır, yalnız derinliği öne gelir.
+	float yuk = CAMERA_POSITION_WORLD.y - (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	v.xyz *= 1.0 - clamp(0.03 / max(yuk, 0.3), 0.003, 0.08);
 	POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
@@ -48,6 +52,7 @@ var lambalar: Array = []        # isik.gd verir (gündüz boş)
 var _yon := {}                  # GDeri kimliği → [bakılan yer, süre, hedef [yön, boy, güç], şimdiki]
 var _yer := {}                  # GDeri kimliği → [son bakılan yer, hedef Vector4, şimdiki Vector4]
 var _yer_t := 0.0
+static var _aday := {}          # katı kimliği → [[dünya kutusu, ağ], …]
 static var _renk := {}          # katı/malzeme/doku kimliği → doğrusal ortalama renk (Vector3)
 
 
@@ -117,7 +122,7 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 	var gx := sk.global_transform
 	var id := g.get_instance_id()
 	if not _z.has(id):
-		_z[id] = [[Vector3.INF, 0.0, Vector3.UP, 9.0], [Vector3.INF, 0.0, Vector3.UP, 9.0]]
+		_z[id] = [[Vector3.INF, 0.0, Vector3.UP, 9.0, true], [Vector3.INF, 0.0, Vector3.UP, 9.0, true]]
 	var z: Array = _z[id]
 	var ileri: Vector3 = (g.kisi as Node3D).global_basis.z
 	ileri.y = 0.0
@@ -139,6 +144,7 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 			h[1] = float(f[0]) if not f.is_empty() else NAN
 			h[2] = f[1] if not f.is_empty() else Vector3.UP
 			h[3] = 0.0
+			h[4] = not f.is_empty() and _duz(g.kisi, Vector3(p.x, h[1], p.z), ileri, (GOVDE if s == 1 else AYAK) * 0.4 * sc)
 		if is_nan(h[1]) or (h[2] as Vector3).y < 0.6:
 			continue
 		var acik: float = p.y - h[1] - 0.085 * sc          # tabanın yerden kalkışı (bilek payı düşülmüş)
@@ -148,8 +154,8 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 		yer.append([p, h[1], h[2], a])
 		# Taban bileğin önünde uzanır: lekenin ortası 7 cm ileride; ayak kalkarken büyüyüp solar
 		var by := 1.0 + (1.0 - a) * 0.5
-		n = _yaz(n, Vector3(p.x, h[1], p.z) + ileri * 0.065 * sc, h[2], ileri, AYAK * sc * by, AYAK_GUC * a * sol)
-	if yer.size() == 2 and absf(yer[0][1] - yer[1][1]) < 0.05 and (yer[0][0] as Vector3).distance_to(yer[1][0]) < 0.9 * sc:
+		n = _yaz(n, Vector3(p.x, h[1], p.z) + ileri * 0.065 * sc, h[2], ileri, (AYAK if h[4] else AYAK_DAR) * sc * by, AYAK_GUC * a * sol)
+	if yer.size() == 2 and z[1][4] and absf(yer[0][1] - yer[1][1]) < 0.05 and (yer[0][0] as Vector3).distance_to(yer[1][0]) < 0.9 * sc:
 		var o: Vector3 = ((yer[0][0] as Vector3) + (yer[1][0] as Vector3)) * 0.5
 		o.y = (yer[0][1] + yer[1][1]) * 0.5
 		n = _yaz(n, o + ileri * 0.03, ((yer[0][2] as Vector3) + (yer[1][2] as Vector3)).normalized(), ileri, GOVDE * sc, GOVDE_GUC * minf(yer[0][3], yer[1][3]) * sol)
@@ -158,6 +164,17 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 			if y[2] > 0.02:
 				n = _yaz(n, o + (y[0] as Vector3) * (y[1] * 0.5 - 0.1), Vector3.UP, y[0], Vector2(0.78 * sc, y[1]), y[2] * minf(yer[0][3], yer[1][3]) * sol, 0.0)
 	return n
+
+
+## Lekenin dört köşesi de aynı zeminde mi (basamak, sur kenarı, rıhtım: leke boşluğun üstüne taşmaz)
+static func _duz(k: Node3D, o: Vector3, ileri: Vector3, b: Vector2) -> bool:
+	var uz := k.get_world_3d().direct_space_state
+	var yan := Vector3(ileri.z, 0.0, -ileri.x)
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var a := o + yan * q.x * b.x + ileri * q.y * b.y
+		if uz.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3(0, 0.12, 0), a - Vector3(0, 0.08, 0), 1)).is_empty():
+			return false
+	return true
 
 
 ## Ağı gizli zemin (dokulu dörtgenin altındaki çarpışma kutusu: arşiv, 10a) floor_hit'te basılmaz sayılır; tabanı TAM o yüzeyde
@@ -273,7 +290,9 @@ func _zemin_rengi(g: Node, id: int, dt: float) -> void:
 			if par > 0.002:
 				# Açık zemin çok, koyu zemin az sektirir (0,2 doğrusal: kuru toprak = 1)
 				var k := clampf(sqrt(par / 0.2), 0.6, 1.45)
-				y[1] = Vector4(c.x / par, c.y / par, c.z / par, k)
+				# Seken ışık tek yüzeyden değil çevreden de gelir: doygunluğun %40'ı geçer (çimde duran yemyeşil olmaz)
+				var s := Vector3(1.1, 0.98, 0.85).lerp(c / par, 0.4)
+				y[1] = Vector4(s.x, s.y, s.z, k)
 				if ilk:
 					y[2] = y[1]
 	var yeni := false
@@ -320,27 +339,38 @@ static func _kati_rengi(col: Object, p: Vector3) -> Vector3:
 	if not col is Node3D:
 		return Vector3.ZERO
 	var id := col.get_instance_id()
-	if _renk.has(id):
-		return _renk[id]
-	var aday: MeshInstance3D = null
-	var par := (col as Node).get_parent()
-	if par is MeshInstance3D:
-		aday = par
-	elif par != null:
-		var en := INF
-		for c in par.get_children():
-			if c is MeshInstance3D and (c as MeshInstance3D).mesh != null and (c as MeshInstance3D).visible:
-				var b := (c as MeshInstance3D).global_transform * (c as MeshInstance3D).get_aabb()
-				if p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z and p.y > b.position.y - 0.1 and p.y < b.end.y + 0.1:
-					var a := b.size.x * b.size.z
-					if a < en:
-						en = a
-						aday = c
-	var r := Vector3.ZERO
-	if aday != null:
-		r = _malz_rengi(aday)
-	_renk[id] = r
-	return r
+	if not _aday.has(id):
+		# Bir katının üstünde çim, yol taşı, halı yan yana durabilir: aday ağlar bir kez toplanır, basılan yerde seçilir
+		var l: Array = []
+		var par := (col as Node).get_parent()
+		if par is MeshInstance3D:
+			l.append([AABB(), par])
+		elif par != null:
+			for c in par.get_children():
+				if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+					l.append([(c as MeshInstance3D).global_transform * (c as MeshInstance3D).get_aabb(), c])
+		_aday[id] = l
+	var secilen: MeshInstance3D = null
+	var en := INF
+	for e: Array in _aday[id]:
+		if not is_instance_valid(e[1]) or not (e[1] as MeshInstance3D).visible:
+			continue
+		var b: AABB = e[0]
+		if b.size == Vector3.ZERO:
+			secilen = e[1]
+			break
+		if p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z and p.y > b.position.y - 0.1 and p.y < b.end.y + 0.1:
+			# Üst yüzü tam ayak hizasında olan (döşeme, halı), yalnız kutusu ayağı içine alandan (duvar, çatı) önce gelir
+			var a := b.size.x * b.size.z * (1.0 if absf(b.end.y - p.y) < 0.06 else 1e6)
+			if a < en:
+				en = a
+				secilen = e[1]
+	if secilen == null:
+		return Vector3.ZERO
+	var mid := secilen.get_instance_id()
+	if not _renk.has(mid):
+		_renk[mid] = _malz_rengi(secilen)
+	return _renk[mid]
 
 
 static func _malz_rengi(mi: MeshInstance3D) -> Vector3:

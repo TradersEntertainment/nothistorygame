@@ -28,12 +28,12 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.18, "gunes_ak": 0.55, "ortam": 1.7, "ust": 1.1, "alt": 1.1, "gok_ak": 0.55, "yer": 0.75, "kisi": 1.35, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 1.7, "ust": 1.05, "alt": 1.2, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.4, "yuzey": 0.024, "lamba": 1.0, "lamba_ak": 0.0},
 	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.0, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.35, "yuzey": 0.012, "lamba": 1.6, "lamba_ak": 0.12},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.95, "ust": 1.25, "alt": 0.75, "gok_ak": 0.45, "yer": 0.35, "kisi": 1.2, "yuzey": 0.01, "lamba": 1.25, "lamba_ak": 0.35},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.76, "ust": 1.25, "alt": 0.75, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.25, "yuzey": 0.01, "lamba": 1.3, "lamba_ak": 0.42},
 }
 const GUNES_GUC := 1.3
-const ORTAM_GUC := 0.125
+const ORTAM_GUC := 0.135
 static var denge := DENGE.duplicate(true)      # kanıt betiği canlı dener
 
 ## Kişi gölge alır: çizgi film ışığında şapka gölgesi yüzü karartıyordu, bu yüzden kapalıydı; doğru toplamada gölge yumuşak
@@ -408,10 +408,10 @@ const KOSE := """	{
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
 static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) -> String:
-	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.8" if kisi else ("0.0" if su else "is_t0.w")]
+	var s := "	{\n%s		ALBEDO = is_yuzey(%s, METALLIC, %s);\n		vec3 is_a = dog(ALBEDO);\n		float is_ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;\n		float is_me = METALLIC;\n" % ["		isg_ten = is_tenmi(ALBEDO) * isg_ao.y;\n" if kisi else "", "ALBEDO" if kisi or su else "is_toprak(ALBEDO)", "is_t0.w * 0.55" if kisi else ("0.0" if su else "is_t0.w")]
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
-		s += "		ROUGHNESS = mix(max(is_kisi, 0.82), 0.5, isg_ten);\n		SPECULAR = mix(0.25, 0.42, isg_ten);\n"
+		s += "		ROUGHNESS = mix(max(is_kisi, 0.86), 0.5, isg_ten);\n		SPECULAR = mix(0.18, 0.42, isg_ten);\n"
 	if kisi:
 		s += "		vec3 is_e = mix(is_zem.w > 0.0 ? is_zem.rgb * (is_zem.w * dot(is_alt.rgb, vec3(0.2126, 0.7152, 0.0722))) : is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * is_ny);\n"
 	else:
@@ -419,7 +419,8 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
-		s += "		is_e *= is_ust.w;\n"
+		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
+		s += "		is_e *= is_ust.w * mix(vec3(1.0), vec3(1.42, 1.24, 1.16), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
 		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.85, 1.0, 1.06), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
@@ -453,7 +454,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	s += "	y *= 1.0 - isg_m.x;\n"
 	if kisi:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
-		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * (0.08 + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 2.6) * (1.0 - isg_m.x);\n"
+		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * (0.03 + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 2.6) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
 	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
@@ -602,6 +603,7 @@ func _ortam_guncelle() -> void:
 			[sm.sky_top_color, sm.sky_horizon_color, sm.ground_horizon_color, sm.ground_bottom_color, sm.sky_energy_multiplier, sm.sky_curve, sm.ground_curve] if sm else 0]]
 	var g := _gunes(w)
 	_golge_payi()
+	_menzil(e != null and ornek_tur(e) == "ic", w)
 	# Güneşin yönü ve gücü kaba adımlarla: şafak gibi yavaş geçişlerde küresel değer her kare yazılmaz
 	iz += "|%d %d %s" % [roundi(g[0] * 20.0), roundi(g[1] * 20.0), (g[2] as Color).to_html(false)] if not g.is_empty() else "|0"
 	if iz == _env_iz:
@@ -648,6 +650,25 @@ func _golge_payi(geri := false) -> void:
 				l.set_meta("is_pay", [l.shadow_bias, l.shadow_normal_bias])
 				l.shadow_bias = maxf(l.shadow_bias, PAY)
 				l.shadow_normal_bias = maxf(l.shadow_normal_bias, PAY_N)
+
+
+## İç mekân lambasının menzili: 5-6 m'de kesilen lamba odanın yarısına hiç değmiyor, orası yalnız düz ortamla (yönsüz, kaynaksız)
+## aydınlanıyordu (10a: Nihat en yakın lambaya 6,5 m). Menzil uzar, sönümü ters uzaklıkla kendiliğinden azalır.
+const MENZIL := 1.7
+const MENZIL_EN := 12.0
+
+func _menzil(ic: bool, w: World3D = null) -> void:
+	for n in lambalar:
+		if not is_instance_valid(n) or not n is OmniLight3D:
+			continue
+		var l := n as OmniLight3D
+		if ic and not l.has_meta("is_menzil"):
+			if l.is_inside_tree() and l.get_world_3d() == w and l.omni_range >= 4.0 and l.omni_range < MENZIL_EN:
+				l.set_meta("is_menzil", l.omni_range)
+				l.omni_range = minf(l.omni_range * MENZIL, MENZIL_EN)
+		elif not ic and l.has_meta("is_menzil"):
+			l.omni_range = l.get_meta("is_menzil")
+			l.remove_meta("is_menzil")
 
 
 ## Sahnenin güneşi/ayı: [enerji, yüksekliğin sinüsü, renk]; yoksa []
@@ -766,6 +787,7 @@ func onceye_don() -> void:
 	set_process(false)
 	_golge_payi(true)
 	_renk_ayari(_ortam, true)
+	_menzil(false)
 	if _temas != null:
 		_temas.visible = false
 	var l: Array = []
