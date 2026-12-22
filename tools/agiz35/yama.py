@@ -322,8 +322,11 @@ def kur(ad, m, ay, ornek):
     sv = boya.satir_v()
     M = len(yer)
     # 1) etek: kesim halkasının dışında, eski derinin altında kalan pay (uzak LOD'da halka oynarsa arkası boş kalmasın)
-    r_ = yer[:, :2] / np.linalg.norm(yer[:, :2], axis=1, keepdims=True)
-    etek = np.stack([yer[:, 0] + r_[:, 0] * 0.0016, yer[:, 1] + r_[:, 1] * 0.0016, yer[:, 2] - 0.0016], 1)
+    # yüzeyin kendi normaline göre gömülür: düz geriye (−x) itilirse dik yanakta derinin üstüne çıkıp halka gibi görünüyordu
+    r_ = np.stack([yer[:, 0], yer[:, 1], np.zeros(M)], 1); r_ /= np.linalg.norm(r_, axis=1, keepdims=True)
+    n_ = HN[:, [2, 1, 0]] / np.linalg.norm(HN, axis=1, keepdims=True)                      # (s, t, x) ekseni
+    d_ = r_ - n_ * (r_ * n_).sum(1, keepdims=True); d_ /= np.linalg.norm(d_, axis=1, keepdims=True) + 1e-9
+    etek = yer + d_ * 0.0012 - n_ * 0.0013
     hu = np.append(A.h_sut, N) / N
     if hu[0] > 0.5:
         hu[0] -= 1.0
@@ -470,6 +473,7 @@ def kur(ad, m, ay, ornek):
     mas = maske(ay, S, T_)
     ten = np.median(im[(Kesim2(ay, S, T_)) & ~mas & ok], axis=0) if not ay.get("ten") else boya.lin(ay["ten"])
     bilgi["ten"] = ten
+    bilgi["halka"] = (hu, yer[hs][:, :2])
     alan = boya.ten_alani(ay, im, ok, mas, S, T_, yari, ten)
     gs = np.concatenate([A.dis[None, :, 0], R0[:, :, 0]], 0); gt = np.concatenate([A.dis[None, :, 1], R0[:, :, 1]], 0)
     gs = np.concatenate([gs, gs[-1:]], 0); gt = np.concatenate([gt, gt[-1:]], 0)

@@ -228,7 +228,12 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     u = np.clip(U, 0, 1); v = np.clip(Vv, 0, 1)
     from scipy.ndimage import map_coordinates
     ri = np.interp(v, sv, np.arange(len(sv))); ci = u * N
-    s = map_coordinates(grid_s, [ri, ci], order=1, mode="nearest"); t = map_coordinates(grid_t, [ri, ci], order=1, mode="nearest")
+    # halka satırı kesimin GERÇEK köşelerinden (hu, konum): 64 sütunluk yaklaşık eğri, rengin dik değiştiği yanakta kesim boyunca
+    # ton basamağı bırakıyordu (Theodoros, Fatih)
+    hu, hp = bilgi["halka"]
+    w0 = np.clip(1.0 - ri, 0, 1)
+    e = [np.interp(u, hu, hp[:, k]) - np.interp(ci, np.arange(N + 1), g[0]) for k, g in ((0, grid_s), (1, grid_t))]
+    s = map_coordinates(grid_s, [ri, ci], order=1, mode="nearest") + w0 * e[0]; t = map_coordinates(grid_t, [ri, ci], order=1, mode="nearest") + w0 * e[1]
     ten = ornekle(alan[0], yari, s, t)
     # eski dokunun üçgen lekeleri dudağın çevresinde yumuşar; halkaya doğru özgün dokuya döner (sınırda ton farkı yok)
     ky = smooth(0.0, sv[1 + KD] * 0.45, v)[..., None]
@@ -241,7 +246,7 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     ten_ort = bilgi["ten"]
     dud = lin(ay.get("dudak", [142, 68, 61]))
     # kenar yumuşak geçer (yapıştırılmış halka gibi keskin çizgi değil)
-    pay = ay.get("dudak_pay", 0.88) * smooth(-0.12, 0.34, p) * (0.85 + 0.15 * smooth(0.3, 1.0, p))
+    pay = ay.get("dudak_pay", 0.88) * smooth(-0.12 - ay.get("dudak_yum", 0.10), 0.34 + ay.get("dudak_yum", 0.10), p) * (0.85 + 0.15 * smooth(0.3, 1.0, p))
     # köşede dudak rengi söner
     kos = 1 - 0.18 * np.exp(-((np.abs(np.cos(ph)) - 1.0) / 0.05) ** 2)
     # kırmızı köşeye doğru incelip tene karışır (halka gibi tek ton değil)
@@ -345,4 +350,4 @@ def dil_dokusu(ay, bilgi):
     c = c * (1 + 0.24 * par)[..., None] + 0.030 * par[..., None]
     c = c * (1 - 0.45 * smooth(0.35, 1.0, v))[..., None]
     c = c * (1 + 0.03 * gurultu(u.shape, 1.4, 21))[..., None]
-    return c
+    return c * np.array(ay.get("dil_ton", [1.0, 1.0, 1.0]))              # sahnenin soğuk ışığında dil mora dönmesin

@@ -20,6 +20,8 @@ const HIZ_KAP := 12.5
 const HIZ_SUS := 7.5
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.5
+## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
+const GEC := 0.40
 const HIZ_DUZEY := 0.35
 const KISA_HEDEF := 0.85
 ## Dudak sesten biraz önce biçimlenir (sn)
@@ -36,25 +38,31 @@ const KALAN_UNLU := 0.030
 const KALAN_UNSUZ := 0.006
 ## Dar ünlünün (ı, i, u) yanında ünsüz ondan da dar olsun
 const T_KOMSU := 0.52
+## Çok kısa ünsüz (< 65 ms) açık ünlünün yanında bu tavanda kalır: ağız aç-kapa-aç çırpınmasın (görev sınırı ,35)
+const T_KISA := 0.21
 ## Kısa durak (cümle içi, sn): dudak tam kapanmaz
-const DURAK := 0.075
-const DURAK_TAVAN := 0.10
+const DURAK := 0.060
+const DURAK_TAVAN := 0.06
 ## Sessizlikten sonra ilk ses: dudak bu kadar önce açılmaya başlar
 const ILK_ON := 0.050
 ## Köşe yumuşatma (sn): üç örnek
 const YUM := 0.009
 ## Uzak kamera: ünlü düzeyi çarpanı
-const UZAK := 0.18
+const UZAK := 0.26
 ## Biçim pencereleri (yarı en, sn) ve baskınlık
 const P_GENEL := 0.046
 const P_YUV := 0.085
 const P_F := 0.030
 ## Büzülme (yuvarlak dudak) aralıktan önce gelir: bu kadar ileriden okunur, penceresi (yarı en, sn)
-const BUZ_ON := 0.022
+const BUZ_ON := 0.030
 const BUZ_P := 0.095
+## Kısa o/u'nun büzülme tepesi en az bu (30–50 ms'lik o düz dudakla geçmesin)
+const BUZ_TEPE := 0.90
+## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
+const BUZ_KOMSU := 0.80
 const BUZ := 0.92
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
-const YAY := 0.28
+const YAY := 0.34
 
 const _SEKIL := {L.F: F_, L.YUV_O: O_, L.YUV_U: U_, L.GEN_E: E_, L.GEN_I: I_, L.ACIK: A_, L.ORTA: T_, L.DIS: S_}
 
@@ -63,7 +71,7 @@ static func _son(ts: PackedFloat32Array, i: int) -> float:
 	return ts[i + 1] if i + 1 < ts.size() else ts[i] + 0.1
 
 
-## m/b/p en az KAPALI_EN_AZ kapalı kalır: eksik, iki yandaki sesten eşit alınır (ünlüye KALAN_UNLU, ünsüze KALAN_UNSUZ kalır)
+## m/b/p en az KAPALI_EN_AZ kapalı kalır: eksiğin üçte ikisi öndeki, kalanı arkadaki sesten alınır (ünlüye KALAN_UNLU, ünsüze KALAN_UNSUZ kalır)
 static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2) -> Vector2:
 	var ek := KAPALI_EN_AZ - (w.y - w.x)
 	if ek <= 0.0:
@@ -74,7 +82,7 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 	var ard := ek
 	if i + 1 < ts.size():
 		ard = maxf(_son(ts, i + 1) - w.y - (KALAN_UNLU if vs[i + 1] in L.UNLU else KALAN_UNSUZ), 0.0)
-	var a := minf(maxf(0.5 * ek, ek - ard), on)
+	var a := minf(maxf(0.68 * ek, ek - ard), on)
 	return Vector2(w.x - a, w.y + minf(ek - a, ard))
 
 
@@ -148,10 +156,15 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				ph = maxf(0.5 * (s - b) - 0.008, 0.006)
 			p[i] = 0.5 * (b + s) - ph
 			q[i] = 0.5 * (b + s) + ph
+			# ünlüden gelen k/d/l… en dar ana ünsüzün ortasında varır: kısa ünlü, sesi sürerken kapanmasın
+			if v != L.F and i > 0 and int(vs[i - 1]) in L.UNLU:
+				p[i] = clampf(b + GEC * (s - b), p[i], q[i])
 			var kom := 0.0
 			for j: int in [i - 1, i + 1]:
 				if j >= 0 and j < n and vs[j] in L.UNLU:
 					kom = maxf(kom, d[j])
+			if v != L.F:
+				d[i] = lerpf(maxf(T_KISA, d[i]), d[i], smoothstep(0.035, 0.065, s - b))
 			cv[i] = d[i] if kom <= 0.0 else minf(d[i], maxf(T_KOMSU * kom, 0.12))
 			d[i] = cv[i]
 	# kısa ünlünün hız katı: iki yanındaki tavan pencerelerine uygulanır
@@ -281,6 +294,13 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 		return o
 	for k in o.size():
 		o[k] /= top
+	# büzülme komşu ünsüzün biçimine taşınır ("üç", "co", "ko": dudak ünsüzde de yuvarlak); ünlünün kendi biçimi kalır
+	var bz := buzulme(c, t) * BUZ_KOMSU
+	if bz > 0.0:
+		for k: int in [S_, SH_, T_]:
+			var pa := o[k] * bz
+			o[k] -= pa
+			o[U_] += pa
 	return o
 
 
@@ -292,7 +312,9 @@ static func buzulme(c: Dictionary, t: float) -> float:
 	var o := 0.0
 	for j in range(maxi(i - 4, 0), mini(i + 5, ts.size())):
 		if vs[j] == L.YUV_O or vs[j] == L.YUV_U:
-			o += _bir((_son(ts, j) - t) / BUZ_P) - _bir((ts[j] - t - BUZ_ON) / BUZ_P)
+			var yari := 0.5 * (_son(ts, j) - ts[j] + BUZ_ON)
+			var tepe := 2.0 * _bir(yari / BUZ_P) - 1.0
+			o += (_bir((_son(ts, j) - t) / BUZ_P) - _bir((ts[j] - t - BUZ_ON) / BUZ_P)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
 	return clampf(o, 0.0, 1.0)
 
 
