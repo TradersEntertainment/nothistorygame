@@ -284,8 +284,6 @@ if "p3" not in EKSIK:
 # ---------------------------------------------------------------- 3. zemin ve eşya (P5): 10 m'lik dilimler
 if "p5" not in EKSIK:
     Y, E = dizim("p5", "dizim_yol31.json"), dizim("p5", "dizim_esya31.json")
-    for o in Y + E:                                                                  # 1 mm yukarı: taş üstü ≤ +1,0, derz tabanı ≥ −3,0 cm (ist3d_yuz ölçtü: +0,9 / −3,1)
-        o["yer"] = [o["yer"][0], o["yer"][1] + 0.001, o["yer"][2]]
     mal = lambda o: PARCA[o["ad"]].get("malzeme", "kit")
     kucuk = lambda o: o["ad"].startswith(("esya_ot_", "esya_cali_", "esya_tas_a", "esya_tas_b", "esya_tas_c", "esya_temas_ot_", "esya_temas_tas_"))   # ot ve çakıl: ayrı, kısa kademe
     def merkez(o):

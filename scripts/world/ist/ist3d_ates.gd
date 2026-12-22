@@ -4,12 +4,6 @@ extends RefCounted
 ## izlerinin üstünde. Parçacıklar CPU'da (Compatibility).
 
 const KOK := "res://assets/ist3d/"
-## P6'nın oyun içinde gördüğü iki düzeltme (geri_bildirim.md, P5): akşam dumanının gölge yanı göğün moruna döner (tablo kırmızı-kahveydi, duman
-## alev rengi görünüyordu); alevin üstündeki pufun yangın payı azalır (turuncu top görünüyordu). P5 tabloya işleyince silinir.
-const DUZELT := {
-	"gun": {"aksam": {"isik": [1.0, 0.52, 0.33], "golge": [0.150, 0.114, 0.133]}},
-	"tur": {"ocak_dumani": {"yangin_payi": [[0.0, 0.42], [0.10, 0.14], [0.24, 0.0], [1.0, 0.0]]}},
-}
 static var _tablo := {}
 static var _mal := {}
 static var _ag: QuadMesh
@@ -20,9 +14,6 @@ static var _kip := "gunduz_duman"
 static func tablo() -> Dictionary:
 	if _tablo.is_empty() and FileAccess.file_exists(KOK + "duman.json"):
 		_tablo = JSON.parse_string(FileAccess.get_file_as_string(KOK + "duman.json"))
-		for b: String in DUZELT:
-			for k: String in DUZELT[b]:
-				(_tablo[b][k] as Dictionary).merge(DUZELT[b][k], true)
 	return _tablo
 
 

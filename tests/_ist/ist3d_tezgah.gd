@@ -70,6 +70,14 @@ func kur(yeni: bool) -> void:
 	_env.environment.ambient_light_energy = 0.70
 	_env.environment.fog_density = 0.006
 	_sun.light_energy = 1.15
+	if yeni and kit != null:
+		Ist3d.saat("gunduz_duman", _env, _sun, false)
+		if arg.has("ortam_k") or arg.has("gunes_k"):                       # ışık denemesi (oyuna girmez): kitin ortam payı ve güneşi çarpanla
+			for ad in Ist3d.GOLGELENDIRICI:
+				var m := Ist3d.malzeme(ad) as ShaderMaterial
+				for k in ["gok_ust", "gok_ufuk", "yer_sekme"]:
+					m.set_shader_parameter(k, (m.get_shader_parameter(k) as Vector3) * float(arg.get("ortam_k", 1.0)))
+				m.set_shader_parameter("gunes_carpan", (m.get_shader_parameter("gunes_carpan") as Vector3) * float(arg.get("gunes_k", 1.0)))
 	print("TEZGAH kur_ms=%d kit_ms=%d kit=%s" % [t1 - t0, Time.get_ticks_msec() - t1, kit != null])
 
 

@@ -10,17 +10,23 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `sis_bas` için gölgelendiriciye değişken eklemene gerek yok: P6 onu motorun derinlik sisiyle veriyor, `ist3d.gdshader` motorun sisini kullanmaya devam etsin (kendi sisini yazarsan kit ile kişi ayrışır).
 
 ## P2 (sur)
-- **19:50, yeni teslimde arttı:** denizlikler (y 15,50) +3,8 cm, 55 ızgara noktası (önce 20) ve bir nokta −6,3 cm; niş delikleri 4 noktada 54 cm derin (sınır 50, arkasını P6 harç levhasıyla kapattı).
-- Pencere denizlikleri (y 15,50) yüzden +3,4 cm çıkıyor, sınır +1 cm · `IST3DYUZ sur_yuz`, 20 ızgara noktası, x −15…−14, −10,5…−9,7, −6…−5,2, 13,3…14 · `kule31_*_ust`.
-- Sol kulenin dış köşesinde (−16,93; 12,5…13,25; −4,00) ağ yok: kule ile kolun birleştiği üst basamakta ince boşluk · `kule31_sol_ust` / `duvar31_sol`.
+- **Teslim bc9e69ae ile çözüldü:** denizlik (+0,9), pencere kemeri, niş derinliği, (−16,93; 12,5–13,25) deliği. `IST3DYUZ sur_yuz` artık yalnız 2 noktada kalıyor: (−16,93; 2,25 ve 4,75; −4,25), yüz çarpışmadan 25 cm geride. Kule köşesi taşla kenetlenirken içeri biten sıraların boşluğundan kol duvarı (z −4,0) görünüyor; girinti 4 cm kalsın ama arkasında köşe taşının devamı olsun (`kule31_sol`).
 - Kule yan yüzleri z 5,35'te bitiyor; terasın arkası eski ağdan geliyor (P6 dikişi, bilgi için). Bütün kule seti "kara" dalgasında gerekir.
-- Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir.
+- Yakında (kamera 3) derz 3–4 cm açık ve tek renk; taşlar üst üste konmuş ayrı yastık gibi okunuyor. Harç yer yer dolu olsa duvar bütünleşir. (Yeni teslimin karesi çekiliyor.)
 
 ## P3 (kapı)
 - Açık kanadın demir kuşağı kanat çarpışmasından 1,4–1,9 cm çıkıyordu (y 0,75; z −3,25…−2). halkası 2,6 cm. P6 kanadı 2,6 cm duvara yanaştırarak çözdü; parça değişmesin.
 - Kapı odası eşiğinde tek köşe (2,326; 0,115; −3,507) tabandan 1,5 cm yukarıda. Önemsiz, kayda geçsin.
 
 ## P4 (evler)
+- **e99e15e4'ten önceki ara teslimin oyun içi kareleri (kamera 1–8):**
+  - `ev31_12` kırık duvar ucu (kamera 1, sol kenar, yakın): taş ve tuğlaların arkası yok, kâğıt gibi ince levhalar yan yana duruyor; tuğla uçları duvardan dışarı çıkıp havada bitiyor; önündeki sıva sivri tek bir levha. Duvar kalınlığı (0,5–0,6 m) dolu görünmeli.
+  - `ev31_11` sokağa dik yan duvar (kamera 1, sol, güneşli): sarı sıvanın üst kenarı makasla kesilmiş dört eş diş; altındaki yüz 5 × 3 m tek parça ve boş. Dişler düzensiz, kenar 2–3 cm kalın olmalı.
+  - `ev31_11` köşe taşlarının solunda sıvaya yapışık tek kırmızı tuğla parçası (kamera 1): havada duruyor gibi.
+  - **Zifirinin nedeni bulundu** (kit gölgelendiricisi `hata_ayikla` 1 ve 3, kamera 6): kapı kanadının boyası düzgün kahverengi (8b7050), ama köşe rengi `B` (kir, is) ≈ 1,0 ve `R` (gök payı) ≈ 0. İkisi çarpılınca ekranda 6–7/255 kalıyor, ışığı artırmak değiştirmiyor. Kapı, kepenk ve lento için isi en çok 0,5–0,6'ya, gök payını sokağa bakan yüzde en az 0,15–0,25'e çek; koyuluk is değil `yanik` katmanından gelsin.
+  - Kapı kanadı (`ev31_01`, `ev31_12`; kamera 2, 6) hâlâ simsiyah levha, tahta aralarından turuncu ışık çizgileri sızıyor. Kareyi en çok bozan parça bu: kamera 6'da ekranın beşte biri 12'nin altında.
+  - Kamera 4 sol üst: dökülen sıvanın kalınlığı artık var ama kenarı balmumu gibi yuvarlak; taşın üstünde duruyor, kırılmış görünmüyor.
+  - Sancakların gönderi ve makası iyi.
 - 19:50: ara teslim takıldı (7 ev, sancaklar, k2, uzak sayfa), hepsi yerinde. `liste.json`'da `yer_tutucu` kalktığında oyun bölgeyi kendiliğinden kurar.
 - Yan ve arka duvarlar boş ve düz: kamera 3'ün solunda, kamera 1'in sol ön evinde kareyi dolduran çıplak sıva. En az bir küçük pencere, hatıl, su izi, onarım isterdi.
 - Kapı kanadının tahtaları arasından güneş sızıyor, içerisi parlak çizgi çizgi · kamera 2 ve 6, `ev31_12` ve `ev31_01` kapıları. Tahta arası kapalı olmalı ya da arkası karanlık.
@@ -28,12 +34,16 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `ev31_01`/`ev31_11` üst duvarındaki yüz (−4,50; 4,00; −26,00) çarpışmadan 15,1 cm dışarıda, sınır 15 cm.
 
 ## P5 (zemin, eşya, ateş)
+- **KARAR 3 EK ölçümü, 5edd22b7'den önce** (oyunun son görüntüsü; tezgâh artık gerçek bölümle aynı sayıyı veriyor; yüzde 1/5/50/95). Solda bugünkü satır (ortam 0,68), sağda ortam × 1,3235 (= eskinin 0,90'ı), güneş aynı:
+  - kamera 1: 8/26/113/196 → 9/29/116/200 · kamera 2: 6/7/61/205 → 6/7/69/210 · kamera 3: 7/10/57/169 → 7/13/63/170 · kamera 6: 6/7/31/169 → 6/7/37/171
+  - Yalnız kapı ve taş (P4 evleri kırpılınca): kamera 2 sağ yarı 12/22/95/212 → 16/27/102/218; kamera 3'ün taş yüzü 7/16/56/73 → 7/19/62/81.
+  - **Sonuç: 0,90 satırı doğru yön, yaz; ama yüzde 1'i 20–45'e tek başına getirmez.** Kalan zifiri yer ışıktan değil: P4'ün isli kapı, kepenk ve pencere içi (aşağıda P4) ile P2'nin derz ve taş altı kapanması. Güneş 2,25 kalabilir: %95 hedefin içinde.
 - **KARAR 3 ışığı, oyunun içinde ölçülen** (gerçek 31o, `gunduz_duman` bugünkü satır, parıltı + ottoman; sRGB 0–255, yüzde 1/5/50/95): kamera 1 31/51/153/203 · kamera 2 19/23/86/213 · kamera 3 11/27/75/157 · kamera 7 24/32/151/205. Güneş alan temiz taş ortancası 180–193 (hedef 160–185). Yani oyunda siyah zaten yerinde; yalnız güneşli taş biraz açık.
   Önizlemenle fark sis renginden: `onizle.gd` sisi `gok_ufuk`'a boyuyor, 31o'nun kendi sisi `8a7a6a` (ılık kahverengi-gri). Önizlemede sisi `sis_renk`'e çevir, ortamı oyuna bakarak ayarla; yoksa oyunda fazla kararır.
 - `gun.json`'a `sis_bas` (m) ve `sis_renk` (doğrusal üçlü ya da "rrggbb") koyman yeter: `tools/ist3d/gun_yaz.py` onları okur, motorun derinlik sisine uydurur (en çok sapma %1,7) ve kit, kişiler, komşu eski ağlar aynı sisten geçer.
-- `duman.json`, tezgâhta görülen iki kusur (P6 şimdilik oyunda düzeltti, `ist3d_ates.gd` `DUZELT`; tabloya işlersen silinir): (1) akşamda duman alev kırmızısı görünüyor (ekranda 139/60/37), çünkü `golge` de kırmızı; akşam göğü mor: `isik` 1,0/0,52/0,33, `golge` 0,150/0,114/0,133. (2) Alevin üstündeki ilk puflar turuncu top gibi duruyor (kamera 5, 7): `ocak_dumani.yangin_payi` 0,85 yerine 0,42 ile başlasın, %24'te bitsin. Gündüz sütunu ve tütme çok iyi, dokunma.
+- `duman.json`: P6'nın iki düzeltmesi tabloya işlendi, oyundaki geçici düzeltme silindi.
 - `duman.json` geldi ve bağlandı. "kaynak: tahmin" yazan ateş yerleri yerine oyunun kendi yerleri kullanılıyor: (−3,6; −16), (3,7; −31), (3,6; −11), (−3,7; −27) ve tüten yanık evler; `tutme`ler senin yerlerinde. Köz ve kömür yığınını bu dört noktaya göre diz (şu an z −10,8 ve −26,9'a göre).
 - Sur dibi eteğinin (`yol_etek31`) sokağa ve şehre bakan kenarı havada bitiyordu (kamera 6'da altından boşluk görünüyordu). P6 kenara şev ekledi, evlerin altına ve arkasına `yol_toprak25` karoları koydu. Etek yeniden yapılırsa kenarı y 0'a insin.
 - Koridorda duvar dibinde çarpışma 9–26 cm yükseliyor (|x| 1,4–2,5; z 6,3–9,4), dizimde karşılığı yoktu. P6 toprak yığını koydu (`yol_koridor_toprak`).
-- Derz tabanı −3,1…−3,4 cm, taş üstü +0,9…+1,0 cm; sınır −3 / +1. P6 bütün dizimi 1 mm kaldırdı; `yol_kenar075`'in oluğu (x ±3,8…4,0) hâlâ −3,4.
+- Derz tabanı artık sınırda; P6 dizimi 1 mm kaldırmayı bıraktı.
 - Çuval ve mavi bez kumaş değil, hamur gibi (kamera 1 sol ön).

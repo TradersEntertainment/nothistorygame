@@ -25,3 +25,10 @@
   P4'ün ara teslimi takıldı: 7 ev k0/k1/k2/_g, sancaklar, uzak sayfa; `yer_tutucu` kaldığı için oyun bölgeyi hâlâ kurmaz (yalnız `--ist3d-ara`). P5'in KARAR 3 EK satırı (`sis_bas` 15, `sis_renk`, `sis_ortam`) bağlandı: sis motorun derinlik sisinden, kit ve kişiler aynı ortamdan geçer.
   Tezgâh, bölümün ortamına eşitlendi (önceden poz 1,10, sis 0,0036 idi; ölçüleri o yüzden yanıltıcıydı). Güneş gölgesinin testere dişi `SOFT_HIGH` süzgeciyle giderildi; gerçek ekran kartındaki bedeli ÖLÇÜLMEDİ. Köz levhaları yuvarlak, sönen nokta oldu.
   Sınamalar: `IST3DCARP` PASS (fark 0, tezgâh; gerçek bölümde kesim değişikliğinden sonra yeniden koşulmadı). `IST3DYUZ` FAIL kotu=64, hepsi paket ağında: P2 pencere denizliği 55 nokta +3,8 cm ve 1 nokta −6,3, mazgal 4, zemin 7 +1,1 cm, kapı odası 1 köşe.
+
+- 20:10 · **Deneme sokağı oyunda kuruldu** (`tests/_ist/ist3d_deneme.tscn`, `tools/ist3d/deneme.py`; oyuna girmez): P4'ün on sağlam evi v2 şehrinin gerçek sokağında, iki "önce" karesinin kameralarından. Karar: `deneme_sokagi.json`'daki çeşit numaraları bugünkü planla tutmuyor (aynı yerlerde başka evler duruyor). Bu yüzden on ev listedeki yerine, tabanı araziden alınarak konuyor; ayak izine giren on eski ev, damlarındaki tırmanma basamakları ve düz renkli sokak eşyası susuyor, yerlerine P5'in küp, sepet, çuval ve otları konuyor.
+  Teslimler: P1 7cc7f635 (katmanlar S3TC bloklarına önden oturtuluyor, `yenile.sh` artık `otur.py`'yi de koşuyor), P2 bc9e69ae, P4 c3ae27e3, P5 5edd22b7 (ortam 0,90, güneş 2,05).
+  Sınamalar (tezgâh): `IST3DCARP` PASS fark 0; `IST3DYUZ` FAIL kotu=9 (64'ten; 7'si P6'nın 1 mm kaldırmasıydı, geri alındı; 2'si P2 kule köşesi). Mor (MSAA'lı tezgâh) 0/0/0/0/9/1.
+  Işık: tezgâh gerçek bölümle aynı yüzdelikleri veriyor. Ortamı 0,90'a çıkarmak zifiri yerleri açmıyor; nedeni P4 kapılarında kir ≈ 1 ile gök payı ≈ 0'ın çarpılması (`geri_bildirim.md`).
+  Kit artık ortama `kendi_tonu` işareti koyuyor: oyuncu kaliteyi değiştirince ortak görünüm poz ve sisi ezmesin.
+  perf_run 31o kitle: 39 ölçümde belleğe takıldı (iki koşu aynı andaydı), tek başına yinelenecek; o ana dek en yüksek 11.552 çizim / 12,96 M üçgen (kitsiz 11.677 / 12,95 M).

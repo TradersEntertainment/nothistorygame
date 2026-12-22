@@ -1,8 +1,8 @@
 extends SceneTree
 ## IST3D çevirici: ara klasördeki birleşik .i3d ağları → assets/ist3d/<bölge>/<ad>.res (ArrayMesh, tek yüzey, sıkıştırılmış köşe) + liste.json
-##   godot --headless --path . -s tools/ist3d/cevir.gd -- ara=/yol/ara
+##   godot --headless --path . -s tools/ist3d/cevir.gd -- ara=/yol/ara [kok=res://başka/kök/]   (kok: oyuna girmeyen sınama bölgesi, ör. deneme sokağı)
 ## plan.json'u tools/ist3d/bolge.py yazar. Çıktı klasöründe planda olmayan eski .res silinir (yalnız bu aracın klasörü).
-const KOK := "res://assets/ist3d/"
+var KOK := "res://assets/ist3d/"
 
 
 static func _v3(b: PackedByteArray) -> PackedVector3Array:
@@ -52,6 +52,8 @@ func _init() -> void:
 	for s: String in OS.get_cmdline_user_args():
 		if s.begins_with("ara="):
 			ara = s.trim_prefix("ara=")
+		elif s.begins_with("kok="):
+			KOK = s.trim_prefix("kok=")
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ara + "/plan.json"))
 	var d: String = KOK + p["bolge"]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(d))
