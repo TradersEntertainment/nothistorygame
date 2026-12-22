@@ -3,13 +3,6 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dvm25fhi7u36w"
-path="res://.godot/imported/duvar.glb-8ddfebf3ac88f17b7125eab130e314a0.scn"
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/duvar.glb"
-dest_files=["res://.godot/imported/duvar.glb-8ddfebf3ac88f17b7125eab130e314a0.scn"]
 
 [params]
 

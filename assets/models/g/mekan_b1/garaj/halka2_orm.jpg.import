@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kxajrfmp1j2"
-path.s3tc="res://.godot/imported/halka2_orm.jpg-c0d82c6b9df83dac430aebe3a7b5f86d.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/halka2_orm.jpg"
-dest_files=["res://.godot/imported/halka2_orm.jpg-c0d82c6b9df83dac430aebe3a7b5f86d.s3tc.ctex"]
 
 [params]
 

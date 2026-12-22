@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sys3lmr6lqcd"
-path.s3tc="res://.godot/imported/duvar_sag_renk.jpg-f2fbe6d5c66ccf817214ece920319d28.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/duvar_sag_renk.jpg"
-dest_files=["res://.godot/imported/duvar_sag_renk.jpg-f2fbe6d5c66ccf817214ece920319d28.s3tc.ctex"]
 
 [params]
 

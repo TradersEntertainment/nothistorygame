@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dil6042j6mbjn"
-path.s3tc="res://.godot/imported/halka1_renk.jpg-554a5b4a84898ab6694257e28feb6e40.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/halka1_renk.jpg"
-dest_files=["res://.godot/imported/halka1_renk.jpg-554a5b4a84898ab6694257e28feb6e40.s3tc.ctex"]
 
 [params]
 

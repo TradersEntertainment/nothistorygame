@@ -3,13 +3,6 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cj4rv4xfgousg"
-path="res://.godot/imported/kol.glb-1b57744a39b545883901fdfa9bb9ce16.scn"
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/kol.glb"
-dest_files=["res://.godot/imported/kol.glb-1b57744a39b545883901fdfa9bb9ce16.scn"]
 
 [params]
 

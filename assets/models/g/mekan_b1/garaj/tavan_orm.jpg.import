@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0pd8862wcfgm"
-path.s3tc="res://.godot/imported/tavan_orm.jpg-6c439b7870f1c7bcecb8d77c4b4937a9.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/tavan_orm.jpg"
-dest_files=["res://.godot/imported/tavan_orm.jpg-6c439b7870f1c7bcecb8d77c4b4937a9.s3tc.ctex"]
 
 [params]
 

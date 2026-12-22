@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvvhf3cvc6gy8"
-path.s3tc="res://.godot/imported/makine_renk.jpg-5f06fbf5d45c2c84925a4a303f5a718c.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/makine_renk.jpg"
-dest_files=["res://.godot/imported/makine_renk.jpg-5f06fbf5d45c2c84925a4a303f5a718c.s3tc.ctex"]
 
 [params]
 

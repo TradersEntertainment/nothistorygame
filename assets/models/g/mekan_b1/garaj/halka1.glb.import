@@ -3,13 +3,6 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://0irsajpqgmkc"
-path="res://.godot/imported/halka1.glb-8233790d60e45e1ed9290d474ec66ba0.scn"
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/halka1.glb"
-dest_files=["res://.godot/imported/halka1.glb-8233790d60e45e1ed9290d474ec66ba0.scn"]
 
 [params]
 

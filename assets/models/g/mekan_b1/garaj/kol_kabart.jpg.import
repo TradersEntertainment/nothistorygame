@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://baqpb1cmmre4q"
-path.s3tc="res://.godot/imported/kol_kabart.jpg-6e97a3c9ff5ed47fd7f68a7d590c6643.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/kol_kabart.jpg"
-dest_files=["res://.godot/imported/kol_kabart.jpg-6e97a3c9ff5ed47fd7f68a7d590c6643.s3tc.ctex"]
 
 [params]
 

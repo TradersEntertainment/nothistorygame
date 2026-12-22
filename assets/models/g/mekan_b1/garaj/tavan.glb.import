@@ -3,13 +3,6 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://byer8v81lmxeo"
-path="res://.godot/imported/tavan.glb-bfa0e92d4f8339e5e1e7082efe29fc6a.scn"
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/tavan.glb"
-dest_files=["res://.godot/imported/tavan.glb-bfa0e92d4f8339e5e1e7082efe29fc6a.scn"]
 
 [params]
 

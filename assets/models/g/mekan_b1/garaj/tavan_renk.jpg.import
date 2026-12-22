@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xq73l6qa84ev"
-path.s3tc="res://.godot/imported/tavan_renk.jpg-f41911590d5f4da65863adea1a67d213.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/tavan_renk.jpg"
-dest_files=["res://.godot/imported/tavan_renk.jpg-f41911590d5f4da65863adea1a67d213.s3tc.ctex"]
 
 [params]
 

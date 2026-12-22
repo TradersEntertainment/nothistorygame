@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sab2xr6aiga2"
-path.s3tc="res://.godot/imported/kol_renk.jpg-cdebef79e475ccb579f682cdf94d87ea.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/kol_renk.jpg"
-dest_files=["res://.godot/imported/kol_renk.jpg-cdebef79e475ccb579f682cdf94d87ea.s3tc.ctex"]
 
 [params]
 

@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cli848umsy2pc"
-path.s3tc="res://.godot/imported/duvar_kabart.jpg-0584086d87bb74b59eeb5668b4ff7cac.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/duvar_kabart.jpg"
-dest_files=["res://.godot/imported/duvar_kabart.jpg-0584086d87bb74b59eeb5668b4ff7cac.s3tc.ctex"]
 
 [params]
 

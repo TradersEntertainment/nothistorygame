@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jnieaxgv5k01"
-path.s3tc="res://.godot/imported/duvar_orm.jpg-10e545d2b876e4b88e97537de9717e66.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/duvar_orm.jpg"
-dest_files=["res://.godot/imported/duvar_orm.jpg-10e545d2b876e4b88e97537de9717e66.s3tc.ctex"]
 
 [params]
 

@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pus0brivsysm"
-path.s3tc="res://.godot/imported/halka2_kabart.jpg-564af9603b797df18ef0e38a6eca4738.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/halka2_kabart.jpg"
-dest_files=["res://.godot/imported/halka2_kabart.jpg-564af9603b797df18ef0e38a6eca4738.s3tc.ctex"]
 
 [params]
 

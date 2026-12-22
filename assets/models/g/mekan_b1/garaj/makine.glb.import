@@ -3,13 +3,6 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://on837omuqtl0"
-path="res://.godot/imported/makine.glb-1b9377f2a21cf8679a9b0b72c9b97a79.scn"
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/makine.glb"
-dest_files=["res://.godot/imported/makine.glb-1b9377f2a21cf8679a9b0b72c9b97a79.scn"]
 
 [params]
 

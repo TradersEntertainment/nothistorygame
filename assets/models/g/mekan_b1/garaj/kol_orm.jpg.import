@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7o2xfxvltf4t"
-path.s3tc="res://.godot/imported/kol_orm.jpg-bd5a5fe6e7a14a6465175a64e2ed2dba.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/kol_orm.jpg"
-dest_files=["res://.godot/imported/kol_orm.jpg-bd5a5fe6e7a14a6465175a64e2ed2dba.s3tc.ctex"]
 
 [params]
 

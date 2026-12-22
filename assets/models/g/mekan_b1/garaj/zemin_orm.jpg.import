@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6rl5pv7im636"
-path.s3tc="res://.godot/imported/zemin_orm.jpg-7dacba5c8e35683f002f0f3f21d484af.s3tc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/garaj/zemin_orm.jpg"
-dest_files=["res://.godot/imported/zemin_orm.jpg-7dacba5c8e35683f002f0f3f21d484af.s3tc.ctex"]
 
 [params]
 
