@@ -506,7 +506,7 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	e.kisi = k
 	e.zm = zm
 	e.esya_sh = Shader.new()
-	e.esya_sh.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\n" + MM.KOD_RENK + KOD_ESYA
+	e.esya_sh.code = "shader_type spatial;\nrender_mode ambient_light_disabled, shadows_disabled;\n" + MM.KOD_RENK + KOD_ESYA
 	e.yansi = mal[0].get_shader_parameter("yansi")
 	for i in [0, 1, 2, 3]:      # zemin, duvar, tavan, duvar_on
 		e.golgeli.append(mal[i])
@@ -559,15 +559,15 @@ class Esle extends Node:
 					s.set_shader_parameter("renk", Vector3(r.r, r.g, r.b) * kis)
 					if m.albedo_texture != null:
 						s.set_shader_parameter("doku", m.albedo_texture)
-					if m.emission_enabled:
+					if m.emission_enabled and m.albedo_texture == null and m.emission_energy_multiplier > 0.5:      # dokulu modelin hafif öz ışıması (Isik.uygula) rengi soldurur: burada ışık odadan
 						var e := m.emission.srgb_to_linear()
 						s.set_shader_parameter("isil", Vector3(e.r, e.g, e.b) * minf(m.emission_energy_multiplier, 1.0) * 0.6)
 					s.set_shader_parameter("kaba", clampf(m.roughness, 0.25, 0.9))
 					s.set_shader_parameter("taban", k.global_position.y)
 					s.set_shader_parameter("lamba", g.global_position + (Vector3(-3.2, 1.97, -0.36) if tez else Vector3(3.55, 2.75, 0.45)))
-					s.set_shader_parameter("sicak", _dg("ffb060") * (0.62 if tez else 0.10))
-					s.set_shader_parameter("serin", _dg("dce8f0") * (0.10 if tez else 0.17))
-					s.set_shader_parameter("nane", _dg("62e8d2") * (0.05 if tez else 0.13))
+					s.set_shader_parameter("sicak", _dg("ffb060") * (1.45 if tez else 0.12))
+					s.set_shader_parameter("serin", _dg("dce8f0") * (0.24 if tez else 0.26))
+					s.set_shader_parameter("nane", _dg("62e8d2") * (0.08 if tez else 0.15))
 					s.set_shader_parameter("mk_yer", g.global_position + CEKIRDEK)
 					s.set_shader_parameter("tup", g.global_position + TUP)
 					s.set_shader_parameter("yansi", yansi)
@@ -641,12 +641,16 @@ void fragment() {
 	float f = max(dot(n, normalize(tup - dn)) * 0.7 + 0.3, 0.0);
 	float t = max(dot(n, normalize(mk_yer - dn)) * 0.75 + 0.25, 0.0);
 	float d = mix(0.35, 1.0, smoothstep(-0.005, 0.075, dn.y - taban)) * (0.72 + 0.28 * n.y);
-	vec3 L = (sicak * s + serin * (fl * f) + nane * (mk * t)) * d + vec3(0.016, 0.018, 0.020);
+	vec3 L = (sicak * s + serin * (fl * f) + nane * (mk * t)) * d + vec3(0.030, 0.032, 0.034);
 	vec3 r = reflect(-v, n);
 	float b = 0.04 + 0.60 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0) * (1.0 - kaba);
 	vec3 y = textureLod(yansi, vec2(atan(r.x, -r.z) * 0.15915494 + 0.5, acos(clamp(r.y, -1.0, 1.0)) * 0.31830989), 1.5 + kaba * 4.0).rgb;
-	ALBEDO = cik(a * L * 2.1 + min(y, vec3(0.9)) * b * d * 0.45 + isil);
-}"""
+	ALBEDO = vec3(0.0);
+	SPECULAR = 0.0;
+	ROUGHNESS = 1.0;
+	EMISSION = cik(a * L + min(y, vec3(1.0)) * b * d * 0.6 + isil);
+}
+void light() {}      // gerçek zamanlı lamba değmez: ışık yukarıda, odayla aynı yoldan (EMISSION) geçer"""
 
 
 ## Çekirdeğin çevresindeki ışıklı hava (kameraya dönük, toplanır; halkaların arkasında kalır)
