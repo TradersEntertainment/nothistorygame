@@ -4,6 +4,7 @@ shader_type spatial;
 // Örnek verisi (ist3d_ates.gd yazar):
 //   duman, kıvılcım: dönüşüm kolonları = v (m/s) · g (m/s²) · (en az boy, en çok boy, saçılma tanjantı), başlangıç = doğum yeri
 //                    COLOR = tür (0 duman, 1 kıvılcım) · ömür (s) · evre 0…1 · puf_a payı      CUSTOM = eğri satırı · numara · yangin_alt · doğum yarıçapı (m)
+//   hale:            dönüşüm = çap; COLOR.r = 3: alevin çevresindeki ışıma, gücü ates_guc ile
 //   alev:            dönüşüm = levhanın kendisi     COLOR.r = 2, COLOR.g = 1: meşale (gündüz sönük)     CUSTOM = kare evresi · ayna
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform sampler2D puf_a : filter_linear_mipmap, repeat_disable;
@@ -17,6 +18,7 @@ uniform vec3 isik = vec3(1.18, 1.0, 0.8);
 uniform vec3 golge = vec3(0.21, 0.19, 0.17);
 uniform float alev_kat = 2.3;
 uniform float ates_guc = 0.1;        // ateşin kendi dumanını alttan aydınlatması (GUN satırının ateş ışığından)
+uniform float ort = 1.0;              // dumanın örtme çarpanı (gece daha saydam)
 uniform vec3 gunes_yon = vec3(0.0, 1.0, 0.0);      // güneşe doğru (dünya); ayda da bu
 uniform sampler2D derinlik : hint_depth_texture, repeat_disable, filter_nearest;
 varying flat float tur;
@@ -29,7 +31,10 @@ varying flat vec2 yk;       // x: pufun ateşten yüksekliği (m) · y: pufun bo
 vec4 zar(vec2 k) { vec4 p = fract(k.xyxy * vec4(0.1031, 0.1030, 0.0973, 0.1099)); p += dot(p, p.wzxy + 33.33); return fract((p.xxyz + p.yzzw) * p.zywx); }
 void vertex() {
 	tur = COLOR.r;
-	if (tur > 1.5) {                                                                // alev: Y ekseninde kameraya döner
+	if (tur > 2.5) {                                                                // hale: kameraya dönük, 25 cm öne
+		vec3 p = (VIEW_MATRIX * MODEL_MATRIX[3]).xyz; ek = VERTEX.xy;
+		VERTEX = ates_guc < 0.3 ? p : p + vec3(ek * length(MODEL_MATRIX[0].xyz), 0.0) - normalize(p) * 0.25;
+	} else if (tur > 1.5) {                                                         // alev: Y ekseninde kameraya döner
 		sec = INSTANCE_CUSTOM.xy;
 		vec3 d = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz; d.y = 0.0; d = normalize(d);
 		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), d));
@@ -64,7 +69,11 @@ vec4 kare(vec2 uv, float k) {
 	return t;
 }
 void fragment() {
-	if (tur > 1.5) {                                                                // 4 × 2 kare, 12 kare/s, iki komşu kare karışır
+	if (tur > 2.5) {
+		float r = clamp(1.0 - length(ek) * 2.0, 0.0, 1.0);
+		ALBEDO = vec3(1.0, 0.50, 0.16) * (0.9 + 0.1 * sin(TIME * 9.0 + VERTEX.z * 3.0));
+		ALPHA = r * r * (0.10 + 0.34 * r) * ates_guc;
+	} else if (tur > 1.5) {                                                         // 4 × 2 kare, 12 kare/s, iki komşu kare karışır
 		float k = TIME * 12.0 + sec.x;
 		vec2 u = UV; u.x = sec.y > 0.5 ? u.x : 1.0 - u.x;
 		vec4 a = kare(u, floor(k)), b = kare(u, floor(k) + 1.0);
@@ -80,7 +89,7 @@ void fragment() {
 		vec4 t = sec.x < 0.5 ? texture(puf_a, UV) : texture(puf_b, UV);
 		float ya = sec.x < 0.5 ? textureLod(puf_a, UV, 5.0).a : textureLod(puf_b, UV, 5.0).a;      // 32 piksellik ortalama: kıyı tüylenir, iç doku kalır
 		float alt = mix(1.0, smoothstep(0.45, 0.95, asagi), sec.y);                 // alev rengi yalnız pufun ekrandaki alt yarısında
-		float ti = mix(sec.x < 0.5 ? textureLod(puf_a, UV, 4.0).r : textureLod(puf_b, UV, 4.0).r, t.r, 0.38);      // iç karşıtlık kısılır: karnabahar gibi okunuyordu
+		float ti = mix(sec.x < 0.5 ? textureLod(puf_a, UV, 4.0).r : textureLod(puf_b, UV, 4.0).r, t.r, 0.24);      // iç karşıtlık kısılır: karnabahar gibi okunuyordu
 		float yz = 0.5 + dot(vec3(ek * 1.5, 0.5), gy);                              // güneşe bakan yan aydınlık, öbür yan gölge
 		vec3 r = mix(golge, isik, clamp((ti - 0.28) / 0.60 * mix(0.55, 1.35, clamp(yz, 0.0, 1.0)), 0.0, 1.0)) * omur.g * 2.2 + omur.b * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35 * alt * (sec.y > 0.5 ? 1.0 : 0.30 + 0.90 * ates_guc);
 		r += sec.y * (0.16 + 0.84 * ates_guc) * exp(-yk.x / 1.3) * vec3(1.15, 0.50, 0.17) * (0.25 + 0.75 * smoothstep(0.2, 0.9, asagi)) * t.r;
@@ -89,6 +98,7 @@ void fragment() {
 		vec4 o = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(derinlik, SCREEN_UV).r * 2.0 - 1.0, 1.0);
 		float ara = VERTEX.z - o.z / o.w;
 		ALBEDO = r;
-		ALPHA = t.a * smoothstep(0.12, 0.72, ya) * omur.a * smoothstep(0.0, clamp(yk.y * 0.45, 0.08, 1.5), ara) * smoothstep(0.5, 2.0, length(VERTEX));      // yüze yapışmasın
+		float ka = mix(t.a, sec.x < 0.5 ? textureLod(puf_a, UV, 3.5).a : textureLod(puf_b, UV, 3.5).a, 0.6);      // kıyı topak topak kesiliyordu: 11 piksellik ortalamayla erir
+		ALPHA = ka * smoothstep(0.10, 0.86, ya) * omur.a * ort * smoothstep(0.0, clamp(yk.y * 0.45, 0.08, 1.5), ara) * smoothstep(0.5, 2.0, length(VERTEX));      // yüze yapışmasın
 	}
 }

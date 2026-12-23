@@ -66,6 +66,8 @@ def ag(ad, k):
             _ag[ad, k] = seyrelt(_ag[ad, k], ad)
         if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: örtmesi en çok %2,5 bozulur (sade.py ölçer)
             _ag[ad, k] = sade_sakla(_ag[ad, k], m)
+        if ad in moloz.YIGIN and k in ("k0", "k1"):
+            _ag[ad, k] = moloz.yenile(_ag[ad, k], ad, k)
     return _ag[ad, k]
 
 
@@ -92,22 +94,29 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
         a = tas_dil.uygula(a, ad, grup, arazi)
         if ad.startswith("kule_alt"):                                                 # yontu taşın göbeğini çarpışma düzleminin 1,3 cm önüne çıkarıyordu (IST3DYUZ): 8 mm'den sonrası üçte bire iner
             P_ = a["P"]; d_ = -4.25 - P_[:, 2]; m_ = (d_ > .008) & (d_ < .035) & (np.abs(P_[:, 0]) > 3.3); P_[m_, 2] = -4.25 - (.008 + (d_[m_] - .008) * .3)
+            a = kule_son(a, ad)
         if ad.startswith("kapi_agiz"):                                                # sövenin yontulmuş göbeği ve mermer mil taşı kapı boşluğuna 1,2 cm ve 1,5 mm giriyordu (IST3DYUZ)
             P_ = a["P"]; k_ = a["O"].astype(int) & 31; m_ = (k_ < 4) & (np.abs(P_[:, 0]) < 2.5) & (np.abs(P_[:, 0]) > 2.45) & (P_[:, 1] < 2.3); P_[m_, 0] = np.sign(P_[m_, 0]) * (2.5 - (2.5 - np.abs(P_[m_, 0])) * .55)
             m_ = (k_ == 4) & (P_[:, 1] < .13); P_[m_, 1] -= .006
-        if grup == "kapi":
-            mesale.is_(a)                                                            # meşalenin üstünde duvar isi
         if grup == "ev":
             a = ev_son.uygula(a, ad)
         if ad.startswith("kapi_agiz"):
             a = kaburga.ekle(kapi_bas.ekle(a), ad)
         a = uv_onar.onar(derz.yon(derz.kes(a, ad) if ad.endswith("_k0") else a, ad), ad)
+        if grup == "ev":
+            a = ev_son.harc(a)
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
     if malzeme == "kit" and grup == "yol":                                             # nemli toprak yer lekesinin altında zifte dönüyordu (ara 11, kamera 6 ve 2): toprakta nem ≤ 10
         o_ = a["O"].astype(int); t_ = np.isin(o_ & 31, (18, 19)); n_ = np.minimum((o_ >> 12) & 63, 10); a["O"] = np.where(t_, (o_ & ~(63 << 12)) | (n_ << 12), o_).astype(a["O"].dtype)
     b = yaz(f"{ARA}/{ad}.i3d", a, ad=ad)
     DUGUM.append({"ad": ad, "malzeme": malzeme, "bas": bas, "bas_pay": bas_pay, "son": son, "son_pay": son_pay, "ebeveyn": ebeveyn, "golge": golge, "grup": grup, "ucgen": b["ucgen"], "alt": b["alt"], "ust": b["ust"]})
+
+
+def kule_son(a, ad):
+    """3_tas'ın ön taşında kireç dokusunun kıvrık fosil çizgisi iki göze de "tel gibi" okundu (tur U): o taşın doku yeri kayar"""
+    P = a["P"]; c = kaburga.parca(a, kaburga.bag(P)); T = np.unique(c[((a["O"].astype(int) & 31) < 3) & (np.abs(P - [3.63, 1.38, -4.255]) < [.12, .06, .03]).all(1)]); m = np.isin(c, T)
+    a["UV"] = a["UV"].copy(); a["UV"][m] += np.array([.31, .17], "<f4"); print("  kule_son", ad, len(T), "taşın dokusu kaydı"); return a
 
 
 def yari_kosegen(L):
@@ -328,6 +337,7 @@ if "p2" not in EKSIK:
     for yan in ("sag", "sol"):
         for i, (x0, x1) in enumerate(((17.0, 30.0),)):                              # sokaktan hep k1; tek çizim
             O = [o for o in D if o["grup"].endswith(yan) and x0 <= orta_x(o) < x1]
+            O += [yerinde(q) for q in (f"duvar31_{yan}_yara",) if q in PARCA]               # kuşatma yarasının içi (P2 YARA_PAKETI): kolun kendi çiziminde
             ust = lambda o: 6.3 < o["yer"][1] < 12.1                                 # 6,25 m'nin üstündeki sıralar her uzaklıkta k1
             ad = f"sur_kol_{yan}{i + 1}"
             dugum(ad + "_k2", [ornek(o, "k2") for o in O], "kit", 60.0, 4.0, None, grup="sur")
@@ -358,6 +368,7 @@ if "p2" not in EKSIK:
                 q["C"][kt == no, 2] = np.minimum(q["C"][kt == no, 2], kir)
                 q["C"][kt == no, 3] = np.minimum(q["C"][kt == no, 3], ort)
     kademeli("sur_iz", [yerinde(a) for yan in ("sag", "sol") for a in (f"kule31_{yan}_iz", f"duvar31_{yan}_iz") if a in PARCA], "temas", k0=18.0, grup="sur")
+    kademeli("sur_dip", [yerinde(f"duvar31_{yan}_dip") for yan in ("sag", "sol") if f"duvar31_{yan}_dip" in PARCA], k0=24.0, grup="yol")      # surdan dökülmüş kırık (P2 tur 36)
 # ---------------------------------------------------------------- 2. kapı takımı (P3): 31o'da kanatlar açık durur
 if "p3" not in EKSIK:
     AGIZ = []                                                                       # kapı ağzı: ön yüz + oda + iki kanat tek çizim; koridorun iki yarısı tek çizim
@@ -401,7 +412,7 @@ if "p5" not in EKSIK:
         P = tasi(ag(o["ad"], "k0"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)))["P"]
         return (P.min(0) + P.max(0)) / 2
     DIL = [("kapi", -3.9, 16.5), ("a", -14.0, -3.9), ("b", -24.0, -14.0), ("c", -40.0, -24.0)]
-    me_ = mesale.kur(PARCA, _ag); E += me_[:2]; dugum("mesale_ev", [ornek(me_[2], "k0")], "kit", grup="yol")
+    dugum("mesale_ev", [ornek(o, "k0") for o in mesale.kur(PARCA, _ag)], "kit", grup="yol")
     E += odun.kur(PARCA, _ag, ag)                                                     # ateşin yakıtı: yanık odun, köz, kurum (odun.py)
     M = {id(o): merkez(o) for o in Y + E}
     etek_ = [o for o in Y if o["ad"] == "yol_etek31"]

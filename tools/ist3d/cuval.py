@@ -88,7 +88,7 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     # açıklık: yere yakın yan, boğaz çevresi ve pile dibi göğü az görür
     ao = np.clip(.35 + m[:, 1] / (.09 * boy), 0, 1) * (1 - .45 * (np.exp(-((Y - BOG) / .035) ** 2)).ravel()) * (1 - .22 * np.clip(-bog * pil, 0, 1)).ravel()
     kir = 40 + 105 * np.clip(1 - m[:, 1] / (.10 * boy), 0, 1) + 40 * (np.abs(np.sin(3 * t + f[3]))[None] * np.exp(-((Y - .15) / .1) ** 2)).ravel()
-    kv = np.clip(kir_ + dik, -.07, .07).ravel() / .07 if not kaba else np.zeros(len(m)); tn = 112 + 46 * kv + 10 * np.sin(m[:, 0] * 31 + m[:, 2] * 17)      # kat sırtı açık, dibi koyu
+    kv = np.clip(kir_ + dik, -.07, .07).ravel() / .07 if not kaba else np.zeros(len(m)); tn = 108 + 66 * kv + 10 * np.sin(m[:, 0] * 31 + m[:, 2] * 17)      # kat sırtı açık, dibi koyu
     ao = ao * (1 + .30 * np.minimum(kv, 0)); L = [_ag(m, n, UV, I, ao, kir + 26 * np.clip(-kv, 0, 1), np.clip(tn, 30, 200), KAT)]
     if not kaba:                                                                     # dikilmiş yama + iri dikişler
         ya, yy = f[6] % 1.2 + .9, .30; ht = np.linspace(-1, 1, 9); U_, V_ = np.meshgrid(ht, ht); ta = ya + U_ * .30 + .03 * V_; ye = yy + V_ * .062 + .008 * U_
@@ -162,7 +162,7 @@ def _ag(P, N, UV, I, ao, kir, ton, kat):
 
 
 # yuva → [(tohum, ölçek, boğaz eğimi, x, z, dönüş°)]: P5'in parçasının oturduğu alanın içinde
-YUVA = {"esya_cuval_a": [(3, 1.10, .13, .02, 0, 64)], "esya_cuval_b": [(5, 1.06, .13, -.02, 0, 100)], "esya_cuval_c": [(11, .95, .17, 0, .02, -40)]}
+YUVA = {"esya_cuval_a": [(3, .88, .13, .02, 0, 64)], "esya_cuval_b": [(5, .84, .13, -.02, 0, 100)], "esya_cuval_c": [(11, .80, .17, 0, .02, -40)]}      # 1,10 / 1,06 / 0,95 iken "aşırı iri" (tur U)
 
 
 def cevre(P):

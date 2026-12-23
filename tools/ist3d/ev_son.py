@@ -13,7 +13,6 @@ def uygula(a, ad):
     C[m, 2] = np.minimum(C[m, 2], 90)
     m = (k == 10) & (pal == 18); O = np.where(m, (O & ~0xFFF) | 11 | (28 << 5), O); C[m, 2] = np.minimum(C[m, 2], 100)   # kapı üstü ve pencere ardı levhası kurumla bordo okunuyordu (ara 12a): nötr koyu
     C[m, 0] = np.minimum(C[m, 0], 34); C[m, 1] = np.minimum(C[m, 1], 40)
-    m = (k == 7) & (pal == 53); C[m, 3] = np.maximum(C[m, 3], 116); C[m, 2] = np.minimum(C[m, 2], 52); C[m, 1] = np.maximum(C[m, 1], 60)      # dökük sıvanın ardındaki harç ton 41, kir 134–212 idi: gölgede simsiyah "harçsız çukur" (4_cephe, ara 9'dan beri)
     if ad.startswith("ev31_09_10"):                                                    # yere düşmüş kanadın kömür ucu kamera 6'nın köşesinde tanımsız siyah parçaydı
         c = tasci(a, np.ones(len(P), bool)); s = c >= 0; n = c.max() + 1; lo = np.full((n, 3), 9e9); hi = -lo; np.minimum.at(lo, c[s], P[s]); np.maximum.at(hi, c[s], P[s])
         g = (lo[:, 0] > 2.2) & (hi[:, 0] < 4.47) & (hi[:, 1] < .30) & (lo[:, 2] > -9.0) & (hi[:, 2] < -7.5); m = s & g[np.maximum(c, 0)]; P[m, 2] -= .62
@@ -28,3 +27,10 @@ def uygula(a, ad):
         t, y = np.unique(I[~at], return_inverse=True); a = {q: (a[q][t] if a.get(q) is not None else None) for q in ("P", "N", "UV", "UV2", "C", "O")}
         return {**a, "P": P[t], "C": C[t], "O": O[t].astype(a["O"].dtype), "I": y.reshape(-1, 3).astype("<i4")}
     return {**a, "P": P, "C": C, "O": O.astype(a["O"].dtype)}
+
+
+def harc(a):
+    """derz.py'den sonra: dökük sıvanın ardındaki harcın tonu 41, kiri 134–212 idi, gölgede simsiyah çukur. Ton 116'ya açılınca harcın kırmızı-gri tanesi "granit" okundu
+    (tur U, iki gözde −0,5): tanesiz kaba sıva katmanı, sıcak orta kahve (harç paletiyle güneşte lavanta beyazı çıkıyordu)"""
+    O = a["O"].astype(int); m = ((O & 31) == 7) & (((O >> 5) & 127) == 53) & (a["C"][:, 3] < 70); C = a["C"].copy(); C[m, 3] = 92; C[m, 2] = np.clip(C[m, 2], 60, 96)
+    return {**a, "C": C, "O": np.where(m, (O & ~0xFFF) | 11 | (62 << 5), O).astype(a["O"].dtype)}

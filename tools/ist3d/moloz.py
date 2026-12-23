@@ -1,7 +1,7 @@
 # moloz.py — duvardan düşmüş kesme taş yığını (P6; GOZ_ARA11 madde 1c). P5'in kuru yığını kırık döşeme ve kiremitten: gölgede sivri kâğıt parçası gibi okunuyordu, hazır taşları da yassı küme.
 # Burada köşesi yuvarlak, bir iki köşesi düzlemle kopmuş (kopuk yüz taze, moloz katmanında) dolu bloklar; alttakiler yere gömülü, üsttekiler onlara yaslı. Çarpışması yok, en çok 35 cm.
 import numpy as np
-from ev_ince import bag, gur3
+from ev_ince import bag, gur3, parca
 from i3d import birlestir
 
 # x, z, taban yüksekliği (yerden, m), boy (x, y, z), dönüş (°), yatma (x, z ekseninde °), palet
@@ -47,6 +47,30 @@ def ag_(sor, n):
         kat = 2 if no % 3 == 1 else 0; O = np.concatenate([np.full(m0, kat | (pal << 5)), np.full(len(J), 3 | (52 << 5))]).astype("<f4")
         L.append({"P": np.concatenate([P, P[J]]).astype("<f4"), "N": np.concatenate([N, N[J]]).astype("<f4"), "UV": np.concatenate([U, U[J]]).astype("<f4"), "UV2": None, "C": np.clip(np.concatenate([C, C2]), 0, 255).astype(np.uint8), "O": O, "I": I[:, ::-1].astype("<i4")})      # kitin sarımı: ön yüz saat yönünde
     return birlestir(L)
+
+
+YIGIN = ()          # P5'in 46. adım taşı gelince boşaldı; gerekirse ("enkaz_kucuk14_a", …)
+
+
+def yenile(a, ad, k):
+    """P5'in yığınındaki iri taşlar (en az bir boyu 18 cm) aynı yerde, aynı duruşta bu dosyanın bloğu olur: keskin kesilmiş, altı oyuk gövdeler iki göze de "içi boş kutu" okundu (tur U).
+    Toz, tuğla, ahşap ve ufak kırık P5'in kalır"""
+    P = a["P"].astype(float); I = np.asarray(a["I"]).reshape(-1, 3); c = parca(a, bag(a["P"])); O = a["O"].astype(int); kt = O & 31; n = c.max() + 1; tas = np.isin(kt, (0, 1, 2, 3, 7, 8, 9)); hep = np.ones(n, bool); hep[c[~tas]] = False
+    lo, hi = np.full((n, 3), 9e9), np.full((n, 3), -9e9); np.minimum.at(lo, c, P); np.maximum.at(hi, c, P); iri = np.where(hep & ((hi - lo).max(1) > .18) & ((hi - lo).min(1) > .055))[0]; L = []
+    for q in iri:
+        m = c == q; w = P[m]; o = w.mean(0); R = np.linalg.svd(np.unique(np.round(w - o, 4), axis=0), full_matrices=False)[2].T
+        R[:, 2] *= np.sign(np.linalg.det(R)); e = (w - o) @ R; boy = np.ptp(e, axis=0) * .97; o = o + R @ ((e.min(0) + e.max(0)) / 2)
+        p, N, U, kir, F = blok(500 + int(q) * 7 + len(P) % 97, np.maximum(boy, .05), (4 if boy.max() > .36 else 3) if k == "k0" else 1); p, N = p @ R.T + o, N @ R.T; p[:, 1] += w[:, 1].min() - p[:, 1].min() - .008
+        C0 = np.median(a["C"][m], 0); al = np.clip((p[:, 1] - w[:, 1].min()) / .08, 0, 1); pal = (0, 51, 52, 50, 52)[int(q) % 5]
+        C = np.stack([np.clip(C0[0] * 1.25, 90, 235) * (.45 + .55 * N[:, 1]).clip(.12) ** .8 * (.45 + .55 * al), 120 * (.5 - .5 * N[:, 1]) * (.4 + .6 * al), np.clip(C0[2], 40, 110) + 50 * (1 - al), np.full(len(p), np.clip(C0[3] * .4 + 74, 84, 150))], 1)
+        kf = kir[F].all(1); J = F[kf].ravel(); m0 = len(p); G = F.copy(); G[kf] = m0 + np.arange(len(J)).reshape(-1, 3); C2 = C[J].copy(); C2[:, 2] *= .4; C2[:, 3] += 22
+        L.append({"P": np.concatenate([p, p[J]]).astype("<f4"), "N": np.concatenate([N, N[J]]).astype("<f4"), "UV": np.concatenate([U, U[J]]).astype("<f4"), "UV2": None, "C": np.clip(np.concatenate([C, C2]), 0, 255).astype(np.uint8),
+                  "O": np.concatenate([np.full(m0, (2 if q % 3 else 0) | (pal << 5)), np.full(len(J), 3 | (52 << 5))]).astype("<f4"), "I": G.astype("<i4")})
+    kal = ~np.isin(c[I[:, 0]], iri); t, y = np.unique(I[kal], return_inverse=True); b = {x: (a[x][t] if a.get(x) is not None else None) for x in ("P", "N", "UV", "UV2", "C", "O")}; b["I"] = y.reshape(-1, 3).astype("<i4")
+    if b["UV2"] is not None:
+        for x in L:
+            x["UV2"] = np.zeros((len(x["P"]), 2), "<f4")
+    r = birlestir([b] + L); print("  yığın", ad, k, len(iri), "taş yenilendi,", len(I), "→", len(r["I"]), "üçgen"); return r
 
 
 def kur(PARCA, _ag, sor):

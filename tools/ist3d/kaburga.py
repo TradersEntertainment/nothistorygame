@@ -54,7 +54,7 @@ def ekle(a, ad):
     kal = ~eski[c[I[:, 0]]]; tt, y = np.unique(I[kal], return_inverse=True); ana = {x: (a[x][tt] if a.get(x) is not None else None) for x in ("N", "UV", "UV2", "C", "O")}; ana.update(P=P[tt].astype("<f4"), I=y.reshape(-1, 3).astype("<i4"))
     mil = [_kutu(*sorted((s * 2.605, s * 2.905)), .115, 3.42, -3.462, -3.27, 14, 19, (26, 34, 70, 118)) for s in (-1, 1)]
     sove = [_kutu(*sorted((s * 2.503, s * 2.70)), y0, y1, -3.60, Z1, kt, pl, (34, 60, 40, tn), .010) for s in (-1, 1) for y0, y1, kt, pl, tn in ((.118, .772, 2, 48, 118), (.788, 1.512, 0, 52, 140), (1.528, 2.196, 2, 51, 124))]
-    sove += [_kutu(*sorted((s * x0, s * 2.80)), y0, y1, Z0 - .01, Z1 + .004, 2, 48, (40, 70, 40, 132), .012) for s in (-1, 1) for x0, y0, y1 in ((2.40, 2.205, 2.278), (2.285, 2.281, 2.352))]
+    sove += [_kutu(*sorted((s * x0, s * 2.80)), y0, y1, Z0 - .01, Z1 - .010, 2, 48, (40, 70, 40, 132), .016) for s in (-1, 1) for x0, y0, y1 in ((2.30, 2.205, 2.352),)]      # tek blok: iki ince basamak menteşe ucunda "kıymık gibi" okundu (tur U)
     L = [ana, kab, _harc()] + mil + sove
     if a.get("UV2") is not None:
         for q_ in L[2:]:

@@ -16,15 +16,17 @@ static var _kip := "gunduz_duman"
 static var _gece_esya: Array = []        # yalnız akşam ve gece duran düğümler (sağ öndeki evin duvar meşalesi: tools/ist3d/mesale.py)
 ## Ateş başına duman: [ömür, hız, duvardan uzaklaşma, caddeye boyuna yatma, puf boyu] çarpanı. Boylar ayrı, rüzgâr tek (sancakların yönü, −x).
 const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
-## Meşalelerin alevi ve duvardan dışarı yönü (gövdesi tools/ist3d/mesale.py; ikisi kapı ayağında, biri sağ öndeki evin duvarında): gündüz sönük, akşam ve gece yanar
-const MESALE := [[Vector3(2.80, 2.88, -4.43), Vector3(0, 0, -1)], [Vector3(-3.10, 2.76, -4.43), Vector3(0, 0, -1)], [Vector3(-4.057, 2.41, -24.45), Vector3(1, 0, 0)]]
+## Meşalelerin alevi ve duvardan dışarı yönü (gövdesi tools/ist3d/mesale.py; ikisi kulelerin yüzünde, biri sağ öndeki evin duvarında): yalnız akşam ve gece
+const MESALE := [[Vector3(3.84, 2.71, -4.79), Vector3(0, 0, -1)], [Vector3(-3.84, 2.71, -4.79), Vector3(0, 0, -1)], [Vector3(-3.948, 2.56, -24.45), Vector3(1, 0, 0)]]
 ## Meşale alevinin levhaları: [yer, boy, kare evresi]. Yerdekinin üç levhası tek bükülmüş şerit gibi okunuyordu (ara 12a): beş levha üst üste, daha kısa ve dolgun
-const MESALE_ALEV := [[Vector3(0, 0, 0), 0.60, 0.0], [Vector3(0.05, 0, 0.03), 0.50, 2.7], [Vector3(-0.05, 0, 0.02), 0.52, 5.1], [Vector3(0.02, 0, -0.05), 0.44, 3.9], [Vector3(-0.03, 0, 0.05), 0.38, 1.4]]
+const MESALE_ALEV := [[Vector3(0, 0, 0), 0.82, 0.0], [Vector3(0.06, 0, 0.04), 0.68, 2.7], [Vector3(-0.06, 0, 0.03), 0.70, 5.1], [Vector3(0.03, 0, -0.06), 0.58, 3.9], [Vector3(-0.04, 0, 0.06), 0.50, 1.4]]
 ## Dumanın gölgede kalan yanına gök payı: gece sütun yıldızlı göğün önünde hacimsiz kara delik gibi duruyordu (ara 12a)
-const DUMAN_GOK := {"gece": 0.17}
+const DUMAN_GOK := {"gece": 0.40, "gunduz_duman": 0.16, "gunduz": 0.16, "aksam": 0.12}
+## Dumanın örtmesi: gece taş kulenin önünde kara oyuk, gündüz katı pamuk okunuyordu (tur U, iki göz)
+const DUMAN_ORT := {"gece": 0.62, "aksam": 0.86}
 ## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.
 ## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği, lambanın caddeye payı m]
-const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 4.0, 0.75, -0.75]]
+const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 3.4, 0.60, -1.05]]
 ## Kapının dışındaki çadırların (tools/ist3d/varis.py) ocağından ince duman: [yer, ölçek, OCAK_CESIT satırı gibi çarpanlar]
 const DIS_OCAK := [Vector3(1.9, -3.2, 95.0), 1.7, [1.5, 1.25, 1.0, 0.6, 0.62]]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
@@ -94,6 +96,7 @@ static func saat(kip: String) -> void:
 	var gri := ik.dot(Vector3(0.2126, 0.7152, 0.0722))                     # güneşin sıcağı ince dumanda pembe okunuyordu: rengin yarısı griye
 	_malzeme().set_shader_parameter("isik", ik.lerp(Vector3.ONE * gri, 0.5))
 	_malzeme().set_shader_parameter("golge", _v(g["golge"]).lerp(ik, float(DUMAN_GOK.get(kip, 0.0))))
+	_malzeme().set_shader_parameter("ort", float(DUMAN_ORT.get(kip, 0.92)))
 	_malzeme().set_shader_parameter("alev_kat", g["alev_kat"])
 	_malzeme().set_shader_parameter("ates_guc", maxf(float(g["isik_enerji"]) - 0.5, 0.0) / 2.1)      # gündüz ≈ 0,1 · akşam ≈ 0,5 · gece 1
 	var d: Vector2 = Gun.GUN[kip]["gunes_donus"]
@@ -115,7 +118,7 @@ static func saat(kip: String) -> void:
 			l.visible = float(g["isik_enerji"]) > 1.0
 
 
-## Gölgeye taşınan ateşin lambası gündüz 4 kat (döşeme 1 m ≥ 1,8 · 2 m ≥ 1,4 · 4 m ≤ 1,2); gece öbür ateşlerle bir
+## Gölgeye taşınan ateşin lambası gündüz 3,4 kat, duvardan 1 m açıkta (yakınken cephe baştan başa turuncuya boyanıyordu) (döşeme 1 m ≥ 1,8 · 2 m ≥ 1,4 · 4 m ≤ 1,2); gece öbür ateşlerle bir
 static func _kat(l: Node3D, enerji: float) -> float:
 	return lerpf(float(l.get_meta("kat", 1.0)), 1.0, clampf((enerji - 0.5) / 2.1, 0.0, 1.0))
 
@@ -148,7 +151,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 					tasi = q
 					p = Vector3(q[1].x, 0.16, q[1].y)
 			var o := 0.95 + 0.05 * (no % 3)
-			ust.append([p, _alev(p, o, no) + _puf("kivilcim", p, o, no)])
+			ust.append([p, _hale(p + Vector3(0, 0.45, 0), 2.3) + _alev(p, o, no) + _puf("kivilcim", p, o, no)])
 			duman.append([p, _puf("ocak_dumani", p, o, no, OCAK_CESIT[ates % OCAK_CESIT.size()])])
 			_isik(kok, p, ates, 1.0, tasi)
 			ates += 1
@@ -161,7 +164,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	duman.append([DIS_OCAK[0], _puf("ocak_dumani", DIS_OCAK[0], DIS_OCAK[1], no, DIS_OCAK[2])])
 	for m: Array in MESALE:
 		no += 1
-		ust.append([m[0], _alev(m[0], 1.0, no, 1.0)])
+		ust.append([m[0], _hale(m[0] + Vector3(0, 0.25, 0), 1.7) + _alev(m[0], 1.0, no, 1.0)])
 		_isik(kok, m[0], ates, 0.62, [], m[1])
 		ates += 1
 	for q: Array in duman + ust:
@@ -202,7 +205,7 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0, tasi: Array = 
 	if pay < 1.0:                                                          # meşale: ışığı duvardan 45 cm önde ve geniş; dibindeki taşı yakmadan kapı önünü aydınlatır
 		l.position += yon * 0.45
 		l.light_color = Color("ffa04c")
-		l.omni_range = 7.2
+		l.omni_range = 6.4
 		l.omni_attenuation = 2.0          # 1,55: soldaki evin cephesi baştan başa eşit turuncuydu (ara 12, kamera 2 gece)
 		l.set_meta("pay", pay)
 		l.light_energy *= pay
@@ -219,6 +222,13 @@ static func _ornek(L: PackedFloat32Array, x: Vector3, y: Vector3, z: Vector3, o:
 	L.append_array(PackedFloat32Array([x.x, y.x, z.x, o.x, x.y, y.y, z.y, o.y, x.z, y.z, z.z, o.z]))
 	L.append_array(PackedFloat32Array(renk))
 	L.append_array(PackedFloat32Array(ozel))
+
+
+## Alevin çevresindeki ışıma (gündüz yok): alev tek başına "yapıştırma, ışığı kendinden güçlü" okunuyordu (tur U)
+static func _hale(yer: Vector3, cap: float) -> PackedFloat32Array:
+	var L := PackedFloat32Array()
+	_ornek(L, Vector3(cap, 0, 0), Vector3(0, cap, 0), Vector3(0, 0, cap), yer, [3, 0, 0, 0], [0, 0, 0, 0])
+	return L
 
 
 static func _alev(yer: Vector3, o: float, no: int, mesale := 0.0) -> PackedFloat32Array:
