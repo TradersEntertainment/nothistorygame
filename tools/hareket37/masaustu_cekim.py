@@ -22,7 +22,7 @@ LISTE = [
 	("23", "ismail,imparator,theodoros,giustiniani,minotto,notaras", 12, 200, 900),
 	("28o", "fatih,urban,azap2,sarikli,yeniceri", 10, 200, 900),
 	("13:city", "", 10, 200, 900),
-	("10g", "fatih,tolga", 2, 400, 900),
+	("10g:fatih", "fatih", 2, 400, 900),
 	("10z", "fatih,kadri", 4, 900, 1500),
 ]
 

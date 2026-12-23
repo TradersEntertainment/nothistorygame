@@ -37,7 +37,7 @@ birkaç dakikanın altına inmez.
 | 23 | İsmail, imparator, Theodoros, Giustiniani, Minotto, Notaras | 11 dk |
 | 28o | Fatih, Urban, halatçılar | 14 dk |
 | 13:city | kadınlar, erkekler, keşiş | ölçülmedi |
-| 10g | Fatih'in aldığı mektup | 7 dk, henüz şerit çıkmadı |
+| 10g:fatih | Fatih'in aldığı mektup (yalnız bu yolda oynanır) | ölçülmedi |
 | 10z | Fatih'in tabağı | 21 dk (tabak bölümün 10. dakikasından sonra) |
 
 ## Araçsız tek bölüm
