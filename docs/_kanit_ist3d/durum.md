@@ -231,3 +231,10 @@
   - Gerileten ve geri alınan: tonozun 27 cm'lik kaburgası ("basamaklı, öne fırlıyor, altı desteksiz") → 14 cm, iç kenarı tek yay, altı üzengili; ayağın kenarına kayan meşale → ortaya ve 70 cm yukarı; gündüz sönük duran ev meşalesi ("havada sopa") → yalnız akşam ve gece; kemerde yarısı kesilen adam → geçidin içine.
   - `sur_dis_f` ve `sur_dis_g` yüzünden duran birleştirme: P2'nin `parcalar.json`'u tur 33'te kalmış (76 özet tutmuyor, iki diş listede yok). Deneme kopyasında dosyalardan yeniden kuruldu; P2'den isteniyor (`komsu.md` 28).
 - **23 Ara 16:30 · HABER_SEMT okundu:** YAYILMA_PLANI dalga 3 (şehir bayrağı) S1'in. P6 o dalgaya **başlamadı**, kod yok; S1 planın kendisinden (`docs/_kanit_ist3d/YAYILMA_PLANI.md`) kurabilir. P6'nın bölge bayrağı bugünkü hâliyle yalnız `--ist3d=cadde` / chapter31o.
+- **23 Ara 17:05 · Ara 13 (P2 tur 35 + P5 tur 43 + P6), kör tur U: GEÇMEDİ, bir kare ilerledi.** Oturumların ikisi de sayılır (çapa A ve B aynı: 8,5/8/8,5/7/4; sıra doğru).
+  Eski → yeni (A | B): 1_ana 7→7 | 7,5→7,5 · 2_kapi 7,5→7,5 | 7,5→7,5 · **3_tas 6→7 | 6,5→7 (ilerleme)** · **4_cephe 6,5→6 | 6,5→6 (gerileme)** · 5_sacak 7→7 | 7→7 · 6_ekyeri 7→7 | 7,5→7,5 · 7_kuleler 7→7 | 7→7 · 8_tonoz 7→7,5 | 7→7 · akşam 1/2/7: 7, 7,5, 7 | 7,5, 7,5, 7,5 (değişmedi) · gece 1/2/7: 7,5 hepsi (değişmedi). Ortalama A 7,07→7,14, B 7,25→7,25.
+  - 4_cephe'nin gerilemesi P6'nın: dökük sıvanın ardındaki harç açılınca kırmızı-gri tanesi "granit" okundu. Tanesiz kaba sıva katmanına ve orta koyuluğa geçti (`ev_son.harc`).
+  - Ortak kusur sırası (ikisi de): (1) ev gövdesi düz kutu, sıva boş ve kalınlıksız (P4) · (2) taş örgüsünde tutarsızlık ve birleşim yerleri · (3) duman topak topak, gece kara oyuk · (4) her taşta aynı çekiç kabartısı · (5) ışık malzemeyi eziyor.
+  - Bütçe (tezgâh, kitli − kitsiz): en çok +587 bin üçgen (sınır +600 bin), çizim sekiz kamerada da kitsizin altında. Gerçek bölümde çizim 1.702–2.882.
+  - Ateş lambası (pay 4,0): döşeme 1 m ×2,29 · 2 m ×1,58 · 4 m ×1,08 (kapılar 1,8 / 1,4 / 1,2: geçti).
+  - `IST3DYUZ` **PASS kötü 0** · `IST3DCARP` **PASS fark 0** (ara 13 yapısında).

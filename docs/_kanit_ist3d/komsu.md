@@ -30,8 +30,12 @@ Kaynak: ara 11 ve ara 12 kör turları (R, Q), tezgâh ölçüleri. "Açık" iki
 | 25 | P6 | 1_gece | Sağ üçte bir kapkara (ateş sola geçince) | 23 Ara | kapandı (ara 12b: ev meşalesi, iki gözde +0,5) |
 | 26 | P6 | 7_gece, 1_gece | Duman kulenin önünde kara delik | 23 Ara | hafifledi (ara 12b); yangının kızıllığı kısıldı, yeniden bakılacak |
 | 27 | P6 | 3_tas | Taş üst kenarında yırtık şerit; toprakta siyah tahta; uzaktaki eski sur düz | 23 Ara | sürüyor |
-| 28 | P2 | derleme | `cikti/parcalar.json` tur 33'te kalmış: 76 md5 tutmuyor, `sur_dis_f`/`sur_dis_g` yok; dizim onları kullandığı için birleştirme duruyor | 23 Ara | açık (P6 deneme kopyasında dosyalardan kuruyor) |
-| 29 | P2 | 3_tas, 7, 1 | Yan yana cetvelle kesilmiş düz taş ile kabarık taş (1085,405), (890,400); kapı ve kule örgüsü fazla düzgün, yıpranmasız | 23 Ara | açık; tur 35 ağıyla yeniden bakılacak |
+| 28 | P2 | derleme | `cikti/parcalar.json` tur 33'te kalmış: 76 md5 tutmuyor, `sur_dis_f`/`sur_dis_g` yok; dizim onları kullandığı için birleştirme duruyor | 23 Ara | kapandı (P2 6faabd06, 118 özet tutuyor) |
+| 29 | P2 | 3_tas, 7, 1 | Yan yana cetvelle kesilmiş düz taş ile kabarık taş (1085,405), (890,400); kapı ve kule örgüsü fazla düzgün, yıpranmasız | 23 Ara | kapandı (tur 35 ağı; 3_tas iki gözde +1 / +0,5) |
 | 30 | P4 | 1, 5, 2 | Ev cepheleri kutu: geniş boş sıva, cetvel gibi köşe, yapıştırılmış kırık; iki gözün de ortak 1. kusuru (+0,4 bekliyorlar) | 23 Ara | açık; P4'ün eğri ev paketi bekleniyor |
 | 31 | P8 | 7_aksam, 7_gece | Bulut pul pul, eşit boyda fırça lekesi; damga tekrarı | 23 Ara | açık |
 | 32 | P5 | 6, 2 | Döşeme "dövülmüş plastik" gibi eş pürüzlü (B); geçitte küçük taşlar üst üste | 23 Ara | açık; tur 42 zeminiyle yeniden bakılacak |
+| 33 | P2 | 2, 2_aksam | Sağ kulenin köşesinde (x 3,6; y 4,0) kırık taşın yeri koyu üçgen yama okunuyor, iki gözde de; kırık yüz (moloz katmanı) konmalı, altındaki harç düzlemi görünüyor | 23 Ara | açık |
+| 34 | P1 | 3_tas | Kireç katmanındaki kıvrık fosil çizgisi yakın taşta "tel, saç" okunuyor (iki göz) | 23 Ara | P6 o taşın doku yerini kaydırdı; doku P1'in |
+| 35 | P6 | 1, 2, 7 | Duman topak topak ve sert kıyılı, gece kulenin önünde kara oyuk; gündüz yıkık evin üstünde gece göğü gibi | 23 Ara | sürüyor (ara 14) |
+| 36 | P6 | 2, 7 akşam/gece | Meşale kemerin tuğla kuşağına biniyor, alevi küçük ve yassı | 23 Ara | sürüyor (ara 14: kule yüzüne alındı) |
