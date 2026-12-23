@@ -20,7 +20,10 @@ const YARIK := 1.35                                  # kapalı kepengin delikler
 const SOKAK_L := Vector3(-1.1, 5.2, 5.6)             # o ışığın geldiği sokak lambası
 const EGRI := [0.0, 0.0, 0.02, 0.012, 0.05, 0.032, 0.10, 0.072, 0.15, 0.118, 0.20, 0.168, 0.25, 0.220, 0.30, 0.275, 0.35, 0.334, 0.40, 0.392, 0.45, 0.449, 0.50, 0.512, 0.60, 0.630, 0.70, 0.738, 0.80, 0.844, 0.90, 0.945, 1.0, 1.0]
 const DOYGUN := 1.06
-const MK := 0.54                                     # makinenin turkuazı (pişmiş katman) önizlemenin 2,3 katı okunuyordu: duvarlar tek renge boğuluyordu
+const MK := 0.76                                     # makinenin turkuazı (pişmiş katman): odanın ana ışığı
+const FL := 0.30                                     # floresanın pişmiş payı: arızalı tüp odayı eşit aydınlatıp ışık havuzlarını siliyordu
+const TABAN := 1.06                                  # sıcak havuzlar (tezgâh, raf, kapı)
+const DERIN := 0.70                                  # az ışıklı yer bu payla koyulur (derin_ust altında): tavan ve raflar gölgeye düşer
 static var _sh: Shader
 static var _msh: Shader
 
@@ -88,6 +91,8 @@ float gg(vec3 n, vec3 v, vec3 l, float k) {
 	return a * a / (d * d) * 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 0.02) * smoothstep(0.0, 0.08, nl);
 }
 vec3 fr_(vec3 f0, vec3 v, vec3 l) { return f0 + (1.0 - f0) * pow(1.0 - clamp(dot(v, normalize(v + l)), 0.0, 1.0), 5.0); }      // üst sınır şart: göz, yüzey ve lamba aynı doğrudayken eksi sayının üssü tek beyaz piksel bırakıyordu
+uniform float derin = 0.0;                   // ışık havuzları ayrışsın: az ışıklı yer bu payla koyulur, havuzun içi değişmez
+uniform float derin_ust = 0.78;
 uniform float sac = 0.0;                     // makine grubu: baklavalı sacın kabartması ve ışık oluğunun kesiti çözümleyici (doku 4 pikselde bulanıyordu)
 vec4 baklava(vec3 p) {                       // malz.py izgara() ile aynı desen: 36 mm arayla mercekler, sırayla iki yöne. xyz dünya normali, w yükseklik
 	vec2 i = vec2(p.x, 1.6 - p.z) / 0.036;
@@ -113,6 +118,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	vec3 gd = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	dg_l = fl_renk * (fl * kt.r * egim(nd, gd, normalize(lamba - dn)) * isik_guc);
 	L += dg_l * (1.0 - pay) + (fl_renk * (fl * kt.g * 1.7) + mk_renk * (mk * kt.b * egim(nd, gd, normalize(mk_yer - dn)) * (hl_g > 0.0 ? halka_golge(dn) : 1.0))) * isik_guc;
+	L *= mix(1.0 - derin, 1.0, smoothstep(0.01, derin_ust, dot(L + dg_l * pay, vec3(0.3, 0.5, 0.2))));
 	L = doy(L);
 	if (yarik > 0.0) { L += vec3(1.0, 0.40, 0.095) * (yarik * yarik_iz(dn) * max(dot(nd, normalize(sk - dn)), 0.0)); }
 	dg_l *= pay;""")
@@ -408,12 +414,12 @@ static func giydir(g: Garage) -> void:
 	var o := g.global_position
 	var isg := float(OS.get_environment("GI")) if OS.has_environment("GI") else 1.0
 	var yn := MM.KOK + YOL + "/yansima.exr"
-	var sec := {"isik_guc": isg, "yayin_guc": 1.0, "yansi": load(yn) if ResourceLoader.exists(yn) else null, "yansi_guc": isg, "diz": 1.6,
+	var sec := {"isik_guc": isg * TABAN, "yayin_guc": 1.0, "yansi": load(yn) if ResourceLoader.exists(yn) else null, "yansi_guc": isg, "diz": 1.6,
 		"dolgu": Vector3(0.0045, 0.0055, 0.0065) if not OS.has_environment("DOLGU") else Vector3.ONE * float(OS.get_environment("DOLGU")), "kutu_a": o + Vector3(-4, 0, -3), "kutu_b": o + Vector3(4, 3.2, 3), "kutu_o": o + Vector3(0, 1.5, 0.6),
 		"lamba": o + TUP, "mk_yer": o + CEKIRDEK, "pay": GOLGE_PAY,
-		"fl_renk": _dogru("dce8f0"), "mk_renk": _dogru("62e8d2") * MK,
+		"fl_renk": _dogru("dce8f0") * FL, "mk_renk": _dogru("62e8d2") * MK, "derin": DERIN,
 		"lm": PackedVector3Array([o + Vector3(-3.20, 1.93, -0.36), o + Vector3(3.80, 2.80, 0.45), o + Vector3(-2.40, 2.26, 2.775), o + Vector3(-2.665, 0.42, 2.88)]),
-		"lp": PackedFloat32Array([15.0, 4.2, 5.8, 0.6])}
+		"lp": PackedFloat32Array([15.0, 2.6, 5.8, 0.6])}
 	var mal: Array[ShaderMaterial] = []
 	var koy := func(ust: Node3D, ad: String, katman := KATMAN) -> MeshInstance3D:
 		var m := _malz(ad, sec)
@@ -426,7 +432,7 @@ static func giydir(g: Garage) -> void:
 		mal[0].set_shader_parameter("yarik", YARIK)
 		mal[0].set_shader_parameter("sk", o + SOKAK_L)
 		mal[0].set_shader_parameter("kp", o + Vector3(0, 1.54375, Garage.D / 2 - 0.035))
-	mal[2].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.25) * MK * 0.6)      # tavan: turkuaz sekmesi kısılır, oda yukarıda karanlığa karışsın
+	mal[2].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.25) * MK * 0.30)      # tavan: turkuaz sekmesi kısılır, oda yukarıda karanlığa karışsın
 	for ad: String in ["duvar_sag", "ayna"]:      # aynanın arkası: yansımada görünmez
 		koy.call(g, ad, Mirror.HIDE_LAYER)
 	# Makine ve panel kendi düğümlerinde: hikâyede gidince parçaları da gider
@@ -462,7 +468,7 @@ static func giydir(g: Garage) -> void:
 		var hm := ShaderMaterial.new()
 		hm.shader = hs
 		var hq := QuadMesh.new()
-		hq.size = Vector2(1.5, 1.5)
+		hq.size = Vector2(3.0, 3.0)      # çekirdek küçük cam bilye gibi duruyordu: ışığı çevresindeki havaya ve halkaların içine taşsın
 		var hl := MeshInstance3D.new()
 		hl.name = "CekirdekHalesi"
 		hl.mesh = hq
@@ -482,7 +488,7 @@ static func giydir(g: Garage) -> void:
 	var km := _malz("kepenk", sec)
 	for q: ShaderMaterial in [km, mal[3]]:
 		q.set_shader_parameter("mk_renk", _dogru("62e8d2") * MK * 0.6)      # karşı duvar ve kepenk yeşile kaçmasın: orası sokağın ve kapı lambasının sıcağı
-	km.set_shader_parameter("fl_renk", _dogru("dce8f0") * 0.7)      # floresan sacı karşıdan düz yıkıyordu: kapı lambasının sıyırdığı çıtalar okunsun
+	km.set_shader_parameter("fl_renk", _dogru("dce8f0") * 0.7 * FL)      # floresan sacı karşıdan düz yıkıyordu: kapı lambasının sıyırdığı çıtalar okunsun
 	if not g.outside:      # sıraların parlaklığı düşük ve değişken: eşit beyaz çizgiler ekrandaki en parlak yerdi
 		km.set_shader_parameter("delik", 0.27)
 		km.set_shader_parameter("kp", mal[0].get_shader_parameter("kp"))
@@ -659,7 +665,7 @@ static func _metal(ad: String, sec: Dictionary, mal: Array[ShaderMaterial], ton:
 	m.shader = _msh
 	for t: String in ["renk", "orm", "kabart", "yayin"]:
 		m.set_shader_parameter(t, MM.doku(YOL, ad, t))
-	for k: String in ["yansi", "kutu_a", "kutu_b", "kutu_o", "lamba", "mk_yer", "fl_renk", "mk_renk"]:
+	for k: String in ["yansi", "kutu_a", "kutu_b", "kutu_o", "lamba", "mk_yer", "fl_renk"]:
 		m.set_shader_parameter(k, sec[k])
 	var o: Vector3 = sec["kutu_o"] - Vector3(0, 1.5, 0.6)
 	m.set_shader_parameter("tezgah", o + Vector3(-3.20, 1.93, -0.36))
@@ -773,7 +779,7 @@ class Esle extends Node:
 					s.set_shader_parameter("taban", k.global_position.y)
 					s.set_shader_parameter("lamba", g.global_position + (Vector3(-3.2, 1.97, -0.36) if tez else Vector3(3.55, 2.75, 0.45)))
 					s.set_shader_parameter("sicak", _dg("ffb060") * (1.45 if tez else 0.12))
-					s.set_shader_parameter("serin", _dg("dce8f0") * (0.24 if tez else 0.26))
+					s.set_shader_parameter("serin", _dg("dce8f0") * (0.12 if tez else 0.14))
 					s.set_shader_parameter("nane", _dg("62e8d2") * (0.08 if tez else 0.15))
 					s.set_shader_parameter("mk_yer", g.global_position + CEKIRDEK)
 					s.set_shader_parameter("tup", g.global_position + TUP)
@@ -1070,7 +1076,7 @@ void fragment() {
 	l = mk_yer - dn;
 	q = dot(l, l);
 	l = normalize(l);
-	c += mk_renk * mk * 4.6 / (0.5 + q) * (mix(mat, vec3(dot(mat, vec3(0.3333))), 0.45) * (max(dot(n, l), 0.0) * 0.8 + 0.2) + mix(F, vec3(dot(F, vec3(0.3333))), 0.65) * ggx(n, v, l, max(k, 0.30)));      // sarı metal × turkuaz = asit yeşili
+	c += mk_renk * mk * 7.0 / (0.5 + q) * (mix(mat, vec3(dot(mat, vec3(0.3333))), 0.45) * (max(dot(n, l), 0.0) * 0.8 + 0.2) + mix(F, vec3(dot(F, vec3(0.3333))), 0.65) * ggx(n, v, l, max(k, 0.30)));      // sarı metal × turkuaz = asit yeşili
 	c += texture(yayin, UV).rgb * (yayin_guc * (1.0 - ayri * COLOR.r));
 	ALBEDO = vec3(0.0);
 	SPECULAR = 0.0;
@@ -1091,7 +1097,7 @@ void vertex() {
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
 	float a = max(1.0 - r, 0.0);
-	ALBEDO = vec3(0.16, 0.95, 0.78) * (a * a * a * 0.70 + a * a * 0.10) * (0.94 + 0.06 * sin(TIME * 2.3));
+	ALBEDO = vec3(0.16, 0.95, 0.78) * (pow(a, 6.0) * 0.85 + a * a * a * 0.22 + a * a * 0.05) * (0.94 + 0.06 * sin(TIME * 2.3));
 }"""
 
 
@@ -1130,7 +1136,7 @@ void fragment() {
 	vec3 c = mix(vec3(0.02, 0.30, 0.27), vec3(0.12, 0.92, 0.76), smoothstep(0.0, 0.62, f + 0.10 * n));
 	c = mix(c, vec3(0.80, 1.0, 0.93) * 1.30, ic * ic);
 	c += vec3(0.34, 0.95, 0.80) * tel * (0.65 * (1.0 - ic) + 0.10);
-	ALBEDO = c * (0.82 + 0.05 * sin(TIME * 2.3));      // ihtiyarın yüzünün önüne geçmesin
+	ALBEDO = c * (1.05 + 0.05 * sin(TIME * 2.3));
 }"""
 
 
@@ -1271,14 +1277,14 @@ static func _havada(g: Garage) -> void:
 	k.rings = 1
 	k.cap_top = false
 	k.cap_bottom = false
-	var c := _hava(g, sh, k, Vector3(-3.20, 1.965 - 0.51, -0.36), Color("ffc27a"), 0.075, 1.0)
+	var c := _hava(g, sh, k, Vector3(-3.20, 1.965 - 0.51, -0.36), Color("ffc27a"), 0.115, 1.0)
 	c.name = "LambaKonisi"
 	var zm := g.get_node_or_null("Zamanator") as Node3D
 	if zm:
 		_ark(zm)
 		var q := QuadMesh.new()
 		q.size = Vector2(3.4, 3.0)
-		_hava(zm, sh, q, Vector3(0, 1.35, -0.75), Color("4fd8c4"), 0.060, 0.0).name = "MakinePusu"
+		_hava(zm, sh, q, Vector3(0, 1.35, -0.75), Color("4fd8c4"), 0.085, 0.0).name = "MakinePusu"
 		for sx: float in [-1.0, 1.0]:      # cam tüplerin çevresindeki hale: tüp düz beyaz çubuk değil, ışık kaynağı
 			var t := QuadMesh.new()
 			t.size = Vector2(0.42, 1.36)
@@ -1292,7 +1298,7 @@ static func _havada(g: Garage) -> void:
 	for h: Array in [[Vector3(3.80, 2.78, 0.45), -90.0, 0.62, 0.42], [Vector3(-2.40, 2.26, 2.70), 180.0, 0.74, 0.62], [Vector3(-2.665, 0.43, 2.90), 180.0, 0.40, 0.55]]:
 		var hq := QuadMesh.new()
 		hq.size = Vector2.ONE * float(h[2])
-		var hm := _hava(g, sh, hq, h[0], Color("ffb45e"), h[3], 0.0)
+		var hm := _hava(g, sh, hq, h[0], Color("ffb45e"), float(h[3]) * 0.5, 0.0)
 		hm.name = "LambaHalesi"
 		hm.rotation_degrees.y = h[1]
 

@@ -3,6 +3,7 @@
 import sys, os, glob, re; sys.path[0:0] = ['/root/is/blender']
 import numpy as np, bpy
 from PIL import Image
+from PIL import ImageFile; ImageFile.MAXBLOCK = 1 << 26      # optimize=True büyük dokuda tampona sığmayınca "broken data stream" veriyordu
 sys.path.insert(0,'/root/is/blender/garaj'); import ince
 AYRI = {'esya_sol','esya_sag','duvar_on','panel','makine','halka0','halka1','halka2'}; INCE = {'esya_sol','esya_sag','duvar_on','panel','makine','altcita'}      # ışıyanı ayrılan / ince yüzü yatıştırılan öbekler
 src = open('/home/user/nothistorygame/docs/_ajan/blender/paket.py').read().rsplit("\nmain()",1)[0]; P = {}; exec(compile(src,"paket","exec"),P); DOKU, SAHNE, imp, glb = P["DOKU"], P["SAHNE"], P["imp"], P["glb"]
@@ -82,7 +83,7 @@ for g in sorted(glob.glob(K+"*.glb")):
         if ad in AYRI and os.path.exists(K+ad+"_yayin.exr"): print("ISIYAN",ad,ince.ayir(H+ad+".glb",oku(K+ad+"_yayin.exr")[::-1,:,:3].max(2)),"üçgen",flush=True)
         kucult(H+ad+".glb"); imp(H+ad+".glb",SAHNE % "false")
     KQ = int(os.environ.get("KABART","80"))
-    for tur,hed,q,nm in (("renk","renk",84,2),("renk_en","en_renk",84,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
+    for tur,hed,q,nm in (("renk","renk",84,2),("renk_en","en_renk",84,2),("orm","orm",78,2),("normal","kabart",KQ,1)):
         p = K+ad+"_"+tur+".png"
         if os.path.exists(p):
             im = Image.open(p).convert("RGB"); im = im.resize((im.size[0]//2,)*2,Image.BOX) if tur == "orm" and im.size[0] > 2048 else im

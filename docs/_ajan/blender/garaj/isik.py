@@ -13,23 +13,23 @@ def isiklar(sc, kis=1.0):
         o = bpy.data.objects.new("i",i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('AREA',(0,3.045,0.3),(0,0,0.301),50,"dce8f0",shape='RECTANGLE',size=1.5,size_y=0.09)
     l('POINT',(-3.20,1.932,-0.36),(0,0,0),150,"ffb566",shadow_soft_size=0.030)
-    l('POINT',(0,1.30,-1.6),(0,0,0),190,"62e8d2",shadow_soft_size=0.16)
+    l('POINT',(0,1.30,-1.6),(0,0,0),270,"62e8d2",shadow_soft_size=0.16)
     l('POINT',(-2.665,0.42,2.88),(0,0,0),6.0,"ff9440",shadow_soft_size=0.04)
-    l('POINT',(3.74,2.78,0.45),(0,0,0),38,"ffcf9e",shadow_soft_size=0.10)      # duvardan 26 cm: 16 cm'de duvar lambanın çevresinde sarı-beyaz patlıyordu
+    l('POINT',(3.74,2.78,0.45),(0,0,0),22,"ffcf9e",shadow_soft_size=0.10)      # duvardan 26 cm: 16 cm'de duvar lambanın çevresinde sarı-beyaz patlıyordu
     l('AREA',(0,0.030,2.925),(0,0.0,1.9),30,"ff9440",shape='RECTANGLE',size=4.2,size_y=0.035)      # sokak lambası kepenk altından zemine uzanır
     l('POINT',(3.47,2.24,0.05),(0,0,0),0.25,"7dff9a",shadow_soft_size=0.06)
-    l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),17,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)
-    l('AREA',(2.15,1.55,0.0),(3.7,0.30,0.0),24,"e0c49a",shape='RECTANGLE',size=2.6,size_y=0.7)      # raf altı: odadan dönen ılık ışık
-    l('AREA',(-2.0,1.9,1.9),(-3.9,0.3,2.3),9,"a8b4bc",shape='RECTANGLE',size=1.2,size_y=0.7)      # tezgâh ucu köşesi
+    l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),8,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)
+    l('AREA',(2.15,1.55,0.0),(3.7,0.30,0.0),15,"e0c49a",shape='RECTANGLE',size=2.6,size_y=0.7)      # raf altı: odadan dönen ılık ışık
+    l('AREA',(-2.0,1.9,1.9),(-3.9,0.3,2.3),6,"a8b4bc",shape='RECTANGLE',size=1.2,size_y=0.7)      # tezgâh ucu köşesi
     l('POINT',(-2.40,2.26,2.775),(0,0,0),58,"ffb566",shadow_soft_size=0.045)      # kapı lambası: kepengi yandan sıyırır, çıtaların derinliği okunur
     l('AREA',(-2.55,1.15,0.0),(-3.6,0.30,0.0),7,"e0c49a",shape='RECTANGLE',size=2.8,size_y=0.5)      # tezgâh altı
-    l('AREA',(0,3.02,1.4),(0,0,1.401),13,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
+    l('AREA',(0,3.02,1.4),(0,0,1.401),6,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
     l('POINT',(-3.13,0.70,-2.27),(0,0,0),1.4,"ff8a3c",shadow_soft_size=0.05)      # semaverin koru
     l('AREA',(-2.55,1.95,-1.55),(-3.28,0.85,-2.45),7,"e6cfa8",shape='RECTANGLE',size=0.6,size_y=0.4)      # semaver köşesi: odadan dönen ılık ışık
     l('AREA',(0,1.68,2.90),(0,0.0,1.55),16,"ff9440",shape='RECTANGLE',size=4.0,size_y=0.22)      # delikli lamalardan süzülen sokak ışığı (çizgilerin kendisi oyunda, zeminin gölgelendiricisinde)
     l('AREA',(3.70,1.10,1.95),(2.9,0.55,2.28),6.5,"d8b48c",shape='RECTANGLE',size=0.7,size_y=1.6)      # aynadan geri dönen ışık: kepenk yanındaki kolilerin aynaya bakan yüzü simsiyahtı
-    l('AREA',(2.10,2.75,0.0),(4.0,1.7,0.0),9,"b9c6cc",shape='RECTANGLE',size=2.6,size_y=0.6)      # raf duvarının serin dolgusu: raf lambasının gölgesine yalnız tezgâhın turuncusu düşüyor, gölge pas lekesi gibi kırmızı okunuyordu
-    l('AREA',(2.30,0.95,0.0),(3.9,0.45,0.0),13,"d9c6a4",shape='RECTANGLE',size=2.8,size_y=0.5)      # raf altı ve yerdeki eşya: duvara gömülüyordu
+    l('AREA',(2.10,2.75,0.0),(4.0,1.7,0.0),5,"b9c6cc",shape='RECTANGLE',size=2.6,size_y=0.6)      # raf duvarının serin dolgusu: raf lambasının gölgesine yalnız tezgâhın turuncusu düşüyor, gölge pas lekesi gibi kırmızı okunuyordu
+    l('AREA',(2.30,0.95,0.0),(3.9,0.45,0.0),9,"d9c6a4",shape='RECTANGLE',size=2.8,size_y=0.5)      # raf altı ve yerdeki eşya: duvara gömülüyordu
 def kabuk(sc):
     m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)
     def k(b,p):
