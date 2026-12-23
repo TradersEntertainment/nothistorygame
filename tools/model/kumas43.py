@@ -41,14 +41,21 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK, butun=True):
     sırtı dönükken; astar 0), 4 küçük pay. EMNİYET: durma ve konuşmada görüntüyü değiştiren pay küçülür, yine değiştiriyorsa kalkar (yanlışlıkla bacak
     sayılmış kuşak ucu, kürk şerit, etek astarına yakın paça önde kalır). 5: kapalı cüppede (bacak hiç görünmez, yalnız ayakkabı burnu) ayağın ve
     bacağın payı yükseldikçe büyür: kalkan topuk cüppeden çıkmaz. 6: aynısı, dinlenmede örtülü olanlar (baştan geride).
-    kural "eski": yalnız bacak (0-2) ve astar (3); "yok": pay yok. Hangisi: isaret_sec (model başına ölçülür)"""
+    kural "çift": çift katlı eteğin içe bakan katı bacakla birlikte, dış katı hiç; "eski": yalnız bacak (0-2) ve astar (3); "yok": pay yok. Hangisi: isaret_sec (model başına ölçülür)"""
     A = A or Ag(m)
     if hasattr(A, "_isr"):
         return A._isr
     # İÇERİDEN BAKIŞ: açık ceketin, yırtmaçlı kaftanın iç yüzü görünürken bacakla kumaşın gerçek sırası korunmalı (yalnız bacak geri alınırsa
     # arkadaki kumaş kotun içinden görünür). Astar bacakla aynı payı alır, dış kumaş yalnız arkası kameraya dönükken (sınıf 3).
     r = np.where(A.bacak, np.where(A.gizli_bacak & ~A.ayak, 2, 0), np.where(A.astar, 0, np.where(A.kumas, 3, -1)))
-    if kural != "yeni":
+    if kural == "çift":
+        # çift katlı etek: içe bakan kat bacakla aynı payı alır; içinde kat bulunan dış yüzün arkası zaten görünmez, kıvrımdaki eğik normal yüzünden geri itilmesin
+        ku = A.kumas | A.astar; yn = (A.N * A.dis_yon).sum(1); ic_ = ku & ((yn < -0.2) | (A.N[:, 1] < -0.6)); r[ic_] = 0
+        dk = np.nonzero(ku & ~ic_)[0]; ik = np.nonzero(ic_)[0]
+        if len(dk) and len(ik):
+            u, j = cKDTree(A.X[ik]).query(A.X[dk], k=min(6, len(ik))); u, j = u.reshape(len(dk), -1), j.reshape(len(dk), -1)
+            r[dk[((u < IC_KAT) & ((A.N[ik[j]] * A.N[dk][:, None]).sum(2) < 0.0)).any(1)]] = -1
+    elif kural != "yeni":
         r = np.where(A.bacak & (kural == "eski"), r, np.where(A.astar & (kural == "eski"), 3, -1))
     if kapali(m):
         r = np.where((r >= 0) & (r <= 2), 6, r)
@@ -63,6 +70,7 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK, butun=True):
     ayaklar = [ab & sag, ab & ~sag] if not A.yerde else []
     if ayaklar and butun and kural != "yok":
         r[ab] = 0
+    onb = A.__dict__.setdefault("_ust_onb", {})          # paysız görüntü bütün kurallarda aynıdır
     for tur in range(5):
         g = pay_koy(r)[A.g]
         gor = np.zeros(len(F)); yit = np.zeros(len(F))
@@ -73,7 +81,9 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK, butun=True):
                     B = olc.bakis(y, eg); X = P @ B.T
                     x0, y0 = X[:, 0].min(), X[:, 1].min()
                     w = int(np.ptp(X[:, 0]) * 160) + 2; h = int(np.ptp(X[:, 1]) * 160) + 2
-                    a = _ust(X, m.F, x0, y0, w, h)
+                    if (k, eg, y) not in onb:
+                        onb[(k, eg, y)] = _ust(X, m.F, x0, y0, w, h)
+                    a = onb[(k, eg, y)]
                     X[:, 2] += olc.geri_kare(g, P[:, 1], N, B)
                     b = _ust(X, m.F, x0, y0, w, h)
                     q = a >= 0
@@ -206,6 +216,27 @@ def ic_sira(m, A, e, r, kareler, s=135.0):
                 en = max(en, 100.0 * z.sum() / max((a >= 0).sum(), 1))
         c.append(en)
     return np.array(c)
+
+
+def dur_fark(m, A, e, r, s=160.0):
+    """durma ve konuşmada payın ve atılan yüzün değiştirdiği alan (aynı ağın paysız hâline göre; rengi ayrı yüz; 1 piksellik kenar oynaması sayılmaz), kare başına en kötü yönün ortalaması, %"""
+    from scipy.ndimage import binary_opening
+    g = pay_koy(r)[A.g]; renk = m._haz[4]; no = np.nonzero(~e["atik"])[0]; F = m.F[no]; c = []
+    for k in [i for i, q in enumerate(m.kare) if q[0] in ("dur", "konus")][::5]:
+        P = P0 = olc.deri(e["V"], e["J"], e["W"].astype(float), m.MW[k]); N = olc.normal_kare(m, e["J"], e["W"], k); en = 0.0
+        for y in np.arange(8) * 45.0:
+            B = olc.bakis(y, 12.0); X0 = P0 @ B.T; x0, y0 = X0[:, 0].min(), X0[:, 1].min(); w = int(np.ptp(X0[:, 0]) * s) + 2; h = int(np.ptp(X0[:, 1]) * s) + 2
+            a = _ust(X0, m.F, x0, y0, w, h, s); X = P @ B.T; X[:, 2] += olc.geri_kare(g, P[:, 1], N, B); b = _ust(X, F, x0, y0, w, h, s); q = (a >= 0) | (b >= 0); i = np.maximum(b, 0)
+            f = q & ((a < 0) | (b < 0)); z = (a >= 0) & (b >= 0) & (a != no[i]); f[z] = np.linalg.norm(renk[a[z]] - renk[no[i[z]]], axis=1) > olc.RENK_ESIK
+            en = max(en, 100.0 * binary_opening(f.reshape(h, w), np.ones((2, 2))).sum() / max((a >= 0).sum(), 1))
+        c.append(en)
+    return float(np.mean(c))
+
+
+def dur_ceza(m, A, e, r, p, t):
+    """durma cezası: delinme sayısının artışı yerine görüntünün hamdan farkı (gözle fark edilmeyen ceza almasın)"""
+    p["puan"] -= 2.0 * sum(max(p["har"].get(h, 0.0) - t["har"].get(h, 0.0) - 0.03, 0.0) for h in ("dur", "konus"))
+    p["dur_fark"] = dur_fark(m, A, e, r); p["puan"] += 1.5 * max(p["dur_fark"] - 0.15, 0.0)
 
 
 DIK = ("dur", "konus", "kalkis", "yuru", "yuru_hizli", "kos", "durus")
@@ -345,7 +376,7 @@ def pay_oku(m, A, d):
     return bacak_payi(m, A)
 
 
-KURALLAR = (("yeni", 0.05, 0, 1), ("yeni", 0.05, 0, 0), ("yeni", 0.015, 1, 1), ("eski", 0.05, 1, 1), ("eski", 0.05, 0, 0), ("yok", 0.0, 0, 1))      # (kural, durma sınırı, ham ağda da denensin, ayağın payı bütün)
+KURALLAR = (("çift", 0.05, 1, 1), ("çift", 0.015, 0, 1), ("çift", 0.004, 0, 1), ("yeni", 0.05, 0, 1), ("eski", 0.05, 0, 1), ("yok", 0.0, 0, 1))      # (kural, durma sınırı, ham ağda da denensin, ayağın payı bütün)
 
 
 def isaret_sec(dz, ck, ad):
@@ -357,16 +388,19 @@ def isaret_sec(dz, ck, ad):
     q = (A.bacak & ~A.gizli_bacak)[A.g]          # görünen bacak hiç değişmez (çözümden sonra bacak sayılan ada da ham hâline döner)
     d["J"] = np.where(q[:, None], m.J, d["J"]); d["W"] = np.where(q[:, None], m.W, d["W"]).astype(np.float32); d["V"] = np.where(q[:, None], m.V, d["V"])
     d["atik"] = d["atik"] & ~(m.uzuv & q[m.F].all(1))
-    ks = range(1, len(m.kare), 3); t = puan(m, A, olc.olc(m, ks, s=135.0), m.J, m.W, m.V); en = None; dok = []
+    ks = range(1, len(m.kare), 3); t = puan(m, A, olc.olc(m, ks, s=135.0), m.J, m.W, m.V); en = None; dok = []; gorulen = set()
     for kural, yit, hm, bt in KURALLAR:
         if hasattr(A, "_isr"):
             del A._isr
         r = isaret(m, A, kural, yit, bool(bt))
+        if r.tobytes() in gorulen:
+            continue
+        gorulen.add(r.tobytes())
         for ag, e in (("çözüm", d), ("ham", ham)):
             if ag == "ham" and (not hm or not os.path.exists(y) or m.ad in olc.PELERIN):
                 continue
             o = olc.olc(m, ks, e["J"], e["W"], V=e["V"], atik=e["atik"], geri=pay_koy(r)[A.g], s=135.0)
-            p = puan(m, A, o, e["J"], e["W"], e["V"], t); p["ic_sira"] = float(ic_sira(m, A, e, r, ks[::4]).mean()); p["puan"] += 2.0 * p["ic_sira"]; dok.append(p)
+            p = puan(m, A, o, e["J"], e["W"], e["V"], t); p["ic_sira"] = float(ic_sira(m, A, e, r, ks[::4]).mean()); p["puan"] += p["ic_sira"]; dur_ceza(m, A, e, r, p, t); dok.append(p)
             if en is None or p["puan"] < en[0] - 0.01:
                 en = (p["puan"], r, kural + ("" if bt else "-taban"), yit, o, p, ag)
     # atılan iç yüz: çözümdeki gibi / etek kapağı yerinde / hiçbiri. Ağırlıklar düzelince çoğu modelde atmaya gerek kalmaz; oturuşta kapağın yeri boş kalmaz
@@ -375,7 +409,7 @@ def isaret_sec(dz, ck, ad):
         for an, at in (("hepsi", d["atik"]), ("kapaklı", d["atik"] & ~A.kapak), ("atılan yok", np.zeros(len(m.F), bool))):
             e = dict(d, atik=at); o = olc.olc(m, ks, e["J"], e["W"], V=e["V"], atik=at, geri=pay_koy(en[1])[A.g], s=135.0); p = puan(m, A, o, e["J"], e["W"], e["V"], t)
             p["ic_sira"] = float(ic_sira(m, A, e, en[1], ks[::4]).mean()); ic = o["I"].mean(1) / o["S"] * 100
-            p["yirtik"] = float(yirtik(m, A, e, ks[::2]).mean()); p["puan"] += 2.0 * p["ic_sira"] + 0.35 * float((p["w"] * dik) @ ic) + 1.5 * p["yirtik"]; say.append((p["puan"], an, at, o, p))
+            p["yirtik"] = float(yirtik(m, A, e, ks[::2]).mean()); p["puan"] += p["ic_sira"] + 0.35 * float((p["w"] * dik) @ ic) + 1.5 * p["yirtik"]; dur_ceza(m, A, e, en[1], p, t); say.append((p["puan"], an, at, o, p))
         sec = say[-1]
         for q in say[1::-1]:
             if q[0] < sec[0] - 0.02:
@@ -387,7 +421,7 @@ def isaret_sec(dz, ck, ad):
         return "%-18s HAM puan %.3f (en iyi %s %s %.3f)" % (ad, t["puan"], en[6], en[2], en[0])
     d = dict(ham if en[6] == "ham" else d); d["isr"] = en[1]; d["kural"] = "%s %s %.3f" % (en[6], en[2], en[3]); np.savez_compressed(y, **d)
     json.dump(olc.ozet(m, en[4]), open(os.path.join(ck, ad + ".json"), "w"))
-    return "%-18s %s %s %.3f puan ham %.3f > %.3f | %s | %s" % (ad, en[6], en[2], en[3], t["puan"], en[0], " ".join("%.2f(%.2f,%.2f%s)" % (p["puan"], p["geri"], p["ic_sira"], ",y%.2f" % p["yirtik"] if "yirtik" in p else "") for p in dok),
+    return "%-18s %s %s %.3f puan ham %.3f > %.3f | %s | %s" % (ad, en[6], en[2], en[3], t["puan"], en[0], " ".join("%.2f(%.2f,%.2f,d%.2f%s)" % (p["puan"], p["geri"], p["ic_sira"], p["dur_fark"], ",y%.2f" % p["yirtik"] if "yirtik" in p else "") for p in dok),
         " ".join("%s=%.2f>%.2f" % (h, t["har"][h], v) for h, v in en[5]["har"].items() if max(v, t["har"][h]) > 0.05))
 
 
