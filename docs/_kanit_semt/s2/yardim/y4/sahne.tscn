@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="/tmp/claude-0/s/545219986531/scratchpad/y4/sahne.gd" id="1"]
+
+[node name="Sahne" type="Node"]
+script = ExtResource("1")

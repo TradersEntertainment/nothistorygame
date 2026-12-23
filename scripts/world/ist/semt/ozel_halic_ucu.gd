@@ -4,7 +4,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Eyüp bağları"
-const PARCA := ["bostan_dolap", "ev_13_sira", "uskudar_ek_b", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "bag_dalcit30", "zeytin_a", "ihlamur_a", "dut_a", "ot_a_a", "ot_b_a", "ot_d_a", "ot_kuru_a", "cali_a", "papatya_a", "galata_kayik", "rumeli_kalas", "uskudar_kiyi"]
+const PARCA := ["kosmidion_kapi", "kosmidion_sur", "bostan_dolap", "ev_13_sira", "uskudar_ek_b", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "bag_dalcit30", "zeytin_a", "ihlamur_a", "dut_a", "ot_a_a", "ot_b_a", "ot_d_a", "ot_kuru_a", "cali_a", "papatya_a", "galata_kayik", "rumeli_kalas", "uskudar_kiyi"]
 const DERE_A := [Vector2(-1043, -2198), Vector2(-1039, -2212), Vector2(-1046, -2226), Vector2(-1040, -2242), Vector2(-1049, -2258), Vector2(-1044, -2276)]     # Kydaris
 const DERE_B := [Vector2(-963, -2158), Vector2(-958, -2172), Vector2(-966, -2186), Vector2(-958, -2200), Vector2(-964, -2216), Vector2(-954, -2232), Vector2(-958, -2250)]
 
@@ -56,6 +56,10 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		Kz.suda(d, bas)
 		d.koy("enkaz_ara19_a", c.x, c.y, 20.0, {"y": float(q[2]) - 0.1, "olcek": Vector3(1.5, 1.0, 2.2)})
 		d.koy("enkaz_ara19_a", c.x + 0.4, c.y + 1.4, 110.0, {"y": float(q[2]) - 0.15, "olcek": Vector3(1.5, 1.0, 1.6)})
+	# ayakta kalan tek göz (iki ayağın arasında kırık kemer) ve kıyı ayağının üstünde duvar artığı
+	d.koy("kosmidion_kapi", -1042.0, -2173.5, -7.4, {"y": -1.5, "olcek": Vector3(2.0, 1.15, 3.0), "su": true})
+	d.koy("kosmidion_sur", -1064.5, -2176.4, 172.6, {"y": 3.2, "olcek": Vector3(0.62, 0.5, 2.2), "su": true})
+	d.koy("kosmidion_sur", -1018.0, -2170.3, -7.4, {"y": 1.6, "olcek": Vector3(0.5, 0.45, 2.2), "su": true})
 	d.koy("uskudar_kiyi", -1020.0, -2183.0, 200.0, {"olcek": 0.8})
 	d.koy("galata_kayik", -1010.5, -2172.5, 30.0, {"dy": 0.28, "carp": "ekle", "su": true})
 	# söğüt (dere boyu), kavak sırası

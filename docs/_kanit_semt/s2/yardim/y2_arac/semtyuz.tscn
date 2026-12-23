@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://docs/_kanit_semt/s2/yardim/y2_arac/semtyuz.gd" id="1"]
+[node name="SemtYuz" type="Node"]
+script = ExtResource("1")

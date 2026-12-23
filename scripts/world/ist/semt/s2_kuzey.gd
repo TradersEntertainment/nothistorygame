@@ -652,6 +652,39 @@ static func baba(d: RefCounted, p: Vector2, v: Vector2, en: float, boy: float, k
 	d.tas_duvar([p - b, p + b], boy, en, {"kimlik": kimlik}.merged(o))
 
 
+## Dizimdeki sık bitkiyi kendi kademeleriyle çizer (Kur.diz'in 48 m'lik ikinci hücresi yakın ağı 60 m'ye taşıyor). bitir()'den ÖNCE.
+## M: parça → [yakın ağın sonu, orta ağın sonu, uzak ağın sonu, hücre]
+static func hafiflet(ebeveyn: Node3D, d: RefCounted, M: Dictionary) -> void:
+	var L := {}
+	var kalan: Array = []
+	for q: Array in d.dizim:
+		var ad := String(q[0]["parca"])
+		if M.has(ad) and String(q[0].get("carp", "yok")) != "ekle":
+			if not L.has(ad):
+				L[ad] = []
+			(L[ad] as Array).append(q[1])
+		else:
+			kalan.append(q)
+	d.dizim = kalan
+	for ad: String in L:
+		var o: Array = M[ad]
+		yay(ebeveyn, "Haf_" + ad, [Kit.ag(ad, 0), Kit.ag(ad, 1), Kit.ag(ad, 2)], L[ad], {"uz": o[0], "uz1": o[1], "uz2": o[2], "hucre": o[3]})
+
+
+## Kuru taş kapı babası: "bag_kuru_kose"nin köşe taşları iki kez, sırt sırta (kesilen yüzler içeride kalır). L'ye ekler; katı verir
+static func kuru_baba(d: RefCounted, L: Array, p: Vector2, don: float, kimlik: String, boy := 1.2) -> void:
+	var y: float = h(p.x, p.y)
+	for i in 2:
+		L.append(Transform3D(Basis(Vector3.UP, deg_to_rad(don + 180.0 * i)) * Basis.from_scale(Vector3(1.0, boy, 1.0)), Vector3(p.x, y - 0.02 * i, p.y)))
+	d.kati(kimlik, p.x, p.y, don, y - 0.3, Vector3(1.25, 1.2 * boy + 0.3, 1.4))
+
+
+static func kuru_baba_ag() -> ArrayMesh:
+	if not _ayrik.has("kuru_baba"):
+		_ayrik["kuru_baba"] = kes("bag_kuru_kose", AABB(Vector3(-0.66, -0.4, -0.66), Vector3(1.32, 1.8, 1.5)))
+	return _ayrik["kuru_baba"]
+
+
 ## Son konan ek kutuları suda duran yapı say (köprü ayağı, rıhtım): SEMTARSA "su" denetimi
 static func suda(d: RefCounted, bas: int) -> void:
 	for i in range(bas, (d.govde as Array).size()):
