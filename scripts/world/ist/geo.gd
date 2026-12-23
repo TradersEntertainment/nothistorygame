@@ -390,7 +390,7 @@ static func mahalle(x: float, z: float) -> Dictionary:
 	var d_ay := r.length()
 	# Mese boyu çarşı (dükkânlı sıra evler)
 	if d_mese < 70.0:
-		return _m("Mese çarşısı", "carsi", 0.95)
+		return _m(_mese_ad(p, r), "carsi", 0.95)
 	# Haliç iskeleleri (Latin mahalleleri dahil)
 	if d_halic < 110.0 and r.x > -3100.0:
 		return _m(_ad(r), "liman", 0.9)
@@ -410,7 +410,7 @@ static func mahalle(x: float, z: float) -> Dictionary:
 	if d_marm < 220.0:
 		yog = maxf(yog, 0.7)
 	if d_ay < 650.0:
-		return _m("Ayasofya çevresi", "sik", 0.88)
+		return _m(_ad(r), "sik", 0.88)
 	return _m(_ad(r), "sik", yog)
 
 static func _m(ad: String, tur: String, yog: float, alt := "") -> Dictionary:
@@ -644,6 +644,24 @@ static func _gurultu(e: float, n: float) -> float:
 	var v := sin(e * 0.0061 + 1.7) * sin(n * 0.0049 + 0.3) + 0.6 * sin(e * 0.0137 - n * 0.0101)
 	return clampf(v * 0.31 + 0.5, 0.0, 1.0)
 
+## Mese'nin kesimi (yalnız ad; tür ve sıklık üç kesimde de bugünkü gibi): doğuda dükkânlı cadde, ortada harap revak,
+## batıda iki kol (kuzey kolu Kharisios'a, güneybatı kolu Altın Kapı'ya)
+static func _mese_ad(p: Vector2, r: Vector2) -> String:
+	for m: Array in MESE_MEYDAN:
+		if r.distance_to(m[1]) < m[2]:
+			return m[0]
+	var a := cizgi_uzak(p, Y_MESE)
+	var k := cizgi_uzak(p, Y_MESE_K)
+	var g := cizgi_uzak(p, Y_MESE_G)
+	if a <= k and a <= g:
+		return "Mese çarşısı" if r.x > -1554.0 else "Mese orta kesimi"
+	if k < g:
+		return "Mese kuzey kolu"
+	if r.x > -2705.0:
+		return "Mese orta kesimi"
+	return "Mese güneybatı kolu" if r.x > -4300.0 else "Altın Kapı bostanları"
+
+
 static func _ad(r: Vector2) -> String:
 	var best := ""
 	var bd := INF
@@ -665,19 +683,39 @@ const MAH_OZEL := [
 	["Mokios sarnıcı (bostan)", Vector2(-3670, -70), 120.0, "sarnic", 0.0, "bostan"],
 	["Langa bostanı (dolmuş Eleutherios limanı)", Vector2(-2250, -560), 165.0, "bostan", 0.12, "bostan"],
 	["Kontoskalion limanı", Vector2(-1200, -700), 110.0, "liman", 0.8, ""],
-	["Mangana / Akropolis bahçeleri", Vector2(380, 420), 160.0, "seyrek", 0.4, "meyve"],
+	["Akropolis bahçeleri", Vector2(380, 420), 160.0, "seyrek", 0.4, "meyve"],
 	["Havariyun nekropolü", Vector2(-2450, 1150), 90.0, "seyrek", 0.3, "mezarlik"],
 ]
+## Semt adları (gerçek e, n): en yakın merkez adı verir. Ad yalnız GÖRÜNÜŞ profilini seçer (semt/semt_profil.gd); tür ve
+## yoğunluk addan bağımsızdır, bu liste değişince yerleşim oynamaz (SEMTCARP). Bir ad birden çok merkez alabilir.
 const MAH_AD := [
-	["Sfendone", Vector2(-450, -550)], ["Augustaion", Vector2(-40, 40)], ["Chalkoprateia", Vector2(-300, 250)],
-	["Neorion", Vector2(-700, 900)], ["Venedik mahallesi", Vector2(-1100, 1100)], ["Amalfi/Pisa iskeleleri", Vector2(-500, 850)],
-	["Vlanga", Vector2(-1500, -500)], ["Kontoskalion", Vector2(-1150, -700)], ["Konstantin Forumu", Vector2(-760, 0)],
-	["Tauri", Vector2(-1550, 210)], ["Zeugma (Unkapanı)", Vector2(-2000, 1600)], ["Pantokrator", Vector2(-2010, 1210)],
-	["Havariyun", Vector2(-2450, 1150)], ["Petra (Fener)", Vector2(-2480, 2210)], ["Fener", Vector2(-2700, 2400)],
-	["Blakherna", Vector2(-3300, 3300)], ["Kariye (Khora)", Vector2(-3440, 2490)], ["Psamathia", Vector2(-3800, -900)],
-	["Studios", Vector2(-4490, -1600)], ["Xerolophos", Vector2(-3400, -480)], ["Deuteron", Vector2(-3900, 1300)],
-	["Aksaray (Bous)", Vector2(-2540, -70)], ["Kyparission", Vector2(-3200, 300)], ["Mangana", Vector2(330, 360)],
-	["Arkadianai", Vector2(400, 0)], ["Hormisdas", Vector2(-500, -800)],
+	["Ayasofya çevresi", Vector2(-64, 159)], ["Ayasofya çevresi", Vector2(130, 180)], ["Ayasofya çevresi", Vector2(-90, 360)],
+	["Ayasofya meydanı", Vector2(-262, 20)], ["Augustaion", Vector2(-125, -125)], ["Milion ve Khalke", Vector2(-235, -120)],
+	["Milion ve Khalke", Vector2(78, -167)], ["Chalkoprateia", Vector2(-300, 270)], ["Chalkoprateia", Vector2(-500, 430)],
+	["Mangana", Vector2(260, 690)], ["Arkadianai", Vector2(420, -60)], ["Hodegon ve Ahırkapı", Vector2(180, -420)],
+	["Hodegon ve Ahırkapı", Vector2(-20, -620)],
+	["Sfendone", Vector2(-560, -500)], ["Bukoleon", Vector2(-330, -690)], ["Hormisdas", Vector2(-560, -720)],
+	["Sophianai", Vector2(-760, -660)], ["Kontoskalion", Vector2(-1150, -600)], ["Vlanga", Vector2(-1600, -500)],
+	["Myrelaion", Vector2(-1890, -400)], ["Aksaray (Bous)", Vector2(-2600, -100)], ["Xerolophos", Vector2(-3300, -380)],
+	["Arkadius Forumu", Vector2(-3419, -678)], ["Peribleptos", Vector2(-3080, -790)], ["Psamathia", Vector2(-3880, -950)],
+	["Studios", Vector2(-4370, -1370)], ["Altın Kapı bostanları", Vector2(-4780, -1560)], ["Kyparission", Vector2(-3200, 300)],
+	["Deuteron", Vector2(-3900, 1300)],
+	["Konstantin Forumu", Vector2(-756, -11)], ["Tauri", Vector2(-1554, 211)], ["Philadelphion", Vector2(-1765, 510)],
+	["Amastrianon", Vector2(-2370, 100)],
+	["Blakhernai", Vector2(-3150, 3200)], ["Ayvansaray", Vector2(-2950, 3340)], ["Kaligaria", Vector2(-3230, 2790)],
+	["Khora", Vector2(-3440, 2490)], ["Petra", Vector2(-2960, 2760)], ["Balat", Vector2(-2700, 2800)],
+	["Phanarion", Vector2(-2480, 2440)], ["Pammakaristos", Vector2(-2860, 2330)], ["Petrion", Vector2(-2340, 2170)],
+	["Ayakapı", Vector2(-2060, 2030)], ["Aspar çevresi", Vector2(-2620, 1800)], ["Platea", Vector2(-1830, 1800)],
+	["Zeugma", Vector2(-1650, 1500)], ["Pantokrator", Vector2(-2010, 1330)], ["Havariyun", Vector2(-2500, 1130)],
+	["Vefa", Vector2(-1700, 850)], ["Vigla", Vector2(-1380, 1120)], ["Venedik", Vector2(-1080, 980)],
+	["Perama", Vector2(-930, 1015)], ["Amalfi", Vector2(-850, 880)], ["Pisa", Vector2(-690, 820)],
+	["Neorion", Vector2(-520, 790)], ["Prosphorion", Vector2(-220, 700)],
+]
+## Mese şeridinin (70 m) içinde adını veren meydanlar: [ad, merkez, yarıçap]
+const MESE_MEYDAN := [
+	["Ayasofya meydanı", Vector2(-259, 0), 85.0], ["Konstantin Forumu", Vector2(-756, -11), 130.0], ["Tauri", Vector2(-1554, 211), 125.0],
+	["Philadelphion", Vector2(-1765, 510), 95.0], ["Amastrianon", Vector2(-2370, 100), 90.0], ["Aksaray (Bous)", Vector2(-2705, -11), 150.0],
+	["Arkadius Forumu", Vector2(-3419, -678), 140.0],
 ]
 
 ## ISTANBUL_YERLER.csv satırları: {ad, tur, e, n, w: Vector3, satir, e_csv, n_csv, not}

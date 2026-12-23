@@ -2,6 +2,7 @@ extends Node3D
 ## SEMT kare aracı (yazan S1; S2 ve S3 aynı aracı kendi kamera dosyasıyla kullanır). Kameralar dosyadan, SABİT; hepsi tek açılışta.
 ##   xvfb-run … godot --rendering-driver opengl3 --resolution 1920x1080 --path . res://tests/_ist/semt_kare.tscn -- \
 ##     kamera=res://docs/_kanit_semt/s1/kamera.json out=/klasör [sec=mese_carsisi_g1,…] [isik=gunduz|aksam|gece] [kisi=1] [--semt=…]
+##   durgun=1 gölgelendirici saati durur (kuş, ağaç kıpırdamaz), yürüyen kişi ve hayvan kurulmaz: iki koşunun karesi bayt bayt karşılaştırılabilir
 ##   aday=1   kamera ara: her kamera satırının (e, n) çevresinde göz hizası adaylarını dener, seçileni KAMERA satırı olarak basar
 ## kamera.json: [{"ad": "mese_carsisi_g1", "semt": "Mese çarşısı", "e", "n", "yon" (pusula °), "egim" (°, + yukarı), "goz" (m, zeminden; 1,65), "fov"}]
 ## Kare adı: <ad>_<ışık>.jpg. Satır: SEMTKARE <ad> cizim= ucgen= ms=
@@ -16,6 +17,9 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		arg[kv[0]] = kv[1] if kv.size() == 2 else "1"
+	if arg.has("durgun"):
+		# gölgelendirici saati (TIME) hep 0'a sarar; oyun saati işler, çünkü hücre yükleyicileri ona bakar
+		ProjectSettings.set_setting("rendering/limits/time/time_rollover_secs", 0.000001)
 	cam = Camera3D.new()
 	cam.far = 30000.0
 	cam.near = 0.1
@@ -29,6 +33,9 @@ func _ready() -> void:
 	dunya.izle = cam
 	if arg.has("kisi"):
 		hy = IstHayatYakin.attach(dunya, cam, String(arg.get("isik", "gunduz")) == "gece")
+	if arg.has("durgun"):
+		for n in dunya.find_children("CityLife", "", true, false) + find_children("CityLife", "", true, false):
+			n.queue_free()                       # yürüyenler oyun saatiyle gezer: iki koşuda aynı yerde durmaz
 	print("SEMTKARE yukleme_ms=%d" % (Time.get_ticks_msec() - t0))
 	if arg.has("oge"):                       # eserlerin v2'deki yeri: gerçek (e, n), dönüş, ölçek, yarıçap, zemin
 		var o: Array = []

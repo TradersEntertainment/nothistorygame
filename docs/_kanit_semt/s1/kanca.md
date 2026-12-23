@@ -2,7 +2,9 @@
 
 Kayıt satırları (S2 ve S3 buna bakar):
 
-KANCA 1a <kayıt>
+KANCA 1a ff705a1f6
+KANCA 1b-1 68a49f1f9 (semt adları, Mese'nin kesimleri, ortak deniz suru dibi satırı)
+KANCA 1b-2 678f3dd5b (eşya, zemin, ağaç, kişi okuma noktaları; meydan ve yama yalnız `--semt-yer`)
 
 ## Üç bayrak
 `--semt=ad,ad | hepsi | 0` (yalnız görünüş) · `--semt-arsa=1` (boş yere yeni yapı) · `--semt-yer=1` (yerleşimi oynatan). Varsayılan: hepsi kapalı. Ad tam (`"Mese çarşısı"`) ya da kısa (`mese_carsisi`) yazılır. `hepsi`, deneme bayraklarını (`ayasofya_v2`) açmaz.
@@ -14,6 +16,12 @@ KANCA 1a <kayıt>
 - Tam adı kendi satırı olan ad (ör. "Büyük Saray harabeleri") köküne bakmaz. Böyle yeni bir ad koyarsan `semt_bayrak.gd` `TAM`'a girmesi gerekir: `istek.md`'ye yaz.
 - `yogunluk, kat, tip, yama` yalnız `--semt-yer` ile okunur; kapalıyken satırda yokmuş gibi davranır.
 - Dönen sözlük ortaktır, değiştirilmez.
+
+- **`kalabalik`** (isteğe bağlı, sayı): o semtteki yürüyen sayısının çarpanı (1 = bugünkü).
+- **Bilinmeyen ad** (eşya, meydan, ağaç) sessizce atlanır; listede geçerli ad kalmazsa bugünkü seçim durur. Liste `["a", "b"]` ya da ağırlıklı `{"a": 3, "b": 1}` olabilir.
+- **"deniz suru dibi (X)"** sırası: X'in satırı ← `tur` ← ortak "deniz suru dibi" satırı ← X'in `alt.deniz_dibi` alanı (en özel olan kazanır).
+- **Adı değişen semtler:** eski adla yazılmış satır da bulunur (`semt_profil.gd` `ES_AD`): Milion ve Khalke→Augustaion, Hodegon ve Ahırkapı→Arkadianai, Sophianai→Hormisdas, Myrelaion→Vlanga, Arkadius Forumu→Xerolophos, Peribleptos→Psamathia. Kendi satırı varsa o geçerlidir. Bütün adlar: `geo.gd` `MAH_AD`, `MESE_MEYDAN`, `_mese_ad`.
+- Kendi betiğinde yerin satırını sormak için: `SemtProfil.yerde(x, z)`; tohumlu seçim için `SemtProfil.yerden_sec(alan, x, z, tuz, gecerli)`.
 
 ## Yer kaydı (`yer_<kol>.gd`)
 Görev yazısındaki alanlar + isteğe bağlı: `dy` (m) · `olcek` (eşit) · `ton` (0,01–1 örnek tonu) · `otur` ("min" varsayılan: ayak izinin en alçak köşesi, alt kenar havada kalmaz; "orta"; "max") · `gizle` (["eser kimliği"]: çizimi kapanır, çarpışması durur) · `arsa: true` (çarpışması yok ama yine boş yere yeni yapı) · `su: true` (eski dünyada suda durması istenen) · `ic_ice: true` (bilerek başka parçanın içinde).
