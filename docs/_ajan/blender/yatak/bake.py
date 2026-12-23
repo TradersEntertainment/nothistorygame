@@ -11,7 +11,7 @@ def birlestir(l, ad):
     if len(l) > 1: bpy.ops.object.join()
     o = bpy.context.view_layer.objects.active; o.name = ad; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
 # üçgen bütçesi: sık ama yuvarlak parçalar biçimi bozmadan seyreltilir (dış çizgi ağın kendisinden, ince ayrıntı normalden)
-SEYREK = dict(boru=.49, orgu=.50, torna=.64, yumru=.60, kilim=.60, battaniye_ic=.5, ceket_ic=.45, perde_sol_ic=.5, perde_sag_ic=.5, cam_gomlek_ic=.5, cam_havlu_ic=.5, cam_tisort_ic=.5, yastik_ic=.5, sacak=.6, loft=.58, semsiye=.72, yaprak=.8, kol_ic=.5)      # desenli kumaş seyreltilmez: açılım kayar, şerit zikzaklanır
+SEYREK = dict(boru=.47, orgu=.50, torna=.64, yumru=.60, kilim=.60, battaniye_ic=.5, ceket_ic=.45, perde_sol_ic=.5, perde_sag_ic=.5, cam_gomlek_ic=.5, cam_havlu_ic=.5, cam_tisort_ic=.5, yastik_ic=.5, sacak=.6, loft=.58, semsiye=.72, yaprak=.8, kol_ic=.5)      # desenli kumaş seyreltilmez: açılım kayar, şerit zikzaklanır
 for l in GRUP.values():
     for q in l:
         k = SEYREK.get(q.name.split(".")[0])

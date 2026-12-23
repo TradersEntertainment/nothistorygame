@@ -32,19 +32,19 @@ def carsaf():
     GY = yumusat(G.reshape(-1, 3), F, 10, .5).reshape(G.shape); Tv = np.gradient(GY, axis=0); Tu = np.gradient(GY, axis=1); N = np.cross(Tv, Tu); N /= np.maximum(np.linalg.norm(N, axis=2), 1e-9)[..., None]; N *= np.sign(N[nz0//3, nx0//2, 1]); u0, u1, v0, v1 = [float(q) for q in d["kenar"]]
     def bk(A, u, s):      # battaniye yüzeyinde (u, kenardan s) noktası
         a = min(max((u-u0)/(u1-u0)*nx0, 0), nx0-1e-6); b = min(max(s/(v1-v0)*nz0, 0), nz0-1e-6); i, j = int(a), int(b); p, q = a-i, b-j; return (A[j, i]*(1-p)+A[j, i+1]*p)*(1-q)+(A[j+1, i]*(1-p)+A[j+1, i+1]*p)*q
-    nx, nz = 120, 62; ua, ub = -.585, .745; uz = 0.50; V, R, pin = [], [], []; r = .0165; k = .13; y1 = r*math.pi
+    nx, nz = 120, 62; ua, ub = -.585, .745; uz = 0.50; V, R, pin = [], [], []; r = .0118; k = .13; y1 = r*math.pi
     for j in range(nz+1):
         for i in range(nx+1):
             u = ua+(ub-ua)*i/nx; v = uz*j/nz; R.append((u, 0., v)); ust = .23+.016*math.sin(u*4.2+.6)+.010*math.sin(u*9.1+2.); n0 = bk(N, u, 0.); n0 /= np.linalg.norm(n0); t0 = bk(G, u, .02)-bk(G, u, 0.); t0 /= max(np.linalg.norm(t0), 1e-6); kt = lambda f, e, en, k0: math.exp(-(((v-k-y1)-(k0+e*(u-f)))/en)**2)      # elin bıraktığı eğik, uzun katlar
-            w_ = max(0., min(1., (v-k-y1)/.04))*(.35+.65*max(0., min(1., (k+y1+ust+.02-v)/.05))); ek = w_*(.0085*kt(-.30, .34, .018, .09)*max(0., 1-abs(u+.22)/.36)+.0100*kt(.28, -.42, .021, .11)*max(0., 1-abs(u-.24)/.34)+.0060*kt(.05, .10, .016, .16)*max(0., 1-abs(u-.02)/.42)+.0030*(1+g_(u, v, 2., 5.)))
-            if v < k: s = k-v; p = bk(G, u, s)-bk(N, u, s)*(r-.0055*min(1., s/.05))
+            w_ = max(0., min(1., (v-k-y1)/.04))*(.35+.65*max(0., min(1., (k+y1+ust+.02-v)/.05))); ek = w_*(.0125*kt(-.30, .34, .018, .09)*max(0., 1-abs(u+.22)/.36)+.0140*kt(.28, -.42, .021, .11)*max(0., 1-abs(u-.24)/.34)+.0095*kt(.05, .10, .016, .16)*max(0., 1-abs(u-.02)/.42)+.0034*(1+g_(u, v, 2., 5.))+.0045*max(0., g_(u*1.6+v*.8, v*2.6, 5., 9.)))
+            if v < k: s = k-v; p = bk(G, u, s)-bk(N, u, s)*(r-.0010*min(1., s/.05))
             elif v < k+y1: a = (v-k)/r; p = bk(G, u, 0.)-n0*r*math.cos(a)-t0*r*math.sin(a)
             elif v < k+y1+ust: s = v-k-y1; p = bk(G, u, s)+bk(N, u, s)*(r+ek)
             else:      # ucu içe kıvrık ikinci kat
-                r2 = .0045; q = v-k-y1-ust; a = min(math.pi, q/r2); s = ust+r2*math.sin(a)-max(0., q-math.pi*r2); p = bk(G, u, s)+bk(N, u, s)*(r-r2+r2*math.cos(a)+ek)
+                r2 = .0028; q = v-k-y1-ust; a = min(math.pi, q/r2); s = ust+r2*math.sin(a)-max(0., q-math.pi*r2); p = bk(G, u, s)+bk(N, u, s)*(r-r2+r2*math.cos(a)+ek)
             V.append(tuple(p))
             if j <= 1: pin.append(len(V)-1)
-    A = yumusat(np.array(V), izgara(nx, nz), 7, .48); kaydet("carsaf", A, izgara(nx, nz), R, n=np.array([nx, nz]))
+    A = yumusat(np.array(V), izgara(nx, nz), 3, .45); kaydet("carsaf", A, izgara(nx, nz), R, n=np.array([nx, nz]))
 def yastik():
     """iki yüzü dikili kılıf, şişirilir; kapı yanındaki ağzı açık, içeride baş izi"""
     temiz(); yatak_carpan(); kutu_c((1.12, 0.6, 0.05), (0, 0.80, -1.035), pah=0.01)
@@ -52,7 +52,8 @@ def yastik():
     for y in (0, 1):
         for j in range(nz+1):
             for i in range(nx+1):
-                u = (i/nx-0.5)*W0; v = (j/nz-0.5)*D0; kn = i == 0 or j in (0, nz); 
+                u = (i/nx-0.5)*W0; v = (j/nz-0.5)*D0; kn = i in (0, nx) or j in (0, nz)      # dört kenar dikili: ağız yatağın kenarında yırtık gibi görünüyordu
+                
                 if y and kn: ix[(y, i, j)] = ix[(0, i, j)]; continue            # üç kenar dikili, sağ ağız açık
                 ix[(y, i, j)] = len(V); m = (1-(2*u/W0)**2)*(1-(2*v/D0)**2); V.append((u, (0.012+0.045*m)*(1 if y else -1)+0.003*g_(u, v, y*3., 14.), v)); R.append((u, 0.0005*(1 if y else -1), v)); ue = W0/2-u
                 bas[len(V)-1] = max(0., min(1., (ue-ag)/0.03))
@@ -278,6 +279,7 @@ def yaka():
         fs = [(b0+(j)*(nq+1)+q, b0+(j+1)*(nq+1)+q, b0+(j+1)*(nq+1)+q+1, b0+j*(nq+1)+q+1) for j in range(J-1) for q in range(nq)]; FF += fs
     V = np.array(V); C = np.array((0, 0, -.235)); FY = []      # yüz yönü dışa
     for f in FF: n = np.cross(V[f[2]]-V[f[0]], V[f[3]]-V[f[1]]); FY.append(f if (n*(V[list(f)].mean(0)-C)*(1, .4, 1)).sum() > 0 else f[::-1])
+    V = yumusat(V, FF, 2, .35)
     kaydet("yaka", V, FF if sum(a != b for a, b in zip(FY, FF)) < len(FF)/2 else [f[::-1] for f in FF], L)
 def camasir():
     """hasır sepetten taşan çamaşır: havlu, tişört, gömlek sırayla düşer. Yerel: sepet kökü"""

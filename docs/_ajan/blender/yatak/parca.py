@@ -227,7 +227,7 @@ def parke(h="7a5232", en=.125, boy=.92, cila=.47):
         kb = m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY', lf, .10), m.mat('MULTIPLY', m.mat('SUBTRACT', r2, .5), .0)), m.mat('ADD', m.mat('MULTIPLY', dz, 1.), m.mat('MULTIPLY', pah_, .35)))
         return m.son(a, m.karf(dz, m.karf(r1, cila-.02, cila+.03), .85), 0., kb, .0011)
     return z._bir("parke"+h+str(cila), f)
-def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3=None, puruz=.94, kir=0.):
+def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3=None, puruz=.94, kir=0., kuy=.50):
     """kumaş: geniş ton, yumuşak hav (dokuma ayrıntısı oyunun gölgelendiricisinde). tip 1 boy çizgisi, 2 ekose, 3 çapraz, 4 enine bant.
        kenar (x0,x1,z0,z1,en): etek dikişi: kenara en uzaklıkta kıvrım çizgisi ve teyel"""
     def f(m):
@@ -244,8 +244,9 @@ def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3
         if kir:      # kullanılmış çarşafın yumuşak kırışığı: gürültünün eş yükselti çizgisi boyunca uzun, ince sırtlar (3 mm)
             def sirt(olc, w): q = m.mat('ABSOLUTE', m.mat('SUBTRACT', m.gur(m.olc(m.loc, olc), 1., 2, .45), .5)); return m.mat('POWER', m.ara(q, 0., w, 1., 0.), 1.6)
             yer = m.ara(m.gur(m.loc, 2.6, 2), .38, .62, .25, 1.); kb = m.mat('ADD', kb, m.mat('MULTIPLY', m.mat('MULTIPLY', m.mat('ADD', sirt((3.4, 1., 7.5), .085), m.mat('MULTIPLY', sirt((8., 1., 5.), .07), .55)), yer), 3.0*kir))
+        if kuy: a = m.kar(m.mat('MULTIPLY', m.kir(.085), kuy), a, kati(c, .30))      # kıvrım dibi: ay ve gök ışığı yumuşak, hacmi renk de taşır
         return m.son(a, puruz, 0., kb, .0009)
-    return z._bir(f"kms{h}{h2}{tip}{per}{kal}{kenar}{h3}{puruz}{kir}", f)
+    return z._bir(f"kms{h}{h2}{tip}{per}{kal}{kenar}{h3}{puruz}{kir}{kuy}", f)
 def dz(h, puruz=.6, met=0., gur=.05, kab=.0002, ol=30.):
     """düz sade yüzey (plastik, deri, kâğıt): beneksiz"""
     def f(m): c = z.hx(h); g = m.gur(m.dunya, 6., 3, .5); return m.son(m.kar(m.ara(g, .3, .7), kati(c, 1-gur), kati(c, 1+gur)), puruz, met, m.gur(m.dunya, ol, 2), kab)

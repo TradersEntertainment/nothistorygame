@@ -38,6 +38,7 @@ for a in SAH:
     OB[a] = [o for o in ms if any(n.type == 'TEX_IMAGE' for s in o.material_slots for n in s.material.node_tree.nodes)] or [None]; OB[a] = OB[a][0]
 isik.isiklar(sc)
 if hasattr(isik, "kabuk"): isik.kabuk(sc)
+if hasattr(isik, "cam_kiri"): isik.cam_kiri(sc)
 LAMBA = [o for o in sc.objects if o.type == "LIGHT"]; CANLI = [LAMBA[i] for i in getattr(isik, "CANLI", [])]; ISIYAN = [n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "EMISSION"]
 sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 6; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8
 
