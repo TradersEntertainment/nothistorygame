@@ -28,9 +28,9 @@ static var ornek: Node = null
 ##   yuzey: en mat yüzeyin de geri verdiği renksiz pay (is_yuzey; içeride düşük: raf içi derin kalır) · lamba: lambaların gücü (ana ışık dolgudan ayrılsın) · lamba_ak: lamba renginin
 ##   beyaza çekilmesi (turuncu mum turuncu duvarı iki kez boyuyor, oda tek renge boğuluyordu)
 const DENGE := {
-	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.55, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.6, "lamba_ak": 0.0, "havuz": 0.0},
-	"gece": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 1.12, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.15, "yuzey": 0.012, "lamba": 1.7, "lamba_ak": 0.12, "havuz": 0.35},
-	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.08, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.75},
+	"gunduz": {"gunes": 1.34, "gunes_ak": 0.4, "ortam": 2.0, "ust": 1.04, "alt": 1.6, "gok_ak": 0.45, "yer": 0.85, "kisi": 1.02, "yuzey": 0.024, "lamba": 2.6, "lamba_ak": 0.0, "havuz": 0.0},
+	"gece": {"gunes": 0.8, "gunes_ak": 0.0, "ortam": 1.28, "ust": 1.25, "alt": 0.75, "gok_ak": 0.15, "yer": 0.25, "kisi": 1.05, "yuzey": 0.012, "lamba": 2.3, "lamba_ak": 0.08, "havuz": 0.35},
+	"ic": {"gunes": 1.0, "gunes_ak": 0.0, "ortam": 0.7, "ust": 1.2, "alt": 0.8, "gok_ak": 0.65, "yer": 0.35, "kisi": 1.08, "yuzey": 0.017, "lamba": 1.6, "lamba_ak": 0.42, "havuz": 0.95},
 }
 const GUNES_GUC := 1.3
 const ORTAM_GUC := 0.135
@@ -491,7 +491,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 	if kisi:
 		s += "		vec3 is_e = mix(is_zem.w > 0.0 ? is_zem.rgb * (is_zem.w * dot(is_alt.rgb, vec3(0.2126, 0.7152, 0.0722))) : is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * is_ny);\n"
 	else:
-		s += "		vec3 is_e = is_ortam(is_ny) * is_yuk(is_ny, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - CAMERA_POSITION_WORLD.y);\n		isg_yp = is_yaprak(ALBEDO);\n		is_e = mix(is_e, vec3(dot(is_e, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.35, 1.6, 0.95), isg_yp);\n"
+		s += "		float is_dy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - CAMERA_POSITION_WORLD.y;\n		vec3 is_e = mix(is_alt.rgb, is_ust.rgb, is_dik(is_ny, is_dy)) * is_yuk(is_ny, is_dy);\n		isg_yp = is_yaprak(ALBEDO);\n		is_e = mix(is_e, vec3(dot(is_e, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.35, 1.6, 0.95), isg_yp);\n"
 	if kisi:
 		# Kumaşın kadife kenarı: yalnız ortam ışığından, dokunun renginde (ışığı olmayan yerde parlamaz)
 		s += "		is_e *= 1.0 + (1.0 - isg_ten) * 0.9 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);\n"
@@ -520,10 +520,11 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
 		# Lamba ve meşale yakındadır: dar sarmal, güçlü pay; kişinin bir yanı ışığa döner, öbürü loş kalır (geniş sarmalda düz duruyordu)
-		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.6 / (1.0 + 1.6 * dot(e, vec3(0.2126, 0.7152, 0.0722))); }\n"
+		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.6 / (1.0 + 1.7 * dot(e, vec3(0.2126, 0.7152, 0.0722))); }\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
 		s += "	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
+		s += "	if (!LIGHT_IS_DIRECTIONAL) e = is_doy(e);\n"
 		s += "	float d = max(mix(dot(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 0.6 + 0.4, isg_yp), 0.0);\n"
 	s += "	vec3 y = e * d;\n"
 	if arka != "":
@@ -532,7 +533,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	s += "	y *= 1.0 - isg_m.x;\n"
 	if kisi:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
-		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 2.3) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 4.0) * (1.0 - isg_m.x);\n"
+		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 1.7) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 6.5 * (1.0 - 0.75 * dot(dog(ALBEDO), vec3(0.2126, 0.7152, 0.0722)))) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
 	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s

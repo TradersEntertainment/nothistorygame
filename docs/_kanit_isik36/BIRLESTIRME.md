@@ -41,6 +41,8 @@ Yüzler, modeller, dokular, replik, denge, sahne düzeni ve hareket DEĞİŞMEZ;
 - Işıklar: yanında lambası olmayan en yakın alevin (`Flame.add`) yerine TEK paylaşılan gölgesiz ışık gelir (`AlevIsigi`, `isik.gd`'nin
   çocuğu). Doygun kırmızı (ikaz) lambanın payı 0,22'tür (`is_lamba`).
 - `is_t0.y` artık yalnız 0/1 değil: 1'in üstü lambaların "havuz" payıdır (`is_havuz`). `son` sınayan kod `> 0.5` diye baksın.
+- `is_ortam(ny)` kalktı; yerine `is_dik(ny, dy)` (gök payı). Dik yüzeyde açık havada göz hizasının altı yerden seken sıcak ışığı, üstü göğü daha çok alır; `mix(is_alt.rgb, is_ust.rgb, is_dik(...))`.
+- `is_doy(e)`: lambanın dibindeki yüzey yumuşakça doyar (tavan ve duvar bembeyaz yanmaz). Yalnız kişi olmayan malzemede; kişinin kendi eğrisi var.
 - Sürekli tarama kare başına en çok 0,5 ms (`TARA_US`; yeni bölümün ilk turunda 2 ms: 3'te ≈90, 13'te ≈220, 43o'da ≈300 kare sürer); ağaç yeniden aranmaz, giren düğümler listede tutulur.
 - Çarpışma kutusu olmayan ince yatay levha (tezgâh üstü, raf tahtası) eşya gölgesi için katı sayılır (`temas_esya.gd` `_levha`). Yeni
   mekânda tezgâh kalınlığı 10 cm'yi geçmesin ya da çarpışma kutusu üst yüze kadar gelsin; yoksa üstündeki eşya gölgesiz kalır.

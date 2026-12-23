@@ -47,6 +47,9 @@ vec3 is_lamba(vec3 e) {
 	return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), mix(is_gun.w, 0.15, s)) * mix(is_alt.w, 0.22, s);
 }
 
+// Lambanın dibi: 1/uzaklık sönümü 30 cm'deki tavanı, duvarı bembeyaz yakıyordu; güçlü ışık yumuşakça doyar, hale renkli kalır
+vec3 is_doy(vec3 e) { return e / (1.0 + max(dot(e, vec3(0.2126, 0.7152, 0.0722)) - 0.3, 0.0) / 0.7); }
+
 // Işık havuzu: lambanın yakını aydınlık, uzağı loş. Sönümü 1/uzaklık olan lamba odanın her yerini aynı aydınlatıyor, ışığın nereden
 // geldiği okunmuyordu. Payı DENGE "havuz" (is_t0.y'nin 1'in üstü): içeride çok, gecede az, gündüz yok.
 float is_havuz(float zay) { return mix(1.0, min(sqrt(zay) * 2.4, 1.7), max(is_t0.y - 1.0, 0.0)); }
@@ -85,8 +88,9 @@ vec3 is_ekle(vec3 l, vec3 g, float s) {
 	return Ti(T(t + g * (1.0 - s)) - T(t)) / max(1.0 - s, 0.02);
 }
 
-// Yarım küre ortam: üstten gök/tavan, alttan yerin sektirdiği renk (ny: normalin dünya y'si)
-vec3 is_ortam(float ny) { return mix(is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * ny); }
+// Yarım küre ortamın gök payı: üstten gök/tavan, alttan yerin sektirdiği renk (ny: normalin dünya y'si). Gölgedeki duvar: dibi yerden seken sıcak ışığı, üstü göğü görür. İkisinin yarı yarıya karışımı her yükseklikte aynı ölü griydi.
+// dy: göz hizasına göre yükseklik (m); içeride bu geçişi is_yuk yapar
+float is_dik(float ny, float dy) { return 0.5 + 0.5 * ny + (1.0 - abs(ny)) * 0.24 * clamp(dy / 3.0, -1.0, 1.0) * step(is_t0.y, 1.001); }
 
 // Gök yansıması (metal, ıslak yüzey): iki renk ve ufukta pürüzle genişleyen geçiş
 vec3 is_yansi(float ry, float puruz) {
