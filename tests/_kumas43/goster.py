@@ -10,16 +10,16 @@ from cekirdek import ciz, deri, bakis, doku_oku
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 
 
-def cift_kare(m, dk, k, yon, s=300.0, J=None, W=None, F=None, egim=10.0):
+def cift_kare(m, dk, k, yon, s=300.0, J=None, W=None, atik=None, egim=10.0, V=None):
     J = m.J if J is None else J; W = m.W if W is None else W
-    P = deri(m.V, J, W, m.MW[k])
-    if F is not None:
-        eski = m.F; m.F = F
-    im, (x0, y0, w, h) = ciz(m, P, yon, egim=egim, doku=dk, s=s)
+    P = deri(m.V if V is None else V, J, W, m.MW[k])
     V0, N0, isa, snf, renk = olc.hazirla(m)
-    M = olc._maske(P @ bakis(yon, egim).T, m.F, V0, N0, snf, renk, isa, x0, y0, s, w, h).reshape(h, w)[::-1]
-    if F is not None:
-        m.F = eski
+    eski = m.F
+    sec = np.ones(len(m.F), bool) if atik is None else ~atik
+    m.F = eski[sec]
+    im, (x0, y0, w, h) = ciz(m, P, yon, egim=egim, doku=dk, s=s)
+    M = olc._maske(P @ bakis(yon, egim).T, m.F, V0, N0[sec], snf[sec], renk[sec], isa[sec], x0, y0, s, w, h).reshape(h, w)[::-1]
+    m.F = eski
     r = im.copy()
     r[M == 2] = (255, 0, 0)
     r[M == 1] = (r[M == 1] * 0.55 + 90).astype(np.uint8)
