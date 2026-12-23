@@ -58,9 +58,9 @@ def gobek():
     for i in range(16): a = TAU*i/16; kure(0.050,(math.cos(a)*0.200,H-0.024,3.0+math.sin(a)*0.200),AL_,(0,-math.degrees(a),0),s=(0.94,0.34,0.36),n=16)
     for i in range(44): a = TAU*i/44; kure(0.0105,(math.cos(a)*0.293,H-0.021,3.0+math.sin(a)*0.293),AL_,n=10)
 def abaj_ic(m):
-    """abajurun içi: 22 dilim keten astar; dikişi koyu, ilmeği ince, ampulün dibi sıcak, eteği sönük (düz beyaz daire okunuyordu)"""
-    q = m.ayir(m.attr("resuv").outputs["Vector"]); d = m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('FRACT',m.mat('MULTIPLY',q[0],22.0)),0.5)); t = m.kar(m.mat('POWER',m.ara(q[1],0.02,0.98),1.6),(0.0230,0.0112,0.0040),(0.092,0.052,0.0210))
-    t = m.kar(m.ara(d,0.12,0.44,0.0,0.42),t,(0.0120,0.0054,0.0018)); t = m.kar(m.ara(d,0.455,0.480),t,(0.0050,0.0021,0.0007)); g = m.gur(m.dunya,420.,2,0.6); return m.kar(m.ara(g,0.38,0.66,0.0,0.34),t,(0.0040,0.0017,0.0006))
+    """abajurun içi: 22 dilim keten astar; dilimin kenarı dikişe doğru koyulaşır, ampulün dibi sıcak, eteği sönük (düz beyaz daire okunuyordu)"""
+    q = m.ayir(m.attr("resuv").outputs["Vector"]); d = m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('FRACT',m.mat('MULTIPLY',q[0],22.0)),0.5)); t = m.kar(m.mat('POWER',m.ara(q[1],0.02,0.98),1.5),(0.052,0.0245,0.0074),(0.215,0.122,0.047))
+    d = m.mat('POWER',m.ara(d,0.16,0.50),1.6); t = m.kar(m.mat('MULTIPLY',d,0.72),t,(0.0170,0.0068,0.0019)); return m.kar(m.ara(m.gur(m.dunya,300.,2,0.6),0.36,0.68,0.0,0.16),t,(0.020,0.0085,0.0026))
 def sarkit():
     """emaye abajur: dışı koyu yeşil, içi krem; kenarında boncuk; ayrıca ampul ve duy"""
     pir = met("b48a3c",0.30); gobek(); boru([(0,H-0.06,3.0),(0,H-0.21,3.0)],0.0075,pir,12,False); torna([(0,2.835),(0.020,2.835),(0.034,2.820),(0.038,2.795),(0.030,2.785),(0,2.785)],(0,0,3.0),pir,n=36)

@@ -200,7 +200,7 @@ def esya_():
         torna([(0,0),(0.105,0),(0.115,0.010),(0.150,0.215),(0.166,0.225),(0.168,0.250),(0.150,0.254),(0.138,0.225),(0,0.215)],(0,0,0),z.duz("8a4a2e",0.7,gur=0.2),n=44); torna([(0,0.002),(0.150,0.002),(0.165,0.018),(0.160,0.020),(0.146,0.008),(0,0.008)],(0,0,0),z.duz("7a4028",0.7),n=44); torna([(0,0.222),(0.139,0.218)],(0,0,0),z.duz("20140c",0.95,gur=0.4,kab=0.004,ol=70.),n=30)
         yp = z._bir("kilic",lambda m: m.son(m.kar(m.ara(m.gur(m.olc(m.loc,(26.,1.4,1.4)),1.,4,0.7),0.42,0.58),z.hx("2c4a22"),z.hx("6f8a4a")),0.42,0.,m.gur(m.loc,40.,3),0.0006,bevel=0.))
         for i in range(13):
-            a = i*2.399; r0 = 0.018+0.075*math.sqrt(i/13); L_ = rn.uniform(0.30,0.52); eg = rn.uniform(0.04,0.13); bm = bmesh.new(); hal = []; nk = 12; bu = rn.uniform(-.7,.7)
+            a = i*2.399; r0 = 0.018+0.075*math.sqrt(i/13); L_ = rn.uniform(0.15,0.27); eg = rn.uniform(0.09,0.20); bm = bmesh.new(); hal = []; nk = 12; bu = rn.uniform(-.7,.7)
             for k in range(nk+1):
                 t = k/nk; w_ = 0.026*(0.75+0.7*math.sin(math.pi*min(1,t*0.85+0.12)))*(1-t**5)+0.001; q = a+bu*t; yn = Vector((math.cos(q+1.57),0,math.sin(q+1.57))); c = Vector((math.cos(a)*(r0+eg*t*t),0.21+L_*t,math.sin(a)*(r0+eg*t*t))); ic_ = Vector((math.cos(q),0,math.sin(q)))*0.35*w_; hal.append([bm.verts.new(v) for v in (c-yn*w_,c-yn*w_*0.5-ic_,c-ic_*1.2,c+yn*w_*0.5-ic_,c+yn*w_)])
             for a_,b_ in zip(hal,hal[1:]):

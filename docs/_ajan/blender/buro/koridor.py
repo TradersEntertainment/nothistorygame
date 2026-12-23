@@ -25,8 +25,8 @@ def girinti(s,a,b):      # bekleme girintisi: lambri, küpeşte, çerçeve, iki 
     zz = b+0.42; torna([(0,0),(0.13,0),(0.19,0.30),(0.21,0.31),(0.21,0.36),(0.17,0.36),(0.16,0.32),(0,0.32)],(X-s*0.32,0,zz),q2.dz("b5633f",0.7),n=28); [levha([(-0.030,0),(0.030,0),(0.042,0.35),(0.0,0.78-0.05*(k%3)),(-0.042,0.35)],0.005,(X-s*0.32+0.05*math.cos(k*2.4),0.32,zz+0.05*math.sin(k*2.4)),q2.dz("4f7a4a",0.5),(8*math.sin(k*1.7),k*51,10*math.cos(k*2.1)),pah=0) for k in range(9)]
 def aplik_(s,zz):      # tek sıcak aplik ve oda levhası (kapıdan bakınca sağ duvar)
     X = s*2.0; torna([(0,0),(0.055,0),(0.050,0.012),(0.020,0.018),(0,0.020)],(X,1.78,zz),PIR,(0,0,s*90),n=28); boru([(X-s*0.010,1.78,zz),(X-s*0.09,1.76,zz),(X-s*0.13,1.84,zz)],0.011,PIR,12); torna([(0,0),(0.040,0.0),(0.034,0.018),(0,0.022)],(X-s*0.13,1.85,zz),PIR,n=24)
-    torna([(0.036,0.0),(0.060,0.030),(0.078,0.080),(0.084,0.130),(0.080,0.130),(0.074,0.080),(0.056,0.032),(0.032,0.004)],(X-s*0.13,1.865,zz),q2._bir("aplikc",lambda m: m.son(q2.hx("f0d9a8"),0.5,0.,isik=q2.hx("ffc070"),isikg=2.2)),n=30)
-    l = bpy.data.lights.new("ap","POINT"); l.energy = 120; l.color = q2.hx("ffb866")[:3]; l.shadow_soft_size = 0.06; o = bpy.data.objects.new("ap",l); bpy.context.scene.collection.objects.link(o); o.location = (C4@Vector((X-s*0.17,2.06,zz,1))).xyz
+    torna([(0.036,0.0),(0.060,0.030),(0.078,0.080),(0.084,0.130),(0.080,0.130),(0.074,0.080),(0.056,0.032),(0.032,0.004)],(X-s*0.13,1.865,zz),q2._bir("aplikc",lambda m: m.son(q2.hx("f0d9a8"),0.5,0.,isik=q2.hx("ffc070"),isikg=1.3)),n=30)
+    l = bpy.data.lights.new("ap","POINT"); l.energy = 70; l.color = q2.hx("ffb866")[:3]; l.shadow_soft_size = 0.06; o = bpy.data.objects.new("ap",l); bpy.context.scene.collection.objects.link(o); o.location = (C4@Vector((X-s*0.17,2.06,zz,1))).xyz
     kutu((0.014,0.250,0.520),(X-s*0.006,1.68,zz-0.78),CEVK,pah=0.004,seg=2); duz_gor(0.480,0.210,(X-s*0.0142,1.68,zz-0.78),gor("p_oda","p_oda",0.5),(0,-s*90,0))
 def dolu(s,a,b):
     u = a-b; zc = (a+b)/2; x = s*2.0; kutu((0.1,3.4,u),(x+s*0.05,1.7,zc),KRE,pah=0,seg=1); kutu((0.030,1.02,u),(x-s*0.012,0.51,zc),ALT,pah=0.002)

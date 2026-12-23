@@ -74,10 +74,10 @@ def lamba_():
             return vs
         U = lambda u,v: (2*u-1,2*v-1)
         def cm(m):
-            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.ara(u,0.10,0.97,0.06,1.),m.ara(v,0.25,1.0,1.,0.55)); s = m.mat('POWER',s,2.6); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0b4a2d"),q2.hx("115c3a")),0.10,0.,isik=m.kar(s,(0.0008,0.0052,0.0022),(0.150,0.235,0.050)))
+            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.ara(u,0.10,0.97,0.06,1.),m.ara(v,0.25,1.0,1.,0.55)); s = m.mat('POWER',s,2.6); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0b4a2d"),q2.hx("115c3a")),0.10,0.,isik=m.kar(s,(0.0012,0.0085,0.0036),(0.250,0.360,0.085)))
         izgara(ab(0.136,0.071,0.070,y0),q2._bir("zumrut",cm),"abajur",uv=True,ters=True,don=U,eksen=0)
         op = q2._bir("opal",lambda m: (lambda d: m.son(q2.hx("efe6cc"),0.35,0.,isik=m.kar(m.ara(m.mat('ABSOLUTE',d[1]),0.1,0.95,1.,0.),(0.03,0.022,0.011),(0.26,0.19,0.09))))(m.ayir(m.attr("resuv").outputs["Vector"]))); izgara(ab(0.131,0.0665,0.0655,y0),op,"opal",uv=True,ters=False,don=U,eksen=0)
-        d_, i_ = ab(0.136,0.071,0.070,y0), ab(0.131,0.0665,0.0655,y0); kn = q2._bir("camkenar",lambda m: m.son(q2.hx("9fd0ae"),0.15,0.,isik=(0.034,0.060,0.020)))
+        d_, i_ = ab(0.136,0.071,0.070,y0), ab(0.131,0.0665,0.0655,y0); kn = q2._bir("camkenar",lambda m: m.son(q2.hx("9fd0ae"),0.15,0.,isik=(0.075,0.120,0.040)))
         for j in (0,nb): izgara([[r[j] for r in d_],[(r[j][0],r[j][1]-0.0012,r[j][2]) for r in i_]],kn,"kenar",ters=j != 0,eksen=0)
         silindir(0.0125,0.150,(0,y0+0.030,0),isil("ffd9a0",1.0,"fff0d0"),(0,0,90),18); [silindir(0.0135,0.022,(s*0.086,y0+0.030,0),PIR,(0,0,90),18) for s in (-1,1)]
         for i in range(9): kure(0.0030,(0.040+0.0004*math.sin(i),y0-0.010-i*0.0105,0.046),PIR,n=8)

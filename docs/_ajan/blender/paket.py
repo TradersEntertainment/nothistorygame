@@ -197,7 +197,7 @@ def main():
                 tm = k + ad + "_temas.png"
                 if tur == "renk" and os.path.exists(tm):      # eşyanın dibindeki temas gölgesi (temas_pis.py): en koyu yerde rengin %45'i kalır
                     t_ = np.asarray(Image.open(tm).convert("L").resize(im.size, Image.BICUBIC)).astype(np.float32)[..., None] / 255
-                    im = Image.fromarray((np.asarray(im).astype(np.float32) * (1 - (1 - t_) * np.array([0.52, 0.56, 0.58], np.float32)) + 0.5).astype(np.uint8))
+                    im = Image.fromarray((np.asarray(im).astype(np.float32) * (1 - (1 - t_) * np.array([0.66, 0.70, 0.72], np.float32)) + 0.5).astype(np.uint8))
                 if tur == "orm" and im.size[0] > 2048:
                     im = im.resize((2048, 2048), Image.BOX)
                 if tur == "orm" and yer == "buro" and ad in OLUK:      # oluktaki temas karartması + gölge + kir üst üste binince silme siyah çizgi okunuyordu

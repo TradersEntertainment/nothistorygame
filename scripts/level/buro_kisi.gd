@@ -25,7 +25,7 @@ void fragment() {
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
-const ANA := 0.10      # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
+const ANA := 0.07      # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
 
@@ -55,15 +55,15 @@ func kur(yeni: Array) -> void:
 				o.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 				o.shadow_blur = 2.2
 				o.shadow_opacity = 0.9
-	# pencere: kişinin arkasından ve yanından vuran pembe-mor kenar (kol, omuz, şapka çizgisi). Kaynak kapıdan bakana göre arkada durur:
-	# yüzün ve göğsün üstüne yayılmaz. İkincisi gün batımının kendisi: pişmiş huzmeyle (isik.py `huzme`) aynı yönden, yan ışık.
-	for e: Array in [[Vector3(3.30, 2.25, 4.75), Color("ff6a62"), 4.0, 26.0], [Vector3(4.00, 1.95, 1.95), Color("ff6438"), 21.0, 30.0]]:
+	# pencere: ana ışık burasıdır. İlki arkadan-yandan vuran sıcak kenar (omuz, şapka, kol çizgisi), ikincisi yandan gelen gün batımı:
+	# pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
+	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 320.0, 16.0, 28.0], [Vector3(5.3, 2.3, 3.8), Color("ff5228"), 260.0, 30.0, 20.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
-		s.light_energy = e[2]
-		s.spot_range = 6.0
+		s.light_energy = e[2] if _ortak else e[3]      # ortak ışık (G36) doygun lambayı 0,22'ye indirip yumuşak doyurur
+		s.spot_range = 9.0
 		s.spot_attenuation = 1.0
-		s.spot_angle = e[3]
+		s.spot_angle = e[4]
 		s.spot_angle_attenuation = 1.2
 		s.light_specular = 0.5
 		s.light_cull_mask = KISI
@@ -71,8 +71,8 @@ func kur(yeni: Array) -> void:
 		s.look_at_from_position(e[0], Bureau.NIHAT_OFFICE_POS + Vector3(0, 1.30, 0))
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
-	d.light_color = Color("e0684a")
-	d.light_energy = 0.16
+	d.light_color = Color("7a68c0")
+	d.light_energy = 0.12
 	d.omni_range = 3.6
 	d.omni_attenuation = 0.8
 	d.light_specular = 0.0

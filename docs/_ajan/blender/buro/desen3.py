@@ -31,6 +31,13 @@ def not_():
     N = 768; cx,cy = 84.,58.; y,x = np.mgrid[0:N,0:N].astype(np.float32); u = (x+0.5)/N*2-1; v = (y+0.5)/N*2-1; r = np.sqrt(u*u+v*v); k = (1/2.1)*(1+0.34*np.clip(r,0,1.05)**4); A = np.asarray(im).astype(np.float32); px = (cx+u*40.5*k)*S; py = (cy+v*40.5*k)*S
     L = np.stack([map_coordinates(A[...,i],[py,px],order=1,mode='nearest') for i in range(3)],-1)/255; L *= (1-0.62*np.clip((r-0.80)/0.20,0,1)**1.6)[...,None]*np.array([0.84,0.88,0.87])
     par = np.exp(-((r-0.74)/0.055)**2)*np.exp(-((np.arctan2(v,u)+2.25)/0.42)**2)*0.80+np.exp(-((r-0.80)/0.035)**2)*np.exp(-((np.arctan2(v,u)-0.90)/0.30)**2)*0.35; L = L*(1-par[...,None])+np.array([1.0,0.97,0.90])*par[...,None]; Image.fromarray((np.clip(L,0,1)*255).astype(np.uint8)).save(O+"mercek.png")
+def kat_izi(im, dik, yat, g=0.16):
+    """katlanıp açılmış afiş: kat yerinde ince açık çizgi, iki yanında geniş gölge ve ışık"""
+    A = np.asarray(im.convert("RGB")).astype(np.float32); h,w = A.shape[:2]; k = np.ones((h,w),np.float32)
+    for ek,L,n in ((1,dik,w),(0,yat,h)):
+        x = np.arange(n,dtype=np.float32)
+        for q in L: d = (x-q*n)/n; p = 1+g*0.55*np.clip(1-np.abs(d+0.030)/0.030,0,1)-g*np.clip(1-np.abs(d-0.022)/0.022,0,1)+g*1.3*np.exp(-(d*n/2.2)**2); k *= p[None,:] if ek else p[:,None]
+    return Image.fromarray(np.clip(A*k[...,None],0,255).astype(np.uint8))
 def sema2():
     w,h = 1600,1060; im = Image.new("RGB",(w,h),hx("e6d9b6")); d = ImageDraw.Draw(im); S = (52,40,36); d.rectangle([26,26,w-27,h-27],outline=S,width=8); d.rectangle([42,42,w-43,h-43],outline=(150,40,38),width=3); d.text((w/2,112),"ZAMAN BÜROSU",font=F("title.ttf",104),fill=(140,32,34),anchor="mm"); d.text((w/2,200),"TEŞKİLÂT ŞEMASI",font=F("title.ttf",62),fill=S,anchor="mm")
     def k(x,y,t,b,hh,c="f3ead0"):
@@ -41,7 +48,7 @@ def sema2():
     L((800,300),(800,590)); L((X[0],590),(X[3],590)); [L((x,590),(x,880)) for x in X]
     k(800,316,["KURUCU"],420,112,"d9b25a"); k(800,466,["GENEL MÜDÜRLÜK"],620,108); [k(x,690,t,326,136,c) for x,t,c in zip(X,(["TASHİH"],["DENETİM"],["ARŞİV"],["EVRAK","KAPSÜL"]),("c9d6b8","e2b59a","b9cdd2","dcc48c"))]; [k(x,872,t,326,112) for x,t in zip(X,(["DÜN"],["BUGÜN"],["KAYIP"],["YARIN"]))]
     for i in range(28): x = 1350-i*40; d.line([(x,972),(x-24,972)],fill=(150,40,38),width=9)
-    d.line([(X[0],934),(X[0],976)],fill=(150,40,38),width=9); d.polygon([(X[0],930),(X[0]-18,960),(X[0]+18,960)],fill=(150,40,38)); d.line([(1360,930),(1360,976)],fill=(150,40,38),width=9); eskit(im,0.08,0.14,31,0.10).save(O+"sema.png")
+    d.line([(X[0],934),(X[0],976)],fill=(150,40,38),width=9); d.polygon([(X[0],930),(X[0]-18,960),(X[0]+18,960)],fill=(150,40,38)); d.line([(1360,930),(1360,976)],fill=(150,40,38),width=9); kat_izi(eskit(im,0.16,0.42,31,0.20).filter(ImageFilter.GaussianBlur(0.7)),(0.25,0.5,0.75),(0.5,)).save(O+"sema.png")
 def hali_sakin():
     """halı kareyi bastırmasın: doygunluk ve karşıtlık dörtte bir iner, yürünen yerler hafif solar (hali_ham.png: desen.py çıktısı)"""
     from scipy.ndimage import zoom
