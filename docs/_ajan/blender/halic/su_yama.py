@@ -22,6 +22,7 @@ def koy(a, b, once=False, yerine=False):
 
 koy("uniform float dalgacik = 1.0;", """uniform float ayna_ekran = 0.0;        // surun yansıması: 1 karenin kendisinden okunur, 0 P8'in formülü
 uniform sampler2D ekran_doku : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec3 ayna_ton = vec3(1.36, 1.21, 0.98);      // yansıyan taşın sıcaklığı: suyun mavisiyle karışınca mora dönüyordu
 uniform float kat = 4.0;               // glow açıkken motor kareyi ¼ parlaklıkta saklar
 uniform float orta_dalga = 0.0;        // 5–20 m yüksekten bakışta dalga yüzlerinin açık-koyu karşıtlığı
 uniform vec4 sur_ayak = vec4(0.0);     // surun suya giren topuğu: x bir kulenin ekseni, y kule aralığı, z kulenin topuklu yarı eni, w perde topuğunun z'si (0: yok)
@@ -61,7 +62,7 @@ koy("""	float gun_alan = smoothstep(-0.35, 0.65, -dot(dy, gunes_yon)), h0 = u * 
 		for (int i = 0; i < 9; i++) {
 			float g = (float(i) - 4.0) * 0.50, sl = eg + s * g, mi = abs(mu + 2.0 * sl), h = up * mi;
 			aw[i] = vec2(exp(-0.5 * g * g) * max(mu + sl, 0.12 * mu), 1.0 - smoothstep(ust - yh, ust + yh + 8.0, h));      // duvarın hemen üstündeki gökte de gövde yeşili sızmaz
-			au[i] = ekran_yeri(vec3(p.x, yz, p.y) + vec3(yd.x, mi, yd.y) * (h < sur_kule.z + 0.5 ? up : 400.0) + vec3(yn2.x, 0.0, yn2.y) * (fract(float(i) * 0.618 + 0.2) - 0.5) * min(up * s * 0.55, 1.2), gorus, izd);
+			au[i] = ekran_yeri(vec3(p.x, yz, p.y) + vec3(yd.x, mi, yd.y) * (h < sur_kule.z + 0.5 ? up : 400.0) + vec3(yn2.x, 0.0, yn2.y) * ((fract(float(i) * 0.618 + 0.2) - 0.5) * min(up * s * 1.15, 2.4) + yana * min(up * 0.55, 5.0)), gorus, izd);
 		}
 		return vec4(0.0);
 	}
@@ -71,7 +72,7 @@ koy("0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S, dv_ay, dv_i), dv_i);", ""
 				if (ayna_ekran > 0.0 && dv_i > 0.0) {
 					vec4 to_ = vec4(0.0); float tw_ = 0.0;
 					for (int i = 0; i < 9; i++) {
-						vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, 0.0).rgb * kat, vec3(1.0))) / poz;
+						vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, 0.0).rgb * kat, vec3(1.0))) / poz * ayna_ton;
 						to_ += vec4(mix(yan, e_, au_[i].z), aw_[i].y * au_[i].z) * aw_[i].x; tw_ += aw_[i].x;
 					}
 					dy4 = to_ / max(tw_, 1e-5) * vec4(1.0, 1.0, 1.0, dv_i);
@@ -102,4 +103,12 @@ koy("		kopuk = max(kopuk, akinti);\n", """		if (orta_dalga > 0.0 && firtina < 1.
 			F += od_ * (0.050 * smoothstep(0.35, 2.0, sg) * (0.45 + 0.9 * es) + 0.012 * es);
 		}
 """, True)
+# ---- 4) sur dibinde açık seçik, bize doğru dalga dalga kopan yansıma; koyu yeri mavi değil (kapının yansıması mavi delik okunuyordu)
+koy("				vec3 au_[9]; vec2 aw_[9];", """				vec2 nd_ = normalize(kiyi_duvar.zw - kiyi_duvar.xy); float kd2 = ayna_ekran * smoothstep(3.0, 21.0, abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x));      // sur dibinde açık seçik, bize doğru dalga dalga kopuk
+				if (kd2 > 0.0) { vec2 qk = q + eb * 1.6; eg *= 1.0 + 0.9 * kd2; eg += kd2 * (0.050 * kirisik(qk + vec2(t * 0.24, -t * 0.16), Vh, 0.95, 3.4) + 0.030 * kirisik(qk - vec2(t * 0.18, t * 0.30), Vh, 0.40, 1.5) * (1.0 - smoothstep(0.10, 0.30, ayak))); }
+""", True)
+koy("(streaks, 1.0)), 0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S, ", "(streaks, 1.0)), (0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S) * (1.0 + 0.8 * kd2), ", yerine=True)
+koy("govde *= 1.0 - 0.55 * smoothstep(0.30, 1.0, duvar);", "govde *= mix(vec3(1.0), ayna_ekran > 0.0 ? vec3(0.34, 0.27, 0.17) : vec3(0.45), smoothstep(0.30, 1.0, duvar));", yerine=True)
+koy("float dg = yansima_guc * (1.0 - 0.94 * firtina);", "float dg = mix(yansima_guc, 1.0, 0.45 * ayna_ekran) * (1.0 - 0.94 * firtina);", yerine=True)
+koy("mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08)", "mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08 * (1.0 - ayna_ekran))", yerine=True)
 open(K, "w", encoding="utf-8").write(s); print("tamam")

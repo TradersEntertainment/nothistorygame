@@ -21,6 +21,10 @@ uniform float ince = 0.0;            // yakın taşın ince dokusu: iri doku yak
 uniform float tugla_kis = 0.0;       // doygun tuğla kırmızısını toprağa çeker (0: yok)
 uniform float ince_boy = 0.9;        // dokunun bir karosu, m
 uniform float harc = 0.0;            // tuğlanın yüzüne derzden bulaşmış harç, is, birkaç kırık tuğla (0: yok; ince_doku ister)
+uniform vec3 gunes_yon = vec3(0.0);  // güneşe doğru (dünya); sıfır: yok
+uniform vec3 arka = vec3(1.0);       // güneşe sırtını dönen yüzün ortam çarpanı (gök kubbesinin parlak yarısını görmez): koyu ve serin; 1: eski
+uniform float leke_duz = 0.0;        // resme pişmiş yumuşak koyu lekeleri düzler (0: yok); yerine kir, kir_yer'e göre yağmurun ve isin biriktiği yerde
+uniform vec4 kir_yer = vec4(0.0);    // surun yüzü z, yürüyüş yolunun y'si, kule aralığı, kulenin yarı eni (m)
 uniform float kemer = 0.0;           // 1: köşe rengi kopyanın rengi; COLOR.a tuğlanın solukluğu (0 taze, 1 solmuş toprak)
 varying vec3 d_p;
 varying vec3 d_n;
@@ -86,6 +90,27 @@ void fragment() {
 			o.g = mix(o.g, 0.95, kr);
 		}
 	}
+	if (kemer > 0.5 && d_n.z < 0.4 && d_n.y > 0.12) {      // kemerin karnı: tuğla boydan boya tek parça, kalas gibi okunuyordu; otuz santimde bir şaşırtmalı derz, tuğladan tuğlaya ton
+		float tk = smoothstep(0.22, 0.45, (a0.r - max(a0.g, a0.b)) / max(a0.r, 0.05));
+		float sr = floor(atan(d_n.x, d_n.y) * 13.0 + 0.5) + floor(d_p.x / 2.5) * 37.0;
+		float h1 = fract(sin(sr * 12.9898) * 437.585), zk = d_p.z / 0.29 + h1, zi = floor(zk);
+		float h2 = fract(sin(dot(vec2(sr, zi), vec2(12.9898, 78.233))) * 4375.85);
+		a0 *= mix(1.0, 0.76 + 0.50 * h2, tk);
+		a0 = mix(a0, vec3(0.50, 0.44, 0.36) * (0.72 + 0.4 * h1), tk * 0.85 * smoothstep(0.126, 0.137, abs(fract(zk) - 0.5) * 0.29));
+	}
+	if (leke_duz > 0.0) {
+		vec3 lo = textureLod(renk, UV, 5.7).rgb, ge = textureLod(renk, UV, 9.0).rgb;
+		float dl = clamp(dot(ge, vec3(0.3, 0.59, 0.11)) / max(dot(lo, vec3(0.3, 0.59, 0.11)), 0.08), 0.90, 1.45);
+		a0 *= mix(1.0, dl, leke_duz * (1.0 - smoothstep(0.10, 0.20, lo.r - lo.g)));
+		float kx = abs(mod(d_p.x, kir_yer.z) - 0.5 * kir_yer.z), ks = abs(kx - kir_yer.w), dz_ = kir_yer.x - d_p.z, on = step(d_n.x, d_n.z), perde = on * (1.0 - smoothstep(0.35, 0.6, abs(dz_)));      // kule eksenleri ±aralık/2
+		vec2 q = vec2(on > 0.5 ? d_p.x : d_p.z, d_p.y);
+		float n1 = texture(ince_doku, q * vec2(0.31, 0.055) + 0.13).r - 0.5, n2 = texture(ince_doku, q * vec2(0.83, 0.16) + 0.57).r - 0.5, n3 = texture(ince_doku, q * 0.12 + 0.3).r - 0.5;
+		float ak = n1 * 2.6 + n2 * 1.5, ob = n3 * 3.0;      // düşey akıntı dokusu · iri öbek
+		float ust = perde * smoothstep(kir_yer.y - 3.4 - 2.2 * ob - 3.0 * ak, kir_yer.y - 0.9, d_p.y);
+		float kos = (perde * exp(-max(kx - kir_yer.w, 0.0) / (0.75 + 0.9 * max(ob, 0.0))) + (1.0 - on) * step(0.0, dz_) * (1.0 - smoothstep(0.1, 0.4, ks)) * exp(-max(dz_, 0.0) / 0.6)) * clamp(0.75 + ak + ob, 0.15, 1.3);
+		float kr_ = clamp(max(ust * (0.72 + ak), kos), 0.0, 1.0);
+		a0 *= mix(vec3(1.0), vec3(0.50, 0.49, 0.46), 0.80 * kr_);
+	}
 	vec3 a = dog(a0);
 	vec3 t;
 	t.xy = nm.xy * 2.0 - 1.0;
@@ -103,7 +128,8 @@ void fragment() {
 	vec3 F = f0_l + (max(vec3(1.0 - kaba), f0_l) - f0_l) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	vec3 r = reflect(-v, nw);
 	vec3 yan = mix(ortam(clamp(r.y * 2.2, -1.0, 1.0)), ortam(r.y), kaba);
-	is_l = al_l * ortam(nw.y) * o.r + yan * F * o.r * (1.0 - 0.45 * kaba);
+	vec3 gb = mix(vec3(1.0), arka, smoothstep(0.18, -0.42, dot(nw, gunes_yon)) * (1.0 - 0.5 * abs(nw.y)));
+	is_l = (al_l * ortam(nw.y) * o.r + yan * F * o.r * (1.0 - 0.45 * kaba)) * gb;
 	ao_l = mix(1.0, o.r, 0.35);
 	ALBEDO = a0;
 	METALLIC = o.b;
@@ -184,6 +210,11 @@ static func carpan(renk: Texture2D) -> ShaderMaterial:
 			m.set_shader_parameter(k, _ort[k])
 	_hepsi.append(weakref(m))
 	return m
+
+
+## Elde çoğaltılmış malzeme: ortam ve poz değişince o da tazelensin
+static func kaydet(m: ShaderMaterial) -> void:
+	_hepsi.append(weakref(m))
 
 
 ## Kendi ışığı olan ama ekranla çarpışan/ekranı okuyan malzeme: yalnız `poz` ve `kat` (glow açıkken karenin saklandığı ¼'ün tersi)

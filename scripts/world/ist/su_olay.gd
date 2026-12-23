@@ -22,9 +22,9 @@ varying vec4 ozel;
 void vertex() { ozel = INSTANCE_CUSTOM; vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); v.xyz *= 1.0 - 0.35 / max(length(v.xyz), 0.5); POSITION = PROJECTION_MATRIX * v; }
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0; float r = length(p); vec2 y = p / max(r, 1e-3);
-	float a = ozel.y > 0.5 ? atan(p.y, p.x) : 0.0; r *= 1.0 + 0.03 * sin(a * 3.0 + ozel.z * 6.28);
+	float a = ozel.y > 0.5 ? atan(p.y, p.x) : 0.0; r *= 1.0 + 0.09 * sin(a * 3.0 + ozel.z * 6.28) + 0.05 * sin(a * 5.0 - TIME * 0.6);
 	float dalga, guc;
-	if (ozel.x < 0.0) { float s = r * 26.0 - TIME * 5.5 + ozel.z * 6.28; dalga = cos(s); guc = smoothstep(0.04, 0.14, r) * (1.0 - smoothstep(0.35, 1.0, r)) * (0.65 + 0.35 * sin(TIME * 0.9 + ozel.z * 20.0)); }
+	if (ozel.x < 0.0) { float s = r * 22.0 - TIME * 4.0 + ozel.z * 6.28 + 0.9 * sin(p.x * 7.0 + TIME * 1.3) * sin(p.y * 9.0 - TIME); dalga = cos(s); guc = smoothstep(0.02, 0.10, r) * (1.0 - smoothstep(0.18, 0.85, r)) * (0.38 + 0.22 * sin(a * 2.0 + TIME * 0.7 + ozel.z * 20.0)); }
 	else { float o = clamp(ozel.x, 0.0, 1.0), c = sqrt(o) * 0.92; dalga = cos((r - c) * 34.0); guc = exp(-pow((r - c) / 0.11, 2.0)) * (1.0 - o) * 1.6; }
 	float e = dalga * (0.35 + 0.65 * dot(y, gun)); ALBEDO = e > 0.0 ? vec3(0.62, 0.74, 0.82) : vec3(0.012, 0.035, 0.055); ALPHA = clamp(abs(e) * guc * 0.55, 0.0, 0.75);
 }"""
@@ -158,9 +158,17 @@ func _process(delta: float) -> void:
 			var n := a[0] as Node3D
 			if not n.visible or not _suda(n.global_position) or (a[1] as Vector3).length() > 0.01:
 				continue
-			var e := n.global_basis.z.normalized()      # sapın yüzeyi deldiği yer: ok yatık durur, ortası suyun üstündedir
+			var e := n.global_basis.z.normalized()      # sapın yüzeyi deldiği yer
+			if not n.has_meta("batti") and e.y < -0.05:      # yer gibi saplanmış, boyunun dörtte üçü havada duruyordu: demir ucu aşağı çeker, dikleşir ve yarısına dek batar
+				n.set_meta("batti", true)
+				var ya := Vector3(e.x, 0, e.z).normalized() * 0.52
+				var ye := (ya + Vector3.DOWN * 0.854).normalized()
+				var d0 := n.global_position - e * (n.global_position.y / e.y)
+				var xx := Vector3.UP.cross(ye).normalized()
+				n.global_transform = Transform3D(Basis(xx, ye.cross(xx), ye), d0 + ye * 0.16)
+				e = ye
 			var d := n.global_position - e * (n.global_position.y / e.y if absf(e.y) > 0.15 else 0.0)
-			_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(1.9, 1, 1.9)), Vector3(d.x, 0.06, d.z)))
+			_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(1.35, 1, 1.35)), Vector3(d.x, 0.03, d.z)))
 			_mm.set_instance_custom_data(k, Color(-1.0, 1.0, fposmod(n.global_position.x * 7.3, 1.0), 0))
 			k += 1
 	for i in range(_vurus.size() - 1, -1, -1):

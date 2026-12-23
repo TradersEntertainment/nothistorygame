@@ -22,6 +22,7 @@ uniform float hale = 0.35;
 uniform float ufuk_ates = 0.0;       // alçak güneşte ufuk boyunca sıcak kuşak
 uniform float ufuk_isi = 0.0;        // açık günde ufkun hemen üstünde ılık, aydınlık kuşak
 uniform float kume = 1.0;            // küme bulutu örtüsü
+uniform float yumusak = 0.0;           // küme bulutunun kenarı: 0 net (kabarık), 1 rüzgârın didiklediği tüylü kenar
 uniform float sirus = 0.5;
 uniform float obek = 0.0;
 uniform float tavan = 0.0;           // fırtına tavanı
@@ -143,7 +144,15 @@ void sky() {
 			// kenar ayrıntısı: şeridin çözünürlüğünün üstünde lif ve kabarık; gövdeye dokunmaz
 			float dt = AT_CUBEMAP_PASS ? 0.5 : textureLod(tul, vec2(az * 30.0, v * 3.6), 0.0).b;
 			b.a = clamp(b.a + (dt - 0.5) * mix(1.4, 0.6, smoothstep(0.20, 0.55, b.b)) * mix(1.0, 1.35, smoothstep(0.25, 0.60, yp)) * b.a * (1.0 - b.a), 0.0, 1.0);      // taban ve gölge yanı daha çok tüylenir
-			float a = mix(b.a, smoothstep(0.12, 0.80, b.a), mix(0.0, 0.50, smoothstep(0.26, 0.64, b.b))) * smoothstep(0.0, 0.05, v);      // ışıklı üst kenar net, taban yumuşak
+			if (yumusak > 0.0 && !AT_CUBEMAP_PASS) {      // kenar kesilmiş pamuk gibi durmasın: örtü çevresiyle yumuşatılır, iki ölçekte lif lif aşınır; gövde yerinde
+				float o1 = 0.0; vec3 i1 = vec3(0.0);
+				for (int i = 0; i < 6; i++) { float t_ = float(i) * 1.0472 + 0.4; vec2 u_ = vec2(az + cos(t_) * 0.0019, v + sin(t_) * 0.0135), g_ = textureLod(bulut, u_, 0.0).rg; o1 += g_.g; i1 += vec3(textureLod(bulut_yan, u_, 0.0).rg, g_.r); }
+				b.rgb = mix(b.rgb, i1 / 6.0, 0.62 * yumusak);      // patlamış mısır kabarıkları: ışık da çevresiyle yumuşar
+				o1 = mix(b.a, o1 / 6.0, 0.72);
+				float l1 = textureLod(tul, vec2(az * 13.0 + 0.2, v * 1.7), 0.0).b, l2 = textureLod(tul, vec2(az * 74.0, v * 9.0 + 0.4), 0.0).b, lf = l1 * 0.50 + dt * 0.30 + l2 * 0.20;
+				b.a = mix(b.a, smoothstep(0.02, 0.62, o1 * 1.25 - 0.62 * (1.0 - o1) * lf * 1.6) * smoothstep(0.0, 0.16, o1), yumusak);
+			}
+			float a = mix(b.a, smoothstep(0.12, 0.80, b.a), mix(0.0, 0.50 * (1.0 - yumusak), smoothstep(0.26, 0.64, b.b))) * smoothstep(0.0, 0.05, v);      // ışıklı üst kenar net, taban yumuşak
 			a = mix(smoothstep(1.0 - kume, 1.0 - kume * 0.15, a + (1.0 - kume) * a), a * smoothstep(0.0, 0.85, kume), 0.70) * smoothstep(0.0, 0.03, y + 0.004);      // seyrelirken de kenarın tülü kalır
 			vec3 sag = vec3(-dh.y, 0.0, dh.x);
 			float sr = dot(s, sag), sb = dot(s.xz, dh);

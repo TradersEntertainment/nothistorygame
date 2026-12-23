@@ -67,6 +67,6 @@ static func _bos_durak(b: Node3D, g: Vector3, a: Array) -> Vector3:
 	for o: Vector3 in [Vector3(0, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, 1.7), Vector3(0, 0, 2.2), Vector3(1.2, 0, 1.6), Vector3(-1.2, 0, 1.2), Vector3(2.4, 0, 1.2)]:
 		var p: Vector3 = g + a[0] + o
 		var yon: Vector3 = g + a[1] - p
-		if L.all(func(q: Vector3) -> bool: return absf(q.y - p.y) > 3.0 or Vector2(q.x - p.x, q.z - p.z).length() > 2.6 or absf(Vector2(yon.x, yon.z).angle_to(Vector2(q.x - p.x, q.z - p.z))) > 1.12):
+		if L.all(func(q: Vector3) -> bool: return absf(q.y - p.y) > 3.0 or Vector2(q.x - p.x, q.z - p.z).length() > 2.6 or absf(Vector2(yon.x, yon.z).angle_to(Vector2(q.x - p.x, q.z - p.z))) > 1.12 + 0.9 / maxf(Vector2(q.x - p.x, q.z - p.z).length(), 0.6)):
 			return p
 	return g + a[0]
