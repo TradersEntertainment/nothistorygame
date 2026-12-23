@@ -1,0 +1,252 @@
+{
+ "sabah": {
+  "gunes_donus": [
+   -14,
+   168
+  ],
+  "gunes_renk": "ffcf98",
+  "gunes_enerji": 1.642,
+  "gok_ust": [
+   0.3302,
+   0.4503,
+   0.6604
+  ],
+  "gok_ufuk": [
+   0.7505,
+   0.6004,
+   0.4503
+  ],
+  "yer_sekme": [
+   0.3002,
+   0.2402,
+   0.1801
+  ],
+  "yangin": [
+   0,
+   0,
+   0
+  ],
+  "poz": 0.9,
+  "sis": 0.0035,
+  "golge_m": 60,
+  "islak": 0,
+  "kisi_k": 1.0,
+  "son": 1.0
+ },
+ "gunduz": {
+  "gunes_donus": [
+   -48,
+   150
+  ],
+  "gunes_renk": "fff4e0",
+  "gunes_enerji": 2.344,
+  "gok_ust": [
+   0.3676,
+   0.4902,
+   0.7108
+  ],
+  "gok_ufuk": [
+   0.5392,
+   0.5637,
+   0.5882
+  ],
+  "yer_sekme": [
+   0.3676,
+   0.3186,
+   0.2451
+  ],
+  "yangin": [
+   0,
+   0,
+   0
+  ],
+  "poz": 0.92,
+  "sis": 0.003,
+  "golge_m": 45,
+  "islak": 0,
+  "kisi_k": 1.0,
+  "son": 1.0
+ },
+ "gunduz_duman": {
+  "gunes_donus": [
+   -46,
+   130
+  ],
+  "gunes_renk": "ffe9cf",
+  "gunes_enerji": 2.46,
+  "gok_ust": [
+   0.5434,
+   0.6365,
+   0.7918
+  ],
+  "gok_ufuk": [
+   0.495,
+   0.585,
+   0.735
+  ],
+  "yer_sekme": [
+   0.56,
+   0.48,
+   0.37
+  ],
+  "yangin": [
+   0.13,
+   0.068,
+   0.026
+  ],
+  "poz": 0.92,
+  "sis": 0.0042,
+  "golge_m": 45,
+  "islak": 0,
+  "kisi_k": 1.0,
+  "sis_bas": 15,
+  "sis_renk": [
+   0.46,
+   0.41,
+   0.345
+  ],
+  "sis_ortam": [
+   15,
+   370,
+   0.47,
+   0.77
+  ],
+  "son": 1.0
+ },
+ "ikindi": {
+  "gunes_donus": [
+   -16,
+   230
+  ],
+  "gunes_renk": "ffd7a6",
+  "gunes_enerji": 2.171,
+  "gok_ust": [
+   0.342,
+   0.456,
+   0.684
+  ],
+  "gok_ufuk": [
+   0.7125,
+   0.5985,
+   0.456
+  ],
+  "yer_sekme": [
+   0.342,
+   0.2707,
+   0.1852
+  ],
+  "yangin": [
+   0,
+   0,
+   0
+  ],
+  "poz": 0.92,
+  "sis": 0.003,
+  "golge_m": 60,
+  "islak": 0,
+  "kisi_k": 1.0,
+  "son": 1.0
+ },
+ "aksam": {
+  "gunes_donus": [
+   -9,
+   -95
+  ],
+  "gunes_renk": "ff9a5a",
+  "gunes_enerji": 2.73,
+  "gok_ust": [
+   0.6749,
+   0.7592,
+   1.4341
+  ],
+  "gok_ufuk": [
+   2.0246,
+   1.2654,
+   0.928
+  ],
+  "yer_sekme": [
+   0.7592,
+   0.5062,
+   0.3374
+  ],
+  "yangin": [
+   0,
+   0,
+   0
+  ],
+  "poz": 0.9,
+  "sis": 0.0035,
+  "golge_m": 60,
+  "islak": 0,
+  "kisi_k": 1.0,
+  "son": 1.0
+ },
+ "gece": {
+  "gunes_donus": [
+   -38,
+   -150
+  ],
+  "gunes_renk": "9fb4ff",
+  "gunes_enerji": 0.935,
+  "gok_ust": [
+   0.051,
+   0.068,
+   0.1445
+  ],
+  "gok_ufuk": [
+   0.068,
+   0.085,
+   0.153
+  ],
+  "yer_sekme": [
+   0.017,
+   0.0204,
+   0.034
+  ],
+  "yangin": [
+   0,
+   0,
+   0
+  ],
+  "poz": 1.1,
+  "sis": 0.012,
+  "golge_m": 22,
+  "islak": 0,
+  "kisi_k": 1.0,
+  "son": 1.0
+ },
+ "firtina": {
+  "gunes_donus": [
+   -50,
+   150
+  ],
+  "gunes_renk": "c8d0dc",
+  "gunes_enerji": 0.252,
+  "gok_ust": [
+   0.42,
+   0.462,
+   0.546
+  ],
+  "gok_ufuk": [
+   0.546,
+   0.588,
+   0.63
+  ],
+  "yer_sekme": [
+   0.168,
+   0.168,
+   0.168
+  ],
+  "yangin": [
+   0,
+   0,
+   0
+  ],
+  "poz": 0.9,
+  "sis": 0.012,
+  "golge_m": 45,
+  "islak": 0.8,
+  "kisi_k": 1.0,
+  "son": 1.0
+ }
+}
