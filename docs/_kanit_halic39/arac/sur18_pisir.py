@@ -34,8 +34,10 @@ def oku(T, x, y, kx, ky):
 ham, kiv, kiv2, surme, mak_r, mak_b = gur(.32, .32, 3, 4), gur(.12, .12, 4, 3), gur(.12, .12, 5, 3), gur(.6, .45, 6, 5, .62), gur(1.6, 1.1, 7, 4), gur(.55, .45, 8, 4, .6)
 yy, xx = np.mgrid[0:NY, 0:NX].astype(np.float32); xx = (xx + .5) / MX; yy = (yy + .5) / MY      # y yukarı (yazarken çevrilir)
 # --- harç: taş yüzünden 16 mm geride, yer yer kabaran ve oyulan, taneli
-hy = -.016 + .0012 * np.clip((surme - .2) / .8, 0, 1) - .005 * np.clip((-surme - .6) / .7, 0, 1) + .0012 * kiv
-h7 = oku(YUK[7], xx, yy, .13, .37); yuk = hy + h7 * .9; rnk = oku(RENK[7], xx, yy, .13, .37) * (.92 + .035 * mak_r + .03 * kiv2)[..., None]
+# bölge bölge ayrı çağın harcı: kimi yerde yüze dek dolu, taşın kenarına taşan açık kireç; kimi yerde yağmurun oyduğu derin, koyu derz (tekdüze derz çizilmiş ızgara okunuyordu)
+dol = gur(2.1, 1.3, 11, 4, .55) + .35 * surme; dolu, oyuk = np.clip((dol - .15) / .9, 0, 1), np.clip((-dol - .25) / .9, 0, 1)
+hy = -.016 + .0125 * dolu + .004 * dolu * np.clip(surme - .3, 0, 1) - .013 * oyuk + .0012 * np.clip((surme - .2) / .8, 0, 1) - .005 * np.clip((-surme - .6) / .7, 0, 1) + .0012 * kiv
+h7 = oku(YUK[7], xx, yy, .13, .37); yuk = hy + h7 * .9; rnk = oku(RENK[7], xx, yy, .13, .37) * (.92 + .035 * mak_r + .03 * kiv2 + .13 * dolu - .16 * oyuk)[..., None]
 puruz = np.full((NY, NX), .95, np.float32); tasm = np.zeros((NY, NX), np.float32)
 
 
@@ -123,7 +125,7 @@ while y < H - .02:
     while x < son - .01:
         w = float(np.clip(h * r.uniform(1.0, 2.4), .20, .85)); kal = son - x
         if kal - w < .20: w = kal if kal < .85 else kal / 2
-        d = r.uniform(.017, .030); alt = 0.
+        d = r.uniform(.017, .030); alt = 0.; q_ = float(dol[int((y + h / 2) * MY) % NY, int((x + w / 2) * MX) % NX]); d = d * (.72 if q_ > .6 else 1.) + (.008 if q_ < -.7 else 0.)
         if any(u < x + w / 2 < v for u, v in ince):
             alt = .062; X = bol(x + .006, x + w - .006, .20, .34)
             for u, v in zip(X, X[1:]):

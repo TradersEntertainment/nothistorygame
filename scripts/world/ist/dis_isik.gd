@@ -122,7 +122,7 @@ void fragment() {
 		a0 *= mix(1.0, dl, leke_duz * (1.0 - smoothstep(0.10, 0.20, lo.r - lo.g)));
 		float kx = abs(mod(d_p.x, kir_yer.z) - 0.5 * kir_yer.z), ks = abs(kx - kir_yer.w), dz_ = kir_yer.x - d_p.z, on = step(d_n.x, d_n.z), perde = on * (1.0 - smoothstep(0.35, 0.6, abs(dz_)));      // kule eksenleri ±aralık/2
 		vec2 q = vec2(on > 0.5 ? d_p.x : d_p.z, d_p.y);
-		float n1 = textureLod(ince_doku, q * vec2(0.31, 0.110) + 0.13, 5.0).r - 0.5, n2 = textureLod(ince_doku, q * vec2(0.83, 0.60) + 0.57, 5.0).r - 0.5, n3 = textureLod(ince_doku, q * 0.12 + 0.3, 4.5).r - 0.5;
+		float n1 = textureLod(ince_doku, q * vec2(0.31, 0.110) + 0.13, 4.0).r - 0.5, n2 = textureLod(ince_doku, q * vec2(0.83, 0.60) + 0.57, 4.0).r - 0.5, n3 = textureLod(ince_doku, q * 0.12 + 0.3, 4.0).r - 0.5;
 		float ak = n1 * 3.4 + n2 * 2.0, ob = n3 * 3.0;      // düşey akıntı (geniş, yumuşak: keskin örnekleme taşı dikey sünmüş gösteriyordu) · iri öbek
 		float ust = perde * smoothstep(kir_yer.y - 3.4 - 2.2 * ob - 3.0 * ak, kir_yer.y - 0.9, d_p.y);
 		float kos = (perde * exp(-max(kx - kir_yer.w, 0.0) / (0.75 + 0.9 * max(ob, 0.0))) + (1.0 - on) * step(0.0, dz_) * (1.0 - smoothstep(kir_yer.y - 0.5, kir_yer.y - 0.05, d_p.y)) * (1.0 - smoothstep(0.1, 0.4, ks)) * exp(-max(dz_, 0.0) / 0.6)) * clamp(0.75 + ak + ob, 0.15, 1.3);

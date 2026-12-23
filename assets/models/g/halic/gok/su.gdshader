@@ -593,7 +593,7 @@ void fragment() {
 					vec4 to_ = vec4(0.0); float tw_ = 0.0;
 					for (int i = 0; i < 9; i++) {
 						vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, mix(0.4, 2.6, kd2)).rgb * kat, vec3(1.0))) / poz * mix(ayna_ton, ayna_ton * vec3(0.56, 0.84, 0.94), kd2);      // bize yaklaştıkça bulanık ve suyun yeşiline çalar
-						e_ *= mix(mix(1.0, 0.66, kd2), 1.0, aw_[i].y); e_ = max(e_, vec3(0.052, 0.041, 0.027) * kd2 / poz);      // diplerin arasındaki gök keskin camgöbeği yama, kapının koyusu lacivert delik okunuyordu
+						float gk_ = kd2 * (1.0 - aw_[i].y); e_ = mix(e_, dot(e_, vec3(0.30, 0.55, 0.15)) * vec3(0.72, 1.0, 1.10), 0.62 * gk_); e_ *= mix(1.0, 0.54, gk_); e_ = max(e_, vec3(0.052, 0.041, 0.027) * kd2 / poz);      // diplerin arasındaki gök keskin camgöbeği yama, kapının koyusu lacivert delik okunuyordu
 						to_ += vec4(mix(yan, e_, au_[i].z), aw_[i].y * au_[i].z) * aw_[i].x; tw_ += aw_[i].x;
 					}
 					dy4 = to_ / max(tw_, 1e-5) * vec4(1.0, 1.0, 1.0, dv_i);
