@@ -91,7 +91,7 @@ func _ready() -> void:
 		c.global_position = K[k][0]
 		c.look_at(K[k][1])
 		# Kişili karelerde oyundaki konuşma anı (bölüm 3, D3_H_17: oyuncuya bakar, planlı el hareketi); JEST = kaçıncı kare, 0: bekleme duruşu
-		var jk := int(OS.get_environment("JEST")) if OS.has_environment("JEST") else 78
+		var jk := int(OS.get_environment("JEST")) if OS.has_environment("JEST") else 120
 		if h.visible and jk > 0:
 			goz.position = c.global_position
 			h.look_target = goz

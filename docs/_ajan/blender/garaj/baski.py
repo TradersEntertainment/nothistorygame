@@ -139,30 +139,30 @@ def notlar(en):
     # 0: 1453?
     im,d,u = not_(420,360,SR); el(im,(40*u,130*u),"1453?",yt(CVB,190*u),K,5); cizgi(d,[(60*u,228*u),(330*u,204*u)],K,7*u,4*u); el(im,(56*u,292*u),"why there?!" if en else "neden orası?!",yt(CV,72*u),M,3)
     # 1: makine eskizi (büyük)
-    im,d,u = not_(640,560,AK); makine(d,320*u,280*u,128*u,M,3.2*u,1.6*u); el(im,(20*u,46*u),"plan no. 7" if en else "taslak no. 7",yt(CVB,56*u),K,2); el(im,(470*u,500*u),"340 turns" if en else "340 sarım",yt(CV,50*u),M,-3); ok(d,(560*u,470*u),(512*u,360*u),M,3*u,False)
+    im,d,u = not_(640,560,AK); makine(d,320*u,280*u,128*u,M,3.2*u,1.6*u); el(im,(20*u,46*u),"plan no. 7" if en else "taslak no. 7",yt(CVB,78*u),K,2); el(im,(400*u,500*u),"340 turns" if en else "340 sarım",yt(CVB,72*u),M,-3); ok(d,(560*u,470*u),(512*u,360*u),M,3*u,False)
     # 2: denklem
-    im,d,u = not_(460,330,KR,True); el(im,(28*u,104*u),"E = mc² (?)",yt(CVB,112*u),M,2); el(im,(34*u,206*u),"m = 78 kg (Tolga)" if False else ("m = me = 78 kg" if en else "m = ben = 78 kg"),yt(CV,64*u),M,1); el(im,(34*u,276*u),"blows the fuse!" if en else "sigorta atar!",yt(CVB,66*u),K,1)
+    im,d,u = not_(460,330,KR,True); el(im,(28*u,104*u),"E = mc² (?)",yt(CVB,112*u),M,2); el(im,(34*u,206*u),"m = 78 kg (Tolga)" if False else ("m = me = 78 kg" if en else "m = 78 kg"),yt(CVB,96*u),M,1); el(im,(34*u,276*u),"blows the fuse!" if en else "sigorta atar!",yt(CVB,92*u),K,1)
     # 3: t = ?
-    im,d,u = not_(340,330,MV); el(im,(36*u,120*u),"t = ?",yt(CVB,128*u),S_,-4); el(im,(40*u,226*u),"t = −40 yrs ✓" if False else ("t = now − 40" if en else "t = şimdi − 40"),yt(CV,60*u),M,-2); el(im,(40*u,284*u),"(or + 40?)" if en else "(yoksa + 40?)",yt(CV,54*u),K,-2)
+    im,d,u = not_(340,330,MV); el(im,(36*u,120*u),"t = ?",yt(CVB,128*u),S_,-4); el(im,(40*u,226*u),"t = −40 yrs ✓" if False else ("t = now − 40" if en else "şimdi − 40"),yt(CVB,80*u),M,-2); el(im,(40*u,284*u),"(or + 40?)" if en else "ya da + 40?",yt(CVB,72*u),K,-2)
     # 4: yapılacaklar
     im,d,u = not_(380,500,KR,True); el(im,(30*u,44*u),"TO DO" if en else "YAPILACAK",yt(CVB,72*u),K,1)
     for i,(t,v) in enumerate((("fuse 30 A",1),("tape × 3",1),("roasted chickpeas",1),("oil the shutter",0),("call the patent office",0),("save time",0)) if en else (("sigorta 30 A",1),("koli bandı × 3",1),("leblebi",1),("kepengi yağla",0),("patent dairesini ara",0),("zamanı kurtar",0))):
         y = (124+i*62)*u; d.rectangle([34*u,y-16*u,64*u,y+14*u],outline=M,width=3*S); el(im,(74*u,y),t,yt(CV,50*u if len(t) > 16 else 58*u),M,0); 
         if v: cizgi(d,[(38*u,y-4*u),(48*u,y+10*u),(74*u,y-30*u)],K,5*u,1.5*u)
     # 5: grafik
-    im,d,u = not_(440,340,AK); ok(d,(50*u,290*u),(410*u,290*u),S_,4*u,False); ok(d,(50*u,290*u),(50*u,36*u),S_,4*u,False); cizgi(d,[((50+x)*u,(286-0.0021*x*x-22*math.sin(x*.05)*(x/330))*u) for x in range(0,330,6)],K,6*u,1.5*u); el(im,(300*u,262*u),"rpm" if en else "devir",yt(CV,50*u),M); el(im,(66*u,56*u),"time" if en else "zaman",yt(CV,54*u),M); el(im,(66*u,126*u),"here!!" if en else "işte burası!",yt(CVB,46*u),K,6); ok(d,(268*u,136*u),(318*u,130*u),K,4*u,False)
+    im,d,u = not_(440,340,AK); ok(d,(50*u,290*u),(410*u,290*u),S_,4*u,False); ok(d,(50*u,290*u),(50*u,36*u),S_,4*u,False); cizgi(d,[((50+x)*u,(286-0.0021*x*x-22*math.sin(x*.05)*(x/330))*u) for x in range(0,330,6)],K,6*u,1.5*u); el(im,(300*u,262*u),"rpm" if en else "devir",yt(CVB,66*u),M); el(im,(66*u,56*u),"time" if en else "zaman",yt(CVB,66*u),M); el(im,(66*u,126*u),"here!!" if en else "burası!",yt(CVB,72*u),K,6); ok(d,(268*u,136*u),(318*u,130*u),K,4*u,False)
     # 6: surlar eskizi
     im,d,u = not_(560,360,KR); Y = 250
     for i in range(4):
         x = 40+i*128; cizgi(d,[(x*u,Y*u),(x*u,110*u),((x+56)*u,110*u),((x+56)*u,Y*u)],S_,4*u,1.5*u); cizgi(d,[(x*u,110*u)]+[((x+j*9.3)*u,(110-(16 if j%2 else 0))*u) for j in range(7)]+[((x+56)*u,110*u)],S_,3*u,1*u)
         if i < 3: cizgi(d,[((x+56)*u,162*u)]+[((x+56+j*12)*u,(162-(12 if j%2 else 0))*u) for j in range(7)],S_,3*u,1*u)
-    cizgi(d,[(20*u,Y*u),(540*u,(Y+4)*u)],S_,4*u,2*u); el(im,(30*u,314*u),"Constantinople, 29 May" if en else "Kostantiniyye, 29 Mayıs",yt(CVB,64*u),M,1); el(im,(330*u,50*u),"DON'T GO!" if en else "GİTME!",yt(CVB,76*u),K,4)
+    cizgi(d,[(20*u,Y*u),(540*u,(Y+4)*u)],S_,4*u,2*u); el(im,(30*u,302*u),"Constantinople, 29 May" if en else "29 Mayıs 1453",yt(CVB,96*u),M,1); el(im,(330*u,50*u),"DON'T GO!" if en else "GİTME!",yt(CVB,92*u),K,4)
     # 7: telefon
-    im,d,u = not_(330,250,SR); el(im,(28*u,72*u),"fuse box:" if en else "sigortacı:",yt(CV,64*u),S_,2); el(im,(28*u,146*u),"0212 · · ·",yt(CVB,72*u),M,2); el(im,(28*u,212*u),"never came" if en else "hiç gelmedi",yt(CV,56*u),K,2)
+    im,d,u = not_(330,250,SR); el(im,(16*u,50*u),"fuse box:" if en else "sigortacı:",yt(CVB,76*u),S_,2); el(im,(16*u,120*u),"0212 · · ·",yt(CVB,92*u),M,2); el(im,(16*u,188*u),"never came" if en else "gelmedi!",yt(CVB,76*u),K,2)
     # 8: halka hesabı
-    im,d,u = not_(420,430,MV,True); cizgi(d,yay(210*u,160*u,120*u,120*u,0,360,60),M,5*u,1.5*u); cizgi(d,yay(210*u,160*u,86*u,86*u,0,360,60),M,4*u,1.5*u); ok(d,(210*u,160*u),(322*u,118*u),K,4*u,False); el(im,(150*u,196*u),"r = 1,02 m",yt(CV,46*u),K,0); el(im,(26*u,330*u),"speed × 3 = noise" if en else "hız × 3 = gürültü",yt(CVB,66*u),M,1); el(im,(26*u,394*u),"(earplugs!)" if en else "(kulak tıkacı!)",yt(CV,54*u),M,1)
+    im,d,u = not_(420,430,MV,True); cizgi(d,yay(210*u,160*u,120*u,120*u,0,360,60),M,5*u,1.5*u); cizgi(d,yay(210*u,160*u,86*u,86*u,0,360,60),M,4*u,1.5*u); ok(d,(210*u,160*u),(322*u,118*u),K,4*u,False); el(im,(150*u,196*u),"r = 1,02 m",yt(CV,46*u),K,0); el(im,(26*u,330*u),"speed × 3 = noise" if en else "hız×3 = gürültü",yt(CVB,88*u),M,1); el(im,(26*u,394*u),"(earplugs!)" if en else "kulak tıkacı!",yt(CVB,72*u),M,1)
     # 9: leblebi
-    im,d,u = not_(330,300,AK); el(im,(24*u,70*u),"Chickpea law:" if en else "Leblebi kanunu:",yt(CVB,56*u),S_,1); el(im,(24*u,144*u),"what falls" if en else "yere düşen",yt(CV,60*u),M,1); el(im,(24*u,200*u),"goes back" if en else "geri gelir",yt(CV,60*u),M,1); el(im,(24*u,258*u),"in time." if en else "zamanla.",yt(CV,60*u),M,1)
+    im,d,u = not_(330,300,AK); el(im,(12*u,50*u),"Chickpea law" if en else "LEBLEBİ:",yt(CVB,80*u),S_,1); el(im,(12*u,122*u),"what falls" if en else "yere düşen",yt(CVB,80*u),M,1); el(im,(12*u,184*u),"goes back" if en else "geri gelir",yt(CVB,80*u),M,1); el(im,(12*u,244*u),"in time." if en else "zamanla.",yt(CVB,80*u),M,1)
     for i,im in enumerate(L): bitir(im,f"not{i}"+en*"_en")
 def cerceve():
     """fotoğrafı eksik çerçeve: sararmış mukavva, güneş görmemiş koyu dikdörtgen iz, köşebent yerleri"""
@@ -205,12 +205,14 @@ def etiketler():
         x,y = kon[0],kon[1]; im.paste(p,(x,y)); kon[0] += a+10; kon[2] = max(kon[2],b); assert y+b < w, ad; ET[ad] = ((x+1.5)/w,1-(y+b-1.5)/w,(x+a-1.5)/w,1-(y+1.5)/w)
     def kart(a,b,renk,f): p = kagit(a*S,b*S,renk,0.5,0.4); f(p,ImageDraw.Draw(p),S); return p
     # kavanoz ve çekmece etiketleri
-    for t in ("VİDA M4","SOMUN","PUL","RONDELA","KLEMENS","YAY","LEHİM","DİRENÇ","CIVATA","BİLYE","PABUÇ","FİŞ"):
-        def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); el(p,(18*u,72*u),t,yt(CVB,58*u if len(t) < 7 else 46*u),(30,36,70),0,0.02)
+    for t in ("VİDA M4","SOMUN","PUL","RONDELA","KLEMENS","YAY","LEHİM","DİRENÇ","CIVATA","BİLYE","PABUÇ","FİŞ","PİM"):
+        def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); el(p,(10*u,74*u),t.split()[0],yt(CVB,92*u),(30,36,70),0,0.02)
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
     for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):
-        p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+(60+9*len(t))*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.03,9*S); koy("koli_"+ad,p)
+        p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+(60+9*len(t))*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.03,9*S)
+        if ad == "atma": p = Image.new("RGB",(430*S,240*S),(176,134,84)); el(p,(10*S,74*S),"ATMA!",yt(PH,118*S),(150,28,22),0,0.03,9*S); el(p,(10*S,180*S),"LAZIM",yt(PH,92*S),(28,24,24),0,0.03,9*S)
+        koy("koli_"+ad,p)
     # dergi kapakları
     for i,(t,al,r1,r2) in enumerate((("RADYO","amatör · sayı 41",(188,58,40),(240,214,150)),("BİLİM","ve gelecek",(28,84,110),(236,226,196)),("ELEKTRİK","teknik mecmua",(216,160,44),(40,44,60)),("USTA","elişi · tamir",(66,104,70),(238,226,190)))):
         p = Image.new("RGB",(300*S,400*S),r1); d = ImageDraw.Draw(p); u = S; d.rectangle([0,0,300*u,96*u],fill=r2); yazi(d,(150*u,48*u),t,yt(OSB,74*u if len(t) < 7 else 60*u),r1,"mm",2*u); yazi(d,(150*u,116*u),al,yt(OS,24*u),r2)

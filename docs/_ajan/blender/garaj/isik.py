@@ -15,7 +15,7 @@ def isiklar(sc, kis=1.0):
     l('POINT',(-3.20,1.932,-0.36),(0,0,0),150,"ffb566",shadow_soft_size=0.030)
     l('POINT',(0,1.30,-1.6),(0,0,0),190,"62e8d2",shadow_soft_size=0.16)
     l('POINT',(-2.665,0.42,2.88),(0,0,0),6.0,"ff9440",shadow_soft_size=0.04)
-    l('POINT',(3.84,2.80,0.45),(0,0,0),42,"ffc68c",shadow_soft_size=0.05)
+    l('POINT',(3.74,2.78,0.45),(0,0,0),38,"ffcf9e",shadow_soft_size=0.10)      # duvardan 26 cm: 16 cm'de duvar lambanın çevresinde sarı-beyaz patlıyordu
     l('AREA',(0,0.030,2.925),(0,0.0,1.9),30,"ff9440",shape='RECTANGLE',size=4.2,size_y=0.035)      # sokak lambası kepenk altından zemine uzanır
     l('POINT',(3.47,2.24,0.05),(0,0,0),0.25,"7dff9a",shadow_soft_size=0.06)
     l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),17,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)

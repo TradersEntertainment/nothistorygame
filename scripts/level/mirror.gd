@@ -88,7 +88,7 @@ void fragment() {
 		float egri = 0.03 * sin(r * 46.0 + k * 2.1);
 		float ke = min(abs(f + egri - 0.04), abs(1.0 + egri - f));
 		float uzun = 0.13 + 0.30 * h1(k + 3.0);
-		float cp = max(length(fwidth(p)) * 0.6, 0.0011);      // çatlak uzaktan da ince bir hat: parça parça görünmez
+		float cp = max(length(fwidth(p)) * 0.42, 0.0007);      // çatlak uzaktan da ince bir hat: parça parça görünmez
 		cizgi = (1.0 - smoothstep(cp * 0.4, cp * 1.4, ke * r * 6.2831853 / dl)) * (1.0 - smoothstep(uzun * 0.75, uzun, r));
 		float hal = abs(r - 0.052 - 0.010 * sin(a * 5.0));
 		cizgi = max(cizgi, (1.0 - smoothstep(0.0004, 0.0013, hal)) * step(0.35, h1(k + 9.0)));
@@ -118,7 +118,7 @@ void fragment() {
 		c = mix(c * 1.12 + 0.012, c, pah);
 		c += vec3(0.10, 0.12, 0.13) * min(1.0, 0.0012 / px) * (1.0 - smoothstep(0.0, max(0.0012, px * 1.6), abs(kn - 0.017)));
 		c = mix(c, vec3(0.05, 0.034, 0.022) * (0.7 + 0.6 * gur(p * vec2(20.0, 160.0))), dusuk);
-		c = mix(c, vec3(0.42, 0.50, 0.50) * (0.25 + dot(c, vec3(0.5))) + 0.02, cizgi * (1.0 - dusuk) * 0.85);
+		c = mix(c, c * 0.22 + vec3(0.008, 0.009, 0.009), cizgi * (1.0 - dusuk) * 0.80);      // çatlak camın içindeki gölgedir: açık çizgi cama yapışmış örümcek ağı gibi okunuyordu
 	}
 	// Kenarlara doğru hafif buğu
 	vec2 e = abs(UV - 0.5) * 2.0;

@@ -5,7 +5,7 @@ import json
 B_ = "/root/is/blender/garaj/baski/"; DIL = [""]      # DIL[0] = "_en": İngilizce baskılar
 def koyu(c, k): return tuple(x*k for x in c)
 def acik(c, k): return tuple(min(1., x*k) for x in c)
-def kalas(h, cila=0.6, eski=1.0, budak=1.0, yag=0.5):
+def kalas(h, cila=0.6, eski=1.0, budak=1.0, yag=0.5, iz=False):
     """geniş kalas: kıvrımlı damar, budak, yağ lekesi, çentik. loc.x = boy"""
     def f(m):
         c = hx(h); L = m.loc; d = m.ayir(L)
@@ -18,9 +18,17 @@ def kalas(h, cila=0.6, eski=1.0, budak=1.0, yag=0.5):
         yl = m.mat('MULTIPLY', m.ara(g2,0.565,0.66), yag); a = m.kar(yl, a, koyu(c,0.13))
         ke = m.mat('MULTIPLY', m.kenar(0.010), m.ara(m.gur(m.dunya,26.,4),0.36,0.62)); a = m.kar(m.mat('MULTIPLY',ke,0.65*eski), a, acik(tuple(x+0.03 for x in c),2.0))
         cn = m.ara(m.vor(m.olc(L,(9.,26.,26.)),1.,'F1'),0.045,0.075,1.,0.); cn = m.mat('MULTIPLY', cn, m.ara(m.gur(L,3.7,3),0.52,0.60)); a = m.kar(m.mat('MULTIPLY',cn,0.8*eski), a, koyu(c,0.18)); a = m.kar(m.mat('MULTIPLY',m.kir(0.09),0.6), a, koyu(c,0.14))
+        if iz:      # iş izleri, yerleri elle (Godot x, z): bardak halkası, lehim yanığı, matkap deliği, testere kesiği, boya kutusunun izi
+            w = m.ayir(m.dunya); gi = m.gur(m.dunya,60.,4,0.6); uz = lambda x,z_: m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('SUBTRACT',w[0],x),2.),m.mat('POWER',m.mat('ADD',w[1],z_),2.)))
+            for x,z_,r,k in ((-3.215,0.93,0.036,0.80),(-3.185,0.985,0.036,0.55),(-3.42,-0.93,0.036,0.65),(-3.24,-0.62,0.036,0.75),(-3.45,1.02,0.036,0.5)): a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',uz(x,z_),r)),0.0012,0.0042,1.,0.),m.ara(gi,0.34,0.56,0.25,1.)),k), a, koyu(c,0.16))
+            for x,z_,r in ((-3.265,0.275,0.013),(-3.225,0.33,0.008),(-3.30,0.505,0.010),(-3.175,0.20,0.006),(-3.235,-0.02,0.009),(-3.36,0.66,0.007)): a = m.kar(m.ara(uz(x,z_),r*2.1,r*2.8,0.45,0.), a, koyu(c,0.34)); a = m.kar(m.ara(uz(x,z_),r*0.75,r*1.35,0.95,0.), a, hx("120b07"))
+            a = m.kar(m.mat('MULTIPLY',m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',uz(-3.34,1.20),0.068)),0.002,0.006,0.85,0.),m.ara(gi,0.44,0.56)), a, hx("2f6f6a")); a = m.kar(m.mat('MULTIPLY',m.ara(uz(-3.235,1.235),0.010,0.013,1.,0.),0.8), a, hx("2f6f6a")); a = m.kar(m.mat('MULTIPLY',m.ara(uz(-3.262,1.275),0.004,0.006,1.,0.),0.8), a, hx("2f6f6a"))
+            for x,z_ in ((-3.16,1.42),(-3.19,1.455),(-3.145,1.49),(-3.23,1.40),(-3.16,-1.32),(-3.20,-1.30),(-3.155,-1.27)): a = m.kar(m.ara(uz(x,z_),0.0030,0.0045,1.,0.), a, hx("0d0805"))
+            for x,z_,c_,s_,l in ((-3.10,1.30,0.96,0.28,0.085),(-3.10,1.265,0.99,0.14,0.060),(-3.11,1.335,0.92,-0.39,0.070),(-3.10,-0.80,0.97,0.24,0.075),(-3.12,-0.845,0.99,-0.10,0.050),(-3.33,0.80,0.40,0.92,0.095),(-3.30,0.83,0.55,0.83,0.060)):
+                dx,dz_ = m.mat('SUBTRACT',w[0],x),m.mat('SUBTRACT',m.mat('MULTIPLY',w[1],-1.),z_); en = m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('MULTIPLY',dx,s_),m.mat('MULTIPLY',dz_,c_))); bo = m.mat('ABSOLUTE',m.mat('ADD',m.mat('MULTIPLY',dx,c_),m.mat('MULTIPLY',dz_,s_))); ks = m.mat('MULTIPLY',m.ara(en,0.0008,0.0021,1.,0.),m.ara(bo,l*0.8,l,1.,0.)); a = m.kar(m.mat('MULTIPLY',ks,0.85), a, koyu(c,0.15))
         hh = m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',hal,0.12), m.mat('MULTIPLY',lif,0.40)), m.mat('ADD', m.mat('MULTIPLY',cn,2.2*eski), m.mat('MULTIPLY',kn,0.7)))
         return m.son(a, m.karf(yl, m.karf(m.ara(lif,0.3,0.8), cila-0.08, min(1,cila+0.18)), 0.30), 0., hh, 0.0014, bevel=0.004)
-    return _bir("kalas"+h+str(cila)+str(eski)+str(yag), f)
+    return _bir("kalas"+h+str(cila)+str(eski)+str(yag)+("iz" if iz else ""), f)
 def duvar2(ust="b3a78c", alt="2f5358", h=1.22, sag=False):
     """üstü eskimiş krem badana, altı petrol yağlı boya; seyrek dökülme, altında sıva ve az tuğla"""
     def f(m):
@@ -53,7 +61,7 @@ def zemin2():
         ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(0.16,w,m.n_renk(w,2.6)),0.50,'DISTANCE_TO_EDGE'),0.,0.0026,1.,0.), m.ara(m.gur(w,0.5,3),0.53,0.60)); a = m.kar(m.mat('MULTIPLY',ct,0.7), a, hx("24221f"))
         # yağ lekeleri (yerleri elle): (x, z, yarıçap)
         kay = m.gur(w,2.6,5,0.6); yag = 0.
-        for x,z_,r,k in ((1.75,0.95,0.40,.85),(-0.95,1.62,0.15,.45),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8)):
+        for x,z_,r,k in ((1.75,0.95,0.40,.85),(-0.95,1.62,0.15,.45),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8),(2.18,-0.62,0.075,.95),(2.30,-0.48,0.040,.95),(2.46,-0.30,0.055,.95),(2.62,-0.20,0.16,.8),(1.98,-0.20,0.035,.9),(1.55,-0.05,0.10,.75),(-2.20,-0.55,0.09,.85),(-1.72,-0.95,0.045,.85),(-1.45,0.35,0.05,.8)):
             u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('SUBTRACT',X,x),2.), m.mat('POWER',m.mat('SUBTRACT',Z,z_),2.))); u_ = m.mat('ADD', m.mat('DIVIDE',u_,r), m.mat('MULTIPLY',m.mat('SUBTRACT',kay,0.5),1.5)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY', m.ara(u_,0.62,1.08,1.,0.), k))
         dam = m.mat('MULTIPLY', m.ara(m.vor(w,7.),0.05,0.10,1.,0.), m.ara(m.gur(w,0.7,3),0.55,0.62)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY',dam,0.8)); a = m.kar(m.mat('MULTIPLY',yag,0.58), a, hx("25211c"))
         # lastik izleri: kepenkten içeri iki şerit
@@ -66,10 +74,10 @@ def zemin2():
         # su: kapının sol yanında birikinti + alttan sızan ince dil
         su = 0.; dl = m.gur(w,1.5,4,0.55)
         for x,z_,rx,rz in ((-1.05,2.86,0.60,0.055),(0.75,2.88,0.45,0.040)):
-            u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',X,x),rx),2.), m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',Z,z_),rz),2.))); u_ = m.mat('ADD',u_,m.mat('MULTIPLY',m.mat('SUBTRACT',dl,0.5),0.75)); su = m.mat('MAXIMUM',su,m.ara(u_,0.80,0.90,1.,0.)); isl = m.ara(u_,0.9,1.35,1.,0.) if x == -1.05 else m.mat('MAXIMUM',isl,m.ara(u_,0.9,1.35,1.,0.))
+            u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',X,x),rx),2.), m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',Z,z_),rz),2.))); u_ = m.mat('ADD',u_,m.mat('MULTIPLY',m.mat('SUBTRACT',dl,0.5),0.75)); su = m.mat('MAXIMUM',su,m.ara(u_,0.45,1.00,1.,0.)); isl = m.ara(u_,0.9,1.35,1.,0.) if x == -1.05 else m.mat('MAXIMUM',isl,m.ara(u_,0.9,1.35,1.,0.))
         a = m.kar(m.mat('MULTIPLY',isl,0.42), a, hx("2a2825")); a = m.kar(m.mat('MULTIPLY',su,0.45), a, hx("1c1b1a")); a = m.kar(m.mat('MULTIPLY',m.kir(0.40),0.55), a, hx("171512"))
-        p = m.karf(g2,0.40,0.66); p = m.karf(m.ara(mala,0.45,0.7),p,0.72); p = m.karf(m.mat('MULTIPLY',yag,0.9),p,0.34); p = m.karf(isl,p,0.36); p = m.karf(su,p,0.035)
-        hh = m.mat('MULTIPLY', m.mat('SUBTRACT',1.,su), m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',mala,0.55), m.mat('MULTIPLY',ince,0.16)), m.mat('MULTIPLY', m.mat('MAXIMUM',m.mat('MULTIPLY',ct,0.35),derz),3.0)))
+        p = m.karf(g2,0.40,0.66); p = m.karf(m.ara(mala,0.45,0.7),p,0.72); p = m.karf(m.mat('MULTIPLY',yag,0.9),p,0.34); p = m.karf(isl,p,0.42); p = m.karf(su,p,0.24)      # su birikintisi ayna gibi kepengi yansıtıp keskin turuncu dil bırakıyordu: nemli leke yeter
+        hh = m.mat('MULTIPLY', m.mat('SUBTRACT',1.,m.mat('MULTIPLY',su,0.6)), m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',mala,0.55), m.mat('MULTIPLY',ince,0.16)), m.mat('MULTIPLY', m.mat('MAXIMUM',m.mat('MULTIPLY',ct,0.35),derz),3.0)))
         return m.son(a,p,0.,hh,0.0018,bevel=0.002)
     return _bir("zemin2", f)
 def tavan2(h="8d877b"):

@@ -251,12 +251,12 @@ def makine():
         # kaide: iki kademeli sekizgen, baklavalı üst, tehlike şeridi, cıvata, ışık oluğu
         S8 = lambda r_,y0,y1,mt,p=0.008: levha([(math.cos(TAU*(i+.5)/8)*r_,math.sin(TAU*(i+.5)/8)*r_) for i in range(8)],y1-y0,(0,(y0+y1)/2,0),mt,(-90,0,0),p)
         # yalnız görünen halka: örtülen üst yüzler (4 m²) doku atlasının çeyreğini yiyordu
-        for r0,r1,y0,y1,mt in ((1.05,1.16,0.0,0.055,KARA),(0.80,1.09,0.050,0.095,GRI)): torna([(r1,y0),(r1,y1-0.008),(r1-0.0025,y1-0.0025),(r1-0.009,y1),(r0,y1)],(0,0,0),mt,(0,22.5,0),n=8)
+        for r0,r1,y0,y1,mt in ((1.05,1.235,0.0,0.055,KARA),(0.80,1.183,0.050,0.095,GRI)): torna([(r1,y0),(r1,y1-0.008),(r1-0.0025,y1-0.0025),(r1-0.009,y1),(r0,y1)],(0,0,0),mt,(0,22.5,0),n=8)
         torna([(0.0,0.118),(0.835,0.118),(0.845,0.112),(0.845,0.095)],(0,0,0),z.izgara(),n=64); torna([(0.955,0.095),(0.955,0.112),(0.965,0.118),(1.0,0.118),(1.01,0.110),(1.01,0.095)],(0,0,0),CEL,n=64)
         torna([(0.858,0.106),(0.945,0.106),(0.945,0.100),(0.858,0.100)],(0,0,0),z.isikli(NANE,2.4,"bff8e6"),n=64,kapali=True); torna([(0,0.1215),(0.20,0.1215),(0.215,0.119)],(0,0,0),z.isikli(NANE,2.0,"bff8e6"),n=48); simit(0.225,0.009,(0,0.120,0),PIR,n=48,m=8); [simit(r_,0.0042,(0,0.123,0),KRM,n=44,m=6) for r_ in (0.060,0.108,0.156)]; [boru([(math.cos(TAU*k/8)*0.060,0.123,math.sin(TAU*k/8)*0.060),(math.cos(TAU*k/8)*0.220,0.122,math.sin(TAU*k/8)*0.220)],0.0036,KRM,6,False) for k in range(8)]; [boru([(math.cos(TAU*(k+.5)/24)*0.858,0.1085,math.sin(TAU*(k+.5)/24)*0.858),(math.cos(TAU*(k+.5)/24)*0.946,0.1085,math.sin(TAU*(k+.5)/24)*0.946)],0.0046,CEL,6,False) for k in range(24)]
         for k in range(8):
             a = 360*k/8; c_,s_ = math.cos(math.radians(a)),math.sin(math.radians(a))
-            with ic((c_*1.035,0.098,s_*1.035),(0,90-a,0)): kutu((0.60,0.026,0.105),(0,0.008,0.012),z.serit(),pah=0.005); [vida((x,0.021,0.012),CEL,0.014) for x in (-0.26,0.26)]
+            with ic((c_*1.022,0.098,s_*1.022),(0,90-a,0)): kutu((0.60,0.026,0.105),(0,0.008,0.012),z.serit(),pah=0.005); [vida((x,0.021,0.012),CEL,0.014) for x in (-0.26,0.26)]
         for k in range(12): a = TAU*(k+.5)/12; vida((math.cos(a)*0.982,0.117,math.sin(a)*0.982),KRM,0.011)
         for sx in (-1,1):
             with ic((sx*1.38,0,-0.3)):
