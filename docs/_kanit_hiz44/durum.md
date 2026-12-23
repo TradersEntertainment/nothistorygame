@@ -26,10 +26,10 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
   - Eşdeğerlik (yerel / GDScript): Linux karma 8 kişi 1100/1100, konuşma 105/105, merdiven 155/155 kare bit aynı. Windows (resmî ikili, wine): düzenleyici karma 360/360, yayın çalıştırıcısı yürüyüş 105/105 bit aynı; matematik sınaması farklı=0. Linux yayın çalıştırıcısı 105/105
   - Windows ile Linux birbirine bit aynı DEĞİL (87 mm'ye kadar); aynı fark yerel kod hiç yokken de var, bu işten gelmiyor. Nedeni aranmadı
   - Sınama listesi yerel yolla 10/10: 3, 10a, 12:nihat, 13:city, 26, 43o, el_esya, klip_dongu (158 model), ayak_kayma, PARSECHECK; SCRIPT ERROR 0
-  - Sınama listesi kitaplıksız (GDScript yolu, birleşik ağaç): 9/10 PASS; **26 henüz sonuç vermedi** (560 sn sınırına takıldı, makine yükü 9; uzun sınırla yeniden koşuyor)
+  - Sınama listesi kitaplıksız (GDScript yolu, birleşik ağaç): 9/10 PASS; 26 önce 560 sn'lik takılma sınırına takıldı (makine yükü 9), 1700 sn sınırla yeniden koşuldu: 498 sn'de PASS
   - DLL: `docs/_kanit_hiz44/win/` (4.791.296 bayt, sha256 `7360e2dd…caf9a`; kullanım `win/OKU.md`). **Gerçek Windows'ta, ekranla ve Defender ile denenmedi**
   - Yolda bulunan iki Windows hatası: `C:\\…` yolu `.gdextension` içinde kaçış imi sayılıyordu; `autocrlf` md5 denetimini bozuyordu. İkisi de kitaplığı uyarıyla devre dışı bırakırdı
-  - 158 model × bütün hareketler dökümü ve kare (resim) farkı: **ölçülmedi**
+  - 158 model × bütün hareketler dökümü ve kare (resim) farkı: o gün ölçülmedi; 19:30 kaydında
 - 18:20 · **takılma kareleri** (`takilma.md`; birer koşu, başsız, çizim ve GPU ölçülmedi) · hedef (en kötü kare ≤ 2× ortanca) **beş bölümün hiçbirinde tam tutmadı**
   - Giden: 12'de kâğıt el değiştirirken 260-310 ms'lik 10-12 karelik dizi (en kötüsü 116), 13'te ordugâh kurulumu 853/874 → 131/184 (ikisi de soğuk), 20'de kalkan yüklemesi 581 → 73, kalabalık sohbetinin ve gedik onarımının ağaç taraması
   - Duran: toplu doğuşlar (20 kare 38 ve 362, 26 kare 823), 13 kare 105 (soğuk 835 → 867, değişmedi), 43o kare 3-16
@@ -37,3 +37,16 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
   - `e0d5c27df` 20 ve 26'nın kurulumuna ~1,1 sn ekliyor (hesap, ölçüm değil)
 - **ALINABİLİR** (GDScript, kitaplıksız yolda da kazanç; tabanla bit aynı): `29648ea7d`, `941a3d990`, `3c56dbd69`, `f14e05d1e`, `dd5925b4f`, `be2ed611b`; birlikte `13ab3c050`+`6fc95bd4e`. `e0d5c27df` nesne kimliklerini kaydırıyor: evreler sabitlenince (`tests/_hiz44/kimliksiz.py`) 1100/1100 aynı
 - `941a3d990`'ın süresi: duran -%3, konuşan +%2 ölçüldü; gürültü içinde, **kazanç kanıtlanmadı**
+
+- 19:30 · **eşdeğerlik kapısı bütünüyle koşuldu** · `wip/birlesik44` (db56218cd) alındı · yerel yolda 353/355 işlev (kalan ikisi `_sark_en_hesap`, `_yakin_evre`)
+  - 158 model × dur, yürü, koş, dön, konuş, yürürken konuş, eşya, otur, taşı (`karma`, 1100 kare): 16/16 dilim, her karede **bit aynı**. 158 model × tırmanma (175 kare): 8/8 dilim bit aynı
+  - Windows (resmî düzenleyici ikilisi, wine): karma 8 kişi 1100/1100 bit aynı, matematik sınaması farklı=0
+  - Resim (1280×720, yazılımla çizim, gölge ve meşale ışığıyla): karma 22/22, tırmanma 11/11 kare **0/255 fark** (`hiz.tscn mod=kare`, `kare_kiyas.py`). Yalnız 8 ve 6 model; 158'in resmi çekilmedi
+  - İlk resim kıyası HATA vermişti (194/255'e varan). Neden: kitaplığı yalnız yeni yola yüklüyordum, nesne kimlikleri kaydı, evreler ayrıldı. İki yol da yükleyince fark sıfır. Yani kitaplıklı ve kitaplıksız oyun birbirine göre **farklı rasgele evreden** başlar (kollar birkaç cm); iki açılış arasında nesne sayısı değiştiğinde eskiden de öyleydi
+  - Sınama listesi, bir önceki kayıtta (5f63230e6): yerel yolla 10/10, kitaplıksız 10/10 PASS, SCRIPT ERROR 0 (26: 656 ve 677 sn, makine doluydu). Son ağaçta yeniden koşuyor
+  - Ne değişti: dizi/sözlük/dize/`Variant` kopyası ve yıkımı motora gitmeden (yerleşim açılışta sınanır, tutmazsa GDScript yolu); sabit anahtarlar işaretçiyle bulunur; boş sözlük sorguları yerinde; aynı konum yeniden yazılmaz
+  - Denenip bırakılan: aynı **dönüşün** yeniden yazılmasını atlamak (yazışların %18'i). Tırmanmada 0,0014 mm / 0,00025° fark çıkardı; kazancı ~%0,4'tü
+  - Süre (`5f63230e6`, 16 yakın kişi, iki yol aynı anda, 2 tekrar, yük ~2-3): kare içinde `g_deri` aktarımı yürüyen 0,67 → 0,14-0,15 ms/kişi (0,21-0,22), konuşan 0,78-0,80 → 0,18-0,21 (0,23-0,26), duran 0,63 → 0,16 (0,25, tek ölçüm); kişinin bütün işlemci süresi 0,26-0,30 kat. Son kaydın süresi **henüz ölçülmedi** (makine dolu)
+  - Yeni DLL `win/` altında: 7.712.256 bayt, sha256 `ce6af182…3a97b`
+- 19:30 · **paketleme kararı: B** (kitaplık paketin içinde, ilk açılışta `user://hiz/<özet>/`). Tartı, denenen bozulma hâlleri ve `release.yml` önerisi: `YAYIN_ONERISI.md`. A (motorun içinde) sonuna kadar denenmedi; Defender ve gerçek Windows denenemedi
+- 19:30 · **ekran dışı ve uzak kişi: hazır değil** (`097a3a8b2`, dalda yok). Ekran dışı 635 → 46 µs (1/15), 60 m 197 → 90 µs, gizli 11 µs. Ama 26'da el denetimi 1 yerine 3 ve 5 satır verdi, 60 m'de yürüyenin adım evresi kayıyor. Neden aranıyor

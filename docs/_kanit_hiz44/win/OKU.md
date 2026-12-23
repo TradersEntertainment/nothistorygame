@@ -1,6 +1,6 @@
 # Windows yerel kitaplığı (ölçüm için)
 
-`hiz.windows.x86_64.dll` · 4791296 bayt · sha256 `7360e2dda1285d98a1d9000274d1365a444d46c1ed0c8ae6377fad0eaefcaf9a`
+`hiz.windows.x86_64.dll` · 7712256 bayt · sha256 `ce6af18242d7b4dbd133335311bb190c1018567141984debe36ee84a4cc3a97b` · betikler: `deae15691`
 
 Kullanım (yayın çalıştırıcısı ya da düzenleyici, bu kaydın betikleriyle):
 
@@ -8,6 +8,8 @@ Kullanım (yayın çalıştırıcısı ya da düzenleyici, bu kaydın betikleriy
 set GDERI_HIZ_KIT=C:\yol\hiz.windows.x86_64.dll
 ```
 
+- **Kıyasta iki yolda da `GDERI_HIZ_KIT` verilmeli.** Yüz ve kol evreleri nesne kimliğinden türüyor; kitaplık yalnız birinde yüklenirse
+  kimlikler kayar, iki koşu farklı evreden başlar (kollar birkaç cm ayrı görünür) ve bu, hesap farkı sanılır.
 - Açıldıysa çıktıda `HIZ yerel yol açık` yazar. **Bu satır yoksa ölçülen eski (GDScript) yoldur.**
 - Eski yolla kıyas: aynı değişken dururken `GDERI_HIZ0=1`.
 - DLL yalnız bu kaydın `scripts/` hâliyle çalışır. Çevrilen betiklerden biri değişirse `kitaplık bayat` yazar, GDScript yolu koşar.
