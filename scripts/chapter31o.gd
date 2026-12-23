@@ -559,7 +559,7 @@ func _house_loop() -> bool:
 					if _late() and beam_falls == 0:
 						input = 1.0
 					fwd = 1.0
-				var wob := sin(Time.get_ticks_msec() * 0.0021) * 0.35 + sin(Time.get_ticks_msec() * 0.0057) * 0.2
+				var wob := sin(GameState.play_time * 2.1) * 0.35 + sin(GameState.play_time * 5.7) * 0.2      # duraklatmada akmaz
 				bal += (wob * 0.6 + input * 1.5) * dt * (1.0 + s * 0.6)
 				s = clampf(s + maxf(fwd, 0.0) * dt / 5.0, 0.0, 1.0)
 				# İki çatırdama: kiriş 10 cm çöker, ibre sıçrar, kıvılcım

@@ -627,7 +627,7 @@ func _pose_hands(a: float, push: float) -> void:
 		var k := _yakala_t / YAKALA_SURE
 		darbe = Vector3(0.0, 0.05 * k * k - 0.025 * sin(k * PI), -0.05 * k * k)
 	var y := _yorgunluk()
-	var tm := Time.get_ticks_msec() * 0.001
+	var tm := GameState.play_time      # duraklatmada akmaz
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
 		var titre := Vector3(sin(tm * 41.0 + i * 1.7), sin(tm * 37.0 + i * 2.9), 0.0) * 0.006 * y * y

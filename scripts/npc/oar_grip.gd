@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 	var ph: float = rig.row_phase if rig else phase
 	var resting := ph <= Rig.ROW_REST + 0.5
 	if ph < 0.0 and not resting:
-		ph = fmod(Time.get_ticks_msec() * 0.001 * TEMPO, 1.0)
+		ph = fmod(GameState.play_time * TEMPO, 1.0)      # duraklatmada akmaz
 	_w = move_toward(_w, 0.0 if resting else 1.0, delta * 1.5)
 	# Çekiş: r 1 yakalayış (sap önde) → 0 bitiş; depth 1 pala suda
 	var rp: float

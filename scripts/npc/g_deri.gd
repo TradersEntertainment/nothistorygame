@@ -649,7 +649,23 @@ func _aynasiz(gir: bool) -> void:
 			_ayna_n.scale.x = -1.0 if model != null else 1.0
 
 
+## İŞLENEN KARE: motorun kare sayısı, bu kişinin işlemediği kareler (duraklatma, donan dünya) düşülmüş. "Son hesaptan bu yana
+## geçen süre" bununla ölçülür: motorun sayısıyla duraklatmada geçen kareler de sayılıyor, oyun sürünce ilk karede süre 0,25 sn'ye
+## kırpılıp geçişin ortasındaki kol 13-23° atlıyordu
+var _durak_k := 0
+var _pr_kare := -1
+
+func _kare_no() -> int:
+	var k := Engine.get_process_frames()
+	# Sürme karesinde kişinin _process'inden önce de sorulabilir: işlenmeyen kareler burada da düşülür
+	return k - _durak_k - (maxi(k - _pr_kare - 1, 0) if _pr_kare >= 0 else 0)
+
+
 func _process(delta: float) -> void:
+	var pk := Engine.get_process_frames()
+	if _pr_kare >= 0:
+		_durak_k += maxi(pk - _pr_kare - 1, 0)
+	_pr_kare = pk
 	_isledi = true
 	# Katman 1 (animasyon karıştırıcısı) yereldir; aynasız pencere yalnız kurulumda (ölçüler) ve _son'da gerekir
 	var kurulum := not _hazir
@@ -899,7 +915,7 @@ var _anlik_gecerli := false
 func _kol_anlik() -> void:
 	if _kol_anlik0 or skel == null or not _kol_anlik_gerek():
 		return
-	var f := Engine.get_process_frames()
+	var f := _kare_no()
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol":
 			continue
@@ -925,7 +941,7 @@ func _kol_anlik_gerek() -> bool:
 
 ## Karışım başlangıcının saklanan kol pozu (_kol_anlik) bu güncelleme döngüsündense o (başsızda aktarım bir sonraki karede)
 func _kol_anlik_taze(z: Dictionary) -> bool:
-	return not _kol_anlik0 and z.has("an_q") and int(z["an_f"]) >= Engine.get_process_frames() - 1
+	return not _kol_anlik0 and z.has("an_q") and int(z["an_f"]) >= _kare_no() - 1
 
 
 ## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor). Yarım saniyede bir: bebeğin başına sonradan
@@ -3707,7 +3723,7 @@ func _yen_guncelle() -> void:
 		_yen_hazirla()
 		if _yen.is_empty():
 			return
-	var kare := Engine.get_process_frames()
+	var kare := _kare_no()
 	var dt := clampf(float(kare - _yen_kare) * get_process_delta_time(), 0.0, 0.25) if _yen_kare >= 0 else 0.0
 	if kare == _yen_kare and not YEN_KARE0:
 		# Aynı karede ikinci çağrı (YEN_KARE0): karenin ilk çağrısından önceki durumla, son pozla yeniden (tek adım)
@@ -6484,7 +6500,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -7489,7 +7505,7 @@ func _son_ic() -> void:
 			kx[0] = kb.x * 0.42 * (-1.0 if z["yan"] == "l" else 1.0)
 			if rig.activity == "write" and z["yan"] == "r":
 				# Yazan el: kalemin ucu sağ sayfanın ortasında küçük satırlar çizer, el kalem boyu kadar yukarıda
-				var tz := Time.get_ticks_msec() * 0.001
+				var tz := GameState.play_time      # duraklatmada akmaz (sürünce el atlamasın)
 				kx[0] = kb.x * (0.2 + 0.05 * sin(tz * 1.3))
 				kx[2] = kb.z * 0.12 * sin(tz * 0.45)
 				_yazi_ucu = ok.global_transform * (kc + kx + Vector3(0, kb.y * 0.5, 0))
@@ -8269,6 +8285,23 @@ func _duz_sinir(ad_k: String, q: Quaternion, dt: float, kare: int) -> Quaternion
 			q = o.slerp(q, en / d)
 	_duz_iz[ad_k] = [q, kare]
 	return q
+
+
+## Hız sınırlı düzeltmenin (r1 ön kol, rw bilek) o koldaki kalanı: ağırlık 0,2 sn'de sıfıra iniyor, sınırlayıcı ise düzeltmeyi
+## DUZ_DON_HIZ ile söndürüyor; döngü yalnız ağırlığa bakıp çıkınca kalan (nihat2 bilek 14,5°, fatih sol el 12°) yürüyüşten konuşmaya
+## ya da kilide geçişin son karesinde bir anda bırakılıyordu. Kalan sönene dek kol işlenir. GDERI_DUZKALAN0=1: eskisi
+static var _duzkalan0 := OS.has_environment("GDERI_DUZKALAN0")
+
+func _duz_kalan(y: String, kare: int) -> bool:
+	if _duzkalan0 or not _kalkik:
+		return false
+	for k: String in ["r1", "rw"]:
+		var e: Array = _duz_iz.get(y + k, [])
+		if not e.is_empty() and kare - int(e[1]) <= 12 and 1.0 - absf((e[0] as Quaternion).w) > 1e-6:
+			return true
+	return false
+
+
 ## Rad/sn: salınan kolda taban bulunmayınca yumuşatılmış tabanın inişi
 const SALLA_TABAN_INIS := 0.5
 ## W20 FX-F KOŞU KOLU YANA AÇIK (alan F; koşuda abd 33-39°: kol_dinamik k0 asker_yeniceri L4..37 R6..38, nihat2 5..33, hikmet R 31):
@@ -8317,7 +8350,7 @@ var _sl_taban := {}
 func _kol_salla(katman1: bool, bacak_w := 1.0) -> void:
 	if not _fxb:
 		return
-	var kare := Engine.get_process_frames()
+	var kare := _kare_no()
 	var dt := clampf(float(kare - _sl_kare) * get_process_delta_time(), 0.0, 0.25) if _sl_kare >= 0 else 0.0
 	_sl_kare = kare
 	# Karışımın tabanı için çağrıldıysa aynı karede katman 2 çağrısı da var: kol engelinin süresini o ilerletir
@@ -9061,7 +9094,7 @@ var _fxd_parmak_k := -1
 
 
 func _fxd_parmak() -> void:
-	var kare := Engine.get_process_frames()
+	var kare := _kare_no()
 	if _fxd0 or kare == _fxd_parmak_k:
 		return
 	var dt := clampf(float(kare - _fxd_parmak_k) * get_process_delta_time(), 0.0, 0.25) if _fxd_parmak_k >= 0 else 0.0
@@ -9164,7 +9197,7 @@ var _fxd_onde_rng: RandomNumberGenerator = null
 func _fxd_onde(katman1: bool) -> void:
 	if _fxd0 or _onde0 or not ad in ONDE_MODEL:
 		return
-	var kare := Engine.get_process_frames()
+	var kare := _kare_no()
 	if kare != _fxd_onde_k:
 		var dt := clampf(float(kare - _fxd_onde_k) * get_process_delta_time(), 0.0, 0.25) if _fxd_onde_k >= 0 else 0.0
 		_fxd_onde_k = kare
@@ -9282,7 +9315,7 @@ func _kol_sark3(katman1: bool) -> void:
 	_fxd_parmak()
 	if _sark_yok:
 		return
-	var kare := Engine.get_process_frames()
+	var kare := _kare_no()
 	if _sark_hafif_yaz(katman1, kare):
 		return
 	var dt := clampf(float(kare - _sark_kare) * get_process_delta_time(), 0.0, 0.25) if _sark_kare >= 0 else 0.0
@@ -9389,7 +9422,8 @@ func _kol_sark3(katman1: bool) -> void:
 		var gb := _bilek_w * kol_g * (1.0 if katman1 or _bilek_k2 else 0.0)
 		var dur: Array = _sark_dur.get(y, [])
 		var sur := not dur.is_empty() and kare - int(dur[3]) <= 12
-		if gerek <= 0.0 and gb <= 0.0 and gerek_f <= 0.0 and (not sur or (absf(float(dur[1])) < 1e-4 and (dur.size() < 16 or absf(float(dur[14])) < 1e-4))):
+		if gerek <= 0.0 and gb <= 0.0 and gerek_f <= 0.0 and (not sur or (absf(float(dur[1])) < 1e-4 and (dur.size() < 16 or absf(float(dur[14])) < 1e-4))) \
+				and not _duz_kalan(y, kare):
 			_sark_dur.erase(y)
 			continue
 		var q0 := g0.basis.orthonormalized().get_rotation_quaternion()
@@ -10957,7 +10991,7 @@ func _yont_ucler():
 			sol_el.y = yy
 			sol_el += f * 0.1 * k
 			_yont_yon = (f * 0.85 + sag * 0.45 - Vector3.UP * 0.08).normalized()
-	var tz := Time.get_ticks_msec() * 0.001
+	var tz := GameState.play_time      # duraklatmada akmaz (sürünce el atlamasın)
 	var ph := fmod(tz * 0.9, 1.0)
 	var push := smoothstep(0.0, 0.7, ph) if ph < 0.7 else 1.0 - (ph - 0.7) / 0.3
 	var sag_el := sol_el + _yont_yon * (0.26 + 0.12 * push) * k + Vector3.UP * 0.035 * k - sag * 0.02 * k
@@ -13867,13 +13901,13 @@ static var FXE_DINLEN := not OS.has_environment("GDERI_FXE0") and not OS.has_env
 const DINLEN_GECIS := 0.4
 
 func _dinlen_yumusat(node: Node3D, w: float) -> float:
-	var f := Engine.get_process_frames()
+	var sn := GameState.play_time      # oyun saati: duraklatmada akmaz (eşya elden ele geçer, kişinin kendi sayacı olmaz)
 	if not node.has_meta("gd_dn_w"):
 		node.set_meta("gd_dn_w", w)
-		node.set_meta("gd_dn_f", f)
+		node.set_meta("gd_dn_sn", sn)
 		return w
-	var dt := clampf(float(f - int(node.get_meta("gd_dn_f"))) * get_process_delta_time(), 0.0, 0.5)
-	node.set_meta("gd_dn_f", f)
+	var dt := clampf(sn - float(node.get_meta("gd_dn_sn")), 0.0, 0.5)
+	node.set_meta("gd_dn_sn", sn)
 	var ws := move_toward(float(node.get_meta("gd_dn_w")), w, dt / DINLEN_GECIS)
 	node.set_meta("gd_dn_w", ws)
 	return ws
@@ -16015,7 +16049,7 @@ var _yuk_sw := 0.0
 var _yuk_sf := -1
 
 func _yuk_salla(yuk: Node3D, yan: Vector3) -> Vector3:
-	var f := Engine.get_process_frames()
+	var f := _kare_no()
 	if int(yuk.get_meta("fxe_salla_f", -1)) == f:
 		return Vector3.ZERO      # öbür kol bu karede kaydırdı (mer zaten kaymış yerden)
 	yuk.set_meta("fxe_salla_f", f)
@@ -16887,7 +16921,7 @@ func _kalkan_yerlestir() -> void:
 	var hx := Transform3D(Bs * (iz["duz"] as Basis), hedef - Bs * L)
 	if n.has_meta("kalkan_kalk"):
 		# G38: ön koldaki kalkan başın üstüne kayarak kalkar (BattleExtras.kalkan_kaldir); eller kalkanla gider
-		var kf := Engine.get_process_frames()
+		var kf := _kare_no()
 		var kg := kf - int(n.get_meta("kalkan_f", kf))
 		if not n.has_meta("kalkan_x0") or kg > KALKAN_ARA:
 			# Yeni kaldırış ya da yarıda kesilmiş (siper bitti, kişi gizlendi): kalkanın şimdiki yerinden

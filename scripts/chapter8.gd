@@ -398,7 +398,7 @@ func _patrol(delta: float) -> void:
 		var st: Dictionary = _state[k]
 		if st["wait"] > 0.0:
 			st["wait"] -= delta
-			a.rotation.y += sin(Time.get_ticks_msec() * 0.002 + k) * delta * 1.2
+			a.rotation.y += sin(GameState.play_time * 2.0 + k) * delta * 1.2
 		elif _walk(a, st["path"], 1.25, delta):
 			# Durakta biraz durup bakınır, sonra bir sonraki durağa (reyonların çevresinden dolanarak)
 			st["post"] = (int(st["post"]) + 1) % POSTS[k].size()

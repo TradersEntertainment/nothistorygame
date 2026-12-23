@@ -340,7 +340,7 @@ func _process(delta: float) -> void:
 	if sw == null or sw.rotation.x < -0.3:
 		return
 	_wobble = move_toward(_wobble, 0.0, delta * 0.6)
-	var t := Time.get_ticks_msec() * 0.001
+	var t := GameState.play_time      # duraklatmada akmaz
 	var a := sin(t * 14.0) * _wobble
 	sw.rotation.z = a * _wobble_dir if _wobble_dir != 0.0 else 0.0
 	sw.rotation.x = -absf(a) * (0.6 if _wobble_dir == 0.0 else 0.25)

@@ -519,7 +519,7 @@ static func _tool_pose(who: Node3D, t: Node3D) -> void:
 	if mode == "two":
 		var kind: String = t.get_meta("tool_kind", "")
 		var tempo := {"shovel": 0.45, "broom": 0.43, "rammer": 0.3}.get(kind, 0.4) as float
-		var now := 0.0 if t.has_meta("tool_frozen") else Time.get_ticks_msec() * 0.001
+		var now := 0.0 if t.has_meta("tool_frozen") else GameState.play_time      # duraklatmada akmaz
 		var ph := fmod(now * tempo + float(t.get_meta("tool_ph0", 0.0)), 1.0)
 		var aim: Vector3 = t.get_meta("tool_aim", Vector3(0, 0.3, 1.0))
 		if t.has_meta("tool_aim_world"):

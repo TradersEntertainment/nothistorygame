@@ -26,6 +26,11 @@ func _ready() -> void:
 	bx.size = Vector3(400, 1, 400)
 	kb.shape = bx
 	z.add_child(kb)
+	var gm := MeshInstance3D.new()      # ayak ışını yalnız görünen zemini kabul eder: ağsız zeminde ayak yedek düzleme basıyordu
+	var bm := BoxMesh.new()
+	bm.size = bx.size
+	gm.mesh = bm
+	z.add_child(gm)
 	z.position.y = -0.5
 	add_child(z)
 	_cam = Camera3D.new()

@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 		_home = p.position
 		_yaw = p.rotation.y
 	_beat(delta)
-	var now := float(Time.get_ticks_msec()) / 1000.0
+	var now := GameState.play_time      # duraklatmada akmaz
 	var phase: String = group.get("phase", "idle")
 	var since := now - float(group.get("at", -100.0))
 	# Bölüğün işareti (ok yağmuru: çök; "hazır ol": mızraklar gediğe; nara: silah kaldır), kişisel gecikmeyle
@@ -96,7 +96,7 @@ func _beat(delta: float) -> void:
 	if float(group["t"]) < float(group["dur"]):
 		return
 	group["t"] = 0.0
-	group["at"] = float(Time.get_ticks_msec()) / 1000.0
+	group["at"] = GameState.play_time
 	if group["phase"] != "idle":
 		group["phase"] = "idle"
 		group["dur"] = randf_range(4.0, 10.0)

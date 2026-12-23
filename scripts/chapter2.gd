@@ -1871,7 +1871,7 @@ func _wait(s: float) -> void:
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return GameState.play_time      # duraklatmada akmaz (söz de duruyor, öncelik onunla biter)
 
 
 ## Replik sesinin süresi (yoksa verilen yedek süre).

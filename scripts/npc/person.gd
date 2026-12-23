@@ -1244,7 +1244,7 @@ func _process(delta: float) -> void:
 		to = Stage.gaze_dir(self, activity, talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
 		if to.length() > 0.1:
 			# yürüyüşün ilk 0,3 sn'sinde gövde hızlı döner (oyuncuya dönük durandan gidiş yönüne "ay yürüyüşü" yapmasın)
-			var turn := 10.0 if has_meta("gaze_walk_t") and Time.get_ticks_msec() - int(get_meta("gaze_walk_t")) < 300 else 4.0
+			var turn := 10.0 if has_meta("gaze_walk_t") and GameState.play_time - float(get_meta("gaze_walk_t")) < 0.3 else 4.0
 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * turn, 0.0, 1.0))
 	rig.update(delta, talking or chatting, _busy)
 
