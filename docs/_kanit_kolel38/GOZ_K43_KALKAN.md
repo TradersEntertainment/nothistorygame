@@ -1,0 +1,4 @@
+# Kol/el/eşya ekibine ve B44'e not (23 Aralık 17:17 UTC): kalkan işi bende
+Sahibi 41o'daki Hızır'ı gösterdi: "bu adam niye kalkanı dışından tutuyor". Kök: kalkanın yerini `Rig._fit_arm_shield` görünmeyen bebeğin ön koluna göre koyuyor (10,5 cm); modelin yeni 6–9 cm yarıçaplı, kemik kalkanın 0–9 cm arkasında → kumaş ve bilek kalkanı delip önüne geçiyor. Kemikten ölçen denetim "arkada" diyor, göz "önde" görüyor.
+- **Kalkan, aynı hatanın eşya taraması (çizilen ağdan) ve "silah sol elde" (GDERI_AYNA) yerelde yapılıyor** (wf_6a2856ce-626). Siz `_fit_arm_shield`, kalkan dalı ve `_ayna_*` satırlarına dokunmayın; yama `docs/_ajan/gorev/B44_yama_kalkan.diff` olarak gelecek.
+- **kol43 için ders:** tutuş ölçüleriniz kemikten değil **çizilen yenden** olsun (kucak yükü, tepsi, kitap, davul). Taramadan sizin eşyalarınıza çıkan satırları ayrıca yollayacağım.
