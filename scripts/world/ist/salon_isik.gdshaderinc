@@ -4,25 +4,32 @@ uniform mat4 salon_ters = mat4(1.0);                                         // 
 uniform vec3 salon_gunes_renk = vec3(0.0);
 uniform vec3 salon_kapi_renk = vec3(0.0);
 uniform vec3 salon_mum_renk = vec3(0.0);
+uniform vec4 salon_havuz_ayar = vec4(0.9, 1.08, 0.66, 1.06);                // kandil altı dışında ve altında çarpan · kuytuda ve açıkta çarpan
 const vec3 SGY = vec3(-0.335, -0.743, 0.579);                               // salon.py GUNES
 
 float salon_pencere(vec2 q, float n, float R, float a, float s, float b) {
-	float dx = q.x + 2.3 - 3.6 * clamp(floor((q.x + 2.3) / 3.6 + 0.5), 0.0, n - 1.0), kfs = 0.5 + 0.5 * sin(dx * 26.0) * sin((q.y - a) * 26.0);
-	return smoothstep(R + b, R - b, length(vec2(dx, max(q.y - s, 0.0)))) * smoothstep(a - b, a + b, q.y) * mix(1.0, 0.35 + 1.3 * kfs, smoothstep(0.22, 0.08, b));
+	float dx = q.x + 2.3 - 3.6 * clamp(floor((q.x + 2.3) / 3.6 + 0.5), 0.0, n - 1.0);
+	vec2 kf = vec2(dx, q.y - a) / 0.24; float dl = length((fract(kf) - 0.5) * 0.24), kfs = smoothstep(0.094 + b * 0.5, 0.094 - b * 0.5, dl);      // mermer kafesin yuvarlak delikleri
+	return smoothstep(R + b, R - b, length(vec2(dx, max(q.y - s, 0.0)))) * smoothstep(a - b, a + b, q.y) * (0.22 + 1.25 * kfs);
 }
 vec3 salon_gunes(vec3 p, vec3 N) {
 	bool orta = p.z > -4.0 && p.z < 4.01, yan = p.z < -4.7 && p.z > -7.96;
 	if (!(orta || yan) || salon_gunes_renk.r < 0.001) { return vec3(0.0); }
-	float t = (p.z + (orta ? 4.05 : 8.0)) / SGY.z, b = 0.03 + 0.011 * t; vec2 q = (p - SGY * t).xy;
+	float t = (p.z + (orta ? 4.05 : 8.0)) / SGY.z, b = 0.025 + 0.0055 * t; vec2 q = (p - SGY * t).xy;
 	float m = orta ? salon_pencere(q, 4.0, 0.48, 6.85, 7.70, b) : salon_pencere(q, 2.0, 0.42, 3.15, 4.05, b);
 	return salon_gunes_renk * m * max(dot(N, -SGY), 0.0);
 }
 // kuytu derinleşir, ışık alan yer yerinde kalır: yan sahınlar ve köşeler geride durur
-float salon_derin(float pay) { return mix(0.66, 1.06, smoothstep(0.02, 0.24, pay)); }
+float salon_derin(float pay, vec3 p, vec3 N) {
+	float bx = p.x - 1.3 - 3.6 * clamp(floor((p.x - 1.3) / 3.6 + 0.5), 0.0, 2.0), yx = p.x + 2.3 - 3.6 * clamp(floor((p.x + 2.3) / 3.6 + 0.5), 0.0, 3.0), yz = abs(p.z) - 6.3, yy = N.y > 0.6 ? 0.0 : p.y - 3.4, tx = p.x + 3.3;
+	float h = max(max(exp(-(bx * bx + p.z * p.z) / 3.4), 0.85 * exp(-(yx * yx + yz * yz + 0.5 * yy * yy) / 1.9)), exp(-(tx * tx + p.z * p.z) / 5.0));
+	return mix(salon_havuz_ayar.z, salon_havuz_ayar.w, smoothstep(0.02, 0.24, pay)) * mix(salon_havuz_ayar.x, salon_havuz_ayar.y, h);
+}
 // halının kenarındaki değme gölgesi
 float salon_hali(vec3 p) {
 	if (p.y > 0.03 || p.x < -2.8 || p.x > 8.76) { return 1.0; }
-	return 1.0 - 0.42 * exp(-max(abs(p.z) - 0.82, 0.0) / 0.035);
+	float z = p.z - 0.016 * sin(p.x * 1.15) - 0.008 * sin(p.x * 2.9 + 1.0);      // salon.py yeniden(): halının eğrisi
+	return 1.0 - 0.55 * exp(-max(abs(z) - 0.82, 0.0) / 0.045);
 }
 vec3 salon_cila(vec3 p, vec3 V, vec3 N, float temiz) {
 	if (p.y > 0.06 || N.y < 0.8) { return vec3(0.0); }
