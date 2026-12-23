@@ -113,15 +113,14 @@ void fragment() {
 	vec2 yf = (fract(yq) - 0.5 - (vec2(h(iy + 3.1), h(iy + 7.7)) - 0.5) * 0.7) * 2.4;
 	float yb = h(iy + 1.9);
 	float yl = step(0.42, h(iy + 5.5)) * smoothstep(0.045 + 0.055 * yb * yb + px, 0.0, length(yf)) * (0.35 + 0.9 * yb * yb);
-	// bulut: geniş kümeler; aya bakan yamaç ışır, altı gölgede kalır
-	vec2 p = vec2(q.x * 7.4 + TIME * 0.006, q.y * 13.0) + vec2(4.35, 1.15);
-	p += 0.30 * vec2(g(p * 1.3 + 5.0), g(p * 1.3 + 11.0));
-	vec2 yon = normalize((qm - q) * vec2(7.4, 13.0) + 0.0001);
-	float b = bul(p);
-	float ort = smoothstep(0.500, 0.565, b);
-	float yamac = clamp(0.40 + (b - bul(p + yon * 0.13)) * 5.0, 0.0, 1.0);
-	float ince = ort * (1.0 - smoothstep(0.585, 0.68, b));      // ince kenar ayı geçirir
-	vec3 bl = mix(vec3(0.052, 0.074, 0.135), vec3(0.330, 0.410, 0.580), yamac * yamac * (0.62 + 0.38 * ay));
+	// bulut: yatay uzanan ince katmanlar (kabaran duman değil): altı düz, üst kıyısı ay ışığında parlak
+	vec2 p = vec2(q.x * 3.1 + q.y * 1.3 + TIME * 0.003, q.y * 13.5) + vec2(YBX, YBY);
+	float b = bul(p) * 0.80 + bul(p * vec2(3.1, 2.3) + 7.0) * 0.20;
+	float ust = bul(p + vec2(0.0, 0.22)) * 0.80 + bul((p + vec2(0.0, 0.22)) * vec2(3.1, 2.3) + 7.0) * 0.20;
+	float ort = smoothstep(0.470, 0.600, b);
+	float yamac = clamp(0.34 + (b - ust) * 4.2, 0.0, 1.0);
+	float ince = ort * (1.0 - smoothstep(0.58, 0.70, b));
+	vec3 bl = mix(vec3(0.050, 0.072, 0.135), vec3(0.300, 0.375, 0.530), yamac * (0.62 + 0.38 * ay));
 	bl += vec3(0.090, 0.115, 0.165) * ince * (0.4 + 0.6 * ay) + vec3(0.075, 0.045, 0.030) * smoothstep(0.55, 0.10, q.y);
 	c += vec3(0.62, 0.72, 0.95) * yl * (1.0 - ort) * smoothstep(0.24, 0.40, q.y);
 	c = mix(c, bl, ort * 0.94);
@@ -493,18 +492,20 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	L *= kis * mix(1.0, o.r, temas);
 	// kumaş: telefonun gölgesinde yalnız saatin kırmızısı kalınca çarşafta kahverengi leke, sodyum vuran perdede patlamış pembe şerit görünüyordu
 	float kz = kumas * smoothstep(0.95, 0.70, dn.y) * smoothstep(-0.72, -0.82, dn.x - kutu_o.x + 0.20);
-	L.r = mix(L.r, min(L.r, max(L.g, L.b) * 0.62), kz * smoothstep(0.10, 0.03, L.r));      // yalnız saatin sönük kızılı; yorgana vuran sokak lambası sıcak kalır
-	L *= 1.0 - 0.45 * kumas * smoothstep(0.90, 0.96, od.x) * smoothstep(1.0, 1.1, yer) * smoothstep(-0.5, -1.0, od.z);      // dolaptaki takımın yan yüzü pencereye bitişik: kolu tek başına parlıyordu
+	L.r = mix(L.r, min(L.r, max(L.g, L.b) * 0.80), kz * max(smoothstep(0.10, 0.03, L.r), smoothstep(-0.95, -1.15, od.z)));      // yalnız saatin sönük kızılı; yorgana vuran sokak lambası sıcak kalır
+	L *= 1.0 - 0.62 * kumas * smoothstep(0.90, 0.96, od.x) * smoothstep(1.0, 1.1, yer) * smoothstep(-0.5, -1.0, od.z);      // dolaptaki takımın yan yüzü pencereye bitişik: kolu tek başına parlıyordu
 	float lm = max(L.r, max(L.g, L.b));
 	L *= mix(1.0, 1.0 / (1.0 + max(lm - mix(0.40, 1.10, smoothstep(0.95, 0.80, yer)), 0.0) * mix(1.3, 0.45, smoothstep(0.95, 0.80, yer))), kumas);      // yalnız en parlak kıvrım yumuşar: lambanın dili yorganda parlak kalır
 	float yo = mix(1.0, 0.42 + 1.30 * smoothstep(-0.55, 1.0, pn), yonlu);
-	float ke = kenar * pow(1.0 - clamp(dot(nd, v), 0.0, 1.0), 3.0) * smoothstep(-0.15, 0.60, pn) * o.r / (0.55 + 0.30 * pu * pu);
+	float per = kumas * smoothstep(-1.48, -1.56, od.z) * smoothstep(0.90, 1.0, yer);      // perde
+	float ke = kenar * (1.0 - per) * pow(1.0 - clamp(dot(nd, v), 0.0, 1.0), 3.0) * smoothstep(-0.15, 0.60, pn) * o.r / (0.55 + 0.30 * pu * pu);
 	float yap = kenar * smoothstep(1.12, 1.45, a.g / max(a.r, 1e-3)) * smoothstep(1.05, 1.4, a.g / max(a.b, 1e-3)) * smoothstep(0.15, 0.75, -pn) * smoothstep(0.75, 0.40, pu);
 	L += ke * vec3(0.060, 0.090, 0.165) / max(a, vec3(0.10)) * 0.55 + yap * vec3(0.10, 0.16, 0.16);
 	// sodyum tek renk ışıktır: altında boya kendi rengini yitirir, yalnız açıklığı kalır (yorganın mavi çizgisi griye, dolap kızıla kaçıyordu)
+	a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.18, 0.98, 0.84), dolap * 0.42 * smoothstep(0.20, 0.03, max(L.r, max(L.g, L.b))));      // gece gözü: dolabın gölgedeki yüzü koyu kırmızı değil, koyu ceviz
 	float sod = clamp((L.r - L.b) / max(L.r, 1e-4), 0.0, 1.0);
 	vec3 ae = mix(a, vec3(dot(a, vec3(0.42, 0.46, 0.12))), 0.62 * sod * sod);
-	is_l = (1.0 - o.b) * (ae * L * mix(vec3(1.0), vec3(1.14, 0.90, 0.50), kumas * sod) + a * dolgu * o.r * yo * mix(1.0, kis, 0.75))""")
+	is_l = (1.0 - o.b) * (ae * L * mix(vec3(1.0), vec3(1.14, 0.90, 0.50), kumas * sod) + a * dolgu * mix(o.r, 1.0, 0.55 * per) * yo * mix(1.0, kis, 0.75))""")
 		# telefonun ışığı kumaşta yumuşak döner: kırışığın ters yüzü saatin kızılıyla kalıp çarşafta leke gibi okunuyordu
 		k = k.replace("float nl = max(dot(NORMAL, LIGHT), 0.0);", "float sar = 0.06 + 0.34 * kumas;\n	float nl = max((dot(NORMAL, LIGHT) + sar) / (1.0 + sar), 0.0) * (1.0 - 0.38 * kumas * smoothstep(0.22, 0.50, dot(al_l, vec3(0.333))));")
 		_yon.code = k
@@ -605,7 +606,7 @@ static func giydir(b: Bedroom) -> void:
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(2.9, 3.25, 3.6)
+	em.albedo_color = Color(1.75, 1.95, 2.15)
 	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)
@@ -718,7 +719,8 @@ static func giydir(b: Bedroom) -> void:
 	gk.mesh = gq
 	var gm := ShaderMaterial.new()
 	gm.shader = Shader.new()
-	gm.shader.code = GOK
+	var yb := (OS.get_environment("YBULUT") if OS.has_environment("YBULUT") else "1.35/1.15").split("/")
+	gm.shader.code = GOK.replace("YBX", yb[0]).replace("YBY", yb[1])
 	gk.material_override = gm
 	gk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gk.position = Vector3(0, SOKAK_Y, 0)
