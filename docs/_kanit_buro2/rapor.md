@@ -84,6 +84,12 @@ Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim:
 | 2 (yarım boy ışık) | B | 7 | 7 | 6,5 | 7 | 7 | 6 | 6,75 |
 | 3 (tam boy ışık) | A | 6,5 | 7 | 6,5 | 7 | 7 | 6 | 6,7 |
 | 3 (tam boy ışık) | B | 6,5 | 7 | 6 | 7 | 7 | 6 | 6,6 |
+| 4 ara 1 (yarım boy, kişili) | A | 6,5 | 7 | 6,5 | 7,5 | 6,5 | 7 | 6,8 |
+| 4 ara 1 (yarım boy, kişili) | B | 7 | 7 | 7 | 7,5 | 6,5 | 6,5 | 6,9 |
+| 4 ara 2 (yarım boy, kişili) | A | 6,5 | 7 | 7 | 7 | 6,5 | 7 | 6,8 |
+| 4 ara 2 (yarım boy, kişili) | B | 7 | 7,5 | 7 | 7,5 | 6,5 | 7 | 7,1 |
+| 4 ara 3 (yarım boy, kişili) | A | 7 | 7,5 | 7 | 7,5 | 7 | 7 | 7,2 |
+| 4 ara 3 (yarım boy, kişili) | B | 7,5 | 7,5 | 7 | 7,5 | 7 | 6,5 | 7,2 |
 
 Tur 1'de ikisinin de yazdığı kusurlar: borunun gölgesi sert ve kenarı kırık; ışıkta öncelik yok, tek kehribar; sarkıtın içi patlak, tavanda kahverengi halka; batı duvarının önü boş; kapsül makinesinin arkası boş kutu; dosya dolabı düz; palto içi dolu gibi; büyüteç camı turuncu disk; masa ahşabı bulanık; halı fazla bağırıyor; KURUCU levhası okunmuyor.
 
