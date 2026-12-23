@@ -124,6 +124,8 @@ void fragment() {""")
 	o.g = clamp(o.g * mix(1.18, 0.62, cila) + 0.22 * cukur + 0.16 * kir + 0.30 * isl, 0.16, 1.0);
 	o.b *= 1.0 - 0.55 * max(cukur, max(kir * 0.6, isl));
 	vec3 a = dog(a0);""")
+	k = k.replace("g += e * is_ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * fr * SPECULAR_AMOUNT;",      # düz kilit dişi güneşi ayna gibi yansıtıp beyaza yanıyordu: parıltı yumuşak tavana yaslanır
+		"vec3 pr = e * is_ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * fr * SPECULAR_AMOUNT; g += pr / (1.0 + 0.75 * max(pr.r, max(pr.g, pr.b)));")
 	return k.replace("is_yansi(r.y, kaba) * F * o.r * (1.0 - 0.45 * kaba) * yans", "is_yansi(r.y, kaba) * (mix(0.50, 1.55, smoothstep(-0.16 - kaba * 0.2, 0.14 + kaba * 0.2, r.y)) * mix(1.0, 0.52, smoothstep(0.22, 0.95, r.y)) + (0.85 + 0.75 * smoothstep(0.0, 0.7, dot(nw, golge_yon))) * exp(-pow((r.y - 0.07) / (0.07 + 0.30 * kaba), 2.0)) * step(is_t0.y, 1.001)) * F * mix(vec3(1.0), a / max(max(a.r, a.g), 0.02), mix(0.42, 0.88, smoothstep(0.02, 0.30, pow(1.0 - min(nv, 1.0), 5.0)))) * (1.0 - 0.70 * cukur) * o.r * (1.0 - 0.45 * kaba) * yans + step(is_t0.y, 1.001) * smoothstep(-0.05, 0.6, dot(nw, golge_yon)) * is_ust.rgb * mix(vec3(1.0), a / max(max(a.r, a.g), 0.02), 0.72) * (0.04 + 0.95 * pow(1.0 - min(nv, 1.0), 2.8)) * smoothstep(-0.30, 0.45, r.y) * o.r * (1.0 - 0.6 * cukur) + (is_t0.y < 1.001 ? 1.0 : 0.25) * is_alt.rgb * vec3(1.02, 1.0, 0.92) * mix(a, vec3(dot(a, vec3(0.3, 0.6, 0.1))), 0.25) * (0.55 + 0.45 * o.r) * smoothstep(0.25, -0.75, nw.y) * 0.85")
 
 
@@ -251,6 +253,8 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 	kok.isiklar = isiklar
 	kok.kalabalik = kalabalik_giydir
 	kok.sur_mal = sur_golge_mal
+	kok.yara_mal = sur_yara_mal
+	kok.yara_ag = ag("bat_yara", "Yara")
 	kok.ova_mal = ova_leke_mal
 	kok.hepsi_mal = func() -> Array: return _mal.values()
 	kok.leke = LEKE
@@ -1298,58 +1302,18 @@ void fragment() {
 	tr *= 1.0 - ince * 0.17 * max(1.0 - smoothstep(0.04, 0.20, bf.y), 1.0 - smoothstep(0.02, 0.10, bf.x));
 	tr *= 1.0 + ince * 0.12 * smoothstep(0.72, 0.95, bf.y);
 	tr = mix(tr, mix(vec3(0.62, 0.43, 0.32), vec3(0.74, 0.55, 0.42), bl), on * dk); ta = max(ta, on * dk * 0.44);
-	// top yarası: oyuğun güneşe bakan iç yüzü aydınlık, öbür yanı koyu; çevresinde is, altında dökülen taş tozu
-	float yh = 0.0, yo = 0.0, yk = 0.0, ys = 0.0;
-	vec2 gd = normalize(gunes.xy);
+	// kuşatma yaralarının (sur_yara_mal) çevresindeki is ve taş tozu; bir de yürüme yolundan aşağı basamak basamak inen bir çatlak (iki uzak köşede; bir karede yalnız biri görünür)
 	if (yara > 0.0 && n.z > 0.3) {
-		for (int i = -1; i <= 1; i++) {
-			float hu = floor(dp.x / 15.0) + float(i);
-			float h = hs(vec2(hu, 5.0));
-			float yakin_ = 1.0 - smoothstep(30.0, 95.0, abs((hu + 0.5) * 15.0 - orta_x));
-			if (h > 0.08 + 0.18 * yakin_) { continue; }
-			float R = 1.0 + 1.9 * hs(vec2(hu, 9.0)) * hs(vec2(hu, 9.0));
-			vec2 d2 = vec2(dp.x - (hu + 0.2 + 0.6 * hs(vec2(hu, 2.0))) * 15.0, y - 2.2 - 6.8 * hs(vec2(hu, 7.0)));
-			vec2 ks = vec2(0.72, 0.39);
-			d2 = mix(d2, d2 + (floor(dp.xy / ks) + 0.5) * ks - dp.xy, 0.75);                  // kenar taş taş kopmuş
-			float pr = (gu(dp.xy * 1.9) - 0.5) * 1.3 + (gu(dp.xy * 0.7 + 4.0) - 0.5) * 1.1;
-			vec2 ol = vec2(0.85 + 0.4 * h, d2.y > 0.0 ? 1.1 : 0.80);
-			float ds = length(d2 * ol) + pr, da = length((d2 - gd * R * 0.42) * ol) + pr;
-			float ic = 1.0 - smoothstep(R * 0.50, R * 0.66, ds);
-			yh = max(yh, 1.0 - smoothstep(R * 0.6, R * 2.0, ds));
-			yo = max(yo, ic);
-			yk = max(yk, ic * smoothstep(R * 0.40, R * 0.95, da));
-			ys = max(ys, (1.0 - smoothstep(R * 0.35, R * 0.95 - d2.y * 0.12, abs(d2.x) + pr * 0.6)) * smoothstep(0.0, -R * 0.8, d2.y) * smoothstep(-7.0, -1.5, d2.y));
-		}
-		yh *= yara; yo *= yara; yk *= yara; ys *= yara;
-	}
-	tr = mix(tr, vec3(0.90, 0.80, 0.63), ys * (1.0 - yh)); ta = max(ta, ys * 0.30);
-	tr = mix(tr, vec3(0.30, 0.255, 0.22), yh * 0.70); ta = max(ta, yh * 0.30);
-	tr = mix(tr, mix(vec3(0.130, 0.110, 0.102), vec3(0.60, 0.515, 0.405), yk), yo); ta = max(ta, yo * mix(0.80, 0.60, yk));
-	// iki büyük dökülme: kaplama taşları inmiş, harçlı moloz çekirdek açıkta; üst ve sol kenarın gölgesi içine düşer, dibinde moloz yelpazesi
-	if (yara > 0.0 && n.z > 0.3) {
-		for (int i = 0; i < 2; i++) {
-			vec3 b = i == 0 ? vec3(35.0, 7.2, 4.4) : vec3(-23.0, 7.6, 5.4);
-			vec2 d2 = vec2(dp.x - merkez.x - b.x, y - b.y);
-			if (abs(d2.x) > b.z * 2.4) { continue; }
-			vec2 ks = vec2(1.12, 0.60), kk = (floor(dp.xy / ks) + 0.5) * ks - dp.xy;
-			float pr = (gu(dp.xy * vec2(0.42, 0.55) + float(i) * 9.0) - 0.5) * 4.2 + (gu(dp.xy * 1.3 + 3.0) - 0.5) * 1.2;
-			vec2 q0 = d2 + kk * 0.80, ol = vec2(d2.x > 0.0 ? 0.92 : 1.05, d2.y > 0.0 ? 1.05 : 0.68);
-			vec2 q1 = q0 + gd * 1.5;
-			float ic = 1.0 - smoothstep(b.z * 0.93, b.z, length(q0 * ol) + pr);
-			float gl = ic * smoothstep(b.z * 0.86, b.z * 1.04, length(q1 * ol) + pr);          // kenarın kalınlığının içine düşen gölge
-			vec2 mc = dp.xy * vec2(1.35, 1.9) + (vec2(gu(dp.xy * 0.9), gu(dp.xy * 0.9 + 7.0)) - 0.5) * 1.6;
-			float mt = hs(floor(mc)); vec2 mf = fract(mc) - 0.5;
-			float ms = 1.0 - smoothstep(0.22, 0.52, length(mf * vec2(0.9, 1.0)));
-			// harçlı moloz: iki boyda ton, arada seçilen iri taşlar (çizgi yok, ağ gibi okunmasın)
-			float tn = 0.62 + 0.55 * gu(dp.xy * vec2(1.7, 2.3) + 5.0) + 0.35 * (gu(dp.xy * 0.55 + 2.0) - 0.5);
-			float ir = ms * step(0.62, mt);
-			vec3 ck = vec3(0.50, 0.415, 0.325) * tn * (1.0 + ir * 0.22 + 0.20 * ir * dot(mf, vec2(-0.6, 0.8)));
-			ck *= mix(1.0, 0.40, gl);
-			tr = mix(tr, ck, ic); ta = max(ta, ic * 0.90);
-			float hz = 3.6 * (1.0 - abs(d2.x + 0.6) / (b.z * 1.55)) + (gu(vec2(dp.x * 0.9, 2.0)) - 0.5) * 1.5 + (hs(floor(mc * 1.3)) - 0.5) * 0.5;
-			float ye = 1.0 - smoothstep(hz - 0.25, hz, y);
-			tr = mix(tr, vec3(0.60, 0.505, 0.39) * tn * (1.0 + ms * step(0.45, mt) * 0.20) * mix(0.78, 1.12, smoothstep(-0.4, 1.0, y / max(hz, 0.3))), ye); ta = max(ta, ye * 0.90);
-		}
+		vec2 q = vec2(dp.x - merkez.x, y);
+		float w_ = (gu(q * 0.55) - 0.5) * 3.0 + (gu(q * 1.7 + 4.0) - 0.5) * 1.0;
+		float da = abs(q.x - 35.2) - 1.4 - 0.30 * q.y + w_, db = abs(q.x + 25.6 - q.y * 0.42) - 1.0 - 0.18 * q.y + w_;
+		float is_ = (1.0 - smoothstep(0.0, 2.6, min(da, db))) * smoothstep(0.5, 3.0, y);
+		tr = mix(tr, vec3(0.50, 0.42, 0.335), is_ * 0.55); ta = max(ta, is_ * 0.42);
+		float si = floor(y / 0.60);
+		float cx = (q.x > 20.0 ? 76.0 : -38.0) + (12.0 - y) * 0.24 + (hs(vec2(si, 21.0)) - 0.5) * 1.5 + (gu(vec2(y * 0.45, 3.0)) - 0.5) * 2.2;
+		float ce = mix(0.10, 0.34, smoothstep(2.5, 12.0, y)) * (0.7 + 0.6 * hs(vec2(si, 5.0)));
+		float cp = max(fwidth(q.x), 0.02), ck = (1.0 - smoothstep(ce, ce + cp, abs(q.x - cx))) * smoothstep(2.0, 3.4, y) * min(ce * 2.0 / cp, 1.0);
+		tr = mix(tr, vec3(0.20, 0.165, 0.145), ck); ta = max(ta, ck * 0.80);
 	}
 	float yuz = 1.0 - smoothstep(-0.02, 0.24, dot(n, gunes));      // 1: güneş görmeyen yüz
 	float g = 0.0;
@@ -1382,6 +1346,74 @@ void fragment() {
 		m.render_priority = -60          # gökten sonra, dumandan ve bulut gölgesinden önce
 		_mal["surgolge"] = m
 	return _mal["surgolge"]
+
+
+## Karşı surdaki iki kuşatma yarası (batarya_yara.py; içi P2'nin yara betiğiyle kuruldu). Sur kesilmez: ağ gerçek yerinde, duvarın İÇİNDE durur,
+## köşeleri bakış doğrultusunda öne çekilir (ekrandaki yeri değişmez) ve bakış ışını duvarın yüzünü deliğin çizgisi dışında kesiyorsa çizilmez.
+## Güneş de aynı çizgiden süzülür: kenarın kalınlığı içeri gerçek gölge düşürür.
+static func sur_yara_mal() -> ShaderMaterial:
+	if not _mal.has("suryara"):
+		var s := Shader.new()
+		s.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://scripts/shaders/isik.gdshaderinc"
+uniform sampler2D kenar : filter_nearest, repeat_disable;       // x: yükseklik dilimi, y: yara; R sol, G sağ (m)
+uniform vec3 yer;                                    // topun x'i, duvarın dibi, duvarın yüzü
+uniform vec3 gunes = vec3(0.0, 1.0, 0.0);
+uniform vec3 isik_k = vec3(1.0);
+uniform vec3 gok_k = vec3(0.3);
+uniform vec4 sis = vec4(0.0);
+""" + KOD_BULUT + """
+varying vec3 dp;
+varying vec3 dn;
+void vertex() {
+	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	vec3 v = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = PROJECTION_MATRIX * vec4(v * (1.0 - 2.4 / max(length(v), 3.0)), 1.0);
+}
+float hs(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float delik(vec3 p, vec3 y, float k, float yum) {      // p'den y doğrultusunda duvarın yüzüne: çizginin içindeyse 1
+	float t = (yer.z - p.z) / y.z;
+	vec2 q = p.xy + y.xy * t - yer.xy;
+	vec2 e = texture(kenar, vec2(clamp(q.y, 0.0, 15.9) / 16.0, k)).rg;
+	return clamp(min(q.x - e.x, e.y - q.x) / yum + 0.5, 0.0, 1.0) * step(0.02, e.y - e.x);
+}
+void fragment() {
+	float k = UV.x < 0.5 ? 0.25 : 0.75, ic = step(0.75, UV.y), cen = step(0.25, UV.y) * (1.0 - ic);
+	vec3 bk = CAMERA_POSITION_WORLD - dp;
+	if (ic > 0.5 && dp.z < yer.z - 0.03 && dp.y - yer.y < 12.05 && delik(dp, bk, k, 0.02) < 0.5) { discard; }
+	vec3 n = normalize(dn);
+	float l = max(dot(n, gunes), 0.0), g = 1.0;
+	if (ic > 0.5) { g = gunes.z > 0.05 && dp.z < yer.z - 0.03 ? delik(dp, gunes, k, 0.35) : step(0.05, gunes.z); }
+	bulut_l = 0.0;
+	g *= 1.0 - leke_pay(dp.xz - merkez) * min(leke_g * 2.0, 1.0) * 0.78;
+	vec3 r = COLOR.rgb;                                  // köşe rengi zaten doğrusal gelir
+	float ay = COLOR.a;
+	if (cen > 0.5) {                                     // çentiğin kıyısı taş taş kopuk; ardındaki iç surun sıraları ve tuğla kuşağı
+		vec2 q = dp.xy - yer.xy, e = texture(kenar, vec2(0.80, k)).rg;
+		float sr = floor(q.y / 0.42);
+		if (q.x < e.x + 0.9 * hs(vec2(sr, 3.0)) + 0.35 * (13.4 - q.y) || q.x > e.y - 0.9 * hs(vec2(sr, 8.0)) - 0.35 * (13.4 - q.y)) { discard; }
+		if (q.y < 12.0 + 0.55 * hs(vec2(floor(q.x / 0.62), 5.0))) { discard; }
+		r *= mix(0.70, 1.02, hs(vec2(floor(q.x / 0.95 + hs(vec2(sr, 1.0)) * 4.0), sr)));
+		r *= mix(vec3(1.0), vec3(0.80, 0.60, 0.52), step(12.75, q.y) * step(q.y, 13.05));
+	} else if (ic < 0.5) { r *= vec3(0.70, 0.66, 0.60); }
+	vec3 c = r * (isik_k * l * g * 2.1 + gok_k * (0.12 + 0.88 * ay) * (0.75 + 0.25 * n.y));
+	c = mix(c, r * 1.25 * (isik_k * max(gunes.z, 0.0) * g * 2.0 + gok_k), cen);          // çentiğin ardındaki iç sur
+	float uz = length(bk);
+	ALBEDO = cik(mix(c, sis.rgb, 1.0 - exp(-uz * sis.w)) * is_t0.x);
+}
+"""
+		var m := ShaderMaterial.new()
+		m.shader = s
+		var Y: GDScript = load("res://scripts/world/ist/batarya_yara.gd")
+		var im := Image.create(Y.SATIR, 2, false, Image.FORMAT_RGF)
+		for k in 2:
+			for i: int in Y.SATIR:
+				im.set_pixel(i, k, Color(Y.KENAR[k][0][i], Y.KENAR[k][1][i], 0.0))
+		m.set_shader_parameter("kenar", ImageTexture.create_from_image(im))
+		_mal["suryara"] = m
+	return _mal["suryara"]
 
 
 ## Ovanın yüzüne ikinci geçiş: bulut gölgesi (ovanın ortak gölgelendiricisi değişmez)
@@ -2069,6 +2101,8 @@ class Kok extends Node3D:
 	var _aksam := 0.0
 	var bolum: Node = null
 	var sur_mal: Callable                # sur_golge_mal
+	var yara_mal: Callable               # sur_yara_mal
+	var yara_ag: Mesh
 	var ova_mal: Callable                # ova_leke_mal
 	var hepsi_mal: Callable              # kitin bütün malzemeleri
 	var leke := 0.0
@@ -2167,6 +2201,7 @@ class Kok extends Node3D:
 		if bolum != null and _gun > 0.5:
 			var sr := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
 			(sur_mal.call() as ShaderMaterial).set_shader_parameter("sis", Vector4(sr.r, sr.g, sr.b, env.fog_density if env.fog_enabled else 0.0))
+			(yara_mal.call() as ShaderMaterial).set_shader_parameter("sis", Vector4(sr.r, sr.g, sr.b, env.fog_density if env.fog_enabled else 0.0))
 		var im := hash([env.get_instance_id(), ust, uf, env.ambient_light_energy, env.tonemap_exposure, env.glow_enabled, env.adjustment_enabled,
 			env.adjustment_color_correction != null and env.adjustment_color_correction.has_meta("b40_egri")])
 		_gunes_cevir()
@@ -2235,6 +2270,10 @@ class Kok extends Node3D:
 		sg.set_shader_parameter("isik_k", Vector3(0.92, 0.90, 0.86).lerp(Vector3(0.80, 0.52, 0.44), aksam))
 		sg.set_shader_parameter("golge_r", Color("33353c").lerp(Color("5a4a66"), aksam))
 		sg.set_shader_parameter("isik_r", Color("cbb994").lerp(Color("d89a72"), aksam))
+		var ym: ShaderMaterial = yara_mal.call()          # yaranın içi duvarla aynı ışıkta; gece yalnız göğün soluğu
+		var gn := maxf(_gun, aksam)
+		ym.set_shader_parameter("isik_k", Vector3(1.05, 0.98, 0.86).lerp(Vector3(0.80, 0.52, 0.44), aksam) * gn)
+		ym.set_shader_parameter("gok_k", Vector3(0.045, 0.055, 0.085).lerp(Vector3(0.31, 0.33, 0.38).lerp(Vector3(0.30, 0.22, 0.34), aksam), gn))
 		if not b.has_meta("b40_kule"):
 			b.set_meta("b40_kule", true)
 			_sur_kuleler.call_deferred(b)
@@ -2252,6 +2291,7 @@ class Kok extends Node3D:
 			if gl.shadow_enabled and gl.is_visible_in_tree():
 				var yn := -gl.global_basis.z
 				sg.set_shader_parameter("gunes", -yn)
+				ym.set_shader_parameter("gunes", -yn)
 				for g in get_tree().get_nodes_in_group("b40_yergolge"):
 					var gm := (g as MultiMeshInstance3D).material_override as ShaderMaterial
 					gm.set_shader_parameter("yon", yn / maxf(-yn.y, 0.30))
@@ -2372,6 +2412,18 @@ class Kok extends Node3D:
 		m.set_shader_parameter("arka", av)
 		m.set_shader_parameter("adet", mini(L.size(), 24))
 		m.set_shader_parameter("dip", global_position.y)
+		if yara_ag == null or String(b.scene_file_path).get_file() == "chapter28o.tscn":      # 11-12 Nisan'da sur henüz sağlam
+			return
+		var ye := Vector3(global_position.x, (sur.teras()["y"] as float), sur.dis_sur_z1())
+		(yara_mal.call() as ShaderMaterial).set_shader_parameter("yer", ye)
+		var yi := MeshInstance3D.new()
+		yi.name = "SurYara"
+		yi.mesh = yara_ag
+		yi.material_override = yara_mal.call()
+		yi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		yi.ignore_occlusion_culling = true
+		b.add_child(yi)
+		yi.global_position = ye
 
 	## 32o: Kadri'nin kazanı ateşin üstünde boşlukta duruyordu; üç kazık çatılıp zincirle asılır (yalnız görünüş)
 	func _sacayak(b: Node) -> void:
