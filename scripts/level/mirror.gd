@@ -103,13 +103,19 @@ void fragment() {
 	if (eski > 0.5) {
 		vec2 ek = min(p, boy - p);
 		float kn = min(ek.x, ek.y);
-		float sir = smoothstep(0.52, 0.66, gur(p * 34.0) * 0.6 + gur(p * 110.0) * 0.4 + 0.50 * (1.0 - smoothstep(0.0, 0.06, kn)) - 0.34 * smoothstep(0.015, 0.09, kn));
+		float px = max(length(fwidth(p)) * 0.7, 1e-5);                // bir ekran pikselinin camdaki boyu: ince gürültü uzakta söner, kenar basamaklanmaz
+		float ince = mix(gur(p * 110.0), 0.5, smoothstep(0.0015, 0.005, px));
+		float gen = 0.07 + px * 28.0;
+		float sir = smoothstep(0.59 - gen, 0.59 + gen, gur(p * 34.0) * 0.6 + ince * 0.4 + 0.50 * (1.0 - smoothstep(0.0, 0.06, kn)) - 0.34 * smoothstep(0.015, 0.09, kn));
 		c = mix(c, vec3(0.055, 0.045, 0.035) + c * 0.18, sir * 0.85);
 		c = mix(c, c * 0.8 + vec3(0.035, 0.032, 0.026), smoothstep(0.35, 0.8, gur(p * vec2(5.0, 3.0))) * 0.35);      // el değmiş, tozlu
+		c *= vec3(0.80, 0.86, 0.84);                                  // eski sır ışığın bir kısmını yutar, parlak yer camda patlamaz
+		float pl = max(max(c.r, c.g), c.b);
+		if (pl > 0.30) c *= (0.30 + 0.28 * (1.0 - exp(-(pl - 0.30) / 0.28))) / pl;
 		c = c * 0.94 + vec3(0.012, 0.013, 0.012) * (0.6 + 0.8 * gur(p * vec2(9.0, 4.0)));      // tozun yaydığı oda ışığı: karanlığı yansıtırken de cam olduğu görülür
-		float pah = smoothstep(0.016, 0.018, kn);                     // 17 mm pahlı kenar: ince parlak hat
+		float pah = smoothstep(0.017 - max(0.001, px), 0.017 + max(0.001, px), kn);                     // 17 mm pahlı kenar: ince parlak hat
 		c = mix(c * 1.12 + 0.012, c, pah);
-		c += vec3(0.10, 0.12, 0.13) * (1.0 - smoothstep(0.0, 0.0012, abs(kn - 0.017)));
+		c += vec3(0.10, 0.12, 0.13) * min(1.0, 0.0012 / px) * (1.0 - smoothstep(0.0, max(0.0012, px * 1.6), abs(kn - 0.017)));
 		c = mix(c, vec3(0.05, 0.034, 0.022) * (0.7 + 0.6 * gur(p * vec2(20.0, 160.0))), dusuk);
 		c = mix(c, vec3(0.42, 0.50, 0.50) * (0.25 + dot(c, vec3(0.5))) + 0.02, cizgi * (1.0 - dusuk) * 0.85);
 	}
