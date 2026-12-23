@@ -237,6 +237,7 @@ func kur(gd) -> bool:
 		_yama_h.resize(_yama_w.size())
 		_yama_ar = Yama.Veri.ARALIK.get(ad, Yama.Veri.ARALIK["hikmet"])
 		_yama_cene = Yama.cene_tablo(ad)
+		_yama.set_meta("ic_m", Yama.Veri.IC_M.get(ad, {}))
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
 	var_mi = true

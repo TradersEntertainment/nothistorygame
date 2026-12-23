@@ -5745,7 +5745,7 @@ func _malzeme() -> void:
 					m = Yuz.uzak_malz(mm)
 				if FX3E_TEN and TEN.has(ad):
 					m = _ten_malz(m, TEN[ad])
-				KisiAo.iste(m, ad, model, mi, i)        # G36: kendi gölgesi (köşe başına, iş parçacığında pişer)
+				KisiAo.iste(m, ad + Yuz.Yama.ao_ek(mi), model, mi, i)        # G36: kendi gölgesi (köşe başına, iş parçacığında pişer)
 				_malz[k] = m
 			mi.set_surface_override_material(i, Yuz.uzak_kisi(m))
 

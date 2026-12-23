@@ -99,7 +99,7 @@ func _uygula_istek() -> void:
 			if e != OK:
 				print("SUNUCU HATA betik ", b.resource_path)
 		var sh := Shader.new()
-		sh.code = YamaS.Isik.kod(YamaS.KOD)
+		sh.code = YamaS.Isik.kod((load("res://scripts/npc/g_deri_yuz_yama.gd") as GDScript).get_script_constant_map()["KOD"])          # YamaS.KOD derlemede sabitlenir: yeniden yüklenen kod görünmez
 		mat.shader = sh
 		YamaS._sh = sh
 		y.cene = float(VeriS.ACI.get(y.ad, y.cene))
@@ -171,13 +171,16 @@ func _replik_cek() -> void:
 	await get_tree().create_timer(0.5).timeout
 	_cek = true
 	Engine.time_scale = HIZ
+	_hud.line_shown.connect(func(k2: String) -> void: print("SUNUCU satir %s sahip=%s kisi=%s kon=%s" % [k2, _hud.find_speaker(spk), _kisi, _kisi.get("talking")]), CONNECT_ONE_SHOT)
 	Engine.max_physics_steps_per_frame = 2          # hızlı bekleyişte kalabalığın fizik adımları kareyi 12 kat ağırlaştırıyordu
 	_hud.say(spk, anahtar, true)
 	var k := 0
+	var gordu := false          # bu repliğin başı görüldü mü: son_konum kişinin önceki sözünden kalabiliyor (Müfide), satır hemen geçiliyordu
 	while _cek and k < 2400:
 		# bölümün kendi repliği açıksa ilerleme tuşuyla geçilir (30 oyun sn'si sırada beklemek yerine)
 		var ysm = _yuzu()
-		if _hud.line_open and (not _basti() or (not _ac and ysm != null and float(ysm.son_konum) > float(_o.get("t0", 0.35)) + 0.1)):
+		gordu = gordu or (_basti() and _hud._voice.playing and ysm != null and float(ysm.son_konum) < float(_o.get("t0", 0.35)))
+		if _hud.line_open and (not _basti() or (gordu and not _ac and ysm != null and float(ysm.son_konum) > float(_o.get("t0", 0.35)) + 0.1)):
 			if k % 2 == 0:
 				_bas(true)
 			else:
@@ -268,6 +271,8 @@ func _process(_dt: float) -> void:
 		return
 	if _kip == "yakin":
 		_kamera_yerles("yakin")
+	if _basti() and _hud.line_open and _kisi.get("talking") != true:
+		_kisi.set("talking", true)      # bölümün kendi akışı kişiyi susturabiliyor (3'te Rıza): söz sürerken konuşan odur
 	var y = _yuzu()
 	if y == null:
 		_cek = false

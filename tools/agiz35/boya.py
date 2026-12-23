@@ -130,7 +130,7 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     L = gaussian_filter(lum(im), 0.6 * mm); Lt = float(lum(ten))
     doy = (im.max(-1) - im.min(-1)) / np.maximum(im.max(-1), 1e-4)
     if bi.get("kil", "koyu") == "ak":
-        kil = (L > 0.95 * Lt) & (gaussian_filter(doy, 0.6 * mm) < bi.get("doy", 0.38))
+        kil = (L > bi.get("ak_pay", 0.95) * Lt) & (gaussian_filter(doy, 0.6 * mm) < bi.get("doy", 0.38))
     else:
         kil = L < bi.get("koyu", 0.42) * Lt
     ic = biyik_alfa(ay, S, T, False, 0.6) > 0.6
@@ -141,7 +141,7 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
         ic &= ~((np.abs(S) < a) & (T < b))
     kay = kil & ic & ok
     if kay.sum() < 200:
-        raise SystemExit("AGIZ35 HATA: eski bıyık pikseli az (%d)" % kay.sum())
+        q_ = ic & ok; raise SystemExit("AGIZ35 HATA: eski bıyık pikseli az (%d) alan=%d ic=%d L/Lt=%s doy=%s" % (kay.sum(), q_.sum(), ic.sum(), np.percentile(L[q_] / Lt, [10, 50, 90]).round(2) if q_.any() else "-", np.percentile(doy[q_], [10, 50, 90]).round(2) if q_.any() else "-"))
     B = doldur(im, kay)
     yu = np.stack([gaussian_filter(B[..., k], 0.9 * mm) for k in range(3)], -1)
     B = 0.35 * B + 0.65 * yu                                                               # doku üçgenlerinin kesik kenarı yumuşar
@@ -150,6 +150,9 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     tel = 0.6 * dalga(p, 0.0026, 71) + 0.4 * dalga(p + 0.12 * T, 0.0011, 72)
     kr = bi.get("tel", 0.10)
     B = B * (1 + kr * tel)[..., None]
+    if bi.get("orta_koyu"):                                                                # [yarı en, pay]: eski dokuda burun altı ten rengi parçaydı; bıyık ortada kopuk durmasın
+        w = (bi["orta_koyu"][1] * np.exp(-(S / bi["orta_koyu"][0]) ** 4))[..., None]
+        B = B * (1 - w) + np.median(im[kay], 0) * (1 + 0.8 * kr * tel)[..., None] * w
     # hacim: ortası biraz açık, alt kenarı koyu (kabartmanın gölgesi)
     h = (T - egri(bi["alt"], S)) / np.maximum(egri(bi["ust"], S) - egri(bi["alt"], S), 1e-4)
     B = B * (1 - bi.get("dip", 0.22) * (1 - smooth(0.0, 0.42, h)) + 0.06 * np.exp(-((h - 0.62) / 0.25) ** 2))[..., None]
@@ -163,6 +166,38 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
         yan = yan * (1 - smooth(0.25, 0.75, (T - egri(bi["alt"], S)) / np.maximum(egri(bi["ust"], S) - egri(bi["alt"], S), 1e-4)))
         alan = alan * (1 - (bi.get("golge", 0.26) * yan * np.exp(-(np.minimum(da, 0) / 0.0026) ** 2))[..., None] * np.array([0.90, 1.0, 1.06]))
     return alan * (1 - g)[..., None] + np.clip(B, 0, 1) * g[..., None]
+
+
+def sakal_boya(ay, im, ok, a, S, T, yari, ten):
+    """Alt dudağın altı: eski gülümsemenin ten lekeleri silinir, sakal dudağın altına dek kendi rengiyle sürer; üst kenarı düz
+    çizgi değil, kıl kıl biter. Renk eski dokunun kendi sakal pikselinden, tel ağzın üstünden yelpaze gibi açılır; kesim
+    halkasında özgün doku aynen durur. ayar sakal_alt: ust [[s, t], …], koyu (tenin aydınlık payı), yum, tut, tel"""
+    from scipy.ndimage import gaussian_filter
+    from yuzey import yaricap
+    q = ay["sakal_alt"]; n = S.shape[0]; mm = 0.00056 / (2 * yari) * n; k_ = egri(q["ust"], S)
+    L = im @ np.array([0.2126, 0.7152, 0.0722]); Lt = float(ten @ np.array([0.2126, 0.7152, 0.0722]))
+    doy = (im.max(-1) - im.min(-1)) / np.maximum(im.max(-1), 1e-4)
+    halka = np.hypot(S, T) / yaricap(np.arctan2(T, S), ay["kesim"]) - 1.0                       # 0 kesim halkası, − içi
+    kay = ok & (T < k_ - 0.0005) & (L < q.get("koyu", 0.4) * Lt) & (doy < q.get("doy", 0.6)) & (halka < 0.9)
+    if kay.sum() < 200:
+        raise SystemExit("AGIZ35 HATA: sakal pikseli az (%d)" % kay.sum())
+    B = doldur(im, kay); B = 0.4 * B + 0.6 * np.stack([gaussian_filter(B[..., i], 1.3 * mm) for i in range(3)], -1)
+    p = np.arctan2(S, 0.030 - T) * 0.040
+    tel = 0.55 * dalga(p, 0.0040, 81) + 0.45 * dalga(p + 0.10 * T, 0.0015, 82)
+    ic = 1 - smooth(-0.16, -0.02, halka)
+    B = B * (1 + q.get("tel", 0.2) * tel * ic)[..., None]
+    da = k_ - T + q.get("tut", 0.0012) * (1.0 * dalga(p, 0.0075, 91) + 0.45 * dalga(p, 0.0031, 92) + 0.16 * dalga(p + 0.3 * T, 0.0012, 93))
+    g = (smooth(-0.5, 0.5, da / q.get("yum", 0.0042)) * q.get("pay", 1.0) * (1 - smooth(-0.03, 0.02, halka)))[..., None]
+    return a * (1 - g) + np.clip(B, 0, 1) * g
+
+
+def tras_boya(ay, a, S, T, yari):
+    """İnce bıyık gölgesi (tıraşlı üst dudak): özgün yüzdeki kesintisiz yumuşak koyuluk. Yamada yalnız iki ucu kalmış, ağzın iki
+    yanında is lekesi gibi duruyordu. ayar tras: ust / alt [[s, t], …], yar, pay, renk (doğrusal çarpan), yum"""
+    q = ay["tras"]; y = q.get("yum", 0.0032)
+    g = smooth(-0.5, 0.5, (egri(q["ust"], S) - T) / y) * smooth(-0.5, 0.5, (T - egri(q["alt"], S)) / y) * (1 - smooth(0.62, 1.0, np.abs(S) / q["yar"]))
+    g = np.clip(g * q["pay"] * (1 + 0.22 * gurultu(S.shape, 1.1, 7) + 0.10 * gurultu(S.shape, 3.5, 8)), 0, 1)[..., None]
+    return a * (1 - g * (1 - np.array(q["renk"])))
 
 
 def ten_alani(ay, im, ok, mas, S, T, yari, ten):
@@ -188,8 +223,15 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     gr = (0.035 * gurultu(mas.shape, 6, 1) + 0.02 * gurultu(mas.shape, 2.5, 2)) * mas      # doldurulan yere hafif boya dokusu
     out = []
     for a in (al, yu):
+        if ay.get("sakal_alt"):
+            a = sakal_boya(ay, im, ok, a, S, T, yari, ten)
+        if ay.get("tras"):
+            a = tras_boya(ay, a, S, T, yari)
         if ay.get("biyik"):
             a = biyik_boya(ay, im, ok, a, S, T, yari, ten, mas)
+        if ay.get("burun_golge"):                          # [yarı en, alt t, pay]: burnun altına düşen yumuşak gölge (gölgesiz iç mekân lambası burnun altını da aydınlatıyor)
+            g_ = ay["burun_golge"]
+            a = a * (1 - g_[2] * np.exp(-(S / g_[0]) ** 4) * smooth(g_[1] - 0.003, g_[1] + 0.003, T))[..., None]
         out.append(a * (1 + gr)[..., None])
     return out
 
@@ -273,6 +315,8 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     d *= (1 + (isik - 1) * kir)[..., None]
     # temas çizgisine doğru ıslak koyulaşma
     d *= (1 - ay.get("temas", 0.38) * smooth(0.70, 1.02, p))[..., None]
+    if ay.get("temas_ton"):                               # soğuk gök ışığı alan sahnede temas çizgisi mor okunmasın
+        d *= 1 + (np.array(ay["temas_ton"]) - 1) * smooth(0.55, 1.0, p)[..., None]
     # kenarın hemen altında (alt dudak altı) yumuşak gölge
     alt_g = (1 - ust) * np.exp(-((p + 0.20) / 0.16) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
     d *= (1 - ay.get("alt_golge", 0.32) * alt_g)[..., None]
@@ -283,13 +327,21 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
         d *= 1 - g_[..., None] * np.array([0.92, 1.0, 1.05])
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
-    renk = [lin(x) for x in bilgi["ic"]]
+    renk = [lin(x) * k_ for x, k_ in zip(bilgi["ic"], (1.0, 1.0, 0.88, 0.60, 0.40, 0.28))]      # boğaza doğru koyulur: o/u'da ağız içi düz kahverengi duvar okunmasın
     ic = yumusak_ara(v, dug, renk)
     # yanağın iç duvarı (köşeler) boğazdan açık: 3/4 bakışta uzak köşe koyu üçgen okunmasın
     ic = ic * (1 + 0.20 * smooth(0.50, 0.98, np.abs(np.cos(ph))) * smooth(sv[1 + KD + 6], sv[1 + KD + ND], v) * (1 - smooth(sv[1 + KD + ND], 1.0, v)))[..., None]
+    # köşede yanağın iç yüzü: üst dişle dudak arasındaki dar aralık siyah boşluk okunuyordu
+    yn = 0.78 * smooth(0.48, 0.88, np.abs(np.cos(ph))) * smooth(sv[1 + KD + 5], sv[1 + KD + 7], v) * (1 - smooth(sv[1 + KD + ND + 1], sv[1 + KD + ND + 3], v))
+    ic = ic * (1 - yn[..., None]) + lin([118, 52, 45]) * yn[..., None]
     # ağız tabanı dil rengine yakın: o'da 3/4'ten dilin yanı koyu boşlukta kesik bitmesin
     tb = (1 - ust) * (1 - smooth(0.55, 0.98, np.abs(np.cos(ph)))) * smooth(sv[1 + KD + 6], sv[1 + KD + 8], v) * (1 - smooth(sv[1 + KD + ND], sv[1 + KD + ND + 2], v)) * 0.62
-    ic = ic * (1 - tb[..., None]) + lin([176, 78, 70]) * tb[..., None]
+    ic = ic * (1 - tb[..., None]) + lin([146, 62, 55]) * tb[..., None]
+    if ay.get("taban_dil"):
+        # taban gırtlağa dek sürer: o/ö/u/ü'de dar açıklıktan yalnız son satırlar görünür, orası düz siyah delik okunuyordu.
+        # Altta geride duran dilin sırtı (loş kırmızı), üstte koyu boşluk; ikisinin arası yumuşak
+        tb = smooth(0.04, 0.80, -np.sin(ph) * (1 - ust)) * smooth(sv[1 + KD + ND - 1], sv[1 + KD + ND + 1], v) * (1 - 0.50 * smooth(sv[1 + KD + ND + 2], 1.0, v)) * ay["taban_dil"]
+        ic = ic * (1 - tb[..., None]) + lin([152, 64, 57]) * np.array(ay.get("dil_ton", [1.0, 1.0, 1.0])) * tb[..., None]
     k = smooth(sv[1 + KD + 4] * 0.4 + sv[1 + KD + 5] * 0.6, sv[1 + KD + 6], v)[..., None]
     out = d * (1 - k) + ic * k
     gr = gurultu(u.shape, 5, 11) * 0.012 + gurultu(u.shape, 1.6, 12) * 0.008
@@ -352,7 +404,7 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
 def dil_dokusu(ay, bilgi):
     U, Vv = bolge(B_DIL)
     u = np.clip(U, 0, 1); v = np.clip(Vv, 0, 1)
-    c = lin(ay.get("dil_renk", [184, 96, 90]))[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
+    c = lin(ay.get("dil_renk", [170, 84, 79]))[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
     a = np.abs(u - 0.5) * 2
     c = c * (1 - 0.35 * smooth(0.55, 1.0, a))[..., None]
     c = c * (1 - 0.16 * np.exp(-(a / 0.10) ** 2))[..., None]
