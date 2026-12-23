@@ -45,3 +45,5 @@ AGAC.update({
  "bat_doseme": ("BatDoseme",None,N0,None,[(a,a,N0,None,[]) for a in ("DosemeKenar","DosemeOrta")]),
  "bat_uzak": ("BatUzak",None,N0,None,[(a,a,N0,None,[]) for a in ("KomsuA","KomsuB","KomsuC","UzakMevzi","UzakSiperlik")]),
 })
+KUME.update({"bat_alet": dict(uz=1.2,ao=0.18,zemin=False,parca=[dict(ad=a,kur=f,yer=((4.*i,0,0),N0),onem={"Balyoz":1.8}.get(a,1.)) for i,(a,f) in enumerate(BT3.ALET.items())])})
+AGAC.update({"bat_alet": ("BatAlet",None,N0,None,[(a,a,N0,None,[]) for a in BT3.ALET])})

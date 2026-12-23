@@ -103,7 +103,7 @@ def ag_ve_ao():
     me.polygons.foreach_set("use_smooth",[True]*len(me.polygons)); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.gltf(filepath=OUT+"bat_yer.glb",use_selection=True,export_format='GLB',export_yup=True,export_materials='NONE',export_tangents=True); print("YER",len(F)*2,"ucgen",flush=True)
     # eşyayı yerine koy (her parça bir kez kurulur, kopyalanır)
-    hz = {}; ur = {}; ur.update(BT.LISTE); ur.update(BT2.LISTE); ur.update(BT3.LISTE); ur.update(ES.LISTE); sc = bpy.context.scene
+    hz = {}; ur = {}; ur.update(BT.LISTE); ur.update(BT2.LISTE); ur.update(BT3.LISTE); ur.update(BT3.ALET); ur.update(ES.LISTE); sc = bpy.context.scene
     def koy(ad, M):
         if ad not in hz: GRUP.clear(); grup("x"); ur[ad](); hz[ad] = [(q.data,q.matrix_world.copy()) for q in GRUP["x"]]; [bpy.data.objects.remove(q) for q in GRUP["x"]]
         for d,m in hz[ad]: q = bpy.data.objects.new("k",d); sc.collection.objects.link(q); q.matrix_world = C4 @ M @ C4.inverted() @ m
@@ -151,13 +151,13 @@ def toprak():
         for i in range(5): a = a0+i*1.2566+r.uniform(-.25,.25); q = b*r.uniform(0.62,0.85); V.append((x+math.cos(a)*q*ex,y+ust*r.uniform(0.55,0.95),z+math.sin(a)*q/ex)); C.append((0.95,1.,t))
         for i in range(5): a = a0+i*1.2566+r.uniform(-.25,.25); q = b*r.uniform(0.85,1.05); V.append((x+math.cos(a)*q*ex,y-b*0.25,z+math.sin(a)*q/ex)); C.append((0.35,1.,t*0.8))
         for i in range(5): j = (i+1)%5; F.extend([(n,n+1+j,n+1+i),(n+1+i,n+1+j,n+6+j),(n+1+i,n+6+j,n+6+i)])
-    def halka(x,z,rx,h,g,seg=14,rz=None,ry=0.,kat=4,ic=0.10,y0=None,tn=0.45):
+    def halka(x,z,rx,h,g,seg=14,rz=None,ry=0.,kat=4,ic=0.10,y0=None,tn=0.45,ac=0.):
         """taban çevresine yığılmış, basılmış toprak: içi eşyanın içinde, dışı yere iner"""
         rz = rx if rz is None else rz; n = len(V); o = r.uniform(0,50); c,s_ = math.cos(ry),math.sin(ry); P = ((-ic,1.0,0.30),(0.10,0.80,0.42),(0.42,0.34,0.72),(1.0,-0.12,1.0)) if kat == 4 else ((-ic,1.0,0.30),(0.35,0.55,0.60),(1.0,-0.12,1.0))
         for j,(q,hh,k) in enumerate(P):
             for i in range(seg):
                 a = 2*math.pi*i/seg+(0.5*j*2*math.pi/seg); n1 = nn(math.cos(a)*1.2+o,math.sin(a)*1.2,1.0); n2 = nn(math.cos(a)*2.6+o,math.sin(a)*2.6+j,1.3,3.); gg = q*g*(1+0.75*n1) if q > 0 else q; e = 4. if rz != rx else 2.; ca,sa = math.cos(a),math.sin(a); m = (abs(ca)**e+abs(sa)**e)**(-1/e); u,v = ca*m*(rx+gg),sa*m*(rz+gg)
-                X,Z = x+u*c+v*s_,z-u*s_+v*c; Y = (yer(X,Z) if y0 is None else y0); V.append((X,Y+hh*h*(1+0.8*n2) if hh > 0 else Y-0.025,Z)); C.append((k,0.,tn))
+                X,Z = x+u*c+v*s_,z-u*s_+v*c; Y = (yer(X,Z) if y0 is None else y0); V.append((X,Y+hh*h*(1+0.8*n2) if hh > 0 else Y-0.025,Z)); C.append((1-(1-k)*(1-ac),0.,tn))
         m = len(P)
         for j in range(m-1):
             for i in range(seg):
@@ -174,7 +174,7 @@ def toprak():
         if y > 0.2 and p != "Direk": continue
         a = math.radians(ry)
         if p[:5] == "Sepet":
-            on = abs(x) < 12.5; halka(x,z,0.60*s_,r.uniform(0.13,0.20) if on else r.uniform(0.09,0.15),r.uniform(0.34,0.50),16 if on else 11,kat=4 if on else 3)
+            on = abs(x) < 12.5; halka(x,z,0.62*s_,r.uniform(0.22,0.32) if on else r.uniform(0.15,0.24),r.uniform(0.50,0.72) if on else r.uniform(0.42,0.60),18 if on else 11,kat=4 if on else 3,tn=0.72,ac=0.62)
             for i in range(5 if on else 2): b = r.uniform(0,6.28) if not on else r.uniform(0.2,2.9); q = r.uniform(0.70,1.15); tas(x+(math.cos(b)*q if on else -math.copysign(1,x)*abs(math.sin(b))*q),z+(math.sin(b)*q if on else math.cos(b)*q),r.uniform(0.035,0.10))
             for i in range(2): b = r.uniform(0.1,3.0); q = r.uniform(0.62,0.95); ot(x+(math.cos(b)*q if on else -math.copysign(1,x)*math.sin(b)*q),z+(math.sin(b)*q if on else math.cos(b)*q),r.uniform(0.14,0.27))
         elif p[:5] == "Torba" and y < 0.05: halka(x,z,0.31,0.045,0.17,10,0.17,a,3)

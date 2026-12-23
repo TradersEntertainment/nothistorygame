@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
 uniform float wind = 0.08;
 uniform float speed = 1.6;
+uniform float kuru = 0.0;       // 1: Mayıs sonu ovanın sararmış otu (parlak yeşil öbekler çiğnenmiş toprakta sırıtıyordu)
 uniform float gece = 0.0;       // 1: ay ışığında ot koyu durur (sapın içinden geçen ışık öbeği cam göbeği parlatıyordu)
 
 float h(vec2 p) {
@@ -21,11 +22,12 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.52, 0.50, 0.46), gece);
+	vec3 ot = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 0.93, 0.58), kuru);
+	ALBEDO = mix(ot, vec3(dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.52, 0.50, 0.46), gece);
 	// Arka yüz de ışık alsın (ince sap)
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
 	ROUGHNESS = 1.0;
-	BACKLIGHT = vec3(0.25, 0.3, 0.15) * (1.0 - gece);
+	BACKLIGHT = vec3(0.25, 0.3, 0.15) * (1.0 - gece) * (1.0 - 0.75 * kuru);
 }

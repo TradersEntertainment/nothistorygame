@@ -107,9 +107,8 @@ func _ready() -> void:
 	urban.position = gun.position + Vector3(4.8, 0, 4.4)
 	add_child(urban)
 	urban.look_target = player
-	# Çekici elinde, kolu yanında (iş duruşuna geçmez): az önce kuşakları yokluyordu
-	Items.attach_tool(urban, "hammer", {"scale": 1.35})
-	urban.set_meta("armed", true)
+	# Balyozuna yaslanmış: baş yerde, iki eli sapında (az önce kamaları sıkıyordu)
+	BATARYA.balyoz(urban.give_tool("handspike", {"aim": Vector3(0.10, 0.0, 0.48)}))
 	_build_tally()
 	# Önceki hücumlardan kalanlar: hendekte ve sur dibinde yatan azaplar, düşmüş hasır kalkanlar
 	var lanes: Array = [[Vector3(-26.0, 0, 27.5), Vector3(26.0, 0, 27.5), 5.0], [Vector3(-24.0, 0, 17.9), Vector3(24.0, 0, 17.9), 0.6]]
@@ -128,13 +127,13 @@ func _ready() -> void:
 	for i in 4:
 		var s := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a")][i], "stand", "bork" if i % 2 == 0 else "turban")
 		# Topçular iş başında: fıçıdan barut kepçeleyen, su kovasını taşıyan, gülle yatağında manivelacı, fitili tutan
-		s.position = gun.position + Vector3([-4.3, -2.0, 6.05, 8.0][i], 0, [4.3, 4.0, -0.55, -2.2][i])
-		s.rotation.y = deg_to_rad([140.0, -120.0, -90.0, -75.0][i])
+		s.position = gun.position + Vector3([-4.9, -9.4, 6.35, 8.0][i], 0, [2.5, 3.2, -0.55, -2.2][i])
+		s.rotation.y = deg_to_rad([80.0, 115.0, -90.0, -75.0][i])
 		add_child(s)
 		crew.append(s)
-	crew[0].give_tool("powder_ladle", {"aim": gun.position + Vector3(-3.36, 0.98, 3.05), "aim_world": true})
+	crew[0].give_tool("powder_ladle", {"aim": gun.position + Vector3(-3.27, 0.72, 1.98), "aim_world": true})
 	BATARYA.kova_koyu(crew[1].give_tool("bucket"))
-	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.20, 0.30, -0.50), "aim_world": true})
+	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.46, 0.16, -0.50), "aim_world": true})
 	crew[3].equip("torch")
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında
 	# topu seyreden askerler, karşıda surlarda Bizans nöbetçileri (uzak)

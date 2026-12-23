@@ -1,6 +1,7 @@
 # bulut.py : mevzinin göğüne bulut katmanı (kodla, eş dikdörtgen 2048 x 1024; yalnız üst yarı dolu). ProceduralSkyMaterial.sky_cover TOPLAYARAK
 # ekler: doku "bulut - gök" farkıdır (sıcak beyaz), alfa bulutun kalınlığı. Güneş yönü 20o'nun gündüzü. → assets/models/g/batarya/bat_bulut.webp
 import numpy as np, sys
+import os; AKSAM = os.environ.get('AKSAM') == '1'      # alçak güneş: altı ve güneşe bakan yanı altın, tepesi mor
 from PIL import Image
 W,H = 2048,1024; rng = np.random.default_rng(1453); G = rng.random((256,256))
 def nz(x, y):
@@ -32,12 +33,12 @@ for a0,e0,b in KB[::-1]:
     for px,py,pr in zip(PX,PH,PR):
         d2 = ((x-px)**2+(y-py)**2)/pr**2; al = np.maximum(al,np.clip((1-d2)*1.35,0,1)); zz = np.where(d2 < 1,np.sqrt(np.maximum(1-d2,0))*pr+0.25*py,-9.); u_ = zz > z; z[u_] = zz[u_]; n1[u_] = ((x-px)/pr)[u_]; n2[u_] = ((y-py)/pr)[u_]
     tab = np.clip((y+0.07)/0.13,0,1); al = al*tab*tab*(3-2*tab); al = al*np.clip(1.25-0.5*np.abs(ince[m])*2,0,1)
-    sx = np.sin(az-a0); lam = np.clip(0.36+0.46*n2+0.30*n1*sx+0.25*(np.clip(y,0,0.6)/0.6-0.35)+0.55*ince[m],0,1); a_ = AL[m]; AL[m] = al+a_*(1-al); IS[m] = np.where(al+a_ > 1e-4,(lam*al+IS[m]*a_*(1-al))/np.maximum(al+a_*(1-al),1e-4),lam)
+    sx = np.sin(az-a0); lam = np.clip(0.30+0.62*n1*sx-0.30*n2+0.40*(0.30-np.clip(y,0,0.6)/0.6)+0.22*np.cos(az-a0)+0.50*ince[m],0,1) if AKSAM else np.clip(0.36+0.46*n2+0.30*n1*sx+0.25*(np.clip(y,0,0.6)/0.6-0.35)+0.55*ince[m],0,1); a_ = AL[m]; AL[m] = al+a_*(1-al); IS[m] = np.where(al+a_ > 1e-4,(lam*al+IS[m]*a_*(1-al))/np.maximum(al+a_*(1-al),1e-4),lam)
 al,isik = AL,np.clip(IS,0,1)**0.9
 tuy = np.clip((fbm(X*0.55+9+Z*0.4,Z*2.6-X*0.8,5,0.55)-0.56)/0.22,0,1)**1.4*0.26*np.clip((0.80-dy)/0.35,0,1)           # yüksek tüy bulut
-gol,ayd = np.array([0.30,0.24,0.10]),np.array([0.82,0.64,0.36]); renk = gol+(ayd-gol)*isik[...,None]; tp = tuy*(1-al); renk = (renk*al[...,None]+ayd*0.8*tp[...,None])/np.maximum(al+tp,1e-4)[...,None]
+gol,ayd = (np.array([0.085,0.030,0.050]),np.array([0.92,0.36,0.10])) if AKSAM else (np.array([0.30,0.24,0.10]),np.array([0.82,0.64,0.36])); renk = gol+(ayd-gol)*isik[...,None]; tp = tuy*(1-al); renk = (renk*al[...,None]+ayd*0.8*tp[...,None])/np.maximum(al+tp,1e-4)[...,None]
 uf = np.clip(dy/0.30,0,1)[...,None]; renk = renk*(0.30+0.70*uf); A = 1-(1-al*0.95)*(1-tuy*(1-al)); A = A*np.clip((dy-0.012)/0.07,0,1); A[dy <= 0] = 0
 srgb = np.where(renk < 0.0031308,renk*12.92,1.055*np.power(np.maximum(renk,1e-6),1/2.4)-0.055)
 Image.fromarray((np.clip(np.dstack([srgb,A]),0,1)*255+0.5).astype(np.uint8),"RGBA").save(sys.argv[1],quality=88,method=6,exact=False)
 if len(sys.argv) > 3:                               # önizleme: 20o göğünün üstüne topla
-    t = np.clip(dy,0,1)**0.5; ust,ufk = np.array([0.07,0.24,0.57]),np.array([0.58,0.72,0.84]); g = ufk+(ust-ufk)*t[...,None]; r = np.clip(g+renk*A[...,None],0,1); Image.fromarray((np.where(r < 0.0031308,r*12.92,1.055*r**(1/2.4)-0.055)*255).astype(np.uint8)[:H//2]).save(sys.argv[3],quality=90)
+    t = np.clip(dy,0,1)**0.5; ust,ufk = (np.array([0.033,0.051,0.156]),np.array([0.74,0.215,0.07])) if AKSAM else (np.array([0.07,0.24,0.57]),np.array([0.58,0.72,0.84])); g = ufk+(ust-ufk)*t[...,None]; r = np.clip(g+renk*A[...,None],0,1); Image.fromarray((np.where(r < 0.0031308,r*12.92,1.055*r**(1/2.4)-0.055)*255).astype(np.uint8)[:H//2]).save(sys.argv[3],quality=90)

@@ -1,0 +1,13 @@
+OLCUM kare=16 t=130233
+AYAK @Node3D@19173    kok_y=+0.000 yer=(4.8, 0.0, 4.4) | L taban-carpisma=-0.0 cm taban-cizilen=-0.0 cm (@StaticBody3D@19028) | R taban-carpisma=-0.0 cm taban-cizilen=-0.0 cm (@StaticBody3D@19028)
+AYAK @Node3D@21361    kok_y=+0.000 yer=(-4.3, 0.0, 4.3) | L taban-carpisma=-0.1 cm taban-cizilen=-0.1 cm (Basma) | R taban-carpisma=-0.0 cm taban-cizilen=-0.0 cm (Basma)
+AYAK @Node3D@21478    kok_y=+0.000 yer=(-2.0, 0.0, 4.0) | L taban-carpisma=-0.0 cm taban-cizilen=-0.0 cm (Basma) | R taban-carpisma=-0.0 cm taban-cizilen=-0.0 cm (Basma)
+AYAK @Node3D@21618    kok_y=+0.000 yer=(6.1, 0.0, -0.6) | L taban-carpisma=-0.1 cm taban-cizilen=-0.1 cm (Basma) | R taban-carpisma=+0.0 cm taban-cizilen=+0.1 cm (@StaticBody3D@19028)
+AYAK @Node3D@21741    kok_y=+0.000 yer=(8.0, 0.0, -2.2) | L taban-carpisma=-0.7 cm taban-cizilen=-0.5 cm (@StaticBody3D@19028) | R taban-carpisma=-0.7 cm taban-cizilen=-0.7 cm (@StaticBody3D@19028)
+AYAK @Node3D@22083    kok_y=+0.000 yer=(-7.5, 0.0, 13.0) | L taban-carpisma=-1.1 cm taban-cizilen=-1.1 cm (Basma) | R taban-carpisma=+0.1 cm taban-cizilen=+0.1 cm (Basma)
+AYAK @Node3D@22205    kok_y=+0.000 yer=(-4.5, 0.0, 13.5) | L taban-carpisma=+0.1 cm taban-cizilen=+0.1 cm (Basma) | R taban-carpisma=+0.1 cm taban-cizilen=+0.1 cm (Basma)
+AYAK @Node3D@22326    kok_y=+0.000 yer=(-2.3, 0.0, 14.0) | L taban-carpisma=-0.8 cm taban-cizilen=-0.8 cm (Basma) | R taban-carpisma=-0.7 cm taban-cizilen=-0.7 cm (Basma)
+AYAK @Node3D@22450    kok_y=+0.000 yer=(0.7, 0.0, 13.0) | L taban-carpisma=+0.7 cm taban-cizilen=+0.7 cm (Basma) | R taban-carpisma=+0.7 cm taban-cizilen=+0.7 cm (Basma)
+AYAK @Node3D@22562    kok_y=+0.000 yer=(2.9, 0.0, 13.5) | L taban-carpisma=+0.8 cm taban-cizilen=+0.8 cm (Basma) | R taban-carpisma=+0.7 cm taban-cizilen=+0.7 cm (Basma)
+AYAK @Node3D@22678    kok_y=+0.000 yer=(5.9, 0.0, 14.0) | L taban-carpisma=-0.9 cm taban-cizilen=-0.9 cm (Basma) | R taban-carpisma=-1.1 cm taban-cizilen=-1.1 cm (Basma)
+AYAK @Node3D@22797    kok_y=+0.000 yer=(8.1, 0.0, 13.0) | L taban-carpisma=+0.5 cm taban-cizilen=+0.5 cm (Basma) | R taban-carpisma=+0.3 cm taban-cizilen=+0.3 cm (Basma)

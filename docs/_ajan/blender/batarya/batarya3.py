@@ -190,4 +190,52 @@ def ortu_fici():
     """yalnız önizleme: örtünün altındaki fıçılar"""
     for x,z,a in DEPO_FICI:
         with ic((x,0,z),(0,a,0)): ES.fici(False)
+def balyoz():
+    """Urban'ın balyozu: el yerelinde (kök üst avuç, +Z sap boyunca aşağı); baş yan yatık, tabanı z 1,055'te yere basar"""
+    D = demir2("35322e",pas=0.30,ad="bly",asin=1.6); sp = mese2("8d6f46",gri=0.18,halka=0.7,ad="sap",balta=0.6,yag=()); ip = ip2(ada=0.045,ad="bly")
+    boru2([(0.,0.,-0.165),(0.002,0.001,0.12),(-0.003,0.001,0.45),(0.002,-0.001,0.75),(0.,0.,0.955)],lambda t: 0.0205+0.0035*math.cos(6.2832*t)+0.003*t,sp,10,adim=2)
+    torna2([(0.,0.),(0.018,0.004),(0.0235,0.014),(0.022,0.030)],(0.,0.,-0.182),sp,(90,0,0),10,aci=50)
+    torna2([(0.,-0.128),(0.036,-0.126),(0.049,-0.118),(0.051,-0.092),(0.045,-0.080),(0.045,-0.034),(0.050,-0.026),(0.050,0.026),(0.045,0.034),(0.045,0.080),(0.052,0.092),(0.050,0.118),(0.037,0.126),(0.,0.128)],(0.,0.,1.002),D,(0,0,90),12,aci=28,dv=lambda t,y,q: q*(1+0.035*NS(Vector((math.cos(t)*2,y*18,math.sin(t)*2)))))
+    for i in range(7): z = 0.895+i*0.0125; boru2([(math.cos(TAU*k/12)*0.0285,math.sin(TAU*k/12)*0.0285,z+0.004*math.sin(TAU*k/12)) for k in range(12)],0.0066,ip,4,kapali=True,yumusat=False)
 LISTE = {"Kup":_parca(kup),"SuFicisi":_parca(su_ficisi),"IriGulleA":_parca(iri_gulle(1)),"IriGulleB":_parca(iri_gulle(2)),"IriGulleC":_parca(iri_gulle(3)),"GulleYatagi":_parca(gulle_yatagi),"Sehpa":_parca(sehpa),"Mesale":_parca(mesale),"CitKazikA":_parca(cit_kazik(1)),"CitKazikB":_parca(cit_kazik(2)),"CitKazikC":_parca(cit_kazik(3)),"CitIpA":_parca(cit_ip((0.10,0.07))),"CitIpB":_parca(cit_ip((0.05,0.13))),"Direk":_parca(direk),"SancakA":_parca(_bez_sancak(0)),"SancakB":_parca(_bez_sancak(1)),"Tahta":_parca(tahta),"KirintiTasA":_parca(kirinti_tas(1)),"KirintiTasB":_parca(kirinti_tas(2)),"KirintiYonga":_parca(kirinti_yonga),"KirintiSamanA":_parca(kirinti_saman(1)),"KirintiSamanB":_parca(kirinti_saman(2)),"Ortu":_parca(ortu),"FiciSade":_parca(fici_sade),"SehpaYatik":_parca(sehpa_yatik),"_OrtuFici":ortu_fici}
+def _halka_ip(rx, rz, y, rng, ip, rr=0.021, n=24, e=(0.,0.)):
+    boru2([(e[0]+math.cos(TAU*k/n)*rx*(1+rng.uniform(-0.018,0.018)),y+rng.uniform(-0.004,0.004),e[1]+math.sin(TAU*k/n)*rz*(1+rng.uniform(-0.018,0.018))) for k in range(n)],rr,ip,6,kapali=True,yumusat=False)
+def halat_yer():
+    """yere yığılmış çekme halatı: üç kat kangal, ucu toprağa uzanır"""
+    ip = ip2("84704e",ada=0.050,ad="hy"); rng = random.Random(77)
+    for kat,(rs_,y) in enumerate((((0.46,0.415,0.37,0.325),0.020),((0.438,0.392,0.347),0.056),((0.42,0.374),0.092))):
+        for i,q in enumerate(rs_): _halka_ip(q,q*0.93,y,rng,ip,e=(rng.uniform(-0.012,0.012),rng.uniform(-0.012,0.012)))
+    boru2([(0.40,0.112,0.05),(0.36,0.120,0.24),(0.20,0.118,0.40),(-0.10,0.105,0.47),(-0.38,0.050,0.52),(-0.60,0.021,0.62),(-0.80,0.020,0.86),(-0.78,0.020,1.14),(-0.98,0.021,1.36),(-1.25,0.020,1.40)],0.021,ip,6,adim=4)
+    for i in range(5): z = i*0.012; boru2([(-1.19-z,0.021+0.026*math.cos(TAU*k/8),1.395+0.026*math.sin(TAU*k/8)) for k in range(8)],0.006,ip,4,kapali=True,yumusat=False)
+def halat_kangal():
+    """duvara asılı kangal: ağaç çivide, belinden sarılmış. Kök çivinin dibi, +Z odaya"""
+    ip = ip2("84704e",ada=0.050,ad="hy"); rng = random.Random(78); sp = mese2("8d6f46",gri=0.3,halka=0.7,ad="sap",balta=0.6)
+    boru2([(0,0,-0.02),(0,0.008,0.07),(0,0.022,0.135)],lambda t: 0.017-0.003*t,sp,8,adim=1)
+    for i in range(6):
+        w,h,z = 0.120+0.014*(i%3)+rng.uniform(-.006,.006),0.275+0.022*(i%4)+rng.uniform(-.01,.01),0.026+0.016*i
+        boru2([(math.sin(TAU*k/22)*w*(1-0.42*max(0.,math.cos(TAU*k/22))**2)+rng.uniform(-.004,.004),0.030-h+math.cos(TAU*k/22)*h,z*(0.75+0.25*math.cos(TAU*k/22))+rng.uniform(-.003,.003)) for k in range(22)],0.0145,ip,6,kapali=True,yumusat=False)
+    for i in range(6): y = -0.13-i*0.024; boru2([(math.cos(TAU*k/12)*(0.098-0.004*abs(i-2.5)),y+0.008*math.sin(TAU*k/12),0.060+math.sin(TAU*k/12)*0.066) for k in range(12)],0.0125,ip,5,kapali=True,yumusat=False)
+def kirba():
+    """asılı deri su kırbası: kök çivinin dibi"""
+    d = deri2("5a3a22",ad="krb"); sp = mese2("8d6f46",gri=0.3,halka=0.7,ad="sap",balta=0.6); ip = ip2(ada=0.045,ad="krb")
+    boru2([(0,0,-0.02),(0,0.008,0.06),(0,0.020,0.115)],lambda t: 0.015-0.003*t,sp,8,adim=1)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=18,v_segments=14,radius=1.0)
+    for v in bm.verts:
+        q = v.co.copy(); t = (q.z+1)/2; r_ = math.sin(math.pi*min(1.,t*1.12+0.02))**0.62*(1.05-0.62*t) if t < 0.90 else 0.17; n_ = NS(q*1.7+Vector((3,1,0)))
+        a = math.atan2(q.y,q.x); v.co = Vector((math.cos(a)*r_*0.165*(1+0.10*n_),-0.23+q.z*0.215,-math.sin(a)*r_*0.095*(1+0.14*n_)))
+    ekle(bm,d,(0,-0.10,0.095),(0,0,8),ad="kirba")
+    torna2([(0.030,0.),(0.034,0.012),(0.031,0.05),(0.036,0.062),(0.028,0.070),(0.,0.066)],(0.012,-0.125,0.095),sp,(0,0,-6),10,aci=40)
+    for i in range(4): boru2([(0.012+math.cos(TAU*k/10)*0.036,-0.128+i*0.009,0.095+math.sin(TAU*k/10)*0.036) for k in range(10)],0.005,ip,4,kapali=True,yumusat=False)
+    boru2([(0.115,-0.30,0.10),(0.095,-0.12,0.10),(0.018,0.022,0.078),(-0.018,0.022,0.078),(-0.095,-0.13,0.10),(-0.118,-0.31,0.10)],0.0085,d,5,adim=4)
+def tomruk():
+    """gülleyi ve kızağı üstünde yürüttükleri yuvarlak ağaç: 1,55 m, ezik ve cilalı"""
+    m = mese2("7d6242",gri=0.42,halka=1.0,ad="tmr",balta=0.8); od = mese2("8a6c44",gri=0.45,halka=1.0,ad="ytk")
+    boru2([(0.,0.094,-0.775),(0.006,0.096,-0.3),(-0.004,0.095,0.3),(0.,0.092,0.775)],lambda t: 0.098-0.006*t,m,14,adim=2,uc=False)
+    for s in (-1,1): torna2([(0.098 if s < 0 else 0.092,0.),(0.088,0.010),(0.05,0.015),(0.,0.016)],(0.,0.094 if s < 0 else 0.092,s*0.775),od,(90*s,0,0),14,aci=50)
+def kurek_yer():
+    """yere bırakılmış ağaç kürek: ağzı demir çevrili"""
+    sp = mese2("8d6f46",gri=0.25,halka=0.7,ad="sap",balta=0.6); D = demir2("35322e",pas=0.55,ad="krk")
+    boru2([(0.,0.045,-0.95),(0.004,0.050,-0.4),(0.,0.052,0.1),(0.,0.040,0.36)],lambda t: 0.0165+0.002*t,sp,8,adim=2)
+    levha2([(-0.030,0.),(0.030,0.),(0.050,0.05),(0.105,0.09),(0.112,0.26),(0.100,0.335),(-0.100,0.335),(-0.112,0.26),(-0.105,0.09),(-0.050,0.05)],0.022,(0.,0.046,0.28),sp,(97,0,0),pah=0.006)
+    levha2([(-0.122,0.),(0.122,0.),(0.118,0.10),(0.092,0.128),(0.,0.138),(-0.092,0.128),(-0.118,0.10)],0.013,(0.,0.012,0.530),D,(97,0,0),pah=0.004)
+ALET = {"Balyoz":_parca(balyoz),"HalatYer":_parca(halat_yer),"HalatKangal":_parca(halat_kangal),"Kirba":_parca(kirba),"Tomruk":_parca(tomruk),"KurekYer":_parca(kurek_yer)}

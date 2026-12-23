@@ -20,7 +20,7 @@ for k in sys.argv[1:]:
         sys.path.insert(0,"/root/is/blender/toplar"); import batarya_yer as Y; f = lambda q: json.dumps(q,separators=(", ",": "))
         open("/home/user/nothistorygame/scripts/world/ist/batarya_yer.gd","w").write("extends RefCounted\n## class_name YOK. OTOMATİK: docs/_ajan/blender/batarya/bat_paket.py yazar (kaynak batarya_yer.py). Elle değiştirme: yer gölgesi aynı listeden pişti.\n## [küme, parça, x, y, z, dönüş y, x, z (derece), ölçek] — topun köküne göre, metre\nconst ESYA := [\n"+"".join("\t%s,\n"%f(q) for q in Y.L)+"]\nconst MESALE := ["+", ".join("Vector3(%g, %g, %g)"%tuple(q) for q in Y.MES)+"]\n"); print("yerleşim",len(Y.L)); continue
     if k == "topek": shutil.copy(C+"bat_topek.glb",G+"bat_topek.glb"); continue
-    if k in ("duman","bulut"): imp(G+"bat_%s.webp"%k,"renk"); continue
+    if k in ("duman","bulut","bulut_aksam"): imp(G+"bat_%s.webp"%k,"renk"); continue
     if k == "yer":
         P = "/root/dv/ist3d-p10/devir/ist3d/p10/cikti/"; a = Image.open(P+"zemin3d_renk.webp"); b = Image.open(P+"zemin3d_normal.jpg").convert("RGB"); A = Image.new("RGBA",(2048,2048)); B = Image.new("RGB",(2048,2048))
         for i,n in enumerate((8,3,1,2)): q = ((n%3)*1024,(n//3)*1024,(n%3+1)*1024,(n//3+1)*1024); A.paste(a.crop(q),((i%2)*1024,(i//2)*1024)); B.paste(b.crop(q),((i%2)*1024,(i//2)*1024))

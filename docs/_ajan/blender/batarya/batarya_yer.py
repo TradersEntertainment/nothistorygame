@@ -31,7 +31,7 @@ k(M,"Hartuc",-3.80,0.655,2.03,20); k(M,"HartucYatik",-3.44,0,1.47,60); k(M,"Hart
 k(D,"Kup",-3.40,0,-2.0,30)
 for i,(x,z) in enumerate(((4.405,-1.19),(5.115,-1.19),(4.405,-0.48),(5.115,-0.48),(4.405,0.23))): k(D,("IriGulleA","IriGulleB","IriGulleC")[i%3],x,0,z,70*i)
 k(D,"IriGulleB",4.76,0.487,-0.835,140); k(D,"GulleYatagi",4.76,0,-0.48)
-k(D,"SehpaYatik",2.8,0,5.6,-9); k(M,"Kova",3.68,0,4.78,40); k(M,"KovaKulp",3.68,0.282,4.78,40,-58)
+k(D,"SehpaYatik",2.45,0,3.9,0); k(M,"Kova",3.68,0,4.78,40); k(M,"KovaKulp",3.68,0.282,4.78,40,-58)
 def yasli(X,Z,ry,l):                                 # ikinci sehpa: kepçe, süpürge ve manivela kütüğe basar, sırığa yaslanır
     k(D,"Sehpa",X,0,Z,ry); c,s_ = math.cos(math.radians(ry)),math.sin(math.radians(ry))
     for p,x,z,rz in l: k(M,p,X+x*c+z*s_,0.138,Z-x*s_+z*c,ry,15.0,rz)
@@ -59,5 +59,7 @@ for sx,xm,y,rz in ((1,6.14,1.79,-2.2),(-1,-6.72,1.80,1.0)):
 for z,d in ((-6.70,-2.0),(-6.22,2.4)): k(S,"Kalas",7.92,1.335,z,d,0,0.5,0.52)
 k(S,"TorbaB",6.98,1.72,-6.36,8,0,-4); k(S,"TorbaA",7.02,1.72,-6.62,-6,0,-3)
 k(D,"Mesale",5.92,0,-1.60,30,1.0,-1.5)
+A = "bat_alet"          # iş eşyası (çarpışmasız, alçak): halat kangalı, taşıma tomrukları, kürek
+k(A,"HalatYer",7.75,0.004,1.55,-35); k(A,"Tomruk",8.85,-0.012,2.75,62); k(A,"Tomruk",9.12,-0.014,3.30,71,0,0,0.96); k(A,"Tomruk",8.42,-0.012,4.35,-24,0,0,1.02); k(A,"KurekYer",6.55,0.0,2.55,128)
 def yaz(yol): json.dump({"esya":L,"mesale":[list(q) for q in MES]},open(yol,"w"),separators=(",",":"))
 if __name__ == "__main__": import sys; yaz(sys.argv[1]); print(len(L))
