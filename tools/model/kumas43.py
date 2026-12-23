@@ -37,14 +37,16 @@ DUR_YITIK = 0.05     # durma duruşunda yüzün görünen alanının en çok bu 
 
 
 def isaret(m, A=None):
-    """düğüm başına derinlik işareti (-1 yok): 0 bacak ve ayak yüzü, 1 ayak (0 dururken görüntüyü bozuyorsa), 2 dinlenmede hiç görünmeyen bacak, 3 astar (yalnız kameraya
-    sırtı dönükken), 4 küçük pay. EMNİYET: durma ve konuşmada görüntüyü değiştiren pay küçülür, yine değiştiriyorsa kalkar (yanlışlıkla bacak
+    """düğüm başına derinlik işareti (-1 yok): 0 bacak ve ayak yüzü, 1 ayak (0 dururken görüntüyü bozuyorsa), 2 dinlenmede hiç görünmeyen bacak, 3 giysinin dış yüzü (yalnız kameraya
+    sırtı dönükken; astar 0), 4 küçük pay. EMNİYET: durma ve konuşmada görüntüyü değiştiren pay küçülür, yine değiştiriyorsa kalkar (yanlışlıkla bacak
     sayılmış kuşak ucu, kürk şerit, etek astarına yakın paça önde kalır). 5: kapalı cüppede (bacak hiç görünmez, yalnız ayakkabı burnu) ayağın ve
     bacağın payı yükseldikçe büyür: kalkan topuk cüppeden çıkmaz. 6: aynısı, dinlenmede örtülü olanlar (baştan geride)."""
     A = A or Ag(m)
     if hasattr(A, "_isr"):
         return A._isr
-    r = np.where(A.bacak, np.where(A.gizli_bacak & ~A.ayak, 2, 0), np.where(A.astar, 3, -1))
+    # İÇERİDEN BAKIŞ: açık ceketin, yırtmaçlı kaftanın iç yüzü görünürken bacakla kumaşın gerçek sırası korunmalı (yalnız bacak geri alınırsa
+    # arkadaki kumaş kotun içinden görünür). Astar bacakla aynı payı alır, dış kumaş yalnız arkası kameraya dönükken (sınıf 3).
+    r = np.where(A.bacak, np.where(A.gizli_bacak & ~A.ayak, 2, 0), np.where(A.astar, 0, np.where(A.kumas, 3, -1)))
     if kapali(m):
         r = np.where((r >= 0) & (r <= 2), 6, r)
     renk = m._haz[4]
@@ -80,7 +82,7 @@ def isaret(m, A=None):
                 kot[q] = (r[q] >= 0) & (d[q].sum() > DUR_YITIK * t[q].sum()) & (d[q].sum() > 12)
         if not kot.any():
             break
-        r = np.where(kot, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 0) & A.ayak & (tur < 3), 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4)))), r)
+        r = np.where(kot, np.where(A.astar & (r == 0), 3, np.where((r == 3) | A.astar, -1, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 0) & A.ayak & (tur < 3), 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4)))))), r)
     A._isr = r
     return r
 
