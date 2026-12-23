@@ -26,6 +26,7 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
   - Eşdeğerlik (yerel / GDScript): Linux karma 8 kişi 1100/1100, konuşma 105/105, merdiven 155/155 kare bit aynı. Windows (resmî ikili, wine): düzenleyici karma 360/360, yayın çalıştırıcısı yürüyüş 105/105 bit aynı; matematik sınaması farklı=0. Linux yayın çalıştırıcısı 105/105
   - Windows ile Linux birbirine bit aynı DEĞİL (87 mm'ye kadar); aynı fark yerel kod hiç yokken de var, bu işten gelmiyor. Nedeni aranmadı
   - Sınama listesi yerel yolla 10/10: 3, 10a, 12:nihat, 13:city, 26, 43o, el_esya, klip_dongu (158 model), ayak_kayma, PARSECHECK; SCRIPT ERROR 0
+  - Sınama listesi kitaplıksız (GDScript yolu, birleşik ağaç): 9/10 PASS; **26 henüz sonuç vermedi** (560 sn sınırına takıldı, makine yükü 9; uzun sınırla yeniden koşuyor)
   - DLL: `docs/_kanit_hiz44/win/` (4.791.296 bayt, sha256 `7360e2dd…caf9a`; kullanım `win/OKU.md`). **Gerçek Windows'ta, ekranla ve Defender ile denenmedi**
   - Yolda bulunan iki Windows hatası: `C:\\…` yolu `.gdextension` içinde kaçış imi sayılıyordu; `autocrlf` md5 denetimini bozuyordu. İkisi de kitaplığı uyarıyla devre dışı bırakırdı
   - 158 model × bütün hareketler dökümü ve kare (resim) farkı: **ölçülmedi**
