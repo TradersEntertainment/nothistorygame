@@ -22,7 +22,7 @@ from cekirdek import doku_oku
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 KAT, KAY = 1e4, 1e5
 SURUM = 2
-TON_KARA = 0.55
+TON_KARA = 0.5
 
 
 def lab(rgb):
@@ -39,58 +39,79 @@ def _ayak(m):
     return y[m.F].max(1) > 0.5
 
 
+def _obek(R, w, en=14.0, cok=8):
+    """renkleri (Lab) ağırlıklı öbekler: merkezler, etiket"""
+    mer = [np.average(R, axis=0, weights=w)] if not len(R) else [R[w.argmax()]]
+    while len(mer) < cok:
+        d = np.linalg.norm(R[:, None] - np.array(mer)[None], axis=2).min(1)
+        i = (d * np.sqrt(w)).argmax()
+        if d[i] < en:
+            break
+        mer.append(R[i])
+    mer = np.array(mer)
+    for _ in range(12):
+        e = np.linalg.norm(R[:, None] - mer[None], axis=2).argmin(1)
+        mer = np.array([np.average(R[e == i], axis=0, weights=w[e == i]) if (e == i).any() else mer[i] for i in range(len(mer))])
+    return mer, np.linalg.norm(R[:, None] - mer[None], axis=2).argmin(1)
+
+
+ANA_PAY = 0.10       # giysinin ana rengi: görünen kumaşın en az bu kadarı (biye, kuşak ana renk değildir)
+CEVRE = 0.5          # yamanın düzgün süren sınırının en az bu kadarı hedef renkte olmalı
+
+
 def astar_renk(m, atik):
     """yeniden boyanan üçgenler: (üçgen sırası, palet sırası), palet [u, v, ton]"""
+    from scipy.sparse.csgraph import connected_components
+    import scipy.sparse as sp
     V0, N0, isa, snf, renk = olc.hazirla(m)
     F = m.F
     dk = doku_oku(KOK, m.ad)
     h, w = dk.shape[:2]
     uv = m.UV[F]
+    alan = np.linalg.norm(np.cross(V0[F[:, 1]] - V0[F[:, 0]], V0[F[:, 2]] - V0[F[:, 0]]), axis=1) / 2
     duz = (np.ptp(uv, axis=1).max(1) < 1e-6) & (m.C[F][:, :, :3].max((1, 2)) < 0.995) & m.bolge & ~atik
     K = olc._komsu(V0, F).tocoo()
     puru = (N0[K.row] * N0[K.col]).sum(1) > 0.3
     a, b = K.row[puru], K.col[puru]
     hedef = np.full(len(F), -1)
     pal = []                                   # Lab hedef, ton
-    # 1) tek renk yama: yüzeyi süren (düz olmayan) komşunun rengi yayılır
-    s = duz[a] & ~duz[b] & ~atik[b] & m.bolge[b] & (renk[b, 0] > 12) & ((snf[b] & 4) == 0) & ~_ayak(m)[b]      # bacak ve çizme kaynak değil
-    if s.any():
-        kay = np.unique(b[s])
-        R = renk[kay]
-        # kaynak renkleri birkaç öbeğe
-        mer = [R[0]]
-        for r in R:
-            if min(np.linalg.norm(r - q) for q in mer) > 14 and len(mer) < 6:
-                mer.append(r)
-        mer = np.array(mer)
-        for _ in range(8):
-            e = np.linalg.norm(R[:, None] - mer[None], axis=2).argmin(1)
-            mer = np.array([np.median(R[e == i], axis=0) if (e == i).any() else mer[i] for i in range(len(mer))])
-        et = np.full(len(F), -1); et[kay] = e
-        oy = np.zeros((len(F), len(mer)))
-        np.add.at(oy, (a[s], et[b[s]]), 1)
-        lbl = np.where(oy.sum(1) > 0, oy.argmax(1), -1)
-        for _ in range(60):
-            t = duz[a] & (lbl[a] < 0) & duz[b] & (lbl[b] >= 0)
-            if not t.any():
+    # 1) tek renk yama: düzgün süren sınırının çoğu giysinin başka bir ana rengiyse o rengi alır
+    ku = m.bolge & ~duz & ~atik & ((snf & 4) == 0) & ((snf & 64) == 0) & ~_ayak(m) & (renk[:, 0] > 8)
+    gk = np.nonzero(ku & ~m.gizli)[0]
+    if duz.any() and len(gk) > 20:
+        RK = renk * np.array([0.5, 1, 1])          # gölge aynı kumaştır: açıklık yarı ağırlıkta
+        mer, e = _obek(RK[gk], alan[gk], 13.0)
+        pay = np.bincount(e, alan[gk], len(mer)) / alan[gk].sum()
+        et = np.linalg.norm(RK[:, None] - mer[None], axis=2)
+        lbl = np.where(ku & (et.min(1) < 20), et.argmin(1), -1)
+        s = duz[a] & duz[b] & (np.linalg.norm(renk[a] - renk[b], axis=1) < 8)
+        nc, par = connected_components(sp.csr_matrix((np.ones(s.sum()), (a[s], b[s])), (len(F), len(F))), directed=False)
+        for _ in range(6):
+            oy = np.zeros((nc, len(mer) + 1))
+            s = duz[a] & (par[a] != par[b]) & ~atik[b] & m.bolge[b] & (duz[b] | ku[b])       # bacak ve çizme sınırı oy vermez
+            q = np.where(duz[b], np.where(hedef[b] >= 0, hedef[b], len(mer)), np.where(lbl[b] >= 0, lbl[b], len(mer)))
+            np.add.at(oy, (par[a[s]], q[s]), np.sqrt(np.minimum(alan[a[s]], alan[b[s]])))
+            top = oy.sum(1)
+            oy[:, :-1][:, pay < ANA_PAY] = 0
+            en = oy[:, :-1].argmax(1); ok = oy[np.arange(nc), en] > CEVRE * np.maximum(top, 1e-12)
+            t = np.nonzero(duz & ok[par] & (hedef < 0))[0]
+            t = t[np.linalg.norm(RK[t] - mer[en[par[t]]], axis=1) > 14]
+            if not len(t):
                 break
-            oy = np.zeros((len(F), len(mer))); np.add.at(oy, (a[t], lbl[b[t]]), 1)
-            y = oy.sum(1) > 0; lbl[y] = oy[y].argmax(1)
-        # komşusuyla aynı renkteyse dokunma
-        s = duz & (lbl >= 0)
-        s[s] = np.linalg.norm(renk[s] - mer[lbl[s]], axis=1) > 10
-        # yalıtık tek üçgen değişimi olmasın: bağlı yamada çoğunluk değişiyorsa hepsi değişir
+            hedef[t] = en[par[t]]
+        # hedef renk: öbeğin gizli iç yüzlerinin ortası (astarın kendi tonu), yoksa görünen kumaşın koyusu
         for i in range(len(mer)):
-            hedef[s & (lbl == i)] = len(pal); pal.append((mer[i], 1.0))
+            g = np.nonzero((lbl == i) & m.gizli)[0]
+            pal.append((np.median(renk[g], axis=0), 1.0) if len(g) > 8 else (np.median(renk[gk[e == i]], axis=0), 0.8))
     # 2) kara iç yüz: üstündeki kumaşın koyusu
-    kara = m.gizli & m.bolge & ~atik & (hedef < 0) & (renk[:, 0] < 11) & ((snf & 32) > 0) & ((snf & 64) == 0)
+    kara = m.gizli & m.bolge & ~atik & (hedef < 0) & (renk[:, 0] < 9) & ((snf & 32) > 0) & ((snf & 64) == 0)
     dis = np.nonzero(m.kumas & ~m.gizli & ~atik)[0]
     if kara.any() and len(dis) > 20:
         kx = np.nonzero(kara)[0]
         O = V0[F].mean(1)
         d, i = cKDTree(O[dis]).query(O[kx], k=min(12, len(dis)))
         r = np.median(renk[dis][i], axis=1)
-        t = (d[:, 0] < 0.12) & (r[:, 0] > renk[kx, 0] + 9)
+        t = (d[:, 0] < 0.12) & (r[:, 0] > 28)
         if t.any():
             kx, r = kx[t], r[t]
             mer = [r[0]]
@@ -110,7 +131,8 @@ def astar_renk(m, atik):
         u = (np.floor(np.mod(c[i], 1) * (np.array([w, h]) - 1)) + 0.5) / np.array([w, h])
         P.append([round(float(u[0]), 6), round(float(u[1]), 6), ton])
     ix = np.nonzero(hedef >= 0)[0]
-    return ix, hedef[ix], P
+    kul = np.unique(hedef[ix])                 # yalnız kullanılan renkler
+    return ix, np.searchsorted(kul, hedef[ix]), [P[i] for i in kul]
 
 
 def paketle(m, coz, cikti):
