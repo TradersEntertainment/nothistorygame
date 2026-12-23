@@ -29,6 +29,6 @@ k("cop",0.42,16.62,176); k("cop",-14.0,4.0,0); k("rogar",-5.2,9.0,20,-0.1402); k
 for x in (5.4,-10.6,21.4): k("izgara",x,5.12,0,-0.176)
 k("esik",0,0)
 for x,z,a in ((-3.5,5.04,3),(0.9,5.03,184),(9.0,5.05,-4),(-8.6,5.04,178),(3.6,14.98,2),(-1.6,14.97,181),(10.4,14.98,-3),(-9.8,14.97,176)): k("birikinti",x,z,a,-0.170)
-k("kedi_a",3.88,3.74,22); k("kedi_c",-6.18,17.24,158,0.13); k("bisiklet",4.62,17.13,-92); k("moped",-4.85,3.72,86); k("moped",6.4,16.5,-94,0.,"8fa0b0"); k("skuter",1.95,16.95,68); k("skuter",-6.95,3.62,-74)
+k("kedi_a",3.88,3.74,22); k("kedi_c",-6.18,17.24,158,0.13); k("bisiklet",4.62,17.13,-92); k("moped",-5.22,3.72,86); k("moped",6.4,16.5,-94,0.,"8fa0b0"); k("skuter",1.80,15.78,82)
 k("kablolar",0,0); k("kepenk",0,3.2); Y[-1]["ozel"] = "kepenk"      # yalnız kapalı kepenk istenince kurulur
 if __name__ == "__main__": json.dump({"yer":Y,"lamba":LAMBA},open(O+"yerlesim2.json","w"),indent=0); print(len(Y),"yer",len(LAMBA),"lamba")

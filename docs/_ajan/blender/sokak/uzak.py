@@ -88,5 +88,5 @@ def tepe():
         for v in bm.verts: n_ = 1+0.35*noise.noise(v.co*2.6+of)+0.16*noise.noise(v.co*7.+of); v.co = Vector((v.co.x*sx*n_*(1-0.35*v.co.y if se else 1),v.co.y*sy*n_,v.co.z*sx*n_*(1-0.35*v.co.y if se else 1)))
         ekle(bm,z.yaprak("26361a"),(x,y+sy*0.85+0.6,zz),ad="taç"); silindir(0.16,1.8,(x,y+0.6,zz),z.kabuk(),n=6,pah=0)
     cami(141.,24.5,rn)
-    for x,q in ((100,4),(104,24),(112,-14),(118,38),(122,12),(134,-6),(110,52)): lamba_koy(956,(x,yuks(x,q)+6.,q),"ff9c48",700.,0.3)
+    for x,q in ((100,4),(104,24),(112,-14),(118,38),(134,-6),(110,52)): lamba_koy(956,(x,yuks(x,q)+6.,q),"ff9c48",700.,0.3)
 S.BINA["tepe"] = tepe

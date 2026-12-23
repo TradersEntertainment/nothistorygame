@@ -35,7 +35,9 @@ vec3 doy(vec3 c, float d) {                  // d'nin üstü yumuşak doyar: ı�
 }
 vec3 gok(vec3 r) {
 	float h = clamp(r.y, 0.0, 1.0);
-	return mix(vec3(0.060, 0.043, 0.046), gok_ust, smoothstep(-0.02, 0.42, h));
+	vec2 q = r.xz / (h + 0.16);                    // alçak bulutun iri lekeleri (yansımada da görünür)
+	float b = 0.5 + 0.5 * sin(q.x * 2.1 + 1.7 * sin(q.y * 1.3 + 0.6)) * sin(q.y * 1.7 + 1.3 * sin(q.x * 0.9));
+	return mix(vec3(0.060, 0.043, 0.046), gok_ust, smoothstep(-0.02, 0.42, h)) + vec3(0.052, 0.036, 0.034) * b * smoothstep(0.0, 0.15, h);
 }
 vec4 oku(sampler2D t, vec2 uv, float ust, float lod) {       // iki yakalı görüntüden biri; kenar taşmasın
 	float p = 0.5 * exp2(lod) / 1728.0 + 0.0006;
@@ -962,9 +964,9 @@ void fragment() {
 	d = bir(d, length(max(abs(p - vec2(0.0, -0.14)) - vec2(0.030, 0.06), 0.0)) - 0.018, 0.05);
 	d = bir(d, el(p - vec2(0.0, -0.40), vec2(0.225, 0.205)), 0.07);                // omuz
 	d = bir(d, length(max(abs(p - vec2(0.0, -0.85)) - vec2(0.13, 0.42), 0.0)) - 0.07, 0.06);
-	float g = smoothstep(0.045, -0.030, d);
+	float g = smoothstep(0.060, -0.050, d);
 	vec2 k = smoothstep(vec2(0.0), vec2(0.03), UV) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - UV);
-	ALBEDO = mix(vec3(1.0), vec3(0.20, 0.17, 0.17), g * k.x * k.y);
+	ALBEDO = mix(vec3(1.0), vec3(0.40, 0.33, 0.32), g * k.x * k.y);
 	FOG = vec4(0.0);
 }
 """
@@ -1009,7 +1011,7 @@ void vertex() {
 void fragment() {
 	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.4, UV.y) * smoothstep(1.0, 0.6, UV.y);
 	ALBEDO = vec3(1.0, 0.60, 0.27);
-	ALPHA = k * gx * 0.62 * smoothstep(1.4, 3.6, uzk) * smoothstep(34.0, 14.0, uzk);
+	ALPHA = k * gx * 0.62 * smoothstep(2.5, 9.0, uzk) * smoothstep(34.0, 14.0, uzk);
 }
 """
 	var sm := ShaderMaterial.new()

@@ -60,7 +60,7 @@ def agac(ad="agac",tohum=4):
     yapraklar(rn,L)
 def yere(bm,rn,p,boy=(0.034,0.056),golge=None,tip=None):
     """yere düşmüş ıslak yaprak. tip 0: çınar (beş dilim, her dilimi ayrı boyda, bir yanı katlanabilir) · 1: oval, orta damardan kırık, ucu kalkık · 2: kurumuş, kıvrılmış. golge: altına biraz büyüğü konan koyu ağ (temas gölgesi)"""
-    tip = tip if tip is not None else rn.choice((0,0,0,1,1,2,2)); a = rn.uniform(0,TAU); l = rn.uniform(*boy)*(1.,0.92,0.70)[tip]; e = Matrix.Rotation(rn.uniform(-.10,.10),3,'X')@Matrix.Rotation(a,3,'Y'); c = Vector(p); V = []; al = []
+    tip = tip if tip is not None else rn.choice((0,0,0,0,0,1,2)); a = rn.uniform(0,TAU); l = rn.uniform(*boy)*(1.,0.74,0.56)[tip]; e = Matrix.Rotation(rn.uniform(-.10,.10),3,'X')@Matrix.Rotation(a,3,'Y'); c = Vector(p); V = []; al = []
     if tip == 0:
         K = rn.uniform(0.03,0.26); D = [rn.uniform(.62,1.18) for _ in range(5)]; kat = rn.choice((0,0,1,-1)); ky = rn.uniform(0.5,1.1); eg = rn.uniform(-.25,.25)
         P = [(-90,.06,0),(-52,.62,0),(-38,.42,0),(-8,.95,0),(18,.50,1),(52,.98,1),(70,.62,2),(90,1.12,2),(110,.62,2),(128,.98,3),(162,.50,3),(188,.95,4),(218,.42,4),(232,.62,4)]
@@ -74,17 +74,17 @@ def yere(bm,rn,p,boy=(0.034,0.056),golge=None,tip=None):
         for A,B in zip(S_,S_[1:]): [bm.faces.new((B[k],B[k+1],A[k+1],A[k])) for k in (0,1)]
         s0 = bm.verts.new(c+e@Vector((0.0013,0.0010,-1.35*l))); s1 = bm.verts.new(c+e@Vector((-0.0013,0.0010,-1.35*l))); bm.faces.new((S_[0][1],s0,s1)); al = [q[0].co.copy() for q in S_]+[q[2].co.copy() for q in S_[::-1]]
     if golge is not None and tip < 3:      # izdüşüm: biraz büyük, yere yapışık
-        m_ = sum(al,Vector())/len(al); y_ = p[1]-0.0045; V = [golge.verts.new((m_.x+(q.x-m_.x)*1.16+0.003,y_,m_.z+(q.z-m_.z)*1.16+0.002)) for q in al]; o = golge.verts.new((m_.x,y_,m_.z)); n = len(V)
+        m_ = sum(al,Vector())/len(al); y_ = p[1]-0.0045; V = [golge.verts.new((m_.x+(q.x-m_.x)*1.07+0.002,y_,m_.z+(q.z-m_.z)*1.07+0.001)) for q in al]; o = golge.verts.new((m_.x,y_,m_.z)); n = len(V)
         for i in range(n):
             f = golge.faces.new((o,V[(i+1)%n],V[i])); f.normal_update()
             if f.normal.y < 0: f.normal_flip()
-YPR = ("8a4e18","6e3a14","52321a","7a4a1c","945a1e","3a2614")
+YPR = ("5e3414","4a2810","36200f","56340f","6c3c12","281a0e")
 def yapraklar(rn,L,boy=(0.034,0.056),gol=True,R_=YPR):
     """L: yerler → her biri rastgele renk ve biçimde; ortak gölge ağı"""
     B = [bmesh.new() for _ in R_]; G = bmesh.new() if gol else None
     for p in L: yere(B[rn.randrange(len(B))],rn,p,(boy[0]*0.62,boy[1]*1.10),G)
     [ekle(b,z.yaprak(h),ad="dokuk") for b,h in zip(B,R_) if len(b.verts)]
-    if gol and len(G.verts): ekle(G,z.duz("0c0a07",0.6,gur=0.1,kir=0.,kab=0.),eksen=0,ad="golge")
+    if gol and len(G.verts): ekle(G,z.duz("2e2c28",0.5,gur=0.1,kir=0.,kab=0.),eksen=0,ad="golge")
 def cop():
     """yeşil konteyner: yuvarlak köşe, kaburga, pas; ağzı bağlı torbalar, karton, şişe"""
     grup("cop"); ys = z.boyali("35503e",0.55,2.6,1.4,kir=1.0); dk = DEM
