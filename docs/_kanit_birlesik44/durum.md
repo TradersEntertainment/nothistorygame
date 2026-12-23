@@ -41,6 +41,14 @@ UTC saat · ne bitti · sayı · ne kaldı
 - **Gölge önbelleğinin anahtarı tek** (`B44_not_ao.md`) · ekibin elle üretilen `IZ` listesi, `iz.py` ve `yama.py`'deki yazımı kaldırıldı · `kisi_ao` anahtarına ağın kendi imzası giriyor (`_etek_agirlik`'in anahtarı: `_glb_imza` + etek, yen, omuz, kumaş, yama geçişleri), yani yalnız model dosyası değil ağı değiştiren her geçiş de eski gölgeyi geçersiz kılar · ekibin kesim halkası düzeltmesi (`ao_esle`: yama halkası gövdenin örtmesini alır) duruyor
 - `kadro_katalog.json` · 18 modelin `bayt`'ı yeniden yazıldı
 
+### durus43, sekizinci paket (139a51a5, 14:42)
+- `g_ayak.gd` durunca havadaki ayak · onarım (DURIN) ayağı indiği yere basıyor, ekip (INERAYAK) yayı ve süreyi kalan yükseklik ile yoldan buluyor · ikisi de: iniş yeri DURIN'den, yay ve süre INERAYAK'tan; tek süre değişkeni (`adim_t`), DURIN'in kendi süresi yalnız INERAYAK kapalıyken
+- `g_ayak.gd _dur` adımın başladığı poz · onarım eriminden çıkmış ayağı (ADIMGOR), ekip bekleyen arka ayağı (BEKLE) göründüğü pozdan kaldırıyor · iki koşul birlikte
+- `g_ayak.gd _yuru` bırakılan ayak · ekip parmak ucunu çizilecek yana dönüşle buluyor (TOPUKGEC), onarım farkı baştan söndürüyor (SAVUR) · ikisi de
+- `g_deri.gd _ayak34_hazir_ic` · onarım dayanak pozunu duruşun ağırlığıyla karıştırıyor (DURGEC), ekip eğilmede gövde kaymasını düşüyor · ikisi de
+- `g_deri.gd g37_anahtar` · dokuz yeni ad (ADIMTOPUK, AGIRLIK, BEKLE, TOPUKGEC, INERAYAK, ADIMBOY, KIRPHEP, KALKADIM, KOSINIS) · birleşim
+- `tests/_g37/serit43.gd` · iki tarafın yeni sahneleri · ikisi de
+
 ## İş 5: bilinen açıklar
 
 ### 5.3 duraklatma (kapandı)
