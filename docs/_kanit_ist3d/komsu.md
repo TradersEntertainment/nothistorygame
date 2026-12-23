@@ -21,3 +21,12 @@ Kaynak: ara 11 ve ara 12 kör turları (R, Q), tezgâh ölçüleri. "Açık" iki
 | 16 | P6 (P3'ten) | 1, 7 | Kapı üstü dişleri başlıksız | 23 Ara | kapandı (`kapi_bas.py`: sekiz dişe başlık, başlıksız 0) |
 | 17 | P6 (P3'ten) | 2, 8 | Kapı kanadının mil aralığı; kemer ağzı taşları bindirme | 23 Ara | açık |
 | 18 | P6 | 1_gece, 7_gece | Gece dumanı hacimsiz | 23 Ara | karnı ateşten ışık alıyor; ara 12a'da bakılacak |
+| 19 | P4 | 4_cephe | Kapı açıklığının içi karışık (raf, testi, duvar iç içe); iki göz de "mekân okunmuyor" (950,820) | 23 Ara | açık, `4_cephe`yi 6,5'te tutan iki kusurdan biri |
+| 20 | P4 | 4_cephe | Dökük sıvanın ardındaki taşlar dev, düz; derzleri simsiyah, geniş, harçsız (330,460) | 23 Ara | açık, öbürü |
+| 21 | P4 | 5_sacak | Sağ alttaki sıva kırığının içi düz bej, örgü yok (1785,970); kırık ağzı kâğıt kesiği | 23 Ara | açık |
+| 22 | P1 | 3_tas | Yeni gövdede taş yüzünde ince kumlu gürültü (B); yontu ölçeği her taşta aynı, "dövme bakır" (8, 11, 6) | 23 Ara | açık |
+| 23 | P6 | 8, 2 | Tonoz ile ön kemer dikişi testere dişli; tuğla şeridi birden bitiyor | 23 Ara | sürüyor |
+| 24 | P6 | 2, 6, 7, 8 | Pencere ve kapı üstü ardı bordo levha | 23 Ara | sürüyor |
+| 25 | P6 | 1_gece | Sağ üçte bir kapkara (ateş sola geçince) | 23 Ara | sürüyor |
+| 26 | P6 | 7_gece, 1_gece | Duman kulenin önünde kara delik | 23 Ara | sürüyor |
+| 27 | P6 | 3_tas | Taş üst kenarında yırtık şerit; toprakta siyah tahta; uzaktaki eski sur düz | 23 Ara | sürüyor |

@@ -199,3 +199,28 @@
   - Md. 3: `varis.py`, 27.384 üçgen, tek çizim: kıvrılan teker izli yol, P9'un dutu ve iki servisi, P11'in beş çadırı, kazık çit; ocaktan ince duman (`ist3d_ates.gd`). Yaprak kartları saydamsız öbeğe çevrildi. Ağaç, çadır ve çitin çarpışması var (oyuncu kapıdan çıkabiliyor).
   - Md. 4: `ist3d_halk.gd`: yaralı ve başındaki kadın, moloz ayıklayan ikili, nöbetçi, geçitte eşeğini çeken adam. Eşek modeli `HayvanModel.GIT` listesinde yok (bir bacağının kemiği eksik, yürürken kayıyor); burada yalnız duruyor, liste değişmedi. Gölgedekilere yarı saydam koyu örtü: eski malzemenin ortam ışığı kitin gölgesinden açıktı.
   - Md. 5: `komsu.md` açıldı (18 satır); kapı üstünün sekiz dişine başlık (`kapi_bas.py`), başlıksız diş 0.
+- 23 Ara 15:50 UTC · **Ara 12a (P1'in yeni gövdesi + P5'in kilitli ışığı + ATILIM md. 1–5): 14 kare, eski hâliyle adsız çift çift, beş çapayla, iki taze kör eleştirmen. GEÇMEDİ.** Kareler `sonra/ara12a/`.
+
+  | kare | A eski → yeni | B eski → yeni |
+  |---|---|---|
+  | 1_ana | 7,5 → 7,5 | 7 → 7,5 |
+  | 2_kapi | 8 → 8 | 7,5 → **8** |
+  | 3_tas | 6,5 → 7 | 7 → 6,5 |
+  | 4_cephe | 6 → 6,5 | 6 → 6,5 |
+  | 5_sacak | 7 → 7,5 | 7 → 7,5 |
+  | 6_ekyeri | 7,5 → **8** | 7 → 7,5 |
+  | 7_kuleler | 7 → 7,5 | 7 → 7,5 |
+  | 8_tonoz | 7,5 → 7,5 | 7 → 7,5 |
+  | 1_ana_aksam | 7,5 → **8** | 7 → 7,5 |
+  | 2_kapi_aksam | 8 → 8 | 7,5 → **8** |
+  | 7_kuleler_aksam | 7 → 7,5 | 6,5 → 7,5 |
+  | 1_ana_gece | 7,5 → 7,5 | 7 → 7,5 |
+  | 2_kapi_gece | 7,5 → 7,5 | 7,5 → **8** |
+  | 7_kuleler_gece | 7 → 7 | 7 → 7,5 |
+  | ortalama | 7,25 → 7,50 | 7,00 → 7,46 |
+
+  - Çapa (c1 8,5 · c2 8 · c3 8 · c4 7 · c5 3): **A 9 / 8,5 / 8,5 / 7 / 4,5 → c5 1,5 saptı, A'nın oturumu sayılmaz.** B 8,5 / 8 / 8,5 / 7 / 3 → geçerli. c5 sapması P5'in 39. turunda da vardı; ölçeğin altı bu kez tanımlıydı.
+  - İki gözde birden ≥ 0,5 ilerleyen: 4, 5, 6, 7, 1_aksam, 7_aksam. İki gözde birden gerileyen yok. `3_tas` zıt (A +0,5, B −0,5: "ince kumlu gürültü", "koyu taşın kenarı karton gibi").
+  - Ateşin döşemedeki oranı, pay 5,4 ile: 1 m ×1,88 · 2 m ×1,35 (hedef 1,4) · 4 m ×1,04. Duvarda ×9: iki göz de "küçük ateş koca duvarı turuncuya boyuyor" dedi; lamba duvardan uzaklaştırılacak.
+  - Çizim çağrısı 1.692–2.842 (sınır 6.000). Denetim: IST3DYUZ PASS kötü=0 · IST3DCARP PASS fark=0.
+  - Ortak yazılan ve P6'nın olan: tonoz ile ön kemerin testere dişli dikişi, kapı kanadı ile söve arasındaki açıklık, pencere ve kapı üstü ardındaki bordo levha, yolun ortasındaki kaynaksız duman, yassı meşale alevi, gece duman "kara delik", gece sağ üçte bir kapkara, sepetin zayıf değme gölgesi, `3_tas`ta yırtık taş kenarı ile siyah tahta ve düz uzak sur. Komşununkiler `komsu.md`'de.

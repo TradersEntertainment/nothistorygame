@@ -29,12 +29,12 @@ static func kur(sahne: Node3D) -> Node3D:
 	nobet.rotation.y = _yon(nobet.position, Vector3(-0.6, 0, -14.0))
 	k.add_child(nobet)
 	nobet.equip("spear")
-	var yedek := _kisi(k, "biz_erkek", Vector3(-0.98, 0, 11.6), Vector3(-1.2, 0, 0), {"coat": Color("5a4a3a"), "pants": Color("4a3a2c"), "mustache": true, "n": 5406})
+	var yedek := _kisi(k, "biz_erkek", Vector3(-2.15, 0, 11.6), Vector3(-1.6, 0, 0), {"coat": Color("5a4a3a"), "pants": Color("4a3a2c"), "mustache": true, "n": 5406})
 	# HayvanModel.GIT eşeği yürüyüş klibi yüzünden dışarıda tutar (bir bacağın kemiği yok); burada yalnız durur
 	if HayvanModel.acik() and ResourceLoader.exists(HayvanModel.DIZIN % "esek"):
 		var e := HayvanModel.yeni("esek", 1.12, {"poz": "dur"})
-		e.position = Vector3(-1.8, 0, 12.5)
-		e.rotation.y = _yon(e.position, Vector3(-0.2, 0, 6.0))
+		e.position = Vector3(-2.88, 0, 12.7)
+		e.rotation.y = _yon(e.position, Vector3(-2.1, 0, 6.0))
 		k.add_child(e)
 		_golgede(e)
 	for q: Node3D in [yarali, kadin, yedek]:
