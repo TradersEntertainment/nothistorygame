@@ -47,7 +47,7 @@ KAM_KUME = {     # semt: [(kare, küme, ileri, yana)]
     "sfendone": [("g1", "arabaci", 9, 3.4), ("g2", "arabaci", 8, -3.2)], "hormisdas": [("g1", "balikci", 9, 3.2), ("g2", "balikci", 9, -3.4)],
     "kontoskalion": [("g1", "kalafat", 9, -3.6), ("g2", "kalafat", 9, 3.4)], "vlanga": [("g1", "boyaci", 8, 3.2), ("g2", "boyaci", 9, -3.4)],
     "langa": [("g1", "bostanci", 8, -3.2), ("g2", "bostanci", 9, 3.2)], "aksaray": [("g1", "saka", 8, 3.0), ("g2", "boyaci", 9, -3.2)],
-    "xerolophos": [("g1", "bagci", 7, -3.4), ("g2", "bagci", 9, -3.2)], "mokios": [("g2", "bostanci", 9, 3.4)],
+    "xerolophos": [("g1", "bagci", 7, -3.4), ("g2", "bagci", 8, 3.6)], "mokios": [("g2", "bostanci", 9, 3.4)],
     "kyparission": [("g1", "kesis", 9, 3.4), ("g2", "kesis", 9, -3.4)], "psamathia": [("g1", "balikci", 8, 3.2), ("g2", "bagci", 9, -3.2)],
     "sur_dibi": [("g1", "balikci", 9, 3.2), ("g2", "balikci", 9, -3.0)], "studios": [("g1", "kesis", 9, 3.6), ("g2", "kesis", 9, -3.2)],
     "altin_kapi": [("g1", "bostanci", 9, 3.4), ("g2", "bostanci", 9, -3.4)], "mese_gb": [("g1", "arabaci", 9, 3.6), ("g2", "saka", 9, -3.6)],

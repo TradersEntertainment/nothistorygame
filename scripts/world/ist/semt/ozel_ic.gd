@@ -28,7 +28,55 @@ static func tek(ana: Node3D, ad: String) -> void:
 	S3.isaretle(ana)
 	for z in ana.find_children("*", "MeshInstance3D", true, false):       # zemin toplu renk işleyicisinden geçer (ozel_koy.gd'deki gibi)
 		z.remove_meta("birlik_yok")
+	if d.has("duman"):
+		_duman(ana, ad, d)
 	print("S3IC %s sokak=%d ms=%.1f" % [ad, (d["yol_bos"] as Array).size(), (Time.get_ticks_usec() - t0) / 1000.0])
+
+
+## Kazan, ocak ve baca dumanı: semtin yer_s3.gd'deki parçasının üstünde. d["duman"] = {parça: [boy m, en, renk, yoğunluk]}
+const OCAK := preload("res://scripts/world/ist/ordugah_ocak.gd")
+const Yer := preload("res://scripts/world/ist/semt/yer_s3.gd")
+const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+static var _ds: Shader
+
+static func _duman(ana: Node3D, ad: String, d: Dictionary) -> void:
+	if not Bayrak.arsa_acik():                 # kazan ve ocak yalnız --semt-arsa ile dizilir
+		return
+	if _ds == null:                       # ordugâhın duman şeridi, ama ışık alan hâli: gece kendiliğinden kararır
+		_ds = Shader.new()
+		_ds.code = OCAK.DUMAN_SHADER.replace("unshaded,", "diffuse_lambert_wrap, specular_disabled, shadows_disabled,") \
+			.replace("float h = UV.y;\n\tfloat kenar", "float h = UV.y;\n\tNORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);\n\tfloat kenar")
+	for parca: String in d["duman"]:
+		var q: Array = d["duman"][parca]
+		var xs: Array = []
+		for r: Dictionary in Yer.YER:
+			if r["parca"] == parca and String(r["id"]).begins_with("s3_%s_" % ad):
+				var p := IstGeo.w2(r["e"], r["n"])
+				xs.append(Transform3D(Basis(Vector3.UP, xs.size() * 1.3).scaled(Vector3(q[1], q[0], q[1])), Vector3(p.x, IstGeo.h(p.x, p.y) + float(q[4]), p.y)))
+		if xs.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = OCAK.duman_mesh()
+		mm.instance_count = xs.size()
+		var ab := AABB()
+		for i in xs.size():
+			mm.set_instance_transform(i, xs[i])
+			var bb := AABB((xs[i] as Transform3D).origin - Vector3(8, 0, 8), Vector3(16, float(q[0]) + 2.0, 16))
+			ab = bb if i == 0 else ab.merge(bb)
+		mm.custom_aabb = ab
+		var m := ShaderMaterial.new()
+		m.shader = _ds
+		m.set_shader_parameter("renk", Color(q[2]))
+		m.set_shader_parameter("yogun", q[3])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Duman_" + parca
+		mi.multimesh = mm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("no_walk", true)
+		mi.set_meta("birlik_yok", true)
+		ana.add_child(mi)
 
 
 ## Alana değen sokaklar: [[noktalar, genişlik]]; boşsa bile dizi dolu döner (gölgeli malzeme seçilsin)
