@@ -500,7 +500,7 @@
   "alt_kal": 0.7,
   "biyik_golge": 0.5,
   "dudak": [
-   150,
+   142,
    88,
    77
   ],
@@ -971,14 +971,14 @@
     "ust": 0.1,
     "alt": 0.02,
     "en": 0.52,
-    "ileri": 0.55,
-    "kose_ileri": 0.5
+    "ileri": 0.4,
+    "kose_ileri": 0.36
    },
    "U": {
     "ust": 0.04,
     "en": 0.38,
-    "ileri": 0.85,
-    "kose_ileri": 0.75
+    "ileri": 0.61,
+    "kose_ileri": 0.54
    },
    "A": {
     "ust": 0.36,
@@ -986,8 +986,8 @@
    },
    "SH": {
     "ust": 0.2,
-    "ileri": 0.65,
-    "kose_ileri": 0.35
+    "ileri": 0.47,
+    "kose_ileri": 0.25
    },
    "I": {
     "ust": 0.38,
@@ -995,8 +995,8 @@
     "cene": 0.38
    },
    "YK": {
-    "ileri": 0.65,
-    "kose_ileri": 0.6
+    "ileri": 0.47,
+    "kose_ileri": 0.43
    }
   },
   "mente": [
@@ -2242,8 +2242,8 @@
    "O": {
     "en": 0.6,
     "yuv": 0.75,
-    "ileri": 0.95,
-    "kose_ileri": 0.75,
+    "ileri": 0.68,
+    "kose_ileri": 0.54,
     "tu": 1.15,
     "ta": 1.12,
     "ic_isik": 1.0
@@ -2251,16 +2251,16 @@
    "U": {
     "en": 0.46,
     "yuv": 0.82,
-    "ileri": 1.55,
-    "kose_ileri": 1.35,
+    "ileri": 1.12,
+    "kose_ileri": 0.97,
     "tu": 1.25,
     "ta": 1.2,
     "ic_isik": 1.2
    },
    "YK": {
     "en": 0.56,
-    "ileri": 1.15,
-    "kose_ileri": 1.05
+    "ileri": 0.83,
+    "kose_ileri": 0.76
    }
   },
   "ic": [
@@ -2597,8 +2597,8 @@
    "O": {
     "en": 0.6,
     "yuv": 0.75,
-    "ileri": 0.95,
-    "kose_ileri": 0.75,
+    "ileri": 0.68,
+    "kose_ileri": 0.54,
     "tu": 1.15,
     "ta": 1.12,
     "ic_isik": 1.0
@@ -2606,16 +2606,16 @@
    "U": {
     "en": 0.46,
     "yuv": 0.82,
-    "ileri": 1.55,
-    "kose_ileri": 1.35,
+    "ileri": 1.12,
+    "kose_ileri": 0.97,
     "tu": 1.25,
     "ta": 1.2,
     "ic_isik": 1.2
    },
    "YK": {
     "en": 0.56,
-    "ileri": 1.15,
-    "kose_ileri": 1.05
+    "ileri": 0.83,
+    "kose_ileri": 0.76
    }
   },
   "ic": [
@@ -3505,8 +3505,8 @@
    "O": {
     "en": 0.6,
     "yuv": 0.75,
-    "ileri": 0.95,
-    "kose_ileri": 0.75,
+    "ileri": 0.68,
+    "kose_ileri": 0.54,
     "tu": 1.15,
     "ta": 1.12,
     "ic_isik": 1.0
@@ -3514,16 +3514,16 @@
    "U": {
     "en": 0.46,
     "yuv": 0.82,
-    "ileri": 1.55,
-    "kose_ileri": 1.35,
+    "ileri": 1.12,
+    "kose_ileri": 0.97,
     "tu": 1.25,
     "ta": 1.2,
     "ic_isik": 1.2
    },
    "YK": {
     "en": 0.56,
-    "ileri": 1.15,
-    "kose_ileri": 1.05
+    "ileri": 0.83,
+    "kose_ileri": 0.76
    }
   },
   "ic": [
@@ -3800,8 +3800,8 @@
    "O": {
     "en": 0.6,
     "yuv": 0.75,
-    "ileri": 0.95,
-    "kose_ileri": 0.75,
+    "ileri": 0.68,
+    "kose_ileri": 0.54,
     "tu": 1.15,
     "ta": 1.12,
     "ic_isik": 1.0
@@ -3809,16 +3809,16 @@
    "U": {
     "en": 0.46,
     "yuv": 0.82,
-    "ileri": 1.55,
-    "kose_ileri": 1.35,
+    "ileri": 1.12,
+    "kose_ileri": 0.97,
     "tu": 1.25,
     "ta": 1.2,
     "ic_isik": 1.2
    },
    "YK": {
     "en": 0.56,
-    "ileri": 1.15,
-    "kose_ileri": 1.05
+    "ileri": 0.83,
+    "kose_ileri": 0.76
    }
   },
   "ic": [
@@ -4355,8 +4355,8 @@
    },
    "U": {
     "en": 0.5,
-    "ileri": 1.3,
-    "kose_ileri": 1.1,
+    "ileri": 0.94,
+    "kose_ileri": 0.79,
     "ic_isik": 1.2
    },
    "A": {
@@ -4522,8 +4522,8 @@
    },
    "U": {
     "en": 0.5,
-    "ileri": 1.3,
-    "kose_ileri": 1.1,
+    "ileri": 0.94,
+    "kose_ileri": 0.79,
     "ic_isik": 1.2
    },
    "A": {

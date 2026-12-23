@@ -32,6 +32,14 @@ uniform float ic_isik = 0.72;
 // koyu renge çok verir, boğaz süt rengi oluyordu
 float yama_ten(vec3 c, bool k) { return is_tenmi(c, k); }
 #define is_tenmi(a, b) max(yama_ten(a, b) * (1.0 - ic), ic * smoothstep(0.30, 0.52, dot(a, vec3(0.30, 0.59, 0.11))))
+// Güneşin gölge haritası ağzın içine basamaklı, sert bir kenarla düşüyor, dişi ve boşluğu ikiye bölüyordu (sağda siyah leke).
+// Ağız içi zaten dudağın gölgesindedir: güneşin payı azalır, eksileni ortam ışığı verir (YAMA_IC_KAT)
+varying float yama_ic;
+vec4 yama_gun(float k) { return vec4(is_gun.rgb * k, is_gun.w); }
+#define is_gun yama_gun(1.0 - 0.68 * yama_ic)
+#define YAMA_IC_KAT 1.30
+#else
+#define YAMA_IC_KAT 1.0
 #endif
 
 void fragment() {
@@ -73,7 +81,10 @@ void fragment() {
 	}
 	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
 	c *= mix(vec3(1.0), vec3(0.985, 1.015, 1.06), ic * dis * (1.0 - uzak));
-	ALBEDO = c * mix(1.0, mix(ic_isik, 0.87, dis), ic);
+	ALBEDO = c * mix(1.0, mix(ic_isik, 0.87, dis) * YAMA_IC_KAT, ic);
+#ifdef IS_PI
+	yama_ic = ic;
+#endif
 	METALLIC = 0.0;
 	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);
 	ROUGHNESS = roughness;

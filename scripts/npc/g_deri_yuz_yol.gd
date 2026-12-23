@@ -15,8 +15,8 @@ const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_, YK_ }
 
 ## Hız tavanı (dudak aralığı / sn): açılma, kapanma, cümle sonunda kapanma
-const HIZ_AC := 9.0
-const HIZ_KAP := 9.0
+const HIZ_AC := 8.6
+const HIZ_KAP := 8.6
 const HIZ_SUS := 7.5
 ## Sessizlikten önceki ünlü sesinin son bu kadarında kapanmaya başlar (sn): söz bitince ağız aralık kalmasın
 const SUS_ON := 0.052
@@ -34,7 +34,7 @@ const UZUN_SH := 0.35
 ## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
 const T_SESSIZ := 0.07
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
-const KISA_KAT := 1.38
+const KISA_KAT := 1.2
 ## Ünsüzün dar penceresi (m/b/p ve f/v dışında): ünlüden sonra en dar ana GIR'de (sn, süre payı; küçüğü) varır, sonraki ünlüye CIK kala
 ## açılmaya başlar: ünlü kendi sesinin ilk ve son karesinde de açık okunur. Kısa ünlüde (45 ms) iki yandan daha çok pay alınır,
 ## tepe ünlünün ortasında kalır (yalnız arkadan alınınca "nas"ta a'nın tepesi s'nin ilk karesine sarkıyordu)
@@ -43,7 +43,7 @@ const GIR_KISA := Vector2(0.042, 0.58)
 const CIK := Vector2(0.034, 0.52)
 const CIK_KISA := Vector2(0.048, 0.68)
 ## m/b/p'den sonra dudak patlayarak açılır: açılma hızı katı
-const PATLA := 1.4
+const PATLA := 1.2
 ## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
 const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
@@ -97,7 +97,7 @@ const KISA_O := 0.012
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
 const T_YUV := 0.50
 ## u/ü'nün yanında da (yalnız ünsüzün tavanı bundan darsa): "cü", "ku" dudağın küçük halkasıyla söylenir
-const T_YUV_U := 0.70
+const T_YUV_U := 0.78
 ## Biçim pencereleri (yarı en, sn) ve baskınlık
 const P_GENEL := 0.046
 const P_YUV := 0.085
