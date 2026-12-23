@@ -1277,11 +1277,26 @@ const BRK_T := 0.08
 const BRK_QT := 0.2
 ## G44 SAVURMA: itişten bırakılan ayak kalan yolu hep EK_T'de (0,26 sn) ve yavaş başlayan bir eğriyle kapatıyordu: önce geride
 ## asılı kalıyor, sonra 0,15 sn'de 58 cm fırlıyordu (gövdeye göre 6 m/sn; itişten önce ve insanda 1,3 m/sn'lik yürüyüşte ~3).
-## Yol artık kalan salınımın tamamına yayılır ve parmak kalkar kalkmaz başlar. GDERI_SAVUR0=1: eskisi
+## Yol artık kalan salınımın tamamına yayılır ve parmak yerden KESİLİNCE başlar (çizilen tabanın yüksekliğinden, SAVUR_Y): süreyle
+## başlayınca daha yere değen parmak sürükleniyordu (dönüp yürüyen Nihat 9 cm/kare, biz_kadin2 düz yolda 4 cm). GDERI_SAVUR0=1: eskisi
 static var _savur44 := not OS.has_environment("GDERI_SAVUR0")
 const SAVUR_U := 0.95         # salınımın bu ilerlemesinde klibin yolunda
-const SAVUR_T := 0.05         # çıkış noktası parmak yükselirken gövdenin hızına katılır (dünyada kalırsa gövde ondan uzaklaşıyor)
+const SAVUR_Y := Vector2(0.012, 0.03)      # m: taban bu kadar yükselince fark sönmeye, çıkış noktası gövdenin hızına katılmaya başlar
 const SAVUR_P := 2.5          # farkın sönüş üssü (önce hızlı: gövdeye göre en hızlı an klibin kendisine yakın kalır)
+var sv_u := [0.0, 0.0]        # farkın sönüşü (0..1)
+var sv_g := [0.0, 0.0]        # yerden kesilme payı (0..1, geri inmez)
+
+func _savur_pay(s: int) -> float:
+	if son[s] != Vector3.INF and not is_nan(float(zs[s])) and float(sv_g[s]) < 1.0:
+		var dip := INF
+		for v: Vector3 in _taban_v(s, son_q[s]):      # çizilen dönüşüyle (topuğu kalkık)
+			dip = minf(dip, v.y)
+		var y := ((son[s] as Vector3).y + dip - float(zs[s])) / _ks if dip < INF else 0.0
+		# Hiç yükselmeyen (sürtünen) ayak salınımın sonunda sıçramasın
+		sv_g[s] = maxf(float(sv_g[s]), maxf(smoothstep(SAVUR_Y.x, SAVUR_Y.y, y), smoothstep(BRK_T, BRK_T * 2.0, float(brk_t[s]))))
+	return sv_g[s]
+
+
 var itis := [NAN, NAN]        # öbür ayak bastığı anda bu ayağın salınım ilerlemesi
 var alt_e := [INF, INF]       # bu basışta tabanın klipteki en alçak hâli
 var brk_t := [9.0, 9.0]       # kilit bırakılalı (sn)
@@ -1352,6 +1367,8 @@ func _topuk_sinir(s: int, q: Quaternion) -> Quaternion:
 
 func _itis_birak(s: int, kp: Vector3) -> void:
 	brk_t[s] = 0.0
+	sv_u[s] = 0.0
+	sv_g[s] = 0.0
 	brk_p[s] = null
 	brk_q[s] = null
 	if _itiyor(s) and _dayanak_ok(s) and Vector3(ek0[s]) != Vector3.ZERO:
@@ -1546,7 +1563,8 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 					du = clampf((1.0 - float(ek_u[s])) * (float(sal_u[s]) - su0) / maxf(SAVUR_U - su0, 0.01), 0.0, dt / EK_AZ)
 				else:
 					du = clampf((1.0 - float(ek_u[s])) * (float(sal_u[s]) - su0) / maxf(ERKEN_U - su0, 0.01), du, dt / EK_AZ)
-			ek_u[s] = minf(1.0, float(ek_u[s]) + du)
+			var u_e := float(ek_u[s])
+			ek_u[s] = minf(1.0, u_e + du)
 			var u: float = ek_u[s]
 			ek[s] = e0 * (1.0 - u) * (1.0 - u)      # önce hızlı söner: ayak geride asılı kalıp geriye fırlamış görünmesin
 			if dok:
@@ -1557,7 +1575,9 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				if brk_p[s] != null:
 					brk_t[s] = float(brk_t[s]) + dt
 					if _savur44:
-						brk_p[s] = (brk_p[s] as Vector3) + Vector3(vel.x, 0.0, vel.z) * dt * smoothstep(0.0, SAVUR_T, float(brk_t[s]))
+						var sg := _savur_pay(s)
+						brk_p[s] = (brk_p[s] as Vector3) + Vector3(vel.x, 0.0, vel.z) * dt * sg
+						sv_u[s] = float(sv_u[s]) + (1.0 - float(sv_u[s])) * clampf((u - u_e) / maxf(1.0 - u_e, 0.001), 0.0, 1.0) * sg
 					var qy := Quaternion(Vector3.UP, float(yon_e0[s])) * (HQ[s] as Quaternion)
 					if brk_q[s] == null:
 						brk_q[s] = (son_q[s] as Quaternion) * qy.inverse()
@@ -1570,7 +1590,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 					var bp0: Vector3 = (brk_p[s] as Vector3) - (vsa[int(brk_i[s])] as Vector3)
 					var kal := 1.0 - smoothstep(0.1, 1.0, u)
 					if _savur44:
-						kal = pow(1.0 - u, SAVUR_P)
+						kal = pow(1.0 - float(sv_u[s]), SAVUR_P)
 					ek[s] = Vector3(bp0.x - h.x, 0.0, bp0.z - h.z) * kal
 					pay_ek = 0.0
 			# Kavis: animasyonun kendi kalkışı yetmiyorsa ayak en az bu kadar kalkar (uzun fark yüksek)
@@ -1600,6 +1620,10 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		if dok:
 			# G34d: tabanın (parmak ucu dahil) en alçak noktası zeminden en az salınım payı kadar yukarıda
 			var pay := maxf(_sal_pay(s), pay_ek) * (1.0 - kgw)
+			# Döngü basışta derken eriminden çıkıp bırakılan ayak da havadadır: payı sıfır kalınca parmak ucunun hedefi 4 cm yerin altına
+			# iniyor, ayak yerde kare başına 9 cm sürükleniyordu (geri dönüp yürüyen Nihat, yeniçeri)
+			if _savur44 and brk_p[s] != null and float(sal_u[s]) < 0.0:
+				pay = maxf(pay, SAL_PAY * _ks * (1.0 - smoothstep(0.75, 1.0, float(ek_u[s]))))
 			if brk_p[s] != null and float(brk_t[s]) < BRK_T:
 				var bu := smoothstep(0.0, BRK_T, float(brk_t[s]))
 				var hb: Vector3 = hedef[s]

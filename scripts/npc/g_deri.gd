@@ -7859,6 +7859,8 @@ func _son_ic() -> void:
 			var is_ik := 2 if z["ik_bu"] else (1 if z["ik_var"] else 0)
 			if not _bkis0 and _tirmanis():
 				_bk.erase(z["yan"])      # tırmanan el basamaktan basamağa kendi geçişiyle gider
+			elif not _bkis0 and is_ik == 1 and z["yan"] == "l" and rig.tuck_l:
+				_bk.erase(z["yan"])      # koltuk altındaki eşyayı kol taşır: geciken el kitabı 0,2 sn havada bırakıyordu (17 şehzade)
 			elif not _bkis0 and is_ik < 2 and int(z.get("ik_is", is_ik)) + is_ik == 1:
 				z["bk_p"] = {}
 				_bk_basla(z, g0, g1, wk)

@@ -1032,6 +1032,8 @@ func _haul_make() -> void:
 func _haul_off() -> void:
 	for s in _haulers:
 		if is_instance_valid(s):
+			if s.pose == "haul":
+				s.set_meta("halat_t", _t + HALAT_DUR.x)
 			s.pose = "stand"
 			s.rope = []
 	if _haul_held:
@@ -1041,6 +1043,10 @@ func _haul_off() -> void:
 		_haul_far.visible = false
 		_haul_near.visible = false
 
+
+## İpi bırakan (x) ya da yerine yeni varan (y) azabın kolu önce iner, sonra ipe uzanır (sn): inerken uzanınca iki geçiş üst üste
+## biniyor, gövde asılırken el ipten 25-60 cm geride geliyordu. Yürüyenin kolu yolda iner, beklemesi kısa
+const HALAT_DUR := Vector2(1.7, 0.4)
 
 ## Her kare (ucuz): yakın ip kameraya bağlı (ağ kurulmaz); uzak parça fıçıdan yakın parçanın ucuna, ucu 10 cm'den çok
 ## oynayınca kurulur. Azaplar yerindeyse iki eli ipin üstünde ("haul"), yürürken ayakta; kancanın ömrü boyunca yer
@@ -1069,7 +1075,8 @@ func _haul_tick() -> void:
 		if s.has_meta("stage_walk") or off:
 			s.pose = "stand"
 			s.rope = []
-		else:
+			s.set_meta("halat_t", maxf(_t + HALAT_DUR.y, float(s.get_meta("halat_t", 0.0))))
+		elif s.pose == "haul" or _t >= float(s.get_meta("halat_t", 0.0)):
 			s.pose = "haul"
 			s.rope = [at, at + (_ip_q - at) * 1.3] if Soldier.HALAT else [at, hi]
 
