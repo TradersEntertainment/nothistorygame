@@ -59,6 +59,11 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Kusur gerçekti · kangalın etkileşim kutusu kamerayla geliyor, ön yüzü gözün 12 cm önünde kalıyordu: bakış ışını hep ona çarpıyor, istem ekranda kalıyor, öbür etkileşimler kesiliyordu · kutu alınırken silinir
 - Bütün oyunda aynı kalıp (kameraya bağlanan ve etkileşim kutusu olan nesne) tarandı: 50 bağlama yeri, başka yok
 
+## İş 4: ana oturumun yamaları
+- 14:38 · `B44_not_masaustu.md` alındı · `tests/check_outcomes.py` Windows yaması uygulandı (76 sonuç, okunmayan 0) · `.github/workflows/release.yml` main'deki son hâline getirildi (c7fff8fea ile aynı)
+- Paketlenmeyen yolu yükleyen ürün kodu arandı (`tests/`, `tools/`, `docs/`, `installer/`) · `preload` yok · `load` olan yerlerin hepsi ya `ResourceLoader.exists` ile korunuyor ya da yalnız sınama çeşidinde çalışıyor (6 `=byzyuru`, 12b `=yuru`, 20 `--kim=`, hud `LAYOUTAUDIT`)
+- Not gereği 456 koşuluk tam paketi masaüstü istasyonu koşuyor; burada değişen dosyaların bölümleri koşulur
+
 ## İş 3 test (agiz43 + durus43 + kolel43)
 - Üç birleşme arka arkaya yapıldı, testler üçünün üstünde bir kez koştu (her birinin ardından ayrı koşu yapılmadı)
 - 14:25 · PARSECHECK PASS 413, ortak 6 · 0372e28c'de 26, 13:city, 31o, 12:nihat, 37o, 3: hepsi PASS, SCRIPT ERROR 0, denetim 0
