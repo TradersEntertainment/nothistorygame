@@ -13,6 +13,7 @@ def dalga(A, P, K, sg=.26, z0=-1.27, z1=-.12, h0=.98):
         w = ss(z1+.38, z1-.10, Z)*ss(z0, z0+.09, Z)*ss(h0-.16, h0+.12, H)*ss(2.47, 2.33, H)*M; ek_ = M & (Z < .0) & (Z > -.45) & (H > 1.2) & (H < 1.9)      # masa üstü, kartonpiyerin dibi ve sodyum izi dışarıda
         top = sum(a[s][..., :3] for a in A).mean(2); tv = np.percentile(top[ek_], 80)*1.15; kis = np.minimum(1., tv/np.maximum(top, 1e-9)); w *= 1-ss(1.3, 2.2, top/tv)      # parlak iz süzgece taşmaz
         kara = nd.binary_dilation(M & (top < .22*np.median(top[ek_])) & (H > 1.05) & (Z > -.80), iterations=5); mf = (M & ~kara & (H < 2.30)).astype(np.float32); w *= 1-nd.gaussian_filter(kara.astype(np.float32), 2.)      # çerçevenin arkasında kalan zifiri doku çevresine yayılıp leke bırakıyordu
+        saz = ((np.abs(Z+.715)/.165)**2+((H-1.085)/.27)**2 < 1) | ((np.abs(Z+.715) < .055) & (H > 1.05) & (H < 2.06)); mf *= ~saz; w *= 1-.55*nd.gaussian_filter(saz.astype(np.float32), 3.)      # bağlamanın arkası ortalamaya girmez, kendi gölgesi yarı kalır
         def f(T):      # yalnız duvarın kendi dokusu sayılır
             p = lambda q: nd.gaussian_filter1d(nd.gaussian_filter1d(q, k, axis=ek, mode='constant', truncate=2.5), k*.30, axis=1-ek, mode='constant'); return p(T*mf)/np.maximum(p(mf), 1e-4)
         for a in A:

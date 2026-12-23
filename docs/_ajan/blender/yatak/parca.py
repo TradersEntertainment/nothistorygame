@@ -190,7 +190,7 @@ def resuv(o, f): me = o.data; a = me.attributes.new("resuv", 'FLOAT_VECTOR', 'PO
 def resim(ad, puruz=0.82, kabart=0.):
     """baskı: resuv koordinatında düz mürekkep; kabartma yok"""
     def f(m):
-        i = m.n("ShaderNodeTexImage", interpolation='Cubic', extension='EXTEND'); i.image = bpy.data.images.load(BSK+ad+".png", check_existing=True); m.bag(m.attr("resuv").outputs["Vector"], i.inputs[0]); return m.son(m.kar(.24, i.outputs[0], (.085, .095, .125)) if ad == "afis" else i.outputs[0], puruz)      # afiş karanlık odada kendi ışığı varmış gibi parlıyordu
+        i = m.n("ShaderNodeTexImage", interpolation='Cubic', extension='EXTEND'); i.image = bpy.data.images.load(BSK+ad+".png", check_existing=True); m.bag(m.attr("resuv").outputs["Vector"], i.inputs[0]); return m.son(m.kar(.42, i.outputs[0], (.060, .070, .100)) if ad == "afis" else i.outputs[0], puruz)      # afiş karanlık odada kendi ışığı varmış gibi parlıyordu
     return z._bir("resim"+ad+str(puruz), f)
 def ybo(h, puruz=0.5, ton=1., kab=0.00025):
     """temiz yarı mat boya: çok hafif ton dalgası, fırça izi; kir yalnız dipte (yerden 6 cm)"""
@@ -242,7 +242,7 @@ def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3
         a = m.kar(m.ara(hv, .42, .78, 0., tuy), a, kati(c, 1.5))
         if kenar:
             x0, x1, z0, z1, en = kenar; uz = m.mat('MINIMUM', m.mat('MINIMUM', m.mat('SUBTRACT', d[0], x0), m.mat('SUBTRACT', x1, d[0])), m.mat('MINIMUM', m.mat('SUBTRACT', d[2], z0), m.mat('SUBTRACT', z1, d[2])))
-            ol = m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', uz, en)), .0, .0042, 1., 0.); a = m.kar(m.mat('MULTIPLY', ol, .38), a, kati(c, .35)); ty = m.mat('MULTIPLY', m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', uz, en-.0045)), .0008, .0020, 1., 0.), m.ara(m.mat('PINGPONG', m.mat('ADD', d[0], d[2]), .0055), .0018, .0026)); a = m.kar(m.mat('MULTIPLY', ty, .75), a, z.hx(dikis) if dikis else kati(c, 1.9)); kb = m.mat('ADD', m.mat('SUBTRACT', kb, m.mat('MULTIPLY', ol, 1.6)), m.mat('ADD', m.mat('MULTIPLY', ty, .8), m.mat('MULTIPLY', m.ara(uz, en-.001, en+.002, 1., 0.), .5)))
+            ol = m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', uz, en)), .0, .0042, 1., 0.); a = m.kar(m.mat('MULTIPLY', ol, .38), a, kati(c, .35)); ty = m.mat('MULTIPLY', m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', uz, en-.0045)), .0008, .0020, 1., 0.), m.ara(m.mat('PINGPONG', m.mat('ADD', d[0], d[2]), .0055), .0018, .0026)); ty = m.mat('MULTIPLY', ty, 0. if dikis == '-' else 1.); a = m.kar(m.mat('MULTIPLY', ty, .75), a, z.hx(dikis) if dikis and dikis != '-' else kati(c, 1.9)); kb = m.mat('ADD', m.mat('SUBTRACT', kb, m.mat('MULTIPLY', ol, 1.6)), m.mat('ADD', m.mat('MULTIPLY', ty, .8), m.mat('MULTIPLY', m.ara(uz, en-.001, en+.002, 1., 0.), .5)))
         for bz, be, bh in bant: a = m.kar(m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', d[2], bz)), be-.0004, be+.0004, .82, 0.), a, z.hx(bh))      # etek boyunca işlemeli bant
         if kir:      # kullanılmış çarşafın yumuşak kırışığı: gürültünün eş yükselti çizgisi boyunca uzun, ince sırtlar (3 mm)
             def sirt(olc, w): q = m.mat('ABSOLUTE', m.mat('SUBTRACT', m.gur(m.olc(m.loc, olc), 1., 2, .45), .5)); return m.mat('POWER', m.ara(q, 0., w, 1., 0.), 1.6)

@@ -57,6 +57,6 @@ for g in sys.argv[2].split(","):
         if P.shape[0] == B: sys.path.insert(0, "/root/is/blender"); from dalga import dalga; print("DALGA", dalga(A, P, K), flush=True)
     if YER == "yatak" and g == "ortu" and os.path.exists(KOK+"ortu_konum.npy"):
         P = np.load(KOK+"ortu_konum.npy").astype(np.float32)
-        if P.shape[0] == B: sys.path.insert(0, "/root/is/blender"); from dalga import leke; print("LEKE", leke(A, P, K, (.807, 1.013, .239), .030), flush=True)
+        pass      # sandalyedeki ceket kalktı: doldurulacak çukur yok
     for q in range(3): yaz(KOK+f"{g}_is{q}.exr", A[q])
     print("SERIT", g, "ada", int(KIM.max()), "suzulen", say, "hamdan", ham, "kenar", int(var.sum()), "kaplama", round(float(K.mean()), 3), flush=True)
