@@ -27,6 +27,8 @@ const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortas�
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
 const ANA := 0.055    # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
 const SARKIT := 0.55      # sarkıtın odadaki payı: ana ışık penceredir, tam güçte halıdaki pencere izini boğuyordu
+const DAMGA_EL := Vector3(0.985, 0.80, 3.957)      # Nihat'ın boştaki eli: masanın ucundaki damganın üstü
+const EL_UZAK := 1.8      # bakan göz bundan yakınsa el iner (konuşma ve alışveriş hareketlerine karışmaz)
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
 
@@ -34,6 +36,7 @@ const UZUN := 1.7      # yumuşak gölgenin boyu
 var _ortak := ResourceLoader.exists("res://scripts/npc/temas_golge.gd")
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
 var _isk := {}      # Person -> Skeleton3D
+var _el := {}      # Nihat -> elin masadaki payı (0..1)
 var _sh: Shader
 var _ortam := -1.0      # büronun kendi ortam ışığı (oda içinde kısılır)
 var _yazdim := -1.0
@@ -120,7 +123,7 @@ func _leke(boy: Vector2, guc: float, uzun: bool) -> MeshInstance3D:
 	return m
 
 
-func _process(_d: float) -> void:
+func _process(dt: float) -> void:
 	_ortam_kis()
 	for p in _iz.keys():      # türsüz: silinmiş kişi türlü değişkene atanamaz
 		if not is_instance_valid(p) or not p.is_inside_tree():
@@ -128,6 +131,7 @@ func _process(_d: float) -> void:
 				m.queue_free()
 			_iz.erase(p)
 			_isk.erase(p)
+			_el.erase(p)
 	for p: Node in get_tree().get_nodes_in_group("persons"):
 		var k := p as Node3D
 		if k == null:
@@ -135,16 +139,18 @@ func _process(_d: float) -> void:
 		var y := to_local(k.global_position)
 		var var_ := k.is_visible_in_tree() and ALAN.has_point(Vector2(y.x, y.z)) and absf(y.y) < 0.12
 		if var_ and not _iz.has(p):
-			_iz[p] = [_leke(Vector2(1.30, 1.10), 0.50, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(1.05, UZUN), 0.80, true)]
+			_iz[p] = [_leke(Vector2(1.05, 0.90), 0.72, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(1.05, UZUN), 0.80, true)]
 		if not _iz.has(p):
 			continue
+		_dinlenen_el(k, y, dt)
 		var iz: Array = _iz[p]
 		var ry := k.global_rotation.y - global_rotation.y
 		for i in 4:
 			(iz[i] as Node3D).visible = var_ and not (_ortak and i == 3)
 		if not var_:
 			continue
-		_koy(iz[0], Vector3(y.x, 0.0195, y.z), ry)
+		var orta := Vector3.ZERO      # iki ayağın ortası: gövde lekesi ayaktan başlar, kökün kaydığı yere düşmez
+		var say := 0
 		for i in 2:
 			var m := iz[1 + i] as MeshInstance3D
 			var a := _ayak(p, i)      # [ayağın ortası, ucun yönü (y ekseni dönüşü), yükseklik]
@@ -152,8 +158,11 @@ func _process(_d: float) -> void:
 			if a.is_empty():
 				continue
 			_koy(m, Vector3(a[0].x, 0.0205 + 0.0005 * i, a[0].z), a[1])
+			orta += a[0]
+			say += 1
 			# havalanan ayağın gölgesi açılır ve solar
 			(m.material_override as ShaderMaterial).set_shader_parameter("guc", TABAN * (1.0 - smoothstep(0.03, 0.20, a[2])))
+		_koy(iz[0], Vector3(orta.x / say, 0.0195, orta.z / say) if say > 0 else Vector3(y.x, 0.0195, y.z), ry)
 		if _ortak:
 			continue
 		var yon := Vector2(y.x, y.z) - LAMBA
@@ -178,6 +187,34 @@ func _ortam_kis() -> void:
 	var k := smoothstep(-1.0, 0.3, y.z) if absf(y.x) < 3.2 and y.z < 6.2 and absf(y.y - 1.5) < 2.0 else 0.0
 	_yazdim = _ortam * lerpf(1.0, ORTAM, k)
 	e.ambient_light_energy = _yazdim
+
+
+## Nihat odasında, masasının ucunda boş dururken bir elini damganın üstünde tutar (iki kolu yanda asılı duruyordu). Kişinin kendi
+## uzanma alanlarını kullanır (reach_to ile aynı el IK'si). Bir iş, tepki ya da eşya gelince ve göz yaklaşınca el yumuşakça iner.
+func _dinlenen_el(k: Node3D, y: Vector3, dt: float) -> void:
+	if str(k.get("face_id")) != "nihat" or k.get("_uzan_w") == null:
+		return
+	var rg = k.get("rig")
+	if rg == null:
+		return
+	var once: float = _el.get(k, 0.0)
+	var c := get_viewport().get_camera_3d()
+	# rig.lock: elin payı sürerken bir bizimdir (boş kol salınımı eli geri çekmesin); fazlası bir iş ya da tepkidir
+	var bos: bool = int(rg.lock) == (1 if once > 0.0 else 0) and str(k.get("activity")) == "" and k.get("_busy") != true \
+			and k.get("talking") != true and rg.get("_held") == null
+	var iste: bool = bos and y.distance_to(Bureau.NIHAT_OFFICE_POS) < 0.15 and c != null \
+			and to_local(c.global_position).distance_to(y + Vector3(0, 1.6, 0)) > EL_UZAK
+	var w := move_toward(once, 1.0 if iste else 0.0, dt / 0.7)
+	if once <= 0.0 and w <= 0.0:
+		return      # başka bir uzanış sürüyor olabilir: alanlara dokunma
+	if once <= 0.0:
+		rg.lock += 1
+	elif w <= 0.0:
+		rg.lock = maxi(0, int(rg.lock) - 1)
+	_el[k] = w
+	k.set("_uzan_hedef", to_global(DAMGA_EL))
+	k.set("_uzan_sol", false)
+	k.set("_uzan_w", smoothstep(0.0, 1.0, w))
 
 
 ## i: 0 sol, 1 sağ. Görünen model iskeletliyse (scripts/npc/g_deri.gd) ayağın kemiğinden, değilse bebeğin bileğinden
