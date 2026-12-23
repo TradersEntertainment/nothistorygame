@@ -18,7 +18,7 @@ def cift_kare(m, dk, k, yon, s=300.0, J=None, W=None, atik=None, egim=10.0, V=No
     sec = np.ones(len(m.F), bool) if atik is None else ~atik
     m.F = eski[sec]
     ze = olc.zemin(m.kare[k][0])
-    g = np.zeros(len(P)) if geri is None else olc.geri_kare(geri, P[:, 1] - m.kok[k][1, 3])
+    g = np.zeros(len(P)) if geri is None else olc.geri_kare(geri, P[:, 1] - m.kok[k][1, 3], olc.normal_kare(m, J, W, k) if geri.ndim == 2 else None, bakis(yon, egim))
     im, (x0, y0, w, h) = ciz(m, P, yon, egim=egim, doku=dk, s=s, geri=g, zemin=ze)
     X = P @ bakis(yon, egim).T; X[:, 2] += g
     M = olc._maske(X, P[:, 1] - g * np.sin(np.radians(egim)) if ze else np.ones(len(P)), m.F, V0, N0[sec], snf[sec], renk[sec], isa[sec], x0, y0, s, w, h).reshape(h, w)[::-1]

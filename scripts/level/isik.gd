@@ -470,14 +470,16 @@ const KOSE := """	{
 			isg_ao = mix(vec2(1.0), texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rg, is_ao_g);
 			isg_ao.x *= mix(0.72, 1.0, smoothstep(0.0, 0.55, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y));
 		}
-		// KUMAŞ 43: giysinin altındaki bacak (köşe alfası 240, ayak 241, hiç görünmeyen yüz 242; g_deri_kumas.gd) derinlikte bakıştan biraz geride sınanır:
+		// KUMAŞ 43: giysinin altındaki bacak (köşe alfası 240, ayak 241, hiç görünmeyen yüz 242; astar 243, yalnız kameraya sırtı dönükken; g_deri_kumas.gd) derinlikte bakıştan biraz geride sınanır:
 		// kumaşı birkaç santim geçse de önde kumaş çizilir. Ekrandaki yeri değişmez; yere yaklaştıkça pay küçülür (zemin örtmesin)
 		vec4 is_v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 		POSITION = PROJECTION_MATRIX * is_v;
 		float is_a = floor(COLOR.a * 255.0 + 0.5);
-		if (is_a >= 240.0 && is_a <= 242.0 && PROJECTION_MATRIX[3][3] < 0.5) {
+		if (is_a >= 240.0 && is_a <= 243.0 && PROJECTION_MATRIX[3][3] < 0.5) {
 			float is_h = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
-			vec4 is_u = PROJECTION_MATRIX * vec4(is_v.xyz + normalize(is_v.xyz) * min(is_a == 240.0 ? 0.06 : (is_a == 241.0 ? 0.025 : 0.12), max(is_h, 0.0) * 0.8), 1.0);
+			vec3 is_b = normalize(is_v.xyz);
+			float is_g = is_a == 240.0 ? 0.06 : (is_a == 241.0 ? 0.025 : (is_a == 242.0 ? 0.12 : 0.06 * smoothstep(0.0, 0.3, dot(normalize(mat3(MODELVIEW_MATRIX) * NORMAL), is_b))));
+			vec4 is_u = PROJECTION_MATRIX * vec4(is_v.xyz + is_b * min(is_g, max(is_h, 0.0) * 0.8), 1.0);
 			POSITION.z = is_u.z / is_u.w * POSITION.w;
 		}
 	}

@@ -519,9 +519,10 @@ def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False,
         XX = np.stack([P @ b.T for b in B])
         Y = P[:, 1].copy() if zemin(m.kare[k][0]) else np.ones(len(P))
         if geri is not None:
-            g = geri_kare(geri[kd], P[:, 1] - m.kok[k][1, 3])
-            XX[:, :, 2] += g
-            Y -= g * np.sin(np.radians(egim))
+            Nn = normal_kare(m, Jk, Wk, k, kd) if geri.ndim == 2 else None
+            for i, b in enumerate(B):
+                XX[i, :, 2] += geri_kare(geri[kd], P[:, 1] - m.kok[k][1, 3], Nn, b)
+            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd, 0], P[:, 1] - m.kok[k][1, 3]) * np.sin(np.radians(egim))
         cer = np.empty((ny, 4))
         for i in range(ny):
             cer[i, 0] = XX[i, :, 0].min() - .01; cer[i, 1] = XX[i, :, 1].min() - .01
@@ -545,9 +546,22 @@ def zemin(hareket):
     return hareket not in ("bin", "tirman")
 
 
-def geri_kare(geri, y):
-    """derinlik payı köşenin ağın köküne göre yüksekliğinin 0,8'ini aşmaz: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı)"""
+def geri_kare(geri, y, N=None, bak=None):
+    """derinlik payı köşenin ağın köküne göre yüksekliğinin 0,8'ini aşmaz: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı).
+    geri iki sütunluysa ikincisi astarın payıdır: yalnız yüzü kameradan öteye bakarken (N: kare normali, bak: bakış matrisi)"""
+    if geri.ndim == 2:
+        t = np.clip((N @ bak[2]) / 0.3, 0, 1)
+        geri = geri[:, 0] + geri[:, 1] * t * t * (3 - 2 * t)
     return np.minimum(geri, np.maximum(y, 0) * 0.8)
+
+
+def normal_kare(m, J, W, k, kd=None):
+    """köşe normalleri (kişi uzayı) k. karede; kd: yalnız bu köşeler (J, W onlara göre)"""
+    N = m.N if kd is None else m.N[kd]
+    R = np.zeros_like(N)
+    for b in range(J.shape[1]):
+        R += np.einsum("nij,nj->ni", m.MW[k][J[:, b], :, :3], N) * W[:, b:b + 1]
+    return R / np.maximum(np.linalg.norm(R, axis=1, keepdims=True), 1e-12)
 
 
 def siluet(m):

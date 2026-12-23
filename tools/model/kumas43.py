@@ -29,14 +29,17 @@ def ss(x):
     return x * x * (3 - 2 * x)
 
 
-GERI, GERI_AYAK, GERI_GIZLI = 0.06, 0.025, 0.12      # scripts/level/isik.gd KOSE ile aynı
+GERI, GERI_AYAK, GERI_GIZLI, GERI_ASTAR = 0.06, 0.025, 0.12, 0.06      # scripts/level/isik.gd KOSE ile aynı
 
 
 def bacak_payi(m, A=None):
     """köşe başına derinlik payı (m): bacağın bütün yüzü (paça, çizme, kumaşın altındaki); ayakta küçük (oturanın çizmesi yere
-    girmesin), dinlenmede hiç görünmeyen yüzde büyük"""
+    girmesin), dinlenmede hiç görünmeyen yüzde büyük. İkinci sütun astarın payı: yalnız kameraya sırtı dönükken (dış yüzü delen astar)"""
     A = A or Ag(m)
-    return np.where(A.bacak, np.where(A.ayak, GERI_AYAK, np.where(A.gizli_bacak, GERI_GIZLI, GERI)), 0.0)[A.g]
+    return np.stack([np.where(A.bacak, np.where(A.ayak, GERI_AYAK, np.where(A.gizli_bacak, GERI_GIZLI, GERI)), 0.0), np.where(A.astar, GERI_ASTAR, 0.0)], 1)[A.g]
+
+
+IC_KAT = 0.05        # iç kat ile dış kat arası en çok (m)
 
 
 class Ag:
@@ -80,6 +83,13 @@ class Ag:
         self.bacak = bol & (uz | self.ayak | (giz & (disa > 0.35) & (d < 0.26)))       # gerçek bacak yüzü (görünen ya da kumaşın altındaki)
         self.astar = bol & giz & ~self.bacak
         self.gizli_bacak = self.bacak & giz & ~self.ayak
+        # iki katlı giysinin önden görünen iç katı da astardır: yüzü bacağa dönük, hemen dışında dışa bakan kat var (dış katla birlikte gider)
+        dk = np.nonzero(bol & ~self.bacak & ~giz & (disa > 0.3))[0]
+        ik = np.nonzero(bol & ~self.bacak & ~giz & (disa < -0.3))[0]
+        if len(dk) and len(ik):
+            u, j = cKDTree(self.X[dk]).query(self.X[ik])
+            r = ((self.X[dk[j]] - self.X[ik]) * self.N[ik]).sum(1)
+            self.astar[ik[(u < IC_KAT) & (r < 0.004)]] = True
         self.dis_yon = (self.X - ek) / np.maximum(d, 1e-6)[:, None]; self.uzak = d
         bel = m.bel_y * m.olcek
         self.kumas = bol & ~self.bacak & ~self.astar & (self.X[:, 1] < bel + 0.02)

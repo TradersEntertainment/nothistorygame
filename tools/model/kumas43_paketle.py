@@ -150,9 +150,9 @@ def paketle(m, coz, cikti):
     # yalnız atılan/boyanan üçgenin köşesi de düğüm olur
     k_ = ag | kay
     k_[m.F[ucg].ravel()] = True
-    # bacak işareti (derinlik payı): 0 bacak, 1 ayak, 2 dinlenmede görünmeyen
+    # derinlik payı işareti: 0 bacak, 1 ayak, 2 dinlenmede görünmeyen bacak, 3 astar
     A = K.Ag(m)
-    isr = np.where(A.bacak, np.where(A.ayak, 1, np.where(A.gizli_bacak, 2, 0)), -1)[A.g]
+    isr = np.where(A.bacak, np.where(A.ayak, 1, np.where(A.gizli_bacak, 2, 0)), np.where(A.astar, 3, -1))[A.g]
     kul = np.zeros(len(V), bool); kul[m.F.ravel()] = True
     isr[~kul | (m.C[:, 3] < 0.999)] = -1
     k_ |= isr >= 0
