@@ -89,12 +89,13 @@ def uygula(a, ad, grup, arazi=None):
         kume = gur3(M, .16, 71)[:, 0] * .10                                          # koyular yer yer öbeklenir
         r, t = np.clip(rast(M, 72) + kume, 0, 1), rast(M, 73)
         p = np.select([r < .10, r < .14, r < .20, r < .46, r < .68], [48, 49, 50, 51, 52], 0)
-        ust = np.zeros(n, bool); ust[c[m]] = k[m] == 2; p = np.where(ust & np.isin(p, (0, 51)), 52, p)       # en açık katman (2) tek başına bembeyaz sırıtıyordu (ara 9)
+        ust = np.zeros(n, bool); ust[c[m]] = k[m] == 2; ust0 = ust.copy(); ust &= np.bincount(c[m], C[m, 3], n) / say > 85; p = np.where(ust & np.isin(p, (0, 51)), 52, np.where(ust0 & np.isin(p, (0, 49)), 50, p))       # en açık katman (2) tek başına bembeyaz sırıtıyordu (ara 9)
         if ev:
             p = np.where((p == 48) & (t < .4), 52, p)
+        p = np.where((p == 48) & (boy > .75) & (M[:, 1] < 3), 52, p)                # göz hizasındaki iri taş gölgede çamur gibi kararıyordu (ara 9, kamera 3)
         p = np.where((boy > 3.2) | (say < 5), 0, p)
         O[m] = O[m] | (p[c[m]] << 5)
-        C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (34 if not ev else 28) - 6 * ust)[c[m]], 0, 255)
+        C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (34 if not ev else 28) - 6 * ust)[c[m]], 48, 255)
     if grup == "kapi":                                                                 # kanadın altındaki mermer mil taşı bembeyaz levha gibiydi: isli, basılmış taş
         m = (k == 4) & (pal == 0) & (P[:, 1] < .4)
         O[m] = O[m] | (48 << 5); C[m, 2] = np.maximum(C[m, 2], 120)
@@ -131,7 +132,10 @@ def uygula(a, ad, grup, arazi=None):
             it = np.clip(oy - .012, 0, .030)
             w = bag(a["P"])[i]; sw = np.bincount(w, it); sw /= np.maximum(np.bincount(w), 1)      # kaynaklı köşeler birlikte gider
             it = geri(P, N, a["I"], i, sw[w], bag(a["P"])[i], np.where(T & (~np.isin(k, (5, 6))))[0])
-            Py[i] = (P[i] + it[:, None] * N[i]).astype(Py.dtype)
+            # dış köşede harcın iki yüzü birden öne gelir (N·d = it, kaynaklı köşe başına en küçük kareler): tek tek itilince köşe yerinde kalıyor, duvar ucu basamak basamak görünüyordu
+            nw = w.max() + 1; A = np.zeros((nw, 3, 3)); b_ = np.zeros((nw, 3)); np.add.at(A, w, N[i][:, :, None] * N[i][:, None, :]); np.add.at(b_, w, N[i] * it[:, None])
+            A += np.eye(3) * (.02 * np.bincount(w)[:, None, None] + 1e-9); D = np.linalg.solve(A, b_[:, :, None])[:, :, 0]; bo = np.linalg.norm(D, axis=1, keepdims=True); D *= np.minimum(1, .044 / np.maximum(bo, 1e-9))
+            Py[i] = (P[i] + D[w]).astype(Py.dtype)
             print("  harç", ad, "itilen %d/%d ort %.1f mm, kalıntı %d" % ((it > .001).sum(), len(i), 1000 * it[it > .001].mean() if (it > .001).any() else 0, kal.sum()))
     # --- akıntı ve dip nemi (sur, kapı)
     if not ev:

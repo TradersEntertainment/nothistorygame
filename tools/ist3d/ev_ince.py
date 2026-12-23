@@ -89,7 +89,7 @@ def agiz(a, w):                                                                 
     return yuz & dud
 
 
-def kirik_kenar(a, uz=.055, gen=.012, gb=.050):
+def kirik_kenar(a, uz=.055, gen=.012, gb=.075):
     b = bol(a, lambda b, E, w: agiz(b, w)[w[E]].all(-1), uz)
     w = bag(b["P"]); r = agiz(b, w); k = kat(b)
     m = r[w]

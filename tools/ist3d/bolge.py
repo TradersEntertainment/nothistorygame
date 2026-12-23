@@ -464,8 +464,15 @@ def ev_boya(a):
     C[alt, 2] = np.maximum(C[alt, 2], 95)
     # (4) pencerenin 20 cm arkasını kapatan düz sıva levhası (ev 3, kamera 5): karanlık oda olarak okunsun
     lev = np.isin(k, (10, 11)) & (((a["O"].astype(int) >> 5) & 127) == 18) & (np.abs(np.abs(a["P"][:, 0]) - 4.697) < .02) & (np.abs(a["N"][:, 0]) > .9)
-    C[lev, :2] = 9; C[lev, 2] = 250; C[lev, 3] = 40
-    return {**a, "C": C}
+    C[lev, :2] = 9; C[lev, 2] = 250; C[lev, 3] = 10
+    a["O"] = np.where(lev, 16., a["O"]).astype(a["O"].dtype)                             # yanık katman: güneş vursa da kara
+    # (5) kapı eşiği: alt yüzü toprağın 1–5 cm üstünde kalan taş (katman 8) yere gömülür; altından ışık sızıyordu (ara 9, kamera 6)
+    P = a["P"].copy(); w = ev_ince.bag(P); c = ev_ince.parca(a, w); es = (k == 8)
+    for j in np.unique(c[es & (P[:, 1] < .06)]):
+        q = es & (c == j); yb = P[q, 1].min()
+        if .004 < yb < .06:
+            P[q & (P[:, 1] < yb + .03), 1] -= .09
+    return {**a, "C": C, "P": P}
 
 
 CIFT = [("ev31_01", "ev31_02"), ("ev31_03",), ("ev31_09", "ev31_10"), ("ev31_11", "ev31_12")]      # aynı yanda bitişik iki ev tek çizim; kademe uzaklığı çiftin ortasından
