@@ -20,7 +20,7 @@ AGIR={ # semt: [(desen, ağırlık)]
 "kyparission":[("servi",1.2),("dini_mezar|dini_lahit",1.5),("kilise|pege",7),("dini_",2),("erik|badem",2),("koy_",2)],
 "studios":[("dini_",2.5),("zeytin",1.5),("bostan",1.5)],
 "sfendone":[("zanaat",5),("incir",2),("araba|teker",2)]}
-EK={"xerolophos":[(-1196.65,237.3,20,25)],"altin_kapi":[(-1697,560,14,20)]}
+EK={"studios":[(-1528.8,472.8,14,20)],"xerolophos":[(-1196.65,237.3,20,25)],"altin_kapi":[(-1697,560,14,20)]}
 def kutular(v):
     n=int(v["yari"]//5)*2+1; cx,cz=v["ort"]
     def h(x,z):

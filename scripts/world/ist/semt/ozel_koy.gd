@@ -136,6 +136,12 @@ class Cerceve:
 			_g[a] = IstGeo.h(IstDunya.CX0 + i * h, IstDunya.CZ0 + j * h)
 		return _g[a]
 
+	## yer()'in tersi: dünyadaki nokta → (u, kıyıdan v). Kıyı yalnız köyün eninde aranır
+	func ters(p: Vector2) -> Vector2:
+		var a := (p - o).dot(u)
+		var i := floorf(a / 6.0)
+		return Vector2(a, (p - o).dot(v) - lerpf(kiyi(i * 6.0), kiyi((i + 1) * 6.0), a / 6.0 - i))
+
 	func yer(a: float, b: float) -> Vector2:
 		var i := floorf(a / 6.0)
 		var t := a / 6.0 - i
@@ -527,19 +533,36 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	var ad := float(d.get("ad", 3.0))
 	var kalk := float(d.get("kalk", 0.10))
 	var sokak: Array = d.get("yol_bos", [])                # [[PackedVector2Array, genişlik]]: iç semtte yama sokağa taşmaz (ozel_ic.gd)
-	var nu := int((al[1] - al[0]) / ad) + 1
+	# Köşeler dünyada, arazinin 6 m'lik karesinin alt bölmesinde: yama arazinin üçgenleriyle eş düzlemli (aynı köşegen), aradan toprak çıkmaz
 	var v0 := float(d.get("v0", -3.0))
-	var nv := int((al[2] - v0) / ad) + 1
+	var kut := Rect2(c.yer(al[0], v0), Vector2.ZERO)
+	for q in 9:
+		var a := lerpf(al[0], al[1], q / 8.0)
+		kut = kut.expand(c.yer(a, v0)).expand(c.yer(a, al[2]))
+	kut = kut.grow(12.0)                     # kıyının girintisi
+	var x0 := IstDunya.CX0 + (floorf((kut.position.x - IstDunya.CX0) / 6.0) - 1.0) * 6.0
+	var z0 := IstDunya.CZ0 + (floorf((kut.position.y - IstDunya.CZ0) / 6.0) - 1.0) * 6.0
+	var nu := int((kut.end.x + 6.0 - x0) / ad) + 1
+	var nv := int((kut.end.y + 6.0 - z0) / ad) + 1
 	var V := PackedVector3Array()
 	var C := PackedColorArray()
 	var U := PackedVector2Array()
-	var Y := PackedFloat32Array()        # köşe başına arazinin 6, 12, 24, 48 m hücreli ağındaki yükseklik (yamadan alçaksa yama)
+	var Y := PackedFloat32Array()        # köşe başına arazinin 6, 12, 24, 48 m hücreli ağındaki yükseklik (yükseltilmiş köşede yama)
 	for j in nv:
 		for i in nu:
-			var u: float = al[0] + i * ad
-			var v := v0 + j * ad
-			var p := c.yer(u, v)
-			var y := IstGeo.h(p.x, p.y)
+			var p := Vector2(x0 + i * ad, z0 + j * ad)
+			var cu := c.ters(p)
+			var u := cu.x
+			var v := cu.y
+			var kenar := minf(minf(u - al[0], al[1] - u), minf(al[2] - v, v - v0 if d.has("ad") else 1e9)) / ad
+			if kenar <= 0.0 or v < v0:
+				V.append(Vector3(p.x, 0.0, p.y))
+				C.append(Color(0, 0, 0, 0))
+				U.append(Vector2.ZERO)
+				Y.append_array(PackedFloat32Array([0.0, 0.0, 0.0, 0.0]))
+				continue
+			var y0 := IstGeo.h(p.x, p.y)
+			var y := y0
 			var renk := Color(0, 0, 0, 0)
 			var sira := Vector2.ZERO
 			for q: Array in d["yer"]:
@@ -596,8 +619,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 						sira = Vector2.ZERO
 					renk = Color(lerpf(renk.r, rk.r, g) if renk.a > 0.0 else rk.r, lerpf(renk.g, rk.g, g) if renk.a > 0.0 else rk.g,
 						lerpf(renk.b, rk.b, g) if renk.a > 0.0 else rk.b, maxf(renk.a, g))
-			if i == 0 or j == nv - 1 or i == nu - 1 or (j == 0 and d.has("ad")):
-				renk.a = 0.0
+			renk.a *= clampf(kenar, 0.0, 1.0)
 			if renk.a > 0.0:
 				for so: Array in sokak:
 					for n in (so[0] as PackedVector2Array).size() - 1:
@@ -605,7 +627,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 						renk.a *= clampf(e / 2.4 + 0.30, 0.0, 1.0)
 			V.append(Vector3(p.x, y + kalk, p.y))
 			for h: float in IstDunya.LOD_CELL:
-				Y.append(maxf(y, c.ag_y(p.x, p.y, h)) + kalk)
+				Y.append((maxf(y, c.ag_y(p.x, p.y, h)) if y > y0 + 0.01 else c.ag_y(p.x, p.y, h)) + kalk)
 			C.append(renk)
 			U.append(sira)
 	var I := PackedInt32Array()
@@ -614,7 +636,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 			var a := j * nu + i
 			if C[a].a + C[a + 1].a + C[a + nu].a + C[a + nu + 1].a <= 0.01:
 				continue
-			for q: int in [a, a + 1, a + nu + 1, a, a + nu + 1, a + nu]:
+			for q: int in [a, a + 1, a + nu, a + 1, a + nu + 1, a + nu]:
 				I.append(q)
 	if I.is_empty():
 		return
