@@ -3,7 +3,24 @@ shader_type spatial;
 // Yama arazinin ÜSTÜNE çizilir: titreşmesin diye köşe göze doğru ışın boyunca binde üç çekilir (izdüşüm değişmez).
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_disabled, shadows_disabled;
 
+uniform vec2 kose;       // arazi parçalarının başlangıcı (IstDunya.CX0, CZ0)
+uniform float parca = 768.0;
+uniform vec3 sinir = vec3(150.0, 700.0, 1900.0);
+uniform float pay = 40.0;
 varying vec3 dp;
+
+// Arazi uzakta kaba ağla çizilir ve yamanın üstüne çıkar: köşe, parçanın o anki kademesinin yüksekliğine iner ya da çıkar.
+// Kural dunya.gd _istenen_lod ile aynı; kademe değişirken (pay) iki kademenin yükseği alınır.
+float kademe_y(vec4 y, vec3 p, vec3 goz) {
+	vec2 a = kose + floor((p.xz - kose) / parca) * parca;
+	vec2 u = max(max(a - goz.xz, goz.xz - a - parca), vec2(0.0));
+	float d = length(u) + max(goz.y - 40.0, 0.0) * 0.6;
+	float o = d < sinir.x + pay ? y.x : -1e4;
+	if (d >= sinir.x && d < sinir.y + pay) o = max(o, y.y);
+	if (d >= sinir.y && d < sinir.z + pay) o = max(o, y.z);
+	if (d >= sinir.z) o = max(o, y.w);
+	return o;
+}
 
 float kar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gur(vec2 p) {
@@ -14,6 +31,7 @@ float gur(vec2 p) {
 
 void vertex() {
 	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dp.y = kademe_y(CUSTOM0, dp, CAMERA_POSITION_WORLD);
 	vec3 e = (VIEW_MATRIX * vec4(dp, 1.0)).xyz;
 	POSITION = PROJECTION_MATRIX * vec4(e * 0.997, 1.0);
 }

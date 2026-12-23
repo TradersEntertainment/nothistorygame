@@ -54,11 +54,14 @@ class Cerceve:
 	var v: Vector2
 	var u: Vector2
 	var _k := {}
+	var _g := {}
+	var hucre := 12.0                 # arazinin bu köye bakılan uzaklıktaki hücresi (veri "hucre"; 140–700 m → 12, ötesi 24)
 
 	func _init(d: Dictionary) -> void:
 		o = Vector2(d["o"][0] + IstGeo.OX, d["o"][1] + IstGeo.OZ)
 		v = Vector2(d["v"][0], d["v"][1]).normalized()
 		u = Vector2(v.y, -v.x)
+		hucre = d.get("hucre", 12.0)
 
 	## u'daki kıyı çizgisinin çerçeve doğrusuna göre v'si
 	func kiyi(a: float) -> float:
@@ -72,6 +75,33 @@ class Cerceve:
 				b += 2.0
 			_k[i] = b
 		return _k[i]
+
+	## Arazinin çizilen ağındaki yükseklik (dunya.gd: parça köşesinden hücre hücre, köşegen a+1 → a+W); hücre 6, 12, 24, 48 m
+	func ag_y(x: float, z: float, h: float) -> float:
+		var fx := (x - IstDunya.CX0) / h
+		var fz := (z - IstDunya.CZ0) / h
+		var i := floori(fx)
+		var j := floori(fz)
+		fx -= i
+		fz -= j
+		var b := _kose_y(i + 1, j, h)
+		var c := _kose_y(i, j + 1, h)
+		if fx + fz <= 1.0:
+			var a := _kose_y(i, j, h)
+			return a + fx * (b - a) + fz * (c - a)
+		var d := _kose_y(i + 1, j + 1, h)
+		return d + (1.0 - fx) * (c - d) + (1.0 - fz) * (b - d)
+
+	## Yapının ve ağacın oturduğu yer: gerçek zemin ile köyün göründüğü kademenin kaba ağından yükseği (en çok 2,5 m üstü)
+	func yuk(p: Vector2) -> float:
+		var y := IstGeo.h(p.x, p.y)
+		return maxf(y, minf(ag_y(p.x, p.y, hucre), y + 2.5))
+
+	func _kose_y(i: int, j: int, h: float) -> float:
+		var a := Vector3i(i, j, int(h))
+		if not _g.has(a):
+			_g[a] = IstGeo.h(IstDunya.CX0 + i * h, IstDunya.CZ0 + j * h)
+		return _g[a]
 
 	func yer(a: float, b: float) -> Vector2:
 		var i := floorf(a / 6.0)
@@ -96,8 +126,7 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 	var ol := {"ev": 0, "atlanan": 0, "havada": 0, "gomuk": 0}
 	olcum[ad] = ol
 	_zemin(kok, c, d)
-	_duvarlar(kok, c, d)
-	_evler(kok, c, d, rng, ol)
+	_duvarlar(kok, c, d, _evler(kok, c, d, rng, ol))
 	for q: Array in d.get("yapi", []):
 		_yapi(kok, c, q)
 	_agaclar(kok, c, d, rng)
@@ -109,10 +138,10 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 # ---------------------------------------------------------------- ev
 
 ## sokak: [u0, u1, v0, v1, aralık, yön, doluluk]; yön: "deniz" (yüz denize), "kara", "sokak" (iki yana, yüz sokağa)
-static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGenerator, ol: Dictionary) -> void:
+static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGenerator, ol: Dictionary) -> Array:
 	var tur: Array = d.get("ev_tur", [])
 	if tur.is_empty():
-		return
+		return []
 	var K := {}
 	var konan: Array = []            # [merkez, yarıçap]
 	var kaide: Array = []
@@ -153,7 +182,7 @@ static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGene
 				for kx: float in [ab.position.x, ab.end.x]:
 					for kz: float in [ab.position.z, ab.end.z]:
 						var w := B * Vector3(kx, 0, kz)
-						var y := IstGeo.h(p.x + w.x, p.y + w.z)
+						var y := c.yuk(Vector2(p.x + w.x, p.y + w.z))
 						lo = minf(lo, y)
 						hi = maxf(hi, y)
 						su = su or y < 0.45
@@ -186,8 +215,7 @@ static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGene
 		var m: Mesh = S3.k().call("ag", ad, 2)
 		var mi: MultiMeshInstance3D = S3.coklu(kok, "Ev_" + ad, m, K[ad][0], [], K[ad][1], 0.0, 0.0, true)
 		mi.material_override = _ev_mal(m)
-	if not kaide.is_empty():
-		S3.coklu(kok, "Kaide", _kaide_ag(), kaide, [], [], 0.0, 0.0, true).material_override = _ev_mal(S3.k().call("ag", tur[0], 2))
+	return kaide
 
 
 ## Köy evi malzemesi: ortak kitin malzemesi + ozel_koy_ev.gd eki (ışık, doku ve poz kitle aynı kalır; yeni doku yok)
@@ -196,19 +224,6 @@ static func _ev_mal(m: Mesh) -> ShaderMaterial:
 	if _em == null:
 		_em = EV_EK.turet(m.surface_get_material(0) as ShaderMaterial)
 	return _em
-
-
-## Taban yüzü y 0'da birim kaide (üst yüzü yok: ev örter); taş sırası köşe rengiyle okunur
-static var _ka: ArrayMesh
-static func _kaide_ag() -> ArrayMesh:
-	if _ka != null:
-		return _ka
-	var st := _st()
-	var ks := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)]
-	for i in 4:
-		_dik(st, ks[i], ks[(i + 1) % 4], 0.0, 0.0, 1.0, 1.0, Color(0.92, 0.90, 0.86), 0.5)
-	_ka = st.commit()
-	return _ka
 
 
 static func _st() -> SurfaceTool:
@@ -241,9 +256,17 @@ static func _dik(st: SurfaceTool, a: Vector3, b: Vector3, ya0: float, yb0: float
 
 
 ## Kuru taş ve bahçe duvarları, taraça yüzleri. d["duvarlar"]: [[yükseklik, renk, [u, v], [u, v], …]]; taraçalar "yer"deki "set"lerden
-static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
+static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> void:
 	var st := _st()
-	var n := 0
+	var n := kaide.size()
+	# ev kaideleri: dört yan yüz (üstünü ev örter); aynı ağda, ayrı çizim değil
+	var ks := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)]
+	for xf: Transform3D in kaide:
+		var ust := xf.origin.y + xf.basis.y.y
+		for i in 4:
+			var a: Vector3 = xf * ks[i]
+			var b: Vector3 = xf * ks[(i + 1) % 4]
+			_dik(st, a, b, a.y, b.y, ust, ust, Color(0.92, 0.90, 0.86), 0.5)
 	for q: Array in d.get("yer", []):
 		if q[0] != "set":
 			continue
@@ -254,10 +277,10 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 			var b := c.yer(u1, float(q[3]) - 0.4)
 			var ta := c.yer(u, q[4])
 			var tb := c.yer(u1, q[4])
-			var ya := IstGeo.h(a.x, a.y)
-			var yb := IstGeo.h(b.x, b.y)
-			var ha := maxf(IstGeo.h(ta.x, ta.y), ya) + 0.35
-			var hb := maxf(IstGeo.h(tb.x, tb.y), yb) + 0.35
+			var ya := c.yuk(a)
+			var yb := c.yuk(b)
+			var ha := maxf(c.yuk(ta), ya) + 0.35
+			var hb := maxf(c.yuk(tb), yb) + 0.35
 			# yüz denize bakar: +u, −v'nin solunda ya da sağında kalır; ikisi de çizilir (arka yüz toprağın içinde)
 			_dik(st, Vector3(b.x, 0, b.y), Vector3(a.x, 0, a.y), yb - 0.4, ya - 0.4, hb, ha, Color(q[5]) if q.size() > 5 else Color(0.95, 0.92, 0.86), 0.7)
 			_dik(st, Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), ya - 0.4, yb - 0.4, ha, hb, Color(q[5]) if q.size() > 5 else Color(0.95, 0.92, 0.86), 0.7)
@@ -271,8 +294,8 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 			for j in ad:
 				var a := c.yer(lerpf(A.x, B.x, j / float(ad)), lerpf(A.y, B.y, j / float(ad)))
 				var b := c.yer(lerpf(A.x, B.x, (j + 1) / float(ad)), lerpf(A.y, B.y, (j + 1) / float(ad)))
-				var ya := IstGeo.h(a.x, a.y)
-				var yb := IstGeo.h(b.x, b.y)
+				var ya := c.yuk(a)
+				var yb := c.yuk(b)
 				if ya < 0.3 or yb < 0.3:
 					continue
 				var y := (b - a).orthogonal().normalized() * 0.28
@@ -309,7 +332,7 @@ static func _yapi(kok: Node3D, c: Cerceve, q: Array) -> void:
 	for kx: float in [ab.position.x, ab.get_center().x, ab.end.x]:
 		for kz: float in [ab.position.z, ab.get_center().z, ab.end.z]:
 			var w := B * Vector3(kx, 0, kz)
-			hi = maxf(hi, IstGeo.h(p.x + w.x, p.y + w.z))
+			hi = maxf(hi, c.yuk(Vector2(p.x + w.x, p.y + w.z)))
 	var n: Node3D = S3.anit(kok, q[0], Transform3D(B, Vector3(p.x, hi - float(q[4]), p.y)), 60.0, 300.0)
 	n.name = "Yapi_" + String(q[0])
 
@@ -329,7 +352,7 @@ static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGe
 				var r := sqrt(rng.randf())
 				var a := rng.randf() * TAU
 				var p := c.yer(float(q[0]) + cos(a) * r * float(q[2]), float(q[1]) + sin(a) * r * float(q[3]))
-				var y := IstGeo.h(p.x, p.y)
+				var y := c.yuk(p)
 				var s := float(q[5]) * rng.randf_range(0.78, 1.22)
 				var don := rng.randf() * TAU
 				var tn := rng.randf_range(0.25, 0.75)
@@ -371,6 +394,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	var V := PackedVector3Array()
 	var C := PackedColorArray()
 	var U := PackedVector2Array()
+	var Y := PackedFloat32Array()        # köşe başına arazinin 6, 12, 24, 48 m hücreli ağındaki yükseklik (yamadan alçaksa yama)
 	for j in nv:
 		for i in nu:
 			var u: float = al[0] + i * ad
@@ -436,6 +460,8 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 			if i == 0 or j == nv - 1 or i == nu - 1:
 				renk.a = 0.0
 			V.append(Vector3(p.x, y + 0.10, p.y))
+			for h: float in IstDunya.LOD_CELL:
+				Y.append(maxf(y, c.ag_y(p.x, p.y, h)) + 0.10)
 			C.append(renk)
 			U.append(sira)
 	var I := PackedInt32Array()
@@ -471,12 +497,17 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	arr[Mesh.ARRAY_NORMAL] = N
 	arr[Mesh.ARRAY_COLOR] = C
 	arr[Mesh.ARRAY_TEX_UV] = U
+	arr[Mesh.ARRAY_CUSTOM0] = Y
 	arr[Mesh.ARRAY_INDEX] = I
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	if _zm == null:
 		_zm = ShaderMaterial.new()
 		_zm.shader = ZEMIN
+	_zm.set_shader_parameter("kose", Vector2(IstDunya.CX0, IstDunya.CZ0))
+	_zm.set_shader_parameter("parca", IstDunya.CH)
+	_zm.set_shader_parameter("sinir", Vector3(IstDunya.LOD_DIST[0], IstDunya.LOD_DIST[1], IstDunya.LOD_DIST[2]))
+	_zm.set_shader_parameter("pay", IstDunya.LOD_HYST)
 	m.surface_set_material(0, _zm)
 	var mi := MeshInstance3D.new()
 	mi.name = "Zemin"
