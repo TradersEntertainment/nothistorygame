@@ -29,6 +29,8 @@ uniform float ic_isik = 0.72;
 void fragment() {
 	// UV2.x: 2 dudak kırmızısı, 1 deri/bıyık, 0 ağız içi; UV2.y: diş payı
 	vec3 c = texture(texture_albedo, UV).rgb * albedo.rgb;
+	float gun = min(gunduz, 1.0);
+	float gunes = uzak * max(gunduz - 1.0, 0.0);      // açık hava güneşi: ten beyaza yanar, ağız açıklığı ancak daha koyu içle okunur
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
@@ -36,11 +38,12 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
-	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.90, 0.85, 0.86), gunduz), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
+	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.90, 0.85, 0.86), gun), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta ağız içi, loş sahnede tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez).
 	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
-	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.10, 0.16, dil), gunduz);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.10, 0.16, dil), gun);
+	c *= 1.0 - gunes * (0.26 * ic * (1.0 - dis) + 0.10 * clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
@@ -99,7 +102,10 @@ static func malzeme(bm: BaseMaterial3D) -> ShaderMaterial:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Ağ: GDeri._etek_kur'un eşi (baş ölçeği + LOD), karışım şekilleriyle. Yama yalnız baş alt ağacına (ve boyuna) bağlıdır:
 ## etek, en, el, astar adımları ilgilendirmez. SURUM: disk önbelleğinin anahtarına girer (ag kuralı değişince artır).
-const SURUM := 1
+const SURUM := 2
+## LOD eşiği kapalı ağızla ölçülür, oysa ağız açılınca aynı üçgenler gerilir: basamaklar bu kat uzaktan başlar. 1 iken 2–3,5 m'de
+## 5.100 üçgen 850'ye iniyordu (halkada koyu benek, köşeli diş ve dudak; tests/_agiz35/lod.gd)
+const LOD_KAT := 9.0
 
 
 static func dugum(model: Node) -> MeshInstance3D:
@@ -155,6 +161,10 @@ static func ag(kaynak: Mesh, skin: Skin, skel: Skeleton3D, kucult) -> ArrayMesh:
 					bv[k] = bv[k] * (1.0 - pay[k]) if fark else bv[k] + (bas - bv[k]) * pay[k]
 				bs[b][Mesh.ARRAY_VERTEX] = bv
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri_kisi(arr)
+		var lk := {}
+		for k in lods:
+			lk[float(k) * LOD_KAT] = lods[k]
+		lods = lk
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, bs, lods)
 		out.surface_set_material(si, am.surface_get_material(si))
 		out.surface_set_name(si, am.surface_get_name(si))
@@ -185,10 +195,12 @@ static func cene_payi(o: PackedFloat32Array) -> float:
 	return clampf(c, 0.0, 1.25)
 
 
-## Sahnenin ortam ışığından gündüz payı (0 loş oda, gece, otağ … 1 gündüz): ortam rengi × gücü. Ölçülen: arşiv 0,34, otağ 0,19,
+## Sahnenin ortam ışığından gündüz payı (0 loş oda, gece, otağ … 1 gündüz … 2 açık hava güneşi): ortam rengi × gücü. Ölçülen: arşiv 0,34, otağ 0,19,
 ## kapı önü ve müze 0,43, sur dibi 0,64
 const GUNDUZ_BAS := 0.35
 const GUNDUZ_SON := 0.42
+const GUNES_BAS := 0.50
+const GUNES_SON := 0.62
 
 
 static func gunduz(mi: MeshInstance3D) -> float:
@@ -198,7 +210,8 @@ static func gunduz(mi: MeshInstance3D) -> float:
 		e = w.environment if w.environment else w.fallback_environment
 	if e == null:
 		return 0.0
-	return smoothstep(GUNDUZ_BAS, GUNDUZ_SON, e.ambient_light_color.get_luminance() * e.ambient_light_energy)
+	var x := e.ambient_light_color.get_luminance() * e.ambient_light_energy
+	return smoothstep(GUNDUZ_BAS, GUNDUZ_SON, x) + smoothstep(GUNES_BAS, GUNES_SON, x)
 
 
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar

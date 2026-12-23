@@ -55,7 +55,7 @@ DURUM = {
     # DUD: uzaklık payı (ses değil): kamera 1,2 m'den 2,5 m'ye uzaklaşırken dudak kırmızısı 1,35 katına büyür (uzaktan okunsun)
     "DUD": durum(en=1.0, hu=1.35, ha=1.35, tu=1.12, ta=1.18, dis_u=-0.16),
     # YK: yuvarlak KAPALI dudak. o/u'nun yanındaki ünsüzde ve m/b/p'de dudak daralmadan önce büzülür (aralıktan bağımsız)
-    "YK": durum(en=0.60, ileri=1.00, kose_ileri=0.95, tu=1.18, ta=1.14, hu=1.06, ha=1.02, donme_u=8, donme_a=8, yuv=0.55, us=2.0,
+    "YK": durum(en=0.48, ileri=1.30, kose_ileri=1.25, tu=1.18, ta=1.14, hu=1.06, ha=1.02, donme_u=8, donme_a=8, yuv=0.55, us=2.0,
                 ust=-0.022, alt=-0.022),
 }
 SIRA = list(DURUM)

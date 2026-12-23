@@ -31,7 +31,7 @@ def dis_yayi(A, ust=True):
     b0 = A.B(np.zeros(1), np.zeros(1))[0]
     ger = ay.get("dis_geri", 0.86) * X + (0.0 if ust else 0.30 * X)
     # yay: ortada düz, yanlara doğru geriye (yay boyu boyunca eğri)
-    yay = ay.get("dis_yay", 1.0)
+    yay = ay.get("dis_yay", 0.78)
     R = 3.4 * H
     s2 = R * np.sin(np.clip(s / R, -1.45, 1.45)) * 1.02
     don = X * 3.0 * yay * (1 - np.cos(np.clip(s / R, -1.45, 1.45)))

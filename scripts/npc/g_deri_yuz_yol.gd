@@ -23,12 +23,12 @@ const SUS_ON := 0.030
 ## Uzun ünsüz (s, y, ş) donuk durmaz: ortasında bu kadar aralanıp geri gelir (en çok ,35'e kadar)
 const UZUN_ORTA := 0.09
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
-const KISA_KAT := 1.85
+const KISA_KAT := 1.6
 ## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
 const GEC := 0.40
 const GEC_KISA := 0.74
 const HIZ_DUZEY := 0.35
-const KISA_HEDEF := 0.85
+const KISA_HEDEF := 0.78
 ## Dudak sesten biraz önce biçimlenir (sn)
 const ONDE := 0.004
 ## Ünsüz tavanları: d t n l r k g h / s z / ş ç c j / y / f v
@@ -59,12 +59,14 @@ const P_GENEL := 0.046
 const P_YUV := 0.085
 const P_F := 0.030
 ## Büzülme (yuvarlak dudak) aralıktan önce gelir: bu kadar ileriden okunur, penceresi (yarı en, sn)
-const BUZ_ON := 0.030
+const BUZ_ON := 0.050
 const BUZ_P := 0.095
+## Ardından ünsüz geliyorsa büzülme bu kadar sürer (sn): kısa ü, ç ile m arasında düz çizgi okunmasın
+const BUZ_SON := 0.030
 ## Kısa o/u'nun büzülme tepesi en az bu (30–50 ms'lik o düz dudakla geçmesin)
 const BUZ_TEPE := 0.90
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
-const BUZ_KOMSU := 0.88
+const BUZ_KOMSU := 0.95
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.17
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
@@ -151,7 +153,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 					u0 -= 1
 				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.55 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
 				if vs[u0] != L.DINLENME and vs[u0] != L.KAPALI:
-					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.030)
+					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.040)
 			p[i] = w.x + ONDE          # yol ONDE ileriden okunur: kapanış sesin kendi aralığında kalsın
 			q[i] = w.y + ONDE
 			cv[i] = 0.0
@@ -245,7 +247,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
-					s -= minf(SUS_ON, 0.4 * (s - b))
+					s -= minf(SUS_ON, 0.4 * (s - b)) * smoothstep(0.06, 0.11, s - b)
 			else:
 				dz += _uzun_orta(b, s, t)
 			var uk := HIZ_AC * (b - t) if t < b else ((HIZ_SUS if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
@@ -364,6 +366,8 @@ static func buzulme(c: Dictionary, t: float) -> float:
 			elif vs[m] in L.UNLU or vs[m] == L.DINLENME:
 				break
 			m += 1
+		if j + 1 < ts.size() and not (vs[j + 1] in L.UNLU) and vs[j + 1] != L.DINLENME:
+			bit += BUZ_SON
 		var tepe := 2.0 * _bir(0.5 * (bit - bas + BUZ_ON) / BUZ_P) - 1.0
 		o += (_bir((bit - t) / BUZ_P) - _bir((bas - t - BUZ_ON) / BUZ_P)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
 		j += 1
