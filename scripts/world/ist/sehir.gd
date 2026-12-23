@@ -1495,6 +1495,22 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	LoadingScreen.nabiz("basamak_ag")
 	var t2 := Time.get_ticks_msec()
 	s._sehir_dokusu_v2()
+## enabled ve v2 oturum boyunca açık kalıyordu: aynı eski dünya bölümü, önce v2'li bölüm oynandıysa başka evlerle (ve başka
+## çarpışmayla) kuruluyordu. Onları v2 şehri açar, o ağaçtan çıkınca kapanır: her bölüm tek başına açıldığı gibi kurulur (kanca-1b-8).
+var _v2_benim := false
+
+func _enter_tree() -> void:
+	if _v2_benim:
+		v2 = true
+		enabled = true
+
+
+func _exit_tree() -> void:
+	if _v2_benim and active == self:
+		v2 = false
+		enabled = false
+
+
 	LoadingScreen.nabiz("sehir_dokusu_v2")
 	var t3 := Time.get_ticks_msec()
 	s._on_pisir()
@@ -1502,6 +1518,7 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	var t4 := Time.get_ticks_msec()
 	print("ISTONPISIR ms=%d adet=%d kursun=%d" % [t4 - t3, s.stats.get("on_pisir_n", 0), s.stats.get("kursun_n", 0)])
 	print(GModel.ozet(int(s.stats.get("gm_eslenen", 0))) + " kimlik=" + ",".join(s.stats.get("gm_ids", [])))
+	s._v2_benim = true
 	t3 = t4
 	SemtKur.kur(s, CityLife.chapter_of(dunya))          # SEMT kancası: bayraklar kapalıyken hiçbir şey kurmaz
 	s._parcalar_bagla(dunya, gece_)
