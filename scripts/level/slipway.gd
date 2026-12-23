@@ -1479,7 +1479,8 @@ func _capstan(coat: Color) -> Node3D:
 		bar.basis = Basis(Vector3.UP.cross(d).normalized(), PI / 2.0)
 		var t := Vector3(cos(a), 0, -sin(a))
 		var sol := Soldier.new(coat if k % 2 == 0 else coat.darkened(0.25), "push", "bork" if k % 2 == 0 else "turban")
-		sol.position = d * 1.45 - t * 0.55
+		# G38: gövde öne yatınca göğüs kökten yarım metre ileride: 0,55'te kol askerin karnından geçiyordu
+		sol.position = d * 1.35 - t * IRGAT_GERI
 		sol.rotation.y = atan2(t.x, t.z)
 		sol.set_meta("no_unclip", true)
 		turn.add_child(sol)
@@ -1502,6 +1503,33 @@ const SHIP_K := 1.7
 ## Gövde çerçevesinden (ölçekli) kadırganın kendi çerçevesine.
 func _sk(v: Vector3) -> Vector3:
 	return Vector3(v.x * SHIP_K, v.y * SHIP_K, v.z)
+
+
+## G38 İTME KİRİŞİ: kadırganın beşiğinden kıçın arkasına uzanan iki payanda, üstlerinde enine kütük; itenler buna abanır.
+## GDERI_ITMEKIRIS0=1: eskisi (eller kıç aynasında, baş üstünde)
+static var ITME_KIRIS := not OS.has_environment("GDERI_ITMEKIRIS0")
+const ITME_Y := 1.2          # kirişin yüksekliği (kızaktan; göğüs altı)
+const ITME_Z := 8.2          # kirişin yeri (kıç aynasının 0,5 m ardı)
+static var IRGAT_GERI := 0.55 if OS.has_environment("GDERI_TEMAS0") else 0.98     # ırgat kolundan iten askerin köküne
+const ITME_R := 0.075        # kirişin yarıçapı
+const ITME_ARA := 0.74       # itenlerin arası
+const ITME_GERI := 1.32      # kirişten iten askerin köküne (gövde öne yatınca omuzlar kökten 0,75 m ileride)
+
+
+func _itme_kirisi(gemi: Node3D) -> void:
+	kutuk(gemi, ITME_R, 2.7, Vector3(0, ITME_Y, ITME_Z), Vector3(0, 0, 90))
+	for sx: float in [-1.08, 1.08]:
+		# alttan beşiğe inen uzun payanda; üstten kıç bodosuna dayanan kısa takoz (itenlerin arasında)
+		for uc: Array in [[Vector3(sx, 0.32, 6.05), Vector3(sx, ITME_Y - 0.09, ITME_Z + 0.06), 0.07],
+				[Vector3(sx * 0.343, ITME_Y + 0.04, ITME_Z - 0.02), Vector3(sx * 0.2, 2.42, 7.66), 0.05]]:
+			var a: Vector3 = uc[0]
+			var b: Vector3 = uc[1]
+			var y := (b - a).normalized()
+			var x := y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.UP).normalized()
+			kutuk_xf(gemi, uc[2], a.distance_to(b), Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5))
+		# urgan sargısı: payanda kirişe bağlı
+		for k in 4:
+			Props.ring(gemi, 0.078, 0.098, Vector3(sx + (k - 1.5) * 0.034, ITME_Y, ITME_Z), Color("b89a6a"), Vector3(0, 0, 90))
 
 
 func _build_ship() -> void:
@@ -1595,19 +1623,28 @@ func _build_ship() -> void:
 	ship.add_child(drummer)
 	drummer.rotation_degrees.y = 180
 	DrumBeat.attach(drummer, Color("c8a070"))
-	# Kıçtan iten üç asker: elleri kıç aynasında, ayakları kızakta (öne yatık, öndeki diz bükük, arkadaki bacak gergin;
-	# her karede tabanlar kızağa oturur: Stage.plant_feet). Kadırga kayınca onunla koşar.
+	# Kıçtan iten üç asker: elleri kıçın altındaki itme kirişinde (göğüs hizası), ayakları kızakta (öne yatık, öndeki diz bükük,
+	# arkadaki bacak gergin; her karede tabanlar kızağa oturur: Stage.plant_feet). Kadırga kayınca onunla koşar.
+	# G38: kıç aynasının alt kenarı 1,87 m'de: eller oradayken üçü de kollarını başının üstüne kaldırıyordu (üst kol 154°)
+	var kiris := ITME_KIRIS and GModel.acik()
+	if kiris:
+		_itme_kirisi(ship)
 	for k in 3:
-		var px := -0.6 + k * 0.6
+		var px := (-1.0 + k) * (ITME_ARA if kiris else 0.6)
 		var pu := Soldier.new([Color("3f7a3a"), Color("c98a3a"), Color("7a5232")][k], "push", "turban")
 		pu.set_meta("no_talk", true)
 		pu.set_meta("no_turn", true)
-		pu.position = Vector3(px, 0.0, 8.32)
+		pu.position = Vector3(px, 0.0, ITME_Z + ITME_GERI if kiris else 8.32)
 		pu.rotation.y = PI
 		ship.add_child(pu)
 		_pushers.append(pu)
+		if kiris:
+			var ey := ITME_Y + 0.03
+			_grips.append({"who": pu, "frame": ship, "pts": [Vector3(px - 0.21, ey, ITME_Z + 0.075), Vector3(px + 0.21, ey, ITME_Z + 0.075)],
+					"tut": {"r": ITME_R, "kay": Vector3(0, -0.03, -0.075), "it": true}})
+			continue
 		var gy := 1.97 + k * 0.07       # kıç aynasının alt kenarının hemen üstü (gövde 1,7 kat: ayna 1,87 m'den başlar)
-		_grips.append({"who": pu, "frame": ship, "pts": [Vector3(px - 0.2, gy, 7.75), Vector3(px + 0.2, gy, 7.75)]})
+		_grips.append({"who": pu, "frame": ship, "pts": [Vector3(px - 0.2, gy, 7.75), Vector3(px + 0.2, gy, 7.75)], "tut": {"it": true}})
 	# Kalabalık güverte: mızraklı askerler borda boyunca, ortada el çırpıp tempo tutanlar (donmuş kalabalık: tek çoklu ağ)
 	var deck: Array = []
 	var dy := _sk(Vector3(0, 1.9, 0)).y
@@ -2696,7 +2733,7 @@ func _build_crews() -> void:
 				c.set_meta("no_turn", true)
 				var a := k * PI / 2.0
 				var d := Vector3(sin(a), 0, cos(a))
-				_grips.append({"who": c, "frame": turn, "pts": [d * 1.12 + Vector3(0, 1.0, 0), d * 1.58 + Vector3(0, 1.0, 0)]})
+				_grips.append({"who": c, "frame": turn, "pts": [d * 1.12 + Vector3(0, 1.0, 0), d * 1.58 + Vector3(0, 1.0, 0)], "tut": {"r": 0.045, "it": true}})
 				men.append(c)
 				k += 1
 		var sd := {"cap": cap, "turn": turn, "sled": sled, "rope": Stage.rope(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.035, rope_c), "s3": s3, "side": side,
@@ -2756,7 +2793,7 @@ func _build_crews() -> void:
 			herder.set_meta("no_turn", true)
 			add_child(herder)
 			_goad(herder)
-			_grips.append({"who": herder, "frame": team, "pts": [Vector3(1.28, 1.12, -0.5)]})
+			_grips.append({"who": herder, "frame": team, "pts": [Vector3(1.28, 1.12, -0.5)], "tut": {"r": 0.35, "normal": Vector3(-1.0, -0.4, 0.0), "kay": Vector3(-0.33, -0.13, 0.0)}})
 			var tdict := {"team": team, "herder": herder, "side": side, "s0": s0, "s": s0 + 3.0, "start": s0 + 3.0, "end": s0 - 3.0, "moving": false,
 				"ip": ip, "ip_b": ib}
 			_teams.append(tdict)
@@ -2804,6 +2841,10 @@ func _build_crews() -> void:
 		var loose_pts: Array = [bitt, _sk(Vector3(sx * 0.66, 2.95, 7.85)), Vector3(sx * 0.8, 1.6, 8.3), Vector3(sx * 0.9, 0.35, 8.75),
 			Vector3(sx * 1.02, 0.05, 9.3), Vector3(sx * 1.3, 0.04, 9.95), Vector3(sx * 1.38, 0.04, 10.6), Vector3(sx * 1.12, 0.04, 11.2),
 			Vector3(sx * 0.86, 0.04, 11.75), Vector3(sx * 0.94, 0.04, 12.3)]
+		if ITME_KIRIS and GModel.acik():
+			# G38: itme kirişiyle kıç aynasının arasından iner, iki itenin arasından geriye sürüklenir (gövdelerinden geçiyordu)
+			loose_pts = [bitt, _sk(Vector3(sx * 0.62, 2.96, 7.8)), Vector3(sx * 0.95, 1.6, 7.93), Vector3(sx * 0.8, 0.45, 8.0), Vector3(sx * 0.52, 0.06, 8.35),
+				Vector3(sx * 0.38, 0.04, 9.1), Vector3(sx * 0.37, 0.04, 10.0), Vector3(sx * 0.6, 0.04, 10.8), Vector3(sx * 0.98, 0.04, 11.5), Vector3(sx * 0.86, 0.04, 12.2)]
 		var loose := Stage.rope(ship, bitt, bitt, 0.0, 0.038, rope_c)
 		Stage.rope_to(loose, loose_pts)
 		loose.visible = false
@@ -3585,7 +3626,7 @@ func _apply_grips(cam: Camera3D) -> void:
 			continue
 		if cam and who.global_position.distance_squared_to(cp) > 60.0 * 60.0:
 			continue
-		Stage.grip(who, g["frame"], g["pts"])
+		Stage.grip(who, g["frame"], g["pts"], g.get("tut", {}))
 
 
 # ---------------------------------------------------------------- su: iz, halka, damla

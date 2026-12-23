@@ -201,6 +201,13 @@ func _kur(p: Person, kur: String) -> void:
 		"form", "formoku":      # gösterilen / okunan form (12 Nihat, 43o Fatih)
 			p.rig.hold_item(Handover.form_model(), kur == "formoku", false)
 			p.talking = kur == "formoku"
+		"sise":       # 33o: Cenevizlinin uzattığı şarap
+			var sis := Node3D.new()
+			EsyaModel.k38_el(sis, "sarap_sisesi")
+			sis.set_meta("esya_tur", "sise_boyun")
+			p.rig.hold_item(sis, false, false)
+		"davul":
+			DrumBeat.attach(p, Color("c8a070"), false)
 		"earth", "basket", "sack", "barrel", "plank", "crate", "tray":
 			p.carry(kur)
 		_:

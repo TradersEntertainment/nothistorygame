@@ -101,6 +101,8 @@ var _fire_lights: Array = []
 var _night_env := {}
 var _carriers: Array = []        # [Soldier, demet, hedef] — yan bölük demet taşır
 var _pushers: Array = []         # mantoyu iten iki asker
+const SIRIK_Y := 1.0             # mantonun itme sırığı
+const SIRIK_Z := 0.15
 var _fire_t := -1.0              # Rum ateşi: hendekte yanan demetler (toprak dökülmezse)
 var _fire_node: Node3D
 var _fire_at := Vector3.ZERO
@@ -349,6 +351,8 @@ func _mantlet(at: Vector3) -> Node3D:
 		Props.cyl(m, 0.22, 0.1, Vector3(sx, 0.22, 0.4), Color("3a2a1a"), Vector3(0, 0, 90), 10)
 		Props.box(m, Vector3(0.08, 0.08, 0.9), Vector3(sx, 0.3, 0.4), Color("4a3422"))
 	Props.box(m, Vector3(0.5, 0.5, 0.02), Vector3(0, 1.3, -0.08), Color("b3262d"))
+	# G38: itme sırığı, perdenin ardında; uçları iki yandan taşar. İki asker mantonun dışında duruyor, havayı itiyordu
+	Props.cyl(m, 0.05, 4.2, Vector3(0, SIRIK_Y, SIRIK_Z), Color("6a4a2c"), Vector3(0, 0, 90), 8)
 	return m
 
 
@@ -848,8 +852,11 @@ func _process(delta: float) -> void:
 		for k in _pushers.size():
 			var ps: Soldier = _pushers[k]
 			ps.visible = true
-			ps.position = mantlet.position + Vector3(-1.6 + k * 3.2, 0, 1.0)
+			var px := -1.6 + k * 3.2
+			ps.position = mantlet.position + Vector3(px, 0, SIRIK_Z + Slipway.IRGAT_GERI)
 			ps.rotation.y = PI
+			if not ps.has_meta("grip_tw") and ps.pose == "push":
+				Stage.grip_hold(ps, mantlet, [Vector3(px - 0.22, SIRIK_Y, SIRIK_Z), Vector3(px + 0.22, SIRIK_Y, SIRIK_Z)], -1.0, 0.42, {"r": 0.05, "it": true})
 	if phase != "ditch" or player.frozen:
 		return
 	if _fire_t >= 0.0:
@@ -1053,6 +1060,7 @@ func _ladders() -> void:
 	hud.set_objective("")
 	player.frozen = true
 	for ps in _pushers:
+		Stage.grip_release(ps)
 		(ps as Soldier).pose = "stand"
 	await hud.say("SPK_USTA", "D32O_U_END")
 

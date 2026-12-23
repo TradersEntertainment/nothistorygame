@@ -250,7 +250,7 @@ func _carry_ladder() -> void:
 			c.rig.activity = ""
 		c.pose = "push"
 		# Merdiven ayağının iki yanında ve yanında (oyuncunun görüşünün önüne değil, kenarlarına)
-		var at := ladder.global_position + Vector3([-1.15, 1.15, 2.1][k], 0, [0.7, 0.7, 1.3][k])
+		var at := ladder.global_position + Vector3([-0.95, 0.95, 2.1][k], 0, [0.6, 0.6, 1.3][k])
 		at.y = Blachernae.zemin_y(at.x, at.z)
 		var tw := c.create_tween()
 		tw.tween_property(c, "global_position", at, 0.6)
@@ -265,9 +265,16 @@ func _carry_ladder() -> void:
 	await rt.finished
 	ladder.visible = true
 	_carry_lad.queue_free()
+	# G38: merdiven dikilince iki asker ayağının iki yanından dikmeleri tutar (elleri havada itiyordu)
+	var lup := ladder.global_transform.basis * Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0)) * Vector3.UP
+	for k in 2:
+		carriers[k].pose = "stand"
+		var dik := ladder.global_position + ladder.global_transform.basis.x.normalized() * Ladder.WIDTH * (0.5 if k == 1 else -0.5) + lup * 1.3
+		Stage.grip_hold(carriers[k], null, [dik], -1.0, 0.0, {"eksen": lup, "r": 0.05})
 	Audio.sfx("land_thud", -2.0, 0.8)
 	await get_tree().create_timer(1.2, false).timeout
 	for c in carriers:
+		Stage.grip_release(c)
 		c.visible = false
 
 

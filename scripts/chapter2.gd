@@ -40,6 +40,7 @@ var _outcome := ""
 const SEIZE_AHEAD := 1.0
 const SEIZE_SIDE := 0.55
 const GRIP_PTS := [Vector3(0, 0.035, 0.07)]      # oyuncunun görünen bileğinde tutuş noktası (el çerçevesinde)
+const GRIP_TUT := {"eksen": Vector3.BACK, "r": 0.032}      # bilek: el çerçevesinin z ekseninde
 const SEIZE_STAND_Y := 0.1       # askerin zemini, oyuncunun ayağından bu kadar yüksek olursa omuz bileğe yetişir
 const SEIZE_LIFT_MAX := 0.35     # alçak zemini en çok bu kadar kabartır (ayak havada görünmez)
 const FREE_HOLD := Vector3(-0.24, -0.2, -0.45)   # Tolga'nın sol elinin kameradaki yeri (_grab_arms)
@@ -1302,7 +1303,7 @@ func _grab_arms(guards: Array[Node3D], hold: float, lean := 0.22) -> void:
 		var hand: Node3D = player.free_hand if i == 0 else player.hand
 		hands.append(hand)
 		if hand:
-			Stage.grip_hold(g, hand, GRIP_PTS, hold + 4.0, lean)
+			Stage.grip_hold(g, hand, GRIP_PTS, hold + 4.0, lean, GRIP_TUT)
 	if GameState.autotest:
 		_seize_audit(guards, hold, hands)
 
@@ -1330,7 +1331,7 @@ func _seize_audit(guards: Array[Node3D], seconds: float, hands: Array[Node3D] = 
 		if t > 0.2:
 			for gi in mini(guards.size(), hands.size()):
 				if is_instance_valid(guards[gi]) and is_instance_valid(hands[gi]):
-					_seize_grip[gi] = maxf(_seize_grip[gi], Stage.grip(guards[gi], hands[gi], GRIP_PTS))
+					_seize_grip[gi] = maxf(_seize_grip[gi], Stage.grip(guards[gi], hands[gi], GRIP_PTS, GRIP_TUT))
 		for gi in guards.size():
 			var g := guards[gi]
 			if not is_instance_valid(g):

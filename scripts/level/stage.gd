@@ -425,7 +425,10 @@ static var _rope_mat: StandardMaterial3D
 ## yakın el; iki nokta: iki el, kollar çaprazlanmadan. Kişinin kendi pozu yazıldıktan SONRA çağrılır (yüksek
 ## process_priority'li bir _process'te ya da grip_hold ile). Döner: avucun hedefe kalan en büyük uzaklığı (m).
 ## Örnek: Stage.grip(asker, kirik_kol, [Vector3(0, 1, 1.1), Vector3(0, 1, 1.6)]) — ırgat kolu, kürek, halat, kıç aynası.
-static func grip(who: Node3D, frame: Node3D, pts: Array) -> float:
+## tut (G38, modelin eli; yönler ve kaydırma çerçevenin yerelinde, yarıçap metre): "eksen" tutulan çubuğun yönü ("eksenler":
+## nokta başına), "r" yarıçapı, "kay" noktadan çubuğun ortasına, "normal" elden çubuğa yön, "it" (çubuğu itiyor: bilek geriye bükük,
+## parmaklar üstten sarar), "top" (iki avucun arasında yuvarlak yük). Verilmezse iki yakın nokta aynı çubuğun üstünde sayılır.
+static func grip(who: Node3D, frame: Node3D, pts: Array, tut := {}) -> float:
 	var rg := Handover.rig_of(who)
 	if rg == null or rg.arm_l == null or rg.arm_r == null or rg.elbow_l == null or rg.elbow_r == null or pts.is_empty():
 		return INF
@@ -449,14 +452,38 @@ static func grip(who: Node3D, frame: Node3D, pts: Array) -> float:
 		var out := arm.global_position - who.global_position
 		out.y = 0.0
 		err = maxf(err, Rig.reach(arm, pr[1], pr[2], Vector3.DOWN + (out.normalized() * 0.6 if out.length() > 0.01 else Vector3.ZERO)))
+	_temas_yaz(rg, frame, pts, w, pairs, tut)
 	return err
+
+
+const TEMAS_R := 0.022      # verilmeyen yarıçap: ip, ince sap (m)
+
+## Tutulan noktalar modelin eline de verilir (Rig.temas → GDeri._temas_el)
+static func _temas_yaz(rg: Rig, frame: Node3D, pts: Array, w: Array, pairs: Array, tut: Dictionary) -> void:
+	var kare := Engine.get_process_frames()
+	var cubuk := pts.size() == 2 and (w[0] as Vector3).distance_to(w[1]) < 1.0
+	for pr: Array in pairs:
+		var i := w.find(pr[2])
+		var p: Vector3 = pts[i]
+		var ek: Vector3 = tut.get("eksen", Vector3.ZERO)
+		var nr: Vector3 = tut.get("normal", Vector3.ZERO)
+		var r: float = tut.get("r", TEMAS_R)
+		if tut.has("eksenler"):
+			ek = tut["eksenler"][i]
+		elif bool(tut.get("top", false)) and pts.size() == 2:
+			nr = (pts[1 - i] as Vector3) - p
+			r = (w[0] as Vector3).distance_to(w[1]) * 0.5
+			p += nr * 0.5
+		elif ek == Vector3.ZERO and cubuk:
+			ek = (pts[1] as Vector3) - (pts[0] as Vector3)
+		rg.temas[0 if pr[0] == rg.arm_l else 1] = [frame, p + (tut.get("kay", Vector3.ZERO) as Vector3), ek, r, nr, kare, bool(tut.get("it", false))]
 
 
 ## grip'i her karede, kişinin kendi pozundan sonra uygular (bir Tween'le: Tween'ler düğümlerin _process'inden sonra
 ## işler). seconds < 0: grip_release(who) çağrılana ya da kişi silinene dek. Yakalayan asker, halatı tutan, kürekçi.
 ## Örnek: Stage.grip_hold(muhafiz, oyuncu.hand, [Vector3(0, 0.035, 0.07)], 4.0) — oyuncunun görünen bileğinden tutar.
 ## lean: tutarken gövde öne eğilir (radyan; kol boyu yetmeyen yakına uzanır).
-static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0) -> void:
+static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0, tut := {}) -> void:
 	if not is_instance_valid(who) or not who.is_inside_tree():
 		return
 	grip_release(who)
@@ -478,7 +505,7 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 				for q: Vector3 in pts:
 					c += frame.to_global(q) if frame else q
 				who.work_at = c / float(pts.size())
-			grip(who, frame, pts)
+			grip(who, frame, pts, tut)
 			# Fizik-3: kişinin kendi _process'i bu karede çalışmadıysa (süreci kapalı uzak/iş figürü) ayak izdüşümü burada:
 			# önce bir önceki karenin yazdıkları geri alınır (üst üste binmesin), sonra izdüşüm. Çalıştıysa Rig.update yaptı.
 			if rg and Rig.Ayak.etkin and who.is_inside_tree():
@@ -1000,7 +1027,7 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 				var p := _st_person(root, coats[(rng.randi() + int(sx > 0)) % coats.size()], hat if sx < 0 else "turban", on_ground.call(Vector3(sx, 0, 0)))
 				p.set_activity("carry")
 				who.append(p)
-				grip_hold(p, log, [Vector3(sx - 0.2, 0.02, 0.05), Vector3(sx + 0.2, 0.02, 0.05)], -1.0, 0.08)
+				grip_hold(p, log, [Vector3(sx - 0.2, 0.02, 0.05), Vector3(sx + 0.2, 0.02, 0.05)], -1.0, 0.08, {"r": 0.15, "normal": Vector3.UP, "kay": Vector3(0, -0.02, -0.05)})
 		"drink":
 			var s := Soldier.new(coat, "stand", hat)
 			root.add_child(s)

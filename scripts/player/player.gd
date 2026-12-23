@@ -1210,7 +1210,14 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		# Eşyanın sol alt köşesinden tutar; eşya inince el de onunla iner. 0.99.140: köşe eşyanın kendi kutusundan (sabit
 		# -0,05 küçük kâğıda göreydi: 21 cm'lik kitapta ve defterde yumruk sayfanın ortasında, önünde kalıyordu)
 		var kb: AABB = _prop_item.get_meta("kutu", AABB())
-		if _prop_item.has_meta("tutus"):
+		var ts: Array = _prop_item.get_meta("tutus_sap", [])
+		if ts.size() == 2:      # G38: [nokta, eksen] eşyanın yerelinde: yumruk o noktayı o eksende sarar (sol_tut'un elde taşınan hâli)
+			var nk := _prop_item.transform * (ts[0] as Vector3)
+			sap = _prop_item.basis.orthonormalized() * (ts[1] as Vector3)
+			pos = nk
+			for i in 4:
+				pos = nk - _sol_q(pos, -20.0, 30.0, sap) * YUMRUK
+		elif _prop_item.has_meta("tutus"):
 			pos = _prop_item.position + (_prop_item.get_meta("tutus") as Vector3)      # G38: sapından kavranan (denge sırığı)
 		elif kb.size.x > 0.01:
 			# El alt kenarın altında, parmak uçları kenarın önünde (alttan tutar): daha yukarıda parmaklar sayfayı örtüyordu
@@ -1219,9 +1226,9 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 			pos = _prop_item.position + Vector3(kb.position.x + 0.035, kb.position.y - 0.03, kb.get_center().z + 0.012)
 		else:
 			pos = _prop_item.position + Vector3(-0.05, -0.065, 0.05)
-		roll = 10.0
-		tilt = -10.0
-		curl = -70.0
+		roll = 10.0 if sap == Vector3.ZERO else -20.0
+		tilt = -10.0 if sap == Vector3.ZERO else 30.0
+		curl = -70.0 if sap == Vector3.ZERO else -85.0
 	elif _grab:
 		pos = _grab_local
 		roll = -25.0

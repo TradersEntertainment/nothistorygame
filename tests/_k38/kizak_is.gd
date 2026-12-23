@@ -29,6 +29,9 @@ func _ready() -> void:
 	if yalniz == "halat":      # canlı halatçılar ve frenciler (Soldier "haul")
 		await _halat(s, kam, cik)
 		return
+	if yalniz == "iten":       # kadırgayı kıçtan itenler; kay=1: kadırga kayarken
+		await _iten(s, kam, cik)
+		return
 	var yer: Array = []
 	for m in s.find_children("Is_*", "MultiMeshInstance3D", true, false):
 		var mm := (m as MultiMeshInstance3D).multimesh
@@ -104,6 +107,43 @@ func _halat(s: Slipway, kam: Camera3D, cik: String) -> void:
 			for z: Dictionary in gd._zincir:
 				if z["tur"] == "kol":
 					print("KIZAKHALAT %d %s %s tut=%s" % [i, gd.ad, z["yan"], str(int(z.get("kv_t", -99)) > Engine.get_process_frames() - 5)])
+	at.save_jpg(cik, 0.9)
+	print("KIZAKIS ", cik)
+	get_tree().quit()
+
+
+func _iten(s: Slipway, kam: Camera3D, cik: String) -> void:
+	var kay := "kay=1" in OS.get_cmdline_user_args()
+	kam.far = 60.0
+	var at := Image.create(480 * 4, 480 * 2, false, Image.FORMAT_RGB8)
+	for i in 8:
+		var sol: Soldier = s._pushers[[1, 0, 1, 2, 1, 0, 1, 2][i]]
+		s._ship_v = 3.0 if kay else 0.0
+		for q in 14:
+			await get_tree().process_frame
+		var p := sol.global_position + Vector3(0, 1.0, 0) + sol.global_basis.z * 0.3
+		var f := sol.global_basis.z.normalized()
+		kam.global_position = p + f.rotated(Vector3.UP, [-1.57, -2.3, 2.6, 1.57, -0.9, -1.8, 3.14, 0.9][i]) * [3.4, 2.3, 3.4, 2.3, 3.0, 2.3, 4.2, 3.0][i] + Vector3(0, 0.5, 0)
+		kam.look_at(p)
+		for q in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.convert(Image.FORMAT_RGB8)
+		im.resize(480, 480)
+		at.blit_rect(im, Rect2i(0, 0, 480, 480), Vector2i(i % 4, i / 4) * 480)
+	for sol: Soldier in s._pushers:
+		var gd = sol.get_node_or_null("GDeri")
+		if gd == null:
+			continue
+		var g: Transform3D = sol.global_transform.affine_inverse() * gd.skel.global_transform
+		var yer := func(ad: String) -> Vector3: return g * gd.skel.get_bone_global_pose(gd.skel.find_bone(ad)).origin
+		for y in ["L_", "R_"]:
+			var u: Vector3 = yer.call(y + "Upperarm")
+			var f: Vector3 = yer.call(y + "Forearm")
+			var h: Vector3 = yer.call(y + "Hand")
+			print("ITEN %s %s omuz=%s dirsek=%s el=%s kalkis=%.0f bukum=%.0f" % [gd.ad, y, u.snapped(Vector3.ONE * 0.01), f.snapped(Vector3.ONE * 0.01), h.snapped(Vector3.ONE * 0.01),
+				rad_to_deg((f - u).angle_to(Vector3.DOWN)), rad_to_deg((f - u).angle_to(h - f))])
 	at.save_jpg(cik, 0.9)
 	print("KIZAKIS ", cik)
 	get_tree().quit()

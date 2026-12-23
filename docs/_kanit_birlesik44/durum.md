@@ -49,6 +49,9 @@ UTC saat · ne bitti · sayı · ne kaldı
 - `g_deri.gd g37_anahtar` · dokuz yeni ad (ADIMTOPUK, AGIRLIK, BEKLE, TOPUKGEC, INERAYAK, ADIMBOY, KIRPHEP, KALKADIM, KOSINIS) · birleşim
 - `tests/_g37/serit43.gd` · iki tarafın yeni sahneleri · ikisi de
 
+### kolel43, ikinci alış (959328e3, 14:37)
+- `g_deri.gd g37_anahtar` · üç yeni ad (TEMAS, SANDIKALT, DAVUL) · birleşim (98 ad)
+
 ## İş 5: bilinen açıklar
 
 ### 5.3 duraklatma (kapandı)

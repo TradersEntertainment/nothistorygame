@@ -13,7 +13,19 @@ const TEK := [0.5, 0.75, 1.5]
 const DRUM_C := Vector3(0, 0.98, 0.36)     # davulun ortası (gövdeye göre)
 const HALF := 0.17                          # yüzlerin ortadan uzaklığı (yan yana)
 
+## G38 (GOZ_K43_KOL2 son satır): eller davulun iki yanında, baş hizasına yakın asılı duruyor, tokmakla çubuk göğse bakıyordu; kadro
+## modelinde iki dirsek de omuzdan yukarıdaydı ve deriye hiçbir şey değmiyordu. Gerçek çalış: dirsekler gövdenin yanında, aşağıda ve
+## geride; ön kol öne uzanır, tokmağın topuzu ve çubuğun ucu yandan deriye iner. Her el için [el, uç] vuruşta ve kalkışta, davulun
+## ortasına göre (tokmak +x, çubuk −x yüzünde). GDERI_DAVUL0=1: eskisi
+static var CALIS := not OS.has_environment("GDERI_DAVUL0")
+const TOKMAK_VUR := [Vector3(0.40, 0.03, -0.17), Vector3(0.216, 0.0, 0.10)]
+const TOKMAK_KALK := [Vector3(0.45, 0.13, -0.13), Vector3(0.42, 0.18, 0.20)]
+const CUBUK_VUR := [Vector3(-0.38, 0.12, -0.15), Vector3(-0.178, 0.04, 0.16)]
+const CUBUK_KALK := [Vector3(-0.40, 0.16, -0.14), Vector3(-0.27, 0.15, 0.21)]
+const KUTUP := Vector3(0.4, -1.0, -0.3)      # dirsek: dışa, aşağı, geri
+
 var who: Node3D
+var _cubuk: Array = [null, null]      # [tokmak, çubuk] (dirsek pivotunun çocukları)
 var sound := true
 var _t := 0.0
 var _dum_done := -1
@@ -61,6 +73,9 @@ func _build(color: Color) -> void:
 		el.add_child(st)
 		st.position = hand
 		st.rotation_degrees = Vector3(80, 0, 0)
+		_cubuk[k] = st
+		if CALIS:
+			st.set_meta("dirsek_kutbu", KUTUP * Vector3(1.0 if k == 0 else -1.0, 1.0, 1.0))
 		if k == 0:
 			Props.cyl(st, 0.018, 0.34, Vector3(0, 0.15, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 			Props.ball(st, 0.05, Vector3(0, 0.33, 0), Color("d8c8a0"), Vector3.ONE, 6)
@@ -106,8 +121,12 @@ func _process(delta: float) -> void:
 	var r_up := DRUM_C + Vector3(HALF + 0.28, 0.42, 0.12)
 	var l_hit := DRUM_C + Vector3(-HALF - 0.18, 0.1, 0.06)
 	var l_up := DRUM_C + Vector3(-HALF - 0.24, 0.32, 0.14)
-	Rig.reach(arm_r, el_r, bx * r_up.lerp(r_hit, hr), bx.basis * Vector3(1.0, -0.6, -0.2))
-	Rig.reach(arm_l, el_l, bx * l_up.lerp(l_hit, hl), bx.basis * Vector3(-1.0, -0.6, -0.2))
+	if CALIS:
+		_cal(bx, arm_r, el_r, 0, TOKMAK_KALK, TOKMAK_VUR, hr)
+		_cal(bx, arm_l, el_l, 1, CUBUK_KALK, CUBUK_VUR, hl)
+	else:
+		Rig.reach(arm_r, el_r, bx * r_up.lerp(r_hit, hr), bx.basis * Vector3(1.0, -0.6, -0.2))
+		Rig.reach(arm_l, el_l, bx * l_up.lerp(l_hit, hl), bx.basis * Vector3(-1.0, -0.6, -0.2))
 	# DÜM: yakındaysa duyulur
 	var beat := -1
 	for i in DUM.size():
@@ -121,3 +140,18 @@ func _process(delta: float) -> void:
 			Audio.sfx_at("drum_boom", who, -12.0)
 	elif beat < 0 and _dum_done >= 0 and fmod(_t - float(DUM[_dum_done]) + CYCLE, CYCLE) > 0.3:
 		_dum_done = -1
+
+
+## Bir el: kol ele uzanır, tokmak ya da çubuk avuçtan ucuna doğru döner (uç vuruşta deride)
+func _cal(bx: Transform3D, arm: Node3D, el: Node3D, k: int, kalk: Array, vur: Array, w: float) -> void:
+	var e := smoothstep(0.0, 1.0, w)
+	var h := bx * (DRUM_C + (kalk[0] as Vector3).lerp(vur[0], e))
+	var yk := ((kalk[1] as Vector3) - (kalk[0] as Vector3)).normalized()
+	var yv := ((vur[1] as Vector3) - (vur[0] as Vector3)).normalized()
+	Rig.reach(arm, el, h, bx.basis * (KUTUP * Vector3(1.0 if k == 0 else -1.0, 1.0, 1.0)))
+	var st := _cubuk[k] as Node3D
+	if st == null or not is_instance_valid(st):
+		return
+	var y := (bx.basis * yk.slerp(yv, e)).normalized()
+	var x := (bx.basis.y - y * y.dot(bx.basis.y)).normalized()
+	st.global_transform = Transform3D(Basis(x, y, x.cross(y)).scaled(st.global_basis.get_scale()), h)
