@@ -395,8 +395,7 @@ static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGe
 						break
 				if not bos:
 					continue
-				var ag: Mesh = S3.k().call("ag", S3.bitki(tur), 2)
-				var k := s / maxf(ag.get_aabb().end.y, 0.1)
+				var k := s / S3.bitki_boy(tur)
 				xf.append(Transform3D(Basis(Vector3.UP, don).scaled(Vector3(k, k, k)), Vector3(p.x, y - 0.1, p.y)))
 				oz.append(Color(tn, 0, 0, 0))
 		if not xf.is_empty():

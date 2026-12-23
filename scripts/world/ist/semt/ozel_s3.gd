@@ -5,6 +5,9 @@ const DUNYA := "yok"                  # kanca klasördeki her ozel_*'ı tarar: "
 const KIT := "res://scripts/world/ist/semt/semt_kit.gd"
 ## Sınama aracı başka yükleyici verebilir (docs/_kanit_semt/s3/arac/kare.gd `kit=`); oyunda null kalır.
 static var kit: GDScript = null
+## Kayıtta boy yoksa (sınama yükleyicisi): surum.json P9 "ust" satırı
+const BITKI_BOY := {"servi": 12.18, "ihlamur": 12.24, "dut": 7.48, "fistik_cami": 13.63, "cali": 1.81, "zeytin": 5.63, "cinar": 16.69, "incir": 5.37,
+	"erguvan": 6.12, "badem": 5.04, "erik": 4.83, "defne": 6.0}
 ## İşık değişince boyanacak kendi malzemelerimiz: malzeme → Callable(malzeme, kip)
 static var _mal := []
 
@@ -33,6 +36,15 @@ static func bitki(tur: String, cesit := 0) -> String:
 	if k() != null and not k().call("var_mi", ad):
 		return tur + "_a" if k().call("var_mi", tur + "_a") else "bitki_%s_%d" % [tur, cesit]
 	return ad
+
+
+## Bitkinin gerçek boyu (m). Ağın kutusu kullanılmaz: taç kartı gölgelendiricide açılır, kutu servide 6,4 der, boy 12,2'dir
+static func bitki_boy(tur: String, cesit := 0) -> float:
+	var ad := bitki(tur, cesit)
+	var e: Dictionary = k().call("ek", ad)
+	if e.has("ust"):
+		return maxf(float(e["ust"][1]), 0.1)
+	return float(BITKI_BOY.get(tur, maxf((k().call("ag", ad, 2) as Mesh).get_aabb().end.y, 0.1)))
 
 
 ## Gerçek (e, n) metre → v2 noktası; h zeminin (denizde 0'ın) üstü

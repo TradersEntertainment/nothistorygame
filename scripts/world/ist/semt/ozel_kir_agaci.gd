@@ -1,6 +1,7 @@
 extends RefCounted
 ## Sur dışının ağaçları (S3): dunya.gd _karsi_kiyilar'ın "Karsi_agac / servi / cali" öbekleri aynı yerde, aynı boyda kalır; ağ P9'un
-## uzak kademesi olur (50–88 üçgen). Öbek düğümü ve örnek sayısı değişmez; ağaç öbeği iki türe bölünür (öbek başına bir ek çizim).
+## uzak kademesi olur (50–88 üçgen). Örnek sayısı değişmez; ağaç öbeği iki türe bölünür (öbek başına bir ek çizim).
+## Uzak öbek (UZAK_M'den ötesi) aynı taç kartını 2, gövdeyi en çok 12 üçgenle çizer: eski ağacın 20 üçgeninden ucuz.
 ## Çarpışmaları yoktu. Rastgele sıraya dokunulmaz: tür yerden kararlı seçilir.
 const SEMT := "Anadolu tepeleri"
 const PARCA := ["ihlamur_a", "fistik_cami_a", "dut_a", "zeytin_a", "servi_a", "cali_a"]
@@ -13,7 +14,10 @@ const BOY := {"agac": 7.5, "servi": 11.8, "cali": 1.8}
 ## [ağır basan, seyrek]: Boğaz ve Anadolu yakası; Trakya
 const ANADOLU := ["fistik_cami", "ihlamur"]
 const TRAKYA := ["ihlamur", "dut"]
+## Öbek 560 m'dir, uzaklık merkezinden ölçülür: en yakın köşesi ~125 m ötedeyken uzak ağa geçer
+const UZAK_M := 520.0
 static var olcum := {}
+static var _uzak := {}
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
@@ -23,7 +27,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	if dunya == null:
 		return
 	var t0 := Time.get_ticks_usec()
-	var ol := {"obek": 0, "ornek": 0, "ucgen_eski": 0, "ucgen_yeni": 0}
+	var ol := {"obek": 0, "ornek": 0, "ucgen_eski": 0, "ucgen_yakin": 0, "ucgen_uzak": 0}
 	# kanca kurucuları ada göre sırayla çağırır: kurulacak köyün alanı ağaç dizilmeden önce boşaltılır
 	for ad: String in Koy.Veri.KOY:
 		if koy_kurulur(ad):
@@ -69,16 +73,70 @@ static func _degistir(kok: Node3D, eski: MultiMeshInstance3D, tur: String, ol: D
 		if xf[j].is_empty():
 			continue
 		var ag: Mesh = S3.k().call("ag", S3.bitki(turler[j]), 2)
-		var k: float = BOY[tur] / maxf(ag.get_aabb().end.y, 0.1)
+		var k: float = BOY[tur] / S3.bitki_boy(turler[j])
 		for i in xf[j].size():
 			var t: Transform3D = xf[j][i]
 			xf[j][i] = Transform3D(t.basis.scaled(Vector3.ONE * k), t.origin)
-		var mi := S3.coklu(kok, "Kir_%s_%s" % [turler[j], String(eski.name).trim_prefix("Karsi_")], ag, xf[j], [], oz[j], 0.0, eski.visibility_range_end)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ad := "Kir_%s_%s" % [turler[j], String(eski.name).trim_prefix("Karsi_")]
+		var son := eski.visibility_range_end
+		S3.coklu(kok, ad, ag, xf[j], [], oz[j], 0.0, UZAK_M)
+		var uz := uzak_ag(turler[j])
+		if tur == "cali":                             # uzakta çalı: dutun taç kartı, gövdesiz
+			uz = uzak_ag("dut", false)
+			for i in xf[j].size():
+				var t: Transform3D = xf[j][i]
+				xf[j][i] = Transform3D(t.basis.scaled(Vector3.ONE * (S3.bitki_boy("cali") / S3.bitki_boy("dut"))), t.origin)
+		S3.coklu(kok, ad + "_uzak", uz, xf[j], [], oz[j], UZAK_M, son)
 		ol["obek"] += 1
 		ol["ornek"] += xf[j].size()
-		ol["ucgen_yeni"] += _ucgen(ag) * xf[j].size()
+		ol["ucgen_yakin"] += _ucgen(ag) * xf[j].size()
+		ol["ucgen_uzak"] += _ucgen(uz) * xf[j].size()
 	eski.layers = 0
+
+
+## P9 k2 ağından: taç kartının dört köşesi (CUSTOM0 titreme biti 63, köşe kayması UV2) ve gövdenin en alttaki üçgenleri
+static func uzak_ag(tur: String, govde := true) -> ArrayMesh:
+	var an := tur + ("|g" if govde else "")
+	if _uzak.has(an):
+		return _uzak[an]
+	var m: Mesh = S3.k().call("ag", S3.bitki(tur), 2)
+	var a := m.surface_get_arrays(0)
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var c0: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+	var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ad := c0.size() / v.size()
+	var kose := [-1, -1, -1, -1]                      # (−,−) (+,−) (+,+) (−,+)
+	var yon := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var isaret := 0.0
+	var gv: Array = []                                # [alt y, üçgen başı]
+	for t in range(0, ix.size(), 3):
+		if ((int(c0[ix[t] * ad] + 0.5) >> 12) & 63) == 63:
+			var p := uv2[ix[t]]
+			isaret += (uv2[ix[t + 1]] - p).cross(uv2[ix[t + 2]] - p)
+			for j in 3:
+				var i := ix[t + j]
+				for q in 4:
+					if kose[q] < 0 or uv2[i].dot(yon[q]) > uv2[kose[q]].dot(yon[q]):
+						kose[q] = i
+		else:
+			gv.append([maxf(v[ix[t]].y, maxf(v[ix[t + 1]].y, v[ix[t + 2]].y)), t])
+	var s := PackedInt32Array()
+	if kose[0] >= 0:
+		s = PackedInt32Array([kose[0], kose[1], kose[2], kose[0], kose[2], kose[3]])
+		if signf((uv2[kose[1]] - uv2[kose[0]]).cross(uv2[kose[2]] - uv2[kose[0]])) != signf(isaret):
+			s = PackedInt32Array([kose[0], kose[2], kose[1], kose[0], kose[3], kose[2]])
+	if govde:
+		gv.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		for g: Array in gv.slice(0, 12):
+			for j in 3:
+				s.append(ix[int(g[1]) + j])
+	a[Mesh.ARRAY_INDEX] = s
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	o.surface_set_material(0, m.surface_get_material(0))
+	_uzak[an] = o
+	return o
 
 
 static func _ucgen(m: Mesh) -> int:
