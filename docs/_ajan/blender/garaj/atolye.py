@@ -768,7 +768,21 @@ def zemin_ufak():
     tebesir_kutusu((-0.98,0,1.62),24)
     # yağ tavası ve üstüpü: lekenin üstünde
     grup("esya_sag"); torna([(0,0.004),(0.150,0.004),(0.176,0.050),(0.186,0.052),(0.187,0.056),(0.176,0.056),(0.150,0.009),(0,0.009)],(1.78,0,0.98),z.duz("303234",0.50,gur=0.10,kir=0.35,kab=0.0010),n=64); simit(0.1862,0.0024,(1.78,0.0560,0.98),z.duz("8d9294",0.34),n=64,m=8); torna([(0,0),(0.150,0),(0.1502,-0.002)],(1.78,0.0165,0.98),z.duz("35210f",0.12,gur=0.10,kir=0.,kab=0.),n=52)      # dökme demir tava, dibinde yağ
-    yer_anahtari()
+    yer_anahtari(); yer_ufak()
+def yer_ufak():
+    """rafın önünde yarım kalmış iş: tornavida, dökülmüş somun ve vidalar, buruşturulmuş not, kablo artıkları (hepsi yere değer, 3 cm'den alçak)"""
+    import bmesh; q = random.Random(41); PR = y2.halka("a9aeb2",0.40,0.5); PN = z.metal("b08a3c",0.35)
+    with ic((2.38,0.0128,-0.34)): tornavida((0,0,0),(-90,0,52),"c8321f",0.21)
+    for i in range(7):
+        a,r_ = q.uniform(0,6.28),0.05+0.13*q.random()**0.7; torna([(0.0040,0.0004),(0.0088,0.0004),(0.0092,0.0012),(0.0092,0.0062),(0.0088,0.0070),(0.0040,0.0070)],(2.60+math.cos(a)*r_,0,-0.20+math.sin(a)*r_*0.8),PN if i%3 == 0 else PR,(0,q.uniform(0,60),0),6,kapali=True)
+    for i in range(5):
+        a,r_ = q.uniform(0,6.28),0.07+0.14*q.random(); b_ = q.uniform(0,360)
+        with ic((2.62+math.cos(a)*r_,0.0050,-0.16+math.sin(a)*r_),(0,b_,0)): silindir(0.0024,0.030,(0,0,0),PR,(90,0,0),10,0.0005); torna([(0,0.0036),(0.0050,0.0030),(0.0052,0.0008),(0,0)],(0,0,0.015),PR,(90,0,0),14)
+    for x,zz,b_,rk in ((2.10,-0.62,20,"b8261f"),(2.17,-0.55,-55,"1d1d1f"),(2.86,-0.42,80,"d8b22a")): boru([(x,0.0036,zz),(x+0.030*math.cos(b_*.0175),0.0036,zz+0.030*math.sin(b_*.0175)+0.010),(x+0.075*math.cos(b_*.0175),0.0036,zz+0.075*math.sin(b_*.0175))],0.0030,z.duz(rk,0.45),8)
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=2,radius=0.034)
+    for v in bm.verts:
+        c = v.co.normalized(); k = q.uniform(0.70,1.04); v.co *= k; v.co.y = max(v.co.y,-0.021)
+    ekle(bm,z.duz("ddd4ba",0.92,gur=0.08,kir=0.3),(1.96,0.0215,-0.30),duz=True,ad="buruk")
 def tebesir_kutusu(p, a):
     """yerdeki çizimin kutusu: kapağı açık karton kutu, üç tebeşir, çizimi silen bez"""
     KR,TB = z.duz("b98f58",0.9,ol=200.),z.duz("e9e4d6",0.95,ol=260.); q = random.Random(9)

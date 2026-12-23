@@ -76,10 +76,26 @@ func _ready() -> void:
 				print("KARE HATLI ", g.to_local(mi.global_position), " ", mi.mesh, " ", mi.get_aabb().size, " ", m)
 	print("KARE DISHAT gorunur next_pass=", hat.size(), " ", hat)
 	var ek := "_sonuk" if sonuk else ("_acik" if g.outside else ("_bos" if OS.get_environment("KISISIZ") == "1" else ""))
+	var goz := Node3D.new()
+	add_child(goz)
+	var jest := false
 	for k in OS.get_environment("YALNIZ").split(","):
 		h.visible = k in ["hikmet", "oyuncu", "yuz", "ac_b", "y_ayak", "y_ayak2", "y_koli"] and OS.get_environment("KISISIZ") != "1"
 		c.global_position = K[k][0]
 		c.look_at(K[k][1])
+		# Kişili karelerde oyundaki konuşma anı (bölüm 3, D3_H_17: oyuncuya bakar, planlı el hareketi); JEST = kaçıncı kare, 0: bekleme duruşu
+		var jk := int(OS.get_environment("JEST")) if OS.has_environment("JEST") else 110
+		if h.visible and not jest and jk > 0:
+			jest = true
+			goz.position = c.global_position
+			h.look_target = goz
+			h.talking = true
+			if h.rig.has_method("_jplan_metin"):
+				h.rig.call("_jplan_metin", tr("D3_H_17"), 9.0, "D3_H_17")
+			get_viewport().disable_3d = true
+			for i in jk:
+				await get_tree().process_frame
+			get_viewport().disable_3d = false
 		if OS.get_environment("TOZSUZ") == "1":
 			for n in g.find_children("*", "CPUParticles3D", true, false):
 				(n as Node3D).visible = false
