@@ -24,9 +24,9 @@ TABAN = [("a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);", "a = mix(a, a * vec3(0.
          ("q.a = max(q.a, 0.58);", "q.a = max(q.a, mix(0.58, 0.82, bk));"),
          ("if (kat < 13.5) { float gw =", "if (kat < 13.5) { float bk = smoothstep(0.3, -1.0, lod), gw =")]
 # Burun dibi (≤ 1,6 m): 2 mm'lik doku büyüyünce taş yüzü bulanık, gözenek kurşun deliği gibi kalıyordu (kamera 3). bk: dokunun büyütülme payı, gözeneğin koyuluğu ve kuytusu
-# onunla söner. Taş katmanlarında (0–4) mercek taneciğinin tonu ve kabartması yaklaştıkça açılır; 1,6 m'den sonra eski hâli.
-YAKIN = [("(nc.b - 0.5) * 0.25 * ig", "(nc.b - 0.5) * (kat < 4.5 ? mix(0.25, 1.10, bd) : 0.25) * ig"),
-         ("vec2 io = ahsap ?", "float bd = 1.0 - smoothstep(0.5, 1.6, uzk); if (kat < 4.5) ig *= 1.0 + 0.8 * bd; vec2 io = ahsap ?")]
+# onunla söner. Taş katmanlarında (0–4) mercek taneciğinin tonu ve kabartması yaklaştıkça açılır; 1,6 m'den sonra eski hâli. Sıvada (10–12) aynı şey 3 m'den yakında.
+YAKIN = [("(nc.b - 0.5) * 0.25 * ig", "(nc.b - 0.5) * (kat < 4.5 ? mix(0.25, 1.10, bd) : kat > 9.5 && kat < 12.5 ? mix(0.25, 1.80, bd) : 0.25) * ig"),
+         ("vec2 io = ahsap ?", "float bd = kat < 4.5 ? 1.0 - smoothstep(0.5, 1.6, uzk) : 1.0 - smoothstep(0.8, 3.0, uzk); if (kat < 4.5) ig *= 1.0 + 0.8 * bd; else if (kat > 9.5 && kat < 12.5) ig *= 1.0 + 1.2 * bd; vec2 io = ahsap ?")]
 KIR = [("0.55 * (mk.b - 0.5)", "0.28 * (mk.b - 0.5)"), ("0.9 * (mk.g - 0.5)", "0.45 * (mk.g - 0.5)")]
 # Uzak sade yol (GOZ_ISIK_K5 madde 4): 25 m'den sonra taş yüzü tek doku okur (renk; uzak sayfada + kabartması). Mercek taneciği, üst mipten ton, eğim/pürüz/kuytu sayfası ve
 # 16 m'lik makro leke okunmaz: hepsi zaten mip ile ortalamasına iniyor. 19–25 m arasında ortalamaya yumuşak geçer. QO: katmanın ortalama pürüzü ve kuytusu (ist_nrk B, A; ölçüldü).

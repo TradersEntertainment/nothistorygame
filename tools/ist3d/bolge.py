@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade
-import sancak
+import cuval, sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -52,6 +52,10 @@ def ag(ad, k):
     if q is None:
         return None
     if (ad, k) not in _ag:
+        if ad in cuval.YUVA:                                                          # P5'in yığın çuvalı yerine ağzı bağlı çuval (cuval.py); yeri, dönüşü P5'in
+            _ag[ad, k] = cuval.uret(ad, k)
+            KAYNAK[q["dosya"]] = {"paket": "p6", "md5": "", "ucgen": len(_ag[ad, k]["I"])}
+            return _ag[ad, k]
         y = PARCA[ad]["dizin"] + "/" + q["dosya"]
         m = hashlib.md5(open(y, "rb").read()).hexdigest()
         if q.get("md5") and q["md5"] != m:
@@ -348,6 +352,13 @@ if "p3" not in EKSIK:
 # ---------------------------------------------------------------- 3. zemin ve eşya (P5): 10 m'lik dilimler
 if "p5" not in EKSIK:
     Y, E = dizim("p5", "dizim_yol31.json"), dizim("p5", "dizim_esya31.json")
+    E = [o for o in E if not o["ad"].startswith("esya_tozu_cuval")]                     # eski çuvalın üstüne biçilmiş toz kabuğu: yeni çuvalda (cuval.py) havada tül gibi kalıyordu
+    for c in [ornek(o, "k0") for o in E if o["ad"] in cuval.YUVA]:                          # zemine serili tozdaki eski temas halkası yeni çevreye göre
+        for o in Y:
+            for k in ("k0", "k1") if o["ad"].startswith(("yol_golge31_", "yol_toz31_")) else ():
+                a_ = ag(o["ad"], k)
+                if a_ is not None:
+                    _ag[o["ad"], k] = cuval.yer_golgesi(a_, tasi(a_, o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)))["P"], c)
     mal = lambda o: PARCA[o["ad"]].get("malzeme", "kit")
     # koridorun duvar dibindeki toprağın üstünde sıvadan dökülmüş taş ve kırık (yığın tanınsın; P5'in kendi parçaları)
     zar = np.random.default_rng(1453)
@@ -424,6 +435,20 @@ if "p5" not in EKSIK:
 EV = ["ev31_01", "ev31_02", "ev31_03", "ev31_09", "ev31_10", "ev31_11", "ev31_12"]
 yer_tutucu = []
 OD = {o["ad"]: o for o in dizim("p4", "dizim_ev31.json")}
+def ev_boya(a):
+    """P4 evinin köşe rengine iki ayar (ağ aynı): (1) dökülen sıvanın kırık kalınlığı (katman 12, yüzü cepheye dik) taze kireçtir: kir ≤ 0,16, ton yukarı; kir 0,45–0,66 iken
+    ağız kahverengi muşamba kıvrımı gibi okunuyordu (kamera 4). (2) Kapıdan ve pencereden görünen oda (göğü ve yeri az gören iç sıva) yanık evin içidir: ışığı × 0,6, kir ≥ 0,35;
+    dışarıyla aynı aydınlıkta temiz fon gibi duruyordu. P4 kendi parçasında düzeltince bu adım boşa düşer."""
+    C, k = a["C"].copy(), a["O"].astype(int) & 31
+    q = (k == 12) & (np.abs(a["N"][:, 0]) < .55)
+    C[q, 2] = np.minimum(C[q, 2], 40)
+    C[q, 3] = np.maximum(C[q, 3], 165)
+    ic = np.isin(k, (10, 11, 13)) & (np.abs(a["P"][:, 0]) > 4.85) & (a["P"][:, 1] < 6.2) & (C[:, 0].astype(int) + C[:, 1] < 165)
+    C[ic, :2] = (C[ic, :2] * .6).astype(np.uint8)
+    C[ic, 2] = np.maximum(C[ic, 2], 90)
+    return {**a, "C": C}
+
+
 CIFT = [("ev31_01", "ev31_02"), ("ev31_03",), ("ev31_09", "ev31_10"), ("ev31_11", "ev31_12")]      # aynı yanda bitişik iki ev tek çizim; kademe uzaklığı çiftin ortasından
 for c in CIFT:
     EKSIK += [e for e in c if e not in PARCA or e not in OD]
@@ -435,8 +460,8 @@ for c in CIFT:
     if var("k2"):
         dugum(ad + "_k2", [ornek(OD[e], "k2") for e in c], "kit", 110.0, 4.0, None, grup="ev")
     if var("k1"):
-        dugum(ad + "_k1", [ornek(OD[e], "k1") for e in c], "kit", 25.0, 2.0, ad + "_k2" if var("k2") else None, grup="ev")
-    dugum(ad + "_k0", [ornek(OD[e], "k0") for e in c], "kit", 0, 0, ad + "_k1" if var("k1") else None, grup="ev")
+        dugum(ad + "_k1", [ev_boya(ornek(OD[e], "k1")) for e in c], "kit", 25.0, 2.0, ad + "_k2" if var("k2") else None, grup="ev")
+    dugum(ad + "_k0", [ev_boya(ornek(OD[e], "k0")) for e in c], "kit", 0, 0, ad + "_k1" if var("k1") else None, grup="ev")
     for e in c:
         if ag(e, "g") is not None:
             G.setdefault("golge_ev", []).append(tasi(ag(e, "g"), OD[e]["yer"], OD[e].get("donus_y", 0), OD[e].get("olcek", (1, 1, 1))))

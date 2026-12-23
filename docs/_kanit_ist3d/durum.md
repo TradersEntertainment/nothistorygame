@@ -122,3 +122,6 @@
   Kamera 3'teki lacivert şeridin kökünü yanlış yazmışım: P2'nin kiri değil, ışığın ikinci sekmesinin hiç sayılmaması. `golgelendirici.py` `SEKME`: göğü az gören yüze küçük nötr pay. `YAKIN`: 1,6 m'den yakında gözenek yumuşar, taş taneciği açılır. KARAR 5'in üç değeri ve öbür saat satırları değişmedi.
   Yüzdelikler (%1/%5, tezgâh), önce → sonra: kamera 2 11/24 → 20/33 · 3 10/14 → 23/28 · 6 10/20 → 17/28. Kamera 6'nın %1'i ve %5'i hedefin (20/30) hâlâ biraz altında.
   `IST3DKAPSAM` **PASS, altı karede mor 0** (duman gizliyken).
+- **08:51 UTC (23 Aralık) · Kamera 1 ve 4'ün eski kusurları P6 yerleştirmesinde giderildi.** Ekiplerden yeni teslim yok (son kayıtlar 01:27–01:46), beklemeden:
+  çuval "hamur"du → ağzı bağlı çuval (`cuval.py`); dökülen sıvanın ağzı kahverengi muşambaydı → taze kireç rengi; kapı içi aydınlık fondu → isli ve loş (`bolge.py` `ev_boya`); düz sıvada 3 m'den yakında tanecik (`golgelendirici.py` `YAKIN`).
+  Yüzdelikler (%1/%5/orta, tezgâh): kamera 1 33/49/137 · 4 26/40/96 (önce 20/34/84) · 7 24/40/130 (önce 17/34/126). Çizim: 179 / 114 / 148, değişmedi.
