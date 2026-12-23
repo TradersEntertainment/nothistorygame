@@ -60,9 +60,12 @@ float is_yuk(float ny, float dy) {
 	return mix(1.0, mix(0.62, 1.2, clamp((dy + 1.6) / 2.6, 0.0, 1.0)), (1.0 - abs(ny)) * min(max(is_t0.y - 1.0, 0.0) * 2.0, 1.0));
 }
 
+// Açık boyanmış ten (el sırtı, alın) ışıkta kireç gibi beyazlıyordu: en açık ucu gerçek ten yansımasına (%55-60) ve sıcağa çekilir
+vec3 is_tenac(vec3 c) { return c * mix(vec3(1.0), vec3(0.93, 0.86, 0.8), smoothstep(0.55, 0.88, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
+
 // Tenin gölge dolgusu: koyu boyanmış yüz (miğfer altı) çok, açık ten az alır (gölgedeki el kireç gibi parlamasın). İki uç birbirine
 // yakın ve geçiş geniş: uzak olunca boyanmış gölge açık tenden parlak çıkıyor, yüz turuncu ve gri lekeleniyordu
-vec3 is_tendolgu(vec3 c) { return mix(vec3(2.4, 2.1, 1.96), vec3(1.4, 1.2, 1.06), smoothstep(0.2, 0.72, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
+vec3 is_tendolgu(vec3 c) { return mix(vec3(2.75, 2.42, 2.26), vec3(1.4, 1.2, 1.06), smoothstep(0.2, 0.72, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
 
 // Yaprak ve ot payı (yeşil baskın, sarıya çalan sRGB renk; mavimsi yeşil sancak kumaştır): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
 float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)) * smoothstep(-0.04, 0.02, c.r - c.b); }

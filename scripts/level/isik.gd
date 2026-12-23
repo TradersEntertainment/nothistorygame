@@ -440,7 +440,7 @@ static func kod(m: BaseMaterial3D) -> String:
 	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED:
 		s += "	ALPHA *= clamp(smoothstep(distance_fade_min, distance_fade_max, length(VERTEX)), 0.0, 1.0);\n"
 	s += son(m.has_meta("kisi_isik"), m.ao_enabled and m.ao_texture != null, m.emission_enabled, m.disable_fog)
-	s += "}\n" + isik_kodu(m.has_meta("kisi_isik"), "backlight.rgb" if m.backlight_enabled else ("vec3(0.6, 0.55, 0.47)" if m.has_meta("is_yaprak") else ""))
+	s += "}\n" + isik_kodu(m.has_meta("kisi_isik"), "backlight.rgb" if m.backlight_enabled else ("vec3(0.9, 0.88, 0.76)" if m.has_meta("is_yaprak") else ""))
 	return s
 
 
@@ -476,7 +476,7 @@ const KOSE := """	{
 
 ## El köşelerinin karartması (GDeri EL_TON 0,78/0,72/0,68) yanan çizgi film ışığına göreydi ("güneşte eldiven gibi beyaz"); ışık
 ## artık yakmıyor, aynı pay eli yüzden koyu ve kızıl gösteriyordu: tende çoğu geri alınır
-const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck, isg_ao.y > 0.95) * min(isg_ao.y * 1.2, 1.0);\n		ALBEDO = mix(ALBEDO, is_ck, 0.75 * isg_ten);\n"
+const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck, isg_ao.y > 0.95) * min(isg_ao.y * 1.2, 1.0);\n		ALBEDO = mix(ALBEDO, is_tenac(is_ck), 0.75 * isg_ten);\n"
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
@@ -498,7 +498,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
 		s += "		is_e *= is_ust.w * mix(vec3(1.0), is_tendolgu(is_ck), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
-		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.4, 0.47, 0.5), isg_ten));\n"
+		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.34, 0.4, 0.43), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
@@ -533,7 +533,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	s += "	y *= 1.0 - isg_m.x;\n"
 	if kisi:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
-		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 1.7) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 6.5 * (1.0 - 0.75 * dot(dog(ALBEDO), vec3(0.2126, 0.7152, 0.0722)))) * (1.0 - isg_m.x);\n"
+		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 1.7) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 5.5 * (1.0 - min(1.7 * dot(dog(ALBEDO), vec3(0.2126, 0.7152, 0.0722)), 0.88))) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
 	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
