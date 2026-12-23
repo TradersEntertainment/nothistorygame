@@ -1,7 +1,7 @@
 # F1 durum: DURDU (kota, `DUR.md`, 23 Aralık 19:10 UTC) · bitmedi, sürecek
 Dal `wip/f1-ordugah44`. Kareler `docs/_kanit_f1/kare/`, kare aracı `tests/_cevre/ordugah_kare.tscn` (BOLUM=…, YALNIZ=…).
 
-## NEREDE KALDIM (23 Aralık 19:20 UTC) — önce burayı oku
+## NEREDE KALDIM (23 Aralık 19:11 UTC) — önce burayı oku
 **Bitip karesi çekilenler (kör puanı YOK):** dökümhane (10b), mutfak, meydan, yeni gök/ağaç/ot/duman. Hiçbir yeni kare eleştirmene verilmedi; "8/10 geçti" denecek tek kare yok.
 **Modellendi, pişti, kodda bağlı ama HİÇ GÖRÜLMEDİ, test edilmedi:** esir alanı (`ord_esir`), pazar (`ord_pazar`), ağıl (`ord_agil`). Dosyaları `assets/models/g/ordugah_yakin/`, önizlemeleri `kare/onizleme/`. Kod (`camp.gd`, `camp_day.gd`) modeli bulunca kendiliğinden kurar: bu kayıtla birlikte bölüm 4, 6, 8y ve 11'de ilk kez devreye girerler.
 **Siper pazarı (8y):** yeni tezgâh, mal ve tente kodda bağlı, karesi ve testi yok; siperin geri kalanına başlanmadı. Otağın önü ve gece (11) yarım: fener yolu, halat, meşale, kamp ateşi kodu yazıldı, karesi hiç çekilmedi.
@@ -95,4 +95,4 @@ Pişmiş PNG'ler (296 MB) depoya KONMADI; paketlenmiş webp/jpg'leri burada. Dah
 - 18:35 UTC · Yeni mutfak ve meydan bölüm 6'da ilk kez göründü (`kare/tur1/`). Puan ölçülmedi.
 - 18:39 UTC · Esir alanı, pazar ve ağıl parçaları pişti (`gunluk/kuyruk.txt`); karesi çekilmedi.
 - 19:08 UTC · Kademe yöneticisi: çadır, figür ve eşya uzaklığına göre dört ağ. 10b dokum 6.851.667 → 1.939.912 üçgen. Uzak figürlerdeki benek, rengi dokudan köşeye alınarak kalktı. Yavaşlık sorunu açık.
-- 19:20 UTC · `DUR.md` notu üzerine çekim durduruldu, eldeki her şey gönderildi. `DEVAM.md` görünene kadar iş yok.
+- 19:11 UTC · `DUR.md` notu üzerine çekim durduruldu, eldeki her şey gönderildi. `DEVAM.md` görünene kadar iş yok.
