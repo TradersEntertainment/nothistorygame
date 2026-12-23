@@ -8,17 +8,14 @@
 #     Gölgeli lambanın light_specular'ı 0 verilir, gölgelendirici onu SPECULAR_AMOUNT'tan tanır (P1'de sahne başına tek `lamba_golgeli` vardı).
 #   · ateş lambası gölgesizdir (maliyet) ve duvarın içinden odaya geçer: kapalı yerde (dr_l) payı kısılır.
 # Beklenen satırlardan biri P1'de değişmişse araç DURUR (sessizce yanlış yama yok).
-import os, sys
+import sys
 K, H = sys.argv[1], sys.argv[2]
 YAMA = [
     ("uniform float son = 1.0;", "uniform vec3 gunes_carpan = vec3(1.0); uniform float son = 1.0;"),
     ("vec3 g = LIGHT_COLOR * gm * nlp *", "vec3 lr = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR * gunes_carpan : LIGHT_COLOR * (1.0 - 0.65 * dr_l * dr_l), g = lr * gm * nlp *"),
     ("(LIGHT_IS_DIRECTIONAL ? golgeli : lamba_golgeli) > 0.5 ?", "(LIGHT_IS_DIRECTIONAL ? golgeli > 0.5 : SPECULAR_AMOUNT < 0.01) ?"),
 ]
-# Kömür tabanı: isli koyu ahşapta albedo sıfıra iniyor, renk eğrisi de sıfırı laciverte boyuyordu (kamera 6'nın sol altı, sur dibi izi, kapı içi: "siyah kıymık").
-# Gerçek kömür ışığın ≈ %4'ünü yansıtır; taban dokunun kendi pürtüğüyle oynar, isin koyuluk sırası bozulmaz.
-# (Gözeneğin içi, yakın tane ve oyuk kenarı P1 2901d684'ten beri P1'in kendi gövdesinde; P6'nın eski TABAN 2–4 ve YAKIN ekleri kalktı.)
-TABAN = [("a = mix(a, a * (kat > 9.5 && kat < 12.5 ? vec3(0.47, 0.40, 0.31) : vec3(0.36, 0.31, 0.25)), kr);", "a = mix(a, a * (kat > 9.5 && kat < 12.5 ? vec3(0.47, 0.40, 0.31) : vec3(0.36, 0.31, 0.25)), kr); { float kt = 0.150 + 0.060 * clamp(lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05), 0.0, 1.6); a += vec3(1.06, 1.0, 0.92) * kt * clamp(1.0 - dot(a, vec3(0.30, 0.59, 0.11)) / kt, 0.0, 1.0); }")]
+# Kömür tabanı, ikinci sekme ve gölgede kabartı (eski TABAN, SEKME) P1 d3adf26e'den beri P1'in gövdesinde; `yon_guc` da onun uniform'u (1,15).
 # Uzak sade yol (GOZ_ISIK_K5 madde 4): 25 m'den sonra taş yüzü tek doku okur (renk; uzak sayfada + kabartması). Mercek taneciği, üst mipten ton, eğim/pürüz/kuytu sayfası ve
 # 16 m'lik makro leke okunmaz: hepsi zaten mip ile ortalamasına iniyor. 19–25 m arasında ortalamaya yumuşak geçer. QO: katmanın ortalama pürüzü ve kuytusu (ist_nrk B, A; ölçüldü).
 # hata_ayikla=4: 25 m'den uzak pikseller beyaz (fark ölçümü için).
@@ -34,13 +31,6 @@ UZAK = [
      "vec2 mkv = dpv / 16.0, mkx = dFdx(mkv), mky = dFdy(mkv); vec3 mk = vec3(0.5); if (!ut) mk = mix(textureGrad(ist_makro, mkv + (nc.rg - 0.5) * 0.0075 * min(ig, 1.0), mkx, mky).rgb, mk, up);"),
     ("hata_ayikla == 3 ? boya : Np * 0.5 + 0.5", "hata_ayikla == 3 ? boya : hata_ayikla == 4 ? vec3(step(25.0, uzk)) : Np * 0.5 + 0.5"),
 ]
-# Çok sekme: gök payı %5–15 olan dar aralıkta (sur dibi, geçit, kapı içi) yalnız ilk sekme sayılıyordu; derz ve kaldırım dibi sıfıra iniyor, renk eğrisi de sıfırı laciverte
-# çeviriyordu (kamera 3: "lacivert şerit"). Açık renkli taş yüzler arasında ışık yeniden seker: gök ufku × taş rengi + yer sekmesi, yalnız göğü az gören yüzde; derin çatlakta yarıya iner.
-SEKME = [("+ yer_sekme * skm + yangin * 0.55", "+ yer_sekme * skm + %s * (gok_ufuk * vec3(0.60, 0.55, 0.46) + yer_sekme) * (1.0 - smoothstep(0.0, 0.5, COLOR.r * dun_o.x)) * mix(0.5, 1.0, smoothstep(0.0, 0.6, COLOR.r + COLOR.g)) + yangin * 0.55" % (os.environ.get("SEKME", "0.12")))]
-# Gölgede kabartı (ara 11 kör turu: "taş düz levha"): ortam ışığı yalnız yukarı-aşağı değişiyordu, dik duvarda yana bakan yontu hiç okunmuyordu. Işık sokakta açık yandan gelir:
-# pikselin eğimi o yöne dönükse açılır, ters yandaysa koyulur. Ağın kendi normaline göre fark olduğundan duvarın ortalaması değişmez.
-SEKME.append(("\tfloat sulu = yer * smoothstep(0.60", "\tisi *= clamp(1.0 + yon_guc * dot(Np - Ng, vec3(0.64, 0.30, 0.64)), 0.45, 1.65);\n\tfloat sulu = yer * smoothstep(0.60"))
-SEKME.append(("uniform float poz = 1.0;", "uniform float yon_guc = 1.9;\nuniform float poz = 1.0;"))
 # Yakın işçilik (isci.py, ara 8 kör turu): taşta yontma izi (≤ 8 m), derzde kum-çakıl-tuğla kırığı, sıvada mala-saman-kılcal çatlak; sıvada 25 m'ye dek dünya konumundan okunan
 # 4 m'lik orta ölçek: badananın kalktığı yer (altındaki kaba kireç), solma, akıntı, büyük çatlak. Dünya konumlu okumanın eğimi parçanın UV yönüne çevrilir (yu). Gözenek kümesi
 # dünya konumuyla seyrekleşir: 2 m'de bir aynı nokta dizisi seçiliyordu. isci_guc = 0 eski hâli verir.
@@ -71,12 +61,6 @@ for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     for k in ("is_l = al", "al_l = al", "ao_l = ", "ALBEDO = a", "EMISSION = cik(is_l)"):      # yorumsuz metinde durmalı
         assert k in kod, (ad, k, "çalışan kodda yok")
     for a, b in YAMA:
-        assert s.count(a) == 1, (ad, a, s.count(a))
-        s = s.replace(a, b)
-    for a, b in TABAN:
-        assert s.count(a) == 1, (ad, a, s.count(a))
-        s = s.replace(a, b)
-    for a, b in SEKME:
         assert s.count(a) == 1, (ad, a, s.count(a))
         s = s.replace(a, b)
     for a, b in UZAK:

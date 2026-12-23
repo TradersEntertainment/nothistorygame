@@ -153,6 +153,18 @@ func _is() -> void:
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), (" mor=%d" % Kapsam.say(im)) if arg.has("mor") else ""])
 			if arg.has("shots"):
 				im.save_jpg(String(arg["shots"]).path_join(ad + ".jpg"), 0.92)
+			if arg.has("atessiz"):                                                 # ateş lambası ölçümü: aynı kare lambalar kapalıyken
+				var lm := get_tree().root.find_children("Ist3dAtesIsigi*", "OmniLight3D", true, false).filter(func(l): return l.visible)
+				for l in lm:
+					l.visible = false
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(String(arg["shots"]).path_join(ad + "_atessiz.png"))
+				for l in lm:
+					l.visible = true
+				for i in 3:
+					await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(String(arg["shots"]).path_join(ad + "_atesli.png"))
 			if arg.has("cizimpay"):                                                # her düğüm kapatılır, düşen çizim ve üçgen yazılır (düşük çözünürlükte koş: çizim sayısı değişmez)
 				await _cizim_pay(ad)
 			for d in String(arg.get("isikdene", "")).split(";", false):          # ışık denemesi: ad,ufuk r,g,b,tepe çarpanı,yer r,g,b,güneş çarpanı;…

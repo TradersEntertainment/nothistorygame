@@ -1,8 +1,9 @@
 # odun.py — ateşin yakıtı (P6): P5'in `esya_kiris` parçalarından çatılmış, ortası kömürleşmiş dört beş odun. Ateş taşın üstünde kendiliğinden yanıyor gibiydi (ara 8 kör turu).
 import numpy as np
+import ates_yeri
 from i3d import birlestir
 
-ATES = [(-3.6, -16.0), (3.7, -31.0), (3.6, -11.0), (-3.7, -27.0)]                      # scripts/level/fallen_city.gd'deki ateşlerin bölgede kalanları
+ATES = [(-3.6, -16.0), (3.7, -31.0), (3.6, -11.0), ates_yeri.YENI]                    # scripts/level/fallen_city.gd'deki ateşlerin bölgede kalanları; sonuncusu gölgeye taşındı (ates_yeri.py)
 # taban yarıçapı, açı (°), boy, kalınlık çarpanı, eğim (°)
 ODUN = [(.46, 15, 1.05, .62, 27), (.50, 98, .95, .55, 31), (.44, 170, 1.15, .66, 24), (.52, 238, .90, .52, 33), (.30, 310, 1.20, .70, 8)]
 

@@ -17,6 +17,9 @@ static var _kip := "gunduz_duman"
 const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
 ## Kapı ayaklarındaki meşalelerin alevi (gövdesi tools/ist3d/mesale.py): gündüz sönük, akşam ve gece yanar
 const MESALE: Array[Vector3] = [Vector3(2.68, 2.34, -4.43), Vector3(-2.66, 2.34, -4.43)]
+## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.
+## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği]
+const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 2.0, 0.90]]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
 ## P5 tablosunun üstüne P6 ayarı (ara 8 kör turu: "duman alevden kopuk, havada asılı"). Duman alevin ucunda belirir (alev ≈ 0,85 m; eskiden
 ## orada örtme %10–17, asıl kütle 1,4 m'deydi), dipte dar ve ateşin rengini taşır, yukarıda saydamlaşır.
@@ -90,13 +93,18 @@ static func saat(kip: String) -> void:
 	_malzeme().set_shader_parameter("gunes_yon", Basis.from_euler(Vector3(deg_to_rad(d.x), deg_to_rad(d.y), 0.0)) * Vector3(0, 0, 1))
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
 	for l: OmniLight3D in _lamba:
-		l.light_energy = g["isik_enerji"] * float(l.get_meta("pay", 1.0))
+		l.light_energy = g["isik_enerji"] * float(l.get_meta("pay", 1.0)) * _kat(l, float(g["isik_enerji"]))
 		if not l.has_meta("pay"):                                          # karanlıkta ateş üst kata da yetişir: gece ışığın yeri 0,8 m yukarıda, menzili +0,9 m (gündüz tablodaki). Daha geniş menzil karşı duvarı pembeye boyuyordu
 			var gc := clampf((float(g["isik_enerji"]) - 0.5) / 2.1, 0.0, 1.0)
 			l.omni_range = float(_tablo["tur"]["ates"]["isik"]["menzil"]) + 0.9 * gc
 			l.position.y = float(l.get_meta("yer_y", l.position.y)) + 0.8 * gc
 		if l.has_meta("pay"):
 			l.visible = float(g["isik_enerji"]) > 1.0
+
+
+## Gölgeye taşınan ateşin lambası gündüz ~2 kat; gece öbür ateşlerle bir
+static func _kat(l: Node3D, enerji: float) -> float:
+	return lerpf(float(l.get_meta("kat", 1.0)), 1.0, clampf((enerji - 0.5) / 2.1, 0.0, 1.0))
 
 
 static func _isaret(n: Node3D) -> void:
@@ -118,10 +126,15 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 		no += 1
 		if y.y < 1.0:
 			var p := Vector3(y.x, 0.16, y.z)
+			var tasi: Array = []
+			for q: Array in YER:
+				if Vector2(y.x, y.z).distance_to(q[0]) < 0.3:
+					tasi = q
+					p = Vector3(q[1].x, 0.16, q[1].y)
 			var o := 0.95 + 0.05 * (no % 3)
 			ust.append([p, _alev(p, o, no) + _puf("kivilcim", p, o, no)])
 			duman.append([p, _puf("ocak_dumani", p, o, no, OCAK_CESIT[ates % OCAK_CESIT.size()])])
-			_isik(kok, p, ates)
+			_isik(kok, p, ates, 1.0, tasi)
 			ates += 1
 		else:                                                              # çatısız yanık evin içinden yükselen sütun
 			duman.append([Vector3(y.x, 0.0, y.z), _puf("sutun", Vector3(y.x, 0.0, y.z), 0.9, no)])
@@ -157,7 +170,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	a.call("diz", Vector3.ZERO, true)
 
 
-static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0) -> void:
+static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0, tasi: Array = []) -> void:
 	var I: Dictionary = tablo()["tur"]["ates"]["isik"]
 	var l := OmniLight3D.new()
 	l.name = "Ist3dAtesIsigi%d" % no
@@ -166,6 +179,10 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0) -> void:
 	l.omni_range = I["menzil"]
 	l.omni_attenuation = I["sonum"]
 	l.position = yer + Vector3(0, float(I["yukseklik"]) * (0.3 if pay < 1.0 else 1.0), 0)
+	if not tasi.is_empty():
+		l.position.y = yer.y + float(tasi[3])
+		l.set_meta("kat", tasi[2])
+		l.light_energy *= _kat(l, l.light_energy)
 	if pay < 1.0:                                                          # meşale: ışığı duvardan 45 cm önde ve geniş; dibindeki taşı yakmadan kapı önünü aydınlatır
 		l.position.z -= 0.45
 		l.light_color = Color("ffa04c")

@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade, seyrelt
-import cuval, derz, ev_ince, ev_son, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar
+import ates_yeri, cuval, derz, ev_ince, ev_son, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -377,10 +377,8 @@ if "p3" not in EKSIK:
 # ---------------------------------------------------------------- 3. zemin ve eşya (P5): 10 m'lik dilimler
 if "p5" not in EKSIK:
     Y, E = dizim("p5", "dizim_yol31.json"), dizim("p5", "dizim_esya31.json")
-    for o in E:                                                                          # sepet, yatık tekerin göbeğiyle aynı bakış çizgisindeydi: iki turda "göbekte duran küre" okundu (kamera 1)
-        if o["ad"] in ("esya_sepet_b", "esya_tozu_sepet_b"):
-            o["yer"] = [-1.32, o["yer"][1], -22.05]
     E = [o for o in E if not o["ad"].startswith("esya_tozu_cuval")]                     # eski çuvalın üstüne biçilmiş toz kabuğu: yeni çuvalda (cuval.py) havada tül gibi kalıyordu
+    ates_yeri.kur(Y, E, _ag, ag, serpinti.yuzey([ornek(o, "k0") for o in Y if o["ad"].startswith(("yol_etek", "yol_toprak", "yol_doseme", "yol_kenar", "yol_ara"))]))
     for c in [ornek(o, "k0") for o in E if o["ad"] in cuval.YUVA]:                          # zemine serili tozdaki eski temas halkası yeni çevreye göre
         for o in Y:
             for k in ("k0", "k1") if o["ad"].startswith(("yol_golge31_", "yol_toz31_")) else ():
