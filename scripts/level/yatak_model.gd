@@ -510,12 +510,14 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	float per = kumas * smoothstep(-1.48, -1.56, od.z) * smoothstep(0.90, 1.0, yer);      // perde
 	float ke = kenar * (1.0 - per) * pow(1.0 - clamp(dot(nd, v), 0.0, 1.0), 3.0) * smoothstep(-0.15, 0.60, pn) * o.r / (0.55 + 0.30 * pu * pu);
 	float yap = kenar * smoothstep(1.12, 1.45, a.g / max(a.r, 1e-3)) * smoothstep(1.05, 1.4, a.g / max(a.b, 1e-3)) * smoothstep(0.15, 0.75, -pn) * smoothstep(0.75, 0.40, pu);
-	L += ke * vec3(0.060, 0.090, 0.165) / max(a, vec3(0.10)) * 0.55 + yap * vec3(0.10, 0.16, 0.16);
+	ke *= 1.0 - 0.90 * dolap * smoothstep(0.90, 0.94, od.x);
+	L += yap * vec3(0.10, 0.16, 0.16);
 	// sodyum tek renk ışıktır: altında boya kendi rengini yitirir, yalnız açıklığı kalır (yorganın mavi çizgisi griye, dolap kızıla kaçıyordu)
 	a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.18, 0.98, 0.84), dolap * 0.42 * smoothstep(0.20, 0.03, max(L.r, max(L.g, L.b))));      // gece gözü: dolabın gölgedeki yüzü koyu kırmızı değil, koyu ceviz
 	float sod = clamp((L.r - L.b) / max(L.r, 1e-4), 0.0, 1.0);
 	vec3 ae = mix(a, vec3(dot(a, vec3(0.42, 0.46, 0.12))), (0.62 - 0.50 * dolap) * sod * sod);
-	is_l = (1.0 - o.b) * (ae * L * mix(vec3(1.0), vec3(1.14, 0.90, 0.50), kumas * sod) + a * dolgu * mix(o.r, 1.0, 0.55 * per) * yo * mix(1.0, kis, 0.75) * so)""")
+	// kenar çizgisi boyayla çarpılmaz: koyu ahşapta mavisi yutulup dolabın yanını, masayı, sandalyeyi sarıya boyuyordu
+	is_l = (1.0 - o.b) * (ae * L * mix(vec3(1.0), vec3(1.14, 0.90, 0.50), kumas * sod) + ke * vec3(0.033, 0.050, 0.091) + a * dolgu * mix(o.r, 1.0, 0.55 * per) * yo * mix(1.0, kis, 0.75) * so)""")
 		# telefonun ışığı kumaşta yumuşak döner: kırışığın ters yüzü saatin kızılıyla kalıp çarşafta leke gibi okunuyordu
 		k = k.replace("float nl = max(dot(NORMAL, LIGHT), 0.0);", "float sar = 0.06 + 0.52 * kumas;\n	float nl = max((dot(NORMAL, LIGHT) + sar) / (1.0 + sar), 0.0) * (1.0 - 0.38 * kumas * smoothstep(0.22, 0.50, dot(al_l, vec3(0.333)))) * (1.0 - 0.36 * step(0.5, tavan)) * mix(1.0, 0.42, kumas * smoothstep(0.42, 1.05, length(lamba - dn)));      // telefondan uzaklaşan çarşaf karanlığa döner")
 		_yon.code = k
@@ -553,7 +555,7 @@ static func giydir(b: Bedroom) -> void:
 		# Koyu parke ve ahşap gölgede zifiri kalıyor, açık duvar aynı dolguyla düzleşiyordu: dolgu yüzeye göre
 		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 2.7, "ortu": 1.9}.get(ad, 1.25))
 		var im := MM.ic_malzeme("yatak", ad, sk)
-		_yonlu(im, o + Vector3(0.30, 1.50, -1.72), float({"oda": 0.35, "zemin": 0.0, "mob": 0.55}.get(ad, 1.0)), float({"oda": 0.0, "zemin": 0.0, "mob": 3.4, "ortu": 1.5}.get(ad, 1.2)) * (float(OS.get_environment("YKENAR")) if OS.has_environment("YKENAR") else 1.0), 1.0 if ad == "oda" else 0.0, 1.0 if ad == "ortu" else 0.0, 1.0 if ad == "mob" else 0.0, 0.45 if ad == "zemin" else 0.0)
+		_yonlu(im, o + Vector3(0.30, 1.50, -1.72), float({"oda": 0.35, "zemin": 0.0, "mob": 0.55}.get(ad, 1.0)), float({"oda": 0.0, "zemin": 0.0, "mob": 1.7, "ortu": 1.3}.get(ad, 1.2)) * (float(OS.get_environment("YKENAR")) if OS.has_environment("YKENAR") else 1.0), 1.0 if ad == "oda" else 0.0, 1.0 if ad == "ortu" else 0.0, 1.0 if ad == "mob" else 0.0, 0.45 if ad == "zemin" else 0.0)
 		mi.material_override = im
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad == "esya" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
