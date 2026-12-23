@@ -1,0 +1,390 @@
+extends RefCounted
+## Karşı kıyı köyleri (S3): on bir köyün evi, kilisesi, ağacı ve KENDİ zemini. Veri: ozel_koy_veri.gd (KOY).
+## Yerel çerçeve: O kıyıda bir nokta, V karaya (birim), U kıyı boyu (V'nin dikmesi); (u, v) oyun metresi, v kıyı çizgisinden içeri.
+## Kıyı çizgisi düz sayılmaz: her u'da araziden aranır. Hiçbir çarpışma kurulmaz (oyuncu bu köylere varamaz; en yakını 140 m).
+const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
+const Veri := preload("res://scripts/world/ist/semt/ozel_koy_veri.gd")
+const ZEMIN := preload("res://scripts/world/ist/semt/ozel_koy_zemin.gdshader")
+static var _zm: ShaderMaterial
+static var olcum := {}          # ad → {ev, atlanan, havada, gomuk, ucgen, ms}
+
+
+static func kur(ana: Node3D, _bolum: String) -> void:
+	for ad: String in Veri.KOY:
+		if koy(ana, ad) != null:
+			for a: String in ["sil", "sil2"]:
+				if Veri.KOY[ad].has(a):
+					kutu_ev_sil(ana, Veri.KOY[ad][a])
+
+
+## Eski kutu evler (dunya.gd _karsi_kiyilar, "Karsi_ev_*"): köyün alanına düşen örneklerin ölçeği sıfırlanır (kusak_maskele gibi).
+## Çarpışmaları yoktu. Dönen: kaldırılan ev
+static func kutu_ev_sil(ana: Node, q: Array) -> int:
+	var dunya := ana
+	while dunya != null and not (dunya is IstDunya):
+		dunya = dunya.get_parent()
+	if dunya == null:
+		return 0
+	var m := Vector2(q[0] + IstGeo.OX, q[1] + IstGeo.OZ)
+	var n := 0
+	for c in dunya.get_children():
+		if not (c is MultiMeshInstance3D) or not String(c.name).begins_with("Karsi_ev_"):
+			continue
+		var mm := (c as MultiMeshInstance3D).multimesh
+		for k in mm.instance_count:
+			var o := mm.get_instance_transform(k).origin
+			if Vector2(o.x, o.z).distance_to(m) < float(q[2]):
+				mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), o - Vector3(0, 50, 0)))
+				n += 1
+	return n
+
+
+class Cerceve:
+	var o: Vector2
+	var v: Vector2
+	var u: Vector2
+	var _k := {}
+
+	func _init(d: Dictionary) -> void:
+		o = Vector2(d["o"][0] + IstGeo.OX, d["o"][1] + IstGeo.OZ)
+		v = Vector2(d["v"][0], d["v"][1]).normalized()
+		u = Vector2(v.y, -v.x)
+
+	## u'daki kıyı çizgisinin çerçeve doğrusuna göre v'si
+	func kiyi(a: float) -> float:
+		var i := roundi(a / 6.0)
+		if not _k.has(i):
+			var b := -70.0
+			while b < 70.0:
+				var p := o + u * (i * 6.0) + v * b
+				if IstGeo.h(p.x, p.y) > 0.05:
+					break
+				b += 2.0
+			_k[i] = b
+		return _k[i]
+
+	func yer(a: float, b: float) -> Vector2:
+		var i := floorf(a / 6.0)
+		var t := a / 6.0 - i
+		return o + u * a + v * (lerpf(kiyi(i * 6.0), kiyi((i + 1) * 6.0), t) + b)
+
+
+static func koy(ana: Node3D, ad: String) -> Node3D:
+	var t0 := Time.get_ticks_usec()
+	var d: Dictionary = Veri.KOY[ad]
+	var gerek: Array = []
+	for t: String in d.get("ev_tur", []): gerek.append(t)
+	for q: Array in d.get("yapi", []): gerek.append(q[0])
+	if not S3.tam(gerek):
+		return null
+	var kok := Node3D.new()
+	kok.name = "S3Koy_" + ad
+	ana.add_child(kok)
+	var c := Cerceve.new(d)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("koy " + ad)
+	var ol := {"ev": 0, "atlanan": 0, "havada": 0, "gomuk": 0}
+	olcum[ad] = ol
+	_zemin(kok, c, d)
+	_evler(kok, c, d, rng, ol)
+	for q: Array in d.get("yapi", []):
+		_yapi(kok, c, q)
+	_agaclar(kok, c, d, rng)
+	ol["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
+	return kok
+
+
+# ---------------------------------------------------------------- ev
+
+## sokak: [u0, u1, v0, v1, aralık, yön, doluluk]; yön: "deniz" (yüz denize), "kara", "sokak" (iki yana, yüz sokağa)
+static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGenerator, ol: Dictionary) -> void:
+	var tur: Array = d.get("ev_tur", [])
+	if tur.is_empty():
+		return
+	var K := {}
+	var konan: Array = []            # [merkez, yarıçap]
+	var kaide: Array = []
+	var ton: Array = d.get("ev_ton", [0.25, 0.85])
+	for s: Array in d.get("sokak", []):
+		var a := Vector2(s[0], s[2])
+		var b := Vector2(s[1], s[3])
+		var boy := a.distance_to(b)
+		var t := 0.0
+		while t < boy:
+			var ad: String = tur[rng.randi() % tur.size()]
+			var ab: AABB = S3.k().call("ag", ad, 2).get_aabb()
+			var en := ab.size.x
+			t += en * 0.5
+			var yanlar := [1.0, -1.0] if s[5] == "sokak" else [1.0]
+			for yan: float in yanlar:
+				var doluluk := rng.randf()
+				var kay := rng.randf_range(-0.9, 0.9)
+				var sap := rng.randf_range(-9.0, 9.0)
+				var tn := rng.randf_range(ton[0], ton[1])
+				if doluluk > float(s[6]) or t + en * 0.5 > boy + 2.0:
+					continue
+				var uv := a.lerp(b, minf(t / boy, 1.0))
+				var yon := (b - a).normalized()
+				var dik := Vector2(-yon.y, yon.x) * yan
+				if s[5] == "sokak":
+					uv += dik * (ab.size.z * 0.5 + 2.6 + absf(kay))
+				else:
+					uv.y += kay
+				var p := c.yer(uv.x, uv.y)
+				# ev yüzü +z: denize (−V), karaya (+V) ya da sokağa
+				var bak := -c.v if s[5] == "deniz" else c.v if s[5] == "kara" else -(c.u * dik.x + c.v * dik.y)
+				var aci := atan2(bak.x, bak.y) + deg_to_rad(sap)
+				var B := Basis(Vector3.UP, aci)
+				var lo := 1e9
+				var hi := -1e9
+				var su := false
+				for kx: float in [ab.position.x, ab.end.x]:
+					for kz: float in [ab.position.z, ab.end.z]:
+						var w := B * Vector3(kx, 0, kz)
+						var y := IstGeo.h(p.x + w.x, p.y + w.z)
+						lo = minf(lo, y)
+						hi = maxf(hi, y)
+						su = su or y < 0.45
+				var r := maxf(ab.size.x, ab.size.z) * 0.5
+				var dolu := su or hi - lo > float(d.get("egim", 4.5))
+				for q: Array in konan:
+					if (q[0] as Vector2).distance_to(p) < (r + float(q[1])) * 0.86:
+						dolu = true
+						break
+				if dolu:
+					ol["atlanan"] += 1
+					continue
+				konan.append([p, r])
+				var yer_y := hi + 0.05
+				if not K.has(ad):
+					K[ad] = [[], []]
+				K[ad][0].append(Transform3D(B, Vector3(p.x, yer_y, p.y)))
+				K[ad][1].append(Color(tn, 0, 0, 0))
+				ol["ev"] += 1
+				# taş kaide: yamaçta kalan boşluk (evin ayak izi kadar, en alçak köşenin altına iner)
+				if yer_y - lo > 0.12:
+					var m := B * Vector3(ab.get_center().x, 0, ab.get_center().z)
+					var kb := Basis(B.x * (ab.size.x - 0.25), Vector3.UP * (yer_y - lo + 0.5), B.z * (ab.size.z - 0.25))
+					kaide.append(Transform3D(kb, Vector3(p.x + m.x, lo - 0.5, p.y + m.z)))
+			t += en * 0.5 + float(s[4]) * rng.randf_range(0.6, 1.5)
+	for ad: String in K:
+		S3.coklu(kok, "Ev_" + ad, S3.k().call("ag", ad, 2), K[ad][0], [], K[ad][1], 0.0, 0.0, true)
+	if not kaide.is_empty():
+		S3.coklu(kok, "Kaide", _kaide_ag(), kaide, [], [], 0.0, 0.0, true)
+
+
+## Taban yüzü y 0'da birim kaide (üst yüzü yok: ev örter); taş sırası köşe rengiyle okunur
+static var _ka: ArrayMesh
+static func _kaide_ag() -> ArrayMesh:
+	if _ka != null:
+		return _ka
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ks := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)]
+	var renk := [Color(0.20, 0.17, 0.13), Color(0.30, 0.26, 0.20), Color(0.36, 0.31, 0.24)]
+	for i in 4:
+		var a: Vector3 = ks[i]
+		var b: Vector3 = ks[(i + 1) % 4]
+		var n := (a + b).normalized()
+		for j in 2:
+			var y0 := j * 0.5
+			var y1 := y0 + 0.5
+			for q: Array in [[a, y0], [b, y1], [b, y0], [a, y0], [a, y1], [b, y1]]:
+				st.set_normal(n)
+				st.set_color(renk[roundi(float(q[1]) * 2.0)])
+				st.add_vertex((q[0] as Vector3) + Vector3.UP * float(q[1]))
+	_ka = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_ka.surface_set_material(0, m)
+	return _ka
+
+
+# ---------------------------------------------------------------- tek yapı, ağaç
+
+## yapi: [parça, u, v, dönüş (derece; 0 = yüzü denize), gömme m]
+static func _yapi(kok: Node3D, c: Cerceve, q: Array) -> void:
+	var p := c.yer(q[1], q[2])
+	var bak := -c.v
+	var B := Basis(Vector3.UP, atan2(bak.x, bak.y) + deg_to_rad(float(q[3])))
+	var ab: AABB = S3.k().call("ag", q[0], 2).get_aabb()
+	var hi := -1e9
+	for kx: float in [ab.position.x, ab.get_center().x, ab.end.x]:
+		for kz: float in [ab.position.z, ab.get_center().z, ab.end.z]:
+			var w := B * Vector3(kx, 0, kz)
+			hi = maxf(hi, IstGeo.h(p.x + w.x, p.y + w.z))
+	var n: Node3D = S3.anit(kok, q[0], Transform3D(B, Vector3(p.x, hi - float(q[4]), p.y)), 60.0, 300.0)
+	n.name = "Yapi_" + String(q[0])
+
+
+## agac: {tür: [[u, v, ru, rv, adet, boy]]}
+static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGenerator) -> void:
+	var evler: Array = []
+	for mi: Node in kok.get_children():
+		if mi is MultiMeshInstance3D and String(mi.name).begins_with("Ev_"):
+			for i in mi.multimesh.instance_count:
+				evler.append(mi.multimesh.get_instance_transform(i).origin)
+	for tur: String in d.get("agac", {}):
+		var xf: Array = []
+		var oz: Array = []
+		for q: Array in d["agac"][tur]:
+			for i in int(q[4]):
+				var r := sqrt(rng.randf())
+				var a := rng.randf() * TAU
+				var p := c.yer(float(q[0]) + cos(a) * r * float(q[2]), float(q[1]) + sin(a) * r * float(q[3]))
+				var y := IstGeo.h(p.x, p.y)
+				var s := float(q[5]) * rng.randf_range(0.78, 1.22)
+				var don := rng.randf() * TAU
+				var tn := rng.randf_range(0.25, 0.75)
+				if y < 0.5:
+					continue
+				var bos := true
+				for e: Vector3 in evler:
+					if Vector2(e.x - p.x, e.z - p.y).length() < 5.0:
+						bos = false
+						break
+				if not bos:
+					continue
+				var ag: Mesh = S3.k().call("ag", "bitki_%s_0" % tur, 2)
+				var k := s / maxf(ag.get_aabb().end.y, 0.1)
+				xf.append(Transform3D(Basis(Vector3.UP, don).scaled(Vector3(k, k, k)), Vector3(p.x, y - 0.1, p.y)))
+				oz.append(Color(tn, 0, 0, 0))
+		if not xf.is_empty():
+			S3.coklu(kok, "Agac_" + tur, S3.k().call("ag", "bitki_%s_0" % tur, 2), xf, [], oz, 0.0, 0.0, false)
+
+
+# ---------------------------------------------------------------- zemin
+
+## Köyün kendi yer örtüsü. d["alan"] = [u0, u1, v1]; d["yer"] fırçaları sırayla uygulanır:
+##   ["zemin", u, v, ru, rv, renk]            yumuşak kenarlı leke
+##   ["yol", en, renk, [u, v], [u, v], …]     yol, dere yatağı
+##   ["tarla", u0, v0, u1, v1, açı, aralık, renk, güç]   sıralı yama (bağ, tarh, pulluk izi)
+##   ["kum", u0, u1, derinlik, renk]          kıyı kumsalı
+##   ["kaya", u0, u1, v0, v1, yükseklik]      kaya burnu: pürüzlü yükselti
+##   ["dolgu", u0, u1, v0, v1, y, renk]       kıyının önüne sığ dolgu (kum dili, ıslak çayır): su üstünde y m
+##   ["set", u0, u1, v0, v1]                  taraça: üst kenarının yüksekliğine doldurulur, önü taş duvar
+static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
+	if not d.has("yer"):
+		return
+	var al: Array = d["alan"]
+	var ad := 3.0
+	var nu := int((al[1] - al[0]) / ad) + 1
+	var v0 := float(d.get("v0", -3.0))
+	var nv := int((al[2] - v0) / ad) + 1
+	var V := PackedVector3Array()
+	var C := PackedColorArray()
+	var U := PackedVector2Array()
+	for j in nv:
+		for i in nu:
+			var u: float = al[0] + i * ad
+			var v := v0 + j * ad
+			var p := c.yer(u, v)
+			var y := IstGeo.h(p.x, p.y)
+			var renk := Color(0, 0, 0, 0)
+			var sira := Vector2.ZERO
+			for q: Array in d["yer"]:
+				var g := 0.0                      # fırçanın payı
+				var rk := Color.WHITE
+				match q[0]:
+					"zemin":
+						var m := Vector2((u - q[1]) / q[3], (v - q[2]) / q[4]).length()
+						g = 1.0 - smoothstep(0.72, 1.12, m + 0.10 * sin(u * 0.21 + v * 0.13) + 0.07 * sin(v * 0.37 - u * 0.09))
+						rk = Color(q[5])
+					"yol":
+						var e := 1e9
+						for n in range(3, q.size() - 1):
+							var s := Vector2(q[n][0], q[n][1])
+							var t := Vector2(q[n + 1][0], q[n + 1][1])
+							e = minf(e, Vector2(u, v).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(u, v), s, t)))
+						g = 1.0 - smoothstep(q[1] * 0.5, q[1] * 0.5 + 2.4, e)
+						rk = Color(q[2])
+					"tarla":
+						var m := Vector2((q[1] + q[3]) * 0.5, (q[2] + q[4]) * 0.5)
+						var x := Vector2(u, v) - m
+						var e := maxf(absf(x.x) - absf(q[3] - q[1]) * 0.5, absf(x.y) - absf(q[4] - q[2]) * 0.5)
+						g = 1.0 - smoothstep(-1.0, 1.5, e)
+						rk = Color(q[7])
+						if g > 0.5:
+							sira = Vector2(x.rotated(deg_to_rad(q[5])).x / float(q[6]), q[8])
+					"kum":
+						if u >= q[1] and u <= q[2]:
+							g = 1.0 - smoothstep(q[3] * 0.6, q[3] * 1.15, v + 1.2 * sin(u * 0.17))
+							g *= smoothstep(0.0, 9.0, minf(u - q[1], q[2] - u))
+						rk = Color(q[4])
+					"dolgu":
+						if u >= q[1] and u <= q[2] and v >= q[3] and v <= q[4]:
+							var kn := minf(minf(u - q[1], q[2] - u) / 14.0, (v - q[3]) / 9.0) + 0.35 * sin(u * 0.19 + v * 0.11)
+							g = clampf(kn, 0.0, 1.0)
+							y = maxf(y, lerpf(-0.8, float(q[5]) + 0.25 * sin(u * 0.31) * sin(v * 0.23), clampf(g * 1.6, 0.0, 1.0)))
+							rk = Color(q[6])
+					"kaya":
+						if u >= q[1] and u <= q[2] and v >= q[3] and v <= q[4]:
+							var kn := minf(minf(u - q[1], q[2] - u) / 8.0, minf(v - q[3] + 3.0, q[4] - v) / 6.0)
+							g = clampf(kn, 0.0, 1.0)
+							var pur := absf(sin(u * 0.71 + v * 0.33)) * 0.6 + absf(sin(v * 0.93 - u * 0.41)) * 0.4
+							y += g * float(q[5]) * pur
+							rk = Color("8d8371").darkened(0.35 * (1.0 - pur))
+					"set":
+						if u >= q[1] and u <= q[2] and v >= q[3] and v <= q[4]:
+							var pu := c.yer(u, q[4])
+							y = maxf(y, IstGeo.h(pu.x, pu.y))
+							if v < float(q[3]) + ad:
+								g = 1.0
+								rk = Color("9b8c72")
+				if g > 0.0:
+					if q[0] != "tarla" and g > 0.5:
+						sira = Vector2.ZERO
+					renk = Color(lerpf(renk.r, rk.r, g) if renk.a > 0.0 else rk.r, lerpf(renk.g, rk.g, g) if renk.a > 0.0 else rk.g,
+						lerpf(renk.b, rk.b, g) if renk.a > 0.0 else rk.b, maxf(renk.a, g))
+			if i == 0 or j == nv - 1 or i == nu - 1:
+				renk.a = 0.0
+			V.append(Vector3(p.x, y + 0.10, p.y))
+			C.append(renk)
+			U.append(sira)
+	var I := PackedInt32Array()
+	for j in nv - 1:
+		for i in nu - 1:
+			var a := j * nu + i
+			if C[a].a + C[a + 1].a + C[a + nu].a + C[a + nu + 1].a <= 0.01:
+				continue
+			for q: int in [a, a + 1, a + nu + 1, a, a + nu + 1, a + nu]:
+				I.append(q)
+	if I.is_empty():
+		return
+	# U = (V.y, −V.x): (U, V) düzeni yukarıdan saat yönündedir → Godot ön yüzü
+	var N := PackedVector3Array()
+	N.resize(V.size())
+	for t in range(0, I.size(), 3):
+		var n := (V[I[t + 2]] - V[I[t]]).cross(V[I[t + 1]] - V[I[t]])
+		if n.y < 0.0:
+			n = -n
+			var w := I[t + 1]
+			I[t + 1] = I[t + 2]
+			I[t + 2] = w
+		for k in 3:
+			N[I[t + k]] += n
+	for i in N.size():
+		N[i] = N[i].normalized() if N[i].length_squared() > 0.0 else Vector3.UP
+	for i in C.size():
+		var q := C[i].srgb_to_linear()
+		C[i] = Color(q.r, q.g, q.b, C[i].a)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_COLOR] = C
+	arr[Mesh.ARRAY_TEX_UV] = U
+	arr[Mesh.ARRAY_INDEX] = I
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if _zm == null:
+		_zm = ShaderMaterial.new()
+		_zm.shader = ZEMIN
+	m.surface_set_material(0, _zm)
+	var mi := MeshInstance3D.new()
+	mi.name = "Zemin"
+	mi.mesh = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kok.add_child(mi)
