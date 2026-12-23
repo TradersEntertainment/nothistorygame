@@ -16,7 +16,7 @@ def ahs(h, cila=0.44, dam=1.0, bev=0.003, ol=1.0, ken=0.30):
         return m.son(a, m.karf(m.ara(leke,0.3,0.7), cila, min(1,cila+0.12)), 0., m.mat('MULTIPLY', lif, 1.), 0.0004, bevel=bev)
     return _bir(f"ahs{h}{cila}{dam}{bev}{ol}{ken}", f)
 def aynalik(h="5a3822", cila=0.60):
-    """masa aynalığı: ortadan kitap gibi eşlenmiş ceviz kaplama (kemerli halkalar), çevresinde çapraz bordür ve 5 mm açık kakma; el değen pahta açılma.
+    """masa aynalığı: ortadan kitap gibi eşlenmiş ceviz kaplama (kemerli halkalar), çevresinde çapraz bordür ve 8 mm açık kakma (kenarı yumuşak: uzakta kesik çizgi olmasın); el değen pahta açılma.
     loc = (dikey, ortadan yatay, derinlik), yari = yarı boylar (ofis.ayna yazar)"""
     def f(m):
         c = hx(h); L = m.ayir(m.loc); V,U = L[0],L[1]; Y = m.ayir(m.attr("yari").outputs["Vector"]); au = m.mat('ABSOLUTE',U); k = m.mat('MULTIPLY',m.rnd,37.)
@@ -24,7 +24,7 @@ def aynalik(h="5a3822", cila=0.60):
         x = m.mat('MULTIPLY',m.mat('ADD',V,m.mat('ADD',0.12,m.mat('MULTIPLY',m.rnd,0.16))),0.17); r = m.mat('ADD',m.mat('SQRT',m.mat('ADD',m.mat('MULTIPLY',au,au),m.mat('MULTIPLY',x,x))),m.mat('MULTIPLY',m.gur(yv(2.4,8.0),1.,3,0.5),0.034))
         hal = m.ara(m.mat('SINE',m.mat('MULTIPLY',r,400.)),0.0,0.95); gen = m.ara(m.mat('SINE',m.mat('MULTIPLY',r,88.)),-0.6,1.0); gz = m.ara(m.gur(yv(7.0,150.),1.,2,0.5),0.46,0.66); al = m.gur(yv(15.,3.2),1.,2,0.5)
         a = m.kar(m.mat('MULTIPLY',hal,0.44),ton(c,1.26),ton(c,0.60)); a = m.kar(m.mat('MULTIPLY',gen,0.30),a,ton(c,0.58)); a = m.kar(m.mat('MULTIPLY',gz,0.24),a,ton(c,0.38)); a = m.kar(m.ara(al,0.40,0.68,0.,0.26),a,ton(c,1.70)); a = m.kar(m.ara(au,0.0006,0.0020,0.55,0.),a,ton(c,0.34))
-        e = m.mat('MINIMUM',m.mat('SUBTRACT',Y[0],m.mat('ABSOLUTE',V)),m.mat('SUBTRACT',Y[1],au)); q = m.mat('ABSOLUTE',m.mat('SUBTRACT',e,0.030)); a = m.kar(m.ara(e,0.028,0.031,0.34,0.),a,ton(c,0.50)); a = m.kar(m.ara(q,0.0040,0.0058,0.62,0.),a,ton(c,0.26)); ka = m.ara(q,0.0018,0.0032,1.,0.); a = m.kar(m.mat('MULTIPLY',ka,0.86),a,hx("b98a52"))
+        e = m.mat('MINIMUM',m.mat('SUBTRACT',Y[0],m.mat('ABSOLUTE',V)),m.mat('SUBTRACT',Y[1],au)); q = m.mat('ABSOLUTE',m.mat('SUBTRACT',e,0.034)); a = m.kar(m.ara(e,0.032,0.036,0.34,0.),a,ton(c,0.50)); a = m.kar(m.ara(q,0.0055,0.0105,0.50,0.),a,ton(c,0.30)); ka = m.ara(q,0.0022,0.0062,1.,0.); a = m.kar(m.mat('MULTIPLY',ka,0.72),a,hx("a87a45"))
         ke = m.mat('MULTIPLY',m.kenar(0.009,0.04,0.30),m.ara(m.gur(m.dunya,8.,3,0.55),0.32,0.60)); a = m.kar(m.mat('MULTIPLY',ke,0.80),a,hx("a8764a")); a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.46),a,ton(c,0.26)); g = m.gur(m.dunya,3.2,3,0.5); a = m.kar(m.ara(m.mat('ADD',V,Y[0]),0.0,0.12,0.22,0.),a,ton(c,0.40))
         return m.son(a,m.karf(m.ara(g,0.3,0.7),cila,cila+0.12),0.,m.mat('SUBTRACT',1.,m.mat('MULTIPLY',gz,0.6)),0.0002,bevel=0.003)
     return _bir(f"ayna{h}{cila}", f)
