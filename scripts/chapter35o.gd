@@ -343,6 +343,12 @@ func _take_plank() -> void:
 	level.update_pile()
 	# Omuzda: sol omuzdan öne uzanan kalas (ucu görüşün sol altında), sol el altından tutar (havada asılıydı);
 	# sağ elde eşya kalır
+	_omuz_kalas()
+	player.speed_mult = 0.75
+	Audio.sfx("land_thud", -12.0, 1.4)
+
+
+func _omuz_kalas() -> void:
 	_held_plank = Node3D.new()
 	player.camera.add_child(_held_plank)
 	_held_plank.position = Vector3(-0.46, -0.36, -0.25)
@@ -351,8 +357,8 @@ func _take_plank() -> void:
 	Props.box(_held_plank, Vector3(0.2, 0.05, 2.5), Vector3(0, 0, -1.0), Color("8a6440"))
 	Props.box(_held_plank, Vector3(0.21, 0.01, 0.025), Vector3(0, 0.03, -0.5), Color("5a4024"))
 	Props.strip_outlines(_held_plank)
-	player.speed_mult = 0.75
-	Audio.sfx("land_thud", -12.0, 1.4)
+	if EsyaModel.k38(_held_plank, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "kutu": AABB(Vector3(-0.1, -0.025, -2.25), Vector3(0.2, 0.05, 2.5)), "k": Vector3(1, 1, 1), "y": "merkez", "golge": false}) != null:
+		SarEl.tak(player, _held_plank, {"p": Vector3(0.076, 0.0, -0.4), "e": Vector3(0, 0, -1), "r": 0.027, "olc": false})
 
 
 func _place_plank(s: int) -> void:
@@ -818,14 +824,22 @@ func _take_bundle() -> void:
 			(b.get_meta("body") as Node).queue_free()
 	_taken += 1
 	_carry = true
+	_kucak_demet()
+	player.speed_mult = 0.7
+	Audio.sfx("land_pot", -10.0, 0.8)
+
+
+func _kucak_demet() -> void:
 	_held = Node3D.new()
 	player.camera.add_child(_held)
 	_held.position = Vector3(-0.25, -0.45, -0.8)
 	player.free_hold = Vector3(-0.25, -0.36, -0.72)       # çalı demeti sol elde (havada asılıydı)
 	Props.cyl(_held, 0.28, 1.2, Vector3.ZERO, Color("7a6a3a"), Vector3(0, 0, 80), 7)
 	Props.strip_outlines(_held)
-	player.speed_mult = 0.7
-	Audio.sfx("land_pot", -10.0, 0.8)
+	if EsyaModel.k38_el(_held, "cali_demeti", Transform3D(Basis.from_euler(Vector3(0, 0, deg_to_rad(-90.0))).scaled(Vector3(1.0, 1.15, 1.15)), Vector3.ZERO), {"golge": false}) != null:
+		_held.position = Vector3(0.0, -0.46, -0.64)
+		_held.rotation.z = deg_to_rad(-5.0)
+		SarEl.kucak(player, _held, Vector3.RIGHT, 0.25, 0.155)
 
 
 func _place_bundle() -> void:

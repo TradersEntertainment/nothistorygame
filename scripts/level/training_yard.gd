@@ -375,6 +375,17 @@ func add_sparring_pair(local: Vector3, looks: Array, blade: String) -> Array[Due
 static func woodify(n: Node) -> void:
 	if n == null:
 		return
+	# G38: çelik kılıç kahverengiye boyanıyordu; talim kılıcının kendi modeli (gürgen, deri sarılı kabza, küt ağız)
+	if n is Node3D and EsyaModel.K38 and EsyaModel.acik():
+		var ad := "tahta_kilic_egri" if n.has_meta("egri_namlu") else "tahta_kilic_duz"
+		if EsyaModel.var_mi("esya/el/esya_" + ad):
+			if n.has_meta("gderi_silah"):
+				var es: Array = n.get_meta("gderi_silah")
+				if is_instance_valid(es[0]):
+					(es[0] as Node).queue_free()
+			var w := EsyaModel.k38_el(n as Node3D, ad)
+			n.set_meta("gderi_silah", [w, []])       # GDeri çelik modeli yeniden takmasın
+			return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("9a7448")
 	m.roughness = 0.9

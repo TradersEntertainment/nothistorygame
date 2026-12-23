@@ -575,6 +575,24 @@ func _show_hands(on: bool) -> void:
 			var h := Node3D.new()
 			h.visible = false
 			p.camera.add_child(h)
+			if SarEl.acik and p._kol_adi() != "":
+				# G38: tırmanan eller de kol modeli (silindir kol ve top yumruktu): avuç duvarda, parmaklar tutamağın üstünde kıvrık
+				var el := HandRig.new()
+				el.kol = p._kol_adi()
+				if s < 0.0:
+					el.scale = Vector3(-1, 1, 1)
+				h.add_child(el)
+				if el.model_mi():
+					el.pose("open")
+					el.curl(-34.0)
+					el.socket.position = Vector3(0, -0.03, -0.08)
+					el.yerlestir(Basis(Vector3(s, 0, 0), Vector3(0, 0.26, 0.966), Vector3(0, -0.966, 0.26)), Vector3(s * 0.16, -0.9, 0.42).normalized(), Vector3.ZERO)
+					for g in el.find_children("*", "GeometryInstance3D", true, false):
+						(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					h.rotation_degrees = Vector3(0, 0, -s * 8.0)
+					_hands.append(h)
+					continue
+				el.queue_free()
 			Props.cyl(h, 0.048, 0.34, Vector3(0, -0.2, 0.05), coat, Vector3(-18, 0, 0), 8)
 			Props.cyl(h, 0.046, 0.03, Vector3(0, -0.03, 0.0), Color("f4f1ea"), Vector3(-18, 0, 0), 8)
 			Props.ball(h, 0.052, Vector3(0, 0.03, -0.01), skin, Vector3(1.15, 1.2, 0.75), 8)

@@ -396,6 +396,13 @@ func _give_cymbal() -> void:
 		Props.cyl(hand, 0.11, 0.015, Vector3(sx, 0, 0), Color("d8b040"), Vector3(80, 0, sx * 120.0), 16)
 		Props.ball(hand, 0.03, Vector3(sx, 0.0, 0.01), Color("8a6a2a"), Vector3.ONE, 6)
 	Props.strip_outlines(_cymbal)
+	for sx: float in [-1.0, 1.0]:
+		# G38: gerçek zil; kubbesi dışa bakar, kayışı avuçta (iki el görünür)
+		var h: Node3D = _cymbal.get_child(0 if sx < 0.0 else 1)
+		var dis := Vector3(sx, 0.12, 0.42).normalized()
+		var yan := Vector3.UP.cross(dis).normalized()
+		if EsyaModel.k38_el(h, "zil", Transform3D(Basis(dis.cross(yan) * -1.0, dis, yan), Vector3(sx * 0.16, 0, 0)), {"golge": false}) != null:
+			SarEl.tak(player, h, {"p": Vector3(sx * 0.16, 0, 0) + dis * 0.078, "e": yan.cross(dis) * -1.0, "r": 0.012, "sag": sx > 0.0})
 	Audio.sfx("kick_metal", -10.0, 1.6)
 
 
@@ -412,13 +419,7 @@ func _march() -> void:
 	await hud.fade_to(0.0, 0.5)
 	await hud.say("SPK_AZAPBASI", "D37O_AB_02")
 	# Hasır kalkan sırtta asılı (görünmez); C basılıyken sol kola alınır ve başın üstüne kalkar, sol zil iner
-	_shield = Node3D.new()
-	_shield.position = SHIELD_REST
-	_shield.visible = false
-	player.camera.add_child(_shield)
-	Props.cyl(_shield, 0.42, 0.05, Vector3.ZERO, Color("c8a868"), Vector3(80, 0, 0), 14)
-	Props.ring(_shield, 0.3, 0.42, Vector3(0, 0, 0.01), Color("8a6a3a"), Vector3(80, 0, 0))
-	Props.strip_outlines(_shield)
+	_hasir_kalkan()
 	hud.set_objective(tr("UI_OBJ37O_BEAT") % [0, BEATS])
 	_strokes.clear()
 	meter.enabled = true
@@ -435,7 +436,7 @@ func _march() -> void:
 		t += dt
 		var shield_up := Input.is_action_pressed("dive") or (GameState.autotest and warn >= 0.0)
 		_shield.position = _shield.position.lerp(Vector3(-0.1, 0.18, -0.55) if shield_up else SHIELD_REST, minf(1.0, dt * 10.0))
-		_shield.rotation.x = lerpf(_shield.rotation.x, deg_to_rad(-80.0) if shield_up else 0.0, minf(1.0, dt * 10.0))
+		_shield.rotation.x = lerpf(_shield.rotation.x, deg_to_rad(-112.0 if _shield.has_meta("gderi_silah") else -80.0) if shield_up else 0.0, minf(1.0, dt * 10.0))
 		_shield.visible = _shield.position.distance_to(SHIELD_REST) > 0.12
 		if _cym_l:
 			_cym_l.position.y = lerpf(_cym_l.position.y, -0.75 if shield_up else 0.0, minf(1.0, dt * 12.0))
@@ -1295,6 +1296,30 @@ func _throw_pot(at: Vector3) -> void:
 		_pots.append([f, at, 8.0]))
 
 
+func _hasir_kalkan() -> void:
+	_shield = Node3D.new()
+	_shield.position = SHIELD_REST
+	_shield.visible = false
+	player.camera.add_child(_shield)
+	Props.cyl(_shield, 0.42, 0.05, Vector3.ZERO, Color("c8a868"), Vector3(80, 0, 0), 14)
+	Props.ring(_shield, 0.3, 0.42, Vector3(0, 0, 0.01), Color("8a6a3a"), Vector3(80, 0, 0))
+	Props.strip_outlines(_shield)
+	if EsyaModel.K38 and EsyaModel.acik() and EsyaModel.Kavrama.model_tak(_shield, "shield_osm") != null:
+		# Kaldırılınca yüzü yukarı ve öne döner: alttan kolçak ve onu tutan el görünür
+		SarEl.tak(player, _shield, {"p": Vector3(0, -0.085, -0.055), "e": Vector3(-1, 0, 0), "r": 0.014, "olc": false, "omuz": Vector3(-0.42, -0.4, 0.12)})
+
+
+func _omuz_kalas() -> void:
+	_plank_carried = Node3D.new()
+	_plank_carried.position = Vector3(-0.45, -0.25, -4.0)      # sol omuzda, sol el tutar (havada asılıydı)
+	player.camera.add_child(_plank_carried)
+	player.free_hold = Vector3(-0.4, -0.32, -0.7)
+	Props.box(_plank_carried, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
+	Props.strip_outlines(_plank_carried)
+	if EsyaModel.k38(_plank_carried, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez", "golge": false}) != null:
+		SarEl.tak(player, _plank_carried, {"p": Vector3(0.152, 0.0, 3.34), "e": Vector3(0, 0, -1), "r": 0.051, "olc": false})
+
+
 func _drop_cymbal_and_shield() -> void:
 	for n in [_cymbal, _shield]:
 		if is_instance_valid(n):
@@ -1359,12 +1384,7 @@ func _on_interact(id: String) -> void:
 			if phase == "plank" and not _carrying_plank and not _plank_down:
 				_carrying_plank = true
 				player.speed_mult = 0.6
-				_plank_carried = Node3D.new()
-				_plank_carried.position = Vector3(-0.45, -0.25, -4.0)      # sol omuzda, sol el tutar (havada asılıydı)
-				player.camera.add_child(_plank_carried)
-				player.free_hold = Vector3(-0.4, -0.32, -0.7)
-				Props.box(_plank_carried, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
-				Props.strip_outlines(_plank_carried)
+				_omuz_kalas()
 				Audio.sfx("wood_creak", -6.0, 0.9)
 		"edge":
 			if phase == "plank" and _carrying_plank:

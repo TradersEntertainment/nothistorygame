@@ -1049,6 +1049,18 @@ func _start_deck_fire() -> void:
 	hud.set_objective(GameState.tr_pad("UI_OBJ38O_SAND"), _sand.global_position + Vector3(0, 0.9, 0))
 
 
+func _kum_kovasi() -> void:
+	if _carry == null:
+		_carry = Node3D.new()
+		player.camera.add_child(_carry)
+	Props.cyl(_carry, 0.17, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.85)
+	Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("d8c08a"), Vector3.ZERO, 10)
+	Props.strip_outlines(_carry)
+	if EsyaModel.kova_elde(_carry, "kum_kovasi"):
+		_carry.position = Vector3(-0.27, -0.52, -0.68)
+		SarEl.tak(player, _carry, {"p": EsyaModel.KOVA_KULP, "e": Vector3(1, 0, 0), "r": 0.0125, "don": 30.0, "omuz": Vector3(-0.46, -0.4, 0.05)})
+
+
 func _throw_sand() -> void:
 	if not _has_sand:
 		return
@@ -1890,9 +1902,7 @@ func _on_interact(id: String) -> void:
 				player.free_hold = Vector3(-0.3, -0.32, -0.8)       # sol el kovanın kulpunda
 				Carry.attach(player, _carry, {"weight": 0.55, "balance": true})
 				_sand.visible = false                                # güvertedeki kova alındı (iki kez görünmesin)
-				Props.cyl(_carry, 0.17, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.85)
-				Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("d8c08a"), Vector3.ZERO, 10)
-				Props.strip_outlines(_carry)
+				_kum_kovasi()
 				hud.set_objective(GameState.tr_pad("UI_OBJ38O_THROW"), galley.to_global(Vector3(0.0, DECK + 0.8, -3.0)))
 				return
 	if phase == "ladder" and _has_sand:

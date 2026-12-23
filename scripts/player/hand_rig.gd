@@ -480,19 +480,8 @@ func _kur_model() -> void:
 	mi.extra_cull_margin = 0.6                                            # kemikler ağı rest kutusunun dışına taşır
 	mi.set_meta("birlik_yok", true)                                       # eşyalar gibi dokulu toon (tek görsel dil)
 	mi.set_meta("kol_model", kol)
-	var m: Material = _malz.get(kol)
-	if m == null:
-		var src := mi.get_active_material(0) as BaseMaterial3D
-		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
-		mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
-		mm.roughness = 0.9
-		mm.metallic = 0.0
-		mm.next_pass = null
-		m = mm
-		_malz[kol] = m
-	for i in mi.mesh.get_surface_count():
-		mi.set_surface_override_material(i, m)
+	for i in mi.mesh.get_surface_count():       # 0 el ve yen, 1 yenin dirseğe uzanan borusu (kendi dokusu)
+		mi.set_surface_override_material(i, _yuz_malz(mi, i))
 	_model = Node3D.new()
 	_model.name = "KolModel"
 	if _ayna:
@@ -508,6 +497,20 @@ func _kur_model() -> void:
 	process_priority = 100          # oyuncu düğümleri (curl, palm) bu karede yazdıktan sonra kemiklere geçir
 	set_process(true)
 	_senkron()
+
+
+func _yuz_malz(mi: MeshInstance3D, i: int) -> Material:
+	var k := "%s|%d" % [kol, i]
+	if not _malz.has(k):
+		var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
+		mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		mm.roughness = 0.9
+		mm.metallic = 0.0
+		mm.next_pass = null
+		_malz[k] = mm
+	return _malz[k]
 
 
 ## Aynalı ağ ve iskelet (bir kez; önbellek): köşe x, normal x, teğet, sargı; bağ pozları ve rest'ler S·M·S.

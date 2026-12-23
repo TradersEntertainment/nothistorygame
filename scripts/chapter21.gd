@@ -781,6 +781,30 @@ func _give_candle() -> void:
 	_candle_light.omni_range = 4.5
 	_candle.add_child(_candle_light)
 	Props.strip_outlines(_candle)
+	_candle_flame.name = "Alev"
+	if EsyaModel.k38_el(_candle, "mum_tabagi", Transform3D(Basis.from_euler(Vector3(0, deg_to_rad(-60.0), 0)), Vector3.ZERO), {"keep": ["Alev"], "golge": false}) != null:
+		SarEl.tak(player, _candle, {"p": Vector3(0, -0.009, 0.0), "e": Vector3(-1, 0, 0.25), "yuz": true})
+		_mum_isik()
+
+
+## Alev elden 10 cm uzakta: tüneli aydınlatan ışık eli ve tabağı bembeyaz patlatıyordu. El ve mum kendi katmanında, kısık
+## ayrı ışıkla; büyük ışık onlara değmez. Alev küçük ve kendi renginde
+func _mum_isik() -> void:
+	const KATMAN := 1 << 11
+	for g in _candle.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).layers = KATMAN
+	_candle_light.light_cull_mask &= ~KATMAN
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 0.24, 0.05)
+	l.light_color = Color("ffb868")
+	l.light_energy = 0.12
+	l.omni_range = 0.7
+	l.light_cull_mask = KATMAN
+	_candle.add_child(l)
+	_candle_flame.position.y = 0.158
+	_candle_flame.scale *= 0.62
+	_candle_flame.set_meta("k38", true)
+	_candle_flame.material_override = Props.mat(Color("ffb648"), 1.7, false, "", false)
 
 
 ## Mum söner, elden kalkar (tünelden çıkınca). Eskiden bölüm sonuna dek elde kalıyordu: 23 Mayıs'ın sorgu odasında da
@@ -1045,7 +1069,7 @@ func _process(delta: float) -> void:
 		var air := clampf(d / 10.0, 0.35, 1.0)
 		var flick := 0.85 + sin(_t * 23.0) * 0.08 + sin(_t * 37.0) * 0.06 + randf() * 0.05
 		_candle_light.light_energy = 1.25 * air * flick
-		_candle_flame.scale = Vector3(1.0, 2.2 * air * flick, 1.0)
+		_candle_flame.scale = Vector3(1.0, 2.2 * air * flick, 1.0) * (0.62 if _candle_flame.has_meta("k38") else 1.0)
 	if _taps_on:
 		_tap_t -= delta
 		if _tap_t <= 0.0:

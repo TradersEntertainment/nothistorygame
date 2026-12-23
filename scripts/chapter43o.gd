@@ -705,6 +705,25 @@ func _raise_remote() -> void:
 	await get_tree().create_timer(1.0, false).timeout
 
 
+func _pranga() -> Node3D:
+	var cuffs := Node3D.new()
+	player.camera.add_child(cuffs)
+	cuffs.position = Vector3(0, -0.42, -0.55)
+	for sx in [-0.13, 0.13]:
+		var ring := Props.cyl(cuffs, 0.055, 0.05, Vector3(sx, 0, 0), Color("4a4846"), Vector3(0, 0, 90), 10)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 5:
+		Props.box(cuffs, Vector3(0.045, 0.018, 0.018), Vector3(-0.09 + k * 0.045, -0.03 - 0.02 * sin(k * 0.8), 0), Color("5a5856"),
+			Vector3(0, 0, 35 if k % 2 == 0 else -35))
+	Props.strip_outlines(cuffs)
+	if EsyaModel.k38_el(cuffs, "pranga", Transform3D.IDENTITY, {"golge": false}) != null:
+		cuffs.position = Vector3(0, -0.3, -0.46)
+		cuffs.rotation.x = deg_to_rad(17.0)
+		for sx: float in [-1.0, 1.0]:
+			SarEl.tak(player, cuffs, {"p": Vector3(sx * 0.11, 0, 0), "e": Vector3(-sx * 0.55, 0.83, 0), "bilek": true, "sag": sx > 0.0})
+	return cuffs
+
+
 ## Kötü son: Zağanos'un iki askeri Tolga'yı kollarından tutar, bileklere zincir vurulur; karartma; nöbetçi çadırının
 ## arkasında, direğe zincirli Tolga. Görünmez Nihat zinciri çözer (zincir yere düşer), ikisi oradan sessizce uzaklaşır.
 func _chained() -> void:
@@ -721,16 +740,7 @@ func _chained() -> void:
 		g.global_position = _gy(player.global_position + Vector3((-0.75 if g == guards[0] else 0.75), 0, 0.35))
 		g.face_toward(player.global_position)
 	# Bileklere zincir: birinci şahıs kameranın altında iki demir halka ve aradaki zincir
-	var cuffs := Node3D.new()
-	player.camera.add_child(cuffs)
-	cuffs.position = Vector3(0, -0.42, -0.55)
-	for sx in [-0.13, 0.13]:
-		var ring := Props.cyl(cuffs, 0.055, 0.05, Vector3(sx, 0, 0), Color("4a4846"), Vector3(0, 0, 90), 10)
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for k in 5:
-		Props.box(cuffs, Vector3(0.045, 0.018, 0.018), Vector3(-0.09 + k * 0.045, -0.03 - 0.02 * sin(k * 0.8), 0), Color("5a5856"),
-			Vector3(0, 0, 35 if k % 2 == 0 else -35))
-	Props.strip_outlines(cuffs)
+	var cuffs := _pranga()
 	Audio.sfx("chop", -8.0)
 	await get_tree().create_timer(1.4, false).timeout
 	await hud.fade_to(1.0, 1.0)
@@ -776,6 +786,12 @@ func _hold_remote(on: bool) -> void:
 		Props.cyl(_remote, 0.003, 0.12, Vector3(-0.08, 0.06, -0.04), Color("6a6e74"), Vector3(20, 0, 0), 4)
 		Props.strip_outlines(_remote)
 		player.hold_model(_remote)
+		if EsyaModel.k38_el(_remote, "dron_kumandasi", Transform3D.IDENTITY, {"golge": false}) != null:
+			_remote.scale = Vector3.ONE
+			_remote.position = Vector3(0.0, -0.25, -0.5)
+			_remote.rotation_degrees = Vector3(32, 0, 0)
+			for sx: float in [-1.0, 1.0]:
+				SarEl.tak(player, _remote, {"p": Vector3(sx * 0.1, -0.012, 0.02), "e": Vector3(0, 1, -0.1), "r": 0.028, "olc": false, "sag": sx > 0.0})
 
 
 ## Oyuncu uçarken koşul sağlanana dek bekler; otomatik testte dronu hedefe kendisi götürür.

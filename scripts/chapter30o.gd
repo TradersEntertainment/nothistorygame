@@ -1608,25 +1608,39 @@ func _on_interact(id: String) -> void:
 		player.hand_gesture("reach")
 		await Handover.wait(self, 0.55)
 		wounded.visible = false
-		# Yaralı omuzda: gövdesi sağ omuzda, bacağı önden sarkar, sol el bacağı tutar (kamerada asılı kırmızı kutuydu)
-		_carry = Node3D.new()
-		player.camera.add_child(_carry)
-		Props.box(_carry, Vector3(0.36, 0.26, 0.6), Vector3(0.38, -0.12, 0.05), Color("b3262d"), Vector3(0, 0, -20))
-		# Bacaklar omuzdan göğsün önüne sarkar, sol kol onları sarar (bacak ekranın ortasından dimdik kalkıyordu, el
-		# bacağı tutmuyordu; sağ el boşta yükün yanında duruyordu)
-		var leg_r := Vector3(20, 0, 30)
-		var leg_at := Vector3(0.06, -0.46, -0.36)
-		var leg := Props.cyl(_carry, 0.065, 0.62, leg_at, Color("e8e0d0"), leg_r, 6)
-		leg.name = "Leg"
-		Props.box(_carry, Vector3(0.1, 0.08, 0.2), leg_at + Basis.from_euler(leg_r * PI / 180.0) * Vector3(0, -0.31, 0), Color("3a2a22"))
-		Props.cyl(_carry, 0.05, 0.5, Vector3(0.5, -0.5, -0.32), Color("b3262d"), Vector3(-15, 0, 10), 6)   # sarkan kol
-		Props.strip_outlines(_carry)
+		_omuz_yarali()
 		_wounded_hand_back = player._hand_shown
 		player.show_remote(false)
-		player.free_hold = Vector3(-0.04, -0.38, -0.38)
 		player.speed_mult = 0.6
 		Carry.attach(player, _carry, {"weight": 1.0})       # omuzdaki adamın ağırlığı: dönüşte gecikir, adımda iner
 		Audio.sfx("land_pot", -10.0, 0.6)
+
+
+## Yaralı omuzda: gövdesi sağ omuzda, bacağı önden sarkar, sol el bacağı tutar (kamerada asılı kırmızı kutuydu)
+func _omuz_yarali() -> void:
+	_carry = Node3D.new()
+	player.camera.add_child(_carry)
+	Props.box(_carry, Vector3(0.36, 0.26, 0.6), Vector3(0.38, -0.12, 0.05), Color("b3262d"), Vector3(0, 0, -20))
+	# Bacaklar omuzdan göğsün önüne sarkar, sol kol onları sarar (bacak ekranın ortasından dimdik kalkıyordu, el
+	# bacağı tutmuyordu; sağ el boşta yükün yanında duruyordu)
+	var leg_r := Vector3(20, 0, 30)
+	var leg_at := Vector3(0.06, -0.46, -0.36)
+	var leg := Props.cyl(_carry, 0.065, 0.62, leg_at, Color("e8e0d0"), leg_r, 6)
+	leg.name = "Leg"
+	Props.box(_carry, Vector3(0.1, 0.08, 0.2), leg_at + Basis.from_euler(leg_r * PI / 180.0) * Vector3(0, -0.31, 0), Color("3a2a22"))
+	Props.cyl(_carry, 0.05, 0.5, Vector3(0.5, -0.5, -0.32), Color("b3262d"), Vector3(-15, 0, 10), 6)   # sarkan kol
+	Props.strip_outlines(_carry)
+	player.free_hold = Vector3(-0.04, -0.38, -0.38)
+	var eski := _carry.get_children()
+	# G38: yaralının kendi modeli: kalçası sağ omuzda, baş ve gövde arkada, bacaklar önden sarkar; iki el bacaklarda
+	if KucakGovde.kur(wounded, _carry, {"yer": Vector3(0.45, -0.25, 0.0), "ust": Vector3(0.12, -0.75, 0.6), "on": Vector3(0, -0.6, -0.8)}, [
+			["L_Thigh", "L_Calf", Vector3(-0.46, -0.04, -0.88)], ["L_Calf", "L_Foot", Vector3(-0.12, -0.95, -0.28)], ["L_Foot", "L_ToeBase", Vector3(-0.1, -0.75, -0.65)],
+			["R_Thigh", "R_Calf", Vector3(-0.24, -0.1, -0.96)], ["R_Calf", "R_Foot", Vector3(-0.02, -0.97, -0.2)], ["R_Foot", "R_ToeBase", Vector3(0.05, -0.8, -0.6)],
+			["L_Upperarm", "L_Forearm", Vector3(0.1, -0.95, 0.2)], ["R_Upperarm", "R_Forearm", Vector3(0.1, -0.95, 0.1)]]) != null:
+		for c in eski:
+			(c as Node3D).visible = false
+		SarEl.tak(player, _carry, {"p": Vector3(0.21, -0.27, -0.47), "e": Vector3(0.1, 0.95, 0.28), "r": 0.075})
+		SarEl.tak(player, _carry, {"p": Vector3(0.36, -0.22, -0.3), "e": Vector3(-0.9, 0.1, 0.2), "r": 0.09, "sag": true, "omuz": Vector3(0.62, -0.42, -0.02)})
 
 
 func _process(delta: float) -> void:

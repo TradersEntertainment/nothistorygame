@@ -255,6 +255,9 @@ func _pole_show(p: float) -> void:
 		for sx: float in [-0.09, 0.09]:
 			Props.cyl(_pole, 0.022, 0.3, Vector3(sx, 0, -2.3), Color("5a5a60"), Vector3(-90, 0, sx * 120.0), 5)
 		Props.strip_outlines(_pole)
+		if EsyaModel.k38_el(_pole, "catal_sirik", Transform3D(Basis.from_euler(Vector3(deg_to_rad(-90.0), 0, 0)), Vector3.ZERO), {"golge": false}) != null:
+			SarEl.tak(player, _pole, {"p": Vector3(0, 0, -0.04), "e": Vector3(0, 0, -1), "r": 0.034, "sag": true, "omuz": Vector3(0.6, -0.5, 0.0)})
+			SarEl.tak(player, _pole, {"p": Vector3(0, 0, -0.36), "e": Vector3(0, 0, -1), "r": 0.033})
 	if not _pole.visible:
 		_pole.visible = true
 		_pole_hand_back = player._hand_shown

@@ -8,6 +8,7 @@ const STEEL := Color("c9ced6")
 
 static func kilij(parent: Node3D) -> Node3D:
 	var s := Node3D.new()
+	s.set_meta("egri_namlu", true)
 	parent.add_child(s)
 	Props.cyl(s, 0.022, 0.16, Vector3(0, -0.02, 0), Color("3a2418"), Vector3.ZERO, 6)
 	Props.ball(s, 0.03, Vector3(0, -0.11, 0), Color("c8a040"), Vector3(1, 0.8, 1), 6)

@@ -678,7 +678,29 @@ func _pick(kind: String) -> void:
 	# Yük sol elde (demet, toprak, meşale havada asılıydı); sağ elde eşya kalır
 	_carry.position.x = -absf(_carry.position.x)
 	player.free_hold = _carry.position + Vector3(0.0, 0.12, 0.06)
+	_tasi_model(kind)
 	_update_objective()
+
+
+## G38: taşınan yükün modeli ve onu saran eller
+func _tasi_model(kind: String) -> void:
+	match kind:
+		"bundle":
+			if EsyaModel.k38_el(_carry, "cali_demeti", Transform3D(Basis.from_euler(Vector3(0, 0, deg_to_rad(-90.0))), Vector3.ZERO), {"golge": false}) != null:
+				_carry.position = Vector3(0.0, -0.45, -0.62)
+				_carry.rotation.z = deg_to_rad(5.0)
+				SarEl.kucak(player, _carry, Vector3.RIGHT, 0.25, 0.135)
+		"earth":
+			if EsyaModel.k38(_carry, "esya_sepet", {"e": EsyaModel._DUZ_E, "kutu": AABB(Vector3(-0.21, -0.2, -0.21), Vector3(0.42, 0.36, 0.42)), "k": Vector3(1, 1, 1), "golge": false}) != null:
+				var yig := Node3D.new()
+				_carry.add_child(yig)
+				yig.position.y = 0.1
+				EsyaModel.k38_el(yig, "toprak_yigin", Transform3D.IDENTITY, {"golge": false})
+				_carry.position = Vector3(0.0, -0.41, -0.64)
+				SarEl.kucak(player, _carry, Vector3.ZERO, 0.0, 0.205, 0.05)
+		"torch":
+			if EsyaModel.mesale_elde(_carry):
+				SarEl.tak(player, _carry, {"p": Vector3(0, -0.06, 0.0), "e": Vector3(0, 0.94, -0.342), "r": 0.0215})
 
 
 func _drop_carry() -> void:
@@ -1051,6 +1073,8 @@ func _swing_hammer() -> void:
 		Props.cyl(_hammer, 0.025, 0.42, Vector3(0, 0.12, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(_hammer, Vector3(0.16, 0.07, 0.07), Vector3(0, 0.34, 0), Color("4a4a50"))
 		Props.strip_outlines(_hammer)
+		if EsyaModel.k38_alet(_hammer, "hammer", Vector3(0, 0.04, 0), 1.15) != null:
+			SarEl.tak(player, _hammer, {"p": Vector3(0, 0.04, 0), "r": 0.0185})
 	var tw := _hammer.create_tween()
 	tw.tween_property(_hammer, "rotation:x", deg_to_rad(-70.0), 0.08)
 	tw.tween_property(_hammer, "rotation:x", deg_to_rad(15.0), 0.07)

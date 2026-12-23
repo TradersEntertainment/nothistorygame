@@ -970,7 +970,7 @@ func _hold() -> void:
 		hud.bark("SPK_FIRUZ", "D33O_FZ_DRUM", 3.0)
 		await hud.say("SPK_GENOESE", "D33O_G_HASTE")
 	# Hediye: şarap şişesi uzatılır
-	var bottle := Props.cyl(genoese, 0.07, 0.32, Vector3(0.3, 1.1, 0.35), Color("3a5a2a"), Vector3(-20, 0, 0), 8)
+	var bottle := _sise(genoese)
 	var pick := await hud.choose(["UI_C33O_REFUSE", "UI_C33O_TAKE"], 0.0, 0)
 	gift = ["refuse", "take"][clampi(pick, 0, 1)]
 	GameState.flags["toll_hidden"] = hidden_found
@@ -983,8 +983,11 @@ func _hold() -> void:
 		await hud.say("SPK_TOLGA", "D33O_T_TAKE" if hidden_found else "D33O_T_TAKE_FAST")      # satır pazarlığı yalnız sandık bulunduysa
 		# Şişe Cenevizlinin elinden Tolga'nın sol eline geçer (kameraya ışınlanıp havada duruyordu), sonra heybeye
 		bottle.reparent(player.camera)
+		_sise_tut(bottle)
 		var bt := create_tween()
-		bt.tween_property(bottle, "position", Vector3(-0.28, -0.44, -0.55), 0.05 if Handover.instant() else 0.4).set_trans(Tween.TRANS_SINE)
+		bt.tween_property(bottle, "position", Vector3(-0.28, -0.44, -0.55) if not EsyaModel.K38 else Vector3(-0.23, -0.27, -0.52), 0.05 if Handover.instant() else 0.4).set_trans(Tween.TRANS_SINE)
+		if EsyaModel.K38:
+			bt.parallel().tween_property(bottle, "rotation", Vector3(-0.15, 0, 0.12), 0.05 if Handover.instant() else 0.4)
 		player.free_hold = Vector3(-0.28, -0.4, -0.55)
 		hud.bark("SPK_NIHAT", "D33O_N_TAKE" if hidden_found else "D33O_N_TAKE_FAST", 4.0)
 		await get_tree().create_timer(1.4, false).timeout
@@ -992,6 +995,29 @@ func _hold() -> void:
 		bottle.queue_free()
 		player.free_hold = Vector3.INF
 	# Mühür: kâğıda kırmızı damga
+	var paper := _damga_kagit()
+	await get_tree().create_timer(1.2, false).timeout
+	paper.queue_free()
+	player.free_hold = Vector3.INF
+
+
+## Cenevizlinin şarabı: hasır sargılı şişe, elinde (eskiden koyu yeşil silindir)
+func _sise(par: Node3D) -> Node3D:
+	var b := Node3D.new()
+	par.add_child(b)
+	b.position = Vector3(0.3, 1.1, 0.35)
+	b.rotation_degrees = Vector3(-20, 0, 0)
+	Props.cyl(b, 0.07, 0.32, Vector3.ZERO, Color("3a5a2a"), Vector3.ZERO, 8)
+	EsyaModel.k38_el(b, "sarap_sisesi")
+	return b
+
+
+func _sise_tut(b: Node3D) -> void:
+	if EsyaModel.K38 and EsyaModel.acik():
+		SarEl.tak(player, b, {"p": Vector3(0, -0.02, 0), "r": 0.047})
+
+
+func _damga_kagit() -> Node3D:
 	var paper := Node3D.new()
 	paper.position = Vector3(-0.05, -0.3, -0.55)
 	player.camera.add_child(paper)
@@ -1003,9 +1029,17 @@ func _hold() -> void:
 	seal.create_tween().tween_property(seal, "scale", Vector3.ONE, 0.2)
 	Audio.sfx("stamp", -4.0, 1.0)
 	Props.strip_outlines(paper)
-	await get_tree().create_timer(1.2, false).timeout
-	paper.queue_free()
-	player.free_hold = Vector3.INF
+	if EsyaModel.k38_el(paper, "gumruk_kagidi", Transform3D.IDENTITY, {"golge": false}) != null:
+		paper.position.y = -0.21
+		paper.rotation = Vector3(deg_to_rad(-24.0), deg_to_rad(8.0), deg_to_rad(4.0))
+		var mu := Node3D.new()
+		paper.add_child(mu)
+		mu.position = Vector3(0.075, -0.05, 0.003)
+		EsyaModel.k38_el(mu, "mum_muhur", Transform3D.IDENTITY, {"golge": false})
+		mu.scale = Vector3(0.1, 0.1, 1.0)
+		mu.create_tween().tween_property(mu, "scale", Vector3.ONE, 0.2)
+		SarEl.tak(player, paper, {"p": Vector3(-0.1, -0.07, 0.003), "e": Vector3(0.8, 0.6, 0), "kart": true})
+	return paper
 
 
 # ================================================================ 3. uyarı atışı (26 Kasım)

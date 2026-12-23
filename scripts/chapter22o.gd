@@ -729,6 +729,8 @@ func _hammer_show(on: bool) -> void:
 		Props.cyl(_hammer, 0.016, 0.32, Vector3(0, 0.1, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(_hammer, Vector3(0.045, 0.045, 0.12), Vector3(0, 0.26, -0.02), Color("5a5a5e"))
 		Props.strip_outlines(_hammer)
+		if EsyaModel.k38_alet(_hammer, "hammer") != null:
+			SarEl.tak(player, _hammer, {"r": 0.0165})
 	if _hammer:
 		_hammer.visible = on
 	# Sol el çekici tutar (kameraya asılı duruyordu)
@@ -961,7 +963,12 @@ func _take(kind: String) -> void:
 	if kind == "basket":
 		EsyaModel.degistir(_carry, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "golge": false})
 	elif kind != "hide":
-		EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})
+		if not EsyaModel.kova_elde(_carry):
+			EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})
+	elif EsyaModel.k38(_carry, "esya_durulmus_deri", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0), "y": "merkez", "golge": false}) != null:
+		_carry.position = Vector3(0.0, -0.44, -0.62)
+		_carry.rotation.z = deg_to_rad(-6.0)
+		SarEl.kucak(player, _carry, Vector3.RIGHT, 0.27, 0.145)
 	player.free_hold = _carry.position + Vector3(-0.14, 0.14, 0.06)    # sol el yükü tutar
 	player.speed_mult = _carry_mult
 	Carry.attach(player, _carry, {"weight": 0.75, "balance": kind == "bucket"})

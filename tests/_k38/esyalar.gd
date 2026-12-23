@@ -44,7 +44,9 @@ func _ready() -> void:
 		"giy": ["giy:p:lamp", "giy:p:flashlight", "giy:p:cross", "giy:p:censer", "giy:p:fanari", "giy:p:rod", "giy:p:spear", "giy:s:handgun", "havlu:pole_model", "havlu:letter_model"],
 		"el": ["hand:letter_model", "hand:kaftan_model", "hand:apron_model", "hand:card_model:sigorta", "hand:card_model:buro", "hand:tea_glass", "hand:rifle_model", "hand:form_model",
 		"bolum:chapter10z:_plate_model", "bolum:chapter10z:_spoon_model", "bolum:chapter10a:_pen_model", "bolum:chapter10a:_nusha_model", "bolum:chapter43o:_remote_model",
-		"bolum:chapter1:_slipper_model", "items:camera_print", "items:open_book", "bolum:interlude_edirne:_cube:1", "m:uvendire", "m:olta_kamisi", "m:not_yapragi", "m:davul_tokmagi", "m:davul_cubugu", "m:testi", "m:yontma_sopasi", "m:sopa_ucu", "m:lokma", "m:kamis_kalem", "m:kova", "m:yag_kovasi", "m:acik_defter", "m:buro_kimligi", "m:dosya", "m:kazik", "m:harita_rulosu", "m:police", "m:banknot", "m:not_kagidi", "m:kil_bardak", "m:corba_kasesi", "m:leblebi_kasesi", "m:et_sisi", "m:beyaz_bayrak", "m:davul", "m:tur_bayragi", "m:arkeolog_fircasi"]}
+		"bolum:chapter1:_slipper_model", "items:camera_print", "items:open_book", "bolum:interlude_edirne:_cube:1", "m:uvendire", "m:olta_kamisi", "m:not_yapragi", "m:davul_tokmagi", "m:davul_cubugu", "m:testi", "m:yontma_sopasi", "m:sopa_ucu", "m:lokma", "m:kamis_kalem", "m:kova", "m:yag_kovasi", "m:acik_defter", "m:buro_kimligi", "m:dosya", "m:kazik", "m:harita_rulosu", "m:police", "m:banknot", "m:not_kagidi", "m:kil_bardak", "m:corba_kasesi", "m:leblebi_kasesi", "m:et_sisi", "m:beyaz_bayrak", "m:davul", "m:tur_bayragi", "m:arkeolog_fircasi"],
+		"tasi": ["m:zil", "m:hasir_rulo", "m:kutuk", "m:direk", "m:catal_sirik", "m:mum_tabagi", "m:pranga", "m:cali_demeti", "m:kum_kovasi", "m:bos_kova", "m:tahta_kilic_egri", "m:tahta_kilic_duz",
+		"m:halat_duz", "m:balyoz_sap", "m:balyoz_bas", "m:sancak_sarili", "m:barut_boynuzu", "m:tufek_harbisi"]}
 	var liste: Array = K[_arg("kume", "alet")]
 	var sut := int(_arg("sut", "6"))
 	var sat := (liste.size() + sut - 1) / sut

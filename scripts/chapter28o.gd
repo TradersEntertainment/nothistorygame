@@ -803,13 +803,20 @@ func _hammer_in(st: Node3D, depth: float) -> void:
 	var hm := Node3D.new()
 	hm.set_meta("transient", true)
 	player.camera.add_child(hm)
-	var handle := Props.cyl(hm, 0.016, 1.0, Vector3(0, 0.5, 0), Color("6a4a2c"), Vector3.ZERO, 6)
+	var handle: Node3D = Props.cyl(hm, 0.016, 1.0, Vector3(0, 0.5, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	var head := Node3D.new()
 	hm.add_child(head)
 	Props.cyl(head, 0.06, 0.18, Vector3.ZERO, Color("8a6a44"), Vector3(0, 0, 90), 9)
 	for sx: float in [-0.08, 0.08]:
 		Props.cyl(head, 0.062, 0.02, Vector3(sx, 0, 0), Color("3a3634"), Vector3(0, 0, 90), 9)
 	Props.strip_outlines(hm)
+	if EsyaModel.k38_el(head, "balyoz_bas", Transform3D.IDENTITY, {"golge": false}) != null:
+		handle.queue_free()
+		handle = Node3D.new()
+		hm.add_child(handle)
+		EsyaModel.k38_el(handle, "balyoz_sap", Transform3D.IDENTITY, {"golge": false})
+		SarEl.tak(player, hm, {"r": 0.0185, "sag": true})
+		SarEl.tak(player, hm, {"p": Vector3(0, 0.28, 0), "r": 0.0175})
 	hm.set_meta("handle", handle)
 	hm.set_meta("head", head)
 	player.stow_hands(true)
@@ -884,6 +891,14 @@ func _stake_hold(delta: float) -> void:
 	var want := Vector3(clampf(-dyaw / maxf(delta, 0.001) * 0.02, -0.06, 0.06), bob - 0.01 * clampf(hv / 3.0, 0.0, 1.0), 0)
 	_stake_sway = _stake_sway.lerp(want, clampf(delta * 6.0, 0.0, 1.0)) if delta > 0.0 else want
 	player.hold_both(Vector3(0.3, -0.14, -0.74) + _stake_sway * 0.7, Vector3(0.34, -0.22, -0.54) + _stake_sway)
+	if _carry != null and _carry.has_node("SarElSag"):
+		# G38: eller kazığa bağlı (SarEl); kazığın yeri doğrudan iki tutuş noktasından
+		var ar := Vector3(0.34, -0.22, -0.5) + _stake_sway
+		var on := Vector3(0.27, -0.13, -0.73) + _stake_sway * 0.7
+		var y := (on - ar).normalized()
+		var x := y.cross(Vector3.UP).normalized()
+		_carry.transform = Transform3D(Basis(x, y, x.cross(y)), ar)
+		return
 	_fit_fists(_carry)
 
 
@@ -921,12 +936,19 @@ func _pick(what: String) -> void:
 		_stake_hold(0.0)
 		_fit_fists(_carry)
 		player.speed_mult = 0.85
+		if EsyaModel.k38_el(_carry, "kazik_uzun", Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0)), {"golge": false}) != null:
+			SarEl.tak(player, _carry, {"r": 0.035, "sag": true, "omuz": Vector3(0.5, -0.5, 0.0)})
+			SarEl.tak(player, _carry, {"p": Vector3(0, 0.24, 0), "r": 0.034})
+			_stake_hold(0.0)
 	else:
 		_carry.position = Vector3(0.0, -0.6, -1.0)
 		Props.cyl(_carry, 0.22, 1.6, Vector3.ZERO, Color("8a6a44"), Vector3(0, 0, 90), 10)
 		player.free_hold = Vector3(-0.45, -0.5, -0.9)      # kütüğün sol ucu sol elde
 		player.speed_mult = 0.65
 	Props.strip_outlines(_carry)
+	if what != "stake" and EsyaModel.k38_el(_carry, "kutuk", Transform3D(Basis.from_euler(Vector3(0, 0, deg_to_rad(90.0))).scaled(Vector3(0.78, 0.7, 0.7)), Vector3.ZERO), {"golge": false}) != null:
+		_carry.position = Vector3(0.0, -0.47, -0.68)
+		SarEl.kucak(player, _carry, Vector3.RIGHT, 0.3, 0.152)
 	if what != "stake":
 		Carry.attach(player, _carry, {"weight": 0.95})
 	Audio.sfx("land_pot", -10.0, 0.7)

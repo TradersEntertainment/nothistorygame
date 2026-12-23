@@ -564,6 +564,8 @@ func _give_pick() -> void:
 	Props.cyl(_pick, 0.018, 0.5, Vector3(0, 0.16, 0), Color("6a4a2a"), Vector3.ZERO, 6)
 	Props.box(_pick, Vector3(0.32, 0.04, 0.04), Vector3(0, 0.4, 0), Color("6a6e74"))
 	Props.strip_outlines(_pick)
+	if EsyaModel.k38_alet(_pick, "pickaxe", Vector3.ZERO, 0.75) != null:
+		SarEl.tak(player, _pick, {"r": 0.017})
 	player.free_hold = Vector3(-0.24, -0.34, -0.55)
 
 
@@ -601,6 +603,11 @@ func _on_interact(id: String) -> void:
 		_beam.position = Vector3(0.3, -0.42, -0.9)
 		Props.cyl(_beam, 0.08, 2.0, Vector3.ZERO, Color("6a4a2c"), Vector3(80, 25, 0), 6)
 		Props.strip_outlines(_beam)
+		if EsyaModel.k38_el(_beam, "direk", Transform3D(Basis.from_euler(Vector3(deg_to_rad(80.0), deg_to_rad(12.0), 0)), Vector3.ZERO), {"golge": false}) != null:
+			_beam.position = Vector3(0.26, -0.3, -0.72)
+			SarEl.tak(player, _beam, {"p": Vector3(0.021, 0.018, 0.1), "e": Vector3(-0.204, -0.17, -0.964), "r": 0.078, "sag": true, "omuz": Vector3(0.7, -0.5, 0.0)})
+			# Sol el önde, direğin altından
+			SarEl.tak(player, _beam, {"p": Vector3(-0.055, -0.045, -0.26), "e": Vector3(-0.204, -0.17, -0.964), "r": 0.078, "olc": false})
 		player.free_hold = Vector3(-0.05, -0.36, -0.7)
 		player.speed_mult = 0.75
 		Carry.attach(player, _beam, {"weight": 0.8})

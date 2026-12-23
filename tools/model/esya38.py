@@ -18,9 +18,12 @@ def _hex(h):
     return [(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in c] + [1.0]
 
 
-def boya(ad, taban, koyu=None, acik=None, damar=None, leke=9.0, golge=0.55, kenar=0.45, kenar_renk=None, isik=0.0, cizgi=None, baski=None):
+def boya(ad, taban, koyu=None, acik=None, damar=None, leke=9.0, golge=0.55, kenar=0.45, kenar_renk=None, isik=0.0, cizgi=None, baski=None,
+         ince=None, kabuk=None, saz=None):
     """damar: (x, y, z) germe: küçük eksen boyunca uzayan çizgi (ahşap, kumaş). leke: fırça lekesinin sıklığı (eşya boyuna göre).
-    cizgi: (renk, eksen, sıklık, kalınlık) boyalı yivler. isik > 0: ışıyan malzeme (pişmez)"""
+    cizgi: (renk, eksen, sıklık, kalınlık) boyalı yivler. isik > 0: ışıyan malzeme (pişmez).
+    Yakın bakışın ince katmanları (birim: metrede tekrar): ince: ((x, y, z), güç) keskin damar çizgileri; kabuk: ((x, y, z), güç) ağaç kabuğu
+    plakaları ve çatlakları; saz: (çevredeki saz sayısı, güç) Z çevresinde yan yana sazlar, her biri kendi tonunda"""
     m = bpy.data.materials.new(ad)
     m.use_nodes = True
     nt = m.node_tree
@@ -63,6 +66,68 @@ def boya(ad, taban, koyu=None, acik=None, damar=None, leke=9.0, golge=0.55, kena
         r2.color_ramp.elements[1].position, r2.color_ramp.elements[1].color = 0.62, (1.12, 1.12, 1.12, 1)
         L(n2.outputs[0], r2.inputs[0])
         renk = _karis(nt, "MULTIPLY", 0.75, renk, r2.outputs[0])
+    if kabuk:
+        (kx, ky, kz), guc = kabuk
+        gz = N("ShaderNodeTexNoise")                   # çatlağın dalgası
+        gz.inputs["Scale"].default_value = 1.0
+        gz.inputs["Detail"].default_value = 3.0
+        m4 = N("ShaderNodeMapping")
+        m4.inputs["Scale"].default_value = (kx * 1.6, ky * 1.6, kz * 2.2)
+        L(tc.outputs["Object"], m4.inputs["Vector"])
+        L(m4.outputs[0], gz.inputs["Vector"])
+        m3 = N("ShaderNodeMapping")
+        m3.inputs["Scale"].default_value = (kx, ky, kz)
+        L(tc.outputs["Object"], m3.inputs["Vector"])
+        tp = N("ShaderNodeVectorMath")
+        tp.operation = "MULTIPLY_ADD"
+        tp.inputs[1].default_value = (0.7, 0.7, 0.7)
+        L(gz.outputs["Color"], tp.inputs[0])
+        L(m3.outputs[0], tp.inputs[2])
+        for tur, uc in (("DISTANCE_TO_EDGE", ((0.0, 0.2), (0.07, 0.55), (0.17, 1.0), (0.4, 1.16))), ("F1", ((0.0, 0.74), (0.5, 1.0), (1.0, 1.2)))):
+            vo = N("ShaderNodeTexVoronoi")
+            vo.feature = tur
+            vo.inputs["Scale"].default_value = 1.0
+            L(tp.outputs[0], vo.inputs["Vector"])
+            if tur == "F1":
+                sc_ = N("ShaderNodeSeparateColor")
+                L(vo.outputs["Color"], sc_.inputs[0])
+                renk = _karis(nt, "MULTIPLY", guc, renk, _tonlu(nt, sc_.outputs[0], uc))
+            else:
+                renk = _karis(nt, "MULTIPLY", guc, renk, _tonlu(nt, vo.outputs["Distance"], uc))
+    if saz:
+        adet, guc = saz
+        sx = N("ShaderNodeSeparateXYZ")
+        L(tc.outputs["Object"], sx.inputs[0])
+        ac = _mat(nt, "MULTIPLY_ADD", _mat(nt, "ARCTAN2", sx.outputs[1], sx.outputs[0]), adet / TAU, adet)
+        dal = N("ShaderNodeTexNoise")                  # sazlar ip gibi düz değil
+        dal.inputs["Scale"].default_value = 1.0
+        md = N("ShaderNodeMapping")
+        md.inputs["Scale"].default_value = (9, 9, 5)
+        L(tc.outputs["Object"], md.inputs["Vector"])
+        L(md.outputs[0], dal.inputs["Vector"])
+        ac = _mat(nt, "ADD", ac, _mat(nt, "MULTIPLY", dal.outputs[0], 1.6))
+        no = _mat(nt, "FLOOR", ac)
+        fr = _mat(nt, "FRACT", ac)
+        wn = N("ShaderNodeTexWhiteNoise")
+        wn.noise_dimensions = "2D"
+        boyu = _mat(nt, "FLOOR", _mat(nt, "MULTIPLY_ADD", sx.outputs[2], 2.6, _mat(nt, "MULTIPLY", no, 0.37)))
+        cb = N("ShaderNodeCombineXYZ")
+        L(no, cb.inputs[0])
+        L(boyu, cb.inputs[1])
+        L(cb.outputs[0], wn.inputs["Vector"])
+        renk = _karis(nt, "MULTIPLY", guc, renk, _tonlu(nt, wn.outputs["Value"], ((0.0, 0.62), (0.5, 0.98), (1.0, 1.2))))
+        renk = _karis(nt, "MULTIPLY", guc, renk, _tonlu(nt, _mat(nt, "ABSOLUTE", _mat(nt, "SUBTRACT", fr, 0.5)), ((0.0, 1.14), (0.3, 1.0), (0.42, 0.62), (0.5, 0.34))))
+    if ince:
+        for q, g_ in ((1.0, ince[1]), (2.7, ince[1] * 0.6)):
+            m5 = N("ShaderNodeMapping")
+            m5.inputs["Scale"].default_value = [c * q for c in ince[0]]
+            L(tc.outputs["Object"], m5.inputs["Vector"])
+            n5 = N("ShaderNodeTexNoise")
+            n5.inputs["Scale"].default_value = 1.0
+            n5.inputs["Detail"].default_value = 2.0
+            n5.inputs["Distortion"].default_value = 0.35
+            L(m5.outputs[0], n5.inputs["Vector"])
+            renk = _karis(nt, "MULTIPLY", g_, renk, _tonlu(nt, n5.outputs[0], ((0.34, 0.42), (0.43, 0.86), (0.55, 1.0), (0.68, 1.2))))
     if cizgi:
         cr, eks, sik, kal = cizgi
         sx = N("ShaderNodeSeparateXYZ")
@@ -125,6 +190,20 @@ def boya(ad, taban, koyu=None, acik=None, damar=None, leke=9.0, golge=0.55, kena
     m["isik"] = isik
     m["taban"] = taban
     return m
+
+
+def _tonlu(nt, giris, uclar):
+    """Gri çarpan rampası: ((konum, değer), ...)"""
+    n = nt.nodes.new("ShaderNodeValToRGB")
+    e = n.color_ramp.elements
+    while len(e) < len(uclar):
+        e.new(0.5)
+    for q, (k, v) in zip(sorted(range(len(e)), key=lambda i: e[i].position), sorted(uclar)):
+        e[q].color = (v, v, v, 1)
+    for i, (k, v) in enumerate(sorted(uclar)):
+        e[i].position, e[i].color = k, (v, v, v, 1)
+    nt.links.new(giris, n.inputs[0])
+    return n.outputs[0]
 
 
 def _mat(nt, op, a, b=None, c=None):
@@ -965,6 +1044,80 @@ def not_kagidi():
     return _kagit("not_kagidi", w, h, b, dict(KAGIT, taban="#f3ead0", koyu="#ddcfa9", acik="#fbf6e6"), kvr=0.005, kose=0.25, seg=(26, 20))
 
 
+def _yazi(w, z0, z1, adim, tohum, renk="#4a3524", ic=0.022):
+    """El yazısı satırları: her satır değişik boyda kelime lekeleri"""
+    rn, b = random.Random(tohum), []
+    z = z1
+    while z > z0:
+        x = -w / 2 + ic + rn.uniform(0, 0.004)
+        son = w / 2 - ic - rn.uniform(0, 0.03)
+        while x < son:
+            u = rn.uniform(0.009, 0.026)
+            b.append((renk, x, min(x + u, son), z, z + rn.uniform(0.0016, 0.0027)))
+            if rn.random() < 0.6:
+                q = x + u * rn.uniform(0.2, 0.7)
+                b.append((renk, q, q + 0.0011, z - 0.0016, z + rn.uniform(0.0035, 0.006)))
+            x += u + rn.uniform(0.003, 0.006)
+        z -= adim
+    return b
+
+
+ESKI_KAGIT = dict(KAGIT, taban="#e6d6b0", koyu="#cbb685", acik="#f1e6c8", ince=((120, 120, 120), 0.22))
+
+
+def gumruk_kagidi():
+    """Geçiş kâğıdı (26 x 20 cm, 1453): el yazısı satırlar, sol üstte kırmızı baş harf; mühür ayrı (mum_muhur)"""
+    w, h = 0.26, 0.2
+    b = _yazi(w, -0.045, 0.045, 0.0125, 4)
+    b += [("#8e2f26", -0.106, -0.092, 0.058, 0.074), ("#5a4028", -0.086, 0.05, 0.063, 0.0665), ("#5a4028", -0.1, -0.03, -0.075, -0.0725)]
+    return _kagit("gumruk_kagidi", w, h, b, ESKI_KAGIT, kvr=0.005, kose=0.18, seg=(24, 20))
+
+
+def yol_tezkiresi():
+    """Davud'un tezkiresi (20 x 26 cm): üstte tuğra gibi mavi yaldızlı şekil, altında satırlar; mühür ayrı (mum_muhur)"""
+    w, h = 0.2, 0.26
+    b = _yazi(w, -0.035, 0.05, 0.0135, 9)
+    b += [("#2c4a78", -0.034, 0.03, 0.078, 0.0815), ("#2c4a78", -0.02, -0.0165, 0.078, 0.112), ("#2c4a78", -0.007, -0.0035, 0.078, 0.114), ("#2c4a78", 0.006, 0.0095, 0.078, 0.11), ("#b98a30", -0.04, 0.036, 0.0725, 0.0745)]
+    return _kagit("yol_tezkiresi", w, h, b, ESKI_KAGIT, kvr=0.006, kose=0.2, seg=(20, 24))
+
+
+def kalkan_kolcagi():
+    """Kalkanın arkasındaki deri kolçak (17 cm): kemer gibi kabarık çift kat deri, iki ucunda perçinli deri yama. Yüzü glTF +Z, ortası +4,7 cm"""
+    p = Parca("kalkan_kolcagi")
+    d, k, m = p.m("deri", taban="#6b4028", koyu="#3c2114", acik="#93613e", damar=(8, 60, 60), leke=16, ince=((260, 260, 260), 0.35)), p.m("yama", taban="#553220", koyu="#321b10", acik="#77492e", leke=16), p.m("percin", **BRONZ)
+    M = R("X", 90)
+    yol = [(-0.092, 0, 0.004), (-0.078, 0, 0.006), (-0.064, 0, 0.018), (-0.05, 0, 0.036), (-0.032, 0, 0.0455), (0, 0, 0.0475), (0.032, 0, 0.0455), (0.05, 0, 0.036), (0.064, 0, 0.018), (0.078, 0, 0.006), (0.092, 0, 0.004)]
+    p.boru(yol, [0.013, 0.014, 0.0135, 0.0128, 0.0125, 0.0125, 0.0125, 0.0128, 0.0135, 0.014, 0.013], d, n=12, basik=0.62, el=0.06, donusum=M)
+    for x in (-1, 1):
+        p.kutu((0.046, 0.046, 0.006), k, pah=0.0022, seg=2, el=0.0008, bol=2, donusum=M @ T(x * 0.09, 0, 0.003))
+        for y in (-0.015, 0.015):
+            for xx in (0.078, 0.103):
+                p.kure(0.0042, m, (1, 1, 0.6), n=8, donusum=M @ T(x * xx, y, 0.0068))
+    return p
+
+
+def mum_muhur():
+    """Balmumu mühür (çap 6,6 cm): taşmış kenar, ortada basılmış halka ve haç yerine sekiz kollu yıldız. Yüzü glTF +Z"""
+    p = Parca("mum_muhur")
+    k, i_ = p.m("mum", taban="#a8252b", koyu="#6e1218", acik="#d4494a", kenar_renk="#ef8a80", kenar=0.7, leke=14), p.m("iz", taban="#7f171d", koyu="#5a0d13", acik="#a02a2e", golge=0.7)
+    M = R("X", 90)
+    n = 30
+    def f(u, v):
+        A = TAU * v
+        kn = 1.0 + 0.09 * noise.noise(Vector((math.cos(A) * 1.6, math.sin(A) * 1.6, 3))) + 0.05 * noise.noise(Vector((math.cos(A) * 4, math.sin(A) * 4, 8)))
+        r = 0.033 * u
+        prof = 0.0042 if u < 0.62 else 0.0042 + 0.0034 * math.sin(math.pi * min(1.0, (u - 0.62) / 0.36)) ** 0.8
+        if u >= 0.999:
+            prof = 0.0
+        q = r * (1 + (kn - 1) * u)
+        return (q * math.cos(A), q * math.sin(A), prof)
+    p.yuzey(f, 13, n, k, donusum=M)
+    p.halka(0.0175, 0.0008, i_, n=28, m=5, donusum=M @ T(0, 0, 0.0043))
+    for j in range(4):
+        p.boru([(-0.0135, 0, 0), (0, 0, 0.0006), (0.0135, 0, 0)], [0.0005, 0.0014, 0.0005], k, n=5, donusum=M @ T(0, 0, 0.0043) @ R("Z", 45 * j))
+    return p
+
+
 def harita_rulosu():
     """Kolomb'un haritası: iki ucu açılmış parşömen rulo (45 cm), içinde deniz mavisi kıyılar, ortada kırmızı mühürlü kurdele"""
     p = Parca("harita_rulosu")
@@ -1024,6 +1177,27 @@ def kazik():
         r = 0.0172 * (1 - u) ** 0.82 * (math.cos(math.pi / 5) / math.cos(kk) * 0.6 + 0.45) + 0.0004
         return (yol[0][0] + r * math.cos(a), yol[0][1] + r * math.sin(a), z)
     p.yuzey(uc, 14, 30, o)
+    return p
+
+
+def kazik_uzun():
+    """Sivri kazık (1,5 m, çap 7 cm): kabuğu yer yer duran gövde, balta izli sivri uç yukarıda, ezilmiş baş altta. Eksen Z, kök ortada"""
+    p = Parca("kazik_uzun")
+    k, o = p.m("kabuk", taban="#8a6843", koyu="#573d25", acik="#b18c5e", damar=(45, 45, 5), leke=9, golge=0.7, kabuk=((70, 70, 14), 0.6), ince=((260, 260, 12), 0.6)), p.m("odun", taban="#e0c48e", koyu="#b9935a", acik="#f4e2b4", damar=(80, 80, 6))
+    yol, rs = [], []
+    for i in range(29):
+        t = i / 28
+        yol.append((0.014 * noise.noise(Vector((t * 3, 2.1, 0))), 0.014 * noise.noise(Vector((t * 3, 8.3, 0))), -0.745 + 1.24 * t))
+        rs.append((0.036 - 0.005 * t) * (1 + 0.07 * noise.noise(Vector((t * 9, 5, 0))) + sum(0.2 * math.exp(-((t - c) / 0.016) ** 2) for c in (0.62, 0.81))))
+    p.boru(yol, rs, k, n=16, el=0.12, tohum=9)
+    x0, y0 = yol[-1][0], yol[-1][1]
+    def uc(u, v):
+        A = TAU * v
+        kk = ((A + math.pi / 6) % (TAU / 6)) - math.pi / 6
+        r = 0.0325 * (1 - u) ** 0.86 * (math.cos(math.pi / 6) / math.cos(kk) * 0.55 + 0.47) + 0.0006
+        return (x0 + r * math.cos(A), y0 + r * math.sin(A), 0.49 + 0.26 * u)
+    p.yuzey(lambda u, v: uc(u, 1 - v), 14, 30, o)
+    p.torna([(0.0, -0.752), (0.02, -0.7535), (0.034, -0.749), (0.0375, -0.738), (0.0365, -0.725)], o, n=18, kapak=False, donusum=T(yol[0][0], yol[0][1], 0), el=0.0014)
     return p
 
 
@@ -1456,7 +1630,7 @@ def zil():
 def hasir_rulo():
     """Dürülmüş hasır (boy 1,1 m, çap 30 cm): sarmal kat kat, uçları saçaklı, iki ip bağı. Eksen Z, kök ortada"""
     p = Parca("hasir_rulo")
-    h, h2, i_ = p.m("hasir", taban="#c4a566", koyu="#8f7138", acik="#e2c98c", damar=(9, 9, 190), leke=7, golge=0.7), p.m("hasirkoyu", taban="#a98648", koyu="#735626", acik="#cdac6c", damar=(9, 9, 190), golge=0.8), p.m("ip", taban="#8a6a42", koyu="#5c4326", acik="#b08e60", damar=(30, 30, 300))
+    h, h2, i_ = p.m("hasir", taban="#c4a566", koyu="#8f7138", acik="#e2c98c", leke=7, golge=0.7, saz=(130, 0.85), ince=((330, 330, 16), 0.45)), p.m("hasirkoyu", taban="#a98648", koyu="#735626", acik="#cdac6c", golge=0.8, ince=((200, 200, 500), 0.6)), p.m("ip", taban="#8a6a42", koyu="#5c4326", acik="#b08e60", damar=(30, 30, 300), ince=((200, 200, 520), 0.6))
     tur, R0, R1, B = 4.6, 0.035, 0.150, 0.55
     def f(u, v, ic=0.0):
         A = TAU * tur * u
@@ -1465,7 +1639,11 @@ def hasir_rulo():
         s_ = 1.0 - 0.035 * sum(math.exp(-((z - c) / 0.05) ** 2) for c in (-0.27, 0.27)) * (u ** 2)
         z += 0.006 * noise.noise(Vector((A * 0.7, 3.1 * (1 if v > 0.5 else -1), 0))) * (abs(v - 0.5) * 2) ** 6
         return (r * s_ * math.cos(A), r * s_ * math.sin(A) * 0.94, z)
-    p.yuzey(f, 92, 6, h, kal=0.011)
+    # Dış kat boydan boya; iç katlar yalnız uçlarda (görünmeyen iç yüz dokunun beşte dördünü yiyordu, dış yüz bulanıktı)
+    u1 = 1.0 - 1.06 / tur
+    p.yuzey(lambda u, v: f(u1 + (1 - u1) * u, v), 30, 6, h, kal=0.011)
+    for v0, v1 in ((0.0, 0.07), (0.93, 1.0)):
+        p.yuzey(lambda u, v: f(u1 * u, v0 + (v1 - v0) * v), 66, 1, h, kal=0.011)
     # Dokuma sırtları: dış katta eksene dik ince kabarıklar yerine boyuna çözgü ipleri
     for z in (-0.5, -0.4, -0.1, 0.1, 0.4, 0.5):
         p.boru([((R1 + 0.0055) * math.cos(TAU * k / 30), (R1 + 0.0055) * 0.94 * math.sin(TAU * k / 30), z) for k in range(0, 31, 2)], 0.0032, h2, n=4)
@@ -1523,20 +1701,20 @@ def _govde(ad, L, r0, r1, kabuk, odun, budak, egri, el, n=22, adim=26, tohum=2, 
 
 def kutuk():
     """Kızak kütüğü (1,6 m, çap 44 cm): kabuklu, budaklı, uçlarında yaş halkaları. Eksen Z, kök ortada"""
-    return _govde("kutuk", 1.6, 0.218, 0.205, dict(taban="#7a5a3a", koyu="#46301d", acik="#a5825a", damar=(26, 26, 4), leke=7, golge=0.75),
-                  dict(taban="#d0a467", koyu="#a87c44", acik="#e8c890", leke=16), [(0.24, 0.9, 0.22), (0.62, 3.7, 0.2), (0.8, 5.4, 0.16)], 0.02, 0.085, n=30, adim=30)
+    return _govde("kutuk", 1.6, 0.218, 0.205, dict(taban="#7a5a3a", koyu="#46301d", acik="#a5825a", damar=(26, 26, 4), leke=7, golge=0.75, kabuk=((34, 34, 5), 0.9), ince=((190, 190, 14), 0.5)),
+                  dict(taban="#d0a467", koyu="#a87c44", acik="#e8c890", leke=16, ince=((150, 150, 150), 0.35)), [(0.24, 0.9, 0.22), (0.62, 3.7, 0.2), (0.8, 5.4, 0.16)], 0.02, 0.085, n=30, adim=30)
 
 
 def direk():
     """Lağım direği (2 m, çap 16 cm): kabuğu soyulmuş, baltayla düzeltilmiş. Eksen Z, kök ortada"""
-    return _govde("direk", 2.0, 0.082, 0.074, dict(taban="#a57c4c", koyu="#765330", acik="#c89f6b", damar=(60, 60, 5), leke=8, golge=0.6),
-                  dict(taban="#d6b078", koyu="#b28a50", acik="#eccf98", leke=16), [(0.3, 2.2, 0.16), (0.7, 5.0, 0.14)], 0.014, 0.06, n=18, adim=30, tohum=6, capuc=0.003)
+    return _govde("direk", 2.0, 0.082, 0.074, dict(taban="#a57c4c", koyu="#765330", acik="#c89f6b", damar=(60, 60, 5), leke=8, golge=0.6, ince=((210, 210, 7), 0.8)),
+                  dict(taban="#d6b078", koyu="#b28a50", acik="#eccf98", leke=16, ince=((170, 170, 170), 0.35)), [(0.3, 2.2, 0.16), (0.7, 5.0, 0.14)], 0.014, 0.06, n=18, adim=30, tohum=6, capuc=0.003)
 
 
 def catal_sirik():
     """Merdiven iten çatal sırık (2,5 m): elle yontulmuş sap, demir kovan, iki eğri çatal kolu. Kök elde (z 0), uç +Z"""
     p = Parca("catal_sirik")
-    a, d, k = p.m("ahsap", **AHSAP), p.m("demir", **DEMIR), p.m("kararmis", **dict(AHSAP, taban="#5c4029", koyu="#3a2718", acik="#7c5a3c"))
+    a, d, k = p.m("ahsap", **dict(AHSAP, ince=((230, 230, 8), 0.75))), p.m("demir", **DEMIR), p.m("kararmis", **dict(AHSAP, taban="#5c4029", koyu="#3a2718", acik="#7c5a3c", ince=((230, 230, 8), 0.6)))
     _sirik(p, 0.16, 2.08, 0.034, a, egri=0.006, n=14, adim=20)
     _sirik(p, -0.24, 0.165, 0.0355, k, egri=0.002, n=14, adim=6)
     p.torna([(0.0, -0.256), (0.02, -0.254), (0.034, -0.244), (0.0365, -0.23), (0.0352, -0.2)], k, n=16)
@@ -1573,34 +1751,89 @@ def mum_tabagi():
 
 
 def pranga():
-    """Bilek prangası: iki dövme demir halka (kilit dili, perçin) ve aradaki dokuz baklalı sarkık zincir. Kök ortada, eksen X"""
+    """Bilek prangası: iki dövme demir halka (kilit dili, perçin; ekseni ön kol boyunca, Y) ve aradaki sarkık zincir. Kök ortada, halkalar X'te +-0,11"""
     p = Parca("pranga")
     d, d2 = p.m("demir", **DEMIR), p.m("pasli", **dict(DEMIR, taban="#5b4a40", koyu="#38291f", acik="#80695a"))
     for x in (-1, 1):
-        prof = [(0.047, -0.02), (0.0535, -0.021), (0.0565, -0.016), (0.0572, 0.0), (0.0565, 0.016), (0.0535, 0.021), (0.047, 0.02), (0.0462, 0.0), (0.047, -0.02)]
-        p.torna(prof, d, n=30, kapak=False, donusum=T(x * 0.13, 0, 0) @ R("Y", 90), el=0.0012, tohum=3 + x)
-        p.kutu((0.03, 0.02, 0.017), d2, pah=0.003, donusum=T(x * 0.13, 0, -0.062))       # kilit dili
-        for q in (-0.009, 0.009):
-            p.kure(0.0042, d, (1, 1, 1), n=8, donusum=T(x * 0.13 + q, -0.0105, -0.062))
-        p.kutu((0.024, 0.012, 0.014), d2, pah=0.003, donusum=T(x * 0.13, 0, 0.0605))
-        p.halka(0.0098, 0.003, d2, n=14, m=6, donusum=T(x * 0.104, 0, -0.012) @ R("X", 90))
-    N = 9
-    P = [Vector((-0.098 + 0.196 * k / (N - 1), 0, -0.018 - 0.05 * math.sin(math.pi * k / (N - 1)))) for k in range(N)]
+        M = T(x * 0.11, 0, 0) @ R("X", 90)
+        prof = [(0.041, -0.021), (0.0475, -0.022), (0.0505, -0.017), (0.0512, 0.0), (0.0505, 0.017), (0.0475, 0.022), (0.041, 0.021), (0.0402, 0.0), (0.041, -0.021)]
+        p.torna(prof, d, n=30, kapak=False, donusum=M, el=0.0012, tohum=3 + x)
+        p.kutu((0.02, 0.031, 0.022), d2, pah=0.003, donusum=T(x * 0.11, 0, 0.056))       # kilit dili
+        for q in (-0.0095, 0.0095):
+            p.kure(0.0042, d, (1, 1, 1), n=8, donusum=T(x * 0.11, q, 0.0675))
+        p.halka(0.0098, 0.003, d2, n=14, m=6, donusum=T(x * 0.055, 0, -0.008) @ R("X", 90))
+    N = 7
+    P = [Vector((-0.049 + 0.098 * k / (N - 1), 0, -0.014 - 0.036 * math.sin(math.pi * k / (N - 1)))) for k in range(N)]
     for k in range(N):
         t = (P[min(k + 1, N - 1)] - P[max(k - 1, 0)]).normalized()
         ac = math.degrees(math.atan2(-t.z, t.x))
-        p.halka(0.0172, 0.0034, d2 if k % 2 else d, n=16, m=6, oval=0.58, donusum=T(*P[k]) @ R("Y", ac) @ R("X", 90 if k % 2 else 12))
+        p.halka(0.0135, 0.0031, d2 if k % 2 else d, n=16, m=6, oval=0.58, donusum=T(*P[k]) @ R("Y", ac) @ R("X", 90 if k % 2 else 12))
+    return p
+
+
+def sarap_sisesi():
+    """Ceneviz şarabı (31 cm): el üflemesi koyu yeşil cam, hasır sargılı karın, ip sargılı boğaz, balmumlu mantar. Kök karnın ortası"""
+    p = Parca("sarap_sisesi")
+    c, h, i_, m = p.m("cam", taban="#2f4a2a", koyu="#16280f", acik="#5f8a4a", kenar=0.7, kenar_renk="#a8d088", golge=0.3, leke=6), p.m("hasir", taban="#c09a58", koyu="#866430", acik="#dfc083", damar=(12, 12, 160), golge=0.8), p.m("ip", taban="#a8864e", koyu="#6e5228", acik="#cfae74", damar=(20, 20, 300)), p.m("mum", taban="#8e2a24", koyu="#5c1612", acik="#bb4a3c")
+    p.torna([(0.0, -0.118), (0.02, -0.119), (0.036, -0.121), (0.043, -0.114), (0.0465, -0.09), (0.047, -0.04), (0.0465, 0.01), (0.043, 0.045), (0.032, 0.076), (0.0205, 0.1), (0.0155, 0.125), (0.0142, 0.158), (0.0172, 0.161), (0.0172, 0.168), (0.0142, 0.171)], c, n=28, el=0.0008, tohum=2)
+    for j in range(17):      # hasır örgü: enine şeritler, çözgülere göre içeri dışarı
+        z = -0.112 + 0.0085 * j
+        R_ = 0.0475 if z < 0.005 else 0.0475 - 0.0042 * ((z - 0.005) / 0.02)
+        p.boru([((R_ + 0.0014 + 0.0012 * math.cos(7 * TAU * k / 28 + math.pi * j)) * math.cos(TAU * k / 28), (R_ + 0.0014 + 0.0012 * math.cos(7 * TAU * k / 28 + math.pi * j)) * math.sin(TAU * k / 28), z) for k in range(29)], 0.0042, h, n=4)
+    for z, r in ((0.112, 0.0185), (0.117, 0.0178), (0.122, 0.0172)):
+        p.halka(r, 0.0026, i_, n=18, m=5, donusum=T(0, 0, z))
+    p.torna([(0.0128, 0.166), (0.0135, 0.18), (0.012, 0.188), (0.0, 0.1895)], m, n=16, kapak=False, el=0.0008)
+    for A, z in ((0.4, 0.152), (2.6, 0.146), (4.4, 0.157)):
+        p.boru([(0.015 * math.cos(A), 0.015 * math.sin(A), 0.17), (0.0178 * math.cos(A), 0.0178 * math.sin(A), 0.165), (0.0162 * math.cos(A), 0.0162 * math.sin(A), z)], [0.003, 0.0036, 0.0028], m, n=6)
+    return p
+
+
+def merdiven_el():
+    """Hücum merdiveni (3 m, 9 basamak): yontma iki dikme, geçme basamaklar, ip bağlar, demir uçlu dip. Eksen Z, kök ortada, dikmeler X +-0,24"""
+    p = Parca("merdiven_el")
+    a, b_, i_, d = p.m("ahsap", **dict(AHSAP, ince=((230, 230, 8), 0.75))), p.m("basamak", **dict(AHSAP, taban="#8f6a42", koyu="#5f4326", acik="#ba9060", ince=((8, 230, 230), 0.7))), p.m("ip", taban="#b89a6a", koyu="#836a42", acik="#d8c294", damar=(20, 20, 200), ince=((160, 160, 420), 0.7)), p.m("demir", **DEMIR)
+    for x in (-1, 1):
+        yol = [(x * 0.24 + 0.006 * noise.noise(Vector((k * 0.5, x * 3, 0))), 0.006 * noise.noise(Vector((k * 0.5, x * 7, 2))), -1.5 + 3.0 * k / 20) for k in range(21)]
+        p.boru(yol, [0.031 * (1 + 0.05 * noise.noise(Vector((k * 0.7, x, 5)))) for k in range(21)], a, n=12, el=0.05, tohum=4 + x)
+        p.torna([(0.0, -1.56), (0.012, -1.553), (0.033, -1.51), (0.034, -1.44), (0.031, -1.435)], d, n=14, kapak=False, donusum=T(yol[0][0], yol[0][1], 0))
+        p.torna([(0.031, 1.498), (0.027, 1.512), (0.0, 1.515)], a, n=14, kapak=False, donusum=T(yol[-1][0], yol[-1][1], 0))
+    for k in range(9):
+        z = -1.28 + 0.32 * k
+        p.boru([(-0.285, 0.002 * (k % 3), z), (-0.24, 0, z), (0.0, 0.003, z + 0.003 * ((k % 3) - 1)), (0.24, 0, z), (0.285, 0, z)], [0.016, 0.0185, 0.0205, 0.0185, 0.016], b_, n=10, el=0.05, tohum=k)
+        if k % 2 == 0:
+            for x in (-1, 1):
+                for s_ in (-1, 1):
+                    p.halka(0.0375, 0.0052, i_, n=14, m=5, donusum=T(x * 0.24, 0, z) @ R("Y", 38 * s_))
+    return p
+
+
+def toprak_yigin():
+    """Sepetin üstündeki toprak (çap 38 cm): kabarık yığın, keseler, birkaç taş ve kök. Kök yığının tabanı"""
+    p = Parca("toprak_yigin")
+    t_, t2, k_ = p.m("toprak", taban="#6b4c30", koyu="#3e2a1a", acik="#8f6b46", leke=18, golge=0.8, ince=((210, 210, 210), 0.75)), p.m("kesek", taban="#7d5a3a", koyu="#4c3420", acik="#a27c54", leke=20, ince=((260, 260, 260), 0.6)), p.m("tas", taban="#75695a", koyu="#4a4136", acik="#978a78")
+    def f(u, v):
+        A = TAU * v
+        rr = 0.19 * u
+        z = 0.085 * math.cos(math.pi * 0.5 * u) ** 0.8 + 0.016 * noise.noise(Vector((rr * 26 * math.cos(A), rr * 26 * math.sin(A), 1))) + 0.007 * noise.noise(Vector((rr * 70 * math.cos(A), rr * 70 * math.sin(A), 4)))
+        return (rr * math.cos(A), rr * math.sin(A), z if u < 1 else -0.02)
+    p.yuzey(f, 16, 34, t_)
+    rn = random.Random(12)
+    for j in range(26):
+        A, rr = rn.random() * TAU, 0.165 * math.sqrt(rn.random())
+        z = 0.085 * math.cos(math.pi * 0.5 * rr / 0.19) ** 0.8
+        q = rn.uniform(0.011, 0.024)
+        p.kure(q, t2 if j % 5 else k_, (rn.uniform(0.8, 1.3), rn.uniform(0.8, 1.2), rn.uniform(0.55, 0.85)), n=8, el=0.2, donusum=T(rr * math.cos(A), rr * math.sin(A), z + q * 0.25))
     return p
 
 
 def cali_demeti():
     """Hendek için çalı demeti (1,3 m): kırk kadar eğri dal, uçlarda ince çatallar ve kuru yaprak, iki söğüt bağı. Eksen Z, kök ortada"""
     p = Parca("cali_demeti")
-    m = [p.m("dal", taban="#76552f", koyu="#452f1a", acik="#a37d4e", damar=(60, 60, 8)), p.m("dal2", taban="#8d6e40", koyu="#5a4224", acik="#b99762", damar=(60, 60, 8)), p.m("dal3", taban="#5d4a30", koyu="#36281a", acik="#836a48")]
-    y, b_ = p.m("yaprak", taban="#8a7a3c", koyu="#5a4e22", acik="#b5a45c"), p.m("bag", taban="#a98d58", koyu="#725a32", acik="#ceb27c", damar=(20, 20, 200))
+    m = [p.m("dal", taban="#76552f", koyu="#452f1a", acik="#a37d4e", damar=(60, 60, 8), kabuk=((110, 110, 34), 0.5), ince=((300, 300, 26), 0.7)), p.m("dal2", taban="#8d6e40", koyu="#5a4224", acik="#b99762", damar=(60, 60, 8), kabuk=((110, 110, 34), 0.5), ince=((300, 300, 26), 0.7)), p.m("dal3", taban="#5d4a30", koyu="#36281a", acik="#836a48", kabuk=((110, 110, 34), 0.5), ince=((300, 300, 26), 0.7))]
+    y, b_ = p.m("yaprak", taban="#8a7a3c", koyu="#5a4e22", acik="#b5a45c"), p.m("bag", taban="#a98d58", koyu="#725a32", acik="#ceb27c", damar=(20, 20, 200), ince=((200, 200, 500), 0.6))
     rn = random.Random(38)
-    for k in range(44):
-        A, rr = TAU * k * 0.381966, 0.125 * math.sqrt((k + 0.5) / 44)
+    for k in range(34):
+        A, rr = TAU * k * 0.381966, 0.125 * math.sqrt((k + 0.5) / 34)
         L0, L1 = -0.62 + rn.uniform(-0.05, 0.07), 0.58 + rn.uniform(-0.12, 0.12)
         yol = []
         for i in range(6):
@@ -1609,7 +1842,7 @@ def cali_demeti():
             ac = 1.0 + 0.55 * max(0.0, (abs(z) - 0.3) / 0.32) ** 1.4
             B = A + 0.35 * noise.noise(Vector((k * 1.3, t * 2.3, 0)))
             yol.append((rr * ac * math.cos(B) + 0.012 * noise.noise(Vector((k, t * 4, 2))), rr * ac * math.sin(B) + 0.012 * noise.noise(Vector((k, t * 4, 7))), z))
-        r0 = rn.uniform(0.0085, 0.0165)
+        r0 = rn.uniform(0.0095, 0.018)
         if rn.random() < 0.35:
             yol.reverse()
         p.boru(yol, [r0 * q for q in (1.0, 0.97, 0.9, 0.8, 0.62, 0.3)], m[k % 3], n=6, el=0.15, tohum=k)
@@ -1676,9 +1909,9 @@ def tahta_kilic_duz():
 def halat_duz():
     """Gergin yelken halatı (1,8 m, çap 2,6 cm): üç bükümlü kendir, ucu bağlı. Kök elde (z 0), +Z"""
     p = Parca("halat_duz")
-    k, b_ = p.m("kendir", taban="#bfa06a", koyu="#86683a", acik="#e2c994", damar=(40, 40, 160), golge=0.8), p.m("baglama", taban="#7a5c36", koyu="#50391e", acik="#a08054", damar=(20, 20, 300))
+    k, b_ = p.m("kendir", taban="#bfa06a", koyu="#86683a", acik="#e2c994", damar=(40, 40, 160), golge=0.8, ince=((260, 260, 420), 0.7)), p.m("baglama", taban="#7a5c36", koyu="#50391e", acik="#a08054", damar=(20, 20, 300))
     for q in range(3):
-        yol = [(0.0066 * math.cos(TAU * (q / 3 + z / 0.085)), 0.0066 * math.sin(TAU * (q / 3 + z / 0.085)), z) for z in [-0.12 + 1.92 * j / 150 for j in range(151)]]
+        yol = [(0.0066 * math.cos(TAU * (q / 3 + z / 0.085)), 0.0066 * math.sin(TAU * (q / 3 + z / 0.085)), z) for z in [-0.12 + 1.92 * j / 128 for j in range(129)]]
         p.boru(yol, 0.0068, k, n=6, tohum=q)
     p.boru([(0.0138 * math.cos(TAU * j / 10), 0.0138 * math.sin(TAU * j / 10), -0.112 + 0.026 * j / 60) for j in range(61)], 0.0023, b_, n=4)
     rn = random.Random(3)
@@ -1707,9 +1940,8 @@ def balyoz_bas():
     for s_ in (-1, 1):
         prof = [(0.0523, 0.0875), (0.045, 0.0915), (0.03, 0.0925), (0.015, 0.0918), (0.0, 0.0922)]
         p.torna([(r, z * s_) for r, z in (prof if s_ > 0 else prof[::-1])], o, n=28, kapak=False, donusum=Y, el=0.0014, tohum=5 + s_)
-        for j in range(18):
-            A = TAU * j / 18
-            p.boru([(s_ * 0.086, 0.0535 * math.cos(A), 0.0535 * math.sin(A)), (s_ * 0.0935, 0.0565 * math.cos(A + 0.05), 0.0565 * math.sin(A + 0.05))], [0.0045, 0.0018], o, n=4)
+        # ezilip mantarlaşmış dudak
+        p.torna([(r, z * s_) for r, z in ([(0.0535, 0.082), (0.0578, 0.0845), (0.0588, 0.0885), (0.0555, 0.0915), (0.05, 0.092)][::1 if s_ > 0 else -1])], o, n=30, kapak=False, donusum=Y, el=0.0032, tohum=11 + s_)
         p.torna([(0.0592, -0.011), (0.0632, -0.0105), (0.0642, 0.0), (0.0632, 0.0105), (0.0592, 0.011)], d, n=30, kapak=False, donusum=T(s_ * 0.062, 0, 0) @ Y)
     p.torna([(0.018, 0.045), (0.0178, 0.0685), (0.0145, 0.0725), (0.0, 0.0735)], o, n=16, kapak=False)
     p.kutu((0.006, 0.026, 0.01), d, pah=0.0015, donusum=T(0, 0, 0.0735))
@@ -1778,8 +2010,9 @@ LISTE = {f.__name__: f for f in (kart_buro, kart_sigorta, alay_haci, alay_feneri
          kil_bardak, buro_kimligi, acik_defter, kurek, kova, havlu_sirigi, yag_kovasi, uvendire,
          davul_tokmagi, davul_cubugu, testi, yontma_sopasi, sopa_ucu, lokma, olta_kamisi, not_yapragi,
          davul, tur_bayragi, arkeolog_fircasi, zil, hasir_rulo, kutuk, direk, catal_sirik, mum_tabagi, pranga, cali_demeti, kum_kovasi, bos_kova,
-         tahta_kilic_egri, tahta_kilic_duz, halat_duz, balyoz_sap, balyoz_bas, sancak_sarili, barut_boynuzu, tufek_harbisi)}
-DOKU = {"kutuk": 1024, "cali_demeti": 1024, "hasir_rulo": 1024, "davul": 1024, "alay_haci": 1024, "alay_feneri": 1024, "silah_cifte": 1024, "et_sinisi": 512, "buhurdan": 1024, "form_z": 1024, "police": 1024, "buro_kimligi": 1024}
+         tahta_kilic_egri, tahta_kilic_duz, halat_duz, balyoz_sap, balyoz_bas, sancak_sarili, barut_boynuzu, tufek_harbisi,
+         sarap_sisesi, merdiven_el, toprak_yigin, kazik_uzun, gumruk_kagidi, yol_tezkiresi, mum_muhur, kalkan_kolcagi)}
+DOKU = {"kutuk": 1024, "direk": 1024, "merdiven_el": 1024, "kazik_uzun": 1024, "toprak_yigin": 1024, "catal_sirik": 1024, "cali_demeti": 1024, "hasir_rulo": 1024, "davul": 1024, "alay_haci": 1024, "alay_feneri": 1024, "silah_cifte": 1024, "et_sinisi": 512, "buhurdan": 1024, "form_z": 1024, "police": 1024, "buro_kimligi": 1024}
 
 
 def main(argv):

@@ -920,6 +920,10 @@ func _on_interact(id: String) -> void:
 			Props.ball(_carry, 0.07, Vector3(0, 0.45, 0.02), Color("e6ad88"), Vector3(1.2, 0.9, 1.0), 8)
 			Props.box(_carry, Vector3(0.13, 0.5, 0.13), Vector3(0.05, 0.75, 0.12), Color("23262d"), Vector3(-20, 0, -12))
 			Props.strip_outlines(_carry)
+			if EsyaModel.kova_elde(_carry):
+				_carry.scale = Vector3.ONE
+				_carry.position = Vector3(0.27, -0.52, -0.68)
+				SarEl.tak(player, _carry, {"p": EsyaModel.KOVA_KULP, "e": Vector3(-1, 0, 0), "r": 0.0125, "sag": true, "don": 30.0, "omuz": Vector3(0.46, -0.4, 0.05)})
 			player.speed_mult = 0.8
 			_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 			Audio.sfx("splash", -12.0, 1.2)

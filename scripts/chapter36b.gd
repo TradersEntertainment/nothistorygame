@@ -665,9 +665,12 @@ func _take_torch() -> void:
 	player.camera.add_child(_torch)
 	_torch.position = Vector3(-0.3, -0.42, -0.62)      # sol elde (kameraya sabit, elsizdi)
 	_torch.rotation_degrees = Vector3(18, 0, 8)
-	Props.cyl(_torch, 0.025, 0.6, Vector3(0, -0.1, 0), Color("4a3020"), Vector3.ZERO, 6)
-	Props.cyl(_torch, 0.045, 0.12, Vector3(0, 0.22, 0), Color("2a2420"), Vector3.ZERO, 8)
-	Flame.add(_torch, Vector3(0, 0.27, 0), 0.16, 0.32, 0.7)
+	if EsyaModel.mesale_elde(_torch):
+		SarEl.tak(player, _torch, {"p": Vector3(0, -0.06, 0.0), "e": Vector3(0, 0.94, -0.342), "r": 0.0215})
+	else:
+		Props.cyl(_torch, 0.025, 0.6, Vector3(0, -0.1, 0), Color("4a3020"), Vector3.ZERO, 6)
+		Props.cyl(_torch, 0.045, 0.12, Vector3(0, 0.22, 0), Color("2a2420"), Vector3.ZERO, 8)
+		Flame.add(_torch, Vector3(0, 0.27, 0), 0.16, 0.32, 0.7)
 	var l := OmniLight3D.new()
 	l.light_color = Color("ff9a40")
 	l.light_energy = 1.4

@@ -1050,6 +1050,7 @@ func _scaffold_phase() -> void:
 	_coil.position = Vector3(sx - 2.6, 0.2, fz + 3.2)
 	for k in 4:
 		Props.ring(_coil, 0.18, 0.24, Vector3(0, k * 0.06, 0), Color("b89a6a"))
+	EsyaModel.k38(_coil, "esya_halat", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 0)})
 	Props.interactable(_coil, "coil", Vector3(1.0, 1.0, 1.0), Vector3(0, 0.3, 0))
 	carpenter = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true, "skin": Color("c89070")})
 	carpenter.set_meta("spk", "SPK_SOLDIER")
@@ -1094,6 +1095,7 @@ func _scaffold_phase() -> void:
 					_coil.reparent(player.camera)
 					_coil.position = Vector3(-0.3, -0.58, -0.62)     # sol elde (kameranın arkasında asılıydı)
 					player.free_hold = Vector3(-0.3, -0.46, -0.58)
+					_ip_tut()
 					stage = "climb"
 			"climb":
 				hud.set_objective(tr("UI_OBJ31O_SCAFF") % ceili(left), pc + Vector3(0, 1.4, 0.6))
@@ -1543,6 +1545,10 @@ func _on_interact(id: String) -> void:
 				Carry.attach(player, _carry_mat, {"weight": 0.4})
 				Props.cyl(_carry_mat, 0.16, 1.1, Vector3.ZERO, Color("b8a060"), Vector3(0, 90, 90), 8)
 				Props.strip_outlines(_carry_mat)
+				if EsyaModel.k38_el(_carry_mat, "hasir_rulo", Transform3D(Basis.from_euler(Vector3(0, 0, deg_to_rad(90.0))), Vector3.ZERO), {"golge": false}) != null:
+					_carry_mat.position = Vector3(0.0, -0.45, -0.62)
+					_carry_mat.rotation.z = deg_to_rad(4.0)
+					SarEl.kucak(player, _carry_mat, Vector3.RIGHT, 0.26, 0.155)
 			elif id.begins_with("slot_") and _carry_mat and not _active_mat:
 				var i := int(id.trim_prefix("slot_"))
 				if bool(_mat_slots[i][2]):
@@ -1617,6 +1623,16 @@ func _make_chart() -> Flowchart:
 	return c
 
 
+## İp kangalı sol elde: elin tuttuğu yerden asılır
+func _ip_tut() -> void:
+	if not EsyaModel.K38 or not EsyaModel.acik():
+		return
+	_coil.scale = Vector3.ONE * 0.8
+	_coil.rotation_degrees = Vector3(72, 18, 0)
+	_coil.position = Vector3(-0.27, -0.45, -0.6)
+	SarEl.tak(player, _coil, {"p": Vector3(0, 0.08, -0.17), "e": Vector3(1, 0, 0), "r": 0.036})
+
+
 ## Kucaktaki çocuk (birinci şahıs): başı ve omzu ekranın alt kenarında, sol el altından tutar (Tolga hiçbir şey
 ## taşımıyor görünüyordu).
 var _arms: Node3D
@@ -1632,6 +1648,17 @@ func _arms_child(on: bool) -> void:
 		Props.ball(_arms, 0.088, Vector3(0.02, 0.135, 0.04), Color("3a2a1e"), Vector3(1, 0.6, 1))
 		Props.strip_outlines(_arms)
 		player.free_hold = Vector3(-0.12, -0.62, -0.48)
+		var eski := _arms.get_children()
+		# G38: çocuğun kendi modeli kucakta yatık: başı sol kolun içinde, dizleri sağ kolun üstünde, yüzü yukarı
+		if KucakGovde.kur(child, _arms, {"yer": Vector3(0.13, -0.05, 0.02), "ust": Vector3(-0.86, 0.42, 0.05), "on": Vector3(0.3, 0.75, 0.6)}, [
+				["L_Thigh", "L_Calf", Vector3(0.74, 0.55, -0.2)], ["L_Calf", "L_Foot", Vector3(0.35, -0.9, -0.05)],
+				["R_Thigh", "R_Calf", Vector3(0.82, 0.42, 0.1)], ["R_Calf", "R_Foot", Vector3(0.45, -0.85, 0.1)],
+				["L_Upperarm", "L_Forearm", Vector3(0.9, -0.24, -0.16)], ["L_Forearm", "L_Hand", Vector3(0.38, -0.2, 0.62)],
+				["R_Upperarm", "R_Forearm", Vector3(0.8, -0.42, 0.2)], ["R_Forearm", "R_Hand", Vector3(0.65, 0.36, -0.3)]]) != null:
+			for c in eski:
+				(c as Node3D).visible = false
+			SarEl.tak(player, _arms, {"p": Vector3(-0.1, 0.03, 0.0), "e": Vector3(-0.86, 0.42, 0.05), "r": 0.1})
+			SarEl.tak(player, _arms, {"p": Vector3(0.28, 0.06, 0.0), "e": Vector3(0.82, 0.45, 0.0), "r": 0.075, "sag": true})
 		Carry.attach(player, _arms, {"weight": 0.5})
 	elif not on and _arms != null:
 		_arms.queue_free()

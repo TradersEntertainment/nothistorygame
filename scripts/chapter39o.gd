@@ -262,6 +262,25 @@ func _refresh_bundle() -> void:
 		Props.cyl(_flag_bundle, 0.012, 0.6, Vector3(k * 0.025, 0.08, 0), Color("6a4a2c"), Vector3(-25, 0, -8.0 + k * 3.0), 4)
 		Props.cyl(_flag_bundle, 0.03, 0.2, Vector3(k * 0.025, 0.22, -0.07), Color("b3262d"), Vector3(-25, 0, -8.0 + k * 3.0), 6)
 	Props.strip_outlines(_flag_bundle)
+	_sancak_model(maxi(0, 6 - flags_done - flags_lost))
+
+
+## G38: sarılı sancaklar sol elde bir tutam direk: direkler avuçta birleşir, bezler yukarıda yelpaze gibi açılır
+func _sancak_model(adet: int) -> void:
+	if not EsyaModel.K38 or not EsyaModel.acik():
+		return
+	for c in _flag_bundle.get_children():
+		c.free()
+	_flag_bundle.position = Vector3(-0.27, -0.33, -0.52)
+	for k in adet:
+		var a := Node3D.new()
+		_flag_bundle.add_child(a)
+		var t := (k - (adet - 1) * 0.5)
+		a.position = Vector3(t * 0.0085, 0, (0.011 if k % 2 == 0 else -0.011))
+		a.rotation_degrees = Vector3(-14.0 + (4.0 if k % 2 == 0 else -5.0), k * 47.0, -t * 5.5 + 4.0)
+		EsyaModel.k38_el(a, "sancak_sarili", Transform3D(Basis.IDENTITY, Vector3(0, 0.12, 0)), {"golge": false})
+	if adet > 0:
+		SarEl.tak(player, _flag_bundle, {"e": Vector3(0, 0.97, -0.24), "r": 0.0125 + 0.0028 * adet})
 
 
 func _plant_flag(idx: int, col: Color) -> void:
@@ -643,18 +662,31 @@ func _show_tez(sultan := false) -> void:
 		return
 	await hud.say("SPK_TOLGA", "D39O_T_TEZ")
 	hud.bark("SPK_SAILOR", "D39O_SA_TEZ", 4.0)
-	# Tezkire: elde kâğıt ve mühür (kısa)
+	var held_before := player.free_hold
+	var paper := _tezkire_goster()
+	get_tree().create_timer(2.0, false).timeout.connect(func():
+		paper.queue_free()
+		player.free_hold = held_before)
+
+
+## Tezkire: elde kâğıt ve mühür (kısa)
+func _tezkire_goster() -> Node3D:
 	var paper := Node3D.new()
 	paper.position = Vector3(0.05, -0.25, -0.5)
 	player.camera.add_child(paper)
-	var held_before := player.free_hold
 	player.free_hold = Vector3(-0.06, -0.33, -0.5)      # kâğıdı sol el tutar
 	Props.box(paper, Vector3(0.2, 0.26, 0.01), Vector3.ZERO, Color("e8dcc0"))
 	Props.cyl(paper, 0.03, 0.01, Vector3(0, -0.08, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
 	Props.strip_outlines(paper)
-	get_tree().create_timer(2.0, false).timeout.connect(func():
-		paper.queue_free()
-		player.free_hold = held_before)
+	if EsyaModel.k38_el(paper, "yol_tezkiresi", Transform3D.IDENTITY, {"golge": false}) != null:
+		paper.position.y = -0.15
+		paper.rotation = Vector3(deg_to_rad(-20.0), deg_to_rad(6.0), deg_to_rad(3.0))
+		var mu := Node3D.new()
+		paper.add_child(mu)
+		mu.position = Vector3(0.03, -0.085, 0.004)
+		EsyaModel.k38_el(mu, "mum_muhur", Transform3D.IDENTITY, {"golge": false})
+		SarEl.tak(player, paper, {"p": Vector3(-0.075, -0.1, 0.003), "e": Vector3(0.7, 0.71, 0), "kart": true})
+	return paper
 
 
 func _ask(k: int) -> void:

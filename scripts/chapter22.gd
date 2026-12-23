@@ -386,6 +386,10 @@ func _take() -> void:
 	_powder_barrel(_carry)
 	_carry.scale = Vector3.ONE * 0.8
 	Props.strip_outlines(_carry)
+	if EsyaModel.k38(_carry, "esya_barut_fici", {"e": EsyaModel._DUZ_E, "kutu": AABB(Vector3(-0.235, 0, -0.235), Vector3(0.47, 0.72, 0.47)), "k": Vector3(1, 1, 1), "golge": false}) != null:
+		_carry.scale = Vector3.ONE * 0.8
+		_carry.position = Vector3(0.14, -0.86, -0.72)
+		SarEl.kucak(player, _carry, Vector3.ZERO, 0.0, 0.19, 0.42)
 	player.free_hold = Vector3(0.2, -0.52, -0.72)        # sol el fıçıyı tutar (havada süzülüyordu)
 	player.speed_mult = 0.7
 	Carry.attach(player, _carry, {"weight": 0.85})

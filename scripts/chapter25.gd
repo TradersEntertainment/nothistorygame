@@ -300,6 +300,13 @@ func _give_tray() -> void:
 	for k in 4:
 		Props.cyl(tray, 0.05, 0.1, Vector3(-0.15 + k * 0.1, 0.06, 0.05 * (k % 2)), Color("c8e0f0"), Vector3.ZERO, 8)
 	Props.strip_outlines(tray)
+	if EsyaModel.K38 and EsyaModel.acik():
+		EsyaModel.cay_servisi(tray, 0.21, 4)
+		for g in tray.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tray.position = Vector3(0.0, -0.35, -0.62)
+		for sx: float in [-1.0, 1.0]:
+			SarEl.tak(player, tray, {"p": Vector3(sx * 0.15, -0.006, 0.05), "e": Vector3(sx, 0, 0.35), "yuz": true, "sag": sx > 0.0})
 
 
 func _listen_phase() -> void:

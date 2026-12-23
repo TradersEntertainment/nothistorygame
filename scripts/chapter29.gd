@@ -558,8 +558,12 @@ func _pick() -> void:
 	_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 	Props.cyl(_carry, 0.16, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 8, 0.19)
 	Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("4a7aa8"), Vector3.ZERO, 8)
-	EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})      # G28: kova modeli
 	Props.strip_outlines(_carry)
+	if EsyaModel.kova_elde(_carry):
+		_carry.position = Vector3(-0.27, -0.52, -0.68)
+		SarEl.tak(player, _carry, {"p": EsyaModel.KOVA_KULP, "e": Vector3(1, 0, 0), "r": 0.0125, "don": 30.0, "omuz": Vector3(-0.46, -0.4, 0.05)})
+	else:
+		EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})      # G28: kova modeli
 	Audio.sfx("splash", -14.0, 1.6)
 	# Kova fıçıya daldırılınca fıçının suyu dalgalanır (yayma P3)
 	var wtop := carrack.to_global(Vector3(1.2, DECK + 1.045, 2.6))

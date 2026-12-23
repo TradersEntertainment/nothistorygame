@@ -677,7 +677,45 @@ static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}
 	_malzeme(inst, ad, opts)
 	_im(n, ad)
 	_ince_golge(n, inst)
+	if not bool(opts.get("golge", true)):
+		for g in inst.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return inst
+
+
+## Oyuncunun kamerasındaki alet (çekiç, tokmak, kazma, balta): Items'ın elde tutulan modeli, sapı düğümün +Y'sinde, ağzı
+## −Z'de (öne); kök sapın tutulan yeri. Döner: alet düğümü (kapalıysa null: ilkeller kalır)
+static func k38_alet(n: Node3D, tur: String, kok := Vector3.ZERO, olcek := 1.0) -> Node3D:
+	if not K38 or not acik():
+		return null
+	_ilkelleri_kaldir(n, _ilkeller(n, []))
+	var a := Items.tool_model(tur)
+	a.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)).scaled(Vector3.ONE * olcek), kok)
+	n.add_child(a)
+	for g in a.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return a
+
+
+## Meşale elde: düğümdeki sap ve alev ilkel yerine meşale modeli; alev Flame ile (ışık bölümde kalır). Sap düğümün +Y'sinde,
+## 20 derece öne eğik (ilkeldeki gibi), kök sapın ortası
+static func mesale_elde(n: Node3D) -> bool:
+	if not K38 or not acik():
+		return false
+	_ilkelleri_kaldir(n, _ilkeller(n, []))
+	var t := Node3D.new()
+	t.rotation_degrees.x = -20.0
+	n.add_child(t)
+	var m := kur("esya_mesale", AABB(Vector3(-0.06, -0.26, -0.06), Vector3(0.12, 0.6, 0.12)), {"ana": "y", "k": Vector3(0, 1, 0), "golge": false})
+	t.add_child(m)
+	Flame.add(n, Vector3(0, 0.335, -0.115), 0.13, 0.28)
+	return true
+
+
+## Elde kova (su, kum, boş): düğümün kökü kovanın ortası, kulpu KOVA_KULP'ta (ekseni X)
+const KOVA_KULP := Vector3(0, 0.165, 0)
+static func kova_elde(n: Node3D, ad := "kova") -> bool:
+	return k38_el(n, ad, Transform3D(Basis.IDENTITY, KOVA_KULP), {"golge": false}) != null
 
 
 ## 1 mm'lik yaprağın iki yüzü birbirine gölge düşürüyordu (çizgili, kahverengi arka yüz): ince yaprak gölge atmaz, eldeki el atar

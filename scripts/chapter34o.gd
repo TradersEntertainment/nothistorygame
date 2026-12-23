@@ -243,6 +243,8 @@ func _break_mould() -> void:
 	Props.cyl(_mallet, 0.03, 0.8, Vector3(0, 0.0, 0), Color("6a4a2c"), Vector3(-60, 0, 0), 6)
 	Props.cyl(_mallet, 0.11, 0.32, Vector3(0, 0.36, -0.2), Color("8a6a44"), Vector3(0, 0, 90), 8)
 	Props.strip_outlines(_mallet)
+	if EsyaModel.k38_alet(_mallet, "mallet", Vector3(0, 0.05, 0), 1.25) != null:
+		SarEl.tak(player, _mallet, {"p": Vector3(0, 0.05, 0), "r": 0.024})
 	var left := BREAK_TIME
 	var work_t := 2.0
 	var bad_left := 3 if _variant() == "bad" else 0

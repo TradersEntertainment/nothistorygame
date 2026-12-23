@@ -148,6 +148,8 @@ static func hammer_swings(player: Player, n := 3, on_hit := Callable()) -> void:
 	Props.cyl(hm, 0.014, 0.32, Vector3(0, -0.06, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	Props.cyl(hm, 0.045, 0.14, Vector3(0, 0.1, 0), Color("8a6a44"), Vector3(0, 0, 90), 8)
 	Props.strip_outlines(hm)
+	if EsyaModel.k38_alet(hm, "mallet", Vector3(0, -0.13, 0), 0.72) != null:
+		SarEl.tak(player, hm, {"p": Vector3(0, -0.13, 0), "r": 0.015, "sag": true})
 	var f := fast()
 	for k in n:
 		if not is_instance_valid(hm):

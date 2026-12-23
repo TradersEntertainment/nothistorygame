@@ -237,6 +237,11 @@ func _build() -> void:
 				kotu += 1
 				print("TASIMA0ENGEL %s %s" % [ad, noktalar[ad]])
 		print("TASIMA0ENGEL OZET nokta=%d engelde=%d" % [noktalar.size(), kotu])
+	_yuk_kur()
+
+
+## Başın üstünde kalkan, kolun altında ok demetleri
+func _yuk_kur() -> void:
 	# Başın üstünde kalkan (birinci şahıs: ekranın üst solunda, alttan görünür)
 	var sh := Node3D.new()
 	sh.position = Vector3(-0.44, 0.34, -0.78)
@@ -247,6 +252,7 @@ func _build() -> void:
 	Blades.shield(sh, Color("7a2a24"), Color("9aa0a8"))
 	Props.strip_outlines(sh)
 	_shield = sh
+	_kalkan_modeli(sh)
 	# Kolun altında ok demetleri (gedikteki okçulara; 29 Mayıs gecesi okçuların oku tükeniyordu)
 	_carry = Node3D.new()
 	_carry.position = Vector3(0.32, -0.5, -0.75)
@@ -257,6 +263,22 @@ func _build() -> void:
 		bd.position = Vector3(k * 0.14, -k * 0.05, k * 0.06)
 	Props.strip_outlines(_carry)
 	player.speed_mult = 0.9
+
+
+## G38: baş üstündeki kalkan modeli; sol el arkadaki kolçağı tutar
+func _kalkan_modeli(sh: Node3D) -> void:
+	if EsyaModel.K38 and EsyaModel.acik() and EsyaModel.Kavrama.model_tak(sh, "shield_biz") != null:
+		# Yüzü göğe ve surdan yana: alttan kolçak ve onu tutan el görünür. Kolun boyu kadar yakında
+		sh.scale = Vector3.ONE
+		sh.position = Vector3(-0.3, 0.33, -0.62)
+		sh.rotation = Vector3(deg_to_rad(-122.0), 0.0, deg_to_rad(14.0))
+		var kc := Node3D.new()
+		kc.position = Vector3(0, -0.02, -0.005)
+		sh.add_child(kc)
+		EsyaModel.k38_el(kc, "kalkan_kolcagi", Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO), {"golge": false})
+		SarEl.tak(player, sh, {"p": Vector3(0, -0.02, -0.052), "e": Vector3(-1, 0, 0), "r": 0.0135, "olc": false, "omuz": Vector3(-0.42, -0.34, 0.12)})
+	if SarEl.acik and _carry != null:
+		SarEl.tak(player, _carry, {"p": Vector3(0.07, -0.025, -0.2), "e": Vector3(0, 0, -1), "r": 0.078, "sag": true})
 
 
 ## Dekor merdiven (tırmanılmaz, çarpışmasız): iki yuvarlak dikme ve yuvarlak basamaklar; ayak zeminde, tepe duvara dayalı

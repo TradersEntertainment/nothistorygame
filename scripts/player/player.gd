@@ -1170,6 +1170,7 @@ func _animate_hands(delta: float, horiz: float) -> void:
 		var w := clampf(delta * 12.0, 0.0, 1.0)
 		hand.position = hand.position.lerp(pos, w)
 		hand.rotation_degrees = hand.rotation_degrees.lerp(rot, w)
+	_sar_sag_esle()
 	_animate_free_hand(delta, spd)
 
 
@@ -1183,8 +1184,29 @@ func show_sleeves(secs := 1.4) -> void:
 	_sleeve_t = secs
 
 
+## G38: taşınan eşyayı saran el (SarEl); görünürken boş el gizlenir (aynı elin iki kopyası olmasın)
+var sar_sol: Node3D
+var sar_sag: Node3D
+var _sar_gizledi := false
+
+
+func _sar_sag_esle() -> void:
+	if is_instance_valid(sar_sag) and sar_sag.is_visible_in_tree():
+		if hand and hand.visible:
+			hand.visible = false
+			_sar_gizledi = true
+	elif _sar_gizledi:
+		_sar_gizledi = false
+		if hand:
+			hand.visible = _hand_shown
+
+
 func _animate_free_hand(delta: float, spd: float) -> void:
 	if free_hand == null:
+		return
+	if is_instance_valid(sar_sol) and sar_sol.is_visible_in_tree():
+		free_hand.visible = false
+		free_hand.position = camera.to_local(sar_sol.global_position)       # bırakınca el oradan iner
 		return
 	_sleeve_t = maxf(0.0, _sleeve_t - delta)
 	var holding := is_instance_valid(_prop_item) and _prop_item.is_inside_tree()

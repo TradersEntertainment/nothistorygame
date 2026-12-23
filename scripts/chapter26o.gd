@@ -887,6 +887,7 @@ func _pick(kind: String) -> void:
 	Props.cyl(_carry, 0.17, 0.02, Vector3(0, 0.15, 0), Color("4a7aa8"), Vector3.ZERO, 10)
 	Props.ring(_carry, 0.14, 0.17, Vector3(0, 0.3, 0), Color("3a3a40"), Vector3(0, 0, 90))
 	Props.strip_outlines(_carry)
+	_kova_tut(_carry, "kova")
 	player.speed_mult = 0.85
 	Audio.sfx("splash", -12.0, 1.4)
 	_update_objective()
@@ -904,6 +905,10 @@ func _pick_ladder() -> void:
 	for sx: float in [-0.3, 0.3]:
 		Props.cyl(_carry, 0.04, 3.0, Vector3(sx, 0, 0), Color("6a4a2c"), Vector3(90, 0, 0), 5)
 	Props.strip_outlines(_carry)
+	if EsyaModel.k38_el(_carry, "merdiven_el", Transform3D(Basis.from_euler(Vector3(deg_to_rad(-90.0), 0, 0)), Vector3.ZERO), {"golge": false}) != null:
+		_carry.position = Vector3(0.0, -0.42, -1.45)
+		for sx: float in [-1.0, 1.0]:
+			SarEl.tak(player, _carry, {"p": Vector3(sx * 0.24, 0, 0.82), "e": Vector3(0, 0, -1), "r": 0.031, "sag": sx > 0.0, "omuz": Vector3(sx * 0.62, -0.42, -0.2)})
 	player.speed_mult = 0.7
 	Audio.sfx("land_pot", -10.0, 0.7)
 	_update_objective()
@@ -922,7 +927,14 @@ func _empty_bucket() -> void:
 		Props.cyl(_empty, 0.185, 0.03, Vector3(0, y, 0), Color("3a3a40"), Vector3.ZERO, 10)
 	Props.ring(_empty, 0.14, 0.17, Vector3(0, 0.3, 0), Color("3a3a40"), Vector3(0, 0, 90))
 	Props.strip_outlines(_empty)
+	_kova_tut(_empty, "bos_kova")
 	player.free_hold = Vector3(-0.3, -0.32, -0.8)
+
+
+func _kova_tut(n: Node3D, ad: String) -> void:
+	if EsyaModel.kova_elde(n, ad):
+		n.position = Vector3(-0.27, -0.52, -0.68)
+		SarEl.tak(player, n, {"p": EsyaModel.KOVA_KULP, "e": Vector3(1, 0, 0), "r": 0.0125, "don": 30.0, "omuz": Vector3(-0.46, -0.4, 0.05)})
 
 
 ## Verilen kova alanın ayağının dibinde kalır (eskiden elden silinip yok oluyordu).

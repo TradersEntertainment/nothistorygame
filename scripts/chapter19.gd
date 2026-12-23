@@ -652,6 +652,8 @@ func _take_sheet() -> void:
 	# Halat sol elden yukarı, kıç yelkenin alt köşesine uzanır
 	Props.cyl(_sheet_rope, 0.012, 1.8, Vector3(0, 0.9, 0), Color("c8b48a"), Vector3.ZERO, 5)
 	Props.strip_outlines(_sheet_rope)
+	if EsyaModel.k38_el(_sheet_rope, "halat_duz", Transform3D.IDENTITY, {"golge": false}) != null:
+		SarEl.tak(player, _sheet_rope, {"p": Vector3(0, 0.06, 0), "r": 0.0135})
 	_sheet_rope.position = Vector3(-0.2, -0.42, -0.5)
 	_sheet_rope.rotation_degrees = Vector3(-38, 0, 15)
 	player.free_hold = Vector3(-0.2, -0.42, -0.5)
