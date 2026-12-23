@@ -340,7 +340,7 @@ func _wave_runners() -> void:
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
 			var path: Array = sur.kosu_yolu(from, to)
-			_run.append([from, to, sp, rng.randf(), path, _poly_len(path)])
+			_run.append([from, to, sp, rng.randf(), path, _poly_len(path), _parca_boylari(path)])
 		else:
 			_run.append([from, to, sp, rng.randf()])
 		var key: String = (coats[i % coats.size()] as Color).to_html()
@@ -382,12 +382,11 @@ func _run_pos(r: Array, t: float) -> Vector3:
 		return (r[0] as Vector3).lerp(r[1], t)
 	var path: Array = r[4]
 	var want := clampf(t, 0.0, 1.0) * float(r[5])
+	var boy: PackedFloat64Array = r[6]
 	for k in path.size() - 1:
-		var a: Vector3 = path[k]
-		var b: Vector3 = path[k + 1]
-		var l := a.distance_to(b)
+		var l := boy[k]
 		if want <= l or k == path.size() - 2:
-			return a.lerp(b, clampf(want / maxf(l, 0.001), 0.0, 1.0))
+			return (path[k] as Vector3).lerp(path[k + 1], clampf(want / maxf(l, 0.001), 0.0, 1.0))
 		want -= l
 	return path[path.size() - 1]
 
@@ -395,6 +394,14 @@ func _run_pos(r: Array, t: float) -> Vector3:
 ## Koşanın yolunun boyu
 func _run_len(r: Array) -> float:
 	return (r[0] as Vector3).distance_to(r[1]) if r.size() <= 4 else float(r[5])
+
+
+## HIZ A5: parça boyları kurulumda bir kez (her koşan için karede iki kez yeniden ölçülüyordu)
+static func _parca_boylari(path: Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for k in path.size() - 1:
+		out.append((path[k] as Vector3).distance_to(path[k + 1]))
+	return out
 
 
 static func _poly_len(path: Array) -> float:
@@ -458,19 +465,22 @@ func _update_runners(delta: float) -> void:
 		var mms: Array = []
 		var cnt: Array = []
 		var boxes: Array = []
+		var kutu: Array[AABB] = []      # poz ağının kutusu: koşan başına değil, bir kez sorulur
 		for mi in grp[0]:
-			mms.append((mi as MultiMeshInstance3D).multimesh)
+			var gm := (mi as MultiMeshInstance3D).multimesh
+			mms.append(gm)
 			cnt.append(0)
 			boxes.append(null)
+			kutu.append(gm.mesh.get_aabb())
 		var ids: Array = grp[1]
 		for j in ids.size():
-			_update_runner(mms, cnt, boxes, int(ids[j]), delta)
+			_update_runner(mms, cnt, boxes, int(ids[j]), delta, kutu)
 		for m in mms.size():
 			var mm := mms[m] as MultiMesh
 			var c := int(cnt[m])
 			var box = boxes[m]
 			if c < ids.size():
-				var hb: AABB = _hidden * mm.mesh.get_aabb()
+				var hb: AABB = _hidden * kutu[m]
 				box = hb if box == null else (box as AABB).merge(hb)
 			mm.visible_instance_count = c
 			mm.custom_aabb = box
@@ -488,7 +498,7 @@ var _run_flames: MultiMesh
 
 ## Koşan: adım evresine göre iki koşu pozu arasında gidip gelir; hendeğe inişte, iç yamaçta ve korkulukta sıçrar.
 ## Okla vurulan geriye devrilir, bir süre yerde yatar, sonra arkadan yeniden koşar.
-func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float) -> void:
+func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, kutu: Array[AABB]) -> void:
 	var r: Array = _run[i]
 	var from: Vector3 = r[0]
 	var to: Vector3 = r[1]
@@ -535,7 +545,7 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float) 
 	var mm := mms[pose] as MultiMesh
 	mm.set_instance_transform(int(cnt[pose]), xf)
 	cnt[pose] = int(cnt[pose]) + 1
-	var b: AABB = xf * mm.mesh.get_aabb()
+	var b: AABB = xf * kutu[pose]
 	boxes[pose] = b if boxes[pose] == null else (boxes[pose] as AABB).merge(b)
 	if _run_flames and _run_flame.has(i):
 		var up := not _down.has(i)
