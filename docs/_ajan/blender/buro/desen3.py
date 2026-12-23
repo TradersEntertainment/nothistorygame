@@ -52,8 +52,21 @@ def sema2():
 def hali_sakin():
     """halı kareyi bastırmasın: doygunluk ve karşıtlık dörtte bir iner, yürünen yerler hafif solar (hali_ham.png: desen.py çıktısı)"""
     from scipy.ndimage import zoom
-    a = np.asarray(Image.open(B_K+"hali_ham.png").convert("RGB")).astype(np.float32); h,w = a.shape[:2]; L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); a = np.asarray(Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32); L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); b = L+(a-L)*0.60; m = b.reshape(-1,3).mean(0); b = m+(b-m)*0.52+3;      # ipliğin ince gürültüsü alındı: boyanmış gibi, büyük lekeli (ara kör tur 2)
+    a = np.asarray(Image.open(B_K+"hali_ham.png").convert("RGB")).astype(np.float32); h,w = a.shape[:2]; L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); a = np.asarray(Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32); L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); b = L+(a-L)*0.60; m = b.reshape(-1,3).mean(0); b = m+(b-m)*0.64+2;      # ipliğin ince gürültüsü alındı: boyanmış gibi, büyük lekeli (ara kör tur 2)
     Lb = (b*[0.3,0.59,0.11]).sum(-1,keepdims=True); k_ = np.clip((Lb-92)/50,0,1); b = b*(1-0.43*k_*k_*(3-2*k_))      # beyaz çiçek ve sular üçte bir koyu (ek 6)
     r = np.random.default_rng(4); n = sum(zoom(r.random((k,int(k*1.42)+1)),(h/k,w/(int(k*1.42)+1)),order=1)[:h,:w]*g for k,g in ((4,0.55),(11,0.35),(37,0.10))); n = (n-n.mean())/n.std(); b = b*(1+0.085*n[...,None]); X_ = (np.arange(w)/w-0.5)*3.4; Z_ = np.arange(h)/h; yol = np.exp(-((X_[None,:]-0.30*np.sin(Z_[:,None]*2.4+0.6))/0.40)**2)*(0.75+0.25*np.clip(n,-1.5,1.5)); L2 = (b*[0.3,0.59,0.11]).sum(-1,keepdims=True); as_ = np.clip(yol,0,1)[...,None]*0.34; b = b*(1-as_)+(L2*0.55+np.array([112,86,68])*0.55)*as_; b = b+(np.array([150,120,92])-b)*np.clip(0.05+0.05*n[...,None],0,0.2); Image.fromarray(np.clip(b,0,255).astype(np.uint8)).save(B_K+"hali.png")
 B_K = "/root/is/blender/buro/"
-hali_sakin(); sirtlar(); levhalar(); not_(); sema2(); print("DESEN3")
+def parke_iz():
+    """kapıdan masaya, panoya ve pencereye yürünen yollar: cila gitmiş, renk açılmış ve solmuş; arada kalan yer koyu (parke_ham.png: desen2.py)"""
+    from scipy.ndimage import zoom
+    a = np.asarray(Image.open(O+"parke_ham.png").convert("RGB")).astype(np.float32); h,w = a.shape[:2]; k_ = 8; X = (np.arange(w//k_)+0.5)*k_/w*6.14-3.07; Z = (np.arange(h//k_)+0.5)*k_/h*6.14-0.12; X,Z = np.meshgrid(X,Z); T = np.zeros_like(X); r = np.random.default_rng(9)
+    n = sum(zoom(r.random((q,q)),(X.shape[0]/q,X.shape[1]/q),order=1)[:X.shape[0],:X.shape[1]]*g for q,g in ((5,0.5),(13,0.3),(41,0.2))); n = (n-n.mean())/n.std()
+    for yol,en in (([(0,-0.1),(0.0,0.9),(-0.05,1.7)],0.46),([(-0.1,0.7),(-1.2,1.2),(-2.05,2.2),(-2.15,3.7),(-1.75,4.9),(-0.6,5.4)],0.38),([(0.2,0.8),(1.5,1.1),(2.0,1.9),(2.0,3.4)],0.34)):
+        for (x0,z0),(x1,z1) in zip(yol,yol[1:]):
+            dx,dz = x1-x0,z1-z0; t = np.clip(((X-x0)*dx+(Z-z0)*dz)/(dx*dx+dz*dz),0,1); T = np.maximum(T,np.exp(-(np.hypot(X-x0-t*dx,Z-z0-t*dz)/(en*(1+0.30*n)))**2))
+    T = np.asarray(Image.fromarray((np.clip(T*(0.85+0.15*n),0,1)*255).astype(np.uint8)).resize((w,h),Image.BICUBIC)).astype(np.float32)[...,None]/255; L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True)
+    b = a*(0.90+0.03*np.asarray(Image.fromarray(np.clip(n*40+128,0,255).astype(np.uint8)).resize((w,h),Image.BICUBIC)).astype(np.float32)[...,None]/64); b = b*(1-T)+(L+(a-L)*0.82)*1.10*T; Image.fromarray(np.clip(b,0,255).astype(np.uint8)).save(O+"parke_renk.png")
+    p = O+"parke_puruz_ham.png"
+    if not os.path.exists(p): Image.open(O+"parke_puruz.png").save(p)
+    q = np.asarray(Image.open(p).convert("L")).astype(np.float32); T2 = np.asarray(Image.fromarray((T[...,0]*255).astype(np.uint8)).resize(q.shape[::-1],Image.BICUBIC)).astype(np.float32)/255; Image.fromarray(np.clip(q*(1-0.18*(1-T2))+T2*46,0,255).astype(np.uint8)).save(O+"parke_puruz.png")
+hali_sakin(); parke_iz(); sirtlar(); levhalar(); not_(); sema2(); print("DESEN3")

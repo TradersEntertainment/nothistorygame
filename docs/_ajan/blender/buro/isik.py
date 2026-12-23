@@ -25,8 +25,8 @@ def isiklar(sc):
         o=bpy.data.objects.new("i",i); o["grup"]=gr; sc.collection.objects.link(o); a=C4@Vector(p); q=C4@Vector(h); o.location=a; o.rotation_euler=(q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('sarkit','POINT',(0,2.530,3.0),(0,0,0),210,"ffc684",shadow_soft_size=0.04)
     # bankacı lambası: sümende ve ahşapta süren havuz; ikinci küçük pay arkaya, lambriye ve koltuğa
-    l('banka','AREA',(-0.27,1.075,4.60),(-0.27,0.0,4.50),80,"ffd488",shape='RECTANGLE',size=0.20,size_y=0.06,spread=math.radians(98))
-    l('banka','POINT',(-0.27,1.12,4.86),(0,0,0),1.6,"d8f0b0",shadow_soft_size=0.06)
+    l('banka','AREA',(0.08,1.075,4.60),(0.08,0.0,4.50),80,"ffd488",shape='RECTANGLE',size=0.20,size_y=0.06,spread=math.radians(98))
+    l('banka','POINT',(0.08,1.12,4.86),(0,0,0),1.6,"d8f0b0",shadow_soft_size=0.06)
     # masa odakta: sarkıtın masaya düşen payı (abajurun masaya bakan yanı), dar ve ılık
     l('masa','AREA',(0.05,2.45,3.55),(0.05,0.82,4.28),42,"ffc684",shape='RECTANGLE',size=0.35,size_y=0.20,spread=math.radians(56))
     # zaman penceresi: üst yarı mor, alt yarı turuncu-pembe; sedire, perdeye, parkeye yumuşak düşer
@@ -38,7 +38,7 @@ def isiklar(sc):
     # kenarına düşer. Yönü Nihat'ın durduğu yere (1,5 · 3,3) değmeyecek biçimde seçildi: canlı kişi pişmiş huzmede gölge bırakamaz.
     l('huzme','SPOT',(9.8,3.0,-3.5),(3.30,1.75,3.0),9000,"ff8f66",shadow_soft_size=0.10,spot_size=math.radians(20),spot_blend=0.15)
     # pencerenin yerdeki izi: aynı gün batımının yukarıdan süzülen payı; kayıtların gölgesiyle halının doğu yarısına düşer; batı yarısı gölgede kalır
-    l('yerhuz','SPOT',(7.75,5.97,2.62),(1.13,0.0,2.62),30000,"ffa070",shadow_soft_size=0.045,spot_size=math.radians(26),spot_blend=0.2)
+    l('yerhuz','SPOT',(7.60,5.97,4.15),(1.05,0.0,2.50),30000,"ffa070",shadow_soft_size=0.06,spot_size=math.radians(26),spot_blend=0.2)
     l('kapi','AREA',(0,2.2,-1.2),(0,0.6,1.5),12,"ffc890",shape='RECTANGLE',size=1.6,size_y=1.2)
     # koridorun ışığı eşikten odaya dökülür: kapı boşluğunun biçiminde, parkede batıya uzanan ılık yamuk
     l('esik','SPOT',(1.25,2.35,-2.60),(-0.75,0.0,1.50),900,"ffbe6c",shadow_soft_size=0.10,spot_size=math.radians(50),spot_blend=0.4)

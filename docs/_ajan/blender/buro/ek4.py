@@ -76,13 +76,13 @@ def cop_sepeti(p):
         n = 44; pr = [(0.098,0.006),(0.102,0.050),(0.110,0.130),(0.118,0.210),(0.128,0.290)]; izgara([[(math.cos(-TAU*i/n)*r,y,math.sin(-TAU*i/n)*r) for i in range(n+1)] for r,y in pr],HS,"sepet",uv=True,eksen=1); izgara([[(math.cos(-TAU*i/n)*(r-0.006),y,math.sin(-TAU*i/n)*(r-0.006)) for i in range(n+1)] for r,y in pr],HS,"sepet",uv=True,ters=True,eksen=1)
         halat([(math.cos(TAU*i/12)*0.127,0.294,math.sin(TAU*i/12)*0.127) for i in range(12)],0.0100,q2.dz("9a7040",0.8),2,26.,6,4,True); simit(0.100,0.0085,(0,0.0085,0),q2.dz("7a5630",0.8),n=40,m=8); torna([(0,0.200),(0.112,0.200)],(0,0,0),q2.dz("2a1c10",0.9),n=30)
         [burusuk((a,b,c),r_,i+1) for i,(a,b,c,r_) in enumerate(((-0.040,0.232,0.030,0.050),(0.050,0.236,-0.020,0.046),(0.004,0.262,-0.052,0.042),(0.010,0.276,0.040,0.044)))]
-def tablo_lambasi(p, ry, w=0.36):
+def tablo_lambasi(p, ry, w=0.36, g=0.26):
     """çerçevenin üstünden sarkan pirinç müze lambası; ışığı isik.py'de"""
     with ic(p,(0,ry,0)):
         torna([(0,0),(0.034,0),(0.036,0.005),(0.026,0.010),(0.014,0.016),(0,0.016)],(0,0,0),PIR,(90,0,0),n=30); [boru([(s*0.004,0,0.010),(s*0.030,0.040,0.050),(s*0.075,0.058,0.110),(s*0.090,0.040,0.158)],0.0052,PIR,10) for s in (-1,1)]
-        n = 12; ri = 0.031; f = lambda r,x: [(x,0.020+math.sin(q)*r,0.165+math.cos(q)*r) for q in [math.radians(-8+216*i/n) for i in range(n+1)]]; izgara([f(ri,-w/2),f(ri,w/2)],PIR,"tl",ters=True,eksen=0); izgara([f(ri-0.003,-w/2),f(ri-0.003,w/2)],q2._bir("tlic",lambda m: m.son((0.02,0.015,0.008),0.8,0.,isik=(0.200,0.125,0.050))),"tlic",ters=False,eksen=0); izgara([[(-w/2,b,c) for _,b,c in f(ri,0)],[(-w/2,b,c) for _,b,c in f(ri-0.003,0)]],PIR,"tlk",eksen=0)
+        n = 12; ri = 0.031; f = lambda r,x: [(x,0.020+math.sin(q)*r,0.165+math.cos(q)*r) for q in [math.radians(-8+216*i/n) for i in range(n+1)]]; izgara([f(ri,-w/2),f(ri,w/2)],PIR,"tl",ters=True,eksen=0); izgara([f(ri-0.003,-w/2),f(ri-0.003,w/2)],q2._bir(f"tlic{g}",lambda m: m.son((0.02,0.015,0.008),0.8,0.,isik=(0.200*g/0.42,0.125*g/0.42,0.050*g/0.42))),"tlic",ters=False,eksen=0); izgara([[(-w/2,b,c) for _,b,c in f(ri,0)],[(-w/2,b,c) for _,b,c in f(ri-0.003,0)]],PIR,"tlk",eksen=0)
         for s in (-1,1): levha([(-math.cos(q)*ri,math.sin(q)*ri) for q in [math.radians(-8+216*i/n) for i in range(n+1)]],0.004,(s*w/2,0.020,0.165),PIR,(0,90,0),pah=0.001,eksen=1); kure(0.006,(s*(w/2+0.004),0.020,0.165),PIR,n=12)
-        silindir(0.0095,w-0.050,(0,0.018,0.163),isil("ffb868",0.42,"ffdca0"),(0,0,90),14)
+        silindir(0.0095,w-0.050,(0,0.018,0.163),isil("ffb868",g,"ffdca0"),(0,0,90),14)
 def istasyon_arka():
     """kapsül makinesinin arkası: perçinli bakım kapağı, levhalar, bakır hava borusu; göstergenin arka kapağı"""
     grup("esya"); BK_ = q2.met("a8623a",0.34); EM2 = emaye("24493a",0.32,0.7); y0 = 0.034
@@ -97,7 +97,7 @@ def istasyon_arka():
 def bati_onu():
     grup("duvar"); xb = -W/2+0.030
     kitaplik((xb,0,1.080),90); radyator((xb,0,2.520),90); cop_sepeti((-2.832,0,3.560)); [burusuk((a,0.034,b),0.038,t) for a,b,t in ((-2.745,3.330,7),)]
-    grup("esya"); tablo_lambasi((-W/2+0.004,2.215,1.0),90,0.42); tablo_lambasi((-1.87,2.330,0.004),0,0.46); tablo_lambasi((0,2.515,D-0.004),180,0.44); tablo_lambasi((-1.50,2.515,D-0.004),180,0.40); tablo_lambasi((-W/2+0.004,2.115,3.815),90,0.42)
+    grup("esya"); tablo_lambasi((-W/2+0.004,2.215,1.0),90,0.42,0.46); tablo_lambasi((-1.87,2.330,0.004),0,0.46); tablo_lambasi((0,2.515,D-0.004),180,0.44); tablo_lambasi((-1.50,2.515,D-0.004),180,0.40); tablo_lambasi((-W/2+0.004,2.115,3.815),90,0.42)
 
 def ayakkabi(p, ry, mat, boy=0.285, s=1, taban="1c1512", cizme=0.0):
     """gerçek kalıp: topuk, bel, tarak, burun; saya ağzı koyu, köseleli taban, topuk bloğu, bağcık"""

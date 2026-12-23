@@ -1090,10 +1090,10 @@ func _of_desk() -> void:
 	Props.ball(_of_lever, 0.03, Vector3(0, 0.21, 0), Color("b8323a"), Vector3.ONE, 8)
 	_reg("bur_tube", Vector3(0.5, 0.8, 0.5), Vector3(-0.72, 1.25, 4.66), "UI_BUR_PULL", _of_tube_use)
 	# Yeşil bankacı lambası + küçük sıcak ışık
-	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(-0.27, 0.8325, 4.62), C_BRASS)
-	Props.cyl(self, 0.008, 0.24, Vector3(-0.27, 0.965, 4.62), C_BRASS, Vector3.ZERO, 5)
-	Props.cyl(self, 0.055, 0.26, Vector3(-0.27, 1.1, 4.62), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
-	_glow(self, Vector3(-0.27, 0.83, 4.55), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
+	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(0.08, 0.8325, 4.62), C_BRASS)
+	Props.cyl(self, 0.008, 0.24, Vector3(0.08, 0.965, 4.62), C_BRASS, Vector3.ZERO, 5)
+	Props.cyl(self, 0.055, 0.26, Vector3(0.08, 1.1, 4.62), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
+	_glow(self, Vector3(0.08, 0.83, 4.55), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
 	# Damga takımı: kırmızı ped, sap damga, iki form
 	Props.box(self, Vector3(0.14, 0.015, 0.1), Vector3(0.82, 0.8275, 3.95), Color("a8242a"))
 	_of_stamp_node = Node3D.new()
