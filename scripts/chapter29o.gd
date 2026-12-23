@@ -380,21 +380,30 @@ func _climb() -> void:
 	await tw.finished
 	# Yukarıda bir yüz (küpeşteden eğilen bir Cenevizli), devrilen bir kova (su), düşen bir taş: "Yukarıda bir kova vardı. Sonra bir taş vardı."
 	var rail := carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP, 0.4))
-	var face_m := Props.ball(self, 0.13, Vector3.ZERO, Color("d8b090"))
-	face_m.global_position = rail + Vector3(0.25, 0.6, 0.0)
-	var bucket := Props.cyl(self, 0.14, 0.3, Vector3.ZERO, Color("6a4a2c"))
+	# G38: yüz çıplak bir küreydi; şimdi o yerdeki tayfa küpeşteden aşağı eğiliyor
+	var egilen: Person = null
+	for c: Node in carrack.get_meta("crew", []):
+		var cp := c as Person
+		if cp and cp.position.x < 0.0 and cp.rig and cp.visible and (egilen == null or absf(cp.position.z - 0.4) < absf(egilen.position.z - 0.4)):
+			egilen = cp
+	if egilen:
+		egilen.rig.activity = "lean_down"
+	var bucket := Node3D.new()
+	add_child(bucket)
+	Props.cyl(bucket, 0.14, 0.3, Vector3.ZERO, Color("6a4a2c"))
+	EsyaModel.k38(bucket, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"})
 	bucket.global_position = rail + Vector3(0.4, 0.15, 0.2)
-	var stone := Props.ball(self, 0.16, Vector3.ZERO, Color("6a6a6a"))
+	var stone := EsyaModel.tas(self, 0.16, Vector3.ZERO, Vector3(1.0, 0.8, 1.1), Color("6a6a6a"))
 	stone.global_position = rail + Vector3(0.2, 0.9, 0.5)
 	var tip := create_tween()
 	tip.tween_property(bucket, "rotation:z", deg_to_rad(80.0), 0.35)
 	var drop := create_tween()
 	drop.tween_interval(0.2)
 	drop.tween_property(stone, "global_position", stone.global_position + Vector3(0.8, -6.0, 0.0), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var sink := create_tween()
-	sink.tween_property(face_m, "global_position", face_m.global_position + Vector3(0.0, -0.9, 0.0), 0.5)
 	get_tree().create_timer(1.8, false).timeout.connect(func():
-		for n: Node3D in [face_m, bucket, stone]:
+		if is_instance_valid(egilen) and egilen.rig and egilen.rig.activity == "lean_down":
+			egilen.rig.activity = ""
+		for n: Node3D in [bucket, stone]:
 			if is_instance_valid(n):
 				n.queue_free())
 	Audio.sfx("splash", -2.0, 0.9)

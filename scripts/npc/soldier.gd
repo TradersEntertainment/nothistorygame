@@ -311,6 +311,9 @@ func _process(delta: float) -> void:
 	if _mouth:
 		_mouth.scale.y = 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0))
 		_mouth.scale.x = rig.mouth_x if rig else 1.0
+	if pose != _poz_son:
+		_poz_don = POZ_DON if POZDON and pose == "stand" else 0.0
+		_poz_son = pose
 	match pose:
 		"haul":
 			# Halatı iki eliyle tutar; çekişte (heave) geriye yaslanıp adım atar, sonra gevşer
@@ -398,6 +401,8 @@ func _process(delta: float) -> void:
 		_:
 			if not has_meta("yigilma"):      # yığılan bez bebeğin gövdesi sallanmaz (scripts/npc/yigilma.gd)
 				_body.rotation.z = sin(_t * 1.1) * 0.03
+				if _poz_don > 0.0:
+					_poz_birak(delta)
 			# Yürürken yürüdüğü yöne bakar
 			var mv := position - _last_pos      # yerel: taşıyıcı (gemi) hareketi yürüme sayılmaz
 			_last_pos = position
@@ -420,6 +425,32 @@ func _process(delta: float) -> void:
 		if _cekis:
 			_cekis_bilek()
 		rig.kumas_tick(delta)
+
+
+## G38 POZ BIRAKMA: iş pozundan ("push" itme adımı, "aim", "grease") "stand"a geçen asker aynı anda bir şeyi tutunca (Stage.grip_hold
+## kilidi) Rig'in boşta duruşu çalışmıyor; bacakları adımın ortasında, boş kolu önde donuk kalıyordu (30o merdiveni dikenler).
+## Kilitliyken kollar, bacaklar ve gövde POZ_DON saniyede dinlenmeye iner; tutan kolu tutuş sonra yazar. GDERI_POZDON0=1: eskisi
+static var POZDON := not OS.has_environment("GDERI_POZDON0")
+const POZ_DON := 0.35
+var _poz_son := "stand"
+var _poz_don := 0.0
+
+func _poz_birak(delta: float) -> void:
+	if rig == null or rig.lock <= 0:
+		_poz_don = 0.0
+		return
+	var g := clampf(delta / _poz_don, 0.0, 1.0)
+	_poz_don = maxf(0.0, _poz_don - delta)
+	for i in _legs.size():
+		_legs[i].rotation = _legs[i].rotation.lerp(Vector3.ZERO, g)
+		_knees[i].rotation.x = lerpf(_knees[i].rotation.x, 0.0, g)
+	if not has_meta("grip_lean") or float(get_meta("grip_lean")) == 0.0:
+		_body.rotation.x = lerpf(_body.rotation.x, 0.0, g)
+	_arm_r.rotation = _arm_r.rotation.lerp(Vector3(0, 0, rig.arm_rest_z), g)
+	_arm_l.rotation = _arm_l.rotation.lerp(Vector3(0, 0, -rig.arm_rest_z), g)
+	if _elbow_r and _elbow_l:
+		_elbow_r.rotation = _elbow_r.rotation.lerp(Vector3.ZERO, g)
+		_elbow_l.rotation = _elbow_l.rotation.lerp(Vector3.ZERO, g)
 
 
 ## Tüfekle vurulan (Handgun._down): bez bebek gibi yığılır (scripts/npc/yigilma.gd)

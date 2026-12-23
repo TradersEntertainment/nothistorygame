@@ -1475,8 +1475,11 @@ func _capstan(coat: Color) -> Node3D:
 	for k in 4:
 		var a := k * PI / 2.0
 		var d := Vector3(sin(a), 0, cos(a))
-		var bar := Props.cyl(turn, 0.045, 1.5, d * 0.95 + Vector3(0, 1.0, 0), Color("8a6440"), Vector3.ZERO, 6)
-		bar.basis = Basis(Vector3.UP.cross(d).normalized(), PI / 2.0)
+		# G38: askerlerin tuttuğu kollar yontma ağaç (altı köşeli düz silindirdi)
+		var bar_b := Basis(Vector3.UP.cross(d).normalized(), PI / 2.0)
+		if kutuk_xf(turn, 0.045, 1.5, Transform3D(bar_b, d * 0.95 + Vector3(0, 1.0, 0)), Color("8a6440")) == null:
+			var bar := Props.cyl(turn, 0.045, 1.5, d * 0.95 + Vector3(0, 1.0, 0), Color("8a6440"), Vector3.ZERO, 6)
+			bar.basis = bar_b
 		var t := Vector3(cos(a), 0, -sin(a))
 		var sol := Soldier.new(coat if k % 2 == 0 else coat.darkened(0.25), "push", "bork" if k % 2 == 0 else "turban")
 		# G38: gövde öne yatınca göğüs kökten yarım metre ileride: 0,55'te kol askerin karnından geçiyordu
@@ -3156,7 +3159,13 @@ static func _kutuk_acc(parent: Node3D) -> MeshInstance3D:
 	return acc
 
 
+## Çok parçalı bir şey kurulurken (Ladder.agac: ~30 kütük) ağ her parçada değil, sonda bir kez üretilir
+static var kutuk_ertele := false
+
+
 static func _kutuk_yenile(acc: MeshInstance3D) -> void:
+	if kutuk_ertele:
+		return
 	var ek: Array = acc.get_meta("ek")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

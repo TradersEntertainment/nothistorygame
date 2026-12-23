@@ -11,7 +11,7 @@ var _home := Vector3.INF
 var _yaw := 0.0
 var _jab := 0.0
 var _stones: Array = []      # [MeshInstance3D, hız]
-var _held: MeshInstance3D    # atılmadan önce baş üstünde tutulan taş
+var _held: Node3D    # atılmadan önce baş üstünde tutulan taş
 ## W19 FX-C: mızrak dürtme pozuna tek karede girip tek karede dinlenmeye dönüyordu (26 biz-mizrakci-11 #4→#5: sap öne-aşağı
 ## çaprazdan dikeye, tutan el göğüsten kalçaya bir karede); dürtüşte sap 0,65 m'yi bir karede gidip geliyordu. Dürtme pozunun
 ## ağırlığı FXC_DON sn'de açılıp kapanır (sap dinlenme yeri ile dürtme yeri arasında süzülür, el sapı izler), dürtüş öne
@@ -52,7 +52,9 @@ func _process(delta: float) -> void:
 		if p.rig.activity == "throw_up":
 			if not is_instance_valid(_held):
 				_held = _stone_mesh()
-			_held.global_position = p.global_position + Vector3(0, 2.3 * p.scale.y, 0) + _fwd(p) * 0.12
+			var orta := _avuc_orta(p)      # G38: taş iki avucun arasında kalkar (eskiden sabit yükseklikte, ellerden 15-25 cm yukarıda duruyordu)
+			_held.visible = orta == Vector3.INF or orta.y > p.global_position.y + 1.35 * p.scale.y
+			_held.global_position = orta if orta != Vector3.INF else p.global_position + Vector3(0, 2.3 * p.scale.y, 0) + _fwd(p) * 0.12
 		if _t > 0.6 and p.rig.activity == "throw_up":
 			p.rig.activity = "throw_down"
 			_drop_stone(p)
@@ -282,7 +284,9 @@ func _fwd(p: Person) -> Vector3:
 	return fwd.normalized() if fwd.length() > 0.1 else Vector3.BACK
 
 
-func _stone_mesh() -> MeshInstance3D:
+func _stone_mesh() -> Node3D:
+	if EsyaModel.K38 and EsyaModel.acik():
+		return EsyaModel.tas(get_tree().current_scene, 0.15, Vector3.ZERO, Vector3(1.0, 0.8, 0.95), Color("a89878"))
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.16
@@ -297,9 +301,27 @@ func _stone_mesh() -> MeshInstance3D:
 	return mi
 
 
+## Çizilen modelin iki avucunun ortası, biraz üstü (model yoksa INF)
+func _avuc_orta(p: Person) -> Vector3:
+	if not EsyaModel.K38:
+		return Vector3.INF
+	if not is_instance_valid(_gd):
+		_gd = p.find_child("GDeri", true, false)
+	if _gd == null or not _gd.has_method("avuc"):
+		return Vector3.INF
+	var a: Array = _gd.call("avuc", "l")
+	var b: Array = _gd.call("avuc", "r")
+	if a[1] == Vector3.INF or b[1] == Vector3.INF:
+		return Vector3.INF
+	return ((a[0] as Vector3) + a[1] + b[0] + b[1]) * 0.25 + Vector3(0, 0.05, 0)
+
+var _gd: Node
+
+
 func _drop_stone(p: Person) -> void:
 	var fwd := _fwd(p)
 	var mi := _held if is_instance_valid(_held) else _stone_mesh()
+	mi.visible = true
 	_held = null
 	mi.global_position = p.global_position + Vector3(0, 2.0, 0) + fwd * 0.5
 	_stones.append([mi, fwd * randf_range(1.5, 3.0) + Vector3(0, 1.0, 0)])

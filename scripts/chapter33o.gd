@@ -836,9 +836,14 @@ func _board() -> void:
 	genoa.add_child(_ladder_side)
 	_ladder_side.position = lad_local
 	for sx: float in [-0.25, 0.25]:
-		Props.cyl(_ladder_side, 0.02, 5.6, Vector3(0, 2.8, sx), Color("b89a6a"), Vector3.ZERO, 4)
+		Stage.rope(_ladder_side, Vector3(0, 0, sx), Vector3(0, 5.6, sx), 0.0, 0.02)
+	Slipway.kutuk_ertele = true
 	for k in 13:
-		Props.box(_ladder_side, Vector3(0.06, 0.05, 0.55), Vector3(0, 0.3 + k * 0.42, 0), Color("8a6440"))
+		if Slipway.kutuk_xf(_ladder_side, 0.026, 0.62, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.3 + k * 0.42, 0)), Color("8a6440")) == null:
+			Props.box(_ladder_side, Vector3(0.06, 0.05, 0.55), Vector3(0, 0.3 + k * 0.42, 0), Color("8a6440"))
+	Slipway.kutuk_ertele = false
+	if GModel.acik():
+		Slipway._kutuk_yenile(Slipway._kutuk_acc(_ladder_side))
 	var s := 0.0
 	var roll_t := 3.0
 	var warn_on := false

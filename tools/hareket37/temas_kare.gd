@@ -13,6 +13,7 @@ var _is: Array = []      # [kişi, açı sırası, bekleme, satır]
 const YON := [0.55, -0.55, 1.45, 3.0]
 const BOY := 420
 var _en_cok := 12
+var _tekrar := 0.0       # > 0: aynı kişi bu kadar sonra yeniden çekilir (TEMASKARE_TEKRAR)
 var _bekle := 0.7        # el değdikten bu kadar sonra çekilir (TEMASKARE_BEKLE)
 var _hiz := 1.0          # dört açı aynı anı göstersin diye çekim boyunca zaman durur; eski hız burada
 
@@ -26,6 +27,8 @@ func _ready() -> void:
 		_en_cok = int(OS.get_environment("TEMASKARE_N"))
 	if OS.has_environment("TEMASKARE_BEKLE"):
 		_bekle = float(OS.get_environment("TEMASKARE_BEKLE"))
+	if OS.has_environment("TEMASKARE_TEKRAR"):
+		_tekrar = float(OS.get_environment("TEMASKARE_TEKRAR"))
 	process_priority = 1000000
 	_sv = SubViewport.new()
 	_sv.size = Vector2i(BOY, BOY)
@@ -66,7 +69,10 @@ func _process(dt: float) -> void:
 		_t[id] = float(_t.get(id, 0.0)) + dt
 		if _t[id] < _bekle:
 			continue
-		_bitti[id] = true
+		if _tekrar > 0.0:
+			_t[id] = _bekle - _tekrar
+		else:
+			_bitti[id] = true
 		_is = [kisi, 0, 0, Image.create(BOY * YON.size(), BOY, false, Image.FORMAT_RGB8), str(gd.get("ad"))]
 		_hiz = Engine.time_scale
 		Engine.time_scale = 0.0
@@ -80,7 +86,18 @@ func _cek() -> void:
 		return
 	var n := k as Node3D
 	var p := n.global_position + Vector3.UP * 1.0 + n.global_basis.z.normalized() * 0.25
-	_kam.global_position = p + n.global_basis.z.normalized().rotated(Vector3.UP, YON[_is[1]]) * 2.6 + Vector3.UP * 0.35
+	var uz := 2.6
+	if OS.has_environment("TEMASKARE_EL"):      # iki elin değdiği yerin yakını
+		var top := Vector3.ZERO
+		var say := 0
+		for t: Array in n.get("rig").temas:
+			if not t.is_empty():
+				top += ((t[0] as Node3D).global_transform * (t[1] as Vector3)) if t[0] != null else (t[1] as Vector3)
+				say += 1
+		if say > 0:
+			p = top / say
+			uz = float(OS.get_environment("TEMASKARE_EL"))
+	_kam.global_position = p + n.global_basis.z.normalized().rotated(Vector3.UP, YON[_is[1]]) * uz + Vector3.UP * 0.13 * uz
 	_kam.look_at(p)
 	var ana := get_viewport().get_camera_3d()
 	if ana:

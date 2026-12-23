@@ -239,9 +239,10 @@ func _scaffold() -> void:
 	add_child(ladder2)
 	ladder2.position = Vector3(-6.5, DECK2_Y, z1 - 0.6)
 	for sx: float in [-0.35, 0.35]:
-		Props.cyl(ladder2, 0.05, 8.4, Vector3(sx, 4.2, 0), Color("6a4a2c"), Vector3(-8, 0, 0), 5)
+		# Sırıklar basamakların eğiminde (8° yatıktı: basamaklar dipte sırıkların yarım metre önünde havada kalıyordu)
+		_mer_parca(Ladder.DIKME_R, 8.4, Vector3(sx, 4.2, -0.252), Color("6a4a2c"), Vector3(-3.43, 0, 0))
 	for k in 20:
-		Props.cyl(ladder2, 0.03, 0.7, Vector3(0, 0.3 + k * 0.4, -0.06 * k * 0.4), Color("7a5634"), Vector3(0, 0, 90), 4)
+		_mer_parca(Ladder.BASAMAK_R, 0.84, Vector3(0, 0.3 + k * 0.4, -0.06 * k * 0.4), Color("7a5634"), Vector3(0, 0, 90))
 	# Serbest tırmanış yüzü: dikme demeti (görünmez katı panel, önde dikmeler)
 	var face := Props.solid(self, Vector3(1.6, WALK_Y - DECK2_Y, 0.3), Vector3(CLIMB_X, (WALK_Y + DECK2_Y) * 0.5, z0 + 0.15), Color.WHITE)
 	face.get_child(0).visible = false
@@ -282,6 +283,16 @@ func _scaffold() -> void:
 
 
 ## Çıkrık: kulenin tepesinde dikme ve dışarı uzanan kol (ucunda makara); tambur rıhtımda, iki işçi çevirir
+## Kırılan merdivenin bir parçası (33o parçaları tek tek uçurur): ortak ahşap dili, kendi düğümünde
+func _mer_parca(r: float, uz: float, at: Vector3, renk: Color, rot: Vector3) -> void:
+	var n := Node3D.new()
+	ladder2.add_child(n)
+	n.position = at
+	n.rotation_degrees = rot
+	if Slipway.kutuk_xf(n, r, uz, Transform3D(), renk) == null:
+		Props.cyl(n, r, uz, Vector3.ZERO, renk, Vector3.ZERO, 5)
+
+
 func _crane() -> void:
 	Props.cyl(self, 0.22, ARM_PIVOT.y - TOP_Y, Vector3(ARM_PIVOT.x, (ARM_PIVOT.y + TOP_Y) * 0.5, ARM_PIVOT.z), Color("6a4a2c"), Vector3.ZERO, 8)
 	arm = Node3D.new()

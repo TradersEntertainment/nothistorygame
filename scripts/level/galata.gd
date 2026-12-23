@@ -680,6 +680,7 @@ func _build_rowboat() -> void:
 	kurekci.position = Vector3(0.0, 0.2, 0.2)
 	kurekci.rotation.y = 0.0          # kıça dönük, kürek başında (yayma P2: yan oturuyordu, küreksizdi)
 	boat.add_child(kurekci)
+	Props.box(boat, Vector3(1.2, 0.07, 0.3), Vector3(0, 0.62, 0.45), Color("8a6a44"))      # oturağı (havada çömeliyordu)
 	kurekci.set_activity("row")
 	kurekci.rig.row_phase = Rig.ROW_REST
 	var pair: Array = []

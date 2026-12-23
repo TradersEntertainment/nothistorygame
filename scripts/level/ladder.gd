@@ -7,6 +7,11 @@ extends Node3D
 const WIDTH := 0.8
 const RUNG := 0.36
 
+## Dikmenin yarıçapı (elle kavranan yer): 10 cm'lik beş köşeli silindiri hiçbir el saramıyordu (30o'da yarım kalan el)
+const DIKME_R := 0.041
+const BASAMAK_R := 0.027
+static var _aglar := {}      # "boy|renk" -> Mesh: aynı boydaki merdivenler tek ağı paylaşır
+
 var height := 6.0
 var tilt := 15.0
 var color := Color("6a4a2c")
@@ -19,16 +24,50 @@ func _init(p_height := 6.0, p_tilt := 15.0, p_color := Color("6a4a2c")) -> void:
 	color = p_color
 
 
+## Merdivenin ahşabı (+Y boyunca, tabanı y = 0): dibi kalın iki sırık, içinden geçip iki yandan taşan yuvarlak basamaklar.
+## Kızak yolunun ahşap dili (Slipway.kutuk_xf). GDERI_MERDIVEN0=1: eski silindir ve kutular
+static func agac(parent: Node3D, h: float, renk: Color, en := WIDTH, aralik := RUNG, dikme_r := DIKME_R) -> void:
+	var n := int(h / aralik)
+	if OS.has_environment("GDERI_MERDIVEN0") or not GModel.acik():
+		for sx: float in [-en * 0.5, en * 0.5]:
+			Props.cyl(parent, 0.05, h, Vector3(sx, h * 0.5, 0), renk, Vector3.ZERO, 5)
+		for k in n:
+			Props.box(parent, Vector3(en, 0.05, 0.05), Vector3(0, 0.3 + k * aralik, 0), renk.darkened(0.1))
+		return
+	var key := "%.2f|%.2f|%.2f|%.3f|%s" % [h, en, aralik, dikme_r, renk.to_html()]
+	if _aglar.has(key):
+		Slipway._kutuk_acc(parent).mesh = _aglar[key]
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	Slipway.kutuk_ertele = true
+	for sx: float in [-en * 0.5, en * 0.5]:
+		Slipway.kutuk_xf(parent, dikme_r + 0.002, h, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(sx, h * 0.5, 0)), renk)
+	for k in n:
+		# Basamak sırıktan geçer, uçları 3–5 cm taşar; her biri biraz başka boyda ve tonda
+		var b := Basis(Vector3.RIGHT, rng.randf() * TAU) * Basis(Vector3.BACK, PI * 0.5 + rng.randf_range(-0.012, 0.012))
+		Slipway.kutuk_xf(parent, BASAMAK_R * rng.randf_range(0.95, 1.08), en + dikme_r * 2.0 + rng.randf_range(0.06, 0.1),
+			Transform3D(b, Vector3(0, 0.3 + k * aralik, 0)), renk.darkened(rng.randf_range(0.0, 0.14)))
+	Slipway.kutuk_ertele = false
+	var acc := Slipway._kutuk_acc(parent)
+	Slipway._kutuk_yenile(acc)
+	_aglar[key] = acc.mesh
+
+
+## Omuzda taşınan merdiven: aynı ağaç, boyu yerel Z'de ve ortası kökte
+static func yatik(parent: Node3D, h: float, renk: Color, en := WIDTH, aralik := RUNG) -> void:
+	var n := Node3D.new()
+	parent.add_child(n)
+	n.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -h * 0.5))
+	agac(n, h, renk, en, aralik)
+
+
 func _ready() -> void:
 	add_to_group("ladder")
 	var frame := Node3D.new()
 	frame.rotation_degrees = Vector3(-tilt, 0, 0)
 	add_child(frame)
-	for sx: float in [-WIDTH * 0.5, WIDTH * 0.5]:
-		Props.cyl(frame, 0.05, height, Vector3(sx, height * 0.5, 0), color, Vector3.ZERO, 5)
-	var n := int(height / RUNG)
-	for k in n:
-		Props.box(frame, Vector3(WIDTH, 0.05, 0.05), Vector3(0, 0.3 + k * RUNG, 0), color.darkened(0.1))
+	agac(frame, height, color)
 	# İnce katı gövde: merdivenin içine yürünmez
 	var body := Props.solid(frame, Vector3(WIDTH + 0.1, height, 0.12), Vector3(0, height * 0.5, -0.06), Color.WHITE)
 	body.get_child(0).visible = false
