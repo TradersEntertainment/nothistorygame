@@ -289,14 +289,17 @@ static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 ## z ekseninin uzunluğuna yazılır (1 m = binde 2; en çok 0,5 mm en farkı), isik.gd KOSE x ile z uzunluğunun oranından okur.
 const YER_K := 0.002
 static func _yer_yaz(e: Dictionary, zemin: float) -> void:
-	for c in e["yer"]:
-		var mi := c as MeshInstance3D
-		var d := snappedf(clampf(zemin - mi.global_position.y, -1.2, 1.2), 0.002)
-		if d == float(e["son"]):
-			return
-		e["son"] = d
+	var l: Array = e["yer"]
+	if l.is_empty():
+		return
+	var d := snappedf(clampf(zemin - (l[0] as MeshInstance3D).global_position.y, -1.2, 1.2), 0.002)
+	if d == float(e["son"]):
+		return
+	e["son"] = d
+	for mi: MeshInstance3D in l:      # hepsi aynı kökte (yalnız ilki yazılıyordu)
 		var b := mi.basis.orthonormalized()
-		mi.basis = b * Basis.from_scale(Vector3(mi.basis.x.length(), mi.basis.y.length(), mi.basis.x.length() * (1.0 + YER_K * d)))
+		var x := mi.basis.x.length()
+		mi.basis = b * Basis.from_scale(Vector3(x, mi.basis.y.length(), x * (1.0 + YER_K * d)))
 
 
 static func _pelerin_par(ad: String) -> Dictionary:
@@ -312,6 +315,11 @@ static func _pelerin_par(ad: String) -> Dictionary:
 				"prof": PackedFloat32Array(p["prof"]), "nokta": nk}
 		_pel_par[ad] = r
 	return _pel_par[ad]
+
+
+## Aynı dönüş mü (0,9999999 eşiği tek duyarlıklı sayının hata payında: kıpırdamayan kemik de yazılıyor, iskelet boşuna güncelleniyordu)
+static func _ayni(a: Quaternion, b: Quaternion) -> bool:
+	return a.is_equal_approx(b) or a.is_equal_approx(-b)
 
 
 ## Pelerin: kalçayla katı; en geride kalan bacak noktası iç yüzünü geçecekse o kadar arkaya döner. Aynı hesap: tests/_kumas43/olc.py pelerin_poz
@@ -338,7 +346,7 @@ static func _pelerin_guncelle(skel: Skeleton3D, e: Dictionary) -> bool:
 	var L := bag * Transform3D(R, c - R * c) * bag.affine_inverse()
 	var r := L.basis.orthonormalized().get_rotation_quaternion()
 	var bi: int = e["kem"]
-	if absf(r.dot(skel.get_bone_pose_rotation(bi))) > 0.9999999 and L.origin.is_equal_approx(skel.get_bone_pose_position(bi)):
+	if _ayni(r, skel.get_bone_pose_rotation(bi)) and L.origin.is_equal_approx(skel.get_bone_pose_position(bi)):
 		return false
 	skel.set_bone_pose_rotation(bi, r)
 	skel.set_bone_pose_position(bi, L.origin)
@@ -384,7 +392,7 @@ static func etek_guncelle(skel: Skeleton3D, etek: Array, zemin: float) -> bool:
 			don = Basis(ek, x) * Rt
 		var r := Quaternion(T.basis.orthonormalized().inverse() * don).normalized()
 		var bi: int = e["kem"]
-		if absf(r.dot(skel.get_bone_pose_rotation(bi))) < 0.9999999:
+		if not _ayni(r, skel.get_bone_pose_rotation(bi)):
 			skel.set_bone_pose_rotation(bi, r)
 			degisti = true
 		var p := skel.get_bone_pose_position(e["ca"])

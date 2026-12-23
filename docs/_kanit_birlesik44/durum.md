@@ -1,5 +1,65 @@
-# B44 durum: SÜRÜYOR
+# B44 durum: DURDU (`DUR.md`, 23 Aralık 19:10 UTC) · dalda `DEVAM.md` görünene kadar yeni iş yok
 
+## KALDIĞIM YER (19:12)
+**Şeritler ve 456'lık paket için temiz kayıt: 8e0b18ae7** (23/23 bölüm, denetim 0). Ondan sonraki tek kod değişikliği aşağıdaki YARIM kayıttır.
+
+### YARIM kayıt: `GDERI_GORUNUR0` (`g_deri.gd`, `g_deri_kumas.gd`)
+`GOZ_B44_1`'deki "kendi başınıza hızlandırmayın" notunu görmeden yaptım; ilk ikisi hata onarımı, süre kazancı onların sonucu. İstenmezse bu kayıt tek başına geri alınabilir.
+- **Yeniden görünen kişi yanlış pozla çiziliyordu**: gizliyken animasyon ilerliyor, aktarım yapılmıyor; seyreltilen kişi görününce sırası gelene dek (5 kareye kadar) ham pozda kalıyordu. Yük taşıyanın dirseği 35–50° yanlış, 37o'da 110 kez. Aynı kök W19'da yalnız yen için yamalanmıştı. Artık göründüğü karede tam güncellenir
+- **Boşuna güncellenen iskelet**: "kıpırdadı mı" eşiği (0,9999999) tek duyarlıklı sayının hata payındaydı; duran dirsek atlanan karelerin %25'inde kıpırdamış sayılıyor, pencereli oyunda iskelet yeniden güncelleniyordu (20 ve 37o'da "değişti" denenlerin %99'u gürültü). Dirsek, etek, pelerin: `is_equal_approx`
+- Atlanan karede dirsek, etek ve yer payı artık hesaplanmaz · birden çok ağı olan modelde yer payı yalnız ilk ağa yazılıyordu, şimdi hepsine
+- Geçti: PARSECHECK 416 · 3, 10a, 12:nihat, 13:city, 17, 20, 22, 23, 26, 28o, 31o, 37o, 39o:late PASS, SCRIPT ERROR 0, denetim 0 · anahtar kapalıyken 10a PASS
+- **Koşmadı**: el_esya, ayak_kayma, klip_dongu, 23'lük kümenin kalanı (21o, 26:hold, 26:hold_lose, 26o, 26o:lose, 31o:late, 32o, 36b, 39o, 43o); göz bakışı yapılmadı
+
+### Sıradaki üç adım
+1. Dalı çek, `DEVAM.md`'yi oku. YARIM kaydın eksik koşularını tamamla.
+2. `GOZ_B44_2` sırası: `wip/durus43` 721d91b01 → `wip/kolel43` 8df5c44bf → `wip/agiz43` 8ab1103b0 · sonra HIZ 44'ün ALINABİLİR kayıtları (29648ea7d, 941a3d990, 3c56dbd69, f14e05d1e, dd5925b4f, be2ed611b; 13ab3c050 + 6fc95bd4e birlikte; e0d5c27df hariç), değerini `karma` sınamasında doğrula. 17 Radu, 28o Urban, 13 halay, 30 merdiven ekibine gözle bak.
+3. 23 bölüm + üç denetim → yeni `ŞERİTLER ÇEKİLEBİLİR <kayıt>` satırı. Ardından yerelden gelecek yamalar birer birer (kalkan, Hikmet ve Nihat'ın duruşu, konuşma kolları, şapka, top), `İŞ 3 TAMAM`, `İŞ 5 TAMAM`, `BİTTİ`.
+
+### Komutlar
+Ortam `docs/_ajan/gorev/HAREKET_ORTAK.md`'deki gibi (Godot `/root/godot/`, ilk içe aktarma ~9 dk). Araçlar `arac/`'ta, `/root/is` altında çalışır:
+```
+mkdir -p /root/is/log && cp docs/_kanit_birlesik44/arac/* /root/is/ && chmod +x /root/is/*.sh
+git worktree add --detach /root/is/bir origin/wip/birlesik44      # çalışma ağacı; içe aktarması gerekir (--import)
+cd /root/is && ./dkopya.sh u9                                     # ayrık sınama kopyası (varlıklar bir'e bağlı)
+KOSUT=2 ./ci.sh /root/is/u9 set24 3 10a 12:nihat 13:city 17 20 21o 22 23 26 26:hold 26:hold_lose 26o 26o:lose 28o 31o 31o:late 32o 36b 37o 39o 39o:late 43o     # log/set24/ozet.txt
+./den.sh u9 parse tests/parse_check.tscn
+./den.sh u9 el tests/_karakter/el_esya.tscn; ./den.sh u9 klip tests/_karakter/klip_dongu.tscn; ./den.sh u9 kay tests/_karakter/ayak_kayma.tscn
+./gonder.sh                                                       # bir'deki kaydı uzaktakiyle birleştirip gönderir
+```
+- `hepsi.sh` (bütün kadro, açıyla) ve `yakin.sh` (yakın kare) `arac/{hepsi,sirt}.{gd,tscn}.txt` sahnelerini ister: `.txt`'siz adla sınama kopyasının `tests/_g37/`'sine konur, ürüne girmez
+- Süre: `arac/sure_olc.diff` sınama kopyasına uygulanır, kopyalar **aynı anda** koşturulur, `SUREOLC` satırı okunur (ayrı anda ölçülen iki koşu arasında makine %10–17 oynuyor) · `arac/sapma_olc.diff`: atlanan karede çizilen pozun sapması
+- Profil: HIZ 44'ün `tests/_hiz44/profil.py`'si, iki çıktının farkı `arac/profkiy.py a.txt b.txt 40`
+
+### Kör puanlar (İş 2, iki eleştirmen, ayak / gövde, 10 üzerinden)
+| tur | 1. önce → sonra | 2. önce → sonra |
+|---|---|---|
+| 1 | 6,40 / 6,67 → 6,87 / 6,87 | 7,03 / 6,77 → 7,23 / 6,73 |
+| 2 | 6,43 / 6,57 → 6,90 / 6,57 | 6,87 / 6,70 → 7,40 / 6,73 |
+| 3 | 6,50 / 6,80 → 6,97 / 6,87 | 6,97 / 6,97 → 7,30 / 7,00 |
+
+Hedef olan 8'e hiçbir tur varmadı. Dik duruş ve kumaş verisi bu turlardan sonra geldi, kör puanı yok.
+
+### Süre (HIZ ekibine)
+`GDeri._tum`, µs/kişi, üç ağaç aynı anda, başsız; 26 iki turun ortalaması, 13:city yalnız 30 kare sayıyor (kaba):
+
+| | taban (İş 3 öncesi) | 8e0b18ae7 | YARIM kayıt |
+|---|---:|---:|---:|
+| 26 (115 kişi) | 258 | 287 (+%11) | 279 (+%8) |
+| 13:city (41 kişi) | 419 | 476 (+%13) | 424 (+%1) |
+
+Sınır +%10. 26'nın profilinde yeni gelen yük (ms/kare, 167 kişi): `_dirsek_don` 0,86 · `etek_guncelle` 0,59 · `_yer_yaz` 0,40 · `_diz_yon` 0,25 · `_taban_v` +0,18 (çağrı 109 → 169) · `_egil_basar` 0,14. Yakın sahnede ayrıca `_onculuk` + `_onculuk_geri` 0,21 (16 kişi), `_topuk_uzat` 0,09, `_egim_y` (430–800 çağrı; düz yerde sonucu hep 0). İlk üçü YARIM kayıtta yalnız tam karede çalışıyor.
+
+### Bilinen kusurlar
+- Hikmet ve Nihat'ın duruşu (Nihat geriye yaslanıyor, çenesi önde): yerelde, dokunulmadı
+- 140° dönüp yürürken ayağın kalkışında tek karelik kayma: Fatih 6,9 / 2,8 cm, Urban 6,8 / 5,2 (toplam / en çok)
+- Fatih konuşurken toplanma adımında ayağı 14,6°/kare dönüyor (durus43'ün ağacında da)
+- Kumaş: Tolga hızlı yürüyüşte %0,85 (dik duruştan önce 0,64) · `giustiniani` ölçülemedi (araç ek pelerin kemiğini tanımıyor)
+- Kişi, kendi hesabından sonra aynı karede görünür yapılırsa ilk karesi hâlâ sapabilir (10a Nihat, dirsek 12–13°, tek kare) · 25 m'den uzakta etek kemiği atlanan karede 1–3° geride
+- 17'nin sandalında oturaklar (`chapter17.gd:786`) ve kadırga oturakları `Props.box`
+- Kareler: `kare/on_*.jpg` ve `kare/arka_*.jpg` (158 model; üst sıra dik duruş kapalı, alt sıra açık), `kare/migfer.jpg`
+
+## Kayıt (eskiden yeniye)
 UTC saat · ne bitti · sayı · ne kaldı
 
 - 13:55 · içe aktarma (864 GLB) · 8 dk 39 sn · `docs/` ve `assets/audio/voice` için geçici `.gdignore` (kaydedilmez)

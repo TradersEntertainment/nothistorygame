@@ -312,6 +312,11 @@ var _acc := 0.0
 var _guncel := true
 var _ton := 0           # figüran ton çeşidi (Esleme.TONLAR; 0 nötr)
 var _zorla := false     # poz_aktar: görünürlük/seyreltme atlanır
+## G44 GÖRÜNÜR: gizliyken animasyon ilerliyor, aktarım yapılmıyordu; seyreltilen kişi yeniden görününce sırası gelene dek (5 kareye
+## kadar) ham pozla çiziliyordu (yük taşıyanın dirseği 35-50° yanlış; 37o'da 110 kez). Görünen kişi o karede tam güncellenir; atlanan
+## karede poz değişmediğinden dirsek ve etek kemikleri de yalnız tam karede hesaplanır. GDERI_GORUNUR0=1: eskisi
+static var _gorunur44 := not OS.has_environment("GDERI_GORUNUR0")
+var _gizliydi := true
 var _bas_y0 := 0.0      # baş pivotunun ayaktaki (model başına çekilmiş) yüksekliği
 var _imza := 0.0
 var _son_imza := -1e9
@@ -718,6 +723,9 @@ func _isle(delta: float) -> void:
 	if not _guncel and _yassi_tutulan():
 		_guncel = true      # W19 FX-C: yassı taşınan eşya (tepsi) seyrek karede bebeğin koluyla kaymasın (_yassi_tutulan)
 	_guncel = _guncel or _alet_oynadi()      # W20 FX-E: sallanan alet seyrek karede elden kopmasın
+	if _gizliydi and _gorunur44 and kisi.is_visible_in_tree():
+		_guncel = true
+		_son_imza = INF
 	if _guncel and FX3E_ALETKARE:
 		_alet_yaz()
 	if not _guncel:
@@ -6608,7 +6616,7 @@ static func g37_anahtar() -> String:
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
 			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS", "SAVUR", "DURIN", "SARKEL", "CANOMUZ", "DIZDIN",
-			"ADIMTOPUK", "AGIRLIK", "BEKLE", "TOPUKGEC", "INERAYAK", "ADIMBOY", "KIRPHEP", "KALKADIM", "KOSINIS", "TEMAS", "SANDIKALT", "DAVUL", "DIRSEKKAT", "ISAGIR", "EGIMDUR", "EGIMTABAN", "YOKUS", "DIKSIRT", "YATYER"]:      # ekiplerin birleşimi
+			"ADIMTOPUK", "AGIRLIK", "BEKLE", "TOPUKGEC", "INERAYAK", "ADIMBOY", "KIRPHEP", "KALKADIM", "KOSINIS", "TEMAS", "SANDIKALT", "DAVUL", "DIRSEKKAT", "ISAGIR", "EGIMDUR", "EGIMTABAN", "YOKUS", "DIKSIRT", "YATYER", "GORUNUR"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6677,21 +6685,25 @@ func _son() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
 	_donus_yumusat()      # W20 FX-F: kökün ani dönüşü gövdede doğal hızla (GAyak bu karenin gövdesini okur)
-	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
+	var gor := kisi.is_visible_in_tree()
+	if not _zorla and (not _guncel or not gor):
+		_gizliydi = _gizliydi or not gor
 		_goster_yapistir()
 		# W19 adım 18 (onarım 1): seyreltilen ama görünen karede iskelet yensiz değiştiyse yen (_yen_atla); ayna (iki dönüşüm
 		# yayılımı) yalnız o zaman kaldırılır
-		if not _yen.is_empty() and kisi.is_visible_in_tree() and _yen_imza_degisti():
+		if not _yen.is_empty() and gor and _yen_imza_degisti():
 			_aynasiz(true)
 			_yen_atla(true)
 			_aynasiz(false)
-		if not _dirsek.is_empty() and kisi.is_visible_in_tree() and _dirsek_don() and not _bassiz:
-			skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
-		if not _etek43.is_empty() and kisi.is_visible_in_tree():
-			_etek43_atla()
+		if gor and not _gorunur44:
+			if not _dirsek.is_empty() and _dirsek_don() and not _bassiz:
+				skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+			if not _etek43.is_empty():
+				_etek43_atla()
 		if AyakDenet.kayma_acik():
 			AyakDenet.gderi(self, get_process_delta_time())
 		return
+	_gizliydi = false
 	var kr := Engine.get_process_frames()
 	_sdt = float(mini(kr - _sdt_kare, maxi(_seyrek, 1))) * get_process_delta_time()
 	_sdt_kare = kr
@@ -12884,23 +12896,27 @@ func _dirsek_bul() -> void:
 		_dirsek.append(k)
 
 
-## true: ara kemik kıpırdadı
+## true: ara kemik kıpırdadı. Eşitlik is_equal_approx: iç çarpımda 0,9999999 eşiği tek duyarlıklı sayının hata payındaydı, kıpırdamayan
+## dirsek de "kıpırdadı" sayılıyordu (atlanan karelerin %25'i)
 func _dirsek_don() -> bool:
 	var oynadi := false
-	for k in _dirsek:
-		var u: Quaternion = skel.get_bone_pose_rotation(k[1]) * skel.get_bone_pose_rotation(k[2]) * k[5]
-		var f: Quaternion = skel.get_bone_pose_rotation(k[3]) * skel.get_bone_pose_rotation(k[4]) * k[6]
+	for k: Array in _dirsek:
+		var ki: int = k[0]
+		var fi: int = k[3]
+		var fq := skel.get_bone_pose_rotation(fi)
+		var u := skel.get_bone_pose_rotation(k[1]) * skel.get_bone_pose_rotation(k[2]) * (k[5] as Quaternion)
+		var f := fq * skel.get_bone_pose_rotation(k[4]) * (k[6] as Quaternion)
 		var q := u.normalized().slerp(f.normalized(), 0.5)
-		var p := skel.get_bone_pose_position(k[3])
+		var p := skel.get_bone_pose_position(fi)
 		# Dirsek ucu: üst kolun ve ön kolun yönü arasındaki açının yarısı → açıortay boyunca dışa
-		var a := p.normalized()
-		var b: Vector3 = skel.get_bone_pose_rotation(k[3]) * (k[7] as Vector3)
-		var yari := sqrt(clampf((1.0 + a.dot(b)) * 0.5, 0.2, 1.0))
 		if DIRSEK_UCU:
+			var a := p.normalized()
+			var b := fq * (k[7] as Vector3)
+			var yari := sqrt(clampf((1.0 + a.dot(b)) * 0.5, 0.2, 1.0))
 			p += (a - b).normalized() * float(k[8]) * (1.0 / yari - 1.0)
-		if absf(q.dot(skel.get_bone_pose_rotation(k[0]))) < 0.9999999 or not p.is_equal_approx(skel.get_bone_pose_position(k[0])):
-			skel.set_bone_pose_rotation(k[0], q)
-			skel.set_bone_pose_position(k[0], p)
+		if not q.is_equal_approx(skel.get_bone_pose_rotation(ki)) or not p.is_equal_approx(skel.get_bone_pose_position(ki)):
+			skel.set_bone_pose_rotation(ki, q)
+			skel.set_bone_pose_position(ki, p)
 			oynadi = true
 	return oynadi
 
