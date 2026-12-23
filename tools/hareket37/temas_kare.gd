@@ -68,8 +68,8 @@ func _process(dt: float) -> void:
 				var_mi = var_mi or str(gd.get("ad")).to_lower().contains(k) or str(kisi.name).to_lower().contains(k)
 		if _yuk_iste:      # yalnız yük taşırken ve bıraktıktan 3 sn sonrasına dek
 			var y = kisi.get("_carried")
-			if y != null and is_instance_valid(y):
-				_yuk_t[id] = 3.0
+			if y != null and is_instance_valid(y) and (OS.get_environment("TEMASKARE_YUK") != "koy" or y.has_meta("sini_koy")):
+				_yuk_t[id] = 3.0      # "koy": yalnız yerine bırakırken (Person.put_carry) ve sonrası
 			_yuk_t[id] = float(_yuk_t.get(id, 0.0)) - dt
 			var_mi = var_mi and _yuk_t[id] > 0.0
 		if not var_mi or ana == null or ana.global_position.distance_to(kisi.global_position) > 45.0:

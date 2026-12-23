@@ -222,7 +222,11 @@ func _kur(p: Person, kur: String) -> void:
 		"earth", "basket", "sack", "barrel", "plank", "crate", "tray":
 			p.carry(kur)
 		_:
-			if kur.begins_with("esya_"):
+			if kur == "balyoz":      # 20o Urban: sapa iki elle yaslanır, baş yerde
+				p.give_tool("handspike", {"aim": Vector3(0.1, 0.0, 0.54)})
+			elif kur.begins_with("alet_"):
+				p.give_tool(kur.substr(5))
+			elif kur.begins_with("esya_"):
 				p.equip(kur.substr(5))
 			elif kur.begins_with("is_"):
 				p.set_activity(kur.substr(3))

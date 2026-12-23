@@ -57,6 +57,10 @@ const JEST_BICIM := {
 	2: [{"Index": [50.0, 48.0, 20.0], "Middle": [54.0, 50.0, 22.0], "Ring": [28.0, 24.0, 12.0], "Pinky": [20.0, 20.0, 10.0]}, 0.8, 24.0],
 	3: [{"Index": [2.0, 6.0, 4.0], "Middle": [68.0, 86.0, 46.0], "Ring": [74.0, 90.0, 46.0], "Pinky": [76.0, 88.0, 46.0]}, 0.2, 26.0]}
 const YASSI_BAS := [-30.0, -20.0, -5.0]
+## G38 "sar" (kucaklanan yük: sepet, fıçı, çuval): güç tutuşu, ama başparmak karşıya kapanmaz (yükün karşı yanı yarım metre ötede:
+## kapanan başparmak örgüyü delip sepetin içinde görünüyordu), yüzeye yatar
+static var SAR_BAS := [-4.0, 4.0, 6.0]
+static var SAR_KARSI := 8.0
 
 const TABLO := {
 	# Mızrak (Soldier.equip 2,7 m; Person.equip 2,6 m): sap yerel +Y, sapın elde tutulabilir aralığı
@@ -316,10 +320,13 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0, bukum := 0.0, bicim := Vector3.ZERO) -> void:
 	if bilgi.is_empty():
 		return
+	var sar := tur == "sar"
+	if sar:
+		tur = "guc"
 	var bas_aci := JEST_BAS_ACI
 	var acilar: PackedFloat32Array
 	var yan := {}
-	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else KARSI_GUC)
+	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else (SAR_KARSI if sar else KARSI_GUC))
 	if tur == "acik" or tur == "jest":
 		# W20 FX-D: rahat karşıtlığın kıvrım katıyla ölçeklisi
 		karsi_aci = KARSI_RAHAT * lerpf(ACIK_BAS_PAY, 1.0, clampf(r_s, 0.0, 1.0)) + 9.0 * maxf(r_s - 1.0, 0.0)
@@ -367,6 +374,11 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 					for y in yan:
 						yan[y] = float(yan[y]) * (1.0 - (1.0 - float(bt[1])) * bw)
 	var eklem: Array = bilgi["eklem"]
+	if sar:
+		acilar = acilar.duplicate()
+		for k in acilar.size():
+			if eklem[k][4] == "Thumb":
+				acilar[k] = SAR_BAS[clampi(int(eklem[k][5]) - 1, 0, 2)]
 	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
 	for k in eklem.size():
 		var e: Array = eklem[k]
