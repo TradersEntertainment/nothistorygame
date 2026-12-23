@@ -873,7 +873,7 @@ func _build_sword() -> void:
 	sword_pivot.set_meta("blade", blade + str(wooden))
 	player.camera.add_child(sword_pivot)
 	sword = Blades.kilij(sword_pivot) if blade == "kilij" else Blades.spathion(sword_pivot)
-	if wooden:
+	if wooden and EsyaModel.k38_el(sword, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz") == null:      # G38
 		TrainingYard.woodify(sword)
 	# Tutan el (yumruk)
 	var yumruk := Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
@@ -1610,7 +1610,7 @@ func _make_double() -> void:
 	me.rig.elbow_r.add_child(mount)
 	var sw := Blades.kilij(mount) if blade == "kilij" else Blades.spathion(mount)
 	sw.scale = Vector3.ONE * 1.25
-	if wooden:
+	if wooden and EsyaModel.k38_el(sw, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz") == null:
 		TrainingYard.woodify(sw)
 	var sm := Node3D.new()
 	me.rig.elbow_l.add_child(sm)

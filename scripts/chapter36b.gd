@@ -667,19 +667,24 @@ func _take_torch() -> void:
 	_torch.rotation_degrees = Vector3(18, 0, 8)
 	Props.cyl(_torch, 0.025, 0.6, Vector3(0, -0.1, 0), Color("4a3020"), Vector3.ZERO, 6)
 	Props.cyl(_torch, 0.045, 0.12, Vector3(0, 0.22, 0), Color("2a2420"), Vector3.ZERO, 8)
-	Flame.add(_torch, Vector3(0, 0.27, 0), 0.16, 0.32, 0.7)
+	Flame.add(_torch, Vector3(0, 0.27, 0), 0.16, 0.32, 0.7).name = "Alev"
 	var l := OmniLight3D.new()
 	l.light_color = Color("ff9a40")
 	l.light_energy = 1.4
 	l.omni_range = 7.0
 	l.position = Vector3(0, 0.45, 0)
 	_torch.add_child(l)
+	# G38: bezi ziftli meşale; alev ve ışık aynı
+	EsyaModel.alet(_torch, "esya_mesale", 0.0, 0.0, AABB(Vector3(-0.05, -0.34, -0.05), Vector3(0.1, 0.64, 0.1)), ["Alev"])
+	var tut := _torch.position
 	if giver:
 		var tgt := _torch.position
 		_torch.global_position = giver.global_position + Vector3(0, 1.25, 0) + (player.global_position - giver.global_position).normalized() * 0.4
 		var tt := create_tween()
 		tt.tween_property(_torch, "position", tgt, 0.05 if Handover.instant() else 0.4).set_trans(Tween.TRANS_SINE)
 	player.free_hold = Vector3(-0.3, -0.5, -0.58)
+	if _torch.has_node("GModel"):
+		player.sol_tut(tut, _torch.basis.y)
 
 
 func _drop_torch() -> void:

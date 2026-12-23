@@ -571,6 +571,7 @@ func _ladders() -> void:
 		for k in int(len / 0.45):
 			Props.box(l, Vector3(0.7, 0.07, 0.07), Vector3(0, 0.3 + k * 0.45, 0), Color("8a6440"))
 		# Tırmananlar: iki-üç kişi, farklı yüksekliklerde
+		var boy := base.distance_to(top)
 		for k in 3:
 			var s := Soldier.new([Color("8a3a2e"), Color("3e4c68"), Color("6a5a48")][k], "stand", ["bork", "helmet", "turban"][k])
 			s.set_meta("no_talk", true)
@@ -578,7 +579,16 @@ func _ladders() -> void:
 			add_child(s)
 			s.rotation.y = PI
 			_climb.append({"node": s, "base": base + Vector3(0, 0, 0.22), "top": top + Vector3(0, 0, 0.3), "t": k * 0.33 + rng.randf() * 0.1,
-				"speed": rng.randf_range(0.14, 0.2), "fall": -1.0, "a": 1.0, "i": _climb.size()})
+				"speed": _tirman_hizi(rng.randf_range(0.14, 0.2), boy), "fall": -1.0, "a": 1.0, "i": _climb.size()})
+
+
+## G43 TIRMANIŞ TEMPOSU: hız merdivenin oranıydı (0,14-0,2 /sn): 12 m'lik merdivende 1,7-2,4 m/sn, saniyede 5 basamak; kol
+## çevrimi 0,35-0,45 sn'ye düşüyor, el basamağı tutmadan öbürüne geçiyordu. İnsan hücumda en çok 1-1,3 m/sn tırmanır
+## (kol çevrimi 0,7-0,9 sn). GDERI_TIRMAN0=1: eskisi
+static func _tirman_hizi(oran: float, boy: float) -> float:
+	if OS.has_environment("GDERI_TIRMAN0"):
+		return oran
+	return minf(oran, remap(oran, 0.14, 0.2, 1.0, 1.3) / maxf(boy, 0.1))
 
 
 func _update_climbers(delta: float) -> void:

@@ -655,6 +655,8 @@ func _take_sheet() -> void:
 	_sheet_rope.position = Vector3(-0.2, -0.42, -0.5)
 	_sheet_rope.rotation_degrees = Vector3(-38, 0, 15)
 	player.free_hold = Vector3(-0.2, -0.42, -0.5)
+	if EsyaModel.k38_el(_sheet_rope, "halat_duz") != null:      # G38: bükümlü kendir, yumruğun içinden geçer
+		player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
 	Audio.sfx("cloth", -10.0, 0.9)
 	sheet_meter = BalanceMeter.new()
 	sheet_meter.label_text = tr("UI_CH19_SAIL")
@@ -693,7 +695,10 @@ func _sheet_step(dt: float) -> void:
 	if is_instance_valid(_sheet_rope):
 		_sheet_rope.rotation_degrees.z = 15.0 + _trim * 14.0     # çekince halat elde gerilir, salınca gevşer
 		_sheet_rope.position.z = -0.5 + _trim * 0.05
-		player.free_hold = _sheet_rope.position
+		if _sheet_rope.has_node("GModel"):
+			player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
+		else:
+			player.free_hold = _sheet_rope.position
 	if absf(err) > 0.55:
 		_off_t += dt
 	else:

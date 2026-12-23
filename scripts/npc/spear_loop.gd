@@ -3,6 +3,7 @@ extends Node
 ## mızrakla merdivenlere/tırmananlara dürter (mızrak öne-aşağı döner, ileri geri gider), taş kaldırıp aşağı atar
 ## (taş hendeğe düşer, toz), sur boyunca bir iki adım yer değiştirir. Ebeveyn bir Person'dır (mızrağı "Spear").
 
+const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 var _t := 0.0
 var _dur := 0.0
 var _state := "watch"
@@ -44,6 +45,40 @@ func _process(delta: float) -> void:
 		p.rotation.y = lerp_angle(p.rotation.y, _yaw, clampf(delta * 5.0, 0.0, 1.0))
 	_t += delta
 	var sp := p.find_child("Spear", true, false) as Node3D
+	if _hamle_adim(p, sp, delta):
+		pass
+	else:
+		_eski_mizrak(p, sp, delta)
+	if _state == "throw":
+		if p.rig.activity == "throw_up":
+			if not is_instance_valid(_held):
+				_held = _stone_mesh()
+			_held.global_position = p.global_position + Vector3(0, 2.3 * p.scale.y, 0) + _fwd(p) * 0.12
+		if _t > 0.6 and p.rig.activity == "throw_up":
+			p.rig.activity = "throw_down"
+			_drop_stone(p)
+	if _t >= _dur and (_state != "thrust" or _mh == null or _mh.nobette()):
+		_next(p)
+	_fly(delta)
+
+
+## G38 MIZRAK DÜRTÜŞÜ: kadro modelinde sapı ve elleri GDeri kurar, burası yalnız zamanlar (MizrakHamle)
+const EGIM := 0.6            # sapın yataydan aşağı eğimi (rad): siperin ötesi, merdivenler
+var _mh: MizrakHamle
+
+func _hamle_adim(p: Person, sp: Node3D, delta: float) -> bool:
+	if not MizrakHamle.olur(p, sp):
+		return false
+	if _mh == null:
+		_mh = MizrakHamle.new(int(p.get_instance_id() % 100003) + 1)
+	if _state != "thrust" and _mh.k <= 0.0:
+		return true
+	_mh.ilerle(delta, _state == "thrust")
+	_mh.yaz(p, sp, EGIM)
+	return true
+
+
+func _eski_mizrak(p: Person, sp: Node3D, delta: float) -> void:
 	match _state:
 		"watch", "lean", "shift":
 			if FXC:
@@ -69,16 +104,6 @@ func _process(delta: float) -> void:
 				_spear_karis(p, sp)
 			else:
 				_spear_rest(sp)
-			if p.rig.activity == "throw_up":
-				if not is_instance_valid(_held):
-					_held = _stone_mesh()
-				_held.global_position = p.global_position + Vector3(0, 2.3 * p.scale.y, 0) + _fwd(p) * 0.12
-			if _t > 0.6 and p.rig.activity == "throw_up":
-				p.rig.activity = "throw_down"
-				_drop_stone(p)
-	if _t >= _dur:
-		_next(p)
-	_fly(delta)
 
 
 func _next(p: Person) -> void:
@@ -92,7 +117,7 @@ func _next(p: Person) -> void:
 	if r < 0.45:
 		_state = "thrust"
 		_jab = randf()
-		_dur = randf_range(1.6, 3.2)
+		_dur = randf_range(1.6, 3.2) if _mh == null else randf_range(2.6, 5.5)
 	elif r < 0.62:
 		_state = "throw"
 		_dur = 1.3

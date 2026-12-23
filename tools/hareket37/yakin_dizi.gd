@@ -353,6 +353,11 @@ func _cek(c: Node3D, an: String, notu: String) -> void:
 			continue
 		var sv := SubViewport.new()
 		sv.size = boy
+		if aci == "ayakyan":
+			# Diz altı: yürüyenin yolu boyunca yatık kadraj
+			var ew := _yol_boyu(c) + 1.0
+			if ew * boy.y / boy.x > 0.75:
+				sv.size = Vector2i(int(boy.x * 1.6), int(boy.x * 1.6 * 0.72 / ew))
 		sv.msaa_3d = root.msaa_3d
 		sv.screen_space_aa = root.screen_space_aa
 		sv.positional_shadow_atlas_size = root.positional_shadow_atlas_size
@@ -375,6 +380,7 @@ func _cek(c: Node3D, an: String, notu: String) -> void:
 	_ortu_kur(c)
 	_aci_ayna.clear()
 	_aci_duvar.clear()
+	_sabit.clear()
 	var ana3d0 := root.disable_3d
 	if ana3d_kapat:
 		root.disable_3d = true
@@ -589,6 +595,46 @@ static func _kisi_parcasi(n: Node) -> bool:
 	return false
 
 
+## G43: tamyan (yandan tam boy) ve ayakyan (yandan diz altı) DÜNYAYA SABİT kameradır: çekimin başında kişinin gidiş yönüne dik,
+## yolunun ortasına kurulur ve kıpırdamaz; basan taban karede yerinde kalmıyorsa kayıyordur
+var _sabit := {}
+
+func _hiz(c: Node3D) -> Vector3:
+	var g := c.get_node_or_null("GDeri")
+	var v: Vector3 = g.get("_vel34") if g != null and g.get("_vel34") is Vector3 else Vector3.ZERO
+	return Vector3(v.x, 0.0, v.z)
+
+
+func _yol_boyu(c: Node3D) -> float:
+	return minf(_hiz(c).length() * (N - 1) / FPS, 4.0)
+
+
+func _sabit_kur(aci: String, sv: SubViewport, kam: Camera3D) -> void:
+	var v := _hiz(_hedef)
+	var yol := _yol_boyu(_hedef)
+	var on := v.normalized() if yol > 0.15 else _hedef.global_basis.z.normalized()
+	on = Vector3(on.x, 0.0, on.z).normalized()
+	var yan := Vector3.UP.cross(on)
+	var ayak := aci == "ayakyan"
+	var en := yol + (1.0 if ayak else 1.35)
+	var bo := maxf(en * float(sv.size.y) / float(sv.size.x), 0.72 if ayak else 2.05)
+	var orta := _hedef.global_position + on * yol * 0.5
+	var bak := orta + Vector3.UP * bo * 0.4
+	var ideal := bo * 0.5 / tan(deg_to_rad(13.0))
+	var sec := yan
+	var bos := -1.0
+	for y: Vector3 in [yan, -yan]:
+		var b := _bos_mesafe(bak + Vector3.UP * 0.2, bak + y * ideal + Vector3.UP * (0.3 if ayak else 0.2))
+		if b > bos + 0.3:
+			bos = b
+			sec = y
+	var u := clampf(bos * 0.92, 0.7, ideal)
+	kam.fov = rad_to_deg(2.0 * atan(bo * 0.5 / u))
+	kam.global_position = bak + sec * u + Vector3.UP * (0.3 if ayak else 0.15)
+	kam.look_at(bak, Vector3.UP)
+	_sabit[aci] = kam.global_transform
+
+
 func _yerlestir_hepsi() -> void:
 	_kam_not = []
 	if not is_instance_valid(_hedef):
@@ -596,6 +642,10 @@ func _yerlestir_hepsi() -> void:
 	var eski := get_viewport().get_camera_3d()
 	for s in _subs:
 		if s[2] == null:
+			continue
+		if str(s[0]) in ["tamyan", "ayakyan"]:
+			if not _sabit.has(s[0]):
+				_sabit_kur(str(s[0]), s[1], s[2])
 			continue
 		var ofs := Vector3.INF
 		match str(s[0]):
@@ -612,6 +662,11 @@ func _yerlestir_hepsi() -> void:
 		if ofs == Vector3.INF and eski == null:
 			ofs = Vector3(0.8, 0.3, 1.7)
 		var aci := str(s[0])
+		# G38: on34 ve yan kadrajı kalçada kesiyordu, boşta ve yürürken eller görünmüyordu: %22 uzak, 13 cm aşağı (baş ve diz
+		# arası). DIZI_ELLER0=1: eskisi
+		var eller := aci in ["on34", "yan"] and not YakinKare._binici(_hedef) and not OS.has_environment("DIZI_ELLER0")
+		if eller:
+			ofs *= 1.22
 		# Yalnız yön seçimi (kamera yaklaştırılmaz: görünmez çarpışma kutuları da ışını kesiyor, 3'te Müfide'de 0,4 m'ye
 		# inen kamera yalnız göğsü gösterdi). Asıl açı kapalıysa aynası, o da kapalıysa asıl açı kalır ("duvar?" yazılır).
 		if ofs != Vector3.INF:
@@ -635,6 +690,8 @@ func _yerlestir_hepsi() -> void:
 			elif _aci_duvar.get(aci, false):
 				_kam_not.append(aci + ":duvar?")
 		YakinKare._yerlestir(s[2], _hedef, ofs, eski)
+		if eller:
+			(s[2] as Camera3D).global_position.y -= 0.13
 	_ortu_guncelle()
 
 

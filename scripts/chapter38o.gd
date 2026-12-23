@@ -1888,11 +1888,12 @@ func _on_interact(id: String) -> void:
 				_carry.position = Vector3(-0.3, -0.62, -0.8)
 				player.camera.add_child(_carry)
 				player.free_hold = Vector3(-0.3, -0.32, -0.8)       # sol el kovanın kulpunda
-				Carry.attach(player, _carry, {"weight": 0.55, "balance": true})
 				_sand.visible = false                                # güvertedeki kova alındı (iki kez görünmesin)
 				Props.cyl(_carry, 0.17, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.85)
 				Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("d8c08a"), Vector3.ZERO, 10)
 				Props.strip_outlines(_carry)
+				EsyaModel.kova_as(player, _carry, "kum_kovasi")      # G38 (eskisi 1,7 m'ye açılan ters koniydi)
+				Carry.attach(player, _carry, {"weight": 0.55, "balance": true})
 				hud.set_objective(GameState.tr_pad("UI_OBJ38O_THROW"), galley.to_global(Vector3(0.0, DECK + 0.8, -3.0)))
 				return
 	if phase == "ladder" and _has_sand:

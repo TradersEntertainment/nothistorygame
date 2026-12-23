@@ -177,15 +177,13 @@ func _orticuler() -> void:
 ## Depo: LandWalls._build_depot'un aynısı, yeni yerinde (SurSet.depo)
 func _build_depot() -> void:
 	var d := sur.depo() + depo_kaydir
-	for i in 5:
-		Props.cyl(self, 0.36, 0.95, d + Vector3(-2.6 + (i % 3) * 0.8, 0.48 + (i / 3) * 0.95, -0.6), C_WOOD.darkened((i % 2) * 0.1), Vector3.ZERO, 10)
+	_depo_fici(d)
 	var pile := Props.ball(self, 1.3, d + Vector3(0.4, 0.2, 0.2), Color("5a4630"), Vector3(1.2, 0.6, 1.0), 8)
 	pile.create_convex_collision()
 	for c in pile.get_children():
 		if c is StaticBody3D:
 			c.set_meta("ground", true)
-	for i in 4:
-		Props.cyl(self, 0.28, 0.45, d + Vector3(1.8 + (i % 2) * 0.6, 0.23, 0.9 + (i / 2) * 0.6), Color("9a7a48"), Vector3.ZERO, 8, 0.32)
+	_depo_yigin(d, pile)
 	_kalas_yigini(d + Vector3(3.8, 0.0, -0.4))
 	for b: Array in [[Vector3(2.0, 1.9, 0.76), Vector3(-1.8, 0.95, -0.6)], [Vector3(1.16, 0.45, 1.16), Vector3(2.1, 0.23, 1.2)],
 			[Vector3(3.2, 0.82, 0.36), Vector3(3.8, 0.41, -0.38)]]:

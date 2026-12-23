@@ -255,6 +255,7 @@ func _pole_show(p: float) -> void:
 		for sx: float in [-0.09, 0.09]:
 			Props.cyl(_pole, 0.022, 0.3, Vector3(sx, 0, -2.3), Color("5a5a60"), Vector3(-90, 0, sx * 120.0), 5)
 		Props.strip_outlines(_pole)
+		EsyaModel.k38_el(_pole, "catal_sirik", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))      # G38: demir çatallı sırık
 	if not _pole.visible:
 		_pole.visible = true
 		_pole_hand_back = player._hand_shown
@@ -263,6 +264,8 @@ func _pole_show(p: float) -> void:
 	var k := clampf(p, 0.0, 1.0)
 	_pole.position = Vector3(0.12, -0.42 + k * 0.06, -0.35 - k * 0.3) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.006 * k
 	_pole.rotation_degrees = Vector3(14.0 + k * 4.0, -6.0, 0)
+	if _pole.has_node("GModel"):
+		player.sol_tut(_pole.transform * Vector3(0, 0, -0.32), -_pole.basis.z)      # yumruk sırığı sarar, itince sırıkla gider
 
 
 func _spawn_ladder(x: float, delay: float) -> void:

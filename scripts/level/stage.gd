@@ -148,18 +148,34 @@ static func hammer_swings(player: Player, n := 3, on_hit := Callable()) -> void:
 	Props.cyl(hm, 0.014, 0.32, Vector3(0, -0.06, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	Props.cyl(hm, 0.045, 0.14, Vector3(0, 0.1, 0), Color("8a6a44"), Vector3(0, 0, 90), 8)
 	Props.strip_outlines(hm)
+	# G38: gerçek tokmak, oyuncunun sol elinde (kameranın sağında elsiz, havada iniyordu)
+	var elde := EsyaModel.alet(hm, "esya_tokmak", 65.0, 0.0, AABB(Vector3(-0.1, -0.1, -0.1), Vector3(0.2, 0.4, 0.2))) != null and player.free_hold == Vector3.INF
+	var tuttu := [Vector3.INF]      # elin son yazdığımız yeri: bölüm araya girip eli başka işe verirse karışılmaz
+	var tut := func(_v: float):
+		if elde and is_instance_valid(player) and is_instance_valid(hm) and player.free_hold == tuttu[0]:
+			player.sol_tut(hm.position, hm.basis.y)
+			tuttu[0] = player.free_hold
+	var birak := func():
+		if elde and is_instance_valid(player) and player.free_hold == tuttu[0]:
+			player.free_hold = Vector3.INF
+	if elde:
+		hm.position = Vector3(-0.2, -0.3, -0.55)
 	var f := fast()
 	for k in n:
 		if not is_instance_valid(hm):
+			birak.call()
 			return
 		var tw := hm.create_tween()
 		tw.tween_property(hm, "rotation_degrees", Vector3(55, 0, -10), 0.03 if f else 0.16).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_method(tut, 0.0, 1.0, 0.03 if f else 0.16)
 		tw.tween_property(hm, "rotation_degrees", Vector3(-40, 0, -10), 0.03 if f else 0.09).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_method(tut, 0.0, 1.0, 0.03 if f else 0.09)
 		await tw.finished
 		if on_hit.is_valid():
 			on_hit.call(k)
 		if is_instance_valid(player):
 			player.shake(0.03)
+	birak.call()
 	if is_instance_valid(hm):
 		hm.queue_free()
 

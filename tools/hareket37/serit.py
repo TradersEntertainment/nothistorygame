@@ -41,7 +41,7 @@ def main():
                 continue
             ilk = Image.open(yollar[0])
             w, h = ilk.size
-            sut = 4
+            sut = 2 if w > 2.2 * h else 4
             sat = (len(yollar) + sut - 1) // sut
             ust = 34
             out = Image.new("RGB", (w * sut, h * sat + ust), (20, 20, 20))

@@ -160,6 +160,12 @@ func _ready() -> void:
 						ac[mini(u - b - 1, 3)] += 1
 				i += 1
 			if dok and ev == 0:
+				for k in n:
+					var s1: float = ts[k + 1] if k + 1 < n else ts[k] + 0.1
+					var zs := ""
+					for q in 5:
+						zs += " %.2f" % L.zarf(c, lerpf(ts[k], s1, 0.1 + 0.2 * q))
+					print("SES %s %.3f %3.0f ms %s zarf%s" % [an, ts[k], 1000.0 * (s1 - ts[k]), L.AD[vs[k]], zs])
 				for q in z.size():
 					var t := e + q * DT
 					var j: int = L._bul(c, t)
