@@ -14,5 +14,11 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 
 8. `semt_kur.gd ozeller()` / `kur()` · betiği ayrıştırılamayan ya da `kur`'u olmayan `ozel_*` atlansın (`has_method("kur")` yoklaması, `push_error`) · Bugün tek bozuk dosya döngüyü yarıda kesiyor: ardından gelen semtler hiç kurulmuyor ama `SEMTCARP OZET` yine 0/0/0 diyor (yaşandı, 17:3x; `SEMTKUR` satırı yoksa ölçü geçersizdir). · bekliyor
 
+9. `scripts/world/ist/bitki.gd:243` (`BitkiKit.agac(tur, lod)`) · semt bayrağı açıkken aynı tür ve kademede P9 ağını versin (`semt_kit.ag(tur + "_a", lod)`), boy P9 kaydının `ek.ust[1]`'inden · Şehir içi ağaçların hepsi bu kapıdan geçiyor ve bütün semt karelerinde düz yüzlü eski ağaç duruyor; çarpışması türden bağımsız, onun için güvenli. Sur dışındakileri `ozel_kir_agaci.gd` çevirdi. · bekliyor
+10. `semt_kur.gd _carp()` · bitki ailesinde `ek.carp` yoksa kutu parçanın bütününden değil gövdeden gelsin (0,45 × 2,2 × 0,45 m, köşe (0, 0)); alçak ot (`ot_*`, `papatya`, `gelincik`, `sur_dibi_*`) kutusuz · Bugün `cinar_a` "ekle" yazılırsa 15 × 17 × 16 m görünmez duvar oluyor. O gelene dek `yer_s3.gd` ağaçları `"carp": "yok", "arsa": true` ile dizilir (gövdenin içinden geçilir). · bekliyor
+11. `gorsel_dil.gd` · bir gölgelendiriciye renk eki ikinci kez giriyor: `SHADER ERROR: Redefinition of 'b9_sat'` (Studios'un 40 m kuzeyinden bakışta, bayraklar KAPALIYKEN de) · Eklemeden önce kodda `b9_sat` var mı yoklansın. · bekliyor (benden önce de vardı)
+12. P17 (S1 eliyle) · Studios'un içine girilen, v2 ölçüsünde sürümü (nef eni 16,5 m, boy 41 m, batı ve güney kapısı açık) · P12'nin modeli kapalı kütle; şimdilik dışarıdan o, kapı ağzında ve içeride oyunun eski yapısı görünür (`ozel_studios.gd`). · bekliyor
+13. Bilgi (S1, S2): `ozel_kir_agaci.gd` ("Anadolu tepeleri" bayrağı) `dunya.gd`'nin BÜTÜN `Karsi_{agac,servi,cali}` öbeklerini P9'a çevirir; Pera sırtı, Galata dışı ve ordugâhın çevresi de içindedir. Aynı öbekleri ikinci kez çevirmeyin.
+
 ## P6: (ana oturum iletir)
 (siluet çağrısı: ağ bitince satırı buraya yazılır)

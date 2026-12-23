@@ -30,6 +30,9 @@ T15KARMA bolum=17o horn=springs dugum=2636 ucgen=17581807 karma=36a3ec555b0750c7
 CATIBOT OZET kip=kapali rota=3 tamam=3 takilma=0 dusme=0 sikisma=0 yuksuz=0
 SEMTCARP OZET carp=153163 karma=cec978542f63 eklenen=0 silinen=0 degisen=0   (kapalı, --once=s1/semt_carp_once.zst)
 
+HAVADA_ESKI pencere=4569
+HAVADA pencere=0 esya=0 cati=0
+
 # Ölçülemeyen
 # IST3DCARP, IST3DYUZ, IST3DKAPSAM: bu dalda koşulamıyor, 'kit kurulmadı' (assets/ist3d/doku yok; S1 tabanında da aynı, s1/istek.md P6 maddesi).
-# havada_denetim, birlik_denetim, VISAUDIT: ekranlı, henüz koşulmadı.
+# birlik_denetim, VISAUDIT: henüz koşulmadı.
