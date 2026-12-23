@@ -1,0 +1,7845 @@
+{
+"not": "Kurucu ozel_uskudar.gd / ozel_kiz_kulesi.gd bunları zaten dizer; yer_s3.gd'ye dizilecek kayıt olarak KONMAZ (çift çizilir), yalnız döküm ve denetim içindir.",
+"kayit": [
+{
+"id": "uskudar_ev_31_dukkan_01",
+"semt": "Üsküdar",
+"e": 2859.5,
+"n": 1864.4,
+"donus_y": 132.3,
+"parca": "ev_31_dukkan",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_13_sira_01",
+"semt": "Üsküdar",
+"e": 2885.9,
+"n": 1849.0,
+"donus_y": 130.2,
+"parca": "ev_13_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_44_sira_01",
+"semt": "Üsküdar",
+"e": 2902.8,
+"n": 1828.9,
+"donus_y": 130.3,
+"parca": "ev_44_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_01",
+"semt": "Üsküdar",
+"e": 2926.3,
+"n": 1939.6,
+"donus_y": 316.6,
+"parca": "ev_32_dukkan",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_01",
+"semt": "Üsküdar",
+"e": 2941.2,
+"n": 1922.9,
+"donus_y": 316.6,
+"parca": "ev_50_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_01",
+"semt": "Üsküdar",
+"e": 2955.7,
+"n": 1910.7,
+"donus_y": 314.6,
+"parca": "ev_9_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_01",
+"semt": "Üsküdar",
+"e": 2826.1,
+"n": 1841.9,
+"donus_y": 209.8,
+"parca": "ev_55_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_49_firin_01",
+"semt": "Üsküdar",
+"e": 2799.4,
+"n": 1829.3,
+"donus_y": 205.0,
+"parca": "ev_49_firin",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_01",
+"semt": "Üsküdar",
+"e": 2956.0,
+"n": 1956.9,
+"donus_y": 223.1,
+"parca": "ev_56_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_02",
+"semt": "Üsküdar",
+"e": 2974.8,
+"n": 1969.3,
+"donus_y": 222.8,
+"parca": "ev_50_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_02",
+"semt": "Üsküdar",
+"e": 2842.1,
+"n": 1817.5,
+"donus_y": 210.4,
+"parca": "ev_55_sira",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_03",
+"semt": "Üsküdar",
+"e": 3125.9,
+"n": 2090.4,
+"donus_y": 216.9,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_03",
+"semt": "Üsküdar",
+"e": 3022.5,
+"n": 2019.3,
+"donus_y": 224.4,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_04",
+"semt": "Üsküdar",
+"e": 3007.0,
+"n": 1999.5,
+"donus_y": 225.3,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_02",
+"semt": "Üsküdar",
+"e": 2680.7,
+"n": 1798.3,
+"donus_y": 180.9,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_04",
+"semt": "Üsküdar",
+"e": 2662.0,
+"n": 1803.5,
+"donus_y": 181.0,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_03",
+"semt": "Üsküdar",
+"e": 2638.6,
+"n": 1798.8,
+"donus_y": 182.5,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_04",
+"semt": "Üsküdar",
+"e": 2612.7,
+"n": 1793.5,
+"donus_y": 195.5,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_02",
+"semt": "Üsküdar",
+"e": 2595.2,
+"n": 1788.1,
+"donus_y": 204.5,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_03",
+"semt": "Üsküdar",
+"e": 2572.9,
+"n": 1776.9,
+"donus_y": 210.5,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_02",
+"semt": "Üsküdar",
+"e": 3013.5,
+"n": 1801.9,
+"donus_y": 302.4,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_05",
+"semt": "Üsküdar",
+"e": 3041.5,
+"n": 1759.9,
+"donus_y": 326.1,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_05",
+"semt": "Üsküdar",
+"e": 3066.9,
+"n": 1738.2,
+"donus_y": 326.2,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_02",
+"semt": "Üsküdar",
+"e": 3117.9,
+"n": 1705.6,
+"donus_y": 326.7,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_03",
+"semt": "Üsküdar",
+"e": 3144.2,
+"n": 1692.6,
+"donus_y": 329.9,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_04",
+"semt": "Üsküdar",
+"e": 3208.3,
+"n": 1659.6,
+"donus_y": 330.2,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_06",
+"semt": "Üsküdar",
+"e": 2935.1,
+"n": 1804.6,
+"donus_y": 131.6,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_05",
+"semt": "Üsküdar",
+"e": 2954.7,
+"n": 1773.6,
+"donus_y": 117.5,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_06",
+"semt": "Üsküdar",
+"e": 2975.7,
+"n": 1712.6,
+"donus_y": 115.1,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_07",
+"semt": "Üsküdar",
+"e": 3005.9,
+"n": 1684.6,
+"donus_y": 140.0,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_06",
+"semt": "Üsküdar",
+"e": 3028.5,
+"n": 1680.4,
+"donus_y": 141.4,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_22_dukkan_01",
+"semt": "Üsküdar",
+"e": 3069.3,
+"n": 1649.3,
+"donus_y": 142.5,
+"parca": "ev_22_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_03",
+"semt": "Üsküdar",
+"e": 3102.7,
+"n": 1640.6,
+"donus_y": 146.9,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_44_sira_02",
+"semt": "Üsküdar",
+"e": 3125.1,
+"n": 1628.5,
+"donus_y": 147.5,
+"parca": "ev_44_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_04",
+"semt": "Üsküdar",
+"e": 3179.7,
+"n": 1608.2,
+"donus_y": 148.9,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_07",
+"semt": "Üsküdar",
+"e": 3066.1,
+"n": 2018.8,
+"donus_y": 303.3,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_05",
+"semt": "Üsküdar",
+"e": 3094.9,
+"n": 1985.1,
+"donus_y": 303.5,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_08",
+"semt": "Üsküdar",
+"e": 3115.3,
+"n": 1967.9,
+"donus_y": 332.5,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_44_sira_03",
+"semt": "Üsküdar",
+"e": 3136.4,
+"n": 1959.2,
+"donus_y": 331.9,
+"parca": "ev_44_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_09",
+"semt": "Üsküdar",
+"e": 3148.9,
+"n": 1947.2,
+"donus_y": 331.8,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_07",
+"semt": "Üsküdar",
+"e": 3175.0,
+"n": 1934.7,
+"donus_y": 331.4,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_31_dukkan_08",
+"semt": "Üsküdar",
+"e": 3206.9,
+"n": 1912.1,
+"donus_y": 302.6,
+"parca": "ev_31_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_10",
+"semt": "Üsküdar",
+"e": 3217.6,
+"n": 1888.4,
+"donus_y": 302.6,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_05",
+"semt": "Üsküdar",
+"e": 3239.6,
+"n": 1858.8,
+"donus_y": 308.7,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_06",
+"semt": "Üsküdar",
+"e": 3254.8,
+"n": 1839.5,
+"donus_y": 308.7,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_06",
+"semt": "Üsküdar",
+"e": 3036.0,
+"n": 1989.3,
+"donus_y": 126.3,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_22_dukkan_02",
+"semt": "Üsküdar",
+"e": 3052.8,
+"n": 1966.2,
+"donus_y": 132.5,
+"parca": "ev_22_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_08",
+"semt": "Üsküdar",
+"e": 3097.3,
+"n": 1934.1,
+"donus_y": 155.5,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_07",
+"semt": "Üsküdar",
+"e": 3123.9,
+"n": 1918.7,
+"donus_y": 155.1,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_08",
+"semt": "Üsküdar",
+"e": 3156.2,
+"n": 1899.3,
+"donus_y": 148.3,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_13_sira_02",
+"semt": "Üsküdar",
+"e": 3176.9,
+"n": 1878.1,
+"donus_y": 125.6,
+"parca": "ev_13_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_09",
+"semt": "Üsküdar",
+"e": 3211.9,
+"n": 1836.7,
+"donus_y": 126.1,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_04",
+"semt": "Üsküdar",
+"e": 3223.5,
+"n": 1818.2,
+"donus_y": 126.5,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_05",
+"semt": "Üsküdar",
+"e": 2738.5,
+"n": 1786.8,
+"donus_y": 280.5,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_06",
+"semt": "Üsküdar",
+"e": 2743.9,
+"n": 1752.6,
+"donus_y": 280.7,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_13_sira_03",
+"semt": "Üsküdar",
+"e": 2751.0,
+"n": 1711.2,
+"donus_y": 258.4,
+"parca": "ev_13_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_09",
+"semt": "Üsküdar",
+"e": 2738.7,
+"n": 1687.9,
+"donus_y": 256.6,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_11",
+"semt": "Üsküdar",
+"e": 2710.4,
+"n": 1621.8,
+"donus_y": 253.8,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_44_sira_04",
+"semt": "Üsküdar",
+"e": 2712.6,
+"n": 1591.9,
+"donus_y": 284.4,
+"parca": "ev_44_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_22_dukkan_03",
+"semt": "Üsküdar",
+"e": 2723.5,
+"n": 1554.1,
+"donus_y": 285.0,
+"parca": "ev_22_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_07",
+"semt": "Üsküdar",
+"e": 2742.5,
+"n": 1508.9,
+"donus_y": 286.1,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_07",
+"semt": "Üsküdar",
+"e": 2682.4,
+"n": 1760.3,
+"donus_y": 95.3,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_10",
+"semt": "Üsküdar",
+"e": 2688.5,
+"n": 1721.8,
+"donus_y": 72.9,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_10",
+"semt": "Üsküdar",
+"e": 2680.0,
+"n": 1694.2,
+"donus_y": 72.7,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_11",
+"semt": "Üsküdar",
+"e": 2668.2,
+"n": 1657.7,
+"donus_y": 72.9,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_08",
+"semt": "Üsküdar",
+"e": 2660.5,
+"n": 1633.6,
+"donus_y": 73.3,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_12",
+"semt": "Üsküdar",
+"e": 2660.2,
+"n": 1589.9,
+"donus_y": 104.1,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_44_sira_05",
+"semt": "Üsküdar",
+"e": 2663.5,
+"n": 1558.4,
+"donus_y": 103.9,
+"parca": "ev_44_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_09",
+"semt": "Üsküdar",
+"e": 2667.2,
+"n": 1534.4,
+"donus_y": 103.7,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_10",
+"semt": "Üsküdar",
+"e": 2675.4,
+"n": 1502.7,
+"donus_y": 103.4,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_12",
+"semt": "Üsküdar",
+"e": 3147.8,
+"n": 1879.8,
+"donus_y": 228.8,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_11",
+"semt": "Üsküdar",
+"e": 3131.0,
+"n": 1863.4,
+"donus_y": 222.9,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_13",
+"semt": "Üsküdar",
+"e": 3100.4,
+"n": 1835.5,
+"donus_y": 221.9,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_13",
+"semt": "Üsküdar",
+"e": 3072.5,
+"n": 1807.5,
+"donus_y": 231.4,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_08",
+"semt": "Üsküdar",
+"e": 2910.4,
+"n": 1682.6,
+"donus_y": 193.0,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_14",
+"semt": "Üsküdar",
+"e": 2874.0,
+"n": 1671.5,
+"donus_y": 187.9,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_13_sira_04",
+"semt": "Üsküdar",
+"e": 2813.1,
+"n": 1644.7,
+"donus_y": 206.1,
+"parca": "ev_13_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_22_dukkan_04",
+"semt": "Üsküdar",
+"e": 2758.0,
+"n": 1630.2,
+"donus_y": 199.4,
+"parca": "ev_22_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_22_dukkan_05",
+"semt": "Üsküdar",
+"e": 3088.5,
+"n": 1891.5,
+"donus_y": 42.8,
+"parca": "ev_22_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_14",
+"semt": "Üsküdar",
+"e": 3046.6,
+"n": 1840.8,
+"donus_y": 45.5,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_09",
+"semt": "Üsküdar",
+"e": 2922.5,
+"n": 1737.3,
+"donus_y": 18.2,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_10",
+"semt": "Üsküdar",
+"e": 2883.3,
+"n": 1723.9,
+"donus_y": 12.3,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_12",
+"semt": "Üsküdar",
+"e": 2814.0,
+"n": 1695.8,
+"donus_y": 28.0,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_15",
+"semt": "Üsküdar",
+"e": 3005.6,
+"n": 1605.1,
+"donus_y": 216.4,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_22_dukkan_06",
+"semt": "Üsküdar",
+"e": 2949.9,
+"n": 1629.8,
+"donus_y": 32.6,
+"parca": "ev_22_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_13_sira_05",
+"semt": "Üsküdar",
+"e": 2865.0,
+"n": 1587.3,
+"donus_y": 21.7,
+"parca": "ev_13_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_13",
+"semt": "Üsküdar",
+"e": 2804.4,
+"n": 1569.0,
+"donus_y": 14.9,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_14",
+"semt": "Üsküdar",
+"e": 3185.4,
+"n": 1789.3,
+"donus_y": 236.2,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_50_sira_16",
+"semt": "Üsküdar",
+"e": 3164.7,
+"n": 1759.2,
+"donus_y": 237.2,
+"parca": "ev_50_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_9_sira_11",
+"semt": "Üsküdar",
+"e": 3151.1,
+"n": 1737.3,
+"donus_y": 236.7,
+"parca": "ev_9_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_55_sira_15",
+"semt": "Üsküdar",
+"e": 3174.4,
+"n": 1852.7,
+"donus_y": 62.4,
+"parca": "ev_55_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_56_sira_15",
+"semt": "Üsküdar",
+"e": 3149.2,
+"n": 1812.3,
+"donus_y": 56.0,
+"parca": "ev_56_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_13_sira_06",
+"semt": "Üsküdar",
+"e": 3130.3,
+"n": 1791.6,
+"donus_y": 57.2,
+"parca": "ev_13_sira",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_ev_32_dukkan_11",
+"semt": "Üsküdar",
+"e": 3105.4,
+"n": 1755.6,
+"donus_y": 56.5,
+"parca": "ev_32_dukkan",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_ahir_01",
+"semt": "Üsküdar",
+"e": 2791.2,
+"n": 1797.8,
+"donus_y": 194.9,
+"parca": "koy_ahir",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_samanlik_01",
+"semt": "Üsküdar",
+"e": 2827.1,
+"n": 1808.7,
+"donus_y": 299.8,
+"parca": "koy_samanlik",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_kerpic_01",
+"semt": "Üsküdar",
+"e": 2868.5,
+"n": 1828.1,
+"donus_y": 300.5,
+"parca": "koy_kerpic",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_ahsap_01",
+"semt": "Üsküdar",
+"e": 2999.5,
+"n": 1943.1,
+"donus_y": 317.4,
+"parca": "koy_ahsap",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_osmanli_01",
+"semt": "Üsküdar",
+"e": 2921.1,
+"n": 1772.9,
+"donus_y": 127.1,
+"parca": "koy_osmanli",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_kerpic_02",
+"semt": "Üsküdar",
+"e": 2754.3,
+"n": 1734.5,
+"donus_y": 187.8,
+"parca": "koy_kerpic",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_balikci_01",
+"semt": "Üsküdar",
+"e": 2972.5,
+"n": 2019.9,
+"donus_y": 231.3,
+"parca": "koy_balikci",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_bagevi_01",
+"semt": "Üsküdar",
+"e": 2663.3,
+"n": 1727.6,
+"donus_y": 179.0,
+"parca": "koy_bagevi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_kerpic_03",
+"semt": "Üsküdar",
+"e": 3060.9,
+"n": 1932.0,
+"donus_y": 229.3,
+"parca": "koy_kerpic",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_ahsap_02",
+"semt": "Üsküdar",
+"e": 3126.0,
+"n": 1827.2,
+"donus_y": 318.2,
+"parca": "koy_ahsap",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_osmanli_02",
+"semt": "Üsküdar",
+"e": 2833.7,
+"n": 1650.7,
+"donus_y": 101.1,
+"parca": "koy_osmanli",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_01",
+"semt": "Üsküdar",
+"e": 2951.4,
+"n": 1780.0,
+"donus_y": 117.5,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_01",
+"semt": "Üsküdar",
+"e": 2958.0,
+"n": 1767.3,
+"donus_y": 297.5,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_02",
+"semt": "Üsküdar",
+"e": 3018.1,
+"n": 1794.7,
+"donus_y": 302.4,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_02",
+"semt": "Üsküdar",
+"e": 3009.0,
+"n": 1809.2,
+"donus_y": 122.4,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_01",
+"semt": "Üsküdar",
+"e": 3052.6,
+"n": 1846.9,
+"donus_y": 45.5,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_02",
+"semt": "Üsküdar",
+"e": 3040.6,
+"n": 1834.7,
+"donus_y": 225.5,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_03",
+"semt": "Üsküdar",
+"e": 2877.7,
+"n": 1722.7,
+"donus_y": 192.3,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_04",
+"semt": "Üsküdar",
+"e": 3096.9,
+"n": 1899.2,
+"donus_y": 42.8,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_05",
+"semt": "Üsküdar",
+"e": 3080.2,
+"n": 1883.7,
+"donus_y": 222.8,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_03",
+"semt": "Üsküdar",
+"e": 3076.9,
+"n": 1813.1,
+"donus_y": 51.4,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_04",
+"semt": "Üsküdar",
+"e": 3068.0,
+"n": 1801.9,
+"donus_y": 231.4,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_05",
+"semt": "Üsküdar",
+"e": 3048.7,
+"n": 1755.1,
+"donus_y": 326.1,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_06",
+"semt": "Üsküdar",
+"e": 3034.4,
+"n": 1764.7,
+"donus_y": 146.1,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_07",
+"semt": "Üsküdar",
+"e": 2972.7,
+"n": 1719.1,
+"donus_y": 115.1,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_08",
+"semt": "Üsküdar",
+"e": 2978.7,
+"n": 1706.1,
+"donus_y": 295.1,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_06",
+"semt": "Üsküdar",
+"e": 3094.0,
+"n": 1829.8,
+"donus_y": 221.9,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_07",
+"semt": "Üsküdar",
+"e": 3106.8,
+"n": 1841.2,
+"donus_y": 41.9,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_08",
+"semt": "Üsküdar",
+"e": 2916.0,
+"n": 1683.9,
+"donus_y": 13.0,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_03",
+"semt": "Üsküdar",
+"e": 2820.3,
+"n": 1699.2,
+"donus_y": 28.0,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_09",
+"semt": "Üsküdar",
+"e": 2807.7,
+"n": 1692.5,
+"donus_y": 208.0,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_04",
+"semt": "Üsküdar",
+"e": 3130.4,
+"n": 1915.7,
+"donus_y": 335.1,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_05",
+"semt": "Üsküdar",
+"e": 3117.4,
+"n": 1921.7,
+"donus_y": 155.1,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_06",
+"semt": "Üsküdar",
+"e": 2867.0,
+"n": 1670.5,
+"donus_y": 187.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_09",
+"semt": "Üsküdar",
+"e": 3074.1,
+"n": 1733.5,
+"donus_y": 326.2,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_10",
+"semt": "Üsküdar",
+"e": 3125.8,
+"n": 1858.6,
+"donus_y": 222.9,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_07",
+"semt": "Üsküdar",
+"e": 3000.4,
+"n": 1689.2,
+"donus_y": 140.0,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_08",
+"semt": "Üsküdar",
+"e": 3130.1,
+"n": 1962.6,
+"donus_y": 151.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_09",
+"semt": "Üsküdar",
+"e": 3100.6,
+"n": 1748.5,
+"donus_y": 236.5,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_11",
+"semt": "Üsküdar",
+"e": 3110.1,
+"n": 1762.8,
+"donus_y": 56.5,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_12",
+"semt": "Üsküdar",
+"e": 3155.2,
+"n": 1943.8,
+"donus_y": 331.8,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_10",
+"semt": "Üsküdar",
+"e": 3126.4,
+"n": 1785.6,
+"donus_y": 237.2,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_10",
+"semt": "Üsküdar",
+"e": 3162.3,
+"n": 1895.6,
+"donus_y": 328.3,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_11",
+"semt": "Üsküdar",
+"e": 3145.2,
+"n": 1806.4,
+"donus_y": 236.0,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_13",
+"semt": "Üsküdar",
+"e": 3153.2,
+"n": 1818.3,
+"donus_y": 56.0,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_11",
+"semt": "Üsküdar",
+"e": 2736.7,
+"n": 1679.6,
+"donus_y": 256.6,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_12",
+"semt": "Üsküdar",
+"e": 2940.3,
+"n": 1623.6,
+"donus_y": 212.6,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_14",
+"semt": "Üsküdar",
+"e": 3182.5,
+"n": 1930.6,
+"donus_y": 331.4,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_13",
+"semt": "Üsküdar",
+"e": 3181.1,
+"n": 1872.2,
+"donus_y": 305.6,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_15",
+"semt": "Üsküdar",
+"e": 3171.1,
+"n": 1846.4,
+"donus_y": 242.4,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_12",
+"semt": "Üsküdar",
+"e": 3123.9,
+"n": 1701.7,
+"donus_y": 326.7,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_14",
+"semt": "Üsküdar",
+"e": 3147.9,
+"n": 1732.6,
+"donus_y": 236.7,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_15",
+"semt": "Üsküdar",
+"e": 2677.4,
+"n": 1686.0,
+"donus_y": 252.7,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_16",
+"semt": "Üsküdar",
+"e": 3060.2,
+"n": 1656.3,
+"donus_y": 142.5,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_16",
+"semt": "Üsküdar",
+"e": 3189.4,
+"n": 1795.2,
+"donus_y": 56.2,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_17",
+"semt": "Üsküdar",
+"e": 3181.4,
+"n": 1783.4,
+"donus_y": 236.2,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_18",
+"semt": "Üsküdar",
+"e": 3211.5,
+"n": 1904.8,
+"donus_y": 302.6,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_13",
+"semt": "Üsküdar",
+"e": 3202.3,
+"n": 1919.3,
+"donus_y": 122.6,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_17",
+"semt": "Üsküdar",
+"e": 2998.7,
+"n": 1600.0,
+"donus_y": 216.4,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_19",
+"semt": "Üsküdar",
+"e": 3221.4,
+"n": 1882.4,
+"donus_y": 302.6,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_14",
+"semt": "Üsküdar",
+"e": 3216.1,
+"n": 1830.9,
+"donus_y": 306.1,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_15",
+"semt": "Üsküdar",
+"e": 3150.4,
+"n": 1689.0,
+"donus_y": 329.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_16",
+"semt": "Üsküdar",
+"e": 3109.9,
+"n": 1635.9,
+"donus_y": 326.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_17",
+"semt": "Üsküdar",
+"e": 3095.5,
+"n": 1645.3,
+"donus_y": 146.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_18",
+"semt": "Üsküdar",
+"e": 3226.9,
+"n": 1813.6,
+"donus_y": 306.5,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_b_19",
+"semt": "Üsküdar",
+"e": 2670.7,
+"n": 1665.9,
+"donus_y": 72.9,
+"parca": "uskudar_ek_b",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_18",
+"semt": "Üsküdar",
+"e": 2708.4,
+"n": 1614.9,
+"donus_y": 253.8,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_20",
+"semt": "Üsküdar",
+"e": 2712.4,
+"n": 1628.7,
+"donus_y": 73.8,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_19",
+"semt": "Üsküdar",
+"e": 3235.2,
+"n": 1864.4,
+"donus_y": 128.7,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_20",
+"semt": "Üsküdar",
+"e": 3244.1,
+"n": 1853.2,
+"donus_y": 308.7,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_21",
+"semt": "Üsküdar",
+"e": 2797.5,
+"n": 1567.1,
+"donus_y": 194.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_22",
+"semt": "Üsküdar",
+"e": 2811.3,
+"n": 1570.8,
+"donus_y": 14.9,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_a_21",
+"semt": "Üsküdar",
+"e": 3131.2,
+"n": 1624.6,
+"donus_y": 327.5,
+"parca": "uskudar_ek_a",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_23",
+"semt": "Üsküdar",
+"e": 2663.0,
+"n": 1641.8,
+"donus_y": 73.3,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_ek_c_24",
+"semt": "Üsküdar",
+"e": 2658.1,
+"n": 1625.4,
+"donus_y": 253.3,
+"parca": "uskudar_ek_c",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_01",
+"semt": "Üsküdar",
+"e": 3049.7,
+"n": 1772.1,
+"donus_y": 146.1,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_02",
+"semt": "Üsküdar",
+"e": 3214.2,
+"n": 1669.9,
+"donus_y": 150.2,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_03",
+"semt": "Üsküdar",
+"e": 2965.0,
+"n": 1707.6,
+"donus_y": 295.1,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_04",
+"semt": "Üsküdar",
+"e": 3059.5,
+"n": 1636.6,
+"donus_y": 322.5,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_05",
+"semt": "Üsküdar",
+"e": 3116.5,
+"n": 1614.9,
+"donus_y": 327.5,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_06",
+"semt": "Üsküdar",
+"e": 3182.0,
+"n": 1947.6,
+"donus_y": 151.4,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_07",
+"semt": "Üsküdar",
+"e": 3219.3,
+"n": 1920.0,
+"donus_y": 122.6,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_08",
+"semt": "Üsküdar",
+"e": 3248.9,
+"n": 1866.2,
+"donus_y": 128.7,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_09",
+"semt": "Üsküdar",
+"e": 2750.2,
+"n": 1685.2,
+"donus_y": 76.6,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_10",
+"semt": "Üsküdar",
+"e": 2728.1,
+"n": 1595.9,
+"donus_y": 104.4,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_11",
+"semt": "Üsküdar",
+"e": 2755.2,
+"n": 1512.6,
+"donus_y": 106.1,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_12",
+"semt": "Üsküdar",
+"e": 2646.5,
+"n": 1637.8,
+"donus_y": 253.3,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_13",
+"semt": "Üsküdar",
+"e": 2648.7,
+"n": 1587.1,
+"donus_y": 284.1,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_14",
+"semt": "Üsküdar",
+"e": 2653.0,
+"n": 1530.9,
+"donus_y": 283.7,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_15",
+"semt": "Üsküdar",
+"e": 3081.7,
+"n": 1800.1,
+"donus_y": 51.4,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_16",
+"semt": "Üsküdar",
+"e": 2875.6,
+"n": 1659.7,
+"donus_y": 7.9,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_17",
+"semt": "Üsküdar",
+"e": 2819.5,
+"n": 1631.5,
+"donus_y": 26.1,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_18",
+"semt": "Üsküdar",
+"e": 3012.6,
+"n": 1595.6,
+"donus_y": 36.4,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_19",
+"semt": "Üsküdar",
+"e": 2801.4,
+"n": 1580.4,
+"donus_y": 194.9,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_avlu_20",
+"semt": "Üsküdar",
+"e": 3174.7,
+"n": 1752.8,
+"donus_y": 57.2,
+"parca": "uskudar_avlu",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_01",
+"semt": "Üsküdar",
+"e": 3134.8,
+"n": 2269.7,
+"donus_y": 61.8,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_02",
+"semt": "Üsküdar",
+"e": 3098.3,
+"n": 2215.3,
+"donus_y": 64.2,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_03",
+"semt": "Üsküdar",
+"e": 3075.5,
+"n": 2181.2,
+"donus_y": 234.7,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_04",
+"semt": "Üsküdar",
+"e": 3048.9,
+"n": 2139.4,
+"donus_y": 214.4,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_cekek_01",
+"semt": "Üsküdar",
+"e": 3021.8,
+"n": 2116.7,
+"donus_y": 176.4,
+"parca": "uskudar_cekek",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_05",
+"semt": "Üsküdar",
+"e": 2959.2,
+"n": 2077.4,
+"donus_y": 223.3,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_06",
+"semt": "Üsküdar",
+"e": 2748.5,
+"n": 1887.2,
+"donus_y": 15.9,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_07",
+"semt": "Üsküdar",
+"e": 2688.4,
+"n": 1890.9,
+"donus_y": 350.7,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_08",
+"semt": "Üsküdar",
+"e": 2640.1,
+"n": 1895.7,
+"donus_y": 179.2,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_09",
+"semt": "Üsküdar",
+"e": 2604.8,
+"n": 1889.3,
+"donus_y": 182.4,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_10",
+"semt": "Üsküdar",
+"e": 2558.7,
+"n": 1881.8,
+"donus_y": 198.1,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_11",
+"semt": "Üsküdar",
+"e": 2529.1,
+"n": 1878.1,
+"donus_y": 209.1,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_kiyi_12",
+"semt": "Üsküdar",
+"e": 2476.3,
+"n": 1855.4,
+"donus_y": 42.9,
+"parca": "uskudar_kiyi",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_iskele_01",
+"semt": "Üsküdar",
+"e": 2841.0,
+"n": 1962.9,
+"donus_y": 223.2,
+"parca": "uskudar_iskele",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_yelkenli_01",
+"semt": "Üsküdar",
+"e": 2835.1,
+"n": 2161.2,
+"donus_y": 243.2,
+"parca": "uskudar_yelkenli",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_yelkenli_02",
+"semt": "Üsküdar",
+"e": 2513.0,
+"n": 1945.0,
+"donus_y": 68.2,
+"parca": "uskudar_yelkenli",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_uskudar_mescit_01",
+"semt": "Üsküdar",
+"e": 3021.7,
+"n": 1872.1,
+"donus_y": 224.9,
+"parca": "uskudar_mescit",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_araba_a_01",
+"semt": "Üsküdar",
+"e": 2891.6,
+"n": 1965.0,
+"donus_y": 288.6,
+"parca": "esya_araba_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_araba_el_01",
+"semt": "Üsküdar",
+"e": 2823.5,
+"n": 1877.9,
+"donus_y": 51.5,
+"parca": "esya_araba_el",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_su_kuyu_b_01",
+"semt": "Üsküdar",
+"e": 2852.1,
+"n": 1917.5,
+"donus_y": 232.8,
+"parca": "su_kuyu_b",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_su_yalak_a_01",
+"semt": "Üsküdar",
+"e": 2848.4,
+"n": 1907.1,
+"donus_y": 223.3,
+"parca": "su_yalak_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_su_yalak_b_01",
+"semt": "Üsküdar",
+"e": 2842.0,
+"n": 1897.2,
+"donus_y": 213.3,
+"parca": "su_yalak_b",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_testi_a_01",
+"semt": "Üsküdar",
+"e": 2854.4,
+"n": 1921.8,
+"donus_y": 221.4,
+"parca": "esya_testi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_testi_b_01",
+"semt": "Üsküdar",
+"e": 2853.2,
+"n": 1922.2,
+"donus_y": 291.3,
+"parca": "esya_testi_b",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_teker_dik_01",
+"semt": "Üsküdar",
+"e": 2899.8,
+"n": 1966.5,
+"donus_y": 244.6,
+"parca": "esya_teker_dik",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_cuval_a_01",
+"semt": "Üsküdar",
+"e": 2874.3,
+"n": 1953.8,
+"donus_y": 244.1,
+"parca": "esya_cuval_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_cuval_b_01",
+"semt": "Üsküdar",
+"e": 2877.0,
+"n": 1955.6,
+"donus_y": 299.2,
+"parca": "esya_cuval_b",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_cuval_c_01",
+"semt": "Üsküdar",
+"e": 2874.1,
+"n": 1956.5,
+"donus_y": 4.2,
+"parca": "esya_cuval_c",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_cuval_a_02",
+"semt": "Üsküdar",
+"e": 2876.6,
+"n": 1958.5,
+"donus_y": 64.3,
+"parca": "esya_cuval_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kopru_fici_0_01",
+"semt": "Üsküdar",
+"e": 2880.1,
+"n": 1961.9,
+"donus_y": 224.4,
+"parca": "kopru_fici_0",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kopru_fici_0_02",
+"semt": "Üsküdar",
+"e": 2882.6,
+"n": 1963.9,
+"donus_y": 264.5,
+"parca": "kopru_fici_0",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kopru_fici_0_03",
+"semt": "Üsküdar",
+"e": 2883.4,
+"n": 1960.6,
+"donus_y": 64.4,
+"parca": "kopru_fici_0",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_sepet_a_01",
+"semt": "Üsküdar",
+"e": 2874.5,
+"n": 1949.5,
+"donus_y": 224.0,
+"parca": "esya_sepet_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_kufe_01",
+"semt": "Üsküdar",
+"e": 2871.6,
+"n": 1950.0,
+"donus_y": 284.0,
+"parca": "esya_kufe",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_sepet_b_01",
+"semt": "Üsküdar",
+"e": 2839.8,
+"n": 1910.7,
+"donus_y": 278.6,
+"parca": "esya_sepet_b",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_esya_kufe_02",
+"semt": "Üsküdar",
+"e": 2911.3,
+"n": 1993.3,
+"donus_y": 245.0,
+"parca": "esya_kufe",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_avlu_ip34_a_01",
+"semt": "Üsküdar",
+"e": 2958.9,
+"n": 1935.6,
+"donus_y": 226.9,
+"parca": "avlu_ip34_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_avlu_ip34_a_02",
+"semt": "Üsküdar",
+"e": 2864.8,
+"n": 1812.3,
+"donus_y": 215.7,
+"parca": "avlu_ip34_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_kayik_govde_0_01",
+"semt": "Üsküdar",
+"e": 2888.9,
+"n": 1985.7,
+"donus_y": 230.7,
+"parca": "kayik_govde_0",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kayik_govde_1_01",
+"semt": "Üsküdar",
+"e": 2765.0,
+"n": 1879.4,
+"donus_y": 186.8,
+"parca": "kayik_govde_1",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kayik_govde_2_01",
+"semt": "Üsküdar",
+"e": 2937.3,
+"n": 2020.3,
+"donus_y": 206.1,
+"parca": "kayik_govde_2",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kiyi_ag_yigin_01",
+"semt": "Üsküdar",
+"e": 2901.4,
+"n": 1982.0,
+"donus_y": 234.8,
+"parca": "kiyi_ag_yigin",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_kiyi_balik_sergi28_01",
+"semt": "Üsküdar",
+"e": 2944.7,
+"n": 2010.8,
+"donus_y": 216.0,
+"parca": "kiyi_balik_sergi28",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_kayik_1_01",
+"semt": "Üsküdar",
+"e": 2809.5,
+"n": 1982.5,
+"donus_y": 224.3,
+"parca": "kayik_1",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_sal_0_01",
+"semt": "Üsküdar",
+"e": 2828.9,
+"n": 1991.8,
+"donus_y": 223.9,
+"parca": "sal_0",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_kayik_2_01",
+"semt": "Üsküdar",
+"e": 2757.0,
+"n": 1930.5,
+"donus_y": 139.6,
+"parca": "kayik_2",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_esya_tavuk_a_01",
+"semt": "Üsküdar",
+"e": 2889.2,
+"n": 1951.0,
+"donus_y": 254.4,
+"parca": "koy_esya_tavuk_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_esya_tavuk_b_01",
+"semt": "Üsküdar",
+"e": 2889.3,
+"n": 1948.0,
+"donus_y": 64.3,
+"parca": "koy_esya_tavuk_b",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_esya_tavuk_a_02",
+"semt": "Üsküdar",
+"e": 2892.3,
+"n": 1952.8,
+"donus_y": 344.4,
+"parca": "koy_esya_tavuk_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_esya_horoz_01",
+"semt": "Üsküdar",
+"e": 2889.4,
+"n": 1953.7,
+"donus_y": 164.4,
+"parca": "koy_esya_horoz",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_01",
+"semt": "Üsküdar",
+"e": 2844.3,
+"n": 1890.8,
+"donus_y": 218.9,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_02",
+"semt": "Üsküdar",
+"e": 2837.1,
+"n": 1883.0,
+"donus_y": 216.8,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_03",
+"semt": "Üsküdar",
+"e": 2829.6,
+"n": 1874.9,
+"donus_y": 214.4,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_04",
+"semt": "Üsküdar",
+"e": 2819.6,
+"n": 1870.1,
+"donus_y": 211.7,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_05",
+"semt": "Üsküdar",
+"e": 2935.5,
+"n": 1965.8,
+"donus_y": 225.9,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_06",
+"semt": "Üsküdar",
+"e": 2942.3,
+"n": 1971.3,
+"donus_y": 226.1,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_07",
+"semt": "Üsküdar",
+"e": 2949.1,
+"n": 1976.9,
+"donus_y": 226.4,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_08",
+"semt": "Üsküdar",
+"e": 2808.0,
+"n": 1849.3,
+"donus_y": 202.8,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_09",
+"semt": "Üsküdar",
+"e": 2796.8,
+"n": 1844.9,
+"donus_y": 199.8,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_10",
+"semt": "Üsküdar",
+"e": 2785.6,
+"n": 1840.8,
+"donus_y": 196.8,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_11",
+"semt": "Üsküdar",
+"e": 2954.8,
+"n": 1976.4,
+"donus_y": 227.5,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_12",
+"semt": "Üsküdar",
+"e": 2961.6,
+"n": 1982.1,
+"donus_y": 227.8,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bag_dalcit30_13",
+"semt": "Üsküdar",
+"e": 2968.4,
+"n": 1987.9,
+"donus_y": 228.0,
+"parca": "bag_dalcit30",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_bostan_gubre_01",
+"semt": "Üsküdar",
+"e": 2813.6,
+"n": 1806.7,
+"donus_y": 214.9,
+"parca": "bostan_gubre",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_koy_esya_kumes_01",
+"semt": "Üsküdar",
+"e": 2878.8,
+"n": 1816.3,
+"donus_y": 30.5,
+"parca": "koy_esya_kumes",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "ekle",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_01",
+"semt": "Üsküdar",
+"e": 2863.4,
+"n": 1894.1,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_02",
+"semt": "Üsküdar",
+"e": 2936.3,
+"n": 1838.1,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_01",
+"semt": "Üsküdar",
+"e": 2851.9,
+"n": 1831.4,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_01",
+"semt": "Üsküdar",
+"e": 3036.7,
+"n": 1909.4,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_02",
+"semt": "Üsküdar",
+"e": 3050.3,
+"n": 1902.8,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_03",
+"semt": "Üsküdar",
+"e": 3056.6,
+"n": 1891.3,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_04",
+"semt": "Üsküdar",
+"e": 3015.1,
+"n": 1828.4,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_01",
+"semt": "Üsküdar",
+"e": 2927.8,
+"n": 1959.5,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_02",
+"semt": "Üsküdar",
+"e": 2909.0,
+"n": 1858.2,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_03",
+"semt": "Üsküdar",
+"e": 2854.9,
+"n": 1653.2,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_05",
+"semt": "Üsküdar",
+"e": 2825.5,
+"n": 1799.3,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_03",
+"semt": "Üsküdar",
+"e": 3080.9,
+"n": 2075.5,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_04",
+"semt": "Üsküdar",
+"e": 3066.7,
+"n": 1914.0,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_04",
+"semt": "Üsküdar",
+"e": 2593.5,
+"n": 1719.7,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_01",
+"semt": "Üsküdar",
+"e": 2715.2,
+"n": 1806.6,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_06",
+"semt": "Üsküdar",
+"e": 3005.4,
+"n": 1970.8,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_05",
+"semt": "Üsküdar",
+"e": 3299.1,
+"n": 1830.3,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_02",
+"semt": "Üsküdar",
+"e": 3044.3,
+"n": 2036.0,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_02",
+"semt": "Üsküdar",
+"e": 3076.3,
+"n": 1935.4,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_03",
+"semt": "Üsküdar",
+"e": 2630.3,
+"n": 1774.8,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_06",
+"semt": "Üsküdar",
+"e": 2617.7,
+"n": 1724.7,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_07",
+"semt": "Üsküdar",
+"e": 3072.4,
+"n": 2003.7,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_04",
+"semt": "Üsküdar",
+"e": 2606.5,
+"n": 1696.4,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_05",
+"semt": "Üsküdar",
+"e": 2677.5,
+"n": 1738.7,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_08",
+"semt": "Üsküdar",
+"e": 3000.1,
+"n": 1849.0,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_07",
+"semt": "Üsküdar",
+"e": 2656.0,
+"n": 1475.3,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_05",
+"semt": "Üsküdar",
+"e": 3311.1,
+"n": 1864.2,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_09",
+"semt": "Üsküdar",
+"e": 2985.8,
+"n": 1885.7,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_08",
+"semt": "Üsküdar",
+"e": 2756.7,
+"n": 1820.9,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_09",
+"semt": "Üsküdar",
+"e": 3030.1,
+"n": 1939.7,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_10",
+"semt": "Üsküdar",
+"e": 3003.0,
+"n": 1778.8,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_11",
+"semt": "Üsküdar",
+"e": 2781.1,
+"n": 1492.6,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_06",
+"semt": "Üsküdar",
+"e": 2969.2,
+"n": 1848.5,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_07",
+"semt": "Üsküdar",
+"e": 2780.5,
+"n": 1562.7,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_12",
+"semt": "Üsküdar",
+"e": 3298.9,
+"n": 1893.5,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_13",
+"semt": "Üsküdar",
+"e": 2961.3,
+"n": 1812.1,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_14",
+"semt": "Üsküdar",
+"e": 3052.0,
+"n": 2058.9,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_06",
+"semt": "Üsküdar",
+"e": 3247.1,
+"n": 1797.3,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_15",
+"semt": "Üsküdar",
+"e": 2642.3,
+"n": 1608.5,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_08",
+"semt": "Üsküdar",
+"e": 2989.6,
+"n": 1920.5,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_07",
+"semt": "Üsküdar",
+"e": 3332.0,
+"n": 1910.3,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_03",
+"semt": "Üsküdar",
+"e": 2747.8,
+"n": 1766.0,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_16",
+"semt": "Üsküdar",
+"e": 2898.6,
+"n": 1718.7,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_17",
+"semt": "Üsküdar",
+"e": 3168.9,
+"n": 1697.9,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_10",
+"semt": "Üsküdar",
+"e": 2955.8,
+"n": 1868.2,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_08",
+"semt": "Üsküdar",
+"e": 2716.5,
+"n": 1782.1,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_11",
+"semt": "Üsküdar",
+"e": 3040.1,
+"n": 1876.5,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_04",
+"semt": "Üsküdar",
+"e": 2649.0,
+"n": 1714.7,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_18",
+"semt": "Üsküdar",
+"e": 3110.4,
+"n": 2081.2,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_19",
+"semt": "Üsküdar",
+"e": 3287.4,
+"n": 1809.8,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_05",
+"semt": "Üsküdar",
+"e": 2856.5,
+"n": 1734.7,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_09",
+"semt": "Üsküdar",
+"e": 3221.5,
+"n": 1741.3,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_09",
+"semt": "Üsküdar",
+"e": 3269.9,
+"n": 1931.0,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_12",
+"semt": "Üsküdar",
+"e": 2730.7,
+"n": 1797.9,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_20",
+"semt": "Üsküdar",
+"e": 3221.5,
+"n": 1791.3,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_10",
+"semt": "Üsküdar",
+"e": 3126.6,
+"n": 1724.3,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_11",
+"semt": "Üsküdar",
+"e": 2657.8,
+"n": 1688.0,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_21",
+"semt": "Üsküdar",
+"e": 3326.9,
+"n": 1890.1,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_06",
+"semt": "Üsküdar",
+"e": 2927.0,
+"n": 1821.8,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_22",
+"semt": "Üsküdar",
+"e": 3070.6,
+"n": 2049.4,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_07",
+"semt": "Üsküdar",
+"e": 2810.1,
+"n": 1811.3,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_13",
+"semt": "Üsküdar",
+"e": 3318.0,
+"n": 1956.7,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_08",
+"semt": "Üsküdar",
+"e": 2693.7,
+"n": 1417.1,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_09",
+"semt": "Üsküdar",
+"e": 3129.4,
+"n": 1556.0,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_14",
+"semt": "Üsküdar",
+"e": 2655.4,
+"n": 1454.0,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_23",
+"semt": "Üsküdar",
+"e": 3184.5,
+"n": 1994.9,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_24",
+"semt": "Üsküdar",
+"e": 2951.8,
+"n": 1659.8,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_25",
+"semt": "Üsküdar",
+"e": 3249.0,
+"n": 1738.6,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_01",
+"semt": "Üsküdar",
+"e": 3426.3,
+"n": 2002.4,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_10",
+"semt": "Üsküdar",
+"e": 3340.3,
+"n": 1751.9,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_15",
+"semt": "Üsküdar",
+"e": 2782.4,
+"n": 1429.4,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_16",
+"semt": "Üsküdar",
+"e": 2523.7,
+"n": 1803.4,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_10",
+"semt": "Üsküdar",
+"e": 2981.5,
+"n": 2032.0,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_11",
+"semt": "Üsküdar",
+"e": 2664.3,
+"n": 1417.3,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_17",
+"semt": "Üsküdar",
+"e": 3273.2,
+"n": 1781.1,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_12",
+"semt": "Üsküdar",
+"e": 2621.9,
+"n": 1605.3,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_13",
+"semt": "Üsküdar",
+"e": 2604.4,
+"n": 1656.3,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_02",
+"semt": "Üsküdar",
+"e": 3338.1,
+"n": 1933.7,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_14",
+"semt": "Üsküdar",
+"e": 2907.3,
+"n": 1633.8,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_18",
+"semt": "Üsküdar",
+"e": 3248.3,
+"n": 1774.6,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_03",
+"semt": "Üsküdar",
+"e": 3349.3,
+"n": 1735.7,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_26",
+"semt": "Üsküdar",
+"e": 2958.1,
+"n": 1751.3,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_19",
+"semt": "Üsküdar",
+"e": 3192.9,
+"n": 2166.8,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_11",
+"semt": "Üsküdar",
+"e": 3443.9,
+"n": 1898.4,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_27",
+"semt": "Üsküdar",
+"e": 3187.9,
+"n": 2023.3,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_20",
+"semt": "Üsküdar",
+"e": 2550.7,
+"n": 1806.3,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_12",
+"semt": "Üsküdar",
+"e": 3412.3,
+"n": 2003.9,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_15",
+"semt": "Üsküdar",
+"e": 2685.6,
+"n": 1444.7,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_21",
+"semt": "Üsküdar",
+"e": 2675.1,
+"n": 1432.9,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_22",
+"semt": "Üsküdar",
+"e": 3329.7,
+"n": 2036.0,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_04",
+"semt": "Üsküdar",
+"e": 3329.0,
+"n": 1863.4,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_28",
+"semt": "Üsküdar",
+"e": 3215.0,
+"n": 2045.7,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_23",
+"semt": "Üsküdar",
+"e": 2642.1,
+"n": 1750.9,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_24",
+"semt": "Üsküdar",
+"e": 3463.9,
+"n": 1956.8,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_12",
+"semt": "Üsküdar",
+"e": 3377.5,
+"n": 1767.3,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_25",
+"semt": "Üsküdar",
+"e": 2986.3,
+"n": 1485.9,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_26",
+"semt": "Üsküdar",
+"e": 2572.6,
+"n": 1703.5,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_05",
+"semt": "Üsküdar",
+"e": 2580.0,
+"n": 1839.7,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_13",
+"semt": "Üsküdar",
+"e": 3354.8,
+"n": 1993.0,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_16",
+"semt": "Üsküdar",
+"e": 2766.9,
+"n": 1409.3,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_27",
+"semt": "Üsküdar",
+"e": 3422.1,
+"n": 1954.1,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_13",
+"semt": "Üsküdar",
+"e": 2659.5,
+"n": 1402.7,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_29",
+"semt": "Üsküdar",
+"e": 3170.1,
+"n": 1630.5,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_17",
+"semt": "Üsküdar",
+"e": 3369.0,
+"n": 1858.3,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_18",
+"semt": "Üsküdar",
+"e": 2711.7,
+"n": 1383.8,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_incir_a_30",
+"semt": "Üsküdar",
+"e": 2902.1,
+"n": 1480.8,
+"donus_y": 0,
+"parca": "incir_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_06",
+"semt": "Üsküdar",
+"e": 3503.0,
+"n": 1889.3,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cinar_a_14",
+"semt": "Üsküdar",
+"e": 2615.1,
+"n": 1671.2,
+"donus_y": 0,
+"parca": "cinar_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_servi_a_28",
+"semt": "Üsküdar",
+"e": 2701.3,
+"n": 1460.7,
+"donus_y": 0,
+"parca": "servi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_defne_a_19",
+"semt": "Üsküdar",
+"e": 3316.6,
+"n": 1800.7,
+"donus_y": 0,
+"parca": "defne_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_fistik_cami_a_07",
+"semt": "Üsküdar",
+"e": 3363.5,
+"n": 1794.9,
+"donus_y": 0,
+"parca": "fistik_cami_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_zeytin_a_14",
+"semt": "Üsküdar",
+"e": 2579.4,
+"n": 1822.5,
+"donus_y": 0,
+"parca": "zeytin_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_01",
+"semt": "Üsküdar",
+"e": 3182.6,
+"n": 1663.6,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_02",
+"semt": "Üsküdar",
+"e": 2652.2,
+"n": 1479.0,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_03",
+"semt": "Üsküdar",
+"e": 2662.9,
+"n": 1380.7,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_04",
+"semt": "Üsküdar",
+"e": 2630.7,
+"n": 1613.0,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_05",
+"semt": "Üsküdar",
+"e": 3354.5,
+"n": 2023.1,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_06",
+"semt": "Üsküdar",
+"e": 3132.0,
+"n": 2142.2,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_07",
+"semt": "Üsküdar",
+"e": 3271.7,
+"n": 1747.4,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_08",
+"semt": "Üsküdar",
+"e": 2661.3,
+"n": 1473.3,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_09",
+"semt": "Üsküdar",
+"e": 2656.2,
+"n": 1460.7,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_10",
+"semt": "Üsküdar",
+"e": 3211.6,
+"n": 2059.7,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_11",
+"semt": "Üsküdar",
+"e": 3277.1,
+"n": 1816.9,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_12",
+"semt": "Üsküdar",
+"e": 2751.1,
+"n": 1440.5,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_13",
+"semt": "Üsküdar",
+"e": 3114.7,
+"n": 1521.0,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_14",
+"semt": "Üsküdar",
+"e": 2992.0,
+"n": 1928.7,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_15",
+"semt": "Üsküdar",
+"e": 2587.7,
+"n": 1684.6,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_16",
+"semt": "Üsküdar",
+"e": 2743.4,
+"n": 1410.6,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_17",
+"semt": "Üsküdar",
+"e": 2980.9,
+"n": 1846.2,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_18",
+"semt": "Üsküdar",
+"e": 3324.1,
+"n": 1989.9,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_19",
+"semt": "Üsküdar",
+"e": 2612.9,
+"n": 1697.7,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_20",
+"semt": "Üsküdar",
+"e": 2659.4,
+"n": 1448.1,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_21",
+"semt": "Üsküdar",
+"e": 2662.9,
+"n": 1408.8,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "uskudar_cali_a_22",
+"semt": "Üsküdar",
+"e": 2820.6,
+"n": 1488.5,
+"donus_y": 0,
+"parca": "cali_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "kiz_kulesi_kiz_kulesi_a_01",
+"semt": "Kız Kulesi (Damalis)",
+"e": 2005.0,
+"n": 1390.0,
+"donus_y": 0,
+"parca": "kiz_kulesi_a",
+"k": 0,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0.922,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "kiz_kulesi_uskudar_yelkenli_03",
+"semt": "Kız Kulesi (Damalis)",
+"e": 1896.4,
+"n": 1255.7,
+"donus_y": 32.0,
+"parca": "uskudar_yelkenli",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "kiz_kulesi_uskudar_yelkenli_04",
+"semt": "Kız Kulesi (Damalis)",
+"e": 2170.7,
+"n": 1567.1,
+"donus_y": 214.0,
+"parca": "uskudar_yelkenli",
+"k": 1,
+"bolum": [],
+"eski": false,
+"bolge": "",
+"yerel": [
+0,
+0,
+0,
+0
+],
+"carp": "yok",
+"tarih": ""
+},
+{
+"id": "kiz_kulesi_eski_01",
+"semt": "Kız Kulesi (Damalis)",
+"e": 2005.0,
+"n": 1390.0,
+"donus_y": 0,
+"parca": "kiz_kulesi_b",
+"k": 0,
+"bolum": [],
+"eski": true,
+"bolge": "horn_world damalis (-560, 0, -2072)",
+"yerel": [
+-560.0,
+0,
+-2072.0,
+0
+],
+"carp": "yok",
+"tarih": ""
+}
+]
+}
