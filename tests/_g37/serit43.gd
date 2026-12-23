@@ -149,11 +149,11 @@ func _kamera_kur() -> void:
 		if kip == "durus":
 			orta = s.position + Vector3(0, 0, yol * 0.6)
 		orta.y = _y(orta.z)
-		for ad in ["tam", "ayak"]:
+		for ad: String in (["tam", "ayak", "on34"] if str(_arg.get("on34", "")) != "" else ["tam", "ayak"]):
 			var sv := SubViewport.new()
 			# Koşu/yürüyüş yolu uzunsa diz altı kadrajı yatık: ayak yine büyük görünür
 			var ew := yol + 1.0
-			sv.size = Vector2i(_w, _h) if ad == "tam" or ew * _h / _w <= 0.75 else Vector2i(int(_w * 1.6), int(_w * 1.6 * 0.72 / ew))
+			sv.size = Vector2i(_w, _h) if ad != "ayak" or ew * _h / _w <= 0.75 else Vector2i(int(_w * 1.6), int(_w * 1.6 * 0.72 / ew))
 			sv.msaa_3d = Viewport.MSAA_4X
 			sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 			sv.world_3d = get_world_3d()
@@ -162,15 +162,17 @@ func _kamera_kur() -> void:
 			add_child(sv)
 			kam.cull_mask = 1 | (1 << bit)
 			kam.current = true
-			var en := yol + (1.35 if ad == "tam" else 1.0)
+			var en := yol + (1.35 if ad != "ayak" else 1.0)
 			var bo := en * float(sv.size.y) / float(sv.size.x)
-			if ad == "tam":
+			if ad != "ayak":
 				bo = maxf(bo, 2.05)
 			else:
 				bo = maxf(bo, 0.72)
 			kam.fov = 22.0
 			var u := bo * 0.5 / tan(deg_to_rad(11.0))
 			kam.position = orta + Vector3(u, bo * 0.5 - (0.08 if ad == "tam" else 0.10) * bo + (0.35 if ad == "ayak" else 0.0), 0)
+			if ad == "on34":
+				kam.position = orta + Vector3(u * 0.45, 1.5, u * 0.8)
 			kam.look_at(orta + Vector3(0, bo * 0.5 - 0.10 * bo, 0), Vector3.UP)
 			(e["sub"] as Array).append([ad, sv, kam])
 

@@ -7,7 +7,7 @@ kok = sys.argv[1]; on = sys.argv[2] if len(sys.argv) > 2 else ""; fps = float(sy
 f = ImageFont.truetype(F, 20) if os.path.exists(F) else ImageFont.load_default()
 for d in sorted(glob.glob(os.path.join(kok, on + "*", ""))):
     ad = os.path.basename(d.rstrip("/"))
-    for aci in ("tam", "ayak"):
+    for aci in ("tam", "ayak", "on34"):
         y = sorted(glob.glob(os.path.join(d, aci + "_*.jpg")))
         if not y:
             continue
