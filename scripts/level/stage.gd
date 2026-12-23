@@ -47,6 +47,32 @@ static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, si
 		face(who, target)
 
 
+## G43 YETİŞME: betik kişiyi yerine lerp(hedef, dt * k) ile götürüyordu: ilk karede 8-29 m/sn fırlıyor, son yarım metreyi yürüme
+## hızının altında sürünerek bitiriyordu (28o Urban halatın yanında, 30 merdiven ekibi, 13 halaya girenler): ayaklar kayıyordu.
+## Kişi yürüyerek yetişir: hıza ivmeyle çıkar (IZLE_IVME), yavaşlayıp hedefte tam durur. esik: duran kişi hedef bu kadar
+## uzaklaşmadan yola çıkmaz (her çekişte yarım adım atmaz). ground: ara noktaların zemini. eski: STAGE_IZLE0=1 iken lerp katsayısı
+static var _izle43 := not OS.has_environment("STAGE_IZLE0")
+const IZLE_IVME := 3.0       # m/sn²
+
+static func izle(who: Node3D, hedef: Vector3, dt: float, eski: float, en := 1.8, esik := 0.0, ground := Callable()) -> void:
+	var p := who.global_position
+	if not _izle43 or fast():
+		who.global_position = p.lerp(hedef, clampf(dt * eski, 0.0, 1.0))
+		return
+	var f := Vector3(hedef.x - p.x, 0.0, hedef.z - p.z)
+	var u := f.length()
+	var v := float(who.get_meta("izle_v", 0.0))
+	if u < 0.01 or (v <= 0.0 and u < esik):
+		who.set_meta("izle_v", 0.0)
+		return
+	v = minf(move_toward(v, en, dt * IZLE_IVME), maxf(sqrt(2.0 * IZLE_IVME * 0.6 * u), 0.3))
+	var adim := minf(v * dt, u)
+	var q := p + f / u * adim
+	q.y = float(ground.call(q.x, q.z)) if ground.is_valid() else lerpf(p.y, hedef.y, adim / u)
+	who.global_position = q
+	who.set_meta("izle_v", v if u - adim > 0.01 else 0.0)
+
+
 ## G43 DOLAŞMA: approach düz çizgide yürütüyordu; aradaki katının (35o kalas yığını, tezgâh, sandık) içinden geçiliyordu. Düz yol
 ## kapalıysa 0,4 m'lik ızgarada (A*) katının çevresinden dolaşılır, köşeler görüş çizgisiyle düzleşir. Yol yoksa (hedef kapalı bir
 ## yerde) düz gidilir (eskisi). Dönüş: sırayla uğranacak noktalar, sonuncusu hedef. STAGE_DOLAS0=1: hep düz

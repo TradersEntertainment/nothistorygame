@@ -415,7 +415,8 @@ func _haul_phase() -> void:
 		elif Input.is_action_just_pressed("jump") and not player.frozen:
 			meter.press()
 		# Urban halatçı sırasının yanında yürür, davula göre bağırır
-		urban.global_position = urban.global_position.lerp(_urban_spot(), minf(1.0, dt * 3.0))
+		var us := _urban_spot()
+		Stage.izle(urban, us, dt, 3.0, clampf(urban.global_position.distance_to(us) * 0.8, 1.3, 2.6), 0.9, gy)
 		_rope_tick(dt)
 	meter.enabled = false
 	meter.stroke.disconnect(_on_stroke)

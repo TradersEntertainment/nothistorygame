@@ -433,6 +433,33 @@ func _olc(e: Dictionary, dt: float) -> void:
 			(e.get_or_add("agr", []) as Array).append(Vector2(kl.x - hb.x - ko.x, kl.z - hb.z - ko.z).length() * 100.0)
 			var bz: Vector3 = g.rig.body.global_basis.z
 			e["geri"] = minf(float(e.get("geri", 99.0)), (kl - hb - ko).dot(Vector3(bz.x, 0.0, bz.z).normalized()) * 100.0)
+	if str(_arg.get("don", "")) in [str(e["ad"]), "hepsi"]:
+		# Dönüş: ayak ucunun ve dizin yönü gövdeye göre (derece, + dışa), bilek köke göre önde/yanda (cm)
+		var gz: Vector3 = g.rig.body.global_basis.z
+		var gy := atan2(gz.x, gz.z)
+		var yz := "DON43 %s t=%.3f gy=%4.0f kok=%4.0f v=%.2f" % [e["ad"], _t, rad_to_deg(gy), rad_to_deg((e["k"] as Node3D).global_rotation.y), Vector2(ga.vel.x, ga.vel.z).length()]
+		for s in 2:
+			var y5 := "R_" if s == 0 else "L_"
+			var a5: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y5 + "Thigh")).origin
+			var b5: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y5 + "Calf")).origin
+			var c5: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y5 + "Foot")).origin
+			var dv := b5 - (a5 + (c5 - a5) * clampf((b5 - a5).dot(c5 - a5) / (c5 - a5).length_squared(), 0.0, 1.0))
+			var tb5: Array = ga.taban_dunya(s)
+			var fv: Vector3 = (tb5[tb5.size() - 1] as Vector3) - (tb5[0] as Vector3) if not tb5.is_empty() else gz
+			var isr := -1.0 if s == 0 else 1.0
+			var r5 := (c5 - g.govde_kok() as Vector3).rotated(Vector3.UP, -gy) * 100.0
+			var k5 := sk.find_bone(y5 + "Thigh")
+			var k6 := sk.find_bone(y5 + "Calf")
+			var qt := Quaternion(sk.get_bone_global_pose(k5).basis.orthonormalized()) * Quaternion(sk.get_bone_global_rest(k5).basis.orthonormalized()).inverse()
+			var qc := Quaternion(sk.get_bone_global_pose(k6).basis.orthonormalized()) * Quaternion(sk.get_bone_global_rest(k6).basis.orthonormalized()).inverse()
+			var gr := qt.inverse() * qc      # görünen diz: dinlenmeye göre bükülme (+ öne kırılan diz) ve yan kırılma
+			if gr.w < 0.0:
+				gr = -gr
+			var gv := gr.get_axis() * rad_to_deg(gr.get_angle()) if gr.get_angle() > 0.0001 else Vector3.ZERO
+			yz += " | s%d gor=%3.0f/%3.0f" % [s, gv.dot(Vector3.UP.cross(g._dik_on)), gv.dot(g._dik_on)]
+			yz += " ayak=%4.0f diz=%4.0f buk=%3.0f on=%4.0f yan=%4.0f yuk=%3.0f bas=%d u=%.2f" % [isr * rad_to_deg(wrapf(atan2(fv.x, fv.z) - gy, -PI, PI)), isr * rad_to_deg(wrapf(atan2(dv.x, dv.z) - gy, -PI, PI)),
+				rad_to_deg((b5 - a5).angle_to(c5 - b5)), r5.z, r5.x, r5.y, int(ga.bas[s]), float(ga.adim[s]) if ga.kip == 1 else float(ga.sal_u[s])]
+		print(yz)
 	if str(_arg["kip"]) in ["calis", "dur"] and str(_arg.get("iz", "")) == str(e["ad"]):
 		var kl3: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hip")).origin - (e["k"] as Node3D).global_position
 		var el3: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("R_Hand")).origin - (e["k"] as Node3D).global_position
@@ -488,10 +515,10 @@ func _olc(e: Dictionary, dt: float) -> void:
 			var kk: Vector3 = (g as Node).get_parent().global_position
 			var gk: Vector3 = g.govde_kok()
 			var on2: Vector3 = p[p.size() - 1]
-			print("IZ43 t=%.3f s=%d %s u=%.2f v=%.2f hz=%.2f fa=%.2f kay=%5.2f alt=%5.1f top=%6.1f/%5.1f uc=%6.1f/%5.1f bas=%d piv=%d sal=%.2f ek=%.2f kop=%5.1f pel=%5.1f gvd=%5.1f tf=%.2f eg=%.2f gec=%.1f" % [_t, s, g._anim, g.ap.current_animation_position / maxf(g.ap.current_animation_length, 0.01), g._v34, g.ap.speed_scale, g._f_adim,
+			print("IZ43 t=%.3f s=%d %s u=%.2f v=%.2f hz=%.2f fa=%.2f kay=%5.2f alt=%5.1f top=%6.1f/%5.1f uc=%6.1f/%5.1f bas=%d piv=%d sal=%.2f ek=%.2f kop=%5.1f pel=%5.1f gvd=%5.1f tf=%.2f eg=%.2f gec=%.1f blk=%.2f/%.2f kk=%.2f ik=%.1f va=%.2f sv=%.2f" % [_t, s, g._anim, g.ap.current_animation_position / maxf(g.ap.current_animation_length, 0.01), g._v34, g.ap.speed_scale, g._f_adim,
 				(en if en < INF else -0.01) * 100.0, alt * 100.0, ((p[0] as Vector3).z - gk.z) * 100.0, (p[0] as Vector3).y * 100.0, (on2.z - gk.z) * 100.0, on2.y * 100.0, int(ga.bas[s]), int(ga.piv[s]), float(ga.sal_u[s]), float(ga.ek_u[s]),
 				((ga.hedef[s] as Vector3).z - gk.z) * 100.0, ga.pel * 100.0, (gk.z - kk.z) * 100.0,
-				float(ga._tf_son[s]), _egim_cizim(ga, s), ((ga._pt * ga._kc as Vector3) - (ga.hedef_w(s) as Vector3)).z * 100.0 if ga._kc != Vector3.INF else 0.0])
+				float(ga._tf_son[s]), _egim_cizim(ga, s), ((ga._pt * ga._kc as Vector3) - (ga.hedef_w(s) as Vector3)).z * 100.0 if ga._kc != Vector3.INF else 0.0, g.ayak_konumu("l" if s == 0 else "r").z * 100.0, g.ayak_konumu("l" if s == 0 else "r").y * 100.0, kk.z * 100.0, float(ga.ik_hata[s]) * 100.0, ga._varis_pay(s), float(ga.sal_v[s])])
 
 
 func _yaz() -> void:

@@ -329,7 +329,7 @@ func _carry_step(l: Dictionary, dt: float) -> void:
 			var c: Soldier = team[i]
 			var to := base + Vector3((0.0 if i == 0 else (0.7 if i == 1 else -0.7)), 0, 0.9 if i == 0 else 1.4)
 			to.y = Blachernae.zemin_y(to.x, to.z)
-			c.global_position = c.global_position.lerp(to, clampf(dt * 4.0, 0.0, 1.0))
+			Stage.izle(c, to, dt, 4.0, 3.6)
 		if k >= 1.0:
 			l["stage"] = "climb"
 			l["t"] = 0.0

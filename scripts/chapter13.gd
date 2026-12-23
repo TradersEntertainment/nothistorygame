@@ -474,7 +474,7 @@ func _process(delta: float) -> void:
 		var target := HALAY_C + Vector3(sin(a), 0, cos(a)) * HALAY_R
 		if _halay_join >= 0.0 and i < 2:
 			# Yeni girenler yerlerine yürüyerek geçer
-			d.position = d.position.lerp(target, clampf(delta * 1.6, 0.0, 1.0))
+			Stage.izle(d, (d.get_parent() as Node3D).to_global(target), delta, 1.6, 1.4)
 			d.position.y = 0.0
 		else:
 			d.position = target

@@ -25,6 +25,8 @@ var mesafe := 12.0
 var boy := Vector2i(640, 480)
 var zaman_kip := "adim"     # adim | sabit | gercek
 var seyrek1 := true
+const ISIN_T := 0.15
+var _isin_t := 0.0
 var konus_gec := 0.0
 var bolum := ""
 
@@ -518,7 +520,15 @@ func _cekim_adim(delta: float) -> void:
 	if not is_instance_valid(_hedef) or _subs.is_empty():
 		_al = false
 		return
-	if _cap_t < 0.0:
+	# G43 ISINMA: uzaktaki kişi seyrek güncelleniyor; çekim onu her karede güncellenir yapınca ilk kare eski (seyrek) pozda
+	# kalıyor, basılı ayak 0. ve 1. kare arasında 3-4 cm sıçramış görünüyordu (kör tur 4). Önce 0,15 sn her kare güncelleme
+	var isin := _cap_t < 0.0 and delta <= 0.0
+	if isin:
+		_isin_t = ISIN_T if seyrek1 else 0.0
+	_isin_t -= delta
+	if _isin_t > 0.0:
+		_cap_t = -1.0
+	elif _cap_t < 0.0:
 		_cap_t = 0.0
 		_fiz_t = 0.0
 	else:
@@ -529,7 +539,7 @@ func _cekim_adim(delta: float) -> void:
 			g.set("_seyrek", 1)
 			g.set("_seyrek_t", 0.5)
 	_yerlestir_hepsi()
-	_al = _cap_t + 0.25 / FPS >= _cap_k / FPS
+	_al = _isin_t <= 0.0 and _cap_t + 0.25 / FPS >= _cap_k / FPS
 	if zaman_kip == "kare" and _al:
 		for s in _subs:
 			if s[1] != null:
