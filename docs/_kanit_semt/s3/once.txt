@@ -24,7 +24,12 @@ CATIOLC BITTI (tests/_ist/cati_hareket: 1097 sn, SCRIPT ERROR 0; satırların ta
 # SCRIPT ERROR: yukarıdaki koşuların hepsinde 0; istisna sur23_rng: 65 adet, tek hata
 #   "Cannot call method 'get_tree' on a previously freed instance" (_at_zemine, kit.gd:305). Benim değişikliğimden ÖNCE de vardı.
 
+# Kanca birleştikten sonra (45f10678a), bayraklar KAPALI. Kanca kapalıyken hiçbir şey kurmaz; bu satırlar da "önce" sayılır:
+T15KARMA bolum=2 horn=slipway dugum=2725 ucgen=17857320 karma=2db15ea671069d5ac229df19804c27e8
+T15KARMA bolum=17o horn=springs dugum=2636 ucgen=17581807 karma=36a3ec555b0750c762e8265b0a27671d
+CATIBOT OZET kip=kapali rota=3 tamam=3 takilma=0 dusme=0 sikisma=0 yuksuz=0
+SEMTCARP OZET carp=153163 karma=cec978542f63 eklenen=0 silinen=0 degisen=0   (kapalı, --once=s1/semt_carp_once.zst)
+
 # Ölçülemeyen
 # IST3DCARP, IST3DYUZ, IST3DKAPSAM: bu dalda koşulamıyor, 'kit kurulmadı' (assets/ist3d/doku yok; S1 tabanında da aynı, s1/istek.md P6 maddesi).
-# tur15_karma bolum=8: 'T15KARMA bolum=8 horn=yok'. Bölüm 8 HornWorld kurmuyor, satır ölçü değildir; 2 ve 17o ile yeniden koşulacak.
-# cati_sehir --is=bot: ilk koşu kanca birleştirmesiyle aynı ana denk geldi, taban sayılmaz; bayraklar kapalı yeniden koşulacak. havada_denetim, birlik_denetim, VISAUDIT: ekranlı, henüz koşulmadı.
+# havada_denetim, birlik_denetim, VISAUDIT: ekranlı, henüz koşulmadı.

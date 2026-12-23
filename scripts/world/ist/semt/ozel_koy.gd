@@ -24,6 +24,7 @@ static func tek(ana: Node3D, ad: String, _bolum := "") -> void:
 	for a: String in ["sil", "sil2"]:
 		if Veri.KOY[ad].has(a):
 			kutu_ev_sil(ana, Veri.KOY[ad][a])
+	kir_sil(ana, Veri.KOY[ad])
 	ana.add_child(ESLE.new())
 
 
@@ -47,6 +48,33 @@ static func kutu_ev_sil(ana: Node, q: Array) -> int:
 				mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), o - Vector3(0, 50, 0)))
 				n += 1
 	return n
+
+
+## Köyün kendi zemininin içinde kalan eski kır ağacı, çalı ve ot (dunya.gd "Karsi_*") kalkar: köyün ağaçları ozel_koy_veri.gd'nindir
+static func kir_sil(ana: Node, d: Dictionary) -> void:
+	var dunya := ana
+	while dunya != null and not (dunya is IstDunya):
+		dunya = dunya.get_parent()
+	if dunya == null:
+		return
+	var c := Cerceve.new(d)
+	var al: Array = d["alan"]
+	var uz := maxf(maxf(absf(al[0]), absf(al[1])), al[2]) + 80.0
+	for q in dunya.get_children():
+		if not (q is MultiMeshInstance3D) or not String(q.name).begins_with("Karsi_"):
+			continue
+		var mm := (q as MultiMeshInstance3D).multimesh
+		for k in mm.instance_count:
+			var o := mm.get_instance_transform(k).origin
+			var w := Vector2(o.x, o.z) - c.o
+			if w.length() > uz:
+				continue
+			var a := w.dot(c.u)
+			if a < float(al[0]) or a > float(al[1]):
+				continue
+			var b := w.dot(c.v) - c.kiyi(a)
+			if b > float(d.get("v0", -3.0)) and b < float(al[2]):
+				mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), o - Vector3(0, 50, 0)))
 
 
 class Cerceve:
@@ -131,6 +159,8 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 		_yapi(kok, c, q)
 	_agaclar(kok, c, d, rng)
 	S3.isaretle(kok)
+	if kok.has_node("Zemin"):             # zemin arazinin renk düzeltmesinden (birlik) onunla birlikte geçer: yoksa parlak kalır
+		kok.get_node("Zemin").remove_meta("birlik_yok")
 	ol["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	return kok
 

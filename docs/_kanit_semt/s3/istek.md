@@ -12,5 +12,7 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 
 7. `assets/ist3d/ortak/` · P4 evleri `ev_{9,13,44,50,55,56}_sira`, `ev_{22,31}_dukkan` (k0–k2) ve ev malzemesi `uzak_renk`/`uzak_nrk` kite alınsın · Yedi köy bu evlerle kurulu; gelene dek kanca `SEMT EKSIK <köy>/ev_…` deyip köyü hiç kurmuyor (`ozel_{kuzguncuk,beylerbeyi,ortakoy,arnavutkoy,kandilli,khalkedon,diplokionion}.gd`). P6'nın `assets/ist3d/doku`'suna bağlı. · bekliyor
 
+8. `semt_kur.gd ozeller()` / `kur()` · betiği ayrıştırılamayan ya da `kur`'u olmayan `ozel_*` atlansın (`has_method("kur")` yoklaması, `push_error`) · Bugün tek bozuk dosya döngüyü yarıda kesiyor: ardından gelen semtler hiç kurulmuyor ama `SEMTCARP OZET` yine 0/0/0 diyor (yaşandı, 17:3x; `SEMTKUR` satırı yoksa ölçü geçersizdir). · bekliyor
+
 ## P6: (ana oturum iletir)
 (siluet çağrısı: ağ bitince satırı buraya yazılır)
