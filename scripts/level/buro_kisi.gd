@@ -27,7 +27,7 @@ const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortas�
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
 const ANA := 0.055    # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
 const SARKIT := 0.42      # sarkıtın odadaki payı: ana ışık penceredir, tam güçte halıdaki pencere izini boğuyordu
-const DAMGA_EL := Vector3(0.985, 0.80, 3.957)      # Nihat'ın boştaki eli: masanın ucundaki damganın üstü
+const DAMGA_EL := Vector3(0.975, 0.765, 3.870)      # Nihat'ın boştaki eli: masanın ucundaki damganın üstü
 const EL_UZAK := 1.8      # bakan göz bundan yakınsa el iner (konuşma ve alışveriş hareketlerine karışmaz)
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
@@ -62,19 +62,21 @@ func kur(yeni: Array) -> void:
 				o.shadow_opacity = 0.9
 	# pencere: ana ışık burasıdır. İlki arkadan-yandan vuran sıcak kenar (omuz, şapka, kol çizgisi), ikincisi yandan gelen gün batımı:
 	# (Üçüncüsü yalnız başa: şapka siperinin altındaki yüz okunsun.) Pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
-	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff6c40"), 215.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff643a"), 265.0, 30.0, 20.0],
-			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 34.0, 6.0, 7.5, 1.80]]:
+	# Ortak ışık lamba rengini %42 beyaza çeker (kızıl ışık gri kumaşı leylak kile çeviriyordu): ton bu yüzden kehribar. Koniler göğüste
+	# biter, ayak karanlıkta kalır.
+	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff8a30"), 90.0, 11.0, 20.0, 1.48], [Vector3(5.3, 2.3, 3.0), Color("ff9838"), 24.0, 30.0, 13.0, 1.48],
+			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 12.0, 6.0, 7.5, 1.80]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2] if _ortak else e[3]      # ortak ışık (G36) doygun lambayı 0,22'ye indirip yumuşak doyurur
 		s.spot_range = 9.0
 		s.spot_attenuation = 1.0
 		s.spot_angle = e[4]
-		s.spot_angle_attenuation = 1.2 if e.size() < 6 else 2.6
+		s.spot_angle_attenuation = 1.6
 		s.light_specular = 0.5
 		s.light_cull_mask = KISI
 		add_child(s)
-		s.look_at_from_position(e[0], Bureau.NIHAT_OFFICE_POS + Vector3(0, e[5] if e.size() > 5 else 1.30, 0))
+		s.look_at_from_position(e[0], Bureau.NIHAT_OFFICE_POS + Vector3(0, e[5], 0))
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
 	d.light_color = Color("a8683e")
