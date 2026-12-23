@@ -2,7 +2,7 @@
 #   Ölçü, renk, kapı ve açıklık yerleri bureau.gd'den: COR_W 4, COR_H 3,4, C_COR_WALL, C_COR_LOW, C_RUG, DOORS, OPEN_W/OPEN_E. Çıktı: eşikten bakan eş-dikdörtgen panorama.
 import sys, math; sys.path[0:0] = ['/root/is/blender/buro','/root/is/blender/sokak','/root/is/blender/garaj']
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
-from ofis import *; from mathutils import Vector
+from ofis import *; from ek2 import duz_gor; from bmalz import gor; from mathutils import Vector
 grup("kor"); L_ = 60.0; KRE = q2.boya2("d8caa0"); ALT = q2.dz("4d7c6e",0.44,0.08,0.30); TAV = q2.boya2("d9d0b4")
 kutu((4.0,0.02,L_),(0,-0.010,-L_/2-0.1),q2.dz("a08a62",0.35,0.10),pah=0,seg=1)
 for i in range(16):

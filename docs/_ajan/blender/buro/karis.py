@@ -9,5 +9,7 @@ for a in ADLAR:
     for y in range(3):
         T = 0.
         for f in glob.glob(f"{O}grup/{a}_is{y}_*.exr"): g = f.rsplit("_", 1)[1][:-4]; T = T+oku(f)*np.array(W.get(g, 1.0), np.float32)
-        X.File({"compression": X.ZIP_COMPRESSION, "type": X.scanlineimage}, {"RGB": np.ascontiguousarray(T, np.float32)}).write(f"{O}{a}_is{y}.exr")
+        if not os.environ.get("OUTSUZ"): X.File({"compression": X.ZIP_COMPRESSION, "type": X.scanlineimage}, {"RGB": np.ascontiguousarray(T, np.float32)}).write(f"{O}{a}_is{y}.exr")
+        h = os.environ.get("HED")      # HED=<proje>/assets/models/g/mekan_b1/buro/ : oyunun okuduğu yarım EXR'yi de yaz (paket.py'nin 6 bit yuvarlaması)
+        if h: u = np.clip(T, 0, 60000).astype(np.float16).view(np.uint16).astype(np.uint32); u = (((u+8) >> 4) << 4).astype(np.uint16).view(np.float16); X.File({"compression": X.ZIP_COMPRESSION, "type": X.scanlineimage}, {"RGB": np.ascontiguousarray(u)}).write(f"{h}{a}_is{y}.exr")
 print("KARIS", len(ADLAR), flush=True)

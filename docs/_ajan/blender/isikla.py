@@ -6,6 +6,7 @@ YER = sys.argv[1]; KOK = "/root/is/blender/" + YER
 sys.path.insert(0, KOK); sys.path[1:1] = ["/root/is/blender/sokak", "/root/is/blender/garaj"]
 import bpy, numpy as np
 bpy.ops.wm.read_factory_settings(use_empty=True)
+os.environ.get('GRUPLU') and os.environ.setdefault('HAM', '1')      # gruplar ağırlıksız pişer
 import isik
 OUT = KOK + "/out/"; GR = sys.argv[2].split(","); GB = int(sys.argv[3]); SPP = int(sys.argv[4])
 SAH = sys.argv[5].split(",") if len(sys.argv) > 5 else GR
@@ -38,7 +39,7 @@ isik.isiklar(sc)
 if hasattr(isik, "kabuk"): isik.kabuk(sc)
 LAMBA = [o for o in sc.objects if o.type == "LIGHT"]; CANLI = [LAMBA[i] for i in getattr(isik, "CANLI", [])]; ISIYAN = [n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "EMISSION"]
 GRUPLU = [g for g in os.environ.get('GRUPLU', '').split(',') if g]; GRUPLU = list(isik.GRUPLAR) if GRUPLU == ['hepsi'] else GRUPLU; DUNYA = sc.world.node_tree.nodes['Background'].inputs[1].default_value; ISIYAN_ = [(n, n.inputs[1].default_value) for n in ISIYAN]
-sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 6; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8; sc.render.bake.margin_type = 'EXTEND'
+sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = int(os.environ.get("SEKME", "6")); c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8; sc.render.bake.margin_type = 'EXTEND'
 
 def oidn(yol):
     """yol: .exr (Non-Color) yerinde temizlenir"""

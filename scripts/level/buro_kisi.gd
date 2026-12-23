@@ -77,6 +77,27 @@ func kur(yeni: Array) -> void:
 	add_child(d)
 	_sh = Shader.new()
 	_sh.code = GOLGE
+	_huzme()
+
+
+## Pencereden giren gün batımı huzmesinin havadaki tozu (duvardaki izi pişmiş ışıkta)
+func _huzme() -> void:
+	var a := Vector3(-1.6, 0.02, 1.7)
+	var b := Vector3(3.0, 2.5, 5.98)
+	var q := BoxMesh.new()
+	q.size = b - a
+	var ml := ShaderMaterial.new()
+	ml.shader = load("res://assets/shaders/buro_huzme.gdshader")
+	ml.set_shader_parameter("kaydir", (a + b) * 0.5)
+	ml.set_shader_parameter("kutu_a", a)
+	ml.set_shader_parameter("kutu_b", b)
+	var m := MeshInstance3D.new()
+	m.name = "Huzme"
+	m.mesh = q
+	m.material_override = ml
+	m.position = (a + b) * 0.5
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 
 
 func _leke(boy: Vector2, guc: float, uzun: bool) -> MeshInstance3D:

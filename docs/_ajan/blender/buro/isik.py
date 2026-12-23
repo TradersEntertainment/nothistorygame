@@ -6,7 +6,7 @@ import bpy, math, os, json
 from kit import *
 import malz as z
 CANLI = [0]      # sarkıt lamba oyunda gerçek zamanlı (kişilerin gölgesi yere düşsün)
-GRUPLAR = ("sarkit","banka","masa","mor","pembe","kapi","dolgu","tavan","duvar","tablo","tablo2","dip")
+GRUPLAR = ("sarkit","banka","masa","mor","pembe","huzme","kapi","dolgu","tavan","duvar","duvar2","tablo","tablo2","dip","dip2")
 YER = {"cita":(3.02,2.4,3.0,0),"cekmece":(-2.5,0.77,5.24,0),"damga":(0.98,0.82,3.95,0),"kol":(-0.92,0.852,4.66,0),"saathalka":(-2.97+0.03,2.2,3.0,90),"takvim":(-2.985,1.75,4.5,90),"kurucu":(-1.50,1.95,5.996,180),"dosya":(-0.45,0.8375,4.15,0),"kapsul":(-0.62,0.98,4.66,0),"kure":(2.3,1.1,1.5,0)}
 _K = os.path.dirname(os.path.abspath(__file__))
 def agirlik():
@@ -32,6 +32,9 @@ def isiklar(sc):
     l('mor','AREA',(3.52,2.15,3.0),(2.25,0.20,3.0),46,"8f5cff",shape='RECTANGLE',size=2.4,size_y=0.7,spread=math.radians(64))
     l('pembe','AREA',(3.52,1.40,3.0),(2.30,0.25,2.9),56,"ff6a86",shape='RECTANGLE',size=2.4,size_y=0.7,spread=math.radians(70))
     l('mor','AREA',(3.52,1.75,3.0),(0.0,1.2,3.0),2.0,"b070e0",shape='RECTANGLE',size=2.4,size_y=1.2)
+    # gün batımının kendisi: pencereden alçak ve eğik giren huzme; kayıtların gölgesi arka duvara, daktiloya, masanın doğu yüzüne ve perdenin
+    # kenarına düşer. Yönü Nihat'ın durduğu yere (1,5 · 3,3) değmeyecek biçimde seçildi: canlı kişi pişmiş huzmede gölge bırakamaz.
+    l('huzme','SPOT',(9.8,3.0,-3.5),(3.30,1.75,3.0),9000,"ff8f66",shadow_soft_size=0.10,spot_size=math.radians(20),spot_blend=0.15)
     l('kapi','AREA',(0,2.2,-1.2),(0,0.6,1.5),12,"ffc890",shape='RECTANGLE',size=1.6,size_y=1.2)
     # tavandan dönen dolgu (hafif serin: koyu yer siyaha çökmesin ama sarı da olmasın)
     l('dolgu','AREA',(0,2.40,1.2),(0,0.0,1.9),7.0,"dcb8a8",shape='RECTANGLE',size=4.6,size_y=1.6)
@@ -39,7 +42,7 @@ def isiklar(sc):
     l('dolgu','AREA',(0,1.45,5.35),(0,0.35,4.40),2.4,"e0c0b0",shape='RECTANGLE',size=2.6,size_y=0.6)      # masanın çalışma yanı, diz boşluğu
     l('tavan','AREA',(0,0.80,3.0),(0,3,3.0),13,"ffc890",shape='RECTANGLE',size=5.2,size_y=5.0)      # döşemeden tavana dönen ılık pay
     l('duvar','AREA',(0,2.30,3.7),(0,1.40,6.0),8.0,"ffc78a",shape='RECTANGLE',size=1.6,size_y=0.5,spread=math.radians(110))      # sarkıtın arka duvardaki geniş havuzu
-    l('duvar','AREA',(-0.7,2.30,3.0),(-3.0,1.40,3.2),6.0,"ffc78a",shape='RECTANGLE',size=1.6,size_y=0.5,spread=math.radians(110))      # batı duvarındaki
+    l('duvar2','AREA',(-0.7,2.30,3.0),(-3.0,1.40,3.2),6.0,"ffc78a",shape='RECTANGLE',size=1.6,size_y=0.5,spread=math.radians(110))      # batı duvarındaki
     # tablo lambaları (ek4.tablo_lambasi): teşkilât şeması ve zaman haritası
     l('tablo2','AREA',(-2.826,2.225,1.0),(-2.99,1.55,1.0),10.0,"ffcf98",shape='RECTANGLE',size=0.40,size_y=0.03)
     l('tablo2','AREA',(-1.87,2.340,0.172),(-1.87,1.65,0.0),12.0,"ffcf98",shape='RECTANGLE',size=0.44,size_y=0.03)
@@ -49,7 +52,7 @@ def isiklar(sc):
     l('tablo2','AREA',(-2.826,2.125,3.815),(-2.99,1.45,3.815),10.0,"ffcf98",shape='RECTANGLE',size=0.40,size_y=0.03)
     # kapı duvarının dibi (ayakkabılık, vantilatör) ve portmanto köşesi: iki küçük ılık pay
     l('dip','AREA',(-1.5,1.35,1.75),(-1.6,0.25,0.05),9.0,"ffd0a0",shape='RECTANGLE',size=1.8,size_y=0.5)
-    l('dip','AREA',(1.35,1.75,1.55),(2.35,0.75,0.25),11.0,"ffd2a8",shape='RECTANGLE',size=0.9,size_y=0.7)
+    l('dip2','AREA',(1.35,1.75,1.55),(2.35,0.75,0.25),11.0,"ffd2a8",shape='RECTANGLE',size=0.9,size_y=0.7)
     l('dip','POINT',(-2.62,1.56,5.40),(0,0,0),0.12,"ffb040",shadow_soft_size=0.03)
 def kabuk(sc):
     m=bpy.data.materials.new("kabuk"); m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(0.05,0.04,0.03,1)
