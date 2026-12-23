@@ -33,8 +33,8 @@ def oku(T, x, y, kx, ky):
 
 ham, kiv, kiv2, surme, mak_r, mak_b = gur(.32, .32, 3, 4), gur(.12, .12, 4, 3), gur(.12, .12, 5, 3), gur(.6, .45, 6, 5, .62), gur(1.6, 1.1, 7, 4), gur(.55, .45, 8, 4, .6)
 yy, xx = np.mgrid[0:NY, 0:NX].astype(np.float32); xx = (xx + .5) / MX; yy = (yy + .5) / MY      # y yukarı (yazarken çevrilir)
-# --- harç: taş yüzünden 11 mm geride, yer yer kabaran ve oyulan, taneli
-hy = -.011 + .0012 * np.clip((surme - .2) / .8, 0, 1) - .005 * np.clip((-surme - .6) / .7, 0, 1) + .0012 * kiv
+# --- harç: taş yüzünden 16 mm geride, yer yer kabaran ve oyulan, taneli
+hy = -.016 + .0012 * np.clip((surme - .2) / .8, 0, 1) - .005 * np.clip((-surme - .6) / .7, 0, 1) + .0012 * kiv
 h7 = oku(YUK[7], xx, yy, .13, .37); yuk = hy + h7 * .9; rnk = oku(RENK[7], xx, yy, .13, .37) * (.92 + .035 * mak_r + .03 * kiv2)[..., None]
 puruz = np.full((NY, NX), .95, np.float32); tasm = np.zeros((NY, NX), np.float32)
 
@@ -55,11 +55,13 @@ def tas(xa, xb, ya, yb, kt, tn, pl, yuv, one, egim, oyna, hamg, donme=0., cent=.
         for sy in (-1, 1):
             if r.random() < cent * .32: d = np.minimum(d, ((hx - sx * lx) * r.uniform(.5, 1.) + (hy_ - sy * ly) * r.uniform(.5, 1.) - r.uniform(.012, .034)) + .0022 * kiv[s])
     b = yuv; t = np.clip(d / b, 0, 1); pah = -.0125 * (1 - np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1)))
-    kx, ky = r.random(2); k = 1.0
+    kx, ky = r.random(2); k = .62      # tane kısık: 15 m'den taş boya değil film greni okunuyordu
     z = one + egim[0] * lx + egim[1] * ly + hamg * ham[s] * .55 + oku(YUK[kt], X, Y, kx, ky) * k + pah
     m = np.clip(d * MX * .5 + .5, 0, 1); ust = z > yuk[s]; m = m * ust
     c = oku(RENK[kt], X, Y, kx, ky) * (np.array(PAL[pl], np.float32) / 255 * .62 + .38) * (.84 + .32 * tn)      # koyu taş üçte bir açık: suya bakan gölgeli yüzde yama gibi öbekleniyordu
     c = c * (1 + yakin * (ORT / c.mean((0, 1)) - 1))      # taşlar arası fark kısılır: her biri ayrı tonda olunca duvar damalı okunuyordu, göz dinlenmiyordu
+    c_ = np.stack([gaussian_filter(c[..., q], .022 * MX, mode="nearest") for q in range(3)], -1); c = c_ + .42 * (c - c_)      # ince benek kısılır, geniş ton kalır
+    c = c * (1 + .085 * np.clip(ly / hy_, -1, 1) + .045 * np.clip(ham[s], -1.5, 1.5))[..., None]      # taşın üstü ışıklı, altı koyu; geniş, boya gibi geçiş
     if boya is not None: c = c * boya
     c = c * (1 + .07 * np.exp(-((d - .5 * b) / (.35 * b)) ** 2))[..., None]      # aşınmış pah
     yuk[s] = np.where(m > 0, yuk[s] * (1 - m) + z * m, yuk[s]); rnk[s] = rnk[s] * (1 - m[..., None]) + c * m[..., None]
@@ -121,7 +123,7 @@ while y < H - .02:
     while x < son - .01:
         w = float(np.clip(h * r.uniform(1.0, 2.4), .20, .85)); kal = son - x
         if kal - w < .20: w = kal if kal < .85 else kal / 2
-        d = r.uniform(.012, .022); alt = 0.
+        d = r.uniform(.017, .030); alt = 0.
         if any(u < x + w / 2 < v for u, v in ince):
             alt = .062; X = bol(x + .006, x + w - .006, .20, .34)
             for u, v in zip(X, X[1:]):
@@ -155,7 +157,7 @@ for cx, cy, rx, ry in YAMA:
 tl = .55 * .17 * mak_r + .34 * .19 * mak_b; rnk *= (1 + .55 * tl)[..., None] * np.stack([1 + .10 * np.abs(tl), np.ones_like(tl), 1 - .32 * np.abs(tl)], -1)
 sar = lambda a, s: gaussian_filter(a, s, mode="wrap")
 ort = np.clip(1 - 34 * np.clip(sar(yuk, .012 * MX) - yuk, 0, 1) - 22 * np.clip(sar(yuk, .035 * MX) - yuk, 0, 1), .30, 1)
-rnk *= (1 - .40 * (1 - ort) ** 1.2)[..., None]      # çukura oturan kir
+rnk *= (1 - .56 * (1 - ort) ** 1.1)[..., None]      # çukura oturan kir
 kucul = lambda a: a.reshape(NY // UST, UST, NX // UST, UST, *a.shape[2:]).mean((1, 3))
 yk, rk, ao, pz = kucul(yuk), kucul(rnk), kucul(ort), kucul(puruz); m1 = MX / UST * 1.35; m2 = MY / UST * 1.35      # eğim ×1,35: 15 m'den bakılır, küçülünce pah siliniyor
 gx = (np.roll(yk, -1, 1) - np.roll(yk, 1, 1)) * m1 / 2; gy = (np.roll(yk, -1, 0) - np.roll(yk, 1, 0)) * m2 / 2

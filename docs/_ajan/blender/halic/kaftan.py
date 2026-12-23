@@ -50,6 +50,7 @@ Me=maske(elk&ten); Mc=maske(Q[:,1]<0.235); Ms=maske(((Q[:,1]>0.905)&(np.hypot(Q[
 Mk,Mh=maske(kaftan),maske(kulah)
 yuz=(Q[:,1]>0.83)&(Q[:,1]<0.90)&(Q[:,0]>0.03)&ten
 YUZ=np.median(cy[yuz],0)      # elin varacağı ten
+EL_=(YUZ@[0.30,0.59,0.11])+(YUZ-YUZ@[0.30,0.59,0.11])*0.66      # yüzün boyanmış gölgesi var, elin yok: aynı ten güneşte düz turuncu okunuyordu
 def el_koyu(n=96,ulas=0.035):
     """Parmak aralarının koyuluğu: elin her dokusal noktasından yarım küreye ışın, elin kendi üçgenlerine çarpan pay (0 açık … 1 kapalı)"""
     E=T[elk]; a,e1,e2=P[E[:,0]],P[E[:,1]]-P[E[:,0]],P[E[:,2]]-P[E[:,0]]
@@ -80,7 +81,7 @@ def boya(hk,hh):
         ort=(Y*M).sum()/M.sum(); n=np.array(h)[None,None]*((Y/ort)**u)[...,None]
         r=r*(1-M[...,None])+np.clip(n,0,1)*M[...,None]
     y=(r*[0.30,0.59,0.11]).sum(2)[...,None]
-    lg=(Y*Me).sum()/Me.sum(); el=YUZ*[0.98,1.0,1.03]*(0.82+0.18*y/lg)*(1.0-0.75*np.clip((Ka-0.10)/0.55,0,1))[...,None]*(1-Ka[...,None]*[0.05,0.16,0.20])
+    lg=(Y*Me).sum()/Me.sum(); el=EL_*[0.97,1.0,1.03]*0.93*(0.82+0.18*y/lg)*(1.0-0.75*np.clip((Ka-0.10)/0.55,0,1))[...,None]*(1-Ka[...,None]*[0.05,0.16,0.20])
     r=r*(1-Me[...,None])+np.clip(el,0,1)*Me[...,None]
     r=r*(1-Mc[...,None])+np.clip((y+(r-y)*0.55)*0.72,0,1)*Mc[...,None]
     s=Ms[...,None]; r=r*(1-s)+np.clip((y+(r-y)*0.34)*1.15,0,1)*s

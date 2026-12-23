@@ -107,13 +107,13 @@ void fragment() {
 		float sr = ay > 0.0 ? 0.0 : (d_p.y > yan_derz.w ? 1.0 : 2.0);
 		float az = d_p.z - yan_derz.y + (sr < 0.5 ? 0.0 : (sr < 1.5 ? 0.185 : 0.055)) - 0.010 * sin(d_p.y * 9.0 + sr * 2.0) - 0.0025 * sin(d_p.y * 31.0) + 0.0032 * yr;
 		float ic = step(d_p.y, yan_derz.z) * smoothstep(yan_derz.w - 0.215, yan_derz.w - 0.195, d_p.y), en = 0.55 + 1.1 * textureLod(ince_doku, d_p.zy * 0.9, 3.0).r;
-		float gn_ = 0.0062 * (0.65 + 0.6 * en), oy_ = 1.0 - smoothstep(gn_ * 0.6, gn_ * 1.25, abs(ay)), od_ = ic * (1.0 - smoothstep(gn_ * 0.6, gn_ * 1.25, abs(az)));
+		float gn_ = 0.0074 * (0.65 + 0.6 * en), oy_ = 1.0 - smoothstep(gn_ * 0.6, gn_ * 1.25, abs(ay)), od_ = ic * (1.0 - smoothstep(gn_ * 0.6, gn_ * 1.25, abs(az)));
 		float dz = max(oy_, od_), py = exp(-max(abs(ay) - gn_, 0.0) / 0.013), pz = ic * exp(-max(abs(az) - gn_, 0.0) / 0.012);
 		vec3 eg = vec3(0.0, -sign(ay) * 0.62 * py, -sign(az) * 0.62 * pz) * (1.0 - dz);
 		nm.xy += 0.5 * vec2(dot(mat3(INV_VIEW_MATRIX) * TANGENT, eg), dot(mat3(INV_VIEW_MATRIX) * BINORMAL, eg));
 		a0 *= mix(1.0, 0.90, max(py, pz) * (1.0 - dz));
-		a0 = mix(a0, a0 * vec3(0.40, 0.36, 0.31) * (0.75 + 0.6 * en), dz);
-		o.r *= 1.0 - 0.45 * dz;
+		a0 = mix(a0, a0 * vec3(0.56, 0.51, 0.45) * (0.75 + 0.6 * en), dz);      // komşu dişlerin derzi kadar: daha koyusu kopuk kara kanca okunuyordu
+		o.r *= 1.0 - 0.30 * dz;
 		a0 *= 0.91 + 0.16 * fract(sin((sr * 2.0 + step(0.0, az)) * 12.9898 + 0.7) * 437.585);      // her taş ayrı ton
 	}
 	if (leke_duz > 0.0) {

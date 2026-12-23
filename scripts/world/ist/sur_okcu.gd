@@ -12,7 +12,9 @@ var yuz := Vector3(0, 0, 1) # taş yüzünün dışa bakan normali
 ## (tests/_cevre/el_olc.gd): el parmak ekseninde 32° yana yatar, başparmakla dış parmak uçları birlikte değer.
 const YAT := Vector3(0.0, -0.53, 1.0)      # (parmak yönü, yan, aşağı)
 const BILEK := Vector3(0.090, -0.040, 0.0840)      # bilek kemiğinden değen noktaya (m, aynı eksenler)
+const SIPER := Vector3(0.02, 0.17, 0.15)      # başın kökünden avucun ortasına (yana, yukarı, öne; m)
 var dik := false            # eli taşta değil: yayı önünde dikine tutar, ucu yere yakın; karşıyı gözler
+var goz_siper := false      # boştaki elini alnına siper eder: güneş sağdan, karşı kıyıyı kolluyor
 var _w := 0.0
 var _yon := 0.0
 var _gd: Node
@@ -31,12 +33,17 @@ func kur(el: Vector3, donus: float) -> void:
 
 
 ## Taşa dayanmadan bekleyen okçu: yayı uzak elindeyken gövdesiyle mazgal dişi arasında kesiliyor, kopuk iki parça okunuyordu
-func kur_dik(donus: float) -> void:
+func kur_dik(donus: float, siper := false) -> void:
 	dik = true
+	goz_siper = siper
 	don = donus
 	_yon = (get_parent() as Node3D).rotation.y
 	_w = 1.0
 	_next += 5.0
+	if siper:
+		_son = Son.new()
+		_son.set("ana", self)
+		add_child(_son)
 
 
 func _process(delta: float) -> void:
@@ -76,7 +83,7 @@ func _process(delta: float) -> void:
 func coz() -> void:
 	var p := get_parent() as Person
 	var k := smoothstep(0.0, 1.0, _w)
-	if p == null or not p.is_visible_in_tree() or tas == Vector3.INF or k <= 0.0:
+	if p == null or not p.is_visible_in_tree() or (tas == Vector3.INF and not goz_siper) or k <= 0.0:
 		return
 	if _gd == null or not is_instance_valid(_gd):
 		for c: Node in p.find_children("*", "", true, false):
@@ -100,9 +107,20 @@ func coz() -> void:
 		var a := sk.get_bone_global_pose(kem[0])
 		var f := sk.get_bone_global_pose(kem[1])
 		var h := sk.get_bone_global_pose(kem[2])
+		var gx := p.global_basis.x.normalized()
+		var gz := p.global_basis.z.normalized()
+		var t_ := tas
+		var y_ := yuz
+		if goz_siper:      # avuç kaşın üstünde, aşağı bakar; parmaklar alnın önünden öbür yana
+			var kb := sk.find_bone("Head")
+			var bas := sk.global_transform * sk.get_bone_global_pose(kb).origin if kb >= 0 else p.global_position + Vector3(0, 1.55, 0)
+			t_ = bas + gz * SIPER.z + gx * SIPER.x + Vector3(0, SIPER.y, 0)
+			y_ = (Vector3.UP + gz * 0.40 - gx * 0.10).normalized()
 		# el: parmaklar yukarı ve hafif içe, avuç taşa; bilek avucun altında, taştan bir avuç kalınlığı dışarıda
-		var n := (gb * -yuz).normalized()
+		var n := (gb * -y_).normalized()
 		var fy := (gb * ((Vector3(0.30, 0, -1.0) if yuz.y > 0.6 else Vector3(0, 1, 0)) + yuz.cross(Vector3.UP) * 0.28)).normalized()      # taşın üstünde parmaklar suya bakar
+		if goz_siper:
+			fy = (gb * (-gx + gz * 0.42 + Vector3(0, 0.16, 0))).normalized()
 		fy = (fy - n * fy.dot(n)).normalized()
 		var s: float = b["s"]
 		var ky := (n.cross(fy) * s).normalized()
@@ -111,14 +129,14 @@ func coz() -> void:
 		var hb := Basis(fy, ky, n) * Basis(f0, (n0.cross(f0) * s).normalized(), n0).inverse() * Basis(b["hq0"] as Quaternion)
 		hb = Basis(Quaternion((fy * YAT.x + n.cross(fy) * YAT.y + n * YAT.z).normalized(), n)) * hb
 		var olc := sk.global_transform.basis.get_scale().x
-		var hedef := gi * tas - (fy * BILEK.x + n.cross(fy) * BILEK.y + n * BILEK.z) / olc
+		var hedef := gi * t_ - (fy * BILEK.x + n.cross(fy) * BILEK.y + n * BILEK.z) / olc
 		var o := a.origin
 		var l1 := o.distance_to(f.origin)
 		var l2 := f.origin.distance_to(h.origin)
 		var e := (hedef - o).normalized()
 		var d := clampf(o.distance_to(hedef), absf(l1 - l2) + 0.02, (l1 + l2) * 0.995)
 		var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
-		var alt := gb * (Vector3(0, -1, 0) + p.global_basis.x.normalized() * 0.42)
+		var alt := gb * (Vector3(0, -1, 0) + gx * (1.1 if goz_siper else 0.42))
 		alt = (alt - e * alt.dot(e)).normalized()
 		var dir := o + e * x + alt * sqrt(maxf(l1 * l1 - x * x, 0.0))
 		var bil := o + e * d
