@@ -57,13 +57,17 @@ def gobek():
     AL_ = dz("d9cfb4",0.72,0.05,0.5); torna([(0,H),(0.330,H),(0.334,H-0.010),(0.322,H-0.022),(0.306,H-0.026),(0.300,H-0.018),(0.286,H-0.018),(0.276,H-0.032),(0.262,H-0.036),(0.250,H-0.026),(0.150,H-0.022),(0.138,H-0.034),(0.122,H-0.046),(0.112,H-0.047),(0,H-0.047)],(0,0,3.0),AL_,n=72); torna([(0.112,H-0.044),(0.113,H-0.052),(0.106,H-0.058),(0.092,H-0.064),(0.070,H-0.084),(0.040,H-0.100),(0.018,H-0.106),(0,H-0.106)],(0,0,3.0),met('8f6e34',0.40),n=56)
     for i in range(16): a = TAU*i/16; kure(0.050,(math.cos(a)*0.200,H-0.024,3.0+math.sin(a)*0.200),AL_,(0,-math.degrees(a),0),s=(0.94,0.34,0.36),n=16)
     for i in range(44): a = TAU*i/44; kure(0.0105,(math.cos(a)*0.293,H-0.021,3.0+math.sin(a)*0.293),AL_,n=10)
+def abaj_ic(m):
+    """abajurun içi: 22 dilim keten astar; dikişi koyu, ilmeği ince, ampulün dibi sıcak, eteği sönük (düz beyaz daire okunuyordu)"""
+    q = m.ayir(m.attr("resuv").outputs["Vector"]); d = m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('FRACT',m.mat('MULTIPLY',q[0],22.0)),0.5)); t = m.kar(m.mat('POWER',m.ara(q[1],0.02,0.98),1.6),(0.0230,0.0112,0.0040),(0.092,0.052,0.0210))
+    t = m.kar(m.ara(d,0.12,0.44,0.0,0.42),t,(0.0120,0.0054,0.0018)); t = m.kar(m.ara(d,0.455,0.480),t,(0.0050,0.0021,0.0007)); g = m.gur(m.dunya,420.,2,0.6); return m.kar(m.ara(g,0.38,0.66,0.0,0.34),t,(0.0040,0.0017,0.0006))
 def sarkit():
     """emaye abajur: dışı koyu yeşil, içi krem; kenarında boncuk; ayrıca ampul ve duy"""
     pir = met("b48a3c",0.30); gobek(); boru([(0,H-0.06,3.0),(0,H-0.21,3.0)],0.0075,pir,12,False); torna([(0,2.835),(0.020,2.835),(0.034,2.820),(0.038,2.795),(0.030,2.785),(0,2.785)],(0,0,3.0),pir,n=36)
     dis = [(0.036,2.801),(0.060,2.795),(0.105,2.783),(0.150,2.766),(0.205,2.737),(0.250,2.702),(0.282,2.668),(0.301,2.638),(0.3075,2.622)]; ic_ = [(0.3055,2.620),(0.2985,2.632),(0.278,2.663),(0.246,2.697),(0.202,2.731),(0.147,2.760),(0.103,2.777),(0.060,2.788),(0.034,2.792)]
     n = 88
     def yuz(pr,mat,ic__): izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in pr],mat,"abajur",kap=True,ters=ic__,eksen=1)
-    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0032,0.0026,0.0018),0.92,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.016,0.0078,0.0028),(0.082,0.047,0.0185)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffc67c",0.85,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
+    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0060,0.0046,0.0030),0.95,1.,isik=abaj_ic(m))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffc67c",0.85,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
 def zemin():
     """tek kuşbakışı ada: balıksırtı parke (düz) + halı; halının altı boş (UV örtüşmesin)"""
     grup("zemin"); (x0, z0, B) = ZEMIN; hx0, hx1, hz0, hz1 = -1.70, 1.70, 1.60, 4.00; f = lambda c: ((c[0]-x0)/B, 1-(c[2]-z0)/B); xs = [-3.02,-2.4,hx0,-0.7,0.,0.7,hx1,2.4,3.02]; zs = [0.,0.8,hz0,2.4,3.2,hz1,5.,6.02]; bm = bmesh.new(); V = {}

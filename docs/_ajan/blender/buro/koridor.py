@@ -59,7 +59,7 @@ sc = bpy.context.scene; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes 
 def isik_(p,hedef,guc,renk,a,b):
     l = bpy.data.lights.new("a","AREA"); l.energy = guc; l.color = q2.hx(renk)[:3]; l.shape = 'RECTANGLE'; l.size = a; l.size_y = b; o = bpy.data.objects.new("a",l); sc.collection.objects.link(o); P = C4@Vector((*p,1)); H = C4@Vector((*hedef,1)); o.location = P.xyz; o.rotation_euler = (H.xyz-P.xyz).to_track_quat('-Z','Y').to_euler()
 isik_((0,3.28,-18.0),(0,0,-18.0),300,"ffdca4",1.2,0.2); isik_((0,3.20,-9.5),(0,0,-9.5),34,"9fb0e0",1.6,3.0)      # koridorun ortası soğuk ve loş: siyah boşluk yerine derinlik
-aplik_(1,-3.75); isik_((0,0.3,-13.0),(0,3.4,-13.0),16,"ffcf98",3.0,3.0)      # tek uzak lamba
+aplik_(1,-3.75); aplik_(-1,-10.2); aplik_(1,-16.0); isik_((0,0.3,-13.0),(0,3.4,-13.0),16,"ffcf98",3.0,3.0)      # yakın aplikten sonra karşı duvarda ikincisi, sonra üçüncüsü: ışık-karanlık-ışık, koridorun derinliği okunur
 isik_((0,3.2,-4.6),(0,0,-4.6),46,"ffcf9c",2.2,3.0); isik_((0,1.9,0.6),(0,0.2,-3.2),52,"ffbe78",1.3,1.6)      # eşikten odanın ışığı sızar
 c = bpy.data.cameras.new("k"); o = bpy.data.objects.new("k",c); sc.collection.objects.link(o); sc.camera = o; c.type = 'PANO'
 try: c.panorama_type = 'EQUIRECTANGULAR'

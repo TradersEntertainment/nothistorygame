@@ -6,7 +6,7 @@ import bpy, math, os, json
 from kit import *
 import malz as z
 CANLI = [0]      # sarkıt lamba oyunda gerçek zamanlı (kişilerin gölgesi yere düşsün)
-GRUPLAR = ("sarkit","banka","masa","mor","pembe","huzme","kapi","dolgu","tavan","duvar","duvar2","tablo","tablo2","dip","dip2")
+GRUPLAR = ("sarkit","banka","masa","mor","pembe","huzme","kapi","dolgu","tavan","duvar","duvar2","tablo","tablo2","dip","dip2","gok","kose")
 YER = {"cita":(3.02,2.4,3.0,0),"cekmece":(-2.5,0.77,5.24,0),"damga":(0.98,0.82,3.95,0),"kol":(-0.92,0.852,4.66,0),"saathalka":(-2.97+0.03,2.2,3.0,90),"takvim":(-2.985,1.75,4.5,90),"kurucu":(-1.50,1.95,5.996,180),"dosya":(-0.45,0.8375,4.15,0),"kapsul":(-0.62,0.98,4.66,0),"kure":(2.3,1.1,1.5,0)}
 _K = os.path.dirname(os.path.abspath(__file__))
 def agirlik():
@@ -40,7 +40,9 @@ def isiklar(sc):
     l('dolgu','AREA',(0,2.40,1.2),(0,0.0,1.9),7.0,"dcb8a8",shape='RECTANGLE',size=4.6,size_y=1.6)
     l('dolgu','AREA',(0,2.40,5.0),(0,0.0,5.2),5.5,"dcb8a8",shape='RECTANGLE',size=4.4,size_y=1.2)
     l('dolgu','AREA',(0,1.45,5.35),(0,0.35,4.40),2.4,"e0c0b0",shape='RECTANGLE',size=2.6,size_y=0.6)      # masanın çalışma yanı, diz boşluğu
-    l('tavan','AREA',(0,0.80,3.0),(0,3,3.0),13,"ffc890",shape='RECTANGLE',size=5.2,size_y=5.0)      # döşemeden tavana dönen ılık pay
+    l('tavan','AREA',(-0.25,1.30,3.0),(-0.25,3,3.0),11,"ffbe74",shape='DISK',size=1.5)      # halıdan ve sümenden tavana dönen ılık pay: göbeğin çevresinde havuz, köşeler koyu
+    l('gok','AREA',(2.85,1.45,3.0),(1.75,3.0,3.0),9.0,"ff8a96",shape='RECTANGLE',size=2.2,size_y=0.4,spread=math.radians(130))      # pencere denizliğinden tavana seken gün batımı pembesi
+    l('kose','AREA',(2.55,1.95,4.55),(2.25,1.55,6.0),3.0,"ff9e80",shape='RECTANGLE',size=0.9,size_y=1.1,spread=math.radians(150))      # perdeden arkadaki köşeye dönen ılık pay (Nihat'ın arkasındaki duvar)
     l('duvar','AREA',(0,2.30,3.7),(0,1.40,6.0),8.0,"ffc78a",shape='RECTANGLE',size=1.6,size_y=0.5,spread=math.radians(110))      # sarkıtın arka duvardaki geniş havuzu
     l('duvar2','AREA',(-0.7,2.30,3.0),(-3.0,1.40,3.2),6.0,"ffc78a",shape='RECTANGLE',size=1.6,size_y=0.5,spread=math.radians(110))      # batı duvarındaki
     # tablo lambaları (ek4.tablo_lambasi): teşkilât şeması ve zaman haritası

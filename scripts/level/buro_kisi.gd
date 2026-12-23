@@ -25,10 +25,12 @@ void fragment() {
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
-const ANA := 1.38      # sarkıtın kişi payının çarpanı
+const ANA := 0.10      # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
 
+# Oyunun ortak gölgesi (G36) varsa gövdenin uzun gölgesini o çizer (gün batımından masaya doğru); buradaki uzun gölge ikinci bir yöne düşmesin
+var _ortak := ResourceLoader.exists("res://scripts/npc/temas_golge.gd")
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
 var _isk := {}      # Person -> Skeleton3D
 var _sh: Shader
@@ -55,7 +57,7 @@ func kur(yeni: Array) -> void:
 				o.shadow_opacity = 0.9
 	# pencere: kişinin arkasından ve yanından vuran pembe-mor kenar (kol, omuz, şapka çizgisi). Kaynak kapıdan bakana göre arkada durur:
 	# yüzün ve göğsün üstüne yayılmaz. İkincisi gün batımının kendisi: pişmiş huzmeyle (isik.py `huzme`) aynı yönden, yan ışık.
-	for e: Array in [[Vector3(3.30, 2.25, 4.75), Color("ff7e66"), 8.5, 26.0], [Vector3(4.00, 1.95, 1.95), Color("ff8258"), 6.0, 30.0]]:
+	for e: Array in [[Vector3(3.30, 2.25, 4.75), Color("ff6a62"), 4.0, 26.0], [Vector3(4.00, 1.95, 1.95), Color("ff6438"), 21.0, 30.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2]
@@ -137,7 +139,7 @@ func _process(_d: float) -> void:
 		var iz: Array = _iz[p]
 		var ry := k.global_rotation.y - global_rotation.y
 		for i in 4:
-			(iz[i] as Node3D).visible = var_
+			(iz[i] as Node3D).visible = var_ and not (_ortak and i == 3)
 		if not var_:
 			continue
 		_koy(iz[0], Vector3(y.x, 0.0195, y.z), ry)
@@ -150,6 +152,8 @@ func _process(_d: float) -> void:
 			_koy(m, Vector3(a[0].x, 0.0205 + 0.0005 * i, a[0].z), a[1])
 			# havalanan ayağın gölgesi açılır ve solar
 			(m.material_override as ShaderMaterial).set_shader_parameter("guc", TABAN * (1.0 - smoothstep(0.03, 0.20, a[2])))
+		if _ortak:
+			continue
 		var yon := Vector2(y.x, y.z) - LAMBA
 		var uz := yon.length()
 		yon = yon / uz if uz > 0.05 else Vector2(0, 1)
