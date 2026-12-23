@@ -494,12 +494,12 @@ func _process(delta: float) -> void:
 		var here := pa.lerp(pb, t) + perp * off
 		var steer := 0.0
 		for k: float in [1.5, 3.0]:
-			var ahead := Unclip.push(p, here + fwd * k, 1.0)
+			var ahead := _it(p, here + fwd * k, 1.0)
 			ahead.y = 0.0
 			if ahead.length() > 0.01:
 				var lat := ahead.dot(right)
 				steer += (signf(lat) if absf(lat) > ahead.length() * 0.25 else 1.0) * (2.0 if k < 2.0 else 1.0)
-		var near := Unclip.push(p, here, 0.6)
+		var near := _it(p, here, 0.6)
 		steer += near.dot(right) * 4.0
 		var lim: float = float(r.get("w", 0.7)) + 0.6
 		var want := off
@@ -579,6 +579,39 @@ func _siner(at: Vector3) -> void:
 ## Bu karede daha önce yürümüş koşanlar (canlı konumları): Unclip.blocks_step'in kalabalık ızgarası karenin başında
 ## kurulur, aynı karede o yere yeni gelmiş koşanı görmez. Test hızında bir karede ~1,8 m ilerleyen iki koşan iç içe
 ## giriyordu (22o hendeği, 31o sokağı: VISAUDIT overlap).
+## Unclip.push'un aynısı (aynı ızgara, aynı gezme sırası, aynı toplam), yalnız ucuz uzaklık elemesi pahalı görünürlük ve
+## ata denetiminden önce (HIZ A11): bir koşan karede üç kez sorar, hücredeki kişilerin çoğu yarıçapın dışındadır.
+static func _it(who: Node3D, p: Vector3, r: float) -> Vector3:
+	if who == null or not who.is_inside_tree():
+		return Vector3.ZERO
+	var g := Unclip._crowd(who.get_tree())
+	var out := Vector3.ZERO
+	var c := Vector2i(floori(p.x / Unclip.PUSH_CELL), floori(p.z / Unclip.PUSH_CELL))
+	var span := ceili(r / Unclip.PUSH_CELL)
+	for dx in range(-span, span + 1):
+		for dz in range(-span, span + 1):
+			var cell = g.get(c + Vector2i(dx, dz))
+			if cell == null:
+				continue
+			for o in cell:
+				if not is_instance_valid(o) or o == who:
+					continue
+				var on := o as Node3D
+				var op := on.global_position
+				if absf(op.y - p.y) > 0.9:
+					continue
+				var d := Vector3(p.x - op.x, 0.0, p.z - op.z)
+				var l := d.length()
+				if l >= r or who.is_ancestor_of(on) or on.is_ancestor_of(who) or not on.is_visible_in_tree():
+					continue
+				if l < 0.02:
+					var a := float(who.get_instance_id() % 6283) * 0.001
+					d = Vector3(sin(a), 0.0, cos(a))
+					l = 0.02
+				out += d / l * (r - l) / r
+	return out
+
+
 func _runner_near(p: Person, from: Vector3, to: Vector3) -> bool:
 	for o: Dictionary in _runners:
 		var q: Person = o["p"]
