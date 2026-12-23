@@ -20,6 +20,8 @@ const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
 const ESLE := preload("res://scripts/world/ist/semt/ozel_s3_esle.gd")
 const V := preload("res://scripts/world/ist/semt/ozel_uskudar_veri.gd")
 const Zemin := preload("res://scripts/level/zemin.gd")
+## Evden eve değişen sıva çarpanı (semt_ev.gd SIVA'sı ile aynı aralık)
+const SIVA := [Color(1.0, 1.0, 1.0), Color(0.93, 0.86, 0.76), Color(1.04, 0.90, 0.82), Color(0.88, 0.88, 0.86), Color(1.06, 1.02, 0.92), Color(0.97, 0.92, 0.80)]
 const HUC := 6.0            # arazinin LOD 0 hücresi
 const KOK0 := -2304.0       # hücre ızgarasının başı (dunya.gd CX0)
 const R_K0 := 28.0          # çekirdek evi k0: ortadan (yüzden ≤ 23 m)
@@ -426,7 +428,10 @@ static func _evler(kok: Node3D, kot: PackedFloat32Array) -> void:
 	for i in V.EV.size():
 		var e: Array = V.EV[i]
 		var xf := _yer(e[1], e[2], e[3], kot[i])
-		var ton := Color(0.15 + 0.75 * fmod((i + 1) * 0.618, 1.0), 0, 0, 0)
+		var sv: Color = SIVA[(i * 5 + i / 6) % 6]
+		if (e[0] == "ev_44_sira" or e[0] == "ev_55_sira") and i % 3 != 0:      # iki katlıların sıvası aşı kırmızısı: köyde azı öyle kalsın
+			sv = Color(0.98, 1.38, 1.55) * sv
+		var ton := Color(0.15 + 0.75 * fmod((i + 1) * 0.618, 1.0), sv.r, sv.g, sv.b)      # x taş tonu, yzw sıva (semt_kit _ev_golgelendirici)
 		var d := Vector2(e[1], e[2]) - F
 		var b := 0 if d.length() < 112.0 else (1 if d.dot(Vector2(0.72, -0.69)) > 0.0 else 2)
 		k2[b].append([K.ag(e[0], 2), xf])
