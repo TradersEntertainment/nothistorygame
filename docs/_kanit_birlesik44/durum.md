@@ -129,6 +129,25 @@ UTC saat · ne bitti · sayı · ne kaldı
 - 16:47 · PARSECHECK `PASS scripts=414 ortak=6` · ayak_kayma 0 · klip_dongu 0 (158) · el_esya 0 (136)
 - Bölümler, SAVUR düzeltmesinden önce: 2, 4, 5, 8y, 10a, 10b, 10g, 22, 29, 30o, 31o, 32o, 33o, 34o, 17o, 18 · sonra: 3, 10a, 12:nihat, 13:city, 17, 26, 28o, 33o, 37o · hepsi PASS, SCRIPT ERROR 0, denetim 0 (17 ve 37o yukarıdaki iki düzeltmeden sonra)
 
+### Not 3: kumaş verisi, kolel43, durus43'ün 9. paketi, dik duruş
+**ŞERİTLER ÇEKİLEBİLİR 8e0b18ae7**
+
+- Dördü nottaki sırayla alındı. Çakışmalar:
+  - `g37_anahtar` (üç kez): birleşim, şimdi 105 ad (`ISAGIR`, `EGIMDUR`, `EGIMTABAN`, `YOKUS`, `DIKSIRT`, `YATYER` eklendi)
+  - `g_deri.gd` `_durus_sal`: çalışanın çöken dizi (durus43 `isa`), modelin kendi düz bacağından ölçülen bükümün (`DIZDIN`) üstüne biner
+  - `g_ayak.gd`: iki yeni alan kümesi yan yana · benim yerden kesilme payım da artık eğik yüzeyden ölçülür (`_zs_yer`)
+  - Sessiz olan: kolel43'ün kalem → kitap geçişi ile benim `BKIS` geçişim aynı satırda · koltuk altındaki kitabı taşıyan kolda benimki susar, onlarınki sürer
+  - Dik duruş yaması alanı astardan ve kumaştan **önce** uyguluyordu; kumaş verisi köşeleri özgün yerlerinden tanıdığı için kumaştan **sonraya** alındı. Astar kopyaları alanla gider, modelin kendi astarının ek payını almaz. Önbellek anahtarı tek (`_glb_imza`)
+- **Kumaş puanı** (`tests/_kumas43`, 157 model; durma, kalkış, yürüyüş, hızlı yürüyüş; 8 yön, en kötü karenin ortalaması), dik duruş kapalı → açık: delinen pay %0,318 → 0,325 · göze batan yama %0,137 → 0,138 · kesişme 5,9 → 6,0 cm. Kumaş verisi olmadan 1,11 / 0,52 / 12,3. En çok artan Tolga: %0,64 → 0,85, yalnız 1,9 m/sn'de, yama yok. `giustiniani` ölçülemedi (araç ek pelerin kemiğini tanımıyor); aynı gövdenin `giustiniani2`'si 1,11 → 1,21
+- **Göz**: 158 modele önden ve arkadan, dik duruş kapalı ve açık bakıldı · tek gerileme peçeli Bizanslı kadın: örtü omuz arkasında deliniyordu. Payı 0,35'e indirildi (`durus_olc.py` `AZ`), delik eski boyuna döndü. Oyunda yalnız 14'te, otururken var · `dikdurus_once_sonra.jpg` (üst eski, alt yeni)
+- Yatan kişi yere oturuyor, eller karnında
+- **Miğferdeki tel halka** (`B44_not_migfer.md`): `biz_muhafiz`'de gövdeye bağsız 68 üçgenlik sorguç şeridi, uzakta üçgen tele dönüyordu · silindi (`tools/model/ada_sil.py`), başka hiçbir dizi değişmedi · 158 modelin başında kopuk ince ada tarandı: dışarı sarkan başka yok, kalanlar ağız içi, gözlük, diş ve sorguç taşı
+- **26 merdiven**: merdivene yeni geçen erin tutacağı basamak omzunun 3,7 cm önündeyken kol oraya katlanamıyor, el 2,6 cm açıkta tutuyor sayılıyordu (her kare ölçülen bir koşuda tek kare). Kavrama uzak erimde uygulanmıyordu, artık yakın erimde de uygulanmaz · denetim değişmedi
+- 18:12 · PARSECHECK `PASS scripts=416 ortak=6` · klip_dongu 0 (158, kumaş uyarısı yok) · el_esya 0 (136) · ayak_kayma 0 · düz yolda ayak ölçüsü aynı (1,27 / 0,55 cm)
+- Üç ekip birleşince: 20, 8y, 30o, 10b, 17, 37o · dik duruşla: 3, 12:nihat, 13:city, 22, 14, 28o, 10a, 26 · **son ağaçta 23 bölümlük küme: 23/23 PASS**, SCRIPT ERROR 0, denetim 0 · miğferden sonra 23 ve 26 yeniden, temiz
+- Ekiplere: 17'nin sandalında oturaklar (`chapter17.gd:786`) ve kadırga oturakları hâlâ `Props.box` (kol ekibi) · `biz_muhafiz`'in çenesinin iki yanındaki kara yuvarlak parça modelin kendisinden, gövdeye bağlı; dokunulmadı
+- Beklenen: `B44_yama_kalkan.diff`, Hikmet ve Nihat'ın duruş satırları, HIZ 44'ten "ALINABİLİR"
+
 ## İş 1 (onarımın bölüm testleri)
 - 23 koşunun 23'ü temiz (PASS, SCRIPT ERROR 0, denetim 0): 3, 10a, 12:nihat, 13:city, 17, 20, 21o, 22, 23, 26, 26:hold, 26:hold_lose, 26o, 26o:lose, 28o, 31o, 31o:late, 32o, 36b, 37o, 39o, 39o:late, 43o
 - 26 yedek bölük aralığı (E_yedek, 45 cm'den yakın çift): taban 0, onarım 0 · en yakın çift 0,52 m → 0,53 m
