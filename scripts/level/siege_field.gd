@@ -1081,6 +1081,7 @@ func _troops() -> void:
 			sancak.append([fp + Vector3(0, 5.35, 0.05), bez, -PI * 0.5])
 		else:
 			bd.box(Vector3(0.03, 1.4, 2.1), fp + Vector3(0, 4.6, 1.05), bez)
+	BATARYA.boluk_dagit(men, surf)
 	_soldiers(men, day, false)
 	if not sancak.is_empty():
 		BATARYA.sancaklar(day, sancak)

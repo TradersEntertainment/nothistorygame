@@ -126,13 +126,16 @@ def ova():
         for o in range(ok): G = q.random((int(D/m*2**o)+6,int(W/m*2**o)+6)); t += a*map_coordinates(G,[yy/m*2**o+1,xx/m*2**o+1],order=3,mode='reflect'); s_ += a; a *= pur
         t /= s_; return np.clip((t-t.mean())/(t.std()*5)+0.5,0,1)
     g1,g2,g3 = g(34.,4,0.5,1),g(11.,5,0.55,2),g(3.2,4,0.6,3); yol = np.zeros((nz,nx)); cam = np.zeros((nz,nx)); gx = (g(14.,2,0.5,4)-0.5)*7
-    for P in ([(-78,21),(-50,19),(-20,17.5),(10,18.5),(40,17),(78,20)],[(14,46),(10,32),(8,18)],[(-60,20),(-50,10),(-44,2)],[(50,18),(45,9),(42,2)],[(-18,18),(-24,2),(-27,-12),(-20,-30)],[(18,18),(25,4),(30,-10),(34,-30),(28,-52)]):
+    for P in ([(-78,21),(-50,19),(-20,17.5),(10,18.5),(40,17),(78,20)],[(14,46),(10,32),(8,18)],[(-60,20),(-50,10),(-44,2)],[(50,18),(45,9),(42,2)],[(-18,18),(-24,2),(-27,-12),(-20,-30)],[(18,18),(25,4),(30,-10),(34,-30),(28,-52)],[(78,-20),(54,-17),(38,-9),(27,1)],[(66,-64),(50,-40),(36,-26),(30,-10)],[(20,-6),(38,-22),(60,-26),(78,-34)]):
         E = egri(P,40); boy = sum(math.hypot(q[0]-p_[0],q[1]-p_[1]) for p_,q in zip(E,E[1:])); son = lambda s_: 1-sm(s_,boy-14.,boy-1.) if P[-1][0] != 78 else 1.
-        for s_ in (-0.9,0.9): d,l_ = cizgi(nx,E,0.1,x+gx*0.25+s_,z+gx*0.2+(s_ if P[-1][0] == 78 else 0)); cam = np.maximum(cam,0.72*np.exp(-(d/0.32)**2)*sm(g2,0.30,0.58)*son(l_))
+        for s_ in (-0.9,0.9): d,l_ = cizgi(nx,E,0.1,x+gx*0.25+s_,z+gx*0.2+(s_ if P[-1][0] == 78 else 0)); cam = np.maximum(cam,0.95*np.exp(-(d/0.36)**2)*sm(g2,0.22,0.48)*son(l_))
         d,l_ = cizgi(nx,E,0.1,x+gx*0.25,z+gx*0.2); yol = np.maximum(yol,np.exp(-((d+(g3-0.5)*1.4)/2.2)**4)*(0.55+0.45*g2)*son(l_))
-    yan = (1-sm(np.hypot(x*1.25,(z+10)*0.62)+(g2-0.5)*13+(g3-0.5)*5,2.,17.))*(1-sm(z,-8.,-3.)); iss = 0.85*yan; ton = 0.55+0.85*(g1-0.5)+0.55*(g2-0.5)+0.18*(g3-0.5); iri = 0.75*sm(g2*0.6+g3*0.4,0.52,0.66)
+    yan = (1-sm(np.hypot(x*1.25,(z+10)*0.62)+(g2-0.5)*13+(g3-0.5)*5,2.,17.))*(1-sm(z,-8.,-3.)); iss = 0.85*yan; ton = 0.52+1.25*(g1-0.5)+0.80*(g2-0.5)+0.24*(g3-0.5); iri = 0.75*sm(g2*0.6+g3*0.4,0.52,0.66)
     for i in range(26):
         cx,cz = (r.uniform(-74,74),r.uniform(-64,-18)); q = r.uniform(0.9,2.6); d = np.hypot(x-cx,(z-cz)*1.1)+(g3-0.5)*1.6; iss = np.maximum(iss,(0.95)*(1-sm(d,q*0.35,q*0.95))); ton += 0.34*np.exp(-((d-q*1.35)/(q*0.38))**2); ton -= 0.18*np.exp(-(d/(q*2.6))**2); iri = np.maximum(iri,np.exp(-((d-q*1.4)/(q*0.6))**2))
+    for i in range(34):                                  # seken güllelerin sürdüğü yarıklar: koyu oluk, iki yanında savrulmuş açık toprak
+        cx,cz = r.uniform(-72,72),r.uniform(-60,-15); a_ = r.uniform(-0.55,0.55); b_ = r.uniform(2.2,7.5); u_ = (x-cx)*math.sin(a_)+(z-cz)*math.cos(a_); w_ = (x-cx)*math.cos(a_)-(z-cz)*math.sin(a_)+(g3-0.5)*0.9
+        uc = np.clip(1-np.abs(u_)/b_,0,1)**0.6; q = 0.42*uc+0.02; iss = np.maximum(iss,0.80*np.exp(-(w_/q)**2)*(uc > 0)); ton += 0.42*np.exp(-((np.abs(w_)-q*1.9)/(q*0.9))**2)*(uc > 0)*uc; iri = np.maximum(iri,0.8*np.exp(-((np.abs(w_)-q*1.9)/(q*1.1))**2)*(uc > 0))
     # ordugâhın ateş yerleri (arkada)
     for cx,cz in ((-30,30),(-52,34),(33,33),(56,31),(-12,38)): d = np.hypot(x-cx,z-cz)+(g3-0.5)*1.2; iss = np.maximum(iss,0.9*(1-sm(d,0.4,1.6))); yol = np.maximum(yol,0.8*(1-sm(d,2.,6.)))
     ot = np.clip(sm(g1*0.55+g2*0.45,0.47,0.62)*1.0+0.25*(g3-0.5),0,1)*(1-yol)*(1-np.clip(iss*1.3,0,1)); ton = np.clip(ton+0.10*yol-0.12*ot,0.05,1)
@@ -190,6 +193,10 @@ def toprak():
                 for i in range(3): b = r.uniform(0,6.28); ot(x+math.cos(b)*0.15,z+math.sin(b)*0.15,r.uniform(0.16,0.30))
         elif p in ("Sehpa","SehpaYatik"):
             for u,v in ((-0.68,0.),(0.68,0.)) if p == "Sehpa" else ((0.,-0.9),(0.,0.9)): halka(x+u*math.cos(a)+v*math.sin(a),z-u*math.sin(a)+v*math.cos(a),0.06,0.05,0.13,8,kat=3,ic=0.03)
+    for x,z in ((5.105,-5.25),(6.02,-5.15)):              # atış tahtasının ayakları: çakılınca kabaran toprak, sıkıştırma taşı
+        halka(x,z,0.05,0.13,0.27,12,kat=3,ic=0.03)
+        for i in range(7): b = i*6.28/7+r.uniform(-.4,.4); q = r.uniform(0.10,0.24); tas(x+math.cos(b)*q,z+math.sin(b)*q,r.uniform(0.035,0.085))
+        for i in range(2): b = r.uniform(0,6.28); ot(x+math.cos(b)*0.2,z+math.sin(b)*0.2,r.uniform(0.14,0.26))
     # iskele ayağı: iri takoz taş ve yığın; döşeme kenarına savrulmuş toprak
     for sx in (-4.25,4.25):
         halka(sx,-6.50,0.26,0.12,0.42,14)
@@ -212,6 +219,8 @@ def toprak():
     for i in range(70):
         x = r.uniform(-12.2,12.2); z = 11.6+r.gauss(0,0.16) if i%2 else r.uniform(15.4,18.4)
         if nn(x,z,0.5,3.) > -0.15: ot(x,z,r.uniform(0.14,0.30),6)
+    for i in range(30): x,z = r.uniform(-0.6,4.2),r.uniform(-6.35,-5.1); tas(x,z,r.uniform(0.012,0.040))          # siperlikle namlu arası: kopan taş, ezilmiş ot
+    for i in range(7): ot(r.uniform(0.2,4.4),-6.42+r.gauss(0,0.10),r.uniform(0.08,0.17),5)
     for i in range(34):
         x,z = math.copysign(r.uniform(5.2,12.3),r.random()-0.5),r.uniform(-4.9,11.)
         if nn(x,z,0.45,11.) > 0.02:

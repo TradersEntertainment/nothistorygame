@@ -90,10 +90,10 @@ const ESYA := [
 	["bat_depo", "Ortu", -3.4, 0, 2.98, 0.0, 0.0, 0.0, 1.0],
 	["mevzi_esya", "FiciKapali", -3.43, 0, 2.65, 0, 0.0, 0.0, 1.0],
 	["mevzi_esya", "FiciKapali", -3.36, 0, 3.25, 40, 0.0, 0.0, 1.0],
-	["mevzi_esya", "FiciAcik", -3.27, 0, 1.98, 25, 0.0, 0.0, 1.0],
-	["mevzi_esya", "FiciKapali", -3.79, 0, 2.03, 70, 0.0, 0.0, 1.0],
+	["mevzi_esya", "FiciAcik", -4.16, 0, 2.1, 25, 0.0, 0.0, 1.0],
+	["mevzi_esya", "FiciKapali", -3.27, 0, 1.98, 70, 0.0, 0.0, 1.0],
 	["mevzi_esya", "FiciKapak", -2.985, 0.15, 1.74, -150, 68, 0, 1.0],
-	["mevzi_esya", "Hartuc", -3.8, 0.655, 2.03, 20, 0.0, 0.0, 1.0],
+	["mevzi_esya", "Hartuc", -3.28, 0.655, 1.98, 20, 0.0, 0.0, 1.0],
 	["mevzi_esya", "HartucYatik", -3.44, 0, 1.47, 60, 0.0, 0.0, 1.0],
 	["mevzi_esya", "Hartuc", -3.7, 0, 1.53, -40, 0.0, 0.0, 1.0],
 	["bat_depo", "SuFicisi", -3.52, 0, 0.98, 200, 0.0, 0.0, 1.0],
@@ -203,5 +203,7 @@ const ESYA := [
 	["bat_alet", "Tomruk", 9.12, -0.014, 3.3, 71, 0, 0, 0.96],
 	["bat_alet", "Tomruk", 8.42, -0.012, 4.35, -24, 0, 0, 1.02],
 	["bat_alet", "KurekYer", 6.55, 0.0, 2.55, 128, 0.0, 0.0, 1.0],
+	["bat_depo", "KirintiYonga", 0.35, 0.004, -5.72, 40, 0.0, 0.0, 1.0],
+	["bat_depo", "KirintiYonga", 1.75, 0.004, -5.95, 170, 0, 0, 0.9],
 ]
 const MESALE := [Vector3(-8.62, 0, -5.28), Vector3(8.4, 0, -5.22), Vector3(-6.9, 0, 12.15), Vector3(6.9, 0, 12.15), Vector3(5.92, 0, -1.6)]

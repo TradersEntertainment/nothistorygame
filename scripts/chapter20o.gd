@@ -126,13 +126,13 @@ func _ready() -> void:
 		bx.populate(lane[0], lane[1], lane[2], 0, 5, 0, 2020 + int(lane[0].z))
 	for i in 4:
 		var s := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a")][i], "stand", "bork" if i % 2 == 0 else "turban")
-		# Topçular iş başında: fıçıdan barut kepçeleyen, su kovasını taşıyan, gülle yatağında manivelacı, fitili tutan
-		s.position = gun.position + Vector3([-4.9, -9.4, 6.35, 8.0][i], 0, [2.5, 3.2, -0.55, -2.2][i])
-		s.rotation.y = deg_to_rad([80.0, 115.0, -90.0, -75.0][i])
+		# Topçular iş başında: fıçıdan barut kepçeleyen, harbiye dayanıp soluklanan, gülle yatağında manivelacı, fitili tutan
+		s.position = gun.position + Vector3([-4.99, -9.4, 6.35, 8.0][i], 0, [2.03, 3.2, -0.55, -2.2][i])
+		s.rotation.y = deg_to_rad([84.0, 80.0, -90.0, -75.0][i])
 		add_child(s)
 		crew.append(s)
-	crew[0].give_tool("powder_ladle", {"aim": gun.position + Vector3(-3.27, 0.72, 1.98), "aim_world": true})
-	BATARYA.kova_koyu(crew[1].give_tool("bucket"))
+	crew[0].give_tool("ladle", {"aim": Vector3(0.05, 0.70, 0.82)})
+	crew[1].give_tool("rammer", {"aim": Vector3(-0.30, 0.0, 0.52)})
 	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.46, 0.16, -0.50), "aim_world": true})
 	crew[3].equip("torch")
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında

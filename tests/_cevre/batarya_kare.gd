@@ -77,6 +77,15 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, k], 0.92)
+		for gu: String in OS.get_environment("GUNES").split(";", false):          # güneş açısı denemesi: GUNES="-36,-60;-32,80" → kuyruk_-36_-60.jpg
+			var ac := gu.split_floats(",")
+			var es: Vector3 = b.walls.moon.rotation_degrees
+			b.walls.moon.rotation_degrees = Vector3(ac[0], ac[1], 0)
+			for i in 4:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [out, k, gu.replace(",", "_")], 0.92)
+			b.walls.moon.rotation_degrees = es
 		if OS.has_environment("BAK"):
 			_bak(cam, b, OS.get_environment("BAK").split_floats(","))
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

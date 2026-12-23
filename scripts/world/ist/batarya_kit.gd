@@ -30,9 +30,9 @@ static func var_mi() -> bool:
 ## Mevzinin ışık türevi: gölgede kalan yüz tek ton durmasın. Açık gök tarafına (güneşin tersi, arka sol) bakan yüz aydınlık, öbürü loş;
 ## dibe güneşli toprağın sıcak sekmesi vurur, yukarı çıktıkça söner. Yalnız gündüz ve akşam; ortalaması değişmez.
 static func mevzi_kod(k: String) -> String:
-	k = k.replace("varying float sis_l;", "varying float sis_l;\nuniform float taban = 0.0;")
+	k = k.replace("varying float sis_l;", "varying float sis_l;\nuniform float taban = 0.0;\nuniform vec3 gok_yon = vec3(-0.34, 0.10, 0.46);")
 	return k.replace("e *= is_t0.y < 1.001 ? golge_ton : vec3(1.0);", """if (is_t0.y < 1.001) {
-		e *= golge_ton * clamp(1.0 + dot(nw, vec3(-0.34, 0.10, 0.46)), 0.50, 1.55);
+		e *= golge_ton * clamp(1.0 + dot(nw, gok_yon), 0.50, 1.55);
 		float yk0 = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - taban;
 		e += is_alt.rgb * vec3(1.30, 1.02, 0.74) * exp(-max(yk0, 0.0) / 0.85) * (0.62 - 0.50 * nw.y) * smoothstep(-0.2, 0.15, yk0);
 	} else e *= vec3(0.66, 0.86, 1.18);""")
@@ -90,7 +90,7 @@ void fragment() {""")
 	o.g = clamp(o.g * mix(1.18, 0.62, cila) + 0.22 * cukur + 0.16 * kir + 0.30 * isl, 0.16, 1.0);
 	o.b *= 1.0 - 0.55 * max(cukur, max(kir * 0.6, isl));
 	vec3 a = dog(a0);""")
-	return k.replace("is_yansi(r.y, kaba) * F", "is_yansi(r.y, kaba) * (mix(0.50, 1.55, smoothstep(-0.16 - kaba * 0.2, 0.14 + kaba * 0.2, r.y)) * mix(1.0, 0.52, smoothstep(0.22, 0.95, r.y)) + 0.85 * exp(-pow((r.y - 0.07) / (0.07 + 0.30 * kaba), 2.0)) * step(is_t0.y, 1.001)) * F")
+	return k.replace("is_yansi(r.y, kaba) * F", "is_yansi(r.y, kaba) * (mix(0.50, 1.55, smoothstep(-0.16 - kaba * 0.2, 0.14 + kaba * 0.2, r.y)) * mix(1.0, 0.52, smoothstep(0.22, 0.95, r.y)) + 0.85 * exp(-pow((r.y - 0.07) / (0.07 + 0.30 * kaba), 2.0)) * step(is_t0.y, 1.001)) * F * mix(vec3(1.0), a / max(max(a.r, a.g), 0.02), mix(0.42, 0.88, smoothstep(0.02, 0.30, pow(1.0 - min(nv, 1.0), 5.0)))) * (1.0 - 0.70 * cukur)")
 
 
 static func ag(kume: String, parca: String) -> Mesh:
@@ -186,7 +186,7 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 	_ekle(yakin, _birlestir("bat_doseme", dos), malzeme("bat_doseme"), "Doseme", false)
 	kok.siper = _ekle(yakin, ag("bat_siperlik", "Siperlik"), malzeme("bat_siperlik"), "Siperlik")
 	if ag("bat_alet", "Kirba") != null:           # siperliğin iç yüzünde asılı iş eşyası (onunla birlikte kalkar)
-		for q: Array in [["HalatKangal", Vector3(-1.52, -2.30, 0.075), 4.0], ["Kirba", Vector3(-0.62, -2.42, 0.075), -5.0]]:
+		for q: Array in [["HalatKangal", Vector3(-1.02, -2.30, 0.075), 4.0], ["Kirba", Vector3(-0.44, -2.46, 0.075), -5.0]]:
 			var asili := _ekle(kok.siper, ag("bat_alet", q[0]), malzeme("bat_alet"), "Asili" + String(q[0]))
 			asili.position = q[1]
 			asili.rotation_degrees.z = q[2]
@@ -218,6 +218,12 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 	kok.kalabalik = kalabalik_giydir
 	if malzeme("bat_depo") is ShaderMaterial:
 		kok.yerler = [yer_malzeme(false), yer_malzeme(true), yer_malzeme(true, true), _yer_turev("yigin", yer_malzeme(false), 2.0), ova_malzeme()]
+		var ml := PackedVector3Array()
+		for y: Vector3 in YER.MESALE:
+			ml.append(Vector3(y.x, y.z, 0.45 if y.z > 11.0 else 1.0))
+		ml.resize(8)
+		for i in 4:                          # ovanınki dünya ölçüsünde: halka yalnız mevzinin yerinde
+			kok.yerler[i].set_shader_parameter("mesale", ml)
 		kok.bezler = [malzeme("bat_depo") as ShaderMaterial, _sancak_mal()]
 	for k: String in ["bat_iskele", "bat_siperlik", "bat_sepet", "bat_depo", "bat_doseme", "bat_alet", "mevzi_esya"]:
 		if malzeme(k) is ShaderMaterial:
@@ -402,12 +408,27 @@ static func yer_malzeme(kenar: bool, duz := false) -> ShaderMaterial:
 			k = k.replace("vec3 nm = texture(kabart, UV).rgb;", "vec3 nm = yn;")
 			k = k.replace("ao_l = mix(1.0, o.r, parca_ao);", "ao_l = min(1.0, mix(1.0, o.r, parca_ao));")
 			# düz yer: ortam yönlü (gölgedeki pütür ve iz okunsun), rengi mavi-gri, mor değil
-			k = k.replace("e *= is_t0.y < 1.001 ? golge_ton : vec3(1.0);", """if (is_t0.y < 1.001) e *= golge_ton * vec3(1.02, 1.0, 0.86) * clamp(1.0 + 1.5 * dot(nw.xz, vec2(-0.55, 0.80)), 0.45, 1.8);
+			k = k.replace("e *= is_t0.y < 1.001 ? golge_ton : vec3(1.0);", """if (is_t0.y < 1.001) e *= golge_ton * vec3(1.02, 1.0, 0.86) * clamp(1.0 + 1.5 * dot(nw.xz, gok_yon.xz * 1.8), 0.45, 1.8);
 	else e *= vec3(0.52, 0.76, 1.12);          // gece: meşale halkasının dışı ayın soğuk mavisi
 	bulut = 1.0;
 	vec2 bd = max(max(vec2(-19.0, -16.0) - yp.xz, yp.xz - vec2(19.0, 21.0)), vec2(0.0));
 	bulut = mix(1.0, smoothstep(0.30, 0.62, leke(yp.xz / 61.0 + 0.13, 2.0) * 0.75 + leke(yp.xz / 23.0 + 0.4, 0.0) * 0.25), smoothstep(0.0, 16.0, length(bd)) * 0.62);""")
-			k = k.replace("varying float sis_l;", "varying float sis_l;\nvarying float bulut;")
+			k = k.replace("varying float sis_l;", """varying float sis_l;
+uniform vec3 gok_yon = vec3(-0.34, 0.10, 0.46);
+varying float bulut;
+uniform float havuz = 0.0;
+uniform vec3 mesale[8];
+vec3 halka_isik(vec2 q) {
+	vec3 t = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		if (mesale[i].z > 0.0) {
+			float u = length(q - mesale[i].xy);
+			t += mesale[i].z * (vec3(1.0, 0.60, 0.26) * 0.95 * exp(-u * u / 3.4) + vec3(1.0, 0.46, 0.17) * 0.34 * exp(-u * u / 17.0));
+		}
+	}
+	return t * havuz;
+}""")
+			k = k.replace("is_l = al_l * e * o.r +", "is_l = al_l * halka_isik(yp.xz) * mix(0.75, 1.25, o.r) + al_l * e * o.r +")
 			k = k.replace("vec3 g = e * nl * al_l;", "if (LIGHT_IS_DIRECTIONAL) e *= bulut;\n	vec3 g = e * nl * al_l;")
 			if kenar:
 				k = k.replace("ALBEDO = a0;", "ALBEDO = a0;\n\tALPHA = yk;")
@@ -716,7 +737,7 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	c.rgb = mix(c.rgb, vec3(0.150, 0.142, 0.135) * (0.6 + 0.7 * c.a), k * 0.80);
 	// yükseklik: iz dibi koyu, sırtı tozlu açık
 	c.rgb *= 0.78 + 0.44 * smoothstep(0.18, 0.82, z.b);
-	vec2 e = nn * mix(1.0, 0.4, islak) + vec2(z.r, 1.0 - z.g) * 2.0 - vec2(1.0);
+	vec2 e = nn * mix(1.0, 0.18, islak) + vec2(z.r, 1.0 - z.g) * 2.0 - vec2(1.0);
 	e *= kabarti;                              // alçak akşam güneşi pütürü abartıp yeri ıslak çamura çeviriyordu
 	n = vec3(clamp(e, vec2(-0.93), vec2(0.93)) * 0.5 + 0.5, 1.0);
 	// kuytu: yığının kendi köşe koyuluğu (kip 2) ya da pişmiş maske; dipte hızla koyulur
@@ -727,7 +748,7 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 		c.rgb = mix(c.rgb, ts, renk_k.g * 0.88);
 	}
 	// düz yer göğün tamamını görür: gölgesi güneşlisinin dörtte-altıda biri
-	o = vec3(mix(0.30, 1.0, kut) * mix(0.58, 1.0, smoothstep(0.15, 0.62, c.a)) * (is_t0.y < 1.001 ? 1.75 : 1.0), mix(0.94, 0.30, islak), 0.0);
+	o = vec3(mix(0.30, 1.0, kut) * mix(0.58, 1.0, smoothstep(0.15, 0.62, c.a)) * (is_t0.y < 1.001 ? 1.75 : 1.0), mix(0.94, 0.74, islak), 0.0);
 	r = c.rgb * mix(0.56, 1.0, kut);
 	vec2 q = yp.xz;
 	float dk = min(min(q.x - alan.x, alan.x + alan.z - q.x), min(q.y - alan.y, alan.y + alan.w - q.y));
@@ -1221,11 +1242,98 @@ static func tahta_yazi(l: Label3D, en: float) -> void:
 	var f: Font = load(YAZI)
 	l.font = f
 	l.font_size = 96
-	l.modulate = Color(0.95, 0.92, 0.83, 0.86)       # tebeşir: damar altından görünür, tahtayla birlikte ışık alır
-	l.shaded = true
-	l.alpha_cut = Label3D.ALPHA_CUT_DISABLED
+	l.modulate = Color(0.95, 0.92, 0.83)
 	var w := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
 	l.pixel_size = minf(en / maxf(w, 1.0), 0.0024)
+	# Harfler tek tek yazılmış gibi: her biri biraz eğik, biraz kaymış, tebeşir damarda kopmuş. Hepsi tek ağ (tek çizim)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cz := SurfaceTool.new()                       # elle çizgiler: harf ağı dizinli, dizinsiz köşe ona eklenince çizilmez
+	cz.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 1453
+	var ek := func(p: Vector2, q: Vector2, kal: float, eski: float) -> void:
+		var d := (q - p).normalized().orthogonal() * kal
+		for v: Vector2 in [p + d, q - d, q + d, p + d, p - d, q - d]:
+			cz.set_normal(Vector3.BACK)
+			cz.set_uv(Vector2(eski, eski))
+			cz.add_vertex(Vector3(v.x, v.y, 0.0))
+	var x := -w * 0.5
+	for c0 in l.text:
+		var c := String({"Ü": "U", "Ş": "S", "Ö": "O", "Ç": "C", "Ğ": "G", "İ": "I"}.get(c0, c0))      # bileşik harfin ağı kurulamıyor: işareti elle
+		var cw := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
+		var o := Vector2(x + cw * 0.5, absf(x) * -0.012)
+		if c == "·":
+			ek.call(o + Vector2(-5, 0), o + Vector2(5, 1), 5.0, 0.0)
+		elif c != " ":
+			var tm := TextMesh.new()
+			tm.text = c
+			tm.font = f
+			tm.font_size = 96
+			tm.pixel_size = 1.0
+			tm.depth = 0.0
+			var b := Basis(Vector3.BACK, deg_to_rad(r.randf_range(-5.5, 5.5))) * Basis.from_scale(Vector3(r.randf_range(0.92, 1.06), r.randf_range(0.88, 1.10), 1.0))
+			st.append_from(tm, 0, Transform3D(b, Vector3(x + cw * 0.5 + r.randf_range(-1.5, 1.5), r.randf_range(-5.0, 5.0) + absf(x) * -0.012, 0.0)))
+			if c0 in ["Ü", "Ö"]:
+				ek.call(o + Vector2(-15, 40), o + Vector2(-13, 51), 4.5, 0.0)
+				ek.call(o + Vector2(9, 42), o + Vector2(12, 52), 4.5, 0.0)
+			elif c0 in ["Ş", "Ç"]:
+				ek.call(o + Vector2(1, -34), o + Vector2(4, -43), 3.6, 0.0)
+				ek.call(o + Vector2(5, -42), o + Vector2(-6, -51), 3.6, 0.0)
+		x += cw
+	# alt tahtada silinmiş eski çetele (dünün, evvelki günün atışları)
+	for g: Array in [[-0.46, 5], [-0.06, 2], [0.22, 4]]:
+		for i in mini(g[1], 4):
+			var a := Vector2(g[0] + i * 0.062 + r.randf_range(-0.008, 0.008), -0.468 + r.randf_range(-0.010, 0.010))
+			ek.call((a + Vector2(r.randf_range(-0.012, 0.012), -0.062)) / l.pixel_size, (a + Vector2(r.randf_range(-0.012, 0.012), 0.062)) / l.pixel_size, 0.0062 / l.pixel_size, 9.0)
+		if g[1] == 5:
+			ek.call(Vector2(g[0] - 0.035, -0.50) / l.pixel_size, Vector2(g[0] + 0.225, -0.43) / l.pixel_size, 0.0062 / l.pixel_size, 9.0)
+	cz.index()
+	st.append_from(cz.commit(), 0, Transform3D.IDENTITY)
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled, depth_draw_never;
+varying vec3 tbp;
+varying float tbs;
+float tbh(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float tbg(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(tbh(i), tbh(i + vec2(1, 0)), f.x), mix(tbh(i + vec2(0, 1)), tbh(i + vec2(1)), f.x), f.y); }
+void vertex() { tbp = VERTEX; tbs = step(8.0, UV.x); }
+void fragment() {
+	float n = tbg(tbp.xy * vec2(0.055, 0.75)) * 0.55 + tbg(tbp.xy * 0.42) * 0.45;      // damar boyunca kopan tebeşir
+	float t = tbg(tbp.xy * 0.035 + 7.0);
+	ALBEDO = vec3(0.70, 0.67, 0.58);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	ALPHA = smoothstep(0.24, 0.52, n + (t - 0.5) * 0.35) * mix(0.92, 0.40, tbs);
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var mi := MeshInstance3D.new()
+	mi.name = "Tebesir"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.scale = Vector3.ONE * l.pixel_size
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	l.get_parent().add_child(mi)
+	mi.transform = l.transform * Transform3D(Basis.from_scale(Vector3.ONE * l.pixel_size), Vector3.ZERO)
+	l.visible = false
+
+
+## Bölük ızgarası cetvelle çizilmiş gibiydi: sıra bozulmadan her er kendi yerinde kımıldamış durur, duruşu ve boyu ayrı.
+## Kendi rastgelesi var: çağıranın dizisini (öbür yerleşimleri) oynatmaz. `men`: [Transform3D, renk] listesi
+static func boluk_dagit(men: Array, yuk: Callable) -> void:
+	if not var_mi():
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = 5312
+	for i in men.size():
+		var t: Transform3D = men[i][0]
+		var sira := sin(float(i / 5) * 1.9) * 0.28                       # kolun kendi eğriliği
+		t.origin += t.basis * Vector3(r.randf_range(-0.42, 0.42), 0.0, sira + r.randf_range(-0.42, 0.42))
+		t.origin.y = yuk.call(t.origin.x, t.origin.z)
+		var boy := r.randf_range(0.94, 1.05)
+		t.basis = t.basis * Basis(Vector3.UP, r.randf_range(-0.24, 0.24) + (r.randf_range(0.6, 1.4) * signf(r.randf() - 0.5) if r.randf() < 0.10 else 0.0)) * Basis.from_scale(Vector3(boy, boy, boy))
+		men[i][0] = t
 
 
 ## Atış çentiği: tek fırça darbesi (eski kutunun yeri, boyu ve eğimi). false: yazı tipi yok, eski kutu çizilsin
@@ -1273,6 +1381,10 @@ class Kok extends Node3D:
 	var bolum: Node = null
 	var kalabalik: Callable              # kalabalik_giydir (iç sınıf dıştaki işlevi çağıramaz)
 	var bezler: Array[ShaderMaterial] = []
+	const ESKI_GUNES := Vector3(-48, 150, 0)       # LandWalls.make_day'in güneşi
+	const GUNES := Vector3(-34, -58, 0)
+	var gunes: DirectionalLight3D
+	var ates: Node3D
 	var esyalar: Array[ShaderMaterial] = []        # mevzi_kod türevleri (taban yüksekliği)
 	var yerler: Array[ShaderMaterial] = []
 	var kisik := 1.0                   # meşalelerin kısılması (1 tam, 0 sönük)
@@ -1347,6 +1459,7 @@ class Kok extends Node3D:
 			ust = (env.sky.sky_material as ProceduralSkyMaterial).sky_top_color
 			uf = (env.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color
 		var im := hash([env.get_instance_id(), ust, uf, env.ambient_light_energy, env.tonemap_exposure, env.glow_enabled, env.adjustment_enabled])
+		_gunes_cevir()
 		if im == _imza:
 			return
 		_imza = im
@@ -1364,6 +1477,8 @@ class Kok extends Node3D:
 			m.set_shader_parameter("kabarti", lerpf(1.0, 0.42, aksam))
 		for m: ShaderMaterial in esyalar:
 			m.set_shader_parameter("taban", global_position.y)
+		for m: ShaderMaterial in esyalar + yerler:
+			m.set_shader_parameter("gok_yon", Vector3(0.36, 0.12, -0.30).lerp(Vector3(-0.34, 0.10, 0.46), aksam))
 		for m: ShaderMaterial in bezler:
 			m.set_shader_parameter("bez_gece", lerpf(0.52, 1.0, _gun) if aksam < 0.5 else 1.0)
 		if tunc != null:                 # gece gök tuncun sırtında soğuk bir çizgi bırakır: siluet karanlıktan ayrılır
@@ -1382,7 +1497,18 @@ class Kok extends Node3D:
 		Nature.grass_material().set_shader_parameter("kuru", 0.75)
 		if _gun < 0.2 and aksam < 0.5:
 			_yildiz(b)
+			if not b.has_meta("b40_ates"):
+				b.set_meta("b40_ates", true)
+				_sur_ates.call_deferred(b)
+			if String(b.scene_file_path).get_file() == "chapter32o.tscn" and not has_meta("nobet"):
+				set_meta("nobet", true)
+				_nobet.call_deferred(b)
 		bolum = b
+		if _gun > 0.95 and aksam < 0.1:
+			for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+				if (l as DirectionalLight3D).shadow_enabled and (l as DirectionalLight3D).rotation_degrees.is_equal_approx(ESKI_GUNES):
+					gunes = l
+			_gunes_cevir()
 		if not env.fog_enabled:
 			return
 		if aksam > 0.9:
@@ -1401,6 +1527,91 @@ class Kok extends Node3D:
 			env.fog_light_color = Color("a9c6e8")
 			if env.has_meta("is_pus"):              # ortak ışığın gündüz pusu payı bunun üstüne bir daha binmesin
 				(env.get_meta("is_pus") as Array)[1] = PUS_GUN
+
+	## Gündüz güneşi surun ARKASINDAN geliyordu: sur bütün mevzi karelerinde gölge yüzünü gösteriyor (düz mavi şerit), siperliğin içi ve
+	## topun kuyruğu hep loş kalıyordu. Sol arkadan (batı) alçalır: sur yalayarak aydınlanır, kuleler hacim kazanır, gölgeler sağa uzar.
+	func _gunes_cevir() -> void:
+		if gunes != null and is_instance_valid(gunes) and gunes.rotation_degrees.is_equal_approx(ESKI_GUNES):
+			gunes.rotation_degrees = GUNES
+			gunes.light_color = Color("ffeccd")
+			gunes.light_energy *= 1.12
+
+	## Sahne kurulurken ova (ve mevzi) yerine kayar; ona göre konan şeyler kaymanın bitmesini bekler
+	func _yerles() -> void:
+		for i in 14:
+			await get_tree().process_frame
+
+	## Gece: kule tepelerinde ve sur yolunda ateş (toplayarak çizilen hale + kule yüzüne vuran ışık): surun silueti göğe karışmasın
+	func _sur_ates(b: Node) -> void:
+		await _yerles()
+		var sur: Object = b.get("sur") as Object
+		if sur == null or bool(sur.get("eski_mi")) or not b is Node3D:
+			return
+		var L: Array = []
+		var r := RandomNumberGenerator.new()
+		r.seed = 71
+		for k in 2:
+			for tx: float in (sur.ic_kuleler() if k == 0 else sur.dis_kuleler_kurulu()):
+				if absf(tx - global_position.x) > 170.0:
+					continue
+				var t: Vector3 = sur.ic_kule_tepe(tx) if k == 0 else sur.dis_kule_tepe(tx)
+				var on: float = (2.0 * t.z - (sur.ofs as Vector3).z) if k == 0 else t.z + 3.2
+				if r.randf() < (0.72 if k == 0 else 0.45):
+					L.append([Vector3(tx + r.randf_range(-2.0, 2.0), t.y + 1.7, on - 0.4), 10.0 if k == 0 else 7.5, 1.0, 1.0])
+					L.append([Vector3(tx, t.y - 2.6, on + 1.6), 17.0 if k == 0 else 11.0, 0.0, 0.42])
+		for i in 9:
+			var x := global_position.x + r.randf_range(-120.0, 120.0)
+			L.append([Vector3(x, sur.ic_yol_y() + 1.5, sur.ic_sur_z1() - 0.3), 6.0, 1.0, 0.8])
+			L.append([Vector3(x, sur.ic_yol_y() - 2.0, sur.ic_sur_z1() + 1.2), 11.0, 0.0, 0.30])
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = QuadMesh.new()
+		mm.instance_count = L.size()
+		for i in L.size():
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(L[i][1])), L[i][0]))
+			mm.set_instance_color(i, Color(1.0, 0.52, 0.20) * float(L[i][3]) + Color(0, 0, 0, float(L[i][2])))
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, fog_disabled;
+varying vec2 c;
+varying float tit;
+void vertex() {
+	c = UV * 2.0 - 1.0;
+	float n = float(INSTANCE_ID);
+	tit = 0.86 + 0.09 * sin(TIME * 7.3 + n * 2.1) + 0.05 * sin(TIME * 17.0 + n * 5.0);
+	if (COLOR.a > 0.5) {
+		float s = length(MODEL_MATRIX[0].xyz);
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(INV_VIEW_MATRIX[0].xyz * s, 0.0), vec4(INV_VIEW_MATRIX[1].xyz * s, 0.0), vec4(INV_VIEW_MATRIX[2].xyz * s, 0.0), MODEL_MATRIX[3]);
+	}
+}
+void fragment() {
+	float h = max(1.0 - length(c), 0.0);
+	float pr = COLOR.a > 0.5 ? h * h * h * 0.80 + smoothstep(0.89, 0.95, h) * 1.6 : h * h;
+	ALBEDO = mix(COLOR.rgb, vec3(1.0, 0.80, 0.42) * COLOR.a, smoothstep(0.86, 0.96, h) * COLOR.a) * pr * tit;
+}"""
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		var n := MultiMeshInstance3D.new()
+		n.name = "SurAtes"
+		n.multimesh = mm
+		n.material_override = m
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(n)
+		ates = n
+		ates.visible = _gun < 0.3 and _aksam < 0.5
+
+	## 32o'nun gece mevzisinde tek topçu vardı, yer terk edilmiş duruyordu: iki nöbetçi (oyuncunun yolunun dışında, replikleri yok)
+	func _nobet(b: Node) -> void:
+		await _yerles()
+		if not is_inside_tree():
+			return
+		for q: Array in [[Vector3(8.35, 0, -0.9), -115.0, "bork", "b3262d", "handspike", Vector3(0.12, 0.0, 0.42)], [Vector3(9.55, 0, -2.1), 20.0, "turban", "6a4a3a", "rammer", Vector3(-0.30, 0.0, 0.52)]]:
+			var a := Soldier.new(Color(q[3] as String), "stand", q[2])
+			b.add_child(a)
+			a.global_position = global_transform * (q[0] as Vector3)
+			a.rotation.y = deg_to_rad(q[1])
+			a.give_tool(q[4], {"aim": q[5]})
 
 	## Gece göğü: ortak yıldızlar iri kar tanesi gibi eşit boydaydı; boyları yarıya iner, çoğu sönük, birkaçı parlak
 	func _yildiz(kok: Node) -> void:
@@ -1437,6 +1648,10 @@ class Kok extends Node3D:
 		for l in _isik:
 			l.set_meta("base", float(l.get_meta("guc")) * maxf(1.0 - _gun, _aksam * 0.55) * kisik)
 			l.light_energy = float(l.get_meta("base"))
+		if ates != null and is_instance_valid(ates):
+			ates.visible = _gun < 0.3 and _aksam < 0.5
+		for m: ShaderMaterial in yerler:
+			m.set_shader_parameter("havuz", maxf(1.0 - _gun, _aksam * 0.30) * kisik)
 
 	func mesale(yer: Vector3, liste: Array) -> void:
 		var a := Node3D.new()
@@ -1451,7 +1666,7 @@ class Kok extends Node3D:
 		l.omni_range = 13.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else 9.5
 		# havuz: dibi sıcak ve parlak, on adımda sönen halka; araları ay ışığının soğuk mavisinde kalır
 		l.omni_attenuation = 1.0 if yer.z > 11.0 else 2.1
-		l.set_meta("guc", 13.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (0.55 if yer.z > 11.0 else 9.5))
+		l.set_meta("guc", 8.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (0.55 if yer.z > 11.0 else 6.0))
 		l.set_meta("base", 0.0)
 		l.light_energy = 0.0
 		add_child(l)
