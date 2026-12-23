@@ -113,6 +113,10 @@ func _is() -> void:
 			(Ist3d.malzeme(ad) as ShaderMaterial).set_shader_parameter("hata_ayikla", int(arg["hata"]))
 	if arg.has("mor"):
 		Kapsam.boya(_stage)
+	if arg.has("halk"):                                                    # 31o'nun sokak halkı (ist3d_halk.gd); kişisiz tezgâh ölçüleri değişmesin diye seçmeli
+		load("res://scripts/world/ist/ist3d_halk.gd").kur(_stage)
+		for i in 90:
+			await get_tree().physics_frame
 	for s in String(arg.get("saat", "gunduz")).split(","):
 		Kare.saat_kur(self, s)
 		if arg.has("gok"):                                                 # gök denemesi: gok=sirus,obek,kayma,kume

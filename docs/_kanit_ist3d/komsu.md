@@ -1,0 +1,23 @@
+# Komşu kusurları (tek liste, P6 tutar)
+Kaynak: ara 11 ve ara 12 kör turları (R, Q), tezgâh ölçüleri. "Açık" iki ara sürerse sahibine yeniden yazılır.
+
+| # | Sahip | Kare | Kusur | Tarih | Durum |
+|---|---|---|---|---|---|
+| 1 | P1 | 3_tas | Yakın taş kil gibi: iri yontu yüzü az, tane eşit (`ince_kis` 0,55 → 0,10, `yon_guc` 1,15 → 1,9 tezgâhta belirgin iyi geldi; P1 gövdesine öneri) | 23 Ara | açık |
+| 2 | P1/P5 | 1, 2, 5 | Gölgede döşemenin güneş/gölge oranı 5,2–5,8 (istenen 3,5–4,5); kalan kol `skm` / `ack` | 23 Ara | açık (P5 yazdı) |
+| 3 | P2 | 2, 7, 8 | Tuğla kuşakları düz koyu bant; uzaktan çizgi | 23 Ara | açık |
+| 4 | P2 | 1, 7 | Taş sırası düzenli yineleniyor (aynı boy, aynı aralık) | 23 Ara | açık |
+| 5 | P4 | 4, 5, 1 | Dökülen sıvanın ağzında kalınlık yok, yama kenarı çizgi | 23 Ara | açık |
+| 6 | P4 | 1 | `ev31_11_12` kalkan duvarı (sol üst) düz, taş yüzleri tek düzlem; (215, 404)'te kare delik | 23 Ara | açık |
+| 7 | P4 | 1, 5 | Cephe boyaları doygun (turuncu, mavi-yeşil), geniş sıva alanı boş | 23 Ara | açık |
+| 8 | P4 | 4 | Örülü nişte tuğlalar silindir gibi (`ev31_03`, (−4,54; 1,66; −23,49)) | 23 Ara | açık |
+| 9 | P4 | 5, 6 | Mavi lento, daire-artı işareti, tek kiriş, kömür ucu | 23 Ara | oyunda geçici kapandı (`ev_son.py`); P4 kendi parçasında yapınca kalkar |
+| 10 | P4 | 1, 2 | İs lekesi mavi-siyah | 23 Ara | oyunda geçici kapandı (`doku.py` `is_isit`) |
+| 11 | P5 | 1, 5 | Oluk ve bordür cetvel gibi düz | 23 Ara | P5 kapattı (a732c70d), ara12b'de alınacak |
+| 12 | P5 | 1, 2 | Gölgede derz dipsiz siyah yarık (`yol_derzk31`) | 23 Ara | açık (P5'in 39. tur notu) |
+| 13 | P6 | 1 | Sağ öndeki ateş güneşli duvarın önünde kayboluyor | 23 Ara | kapandı (gölgeye taşındı) |
+| 14 | P6 | 1, 2, 6, 7 | Kemerin ucu soluk, boş | 23 Ara | kapandı (`varis.py`: yol, dut, iki servi, beş çadır, çit, ince duman) |
+| 15 | P6 | 1 | Cadde boş, insan yok | 23 Ara | kapandı (`ist3d_halk.gd`: altı kişi, bir eşek) |
+| 16 | P6 (P3'ten) | 1, 7 | Kapı üstü dişleri başlıksız | 23 Ara | kapandı (`kapi_bas.py`: sekiz dişe başlık, başlıksız 0) |
+| 17 | P6 (P3'ten) | 2, 8 | Kapı kanadının mil aralığı; kemer ağzı taşları bindirme | 23 Ara | açık |
+| 18 | P6 | 1_gece, 7_gece | Gece dumanı hacimsiz | 23 Ara | karnı ateşten ışık alıyor; ara 12a'da bakılacak |

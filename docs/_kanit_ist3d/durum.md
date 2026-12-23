@@ -193,3 +193,9 @@
   - `golgelendirici.py`: `yon_guc` 1,9, `ince_kis` 0,10, yontu eğimi 1,18. **KARAR 9 md. 1 gereği bunlar P1'in yeni gövdesiyle kalkacak; üstüne yenisi eklenmiyor.** Aracın "duruyor" notu eski: 13:51'de P1'in a594c3cc metnine uyarlandı, 42bd924b ile de altı satırın hepsi bağlanıyor.
   - Denetim: IST3DYUZ PASS kötü=0 · IST3DCARP PASS fark=0. KAPSAM henüz koşulmadı. Tezgâh çizim 85–169 (kitsizin altında), k0 884.677 üçgen, `.res` 24,4 MB.
   Sırada `ATILIM_P6.md`.
+- 23 Ara 15:25 UTC · **ATILIM md. 1, 3, 4 ve 5'in ilk hâli yerinde; P5'in kilitli ışığı alındı. Puan yok, ara 12a kareleri çekiliyor.**
+  - Md. 1: P1 55592ab0 tek listede (`surum.md`), oyundaki eski gölge ekleri (`TABAN`, `SEKME`, `yon_guc`) silindi. Işık P5 fc2d2165.
+  - Md. 2: sağ öndeki ateş (3,5; −24,7)'ye, gölgeye geçti; is, kül, köz ve eşya birlikte (`ates_yeri.py`). Ateşsiz kareye oran (doğrusal, döşeme ortancası): 1 m ×1,38 · 2 m ×1,15 · 4 m ×1,02. Hedefin altındaydı; lamba payı 2,0 → 5,4 yapıldı, yeni oran sonraki satırda.
+  - Md. 3: `varis.py`, 27.384 üçgen, tek çizim: kıvrılan teker izli yol, P9'un dutu ve iki servisi, P11'in beş çadırı, kazık çit; ocaktan ince duman (`ist3d_ates.gd`). Yaprak kartları saydamsız öbeğe çevrildi. Ağaç, çadır ve çitin çarpışması var (oyuncu kapıdan çıkabiliyor).
+  - Md. 4: `ist3d_halk.gd`: yaralı ve başındaki kadın, moloz ayıklayan ikili, nöbetçi, geçitte eşeğini çeken adam. Eşek modeli `HayvanModel.GIT` listesinde yok (bir bacağının kemiği eksik, yürürken kayıyor); burada yalnız duruyor, liste değişmedi. Gölgedekilere yarı saydam koyu örtü: eski malzemenin ortam ışığı kitin gölgesinden açıktı.
+  - Md. 5: `komsu.md` açıldı (18 satır); kapı üstünün sekiz dişine başlık (`kapi_bas.py`), başlıksız diş 0.

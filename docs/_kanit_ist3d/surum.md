@@ -5,7 +5,10 @@
 | P2 | `wip/ist3d-p2` | e2daa782 | sur, kule, kemer çevresi; ikinci basamakta yenilenecek |
 | P3 | `wip/ist3d-p3` | c313d0d8 | kapı (kapandı, işleri P6'da) |
 | P4 | `wip/ist3d-p4` | ea327511 (çıktı 1cb48dcb) | evler; ikinci basamakta yenilenecek |
-| P5 | `wip/ist3d-p5` | 874ff2a6 | döşeme, eşya, duman tablosu; ışık kilidi bekleniyor |
+| P5 | `wip/ist3d-p5` | 874ff2a6 | döşeme, eşya, duman tablosu |
+| P5 ışık | aynı | fc2d2165 | yalnız `gun.json` (IŞIK KİLİTLENDİ, 23 Ara): `gunduz_duman` sekme 0,56/0,48/0,37, akşam satırı |
 | P8 | `wip/ist3d-p8` | ca89e851 | gökyüzü (kilitli) |
+| P9 | `wip/ist3d-p9` | 7de47f35 | kapının dışındaki dut ve iki servi (`varis.py` çevirir) |
+| P11 | `wip/ist3d-p11` | c3434d53 | kapının dışındaki beş çadır (`varis.py` çevirir) |
 
 Oyuna alma: `tools/ist3d/golgelendirici.py` (yalnız `YAMA`, `UZAK`, `ISCI` ekleri), `doku.py`, `bolge.py`, `cevir.gd`.

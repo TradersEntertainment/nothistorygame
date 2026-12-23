@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade, seyrelt
-import ates_yeri, cuval, derz, ev_ince, ev_son, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar
+import ates_yeri, cuval, derz, ev_ince, ev_son, kapi_bas, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar, varis
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -99,6 +99,8 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
             mesale.is_(a)                                                            # meşalenin üstünde duvar isi
         if grup == "ev":
             a = ev_son.uygula(a, ad)
+        if ad.startswith("kapi_agiz"):
+            a = kapi_bas.ekle(a)
         a = uv_onar.onar(derz.yon(derz.kes(a, ad) if ad.endswith("_k0") else a, ad), ad)
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
@@ -550,6 +552,9 @@ for m in ("kumas", "kit", "temas"):
     if m == "kumas" and "p2" not in EKSIK:
         kademeli("kule_sancak", [yerinde(f"kule31_{yan}_sancak") for yan in ("sag", "sol")], "kumas", grup="sur")
     kademeli(f"ev_sancak_{m}", L_, m, k0=25.0, grup="ev")
+VARIS = varis.kur(KOK)
+if VARIS:
+    dugum("dis_varis_kit", VARIS, "kit", grup="dis")                                   # kemerin ucu: yol, ağaç, çadır (varis.py)
 OLC = {"ev31_%02d" % q["no"]: q for q in json.load(open(f"{KOK}/p1/devir/ist3d/ortak/olcu_31o.json"))["evler"]}
 if YT:
     for ad in [e for e in EV if e in EKSIK and os.path.exists(f"{YT}/{e}_k0.i3d")]:

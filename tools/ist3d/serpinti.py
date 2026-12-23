@@ -13,7 +13,9 @@ YER = [("esya_ot_a", 5.50, -5.32, 0, 1.3, .0), ("esya_ot_b", 6.24, -5.30, 50, 1.
        ("esya_tas_e", 8.35, -5.22, 4, .7, .02), ("esya_tas_a", 8.60, -4.58, 200, 1.2, .02), ("esya_tas_c", 8.15, -4.95, 0, 1.4, .015), ("esya_ot_e", 8.95, -5.28, 0, 1.3, .0),
        ("esya_tahta_a", 7.75, -4.86, 62, .8, .0), ("esya_kirinti_a", 9.15, -4.75, 10, .9, .0), ("esya_ot_b", 9.45, -4.42, 10, 1.4, .0), ("esya_tas_b", 9.7, -5.1, 60, 1.4, .02),
        # batı köşesi (aynı boşluk, karşı yan)
-       ("enkaz_kucuk14_a", -5.30, -4.80, 188, .70, .03), ("esya_tas_a", -4.72, -4.75, 80, 1.3, .02), ("esya_tas_e", -4.95, -4.52, 10, .6, .02), ("esya_ot_a", -4.68, -5.05, 0, 1.3, .0), ("esya_ot_b", -4.55, -4.45, 0, 1.2, .0)]
+       ("enkaz_kucuk14_a", -5.30, -4.80, 188, .70, .03), ("esya_tas_a", -4.72, -4.75, 80, 1.3, .02), ("esya_tas_e", -4.95, -4.52, 10, .6, .02), ("esya_ot_a", -4.68, -5.05, 0, 1.3, .0), ("esya_ot_b", -4.55, -4.45, 0, 1.2, .0),
+       # ayıklayıcının önündeki moloz (ist3d_halk.gd)
+       ("enkaz_kucuk14_b", -2.95, -13.95, 40, .85, .02), ("esya_kirinti_b", -2.30, -14.15, 10, .9, .0)]
 # yağmurun kaldırım kenarına, duvar dibine topladığı tek tük taş ve ot: çakıl kuşağının seyrek kaldığı yer
 EGIM = .30                                                                             # parça yamaca yatar, en çok bu eğim
 

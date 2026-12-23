@@ -14,7 +14,8 @@ from scipy.sparse.csgraph import connected_components
 EK = {48: (.735, .69, .625), 49: (.80, .805, .795), 50: (.945, .87, .77), 51: (1., .965, .90), 52: (.885, .85, .785),       # taş: koyu, mavi-gri, pas, sıcak, orta
       53: (.70, .67, .64),                                                                                             # harç
       54: (.72, .77, .79), 55: (.57, .65, .69), 56: (.86, .90, .80), 57: (.65, .68, .65), 58: (.50, .56, .60), 59: (.75, .77, .76),     # tuğla beş ton; 59: uzak sayfadaki kuşak
-      60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.52, .455, .37), 63: (.66, .59, .455)}                                            # bez: güneşte solmuş, isli kırmızı, yeşil; yerdeki mavi bez leke okunuyordu, ham keten (44, 45, 46 yerine)
+      60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.52, .455, .37), 63: (.66, .59, .455),
+      64: (.44, .55, .38), 65: (.33, .43, .37), 66: (.40, .32, .25), 67: (.60, .52, .40), 68: (.50, .24, .19)}                                            # bez: güneşte solmuş, isli kırmızı, yeşil; yerdeki mavi bez leke okunuyordu, ham keten (44, 45, 46 yerine)
 
 
 def palet_ek(yol):

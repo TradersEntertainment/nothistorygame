@@ -19,7 +19,9 @@ const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1
 const MESALE: Array[Vector3] = [Vector3(2.68, 2.34, -4.43), Vector3(-2.66, 2.34, -4.43)]
 ## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.
 ## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği]
-const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 2.0, 0.90]]
+const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 5.4, 0.90]]
+## Kapının dışındaki çadırların (tools/ist3d/varis.py) ocağından ince duman: [yer, ölçek, OCAK_CESIT satırı gibi çarpanlar]
+const DIS_OCAK := [Vector3(1.9, -3.2, 95.0), 1.7, [1.5, 1.25, 1.0, 0.6, 0.62]]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
 ## P5 tablosunun üstüne P6 ayarı (ara 8 kör turu: "duman alevden kopuk, havada asılı"). Duman alevin ucunda belirir (alev ≈ 0,85 m; eskiden
 ## orada örtme %10–17, asıl kütle 1,4 m'deydi), dipte dar ve ateşin rengini taşır, yukarıda saydamlaşır.
@@ -102,7 +104,7 @@ static func saat(kip: String) -> void:
 			l.visible = float(g["isik_enerji"]) > 1.0
 
 
-## Gölgeye taşınan ateşin lambası gündüz ~2 kat; gece öbür ateşlerle bir
+## Gölgeye taşınan ateşin lambası gündüz 5,4 kat (döşeme 1 m ≥ 1,8 · 2 m ≥ 1,4 · 4 m ≤ 1,2); gece öbür ateşlerle bir
 static func _kat(l: Node3D, enerji: float) -> float:
 	return lerpf(float(l.get_meta("kat", 1.0)), 1.0, clampf((enerji - 0.5) / 2.1, 0.0, 1.0))
 
@@ -144,6 +146,8 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 			duman.append([_v(q["yer"]), _puf("tutme", _v(q["yer"]), float(q["olcek"]), no)])
 	if duman.is_empty() and ust.is_empty():
 		return
+	no += 1
+	duman.append([DIS_OCAK[0], _puf("ocak_dumani", DIS_OCAK[0], DIS_OCAK[1], no, DIS_OCAK[2])])
 	for m in MESALE:
 		no += 1
 		ust.append([m, _alev(m, 0.52, no, 1.0)])
