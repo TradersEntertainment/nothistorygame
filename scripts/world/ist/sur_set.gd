@@ -25,11 +25,26 @@ var ad := "eski"
 ## TAŞIMA-7: sağlam sur kipi (TUR-11 SurOyun.saglam_yap; 28o 11 Nisan, 36b 9 Nisan: bombardıman başlamadı). Çerçeve aynı
 ## (gedik x 0 = varsayılan kipin oyun gediğinin yeri), ama sur gediksiz: moloz yok, sur yolu sürekli. Varsayılan false.
 var saglam := false
-var a: RefCounted = null            # SurOyun arayüzü (yeni)
+var a: RefCounted = null:           # SurOyun arayüzü (yeni)
+	set(v):
+		a = v
+		_ob_var = false
 var d: Dictionary = {}              # donmuş kesit (yeni)
-var ofs := Vector3.ZERO             # SurOyun yereli → bölüm çerçevesi
+var ofs := Vector3.ZERO:            # SurOyun yereli → bölüm çerçevesi
+	set(v):
+		ofs = v
+		_ob_var = false
 var _moloz: Array = []              # moloz boy kesiti (çerçeve z, y)
 var _engel: Array = []              # çerçevede Rect2 (x/z)
+## HIZ A2: donmuş kesitin zemin sorularında her çağrıda yeniden hesaplanan değerleri (hendek yakaları, yükseklikler, geçişler) bir
+## kez hesaplanır; a, ofs ya da sağlam kip değişince silinir. Değerler ve gecisler() sonucu birebir eskisi; çağıranlar yalnız okur.
+var _ob_var := false
+var _ob_gecis: Array = []
+var _ob_teras := 0.0
+var _ob_z0 := 0.0
+var _ob_z1 := 0.0
+var _ob_dip := 0.0
+var _ob_ova := 0.0
 
 
 # ------------------------------------------------------------------ kurulum
@@ -53,6 +68,7 @@ static func yeni(kesim := "mesoteikhion", p_saglam := false) -> SurSet:
 		# sağlam kip: çerçeve varsayılan kipin gediğinden (TUR-11 notu: gx gerekirse varsayılanın değeri); sonra gediksiz kopya
 		s.saglam = true
 		s.a.saglam_yap()
+		s._ob_var = false
 	else:
 		var pr: Dictionary = SurOyun.AG.moloz_profil(s.a)
 		for p: Vector2 in pr["pts"]:
@@ -381,7 +397,11 @@ func _gecis_onunde(x: float, pay: float) -> bool:
 # ------------------------------------------------------------------ teras, hendek, ova
 
 func teras_y() -> float:
-	return 0.0 if eski_mi else float(a.y_teras()) + ofs.y
+	if eski_mi:
+		return 0.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_teras
 
 
 ## Teras (dış surun dibi ile parateikhion arası): {z0, z1, y}. Eski: sur dibi ile korkuluk arası set (z 16–18,4)
@@ -392,15 +412,27 @@ func teras() -> Dictionary:
 
 
 func hendek_z0() -> float:
-	return 20.0 if eski_mi else float(d["zm0"]) + ofs.z
+	if eski_mi:
+		return 20.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_z0
 
 
 func hendek_z1() -> float:
-	return 36.0 if eski_mi else float(d["zm1"]) + ofs.z
+	if eski_mi:
+		return 36.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_z1
 
 
 func hendek_dip_y() -> float:
-	return -2.9 if eski_mi else float(a.y_hendek_dip()) + ofs.y
+	if eski_mi:
+		return -2.9
+	if not _ob_var:
+		_ob_kur()
+	return _ob_dip
 
 
 ## Hendek içinde t (0 yakın yaka … 1 uzak yaka) oranındaki z: eski hendek kesitindeki bir yeri yenisine taşımak için
@@ -414,7 +446,11 @@ func ova_z0() -> float:
 
 
 func ova_y() -> float:
-	return 0.0 if eski_mi else float(a.y_ova()) + ofs.y
+	if eski_mi:
+		return 0.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_ova
 
 
 ## Ova düğümünün kaydırması: eski setin ova koordinatları (z ≥ 36 düz y = 0; SiegeField, Assault'un ordusu, bataryalar,
@@ -429,6 +465,22 @@ func ova_ofs() -> Vector3:
 func gecisler() -> Array:
 	if eski_mi:
 		return []
+	if not _ob_var:
+		_ob_kur()
+	return _ob_gecis
+
+
+func _ob_kur() -> void:
+	_ob_teras = float(a.y_teras()) + ofs.y
+	_ob_z0 = float(d["zm0"]) + ofs.z
+	_ob_z1 = float(d["zm1"]) + ofs.z
+	_ob_dip = float(a.y_hendek_dip()) + ofs.y
+	_ob_ova = float(a.y_ova()) + ofs.y
+	_ob_gecis = _gecis_kur()
+	_ob_var = true
+
+
+func _gecis_kur() -> Array:
 	var out: Array = []
 	var h: Dictionary = a.hendek()
 	for g: Dictionary in h.get("gecis", []):
