@@ -5,7 +5,7 @@ const MM := preload("res://scripts/level/mekan_model.gd")
 const SM := preload("res://scripts/level/sokak_model.gd")
 const ODA_KATMAN := 1 << 18      # odanın pişmiş ışığı: ay lambası yalnız oyuncunun eline vurur
 const SOKAK_Y := -4.72           # ikinci kat
-const TELEFON_ISIK := Vector3(-0.45, 0.645, -1.42)      # telefon ekranının 9,5 cm üstü
+const TELEFON_ISIK := Vector3(-0.44, 0.690, -1.41)      # telefon ekranının 18 cm üstü (daha alçakta tahtada ekrandan parlak bir leke bırakıyordu)
 const LAMBA := Vector3(-1.10, 1.05, -4.60)      # odaya vuran sokak lambası (isik.py ile aynı)
 
 const CAM := """shader_type spatial;
@@ -293,7 +293,7 @@ static func giydir(b: Bedroom) -> void:
 		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.40}.get(ad, 0.9))
 		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
 		mi.layers = ODA_KATMAN
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad in ["mob", "esya"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad == "esya" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(mi)
 	var ism := MM.ag("yatak", "isikli")
 	if ism:
@@ -319,6 +319,17 @@ static func giydir(b: Bedroom) -> void:
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
 	b.phone_light.position = TELEFON_ISIK
 	b.phone_light.shadow_enabled = true
+	# Komodinin tablası ve yatak yalnız gölge verir: başlığın çubukları duvarda tel gibi ışık çizgileri bırakıyordu
+	for g: Array in [[Vector3(0.44, 0.02, 0.39), Vector3(-0.45, 0.480, -1.50)], [Vector3(1.04, 0.30, 1.98), Vector3(-1.32, 0.30, -0.72)]]:
+		var gv := MeshInstance3D.new()
+		gv.name = "Y_golge"
+		var gb := BoxMesh.new()
+		gb.size = g[0]
+		gv.mesh = gb
+		gv.position = g[1]
+		gv.layers = ODA_KATMAN
+		gv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		b.add_child(gv)
 	b.phone_light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	b.phone_light.shadow_bias = 0.02
 	b.phone_light.shadow_normal_bias = 0.6
@@ -342,7 +353,7 @@ static func giydir(b: Bedroom) -> void:
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(1.75, 1.85, 2.0)
+	em.albedo_color = Color(2.3, 2.45, 2.65)
 	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)
