@@ -1,0 +1,134 @@
+{
+ "01a": [
+  "eski",
+  "8_tonoz"
+ ],
+ "01b": [
+  "yeni",
+  "8_tonoz"
+ ],
+ "02a": [
+  "eski",
+  "6_ekyeri"
+ ],
+ "02b": [
+  "yeni",
+  "6_ekyeri"
+ ],
+ "03a": [
+  "eski",
+  "1_ana_gece"
+ ],
+ "03b": [
+  "yeni",
+  "1_ana_gece"
+ ],
+ "04a": [
+  "yeni",
+  "7_kuleler_aksam"
+ ],
+ "04b": [
+  "eski",
+  "7_kuleler_aksam"
+ ],
+ "05a": [
+  "yeni",
+  "7_kuleler_gece"
+ ],
+ "05b": [
+  "eski",
+  "7_kuleler_gece"
+ ],
+ "06a": [
+  "eski",
+  "2_kapi"
+ ],
+ "06b": [
+  "yeni",
+  "2_kapi"
+ ],
+ "07": [
+  "capa",
+  "c1"
+ ],
+ "08": [
+  "capa",
+  "c5"
+ ],
+ "09a": [
+  "eski",
+  "4_cephe"
+ ],
+ "09b": [
+  "yeni",
+  "4_cephe"
+ ],
+ "10a": [
+  "yeni",
+  "2_kapi_aksam"
+ ],
+ "10b": [
+  "eski",
+  "2_kapi_aksam"
+ ],
+ "11a": [
+  "eski",
+  "1_ana_aksam"
+ ],
+ "11b": [
+  "yeni",
+  "1_ana_aksam"
+ ],
+ "12": [
+  "capa",
+  "c4"
+ ],
+ "13": [
+  "capa",
+  "c3"
+ ],
+ "14a": [
+  "eski",
+  "5_sacak"
+ ],
+ "14b": [
+  "yeni",
+  "5_sacak"
+ ],
+ "15a": [
+  "yeni",
+  "3_tas"
+ ],
+ "15b": [
+  "eski",
+  "3_tas"
+ ],
+ "16a": [
+  "yeni",
+  "1_ana"
+ ],
+ "16b": [
+  "eski",
+  "1_ana"
+ ],
+ "17a": [
+  "yeni",
+  "7_kuleler"
+ ],
+ "17b": [
+  "eski",
+  "7_kuleler"
+ ],
+ "18a": [
+  "eski",
+  "2_kapi_gece"
+ ],
+ "18b": [
+  "yeni",
+  "2_kapi_gece"
+ ],
+ "19": [
+  "capa",
+  "c2"
+ ]
+}

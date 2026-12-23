@@ -1,5 +1,88 @@
 # P6 durum (yükleyici ve entegrasyon)
 
+## DEVİR (23 Ara 19:15 UTC) · iş `DUR.md` ile durdu, dalda `DEVAM.md` görününce buradan sürer
+
+**Hedefe varılmadı.** 14 karenin hiçbiri iki eleştirmenden de 8 almadı. Şehre yayılma planı yazılı (`YAYILMA_PLANI.md`); 3. dalga S1'de (`HABER_SEMT.md`).
+
+### Nerede kaldı
+- Oyundaki parçalar **ara 15**: `surum.md`'deki kayıtlar (P1 gövdesi 55592ab0, çıktısı fdaf9e3b2; P2 d669a7f9; P3 c313d0d8; P4 7f2e389f; P5 7f67b389; P8 ca89e851; P9 7de47f35; P11 c3434d53). Hepsi `mstrbought` dallarında duruyor.
+- `assets/ist3d/` depoda YOK (üretilir, 105 MB; `.res` 26,6 MB). Kap silindiyse aşağıdaki komutlarla yeniden kurulur.
+- 14 gerçek bölüm karesi: `sonra/ara15/` (yeni) ve `sonra/ara14/` (eski). Tur W'nin soru dosyası, anahtarı, puanları, iki raporu: `kor_tur/w/`. Hedef resimler: `kor_tur/hedef/`.
+
+### YARIM: son kod değişikliği denetlenmedi
+Ara 15'in kareleri çekildikten sonra koşan `IST3DYUZ` **FAIL, kötü 265** verdi (`IST3DCARP` PASS, fark 0). İki kaynağı var:
+1. **253 nokta, sur yüzü:** P2 tur 38'in kuşatma yarası dibindeki moloz (x 17–30 ve −17…−30) sur yüzünden 1,4 m'ye dek öne taşıyor, çarpışması yok. `bolge.py`'ye yazılan çözüm (`yiginmi`, `sec_ucgen`) molozu ayrı düğüme (`sur_yigin_sag/sol_k0`) ve öbür yığınların "yol" grubuna alıyor.
+   **Dikkat:** bu, ağı düzeltmiyor, denetimin ölçtüğü gruptan çıkarıyor. Gerekçe: denetim öbür moloz yığınlarını da ölçmüyor; bölümün görünmez yan sınırı da bu yerin berisinde görünüyor, ama oyuncunun oraya varamadığı SINANMADI. Önce o sınanmalı. Varabiliyorsa bu çözüm denetim gevşetmek olur: geri alınıp yığına çarpışma konmalı ya da P2'den yığını çekmesi istenmeli.
+2. **12 nokta, kapı boşluğu:** pahlı üzengi 1,5 cm içeri taşıyordu; `kaburga.py`'de 2,485 → 2,506.
+İkisiyle yapı yeniden kuruldu (59 düğüm, k0 899.916, 26,62 MB), ama **`IST3DYUZ`, `IST3DCARP` ve kareler bu son yapıda koşulmadı.**
+
+### Kör tur W (ara 15 / ara 14): SAYILMADI, puanlar kullanılmaz
+KARAR 10 madde 1: çapa kaymalarının farkı ≤ 0,8 olmalı; iki oturumda da 1,0 (A 8,5/8/8,5/6,5/3,5 · B 9/7,5/8,5/6,5/4; sıra doğru). Tur yinelenecek. Aşağısı yalnız yön bilgisi.
+
+| Kare | A eski → yeni | B eski → yeni |
+|---|---|---|
+| 1_ana | 7 → 7,5 | 7 → 7,5 |
+| 2_kapi | 7 → 7,5 | 7,5 → 8 |
+| 3_tas | 6,5 → 6,5 | 6,5 → 6,5 |
+| 4_cephe | 5,5 → 6,5 | 6 → 6,5 |
+| 5_sacak | 6,5 → 7 | 7 → 7,5 |
+| 6_ekyeri | 6,5 → 7 | 7 → 7 |
+| 7_kuleler | 7,5 → 7 | 7 → 7 |
+| 8_tonoz | 7 → 7 | 7,5 → 7,5 |
+| 1_ana_aksam | 6,5 → 7 | 7 → 7,5 |
+| 2_kapi_aksam | 6,5 → 7 | 7 → 7,5 |
+| 7_kuleler_aksam | 7 → 6,5 | 7,5 → 7,5 |
+| 1_ana_gece | 6,5 → 7 | 7,5 → 8 |
+| 2_kapi_gece | 7 → 7,5 | 7,5 → 7,5 |
+| 7_kuleler_gece | 7 → 7 | 7,5 → 7,5 |
+| **Ortalama** | **6,71 → 7,00** | **7,11 → 7,36** |
+
+Son sayılan tur V'dir (ara 14; tablosu bu dosyanın sonunda, verisi `kor_tur/v/`).
+
+### Bütçe (tezgâh, gündüz dumanlı; kitsiz kareye göre, sınır +600 bin üçgen, çizim ≤ kitsiz)
+| Kamera | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Üçgen farkı (bin) | +544 | +508 | +460 | +536 | **+591** | +461 | +489 | +482 |
+| Çizim / kitsiz | 172/227 | 115/151 | 95/147 | 115/164 | 151/156 | 88/127 | 151/181 | 128/133 |
+
+Hepsi sınırda kalıyor; kamera 5'te pay yalnız 9 bin. Ölçü, molozun iki ayrı düğüme alınmasından önce (en çok +2 çizim ekler). Kamera 4 iki koşuda +410 ve +536 bin verdi, büyüğü yazıldı; neden ayrıştığı bilinmiyor. Gerçek ekran kartında kare süresi ÖLÇÜLMEDİ.
+
+### Sıradaki üç adım
+1. **Yapıyı kur, son değişikliği denetle.** `IST3DYUZ` 0 olmalı; yukarıdaki yan sınır sorusu yanıtlanmalı.
+2. **Tur W'yi yinele** (denetim yeni düzeltme isterse önce kareleri yeniden çek).
+3. **İki gözün de ilk yazdığı kusurdan başla** (aşağıda). Sonra kalan denetimler: KAPSAM, kit açıkken altı eski sınama (SURSOZLESME, SUROYUN, WALKTHRU, HALICSONDA 661, MARMARASONDA 1837, ESYATEST), 31o bölüm testi, VISAUDIT, PARSECHECK. Bunlar ara 15'te koşulmadı.
+
+### Komutlar (depo kökünden)
+```bash
+export IST3D_S=/bir/calisma/klasoru; T=$IST3D_S/teslim10; mkdir -p $T $IST3D_S/is3/kat $IST3D_S/tur $IST3D_S/k
+# teslimler (M = mstrbought kopyası; önce dalları fetch et)
+for q in p1:fdaf9e3b2 p2:d669a7f95 p3:c313d0d8 p4:7f2e389f3 p5:7f67b3890 p8:ca89e851 p9:7de47f35 p11:c3434d53; do n=${q%%:*}; mkdir -p $T/$n; git -C $M archive ${q##*:} devir/ist3d/$n | tar x -C $T/$n; done
+# ilk kurulum: katman, gölgelendirici, gün, birleştirme, doku, çevirme, içe aktarma (sonra: git diff scripts/world/ist boş olmalı)
+KATMAN=1 tools/ist3d/yenile.sh $T $IST3D_S/ara10 $IST3D_S/is3/kat
+tools/ist3d/oturum/kur.sh                                   # yalnız ağ değişince (~105 sn); biterken $IST3D_S/kur10.bitti
+# denetim
+godot --headless --path . res://tests/_ist/ist3d_yuz.tscn  -- --ist3d=cadde --ist3d-ara
+godot --headless --path . res://tests/_ist/ist3d_carp.tscn -- --ist3d=cadde --ist3d-ara
+# 14 gerçek kare (iki koşu yan yana, kare başına 2–3 dk) · hızlı bakış: tez.sh <ad> saat=gunduz_duman kam=4
+tools/ist3d/oturum/ger.sh yeni_e saat=gunduz &  tools/ist3d/oturum/ger2.sh yeni_e saat=aksam,gece kam=1,2,7 &
+# kör tur: hedef resimler $IST3D_S/tur/hedef'e; eski kareler $IST3D_S/k/yeni_d'ye (sonra/ara14)
+cp -r docs/_kanit_ist3d/kor_tur/hedef $IST3D_S/tur/; mkdir -p $IST3D_S/k/yeni_d; cp docs/_kanit_ist3d/sonra/ara14/*.jpg $IST3D_S/k/yeni_d/
+python3 tools/ist3d/oturum/set_kur.py X yeni_e yeni_d        # tur/soru_X.md; puanlar tur/x_a.json, x_b.json; python3 tools/ist3d/oturum/puan.py x
+python3 tools/ist3d/oturum/isin.py 4 950,820                 # pikselin arkasındaki kit üçgeni
+```
+`yenile.sh` ile baştan kurulum bu teslim takımıyla SINANMADI (bu oturumda adımlar tek tek koşuldu). `oturum/` betiklerinin yolu `IST3D_S`'ye çevrildi; yalnız `puan.py` o hâliyle koşuldu. İki eleştirmen aynı soru dosyasını okur; biri listeyi baştan, öbürü sondan puanlar ve yalnız o dosya ile içindeki resimleri açar.
+
+### Bilinen kusurlar (tur W raporlarından; iki gözün de yazdıkları önce)
+1. **Evler (P4):** geniş boş sıva, cetvel gibi köşe, sıva kırığı kalın ve testere dişli; ortak 1. kusur, iki göz de +0,4 bekliyor. 4_cephe'de kapı içi hâlâ okunmuyor (rafın altı boş levha, 900,930).
+2. **Sol öndeki duvar kalıntısı** (1_ana, 45,510): tuğlalar yapıştırılmış kırmızı şerit; akşam turuncuya yanıyor. En yakın nesne, en kaba nesne.
+3. **1_ana sağ alttaki büyük moloz bloğu** (1800,985) düz yüzlü kutu. `moloz.yenile` kapatılınca geldi: `MOLOZ_YENI=1` ile kıyaslanmalı.
+4. **3_tas:** yakın taşın kenarı çokgen kırıklı, üstünde gerilmiş doku (1400–1500,650); molozda kutu parçalar (190,795). İki turdur yerinde sayan tek yakın kare.
+5. **7_kuleler:** orta evin köşesinde sivri sıva dişleri (740,750), sağ üst kepenk ve denizlik havada (1800,100), yeşil bayrağın demir ayağı boşta (1690,310), yeniçerinin başı yine meşalenin altında (1455,910).
+6. **6_ekyeri:** eşik altında siyah çukur (170–270, 960–1000), döşemede eş çekiç izi, asılı küçük taş (810,585).
+7. **8_tonoz, 2_kapi:** üzengi taşı kanadın üstünden kama gibi taşıyor (1650,770 ve 1765,545).
+8. **Işık, gök:** akşam her malzeme aynı turuncu, kemer içi fazla aydınlık; bulutlar eş boy damga (P8); gece dumanı kulede is lekesi okunuyor; meşale alevi topak.
+Kalan satırlar `komsu.md`'de.
+
 | UTC | Ne bitti | Puan | Hâlâ kötü olan |
 |---|---|---|---|
 | 17:55 | Kurulum: Godot 4.4.1, içe aktarma (8 dk 24 sn, exit 0); altı eski sınama ilk koşuda beklenen değerlerde | - | - |
@@ -249,3 +332,4 @@
   Eski → yeni (A | B): 1_ana 7→7,5 | 7,5→7,5 · 2_kapi 7,5→7,5 | 7,5→7,5 · **3_tas 6→6,5 | 6→6,5 (ilerleme)** · **4_cephe 6,5→5,5 | 6,5→5,5 (gerileme)** · 5_sacak 7,5→7,5 | 7→7 · 6_ekyeri 7,5→7 | 7→7 · 7_kuleler 7,5→7,5 | 7→7 · 8_tonoz 7→7 | 7,5→7,5 · 1_ana_aksam 7→7,5 | 7→7 · **2_kapi_aksam 7→7,5 | 7→7,5 (ilerleme)** · 7_kuleler_aksam 7,5→7 | 7→7 · 1_ana_gece 7,5→7,5 | 7→7,5 · **2_kapi_gece 7→7,5 | 7→7,5 (ilerleme)** · 7_kuleler_gece 7,5→7 | 6,5→7. Ortalama A 7,14→7,14, B 6,96→7,07.
   - 4_cephe'yi ikinci kez P6'nın harç adımı geriletti: `ev_son.harc` tümüyle kaldırıldı, P4'ün harcı olduğu gibi kalıyor.
   - Ortak kusur sırası: (1) ev cepheleri geniş, düz, boş, kutu (P4) · (2) taş örgüsü tutarsız, düz levhalar · (3) duman topak, akşam ve gece fazla saydam · (4) akşamın turuncusu, kaynağı belirsiz aydınlık; yeniçerinin başının tam üstündeki meşale "külahı yanıyor" · (5) moloz ve küçük parçalar; duvarla yerin cetvel gibi kesişmesi.
+- **23 Ara 19:15 · Ara 15, kör tur W: SAYILMADI** (çapa kaymaları iki gözde de 1,0 ayrılıyor, sınır 0,8). `IST3DCARP` PASS, `IST3DYUZ` **FAIL kötü 265**; düzeltmesi yazıldı, denetlenmedi. İş `DUR.md` ile durdu; ayrıntı bu dosyanın başındaki DEVİR bölümünde.

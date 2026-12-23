@@ -111,6 +111,18 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
     DUGUM.append({"ad": ad, "malzeme": malzeme, "bas": bas, "bas_pay": bas_pay, "son": son, "son_pay": son_pay, "ebeveyn": ebeveyn, "golge": golge, "grup": grup, "ucgen": b["ucgen"], "alt": b["alt"], "ust": b["ust"]})
 
 
+def sec_ucgen(a, m):
+    """m: üçgen seçimi → yalnız o üçgenlerin ağı"""
+    I = np.asarray(a["I"]).reshape(-1, 3)[m]; t, y = np.unique(I, return_inverse=True)
+    return {**{x: (a[x][t] if a.get(x) is not None else None) for x in ("P", "N", "UV", "UV2", "C", "O")}, "I": y.reshape(-1, 3).astype("<i4")}
+
+
+def yiginmi(a):
+    """yara parçasının üçgenlerinden yığında olanlar: parçanın bağlı gövdesi sur yüzünün 25 cm önüne taşıyorsa ve tabanı 3 m'nin altındaysa"""
+    P = a["P"].astype(float); I = np.asarray(a["I"]).reshape(-1, 3); c = kaburga.parca(a, kaburga.bag(a["P"])); n = c.max() + 1; on, alt = np.full(n, 9e9), np.full(n, 9e9)
+    np.minimum.at(on, c, P[:, 2]); np.minimum.at(alt, c, P[:, 1]); return ((on < -4.25) & (alt < 3.0))[c[I[:, 0]]]
+
+
 def kule_son(a, ad):
     """3_tas'ın ön taşında kireç dokusunun kıvrık fosil çizgisi iki göze de "tel gibi" okundu (tur U): o taşın doku yeri kayar"""
     P = a["P"]; c = kaburga.parca(a, kaburga.bag(P)); T = np.unique(np.concatenate([c[((a["O"].astype(int) & 31) < 3) & (np.abs(P - q) < [.12, .06, .03]).all(1)] for q in ([3.63, 1.38, -4.255], [4.18, 1.16, -4.256])])); m = np.isin(c, T)
@@ -363,7 +375,13 @@ if "p2" not in EKSIK:
             ad = f"sur_kol_{yan}{i + 1}"
             dugum(ad + "_k2", [ornek(o, "k2") for o in O], "kit", 60.0, 4.0, None, grup="sur")
             dugum(ad + "_k1", [ornek(o, "k1") for o in O], "kit", 16.0, 1.0, ad + "_k2", grup="sur")
-            dugum(ad + "_k0", [ornek(o, "k1" if ust(o) else "k0") for o in O], "kit", 0, 0, ad + "_k1", grup="sur")
+            A0 = [ornek(o, "k1" if ust(o) else "k0") for o in O if not o["ad"].endswith("_yara")]; Y0 = []
+            for o in O:                                                              # yaranın dibindeki döküntü duvar yüzü değil moloz yığınıdır (P2 tur 38, sur yüzünden 1,4 m öne taşar): öbür yığınlar gibi "yol" grubunda, kendi düğümünde
+                if o["ad"].endswith("_yara"):
+                    q = ornek(o, "k0"); y_ = yiginmi(q); A0.append(sec_ucgen(q, ~y_)); Y0.append(sec_ucgen(q, y_))
+            dugum(ad + "_k0", A0, "kit", 0, 0, ad + "_k1", grup="sur")
+            if Y0 and len(Y0[0]["I"]):
+                dugum(f"sur_yigin_{yan}_k0", [derz.yon(tas_dil.uygula(birlestir(Y0), f"sur_yigin_{yan}_k0", "sur", arazi), ad)], "kit", 0, 0, ad + "_k1", grup="yol")
         G.setdefault("golge_sur", []).extend(ag(f"{a}31_{yan}", "g") for a in ("duvar", "kule"))
     # iki kule tek çizim (sokaktan ikisi hep birlikte görünür). Merkez kulelerin ortasına kaydığı için yakın kademe 18,6 → 15 ve 20 → 17 m: kuleye uzaklık aynı kalır
     # P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası.
