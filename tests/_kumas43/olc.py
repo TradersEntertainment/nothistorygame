@@ -329,6 +329,7 @@ def hazirla(m):
     tek = np.zeros(len(F), bool)
     tek[ix] = (og[:, 0, 1] < 0) & (og[:, 0, 0] < np.abs(ici[ix, 2] - zm) + 0.004)
     aday = bolge & (y1 < 0) & (t1 > LEVHA)
+    ayak_pay = m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)[F].mean(1)
     uzuv = _cogunluk(V0, F, aday & tek & (t1 < UZUV_EN) & (en < 0.2), bolge)
     # Dolu (iki bacağı birden saran) yüz ancak model dolu etekliyse kumaş: pantolonun kalçası kumaş değildir
     renk = ucgen_renk(m)
@@ -432,6 +433,13 @@ def hazirla(m):
         ters = kumas & (ayag > 0.9) & (orta[:, 1] < 0.12)
         kumas &= ~ters; uzuv |= ters
     kumas, uzuv = _yaninda(m, V0, F, K_, n, renk, orta, al, gizli, kumas, uzuv)
+    if m.ad in SALVAR:
+        sal = _salvar(m, V0, F, K_, n, renk, orta, gor_dis & ~esya, kumas, uzuv, en)
+        kumas &= ~sal; uzuv |= sal
+    # Taban kemeri: ayakkabının altındaki ince yüz (ayak kemiğine bağlı, ayak bileğinin altında) etek ucu değildir
+    if m.dolu_oran <= 0.6 or orta[kumas, 1].min(initial=1.0) > 0.14:
+        tab = kumas & (ayak_pay > 0.5) & (orta[:, 1] < 0.12)
+        kumas &= ~tab; uzuv |= tab
     m.duzelen = eski & ~uzuv
     # Sınıfsız dolu yüzler (önlüğün üstü ya da pantolonun kalçası): sınırı daha çok bacakla ortaksa pantolondur, kumaş sayılmaz
     dolu_yuz = gor_dis & ~uzuv & ~kumas & ~esya & ~kalca
@@ -448,6 +456,8 @@ def hazirla(m):
     dm = (orta - orta_ek) * [1.0, 0.0, 1.0]; dm /= np.maximum(np.linalg.norm(dm, axis=1, keepdims=True), 1e-6)
     ice = np.minimum((n * ek0).sum(1), (n * dm).sum(1)) < -0.25
     snf[kumas & ~ice] |= 2
+    # giysinin önden görünen iç katı (bacağa bakan) da dış kattan dışarı taşamaz
+    snf[kumas & ((n * ek0).sum(1) < -0.3)] |= 1
     snf[uzuv] |= 4
     ayk = m.yogun()[:, [i for i, q in enumerate(m.kemik) if 'Foot' in q or 'Toe' in q]].sum(1)[F].max(1) > 0.5
     snf[bolge & gizli & ~uzuv & ~(ayk & (en < 0.12))] |= 32
@@ -466,6 +476,45 @@ def hazirla(m):
         snf[ust > 0] |= 8
     m._haz = (V0, n, isa, snf, renk)
     return m._haz
+
+
+# Eteğin altında şalvar giyenler (kadro karelerinde gözle ayrıldı): şalvar kumaş değil bacaktır, etekten dışarı çıkmamalı.
+# Kesin şalvar bandı (alt, üst m, orta düzlemden en çok uzaklık m; 0 = çepeçevre, değilse yalnız öne bakan yüzler) ve kesin etek bandı
+# (alt, üst, önden en az açı); arasını ağ üstünde renk ve kıvrım ayırır
+SALVAR = {
+    "asker_yeniceri": ((.32, .55, .21), (.42, .85, 110)), "asker_yeniceri_mavi": ((.30, .52, .21), (.42, .85, 110)),
+    "asker_yeniceri_yesil": ((.32, .52, .19), (.38, .85, 110)), "zaganos": ((.36, .60, .20), (.25, .85, 100)),
+    "cavus": ((.33, .50, 0), (.62, .85, 0)), "evliya": ((.14, .60, .09), (.28, .85, 80)), "hasan": ((.24, .45, 0), (.56, .85, 80)),
+    "deveci": ((.24, .45, 0), (.56, .85, 100)), "osm_kalpak": ((.40, .52, 0), (.72, .88, 0)), "topcubasi": ((.28, .42, 0), (.52, .85, 0)),
+    "kadri": ((.18, .28, 0), (.40, .85, 0)), "osm_sarikli_er": ((.28, .40, 0), (.52, .85, 80)), "galata_ikiz": ((.20, .36, 0), (.48, .85, 60)),
+    "ulak": ((.38, .47, 0), (.62, .88, 60)), "usta_mahmud": ((.18, .30, 0), (.50, .85, 0)), "kasim": ((.32, .44, .16), (.52, .85, 100)),
+    "leon": ((.34, .55, 0), (.68, .88, 0)), "biz_mizrakci": ((.36, .55, 0), (.68, .88, 0)), "osm_sarikli_sivil": ((.10, .55, .07), (.25, .85, 80)),
+    "marcopolo": ((.14, .58, .14), (.25, .85, 80)), "urban": ((.28, .38, 0), (.50, .85, 0)), "osm_cocuk": ((.22, .36, 0), (.48, .80, 0)),
+}
+
+
+def _salvar(m, V0, F, K_, n, renk, orta, gz, kumas, uzuv, en):
+    """şalvar yüzleri: iki bandın hangisine, renk ve kıvrım farkının en az biriktiği yoldan daha yakınsa onundur"""
+    from scipy.sparse.csgraph import dijkstra
+    import scipy.sparse as sp
+    (a0, a1, aa), (e0, e1, ea) = SALVAR[m.ad]
+    mer = np.stack([m.kem_yer[y + "Thigh"] * m.olcek for y in ("L_", "R_")]).mean(0)
+    aci = np.degrees(np.arctan2(np.abs(orta[:, 2] - mer[2]), orta[:, 0] - mer[0]))
+    y = orta[:, 1]
+    ts = gz & (y > a0) & (y < a1) & (en < 0.24)
+    if aa:
+        ts &= (np.abs(orta[:, 2] - mer[2]) < aa) & (n[:, 0] > 0.2) & (orta[:, 0] > mer[0] - 0.02)
+    te = gz & ~uzuv & (y > e0) & (y < e1) & (aci >= ea) & ~ts
+    if not ts.any() or not te.any():
+        return np.zeros(len(F), bool)
+    E = K_.tocoo()
+    c = np.linalg.norm(renk[E.row] - renk[E.col], axis=1) / 6 + 2.5 * (1 - (n[E.row] * n[E.col]).sum(1)) + 0.02
+    izin = gz | uzuv
+    g = izin[E.row] & izin[E.col]
+    C = sp.csr_matrix((c[g], (E.row[g], E.col[g])), K_.shape)
+    a, b = (dijkstra(C, indices=np.nonzero(q)[0], min_only=True) for q in (ts, te))
+    r = gz & (ts | (a < b)) & (en < 0.30) & ~te
+    return _cogunluk(V0, F, r | uzuv, izin) & gz & ~te
 
 
 def _yaninda(m, V0, F, K_, n, renk, orta, al, gizli, kumas, uzuv):

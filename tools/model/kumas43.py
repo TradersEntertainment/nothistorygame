@@ -37,25 +37,28 @@ DUR_YITIK = 0.05     # durma duruşunda yüzün görünen alanının en çok bu 
 
 
 def isaret(m, A=None):
-    """düğüm başına derinlik işareti (-1 yok): 0 bacak yüzü (paça, çizme), 1 ayak, 2 dinlenmede hiç görünmeyen bacak, 3 astar (yalnız kameraya
+    """düğüm başına derinlik işareti (-1 yok): 0 bacak ve ayak yüzü, 1 ayak (0 dururken görüntüyü bozuyorsa), 2 dinlenmede hiç görünmeyen bacak, 3 astar (yalnız kameraya
     sırtı dönükken), 4 küçük pay. EMNİYET: durma ve konuşmada görüntüyü değiştiren pay küçülür, yine değiştiriyorsa kalkar (yanlışlıkla bacak
     sayılmış kuşak ucu, kürk şerit, etek astarına yakın paça önde kalır). 5: kapalı cüppede (bacak hiç görünmez, yalnız ayakkabı burnu) ayağın ve
     bacağın payı yükseldikçe büyür: kalkan topuk cüppeden çıkmaz. 6: aynısı, dinlenmede örtülü olanlar (baştan geride)."""
     A = A or Ag(m)
     if hasattr(A, "_isr"):
         return A._isr
-    r = np.where(A.bacak, np.where(A.ayak, 1, np.where(A.gizli_bacak, 2, 0)), np.where(A.astar, 3, -1))
+    r = np.where(A.bacak, np.where(A.gizli_bacak & ~A.ayak, 2, 0), np.where(A.astar, 3, -1))
     if kapali(m):
         r = np.where((r >= 0) & (r <= 2), 6, r)
     renk = m._haz[4]
     kar = [i for i, k in enumerate(m.kare) if k[0] in ("dur", "konus")][::4]
     F = A.F
+    # ayakkabının payı bütündür (tabanı yüzünün önüne geçmesin): sınıf ayak ayak düşer
+    sag = A.X[:, 2] > (A.eksen["L_"][0][2] + A.eksen["R_"][0][2]) * 0.5
+    ayaklar = [A.ayak & sag, A.ayak & ~sag] if not A.yerde else []
     for tur in range(5):
         g = pay_koy(r)[A.g]
         gor = np.zeros(len(F)); yit = np.zeros(len(F))
         for k in kar:
             P = olc.deri(m.V, m.J, m.W, m.MW[k]); N = olc.normal_kare(m, m.J, m.W, k)
-            for eg in (0.0, 15.0):
+            for eg in (0.0, 15.0, 35.0):
                 for y in np.arange(12) * 30.0:
                     B = olc.bakis(y, eg); X = P @ B.T
                     x0, y0 = X[:, 0].min(), X[:, 1].min()
@@ -72,9 +75,12 @@ def isaret(m, A=None):
         for c in range(3):
             np.add.at(d, F[:, c], yit); np.add.at(t, F[:, c], gor)
         kot = (r >= 0) & (d > DUR_YITIK * t) & (d > 6)
+        for q in ayaklar:
+            if (q & (r >= 0)).any():
+                kot[q] = (r[q] >= 0) & (d[q].sum() > DUR_YITIK * t[q].sum()) & (d[q].sum() > 12)
         if not kot.any():
             break
-        r = np.where(kot, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4))), r)
+        r = np.where(kot, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 0) & A.ayak & (tur < 3), 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4)))), r)
     A._isr = r
     return r
 
@@ -225,6 +231,10 @@ class Ag:
         ayak = self.Y0[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)
         ayak_y = max(self.eksen["L_"][2][1], self.eksen["R_"][2][1]) + 0.02
         self.ayak = (ayak > 0.5) & (self.X[:, 1] < ayak_y) & (d < 0.2) & ~(giz & (disa < 0.35)) & ~koy(m.kumas, 0.5)      # etek kapağı ve ayağa bağlanmış etek ucu ayak değildir
+        # açık etekli modelde etek ucunun altında kalan ayak bütünüyle ayaktır (taban kemeri kumaş ya da kapak sanılmasın: topuk sivrilir, taban delinir)
+        kf = m.kumas & (m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)[m.F].mean(1) < 0.3)
+        etek = float(np.percentile(m.orta0[kf][:, 1], 2)) if kf.any() else 1.0
+        self.ayak |= (ayak > 0.5) & (self.X[:, 1] < min(ayak_y, etek - 0.05))
         self.bacak = bol & (uz | self.ayak | (giz & (disa > 0.35) & (d < 0.26)))       # gerçek bacak yüzü (görünen ya da kumaşın altındaki)
         self.astar = bol & giz & ~self.bacak
         self.gizli_bacak = self.bacak & giz & ~self.ayak
@@ -661,6 +671,8 @@ if __name__ == "__main__":
     adlar = ops["ad"].split(",") if "ad" in ops else sorted(f[:-5] for f in os.listdir(dz) if f.endswith(".json"))
     if "parca" in ops:
         k, n = map(int, ops["parca"].split("/")); adlar = adlar[k::n]
+    if "aday" in ops:            # denemelik: tek aday (α tavanı,diz)
+        ADAYLAR = (tuple(float(q) for q in ops["aday"].split(",")),)
     taban = {}
     for f in ops["taban"].split(",") if "taban" in ops else []:
         taban.update(json.load(open(f)))

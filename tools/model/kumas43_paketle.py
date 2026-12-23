@@ -92,19 +92,29 @@ def bacak_yamasi(m, duz, atik, K, N0, V0, renk, yol=YAMA_YOL):
         return h
     a, b = K.row, K.col
     s = (N0[a] * N0[b]).sum(1) > 0.3
-    s &= (ada | kay)[a] & (ada | kay)[b]
+    s &= (duz | kay)[a] & (duz | kay)[b] if m.ad in olc.SALVAR else (ada | kay)[a] & (ada | kay)[b]
     G = sp.csr_matrix((np.linalg.norm(O[a[s]] - O[b[s]], axis=1) + 1e-5, (a[s], b[s])), (len(F), len(F)))
-    ix = np.nonzero(ada)[0]
-    D = dijkstra(G, directed=False, indices=ix, limit=yol)[:, kay]
-    kx = np.nonzero(kay)[0]
-    q = min(7, len(kx))
-    en = np.argpartition(D, q - 1, axis=1)[:, :q]; d = np.take_along_axis(D, en, 1)
-    for i, t in enumerate(ix):
-        u = np.isfinite(d[i])
-        if u.sum() >= 1:
-            r = np.median(renk[kx[en[i][u]]], axis=0)
-            if np.linalg.norm(r[1:] - renk[t, 1:]) > YAMA_FARK:
-                h[t] = r
+    # şalvarı etekten ayrılmış modelde şalvar ve çizme yüzü rengini yalnız şalvar/çizmeden alır (etekten değil); yüzeyi süren yoksa en yakındakinden
+    uz = m.uzuv if m.ad in olc.SALVAR else np.zeros(len(F), bool)
+    ek = duz & uz & ~ada
+    for sec, kk in ((ada & ~uz, kay), (ada & uz | ek, kay & uz)):
+        ix = np.nonzero(sec)[0]; kx = np.nonzero(kk)[0]
+        if not len(ix) or not len(kx):
+            continue
+        D = dijkstra(G, directed=False, indices=ix, limit=yol)[:, kx]
+        q = min(7, len(kx))
+        en = np.argpartition(D, q - 1, axis=1)[:, :q]; d = np.take_along_axis(D, en, 1)
+        if uz.any() and sec[ix[0]] and uz[ix[0]]:
+            de, ee = cKDTree(O[kx]).query(O[ix], k=q, distance_upper_bound=0.3)
+            de, ee = de.reshape(len(ix), q), ee.reshape(len(ix), q)
+            yok = ~np.isfinite(d).any(1)
+            en[yok], d[yok] = ee[yok], de[yok]
+        for i, t in enumerate(ix):
+            u = np.isfinite(d[i])
+            if u.any():
+                r = np.median(renk[kx[en[i][u]]], axis=0)
+                if np.linalg.norm(r[1:] - renk[t, 1:]) > YAMA_FARK:
+                    h[t] = r
     return h
 
 
