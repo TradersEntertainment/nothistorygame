@@ -24,6 +24,8 @@ const IC_GUN := {"gunduz": Vector3(1.50, 1.72, 2.05), "aksam": Vector3(1.60, 0.9
 
 static var kip := "gunduz"
 static var _hale_mal: ShaderMaterial = null
+static var _huzme_mal: ShaderMaterial = null
+static var _kapi_mal: ShaderMaterial = null
 static var _mal := {}      # ad → ShaderMaterial
 static var _cevre: WeakRef
 const GUNLUK := {"gunduz": Color(0.72, 0.82, 0.92), "aksam": Color(0.85, 0.55, 0.38), "gece": Color(0.06, 0.08, 0.15)}
@@ -31,7 +33,11 @@ static var _gunler: Array = []          # pencerelerin gök malzemeleri (zayıf)
 static var _salon_isik: Array = []      # salonun lambaları (zayıf): kişileri aydınlatır, saate göre yeniden ayarlanır
 ## Salonun kişi ışığı: kandiller (üç halka) ve kapı/pencereden giren gün: [renk, güç] kip başına
 const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
-const HALE := {"gunduz": 0.34, "aksam": 0.55, "gece": 0.80}
+const HALE := {"gunduz": 0.75, "aksam": 0.95, "gece": 1.25}
+const HUZME := {"gunduz": 0.25, "aksam": 0.0, "gece": 0.0}
+const KAPI_GUN := {"gunduz": 0.26, "aksam": 0.08, "gece": 0.0}
+## salonun [kandil, gün] payı: gündüz ışık pencereden ve kapıdan gelir
+const SALON_DENGE := {"gunduz": [0.62, 1.55], "aksam": [0.9, 1.15], "gece": [1.05, 1.0]}
 const SALON_GUN := {"gunduz": [Color(0.86, 0.93, 1.0), 1.3], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(0.45, 0.55, 0.9), 0.12]}
 
 
@@ -45,11 +51,13 @@ static func _doku(ad: String) -> Texture:
 
 
 ## kit: taş, tuğla, ahşap, maden (IST3D katmanları)
-static func malzeme(ad := "kit") -> ShaderMaterial:
-	if _mal.has(ad):
-		return _mal[ad]
+## "ic@salon" gibi ad: aynı malzemenin salona özgü ışık dengeli kopyası (öbür odalar değişmez)
+static func malzeme(tam := "kit") -> ShaderMaterial:
+	if _mal.has(tam):
+		return _mal[tam]
+	var ad := tam.get_slice("@", 0)
 	var m := ShaderMaterial.new()
-	m.resource_name = "bizans_" + ad
+	m.resource_name = "bizans_" + tam
 	if SUS.has(ad):
 		var g: Shader = load("res://scripts/world/ist/bizans.gdshader")
 		if SUS[ad][0]:                                       # bez iki yüzlü çizilir; kod aynı
@@ -61,14 +69,14 @@ static func malzeme(ad := "kit") -> ShaderMaterial:
 		m.set_shader_parameter("nrk", load(KOK + "doku/%s_nrk.jpg" % ad.trim_prefix("ic_")))
 		m.set_shader_parameter("kumas", 1.0 if SUS[ad][0] else 0.0)
 		m.set_shader_parameter("ruzgar", SUS[ad][1])
-		_mal[ad] = m
+		_mal[tam] = m
 		_yaz(m)
 		return m
 	m.shader = load("res://scripts/world/ist/%s.gdshader" % {"kit": "ist3d", "ic": "ist3d", "kumas": "ist3d_kumas"}[ad])
 	for k: String in DOKU:
 		if ad != "kumas" or k != "ist_isci":
 			m.set_shader_parameter(k, _doku(k))
-	_mal[ad] = m
+	_mal[tam] = m
 	_yaz(m)
 	return m
 
@@ -82,6 +90,11 @@ static func _yaz(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("gok_ufuk", KANDIL)
 		m.set_shader_parameter("yer_sekme", gun)
 		m.set_shader_parameter("yangin", Vector3.ZERO)
+		if m.resource_name.ends_with("@salon"):              # salon: gündüz pencere ve kapının günü öne çıkar, kandil geride kalır
+			var sd: Array = SALON_DENGE.get(kip, SALON_DENGE["gunduz"])
+			m.set_shader_parameter("gok_ust", KANDIL * float(sd[0]))
+			m.set_shader_parameter("gok_ufuk", KANDIL * float(sd[0]))
+			m.set_shader_parameter("yer_sekme", gun * float(sd[1]))
 
 
 static func _dugum(ust: Node3D, ad: String, yer: Vector3, mal: Material, bas := 0.0, son := 0.0) -> MeshInstance3D:
@@ -182,17 +195,29 @@ static func salon_govde(ust: Node3D, c: Vector3) -> void:
 static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 	_soy(ust, ilk)
 	var kok := _kok(ust, "BizansSalon", c)
-	_ic(kok, "salon_ic", "ic", 90.0)
+	_ic(kok, "salon_ic", "ic@salon", 90.0)
 	_golge(kok, "salon_g", Vector3.ZERO)
 	for p: Array in [["salon_sus", "ic_sus"], ["salon_taht", "ic_sus"], ["salon_ipek", "ic_ipek"], ["salon_sancak", "ic_sancak"], ["salon_hali", "ic_hali"]]:
-		_ic(kok, p[0], p[1])
+		_ic(kok, p[0], p[1] + "@salon")
 	if var_mi("salon_alev"):
 		_dugum(kok, "salon_alev", Vector3.ZERO, _alev(), 0.0, 60.0)
 	if var_mi("salon_hale"):                                 # alevlerin çevresindeki ışıltı (saate göre güç)
-		_hale_mal = ShaderMaterial.new()
-		_hale_mal.shader = load("res://scripts/world/ist/hale.gdshader")
-		_hale_mal.set_shader_parameter("guc", HALE.get(kip, 0.3))
+		_hale_mal = _isilti("hale")
 		_dugum(kok, "salon_hale", Vector3.ZERO, _hale_mal, 0.0, 45.0)
+	if var_mi("salon_huzme"):
+		_huzme_mal = _isilti("huzme")
+		_dugum(kok, "salon_huzme", Vector3.ZERO, _huzme_mal, 0.0, 45.0)
+	_kapi_mal = _isilti("kapi_gun")
+	var kg := MeshInstance3D.new()
+	var kq := QuadMesh.new()
+	kq.size = Vector2(2.36, 3.56)
+	kg.name = "salon_kapi_gun"
+	kg.mesh = kq
+	kg.material_override = _kapi_mal
+	kg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kg.position = Vector3(11.30, 1.80, 0.0)
+	kg.rotation.y = -PI * 0.5                                # yüzü içeri (−x)
+	kok.add_child(kg)
 	if var_mi("salon_gun"):
 		_dugum(kok, "salon_gun", Vector3.ZERO, _gunluk(), 0.0, 60.0)
 	if var_mi("salon_dis_k0"):
@@ -213,6 +238,7 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 		_salon_lamba(kok, Vector3(x, 4.3, 0.0), 8.5, "kandil")
 	_salon_lamba(kok, Vector3(9.4, 3.0, 0.0), 11.0, "gun")
 	_salon_lamba(kok, Vector3(2.0, 5.6, 3.0), 11.0, "gun")
+	_salon_lamba(kok, Vector3(-1.2, 3.1, 0.0), 3.2, "taht")      # taht önü: imparator arkasındaki kumaştan ayrılır
 	_lamba_ayir(kok, 0)
 	_salon_isik_ayar()
 
@@ -230,15 +256,24 @@ static func _salon_lamba(kok: Node3D, yer: Vector3, menzil: float, tur: String) 
 	_salon_isik.append(weakref(l))
 
 
+static func _isilti(ad: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/world/ist/%s.gdshader" % ad)
+	return m
+
+
 static func _salon_isik_ayar() -> void:
-	if _hale_mal != null:
-		_hale_mal.set_shader_parameter("guc", HALE.get(kip, 0.3))
+	for q: Array in [[_hale_mal, HALE], [_huzme_mal, HUZME], [_kapi_mal, KAPI_GUN]]:
+		if q[0] != null:
+			(q[0] as ShaderMaterial).set_shader_parameter("guc", (q[1] as Dictionary).get(kip, 0.0))
 	for w: WeakRef in _salon_isik:
 		var l: OmniLight3D = w.get_ref()
 		if l == null:
 			continue
 		if l.get_meta("tur") == "kandil":
 			l.light_energy = SALON_KANDIL.get(kip, 0.75)
+		elif l.get_meta("tur") == "taht":
+			l.light_energy = 1.5
 		else:
 			var g: Array = SALON_GUN.get(kip, SALON_GUN["gunduz"])
 			l.light_color = g[0]
