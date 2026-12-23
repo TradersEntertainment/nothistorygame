@@ -787,7 +787,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 
 
 static func _nesne(ort: Dictionary, dk: Dictionary, ad: String, boya: Color, yan: Array) -> ShaderMaterial:
-	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti", "kedi_b"] else "nesne", ort)      # yaprağın iki yüzü de görünür
+	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti", "kedi_b", "moped", "bisiklet"] else "nesne", ort)      # yaprağın iki yüzü de görünür
 	for t: String in ["renk", "orm", "kabart"]:
 		m.set_shader_parameter(t, dk[ad + t])
 	var b := boya.srgb_to_linear()
