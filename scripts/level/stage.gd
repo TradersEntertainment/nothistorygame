@@ -511,12 +511,14 @@ static var ROPE_BUKUM := not OS.has_environment("GDERI_HALATDOKU0")
 
 static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 	const SIDES := 6
+	# Kalın halat (elde, yakında): adım yarıya iner, büküm sıklaşır (kör tur 28o: 9 cm'lik düz parçalar köşeli duruyordu)
+	var adim := 0.045 if ROPE_BUKUM and r >= 0.03 else 0.09
 	var ring_pts: Array = []
 	var ring_t: Array = []
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
-		var m := maxi(1, int(ceil(a.distance_to(b) / 0.09)))
+		var m := maxi(1, int(ceil(a.distance_to(b) / adim)))
 		for k in m:
 			ring_pts.append(a.lerp(b, float(k) / m))
 	ring_pts.append(pts[-1])
@@ -543,7 +545,7 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 		var up := side.cross(tan).normalized()
 		var ring: Array = []
 		for k in SIDES:
-			var ang := TAU * k / SIDES + (yol * 11.6 if ROPE_BUKUM else 0.0)
+			var ang := TAU * k / SIDES + (yol * 1.044 / adim if ROPE_BUKUM else 0.0)
 			ring.append((side * cos(ang) + up * sin(ang)) * (0.76 if ROPE_BUKUM and k % 2 == 1 else 1.0))
 		rings.append([p, ring])
 	for i in n - 1:

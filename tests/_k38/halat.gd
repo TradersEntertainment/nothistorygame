@@ -69,6 +69,13 @@ func _ready() -> void:
 			print("HALATTARA %s%s" % [t, satir])
 		get_tree().quit()
 		return
+	if _arg("k3") != "":      # k3=dışa:aşağı:geri  on=, arka=, ara=: çekiş tutuşunun denemesi
+		var q3 := _arg("k3").split(":")
+		var g0 = erler[0].get_node("GDeri")
+		g0.HALAT_KUTUP3[1] = Vector3(float(q3[0]), float(q3[1]), float(q3[2]))
+		g0.HALAT_ON2 = float(_arg("on", str(g0.HALAT_ON2)))
+		g0.HALAT_ARKA2 = float(_arg("arka", str(g0.HALAT_ARKA2)))
+		g0.HALAT_ARA2 = float(_arg("ara", str(g0.HALAT_ARA2)))
 	if _arg("kutup") != "":      # kutup=1: dirsek kutbu taraması: halatın üst kola ve ön kola (son 12 cm dışında) en yakın uzaklığı
 		for ar: float in [0.05, 0.2, 0.35]:
 			var on := false

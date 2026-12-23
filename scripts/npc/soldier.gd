@@ -187,6 +187,7 @@ static var HALAT := not OS.has_environment("GDERI_HALAT0")
 ## Halatçının yeri (tests/_k38/halat.tscn taraması: üç modelde, çekişin her anında iki el de tutar): halat bu kadar yanında
 ## ve yüksekte, gövde halata bu kadar dönük (rad)
 const HALAT_YAN := 0.26
+static var HALAT_CEK := not OS.has_environment("GDERI_HALATCEK0")
 const HALAT_Y := 1.12
 const HALAT_DON := 0.9
 
@@ -230,6 +231,8 @@ func _process(delta: float) -> void:
 			heave = maxf(0.0, heave - delta * 1.4)
 			var sway := sin(_t * 2.0) * 0.025
 			var yas := -0.2 - heave * 0.32 + sway
+			if HALAT_CEK:      # yük hep gergin: beklerken de asılır, ağırlığını ağır ağır verip alır
+				yas = -0.3 - heave * 0.24 + sin(_t * 1.7 + position.x * 1.3) * 0.045
 			# G38: gövde halata yan dönükken de yükten uzağa, halat boyunca yaslanır (kendi arkasına yaslanınca halattan
 			# uzaklaşıyor, uzak el yetişmiyordu)
 			var yuk := _yuk_acisi()
