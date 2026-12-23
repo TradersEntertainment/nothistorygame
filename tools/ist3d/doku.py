@@ -2,6 +2,7 @@
 # doku.py — IST3D dokularını assets/ist3d/doku ve assets/ist3d/dunya'ya dizer, .import ayarlarını yazar (ŞARTNAME §3.1, §6).
 #   python3 tools/ist3d/doku.py <teslim kökü> <katman PNG klasörü (P1 arac/katman.py çıktısı ya da cikti/kat)>
 import json, os, shutil, sys
+import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import dunya_yaz
@@ -87,8 +88,21 @@ for ad, kip, bos in (("renk", "RGB", (150, 138, 116)), ("nrk", "RGBA", (128, 128
             print("EKSIK", yol)
     s.save(f"{D}/uzak_{ad}.png", compress_level=6)
     open(f"{D}/uzak_{ad}.png.import", "w").write(IKI % (f"doku/uzak_{ad}.png", 2, "true"))
-dunya_yaz(f"{T}/p5/devir/ist3d/p5/cikti/dunya_31o.png", f"{W}/31o.png")
-shutil.copy(f"{T}/p5/devir/ist3d/p5/cikti/dunya_31o.json", f"{W}/31o.json")
+# KARAR 7: güneş döndü; haritanın B kanalı (güneş gören zemin) P5'in kendi üreteciyle yeni yönde yeniden sayılır (P5 yenisini verince adım boşa düşer)
+GUNES = [-46, 130]
+_jd = json.load(open(f"{T}/p5/devir/ist3d/p5/cikti/dunya_31o.json")); _png = f"{T}/p5/devir/ist3d/p5/cikti/dunya_31o.png"
+if _jd["gunes_donus"] != GUNES:
+    sys.path.insert(0, f"{T}/p5/devir/ist3d/p5/arac")
+    import dunya_yap
+    _B, _G = dunya_yap.kutular_31o()
+    _h, _ = dunya_yap.harita(_B, _G, _jd["x"], _jd["z"], _jd["px_m"], GUNES)
+    _h = np.rint(np.clip(_h, 0, 1) * 255).astype(np.uint8); _e = np.asarray(Image.open(_png).convert("RGBA"))
+    print("dunya_31o: güneş", _jd["gunes_donus"], "→", GUNES, "· R, G, A farkı en çok", np.abs(_h[..., [0, 1, 3]].astype(int) - _e[..., [0, 1, 3]]).max(), "· B ort %.3f → %.3f" % (_e[..., 2].mean() / 255, _h[..., 2].mean() / 255))
+    _png = f"{W}/31o_p6.png"; Image.fromarray(_h, "RGBA").save(_png); _jd["gunes_donus"] = GUNES
+dunya_yaz(_png, f"{W}/31o.png")
+if _png.startswith(W):
+    os.remove(_png)
+json.dump(_jd, open(f"{W}/31o.json", "w"), ensure_ascii=False)
 open(f"{W}/31o.png.import", "w").write(IKI % ("dunya/31o.png", 0, "false"))
 for f in ("puf_a.png", "puf_b.png", "alev.png"):
     y = f"{T}/p5/devir/ist3d/p5/cikti/{f}"
@@ -98,7 +112,7 @@ y = f"{T}/p5/devir/ist3d/p5/cikti/duman.json"
 if os.path.exists(y):
     # P6 ton payı: akşam dumanı kiremit, gece dumanı lacivert okunuyordu (iki kör eleştirmen, 22:25). Yalnız P5'in o satırları DEĞİŞMEDİYSE uygulanır.
     d = json.load(open(y))
-    for kip, eski, isik, golge in ((("gunduz_duman", [1.0695, 0.9049, 0.7306], [0.97, 0.89, 0.79], [0.176, 0.170, 0.164]), "aksam", [1.0, 0.52, 0.33], [0.80, 0.60, 0.50], [0.130, 0.116, 0.134]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
+    for kip, eski, isik, golge in (("gunduz_duman", [1.0695, 0.9049, 0.7306], [0.97, 0.89, 0.79], [0.176, 0.170, 0.164]), ("aksam", [1.0, 0.52, 0.33], [0.80, 0.60, 0.50], [0.130, 0.116, 0.134]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
         if d["gun"][kip]["isik"] == eski:
             d["gun"][kip].update(isik=isik, golge=golge)
             print("duman", kip, "satırı P6'nın")

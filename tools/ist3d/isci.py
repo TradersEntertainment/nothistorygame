@@ -69,10 +69,16 @@ def tas():
             continue
         r = z.uniform(1.2, 1.2 + 3.2 * z.random() ** 3); R = int(r * 3) + 1; i = np.arange(-R, R + 1); J, I = np.meshgrid(i, i)
         cuk[np.ix_((y + i) % N, (x + i) % N)] = np.maximum(cuk[np.ix_((y + i) % N, (x + i) % N)], np.exp(-((J * J + I * I * z.uniform(.7, 1.5)) / r ** 2) ** 1.5))
-    t = h + dal - cuk * 1.2e-3
+    # küfeki dokusu: kum tanesi (1–3 mm) ve küme küme biçimsiz kabuk oyuğu (3–8 mm). 0,5 m'den bakınca taş yüzü buna dayanır
+    r_ = np.random.default_rng(29)
+    kum = bul(r_.standard_normal((N, N)), .75); kum /= kum.std(); kum2 = bul(r_.standard_normal((N, N)), 1.7); kum2 /= kum2.std()
+    kume = np.clip(.55 + .9 * gur(5, 30, 3), .06, 1.5)
+    oy = np.clip((gur(120, 31, 2) - 2.45 + .75 * kume) * 3, 0, 1) + .8 * np.clip((gur(210, 32, 2) - 2.35 + .62 * kume) * 3, 0, 1)
+    oy = bul(np.clip(oy, 0, 1), .55)
+    t = h + dal - cuk * 1.2e-3 + (kum * .5 + kum2 * .9) * 5.5e-5 * (.5 + .5 * np.clip(kume, 0, 1)) - oy * 7e-4
     ince = t - bul(t, 7)
-    b = .5 + 95 * ince - .16 * cuk + .045 * gur(3, 27, 3) + .035 * gur(60, 28, 3) + .05 * e
-    return yaz(t, 1.0, b, cuk)
+    b = .5 + 95 * (ince + oy * 5e-4) - .16 * cuk - .30 * oy + .034 * kum2 + .040 * kum + .045 * gur(3, 27, 3) + .035 * gur(60, 28, 3) + .05 * e
+    return yaz(t, 1.0, b, np.ones((N, N)))                                              # A okunmaz: sabit kalırsa BC7 bloğu RGB'ye yeter (oyuk kare kare görünüyordu)
 
 
 def harc():

@@ -5,11 +5,12 @@
 #  iz: konsol, diş dibi ve kuşak altından inen akıntı kiri; dipte 60 cm nem. Akıntının ince teli gölgelendiricide.
 # Ekip kendi parçasında aynısını yapınca (P1 harç/tuğla rengi, P2–P4 ton) ilgili satır kalkar.
 import numpy as np
+import catlak
 from ev_ince import bag, gur3, kat
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-EK = {48: (.72, .705, .69), 49: (.80, .82, .835), 50: (.93, .845, .73), 51: (1., .965, .90), 52: (.86, .85, .835),       # taş: koyu, mavi-gri, pas, sıcak, orta
+EK = {48: (.735, .69, .625), 49: (.79, .81, .815), 50: (.93, .845, .73), 51: (1., .965, .90), 52: (.885, .85, .785),       # taş: koyu, mavi-gri, pas, sıcak, orta
       53: (.70, .67, .64),                                                                                             # harç
       54: (.80, .70, .68), 55: (.64, .58, .58), 56: (.92, .80, .68), 57: (.72, .60, .54), 58: (.56, .50, .50), 59: (.80, .73, .70),     # tuğla beş ton; 59: uzak sayfadaki kuşak
       60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.245, .285, .355)}                                          # bez: güneşte solmuş, isli kırmızı, yeşil, mavi (44, 45, 46 yerine)
@@ -42,9 +43,9 @@ def uygula(a, ad, grup, arazi=None):
     P = a["P"].astype(float); k = kat(a); O = a["O"].astype(int); C = a["C"].copy(); Py = a["P"].copy(); ev = grup == "ev"
     pal = (O >> 5) & 127
     # --- taş
-    sec = np.isin(k, (0, 1, 2, 3)) & (pal == 0)
+    sec = np.isin(k, (0, 1, 2, 3)) & (pal == 0); tas_no = None
     if sec.any():
-        c = tasci(a, sec); n = c.max() + 1; m = c >= 0; say = np.maximum(np.bincount(c[m], minlength=n), 1)
+        c = tas_no = tasci(a, sec); n = c.max() + 1; m = c >= 0; say = np.maximum(np.bincount(c[m], minlength=n), 1)
         M = np.stack([np.bincount(c[m], P[m, j], n) / say for j in range(3)], 1)
         en = np.full((n, 3), 9e9); ek = -en
         np.minimum.at(en, c[m], P[m]); np.maximum.at(ek, c[m], P[m])
@@ -57,6 +58,9 @@ def uygula(a, ad, grup, arazi=None):
         p = np.where((boy > 3.2) | (say < 5), 0, p)
         O[m] = O[m] | (p[c[m]] << 5)
         C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (46 if not ev else 34))[c[m]], 0, 255)
+    if grup == "kapi":                                                                 # kanadın altındaki mermer mil taşı bembeyaz levha gibiydi: isli, basılmış taş
+        m = (k == 4) & (pal == 0) & (P[:, 1] < .4)
+        O[m] = O[m] | (48 << 5); C[m, 2] = np.maximum(C[m, 2], 120)
     # --- tuğla
     sec = np.isin(k, (5, 6)) & (pal == 0)
     if sec.any():
@@ -112,7 +116,8 @@ def uygula(a, ad, grup, arazi=None):
         # --- sıra eğriliği
         s = np.clip((P[:, 1] - .15) / 1.2, 0, 1)
         Py[:, 1] += (s * (.0085 * np.sin(x * .83 + .6 * np.sin(P[:, 1] * .7)) + .0045 * np.sin(x * 2.9 + P[:, 1] * 1.3) + .0020 * np.sin(x * 9.1 + P[:, 1] * 3.1))).astype(Py.dtype)
-    return {**a, "P": Py, "C": C, "O": O.astype(a["O"].dtype)}
+    a = {**a, "P": Py, "C": C, "O": O.astype(a["O"].dtype)}
+    return catlak.ekle(a, tas_no, rast) if tas_no is not None and ad.endswith("_k0") else a
 
 
 def UST(P):

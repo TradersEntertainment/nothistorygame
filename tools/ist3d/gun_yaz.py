@@ -24,11 +24,11 @@ def sis_uydur(s, bas):
     return [round(float(x), 4) for x in r.x]
 
 
-# KARAR 5 (docs/_kanit_ist3d/KARAR_5_ISIK.md): P5'in gun.json'u hâlâ eski gündüzü taşıyorsa üç değer buradan; P5 yazınca bu adım boşa düşer
+# KARAR 5 ve 7 (docs/_kanit_ist3d/KARAR_7_GUNES.md): P5'in gun.json'u hâlâ eski güneşi taşıyorsa satır buradan; P5 yazınca bu adım boşa düşer
 r = g["gunduz_duman"]
-if [round(x, 3) for x in r["yer_sekme"]] == [0.594, 0.513, 0.405]:
-    r.update(gok_ufuk=[0.66, 0.78, 0.98], gok_ust=[0.7245, 0.8487, 1.0557], yer_sekme=[0.50, 0.52, 0.56])
-    print("gunduz_duman: KARAR 5 satırı P6'dan")
+if list(r["gunes_donus"]) == [-48, 150]:
+    r.update(gunes_donus=[-46, 130], gunes_enerji=2.46, gok_ufuk=[0.495, 0.585, 0.735], gok_ust=[0.5434, 0.6365, 0.7918], yer_sekme=[0.375, 0.39, 0.42])
+    print("gunduz_duman: KARAR 7 satırı P6'dan")
 L = ["const GUN := {"]
 for k in SIRA:
     r = g[k]

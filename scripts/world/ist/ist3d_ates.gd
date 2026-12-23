@@ -15,6 +15,8 @@ static var _lamba: Array = []            # canlı ateş lambaları (saat değiş
 static var _kip := "gunduz_duman"
 ## Ateş başına duman: [ömür, hız, duvardan uzaklaşma, caddeye boyuna yatma, puf boyu] çarpanı. Boylar ayrı, rüzgâr tek (sancakların yönü, −x).
 const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
+## Kapı ayaklarındaki meşalelerin alevi (gövdesi tools/ist3d/mesale.py): gündüz sönük, akşam ve gece yanar
+const MESALE: Array[Vector3] = [Vector3(2.68, 2.34, -4.43), Vector3(-2.66, 2.34, -4.43)]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
 ## P5 tablosunun üstüne P6 ayarı (ara 8 kör turu: "duman alevden kopuk, havada asılı"). Duman alevin ucunda belirir (alev ≈ 0,85 m; eskiden
 ## orada örtme %10–17, asıl kütle 1,4 m'deydi), dipte dar ve ateşin rengini taşır, yukarıda saydamlaşır.
@@ -84,7 +86,9 @@ static func saat(kip: String) -> void:
 	_malzeme().set_shader_parameter("gunes_yon", Basis.from_euler(Vector3(deg_to_rad(d.x), deg_to_rad(d.y), 0.0)) * Vector3(0, 0, 1))
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
 	for l: OmniLight3D in _lamba:
-		l.light_energy = g["isik_enerji"]
+		l.light_energy = g["isik_enerji"] * float(l.get_meta("pay", 1.0))
+		if l.has_meta("pay"):
+			l.visible = float(g["isik_enerji"]) > 1.0
 
 
 static func _isaret(n: Node3D) -> void:
@@ -119,6 +123,11 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 			duman.append([_v(q["yer"]), _puf("tutme", _v(q["yer"]), float(q["olcek"]), no)])
 	if duman.is_empty() and ust.is_empty():
 		return
+	for m in MESALE:
+		no += 1
+		ust.append([m, _alev(m, 0.40, no, 1.0)])
+		_isik(kok, m, ates, 0.55)
+		ates += 1
 	for q: Array in duman + ust:
 		kutu = AABB(q[0], Vector3.ZERO) if kutu.size == Vector3.ZERO and kutu.position == Vector3.ZERO else kutu.expand(q[0])
 	var mm := MultiMesh.new()
@@ -140,7 +149,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	a.call("diz", Vector3.ZERO, true)
 
 
-static func _isik(kok: Node3D, yer: Vector3, no: int) -> void:
+static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0) -> void:
 	var I: Dictionary = tablo()["tur"]["ates"]["isik"]
 	var l := OmniLight3D.new()
 	l.name = "Ist3dAtesIsigi%d" % no
@@ -148,7 +157,11 @@ static func _isik(kok: Node3D, yer: Vector3, no: int) -> void:
 	l.light_energy = _tablo["gun"][_kip]["isik_enerji"]
 	l.omni_range = I["menzil"]
 	l.omni_attenuation = I["sonum"]
-	l.position = yer + Vector3(0, float(I["yukseklik"]), 0)
+	l.position = yer + Vector3(0, float(I["yukseklik"]) * (0.3 if pay < 1.0 else 1.0), 0)
+	if pay < 1.0:                                                          # meşale
+		l.set_meta("pay", pay)
+		l.light_energy *= pay
+		l.visible = float(_tablo["gun"][_kip]["isik_enerji"]) > 1.0
 	_isaret(l)
 	kok.add_child(l)
 	_lamba.append(l)
@@ -161,12 +174,12 @@ static func _ornek(L: PackedFloat32Array, x: Vector3, y: Vector3, z: Vector3, o:
 	L.append_array(PackedFloat32Array(ozel))
 
 
-static func _alev(yer: Vector3, o: float, no: int) -> PackedFloat32Array:
+static func _alev(yer: Vector3, o: float, no: int, mesale := 0.0) -> PackedFloat32Array:
 	var V: Array = tablo()["tur"]["ates"]["alev"]
 	var L := PackedFloat32Array()
-	for i in V.size():
+	for i in (3 if mesale > 0.0 else V.size()):
 		var b := Vector3(ALEV_EN, 0.88, ALEV_EN) * float(V[i]["boy"]) * o
-		_ornek(L, Vector3(b.x, 0, 0), Vector3(0, b.y, 0), Vector3(0, 0, b.z), yer + _v(V[i]["yer"]) * o, [2, 0, 0, 0], [float(V[i]["faz"]) + no * 1.7, float((i + no) % 2), 0, 0])
+		_ornek(L, Vector3(b.x, 0, 0), Vector3(0, b.y, 0), Vector3(0, 0, b.z), yer + _v(V[i]["yer"]) * o * (0.3 if mesale > 0.0 else 1.0), [2, mesale, 0, 0], [float(V[i]["faz"]) + no * 1.7, float((i + no) % 2), 0, 0])
 	return L
 
 

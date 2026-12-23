@@ -4,7 +4,7 @@ shader_type spatial;
 // Örnek verisi (ist3d_ates.gd yazar):
 //   duman, kıvılcım: dönüşüm kolonları = v (m/s) · g (m/s²) · (en az boy, en çok boy, saçılma tanjantı), başlangıç = doğum yeri
 //                    COLOR = tür (0 duman, 1 kıvılcım) · ömür (s) · evre 0…1 · puf_a payı      CUSTOM = eğri satırı · numara · yangin_alt · doğum yarıçapı (m)
-//   alev:            dönüşüm = levhanın kendisi     COLOR.r = 2     CUSTOM = kare evresi · ayna
+//   alev:            dönüşüm = levhanın kendisi     COLOR.r = 2, COLOR.g = 1: meşale (gündüz sönük)     CUSTOM = kare evresi · ayna
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform sampler2D puf_a : filter_linear_mipmap, repeat_disable;
 uniform sampler2D puf_b : filter_linear_mipmap, repeat_disable;
@@ -34,6 +34,7 @@ void vertex() {
 		vec3 d = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz; d.y = 0.0; d = normalize(d);
 		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), d));
 		vec3 p = MODEL_MATRIX[3].xyz + x * VERTEX.x * en_boy * length(MODEL_MATRIX[0].xyz) + vec3(0.0, (VERTEX.y + 0.5 - dip) * length(MODEL_MATRIX[1].xyz), 0.0);
+		if (COLOR.g > 0.5 && ates_guc < 0.3) p = MODEL_MATRIX[3].xyz;                    // meşale yalnız akşam ve gece yanar
 		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 	} else {
 		float h = TIME / COLOR.g + COLOR.b, t = fract(h), s = t * COLOR.g; vec2 k = vec2(floor(h), INSTANCE_CUSTOM.y * 7.0 + INSTANCE_CUSTOM.x * 311.0);      // her doğuşta yeni zar: sütun tekrar etmez

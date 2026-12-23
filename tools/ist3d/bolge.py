@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade
-import cuval, ev_ince, odun, tas_dil, sancak
+import cuval, ev_ince, mesale, odun, tas_dil, sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -88,6 +88,8 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
     a = birlestir(L)
     if malzeme == "kit" and grup in ("sur", "kapi", "ev"):                                # KARAR 6: taş başına renk, dolu harç, akıntı (tas_dil.py)
         a = tas_dil.uygula(a, ad, grup, arazi)
+        if grup == "kapi":
+            mesale.is_(a)                                                            # meşalenin üstünde duvar isi
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
     b = yaz(f"{ARA}/{ad}.i3d", a, ad=ad)
@@ -377,6 +379,7 @@ if "p5" not in EKSIK:
         P = tasi(ag(o["ad"], "k0"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)))["P"]
         return (P.min(0) + P.max(0)) / 2
     DIL = [("kapi", -3.9, 16.5), ("a", -14.0, -3.9), ("b", -24.0, -14.0), ("c", -40.0, -24.0)]
+    E += mesale.kur(PARCA, _ag)
     E += odun.kur(PARCA, _ag, ag)                                                     # ateşin yakıtı: yanık odun, köz, kurum (odun.py)
     M = {id(o): merkez(o) for o in Y + E}
     etek_ = [o for o in Y if o["ad"] == "yol_etek31"]
