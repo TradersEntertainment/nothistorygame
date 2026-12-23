@@ -4,7 +4,7 @@ extends RefCounted
 ##   (`visible = false` yok: WorldWalk görünmeyenin çarpışmasını da kapatır). Yeni düğüm "no_walk" taşır, çarpışması yoktur.
 ## · Oynayan parça (kalas, merdiven, çıkrık, tambur, asılı taş, top) kendi düğümünün altında yeni ağını taşır; merdiven 2'ye çocuk
 ##   EKLENMEZ (bölüm çocuklarını sırayla gezip rastgele sayı çeker), ağları yerinde değişir.
-## · Hisarın duvarı kendi biçimiyle durur, yalnız yüzü kitin taşıdır; P17-A (Rumeli Hisarı) gelince `_hisar` değişir.
+## · Hisar P17'nin rumeli_* parçalarıdır (bogaz.gd ölçüsüne üretildi); iskele, çıkrık ve kalaslar oynadığı için kendi ağımızdır.
 ## · Kaynak: kit parçaları (ozel_s3.k()), gök-su-zemin assets/models/g/halic. Biri eksikse hiçbir şey konmaz, eski çizim kalır.
 const DUNYA := "yok"                  # şehir kancası çağırmaz: Boğazkesen kendi sahnesinden (bogaz.gd) kurulur
 const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
@@ -12,19 +12,20 @@ const GUN := preload("res://scripts/world/ist/ist3d_gun.gd")
 const HALIC := "res://assets/models/g/halic/"
 const KAYNAK := ["gok/ist_gok.gd", "gok/su.gdshader", "gok/su_dalga.png", "gok/su_leke.png", "zemin/arazi3d.gd", "zemin/zemin3d.gdshader",
 	"zemin/zemin3d_renk.webp", "zemin/zemin3d_normal.jpg", "zemin/zemin3d_makro_a.webp", "zemin/zemin3d_makro_b.webp"]
-const GEREK := ["uskudar_yelkenli", "galata_yuk_a", "galata_yuk_b", "galata_vinc", "galata_tekne", "galata_sur_kule", "galata_sur_dilim", "p11_kadirga", "p11_fusta", "p11_kayik",
+const GEREK := ["uskudar_yelkenli", "galata_yuk_a", "galata_yuk_b", "galata_vinc", "galata_tekne", "p11_kadirga", "p11_fusta", "p11_kayik",
 	"p11_sal", "p11_Kagni", "p11_KalasIstifi", "p11_FiciIstifi", "p11_Tezgah", "p11_HalatKangali", "p11_HasirSepet", "p11_HendekTopragi", "p11_Ocak",
-	"ev_9_sira", "ev_44_sira", "ev_50_sira"]
+	"ev_9_sira", "ev_44_sira", "ev_50_sira", "anadolu_hisari",
+	"rumeli_kule", "rumeli_bas_halil", "rumeli_bas_zaganos", "rumeli_bas_saruca", "rumeli_sur", "rumeli_sur_yarim"]
 const GEREK_BITKI := ["kutuk", "cinar", "servi", "fistik_cami", "defne", "defne_cali", "cali", "ihlamur", "ot_a", "ot_b", "ot_kuru"]
 ## Şablon kuşakları (P12/P14 duzen.py): [malzeme, v üst, v alt, boy m]; yatay 8 m = U 1
-const BANT := {"kesme": ["p12_a", 0.70751953, 0.9921875, 2.27734375], "moloz": ["p12_b", 0.70166016, 0.9921875, 2.32421875], "ahsap": ["p12_c", 0.67382813, 0.74902344, 0.6015625],
+const BANT := {"kesme": ["p12_a", 0.70751953, 0.9921875, 2.27734375], "ahsap": ["p12_c", 0.67382813, 0.74902344, 0.6015625],
 	"kereste": ["p12_c", 0.67382813, 0.74902344, 0.6015625]}
 const TAS_GOZ := [[30, 1562, 300, 1668], [320, 1562, 600, 1668], [620, 1562, 890, 1668], [930, 1562, 1180, 1668], [1190, 1562, 1430, 1668], [1466, 1562, 1700, 1668], [1710, 1562, 1950, 1668], [180, 1562, 450, 1668]]      # p12_c: kireçtaşı kuşağı, derzsiz
 const HALAT_GOZ := [1762, 1982, 2030, 2034]          # p14_v: bükümlü halat
 const DEMIR_GOZ := [1956, 1336, 2036, 1484]          # p14_v: kara demir
 const UC_GOZ := [16, 1395, 700, 1420]                # p12_c: tahta (fıçı kapağı, flanş)
-## Malzeme türleri: [kit malzemesi, ton, doygunluk]. Taze ocak taşı eski surdan açık ve tek renge yakındır; Anadolu Hisarı'nın 58 yıllık taşı koyu.
-const TUR := {"tas": ["p12_a", Vector3(1.58, 1.50, 1.34), 0.50], "tas_h": ["p12_c", Vector3(1.22, 1.16, 1.03), 0.85], "kirik": ["p12_c", Vector3(0.62, 0.58, 0.50), 0.85], "moloz": ["p12_b", Vector3(1.22, 1.17, 1.07), 0.55], "moloz_kaya": ["p12_c", Vector3(0.60, 0.59, 0.55), 0.6],
+## Malzeme türleri: [kit malzemesi, ton, doygunluk]. Taze ocak taşı eski surdan açık ve tek renge yakındır.
+const TUR := {"tas": ["p12_a", Vector3(1.58, 1.50, 1.34), 0.50], "tas_h": ["p12_c", Vector3(1.22, 1.16, 1.03), 0.85], "kirik": ["p12_c", Vector3(0.62, 0.58, 0.50), 0.85], "moloz_kaya": ["p12_c", Vector3(0.60, 0.59, 0.55), 0.6],
 	"kereste": ["p12_c", Vector3(2.65, 2.35, 1.95), 1.0], "direk": ["p12_c", Vector3(1.75, 1.50, 1.20), 1.0], "ip": ["p14_v", Vector3(1.0, 1.0, 1.0), 0.9],
 	"demir": ["p14_v", Vector3(1.0, 1.0, 1.0), 0.8], "tunc": ["p14_v", Vector3(3.4, 2.5, 1.45), 1.0]}
 const GUNES := {"gunduz": Vector2(-44, 34), "ikindi": Vector2(-18, 160)}      # 33o'nun ekseninde +z doğu, +x güney: ağustosta kuşluk (kulenin deniz yüzü yan ışıkta), kasımda alçak ikindi
@@ -48,11 +49,13 @@ static func _hazir() -> bool:
 	return S3.k() != null and S3.tam(GEREK.map(_ad) + GEREK_BITKI.map(func(b: String) -> String: return S3.bitki(b)))
 
 
-## Parçanın kitteki adı: P11 parçası kitte "p11/<ad>", "<ad>" ya da "p11_<ad>" olabilir
+## Parçanın kitteki adı: "p11_kadirga#1" kitte "p11/kadirga_1" (ortak_al çeşidi ada yazar; çeşitsiz ad 0. çeşittir), eski kopyada "kadirga#1" ya da "p11_kadirga#1"
 static func _ad(ad: String) -> String:
-	if ad.begins_with("p11_"):
-		for q: String in ["p11/" + ad.trim_prefix("p11_"), ad.trim_prefix("p11_")]:
-			if S3.k() != null and S3.k().call("var_mi", q):
+	if ad.begins_with("p11_") and S3.k() != null:
+		var n := ad.trim_prefix("p11_")
+		var c := n.get_slice("#", 0) + "_" + (n.get_slice("#", 1) if "#" in n else "0")
+		for q: String in ["p11/" + c, c, "p11/" + n, n]:
+			if S3.k().call("var_mi", q):
 				return q
 	return ad
 
@@ -67,7 +70,7 @@ static func _kaynaklar() -> Array:
 	var kayit: Dictionary = S3.k().call("surum")
 	var kok: String = S3.k().get_script_constant_map().get("KOK", "")
 	var mal: Dictionary = kayit.get("malzeme", {})
-	for ad: String in ["p12_a", "p12_b", "p12_c", "p12_d", "p14_h", "p14_u", "p14_v", "bitki"]:
+	for ad: String in ["p12_a", "p12_b", "p12_c", "p12_d", "p14_h", "p14_u", "p14_v", "bitki", "p11_esya", "p11_kumas"]:
 		if mal.has(ad):
 			o.append(kok + String(mal[ad]["golgelendirici"]))
 			for d: String in mal[ad]["doku"].values():
@@ -306,52 +309,6 @@ static func _yuz(a: Ag, hat: PackedVector2Array, nor: PackedVector3Array, y0: fl
 					var n := nor[mini(i + j, nor.size() - 1)] if nor.size() == hat.size() else nor[i]
 					a.kose(Vector3(h.x, y, h.y), n, Vector3.UP.cross(n), 1.0, Vector2(s[i + j] / 8.0 + kay, va if y == ya else vb), Vector2((s[i + j] - s[s.size() - 1] * 0.5) / 16.0 + fposmod(tohum * 0.331, 0.6) - 0.3, y / 16.0), c)
 			a.I.append_array([o, o + 3, o + 2, o, o + 1, o + 3])
-
-
-## Yatık yüz (döşeme): x'te dilimli, z'de kuşak boyunda; kutu yereli
-static func _ust(a: Ag, xf: Transform3D, x0: float, x1: float, z0: float, z1: float, bant: String, tohum: int, ort := 0.9) -> void:
-	var boy: float = BANT[bant][3]
-	var n := maxi(1, ceili((z1 - z0) / boy))
-	for k in n:
-		var za := z1 - k * boy
-		var zb := maxf(z0, za - boy)
-		var u0 := fposmod(sin((k + tohum) * 78.233) * 437.5, 1.0)
-		var p := [xf * Vector3(x0, 0, za), xf * Vector3(x1, 0, za), xf * Vector3(x1, 0, zb), xf * Vector3(x0, 0, zb)]
-		var u := [Vector2(u0, _bv(bant, 0)), Vector2(u0 + (x1 - x0) / 8.0, _bv(bant, 0)), Vector2(u0 + (x1 - x0) / 8.0, _bv(bant, za - zb)), Vector2(u0, _bv(bant, za - zb))]
-		a.dort(p, u, [Color(ort, 0.1, 0.25, 0)])
-
-
-## Eski kutunun yerine aynı ölçüde örgülü kutu; `sirt` > 0: üstü hafif sırtlı (mazgal dişi yağmur tutmaz)
-static func _orgu_kutu(a: Ag, xf: Transform3D, b: Vector3, tohum: int, ref: float, yer := Callable(), sirt := 0.0, bant := "kesme") -> void:
-	var h := b * 0.5
-	var y0 := xf.origin.y - h.y
-	var y1 := xf.origin.y + h.y
-	var K := [Vector3(-h.x, 0, h.z), Vector3(h.x, 0, h.z), Vector3(h.x, 0, -h.z), Vector3(-h.x, 0, -h.z)]
-	for i in 4:
-		var p: Vector3 = xf * (K[i] as Vector3)
-		var q: Vector3 = xf * (K[(i + 1) % 4] as Vector3)
-		var hat := PackedVector2Array()
-		var m := maxi(1, roundi(p.distance_to(q) / 3.0))
-		for j in m + 1:
-			var r := p.lerp(q, float(j) / m)
-			hat.append(Vector2(r.x, r.z))
-		var n := (q - p).cross(Vector3.UP).normalized()
-		var nor := PackedVector3Array()
-		for j in m + 1:
-			nor.append(n)
-		_yuz(a, hat, nor, y0, y1, bant, tohum * 4 + i, yer, ref)
-	var ust := Transform3D(xf.basis, xf * Vector3(0, h.y, 0))
-	if sirt <= 0.0:
-		_ust(a, ust, -h.x, h.x, -h.z, h.z, bant, tohum)
-		return
-	var g := 0.05                      # sırtlı kapak taşı: dört yana hafif taşar
-	for i in 4:
-		var p: Vector3 = ust * ((K[i] as Vector3) * Vector3(1 + g / h.x, 0, 1 + g / h.z))
-		var q: Vector3 = ust * ((K[(i + 1) % 4] as Vector3) * Vector3(1 + g / h.x, 0, 1 + g / h.z))
-		var t := ust * Vector3(0, sirt, 0)
-		var pk: float = _bv(bant, 0.60)
-		var u0 := fposmod(tohum * 0.137 + i * 0.21, 1.0)
-		a.dort([p, q, q.lerp(t, 0.92), p.lerp(t, 0.92)], [Vector2(u0, pk), Vector2(u0 + p.distance_to(q) / 8.0, pk), Vector2(u0 + p.distance_to(q) / 8.0, _bv(bant, 0.60 + h.x)), Vector2(u0, _bv(bant, 0.60 + h.x))], [Color(0.96, 0.05, 0.1, 0)])
 
 
 static func _goz_uv(r: Array, ters: int) -> Array:
@@ -710,7 +667,6 @@ static func _sirala(s: Is) -> void:
 	s.is_ver("asya", func() -> Array: return _asya_hesap().map(_arazi_ag))
 	s.is_ver("su", _su_ag.bind(Vector2(360, 181.5), 2.0))
 	s.is_ver("asinma", _asinma_hesap)
-	s.is_ver("hisar", func() -> Dictionary: return _pisir(_hisar_hesap(K)))
 	s.is_ver("iskele", func() -> Dictionary: return _pisir(_iskele_hesap()))
 	s.is_ver("rihtim", func() -> Dictionary: return _pisir(_rihtim_hesap()))
 	s.is_ver("serpme", _serpme_hesap)
@@ -726,20 +682,22 @@ static func _sirala(s: Is) -> void:
 		s.ekle("asya", _arazi_koy.bind(s, "asya", i))
 	for tur: String in TUR:
 		s.ekle("", _m.bind(tur))
-	for ad: String in ["hisar", "iskele", "rihtim"]:
+	var H := _hisar_yer(K)
+	for ad: String in H:
+		s.ekle("", _hisar_koy.bind(s, ad, H[ad]))
+	for ad: String in ["iskele", "rihtim"]:
 		for i in ORGU.size():
 			s.ekle(ad, _orgu_koy.bind(s, ad, i))
 	for i in 6:
 		s.ekle("serpme", _serpme_koy.bind(s, i))
 	for q: Array in _esya_listesi():
 		for k in 3:                          # kademe kademe: kitin sahnesini kurmak bir kareye üç kez binmesin
-			s.ekle("", _parca.bindv([s] + q + ([] if q.size() > 4 else [true]) + [1.0, k]))
+			s.ekle("", _parca.bindv([s] + q + ([] if q.size() > 4 else [true]) + [k]))
 	for i in BITKI.size():
 		s.ekle("bitki", _bitki_koy.bind(s, i))
 	for i in 8:
 		s.ekle("", _eski_ordu.bind(s, i))
-	for i in 15:
-		s.ekle("", _anadolu_hisari.bind(s, i))
+	s.ekle("", _anadolu_hisari.bind(s))
 	for i in 14:
 		s.ekle("", _evler.bind(s, i))
 	s.ekle("oynar", _oynar_koy.bind(s))
@@ -818,8 +776,8 @@ static func _dugum(ana: Node3D, m: Mesh, xf := Transform3D.IDENTITY, golge := tr
 	return mi
 
 
-## Kitin parçası, üç kademe (s0, s1: geçiş uzaklığı m); ton < 1: koyu, eski taş
-static func _parca(ana: Node3D, ad: String, xf: Transform3D, s0 := 24.0, s1 := 110.0, golge := true, ton := 1.0, yalniz := -1) -> void:
+## Kitin parçası, üç kademe (s0, s1: geçiş uzaklığı m); yalniz: tek kademe
+static func _parca(ana: Node3D, ad: String, xf: Transform3D, s0 := 24.0, s1 := 110.0, golge := true, yalniz := -1) -> void:
 	var r := [0.0, s0, s1, 0.0]
 	for i in 3 if yalniz < 0 else [yalniz]:
 		if s0 <= 0.0 and i == 0:
@@ -830,16 +788,6 @@ static func _parca(ana: Node3D, ad: String, xf: Transform3D, s0 := 24.0, s1 := 1
 		var mi := _dugum(ana, m, xf, golge and i < 2, "%s_k%d" % [ad.replace("#", "_"), i])
 		mi.visibility_range_begin = r[i] if s0 > 0.0 or i > 1 else 0.0
 		mi.visibility_range_end = r[i + 1]
-		if ton < 1.0:
-			for y in m.get_surface_count():
-				mi.set_surface_override_material(y, _koyu(m.surface_get_material(y), ton))
-
-
-static func _koyu(m: Material, ton: float) -> Material:
-	for ad: String in ["p12_a", "p12_b", "p12_c", "p14_h", "p14_u"]:
-		if _kit_mal(ad) == m:
-			return _tonlu(ad, Vector3(1.0, 0.97, 0.90) * ton, 0.72)
-	return m
 
 
 # ================================================================ su ve zemin
@@ -1076,7 +1024,7 @@ static func _zemin_kur(s: Is) -> void:
 
 # ================================================================ hisar, iskele, rıhtım (hesap iş parçacığında)
 
-const ORGU := ["tas", "tas_h", "moloz", "kereste", "direk", "ip"]
+const ORGU := ["tas", "tas_h", "kereste", "direk", "ip"]
 static func _orgu_koy(s: Is, ad: String, i: int) -> void:
 	var a: ArrayMesh = (s.d[ad] as Dictionary).get(ORGU[i])
 	if a != null:
@@ -1084,67 +1032,37 @@ static func _orgu_koy(s: Is, ad: String, i: int) -> void:
 		_dugum(s, a, Transform3D.IDENTITY, true, "%s_%s" % [ad, ORGU[i]])
 
 
-static func _halka(a: Ag, c: Vector3, r: float, seg: int, y0: float, y1: float, tohum: int) -> void:
-	var hat := PackedVector2Array()
-	var nor := PackedVector3Array()
-	for i in seg + 1:
-		var w := TAU * i / seg + 0.03
-		hat.append(Vector2(c.x + sin(w) * r, c.z + cos(w) * r))
-		nor.append(Vector3(sin(w), 0, cos(w)))
-	_yuz(a, hat, nor, y0, y1, "kesme", tohum, _eski_y)
-
-
-static func _hisar_hesap(K: Array) -> Dictionary:
-	var a := Ag.new()
-	var h := Ag.new()
-	var mo := Ag.new()
-	var T := Bogaz.TOWER
-	_halka(a, T, Bogaz.TOWER_R, 44, -0.5, Bogaz.TOP_Y, 3)
-	# Kulenin üstü: taş döşeme, iki metrelik şeritler dairenin kirişiyle biter
-	for k in 9:
-		var za := Bogaz.TOWER_R - k * 2.0
-		var zb := za - 2.0
-		var xa := maxf(0.02, sqrt(maxf(0.0, 81.0 - za * za)))
-		var xb := maxf(0.02, sqrt(maxf(0.0, 81.0 - zb * zb)))
-		var y := Bogaz.TOP_Y
-		var P := [T + Vector3(-xa, y, za), T + Vector3(xa, y, za), T + Vector3(xb, y, zb), T + Vector3(-xb, y, zb)]
-		var u := []
-		for i in 4:
-			u.append(Vector2((P[i] as Vector3).x / 8.0 + k * 0.37, _bv("kesme", 0.0 if i < 2 else 2.0)))
-		a.dort(P, u, [Color(0.86, 0.1, 0.35, 0)], Vector3.UP)
-	# Eski kutular: mazgal dişi, taş sırası, perde dilimleri ve dişleri aynı yerde
+## P17'nin Rumeli Hisarı parçaları (bogaz.gd ölçüsüne üretildi: yerel −z dış yüz, y 0 rıhtım): ad → yerler
+static func _hisar_yer(K: Array) -> Dictionary:
+	var tab := Vector3(Bogaz.TOWER.x, Bogaz.QUAY_Y, Bogaz.TOWER.z)
+	var o := {"rumeli_kule": [_t(tab, 180.0)], "rumeli_bas_halil": [_t(tab + Vector3(0, 11, 0), 180.0)], "rumeli_sur": [], "rumeli_sur_yarim": []}
+	# Zağanos ve Saruca kuleleri: eski silindirin yarıçapında iki gövde, üstünde yarım tepe
+	for q: Array in [[Vector3(78.0, 0, -66.0), 7.5, 22.0, "rumeli_bas_zaganos"], [Vector3(-76.0, 0, -60.0), 7.0, 20.0, "rumeli_bas_saruca"]]:
+		var k: float = q[1] / Bogaz.TOWER_R
+		var c: Vector3 = q[0]
+		var ust: float = Bogaz.ground_y(c.x, c.z) + float(q[2]) - 1.0
+		for i in 2:
+			o["rumeli_kule"].append(_t(Vector3(c.x, ust - 11.0 * k * (i + 1), c.z), 180.0, k))
+		o[q[3]] = [_t(Vector3(c.x, ust, c.z), 180.0, k)]
+	# Perde duvar: eski yirmi kutunun yerinde birer dilim, yürüyüş yolu kutunun üstünde; her kolun ucundaki ikisi yarım
 	var no := 0
 	for q: Array in K:
-		var xf: Transform3D = q[0]
 		var b: Vector3 = q[1]
+		if not (is_equal_approx(b.x, 3.0) and b.y > 5.0):
+			continue
+		var xf: Transform3D = q[0]
 		no += 1
-		if b.is_equal_approx(Vector3(1.3, 1.2, 0.9)):
-			_orgu_kutu(a, xf, b, no, Bogaz.TOP_Y, func(_x: float, _z: float) -> float: return Bogaz.TOP_Y - 0.6, 0.16)
-		elif b.is_equal_approx(Vector3(7.0, 0.3, 1.0)):
-			for i in 9:      # yuvanın altındaki sıra: dokuz yontma taş
-				_blok(h, xf * _t(Vector3(-3.11 + i * 0.778, 0, 0)), Vector3(0.765, 0.3, 1.0), no + i, 0.9)
-		elif is_equal_approx(b.x, 3.0) and b.y > 5.0:
-			_orgu_kutu(a, xf, b, no, 0.0, _eski_y)
-		elif b.is_equal_approx(Vector3(3.2, 1.1, 1.0)):
-			var ref := xf.origin.y - 0.55
-			_orgu_kutu(a, xf, b, no, ref, func(_x: float, _z: float) -> float: return ref - 0.8, 0.2)
-	# Zağanos ve Saruca kuleleri: gövde eski ölçüde, üstünde yarım kalmış sıralar
-	for q: Array in [[Vector3(78.0, 0, -66.0), 7.5, 22.0, 11], [Vector3(-76.0, 0, -60.0), 7.0, 20.0, 12]]:
-		var c: Vector3 = q[0]
-		var r: float = q[1]
-		var gy := Bogaz.ground_y(c.x, c.z)
-		var ust: float = gy + float(q[2]) - 1.0
-		_halka(a, c, r, 34, gy - 3.0, ust, q[3])
-		_ust(mo, _t(Vector3(c.x, ust, c.z)), -r * 0.86, r * 0.86, -r * 0.5, r * 0.5, "moloz", 5, 0.7)
-		var n := 30
-		for i in n:
-			var w := TAU * (i + 0.5) / n
-			var yk := 0.29 * roundf(4.2 + 3.6 * sin(w + 1.2) + 1.3 * sin(w * 3.0) + 0.8 * sin(i * 12.9))
-			if yk < 0.25:
-				continue
-			_orgu_kutu(a, Transform3D(Basis(Vector3.UP, w), Vector3(c.x + sin(w) * (r - 0.85), ust + yk * 0.5, c.z + cos(w) * (r - 0.85))), Vector3(TAU * r / n + 0.12, yk, 1.7),
-				40 + i, ust, func(_x: float, _z: float) -> float: return ust - 2.0)
-	return {"tas": a, "tas_h": h, "moloz": mo}
+		var x := xf.basis.z.normalized()
+		var z := x.cross(Vector3.UP)
+		if z.z > 0.0:
+			x = -x
+			z = -z
+		o["rumeli_sur_yarim" if no % 10 in [9, 0] else "rumeli_sur"].append(Transform3D(Basis(x * (b.z / 7.0), Vector3.UP, z), xf.origin + Vector3(0, b.y * 0.5 - 9.0, 0)))
+	return o
+
+
+static func _hisar_koy(s: Is, ad: String, X: Array) -> void:
+	_coklu(s, "Hisar_" + ad, S3.k().call("ag", ad, 0), _tampon(X, []), true)
 
 
 ## Bağ: direklerin kesiştiği yerde halat sarımı
@@ -1633,29 +1551,16 @@ static func _eski_ordu(s: Is, i: int) -> void:
 
 # ================================================================ Anadolu yakası
 
-## Anadolu Hisarı (1394): kare iç kule, alçak dış sur, köşe kuleleri; koyu, eski taş (P17-C gelince o)
-static func _anadolu_hisari(s: Is, i: int) -> void:
-	const K := 0.95
-	var g := Vector3(-40.0, maxf(asya_y(-40.0, 533.0), 0.6), 536.0)
-	if i == 0:
-		_parca(s, "galata_sur_kule", _t(g + Vector3(0, -1.0, 2.0), 0.0, 1.75), 0.0, 800.0, false, K)
-	elif i < 5:
-		var sx := -1.0 if i % 2 == 0 else 1.0
-		var sz := -1.0 if i < 3 else 1.0
-		_parca(s, "galata_sur_kule", _t(g + Vector3(sx * 24.0, -1.2, sz * 16.0), 0.0 if sz < 0.0 else 180.0, 0.92), 0.0, 800.0, false, K)
-	elif i < 11:
-		var sz := -1.0 if i < 8 else 1.0
-		_parca(s, "galata_sur_dilim", _t(g + Vector3(((i - 5) % 3 - 1) * 16.0, -1.0, sz * 16.0), 0.0 if sz < 0.0 else 180.0, 1.23), 0.0, 800.0, false, K)
-	else:
-		var sx := -1.0 if i < 13 else 1.0
-		_parca(s, "galata_sur_dilim", _t(g + Vector3(sx * 24.0, -1.0, ((i - 11) % 2 - 0.5) * 16.0), -90.0 * sx, 1.23), 0.0, 800.0, false, K)
+## Anadolu Hisarı (1394): P17'nin parçası, kapısı ve alçak dış suru denize (−z) bakar
+static func _anadolu_hisari(s: Is) -> void:
+	_dugum(s, S3.k().call("ag", "anadolu_hisari", 1), _t(Vector3(-40.0, maxf(asya_y(-40.0, 533.0), 0.6) - 0.2, 534.0)), true, "AnadoluHisari")
 
 
 ## Göksu ağzındaki köy: on dört ev, dere boyunda iki sıra (eski prizma evlerin yeri)
 static func _evler(s: Is, i: int) -> void:
 	var x := 34.0 + (i % 7) * 13.0 + 3.5 * sin(i * 12.9)
 	var z := 538.0 + float(i / 7) * 17.0 + 3.0 * sin(i * 7.7)
-	_parca(s, GEREK[GEREK.size() - 3 + i % 3], _t(Vector3(x, asya_y(x, z) - 0.25, z), 180.0 + 14.0 * sin(i * 5.1)), 0.0, 800.0, false)
+	_parca(s, ["ev_9_sira", "ev_44_sira", "ev_50_sira"][i % 3], _t(Vector3(x, asya_y(x, z) - 0.25, z), 180.0 + 14.0 * sin(i * 5.1)), 0.0, 800.0, false)
 
 
 # ================================================================ oynayan parçalar: yeni ağ eski düğümün altında
