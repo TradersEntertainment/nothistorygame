@@ -99,6 +99,7 @@ static func build(parent: Node3D, gece_ := false, merkez_ := Vector3.ZERO) -> No
 
 func _kur() -> void:
 	var t0 := Time.get_ticks_usec()
+	C_TASLIK = C_TASLIK_P10 if SemtZemin.acik() else Color("948a74")
 	if gok_kur:
 		_gok()
 	_deniz()
@@ -423,7 +424,7 @@ func _kirp(st: Dictionary, tri: Array, aday: Array, x0: float, z0: float, cell: 
 ## ZEMİN (scripts/level/zemin.gd): v2 arazisinin malzemesi (Zemin.v2_malzeme); eski bölümlerle paylaşılmaz (deniz
 ## seviyesi ve aşınma maskesi v2'nin kendi uzayında, yöre Trakya).
 func _zemin_mat() -> ShaderMaterial:
-	var m := SemtZemin.tak(load("res://scripts/level/zemin.gd").v2_malzeme(), "v2", {"alfa_ciplak": 1.0})
+	var m := SemtZemin.tak(load("res://scripts/level/zemin.gd").v2_malzeme(), "v2", {"alfa_ciplak": 1.0, "cakil_pay": 0.38})
 	# Sur dibi eteği bu malzemenin KOPYASINI kullanır: kopya, GorselDil araziyi yerinde çevirmeden önce alınmalı. Sonra alınırsa
 	# kural ikinci kez eklenir, gölgelendirici derlenmez ("Redefinition of 'b9_sat'") ve etek bembeyaz çizilir (kanca 1b-5).
 	SemtZemin.tak(preload("res://scripts/world/ist/sur_oturtma_ag.gd").etek_malzeme(), "etek")
@@ -433,8 +434,9 @@ func _zemin_mat() -> ShaderMaterial:
 ## ZEMİN yer örtüsü (ot tutamı, çiçek, taş, dal, birikinti): izleyicinin 48 m çevresinde akışlı, çarpışmasız; yerleşik
 ## mahallelerde (döşeli sokak, çarşı) yok, açık arazide (kır, bostan, harabe, ordugâh, sur dışı) var.
 func _zemin_ortu() -> void:
+	var SemtOrtu: GDScript = load("res://scripts/world/ist/semt/semt_ortu.gd")
 	var yerlesik := ["carsi", "sik", "liman", "sur_dibi", "koy", "hipodrom", "saray"]
-	load("res://scripts/level/zemin.gd").ortu_ekle(self, Rect2(-100000.0, -100000.0, 200000.0, 200000.0),
+	(SemtOrtu if SemtOrtu.acik() else load("res://scripts/level/zemin.gd")).ortu_ekle(self, Rect2(-100000.0, -100000.0, 200000.0, 200000.0),
 		func(x: float, z: float) -> float: return IstGeo.h(x, z),
 		func(x: float, z: float) -> Color: return _renk(x, z, IstGeo.h(x, z), 0.0),
 		{"temas": false, "yogunluk": 0.8, "tut": func(x: float, z: float) -> bool: return not (String(_mah(x, z).get("tur", "")) in yerlesik) and IstGeo.h(x, z) > 0.4 and not _sur_kusak(x, z)})
@@ -462,7 +464,9 @@ const C_CAYIR := Color("6c8644")
 const C_KURU := Color("9a8c5c")
 const C_TOPRAK := Color("94805e")
 const C_CIGNEN := Color("86735a")
-const C_TASLIK := Color("948a74")
+static var C_TASLIK := Color("948a74")
+## P10 toprağında gri ipucu bütün lekeyi çakıla çevirir; şehrin taşlığı orada tozlu topraktır, çakılı gölgelendirici serper
+const C_TASLIK_P10 := Color("8f7c5c")
 const C_KUM := Color("c2ae80")
 const C_BOSTAN := Color("627e46")
 const C_TABAN := Color("6a7a68")

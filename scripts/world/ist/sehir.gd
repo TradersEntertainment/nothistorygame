@@ -18,6 +18,8 @@ const SemtKur := preload("res://scripts/world/ist/semt/semt_kur.gd")
 const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
 const SemtKademe := preload("res://scripts/world/ist/semt/semt_kademe.gd")
 const SemtBitki := preload("res://scripts/world/ist/semt/semt_bitki.gd")
+const SemtEv := preload("res://scripts/world/ist/semt/semt_ev.gd")
+var _semt_ev: Array = []             # açık semtin kit evleri [v, tip, Transform3D] (KARAR 11)
 var _semt_agac: Array = []           # açık semtin ağaçları [tür, Transform3D]
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
@@ -959,7 +961,7 @@ func _layers(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 func _mesh_for(key: String, lod: int) -> Mesh:
 	LoadingScreen.nabiz("sehir_923")
 	var p := key.split("|")
-	if key.ends_with("|p9"):
+	if key.ends_with("|p9") or (key.ends_with("|kit") and lod < 2):       # yakını ve ortası kitten; uzak birleşik ağ ve çarpışma burada
 		return null
 	if key == "kaide":
 		if _kaide_mesh == null:
@@ -1257,6 +1259,9 @@ func _add(g0: Dictionary, g1: Dictionary, g2: Dictionary, key: String, xf: Trans
 	if v2 and key.begins_with("ag|") and SemtBitki.acik(Vector2(xf.origin.x, xf.origin.z)):
 		_semt_agac.append([key.substr(3), xf])       # çizimi P9 (semt_bitki.gd), gövde çarpışması bu hücrede aynı
 		key += "|p9"
+	if v2 and key.begins_with("ev|") and SemtEv.acik(int(key.get_slice("|", 1)), key.get_slice("|", 2), Vector2(xf.origin.x, xf.origin.z)):
+		_semt_ev.append([int(key.get_slice("|", 1)), key.get_slice("|", 2), xf])
+		key += "|kit"
 	for pair: Array in [[g0, CELL0], [g1, CELL1], [g2, CELL2]]:
 		var g: Dictionary = pair[0]
 		var ck := Vector2i(floori(xf.origin.x / pair[1]), floori(xf.origin.z / pair[1]))
@@ -3600,6 +3605,7 @@ func _sehir_dokusu_v2() -> void:
 	sokak = IstSokak.new()
 	sokak.build(foot, bands, gates)
 	print("ISTSOKAK ", sokak.stats)
+	SemtEv.sira_sec(sokak.houses)
 	var g0 := {}
 	var g1 := {}
 	var g2 := {}
@@ -3847,6 +3853,8 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 	var ton := SemtTon.acik()
 	SemtBitki.diz(self, _semt_agac)
 	_semt_agac.clear()
+	SemtEv.diz(self, _semt_ev)
+	_semt_ev.clear()
 	IstEvModel.hazirla(g1, _isik)            # G29: ev3 model eşlemesi (ya hep ya hiç) + gece pencere levhaları modele
 	for ck: Vector2i in g2:
 		LoadingScreen.nabiz("sehir_3481")

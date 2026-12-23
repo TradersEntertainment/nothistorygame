@@ -66,6 +66,7 @@ uniform vec3 zemin = vec3(0.30, 0.26, 0.20);
 uniform vec3 gunes = vec3(0.0);     // güneşe doğru birim yön (dünya); 0: uzak çalı gölgesi çizilmez
 uniform float poz = 1.0;
 uniform vec3 gunes_carpan = vec3(1.0);
+uniform float cakil_pay = 0.75;      // serpme çakıl öbeğinin üst sınırı (şehirde kısık)
 uniform float son = 1.0;
 uniform float golgeli = 1.0;
 uniform float isik_var = 0.0;       // 1: ortam ışığı yukarıdaki üç renkten; 0: motorun ortam ışığı
@@ -688,7 +689,7 @@ void fragment() {
 	w[8] = zc * (1.0 - zt);
 	w[4] = zt;
 	// çakıl ve çamur öbeği
-	float cak = smoothstep(0.60, 0.74, (1.0 - O.y) * 0.55 + W.y * 0.45 + gri * 0.25) * 0.75;
+	float cak = smoothstep(0.60, 0.74, (1.0 - O.y) * 0.55 + W.y * 0.45 + gri * 0.25) * cakil_pay;
 	float cam = smoothstep(0.62, 0.90, nem * 0.6 + (1.0 - Q.y) * 0.45 + cignenme * 0.12 + bukme * 0.25 + tn.y * 0.22) * 0.85;
 	for (int i = 0; i < 9; i++) { w[i] *= (1.0 - cak) * (1.0 - cam); }
 	w[4] += cak * (1.0 - cam);
