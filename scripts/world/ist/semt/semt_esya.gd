@@ -61,8 +61,26 @@ static func ayir(liste: Array, boyu: Callable, eski: Array) -> Array:
 		if ad != id:
 			var eb: Vector3 = boyu.call(id)
 			ol *= clampf(SIGMA * maxf(maxf(eb.x, eb.z), 0.35) / maxf(b.x, b.z), 0.55, 1.0)
-		o.append([ad, Transform3D(xf.basis.rotated(Vector3.UP, 0.25 * (float(h % 37) / 18.0 - 1.0)).scaled(Vector3.ONE * ol), xf.origin)])
+		var yx := Transform3D(xf.basis.rotated(Vector3.UP, 0.25 * (float(h % 37) / 18.0 - 1.0)).scaled(Vector3.ONE * ol), xf.origin)
+		# yamaçta: en alçak köşeye oturur; dört köşe arası 0,35 m'den çoksa konmaz (düz tabanlı eşya havada kalırdı)
+		var alt := INF
+		var ust := -INF
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var w := yx * Vector3(q.x * b.x * 0.5, 0.0, q.y * b.z * 0.5)
+			var wy := _zemin(w.x, w.z)
+			alt = minf(alt, wy)
+			ust = maxf(ust, wy)
+		if ust - alt > 0.35:
+			continue
+		yx.origin.y = alt
+		o.append([ad, yx])
 	return o
+
+
+static func _zemin(x: float, z: float) -> float:
+	if IstMahalleDoku.aktif != null and is_instance_valid(IstMahalleDoku.aktif):
+		return IstMahalleDoku.aktif._zy(x, z)
+	return IstGeo.h(x, z)
 
 
 ## Birleşik hücre ağları: k0 [orta] m'ye dek, k1 [uzak] m'ye dek. Yalnız ist3d ailesi (aynı köşe biçimi)

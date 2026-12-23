@@ -35,6 +35,7 @@ static func _izgara() -> void:
 const LOD_CELL := [6.0, 12.0, 24.0, 48.0]
 const LOD_DIST := [150.0, 700.0, 1900.0]
 const LOD_HYST := 40.0
+const LOD_YAKIN_SEMT := 300.0        # semt açıkken sokak katmanı 6 m ızgaraya oturur (mahalle_doku.gd _zy): yakın kademe daha uzağa
 ## Dış halka (veri sınırına kadar) hücre boyu
 const OUT_CELL := 64.0
 ## Etek derinliği (ayrıntı düzeyleri arası çatlak örtüsü)
@@ -57,6 +58,7 @@ var merkez := Vector3.ZERO
 ## İzlenen düğüm (oyuncu ya da kamera); yoksa etkin kamera
 var izle: Node3D = null
 
+var _semt_acik := false
 var _chunks := {}             # Vector2i → {"mi": MeshInstance3D, "lod": int}
 var _jobs: Array = []         # [anahtar, lod]
 var _job: Dictionary = {}     # yürüyen iş
@@ -99,7 +101,8 @@ static func build(parent: Node3D, gece_ := false, merkez_ := Vector3.ZERO) -> No
 
 func _kur() -> void:
 	var t0 := Time.get_ticks_usec()
-	C_TASLIK = C_TASLIK_P10 if SemtZemin.acik() else Color("948a74")
+	_semt_acik = SemtZemin.acik()
+	C_TASLIK = C_TASLIK_P10 if _semt_acik else Color("948a74")
 	if gok_kur:
 		_gok()
 	_deniz()
@@ -187,7 +190,7 @@ func _istenen_lod(k: Vector2i, p: Vector3, simdiki: int) -> int:
 	var d := sqrt(dx * dx + dz * dz) + maxf(p.y - 40.0, 0.0) * 0.6
 	var l := 3
 	for i in LOD_DIST.size():
-		var lim: float = LOD_DIST[i]
+		var lim: float = LOD_YAKIN_SEMT if i == 0 and _semt_acik else LOD_DIST[i]
 		if simdiki >= 0 and simdiki <= i:
 			lim += LOD_HYST
 		if d < lim:

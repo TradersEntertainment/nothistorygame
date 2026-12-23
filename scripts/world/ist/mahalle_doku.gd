@@ -144,6 +144,8 @@ func _izgaralar() -> void:
 func _zy(x: float, z: float) -> float:
 	var y := IstGeo.h(x, z)
 	y = maxf(y, _bol_h(_yh6, 6.0, _gn.x, x, z))
+	if SemtBayrak.var_mi():             # semt açıkken arazi 300 m'ye dek 6 m ızgarada (dunya.gd): 12 ve 24 m'nin payı sokağı yamaçta 4 m'ye dek havaya kaldırıyordu
+		return y + 0.06
 	y = maxf(y, _bol_h(_yh12, 12.0, _gn.y, x, z))
 	y = maxf(y, _bol_h(_yh24, 24.0, _gn.z, x, z))
 	return y + 0.06
