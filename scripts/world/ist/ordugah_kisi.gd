@@ -213,8 +213,9 @@ static func _figmat() -> StandardMaterial3D:
 		_fmat.vertex_color_use_as_albedo = true
 		_fmat.vertex_color_is_srgb = true
 		_fmat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_fmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		_fmat.roughness = 1.0
+		preload("res://scripts/npc/kisi_isik.gd").uygula(_fmat)      # yakındaki modelle aynı ışık (uzaklaşınca ton atlamasın)
+		_fmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	return _fmat
 
 

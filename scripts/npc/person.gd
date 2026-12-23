@@ -586,6 +586,8 @@ func _berretta() -> void:
 func set_activity(a: String) -> void:
 	if a != activity:
 		_drop_tools()
+		if activity.begins_with("sit") and not a.begins_with("sit"):
+			_kalkti = _t
 	activity = a
 	if rig:
 		rig.activity = a
@@ -608,6 +610,7 @@ func set_activity(a: String) -> void:
 			# Kamış kalem: ucu -Y'de (GDeri avuçtan sayfaya doğrultur); bebekte eski açısı
 			var pc := Props.cyl(pen, 0.005, 0.16, Vector3(0, -0.04, 0), Color("6a4a2c"), Vector3.ZERO, 6, 0.0015)
 			pc.name = "Kamis"
+			EsyaModel.k38_el(pen, "kamis_kalem", Transform3D(Basis.IDENTITY, Vector3(0, -0.02, 0)))
 			pen.rotation_degrees = Vector3(70, 0, 0)
 			Props.strip_outlines(pen)
 			_tools = [book, pen]
@@ -626,6 +629,13 @@ func set_activity(a: String) -> void:
 			Props.cyl(stick, 0.016, 0.62, Vector3(0, 0.22, 0), Color("b89a6a"), Vector3.ZERO, 6)
 			_tip = Props.cyl(stick, 0.016, 0.1, Vector3(0, 0.58, 0), Color("e8d8b0"), Vector3.ZERO, 6, 0.004)
 			_tip.scale = Vector3(1.0, 0.4, 1.0)
+			if EsyaModel.k38_el(stick, "yontma_sopasi") != null:
+				# Ucun kökü sopanın kesik ağzında: yontuldukça (_tip.scale.y) dibinden uzar
+				_tip = Node3D.new()
+				stick.add_child(_tip)
+				_tip.position = Vector3(0, 0.525, 0)
+				_tip.scale = Vector3(1.0, 0.4, 1.0)
+				EsyaModel.k38_el(_tip, "sopa_ucu")
 			Props.strip_outlines(stick)       # 0.99.139: soyulmuş dal; kara dış çizgi eski üsluptu (gerçek modeller arasında)
 			stick.set_meta("esya_tur", "sopa")
 			_tools = [knife, stick]
@@ -636,6 +646,25 @@ func set_activity(a: String) -> void:
 			book.position = Vector3(0, 0.8, 0.33)
 			book.rotation_degrees = Vector3(-38, 0, 0)
 			_tools = [book]
+
+
+## G37 YANA ÇEKİLME (31o, saf kalkarken): yoldan geçen her kişi kenardakini ayrı ayrı itiyordu; birkaçı aynı karede itince kök
+## tek karede 20 cm kayıyor, yerden kalkmakta olan (ayağı henüz altında değil) da itiliyordu. Bir karedeki itişlerin toplamı
+## tek yürüyenin adımını geçmez; oturan gibi, oturduğu yerden kalkmakta olan da itilmez (KALKIS_BEKLE sn). GDERI_ITIS0=1: eskisi
+static var _itis37 := not OS.has_environment("GDERI_ITIS0")
+const KALKIS_BEKLE := 1.0
+var _kalkti := -9.0
+var _itis_kare := -1
+var _itis_top := Vector3.ZERO
+
+func _itis_kis(adim: Vector3, en: float) -> Vector3:
+	var k := Engine.get_process_frames()
+	if k != _itis_kare:
+		_itis_kare = k
+		_itis_top = Vector3.ZERO
+	var yeni := (_itis_top + adim).limit_length(maxf(en, _itis_top.length()))
+	var d := yeni - _itis_top
+	return d if d.length() > 0.0005 else Vector3.ZERO
 
 
 var _tools: Array[Node3D] = []
@@ -1240,7 +1269,8 @@ func _clear_way(delta: float) -> void:
 		var o := n as Person
 		# Havadaki (sevinçle sıçrayan, "airborne") yana çekilemez: ayağı yerde değil
 		if o == null or o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
-				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self):
+				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
+				or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE):
 			continue
 		var rel := Vector3(o.global_position.x - gp.x, 0, o.global_position.z - gp.z)
 		if absf(o.global_position.y - gp.y) > 1.2 or rel.length() > reach + 1.2:
@@ -1254,6 +1284,10 @@ func _clear_way(delta: float) -> void:
 			continue
 		var side := side_v.normalized() if off > 0.05 else dir.cross(Vector3.UP)
 		var step := side * minf(reach - off, maxf(spd, 1.2) * 1.6 * dt)
+		if _itis37:
+			step = o._itis_kis(step, maxf(spd, 1.2) * 1.6 * dt)
+			if step == Vector3.ZERO:
+				continue
 		# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
 		# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
 		# Dövüşen düellocu itilmez.
@@ -1273,6 +1307,7 @@ func _clear_way(delta: float) -> void:
 		if Unclip.in_solid(o, mover.global_position + step, 0.17) and not Unclip.in_solid(o, mover.global_position, 0.17):
 			continue          # adım ışının ötesinde bir katının (sur, siper) içine girerdi
 		mover.global_position += step
+		o._itis_top += step
 		# İtilmek yürümek değildir: kayma, itilenin kendi yer değişiminden (gövde yönü, bakış, yürüme eşiği) sayılmasın
 		if mover == o:
 			o.discount_move(step)
@@ -1575,6 +1610,11 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			var ll := OmniLight3D.new()
 			ll.name = "Light"
 			ll.position = Vector3(0, 0.12, 0.15)
+			# G38: pişmiş toprak kandil modeli gerçek boyda (~22 cm; ilkeli 45 cm'di), kulpu tutuş noktasında, alev emziğin ağzında
+			if EsyaModel.k38(lp, "esya_kandil", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "keep": ["Flame"],
+					"kutu": AABB(Vector3(-0.06, -0.022, -0.16), Vector3(0.12, 0.08, 0.16))}) != null:
+				fl.scale = Vector3.ONE * 0.55
+				fl.position = Vector3(0, 0.033, -0.012)
 			ll.light_color = Color("ffb060")
 			ll.light_energy = 1.8
 			ll.omni_range = 5.5
@@ -1592,6 +1632,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			var lens := Props.cyl(fz, 0.034, 0.008, Vector3(0, -0.181, 0), Color("fff4d0"), Vector3.ZERO, 10)
 			lens.material_override = Props.mat(Color("fff4d0"), 3.0, false, "", false)
 			lens.name = "Lens"
+			EsyaModel.k38(fz, "esya_el_feneri", {"ana": "-y", "k": Vector3(0, 1, 0), "y": "merkez", "keep": ["Lens"]})
 			if rig:
 				rig.beam_arm = true
 		"cross":
@@ -1607,6 +1648,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			Props.box(cr, Vector3(0.34, 0.05, 0.04), Vector3(0, 2.28, 0), Color("d8b048"))
 			for q: Vector3 in [Vector3(0, 2.46, 0), Vector3(0.18, 2.28, 0), Vector3(-0.18, 2.28, 0), Vector3(0, 1.96, 0)]:
 				Props.ball(cr, 0.035, q, Color("e8c860"), Vector3.ONE, 6)
+			EsyaModel.k38_el(cr, "alay_haci")
 		"censer":
 			# Buhurdan: üç zincirle asılı, delikli kapaklı bronz kap; tütsü dumanı
 			var cs := Node3D.new()
@@ -1635,6 +1677,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 					Props.ball(cs, 0.058, Vector3(0, -0.455, 0), Color("7a5620"), Vector3(1, 0.7, 1), 16),
 					Props.ball(cs, 0.014, Vector3(0, -0.41, 0), Color("7a5620"), Vector3.ONE, 8)]:
 				parca.material_override = bronz
+			EsyaModel.k38_el(cs, "buhurdan")
 			# 0.99.141 (Fable: zincirlerin arasında kara levha): ince zincirlerin konturu kalın kara şerit gibi görünüyordu
 			Props.strip_outlines(cs)
 			var sm := CPUParticles3D.new()
@@ -1680,6 +1723,9 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			gl.material_override = Props.mat(Color("ffcf80"), 1.6, true, "", false)
 			var fl := Props.ball(fn, 0.03, top + Vector3(0, -0.02, 0), Color("fff0b0"), Vector3(1, 2.0, 1), 6)
 			fl.material_override = Props.mat(Color("fff0b0"), 4.0, false, "", false)
+			gl.name = "Cam"
+			fl.name = "Alev"
+			EsyaModel.k38_el(fn, "alay_feneri", Transform3D.IDENTITY, {"keep": ["Cam", "Alev"]})
 			var ll := OmniLight3D.new()
 			ll.position = top
 			ll.light_color = Color("ffb868")
@@ -1705,6 +1751,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			_elbow_r.add_child(rd)
 			rd.position = Vector3(0, -0.28, 0.06)
 			Props.cyl(rd, 0.012, 1.0, Vector3(0, 0.32, 0), Color("7a5a36"), Vector3.ZERO, 8, 0.007)
+			EsyaModel.k38_el(rd, "hoca_degnegi")
 			Props.strip_outlines(rd)      # 0.99.140: kara kontur yakında değneği altın kenarlı kalın tahta gibi gösteriyordu
 		"spear":
 			var sp := Node3D.new()
@@ -1813,9 +1860,9 @@ func giyili_mi() -> bool:
 ## Eşya ince yapraksa (GDeri._yaprak ölçütü: en ince yanı ≤ 1,6 cm, en uzunu ≤ 40 cm) kendi uzayındaki kutusu; değilse boş.
 ## Ağaçta olmayan modelde de çalışır
 static func yaprak_kutu(m: Node3D) -> AABB:
-	var kutu := AABB()
-	var ilk := true
-	for c in m.find_children("*", "MeshInstance3D", true, false):
+	var kutu := EsyaModel.yaprak(m)
+	var ilk := kutu.size == Vector3.ZERO
+	for c in (m.find_children("*", "MeshInstance3D", true, false) if ilk else []):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null:
 			continue

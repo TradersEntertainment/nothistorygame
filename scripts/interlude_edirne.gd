@@ -1285,6 +1285,7 @@ func _kebab() -> void:
 		st.position = Vector3(-0.02 + k * 0.014, 0, k * 0.006)
 		Props.cyl(st, 0.011, 0.55, Vector3.ZERO, Color("c8a878"), Vector3.ZERO, 5)
 		Props.cyl(st, 0.011, 0.07, Vector3(0, -0.31, 0), Color("e8d8b0"), Vector3(180, 0, 0), 5, 0.002)
+		EsyaModel.k38_el(st, "kazik", Transform3D(Basis(Vector3.UP, k * 1.9), Vector3.ZERO))
 	vlad.hold_item(bundle, false, false)
 	await _snap("22_bundle", 0.3, vlad, 0.9)
 	await hud.say("SPK_VLAD", "D17E_V_KEB_0")
@@ -1333,6 +1334,7 @@ func _kebab() -> void:
 	var meat := Props.mat(Color("b4363a")).duplicate() as StandardMaterial3D
 	var onion := Props.mat(Color("f0e6d0")).duplicate() as StandardMaterial3D
 	var skewers: Array[Node3D] = []
+	var pisen: Array[BaseMaterial3D] = []
 	for k in 4:
 		var sk := Node3D.new()
 		grill.add_child(sk)
@@ -1341,6 +1343,9 @@ func _kebab() -> void:
 		for j in 5:
 			var piece := Props.box(sk, Vector3(0.045, 0.045, 0.05), Vector3(0, 0, -0.2 + j * 0.1), Color("b4363a"), Vector3(0, 0, j * 17.0))
 			piece.material_override = meat if j % 2 == 0 else onion
+		var sm := EsyaModel.k38_el(sk, "et_sisi", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))      # G38
+		if sm != null:
+			_sis_malz(sm, pisen)
 		sk.visible = false
 		skewers.append(sk)
 	for sk in skewers:
@@ -1352,7 +1357,7 @@ func _kebab() -> void:
 	var smoke := Vfx.steam(palace, EdirnePalace.BRAZIER + Vector3(0, 0.75, 0))
 	smoke.scale_amount_min = 0.3
 	smoke.scale_amount_max = 0.7
-	await _cook(skewers, meat, onion, smoke)
+	await _cook(skewers, meat, onion, smoke, pisen)
 	# Vlad bir şiş alır: koklar, ısırır
 	var mine := skewers[1]
 	var held := mine.duplicate() as Node3D
@@ -1386,10 +1391,28 @@ func _kebab() -> void:
 	smoke.emitting = false
 
 
+## Modelli şişlerin ortak malzemesi: pişerken birlikte kızarır (dokunun üstüne renk çarpanı)
+func _sis_malz(kok: Node3D, liste: Array[BaseMaterial3D]) -> void:
+	var j := 0
+	for mi: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			if liste.size() <= j:
+				liste.append((mi.get_active_material(i) as BaseMaterial3D).duplicate())
+			mi.set_surface_override_material(i, liste[j])
+			j += 1
+
+
+## Yanık payı: etin o anki rengi beklenen pişme renginden koyuysa oranı (1 = beklenen)
+static func meat_oran(simdi: Color, beklenen: Color) -> Color:
+	var k := clampf(simdi.get_luminance() / maxf(beklenen.get_luminance(), 0.001), 0.5, 1.0)
+	return Color(k, k, k)
+
+
 ## Şişleri çevir (E basılı): basılı tutuldukça şişler kendi ekseninde döner, et kızarır (çiğ kırmızıdan kahveye),
 ## duman koyulaşır, cızırdar; Tolga'nın eli her çevirişte uzanır. Bırakınca durur; uzun süre çevrilmezse bir yüz
 ## kararır, alev parlar ve Vlad uyarır. Otomatik testte kendiliğinden çevrilir.
-func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMaterial3D, smoke: CPUParticles3D) -> void:
+func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMaterial3D, smoke: CPUParticles3D,
+		pisen: Array[BaseMaterial3D] = []) -> void:
 	var raw := Color("b4363a")
 	var done := Color("5e3418")
 	onion.albedo_color = Color("f0e6d0")
@@ -1430,6 +1453,8 @@ func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMate
 		if not warned or turning:
 			meat.albedo_color = meat.albedo_color.lerp(raw.lerp(done, p), clampf(dt * 6.0, 0.0, 1.0))
 			onion.albedo_color = Color("f0e6d0").lerp(Color("c8904a"), p)
+		for m in pisen:
+			m.albedo_color = Color(1.0, 0.66, 0.62).lerp(Color(0.86, 0.78, 0.7), p) * meat_oran(meat.albedo_color, raw.lerp(done, p))
 		smoke.scale_amount_min = lerpf(0.3, 1.0, p)
 		smoke.scale_amount_max = lerpf(0.7, 2.0, p)
 		hud.set_red_progress(p, tr("UI_BAR17E_COOK"))
@@ -1450,6 +1475,7 @@ func _policy() -> void:
 	var paper := Node3D.new()
 	Props.box(paper, Vector3(0.2, 0.004, 0.27), Vector3.ZERO, Color("f7f3ea"))
 	Props.box(paper, Vector3(0.2, 0.0045, 0.035), Vector3(0, 0.001, -0.11), Color("2a4a8a"))
+	EsyaModel.k38_el(paper, "police", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
 	await vlad.receive_item(paper, player.global_position + Vector3(0, 1.2, 0), true)
 	await _snap("26_policy_read", 0.2, vlad, 1.0)
 	await hud.say("SPK_VLAD", "D17E_V_POL")
@@ -1464,6 +1490,7 @@ func _policy() -> void:
 	# Gösterilen eşya gövdeye göre dik (Rig.hold_item, 0.99.142): kazık dik, sivri ucu aşağıda (eskiden ön kolun açısıyla)
 	Props.cyl(stake, 0.016, 0.62, Vector3.ZERO, Color("b89a6a"), Vector3.ZERO, 6)
 	Props.cyl(stake, 0.016, 0.1, Vector3(0, -0.36, 0), Color("e8d8b0"), Vector3(180, 0, 0), 6, 0.002)
+	EsyaModel.k38_el(stake, "kazik")
 	vlad.hold_item(stake, false, false)
 	await _snap("27_stake", 0.3, vlad, 1.0)
 	await _beat(0.6)

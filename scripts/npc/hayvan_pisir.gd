@@ -9,6 +9,7 @@ extends RefCounted
 ##  - renkli(): doku köşe rengine pişer (CanliKit.Acc biçimi): köşe renkli birleşik ağlara (ordugâh Bld) katılır.
 ##  - Önbellek: user://crowd_cache (Crowd düzeni), anahtar tuzu: bu dosya + hayvan_model.gd + gölgelendirici + model baytı.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const KATMAN_TAVAN := [1500, 400, 120]
 const CK := preload("res://scripts/world/ist/canli_kit.gd")
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
@@ -133,7 +134,7 @@ static func renkli(tur: String, H: float, poz: String, katman: int) -> CK.Acc:
 ## Pişmiş ağın malzemesi: modelin dokusu × örnek/köşe rengi, toon, gölge almaz değil (sahne ışığı), dış hat (katman 0)
 static func malzeme(tur: String, dis_hat := false) -> Material:
 	var ad: String = HayvanModel.MODEL.get(tur, tur)
-	var key := "%s|%s|%s" % [ad, dis_hat, Props.outlines]
+	var key := "%s|%s|%s" % [ad, dis_hat, Props.outlines] + Isik.ek()
 	if _malz.has(key):
 		return _malz[key]
 	var m := StandardMaterial3D.new()
@@ -148,6 +149,7 @@ static func malzeme(tur: String, dis_hat := false) -> Material:
 	m.rim_enabled = true
 	m.rim = 0.18
 	m.rim_tint = 0.5
+	Isik.uygula(m)
 	if dis_hat and Props.outlines:
 		m.next_pass = CharKit._outline()
 	_malz[key] = m

@@ -10,6 +10,7 @@ extends RefCounted
 ## (albedo = doku × köşe rengi): çizim çağrısı eski kalabalıkla aynı. Malzeme önbelleğe YAZILMAZ: ağ "gderi" metasıyla
 ## kaydedilir, malzeme her açılışta modelden kurulur (Crowd.mat_for).
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const DOKU := 1024
@@ -31,8 +32,9 @@ static func tuz() -> String:
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
-				"res://scripts/npc/kavrama.gd"]:
+				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd"]:
 			s += FileAccess.get_md5(f)
+		s += GDeri.g37_anahtar()
 		var ek: Dictionary = {}
 		if FileAccess.file_exists("res://assets/models/g/esya/esya_katalog.json"):
 			var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/g/esya/esya_katalog.json"))
@@ -130,7 +132,7 @@ static func ton_rengi(kisi: Node3D) -> Color:
 ## Modelli kalabalık ağının malzemesi: modelin dokusu (beyaz şeritli) × köşe rengi, karakter malzemesi gibi toon, gölge
 ## almaz, kenar ışığı, dış çizgi. Model başına bir kez.
 static func malzeme(ad: String) -> Material:
-	var key := "%s|%s" % [ad, Props.outlines]
+	var key := "%s|%s" % [ad, Props.outlines] + Isik.ek()
 	if _malz.has(key):
 		return _malz[key]
 	var m := StandardMaterial3D.new()
@@ -146,6 +148,7 @@ static func malzeme(ad: String) -> Material:
 	m.rim_enabled = true
 	m.rim = 0.22
 	m.rim_tint = 0.5
+	Isik.uygula(m)
 	if Props.outlines:
 		m.next_pass = CharKit._outline()
 	_malz[key] = m

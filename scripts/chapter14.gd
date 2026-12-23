@@ -223,6 +223,7 @@ func _tube_delivery() -> void:
 func _note_in_hand() -> void:
 	var n := Node3D.new()
 	Props.box(n, Vector3(0.16, 0.12, 0.003), Vector3.ZERO, Color("f4eed8"))
+	EsyaModel.k38_el(n, "not_kagidi")
 	Props.label(n, "Kırmızımsı.", Vector3(0, 0, 0.002), 32, Color("8a2020"), Vector3.ZERO, 0.11)
 	Props.strip_outlines(n)
 	player.hold_model(n)
@@ -274,6 +275,7 @@ func _waiting_crowd() -> void:
 			"paper":
 				var pp := Node3D.new()
 				Props.box(pp, Vector3(0.36, 0.26, 0.01), Vector3.ZERO, Color("f4f1ea"))
+				EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
 				p.hold_item(pp, true)
 	# Numaratör: kırmızı rakamlar, siyah kutu
 	Props.box(self, Vector3(0.1, 0.5, 1.2), Vector3(-1.9, 2.4, -44.8), Color("15171c"))

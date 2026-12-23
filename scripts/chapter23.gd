@@ -393,10 +393,7 @@ func _approach(who: Person) -> void:
 
 ## Sigortacı kartviziti (Tolga'nın): beyaz, kırmızı kenar şeritli; elde gösterilenle aynı.
 func _card_model() -> Node3D:
-	var c := Node3D.new()
-	Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("fbf8f0"), Vector3(90, 0, 0))
-	Props.box(c, Vector3(0.006, 0.055, 0.0035), Vector3(-0.042, 0.0005, 0), Color("b3262d"), Vector3(90, 0, 0))
-	return c
+	return Handover.card_model("sigorta")
 
 
 # ================================================================ bölüm sonu

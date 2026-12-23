@@ -486,7 +486,8 @@ func _build_commuters() -> void:
 			"phone":
 				var ph := Node3D.new()
 				Props.box(ph, Vector3(0.075, 0.15, 0.012), Vector3.ZERO, Color("1d1f24"))
-				Props.box(ph, Vector3(0.065, 0.13, 0.004), Vector3(0, 0, 0.008), Color("dff4ff"), Vector3.ZERO, 2.0)
+				Props.box(ph, Vector3(0.065, 0.13, 0.004), Vector3(0, 0, 0.008), Color("dff4ff"), Vector3.ZERO, 2.0).name = "Ekran"
+				EsyaModel.k38(ph, "esya_telefon", EsyaModel.TELEFON)
 				p.hold_item(ph, true)
 			"sit":
 				p.position.z = s.z - 2.8
@@ -498,6 +499,7 @@ func _build_commuters() -> void:
 			"paper":
 				var pp := Node3D.new()
 				Props.box(pp, Vector3(0.36, 0.26, 0.01), Vector3.ZERO, Color("f4f1ea"))
+				EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
 				p.hold_item(pp, true)
 	# Simitçi: camlı kırmızı araba, sırıklı simitler; yanında simitçi
 	var sc := s + Vector3(-11.5, 0, -2.4)

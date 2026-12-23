@@ -57,12 +57,30 @@ const ADIM_BITIR := 0.8
 ## W19 FX-B: dayanaklı kilit öbür ayak havadayken de bu uzaklıkta bırakılır (iki ayak havada kalırsa _iki_havada alçaktakini
 ## olduğu yere bastırır): kilitli ayak gövdenin 0,6 m gerisinde parmak ucunda kalmaz
 const KOP_EN := 0.5
+## G37 SABİT DURUŞ (GDeri._durus37): bacak boyları (m), diz hedefleri (rad), leğenin yatıklığı (rad; + : s = 0 yanı yukarı)
+var durus := false
+var boy := [0.0, 0.0]
+var diz_h := [0.1, 0.2]
+var durus_inis := 0.0
+var rol := 0.0
+var rol0 := 0.0                 # iskeletin dinlenmedeki yatıklığı (iki uyluk başının yükseklik farkı: Nihat2'de 6°)
+var _tf_son := [0.0, 0.0]
+var gecikme := 0.0      # G37: basılı ayağın klipteki evinden geride kalışı (ebeveyn uzayı m; _yuru)
+var yuru_pay := 0.01      # G37: yürürken leğenin klibe eklenen yüksekliği (ebeveyn uzayı m)
+var topuk_f := [0.0, 0.0]      # bu karede erim için kalkan topuk (rad)
+var _kal_y := NAN               # uyluk başları ortasının köke göre yumuşatılmış yüksekliği (dünya m)
+const ROL_EN := 0.11            # leğenin toplam yatıklığı (rad, 6,3°)
+const DURUS_HD := 0.3           # duran ayak kalçadan bacak boyunun en çok bu kadarı uzakta sayılır (kalanı adım kapatır)
 var _dur_t := 9.0               # kip 2 → 1 geçişinden beri (sn)
 var _kc := Vector3.INF          # bu karenin uyluk başları ortası (ebeveyn uzayı)
 const TEMAS := 0.012
 const BIRAK := 0.025
 ## Yordamsal adım (dünya m × ölçek): evden uzaklık, dönüş açısı (rad, ≈26°), süre (sn), tepe yüksekliği, iki adım arası
 const ADIM_D := 0.11
+## G37: duruşta öndeki ayak evinin bu kat ADIM_D ötesindeyse de yerinde kalır (17 cm; insan durunca ön ayağını geri çekmez)
+const SON_TOL := 1.55
+var tol := [1.0, 1.0]
+var kalan := Vector3.ZERO
 const ADIM_ACI := 0.45
 const ADIM_T := 0.28
 const ADIM_H := 0.08
@@ -74,6 +92,7 @@ const ONDE_T := 0.7
 const DONUS_T := 0.5
 ## G34c: yerinde dönüşte sıradaki ayak bu kadar hatada (1: tam eşik) adım atar
 const DONUS_ESIK := 0.6
+const DON_ONDE := 1.15       # rad; öncü ayak dönüşün en çok bu kadar ilerisine basar
 ## G34b: duruşta inen ayak öbür ayaktan yana doğru en az bu kadar uzakta (m × ölçek)
 const AYRIM := 0.16
 ## G34b: kıpırdayan ayağın yerden en az yüksekliği (m × ölçek; denetimin temas payı 2,5 cm, havada eşiği 4 cm)
@@ -184,6 +203,7 @@ var _kz_t := 0.0
 var _kz_y := NAN
 ## Kilit başlarken (kip 0 → 1/2) ayakların dünyadaki yeri (modelin son karesi): ayak oradan kilitlenir, evine adımla gider
 var baslangic: Array = []
+var baslangic_q: Array = []
 ## G34c: modelin son karesindeki ayak evine bu kadar yakınsa oradan kilitlenir (G34b 0,6: ilk karenin bağ pozundaki
 ## ayağı da kabul ediyordu); uzaksa evine basar
 const BASLANGIC_D := 0.25
@@ -209,7 +229,7 @@ var _pi := Transform3D.IDENTITY
 var _pq := Quaternion.IDENTITY
 var _fwd := Vector3.BACK
 var _root := Vector3.ZERO
-var _tb := 0.07
+var tbs := PackedFloat32Array([0.07, 0.07])      # iki ayağın bilek kemiği–taban payı (dünya m); GDeri yazar (G37: ayrı ayrı)
 var _sc := 1.0       # modelin dünya ölçeği (model birimi → m)
 var _ks := 1.0       # kişinin ölçeği (çocukta < 1): metre cinsinden eşikler bununla
 ## G34b: bilekten burun ucuna / topuğa (m, ölçek 1'de; modelin ağından, ayak_olcu)
@@ -286,6 +306,9 @@ func sifirla() -> void:
 	_zc_p = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 	_lp = Vector3.INF
 	vel = Vector3.ZERO
+	_kal_y = NAN
+	yuru_pay = 0.01 * _ks
+	rol = 0.0
 
 
 ## Ebeveyn uzayında p'nin altındaki zemin [y, normal] (ebeveyn uzayı). Işın kapalıysa ya da zemin yoksa taban düzlemi.
@@ -665,14 +688,13 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	_pq = Quaternion(_pt.basis.orthonormalized())
 	_sc = g._dunya_olcek()
 	_ks = _sc / maxf(float(g.olcek), 0.01)
-	_tb = float(g._ayak_taban) * _sc
 	if not _boy_ok:
 		_boy_ok = true
 		var o := ayak_olcu(g.skel, String(g.ad))
 		if o.size() == 3:
 			_burun = clampf(float(o[0]) * float(g.olcek), 0.08, 0.3)
 			_topuk = clampf(float(o[1]) * float(g.olcek), 0.03, 0.14)
-	_root = kisi.position
+	_root = g.govde_kok()      # G37: görünen gövdenin yeri (gövde eylemsizliği; bayrak kapalıyken kök)
 	isin = isin_acik
 	var bb: Basis = g.rig.body.global_basis
 	_fwd = _pi.basis * bb.z
@@ -687,7 +709,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	elif dt > 0.0:
 		var v := (_root - _lp) / dt
 		v.y = 0.0
-		vel = vel.lerp(v, clampf(dt * 10.0, 0.0, 1.0))
+		vel = v if g._eylem37 else vel.lerp(v, clampf(dt * 10.0, 0.0, 1.0))
 	_lp = _root
 	var yaw := atan2(_fwd.x, _fwd.z)
 	if _yaw != INF and dt > 0.0:
@@ -757,7 +779,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			var hh: Vector3 = H[s]
 			# Kıpırdayan ayak yere değmez (YUKSEL; denetimde açılışta 25–48 cm "kayma" sayılıyordu)
 			if son[s] != Vector3.INF and _xz(hh, son[s]) > 0.005 * _ks:
-				hh.y = maxf(hh.y, duz_y + _tb + YUKSEL * _ks)
+				hh.y = maxf(hh.y, duz_y + tbs[s] + YUKSEL * _ks)
 			hedef[s] = hh
 			hedef_q[s] = HQ[s]
 			zg[s] = duz_y
@@ -765,25 +787,46 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		pel = 0.0
 		return 0.0
 	if kip == 0 and baslangic.size() == 2:
+		var hv := [false, false]
+		if g._bacakgec37 and not yuru and baslangic_q.size() == 2:
+			# G37: havadaki ayak (yerden 4 cm'den yukarıda, evinden 0,9 m'den yakın) olduğu yerden adımla iner; ikisi de havadaysa alçaktaki basar
+			for s in 2:
+				var b0 := _pi * (baslangic[s] as Vector3)
+				hv[s] = b0.y - (H[s] as Vector3).y > 0.04 * _ks and b0.distance_to(H[s]) < 0.9 * _ks
+			if hv[0] and hv[1]:
+				hv[0 if (baslangic[0] as Vector3).y < (baslangic[1] as Vector3).y else 1] = false
 		for s in 2:
 			var b := _pi * (baslangic[s] as Vector3)
+			if hv[s]:
+				son[s] = b
+				son_q[s] = _pq.inverse() * (baslangic_q[s] as Quaternion)
+				_adim_baslat(s, b, son_q[s], H[s], HQ[s], duz_y, Vector3.ZERO)
+				continue
 			if _xz(b, H[s]) < BASLANGIC_D * _ks:
 				var tz := _taban_zemin(b, duz_y, s)
-				p_bas[s] = Vector3(b.x, float(tz[1]) + _tb, b.z)
+				p_bas[s] = Vector3(b.x, float(tz[1]) + tbs[s], b.z)
 				n_bas[s] = tz[2]
 				q_bas[s] = _duzle(s, _egim(tz[2]) * (HQ[s] as Quaternion), tz[2])
 				bas[s] = true
 				son[s] = p_bas[s]
 				son_q[s] = q_bas[s]
 		baslangic = []
+	var tf: Array = topuk_f
+	topuk_f = [0.0, 0.0]
+	_tf_son = tf
 	_kc = _pi * (((kalca[0] as Vector3) + (kalca[1] as Vector3)) * 0.5)
 	_dur_t += dt
+	# G37 SON ADIM: kök durdu, gövde kalan yolu kapatıyor (GDeri.ey_kalan): adımlar varılacak yerdeki eve
+	kalan = g.ey_kalan() if yeni == 1 else Vector3.ZERO
+	if kalan != Vector3.ZERO:
+		H = [(H[0] as Vector3) + kalan, (H[1] as Vector3) + kalan]
 	if yeni != kip:
 		if yeni == 1 and kip == 2:
 			_dur_t = 0.0
 			if _durtop:
 				_ara = 0.0      # f43: önceki duruştan kalan bekleme (_ara 0,25: kip 2'de sayılmıyor) ilk toplanma adımını 0,1–0,25 sn erteliyordu
 		_gecis(yeni, H, HQ, duz_y)
+		tol = [1.0, 1.0]
 	var tp1 := Time.get_ticks_usec() if prof else 0
 	if kip == 2:
 		_yuru(dt, H, HQ, kalk, duz_y)
@@ -803,7 +846,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		if kip == 2 and bas[s] and int(piv_n[s]) >= 2:
 			continue      # G34d: dayanak çevresinde yuvarlanan basılı ayak (bilek yatayda gider, taban yerinde)
 		var hs: Vector3 = hedef[s]
-		var zemin: float = float(zg[s]) + _tb
+		var zemin: float = float(zg[s]) + tbs[s]
 		var dd := _xz(hs, son[s])
 		if dd > 0.01 * _ks and dd > 0.25 * _ks * dt and hs.y - zemin < YUKSEL * _ks:
 			hs.y = zemin + YUKSEL * _ks
@@ -812,6 +855,11 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	# bacağı düz, gevşek bacak bükük): G34b ikisini de yere bastırınca düz bacak yetişemiyor, leğen 4–8 cm iniyor, iki diz
 	# kırılıyordu (sağ diz 34° → 53°). Duran (kilitli) ayak yetişemediği kadar, en çok temas payı (2,5 cm) yükselir; kalanı
 	# leğen
+	if durus and kip == 1:
+		return _durus_pel(dt, kalca)
+	if rol != 0.0:
+		rol = move_toward(rol * exp(-dt / 0.12), 0.0, dt * 0.02)
+	var er: Array = [boy[0] * YURU_ERIM, boy[1] * YURU_ERIM] if _erim37 else [erim, erim]
 	if kip == 1 and bas[0] and bas[1] and adim[0] < 0.0 and adim[1] < 0.0:
 		var ek_y := [0.0, 0.0]
 		for s in 2:
@@ -820,8 +868,8 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			var T := _pt * (hedef[s] as Vector3)
 			var K: Vector3 = kalca[s]
 			var hd := _xz(T, K)
-			if hd < erim:
-				ek_y[s] = clampf(K.y - sqrt(erim * erim - hd * hd) - T.y, 0.0, 0.025 * _ks)
+			if hd < er[s]:
+				ek_y[s] = clampf(K.y - sqrt(er[s] * er[s] - hd * hd) - T.y, 0.0, 0.025 * _ks)
 		# İki ayak birden kalkmaz: ortak kısım leğene kalır
 		var ort: float = minf(ek_y[0], ek_y[1]) if bas[0] and bas[1] and adim[0] < 0.0 and adim[1] < 0.0 else 0.0
 		for s in 2:
@@ -832,6 +880,16 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	# Leğen: alçak ayağın zeminine (ama ayak hedefi bacağın erimini aşmasın)
 	var gmin: float = minf(zg[0], zg[1])
 	var hedef_pel := (_pt * Vector3(_root.x, gmin, _root.z)).y - duz_w
+	if _erim37 and kip == 2:
+		# Basan ayak kalçanın altından geçerken dizi YURU_DIZ'e getiren pay (yavaş ortalama: klibin kendi yaylanması kalır)
+		for s in 2:
+			var T0 := _pt * (hedef[s] as Vector3)
+			var hd0 := _xz(T0, kalca[s])
+			if bas[s] and not bas[1 - s] and hd0 < 0.1 * _ks:
+				var r0: float = float(boy[s]) * cos(YURU_DIZ * 0.5)
+				var ger := T0.y + sqrt(r0 * r0 - hd0 * hd0) - (kalca[s] as Vector3).y - hedef_pel
+				yuru_pay = lerpf(yuru_pay, clampf(ger, 0.0, YURU_PAY_EN * _ks), 1.0 - exp(-dt / 0.35))
+		hedef_pel += yuru_pay * clampf(vel.length() / (0.6 * _ks), 0.0, 1.0)
 	for s in 2:
 		if _pel_adim and float(adim[s]) >= 0.0 and float(adim[s]) < 0.5:
 			continue      # W19Y4: kalkan (adımın ilk yarısı) ayak için leğen inmez: ayak erime çekilip yerden kalkar (aşağıda)
@@ -843,11 +901,11 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			# geride kalan ayaktan uzaklaşınca leğen erim sınırında 20-40 cm iniş/çıkış arasında karede salınıyordu); kalanı
 			# ayak erime çekilir (aşağıda), sıradaki adımla yetişir. Zemin farkından gelen iniş (merdiven, eğim) sınırsız
 			# W19 FX-B: basmayan (salınan/adımdaki) ayakta da (yürüyüş başında uzak hedefli salınan ayak leğeni 56 cm indiriyordu)
-			var yatay := erim - sqrt(maxf(erim * erim - hd * hd, 0.0))
+			var yatay: float = er[s] - sqrt(maxf(er[s] * er[s] - hd * hd, 0.0))
 			var py := PEL_YATAY_SAL if _fxf and not bas[s] else PEL_YATAY      # W20 FX-F: havadaki ayak leğeni indirmez
-			hedef_pel = minf(hedef_pel, T.y + erim - K.y - minf(yatay, py * _ks))
-		elif hd < erim:
-			var ip := T.y + sqrt(erim * erim - hd * hd) - K.y
+			hedef_pel = minf(hedef_pel, T.y + er[s] - K.y - minf(yatay, py * _ks))
+		elif hd < er[s]:
+			var ip := T.y + sqrt(er[s] * er[s] - hd * hd) - K.y
 			# W20 FX-F: iki ayak basılıyken de (koşu başında iki kilitli ayak gövdenin gerisinde: 3 Hikmet oyun içi iz sonra/s3
 			# f=965 leğen -0,171, baş 1,42 -> 1,28 m) ve pay PEL_YATAY_SAL (yürüyüş başında tek dayanakta -0,069/-0,073/-0,080:
 			# geride kalan ayak için gerçek yürüyüşte leğen inmez, topuk kalkar / ayak bırakılır). GDERI_FXF0=1: eskisi
@@ -858,7 +916,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 				# değecek kadar; iz oyun/s3iz2 f=488-490); kalanı ayak erime çekilir (aşağıda), basma dilimi bitince bırakılır
 				var Th := _pt * Vector3((H[s] as Vector3).x, (hedef[s] as Vector3).y, (H[s] as Vector3).z)
 				var hdh := _xz(Th, K)
-				var ih := Th.y + sqrt(maxf(erim * erim - hdh * hdh, 0.0)) - K.y
+				var ih := Th.y + sqrt(maxf(er[s] * er[s] - hdh * hdh, 0.0)) - K.y
 				ip = maxf(ip, minf(ih, 0.0) - (PEL_YATAY_SAL if _fxf else PEL_YATAY) * _ks)
 			hedef_pel = minf(hedef_pel, ip)
 
@@ -873,14 +931,134 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		var T := _pt * (hedef[s] as Vector3)
 		var K: Vector3 = (kalca[s] as Vector3) + Vector3(0.0, pel, 0.0)
 		var uz := T - K
-		if uz.length() > erim * 1.002 and uz.length() > 0.001:
-			var yh := _pi * (K + uz.normalized() * erim * 0.999)
+		if _erim37 and bas[s] and adim[s] < 0.0 and uz.length() > er[s] * 1.0005 and _topuk_uzat(s, K, er[s]):
+			continue
+		if uz.length() > er[s] * (1.0005 if _erim37 else 1.002) and uz.length() > 0.001:
+			var yh: Vector3 = _pi * (K + uz.normalized() * float(er[s]) * (1.0 if _erim37 else 0.999))
 			# Az eksik (< 4 cm: leğenin inişi bir karede yetişmedi) ayak yalnız erime çekilir; çok eksik ayak yerden de kalkar
 			# G34d: salınan ayak (yürüyüşte) da: merdivenden inişe kalkışta erime çekilen salınan ayak topuğu basamakta 20 cm sürünüyordu
-			if uz.length() - erim > 0.04 * _ks or (kip == 2 and not bas[s] and _dayanak_ok(s)):
-				yh.y = maxf(yh.y, float(zg[s]) + _tb + YUKSEL * _ks)
+			if uz.length() - er[s] > 0.04 * _ks or (kip == 2 and not bas[s] and _dayanak_ok(s)):
+				yh.y = maxf(yh.y, float(zg[s]) + tbs[s] + YUKSEL * _ks)
+			hedef[s] = yh
+	_kal_y = ((kalca[0] as Vector3).y + (kalca[1] as Vector3).y) * 0.5 + pel - (_pt * _root).y
+	return pel
+
+
+## G37 SABİT DURUŞ: leğenin yüksekliği ve yatıklığı iki dizin hedef açısından çözülür. Her bacak için uyluk başının çıkması
+## gereken yükseklik (bilek hedefi + bacağın o dizle boyu); ikisinin farkı leğenin yatıklığına (en çok ROL_EN), kalanı alçak
+## olana: taşıyan diz düz kalır, eğimde yukarıdaki ayağın dizi kırılır. Adımda (bir ayak havada) yalnız basan bacak taşır.
+## Uyluk başlarının köke göre yüksekliği yumuşatılır (leğenin ötelemesi değil: klip ve katman geçişinde taban değişir)
+func _durus_pel(dt: float, kalca: Array) -> float:
+	var p := [0.0, 0.0]
+	var K0: Vector3 = kalca[0]
+	var K1: Vector3 = kalca[1]
+	var D := maxf(_xz(K0, K1), 0.05 * _ks)
+	for s in 2:
+		var T := _pt * (hedef[s] as Vector3)
+		var r: float = float(boy[s]) * cos(float(diz_h[s]) * 0.5)
+		var hd := minf(_xz(T, kalca[s]), float(boy[s]) * DURUS_HD)
+		# Yatay uzaklıktan gelen iniş en çok DURUS_INIS: kalanı topuk kalkarak karşılanır (_topuk_uzat)
+		p[s] = T.y + r - minf(r - sqrt(r * r - hd * hd), DURUS_INIS * _ks) - (kalca[s] as Vector3).y
+	var hv0: bool = float(adim[0]) >= 0.0
+	var hv1: bool = float(adim[1]) >= 0.0
+	var taban := (K0.y - K1.y) / D
+	var a := rol
+	if not hv0 and not hv1:
+		a = clampf(taban + (float(p[0]) - float(p[1])) / D, rol0 - ROL_EN, rol0 + ROL_EN) - taban
+	var ilk := is_nan(_kal_y)
+	rol = a if ilk else lerpf(rol, a, 1.0 - exp(-dt / 0.15))
+	var y0: float = float(p[0]) - rol * D * 0.5
+	var y1: float = float(p[1]) + rol * D * 0.5
+	var pt := minf(y0, y1)
+	if hv0 != hv1:
+		pt = y1 if hv0 else y0
+	pt -= durus_inis
+	var orta := (K0.y + K1.y) * 0.5
+	var ky := (_pt * _root).y
+	var hy := orta + pt - ky
+	_kal_y = hy if ilk else lerpf(_kal_y, hy, 1.0 - exp(-dt * (16.0 if hy < _kal_y else 9.0)))
+	pel = clampf(_kal_y + ky - orta, PEL_ALT, PEL_UST)
+	dbg_pel = [pt, pel, rol, taban]
+	# Yetişemeyen ayak erime çekilir (gövde bir karede uzaklaştı); çok eksikse yerden de kalkar (sürünmez)
+	for s in 2:
+		var K: Vector3 = (kalca[s] as Vector3) + Vector3(0.0, pel + rol * D * (0.5 if s == 0 else -0.5), 0.0)
+		var uz := _pt * (hedef[s] as Vector3) - K
+		var en := float(boy[s]) * DURUS_ERIM
+		if uz.length() > en:
+			if bas[s] and adim[s] < 0.0 and _topuk_uzat(s, K, en):
+				continue
+			var yh := _pi * (K + uz.normalized() * en)
+			if uz.length() - en > 0.04 * _ks:
+				yh.y = maxf(yh.y, float(zg[s]) + tbs[s] + YUKSEL * _ks)
 			hedef[s] = yh
 	return pel
+
+
+const DURUS_ERIM := 0.9992
+const DURUS_INIS := 0.022
+
+## G37 YÜRÜYEN BACAĞIN ERİMİ: 0,985 boy = diz 20° (erim sınırındaki basan bacak hiç düzelmiyor, kalça onun için iniyordu; insanda
+## basan diz topuk vuruşunda ve itişte 5°, ortada 8-20°). Bacak başına gerçek boyun YURU_ERIM'i (diz 8°), kalça klibinkinden
+## YURU_DIK yüksek. GDERI_ERIM0=1: eskisi
+static var _erim37 := not OS.has_environment("GDERI_ERIM0")
+const YURU_ERIM := 0.9975
+## G37 PARMAK BIRAKMA: klibin parmak ucu salınım başında yere yakın geçtiğinden kilit salınımın %37'sine dek sürüyordu (bilek
+## 26 cm yukarıda, parmak yerde çakılı, sonra ayak ileri fırlıyordu). Döngü salınımdayken kilit en çok BIRAK_U'ya dek;
+## bırakılan ayak salınım payıyla (yerden 3 cm) geçer. GDERI_BIRAK0=1: eskisi
+static var _birak37 := not OS.has_environment("GDERI_BIRAK0")
+const BIRAK_U := 0.08
+## Salınan ayak salınımın son %14'üne dek yerden SAL_PAY yukarıda: klip ayağı ileri giderken (2-3 m/sn) yere 1-2 cm'ye indirip
+## 4-6 kare yerde süzdürüyordu (31o cemaati, denetçi: ayak_kayma). GDERI_INIS0=1: eskisi (%72'den sonra iner)
+static var _uzak37 := not OS.has_environment("GDERI_UZAKTABAN0")
+static var _inis37 := not OS.has_environment("GDERI_INIS0")
+const INIS_U := 0.86
+const YURU_DIZ := 0.21      # yürürken basışın ortasında dizin hedef açısı (rad, 12°)
+const YURU_PAY_EN := 0.05
+const TOPUK_EN := 0.95      # rad, topuk kalkışının açısı en çok
+
+## G37 TOPUK KALKIŞI: basılı ayak bacağın eriminin gerisinde kaldıysa (yürüyüş başı, itiş) yerde sürüklenmez, leğen de inmez:
+## tabanın yere değen ön noktası yerinde, topuk ayağın yan ekseninde bacak yetişene dek kalkar (insan da öyle iter). Yetişmiyorsa
+## false (çağıran ayağı erime çeker)
+func _topuk_uzat(s: int, K: Vector3, en: float) -> bool:
+	if not _taban_ok(s):
+		return false
+	var q0: Quaternion = hedef_q[s]
+	var h0: Vector3 = hedef[s]
+	var Ky := _pi * K
+	if Vector3(h0.x - Ky.x, 0.0, h0.z - Ky.z).dot(_fwd) > 0.0:
+		return false      # öndeki ayak: topuğunun üstünde (parmak ucunda yükselmez)
+	var vs0 := _taban_v(s, q0)
+	var z0 := INF
+	for v: Vector3 in vs0:
+		z0 = minf(z0, h0.y + v.y)
+	var y := _ayak_yon(s, q0)
+	var yan := Vector3.UP.cross(Vector3(sin(y), 0.0, cos(y)))
+	var az := 0.0
+	var cok := TOPUK_EN
+	var sonuc := []
+	var n := vs0.size()
+	for k in 7:
+		var f := cok if k == 0 else (az + cok) * 0.5
+		var q := Quaternion(yan, f) * q0
+		var vs := _taban_v(s, q)
+		var i := n - 1
+		for j in range(n / 2, n):
+			if (vs[j] as Vector3).y < (vs[i] as Vector3).y:
+				i = j
+		var yer: Vector3 = h0 + (vs0[i] as Vector3)
+		yer.y = z0
+		var a := yer - (vs[i] as Vector3)
+		if (_pt * a).distance_to(K) <= en:
+			sonuc = [a, q, f]
+			cok = f
+		elif k == 0:
+			return false
+		else:
+			az = f
+	hedef[s] = sonuc[0]
+	hedef_q[s] = sonuc[1]
+	topuk_f[s] = sonuc[2]
+	return true
 
 
 func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
@@ -897,13 +1075,13 @@ func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 				bas[s] = true
 				_birak(s, Vector3.ZERO)
 				hedef[s] = pb
-				zg[s] = pb.y - _tb
+				zg[s] = pb.y - tbs[s]
 			elif adim[s] >= 0.0:
 				# Yordamsal adımın ortasında yürüyüş başladı: ayak salınımda, kalan fark havada söner
 				adim[s] = -1.0
 				bas[s] = false
 				_birak(s, (son[s] as Vector3) - (H[s] as Vector3) if son[s] != Vector3.INF else Vector3.ZERO)
-				zs[s] = (son[s] as Vector3).y - _tb if son[s] != Vector3.INF else NAN
+				zs[s] = (son[s] as Vector3).y - tbs[s] if son[s] != Vector3.INF else NAN
 		else:
 			if bas[s]:
 				if yeni == 1 and kip == 2 and _durtop and bas[1 - s] and adim[1 - s] < 0.0 and son[s] != Vector3.INF and _yuvarlanmis(s):
@@ -925,7 +1103,7 @@ func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 					# öbürü adımla iner (ikisi birden adım atınca 0,3 sn iki ayak da havada kalıyordu: 26 rampa)
 					var tz := _taban_zemin(son[s], duz_y, s)
 					var tp: Vector3 = tz[0]
-					p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+					p_bas[s] = Vector3(tp.x, float(tz[1]) + tbs[s], tp.z)
 					n_bas[s] = tz[2]
 					yaw_ek[s] = float(tz[3])
 					q_bas[s] = _yawq(s) * _egim(tz[2]) * (HQ[s] as Quaternion)
@@ -941,6 +1119,8 @@ func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 ## f43: duruştan hemen sonra (DUR_EV_T) ayağın gideceği yer: h'nin uyluk başları ortasına göre ileri-geri farkı sıfırlanır (yanı
 ## kalır). Bayrak kapalıysa ya da geçişin dışında h
 func _dur_evi(s: int, h: Vector3) -> Vector3:
+	if durus:
+		return h      # G37: duruş evi sabit (klibin geçiş pozundan değil)
 	if not _durtop or _dur_t >= DUR_EV_T or _kc == Vector3.INF:
 		return h
 	var on := Vector3(h.x - _kc.x, 0.0, h.z - _kc.z).dot(_fwd)
@@ -989,6 +1169,15 @@ func _birak(s: int, e: Vector3) -> void:
 
 
 func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
+	# G37: basılı ayağın klipteki evinden gidiş yönünde geride kalışı (en az geride olanınki); kalkışta kadans buna göre (GDeri)
+	gecikme = 0.0
+	if vel.length() > 0.1 * _ks:
+		var vy := Vector3(vel.x, 0.0, vel.z).normalized()
+		var g0 := INF
+		for s in 2:
+			if bas[s]:
+				g0 = minf(g0, Vector3((H[s] as Vector3) - (p_bas[s] as Vector3)).dot(vy))
+		gecikme = g0 if g0 != INF else 0.0
 	for s in 2:
 		var h: Vector3 = H[s]
 		var lw: float = maxf(0.0, float(kalk[s])) * float(g.olcek)
@@ -1003,12 +1192,12 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			var dp := INF
 			for v: Vector3 in vsa:
 				dp = minf(dp, v.y)
-			alt = maxf(0.0, lw + dp + _tb)
+			alt = maxf(0.0, lw + dp + tbs[s])
 		if basma[s] != null:
 			# Döngünün basma dilimi (kare hızından bağımsız); topuk kalkışı (BIRAK) kilitliyken sürer
 			temas = bool(basma[s]) or (bas[s] and float(kalk[s]) < BIRAK)
 			if dok:
-				temas = bool(basma[s]) or (bas[s] and alt < DAYANAK_BIRAK * _ks)
+				temas = bool(basma[s]) or (bas[s] and alt < DAYANAK_BIRAK * _ks and not (_birak37 and float(sal_u[s]) > BIRAK_U))
 		if bas[1 - s]:
 			zorla[s] = false
 		elif zorla[s] and bas[s] and _xz(p_bas[s], h) < KOP * _ks:
@@ -1017,7 +1206,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			alt = 0.0
 		var simdi := false
 		if temas and not bas[s] and float(ek_u[s]) < 1.0:
-			var alcak: bool = son[s] != Vector3.INF and not is_nan(zs[s]) and (son[s] as Vector3).y - float(zs[s]) - _tb < 0.03 * _ks
+			var alcak: bool = son[s] != Vector3.INF and not is_nan(zs[s]) and (son[s] as Vector3).y - float(zs[s]) - tbs[s] < 0.03 * _ks
 			if bas[1 - s] and not alcak:
 				temas = false      # bırakılan fark sönmeden yeniden basmaz (ayak yerine otursun)
 			else:
@@ -1033,7 +1222,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 					bp = _yanda_tut(s, bp, p_bas[1 - s])
 				var tz := _taban_zemin(Vector3(bp.x, h.y, bp.z), duz_y, s)
 				var tp: Vector3 = tz[0]
-				p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+				p_bas[s] = Vector3(tp.x, float(tz[1]) + tbs[s], tp.z)
 				n_bas[s] = tz[2]
 				yaw_ek[s] = float(tz[3])
 				bas[s] = true
@@ -1044,7 +1233,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				bas[s] = false
 				var kp := _kilit_yeri(s)
 				_birak(s, kp - Vector3(h.x, kp.y, h.z))
-				zs[s] = (p_bas[s] as Vector3).y - _tb
+				zs[s] = (p_bas[s] as Vector3).y - tbs[s]
 			else:
 				hedef_q[s] = _yawq(s) * _egim(n_bas[s]) * (HQ[s] as Quaternion)
 				if dok:
@@ -1056,13 +1245,13 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 					hedef[s] = _dayanak(s, hedef_q[s], alt, vsq)
 				else:
 					hedef[s] = (p_bas[s] as Vector3) + Vector3(0, lw, 0)
-				zg[s] = (p_bas[s] as Vector3).y - _tb
+				zg[s] = (p_bas[s] as Vector3).y - tbs[s]
 				continue
 		if bas[s]:
 			bas[s] = false
 			var kp := _kilit_yeri(s)
 			_birak(s, kp - Vector3(h.x, kp.y, h.z))
-			zs[s] = (p_bas[s] as Vector3).y - _tb
+			zs[s] = (p_bas[s] as Vector3).y - tbs[s]
 		# Salınan ayağın zemini: altı ve 25 cm önü (basamak kenarına gelmeden yükselir); yükselişte anında, inişte yumuşak
 		# G34c: düz zeminde (önde basamak yok) salınan ayağın zemini 12 cm'de bir sorulur (5 cm'de bir: hızlı yürüyüşte her
 		# karede ışın + ağ sorgusu)
@@ -1108,7 +1297,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			kav = maxf(0.0, kh * sin(PI * u) - lw)      # yalnız animasyonun kalkışı yetmeyen kadar (diz abartılı kalkmasın)
 		else:
 			ek[s] = Vector3.ZERO
-		hedef[s] = Vector3(h.x, float(zs[s]) + _tb + lw + kav, h.z) + (ek[s] as Vector3)
+		hedef[s] = Vector3(h.x, float(zs[s]) + tbs[s] + lw + kav, h.z) + (ek[s] as Vector3)
 		# G34b: inişin son 6 cm'sinde ayak, basacağı yerin kenar düzeltmesine (_taban_zemin: merdivende bilek basamağın
 		# üstüne) yatayda yaklaşır: iniş karesinde ayak yerinde sıçramaz
 		if isin and not ucuz and merdiven > 0.0 and onde_mi and lw < 0.06 * _ks and float(ek_u[s]) >= 1.0:
@@ -1119,12 +1308,12 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				var hh: Vector3 = hedef[s]
 				hh.x += d.x * w
 				hh.z += d.z * w
-				hh.y = maxf(hh.y, float(tz[1]) + _tb + lw)
+				hh.y = maxf(hh.y, float(tz[1]) + tbs[s] + lw)
 				hedef[s] = hh
 		if basma[s] != null and not bool(basma[s]):
 			# Döngü salınımda diyorsa ayak yere değmez (en az 3 cm): salınımın ortasında yere sürtüp yeniden kalkıyordu
 			var hy: Vector3 = hedef[s]
-			hy.y = maxf(hy.y, float(zs[s]) + _tb + 0.03 * _ks)
+			hy.y = maxf(hy.y, float(zs[s]) + tbs[s] + 0.03 * _ks)
 			hedef[s] = hy
 		dbg_pay[s] = 0.0
 		if dok:
@@ -1170,7 +1359,9 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 ## G34d: dayanaklı kilit kullanılabilir mi (ayak/parmak kemiği ve taban ölçüsü)
 func _dayanak_ok(s: int) -> bool:
 	# Uzak/seyrek kişide (ucuz kip: ışın da yalnız bilekte) yürüyüşte taban modeli yok (başarım): eski bilek kilidi
-	if ucuz:
+	# G37: 15 m'den uzakta ama her karede güncellenen kişide taban modeli açık (31o cemaati, tellal: denetçinin bütün kayma
+	# satırları bu kişilerdendi; bilek kilidinde topuk yerin 1-2 cm üstünde 2-3 m/sn süzülüyordu). GDERI_UZAKTABAN0=1: eskisi
+	if ucuz and not (_uzak37 and int(g._seyrek) <= 1):
 		return false
 	return _taban_ok(s)
 
@@ -1327,7 +1518,7 @@ func _off_kur() -> void:
 
 ## Animasyonun tabanının (topuk, parmak kökü, parmak ucu) en alçak noktasının kendi zemininden yüksekliği (dünya m; 0: yerde)
 func _anim_alt(s: int, hq: Quaternion, lw: float) -> float:
-	return maxf(0.0, lw + _taban_dip(s, hq) + _tb)
+	return maxf(0.0, lw + _taban_dip(s, hq) + tbs[s])
 
 
 ## Basılı ayağın bileği: dayanak noktası (topuk, parmak kökü ya da parmak ucu) yerdeki yerinde kalır, ayak q dönüşüyle onun
@@ -1338,7 +1529,7 @@ func _dayanak(s: int, q: Quaternion, alt: float, vs_ver: Array = []) -> Vector3:
 	_vs_son[s] = vs
 	var pb: Vector3 = p_bas[s]
 	var n: Vector3 = n_bas[s]
-	var z0 := pb.y - _tb
+	var z0 := pb.y - tbs[s]
 	if int(piv[s]) < 0:
 		# Basış: animasyonda en alçakta kalan nokta dayanak, ayak kilit yerindeyken (bilek p_bas'ta) onun yerdeki izdüşümü
 		var en := 0
@@ -1382,9 +1573,9 @@ func _dayanak(s: int, q: Quaternion, alt: float, vs_ver: Array = []) -> Vector3:
 
 
 ## Tabanın noktaları bilekten (dünya m), topuktan buruna: ayak dönüşü q, parmak kemiğinin animasyondaki yerel dönüşüyle
-func _taban_v(s: int, q: Quaternion) -> Array:
+func _taban_v(s: int, q: Quaternion, parmak: Variant = null) -> Array:
 	var o: Array = _off[s]
-	var tq: Quaternion = g.skel.get_bone_pose_rotation(int(o[1]))
+	var tq: Quaternion = g.skel.get_bone_pose_rotation(int(o[1])) if parmak == null else parmak
 	var tj: Vector3 = o[2]
 	var r: Array = []
 	for pt: Array in o[0]:
@@ -1399,7 +1590,7 @@ func _taban_v(s: int, q: Quaternion) -> Array:
 ## G34d DURAN AYAK DÜZ: duran (kip 1) ayağın tabanı zemine yaslanır (taban düzleminin dikmesi zeminin dikmesine; dikey
 ## eksende dönüşü animasyonun). Nihat2'nin boşta klibinde gevşek ayak burun aşağı (topuk 4,5 cm yukarı), taşırken bu eğiklik
 ## 23°: bilek zemin yüksekliğinde kaldığı için parmak ucu 6 cm zeminin içinde duruyordu (taban ölçüsü)
-func _duzle(s: int, q: Quaternion, n: Vector3) -> Quaternion:
+func _duzle(s: int, q: Quaternion, n: Vector3, parmak: Variant = null) -> Quaternion:
 	if not _taban_ok(s):
 		return q
 	var o: Array = _off[s]
@@ -1411,12 +1602,17 @@ func _duzle(s: int, q: Quaternion, n: Vector3) -> Quaternion:
 	# kökü çizgisi zemine paralel: G34d ilk sürümü dikmeyi tam hizalıyordu, asker çizmesinde burun 4,8 cm kalkık duruyordu)
 	if u.normalized().dot(hn) < 0.99999:
 		q = Quaternion(u.normalized(), hn) * q
-	var vs := _taban_v(s, q)
+	var vs := _taban_v(s, q, parmak)
 	var d: Vector3 = (vs[int(o[6])] as Vector3) - (vs[int(o[5])] as Vector3)
 	var dp := d - hn * d.dot(hn)
 	if d.length() > 0.01 and dp.length() > 0.01 and d.normalized().dot(dp.normalized()) < 0.99999:
 		q = Quaternion(d.normalized(), dp.normalized()) * q
 	return q
+
+
+## Ölçüm (tests/_g37): ayağın tabanının kendi zemininden yüksekliği (ebeveyn uzayı m)
+func taban_alt(s: int) -> float:
+	return (hedef[s] as Vector3).y + _taban_dip(s, hedef_q[s]) - float(zg[s]) if _taban_ok(s) else NAN
 
 
 ## Salınan ayağın tabanının en alçak noktası bilekten ne kadar aşağıda (dünya m, eksi)
@@ -1432,6 +1628,8 @@ func _sal_pay(s: int) -> float:
 	var u: float = sal_u[s]
 	if u < 0.0:
 		return 0.0
+	if _inis37:
+		return SAL_PAY * _ks * smoothstep(0.0, 0.1, u) * (1.0 - smoothstep(INIS_U, 1.0, u))
 	return SAL_PAY * _ks * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.72, 0.97, u))
 
 
@@ -1532,7 +1730,7 @@ func _iki_havada(duz_y: float) -> void:
 		hp = _yanda_tut(s, hp, p_bas[1 - s])
 	var tz := _taban_zemin(hp, duz_y, s)
 	var tp: Vector3 = tz[0]
-	p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+	p_bas[s] = Vector3(tp.x, float(tz[1]) + tbs[s], tp.z)
 	n_bas[s] = tz[2]
 	yaw_ek[s] = float(tz[3])
 	bas[s] = true
@@ -1548,7 +1746,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			# İlk kare (ya da kilitsiz kalan ayak): evine basar
 			var tz := _taban_zemin(H[s], duz_y, s)
 			var tp: Vector3 = tz[0]
-			p_bas[s] = Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+			p_bas[s] = Vector3(tp.x, float(tz[1]) + tbs[s], tp.z)
 			n_bas[s] = tz[2]
 			yaw_ek[s] = float(tz[3])
 			q_bas[s] = _duzle(s, _yawq(s) * _egim(tz[2]) * (HQ[s] as Quaternion), tz[2])
@@ -1599,16 +1797,16 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		else:
 			hedef[s] = p_bas[s]
 		hedef_q[s] = q_bas[s]
-		zg[s] = (p_bas[s] as Vector3).y - _tb
+		zg[s] = (p_bas[s] as Vector3).y - tbs[s]
 	# Zemin tazelemesi (kalas kalktı, fıçı kondu, G34b: hendek dolgusu yükseldi): duran ayak 0,3–0,4 sn'de bir; değiştiyse
 	# ayak yeni zemine (1,5 m/sn; G34'te 1 sn'de bir ve 0,5 m/sn: 26'da yükselen dolgunun içinde ayak 0,1–0,2 m gömük kalıyordu)
 	for s in 2:
 		if bas[s] and isin:
 			var z := _zemin_tek(s, p_bas[s], duz_y, dt, 0.02 * _ks, 0.3 + randf() * 0.1)
 			var zy: float = z[0]
-			if absf(zy + _tb - (p_bas[s] as Vector3).y) > 0.012 and absf(zy + _tb - (p_bas[s] as Vector3).y) < 0.3:
+			if absf(zy + tbs[s] - (p_bas[s] as Vector3).y) > 0.012 and absf(zy + tbs[s] - (p_bas[s] as Vector3).y) < 0.3:
 				var pb: Vector3 = p_bas[s]
-				pb.y = move_toward(pb.y, zy + _tb, dt * 1.5)
+				pb.y = move_toward(pb.y, zy + tbs[s], dt * 1.5)
 				p_bas[s] = pb
 	# Adım gereği: duran ayak evinden ADIM_D'den uzak, ADIM_ACI'dan çok dönük ya da bacak erimini aşıyor
 	_ara -= dt
@@ -1616,8 +1814,19 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		return
 	var en := 0.0
 	var en_s := -1
-	var ilerliyor := vel.length() > 0.08 * _ks
+	var ilerliyor := vel.length() > 0.08 * _ks and kalan == Vector3.ZERO
 	var hatalar := [0.0, 0.0]
+	# G37: gövdenin daha döneceği açı biliniyor (GDeri.don_kalan): ev ve yön dönüşün ilerisinde, öncü ayak baştan oraya basar
+	var dk: float = clampf(g.don_kalan(), -DON_ONDE, DON_ONDE)
+	if absf(dk) > 0.1 and not ilerliyor:
+		var dq := Quaternion(Vector3.UP, dk)
+		var H2: Array = [H[0], H[1]]
+		for s in 2:
+			H2[s] = _root + dq * ((H[s] as Vector3) - _root)
+		H = H2
+		HQ = [dq * (HQ[0] as Quaternion), dq * (HQ[1] as Quaternion)]
+	else:
+		dk = 0.0
 	# f43: duruştan hemen sonra adım gereği ve hedefi duruş evinden (H hâlâ walk pozunda), hız öngörüsü yok
 	var dur_ev := _durtop and _dur_t < DUR_EV_T and _kc != Vector3.INF
 	if dur_ev:
@@ -1628,9 +1837,23 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		var aci := ((HQ[s] as Quaternion) * (q_bas[s] as Quaternion).inverse()).get_angle()
 		if aci > PI:
 			aci = TAU - aci
+		if durus:
+			# G37: yalnız ayağın yerdeki yönü (düzlenmiş tabanın eğimi adım gereği değil)
+			var fa := (HQ[s] as Quaternion) * (q_bas[s] as Quaternion).inverse()
+			aci = absf(wrapf(2.0 * atan2(fa.y, fa.w), -PI, PI))
 		hata = maxf(hata, aci / ADIM_ACI)
 		var T := _pt * (p_bas[s] as Vector3)
-		if (T - (kalca[s] as Vector3)).length() > erim * 0.995 or float(ik_hata[s]) > 0.012 * _ks:
+		if durus:
+			# G37: leğen bacağın düz boyuna göre çözülür; adım gereği yalnız ayağın kalçadan YATAY uzaklığından
+			var tl := 1.0
+			if kalan != Vector3.ZERO and hata >= 1.0 and hata < SON_TOL and aci < ADIM_ACI and (Vector3((p_bas[s] as Vector3).x - h.x, 0.0, (p_bas[s] as Vector3).z - h.z)).dot(kalan) > 0.0:
+				tol[s] = SON_TOL      # son adımın biraz ötesine basmış öndeki ayak yerinde kalır (geri çekilmez)
+			tl = tol[s]
+			if _xz(T, (kalca[s] as Vector3) + _pt.basis * kalan) > float(boy[s]) * DURUS_HD or (kalan == Vector3.ZERO and float(ik_hata[s]) > 0.03 * _ks):
+				hata = maxf(hata, 2.0)
+			elif hata >= 1.0:
+				hata = hata / tl if hata < tl else hata
+		elif (T - (kalca[s] as Vector3)).length() > erim * 0.995 or float(ik_hata[s]) > 0.012 * _ks:
 			hata = maxf(hata, 2.0)
 		hatalar[s] = hata
 		# Eşitte (ikisi de adım istiyor) en son adım atmayan ayak: ayaklar sırayla (biri geride sürünmez)
@@ -1640,8 +1863,8 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 	# G34c DÖNÜŞ SIRASI (inceleme: "dönüşte sol bacak sağın arkasından çaprazlanıyor, dizler içe"): yerinde dönüşte önce
 	# dönüş yönündeki ayak dışa açılır, sonra öbürü getirilir, sırayla; eşik düşük (ayak gövdeden çok geri kalmasın).
 	# yaw_hiz > 0 sola dönüş
-	if absf(yaw_hiz) > 0.3 and not ilerliyor:
-		var lead := sol_s if yaw_hiz > 0.0 else 1 - sol_s
+	if (absf(yaw_hiz) > 0.3 or dk != 0.0) and not ilerliyor:
+		var lead := sol_s if (dk if dk != 0.0 else yaw_hiz) > 0.0 else 1 - sol_s
 		var sira := lead if _son_adim != lead else 1 - lead
 		if float(hatalar[sira]) >= DONUS_ESIK:
 			en_s = sira
@@ -1655,7 +1878,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		var hp: Vector3 = _dur_evi(en_s, H[en_s]) if dur_ev else H[en_s]
 		var ho: Vector3 = _dur_evi(1 - en_s, H[1 - en_s]) if dur_ev else H[1 - en_s]
 		var yan := Vector3(hp.x - ho.x, 0.0, hp.z - ho.z)
-		if absf(yaw_hiz) > 0.3:
+		if absf(yaw_hiz) > 0.3 and dk == 0.0:
 			var qy := Quaternion(Vector3.UP, clampf(yaw_hiz * DONUS_T, -0.8, 0.8))
 			hq = qy * hq
 			# G34b: iniş YERİ de dönüşün ilerisine (kökün çevresinde): yalnız açı öngörülünce ayak eski evine basıyor,
@@ -1672,7 +1895,8 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			var en_az := AYRIM * _ks
 			if ay < en_az:
 				hp += yn * (en_az - ay)
-		_adim_baslat(en_s, p_bas[en_s], q_bas[en_s], hp, hq, duz_y, Vector3.ZERO if dur_ev else vel * ONDE_T)
+		var kalkik: bool = float(_tf_son[en_s]) > 0.0 and son[en_s] != Vector3.INF      # G37: topuğu kalkık ayak olduğu pozdan adım atar
+		_adim_baslat(en_s, son[en_s] if kalkik else p_bas[en_s], son_q[en_s] if kalkik else q_bas[en_s], hp, hq, duz_y, Vector3.ZERO if dur_ev or kalan != Vector3.ZERO else vel * ONDE_T)
 		# G34b: adım bu karede başlar (ayak bu karede kalkar): erime yetişemeyen ya da dönen ayak bir kare daha yerde
 		# kalınca IK onu yerde sürüklüyordu (düşük kare hızında 0,2 sn'lik tek karede 30 cm kayma)
 		if adim[en_s] >= 0.0:
@@ -1690,19 +1914,20 @@ func _adim_kare(s: int, u: float) -> void:
 	p += (a_yan[s] as Vector3) * sin(PI * e)
 	hedef[s] = p
 	hedef_q[s] = (a_qa[s] as Quaternion).slerp(a_qb[s], e)
-	zg[s] = lerpf((a_bas[s] as Vector3).y, (a_son[s] as Vector3).y, e) - _tb
+	zg[s] = lerpf((a_bas[s] as Vector3).y, (a_son[s] as Vector3).y, e) - tbs[s]
 
 
 func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternion, duz_y: float, onde: Vector3) -> void:
 	var tz := _taban_zemin(h + onde, duz_y, s)
 	var tp: Vector3 = tz[0]
-	var p1 := Vector3(tp.x, float(tz[1]) + _tb, tp.z)
+	var p1 := Vector3(tp.x, float(tz[1]) + tbs[s], tp.z)
 	if kip == 1 and p0.distance_to(p1) < 0.03 * _ks and q0.angle_to(_egim(tz[2]) * hq) < ADIM_ACI * 0.5:
 		# Gidilecek yer bastığı yer (ev boşlukta, ayak kenara çekildi): adım yok, bir süre bekler
 		bas[s] = true
 		p_bas[s] = p0
 		_ara = 0.25      # G34c: 1 sn'lik bekleme açılışta yanlış evde 1 sn duruş bırakıyordu
 		return
+	tol[s] = 1.0
 	a_bas[s] = p0
 	a_son[s] = p1
 	a_qa[s] = q0
@@ -1728,7 +1953,7 @@ func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternio
 			a_yan[s] = yon * (esik - uz.length())
 	adim[s] = 0.0
 	bas[s] = false
-	zg[s] = p0.y - _tb
+	zg[s] = p0.y - tbs[s]
 
 
 ## IK sonrası: bu karenin hedefi bir sonraki kareye (kip geçişi, adımın başlangıcı)

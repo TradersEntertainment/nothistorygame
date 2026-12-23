@@ -35,13 +35,7 @@ func _ready() -> void:
 		cam.fov = A[k][2]
 		var yer: Vector3 = g + A[k][0]
 		if k == "boydan":      # nöbetçilerin yeri her açılışta değişir: objektife yapışan olmasın diye en yakın boş durak seçilir
-			var L: Array = b.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Person or n is Soldier).map(func(n: Node) -> Vector3: return (n as Node3D).global_position)
-			for o: Vector3 in [Vector3(0, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, 1.7), Vector3(0, 0, 2.2), Vector3(1.2, 0, 1.6), Vector3(-1.2, 0, 1.2), Vector3(2.4, 0, 1.2)]:
-				var p: Vector3 = g + A[k][0] + o
-				var yon: Vector3 = g + A[k][1] - p
-				if L.all(func(q: Vector3) -> bool: return absf(q.y - p.y) > 3.0 or Vector2(q.x - p.x, q.z - p.z).length() > 2.6 or absf(Vector2(yon.x, yon.z).angle_to(Vector2(q.x - p.x, q.z - p.z))) > 1.12):
-					yer = p
-					break
+			yer = _bos_durak(b, g, A[k])
 		cam.global_position = yer
 		cam.look_at(g + A[k][1])
 		cam.make_current()
@@ -56,6 +50,9 @@ func _ready() -> void:
 			get_viewport().disable_3d = hizli
 			await get_tree().process_frame
 			get_viewport().disable_3d = false
+		if k == "boydan":      # ok beklenirken nöbetçi yürümüş olabilir
+			cam.global_position = _bos_durak(b, g, A[k])
+			cam.look_at(g + A[k][1])
 		if hizli:
 			for i in 3:
 				await get_tree().process_frame
@@ -63,3 +60,13 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, k], 0.92)
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	get_tree().quit()
+
+
+static func _bos_durak(b: Node3D, g: Vector3, a: Array) -> Vector3:
+	var L: Array = b.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Person or n is Soldier or n.has_meta("gderi_tip")).map(func(n: Node) -> Vector3: return (n as Node3D).global_position)
+	for o: Vector3 in [Vector3(0, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, 1.7), Vector3(0, 0, 2.2), Vector3(1.2, 0, 1.6), Vector3(-1.2, 0, 1.2), Vector3(2.4, 0, 1.2)]:
+		var p: Vector3 = g + a[0] + o
+		var yon: Vector3 = g + a[1] - p
+		if L.all(func(q: Vector3) -> bool: return absf(q.y - p.y) > 3.0 or Vector2(q.x - p.x, q.z - p.z).length() > 2.6 or absf(Vector2(yon.x, yon.z).angle_to(Vector2(q.x - p.x, q.z - p.z))) > 1.12):
+			return p
+	return g + a[0]

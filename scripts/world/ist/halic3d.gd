@@ -1216,21 +1216,32 @@ static func _kaftan(b: Node3D) -> void:
 	L.sort_custom(func(x: Node3D, y: Node3D) -> bool: return x.position.x > y.position.x)
 	for i in L.size():
 		var ad: String = ["toprak", "yesil", "mavi"][i % 3]
+		var t: Texture2D = load(R + "ordu/okcu_%s.webp" % ad)
 		for m: MeshInstance3D in (L[i] as Node).find_children("*", "MeshInstance3D", true, false):
 			for k in (m.mesh.get_surface_count() if m.mesh != null else 0):
-				var a := m.get_active_material(k) as BaseMaterial3D
-				if a == null or a.has_meta("halic_ton") or a.albedo_texture == null or not "biz_okcu" in a.albedo_texture.resource_path:
+				var h := m.get_active_material(k)
+				if h is ShaderMaterial and (h as ShaderMaterial).shader != null:
+					# Yüzlü ağın malzemesi zaten kişiye özel kopyadır ve yüz kodu onu elinde tutar: yerinde değişir
+					for u: Dictionary in (h as ShaderMaterial).shader.get_shader_uniform_list():
+						if _okcu_mu(h.get_shader_parameter(u["name"])):
+							h.set_shader_parameter(u["name"], t)
+					continue
+				var a := h as BaseMaterial3D
+				if a == null or a.has_meta("halic_ton") or not _okcu_mu(a.albedo_texture):
 					continue
 				var ck := "okcu_%s_%d" % [ad, a.get_instance_id()]
 				if not _mal.has(ck):
-					var t: Texture2D = load(R + "ordu/okcu_%s.webp" % ad)
 					var y: BaseMaterial3D = a.duplicate()
 					y.set_meta("halic_ton", true)
 					y.albedo_texture = t
-					if y.emission_enabled and y.emission_texture == a.albedo_texture:
+					if y.emission_enabled and _okcu_mu(y.emission_texture):
 						y.emission_texture = t
 					_mal[ck] = y
 				m.set_surface_override_material(k, _mal[ck])
+
+
+static func _okcu_mu(v: Variant) -> bool:
+	return v is Texture2D and "biz_okcu" in (v as Texture2D).resource_path
 
 
 static func _kol(kok: Node3D, a: Vector3, c: Vector3) -> void:

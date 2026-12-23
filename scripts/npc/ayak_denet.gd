@@ -307,7 +307,7 @@ static func gderi(g: Node, dt: float) -> void:
 		var p0: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
 		if p0 == Vector3.INF:
 			continue
-		var tb0 := p0 - Vector3(0, float(g._ayak_taban) * sc_d, 0)
+		var tb0 := p0 - Vector3(0, g.ayak_taban_yan("l" if s == 0 else "r"), 0)
 		if ga != null and float(g._wa) > 0.0 and not KY_BILEK:
 			var tn: Array = ga.taban_dunya(s)
 			if tn.size() >= 3:
@@ -421,7 +421,7 @@ static func gderi(g: Node, dt: float) -> void:
 			if om_t < 0.0 or Time.get_ticks_msec() * 0.001 - om_t > 1.0:
 				st["om_t"] = Time.get_ticks_msec() * 0.001
 				var ap: Vector3 = g.ayak_konumu("l")
-				st["om"] = Unclip.on_mesh(kisi, ap - Vector3(0, float(g._ayak_taban) * sc_d, 0)) if ap != Vector3.INF else false
+				st["om"] = Unclip.on_mesh(kisi, ap - Vector3(0, g.ayak_taban_yan("l"), 0)) if ap != Vector3.INF else false
 			if not st.get("om", false):
 				_ky_satir(sc, g, _tek(_kok_tur(kisi, kp_w, olc, "ayak_havada"), st["hn"]), durum, hiz, "deger=%.3f kare=%d" % [en_alt, st["hn"]])
 	else:
@@ -497,7 +497,7 @@ static func _tani_yaz(g: Node, kisi: Node3D) -> void:
 		var p: Vector3 = g.ayak_konumu(yan)
 		if p == Vector3.INF:
 			continue
-		var tb := p - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
+		var tb := p - Vector3(0, g.ayak_taban_yan(yan), 0)
 		var sp := kisi.get_world_3d().direct_space_state
 		var q := PhysicsRayQueryParameters3D.create(tb + Vector3(0, 0.6, 0), tb + Vector3(0, -1.2, 0), 1)
 		var vur := ""

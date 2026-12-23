@@ -11,7 +11,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import aciklik as A  # noqa: E402
 from ortak import yukle  # noqa: E402
 
-HEDEF = 0.125     # G33d-2: stilize açıklık (A ≤ 0,13 yüz boyu; ana oturum kararı: tablo yalnız alt sınır)
+HEDEF = 0.085
 ST = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "statik_poz.json")))
 
 

@@ -225,6 +225,8 @@ static func open_book(renk := "") -> Node3D:
 	n.add_child(flip)
 	flip.position = Vector3(0, 0.03, 0)
 	Props.box(flip, Vector3(0.185, 0.003, 0.255), Vector3(-0.094, 0, 0), Color("f7f1e2"))
+	# G38: açık tarih kitabı modeli (sayfa sağı model -Z, üstü -X, yüzü +Y; Player.show_prop "book" ile aynı); çevrilen yaprak kalır
+	EsyaModel.k38(n, "esya_acik_tarih_kitabi", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1), "keep": ["Flip"]})
 	Props.strip_outlines(n)
 	return n
 
@@ -279,6 +281,7 @@ static func camera_print() -> Node3D:
 	n.name = "CameraPrint"
 	Props.box(n, Vector3(0.088, 0.002, 0.106), Vector3.ZERO, Color("f4f1ea"))
 	Props.box(n, Vector3(0.076, 0.0025, 0.076), Vector3(0, 0, -0.008), Color("3a3530"))
+	EsyaModel.k38_el(n, "fotograf")
 	return n
 
 
@@ -401,7 +404,22 @@ static func tool_model(kind: String) -> Node3D:
 		_:
 			Props.cyl(n, 0.018, 0.4, Vector3(0, 0, 0.14), wood, Vector3(90, 0, 0), 6)
 	n.set_meta("len", ln)
+	n.set_meta("tool_kind", kind)
+	_alet_modeli(n, kind)
 	return n
+
+
+## G38 (KUTU YASAĞI): alet ilkel silindir ve kutulardan değil gerçek modelden (Kavrama.ARAC, ARAC38; kova katalogdan). Eskiden
+## model yalnız GDeri giyen kişinin tek elle tuttuğu alete takılıyordu: iki elli alet (kürek, süpürge, tokmak) ve tezgâhtaki
+## alet ilkeldi. GDERI_ESYA380=1: eskisi
+static func _alet_modeli(n: Node3D, kind: String) -> void:
+	if not EsyaModel.acik() or not EsyaModel.K38:
+		return
+	if kind == "bucket":
+		# Kulp avuçta (y 0), gövde altında asılı
+		EsyaModel.k38_el(n, "kova")          # katalogdaki kovanın ipi yana düşmüş (yerde duran kova); elde asılı kova kodla yapıldı
+		return
+	EsyaModel.Kavrama.model_tak(n, "arac")
 
 
 ## Kişinin (Person, Soldier: Rig'i olan) eline alet verir; döner: alet düğümü. Person/Soldier.give_tool bunu çağırır

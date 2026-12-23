@@ -535,6 +535,7 @@ func _take_tray(kadri: Person) -> void:
 	Props.cyl(tray, 0.26, 0.02, Vector3.ZERO, Color("b0703a"), Vector3.ZERO, 18)
 	for x in [-0.1, 0.1]:
 		Props.cyl(tray, 0.07, 0.015, Vector3(x, 0.02, 0), Color("e8e2d4"), Vector3.ZERO, 12)
+	EsyaModel.kase_tepsisi(tray, 0.24, ["corba_kasesi", "corba_kasesi"])
 	Props.strip_outlines(tray)
 	kadri.hold_item(tray, false, false)
 	await Handover.wait(self, 0.8)

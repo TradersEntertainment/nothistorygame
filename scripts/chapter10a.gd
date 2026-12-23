@@ -370,6 +370,7 @@ func _take() -> void:
 	player.hand_gesture("reach")
 	_held_doc = Node3D.new()
 	Props.box(_held_doc, Vector3(0.05, 0.22, 0.3), Vector3.ZERO, SHELF_COLORS[String(DOCS[_doc])].lightened(0.25))
+	EsyaModel.k38_el(_held_doc, "dosya", Transform3D.IDENTITY, {"ton": SHELF_COLORS[String(DOCS[_doc])].lightened(0.25)})
 	Props.strip_outlines(_held_doc)
 	player.hold_model(_held_doc)
 	_held_doc.position = Vector3(0.14, -0.28, -0.45)
@@ -695,6 +696,16 @@ func _nusha_model() -> Node3D:
 	var n := Handover.form_model()
 	Props.cyl(n, 0.0035, 0.13, Vector3(0.04, 0.0, 0.0056), Color("1a1a1e"), Vector3.ZERO, 8)
 	Props.cyl(n, 0.002, 0.018, Vector3(0.04, -0.074, 0.0056), Color("d8a840"), Vector3.ZERO, 6)
+	if EsyaModel.K38 and n.has_node("GModel"):
+		# G38: dolma kalem modeli formun üstünde (ilkel kalem parçaları gider, form kalır)
+		var kl := Node3D.new()
+		kl.name = "Kalem"
+		for c in n.get_children().filter(func(c): return c is MeshInstance3D):
+			n.remove_child(c)
+			kl.add_child(c)
+		n.add_child(kl)
+		kl.position = Vector3(0.04, 0.0, 0.0105)
+		EsyaModel.k38_el(kl, "dolma_kalem", Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
 	return n
 
 
@@ -702,6 +713,7 @@ func _pen_model() -> Node3D:
 	var n := Node3D.new()
 	Props.cyl(n, 0.008, 0.14, Vector3.ZERO, Color("1a1a1e"), Vector3(90, 0, 0), 8)
 	Props.cyl(n, 0.004, 0.02, Vector3(0, 0, -0.078), Color("d8a840"), Vector3(90, 0, 0), 6)
+	EsyaModel.k38_el(n, "dolma_kalem", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))
 	Props.strip_outlines(n)
 	return n
 

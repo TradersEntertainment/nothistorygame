@@ -508,7 +508,7 @@ func _garage_intro() -> void:
 	hud.say_chain([["SPK_HIKMET", "D3_H_19"], ["SPK_NIHAT", "D3_N_20"], ["SPK_HIKMET", "D3_H_21"], ["SPK_HIKMET", "D3_H_22"]])
 	_trace_objective()
 	# Hikmet çay koymaya tezgâha gider: bu sırada iz taranabilir
-	var tw := _walk_hikmet(Vector3(-2.7, 0, -0.9), 1.6)       # tezgâhın önünde (içine girmeden)
+	var tw := _walk_hikmet(TEPSI_AL_DUR if K38_TEPSI else Vector3(-2.7, 0, -0.9), 1.6)       # tezgâhın önünde (içine girmeden)
 	await tw.finished
 	hikmet.rotation.y = -PI / 2
 	_brew_tea()
@@ -579,15 +579,47 @@ func _brew_tea() -> void:
 		g.position = TEA_STOVE + Vector3(0.18, 0.0, 0.25 + i * 0.12)
 		add_child(g)
 		_tea.append(g)
+	if K38_TEPSI:
+		_tepsi = tepsi_kur(self, _tea)
 	Audio.sfx("land_pot", -14.0, 0.8)
 
 
+## G38 (A3) TEPSİNİN ALINIŞI: tepsi _serve_tea'da Hikmet'in iki elinin arasında yoktan beliriyordu; eller (boşta, kalça yanında)
+## K1 karışımıyla 0,2 sn sonra yetişiyordu (tests/_fxe/tepsi_yuru al t 0,07-0,13: el tepsinin 9 cm dışında) ve o sırada
+## yürüyüş de başlıyordu (#1-#2 parmaklar tabanın 3-5 cm altında). Şimdi tepsi çay demlenirken tezgâhın ön kenarında, bardaklar
+## üstünde durur; Hikmet tezgâha dönük, ellerini tepsinin yakın iki köşesinin altına sokar, yakın kenarı kaldırır, tepsiyi
+## alıp taşıma yerine çeker (tepsi_al3: bırakışın tersi), sonra yürür. GDERI_K38TEPSI0=1: eskisi
+const TEPSI_AL_DUR := Vector3(-2.68, 0, -0.9)
+const TEZGAH_ON := -3.05          # garaj tezgâhının ön kenarı (x) ve üstü (garage.gd _build_furniture)
+const TEZGAH_Y := 0.9
+var _tepsi: Node3D
+
+static func tepsi_kur(ev: Node3D, bardaklar: Array) -> Node3D:
+	var t := Node3D.new()
+	t.name = "CayTepsisi"
+	ev.add_child(t)
+	t.add_child(tepsi_model())
+	t.position = Vector3(TEZGAH_ON - (TEPSI_R * 1.05 - KOY3_TASMA), TEZGAH_Y, TEPSI_AL_DUR.z)
+	t.rotation.y = -PI / 2
+	for i in bardaklar.size():
+		(bardaklar[i] as Node3D).reparent(t, false)
+		(bardaklar[i] as Node3D).transform = Transform3D(Basis(), Vector3(-0.07 + i * 0.14, 0.003, 0))
+	t.set_meta("iki_el_tepsi", TEPSI_R * 1.05)
+	return t
+
+
 func _tea_glass() -> Node3D:
+	return cay_bardagi()
+
+
+## İnce belli bardak, tabağıyla. G38 (KUTU YASAĞI): üç silindir yerine katalog modeli (esya_cay_bardagi), aynı boyda
+static func cay_bardagi() -> Node3D:
 	var g := Node3D.new()
 	Props.cyl(g, 0.045, 0.006, Vector3(0, 0.003, 0), Color("e8e0d0"), Vector3.ZERO, 14)
 	Props.cyl(g, 0.02, 0.07, Vector3(0, 0.04, 0), Color("9a2a14"), Vector3.ZERO, 10, 0.016)
 	var glass := Props.cyl(g, 0.023, 0.085, Vector3(0, 0.048, 0), Color(1, 1, 1, 0.25), Vector3.ZERO, 12, 0.018)
 	glass.material_override = Props.mat(Color(0.9, 0.95, 1.0, 0.25), 0.0, true, "", false)
+	EsyaModel.degistir(g, "esya_cay_bardagi", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0)})
 	return g
 
 
@@ -597,6 +629,9 @@ func _serve_tea() -> void:
 		_brew_tea()
 	masa_kur(self, tepsi_dur())
 	Audio.sfx("tea_stir", -10.0)
+	if K38_TEPSI and hikmet.get("rig") and is_instance_valid(_tepsi):
+		await _tepsi_servis()
+		return
 	# Tepsi: iki bardak Hikmet'in elinde gelir (eskiden bardaklar ocaktan masaya havada süzülüyordu)
 	var tray := Node3D.new()
 	add_child(tray)
@@ -631,6 +666,22 @@ func _serve_tea() -> void:
 	put.parallel().tween_property(tray, "global_rotation", Vector3.ZERO, 0.35)
 	Audio.sfx("land_pot", -16.0, 1.2)
 	await put.finished
+
+
+## G38 (A3): tezgâhtan al, taşı, masaya koy
+func _tepsi_servis() -> void:
+	var al := TEPSI_AL_DUR
+	if hikmet.position.distance_to(al) > 0.04:
+		var twa := _walk_hikmet(al, maxf(0.3, hikmet.position.distance_to(al) / TEPSI_HIZ))
+		await twa.finished
+	hikmet.look_target = null
+	hikmet.face_toward(Vector3(_tepsi.global_position.x, hikmet.global_position.y, _tepsi.global_position.z))
+	await tepsi_al3(self, hikmet, _tepsi)
+	var dur := tepsi_dur()
+	var tw := _walk_hikmet(dur, maxf(1.0, (dur - hikmet.position).length() / TEPSI_HIZ))
+	await tw.finished
+	hikmet.face_toward(TEA_TABLE)
+	await _tepsi_koy(_tepsi, tepsi_yeri(hikmet.global_position))
 
 
 ## W20 FX-E (#5): Hikmet tepsiyi masaya ELİYLE koyar. Eskiden release_item'dan sonra tepsi ayakta duran Hikmet'in elinden
@@ -741,7 +792,14 @@ const TEPSI_TASMA := 0.01
 static var FX3E_TEPSI := FXE_MASA and not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3ETEPSI0")
 const TEPSI_HIZ := 1.15
 const KOY3_UZAK := 0.62           # masanın ortasından Hikmet'in durduğu yere (m)
-const KOY3_TASMA := 0.075         # tepsinin yakın kenarının masanın ön kenarından taşması (eller masanın önünde kalır; m)
+static var K38_TEPSI := FX3E_TEPSI and not OS.has_environment("GDERI_K38TEPSI0")
+static var KOY3_TASMA := 0.11 if K38_TEPSI else 0.075         # tepsinin yakın kenarının masanın ön kenarından taşması (eller masanın önünde kalır; m)
+## G38: ellerin parmak uçları sandığın önüne çıkana dek kayışı (m), tepsinin yatış aralığı (çekilişin oranı), parmak uçlarının
+## tabana değmesi için avucun kalkışı (m). Ölçü birak_iz 60 fps: eğik tepsi ile parmak arası 1,6 -> 0,0 cm, sandığa giren köşe
+## 27 -> 0 (sağ elin ilk duruşundaki 18 köşe aynı)
+const KOY3_EL1 := 0.1
+const KOY3_YAT1 := Vector2(0.25, 0.55)
+const KOY3_KALKIS := 0.02
 const KOY3_HAVA := 0.06
 const KOY3_EGIK := 0.2
 const KOY3_EGIM_EN := 0.3
@@ -764,6 +822,12 @@ static func tepsi_dur() -> Vector3:
 	var d := TEPSI_DUR - TEA_TABLE
 	d.y = 0.0
 	return TEA_TABLE * Vector3(1, 0, 1) + d.normalized() * KOY3_UZAK
+
+
+## Ellerin tepsinin altından çekilişi (m) ve o çekilişte parmak uçlarını tabana değdiren kalkış
+static func _tepsi_eli(hn: Node3D, el: float) -> void:
+	hn.set_meta("fxe_el", el)
+	hn.set_meta("fxe_kalk", KOY3_KALKIS * smoothstep(0.03, 0.09, el) * (1.0 - smoothstep(0.11, 0.15, el)))
 
 
 static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> void:
@@ -831,6 +895,13 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 		var twc := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		twc.tween_method(func(k: float):
 			if is_instance_valid(hn):
+				if K38_TEPSI:
+					# G38 (A3, "bırakışta yakın el ayrılmışken tepsi ~0,1 sn eğik"; birak_iz 60 fps: eğim 11,5-8,1° iken parmaklar
+					# tabandan 1,0-1,6 cm ayrık): eller parmak uçları sandığın önüne çıkana dek kayar (KOY3_EL1), yakın kenar ellerin
+					# üstünde masaya iner, sonra eller tepsinin taşan kenarının altından çekilir
+					_tepsi_eli(hn, KOY3_EL1 * smoothstep(0.0, KOY3_YAT1.x + 0.1, k) + (KOY3_PARMAK - KOY3_EL1) * smoothstep(KOY3_YAT1.y - 0.1, 1.0, k))
+					hn.set_meta("fxe_koy", [yer, 1.0, KOY3_EGIK * (1.0 - smoothstep(KOY3_YAT1.x, KOY3_YAT1.y, k)), Rt])
+					return
 				hn.set_meta("fxe_el", KOY3_PARMAK * k)
 				# W20 FX-E onarım: tepsi eller altından çıkmadan yatar; eskiden 0,45'ten sonra yatıyor, el çekildikten sonra 0,1-0,2 sn
 				# elsiz ve 9-11° eğik kalıyordu
@@ -844,6 +915,7 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	if is_instance_valid(hn):
 		hn.remove_meta("fxe_koy")
 		hn.remove_meta("fxe_el")
+		hn.remove_meta("fxe_kalk")
 	rg.release_item()
 	tray.global_transform = Transform3D(Basis.from_euler(Vector3(0, atan2(fz.x, fz.z), 0)).scaled(olcu), yer)
 	var tw2 := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -875,6 +947,58 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	if rg.head:
 		tw2.tween_property(rg.head, "rotation:x", 0.0, KOY3_KALK)
 	await tw2.finished
+	rg.lock = maxi(0, rg.lock - 1)
+
+
+## G38 (A3): yerinde (tezgâhın ön kenarında) duran tepsiyi iki elle alış: tepsi_koy3'ün tersi. Kişi tepsinin önünde, ona dönük
+## durur. Eller boştan tepsinin yakın köşelerinin önüne gelir (KOY3_PARMAK geride), altına kayarken yakın kenar kalkar, tepsi
+## KOY3_HAVA kadar yükselip yatay olur, taşıma yerine çekilir. Tepsi hiçbir an elsiz havada değildir.
+const AL3_UZAN := 0.3
+const AL3_GIR := 0.34
+const AL3_KALDIR := 0.2
+const AL3_CEK := 0.5
+const AL3_EGIM := 0.12
+
+static func tepsi_al3(ev: Node3D, kisi: Node3D, tray: Node3D) -> void:
+	var rg: Rig = kisi.rig
+	var yer := tray.global_position
+	var olcu := tray.global_basis.get_scale()
+	rg.lock += 1
+	rg.hold_item(tray, false, false)
+	var hn: Node3D = rg._held
+	if hn == null:
+		rg.lock = maxi(0, rg.lock - 1)
+		return
+	tray.scale = olcu / hn.global_basis.get_scale()
+	var Rt := TEPSI_R * 1.05
+	var koy := func(y: Vector3, w: float, egik: float, el: float) -> void:
+		if is_instance_valid(hn):
+			hn.set_meta("fxe_koy", [y, w, egik, Rt])
+			_tepsi_eli(hn, el)
+	koy.call(yer, 1.0, 0.0, KOY3_PARMAK)
+	var h := rg.leg_l.position.y
+	var g0 := [rg.body.position, rg.body.rotation.x, rg.leg_l.rotation.x, rg.leg_r.rotation.x]
+	var egil := func(k: float) -> void:
+		var e := AL3_EGIM * k
+		rg.body.position = (g0[0] as Vector3) + Vector3(0, h * (1.0 - cos(e)), -h * sin(e))
+		rg.body.rotation.x = float(g0[1]) + e
+		rg.leg_l.rotation.x = float(g0[2]) - e
+		rg.leg_r.rotation.x = float(g0[3]) - e
+	var tw := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float): egil.call(k), 0.0, 1.0, AL3_UZAN)
+	tw.tween_method(func(k: float):
+		koy.call(yer, 1.0, KOY3_EGIK * smoothstep(1.0 - KOY3_YAT1.y, 1.0 - KOY3_YAT1.x, k),
+			KOY3_PARMAK - (KOY3_PARMAK - KOY3_EL1) * smoothstep(0.0, 1.1 - KOY3_YAT1.y, k) - KOY3_EL1 * smoothstep(0.9 - KOY3_YAT1.x, 1.0, k)), 0.0, 1.0, AL3_GIR)
+	tw.tween_method(func(k: float):
+		koy.call(yer + Vector3(0, KOY3_HAVA * k, 0), 1.0, KOY3_EGIK * (1.0 - k), 0.0), 0.0, 1.0, AL3_KALDIR)
+	tw.tween_method(func(k: float):
+		koy.call(yer + Vector3(0, KOY3_HAVA, 0), 1.0 - k, 0.0, 0.0)
+		egil.call(1.0 - k), 0.0, 1.0, AL3_CEK)
+	await tw.finished
+	if is_instance_valid(hn):
+		hn.remove_meta("fxe_koy")
+		hn.remove_meta("fxe_el")
+		hn.remove_meta("fxe_kalk")
 	rg.lock = maxi(0, rg.lock - 1)
 
 
@@ -981,6 +1105,7 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	if is_instance_valid(hn):
 		hn.remove_meta("fxe_koy")
 		hn.remove_meta("fxe_el")
+		hn.remove_meta("fxe_kalk")
 	rg.release_item()
 	tray.global_transform = Transform3D(Basis.from_euler(Vector3(0, atan2(fz.x, fz.z), 0)).scaled(tray.global_basis.get_scale()), yer)
 	var tw2 := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1691,10 +1816,8 @@ func _confiscate_fx() -> void:
 
 
 func _card_model() -> Node3D:
-	var c := Node3D.new()
+	var c := Handover.card_model("buro")
 	add_child(c)
-	Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("f7f3ea"), Vector3(90, 0, 0))
-	Props.box(c, Vector3(0.09, 0.008, 0.0035), Vector3(0, 0.0005, -0.021), Color("2a4a8a"), Vector3(90, 0, 0))
 	return c
 
 

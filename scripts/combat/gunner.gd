@@ -126,9 +126,7 @@ func _build_gun() -> void:
 	_gun.name = "Handgun"
 	soldier.add_child(_gun)
 	_gun.position = Vector3(0.15, 1.36, 0.0)
-	Props.box(_gun, Vector3(0.07, 0.09, 0.55), Vector3(0, 0, 0.16), Color("5a3a22"))
-	Props.cyl(_gun, 0.028, 0.75, Vector3(0, 0.03, 0.8), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)
-	Props.ball(_gun, 0.025, Vector3(0.05, 0.08, 0.02), Color("ffb040"))
+	Blades.tufek(_gun, -0.115)
 	_floor_sword = Node3D.new()
 	add_child(_floor_sword)
 	_floor_sword.position = Vector3(-0.5, 0.03, 0.25)
