@@ -1,5 +1,50 @@
 # S3 · durum (Marmara, batı tepeleri, dış kıyılar, ufuk)
 
+## DEVAM · buradan sürdür (23 Aralık 19:30 UTC, `DUR.md` ile durduruldu)
+
+**Durum: YARIM. Hiçbir semt bitmedi; hiçbir kare kör puan almadı.** Dal `wip/semt-marmara`, S1'in `98af642e8` kaydı (KANCA 1c) içinde. `DEVAM.md` gelmeden iş başlatma; önce dalı çek.
+
+**Ne var:** şehir içinde 14, dışında 13 yer dizildi (dizici, 2.762 kayıt + `ozel_*.gd`); Boğazkesen, ufuk ve şehir silueti yazıldı; Üsküdar ile Kız Kulesi yardımcı ajanda yarım (`USKUDAR_DEVAM.md`). Son kareler: `kare/ic7/` (27 yer × g1, g2, t60, 960 en, gündüz, d3dcecf6b, bayraklar `--semt=hepsi --semt-arsa=1`), ölçüsü yanında `olcu.txt`.
+
+**Sıradaki üç adım**
+1. **Yükleme süresi.** Bayrak açıkken bölüm 7, 11, 24 `YUKLEMEAUDIT_KESIN`'den KALIYOR (aşağıda 19:20). S3 payı 92754360c'de kısaltıldı ve nabız eklendi, ama ÖLÇÜLMEDİ. S1'in istek 24'ü gelmeden tam düzelmez. Aynı koşuda `semt_arsa` su=2 (Üsküdar) kapatılır.
+2. **Kareyi bozanlar** (aşağıdaki tablo): kara ot, mor dam, sert kenarlı zemin yaması, havada eşya, krem duvar. Sonra `ic8` çekimi.
+3. **1920'lik genişlik turu** (g1 ve t60 gündüz, g1 gece), iki taze kör eleştirmen (`girdi/ortak/kor_set.py`, `ELESTIRI_SORUSU.md`, `KARAR_10.md`) ve ayırt etme sınavı.
+
+**Ortam (kap silinmişse).** Araçlar `arac/masa/`'da; hepsi `S=/tmp/claude-0/s/883452612122/scratchpad` yolunu bekler, yeni kapta bu yolu değiştir.
+```
+S=<yeni scratchpad>; mkdir -p $S/plan $S/log $S/koyis $S/godot $S/anlik $S/anlik2
+# Godot 4.4.1 linux.x86_64 → $S/godot/godot ; python3 -m venv $S/v && $S/v/bin/pip install shapely pillow numpy
+cp docs/_kanit_semt/s3/arac/masa/* $S/ ; gunzip -c docs/_kanit_semt/s3/arac/masa/plan/veri.json.gz > $S/plan/veri.json ; gunzip -c docs/_kanit_semt/s3/arac/masa/plan/yol.json.gz > $S/plan/yol.json
+# anlik ve anlik2: `git archive HEAD` ile temiz kopya, bir kez `godot --headless --import` (yanında ekranlı koşu olmasın, bellek yetmez)
+$S/anlik.sh HEAD                                    # kopyayı son kayda getirir; sonra:
+$S/olc.sh                                           # PARSECHECK + SEMTCARP + semt_arsa (açık), 3 dk
+SERIT=1 $S/bolum.sh anlik $S/bolum_a "--semt=hepsi --semt-arsa=1" 7 11 24 ; grep -h YUKLEMEAUDIT $S/bolum_a/*.txt
+SURE=5000 $S/semt_kare.sh ic8 <yer,yer> g1,g2,t60 gunduz 960 --semt=hepsi --semt-arsa=1     # → $S/koyis/ic8 ; $S/v/bin/python $S/mont.py <dizin> <çıktı.jpg> <sütun> <genişlik>
+$S/v/bin/python docs/_kanit_semt/s3/arac/plan/diz.py $S/plan/veri.json $S/plan/yol.json docs/_kanit_semt/s3/kamera.json docs/_kanit_semt/s3/arac/plan/ic.py $S/plan     # yer_s3.gd'yi yeniden yazar
+$S/godot/godot --headless --path . $S/cevre.tscn -- --semt=hepsi --semt-arsa=1 "nokta=ad:x:z:yarıçap,…"   # o noktada ne çiziliyor
+```
+
+**Kör puan tablosu: BOŞ.** Hiçbir S3 karesi kör eleştirmene gitmedi. Siluet ajanının kendi puanı (kör DEĞİL): sur üstü 8, ordugâh 7, Galata 5,5, `ufuk_tepe` 5,5.
+
+**Bilinen kusurlar** (gözle, `kare/ic7`)
+| Kusur | Nerede | Bilinen |
+|---|---|---|
+| Kapkara ot kümeleri | trakya_g2, langa_g1, bukoleon_g2, psamathia | S1'in akan örtüsü; olası neden istek 25, sınanmadı |
+| Mor damlar | beylerbeyi, kuzguncuk, ortaköy | nedeni aranmadı; bak: `ozel_koy.gd` `_evler` sonu, `_ev_mal` ve S1 1c'nin ev gölgelendiricisi |
+| Sert kenarlı, testere dişli zemin yaması | hormisdas_g1, psamathia_g2, bukoleon_g1, t60'larda köyler | 6 m'ye hizalama yetmedi; `ozel_koy.gd _zemin` |
+| Havada eski eşya | xerolophos_g2; turuncu tezgâhlar hormisdas_g1 | istek 17 ve 27 |
+| Krem düz duvar, biri havada | vlanga_g2, psamathia_g2, kyparission_g1 | istek 26 |
+| Direksiz asılı bayraklar; geniş boş meydan | aksaray_g2; aksaray_g1 | bakılmadı |
+| Neon yeşil düz lekeler, sarı koni | bukoleon_g1, sur_dibi_g1, t60'lar; pege_g2 | bakılmadı |
+| Boğaz'ın dört g1'i aynı yer | iki hisar, kandilli, arnavutköy | tek "Boğaz" karesi sayılır, kimlik g2'de |
+
+**Bütçe dışı kalanlar:** `assets/ist3d/s3` 1.237.353 bayt (sınır 1 MB); ufuk ağları öznitelik sıkıştırmasız yazılmış. Sıkıştırılmış denemede `ufuk.res`'in ilk yüzeyi yatayda 0,64 m, normalde 53,9° saptı, onun için UYGULANMADI (`arac/masa/ufsik.gd`; siluet ağları aynı bayrakla yazılmış, onların normali ölçülmeli). Kyparission g2 ve Pege karelerinde 5,8–6,5 M üçgen (tavan 5 M; ic5); serviler orta kademeye alındı, yeni sayı ölçülmedi.
+
+**Açık soru:** başsız koşular çıkarken `rc=134` ile çöküyor (19:20 satırı; üçüncü örnek `arac/masa/olcu/cevre_ic7.txt` koşusu). Kaynağı bilinmiyor.
+
+**Hiç koşulmayan:** önbellek sınaması, 1c'den sonra birlik ve havada (açık), `city_check` sakin makinede, 1c'den sonra bölüm koşuları, IST3D* (dalda `assets/ist3d/doku` yok), 33o vekilsiz, siluetin gerçek bölümde (22o, 43o, 10G) karesi.
+
 Biçim: UTC saat · ne bitti · A/B puanı · hâlâ kötü olan. Ölçülmeyen "ölçülmedi" diye yazılır.
 
 ## Kararlar
@@ -42,3 +87,5 @@ Biçim: UTC saat · ne bitti · A/B puanı · hâlâ kötü olan. Ölçülmeyen 
   Neden: `SemtKur.kur` (`sehir.gd:1559`) bütün işini (`SEMTKUR ms=8778–9897`) hiç nabız vermeden yapıyor, denetim boşluğu bir sonraki nabzın adıyla yazıyor. Yani açık bayrakla bölümler bu denetimden KALIYOR ve payın bir bölümü S3'ün: `S3KIR` 2,2–2,4 sn, iç semtler toplam 1,6–2,0 sn, Marmara suru (ölçülecek). Yapılan: S3 kurucuları kısalıyor ve kendi içinde nabız veriyor; ana döngünün nabzı S1'in (istek 24). Sınır değiştirilmez.
 - 19:20 · Birleşmiş kod (d3dcecf6b), açık: PARSECHECK PASS 484; SEMTCARP eklenen=815 silinen=0 degisen=0; SEMTARSA **FAIL** su=2 (`Uskudar_kati`, e=2882 n=1974 ve e=2841 n=1969; Üsküdar ajanının işi, düzeltilecek), öbür satırlar 0.
 - 19:20 · AÇIK SORU: iki başsız sınama sonucunu yazdıktan sonra ÇIKARKEN yığın bozulmasıyla çöktü (`rc=134`, "corrupted size vs. prev_size", "malloc_consolidate"). 8b336117c'de aynı ikisi `rc=0` ile bitmişti. S3'ten önce de bir örneği var (`docs/_kanit_yuz31/test/bolumler_gderi.txt`, bölüm 3 `rc=134`). Kaynağı bilinmiyor.
+- 19:20 · Şehir silueti bitti (`77721b66c`): sur kesimi 439.982 bayt, eski dünya kesimi 351.911 bayt; oyunda yalnız `ufuk_tepe.gd` çalışır, öbür ikisi istek P6 ve 28'i bekler. Kare süresi, `semt_carp` ve bölüm koşusu siluetle ölçülmedi.
+- 19:30 · `DUR.md` geldi: yeni koşu yok, araçlar ve son kareler dala taşındı. S3: KALAN bütün semtler, puansız.
