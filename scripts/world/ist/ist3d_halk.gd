@@ -6,6 +6,7 @@ const DIS := [                        # tools/ist3d/varis.py `yerler`: [x, y, z,
 	[-2.9, -3.56, 77.0, 2.2, 3.4], [4.6, -3.33, 88.5, 4.2, 3.6], [11.0, -3.41, 80.5, 2.3, 3.6], [-7.4, -3.37, 91.0, 2.1, 3.2], [-1.6, -3.21, 99.0, 2.4, 3.6],
 	[6.6, -3.44, 63.5, 0.32, 5.0], [-4.3, -3.48, 69.5, 0.3, 5.0], [-5.6, -3.52, 72.0, 0.3, 5.0]]
 
+const TOZ := Color(0.27, 0.235, 0.19, 0.24)
 const CIT := [[-11.0, -1.3], [3.1, 15.5]]          # varis.py `CIT`: çitin x aralıkları (z 104)
 
 
@@ -16,7 +17,7 @@ static func kur(sahne: Node3D) -> Node3D:
 	# Moloz ayıklayan ikili: biri çömelmiş seçer, öbürü küfesiyle bekler
 	var ayik := _kisi(k, "biz_isci", Vector3(-2.35, 0, -13.35), Vector3(-2.95, 0, -13.95), {"coat": Color("6a5040"), "pants": Color("3a3028"), "beard": true, "n": 5401})
 	ayik.set_activity("crouch")
-	var kufe := _kisi(k, "biz_erkek", Vector3(-1.35, 0, -9.7), Vector3(-2.2, 0, -13.0), {"coat": Color("5a6a52"), "pants": Color("4a3a2c"), "mustache": true, "n": 5402})
+	var kufe := _kisi(k, "biz_isci", Vector3(-1.35, 0, -9.7), Vector3(-2.2, 0, -13.0), {"coat": Color("5a6a52"), "pants": Color("4a3a2c"), "mustache": true, "n": 5402})
 	kufe.carry("earth")
 	# Yanık evin gölgesinde oturan yaralı, başına eğilmiş kadın
 	var yarali := _kisi(k, "biz_erkek", Vector3(3.86, 0, -18.75), Vector3(2.0, 0, -18.95), {"coat": Color("7a6a58"), "pants": Color("3a3028"), "n": 5403})
@@ -29,16 +30,18 @@ static func kur(sahne: Node3D) -> Node3D:
 	nobet.rotation.y = _yon(nobet.position, Vector3(-0.6, 0, -14.0))
 	k.add_child(nobet)
 	nobet.equip("spear")
-	var yedek := _kisi(k, "biz_erkek", Vector3(-2.15, 0, 11.6), Vector3(-1.6, 0, 0), {"coat": Color("5a4a3a"), "pants": Color("4a3a2c"), "mustache": true, "n": 5406})
+	var yedek := _kisi(k, "biz_erkek", Vector3(-1.2, 0, 8.3), Vector3(-1.2, 0, 0), {"coat": Color("5a4a3a"), "pants": Color("4a3a2c"), "mustache": true, "n": 5406})
 	# HayvanModel.GIT eşeği yürüyüş klibi yüzünden dışarıda tutar (bir bacağın kemiği yok); burada yalnız durur
 	if HayvanModel.acik() and ResourceLoader.exists(HayvanModel.DIZIN % "esek"):
 		var e := HayvanModel.yeni("esek", 1.12, {"poz": "dur"})
-		e.position = Vector3(-2.88, 0, 12.7)
-		e.rotation.y = _yon(e.position, Vector3(-2.1, 0, 6.0))
+		e.position = Vector3(-2.0, 0, 9.3)
+		e.rotation.y = _yon(e.position, Vector3(-1.5, 0, 2.0))
 		k.add_child(e)
 		_golgede(e)
 	for q: Node3D in [yarali, kadin, yedek]:
 		_golgede(q)
+	for q: Node3D in [nobet, kufe, ayik]:                # fethin tozu: doygun kırmızı ve sarı giysi sokağın donuk renginden kopuyordu (ara 12a)
+		_golgede(q, TOZ)
 	for x: Array in CIT:
 		var b := StaticBody3D.new()
 		b.name = "Ist3dDis"
@@ -67,7 +70,7 @@ static func kur(sahne: Node3D) -> Node3D:
 
 ## Gölgede duran kişi: eski malzemenin ortam ışığı kitin gölgesinden 2–3 kat açık, beyaz başörtüsü gölgede parlıyordu. Modele ve malzemesine
 ## dokunulmaz; ağın üstüne yarı saydam koyu bir örtü çizilir (kişi kareler boyunca kurulduğundan birkaç kare sonra).
-static func _golgede(q: Node3D) -> void:
+static func _golgede(q: Node3D, renk := Color(0.085, 0.08, 0.09, 0.42)) -> void:
 	for i in 12:
 		await q.get_tree().process_frame
 		if not is_instance_valid(q):
@@ -75,7 +78,7 @@ static func _golgede(q: Node3D) -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.085, 0.08, 0.09, 0.42)
+	m.albedo_color = renk
 	for g: MeshInstance3D in q.find_children("*", "MeshInstance3D", true, false):
 		if g.material_overlay == null:
 			g.material_overlay = m

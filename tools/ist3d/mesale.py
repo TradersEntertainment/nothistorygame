@@ -3,7 +3,8 @@
 import numpy as np
 from i3d import birlestir
 
-YER = [(2.68, 1.72, -3.995), (-2.66, 1.72, -3.995)]                                   # arkalığın dibi, duvar yüzü z
+YER = [(2.80, 2.42, -3.995), (-2.86, 2.42, -3.995), (-4.492, 1.80, -24.45)]            # arkalığın dibi, duvar yüzü; üçüncüsü sağ öndeki evin duvarı (1_ana gece: karenin sağ üçte biri kapkaraydı)
+DON = (0., 0., -90.)                                                                   # üçüncüsü ayrı düğüm (mesale_ev): akşam çıkarılır, gündüz yok (sönük hâli "havada sopa" okunuyordu, ara 12b)
 EGIM = np.radians(33)                                                                  # sap duvardan bu kadar açılır
 Y = np.array([0, np.cos(EGIM), -np.sin(EGIM)])
 UC = .60                                                                              # sap boyu; alev Y·UC'da
@@ -72,14 +73,14 @@ def kur(PARCA, _ag):
     for i, y in enumerate(YER):
         a = "p6_mesale_%d" % i
         PARCA[a] = {"ad": a, "paket": "p6", "dizin": "", "malzeme": "kit", "kademe": {k: {"dosya": a + "_" + k, "ucgen": len(_ag[a, k]["I"])} for k in ("k0", "k1")}}
-        E.append({"ad": a, "yer": list(y), "donus_y": 0., "olcek": [1, 1, 1], "ton": .5})
+        E.append({"ad": a, "yer": list(y), "donus_y": DON[i], "olcek": [1, 1, 1], "ton": .5})
     return E
 
 
 def is_(a):
     """alevin üstünde duvarın isi: C.b'ye eklenir (P: dünya)"""
     P = a["P"]; t = np.zeros(len(P))
-    for x, y, z in YER:
+    for x, y, z in YER[:2]:
         u = np.clip((P[:, 1] - (y + .75)) / 1.5, 0, 1); en = .10 + .22 * u                  # dipte dar, yukarı açılır
         t = np.maximum(t, np.exp(-((P[:, 0] - x) / en) ** 2) * (P[:, 1] > y + .55) * np.clip((P[:, 1] - y - .55) / .3, 0, 1) * (1 - u) ** .8 * (P[:, 2] < -3.6) * (P[:, 2] > -4.6))
     a["C"][:, 2] = np.clip(a["C"][:, 2] + 150 * t, 0, 255).astype(np.uint8)

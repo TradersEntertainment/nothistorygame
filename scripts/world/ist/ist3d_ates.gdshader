@@ -42,7 +42,8 @@ void vertex() {
 		vec3 v = MODEL_MATRIX[0].xyz, r3 = z1.xyz * 2.0 - 1.0; v = (v + r3 * length(v) * MODEL_MATRIX[2].z) * (1.0 + a.x * (z1.w * 2.0 - 1.0));
 		vec3 p = MODEL_MATRIX[3].xyz + normalize(z2.xyz * 2.0 - 1.0 + 0.001) * z2.w * INSTANCE_CUSTOM.w + v * s + 0.5 * MODEL_MATRIX[1].xyz * s * s;
 		omur = textureLod(egri, vec2((t * 63.0 + 0.5) / 64.0, (INSTANCE_CUSTOM.x + 0.5) / 4.0), 0.0);
-		sec = vec2(step(COLOR.a, z3.x), INSTANCE_CUSTOM.z);
+		float su = 1.0 - step(0.5, abs(INSTANCE_CUSTOM.x - 1.0)), gec = mix(1.0, 0.12 + 0.88 * smoothstep(0.10, 0.55, ates_guc), su);      // gündüz yanık evin sütunu kendi ateşinden kızıllanmaz: pencereden bordo levha gibi görünüyordu (ara 12a)
+		sec = vec2(step(COLOR.a, z3.x), INSTANCE_CUSTOM.z * gec); omur.b *= gec;
 		float b = mix(MODEL_MATRIX[2].x, MODEL_MATRIX[2].y, z3.y) * (tur > 0.5 ? 1.0 : omur.r), ac = a.y * (z3.z * 2.0 - 1.0) + a.z * (z3.w * 2.0 - 1.0) * s, c = cos(ac), n = sin(ac);
 		ek = vec2(c * VERTEX.x + n * VERTEX.y, c * VERTEX.y - n * VERTEX.x);
 		asagi = 0.5 - ek.y;
@@ -83,7 +84,7 @@ void fragment() {
 		float yz = 0.5 + dot(vec3(ek * 1.5, 0.5), gy);                              // güneşe bakan yan aydınlık, öbür yan gölge
 		vec3 r = mix(golge, isik, clamp((ti - 0.28) / 0.60 * mix(0.55, 1.35, clamp(yz, 0.0, 1.0)), 0.0, 1.0)) * omur.g * 2.2 + omur.b * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35 * alt * (sec.y > 0.5 ? 1.0 : 0.30 + 0.90 * ates_guc);
 		r += sec.y * (0.16 + 0.84 * ates_guc) * exp(-yk.x / 1.3) * vec3(1.15, 0.50, 0.17) * (0.25 + 0.75 * smoothstep(0.2, 0.9, asagi)) * t.r;
-		r += ates_guc * 0.42 * exp(-yk.x / 5.5) * vec3(0.95, 0.46, 0.20) * smoothstep(0.30, 0.95, asagi) * smoothstep(0.25, 0.80, ti);      // gece: sütunun karnı 5–6 m'ye dek ateşten ışık alır (ara 12: "gökte hacimsiz kara leke")
+		r += ates_guc * 0.32 * exp(-yk.x / 5.5) * vec3(0.95, 0.46, 0.20) * smoothstep(0.30, 0.95, asagi) * smoothstep(0.25, 0.80, ti);      // gece: sütunun karnı 5–6 m'ye dek ateşten ışık alır (ara 12: "gökte hacimsiz kara leke")
 		// yüze değen puf kesilmez, söner: opak derinlikle arasındaki aralık pufun boyuna göre
 		vec4 o = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(derinlik, SCREEN_UV).r * 2.0 - 1.0, 1.0);
 		float ara = VERTEX.z - o.z / o.w;

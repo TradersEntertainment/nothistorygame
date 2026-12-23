@@ -13,13 +13,18 @@ static var _tablo := {}
 static var _mal: ShaderMaterial
 static var _lamba: Array = []            # canlı ateş lambaları (saat değişince enerjileri değişir)
 static var _kip := "gunduz_duman"
+static var _gece_esya: Array = []        # yalnız akşam ve gece duran düğümler (sağ öndeki evin duvar meşalesi: tools/ist3d/mesale.py)
 ## Ateş başına duman: [ömür, hız, duvardan uzaklaşma, caddeye boyuna yatma, puf boyu] çarpanı. Boylar ayrı, rüzgâr tek (sancakların yönü, −x).
 const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
-## Kapı ayaklarındaki meşalelerin alevi (gövdesi tools/ist3d/mesale.py): gündüz sönük, akşam ve gece yanar
-const MESALE: Array[Vector3] = [Vector3(2.68, 2.34, -4.43), Vector3(-2.66, 2.34, -4.43)]
+## Meşalelerin alevi ve duvardan dışarı yönü (gövdesi tools/ist3d/mesale.py; ikisi kapı ayağında, biri sağ öndeki evin duvarında): gündüz sönük, akşam ve gece yanar
+const MESALE := [[Vector3(2.80, 3.03, -4.43), Vector3(0, 0, -1)], [Vector3(-2.86, 3.03, -4.43), Vector3(0, 0, -1)], [Vector3(-4.057, 2.41, -24.45), Vector3(1, 0, 0)]]
+## Meşale alevinin levhaları: [yer, boy, kare evresi]. Yerdekinin üç levhası tek bükülmüş şerit gibi okunuyordu (ara 12a): beş levha üst üste, daha kısa ve dolgun
+const MESALE_ALEV := [[Vector3(0, 0, 0), 0.60, 0.0], [Vector3(0.05, 0, 0.03), 0.50, 2.7], [Vector3(-0.05, 0, 0.02), 0.52, 5.1], [Vector3(0.02, 0, -0.05), 0.44, 3.9], [Vector3(-0.03, 0, 0.05), 0.38, 1.4]]
+## Dumanın gölgede kalan yanına gök payı: gece sütun yıldızlı göğün önünde hacimsiz kara delik gibi duruyordu (ara 12a)
+const DUMAN_GOK := {"gece": 0.17}
 ## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.
-## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği]
-const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 5.4, 0.90]]
+## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği, lambanın caddeye payı m]
+const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 4.6, 0.75, -0.75]]
 ## Kapının dışındaki çadırların (tools/ist3d/varis.py) ocağından ince duman: [yer, ölçek, OCAK_CESIT satırı gibi çarpanlar]
 const DIS_OCAK := [Vector3(1.9, -3.2, 95.0), 1.7, [1.5, 1.25, 1.0, 0.6, 0.62]]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
@@ -30,7 +35,7 @@ const AYAR := {"ocak_dumani": {
 	"scale_curve": [[0, 0.24], [0.05, 0.36], [0.12, 0.56], [0.22, 0.88], [0.36, 1.16], [0.6, 1.6], [1, 2.2]],
 	"koyuluk": [[0, 0.34], [0.1, 0.27], [0.35, 0.31], [1, 0.52]],
 	"yangin_payi": [[0, 1.0], [0.05, 0.66], [0.11, 0.38], [0.2, 0.20], [0.34, 0.08], [0.5, 0], [1, 0]]},
-	"sutun": {"yangin_payi": [[0, 1.3], [0.07, 0.62], [0.16, 0.26], [0.30, 0.08], [0.44, 0], [1, 0]]},      # gece dumanın altını yangın aydınlatır (ara 10, 11); gündüz payı gölgelendiricide ateş gücüyle kısılır
+	"sutun": {"yangin_payi": [[0, 0.85], [0.07, 0.40], [0.16, 0.16], [0.30, 0.05], [0.44, 0], [1, 0]]},      # gece dumanın altını yangın aydınlatır (ara 10, 11); gündüz payı gölgelendiricide ateş gücüyle kısılır
 	"kivilcim": {"renk_ucu": [[0, [2.6, 0.95, 0.20, 1]], [0.6, [1.9, 0.50, 0.07, 1]], [1, [0.5, 0.07, 0.01, 0]]]}}      # 6/2,6 ekranda sarı-yeşil noktaya kırpılıyordu
 
 
@@ -88,18 +93,24 @@ static func saat(kip: String) -> void:
 	var ik := _v(g["isik"])
 	var gri := ik.dot(Vector3(0.2126, 0.7152, 0.0722))                     # güneşin sıcağı ince dumanda pembe okunuyordu: rengin yarısı griye
 	_malzeme().set_shader_parameter("isik", ik.lerp(Vector3.ONE * gri, 0.5))
-	_malzeme().set_shader_parameter("golge", _v(g["golge"]))
+	_malzeme().set_shader_parameter("golge", _v(g["golge"]).lerp(ik, float(DUMAN_GOK.get(kip, 0.0))))
 	_malzeme().set_shader_parameter("alev_kat", g["alev_kat"])
 	_malzeme().set_shader_parameter("ates_guc", maxf(float(g["isik_enerji"]) - 0.5, 0.0) / 2.1)      # gündüz ≈ 0,1 · akşam ≈ 0,5 · gece 1
 	var d: Vector2 = Gun.GUN[kip]["gunes_donus"]
 	_malzeme().set_shader_parameter("gunes_yon", Basis.from_euler(Vector3(deg_to_rad(d.x), deg_to_rad(d.y), 0.0)) * Vector3(0, 0, 1))
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
+	for e: Variant in _gece_esya:
+		if is_instance_valid(e):
+			(e as Node3D).visible = float(g["isik_enerji"]) > 1.0
 	for l: OmniLight3D in _lamba:
 		l.light_energy = g["isik_enerji"] * float(l.get_meta("pay", 1.0)) * _kat(l, float(g["isik_enerji"]))
 		if not l.has_meta("pay"):                                          # karanlıkta ateş üst kata da yetişir: gece ışığın yeri 0,8 m yukarıda, menzili +0,9 m (gündüz tablodaki). Daha geniş menzil karşı duvarı pembeye boyuyordu
 			var gc := clampf((float(g["isik_enerji"]) - 0.5) / 2.1, 0.0, 1.0)
 			l.omni_range = float(_tablo["tur"]["ates"]["isik"]["menzil"]) + 0.9 * gc
 			l.position.y = float(l.get_meta("yer_y", l.position.y)) + 0.8 * gc
+			var x0 := float(l.get_meta("yer_x", l.position.x))                  # duvara 80 cm'lik lamba cepheyi doygun turuncu levhaya çeviriyordu (ara 12b): gece ışığın yeri caddeye kayar, rengi solar
+			l.position.x = x0 - signf(x0) * (0.55 if float(l.get_meta("kat", 1.0)) == 1.0 else 0.0) * gc
+			l.light_color = Color(String(_tablo["tur"]["ates"]["isik"]["renk"])).lerp(Color("ffb27a"), 0.4 * gc)
 		if l.has_meta("pay"):
 			l.visible = float(g["isik_enerji"]) > 1.0
 
@@ -119,6 +130,9 @@ static func _isaret(n: Node3D) -> void:
 
 ## Bölgenin bütün ateşleri. eski: FallenCity.fires (kok'un çerçevesine çevrilmiş yerler)
 static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
+	_gece_esya = kok.find_children("mesale_ev*", "Node3D", false, false)
+	for e: Node3D in _gece_esya:
+		e.visible = float(tablo()["gun"][_kip]["isik_enerji"]) > 1.0
 	var no := 0
 	var ates := 0
 	var duman: Array = []                                              # [[yer, PackedFloat32Array], …]: sütun başına bir öbek
@@ -140,18 +154,15 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 			ates += 1
 		else:                                                              # çatısız yanık evin içinden yükselen sütun
 			duman.append([Vector3(y.x, 0.0, y.z), _puf("sutun", Vector3(y.x, 0.0, y.z), 0.9, no)])
-	for q: Dictionary in tablo().get("yer", []):
-		if q["tur"] == "tutme" and q["yer"][2] > -34.0:
-			no += 1
-			duman.append([_v(q["yer"]), _puf("tutme", _v(q["yer"]), float(q["olcek"]), no)])
+	# P5 tablosunun `tutme` yerleri (yol ortasındaki yanık izleri) çizilmez: ateşi olmayan yerden çıkan küçük puflar kaynaksız okunuyordu (ara 12a, 1_ana)
 	if duman.is_empty() and ust.is_empty():
 		return
 	no += 1
 	duman.append([DIS_OCAK[0], _puf("ocak_dumani", DIS_OCAK[0], DIS_OCAK[1], no, DIS_OCAK[2])])
-	for m in MESALE:
+	for m: Array in MESALE:
 		no += 1
-		ust.append([m, _alev(m, 0.52, no, 1.0)])
-		_isik(kok, m, ates, 0.62)
+		ust.append([m[0], _alev(m[0], 1.0, no, 1.0)])
+		_isik(kok, m[0], ates, 0.62, [], m[1])
 		ates += 1
 	for q: Array in duman + ust:
 		kutu = AABB(q[0], Vector3.ZERO) if kutu.size == Vector3.ZERO and kutu.position == Vector3.ZERO else kutu.expand(q[0])
@@ -174,7 +185,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	a.call("diz", Vector3.ZERO, true)
 
 
-static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0, tasi: Array = []) -> void:
+static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0, tasi: Array = [], yon := Vector3.ZERO) -> void:
 	var I: Dictionary = tablo()["tur"]["ates"]["isik"]
 	var l := OmniLight3D.new()
 	l.name = "Ist3dAtesIsigi%d" % no
@@ -185,10 +196,11 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0, tasi: Array = 
 	l.position = yer + Vector3(0, float(I["yukseklik"]) * (0.3 if pay < 1.0 else 1.0), 0)
 	if not tasi.is_empty():
 		l.position.y = yer.y + float(tasi[3])
+		l.position.x += float(tasi[4])
 		l.set_meta("kat", tasi[2])
 		l.light_energy *= _kat(l, l.light_energy)
 	if pay < 1.0:                                                          # meşale: ışığı duvardan 45 cm önde ve geniş; dibindeki taşı yakmadan kapı önünü aydınlatır
-		l.position.z -= 0.45
+		l.position += yon * 0.45
 		l.light_color = Color("ffa04c")
 		l.omni_range = 7.2
 		l.omni_attenuation = 2.0          # 1,55: soldaki evin cephesi baştan başa eşit turuncuydu (ara 12, kamera 2 gece)
@@ -197,6 +209,7 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0, tasi: Array = 
 		l.visible = float(_tablo["gun"][_kip]["isik_enerji"]) > 1.0
 	_isaret(l)
 	l.set_meta("yer_y", l.position.y)
+	l.set_meta("yer_x", l.position.x)
 	kok.add_child(l)
 	_lamba.append(l)
 
@@ -211,9 +224,11 @@ static func _ornek(L: PackedFloat32Array, x: Vector3, y: Vector3, z: Vector3, o:
 static func _alev(yer: Vector3, o: float, no: int, mesale := 0.0) -> PackedFloat32Array:
 	var V: Array = tablo()["tur"]["ates"]["alev"]
 	var L := PackedFloat32Array()
-	for i in (3 if mesale > 0.0 else V.size()):
-		var b := Vector3(ALEV_EN, 0.88, ALEV_EN) * float(V[i]["boy"]) * o
-		_ornek(L, Vector3(b.x, 0, 0), Vector3(0, b.y, 0), Vector3(0, 0, b.z), yer + _v(V[i]["yer"]) * o * (0.3 if mesale > 0.0 else 1.0), [2, mesale, 0, 0], [float(V[i]["faz"]) + no * 1.7, float((i + no) % 2), 0, 0])
+	for i in (MESALE_ALEV.size() if mesale > 0.0 else V.size()):
+		var s: Array = MESALE_ALEV[i] if mesale > 0.0 else [_v(V[i]["yer"]), V[i]["boy"], V[i]["faz"]]
+		var en := ALEV_EN * (1.12 if mesale > 0.0 else 1.0)
+		var b := Vector3(en, 0.88, en) * float(s[1]) * o
+		_ornek(L, Vector3(b.x, 0, 0), Vector3(0, b.y, 0), Vector3(0, 0, b.z), yer + s[0] * o, [2, mesale, 0, 0], [float(s[2]) + no * 1.7, float((i + no) % 2), 0, 0])
 	return L
 
 

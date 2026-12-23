@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade, seyrelt
-import ates_yeri, cuval, derz, ev_ince, ev_son, kapi_bas, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar, varis
+import ates_yeri, cuval, degme, derz, ev_ince, ev_son, kaburga, kapi_bas, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar, varis
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -100,7 +100,7 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
         if grup == "ev":
             a = ev_son.uygula(a, ad)
         if ad.startswith("kapi_agiz"):
-            a = kapi_bas.ekle(a)
+            a = kaburga.ekle(kapi_bas.ekle(a), ad)
         a = uv_onar.onar(derz.yon(derz.kes(a, ad) if ad.endswith("_k0") else a, ad), ad)
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
@@ -401,7 +401,7 @@ if "p5" not in EKSIK:
         P = tasi(ag(o["ad"], "k0"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)))["P"]
         return (P.min(0) + P.max(0)) / 2
     DIL = [("kapi", -3.9, 16.5), ("a", -14.0, -3.9), ("b", -24.0, -14.0), ("c", -40.0, -24.0)]
-    E += mesale.kur(PARCA, _ag)
+    me_ = mesale.kur(PARCA, _ag); E += me_[:2]; dugum("mesale_ev", [ornek(me_[2], "k0")], "kit", grup="yol")
     E += odun.kur(PARCA, _ag, ag)                                                     # ateşin yakıtı: yanık odun, köz, kurum (odun.py)
     M = {id(o): merkez(o) for o in Y + E}
     etek_ = [o for o in Y if o["ad"] == "yol_etek31"]
@@ -463,6 +463,7 @@ if "p5" not in EKSIK:
             ek = [dilimle({"kit": TABAN_, "temas": KUSAK_}[m], *zz)] if m != "kumas" else []
             if m == "temas":                                                              # ot ve çakılın yer gölgesi tek kademeli, az üçgenli
                 ek += [ornek(o, "k0") for o in S if mal(o) == m and kucuk(o)]
+                ek += degme.kur(yer_, z0, z1)                                             # sokaktaki kişilerin ayak altı
                 if ad == "a":                                                             # sur dibi eteğinin otu da bu dilimin yanında
                     ek += [ornek(o, "k0") for o in Y + E if o not in etek_ and mal(o) == m and 12 <= abs(M[id(o)][0]) < 31]
             kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not (kucuk(o) and m == "temas")] + (YAKIN if (ad, m) == ("a", "kit") else []), m, k0=9.5 if m == "temas" else 15.0, grup="yol", ek=ek)
@@ -573,6 +574,9 @@ GOLGE = []
 for ad, L in G.items():
     GOLGE += L
 import golge_kapat
+# akşam güneşi (yaw −95) yanık evin (ev31_02) iki penceresinden ve açık arkasından geçip karşı evde yuvarlak lekeler bırakıyordu (7_kuleler_aksam): evin içine yalnız gölgede duran perde
+p_ = np.array([[-7.4, 3.9, -21.2], [-7.4, 6.3, -21.2], [-7.4, 6.3, -13.9], [-7.4, 3.9, -13.9]], "<f4")
+GOLGE.append({"P": p_, "N": np.tile(np.float32([1, 0, 0]), (4, 1)), "UV": np.zeros((4, 2), "<f4"), "UV2": None, "C": np.zeros((4, 4), "u1"), "O": np.zeros(4, GOLGE[0]["O"].dtype), "I": np.array([[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], GOLGE[0]["I"].dtype)})
 g_ = birlestir(GOLGE); p_, i_ = golge_kapat.kapat(g_["P"], g_["I"], [(-46, 130), (-9, -95), (-38, -150)])      # ist3d_gun.gd: gunduz_duman, aksam, gece
 GOLGE.append({"P": p_, "N": np.tile(np.float32([0, 1, 0]), (len(p_), 1)), "UV": np.zeros((len(p_), 2), "<f4"), "UV2": None, "C": np.zeros((len(p_), 4), "u1"), "O": np.zeros(len(p_), g_["O"].dtype), "I": i_})
 dugum("golge", GOLGE, "golge", golge=True, grup="golge")                              # gölge gövdeleri tek çizim (gölge haritasının her diliminde bir)

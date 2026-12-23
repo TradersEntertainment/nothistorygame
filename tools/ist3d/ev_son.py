@@ -11,6 +11,8 @@ def uygula(a, ad):
     O = np.where((k == 15) & (pal == 46), O & ~0xFE0, O)                                    # mavi boyalı kiriş gölgede "mavi-gri düz tahta" okunuyordu: ham ahşap
     m = (k == 7) & (pal == 5); O = np.where(m, (O & ~0xFFF) | 11 | (28 << 5), O)            # iç duvar harç dokusundaydı: "benekli, pas mı duvar mı"; kaba sıva
     C[m, 2] = np.minimum(C[m, 2], 90)
+    m = (k == 10) & (pal == 18); O = np.where(m, (O & ~0xFFF) | 11 | (28 << 5), O); C[m, 2] = np.minimum(C[m, 2], 100)   # kapı üstü ve pencere ardı levhası kurumla bordo okunuyordu (ara 12a): nötr koyu
+    C[m, 0] = np.minimum(C[m, 0], 34); C[m, 1] = np.minimum(C[m, 1], 40)
     if ad.startswith("ev31_09_10"):                                                    # yere düşmüş kanadın kömür ucu kamera 6'nın köşesinde tanımsız siyah parçaydı
         c = tasci(a, np.ones(len(P), bool)); s = c >= 0; n = c.max() + 1; lo = np.full((n, 3), 9e9); hi = -lo; np.minimum.at(lo, c[s], P[s]); np.maximum.at(hi, c[s], P[s])
         g = (lo[:, 0] > 2.2) & (hi[:, 0] < 4.47) & (hi[:, 1] < .30) & (lo[:, 2] > -9.0) & (hi[:, 2] < -7.5); m = s & g[np.maximum(c, 0)]; P[m, 2] -= .62
