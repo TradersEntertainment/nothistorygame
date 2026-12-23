@@ -131,14 +131,14 @@ func _ready() -> void:
 	for i in 4:
 		var s := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a")][i], "stand", "bork" if i % 2 == 0 else "turban")
 		# Topçular iş başında: fıçıdan barut kepçeleyen, harbiye dayanıp soluklanan, gülle yatağında iki manivelacı
-		s.position = gun.position + Vector3([-4.99, -7.35, 6.35, 4.70][i], 0, [2.03, 1.05, -0.55, -2.42][i])
-		s.rotation.y = deg_to_rad([84.0, 62.0, -90.0, 14.0][i])
+		s.position = gun.position + Vector3([-4.99, -7.35, 6.0, 5.75][i], 0, [2.03, 1.05, 0.30, -2.45][i])
+		s.rotation.y = deg_to_rad([84.0, 62.0, -131.0, -26.7][i])
 		add_child(s)
 		crew.append(s)
 	crew[0].give_tool("ladle", {"aim": Vector3(0.05, 0.70, 0.82)})
 	crew[1].give_tool("rammer", {"aim": Vector3(-0.30, 0.0, 0.52)})
-	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.46, 0.16, -0.50), "aim_world": true})
-	crew[3].give_tool("handspike", {"aim": gun.position + Vector3(4.95, 0.16, -1.53), "aim_world": true})
+	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.42, 0.16, -0.22), "aim_world": true})
+	crew[3].give_tool("handspike", {"aim": gun.position + Vector3(5.28, 0.16, -1.51), "aim_world": true})
 	crew[1].look_target = crew[0]          # ikişer ikişer işte: biri kepçelerken öbürü harbiyle bekler; öbür ikisi iki yandan manivelayla gülle söküyor
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında
 	# topu seyreden askerler, karşıda surlarda Bizans nöbetçileri (uzak)

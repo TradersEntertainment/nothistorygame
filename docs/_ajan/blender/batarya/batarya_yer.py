@@ -46,7 +46,7 @@ for p,x,z in (("KirintiTasA",5.9,-4.9),("KirintiTasB",-5.6,-4.6),("KirintiTasA",
     ("KirintiYonga",3.6,3.3),("KirintiYonga",-2.7,-0.6),("KirintiYonga",5.6,-3.4),("KirintiYonga",-1.4,7.9),("KirintiYonga",2.9,-4.6),
     ("KirintiSamanA",-4.6,1.6),("KirintiSamanB",-2.9,6.9),("KirintiSamanA",3.5,1.5),("KirintiSamanB",6.0,2.4),("KirintiSamanA",-6.4,5.4),("KirintiSamanB",7.6,6.6),("KirintiSamanA",0.6,8.3),("KirintiSamanB",-3.9,-3.6),("KirintiSamanA",8.8,-3.6),("KirintiSamanB",-9.6,-0.6)): k(D,p,x,0.012,z,R.uniform(0,360),0,0,R.uniform(0.85,1.2))
 # --- meşaleler (gece ışığı sahnede)
-MES = ((-8.62,0,-5.28),(8.40,0,-5.22),(-6.9,0,12.15),(6.9,0,12.15),(5.92,0,-1.60))
+MES = ((-8.62,0,-5.28),(8.40,0,-5.22),(-6.9,0,12.15),(6.9,0,12.15),(6.40,0,-2.90))
 for i,(x,y,z) in enumerate(MES[:4]): k(D,"Mesale",x,y,z,50*i,R.uniform(-2,2),R.uniform(-2,2))
 # --- ikinci istif: sol sepet duvarının dibinde (yürüme sınırının dışı, x -11,9): sıra fıçı, örtülü çift, açık fıçı, hartuçlar, kum torbaları
 for x,y,z,ry in ((-11.88,0,-3.95,10),(-11.93,0,-3.27,95),(-11.86,0,-2.60,200),(-11.90,0.655,-3.60,50),(-11.90,0.655,-2.94,140),(-11.89,0,1.53,20),(-11.82,0,2.13,80)): k(D,"FiciSade",x,y,z,ry)
@@ -58,7 +58,7 @@ for sx,xm,y,rz in ((1,6.14,1.79,-2.2),(-1,-6.72,1.80,1.0)):
     for z,d in ((-6.72,1.2),(-6.20,-1.6)): k(S,"Kalas",xm,y,z,d,0,rz)
 for z,d in ((-6.70,-2.0),(-6.22,2.4)): k(S,"Kalas",7.92,1.335,z,d,0,0.5,0.52)
 k(S,"TorbaB",6.98,1.72,-6.36,8,0,-4); k(S,"TorbaA",7.02,1.72,-6.62,-6,0,-3)
-k(D,"Mesale",5.92,0,-1.60,30,1.0,-1.5)
+k(D,"Mesale",6.40,0,-2.90,30,1.0,-1.5)
 A = "bat_alet"          # iş eşyası (çarpışmasız, alçak): halat kangalı, taşıma tomrukları, kürek
 # iş kümesi: kızak tomrukları, halat ve kürek güllelerin yanında toplu; ön toprak boş kalsın
 k(A,"Tomruk",7.30,-0.012,0.70,78); k(A,"Tomruk",7.52,-0.014,1.16,70,0,0,0.96); k(A,"Tomruk",7.95,-0.012,1.66,88,0,0,1.02); k(A,"HalatYer",8.55,0.004,0.10,-35); k(A,"KurekYer",9.35,0.0,-0.95,112); k(D,"KirintiYonga",0.35,0.004,-5.72,40); k(D,"KirintiYonga",1.75,0.004,-5.95,170,0,0,0.9)
