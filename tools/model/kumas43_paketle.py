@@ -74,6 +74,8 @@ YAMA_FARK = 13.0     # bacak yüzündeki yama ancak renginin tonu komşusundan b
 YAMA_YOL = 0.16      # en yakın dokulu komşuya yüzey boyunca en çok (m)
 # Yama bulunan 26 modele gözle bakıldı: bunlarda kusur, kapanıyor (değer: yüzey yolu, renk sayısı). Ötekiler ya önemsiz ya da komşusu beyaz çorap,
 # nakış, püskül olduğundan boya bozuyor (mozart, minotto, kanuni): dokunulmaz
+KARA_ACIK = {"hacli_sovalye"}
+ASTAR_HEDEF = {"kanuni": (25.0, 40.0, 25.0)}      # açık önün astarı bu tona en yakın görünen kumaşın rengini alır (Lab)
 YAMA_MODEL = {"asker_yeniceri": (YAMA_YOL, 6), "zaganos": (YAMA_YOL, 6), "leonardo": (YAMA_YOL, 6), "firuz": (YAMA_YOL, 6), "tolga_kaftan": (YAMA_YOL, 6)}
 
 
@@ -168,7 +170,17 @@ def astar_renk(m, atik):
                 pal.append((renk[gk].mean(0), 1.0)); continue
             u = g[renk[g, 0] >= np.percentile(renk[g, 0], 60)]
             pal.append((np.median(renk[u], axis=0), 1.0))
-    # 2) kara iç yüz: üstündeki kumaşın koyusu
+    # 1b) astarı kaftanın renginde kalmış açık ön: bütün tek renk yüzler, açıklıkta görünen entarinin rengini alır
+    if m.ad in ASTAR_HEDEF and duz.any():
+        g = gk[(_ton_farki(renk[gk], np.array(ASTAR_HEDEF[m.ad], float)[None]) < 12.0) & (np.hypot(renk[gk, 1], renk[gk, 2]) > 25)]; hedef[np.nonzero(duz)[0]] = len(pal)
+        pal.append((np.median(renk[g[renk[g, 0] >= np.percentile(renk[g, 0], 50)]], axis=0), 1.0))
+    # 2) kara iç yüz: üstündeki kumaşın koyusu. Açık renkli kumaşın (L > 55) İÇE bakan yüzünde koyu gri parça da delik gibi görünür (haçlının önlüğü)
+    ac = np.zeros(len(F), bool); dx = np.nonzero(m.kumas & ~m.gizli & ~atik)[0]
+    if m.ad in KARA_ACIK and len(dx) > 20 and ((N0[dx] * olc._eksen_yon(m, V0[F[dx]].mean(1))).sum(1) > 0.3).sum() > 20:
+        O_ = V0[F].mean(1); dx = dx[(N0[dx] * olc._eksen_yon(m, O_[dx])).sum(1) > 0.3]; e_, i_ = cKDTree(O_[dx]).query(O_, k=12); l_ = np.median(renk[dx][i_][:, :, 0], axis=1)
+        ac = m.bolge & ~atik & (hedef < 0) & ((snf & (4 | 64)) == 0) & ((N0 * olc._eksen_yon(m, O_)).sum(1) < 0.1) & (l_ > 55) & (renk[:, 0] < 0.6 * l_) & (e_[:, 0] < 0.15)
+        if ac.any():
+            hedef[ac] = len(pal); pal.append((np.median(renk[dx][i_[ac]].reshape(-1, 3), axis=0), 0.85))
     kara = m.gizli & m.bolge & ~atik & (hedef < 0) & (renk[:, 0] < 9) & ((snf & 32) > 0) & ((snf & 64) == 0)
     dis = np.nonzero(m.kumas & ~m.gizli & ~atik)[0]
     if kara.any() and len(dis) > 20:

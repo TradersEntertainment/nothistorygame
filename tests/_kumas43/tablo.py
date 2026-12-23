@@ -11,6 +11,11 @@ HAR = ["dur", "konus", "kalkis", "yuru", "yuru_hizli", "kos", "comel", "otur"]
 AD = dict(dur="durma", konus="konuşma", kalkis="kalkış", yuru="yürüme", yuru_hizli="hızlı yürüme", kos="koşma", comel="çömelme", otur="oturma")
 d, ck = sys.argv[1:3]
 R = {f[:-5]: json.load(open(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith(".json")}
+# eski adlar: oyunda yeni modelle giyinir (g_deri_esleme.gd); çizilen ağın birebir aynı olduğu dökümden doğrulandı, satır yeni addan gelir
+ESKI = dict(halil="halil2", azap="azap2", tolga="tolga2", niko="niko2", giustiniani="giustiniani2", rehber_2187="rehber_2187b", sehzade="sehzade2", nihat="nihat2")
+for a, b in ESKI.items():
+    if b in R:
+        R[a] = R[b]
 har = HAR + sorted({h for r in R.values() for h in r["once"]} - set(HAR))
 with open(os.path.join(ck, "tablo.csv"), "w", newline="") as f:
     w = csv.writer(f)
@@ -40,6 +45,17 @@ for a in sorted(R, key=lambda a: -en(R[a], "once", "oran")):
     g = lambda h: "%.2f > %.2f" % (r["once"][h]["oran"], r["sonra"][h]["oran"]) if h in r["once"] else "-"
     di = [h for h in r["once"] if h not in HAR]
     s.append("| %s | " % a + " | ".join(g(h) for h in HAR) + " | %.2f > %.2f | %.2f > %.2f | %.0f > %.0f |" % tuple(en(r, z, q, hs) for q, hs in (("oran", di), ("yama", None), ("kesik", None)) for z in ("once", "sonra")))
+# istisnalar: hareket başına %0,1 sınırını aşan her model adıyla
+sin = 0.1
+tem = lambda z, q, hs: sum(all(e[q] <= sin for h, e in r[z].items() if h in hs) for r in R.values())
+s += ["", "## %0,1 sınırı", "", "Bütün hareketleri %0,1'in altında kalan model sayısı (önce > sonra). *alan* etek ucunun altında ya da yırtmaçta zaten görünen paçayı ve çizmeyi de sayar; *yama* yalnız göze batan ayrık parçayı.", "",
+      "| hareket kümesi | alan | yama |", "|---|---|---|"]
+for ad, hs in (("durma, konuşma", HAR[:2]), ("kalkış, yürüme", HAR[2:4]), ("hızlı yürüme, koşma", HAR[4:6]), ("çömelme, oturma", HAR[6:]), ("sekizi birden", HAR), ("bütün hareketler", har)):
+    s.append("| %s | %s |" % (ad, " | ".join("%d > %d / %d" % (tem("once", q, hs), tem("sonra", q, hs), len(R)) for q in ("oran", "yama"))))
+s += ["", "## Adıyla istisna (sonra, alan %0,1'i aşan; ayraçta yama)", ""]
+for h in har:
+    m = sorted([a for a in R if h in R[a]["sonra"] and R[a]["sonra"][h]["oran"] > sin and a not in ESKI], key=lambda a: -R[a]["sonra"][h]["oran"])
+    s.append("- **%s** (%d): " % (AD.get(h, h), len(m)) + (", ".join("%s %.2f (%.2f)" % (a, R[a]["sonra"][h]["oran"], R[a]["sonra"][h]["yama"]) for a in m) or "yok"))
 open(os.path.join(ck, "tablo.md"), "w").write("\n".join(s) + "\n")
 hata = {a: r["hata"] for a, r in R.items() if r.get("hata")}
 print("model %d hata %s" % (len(R), hata))

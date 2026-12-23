@@ -507,6 +507,61 @@ def iceri_al(dz, ck, ad):
 IC_KAT = 0.05        # iç kat ile dış kat arası en çok (m)
 
 
+KAT_EN, KAT_YAN, KAT_HALKA, KAT_ARA = 0.12, 0.03, 2, 0.07      # m
+
+
+def katlar(A):
+    """iki kat etek (açık kaftanın altındaki entari): (iç, dış) düğümler. İç: dışa bakan, dinlenmede dışarı doğru 12 cm içinde başka kumaş bulunan düğüm ve iki
+    halka komşusu; dış: onu örten"""
+    ku = (A.kumas | A.astar) & (A.pel < 0.5); dy = ku & ((A.N * A.dis_yon).sum(1) > 0.2); d = np.nonzero(dy)[0]; ic = np.zeros(A.n, bool); ds = np.zeros(A.n, bool)
+    if not len(d):
+        return ic, ds
+    for i, q in zip(d, cKDTree(A.X[d]).query_ball_point(A.X[d], KAT_EN + 0.01)):
+        q = d[q]; v = A.X[q] - A.X[i]; u = v @ A.dis_yon[i]; z = (u > 0.012) & (u < KAT_EN) & (np.linalg.norm(v - u[:, None] * A.dis_yon[i], axis=1) < KAT_YAN)
+        ic[i] = z.any(); ds[q[z]] = True
+    a, b = np.r_[A.E, A.E[:, ::-1]].T; ds &= ~ic
+    for _ in range(KAT_HALKA):
+        k = np.zeros(A.n, bool); k[b[ic[a]]] = True; ic |= k & dy & ~ds
+    return ic, ds
+
+
+def kat_sizinti(m, A, e, r, ic, ds, ks, s=110.0):
+    """iç katın dış katı deldiği alan: önde iç kat, hemen ardında (gerçek ara < 7 cm) aynı yöne bakan, rengi ayrı dış kat. Kare x yön, siluetin %'si"""
+    t = np.nonzero(~e["atik"])[0]; F = m.F[t]; f = A.F[t]; ii = (ic[f].sum(1) > 1) & ~ds[f].any(1); dd = ds[f].sum(1) > 1; renk = m._haz[4]; W = e["W"].astype(float); o = np.zeros((len(ks), 8))
+    g = None if r is None else pay_koy(r)[A.g]
+    for a, k in enumerate(ks):
+        P = olc.deri(e["V"], e["J"], W, m.MW[k]); N = olc.normal_kare(m, e["J"], W, k); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+        for b in range(8):
+            B = olc.bakis(b * 45.0, 10.0); X = P @ B.T; pay = np.zeros(len(P)) if g is None else olc.geri_kare(g, P[:, 1], N, B); X[:, 2] += pay
+            x0, y0 = X[:, 0].min(), X[:, 1].min(); w = int(np.ptp(X[:, 0]) * s) + 2; h = int(np.ptp(X[:, 1]) * s) + 2
+            bas, fz, ft, fb = olc.katmanlar(X, F, x0, y0, s, w, h); n = np.diff(bas); q = np.nonzero(n > 1)[0]; i = bas[q]; t0 = ft[i]; ok = np.zeros(len(q), bool)
+            pp = lambda j: np.einsum("nk,nk->n", np.stack([1 - fb[j].sum(1), fb[j][:, 0], fb[j][:, 1]], 1), pay[F[ft[j]]])
+            for j in (1, 2, 3):
+                jj = np.minimum(i + j, len(ft) - 1); t1 = ft[jj]; dz = fz[jj] - fz[i] - pp(jj) + pp(i)
+                ok |= (n[q] > j) & ii[t0] & dd[t1] & (np.abs(dz) < KAT_ARA) & (np.sign(fn[t1] @ B[2]) == np.sign(fn[t0] @ B[2])) & (np.linalg.norm(renk[t[t0]] - renk[t[t1]], axis=1) > olc.RENK_ESIK)
+            o[a, b] = 100.0 * ok.sum() / max((n > 0).sum(), 1)
+    return o
+
+
+def kat_al(dz, ck, ad):
+    """iki kat etekte iç katın derinlik payı: yürürken entari, kaftanın kenarından taşmasın. Payı bacakla aynı (0) ya da küçük (4); duruş ve genel puan bozulmuyorsa"""
+    m = olc.yukle(dz, ad); A = Ag(m); y = os.path.join(ck, ad + ".npz"); ic, ds = katlar(A)
+    if not os.path.exists(y) or ic.sum() < 15 or ds.sum() < 15:
+        return "%-18s KAT yok (iç %d dış %d%s)" % (ad, ic.sum(), ds.sum(), "" if os.path.exists(y) else ", ham")
+    d = dict(np.load(y)); olc.hazirla(m); ks = range(1, len(m.kare), 3); kk = [k for k, q in enumerate(m.kare) if q[0] in DIK + ("comel", "otur")][::3]
+    t = puan(m, A, olc.olc(m, ks, s=135.0), m.J, m.W, m.V); q = ic & np.isin(d["isr"], (-1, 3, 4)); L = []
+    for n, r in (("aynı", d["isr"]), ("0", np.where(q, 0, d["isr"])), ("4", np.where(q, 4, d["isr"]))):
+        z = kat_sizinti(m, A, d, r, ic, ds, kk)
+        if n == "aynı" and z.max() < 0.05:
+            return "%-18s KAT temiz ort %.3f en %.2f" % (ad, z.mean(), z.max())
+        o = olc.olc(m, ks, d["J"], d["W"], V=d["V"], atik=d["atik"], geri=pay_koy(r)[A.g], s=135.0); p = puan(m, A, o, d["J"], d["W"], d["V"], t)
+        p["puan"] += float(ic_sira(m, A, d, r, list(ks)[::4]).mean()); dur_ceza(m, A, d, r, p, t); L.append((p["puan"] + 4.0 * z.mean(), n, r, z, p, o))
+    en = min(L, key=lambda e: e[0]); yaz = "%-18s KAT %s | %s" % (ad, en[1] if en[0] < L[0][0] - 0.02 else "değişmedi", " | ".join("%s puan %.3f sızıntı ort %.3f en %.2f dur %.2f" % (e[1], e[4]["puan"], e[3].mean(), e[3].max(), e[4]["dur_fark"]) for e in L))
+    if en[0] < L[0][0] - 0.02:
+        d["isr"] = en[2]; np.savez_compressed(y, **d); json.dump(olc.ozet(m, en[5]), open(os.path.join(ck, ad + ".json"), "w"))
+    return yaz
+
+
 def ayakkabi_adasi(m, A):
     """ayakkabının üstünde, rengi eteğe benzediği için kumaş sayılmış düğümler: dört yanı bacak olan küçük ada ile ayağa bağlı, komşularının çoğu
     ayakkabı olan düğüm. Etek kemiğine bağlanırsa adım atınca ayakkabıdan yassı dil uzar (Kanuni, Minotto)"""
@@ -1051,6 +1106,10 @@ if __name__ == "__main__":
     if "iceri" in a:              # taşan iç kat içeri alınır (isaret'ten sonra)
         for ad in adlar:
             print(iceri_al(dz, ck, ad), flush=True)
+        sys.exit()
+    if "kat" in a:                # iki kat eteğin iç katı (iceri'den sonra)
+        for ad in adlar:
+            print(kat_al(dz, ck, ad), flush=True)
         sys.exit()
     if "aday" in ops:            # denemelik: tek aday (α tavanı,diz)
         ADAYLAR = (tuple(float(q) for q in ops["aday"].split(",")),)
