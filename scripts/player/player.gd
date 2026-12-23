@@ -766,6 +766,12 @@ func _separate_from_persons() -> void:
 ## bırakır, merdivenden biraz açılıp iki basamak üste uzanır ve tutar, öbür el basamağında kalır (gövde yükseldikçe
 ## görüşte aşağı iner). Noktalar merdivenin yerelinde: merdiven sallanınca eller onunla gider. Başka bir iş iki eli
 ## tutuyorsa (hold_both) dokunulmaz. Basamak geçişinde var olan adım sesi.
+## G38 (KOL4 sonrası göz denetimi): oyuncunun yumrukları basamağın 5-10 cm üstünde, havada kapanıyordu (eksen yok, bilek basamakta,
+## el kadraja sıkıştırılıyor). GDERI_MERTUT0=1: eskisi
+static var MER_TUT := not OS.has_environment("GDERI_MERTUT0")
+const MER_DIRSEK := Vector3(-0.04, -0.3, -0.2)      # tırmanırken dirsek aşağıda: ön kol dikleşir (omuzdan düz uzanınca yen eli örtüyordu)
+var _mer_w := 0.0                # tutunurken 0'dan 1'e: 1'de el basamağa çakılı (kamera kalkarken geride sürüklenmez)
+var _mer_ac := Vector2.ZERO      # sol, sağ elin açıklığı (uzanırken 1)
 var _ladder_hands := false
 var _ladder_stowed := false      # eşya bu iş için bir kez cebe girer, bir kez çıkar (stow sayacı dengede)
 var _ladder_rung := -1
@@ -798,12 +804,22 @@ func _ladder_hands_tick() -> void:
 	if not _ladder_stowed:
 		_ladder_stowed = true
 		stow_hands(true)
-	hold_both(lp, rp, ladder)
+	if not MER_TUT:
+		hold_both(lp, rp, ladder)
+		return
+	# Yumruk basamağın kendisini sarar: ekseni basamağınki, uzanan elin parmakları yolda açılır, varınca kapanır
+	_mer_w = minf(_mer_w + get_physics_process_delta_time() * 4.0, 1.0)
+	_mer_ac = Vector2(lift, 0.0) / 0.08 if left_up else Vector2(0.0, lift) / 0.08
+	var bas := lb * Vector3(0, 0.025, 0.03)          # eski tutma noktasının basamak ekseninden kaçıklığı
+	var ek := (camera.global_basis.orthonormalized().inverse() * ladder.global_basis.x).normalized()
+	iki_tut(camera.to_local(ladder.to_global(lp - bas)), ek, camera.to_local(ladder.to_global(rp - bas)), -ek)
 
 
 func _ladder_hands_off() -> void:
 	_ladder_hands = false
 	_ladder_rung = -1
+	_mer_w = 0.0
+	_mer_ac = Vector2.ZERO
 	release_both()
 	if _ladder_stowed:
 		_ladder_stowed = false
@@ -1238,7 +1254,7 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		pos = free_hold
 		roll = -20.0
 		tilt = 30.0      # avuç aşağı, parmaklar sapı sarar
-		curl = -85.0
+		curl = -85.0 + 50.0 * _mer_ac.x
 		if _both_r == Vector3.INF or _sag_eksen != Vector3.ZERO:
 			sap = free_eksen
 	elif _flail_t <= 0.0 and cam_held:
@@ -1281,7 +1297,7 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		curl = -12.0
 	if show:
 		free_hand.visible = true
-	var w := clampf(delta * (14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
+	var w := maxf(clampf(delta * (14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0), _mer_w)
 	free_hand.position = free_hand.position.lerp(pos, w)
 	if (free_hand.position - FREE_SHOULDER).length() > 0.01:
 		free_hand.quaternion = free_hand.quaternion.slerp(_sol_q(free_hand.position, roll, tilt, sap), w)
@@ -1294,7 +1310,7 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 
 ## Sol elin dönüşü (kameranın yerelinde): kol omuzdan ele uzanır. eksen verilirse yumruk o sapı sarar
 func _sol_q(pos: Vector3, roll: float, tilt: float, eksen := Vector3.ZERO) -> Quaternion:
-	var aim := (pos - FREE_SHOULDER).normalized()
+	var aim := (pos - FREE_SHOULDER - (MER_DIRSEK if _ladder_hands and MER_TUT else Vector3.ZERO)).normalized()
 	var ek := eksen - aim * eksen.dot(aim)
 	if ek.length() > 0.2:
 		ek = ek.normalized()
@@ -1328,7 +1344,8 @@ func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3) -> void
 
 ## _sol_q'nun sağ el aynası (başparmak yerelde -X'te)
 func _sag_q(pos: Vector3, eksen := Vector3.ZERO) -> Quaternion:
-	var aim := (pos - Vector3(-FREE_SHOULDER.x, FREE_SHOULDER.y, FREE_SHOULDER.z)).normalized()
+	var om := FREE_SHOULDER + (MER_DIRSEK if _ladder_hands and MER_TUT else Vector3.ZERO)
+	var aim := (pos - Vector3(-om.x, om.y, om.z)).normalized()
 	var ek := eksen - aim * eksen.dot(aim)
 	if ek.length() > 0.2:
 		ek = -ek.normalized()
@@ -3612,6 +3629,9 @@ func _hold_both_points() -> Array:
 		r = camera.to_local(tgt.to_global(_both_r))
 	var out: Array = []
 	for q: Vector3 in [l, r]:
+		if _ladder_hands and MER_TUT:
+			out.append(Vector3(q.x, q.y, minf(q.z, -0.2)))      # basamak neredeyse el orada; bakış kaçınca kadrajdan çıkar
+			continue
 		# Ekranın alt yarısında, kolun uzanabileceği kutuda (el kameraya girmez, kadrajdan uçmaz)
 		out.append(Vector3(clampf(q.x, -0.45, 0.45), clampf(q.y, -0.42, 0.05), clampf(q.z, -0.75, -0.3)))
 	free_hold = out[0]
@@ -3625,11 +3645,11 @@ func _hold_both_tick(delta: float) -> void:
 		return
 	if hand == null or not _hand_shown or (_hand_tween and _hand_tween.is_running()):
 		return
-	var w := clampf(delta * 14.0, 0.0, 1.0)
+	var w := maxf(clampf(delta * 14.0, 0.0, 1.0), _mer_w)
 	hand.position = hand.position.lerp(pts[1], w)
 	var aim := hand.position - Vector3(0.2, -0.45, 0.12)        # sağ omuz (FREE_SHOULDER'ın aynası)
 	if aim.length() > 0.01:
 		var q := _sag_q(hand.position, _sag_eksen)
 		hand.quaternion = hand.quaternion.slerp(q, w)
 	if rig and rig.palm:
-		rig.curl(-85.0)
+		rig.curl(-85.0 + 50.0 * _mer_ac.y)

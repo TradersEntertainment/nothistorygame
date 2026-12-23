@@ -980,6 +980,12 @@ func carry(kind := "crate") -> void:
 			# Bakır sini: kuşbaşı kuzu ve doğranmış soğan (matbahtan). İki elin arasında taşınır (_process her karede
 			# ellerin ortasına koyar: eskiden göğsün önünde, ellerin altında havada duruyordu, Radu)
 			c.set_meta("between_hands", true)
+			if _sini_modeli(c):
+				EsyaModel.yuk(c, kind)
+				if rig and FX3E_EGIM:
+					rig.yuk_egim = float(YUK_EGIM.get(kind, 0.0))
+				set_activity("carry")
+				return
 			Props.cyl(c, 0.24, 0.025, Vector3.ZERO, Color("b87333"), Vector3.ZERO, 14)
 			Props.cyl(c, 0.245, 0.012, Vector3(0, 0.016, 0), Color("d08a48"), Vector3.ZERO, 14)
 			for i in 9:
@@ -1030,6 +1036,29 @@ func carry(kind := "crate") -> void:
 var _carried: Node3D
 
 
+## G38 (17e, Radu): sini ilkel iki silindir ve kırmızı kutulardı; bebeğin iki eli arasına konduğundan modelin üst kolları gövdeye
+## yapışıyor, dirsekleri kaftanın içinde kayboluyordu (kollar dirsekten kesik gibi). Şimdi dövme bakır sini modeli, üstünde şişin
+## kendi lokmaları (tools/model/sini_et38.py); yeri ve eller Hikmet'in çay tepsisi gibi (g_deri.gd _sini_kucak: iki yanından, avuçlar
+## altta, dirsekler gövdenin dışında). GDERI_SINI430=1: eskisi
+static var SINI43 := not OS.has_environment("GDERI_SINI430")
+const SINI_R := 0.225
+
+func _sini_modeli(c: Node3D) -> bool:
+	if not SINI43 or not EsyaModel.K38 or not has_meta("spk") and not has_meta("gderi_model"):
+		return false
+	var s := EsyaModel.sini_tepsi(SINI_R)
+	if s == null:
+		return false
+	c.add_child(s)
+	s.position.y = -0.0125      # eski sininin (2,5 cm) altı: konduğu yerin yüksekliği değişmez
+	s.set_meta("iki_el_tepsi", SINI_R * 1.05)
+	var et := Node3D.new()
+	c.add_child(et)
+	et.position.y = 0.004
+	EsyaModel.k38_el(et, "kusbasi")
+	return true
+
+
 ## Taşıdığı yükü bırakır: yük dünyada (kişinin ebeveyninde) olduğu yerde kalır ve döner (sahne onu bir yere koyar ya da siler).
 func drop_carry() -> Node3D:
 	if not is_instance_valid(_carried):
@@ -1041,6 +1070,8 @@ func drop_carry() -> Node3D:
 	c.get_parent().remove_child(c)
 	get_parent().add_child(c)
 	c.global_transform = gt
+	c.remove_meta("gd_yer")
+	c.remove_meta("sini_koy")
 	remove_meta("shoulder_load")
 	if activity == "carry":
 		set_activity("")
@@ -1101,7 +1132,7 @@ func put_carry(yer: Vector3) -> Node3D:
 	var hr := _elbow_r.global_transform * YUK_EL
 	var yari := (hl - hr) * 0.5
 	yari.y = 0.0
-	var el_y := (hl.y + hr.y) * 0.5 - c.global_position.y
+	var el_y := 0.03 if c.has_meta("gd_yer") else (hl.y + hr.y) * 0.5 - c.global_position.y      # modelin sinisi kendi yerinde (_sini_kucak)
 	var L := -_knee_l.position.y * 2.0
 	var x := global_transform.basis.x.normalized()
 	var son: Array = []
@@ -1134,6 +1165,10 @@ func put_carry(yer: Vector3) -> Node3D:
 		tw.tween_property(dugum[i], "rotation", son[i][1], YUK_IN)
 	if _head:
 		tw.tween_property(_head, "rotation:x", 0.25, YUK_IN)
+	if c.has_meta("gd_yer"):
+		tw.tween_method(func(v: float):
+			if is_instance_valid(c):
+				c.set_meta("sini_koy", [yer, v]), 0.0, 1.0, YUK_IN)
 	await tw.finished
 	# Bırakınca GDeri kolu kucak tutuşundan (g_deri _kucak: eller sininin kenarında) bebeğin koluna geçer: el tek karede
 	# 15,9 cm sıçrıyordu (stüdyo y2 k84); kol iki dal arasında YUK_BIRAK'ta kayar (elden ele devirdeki _el_karis)
@@ -1175,7 +1210,7 @@ func _make_rig() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and _elbow_l and _elbow_r:
+	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and not _carried.has_meta("gd_yer") and _elbow_l and _elbow_r:
 		var hl := _elbow_l.global_transform * Vector3(0, -0.28, 0.04)
 		var hr := _elbow_r.global_transform * Vector3(0, -0.28, 0.04)
 		_carried.global_position = (hl + hr) * 0.5 + Vector3(0, -0.03, 0)

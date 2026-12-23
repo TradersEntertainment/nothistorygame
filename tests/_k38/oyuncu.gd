@@ -62,6 +62,19 @@ func _ready() -> void:
 			gecici.position = Vector3(-0.25, -0.24, -0.55)
 			gecici.rotation = Vector3(0.12, 0, -0.14)
 			p.sol_tut(gecici.position, gecici.basis.y)
+		elif t.begins_with("mer"):      # mer1.40: merdivende o yükseklikte (oyuncunun gerçek tutuşu)
+			gecici = Ladder.new(6.0, 14.0)
+			add_child(gecici)
+			gecici.global_position = p.global_position + Vector3(0, 0, -0.55)
+			gecici.rotation.y = 0.0
+			p.frozen = false
+			p.gravity_on = false
+			p.ladder = gecici
+			p._ladder_t = float(t.substr(3))
+			p.show_remote(true)
+			p.global_position = gecici.call("point_at", p._ladder_t) + (gecici.call("front_dir") as Vector3) * 0.5
+			p.set_physics_process(true)
+			p.camera.rotation.x = float(_arg("bak", "-0.3"))
 		else:
 			p.show_prop(t, 3.0)
 		await get_tree().create_timer(1.1).timeout
@@ -76,6 +89,9 @@ func _ready() -> void:
 		atl.save_jpg(_arg("cik", "/tmp/oyuncu.jpg"), 0.9)
 		if gecici != null:
 			p.free_hold = Vector3.INF
+			if t.begins_with("mer"):
+				p.ladder = null
+				p._ladder_hands_off()
 			gecici.queue_free()
 		else:
 			p.drop_prop()

@@ -15,6 +15,8 @@ const BOY := 420
 var _en_cok := 12
 var _tekrar := 0.0       # > 0: aynı kişi bu kadar sonra yeniden çekilir (TEMASKARE_TEKRAR)
 var _bekle := 0.7        # el değdikten bu kadar sonra çekilir (TEMASKARE_BEKLE)
+var _yuk_iste := OS.has_environment("TEMASKARE_YUK")
+var _yuk_t := {}
 var _hiz := 1.0          # dört açı aynı anı göstersin diye çekim boyunca zaman durur; eski hız burada
 
 func _ready() -> void:
@@ -64,6 +66,12 @@ func _process(dt: float) -> void:
 		else:
 			for k in _kim:
 				var_mi = var_mi or str(gd.get("ad")).to_lower().contains(k) or str(kisi.name).to_lower().contains(k)
+		if _yuk_iste:      # yalnız yük taşırken ve bıraktıktan 3 sn sonrasına dek
+			var y = kisi.get("_carried")
+			if y != null and is_instance_valid(y):
+				_yuk_t[id] = 3.0
+			_yuk_t[id] = float(_yuk_t.get(id, 0.0)) - dt
+			var_mi = var_mi and _yuk_t[id] > 0.0
 		if not var_mi or ana == null or ana.global_position.distance_to(kisi.global_position) > 45.0:
 			continue
 		_t[id] = float(_t.get(id, 0.0)) + dt
