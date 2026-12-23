@@ -7,3 +7,4 @@
 - 23 Aralık 01:03 UTC: ARA TESLİM. 23 bölüm tam, 9 ve 10 kısmi koştu; 33 yer puanlandı; `yerler.csv`, `sayfa_*.jpg`, `ara_teslim.md`, F1 ordugâh, F2 Bizans mekânları, F3 lağım. Sırada 9, 10, 21o, 21, 23, 24 ve 17'den sonraki bölümler.
 - 23 Aralık 01:06 UTC: 6 ve 7'nin Bizans yolu koştu; kançılarya ve Bizans caddesi ilk kez karede. Dördüncü görev yazısı: F4 2026 şehri. Sırada kuşatma bölümleri (17–44b) ve onların puanları.
 - 23 Aralık 01:09 UTC: 9, 10 ve 21o tam koştu (PASS). 21o'nun girişi simsiyah, tüneli toprak yerine kesme taş; F3'e işlendi. Sırada 21, 23, 24 ve kuşatma bölümleri.
+- 23 Aralık 01:22 UTC: 17, 17o, 18, 18b, 19, 19o, 21, 23, 24 koştu (PASS); 33 bölüm oldu. 21 yeni yer iki taze eleştirmenle puanlandı (çapalar tuttu: hırdavatçı 3/4, Galata rıhtımı 6,5/6,5). En kötüler: 21o'nun girişi 1,5 · kançılarya 3 · Ege'de brigantin 3 · 21'in sorgu odası 3,5.
