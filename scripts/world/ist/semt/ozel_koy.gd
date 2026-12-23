@@ -171,6 +171,7 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 	for q: Array in d.get("yapi", []):
 		_yapi(kok, c, q)
 	_agaclar(kok, c, d, rng)
+	_suru(kok, c, d, rng)
 	S3.isaretle(kok)
 	if kok.has_node("Zemin"):             # zemin arazinin renk düzeltmesinden (birlik) onunla birlikte geçer: yoksa parlak kalır
 		kok.get_node("Zemin").remove_meta("birlik_yok")
@@ -383,6 +384,35 @@ static func _yapi(kok: Node3D, c: Cerceve, yapi: Array) -> void:
 			hi = maxf(hi, c.yuk(Vector2(p.x + w.x, p.y + w.z)))
 	var n: Node3D = S3.anit(kok, q[0], Transform3D(B, Vector3(p.x, hi - float(q[4]), p.y)), 60.0, 300.0)
 	n.name = "Yapi_" + String(q[0])
+
+
+## suru: [[tür, u, v, ru, rv, adet]] ayakta duran ve otlayan hayvanlar (canli_kit orta katmanı, ≤ 300 üçgen); köy uzaktır, çarpışma yok
+const CK := preload("res://scripts/world/ist/canli_kit.gd")
+const DON := {"at": ["6a4a30", "3a2e26", "8a6a46", "c9b080"], "koyun": ["d8cdb4", "cbbd9f", "6b5a48"], "okuz": ["8a5a38", "5c4030"]}
+
+static func _suru(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGenerator) -> void:
+	for q: Array in d.get("suru", []):
+		var konan: Array = []
+		var don: Array = DON.get(q[0], ["8a6a46"])
+		var K := {}
+		for i in int(q[5]):
+			for dene in 12:
+				var r := sqrt(rng.randf())
+				var a := rng.randf() * TAU
+				var p := c.yer(float(q[1]) + cos(a) * r * float(q[3]), float(q[2]) + sin(a) * r * float(q[4]))
+				var y := c.yuk(p)
+				if y < 0.35 or konan.any(func(o: Vector2) -> bool: return o.distance_to(p) < 2.6):
+					continue
+				konan.append(p)
+				var s := "%s|%s" % [don[rng.randi() % don.size()], "otla" if rng.randf() < 0.6 else "dur"]
+				if not K.has(s):
+					K[s] = []
+				# sürü aşağı yukarı aynı yöne bakar
+				K[s].append(Transform3D(Basis(Vector3.UP, 0.8 + rng.randf_range(-1.1, 1.1)), Vector3(p.x, y + 0.06, p.y)))
+				break
+		for s: String in K:
+			var mi := S3.coklu(kok, "Suru_%s_%s" % [q[0], s.replace("|", "_")], CK.mesh(q[0], 1, {"renk": Color(s.get_slice("|", 0)), "poz": s.get_slice("|", 1)}), K[s], [], [], 0.0, 0.0, false)
+			mi.material_override = CK.mat()
 
 
 ## agac: {tür: [[u, v, ru, rv, adet, boy]]}

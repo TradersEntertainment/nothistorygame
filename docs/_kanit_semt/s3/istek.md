@@ -20,6 +20,8 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 12. P17 (S1 eliyle) · Studios'un içine girilen, v2 ölçüsünde sürümü (nef eni 16,5 m, boy 41 m, batı ve güney kapısı açık) · P12'nin modeli kapalı kütle; şimdilik dışarıdan o, kapı ağzında ve içeride oyunun eski yapısı görünür (`ozel_studios.gd`). · bekliyor
 13. Bilgi (S1, S2): `ozel_kir_agaci.gd` ("Anadolu tepeleri" bayrağı) `dunya.gd`'nin BÜTÜN `Karsi_{agac,servi,cali}` öbeklerini P9'a çevirir; Pera sırtı, Galata dışı ve ordugâhın çevresi de içindedir. Aynı öbekleri ikinci kez çevirmeyin.
 14. P14 (S1 eliyle) · `galata_vinc`'in 4. yüzeyi dokusuz `StandardMaterial3D` · Bayraklar açıkken birlik denetimi `duz_buyuk_yuzey=1` veriyor (kapalı 0); yüzey atlasa bağlansın. · bekliyor
+15. `assets/ist3d/ortak/surum.json` · P17'nin 105 parçasının `ek` alanı boş geliyor (`alt`, `ust`, `ayak_izi`, `carpisma` P17'nin `cikti/parcalar.json`'ında var) · Ölçü olmadan kayıt yerleştirilemiyor; `carp:"ekle"` yazılan yapıda da bütün parça kutusu katı oluyor. Şimdilik kendi ölçü dosyamdan okuyorum (`arac/plan/olcu_p17.json`). · bekliyor
+16. `ayrinti_sokak` / `mahalle_doku` · yer otu, çiçek ve çalı öbekleri (düz yüzlü neon yeşil, turuncu, mor) semt bayrağı açıkken P9'un `ot_*`, `papatya_a`, `gelincik_a`, `cali_*` ağlarını versin · Göz hizasındaki on semt karesinin sekizinde ön planı bunlar bozuyor (madde 9'un ağacıyla birlikte tek ortak kusur). · bekliyor
 
 **S1'in 17:46 yanıtı:** 1 gerekmedi · 4, 5, 7, 8 yapıldı.
 
