@@ -464,6 +464,19 @@ def iceri_al(dz, ck, ad):
         d["atik"] = d["atik"] | ye; nat += int(ye.sum())
     if ex is not None:
         d["atik"] = ex[1]
+    # yürürken ve koşarken göründüğünden çok DELEN gizli iç yüz (eteğin astarı dışarı taşar): arkası hiçbir karede boş kalmıyorsa atılır
+    def dene(at):
+        o = olc.olc(m, ks, d["J"], d["W"], V=d["V"], atik=at, geri=g, s=135.0); p = puan(m, A, o, d["J"], d["W"], d["V"], t)
+        return p["puan"] + 0.5 * float(yirtik(m, A, dict(d, atik=at), list(ks)[::2]).mean()), o
+    es, o = dene(d["atik"])
+    for tur in range(3):
+        ye = m.gizli & ~d["atik"] & (o["bos"] == 0) & (o["kotu"] > o["iyi"]) & (o["kotu"] > 20)
+        if not ye.any() or ye.sum() > 40:
+            break
+        q, o = dene(d["atik"] | ye)
+        if q > es - 0.02:
+            break
+        es = q; d["atik"] = d["atik"] | ye
     nat = int((d["atik"] & ~at0).sum())
     for tur in range(ICERI_TUR + 1):
         V = d["V"] - (b[:, None] * A.dis_yon)[A.g] / m.olcek
