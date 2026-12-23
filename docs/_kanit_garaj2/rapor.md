@@ -76,3 +76,15 @@ Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu,
 - **Halkalar:** pah gerçek geometri, normal dokusu kapalı (`kabart_guc` 0); üstte elektrotla, altta göbekle halka arasında titreyen ark (`_ark`).
 - **Çekim:** `oyuncu` ve `hikmet` karelerinde Hikmet oyundaki bir konuşma anında durur (bölüm 3, `D3_H_17`: oyuncuya bakar, planlı el hareketi). `JEST=0` eski bekleme duruşunu çeker. Yeri ve kamera aynı.
 - **Blender:** vantilatör kanadı krem boya, raf dikmesinde seyrek aşınma, okunur koli yazıları, panelde iri yazılar ve bombeli lambalar, kepenk yarığında fırça fitil, kutuda üretici levhası, sağ sövede emaye uyarı, yerde tebeşir kutusu ve yarım kalmış iş (tornavida, somun, vida), raf duvarına serin ve sıcak iki zayıf dolgu lambası (`isik.py`, listenin sonunda).
+
+## Tur 6'da eklenenler (23 Aralık, öğleden sonra)
+- **Işığın düzeni değişti** (`GOZ_ODALAR_6.md`): ana ışık çekirdeğin camgöbeği, ikincisi tezgâh lambasının sıcak havuzu, üçüncüsü kapı lambası. Floresanın pişmiş payı `FL` 0,30; az ışıklı yer `DERIN` 0,70 payla ayrıca koyulur (havuzun içi değişmez); tavana makineden gelen turkuaz 0,30. Lambaların gücü `isik.py`'de. Titreme, sönme ve makinenin ısınması aynı katmanlardan sürer.
+- **Çekirdek:** hale iki kat geniş, küre biraz daha parlak, halkaların metalinde payı 4,6 → 7,0.
+- **Kesik parlak ve siyah kenarlar:** ışıyan parçalar ayrı yüzeyde (köşe rengi 0; `ayri`), gömülü siyah pikseller ve 6 mm'den ince yüzler pakette düzeltilir (`ince.py`), ince yerde parıltı kısılır (`ince`).
+- **Makine:** baklavalı sacın kabartması ve ışık oluğunun kesiti gölgelendiricide (`sac`); doku 4 pikselde bulanıyordu. Turkuaz ışık altında pirincin yansıması nötre çekildi (asit yeşili parlıyordu).
+- **Kişi ışığı:** üç yön ayrı: `TezgahKisi` yandan ve yukarıdan sıcak, `MakineKisi` arkadan turkuaz kenar, `DolguKisi` önden zayıf dolgu. Floresanın kişiye düşen payı 0,72 → 0,33. Duruş ve ellere dokunulmadı (ortak ağaçta çözülüyor).
+- **Ayak altı lekesi:** `TEMAS` 0,55, yönlü gövde gölgesi 0,85.
+- **Kapı:** havadaki huzme 0,15 → 0,028; eşikteki sokak ışığı yarıya indi ve kenarı yumuşadı; zemindeki su birikintisi ayna yerine nemli leke.
+- **`mirror.gd`:** çatlak artık camın içindeki koyu, ince çizgi.
+- **Eşya:** selfie çubuğu rafın boyunca kısa yatar (yalnız görünüş; etkileşim kutusu aynı).
+- **Çekim:** kareler `kucuk/tur6.sh` ile kişisiz çekilir; kişili ikisi `kisili/` altında yalnız denetim içindir.

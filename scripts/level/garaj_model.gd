@@ -419,7 +419,7 @@ static func giydir(g: Garage) -> void:
 		"lamba": o + TUP, "mk_yer": o + CEKIRDEK, "pay": GOLGE_PAY,
 		"fl_renk": _dogru("dce8f0") * FL, "mk_renk": _dogru("62e8d2") * MK, "derin": DERIN,
 		"lm": PackedVector3Array([o + Vector3(-3.20, 1.93, -0.36), o + Vector3(3.80, 2.80, 0.45), o + Vector3(-2.40, 2.26, 2.775), o + Vector3(-2.665, 0.42, 2.88)]),
-		"lp": PackedFloat32Array([15.0, 2.6, 5.8, 0.6])}
+		"lp": PackedFloat32Array([17.0, 2.6, 9.0, 0.6])}
 	var mal: Array[ShaderMaterial] = []
 	var koy := func(ust: Node3D, ad: String, katman := KATMAN) -> MeshInstance3D:
 		var m := _malz(ad, sec)
