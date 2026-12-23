@@ -1032,6 +1032,7 @@ static func _ince(b: Node3D) -> void:
 		if k > 0.0:
 			m.set_shader_parameter("ince_doku", d)
 			m.set_shader_parameter("ince", k)
+			m.set_shader_parameter("ao_alt", 0.85 if ad.begins_with("yol") or ad.begins_with("merdiven") else 0.0)
 			m.set_shader_parameter("tugla_kis", 0.72)      # tuğla kuşağı oyuncak kırmızısıydı
 			m.set_shader_parameter("harc", 1.0)            # …ve fabrikadan yeni çıkmış gibi temizdi
 			m.set_shader_parameter("gunes_yon", _gunes_yon())      # gölgedeki yüz güneştekinin üçte ikisi kadar parlak ve aynı sıcaklıktaydı

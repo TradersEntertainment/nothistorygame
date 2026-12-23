@@ -166,7 +166,14 @@ func _process(delta: float) -> void:
 				var d0 := n.global_position - e * (n.global_position.y / e.y)
 				var xx := Vector3.UP.cross(ye).normalized()
 				n.global_transform = Transform3D(Basis(xx, ye.cross(xx), ye), d0 + ye * 0.16)
+				n.set_meta("battigi", _t)
 				e = ye
+			elif n.has_meta("batti") and _t - float(n.get_meta("battigi", _t)) > 2.5:      # demir uç aşağı çeker: birkaç saniyede batar, suya dikilmiş şamandıra gibi durmaz
+				n.global_position.y -= delta * 0.10
+				if n.global_position.y < -0.9:
+					n.visible = false
+				if n.global_position.y < -0.22:
+					continue
 			var d := n.global_position - e * (n.global_position.y / e.y if absf(e.y) > 0.15 else 0.0)
 			_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(1.35, 1, 1.35)), Vector3(d.x, 0.03, d.z)))
 			_mm.set_instance_custom_data(k, Color(-1.0, 1.0, fposmod(n.global_position.x * 7.3, 1.0), 0))

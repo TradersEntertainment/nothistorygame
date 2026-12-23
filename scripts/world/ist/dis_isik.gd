@@ -23,6 +23,7 @@ uniform float ince_boy = 0.9;        // dokunun bir karosu, m
 uniform float harc = 0.0;            // tuğlanın yüzüne derzden bulaşmış harç, is, birkaç kırık tuğla (0: yok; ince_doku ister)
 uniform vec3 gunes_yon = vec3(0.0);  // güneşe doğru (dünya); sıfır: yok
 uniform vec3 arka = vec3(1.0);       // güneşe sırtını dönen yüzün ortam çarpanı (gök kubbesinin parlak yarısını görmez): koyu ve serin; 1: eski
+uniform float ao_alt = 0.0;          // pişmiş gölgenin alt sınırı: döşemenin kenarına taşmış sıfırlar gölgede kapkara üçgen bırakıyordu (0: yok)
 uniform float leke_duz = 0.0;        // resme pişmiş yumuşak koyu lekeleri düzler (0: yok); yerine kir, kir_yer'e göre yağmurun ve isin biriktiği yerde
 uniform vec4 kir_yer = vec4(0.0);    // surun yüzü z, yürüyüş yolunun y'si, kule aralığı, kulenin yarı eni (m)
 uniform float kemer = 0.0;           // 1: köşe rengi kopyanın rengi; COLOR.a tuğlanın solukluğu (0 taze, 1 solmuş toprak)
@@ -59,6 +60,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 o = texture(orm, UV).rgb;
+	if (ao_alt > 0.0) { o.r = max(o.r, ao_alt * max(0.55, textureLod(orm, UV, 5.0).r)); }
 	vec3 a0 = texture(renk, UV).rgb * ton * mix(vec3(1.0), COLOR.rgb, kose);
 	vec3 nm = texture(kabart, UV).rgb;
 	vec3 d1 = vec3(0.0), d2 = vec3(0.0);
@@ -116,6 +118,10 @@ void fragment() {
 	t.xy = nm.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	NORMAL_MAP = nm;
+	if (!(dot(TANGENT, TANGENT) > 0.01) || !(dot(BINORMAL, BINORMAL) > 0.01)) {      // resmi tek noktaya düşen minik üçgenin teğeti yoktur: kapkara, keskin kenarlı leke kalıyordu
+		TANGENT = normalize(cross(NORMAL, abs(NORMAL.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+		BINORMAL = cross(NORMAL, TANGENT);
+	}
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
