@@ -41,15 +41,16 @@ def maske(ad, w, tam=True):
     p = K+ad+"_orm.png"
     if not os.path.exists(p): return None
     m = (np.asarray(Image.open(p).convert("RGB")).max(2) > 0).astype(np.float32); n = m.shape[0]
-    if w > n: m = m.repeat(w//n,0).repeat(w//n,1)
-    elif w < n: m = m.reshape(w,n//w,w,n//w).mean((1,3))
+    if w > n and w % n == 0: m = m.repeat(w//n,0).repeat(w//n,1)
+    elif w < n and n % w == 0: m = m.reshape(w,n//w,w,n//w).mean((1,3))
+    elif w != n: m = np.asarray(Image.fromarray(m).resize((w,w),Image.BILINEAR))      # 3072'lik kabartma
     return m
 def doldur(a, m):
     """itme-çekme: boş yer en yakın renkle dolar. Siyah boşluk mip'te adaların kenarına sızıyor, uzaktan kesik kesik koyu çizgi oluyordu. a: (w,w,k) kayan, m: ağırlık"""
     a = a.astype(np.float32); P_ = [(a*m[...,None],m)]
-    while P_[-1][1].shape[0] > 1:
+    while P_[-1][1].shape[0] % 2 == 0:
         c,w = P_[-1]; n = w.shape[0]//2; c = c.reshape(n,2,n,2,-1).sum((1,3)); w = w.reshape(n,2,n,2).sum((1,3)); k = np.maximum(w,1.); P_.append((c/k[...,None],w/k))
-    ust = P_[-1][0]/np.maximum(P_[-1][1],1e-6)[...,None]
+    c,w = P_[-1]; ort = c.sum((0,1))/max(float(w.sum()),1e-6); ust = np.where(w[...,None] > 1e-3,c/np.maximum(w,1e-6)[...,None],ort)
     for c,w in P_[-2::-1]:
         b = ust.repeat(2,0).repeat(2,1); b = (np.roll(b,1,0)+b*2+np.roll(b,-1,0))/4; b = (np.roll(b,1,1)+b*2+np.roll(b,-1,1))/4; ust = c+b*(1-np.minimum(w,1.))[...,None]
     return ust
@@ -64,7 +65,7 @@ def yatistir(im, nk, ad):
 def dolu(A, ad):      # ışık dokusunun boş yeri de dolar (satır sırası alttan)
     m = maske(ad,A.shape[0]) if ad not in ("zemin","duvar","tavan","duvar_sag") else None
     if m is None or m.min() > 0: return A
-    m = (m[::-1] > 0).astype(np.float32); return doldur(A,m) if m.min() < 1 else A
+    m = ((m[::-1] > 0) & (A[...,:3].max(2) > 0)).astype(np.float32); return doldur(A,m) if m.min() < 1 else A
 top = 0
 for g in sorted(glob.glob(K+"*.glb")):
     ad = os.path.basename(g)[:-4]
@@ -79,7 +80,7 @@ for g in sorted(glob.glob(K+"*.glb")):
             if tur == "orm": im = yatistir(im,K+ad+"_normal.png",ad)
             if tur == "normal" and (ad[:5] == "halka" or ad == "kol"): q = 96        # cilalı düz metalde JPEG'in 8 × 8 blokları yansımada kare kare görünüyordu
             mk_ = maske(ad,im.size[0]) if ad not in ("zemin","duvar","tavan","duvar_sag") else None
-            if mk_ is not None and mk_.min() < 0.5: im = Image.fromarray(np.clip(doldur(np.asarray(im),(mk_ > 0.99).astype(np.float32))+.5,0,255).astype(np.uint8))
+            if mk_ is not None and mk_.min() < 0.5: d_ = np.asarray(im); im = Image.fromarray(np.clip(doldur(d_,((mk_ > 0.99) & (d_.max(2) > 0)).astype(np.float32))+.5,0,255).astype(np.uint8))      # payı dokunun kendisi söyler: orm'un kenar payı piksel olarak iki kat geniş
             y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))
     if os.path.exists(K+ad+"_is0.exr"):      # taban: ortalama renk + üç yönün payı (0…3 → JPG)
         I = [dolu(oku(K+f"{ad}_is{i}.exr"),ad) for i in range(3)]; ort = sum(I)/3; Y = np.array([.2126,.7152,.0722],np.float32); yo = ort[...,:3] @ Y; r = np.stack([(q[...,:3] @ Y)/np.maximum(yo,1e-5) for q in I],-1); r = np.clip(np.where(yo[...,None] > 1e-4,r,1.),0.,3.)
