@@ -25,7 +25,7 @@ const SUS_KISA := 1.35
 ## Uzun ünsüz (s, y, ş) donuk durmaz: ortasında bu kadar aralanıp geri gelir (en çok ,35'e kadar)
 const UZUN_ORTA := 0.15
 ## d t k g l n'de ortadaki aralanma daha az; uzaktan s/ş'ninki biraz daha çok (yoksa donuk okunuyor)
-const UZUN_ORTA_D := 0.07
+const UZUN_ORTA_D := 0.13
 const UZUN_UZAK := 0.9
 ## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
 const T_SESSIZ := 0.07
@@ -54,12 +54,16 @@ const T_Y := 0.25
 const T_F := 0.16
 ## m/b/p kapanışının en kısası ve bunun için kısalan komşuda kalan süre (sn)
 const KAPALI_EN_AZ := 0.068
+## 20 ms'lik b/m/p ("cebi", "vardı") bu kadar kapalı kalır (30 kare/sn'de yine en az bir tam kare): iki yanındaki kısa ünlü yutulmasın
+const KAPALI_KISA := 0.050
 const KALAN_UNLU := 0.030
 const KALAN_UNSUZ := 0.006
 ## Dar ünlünün (ı, i, u) yanında ünsüz ondan da dar olsun
 const T_KOMSU := 0.52
 ## Çok kısa ünsüz (< 65 ms) açık ünlünün yanında bu tavanda kalır: ağız aç-kapa-aç çırpınmasın (görev sınırı ,35)
 const T_KISA := 0.22
+## Ünlüler arasındaki çok kısa ünsüzde aralığın iki ünlünün küçüğüne payı
+const KISA_ARA := 0.42
 ## Kısa durak (cümle içi, sn): dudak tam kapanmaz
 const DURAK := 0.060
 const DURAK_TAVAN := 0.06
@@ -97,12 +101,14 @@ const BUZ_TEPE := 0.90
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
 const BUZ_KOMSU := 0.95
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
-const BUZ_ARA := 0.17
+const BUZ_ARA := 0.21
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
 const YUV_AGIR := 1.5
 const BUZ := 0.92
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.34
+## i ve e'de (aralık zaten küçük) daha belirgin: uzun i donuk durmasın
+const YAY_DAR := 0.46
 ## 140 ms'den uzun ünlüde yay derinleşir: "aa" altı kare aynı ağız durmasın
 const YAY_UZUN := 0.18
 
@@ -114,8 +120,12 @@ static func _son(ts: PackedFloat32Array, i: int) -> float:
 
 
 ## m/b/p en az KAPALI_EN_AZ kapalı kalır: eksiğin üçte ikisi öndeki, kalanı arkadaki sesten alınır (ünlüye KALAN_UNLU, ünsüze KALAN_UNSUZ kalır)
+static func _en_az(ts: PackedFloat32Array, i: int) -> float:
+	return lerpf(KAPALI_KISA, KAPALI_EN_AZ, smoothstep(0.020, 0.050, _son(ts, i) - ts[i]))
+
+
 static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2) -> Vector2:
-	var ek := KAPALI_EN_AZ - (w.y - w.x)
+	var ek := _en_az(ts, i) - (w.y - w.x)
 	if ek <= 0.0:
 		return w
 	var on := 0.0
@@ -231,18 +241,22 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		if v in L.UNLU:
 			continue
 		if v == L.KAPALI:
-			var w := _tut(ts, vs, i, L.kapanis_pencere(c, i))
+			var w := L.kapanis_pencere(c, i)
+			# pencere gereğinden uzunsa (lip_sync 90 ms tutar) önden kısalır: önceki ses yutulmasın ("çüm", "sm")
+			w.x = maxf(w.x, minf(b, w.y - _en_az(ts, i)))
+			w = _tut(ts, vs, i, w)
 			# ardındaki ünlü sesiyle birlikte açılsın: tutuşun ünlüye taşan payı öne kayar (önündeki ünlünün yarısı açık kalır)
 			if i > 0 and i + 1 < n and vs[i + 1] in L.UNLU and w.y > s:
 				var u0 := i - 1
 				if u0 > 0 and not (vs[u0] in L.UNLU) and vs[u0] != L.DINLENME and vs[u0 - 1] in L.UNLU:
 					u0 -= 1
-				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.55 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
+				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.75 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
 				# önündeki ünsüz dudağı zaten yuvarlıyorsa ("cüm", "kum") kısa o/u'dan daha çok pay alınır: arkadaki ünlü tek karede patlamasın
 				if (vs[u0] == L.YUV_O or vs[u0] == L.YUV_U) and u0 > 0 and (vs[u0 - 1] == L.ORTA or vs[u0 - 1] == L.DIS):
 					yer = w.x - ts[u0] - minf(0.012, 0.4 * (_son(ts, u0) - ts[u0]))
 				if vs[u0] != L.DINLENME and vs[u0] != L.KAPALI:
 					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.040)
+				w.x = maxf(w.x, minf(b, w.y - _en_az(ts, i)))
 			p[i] = w.x + ONDE          # yol ONDE ileriden okunur: kapanış sesin kendi aralığında kalsın
 			q[i] = w.y + ONDE
 			cv[i] = 0.0
@@ -291,6 +305,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 						cv[i] = maxf(cv[i], T_YUV * d[j] * (1.0 - 0.6 * se[i]))
 					elif j >= 0 and j < n and vs[j] == L.YUV_U:
 						yu[i] = T_YUV_U * d[j]
+			# iki ünlü arasındaki 20-40 ms'lik ünsüz ("ara", "ağa") ünlüyü bölmez: ağız yarıya iner, kapanıp yeniden açılmaz
+			if v != L.F and i > 0 and i + 1 < n and vs[i - 1] in L.UNLU and vs[i + 1] in L.UNLU:
+				cv[i] = maxf(cv[i], KISA_ARA * minf(d[i - 1], d[i + 1]) * (1.0 - smoothstep(0.022, 0.050, s - b)))
 			d[i] = cv[i]
 	# kısa ünlünün hız katı: iki yanındaki tavan pencerelerine uygulanır
 	for i in n:
@@ -327,7 +344,7 @@ static func _uzun_orta(b: float, s: float, t: float, v: int, se: float, uz: floa
 	if s - b < 0.11 or t <= b or t >= s:
 		return 0.0
 	var x := sin(PI * (t - b) / (s - b))
-	return (UZUN_ORTA_D * (1.0 - se) if v == L.ORTA else UZUN_ORTA * (1.0 + UZUN_UZAK * uz)) * x * x * smoothstep(0.11, 0.17, s - b)
+	return (UZUN_ORTA_D * (1.0 - 0.45 * se) if v == L.ORTA else UZUN_ORTA * (1.0 + UZUN_UZAK * uz)) * x * x * smoothstep(0.11, 0.17, s - b)
 
 
 static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
@@ -347,7 +364,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var kt := 1.0
 			if v in L.UNLU:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
-				dz *= 1.0 - (YAY + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
+				dz *= 1.0 - ((YAY_DAR if v == L.GEN_I or v == L.GEN_E else YAY) + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
 				kt = 1.0 + UZAK * uz
 				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (UZAK_A if v == L.ACIK else UZAK)) * uz)
 				if v == L.YUV_O and uz > 0.0:

@@ -24,7 +24,7 @@ uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
 uniform float gunduz = 0.0;
-uniform vec3 uzak_dudak = vec3(0.98, 0.79, 0.77);
+uniform vec3 uzak_dudak = vec3(0.95, 0.83, 0.81);
 uniform float ic_isik = 0.72;
 #ifdef IS_PI
 // G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş ve dil de ten gibi aydınlanır (gölge dolgusu, ışığın yumuşak
@@ -255,9 +255,10 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var dis := 1.0
 	# uzaklık payı: dudak kırmızısı 1,2 m'de 1,0 → 2,5 m'de 1,35 katı (ses şekli değil)
 	o[DUD_] = uzak
+	var ic_m: Dictionary = mi.get_meta("ic_m", {})
 	for k in n:
 		mi.set_blend_shape_value(k, o[k])
-		ic += o[k] * (float(Veri.IC[k]) - 1.0)
+		ic += o[k] * (float(ic_m.get(k, Veri.IC[k])) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)

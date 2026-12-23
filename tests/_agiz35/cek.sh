@@ -25,7 +25,7 @@ LISTE=(
 	"niko 24 SPK_NIKO D24_NK_01 0.35"
 	"hasan 2 SPK_HASAN D2_HA_11 0.35"
 	"huseyin 4 SPK_HUSEYIN D4A_HU_STOP 0.35"
-	"urban 10b SPK_URBAN D10B_U_CAST_OK 0.35"
+	"urban 2 SPK_URBAN D10B_U_CAST_OK 0.35"
 )
 for satir in "${LISTE[@]}"; do
 	read -r ad bolum spk an t0 t0o <<< "$satir"

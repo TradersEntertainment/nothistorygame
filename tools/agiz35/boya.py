@@ -130,7 +130,7 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     L = gaussian_filter(lum(im), 0.6 * mm); Lt = float(lum(ten))
     doy = (im.max(-1) - im.min(-1)) / np.maximum(im.max(-1), 1e-4)
     if bi.get("kil", "koyu") == "ak":
-        kil = (L > 0.95 * Lt) & (gaussian_filter(doy, 0.6 * mm) < bi.get("doy", 0.38))
+        kil = (L > bi.get("ak_pay", 0.95) * Lt) & (gaussian_filter(doy, 0.6 * mm) < bi.get("doy", 0.38))
     else:
         kil = L < bi.get("koyu", 0.42) * Lt
     ic = biyik_alfa(ay, S, T, False, 0.6) > 0.6
@@ -141,7 +141,7 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
         ic &= ~((np.abs(S) < a) & (T < b))
     kay = kil & ic & ok
     if kay.sum() < 200:
-        raise SystemExit("AGIZ35 HATA: eski bıyık pikseli az (%d)" % kay.sum())
+        q_ = ic & ok; raise SystemExit("AGIZ35 HATA: eski bıyık pikseli az (%d) alan=%d ic=%d L/Lt=%s doy=%s" % (kay.sum(), q_.sum(), ic.sum(), np.percentile(L[q_] / Lt, [10, 50, 90]).round(2) if q_.any() else "-", np.percentile(doy[q_], [10, 50, 90]).round(2) if q_.any() else "-"))
     B = doldur(im, kay)
     yu = np.stack([gaussian_filter(B[..., k], 0.9 * mm) for k in range(3)], -1)
     B = 0.35 * B + 0.65 * yu                                                               # doku üçgenlerinin kesik kenarı yumuşar
