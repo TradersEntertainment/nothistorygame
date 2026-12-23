@@ -1,7 +1,7 @@
 # paket2.py <hedef klasör> [ad,ad] : pişmiş parçaları oyunun içe aktaracağı biçime çevirir
 #   <ad>.glb (geometri + COLOR: ışıma rengi (e/16)^(1/3), alfa lamba sırası/255), <ad>_cam.glb, _renk/_orm/_kabart.jpg
 #   is_<yer>_a.webp / _b.webp (8 bit, (L/M)^(1/3)), z_*.webp zemin, yn_*.webp yansıma, sokak2.json
-import sys, os, json, glob, struct; sys.path[0:0] = ['/root/is/blender/sokak','/root/is/blender/garaj','/root/is/blender']
+import sys, os, json, glob, struct, math; sys.path[0:0] = ['/root/is/blender/sokak','/root/is/blender/garaj','/root/is/blender']
 import bpy, numpy as np; from PIL import Image
 sys_argv = sys.argv; HED = sys.argv[1].rstrip("/")+"/"; AD = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None; O = "/root/is/blender/sokak/out/"; os.makedirs(HED,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); import yerlesim2 as YR
@@ -199,4 +199,9 @@ if os.path.exists(ESKI):
         if y["isik"] and y["isik"] not in M_: q = es[y["isik"]]; assert q["ad"] == y["ad"]; M_[y["isik"]] = q["m"]; print("ESKI ISIK",y["isik"])
 assert all(M_.get(y["isik"]) for y in YR.Y if y["isik"]), "ışığı olmayan yer"
 Y = [{**{k:v for k,v in y.items() if k != "yanik"},**({"u":1} if uzak(y) else {}),"m":round(M_.get(y["isik"],0.),4),"yan":[SIRA.get(y["ad"],{})[q] for q in y["yanik"] if q in SIRA.get(y["ad"],{})]} for y in YR.Y]
-json.dump({"yer":Y,"lamba":YR.LAMBA,"mz":round(M_.get("zemin",1.),4),"yn":YN},open(HED+"sokak2.json","w"),separators=(",",":")); print("PAKET_BITTI %.1f MB"%(top/1e6),"klasör %.1f MB"%(sum(os.path.getsize(f) for f in glob.glob(HED+"*"))/1e6),flush=True)
+HL = []      # dükkân lambalarının halesi (x, y, z, boy, güç): yalnız yanan ve yakın olanlar
+for y in YR.Y:
+    if not (y["ad"].startswith("bina") or y["ad"] == "cephe") or abs(y["p"][0]) > 30: continue
+    for kim,p,_,g_,_ in json.load(open("/root/is/blender/sokak/out/"+y["ad"]+".json")):
+        if int(kim) in (957,960,961,962,966) and int(kim) in y["yanik"]: a = math.radians(y["yaw"]); HL.append([round(y["p"][0]+p[0]*math.cos(a)+p[2]*math.sin(a),2),round(y["p"][1]+p[1],2),round(y["p"][2]-p[0]*math.sin(a)+p[2]*math.cos(a),2),0.95 if int(kim) in (957,966) else 0.62])
+json.dump({"yer":Y,"lamba":YR.LAMBA,"hale":HL,"mz":round(M_.get("zemin",1.),4),"yn":YN},open(HED+"sokak2.json","w"),separators=(",",":")); print("PAKET_BITTI %.1f MB"%(top/1e6),"klasör %.1f MB"%(sum(os.path.getsize(f) for f in glob.glob(HED+"*"))/1e6),flush=True)

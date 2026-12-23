@@ -693,6 +693,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MM.KOK + YER + "/sokak2.json"))
 	var kok := Node3D.new()
 	kok.name = "Sokak"
+	kok.set_meta("hale", j.get("hale", []))
 	root.add_child(kok)
 	var tum: Array[ShaderMaterial] = []
 	var ort := _ortam(j, sec)
@@ -1016,4 +1017,24 @@ static func haleler(g: Node3D, kok: Node3D) -> QuadMesh:
 	h.multimesh = mm
 	h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(h)
+	# Tabela ve kapı lambalarının küçük halesi: ışığın kaynağı görünsün
+	var dl: Array = kok.get_meta("hale", [])
+	if not dl.is_empty():
+		var km := hm.duplicate() as StandardMaterial3D
+		km.albedo_color = Color(1.0, 0.66, 0.34, 0.34)
+		km.billboard_keep_scale = true
+		var kq := QuadMesh.new()
+		kq.size = Vector2.ONE
+		kq.material = km
+		var kk := MultiMesh.new()
+		kk.transform_format = MultiMesh.TRANSFORM_3D
+		kk.mesh = kq
+		kk.instance_count = dl.size()
+		for i in dl.size():
+			kk.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * float(dl[i][3])), Vector3(dl[i][0], dl[i][1], dl[i][2])))
+		var kh := MultiMeshInstance3D.new()
+		kh.name = "DukkanHalesi"
+		kh.multimesh = kk
+		kh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(kh)
 	return hq
