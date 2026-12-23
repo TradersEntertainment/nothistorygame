@@ -1,9 +1,9 @@
 # F1 — Ordugâh: mutfak, meydan, dökümhane, otağın önü, esir alanı
 
-**Görev onaylıdır; soru sormadan sonuna kadar çalış.** Türkçe yaz. Oyun: "Gerçek Tarih Bu Değil" (Godot 4.4.1, `gl_compatibility`, birinci şahıs, 1453). Oyuncu 22 Nisan gecesi esir alanından kaçar (4), ertesi gün ordugâhta otağa yol arar (6, 7, 9, 10, 10b, 10z, 11, 13, 16, 24o, 25, 43o).
+**Görev onaylıdır; soru sormadan sonuna kadar çalış.** Türkçe yaz. Oyun: "Gerçek Tarih Bu Değil" (Godot 4.4.1, `gl_compatibility`, birinci şahıs, 1453). Oyuncu 22 Nisan gecesi esir alanından kaçar (4), ertesi gün ordugâhta otağa yol arar (6, 7, 8y, 9, 10, 10b, 10z, 11, 13, 16, 24o, 25, 43o).
 
 ## Neden
-Envanterde (E41) ekibi olmayan yerlerin en ağırı: en çok bölümde görünen yer burası. İki kör eleştirmenin puanları: dökümhane 6,75 · meydan 6 · mutfak 5,5 · esir alanı 4,25 · gece otağın önü 7. Bugünkü kareler `docs/_kanit_envanter41/sayfa_ordugah.jpg`. İki eleştirmenin ortak cümleleri: "ordugâhın ön yarısı bomboş, tek düze toprak; çadırlar ufukta ince bir şerit", "dev beyaz kazan boyanmamış model gibi", "sandıklar düz ten rengi küpler". Yani iyi modellerin (çadır, otağ, top, araba) arasında **yer tutucu ilkel parçalar** kalmış ve meydan boş. Önce onları bitir; iyi olanı yeniden yapma.
+Envanterde (E41) ekibi olmayan yerlerin en ağırı: en çok bölümde görünen yer burası. İki kör eleştirmenin puanları: dökümhane 6,75 · meydan 6 · mutfak 5,5 · esir alanı 4,25 · 8y'nin siper pazarı 3,75 · gece meydanı 5,5 · otağın önü 6,75 (gece 7). Bugünkü kareler `docs/_kanit_envanter41/sayfa_ordugah.jpg`. İki eleştirmenin ortak cümleleri: "ordugâhın ön yarısı bomboş, tek düze toprak; çadırlar ufukta ince bir şerit", "dev beyaz kazan boyanmamış model gibi", "sandıklar düz ten rengi küpler". Yani iyi modellerin (çadır, otağ, top, araba) arasında **yer tutucu ilkel parçalar** kalmış ve meydan boş. Önce onları bitir; iyi olanı yeniden yapma.
 
 **Geçme notu:** aşağıdaki **sekiz karenin hepsi iki taze kör Opus 5.6 eleştirmenden ≥ 8/10** (10 = yüksek bütçeli canlandırma filmi karesi; 8 = oyuncu "çok güzel" der, gözü hiçbir hataya takılmaz). Her tura yeni eleştirmen, yalnız tam boy kareye bakar, sürümü bilmez. Aynı kusur iki tur üst üste yazılırsa ayarı bırak, o parçayı sıfırdan kur.
 
@@ -19,8 +19,9 @@ Dalın `wip/f1-ordugah` (tek dalın); tabanını ana oturum verir. Önce hazır 
 3. **Dökümhane:** 10b'nin döküm yeri `chapter10b.gd _build_field` 122–152'de (ocak kutusu, pota, üç düz silindir kalıp, düz turuncu kor); ordugâhınki `_build_artillery` 622 (FOUNDRY_C, FURNACE_C modelleri iyi). Döküm yeri aynı dile gelsin: tuğla-çamur ocak, demir çemberli kalıp, döküm çukuru, isli kil pota, kütük vinç. "DÖKÜMHANE" yazısı (152) tabelasız, havada: tahtaya otursun.
 4. **Esir alanı, gece** (`camp.gd _build_pen` 125, `_build_market` 157, `_build_gate` 174, `_build_camp` 203): beş siperdeki kutu üstüne kutu sandıklar, kutu saman, kutu tezgâhlar, dev kovanın üstünde ateş. Çakma sandık, çember fıçı, balya, ip, örtülü mal, mangal. Ufuktaki sur 420 m'lik tek kutu: sur ailesinin uzak kademesi.
 5. **Pazar ve tercüman** (`_build_market` 943, `_build_interpreter` 601, `_build_calligrapher` 449): beş tezgâh aynı; mal, bez ve gölgelik çeşitlensin.
-6. **Otağın önü** (`_build_otag` 1022): kamp ateşinin düz turuncu alevi (alev 11. bölümde otağı kapatıyor, saydamlık sırası bozuk), direksiz asılı tuğ, ipsiz fenerler.
-7. **Kontur:** `props.gd:84-96` ters kabuk çizgisi köşeli kutularda parçalanıyor. Sıkı köşeli hiçbir yeni parçada kullanma.
+6. **Siper pazarı** (`chapter8y.gd _build_lines` 841, `_build_market` 923): 9. bölümün pazarının kötü kopyası; uçsuz çıplak toprak, düz beyaz silindir çadırlar, beş kutu tezgâh. Aynı kit, aynı dizim.
+7. **Otağın önü** (`_build_otag` 1022): kamp ateşinin düz turuncu alevi (alev 11. bölümde otağı kapatıyor, saydamlık sırası bozuk), `tug2`nin direği yok, at kılı yerden bir metre yukarıda bitiyor; ipi seçilmeyen fenerler; köşeli saydam dumanlar.
+8. **Kontur:** `props.gd:84-96` ters kabuk çizgisi köşeli kutularda parçalanıyor. Sıkı köşeli hiçbir yeni parçada kullanma.
 
 ### Sözleşme (değişmez; metre, `camp_day` yerel ekseni, kuzey −z)
 - Noktalar: SPAWN (0;0;4), KITCHEN_SPAWN (−11;0;−3), KADRI (−13;0;−7,5), LUTFI (12,5;0;−6,7), URBAN (−3;0;−20), SOLDIER (5,5;0;12), RING (−4,2;0;13,5), CANDARLI (9;0;19,5), MERCHANT (10,5;0;12,5), OTAG (0;0;−62).
@@ -36,7 +37,7 @@ Dalın `wip/f1-ordugah` (tek dalın); tabanını ana oturum verir. Önce hazır 
 
 ## Denetim ve bütçe
 - Bugünkü çizim: meydan 2.450, mutfak 2.580 (en çok 3.700), dökümhane 4.320 (en çok 6.830), esir alanı 1.480. Hiçbir karede artmaz; hedef dökümhane ≤ 3.000. Üçgen: yakın kit ≤ 150 bin, sahne bugünkünden az (dökümhanede bugün 8 milyon). Yeni varlık ≤ 40 MB.
-- Her gönderimden önce: PARSECHECK PASS; 4, 6, 7, 9, 10, 10b, 10z, 11, 13, 16, 24o, 25, 43o `--autotest` PASS (6 `=byz`, 7 `=form`, 4 `=caught`, `=market` dâhil), SCRIPT ERROR 0, VISAUDIT/KAVRAMAAUDIT/ESYAAUDIT 0.
+- Her gönderimden önce: PARSECHECK PASS; 4, 6, 7, 8y, 9, 10, 10b, 10z, 11, 13, 16, 24o, 25, 43o `--autotest` PASS (6 `=byz`, 7 `=form`, 4 `=caught`, `=market` dâhil), SCRIPT ERROR 0, VISAUDIT/KAVRAMAAUDIT/ESYAAUDIT 0.
 - Işık: gölge kuran ışık ayrı geçişte sRGB'de toplanır, `dis_isik.gd` düzeltir; ALBEDO/EMISSION'a doğrusal değer yazma. Godot 4.4.1; ilk iş `--headless --import` (`assets/audio/voice` için geçici `.gdignore`, KAYDETME). Blender: `pip install bpy==5.3.1 numpy scipy pillow`.
 
 ## Yasaklar
