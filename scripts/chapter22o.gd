@@ -729,11 +729,15 @@ func _hammer_show(on: bool) -> void:
 		Props.cyl(_hammer, 0.016, 0.32, Vector3(0, 0.1, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(_hammer, Vector3(0.045, 0.045, 0.12), Vector3(0, 0.26, -0.02), Color("5a5a5e"))
 		Props.strip_outlines(_hammer)
+		EsyaModel.alet(_hammer, "esya_cekic", 130.0)      # G38
 	if _hammer:
 		_hammer.visible = on
 	# Sol el çekici tutar (kameraya asılı duruyordu)
 	if on:
-		player.free_hold = Vector3(-0.01, -0.3, -0.42)
+		if _hammer.has_node("GModel"):
+			player.sol_tut(_hammer.position, _hammer.basis.y)
+		else:
+			player.free_hold = Vector3(-0.01, -0.3, -0.42)
 	elif _carry == null and not _rope_held:      # halat elde: free_hold'u hold_both yazar
 		player.free_hold = Vector3.INF
 
@@ -960,7 +964,11 @@ func _take(kind: String) -> void:
 	# G28: yeni modeller açıkken taşınan sepet ve kova Tripo modeli (aynı yerde, aynı boyda)
 	if kind == "basket":
 		EsyaModel.degistir(_carry, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "golge": false})
-	elif kind != "hide":
+	elif kind == "hide":
+		# G38: dürülmüş deri (rulo ekseni modelde Z), aynı eğimle
+		EsyaModel.k38(_carry, "esya_durulmus_deri", {"e": [Vector3(0, -0.174, 0.985), Vector3(0, 0.985, 0.174)], "k": Vector3(1, 0, 0),
+			"y": "merkez", "kutu": AABB(Vector3(-0.475, -0.15, -0.15), Vector3(0.95, 0.3, 0.3))})
+	else:
 		EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})
 	player.free_hold = _carry.position + Vector3(-0.14, 0.14, 0.06)    # sol el yükü tutar
 	player.speed_mult = _carry_mult

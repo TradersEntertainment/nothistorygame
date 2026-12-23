@@ -965,6 +965,7 @@ func _build_side_dressing() -> void:
 							_job_report(jobs, props, gp, to_track, rng)
 					vig += 1
 			s += rng.randf_range(5.0, 9.0)
+	_is_bitir()
 	_seat_instances(d.build(self))
 	for c in Crowd.place(self, jobs, true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -986,9 +987,17 @@ static var _hand_cache := {}
 
 
 ## Crowd figürünün (Soldier, poz pişmiş) iki eli ve dirsekleri, figürün yerelinde: [sol el, sağ el, sol dirsek, sağ dirsek].
-func _hands(pose: String) -> Array:
-	if _hand_cache.has(pose):
-		return _hand_cache[pose]
+## G38: çizilen (pişmiş) modelin elleri (Crowd._eller); aletli işte beşinci: aletin ucu. Bebeğin eli modelinkinden 15-30 cm ayrıydı
+func _hands(pose: String, hat := "bork", arm := "") -> Array:
+	var ck := "%s|%s|%s" % [pose, hat, arm]
+	if _hand_cache.has(ck):
+		return _hand_cache[ck]
+	if _is_model and GModel.acik():
+		var m := Crowd.ottoman(JOB_COATS.get(pose, Color("7a5232")), hat, arm, pose)
+		var e: PackedVector3Array = m.get_meta("eller", PackedVector3Array())
+		if e.size() >= 5:
+			_hand_cache[ck] = Array(e)
+			return _hand_cache[ck]
 	var sol := Soldier.new(Color.WHITE, "stand", "bork")
 	sol.visible = false
 	add_child(sol)
@@ -1003,19 +1012,99 @@ func _hands(pose: String) -> Array:
 		out.append(sol.to_local(el.global_position))
 	remove_child(sol)
 	sol.queue_free()
-	_hand_cache[pose] = out
+	_hand_cache[ck] = out
 	return out
 
 
+func _is_baslik(pose: String) -> String:
+	return "turban" if pose in ["carry", "chop", "whittle"] else "bork"
+
+
 ## Figür ekler: at (yerde), yüz yönü face; boy/kilo ölçeği; döndürür: figürün dönüşümü (eller bununla dünyaya çevrilir).
-func _fig(jobs: Array, at: Vector3, face: Vector3, pose: String, rng: RandomNumberGenerator, hat := "") -> Transform3D:
+func _fig(jobs: Array, at: Vector3, face: Vector3, pose: String, rng: RandomNumberGenerator, hat := "", arm := "") -> Transform3D:
 	var p := Vector3(at.x, surface_h(at.x, at.z), at.z)
 	var h := rng.randf_range(0.94, 1.06)
 	var w := rng.randf_range(0.92, 1.15)
 	var xf := Transform3D(Basis(Vector3.UP, atan2(face.x, face.z)) * Basis.from_scale(Vector3(w, h, w)), p)
-	jobs.append([xf, {"side": "O", "coat": JOB_COATS.get(pose, Color("7a5232")), "hat": hat if hat != "" else ("turban" if pose in ["carry", "chop", "whittle"] else "bork"),
-		"arm": "", "pose": pose}])
+	jobs.append([xf, {"side": "O", "coat": JOB_COATS.get(pose, Color("7a5232")), "hat": hat if hat != "" else _is_baslik(pose),
+		"arm": arm, "pose": pose}])
 	return xf
+
+
+## G38 (KUTU YASAĞI): donmuş işçilerin elindeki ve dibindeki eşya da modeldir. Aynı eşyanın bütün kopyaları tek çoklu ağ
+## (_is_bitir), kutuya oturtulan katalog modeli; aletler figürle birlikte pişer (_is_arac).
+## Model yoksa false: çağıran eski ilkeli kurar. GDERI_ISESYA0=1: eskisi
+static var _is_model := not OS.has_environment("GDERI_ISESYA0")
+const _DUZ_E := [Vector3(1, 0, 0), Vector3(0, 1, 0)]
+const IS_ESYA := {
+	"esya/el/esya_yag_kovasi": [AABB(Vector3(-0.17, 0, -0.17), Vector3(0.34, 0.44, 0.34)), {"e": _DUZ_E, "k": Vector3(0, 1, 0)}],
+	"esya_kazan": [AABB(Vector3(-0.4, 0.14, -0.4), Vector3(0.8, 0.5, 0.8)), {"e": _DUZ_E, "k": Vector3(1, 0, 1)}],
+	"esya_barut_torbasi": [AABB(Vector3(-0.2, -0.22, -0.18), Vector3(0.4, 0.5, 0.36)), {"e": _DUZ_E, "k": Vector3(1, 1, 1), "y": "merkez"}],
+	"esya_tezkire_acik": [AABB(Vector3(-0.5, -0.5, -0.02), Vector3(1.0, 1.0, 0.04)), {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(1, 1, 0), "y": "merkez"}],
+}
+var _is_xs := {}      # eşya → [Transform3D]
+
+
+func _is_koy(ad: String, xf: Transform3D) -> bool:
+	if not _is_model or not GModel.acik() or not EsyaModel.acik():
+		return false
+	if not EsyaModel.var_mi(ad):
+		return false
+	if not _is_xs.has(ad):
+		_is_xs[ad] = []
+	_is_xs[ad].append(xf)
+	return true
+
+
+## İşin aleti figürle birlikte pişer (Crowd "tool:"): gerçek tutuş, parmaklar sapta. Eller beşliyse (model var) alet elde demektir
+func _is_arac(tur: String) -> String:
+	return "tool:" + tur if _is_model and GModel.acik() and EsyaModel.acik() else ""
+
+
+## Yatan kütük: üstü "ust" noktasında; yerden yüksekse iki sehpanın üstünde
+func _is_kutuk(props: Node3D, ust: Vector3, side: Vector3, r: float, yari: float) -> void:
+	var c := ust - Vector3(0, r, 0)
+	c.y = maxf(c.y, surface_h(c.x, c.z) + r)
+	_rod(props, c - side * yari, c + side * yari, r, Color("7e5634"), 8)
+	var fwd := side.cross(Vector3.UP)
+	for k: float in [-0.68, 0.68]:
+		var lp := c + side * yari * k
+		var gy := surface_h(lp.x, lp.z)
+		if lp.y - r - gy < 0.08:
+			continue
+		for y: float in [-1.0, 1.0]:
+			_rod(props, Vector3(lp.x, gy, lp.z) + fwd * y * 0.24, Vector3(lp.x, lp.y - r * 0.6, lp.z) + fwd * y * 0.03, 0.04, Color("5f4329"), 5)
+
+
+func _is_bitir() -> void:
+	for ad: String in _is_xs:
+		var m := EsyaModel.kur(ad, IS_ESYA[ad][0], IS_ESYA[ad][1])
+		var xs: Array = _is_xs[ad]
+		for c: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			var ic := c.visible
+			var x := c.transform
+			var d := c.get_parent()
+			while d != m:
+				ic = ic and (d as Node3D).visible
+				x = (d as Node3D).transform * x
+				d = d.get_parent()
+			if not ic or c.mesh == null:
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = c.mesh
+			mm.instance_count = xs.size()
+			for i in xs.size():
+				mm.set_instance_transform(i, (xs[i] as Transform3D) * x)
+			var y := MultiMeshInstance3D.new()
+			y.name = "Is_" + ad.get_file()
+			y.multimesh = mm
+			y.material_override = c.material_override if c.material_override != null else c.get_active_material(0)
+			y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			y.set_meta("no_walk", true)
+			add_child(y)
+		m.free()
+	_is_xs.clear()
 
 
 ## İki noktayı birleştiren çubuk (sap, kütük, değnek).
@@ -1024,10 +1113,10 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, col: Color, seg := 6
 	if d.length() < 0.01:
 		return
 	# G30d: kütük rengindeki kalın çubuk kütüktür (tek ahşap dili; kutuk_xf)
-	if col == C_LOG and r >= 0.15:
+	if _is_model or (col == C_LOG and r >= 0.15):      # G38: sap, değnek, odun, sehpa ayağı da (düz renkli altıgen çubuktu)
 		var yk := d.normalized()
 		var xk := yk.cross(Vector3.UP if absf(yk.y) < 0.95 else Vector3.RIGHT).normalized()
-		if kutuk_xf(parent, r, d.length(), Transform3D(Basis(xk, yk, xk.cross(yk)), (a + b) * 0.5)) != null:
+		if kutuk_xf(parent, r, d.length(), Transform3D(Basis(xk, yk, xk.cross(yk)), (a + b) * 0.5), col) != null:
 			return
 	var mi := Props.cyl(parent, r, d.length(), (a + b) * 0.5, col, Vector3.ZERO, seg)
 	var y := d.normalized()
@@ -1037,7 +1126,7 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, col: Color, seg := 6
 
 ## Kütüğü iki kişi önlerinde taşır: ikisi aynı yöne yürür, kütük dördünün elinde.
 func _job_log_pair(jobs: Array, props: Node3D, at: Vector3, along: Vector3, rng: RandomNumberGenerator) -> void:
-	var hd := _hands("carry")
+	var hd := _hands("carry", _is_baslik("carry"))
 	var side := Vector3.UP.cross(along).normalized()
 	var x1 := _fig(jobs, at - along * 0.9, side, "carry", rng)
 	var x2 := _fig(jobs, at + along * 0.9 + side * 0.1, side, "carry", rng)
@@ -1049,11 +1138,19 @@ func _job_log_pair(jobs: Array, props: Node3D, at: Vector3, along: Vector3, rng:
 
 ## Sehpaya yatırılmış kütüğe kovadan fırçayla iç yağı sürer.
 func _job_grease(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: RandomNumberGenerator) -> void:
-	var hd := _hands("paint")
-	var xf := _fig(jobs, at, face, "paint", rng)
+	var arac := _is_arac("brush")
+	var hd := _hands("paint", "bork", arac)
+	var xf := _fig(jobs, at, face, "paint", rng, "", arac)
 	var hand: Vector3 = xf * hd[1]
 	var fwd := face.normalized()
 	var side := Vector3.UP.cross(fwd).normalized()
+	if hd.size() >= 5:
+		var uc: Vector3 = xf * hd[4]
+		_is_kutuk(props, uc + Vector3(0, -0.01, 0), side, 0.18, 1.1)
+		Props.box(props, Vector3(0.5, 0.012, 0.2), uc + Vector3(0, -0.012, 0) - side * 0.3, Color("e8cf7a"))
+		var kp := at - fwd * 0.1 + side * 0.55
+		_is_koy("esya/el/esya_yag_kovasi", Transform3D(Basis(Vector3.UP, kp.x * 3.0), Vector3(kp.x, surface_h(kp.x, kp.z), kp.z)))
+		return
 	# Kütük elin önünde, fırçanın ucu kütüğün üstünde
 	var top := hand + fwd * 0.28 + Vector3(0, -0.12, 0)
 	var ly := top.y - 0.18
@@ -1074,19 +1171,22 @@ func _job_grease(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: Ra
 
 
 ## Ocağı / kazanı değnekle karıştırır (değnek elden közün içine).
-func _job_stir(jobs: Array, props: Node3D, at: Vector3, fire: Vector3, rng: RandomNumberGenerator) -> void:
-	var hd := _hands("stir")
+func _job_stir(jobs: Array, props: Node3D, at: Vector3, fire: Vector3, rng: RandomNumberGenerator, uc_y := 0.1) -> void:
+	var arac := _is_arac("paddle")
+	var hd := _hands("stir", "bork", arac)
 	var face := fire - at
 	face.y = 0.0
-	var xf := _fig(jobs, at, face.normalized(), "stir", rng)
+	var xf := _fig(jobs, at, face.normalized(), "stir", rng, "", arac)
+	if hd.size() >= 5:
+		return
 	var hand: Vector3 = xf * hd[1]
-	var tip := Vector3(fire.x, surface_h(fire.x, fire.z) + 0.1, fire.z)
+	var tip := Vector3(fire.x, surface_h(fire.x, fire.z) + (uc_y if _is_model else 0.1), fire.z)
 	_rod(props, hand + (hand - tip).normalized() * 0.15, tip, 0.017, Color("5a3e26"), 5)
 
 
 ## Kucağında yük taşır: "wood" (odun), "coil" (halat kangalı), "sack" (çuval).
 func _job_carry(jobs: Array, props: Node3D, at: Vector3, face: Vector3, what: String, rng: RandomNumberGenerator) -> void:
-	var hd := _hands("carry")
+	var hd := _hands("carry", _is_baslik("carry"))
 	var xf := _fig(jobs, at, face.normalized(), "carry", rng)
 	var c: Vector3 = xf * ((hd[0] + hd[1]) * 0.5)
 	var side: Vector3 = (xf * hd[1] - xf * hd[0])
@@ -1099,13 +1199,16 @@ func _job_carry(jobs: Array, props: Node3D, at: Vector3, face: Vector3, what: St
 		"coil":
 			Stage.rope_coil(props, c + Vector3(0, -0.02, 0) + face.normalized() * 0.08, 0.24, 4.0, 0.028, Color("b89a6a"))
 		_:
-			Props.ball(props, 0.26, c + Vector3(0, 0.12, 0), Color("c8b088"), Vector3(1.2, 0.8, 0.9), 7)
+			var fc := face.normalized()
+			if not _is_koy("esya_barut_torbasi", Transform3D(Basis(Vector3.UP.cross(fc), Vector3.UP, fc), c + Vector3(0, 0.1, 0) + fc * 0.05)):
+				Props.ball(props, 0.26, c + Vector3(0, 0.12, 0), Color("c8b088"), Vector3(1.2, 0.8, 0.9), 7)
 
 
 ## Kütüğün altına tokmakla takoz çakar.
 func _job_hammer(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: RandomNumberGenerator) -> void:
-	var hd := _hands("hammer")
-	var xf := _fig(jobs, at, face.normalized(), "hammer", rng)
+	var arac := _is_arac("mallet")
+	var hd := _hands("hammer", "bork", arac)
+	var xf := _fig(jobs, at, face.normalized(), "hammer", rng, "", arac)
 	var hand: Vector3 = xf * hd[1]
 	var elbow: Vector3 = xf * hd[3]
 	var fa := (hand - elbow).normalized()
@@ -1113,8 +1216,9 @@ func _job_hammer(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: Ra
 	var side := Vector3.UP.cross(fwd).normalized()
 	# Tokmak: sap önkola dik, ileri; başı ucunda
 	var hdir := (fwd - fa * fwd.dot(fa)).normalized()
-	_rod(props, hand, hand + hdir * 0.42, 0.022, Color("6a4a2c"), 5)
-	_rod(props, hand + hdir * 0.42 - fa * 0.12, hand + hdir * 0.42 + fa * 0.12, 0.075, Color("8a6440"), 8)
+	if hd.size() < 5:
+		_rod(props, hand, hand + hdir * 0.42, 0.022, Color("6a4a2c"), 5)
+		_rod(props, hand + hdir * 0.42 - fa * 0.12, hand + hdir * 0.42 + fa * 0.12, 0.075, Color("8a6440"), 8)
 	var wk := at + fwd * 0.7
 	wk.y = surface_h(wk.x, wk.z)
 	_rod(props, wk - side * 0.9 + Vector3(0, 0.2, 0), wk + side * 0.9 + Vector3(0, 0.2, 0), 0.2, C_LOG, 8)
@@ -1123,20 +1227,27 @@ func _job_hammer(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: Ra
 
 ## Yere yatırılmış kütüğü baltayla yonar (balta elde, ağzı kütüğün üstünde).
 func _job_chop(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: RandomNumberGenerator) -> void:
-	var hd := _hands("chop")
-	var xf := _fig(jobs, at, face.normalized(), "chop", rng)
+	var arac := _is_arac("axe")
+	var hd := _hands("chop", _is_baslik("chop"), arac)
+	var xf := _fig(jobs, at, face.normalized(), "chop", rng, "", arac)
 	var hand: Vector3 = xf * hd[1]
 	var fwd := face.normalized()
 	var side := Vector3.UP.cross(fwd).normalized()
 	var wk := at + fwd * 0.75
 	wk.y = surface_h(wk.x, wk.z)
 	var top := wk + Vector3(0, 0.4, 0)
-	_rod(props, wk - side * 1.0 + Vector3(0, 0.2, 0), wk + side * 1.0 + Vector3(0, 0.2, 0), 0.2, Color("7e5634"), 8)
+	if hd.size() >= 5:      # kütük baltanın ağzının altında
+		var uc: Vector3 = xf * hd[4]
+		wk = Vector3(uc.x, surface_h(uc.x, uc.z), uc.z)
+		_is_kutuk(props, uc, side, 0.2, 1.0)
+	else:
+		_rod(props, wk - side * 1.0 + Vector3(0, 0.2, 0), wk + side * 1.0 + Vector3(0, 0.2, 0), 0.2, Color("7e5634"), 8)
 	var hdir := (top - hand).normalized()
 	var head := hand + hdir * minf(0.75, hand.distance_to(top))
-	_rod(props, hand - hdir * 0.08, head, 0.02, Color("6a4a2c"), 5)
-	var hb := Props.box(props, Vector3(0.03, 0.18, 0.2), head, Color("9aa0a8"))
-	hb.basis = Basis.looking_at(hdir, Vector3.UP if absf(hdir.y) < 0.95 else Vector3.RIGHT)
+	if hd.size() < 5:
+		_rod(props, hand - hdir * 0.08, head, 0.02, Color("6a4a2c"), 5)
+		var hb := Props.box(props, Vector3(0.03, 0.18, 0.2), head, Color("9aa0a8"))
+		hb.basis = Basis.looking_at(hdir, Vector3.UP if absf(hdir.y) < 0.95 else Vector3.RIGHT)
 	for i in 5:
 		var ch := wk + side * rng.randf_range(-0.6, 0.6) + fwd * rng.randf_range(-0.5, 0.4)
 		Props.box(props, Vector3(0.1, 0.015, 0.05), Vector3(ch.x, surface_h(ch.x, ch.z) + 0.01, ch.z), Color("d8c090"), Vector3(0, rng.randf() * 180.0, 0))
@@ -1168,11 +1279,14 @@ func _job_report(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: Ra
 	var side := Vector3.UP.cross(face.normalized()).normalized()
 	var a1 := at - side * 0.55
 	var a2 := at + side * 0.55
-	var hd := _hands("hold_paper")
+	var hd := _hands("hold_paper", "bork")
 	var xf := _fig(jobs, a1, (a2 - a1).normalized(), "hold_paper", rng)
 	_fig(jobs, a2, (a1 - a2).normalized(), "arms_folded", rng, "azap")
 	var c: Vector3 = xf * ((hd[0] + hd[1]) * 0.5)
 	var b := Basis.looking_at((a2 - a1).normalized() + Vector3(0, 0.9, 0), Vector3.UP)
+	# Yolun planı: iki elin arasını doldurur, kenarları avuçlarda (küçük kâğıt iki elin ortasında boşta duruyordu)
+	if _is_koy("esya_tezkire_acik", Transform3D(b * Basis.from_scale(Vector3((xf * hd[0]).distance_to(xf * hd[1]) + 0.05, 0.36, 0.3)), c)):
+		return
 	var mi := Props.box(props, Vector3(0.26, 0.34, 0.006), c + (a2 - a1).normalized() * 0.03, Color("efe6cf"))
 	mi.basis = b
 
@@ -1255,15 +1369,18 @@ func _build_work_stations() -> void:
 				for a in 3:
 					var ang := TAU * a / 3.0
 					Props.ball(props, 0.16, kz + Vector3(cos(ang) * 0.32, 0.08, sin(ang) * 0.32), Color("6e6a62"), Vector3(1, 0.7, 1), 6)
-				Props.cyl(props, 0.34, 0.42, kz + Vector3(0, 0.38, 0), Color("2a2622"), Vector3.ZERO, 10, 0.4)
+				if not _is_koy("esya_kazan", Transform3D(Basis(Vector3.UP, kz.z), kz)):
+					Props.cyl(props, 0.34, 0.42, kz + Vector3(0, 0.38, 0), Color("2a2622"), Vector3.ZERO, 10, 0.4)
 				Props.cyl(props, 0.33, 0.03, kz + Vector3(0, 0.6, 0), Color("e8cf7a"), Vector3.ZERO, 10)
 				Props.box(props, Vector3(0.36, 0.08, 0.36), kz + Vector3(0, 0.07, 0), Color("c4521e"), Vector3(0, 30, 0))
 				for b in 2:
 					var bp := gp + along * (-0.5 - b * 0.45) + to_track * 0.3
+					if _is_koy("esya/el/esya_yag_kovasi", Transform3D(Basis(Vector3.UP, b * 1.7), bp)):
+						continue
 					Props.cyl(props, 0.17, 0.3, bp + Vector3(0, 0.15, 0), Color("6b4a2e"), Vector3.ZERO, 8)
 					Props.cyl(props, 0.15, 0.02, bp + Vector3(0, 0.29, 0), Color("e0c878"), Vector3.ZERO, 8)
 				# Biri kazanı kürekle karıştırır, öbürü kovayla iç yağı taşır (tur 3: eskiden kollar kavuşuk bekliyordu)
-				_job_stir(items, props, kz - to_track * 0.6, kz, rng)
+				_job_stir(items, props, kz - to_track * 0.6, kz, rng, 0.5)      # ucu yağın içinde (kazanın dibinden çıkıyordu)
 				_job_carry(items, props, gp - along * 1.3 - to_track * 0.5, along, "sack", rng)
 			1:
 				# Kütük yığını: ikisi bir kütüğü birlikte taşır, biri baltayla yonar
@@ -1278,8 +1395,10 @@ func _build_work_stations() -> void:
 				# Takoz tezgâhı: iki sehpanın üstünde kalas, yanında takoz yığını; tokmakla takoz çakan
 				for z: float in [-0.5, 0.5]:
 					var sp := gp + along * z - to_track * 0.3
-					Props.box(props, Vector3(0.08, 0.6, 0.5), sp + Vector3(0, 0.3, 0), Color("5f4329"), Vector3(0, 0, 12))
-				Props.box(props, Vector3(0.4, 0.08, 1.5), gp - to_track * 0.3 + Vector3(0, 0.64, 0), Color("b08a5c"))
+					if not _is_model or kalas_xf(props, Vector3(0.08, 0.6, 0.5), Transform3D(Basis(Vector3.BACK, deg_to_rad(12.0)), sp + Vector3(0, 0.3, 0)), Color("5f4329")) == null:
+						Props.box(props, Vector3(0.08, 0.6, 0.5), sp + Vector3(0, 0.3, 0), Color("5f4329"), Vector3(0, 0, 12))
+				if not _is_model or kalas_xf(props, Vector3(0.4, 0.08, 1.5), Transform3D(Basis.IDENTITY, gp - to_track * 0.3 + Vector3(0, 0.64, 0)), Color("b08a5c")) == null:
+					Props.box(props, Vector3(0.4, 0.08, 1.5), gp - to_track * 0.3 + Vector3(0, 0.64, 0), Color("b08a5c"))
 				for t in 4:
 					Props.prism(props, Vector3(0.26, 0.14, 0.22), gp + along * 0.9 + Vector3(t * 0.12, 0.07 + (t % 2) * 0.14, 0), Color("8a6440"), Vector3(0, 90, 0))
 				_job_hammer(items, props, gp - to_track * 1.6 + along * 1.2, to_track, rng)
@@ -1287,11 +1406,13 @@ func _build_work_stations() -> void:
 				# Soluklanan: testiden su içer, alnının terini siler (canlı asker); ya da onbaşıya rapor
 				if (k / 4) % 2 == 0:
 					_drinker(gp - to_track * 0.6 + along * 0.4, to_track)
-					Props.ball(props, 0.22, gp + along * 0.4 + Vector3(0, 0.15, 0), Color("c8b088"), Vector3(1, 0.7, 1), 7)
+					if not _is_koy("esya_barut_torbasi", Transform3D(Basis.IDENTITY, gp + along * 0.4 + Vector3(0, 0.24, 0))):
+						Props.ball(props, 0.22, gp + along * 0.4 + Vector3(0, 0.15, 0), Color("c8b088"), Vector3(1, 0.7, 1), 7)
 				else:
 					_job_report(items, props, gp - to_track * 0.7, to_track, rng)
 		s += rng.randf_range(6.0, 9.0)
 		k += 1
+	_is_bitir()
 	for c in Crowd.place(self, items, true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # gölge geçişi bütçesi
 	Props.bake_static(props, props.get_children())

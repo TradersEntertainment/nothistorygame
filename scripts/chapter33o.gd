@@ -999,6 +999,9 @@ func _hold() -> void:
 	player.hand_gesture("reach")
 	Props.box(paper, Vector3(0.26, 0.2, 0.01), Vector3.ZERO, Color("e8dcc0"))
 	var seal := Props.cyl(paper, 0.035, 0.01, Vector3(0.06, -0.04, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
+	seal.name = "Muhur"
+	if EsyaModel.k38_el(paper, "not_yapragi", Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3(0, 0.05, 0)), {"keep": ["Muhur"]}) != null:
+		seal.position = Vector3(0.04, -0.045, 0.006)      # G38: yazılı kâğıt; mühür son satırın altında
 	seal.scale = Vector3(0.1, 1, 0.1)
 	seal.create_tween().tween_property(seal, "scale", Vector3.ONE, 0.2)
 	Audio.sfx("stamp", -4.0, 1.0)
