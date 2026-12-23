@@ -933,18 +933,20 @@ static func hemp_material() -> StandardMaterial3D:
 ## Malzeme deposu: fıçılar, toprak yığını ve sepetler, kalaslar. Oyuncu buradan yük alır.
 func _build_depot() -> void:
 	var d := DEPOT
-	for i in 5:
-		Props.cyl(self, 0.36, 0.95, d + Vector3(-2.6 + (i % 3) * 0.8, 0.48 + (i / 3) * 0.95, -0.6), C_WOOD.darkened((i % 2) * 0.1), Vector3.ZERO, 10)
+	_depo_fici(d)
 	var pile := Props.ball(self, 1.3, d + Vector3(0.4, 0.2, 0.2), Color("5a4630"), Vector3(1.2, 0.6, 1.0), 8)
 	pile.create_convex_collision()
 	# Yığının yamacı görünen zemindir: üstünde dövüşen asker denetimde "50 cm havada" sayılıyordu (26 hold_lose)
 	for c in pile.get_children():
 		if c is StaticBody3D:
 			c.set_meta("ground", true)
-	for i in 4:
-		Props.cyl(self, 0.28, 0.45, d + Vector3(1.8 + (i % 2) * 0.6, 0.23, 0.9 + (i / 2) * 0.6), Color("9a7a48"), Vector3.ZERO, 8, 0.32)
+	_depo_yigin(d, pile)
+	var kal: Array = []
 	for i in 6:
-		Props.box(self, Vector3(3.2, 0.12, 0.3), d + Vector3(3.8, 0.1 + i * 0.13, -0.4 + (i % 2) * 0.05), Color("8a6440"))
+		kal.append(Transform3D(Basis(Vector3.UP, sin(i * 2.3) * 0.03), d + Vector3(3.8 + sin(i * 1.7) * 0.08, 0.1 + i * 0.13, -0.4 + (i % 2) * 0.05)))
+	if esya_dizi(self, "esya_kalas", AABB(Vector3(-1.6, -0.06, -0.15), Vector3(3.2, 0.12, 0.3)), {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3.ONE}, kal) == null:
+		for i in 6:
+			Props.box(self, Vector3(3.2, 0.12, 0.3), d + Vector3(3.8, 0.1 + i * 0.13, -0.4 + (i % 2) * 0.05), Color("8a6440"))
 	# Yığınlar katı (fıçı istifi, sepetler, kalas yığını): içlerinden yürünmesin; etkileşim alanları dışarıdan erişilir
 	for b: Array in [[Vector3(2.0, 1.9, 0.76), Vector3(-1.8, 0.95, -0.6)], [Vector3(1.16, 0.45, 1.16), Vector3(2.1, 0.23, 1.2)],
 			[Vector3(3.2, 0.82, 0.36), Vector3(3.8, 0.41, -0.38)]]:
@@ -953,6 +955,70 @@ func _build_depot() -> void:
 	Props.interactable(self, "pile_barrel", Vector3(2.4, 2.0, 1.6), d + Vector3(-1.8, 1.0, -0.4))
 	Props.interactable(self, "pile_earth", Vector3(2.4, 1.6, 2.4), d + Vector3(0.9, 0.8, 0.5))
 	Props.interactable(self, "pile_plank", Vector3(3.4, 1.2, 1.4), d + Vector3(3.8, 0.6, -0.3))
+
+
+## Bir eşya modelinin çok kopyası tek çizimde (çoklu ağ). kutu: modelin oturduğu kutu, kopyanın kendi uzayında; xs: kopyaların
+## dönüşümleri. Model yoksa null (çağıran ilkeli kurar). GDERI_DEPO0=1: eskisi
+static func esya_dizi(parent: Node3D, ad: String, kutu: AABB, opts: Dictionary, xs: Array) -> MultiMeshInstance3D:
+	if OS.has_environment("GDERI_DEPO0") or not EsyaModel.acik() or not EsyaModel.var_mi(ad):
+		return null
+	var o := opts.duplicate()
+	o["y"] = "merkez"
+	var m := EsyaModel.kur(ad, kutu, o)
+	var ag: MeshInstance3D = null
+	for c in m.find_children("*", "MeshInstance3D", true, false):
+		ag = c as MeshInstance3D
+		break
+	if ag == null or ag.mesh == null:
+		m.free()
+		return null
+	var agx := Transform3D.IDENTITY
+	var d: Node = ag
+	while d != m:
+		agx = (d as Node3D).transform * agx
+		d = d.get_parent()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = ag.mesh
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, (xs[i] as Transform3D) * agx)
+	var y := MultiMeshInstance3D.new()
+	y.name = "Dizi_" + ad.get_file()
+	y.multimesh = mm
+	y.material_override = ag.material_override if ag.material_override != null else ag.get_active_material(0)
+	parent.add_child(y)
+	m.free()
+	return y
+
+
+## Depodaki fıçı istifi (altta üç, üstte iki). Düz silindirdi, yanından geçilen yerde sütun gibi duruyordu (GOZ_43_1 md. 13).
+func _depo_fici(d: Vector3) -> void:
+	var xs: Array = []
+	for i in 5:
+		xs.append(Transform3D(Basis(Vector3.UP, i * 2.1), d + Vector3(-2.6 + (i % 3) * 0.8, 0.475 + (i / 3) * 0.95, -0.6)))
+	if esya_dizi(self, "esya_fici", AABB(Vector3(-0.36, -0.475, -0.37), Vector3(0.72, 0.95, 0.74)), {"e": EsyaModel._DUZ_E, "k": Vector3.ONE}, xs) != null:
+		return
+	for i in 5:
+		Props.cyl(self, 0.36, 0.95, d + Vector3(-2.6 + (i % 3) * 0.8, 0.48 + (i / 3) * 0.95, -0.6), C_WOOD.darkened((i % 2) * 0.1), Vector3.ZERO, 10)
+
+
+## Toprak yığını (kesekli tümsek; pile'ın kendisi yalnız çarpışma) ve dibinde dolu sepetler
+func _depo_yigin(d: Vector3, pile: MeshInstance3D) -> void:
+	var xs: Array = []
+	for i in 4:
+		xs.append(Transform3D(Basis(Vector3.UP, i * 1.9 + 0.4), d + Vector3(1.8 + (i % 2) * 0.62, 0.0, 0.9 + (i / 2) * 0.62)))
+	if esya_dizi(self, "esya_sepet", AABB(Vector3(-0.3, 0.0, -0.3), Vector3(0.6, 0.65, 0.6)), {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1)}, xs) == null:
+		for i in 4:
+			Props.cyl(self, 0.28, 0.45, d + Vector3(1.8 + (i % 2) * 0.6, 0.23, 0.9 + (i / 2) * 0.6), Color("9a7a48"), Vector3.ZERO, 8, 0.32)
+		return
+	var g := MeshInstance3D.new()
+	g.name = "DepoToprak"
+	g.mesh = Person.toprak_kur(6.5)
+	# Ağ: taban yarıçapı 0,236, kenarı 0,085 yüksekte, tümseği 0,125 → 1,56 x 1,3 m, 0,95 m; eteği zemine gömülü
+	g.transform = Transform3D(Basis.from_scale(Vector3(6.9, 7.2, 5.8)), d + Vector3(0.4, -0.64, 0.2))
+	add_child(g)
+	pile.visible = false
 
 
 ## Ova (SiegeField): arazi, sur devamı, şehir, ölü bölge, Osmanlı siperi ve bataryaları, ordu, ordugâh, otağ.

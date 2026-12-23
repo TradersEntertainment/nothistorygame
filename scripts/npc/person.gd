@@ -863,22 +863,27 @@ const TOPRAK_TABAN := 0.085      # kenarda toprağın yüksekliği (yük uzayı;
 const TOPRAK_BOY := 0.125        # tümseğin kenardan tepesine boyu
 
 static func _toprak_agi() -> ArrayMesh:
-	if _toprak_m != null:
-		return _toprak_m
+	if _toprak_m == null:
+		_toprak_m = toprak_kur()
+	return _toprak_m
+
+
+## buyut: ağın sonradan kaç kat büyütüleceği (yerdeki yığın). Kesekler, pürüz ve doku gerçek boyunda kalır.
+static func toprak_kur(buyut := 1.0) -> ArrayMesh:
 	var gr := FastNoiseLite.new()
 	gr.seed = 7
 	gr.frequency = 9.0
 	var rs := RandomNumberGenerator.new()
 	rs.seed = 41
 	var kesek: Array = []      # [x, z, yarıçap, boy]
-	for i in 26:
+	for i in (26 if buyut == 1.0 else 70):
 		var a := rs.randf() * TAU
 		var r := sqrt(rs.randf()) * TOPRAK_R * 0.9
-		kesek.append([cos(a) * r, sin(a) * r, rs.randf_range(0.014, 0.034), rs.randf_range(0.5, 0.95)])
+		kesek.append([cos(a) * r, sin(a) * r, rs.randf_range(0.014, 0.034) * (1.0 if buyut == 1.0 else 2.2 / buyut), rs.randf_range(0.5, 0.95)])
 	var boy := func(x: float, z: float) -> float:
 		var r := Vector2(x, z).length() / TOPRAK_R
 		var y := TOPRAK_TABAN + TOPRAK_BOY * pow(maxf(0.0, 1.0 - r * r), 0.8)
-		y += (gr.get_noise_2d(x, z) * 0.014 + gr.get_noise_2d(x * 3.1 + 5.0, z * 3.1) * 0.006) * (1.0 - 0.6 * r)
+		y += (gr.get_noise_2d(x, z) * 0.014 + gr.get_noise_2d(x * 3.1 + 5.0, z * 3.1) * (0.006 if buyut == 1.0 else 0.003)) * (1.0 - 0.6 * r)
 		for k: Array in kesek:
 			var u := Vector2(x - k[0], z - k[1]).length() / float(k[2])
 			if u < 1.0:
@@ -899,7 +904,7 @@ static func _toprak_agi() -> ArrayMesh:
 			var ort: float = (boy.call(x + e, z) + boy.call(x - e, z) + boy.call(x, z + e) + boy.call(x, z - e)) * 0.25
 			var g := clampf(1.0 + (y - ort) * 26.0, 0.62, 1.25) * lerpf(1.0, 0.6, smoothstep(0.82, 1.0, float(h) / HAL))      # çukur koyu
 			st.set_color(Color(g, g, g))
-			st.set_uv(Vector2(x, z) * 2.6 + Vector2(0.5, 0.5))
+			st.set_uv(Vector2(x, z) * 2.6 * (1.0 if buyut == 1.0 else buyut * 0.45) + Vector2(0.5, 0.5))
 			st.add_vertex(Vector3(x, y, z))
 	for h in HAL:
 		for d in DIL:
@@ -931,8 +936,7 @@ void fragment() {
 		m.set_shader_parameter("d_renk", dr)
 		m.set_shader_parameter("var_mi", 1.0)
 	st.set_material(m)
-	_toprak_m = st.commit()
-	return _toprak_m
+	return st.commit()
 
 
 ## Önünde yük taşır (sandık, sepet ya da çuval) ve "carry" hareketine geçer.
