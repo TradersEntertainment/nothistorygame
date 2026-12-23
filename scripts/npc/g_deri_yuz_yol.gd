@@ -26,14 +26,22 @@ const SUS_KISA := 1.35
 const UZUN_ORTA := 0.15
 ## d t k g l n'de ortadaki aralanma daha az; uzaktan s/ş'ninki biraz daha çok (yoksa donuk okunuyor)
 const UZUN_ORTA_D := 0.07
-const UZUN_UZAK := 0.6
+const UZUN_UZAK := 0.9
 ## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
 const T_SESSIZ := 0.07
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.6
-## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
-const GEC := 0.40
-const GEC_KISA := 0.74
+## Ünsüzün dar penceresi (m/b/p ve f/v dışında): ünlüden sonra en dar ana GIR'de (sn, süre payı; küçüğü) varır, sonraki ünlüye CIK kala
+## açılmaya başlar: ünlü kendi sesinin ilk ve son karesinde de açık okunur. Kısa ünlüde (45 ms) iki yandan daha çok pay alınır,
+## tepe ünlünün ortasında kalır (yalnız arkadan alınınca "nas"ta a'nın tepesi s'nin ilk karesine sarkıyordu)
+const GIR := Vector2(0.028, 0.45)
+const GIR_KISA := Vector2(0.042, 0.58)
+const CIK := Vector2(0.034, 0.52)
+const CIK_KISA := Vector2(0.048, 0.68)
+## m/b/p'den sonra dudak patlayarak açılır: açılma hızı katı
+const PATLA := 1.4
+## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
+const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
 const KISA_HEDEF := 0.78
 ## Dudak sesten biraz önce biçimlenir (sn)
@@ -51,19 +59,24 @@ const KALAN_UNSUZ := 0.006
 ## Dar ünlünün (ı, i, u) yanında ünsüz ondan da dar olsun
 const T_KOMSU := 0.52
 ## Çok kısa ünsüz (< 65 ms) açık ünlünün yanında bu tavanda kalır: ağız aç-kapa-aç çırpınmasın (görev sınırı ,35)
-const T_KISA := 0.21
+const T_KISA := 0.22
 ## Kısa durak (cümle içi, sn): dudak tam kapanmaz
 const DURAK := 0.060
 const DURAK_TAVAN := 0.06
+## Sesin sonundaki sessiz kuyruk en az bu kadar uzunsa (sn) ve ses zarfı bunun altındaysa ayrı sessizlik sayılır
+const KUYRUK := 0.060
+const KUYRUK_ZARF := 0.12
 ## Sessizlikten sonra ilk ses: dudak bu kadar önce açılmaya başlar
-const ILK_ON := 0.050
+const ILK_ON := 0.044
+## İlk ses ünsüzse daha geç: sessizlikte diş görünmesin
+const ILK_ON_UNSUZ := 0.022
 ## Köşe yumuşatma (sn): üç örnek
 const YUM := 0.009
 ## Uzak kamera: ünlü düzeyi çarpanı; u/ü'nün küçük halkası uzaktan bir pikselde kaybolmasın diye onun payı ayrı
 const UZAK := 0.26
 const UZAK_U := 0.75
-const UZAK_O := 0.42
-const UZAK_A := 0.40
+const UZAK_O := 0.58
+const UZAK_A := 0.34
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
 const KISA_O := 0.012
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
@@ -114,7 +127,8 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 	var ard := ek
 	if i + 1 < ts.size():
 		ard = maxf(_son(ts, i + 1) - w.y - (KALAN_UNLU if vs[i + 1] in L.UNLU else KALAN_UNSUZ), 0.0)
-	var a := minf(maxf(0.68 * ek, ek - ard), on)
+	# ardı sessizlikse tutuş oraya uzar, öndeki ünlü kısalmaz ("tim" + durak: i erken kapanıyordu)
+	var a := minf(maxf(0.0 if i + 1 < ts.size() and vs[i + 1] == L.DINLENME else 0.68 * ek, ek - ard), on)
 	return Vector2(w.x - a, w.y + minf(ek - a, ard))
 
 
@@ -137,10 +151,40 @@ static func _sessiz(c: Dictionary, b: float, s: float) -> float:
 	return uz * (1.0 - smoothstep(0.30, 0.55, (float(z[0]) + float(z[1]) + float(z[2])) / 3.0))
 
 
+## Uzun sesin sessiz kuyruğu (ses bitti, çizelge aynı sesi sonraki söze dek sürdürüyor: "bey … sıra"da y 210 ms, yarısı sessiz)
+## ayrı sessizlik olur: dudak kapanır, dişli aralık beklemez. m/b/p zaten kapalı; d/t/k'nin sessiz tutuşu _sessiz'in işi
+static func _kuyruk_ayir(c: Dictionary) -> void:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var hr: PackedByteArray = c.get("harf", PackedByteArray())
+	var i := ts.size() - 1
+	while i >= 0:
+		var b := ts[i]
+		var s := _son(ts, i)
+		if vs[i] != L.KAPALI and vs[i] != L.DINLENME and vs[i] != L.ORTA and s - b >= KUYRUK + 0.04 and L.zarf(c, b) >= 0.0:
+			var k := s
+			while k - 0.01 >= b + 0.04 and L.zarf(c, k - 0.01) < KUYRUK_ZARF:
+				k -= 0.01
+			if s - k >= KUYRUK:
+				if i + 1 < vs.size() and vs[i + 1] == L.DINLENME:
+					ts[i + 1] = k          # ardı zaten sessizlik: o öne uzar
+				else:
+					ts.insert(i + 1, k)
+					vs.insert(i + 1, L.DINLENME)
+					if i < hr.size():
+						hr.insert(i + 1, 0)
+		i -= 1
+	c["t"] = ts
+	c["v"] = vs
+	if c.has("harf"):
+		c["harf"] = hr
+
+
 ## Çizelgenin olayları (bir kez): "d" sesin düzeyi, "p"/"q" tavan penceresi, "c" tavan (< 0: tavan yok), "k" hız katı
 static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
-	if c.has("yol2"):
-		return c["yol2"]
+	if c.has("yol3"):
+		return c["yol3"]
+	_kuyruk_ayir(c)
 	var ts: PackedFloat32Array = c["t"]
 	var vs: PackedByteArray = c["v"]
 	var hr: PackedByteArray = c.get("harf", PackedByteArray())
@@ -212,7 +256,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			else:
 				# ses bitince kapanmaya başlar (sesten önce değil), sonraki sesten az önce açılır
 				p[i] = b + once / _sus_hiz(ts, i) if i > 0 else -9.0
-				q[i] = s - ILK_ON if ard else INF
+				q[i] = s - (ILK_ON if vs[i + 1] in L.UNLU else ILK_ON_UNSUZ) if ard else INF
 				if q[i] < p[i]:
 					p[i] = b + (q[i] - b) * 0.5 if q[i] > b else 0.5 * (b + s)
 					q[i] = maxf(p[i], q[i])
@@ -223,11 +267,17 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				ph = maxf(0.5 * (s - b) - 0.008, 0.006)
 			p[i] = 0.5 * (b + s) - ph
 			q[i] = 0.5 * (b + s) + ph
-			# ünlüden gelen k/d/l… en dar ana ünsüzün ortasında varır: kısa ünlü, sesi sürerken kapanmasın
-			if v != L.F and i > 0 and int(vs[i - 1]) in L.UNLU:
-				# (çok kısa ünlüden sonra daha geç: 40 ms'lik a en az iki karede açık görünsün)
-				p[i] = clampf(b + lerpf(GEC_KISA, GEC, smoothstep(0.045, 0.085, b - ts[i - 1])) * (s - b), p[i], q[i])
-				q[i] = maxf(q[i], minf(p[i] + 0.004, s))
+			if v != L.F and s > b:
+				if i > 0 and int(vs[i - 1]) in L.UNLU:
+					var g := (GIR_PATLA if i > 1 and vs[i - 2] == L.KAPALI else GIR_KISA).lerp(GIR, smoothstep(0.045, 0.085, b - ts[i - 1]))
+					p[i] = b + minf(g.x, g.y * (s - b))
+				if i + 1 < n and int(vs[i + 1]) in L.UNLU:
+					var g := CIK_KISA.lerp(CIK, smoothstep(0.045, 0.085, _son(ts, i + 1) - s))
+					q[i] = s - minf(g.x, g.y * (s - b))
+				if p[i] > q[i] - 0.004:
+					var o := 0.5 * (p[i] + q[i])
+					p[i] = maxf(o - 0.002, b)
+					q[i] = minf(o + 0.002, s)
 			var kom := 0.0
 			for j: int in [i - 1, i + 1]:
 				if j >= 0 and j < n and vs[j] in L.UNLU:
@@ -259,11 +309,16 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		var hz := HIZ_AC * HIZ_KAP / (HIZ_AC + HIZ_KAP) * ko
 		var k := ko * clampf((KISA_HEDEF * d[i] - or_) / maxf(hz * pe, 0.001), 1.0, KISA_KAT)
 		if sl >= 0:
-			ka[sl] = k
+			ka[sl] = maxf(k, PATLA * ko) if vs[sl] == L.KAPALI else k
 		if sg < n and int(vs[sg]) != L.DINLENME:
 			kk[sg] = k
+			# araya çok kısa ünsüz giren m/b/p ("alm") aynı hızla kapanır: ünlü, sesi sürerken kapanmasın
+			if vs[sg] != L.KAPALI and sg + 1 < n and vs[sg + 1] == L.KAPALI and ts[sg + 1] - ts[sg] < 0.035:
+				kk[sg + 1] = maxf(k, PATLA * ko)
+		if sl > 0 and vs[sl] != L.KAPALI and vs[sl - 1] == L.KAPALI and ts[sl + 1] - ts[sl] < 0.035:
+			ka[sl - 1] = maxf(ka[sl], PATLA * ko)
 	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu, "se": se}
-	c["yol2"] = y
+	c["yol3"] = y
 	return y
 
 
@@ -443,6 +498,9 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 	var yp := o[O_] * clampf(1.0 - a, 0.0, 1.0) * smoothstep(0.0, 0.10, g)
 	for k in range(F_, T_ + 1):
 		o[k] *= a
+	# uzun s/ş/t'nin orta aralanmasının kalanı çeneyle (e biçimi): şekil kendi ölçüsünün 1,5 katını aşmaz, donuk da durmaz
+	if a > 1.4 and g > x * a:
+		o[E_] += minf(g - x * a, 0.25) / float(ar[E_])
 	if yp > 0.0:
 		o[U_] += yp * 0.8
 		x = 0.0

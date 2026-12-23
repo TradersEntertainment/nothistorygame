@@ -24,7 +24,7 @@ uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
 uniform float gunduz = 0.0;
-uniform vec3 uzak_dudak = vec3(0.96, 0.86, 0.84);
+uniform vec3 uzak_dudak = vec3(0.98, 0.79, 0.77);
 uniform float ic_isik = 0.72;
 #ifdef IS_PI
 // G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş ve dil de ten gibi aydınlanır (gölge dolgusu, ışığın yumuşak
@@ -112,7 +112,7 @@ static func malzeme(bm: BaseMaterial3D) -> ShaderMaterial:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Ağ: GDeri._etek_kur'un eşi (baş ölçeği + LOD), karışım şekilleriyle. Yama yalnız baş alt ağacına (ve boyuna) bağlıdır:
 ## etek, en, el, astar adımları ilgilendirmez. SURUM: disk önbelleğinin anahtarına girer (ag kuralı değişince artır).
-const SURUM := 2
+const SURUM := 3
 ## LOD eşiği kapalı ağızla ölçülür, oysa ağız açılınca aynı üçgenler gerilir: basamaklar bu kat uzaktan başlar. 1 iken 2–3,5 m'de
 ## 5.100 üçgen 850'ye iniyordu (halkada koyu benek, köşeli diş ve dudak; tests/_agiz35/lod.gd)
 const LOD_KAT := 9.0
@@ -126,6 +126,29 @@ static func dugum(model: Node) -> MeshInstance3D:
 
 static func mi_malz(m: Material) -> bool:
 	return m is ShaderMaterial and _sh != null and (m as ShaderMaterial).shader == _sh
+
+
+## Eski dudak kemikleri yamada hiç oynamaz (g_deri_yuz.gd YAMA_KEMIK: Head'e göre dinlenmede, DudakAlt çeneyle birlikte döner):
+## kenar köşelerinde kalan payları Head'e / Jaw'a verilir, duruş birebir aynı kalır. Kişi ışığı (kisi_ao.gd TEN_KEMIK) bu
+## kemikleri ten saymıyor; Fatih, Giustiniani ve Rıza'nın burun altında ve ağız köşesinde basamaklı koyu lekeler oluyordu
+static func _kemik_sadelestir(bo: PackedInt32Array, bone_of: Array, skel: Skeleton3D) -> PackedInt32Array:
+	var bas := bone_of.find(skel.find_bone("Head"))
+	var cene := bone_of.find(skel.find_bone("Jaw"))
+	if bas < 0 or cene < 0:
+		return bo
+	var es := {}
+	for ad: String in ["DudakUst", "Agiz_R", "Agiz_L", "DudakAlt"]:
+		var b := bone_of.find(skel.find_bone(ad))
+		if b >= 0:
+			es[b] = cene if ad == "DudakAlt" else bas
+	for i in bo.size():
+		bo[i] = es.get(bo[i], bo[i])
+	return bo
+
+
+## Kendi gölgesinin (kisi_ao.gd) disk anahtarına eklenir: ağ kuralı değişince eski pişmiş veri kullanılmasın
+static func ao_ek(mi: Node) -> String:
+	return "_y%d" % SURUM if mi_mi(mi) else ""
 
 
 ## kucult: Callable(v, bo, we, bone_of, m) → v'yi yerinde küçültür (GDeri._kucuk_ag; katsayılar 1 ise çağrılmaz: null)
@@ -170,6 +193,7 @@ static func ag(kaynak: Mesh, skin: Skin, skel: Skeleton3D, kucult) -> ArrayMesh:
 				for k in bv.size():
 					bv[k] = bv[k] * (1.0 - pay[k]) if fark else bv[k] + (bas - bv[k]) * pay[k]
 				bs[b][Mesh.ARRAY_VERTEX] = bv
+		arr[Mesh.ARRAY_BONES] = _kemik_sadelestir(arr[Mesh.ARRAY_BONES], bone_of, skel)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri_kisi(arr)
 		var lk := {}
 		for k in lods:

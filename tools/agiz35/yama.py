@@ -116,6 +116,7 @@ def sakal_cene(m, ay):
     s, t, x = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"], P[:, 0]
     f = a["pay"] * smooth(a["alt"][1], a["alt"][0], t) * (1 - smooth(-0.013, -0.003, t)) * (1 - smooth(a["yan"][0], a["yan"][1], s)) * smooth(a["on"][0], a["on"][1], x)
     wh, wj = (W * (J == hi)).sum(1), (W * (J == ji)).sum(1)
+    f = f * smooth(0.5, 0.75, wh + wj)                       # boyna/göğse bağlı köşe oynamaz (YUZTEST head05)
     ye = np.maximum(wj, f * (wh + wj))
     ix = np.nonzero(ye > wj + 1e-3)[0]
     for i in ix:
@@ -408,27 +409,28 @@ def kur(ad, m, ay, ornek):
     I = np.array(ag.I, np.int64)
     ic_kose = FL[:, 0] < 0.4                       # ağız içi, diş, dil
     # --- durum konumları
-    PS = {}
+    PS = {}; DM = {k_: DURUM[k_] | ay.get("durum", {}).get(k_, {}) for k_ in SIRA}
     for d in SIRA:
         P = P0.copy()
         for r in range(nR):
             a, b = ag.dil["satir%d" % r]
             P[a:b] = RS[d][r][cs]
         for pk, an, yon in (("dis_ust", "dis_u", 1.0), ("dis_alt", "dis_a", -1.0)):
-            if DURUM[d][an]:
+            if DM[d][an]:
                 a, b = ag.dil[pk]
-                P[a:b, 1] += yon * DURUM[d][an] * A.V; P[a:b, 2] -= 0.35 * DURUM[d][an] * A.X
-        if DURUM[d]["dil"]:
+                P[a:b, 1] += yon * DM[d][an] * A.V; P[a:b, 2] -= 0.35 * DM[d][an] * A.X
+        if DM[d]["dil"]:
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11)
             P[a:b, 1] += 0.55 * A.V * (1 - smooth(0.1, 0.75, u)); P[a:b, 2] += 0.30 * A.X * (1 - smooth(0.0, 0.5, u))
-        if DURUM[d]["dil_yan"]:             # yayvan ses: dilin yanları azı dişlerine değer (uzak köşede dil birden bitip koyu boşluk kalmasın)
-            a, b = ag.dil["dil"]; g = DURUM[d]["dil_yan"]
+        if DM[d]["dil_yan"]:             # yayvan ses: dilin yanları azı dişlerine değer (uzak köşede dil birden bitip koyu boşluk kalmasın)
+            a, b = ag.dil["dil"]; g = DM[d]["dil_yan"]
             kn = np.abs(np.tile(np.sin(np.linspace(-1, 1, 11) * np.pi / 2), 8)); u = np.repeat(np.linspace(0, 1, 8), 11)
-            P[a:b, 0] *= 1 + 0.30 * g * smooth(0.0, 0.3, u); P[a:b, 1] += 0.30 * A.V * g * kn ** 2 * smooth(0.0, 0.3, u)
-        if DURUM[d]["dil_geri"]:            # o/u: dil geri çekilir, ucu iner (ağız deliğinde top gibi durmasın)
+            P[a:b, 0] *= 1 + 0.30 * g * smooth(0.0 if g <= 1.0 else -0.25, 0.3 if g <= 1.0 else 0.2, u);      # o/u'da uç da yayvan: yandan bakışta tek köşeye yığılan top okunmasın
+            P[a:b, 1] += 0.30 * A.V * g * kn ** 2 * smooth(0.0, 0.3, u)
+        if DM[d]["dil_geri"]:            # o/u: dil geri çekilir, ucu iner (ağız deliğinde top gibi durmasın)
             a, b = ag.dil["dil"]
-            u = np.repeat(np.linspace(0, 1, 8), 11); g = DURUM[d]["dil_geri"]
+            u = np.repeat(np.linspace(0, 1, 8), 11); g = DM[d]["dil_geri"]
             P[a:b, 2] -= 0.45 * A.X * g * (1 - 0.6 * u); P[a:b, 1] -= 0.82 * A.V * g * (1 - 0.5 * u)
         PS[d] = P
     W0 = dunya(P0, ay)

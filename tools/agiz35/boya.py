@@ -150,6 +150,9 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     tel = 0.6 * dalga(p, 0.0026, 71) + 0.4 * dalga(p + 0.12 * T, 0.0011, 72)
     kr = bi.get("tel", 0.10)
     B = B * (1 + kr * tel)[..., None]
+    if bi.get("orta_koyu"):                                                                # [yarı en, pay]: eski dokuda burun altı ten rengi parçaydı; bıyık ortada kopuk durmasın
+        w = (bi["orta_koyu"][1] * np.exp(-(S / bi["orta_koyu"][0]) ** 4))[..., None]
+        B = B * (1 - w) + np.median(im[kay], 0) * (1 + 0.8 * kr * tel)[..., None] * w
     # hacim: ortası biraz açık, alt kenarı koyu (kabartmanın gölgesi)
     h = (T - egri(bi["alt"], S)) / np.maximum(egri(bi["ust"], S) - egri(bi["alt"], S), 1e-4)
     B = B * (1 - bi.get("dip", 0.22) * (1 - smooth(0.0, 0.42, h)) + 0.06 * np.exp(-((h - 0.62) / 0.25) ** 2))[..., None]
@@ -190,6 +193,9 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     for a in (al, yu):
         if ay.get("biyik"):
             a = biyik_boya(ay, im, ok, a, S, T, yari, ten, mas)
+        if ay.get("burun_golge"):                          # [yarı en, alt t, pay]: burnun altına düşen yumuşak gölge (gölgesiz iç mekân lambası burnun altını da aydınlatıyor)
+            g_ = ay["burun_golge"]
+            a = a * (1 - g_[2] * np.exp(-(S / g_[0]) ** 4) * smooth(g_[1] - 0.003, g_[1] + 0.003, T))[..., None]
         out.append(a * (1 + gr)[..., None])
     return out
 
