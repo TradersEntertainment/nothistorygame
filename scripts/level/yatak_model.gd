@@ -541,7 +541,7 @@ static func giydir(b: Bedroom) -> void:
 	b.phone_light.shadow_bias = 0.02
 	b.phone_light.shadow_normal_bias = 0.6
 	b.phone_light.shadow_blur = 3.0
-	b.phone_light.shadow_opacity = 0.62      # ekran küçük bir yüzey: gölgesi yarı saydam, zifiri değil
+	b.phone_light.shadow_opacity = 0.40      # ekran küçük bir yüzey: gölgesi yarı saydam, zifiri değil
 	# Telefon: gövde model, ekran gelen arama. PHONE komodinin 5 cm üstünde kalıyordu; görüntü tahtaya oturur (sabit ve oyun aynı)
 	var t := MeshInstance3D.new()
 	t.mesh = MM.ag("yatak", "telefon")
