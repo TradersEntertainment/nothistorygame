@@ -49,6 +49,7 @@ var _cikan := {}            # eş kodun özeti → ışıklı eş
 var _ao_ok := {}            # kişinin kendi gölgesi (kisi_ao.gd) bağlanan malzeme kimlikleri
 var _ao_ac: Array = []      # yeni pişen örtme yumuşakça açılır: [malzeme (zayıf), oran]
 var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
+var _sirada := false        # _cizimden_once GDeri._tum'dan sonraya geçti
 var _gderi: Script = null   # load: GameState bu dosyayı önden yükler, g_deri de GameState'i kullanır (preload döngü olurdu)
 var _kare := 0
 var _env_iz := ""
@@ -125,6 +126,12 @@ func _cizimden_once() -> void:
 
 
 func _process(dt: float) -> void:
+	# Temas lekesi iskeletin BİTMİŞ pozunu okumalı. GDeri._tum aynı sinyale ilk kişi giyinince (bizden sonra) bağlanıyor:
+	# leke ham animasyonun bileğini okuyup ayaktan 30-45 cm yana düşüyordu, kişi havada duruyor gibiydi. Bir kez sona geç
+	if _temas != null and not _sirada and _gderi._bagli:
+		_sirada = true
+		RenderingServer.frame_pre_draw.disconnect(_cizimden_once)
+		RenderingServer.frame_pre_draw.connect(_cizimden_once)
 	_kare += 1
 	if _kare % 4 == 1:
 		_ortam_guncelle()
