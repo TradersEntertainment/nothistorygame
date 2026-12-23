@@ -42,3 +42,10 @@ Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu,
 - **Kenar dişi:** pişmiş yüzeylerin ekran parlaklığı 0,82'den sonra 1,12'ye yumuşak doyar (`KOD_IC`'in garajdaki türevinde; `mekan_model.gd` değişmedi). Tüp, oluk, ampul ve krom kenarı artık yumuşuyor.
 - **Halkaların gölgesi:** çekirdekten bakınca her halka bir büyük çemberdir; gölgelendirici makinenin ışığını o doğrultularda azaltır (zemin, duvar, tavan, ön duvar). Ek lamba ve gölge haritası yok.
 - **Duran eşya:** rafta ve tezgâhta duran eşya oyunun lambaları yerine odanın ışığıyla çizilir (tezgâh/raf lambasının sıcağı, floresan, makine; dibi koyulaşır). Elde tutulan eşya ayrı düğümdür, değişmez.
+
+## Tur 4'te eklenenler (`garaj_model.gd`)
+- **Dış hat taraması:** görünen ağlarda `next_pass` sayısı **0** (`garaj_kare2.gd` her çekimde `DISHAT` satırını yazar). Son kalan floresan tüpüydü: `garage.gd` titreme sırasında konturlu ortak malzemeyi her seferinde yeniden koyuyor, garaj kopyası kontursuz eşiyle değiştiriyor.
+- **İç halka görünüşte 40° yatık** (`YATIK`). Düğümü ve dönüşü aynı; yalnız görünen ağ yatırıldı. Kod bu halkayı z çevresinde döndürüyor, ekseni hep yandan bakıyordu: önden yalnız kenarı, düz bir çubuk görünüyordu.
+- **Küre:** hale kürenin tam ortasından geçtiği için arkadaki yarıyı ayrıca boyuyor, küre çift görünüyordu; hale arkaya alındı.
+- **Kareler:** `garaj_kare2.gd` halkaları her çekimde aynı açıda tutar, turlar karşılaştırılabilir. Açılar oyunda geçilen açılardır; oyunda halkalar dönmeyi sürdürür.
+- **Zeminde kilim ve iş bezi:** 7 mm (bez en çok 4 cm), çarpışmaları yok, yürüme alanı değişmedi.
