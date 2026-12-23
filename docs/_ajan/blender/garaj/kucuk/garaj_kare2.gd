@@ -32,6 +32,23 @@ func _ready() -> void:
 	g.fluoro_tube.material_override = Props.mat(Color("e8f4ff"), 0.3 if sonuk else 2.5)
 	for i in 12:
 		await get_tree().process_frame
+	# Isınma: kişinin duruş geçişleri gerçek kare hızında otursun (--fixed-fps 60 ile; çizimsiz). ISIN = kare sayısı
+	if OS.has_environment("ISIN"):
+		get_viewport().disable_3d = true
+		var sk: Skeleton3D = null
+		for n in h.find_children("*", "Skeleton3D", true, false):
+			if (n as Skeleton3D).find_bone("L_Foot") >= 0:
+				sk = n
+		for i in int(OS.get_environment("ISIN")):
+			await get_tree().process_frame
+			if OS.has_environment("ISIN_OLC") and i % 20 == 0 and sk:
+				var a := h.global_transform.affine_inverse() * sk.global_transform
+				var f := func(b: String) -> Vector3: return a * sk.get_bone_global_pose(sk.find_bone(b)).origin
+				var l: Vector3 = f.call("L_Foot")
+				var r: Vector3 = f.call("R_Foot")
+				var k: Vector3 = f.call("Head")
+				print("ISIN %d  sol(%.2f %.2f) sag(%.2f %.2f) bas(%.2f %.2f) ara %.2f" % [i, l.x, l.z, r.x, r.z, k.x, k.z, l.x - r.x])
+		get_viewport().disable_3d = false
 	# Temas gölgeleri wip/isik36'nın dosyalarıyla (temas_golge.gd, temas_esya.gd: yalnız bu küçük projede durur, birleşmede isik.gd bağlar)
 	var tg: Node = null
 	if ResourceLoader.exists("res://scripts/npc/temas_golge.gd"):

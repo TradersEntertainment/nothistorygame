@@ -770,6 +770,24 @@ void fragment() {
 		var c := o - yon * dip * 0.5 + yon * boy * 0.5
 		mi.global_transform = Transform3D(Basis(yan * en * 1.55, Vector3.UP, yon * boy), Vector3(c.x, y0 + 0.0025, c.z))
 
+	## Sokağın cephesinden odanın içine taşan parça (kapı üstü saçağı içeri yatık: tavanda kırmızı üçgen) çizilmez. Sokak dosyası
+	## düzelince bu kesim boşa çalışır, bir şey değiştirmez. Malzeme aynı kalır: sokağın verdiği değerler sürer
+	var _cephe := false
+
+	func _cephe_bak() -> void:
+		var c := g.get_node_or_null("Sokak/S_cephe") as MeshInstance3D
+		if c == null or c.mesh == null:
+			return
+		_cephe = true
+		for i in c.mesh.get_surface_count():
+			var m := c.get_active_material(i) as ShaderMaterial
+			if m == null or not m.shader.code.contains("void fragment() {"):
+				continue
+			var o := g.global_position
+			var y := Shader.new()
+			y.code = m.shader.code.replace("void fragment() {", "void fragment() {\n\t{ vec3 ic_ = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(%f, %f, %f); if (abs(ic_.x) < 3.95 && abs(ic_.y - 1.6) < 1.64 && abs(ic_.z) < 2.94) { discard; } }" % [o.x, o.y, o.z])
+			m.shader = y
+
 	const TEMAS := 0.72      # loş odada ayak altı lekesi (temas_golge.gd) zemini simsiyah deliyordu: yalnız garajdayken hafifler
 	var _temas: Node = null
 	var _temas_t := 0.0
@@ -800,6 +818,8 @@ void fragment() {
 
 	func _process(_d: float) -> void:
 		_temas_bak(_d)
+		if g.outside and not _cephe:
+			_cephe_bak()
 		if not _esya and not g.items.is_empty():
 			_esya = true
 			for id: String in g.items:
@@ -1023,6 +1043,19 @@ void fragment() {
 
 ## Toz zerresi yakında altıgen parça gibi görünüyordu: yumuşak nokta, kameranın dibinde söner
 static func _toz(g: Garage) -> void:
+	if g._strip_sparks:      # priz kıvılcımı: ağır beyaz bilye yerine uçuş yönünde uzayan, sönen sıcak iz
+		var iz := QuadMesh.new()
+		iz.size = Vector2(0.006, 0.045)
+		var km := Vfx._soft_mat(Color(1.0, 0.70, 0.32), true)
+		km.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		km.cull_mode = BaseMaterial3D.CULL_DISABLED
+		iz.material = km
+		g._strip_sparks.mesh = iz
+		g._strip_sparks.particle_flag_align_y = true
+		var sol := Gradient.new()
+		sol.set_color(0, Color(1.0, 0.95, 0.8))
+		sol.set_color(1, Color(1.0, 0.45, 0.15, 0.0))
+		g._strip_sparks.color_ramp = sol
 	for p: CPUParticles3D in g.find_children("*", "CPUParticles3D", true, false):
 		if p.amount != 140:
 			continue
