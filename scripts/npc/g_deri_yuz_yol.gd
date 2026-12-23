@@ -24,6 +24,11 @@ const SUS_ON := 0.042
 const SUS_KISA := 1.35
 ## Uzun ünsüz (s, y, ş) donuk durmaz: ortasında bu kadar aralanıp geri gelir (en çok ,35'e kadar)
 const UZUN_ORTA := 0.15
+## d t k g l n'de ortadaki aralanma daha az; uzaktan s/ş'ninki biraz daha çok (yoksa donuk okunuyor)
+const UZUN_ORTA_D := 0.07
+const UZUN_UZAK := 0.6
+## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
+const T_SESSIZ := 0.07
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.6
 ## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
@@ -57,6 +62,10 @@ const YUM := 0.009
 ## Uzak kamera: ünlü düzeyi çarpanı; u/ü'nün küçük halkası uzaktan bir pikselde kaybolmasın diye onun payı ayrı
 const UZAK := 0.26
 const UZAK_U := 0.75
+const UZAK_O := 0.42
+const UZAK_A := 0.40
+## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
+const KISA_O := 0.012
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
 const T_YUV := 0.50
 ## u/ü'nün yanında da (yalnız ünsüzün tavanı bundan darsa): "cü", "ku" dudağın küçük halkasıyla söylenir
@@ -116,10 +125,22 @@ static func _sus_hiz(ts: PackedFloat32Array, i: int) -> float:
 	return HIZ_SUS * lerpf(SUS_KISA, 1.0, smoothstep(0.15, 0.35, _son(ts, i) - ts[i]))
 
 
+## Sessiz tutuş payı (0–1): uzun ve sessiz d/t/k/g/l/n
+static func _sessiz(c: Dictionary, b: float, s: float) -> float:
+	var uz := smoothstep(0.07, 0.11, s - b)
+	if uz <= 0.0 or L.zarf(c, b) < 0.0:
+		return 0.0
+	var z := []
+	for k in 5:
+		z.append(L.zarf(c, lerpf(b, s, 0.1 + 0.2 * k)))
+	z.sort()          # uçlara komşu ünlünün sesi taşar: en sessiz üçü ölçü
+	return uz * (1.0 - smoothstep(0.30, 0.55, (float(z[0]) + float(z[1]) + float(z[2])) / 3.0))
+
+
 ## Çizelgenin olayları (bir kez): "d" sesin düzeyi, "p"/"q" tavan penceresi, "c" tavan (< 0: tavan yok), "k" hız katı
 static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
-	if c.has("yol"):
-		return c["yol"]
+	if c.has("yol2"):
+		return c["yol2"]
 	var ts: PackedFloat32Array = c["t"]
 	var vs: PackedByteArray = c["v"]
 	var hr: PackedByteArray = c.get("harf", PackedByteArray())
@@ -138,6 +159,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 	kk.resize(n)
 	var yu := PackedFloat32Array()
 	yu.resize(n)
+	var se := PackedFloat32Array()
+	se.resize(n)
 	for i in n:
 		var b := ts[i]
 		var s := _son(ts, i)
@@ -150,7 +173,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			var z := L.zarf(c, 0.5 * (b + s))
 			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0))
 		elif vs[i] == L.ORTA:
-			d[i] = T_ORTA
+			se[i] = _sessiz(c, b, s)
+			d[i] = lerpf(T_ORTA, T_SESSIZ, se[i])
 		elif vs[i] == L.DIS:
 			var h := hr[i] if i < hr.size() else 0
 			d[i] = T_SH if h == 1 else (T_Y if h == 2 else T_DIS)
@@ -214,7 +238,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			if v != L.F:
 				for j: int in [i - 1, i + 1]:
 					if j >= 0 and j < n and vs[j] == L.YUV_O:
-						cv[i] = maxf(cv[i], T_YUV * d[j])
+						cv[i] = maxf(cv[i], T_YUV * d[j] * (1.0 - 0.6 * se[i]))
 					elif j >= 0 and j < n and vs[j] == L.YUV_U:
 						yu[i] = T_YUV_U * d[j]
 			d[i] = cv[i]
@@ -238,17 +262,17 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			ka[sl] = k
 		if sg < n and int(vs[sg]) != L.DINLENME:
 			kk[sg] = k
-	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu}
-	c["yol"] = y
+	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu, "se": se}
+	c["yol2"] = y
 	return y
 
 
 ## 110 ms'den uzun ünsüzün ortasındaki yumuşak aralanma (başta ve sonda 0)
-static func _uzun_orta(b: float, s: float, t: float) -> float:
+static func _uzun_orta(b: float, s: float, t: float, v: int, se: float, uz: float) -> float:
 	if s - b < 0.11 or t <= b or t >= s:
 		return 0.0
 	var x := sin(PI * (t - b) / (s - b))
-	return UZUN_ORTA * x * x * smoothstep(0.11, 0.17, s - b)
+	return (UZUN_ORTA_D * (1.0 - se) if v == L.ORTA else UZUN_ORTA * (1.0 + UZUN_UZAK * uz)) * x * x * smoothstep(0.11, 0.17, s - b)
 
 
 static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
@@ -270,13 +294,17 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
 				dz *= 1.0 - (YAY + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
 				kt = 1.0 + UZAK * uz
-				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else kt
+				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (UZAK_A if v == L.ACIK else UZAK)) * uz)
+				if v == L.YUV_O and uz > 0.0:
+					var ek := KISA_O * uz * (1.0 - smoothstep(0.050, 0.075, s - b))
+					b -= ek
+					s += ek
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
 					s -= minf(SUS_ON, 0.4 * (s - b)) * smoothstep(0.06, 0.11, s - b)
 			else:
-				dz = maxf(dz, float(y["yu"][j]) * (1.0 + UZAK_U * uz)) + _uzun_orta(b, s, t)
+				dz = maxf(dz, float(y["yu"][j]) * (1.0 + UZAK_U * uz)) + _uzun_orta(b, s, t, v, float(y["se"][j]), uz)
 			var uk := HIZ_AC * (b - t) if t < b else ((_sus_hiz(ts, j + 1) if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
@@ -290,7 +318,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			elif t > q:
 				x += HIZ_AC * float(y["ka"][j]) * kt2 * (t - q)
 			elif v != L.KAPALI and v != L.DINLENME:
-				x += _uzun_orta(ts[j], _son(ts, j), t)
+				x += _uzun_orta(ts[j], _son(ts, j), t, v, float(y["se"][j]), uz)
 			tav = minf(tav, x)
 			if v == L.KAPALI:
 				kap = minf(kap, x)

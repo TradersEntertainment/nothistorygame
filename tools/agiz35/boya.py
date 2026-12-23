@@ -171,6 +171,10 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     from scipy.ndimage import gaussian_filter, median_filter
     n = S.shape[0]; mm = 0.00056 / (2 * yari) * n
     al = doldur(im, ok & ~mas)
+    bi = ay.get("biyik") or {}
+    if bi.get("ust_ten"):                                  # burnun arkasındaki dolgu bıyığın koyusunu almasın (yandan bakışta köşeli koyu yama)
+        w = (smooth(0.0, 0.003, T - egri(bi["ust"], S)) * bi["ust_ten"] * mas)[..., None]
+        al = al * (1 - w) + ten * 0.86 * w
     if ay.get("dolgu_ten"):                                # kır sakalın griliği dudağın çevresine yayılmasın: dolgu tene çekilir
         w = ay["dolgu_ten"] * np.clip(gaussian_filter(mas.astype(float), 1.5 * mm) * 1.3, 0, 1)[..., None]
         al = al * (1 - w) + ten * w
