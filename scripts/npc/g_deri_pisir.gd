@@ -116,7 +116,7 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 				verts.append(p)
 				norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
 				var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
-				cols.append(ton if ka < 240 or ka > 246 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
+				cols.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
 				uvs.append(Vector2(uv[k].x, uv[k].y * V_OLCEK) if uv.size() > k else BEYAZ_UV)
 			if ix.is_empty():
 				for k in v.size():

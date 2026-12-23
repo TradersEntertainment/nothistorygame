@@ -670,7 +670,7 @@ def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False,
             Nn = normal_kare(m, Jk, Wk, k, kd) if geri.ndim == 2 else None
             for i, b in enumerate(B):
                 XX[i, :, 2] += geri_kare(geri[kd], P[:, 1] - m.kok[k][1, 3], Nn, b)
-            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd, 0], P[:, 1] - m.kok[k][1, 3], None, B[0]) * np.sin(np.radians(egim))
+            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd] * [1, 0, 1][:geri.shape[1]], P[:, 1] - m.kok[k][1, 3], np.zeros_like(P), B[0]) * np.sin(np.radians(egim))
         cer = np.empty((ny, 4))
         for i in range(ny):
             cer[i, 0] = XX[i, :, 0].min() - .01; cer[i, 1] = XX[i, :, 1].min() - .01
@@ -698,13 +698,19 @@ GERI_KALKAN = 0.35      # uzun cüppenin ayağı ve bacağı: yerdeyken pay yok 
 GERI_ORTULU = 0.34      # aynısının dinlenmede bütünüyle örtülü yüzü: yerdeyken de geride
 
 
+KALK_EGIM, KALK_EN, KALK_ES = 1.6, 0.35, 0.10     # açık eteklinin kalkan bacağı (işaret 7-14): köşe durma yüksekliğini KALK_ES'ten çok aşınca pay artar
+
+
 def geri_kare(geri, y, N, bak):
     """derinlik payı bakış doğrultusunda zemine kalan yolun 0,8'ini aşmaz: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı).
-    geri iki sütunluysa ikincisi astarın payıdır: yalnız yüzü kameradan öteye bakarken (N: kare normali, bak: bakış matrisi)"""
+    geri iki sütunluysa ikincisi astarın payıdır: yalnız yüzü kameradan öteye bakarken (N: kare normali, bak: bakış matrisi);
+    üçüncüsü köşenin durma yüksekliği: bunu aşan bacak kalkmış sayılır"""
     a = geri if geri.ndim == 1 else geri[:, 0]
     y = np.maximum(y, 0)
     kal = np.where(a >= GERI_ORTULU, np.clip(2.5 * (y - 0.12), 0, GERI_KALKAN), 0.0)
     a = np.where(a >= GERI_KALKAN, 0.025, a)
+    if geri.ndim == 2 and geri.shape[1] > 2:
+        kal = np.maximum(kal, np.clip(KALK_EGIM * (y - geri[:, 2] - KALK_ES), 0, KALK_EN))
     if geri.ndim == 2:
         t = np.clip((N @ bak[2]) / 0.3, 0, 1)
         a = a + geri[:, 1] * t * t * (3 - 2 * t)

@@ -178,14 +178,24 @@ def _ust(X, F, x0, y0, w, h):
     return r
 
 
+KALKAN = 7           # işaret 7-14: açık eteklinin görünen bacağı; durma yüksekliği (işaret - 7) x 10 cm. Kalkan baldır eteğin arkasında kalır
+
+
 def pay_koy(r):
-    """işaret -> [her zaman, yalnız sırtı dönükken] (m)"""
-    p = np.array(PAY + (0.0,))
-    return np.stack([np.where(r == 3, 0.0, p[r]), np.where(r == 3, GERI_ASTAR, 0.0)], 1)
+    """işaret -> [her zaman, yalnız sırtı dönükken, durma yüksekliği (kalkınca pay artar; 9: artmaz)] (m)"""
+    p = np.array(PAY + (GERI,) * 8 + (0.0,))
+    return np.stack([np.where(r == 3, 0.0, p[r]), np.where(r == 3, GERI_ASTAR, 0.0), np.where(r >= KALKAN, (r - KALKAN) * 0.1, 9.0)], 1)
+
+
+def kalkan(m, A, r):
+    """görünen bacağın (işaret 0 ve ayak) işaretini durma yüksekliğine göre 7-14 yapar"""
+    ay = A.Y0[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1) > 0.3
+    q = (r == 0) | ((r == 1) & A.ayak)
+    return np.where(q, KALKAN + np.where(ay & A.bacak, 1, np.clip(np.round(A.X[:, 1] / 0.1), 1, 7)).astype(int), r)      # ayak bütün: tek yükseklik
 
 
 def bacak_payi(m, A=None):
-    """köşe başına derinlik payı (m), iki sütun: her zaman; yalnız yüzü kameradan öteye bakarken (astar)"""
+    """köşe başına derinlik payı (m), üç sütun: her zaman; yalnız yüzü kameradan öteye bakarken (astar); durma yüksekliği (kalkan bacak)"""
     A = A or Ag(m)
     return pay_koy(isaret(m, A))[A.g]
 

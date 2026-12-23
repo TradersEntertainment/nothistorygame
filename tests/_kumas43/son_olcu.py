@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """son_olcu.py <eski döküm> <yeni döküm> <çözüm klasörü> <çıktı klasörü> [--ad a,b] [--parca k/n]
 DÜZELTİLMİŞ OYUNUN ÖLÇÜSÜ. eski döküm: GDERI_KUMAS0=1 ile, yeni döküm: düzeltme açıkken poz_dok.gd. Sınıflar (kumaş / bacak / gizli) eski ağın
-dinlenme duruşundan alınır; köşe, ağırlık, bacak işareti (alfa 240-246) ve POZLAR yeni dökümden, yani oyunun gerçekten çizdiğinden okunur.
+dinlenme duruşundan alınır; köşe, ağırlık, bacak işareti (alfa 240-254) ve POZLAR yeni dökümden, yani oyunun gerçekten çizdiğinden okunur.
 Yeni ağın köşesi, ağırlığı ve üçgen sayısı çözümle birebir karşılaştırılır; tutmazsa HATA. Model başına <ad>.json: {once, sonra}."""
 import os
 import sys
@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import olc
 from cekirdek import Model
 
-PAY = {240: (0.10, 0), 241: (0.025, 0), 242: (0.12, 0), 243: (0, 0.10), 244: (0.02, 0), 245: (0.35, 0), 246: (0.34, 0)}         # scripts/level/isik.gd KOSE
+PAY = {240: (0.10, 0), 241: (0.025, 0), 242: (0.12, 0), 243: (0, 0.10), 244: (0.02, 0), 245: (0.35, 0), 246: (0.34, 0), **{247 + i: (0.10, 0, 0.1 * i) for i in range(8)}}         # scripts/level/isik.gd KOSE
 
 
 def yogun(m, J, W):
@@ -29,9 +29,9 @@ def yeni_ag(a, b, coz):
         i, j, n = pa["v0"], pb["v0"], pa["n"]
         V[i:i + n] = b.V[j:j + n]; J[i:i + n] = b.J[j:j + n]; W[i:i + n] = b.W[j:j + n]
         al[i:i + n] = np.round(b.C[j:j + n, 3] * 255)
-    geri = np.zeros((len(V), 2))
+    geri = np.zeros((len(V), 3)); geri[:, 2] = 9
     for k, p in PAY.items():
-        geri[al == k] = p
+        geri[al == k] = tuple(p) + (9.0,) * (3 - len(p))
     f = os.path.join(coz, a.ad + ".npz")
     atik = np.zeros(len(a.F), bool); h = []
     if os.path.exists(f):
