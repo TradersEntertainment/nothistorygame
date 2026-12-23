@@ -282,7 +282,7 @@ static func giydir(g: Garage) -> void:
 	for ad: String in ["zemin", "duvar", "tavan", "duvar_on", "esya_sol", "esya_sag", "afis"]:
 		koy.call(g, ad)
 	mal[0].set_shader_parameter("yer", true)
-	mal[1].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.14) * 0.70)      # makinenin arkasındaki duvar düz naneye boğulmasın: boyanın sıcağı seçilsin
+	mal[1].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.18) * 0.50)      # makinenin arkasındaki duvar düz naneye boğulmasın: boyanın sıcağı seçilsin
 	for m: ShaderMaterial in [mal[2]]:                 # tavan: turkuaz sekmesi kısılır (oda tek renge boğulmasın)
 		m.set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.35) * 0.62)
 	for ad: String in ["duvar_sag", "ayna"]:      # aynanın arkası: yansımada görünmez
@@ -337,7 +337,8 @@ static func giydir(g: Garage) -> void:
 	# Kepenk: Kanat0…6 (açıkken üçü lentonun altında), alt çıta en alttaki dilimle gider
 	var kt := MM.sahne(YOL, "kanat")
 	var km := _malz("kepenk", sec)
-	km.set_shader_parameter("fl_renk", _dogru("dce8f0") * 0.72)      # floresan sacı karşıdan düz yıkıyordu: kapı lambasının sıyırdığı çıtalar okunsun
+	km.set_shader_parameter("fl_renk", _dogru("dce8f0") * 0.52)      # floresan sacı karşıdan düz yıkıyordu: kapı lambasının sıyırdığı çıtalar okunsun
+	km.set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.35) * 0.62)
 	mal.append(km)
 	if kt:
 		for i in (3 if g.outside else 7):
@@ -360,6 +361,7 @@ static func giydir(g: Garage) -> void:
 	for i in 3:
 		var h := _ekle(g.rings[i], "halka%d" % i, MM.malzeme(YOL, "halka%d" % i), HALKA)
 		if h:
+			(h.material_override as StandardMaterial3D).albedo_color = Color(0.84, 1.0, 0.93)      # yeşile çalan odada nötr gri eflatun okunuyordu
 			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_isit(h, "halka%d" % i)
 	var kl := _ekle(g.lever, "kol", MM.malzeme(YOL, "kol"), 1)
@@ -512,7 +514,7 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 		e.golgeli.append(mal[i])
 	for m in mal:
 		if m in e.golgeli:
-			m.set_shader_parameter("hl_g", 0.55)
+			m.set_shader_parameter("hl_g", 0.75)
 	g.add_child(e)
 	t.set_meta("kisi", true)
 
@@ -695,8 +697,8 @@ static func _toz(g: Garage) -> void:
 		if p.amount != 140:
 			continue
 		var q := QuadMesh.new()
-		q.size = Vector2(0.008, 0.008)
-		var tm := Vfx._soft_mat(Color(1.0, 0.95, 0.85, 0.30))
+		q.size = Vector2(0.0045, 0.0045)
+		var tm := Vfx._soft_mat(Color(1.0, 0.95, 0.85, 0.22))
 		tm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 		tm.distance_fade_min_distance = 0.9
 		tm.distance_fade_max_distance = 1.9
@@ -746,7 +748,7 @@ static func _havada(g: Garage) -> void:
 	if zm:
 		var q := QuadMesh.new()
 		q.size = Vector2(3.4, 3.0)
-		_hava(zm, sh, q, Vector3(0, 1.35, -0.75), Color("4fd8c4"), 0.085, 0.0).name = "MakinePusu"
+		_hava(zm, sh, q, Vector3(0, 1.35, -0.75), Color("4fd8c4"), 0.060, 0.0).name = "MakinePusu"
 		for sx: float in [-1.0, 1.0]:      # cam tüplerin çevresindeki hale: tüp düz beyaz çubuk değil, ışık kaynağı
 			var t := QuadMesh.new()
 			t.size = Vector2(0.42, 1.36)
@@ -754,6 +756,13 @@ static func _havada(g: Garage) -> void:
 	var tq := QuadMesh.new()
 	tq.size = Vector2(2.1, 0.86)
 	_hava(g, sh, tq, Vector3(2.75, 2.75, -2.915), Color("6fe0c4"), 0.10, 0.0).name = "TabelaHalesi"
+	# Duvar lambalarının camı çevresine ışık taşırır (düz krem disk gibi duruyordu)
+	for h: Array in [[Vector3(3.80, 2.78, 0.45), -90.0, 0.62, 0.42], [Vector3(-2.40, 2.26, 2.72), 180.0, 0.50, 0.40]]:
+		var hq := QuadMesh.new()
+		hq.size = Vector2.ONE * float(h[2])
+		var hm := _hava(g, sh, hq, h[0], Color("ffb45e"), h[3], 0.0)
+		hm.name = "LambaHalesi"
+		hm.rotation_degrees.y = h[1]
 
 
 static func _hava(ust: Node3D, sh: Shader, ag: Mesh, yer: Vector3, renk: Color, guc: float, koni: float) -> MeshInstance3D:
