@@ -16,11 +16,20 @@ static var _kip := "gunduz_duman"
 ## Ateş başına duman: [ömür, hız, duvardan uzaklaşma, caddeye boyuna yatma, puf boyu] çarpanı. Boylar ayrı, rüzgâr tek (sancakların yönü, −x).
 const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
+## P5 tablosunun üstüne P6 ayarı (ara 8 kör turu: "duman alevden kopuk, havada asılı"). Duman alevin ucunda belirir (alev ≈ 0,85 m; eskiden
+## orada örtme %10–17, asıl kütle 1,4 m'deydi), dipte dar ve ateşin rengini taşır, yukarıda saydamlaşır.
+const AYAR := {"ocak_dumani": {
+	"alfa": [[0, 0], [0.02, 0.10], [0.05, 0.28], [0.11, 0.33], [0.22, 0.29], [0.38, 0.22], [0.58, 0.14], [0.8, 0.06], [1, 0]],
+	"scale_curve": [[0, 0.24], [0.05, 0.36], [0.12, 0.56], [0.22, 0.88], [0.36, 1.3], [0.6, 1.95], [1, 2.8]],
+	"koyuluk": [[0, 0.34], [0.1, 0.27], [0.35, 0.31], [1, 0.52]],
+	"yangin_payi": [[0, 1.0], [0.05, 0.62], [0.11, 0.30], [0.2, 0.10], [0.3, 0], [1, 0]]}}
 
 
 static func tablo() -> Dictionary:
 	if _tablo.is_empty() and FileAccess.file_exists(KOK + "duman.json"):
 		_tablo = JSON.parse_string(FileAccess.get_file_as_string(KOK + "duman.json"))
+		for t: String in AYAR:
+			(_tablo["tur"][t] as Dictionary).merge(AYAR[t], true)
 	return _tablo
 
 

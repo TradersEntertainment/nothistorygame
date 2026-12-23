@@ -47,7 +47,7 @@ def sark(a, no, yon):
     say = {k: (b == k).sum() for k in np.unique(b)}
     bez = b == max(say, key=say.get)
     s, t = UV[bez, 0] * 2, UV[bez, 1] / EN                                             # s: direkten uzaklık (m), t: direk ucundan (0) dibine (1)
-    kat, faz, savrul, dal = z.uniform(1.35, 2.1), z.uniform(0, 6.28), z.uniform(0.10, 0.30) * z.choice([-1, 1]), z.uniform(0.035, 0.055)
+    kat, faz, savrul, dal = z.uniform(2.3, 3.2), z.uniform(0, 6.28), z.uniform(0.10, 0.30) * z.choice([-1, 1]), z.uniform(0.042, 0.060)
     # bez boyunca eğim: dipte kumaş rüzgâra az karşı koyar, uçta hafifçe kalkar
     S = np.linspace(0, 1.05, 43)
     aci = np.radians(z.uniform(58, 66)) + np.radians(26) * np.minimum(S / 0.45, 1) - np.radians(z.uniform(10, 26)) * np.clip((S - 0.6) / 0.45, 0, 1) ** 1.5
@@ -57,6 +57,7 @@ def sark(a, no, yon):
     isr = np.sign(savrul)
     kiv = np.clip(s / 0.35, 0, 1) ** 0.8
     f1, f2 = np.sin(6.283 * kat * t + faz + 1.1 * s), np.sin(6.283 * kat * 1.9 * t + 2.3 * faz + 2.0 * s)
+    f1 = np.sign(f1) * np.abs(f1) ** .75                                                # sırt geniş, geçiş dik: sarkan bez sinüs çizmez
     halka = np.min(np.abs(t[:, None] - np.array([0.06, 0.36, 0.66, 0.94])), 1) / 0.15        # halkalar arasında üst kenar 2–3 cm düşer
     Q = UST + (ALT - UST) * (t[:, None] * (1 - 0.10 * s[:, None]) + 0.05 * s[:, None])
     Q[:, 0] += isr * x_ * (0.45 + abs(savrul)) + (dal * f1 + 0.4 * dal * f2) * kiv
@@ -82,6 +83,12 @@ def sark(a, no, yon):
     C0, C1 = cerceve(P0, n0), cerceve(Q, n1)
     yeni, N = P.copy(), a["N"].astype(float).copy()
     yeni[bez], N[bez] = Q, n1
+    C = a["C"].astype(float)                                                           # kıvrım dibine az gök ışığı; uçta ve kenarda is, bezde solma
+    dip = np.clip(-f1 * 1.2, 0, 1) * kiv
+    C[bez, :2] *= (1 - .42 * dip)[:, None]
+    lek = .5 + .5 * np.sin(5.1 * s + 7.3 * t + faz) * np.sin(9.7 * t - 3.1 * s + 2 * faz)
+    C[bez, 2] = np.clip(18 + 34 * lek + 150 * np.clip((s - .45 - .25 * lek) / .55, 0, 1) ** 1.3 + 26 * dip, 0, 210)
+    C[bez, 3] = np.clip(C[bez, 3] - 14 + 34 * (lek - .5), 0, 255)
     for k, m in say.items():                                                           # dikiş ve yanık uç: bezin en yakın köşesine göre taşınır; halkalar yerinde
         w = b == k
         if (w & bez).any():
@@ -95,7 +102,7 @@ def sark(a, no, yon):
         r = np.einsum("nij,nj->ni", C0[j], q - P0[j])
         yeni[w] = Q[j] + np.einsum("nij,ni->nj", C1[j], r)
         N[w] = np.einsum("nij,ni->nj", C1[j], np.einsum("nij,nj->ni", C0[j], a["N"][w].astype(float)))
-    return {**a, "P": yeni.astype("<f4"), "N": (N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype("<f4")}
+    return {**a, "C": np.rint(C).astype(np.uint8), "P": yeni.astype("<f4"), "N": (N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype("<f4")}
 
 
 def govde(a):

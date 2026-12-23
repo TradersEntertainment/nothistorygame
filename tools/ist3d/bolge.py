@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade
-import cuval, sancak
+import cuval, ev_ince, odun, tas_dil, sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -86,6 +86,10 @@ DUGUM = []
 def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False, grup="", son=0.0, son_pay=0.0):
     """L: hazır ağ listesi → tek ağ, tek yüzey, tek düğüm"""
     a = birlestir(L)
+    if malzeme == "kit" and grup in ("sur", "kapi", "ev"):                                # KARAR 6: taş başına renk, dolu harç, akıntı (tas_dil.py)
+        a = tas_dil.uygula(a, ad, grup, arazi)
+    if malzeme == "kumas":
+        a = tas_dil.bez(a, ad)
     b = yaz(f"{ARA}/{ad}.i3d", a, ad=ad)
     DUGUM.append({"ad": ad, "malzeme": malzeme, "bas": bas, "bas_pay": bas_pay, "son": son, "son_pay": son_pay, "ebeveyn": ebeveyn, "golge": golge, "grup": grup, "ucgen": b["ucgen"], "alt": b["alt"], "ust": b["ust"]})
 
@@ -373,6 +377,7 @@ if "p5" not in EKSIK:
         P = tasi(ag(o["ad"], "k0"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)))["P"]
         return (P.min(0) + P.max(0)) / 2
     DIL = [("kapi", -3.9, 16.5), ("a", -14.0, -3.9), ("b", -24.0, -14.0), ("c", -40.0, -24.0)]
+    E += odun.kur(PARCA, _ag, ag)                                                     # ateşin yakıtı: yanık odun, köz, kurum (odun.py)
     M = {id(o): merkez(o) for o in Y + E}
     etek_ = [o for o in Y if o["ad"] == "yol_etek31"]
     KUSAK, TABAN, YAKIN = [], [], []                                                            # TABAN: hep görünen az üçgenli yer parçaları, tek çizim
@@ -457,6 +462,10 @@ for c in CIFT:
         continue
     ad = "_".join([c[0]] + [e[-2:] for e in c[1:]])
     var = lambda k: all(ag(e, k) is not None for e in c)
+    for e in c:                                                                       # ağırlıklı normal, ufalanan sıva ağzı, aşınmış köşe (ev_ince.py)
+        for k in ("k0", "k1"):
+            if ag(e, k) is not None:
+                _ag[e, k] = ev_ince.ince(ag(e, k), k == "k0")
     if var("k2"):
         dugum(ad + "_k2", [ornek(OD[e], "k2") for e in c], "kit", 110.0, 4.0, None, grup="ev")
     if var("k1"):

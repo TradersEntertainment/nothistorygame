@@ -71,6 +71,8 @@ for ad, kip in (("renk", "RGB"), ("nrk", "RGBA")):
 for f, mod, mip in (("ist_ince.png", 2, "true"), ("ist_makro.png", 2, "true"), ("ist_palet.png", 0, "false")):
     shutil.copy(f"{T}/p1/devir/ist3d/p1/cikti/{f}", f"{D}/{f}")
     open(f"{D}/{f}.import", "w").write(IKI % ("doku/" + f, mod, mip))
+import tas_dil
+tas_dil.palet_ek(f"{D}/ist_palet.png")                                                  # KARAR 6: taş, harç, tuğla tonları (48–59)
 # yakın işçilik (P6): 2 × 2 katman, BC7 (BC3'ün eğim basamağı yakında görünürdü)
 import isci
 isci.uret(f"{D}/ist_isci.png")

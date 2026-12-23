@@ -75,9 +75,9 @@ void fragment() {
 	//IS{
 	float cukur = 1.0 - q.a, kb = COLOR.b;
 	// geçişin ORTASI dokuyla yırtılır (0 ve 1 yerinde kalır): dik yüzde yukarı yalayan dil + sıvanın kendi pürtüğü. Köşeden köşeye düz geçiş püskürtme boya gibi okunuyordu
-	vec2 dpv = vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))); vec2 dpx = dFdx(dpv), dpy = dFdy(dpv); vec3 mz = vec3(0.5);
-	if (kb > 0.004 && kb < 0.996 && !ut) mz = mix(textureGrad(ist_makro, dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15)).rgb, mz, up);    // altıncı okuma yalnız kirin geçiş bandında (KARAR 4)
-	float syv = kat > 9.5 && kat < 12.5 ? 0.62 : 0.18; float yrt = (1.00 * (mz.g - 0.5) + 0.45 * (mk.g - 0.5)) * dik + 0.32 * (mz.b - 0.5) + 1.3 * (lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05) - 1.0) * float(!uz) + 0.7 * (cukur - 0.12) + 0.5 * (nc.b - 0.5) * (1.0 - smoothstep(3.0, 9.0, uzk));
+	vec2 dpv = vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))); vec2 dpx = dFdx(dpv), dpy = dFdy(dpv); vec3 mz = vec3(0.5); bool tsk = kat < 7.5 || uz; vec2 mko = tsk ? vec2(0.34, 0.045) : vec2(0.24, 0.15);
+	if (kb > 0.004 && kb < 0.996 && !ut) mz = mix(textureGrad(ist_makro, dpv * mko, dpx * mko, dpy * mko).rgb, mz, up);    // altıncı okuma yalnız kirin geçiş bandında (KARAR 4)
+	float syv = kat > 9.5 && kat < 12.5 ? 0.62 : tsk ? 0.42 : 0.18; float yrt = ((tsk ? 1.7 : 1.00) * (mz.g - 0.5) + 0.45 * (mk.g - 0.5)) * dik + 0.32 * (mz.b - 0.5) + 1.3 * (lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05) - 1.0) * float(!uz) + 0.7 * (cukur - 0.12) + 0.5 * (nc.b - 0.5) * (1.0 - smoothstep(3.0, 9.0, uzk));
 	float kr = clamp(kb * (1.0 + 0.9 * cukur) + 4.0 * kb * (1.0 - kb) * clamp(yrt, -0.50, 0.42) * syv - 0.14 * kenar * kb, 0.0, 1.0); kr = mix(kr, smoothstep(0.08, 0.92, kr), 0.45 * syv);
 	//}IS
 	a = mix(a, a * vec3(0.36, 0.31, 0.25), kr); { float kt = 0.150 + 0.060 * clamp(lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05), 0.0, 1.6); a += vec3(1.06, 1.0, 0.92) * kt * clamp(1.0 - dot(a, vec3(0.30, 0.59, 0.11)) / kt, 0.0, 1.0); }

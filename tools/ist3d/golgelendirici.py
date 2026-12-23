@@ -65,6 +65,10 @@ ISCI = [
     ("\ta *= 1.0 + 0.07 * kenar;", "\ta *= (1.0 + (w.b - 0.5) * wt * (hrc ? 1.1 : 0.9)) * (1.0 + (wo.b - 0.5) * 1.0); if (hrc) a = mix(a, a * vec3(1.06, 0.74, 0.60), 0.85 * w.a * wg);\n\ta *= 1.0 + 0.07 * kenar;"),
     ("smoothstep(0.525 + gw, 0.525 - gw, q.a);", "smoothstep(0.525 + gw, 0.525 - gw, q.a) * mix(1.0, smoothstep(0.30, 0.95, 0.5 + 0.5 * sin(dp.x * 6.1 + 1.9 * sin(dp.y * 4.7) + dp.z * 5.3) * sin(dp.y * 7.3 + 1.7 * sin(dp.x * 3.9 - dp.z * 4.3))), isci_guc) * mix(1.0, 0.62, isci_guc);"),
     ("+ (nc.rg * 2.0 - 1.0) * ig)", "+ (nc.rg * 2.0 - 1.0) * ig + (w.rg * 2.0 - 1.0) * 0.72 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu)"),
+    # KARAR 6: taşta akıntı ince tel olur (aynı okuma, başka ölçek: 1,6 m'de bir ince iz, boyu 25 m'lik desen); yeni doku okuması yok
+    ("dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15))", "dpv * mko, dpx * mko, dpy * mko)"),
+    ("vec3 mz = vec3(0.5);\n", "vec3 mz = vec3(0.5); bool tsk = kat < 7.5 || uz; vec2 mko = tsk ? vec2(0.34, 0.045) : vec2(0.24, 0.15);\n"),
+    ("? 0.62 : 0.18; float yrt = (1.00 *", "? 0.62 : tsk ? 0.42 : 0.18; float yrt = ((tsk ? 1.7 : 1.00) *"),
 ]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
