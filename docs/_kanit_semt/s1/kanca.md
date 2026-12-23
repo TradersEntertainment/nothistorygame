@@ -50,7 +50,7 @@ Kayıtta (17:22): P12 38 (cc6ebb3f, TESLIM) · P14 34 (2fc1bc20, TESLIM) · P15 
 - Kare: `tests/_ist/semt_kare.tscn` (kullanımı dosyanın başında): kameralar json'dan sabit, hepsi tek açılışta. `aday=1` göz hizası yeri arar, `oge=<dosya>` eserlerin v2'deki yerini döker.
 
 ## KANCA 1b kayıtları
-KANCA 1b-1 68a49f1f9 · KANCA 1b-2 678f3dd5b · KANCA 1b-3 adf5bccae · KANCA 1b-4 42b73da42 · KANCA 1b-6 6b2225941 · KANCA 1b-7 9fa7b4573 · KANCA 1b-8 1972c4f7e · KANCA 1b-9 1de030b6a
+KANCA 1b-1 68a49f1f9 · KANCA 1b-2 678f3dd5b · KANCA 1b-3 adf5bccae · KANCA 1b-4 42b73da42 · KANCA 1b-6 6b2225941 · KANCA 1b-7 9fa7b4573 · KANCA 1b-8 1972c4f7e · KANCA 1b-9 1de030b6a · KANCA 1b-5 74595e7ba · KANCA 1c 0f0272647 (şehir evleri, zemin, ağaç, yer örtüsü, eşya; aşağıda)
 - **1b-3** `ton`, `cati_ton`: listeden ev başına bir renk çekilir, duvar ve dam köşe rengi o tona kayar (ağ ve çarpışma aynı).
 - **1b-6** sınama: `godot --headless --path . res://tests/_ist/semt_arsa.tscn -- --semt=hepsi --semt-arsa=1 [--ayrinti=1]` → `SEMTARSA OZET PASS|FAIL kutu= ev= yol= alan= konma= su= yer=`. **S2'ye:** şu an `yer=3`; hangi iki yapının iç içe olduğunu `--ayrinti=1` yazar.
 - **1b-9** eski dünya: `yer_*` ya da `ozel_*` kaydının `gizle`/`GIZLE` alanına `Landmarks1453.DATA` anahtarı yazılırsa (`quay_venice`, `quay_amalfi`, `quay_genoa`, `harbor_theodosius`, `harbor_kontoskalion`, `cistern` …) o eser hiç çizilmez, katı kutuları kalır. **S3'e:** yedi tepenin silueti `semt/ufuk_tepe.gd` · `static func tepe(k: MeshKit, no: int, dip: Vector3, r: float, H: float, free: Callable) -> void`; ağ bizim tek çizimimize yazılır, `free` false dönen yere bir şey konmaz. Dosya gelince kendiliğinden bağlanır ("Ufuk" semti açıkken).

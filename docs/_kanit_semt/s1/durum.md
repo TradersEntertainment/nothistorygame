@@ -3,6 +3,9 @@
 KANCA-1A HAZIR ff705a1f6
 
 ## Kol A · omurga
+- 18:55 · **KARAR 11 kuruldu** (0f0272647): açık semtte 8.372 ev P4 parçasıyla çizilir (8.534 örnek; ölçeği 1,0 olan 6.486, en çok 1,4). Çarpışma: kapalı eklenen=0 silinen=0 degisen=0 · hepsi+arsa eklenen=2.986 silinen=0 degisen=0. Üç katlı 130 ev, P4'ün uygun evi gelene dek boyuna ×1,46 gerilir. Göz denetimi sürüyor; yayın kapısı (`yer_tutucu: true`) kapalı.
+- 18:55 · 1b-5 74595e7ba: sur dibindeki beyaz etek, malzemesi iki kez çevrilip derlenmediği için beyazdı; düzeltmeden sonraki karede yok.
+- 18:55 · Kit: 696 parça, ağ 50,5 MB, doku 51,6 MB (P4 15, P5 73, P9 53, P12 38, P14 34, P15 191, P16 154, P17 105 …). `--semt-yer` ana oturumun kararıyla kapalı.
 - 17:46 · **1b-3, 4, 6, 7, 8, 9 gönderildi** (adf5bccae, 42b73da42, 6b2225941, 9fa7b4573, 1972c4f7e, 1de030b6a). 1b-5 (sur dibindeki beyaz parça) aranıyor: arazi, etek ve dilim ağlarının hiçbiri delik değil, beyaz çıkan bir malzeme.
 - 17:46 · SEMTCARP, S2 ile S3'ün o andaki gerçek dosyalarıyla (13 semt, 224 kayıt, 11 özel kurucu): `--semt=hepsi` → eklenen=0 silinen=0 degisen=0 · `--semt=hepsi --semt-arsa=1` → eklenen=295 silinen=0 degisen=0.
 - 17:46 · **`--semt-yer=1` ölçüsü (kapalı kalır, ana oturumun kararı):** çarpışma satırı 153.163 → 140.650 (−%8,2) ama eklenen=106.183 silinen=118.696 degisen=2.837. Net azalma istenen seyrelme; kalanın nedeni sokak ve ev diziminin tek rastgele sıradan akması: Mese'nin batı kesimi bir ev eksilince ondan sonraki bütün evler yer değiştiriyor. Açılırsa WALKTHRU, cati_sehir ve sur23 tabanları yeniden alınmalı. Önerim: 31o ve dondurma günü bitene dek kapalı.
