@@ -6028,7 +6028,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 

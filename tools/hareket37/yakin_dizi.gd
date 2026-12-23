@@ -656,6 +656,9 @@ func _sabit_kur(aci: String, sv: SubViewport, kam: Camera3D) -> void:
 	kam.fov = rad_to_deg(2.0 * atan(bo * 0.5 / u))
 	kam.global_position = bak + sec * u + Vector3.UP * (0.3 if ayak else 0.15)
 	kam.look_at(bak, Vector3.UP)
+	# G43: önünü kapatan direk, kule, kalabalık kesilir (yakın kesme düzlemi kişinin az önünde); kişinin arkası olduğu gibi
+	if aci in ["tamyan", "ayakyan"]:
+		kam.near = maxf(0.05, kam.global_position.distance_to(bak) - (1.0 if aci == "tamyan" else 0.6))
 	_sabit[aci] = kam.global_transform
 
 

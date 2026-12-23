@@ -1126,6 +1126,12 @@ func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 					continue
 				# Salınımdaki ayak (yürüyüş bitti): yeni yerine adımla iner (f43: duruş evine)
 				_adim_baslat(s, son[s], son_q[s], _dur_evi(s, H[s]) if yeni == 1 else H[s], HQ[s], duz_y, Vector3.ZERO)
+	if yeni == 2 and kip == 1 and _kalkgec43:
+		_kg_u = 0.0
+		for s in 2:
+			_kg_q[s] = son_q[s] if son[s] != Vector3.INF else null
+			_kg_p[s] = _parmak_son[s] if son[s] != Vector3.INF else null
+			_kg_y[s] = clampf((son[s] as Vector3).y - float(zg[s]) - tbs[s], 0.0, 0.15 * _ks) if son[s] != Vector3.INF else 0.0
 	if yeni == 1 and not bas[0] and adim[0] < 0.0 and son[0] != Vector3.INF:
 		_adim_baslat(0, son[0], son_q[0], _dur_evi(0, H[0]), HQ[0], duz_y, Vector3.ZERO)
 	kip = yeni
@@ -1183,7 +1189,30 @@ func _birak(s: int, e: Vector3) -> void:
 	ek_u[s] = 0.0 if e.length() > 0.01 * _ks else 1.0
 
 
+## G43 KALKIŞ GEÇİŞİ: duruştan yürüyüşe geçilen karede basılı ayağın topuğu klipteki yüksekliğine (3-7,5 cm), öbür ayak salınım
+## payına (4-6 cm) tek karede çıkıyordu. Tabanın eğimi ve kalkışı duruştaki hâlinden klibinkine KG_T sn'de geçer.
+## GDERI_KALKGEC0=1: eskisi
+static var _kalkgec43 := not OS.has_environment("GDERI_KALKGEC0")
+const KG_T := 0.18
+var _kg_u := 1.0
+var _kg_q: Array = [null, null]
+var _kg_y: Array = [0.0, 0.0]
+var _kg_p: Array = [null, null]
+var _parmak_son: Array = [null, null]      # son çizilen karede parmak kemiğinin yerel dönüşü (duruşta)
+
 func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
+	var kgw := 0.0
+	if _kg_u < 1.0:
+		_kg_u = minf(1.0, _kg_u + dt / KG_T)
+		kgw = 1.0 - smoothstep(0.0, 1.0, _kg_u)
+		HQ = HQ.duplicate()
+		for s in 2:
+			if _kg_q[s] != null:
+				HQ[s] = (HQ[s] as Quaternion).slerp(_kg_q[s], kgw)
+			if _kg_p[s] != null and _taban_ok(s):
+				# Parmak kemiği klipte 40° yukarı: taban düzken burun tek karede 6-7 cm kalkıyordu
+				var pi: int = (_off[s] as Array)[1]
+				g.skel.set_bone_pose_rotation(pi, g.skel.get_bone_pose_rotation(pi).slerp(_kg_p[s], kgw))
 	# G37: basılı ayağın klipteki evinden gidiş yönünde geride kalışı (en az geride olanınki); kalkışta kadans buna göre (GDeri)
 	gecikme = 0.0
 	if vel.length() > 0.1 * _ks:
@@ -1195,7 +1224,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		gecikme = g0 if g0 != INF else 0.0
 	for s in 2:
 		var h: Vector3 = H[s]
-		var lw: float = maxf(0.0, float(kalk[s])) * float(g.olcek)
+		var lw: float = lerpf(maxf(0.0, float(kalk[s])) * float(g.olcek), float(_kg_y[s]), kgw)
 		dbg_lw[s] = lw
 		ev_h[s] = h
 		var temas := float(kalk[s]) < (BIRAK if bas[s] else TEMAS)
@@ -1342,12 +1371,12 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		if basma[s] != null and not bool(basma[s]):
 			# Döngü salınımda diyorsa ayak yere değmez (en az 3 cm): salınımın ortasında yere sürtüp yeniden kalkıyordu
 			var hy: Vector3 = hedef[s]
-			hy.y = maxf(hy.y, float(zs[s]) + tbs[s] + 0.03 * _ks)
+			hy.y = maxf(hy.y, float(zs[s]) + tbs[s] + lerpf(0.03 * _ks, float(_kg_y[s]), kgw))
 			hedef[s] = hy
 		dbg_pay[s] = 0.0
 		if dok:
 			# G34d: tabanın (parmak ucu dahil) en alçak noktası zeminden en az salınım payı kadar yukarıda
-			var pay := maxf(_sal_pay(s), pay_ek)
+			var pay := maxf(_sal_pay(s), pay_ek) * (1.0 - kgw)
 			var mr: bool = merdiven > 0.0 and isin and not ucuz and not orta and son[s] != Vector3.INF
 			if pay > 0.0 or mr:
 				var hy2: Vector3 = hedef[s]
@@ -2052,6 +2081,8 @@ func bitir() -> void:
 	for s in 2:
 		son[s] = hedef[s]
 		son_q[s] = hedef_q[s]
+		if _kalkgec43 and kip == 1 and _taban_ok(s):
+			_parmak_son[s] = g.skel.get_bone_pose_rotation(int((_off[s] as Array)[1]))
 
 
 ## G34b DİZ YÖNÜ (inceleme: "dönüşün başında dizler birbirine yaklaşıyor"): yerinde dönüşte basan ayak dünyada sabit,

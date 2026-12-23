@@ -16,6 +16,13 @@ for a in sys.argv[2:]:
             continue
         im = [Image.open(p).convert("RGB") for p in y]
         w, h = im[0].size
+        # Gece sahnesi: ayak seçilsin diye yalnız parlaklık açılır (bütün karelere aynı gama; önce/sonra aynı kural)
+        ort = sum(sum(i * n for i, n in enumerate(m.convert("L").resize((64, 48)).histogram())) / 3072.0 for m in im) / len(im)
+        if ort < 75:
+            import math
+            ga = max(0.45, math.log(95 / 255.0) / math.log(max(ort, 8) / 255.0))
+            tb = [int(255 * (v / 255.0) ** ga + 0.5) for v in range(256)] * 3
+            im = [m.point(tb) for m in im]
         s = 2 if w > 2.2 * h else (3 if w > 1.5 * h else 4)
         g = min(1.0, 2200 / (w * s)); w2, h2 = int(w * g), int(h * g)
         o = Image.new("RGB", (w2 * s, h2 * ((len(im) + s - 1) // s)))
