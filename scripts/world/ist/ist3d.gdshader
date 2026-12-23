@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode ambient_light_disabled, diffuse_lambert, specular_schlick_ggx, cull_back;
 uniform sampler2DArray ist_renk : filter_linear_mipmap_anisotropic, repeat_enable;   // 24 katman, sRGB değer (source_color YAZILMAZ)
 uniform sampler2DArray ist_nrk : filter_linear_mipmap_anisotropic, repeat_enable;    // R,G eğim (+U, +V yönü; 0,5 düz) · B pürüz · A kuytu
+uniform sampler2DArray ist_isci : filter_linear_mipmap_anisotropic, repeat_enable;    // P6 isci.py: 0 taş · 1 harç · 2 sıva · 3 sıva orta ölçek; RG eğim ±0,6 · B parlaklık · A pay
+uniform float isci_guc = 1.0;
 uniform sampler2D ist_ince : filter_linear_mipmap_anisotropic, repeat_enable;        // R,G eğim · B parlaklık; 0,5 m
 uniform sampler2D ist_makro : filter_linear_mipmap, repeat_enable;                   // R ton · G akıntı · B leke; 16 m
 uniform sampler2D ist_palet : filter_nearest, repeat_disable;                        // 128×1 sRGB; 0 = beyaz
@@ -50,10 +52,18 @@ void fragment() {
 	// --- kenar: köşe normallerinin ekrandaki eğriliği (1/m). + dışbükey pah (aşınmış, açık), − içbükey (toz tutar). Ağdan ek veri istemez; uzakta söner
 	float eg = (dot(n1, p1) + dot(n2, p2)) / max(dot(p1, p1) + dot(p2, p2), 1e-12); float yakin = 1.0 - smoothstep(7.0, 22.0, uzk); float lu = dot(a4.rgb, vec3(0.30, 0.59, 0.11));
 	float kenar = uz ? 0.0 : smoothstep(6.0, 70.0, eg * (0.4 + 1.6 * lu)) * yakin;
-	vec3 a = a4.rgb * boya * (0.80 + 0.40 * COLOR.a) * (0.90 + 0.20 * ton_o) * (0.92 + 0.16 * mk.r) * (0.95 + 0.10 * mk.b) * (1.0 + (nc.b - 0.5) * (kat < 4.5 ? mix(0.25, 1.10, bd) : kat > 9.5 && kat < 12.5 ? mix(0.25, 1.80, bd) : 0.25) * ig);    // makro B: 2 m'lik tekrarı geniş yüzde kırar
+	// --- yakın işçilik
+	vec4 w = vec4(0.5, 0.5, 0.5, 0.0), wo = w; float wg = 0.0, wt = 0.0; vec2 yu = vec2(1.0); vec3 by = boya; bool tsi = kat < 4.5 || (kat > 7.5 && kat < 9.5), hrc = kat > 6.5 && kat < 7.5, svl = kat > 9.5 && kat < 12.5, tpr = kat > 17.5 && kat < 18.5;
+	if (!uz && uzk < 8.0 && (tsi || hrc || svl || tpr)) { float ws = hrc ? 4.0 : tpr ? 1.7 : 2.0; wg = isci_guc * (1.0 - smoothstep(hrc || tpr ? 2.0 : 3.0, 8.0, uzk)); wt = wg * (kat > 7.5 && kat < 9.5 ? 0.40 : kat > 3.5 && kat < 4.5 ? 0.35 : kat > 2.5 && kat < 3.5 ? 0.70 : 1.0); w = textureGrad(ist_isci, vec3(UV * ws, hrc || tpr ? 1.0 : svl ? 2.0 : 0.0), u1 * ws, u2 * ws); }
+	if (kat > 9.5 && kat < 11.5 && !ut && dik > 0.5) {
+		wo = mix(vec4(0.5, 0.5, 0.5, 0.0), textureGrad(ist_isci, vec3(mkv * 4.0, 3.0), mkx * 4.0, mky * 4.0), isci_guc * (1.0 - up)); yu = vec2(mkx.x * u1.x + mky.x * u2.x < 0.0 ? -1.0 : 1.0, mkx.y * u1.y + mky.y * u2.y < 0.0 ? -1.0 : 1.0);
+		by = mix(boya, boya * 0.55 + vec3(0.33, 0.30, 0.25), clamp((wo.b - 0.52) * 3.2, 0.0, 0.42)); by = mix(by, vec3(0.64, 0.565, 0.455), 0.88 * wo.a);    // güneşin soldurduğu yer; badananın altındaki kaba kireç
+	}
+	vec3 a = a4.rgb * by * (0.80 + 0.40 * COLOR.a) * (0.90 + 0.20 * ton_o) * (0.92 + 0.16 * mk.r) * (0.95 + 0.10 * mk.b) * (1.0 + (nc.b - 0.5) * (kat < 4.5 ? mix(0.25, 1.10, bd) : kat > 9.5 && kat < 12.5 ? mix(0.25, 1.80, bd) : 0.25) * ig);    // makro B: 2 m'lik tekrarı geniş yüzde kırar
+	a *= (1.0 + (w.b - 0.5) * wt * (hrc ? 1.1 : 0.9)) * (1.0 + (wo.b - 0.5) * 1.0); if (hrc) a = mix(a, a * vec3(1.06, 0.74, 0.60), 0.85 * w.a * wg);
 	a *= 1.0 + 0.07 * kenar;
 	// --- gözenek (0–13): kuytu kanalı orada kenara uzaklık taşır (0,525 = kenar); yakında keskin, uzakta mip ile yumuşak. Büyütülen 2 mm'lik doku bulanık leke kalıyordu
-	if (kat < 13.5) { float bk = smoothstep(0.3, -1.0, lod), gw = mix(0.17, 0.42, smoothstep(-2.0, 1.2, lod)), gz = smoothstep(0.525 + gw, 0.525 - gw, q.a); a *= 1.0 - (kat > 9.5 && kat < 12.5 ? 0.18 : mix(0.24, 0.05, bk)) * gz; q.a = max(q.a, mix(0.58, 0.82, bk)); }    // yumuşak kenarlı koyu çukur; ekran türevinden eğim 2×2 piksellik basamak yapıyordu, kaldırıldı
+	if (kat < 13.5) { float bk = smoothstep(0.3, -1.0, lod), gw = mix(0.17, 0.42, smoothstep(-2.0, 1.2, lod)), gz = smoothstep(0.525 + gw, 0.525 - gw, q.a) * mix(1.0, smoothstep(0.30, 0.95, 0.5 + 0.5 * sin(dp.x * 6.1 + 1.9 * sin(dp.y * 4.7) + dp.z * 5.3) * sin(dp.y * 7.3 + 1.7 * sin(dp.x * 3.9 - dp.z * 4.3))), isci_guc) * mix(1.0, 0.62, isci_guc); a *= 1.0 - (kat > 9.5 && kat < 12.5 ? 0.18 : mix(0.24, 0.05, bk)) * gz; q.a = max(q.a, mix(0.58, 0.82, bk)); }    // yumuşak kenarlı koyu çukur; ekran türevinden eğim 2×2 piksellik basamak yapıyordu, kaldırıldı
 	// --- bez dokuması (22): doku 2 mm'lik, ipi taşıyamaz. Eşit ızgara küçük tuğla gibi okunuyordu: her ip kendi tonunda, boyu içinde kalınlaşıp silinir; örgü ancak yer yer sezilir
 	vec2 ip = uv * 400.0 + (nc.rg - 0.5) * 0.45, ipn = vec2(0.0); float bez = kat > 21.5 && kat < 22.5 ? 1.0 - smoothstep(0.16, 0.46, 400.0 * max(length(u1), length(u2))) : 0.0;
 	if (bez > 0.0) {
@@ -77,7 +87,7 @@ void fragment() {
 	float su = max(islak * clamp(0.55 + 0.45 * max(Ng.y, 0.0) + 0.6 * cukur, 0.0, 1.0), yer * smoothstep(0.25, 0.95, ny)); float gol = islak * smoothstep(0.75, 0.98, Ng.y) * smoothstep(0.50, 0.75, mk.b + 0.8 * cukur); gol = max(gol, yer * smoothstep(0.88, 1.0, nem));
 	a *= mix(vec3(1.0), vec3(0.60, 0.61, 0.63) + 0.10 * a, su); a = mix(a, vec3(0.135, 0.105, 0.070), 0.80 * gol * yer);    // tekerlek izinde duran su bulanıktır
 	// --- kabartma. Uzakta eğim zaten mip ile söner; kalanı pürüze aktarılır (parıltı titremesin)
-	vec2 n = ((q.rg * 2.0 - 1.0) * (1.0 - 0.65 * su * yer) * (1.0 - 0.20 * gol * yer) * (uz ? 1.0 : mix(0.60, 1.0, smoothstep(-2.6, -0.8, lod))) + (nc.rg * 2.0 - 1.0) * ig) * (1.0 - 0.62 * gol) + ipn + vec2(sin(uv.x * 61.0 + 2.0 * sin(uv.y * 23.0)), sin(uv.y * 53.0 + 2.0 * sin(uv.x * 19.0))) * 0.006 * gol * yer;    // ıslak çamurda sayfa eğimi kısılır: BC3 basamağı parıltıda kare kare görünür, biçimi ağ taşır
+	vec2 n = ((q.rg * 2.0 - 1.0) * (1.0 - 0.65 * su * yer) * (1.0 - 0.20 * gol * yer) * (uz ? 1.0 : mix(0.60, 1.0, smoothstep(-2.6, -0.8, lod))) + (nc.rg * 2.0 - 1.0) * ig + (w.rg * 2.0 - 1.0) * 0.72 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu) * (1.0 - 0.62 * gol) + ipn + vec2(sin(uv.x * 61.0 + 2.0 * sin(uv.y * 23.0)), sin(uv.y * 53.0 + 2.0 * sin(uv.x * 19.0))) * 0.006 * gol * yer;    // ıslak çamurda sayfa eğimi kısılır: BC3 basamağı parıltıda kare kare görünür, biçimi ağ taşır
 	vec3 b1 = cross(p2, N), b2 = cross(N, p1), Tu = b1 * u1.x + b2 * u2.x, Bv = b1 * u1.y + b2 * u2.y; float s = inversesqrt(max(max(dot(Tu, Tu), dot(Bv, Bv)), 1e-20)) * (dot(cross(p1, p2), N) < 0.0 ? -1.0 : 1.0);   // UV'den türev TBN: teğet akışı yok
 	// işaret ZORUNLU: Compatibility çizicisi y eksenini çevirerek çizer; işaretsiz hâlinde bütün kabartma ÇUKUR görünüyordu (ölçüldü 22.12.2026, sina.gd KUBBE)
 	NORMAL = normalize(N - (Tu * n.x + Bv * n.y) * s);                                                        // n = yüksekliğin +U ve +V yönündeki eğimi

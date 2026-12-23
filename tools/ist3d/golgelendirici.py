@@ -49,6 +49,23 @@ UZAK = [
 # Çok sekme: gök payı %5–15 olan dar aralıkta (sur dibi, geçit, kapı içi) yalnız ilk sekme sayılıyordu; derz ve kaldırım dibi sıfıra iniyor, renk eğrisi de sıfırı laciverte
 # çeviriyordu (kamera 3: "lacivert şerit"). Açık renkli taş yüzler arasında ışık yeniden seker: gök ufku × taş rengi + yer sekmesi, yalnız göğü az gören yüzde; derin çatlakta yarıya iner.
 SEKME = [("+ yer_sekme * skm) * mix(1.0, q.a, 0.85);", "+ yer_sekme * skm + %s * (gok_ufuk * vec3(0.60, 0.55, 0.46) + yer_sekme) * (1.0 - smoothstep(0.0, 0.5, COLOR.r * dun_o.x)) * mix(0.5, 1.0, smoothstep(0.0, 0.6, COLOR.r + COLOR.g))) * mix(1.0, q.a, 0.85);" % (os.environ.get("SEKME", "0.12")))]
+# Yakın işçilik (isci.py, ara 8 kör turu): taşta yontma izi (≤ 8 m), derzde kum-çakıl-tuğla kırığı, sıvada mala-saman-kılcal çatlak; sıvada 25 m'ye dek dünya konumundan okunan
+# 4 m'lik orta ölçek: badananın kalktığı yer (altındaki kaba kireç), solma, akıntı, büyük çatlak. Dünya konumlu okumanın eğimi parçanın UV yönüne çevrilir (yu). Gözenek kümesi
+# dünya konumuyla seyrekleşir: 2 m'de bir aynı nokta dizisi seçiliyordu. isci_guc = 0 eski hâli verir.
+ISCI = [
+    ("uniform sampler2D ist_ince :", "uniform sampler2DArray ist_isci : filter_linear_mipmap_anisotropic, repeat_enable;    // P6 isci.py: 0 taş · 1 harç · 2 sıva · 3 sıva orta ölçek; RG eğim ±0,6 · B parlaklık · A pay\nuniform float isci_guc = 1.0;\nuniform sampler2D ist_ince :"),
+    ("\tvec3 a = a4.rgb * boya *", """\t// --- yakın işçilik
+	vec4 w = vec4(0.5, 0.5, 0.5, 0.0), wo = w; float wg = 0.0, wt = 0.0; vec2 yu = vec2(1.0); vec3 by = boya; bool tsi = kat < 4.5 || (kat > 7.5 && kat < 9.5), hrc = kat > 6.5 && kat < 7.5, svl = kat > 9.5 && kat < 12.5, tpr = kat > 17.5 && kat < 18.5;
+	if (!uz && uzk < 8.0 && (tsi || hrc || svl || tpr)) { float ws = hrc ? 4.0 : tpr ? 1.7 : 2.0; wg = isci_guc * (1.0 - smoothstep(hrc || tpr ? 2.0 : 3.0, 8.0, uzk)); wt = wg * (kat > 7.5 && kat < 9.5 ? 0.40 : kat > 3.5 && kat < 4.5 ? 0.35 : kat > 2.5 && kat < 3.5 ? 0.70 : 1.0); w = textureGrad(ist_isci, vec3(UV * ws, hrc || tpr ? 1.0 : svl ? 2.0 : 0.0), u1 * ws, u2 * ws); }
+	if (kat > 9.5 && kat < 11.5 && !ut && dik > 0.5) {
+		wo = mix(vec4(0.5, 0.5, 0.5, 0.0), textureGrad(ist_isci, vec3(mkv * 4.0, 3.0), mkx * 4.0, mky * 4.0), isci_guc * (1.0 - up)); yu = vec2(mkx.x * u1.x + mky.x * u2.x < 0.0 ? -1.0 : 1.0, mkx.y * u1.y + mky.y * u2.y < 0.0 ? -1.0 : 1.0);
+		by = mix(boya, boya * 0.55 + vec3(0.33, 0.30, 0.25), clamp((wo.b - 0.52) * 3.2, 0.0, 0.42)); by = mix(by, vec3(0.64, 0.565, 0.455), 0.88 * wo.a);    // güneşin soldurduğu yer; badananın altındaki kaba kireç
+	}
+	vec3 a = a4.rgb * by *"""),
+    ("\ta *= 1.0 + 0.07 * kenar;", "\ta *= (1.0 + (w.b - 0.5) * wt * (hrc ? 1.1 : 0.9)) * (1.0 + (wo.b - 0.5) * 1.0); if (hrc) a = mix(a, a * vec3(1.06, 0.74, 0.60), 0.85 * w.a * wg);\n\ta *= 1.0 + 0.07 * kenar;"),
+    ("smoothstep(0.525 + gw, 0.525 - gw, q.a);", "smoothstep(0.525 + gw, 0.525 - gw, q.a) * mix(1.0, smoothstep(0.30, 0.95, 0.5 + 0.5 * sin(dp.x * 6.1 + 1.9 * sin(dp.y * 4.7) + dp.z * 5.3) * sin(dp.y * 7.3 + 1.7 * sin(dp.x * 3.9 - dp.z * 4.3))), isci_guc) * mix(1.0, 0.62, isci_guc);"),
+    ("+ (nc.rg * 2.0 - 1.0) * ig)", "+ (nc.rg * 2.0 - 1.0) * ig + (w.rg * 2.0 - 1.0) * 0.72 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu)"),
+]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
     if "düşer is_l = al" in s:                                                      # P1 ffbd2148: ortam ışığının ataması satır içi yorumun arkasında kalmıştı, gölge simsiyahtı
@@ -72,6 +89,9 @@ for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     for a, b in UZAK:
         if a.startswith("if (kb >") and "//IS{" not in s:                          # kumaş ve temasta kirin bu geçişi yok
             continue
+        assert s.count(a) == 1, (ad, a[:60], s.count(a))
+        s = s.replace(a, b)
+    for a, b in ISCI if ad == "ist3d" else []:
         assert s.count(a) == 1, (ad, a[:60], s.count(a))
         s = s.replace(a, b)
     if ad == "ist3d_kumas":

@@ -17,7 +17,7 @@ const KOK := "res://assets/ist3d/"
 const Gun := preload("res://scripts/world/ist/ist3d_gun.gd")
 const Kes := preload("res://scripts/world/ist/ist3d_kes.gd")
 const Ates := preload("res://scripts/world/ist/ist3d_ates.gd")
-const DOKU := {"ist_renk": "doku/ist_renk.png", "ist_nrk": "doku/ist_nrk.png", "ist_ince": "doku/ist_ince.png", "ist_makro": "doku/ist_makro.png",
+const DOKU := {"ist_renk": "doku/ist_renk.png", "ist_nrk": "doku/ist_nrk.png", "ist_ince": "doku/ist_ince.png", "ist_isci": "doku/ist_isci.png", "ist_makro": "doku/ist_makro.png",
 	"ist_palet": "doku/ist_palet.png", "uzak_renk": "doku/uzak_renk.png", "uzak_nrk": "doku/uzak_nrk.png"}
 const GOLGELENDIRICI := {"kit": "ist3d", "kumas": "ist3d_kumas", "temas": "ist3d_temas"}
 

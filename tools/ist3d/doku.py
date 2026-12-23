@@ -71,6 +71,10 @@ for ad, kip in (("renk", "RGB"), ("nrk", "RGBA")):
 for f, mod, mip in (("ist_ince.png", 2, "true"), ("ist_makro.png", 2, "true"), ("ist_palet.png", 0, "false")):
     shutil.copy(f"{T}/p1/devir/ist3d/p1/cikti/{f}", f"{D}/{f}")
     open(f"{D}/{f}.import", "w").write(IKI % ("doku/" + f, mod, mip))
+# yakın işçilik (P6): 2 × 2 katman, BC7 (BC3'ün eğim basamağı yakında görünürdü)
+import isci
+isci.uret(f"{D}/ist_isci.png")
+open(f"{D}/ist_isci.png.import", "w").write((DIZI % "ist_isci.png").replace("slices/horizontal=4", "slices/horizontal=2").replace("slices/vertical=6", "slices/vertical=2").replace("high_quality=false", "high_quality=true"))
 # uzak sayfa: satır 0–3 sur ailesi (P2), 4–7 ev örgüleri (P4); 4096 × 2048
 for ad, kip, bos in (("renk", "RGB", (150, 138, 116)), ("nrk", "RGBA", (128, 128, 217, 255))):
     s = Image.new(kip, (4096, 2048), bos)
