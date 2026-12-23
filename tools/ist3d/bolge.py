@@ -323,7 +323,7 @@ if "p2" not in EKSIK:
     # iki kule tek çizim (sokaktan ikisi hep birlikte görünür). Merkez kulelerin ortasına kaydığı için yakın kademe 18,6 → 15 ve 20 → 17 m: kuleye uzaklık aynı kalır
     # P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası.
     # Üst kulenin çiziminde: düğümün ortası 3,4 m alçalır, yakın kademesi o yüzden 17 → 14,7 m (kuleye uzaklık aynı kalır)
-    ASTAR = [levha(2.95, 17.0, -0.3, 18.9, -3.46), levha(-17.0, -2.95, -0.3, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
+    ASTAR = [levha(2.95, 17.0, -0.3, 12.0, -3.46), levha(-17.0, -2.95, -0.3, 12.0, -3.46), levha(3.75, 17.0, 12.0, 18.9, -3.46), levha(-17.0, -3.75, 12.0, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
     for ad, P_, k0_ in (("alt", ("alt",), 15.0), ("ust", ("ust", "tepe"), 14.7)):
         kademeli(f"kule_{ad}", [yerinde(f"kule31_{yan}_{p}") for yan in ("sag", "sol") for p in P_], k0=k0_, grup="sur", ek=ASTAR if ad == "ust" else ())
     # duvar dibinin toprak lekesi (katman 18) kir 0,8 ile gölgede zifiri iniyordu: kir en çok 0,30, örtme en çok 0,55; akan iz (katman 7) kir 1 → 0,65.
@@ -447,7 +447,7 @@ if "p5" not in EKSIK:
 EV = ["ev31_01", "ev31_02", "ev31_03", "ev31_09", "ev31_10", "ev31_11", "ev31_12"]
 yer_tutucu = []
 OD = {o["ad"]: o for o in dizim("p4", "dizim_ev31.json")}
-def ev_boya(a):
+def ev_boya(a, no=0):
     """P4 evinin köşe rengine iki ayar (ağ aynı): (1) dökülen sıvanın kırık kalınlığı (katman 12, yüzü cepheye dik) taze kireçtir: kir ≤ 0,16, ton yukarı; kir 0,45–0,66 iken
     ağız kahverengi muşamba kıvrımı gibi okunuyordu (kamera 4). (2) Kapıdan ve pencereden görünen oda (göğü ve yeri az gören iç sıva) yanık evin içidir: ışığı × 0,6, kir ≥ 0,35;
     dışarıyla aynı aydınlıkta temiz fon gibi duruyordu. P4 kendi parçasında düzeltince bu adım boşa düşer."""
@@ -472,7 +472,15 @@ def ev_boya(a):
         q = es & (c == j); yb = P[q, 1].min()
         if .004 < yb < .06:
             P[q & (P[:, 1] < yb + .03), 1] -= .09
-    return {**a, "C": C, "P": P}
+    # (6) kapı kalası: aralıktaki 1–1,5 cm'lik siyah şerit tahtayı çizilmiş gösteriyordu; kalas iki yana 4 mm genişler (ara 10, kamera 6)
+    for j in np.unique(c[(k == 14) & (P[:, 1] < 2.6)]):
+        q = c == j; e = np.ptp(P[q], 0); yn = 2 if e[2] > e[0] else 0
+        if e[1] > 1.2 and .10 < e[yn] < .30 and e.min() < .06:
+            o = P[q, yn].mean(); P[q, yn] = o + (P[q, yn] - o) * (1 + .009 / e[yn])
+    # (7) aynı döküntü biçimi bütün evlerde yineleniyordu: ikinci evin sıva dokusu aynalı, ikisi de kaydırılmış
+    U = a["UV"].copy(); sv = np.isin(k, (10, 11)); ks = .37 * (1 + no) + .13 * (P[:, 0].mean() > 0)
+    U[sv, 0] = (U[sv, 0] * (-1 if no else 1) + ks).astype(U.dtype); U[sv, 1] = (U[sv, 1] + .5 * ks).astype(U.dtype)
+    return {**a, "C": C, "P": P, "UV": U}
 
 
 CIFT = [("ev31_01", "ev31_02"), ("ev31_03",), ("ev31_09", "ev31_10"), ("ev31_11", "ev31_12")]      # aynı yanda bitişik iki ev tek çizim; kademe uzaklığı çiftin ortasından
@@ -488,13 +496,13 @@ for c in CIFT:
             if ag(e, k) is not None:
                 _ag[e, k] = ev_ince.ince(ag(e, k), k == "k0")
     if var("k2"):
-        dugum(ad + "_k2", [ornek(OD[e], "k2") for e in c], "kit", 110.0, 4.0, None, grup="ev")
+        dugum(ad + "_k2", [ev_ince.egrilt(ornek(OD[e], "k2"), 0) for e in c], "kit", 110.0, 4.0, None, grup="ev")
     if var("k1"):
-        dugum(ad + "_k1", [ev_boya(ornek(OD[e], "k1")) for e in c], "kit", 25.0, 2.0, ad + "_k2" if var("k2") else None, grup="ev")
-    dugum(ad + "_k0", [ev_boya(ornek(OD[e], "k0")) for e in c], "kit", 0, 0, ad + "_k1" if var("k1") else None, grup="ev")
+        dugum(ad + "_k1", [ev_ince.egrilt(ev_boya(ornek(OD[e], "k1"), i_), 2.4) for i_, e in enumerate(c)], "kit", 25.0, 2.0, ad + "_k2" if var("k2") else None, grup="ev")
+    dugum(ad + "_k0", [ev_ince.egrilt(ev_ince.mentese(ev_boya(ornek(OD[e], "k0"), i_))) for i_, e in enumerate(c)], "kit", 0, 0, ad + "_k1" if var("k1") else None, grup="ev")
     for e in c:
         if ag(e, "g") is not None:
-            G.setdefault("golge_ev", []).append(tasi(ag(e, "g"), OD[e]["yer"], OD[e].get("donus_y", 0), OD[e].get("olcek", (1, 1, 1))))
+            G.setdefault("golge_ev", []).append(ev_ince.egrilt(tasi(ag(e, "g"), OD[e]["yer"], OD[e].get("donus_y", 0), OD[e].get("olcek", (1, 1, 1))), 2.4))
 SANCAK = [o for ad, o in OD.items() if ad not in EV] if "p4" not in EKSIK else []
 SANCAK = [o for o in dizim("p4", "dizim_ev31.json") if o["ad"] not in EV] if SANCAK else []
 def sancak_ag(o, no):

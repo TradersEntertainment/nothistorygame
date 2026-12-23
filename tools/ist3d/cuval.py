@@ -2,7 +2,7 @@
 # çuvalın biçimi: armut gövde, boğazda pile, iki tur ip, açılan ağız. Yerleri, dönüşleri, tozu P5'in dizimindendir. Birim m; y 0 = yer; boğaz +z'ye bakar.
 import numpy as np
 
-KAT, IP = 22.0 + 32 * 14, 22.0 + 32 * 43                                             # kumaş katmanı × palet (bez: kerpic_1, ip: kumas_3)
+KAT, YAMA_, IP = 22.0 + 32 * 63, 22.0 + 32 * 62, 22.0 + 32 * 43                                             # kumaş katmanı × palet (bez: kerpic_1, ip: kumas_3)
 # (yarıçap, eksen boyu): dip → boğaz → ağız
 YAN = np.array([(0, 0), (.115, .004), (.190, .024), (.225, .075), (.236, .16), (.238, .27), (.236, .38), (.222, .47), (.180, .545), (.120, .595), (.070, .625), (.050, .647), (.051, .663), (.080, .692), (.112, .720), (.130, .742)], float)
 BOG = .647                                                                           # ipin yeri
@@ -57,7 +57,7 @@ def _yatir(P, boy, egim):
 
 def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     z = np.random.default_rng(tohum)
-    nh, nd = (8, 10) if kaba else (28, 32)
+    nh, nd = (8, 10) if kaba else (40, 56)
     pr = _egri(nh)
     t = np.linspace(0, 2 * np.pi, nd + 1)
     f = z.random(8) * 6.283
@@ -69,6 +69,10 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     kir_ = np.sin(Y * 46 + 1.2 * np.sin(t + f[6]) + f[7]) * .022 * np.exp(-((Y - .36) / .20) ** 2)      # enine kırışık
     dik = np.exp(-((np.angle(np.exp(1j * (t - 1.9)))) / .05) ** 2) * .035 * (Y < .60)    # yan dikişin sırtı
     kose = np.abs(np.cos(t - 1.9)) ** 14 * .34 * np.exp(-((Y - .035) / .045) ** 2)      # dikişli dibin iki köşesi
+    # gövdede boğazdan dibe inen gevşek kumaş katları, yatınca çöken yan (ara 10: "pürüzsüz balon, kil gibi")
+    kat_ = sum(g_ * np.exp(-((np.angle(np.exp(1j * (t - a_ - b_ * (Y - .3))))) / e_) ** 2) for a_, b_, e_, g_ in zip(z.uniform(0, 6.283, 9), z.uniform(-1.6, 1.6, 9), z.uniform(.09, .20, 9), z.choice([-1, 1], 9) * z.uniform(.030, .062, 9))) * np.clip((Y - .06) / .12, 0, 1)
+    cok = -.075 * np.exp(-((np.angle(np.exp(1j * (t - f[4])))) / .55) ** 2 - ((Y - .30) / .10) ** 2) - .06 * np.exp(-((np.angle(np.exp(1j * (t - f[5])))) / .45) ** 2 - ((Y - .42) / .07) ** 2)
+    kir_ = kir_ + kat_ + cok
     if kaba:
         pil, kir_, dik, kose = 0 * pil, 0 * kir_, 0 * dik, 0 * kose
     R = R * (1 + .16 * bog * pil + dol + kir_ + dik + kose)
@@ -84,7 +88,22 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     # açıklık: yere yakın yan, boğaz çevresi ve pile dibi göğü az görür
     ao = np.clip(.35 + m[:, 1] / (.09 * boy), 0, 1) * (1 - .45 * (np.exp(-((Y - BOG) / .035) ** 2)).ravel()) * (1 - .22 * np.clip(-bog * pil, 0, 1)).ravel()
     kir = 40 + 105 * np.clip(1 - m[:, 1] / (.10 * boy), 0, 1) + 40 * (np.abs(np.sin(3 * t + f[3]))[None] * np.exp(-((Y - .15) / .1) ** 2)).ravel()
-    L = [_ag(m, n, UV, I, ao, kir, 118, KAT)]
+    kv = np.clip(kir_ + dik, -.07, .07).ravel() / .07 if not kaba else np.zeros(len(m)); tn = 112 + 46 * kv + 10 * np.sin(m[:, 0] * 31 + m[:, 2] * 17)      # kat sırtı açık, dibi koyu
+    ao = ao * (1 + .30 * np.minimum(kv, 0)); L = [_ag(m, n, UV, I, ao, kir + 26 * np.clip(-kv, 0, 1), np.clip(tn, 30, 200), KAT)]
+    if not kaba:                                                                     # dikilmiş yama + iri dikişler
+        ya, yy = f[6] % 1.2 + .9, .30; ht = np.linspace(-1, 1, 9); U_, V_ = np.meshgrid(ht, ht); ta = ya + U_ * .30 + .03 * V_; ye = yy + V_ * .062 + .008 * U_
+        def yuz(ta, ye, oy):                                                         # gövde yüzünde nokta (halka × dilim ızgarasından)
+            s_ = np.interp(ye, pr[:, 1], np.arange(nh)); i_ = np.clip(s_.astype(int), 0, nh - 2); fi = s_ - i_; j_ = (ta % (2 * np.pi)) / (2 * np.pi) * nd; jj = np.clip(j_.astype(int), 0, nd - 1); fj = j_ - jj; G_, H_ = P, n.reshape(nh, nd + 1, 3)
+            al = lambda X: ((1 - fi) * (1 - fj))[..., None] * X[i_, jj] + ((1 - fi) * fj)[..., None] * X[i_, jj + 1] + (fi * (1 - fj))[..., None] * X[i_ + 1, jj] + (fi * fj)[..., None] * X[i_ + 1, jj + 1]
+            return al(G_) + oy * al(H_), al(H_)
+        Yp, Yn = yuz(ta, ye, .004); Iy = _kafes(Yp); fy = np.cross(Yp.reshape(-1, 3)[Iy[:, 1]] - Yp.reshape(-1, 3)[Iy[:, 0]], Yp.reshape(-1, 3)[Iy[:, 2]] - Yp.reshape(-1, 3)[Iy[:, 0]])
+        sar = np.sign((np.cross(m[I[:, 1]] - m[I[:, 0]], m[I[:, 2]] - m[I[:, 0]]) * n[I[:, 0]]).sum()); Iy = Iy if np.sign((fy * Yn.reshape(-1, 3)[Iy[:, 0]]).sum()) == sar else Iy[:, ::-1]
+        Yn = Yn.reshape(-1, 3); Yn /= np.linalg.norm(Yn, axis=1, keepdims=True); ya_ao = np.clip(.35 + Yp.reshape(-1, 3)[:, 1] / (.09 * boy), 0, 1) * .95
+        L.append(_ag(Yp.reshape(-1, 3), Yn, np.stack([V_.ravel() * .031, U_.ravel() * .035], 1) * boy, Iy, ya_ao, np.full(81, 70), 96, YAMA_))
+        for e_ in np.linspace(-.9, .9, 7):                                            # dört kenarda çapraz dikiş
+            for u0, v0, u1, v1 in ((e_, .86, e_ + .08, 1.16), (e_, -.86, e_ + .08, -1.16), (.88, e_, 1.12, e_ + .1), (-.88, e_, -1.12, e_ + .1)):
+                k_ = np.linspace(0, 1, 4); tt, yt = ya + (u0 + (u1 - u0) * k_) * .30, yy + (v0 + (v1 - v0) * k_) * .062; e3, _ = yuz(tt, yt, .0065); v = np.linspace(0, 2 * np.pi, 5); d_ = np.gradient(e3, axis=0); d_ /= np.maximum(np.linalg.norm(d_, axis=1, keepdims=True), 1e-9)
+                x_ = np.cross(d_, [.01, 1, 0]); x_ /= np.maximum(np.linalg.norm(x_, axis=1, keepdims=True), 1e-9); y_ = np.cross(x_, d_); L.append(_boru(e3[None] + .0032 * boy * (np.cos(v)[:, None, None] * x_[None] + np.sin(v)[:, None, None] * y_[None]), UV0=(k_ * .02, v * .002)))
     if not kaba:
         # ağzın içi: aynı halkalar ters yüz, 4 mm içeride
         b = slice(nh - 6, nh)
@@ -138,7 +157,7 @@ def _boru(T, UV0):
 
 def _ag(P, N, UV, I, ao, kir, ton, kat):
     ny = N[:, 1]
-    C = np.stack([ao * (.5 + .5 * ny) * 255, ao * (.5 - .5 * ny) * 255 * np.clip(P[:, 1] / .05, .2, 1), kir, np.full(len(P), ton)], 1)
+    C = np.stack([ao * (.5 + .5 * ny) * 255, ao * (.5 - .5 * ny) * 150 * np.clip(P[:, 1] / .05, .2, 1), kir, np.full(len(P), ton)], 1)
     return {"P": P.astype("<f4"), "N": N.astype("<f4"), "UV": UV.astype("<f4"), "UV2": None, "C": np.clip(np.rint(C), 0, 255).astype(np.uint8), "O": np.full(len(P), kat, "<f4"), "I": I.astype("<i4")}
 
 

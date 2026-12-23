@@ -165,6 +165,52 @@ def pah(a, oran=.32):
     return {**a, "P": Py}
 
 
+def mentese(a):
+    """üst kat kepenklerine demir menteşe: kuşak tahtasının (12 köşeli kısa yatay tahta) üstünden pencere yanına uzanan lama + mil. Kepenk duvara iliştirilmiş gibi duruyordu (ara 10, kamera 2)"""
+    P = a["P"].astype(float); k = kat(a); w = bag(a["P"]); c = parca(a, w); T = []
+    for j in np.unique(c[(k == 14) & (P[:, 1] > 3.3) & (P[:, 1] < 6)]):
+        q = P[c == j]; e = np.ptp(q, 0)
+        if len(q) == 12 and .15 < max(e[0], e[2]) < .60 and e[1] < .30:
+            T.append((j, q.mean(0), q, 2 if e[2] > e[0] else 0))
+    D = [P[c == j].mean(0) for j in np.unique(c[(k < 5) & (P[:, 1] > 3.6) & (P[:, 1] < 3.95) & (np.abs(P[:, 0]) < 4.75)]) if .6 < np.ptp(P[c == j, 2]) < 1.3]
+    L = []
+    for j, m, q, yn in T:
+        es = [d for d in D if np.sign(d[0]) == np.sign(m[0]) and abs(d[yn] - m[yn]) < 1.3]      # kendi penceresinin denizliği
+        if not es or yn != 2:
+            continue
+        ort = min(es, key=lambda d: abs(d[yn] - m[yn]))[yn]; u = np.linalg.svd(q - m)[2][0]; u *= np.sign((ort - m[yn]) * u[yn]); bo = np.abs((q - m) @ u).max()
+        dis = np.zeros(3); dis[2 - yn if yn == 2 else 2] = 1; dis = np.array([-np.sign(m[0]), 0, 0]) if yn == 2 else dis; n = dis - (dis @ u) * u; n /= np.linalg.norm(n); v = np.cross(n, u)
+        kal = ((q - m) @ n).max()
+        for x0, x1, h, d0, d1 in ((-bo * .85, bo + .055, .017, kal - .002, kal + .007), (bo + .040, bo + .072, .040, kal - .045, kal + .013)):      # lama, mil
+            K = np.array([[x, y, z] for x in (x0, x1) for y in (-h, h) for z in (d0, d1)]); V = m + K[:, :1] * u + K[:, 1:2] * v + K[:, 2:] * n
+            for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (0, 2, 6, 4)):
+                L.append(V[list(f)])
+    if not L:
+        return a
+    F = np.array(L); nn = len(F); Q = F.reshape(-1, 3); N = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]); N /= np.linalg.norm(N, axis=1, keepdims=True); mer = F.reshape(-1, 6, 4, 3).mean((1, 2)).repeat(6, 0)
+    N *= np.sign(((F.mean(1) - mer) * N).sum(1))[:, None]; N = N.repeat(4, 0); i = np.arange(nn)[:, None] * 4; I = np.concatenate([i + [0, 1, 2], i + [0, 2, 3]])
+    A0 = a["I"][:4000]; s0 = np.sign((np.cross(P[A0[:, 1]] - P[A0[:, 0]], P[A0[:, 2]] - P[A0[:, 0]]) * a["N"][A0[:, 0]]).sum()); f = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); t = np.sign((f * N[I[:, 0]]).sum(1)) != s0; I[t] = I[t][:, ::-1]
+    r = (.5 + .45 * N[:, 1]) * 150; C = np.clip(np.stack([r, 150 - r, np.full(len(Q), 110), np.full(len(Q), 120)], 1), 0, 255).astype(np.uint8)
+    y = {"P": Q, "N": N, "UV": np.stack([Q[:, 0] + Q[:, 2], -Q[:, 1]], 1) / 2, "C": C, "O": np.full(len(Q), 21.), "I": I + len(P)}; n0 = len(P)
+    return {k_: (np.concatenate([v, y[k_].astype(v.dtype)]) if k_ in y else np.concatenate([v, np.zeros((len(Q),) + v.shape[1:], v.dtype)]) if isinstance(v, np.ndarray) and len(v) == n0 else v) for k_, v in a.items()}
+
+
+def egri(P):
+    """elle örülmüş evin eğriliği: yerin yavaş değişen fonksiyonu (3–10 m dalga, ±2–3 cm; yerde 0, yukarıda çok). Evin bütün parçaları birlikte gider, ek yeri açılmaz; oyuncunun
+    değdiği kutular aynı. Jilet gibi köşe ve düz saçak evi kutu gösteriyordu (ara 10, kamera 1, 5, 7)"""
+    s = np.clip(P[:, 1] / 2.4, 0, 1)[:, None]
+    D = s * (.021 * gur3(P, .16, 31) + .010 * gur3(P, .42, 32)) * [1, .55, 1]
+    D[:, 1] -= .040 * np.clip((P[:, 1] - 5.2) / 1.2, 0, 1) * (.5 + .5 * np.clip(gur3(P * [1, 0, 1], .30, 33)[:, 0], -1, 1))      # saçak iki dayak arasında sarkar
+    return D
+
+
+def egrilt(a, uz=1.25):
+    """uz'dan uzun kenarlar bölünür (düz kiriş, köşe, sıva yüzü eğriyi izlesin), sonra ağ eğrilir"""
+    if uz:
+        a = bol(a, lambda b, E, w: np.ones(len(E), bool), uz)
+    return {**a, "P": (a["P"].astype(float) + egri(a["P"].astype(float))).astype(a["P"].dtype)}
+
+
 def ince(a, k0=True):
     if k0:
         a = pah(a)

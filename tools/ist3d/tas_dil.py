@@ -14,7 +14,7 @@ from scipy.sparse.csgraph import connected_components
 EK = {48: (.735, .69, .625), 49: (.80, .805, .795), 50: (.945, .87, .77), 51: (1., .965, .90), 52: (.885, .85, .785),       # taş: koyu, mavi-gri, pas, sıcak, orta
       53: (.70, .67, .64),                                                                                             # harç
       54: (.72, .77, .79), 55: (.57, .65, .69), 56: (.86, .90, .80), 57: (.65, .68, .65), 58: (.50, .56, .60), 59: (.75, .77, .76),     # tuğla beş ton; 59: uzak sayfadaki kuşak
-      60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.52, .455, .37)}                                            # bez: güneşte solmuş, isli kırmızı, yeşil; yerdeki mavi bez leke okunuyordu, ham keten (44, 45, 46 yerine)
+      60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.52, .455, .37), 63: (.66, .59, .455)}                                            # bez: güneşte solmuş, isli kırmızı, yeşil; yerdeki mavi bez leke okunuyordu, ham keten (44, 45, 46 yerine)
 
 
 def palet_ek(yol):
@@ -100,6 +100,10 @@ def uygula(a, ad, grup, arazi=None):
     if grup == "kapi":                                                                 # kanadın altındaki mermer mil taşı bembeyaz levha gibiydi: isli, basılmış taş
         m = (k == 4) & (pal == 0) & (P[:, 1] < .4)
         O[m] = O[m] | (48 << 5); C[m, 2] = np.maximum(C[m, 2], 120)
+        if tas_no is not None:                                                         # kanatla söve arasındaki 2–14 cm'lik dönüş taşı: ışıkta soluk şerit gibi sırıtıyordu; derz gölgesindedir (ara 10)
+            w_ = bag(a["P"]); c_ = tasci(a, np.isin(k, (0, 1, 2, 3))); s_ = c_ >= 0; n_ = c_.max() + 1; lo = np.full((n_, 3), 9.); hi = -lo; np.minimum.at(lo, c_[s_], P[s_]); np.maximum.at(hi, c_[s_], P[s_])
+            dar = (np.sort(hi - lo, 1)[:, 1] < .15) & (np.abs(lo[:, 0] + hi[:, 0]) / 2 < 2.68) & (np.abs(lo[:, 0] + hi[:, 0]) / 2 > 2.45) & (hi[:, 1] < 2.4); m = s_ & dar[np.maximum(c_, 0)]
+            O[m] = (O[m] & ~0xFE0) | (48 << 5); C[m, :2] = (C[m, :2] * .5).astype(np.uint8); C[m, 2] = 150; C[m, 3] = 60
     # --- tuğla
     sec = np.isin(k, (5, 6)) & (pal == 0)
     if sec.any():
@@ -165,7 +169,7 @@ def uygula(a, ad, grup, arazi=None):
     a = {**a, "P": Py, "C": C, "O": O.astype(a["O"].dtype)}
     if tas_no is None or not ad.endswith("_k0"):
         return a
-    a, tas_no = yontu.tas(a, tas_no, ad)                                               # göze yakın taşta gerçek kabartı (ara 10)
+    a, tas_no = yontu.tas(a, tas_no, ad) if not ev else yontu.kiris(*yontu.tas(a, tas_no, ad))                                               # göze yakın taşta gerçek kabartı (ara 10)
     return catlak.ekle(a, tas_no, rast)
 
 

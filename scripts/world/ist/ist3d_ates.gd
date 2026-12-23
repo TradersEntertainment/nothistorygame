@@ -24,7 +24,9 @@ const AYAR := {"ocak_dumani": {
 	"alfa": [[0, 0], [0.02, 0.10], [0.05, 0.28], [0.11, 0.33], [0.22, 0.28], [0.38, 0.18], [0.58, 0.095], [0.8, 0.035], [1, 0]],
 	"scale_curve": [[0, 0.24], [0.05, 0.36], [0.12, 0.56], [0.22, 0.88], [0.36, 1.16], [0.6, 1.6], [1, 2.2]],
 	"koyuluk": [[0, 0.34], [0.1, 0.27], [0.35, 0.31], [1, 0.52]],
-	"yangin_payi": [[0, 1.0], [0.05, 0.62], [0.11, 0.30], [0.2, 0.10], [0.3, 0], [1, 0]]}}
+	"yangin_payi": [[0, 1.0], [0.05, 0.66], [0.11, 0.38], [0.2, 0.20], [0.34, 0.08], [0.5, 0], [1, 0]]},
+	"sutun": {"yangin_payi": [[0, 0.60], [0.06, 0.20], [0.14, 0.08], [0.24, 0], [1, 0]]},      # gece dumanın altını yangın aydınlatır (ara 10)
+	"kivilcim": {"renk_ucu": [[0, [2.6, 0.95, 0.20, 1]], [0.6, [1.9, 0.50, 0.07, 1]], [1, [0.5, 0.07, 0.01, 0]]]}}      # 6/2,6 ekranda sarı-yeşil noktaya kırpılıyordu
 
 
 static func tablo() -> Dictionary:
@@ -87,6 +89,10 @@ static func saat(kip: String) -> void:
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
 	for l: OmniLight3D in _lamba:
 		l.light_energy = g["isik_enerji"] * float(l.get_meta("pay", 1.0))
+		if not l.has_meta("pay"):                                          # karanlıkta ateş üst kata da yetişir: gece ışığın yeri 0,8 m yukarıda, menzili +0,9 m (gündüz tablodaki). Daha geniş menzil karşı duvarı pembeye boyuyordu
+			var gc := clampf((float(g["isik_enerji"]) - 0.5) / 2.1, 0.0, 1.0)
+			l.omni_range = float(_tablo["tur"]["ates"]["isik"]["menzil"]) + 0.9 * gc
+			l.position.y = float(l.get_meta("yer_y", l.position.y)) + 0.8 * gc
 		if l.has_meta("pay"):
 			l.visible = float(g["isik_enerji"]) > 1.0
 
@@ -125,7 +131,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 		return
 	for m in MESALE:
 		no += 1
-		ust.append([m, _alev(m, 0.40, no, 1.0)])
+		ust.append([m, _alev(m, 0.52, no, 1.0)])
 		_isik(kok, m, ates, 0.62)
 		ates += 1
 	for q: Array in duman + ust:
@@ -160,12 +166,14 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0) -> void:
 	l.position = yer + Vector3(0, float(I["yukseklik"]) * (0.3 if pay < 1.0 else 1.0), 0)
 	if pay < 1.0:                                                          # meşale: ışığı duvardan 45 cm önde ve geniş; dibindeki taşı yakmadan kapı önünü aydınlatır
 		l.position.z -= 0.45
-		l.omni_range = 8.5
-		l.omni_attenuation = 1.25
+		l.light_color = Color("ffa04c")
+		l.omni_range = 7.2
+		l.omni_attenuation = 1.55
 		l.set_meta("pay", pay)
 		l.light_energy *= pay
 		l.visible = float(_tablo["gun"][_kip]["isik_enerji"]) > 1.0
 	_isaret(l)
+	l.set_meta("yer_y", l.position.y)
 	kok.add_child(l)
 	_lamba.append(l)
 
