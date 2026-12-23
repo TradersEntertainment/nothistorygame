@@ -55,6 +55,7 @@ void fragment() {
 ## Sokağın arkasındaki gök: kentin altından aydınlattığı yağmur bulutu (altta kirli sıcak, üstte koyu gece mavisi)
 const GOK := """shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+uniform float parlak = 1.7;
 varying vec3 dy;
 void vertex() { dy = VERTEX; }
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -76,7 +77,7 @@ void fragment() {
 	float yl = step(0.985, h(iq)) * smoothstep(0.22, 0.02, length(fract(q) - 0.5 - (vec2(h(iq + 3.1), h(iq + 7.7)) - 0.5) * 0.5));
 	c += vec3(1.3, 1.5, 1.9) * yl * h(iq + 1.9) * (1.0 - bulut) * smoothstep(0.10, 0.40, d.y);
 	c += vec3(0.10, 0.12, 0.17) * pow(ay, 60.0) + vec3(0.9, 0.95, 1.05) * smoothstep(0.99985, 0.99990, ay) * (1.0 - 0.6 * bulut);
-	ALBEDO = c;
+	ALBEDO = c * parlak;
 }
 """
 
@@ -201,7 +202,7 @@ static func _ton() -> ImageTexture3D:
 	var n := 32
 	var MOR := float(OS.get_environment("YMOR")) if OS.has_environment("YMOR") else 0.45
 	var SOGUK := float(OS.get_environment("YSOGUK")) if OS.has_environment("YSOGUK") else 0.16
-	var TUR := float(OS.get_environment("YTUR")) if OS.has_environment("YTUR") else 0.17
+	var TUR := float(OS.get_environment("YTUR")) if OS.has_environment("YTUR") else 0.07
 	var k: Array[Image] = []
 	for bi in n:
 		var im := Image.create(n, n, false, Image.FORMAT_RGB8)
@@ -215,13 +216,13 @@ static func _ton() -> ImageTexture3D:
 				var ys := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 				c = Vector3.ONE * ys + (c - Vector3.ONE * ys) * (1.0 - SOGUK * smoothstep(0.0, 0.16, c.z - c.x))
 				var u := maxf(c.x, maxf(c.y, c.z))
-				var w := smoothstep(0.40, 0.70, u) * smoothstep(0.10, 0.34, c.x - c.z) * smoothstep(-0.02, 0.10, c.x - c.y)
+				# yalnız turuncu (yeşil/kırmızı oranı yüksek): kilimin kırmızısı ay ışığında gündüz gibi doyuyordu
+				var w := smoothstep(0.40, 0.70, u) * smoothstep(0.10, 0.34, c.x - c.z) * smoothstep(-0.02, 0.10, c.x - c.y) * smoothstep(0.38, 0.56, c.y / maxf(c.x, 0.001))
 				var y := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.32 * w)
-				c.z *= 1.0 - 0.18 * w
+				c.z *= 1.0 - 0.34 * w
 				# AgX parlak turuncuyu hardal sarısına çeviriyordu (akşam güneşi gibi okunuyordu): sodyum yanık turuncuda kalır
 				c.y *= 1.0 - TUR * w
-				c *= 1.0 - 0.08 * w
 				var a := Vector3(0.031, 0.043, 0.068) * (1.0 - smoothstep(0.0, 0.27, u))
 				c = c.clamp(Vector3.ZERO, Vector3.ONE)
 				c = c * (Vector3.ONE - a) + a
@@ -282,7 +283,7 @@ static func giydir(b: Bedroom) -> void:
 			(n as Node3D).visible = false
 	_ortam(b)
 	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 12.0
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.80
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.55
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1),
@@ -294,7 +295,9 @@ static func giydir(b: Bedroom) -> void:
 		mi.mesh = MM.ag("yatak", ad)
 		# Mat boya ve kumaş panoramayı ancak belli belirsiz taşır: duvarda kaynağı görünmeyen parıltı, ceketin eteğinde beyaz pus kalıyordu
 		var sk := sec.duplicate()
-		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.40}.get(ad, 0.9))
+		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.18}.get(ad, 0.9))
+		# Koyu parke ve ahşap gölgede zifiri kalıyor, açık duvar aynı dolguyla düzleşiyordu: dolgu yüzeye göre
+		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 1.9}.get(ad, 1.25))
 		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad == "esya" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -317,7 +320,7 @@ static func giydir(b: Bedroom) -> void:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
 	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
 	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,35 m'de biter.
-	b.phone_light.light_color = Color(0.52, 0.86, 1.22)
+	b.phone_light.light_color = Color(0.46, 0.74, 1.06)
 	b.phone_light.omni_range = 1.6
 	b.phone_light.omni_attenuation = 1.9
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu

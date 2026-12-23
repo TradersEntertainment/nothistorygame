@@ -219,6 +219,7 @@ def corap():
     ark = lambda cx, cz, rr, a0, a1, n: [(cx+rr*math.cos(math.radians(a0+(a1-a0)*i/n)), cz+rr*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
     K_ = [(-.040, -.165), (.040, -.165), (.0405, -.110), (.041, -.060)]+ark(.064, -.060, .023, 180, 90, 4)+[(.100, -.036), (.140, -.034)]+ark(.146, .006, .040, -88, 88, 8)+[(.100, .047), (.050, .048)]+ark(.004, .003, .046, 82, 182, 7)+[(-.041, -.070), (-.040, -.120)]
     P, F0, _ = kesim(K_, .0088); P = np.asarray(P); F0 = [tuple(int(i) for i in f if i >= 0) for f in F0]; e = {}
+    F0 = [f if (P[f[1]][1]-P[f[0]][1])*(P[f[2]][0]-P[f[0]][0])-(P[f[1]][0]-P[f[0]][0])*(P[f[2]][1]-P[f[0]][1]) > 0 else f[::-1] for f in F0]      # üst katın yüzü yukarı baksın
     for f in F0:
         for a, b in zip(f, f[1:]+f[:1]): e[(a, b)] = 1
     ken = {a for (a, b) in e if (b, a) not in e} | {b for (a, b) in e if (b, a) not in e}; agiz = {i for i in ken if P[i][1] < -.1649}; dik = ken-({i for i in agiz if abs(P[i][0]) < .0399}); np_ = len(P); ikiz = {}; k = np_; F0 = [f for f in F0 if not all(i in dik for i in f)]      # yalnız kenar köşelerinden kurulu üçgen iki katta üst üste biner, çözücü patlar

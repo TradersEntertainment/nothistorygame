@@ -10,16 +10,16 @@ def isiklar(sc):
         for a, b_ in k.items(): setattr(i, a, b_)
         o = bpy.data.objects.new("i", i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z', 'Y').to_euler(); return o
     # ay: keskin, soğuk bir ışın. Pencere kayıtlarının gölgesiyle kilime ve yorganın kenarına düşer (yön oyundaki göğün ayıyla aynı)
-    l('SUN', (0.42, 3.0, -1.45), (0.0, 2.0, 0.0), G_("GAY", 7.5), (0.25, 0.45, 1.0), angle=0.013)
+    l('SUN', (0.42, 3.0, -1.45), (0.0, 2.0, 0.0), G_("GAY", 6.0), (0.25, 0.45, 1.0), angle=0.013)
     # gök: pencereden uzakta geniş yüzey; koyu, doygun gece mavisi
     # panoramada görünen gök; pişirmede onun pencereden giren payı: boşluğa oturan eşdeğer yüzey (her örnek içeri düşer, duvarda gürültü kalmaz)
     if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 560), "8fa6dc", shape='RECTANGLE', size=5.0, size_y=4.0)
     else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 7.0), "8fa6dc", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
     # sodyum (dar tayf: turuncu, mavisi yok); küçük kaynak, pencere hizasının az altında: kayıtlı pencere izi kapı köşesine, takvime ve belgeye düşer (kat2.py'de seçildi)
-    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 480), (1.0, 0.255, 0.010), shadow_soft_size=0.05)
+    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 560), (1.0, 0.255, 0.010), shadow_soft_size=0.05)
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.018, "ff2418", shadow_soft_size=0.03)
     # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
-    if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .006), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))
+    if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .022), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))
 def kabuk(sc):
     """dış örtü: duvar-tavan-döşeme aralıklarından ay sızmasın (yalnız pencere açık)"""
     m = bpy.data.materials.new("kabuk"); m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
