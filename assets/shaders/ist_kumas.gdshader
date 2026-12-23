@@ -97,9 +97,9 @@ void fragment() {
 		vec2 q = vec2(v_desen.x, v_desen.y);
 		float d1 = length(q - vec2(0.46, 0.46) * H) - 0.26 * H;
 		float d2 = length(q - vec2(0.555, 0.435) * H) - 0.222 * H;
-		if (d1 < 0.0 && d2 > 0.0) {
-			c = vec3(0.94, 0.925, 0.88);
-		}
+		float e1 = max(fwidth(d1), 1e-5) * 0.75;          // kenar bir piksel yumuşar: uzakta hilal basamaklı durmasın
+		float e2 = max(fwidth(d2), 1e-5) * 0.75;
+		c = mix(c, vec3(0.94, 0.925, 0.88), smoothstep(e1, -e1, d1) * smoothstep(-e2, e2, d2));
 	}
 	if (renk_srgb) {
 		c = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));

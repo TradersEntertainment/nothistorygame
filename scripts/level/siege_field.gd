@@ -945,7 +945,7 @@ func _batteries() -> void:
 func _great_gun_works() -> void:
 	var c := LandWalls.CANNON
 	if mevzi_kit:
-		BATARYA.ova_ortu(self, Vector3(c.x, 0, c.z), surf)
+		BATARYA.ova_ortu(self, Vector3(c.x, 0, c.z), surf, not assault)
 		# Rastgele dizi aynı ilerlesin: ordunun ve ovanın dizilişi eskisiyle aynı kalır (sepet başına bir çekiliş)
 		var n := 12 + 2 * int(ceil(((GUN_GATE_Z if gun_gate else c.z + 10.0) - (c.z - 6.6)) / 1.3))
 		for i in n:

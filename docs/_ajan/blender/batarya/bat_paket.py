@@ -24,7 +24,8 @@ for k in sys.argv[1:]:
     if k == "yer":
         A = Image.open(C+"katman_renk.png"); B = Image.open(C+"katman_normal.png").convert("RGB")          # zemin_katman.py
         A.save(G+"bat_yer_kat.webp",quality=84,method=6,exact=True); B.save(G+"bat_yer_katn.jpg",quality=78,subsampling=0); imp_dizi(G+"bat_yer_kat.webp","renk",1); imp_dizi(G+"bat_yer_katn.jpg","normal",0)
-        Image.open(C+"bat_yer_maske.png").save(G+"bat_yer_maske.png",optimize=True); imp(G+"bat_yer_maske.png","orm",fix_alpha_border="false"); Image.open(C+"bat_yer_iz.png").convert("RGB").save(G+"bat_yer_iz.jpg",quality=84,subsampling=0,optimize=True); imp(G+"bat_yer_iz.jpg","orm",fix_alpha_border="false",high_quality="true")
+        Image.open(C+"bat_yer_maske.png").save(G+"bat_yer_maske.png",optimize=True); imp(G+"bat_yer_maske.png","orm",fix_alpha_border="false"); 
+        for q,b_,kl in (("bat_yer_iz",3072,84),("bat_yer_izd",1536,82)): Image.open(C+q+".png").convert("RGB").resize((b_,b_),Image.LANCZOS).save(G+q+".jpg",quality=kl,subsampling=0,optimize=True); imp(G+q+".jpg","orm",fix_alpha_border="false",high_quality="true")
         for q,e in (("bat_yer_boya","jpg"),("bat_ova_boya","jpg")): Image.open(C+q+".png").save(G+q+".jpg",quality=93,subsampling=0,optimize=True); imp(G+q+".jpg","orm",fix_alpha_border="false")
         Image.open(C+"bat_ova_maske.png").save(G+"bat_ova_maske.png",optimize=True); imp(G+"bat_ova_maske.png","orm",fix_alpha_border="false"); shutil.copy(C+"bat_toprak.glb",G+"bat_toprak.glb")
         shutil.copy(C+"bat_yer.glb",G+"bat_yer.glb"); print("yer",[round(os.path.getsize(G+f)/1e6,2) for f in ("bat_yer_kat.webp","bat_yer_katn.jpg","bat_yer_maske.png","bat_yer_iz.jpg")]); continue

@@ -61,5 +61,15 @@ k(S,"TorbaB",6.98,1.72,-6.36,8,0,-4); k(S,"TorbaA",7.02,1.72,-6.62,-6,0,-3)
 k(D,"Mesale",5.92,0,-1.60,30,1.0,-1.5)
 A = "bat_alet"          # iş eşyası (çarpışmasız, alçak): halat kangalı, taşıma tomrukları, kürek
 k(A,"HalatYer",7.75,0.004,1.55,-35); k(A,"Tomruk",8.85,-0.012,2.75,62); k(A,"Tomruk",9.12,-0.014,3.30,71,0,0,0.96); k(A,"Tomruk",8.42,-0.012,4.35,-24,0,0,1.02); k(A,"KurekYer",6.55,0.0,2.55,128); k(D,"KirintiYonga",0.35,0.004,-5.72,40); k(D,"KirintiYonga",1.75,0.004,-5.95,170,0,0,0.9)
+# --- siperliğin eşiği: iki direk arasında yarı gömülü üç kalas (kapağın altı havada kalmasın)
+for i,x in enumerate((-2.72,0.0,2.72)): k(S,"Kalas",x,0.022-0.006*i,-6.47+0.02*(i%2),(0.6,-0.8,180.5)[i],0,(0.3,-0.2,0.2)[i])
+# --- iş izi, sol açıklık: kum torbası taşıyan teskere (iki manivela kol, beş tahta), kazılmış toprak yığını ve saplı kürek, çalı demeti
+def teskere(X, Z, ry):
+    c,s_ = math.cos(math.radians(ry)),math.sin(math.radians(ry)); y_ = lambda x,z: (X+x*c+z*s_,Z-x*s_+z*c)
+    for sx in (-0.27,0.27): x,z = y_(sx,-0.94); k(M,"Manivela",x,0.040,z,ry+(1.2 if sx > 0 else -0.8),90,0)
+    for i in range(5): x,z = y_(0.0,-0.40+i*0.20); k(S,"Kalas",x,0.076,z,ry+R.uniform(-3,3)+(180 if i%2 else 0),0,R.uniform(-1,1),0.285)
+    for x_,z_,y,d in ((0.02,-0.22,0.095,3),(-0.02,0.20,0.095,-5),(0.0,-0.02,0.232,9)): x,z = y_(x_,z_); k(S,"TorbaA" if d > 0 else "TorbaB",x,y,z,ry+d,0,R.uniform(-2,2))
+teskere(-6.35,2.55,58)
+k(A,"KurekYer",-7.62,0.50,3.52,150,48,8); k(S,"Cali",-8.55,-0.02,1.30,28); k(D,"KirintiTasA",-7.1,0.012,2.0,80); k(D,"KirintiYonga",-5.6,0.012,3.4,10)
 def yaz(yol): json.dump({"esya":L,"mesale":[list(q) for q in MES]},open(yol,"w"),separators=(",",":"))
 if __name__ == "__main__": import sys; yaz(sys.argv[1]); print(len(L))

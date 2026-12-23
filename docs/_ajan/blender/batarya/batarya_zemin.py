@@ -8,14 +8,16 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 X0,Z0,S = -17.,-15.,34.; N = 3072; NM = 1024; OUT = "/root/is/cikti/"; rs = np.random.default_rng(1453)
 def gur(n, m, ok=6, pur=0.55, tohum=0):
     """n×n fbm, en iri dalga boyu m metre; 0..1 (ort 0,5)"""
-    r = np.random.default_rng(1000+tohum); t = np.zeros((n,n)); a = 1.; s_ = 0.; yy,xx = np.mgrid[0:n,0:n]/n*S
+    r = np.random.default_rng(1000+tohum); t = np.zeros((n,n)); a = 1.; s_ = 0.; yy,xx = np.mgrid[0:n,0:n]/n*BOL[2]; yy += BOL[1]-Z0; xx += BOL[0]-X0
     for o in range(ok):
         g = max(2,int(S/m*2**o)); 
         if g > n/2: break
         G = r.random((g+4,g+4)); t += a*map_coordinates(G,[yy/S*g+1,xx/S*g+1],order=3,mode='reflect'); s_ += a; a *= pur
-    t /= s_; t = (t-t.mean())/(t.std()*5)+0.5; return np.clip(t,0,1)
+    t /= s_; k = (n,m,ok,pur,tohum); BOY.setdefault(k,(t.mean(),t.std())); t = (t-BOY[k][0])/(BOY[k][1]*5)+0.5; return np.clip(t,0,1)
+BOY = {}          # gürültünün ortası ve yayılımı bütün alandan: orta bölge aynı değerleri alsın
+BOL = [X0,Z0,S]; ORTA = [-9.,-7.6,20.]          # etkin bölge; ORTA: kareye giren yer, iz haritası burada 6,5 mm/px
 def sm(x,a,b): t = np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-def izgara(n): u = (np.arange(n)+0.5)/n*S; return np.meshgrid(u+X0,u+Z0)      # [z][x]
+def izgara(n): u = (np.arange(n)+0.5)/n*BOL[2]; return np.meshgrid(u+BOL[0],u+BOL[1])      # [z][x]
 def set_y(x, z, g=0.5, g2=0.5):
     """toprak setin yüksekliği (m): gabionların ardında, düşman yanında; yanlarda alçak set (z < 3)"""
     ax = np.abs(x); on = sm(ax,4.55,6.2)*(1-sm(ax,14.6,16.4)); H = 1.50*on*(0.82+0.42*g); ic = np.where(ax < 8.75,-7.05,-7.95); p = np.where(z > -8.75,sm(z,ic+0.12,-8.75) if False else 1-sm(z,-8.75,ic),sm(z,-12.4,-8.95)**0.85); y = H*p
@@ -34,7 +36,15 @@ def egri(P, n=26):
     return o+[P[-1]]
 TEKER = [[(10.8,19),(9.4,13.4),(8.6,9.2),(7.3,5.0),(6.9,1.0)],[(-7.5,19),(-8.4,13.0),(-7.6,8.6),(-5.9,4.4),(-5.6,0.4)],[(1.8,19),(1.4,14.),(0.4,10.),(0.,7.2)]]
 YOL = [([(-2.7,2.3),(-2.45,0.),(-2.6,-3.0),(-2.2,-5.2)],70),([(3.7,-0.5),(3.0,-2.0),(2.7,-3.8),(2.0,-5.3)],60),([(2.8,5.4),(2.6,3.2),(2.5,0.6),(2.8,-3.0),(2.2,-5.2)],80),([(-2.8,5.6),(-2.4,3.4),(-2.5,0.)],50),([(-2.6,5.2),(0.,7.2),(2.8,5.2)],60),([(4.6,4.4),(3.4,5.6),(1.6,7.4)],36),([(-14.,13.7),(-7.,13.2),(0.,13.8),(7.,13.3),(14.,13.9)],230),([(-13.,12.7),(0.,12.8),(13.,12.6)],150),([(-8.5,10.),(-5.,7.),(-3.,5.4)],50),([(9.,10.),(7.,7.),(6.3,4.6)],50),([(6.4,3.6),(8.5,1.),(9.,-3.)],44),([(-4.6,2.),(-6.8,-0.5),(-6.8,-4.4)],46)]
-def haritalar():
+def taban(u, v):
+    """çizme tabanının işaretli uzaklığı (m): topuk, ince bel, tarak tek parça; u ileri, v dışa"""
+    dd = lambda a,b: 0.0 if a is None else a
+    y = lambda cu,cv,ru,rv: (np.hypot((u-cu)/ru,(v-cv)/rv)-1)*min(ru,rv)
+    t,b,h = y(0.062,0.004,0.074,0.046),y(-0.018,-0.004,0.062,0.029),y(-0.092,0.0,0.042,0.035); k = 0.020
+    mn = lambda a,c: (lambda q: a*q+c*(1-q)-k*q*(1-q))(np.clip(0.5+0.5*(c-a)/k,0,1)); return mn(mn(t,b),h)
+def haritalar(orta=False):
+    global rs, BOL
+    rs = np.random.default_rng(1453); BOL[:] = ORTA if orta else [X0,Z0,S]; olc = BOL[2]/N
     x,z = izgara(N); g1 = gur(N,5.,6,0.55,1); g2 = gur(N,1.6,6,0.6,2); g3 = gur(N,0.35,4,0.6,3); H = 0.030*(g1-0.5)+0.022*(g2-0.5)+0.010*(g3-0.5); cam = np.zeros((N,N)); acik = np.zeros((N,N))
     gx = (gur(N,3.,3,0.5,4)-0.5)*0.5
     for t in TEKER:
@@ -43,14 +53,29 @@ def haritalar():
             Q = []
             for i,p in enumerate(P): d = P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d = d/np.linalg.norm(d); Q.append((p[0]-d[1]*s,p[1]+d[0]*s))
             d,yol = cizgi(N,Q,0.1,x+gx*0.9+(g2-0.5)*0.30,z); boy = sum(math.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(Q,Q[1:])); gucu = (0.20+0.80*sm(g1*0.5+g2*0.5,0.36,0.62))*sm(boy-yol,0.2,4.5); H -= 0.058*np.exp(-(d/0.058)**4)*gucu; H += 0.026*np.exp(-((d-0.110)/0.042)**2)*gucu*(0.4+1.2*g3); cam = np.maximum(cam,0.52*np.exp(-(d/0.11)**2)*gucu); acik = np.maximum(acik,0.7*np.exp(-((d-0.12)/0.06)**2)*gucu)
-    def ayak(px,pz,a,gc,sol):
-        w = int(0.24/S*N)+1; j,i = int((px-X0)/S*N),int((pz-Z0)/S*N)
+    IZ = []                                  # izler en son, düz yere basılır: üst üste binen çukurlar toplanıp kabarcık dizisi olmasın
+    def yuru(P, n):
+        """n adım: her yürüyen kendi hattında, sol sağ ayak sırayla; adım 60-74 cm"""
+        L_ = [0.]
+        for p,q in zip(P,P[1:]): L_.append(L_[-1]+math.hypot(q[0]-p[0],q[1]-p[1]))
+        px,pz = [p[0] for p in P],[p[1] for p in P]; k = 0
+        while k < n:
+            kac = int(rs.integers(4,11)); ad = rs.uniform(0.60,0.74); s0 = rs.uniform(0,max(0.1,L_[-1]-ad*kac)); yon = 1 if rs.random() < 0.55 else -1; yan = rs.normal(0,0.42); f = rs.uniform(0,6.28); der = rs.uniform(0.5,1.); k += kac
+            for i in range(kac):
+                q = s0+ad*i+rs.normal(0,0.03)
+                if q > L_[-1]-0.02: break
+                X_,Z_ = np.interp([q,q+0.02],L_,px),np.interp([q,q+0.02],L_,pz); a = math.atan2(Z_[1]-Z_[0],X_[1]-X_[0]); sl = 1 if i%2 else -1; o = yan+0.16*math.sin(q*1.3+f)+sl*yon*0.085; IZ.append((X_[0]-math.sin(a)*o,Z_[0]+math.cos(a)*o,a+(math.pi if yon < 0 else 0)+sl*0.13+rs.normal(0,0.07),der*rs.uniform(0.6,1.),sl,rs.uniform(0.92,1.06)))
+    def ayak(H, px, pz, a, gc, sol, boy):
+        w = int(0.26/olc)+1; j,i = int((px-BOL[0])/olc),int((pz-BOL[1])/olc)
         if j-w < 0 or i-w < 0 or j+w >= N or i+w >= N: return
-        xx,zz = x[i-w:i+w,j-w:j+w]-px,z[i-w:i+w,j-w:j+w]-pz; u = xx*math.cos(a)+zz*math.sin(a); v = -xx*math.sin(a)+zz*math.cos(a); v = v-sol*0.012*np.cos(u*11); e = np.minimum(np.hypot((u-0.045)/0.092,v/0.047),np.hypot((u+0.098)/0.046,v/0.038)); H[i-w:i+w,j-w:j+w] += gc*(-0.026*(1-sm(e,0.72,1.0))+0.0130*np.exp(-((e-1.16)/0.16)**2)); cam[i-w:i+w,j-w:j+w] = np.maximum(cam[i-w:i+w,j-w:j+w],0.42*gc*(1-sm(e,0.7,1.05)))
+        I = np.s_[i-w:i+w,j-w:j+w]; xx,zz = (x[I]-px)/boy,(z[I]-pz)/boy; u = xx*math.cos(a)+zz*math.sin(a); v = (-xx*math.sin(a)+zz*math.cos(a))*sol
+        e = taban(u,v)+(g3[I]-0.5)*0.010; ic = 1-sm(e,-0.007,0.004); sil = gc*(0.45+0.55*sm(g2[I]*0.6+g3[I]*0.4,0.36,0.56)); dip = np.median(H0[I])-0.014-0.007*sm(-u,0.02,0.10)-0.004*sm(u,0.06,0.12)
+        rim = 0.0068*np.exp(-((e-0.012)/0.009)**2)*(0.25+1.3*np.clip(g3[I]*1.2-0.2+0.35*np.sign(v)*sol+0.5*sm(-u,0.07,0.13),0,1))
+        H[I] = H[I]*(1-ic*sil)+(dip+(H0[I]-np.median(H0[I]))*0.25)*ic*sil+rim*sil*(1-ic); cam[I] = np.maximum(cam[I],0.34*sil*ic)
     asi = np.zeros((N,N))
     for P,n in YOL:
-        P = egri(P,30); d,_ = cizgi(N,P,0.5,x+gx,z); asi = np.maximum(asi,np.exp(-(d/0.62)**2)); L_ = len(P)
-        for q in range(n): t = rs.random()*(L_-1.01); i = int(t); p = P[i]+(P[i+1]-P[i])*(t-i); y_ = P[i+1]-P[i]; a = math.atan2(y_[1],y_[0])+(math.pi if rs.random() < 0.5 else 0)+rs.normal(0,0.22); ayak(p[0]+rs.normal(0,0.34),p[1]+rs.normal(0,0.34),a,rs.uniform(0.45,1.),1 if rs.random() < 0.5 else -1)
+        P = egri(P,30); d,_ = cizgi(N,P,0.5,x+gx,z); asi = np.maximum(asi,np.exp(-(d/0.62)**2))
+        yuru(P,int(n*0.62))
     zk = z+gx*2.2+(g2-0.5)*1.1; asi = np.maximum(asi,sm(zk,11.9,12.9)*(1-sm(zk,14.4,15.8))*(0.55+0.45*sm(g1,0.36,0.60))); H -= 0.020*asi
     # topu yerine çeken kızağın sürükleme izi: iki geniş, dibi sıkışmış oluk, kenarında itilmiş toprak
     surt = np.zeros((N,N))
@@ -63,7 +88,7 @@ def haritalar():
     kar = np.hypot(x*0.92,(z-4.2)); yay = np.exp(-((kar-2.55-(g2-0.5)*0.9)/0.62)**2)*sm(z,4.7,5.9)*(0.55+0.45*sm(g3,0.35,0.6))
     # saman: depo çevresi, çit dibi, yem yolu
     sam = 0.70*sm(g2*0.6+g3*0.4,0.62,0.72)*(1-asi)*sm(np.maximum(np.abs(x)-9.5,z-9.),0.,3.)
-    for px,pz,r in ((-4.7,2.6,1.6),(-3.0,6.7,1.3),(6.2,2.5,1.2),(9.4,4.6,1.8),(-9.6,3.6,2.0),(0.8,10.6,1.2)): sam = np.maximum(sam,0.90*(1-sm(np.hypot((x-px)*0.8+(z-pz)*0.35,(z-pz)*1.1)+(g2-0.5)*3.4+(g3-0.5)*1.8,r*0.05,r*1.15))*(0.30+0.70*sm(g3*0.6+g2*0.4,0.42,0.60)))      # serpinti: yuvarlak leke değil, dağılmış, seyrelen
+    for px,pz,r in ((-4.7,2.6,1.6),(-3.0,6.7,1.3),(6.2,2.5,1.2),(9.4,4.6,1.8),(-9.6,3.6,2.0),(0.8,10.6,1.2),(3.2,-5.3,1.1),(-3.2,-5.0,1.2),(0.6,-5.9,0.9),(3.4,0.4,1.0),(4.2,3.6,1.0),(-6.2,4.6,1.4),(5.6,7.4,1.2)): sam = np.maximum(sam,0.90*(1-sm(np.hypot((x-px)*0.8+(z-pz)*0.35,(z-pz)*1.1)+(g2-0.5)*3.4+(g3-0.5)*1.8,r*0.05,r*1.15))*(0.30+0.70*sm(g3*0.6+g2*0.4,0.42,0.60)))      # serpinti: yuvarlak leke değil, dağılmış, seyrelen
     # is/barut: ağız önü yelpazesi (düşman yanına), falya altı, dökülmüş barut izi; kül: meşale dibi
     r = np.hypot(x*1.25,(z+6.9)*0.80); isn = np.arctan2(x,-(z+4.6)); huz = map_coordinates(rs.random(64),[(isn/np.pi*0.5+0.5)*63],order=3,mode='nearest'); iss = 0.74*(1-sm(r+(g1-0.5)*1.8+(g2-0.5)*1.6+(huz-0.5)*2.4,0.3,3.0))*(1-sm(z,-6.0,-4.9))*(0.35+0.65*sm(g2*0.5+huz*0.5,0.34,0.66))      # ışın ışın, yama yama: düz kara levha asfalt gibi okunuyordu
     
@@ -81,17 +106,23 @@ def haritalar():
     dn = yn+(g2-0.5)*0.55+(g3-0.5)*0.30; dip = 1-sm(dn,0.10,0.85); sy = set_y(x,z)
     yola = np.clip(asi*(0.35+1.3*sm(g1*0.45+g2*0.55,0.36,0.64))+0.5*(g3-0.5)*asi,0,1); toz = np.clip(np.maximum(np.maximum(0.95*is_,yola*0.95),0.9*surt)+0.30*(g2-0.5),0,1)*(1-0.85*dip)*(1-sm(sy,0.02,0.2))
     iri = np.clip(np.maximum(0.95*(1-sm(dn,0.35,1.25)),0.75*sm(sy,0.02,0.3))+0.5*(g3-0.5),0,1); iri = np.maximum(iri,0.8*sm(g1*0.35+g2*0.65,0.60,0.70)*(1-is_)*(1-asi))
-    g0 = gur(N,9.,4,0.5,7); ton = 0.56+0.70*(g0-0.5)+0.34*(g1-0.5)+0.16*(g2-0.5)-0.27*is_-0.34*dip+0.09*yola*(1-is_)-0.10*surt-0.10*sm(sy,0.02,0.3); ton = np.clip(ton,0.02,1)
-    k2 = lambda a: np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).resize((NM,NM),Image.LANCZOS)); Image.fromarray(np.stack([k2(toz),k2(iri),k2(ton)],2)).save(OUT+"bat_yer_boya.png")
+    g0 = gur(N,9.,4,0.5,7); nem = np.zeros((N,N))
+    for px,pz,r_ in ((2.9,4.7,1.3),(3.3,2.6,1.1),(-3.2,0.6,1.6),(3.0,-3.2,1.3),(6.4,5.4,1.2),(-3.4,-3.0,1.3),(5.0,-2.6,1.0)): nem = np.maximum(nem,1-sm(np.hypot((x-px)*0.85,z-pz)+(g2-0.5)*2.0+(g3-0.5)*0.7,r_*0.45,r_*1.05))          # su ve yağ dökülen iş yerleri
+    ton = 0.60+0.62*(g0-0.5)+0.30*(sm(g0*0.35+g1*0.65,0.44,0.56)-0.5)+0.24*(g1-0.5)+0.20*(g2-0.5)-0.24*nem-0.22*is_-0.34*dip+0.09*yola*(1-is_)-0.10*surt-0.10*sm(sy,0.02,0.3); ton = np.clip(ton,0.02,1)
+    k2 = lambda a: np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).resize((NM,NM),Image.LANCZOS)); 
+    if not orta: Image.fromarray(np.stack([k2(toz),k2(iri),k2(ton)],2)).save(OUT+"bat_yer_boya.png")
     # topak: ayakla ezilmemiş toprağın iri taneleri (2-5 cm), izlerin içinde yok
     tp = np.zeros((N,N))
     for q in range(9000):
-        px,pz = X0+S*rs.random(),Z0+S*rs.random(); r_ = rs.uniform(0.012,0.034); w = int(r_*1.3/S*N)+2; j,i = int((px-X0)/S*N),int((pz-Z0)/S*N)
+        px,pz = X0+S*rs.random(),Z0+S*rs.random(); r_ = rs.uniform(0.012,0.034); w = int(r_*1.3/olc)+2; j,i = int((px-BOL[0])/olc),int((pz-BOL[1])/olc)
         if j-w < 0 or i-w < 0 or j+w >= N or i+w >= N: continue
-        e = np.hypot((x[i-w:i+w,j-w:j+w]-px)*rs.uniform(0.8,1.25),z[i-w:i+w,j-w:j+w]-pz)/r_; tp[i-w:i+w,j-w:j+w] = np.maximum(tp[i-w:i+w,j-w:j+w],r_*0.55*np.sqrt(np.clip(1-e*e,0,1)))
-    H += tp*(1-0.85*np.clip(asi+is_,0,1))*(0.35+0.65*sm(g2,0.40,0.62))
-    G = np.gradient(H,S/N); nz,nx = -G[0],-G[1]; k = 1.0; L_ = np.sqrt((nx*k)**2+(nz*k)**2+1); nrm = np.stack([nx*k/L_,nz*k/L_],2)*0.5+0.5; hh = np.clip((H-gaussian_filter(H,60))/0.07+0.5,0,1)
-    Image.fromarray((np.concatenate([nrm,hh[:,:,None]],2)*255+0.5).astype(np.uint8)).save(OUT+"bat_yer_iz.png")
+        e = np.hypot((x[i-w:i+w,j-w:j+w]-px)*(0.8+0.45*((q*0.618)%1)),z[i-w:i+w,j-w:j+w]-pz)/r_; tp[i-w:i+w,j-w:j+w] = np.maximum(tp[i-w:i+w,j-w:j+w],r_*0.55*np.sqrt(np.clip(1-e*e,0,1)))
+    H += tp*(1-0.62*np.clip(asi+is_,0,1))*(0.35+0.65*sm(g2,0.40,0.62)); H0 = gaussian_filter(H,0.05/olc)
+    for q in IZ:
+        if not (abs(q[0]) < 2.62 and -5.45 < q[1] < 6.75): ayak(H,*q)          # döşemenin üstü ve toprağa taşan şeridi: iz yok
+    G = np.gradient(H,olc); nz,nx = -G[0],-G[1]; k = 1.0; L_ = np.sqrt((nx*k)**2+(nz*k)**2+1); nrm = np.stack([nx*k/L_,nz*k/L_],2)*0.5+0.5; hh = np.clip((H-gaussian_filter(H,0.66/olc))/0.07+0.5,0,1)
+    Image.fromarray((np.concatenate([nrm,hh[:,:,None]],2)*255+0.5).astype(np.uint8)).save(OUT+("bat_yer_iz.png" if orta else "bat_yer_izd.png"))
+    if orta: print("ORTA iz",len(IZ),flush=True); return
     kuc = lambda a: np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).resize((NM,NM),Image.LANCZOS))
     np.savez(OUT+"bat_yer_maske.npz",cam=kuc(cam),sam=kuc(sam),iss=kuc(iss)); print("HARITA",cam.mean(),sam.mean(),iss.mean(),"iz",nrm.min(),nrm.max(),flush=True)
 def ag_ve_ao():
@@ -209,17 +240,21 @@ def toprak():
     for sx in (-4.25,4.25):
         halka(sx,-6.50,0.26,0.12,0.42,14)
         for i in range(8): b = r.uniform(0,6.28); q = r.uniform(0.34,0.70); tas(sx+math.cos(b)*q,-6.5+math.sin(b)*q,r.uniform(0.04,0.11))
-    def serit(P, h, g):
+    def serit(P, h, g, tasma=1.):
         """döşeme kenarına dayanmış alçak toprak şeridi: P orta çizgisi, dışa doğru iner"""
-        n = len(V); k = len(P); UST = 0.080
+        n = len(V); k = len(P); UST = 0.080; m = 6
         for i,(x,z,nx,nz) in enumerate(P):
-            v1 = nn(x,z,1.7,4.); v2 = nn(x,z,0.7,9.); hh = max(0.015,h*(0.75+1.3*v1+0.9*v2)); gg = g*(1+0.8*v2); uc = min(1.,min(i,k-1-i)/2.)
-            tas_ = (0.35+1.5*max(0.,v1+0.15)+0.8*max(0.,v2))*gg      # yer yer kalasın üstüne taşan toprak
-            for q,y,c_,ke in ((-tas_/gg,0.,0.95,0.),(-0.30*tas_/gg,1.,0.86,1.),(0.30,0.62,0.86,1.),(1.0,-0.3,1.,0.)): V.append((x+nx*gg*q,(UST+0.026*uc*(0.5+max(0.,v1+0.4)) if y == 1. else UST*0.93) if q < 0 else (max(hh,UST)*y*uc if y > 0 else -0.02),z+nz*gg*q)); C.append((c_,0.,0.42,ke*uc))
+            v1 = nn(x,z,1.7,4.); v2 = nn(x,z,0.7,9.); v3 = nn(x,z,4.1,2.); hh = max(0.015,h*(0.75+1.3*v1+0.9*v2)); gg = g*(1.35+0.9*v2+0.9*v3); uc = min(1.,min(i,k-1-i)/3.)
+            tas_ = (0.10+1.7*max(0.,v1+0.10)+0.9*max(0.,v2)+0.55*max(0.,v3))*g*tasma+0.02      # yer yer kalasın üstüne taşan toprak, kenarı girintili
+            T_ = max(hh,UST); cik = UST+0.022*uc*(0.4+max(0.,v1+0.4))
+            for q,y,c_,ke in ((-tas_,UST*0.93,0.95,0.),(-0.45*tas_,cik,0.88,0.75),(0.03,T_*0.96*uc,0.84,1.),(0.30*gg,T_*0.62*uc,0.88,1.),(0.62*gg,T_*0.22*uc,0.95,0.8),(1.05*gg,-0.012,1.,0.)): V.append((x+nx*q,y,z+nz*q)); C.append((c_,0.,0.46,ke*uc))
         for i in range(k-1):
-            for j in range(3): a = n+i*4+j; F.append((a,a+1,a+4)); F.append((a+1,a+5,a+4))
-    zz = np.arange(-5.1,6.4,0.42); serit([(2.44,z,1,0) for z in zz],0.075,0.30); serit([(-2.44,z,-1,0) for z in zz],0.075,0.30); serit([(x,6.52,0,1) for x in np.arange(-2.4,2.45,0.42)],0.065,0.32)
-    for x,z,q in ((2.40,6.44,0.10),(-2.38,6.46,0.16)): halka(x,z,q,0.115,0.52,14,kat=4,ic=q*0.98)          # açıkta kalan kalas köşeleri
+            for j in range(m-1): a = n+i*m+j; F.append((a,a+1,a+m)); F.append((a+1,a+m+1,a+m))
+    zz = np.arange(-5.1,6.4,0.24); serit([(2.44,z,1,0) for z in zz],0.075,0.30); serit([(-2.44,z,-1,0) for z in zz],0.075,0.30); serit([(x,6.52,0,1) for x in np.arange(-2.4,2.45,0.24)],0.065,0.32,0.30)
+    for x,z,q in ((2.44,6.50,0.06),(-2.44,6.52,0.06)): halka(x,z,q,0.092,0.24,14,kat=4,ic=q*0.98)          # açıkta kalan kalas köşeleri
+    for sx in (-1,1): serit([(x,-6.47+sx*0.125,0,sx) for x in np.arange(-4.0,4.05,0.30)],0.050,0.24,0.35)          # siperlik eşiğinin iki yanı
+    halka(-7.95,3.15,0.30,0.44,0.62,16,kat=4,ic=0.29,tn=0.62); halka(-7.35,2.86,0.16,0.20,0.40,12,kat=4,ic=0.155,tn=0.66)          # kazılmış toprak yığını
+    for i in range(16): b = r.uniform(0,6.28); q = r.uniform(0.55,1.15); tas(-7.85+math.cos(b)*q,3.1+math.sin(b)*q,r.uniform(0.02,0.055))
     # setin sırtında, çit boyunca, yan sepetlerin önünde kuru ot; açıklıkta taş öbekleri
     for i in range(150):
         x = r.uniform(-15.6,15.6); z = r.uniform(-12.2,-7.9)
@@ -252,7 +287,8 @@ def birlestir():
     q = np.load(OUT+"bat_yer_maske.npz"); ao = np.load(OUT+"bat_yer_ao.npy"); Image.fromarray(np.stack([(np.clip(ao,0,1)*255).astype(np.uint8),q["cam"],q["sam"],np.maximum(q["iss"],1)],2)).save(OUT+"bat_yer_maske.png"); print("MASKE")
 if __name__ == "__main__":
     a = sys.argv[1:] or ["harita","ao"]
-    if "harita" in a: haritalar()
+    if "harita" in a or "boya" in a: haritalar()
+    if "harita" in a: haritalar(True); BOL[:] = [X0,Z0,S]
     if "ao" in a: ag_ve_ao()
     if "toprak" in a: toprak()
     if "ova" in a: ova()

@@ -68,14 +68,31 @@ def saman(rng, yer, n, mas):
                 X_,Y_ = np.floor(px+ox).astype(int),np.floor(py+oy).astype(int); d = np.hypot(X_+0.5-px,Y_+0.5-py); g = yk+0.8*np.sqrt(np.clip(1-(d/kl)**2,0,1)); m = (d < kl)&(g > yer.h[Y_%N,X_%N]); I = (Y_[m]%N,X_[m]%N)
                 yer.h[I] = g[m]; rn[I] = to; al[I] = 1
     return rn,al
+def yonga(rng, yer, n, mas, rn, al):
+    """keserden çıkan yonga: yassı, açık, iki ucu kırık"""
+    P = mas.ravel()/mas.sum()
+    for i in rng.choice(N*N,n,p=P):
+        x,y = i%N,i//N; L = rng.uniform(7,24); W = rng.uniform(2.0,5.2); w = int(L)+3; ix = np.arange(x-w,x+w+1); iy = np.arange(y-w,y+w+1); I = np.ix_(iy%N,ix%N); dx,dy = np.meshgrid(ix-x,iy-y); a = rng.uniform(0,6.283); u = dx*np.cos(a)+dy*np.sin(a); v = -dx*np.sin(a)+dy*np.cos(a)+0.004*u*u*rng.normal(0,1); eg = rng.normal(0,0.35)
+        ic = (np.abs(u+eg*v) < L*(0.92+0.08*np.sin(v*2.1)))&(np.abs(v) < W*(1-0.35*np.clip(u/L,0,1)))
+        yk = float(yer.zem[y,x])+1.5+rng.uniform(0,1.6)+rng.normal(0,0.05)*u+rng.normal(0,0.14)*v; m = ic&(yk > yer.h[I]); q = yer.h[I]; q[m] = yk[m] if np.ndim(yk) else yk; yer.h[I] = q
+        to = np.array([0.66,0.525,0.345])*rng.uniform(0.70,1.12); q = rn[I]; q[m] = (to*(1+0.10*np.sin(v*2.6+rng.uniform(0,6))[...,None]))[m]; rn[I] = q; q = al[I]; q[m] = 1; al[I] = q
+def surtme(rng, n):
+    """sürüklenen ayak, kasa, halat: sığ paralel çizikler"""
+    o = np.zeros((N,N),np.float32)
+    for i in range(n):
+        x,y = rng.uniform(0,N,2); a = rng.uniform(0,6.283); L = rng.uniform(40,170); e = rng.normal(0,0.006); w = int(L)+8; ix = np.arange(int(x)-w,int(x)+w+1); iy = np.arange(int(y)-w,int(y)+w+1); I = np.ix_(iy%N,ix%N); dx,dy = np.meshgrid(ix-x,iy-y); u = dx*np.cos(a)+dy*np.sin(a); v = -dx*np.sin(a)+dy*np.cos(a)+e*u*u*0.5; g = np.zeros_like(u)
+        for k in range(rng.integers(2,5)): c = rng.uniform(-9,9); g = np.minimum(g,-rng.uniform(0.7,1.8)*np.exp(-((v-c)/rng.uniform(1.2,2.6))**2))
+        o[I] = np.minimum(o[I],g*np.clip(1-np.abs(u)/L,0,1)**0.5)
+    return o
 def uret():
     O = []
     # 0: kesekli kuru toprak. Kesekler öbek öbek, arası süpürülmüş düz
     rng = np.random.default_rng(1453); ob = fbm(rng,2,6,0.4); a = sm(-0.2,1.5,ob)+0.035; y = Yer(fbm(rng,2,9,1.0)*3.2+fbm(rng,14,160,0.75)*0.42); yapi(rng,y,a,64,300,1700,34); O.append((*bitir(rng,y,(0.500,0.402,0.282),0.92),ob))
-    # 1: ezilmiş yol: düz, sığ dalga, gömük tek tük çakıl, kurumuş yerde kılcal çatlak
-    rng = np.random.default_rng(1077); ob = fbm(rng,2,5,0.5); t = fbm(rng,2,7,1.0)*4.2+fbm(rng,12,50,0.9)*0.75; t += catlak(rng,70,2.2,2.8,sm(0.0,1.7,ob)); y = Yer(t); yapi(rng,y,sm(0.0,1.6,-ob)+0.05,5,46,300,30,(8,13),(4,8)); O.append((*bitir(rng,y,(0.284,0.229,0.170),0.62,0.04),ob))
+    # 1: ezilmiş yol: sığ dalga; gömük çakıl, ufalanmış kesek, sürtme çiziği, tek tük saman; kurumuş yerde kılcal çatlak. Gölgede de okunan üç boy ayrıntı
+    rng = np.random.default_rng(1077); ob = fbm(rng,2,5,0.5); t = fbm(rng,2,7,1.0)*4.2+fbm(rng,12,50,0.9)*1.05+fbm(rng,50,220,0.5)*0.42; t += catlak(rng,90,2.4,3.4,sm(-0.2,1.3,ob))+surtme(rng,46); y = Yer(t); yapi(rng,y,sm(-0.6,1.5,-ob)+0.12,10,210,1500,150,(7,13),(2.6,8)); rn,al = saman(rng,y,120,sm(-0.5,1.6,-ob)+0.10)
+    h,nn,c = bitir(rng,y,(0.284,0.229,0.170),0.66,0.07); c = c*(1+0.17*np.clip(fbm(rng,2,8,0.6),-1.6,1.6)[...,None]*np.array([1.0,0.97,0.92])); c = np.where(al[...,None] > 0,rn*0.62,c); O.append((h,nn,c,ob))
     # 2: samanlı kuru toprak
-    rng = np.random.default_rng(1977); ob = fbm(rng,2,6,0.5); y = Yer(fbm(rng,2,9,1.0)*3.0+fbm(rng,14,160,0.75)*0.40); yapi(rng,y,sm(-0.5,1.5,ob)+0.05,16,120,700,14); rn,al = saman(rng,y,1300,sm(-0.9,1.6,ob)+0.10)
+    rng = np.random.default_rng(1977); ob = fbm(rng,2,6,0.5); y = Yer(fbm(rng,2,9,1.0)*3.0+fbm(rng,14,160,0.75)*0.40); yapi(rng,y,sm(-0.5,1.5,ob)+0.05,16,120,700,14); rn,al = saman(rng,y,820,sm(-0.9,1.6,ob)+0.10); yonga(rng,y,230,sm(-0.6,1.4,ob)+0.04,rn,al)
     h,nn,c = bitir(rng,y,(0.478,0.392,0.268),0.92); c = np.where(al[...,None] > 0,rn*(c.mean(-1,keepdims=True)/0.38)**0.6,c); O.append((h,nn,c,ob))
     # 3: taşlı döküntü: iri kesek, taş
     rng = np.random.default_rng(2904); ob = fbm(rng,2,6,0.4); y = Yer(fbm(rng,2,9,1.0)*4.0+fbm(rng,14,160,0.75)*0.55); yapi(rng,y,sm(-1.0,1.4,ob)+0.10,120,520,2300,110,(14,32),(6,17)); O.append((*bitir(rng,y,(0.492,0.386,0.262),0.90),ob))
