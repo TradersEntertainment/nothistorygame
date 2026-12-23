@@ -14,22 +14,22 @@ static var _onbellek := {}
 # Bütün renkler GUN satırından türer (SARTNAME §4; duvarlarla aynı kaynak). Burada yalnız biçim sayıları var, renk yok:
 # hale güneş çevresi, ates ufuktaki sıcak kuşak, kume/sirus/obek/tavan bulut örtüsü, pus_boy ufuk pusunun inceliği, kayma şeridin başlangıç yönü, isik bulutun güneş payı
 const BICIM := {
-	"sabah": {"hale": .55, "ates": .50, "kume": .85, "sirus": .48, "obek": .25, "pus_boy": 9.0, "kayma": 0.3125},
-	"gunduz": {"hale": .38, "ufuk_isi": .42, "tepe_k": .90, "doygun": 1.30, "kume": 1.0, "isik": .45, "golge_k": 1.12, "golge_mavi": 1.6, "sirus": .24, "pus_boy": 10.0, "pus_mavi": .85, "kayma": 0.6420},
+	"sabah": {"hale": .55, "ates": .50, "kume": .85, "sirus": .48, "obek": .45, "pus_boy": 9.0, "kayma": 0.9800},
+	"gunduz": {"hale": .38, "ufuk_isi": .42, "tepe_k": .90, "doygun": 1.42, "kume": 1.0, "isik": .45, "golge_k": 1.12, "golge_mavi": 1.6, "sirus": .52, "obek": .12, "pus_boy": 10.0, "pus_mavi": .85, "kayma": 0.3180},
 	"gunduz_duman": {"hale": .55, "ates": .20, "kume": .55, "sirus": .35, "pus_boy": 5.0, "kayma": 0.0000},
-	"ikindi": {"hale": .55, "ates": .40, "kume": 1.0, "sirus": .50, "pus_boy": 10.0, "kayma": 0.5625},
+	"ikindi": {"hale": .55, "ates": .40, "kume": 1.0, "sirus": .50, "obek": .30, "pus_boy": 10.0, "kayma": 0.5625},
 	"aksam": {"hale": 1.2, "ates": .80, "kume": .95, "sirus": .80, "obek": .75, "pus_boy": 7.0, "kayma": 0.4375},
-	"gece": {"hale": .42, "tepe_k": .28, "kume": .75, "sirus": .60, "yildiz": 1.0, "pus_boy": 9.0, "kayma": 0.8750, "isik": .13},
+	"gece": {"hale": .42, "tepe_k": .28, "kume": .75, "sirus": .60, "yildiz": 1.0, "obek": .26, "pus_boy": 9.0, "kayma": 0.8750, "isik": .13},
 	"firtina": {"golge_k": .62, "tavan": 1.0, "isik": .47, "pus_boy": 9.0},
 }
 const SU := {
-	"gunduz": {"tepe_boy": .34, "gok_dik": 6.2, "gunes_yolu": .55, "glint": .8}, "ikindi": {"gok_dik": 3.4}, "sabah": {"gok_dik": 3.0},   # yalnız sayılar; suyun kendi rengi bütün saatlerde aynıdır, ışığı GUN satırı verir
-	"gece": {"gunes_yolu": .8, "glint": .5, "govde_isik": .60},
+	"gunduz": {"tepe_boy": .52, "gok_dik": 6.2, "gunes_yolu": .55, "glint": 1.5, "leke_guc": .35, "alan_guc": .60}, "ikindi": {"gok_dik": 3.4, "leke_guc": .5}, "sabah": {"gok_dik": 3.0, "leke_guc": .5}, "aksam": {"leke_guc": .55}, "gunduz_duman": {"leke_guc": .5}, "duman": {"leke_guc": .5},   # yalnız sayılar; suyun kendi rengi bütün saatlerde aynıdır, ışığı GUN satırı verir
+	"gece": {"gunes_yolu": .8, "glint": .5, "govde_isik": .60, "alan_guc": .70, "yol_orta": 1.9, "yol_yakin": .62},
 	"firtina": {"firtina": 1.0, "dalga_olcek": 2.6, "dalgacik": 1.25, "gunes_yolu": .6, "glint": .0},
 }
 # Ortam küpü çarpanı: gri kartla (deneme/gri.gd, 26 yön) bugünkü gökle eşitlendi; ekrandaki göğü değiştirmez. Gök renkleri değişirse yeniden ölçülmeli.
 const ORTAM := {"sabah": Vector3(1.050, 1.050, 1.050), "gunduz": Vector3(0.650, 0.874, 1.246), "duman": Vector3(0.970, 0.970, 0.970), "ikindi": Vector3(1.010, 1.010, 1.010), "aksam": Vector3(1.398, 1.398, 1.398), "gece": Vector3(0.45, 0.47, 0.66), "firtina": Vector3(2.198, 2.198, 2.198)}
-const BULUT_YANSIMA := "Ly8FACsyBAAaFAIANgkAADQFAAAsAwAAGAIAAC8FAAAuBQAACwEAAAEAAAAHAAAAGAIBAAwRDwEFMy8CFTIkAQ0eFQECDQUACh4EABwvBQAtUQwANlgSAUwwDgEjKzQDBzZJAw0lIAEpDAQAWw0AADgJAAAKAgAAAAAAAAAAAAAAAAAAAAAAAAABAAADDgEADCIDAAgcBQABLiEBBUpGAxw7KwI0GAgAYRwBAE4iAQA9FgEAOQwAACcEAAAsBAAAIwMAACEEAAAqEQEAIRMCABkjBwAYOQ4ABRkGAAIDAAAVCwAAKxAAABMDAAASAQAAHQMAABUYBgApWxUBMVIRAQ=="     # bulut.py yazar: şeridin 64 yön × 4 yükseklik örtüsü
+const BULUT_YANSIMA := "M3kMACtjCQAbGAIANgkBADUFBgEtAxACGgMJATEQBwAuJhYBDCgnAgEdIQEHBQQAGQMBAA0UDwEFLjMCFjQvAg0iFwEBBQMADQoAADU4AwA+bg0AQpAVAVlWEQEoMDUDBzZJBA0pIgEsDwYAXg4EAToJFgQKAhUEAAkOAQAePAMAIEEEAB8tAgAOEAEDFAMADScEAAohBwACNSQBBUg5AhxAIgE2NhABakgHAFU8EwJFLRYDOxYIASoSHAEtHzwDJRsuAiIPEAErEwIAKRcCACAoCAAaOg4ABRkGAAIDBQEXDBoDLhElBRQEDwIVAQEAIgQAACUjBgA0aBYBMGkTAQ=="     # bulut.py yazar: şeridin 64 yön × 4 yükseklik örtüsü
 const SIG := Color("2b706c"); const DERIN := Color("0c3943")      # Haliç suyunun kendi rengi
 static var son := 1.0      # KARAR 2: oyunda (glow ya da adjustment açık) 1, düz Environment'ta 0; kur() ortamdan okur
 static var tablo := {}                        # P5'in gun.json'u; boşsa yol + "gun.json" okunur
@@ -154,7 +154,7 @@ static func su(m: ShaderMaterial, kip: String, gunes: DirectionalLight3D = null)
 	var c := _srgb(t); c.a = 1.0
 	m.set_shader_parameter("gok_tepe", c)
 	m.set_shader_parameter("kiyi_yansima", _srgb(((r["dolayli"] as Vector3) + (r["gun"] as Vector3) * .22) * Vector3(.30, .27, .20)))
-	for a: String in ["firtina", "dalga_olcek", "dalgacik", "gunes_yolu", "glint", "govde_isik", "gok_dik", "tepe_boy"]:
+	for a: String in ["firtina", "dalga_olcek", "dalgacik", "gunes_yolu", "glint", "govde_isik", "gok_dik", "tepe_boy", "leke_guc", "alan_guc", "yol_orta", "yol_yakin"]:
 		m.set_shader_parameter(a, SU.get(kip, {}).get(a, null))
 
 ## Sudaki ayakları, tekneleri ve iskele tablasını suya bildirir: yansımaları ve temas halkaları bunlardan hesaplanır.

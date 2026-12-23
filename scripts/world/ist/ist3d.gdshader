@@ -52,7 +52,7 @@ void fragment() {
 	vec3 a = a4.rgb * boya * (0.80 + 0.40 * COLOR.a) * (0.90 + 0.20 * ton_o) * (0.92 + 0.16 * mk.r) * (0.95 + 0.10 * mk.b) * (1.0 + (nc.b - 0.5) * 0.25 * ig);    // makro B: 2 m'lik tekrarı geniş yüzde kırar
 	a *= 1.0 + 0.07 * kenar;
 	// --- gözenek (0–13): kuytu kanalı orada kenara uzaklık taşır (0,525 = kenar); yakında keskin, uzakta mip ile yumuşak. Büyütülen 2 mm'lik doku bulanık leke kalıyordu
-	if (kat < 13.5) { float gw = mix(0.17, 0.42, smoothstep(-2.0, 1.2, lod)), gz = smoothstep(0.525 + gw, 0.525 - gw, q.a); a *= 1.0 - (kat > 9.5 && kat < 12.5 ? 0.25 : 0.50) * gz; q.a = max(q.a, 0.58); }    // yumuşak kenarlı koyu çukur; ekran türevinden eğim 2×2 piksellik basamak yapıyordu, kaldırıldı
+	if (kat < 13.5) { float gw = mix(0.17, 0.42, smoothstep(-2.0, 1.2, lod)), gz = smoothstep(0.525 + gw, 0.525 - gw, q.a); a *= 1.0 - (kat > 9.5 && kat < 12.5 ? 0.18 : 0.24) * gz; q.a = max(q.a, 0.58); }    // yumuşak kenarlı koyu çukur; ekran türevinden eğim 2×2 piksellik basamak yapıyordu, kaldırıldı
 	// --- bez dokuması (22): doku 2 mm'lik, ipi taşıyamaz. Eşit ızgara küçük tuğla gibi okunuyordu: her ip kendi tonunda, boyu içinde kalınlaşıp silinir; örgü ancak yer yer sezilir
 	vec2 ip = uv * 400.0 + (nc.rg - 0.5) * 0.45, ipn = vec2(0.0); float bez = kat > 21.5 && kat < 22.5 ? 1.0 - smoothstep(0.16, 0.46, 400.0 * max(length(u1), length(u2))) : 0.0;
 	if (bez > 0.0) {
@@ -69,7 +69,7 @@ void fragment() {
 	float syv = kat > 9.5 && kat < 12.5 ? 0.62 : 0.18; float yrt = (1.00 * (mz.g - 0.5) + 0.45 * (mk.g - 0.5)) * dik + 0.32 * (mz.b - 0.5) + 1.3 * (lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05) - 1.0) * float(!uz) + 0.7 * (cukur - 0.12) + 0.5 * (nc.b - 0.5) * (1.0 - smoothstep(3.0, 9.0, uzk));
 	float kr = clamp(kb * (1.0 + 0.9 * cukur) + 4.0 * kb * (1.0 - kb) * clamp(yrt, -0.50, 0.42) * syv - 0.14 * kenar * kb, 0.0, 1.0); kr = mix(kr, smoothstep(0.08, 0.92, kr), 0.45 * syv);
 	//}IS
-	a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);
+	a = mix(a, a * vec3(0.36, 0.31, 0.25), kr); { float kt = 0.150 + 0.060 * clamp(lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05), 0.0, 1.6); a += vec3(1.06, 1.0, 0.92) * kt * clamp(1.0 - dot(a, vec3(0.30, 0.59, 0.11)) / kt, 0.0, 1.0); }
 	float ny = clamp(nem * (1.0 + 0.9 * (mk.b - 0.5) + 0.8 * cukur), 0.0, 1.0), yer = float(kat > 17.5 && kat < 19.5), yosun = (1.0 - yer) * smoothstep(0.45, 0.95, ny + 0.35 * cukur);    // toprak ve çamurda (18, 19) nem = ıslak parıltı, yosun değil
 	a = mix(a, a * mix(vec3(0.62, 0.68, 0.50), vec3(0.60, 0.57, 0.53), yer), ny); a = mix(a, vec3(0.30, 0.34, 0.17) * (0.55 + 0.9 * lu), 0.55 * yosun);
 	// --- ıslaklık: gözenekli yüz koyulur ve doyar; su yatay yüzde ve çukurda toplanır
@@ -91,8 +91,9 @@ void fragment() {
 	// duran su çevresini yansıtır: gök payından yerel ufuk çıkar (payı g olan yerin ufku kabaca sin = √(1−g)); ufkun altında komşu yüz, üstünde gök görünür
 	float gp = clamp(COLOR.r * dun_o.x, 0.0, 1.0), uf = sqrt(1.0 - 0.96 * gp), gk = mix(smoothstep(-0.25, 0.25, Rw.y), smoothstep(uf - 0.06, uf + 0.26, Rw.y + 0.16 * (mk.b - 0.5)), gol * yer);
 	vec3 yan = mix(mix(yer_sekme * 0.5 * COLOR.g * dun_o.y, yer_sekme * 0.55 * gp, gol * yer) + yangin * COLOR.g, mix(gok_ufuk * (1.0 + 0.25 * gol), gok_ust, clamp(Rw.y * mix(1.4, 1.1, gol), 0.0, 1.0)) * mix(gp, 1.0, 0.6 * gol * yer), gk) * (F0 + (1.0 - F0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0 - 1.5 * gol) * (1.0 - pz)) * max(duz, md * 0.8) * q.a;
-	vec3 al = dog(a); float sp = mix(0.3, 0.5, su); al_l = al * (1.0 - md); f0_l = mix(vec3(0.16 * sp * sp), al, md); ao_l = mix(1.0, q.a, 0.35); dr_l = 1.0 - smoothstep(0.30, 0.94, COLOR.r + COLOR.g);    // derz, oyuk: iki payın toplamı açık yüzde 1'dir, kapandıkça düşer
-	is_l = al * isi * (1.0 - 0.75 * md) + yan;
+	yan = mix(yan, dot(yan, vec3(0.30, 0.59, 0.11)) * vec3(1.10, 1.0, 0.82), 0.85 * gol * yer);    // bulanık suyun yansıması göğün mavisini taşımaz
+	vec3 al = dog(a); float sp = mix(0.3, 0.5, su); al_l = al * (1.0 - md); f0_l = mix(vec3(0.16 * sp * sp), al, md); ao_l = mix(1.0, q.a, 0.35); is_l = al * isi * (1.0 - 0.75 * md) + yan;
+	dr_l = 1.0 - smoothstep(0.30, 0.94, COLOR.r + COLOR.g);    // derz, oyuk: iki payın toplamı açık yüzde 1'dir, kapandıkça düşer
 	ALBEDO = a; METALLIC = md; ROUGHNESS = sqrt(clamp(pz * pz + oy, 0.0, 1.0)); SPECULAR = sp;
 	//TEMAS
 	if (hata_ayikla > 0) { al_l = vec3(0.0); f0_l = vec3(0.0); is_l = dog(hata_ayikla == 1 ? COLOR.rgb : hata_ayikla == 2 ? vec3(kat / 24.0, ton_o, nem * 0.5 + gevsek) : hata_ayikla == 3 ? boya : Np * 0.5 + 0.5); }

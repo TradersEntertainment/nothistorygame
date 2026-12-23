@@ -16,6 +16,11 @@ YAMA = [
     ("(LIGHT_IS_DIRECTIONAL ? golgeli : lamba_golgeli) > 0.5 ?", "(LIGHT_IS_DIRECTIONAL ? golgeli > 0.5 : SPECULAR_AMOUNT < 0.01) ?"),
 ]
 # Kirin geniş lekesi yarıya (docs/_kanit_ist3d/BULUT_KOK.md): gölgede 4–40 cm'lik "solucan" lekeyi bu iki pay büyütüyordu. P1 kendi dosyasına alınca bu adım kendiliğinden boşa düşer.
+# Kömür tabanı: isli koyu ahşapta albedo sıfıra iniyor, renk eğrisi de sıfırı laciverte boyuyordu (kamera 6'nın sol altı, sur dibi izi, kapı içi: "siyah kıymık").
+# Gerçek kömür ışığın ≈ %4'ünü yansıtır; taban dokunun kendi pürtüğüyle oynar, isin koyuluk sırası bozulmaz.
+# Gözenek: deliğin içi doku rengi × 0,50 ile zifiri nokta ("karabiber") oluyordu; taşın koyu tonunda kalır.
+TABAN = [("a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);", "a = mix(a, a * vec3(0.36, 0.31, 0.25), kr); { float kt = 0.150 + 0.060 * clamp(lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05), 0.0, 1.6); a += vec3(1.06, 1.0, 0.92) * kt * clamp(1.0 - dot(a, vec3(0.30, 0.59, 0.11)) / kt, 0.0, 1.0); }"),
+         ("(kat > 9.5 && kat < 12.5 ? 0.25 : 0.50) * gz", "(kat > 9.5 && kat < 12.5 ? 0.18 : 0.24) * gz")]
 KIR = [("0.55 * (mk.b - 0.5)", "0.28 * (mk.b - 0.5)"), ("0.9 * (mk.g - 0.5)", "0.45 * (mk.g - 0.5)")]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
@@ -30,6 +35,9 @@ for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
         s = s.replace(a, b)
     for a, b in KIR if "//IS{" not in s else []:                                    # KARAR 4: P1 kir geçişini `IS` bloğunda baştan yazdı, bu iki pay orada yok
         assert s.count(a) + s.count(b) == 1, (ad, a)
+        s = s.replace(a, b)
+    for a, b in TABAN:
+        assert s.count(a) == 1, (ad, a, s.count(a))
         s = s.replace(a, b)
     if ad == "ist3d_kumas":
         assert s.count("g += LIGHT_COLOR * gm * (1.0 - nlp)") == 1

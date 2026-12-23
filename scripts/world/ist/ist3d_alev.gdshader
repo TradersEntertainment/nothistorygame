@@ -16,7 +16,10 @@ void vertex() {
 vec4 kare(vec2 uv, float k) {
 	k = mod(k, 8.0);
 	vec2 h = vec2(mod(k, 4.0), floor(k / 4.0));
-	return texture(alev, (h + clamp(uv, vec2(0.01, 0.005), vec2(0.99, 0.995))) / vec2(4.0, 2.0));
+	vec2 q = (h + clamp(uv, vec2(0.01, 0.005), vec2(0.99, 0.995))) / vec2(4.0, 2.0);
+	vec4 t = texture(alev, q);
+	t.a *= smoothstep(0.10, 0.46, textureLod(alev, q, 4.0).a);      // 16 piksellik ortalama: gövdeden kopan iplik gibi kıvrımlar söner, dolgun dil kalır
+	return t;
 }
 void fragment() {
 	float k = TIME * 12.0 + fa.x;

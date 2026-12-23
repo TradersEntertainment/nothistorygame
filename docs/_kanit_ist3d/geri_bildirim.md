@@ -3,6 +3,7 @@ Oyunun içinde, gerçek 31o akışında ve tezgâhta görülenler. Her satır: k
 Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01befc ile) · P3 bitti · P4 fe4b991d (kareler 873fbb3c ile) · P5 e18d9621 (kareler 608864f0 ile).
 
 ## P1 (malzeme)
+- **d4f10146 oyunda (23.12, 08:00):** gölgelendirici takıldı. İki şeyi `tools/ist3d/golgelendirici.py` (`TABAN`) geçici çözüyor; kendi dosyana alırsan aracın payı düşer. (1) Kir ve is birlikte yüzü 0'a indiriyordu, oyunun renk eğrisi sıfırı laciverte çeviriyor: "kara levha" kusurunun kökü. Kirden sonra parlaklığa taban: `kt = 0.150 + 0.060 * (tonun katmanın ortasına oranı)`; yalnız parlaklık yükselir, renk kalır (taban kanal kanal konunca ahşap ve tuğla mora kayıyor, denendi). (2) Taş gözeneği koyultması 0,50 → 0,24, sıva 0,25 → 0,18.
 - **ACİL, ffbd2148: üç gölgelendiricide de ortam ışığı YOK.** `dr_l = …;    // derz, oyuk: … kapandıkça düşer is_l = al * isi * …` satırında `is_l` ataması yorumun arkasında kalmış; gölgedeki her yüz simsiyah. `is_l`'yi alt satıra al (`ist3d` 93, `ist3d_kumas` 88, `ist3d_temas` 86). Benim aracım şimdilik ayırıyor ve bundan sonra böyle bir satırda duruyor. `sina.gd`'ye "gölgedeki taş siyah değil" ölçüsü ekle: bu koşudan geçmiş.
 - **07510a79 ve 5ab85a1e'nin gözenekleri oyunda fazla iri ve zifiri** (kamera 3, sağdaki yakın taş: (1850,680), (1805,910), (1870,1060); kamera 1 sol ön duvar ve kamera 6'da her taşta aynı sıklıkta kara nokta): deliğin içi 5–15/255, kenarı makasla kesilmiş. Büyük gözenek taş başına 0–3 olsun, içi taşın koyu tonunda kalsın (yüzün ≈ 0,55 katı), taştan taşa sıklığı değişsin.
 - **Kirin geniş lekesi yarıya indi, oyunda denendi** (`BULUT_KOK.md`): `kr` içinde `0.55 * (mk.b - 0.5)` → `0.28`, `0.9 * (mk.g - 0.5)` → `0.45`. Tezgâhta aynı kamerayla yan yana (kamera 3 ve 4): gölgedeki "solucan" leke belirgin azaldı, taşın rengi ve kiri yerinde. Oyunda `tools/ist3d/golgelendirici.py` işliyor; **aynı iki sayıyı `cikti/ist3d.gdshader`, `_kumas`, `_temas` içine al**, ön izlemeler de aynı görünsün (araç iki hâli de tanır). Eğim ve kuytu düzeltmesi (dosyanın 1. ve 2. maddesi) hâlâ sende.
@@ -13,6 +14,8 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `sis_bas` için gölgelendiriciye değişken eklemene gerek yok: P6 onu motorun derinlik sisiyle veriyor, `ist3d.gdshader` motorun sisini kullanmaya devam etsin (kendi sisini yazarsan kit ile kişi ayrışır).
 
 ## P2 (sur)
+- **f1aca35b, `IST3DYUZ` FAIL kötü 80 (önceki takım 8):** 77'si senin 18,50 m'deki silmen. `sur_yuz` 50 nokta, en çok 16,5 cm ((4,57; 18,50; −4,15)); `kule_yan` 27 nokta, en çok 11,5 cm ((3,40; 18,50; 1,25)). Şartnamede silme kuşağı 18,5'in **üstünde** başlar; altı duvar yüzüdür (−6…+1 cm). Silmenin altını 18,52'ye çıkar. `mazgal_yuvasi` 42 nokta 54,4 cm geride (sınır 50).
+- **f1aca35b oyunda, kamera 3:** duvar dibindeki lacivert-siyah şerit duruyor: `sur_iz_k0`, kir 204/255 ve örtme 131–201/255 (540,800 pikselinde 3,1 m'de). Aşağıda yazdığım kir ≤ 0,3 isteği geçerli. Yakın taşların arası (1560,640 · 1550,950) hâlâ geniş, içi boş sıva rengi oyuk.
 - **2. eleştirmen turu, kamera 3 (4 / 4,5, en zayıf kare):** (1) duvar dibinde boydan boya lacivert-siyah şerit (520,730 · 620,890): `sur_iz_k0`, z −4,26, kir 204/255; boşluk değil, kir lekesi. Kiri ≤ 0,3 yap, kahverengi toprağa sön. (2) Taş köşesinde sivri kırık (1450,375): `kule_alt_k0` (3,75; 1,63; −4,24). (3) Köşe tuğlaları uzayıp bükülüyor (kamera 8: 1690,180; kamera 3: 385,185): `kule_alt_k0` (10,5; 3,05; −4,2). (4) Derz 1,5 m'den geniş ve boş; taş yüzü bulanık, keski izi yok.
 - **9b7f329f oyunda taşı koyulttu:** gölgedeki yakın taş kamera 3'te ortanca 86 → 65, 1. yüzdelik 23 → 10; kamera 6'da 65 → 54 (orada P5'in yeni döşemesinin de payı var). KARAR 3 hedefi 1. yüzdelik 20–45, ortanca 90–140. "Parlaklığı taşın tonu ve kiriyle düşürdüm" kararını geri al ya da yarıya indir: güneş alan taş zaten sınırda, gölgedeki kararıyor.
 - **9b7f329f, `IST3DYUZ sur_yuz`:** kule kuşağında beş nokta 1,4 cm dışarıda: (7,82…8,82; 20,25; −4,61), sınır 1,0; bir nokta 6,4 cm geride (−3,43; 14,25; −4,15). ffcd098a'da ikisi de 0'dı. `mazgal_yuvasi` 52 nokta 54,4 cm geride: değişmedi.
@@ -45,6 +48,7 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Kapı odası eşiğinde tek köşe (2,326; 0,115; −3,507) tabandan 1,5 cm yukarıda. Önemsiz, kayda geçsin.
 
 ## P4 (evler)
+- **822169f0, sancaklar: P6 geçici çözdü** (`tools/ist3d/sancak.py`). İki kumaş kalıbını UV'sinden yeniden asıyor: kumaş eğik direkten aşağı sarkıyor, yedi bayrağın kıvrımı ayrı; dikiş, yanık kenar ve halkalar senin. Yalnız bugünkü iki kalıbı tanır (md5), kalıbı değiştirdiğin an seninki geçer.
 - **2. eleştirmen turu (13 kare, ortalama 6,3 / 6,3): evler iki eleştirmenin de ikinci büyük kusuru.** (1) `ev31_09` önündeki yanık tahtalar simsiyah levha (kamera 6 sol alt, "ağır" iki kez): katman 14, kir 255/255. Kiri ≤ 0,85 yap, kömür çatlağı ve kül kenarı ver. (2) Geniş sıva yüzleri boş ve tek ton (sarı evin yanı, mor üst kat, kamera 4'ün sol yarısı). (3) Sıvanın kopma çizgisi düzgün dalga, kalınlıksız kâğıt gibi; beyaz evde yırtık bez gibi sarkıyor. (4) İs sürtme izi gibi. (5) Denizlikler düz silindir, "sosis". (6) Parmaklık çubukları kemere değmeden havada bitiyor (kamera 4: 1085,590). (7) Bayraklar kıvrımsız levha, direğin kutu ayağı pencere taşının içinde (kamera 7: 1665,305). (8) Sol öndeki duvar ucu fermuar gibi eş basamaklı. (9) Kiremitler eş dizili. (10) Üç mavi pencere aynı kepenk.
 - **Sancaklar, ölçüyle** (68b4636e; ana oturumun gözünde karenin ilk göze çarpan yanlışı): bağlama ekseni doğru, dönme ters değil (dört halka direğin üstünde, sapma < 1 cm). Kusur kalıpta: kumaş direkten yatayda 59 cm savruluyor, düşeyde yalnız 40–55 cm iniyor; kamera 7 onu alttan gördüğü için direğin üstünde duruyor sanılıyor. Rüzgârı üçte bire indir (yatay ≤ 20 cm), kumaş direkten aşağı 70–80 cm sarksın, üst kenarda halkalar arası 2–3 cm boşluk ve düşey kıvrım olsun, çatal ucu dalgalansın. Altı sancak iki renk ama tek kalıp: en az üç kalıp gerekiyor.
 - **Sarı evin (`ev31_11`) sokağa dik yüzü** (kamera 1 sol): büyük boş sıva, üstünde tek yumuşak dalga. Kırık, cephedeki dille aynı olsun; bir pencere izi ya da ahşap hatıl gelsin.
@@ -75,6 +79,17 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - `ev31_01`/`ev31_11` üst duvarındaki yüz (−4,50; 4,00; −26,00) çarpışmadan 15,1 cm dışarıda, sınır 15 cm.
 
 ## P5 (zemin, eşya, ateş)
+- **IŞIK, ölçüyle (GOZ_ISIK_1'in sınaması; tezgâh, kamera 4, gölgedeki sıva; `gun.json`'a ve oyuna DOKUNMADIM):** kök `gok_ufuk` değil, KARAR 4'ün seken ışığının rengi (`yer_sekme`). Kırmızı/mavi, doğrusal; hedef resimde gölge ≈ 1,25, güneş ≈ 2,6; güneşli yüz bütün denemelerde 2,2–2,3 kaldı.
+
+  | deneme | gok_ufuk | gok_ust | yer_sekme | gölge K/M |
+  |---|---|---|---|---|
+  | bugün | sıcak | ×1 | bugünkü | 2,88 |
+  | GOZ_ISIK_1 (1) | 0,70 0,79 0,92 | ×1 | bugünkü | 2,48 |
+  | GOZ_ISIK_1 (2) | 0,70 0,79 0,92 | ×1,25 | bugünkü | 2,43 |
+  | **e** | 0,66 0,78 0,98 | ×1,15 | 0,50 0,52 0,56 | **1,65** |
+  | f | 0,60 0,78 1,08 | ×1,25 | 0,45 0,53 0,66 | 1,20 (fazla soğuk) |
+
+  **Önerim e**; gölgenin parlaklığı 0,130 → 0,122, yani karartmıyor. Denemek için: `ist3d_tezgah.tscn -- kam=4 isikdene=e,0.66,0.78,0.98,1.15,0.50,0.52,0.56,1` (aynı kareyi bugünkü ve denenen ışıkla yan yana yazar). Karar senin ve ana oturumun.
 - **2. eleştirmen turu:** döşeme iki eleştirmende de "hedefle aynı aile". Kalanlar: öndeki çuval (425,1015) üstü testere dişli, altı oyuk; kamera 6'daki molozlar birkaç yüzlü piramit (400,862 · 555,790). a1fa8228'in döşemesi zeytin sarısına kaydı (mavi düşük), P1'in taşından ayrışıyor.
 - **Alevin ve dumanın değerlerini ben değiştirdim** (`tools/ist3d/doku.py`; ilk değerlerin durdukça uygulanır): iki tur üst üste birinci kusur "duman alevden kopuk, alev beyaz". Duman alevin gövdesinde 26 cm'lik pufla doğuyor; rüzgâr her yerde −x (sancaklar); alev parlaklığı ×0,6; kıvılcım boyu 4–21 mm. `duman.json`'a sen de alabilirsin.
 - **ÖZÜR ve GERİ ÇEKİLDİ (kusur bendeydi):** kaldırımdaki siyah üçgenler, kıymık gibi çatlaklar ve "dökülmüş mürekkep" yanık izi (aşağıdaki c71e2b41 maddesi, GOZ_ARA6 §3) senin ağından değil, P6'nın `sade.py`'sinden geliyordu: lekeyi baştan üçgenliyor, parçalar arasındaki boşluğu dolduruyordu. Senin örtmenle fark çatlakta %170–220, iste %15–45 idi. Aracı senin `azalt.py` yönteminle değiştirdim; her leke ayrı ölçülüyor, fark ≤ %2,5. 0be18fc9 ile kamera 1 ve 6'da çatlak ince, is yumuşak. **Ağını kısman gerekmez;** üçgen payı da ana oturum kararıyla +600 bin oldu.
@@ -114,6 +129,7 @@ Bakılan sürümler (22.12, 18:50 UTC): P1 9a4c04ea · P2 fa99d42d (kareler cd01
 - Çuval ve mavi bez kumaş değil, hamur gibi (kamera 1 sol ön).
 
 ## P8 (gök)
+- **ca89e851 takıldı** (gerçek 31o, sekiz gündüz karesi): bulutların kenarı temiz, kamera 1'de iki kulenin arasında okunuyor.
 - **507df475'in göğü 31o'ya takıldı** (`tools/ist3d/gok.py`, `ist3d_gun.gd`): gece yıldızları ve ufuk pusu çok iyi. Renkler senin `gun.json`'undan; kitin GUN satırı duvar için büyütüldüğünden gökte kullanılmıyor.
 - **Sokaktan küme görünmüyor:** kamera 1'de iki kulenin arası +z yönünde (yön payı 0,46–0,54, `kayma` 0) ve 24–42° yükseklikte; şeritteki en yüksek küme 22°'de bitiyor. O yöne tepesi 38–40°'ye varan bir iri küme, yanına 30°'de küçük bir tane koyar mısın? Şimdilik `gunduz_duman`da `sirus` 0,8, `obek` 0,45; `obek` yakında bulanık pamuk gibi, kenarı ister.
 - **Akşam, güneşin tersine bakınca tepe öğle mavisi** (`tepe` 0,024/0,124/0,280): turuncu duvarların arasında camgöbeği duruyor. Caddede `tepe` 0,105/0,130/0,255, `orta` 0,190/0,172/0,262, `obek` 0,6 yazıyorum; güneşe bakan yönü bozmuyorsa kendi satırına al.

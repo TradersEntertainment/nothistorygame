@@ -40,6 +40,7 @@ func _ready() -> void:
 
 
 func _surus() -> void:
+	RenderingServer.render_loop_enabled = false                            # yalnız çekilen kareler çizilir (yazılım çizicisinde kare 4 sn); akış ve parçacık sürer
 	await _kur31()
 	for s: String in saatler:
 		saat_kur(ch, s)
@@ -129,10 +130,12 @@ static func saat_kur(bolum_: Node, s: String) -> void:
 func _cek(ad: String) -> void:
 	for n in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		(n as CanvasLayer).visible = false
-	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for i in 3:                                                            # kademe geçişi ve gölge haritası otursun
+		await RenderingServer.frame_post_draw
 	_n += 1
 	print("T10KARE ad=%s cizim=%d ilkel=%d" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	if shots != "":
 		get_viewport().get_texture().get_image().save_jpg(shots.path_join(ad + ".jpg"), 0.92)
+	RenderingServer.render_loop_enabled = false

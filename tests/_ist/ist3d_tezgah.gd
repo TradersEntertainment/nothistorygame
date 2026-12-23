@@ -17,12 +17,22 @@ var kit: Node3D
 var arg := {}
 
 
+## Isınma kareleri çizilmeden geçer (yazılım çizicisinde kare 3–4 sn): parçacık ve akıtma ilerler, son kareler tam çizilir
+func _isindir(n: int) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in n:
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+
+
 func _ready() -> void:
+	RenderingServer.render_loop_enabled = false
 	for a: String in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		arg[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	await get_tree().process_frame
 	await kur(Ist3d.acik("cadde"))
+	RenderingServer.render_loop_enabled = true
 	await _is()
 	get_tree().quit()
 
@@ -124,9 +134,9 @@ func _is() -> void:
 		for b: Array in liste:
 			cam.global_position = b[1]
 			cam.look_at(b[2], Vector3.UP)
-			for i in 8:
-				await get_tree().process_frame
-			await RenderingServer.frame_post_draw
+			await _isindir(int(arg.get("isin", 6)))
+			for i in 2:
+				await RenderingServer.frame_post_draw
 			if arg.has("sure"):                                               # kare süresi: sure=kare sayısı, ortanca (ms). Yazılım çizicisi: yalnız oranı anlamlı
 				var L := []
 				for i in int(arg["sure"]):
@@ -143,6 +153,25 @@ func _is() -> void:
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), (" mor=%d" % Kapsam.say(im)) if arg.has("mor") else ""])
 			if arg.has("shots"):
 				im.save_jpg(String(arg["shots"]).path_join(ad + ".jpg"), 0.92)
+			for d in String(arg.get("isikdene", "")).split(";", false):          # ışık denemesi: ad,ufuk r,g,b,tepe çarpanı,yer r,g,b,güneş çarpanı;…
+				var v := d.split(",")
+				var f := Array(v).map(func(x): return float(x))
+				var eski := {}
+				for mt in Ist3d.GOLGELENDIRICI:
+					var m := Ist3d.malzeme(mt) as ShaderMaterial
+					eski[mt] = {}
+					for k in ["gok_ufuk", "gok_ust", "yer_sekme", "gunes_carpan"]:
+						eski[mt][k] = m.get_shader_parameter(k)
+					m.set_shader_parameter("gok_ufuk", Vector3(f[1], f[2], f[3]))
+					m.set_shader_parameter("gok_ust", eski[mt]["gok_ust"] * f[4])
+					m.set_shader_parameter("yer_sekme", Vector3(f[5], f[6], f[7]))
+					m.set_shader_parameter("gunes_carpan", eski[mt]["gunes_carpan"] * f[8])
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg(String(arg["shots"]).path_join("%s_%s.jpg" % [ad, v[0]]), 0.92)
+				for mt in Ist3d.GOLGELENDIRICI:
+					for k in eski[mt]:
+						(Ist3d.malzeme(mt) as ShaderMaterial).set_shader_parameter(k, eski[mt][k])
 
 
 ## Kare süresinin payları: her satırda bir şey kapatılır, ortanca süre yazılır, geri açılır (yazılım çizicisi: oran anlamlı)

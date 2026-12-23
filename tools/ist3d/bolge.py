@@ -10,6 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade
+import sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -35,6 +36,16 @@ def dizim(p, ad):
     return j["ornek"]
 
 
+def sade_sakla(a, m):
+    """sadeleşmiş leke ara klasörde saklanır (aynı teslim yeniden takılırken 30 sn yerine 3 sn). Anahtar: teslim dosyası + sade.py"""
+    y = f"{ARA}/_sade_{m}_{hashlib.md5(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sade.py'), 'rb').read()).hexdigest()[:8]}.npz"
+    if not os.path.exists(y):
+        q = sade(a)
+        np.savez(y, **{k: v for k, v in q.items() if isinstance(v, np.ndarray)})
+    n = np.load(y)
+    return {**a, **{k: n[k] for k in n.files}}
+
+
 _ag = {}
 def ag(ad, k):
     q = PARCA[ad]["kademe"].get(k)
@@ -48,7 +59,7 @@ def ag(ad, k):
         KAYNAK[q["dosya"]] = {"paket": PARCA[ad]["paket"], "md5": m, "ucgen": int(q["ucgen"])}
         _ag[ad, k] = oku(y)
         if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: örtmesi en çok %2,5 bozulur (sade.py ölçer)
-            _ag[ad, k] = sade(_ag[ad, k])
+            _ag[ad, k] = sade_sakla(_ag[ad, k], m)
     return _ag[ad, k]
 
 
@@ -406,10 +417,20 @@ for e in EV:
         G.setdefault("golge_ev", []).append(tasi(ag(e, "g"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1))))
 SANCAK = [o for ad, o in OD.items() if ad not in EV] if "p4" not in EKSIK else []
 SANCAK = [o for o in dizim("p4", "dizim_ev31.json") if o["ad"] not in EV] if SANCAK else []
+def sancak_ag(o, no):
+    """ev sancağı: P4'ün eski kalıbıysa bezi aşağı sarkıtılır (sancak.py), değilse olduğu gibi. Dönen: (ağ, yerel hâli)"""
+    a, q = ag(o["ad"], "k0"), PARCA[o["ad"]]
+    if sancak.tanir(q["dizin"] + "/" + q["kademe"]["k0"]["dosya"]):
+        a = sancak.sark(a, no, -np.sign(np.sin(np.radians(o.get("donus_y", 0)))))        # rüzgâr −x: dumanla bir
+    return tasi(a, o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)), o.get("ton", .5))
+
+
 for m in ("kumas", "kit", "temas"):
     L_ = [o for o in SANCAK if PARCA[o["ad"]].get("malzeme", "kit") == m]
     if m == "kumas" and "p2" not in EKSIK and all(len(ornek(o, "k0")["I"]) == len(ornek(o, "k1")["I"]) for o in L_):      # kule sancakları da aynı çizimde (22 m yukarıda: sokaktan hep k1'di)
-        dugum("ev_sancak_kumas", [ornek(o, "k0") for o in L_] + [ornek(yerinde(f"kule31_{yan}_sancak"), "k1") for yan in ("sag", "sol")], m, grup="ev")
+        BEZ = [sancak_ag(o, i) for i, o in enumerate(L_)]
+        G.setdefault("golge_ev", []).extend(sancak.govde(b_) for b_ in BEZ)                 # sancağın da gölgesi düşer
+        dugum("ev_sancak_kumas", BEZ + [ornek(yerinde(f"kule31_{yan}_sancak"), "k1") for yan in ("sag", "sol")], m, grup="ev")
         continue
     if m == "kumas" and "p2" not in EKSIK:
         kademeli("kule_sancak", [yerinde(f"kule31_{yan}_sancak") for yan in ("sag", "sol")], "kumas", grup="sur")
