@@ -75,6 +75,39 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, k], 0.92)
+		if OS.has_environment("BAK"):
+			_bak(cam, b, OS.get_environment("BAK").split_floats(","))
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit()
+
+
+## BAK=x0,y0,x1,y1[,en çok uzaklık] : kare içindeki bölgeye düşen düğümler (kusurun sahibi kim?)
+func _bak(cam: Camera3D, b: Node, r: PackedFloat64Array) -> void:
+	var kutu := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
+	var uz := r[4] if r.size() > 4 else 200.0
+	for n in b.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.is_visible_in_tree():
+			continue
+		var yer: Array = []
+		if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			var mm := (g as MultiMeshInstance3D).multimesh
+			var c := mm.mesh.get_aabb().get_center() if mm.mesh != null else Vector3.ZERO
+			for i in mm.instance_count:
+				yer.append(g.global_transform * (mm.get_instance_transform(i) * c))
+		else:
+			yer.append(g.global_transform * g.get_aabb().get_center())
+		var say := 0
+		var en := 1e9
+		for p: Vector3 in yer:
+			if not cam.is_position_behind(p) and kutu.has_point(cam.unproject_position(p)) and cam.global_position.distance_to(p) < uz:
+				say += 1
+				en = minf(en, cam.global_position.distance_to(p))
+		if say > 0:
+			var m: Mesh = null
+			if g is MeshInstance3D:
+				m = (g as MeshInstance3D).mesh
+			elif g is MultiMeshInstance3D:
+				m = (g as MultiMeshInstance3D).multimesh.mesh
+			print("BAK %6.1f m x%d %s %s %s" % [en, say, g.get_class(), b.get_path_to(g), m.get_aabb().size if m != null else Vector3.ZERO])

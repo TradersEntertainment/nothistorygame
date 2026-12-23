@@ -27,10 +27,12 @@ static func var_mi() -> bool:
 
 
 static func malzeme(kume: String) -> Material:
-	if kume == "mevzi_esya":
-		return TAS.malzeme(kume)
 	if not _mal.has(kume):
-		_mal[kume] = ISIK.malzeme(load(YOL + kume + "_renk.webp"), load(YOL + kume + "_orm.webp"), load(YOL + kume + "_normal.jpg"))
+		if TAS.var_mi(kume):            # dökümhanenin kümeleri (eşya, dev top): aynı doku, mevzinin kendi malzemesi
+			_mal[kume] = ISIK.malzeme(load(TAS.YOL + kume + "_renk.jpg"), load(TAS.YOL + kume + "_orm.jpg"), load(TAS.YOL + kume + "_normal.jpg"))
+		else:
+			_mal[kume] = ISIK.malzeme(load(YOL + kume + "_renk.webp"), load(YOL + kume + "_orm.webp"), load(YOL + kume + "_normal.jpg"))
+		ISIK.ortakla(_mal[kume])
 	return _mal[kume]
 
 
@@ -128,6 +130,7 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 	kok.tambur = _coklu(yakin, "Bocurgat")
 	_zemin(yakin)
 	for n in yakin.get_children():
+		(n as GeometryInstance3D).lod_bias = 6.0
 		(n as GeometryInstance3D).visibility_range_end = UZAK
 		(n as GeometryInstance3D).visibility_range_end_margin = 4.0
 	# --- uzak düzey
@@ -237,7 +240,8 @@ static func yer_malzeme(kenar: bool, duz := false) -> ShaderMaterial:
 	if not _mal.has(ad):
 		var m: ShaderMaterial = ISIK.malzeme(null, null, null)
 		if not _yer_kod.has(kenar):
-			var k := ISIK.KOD
+			var ortak := not OS.has_environment("GDERI_ISIK0")
+			var k := ISIK.KOD_ORTAK if ortak else ISIK.KOD
 			k = k.replace("uniform vec3 ton = vec3(1.0);", KOD_YER_UST + "uniform vec3 ton = vec3(1.0);")
 			k = k.replace("void fragment() {", KOD_YER + "void fragment() {\n\tvec3 yo; vec3 yr; vec3 yn; float yk; yer(yo, yr, yn, yk);")
 			k = k.replace("vec3 o = texture(orm, UV).rgb;", "vec3 o = yo;")
@@ -256,6 +260,74 @@ static func yer_malzeme(kenar: bool, duz := false) -> ShaderMaterial:
 		m.set_shader_parameter("alan", YER_ALAN)
 		_mal[ad] = m
 	return _mal[ad]
+
+
+## Mevzinin çevresindeki ova: aynı dört katmanlı zemin, kenarı 34 m boyunca yama yama söner; düz, dokusuz ovanın üstüne tek saydam çizim.
+## `m` topun kökü (y 0), `yuk` ova yüksekliği (x, z → y). Mevzinin opak zemininin altı boş bırakılır.
+const OVA := Rect2(-78, -66, 156, 112)
+
+static func ova_ortu(ebeveyn: Node3D, m: Vector3, yuk: Callable) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ad := 4.0
+	var nx := int(OVA.size.x / ad)
+	var nz := int(OVA.size.y / ad)
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := OVA.position.x + i * ad
+			var z := OVA.position.y + j * ad
+			st.set_normal(Vector3.UP)
+			st.set_tangent(Plane(1, 0, 0, 1))
+			st.set_uv(Vector2(x, z) * 0.1)
+			st.add_vertex(Vector3(x, float(yuk.call(m.x + x, m.z + z)) - m.y + 0.035, z))
+	for j in nz:
+		for i in nx:
+			var k := Rect2(OVA.position + Vector2(i, j) * ad, Vector2.ONE * ad)
+			if Rect2(-13.4, -11.4, 26.8, 26.8).encloses(k):
+				continue
+			var a := j * (nx + 1) + i
+			for q: int in [a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1]:
+				st.add_index(q)
+	var mi := _ekle(ebeveyn, st.commit(), ova_malzeme(), "OvaOrtu", false)
+	mi.position = m
+	mi.visibility_range_end = 260.0
+
+
+## Çukurun malzemesi: mevzinin toprağı, dünya koordinatında; köşe rengi dibi koyultur
+static func cukur_malzeme() -> ShaderMaterial:
+	if not _mal.has("cukur"):
+		var y := yer_malzeme(false, true)
+		var m: ShaderMaterial = ISIK.malzeme(null, null, null)
+		for a: String in ["katman", "katman_n", "maske", "iz", "alan"]:
+			m.set_shader_parameter(a, y.get_shader_parameter(a))
+		var s := Shader.new()
+		var k := y.shader.code
+		k = k.replace("yp = VERTEX; yny = NORMAL;", "yp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; yny = normalize(mat3(MODEL_MATRIX) * NORMAL);")
+		k = k.replace("vec3 a0 = yr * ton;", "vec3 a0 = yr * ton * COLOR.rgb;")
+		s.code = k
+		m.shader = s
+		_mal["cukur"] = m
+	return _mal["cukur"]
+
+
+static func ova_malzeme() -> ShaderMaterial:
+	if not _mal.has("ova"):
+		var y := yer_malzeme(true, true)
+		var m: ShaderMaterial = ISIK.malzeme(null, null, null)
+		for a: String in ["katman", "katman_n", "maske", "iz"]:
+			m.set_shader_parameter(a, y.get_shader_parameter(a))
+		var s := Shader.new()
+		var k := y.shader.code
+		k = k.replace("dk / 3.4 +", "dk / 34.0 +")
+		k = k.replace("al = max(al, smoothstep(0.03, 0.22, yp.y)) * smoothstep(0.0, 0.6, dk);",
+			"al *= smoothstep(0.0, 6.0, dk) * mix(0.62, 1.0, smoothstep(0.30, 0.62, l3 * 0.6 + l1 * 0.5));")
+		k = k.replace("smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)", "smoothstep(0.42, 0.72, l1 * 0.55 + l3 * 0.6) * 0.9")
+		s.code = k
+		m.shader = s
+		m.set_shader_parameter("alan", Vector4(OVA.position.x, OVA.position.y, OVA.size.x, OVA.size.y))
+		m.render_priority = -2
+		_mal["ova"] = m
+	return _mal["ova"]
 
 
 static func _tek_renk(r: Color) -> ImageTexture:
@@ -416,7 +488,10 @@ static func top_giydir(kizak: Node3D, pivot: Node3D) -> bool:
 			if String(n.name).begins_with("dev_gulle"):       # yedek gülleler mevzinin yatağında kullanılır (GULLE)
 				s.remove_child(n)
 				n.free()
-		TAS.giydir(s, q[1])
+		for n in ([s] + s.find_children("*", "MeshInstance3D", true, false)):
+			if n is MeshInstance3D:
+				(n as MeshInstance3D).material_override = malzeme(q[1])
+				(n as MeshInstance3D).lod_bias = 24.0      # otomatik ayrıntı düşürme yakında bile namlu dudağını köşeli kırıyordu; uzakta _k1 var
 		(q[0] as Node3D).add_child(s)
 		if k1:
 			for n in ([s] + s.find_children("*", "MeshInstance3D", true, false)):
@@ -424,7 +499,7 @@ static func top_giydir(kizak: Node3D, pivot: Node3D) -> bool:
 					(n as MeshInstance3D).visibility_range_end = UZAK
 					(n as MeshInstance3D).visibility_range_end_margin = 4.0
 			var u := TAS.ag("dev_top_k1", q[1] + "_k1")
-			var mi := _ekle(q[0], u, TAS.malzeme(q[1]), q[1] + "_k1")
+			var mi := _ekle(q[0], u, malzeme(q[1]), q[1] + "_k1")
 			mi.visibility_range_begin = UZAK
 			mi.visibility_range_begin_margin = 4.0
 	return true
@@ -435,6 +510,213 @@ static func komsu(ebeveyn: Node3D, xf: Transform3D, iri: bool, sira: int) -> Mes
 	var mi := _ekle(ebeveyn, ag("bat_uzak", "KomsuB" if iri else ("KomsuA" if sira % 2 == 0 else "KomsuC")), malzeme("bat_uzak"), "Komsu%d" % sira)
 	mi.transform = xf
 	return mi
+
+
+## Komşu bataryanın ateşi (siege_field._fire): namluda kısa parlama, ağızdan ileri fışkırıp yere yayılan ve dağılan yumuşak barut dumanı,
+## birkaç ince kıvılcım. Eskiden köşeli küreler, iri kutu parçalar ve dikdörtgen kıvılcımlardı.
+static func ates(ebeveyn: Node3D, agiz: Vector3, yon: Vector3, iri: bool) -> bool:
+	if not var_mi() or not ResourceLoader.exists(YOL + "bat_duman.webp"):
+		return false
+	var o := 1.0 if iri else 0.72
+	var ton := Color(0.30, 0.30, 0.36) if _gece_mi(ebeveyn) else Color(0.93, 0.90, 0.84)
+	# duman: ileri bulut + yerde sürünen perde
+	for q: Array in [[22, 5.0, 11.0, 16.0, 1.5, 6.5, 0.25], [14, 1.2, 3.4, 70.0, 2.2, 8.5, 0.12]]:
+		var p := _zerre(ebeveyn, agiz + yon * 0.6, int(q[0]), _duman_mal(), float(q[4]) * 2.0 * o, float(q[5]))
+		p.direction = yon + Vector3(0, 0.08, 0)
+		p.spread = q[3]
+		p.initial_velocity_min = float(q[1]) * o
+		p.initial_velocity_max = float(q[2]) * o
+		p.damping_min = 2.4
+		p.damping_max = 4.2
+		p.gravity = Vector3(0.12, q[6], 0)
+		p.anim_offset_max = 0.99
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.angular_velocity_min = -6.0
+		p.angular_velocity_max = 6.0
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.25
+		var c := Curve.new()
+		c.max_value = 3.2
+		c.add_point(Vector2(0, 0.45))
+		c.add_point(Vector2(0.18, 1.35))
+		c.add_point(Vector2(1, 3.0))
+		p.scale_amount_curve = c
+		p.color_ramp = _rampa([[0.0, Color(1.0, 0.72, 0.38, 0.0)], [0.02, Color(1.0, 0.72, 0.38, 0.9)], [0.09, Color(ton.r, ton.g, ton.b, 0.85)], [0.45, Color(ton.r, ton.g, ton.b, 0.5)], [1.0, Color(ton.r, ton.g, ton.b, 0.0)]])
+	# namlu parlaması ve kıvılcım: yumuşak nokta, ekleyerek
+	var f := _zerre(ebeveyn, agiz + yon * 0.5, 5, _parlak_mal(), 2.6 * o, 0.16)
+	f.direction = yon
+	f.spread = 10.0
+	f.initial_velocity_min = 4.0
+	f.initial_velocity_max = 14.0
+	f.color_ramp = _rampa([[0.0, Color(1.0, 0.88, 0.6, 1.0)], [1.0, Color(1.0, 0.4, 0.1, 0.0)]])
+	var k := _zerre(ebeveyn, agiz + yon * 0.8, 18, _parlak_mal(), 0.10, 0.9)
+	k.direction = yon + Vector3(0, 0.15, 0)
+	k.spread = 22.0
+	k.initial_velocity_min = 8.0
+	k.initial_velocity_max = 20.0
+	k.damping_min = 3.0
+	k.damping_max = 7.0
+	k.gravity = Vector3(0, -7.0, 0)
+	k.color_ramp = _rampa([[0.0, Color(1.0, 0.86, 0.55, 1.0)], [0.6, Color(1.0, 0.5, 0.15, 0.9)], [1.0, Color(0.8, 0.2, 0.05, 0.0)]])
+	return true
+
+
+static func _gece_mi(n: Node) -> bool:
+	var w := n.get_viewport().world_3d if n.is_inside_tree() else null
+	var e: Environment = w.environment if w != null else null
+	return e != null and e.background_mode == Environment.BG_SKY and e.sky != null and e.sky.sky_material is ProceduralSkyMaterial \
+		and (e.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color.get_luminance() < 0.25
+
+
+static func _zerre(ebeveyn: Node3D, yer: Vector3, sayi: int, mal: Material, boy: float, omur: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * boy
+	q.material = mal
+	p.mesh = q
+	p.amount = sayi
+	p.lifetime = omur
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ebeveyn.add_child(p)
+	p.global_position = yer
+	p.emitting = true
+	p.get_tree().create_timer(omur + 0.5).timeout.connect(p.queue_free)
+	return p
+
+
+static func _rampa(l: Array) -> Gradient:
+	var r := Gradient.new()
+	r.set_offset(0, l[0][0])
+	r.set_color(0, l[0][1])
+	r.set_offset(1, l[-1][0])
+	r.set_color(1, l[-1][1])
+	for i in range(1, l.size() - 1):
+		r.add_point(l[i][0], l[i][1])
+	return r
+
+
+static func _duman_mal() -> StandardMaterial3D:
+	if not _mal.has("ates_duman"):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(YOL + "bat_duman.webp")
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.particles_anim_h_frames = 2
+		m.particles_anim_v_frames = 2
+		m.particles_anim_loop = false
+		_mal["ates_duman"] = m
+	return _mal["ates_duman"]
+
+
+static func _parlak_mal() -> StandardMaterial3D:
+	if not _mal.has("ates_parlak"):
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		g.gradient = _rampa([[0.0, Color(1, 1, 1, 1)], [0.35, Color(1, 1, 1, 0.55)], [1.0, Color(1, 1, 1, 0)]])
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = g
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_mal["ates_parlak"] = m
+	return _mal["ates_parlak"]
+
+
+## Hücum ovasındaki topların toprak tabyası (assault._earthwork'un düz kutuları yerine): yay biçiminde yığın, uçları söner, üstünde
+## altı örme sepet; ortası (namlunun önü) alçak. Yerel -z sura bakar.
+static func tabya(ebeveyn: Node3D, tohum := 0) -> bool:
+	if not var_mi():
+		return false
+	var g := FastNoiseLite.new()
+	g.seed = 1453 + tohum
+	g.frequency = 0.35
+	var c := Curve3D.new()
+	for q: Array in [[Vector3(-8.4, 0, -1.6), Vector3(0.4, 0, -2.2)], [Vector3(-6.0, 0, -7.1), Vector3(1.7, 0, -1.0)], [Vector3(0, 0, -8.4), Vector3(2.6, 0, 0)],
+			[Vector3(6.0, 0, -7.1), Vector3(1.7, 0, 1.0)], [Vector3(8.4, 0, -1.6), Vector3(0.4, 0, 2.2)]]:
+		c.add_point(q[0], -q[1], q[1])
+	var boy := c.get_baked_length()
+	var kes := [-1.9, -1.35, -0.8, -0.25, 0.3, 0.9, 1.5, 2.1]
+	var yuk := [-0.08, 0.5, 1.15, 1.62, 1.6, 1.1, 0.45, -0.08]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var N := 30
+	for i in N + 1:
+		var s := boy * i / N
+		var p := c.sample_baked(s)
+		var d := (c.sample_baked(minf(s + 0.1, boy)) - c.sample_baked(maxf(s - 0.1, 0.0))).normalized()
+		var y := Vector3(d.z, 0, -d.x)                         # sura bakan yan
+		var uc := smoothstep(0.0, 2.6, minf(s, boy - s))
+		var orta := 1.0 - 0.42 * (1.0 - smoothstep(0.7, 2.0, absf(p.x)))       # mazgal: namlunun önü alçak
+		for k in kes.size():
+			var v := p + y * float(-kes[k]) * (0.6 + 0.4 * uc) + Vector3(g.get_noise_2d(s, k * 3.0), 0, g.get_noise_2d(s + 40.0, k * 3.0)) * 0.35
+			v.y = float(yuk[k]) * uc * orta * (1.0 + g.get_noise_2d(s * 0.6, 90.0) * 0.3) + g.get_noise_2d(v.x * 2.0, v.z * 2.0) * 0.16 * uc if yuk[k] > 0.0 else -0.08
+			st.add_vertex(v)
+	var n := kes.size()
+	for i in N:
+		for k in n - 1:
+			var a := i * n + k
+			for q: int in [a, a + 1, a + n, a + 1, a + n + 1, a + n]:
+				st.add_index(q)
+	st.generate_normals()
+	var ag_ := st.commit()
+	var yon: PackedVector3Array = ag_.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	if yon[(N / 2) * n + 3].y < 0.0:
+		ag_ = _ters(ag_)
+	_ekle(ebeveyn, ag_, yer_malzeme(false, true), "Tabya")
+	var l: Array = []
+	for i in 6:
+		var x: float = [-5.0, -3.75, -2.5, 2.5, 3.75, 5.0][i]
+		var z := -8.25 + absf(x) * absf(x) * 0.045
+		l.append([["SepetOrta", "SepetOrta2"][i % 2], Transform3D(Basis.from_euler(Vector3(g.get_noise_1d(i * 9.0) * 0.12, i * 1.7, g.get_noise_1d(i * 9.0 + 50.0) * 0.12)) * Basis.from_scale(Vector3(0.9, 0.72, 0.9)), Vector3(x, 1.12, z))])
+	_ekle(ebeveyn, _birlestir("bat_sepet", l), malzeme("bat_sepet"), "TabyaSepet")
+	return true
+
+
+## Ovadaki gülle çukuru (siege_field._no_mans_land): düzensiz kenarlı, kabarık toprak halkası ve koyu dibi olan tek ağ, birim yarıçap.
+## Renk köşede; dış kenar yerin altına iner, ova ile sert çizgi yapmaz.
+static func cukur_ag() -> ArrayMesh:
+	if _ag.has("cukur"):
+		return _ag["cukur"]
+	var g := FastNoiseLite.new()
+	g.seed = 29
+	g.frequency = 0.9
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var N := 20
+	# [yarıçap, yükseklik, renk]
+	var h := [[0.0, 0.015, Color(0.36, 0.34, 0.32)], [0.38, 0.03, Color(0.42, 0.40, 0.37)], [0.66, 0.11, Color(0.62, 0.59, 0.55)], [0.84, 0.21, Color(0.92, 0.89, 0.84)], [1.02, 0.12, Color(0.88, 0.86, 0.80)], [1.34, -0.05, Color(0.80, 0.80, 0.72)]]
+	for i in h.size():
+		for k in N + 1:
+			var a := TAU * (k % N) / N
+			var d := Vector2(cos(a), sin(a))
+			var n := g.get_noise_3d(d.x * 1.4, d.y * 1.4, i * 0.35)
+			var n2 := g.get_noise_3d(d.x * 4.0, d.y * 4.0, 7.0 + i)
+			var r: float = h[i][0] * (1.0 + 0.34 * n + 0.16 * n2)
+			var y: float = h[i][1] + (0.10 * n2 + 0.05 * n) * (1.0 if i in [2, 3, 4] else 0.0)
+			st.set_smooth_group(0)
+			st.set_color((h[i][2] as Color).darkened(clampf(0.12 - n2 * 0.35, 0.0, 0.3)))
+			st.set_uv(d * r)
+			st.set_tangent(Plane(1, 0, 0, 1))
+			st.add_vertex(Vector3(d.x * r, y, d.y * r))
+	for i in h.size() - 1:
+		for k in N:
+			var a := i * (N + 1) + k
+			var b := a + N + 1
+			for t: int in ([a, b, b + 1, a, b + 1, a + 1] if i > 0 else [a, b, b + 1]):
+				st.add_index(t)
+	st.generate_normals()
+	_ag["cukur"] = st.commit()
+	return _ag["cukur"]
 
 
 ## Oyuncunun tokmak sehpası: cannon_crew'un ince direklerini gizler, yerine yontma sehpa koyar (tokmak ve alma yeri ona dokunmaz).
@@ -593,7 +875,7 @@ class Kok extends Node3D:
 		_alev.append(a)
 		var l := OmniLight3D.new()
 		l.position = yer + Vector3(0, 2.62, 0)
-		l.light_color = Color("ff9a40")
+		l.light_color = Color("ffae58")
 		l.omni_range = 9.5
 		l.set_meta("base", 0.0)
 		l.light_energy = 0.0

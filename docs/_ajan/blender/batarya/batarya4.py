@@ -23,7 +23,7 @@ def _dilim(o, x0, x1, z0, z1, orta):
 def doseme(orta):
     """34 enine kalas; aynı tohumla iki kez kurulur: orta=1 yalnız |x|<1,2 ve |z|<4,35 (az doku), orta=0 kalanı"""
     def f():
-        rng = random.Random(611); m1 = giydir(lambda: mese2("6a5338",gri=0.75,halka=1.5,camur=0.,ad="dos1",pah=0.007,eski=0.95,ton=1.6,yarik=0.02),_dos_ek()); D = demir2("37332f",ol=1.0,pas=0.7,ad="dciv"); z = DZ0; i = 0; k0 = RND.getstate()
+        rng = random.Random(611); m1 = giydir(lambda: mese2("6a5338",gri=0.48,agar=0.72,halka=1.5,camur=0.,ad="dos1",pah=0.007,eski=0.95,ton=1.6,yarik=0.02,balta=0.55),_dos_ek()); D = demir2("37332f",ol=1.0,pas=0.7,ad="dciv"); z = DZ0; i = 0; k0 = RND.getstate()
         with kok():
             while z < DZ1-0.12:
                 b = rng.uniform(0.29,0.40); b = DZ1-z if DZ1-z-b < 0.2 else b; L = 2*DYA+rng.uniform(-0.22,0.16); xm = rng.uniform(-0.10,0.10); y = -0.030+rng.uniform(-0.005,0.005); RND.seed(9000+i); zm = z+b/2; ton = rng.random(); ry,rz = rng.uniform(-0.5,0.5),rng.uniform(-0.08,0.08); gb = rng.uniform(0.012,0.030)

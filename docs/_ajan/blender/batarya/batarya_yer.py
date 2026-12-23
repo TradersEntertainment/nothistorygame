@@ -31,7 +31,7 @@ k(M,"Hartuc",-3.80,0.655,2.03,20); k(M,"HartucYatik",-3.44,0,1.47,60); k(M,"Hart
 k(D,"Kup",-3.40,0,-2.0,30)
 for i,(x,z) in enumerate(((4.405,-1.19),(5.115,-1.19),(4.405,-0.48),(5.115,-0.48),(4.405,0.23))): k(D,("IriGulleA","IriGulleB","IriGulleC")[i%3],x,0,z,70*i)
 k(D,"IriGulleB",4.76,0.487,-0.835,140); k(D,"GulleYatagi",4.76,0,-0.48)
-k(D,"Sehpa",2.8,0,5.6); k(M,"Kova",3.62,0,5.62,40); k(M,"KovaKulp",3.62,0.282,5.62,40,-58)
+k(D,"Sehpa",2.8,0,5.6); k(M,"Kova",3.68,0,4.78,40); k(M,"KovaKulp",3.68,0.282,4.78,40,-58)
 def yasli(X,Z,ry,l):                                 # ikinci sehpa: kepçe, süpürge ve manivela kütüğe basar, sırığa yaslanır
     k(D,"Sehpa",X,0,Z,ry); c,s_ = math.cos(math.radians(ry)),math.sin(math.radians(ry))
     for p,x,z,rz in l: k(M,p,X+x*c+z*s_,0.138,Z-x*s_+z*c,ry,15.0,rz)
@@ -48,5 +48,10 @@ for p,x,z in (("KirintiTasA",5.9,-4.9),("KirintiTasB",-5.6,-4.6),("KirintiTasA",
 # --- meşaleler (gece ışığı sahnede)
 MES = ((-8.62,0,-5.28),(8.40,0,-5.22),(-6.9,0,12.15),(6.9,0,12.15))
 for i,(x,y,z) in enumerate(MES): k(D,"Mesale",x,y,z,50*i,R.uniform(-2,2),R.uniform(-2,2))
+# --- ikinci istif: sol sepet duvarının dibinde (yürüme sınırının dışı, x -11,9): sıra fıçı, örtülü çift, açık fıçı, hartuçlar, kum torbaları
+for x,y,z,ry in ((-11.88,0,-3.95,10),(-11.93,0,-3.27,95),(-11.86,0,-2.60,200),(-11.90,0.655,-3.60,50),(-11.90,0.655,-2.94,140),(-11.89,0,1.53,20),(-11.82,0,2.13,80)): k(M,"FiciKapali",x,y,z,ry)
+k(D,"Ortu",-11.86,0,1.86); k(M,"FiciAcik",-11.84,0,-1.82,40); k(M,"FiciKapak",-11.53,0.150,-1.62,150,68,0)
+for x,z,ry in ((-11.92,-1.22,0),(-11.70,-0.98,50),(-11.98,-0.80,110)): k(M,"Hartuc",x,0,z,ry)
+for x,y,z,ry in ((-11.86,0,-0.18,92),(-11.84,0,0.44,86),(-11.88,0.145,0.13,95)): k(S,"TorbaA" if y == 0 else "TorbaB",x,y,z,ry)
 def yaz(yol): json.dump({"esya":L,"mesale":[list(q) for q in MES]},open(yol,"w"),separators=(",",":"))
 if __name__ == "__main__": import sys; yaz(sys.argv[1]); print(len(L))

@@ -770,11 +770,14 @@ func _no_mans_land() -> void:
 		var r := rng.randf_range(1.2, 3.2)
 		craters.append(Scenery._t(Vector3(x, 0.0, z), Vector3(0, rng.randf() * TAU, 0), Vector3(r, 1.0, r * rng.randf_range(0.8, 1.2))))
 		ccols.append(Color("262219").lerp(Color("3a3326"), rng.randf()))
-	Scenery.scatter(self, Scenery._cyl(1.0, 0.05, 0.85, 10), craters, ccols)
-	var rims: Array = []
-	for c: Transform3D in craters:
-		rims.append(Transform3D(c.basis.scaled(Vector3(1.15, 1.0, 1.15)), c.origin + Vector3(0, -0.02, 0)))
-	Scenery.scatter(self, Scenery._cyl(1.0, 0.16, 0.8, 10), rims, [], Props.mat(Color("4a4230")))
+	if BATARYA.var_mi():
+		Scenery.scatter(self, BATARYA.cukur_ag(), craters, [], BATARYA.cukur_malzeme())      # kabarık halkalı çukur (eskiden iki yassı ongen levha)
+	else:
+		Scenery.scatter(self, Scenery._cyl(1.0, 0.05, 0.85, 10), craters, ccols)
+		var rims: Array = []
+		for c: Transform3D in craters:
+			rims.append(Transform3D(c.basis.scaled(Vector3(1.15, 1.0, 1.15)), c.origin + Vector3(0, -0.02, 0)))
+		Scenery.scatter(self, Scenery._cyl(1.0, 0.16, 0.8, 10), rims, [], Props.mat(Color("4a4230")))
 	var balls: Array = []
 	for i in 90:
 		var x := rng.randf_range(-300.0, 300.0)
@@ -941,6 +944,7 @@ func _batteries() -> void:
 func _great_gun_works() -> void:
 	var c := LandWalls.CANNON
 	if mevzi_kit:
+		BATARYA.ova_ortu(self, Vector3(c.x, 0, c.z), surf)
 		# Rastgele dizi aynı ilerlesin: ordunun ve ovanın dizilişi eskisiyle aynı kalır (sepet başına bir çekiliş)
 		var n := 12 + 2 * int(ceil(((GUN_GATE_Z if gun_gate else c.z + 10.0) - (c.z - 6.6)) / 1.3))
 		for i in n:
@@ -1463,8 +1467,9 @@ func _process(delta: float) -> void:
 func _fire(g: Dictionary) -> void:
 	var mp: Vector3 = g["muzzle"]
 	var dir: Vector3 = g["dir"]
-	Vfx.explosion(self, mp + dir * 0.8, 1.1 if g["big"] else 0.8)
-	Vfx.dust(self, mp + dir * 2.0 + Vector3(0, 0.5, 0), 1.0)
+	if not BATARYA.ates(self, mp, dir, g["big"]):
+		Vfx.explosion(self, mp + dir * 0.8, 1.1 if g["big"] else 0.8)
+		Vfx.dust(self, mp + dir * 2.0 + Vector3(0, 0.5, 0), 1.0)
 	var fl := OmniLight3D.new()
 	fl.light_color = Color("ffb060")
 	fl.light_energy = 8.0

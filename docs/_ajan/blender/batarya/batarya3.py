@@ -39,7 +39,7 @@ def iri_gulle(tohum):
     return f
 def gulle_yatagi():
     """gülleleri tutan yarma kütükler: x -0,72…0,72, z -1,05…1,05 (merkez yığın ortası)"""
-    k = kabuk2("54442f",soy=0.35,ad="yt"); od = mese2("8a6c44",gri=0.45,halka=1.0,ad="ytk"); rng = random.Random(6)
+    k = kabuk2("54442f",soy=0.35,ad="yt",yum=0.4); od = mese2("8a6c44",gri=0.45,halka=1.0,ad="ytk"); rng = random.Random(6)
     for i,x in enumerate((-0.715,0.0,0.715)):
         r_ = (0.105,0.088,0.110)[i]; L = (2.10,1.96,2.14)[i]; boru2([(x+0.01,r_*0.72,-L/2),(x-0.012,r_*0.72,-L*0.2),(x+0.010,r_*0.72,L*0.2),(x-0.006,r_*0.72,L/2)],lambda t: r_*(1.04-0.10*t),k,10,adim=2,uc=False)
         for s in (-1,1): torna2([(r_*(1.03 if s < 0 else 0.93),0.),(r_*0.6,0.012),(0.,0.016)],(x+0.01 if s < 0 else x-0.006,r_*0.72,s*L/2),od,(90*s,0,0),10,aci=60)
@@ -59,7 +59,7 @@ CIT_Y = (0.52,0.97)
 def cit_kazik(tohum):
     """ip çitin kazığı, 1,22 m; iki halat sarımı (y 0,52 ve 0,97)"""
     def f():
-        rng = random.Random(tohum); k = kabuk2("5a4833",soy=0.35+0.2*(tohum%3),ad="ck%d"%tohum); od = mese2("94774d",gri=0.45,halka=0.5,ad="ckk"); ip = ip2("9a845c",ada=0.09,ad="cit"); H = 1.18+0.05*(tohum%3); b = lambda: rng.uniform(-0.016,0.016)
+        rng = random.Random(tohum); k = kabuk2("5a4833",soy=0.35+0.2*(tohum%3),ad="ck%d"%tohum,yum=0.35); od = mese2("94774d",gri=0.45,halka=0.5,ad="ckk"); ip = ip2("9a845c",ada=0.09,ad="cit"); H = 1.18+0.05*(tohum%3); b = lambda: rng.uniform(-0.016,0.016)
         boru2([(0,-0.25,0),(b(),0.30,b()),(b(),0.70,b()),(0,H-0.02,0)],lambda t: 0.052-0.010*t,k,7,adim=1,uc=False); torna2([(0.042,-0.022),(0.034,0.),(0.012,0.030),(0.,0.034)],(0,H,0),od,(rng.uniform(-8,8),0,rng.uniform(-8,8)),7,aci=30)
         for y in CIT_Y:
             for q in (-0.017,0.017): boru2([(math.cos(TAU*i/10)*0.062,y+q+0.010*math.sin(TAU*i/10),math.sin(TAU*i/10)*0.062) for i in range(8)],0.0155,ip,4,kapali=True,yumusat=False)
@@ -74,7 +74,7 @@ def cit_ip(sark):
 def sehpa():
     """harbi sehpası: iki çatal dal kazık, üstte sırık, dipte ayak kütüğü. Tokmak 15° yatık gelir (cannon_crew: orta nokta y 1,4, z 0): y 1,10'da z -0,080;
     sırık (y 1,10, z 0,005) altına, dip ucu (y 0,144, z -0,336) kütüğün üstüne oturur. Yerel +z yana yaslanılır."""
-    d1 = kabuk2("55442f",soy=0.45,ad="sd1"); d2 = kabuk2("5a4a34",soy=0.75,ad="sd2"); od = mese2("8a6f48",gri=0.45,halka=0.5,ad="kesik"); ip = ip2(ada=0.045,ad="seh"); y = 1.10; z = 0.005
+    d1 = kabuk2("55442f",soy=0.30,ad="sd1",yum=0.62); d2 = kabuk2("5a4a34",soy=0.95,ad="sd2",yum=0.62); od = mese2("8a6f48",gri=0.45,halka=0.5,ad="kesik"); ip = ip2(ada=0.045,ad="seh"); y = 1.10; z = 0.005
     boru2([(-0.66,y+0.006,z),(-0.33,y-0.004,z+0.003),(0.,y,z),(0.33,y+0.003,z+0.002),(0.68,y-0.004,z)],lambda t: 0.043-0.004*t,d2,9,adim=2,uc=False)
     for s in (-1,1): torna2([(0.042 if s < 0 else 0.039,0.),(0.026,0.008),(0.,0.011)],(0.68 if s > 0 else -0.66,y+(0.006 if s < 0 else -0.004),z),od,(0,0,-90*s),9,aci=60)
     for s in (-1,1):
@@ -137,7 +137,7 @@ def tahta():
     """atış tahtası: iki kazık, üç enli kalas, iki kuşak; yazı yüzü z +0,113. Yüz x ±0,66, y 1,43…2,27"""
     def is_(m,a,p,me,H):
         w = m.yer; g = m.gur(w,5.,6,0.65); yz = m.mat('GREATER_THAN',m.ayir(w)[2],0.108); a = m.kar(m.car(yz,m.ara(g,0.22,0.46,0.70,0.97)),a,m.kar(0.62,a,m.kar(g,hx("241a12"),hx("3d2c1e")))); tb = m.car(yz,m.ara(m.gur(m.kay(w,m.vek(4.,2.,0.)),3.2,6,0.68),0.50,0.72,0.,0.34)); return m.kar(m.car(tb,0.7),a,hx("a39a88")),m.karf(yz,p,0.80),me,H
-    b = giydir(lambda: mese2("6a5238",gri=0.5,halka=1.0,ad="tahta",eski=0.4,ton=1.2),is_); m2 = mese2("6b5338",gri=0.6,halka=0.9,ad="thk",eski=0.4); k = kabuk2("55432f",soy=0.5,ad="thd"); D = demir2(pas=0.7,ad="siv"); od = mese2("94774d",gri=0.45,halka=0.5,ad="ckk")
+    b = giydir(lambda: mese2("6a5238",gri=0.5,halka=1.0,ad="tahta",eski=0.4,ton=1.2),is_); m2 = mese2("6b5338",gri=0.6,halka=0.9,ad="thk",eski=0.4); k = kabuk2("55432f",soy=0.5,ad="thd",yum=0.55); D = demir2(pas=0.7,ad="siv"); od = mese2("94774d",gri=0.45,halka=0.5,ad="ckk")
     for i,(y,h_) in enumerate(((1.567,0.274),(1.850,0.288),(2.138,0.284))): kalas((1.36+0.02*(i%2),h_-0.006,0.034),(0.008*(i-1),y,0.0945),b,(0,0,(-0.25,0.15,0.3)[i]),pah=0.007,ham=0.004,n=5,tohum=500+i)
     for x in (-0.47,0.49): kalas((0.085,0.80,0.040),(x,1.853,0.057),m2,(0,0,1.5*x),pah=0.007,ham=0.004,n=4,tohum=510+int(x*10))
     for x in (-0.47,0.49):

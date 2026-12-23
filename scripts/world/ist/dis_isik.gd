@@ -86,6 +86,71 @@ void light() {
 	SPECULAR_LIGHT += g;
 }
 """
+## ORTAK IŞIK türevi: aynı atlas ve aynı doğru toplama, ama gök, yer, güneş ve lamba payları oyunun tek ışık sisteminden
+## (scripts/level/isik.gd genel değerleri) gelir: yanındaki kişi, ova ve eşyayla aynı ışıkta durur. Kapalıysa (GDERI_ISIK0) KOD kalır.
+const KOD_ORTAK := """shader_type spatial;
+render_mode ambient_light_disabled, cull_back;
+#include "res://scripts/shaders/isik.gdshaderinc"
+uniform sampler2D renk : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kabart : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 ton = vec3(1.0);        // sRGB çarpan
+uniform float kose = 0.0;            // 1: köşe rengi (aynı atlas her panoda başka ton)
+uniform float yans = 1.0;            // gök yansıması payı (metal)
+uniform float parca_ao = 0.35;       // güneşin pişmiş kuytudan payı
+uniform float golgeli = 1.0;         // güneş gölge düşürüyor mu
+varying vec3 is_l;
+varying vec3 al_l;
+varying vec3 f0_l;
+varying float ao_l;
+varying float sis_l;
+void fragment() {
+	vec3 o = texture(orm, UV).rgb;
+	vec3 a0 = texture(renk, UV).rgb * ton * mix(vec3(1.0), COLOR.rgb, kose);
+	vec3 a = dog(a0);
+	vec3 nm = texture(kabart, UV).rgb;
+	vec3 t;
+	t.xy = nm.xy * 2.0 - 1.0;
+	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
+	NORMAL_MAP = nm;
+	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float dy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y - CAMERA_POSITION_WORLD.y;
+	vec3 nx = dFdx(nw);
+	vec3 ny = dFdy(nw);
+	float kaba = clamp(o.g, 0.06, 1.0);
+	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.18, 0.5 * (dot(nx, nx) + dot(ny, ny)))));
+	f0_l = mix(vec3(0.04), a, o.b);
+	al_l = a * (1.0 - o.b);
+	vec3 F = f0_l + (max(vec3(1.0 - kaba), f0_l) - f0_l) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
+	vec3 r = reflect(-v, nw);
+	vec3 e = mix(is_alt.rgb, is_ust.rgb, is_dik(nw.y, dy)) * is_yuk(nw.y, dy);
+	is_l = al_l * e * o.r + is_yansi(r.y, kaba) * F * o.r * (1.0 - 0.45 * kaba) * yans;
+	ao_l = mix(1.0, o.r, parca_ao);
+	sis_l = is_sispay(length(VERTEX));
+	ALBEDO = a0;
+	METALLIC = o.b;
+	ROUGHNESS = kaba;
+	SPECULAR = 0.5;
+	EMISSION = cik(is_l);
+}
+void light() {
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	vec3 e = LIGHT_COLOR * (ATTENUATION * ao_l / IS_PI);
+	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_doy(is_lamba(e) * is_havuz(ATTENUATION));
+	vec3 g = e * nl * al_l;
+	if (nl > 0.0) {
+		vec3 fr = f0_l + (1.0 - f0_l) * pow(1.0 - max(dot(VIEW, normalize(VIEW + LIGHT)), 0.0), 5.0);
+		g += e * is_ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * fr * SPECULAR_AMOUNT;
+	}
+	if (LIGHT_IS_DIRECTIONAL && golgeli > 0.5) {
+		SPECULAR_LIGHT += max(is_ekle(is_l, g, sis_l), vec3(0.0));
+	} else {
+		SPECULAR_LIGHT += g;
+	}
+}
+"""
 ## Çarpan katman (su izi, nem, yol kiri). Glow açıkken motor sahneyi ¼ parlaklıkta saklar; MUL karışımının çıktısı da ¼'e iner ve
 ## altındaki duvar simsiyah olurdu (ölçüldü: 0,60 yerine 0,11) → `kat` = 4. Glow kapalıyken 1.
 const KOD_CARPAN := """shader_type spatial;
@@ -126,6 +191,19 @@ static func malzeme(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {},
 	for k: String in _ort:
 		m.set_shader_parameter(k, _ort[k])
 	_hepsi.append(weakref(m))
+	return m
+
+
+## Malzemeyi ortak ışık türevine geçirir (kod: KOD_ORTAK'tan türetilmiş özel kod olabilir)
+static func ortakla(m: ShaderMaterial, kod := KOD_ORTAK) -> ShaderMaterial:
+	if OS.has_environment("GDERI_ISIK0"):
+		return m
+	var k := kod.hash()
+	if not _kod.has(k):
+		var s := Shader.new()
+		s.code = kod
+		_kod[k] = s
+	m.shader = _kod[k]
 	return m
 
 

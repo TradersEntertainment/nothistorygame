@@ -246,7 +246,7 @@ def sepet2(n=14, h=1.6, rr=0.64, sira=0.036, ad="", k_o=1.0, taze=0.):
         cuk = m.ara(H,-0.020*k_o,0.008*k_o,1.,0.); top__ = m.kar(m.gur(w,55.,4),hx("2a2017"),hx("5d4a33")); a = m.kar(m.ara(H,-0.020*k_o,-0.012*k_o,1.,0.),a,top__) if taze == 0 else m.kar(taze,a,m.kar(r2,hx("8a6c41"),hx("a88a58"))); a = m.kar(m.car(cuk,0.72),a,hx("140e08")); a = m.kar(m.car(m.kuytu(0.10),0.6),a,hx("120c07")); zz = m.ayir(m.dunya)[2]; cm = m.car(m.ara(m.top_(zz,m.car(m.cik(m.gur(w,8.,5),0.5),-0.3)),0.02,0.30,1.,0.),0.75); a = m.kar(cm,a,hx("66543d"))
         return m.son(a,0.90,0.,m.top_(m.car(H,1.0),m.car(m.cik(ince,0.5),0.002),m.car(m.cik(lf,0.5),0.003)),1.0,bevel=0.)
     return bir("sepet2"+str(n)+str(sira)+ad,f)
-def kabuk2(h="4b3b2b", soy=0.5, ad=""):
+def kabuk2(h="4b3b2b", soy=0.5, ad="", yum=0.0):
     """kabuğu yer yer soyulmuş doğal dal (cev koordinatı: açı, boy, r)"""
     def f(m):
         c = hx(h); d = m.ayir(m.cev); w = m.yer; r1 = m.rs(3.7); u = m.vek(m.car(m.mat('COSINE',d[0]),d[2]),m.top_(d[1],m.car(r1,9.)),m.car(m.mat('SINE',d[0]),d[2]))
@@ -254,8 +254,9 @@ def kabuk2(h="4b3b2b", soy=0.5, ad=""):
         kb = m.kar(m.ara(g2,0.3,0.7),k_(c,0.70),k_(c,1.35)); kb = m.kar(m.ara(g,0.5,0.7,0.,0.5),kb,hx("77705f")); kb = m.kar(m.car(ck,0.85),kb,hx("150e09")); kb = m.kar(m.car(hal,0.35),kb,k_(c,1.9))
         lf = m.gur(m.olc(u,(170.,4.,170.)),1.,4,0.68); od = m.kar(m.ara(lf,0.34,0.66),hx("9c7f55"),hx("6b5234")); od = m.kar(m.ara(g,0.40,0.70,0.,0.45),od,hx("7d7364")); bd = m.vor(m.olc(u,(1.,0.55,1.)),7.5); od = m.kar(m.ara(bd,0.10,0.06),od,hx("2e1e12"))
         sy = m.top_(m.gur(m.olc(u,(1.,0.42,1.)),11.,4,0.55),m.car(m.cik(g2,0.5),0.10)); s = m.ara(sy,0.60-0.20*soy,0.615-0.20*soy); ken = m.car(m.ara(sy,0.575-0.20*soy,0.60-0.20*soy),m.ters(s)); a = m.kar(s,kb,od); a = m.kar(m.car(ken,0.7),a,hx("2a1c12")); a = m.kar(m.car(m.kuytu(0.04),0.75),a,hx("120b07")); zz = m.ayir(m.dunya)[2]; a = m.kar(m.car(m.ara(m.top_(zz,m.car(m.cik(g,0.5),-0.25)),0.01,0.16,1.,0.),0.8),a,hx("66543d"))
+        if yum: a = m.kar(yum,a,m.kar(m.ara(lf,0.34,0.66),m.kar(m.ara(g,0.35,0.65),hx("7d6647"),hx("6a553b")),hx("56442f")))        # el değmiş, tozlu dal: kabuk ile soyuk yer yakın tonda (huş gibi benek olmasın)
         return m.son(a,m.karf(s,0.92,0.74),0.,m.top_(m.car(m.ters(s),0.0030),m.car(ck,m.ters(s),-0.0032),m.car(m.cik(g2,0.5),0.0016),m.car(m.cik(lf,0.5),s,0.0009),m.car(hal,m.ters(s),0.0006)),1.0,bevel=0.)
-    return bir("kabuk2"+h+str(soy)+ad,f)
+    return bir("kabuk2"+h+str(soy)+ad+str(yum),f)
 def saman2(h="93805c", ad=""):
     """saman/eski halat tapa: birbirine dolanmış saplar, iki sicim sarımı (cev: açı, boy, r)"""
     def f(m):

@@ -32,6 +32,7 @@ var merdiven_kacin: Array = []
 var _ova: Node3D = self
 const VOLLEY_FLIGHT := 2.4        # okun havada kaldığı süre (yüksek yay, dik iniş)
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
+const BATARYA := preload("res://scripts/world/ist/batarya_kit.gd")
 
 var _t := 0.0
 var _runners: Array = []          # [[MultiMeshInstance3D (RUN_POSES sırasıyla)], [indeks listesi _run içinde]]
@@ -802,6 +803,10 @@ func _batteries() -> void:
 		Props.make_solid(Props.box(g, Vector3(7.0, 1.3, 0.5), Vector3(0, 0.65, -5.2), Color("5a4028")))
 		for k in 4:
 			Props.make_solid(Props.cyl(g, 0.55, 1.2, Vector3(-3.0 + k * 2.0, 0.6, -6.0), Color("7a6040"), Vector3.ZERO, 8))
+		if BATARYA.var_mi() and BATARYA.ag("bat_uzak", "KomsuA") != null:
+			for n in g.find_children("*", "MeshInstance3D", true, false):
+				(n as MeshInstance3D).visible = false          # katılık kalır, görünen top mevzinin komşu batarya modeli
+			BATARYA.komsu(g, Transform3D.IDENTITY, false, _guns.size())
 		# Topçular: gerçek asker modelinin kopyası, toplu çizim
 		for c in 2:
 			var xs: Array = []
@@ -829,8 +834,9 @@ func _fire_gun(gd: Dictionary) -> void:
 	var g: Node3D = gd["node"]
 	var mp := m.global_position
 	var fwd := -g.global_basis.z
-	Vfx.explosion(self, mp + fwd * 1.5, 1.3)
-	Vfx.dust(self, mp + fwd * 3.0 + Vector3(0, 1.0, 0), 1.2)
+	if not BATARYA.ates(self, mp, fwd, true):
+		Vfx.explosion(self, mp + fwd * 1.5, 1.3)
+		Vfx.dust(self, mp + fwd * 3.0 + Vector3(0, 1.0, 0), 1.2)
 	var fl := OmniLight3D.new()
 	fl.light_color = Color("ffb060")
 	fl.light_energy = 10.0
@@ -893,6 +899,8 @@ func _earthwork(gp: Vector3) -> void:
 	_ova.add_child(g)
 	g.position = gp
 	_sura_bak(g, gp, 0.3)
+	if BATARYA.tabya(g, int(gp.x)):
+		return
 	var earth := Color("5e4c36")
 	Props.box(g, Vector3(12.0, 1.8, 3.2), Vector3(0, 0.6, -8.4), earth, Vector3(-14, 0, 0))
 	Props.box(g, Vector3(12.0, 0.8, 2.0), Vector3(0, 1.4, -8.0), earth.lightened(0.06))
