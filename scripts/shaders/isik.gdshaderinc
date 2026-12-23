@@ -44,7 +44,7 @@ vec3 is_toprak(vec3 c) {
 // göre seçilmişti; eli ve kolu kıpkırmızı bir levhaya çeviriyordu.
 vec3 is_lamba(vec3 e) {
 	float s = step(e.g, e.r * 0.12);                 // doğrusal: 0,12 ≈ sRGB 0,38
-	return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), mix(is_gun.w, 0.15, s)) * mix(is_alt.w, 0.4, s);
+	return mix(e, vec3(dot(e, vec3(0.2126, 0.7152, 0.0722))), mix(is_gun.w, 0.15, s)) * mix(is_alt.w, 0.22, s);
 }
 
 // Işık havuzu: lambanın yakını aydınlık, uzağı loş. Sönümü 1/uzaklık olan lamba odanın her yerini aynı aydınlatıyor, ışığın nereden
@@ -58,7 +58,7 @@ float is_yuk(float ny, float dy) {
 }
 
 // Tenin gölge dolgusu: koyu boyanmış yüz (miğfer altı) çok, açık ten az alır (gölgedeki el kireç gibi parlamasın)
-vec3 is_tendolgu(vec3 c) { return mix(vec3(2.6, 2.36, 2.24), vec3(1.42, 1.18, 1.05), smoothstep(0.3, 0.62, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
+vec3 is_tendolgu(vec3 c) { return mix(vec3(3.1, 2.75, 2.55), vec3(1.22, 1.05, 0.95), smoothstep(0.3, 0.62, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
 
 // Yaprak ve ot payı (yeşil baskın, sarıya çalan sRGB renk; mavimsi yeşil sancak kumaştır): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
 float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)) * smoothstep(-0.04, 0.02, c.r - c.b); }

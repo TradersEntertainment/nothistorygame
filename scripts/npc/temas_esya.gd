@@ -65,7 +65,7 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 		c.y = (h["position"] as Vector3).y
 	var il: Vector3 = yk[1]
 	var ay := Vector2(yk[2], yk[3]) * 0.5
-	var pay := minf(clampf(boy * 0.35, 0.055, 0.26), minf(ay.x, ay.y) * 0.7 + 0.04 + clampf(boy - 0.5, 0.0, 2.0) * 0.055)        # direk, sırık: dar iz, boyuyla genişleyen yumuşak leke
+	var pay := minf(clampf(boy * 0.35, 0.055, 0.2), minf(ay.x, ay.y) * 0.7 + 0.04 + clampf(boy - 0.5, 0.0, 2.0) * 0.055)        # direk, sırık: dar iz, boyuyla genişleyen yumuşak leke
 	for k: float in [1.0, 0.25]:
 		var b := ay + Vector2.ONE * pay * k
 		if _tasmaz(le, c, il, b * 0.96) if le != null else _duz(uz, c, il, b * 0.96):
