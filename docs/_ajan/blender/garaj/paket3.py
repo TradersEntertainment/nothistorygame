@@ -7,12 +7,13 @@ src = open('/home/user/nothistorygame/docs/_ajan/blender/paket.py').read().rspli
 Image.MAX_IMAGE_PIXELS = None; K = "/root/is/blender/garaj/out/"; H = sys.argv[1].rstrip("/")+"/"; AD = sys.argv[2].split(",") if len(sys.argv) > 2 else None; os.makedirs(H,exist_ok=True)
 def oku(k):
     im = bpy.data.images.load(k,check_existing=False); w,e = im.size; a = np.empty(w*e*4,np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); return np.clip(np.nan_to_num(a.reshape(e,w,4)),0.,6e4)
-def exr(a, h, bit=5):
-    e,w = a.shape[:2]; a = a.reshape(-1,4).copy(); hf = a[:,:3].astype(np.float16).view(np.uint16); s = 10-bit
+def exr(a, h, bit=5, tab=0.0005):
+    """yarım EXR, PIZ. 0,016'nın altı 0,0005'lik basamağa yuvarlanır (dolgu ışığının onda biri): simsiyah yerdeki gürültü dosyanın üçte biriydi"""
+    e,w = a.shape[:2]; a = a.reshape(-1,4).copy(); kc = a[:,:3] < tab*32; a[:,:3] = np.where(kc,np.round(a[:,:3]/tab)*tab,a[:,:3]); hf = a[:,:3].astype(np.float16).view(np.uint16); s = 10-bit
     hf = (np.minimum(hf.astype(np.uint32)+(1 << (s-1)),0x7bff) & np.uint32(0xffff ^ ((1 << s)-1))).astype(np.uint16); a[:,:3] = hf.view(np.float16); a[:,3] = 1.
     sc = bpy.context.scene; st = sc.render.image_settings
     if hasattr(st,"media_type"): st.media_type = "IMAGE"
-    st.file_format = "OPEN_EXR"; st.color_depth = "16"; st.color_mode = "RGB"; st.exr_codec = "ZIP"; sc.view_settings.view_transform = "Raw"
+    st.file_format = "OPEN_EXR"; st.color_depth = "16"; st.color_mode = "RGB"; st.exr_codec = "PIZ"; sc.view_settings.view_transform = "Raw"
     o = bpy.data.images.new("t",w,e,float_buffer=True); o.pixels.foreach_set(a.ravel()); o.save_render(h,scene=sc); d = bpy.data.images.load(h,check_existing=False); c = np.empty(w*e*4,np.float32); d.pixels.foreach_get(c); f = float(np.abs(c.reshape(-1,4)[:,:3]-a[:,:3]).max()); assert f < 0.02*max(1,a[:,:3].max()), (h,f); [bpy.data.images.remove(i) for i in (o,d)]
 def kucult(h):
     """NORMAL → 16 bit normalize, UV → 16 bit normalize (göz fark etmez; Godot içe aktarırken zaten sıkıştırır)"""
