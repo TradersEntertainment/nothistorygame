@@ -10,7 +10,7 @@ def siva(h, tamir=1.0, dok=0.):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,0.7,6,0.6); g2 = m.gur(w,5.,6,0.65); ince = m.gur(w,60.,4,0.7)
         a = m.kar(m.ara(g,0.3,0.7), tuple(x*0.74 for x in c), tuple(min(1,x*1.1) for x in c)); a = m.kar(m.ara(g2,0.45,0.8,0.,0.4), a, tuple(x*0.5 for x in c))
         # onarım yamaları ve dökülen sıva
-        dk = m.gur(w,1.25,7,0.6); so = m.ara(dk,0.655-dok,0.663-dok); al = m.ara(dk,0.690-dok,0.700-dok); a = m.kar(m.mat('MULTIPLY',so,tamir), a, m.kar(g2,hx("8d8779"),hx("b0a896"))); a = m.kar(m.mat('MULTIPLY',al,tamir), a, m.kar(m.ara(m.gur(m.olc(w,(3.,3.,14.)),2.,3),0.4,0.6),hx("7a3c28"),hx("8f5038")))
+        dk = m.gur(w,1.25,7,0.6); so = m.ara(dk,0.655-dok,0.663-dok); al = m.ara(dk,0.690-dok,0.700-dok); a = m.kar(m.mat('MULTIPLY',so,tamir), a, m.kar(g2,hx("8d8779"),hx("b0a896"))); a = m.kar(m.mat('MULTIPLY',al,tamir), a, m.kar(m.ara(m.gur(m.olc(w,(3.,3.,14.)),2.,3),0.4,0.6),hx("5e4c3d"),hx("70604e")))
         ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(0.16,w,m.n_renk(w,2.)),0.55,'DISTANCE_TO_EDGE'),0.,0.0045,1.,0.), m.ara(m.gur(w,0.7,3),0.50,0.62)); a = m.kar(m.mat('MULTIPLY',ct,0.8), a, hx("1a1815"))
         iz, dip = _su(m,d); a = m.kar(m.mat('MULTIPLY',iz,0.62), a, tuple(x*0.30 for x in c)); a = m.kar(dip, a, hx("26231f")); a = m.kar(m.mat('MULTIPLY',m.kir(0.30),0.7), a, hx("15140f"))
         hh = m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',ince,0.35), m.mat('MULTIPLY',g2,0.6)), m.mat('ADD', m.mat('MULTIPLY',so,0.8), m.mat('ADD', m.mat('MULTIPLY',al,2.0), m.mat('MULTIPLY',ct,2.))))
@@ -88,7 +88,7 @@ def karo_tas(h="7d7a74"):
     return _bir("karotas"+h, f)
 def kabuk():
     def f(m):
-        w = m.dunya; v = m.vor(m.olc(w,(14.,14.,4.)),1.,'DISTANCE_TO_EDGE'); g = m.gur(w,9.,6); a = m.kar(m.ara(v,0.,0.16), hx("1a140f"), hx("5d4f40")); a = m.kar(m.ara(m.gur(w,3.,3),0.5,0.6), a, hx("7b7059")); return m.son(a, 0.8, 0., m.mat('ADD',v,m.mat('MULTIPLY',g,0.4)), 0.02, bevel=0.)
+        w = m.dunya; v = m.vor(m.olc(w,(14.,14.,4.)),1.,'DISTANCE_TO_EDGE'); g = m.gur(w,9.,6); a = m.kar(m.ara(v,0.,0.16), hx("120e0b"), hx("43372c")); a = m.kar(m.ara(m.gur(w,3.,3),0.5,0.6), a, hx("5c4f3e")); return m.son(a, 0.8, 0., m.mat('ADD',v,m.mat('MULTIPLY',g,0.4)), 0.02, bevel=0.)
     return _bir("kabuk", f)
 def yaprak(h="33491f"):
     def f(m):

@@ -224,7 +224,7 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
     gx = lambda x,q: (lambda i,f: G[i][0].lerp(G[i][-1],q).lerp(G[i+1][0].lerp(G[i+1][-1],q),f))(*( (0,abs(x)/0.30) if abs(x) < 0.30 else (1,(abs(x)-0.30)/0.25)))
     for x0,x1 in ((0.16,0.52),(-0.42,-0.06)):
         p0, p1 = gx(x0,0.03), gx(x1,0.10); p0 = V(x0,p0.y+0.006,p0.z+0.018); p1 = V(x1,p1.y+0.006,p1.z+0.020); boru([tuple(p0),tuple(p0.lerp(p1,0.5)+V(0,0.010,0.012)),tuple(p1)],0.0055,SY,6); q0, q1 = gx(x1-0.20,0.055), gx(x1+0.16 if x1 > 0 else x1+0.22,0.135); boru([(x1-0.20,q0.y+0.004,q0.z+0.012),(x1+(0.16 if x1 > 0 else 0.22),q1.y+0.004,q1.z+0.012)],0.0055,SY,5,False)
-    if hero or tur == "steyşın": boru([(-0.715,T(1.0)+0.0,1.0),(-0.72,T(1.0)+0.45,0.93),(-0.725,T(1.0)+0.95,0.84)],0.0028,KR,5); torna([(0,0),(0.016,0),(0.012,0.012),(0.006,0.02),(0,0.02)],(-0.715,T(1.0)-0.004,1.0),SY,n=12)
+    if hero or tur == "steyşın": boru([(-0.715,T(1.0)+0.0,1.0),(-0.72,T(1.0)+0.32,0.95),(-0.725,T(1.0)+0.62,0.89)],0.0028,SY,5); torna([(0,0),(0.016,0),(0.012,0.012),(0.006,0.02),(0,0.02)],(-0.715,T(1.0)-0.004,1.0),SY,n=12)
     # ---- ön yüz: çukur ızgara, dört yuvarlak far
     zi = zf-0.010; k1((1.36,0.175,0.010),(0,0.656,zf-0.085),ICD,pah=0); 
     for y in (0.576,0.737): kutu((1.345,0.012,0.070),(0,y,zf-0.045),KR,pah=0.004,seg=1)
@@ -314,6 +314,6 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
         for q in IPZ: boru([(x_,yb_(x_,q)+0.006,q) for x_ in [-0.690+1.380*i/24 for i in range(25)]],0.0065,S.z.bez("b9a57c"),6,False)
     return kasa
 def _tur(ad,renk,tur,plaka,hero=False,**k): return lambda: araba2(ad,renk,tur,plaka,hero,**k)
-S.BINA.update({"araba":_tur("araba","8a1d17","sedan","34 MN 1453",True,ic_renk="5a4630"),"araba2":_tur("araba2","f0eee6","sedan","34 TR 1977",ic_renk="4a3a2c"),"araba3":_tur("araba3","f0eee6","steyşın","34 HK 519",ic_renk="33383f"),"araba4":_tur("araba4","f0eee6","kamyonet","34 ZT 803",ic_renk="3a332c")})
+S.BINA.update({"araba":_tur("araba","7a1e19","sedan","34 MN 1453",True,ic_renk="5a4630"),"araba2":_tur("araba2","f0eee6","sedan","34 TR 1977",ic_renk="4a3a2c"),"araba3":_tur("araba3","f0eee6","steyşın","34 HK 519",ic_renk="33383f"),"araba4":_tur("araba4","f0eee6","kamyonet","34 ZT 803",ic_renk="3a332c")})
 if __name__ == "__main__":
     pass
