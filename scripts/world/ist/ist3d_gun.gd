@@ -115,6 +115,9 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 		gunes.shadow_bias = 0.10
 		gunes.shadow_normal_bias = 3.0
 		gunes.shadow_blur = 2.0
+		# Yakın basamak bütün caddeyi örter ve basamaklar karışır: saçak gölgesi basamağın sınırında dik çizgiyle kesiliyordu (alçak güneşte)
+		gunes.directional_shadow_blend_splits = true
+		gunes.directional_shadow_split_1 = 0.3
 		# Gece sokağı boydan boya kesen dik kenar evin ay gölgesiydi: yarı saydam, iki kat iri haritayla yumuşak
 		gunes.shadow_opacity = 0.7 if kip == "gece" else 1.0
 		var boy := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"))

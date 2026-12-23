@@ -11,7 +11,7 @@ void vertex() {
 	vec3 d = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz; d.y = 0.0; d = normalize(d);
 	vec3 x = normalize(cross(y, d));
 	float b = length(MODEL_MATRIX[1].xyz);
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(x * b, 0.0), vec4(y * b, 0.0), vec4(d * b, 0.0), MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(x * length(MODEL_MATRIX[0].xyz), 0.0), vec4(y * b, 0.0), vec4(d * b, 0.0), MODEL_MATRIX[3]);
 }
 vec4 kare(vec2 uv, float k) {
 	k = mod(k, 8.0);
@@ -23,6 +23,7 @@ void fragment() {
 	vec2 u = UV; u.x = fa.y > 0.5 ? u.x : 1.0 - u.x;
 	vec4 a = kare(u, floor(k)), b = kare(u, floor(k) + 1.0);
 	float f = fract(k), al = mix(a.a, b.a, f);
-	ALBEDO = mix(a.rgb * a.a, b.rgb * b.a, f) / max(al, 0.004) * alev_kat;
-	ALPHA = al;
+	vec3 r = mix(a.rgb * a.a, b.rgb * b.a, f) / max(al, 0.004);
+	ALBEDO = r * alev_kat * mix(1.15, 0.8, UV.y);                      // dipte çok levha üst üste: beyaza patlamasın
+	ALPHA = al * smoothstep(0.03, 0.42, UV.y);                        // tepedeki ince kurdeleler söner, dolgun gövde kalır
 }

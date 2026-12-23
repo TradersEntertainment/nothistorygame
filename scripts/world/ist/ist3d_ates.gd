@@ -4,13 +4,15 @@ extends RefCounted
 ## izlerinin üstünde. Parçacıklar CPU'da (Compatibility).
 
 const KOK := "res://assets/ist3d/"
+const Gun := preload("res://scripts/world/ist/ist3d_gun.gd")
 static var _tablo := {}
 static var _mal := {}
 static var _ag: QuadMesh
 static var _lamba: Array = []            # canlı ateş lambaları (saat değişince enerjileri değişir)
 static var _kip := "gunduz_duman"
-## Ateş başına duman: [ömür, hız, sokağa yatma, caddeye boyuna yatma, puf boyu] çarpanı. Kapının iki yanındaki sütunlar eş boyda ve eş eğimdeydi.
-const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.35, -1.6, 0.86], [1.25, 1.12, 1.7, 2.4, 1.1], [0.88, 0.92, 0.6, -0.8, 0.95]]
+## Ateş başına duman: [ömür, hız, duvardan uzaklaşma, caddeye boyuna yatma, puf boyu] çarpanı. Boylar ayrı, rüzgâr tek (sancakların yönü, −x).
+const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
+const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
 
 
 static func tablo() -> Dictionary:
@@ -45,6 +47,8 @@ static func saat(kip: String) -> void:
 	_m("duman").set_shader_parameter("alev_kat", g["alev_kat"])
 	_m("duman").set_shader_parameter("ates_guc", maxf(float(g["isik_enerji"]) - 0.5, 0.0) / 2.1)      # gündüz ≈ 0,1 · akşam ≈ 0,5 · gece 1
 	_m("alev").set_shader_parameter("alev_kat", g["alev_kat"])
+	var d: Vector2 = Gun.GUN[kip]["gunes_donus"]
+	_m("duman").set_shader_parameter("gunes_yon", Basis.from_euler(Vector3(deg_to_rad(d.x), deg_to_rad(d.y), 0.0)) * Vector3(0, 0, 1))
 	_lamba = _lamba.filter(func(l): return is_instance_valid(l))
 	for l: OmniLight3D in _lamba:
 		l.light_energy = g["isik_enerji"]
@@ -106,7 +110,7 @@ static func _alev(kok: Node3D, L: Array) -> void:
 		var o: float = L[j][1]
 		var no: int = L[j][2]
 		for i in V.size():
-			mm.set_instance_transform(j * V.size() + i, Transform3D(Basis().scaled(Vector3.ONE * float(V[i]["boy"]) * o), yer + _v(V[i]["yer"]) * o))
+			mm.set_instance_transform(j * V.size() + i, Transform3D(Basis().scaled(Vector3(ALEV_EN, 0.88, ALEV_EN) * float(V[i]["boy"]) * o), yer + _v(V[i]["yer"]) * o))
 			mm.set_instance_custom_data(j * V.size() + i, Color(float(V[i]["faz"]) + no * 1.7, float((i + no) % 2), 0, 0))
 		var b := AABB(yer + Vector3(-0.9, -0.2, -0.9) * o, Vector3(1.8, 1.4, 1.8) * o)
 		kutu = b if j == 0 else kutu.merge(b)
@@ -172,13 +176,13 @@ static func _parcacik(kok: Node3D, ad: String, L: Array, cs: Array = OCAK_CESIT[
 				nk.append(q[0] - yer + y * float(T["emission_sphere_radius"]) * float(q[1]))
 		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		c.emission_points = nk
-	# ev dibindeki ateşin dumanı duvarın içine değil sokağa yatar (31o'da sokak ekseni x = 0)
-	var yat := Vector3(-1, 1, 1) if yer.x > 2.0 and ad in ["ocak_dumani", "kivilcim"] else Vector3.ONE
+	# Rüzgâr −x (sancaklarla bir). Batı evinin dibindeki ateşte duman önce duvardan açılır, rüzgâr onu ancak saçak boyunda çevirir
+	var yat := Vector3(-0.9, 1, 1) if yer.x < -2.0 and ad in ["ocak_dumani", "kivilcim"] else Vector3.ONE
 	c.direction = _v(T["direction"]) * yat * yatis
 	c.spread = T["spread"]
 	c.initial_velocity_min = float(T["initial_velocity"][0]) * float(cs[1])
 	c.initial_velocity_max = float(T["initial_velocity"][1]) * float(cs[1])
-	c.gravity = _v(T["gravity"]) * yat * yatis
+	c.gravity = _v(T["gravity"]) * Vector3(0.7 if yat.x < 0.0 else 1.0, 1, 1) * yatis
 	c.scale_amount_min = float(T["scale"][0]) * o
 	c.scale_amount_max = float(T["scale"][1]) * o
 	c.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
@@ -191,6 +195,7 @@ static func _parcacik(kok: Node3D, ad: String, L: Array, cs: Array = OCAK_CESIT[
 	var of := PackedFloat32Array()
 	var co := PackedColorArray()
 	if T["doku"] == null:                                              # kıvılcım
+		c.lifetime_randomness = 0.6
 		for e: Array in T["renk_ucu"]:
 			of.append(e[0])
 			co.append(Color(e[1][0], e[1][1], e[1][2], e[1][3]))

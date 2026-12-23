@@ -92,16 +92,23 @@ y = f"{T}/p5/devir/ist3d/p5/cikti/duman.json"
 if os.path.exists(y):
     # P6 ton payı: akşam dumanı kiremit, gece dumanı lacivert okunuyordu (iki kör eleştirmen, 22:25). Yalnız P5'in o satırları DEĞİŞMEDİYSE uygulanır.
     d = json.load(open(y))
-    for kip, eski, isik, golge in (("aksam", [1.0, 0.52, 0.33], [0.90, 0.62, 0.47], [0.130, 0.112, 0.128]), ("gece", [0.1489, 0.1947, 0.4173], [0.205, 0.215, 0.275], [0.0165, 0.0170, 0.0215])):
+    for kip, eski, isik, golge in (("aksam", [1.0, 0.52, 0.33], [1.15, 0.72, 0.46], [0.130, 0.112, 0.128]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
         if d["gun"][kip]["isik"] == eski:
             d["gun"][kip].update(isik=isik, golge=golge)
             print("duman", kip, "satırı P6'nın")
-    # Ocak dumanının dibi (GOZ_ARA6 §5): alevin üstünde tek pufluk noktadan huni gibi başlıyordu. Taban alev eninin yarısı, ilk 50 cm saydam.
+    # Ocak dumanı, alev ve kıvılcım (GOZ_ARA6 §5; ara7'nin iki kör eleştirmeni: "duman alevden kopuk, küt uçla havada başlıyor", "alev beyaza patlamış",
+    # "kıvılcımlar eş boy"). Duman alevin gövdesinde ince doğar, ilk yarım metrede alevin rengini taşır, boyla açılır. P5'in ilk değerleri DEĞİŞMEDİYSE.
     o = d["tur"]["ocak_dumani"]
     if o["emission_sphere_radius"] == 0.07 and o["scale_curve"][0] == [0, 0.16]:
-        o["emission_sphere_radius"] = 0.2
-        o["scale_curve"] = [[0, 0.42], [0.08, 0.5], [0.2, 0.86], [0.35, 1.3], [0.6, 1.9], [1, 2.7]]
-        o["alfa"] = [[0, 0], [0.05, 0.08], [0.1, 0.34], [0.18, 0.54], [0.3, 0.5], [0.45, 0.32], [0.75, 0.14], [1, 0]]
-        print("ocak dumanının dibi P6'nın")
+        o.update(emission_sphere_radius=0.12, yukseklik=0.44, amount=56, direction=[-0.10, 1, 0.05], gravity=[-0.05, 0, 0.02],
+                 scale_curve=[[0, 0.26], [0.05, 0.34], [0.12, 0.52], [0.22, 0.86], [0.36, 1.3], [0.6, 1.9], [1, 2.7]],
+                 alfa=[[0, 0], [0.025, 0.16], [0.07, 0.3], [0.14, 0.44], [0.22, 0.52], [0.34, 0.38], [0.5, 0.23], [0.75, 0.1], [1, 0]],
+                 koyuluk=[[0, 0.16], [0.1, 0.17], [0.35, 0.28], [1, 0.5]], yangin_payi=[[0, 0.5], [0.05, 0.3], [0.1, 0.1], [0.16, 0], [1, 0]])
+        t = d["tur"]["sutun"]; t.update(direction=[-0.16, 1, 0.05], gravity=[-0.045, 0, 0.014])      # rüzgâr sancaklarla bir: −x
+        k = d["tur"]["kivilcim"]; k.update(amount=22, direction=[-0.10, 1, 0.05], gravity=[-0.2, 0.3, 0.06], spread=26, scale=[0.004, 0.021], initial_velocity=[0.5, 2.3])
+        d["tur"]["ates"]["isik"].update(renk="ff8c3e", sonum=1.7)      # gece ay ışığıyla toplanınca pembe okunuyordu
+        for q in d["gun"].values():
+            q["alev_kat"] = round(q["alev_kat"] * 0.6, 2)
+        print("ocak dumanı, alev ve kıvılcım P6'nın")
     json.dump(d, open(f"{os.path.dirname(D)}/duman.json", "w"), ensure_ascii=False, indent=1)
 print({f: os.path.getsize(f"{D}/{f}") // 1024 for f in sorted(os.listdir(D)) if f.endswith(".png")})

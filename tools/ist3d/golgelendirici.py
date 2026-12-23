@@ -6,18 +6,25 @@
 #     katıdır (GUN tablosu / motor, kanal kanal doğrusal).
 #   · lamba ayrımı lamba başına: gölgesiz lamba ana geçişin içindedir, doğrusal toplanır; gölgeli lamba AYRI geçiştedir ve düzeltme ister.
 #     Gölgeli lambanın light_specular'ı 0 verilir, gölgelendirici onu SPECULAR_AMOUNT'tan tanır (P1'de sahne başına tek `lamba_golgeli` vardı).
+#   · ateş lambası gölgesizdir (maliyet) ve duvarın içinden odaya geçer: kapalı yerde (dr_l) payı kısılır.
 # Beklenen satırlardan biri P1'de değişmişse araç DURUR (sessizce yanlış yama yok).
 import sys
 K, H = sys.argv[1], sys.argv[2]
 YAMA = [
     ("uniform float son = 1.0;", "uniform vec3 gunes_carpan = vec3(1.0); uniform float son = 1.0;"),
-    ("vec3 g = LIGHT_COLOR * gm * nlp *", "vec3 lr = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR * gunes_carpan : LIGHT_COLOR, g = lr * gm * nlp *"),
+    ("vec3 g = LIGHT_COLOR * gm * nlp *", "vec3 lr = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR * gunes_carpan : LIGHT_COLOR * (1.0 - 0.65 * dr_l * dr_l), g = lr * gm * nlp *"),
     ("(LIGHT_IS_DIRECTIONAL ? golgeli : lamba_golgeli) > 0.5 ?", "(LIGHT_IS_DIRECTIONAL ? golgeli > 0.5 : SPECULAR_AMOUNT < 0.01) ?"),
 ]
 # Kirin geniş lekesi yarıya (docs/_kanit_ist3d/BULUT_KOK.md): gölgede 4–40 cm'lik "solucan" lekeyi bu iki pay büyütüyordu. P1 kendi dosyasına alınca bu adım kendiliğinden boşa düşer.
 KIR = [("0.55 * (mk.b - 0.5)", "0.28 * (mk.b - 0.5)"), ("0.9 * (mk.g - 0.5)", "0.45 * (mk.g - 0.5)")]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
+    if "düşer is_l = al" in s:                                                      # P1 ffbd2148: ortam ışığının ataması satır içi yorumun arkasında kalmıştı, gölge simsiyahtı
+        s = s.replace("düşer is_l = al", "düşer\n\tis_l = al")
+        print(ad, "P1 KUSURU: is_l yorumun içindeydi, alt satıra alındı")
+    kod = "\n".join(l.split("//")[0] for l in s.split("\n"))
+    for k in ("is_l = al", "al_l = al", "ao_l = ", "ALBEDO = a", "EMISSION = cik(is_l)"):      # yorumsuz metinde durmalı
+        assert k in kod, (ad, k, "çalışan kodda yok")
     for a, b in YAMA:
         assert s.count(a) == 1, (ad, a, s.count(a))
         s = s.replace(a, b)
