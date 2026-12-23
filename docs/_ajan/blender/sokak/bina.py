@@ -139,7 +139,7 @@ def bakkal(x,w,y0,y1,kim=900):
             k1((w*0.62,0.05,0.42),(-w*0.17,y0+0.06,-0.32),AHS); raf(-w/2+0.12,w*0.12,y0+0.10,-0.26,rn,("konserve","kavanoz","kutu"),bos=0.0); raf(-w/2+0.12,w*0.12,y0+0.36,-0.46,rn,("paket","sise"),der=0.16,bos=0.05)
             # tezgâh + terazi + yazarkasa + şekerlik
             with ic((0.55,0,-1.25)): k1((1.5,0.92,0.45),(0,0.46,0),AHS,pah=0.01); k1((1.6,0.04,0.52),(0,0.94,0),MERM); terazi((-0.35,0.96,0.02)); kutu((0.34,0.18,0.30),(0.30,1.05,0),BYZ,pah=0.03); kutu((0.26,0.10,0.04),(0.30,1.17,-0.10),SIY,(-20,0,0),pah=0.01); [torna([(0,0),(0.05,0),(0.06,0.10),(0.04,0.13),(0.04,0.14)],(0.62+0.0*i,0.96,0.12-0.16*i),SISE[4 if i else 2],n=12) for i in range(2)]
-            kisi((0.70,0.02,-1.74),-14,sac="2a2420",kaz="6a7f8c",ten="c89470")      # bakkal: tezgâhın arkasında, çayı elinde
+            kisi((0.70,0.02,-1.74),-14,sac="2a2420",kaz="7a3b2c",ten="c08a64")      # bakkal: tezgâhın arkasında, çayı elinde
             # buzdolabı: içi ışıklı
             with ic((w/2-0.28,0,-D+0.42)):
                 k1((0.72,2.05,0.04),(0,1.03,-0.30),BYZ); [k1((0.04,2.05,0.60),(q*0.34,1.03,0),BYZ) for q in (-1,1)]; k1((0.72,0.24,0.60),(0,2.05,0),S.z.duz("1f5fa0",0.35)); k1((0.72,0.30,0.60),(0,0.15,0),BYZ); [raf(-0.31,0.31,0.36+0.33*i,-0.02,rn,("sise",),der=0.5,bos=0.,mat=KAPK) for i in range(5)]; o = silindir(0.012,1.5,(0.29,1.1,0.26),AMP,n=8); yak(o,kim,hx("dff0ff"),14.); [lamba_koy(kim,(0.12,q,0.30),"d8ecff",3.0,0.05) for q in (0.7,1.5)]; [k1((0.03,1.75,0.03),(q*0.335,1.12,0.31),ALU) for q in (-1,1)]

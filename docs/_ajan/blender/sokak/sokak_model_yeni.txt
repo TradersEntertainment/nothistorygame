@@ -120,7 +120,8 @@ vec3 yolcu_yer() {
 /// yolcunun yandan görünüşü: işaretli uzaklık (e: yana kaçış, h: yükseklik)
 float yolcu_bicim(float e, float h) {
 	e = abs(e);
-	float d = max(e - mix(0.11, 0.21, smoothstep(0.45, 0.62, h) * smoothstep(1.52, 1.40, h)), max(-h, h - 1.50));
+	float d = max(e - mix(0.24, 0.15, smoothstep(0.46, 1.10, h)) * smoothstep(1.60, 1.36, h) - 0.03, max(0.46 - h, h - 1.50));      // pardösü: etek açık, omuz yuvarlak
+	d = min(d, max(abs(e - 0.17 * clamp(1.0 - h / 0.62, 0.0, 1.0)) - 0.062, max(-h, h - 0.60)));      // adımı açık iki bacak
 	d = min(d, length(vec2(e, (h - 1.63) * 0.8)) - 0.085);
 	return min(d, max(max(1.80 + 0.03 * e - h, h - 2.07 + 0.75 * e * e), e - 0.56));
 }
@@ -135,10 +136,10 @@ vec3 yolcu_yansi(vec3 c, vec3 p, vec3 r, float yay) {
 	float h = p.y + r.y / q * t;
 	float b = 0.012 + yay * t / q * 1.1;
 	float ic = (1.0 - smoothstep(-b, b, yolcu_bicim(m.x * e.y - m.y * e.x, h))) * (0.60 / (0.60 + b));
-	vec3 bz = mix(vec3(0.010, 0.010, 0.012), vec3(0.115, 0.086, 0.050), smoothstep(0.44, 0.52, h));      // pantolon, pardösü, atkı, baş, şemsiye
-	bz = mix(bz, vec3(0.110, 0.030, 0.020), smoothstep(1.42, 1.46, h));
-	bz = mix(bz, vec3(0.045, 0.030, 0.022), smoothstep(1.54, 1.58, h));
-	return mix(c, mix(bz, vec3(0.012, 0.040, 0.044), smoothstep(1.71, 1.75, h)), ic);
+	vec3 bz = mix(vec3(0.020, 0.013, 0.008), vec3(0.082, 0.047, 0.016), smoothstep(0.44, 0.52, h));      // pantolon, pardösü, atkı, baş, şemsiye
+	bz = mix(bz, vec3(0.050, 0.013, 0.009), smoothstep(1.42, 1.46, h));
+	bz = mix(bz, vec3(0.022, 0.014, 0.010), smoothstep(1.54, 1.58, h));
+	return mix(c, mix(bz, vec3(0.007, 0.022, 0.025), smoothstep(1.71, 1.75, h)), ic);
 }
 /// lambanın ulaşmadığı yer serin: gece göğünün mavisi baskın, sıcak yalnız lamba, vitrin ve pencerede kalır
 vec3 serin(vec3 L) {
@@ -665,7 +666,7 @@ void fragment() {
 	}
 	y /= tw;
 	y = mix(y, (0.0030 + 0.040 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * 0.85 * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
-	y = mix(y, y * mix(0.98, 0.70, smoothstep(0.30, 0.72, v.y)) * mix(1.0, 0.84 + 0.32 * nh.b, smoothstep(0.30, 0.70, v.y)) / (1.0 + max(max(y.r, y.g), y.b) / 0.26) + vec3(0.0013, 0.0016, 0.0028), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın yarısı)
+	y = mix(y, y * mix(0.98, 0.86, smoothstep(0.30, 0.72, v.y)) * mix(1.0, 0.84 + 0.32 * nh.b, smoothstep(0.30, 0.70, v.y)) / (1.0 + max(max(y.r, y.g), y.b) / 0.26) + vec3(0.0013, 0.0014, 0.0021), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın yarısı)
 	float em = max(min(y.r, y.b) - y.g, 0.0) * (1.0 - 0.55 * w);     // pusun eflatunu asfaltta toplanmasın: yol nötr
 	y -= vec3(em * 0.85, 0.0, em * 0.62);
 	float ory = mix(0.95, 1.0, w) * mix(yl ? 0.88 : 0.45, 1.0, clamp(L.r * 5.0 + L.b * 3.0, 0.0, 1.0)) * (1.0 - 0.92 * gl) * (1.0 - 0.45 * dz);
@@ -700,7 +701,7 @@ void vertex() {
 	vec3 n = NORMAL;
 	mp = p;
 	if (UV.x > 0.25) {
-		p.z *= mix(1.0, 0.72, smoothstep(0.52, 0.74, p.y));      // uyluk bezin içinde kalır
+		p.z *= mix(1.0, 0.62, smoothstep(0.50, 0.74, p.y));      // uyluk bezin içinde kalır
 		float g = f + (UV.x > 0.75 ? PI_ : 0.0);
 		float dz = 0.95 * pow(max(cos(g), 0.0), 1.4) * smoothstep(0.56, 0.44, p.y);
 		float k = cos(dz);
@@ -718,7 +719,7 @@ void vertex() {
 		n.yz = vec2(n.y * k + n.z * s, n.z * k - n.y * s);
 	} else {
 		float et = smoothstep(1.02, 0.60, p.y);
-		p.z *= 1.0 + 0.80 * smoothstep(1.05, 0.70, p.y) * abs(sin(f));            // pardösünün eteği adımla açılır: bacak bezden çıkmaz
+		p.z *= 1.0 + 0.42 * smoothstep(1.05, 0.70, p.y) * abs(sin(f));            // pardösünün eteği adımla açılır: bacak bezden çıkmaz
 		p.z += 0.022 * sin(f * 2.0 + 0.6) * et + (p.x < -0.19 ? 0.045 * sin(f) * smoothstep(1.30, 0.70, p.y) : 0.0);
 		p.x += 0.012 * sin(f) * (0.4 + 0.6 * et);
 	}
@@ -927,8 +928,10 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 		var yo2 := _ekle(kok, ad, gv, m, x)
 		if ad in ["birikinti", "izgara"]:
 			yo2.visibility_range_end = 12.5      # birkaç santimlik yaprak ve ızgara uzakta seçilmez
+		elif ad == "lamba" and uz > 40.0:
+			yo2.visibility_range_end = 44.0      # uzak direk birkaç nokta kalınlığında; ışığı (hale) ayrıca çizilir
 		if ag[ad + "_cam"] != null:      # camlar tek malzeme: yaka ve 26 m'lik dilim başına tek ağda toplanır
-			var ob := "%d_%d_%d" % [int(araba), int(y.p[2] > 10.0), int(floorf((y.p[0] + 13.0) / 26.0))]
+			var ob := "%d_%d_%d" % [int(araba), int(y.p[2] > 10.0), clampi(int(floorf((y.p[0] + 13.0) / 26.0)), -2, 2)]
 			if not cg.has(ob):
 				cg[ob] = SurfaceTool.new()
 			(cg[ob] as SurfaceTool).append_from(ag[ad + "_cam"], 0, x)
