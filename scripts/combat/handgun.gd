@@ -175,6 +175,7 @@ func _build() -> void:
 	Props.cyl(_horn, 0.04, 0.85, Vector3(0, 0, -0.45), Color("9a6a36"), Vector3(-90, 0, 0), 8, 0.012)
 	Props.cyl(_horn, 0.042, 0.1, Vector3(0, 0, -0.02), Color("6a4a2a"), Vector3(-90, 0, 0), 8)
 	Props.cyl(_horn, 0.012, 0.12, Vector3(0, 0, -0.92), Color("6a4a2a"), Vector3(-90, 0, 0), 5)
+	EsyaModel.k38_el(_horn, "barut_boynuzu", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))      # G38
 	_horn.visible = false
 	_ball = Props.ball(_vm, 0.015, Vector3.ZERO, Color("8e9098"), Vector3.ONE, 10)
 	_ball.visible = false
@@ -188,6 +189,7 @@ func _build() -> void:
 	_vm.add_child(_rod)
 	Props.cyl(_rod, 0.006, ROD_LEN, Vector3(0, 0, 0), Color("8a6440"), Vector3(90, 0, 0), 5)
 	Props.cyl(_rod, 0.01, 0.025, Vector3(0, 0, -ROD_LEN * 0.5), Color("3a3634"), Vector3(90, 0, 0), 6)
+	EsyaModel.k38_el(_rod, "tufek_harbisi", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))      # G38
 	_arms = Node3D.new()
 	player.camera.add_child(_arms)
 	for i in 2:

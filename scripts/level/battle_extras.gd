@@ -34,11 +34,22 @@ func hide_near(p: Vector3, r: float) -> void:
 
 
 ## "Siper!": koşanlar durur, herkes çömelir; kalkanı olanlar kalkanı başının üstünde tutar.
-var _cover := false
+var _cover := false:
+	set(v):
+		if _cover and not v:
+			# Siper bitti: kalkan yeniden ön kola iner (cover_briefly koşanları işine döndürür)
+			for r: Dictionary in _runners:
+				if is_instance_valid(r["p"]) and (r["p"] as Person).visible:
+					kalkan_indir(r["p"])
+		_cover = v
 
 
 func take_cover() -> void:
 	_cover = true
+	for r: Dictionary in _runners:
+		r["siper"] = 0.0
+		if is_instance_valid(r["p"]) and (r["p"] as Person).is_inside_tree():
+			kalkan_kaldir(r["p"])
 	# Koşarken yan yana gelenler olduğu yerde çömelir: iç içe durmasınlar (ayrılır, şeritteki yerleri de kayar)
 	for r: Dictionary in _runners:
 		var p: Person = r["p"]
@@ -138,6 +149,56 @@ static func overhead_shield(p: Person, color: Color, one_hand := false, wicker :
 	return n
 
 
+## G38 (sahibi: "tüm karakterlerde el kol hareketleri bozuk"; 26 koşan muhafız): koşanlar kalkanı hep başının üstünde, iki kolu
+## dümdüz havada taşıyordu; kalkan kişinin üstünde uçuyor gibi okunuyordu. Koşan asker kalkanı ön kolunda, gövdesinin
+## önünde-yanında taşır (Rig.arm_shield, koşu pozu Rig._kalkan_kosu); yalnız ok yağmurunda durup çömelince başının üstüne
+## kaldırır (kalkan_kaldir), yağmur geçince indirir (kalkan_indir). Kalkan tek düğümdür: ön kolla baş üstü arasında taşınır.
+## GDERI_KOLKALKAN0=1: eskisi (hep başın üstünde)
+static var KOL_KALKANI := not OS.has_environment("GDERI_KOLKALKAN0")
+const SIPER_SN := 2.2              # ok yağmurunda çömelme süresi (sn)
+const SIPER_R := 2.6               # yaylımın düştüğü yere bu kadar yakın koşanlar siner (m)
+
+
+static func arm_shield(p: Person, color: Color, wicker := false) -> Node3D:
+	var n := overhead_shield(p, color, false, wicker)
+	if KOL_KALKANI:
+		p.set_meta("armed", true)
+		kalkan_indir(p)
+	return n
+
+
+## Kalkan ön kolun dış yüzünde (Rig._fit_arm_shield her karede oturtur; GDeri sol eli tutamağa götürür)
+static func kalkan_indir(p: Person) -> void:
+	var r: Rig = p.rig
+	if not KOL_KALKANI or r == null or r.elbow_l == null or not is_instance_valid(r.shield_node) or not p.has_meta("armed"):
+		return
+	if r.arm_shield == r.shield_node:
+		return
+	var n := r.shield_node
+	r.shield_up = 0
+	n.reparent(r.elbow_l, false)
+	n.position = Vector3(-0.08, -0.18, 0.12)
+	r.arm_shield = n
+	r.arm_shield_out = 0.6
+	r.hold_yokla()
+	p._el_karis_bas(KALKAN_SN)
+
+
+static func kalkan_kaldir(p: Person) -> void:
+	var r: Rig = p.rig
+	if not KOL_KALKANI or r == null or r.body == null or not is_instance_valid(r.shield_node) or r.arm_shield != r.shield_node:
+		return
+	var n := r.shield_node
+	n.set_meta("kalkan_kalk", KALKAN_SN)      # GDeri._kalkan_yerlestir: ön koldan başın üstüne bu sürede kayar
+	n.reparent(r.body, true)
+	r.arm_shield = null
+	r.shield_up = 2
+	r.hold_yokla()
+	p._el_karis_bas(KALKAN_SN)
+
+const KALKAN_SN := 0.35            # kalkanın ön kol ile baş üstü arasında geçişi (sn)
+
+
 ## Ok demeti: iple iki yerden bağlı 37 ok (uzunluk yerel Z boyunca, uçlar +Z; yarıçap Blades.DEMET_R). 0.99.137: gerçek
 ## görünüş (Blades.ok_demeti: ahşap sap, demir temren, tüy, ip; dış çizgi yok); eskisi 18 kalın çubuk + iki kutu bilezikti.
 static func arrow_bundle(parent: Node3D) -> Node3D:
@@ -203,19 +264,18 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 		var p := _person(i, pa)
 		var kind := i % 5
 		if side == "osm":
-			# Azaplar hasır kalkanı başının üstünde (surdan yağan oklara), yeniçeri yay, sipahi mızrak
+			# Azaplar hasır kalkanı ön kolunda (ok yağmurunda çömelip başının üstüne kaldırır), yeniçeri yay, sipahi mızrak
 			match kind:
 				0, 1, 2:
-					overhead_shield(p, [Color("8a2a2a"), Color("2e4a7a"), Color("6a4a2a")][i % 3], false, true)
+					arm_shield(p, [Color("8a2a2a"), Color("2e4a7a"), Color("6a4a2a")][i % 3], true)
 				3:
 					p.equip("bow")
 				_:
 					p.equip("spear")
 		elif kind <= 2:
-			overhead_shield(p, [Color("7a2a24"), Color("3a4a6a"), Color("6a5a3a")][i % 3])
+			arm_shield(p, [Color("7a2a24"), Color("3a4a6a"), Color("6a5a3a")][i % 3])
 		elif kind == 3:
-			p.set_activity("carry")
-			Props.cyl(p, 0.16, 0.3, Vector3(0, 1.0, 0.36), Color("8a6440"), Vector3.ZERO, 8, 0.19)
+			p.carry("barrel" if i % 10 == 3 else "earth")      # G38: elde dokusuz sekizgen prizma kova vardı (KUTU), kollar da onu tutmuyordu
 		else:
 			p.equip("spear_shield", Color("5a2a24"))
 		# Şeritteki ilk yeri (ilk karede oraya sıçrayıp önceki koşanın üstüne düşmesin): boş bir yer
@@ -389,6 +449,18 @@ func _process(delta: float) -> void:
 				t0 = fmod(t0 + 0.137, 1.0)
 			r["t"] = t0
 			p.global_position = _ground(pa.lerp(pb, t0) + perp0 * side_off)
+		# Ok yağmuru: durur, çömelir, kalkanı başının üstüne kaldırır; yağmur geçince kalkar ve koşusuna döner
+		if float(r.get("siper", 0.0)) > 0.0:
+			r["siper"] = float(r["siper"]) - delta
+			if float(r["siper"]) <= 0.0:
+				if p.rig and p.rig.activity == "crouch":
+					p.set_activity("")
+				kalkan_indir(p)
+				r["kalk"] = 0.45
+			continue
+		if float(r.get("kalk", 0.0)) > 0.0:
+			r["kalk"] = float(r["kalk"]) - delta      # doğrulurken yürümez (ayak yerinde)
+			continue
 		var t_old: float = r["t"]
 		var boy := maxf(pa.distance_to(pb), 1.0)
 		var hizi := float(r["speed"])
@@ -477,6 +549,22 @@ func _process(delta: float) -> void:
 			_arrow_t = rng.randf_range(0.35, 0.8)
 			var p: Person = (_runners[rng.randi() % _runners.size()] as Dictionary)["p"]
 			assault.volley(p.global_position, 2.2, 6, side != "osm", 0.6 if side != "osm" else 0.0)
+			if KOL_KALKANI:
+				_siner(p.global_position)
+
+
+## Yaylımın altında kalan kalkanlı koşanlar siner (kendi hızıyla koşan öbürleri yanlarından dolanır)
+func _siner(at: Vector3) -> void:
+	for r: Dictionary in _runners:
+		var p: Person = r["p"]
+		if not is_instance_valid(p) or not p.visible or p.rig == null or p.rig.lock > 0 or float(r.get("siper", 0.0)) > 0.0 \
+				or p.rig.arm_shield == null or p.rig.arm_shield != p.rig.shield_node or p.rig.activity != "":
+			continue
+		if Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() > SIPER_R or LandWalls.rubble_y(p.global_position.x, p.global_position.z) > 0.1:
+			continue
+		r["siper"] = SIPER_SN * rng.randf_range(0.8, 1.3)
+		p.set_activity("crouch")
+		kalkan_kaldir(p)
 
 
 ## Bu karede daha önce yürümüş koşanlar (canlı konumları): Unclip.blocks_step'in kalabalık ızgarası karenin başında
@@ -568,6 +656,7 @@ func _hit(r: Dictionary) -> void:
 	if p.rig:
 		p.rig.shield_up = 0
 		p.rig.shield_node = null
+		p.rig.arm_shield = null
 		p.rig.activity = "fall"
 	var back := rng.randf() < 0.65
 	var tw := p.create_tween().set_parallel(true)

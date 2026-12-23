@@ -230,6 +230,8 @@ func kur(gd) -> bool:
 	var mdl = gd.get("model")          # denetim sahteleri (tests/_yuz31) modelsiz kurar: eski yol
 	_yama = Yama.dugum(mdl) if mdl is Node else null
 	if _yama:
+		# büzülen dudağın kendi gölgesi yanağa lekeli düşüyordu (yeni ışıkta kişiler gölge alır); burnun gölgesi yamaya düşer
+		_yama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_yama_w.resize(Yama.Veri.SIRA.size())
 		_yama_h.resize(_yama_w.size())
 		_yama_ar = Yama.Veri.ARALIK.get(ad, Yama.Veri.ARALIK["hikmet"])

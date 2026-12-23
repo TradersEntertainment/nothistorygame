@@ -113,6 +113,7 @@ def biyik_alfa(ay, S, T, tutam=True, yum=1.0):
     if tutam:
         p = kil_yonu(bi, S, T)
         a = bi.get("tut", 0.0008) * (1 - 0.8 * np.exp(-((np.abs(S) / ay["hw"] - 1.1) / 0.35) ** 2))      # ağız köşesinde düzgün: ayrık tutam kalmasın
+        a = a * (1 - bi.get("orta_duz", 0.0) * np.exp(-(S / 0.0035) ** 2))                                # burun altında tutam arasından ten dikeni görünmesin
         d1, d2, d3 = dalga(p, 0.0052, 51), dalga(p, 0.0023, 52), dalga(p, 0.0011, 53)
         da = da + a * (0.75 * d1 + 0.50 * d2 + 0.35 * d3)
         du = du + a * (0.50 * d1 + 0.28 * d2 + 0.16 * d3)
@@ -170,12 +171,20 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     from scipy.ndimage import gaussian_filter, median_filter
     n = S.shape[0]; mm = 0.00056 / (2 * yari) * n
     al = doldur(im, ok & ~mas)
+    bi = ay.get("biyik") or {}
+    if bi.get("ust_ten"):                                  # burnun arkasındaki dolgu bıyığın koyusunu almasın (yandan bakışta köşeli koyu yama)
+        w = (smooth(0.0, 0.003, T - egri(bi["ust"], S)) * bi["ust_ten"] * mas)[..., None]
+        al = al * (1 - w) + ten * 0.86 * w
     if ay.get("dolgu_ten"):                                # kır sakalın griliği dudağın çevresine yayılmasın: dolgu tene çekilir
         w = ay["dolgu_ten"] * np.clip(gaussian_filter(mas.astype(float), 1.5 * mm) * 1.3, 0, 1)[..., None]
         al = al * (1 - w) + ten * w
     k = int(2 * round(ay.get("leke", 1.6) * mm) + 1)
     yu = np.stack([median_filter(al[..., i], k, mode="nearest") for i in range(3)], -1)
     yu = np.stack([gaussian_filter(yu[..., i], ay.get("leke_yum", 0.8) * mm) for i in range(3)], -1)
+    if ay.get("filtrum"):                                  # burun altındaki zeytin lekesi: [yarı en, pay, tenin aydınlık payı]; halkada özgün doku kalır
+        s_, p_, k_ = ay["filtrum"]
+        w = p_ * np.exp(-(S / s_) ** 4)[..., None]
+        yu = yu * (1 - w) + ten * k_ * w
     gr = (0.035 * gurultu(mas.shape, 6, 1) + 0.02 * gurultu(mas.shape, 2.5, 2)) * mas      # doldurulan yere hafif boya dokusu
     out = []
     for a in (al, yu):

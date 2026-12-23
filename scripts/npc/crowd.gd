@@ -105,7 +105,7 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 ## Pişmiş modellerin disk önbelleği (user://crowd_cache): her asker türü ~0,1 sn'de pişer, bir bölümde 25–30 tür
 ## olur; önbellek olmadan her bölüm yüklemesi ve ana menüye dönüş saniyelerce donuyordu. Model kodu değişince
 ## BAKE_VERSION artırılır (ya da karakter betikleri değişir: anahtara dosya özetleri katılır).
-const BAKE_VERSION := 1
+const BAKE_VERSION := 2      # 2: ağ el noktalarını taşır ("eller")
 const CACHE_DIR := "user://crowd_cache"
 static var _salt := ""
 
@@ -222,6 +222,7 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 				for k in ix:
 					idx.append(base + k)
 	var gad := ""
+	var el := _eller(n, g, inv)
 	if g:
 		gad = str(g.ad)
 		GDeriPisir.deri_ekle(g, inv, GDeriPisir.ton_rengi(n), verts, norms, cols, uvs, idx)
@@ -239,11 +240,43 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 	if gad != "":
 		var lm := GDeriPisir.lodlu_ag(arrays)
 		lm.set_meta("gderi", gad)
+		lm.set_meta("eller", el)
 		return lm
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	im.generate_lods(25.0, 60.0, [])
-	return im.get_mesh()
+	var bm := im.get_mesh()
+	bm.set_meta("eller", el)
+	return bm
+
+
+## Pişen figürün elleri, kök uzayında (G38): [bebeğin sol eli, sağ eli, sol dirseği, sağ dirseği, aletin ucu]. Donmuş işçinin
+## yükü ve işi çizilen modelin eline konur; bebeğin eli modelinkinden 15-30 cm ayrı (Slipway iş yerleri)
+static func _eller(n: Node3D, g, inv: Transform3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var rg := n.get("rig") as Rig
+	if rg == null:
+		return out
+	var dir := PackedVector3Array()
+	for yan in ["l", "r"]:
+		var e: Node3D = rg.elbow_l if yan == "l" else rg.elbow_r
+		var h: Vector3 = e.to_global(e.get_meta("hand", Vector3(0, -0.26, 0.01)))
+		var d := e.global_position
+		if g:
+			var a: Array = g.avuc(yan)
+			if not a.is_empty():
+				h = ((a[0] as Vector3) + (a[1] as Vector3)) * 0.5
+			for z: Dictionary in g._zincir:
+				if z["tur"] == "kol" and z["yan"] == yan:
+					d = (g.skel.global_transform * g.skel.get_bone_global_pose(z["kem"][1])).origin
+		out.append(inv * h)
+		dir.append(inv * d)
+	out.append_array(dir)
+	var uc := out[1]
+	for t in n.find_children("Tool_*", "Node3D", true, false):
+		uc = inv * ((t as Node3D).global_transform * Vector3(0, 0, float(t.get_meta("len", 0.4))))
+	out.append(uc)
+	return out
 
 
 static func material() -> StandardMaterial3D:

@@ -83,6 +83,8 @@ var _duel_won := true
 var _shield: Node3D
 var _cymbal: Node3D
 var _cym_l: Node3D          # sol eldeki zil: kalkan kalkınca iner (sol el kalkanı tutar; üç el olmasın)
+var _cym_r: Node3D
+const KALKAN_TUT := Vector3(0, -0.02, -0.11)      # kalkanın iç yüzündeki tutamak (kalkan yereli)
 var _cam_children := 0      # zil verilmeden önce kameradaki düğüm sayısı (test: sonra eşya kalmamalı)
 var trespass: Trespass
 var _plank: Node3D
@@ -382,7 +384,8 @@ func _cymbal_take() -> void:
 
 func _give_cymbal() -> void:
 	_took_cymbal = true
-	player.show_remote(false)            # iki el zillerde: sağ eldeki eşya cebe
+	var gercek := EsyaModel.K38 and EsyaModel.acik() and EsyaModel.var_mi("esya/el/esya_zil")
+	player.show_remote(gercek)            # iki el zillerde: sağ eldeki eşya cebe (gerçek zilde sağ el de zilin kayışında)
 	_cam_children = player.camera.get_child_count()
 	_cymbal = Node3D.new()
 	_cymbal.position = Vector3(0.0, -0.4, -0.7)
@@ -393,10 +396,35 @@ func _give_cymbal() -> void:
 		_cymbal.add_child(hand)
 		if sx < 0.0:
 			_cym_l = hand
+		else:
+			_cym_r = hand
 		Props.cyl(hand, 0.11, 0.015, Vector3(sx, 0, 0), Color("d8b040"), Vector3(80, 0, sx * 120.0), 16)
 		Props.ball(hand, 0.03, Vector3(sx, 0.0, 0.01), Color("8a6a2a"), Vector3.ONE, 6)
+		EsyaModel.k38_el(hand, "zil", _zil_yer(sx))      # G38
 	Props.strip_outlines(_cymbal)
+	_zil_tut(false)
 	Audio.sfx("kick_metal", -10.0, 1.6)
+
+
+## Gerçek zilin yeri: çukur yüzler birbirine bakar, kubbe ve kayış dışarıda ve biraz bize dönük; kayış dik (yumruk sarar)
+func _zil_yer(sx: float) -> Transform3D:
+	var y := Vector3(signf(sx) * 0.8, 0.12, 0.58).normalized()
+	var x := (Vector3.UP - y * y.y).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), Vector3(sx, 0, 0))
+
+
+## İki yumruk zillerin kayışında; kalkan kalkıkken sol yumruk kalkanın tutamağında
+func _zil_tut(kalkan: bool) -> void:
+	if _cym_l == null or not _cym_l.has_node("GModel"):
+		return
+	var l := _cymbal.transform * _cym_l.transform * _zil_yer(-0.2)
+	var r := _cymbal.transform * _cym_r.transform * _zil_yer(0.2)
+	var lp := l * Vector3(0, 0.085, 0)
+	var le := l.basis.x
+	if kalkan and _shield:
+		lp = _shield.transform * KALKAN_TUT
+		le = _shield.basis.x
+	player.iki_tut(lp, le, r * Vector3(0, 0.085, 0), r.basis.x)
 
 
 ## 1. Davulla zil, ok yaylımında kalkan. Her iyi vuruşta bölük 0,6 m … (16 vuruşta kıyıya)
@@ -419,6 +447,9 @@ func _march() -> void:
 	Props.cyl(_shield, 0.42, 0.05, Vector3.ZERO, Color("c8a868"), Vector3(80, 0, 0), 14)
 	Props.ring(_shield, 0.3, 0.42, Vector3(0, 0, 0.01), Color("8a6a3a"), Vector3(80, 0, 0))
 	Props.strip_outlines(_shield)
+	# G38: gerçek kalkan (ön yüz modelde +X; kalkınca yukarı bakar, tutamağı bize)
+	EsyaModel.k38(_shield, "silah/silah_kalkan_osm2", {"e": [Vector3(0, 0, -1), Vector3(0.174, 0.985, 0)], "k": Vector3(1, 0, 0), "y": "merkez",
+		"kutu": AABB(Vector3(-0.42, -0.406, -0.341), Vector3(0.84, 0.84, 0.84))})
 	hud.set_objective(tr("UI_OBJ37O_BEAT") % [0, BEATS])
 	_strokes.clear()
 	meter.enabled = true
@@ -440,7 +471,10 @@ func _march() -> void:
 		if _cym_l:
 			_cym_l.position.y = lerpf(_cym_l.position.y, -0.75 if shield_up else 0.0, minf(1.0, dt * 12.0))
 		# Sol el: kalkan kalkınca kalkanı, inince sol zili tutar (zil ve kalkan elsizdi)
-		player.free_hold = (_shield.position + Vector3(-0.12, -0.12, 0.06)) if shield_up else Vector3(-0.2, -0.4, -0.66)
+		if _cym_l and _cym_l.has_node("GModel"):
+			_zil_tut(shield_up)
+		else:
+			player.free_hold = (_shield.position + Vector3(-0.12, -0.12, 0.06)) if shield_up else Vector3(-0.2, -0.4, -0.66)
 		# Kalkan havadayken vuruş sayılmaz (38O'daki gibi): "kalkanı kaldır" denirken her vuruş kötü sayılıp azar yiyordu
 		if Input.is_action_just_pressed("jump") and not shield_up:
 			meter.press()
@@ -506,8 +540,15 @@ func _march() -> void:
 func _strike(good: bool) -> void:
 	if _cymbal:
 		var tw := _cymbal.create_tween()
-		tw.tween_property(_cymbal, "scale", Vector3(0.45, 1.0, 1.0), 0.05)
-		tw.tween_property(_cymbal, "scale", Vector3.ONE, 0.12)
+		if _cym_l.has_node("GModel"):
+			# G38: ziller ezilmeden birbirine vurur, eller onlarla gider
+			tw.tween_property(_cym_l, "position:x", 0.11, 0.05)
+			tw.parallel().tween_property(_cym_r, "position:x", -0.11, 0.05)
+			tw.tween_property(_cym_l, "position:x", 0.0, 0.12)
+			tw.parallel().tween_property(_cym_r, "position:x", 0.0, 0.12)
+		else:
+			tw.tween_property(_cymbal, "scale", Vector3(0.45, 1.0, 1.0), 0.05)
+			tw.tween_property(_cymbal, "scale", Vector3.ONE, 0.12)
 	Audio.sfx("kick_metal", -6.0 if good else -12.0, 1.8 if good else 1.1)
 	Audio.sfx("drum_boom", -8.0, 1.0)
 	if good:
@@ -520,8 +561,20 @@ func _stick_arrows() -> void:
 	if _shield == null:
 		return
 	for k in 3:
-		var a := Props.cyl(_shield, 0.008, 0.5, Vector3(randf_range(-0.25, 0.25), randf_range(-0.25, 0.25), -0.25), Color("6a4a2c"),
-			Vector3(randf_range(60, 100), randf_range(-20, 20), 0), 4)
+		var at := Vector3(randf_range(-0.25, 0.25), randf_range(-0.25, 0.25), -0.25)
+		var don := Vector3(randf_range(60, 100), randf_range(-20, 20), 0)
+		if _shield.has_node("GModel"):
+			# G38: gerçek ok; temreni tahtayı 14 cm delip alttan görünür, gövdesi üstte
+			var ok := Node3D.new()
+			_shield.add_child(ok)
+			ok.position = at * Vector3(1, 1, 0) + Vector3(0, 0, 0.2)
+			ok.rotation_degrees = don
+			Props.cyl(ok, 0.008, 0.68, Vector3.ZERO, Color("6a4a2c"))
+			EsyaModel.alet(ok, "esya_ok", 0.0)
+			for g in ok.find_children("*", "GeometryInstance3D", true, false):
+				(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
+		var a := Props.cyl(_shield, 0.008, 0.5, at, Color("6a4a2c"), don, 4)
 		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -1305,6 +1358,8 @@ func _drop_cymbal_and_shield() -> void:
 	_cymbal = null
 	_shield = null
 	_cym_l = null
+	_cym_r = null
+	player.release_both()
 	player.free_hold = Vector3.INF
 	player.show_remote(true)
 
@@ -1365,6 +1420,8 @@ func _on_interact(id: String) -> void:
 				player.free_hold = Vector3(-0.4, -0.32, -0.7)
 				Props.box(_plank_carried, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
 				Props.strip_outlines(_plank_carried)
+				if EsyaModel.k38(_plank_carried, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez", "golge": false}) != null:      # G38
+					player.sol_tut(Vector3(-0.27, -0.27, -0.72), Vector3.FORWARD)      # yumruk kalasın iç kenarında
 				Audio.sfx("wood_creak", -6.0, 0.9)
 		"edge":
 			if phase == "plank" and _carrying_plank:

@@ -33,6 +33,7 @@ func _ready() -> void:
 		mm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mm.disable_receive_shadows = true
 		mm.rim_enabled = true; mm.rim = 0.12; mm.rim_tint = 0.5
+		preload("res://scripts/npc/kisi_isik.gd").uygula(mm)          # G36 ışığı (scripts/level/isik.gd) yüzü ve yamayı oyundaki gibi boyar
 		if Y.mi_mi(mi):
 			ya = mi
 			ymal = Y.malzeme(mm)
