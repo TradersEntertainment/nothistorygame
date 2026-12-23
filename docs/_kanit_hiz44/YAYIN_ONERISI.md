@@ -9,12 +9,13 @@
 | Güncelleyici tek dosyayı değiştiriyor | uygun | uygun: kitaplık exe'ye gömülü pakette |
 | Değişen şey | motorun kendisi (çizim, ses, girdi dahil her şey yeniden derlenir) | yalnız karakter kodu; açılmazsa eski yol |
 | Geri dönüş | yok: şablon bozuksa oyun bozuk | var: her aksilikte GDScript yolu |
-| Yayın süresi | DERLEME_A | Linux + Windows kitaplığı birkaç dakika (yalnız kullanılan godot-cpp dosyaları) |
+| Yayın süresi | denemede 14 dakikada 599 nesne dosyası (tek platform, 4 çekirdek, makine doluydu); **derleme bitirilmedi**, toplamı ölçülmedi. Üç platformun şablonu ayrı ayrı gerekir | Linux + Windows kitaplığı, yalnız kullanılan godot-cpp dosyaları (SURE_B) |
 | Defender | ek dosya yok | `AppData`'ya yazılan imzasız DLL: **burada denenemedi** |
 
 **Karar: B.** Neden: A motorun bütününü resmî ikiliden ayırıyor ve geri dönüşü yok; B'nin denenebilen bütün bozulma hâllerinde oyun
 sürüyor. Defender B'de tek gerçek belirsizlik: masaüstü ölçümünde bakılmalı. DLL engellenirse oyun yine açılır, yalnız yavaş kalır.
-Engelleme sık görülürse A'ya geçiş hazır: aynı kod `GDExtensionLoader` kancasıyla motora bağlanıyor (~40 satır modül).
+Engelleme sık görülürse A denenir: aynı kodu `GDExtensionLoader` kancasıyla motora bağlayan ~40 satırlık modül yazıldı ama
+**hiç çalıştırılmadı** (motor derlemesi yarıda bırakıldı), yani A'nın çalıştığı kanıtlı değil.
 
 ### B'de denenenler (dışa aktarılmış paket + resmî yayın çalıştırıcısı, 10a otomatik oynayış, ekransız)
 

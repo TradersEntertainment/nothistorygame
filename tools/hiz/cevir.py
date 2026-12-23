@@ -1207,6 +1207,10 @@ class Islev:
             if re.fullmatch(r"s[kn]\[\d+\]", c):
                 return c
             return "(%s)(%s)" % (ct, c) if ct in ("bool", "int64_t", "double", "N") else ("%s(%s)" % (ct, c) if z.t != tt[id(z)] else c)
+        if ms == "Node3D" and m["name"] == "set_position" and not tekil:
+            os, om = a.api.metot("Node3D", "g" + m["name"][1:])
+            mo = a.MB(os, om)
+            return self.sirala([x] + arg, lambda c: "cg_ayar(%s, %s, %s)" % (mb, mo, ", ".join(c)), rt, cv, saf=saf)
         if durgan:
             y = self.sirala(arg, lambda c: "cgs<%s>(%s%s)" % (a.ct(rt), mb, "".join(", " + z for z in c)), rt, cv, saf=saf)
         elif tekil:
@@ -1391,6 +1395,16 @@ class Islev:
             return X("dz_n(%s)" % x.c, "int", x.s)
         if t.startswith("Array") and ad == "is_empty":
             return X("(dz_n(%s) == 0)" % x.c, "bool", x.s)
+        if t == "Dictionary" and ad in ("size", "is_empty"):
+            return X("sz_n(%s)" % x.c, "int", x.s) if ad == "size" else X("(sz_n(%s) == 0)" % x.c, "bool", x.s)
+        if t == "Dictionary" and ad == "clear":
+            return X("sz_sil(%s)" % x.c, "void", False)
+        if t == "Dictionary" and ad == "erase" and arg[0].t in ("String", "Variant", "StringName", "int"):
+            tam = arg[0].t == "int"
+            return self.sirala([x] + arg, lambda c: "sz_at(%s, %s, %s)" % (c[0], self.sanah(c[1]), c[1]) if self.sanah(c[1]) != c[1] else
+                               "[&]{ const Dictionary &d_ = %s; const auto &k_ = %s; return sz_at(d_, k_, %s); }()" % (c[0], c[1], "V(k_)" if tam else "k_"), "bool", lambda z: z.c if z is x else ("(int64_t)(%s)" % z.c if tam else self.vk(z)))
+        if t == "String" and ad in ("length", "is_empty"):
+            return X("str_boy(%s)" % x.c, "int", x.s) if ad == "length" else X("(str_n(%s) == 0)" % x.c, "bool", x.s)
         if t in PACKED:
             if ad == "size":
                 return X("(%s).n()" % x.c, "int", x.s)

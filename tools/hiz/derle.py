@@ -6,7 +6,7 @@
 godot-cpp'nin tamamı (950 sınıf) değil, yalnız kullanılan dosyaları derlenir. Hızlı matematik ve çarp-topla birleştirme YOK:
 sonuç GDScript yoluyla aynı kalmalı (docs/_kanit_hiz44/GOREV_HIZ44.md, eşdeğerlik kapısı).
 """
-import argparse, concurrent.futures as cf, glob, os, re, subprocess, sys
+import argparse, concurrent.futures as cf, glob, hashlib, os, re, subprocess, sys
 
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SINIF = ["object", "ref_counted", "os", "main_loop", "class_db_singleton"]      # kendi kodumuzun ve godot-cpp çekirdeğinin başvurduğu sınıflar
@@ -114,16 +114,25 @@ def main():
     bas = glob.glob(os.path.join(ara, "yama/include/godot_cpp/variant/*.hpp")) + glob.glob(os.path.join(KOK, "tools/hiz/src/*.hpp")) + glob.glob(os.path.join(u, "*.hpp"))
     bayrak = ORTAK.split() + bay.split() + a.ek.split()
 
+    def ozet(d):
+        return hashlib.sha256(open(d, "rb").read()).hexdigest()
+    ozd = {x: ozet(x) for x in bas}
+
     def tek(k):
         # godot-cpp'de aynı adlı dosyalar var (core/object, classes/object): dizin adı da girer
         o = os.path.join(ara, ("k_" + os.path.basename(os.path.dirname(k)) + "_" if k in kut else "h_") + os.path.basename(k)[:-4] + ".o")
+        # içerik özetiyle: tarihe bakmak yanıltıyor (nesne, kaynak yeniden üretilirken derlenmiş olabilir)
         gor = [x for x in bas if k not in kut or x.endswith("hiz_sayac.hpp") or "/yama/" in x]
-        if os.path.exists(o) and (k in kut or a.artimli) and os.path.getmtime(o) > max(os.path.getmtime(x) for x in [k] + gor):
+        oz = hashlib.sha256(" ".join([cxx] + bayrak + [ozd[x] for x in gor] + [ozet(k)]).encode()).hexdigest()
+        if os.path.exists(o) and (k in kut or a.artimli) and os.path.exists(o + ".oz") and open(o + ".oz").read() == oz:
             return o, ""
+        if os.path.exists(o + ".oz"):
+            os.remove(o + ".oz")
         s = subprocess.run([cxx] + bayrak + ic + ["-c", k, "-o", o + ".tmp"], capture_output=True, text=True)
         if s.returncode:
             return None, k + "\n" + s.stderr[-3000:]
         os.replace(o + ".tmp", o)
+        open(o + ".oz", "w").write(oz)
         return o, ""
 
     # büyükten küçüğe: en uzun dosya sona kalmasın

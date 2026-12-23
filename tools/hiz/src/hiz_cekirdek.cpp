@@ -22,7 +22,7 @@ static MB m_is_class("Object", "is_class", 3927539163);
 
 #ifdef HIZ_OLC
 MB *MB::ilk = nullptr;
-Olc olc_oku, olc_bag;
+Olc olc_oku, olc_bag, olc_ayni;
 struct OlcAd {
 	String ad;
 	Olc o;
@@ -89,7 +89,7 @@ void olc_yazdir(bool sifirla) {
 		if (sifirla) o = Olc();
 	};
 	for (MB *m = MB::ilk; m; m = m->sonraki) ek(m->olc, String(m->sinif) + "." + m->ad);
-	ek(olc_oku, "UYE_OKU"), ek(olc_bag, "AYNA_BUL");
+	ek(olc_oku, "UYE_OKU"), ek(olc_bag, "AYNA_BUL"), ek(olc_ayni, "AYNI_YAZIS");
 	for (OlcAd *a : olc_adlar) ek(a->o, a->ad);
 	std::sort(z.begin(), z.end(), [](auto &a, auto &b) { return a.first > b.first; });
 	UtilityFunctions::print("HIZOLC toplam Mdöngü=", (double)nt / 1e6, " çağrı=", (int64_t)nn);

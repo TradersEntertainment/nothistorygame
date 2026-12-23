@@ -2,13 +2,14 @@ extends Node3D
 ## HIZ 44 ölçüm ve eşdeğerlik sahnesi: aynı kişiler, aynı senaryo; süre ölçülür (mod=sure), Godot'un betik profilcisine
 ## pencere açılır (mod=profil; dinleyen: tests/_hiz44/profil.py) ya da her karede bütün kemiklerin dünya pozu dosyaya
 ## yazılır (mod=dok; karşılaştıran: tests/_hiz44/kiyas.py). Zaman --fixed-fps ile sabit, tohumlar sabit: iki koşu aynı girdi.
+## mod=kare dosya=dizin adim=N: ekranlı koşuda (xvfb-run) her N karede bir görüntü (karşılaştıran: tests/_hiz44/kare_kiyas.py).
 ## godot --headless --fixed-fps 60 --path . res://tests/_hiz44/hiz.tscn -- sen=konus n=16 mod=sure kare=300
 ##   sen: dur | yuru | kos | don | konus | yurukon | esya | oku | tasi | otur | is | tirman | karma (her kişi başka iş, sırayla)
 ##   modeller=a,b,...  ya da  modeller=hepsi parca=k/m (158 modelin k. dilimi)   uzak=5   isin=90 (ısınma karesi)
 const VARS := ["nihat2", "fatih", "hikmet", "asker_yeniceri", "biz_erkek4", "buro_riza", "hacli_sovalye", "biz_kesis"]
 const ESYA := ["hammer", "sword", "spear", "bow", "shovel", "torch", "lamp", "axe", "bucket", "shield", "broom", "knife"]
 const IS := ["sit", "write", "hammer", "stir", "whittle", "sit_ground", "chop", "row", "arms_folded", "hands_behind", "clap", "doze"]
-var _arg := {"sen": "dur", "n": "16", "mod": "sure", "kare": "300", "isin": "90", "uzak": "5", "modeller": "", "parca": "", "dosya": "", "autotest": "0", "tohum": "7", "esya": "", "is": ""}
+var _arg := {"sen": "dur", "n": "16", "mod": "sure", "kare": "300", "isin": "90", "uzak": "5", "modeller": "", "parca": "", "dosya": "", "autotest": "0", "tohum": "7", "esya": "", "is": "", "adim": "60"}
 var _ps: Array = []
 var _bas: Array = []
 var _f := 0
@@ -90,8 +91,19 @@ func _ready() -> void:
 		s.position = Vector3((i % 8 - 3.5) * 1.4, 0, -1.8 * floorf(i / 8.0))
 		_ps.append(s)
 		_bas.append(s.position)
+	if str(_arg["mod"]) == "kare":
+		var is1 := DirectionalLight3D.new()
+		is1.rotation = Vector3(-0.8, 0.6, 0)
+		is1.shadow_enabled = true
+		add_child(is1)
+		RenderingServer.frame_post_draw.connect(_kare_al)
 	if str(_arg["mod"]) == "dok":
 		_dos = FileAccess.open(str(_arg["dosya"]), FileAccess.WRITE)
+
+
+func _kare_al() -> void:
+	if _f > 0 and _f % int(_arg["adim"]) == 0 and not _bitti:
+		get_viewport().get_texture().get_image().save_png("%s/k%04d.png" % [_arg["dosya"], _f])
 
 
 func _kare_basi() -> void:
@@ -112,6 +124,8 @@ func _process(dt: float) -> void:
 		_dok()
 	_f += 1
 	_t += dt
+	if str(_arg["mod"]) == "kare":      # yazılımla çizimde yalnız kaydedilen kareler çizilsin
+		RenderingServer.render_loop_enabled = _f % int(_arg["adim"]) == 0
 	var is_ := int(_arg["isin"])
 	if _f == 20:
 		for i in _ps.size():

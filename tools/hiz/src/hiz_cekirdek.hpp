@@ -288,6 +288,10 @@ _FORCE_INLINE_ int64_t str_n(const String &a) { // sonlandırıcı dahil; boşta
 	int64_t n = p ? (int64_t) * (reinterpret_cast<const uint64_t *>(p) - 1) : 0;
 	return n > 1 ? n : 0;
 }
+_FORCE_INLINE_ int64_t str_boy(const String &a) {
+	int64_t n = str_n(a);
+	return n ? n - 1 : 0;
+}
 _FORCE_INLINE_ bool str_es(const String &a, const String &b) {
 	const void *p = *reinterpret_cast<void *const *>(&a), *q = *reinterpret_cast<void *const *>(&b);
 	if (p == q) return true;
@@ -387,6 +391,15 @@ template <class T>
 _FORCE_INLINE_ void sz_yaz(const Dictionary &d, Sb k, const T &v) { sz_yaz(d, sz_p(d)->salt ? nullptr : sz_bul(d, k), vk[k.n], v); }
 template <class T>
 _FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, const T &v) { sz_yaz(d, sz_p(d)->salt ? nullptr : sz_bul(d, k), k, v); }
+_FORCE_INLINE_ int64_t sz_n(const Dictionary &d) { return sz_p(d)->n; }
+_FORCE_INLINE_ void sz_sil(const Dictionary &d) {
+	if (sz_p(d)->n != 0 || sz_p(d)->salt) const_cast<Dictionary &>(d).clear();
+}
+template <class K>
+_FORCE_INLINE_ bool sz_at(const Dictionary &d, const K &k, const Variant &v) { // erase: anahtar yoksa motora gidilmez
+	if (!sz_p(d)->salt && !sz_bul(d, k)) return false;
+	return const_cast<Dictionary &>(d).erase(v);
+}
 // Array.has (StringLikeVariantComparator)
 _FORCE_INLINE_ bool dz_var(const Array &a, const Variant &x) {
 	const Variant *d = dz_veri(a);
@@ -513,6 +526,21 @@ _FORCE_INLINE_ R cg(MB &m, N o, const A &...a) {
 		const GDExtensionConstTypePtr d[sizeof...(A) + 1] = { x.p()..., nullptr };
 		return Don<R>::al(m.al(), o, d);
 	}(Arg<A>(a)...);
+}
+// Node3D.set_position: motor her yazışta bütün alt ağacı "kirli" diye gezer. Bit bit aynı değer yeniden yazılıyorsa çağrılmaz.
+// set_rotation'da yapılmaz: dönüş matrisle verilmişse aynı açının yazılması matrisi yeniden kurar (son basamakta fark; denendi)
+#ifdef HIZ_OLC
+extern Olc olc_ayni;
+#endif
+_FORCE_INLINE_ void cg_ayar(MB &yaz, MB &oku, N o, const Vector3 &v) {
+	if (likely(o)) {
+		const Vector3 e = cg<Vector3>(oku, o);
+		if (!std::memcmp(&e, &v, sizeof(v))) {
+			OLC(olc_ayni);
+			return;
+		}
+	}
+	cg<void>(yaz, o, v);
 }
 template <class R, class... A>
 _FORCE_INLINE_ R cgs(MB &m, const A &...a) { // durağan motor işlevi
