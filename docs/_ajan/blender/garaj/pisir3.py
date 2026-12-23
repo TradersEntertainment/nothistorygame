@@ -25,12 +25,26 @@ if not YERLI and G not in ("zemin","tavan","duvar","duvar_sag"):
             ev = q.evaluated_get(dg); m_ = ev.to_mesh(); mw = q.matrix_world; b0 = len(V); V += [mw @ v.co for v in m_.vertices]; F += [[b0+i for i in p.vertices] for p in m_.polygons]; ev.to_mesh_clear()
     T_ = BVHTree.FromPolygons(V, F, epsilon=0.0); print("BVH", len(F), round(time.time()-t0), flush=True)
     GOZ = [Vector((x,-q,y)) for x,q in ((0,2.4),(-2.3,2.5),(2.0,2.5),(-2.3,1.2),(-0.5,0.9),(1.4,1.2),(2.7,1.0),(-2.4,0.0),(2.7,-0.2),(1.9,-0.1),(-1.9,-1.7),(2.7,-1.6),(2.3,-2.2),(-1.2,-0.3),(-2.6,-1.8),(0.2,-0.3),(2.8,0.5),(-2.5,0.6)) for y in (1.62,)] + [Vector((x,-q,y)) for x,q,y in ((0,0.4,0.55),(-2.0,0.4,0.6),(2.2,0.4,0.6),(0,2.4,0.6),(-2.2,-1.0,1.0),(2.6,-1.0,1.0),(1.2,2.0,2.1),(-1.4,2.0,2.1),(3.5,1.9,1.1),(0,1.5,0.9))]
+    # Yürünebilir her yer (kucuk/yuru.gd oyunun çarpışmalarından çıkarır: makinenin arkası da yürünür), aynanın camı (camdan görülen yüz aynada görünür), sokaktan bakış
+    YUR = []
+    for s_ in open('/root/is/blender/garaj/yuru.txt').read().split('\n'):
+        if '#' in s_:
+            z_ = float(s_[:5]); YUR += [(-4+0.2*i,z_) for i,k_ in enumerate(s_[6:]) if k_ == '#' and i%2 == 0 and round((z_+3)/0.2)%2 == 0]
+    AYNA = [Vector((3.855,-z_,y_)) for z_ in (1.62,1.9,2.18) for y_ in (0.45,1.15,1.85)]; SOK = [Vector((x_,-z_,y_)) for x_ in (-1.7,0.,1.7) for z_,y_ in ((3.5,0.6),(3.5,1.45),(5.2,1.62))]; ARKA = [Vector((x_,2.6,y_)) for x_ in (-3.4,-2.,-1.,0.,1.,2.,3.4) for y_ in (1.0,1.62)]
+    GOZ2 = [Vector((x_,-z_,1.62)) for x_,z_ in YUR] + [Vector((x_,-z_,1.17)) for x_,z_ in YUR[::4]] + AYNA + SOK + ARKA; print("GOZ", len(GOZ), len(GOZ2), flush=True)
     n = len(me.polygons); C = np.empty(n*3,np.float32); me.polygons.foreach_get("center",C); C = C.reshape(-1,3); N = np.empty(n*3,np.float32); me.polygons.foreach_get("normal",N); N = N.reshape(-1,3); gor = np.zeros(n,bool); uz = np.full(n,9.,np.float32); cok = np.array([p.area > 0.02 for p in me.polygons])
     for g in GOZ:
         d = np.array(g,np.float32)-C; L = np.linalg.norm(d,axis=1); ce = (N*d).sum(1)/np.maximum(L,1e-6); aday = np.nonzero((ce > 0.02) & (L < uz))[0]      # arkaya bakanlar ve zaten daha yakından görülenler ucuz atlanır
         for i in aday:
             c = Vector(C[i]); y = (g-c); u = y.length; h = T_.ray_cast(c+Vector(N[i])*0.0012+y*(0.0015/u), y/u, u)
             if h[0] is None: gor[i] = True; uz[i] = L[i]
+    ilk = int(gor.sum())
+    for g in GOZ2:
+        ui = np.nonzero(~gor)[0]; d = np.array(g,np.float32)-C[ui]; L = np.linalg.norm(d,axis=1); ce = (N[ui]*d).sum(1)/np.maximum(L,1e-6)
+        for i in ui[ce > 0.03]:
+            c = Vector(C[i]); y = (g-c); u = y.length
+            if T_.ray_cast(c+Vector(N[i])*0.0012+y*(0.0015/u), y/u, u)[0] is None: gor[i] = True; uz[i] = min(uz[i],max(u,1.2))
+    print("EKGOZ", G, ilk, "->", int(gor.sum()), "/", n, round(time.time()-t0), flush=True); GOZ = GOZ+AYNA[::4]+SOK[1::3]+ARKA[1::2]
     # Uzun yüz yalnız ortasından yoklanınca, ortası başka parçanın içinden geçen çubuk bütünüyle siliniyordu (mengene kolu): köşelere yakın dört nokta daha
     ek_ = 0
     for i in np.nonzero(~gor)[0]:

@@ -485,8 +485,8 @@ def koli(s, p, a, ad=None, h="b0834f", bant=True, acik_=False, etw=0.26, ekay=0.
             v.co = Vector((x*s[0]+math.copysign(b2,x),(y+.5)*s[1]+t_,zz*s[2]+math.copysign(b,zz)))+Vector((q.uniform(-1,1),0,q.uniform(-1,1)))*0.0015
             if y > 0.49 and x*q.choice((1,)) > 0.49 and zz > 0.49: v.co += Vector((-0.012,-0.014,-0.010))
         _p = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(50)]; bmesh.ops.bevel(bm,geom=_p,offset=0.004,segments=2,profile=0.6,affect='EDGES'); ekle(bm,kr,eksen=1,ad="koli")
-        for sz in (-1,1): kutu((s[0]*0.985,0.0035,s[2]*0.488),(0,s[1]-0.004,sz*s[2]*0.248),kr,(sz*1.6,0,0),0.0012,eksen=2)
-        if bant: BN = z.duz("c29a55",0.24,gur=0.05); kutu((s[0]*1.0,0.0016,0.058),(0,s[1]-0.0005,q.uniform(-.006,.006)),BN,(0,q.uniform(-1,1),0),0); [kutu((0.0016,0.085,0.058),(sx*(s[0]/2+0.0075),s[1]-0.040,0),BN,(0,0,sx*2),0) for sx in (-1,1)]
+        for sz in (-1,1): kutu((s[0]*0.985,0.0035,s[2]*0.488),(0,s[1]+0.0022,sz*s[2]*0.248),kr,(sz*0.5,0,0),0.0012,eksen=2)      # kapaklar çökük üst yüzün üstünde: içinden geçince arakesit damar gibi okunuyordu
+        if bant: BN = z.duz("c29a55",0.24,gur=0.05); kutu((s[0]*1.0,0.0016,0.058),(0,s[1]+0.0058,q.uniform(-.006,.006)),BN,(0,q.uniform(-1,1),0),0); [kutu((0.0016,0.085,0.058),(sx*(s[0]/2+0.0075),s[1]-0.0360,0),BN,(0,0,sx*2),0) for sx in (-1,1)]
         for sx in (-1,1): levha([(math.cos(t)*0.012+math.copysign(0.030,math.cos(t)),math.sin(t)*0.012) for t in [TAU*(k+.5)/12 for k in range(12)]],0.0016,(sx*(s[0]/2+0.0095),s[1]*0.70,0),z.duz("1a120b",0.9),(0,90,0),0)
         if ad: et(ad,min(etw,s[0]*0.7),(ekay,s[1]*0.46,s[2]/2+0.0108),(0,0,q.uniform(-1.5,1.5)),puruz=0.85)
 def dergi_yigin(p, n, tohum, etk=("dergi0","dergi1","dergi2","dergi3")):
