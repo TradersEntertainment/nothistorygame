@@ -25,7 +25,7 @@ def kutular(v):
     n=int(v["yari"]//5)*2+1; cx,cz=v["ort"]
     def h(x,z):
         i=min(max(round((x-cx)/5)+n//2,0),n-1); j=min(max(round((z-cz)/5)+n//2,0),n-1); return v["h"][j*n+i]
-    L=[]
+    L=[]; T=[]
     for x,y,z,tur,sek,bx,bz in v["kutu"]:
         s=sek.split(":",1)[1].split(",") if ":" in sek else sek.split(",")
         try: s=[float(q)/1000 for q in s]
@@ -34,12 +34,12 @@ def kutular(v):
         elif len(s)==2: w=dd=2*s[0]; hh=s[1]
         else: continue
         ust=y+hh/2-h(x,z); alt=y-hh/2-h(x,z)
-        if ust<1.3 or alt>1.7: continue
+        if ust<1.3: continue
         ax=[float(q)/1000 for q in bx.split(",")]; az=[float(q)/1000 for q in bz.split(",")]
-        L.append((x,z,ax[0],ax[2],az[0],az[2],w/2,dd/2,ust))
-    return L,h
+        (T if alt>1.7 else L).append((x,z,ax[0],ax[2],az[0],az[2],w/2,dd/2,ust))
+    return L,h,T
 def ara(ad,kac=3):
-    v=V[ad]; L,h=kutular(v); cx,cz=v["ort"]; R=v["yari"]
+    v=V[ad]; L,h,T=kutular(v); cx,cz=v["ort"]; R=v["yari"]
     H=collections.defaultdict(list)
     for q in L:
         r=math.hypot(q[6],q[7])
@@ -50,6 +50,8 @@ def ara(ad,kac=3):
             dx,dz=x-q[0],z-q[1]
             if abs(dx*q[2]+dz*q[3])<q[6]+pay and abs(dx*q[4]+dz*q[5])<q[7]+pay: return q[8]
         return 0
+    def cati(x,z,pay=1.5):                    # saçak, revak, çardak altında durma
+        return any(abs((x-q[0])*q[2]+(z-q[1])*q[3])<q[6]+pay and abs((x-q[0])*q[4]+(z-q[1])*q[5])<q[7]+pay for q in T)
     def isin(x,z,a,m):
         s=1.0
         while s<m:
@@ -67,8 +69,8 @@ def ara(ad,kac=3):
         z=cz-R+4
         while z<cz+R-4:
             z+=2.5
-            if h(x,z)<0.4 or dolu(x,z,0.9): continue
-            if any(math.hypot(p[0]-x,p[1]-z)<2.2 for p in P): continue
+            if h(x,z)<0.4 or dolu(x,z,1.6) or cati(x,z): continue
+            if any(math.hypot(p[0]-x,p[1]-z)<(5.5 if re.search('servi|incir|dut|koy_|hucre|zanaat|badem|erik|nar_|zeytin|kiyi_b|arkadius',p[4]) else 2.4) for p in P): continue
             yak=[p for p in P if 3<math.hypot(p[0]-x,p[1]-z)<48]
             if len(yak)<2: continue
             I=[isin(x,z,i*math.pi/36,48) for i in range(72)]

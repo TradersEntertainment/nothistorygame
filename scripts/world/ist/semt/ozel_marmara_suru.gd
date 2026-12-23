@@ -227,6 +227,7 @@ static func _kosu(o: Orgu, xf: Transform3D, L: float, ebeveyn: Node3D, merdiven 
 		kenar.append_array([x - float(d["TW"]) * 0.5, x + float(d["TW"]) * 0.5])
 		o.koy(P + ("kule_a" if o.r.randf() < 0.5 else "kule_b"), Orgu.yer(xf, x, 0, T * 0.5))
 		o.kaya(Orgu.yer(xf, x, 0, T * 0.5 + float(d["PROJ"])), 9.0)
+		o.yuz(Orgu.yer(xf, x, 0, -T * 0.5, 180.0), float(d["TW"]), H, false)      # kule parçasının şehir yüzü yürüme yolunun altında açıktır: oradan deniz görünüyordu
 		o.uzak += 334
 	kenar.append(L * 0.5)
 	for gx: float in kapi:

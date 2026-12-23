@@ -460,6 +460,16 @@ static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGe
 ##   ["kaya", u0, u1, v0, v1, yükseklik]      kaya burnu: pürüzlü yükselti
 ##   ["dolgu", u0, u1, v0, v1, y, renk]       kıyının önüne sığ dolgu (kum dili, ıslak çayır): su üstünde y m
 ##   ["set", u0, u1, v0, v1]                  taraça: üst kenarının yüksekliğine doldurulur, önü taş duvar
+## Yamanın ayrıntısı P10'un zemin dokusundan: çevresindeki 3B zeminle aynı çakıl, ot ve çatlak (yeni doku yok)
+static func doku_ver(m: ShaderMaterial) -> void:
+	var y := "res://assets/ist3d/ortak/p10/zemin3d_"
+	if not ResourceLoader.exists(y + "renk.webp") or not ResourceLoader.exists(y + "normal.jpg"):
+		return
+	m.set_shader_parameter("d_renk", load(y + "renk.webp"))
+	m.set_shader_parameter("d_normal", load(y + "normal.jpg"))
+	m.set_shader_parameter("doku_var", 1.0)
+
+
 ## Göz hizasından görülen iç semt yaması ev gölgesini almalı: aynı gölgelendirici, gölge açık
 static func _golgeli() -> ShaderMaterial:
 	if _zg == null:
@@ -551,7 +561,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 				for so: Array in sokak:
 					for n in (so[0] as PackedVector2Array).size() - 1:
 						var e := p.distance_to(Geometry2D.get_closest_point_to_segment(p, so[0][n], so[0][n + 1])) - float(so[1]) * 0.5
-						renk.a *= clampf(e / 1.2 + 0.25, 0.0, 1.0)
+						renk.a *= clampf(e / 2.4 + 0.30, 0.0, 1.0)
 			V.append(Vector3(p.x, y + kalk, p.y))
 			for h: float in IstDunya.LOD_CELL:
 				Y.append(maxf(y, c.ag_y(p.x, p.y, h)) + kalk)
@@ -601,6 +611,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	_zm.set_shader_parameter("parca", IstDunya.CH)
 	_zm.set_shader_parameter("sinir", Vector3(IstDunya.LOD_DIST[0], IstDunya.LOD_DIST[1], IstDunya.LOD_DIST[2]))
 	_zm.set_shader_parameter("pay", IstDunya.LOD_HYST)
+	doku_ver(_zm)
 	m.surface_set_material(0, _zm if sokak.is_empty() else _golgeli())
 	var mi := MeshInstance3D.new()
 	mi.name = "Zemin"

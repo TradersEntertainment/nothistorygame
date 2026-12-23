@@ -67,12 +67,12 @@ class Semt:
             for i in range(max(0, math.floor((a - x0) / g)), min(len(S[0]), math.ceil((c - x0) / g) + 1)):
                 if S[j][i] == "1" and R.contains(Point(x0 + i * g, z0 + j * g)): return True
         return any(a - 7 < x < c + 7 and b - 7 < z < d + 7 and p.distance(Point(x, z)) < 6.2 for x, z in YOL["konma"])
-    def uygun(s, p, pay=.25, yola=False, egim=.6, ot=False):
+    def uygun(s, p, pay=.25, yola=False, egim=.6, ot=False, komsu=None):
         if not ot and s.yolda(p): return False
         c = [s.h(*q) for q in p.exterior.coords]
         if max(c) - min(c) > egim or min(c) < .25: return False
         if not ot and (p.intersects(s.yasak) or (not yola and p.intersects(s.yol))): return False
-        if any(p.distance(q[1]) < (.12 if ot else .2) and not (ot and q[2]) for q in s.son): return False
+        if any(q[1] is not komsu and p.distance(q[1]) < (.12 if ot else .2) and not (ot and q[2]) for q in s.son): return False
         return all(s.kati[i].distance(p) >= pay for i in s.agac.query(p.buffer(pay)))
     def koy(s, ad, x, z, yon, ol, p, ek, ot=False):
         s.son.append((ad, p, ot)); s.k.append(dict(parca=ad, x=round(x, 2), z=round(z, 2), donus_y=round(yon, 1), olcek=round(ol, 3), **ek))
@@ -118,14 +118,24 @@ class Semt:
                     if s.uygun(p, .3, yola, egim): s.koy(ad, X, Z, a, ol, p, ek); bul_ = True; break
                 if not bul_: s.dus.append((rol, g))
             elif tur == "sira":                       # parça boyunca çizgi: duvar, çit, omca (yerel x çizgi boyunca)
-                L = LineString(g[0]); u = 0.0
+                # komşu modüller bitişiktir (birbirini elemez); eksen modülün başında da olsa ayak izi çizgiye ortalanır; "_uc": kopan her öbeğin iki ucuna duvar
+                L = LineString(g[0]); u = 0.0; son = None; bas = None
+                def uc(yer, yon, tut):
+                    if ek.get("_uc") and bul(ek["_uc"]): s.k.append(dict(parca=bul(ek["_uc"])[0], x=round(yer[0], 2), z=round(yer[1], 2), donus_y=round(yon, 1), olcek=round(ol, 3), carp="yok", **tut))
+                tut = {k: v for k, v in ek.items() if k[0] != "_"}
                 while u < L.length - .5:
                     ad = s.sec(rol)
                     if not ad: break
                     a = kutu(ad); b = (a[2] - a[0]) * ol * ek.get("_sik", .94); c0, c1 = L.interpolate(u), L.interpolate(min(u + b, L.length)); X, Z = (c0.x + c1.x) / 2, (c0.y + c1.y) / 2
-                    yon = -math.degrees(math.atan2(c1.y - c0.y, c1.x - c0.x)); p = s.iz(ad, X, Z, yon, ol).buffer(-.12)
-                    if u + b * .6 < L.length and s.uygun(p, .05, yola, egim): s.koy(ad, X, Z, yon, ol, p, {k: v for k, v in ek.items() if k[0] != "_"})
+                    f = math.atan2(c1.y - c0.y, c1.x - c0.x); yon = -math.degrees(f); m = (a[0] + a[2]) / 2 * ol; X -= m * math.cos(f); Z -= m * math.sin(f)
+                    p = s.iz(ad, X, Z, yon, ol).buffer(-.12); mz = (a[1] + a[3]) / 2 * ol; ort = lambda c: (c.x - mz * math.sin(f), c.y + mz * math.cos(f))
+                    if u + b * .6 < L.length and s.uygun(p, .05, yola, egim, komsu=son):
+                        s.koy(ad, X, Z, yon, ol, p, tut)
+                        if son is None: uc(ort(c0), yon, tut)
+                        son = p; bas = (ort(c1), yon + 180)
+                    elif son is not None: uc(*bas, tut); son = None
                     u += b
+                if son is not None: uc(*bas, tut)
             elif tur == "izgara":                     # bostan: dikdörtgen içinde tarh ızgarası, her iki sıranın arasında su arkı
                 x0, z0, x1, z1 = g[0]; ark = ek.pop("ark", None); A = 6.5; z = z0 + 3.2; sr = 0
                 while z < z1 - 2.5:
