@@ -9,7 +9,7 @@ on, so, ses, cik = sys.argv[1:5]; EN, BOY = 560, 600
 
 def oku(d):
     R = [r for r in csv.DictReader(open(glob.glob(d + "/olcu35_*.csv")[0]))]
-    return [(float(r["konum"]), "%s/kare_yakin_%06d.png" % (d, int(r["kare"])), float(r["ax"]), float(r["ay"])) for r in R]
+    return [(float(r["konum"]), "%s/kare_yakin_%06d.png" % (d, int(r["kare"])), float(r["ax"]), float(r["ay"])) for r in R if float(r["konum"]) >= 0.0]      # cümle bitince konum -1 yazılır
 
 
 A, B = oku(on), oku(so)
@@ -18,7 +18,7 @@ f = ImageFont.load_default(size=18)
 with tempfile.TemporaryDirectory() as g:
     for i in range(n):
         W = Image.new("RGB", (EN * 2 + 4, BOY), (20, 20, 24))
-        for k, (ad, S) in enumerate((("önce", A), ("sonra", B))):
+        for k, (ad, S) in enumerate((("eski", A), ("yeni", B))):
             q = min(S, key=lambda x: abs(x[0] - (t0 + i / 30)))
             mx = sorted(x[2] for x in S)[len(S) // 2]; my = sorted(x[3] for x in S)[len(S) // 2]      # sabit kırpım: ortanca ağız yeri
             im = Image.open(q[1]).convert("RGB"); s = im.width / 1280

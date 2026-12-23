@@ -1,0 +1,29 @@
+diff --git a/scripts/npc/g_deri_yuz_yama.gd b/scripts/npc/g_deri_yuz_yama.gd
+index 6fbcfcbd..7880a51f 100644
+--- a/scripts/npc/g_deri_yuz_yama.gd
++++ b/scripts/npc/g_deri_yuz_yama.gd
+@@ -25,6 +25,7 @@ uniform float agiz_dis = 1.0;
+ uniform float uzak = 0.0;
+ uniform float gunduz = 0.0;      // ortam ışığından: 1 aydınlık, 2 sur dibinin mavi gök ışığı (renk düzeltmesi buna bağlı)
+ uniform float gunesli = 0.0;     // güneş altı payı (0–1), ışığın renginden bağımsız: koyu iç ve dudak gölgesi buna bağlı
++uniform float acik = 1.0;        // ağız açıklığı (0 kapalı): dudakla dişin arasındaki gölge kapalı ağızda yoktur
+ uniform vec3 uzak_dudak = vec3(0.95, 0.83, 0.81);
+ uniform float ic_isik = 0.72;
+ #ifdef IS_PI
+@@ -88,7 +89,7 @@ void fragment() {
+ 		float kirm = clamp(UV2.x - 1.0, 0.0, 1.0);
+ 		float hat = exp(-pow((a.y - 0.77) / max(0.055, pks), 2.0));
+ 		// (yalnız üst dudakta: çizgi uzakta bir piksele genişleyince alt dudağı da karartıyor, ü/o halkası çerçevesiz leke kalıyordu)
+-		c *= 1.0 - gunes * step(a.x, 0.5) * (0.16 * kirm * smoothstep(0.42, 0.52, a.y) + 0.40 * hat);
++		c *= 1.0 - gunes * mix(0.30, 1.0, acik) * step(a.x, 0.5) * (0.16 * kirm * smoothstep(0.42, 0.52, a.y) + 0.40 * hat);
+ 		c *= 1.0 + gunes * 0.16 * kirm * step(0.5, a.x);
+ 	}
+ 	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
+@@ -496,6 +497,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
+ 	var m := mi.get_surface_override_material(0)
+ 	if m is ShaderMaterial:
+ 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
++		(m as ShaderMaterial).set_shader_parameter("acik", smoothstep(0.08, 0.26, cene_payi(o)))
+ 		(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(x))
+ 		(m as ShaderMaterial).set_shader_parameter("gunesli", maxf(gd - 1.0, 0.0))
+ 		# loş sahnede (otağ, gece) eksilen güneş payı yoktur: ağız içi ve diş yüzden parlak kalmasın
