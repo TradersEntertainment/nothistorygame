@@ -89,7 +89,7 @@ def agiz(a, w):                                                                 
     return yuz & dud
 
 
-def kirik_kenar(a, uz=.055, gen=.012):
+def kirik_kenar(a, uz=.055, gen=.012, gb=.050):
     b = bol(a, lambda b, E, w: agiz(b, w)[w[E]].all(-1), uz)
     w = bag(b["P"]); r = agiz(b, w); k = kat(b)
     m = r[w]
@@ -97,9 +97,22 @@ def kirik_kenar(a, uz=.055, gen=.012):
     np.add.at(Nf, w[q], b["N"][q].astype(float)); Nf /= np.maximum(np.linalg.norm(Nf, axis=1, keepdims=True), 1e-9)
     P = b["P"][m].astype(float); n = Nf[w[m]]
     d = gen * (.85 * gur3(P, 2.6, 5) + .40 * gur3(P, 6.5, 6)); d = np.clip(d, -1.6 * gen, 1.6 * gen)
+    # büyük kırık: mercek ya da yaprak biçimli düzgün delik "kesilmiş kalıp" okunuyordu (ara 9, kamera 1): 25–40 cm'lik köşeli girinti ±gb, yüz düzleminde. Köşe yuvarlağında yalnız düşey
+    uc = lambda g: 2 / np.pi * np.arcsin(np.clip(np.sin(g * 1.15), -1, 1))
+    d = d + gb * uc(gur3(P, 1.55, 15)) + .30 * gb * uc(gur3(P, 5.2, 16))
     d -= (d * n).sum(1, keepdims=True) * n
-    Py = b["P"].copy(); Py[m] = (P + d).astype(Py.dtype)
-    return {**b, "P": Py}
+    say = np.bincount(w[q], minlength=len(Nf)); yk = np.zeros(len(Nf)); np.add.at(yk, w[q], (b["N"][q] * Nf[w[q]]).sum(1)); duz = (yk / np.maximum(say, 1))[w[m]] > .995
+    eks = np.abs(n).max(1) > .995; d[~(duz & eks)] *= [0, 1, 0]
+    # hiçbir sıva üçgeni ters dönmez, incecik kalmaz: dönen üçgenin köşeleri geri alınır
+    I = b["I"][np.isin(k[b["I"]], (10, 11)).all(1)]; alan = lambda Q: np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]); P0 = b["P"].astype(float); A0 = alan(P0); D = np.zeros_like(P0); D[m] = d
+    for _ in range(14):
+        A1 = alan(P0 + D); kotu = (A1 * A0).sum(1) < .12 * (A0 * A0).sum(1)
+        if not kotu.any():
+            break
+        z = np.zeros(w.max() + 1, bool); z[w[I[kotu].ravel()]] = True; D[z[w]] *= .6
+    else:
+        z = np.zeros(w.max() + 1, bool); z[w[I[kotu].ravel()]] = True; D[z[w]] = 0
+    return {**b, "P": (P0 + D).astype(b["P"].dtype)}
 
 
 def dudak(a):

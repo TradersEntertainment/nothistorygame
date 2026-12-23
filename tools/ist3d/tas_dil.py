@@ -10,10 +10,10 @@ from ev_ince import bag, gur3, kat
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-EK = {48: (.735, .69, .625), 49: (.79, .81, .815), 50: (.93, .845, .73), 51: (1., .965, .90), 52: (.885, .85, .785),       # taş: koyu, mavi-gri, pas, sıcak, orta
+EK = {48: (.735, .69, .625), 49: (.80, .805, .795), 50: (.945, .87, .77), 51: (1., .965, .90), 52: (.885, .85, .785),       # taş: koyu, mavi-gri, pas, sıcak, orta
       53: (.70, .67, .64),                                                                                             # harç
       54: (.72, .77, .79), 55: (.57, .65, .69), 56: (.86, .90, .80), 57: (.65, .68, .65), 58: (.50, .56, .60), 59: (.75, .77, .76),     # tuğla beş ton; 59: uzak sayfadaki kuşak
-      60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.245, .285, .355)}                                          # bez: güneşte solmuş, isli kırmızı, yeşil, mavi (44, 45, 46 yerine)
+      60: (.545, .175, .155), 61: (.255, .355, .225), 62: (.52, .455, .37)}                                            # bez: güneşte solmuş, isli kırmızı, yeşil; yerdeki mavi bez leke okunuyordu, ham keten (44, 45, 46 yerine)
 
 
 def palet_ek(yol):
@@ -88,12 +88,13 @@ def uygula(a, ad, grup, arazi=None):
         boy = (ek - en).max(1)
         kume = gur3(M, .16, 71)[:, 0] * .10                                          # koyular yer yer öbeklenir
         r, t = np.clip(rast(M, 72) + kume, 0, 1), rast(M, 73)
-        p = np.select([r < .12, r < .20, r < .26, r < .48, r < .66], [48, 49, 50, 51, 52], 0)
+        p = np.select([r < .10, r < .14, r < .20, r < .46, r < .68], [48, 49, 50, 51, 52], 0)
+        ust = np.zeros(n, bool); ust[c[m]] = k[m] == 2; p = np.where(ust & np.isin(p, (0, 51)), 52, p)       # en açık katman (2) tek başına bembeyaz sırıtıyordu (ara 9)
         if ev:
             p = np.where((p == 48) & (t < .4), 52, p)
         p = np.where((boy > 3.2) | (say < 5), 0, p)
         O[m] = O[m] | (p[c[m]] << 5)
-        C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (46 if not ev else 34))[c[m]], 0, 255)
+        C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (34 if not ev else 28) - 6 * ust)[c[m]], 0, 255)
     if grup == "kapi":                                                                 # kanadın altındaki mermer mil taşı bembeyaz levha gibiydi: isli, basılmış taş
         m = (k == 4) & (pal == 0) & (P[:, 1] < .4)
         O[m] = O[m] | (48 << 5); C[m, 2] = np.maximum(C[m, 2], 120)

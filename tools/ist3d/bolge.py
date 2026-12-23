@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade
-import cuval, ev_ince, mesale, odun, tas_dil, sancak
+import cuval, ev_ince, mesale, odun, serpinti, tas_dil, sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -424,6 +424,10 @@ if "p5" not in EKSIK:
     # Hep görünen az üçgenli yer (evlerin altı, sur dibi eteği, toprak kuşağı) ayrı çizim tutmaz: ortası hangi dilime düşüyorsa onun ağına girer.
     # Ot ve çakıl da dilimin kendi ağında (yakın kademe ikisinde 15 m). GOZ_ISIK_K5 madde 3: kamera 5 ve 8'in fazla çizimi
     TABAN_, KUSAK_ = birlestir(TABAN), birlestir(KUSAK)
+    # boş kalan köşelere hazır döküntü, taş ve ot (serpinti.py)
+    yer_ = serpinti.yuzey([ornek(o, "k0") for o in Y + E + YAKIN if o["ad"].startswith(("yol_etek", "yol_toprak", "yol_doseme", "yol_kenar", "yol_ara"))] + TABAN)
+    for o, m_ in serpinti.yerlestir(PARCA, _ag, ag, tasi, yer_, lambda ad: PARCA[ad].get("malzeme", "kit")):
+        E.append(o); M[id(o)] = m_
     SINIR = {"kapi": (-3.9, 1e9), "c": (-1e9, -24.0)}
     for ad, z0, z1 in DIL:
         S = [o for o in Y + E if o not in etek_ and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
@@ -454,6 +458,13 @@ def ev_boya(a):
     ic = np.isin(k, (10, 11, 13)) & (np.abs(a["P"][:, 0]) > 4.85) & (a["P"][:, 1] < 6.2) & (C[:, 0].astype(int) + C[:, 1] < 165)
     C[ic, :2] = (C[ic, :2] * .6).astype(np.uint8)
     C[ic, 2] = np.maximum(C[ic, 2], 90)
+    # (3) alta bakan yüz (denizlik, söve, kemer karnı, kiriş altı): yerden seken ışıkla üst yüz kadar aydınlıktı, denizlik duvardan kopuk asılı çubuk okunuyordu (ara 9, kamera 7)
+    alt = np.isin(k, (0, 1, 2, 5, 6, 14, 15)) & (a["N"][:, 1] < -.6)
+    C[alt, :2] = (C[alt, :2] * .42).astype(np.uint8)
+    C[alt, 2] = np.maximum(C[alt, 2], 95)
+    # (4) pencerenin 20 cm arkasını kapatan düz sıva levhası (ev 3, kamera 5): karanlık oda olarak okunsun
+    lev = np.isin(k, (10, 11)) & (((a["O"].astype(int) >> 5) & 127) == 18) & (np.abs(np.abs(a["P"][:, 0]) - 4.697) < .02) & (np.abs(a["N"][:, 0]) > .9)
+    C[lev, :2] = 9; C[lev, 2] = 250; C[lev, 3] = 40
     return {**a, "C": C}
 
 

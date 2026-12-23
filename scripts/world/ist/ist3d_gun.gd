@@ -9,7 +9,7 @@ extends RefCounted
 const GOK := "res://assets/ist3d/gok/"
 ## Caddenin gök payı (P8'in değerlerinin yerine). Gündüz: sokaktan 24–42° görünüyor, P8'in kümeleri en çok 22°de; tül ve öbek artar, düz mavi kalmaz.
 ## Akşam: P8 göğü güneşe doğru ayarladı; güneşin tersine bakan caddede tepe öğle mavisiydi, alacanın külrengi morca mavisine çekildi.
-const GOK_PAY := {"gunduz_duman": {"sirus": 0.8, "obek": 0.45},
+const GOK_PAY := {"gunduz_duman": {"sirus": 0.7, "obek": 0.62},
 	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "obek": 0.6}}
 const Gok := preload("res://scripts/world/ist/ist_gok.gd")
 

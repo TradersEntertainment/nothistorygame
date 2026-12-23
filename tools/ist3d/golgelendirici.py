@@ -69,7 +69,8 @@ ISCI = [
     # KARAR 6: taşta akıntı ince tel olur (aynı okuma, başka ölçek: 1,6 m'de bir ince iz, boyu 25 m'lik desen); yeni doku okuması yok
     ("dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15))", "dpv * mko, dpx * mko, dpy * mko)"),
     ("vec3 mz = vec3(0.5);\n", "vec3 mz = vec3(0.5); bool tsk = kat < 7.5 || uz; vec2 mko = tsk ? vec2(0.34, 0.045) : vec2(0.24, 0.15);\n"),
-    ("? 0.62 : 0.18; float yrt = (1.00 *", "? 0.62 : tsk ? 0.42 : 0.18; float yrt = ((tsk ? mix(0.75, 1.7, smoothstep(0.6, 3.5, uzk)) : 1.00) *"),
+    ("? 0.62 : 0.18; float yrt = (1.00 *", "? 0.62 : tsk ? 0.42 : 0.18; float yrt = ((tsk ? mix(0.75, 1.7, smoothstep(0.6, 3.5, uzk)) : kat > 9.5 && kat < 12.5 ? 0.28 : 1.00) *"),      # sıvadaki is "taranmış saç teli" okunuyordu (ara 9): düşey tel kısık, öbek öbek yayılır
+    ("+ 0.32 * (mz.b - 0.5) + 1.3", "+ (kat > 9.5 && kat < 12.5 ? 1.15 : 0.32) * (mz.b - 0.5) + 1.3"),
 ]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
