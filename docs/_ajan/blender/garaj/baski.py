@@ -196,6 +196,10 @@ def kilim():
     k = Image.new("L",(w,h),0); e = ImageDraw.Draw(k); [e.ellipse([x-r,y-r*0.8,x+r,y+r*0.8],fill=v) for x,y,r,v in ((1240,650,70,170),(1300,700,40,150),(1180,720,16,190),(260,210,34,90))]; im = Image.composite(Image.new("RGB",(w,h),(34,28,24)),im,k.filter(ImageFilter.GaussianBlur(9)))
     im.save(O+"kilim.png"); print("kilim",flush=True)
 ET = {}
+def ortala(p, s_, u):      # kavanoz yazısı ortalı ve kenardan pay bırakır: silindire sarılınca son harf kesiliyordu
+    F = 86*u
+    while yt(CVB,F).getlength(s_) > 150*u: F *= 0.96
+    el(p,((200*u-yt(CVB,F).getlength(s_))/2-F*0.3-2*u,74*u),s_,yt(CVB,F),(30,36,70),0,0.02)
 def etiketler():
     """etiket.png: 3072×3072, küçük etiketlerin hepsi; yerleri etiket.json (u0,v0,u1,v1; v aşağıdan)"""
     import json; w = 3072; im = Image.new("RGB",(w,w),(120,100,70)); kon = [8,8,0]
@@ -206,7 +210,7 @@ def etiketler():
     def kart(a,b,renk,f): p = kagit(a*S,b*S,renk,0.5,0.4); f(p,ImageDraw.Draw(p),S); return p
     # kavanoz ve çekmece etiketleri
     for t in ("VİDA M4","SOMUN","PUL","RONDELA","KLEMENS","YAY","LEHİM","DİRENÇ","CIVATA","BİLYE","PABUÇ","FİŞ","PİM"):
-        def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); el(p,(10*u,74*u),t.split()[0],yt(CVB,92*u),(30,36,70),0,0.02)
+        def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); ortala(p,t.split()[0],u)
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
     for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):

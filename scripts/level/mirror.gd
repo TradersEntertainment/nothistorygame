@@ -76,6 +76,7 @@ void fragment() {
 	vec2 kay = vec2(0.0);
 	vec2 p = UV * boy;
 	float cizgi = 0.0;
+	float kirik = 0.0;      // çatlağın bir yanında camın ışık tutan ince kenarı
 	float dusuk = 0.0;
 	if (eski > 0.5) {
 		vec2 q = p - vec2(boy.x - 0.115, 0.150);         // darbe noktası
@@ -90,6 +91,8 @@ void fragment() {
 		float uzun = 0.13 + 0.30 * h1(k + 3.0);
 		float cp = max(length(fwidth(p)) * 0.42, 0.0007);      // çatlak uzaktan da ince bir hat: parça parça görünmez
 		cizgi = (1.0 - smoothstep(cp * 0.4, cp * 1.4, ke * r * 6.2831853 / dl)) * (1.0 - smoothstep(uzun * 0.75, uzun, r));
+		float yan = min(abs(f + egri - 0.04 - cp * 1.9 / max(r * 6.2831853 / dl, 1e-3)), 1.0);
+		kirik = (1.0 - smoothstep(cp * 0.5, cp * 1.5, yan * r * 6.2831853 / dl)) * (1.0 - smoothstep(uzun * 0.55, uzun * 0.9, r)) * (0.35 + 0.65 * h1(k + 5.0));
 		float hal = abs(r - 0.052 - 0.010 * sin(a * 5.0));
 		cizgi = max(cizgi, (1.0 - smoothstep(0.0004, 0.0013, hal)) * step(0.35, h1(k + 9.0)));
 		kay = (vec2(h1(k), h1(k + 17.0)) - 0.5) * 0.005 * (1.0 - smoothstep(uzun * 0.6, uzun, r));
@@ -118,7 +121,9 @@ void fragment() {
 		c = mix(c * 1.12 + 0.012, c, pah);
 		c += vec3(0.10, 0.12, 0.13) * min(1.0, 0.0012 / px) * (1.0 - smoothstep(0.0, max(0.0012, px * 1.6), abs(kn - 0.017)));
 		c = mix(c, vec3(0.05, 0.034, 0.022) * (0.7 + 0.6 * gur(p * vec2(20.0, 160.0))), dusuk);
-		c = mix(c, c * 0.22 + vec3(0.008, 0.009, 0.009), cizgi * (1.0 - dusuk) * 0.80);      // çatlak camın içindeki gölgedir: açık çizgi cama yapışmış örümcek ağı gibi okunuyordu
+		c = mix(c, c * 0.22 + vec3(0.008, 0.009, 0.009), cizgi * (1.0 - dusuk) * 0.70);
+		c += vec3(0.13, 0.16, 0.16) * (kirik * (1.0 - cizgi) * (1.0 - dusuk));
+		// çatlak camın içindeki gölgedir: açık çizgi cama yapışmış örümcek ağı gibi okunuyordu
 	}
 	// Kenarlara doğru hafif buğu
 	vec2 e = abs(UV - 0.5) * 2.0;
