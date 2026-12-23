@@ -452,6 +452,8 @@ static func giydir(g: Garage) -> void:
 	for i in 3:
 		var h := _ekle(g.rings[i], "halka%d" % i, _metal("halka%d" % i, sec, mal, [Vector3.ONE, Vector3.ONE, Vector3(1.2, 2.7, 3.6)][i]), HALKA)
 		if h:
+			(h.material_override as ShaderMaterial).set_shader_parameter("kabart_guc", 0.0)
+		if h:
 			if i == 2:
 				h.rotation.x = YATIK      # düğüm z çevresinde döner, ekseni hep yandan bakardı: önden yalnız kenarı (düz bir çubuk) görünüyordu
 			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -948,6 +950,7 @@ uniform sampler2D yayin : hint_default_black, filter_linear_mipmap;
 uniform sampler2D yansi : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 ton = vec3(1.0);
 uniform float yayin_guc = 0.34;
+uniform float kabart_guc = 0.7;      // halkada 0: pah gerçek geometri, dokudaki 4 piksellik pah kenarda kırçıl parlıyordu
 uniform float yansi_guc = 1.0;
 uniform vec3 kutu_a;
 uniform vec3 kutu_b;
@@ -976,7 +979,7 @@ void fragment() {
 	vec3 a = dog(texture(renk, UV).rgb);
 	a *= mix(vec3(1.0), ton, smoothstep(0.3, 0.8, (a.r - a.b) / max(a.r, 0.01)));      // yalnız boyalı yüz: perçinler çelik kalsın
 	vec3 t;
-	t.xy = (texture(kabart, UV).xy * 2.0 - 1.0) * 0.7;
+	t.xy = (texture(kabart, UV).xy * 2.0 - 1.0) * kabart_guc;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
@@ -1066,7 +1069,7 @@ void fragment() {
 	float tel = pow(1.0 - smoothstep(0.0, 0.34, abs(dal(p * 3.4 + 4.0, TIME * 1.3))), 2.0);      // ince parlak akım telleri
 	float ic = smoothstep(0.30, 0.98, f + 0.13 * n);
 	vec3 c = mix(vec3(0.02, 0.30, 0.27), vec3(0.12, 0.92, 0.76), smoothstep(0.0, 0.62, f + 0.10 * n));
-	c = mix(c, vec3(1.0, 1.0, 0.93) * 1.30, ic * ic);
+	c = mix(c, vec3(0.80, 1.0, 0.93) * 1.30, ic * ic);
 	c += vec3(0.34, 0.95, 0.80) * tel * (0.65 * (1.0 - ic) + 0.10);
 	ALBEDO = c * (0.82 + 0.05 * sin(TIME * 2.3));      // ihtiyarın yüzünün önüne geçmesin
 }"""
