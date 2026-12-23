@@ -219,6 +219,7 @@ def toprak():
         for i in range(k-1):
             for j in range(3): a = n+i*4+j; F.append((a,a+1,a+4)); F.append((a+1,a+5,a+4))
     zz = np.arange(-5.1,6.4,0.42); serit([(2.44,z,1,0) for z in zz],0.075,0.30); serit([(-2.44,z,-1,0) for z in zz],0.075,0.30); serit([(x,6.52,0,1) for x in np.arange(-2.4,2.45,0.42)],0.065,0.32)
+    for x,z,q in ((2.40,6.44,0.10),(-2.38,6.46,0.16)): halka(x,z,q,0.115,0.52,14,kat=4,ic=q*0.98)          # açıkta kalan kalas köşeleri
     # setin sırtında, çit boyunca, yan sepetlerin önünde kuru ot; açıklıkta taş öbekleri
     for i in range(150):
         x = r.uniform(-15.6,15.6); z = r.uniform(-12.2,-7.9)

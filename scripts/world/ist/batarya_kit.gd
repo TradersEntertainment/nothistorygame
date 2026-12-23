@@ -217,6 +217,7 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 	kok.isiklar = isiklar
 	kok.kalabalik = kalabalik_giydir
 	kok.sur_mal = sur_golge_mal
+	kok.ates_mal = sur_ates_mal
 	kok.sirik = func() -> Mesh: return ag("bat_depo", "Direk")
 	kok.agac_mal = malzeme("bat_depo")
 	if malzeme("bat_depo") is ShaderMaterial:
@@ -768,7 +769,7 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	}
 	// düz yer göğün tamamını görür: gölgesi güneşlisinin dörtte-altıda biri
 	o = vec3(mix(0.30, 1.0, kut) * mix(0.58, 1.0, smoothstep(0.15, 0.62, c.a)) * (is_t0.y < 1.001 ? 1.75 : 1.0), mix(0.94, 0.74, islak), 0.0);
-	r = c.rgb * mix(0.56, 1.0, kut);
+	r = c.rgb * mix(0.66, 1.0, kut);
 	vec2 q = yp.xz;
 	float dk = min(min(q.x - alan.x, alan.x + alan.z - q.x), min(q.y - alan.y, alan.y + alan.w - q.y));
 	if (kip > 0.5 && kip < 1.5) {              // ova: 34 m'lik geniş, yama yama kenar
@@ -855,9 +856,10 @@ uniform vec4 kule[24];                              // x0, x1, ön yüz z, tepe 
 uniform float arka[24];                             // kulenin çıktığı duvarın ön yüzü (z)
 uniform int adet = 0;
 uniform float guc = 0.0;
+uniform vec4 sis = vec4(0.0);                       // sahnenin o anki pusu (doğrusal renk, yoğunluk)
 uniform float dip = 0.0;                            // ovanın yüksekliği
-uniform vec3 golge_r : source_color = vec3(0.30, 0.34, 0.42);
-uniform vec3 isik_r : source_color = vec3(0.80, 0.74, 0.64);
+uniform vec4 golge_r : source_color = vec4(0.30, 0.34, 0.42, 1.0);      // Compatibility bunu sRGB bırakır: dog() ile çevrilir
+uniform vec4 isik_r : source_color = vec4(0.80, 0.74, 0.64, 1.0);
 varying vec3 dp;
 varying vec3 dn;
 void vertex() {
@@ -880,10 +882,10 @@ void fragment() {
 	}
 	g = max(g * 0.92, yuz);
 	float ay = (1.0 - smoothstep(0.0, 4.5, dp.y - dip)) * 0.40;      // dipte biriken gölge
-	float al = mix(0.10 + 0.24 * smoothstep(150.0, 260.0, uz), 0.50, g);
+	float al = mix(0.08 + 0.20 * smoothstep(160.0, 280.0, uz), 0.58, g);
 	al = max(al, ay * (1.0 - 0.3 * g)) * step(-0.5, dp.y - dip);
-	vec3 r = mix(isik_r, golge_r, max(g, smoothstep(0.05, 0.35, ay)));
-	ALBEDO = cik(mix(r * r, is_sis.rgb, is_sispay(uz)) * is_t0.x);
+	vec3 r = dog(mix(isik_r.rgb, golge_r.rgb, max(g, smoothstep(0.05, 0.35, ay))));
+	ALBEDO = cik(mix(r, sis.rgb, 1.0 - exp(-uz * sis.w)) * is_t0.x);
 	ALPHA = al * guc;
 }
 """
@@ -892,6 +894,43 @@ void fragment() {
 		m.render_priority = -60          # gökten sonra, dumandan ve bulut gölgesinden önce
 		_mal["surgolge"] = m
 	return _mal["surgolge"]
+
+
+## Gece surun üstüne ikinci geçiş: kule ve sur yolu ateşleri taşı gerçekten aydınlatır (nokta ışık 130 m öteye konmaz, bütçe ister)
+static func sur_ates_mal() -> ShaderMaterial:
+	if not _mal.has("surates"):
+		var s := Shader.new()
+		s.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec4 ates[24];            // yer (dünya), menzil
+uniform int adet = 0;
+varying vec3 dp;
+varying vec3 dn;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void vertex() {
+	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+}
+void fragment() {
+	vec3 n = normalize(dn);
+	float t = 0.0;
+	for (int i = 0; i < adet; i++) {
+		vec3 v = ates[i].xyz - dp;
+		float u = length(v), r = ates[i].w;
+		if (u > r) { continue; }
+		float q = 1.0 - u / r, f = float(i);
+		t += q * q * (0.30 + 0.70 * max(dot(n, v / max(u, 0.01)), 0.0)) * (0.90 + 0.07 * sin(TIME * 7.3 + f * 2.1) + 0.04 * sin(TIME * 17.0 + f * 5.0));
+	}
+	if (t < 0.004) { discard; }
+	float sira = floor(dp.y / 0.62), tas = h21(vec2(floor((dp.x + dp.z) / 1.25 + 0.5 * mod(sira, 2.0)), sira));      // taş taş ton: düz turuncu leke okunmasın
+	ALBEDO = vec3(1.0, 0.46, 0.17) * min(t, 1.1) * 0.62 * (0.72 + 0.40 * tas);
+}
+"""
+		var m := ShaderMaterial.new()
+		m.shader = s
+		m.render_priority = -60
+		_mal["surates"] = m
+	return _mal["surates"]
 
 
 static func _yergolge_mal() -> ShaderMaterial:
@@ -1516,6 +1555,8 @@ class Kok extends Node3D:
 	var _aksam := 0.0
 	var bolum: Node = null
 	var sur_mal: Callable                # sur_golge_mal
+	var ates_mal: Callable               # sur_ates_mal
+	var sur_gece: ShaderMaterial = null  # gece geçişi (ateş yerleri okununca dolar)
 	var sirik: Callable                  # sacayağın kazığı (bat_depo'dan)
 	var agac_mal: Material
 	var kalabalik: Callable              # kalabalik_giydir (iç sınıf dıştaki işlevi çağıramaz)
@@ -1600,6 +1641,9 @@ class Kok extends Node3D:
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			ust = (env.sky.sky_material as ProceduralSkyMaterial).sky_top_color
 			uf = (env.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color
+		if bolum != null and _gun > 0.5:
+			var sr := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+			(sur_mal.call() as ShaderMaterial).set_shader_parameter("sis", Vector4(sr.r, sr.g, sr.b, env.fog_density if env.fog_enabled else 0.0))
 		var im := hash([env.get_instance_id(), ust, uf, env.ambient_light_energy, env.tonemap_exposure, env.glow_enabled, env.adjustment_enabled])
 		_gunes_cevir()
 		if im == _imza:
@@ -1614,6 +1658,7 @@ class Kok extends Node3D:
 		ISIK.saat(Vector3(0.84, 1.00, 1.36).lerp(Vector3(0.62, 0.64, 0.98), aksam), lerpf(1.28, 2.4, aksam))
 		_aksam = aksam
 		_hava(env, aksam)
+		ISIK.tazele(env)                 # _hava pusu seyreltti: ortak ışığın sis değeri eskisinde kalınca uzaktaki bölük ve sur soluyordu
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			var ay: DirectionalLight3D = null
 			for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
@@ -1653,10 +1698,10 @@ class Kok extends Node3D:
 		bolum = b
 		# sur dümdüz mavi-gri şeritti: taşın tabanı ılık ve açık, gölge yüz havayla soğuk kalır (yalnız bu dört bölüm; çıkarken geri)
 		var sg: ShaderMaterial = sur_mal.call()
-		_sur_deger(Color(1.0, 1.0, 1.0).lerp(Color(1.24, 1.12, 0.94), _gun * (1.0 - aksam)), sg if maxf(_gun, aksam) > 0.5 else null)
+		_sur_deger(Color(1.0, 1.0, 1.0).lerp(Color(1.24, 1.12, 0.94), _gun * (1.0 - aksam)), sg if maxf(_gun, aksam) > 0.5 else sur_gece)
 		sg.set_shader_parameter("guc", lerpf(1.0, 0.55, aksam))
-		sg.set_shader_parameter("golge_r", Color("4a5468").lerp(Color("5a4a66"), aksam))
-		sg.set_shader_parameter("isik_r", Color("d2c2a6").lerp(Color("d89a72"), aksam))
+		sg.set_shader_parameter("golge_r", Color("44464e").lerp(Color("5a4a66"), aksam))
+		sg.set_shader_parameter("isik_r", Color("cbb994").lerp(Color("d89a72"), aksam))
 		if not b.has_meta("b40_kule"):
 			b.set_meta("b40_kule", true)
 			_sur_kuleler.call_deferred(b)
@@ -1699,9 +1744,18 @@ class Kok extends Node3D:
 				(env.get_meta("is_pus") as Array)[1] = PUS_GUN
 
 	func _sur_deger(r: Color, gecis: ShaderMaterial = null) -> void:
-		var m: ShaderMaterial = (load("res://scripts/world/ist/sur_doku.gd") as GDScript).call("mat", 0, Color.WHITE, true)
-		m.set_shader_parameter("renk", r)
-		m.next_pass = gecis
+		var mats: Variant = (load("res://scripts/world/ist/sur_doku.gd") as GDScript).get("_mats")
+		if not mats is Dictionary:
+			return
+		for k: String in mats:             # yakın parça, uzak parça: hepsi kara suru taşı; biri dışarıda kalınca duvarda dikey ton dikişi oluyordu
+			if not k.begins_with("0|"):
+				continue
+			var m := mats[k] as ShaderMaterial
+			if not m.has_meta("b40_renk"):
+				m.set_meta("b40_renk", m.get_shader_parameter("renk"))
+			var t: Color = m.get_meta("b40_renk")
+			m.set_shader_parameter("renk", Color(t.r * r.r, t.g * r.g, t.b * r.b, t.a))
+			m.next_pass = gecis
 
 	## Kule kutuları (x0, x1, ön yüz, tepe) sur setinden okunur: ikinci geçiş duvara düşen gölgeyi bunlarla bulur
 	func _sur_kuleler(b: Node) -> void:
@@ -1846,6 +1900,19 @@ void fragment() {
 	float pr = COLOR.a > 0.5 ? h * h * h * 0.80 + smoothstep(0.89, 0.95, h) * 1.6 : h * h;
 	ALBEDO = mix(COLOR.rgb, vec3(1.0, 0.80, 0.42) * COLOR.a, smoothstep(0.86, 0.96, h) * COLOR.a) * pr * tit;
 }"""
+		var kay: Array[Vector4] = []
+		for q: Array in L:
+			if float(q[2]) < 0.5 and kay.size() < 24:       # kule ateşleri başta: sığmayan sur yolu ateşidir
+				var kule_mi := float(q[3]) > 0.23
+				kay.append(Vector4(q[0].x, q[0].y + 1.0, q[0].z + (1.6 if kule_mi else 0.8), 12.0 if kule_mi else 7.5))
+		var adet := kay.size()
+		while kay.size() < 24:
+			kay.append(Vector4.ZERO)
+		sur_gece = ates_mal.call()
+		sur_gece.set_shader_parameter("ates", kay)
+		sur_gece.set_shader_parameter("adet", adet)
+		if _gun < 0.3 and _aksam < 0.5:
+			_sur_deger(Color.WHITE, sur_gece)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		var n := MultiMeshInstance3D.new()
@@ -2060,9 +2127,9 @@ void fragment() {
 				m.set_shader_parameter("sirus", 0.34)
 				for u: String in ["tepe", "orta"]:
 					m.set_shader_parameter(u, (kay.get_shader_parameter(u) as Vector3) * Vector3(0.80, 0.95, 1.10))
-			elif kip == "gece":          # bulut tabanı ufka cetvelle oturuyordu: ufuk pusu kalın, küme kenarı tüylü
-				m.set_shader_parameter("pus_boy", 8.0)
-				m.set_shader_parameter("yumusak", 0.55)
+			elif kip == "gece":          # bulut tabanı açık ufuk bandına cetvelle oturuyordu: pus göğün orta tonuna yaklaşır
+				m.set_shader_parameter("pus_boy", 10.0)
+				m.set_shader_parameter("pus", (kay.get_shader_parameter("pus") as Vector3).lerp(kay.get_shader_parameter("orta") as Vector3, 0.55))
 			_gok_mal[ad] = m
 		return _gok_mal[ad]
 
@@ -2092,7 +2159,7 @@ void fragment() {
 		l.omni_range = 13.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (15.0 if yer.x > 8.0 else 9.5)      # sağ sepet duvarının ucu ve geniş köşesi kapkara kalıyordu
 		# havuz: dibi sıcak ve parlak, on adımda sönen halka; araları ay ışığının soğuk mavisinde kalır
 		l.omni_attenuation = 1.0 if yer.z > 11.0 else (1.5 if yer.x > 8.0 else 2.1)
-		l.set_meta("guc", 8.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (0.55 if yer.z > 11.0 else 6.0))
+		l.set_meta("guc", 8.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (0.55 if yer.z > 11.0 else (8.5 if yer.x > 8.0 else 6.0)))
 		l.set_meta("base", 0.0)
 		l.light_energy = 0.0
 		add_child(l)

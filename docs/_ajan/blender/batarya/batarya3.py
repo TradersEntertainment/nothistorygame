@@ -165,7 +165,7 @@ def ortu():
         for j in range(Nz-1): bm.faces.new((vs[i*Nz+j],vs[i*Nz+j+1],vs[(i+1)*Nz+j+1],vs[(i+1)*Nz+j]))
     bm.normal_update()
     if sum(f.normal.y for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
-    ux = {v:(i//Nz,i%Nz) for i,v in enumerate(vs)}; b = giydir(lambda: bez2("968a74",is_=0.0,ad="ort",dokum=620.),lambda m,a,p,me,H: _ortu_kir(m,a,p,me,H)); ekle(bm,b,eksen=0,ad="ortu",cev=lambda f,l: (ux[l.vert][0]*ORT_D+1.,ux[l.vert][1]*ORT_D+1.,1.))
+    ux = {v:(i//Nz,i%Nz) for i,v in enumerate(vs)}; b = giydir(lambda: bez2("786a52",is_=0.0,ad="ort",dokum=620.),lambda m,a,p,me,H: _ortu_kir(m,a,p,me,H)); ekle(bm,b,eksen=0,ad="ortu",cev=lambda f,l: (ux[l.vert][0]*ORT_D+1.,ux[l.vert][1]*ORT_D+1.,1.))
 def _ortu_kir(m,a,p,me,H):
     w = m.yer; g = m.gur(w,3.4,6,0.64); a = m.kar(m.ara(g,0.46,0.66,0.,0.50),a,hx("5a432a")); y = m.ayir(w)[1]; cm = m.car(m.ara(m.top_(y,m.car(m.cik(g,0.5),-0.45)),0.02,0.30,1.,0.),0.75); a = m.kar(cm,a,hx("7a6446")); ek = m.ayir(m.cev); dk = m.enb(m.ara(m.mat('ABSOLUTE',m.cik(ek[0],1.62)),0.004,0.010,1.,0.),m.ara(m.mat('ABSOLUTE',m.cik(ek[1],1.80)),0.004,0.010,1.,0.)); a = m.kar(m.car(dk,0.34),a,hx("4a3d2c")); return a,p,me,m.top_(H,m.car(dk,0.0035),m.car(m.cik(m.gur(w,16.,4,0.6),0.5),0.010))
 DEPO_FICI = [(-0.03,-0.33,0.),(0.04,0.27,40.)]      # örtünün altındaki dik fıçılar (x, z, dönüş)
