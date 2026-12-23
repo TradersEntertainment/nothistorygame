@@ -31,6 +31,9 @@ var speed := 0.0
 ## "whittle" (taburede oturur, sol elde sopa, sağ elde bıçak: sopayı kendinden dışarı doğru yontar; Person araçları verir).
 ## Konuşurken el işleri durur (oturuşlar sürer), konuşma bitince devam eder.
 var activity := ""
+## G37: ayakta belden öne eğilme (rad) ve kalçanın alçalması (m); modelde GDeri._bel_egil çizer, bebeğin gövdesi dik kalır
+var bel_egim := 0.0
+var bel_cok := 0.0
 ## Kalkan başın üstünde (ok yağmuru): 0 yok, 1 sol kol (sağ el serbest: kova), 2 iki kol. Yürürken de sürer.
 var shield_up := 0
 ## W20 FX-F ANİ DÖNÜŞ: GDeri'nin gövdeye (body) yazdığı dikey eksen farkı (rad): kişinin kökü tek karede dönünce gövde

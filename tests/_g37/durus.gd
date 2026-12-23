@@ -7,6 +7,7 @@ const GD := preload("res://scripts/npc/g_deri.gd")
 var _k: Array = []
 var _arg := {"modeller": "nihat2,fatih,buro_riza,H:hikmet,saniye,hamal,asker_yeniceri", "kip": "dur", "sure": "20", "egim": "0", "hiz": "1.2", "iz": "", "dur_sn": "2.5"}
 var _t := 0.0
+var _kare_t := 0.0
 
 
 func _ready() -> void:
@@ -53,6 +54,10 @@ func _ready() -> void:
 	var ms: PackedStringArray = str(_arg["modeller"]).split(",")
 	c.position = Vector3(0, 1.6, 7.0)
 	c.current = true
+	if str(_arg.get("yan", "")) == "1":
+		c.position = Vector3(3.0, 0.95, 0.3)
+		c.fov = 50.0
+		c.rotation.y = PI * 0.5
 	var i := 0
 	for m in ms:
 		var s: Node3D
@@ -94,12 +99,99 @@ func _process(dt: float) -> void:
 				if absf(s.position.z - hd) < 0.001:
 					e["yon"] = -float(e["yon"])
 					e["d"] = float(_arg["dur_sn"])
+		elif kip == "tekme" and _t > 2.0 and not e.has("tk") and s.has_method("kick"):
+			e["tk"] = true
+			s.call("kick", s.position + Vector3(0, 0.6, 0.8))
+		elif kip == "durgec" and _t > 2.0:
+			_durgec(e, s, dt)
+		elif kip == "otur" and _t > 2.0 and s.has_method("set_activity"):
+			# 5 sn'de bir oturur, 3 sn sonra kalkar
+			var ot := "sit_ground" if fmod(_t, 6.0) < 3.0 else ""
+			if str(s.get("activity")) != ot:
+				s.call("set_activity", ot)
+		elif kip == "ruku" and _t > 2.0:
+			# 31o'nun safı: oturur (2-4,5 sn), kalkar, 1,2 sn sonra rükûya eğilir, 1,6 sn kalır, doğrulur
+			var rt := "sit_ground" if _t < 4.5 else ""
+			if str(s.get("activity")) != rt:
+				s.call("set_activity", rt)
+			if _t > 5.7 and not e.has("rk"):
+				e["rk"] = 1
+				s.get("rig").lock += 1
+				var tw := s.create_tween()
+				tw.tween_property(s.get("rig"), "bel_egim", 1.35, 0.95).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(s.get("rig"), "bel_cok", float(_arg.get("cok", "0")), 0.95)
+				tw.tween_interval(1.6)
+				tw.tween_property(s.get("rig"), "bel_egim", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+				tw.parallel().tween_property(s.get("rig"), "bel_cok", 0.0, 0.8)
+		elif kip == "don" and _t > 2.0:
+			# 2,5 sn'de bir olduğu yerde döner: face_toward gibi (kök tek karede), sıra +90, -120, +60, +150
+			var dn := int((_t - 2.0) / 2.5)
+			if dn != int(e.get("dn", -1)):
+				e["dn"] = dn
+				s.rotation.y += deg_to_rad([90.0, -120.0, 60.0, 150.0, -90.0, -150.0][dn % 6])
 		elif kip == "konus" and s.get("talking") != null:
 			s.set("talking", fmod(_t, 9.0) > 4.0)
 		_olc(e, dt)
+	if str(_arg.get("yan", "")) == "1" and _k.size() == 1:
+		var kam := get_viewport().get_camera_3d()      # yandan kamera kişiyi izler (ızgara 25 cm: basan ayak karede yerinde mi)
+		kam.position.z = (_k[0]["k"] as Node3D).position.z
+	if _arg.has("kare") and _t > float(_arg.get("kare_t", "0")):
+		# kare=<klasör> kare_t=<ilk an> kare_ar=<aralık sn>: yandan (yan=1) ya da önden kare dizisi (yalnız çizimli koşuda)
+		_kare_t -= dt
+		if _kare_t <= 0.0:
+			_kare_t = float(_arg.get("kare_ar", "0.2"))
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/k_%05d.jpg" % [_arg["kare"], int(_t * 1000.0)], 0.88)
 	if _t > float(_arg["sure"]):
 		_yaz()
 		get_tree().quit()
+
+
+## kip=durgec: düz tween gibi (tek karede tam hız, tek karede durma) değişen uzaklıklarda yürüyüş; her duruşta ölçü:
+## kök durduktan sonra yerleşme süresi, ayakların ortası kalçanın 10 cm'den çok önünde geçen süre ("geriye yaslı hamle"),
+## öndeki ayağın en çok geri çekilişi (cm), adım sayısı
+func _durgec(e: Dictionary, s: Node3D, dt: float) -> void:
+	var g = s.get_node_or_null("GDeri")
+	if g == null or not g.giyili() or g._ga == null:
+		return
+	if not e.has("dg"):
+		e["dg"] = {"kalan": 1.0 + randf() * 1.2, "bek": 0.0, "yon": 1.0, "liste": []}
+	var d: Dictionary = e["dg"]
+	var h := float(_arg["hiz"])
+	if float(d["kalan"]) > 0.0:
+		var ad := minf(h * dt, float(d["kalan"]))
+		d["kalan"] = float(d["kalan"]) - ad
+		s.rotation.y = 0.0 if float(d["yon"]) > 0.0 else PI
+		s.position.z += ad * float(d["yon"])
+		if float(d["kalan"]) <= 0.0:
+			d["bek"] = 2.0
+			d["o"] = {"t": 0.0, "yer": 0.0, "geri": 0.0, "on": -INF, "cek": 0.0, "ad": 0, "once": [false, false]}
+		return
+	var sk: Skeleton3D = g.skel
+	var gx := sk.global_transform
+	var f := s.global_basis.z.normalized()
+	var hp := (gx * sk.get_bone_global_pose(g._b["L_Thigh"]).origin + gx * sk.get_bone_global_pose(g._b["R_Thigh"]).origin) * 0.5
+	var a: Array = [gx * sk.get_bone_global_pose(g._b["R_Foot"]).origin, gx * sk.get_bone_global_pose(g._b["L_Foot"]).origin]
+	var o: Dictionary = d["o"]
+	o["t"] = float(o["t"]) + dt
+	var on := [(a[0] - hp).dot(f), (a[1] - hp).dot(f)]
+	if (on[0] + on[1]) * 0.5 > 0.10:
+		o["geri"] = float(o["geri"]) + dt
+	var od := maxf(a[0].dot(f), a[1].dot(f))
+	o["on"] = maxf(float(o["on"]), od)
+	o["cek"] = maxf(float(o["cek"]), float(o["on"]) - od)
+	for i in 2:
+		var hv: bool = not bool(g._ga.bas[i])
+		if hv:
+			o["yer"] = o["t"]
+		if hv and not bool(o["once"][i]):
+			o["ad"] = int(o["ad"]) + 1
+		o["once"][i] = hv
+	d["bek"] = float(d["bek"]) - dt
+	if float(d["bek"]) <= 0.0:
+		(d["liste"] as Array).append([o["yer"], o["geri"], float(o["cek"]) * 100.0, o["ad"]])
+		d["yon"] = -float(d["yon"])
+		d["kalan"] = 1.0 + randf() * 1.2
 
 
 func _olc(e: Dictionary, dt: float) -> void:
@@ -121,6 +213,21 @@ func _olc(e: Dictionary, dt: float) -> void:
 	var kd := "is"
 	if float(g._wa) >= 1.0:
 		kd = "yuru" if g._anim in ["walk", "run"] else ("konus" if (e["k"] as Node).get("talking") == true else "dur:" + str(g._anim))
+	if str(_arg["kip"]) == "don":
+		# dizlerin ve bileklerin gövdenin yanında birbirinden ayrılığı (cm; eksi: çapraz)
+		var da: float = (P["L_Calf"] - P["R_Calf"]).dot(bb.x) * 100.0
+		var ba: float = (P["L_Foot"] - P["R_Foot"]).dot(bb.x) * 100.0
+		var dz: Array = e.get("dz", [])
+		dz.append([_t, da, ba, maxf(dl, dr)])
+		e["dz"] = dz
+	if str(_arg["kip"]) == "yuru" and kd == "yuru":
+		# sürekli yürüyüşte omuz ve leğenin dikey eksende dönüşü (gövdeye göre, derece) ve kalçanın iniş çıkışı (cm)
+		var oy: Vector3 = P["R_Upperarm"] - P["L_Upperarm"]
+		var ky: Vector3 = P["R_Thigh"] - P["L_Thigh"]
+		var sl: Array = e.get("sl", [])
+		sl.append([rad_to_deg(atan2(oy.dot(bb.z), absf(oy.dot(bb.x)))), rad_to_deg(atan2(ky.dot(bb.z), absf(ky.dot(bb.x)))),
+			(hp.y - (e["k"] as Node3D).global_position.y) * 100.0])
+		e["sl"] = sl
 	var son: Dictionary = e["son"]
 	var dtt := 0.0
 	var ktt := 0.0
@@ -146,7 +253,61 @@ func _olc(e: Dictionary, dt: float) -> void:
 
 
 func _yaz() -> void:
+	if str(_arg["kip"]) == "olcu":
+		# iki ayağın bilek kemiği dinlenmede ve yürüyüş klibinde ne kadar yüksekte (cm; model ölçeğiyle)
+		for e: Dictionary in _k:
+			var g = (e["k"] as Node).get_node_or_null("GDeri")
+			if g == null or not g.giyili():
+				continue
+			var o: float = float(g.olcek) * 100.0
+			var r := []
+			for b in ["R_Foot", "L_Foot"]:
+				var i: int = g._b[b]
+				var gr: Transform3D = g._grest[i]
+				var si := 0 if b == "R_Foot" else 1
+				var dip := 0.0
+				if g._ga != null:
+					dip = -g._ga._taban_dip(si, Quaternion(g.skel.global_transform.basis.orthonormalized()) * Quaternion(gr.basis.orthonormalized())) * 100.0
+				r.append_array([gr.origin.y * o, dip, float(g._hip_ort.get("@ayak_walk_%d" % i, -1.0)) * o, float(g._hip_ort.get("@ayak_run_%d" % i, -1.0)) * o])
+			print("OLCU %-18s R bilek %5.1f taban %5.1f walk %5.1f run %5.1f | L bilek %5.1f taban %5.1f walk %5.1f run %5.1f | taban farkı %5.1f" % ([e["ad"]] + r + [r[1] - r[5]]))
+	if str(_arg["kip"]) == "durgec":
+		var tum := []
+		for e: Dictionary in _k:
+			if e.has("dg"):
+				var l: Array = e["dg"]["liste"]
+				tum.append_array(l)
+				print("DURGEC %-16s n=%d %s" % [e["ad"], l.size(), _dg(l)])
+		print("DURGEC %-16s n=%d %s" % ["TUM", tum.size(), _dg(tum)])
 	for e: Dictionary in _k:
+		if e.has("sl"):
+			var u := "SALINIM %-15s" % e["ad"]
+			var or_ := [0.0, 0.0, 0.0]
+			var n: int = (e["sl"] as Array).size()
+			for i in 3:
+				var c: Array = []
+				for r: Array in e["sl"]:
+					c.append(r[i])
+					or_[i] += float(r[i]) / n
+				c.sort()
+				u += " %s=%.1f..%.1f" % [["omuz", "legen", "kalca_y"][i], c[int(n * 0.05)], c[int(n * 0.95)]]
+			# omuz ile leğenin ilişkisi (-1: tam ters)
+			var xy := 0.0
+			var xx := 0.0
+			var yy := 0.0
+			for r: Array in e["sl"]:
+				xy += (float(r[0]) - or_[0]) * (float(r[1]) - or_[1])
+				xx += pow(float(r[0]) - or_[0], 2.0)
+				yy += pow(float(r[1]) - or_[1], 2.0)
+			print(u + " iliski=%.2f" % (xy / maxf(sqrt(xx * yy), 0.001)))
+		if e.has("dz"):
+			var u := "DON %-15s" % e["ad"]
+			for dn in 6:
+				var a := [INF, INF, 0.0]
+				for r: Array in e["dz"]:
+					if int((float(r[0]) - 2.0) / 2.5) == dn and float(r[0]) > 2.0:
+						a = [minf(a[0], r[1]), minf(a[1], r[2]), maxf(a[2], r[3])]
+				u += " | diz%5.1f bilek%5.1f enbuk%4.0f" % a
+			print(u)
 		for kd: String in e["o"]:
 			var a: Array = e["o"][kd]
 			if a.size() < 10:
@@ -163,3 +324,16 @@ func _yaz() -> void:
 				else:
 					s += " %s=%.1f(%.1f)" % [ad[i], c[c.size() / 2], c[int(c.size() * 0.9)]]
 			print(s)
+
+
+func _dg(l: Array) -> String:
+	var ad := ["yerlesme sn", "geride sn", "geri cekme cm", "adim"]
+	var r := ""
+	for i in 4:
+		var v := []
+		for x in l:
+			v.append(float(x[i]))
+		v.sort()
+		if not v.is_empty():
+			r += "%s ort %.2f en cok %.2f | " % [ad[i], v[v.size() / 2], v[-1]]
+	return r

@@ -586,6 +586,8 @@ func _berretta() -> void:
 func set_activity(a: String) -> void:
 	if a != activity:
 		_drop_tools()
+		if activity.begins_with("sit") and not a.begins_with("sit"):
+			_kalkti = _t
 	activity = a
 	if rig:
 		rig.activity = a
@@ -636,6 +638,25 @@ func set_activity(a: String) -> void:
 			book.position = Vector3(0, 0.8, 0.33)
 			book.rotation_degrees = Vector3(-38, 0, 0)
 			_tools = [book]
+
+
+## G37 YANA ÇEKİLME (31o, saf kalkarken): yoldan geçen her kişi kenardakini ayrı ayrı itiyordu; birkaçı aynı karede itince kök
+## tek karede 20 cm kayıyor, yerden kalkmakta olan (ayağı henüz altında değil) da itiliyordu. Bir karedeki itişlerin toplamı
+## tek yürüyenin adımını geçmez; oturan gibi, oturduğu yerden kalkmakta olan da itilmez (KALKIS_BEKLE sn). GDERI_ITIS0=1: eskisi
+static var _itis37 := not OS.has_environment("GDERI_ITIS0")
+const KALKIS_BEKLE := 1.0
+var _kalkti := -9.0
+var _itis_kare := -1
+var _itis_top := Vector3.ZERO
+
+func _itis_kis(adim: Vector3, en: float) -> Vector3:
+	var k := Engine.get_process_frames()
+	if k != _itis_kare:
+		_itis_kare = k
+		_itis_top = Vector3.ZERO
+	var yeni := (_itis_top + adim).limit_length(maxf(en, _itis_top.length()))
+	var d := yeni - _itis_top
+	return d if d.length() > 0.0005 else Vector3.ZERO
 
 
 var _tools: Array[Node3D] = []
@@ -1240,7 +1261,8 @@ func _clear_way(delta: float) -> void:
 		var o := n as Person
 		# Havadaki (sevinçle sıçrayan, "airborne") yana çekilemez: ayağı yerde değil
 		if o == null or o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
-				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self):
+				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
+				or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE):
 			continue
 		var rel := Vector3(o.global_position.x - gp.x, 0, o.global_position.z - gp.z)
 		if absf(o.global_position.y - gp.y) > 1.2 or rel.length() > reach + 1.2:
@@ -1254,6 +1276,10 @@ func _clear_way(delta: float) -> void:
 			continue
 		var side := side_v.normalized() if off > 0.05 else dir.cross(Vector3.UP)
 		var step := side * minf(reach - off, maxf(spd, 1.2) * 1.6 * dt)
+		if _itis37:
+			step = o._itis_kis(step, maxf(spd, 1.2) * 1.6 * dt)
+			if step == Vector3.ZERO:
+				continue
 		# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
 		# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
 		# Dövüşen düellocu itilmez.
@@ -1273,6 +1299,7 @@ func _clear_way(delta: float) -> void:
 		if Unclip.in_solid(o, mover.global_position + step, 0.17) and not Unclip.in_solid(o, mover.global_position, 0.17):
 			continue          # adım ışının ötesinde bir katının (sur, siper) içine girerdi
 		mover.global_position += step
+		o._itis_top += step
 		# İtilmek yürümek değildir: kayma, itilenin kendi yer değişiminden (gövde yönü, bakış, yürüme eşiği) sayılmasın
 		if mover == o:
 			o.discount_move(step)

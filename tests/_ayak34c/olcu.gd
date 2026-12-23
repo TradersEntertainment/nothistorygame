@@ -201,7 +201,7 @@ func _temas_izle(t: float, kisi: Node3D) -> void:
 		var ap: Vector3 = g.ayak_konumu("l" if s == 0 else "r")
 		if ap == Vector3.INF:
 			continue
-		var tb := ap - Vector3(0, float(g._ayak_taban) * float(g._dunya_olcek()), 0)
+		var tb := ap - Vector3(0, g.ayak_taban_yan("l" if s == 0 else "r"), 0)
 		var zy := Unclip.floor_y(kisi, tb, 0.6, 1.2)
 		var deg: bool = not is_nan(zy) and tb.y - zy <= 0.025
 		if deg and _t_on[s] and _t_p[s] != Vector3.INF:

@@ -42,6 +42,9 @@ static func go(p: Person, dst: Vector3, spd := 1.3) -> Walker:
 	var w := Walker.new()
 	w.person = p
 	w.space_owner = p
+	var gd = p.get_node_or_null("GDeri")
+	if gd != null and gd.get("_v34") != null:
+		w._hiz = clampf(float(gd._v34), 0.0, spd)      # yürürken yeni hedef alan durup yeniden kalkmaz
 	w._goal = dst
 	w._target = dst
 	w._has = true
@@ -50,6 +53,23 @@ static func go(p: Person, dst: Vector3, spd := 1.3) -> Walker:
 	w.seed_value = p.get_instance_id() % 1000
 	p.get_parent().add_child(w)
 	return w
+
+
+## G37 KALKIŞ VE DURUŞ: yürüyen halk tek karede 0'dan tam hıza çıkıyor, kaçınırken 2,2 katına sıçrıyor, varınca tam hızdan
+## duruyordu; ilk adım hamleye, son adım kaymaya dönüyordu. Hız HIZLANMA ile artar, hedefe yaklaşırken YAVASLAMA'nın
+## elverdiği hıza (en az VARIS_HIZ) iner. GDERI_IVME0=1: eskisi
+static var _ivme37 := not OS.has_environment("GDERI_IVME0")
+const HIZLANMA := 3.5
+const YAVASLAMA := 4.0
+const VARIS_HIZ := 0.45
+var _hiz := 0.0
+
+func _ivme(istenen: float, kalan: float, delta: float) -> float:
+	if not _ivme37:
+		return istenen * delta
+	var h := minf(istenen, maxf(sqrt(2.0 * YAVASLAMA * maxf(kalan - 0.1, 0.0)), VARIS_HIZ))
+	_hiz = move_toward(_hiz, h, (HIZLANMA if h > _hiz else YAVASLAMA) * delta)
+	return maxf(_hiz, 0.0) * delta
 
 
 func _arrive() -> void:
@@ -71,6 +91,7 @@ func _physics_process(delta: float) -> void:
 			_has = true
 	if _wait > 0.0:
 		_wait -= delta
+		_hiz = maxf(_hiz - YAVASLAMA * delta, 0.0)
 		# Beklerken üstüne biri gelirse (sahnede yürütülen kafile, karşıdan gelen yürüyen) yana çekilir: içinden geçilmesin
 		var yp := Unclip.push(person, person.global_position, 0.65)
 		yp.y = 0.0
@@ -99,6 +120,10 @@ func _physics_process(delta: float) -> void:
 		_wait = 0.3
 		return
 	if to.length() < 0.15:
+		if _ivme37 and to.length() > 0.01:
+			# G37: son 15 cm'yi ışınlanarak değil yürüyerek kapatır (kaçınma itişi bu kadar yakında işlemez)
+			person.global_position += to.normalized() * minf(_ivme(speed, to.length(), delta), to.length())
+			return
 		if _goal != Vector3.INF and _target == _goal:
 			person.global_position = Vector3(_goal.x, person.global_position.y, _goal.z)
 			if ground:
@@ -113,7 +138,7 @@ func _physics_process(delta: float) -> void:
 		if _rng.randf() < 0.3 and person.has_method("emote"):
 			person.emote(["wave", "shrug", "nod"][_rng.randi() % 3])
 		return
-	var step := minf(to.length(), speed * (2.2 if _dodging else 1.0) * delta)
+	var step := minf(to.length(), _ivme(speed * (2.2 if _dodging else 1.0), to.length(), delta))
 	var dir := to.normalized()
 	# Yakındaki insanlardan kaçın (birbirinin içinden geçilmesin): 1 m içindekiler yana iter; önü tamamen kapalıysa bekler
 	var push := Vector3.ZERO
