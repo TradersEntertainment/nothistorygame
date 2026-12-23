@@ -1,0 +1,16 @@
+KALDI 7 sn=89 AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+KALDI 11 sn=74 AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+KALDI 24 sn=90 AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4
+YUKLEMEAUDIT_KESIN scene=chapter7 evre=acilis toplam_ms=69406 en_uzun_bosluk_ms=8705 kaynak=props>parca_ordugah ilk_kare_ms=3928 bosalt_ms=-1
+AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+GDERISAYIM yok=0 aday=3 :: --chapter=7 --autotest --semt=hepsi --semt-arsa=1
+YUKLEMEAUDIT_KESIN scene=chapter11 evre=acilis toplam_ms=56151 en_uzun_bosluk_ms=6588 kaynak=ev_oku>parca_ordugah ilk_kare_ms=3036 bosalt_ms=-1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+GDERISAYIM yok=0 aday=3 :: --chapter=11 --autotest --semt=hepsi --semt-arsa=1
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99791 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99896 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@100007 yan=r kemik=omuz aci=-140 is=carry esya=-
+YUKLEMEAUDIT_KESIN scene=chapter24 evre=acilis toplam_ms=58976 en_uzun_bosluk_ms=5899 kaynak=props>parca_ordugah ilk_kare_ms=4799 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter24 evre=ayasofya toplam_ms=10313 en_uzun_bosluk_ms=1334 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=1213 bosalt_ms=-1
+AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4
+GDERISAYIM yok=0 aday=4 :: --chapter=24 --autotest --semt=hepsi --semt-arsa=1

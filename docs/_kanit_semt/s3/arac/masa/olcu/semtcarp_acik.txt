@@ -1,0 +1,3 @@
+SEMTKUR semt=15 kayit=2763 ozel=32 gizli=6 dugum=4149 ms=8778
+SEMTCARP OZET carp=153978 karma=9c5fb5c23a14 eklenen=815 silinen=0 degisen=0
+malloc_consolidate(): invalid chunk size

@@ -1,0 +1,16 @@
+GECTI 7 sn=77 AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+GECTI 11 sn=75 AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+GECTI 24 sn=101 AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4
+YUKLEMEAUDIT_ADAY scene=chapter7 evre=acilis toplam_ms=59825 en_uzun_bosluk_ms=1280 kaynak=gderi_kur>props ilk_kare_ms=3389 bosalt_ms=-1
+AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+GDERISAYIM yok=0 aday=6 :: --chapter=7 --autotest
+YUKLEMEAUDIT_ADAY scene=chapter11 evre=acilis toplam_ms=58733 en_uzun_bosluk_ms=1306 kaynak=gderi_kur>kare ilk_kare_ms=2874 bosalt_ms=-1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+GDERISAYIM yok=0 aday=6 :: --chapter=11 --autotest
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@125463 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@125568 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@125679 yan=r kemik=omuz aci=-141 is=carry esya=-
+YUKLEMEAUDIT_ADAY scene=chapter24 evre=acilis toplam_ms=68678 en_uzun_bosluk_ms=1616 kaynak=gderi_kur>kare ilk_kare_ms=4606 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter24 evre=ayasofya toplam_ms=10880 en_uzun_bosluk_ms=1308 kaynak=siegefield:_wall_extension()>horn.city.plan ilk_kare_ms=1152 bosalt_ms=-1
+AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4
+GDERISAYIM yok=0 aday=4 :: --chapter=24 --autotest

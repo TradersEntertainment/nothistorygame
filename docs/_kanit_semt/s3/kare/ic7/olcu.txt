@@ -1,0 +1,100 @@
+S3IC aksaray sokak=25 ms=290.1
+S3IC altin_kapi sokak=13 ms=86.4
+S3IC hormisdas sokak=6 ms=52.5
+S3IC kontoskalion sokak=7 ms=82.2
+S3IC kyparission sokak=29 ms=267.0
+S3IC langa sokak=9 ms=243.5
+S3IC mese_gb sokak=6 ms=58.4
+S3IC pege sokak=1 ms=33.5
+S3IC psamathia sokak=10 ms=123.9
+S3IC studios sokak=14 ms=77.0
+S3IC vlanga sokak=4 ms=69.8
+S3IC xerolophos sokak=6 ms=72.1
+S3KIR {"ms":2459.574,"obek":62,"ornek":28056,"ucgen_eski":573306,"ucgen_uzak":281112,"ucgen_yakin":2274228}
+S3LANGA tarh=12 tur=13 ms=10.2
+S3SUR modul=8873 dugum=1542 ucgen_uzak=165040
+S3MOKIOS tarh=54 ms=8.1
+SEMTKUR semt=15 kayit=2763 ozel=32 gizli=6 dugum=4181 ms=8480
+S3KARE yukleme_ms=49603
+S3KARE sfendone_g1_gunduz.jpg cizim=1307 ucgen=1916597 ms=35182 konum=(-236.985, 10.78333, 183.995)
+S3KARE sfendone_g2_gunduz.jpg cizim=1343 ucgen=3135668 ms=9719 konum=(-255.15, 11.14818, 171.535)
+S3KARE sfendone_t60_gunduz.jpg cizim=1020 ucgen=1883782 ms=4010 konum=(-223.79, 62.90237, 234.78)
+S3KARE hormisdas_g1_gunduz.jpg cizim=1825 ucgen=4056377 ms=5412 konum=(-175.56, 3.044942, 265.72)
+S3KARE hormisdas_g2_gunduz.jpg cizim=1119 ucgen=1786068 ms=3958 konum=(-223.055, 4.050468, 240.73)
+S3KARE hormisdas_t60_gunduz.jpg cizim=959 ucgen=1565606 ms=2693 konum=(-168.0, 60.0, 344.75)
+S3KARE bukoleon_g1_gunduz.jpg cizim=1251 ucgen=1877370 ms=4987 konum=(-176.75, 2.585737, 269.5)
+S3KARE bukoleon_g2_gunduz.jpg cizim=286 ucgen=794422 ms=5931 konum=(-93.8, 3.390768, 258.3)
+S3KARE bukoleon_t60_gunduz.jpg cizim=1201 ucgen=2123690 ms=3989 konum=(-138.25, 60.0, 316.75)
+S3KARE kontoskalion_g1_gunduz.jpg cizim=535 ucgen=1386052 ms=4944 konum=(-363.3, 6.761978, 175.35)
+S3KARE kontoskalion_g2_gunduz.jpg cizim=1613 ucgen=4473135 ms=7343 konum=(-338.31, 6.395865, 190.365)
+S3KARE kontoskalion_t60_gunduz.jpg cizim=887 ucgen=1800858 ms=3355 konum=(-329.35, 60.0, 290.5)
+S3KARE vlanga_g1_gunduz.jpg cizim=1182 ucgen=4036752 ms=8678 konum=(-538.65, 6.123512, 145.355)
+S3KARE vlanga_g2_gunduz.jpg cizim=1561 ucgen=4064172 ms=8252 konum=(-544.25, 6.246184, 135.345)
+S3KARE vlanga_t60_gunduz.jpg cizim=851 ucgen=2107951 ms=3897 konum=(-627.865, 64.38124, 114.31)
+S3KARE langa_g1_gunduz.jpg cizim=732 ucgen=1739704 ms=4929 konum=(-834.82, 4.032715, 159.075)
+S3KARE langa_g2_gunduz.jpg cizim=1375 ucgen=3098253 ms=9780 konum=(-775.81, 3.555416, 143.57)
+S3KARE langa_t60_gunduz.jpg cizim=953 ucgen=2394563 ms=4796 konum=(-805.0, 60.0, 257.25)
+S3KARE aksaray_g1_gunduz.jpg cizim=1674 ucgen=2876520 ms=3906 konum=(-896.665, 3.957175, 30.205)
+S3KARE aksaray_g2_gunduz.jpg cizim=978 ucgen=2131421 ms=6853 konum=(-869.435, 4.125155, 61.005)
+S3KARE aksaray_t60_gunduz.jpg cizim=1208 ucgen=2276557 ms=3870 konum=(-811.65, 62.14477, 6.86)
+S3KARE xerolophos_g1_gunduz.jpg cizim=1201 ucgen=2553565 ms=5547 konum=(-1163.435, 21.81522, 201.565)
+S3KARE xerolophos_g2_gunduz.jpg cizim=1674 ucgen=4152080 ms=6247 konum=(-1194.235, 13.47533, 255.815)
+S3KARE xerolophos_t60_gunduz.jpg cizim=1780 ucgen=3533048 ms=7109 konum=(-1242.465, 60.0, 275.8)
+S3KARE mokios_g1_gunduz.jpg cizim=1074 ucgen=2296555 ms=6206 konum=(-1270.01, 27.07735, 119.21)
+S3KARE mokios_g2_gunduz.jpg cizim=1381 ucgen=2646815 ms=6589 konum=(-1288.0, 20.64263, 124.95)
+S3KARE mokios_t60_gunduz.jpg cizim=1268 ucgen=2515929 ms=6749 konum=(-1306.62, 77.94469, 195.02)
+S3KARE kyparission_g1_gunduz.jpg cizim=1984 ucgen=4081437 ms=12299 konum=(-1209.18, 7.102133, -137.13)
+S3KARE kyparission_g2_gunduz.jpg cizim=2571 ucgen=6941138 ms=12060 konum=(-1179.185, 7.210948, -114.66)
+S3KARE kyparission_t60_gunduz.jpg cizim=968 ucgen=2561062 ms=5156 konum=(-1237.215, 66.04108, -127.435)
+S3KARE psamathia_g1_gunduz.jpg cizim=2202 ucgen=4301653 ms=7856 konum=(-1408.785, 17.65372, 253.785)
+S3KARE psamathia_g2_gunduz.jpg cizim=2021 ucgen=4165096 ms=10853 konum=(-1369.025, 16.22024, 264.985)
+S3KARE psamathia_t60_gunduz.jpg cizim=1277 ucgen=2954926 ms=5452 konum=(-1382.5, 61.13425, 381.5)
+S3KARE studios_g1_gunduz.jpg cizim=527 ucgen=1323397 ms=7615 konum=(-1539.125, 19.4505, 435.995)
+S3KARE studios_g2_gunduz.jpg cizim=2084 ucgen=4286738 ms=10375 konum=(-1569.715, 19.55938, 476.21)
+S3KARE studios_t60_gunduz.jpg cizim=1322 ucgen=2666143 ms=5207 konum=(-1547.0, 64.02574, 532.0)
+S3KARE mese_gb_g1_gunduz.jpg cizim=1696 ucgen=4400466 ms=10374 konum=(-1366.75, 3.238796, 340.2)
+S3KARE mese_gb_g2_gunduz.jpg cizim=1648 ucgen=4667960 ms=7228 konum=(-1444.24, 15.19272, 380.38)
+S3KARE mese_gb_t60_gunduz.jpg cizim=1439 ucgen=3426598 ms=7142 konum=(-1326.5, 60.0, 371.0)
+S3KARE altin_kapi_g1_gunduz.jpg cizim=611 ucgen=1333796 ms=5463 konum=(-1685.95, 19.99409, 541.1)
+S3KARE altin_kapi_g2_gunduz.jpg cizim=837 ucgen=1950473 ms=5717 konum=(-1663.9, 19.26044, 553.0)
+S3KARE altin_kapi_t60_gunduz.jpg cizim=870 ucgen=2098478 ms=4056 konum=(-1610.0, 76.47667, 532.0)
+S3KARE sur_dibi_g1_gunduz.jpg cizim=1663 ucgen=2752046 ms=5696 konum=(-1046.43, 3.626195, 283.92)
+S3KARE sur_dibi_g2_gunduz.jpg cizim=1457 ucgen=2539155 ms=8509 konum=(-1019.55, 2.842557, 289.38)
+S3KARE sur_dibi_t60_gunduz.jpg cizim=1096 ucgen=2187300 ms=5342 konum=(-1043.0, 60.0, 344.75)
+S3KARE diplokionion_g1_gunduz.jpg cizim=192 ucgen=758225 ms=2438 konum=(815.5, 2.714353, -1295.0)
+S3KARE diplokionion_g2_gunduz.jpg cizim=178 ucgen=1026591 ms=1778 konum=(882.0, 1.7, -1274.0)
+S3KARE diplokionion_t60_gunduz.jpg cizim=429 ucgen=1982768 ms=4133 konum=(896.0, 60.0, -1302.0)
+S3KARE haydarpasa_g1_gunduz.jpg cizim=92 ucgen=219125 ms=1614 konum=(1067.5, 30.0, 332.5)
+S3KARE haydarpasa_t60_gunduz.jpg cizim=96 ucgen=275404 ms=1637 konum=(1165.5, 60.0, 430.5)
+S3KARE haydarpasa_g2_gunduz.jpg cizim=276 ucgen=563946 ms=1703 konum=(1216.95, 2.0, 482.965)
+S3KARE khalkedon_g1_gunduz.jpg cizim=69 ucgen=248174 ms=1618 konum=(927.5, 45.0, 630.0)
+S3KARE khalkedon_t60_gunduz.jpg cizim=77 ucgen=260316 ms=2581 konum=(1246.0, 66.88027, 696.5)
+S3KARE khalkedon_g2_gunduz.jpg cizim=67 ucgen=209744 ms=1159 konum=(1232.7, 2.0, 618.975)
+S3KARE kuzguncuk_g1_gunduz.jpg cizim=91 ucgen=382832 ms=1623 konum=(1260.0, 30.0, -973.0)
+S3KARE kuzguncuk_t60_gunduz.jpg cizim=90 ucgen=293643 ms=1793 konum=(1403.5, 64.62179, -1015.0)
+S3KARE kuzguncuk_g2_gunduz.jpg cizim=136 ucgen=277200 ms=1160 konum=(1404.69, 2.0, -1107.75)
+S3KARE ortakoy_g1_gunduz.jpg cizim=129 ucgen=472480 ms=1323 konum=(1260.0, 45.0, -980.0)
+S3KARE ortakoy_t60_gunduz.jpg cizim=59 ucgen=207063 ms=1447 konum=(1396.5, 60.0, -1445.5)
+S3KARE ortakoy_g2_gunduz.jpg cizim=116 ucgen=371565 ms=1445 konum=(1370.74, 2.0, -1477.77)
+S3KARE beylerbeyi_g1_gunduz.jpg cizim=88 ucgen=357127 ms=1163 konum=(1288.0, 60.0, -973.0)
+S3KARE beylerbeyi_t60_gunduz.jpg cizim=49 ucgen=239258 ms=1146 konum=(1820.0, 60.0, -1361.5)
+S3KARE beylerbeyi_g2_gunduz.jpg cizim=92 ucgen=276633 ms=1342 konum=(1849.015, 2.0, -1421.595)
+S3KARE arnavutkoy_g1_gunduz.jpg cizim=97 ucgen=302326 ms=1139 konum=(1288.0, 90.0, -980.0)
+S3KARE arnavutkoy_t60_gunduz.jpg cizim=79 ucgen=395526 ms=1128 konum=(1890.0, 60.0, -2233.0)
+S3KARE arnavutkoy_g2_gunduz.jpg cizim=75 ucgen=285372 ms=893 konum=(1849.435, 2.0, -2241.715)
+S3KARE kandilli_g1_gunduz.jpg cizim=92 ucgen=300524 ms=805 konum=(1288.0, 100.0, -980.0)
+S3KARE kandilli_t60_gunduz.jpg cizim=72 ucgen=397949 ms=891 konum=(2285.5, 71.15934, -2513.0)
+S3KARE kandilli_g2_gunduz.jpg cizim=154 ucgen=512429 ms=1680 konum=(2313.745, 2.0, -2599.275)
+S3KARE rumeli_hisari_g1_gunduz.jpg cizim=95 ucgen=304516 ms=939 konum=(1288.0, 100.0, -980.0)
+S3KARE rumeli_hisari_t60_gunduz.jpg cizim=71 ucgen=221934 ms=1083 konum=(2296.0, 60.0, -2947.0)
+S3KARE rumeli_hisari_g2_gunduz.jpg cizim=647 ucgen=1869095 ms=1782 konum=(2291.905, 2.0, -2970.835)
+S3KARE anadolu_hisari_g1_gunduz.jpg cizim=93 ucgen=300894 ms=853 konum=(1288.0, 105.0, -980.0)
+S3KARE anadolu_hisari_t60_gunduz.jpg cizim=50 ucgen=363404 ms=1331 konum=(2509.5, 60.0, -2887.5)
+S3KARE anadolu_hisari_g2_gunduz.jpg cizim=47 ucgen=332590 ms=1395 konum=(2497.88, 2.0, -2873.57)
+S3KARE pege_g1_gunduz.jpg cizim=2307 ucgen=6124730 ms=13249 konum=(-1888.25, 13.07751, 159.25)
+S3KARE pege_g2_gunduz.jpg cizim=2344 ucgen=6348918 ms=12743 konum=(-1855.7, 12.49365, 154.0)
+S3KARE pege_t60_gunduz.jpg cizim=1030 ucgen=2713791 ms=3614 konum=(-1828.75, 70.47758, 171.5)
+S3KARE trakya_g1_gunduz.jpg cizim=66 ucgen=243887 ms=1584 konum=(-2415.0, 78.73177, -525.0)
+S3KARE trakya_t60_gunduz.jpg cizim=40 ucgen=247012 ms=1236 konum=(-2870.0, 79.49601, -1120.0)
+S3KARE trakya_g2_gunduz.jpg cizim=56 ucgen=241611 ms=1213 konum=(-2922.815, 21.48827, -1115.905)
+S3KARE BITTI

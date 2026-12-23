@@ -1,0 +1,22 @@
+KALDI 7 sn=99 AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5
+KALDI 7=tea sn=103 AUTOTEST PASS chapter=7 variant=tea branch=7a outcome=7.1 extras=["7.4"] sadakat=50 baski=0 hour=13.0
+KALDI 7=lost sn=97 AUTOTEST PASS chapter=7 variant=lost branch=7a outcome=7.2 extras=[] sadakat=55 baski=2 hour=12.5
+KALDI 7=form sn=97 AUTOTEST PASS chapter=7 variant=form branch=7a outcome=7.1 extras=[] sadakat=70 baski=0 hour=14.0
+KALDI 7=wall sn=112 AUTOTEST PASS chapter=7 variant=wall branch=7a outcome=7.1 extras=["7.5a"] sadakat=30 baski=0 hour=13.5
+KALDI 7=wallkeep sn=117 AUTOTEST PASS chapter=7 variant=wallkeep branch=7a outcome=7.1 extras=["7.5b"] sadakat=50 baski=0 hour=13.5
+KALDI 7=byzniko sn=99 AUTOTEST PASS chapter=7 variant=byzniko branch=7b outcome=7.2 extras=[] sadakat=55 baski=2 hour=12.5
+KALDI 7=byz sn=109 AUTOTEST PASS chapter=7 variant=byz branch=7b outcome=7.1 extras=["7.3"] sadakat=50 baski=0 hour=14.0
+KALDI 7=byzcell sn=91 AUTOTEST PASS chapter=7 variant=byzcell branch=7b outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.0
+KALDI 7=fez sn=93 AUTOTEST PASS chapter=7 variant=fez branch=7a outcome=7.1 extras=["7.4"] sadakat=50 baski=0 hour=13.0
+KALDI 11=arrest sn=85 AUTOTEST PASS chapter=11 variant=arrest outcome=11.1 persuade=25 sadakat=55 baski=0
+KALDI 11 sn=88 AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+KALDI 11=escape sn=83 AUTOTEST PASS chapter=11 variant=escape outcome=11.2 persuade=70 sadakat=55 baski=1
+KALDI 11=persuade sn=85 AUTOTEST PASS chapter=11 variant=persuade outcome=11.2 persuade=70 sadakat=55 baski=1
+KALDI 11=help sn=95 AUTOTEST PASS chapter=11 variant=help outcome=11.3 persuade=25 sadakat=55 baski=0
+KALDI 11=helpwall sn=99 AUTOTEST PASS chapter=11 variant=helpwall outcome=11.3 persuade=25 sadakat=30 baski=0
+KALDI 11=lost sn=89 AUTOTEST PASS chapter=11 variant=lost outcome=11.4 persuade=25 sadakat=55 baski=0
+KALDI 11=fired sn=98 AUTOTEST PASS chapter=11 variant=fired outcome=11.4 persuade=25 sadakat=55 baski=4
+KALDI 11=hikmet sn=121 AUTOTEST PASS chapter=11 variant=hikmet outcome=11.5 persuade=25 sadakat=55 baski=0
+KALDI 11=niko sn=116 AUTOTEST PASS chapter=11 variant=niko outcome=11.6 persuade=25 sadakat=55 baski=0
+KALDI 24 sn=112 AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4
+GECTI 31o sn=148 AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(161) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=
