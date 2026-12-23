@@ -66,7 +66,7 @@ def ag(ad, k):
             _ag[ad, k] = seyrelt(_ag[ad, k], ad)
         if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: örtmesi en çok %2,5 bozulur (sade.py ölçer)
             _ag[ad, k] = sade_sakla(_ag[ad, k], m)
-        if ad in moloz.YIGIN and k in ("k0", "k1"):
+        if os.environ.get("MOLOZ_YENI") == "1" and ad in moloz.YIGIN and k in ("k0", "k1"):      # P5 53. adımdan beri yığın taşı tok ve yatık: yenileme kapalı
             _ag[ad, k] = moloz.yenile(_ag[ad, k], ad, k)
     return _ag[ad, k]
 
@@ -113,7 +113,7 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
 
 def kule_son(a, ad):
     """3_tas'ın ön taşında kireç dokusunun kıvrık fosil çizgisi iki göze de "tel gibi" okundu (tur U): o taşın doku yeri kayar"""
-    P = a["P"]; c = kaburga.parca(a, kaburga.bag(P)); T = np.unique(c[((a["O"].astype(int) & 31) < 3) & (np.abs(P - [3.63, 1.38, -4.255]) < [.12, .06, .03]).all(1)]); m = np.isin(c, T)
+    P = a["P"]; c = kaburga.parca(a, kaburga.bag(P)); T = np.unique(np.concatenate([c[((a["O"].astype(int) & 31) < 3) & (np.abs(P - q) < [.12, .06, .03]).all(1)] for q in ([3.63, 1.38, -4.255], [4.18, 1.16, -4.256])])); m = np.isin(c, T)
     a["UV"] = a["UV"].copy(); a["UV"][m] += np.array([.31, .17], "<f4"); print("  kule_son", ad, len(T), "taşın dokusu kaydı")
     o = a["O"].astype(int); m = ((o & 31) == 16) & (((o >> 5) & 127) == 0) & (a["C"][:, 2] == 235) & (a["C"][:, 3] == 60)      # taş çatlağı kömür katmanındaydı: "kalemle çizilmiş siyah çizgi" (tur V, iki göz); taşın kendi gölgesi rengi
     a["C"] = a["C"].copy(); a["C"][m, 2] = 150; a["C"][m, 3] = 46; a["O"] = np.where(m, (o & ~0xFFF) | 2 | (66 << 5), o).astype(a["O"].dtype); print("  kule_son", ad, "çatlak köşesi", int(m.sum()))

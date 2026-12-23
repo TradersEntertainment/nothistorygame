@@ -85,6 +85,8 @@ def uygula(a, ad, grup, arazi=None):
         q = tasci(a, (k == 2) & (pal == 0)); mq = q >= 0
         if mq.any():
             nq = q.max() + 1; lo, hi = np.full((nq, 3), 9e9), np.full((nq, 3), -9e9); np.minimum.at(lo, q[mq], a["P"][mq].astype(float)); np.maximum.at(hi, q[mq], a["P"][mq].astype(float)); siv = np.sort(hi - lo, 1)[:, 1] > 1.0
+            gok = np.bincount(q[mq], C[mq, 0].astype(float), nq) / np.maximum(np.bincount(q[mq], minlength=nq), 1); w_ = mq & (siv & (gok < 62))[np.maximum(q, 0)]
+            C[w_, :2] = (C[w_, :2] * .55).astype(np.uint8); C[w_, 3] = np.minimum(C[w_, 3] * .55, 120).astype(np.uint8)      # evin içi loş: açık kapıdan parlak pembe düz duvar görünüyordu (GOZ_P4_46 md. 3)
             w_ = mq & siv[np.maximum(q, 0)]; O[w_] |= 70 << 5; pal = (O >> 5) & 127; print("  tas_dil", ad, "kireç sıva", int(siv.sum()), "yüz")
         # evin eğriliği arka tahtaya işlememiş, kapının önündeki tahtaları koyu üçgen olarak deliyordu: 2 cm içeri
         Py = a["P"].copy(); q = tasci(a, (k == 14) & (pal == 34)); mq = q >= 0

@@ -47,7 +47,7 @@ def bank(sor, adim):
         S = np.array(S); m, n = S.shape[:2]; P = S.reshape(-1, 3); ix = np.arange(m * n).reshape(m, n); F = np.concatenate([np.stack([ix[:-1, :-1], ix[1:, :-1], ix[1:, 1:]], -1).reshape(-1, 3), np.stack([ix[:-1, :-1], ix[1:, 1:], ix[:-1, 1:]], -1).reshape(-1, 3)])
         g = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); t = g[:, 1] > 0; F[t] = F[t][:, ::-1]; g = np.where(t[:, None], g, -g); N = np.zeros_like(P); [np.add.at(N, F[:, j], g) for j in range(3)]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
         ust = np.repeat([.80, .88, 1, 1, 1], n)
-        L.append({"P": P.astype("<f4"), "N": N.astype("<f4"), "UV": (np.c_[P[:, 0], P[:, 2] - 1.2 * P[:, 1]] / 2).astype("<f4"), "UV2": None, "C": np.c_[238 * ust, 16 + 0 * ust, 122 + 0 * ust, 118 + 10 * ust].astype(np.uint8), "O": np.full(len(P), 18 | (10 << 12), "<f4"), "I": F.astype("<i4")})
+        L.append({"P": P.astype("<f4"), "N": N.astype("<f4"), "UV": (np.c_[P[:, 0], P[:, 2] - 1.2 * yon * P[:, 1]] / 2).astype("<f4"), "UV2": None, "C": np.c_[238 * ust, 16 + 0 * ust, 122 + 0 * ust, 118 + 10 * ust].astype(np.uint8), "O": np.full(len(P), 18 | (10 << 12), "<f4"), "I": F.astype("<i4")})
     return L
 
 
