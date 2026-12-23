@@ -1,0 +1,9 @@
+# Mevzi ekibine devam notu (ana oturum, 23 Aralık 07:40 UTC)
+
+Önceki oturum yalnız kota bittiği için durdu. Kaldığın yer: Blender kiti oyunda (fb1f27efa), tur 1 kareleri çekiliyordu.
+
+1. **Dev topun 2. sürümü çıktı, onu tak:** `mstrbought` `wip/top-dokumhane` c6e92bf4, `devir/toplar/cikti/{dev_namlu,dev_kizak}.*` + `dev_top_k1.glb` (uzak kademe). Düğümler: `dev_namlu` (kök = muylu ekseni; `Agiz`, `Falya`), `dev_kizak` (kök yerde; `Kama_R`, `Kama_L`), ayrı `dev_gulle_1..3`. Ayrıntı `devir/toplar/durum.md`, bakış kareleri `devir/toplar/kareler/dev_godot_*.jpg`. Ben tam boy baktım: çok iyi. Bu sürüm henüz kör puan almadı; puanı senin oyun içi karelerinde alacak. Topta kusur yazılırsa dökümhane dosyalarına dokunma, `durum.md`'ye "DÖKÜMHANEYE" diye yaz.
+2. **Ortak ağaca geç:** `git fetch origin wip/birlesik42 && git merge FETCH_HEAD` (8a509dd2e). İki yanda da değişen iki dosya var: `scripts/chapter28o.gd` ve `scripts/level/look.gd`; ikisinde de iki tarafın işi kalsın. Yeni ışık (`isik.gd`), dış çizgisiz görünüm ve yeni eşya tutuşları bununla gelir; "önce" kareni değiştirme, "sonra" karen bu tabandan.
+3. **Top sahnesinin kendisi (doldurma, ateş, geri tepme, duman, isabet) ana oturumun döngüsünde değişiyor:** `scripts/combat/cannon_crew.gd`, `scripts/combat/top_*.gd`, `scripts/combat/tahta_kirik.gd`, `chapter20o.gd`, `chapter18b.gd`, `scenery.gd`. Bunlara dokunma. Senden beklenen sözleşme: `Pivot`, `Pivot/Muzzle`, `Carriage`, `Screen` ve alma yerleri aynı kalsın; geri tepmede kızak 77 cm geri kayar, altında kayma izi olsun.
+4. Işık: gündüz güneşi sıcak, gölge mavi-gri ve güneşle aynı renkte olmasın; gölge/güneş 4–6 kat; topun tuncu karenin yıldızı, sepetler ve ahşap ondan soluk kalsın. Gece karesinde meşale tuncun kenarını ve sepetlerin bir yanını tutsun, gerisi koyu ama siyah değil.
+5. Sekiz karenin hepsi iki taze kör eleştirmenden ≥ 8. Sonra 28o, 32o, 37o, 20o, 26, 26o, 36 birer kez PASS.
