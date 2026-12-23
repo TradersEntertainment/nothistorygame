@@ -18,9 +18,9 @@ Kaynak: `docs/_ajan/blender/buro/{ofis,ek,ek2,ek3,bmalz,desen2,isik}.py`; pişir
 | `docs/_ajan/blender/paket.py` | JPEG kalite 91/88/92; pişmiş ışık (`_is*.exr`) 7 bit kesire yuvarlanıyor (en çok %0,4 hata) | boyut sınırı 115 MB; çözünürlük düşürülmedi |
 
 `mekan_model.gd` değiştirilmedi.
-| `scripts/level/bureau.gd` | oda modelinde kurucu çerçevesi x -1,5 → -1,80; künyesi 0,32 × 0,074 m, "KURUCU" yazısı 0,27 m; `bur_founder` alanı aynı x'e | FORM Z-1 ile kurucu arasında boruya boşluk; künye 4 m'den okunur. Eski kutulu oda değişmez |
+| `scripts/level/bureau.gd` | oda modelinde kurucu çerçevesi x -1,5 → -1,90; künyesi 0,32 × 0,074 m, "KURUCU" yazısı 0,27 m; `bur_founder` alanı aynı x'e | FORM Z-1 ile kurucu arasında boruya boşluk; künye 4 m'den okunur. Eski kutulu oda değişmez |
 | `scripts/level/bureau.gd` | yeni sabit `OF_CAM_UST = 1,42`: oda modelinde `capsule` 2,9 m yerine buradan iner, `_of_tube_use`'un boş kapsülü 2,95 yerine buraya kadar çıkar | hat artık gözetleme camının üstünde duvara kırılıyor (ek 5 madde 2); kapsül 2,9 m'den havada düşerdi. `chapter3.gd` ve `chapter14.gd` değişmedi: ikisi de kapsülün o anki yerinden başlıyor |
-| `scripts/level/bureau.gd` | `OF_SAPKA` (-0,05, 0,30) → (-0,62, -0,06) | abajur duvarın üst yarısını keser, masa ve halı havuzda kalır (ek 5 madde 1) |
+| `scripts/level/bureau.gd` | `OF_SAPKA` (-0,05, 0,30) → (-1,50, 0,0); yeni `OF_HAVUZ = 2,3`: `_ofis_ince_ayar` sarkıtın gerçek zamanlı gücünü bununla çarpar (`buro_model.gd`'ye dokunulmadı) | tek ana ışık: masanın ve halının ortası tam, halının kenarı yarı, duvarın üst yarısı hiç (ek 5 madde 1) |
 | `scripts/level/bureau.gd` 2 satır + `assets/models/g/mekan_b1/buro/pencere_cag.jpg`, `pencere_cag_m.png` | pencere gölgelendiricisine dokuz yüzen adanın atlası | adalar düz çizim değil: `manzara.py` kendi üç boyutlu modellerini gün batımı ışığında pişirir |
 
 ## Kararlar
@@ -55,7 +55,7 @@ Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim:
 | Madde | Yapılan |
 |---|---|
 | 1. ışık | `isik.py` baştan: ana ışık sarkıt; dolgular yaklaşık dörtte bire indi; pencere moru ve pembesi dar huzme (minder, perdenin iç kenarı, küre, pencere önü); bankacı lambası yeşil-beyaz. Ölçü aşağıda |
-| 2. boru | istasyon yerinde; hat camın üstünde geniş yayla duvara kırılır, FORM Z-1 ile kurucu arasından tavana çıkar. Çap 8,8 → 5,5 cm. Batı duvarına giden yan kol kalktı |
+| 2. boru | istasyon yerinde; hat 2,1 m'den sonra geniş yayla duvara kırılır, FORM Z-1 ile kurucu arasında tavana girer (yay daha alçaktan başlayınca `geri`de pencerenin üstünü örtüyordu; 2,1 m'nin altında kırılsa oyuncunun başından geçerdi). Kurucu ve gölge portre batıya kaydı, `dolap`ta çerçeveye değmez. Çap 8,8 → 5,5 cm. Batı duvarına giden yan kol kalktı |
 | 3. pencere | ön ada koyu ve keskin, arka iki kademe puslu; camda sarkıtın ayna yansıması (kamerayla kayar); denizlikte pencere ışığı pişmiş |
 | 4. halı | doygunluk ve karşıtlık %26 indi, kapı–masa yolunda aşınma, saçakta boy ve yön düzensizliği, kopmuş demetler |
 | 5. koridor | düz, karanlık, tek uzak lamba, damalı zemin (deneme projesinin sahne arkası) |
@@ -69,7 +69,11 @@ Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim:
 | 1 (yarım boy ışık) | B | 6,5 | 6,5 | 6,5 | 6,5 | 6 | 5,5 | 6,25 |
 | 2 (yarım boy ışık) | A | 7 | 7 | 6,5 | 7 | 6,5 | 6 | 6,7 |
 | 2 (yarım boy ışık) | B | 7 | 7 | 6,5 | 7 | 7 | 6 | 6,75 |
+| 3 (tam boy ışık) | A | 6,5 | 7 | 6,5 | 7 | 7 | 6 | 6,7 |
+| 3 (tam boy ışık) | B | 6,5 | 7 | 6 | 7 | 7 | 6 | 6,6 |
 
 Tur 1'de ikisinin de yazdığı kusurlar: borunun gölgesi sert ve kenarı kırık; ışıkta öncelik yok, tek kehribar; sarkıtın içi patlak, tavanda kahverengi halka; batı duvarının önü boş; kapsül makinesinin arkası boş kutu; dosya dolabı düz; palto içi dolu gibi; büyüteç camı turuncu disk; masa ahşabı bulanık; halı fazla bağırıyor; KURUCU levhası okunmuyor.
 
 Tur 2'de ortak kusurlar: koridor görüntüsünde kaynağı belirsiz oval ışık; pnömatik boru `dolap`ta kurucu çerçevesini, `geri`de pencereyi bölüyor; pencere manzarası karton gibi düz ve ışığı odaya girmiyor; temas gölgeleri zayıf; masa altında aydınlık parke; halı masadan baskın; palto içi dolu gibi; boru camı düz; daktilo kâğıdı soluk.
+
+Tur 3'te ortak kusurlar: Nihat odanın ışığını almıyor (pencere tarafında kenar ışığı yok, yönlü gölgesi zayıf); kapı ardı kara delik; sahipsiz izler (masanın arkasındaki yatay ışık çizgisi: duvara 10 cm yakın dolgu lambası; kurucu yanındaki dikdörtgen ve kiriş altındaki yuvarlak: çerçeve ve boru taşınmadan pişmiş kir); `geri`de boru Nihat'ı ve pencereyi bölüyor; masa odakta değil, bankacı lambası yanmıyor gibi; halı baskın, saçağı kırık çizgi; arka duvar ölü; pencere dışı `pencere` ve `geri`de okunmuyor; koltuk kolu mumsu, ıstampa düz kırmızı, ön panel damarı bulanık.

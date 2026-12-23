@@ -1014,9 +1014,10 @@ func _of_blind_use() -> void:
 ## Yeni oda modeliyle: yazıların kenarı yumuşak (sert alfa kesimi ve mipmap'siz yazı tipi harfi dişliyordu), sarkıtın gölgesi
 ## atlasın bir çeyreğini tek başına alır (kişinin gölgesi merdivenliydi; garajdaki çözümün aynısı). Duran eşyanın gölgesi pişmiş
 ## (orm.r, 13 cm yarıçaplı lamba): <ad>_g gövdeleri bu odada boştur. Abajurun kesimi geniş: tavanda ışık halkası kalmaz.
-const OF_SAPKA := Vector2(-0.62, -0.06)      # duvarın üst yarısı havuzun dışında kalır (ek 5)
+const OF_SAPKA := Vector2(-1.50, 0.0)      # havuz: masa ve halının ortası tam, halının kenarı üçte bir, duvarın üst yarısı hiç (ek 5)
 ## Kapsülün camda göründüğü en üst yer: modelde hat camın üstünde duvara kırılır, kapsül 2,9 m'den düşemez
 const OF_CAM_UST := 1.42
+const OF_HAVUZ := 2.3
 
 
 func _ofis_ince_ayar(yeni: Array) -> void:
@@ -1038,6 +1039,10 @@ func _ofis_ince_ayar(yeni: Array) -> void:
 	get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
 	if is_instance_valid(capsule):
 		capsule.position.y = OF_CAM_UST
+	# Tek ana ışık sarkıttır: masada ve halının ortasında belirgin havuz (dolgular pişmede kısık)
+	var sk := get_node_or_null("SarkitModel") as OmniLight3D
+	if sk:
+		sk.light_energy *= OF_HAVUZ
 	var ks := BuroKisi.new()
 	ks.name = "OfisKisi"
 	add_child(ks)
@@ -1267,9 +1272,9 @@ func _of_wall_art(d: float) -> void:
 	Props.interactable(self, "formz1", Vector3(0.9, 1.1, 0.4), Vector3(0, 1.95, d - 0.2))
 	# Kurucunun çerçevesi: boş altın çerçeve, solmamış dikdörtgen, pirinç plaka "KURUCU"
 	_of_founder = Node3D.new()
-	# Oda modelinde 30 cm batıda ve künyesi büyük: kapsül borusu odanın içinden bakınca boş çerçeveyi ikiye bölüyordu
+	# Oda modelinde 40 cm batıda ve künyesi büyük: kapsül borusu odanın içinden bakınca boş çerçeveyi ikiye bölüyordu
 	var model := BuroModel.acik()
-	var kx := -1.80 if model else -1.5
+	var kx := -1.90 if model else -1.5
 	_of_founder.position = Vector3(kx, 1.95, d - 0.02)
 	_of_founder.rotation_degrees.y = 180
 	add_child(_of_founder)

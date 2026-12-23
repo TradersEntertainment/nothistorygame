@@ -18,15 +18,16 @@ void fragment() {
 		float x = abs(UV.x * 2.0 - 1.0) / w;
 		a = pow(1.0 - smoothstep(0.15, 1.0, x), 1.2) * pow(1.0 - UV.y, 1.1) * smoothstep(0.0, 0.10, UV.y);
 	} else {
-		a = pow(1.0 - smoothstep(0.0, 1.0, length((UV - vec2(0.5)) * 2.0)), 1.3);
+		a = 1.0 - smoothstep(0.18, 1.0, length((UV - vec2(0.5)) * 2.0));
 	}
 	ALPHA = guc * a;
 }"
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
-const UZUN := 1.35      # yumuşak gölgenin boyu
+const UZUN := 1.6      # yumuşak gölgenin boyu
 
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
+var _isk := {}      # Person -> Skeleton3D
 var _sh: Shader
 
 
@@ -40,7 +41,7 @@ func kur(yeni: Array) -> void:
 			if o.position.x > 2.0:
 				o.visible = false      # iki geniş pencere lambası gövdeyi ayağa kadar mora boyuyordu
 			else:      # sarkıtın kişi payı: kumaş nötr griye kaçıyordu, oda kadar ılık ve biraz güçlü
-				o.light_color = Color("ffa552")
+				o.light_color = Color("ff9440")
 				o.light_energy *= 1.18
 	for e: Array in [[Vector3(3.15, 2.05, 2.35), Color("a070ff"), 0.95], [Vector3(3.15, 1.75, 3.75), Color("ff7a90"), 0.70]]:
 		var s := SpotLight3D.new()
@@ -89,6 +90,7 @@ func _process(_d: float) -> void:
 			for m: Node in _iz[p]:
 				m.queue_free()
 			_iz.erase(p)
+			_isk.erase(p)
 	for p: Node in get_tree().get_nodes_in_group("persons"):
 		var k := p as Node3D
 		if k == null:
@@ -96,7 +98,7 @@ func _process(_d: float) -> void:
 		var y := to_local(k.global_position)
 		var var_ := k.is_visible_in_tree() and ALAN.has_point(Vector2(y.x, y.z)) and absf(y.y) < 0.12
 		if var_ and not _iz.has(p):
-			_iz[p] = [_leke(Vector2(0.92, 0.70), 0.50, false), _leke(Vector2(0.27, 0.46), 0.86, false), _leke(Vector2(0.27, 0.46), 0.86, false), _leke(Vector2(0.95, UZUN), 0.62, true)]
+			_iz[p] = [_leke(Vector2(1.15, 0.95), 0.52, false), _leke(Vector2(0.36, 0.60), 0.90, false), _leke(Vector2(0.36, 0.60), 0.90, false), _leke(Vector2(1.05, UZUN), 0.80, true)]
 		if not _iz.has(p):
 			continue
 		var iz: Array = _iz[p]
@@ -107,24 +109,43 @@ func _process(_d: float) -> void:
 			continue
 		_koy(iz[0], Vector3(y.x, 0.0195, y.z), ry)
 		for i in 2:
-			var diz := p.get("_knee_l" if i == 0 else "_knee_r") as Node3D
-			if diz and diz.has_node("Ankle"):
-				diz = diz.get_node("Ankle") as Node3D
 			var m := iz[1 + i] as MeshInstance3D
-			if diz == null or not diz.is_inside_tree():
-				m.visible = false
+			var a := _ayak(p, i)      # [ayağın ortası, ucun yönü (y ekseni dönüşü), yükseklik]
+			m.visible = not a.is_empty()
+			if a.is_empty():
 				continue
-			var a := to_local(diz.global_transform * AYAK)
-			_koy(m, Vector3(a.x, 0.0205 + 0.0005 * i, a.z), ry)
+			_koy(m, Vector3(a[0].x, 0.0205 + 0.0005 * i, a[0].z), a[1])
 			# havalanan ayağın gölgesi açılır ve solar
-			(m.material_override as ShaderMaterial).set_shader_parameter("guc", 0.86 * (1.0 - smoothstep(0.03, 0.20, a.y)))
+			(m.material_override as ShaderMaterial).set_shader_parameter("guc", 0.90 * (1.0 - smoothstep(0.03, 0.20, a[2])))
 		var yon := Vector2(y.x, y.z) - LAMBA
 		var uz := yon.length()
 		yon = yon / uz if uz > 0.05 else Vector2(0, 1)
 		var u := iz[3] as MeshInstance3D
 		# dörtgenin v ekseni (yerel -y) lambadan uzağa bakar
 		_koy(u, Vector3(y.x + yon.x * (UZUN * 0.5 - 0.10), 0.0185, y.z + yon.y * (UZUN * 0.5 - 0.10)), atan2(yon.x, yon.y))
-		(u.material_override as ShaderMaterial).set_shader_parameter("guc", 0.62 * smoothstep(0.1, 1.1, uz))
+		(u.material_override as ShaderMaterial).set_shader_parameter("guc", 0.80 * smoothstep(0.1, 1.1, uz))
+
+
+## i: 0 sol, 1 sağ. Görünen model iskeletliyse (scripts/npc/g_deri.gd) ayağın kemiğinden, değilse bebeğin bileğinden
+func _ayak(p: Node, i: int) -> Array:
+	if not _isk.has(p) or not is_instance_valid(_isk[p]):
+		_isk[p] = null
+		for n: Node in p.find_children("*", "Skeleton3D", true, false):
+			if (n as Skeleton3D).find_bone("L_Foot") >= 0:
+				_isk[p] = n
+	var sk := _isk[p] as Skeleton3D
+	if sk and sk.is_visible_in_tree():
+		var u := to_local(sk.global_transform * sk.get_bone_global_pose(sk.find_bone(["L_Foot", "R_Foot"][i])).origin)
+		var b := to_local(sk.global_transform * sk.get_bone_global_pose(sk.find_bone(["L_ToeBase", "R_ToeBase"][i])).origin)
+		var d := Vector2(b.x - u.x, b.z - u.z).normalized()
+		return [u + Vector3(d.x, 0, d.y) * 0.065, atan2(d.x, d.y), maxf(u.y - 0.055, 0.0)]
+	var diz := p.get("_knee_l" if i == 0 else "_knee_r") as Node3D
+	if diz == null or not diz.is_inside_tree():
+		return []
+	if diz.has_node("Ankle"):
+		diz = diz.get_node("Ankle") as Node3D
+	var a := to_local(diz.global_transform * AYAK)
+	return [a, (p as Node3D).global_rotation.y - global_rotation.y, a.y]
 
 
 func _koy(m: Node3D, yer: Vector3, ry: float) -> void:

@@ -222,7 +222,9 @@ def esya_():
         for (a,b),(c,d_) in zip(ig,ig[1:]): kablo((a,b,0.019),(c,d_,0.019),0.010,0.0011,6) if False else boru([(a,b,0.020),((a+c)/2,(b+d_)/2-0.010,0.018),(c,d_,0.020)],0.0011,kumas("b01c1c"),5)
     # çerçeveler: Form Z-1, Ayın Memuru
     with ic((0,1.95,D-0.004),(0,180,0)): cerceve(0.82,1.02,PIR,0.050,True); K((0.72,0.92,0.004),(0,0,0.006),z.duz("d8cba6",0.85),pah=0); K((0.64,0.84,0.002),(0,0,0.0095),z.duz("ede4ca",0.85,gur=0.06),pah=0); [K((0.50-0.10*(i == 5),0.0035,0.0004),(-0.05*(i == 5),0.08-i*0.055,0.0108),z.duz("6d675c",0.9),pah=0) for i in range(6)]; torna([(0,0),(0.052,0),(0.060,0.004),(0.056,0.009),(0.040,0.007),(0.038,0.010),(0,0.010)],(0.2,-0.33,0.0105),z.duz("8c1418",0.25,gur=0.1),(90,0,0),n=26); [K((0.026,0.12,0.0008),(0.2+s*0.018,-0.385,0.0112),z.duz("7a1216",0.4),(0,0,s*9),pah=0) for s in (-1,1)]
-    with ic((-2.52,1.95,D-0.004),(0,180,0)): cerceve(0.52,0.64,CEV,0.040); K((0.45,0.57,0.003),(0,0,0.006),z.duz("d8cba6",0.85),pah=0); portre(); K((0.20,0.038,0.006),(0,-0.36,0.010),LEV,pah=0.002)
+    EBEVEYN.append(EBEVEYN[-1]@T((-2.60,1.95,D-0.004))@R(0,180,0)@Matrix.Scale(0.85,4))
+    cerceve(0.52,0.64,CEV,0.040); K((0.45,0.57,0.003),(0,0,0.006),z.duz("d8cba6",0.85),pah=0); portre(); K((0.20,0.038,0.006),(0,-0.36,0.010),LEV,pah=0.002)
+    EBEVEYN.pop()
 def portre():
     """siluet büst: vesikalık havasında, sepya"""
     duzlem(0.36,0.47,(0,0,0.0085),z._bir("fon",lambda m: m.son(m.kar(m.ara(m.gur(m.loc,4.,4),0.3,0.7),z.hx("6e5a3c"),z.hx("a58d62")),0.5,0.))); sl = z.duz("1c140c",0.55,gur=0.2); om = [(-0.150,-0.235),(0.150,-0.235),(0.146,-0.150),(0.120,-0.105),(0.060,-0.075),(0.036,-0.055),(0.034,-0.030)]+[(0.062*math.cos(q)*1.0,0.045+0.080*math.sin(q)) for q in [-0.9+(math.pi+1.8)*i/22 for i in range(23)]]+[(-0.034,-0.030),(-0.036,-0.055),(-0.060,-0.075),(-0.120,-0.105),(-0.146,-0.150)]; levha(om,0.003,(0,0,0.0105),sl,pah=0,eksen=0); levha([(-0.095,0.098),(0.095,0.092),(0.090,0.104),(0.055,0.112),(0.048,0.158),(0.0,0.166),(-0.048,0.160),(-0.055,0.114),(-0.090,0.110)],0.004,(0,0,0.0115),sl,pah=0,eksen=0); levha([(-0.020,-0.075),(0.020,-0.075),(0.006,-0.100),(0.012,-0.180),(0,-0.200),(-0.012,-0.180),(-0.006,-0.100)],0.003,(0,0,0.0125),z.duz("6a1a1a",0.6),pah=0,eksen=0)
@@ -274,7 +276,7 @@ def kure_uv(o):
         if a in me.attributes: me.attributes.remove(me.attributes[a])
     a = me.attributes.new("resuv",'FLOAT_VECTOR','POINT'); a.data.foreach_set("vector",[c for v in uv for c in v]); a = me.attributes.new("loc",'FLOAT_VECTOR','POINT'); a.data.foreach_set("vector",[c for v in me.vertices for c in v.co]); a = me.attributes.new("rnd",'FLOAT','POINT')
     for f in me.polygons: f.use_smooth = True
-YER = {"cita":(3.02,2.4,3.0,0),"cekmece":(-2.5,0.77,5.24,0),"damga":(0.98,0.82,3.95,0),"kol":(-0.92,0.852,4.66,0),"saathalka":(-2.97+0.03,2.2,3.0,90),"takvim":(-2.985,1.75,4.5,90),"kurucu":(-1.5,1.95,5.996,180),"dosya":(-0.45,0.8375,4.15,0),"kapsul":(-0.62,0.98,4.66,0),"kure":(2.3,1.1,1.5,0)}
+YER = {"cita":(3.02,2.4,3.0,0),"cekmece":(-2.5,0.77,5.24,0),"damga":(0.98,0.82,3.95,0),"kol":(-0.92,0.852,4.66,0),"saathalka":(-2.97+0.03,2.2,3.0,90),"takvim":(-2.985,1.75,4.5,90),"kurucu":(-1.90,1.95,5.996,180),"dosya":(-0.45,0.8375,4.15,0),"kapsul":(-0.62,0.98,4.66,0),"kure":(2.3,1.1,1.5,0)}
 def hepsi():
     for f in (kabuk_,pencere_,masa_,dolaplar_,esya_,askilik_,hareketli_): f()
     from ek4 import yerde; yerde()
