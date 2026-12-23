@@ -29,7 +29,7 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
   - Sınama listesi kitaplıksız (GDScript yolu, birleşik ağaç): 9/10 PASS; 26 önce 560 sn'lik takılma sınırına takıldı (makine yükü 9), 1700 sn sınırla yeniden koşuldu: 498 sn'de PASS
   - DLL: `docs/_kanit_hiz44/win/` (4.791.296 bayt, sha256 `7360e2dd…caf9a`; kullanım `win/OKU.md`). **Gerçek Windows'ta, ekranla ve Defender ile denenmedi**
   - Yolda bulunan iki Windows hatası: `C:\\…` yolu `.gdextension` içinde kaçış imi sayılıyordu; `autocrlf` md5 denetimini bozuyordu. İkisi de kitaplığı uyarıyla devre dışı bırakırdı
-  - 158 model × bütün hareketler dökümü ve kare (resim) farkı: o gün ölçülmedi; 19:30 kaydında
+  - 158 model × bütün hareketler dökümü ve kare (resim) farkı: bu saatte ölçülmemişti; 19:30 kaydında
 - 18:20 · **takılma kareleri** (`takilma.md`; birer koşu, başsız, çizim ve GPU ölçülmedi) · hedef (en kötü kare ≤ 2× ortanca) **beş bölümün hiçbirinde tam tutmadı**
   - Giden: 12'de kâğıt el değiştirirken 260-310 ms'lik 10-12 karelik dizi (en kötüsü 116), 13'te ordugâh kurulumu 853/874 → 131/184 (ikisi de soğuk), 20'de kalkan yüklemesi 581 → 73, kalabalık sohbetinin ve gedik onarımının ağaç taraması
   - Duran: toplu doğuşlar (20 kare 38 ve 362, 26 kare 823), 13 kare 105 (soğuk 835 → 867, değişmedi), 43o kare 3-16

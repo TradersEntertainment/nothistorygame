@@ -1,0 +1,34 @@
+extends SceneTree
+var p
+var f := 0
+func say(n: Node) -> Array:
+	var t := 0
+	var b := 0
+	var y: Array = [n]
+	while not y.is_empty():
+		var x: Node = y.pop_back()
+		if x is Node3D:
+			t += 1
+			if (x as Node3D).is_transform_notification_enabled():
+				b += 1
+			y.append_array(x.get_children(true))
+	return [t, b]
+func _process(_d: float) -> bool:
+	f += 1
+	if f == 2:
+		p = load("res://scripts/npc/person.gd").new({"coat": Color("6a5a4a")})
+		p.set_meta("gderi_model", "tolga"); p.set_meta("no_chat", true)
+		root.add_child(p)
+	if f == 40:
+		var g = p.find_child("GDeri", true, false)
+		print("KISI ", say(p))
+		var r = g.rig
+		for a in ["body", "head", "elbow_r", "elbow_l", "shoulder_r", "shoulder_l", "arm_r", "arm_l", "leg_r", "leg_l", "knee_r", "knee_l", "hips", "chest", "neck"]:
+			var n = r.get(a)
+			if n is Node3D:
+				print("AGAC ", a, " ", say(n), " ", n.get_path())
+		print("ISKELET ", say(g.skel), " ", g.skel.get_path())
+		for c in g.skel.get_children(true):
+			print("  ", c.name, " ", c.get_class(), " ", say(c))
+		return true
+	return false
