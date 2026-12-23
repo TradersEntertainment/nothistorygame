@@ -38,7 +38,7 @@ def isiklar(sc):
     # kenarına düşer. Yönü Nihat'ın durduğu yere (1,5 · 3,3) değmeyecek biçimde seçildi: canlı kişi pişmiş huzmede gölge bırakamaz.
     l('huzme','SPOT',(9.8,3.0,-3.5),(3.30,1.75,3.0),9000,"ff8f66",shadow_soft_size=0.10,spot_size=math.radians(20),spot_blend=0.15)
     # pencerenin yerdeki izi: aynı gün batımının yukarıdan süzülen payı; kayıtların gölgesiyle halının doğu yarısına düşer; batı yarısı gölgede kalır
-    l('yerhuz','SPOT',(7.60,5.97,4.15),(1.05,0.0,2.50),30000,"ffa070",shadow_soft_size=0.06,spot_size=math.radians(26),spot_blend=0.2)
+    l('yerhuz','SPOT',(7.60,5.42,4.10),(0.55,0.0,2.35),30000,"ffa070",shadow_soft_size=0.06,spot_size=math.radians(26),spot_blend=0.2)
     l('kapi','AREA',(0,2.2,-1.2),(0,0.6,1.5),12,"ffc890",shape='RECTANGLE',size=1.6,size_y=1.2)
     # koridorun ışığı eşikten odaya dökülür: kapı boşluğunun biçiminde, parkede batıya uzanan ılık yamuk
     l('esik','SPOT',(1.25,2.35,-2.60),(-0.75,0.0,1.50),900,"ffbe6c",shadow_soft_size=0.10,spot_size=math.radians(50),spot_blend=0.4)
