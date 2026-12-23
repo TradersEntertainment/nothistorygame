@@ -336,9 +336,15 @@ static func _mm(kok: Node3D, parca: String, k: int, l: Array, ust: Node3D, bas: 
 	mm.use_custom_data = true
 	mm.mesh = Kit.ag(parca, k)
 	mm.instance_count = l.size()
+	var p11 := Kit.aile(parca) == "p11"
 	for i in l.size():
 		var x: Transform3D = l[i][1]
 		mm.set_instance_transform(i, Transform3D(x.basis, x.origin - c))
+		if p11:                                          # P11 kuralı: renk bez tonu × 0,5; özel veri rüzgâr evresi, kandil, şerit boyası, yıpranma
+			var hh := float(hash(Vector2i(roundi(x.origin.x * 10.0), roundi(x.origin.z * 10.0))) % 997) / 997.0
+			mm.set_instance_color(i, Color(0.5, 0.5, 0.5).lightened(hh * 0.12))
+			mm.set_instance_custom_data(i, Color(hh, 1.0, 0.4 + 0.2 * float(int(hh * 13.0) % 3), 0.15 + 0.3 * hh))
+			continue
 		mm.set_instance_color(i, Color.WHITE)
 		mm.set_instance_custom_data(i, Color(float(l[i][0].get("ton", 0.0)), 0.0, 0.0, 0.0))
 	var mi := MultiMeshInstance3D.new()

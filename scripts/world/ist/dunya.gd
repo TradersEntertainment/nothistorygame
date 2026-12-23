@@ -10,6 +10,7 @@ const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const BUDGET_US := 5000
 ## OTURTMA: sur kuşağı (hendek bandında arazi ağı kırpılır; sur dibi rengi; kuşak yerleştirme maskesi)
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
+const SemtZemin := preload("res://scripts/world/ist/semt/semt_zemin.gd")
 ## Kare başına iş bütçesi (µs); kare alma sondası büyütebilir
 static var butce_us := BUDGET_US
 ## Çekirdek (şehir ve çevresi) parça ızgarası: GERÇEK kapsam (e −6144…+4608, n −3072…+6144 m) IstGeo.S ile dünyaya
@@ -422,7 +423,7 @@ func _kirp(st: Dictionary, tri: Array, aday: Array, x0: float, z0: float, cell: 
 ## ZEMİN (scripts/level/zemin.gd): v2 arazisinin malzemesi (Zemin.v2_malzeme); eski bölümlerle paylaşılmaz (deniz
 ## seviyesi ve aşınma maskesi v2'nin kendi uzayında, yöre Trakya).
 func _zemin_mat() -> ShaderMaterial:
-	return load("res://scripts/level/zemin.gd").v2_malzeme()
+	return SemtZemin.tak(load("res://scripts/level/zemin.gd").v2_malzeme(), "v2", {"alfa_ciplak": 1.0})
 
 
 ## ZEMİN yer örtüsü (ot tutamı, çiçek, taş, dal, birikinti): izleyicinin 48 m çevresinde akışlı, çarpışmasız; yerleşik

@@ -26,6 +26,8 @@ uniform vec3 gun_yon = vec3(0.34, 0.74, -0.58);      // güneşe (gece aya) doğ
 uniform float golgeli = 1.0;
 uniform float golge_m = 45.0;        // güneş gölgesinin bittiği uzaklık: ötesinde pişmiş örtme güneşi de keser
 uniform float acik_gece = 0.0;       // 1: çevresinde sokak ışığı olmayan açık yer (deniz ortası): gece göz gölgeye bu kadar açılmaz, taş ay ışığında soğur
+uniform float mor_k = 0.0;
+uniform float pus_k = 1.0;            // akşam sisinin payı (1: kara satırı 0,00087). Açık suda sis ince: uzakta sise karşı verilen doygunluk ve koyulma bu payla kısılır, yoksa kule turuncuya kaçıyordu
 uniform float kandil = 0.0;          // 0 gündüz, 1 gece: yalnız cam (pürüz < 0,3) ışır
 uniform vec3 kandil_renk = vec3(1.0, 0.56, 0.26);
 varying vec3 is_l;
@@ -239,7 +241,7 @@ void fragment() {
 	float kab = clamp(1.0 + 1.15 * dot(nw - ng, vec3(0.42, 0.86, -0.28)), 0.45, 1.6);
 	float dik = 1.0 - smoothstep(0.25, 0.75, abs(ng.y));      // düşey yüz göğün yarısını ve karşı ufku görür; ufkun altı kapalı
 	float ir = smoothstep(140.0, 480.0, mes);
-	a = max(vec3(0.0), mix(vec3(dot(a, vec3(0.30, 0.59, 0.11))), a, 1.0 + 0.45 * ir));
+	a = max(vec3(0.0), mix(vec3(dot(a, vec3(0.30, 0.59, 0.11))), a, 1.0 + 0.45 * ir * pus_k));
 	float ir_k = mix(1.0, 0.62, ir);      // uzakta sisin açtığı kadar koyulur: kütle gökten ayrılır
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 nx = dFdx(nw);
@@ -254,13 +256,19 @@ void fragment() {
 	vec3 r = reflect(-v, nw);
 	vec3 yan = mix(ortam_y(vec3(r.x, clamp(r.y * 2.2, -1.0, 1.0), r.z)), ortam_y(r), kaba);
 	float gece_ = 1.0 - smoothstep(0.05, 0.16, dot(gok, vec3(0.30, 0.59, 0.11)) * poz);
-	a = max(a * mix(1.0, clamp(pow(max(dot(a, vec3(0.30, 0.59, 0.11)), 0.01) / 0.17, 0.34 + 0.40 * sicak * smoothstep(25.0, 90.0, mes)), 0.40, 1.28), max(sicak, gece_)), vec3(0.0)) * (1.0 - 0.30 * sicak * smoothstep(25.0, 90.0, mes));
-	a = max(mix(vec3(dot(a, vec3(0.30, 0.59, 0.11))), a, 1.0 + 0.45 * sicak * smoothstep(25.0, 90.0, mes)), vec3(0.0));      // alçak güneşte sis ufkun rengiyle taşı ağartır: fark uzaklıkla artırılır;      // alçak güneşin tek rengi taşla tuğlayı eşitliyor: açık-koyu farkı korunur
+	a = max(a * mix(1.0, clamp(pow(max(dot(a, vec3(0.30, 0.59, 0.11)), 0.01) / 0.17, 0.34 + 0.40 * sicak * pus_k * smoothstep(25.0, 90.0, mes)), 0.40, 1.28), max(sicak, gece_)), vec3(0.0)) * (1.0 - 0.30 * sicak * pus_k * smoothstep(25.0, 90.0, mes));
+	a = max(mix(vec3(dot(a, vec3(0.30, 0.59, 0.11))), a, 1.0 + 0.45 * sicak * pus_k * smoothstep(25.0, 90.0, mes)), vec3(0.0));      // alçak güneşte sis ufkun rengiyle taşı ağartır: fark uzaklıkla artırılır;      // alçak güneşin tek rengi taşla tuğlayı eşitliyor: açık-koyu farkı korunur
 	a = mix(a, dot(a, vec3(0.30, 0.59, 0.11)) * vec3(0.84, 0.97, 1.22), 0.42 * acik_gece * gece_);
 	al_l = a * ir_k;
 	// göz gölgeye uyar: gölgedeki taş, tuğla ve sıva göğün rengine bütünüyle boyanmaz (gece %35, akşam %30, yatay yüzde %70 kendi rengine döner)
 	vec3 oy_ = ortam_y(nw);
 	oy_ = mix(oy_, dot(oy_, vec3(0.30, 0.59, 0.11)) * mix(vec3(1.06, 1.0, 0.90), vec3(1.0, 1.0, 1.04), gece_), max(0.60 * gece_, sicak * mix(0.30, 0.70, yat))) * (1.0 - 0.52 * acik_gece * gece_);
+#ifdef KAYA
+	oy_ = mix(oy_, dot(oy_, vec3(0.30, 0.59, 0.11)) * vec3(1.03, 1.0, 0.98), 0.55 * sicak);      // ıslak kaya akşam göğünün morunu folyo gibi yansıtıyordu
+	yan = mix(yan, dot(yan, vec3(0.30, 0.59, 0.11)) * vec3(1.04, 1.0, 0.97), 0.60 * sicak);
+#endif
+	oy_ = mix(oy_, dot(oy_, vec3(0.30, 0.59, 0.11)) * vec3(1.10, 1.0, 0.84), mor_k * sicak * mix(0.45, 0.90, yat));      // sundurma ve kurşun kubbe akşam eflatuna kesiyordu (yalnız köyde ve denizde açık)
+	yan = mix(yan, dot(yan, vec3(0.30, 0.59, 0.11)) * vec3(1.06, 1.0, 0.92), mor_k * 0.75 * sicak);
 	is_l = a * mix(1.0, 0.86, ir) * oy_ * ort * kab * mix(1.0, GOLGE_K, dik) + yan * fr * ort * (1.0 - 0.45 * kaba);
 	// ikinci sekme (P1 gövdesindeki SEKME'nin aynısı): göğü az gören kemer içi ve oyukta açık taşlar arasında ışık yeniden seker
 	is_l += a * 0.12 * (ufuk * vec3(0.60, 0.55, 0.46) + zemin) * (1.0 - smoothstep(0.0, 0.5, ko)) * mix(0.5, 1.0, smoothstep(0.0, 0.6, ko)) * mix(1.0, q.r, 0.85) * (1.0 - 0.52 * acik_gece * gece_);
