@@ -66,7 +66,7 @@ const LIFT_IN := Vector3(-2.75, 0.0, -34.0)
 const LIFT_FRONT := Vector3(0.4, 0.0, -34.0)
 const LIFT_OUT := Vector3(-0.55, 0.0, -34.15)
 const PANEL_POS := Vector3(-1.9, 1.32, -32.75)
-const NIHAT_OFFICE_POS := Vector3(1.5, 0.0, 3.3)   # ofiste Nihat: masanın sağ önü, kapıdan girenin karşısında
+const NIHAT_OFFICE_POS := Vector3(1.80, 0.0, 4.15)   # ofiste Nihat: masanın ucunda, pencereyle masanın arasında (pencereyi kapatmaz, ışığı arkadan alır)
 const DESK_X := 4.4          # Başdenetçi masası artık koridorun doğusundaki odasında (koridorun ortasındaydı)
 const MUFIDE_POS := Vector3(DESK_X + 1.0, 0.0, DESK_Z)
 ## Ziyaretçinin durduğu yer: masanın önü (masa koridora, -x'e bakar; ortadaki kâğıt yığınları alçak)
