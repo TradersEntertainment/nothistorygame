@@ -26,7 +26,7 @@ void fragment() {
 	float dalga, guc;
 	if (ozel.x < 0.0) { float s = r * 22.0 - TIME * 4.0 + ozel.z * 6.28 + 0.9 * sin(p.x * 7.0 + TIME * 1.3) * sin(p.y * 9.0 - TIME); dalga = cos(s); guc = smoothstep(0.02, 0.10, r) * (1.0 - smoothstep(0.18, 0.85, r)) * (0.38 + 0.22 * sin(a * 2.0 + TIME * 0.7 + ozel.z * 20.0)); }
 	else { float o = clamp(ozel.x, 0.0, 1.0), c = sqrt(o) * 0.92; dalga = cos((r - c) * 34.0); guc = exp(-pow((r - c) / 0.11, 2.0)) * (1.0 - o) * 1.6; }
-	float e = dalga * (0.35 + 0.65 * dot(y, gun)); ALBEDO = e > 0.0 ? vec3(0.62, 0.74, 0.82) : vec3(0.012, 0.035, 0.055); ALPHA = clamp(abs(e) * guc * 0.55, 0.0, 0.75) * (1.0 - ozel.w);
+	float e = dalga * (0.35 + 0.65 * dot(y, gun)); ALBEDO = e > 0.0 ? vec3(0.34, 0.47, 0.54) : vec3(0.012, 0.035, 0.055); ALPHA = clamp(abs(e) * guc * 0.42, 0.0, 0.42) * (1.0 - ozel.w);
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
@@ -162,6 +162,9 @@ func _iz_tak(n: Node3D, ucuyor: bool) -> void:
 			var m := StandardMaterial3D.new()
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # uzakta gökte uçak izi gibi okunuyordu: yalnız yakından geçen okta
+			m.distance_fade_min_distance = 26.0
+			m.distance_fade_max_distance = 14.0
 			m.vertex_color_use_as_albedo = true
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			st.set_material(m)

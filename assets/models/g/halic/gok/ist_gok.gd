@@ -28,7 +28,7 @@ const SU := {
 }
 # Ortam küpü çarpanı: gri kartla (deneme/gri.gd, 26 yön) bugünkü gökle eşitlendi; ekrandaki göğü değiştirmez. Gök renkleri değişirse yeniden ölçülmeli.
 const ORTAM := {"sabah": Vector3(1.050, 1.050, 1.050), "gunduz": Vector3(0.650, 0.874, 1.246), "duman": Vector3(0.970, 0.970, 0.970), "ikindi": Vector3(1.010, 1.010, 1.010), "aksam": Vector3(1.398, 1.398, 1.398), "gece": Vector3(0.45, 0.47, 0.66), "firtina": Vector3(2.198, 2.198, 2.198)}
-const BULUT_YANSIMA := "M3kMACtjCQAbGAIANgkBADUFBgEtAxACGgMJATEQBwAuJhYBDCgnAgEdIQEHBQQAGQMBAA0UDwEFLjMCFjQvAg0iFwEBBQMADQoAADU4AwA+bg0AQpAVAVlWEQEoMDUDBzZJBA0pIgEsDwYAXg4EAToJFgQKAhUEAAkOAQAePAMAIEEEAB8tAgAOEAEDFAMADScEAAohBwACNSQBBUg5AhxAIgE2NhABakgHAFU8EwJFLRYDOxYIASoSHAEtHzwDJRsuAiIPEAErEwIAKRcCACAoCAAaOg4ABRkGAAIDBQEXDBoDLhElBRQEDwIVAQEAIgQAACUjBgA0aBYBMGkTAQ=="     # bulut.py yazar: şeridin 64 yön × 4 yükseklik örtüsü
+const BULUT_YANSIMA := "txgAAIkCAACOAgAAiwAAAIEAAABLAAAAHgAAAAsAAABKAAAAbQAAACQAAAAqAAAAmgoAALUWAAC3gwAAtYoAALMaAACtMgAAlgsAAJgAAAB1AAAAQQAAAF8AAAB7AAAAjAAAAIgAAACpEAAAcwAAABEAAABGAAAARwAAACwAAABMAAAAZAAAAIsGAAClCgAAnQoAALUZAACwIAAAtUkAAKAFAACuSgAAq2IAALGMAACsRwAAtV8AALjHAAC1KgAAYAAAAEgAAAByAAAAnQEAAFgAAACXJwAAt0UAALUMAAC3DwAArUwAAKtQAACwXQAAsU4AALAaAACpBwAAqxMAAA=="     # bulut.py yazar: şeridin 64 yön × 4 yükseklik örtüsü
 const SIG := Color("2b706c"); const DERIN := Color("0c3943")      # Haliç suyunun kendi rengi
 static var son := 1.0      # KARAR 2: oyunda (glow ya da adjustment açık) 1, düz Environment'ta 0; kur() ortamdan okur
 static var tablo := {}                        # P5'in gun.json'u; boşsa yol + "gun.json" okunur

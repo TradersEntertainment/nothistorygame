@@ -118,4 +118,19 @@ koy("vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, 0.0).rgb * kat, vec3(1.
 koy("ayna_ekran > 0.0 ? vec3(0.34, 0.27, 0.17) : vec3(0.45)", "ayna_ekran > 0.0 ? mix(vec3(0.34, 0.27, 0.17), vec3(0.62, 0.74, 0.66), ayn_u) : vec3(0.45)", yerine=True)
 koy("dv_ay = 1e3,", "dv_ay = 1e3, ayn_u = 0.0,", yerine=True)
 koy("abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x));", "abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x)); ayn_u = kd2;", yerine=True)
+# ---- 6) 6. tur: yansıma yana kırılır ve dik bakışta söner, topuk köpüğü seyrek, enkazın üstünde köpük yok
+koy('kirisik(qk - vec2(t * 0.18, t * 0.30), Vh, 0.40, 1.5) * (1.0 - smoothstep(0.10, 0.30, ayak))); }',
+    'kirisik(qk - vec2(t * 0.18, t * 0.30), Vh, 0.40, 1.5) * (1.0 - smoothstep(0.10, 0.30, ayak))); yn_ += kd2 * (0.34 * kirisik(qk + 23.0 + vec2(t * 0.20, t * 0.12), Vh, 0.62, 4.2) + 0.22 * kirisik(qk + 41.0 - vec2(t * 0.26, t * 0.15), Vh, 0.26, 2.0) * (1.0 - smoothstep(0.08, 0.24, ayak))); }      // kulenin dik kenarı cetvelle çekilmiş levha gibi inmez: yatay dalga dilimleri onu yana kırar', yerine=True)
+koy('+ yana * min(up * 0.55, 5.0))',
+    '+ yana * min(up * 0.80, 10.0))', yerine=True)
+koy('float dg = mix(yansima_guc, 1.0, 0.45 * ayna_ekran) * (1.0 - 0.94 * firtina);',
+    'float dg = mix(yansima_guc, 1.0, 0.45 * ayna_ekran) * (1.0 - 0.94 * firtina) * (1.0 - 0.52 * ayna_ekran * smoothstep(0.13, 0.46, V.y));      // dik bakışta su aynadan çok kendi rengini gösterir\n\t\t\t', yerine=True)
+koy('kopuk = max(kopuk, max(on_ * mix(0.40, 1.0, da) * 0.82, ik_ * da) * kiyi_kopuk);',
+    'float kr_ = smoothstep(0.34, 0.66, vnoise(world_pos.xz * vec2(9.0, 13.0) + t * 0.3) * 0.55 + vnoise(world_pos.xz * 3.7 - t * 0.12) * 0.45);\n\t\t\t\tkopuk = max(kopuk, max(on_ * mix(0.08, 1.0, da) * mix(0.25, 1.0, kr_) * 0.58, ik_ * da) * kiyi_kopuk);', yerine=True)
+koy('* 0.92 * min(0.35 / ge_ + 0.45, 1.0) * kiyi_kopuk);',
+    '* 0.50 * min(0.35 / ge_ + 0.45, 1.0) * kiyi_kopuk);', yerine=True)
+koy('\t\t// kıyı çizgisi (shore_z / foam_width)\n',
+    '\t\tfor (int i = 0; i < 4; i++) { if (enkaz[i].z > 0.0) { float eu_ = 1.0 - smoothstep(enkaz[i].z * 0.75, enkaz[i].z, length(world_pos.xz - enkaz[i].xy)); kopuk *= 1.0 - eu_; T *= mix(1.0, exp(-od * 3.2), eu_); } }      // yüzen tahtanın üstündeki bir parmak suda köpük danteli olmaz; batık ucu suyun rengine gömülür\n\t\t// kıyı çizgisi (shore_z / foam_width)\n', yerine=True)
+koy('uniform float orta_dalga = 0.0;',
+    'uniform vec4 enkaz[4];                 // yüzen fıçı ve kalaslar: xy yer (x, z), z yarıçap (m; 0: yok)\nuniform float orta_dalga = 0.0;', yerine=True)
 open(K, "w", encoding="utf-8").write(s); print("tamam")

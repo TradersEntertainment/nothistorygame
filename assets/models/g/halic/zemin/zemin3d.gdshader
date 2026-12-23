@@ -31,6 +31,7 @@ uniform float kuruluk = 0.38;       // 0 sulak çayır … 1 kurak
 uniform float cignenme = 0.0;       // genel çiğnenmişlik (ordugâh, kuşatma alanı)
 uniform float ot_carpan = 1.0;      // otun üst sınırı (sokak: seyrek ot)
 uniform float ipucu_guc = 1.0;      // köşe renginin toprak/kum tonunu ne kadar koruduğu (0: yalnız palet)
+uniform float kiyi_duz = 0.0;         // 1: su çizgisinin ardı dümdüz kıyı (Haliç): filmin, köpüğün ve ıslak kumun tırmanışı bir karışı geçmez; yüksekliğe bağlı bantlar düzlükte metrelerce içeri, otların üstüne yürüyordu
 uniform float su_y = -10000.0;      // su yüzeyi (ağın kendi uzayında y); kıyı bantları
 uniform float kar = 0.0;            // karla örtü
 uniform float olcek = 1.0;          // desen ölçeği (1 = dünya metresi)
@@ -742,6 +743,8 @@ void fragment() {
 		float ky = wpos.x + wpos.z * 0.7;
 		float fu_ = 0.12 + mix(1.20, 0.62, uzak) * smoothstep(0.22, 0.78, vgur(vec2(ky, 200.0 + TIME * 0.35) / 15.0) * 0.62 + vgur(vec2(ky, 260.0) / 3.3) * 0.38);      // dalganın kumda tırmandığı yer (m)
 		float si = fu_ + 0.60 + 1.30 * smoothstep(0.2, 0.8, vgur(vec2(ky, 12.0) / 14.0) * 0.7 + vgur(vec2(ky, 52.0) / 4.0) * 0.3) + (yangur(wd + 480.0, yd_, 2.2) - 0.5) * 0.35;      // ıslak kumun üst sınırı (m)
+		fu_ = mix(fu_, 0.03 + fu_ * 0.11, kiyi_duz);
+		si = mix(si, fu_ + 0.07 + (si - 1.0) * 0.07, kiyi_duz);
 		sulu = mix(sulu, 1.0 - smoothstep(si * 0.72, si, dy_su), kz);
 		isb_ = sulu * kz;
 		cob_ = kz * smoothstep(0.55, 0.0, abs(dy_su - si - 0.22));
@@ -750,10 +753,12 @@ void fragment() {
 		kopuk = (1.0 - smoothstep(0.0, 0.05, abs(dy_su - 0.045 - 0.03 * sin(TIME * 0.8 + p.x * 0.3 + W.y * 6.0)))) * smoothstep(0.42, 0.6, W.x) * (1.0 - smoothstep(30.0, 90.0, dist));
 		float kp_ = vgur(vec2(ky, TIME * 0.4) / 9.0) * 0.6 + vgur(vec2(ky, 40.0) / 2.3) * 0.4;      // kıyı boyunca köpüğün eni: 0 … 0,45 m, kıyısı kırık
 		float kpy = smoothstep(0.36, 0.70, vgur(vec2(ky, 200.0) / 9.0) * 0.62 + vgur(vec2(ky, 260.0) / 2.1) * 0.38);
-		float fd_ = dy_su + (yangur(wd + 911.0, yd_, 0.9) - 0.5) * 0.26;
-		film_ = kz * smoothstep(-0.40, -0.10, dy_su) * (1.0 - smoothstep(fu_ - 0.06, fu_ + 0.04, fd_));
+		float fd_ = dy_su + (yangur(wd + 911.0, yd_, 0.9) - 0.5) * mix(0.26, 0.12, kiyi_duz);
+		film_ = kz * smoothstep(-0.40, -0.10, dy_su) * (1.0 - smoothstep(fu_ - 0.06 * mix(1.0, 0.4, kiyi_duz), fu_ + 0.04 * mix(1.0, 0.4, kiyi_duz), fd_));
 		float kal_ = 0.05 + 0.05 * uzak + mix(0.42, 0.30, uzak) * kpy * (0.25 + kp_);      // köpük kalınlığı: 5 cm … 45 cm
-		kopuk = max(kopuk, kz * smoothstep(fu_ - kal_ - 0.10, fu_ - kal_ * 0.5, fd_) * (1.0 - smoothstep(fu_ - 0.02, fu_ + 0.08, fd_)) * smoothstep(mix(0.30, 0.16, uzak), mix(0.52, 0.36, uzak), vgur(vec2(ky, 310.0) / 6.0) * 0.6 + vgur(vec2(ky, 330.0) / 1.7) * 0.4) * mix(mix(0.30, 0.55, uzak), 0.80, kpy));      // su filminin ucunda; yer yer hiç yok
+		kal_ *= mix(1.0, 0.32, kiyi_duz);
+		float ky_ = mix(1.0, 0.30, kiyi_duz);
+		kopuk = max(kopuk, kz * smoothstep(fu_ - kal_ - 0.10 * ky_, fu_ - kal_ * 0.5, fd_) * (1.0 - smoothstep(fu_ - 0.02 * ky_, fu_ + 0.08 * ky_, fd_)) * smoothstep(mix(0.30, 0.16, uzak), mix(0.52, 0.36, uzak), vgur(vec2(ky, 310.0) / 6.0) * 0.6 + vgur(vec2(ky, 330.0) / 1.7) * 0.4) * mix(mix(0.30, 0.55, uzak), 0.80, kpy));      // su filminin ucunda; yer yer hiç yok
 		kopuk = max(kopuk, film_ * smoothstep(0.60, 0.74, yangur(wd + 921.0, yd_, 1.3) * 0.6 + yangur(wd + 951.0, yd_, 0.5) * 0.4) * 0.30 * (1.0 - 0.85 * uzak));      // geri çekilen suda köpük artığı
 		{      // su çizgisinde çakıl kuma gömülür: suyun altında koyu benek yaması kalmasın
 			float cg_ = w[4] * serit * (1.0 - uzak) * smoothstep(0.34, 0.12, dy_su + (vgur(p * 1.3 + 661.0) - 0.5) * 0.22) * 0.92;
