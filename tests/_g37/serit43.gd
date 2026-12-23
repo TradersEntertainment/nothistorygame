@@ -390,6 +390,15 @@ func _yaz() -> void:
 		for t in yer:
 			if float(yer[t]) > 0.02:
 				ucan += 1
+		# Destek payı: düzenli yürüyüşte (kalkıştan 1 sn sonra) iki taban birden yerde / tek / hiçbiri (yerden < 1,5 cm). İnsanda
+		# çift destek 0,5 m/sn'de %35, 1,3'te %22, 2'de %12
+		var dst := {}
+		for r: Array in a:
+			if float(r[0]) > _olay + 1.0:
+				dst[r[0]] = int(dst.get(r[0], 0)) + (1 if float(r[3]) < 0.015 else 0)
+		var ds := [0, 0, 0]
+		for t in dst:
+			ds[int(dst[t])] += 1
 		var gd = (e["k"] as Node).get_node_or_null("GDeri")
 		var dg := ""
 		if gd != null and gd.giyili():
@@ -402,6 +411,7 @@ func _yaz() -> void:
 				dg += " %s=%.0f" % [ol2, tp / maxf(o3.size(), 1.0)]
 			if e.has("uy"):
 				dg += " uyluk=%.0f@%.2f" % [e["uy"][0], e["uy"][1]]
+			dg += " cift=%%%d hic=%%%d" % [100 * ds[2] / maxi(dst.size(), 1), 100 * ds[0] / maxi(dst.size(), 1)]
 			dg += " vy=%.2f vk=%.2f klip=%s hz=%.2f fa=%.2f" % [gd._v_walk * ol, gd._v_run * ol, gd._anim, gd.ap.speed_scale, gd._f_adim]
 			for an: String in ["walk", "run"]:
 				if gd.ap.has_animation(an):

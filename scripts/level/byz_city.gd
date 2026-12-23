@@ -673,8 +673,11 @@ func _build_ground() -> void:
 	_ground_mat = gm
 	# Caddenin ortasında taş oluk ve kenar taşları
 	Props.box(_k, Vector3(0.5, 0.02, 34.0), Vector3(0, 0.005, 1.0), Color("7a7264"))
+	# G43: kenar taşı katı (12 cm): çarpışması yoktu, caddeyi enine geçenin (keşiş, hamal) ayağı taşın içine giriyordu; ayak ışını
+	# artık taşın üstünü görüyor, oyuncu alçak basamak olarak çıkar (Player.step_up)
 	for sx in [-4.1, 4.1]:
-		Props.box(_k, Vector3(0.35, 0.12, 30.0), Vector3(sx, 0.06, 3.0), Color("a89c86"))
+		var kt := Props.box(_k, Vector3(0.35, 0.12, 30.0), Vector3(sx, 0.06, 3.0), Color("a89c86"))
+		Props.make_solid(kt)
 
 
 ## G22b: sur parçası döşemesinin şehir yanındaki keskin kenarı (bölme çizgisi x BOLME_X) yumuşar: alçak yontma bordür
