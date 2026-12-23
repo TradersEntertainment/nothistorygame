@@ -73,6 +73,8 @@ const UZUN_KAY := 0.30
 ## Kısa ünlünün (< 75 ms) yanındaki ünsüz de onun bu payı kadar aralık kalır ("sIRAne"): ağız tek karede açılıp kapanmaz
 const KISA_YAN := 0.36
 const KISA_ARA := 0.66
+## İki yuvarlak ünlü arasında ("öro"): büzük ağız daralıp yeniden açılınca titreme okunuyordu
+const KISA_YUV := 0.92
 ## Kısa durak (cümle içi, sn): dudak tam kapanmaz
 const DURAK := 0.060
 const DURAK_TAVAN := 0.06
@@ -80,7 +82,7 @@ const DURAK_TAVAN := 0.06
 const KUYRUK := 0.060
 const KUYRUK_ZARF := 0.12
 ## Sessizlikten sonra ilk ses: dudak bu kadar önce açılmaya başlar
-const ILK_ON := 0.044
+const ILK_ON := 0.036
 ## İlk ses ünsüzse daha geç: sessizlikte diş görünmesin
 const ILK_ON_UNSUZ := 0.012
 ## Köşe yumuşatma (sn): üç örnek
@@ -111,6 +113,11 @@ const BUZ_SH := 0.7
 const BUZ_TEPE := 0.90
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
 const BUZ_KOMSU := 0.95
+## ş/ç/c kendi büzük ve dişli biçiminin çoğunu korur ("üçün"de ç, ü'den ayrılsın)
+const BUZ_KOMSU_SH := 0.45
+## Yayvan ünlüden (ı, i, e) sonra gelen yuvarlak ünlüde büzülme öncekinin içine taşmaz: öne alma ve pencere (yarı en, sn)
+const BUZ_ON_YAY := 0.004
+const BUZ_P_YAY := 0.045
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.21
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
@@ -335,7 +342,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 						cv[i] = maxf(cv[i], KISA_YAN * d[j] * kis * (1.0 - se[i]))
 			# iki ünlü arasındaki 20-40 ms'lik ünsüz ("ara", "ağa") ünlüyü bölmez: ağız yarıya iner, kapanıp yeniden açılmaz
 			if v != L.F and i > 0 and i + 1 < n and vs[i - 1] in L.UNLU and vs[i + 1] in L.UNLU:
-				cv[i] = maxf(cv[i], KISA_ARA * minf(d[i - 1], d[i + 1]) * (1.0 - smoothstep(0.022, 0.050, s - b)))
+				var yuv2: bool = (vs[i - 1] == L.YUV_O or vs[i - 1] == L.YUV_U) and (vs[i + 1] == L.YUV_O or vs[i + 1] == L.YUV_U)
+				cv[i] = maxf(cv[i], (KISA_YUV if yuv2 else KISA_ARA) * minf(d[i - 1], d[i + 1]) * (1.0 - smoothstep(0.022, 0.050, s - b)))
 			d[i] = cv[i]
 	# kısa ünlünün hız katı: iki yanındaki tavan pencerelerine uygulanır
 	for i in n:
@@ -479,7 +487,8 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 			continue
 		var yuv := v == L.YUV_O or v == L.YUV_U
 		var h := P_YUV if yuv else (P_F if v == L.F else P_GENEL)
-		var g := _bir((_son(ts, j) - t) / h) - _bir((ts[j] - t) / h)
+		var h0 := minf(h, BUZ_P_YAY) if yuv and _yayvan(ts, vs, j) else h
+		var g := _bir((_son(ts, j) - t) / h) - _bir((ts[j] - t) / h0)
 		if g <= 0.0:
 			continue
 		g *= (YUV_AGIR if yuv else 1.0) if v in L.UNLU else (2.6 if v == L.F else (0.45 if v == L.ORTA else 0.75))
@@ -504,10 +513,22 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 	var bz := buzulme(c, t) * BUZ_KOMSU
 	if bz > 0.0:
 		for k: int in [S_, SH_, T_]:
-			var pa := o[k] * bz
+			var pa := o[k] * bz * (BUZ_KOMSU_SH / BUZ_KOMSU if k == SH_ else 1.0)
 			o[k] -= pa
 			o[U_] += pa
 	return o
+
+
+## j'deki yuvarlak ünlüden hemen önce (araya en çok 60 ms'lik ünsüz girerek) yayvan ünlü var mı
+static func _yayvan(ts: PackedFloat32Array, vs: PackedByteArray, j: int) -> bool:
+	var k := j - 1
+	while k >= 0 and ts[j] - _son(ts, k) < 0.060:
+		if vs[k] in L.UNLU:
+			return vs[k] == L.GEN_I or vs[k] == L.GEN_E
+		if vs[k] == L.DINLENME:
+			return false
+		k -= 1
+	return false
 
 
 ## Dudağın büzülmesi (0 … 1): o/ö/u/ü'nün zaman payı, ağız aralığından bağımsız (ünsüzde ve m/b/p'de de sürer)
@@ -524,6 +545,9 @@ static func buzulme(c: Dictionary, t: float) -> float:
 			continue
 		# araya yalnız kısa ünsüz giren yuvarlak ünlüler tek büzülme
 		var bas := ts[j]
+		var yay := _yayvan(ts, vs, j)
+		var on := BUZ_ON_YAY if yay else BUZ_ON
+		var p0 := BUZ_P_YAY if yay else BUZ_P
 		var bit := _son(ts, j)
 		var m := j + 1
 		while m < ts.size() and ts[m] - bit < BUZ_ARA:
@@ -539,7 +563,7 @@ static func buzulme(c: Dictionary, t: float) -> float:
 			if j + 1 < hr.size() and hr[j + 1] == 1:
 				bit += BUZ_SH * (_son(ts, j + 1) - ts[j + 1])
 		var tepe := 2.0 * _bir(0.5 * (bit - bas + BUZ_ON) / BUZ_P) - 1.0
-		o += (_bir((bit - t) / BUZ_P) - _bir((bas - t - BUZ_ON) / BUZ_P)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
+		o += (_bir((bit - t) / BUZ_P) - _bir((bas - t - on) / p0)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
 		j += 1
 	return clampf(o, 0.0, 1.0)
 
