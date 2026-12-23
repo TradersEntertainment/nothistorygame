@@ -97,6 +97,7 @@ uniform sampler2D kabart : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform vec3 ton = vec3(1.0);        // sRGB çarpan
 uniform float kose = 0.0;            // 1: köşe rengi (aynı atlas her panoda başka ton)
 uniform float yans = 1.0;            // gök yansıması payı (metal)
+uniform vec3 golge_ton = vec3(0.50, 0.565, 0.69);     // açık havada gündüz ortamın payı: gölge mavi-gri, güneşin dörtte biri
 uniform float parca_ao = 0.35;       // güneşin pişmiş kuytudan payı
 uniform float golgeli = 1.0;         // güneş gölge düşürüyor mu
 varying vec3 is_l;
@@ -126,6 +127,7 @@ void fragment() {
 	vec3 F = f0_l + (max(vec3(1.0 - kaba), f0_l) - f0_l) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	vec3 r = reflect(-v, nw);
 	vec3 e = mix(is_alt.rgb, is_ust.rgb, is_dik(nw.y, dy)) * is_yuk(nw.y, dy);
+	e *= is_t0.y < 1.001 ? golge_ton : vec3(1.0);
 	is_l = al_l * e * o.r + is_yansi(r.y, kaba) * F * o.r * (1.0 - 0.45 * kaba) * yans;
 	ao_l = mix(1.0, o.r, parca_ao);
 	sis_l = is_sispay(length(VERTEX));
@@ -138,7 +140,7 @@ void fragment() {
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	vec3 e = LIGHT_COLOR * (ATTENUATION * ao_l / IS_PI);
-	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_doy(is_lamba(e) * is_havuz(ATTENUATION));
+	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb * (is_t0.y < 1.001 ? 1.24 : 1.0); else e = is_doy(is_lamba(e) * is_havuz(ATTENUATION));
 	vec3 g = e * nl * al_l;
 	if (nl > 0.0) {
 		vec3 fr = f0_l + (1.0 - f0_l) * pow(1.0 - max(dot(VIEW, normalize(VIEW + LIGHT)), 0.0), 5.0);

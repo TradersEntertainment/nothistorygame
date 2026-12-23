@@ -834,7 +834,7 @@ func _fire_gun(gd: Dictionary) -> void:
 	var g: Node3D = gd["node"]
 	var mp := m.global_position
 	var fwd := -g.global_basis.z
-	if not BATARYA.ates(self, mp, fwd, true):
+	if not BATARYA.ates(self, mp, fwd, true, night):
 		Vfx.explosion(self, mp + fwd * 1.5, 1.3)
 		Vfx.dust(self, mp + fwd * 3.0 + Vector3(0, 1.0, 0), 1.2)
 	var fl := OmniLight3D.new()

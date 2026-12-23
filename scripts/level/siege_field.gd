@@ -67,6 +67,7 @@ var bombard := false
 var gun_gate := false
 ## Büyük topun mevzisi Blender kitiyle kuruldu (LandWalls._great_gun_model): yan sepet sıraları kitin içinde
 var mevzi_kit := false
+var _gece := false                    # son set_mode: komşu ateşinin dumanı gece koyu
 const GUN_GATE_Z := 121.3
 ## Yeni sur seti (SurSetSahne, bölüm bağdaştırıcısı): ova bir düğümle yeni ovaya kaydırılır; sur uzantısı, şehir ve şehir
 ## arazisi KURULMAZ (yeni kesimin kendi dilimleri ve şehir önü var). Varsayılan false: davranış aynı.
@@ -1427,6 +1428,7 @@ func victory() -> void:
 
 ## "night": ateşler yanar, bölükler çadırda · "dawn": ateşler hâlâ yanar, bölükler dizilmiş · "day": ateş yok.
 func set_mode(mode: String) -> void:
+	_gece = mode == "night"
 	if horn:
 		horn.set_mode(mode)
 	for n in _night:
@@ -1467,7 +1469,7 @@ func _process(delta: float) -> void:
 func _fire(g: Dictionary) -> void:
 	var mp: Vector3 = g["muzzle"]
 	var dir: Vector3 = g["dir"]
-	if not BATARYA.ates(self, mp, dir, g["big"]):
+	if not BATARYA.ates(self, mp, dir, g["big"], _gece):
 		Vfx.explosion(self, mp + dir * 0.8, 1.1 if g["big"] else 0.8)
 		Vfx.dust(self, mp + dir * 2.0 + Vector3(0, 0.5, 0), 1.0)
 	var fl := OmniLight3D.new()

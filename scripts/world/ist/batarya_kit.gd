@@ -321,7 +321,8 @@ static func ova_malzeme() -> ShaderMaterial:
 		k = k.replace("dk / 3.4 +", "dk / 34.0 +")
 		k = k.replace("al = max(al, smoothstep(0.03, 0.22, yp.y)) * smoothstep(0.0, 0.6, dk);",
 			"al *= smoothstep(0.0, 6.0, dk) * mix(0.62, 1.0, smoothstep(0.30, 0.62, l3 * 0.6 + l1 * 0.5));")
-		k = k.replace("smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)", "smoothstep(0.42, 0.72, l1 * 0.55 + l3 * 0.6) * 0.9")
+		k = k.replace("smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)", "smoothstep(0.34, 0.86, l1 * 0.55 + l3 * 0.6) * 0.8")
+		k = k.replace("c = mix(c, t * vec4(1.12, 1.08, 0.98, 1.0), k * 0.86);", "k *= 0.62; c = mix(c, t * vec4(0.94, 0.93, 0.84, 1.0), k);")
 		s.code = k
 		m.shader = s
 		m.set_shader_parameter("alan", Vector4(OVA.position.x, OVA.position.y, OVA.size.x, OVA.size.y))
@@ -514,11 +515,11 @@ static func komsu(ebeveyn: Node3D, xf: Transform3D, iri: bool, sira: int) -> Mes
 
 ## Komşu bataryanın ateşi (siege_field._fire): namluda kısa parlama, ağızdan ileri fışkırıp yere yayılan ve dağılan yumuşak barut dumanı,
 ## birkaç ince kıvılcım. Eskiden köşeli küreler, iri kutu parçalar ve dikdörtgen kıvılcımlardı.
-static func ates(ebeveyn: Node3D, agiz: Vector3, yon: Vector3, iri: bool) -> bool:
+static func ates(ebeveyn: Node3D, agiz: Vector3, yon: Vector3, iri: bool, gece: bool) -> bool:
 	if not var_mi() or not ResourceLoader.exists(YOL + "bat_duman.webp"):
 		return false
 	var o := 1.0 if iri else 0.72
-	var ton := Color(0.30, 0.30, 0.36) if _gece_mi(ebeveyn) else Color(0.93, 0.90, 0.84)
+	var ton := Color(0.20, 0.20, 0.26) if gece else Color(0.93, 0.90, 0.84)
 	# duman: ileri bulut + yerde sürünen perde
 	for q: Array in [[22, 5.0, 11.0, 16.0, 1.5, 6.5, 0.25], [14, 1.2, 3.4, 70.0, 2.2, 8.5, 0.12]]:
 		var p := _zerre(ebeveyn, agiz + yon * 0.6, int(q[0]), _duman_mal(), float(q[4]) * 2.0 * o, float(q[5]))
@@ -560,13 +561,6 @@ static func ates(ebeveyn: Node3D, agiz: Vector3, yon: Vector3, iri: bool) -> boo
 	k.gravity = Vector3(0, -7.0, 0)
 	k.color_ramp = _rampa([[0.0, Color(1.0, 0.86, 0.55, 1.0)], [0.6, Color(1.0, 0.5, 0.15, 0.9)], [1.0, Color(0.8, 0.2, 0.05, 0.0)]])
 	return true
-
-
-static func _gece_mi(n: Node) -> bool:
-	var w := n.get_viewport().world_3d if n.is_inside_tree() else null
-	var e: Environment = w.environment if w != null else null
-	return e != null and e.background_mode == Environment.BG_SKY and e.sky != null and e.sky.sky_material is ProceduralSkyMaterial \
-		and (e.sky.sky_material as ProceduralSkyMaterial).sky_horizon_color.get_luminance() < 0.25
 
 
 static func _zerre(ebeveyn: Node3D, yer: Vector3, sayi: int, mal: Material, boy: float, omur: float) -> CPUParticles3D:
@@ -875,7 +869,7 @@ class Kok extends Node3D:
 		_alev.append(a)
 		var l := OmniLight3D.new()
 		l.position = yer + Vector3(0, 2.62, 0)
-		l.light_color = Color("ffae58")
+		l.light_color = Color("ffbc68")
 		l.omni_range = 9.5
 		l.set_meta("base", 0.0)
 		l.light_energy = 0.0

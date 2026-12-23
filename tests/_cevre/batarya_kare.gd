@@ -40,6 +40,7 @@ func _ready() -> void:
 		(["gece"] if bolum == "32o" else ["kuyruk", "agiz", "siper", "depo", "boydan", "kapak", "aksam"]))
 	var b: Node3D = (load("res://scenes/chapter%s.tscn" % bolum) as PackedScene).instantiate()
 	add_child(b)
+	get_viewport().disable_3d = true          # ısınma kareleri çizilmez (yazılım çizicisinde dakikalar sürüyordu); çekilen kareler tam çizilir
 	for i in 30:
 		await get_tree().process_frame
 	if b.player != null:
@@ -58,6 +59,7 @@ func _ready() -> void:
 		b._make_night(0.01)
 		for i in 12:
 			await get_tree().process_frame
+	get_viewport().disable_3d = false
 	for k: String in sirali:
 		var v: Array = KARE.get(k, EK.get(k, []))
 		if v.is_empty():
