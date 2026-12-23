@@ -1,0 +1,242 @@
+[
+{
+"ad": "hipodrom_g1",
+"semt": "Hipodrom",
+"e": -330.0,
+"n": -200.0,
+"yon": 215.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "hipodrom_g2",
+"semt": "Hipodrom",
+"e": -540.0,
+"n": -340.0,
+"yon": 20.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "hipodrom_t60",
+"semt": "Hipodrom",
+"e": -291.9,
+"n": -159.9,
+"yon": 215,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "buyuk_saray_g1",
+"semt": "Büyük Saray harabeleri",
+"e": -137.1,
+"n": -411.4,
+"yon": 170.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "buyuk_saray_g2",
+"semt": "Büyük Saray harabeleri",
+"e": -77.1,
+"n": -502.9,
+"yon": 300.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "buyuk_saray_t60",
+"semt": "Büyük Saray harabeleri",
+"e": -51.5,
+"n": -339.3,
+"yon": 200,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "mese_carsisi_g1",
+"semt": "Mese çarşısı",
+"e": -534.3,
+"n": -0.9,
+"yon": 270.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "mese_carsisi_g2",
+"semt": "Mese çarşısı",
+"e": -950.0,
+"n": 45.0,
+"yon": 125.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "mese_carsisi_t60",
+"semt": "Mese çarşısı",
+"e": -389.0,
+"n": -18.0,
+"yon": 270,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "konstantin_g1",
+"semt": "Konstantin Forumu",
+"e": -680.0,
+"n": -14.0,
+"yon": 268.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "konstantin_g2",
+"semt": "Konstantin Forumu",
+"e": -821.4,
+"n": 31.4,
+"yon": 240.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "konstantin_t60",
+"semt": "Konstantin Forumu",
+"e": -585.0,
+"n": -11.0,
+"yon": 270,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "tauri_g1",
+"semt": "Tauri",
+"e": -1491.4,
+"n": 195.0,
+"yon": 285.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "tauri_g2",
+"semt": "Tauri",
+"e": -1590.0,
+"n": 230.0,
+"yon": 100.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "tauri_t60",
+"semt": "Tauri",
+"e": -1388.8,
+"n": 166.7,
+"yon": 285,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "philadelphion_g1",
+"semt": "Philadelphion",
+"e": -1700.0,
+"n": 482.9,
+"yon": 40.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "philadelphion_g2",
+"semt": "Philadelphion",
+"e": -1860.0,
+"n": 512.9,
+"yon": 270.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "philadelphion_t60",
+"semt": "Philadelphion",
+"e": -1823.5,
+"n": 349.3,
+"yon": 20,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "mese_orta_g1",
+"semt": "Mese orta kesimi",
+"e": -2088.6,
+"n": 362.9,
+"yon": 250.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "mese_orta_g2",
+"semt": "Mese orta kesimi",
+"e": -1720.0,
+"n": 332.9,
+"yon": 340.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "mese_orta_t60",
+"semt": "Mese orta kesimi",
+"e": -1949.0,
+"n": 489.9,
+"yon": 230,
+"egim": -45,
+"goz": 60,
+"fov": 70
+},
+{
+"ad": "amastrianon_g1",
+"semt": "Amastrianon",
+"e": -2304.3,
+"n": 165.7,
+"yon": 250.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "amastrianon_g2",
+"semt": "Amastrianon",
+"e": -2365.7,
+"n": 111.4,
+"yon": 30.0,
+"egim": 2.0,
+"goz": 1.7,
+"fov": 70.0
+},
+{
+"ad": "amastrianon_t60",
+"semt": "Amastrianon",
+"e": -2239.0,
+"n": 209.9,
+"yon": 230,
+"egim": -45,
+"goz": 60,
+"fov": 70
+}
+]
