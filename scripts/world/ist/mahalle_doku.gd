@@ -177,7 +177,7 @@ func _semt_zemin(t: int, c: Vector2) -> int:
 	if p.is_empty():
 		return t
 	# taşı SemtYol'un modülleri taşır; altındaki boya toprak (derzden toprak görünür, eski sarı döşeme ikinci dil olmaz)
-	if t != 4 and SemtYol.hazir():
+	if SemtYol.hazir():                       # savunma yolu (4) da: çiğnenmiş toprak, eski koyu gri plak asfalt gibi okunuyordu
 		return 7 if String(SemtProfil.cek(p.get("zemin", {"toprak": 1.0}), _hs(floorf(c.x / 7.0), floorf(c.y / 7.0), 61))) == "camur" else 3
 	var z: Dictionary = p.get("zemin", {})
 	if z.is_empty():
@@ -438,7 +438,7 @@ func _zemin_mat(tas: bool) -> Material:
 		var zm: ShaderMaterial = load("res://scripts/level/zemin.gd").kopya("sehir")
 		zm.set_shader_parameter("ot_carpan", 0.3)
 		zm.set_shader_parameter("cignenme", 0.9)
-		SemtZemin.tak(zm, "sokak")
+		SemtZemin.tak(zm, "sokak", {"cakil_pay": 0.45})
 		return zm
 	return m
 

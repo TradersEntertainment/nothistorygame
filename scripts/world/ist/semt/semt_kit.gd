@@ -53,6 +53,22 @@ static func var_mi(ad: String) -> bool:
 	return true
 
 
+## Adı [on] ile başlayan parçalar (paket öneki olmadan)
+static func adlar(on: String) -> Array:
+	surum()
+	return _dizin.keys().filter(func(a: String) -> bool: return a.begins_with(on) and not a.contains("/"))
+
+
+## Oyun içinde üretilen parça (semt_ev.gd): dosyası yok; kademe ağları {0, 1, 2 → Mesh}, alt ve ust ayak kutusu
+static func uretilen_ekle(ad: String, aglar: Dictionary, alt: Array, ust: Array) -> void:
+	surum()
+	var u := {}
+	for k: int in aglar:
+		u["k%d" % k] = (aglar[k] as ArrayMesh).surface_get_array_index_len(0) / 3
+		_ag["uretilen/%s|%d" % [ad, k]] = aglar[k]
+	_dizin[ad] = ["uretilen", {"ad": ad, "aile": "ist3d", "dosya": {}, "ucgen": u, "ek": {"alt": alt, "ust": ust}}]
+
+
 ## Eksik parçaların ilki, "" ise tam. Bağırır (semt/parça başına bir kez): o semtin TAMAMI eski hâliyle kalır.
 static func eksik(semt: String, parcalar: Array) -> String:
 	for ad: String in parcalar:
@@ -112,7 +128,7 @@ static func ag(ad: String, k: int) -> Mesh:
 		if d.has("k%d" % n):
 			m = load(KOK + r[0] + "/" + d["k%d" % n]) as Mesh
 			for i in m.get_surface_count():
-				m.surface_set_material(i, malzeme(r[1]["aile"], String(r[1].get("malzeme", "kit"))))
+				m.surface_set_material(i, malzeme(r[1]["aile"], "ev" if String(r[1]["ad"] if r[1].has("ad") else ad).begins_with("ev_") else String(r[1].get("malzeme", "kit"))))
 		else:
 			var kok := _kademe_dugumu(r, n)
 			if kok != null:
@@ -195,11 +211,18 @@ static func malzeme(aile: String, yuzey: String) -> Material:
 	var m: Material
 	match aile:
 		"ist3d":
-			m = Ist3d.malzeme(yuzey).duplicate()          # 31o caddesinin kapanma haritası şehre taşınmasın: ayrı kopya
+			m = Ist3d.malzeme("kit" if yuzey == "ev" else yuzey).duplicate()          # 31o caddesinin kapanma haritası şehre taşınmasın: ayrı kopya
+			if yuzey == "ev":
+				(m as ShaderMaterial).shader = _ev_golgelendirici((m as ShaderMaterial).shader)
 		_:
 			var t: Dictionary = (surum().get("malzeme", {}) as Dictionary).get(yuzey, {})
 			var y: String = KOK + String(t.get("golgelendirici", ""))
-			if t.is_empty() or not ResourceLoader.exists(y):
+			if yuzey == "p10_t":                                                 # tersanenin talaş yığını (112 üçgen): P10'un arazisine bağlı değil
+				var tl := StandardMaterial3D.new()
+				tl.albedo_color = Color("a98a5f")
+				tl.roughness = 1.0
+				m = tl
+			elif t.is_empty() or not ResourceLoader.exists(y):
 				if not _bagirildi.has(a):
 					_bagirildi[a] = true
 					push_error("SEMT MALZEME YOK " + a)
@@ -218,6 +241,18 @@ static func malzeme(aile: String, yuzey: String) -> Material:
 	if _kip != "":
 		_isikla(m, aile)
 	return m
+
+
+## Ev gölgelendiricisi: kit gövdesinin aynısı + örnek başına sıva tonu (INSTANCE_CUSTOM.yzw, 0 = yok). Sıva katmanları (10–12) ve uzak
+## sayfanın boyasız yüzü boyanır; taş, ahşap, kiremit kendi renginde kalır. Gövde değişince kendiliğinden izler.
+static func _ev_golgelendirici(kaynak: Shader) -> Shader:
+	var im := "//KUMAS"
+	if not kaynak.code.contains(im):
+		push_error("SEMT EV GOLGELENDIRICI imi yok")
+		return kaynak
+	var sh := Shader.new()
+	sh.code = kaynak.code.replace(im, "if (INSTANCE_CUSTOM.y > 0.0 && ((kat > 9.5 && kat < 12.5) || (kat > 30.5 && ((k0 >> 5) & 127) == 0))) boya *= INSTANCE_CUSTOM.yzw;\n\t" + im)            # im yerinde kalır: S3 de aynı yere ekler
+	return sh
 
 
 ## Bütün kit malzemelerine ışık satırı. Sonradan yüklenen malzeme de son kipi alır. gunes: sahnenin güneşi (gece ay); kitin güneşi
