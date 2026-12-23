@@ -371,6 +371,10 @@ static func _mm(kok: Node3D, parca: String, k: int, l: Array, ust: Node3D, bas: 
 static func _carp(kok: Node3D, r: Dictionary, xf: Transform3D) -> void:
 	var e := Kit.ek(String(r["parca"]))
 	var kutu: Array = e.get("carp", [])
+	if kutu.is_empty() and Kit.aile(String(r["parca"])) == "bitki":      # ağaç: yalnız gövde; alçak ot kutusuz
+		if float((e.get("ust", [0, 0, 0]) as Array)[1]) < 1.6:
+			return
+		kutu = [[0.0, 1.1, 0.0, 0.45, 2.2, 0.45, 0.0]]
 	if kutu.is_empty() and e.has("alt"):
 		var a := Vector3(e["alt"][0], maxf(0.0, e["alt"][1]), e["alt"][2])
 		var u := Vector3(e["ust"][0], e["ust"][1], e["ust"][2])

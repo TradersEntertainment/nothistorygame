@@ -423,7 +423,11 @@ func _kirp(st: Dictionary, tri: Array, aday: Array, x0: float, z0: float, cell: 
 ## ZEMİN (scripts/level/zemin.gd): v2 arazisinin malzemesi (Zemin.v2_malzeme); eski bölümlerle paylaşılmaz (deniz
 ## seviyesi ve aşınma maskesi v2'nin kendi uzayında, yöre Trakya).
 func _zemin_mat() -> ShaderMaterial:
-	return SemtZemin.tak(load("res://scripts/level/zemin.gd").v2_malzeme(), "v2", {"alfa_ciplak": 1.0})
+	var m := SemtZemin.tak(load("res://scripts/level/zemin.gd").v2_malzeme(), "v2", {"alfa_ciplak": 1.0})
+	# Sur dibi eteği bu malzemenin KOPYASINI kullanır: kopya, GorselDil araziyi yerinde çevirmeden önce alınmalı. Sonra alınırsa
+	# kural ikinci kez eklenir, gölgelendirici derlenmez ("Redefinition of 'b9_sat'") ve etek bembeyaz çizilir (kanca 1b-5).
+	SemtZemin.tak(preload("res://scripts/world/ist/sur_oturtma_ag.gd").etek_malzeme(), "etek")
+	return m
 
 
 ## ZEMİN yer örtüsü (ot tutamı, çiçek, taş, dal, birikinti): izleyicinin 48 m çevresinde akışlı, çarpışmasız; yerleşik

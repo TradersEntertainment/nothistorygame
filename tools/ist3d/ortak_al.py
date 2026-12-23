@@ -9,7 +9,7 @@ mstrbought herkese açıktır ve SALT OKUNUR: ağaçsız (blob:none) çekilir, y
 --parca verilmezse ALINACAK listesi alınır. Seçilmeyen ama surum.json'da duran parçalar yerinde kalır; kaynaktan kalkan silinmez.
 Ardından: godot --headless --path . --import   (dokuların .ctex'i; .res ve .scn içe aktarma istemez)
 """
-import argparse, json, os, re, shutil, subprocess, sys
+import math, argparse, json, os, re, shutil, subprocess, sys
 
 BU = os.path.dirname(os.path.abspath(__file__))
 OYUN = os.path.normpath(BU + "/../..")
@@ -27,7 +27,8 @@ PAKET = {
     "p11": {"aile": "p11", "haric": [], "yalniz": r"(gemi|kopru|cadir_kil)$"},     # kadırga, fusta, kayık, sal · fıçı köprüsü · keçe çadır
     "p10": {"aile": "zemin", "haric": []},       # ağsız: arazi gölgelendiricisi ve katman dizileri (semt/semt_zemin.gd bağlar)
     "p4": {"aile": "ist3d", "haric": [], "haric_on": ["ev31_"]},
-    "p5": {"aile": "ist3d", "haric": [], "yalniz": r"esya_(araba|bez|cali|cuval|kup|sepet|ot|tas|tahta|teker|kiris|cakil)_"},
+    "p5": {"aile": "ist3d", "haric": [], "haric_on": ["enkaz_temas_", "esya_temas_", "esya_tozu_"],     # 31'e özel parçalar ve ayrı temas gölgeleri kalır
+           "yalniz": r"(esya_|enkaz_|yol_(doseme|toprak)25_|yol_kenar075_)"},
     "p15": {"aile": "ist3d", "haric": []},
     "p16": {"aile": "ist3d", "haric": ["zz_pano"], "haric_on": ["zz_"]},
 }
@@ -194,6 +195,45 @@ def doku(kaynak, paket, dokular):
     dokular[paket + "/" + ad] = os.path.getsize(h)
 
 
+def kutular(l):
+    """P17'nin carpisma satırları → [x, y, z, en, boy, derinlik, dönüş°] (merkez). Silindir 0,9 yarıçaplı iki çapraz kutu,
+    merdiven rampası basamak basamak kutu (yürünür), çokgen kendi zarfı."""
+    o = []
+    def ek(x0, y0, z0, x1, y1, z1, d=0.0):
+        o.append([round(v, 3) for v in ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, d)])
+    for c in l:
+        if "kutu" in c:
+            ek(*c["kutu"], d=float(c.get("aci", 0.0)))
+        elif "silindir" in c:
+            s = c["silindir"]
+            y = s[3:5] if len(s) >= 5 else c.get("y", [0.0, 1.0])
+            r = s[2] * 0.78
+            for d in (0.0, 45.0):
+                o.append([round(v, 3) for v in (s[0], (y[0] + y[1]) / 2, s[1], 2 * r, y[1] - y[0], 2 * r, d)])
+        elif "rampa" in c:
+            pt, w = c["rampa"], float(c.get("en", 1.8))
+            if not isinstance(pt[0], list):                   # düz yazım: [x0, y0, z0, x1, y1, z1], çıkış uzun kenar boyunca
+                x0, y0, z0, x1, y1, z1 = pt
+                if abs(z1 - z0) > abs(x1 - x0):
+                    pt, w = [[(x0 + x1) / 2, y0, z0], [(x0 + x1) / 2, y1, z1]], abs(x1 - x0)
+                else:
+                    pt, w = [[x0, y0, (z0 + z1) / 2], [x1, y1, (z0 + z1) / 2]], abs(z1 - z0)
+            n, h = int(c.get("basamak", math.ceil(abs(pt[-1][1] - pt[0][1]) / 0.28))), sum(abs(q[1] - r[1]) for q, r in zip(pt, pt[1:]))
+            for a, b in zip(pt, pt[1:]):                      # ara sahanlıklı merdiven: her kol kendi payı kadar basamak
+                if a[1] < b[1]:
+                    a, b = b, a                               # a üst uç
+                m = max(1, round(n * (a[1] - b[1]) / max(h, 0.01)))
+                dx, dz, dip = b[0] - a[0], b[2] - a[2], min(q[1] for q in pt)
+                for i in range(m):
+                    t, y = (i + 0.5) / m, a[1] - (a[1] - b[1]) * i / m
+                    if y - dip > 0.02:
+                        o.append([round(v, 3) for v in (a[0] + dx * t, (y + dip) / 2, a[2] + dz * t, math.hypot(dx, dz) / m + 0.02, y - dip, w, -math.degrees(math.atan2(dz, dx)))])
+        elif "cokgen" in c:
+            p, y = c["cokgen"], c.get("y", [0.0, 3.0])
+            ek(min(q[0] for q in p), y[0], min(q[1] for q in p), max(q[0] for q in p), y[1], max(q[1] for q in p))
+    return o
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ara", required=True)
@@ -220,6 +260,11 @@ def main():
         pj = {}
         if os.path.exists(ck + "/parcalar.json"):
             pj = json.load(open(ck + "/parcalar.json", encoding="utf-8"))
+            if isinstance(pj, dict) and isinstance(pj.get("parca"), list):      # P17: {"parca": [...]}
+                pj = pj["parca"]
+                for x in pj:
+                    if x.get("carpisma"):
+                        x["carp"] = kutular(x["carpisma"])
             if isinstance(pj, list):
                 pj = {x["ad"]: x for x in pj if "ad" in x}
         if aile == "zemin":
@@ -301,6 +346,9 @@ def main():
             anahtar = c.get("glb") or next((x for (pp, x) in bilgi if pp == p and (x == ad or (PAKET[p]["aile"] == "bitki" and ad.startswith(x + "_")))), None)
             aile, k, al, kayit = bilgi[(p, anahtar)]
             ek = {n: c[n] for n in ("alt", "ust", "carp") if n in c}
+            for n in ("alt", "ust", "carp"):                # k0'sız parça (P17'nin çoğu): ölçü kendi parcalar.json'undan
+                if n in k and (n not in ek or n == "carp"):
+                    ek[n] = k[n]
             for n in ("ayak_izi", "tepe", "su_y", "ates", "konma", "bayrak", "cephe_z", "ust_y"):
                 if n in k:
                     ek[n] = k[n]

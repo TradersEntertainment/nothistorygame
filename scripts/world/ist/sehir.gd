@@ -17,6 +17,8 @@ const DIR := "res://scripts/world/ist/"
 const SemtKur := preload("res://scripts/world/ist/semt/semt_kur.gd")
 const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
 const SemtKademe := preload("res://scripts/world/ist/semt/semt_kademe.gd")
+const SemtBitki := preload("res://scripts/world/ist/semt/semt_bitki.gd")
+var _semt_agac: Array = []           # açık semtin ağaçları [tür, Transform3D]
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const SURKULE := preload("res://scripts/world/ist/sur_kule.gd")
@@ -957,6 +959,8 @@ func _layers(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 func _mesh_for(key: String, lod: int) -> Mesh:
 	LoadingScreen.nabiz("sehir_923")
 	var p := key.split("|")
+	if key.ends_with("|p9"):
+		return null
 	if key == "kaide":
 		if _kaide_mesh == null:
 			_kaide_mesh = _unit_box(Color("d8ccb8"), "ashlar")
@@ -1038,7 +1042,7 @@ func _cell_up(c: Dictionary, bol := false) -> void:
 			mi.visibility_range_end = NEAR
 			c["mm"].append(mi)
 	for key: String in c["groups"]:
-		if not (v2 and (_mergeable(key) or IstEvModel.model_mi(key))):          # G29: model evler ev_model.gd'nin MultiMesh'inde
+		if not (v2 and (_mergeable(key) or IstEvModel.model_mi(key) or key.ends_with("|p9"))):          # G29: model evler ev_model.gd'nin MultiMesh'inde
 			var mm := _mm(_mesh_for(key, 0), c["groups"][key])
 			mm.visibility_range_end = NEAR
 			c["mm"].append(mm)
@@ -1250,6 +1254,9 @@ func _doku() -> void:
 func _add(g0: Dictionary, g1: Dictionary, g2: Dictionary, key: String, xf: Transform3D) -> void:
 	if key.begins_with("ag|") and not KITS.has(key.substr(3)):
 		return
+	if v2 and key.begins_with("ag|") and SemtBitki.acik(Vector2(xf.origin.x, xf.origin.z)):
+		_semt_agac.append([key.substr(3), xf])       # çizimi P9 (semt_bitki.gd), gövde çarpışması bu hücrede aynı
+		key += "|p9"
 	for pair: Array in [[g0, CELL0], [g1, CELL1], [g2, CELL2]]:
 		var g: Dictionary = pair[0]
 		var ck := Vector2i(floori(xf.origin.x / pair[1]), floori(xf.origin.z / pair[1]))
@@ -3681,7 +3688,10 @@ func _sehir_dokusu_v2() -> void:
 			"have": [null, null, null], "data": {"tur": "bitki"}, "mod": "doku"}
 		if tur in ["bostan", "bag", "bugday", "cayir", "bahce"] and KITS.has(tur):
 			var scr: GDScript = KITS[tur]
-			it["make"] = func(nd: Node3D, lod: int) -> void: scr.call("build_patch_" + tur, nd, alan, 1.0, lod, tohum)
+			it["make"] = func(nd: Node3D, lod: int) -> void:
+				scr.call("build_patch_" + tur, nd, alan, 1.0, lod, tohum)
+				if SemtBitki.acik(c):
+					SemtBitki.yama(nd, lod)
 		elif tur == "harabe":
 			it["pos"] = Vector3(c.x, lo - 0.03, c.y)
 			it["make"] = func(nd: Node3D, lod: int) -> void: IstEvler.build_harabe(nd, 1.0, lod, tohum)
@@ -3835,6 +3845,8 @@ static func _box_st(st: SurfaceTool, base: Vector3, bas: Basis, sz: Vector3, col
 ## v2 katmanları: uzak (lod 2) hücre başına TEK ağ (bütün ev örnekleri birleşik), orta MultiMesh, yakın akışla
 func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 	var ton := SemtTon.acik()
+	SemtBitki.diz(self, _semt_agac)
+	_semt_agac.clear()
 	IstEvModel.hazirla(g1, _isik)            # G29: ev3 model eşlemesi (ya hep ya hiç) + gece pencere levhaları modele
 	for ck: Vector2i in g2:
 		LoadingScreen.nabiz("sehir_3481")
