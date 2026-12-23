@@ -328,9 +328,12 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     if ay.get("biyik_ort"):
         # bıyık telleri üst dudağın üst kısmını örter: dudak bıyığı kesen temiz kenarlı bir halka gibi durmaz
         kil = ten[int(np.argmin(np.abs(p[:, 0] + 0.30)))][None]
-        uz_ = ay["biyik_ort"] * (1 + 0.34 * dalga(s, 0.0022, 83) + 0.14 * dalga(s, 0.0009, 84))
-        a_ = 0.92 * ust * (1 - smooth(uz_ - 0.26, uz_ + 0.16, p)) * smooth(-0.40, -0.10, p) * (1 - smooth(0.86, 1.0, np.abs(np.cos(ph))))
+        uz_ = ay["biyik_ort"] * (1 + 0.16 * dalga(s, 0.0030, 83) + 0.05 * dalga(s, 0.0012, 84))
+        a_ = 0.92 * ust * (1 - smooth(uz_ - 0.34, uz_ + 0.24, p)) * smooth(-0.40, -0.10, p) * (1 - smooth(0.86, 1.0, np.abs(np.cos(ph))))
         d = d * (1 - a_[..., None]) + kil * a_[..., None]
+        # sarkan bıyık ağız köşesini de örter: köşede dudak rengi bir halka bıyığın üstüne binmez
+        k_ = ay.get("biyik_kose", 0.0) * smooth(0.70, 0.96, np.abs(np.cos(ph))) * smooth(-0.40, -0.10, p) * (1 - smooth(0.62, 1.0, p))
+        d = d * (1 - k_[..., None]) + kil * k_[..., None]
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) * k_ for x, k_ in zip(bilgi["ic"], (1.0, 1.0, 0.88, 0.60, 0.40, 0.28))]      # boğaza doğru koyulur: o/u'da ağız içi düz kahverengi duvar okunmasın

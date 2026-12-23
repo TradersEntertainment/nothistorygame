@@ -97,7 +97,7 @@ const DURAK_TAVAN := 0.06
 const KUYRUK := 0.060
 const KUYRUK_ZARF := 0.12
 ## Sessizlikten sonra ilk ses: dudak bu kadar önce açılmaya başlar
-const ILK_ON := 0.036
+const ILK_ON := 0.024
 ## İlk ses ünsüzse daha geç: sessizlikte diş görünmesin
 const ILK_ON_UNSUZ := 0.012
 ## Köşe yumuşatma (sn): üç örnek
@@ -110,7 +110,9 @@ const UZAK_HIZ := 0.45
 const UZAK_DAR := 0.35
 const UZAK_U := 0.75
 const UZAK_O := 0.68
-const UZAK_A := 0.38
+const UZAK_A := 0.22
+## Uzaktan kısa a da a okunsun (e/ı ile aynı aralıkta kalıyordu)
+const UZAK_A_KISA := 0.52
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
 const KISA_O := 0.022
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
@@ -440,10 +442,11 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				if v == L.GEN_I or v == L.GEN_E:
 					dz *= 1.0 + UZUN_TEPE * smoothstep(0.11, 0.20, s - b) * (1.0 - smoothstep(0.0, 1.0, absf(u - 0.4) / 0.45))
 				kt = 1.0 + UZAK_HIZ * uz
-				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (UZAK_A if v == L.ACIK else UZAK)) * uz)
+				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (lerpf(UZAK_A_KISA, UZAK_A, smoothstep(0.055, 0.110, s - b)) if v == L.ACIK else UZAK)) * uz)
 				if v == L.YUV_O and uz > 0.0:
 					var ek := KISA_O * uz * (1.0 - smoothstep(0.050, 0.075, s - b))
 					s += ek      # yalnız arkaya: tepe önceki k/t'ye değil o'nun kendisine düşsün
+					b += 0.65 * ek
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
@@ -629,7 +632,7 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
 	# uzun ünsüzün orta aralanması şeklin kendi aralığını biraz aşar
-	var a := minf(g / maxf(x, 0.02), 1.0 + UZAK * uz + 0.45 * (o[S_] + o[SH_] + o[T_]))
+	var a := minf(g / maxf(x, 0.02), 1.0 + UZAK * uz + lerpf(0.45, 0.30, uz) * (o[S_] + o[SH_] + o[T_]))
 	# yuvarlak dudak ünsüzde de öne gelir: o'nun küçülen payı daha dar olan u biçimine geçer
 	var yp := o[O_] * clampf(1.0 - a, 0.0, 1.0) * smoothstep(0.0, 0.10, g)
 	for k in range(F_, T_ + 1):

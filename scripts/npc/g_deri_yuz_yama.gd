@@ -55,11 +55,11 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
-	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.90, 0.85, 0.86), gun), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
+	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.88, 0.80, 0.81), gun), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta ağız içi, loş sahnede tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez).
 	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
-	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.10, 0.16, dil), gun);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.36, -0.04, dil), gun);
 	c *= 1.0 - gunes * (0.26 * ic * (1.0 - dis) + 0.10 * clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.8, 1.0, uzak));
@@ -440,12 +440,12 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	ic -= 0.24 * (1.0 - uzak) * o[U_]      # yakında u/ü'nün dar halkası gölgede: taban dudak renginde bir tıkaç okunmasın
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)
-	dis *= 1.0 - lerpf(0.60, 0.70, uzak) * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))
+	dis *= 1.0 - lerpf(0.60, 0.70, uzak) * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_]) + 0.24 * uzak * o[I_]))
 	# uzakta k/r/t/n'nin aralığında diş bandı parlamaz: a, k, s, ı hep aynı dişli gülümseme okunuyordu
 	var top := 0.0
 	for k in range(F_, T_ + 1):
 		top += o[k]
-	dis *= 1.0 - 0.45 * uzak * o[T_] / maxf(top, 0.05)
+	dis *= 1.0 - 0.64 * uzak * o[T_] / maxf(top, 0.05)
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)

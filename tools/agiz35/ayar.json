@@ -2851,7 +2851,8 @@
    63,
    54
   ],
-  "biyik_ort": 0.4
+  "biyik_ort": 0.4,
+  "biyik_kose": 0.35
  },
  "zaganos": {
   "z0": -0.0003,
@@ -4150,7 +4151,8 @@
    44,
    38
   ],
-  "biyik_ort": 0.46
+  "biyik_ort": 0.46,
+  "biyik_kose": 0.85
  },
  "urban": {
   "z0": 0.0003,
