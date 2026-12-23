@@ -332,7 +332,7 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
         a_ = 0.92 * ust * (1 - smooth(uz_ - 0.34, uz_ + 0.24, p)) * smooth(-0.40, -0.10, p) * (1 - smooth(0.86, 1.0, np.abs(np.cos(ph))))
         d = d * (1 - a_[..., None]) + kil * a_[..., None]
         # sarkan bıyık ağız köşesini de örter: köşede dudak rengi bir halka bıyığın üstüne binmez
-        k_ = ay.get("biyik_kose", 0.0) * smooth(0.70, 0.96, np.abs(np.cos(ph))) * smooth(-0.40, -0.10, p) * (1 - smooth(0.62, 1.0, p))
+        k_ = ay.get("biyik_kose", 0.0) * smooth(0.70, 0.96, np.abs(np.cos(ph))) * smooth(-0.40, -0.10, p) * (1 - 0.45 * smooth(0.62, 1.0, p))
         d = d * (1 - k_[..., None]) + kil * k_[..., None]
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
@@ -351,6 +351,8 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
         # Altta geride duran dilin sırtı (loş kırmızı), üstte koyu boşluk; ikisinin arası yumuşak
         tb = smooth(0.04, 0.80, -np.sin(ph) * (1 - ust)) * smooth(sv[1 + KD + ND - 1], sv[1 + KD + ND + 1], v) * (1 - 0.50 * smooth(sv[1 + KD + ND + 2], 1.0, v)) * ay["taban_dil"]
         ic = ic * (1 - tb[..., None]) + lin(ay.get("taban_renk", [172, 84, 76])) * np.array(ay.get("dil_ton", [1.0, 1.0, 1.0])) * tb[..., None]
+    # boğazın kapağı tek düz renk disk okunmasın (o/ö'de dilin arkası): ortasına doğru koyulur
+    ic = ic * (1 - ay.get("bogaz", 0.62) * smooth(sv[1 + KD + ND + BOSLUK - 1] - 0.004, 1.0, v))[..., None]
     k = smooth(sv[1 + KD + 4] * 0.4 + sv[1 + KD + 5] * 0.6, sv[1 + KD + 6], v)[..., None]
     out = d * (1 - k) + ic * k
     gr = gurultu(u.shape, 5, 11) * 0.012 + gurultu(u.shape, 1.6, 12) * 0.008

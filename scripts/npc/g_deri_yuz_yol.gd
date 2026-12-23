@@ -41,7 +41,7 @@ const GIR_KISA := Vector2(0.042, 0.58)
 const CIK := Vector2(0.034, 0.52)
 const CIK_KISA := Vector2(0.048, 0.68)
 ## m/b/p'den sonra dudak patlayarak açılır: açılma hızı katı
-const PATLA := 1.3
+const PATLA := 1.42
 ## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
 const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
@@ -156,6 +156,8 @@ const YAY := 0.34
 const YAY_DAR := 0.46
 ## 140 ms'den uzun ünlüde yay derinleşir: "aa" altı kare aynı ağız durmasın
 const YAY_UZUN := 0.26
+## Uzun o/u'da daha az: halka sonuna dek yuvarlak kalır, yassı yarığa dönmez
+const YAY_YUV := 0.35
 
 const _SEKIL := {L.F: F_, L.YUV_O: O_, L.YUV_U: U_, L.GEN_E: E_, L.GEN_I: I_, L.ACIK: A_, L.ORTA: T_, L.DIS: S_}
 
@@ -185,6 +187,14 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 	# ardı sessizlikse tutuş oraya uzar, öndeki ünlü kısalmaz ("tim" + durak: i erken kapanıyordu)
 	var a := minf(maxf(0.0 if i + 1 < ts.size() and vs[i + 1] == L.DINLENME else 0.68 * ek, ek - ard), on)
 	return Vector2(w.x - a, w.y + minf(ek - a, ard))
+
+
+## Söz ünsüzle bitince (n, r, k) küçük aralık da ünlü kadar sürede kapanır: dişler tek karede kaybolmaz
+static func _sus_pay(ts: PackedFloat32Array, vs: PackedByteArray, i: int, once: float) -> float:
+	if i <= 0 or vs[i - 1] in L.UNLU or vs[i - 1] == L.KAPALI:
+		return 1.0
+	var uz := smoothstep(0.12, 0.22, _son(ts, i) - ts[i]) if i < ts.size() else 1.0
+	return lerpf(1.0, clampf(once / 0.42, 0.34, 1.0), uz)
 
 
 ## Sessizliğe kapanma hızı: kısa duraklamada daha hızlı (i: sessizliğin sırası; çizelge dışında HIZ_SUS)
@@ -322,7 +332,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				cv[i] = DURAK_TAVAN
 			else:
 				# ses bitince kapanmaya başlar (sesten önce değil), sonraki sesten az önce açılır
-				p[i] = b + once / _sus_hiz(ts, i) if i > 0 else -9.0
+				p[i] = b + once / (_sus_hiz(ts, i) * _sus_pay(ts, vs, i, once)) if i > 0 else -9.0
 				q[i] = s - (ILK_ON if vs[i + 1] in L.UNLU else ILK_ON_UNSUZ) if ard else INF
 				if q[i] < p[i]:
 					p[i] = b + (q[i] - b) * 0.5 if q[i] > b else 0.5 * (b + s)
@@ -438,7 +448,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var kt := 1.0
 			if v in L.UNLU:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
-				dz *= 1.0 - ((YAY_DAR if v == L.GEN_I or v == L.GEN_E else YAY) + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
+				dz *= 1.0 - ((YAY_DAR if v == L.GEN_I or v == L.GEN_E else YAY) + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0) * (YAY_YUV if v == L.YUV_U or v == L.YUV_O else 1.0)
 				if v == L.GEN_I or v == L.GEN_E:
 					dz *= 1.0 + UZUN_TEPE * smoothstep(0.11, 0.20, s - b) * (1.0 - smoothstep(0.0, 1.0, absf(u - 0.4) / 0.45))
 				kt = 1.0 + UZAK_HIZ * uz
@@ -460,16 +470,16 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 					hk *= 1.0 - UZUN_AGIR * _uzun(ts, j + 1)
 				if j > 0 and not (vs[j - 1] in L.UNLU) and vs[j - 1] != L.KAPALI and vs[j - 1] != L.DINLENME:
 					ha *= 1.0 - UZUN_AGIR * _uzun(ts, j - 1)
-			var uk := ha * (b - t) if t < b else ((_sus_hiz(ts, j + 1) if sus else hk) * (t - s) if t > s else 0.0)
+			var uk := ha * (b - t) if t < b else ((_sus_hiz(ts, j + 1) * _sus_pay(ts, vs, j + 1, float(y["d"][j])) if sus else hk) * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
 		if cv >= 0.0:
 			var p: float = y["p"][j]
 			var q: float = y["q"][j]
-			var kt2 := 1.0 + UZAK_HIZ * uz
+			var kt2 := 1.0 + UZAK_HIZ * uz * (0.70 if v == L.KAPALI else 1.0)      # m/b/p ardı zaten hızlı (PATLA)
 			var x := maxf(cv * (1.0 - UZAK_DAR * uz * float(y["ud"][j])), float(y["yu"][j]) * (1.0 + UZAK_U * uz))
 			if t < p:
-				x += (_sus_hiz(ts, j) if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
+				x += (_sus_hiz(ts, j) * _sus_pay(ts, vs, j, float(y["d"][j - 1]) if j > 0 else 1.0) if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
 				x += HIZ_AC * float(y["ka"][j]) * kt2 * (t - q)
 			elif v != L.KAPALI and v != L.DINLENME:

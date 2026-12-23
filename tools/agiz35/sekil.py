@@ -21,7 +21,7 @@ BOSLUK = 5       # ağız boşluğu halkası
 def durum(**k):
     d = dict(en=1.0, kose=0.0, kose_ileri=0.0, ust=-0.022, alt=-0.022, us=2.3, uq=0.62, ileri=0.0, ileri_alt=None, donme_u=0.0,
              donme_a=0.0, hu=1.0, ha=1.0, tu=1.0, ta=1.0, yuv=0.0, cene=0.0, geri_alt=0.0, kivrim=0.0, ic_isik=1.0,
-             dis_isik=1.0, yanak=0.0, dil=0.0, dil_geri=0.0, dil_in=0.0, dil_yan=0.0, dis_u=0.0, dis_a=0.0)
+             dis_isik=1.0, yanak=0.0, dil=0.0, dil_geri=0.0, dil_on=0.0, dil_in=0.0, dil_yan=0.0, dis_u=0.0, dis_a=0.0)
     d.update(k)
     return d
 
@@ -41,10 +41,10 @@ DURUM = {
                kose_ileri=-0.16, yuv=0.08, dis_isik=0.92, dil_yan=1.0),
     "O": durum(en=0.52, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=0.75, donme_u=24, donme_a=26, tu=1.14, ta=1.17, hu=1.08,
                ha=1.04, yuv=0.80, kose=-0.02, kose_ileri=0.72, ic_isik=1.35, dis_isik=0.80,
-               dis_u=-0.07, dis_a=0.95, dil_geri=0.30, dil_in=0.60, dil_yan=2.4),
+               dis_u=-0.07, dis_a=0.95, dil_geri=0.45, dil_in=0.0, dil_yan=2.4, dil_on=1.4),
     "U": durum(en=0.38, ust=0.03, alt=0.02, cene=0.29, us=2.0, uq=0.50, ileri=1.20, donme_u=32, donme_a=34, tu=1.24, ta=1.20, hu=1.0,
                ha=0.98, yuv=0.86, kose=0.0, kose_ileri=1.12, ic_isik=1.90, dis_isik=0.80,          # küçük halkanın içi düz siyah delik okunmasın: dil görünür, iç aydınlık
-               dis_u=-0.10, dis_a=0.80, dil_geri=0.40, dil_in=1.0, dil_yan=1.7),
+               dis_u=-0.16, dis_a=0.80, dil_geri=0.40, dil_in=1.0, dil_yan=1.7),
     "S": durum(en=0.96, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.97, ic_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.03, donme_u=6,
                donme_a=8, yuv=0.1, dil_yan=0.9),
     "SH": durum(en=0.58, ust=0.24, alt=0.28, cene=0.12, us=2.2, uq=0.52, ileri=0.85, dis_u=-0.20, dis_a=0.05, dil_in=0.80,      # ç/ş: dişler birbirine yakın görünür, dil arkada kalır

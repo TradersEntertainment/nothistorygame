@@ -463,6 +463,10 @@ def kur(ad, m, ay, ornek):
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11); g = DM[d]["dil_geri"]
             P[a:b, 2] -= 0.45 * A.X * g * (1 - 0.6 * u); P[a:b, 1] -= 0.82 * A.V * g * (1 - 0.5 * u)
+        if DM[d]["dil_on"]:              # o/ö: dudak öne gelirken dil de gelir (3/4 bakışta uzak yanı boş kalmasın)
+            a, b = ag.dil["dil"]
+            u = np.repeat(np.linspace(0, 1, 8), 11)
+            P[a:b, 2] += DM[d]["dil_on"] * A.X * (1 - 0.5 * u)
         if DM[d]["dil_in"]:              # u/ü ve büzük kapalı ağız: dil kendi kökünde yassılıp geri çekilir (hep kendi hacminin içinde: çeneden taşmaz,
             a, b = ag.dil["dil"]         # yarı ağırlıkta da yanıp sönmeden küçülür)
             q = P[a:b].copy(); hd = np.stack([q[:, 0] * 0.75, np.full(b - a, q[:, 1].min()), np.full(b - a, q[:, 2].min())], 1)

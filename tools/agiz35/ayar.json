@@ -2851,7 +2851,7 @@
    63,
    54
   ],
-  "biyik_ort": 0.4,
+  "biyik_ort": 0.46,
   "biyik_kose": 0.35
  },
  "zaganos": {
@@ -3185,7 +3185,8 @@
    63,
    54
   ],
-  "biyik_ort": 0.4
+  "biyik_ort": 0.4,
+  "biyik_kose": 0.6
  },
  "gurani": {
   "z0": 0.0002,
@@ -4147,12 +4148,12 @@
   "dudak_yum": 0.18,
   "kose_ic": 0.7,
   "kose_renk": [
-   96,
-   44,
-   38
+   62,
+   28,
+   24
   ],
-  "biyik_ort": 0.46,
-  "biyik_kose": 0.85
+  "biyik_ort": 0.52,
+  "biyik_kose": 0.95
  },
  "urban": {
   "z0": 0.0003,
