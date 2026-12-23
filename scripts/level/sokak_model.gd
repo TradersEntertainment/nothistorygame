@@ -339,6 +339,7 @@ uniform sampler2D catlak : hint_default_black, filter_linear_mipmap_anisotropic,
 uniform sampler2D is_z : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float is_m = 1.0;
 uniform float ayna_guc = 1.0;
+uniform vec3 gok_dolgu = vec3(0.194, 0.162, 0.166);
 uniform vec4 oto[10];                       // duran arabalar (x, z, yarı boy, yarı en): altlarında temas gölgesi
 uniform vec4 delik[8];                      // yola gömülü döküm: (x, z, yarıçap, 0) rögar · (x, z, yarı en, yarı boy) ızgara
 //ORTAK
@@ -473,7 +474,7 @@ void fragment() {
 	float isl = max(nem, yari);
 	float solma = 1.0 - 0.90 * smoothstep(3.0, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
 	vec2 tan_ = (nh.rg * 2.0 - 1.0) * solma;
-	a *= mix(1.0, 0.46, isl) * mix(1.0, 0.80, yari);
+	a *= mix(1.0, yl ? 0.50 : 0.46, isl) * mix(1.0, 0.80, yari);
 	float yag = 0.0;                     // tamirhanenin önünde motor yağı: siyah-kahve, ıslakta ince gökkuşağı
 	vec3 film = vec3(0.0);
 	if (kar) {
@@ -483,9 +484,9 @@ void fragment() {
 		float y2 = length((p - vec2(-0.28, 4.33)) / vec2(0.13, 0.08)) + yn1 * 0.9 + yn2 * 0.7;
 		float yd = min(y1, y2 + 0.25);
 		yag = 1.0 - smoothstep(0.62, 1.05, yd);
-		a = mix(a, vec3(0.013, 0.0095, 0.007), yag * 0.90);
-		float kal = yd * 1.35 + yn2 * 1.1;                     // film kalınlığı: ortadan kenara incelir
-		film = (0.5 + 0.5 * cos(6.283 * (kal * vec3(1.0, 1.18, 1.42) + vec3(0.0, 0.12, 0.30)))) * smoothstep(0.30, 0.75, yd) * (1.0 - smoothstep(0.80, 1.12, yd));
+		a = mix(a, vec3(0.013, 0.0095, 0.007), yag * 0.94);
+		float kal = yd + yn2 * 0.30;                            // film ortadan kenara incelir: altın → mor → çelik mavisi, yalnız dar bir halkada
+		film = mix(mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.24, 0.46), smoothstep(0.48, 0.64, kal)), vec3(0.24, 0.38, 0.68), smoothstep(0.64, 0.84, kal)) * smoothstep(0.38, 0.60, kal) * (1.0 - smoothstep(0.76, 0.98, kal));
 		isl = max(isl, yag);
 	}
 	vec2 e = vec2(1.0 / 4096.0, 1.0 / 736.0) * 1.5;               // kıyıda suyun kalkan kenarı (menisk)
@@ -525,7 +526,7 @@ void fragment() {
 	kbl = sqrt(kbl * kbl + (1.0 - solma) * 0.020);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(ny, ns, w)), 0.0)).xyz);
 	// Işık: pişmiş dünya haritası; kıvrılan uçlarda lambalardan
-	vec4 lp = lamba_parla(dn, ny, v, mix(kbl, 0.21, w), vec3(0.028));
+	vec4 lp = lamba_parla(dn, normalize(mix(ny, ns, w)), v, mix(kbl, 0.17, w), vec3(0.028));
 	vec3 L = kup(texture(is_z, vec2((p.x + 48.0) / 96.0, clamp((p.y - 2.9) / 15.0, 0.002, 0.998))).rgb) * is_m;
 	float gor = clamp(L.r / max(lp.x * lmb_renk.r, 0.03) * 1.3 - 0.12, 0.0, 1.0);
 	float dis = smoothstep(44.0, 47.5, abs(p.x));
@@ -540,6 +541,10 @@ void fragment() {
 		vec2 q = abs(p - oto[i].xy) - oto[i].zw + 0.30;
 		gl = max(gl, step(0.1, oto[i].z) * (1.0 - smoothstep(-0.55, 0.26, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.30)));
 	}
+	if (yl) {      // bulutlu şehir göğünden gelen dolaylı ışık: iki lambanın ortası kapkara kalmaz, lambanın altı koyu ve ıslak kalır
+		float kr = 1.0 - smoothstep(0.17, 0.40, L.r);
+		L = L * (1.0 + 0.35 * kr) + gok_dolgu * mix(0.22, 1.0, kr) * smoothstep(0.02, 0.10, L.r);
+	}
 	L *= 1.0 - 0.90 * gl;
 	float dz = 0.0;                      // bordür taşlarının derzi
 	if (tas) {
@@ -553,7 +558,7 @@ void fragment() {
 	vec3 nr = normalize(mix(ny, ns, w));
 	vec3 vy = normalize(vec3(v.x, 0.0, v.z) + 1e-4);
 	float ac = mix(mix(kar ? kbl * kbl * 1.45 : mix(0.215, 0.120, isl), 0.034, yari * yari * 0.9), 0.0045, w);      // kıyıya yaklaştıkça yansıma toplanır
-	float f0 = mix(0.026, 0.062, w);
+	float f0 = mix(0.026, 0.080, w);
 	float ft = mix(mix(kar ? 0.16 : 0.34, kar ? 0.34 : 0.74, isl) + 0.20 * yari, 1.0, w);                   // pürüzlü yüzün sıyırma parlaması suyunkinden zayıf
 	vec3 y = vec3(0.0);
 	float tw = 0.0;
@@ -568,7 +573,7 @@ void fragment() {
 		tw += ag;
 	}
 	y /= tw;
-	y = mix(y, (0.0016 + 0.030 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
+	y = mix(y, (0.0016 + 0.017 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
 	y = mix(y, y / (1.0 + max(max(y.r, y.g), y.b) / 0.16), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın en çok %60'ı)
 	float em = max(min(y.r, y.b) - y.g, 0.0) * (1.0 - 0.55 * w);     // pusun eflatunu asfaltta toplanmasın: yol nötr
 	y -= vec3(em * 0.85, 0.0, em * 0.62);
@@ -975,7 +980,7 @@ static func _perde() -> Vector3:
 static func perde_golgesi(kok: Node3D, yer: Vector3, boy: Vector2, don: float, kay: Vector2, tip: float) -> void:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, blend_mul, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec2 boy;
 uniform vec2 kay;
 uniform float tip;
@@ -991,7 +996,8 @@ void fragment() {
 	d = bir(d, length(max(abs(p - vec2(0.0, -0.85)) - vec2(0.13, 0.42), 0.0)) - 0.07, 0.06);
 	float g = smoothstep(0.060, -0.050, d);
 	vec2 k = smoothstep(vec2(0.0), vec2(0.03), UV) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - UV);
-	ALBEDO = mix(vec3(1.0), vec3(0.40, 0.33, 0.32), g * k.x * k.y);
+	ALBEDO = vec3(0.020, 0.013, 0.010);      // çarpma harmanı burada olmaz: bu çizicide ton eğrisi yüzeyde uygulanır, 1,0 bile karartır
+	ALPHA = 0.72 * g * k.x * k.y;
 	FOG = vec4(0.0);
 }
 """

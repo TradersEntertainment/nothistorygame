@@ -99,7 +99,7 @@ def yaz(ad,lod,ren):
     bpy.ops.export_scene.gltf(filepath=HED+ad+".glb",use_selection=True,export_format='GLB',export_image_format='NONE',export_yup=True,export_tangents=False,export_apply=False,export_vertex_color='ACTIVE' if ren else 'NONE',export_all_vertex_colors=False,export_active_vertex_color_when_no_material=ren); kucult(HED+ad+".glb"); imp(HED+ad+".glb",SAHNE%(lod,"true" if ad == "zemin" else "false")); return os.path.getsize(HED+ad+".glb")
 def garaj_disi(x,y,z):      # cephe: tamirhanenin içine (yerel z < -0,18, y < 3,24) giren pencere/kapı dipleri ve oda tabanı garajın dışında kalır
     if abs(x) > 4.05 or y > 3.30: return x,y,z
-    if z < -0.25: return x,max(y,3.27),z      # balkonlu odanın tabanı garaj tavanının üstüne
+    if z < -0.25 or (y > 3.0 and z < -0.12): return x,max(y,3.27),z      # balkonlu odanın tabanı garaj tavanının üstüne (ön kenarı da: yoksa eğik yatıp tavandan içeri iner)
     return x,y,(z if z > -0.10 else -0.10+(z+0.10)*0.65)
 def cam_duzelt(b):      # glb içindeki köşe konumları yerinde düzeltilir
     import struct; b = bytearray(b); n = struct.unpack_from("<I",b,12)[0]; j = json.loads(bytes(b[20:20+n])); b0 = 28+n

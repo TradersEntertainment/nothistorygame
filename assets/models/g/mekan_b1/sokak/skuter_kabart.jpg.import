@@ -2,25 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0ul3aly014s1"
-path.bptc="res://.godot/imported/is_araba2_4_a.webp-03002f0d0b0117ef68b913a94a1e815a.bptc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/sokak/is_araba2_4_a.webp"
-dest_files=["res://.godot/imported/is_araba2_4_a.webp-03002f0d0b0117ef68b913a94a1e815a.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.9
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

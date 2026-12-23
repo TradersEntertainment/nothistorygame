@@ -2,17 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkd4s26yog1pb"
-path.bptc="res://.godot/imported/is_araba4_2_a.webp-3ee39d1868917fe14d45ebe8b95100a1.bptc.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-
-[deps]
-
-source_file="res://assets/models/g/mekan_b1/sokak/is_araba4_2_a.webp"
-dest_files=["res://.godot/imported/is_araba4_2_a.webp-3ee39d1868917fe14d45ebe8b95100a1.bptc.ctex"]
 
 [params]
 
