@@ -76,7 +76,7 @@ def tavan2(h="8d877b"):
     """badanalı beton tavan: 60 cm kalıp ekleri belli belirsiz, rutubet halkası, boya kabarması"""
     def f(m):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,0.9,6,0.58); g2 = m.gur(w,6.,6,0.62); Y = m.mat('ADD',d[1],m.mat('MULTIPLY',m.gur(w,1.5,2),0.01)); ek = m.ara(m.mat('PINGPONG',Y,0.30),0.0025,0.007,1.,0.); ek2 = m.mat('MULTIPLY', m.ara(m.mat('PINGPONG',m.mat('ADD',d[0],m.mat('MULTIPLY',m.mat('FLOOR',m.mat('DIVIDE',Y,0.60)),0.77)),1.2),0.0025,0.007,1.,0.),0.8); ek = m.mat('MAXIMUM',ek,ek2)
-        a = m.kar(m.ara(g,0.3,0.7), koyu(c,0.72), acik(c,1.08)); a = m.kar(m.ara(g2,0.45,0.8,0.,0.35), a, koyu(c,0.55)); hb = m.gur(w,0.75,5,0.55); hl = m.mat('MULTIPLY', m.ara(hb,0.600,0.622), m.ara(hb,0.622,0.68,1.,0.35)); a = m.kar(m.mat('MULTIPLY',hl,0.55), a, hx("6a5233"))
+        a = m.kar(m.ara(g,0.3,0.7), koyu(c,0.72), acik(c,1.08)); a = m.kar(m.ara(g2,0.45,0.8,0.,0.35), a, koyu(c,0.55)); hb = m.gur(w,0.75,5,0.55); hl = m.mat('MULTIPLY', m.ara(hb,0.575,0.632), m.ara(hb,0.632,0.72,1.,0.25)); a = m.kar(m.mat('MULTIPLY',hl,0.42), a, hx("6a5233"))
         so = m.ara(m.gur(w,2.1,8,0.62),0.690,0.697); a = m.kar(so, a, hx("7b7468")); a = m.kar(m.mat('MULTIPLY',ek,0.45), a, koyu(c,0.28)); a = m.kar(m.mat('MULTIPLY',m.kir(0.5),0.45), a, hx("2a251e"))
         return m.son(a,0.9,0.,m.mat('SUBTRACT', m.mat('MULTIPLY',g2,0.55), m.mat('ADD', m.mat('MULTIPLY',ek,0.9), m.mat('MULTIPLY',so,0.9))),0.0026,bevel=0.006)
     return _bir("tavan2"+h, f)
@@ -135,10 +135,10 @@ def mantar2():
         a = m.kar(m.ara(m.ayir(m.vor(m.dunya,150.,'F1',"Color"))[1],0.93,0.95,0.,0.55), a, hx("4a2f1a")); a = m.kar(m.ara(g,0.45,0.75,0.,0.25), a, hx("6f4c2c")); return m.son(a,0.92,0.,v,0.0006)
     return _bir("mantar2", f)
 def halka(h, puruz, met, h2=None):
-    """dönen halka: çevresi boyunca ince torna izi, sakin yüz, yalnız keskin kenarda aşınma (benek yok). Eksen: yerel z"""
+    """dönen halka: çevresi boyunca ince torna izi, sakin yüz, aşınma ve benek yok. Eksen: yerel z"""
     def f(m):
         c = hx(h); d = m.ayir(m.loc); r = m.mat('SQRT', m.mat('ADD', m.mat('POWER',d[0],2.), m.mat('POWER',d[1],2.))); k = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('MULTIPLY',r,260.),k.inputs[0]); m.bag(m.mat('MULTIPLY',d[2],260.),k.inputs[2]); m.bag(m.mat('MULTIPLY',d[0],1.5),k.inputs[1])
-        iz = m.gur(k.outputs[0],1.,3,0.6); g = m.gur(m.dunya,2.2,3,0.5); a = m.kar(m.ara(g,0.3,0.7), koyu(c,0.90), acik(c,1.05)); a = m.kar(m.mat('MULTIPLY',iz,0.10), a, koyu(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.kir(0.03),0.55), a, koyu(c,0.22))
-        ke = m.mat('MULTIPLY', m.kenar(0.004,0.03,0.22), m.ara(m.gur(m.dunya,16.,3),0.40,0.62)); a = m.kar(m.mat('MULTIPLY',ke,0.7), a, hx(h2 or h) if h2 else acik(c,1.25))
-        return m.son(a, m.mat('ADD', m.karf(g,puruz-0.03,puruz+0.05), m.mat('MULTIPLY',iz,0.06)), m.mat('MAXIMUM',met,m.mat('MULTIPLY',ke,0.5)), iz, 0.00004, bevel=0.0025)
+        iz = m.gur(k.outputs[0],1.,3,0.6); g = m.gur(m.dunya,2.2,3,0.5); k2 = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('MULTIPLY',r,70.),k2.inputs[0]); m.bag(m.mat('MULTIPLY',d[2],70.),k2.inputs[2]); m.bag(m.mat('MULTIPLY',d[0],0.8),k2.inputs[1]); iz2 = m.gur(k2.outputs[0],1.,3,0.55)      # yakın planda okunan geniş torna izi
+        a = m.kar(m.ara(g,0.3,0.7), koyu(c,0.80), acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',m.ara(iz2,0.42,0.66),0.30), a, koyu(c,0.52)); a = m.kar(m.mat('MULTIPLY',iz,0.10), a, koyu(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.kir(0.03),0.30), a, koyu(c,0.30))
+        return m.son(a, m.mat('ADD', m.karf(g,puruz-0.03,puruz+0.05), m.mat('MULTIPLY',iz,0.06)), met, iz, 0.00004, bevel=0.0010)      # pah gerçek geometride; aşınma dokusu ince kenarda kırıntı bırakıyordu
     return _bir("halka"+h+str(puruz), f)

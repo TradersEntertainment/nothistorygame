@@ -28,6 +28,8 @@ def isiklar(sc, kis=1.0):
     l('AREA',(-2.55,1.95,-1.55),(-3.28,0.85,-2.45),7,"e6cfa8",shape='RECTANGLE',size=0.6,size_y=0.4)      # semaver köşesi: odadan dönen ılık ışık
     l('AREA',(0,1.68,2.90),(0,0.0,1.55),16,"ff9440",shape='RECTANGLE',size=4.0,size_y=0.22)      # delikli lamalardan süzülen sokak ışığı (çizgilerin kendisi oyunda, zeminin gölgelendiricisinde)
     l('AREA',(3.70,1.10,1.95),(2.9,0.55,2.28),6.5,"d8b48c",shape='RECTANGLE',size=0.7,size_y=1.6)      # aynadan geri dönen ışık: kepenk yanındaki kolilerin aynaya bakan yüzü simsiyahtı
+    l('AREA',(2.10,2.75,0.0),(4.0,1.7,0.0),9,"b9c6cc",shape='RECTANGLE',size=2.6,size_y=0.6)      # raf duvarının serin dolgusu: raf lambasının gölgesine yalnız tezgâhın turuncusu düşüyor, gölge pas lekesi gibi kırmızı okunuyordu
+    l('AREA',(2.30,0.95,0.0),(3.9,0.45,0.0),13,"d9c6a4",shape='RECTANGLE',size=2.8,size_y=0.5)      # raf altı ve yerdeki eşya: duvara gömülüyordu
 def kabuk(sc):
     m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)
     def k(b,p):

@@ -24,11 +24,11 @@ def yazi(d, p, t, f, renk, bagla="mm", ara=0, en=0):
     if not ara: d.text(p,t,font=f,fill=renk,anchor=bagla); return
     w = sum(f.getlength(c)+ara for c in t)-ara; x = p[0]-(w/2 if bagla[0] == "m" else (w if bagla[0] == "r" else 0))
     for c in t: d.text((x,p[1]),c,font=f,fill=renk,anchor="l"+bagla[1]); x += f.getlength(c)+ara
-def el(im, p, t, f, renk, aci=0., tit=0.035):
+def el(im, p, t, f, renk, aci=0., tit=0.035, ara=0):
     """el yazısı: harf harf hafif oynak"""
     while p[0]+f.size*0.3+f.getlength(t)*1.03 > im.size[0]*0.965 and f.size > 8: f = ImageFont.truetype(f.path, int(f.size*0.95))
-    b = f.size; k = Image.new("L",(int(f.getlength(t)*1.15+b),int(b*2.2)),0); d = ImageDraw.Draw(k); x = b*0.3
-    for c in t: d.text((x,b*1.1+rn.uniform(-tit,tit)*b),c,font=f,fill=255,anchor="lm"); x += f.getlength(c)*(1+rn.uniform(-tit,tit)*0.5)
+    b = f.size; k = Image.new("L",(int(f.getlength(t)*1.15+b+ara*len(t)),int(b*2.2)),0); d = ImageDraw.Draw(k); x = b*0.3
+    for c in t: d.text((x,b*1.1+rn.uniform(-tit,tit)*b),c,font=f,fill=255,anchor="lm"); x += f.getlength(c)*(1+rn.uniform(-tit,tit)*0.5)+ara
     k = k.rotate(aci,expand=True,resample=Image.BICUBIC); im.paste(Image.new("RGB",k.size,renk),(int(p[0]),int(p[1]-k.size[1]/2)),k)
 def cizgi(d, nok, renk, w, tit=0.): 
     q = [(x+rn.uniform(-tit,tit),y+rn.uniform(-tit,tit)) for x,y in nok]; d.line(q,fill=renk,width=max(1,int(w)),joint="curve")
@@ -197,8 +197,8 @@ def kilim():
     im.save(O+"kilim.png"); print("kilim",flush=True)
 ET = {}
 def etiketler():
-    """etiket.png: 2560×2560, küçük etiketlerin hepsi; yerleri etiket.json (u0,v0,u1,v1; v aşağıdan)"""
-    import json; w = 2560; im = Image.new("RGB",(w,w),(120,100,70)); kon = [8,8,0]
+    """etiket.png: 3072×3072, küçük etiketlerin hepsi; yerleri etiket.json (u0,v0,u1,v1; v aşağıdan)"""
+    import json; w = 3072; im = Image.new("RGB",(w,w),(120,100,70)); kon = [8,8,0]
     def koy(ad,p):
         p = p.resize((p.size[0]//S,p.size[1]//S),Image.LANCZOS); a,b = p.size
         if kon[0]+a+8 > w: kon[0] = 8; kon[1] += kon[2]+10; kon[2] = 0
@@ -210,7 +210,7 @@ def etiketler():
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
     for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):
-        p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+60*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.05); koy("koli_"+ad,p)
+        p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+(60+9*len(t))*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.03,9*S); koy("koli_"+ad,p)
     # dergi kapakları
     for i,(t,al,r1,r2) in enumerate((("RADYO","amatör · sayı 41",(188,58,40),(240,214,150)),("BİLİM","ve gelecek",(28,84,110),(236,226,196)),("ELEKTRİK","teknik mecmua",(216,160,44),(40,44,60)),("USTA","elişi · tamir",(66,104,70),(238,226,190)))):
         p = Image.new("RGB",(300*S,400*S),r1); d = ImageDraw.Draw(p); u = S; d.rectangle([0,0,300*u,96*u],fill=r2); yazi(d,(150*u,48*u),t,yt(OSB,74*u if len(t) < 7 else 60*u),r1,"mm",2*u); yazi(d,(150*u,116*u),al,yt(OS,24*u),r2)
@@ -230,9 +230,12 @@ def etiketler():
         yazi(d,(34*u,y*u),ad,yt(OSB,30*u),(120,40,24)); d.line([(70*u,(y+18)*u),(680*u,(y+18)*u)],fill=(70,40,24),width=2*u)
         for i,t in enumerate((["150","180","210","240","280"],["ANKARA","İZMİR","İSTANBUL","SOFYA","ROMA"],["6","9","12","15","18"])[r_]): yazi(d,((130+i*122)*u,(y-2)*u),t,yt(OS,26*u),(70,40,24)); [d.line([((100+i*122+j*20)*u,(y+18)*u),((100+i*122+j*20)*u,(y+(8 if j%3 else 2))*u)],fill=(70,40,24),width=2*u) for j in range(6)]
     koy("radyo",p)
+    # kepenk kutusundaki üretici levhası; sövedeki emaye uyarı
+    p = Image.new("RGB",(680*S,200*S),(36,52,60)); d = ImageDraw.Draw(p); u = S; d.rounded_rectangle([10*u,10*u,670*u,190*u],12*u,outline=(206,196,166),width=5*u); yazi(d,(340*u,76*u),"EMEK KEPENK",yt(OSB,92*u),(214,204,174),"mm",3*u); yazi(d,(340*u,150*u),"KARAKÖY · 1968 · No. 214",yt(OS,40*u),(196,186,156),"mm",2*u); n = gur(*p.size,4,50); p = Image.blend(p,ImageChops.overlay(p,Image.merge("RGB",(n,)*3)),0.55); koy("kutu_ad",p)
+    p = Image.new("RGB",(300*S,440*S),(232,226,206)); d = ImageDraw.Draw(p); d.rounded_rectangle([8*u,8*u,292*u,432*u],18*u,outline=(168,30,24),width=9*u); d.ellipse([62*u,44*u,238*u,220*u],outline=(168,30,24),width=17*u); d.rectangle([92*u,122*u,190*u,142*u],fill=(40,38,36)); d.rectangle([190*u,122*u,206*u,142*u],fill=(206,120,40)); d.line([(90*u,72*u),(210*u,192*u)],fill=(168,30,24),width=15*u); yazi(d,(150*u,278*u),"SİGARA",yt(OSB,70*u),(168,30,24),"mm",2*u); yazi(d,(150*u,370*u),"İÇİLMEZ",yt(OSB,64*u),(168,30,24),"mm",2*u); n = gur(*p.size,4,40); p = Image.blend(p,ImageChops.overlay(p,Image.merge("RGB",(n,)*3)),0.5); koy("sigara",p)
     # panel yazıları
     for ad,t,a in (("hedef","HEDEF YIL",460),("guc","GÜÇ",170),("faz","FAZ",170),("devir","DEVİR",200),("kapak","ZAMANATÖR 3000 · MOD. 7",640)):
-        p = Image.new("RGB",(a*S,70*S),(28,30,32)); d = ImageDraw.Draw(p); yazi(d,(a*S/2,35*S),t,yt(OSB,44*S),(226,220,202),"mm",4*S); koy("pl_"+ad,p)
+        b = 70 if a > 300 else 92; p = Image.new("RGB",(a*S,b*S),(28,30,32)); d = ImageDraw.Draw(p); yazi(d,(a*S/2,(35 if a > 300 else 44)*S),t,yt(OSB,(44 if a > 300 else 58)*S),(236,230,212),"mm",(4 if a > 300 else 1)*S); koy("pl_"+ad,p)
     # sütun kadranı: rakamlar, kırmızı bölge, birim; panel ampermetresi (yazısız: birim simgesi)
     p = Image.new("RGB",(640*S,640*S),(239,230,204)); d = ImageDraw.Draw(p); u = S*640/257.; c = 320*S; d.arc([c-117*u,c-117*u,c+117*u,c+117*u],-90+72,-90+120,fill=(178,34,26),width=int(9*u))      # 257 birim = kadran çapı (mm)
     for i in range(41):
