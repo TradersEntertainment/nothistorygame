@@ -112,6 +112,14 @@ def kepenk():
                 for a,b in zip(V,V[1:]):
                     for i in range(nx): bm.faces.new((a[i],a[i+1],b[i+1],b[i]))
                 o = ekle(bm,mt,eksen=0,ad=f"kanat{k}")
+                if k == 4 and j > 0:      # delikli üç lama: yuvarlak uçlu havalandırma yarıkları, arkasında sokak lambası (gölgelendiricideki yarik_iz aynı ölçüyü kullanır)
+                    rs_ = RND.getstate(); ot = lambda w,h,n=7: [(s*(w/2-h/2)+s*math.cos(-math.pi/2+math.pi*i/(n-1))*h/2, s*math.sin(-math.pi/2+math.pi*i/(n-1))*h/2) for s in (1,-1) for i in range(n)]
+                    for i in range(-10,11 if j == 2 else 10):
+                        x = (i+(0. if j == 2 else 0.5))*0.2; yq = y0+0.0431; g_ = noise.noise(Vector((x*1.6+k*3.1,yq*5+k*7,1.7)))*0.0022
+                        ton = z.isikli("ff8a34",(2.2,3.0,3.6)[min(2,int(rn.random()*3))],"ffc890"); o1 = levha(ot(0.110,0.028),0.006,(x,yq,0.0135+g_),ton,pah=0.0)
+                        with ic((x,yq,0.0165+g_)): o2 = boru([(a,b,0) for a,b in ot(0.114,0.032)],0.0030,z.metal("6c7472",0.5,ok=0.35),6,yumusat=False,kapali=True)
+                        o1.name = o2.name = "kanat4"
+                    RND.setstate(rs_)      # sonraki parçaların doku kaymaları değişmesin
 def altcita():
     """alt çıta: kalın profil, lastik fitil ve takozlar, ortada kol + kilit, kapalıda yere değer (kök y 0). Açıkta 1,60 yukarıda"""
     grup("altcita"); AL = z.boyali("868d8a",0.46,1.5,alt="b4b9b9"); KO = z.boyali("2b2e30",0.42,1.0)

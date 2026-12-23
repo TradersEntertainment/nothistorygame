@@ -85,13 +85,14 @@ void fragment() {
 		float s = a / 6.2831853 * dl;
 		float k = floor(s);
 		float f = fract(s);
-		float egri = 0.10 * sin(r * 46.0 + k * 2.1);
+		float egri = 0.03 * sin(r * 46.0 + k * 2.1);
 		float ke = min(abs(f + egri - 0.04), abs(1.0 + egri - f));
 		float uzun = 0.13 + 0.30 * h1(k + 3.0);
-		cizgi = (1.0 - smoothstep(0.0005, 0.0016, ke * r * 6.2831853 / dl)) * (1.0 - smoothstep(uzun * 0.75, uzun, r));
+		float cp = max(length(fwidth(p)) * 0.6, 0.0011);      // çatlak uzaktan da ince bir hat: parça parça görünmez
+		cizgi = (1.0 - smoothstep(cp * 0.4, cp * 1.4, ke * r * 6.2831853 / dl)) * (1.0 - smoothstep(uzun * 0.75, uzun, r));
 		float hal = abs(r - 0.052 - 0.010 * sin(a * 5.0));
 		cizgi = max(cizgi, (1.0 - smoothstep(0.0004, 0.0013, hal)) * step(0.35, h1(k + 9.0)));
-		kay = (vec2(h1(k), h1(k + 17.0)) - 0.5) * 0.020 * (1.0 - smoothstep(uzun * 0.6, uzun, r));
+		kay = (vec2(h1(k), h1(k + 17.0)) - 0.5) * 0.005 * (1.0 - smoothstep(uzun * 0.6, uzun, r));
 		float kose = (boy.x - p.x) / 0.105 + p.y / 0.135 + 0.10 * (gur(p * 60.0) - 0.5);
 		dusuk = 1.0 - smoothstep(0.985, 1.0, kose);
 		cizgi = max(cizgi, (1.0 - smoothstep(0.0, 0.035, abs(kose - 1.02))) * 0.9);

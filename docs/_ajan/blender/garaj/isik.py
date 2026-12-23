@@ -17,7 +17,7 @@ def isiklar(sc, kis=1.0):
     l('POINT',(-2.665,0.42,2.88),(0,0,0),6.0,"ff9440",shadow_soft_size=0.04)
     l('POINT',(3.84,2.80,0.45),(0,0,0),42,"ffc68c",shadow_soft_size=0.05)
     l('AREA',(0,0.030,2.925),(0,0.0,1.9),30,"ff9440",shape='RECTANGLE',size=4.2,size_y=0.035)      # sokak lambası kepenk altından zemine uzanır
-    l('POINT',(3.47,2.24,0.05),(0,0,0),0.7,"7dff9a",shadow_soft_size=0.06)
+    l('POINT',(3.47,2.24,0.05),(0,0,0),0.25,"7dff9a",shadow_soft_size=0.06)
     l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),17,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)
     l('AREA',(2.15,1.55,0.0),(3.7,0.30,0.0),24,"e0c49a",shape='RECTANGLE',size=2.6,size_y=0.7)      # raf altı: odadan dönen ılık ışık
     l('AREA',(-2.0,1.9,1.9),(-3.9,0.3,2.3),9,"a8b4bc",shape='RECTANGLE',size=1.2,size_y=0.7)      # tezgâh ucu köşesi
@@ -26,6 +26,7 @@ def isiklar(sc, kis=1.0):
     l('AREA',(0,3.02,1.4),(0,0,1.401),13,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
     l('POINT',(-3.13,0.70,-2.27),(0,0,0),1.4,"ff8a3c",shadow_soft_size=0.05)      # semaverin koru
     l('AREA',(-2.55,1.95,-1.55),(-3.28,0.85,-2.45),7,"e6cfa8",shape='RECTANGLE',size=0.6,size_y=0.4)      # semaver köşesi: odadan dönen ılık ışık
+    l('AREA',(0,1.68,2.90),(0,0.0,1.55),16,"ff9440",shape='RECTANGLE',size=4.0,size_y=0.22)      # delikli lamalardan süzülen sokak ışığı (çizgilerin kendisi oyunda, zeminin gölgelendiricisinde)
 def kabuk(sc):
     m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)
     def k(b,p):
