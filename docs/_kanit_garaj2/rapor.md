@@ -49,3 +49,8 @@ Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu,
 - **Küre:** hale kürenin tam ortasından geçtiği için arkadaki yarıyı ayrıca boyuyor, küre çift görünüyordu; hale arkaya alındı.
 - **Kareler:** `garaj_kare2.gd` halkaları her çekimde aynı açıda tutar, turlar karşılaştırılabilir. Açılar oyunda geçilen açılardır; oyunda halkalar dönmeyi sürdürür.
 - **Zeminde kilim ve iş bezi:** 7 mm (bez en çok 4 cm), çarpışmaları yok, yürüme alanı değişmedi.
+
+## Tur 4'ün devamında eklenenler (`garaj_model.gd`, 23 Aralık sabah)
+- **Ton ayarı (`_ortam`)**: garajın kendi ortamı `kendi_tonu` işareti alır (yatak odasındaki kalıbın aynısı), ton eşleme AgX olur; pozlama, kontrast ve doygunluk dosyanın başındaki `POZ`, `KONTRAST`, `DOYGUN`. Neden: ışık Blender'da AgX ile kuruldu, oyunun Filmic + ortak renk düzeltmesi gölgeyi açıp sıcakla turkuazı birbirine karıştırıyordu. **Bölüm 1'de sokak da aynı ortamdan görünür:** birleştirmede `sokak`, `ac_a`, `ac_b` karelerine bir kez bakılmalı.
+- **Dönen halkalar ve kol (`KOD_METAL`)**: standart malzeme yerine odanın yansıması + tüp, tezgâh, raf ve çekirdek lambaları.
+- **Lambaların parıltısı**: pişmiş yüzeylerde pirinç, cila ve boya artık lambaları göze göre yansıtır; gücü ve gölgesi pişmiş ışıktan gelir (ek lamba yok).

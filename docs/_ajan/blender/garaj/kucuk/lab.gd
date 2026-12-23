@@ -36,6 +36,7 @@ func _ready() -> void:
 		if (l is OmniLight3D or l is SpotLight3D) and not (l as Light3D).shadow_enabled and (l as Light3D).light_cull_mask & 1:
 			tg.lambalar.append(l)
 	get_viewport().set("disable_3d", true)
+	Engine.max_fps = 3
 	print("LAB HAZIR ", Time.get_ticks_msec() - t0)
 	while true:
 		await get_tree().create_timer(0.25).timeout
@@ -49,8 +50,10 @@ func _ready() -> void:
 			get_tree().quit()
 			return
 		get_viewport().set("disable_3d", false)
+		Engine.max_fps = 0
 		await _is(j)
 		get_viewport().set("disable_3d", true)
+		Engine.max_fps = 3
 		print("LAB BITTI ", int(son))
 
 func _deg(v):

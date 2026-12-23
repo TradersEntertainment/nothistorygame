@@ -28,7 +28,7 @@ static func uygula(g, h, we, c) -> void:
 			var ad := String(mi.name).trim_prefix("M_")
 			if ad.begins_with("Kanat"): ad = "kepenk"
 			var d: Dictionary = {}
-			d.merge(P.get("hepsi", {}) if m.get_shader_parameter("is0") != null else {}, true)
+			d.merge(P.get("hepsi", {}) if m.get_shader_parameter("is3") != null else {}, true)
 			d.merge(P.get(ad, {}), true)
 			for k in d:
 				var v = d[k]
