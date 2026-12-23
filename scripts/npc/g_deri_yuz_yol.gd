@@ -52,8 +52,13 @@ const DURAK_TAVAN := 0.06
 const ILK_ON := 0.050
 ## Köşe yumuşatma (sn): üç örnek
 const YUM := 0.009
-## Uzak kamera: ünlü düzeyi çarpanı
+## Uzak kamera: ünlü düzeyi çarpanı; u/ü'nün küçük halkası uzaktan bir pikselde kaybolmasın diye onun payı ayrı
 const UZAK := 0.26
+const UZAK_U := 0.75
+## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
+const T_YUV := 0.50
+## u/ü'nün yanında da (yalnız ünsüzün tavanı bundan darsa): "cü", "ku" dudağın küçük halkasıyla söylenir
+const T_YUV_U := 0.85
 ## Biçim pencereleri (yarı en, sn) ve baskınlık
 const P_GENEL := 0.046
 const P_YUV := 0.085
@@ -120,6 +125,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 	cv.resize(n)
 	ka.resize(n)
 	kk.resize(n)
+	var yu := PackedFloat32Array()
+	yu.resize(n)
 	for i in n:
 		var b := ts[i]
 		var s := _son(ts, i)
@@ -152,6 +159,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				if u0 > 0 and not (vs[u0] in L.UNLU) and vs[u0] != L.DINLENME and vs[u0 - 1] in L.UNLU:
 					u0 -= 1
 				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.55 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
+				# önündeki ünsüz dudağı zaten yuvarlıyorsa ("cüm", "kum") kısa o/u'dan daha çok pay alınır: arkadaki ünlü tek karede patlamasın
+				if (vs[u0] == L.YUV_O or vs[u0] == L.YUV_U) and u0 > 0 and (vs[u0 - 1] == L.ORTA or vs[u0 - 1] == L.DIS):
+					yer = w.x - ts[u0] - minf(0.012, 0.4 * (_son(ts, u0) - ts[u0]))
 				if vs[u0] != L.DINLENME and vs[u0] != L.KAPALI:
 					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.040)
 			p[i] = w.x + ONDE          # yol ONDE ileriden okunur: kapanış sesin kendi aralığında kalsın
@@ -190,6 +200,12 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			if v != L.F:
 				d[i] = lerpf(maxf(T_KISA, d[i]), d[i], smoothstep(0.035, 0.065, s - b))
 			cv[i] = d[i] if kom <= 0.0 else minf(d[i], maxf(T_KOMSU * kom, 0.12))
+			if v != L.F:
+				for j: int in [i - 1, i + 1]:
+					if j >= 0 and j < n and vs[j] == L.YUV_O:
+						cv[i] = maxf(cv[i], T_YUV * d[j])
+					elif j >= 0 and j < n and vs[j] == L.YUV_U:
+						yu[i] = T_YUV_U * d[j]
 			d[i] = cv[i]
 	# kısa ünlünün hız katı: iki yanındaki tavan pencerelerine uygulanır
 	for i in n:
@@ -211,7 +227,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			ka[sl] = k
 		if sg < n and int(vs[sg]) != L.DINLENME:
 			kk[sg] = k
-	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk}
+	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu}
 	c["yol"] = y
 	return y
 
@@ -243,13 +259,13 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
 				dz *= 1.0 - YAY * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
 				kt = 1.0 + UZAK * uz
-				dz *= kt
+				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else kt
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
 					s -= minf(SUS_ON, 0.4 * (s - b)) * smoothstep(0.06, 0.11, s - b)
 			else:
-				dz += _uzun_orta(b, s, t)
+				dz = maxf(dz, float(y["yu"][j]) * (1.0 + UZAK_U * uz)) + _uzun_orta(b, s, t)
 			var uk := HIZ_AC * (b - t) if t < b else ((HIZ_SUS if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
@@ -257,7 +273,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var p: float = y["p"][j]
 			var q: float = y["q"][j]
 			var kt2 := 1.0 + UZAK * uz
-			var x := cv
+			var x := maxf(cv, float(y["yu"][j]) * (1.0 + UZAK_U * uz))
 			if t < p:
 				x += (HIZ_SUS if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
@@ -398,7 +414,30 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 			var u := g / x
 			for k in range(F_, T_ + 1):
 				o[k] *= u
+	x = 0.0
+	for k in range(F_, T_ + 1):
+		x += o[k] * float(ar[k])
+	var bz := buzulme(c, t + ONDE)
+	_yuvarla(o, ar, lerpf(x, g, bz), bz)
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.12, 0.0, 1.0))
 	# büzülmenin o/u şekillerinin taşımadığı kısmı: yuvarlak kapalı dudak
 	o[YK_] = BUZ * maxf(buzulme(c, t) - o[O_] - o[U_], 0.0)
 	return o
+
+
+## Büzülmüş dudak, aralık küçükken de tam yuvarlaktır: kısa o'da ağız yarı açılınca biçim payı da yarıya iniyor, yassı oval
+## okunuyordu. Aralık (g) aynı kalır; öbür şekiller büzülme kadar çekilir, O ile daha dar U arasındaki pay aralıktan çözülür
+static func _yuvarla(o: PackedFloat32Array, ar: Array, g: float, bz: float) -> void:
+	var ao := float(ar[O_])
+	var au := float(ar[U_])
+	var yt := maxf(bz * clampf(g / (0.9 * au), 0.0, 1.0), o[O_] + o[U_])
+	if bz <= 0.0 or yt <= 0.0:
+		return
+	var kal := 0.0
+	for k: int in [F_, A_, E_, I_, S_, SH_, T_]:
+		if k != F_:
+			o[k] *= 1.0 - 0.85 * bz
+		kal += o[k] * float(ar[k])
+	var yer := maxf(g - kal, 0.0)
+	o[O_] = clampf((yer - au * yt) / (ao - au), 0.0, yer / ao)
+	o[U_] = clampf(yt - o[O_], 0.0, (yer - o[O_] * ao) / au)

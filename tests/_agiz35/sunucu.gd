@@ -220,14 +220,32 @@ func _replik_cek() -> void:
 	print("SUNUCU cekim %s kare=%d sn=%.1f" % [cikti.get_file(), _say, (Time.get_ticks_msec() - _t_bas) / 1000.0])
 
 
-## Bölüm 14: kamera kişi konduktan sonra dönüyor, kişi duvarın içinde kalıyordu; oyuncunun son bakışına, aynı 2,6 m'ye konur
+## Bölüm 14: kamera kişi konduktan sonra dönüyor, kişi duvarın içinde kalıyordu. Oyuncunun son yerinden, bakışına en yakın ve
+## 3,2 m'si açık yöne, aynı 2,6 m'ye konur; oyuncu ona döner
 func _one_koy() -> void:
-	var ileri := -_oyun_kam.global_basis.z
-	ileri.y = 0.0
-	ileri = ileri.normalized()
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
-	_kisi.global_position = pl.global_position + ileri * 2.6
-	_kisi.global_rotation = Vector3(0, atan2(-ileri.x, -ileri.z), 0)
+	var uzay := pl.get_world_3d().direct_space_state
+	var bak := -_oyun_kam.global_basis.z
+	var a0 := atan2(bak.x, bak.z)
+	var yon := Vector3(sin(a0), 0, cos(a0))
+	for i in 36:
+		var a := a0 + deg_to_rad(10.0 * float((i + 1) / 2) * (1.0 if i % 2 else -1.0))
+		var d := Vector3(sin(a), 0, cos(a))
+		var acik := true
+		for yan: float in [-0.35, 0.0, 0.35]:
+			for h: float in [0.5, 1.1, 1.65]:
+				var b := pl.global_position + Vector3(0, h, 0) + d.cross(Vector3.UP) * yan
+				var q := PhysicsRayQueryParameters3D.create(b, b + d * 3.2)
+				if pl is CollisionObject3D:
+					q.exclude = [(pl as CollisionObject3D).get_rid()]
+				acik = acik and uzay.intersect_ray(q).is_empty()
+		if acik:
+			yon = d
+			print("SUNUCU bos yon %d derece" % int(rad_to_deg(a - a0)))
+			break
+	_kisi.global_position = pl.global_position + yon * 2.6
+	_kisi.global_rotation = Vector3(0, atan2(-yon.x, -yon.z), 0)
+	pl.call("face", _kisi.global_position + Vector3(0, 1.6, 0))
 
 
 ## İlerleme tuşu olay olarak verilir: action_press() aynı karenin önceki dinleyicilerine (açık satırın döngüsü) görünmüyor

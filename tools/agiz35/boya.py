@@ -113,6 +113,7 @@ def biyik_alfa(ay, S, T, tutam=True, yum=1.0):
     if tutam:
         p = kil_yonu(bi, S, T)
         a = bi.get("tut", 0.0008) * (1 - 0.8 * np.exp(-((np.abs(S) / ay["hw"] - 1.1) / 0.35) ** 2))      # ağız köşesinde düzgün: ayrık tutam kalmasın
+        a = a * (1 - bi.get("orta_duz", 0.0) * np.exp(-(S / 0.0035) ** 2))                                # burun altında tutam arasından ten dikeni görünmesin
         d1, d2, d3 = dalga(p, 0.0052, 51), dalga(p, 0.0023, 52), dalga(p, 0.0011, 53)
         da = da + a * (0.75 * d1 + 0.50 * d2 + 0.35 * d3)
         du = du + a * (0.50 * d1 + 0.28 * d2 + 0.16 * d3)

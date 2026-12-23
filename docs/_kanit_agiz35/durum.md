@@ -53,3 +53,5 @@
 | t6a | Nihat yakın | 8-8-7, 8-8-6 | 6-4-2, 5-3-2 | burun altında bıyık yarılıyor, üst diş kenarı tırtıklı |
 | t6a | Nihat oyuncu (nihat3) | 8-7-8, 7-7-7 | 7-6-6, 7-6-6 | sessizlikte donuk, bıyık dudağa karışıyor |
 | t6a | Theodoros oyuncu | 6-6-7, 7-6-6 | 7-6-6, 6-5-5 | Ü'de yuvarlanma yok, a tek kare, e'de açılma az |
+- 08:25 — t6a sonrası düzeltmeler (puanları henüz YOK): o/ö/u/ü'de dudak kısa seste de tam büzülür, yanındaki ünsüzde de yuvarlak kalır (`g_deri_yuz_yol.gd` `_yuvarla`, `T_YUV`, `T_YUV_U`); "cüm" gibi yerde m kapanışı 12 ms öne kayar, ardından gelen a tek karede patlamaz; uzakta s/ş/ç'de diş kısılmaz, diş gölgesi mor değil; Nihat'ta kesim burun altındaki ten rengi parçayı da alır (kesim çizgisi 6,5 → 9 mm). 60 satırlık yol ölçüsü: m/b/p açık kare 0/2568 (değişmedi).
+- 08:25 — Çekim aracı: bölüm 14'te kişi duvarın içinde kalıyordu, açık yöne konuyor; bölüm 12'de Fatih t5a'daki yerinde (4,5 m). İmparator sahnesi (12b) tek başına 7 GB tutuyor: iki kopyası birlikte koşulmaz.
