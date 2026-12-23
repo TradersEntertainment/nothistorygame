@@ -46,7 +46,7 @@ def oda():
         with ic(p,r): levha(KP,u,(0,0,0),tv,(0,-90,0),pah=0)
 def on_duvar():
     """kepenkli duvar: 4,5×2,5 açıklık, betonarme söve ve lento, sarma kutusu, U raylar, zincirli makara. Yerel z odaya bakar; yerel x = -dünya x"""
-    grup("duvar_on"); du = y2.duvar2(); BT = beton2(); KS = sac("8b8f86",0.42,0.4); RAY = z.metal("6f747a",0.40,ok=0.35); SP = z.duz("3b352d",0.55); SR = z.boyali("c8941f",0.45,1.3)
+    grup("duvar_on"); du = y2.duvar2(); BT = beton2(); KS = sac("8b8f86",0.42,0.4); RAY = z.boyali("646b6a",0.52,1.7,alt="aab0b0"); SP = z.duz("3b352d",0.55); SR = z.boyali("c8941f",0.45,1.3)
     with ic((0,0,D/2),(0,180,0)):
         for s in (-1,1): kutu((1.75,H,0.2),(s*3.125,H/2,-0.1),du,pah=0); kutu((1.478,0.10,0.022),(s*3.261,0.05,0.011),SP,pah=0.005,eksen=0)
         kutu((4.5,H-2.5,0.2),(0,2.5+(H-2.5)/2,-0.1),du,pah=0)
@@ -114,7 +114,7 @@ def kepenk():
                 o = ekle(bm,mt,eksen=0,ad=f"kanat{k}")
 def altcita():
     """alt çıta: kalın profil, lastik fitil ve takozlar, ortada kol + kilit, kapalıda yere değer (kök y 0). Açıkta 1,60 yukarıda"""
-    grup("altcita"); AL = z.metal("9b9f9e",0.34,ok=0.2); KO = z.boyali("2b2e30",0.42,1.0)
+    grup("altcita"); AL = z.boyali("868d8a",0.46,1.5,alt="b4b9b9"); KO = z.boyali("2b2e30",0.42,1.0)
     with ic((0,0,D/2-0.02),(0,180,0)):
         levha([(-0.012,0.082),(0.022,0.082),(0.030,0.074),(0.030,0.058),(0.024,0.052),(0.024,0.040),(0.030,0.034),(0.030,0.020),(0.024,0.014),(-0.012,0.014)],4.425,(0,0,0),AL,(0,-90,0),pah=0.0015)
         levha([(-0.010,0.016),(0.020,0.016),(0.026,0.010),(0.024,0.001),(-0.006,0.001),(-0.012,0.008)],4.42,(0,0,0),KAUCUK,(0,-90,0),pah=0.001)

@@ -611,6 +611,8 @@ class Esle extends Node:
 			if not _tup.has(tm):
 				var td := tm.duplicate() as Material
 				td.next_pass = null
+				if td is BaseMaterial3D:      # beyaza kesilmesin, tüpün gövdesi seçilsin
+					(td as BaseMaterial3D).emission_energy_multiplier = minf((td as BaseMaterial3D).emission_energy_multiplier, 1.05)
 				_tup[tm] = td
 			g.fluoro_tube.material_override = _tup[tm]
 		var fl := clampf(g.fluoro_light.light_energy / 1.3, 0.0, 2.0) if g.fluoro_light.is_visible_in_tree() else 0.0
