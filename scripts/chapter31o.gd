@@ -483,8 +483,9 @@ func _build_burnt_house() -> void:
 ## Caddede: Kadri kazanının başında (kepçeyle karıştırır, kuyruk), tellal caddenin öbür ucundan yürür, halk
 func _build_street_people() -> void:
 	var pot := Vector3(-2.6, 0.0, -44.0)
-	Props.cyl(_stage, 0.62, 0.8, pot + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 14, 0.7)
-	Props.cyl(_stage, 0.56, 0.04, pot + Vector3(0, 1.0, 0), Color("c89a50"), Vector3.ZERO, 14)
+	if not EsyaModel.kazan(_stage, pot + Vector3(0, 0.6, 0), 0.68, 0.84, Color("c89a50")):
+		Props.cyl(_stage, 0.62, 0.8, pot + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 14, 0.7)
+		Props.cyl(_stage, 0.56, 0.04, pot + Vector3(0, 1.0, 0), Color("c89a50"), Vector3.ZERO, 14)
 	Vfx.fire(_stage, pot + Vector3(0, 0.1, 0), 0.5)
 	Scenery.smoke_column(_stage, pot + Vector3(0, 1.2, 0), false)
 	kadri = Person.new({"coat": Color("e8e0d0"), "pants": Color("6a4a3a"), "hat": "cook", "mustache": true, "beard": true, "skin": Color("c89070")})

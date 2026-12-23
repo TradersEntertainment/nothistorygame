@@ -143,9 +143,9 @@ func _kayik(ours: bool) -> Node3D:
 		{"z": 1.0, "w": 1.1, "top": 0.95, "bottom": -0.25},
 		{"z": 3.8, "w": 0.7, "top": 1.3, "bottom": 0.3},
 	], Color("3a2a1c"), Color("7e2420"), 0.9))
-	Props.box(g, Vector3(1.8, 0.06, 7.0), Vector3(0, DECK_Y - 0.03, 0), Color("8a6a4a"))
+	EsyaModel.tekne_ici(g, [[Vector3(1.8, 0.08, 0.3), Vector3(0, DECK_Y + 0.4, -0.95)], [Vector3(1.8, 0.08, 0.3), Vector3(0, DECK_Y + 0.4, 1.25)]],
+		DECK_Y, Color("6a4a2c"), [DECK_Y, -4.0, 3.6])
 	for z: float in [-1.2, 1.0]:
-		Props.box(g, Vector3(1.8, 0.08, 0.3), Vector3(0, DECK_Y + 0.4, z + 0.25), Color("6a4a2c"))
 		for s: float in [-1.0, 1.0]:
 			# Tolga sağ sırada: brigantin sağdan yanaşır, reise bakarken yanında kürekçi olmaz
 			var mine := ours and s > 0.0 and z > 0.0

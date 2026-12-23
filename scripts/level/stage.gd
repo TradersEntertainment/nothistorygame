@@ -843,8 +843,9 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 			for k in 3:
 				var a := k * TAU / 3.0 + 0.3
 				_st_rod(root, b + Vector3(cos(a) * 0.42, 0, sin(a) * 0.42), b + Vector3(cos(a) * 0.3, 0.42, sin(a) * 0.3), 0.025, Color("2a2622"))
-			Props.cyl(root, 0.36, 0.42, b + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 12, 0.33)
-			Props.cyl(root, 0.33, 0.02, b + Vector3(0, 0.79, 0), Color("8a6a3a"), Vector3.ZERO, 12)
+			if not EsyaModel.kazan(root, b + Vector3(0, 0.6, 0), 0.38, 0.44, Color("8a6a3a")):
+				Props.cyl(root, 0.36, 0.42, b + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 12, 0.33)
+				Props.cyl(root, 0.33, 0.02, b + Vector3(0, 0.79, 0), Color("8a6a3a"), Vector3.ZERO, 12)
 			is_p = b + Vector3(0, 0.7, 0)
 			is_r = 0.33
 			if opts.get("fire", true):

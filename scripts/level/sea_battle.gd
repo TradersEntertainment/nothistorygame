@@ -242,9 +242,7 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 ## `avoid`: oyuncunun durduğu yerler (teknenin yerelinde): oraya kürekçi oturmaz.
 static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat := "") -> void:
 	var rws: Array = g.get_meta("rowers", [])
-	var sira := Node3D.new()          # G38: kürekçilerin oturakları (havada çömeliyorlardı); tek ağ
-	sira.name = "Oturaklar"
-	g.add_child(sira)
+	var sira: Array = []          # G38: kürekçilerin oturakları (havada çömeliyorlardı); tek çizim
 	for o: Node3D in g.get_meta("oars", []):
 		var i: int = o.get_meta("bench", 0)
 		if float(o.get_meta("side")) != side or (i % 2 == 1) != odd or o.has_meta("manned"):
@@ -261,14 +259,10 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 		r.set_activity("row")
 		r.rig.row_phase = Rig.ROW_REST
 		OarGrip.attach(r, [[o, "both"]])
-		var oz := o.position.z - 0.25
-		Props.box(sira, Vector3(1.05, 0.07, 0.3), Vector3(side * 1.06, GALLEY_DECK + 0.42, oz), Color("7a5a3a"))
-		for ax: float in [0.62, 1.5]:
-			Props.box(sira, Vector3(0.07, 0.4, 0.22), Vector3(side * ax, GALLEY_DECK + 0.19, oz), Color("5a3e26"))
+		sira.append([Vector3(1.05, 0.07, 0.3), Vector3(side * 1.06, GALLEY_DECK + 0.42, o.position.z - 0.25)])
 		o.set_meta("manned", true)
 		rws.append(r)
-	if sira.get_child_count() > 0:
-		Props.bake_static(sira, sira.get_children())
+	EsyaModel.tekne_ici(g, sira, GALLEY_DECK, Color("7a5a3a"))
 	g.set_meta("rowers", rws)
 
 

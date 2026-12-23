@@ -1,5 +1,82 @@
 # G38 durum: SÜRÜYOR
 
+> **DURDU: 23 Aralık 19:30 UTC** (`DUR.md`: kota; sahibi işi 27 Aralık 20:00 TR'ye kadar durdurdu). Dalda `DEVAM.md` görünmeden yeni iş
+> yapılmaz; görününce önce dal çekilir. Aşağıdaki bölüm bu dosyayı ilk kez açan biri içindir.
+
+## Nerede kaldım
+
+Son kayıt **YARIM**: kod yazıldı, GDScript ayrıştırması temiz, ama o kayıttaki değişikliklerle **hiçbir bölüm koşusu, `parse_check` ya da
+`el_esya` yapılmadı**. Son sınanmış kayıt `71c4d666d` (parse_check 415, el_esya 136 ölçüm hata 0; 30o, 38o, 0, 3, 28o, 42b, 26o, 17 PASS).
+
+| Yarım iş | Yapılan | Gözle bakılan | Bakılmayan / kalan |
+|---|---|---|---|
+| Tekne oturakları (KOL6 md. 2) | `EsyaModel.tekne_ici`: oturak ve döşeme kalas modelinden, eni gövde kesitinden (`LowPoly.ic_en`); altında koyu dip. 17 (zincir sandalı, ağ kayığı, kadırga), 19, 19o, 33o, kızak yolu, byz_city, sea_walls, galata, sea_battle, halic_liman. `GDERI_OTURAK0=1` eskisi | 19 devriye kayığı, 19o, 33o (`kare/oturak_*.jpg`) | 17'nin kadırgası ve sandalı; galata, sea_walls, byz_city, sea_battle, liman. **33o kıyı sandalı** (`chapter33o.gd` `_coast`, 4 tayfa `sit`) hâlâ oturaksız. 17'de kurtarılanlar (`_pull`, `seat`) ve 41o:149 oturağı kontrol edilmedi |
+| Kürek sapı | `oar_grip.gd`: temas noktası teknenin uzayında; kayık giderken el sapın ~10 cm gerisinde kalıyordu | 19 devriye kayığı | bütün kürekçilerde bölüm koşusu |
+| Kepçe (KOL7 md. 2) | Kök iki: kazan kapalı silindirdi, kepçe kapağa saplanıyordu; kol da omuz hizasına kalkıyordu. `EsyaModel.kazan` (ağzı açık model, içi sıvı; `GDERI_KAZAN0`) ve `Rig` "stir" (dirsek yanda, boş el yanda; `GDERI_KARISTIR0`) | stüdyoda topçubaşı, Urban, ulema (`kare/kepce_once.jpg`, `kepce_sonra.jpg`) | 26 ve sur arkası yağ kazanları (`wall_fight`, `wall_rear`), 31o, 8y, ordugâh; "stir" yapan öbürleri (çaycı Necmi, Boğaz harççısı, kızak yolu). Kazan `Props.bake_static`'e giren bir düğümün altındaysa dokusunu yitirir: bak |
+| Oyuncunun merdiven tutuşu | kaftanlı kolun tutuşu yeniden ölçüldü | dört kol da merdivende (`kare/oyuncu_merdiven_dort_kol.jpg`): iyi | yok |
+
+## Sıradaki üç adım
+
+Kurulum (kap silinmişse; Godot 4.4.1 `/root/is/godot/godot`, Python `/root/is/venv/bin/python` + numpy, Pillow). Betikler `docs/_kanit_kolel38/arac/`:
+
+```
+cd /home/user/nothistorygame && S=<kendi geçici dizinin> && mkdir -p $S/arac $S/st $S/tk
+cp docs/_kanit_kolel38/arac/*.sh $S/arac/ && cp docs/_kanit_kolel38/arac/chk.sh docs/_kanit_kolel38/arac/olcum/izgara.py $S/
+sed -i "s#/tmp/claude-0/s/752809200498/scratchpad#$S#g" $S/arac/*.sh $S/*.sh $S/*.py
+/root/is/godot/godot --headless --import --path .        # .glb.import ve _Color_*.jpg çıkar: KAYDETME
+bash $S/arac/kur.sh jest; bash $S/arac/kur.sh serit      # deneme projeleri; sonra değişiklikler için: esitle.sh <proje>
+```
+
+1. **Yarım kaydı sına.** Düşen bölümü tek başına bir kez daha koş, sonra karar ver.
+   ```
+   bash $S/arac/den.sh jest "parse_check _karakter/el_esya"
+   bash $S/arac/ci.sh jest tk1 17 19 19o 33o 38o 2 18 18b 29 12b 22 10z 13:city 26 31o 8y 20 28o      # özet: $S/ci/tk1/ozet.txt
+   TEMASKARE_GOZ=2.4 TEMASKARE_KIM=venedik_denizci,osm bash $S/arac/temas.sh jest k17 17 8 580         # kadırga ~280 sn sonra gelir
+   ```
+   Ardından 33o `_coast` sandalına `EsyaModel.tekne_ici` ekle.
+2. **KOL7 md. 3: 12 eşya–el karesi, 2–4 m'den, iki taze eleştirmen.** Oyundan `TEMASKARE_GOZ=2.4 … temas.sh`, iş başındakiler için
+   `bash $S/arac/ist.sh jest kepce "topcubasi+stir_pot,asker_yeniceri+chop_log" an=2 uzak=2.4` (sahne `tests/_k38/istasyon.tscn`). Ölçüt:
+   `arac/olcut_kol43.md`. Çekmeden önce aşağıdaki "iş istasyonları" kusurlarını düzelt.
+3. **Bekleyen maddeler:** Urban'ın bakışı (GOZ_K43_URBAN md. 3); kitap, yazma, tepsi, davul gömülmesi
+   (`bash $S/arac/gomme.sh jest "azap+davul+0,sehzade2+is_read_ground+0,theodoros+is_write+0,nihat+formoku+0,azap+tray+0" 2`); kişi güncelleme
+   süresi 26 ve 13:city (`bash $S/arac/sure.sh jest yeni 26`, kapalı hâliyle karşılaştır, sınır %10). Sonra tam denetim turu
+   (den.sh dört test, ayak_kayma iki kez; 0 3 10a 12:nihat 13:city 20 22 23 26 28o 31o 35o 43o), `rapor.md`, ilk satır BİTTİ.
+
+## Kör puan tablosu
+
+Tek tur yapıldı (23 Aralık 11:42 UTC, 23 şerit, iki eleştirmen); **sonraki hiçbir düzeltme puanlanmadı**. b = kol/el/eşya, şerit şerit g puanı
+ve yazılan kusurlar: `kor_tur1.md`. (Eski satırlardaki "6,7" büyük olasılıkla b ile g'nin ortak ortalamasıydı; b tek başına 6,6.)
+
+| Kişi | şerit | b (1. / 2. eleştirmen) |
+|---|---|---|
+| 10a Fatih | 4 | 7/7, 7/7, 6/6, 7/7 |
+| 10a Nihat | 5 | 7/7, 7/6, 6/6, 6/5, 5/4 |
+| 12 Nihat | 4 | 7/8, 7/7, 7/7, 7/7 |
+| 3 Hikmet | 5 | 7/7, 6/7, 5/5, 6/5, 7/7 |
+| 3 Müfide | 1 | 6/6 |
+| 3 Rıza | 2 | 7/8, 7/7 |
+| 43o Fatih | 2 | 7/8, 7/7 |
+| **Hepsi** | 23 | ortalama **6,6**; ikisinden de 8 alan **yok** |
+
+Hiç puanlanmayanlar: 13:city, 20, 23, 26, 28o, 10g, 10z ve 10a'nın iç oğlanı. Yeni şeritleri masaüstü çekecekti (`masaustu_cekim.md`).
+
+## Bilinen kusurlar
+
+- **İş istasyonları** (`Stage.station`; `kare/is_istasyonlari.jpg`, `balta_kurek_supurge_sira.jpg`): balta tek elle ve alçaktan, bakılan yedi anın
+  hiçbirinde ağzı kütüğe değmiyor; kürek neredeyse yerinde duruyor, toprağa girmiyor; testerede sol el kütüğün üstünde açık. Kütük, takoz,
+  kama, sehpa ve toprak yığını ilkel biçim (`Slipway.kutuk_xf` hazır, `_st_log`'a bağlanmadı); kazanın üç ayağı da çubuk.
+- **Kumaş ekibinde:** Urban'ın önlüğündeki kara yırtık (modelde yok, etek işleminde açılıyor), yeniçeri eteğinin üçgenlenen ucu.
+- **Ana oturumda:** iki kolun aynı anda kalkması, konuşma jesti, kamburluk; bitişik parmak (sahibinin kararı).
+- **Hâlâ ilkel:** büro servis arabası ve bardakları (`bureau.gd` `_ld_build_cart`), 10b ocağı (dökümhane ekibi), talim avlusunun balyaları ve
+  fıçısı, blachernae merdiven süsü, interlude_edirne ızgarası, uzak panorama kayıkları.
+- **Küçük:** Urban'ın küreğinin ucu yerden ~8 cm yukarıda; kızak ocağında kürek tencerenin duvarına değiyor; papazın yen ağzının içi koyu;
+  tokmakçının başı kütüğün tam üstünde değil; davulcunun sol elinde üç parmak; isidoros'un göğsünde koyu kesik; 24/26 sedye taşıyanlar kasıtlı
+  `carry` pozunda; "saw" eğilmesi.
+- **Bakılmadı:** dirsek açısı (32o yeniçeri 61–63°, 31o azap2 78/80, 33o ve 35o osmanli_isci 89/92, 63/68), 37o halatçıları, telsiz duruşu, 60 m'den
+  uzak itenler, 8y sürgüsü, 41o torbası, 13'ün 1977 davulcusu, keşiş sepeti ve sandığı.
+
+## Günlük
+
 Puan sütunu: iki kör eleştirmenin kol/el/eşya (b) puanı. "—": tur henüz yapılmadı.
 
 | UTC | Biten iş | Puan (b) | Hâlâ kötü / sırada |
@@ -38,3 +115,4 @@ Puan sütunu: iki kör eleştirmenin kol/el/eşya (b) puanı. "—": tur henüz 
 | 2026-12-23 19:00 | **Oyuncunun merdiven tutuşu (KOL5)** | Kök iki: göz basamaktan 0,83 m uzaktaydı, kol yetişmeyince el basamağın gerisinde kalıyordu; tutuş ince sap yumruğuydu, basamağın kalınlığına uymuyordu. Merdivendeyken yalnız kamera 0,55 m'ye yaslanır (GDERI_MERGOZ0=1 kapatır); beş kol modelinin her biri için basamağa ölçülmüş "basamak" tutuşu (avuç yastığı 14 mm ezilir, dört parmak üstten aşar, başparmak önden iner); uzanan el yarı açık, değince kapanır. Kare: kare/oyuncu_merdiven_tutus.jpg (ceketli kol; öbür dört kolun tablosu ölçümle yazıldı, merdivende gözle bakılmadı). 30o, 38o, 0, 3, 28o, 42b, 26o, 17 --autotest: hepsi PASS, hata 0, KAVRAMAAUDIT 0; parse_check PASS 415; el_esya 136 ölçüm hata 0. |
 | 2026-12-23 19:00 | **Kaftanlı oyuncu kolunun dokusu** | Kök: modelin yanına çıkarılmış kol_tolga_kaftan_..._doku.jpg 20 Aralık'tan kalma eski sürümdü (2048 px), modele gömülü asıl doku 4096 px; UV'ler yeni, doku eski olduğundan kol kırmızı el ve siyah yamalarla çiziliyordu. Gömülü dokuyla değiştirildi; öbür dört kolun dokusu gömülüyle birebir aynı (md5). |
 | 2026-12-23 19:00 | KOL6 md. 1 (Urban) oyun içinde bakıldı | 20o'da elleri boş ve temiz. 28o'da duvarın içinde göründüğü kare başlık kartının altında (ekran karanlık, ilk sözden önce yerine konuyor). Önlüğün alt ortasındaki kara üçgen dinlenme duruşunda bile var; modelin ağında yok (ışın taraması: alt kenar düz, açık kenar yok), yani GDeri'nin etek işleminde açılıyor: kumaş ekibinin. |
+| 2026-12-23 19:30 | **YARIM (DUR): tekne oturakları, kepçe ve kazan, kürek sapı.** Ayrıştırma temiz, bölüm koşusu yapılmadı | — | Ayrıntı ve sıradaki adımlar dosyanın başında; araçlar `arac/`, eski turun puanları `kor_tur1.md` |

@@ -36,7 +36,14 @@ func _ready() -> void:
 	add_child(hud)
 	hud.fade_to(0.0, 0.01)
 	var p := Player.new()
+	var kol := _arg("kol")            # hikmet, nihat, kaftan, pijama (boş: ceketli Tolga)
+	if kol in ["hikmet", "nihat"]:
+		p.hand_style = kol
+	elif kol == "kaftan":
+		GameState.flags.merge({"has_kaftan": true, "fez": false}, true)
 	add_child(p)
+	if kol == "pijama":
+		p.set_pyjama(true)
 	p.global_position = Vector3(0, 0.1, 0)
 	get_viewport().disable_3d = true
 	await get_tree().create_timer(0.6).timeout

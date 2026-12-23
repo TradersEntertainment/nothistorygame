@@ -185,9 +185,12 @@ func _build_patrol() -> void:
 		{"z": 2.8, "w": 0.8, "top": 1.1, "bottom": 0.05},
 		{"z": 3.7, "w": 0.35, "top": 1.3, "bottom": 0.5},
 	], Color("3a2a1c"), Color("7e2420"), 0.9))
+	# Oturaklar kürekçinin altında ve arkasında (ayak bastığı yerden 42 cm yukarıda, 25 cm geride: öbür kayıklardaki ölçü);
+	# eskiden 20 cm aşağıda, bacaklarının hizasındaydı: havada oturuyorlardı
+	EsyaModel.tekne_ici(patrol, [[Vector3(1.9, 0.07, 0.28), Vector3(0, 0.82, -0.35)], [Vector3(1.9, 0.07, 0.28), Vector3(0, 0.82, 1.05)]],
+		0.4, Color("5a4028"), [0.4, -2.8, 2.6])
 	for k in 2:
 		var tz := -0.6 + k * 1.4
-		Props.box(patrol, Vector3(1.9, 0.07, 0.28), Vector3(0, 0.62, tz), Color("5a4028"))
 		var rower := Person.new({"coat": [Color("b3262d"), Color("6a4a3a")][k], "pants": Color("e8e0d0"), "hat": "turban",
 			"mustache": true, "skin": Color("d9a07a")})
 		rower.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi

@@ -44,6 +44,7 @@ var yaw_ofs := 0.0
 ## başında dinlenir (kayık durgun). Kürek tutan kürekçinin kollarını ve küreği OarGrip yönetir.
 var row_phase := -1.0
 const ROW_REST := -2.0
+static var KARISTIR0 := OS.has_environment("GDERI_KARISTIR0")      # 1: kepçe işinin eski kolları
 ## El feneri tutan sağ kol (Person.equip("flashlight")): kol öne uzanmış, fener ileri ve biraz aşağı yanar; yürürken,
 ## dururken ve konuşurken kol yerinde kalır (yalnız sol kol sallanır ve jest yapar).
 var beam_arm := false
@@ -3284,10 +3285,18 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.38, sin(t * 0.4) * 0.08, 0), k)
 		"stir":
-			arm_r.rotation = Vector3(-0.8 + sin(t * 3.0) * 0.22, 0, 0.3 + cos(t * 3.0) * 0.22)
-			_elbow(elbow_r, -0.7 + cos(t * 3.0) * 0.2, k)
-			_elbow(elbow_l, -0.8, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.75, 0, -0.2), k)
+			if KARISTIR0:
+				arm_r.rotation = Vector3(-0.8 + sin(t * 3.0) * 0.22, 0, 0.3 + cos(t * 3.0) * 0.22)
+				_elbow(elbow_r, -0.7 + cos(t * 3.0) * 0.2, k)
+				_elbow(elbow_l, -0.8, k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.75, 0, -0.2), k)
+			else:
+				# Dirsek gövdenin yanında kalır, daireyi ön kol çizer (üst kol omuz hizasına kalkıyordu); boştaki el kazanın
+				# üstünde açık avuçla asılı değil, yanda gevşek
+				arm_r.rotation = Vector3(-0.72 + sin(t * 2.4) * 0.14, 0, 0.14 + cos(t * 2.4) * 0.1)
+				_elbow(elbow_r, -0.75 + cos(t * 2.4) * 0.16, k)
+				_elbow(elbow_l, -0.3, k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.06, 0, -0.1), k)
 			body.rotation.x = lerpf(body.rotation.x, 0.14, k)
 			body.position.y = lerpf(body.position.y, sin(t * 3.0) * 0.01, k)
 			if head:

@@ -162,7 +162,7 @@ func _build_quay() -> void:
 			{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
 			{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
 		], Color("5a3a22"), Color("3a5a8a"), 0.4))
-		Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.3), Color("7a5a38"))
+		EsyaModel.tekne_ici(boat, [[Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.3)]], NAN, Color("7a5a38"), [0.1, -1.7, 1.9])
 
 
 func _build_wall() -> void:

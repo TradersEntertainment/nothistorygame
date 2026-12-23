@@ -670,17 +670,21 @@ func _build_rowboat() -> void:
 	var boat := Node3D.new()
 	boat.position = Vector3(SPAWN.x + 3.0, WATER_Y, 2.8)
 	add_child(boat)
-	Props.box(boat, Vector3(1.3, 0.35, 3.6), Vector3(0, 0.05, 0), Color("6a4a2c"))
-	for side in [-1.0, 1.0]:
-		Props.box(boat, Vector3(0.12, 0.5, 3.7), Vector3(side * 0.65, 0.3, 0), Color("7a5a38"))
-	Props.box(boat, Vector3(1.2, 0.08, 0.4), Vector3(0, 0.3, -0.6), Color("8a6a44"))
-	Props.box(boat, Vector3(1.2, 0.08, 0.4), Vector3(0, 0.3, 0.8), Color("8a6a44"))
+	# Gövde öbür kayıklardaki kabuk (kutulardan bir sandıktı); oturaklar ve döşeme tahta
+	boat.add_child(LowPoly.hull([
+		{"z": -1.95, "w": 0.06, "top": 0.72, "bottom": 0.3},
+		{"z": -1.0, "w": 0.6, "top": 0.57, "bottom": -0.12},
+		{"z": 0.6, "w": 0.7, "top": 0.54, "bottom": -0.15},
+		{"z": 1.5, "w": 0.55, "top": 0.58, "bottom": -0.08},
+		{"z": 1.85, "w": 0.4, "top": 0.64, "bottom": 0.12},
+	], Color("6a4a2c"), Color("7a5a38"), 0.38))
+	EsyaModel.tekne_ici(boat, [[Vector3(1.2, 0.07, 0.3), Vector3(0, 0.62, 0.45)], [Vector3(1.0, 0.06, 0.28), Vector3(0, 0.42, -0.75)]],
+		0.2, Color("8a6a44"), [0.2, -1.5, 1.6])
 	var kurekci := Person.new({"coat": Color("3a5a6a"), "pants": Color("3a3a3a"), "hat": "none", "mustache": true, "skin": Color("c89070")})
 	kurekci.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 	kurekci.position = Vector3(0.0, 0.2, 0.2)
 	kurekci.rotation.y = 0.0          # kıça dönük, kürek başında (yayma P2: yan oturuyordu, küreksizdi)
 	boat.add_child(kurekci)
-	Props.box(boat, Vector3(1.2, 0.07, 0.3), Vector3(0, 0.62, 0.45), Color("8a6a44"))      # oturağı (havada çömeliyordu)
 	kurekci.set_activity("row")
 	kurekci.rig.row_phase = Rig.ROW_REST
 	var pair: Array = []

@@ -10,8 +10,10 @@ var _satir: Array[Image] = []
 var _sv: SubViewport
 var _kam: Camera3D
 var _is: Array = []      # [kişi, açı sırası, bekleme, satır]
-const YON := [0.55, -0.55, 1.45, 3.0]
-const BOY := 420
+var YON := [0.55, -0.55, 1.45, 3.0]
+var BOY := 420
+## TEMASKARE_GOZ=<m>: oyuncunun gördüğü gibi (göz 1,62 m, görüş 72 derece, kişiye <m> uzaktan; iki yön; kare 900)
+var _goz := float(OS.get_environment("TEMASKARE_GOZ")) if OS.has_environment("TEMASKARE_GOZ") else 0.0
 var _en_cok := 12
 var _tekrar := 0.0       # > 0: aynı kişi bu kadar sonra yeniden çekilir (TEMASKARE_TEKRAR)
 var _bekle := 0.7        # el değdikten bu kadar sonra çekilir (TEMASKARE_BEKLE)
@@ -32,12 +34,15 @@ func _ready() -> void:
 	if OS.has_environment("TEMASKARE_TEKRAR"):
 		_tekrar = float(OS.get_environment("TEMASKARE_TEKRAR"))
 	process_priority = 1000000
+	if _goz > 0.0:
+		YON = [0.5, -0.75]
+		BOY = 900
 	_sv = SubViewport.new()
 	_sv.size = Vector2i(BOY, BOY)
 	_sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_sv)
 	_kam = Camera3D.new()
-	_kam.fov = 38.0
+	_kam.fov = 72.0 if _goz > 0.0 else 38.0
 	_kam.near = 0.05
 	_kam.far = 60.0
 	_sv.add_child(_kam)
@@ -83,7 +88,7 @@ func _process(dt: float) -> void:
 			_bitti[id] = true
 		_is = [kisi, 0, 0, Image.create(BOY * YON.size(), BOY, false, Image.FORMAT_RGB8), str(gd.get("ad"))]
 		_hiz = Engine.time_scale
-		Engine.time_scale = 0.0
+		Engine.time_scale = 0.0005      # tam sıfırda Tween işlemez: Stage.grip_hold tutuşu düşüyor, el havada görünüyordu
 		return
 
 func _cek() -> void:
@@ -106,6 +111,8 @@ func _cek() -> void:
 			p = top / say
 			uz = float(OS.get_environment("TEMASKARE_EL"))
 	_kam.global_position = p + n.global_basis.z.normalized().rotated(Vector3.UP, YON[_is[1]]) * uz + Vector3.UP * 0.13 * uz
+	if _goz > 0.0:
+		_kam.global_position = n.global_position + n.global_basis.z.normalized().rotated(Vector3.UP, YON[_is[1]]) * _goz + Vector3.UP * 1.62
 	_kam.look_at(p)
 	var ana := get_viewport().get_camera_3d()
 	if ana:

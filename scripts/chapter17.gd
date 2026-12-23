@@ -175,8 +175,8 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 			Props.box(g, Vector3(0.1, 0.4, length * 0.9), Vector3(s * (w * 0.88), DECK_Y + 0.2, 0), Color("5a3e26"))
 	# Sıralar ve kürekçiler (kürekçiler kıça bakar: Person +Z'ye bakar)
 	var zs: Array = ROWER_Z if is_ours else [-2.2, 0.0, 2.2]
+	EsyaModel.tekne_ici(g, zs.map(func(z: float) -> Array: return [Vector3(w * 1.6, 0.08, 0.3), Vector3(0, DECK_Y + 0.42, z + 0.25)]), DECK_Y, Color("7a5a3a"))
 	for z: float in zs:
-		Props.box(g, Vector3(w * 1.6, 0.08, 0.3), Vector3(0, DECK_Y + 0.42, z + 0.25), Color("7a5a3a"))
 		for s in [-1.0, 1.0]:
 			if is_ours and s < 0.0 and is_equal_approx(z, 1.6):
 				continue   # Tolga'nın yeri
@@ -778,12 +778,11 @@ func _chain_skiff() -> Node3D:
 		{"z": 0.6, "w": 0.75, "top": 0.65, "bottom": -0.22},
 		{"z": 2.0, "w": 0.45, "top": 0.8, "bottom": 0.2},
 	], Color("4a3a2a"), Color("2a4a6a"), 0.7))
-	Props.box(k, Vector3(1.1, 0.06, 3.4), Vector3(0, 0.42, 0), Color("8a6a4a"))
+	EsyaModel.tekne_ici(k, [[Vector3(1.2, 0.07, 0.3), Vector3(0, 0.87, 0.85)]], 0.45, Color("6a4a2c"), [0.45, -1.9, 1.9])      # oturak (havada çömeliyordu) ve döşeme
 	var rower := Person.new({"coat": Color("5a4a3a"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "n": 1790})
 	rower.set_meta("no_talk", true)
 	rower.position = Vector3(0, 0.45, 0.6)
 	k.add_child(rower)
-	Props.box(k, Vector3(1.2, 0.07, 0.3), Vector3(0, 0.87, 0.85), Color("6a4a2c"))      # oturağı (havada çömeliyordu)
 	rower.set_activity("row")
 	rower.rig.row_phase = Rig.ROW_REST          # kayık suya düşenlerin yanında durur: kürek başında bekler
 	var skiff_oars: Array = []
@@ -979,9 +978,9 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 		{"z": 0.6, "w": 0.82, "top": 0.75, "bottom": -0.22},
 		{"z": 2.4, "w": 0.5, "top": 0.95, "bottom": 0.2},
 	], Color("4a3624"), Color("2f5f7a"), 0.7))
-	Props.box(g, Vector3(1.3, 0.05, 4.6), Vector3(0, deck - 0.025, 0), Color("8a6a4a"))
-	Props.box(g, Vector3(1.3, 0.07, 0.28), Vector3(0, deck + 0.38, -0.2), Color("6a4a2c"))      # kayıkçının oturağı
-	Props.box(g, Vector3(1.1, 0.07, 0.3), Vector3(0, deck + 0.3, 1.75), Color("6a4a2c"))       # kıçtaki oturak (Tolga)
+	# kayıkçının oturağı, kıçtaki oturak (Tolga) ve döşeme
+	EsyaModel.tekne_ici(g, [[Vector3(1.3, 0.07, 0.28), Vector3(0, deck + 0.38, -0.2)], [Vector3(1.1, 0.07, 0.3), Vector3(0, deck + 0.3, 1.75)]],
+		deck, Color("6a4a2c"), [deck, -2.6, 2.3])
 	var k := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true,
 		"hair": Color("4a3a2a"), "skin": Color("c89070")})
 	k.set_meta("spk", "SPK_ROWER")

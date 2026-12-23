@@ -690,6 +690,152 @@ static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}
 	return inst
 
 
+## Teknenin içi: oturaklar ve ayağın bastığı döşeme, kalas modelinden (kutuydular; GOZ_K43_KOL6 md. 2). Hepsi tek çizim
+## (MultiMesh, tek malzeme). Oturağın eni gövde kesitinden okunur: iki ucu tekne duvarına dayanır; oturak küpeşteden yüksekse
+## ya da ortada değilse eni verilen ölçüdür ve iki ucuna döşemeye inen ayak konur.
+## oturak: [[boy, orta], ...] (boy: en, kalınlık, derinlik); taban: ayağın bastığı yükseklik (NAN: ayak yok); doseme: [y, z0, z1]
+## (üst yüzü y'de, boyuna tahtalar) ya da [y, z0, z1, en]. renk: tahtanın ortalama rengi.
+const KALAS_BOY := Vector3(1.0, 0.0605, 0.201)            # esya_kalas'ın kendi ölçüsü
+const KALAS_ORT := Color(0.18756, 0.10994, 0.06711)       # dokusunun ortalaması (doğrusal)
+const TAHTA_EN := 0.21
+
+static func tekne_ici(p: Node3D, oturak: Array, taban := NAN, renk := Color("6a4a2c"), doseme := []) -> void:
+	if OS.has_environment("GDERI_OTURAK0") or not acik() or not var_mi("esya_kalas"):
+		for o: Array in oturak:
+			Props.box(p, o[0], o[1], renk)
+		if doseme.size() > 3:
+			var d: float = doseme[2] - doseme[1]
+			Props.box(p, Vector3(doseme[3], 0.06, d), Vector3(0, float(doseme[0]) - 0.03, (doseme[1] + doseme[2]) * 0.5), renk)
+		return
+	var kesit: Array = []
+	for c in p.get_children():
+		if c.has_meta("kesit"):
+			kesit = c.get_meta("kesit")
+	var xs: Array[Transform3D] = []
+	for o: Array in oturak:
+		var boy: Vector3 = o[0]
+		var at: Vector3 = o[1]
+		var ayak := not is_nan(taban)
+		if not kesit.is_empty() and absf(at.x) < 0.01:
+			var hw := minf(LowPoly.ic_en(kesit, at.z - boy.z * 0.5, at.y - boy.y * 0.5), LowPoly.ic_en(kesit, at.z + boy.z * 0.5, at.y - boy.y * 0.5))
+			if hw > 0.2:
+				boy.x = hw * 2.0 + 0.03
+				ayak = false
+		xs.append(_tahta(boy, at, Basis.IDENTITY))
+		var h := at.y - boy.y * 0.5 - taban if ayak else 0.0
+		if h > 0.05:
+			for sx: float in [-1.0, 1.0]:
+				xs.append(_tahta(Vector3(h, 0.06, boy.z * 0.8), Vector3(at.x + sx * (boy.x * 0.5 - 0.1), taban + h * 0.5, at.z), Basis(Vector3.BACK, PI * 0.5)))
+	if doseme.size() > 2:
+		_doseme(xs, kesit, doseme)
+		_dip(p, kesit, float(doseme[0]) - 0.05, renk.darkened(0.55))
+	if xs.is_empty():
+		return
+	var inst := _sahne("esya_kalas").instantiate() as Node3D
+	var dg := Color(renk).srgb_to_linear()
+	var ton := Color(minf(dg.r / KALAS_ORT.r, 2.2), minf(dg.g / KALAS_ORT.g, 2.2), minf(dg.b / KALAS_ORT.b, 2.2)).linear_to_srgb()
+	_malzeme(inst, "esya_kalas", {"ton": ton})
+	var ag := inst.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var agx := Transform3D.IDENTITY
+	var n: Node = ag
+	while n != null:
+		agx = (n as Node3D).transform * agx
+		n = n.get_parent()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = ag.mesh
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i] * agx)
+	var y := MultiMeshInstance3D.new()
+	y.name = "TekneIci"
+	y.multimesh = mm
+	y.material_override = ag.get_active_material(0)
+	p.add_child(y)
+	inst.free()
+
+
+## Döşemenin altındaki koyu dip: gövdenin o yükseklikteki iç hattını baştan kıça izler (tahta aralarından ve sivrilen başta,
+## tahtaların erişmediği üçgenlerden deniz görünüyordu: gövde açık kabuk).
+static func _dip(p: Node3D, kesit: Array, y: float, renk: Color) -> void:
+	if kesit.is_empty():
+		return
+	var z0: float = kesit[0]["z"]
+	var z1: float = kesit[-1]["z"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ez := 0.0
+	var eh := 0.0
+	for i in 49:
+		var z := lerpf(z0, z1, i / 48.0)
+		var h := maxf(LowPoly.ic_en(kesit, z, y), 0.0)
+		if i > 0 and h + eh > 0.01:
+			for v: Vector3 in [Vector3(-eh, y, ez), Vector3(eh, y, ez), Vector3(h, y, z), Vector3(-eh, y, ez), Vector3(h, y, z), Vector3(-h, y, z)]:
+				st.set_color(renk)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v)
+		ez = z
+		eh = h
+	var mi := MeshInstance3D.new()
+	mi.name = "TekneDibi"
+	mi.mesh = st.commit()
+	mi.material_override = LowPoly.vertex_color_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+
+
+## Kazan: ağzı açık model, içinde sıvı (kapalı bir silindirdi; kepçe kapağa saplanıyordu). orta: gövdenin ortası, r: en geniş
+## yarıçapı, h: boyu, sivi: sıvının rengi, parlak: sıvının kendi ışığı. Model yoksa false (çağıran eskisini kurar).
+static func kazan(p: Node3D, orta: Vector3, r: float, h: float, sivi: Color, parlak := 0.0) -> bool:
+	if OS.has_environment("GDERI_KAZAN0") or not acik() or not var_mi("esya_kazan"):
+		return false
+	var k := kur("esya_kazan", AABB(orta - Vector3(r, h * 0.5, r * 1.08), Vector3(r * 2.0, h, r * 2.16)), {"e": _DUZ_E, "k": Vector3.ONE})
+	k.name = "Kazan"
+	p.add_child(k)
+	var s := Props.cyl(p, r * 0.84, 0.01, orta + Vector3(0, h * 0.2, 0), sivi, Vector3.ZERO, 20)
+	if parlak > 0.0:
+		s.material_override = Props.mat(sivi, parlak, false, "", false)
+	return true
+
+
+static func _tahta(boy: Vector3, at: Vector3, b: Basis) -> Transform3D:
+	return Transform3D(b * Basis.from_scale(boy / KALAS_BOY), at)
+
+
+## Boyuna döşeme tahtaları: en gövdeden (verildiyse verilen en); uzun döşemede tahtalar ~2 m'lik parçalar, ekleri şaşırtmalı.
+static func _doseme(xs: Array[Transform3D], kesit: Array, d: Array) -> void:
+	var y: float = d[0]
+	var kal := 0.045
+	var yari := float(d[3]) * 0.5 if d.size() > 3 else 0.0
+	if yari <= 0.0:
+		for i in 9:
+			yari = maxf(yari, LowPoly.ic_en(kesit, lerpf(d[1], d[2], i / 8.0), y - kal))
+	var n := maxi(1, roundi(yari * 2.0 / TAHTA_EN))
+	var en := yari * 2.0 / n
+	for i in n:
+		var x := -yari + (i + 0.5) * en
+		# tahtanın iki ucu gövdenin içinde kaldığı yere dek (dışarı taşmaz)
+		var z0: float = d[1]
+		var z1: float = d[2]
+		if not kesit.is_empty():
+			while z0 < z1 and LowPoly.ic_en(kesit, z0, y - kal) < absf(x) + en * 0.42:
+				z0 += 0.04
+			while z1 > z0 and LowPoly.ic_en(kesit, z1, y - kal) < absf(x) + en * 0.42:
+				z1 -= 0.04
+		var L := z1 - z0
+		if L < 0.3:
+			continue
+		var par := maxi(1, roundi(L / 2.1))
+		var ilk := L / par * (0.6 if i % 2 == 1 and par > 1 else 1.0)
+		var a := z0
+		while a < z1 - 0.05:
+			var u := minf(ilk if a == z0 else L / par, z1 - a)
+			if z1 - a - u < 0.35:
+				u = z1 - a
+			xs.append(_tahta(Vector3(u - 0.004, kal, en + 0.006), Vector3(x, y - kal * 0.5 - 0.004 * (i % 2), a + u * 0.5), Basis(Vector3.UP, PI * 0.5 * (1.0 if (i + xs.size()) % 2 == 0 else -1.0))))
+			a += u
+
+
 ## Sol elde kulpundan asılı kova (kova, bos_kova, kum_kovasi; model kökü kulpunda). at: kulpun n uzayındaki yeri; sol yumruk
 ## kulpu kavrar. Carry.attach'ten ÖNCE çağrılır (Carry elin yerini bağlanırken okur)
 static func kova_as(player: Node, n: Node3D, ad: String, at := Vector3(0, 0.32, 0)) -> Node3D:

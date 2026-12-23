@@ -20,8 +20,7 @@ static func _boat(p: Node3D, pos: Vector3, yaw: float, sc: float, hull_col: Colo
 		{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
 		{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
 	], hull_col, Color("3a5a8a"), 0.4))
-	Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.3), Color("7a5a38"))
-	Props.box(boat, Vector3(1.0, 0.06, 0.3), Vector3(0, 0.4, -0.9), Color("7a5a38"))
+	EsyaModel.tekne_ici(boat, [[Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.3)], [Vector3(1.0, 0.06, 0.3), Vector3(0, 0.4, -0.9)]], NAN, Color("7a5a38"), [0.1, -1.7, 1.9])
 	# katı gövde: suya batmış, rıhtıma yaslı kayık (kutu hacmi; üstü 0,5*sc)
 	var sb := Props.solid(p, Vector3(1.4 * sc, 0.62 * sc, 5.0 * sc), pos + Vector3(0, 0.2 * sc, 0), hull_col, Vector3(0, rad_to_deg(yaw), 0))
 	sb.visible = false

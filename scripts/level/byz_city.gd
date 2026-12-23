@@ -477,8 +477,7 @@ func _build_hub_people() -> void:
 		{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
 		{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
 	], Color("8a5a2a"), Color("b3262d"), 0.4))
-	Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.6), Color("a07a4e"))
-	Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, -0.8), Color("a07a4e"))
+	EsyaModel.tekne_ici(boat, [[Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.6)], [Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, -0.8)]], NAN, Color("a07a4e"), [0.1, -1.7, 1.9])
 	for side in [-1, 1]:
 		Props.cyl(boat, 0.04, 2.8, Vector3(side * 0.5, 0.55, 0.0), Color("c9a878"), Vector3(80, 0, side * 10), 4)
 	Props.cyl(_k, 0.03, 1.5, kb + Vector3(-0.6, 0.75, 1.2), Color("4a3020"), Vector3.ZERO, 5)

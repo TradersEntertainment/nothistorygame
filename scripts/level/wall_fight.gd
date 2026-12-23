@@ -59,10 +59,11 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	var pot := Node3D.new()
 	pot.position = Vector3(0, -0.35, -0.35)
 	pivot.add_child(pot)
-	Props.cyl(pot, 0.42, 0.6, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 12, 0.34)
-	Props.cyl(pot, 0.43, 0.05, Vector3(0, 0.3, 0), Color("4a4846"), Vector3.ZERO, 12)
-	var oil := Props.cyl(pot, 0.39, 0.02, Vector3(0, 0.28, 0), Color("c88a2a"), Vector3.ZERO, 12)
-	oil.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
+	if not EsyaModel.kazan(pot, Vector3.ZERO, 0.45, 0.62, Color("d89a3a"), 1.2):
+		Props.cyl(pot, 0.42, 0.6, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 12, 0.34)
+		Props.cyl(pot, 0.43, 0.05, Vector3(0, 0.3, 0), Color("4a4846"), Vector3.ZERO, 12)
+		var oil := Props.cyl(pot, 0.39, 0.02, Vector3(0, 0.28, 0), Color("c88a2a"), Vector3.ZERO, 12)
+		oil.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
 	Props.cyl(pot, 0.03, 1.1, Vector3(0, 0.35, -0.75), Color("5a3e26"), Vector3(-70, 0, 0), 5)   # devirme kolu
 	var steam := Vfx.steam(c, Vector3(0, 1.5, 0))
 	# Başında iki adam: biri kazanı karıştırır, biri devirme kolunda bekler

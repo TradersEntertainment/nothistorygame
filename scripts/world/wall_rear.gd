@@ -990,10 +990,11 @@ func _oil_post(x0: float, dir: float) -> void:
 	var pot := Node3D.new()
 	pot.position = Vector3(0, -0.36, -0.3)
 	pivot.add_child(pot)
-	Props.cyl(pot, 0.4, 0.58, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 12, 0.33)
-	Props.cyl(pot, 0.41, 0.05, Vector3(0, 0.29, 0), Color("4a4846"), Vector3.ZERO, 12)
-	var surf := Props.cyl(pot, 0.37, 0.02, Vector3(0, 0.27, 0), Color("c88a2a"), Vector3.ZERO, 12)
-	surf.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
+	if not EsyaModel.kazan(pot, Vector3.ZERO, 0.43, 0.6, Color("d89a3a"), 1.2):
+		Props.cyl(pot, 0.4, 0.58, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 12, 0.33)
+		Props.cyl(pot, 0.41, 0.05, Vector3(0, 0.29, 0), Color("4a4846"), Vector3.ZERO, 12)
+		var surf := Props.cyl(pot, 0.37, 0.02, Vector3(0, 0.27, 0), Color("c88a2a"), Vector3.ZERO, 12)
+		surf.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
 	Props.cyl(pot, 0.03, 1.1, Vector3(0, 0.34, -0.72), Color("5a3e26"), Vector3(-70, 0, 0), 5)     # devirme kolu
 	Vfx.steam(c, Vector3(0, 1.45, 0))
 	oil_nodes.append({"node": c, "pivot": pivot})

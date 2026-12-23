@@ -2165,7 +2165,7 @@ func _build_chain_and_boat() -> void:
 		{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
 		{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
 	], Color("6b4428"), Color("2f5fa8"), 0.4))
-	Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.6), Color("a07a4e"))
+	EsyaModel.tekne_ici(boat, [[Vector3(1.1, 0.06, 0.3), Vector3(0, 0.48, 0.83)]], 0.1, Color("a07a4e"), [0.1, -1.7, 1.9])      # kürekçinin (0,9 ölçekli) altında, 25 cm gerisinde
 	# Omurga: sualtından bakınca kayığın altı düz koyu bir yamuk levha gibi görünüyordu (tur 3)
 	Props.box(boat, Vector3(0.09, 0.12, 4.4), Vector3(0, -0.14, -0.05), Color("3e2614"))
 	var rower := Soldier.new(Color("c98a3a"), "stand", "turban")

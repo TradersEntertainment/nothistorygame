@@ -162,4 +162,26 @@ static func hull(sections: Array, hull_color: Color, band_color: Color, band_y: 
 	var m := vertex_color_material().duplicate() as StandardMaterial3D
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
+	mi.set_meta("kesit", sections)      # içine oturan tahtalar (EsyaModel.tekne_ici) enini gövdeden okur
 	return mi
+
+
+## Gövdenin (hull kesitleri) z noktasında, y yüksekliğindeki iç yarı genişliği; küpeşteden yüksekte ya da gövdenin dışında -1,
+## omurganın altında 0. Kesit: omurga (0, bottom) → bel (0,85w, orta) → üst kenar (w, top).
+static func ic_en(sections: Array, z: float, y: float) -> float:
+	for k in sections.size() - 1:
+		var a: Dictionary = sections[k]
+		var b: Dictionary = sections[k + 1]
+		if z < float(a["z"]) or z > float(b["z"]):
+			continue
+		var t := (z - float(a["z"])) / maxf(float(b["z"]) - float(a["z"]), 1e-5)
+		var w := lerpf(a["w"], b["w"], t)
+		var ust := lerpf(a["top"], b["top"], t)
+		var alt := lerpf(a["bottom"], b["bottom"], t)
+		var bel := lerpf(alt, ust, 0.55)
+		if y > ust:
+			return -1.0
+		if y >= bel:
+			return lerpf(w * 0.85, w, (y - bel) / maxf(ust - bel, 1e-5))
+		return maxf(0.0, w * 0.85 * (y - alt) / maxf(bel - alt, 1e-5))
+	return -1.0

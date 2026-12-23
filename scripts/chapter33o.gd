@@ -722,6 +722,9 @@ func _build_boat() -> void:
 		{"z": 1.4, "w": 0.95, "top": 0.75, "bottom": -0.1},
 		{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5},
 	], Color("4a3422"), Color("6a4a2c"), 0.6))
+	# Kürekçilerin oturakları ve döşeme (yoktu: iki kürekçi boş kabuğun içinde havada oturuyordu)
+	EsyaModel.tekne_ici(boat, [[Vector3(1.5, 0.07, 0.3), Vector3(0, 0.77, -1.35)], [Vector3(1.5, 0.07, 0.3), Vector3(0, 0.77, 0.05)]],
+		0.35, Color("6a4a2c"), [0.35, -3.0, 3.0])
 	for k in 2:
 		var r := Person.new({"coat": [Color("8a6a4a"), Color("6a5040")][k], "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
 		r.set_meta("spk", "SPK_ROWER")

@@ -274,7 +274,11 @@ func _process(delta: float) -> void:
 		var a: Node3D = arms[k][0]
 		var sx := signf(a.position.x) if absf(a.position.x) > 0.01 else (1.0 if k == 1 else -1.0)
 		reach_miss = maxf(reach_miss, Rig.reach(a, arms[k][1], targets[k], fb * Vector3(sx * 0.7, -0.5, -0.6)))
-		rig.temas[k] = [null, (targets[k] as Vector3) - Vector3.UP * 0.02, saplar[k][0], saplar[k][1], Vector3.ZERO, Engine.get_process_frames(), false]
+		# Nokta teknenin uzayında: tekneyi taşıyan Tween bu hesaptan sonra işler; dünya noktası yazılınca el bir kare geride, sapın
+		# uzağında kalıyordu (19 devriye kayığı yanaşırken 6 m/sn: 60 karede 10 cm)
+		var ters := _boat.global_transform.affine_inverse()
+		rig.temas[k] = [_boat, ters * ((targets[k] as Vector3) - Vector3.UP * 0.02), ters.basis * (saplar[k][0] as Vector3), saplar[k][1],
+				Vector3.ZERO, Engine.get_process_frames(), false]
 
 
 ## Palanın ortası (dünya). Kürek düğümünün yerel +x * side yönünde, "blade" m.
