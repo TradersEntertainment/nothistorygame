@@ -75,6 +75,11 @@ static func _kademe(k: Dictionary, istenen: int) -> int:
 	return en
 
 
+static func aile(ad: String) -> String:
+	var k := _kayit(ad)
+	return "" if k.is_empty() else String(k[1]["aile"])
+
+
 static func kademeler(ad: String) -> Array:
 	var o: Array = []
 	var k := _kayit(ad)
@@ -223,6 +228,15 @@ static func isik(kip: String, ortam: Environment = null, gunes: DirectionalLight
 	_gunes = gunes
 	for a: String in _mal:
 		_isikla(_mal[a], a.get_slice("|", 0))
+	for a: String in _dis:
+		_isikla(_dis[a], a.get_slice("|", 0))
+
+
+## Kitin dışında duran ama aynı ışığı alan malzeme (semt_zemin.gd)
+static var _dis := {}
+static func isik_kat(ad: String, m: Material) -> void:
+	_dis[ad] = m
+	_isikla(m, ad.get_slice("|", 0))
 
 
 static var _ortam: Environment = null
@@ -242,9 +256,12 @@ static func _isikla(m: Material, aile: String) -> void:
 		return
 	var sm := m as ShaderMaterial
 	var gunes_var := _gunes != null and is_instance_valid(_gunes)
-	if aile != "p12":
+	if aile != "p12" and aile != "zemin":
 		Gun.malzemeye(sm, _kip, _ortam)
 		sm.set_shader_parameter("gunes_carpan", _carpan())
+		if aile == "p11":                            # fener camı ve çadırın kandili
+			for u: String in ["fener", "kandil_k"]:
+				sm.set_shader_parameter(u, {"aksam": 0.4, "gece": 1.0}.get(_kip, 0.0))
 		if aile == "bitki":                          # az ışıkta yaprak rengi solar (P9 bitki3d.gd isik())
 			var u: Vector3 = Gun.GUN[_kip]["gok_ust"]
 			sm.set_shader_parameter("doy", clampf(0.52 + 1.6 * u.dot(Vector3(0.3, 0.59, 0.11)), 0.0, 1.0))
@@ -261,5 +278,9 @@ static func _isikla(m: Material, aile: String) -> void:
 	sm.set_shader_parameter("golge_m", float(g["golge_m"]))
 	sm.set_shader_parameter("poz", _ortam.tonemap_exposure if _ortam != null else float(g["poz"]))
 	sm.set_shader_parameter("son", 1.0 if _ortam == null or _ortam.glow_enabled or _ortam.adjustment_enabled else 0.0)
+	if aile == "zemin":
+		sm.set_shader_parameter("gunes", yon)
+		sm.set_shader_parameter("isik_var", 1.0)
+		return
 	sm.set_shader_parameter("gun_yon", yon)
 	sm.set_shader_parameter("kandil", {"aksam": 0.4, "gece": 1.0}.get(_kip, 0.0))

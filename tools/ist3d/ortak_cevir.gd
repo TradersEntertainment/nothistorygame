@@ -23,6 +23,7 @@ func _init() -> void:
 			"ist3d": _i3d(p, o)
 			"p12": _p12(p, o)
 			"bitki": _bitki(p, o)
+			"p11": _p11(p, o)
 	var f := FileAccess.open(py + ".cikti", FileAccess.WRITE)
 	f.store_string(JSON.stringify(o, " ", true))
 	f.close()
@@ -152,6 +153,34 @@ func _p12(p: Dictionary, o: Dictionary) -> void:
 	_kaydet(ps, p["hedef"] + "/" + p["ad"] + ".scn")
 	o[p["ad"]] = c
 	kok.free()
+	s.free()
+
+
+## P11: düğümler <tür>_<çeşit>_k<n> (gemi, köprü) ya da [orta_|uzak_]<tür>_<çeşit> (çadır). Su izi (_Iz) alınmaz: P8 suyunun parçası
+func _p11(p: Dictionary, o: Dictionary) -> void:
+	var s := _glb(p["kaynak"]["glb"])
+	if s == null:
+		return
+	var cadir := String(p["ad"]).begins_with("cadir_")
+	for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
+		var ad := String(mi.name)
+		if ad.contains("_Iz_"):
+			continue
+		var k := "k1" if ad.begins_with("orta_") else ("k2" if ad.begins_with("uzak_") else "k0") if cadir else ad.right(2)
+		var kok := "cadir_" + ad.trim_prefix("orta_").trim_prefix("uzak_") if cadir else ad.trim_suffix("_" + k).to_snake_case()
+		var a := mi.mesh.surface_get_arrays(0)
+		a[Mesh.ARRAY_VERTEX] = mi.transform * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		a[Mesh.ARRAY_TANGENT] = null
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		if not o.has(kok):
+			o[kok] = {"dosya": {}, "ucgen": {}, "sikisik": false, "glb": p["ad"], "malzeme": "p11_kumas" if cadir else "p11_esya"}
+		var dosya := "%s_%s.res" % [kok, k]
+		_kaydet(m, "%s/%s" % [p["hedef"], dosya])
+		o[kok]["dosya"][k] = dosya
+		o[kok]["ucgen"][k] = _ucgen(m)
+		if k == "k0":
+			_kutu(o[kok], m.get_aabb())
 	s.free()
 
 
