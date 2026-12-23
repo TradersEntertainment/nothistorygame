@@ -99,3 +99,34 @@ def kravat(nu=10, nv=40):
         t = j/m; y = -.014-.046*t; w = .0225-.0085*t; k = math.sin(math.pi*(.10+.80*t))**.35
         for i in range(n+1): a = TAU*i/n; V.append((w*k*math.copysign(abs(math.cos(a))**.8, math.cos(a)), y+.004*math.cos(a)*(.5-t), .073+.0115*k*math.copysign(abs(math.sin(a))**.8, math.sin(a)))); L.append((w*math.cos(a), y+.35, 0.))
     return A, (np.array(V), izg(n, m), np.array(L), n, m)
+# ---- mont: ense askısından tek kancaya takılı; omuzlar çöker, kumaş kancadan yelpaze gibi açılır. (0,0) = kancanın ucu
+MB = .86                       # boy
+MT = (0., .035, .10, .20, .34, .55, .80, 1.)
+def m_en(t): return ar(t, MT, (.026, .050, .098, .142, .160, .163, .170, .176))
+def m_der(t): return ar(t, MT, (.030, .046, .068, .086, .092, .088, .082, .072))
+def m_kat(s, a, t):
+    """a: 0 ön kenar, 1 duvar. Kancadan çıkan, aşağıda genişleyen katlar"""
+    h = 0.; e = yum(.05, .45, t)
+    for a0, k, en, g in ((.30, .10, .075, .016), (.58, -.06, .070, .019), (.12, .16, .050, .009), (.82, .02, .060, .012)) if s > 0 else ((.24, .14, .070, .015), (.50, .05, .080, .020), (.74, -.05, .060, .014), (.08, .12, .045, .007)):
+        q = (a-a0-k*(t-.5)-.018*math.sin(t*7+a0*30+s))/(en*(.75+.5*e)); h += g*(.55+.45*e)*(math.exp(-q*q)-.42*math.exp(-((q-1.5)/.8)**2))
+    for t0, eg, g in ((.40, .16, .0055), (.47, -.13, .0060), (.70, .10, .0035)): q = (t-t0-eg*(a-.4)-.012*math.sin(a*11+s))/.016; h -= g*math.exp(-q*q)*yum(.05, .3, a)*yum(1., .7, a)      # bel büzgüsünün iki yanında kırık
+    return h+.0040*g_(a*4.+s*3, t*6., 2.2)+.0014*g_(a*12, t*17., 5.+s)
+def m_nok(s, a, t):
+    w, d = m_en(t), m_der(t); f = a*math.pi/2; b = 1-.05*math.exp(-((t-.44)/.035)**2); x = w*b*math.sin(f)**.92; z = .010+(d*b-.010)*max(0., math.cos(f))**.62; h = m_kat(s, a, t)*yum(0., .10, t)*(1-yum(.86, 1., a))
+    ak = .050*yum(.20, .02, t)*0+.016*yum(.72, 1., t); x0 = ak*(1-a)**2      # etekte önler aralanır
+    return np.array((s*(x+x0+h*.35*math.sin(f)), -.008-MB*t-.020*a*yum(.9, 1., t)-.030*(1-math.cos(f*.9))*yum(.0, .12, t)*yum(.5, .1, t), z+h*max(.25, math.cos(f))+(.007 if s > 0 else 0.)*yum(.16, .03, a)))
+def m_on(s, nu=34, nv=52):
+    V = [m_nok(s, i/nu, (j/nv)) for j in range(nv+1) for i in range(nu+1)]; L = [(s*(.004+i/nu*.30)+.7*s, -j/nv*MB, 0.) for j in range(nv+1) for i in range(nu+1)]
+    return np.array(V), izg(nu, nv), np.array(L), nu, nv
+def m_arka(nu=8, nv=20):
+    """arkadaki astar: aralanan önlerin arasından görünen koyu iç"""
+    V = [((i/nu*2-1)*m_en(max(.1, j/nv))*.93, -.03-MB*.975*j/nv, .012) for j in range(nv+1) for i in range(nu+1)]; return np.array(V), izg(nu, nv), np.array(V)*np.array((1, 1, 0)), nu, nv
+def m_kapuson(s, nu=14, nv=30):
+    """kapüşonun ağzı: ensenin iki yanından fermuarın başına inen dolgun, kıvrık kenar"""
+    V, L = [], []
+    for j in range(nv+1):
+        t = j/nv; q = yum(0., 1., t); cx = .016+.064*math.sin(math.pi*min(1., t*1.05))**.8*(1-.25*t); cy = .020-.235*t; tt = max(0., (-cy-.008)/MB); cz = m_der(max(.02, tt))*(.62+.42*q)+.010; r = .010+.019*math.sin(math.pi*min(1., .10+t*.86))**.7
+        for i in range(nu+1): a = TAU*i/nu; rr = r*(1+.16*math.sin(3*a+t*9+s)+.10*math.sin(t*21+a)); V.append((s*(cx+rr*1.25*math.cos(a)), cy+.010*math.sin(a)*(1-t), max(.008, cz+rr*.92*math.sin(a)))); L.append((s*(2.2+i/nu*.16), cy, 0.))
+    return np.array(V), izg(nu, nv), np.array(L), nu, nv
+def m_kol(s):
+    V, F, L, nu, nv = kol(s, 24, 38); V = V.copy(); y = V[:, 1].copy(); d = np.clip((-y-.047)/.55, 0, 1); V[:, 0] = s*(np.abs(V[:, 0])*1.06-.076-.004*d-.034*(1-np.clip(d*2.6, 0, 1))**2+(.006 if s > 0 else 0)*d); V[:, 1] = y*1.05-.078+.012*np.clip(1-d*3, 0, 1); V[:, 2] = V[:, 2]*1.18+.022+.010*np.sin(d*2.4); return V, F, L, nu, nv

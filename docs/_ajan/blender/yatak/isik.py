@@ -3,12 +3,14 @@ import bpy, math, os
 from kit import *
 import malz as z
 G_ = lambda ad, v: float(os.environ.get(ad, v)); PANO = "PANO" in os.environ
+# ışık üç kümede ayrı ayrı pişer (isikla.py KUME), ağırlıkları harman.py'de birleşir: denge değişince yeniden pişirme gerekmez
+KAT = dict(zip(("soguk", "kose", "direk"), (float(q) for q in os.environ.get("KAT", "1,1,1").split(","))))
 def isiklar(sc):
     w = bpy.data.worlds.new("w"); sc.world = w; b = w.node_tree.nodes["Background"]; b.inputs[0].default_value = (*z.hx("33508e"), 1); b.inputs[1].default_value = G_("GDUNYA", 0.4) if PANO else 0.
-    def l(tip, p, h, g, renk, **k):
-        i = bpy.data.lights.new("i", tip); i.energy = g; i.color = z.hx(renk) if isinstance(renk, str) else renk
+    def l(tip, p, h, g, renk, kume="soguk", **k):
+        i = bpy.data.lights.new("i", tip); i.energy = g*(KAT[kume] if PANO else 1.); i.color = z.hx(renk) if isinstance(renk, str) else renk
         for a, b_ in k.items(): setattr(i, a, b_)
-        o = bpy.data.objects.new("i", i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z', 'Y').to_euler(); return o
+        o = bpy.data.objects.new("i", i); o["kume"] = kume; sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z', 'Y').to_euler(); return o
     # ay: keskin, soğuk bir ışın. Pencere kayıtlarının gölgesiyle kilime ve yorganın kenarına düşer (yön oyundaki göğün ayıyla aynı)
     l('SUN', (0.42, 3.0, -1.45), (0.0, 2.0, 0.0), G_("GAY", 3.6), (0.25, 0.45, 1.0), angle=0.013)
     # gök: pencereden uzakta geniş yüzey; koyu, doygun gece mavisi
@@ -16,9 +18,10 @@ def isiklar(sc):
     if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 560), "8fa6dc", shape='RECTANGLE', size=5.0, size_y=4.0)
     else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 7.0), "8fa6dc", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
     # sodyum (dar tayf: turuncu, mavisi yok); küçük kaynak, pencere hizasının az altında: kayıtlı pencere izi kapı köşesine, takvime ve belgeye düşer (kat2.py'de seçildi)
-    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 620), (1.0, 0.255, 0.010), shadow_soft_size=0.085)
-    # sokağın aşağısındaki ikinci lamba: çok silik, sol duvara eğik bir pencere izi ve rafın uzun gölgesi bırakır
-    l('POINT', (4.60, 0.95, -5.90), (0, 1, 0), G_("GSOD2", 125), (1.0, 0.30, 0.03), shadow_soft_size=0.10)
+    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 620), (1.0, 0.300, 0.030), "kose", shadow_soft_size=0.085)
+    # eski ikinci lamba (sol duvara silik iz) kalktı
+    # caddenin yüksek direği (sağ üstte): pencerenin sıcak dili yatağın, yorganın üstünden geçip sol duvara uzanır. Karenin baş ışığı budur (GOZ_Y2_9)
+    l('POINT', tuple(float(q) for q in os.environ.get("GDIREK", "4.5,4.5,-7.1").split(",")), (0, 1, 0), G_("GSOD2", 2600), (1.0, 0.33, 0.045), "direk", shadow_soft_size=0.10)
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.018, "ff2418", shadow_soft_size=0.03)
     # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
     if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .022), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))

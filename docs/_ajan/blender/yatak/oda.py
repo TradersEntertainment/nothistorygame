@@ -492,11 +492,61 @@ def afis_():
     with ic((.285, 1.66, D/2), (0, 180, 0)):
         tekrar(K((.48, .086, .020), (0, 0, .010), MES, pah=.007), lambda c: c)
         for q in (-.17, 0., .17): torna([(0, 0), (.014, 0), (.016, .002), (.012, .005), (0, .005)], (q, .010, .0198), ALT, (90, 0, 0), 22); boru([(q, .010, .020), (q, .008, .046), (q, .016, .066), (q, .034, .072), (q, .046, .070)], .0060, ALT, 12); kure(.0098, (q, .050, .069), ALT, n=18); boru([(q, .006, .024), (q, -.012, .034), (q, -.020, .046), (q, -.012, .058)], .0052, ALT, 12); kure(.0072, (q, -.009, .0585), ALT, n=16)
-        semsiye_((-.17, 0, 0))
+        mont_((-.17, -.012, .010))
         if var("canta"):
             grup("ortu"); V, F, L, d = oku("canta"); L = np.array(L); CN = kms("c1b28e", tuy=.10); kat = lambda l: .5 if l[2] > 0 else 0.
             with ic((.17, .0085+.0065, .058)):
                 o = kumas_ekle(V, F, L, CN, kal=.0030, serit=6, ad="canta", eks=(0, 1), kat=kat)
+def mont_(p):
+    """askılıkta kapüşonlu mont: kancaya ense askısından takılı (askida.py: m_*)"""
+    import askida as q; MN = kms("5b6236", tuy=.08, puruz=.86); MK = kms("4a5130", tuy=.08, puruz=.86); AS = kms("a8562c", tuy=.05); KOY_ = kms("26261f", tuy=.05); TEL = mtl("a8a49a", .36)
+    def ku(A, mat, kal=.0046, ic=None, kapali=False):
+        V, F, L, nu, nv = A; N_ = nrm(V, F)
+        if kapali: G = V.reshape(nv+1, nu+1, 3); t = float((N_.reshape(nv+1, nu+1, 3)*(G-G.mean(1)[:, None])).sum()) < 0
+        else: t = float(N_[:, 2].sum()) < 0
+        kumas_ekle(V, F, L, mat, kal=kal, ic=ic, serit=0 if ic is None else 4, ad="mont", eks=(0, 1), ters=t)
+    grup("ortu")
+    with ic(p, (0, 0, 1.2)):
+        ku(q.m_arka(), AS, .002)
+        for s in (-1, 1): ku(q.m_on(s), MN, .0050, AS); ku(q.m_kol(s), MN, .0040, AS, kapali=True); ku(q.m_kapuson(s), MK, .0012, kapali=True)
+        def yama(s, a0, a1, t0, t1, kal, mat, nu=16, nv=8, yk=.005):
+            V = [q.m_nok(s, a0+(a1-a0)*i/nu, t0+(t1-t0)*j/nv)+np.array((s*.002, 0, yk+.002*math.sin(math.pi*j/nv)-.004*(abs(2*i/nu-1)**8))) for j in range(nv+1) for i in range(nu+1)]; L = [(s*(a0+(a1-a0)*i/nu)*.3+3., -(t0+(t1-t0)*j/nv)*q.MB, 0.) for j in range(nv+1) for i in range(nu+1)]; ku((np.array(V), q.izg(nu, nv), np.array(L), nu, nv), mat, kal)
+        for s in (-1, 1): yama(s, .22, .62, .60, .80, .0040, MN); yama(s, .20, .64, .565, .635, .0046, MK, nv=5, yk=.0115)      # körüklü cep, kapağı
+        yama(1, 0., .085, .235, .985, .0034, MK, nu=4, nv=40, yk=.0052)      # rüzgâr pervazı
+        V = []; n = 40      # bel büzgü ipi
+        for s in (-1, 1): c = [tuple(q.m_nok(s, .13+.02*k, .44+.030*k+.004*math.sin(k*2.1))+np.array((0, 0, .008))) for k in range(6)]; boru(c, .0022, KOY_, 6); kure(.0052, c[-1], KOY_, n=12)
+        for t in (.30, .42, .545, .67, .80, .92): P = q.m_nok(1, .042, t); grup("esya"); torna([(0, 0), (.0072, 0), (.0080, .0014), (.0066, .0030), (.0030, .0034), (0, .0026)], (P[0], P[1], P[2]+.0095), TEL, (90, 0, 0), 16); grup("ortu")      # çıtçıtlar
+        boru([(-.016, -.030, .030), (-.010, .004, .040), (0, .010, .044), (.010, .004, .040), (.016, -.030, .030)], .0030, KOY_, 8)      # ense askısı
+def harita_(p, w=.80, h=.587):
+    """duvara iğneli, katlanıp açılmış vapur haritası: kat yerleri kırık, sağ alt köşesi kalkık"""
+    nx, ny = 32, 24; bm = bmesh.new(); kt = lambda u, n: abs(((u*n+1) % 2)-1)      # 0..1 testere
+    def z(u, v):
+        q = .0035+.0075*kt(u, 4)*(.6+.4*math.sin(v*5+1))+.0045*kt(v, 3); r = max(0., u+(1-v)-1.62)/.38; ig = min(math.hypot((u-a)*w, (v-b)*h) for a, b in ((.03, .96), (.97, .96), (.03, .05), (.55, .97))); return .0016+q*min(1., ig/.10)+.060*r**1.8
+    G = [[bm.verts.new(((i/nx-.5)*w-.030*max(0., (i/nx+1-j/ny-1.62)/.38)**1.6*w*.5, (j/ny-.5)*h+.030*max(0., (i/nx+1-j/ny-1.62)/.38)**1.6*h*.5, z(i/nx, j/ny))) for i in range(nx+1)] for j in range(ny+1)]
+    [bm.faces.new((G[j][i], G[j][i+1], G[j+1][i+1], G[j+1][i])) for j in range(ny) for i in range(nx)]; uv = {v.co.copy().freeze(): None for v in bm.verts}
+    with ic(p, (0, 90, 1.1)):
+        with yog(2.6): resuv(kit.ekle(bm, resim("harita", .84), (0, 0, 0), (0, 0, 0), eksen=0, ad="baski"), lambda c: (min(1., max(0., c.x/w+.5)), min(1., max(0., c.y/h+.5))))
+        for a, b in ((.03, .96), (.97, .96), (.03, .05), (.55, .97)): raptiye(((a-.5)*w, (b-.5)*h, .0022), "a82a22" if a < .9 else "c9a21c")
+def raptiye(p, h): torna([(0, .001), (.0016, .001), (.0016, .0060), (.0048, .0066), (.0052, .0078), (.0036, .0088), (.0034, .0125), (.0052, .0142), (.0048, .0156), (0, .0162)], p, dz(h, .34), (90, 0, 0), 18)
+def kart(w, h, ad, u, p, r=0., egri=.010, k=2.8, ig="a82a22", n=5):
+    """tek iğneyle tutturulmuş küçük kâğıt; alt ucu duvardan kalkar"""
+    bm = bmesh.new(); G = [[bm.verts.new(((i/n-.5)*w, (j/n-1)*h, .0016+egri*(1-j/n)**1.7*(1+.35*math.sin(i/n*3+r)))) for i in range(n+1)] for j in range(n+1)]; [bm.faces.new((G[j][i], G[j][i+1], G[j+1][i+1], G[j+1][i])) for j in range(n) for i in range(n)]
+    with ic(p, (0, 0, r)):
+        with yog(k): resuv(kit.ekle(bm, resim(ad, .84), (0, 0, 0), (0, 0, 0), eksen=0, ad="baski"), lambda c: (u[0]+(u[1]-u[0])*(c.x/w+.5), min(1., max(0., c.y/h+1))))
+        if ig: raptiye((0, -.012, .0018), ig)
+def ani_():
+    """Tolga'nın duvarları: vapur haritası ve bilet koçanları (sol duvar), ipte mandallı fotoğraflar (başucu), masanın üstünde notlar"""
+    grup("esya"); harita_((-W/2, 1.735, 1.085)); al = lambda i, n: ((i+.004)/n, (i+.996)/n)
+    with ic((-W/2, 1.335, 1.085), (0, 90, 0)):
+        for i, x, y, r in ((1, -.250, .010, -5.), (3, -.105, -.012, 3.5), (5, .035, .012, -2.5)): kart(.088, .114, "biletler", al(i, 6), (x, y, 0), r, ig=("c9a21c", None, "2c6076", None, None, "a82a22")[i] or "3d6b78")
+    with ic((0, 0, -D/2)):      # ip iki çividen sarkar; fotoğrafı mandal tutar
+        A, B = (-1.875, 1.800), (-1.030, 1.770); ip = lambda u: (A[0]+(B[0]-A[0])*u, A[1]+(B[1]-A[1])*u-.055*4*u*(1-u), .010+.004*math.sin(math.pi*u)); boru([ip(i/16) for i in range(17)], .0016, kms("c9b48a", tuy=.1), 6)
+        for c in (A, B): torna([(0, -.004), (.0018, -.004), (.0018, .012), (.0042, .0124), (.0038, .0140), (0, .0144)], (c[0], c[1], 0), KARM, (90, 0, 0), 12)
+        for i, u, r in ((0, .16, 2.), (3, .39, -3.), (2, .62, 1.5), (4, .85, -2.)):
+            c = ip(u); kart(.100, .130, "biletler", al(i, 6), (c[0], c[1]+.006, .0085), r, .006, ig=None)
+            for q in (-1, 1): K((.0095, .046, .0040), (c[0], c[1]+.004, .0112+q*.0030), dz("b98a52", .7), (q*3.5, 0, r), pah=.0012, seg=2)
+    with ic((W/2, 0, 0), (0, -90, 0)):      # yapışkan notlar: üst kenarından yapışık, altı kalkık
+        for i, z_, y, r in ((0, .395, 1.300, -3.), (2, .300, 1.312, 2.), (4, .345, 1.205, 4.), (1, .620, 1.292, -4.), (3, .710, 1.315, 3.), (5, .655, 1.196, -1.5)): kart(.090, .090, "notlar", al(i, 6), (z_, y, 0), r, .013, ig=None)
 def semsiye_(p):
     SM = kms("1e2a24", tuy=.06)
     with ic((p[0], p[1], .060)):
@@ -596,4 +646,4 @@ def perdeler_():
             if ad == "perde_sol": V = np.array(V, float); V[:, 0] = -.39+(V[:, 0]+.39)*.727      # başlık direğinin dışında toplanır (direğe 11 cm biniyordu); pencere yanındaki kenarı yerinde
             with yog(.72): kumas_ekle(V, F, L, PK, kal=.0032, serit=2, ad=ad, eks=(0, 1))
 def hepsi():
-    for f in (zemin_, oda_, pencere_, perdeler_, yatak_, ic_yastik_, komodin_, dolap_, masa_, duvar_, afis_, yer_): f()
+    for f in (zemin_, oda_, pencere_, perdeler_, yatak_, ic_yastik_, komodin_, dolap_, masa_, duvar_, ani_, afis_, yer_): f()

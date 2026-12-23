@@ -55,8 +55,10 @@ def oidn(yol):
     st.file_format = 'OPEN_EXR'; st.color_depth = '32'; st.color_mode = 'RGB'; st.exr_codec = 'ZIP'; s2.render.filepath = yol + ".t.exr"
     bpy.ops.render.render(write_still=True, scene=s2.name); os.replace(yol + ".t.exr", yol); bpy.data.scenes.remove(s2)
 
-for a in GR:
-    o = OB[a]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+KUME = [(q.split(":")[0], int(q.split(":")[1])) for q in os.environ["KUME"].split(",")] if "KUME" in os.environ else [(None, SPP)]      # "soguk:14,kose:8": ışık kümeleri ayrı pişer, harman.py birleştirir
+for a, (KM, SPP) in [(a, k) for a in GR for k in KUME]:
+    if KM: [setattr(l, "hide_render", l.get("kume") != KM) for l in LAMBA]
+    EK = "_"+KM if KM else ""; o = OB[a]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     # açılımın kapladığı dokular: konum pişirmesi (ışıktan okunmaz; karanlık doku boş sanılırsa kıvılcım bloklara yayılır)
     im = bpy.data.images.new(a+"_kap", GB, GB, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
     for s in o.material_slots: nt = s.material.node_tree; n = nt.nodes.get("PIS") or nt.nodes.new("ShaderNodeTexImage"); n.name = "PIS"; n.image = im; nt.nodes.active = n
@@ -76,8 +78,8 @@ for a in GR:
             for l, v in eski: l.hide_render = v
             for n, v in eg: n.inputs[1].default_value = v
         A = np.clip(np.nan_to_num(A), 0., 200.).reshape(GB, GB, 4); A[:, :, :3] = doldur(A[:, :, :3], KAP); A[:, :, 3] = 1.; A = A.ravel(); im.pixels.foreach_set(A)
-        np.save(OUT+f"{a}_ham{y}.npy", A.reshape(GB, GB, 4)[:, :, :3].astype(np.float16)); yol = f"{OUT}{a}_is{y}.exr"; im.filepath_raw = yol; im.file_format = 'OPEN_EXR'; im.save(); B = A.reshape(-1, 4)[:, :3]
-        t1 = time.time(); oidn(yol); print("ISIKLA", YER, a, y, "sn", round(t1-t), "oidn", round(time.time()-t1), "ort", round(float(B.mean()), 4), "p90", np.percentile(B, 90).round(3), "enb", round(float(B.max()), 1), flush=True)
+        np.save(OUT+f"{a}{EK}_ham{y}.npy", A.reshape(GB, GB, 4)[:, :, :3].astype(np.float16)); yol = f"{OUT}{a}{EK}_is{y}.exr"; im.filepath_raw = yol; im.file_format = 'OPEN_EXR'; im.save(); B = A.reshape(-1, 4)[:, :3]
+        t1 = time.time(); oidn(yol); print("ISIKLA", YER, a+EK, y, "sn", round(t1-t), "oidn", round(time.time()-t1), "ort", round(float(B.mean()), 4), "p90", np.percentile(B, 90).round(3), "enb", round(float(B.max()), 1), flush=True)
     for s in o.material_slots:
         nt = s.material.node_tree; d = [n for n in nt.nodes if n.type == 'BSDF_DIFFUSE'][0]
         for l in list(d.inputs["Normal"].links): nt.links.remove(l)

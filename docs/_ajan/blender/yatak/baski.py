@@ -1,6 +1,6 @@
 # baski.py : düz mürekkepli baskılar (4 kat örneklenip küçültülür; kontur, kabartma yok) → baski/<ad>.png
 #   afis, belge (yazısını oyun koyar), takvim, kitap kapakları ve sırtları, üç küçük resim, çanta baskısı
-import math, os, random
+import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 import numpy as np
 K = os.path.dirname(os.path.abspath(__file__)); C = K+"/baski/"; os.makedirs(C, exist_ok=True)
@@ -119,6 +119,53 @@ def resimler():
     [t.ciz([(8.6+q*1.5+.4*math.sin(i*.35+q), 7.0-i*.16) for i in range(24)], "cfe0dc", .13) for q in (0, 1, 2)]; t.bitir("resim_cay", leke=4., seed=13)
 def canta():
     t = T(36, 40, 26, "c8b68e"); R = "2c4660"; t.cok([(11, 17.6), (18, 11.2), (25, 17.6), (23, 17.6), (23, 23.4), (19.6, 23.4), (19.6, 19.0), (16.4, 19.0), (16.4, 23.4), (13, 23.4), (13, 17.6)], R); t.yaz("EMNİYET", 18, 26.6, 2.7, R, "title.ttf", .12); t.yaz("SİGORTA", 18, 29.6, 2.1, R, "title.ttf", .34); t.bitir("canta", leke=2., seed=15)
+def harita():
+    """katlanıp açılmış vapur hatları haritası: Boğaz, Haliç, Marmara; kesik çizgili hatlar, iskeleler"""
+    W, H = 60., 44.; t = T(W, H, 30, "2f6b78"); KR = "e2d3a8"; KY = "c9b380"
+    A = [(0, 0), (33.5, 0), (32.0, 3.2), (33.4, 6.5), (31.2, 9.6), (32.0, 12.6), (29.6, 15.4), (28.2, 18.0), (25.4, 19.6), (23.2, 21.2), (21.0, 21.0), (17.6, 18.6), (14.0, 17.4), (13.6, 18.4), (17.2, 20.2), (20.4, 22.8), (22.6, 24.2), (21.6, 26.4), (18.0, 28.6), (13.0, 31.0), (7.0, 32.4), (0, 35.6)]      # Avrupa yakası, Haliç içeri girer
+    Z = [(60, 0), (36.4, 0), (35.6, 3.6), (37.0, 7.0), (34.8, 10.4), (35.2, 13.6), (32.8, 16.6), (30.6, 19.6), (28.8, 22.4), (29.4, 24.6), (32.0, 26.0), (30.8, 28.4), (32.6, 31.0), (37.6, 33.8), (44.0, 36.4), (52.0, 39.0), (60, 42.6)]
+    for L in (A, Z): t.ciz(L[1:] if L is Z else L[1:], "8fb8b4", 1.7)
+    for L in (A, Z): t.ciz(L[1:], "5f979c", .8)
+    for L in (A, Z): t.cok(L, KR); t.ciz(L[1:], "8a6f42", .16)
+    q = random.Random(5)
+    for L, n in ((A, 26), (Z, 26)):      # semt lekeleri ve yollar
+        for _ in range(n):
+            x, y = (q.uniform(1, 24), q.uniform(1, 30)) if L is A else (q.uniform(38, 58), q.uniform(1, 34))
+            if t.im.getpixel((int(x*t.k), int(y*t.k))) == hx(KR): t.kutu(x, y, q.uniform(1.0, 2.6), q.uniform(.8, 1.8), KY, .3)
+    for P in ([(2, 26), (9, 22), (16, 15), (22, 9), (27, 2)], [(40, 3), (42, 12), (39, 20), (41, 27), (52, 35)], [(3, 10), (12, 12), (22, 9)], [(42, 12), (55, 15)]): t.ciz(P, "b5673e", .22)
+    for i, (x, y) in enumerate(((38.5, 40.2), (42.0, 41.6), (45.6, 42.4))): t.dai(x, y, 1.1-.15*i, KR, .7)
+    IS = dict(EMİNÖNÜ=(22.9, 23.4), KARAKÖY=(23.4, 21.0), BEŞİKTAŞ=(28.4, 17.6), ÜSKÜDAR=(29.6, 21.6), KADIKÖY=(31.4, 28.0), ADALAR=(38.4, 39.4), BEBEK=(32.0, 9.8), SARIYER=(33.5, 3.4))
+    def hat(P, c):
+        for (x0, y0), (x1, y1) in zip(P, P[1:]):
+            m = math.hypot(x1-x0, y1-y0); n = max(1, int(m/.75)); [t.ciz([(x0+(x1-x0)*i/n, y0+(y1-y0)*i/n), (x0+(x1-x0)*(i+.55)/n, y0+(y1-y0)*(i+.55)/n)], c, .24) for i in range(n)]
+    hat([IS["EMİNÖNÜ"], (26.2, 24.6), IS["ÜSKÜDAR"]], "f2e6c0"); hat([IS["KARAKÖY"], (25.6, 23.0), (27.0, 26.6), IS["KADIKÖY"]], "e8a04a"); hat([IS["BEŞİKTAŞ"], (29.4, 19.4), IS["ÜSKÜDAR"]], "f2e6c0"); hat([IS["KADIKÖY"], (30.0, 33.0), (34.0, 37.4), IS["ADALAR"]], "e8a04a"); hat([IS["BEŞİKTAŞ"], (31.4, 15.8), (33.4, 12.6), IS["BEBEK"], (34.6, 7.4), IS["SARIYER"]], "f2e6c0")
+    for ad, (x, y) in IS.items():
+        t.dai(x, y, .52, "8a2a22"); t.dai(x, y, .22, "f2e6c0"); sg = ad in ("ÜSKÜDAR", "KADIKÖY", "ADALAR"); t.yaz(ad, x+(1.0 if sg else -1.0), y-.1, 1.25, "f2e6c0" if ad == "ADALAR" else "3a2a20", "ui_bold.ttf", 0, "lm" if sg else "rm")
+    t.cok([(5.0, 38.2), (11.0, 38.2), (11.8, 37.0), (4.2, 37.0)], "f2e6c0"); t.kutu(5.4, 36.0, 4.6, 1.0, "f2e6c0"); t.cok([(7.0, 36.0), (8.2, 36.0), (8.1, 34.4), (7.1, 34.4)], "e8a04a")
+    t.kutu(40.4, 2.2, 17.4, 6.4, "8a2a22", .5); t.yaz("ŞEHİR HATLARI", 49.1, 4.7, 1.62, "f2e6c0", "title.ttf", .06); t.yaz("vapur haritası", 49.1, 7.0, 1.2, "e8c48a", "ui_regular.ttf")
+    a = np.asarray(t.im).astype(np.float32); h, w = a.shape[:2]; X = np.arange(w)/w; Y = np.arange(h)/h      # kat yerleri: her panelin bir yanı koyu, kat çizgisi aşınmış
+    g = sum(np.exp(-((X-k/4)/.0022)**2)*.55-.10*np.exp(-np.maximum(0, X-k/4)/.05)*(X > k/4) for k in (1, 2, 3))[None, :]+sum(np.exp(-((Y-k/3)/.003)**2)*.5-.10*np.exp(-np.maximum(0, Y-k/3)/.06)*(Y > k/3) for k in (1, 2))[:, None]
+    a = a*(1-np.maximum(-g, 0))[..., None]+(236-a)*np.clip(g, 0, .6)[..., None]; t.im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); t.d = ImageDraw.Draw(t.im); t.bitir("harita", leke=9., seed=21)
+def pano_kagit():
+    """biletler ve anlık fotoğraflar (10x13, altı göz) + yapışkan notlar (8x8, altı göz)"""
+    t = T(60, 13, 34, "e9dfc4")
+    def foto(i, f): x = i*10.; t.kutu(x, 0, 10, 13, "e6dfcc"); f(x+.7, .7, 8.6, 9.2)
+    def f1(x, y, w, h): t.gec(x, y, w, h*.6, "3a5a86", "e09a62"); t.gec(x, y+h*.6, w, h*.4, "2f6272", "173846"); t.dai(x+w*.62, y+h*.5, 1.0, "fbe3b0"); t.cok([(x, y+h*.6), (x+1.4, y+h*.5), (x+3.4, y+h*.56), (x+5, y+h*.6)], "26323f"); t.cok([(x+1.2, y+h*.74), (x+4.4, y+h*.74), (x+4.9, y+h*.68), (x+.9, y+h*.68)], "1b1a22"); t.kutu(x+1.6, y+h*.62, 2.4, .55, "f3ead2")
+    def f2(x, y, w, h): t.gec(x, y, w, h, "c98a4a", "8a4a2c"); t.dai(x+w*.36, y+h*.52, 1.5, "e8bd94", 1.7); t.dai(x+w*.36, y+h*.36, 1.6, "2c2018", .9); t.kutu(x+w*.12, y+h*.70, 4.0, h*.30, "2c4660", .8); t.dai(x+w*.70, y+h*.48, 1.4, "e8bd94", 1.6); t.dai(x+w*.70, y+h*.33, 1.5, "8a8a88", .8); t.kutu(x+w*.48, y+h*.66, 4.2, h*.34, "6b3b2a", .8)
+    def f3(x, y, w, h): t.gec(x, y, w, h, "5a7a4a", "2f4a30"); t.dai(x+w*.5, y+h*.62, 2.2, "2c2a34", 1.9); t.dai(x+w*.5, y+h*.40, 1.5, "2c2a34", 1.35); [t.cok([(x+w*.5+s*1.4, y+h*.38), (x+w*.5+s*1.2, y+h*.14), (x+w*.5+s*.2, y+h*.30)], "2c2a34") for s in (-1, 1)]; [t.dai(x+w*.5+s*.6, y+h*.40, .28, "e8c84a") for s in (-1, 1)]
+    foto(0, f1); foto(2, f2); foto(4, f3)
+    for i, z, r, m, n in ((1, "2c6076", "f2e6c0", "VAPUR", "tam"), (3, "8a2a22", "f0d9a0", "KONSER", "açık hava"), (5, "c39a3e", "2c2018", "MAÇ", "kale arkası")):
+        x = i*10.; t.kutu(x, 0, 10, 13, z); t.cer(x+.6, .6, 8.8, 11.8, r, .14); t.yaz(m, x+5, 4.0, 1.75 if len(m) < 6 else 1.5, r, "title.ttf", .05); t.yaz(n, x+5, 6.0, 1.2, r, "ui_regular.ttf"); [t.kutu(x+1.6+k*.62, 9.0, (.18, .34, .12)[k % 3], 2.0, r) for k in range(11)]; [t.dai(x+k*1.0+.5, 7.6, .13, r) for k in range(10)]
+    t.bitir("biletler", leke=6., seed=22)
+    t = T(48, 8, 40, "e8c95a"); q = random.Random(9)
+    for i, z in enumerate(("e3c456", "d98a72", "8fb4b8", "e3c456", "a9bf7a", "ece4d0")):
+        x = i*8.; t.kutu(x, 0, 8, 8, z); t.kutu(x, 0, 8, 1.3, "%02x%02x%02x" % tuple(int(c*.93) for c in hx(z))); n = (4, 3, 2, 4, 3, 5)[i]
+        for k in range(n):      # el yazısı: okunmaz kıvrımlar
+            y = 2.5+k*(4.8/n); u = q.uniform(3.6, 6.2); t.ciz([(x+.9+u*j/60, y+.30*math.sin(j*.9+k*2+i)*q.uniform(.5, 1.)) for j in range(61)], "3a3440", .13)
+        if i == 2: t.ciz([(x+5.0, 5.4), (x+5.7, 6.3), (x+7.0, 4.4)], "8a2a22", .28)
+        if i == 4: t.ciz([(x+.9, 6.6), (x+6.4, 6.4)], "8a2a22", .22)
+    t.bitir("notlar", leke=5., seed=23)
 if __name__ == "__main__":
-    afis(); belge(); takvim(); raf_sirt(); resimler(); canta()
+    if len(sys.argv) > 1: [globals()[k]() for k in sys.argv[1].split(",")]; sys.exit()
+    afis(); belge(); takvim(); raf_sirt(); resimler(); canta(); harita(); pano_kagit()
     for a, w, h, s, z, f in (("roman", 12.5, 18.5, 3., "6e1f1a", k_roman), ("sigorta", 13.5, 19.5, 3.2, "1d3a52", k_sigorta), ("deniz", 13., 19., 2.4, "e9c46a", k_deniz), ("sozluk", 14., 20., 4., "2f4a38", k_sozluk), ("polis", 12.5, 18.5, 2.6, "2c3340", k_polis)): kapak(a, w, h, s, z, f)
