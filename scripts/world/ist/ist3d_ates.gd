@@ -126,7 +126,7 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	for m in MESALE:
 		no += 1
 		ust.append([m, _alev(m, 0.40, no, 1.0)])
-		_isik(kok, m, ates, 0.55)
+		_isik(kok, m, ates, 0.62)
 		ates += 1
 	for q: Array in duman + ust:
 		kutu = AABB(q[0], Vector3.ZERO) if kutu.size == Vector3.ZERO and kutu.position == Vector3.ZERO else kutu.expand(q[0])
@@ -158,7 +158,10 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0) -> void:
 	l.omni_range = I["menzil"]
 	l.omni_attenuation = I["sonum"]
 	l.position = yer + Vector3(0, float(I["yukseklik"]) * (0.3 if pay < 1.0 else 1.0), 0)
-	if pay < 1.0:                                                          # meşale
+	if pay < 1.0:                                                          # meşale: ışığı duvardan 45 cm önde ve geniş; dibindeki taşı yakmadan kapı önünü aydınlatır
+		l.position.z -= 0.45
+		l.omni_range = 8.5
+		l.omni_attenuation = 1.25
 		l.set_meta("pay", pay)
 		l.light_energy *= pay
 		l.visible = float(_tablo["gun"][_kip]["isik_enerji"]) > 1.0
