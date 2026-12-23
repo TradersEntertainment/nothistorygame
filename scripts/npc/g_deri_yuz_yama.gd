@@ -82,6 +82,10 @@ void fragment() {
 		// alt dudağın dolgun yerinde yumuşak ışık (dolgunluk uzaktan okunsun)
 		c *= 1.0 + 0.20 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
+		// güneş altında üst dudak kendi gölgesinde, dudakla dişin arası koyu bir çizgidir: 2 piksellik dudak dişle tek soluk banda karışıyordu
+		float kirm = clamp(UV2.x - 1.0, 0.0, 1.0);
+		float hat = exp(-pow((a.y - 0.77) / max(0.055, pks), 2.0));
+		c *= 1.0 - gunes * (0.30 * kirm * step(a.x, 0.5) * smoothstep(0.42, 0.52, a.y) + 0.45 * hat);
 	}
 	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
 	c *= mix(vec3(1.0), vec3(0.985, 1.015, 1.06), ic * dis * (1.0 - uzak));
@@ -171,6 +175,7 @@ static func ao_ek(mi: Node) -> String:
 const KisiAo := preload("res://scripts/npc/kisi_ao.gd")
 const AO_YAY := 0.0085                      # halkadaki farkın yamanın içine dağıldığı uzaklık (model birimi, ≈ 15 mm)
 static var _ao_es := {}                     # eşlenmiş örtme anahtarları
+static var _ao_bek := {}                    # anahtar → yeniden denenecek kare
 
 ## Kendi gölgesi yamada ve gövdede ayrı ayrı pişer: kesim halkasında aynı yerdeki iki köşe farklı örtme alıyor, yanakta yamanın
 ## köşeli kenarı seçiliyordu (Şehzade). İkisi de hazır olunca yamanın halka köşeleri gövdenin değerini alır, fark içeriye yumuşakça söner.
@@ -183,9 +188,22 @@ static func ao_esle(mi: MeshInstance3D) -> void:
 	var k: String = m.get_meta("kisi_ao", "")
 	if k == "" or _ao_es.has(k):
 		return
+	# gövde daha pişmedi: 10 karede bir, yalnız ucuz bakışla yeniden denenir (köşe dizileri okunmaz)
+	var kare := Engine.get_process_frames()
+	if kare < int(_ao_bek.get(k, 0)):
+		return
+	_ao_bek[k] = kare + 10
 	var d := KisiAo.doku(m) as ImageTexture
 	if d == null or mi.get_parent() == null:
 		return
+	for q in mi.get_parent().get_children():
+		var g0 := q as MeshInstance3D
+		if g0 == null or g0 == mi or not (g0.mesh is ArrayMesh) or g0.skin == null:
+			continue
+		for i in g0.mesh.get_surface_count():
+			var bm0 := g0.get_active_material(i)
+			if bm0 != null and bm0.has_meta("kisi_ao") and KisiAo.doku(bm0) == null:
+				return
 	var dz := mi.mesh.surface_get_arrays(0)
 	var yv: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
 	var kutu := AABB(yv[0], Vector3.ZERO)
@@ -201,8 +219,6 @@ static func ao_esle(mi: MeshInstance3D) -> void:
 			var bm := g.get_active_material(i)
 			if bm == null or not bm.has_meta("kisi_ao"):
 				continue
-			if KisiAo.doku(bm) == null:
-				return                      # gövde daha pişmedi: sonraki karede
 			var gv: PackedVector3Array = g.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			var gb := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(str(bm.get_meta("kisi_ao")) + ".bin"))
 			if gb.size() != gv.size() * 2:

@@ -40,6 +40,8 @@ const GIR := Vector2(0.028, 0.45)
 const GIR_KISA := Vector2(0.042, 0.58)
 const CIK := Vector2(0.034, 0.52)
 const CIK_KISA := Vector2(0.048, 0.68)
+## "ko", "to", "yo": ağız ünsüzde en yuvarlak hâline varıp o'da gevşiyordu: açılma geç başlar, tepe o'nun kendisine düşer
+const CIK_O := Vector2(0.50, 0.55)
 ## m/b/p'den sonra dudak patlayarak açılır: açılma hızı katı
 const PATLA := 1.42
 ## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
@@ -47,6 +49,7 @@ const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
 ## Yakında a'nın genliği: tam a'da dudak arası 35 mm, konuşurken 20–30 mm olur ("a abartılı, bağırıyor gibi"); uzakta aynı kalır
 const A_YAKIN := 0.86
+const O_UZUN := 0.90       # uzun ö/o fazla açık ve donuktu
 const O_YAKIN := 0.92      # uzun ö/o "bağırır gibi" açılıyordu
 ## Uzun ünlüyle biten sözde (140 … 260 ms) dudak bu kat yavaş kapanır: "...aa." iki karede çat diye kapanmasın
 const SUS_AGIR := 0.60
@@ -151,6 +154,7 @@ const BUZ_ARA := 0.21
 const YUV_AGIR := 1.5
 const BUZ := 0.92
 const SH_KORU := 1.0
+const SH_YUV_UZAK := 0.80
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.34
 ## i ve e'de (aralık zaten küçük) daha belirgin: uzun i donuk durmasın
@@ -159,6 +163,7 @@ const YAY_DAR := 0.46
 const YAY_UZUN := 0.26
 ## Uzun o/u'da daha az: halka sonuna dek yuvarlak kalır, yassı yarığa dönmez
 const YAY_YUV := 0.35
+const YAY_O := 0.60
 
 const _SEKIL := {L.F: F_, L.YUV_O: O_, L.YUV_U: U_, L.GEN_E: E_, L.GEN_I: I_, L.ACIK: A_, L.ORTA: T_, L.DIS: S_}
 
@@ -289,7 +294,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		q[i] = s
 		if vs[i] in L.UNLU:
 			var z := L.zarf(c, 0.5 * (b + s))
-			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0)) * (A_YAKIN if vs[i] == L.ACIK else (O_YAKIN if vs[i] == L.YUV_O else 1.0))
+			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0)) * (A_YAKIN if vs[i] == L.ACIK else (O_YAKIN * lerpf(1.0, O_UZUN, smoothstep(0.08, 0.14, s - b)) if vs[i] == L.YUV_O else 1.0))
 		elif vs[i] == L.ORTA:
 			se[i] = _sessiz(c, b, s)
 			d[i] = lerpf(T_ORTA, T_SESSIZ, se[i])
@@ -353,6 +358,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 					p[i] = b + minf(g.x, g.y * (s - b))
 				if i + 1 < n and int(vs[i + 1]) in L.UNLU:
 					var g := CIK_KISA.lerp(CIK, smoothstep(0.045, 0.085, _son(ts, i + 1) - s))
+					if vs[i + 1] == L.YUV_O:
+						g *= CIK_O
 					q[i] = s - minf(g.x, g.y * (s - b))
 				if p[i] > q[i] - 0.004:
 					var o := 0.5 * (p[i] + q[i])
@@ -451,7 +458,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var kt := 1.0
 			if v in L.UNLU:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
-				dz *= 1.0 - ((YAY_DAR if v == L.GEN_I or v == L.GEN_E else YAY) + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0) * (YAY_YUV if v == L.YUV_U or v == L.YUV_O else 1.0)
+				dz *= 1.0 - ((YAY_DAR if v == L.GEN_I or v == L.GEN_E else YAY) + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0) * (YAY_YUV if v == L.YUV_U else (YAY_O if v == L.YUV_O else 1.0))
 				if v == L.GEN_I or v == L.GEN_E:
 					dz *= 1.0 + UZUN_TEPE * smoothstep(0.11, 0.20, s - b) * (1.0 - smoothstep(0.0, 1.0, absf(u - 0.4) / 0.45))
 				kt = 1.0 + UZAK_HIZ * uz
@@ -521,7 +528,7 @@ static func _bir(x: float) -> float:
 
 
 ## t anındaki biçim payları (Veri.SIRA; toplam 1, ses yoksa T)
-static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
+static func bicim(c: Dictionary, t: float, uz := 0.0) -> PackedFloat32Array:
 	var o := PackedFloat32Array()
 	o.resize(Veri.SIRA.size())
 	var ts: PackedFloat32Array = c["t"]
@@ -549,6 +556,12 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 			if hr[j] == 1:
 				k = SH_
 				g *= 2.4
+				# uzaktan "cü", "şu": dudak ünsüzün ikinci yarısında ünlünün halkasına geçer (30 ms'lik ü tek başına görünmüyordu)
+				if uz > 0.0 and j + 1 < ts.size() and (vs[j + 1] == L.YUV_U or vs[j + 1] == L.YUV_O):
+					var pa := SH_YUV_UZAK * uz * smoothstep(0.30, 0.75, (t - ts[j]) / maxf(ts[j + 1] - ts[j], 0.001)) * g
+					o[_SEKIL[int(vs[j + 1])]] += pa
+					top += pa
+					g -= pa
 				if not _yuv_yan(vs, j):
 					o[T_] += SH_YAY * g
 					top += SH_YAY * g
@@ -651,7 +664,7 @@ static func buzulme(c: Dictionary, t: float) -> float:
 static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloat32Array:
 	var y := hazirla(c, ar)
 	var g := aralik(c, y, t + ONDE, uz)
-	var o := bicim(c, t + ONDE_BICIM)
+	var o := bicim(c, t + ONDE_BICIM, uz)
 	var x := 0.0
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
