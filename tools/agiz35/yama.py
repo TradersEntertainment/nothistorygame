@@ -114,11 +114,13 @@ def sok2(j, b, ex):
 def sakal_cene(m, ay):
     """Uzun sakal çeneyle iner (Halil, Urban: eski ağırlıkta sakalın çene payı 0'dı, açık ağızda alt dudak sakalın arkasında
     kalıyordu). Kafa payının bir kısmı Jaw'a geçer: ağız hizasından aşağı tam, sakalın ucuna ve yanlara doğru söner. Köşe
-    konumları değişmez. ayar sakal_cene: pay, alt [tam, sıfır] (t), yan [tam, sıfır] (|s|), on [sıfır, tam] (x)"""
+    konumları değişmez. ayar sakal_cene: pay, alt [tam, sıfır] (t), yan [tam, sıfır] (|s|), on [sıfır, tam] (x), boyun, inis"""
     a = ay["sakal_cene"]; adl = m["adlar"]; hi, ji = adl.index("Head"), adl.index("Jaw")
     P, J, W = m["P"], m["J"].copy(), m["W"].copy()
     s, t, x = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"], P[:, 0]
     f = a["pay"] * smooth(a["alt"][1], a["alt"][0], t) * (1 - smooth(-0.013, -0.003, t)) * (1 - smooth(a["yan"][0], a["yan"][1], s)) * smooth(a["on"][0], a["on"][1], x)
+    if a.get("inis"):                                        # öne uzanan sakal çene menteşesinden uzaktır, aynı payla iki kat iner: iniş sınırı (model birimi)
+        f = np.minimum(f, a["inis"] / np.maximum(float(ay["cene"]) * (x - ay["mente"][0]), 1e-4) * f / a["pay"])
     wh, wj = (W * (J == hi)).sum(1), (W * (J == ji)).sum(1); bas = wh + wj
     if a.get("boyun"):
         # sakalın üstü boyna bağlıydı: baş ve çene oynarken yerinde kalıyor, alt dudağın derisi sakala düz bir çizgiyle giriyordu.
