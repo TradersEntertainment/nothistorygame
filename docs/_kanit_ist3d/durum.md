@@ -173,3 +173,10 @@
   **KAPSAM:** ev dibindeki ince yarığın altına toprak levhası (kamera 2); yeni kule tepesinin altı aşağı bakan levhayla kapandı (kamera 5, 7).
   **CARP:** GOZ_ARA11 kararıyla yalnız güneşin iki satırı KARAR 7'nin açısıyla yenilendi, nedeni `tests/_ist/ist3d_carp.gd`'de yazılı. Ters sınama yapıldı: güneş 1° oynatılınca **FAIL fark=4**. Çarpışma satırları birebir aynı (178 şekil).
   **3_tas molozu:** P5'in hazır yığını kırık döşeme ve kiremitten olduğu için gölgede kâğıt gibi duruyordu; yerine kopuk köşeli 16 dolu taş blok (`tools/ist3d/moloz.py`, P6'nın kendi parçası, P5'in değil).
+
+- **23 Ara 13:51 UTC · P6 · yeni teslimler takıldı: P1 a594c3cc (MAKRO 0,45), P2 98d458d3 (tur 32, `makro_denge` yok), P4 ea327511 (kendi yayımladığı `cikti/`), P5 3391d620.** P4'ün kaynağından P6'nın ürettiği geçici evler kalktı.
+  **Gölgelendirici:** P6'nın yamaları yeni metne taşındı; sıvada kılcal ağın yumuşatması kalktı (P1 kendisi yapmış). P1'in `pf` düzeltmesi (GOZ_P1_45 md. 2) henüz gelmedi, elle konmadı.
+  **Işık şeridi (3_tas) kapandı.** Kökü evin iç duvarındaki 3,5 mm'lik yarıktı: 6 mm'lik tarama görmüyordu, gölge süzgeci 3 cm'ye yayıyordu. `golge_kapat.py` artık açık üçgen kenarlarını tek tek sınıyor (2545 şerit, gölge ağı +5,1 bin üçgen).
+  **Gölge yumuşatma (GOZ_ARA11 1b):** ilk dilim 8 m, kenarda basamak kalmadı. Süzgeci bir kademe daha artırmak (`SOFT_ULTRA`) bu çizicide **kareyi değiştirmiyor**: iki kamerada 4 birimden çok oynayan piksel payı 0,001 %'in altında; `SOFT_HIGH` kaldı. Bölüm 26 kiti yüklemiyor, bu ayarlar orada hiç çalışmıyor; ayrıca kare çekilmedi.
+  **Ölçü (tezgâh, kitli − kitsiz, bin üçgen; kamera 1–8):** +528 · +450 · +432 · +538 · +580 · +406 · +514 · +444 (sınır +600; 3 ve 5 dışındakiler şeritten önce, her birine yaklaşık +10 eklenir). Çizim 169 · 111 · 93 · 112 · 147 · 85 · 148 · 126, hepsi kitsizin altında. `.res` 22,5 MB. Gerçek ekran kartında kare süresi: ÖLÇÜLMEDİ.
+  **Denetim (yeni parçalarla):** `IST3DYUZ` PASS kötü=0 · `IST3DKAPSAM` PASS mor=0. `sur_kaide…` gibi P2 dosyalarının md5'i `parcalar.json` ile tutmuyor (P2'nin "ara kayıt"ı); parçalar yerinde, yalnız uyarı.

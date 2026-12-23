@@ -20,6 +20,42 @@ def _bak(T, n, f, sec, u, v, D, lo, W, h):
     z[yy, xx] = np.clip(q, (T @ D).min(1)[t], de[t]); return m, z
 
 
+def _vuran(X, A, Z, b=.4):
+    """X (n, 2) noktalarını güneş yönünden örten üçgenler → (nokta no, kot) çiftleri; A (m, 3, 2) izdüşüm, Z (m, 3) kot. b: arama gözünün eni"""
+    lo, hi = A.min(1), A.max(1); goz = {}; N_, Z_ = [], []
+    for i, (p, q) in enumerate(zip(np.floor(lo / b).astype(int), np.floor(hi / b).astype(int))):
+        for gx in range(p[0], q[0] + 1):
+            for gy in range(p[1], q[1] + 1):
+                goz.setdefault((gx, gy), []).append(i)
+    G = np.floor(X / b).astype(int); u_, t_ = np.unique(G, axis=0, return_inverse=True); sira = np.argsort(t_.ravel(), kind="stable"); sinir = np.searchsorted(t_.ravel()[sira], np.arange(len(u_) + 1))
+    for j, g in enumerate(u_):
+        L = goz.get(tuple(g)); k = sira[sinir[j]:sinir[j + 1]]
+        if L is None:
+            continue
+        p = X[k][:, None]; a, c, e = A[L, 0], A[L, 1], A[L, 2]; d = (c[:, 0] - a[:, 0]) * (e[:, 1] - a[:, 1]) - (e[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]); d = np.where(abs(d) < 1e-12, 1e-12, d)
+        w1 = ((p[..., 0] - a[:, 0]) * (e[:, 1] - a[:, 1]) - (e[:, 0] - a[:, 0]) * (p[..., 1] - a[:, 1])) / d; w2 = ((c[:, 0] - a[:, 0]) * (p[..., 1] - a[:, 1]) - (p[..., 0] - a[:, 0]) * (c[:, 1] - a[:, 1])) / d
+        q, t = np.where((w1 >= -1e-5) & (w2 >= -1e-5) & (w1 + w2 <= 1.00001)); z = Z[L]; N_.append(k[q]); Z_.append(z[t, 0] + w1[q, t] * (z[t, 1] - z[t, 0]) + w2[q, t] * (z[t, 2] - z[t, 0]))
+    return (np.concatenate(N_), np.concatenate(Z_)) if N_ else (np.zeros(0, int), np.zeros(0))
+
+
+def _serit(T, D, u, v, yari, EN=(.004, .008, .014, .022, .032, .045)):
+    """kıl payı yarık (3,5 mm'lik aralık süzgeçte 3 cm'lik ışık şeridi oluyordu; tarama 6 mm'den ince yarığı görmez): öne bakan yüzün açık kenarının 1,5 mm dışı boş, 4,5 cm içinde yine
+    aynı kotta yüz varsa kenara, güneşe dik bir şerit eklenir (yari: yarığın önce bir yanı, kapanmayan kalırsa öbür yanı). Dolu gövdenin dış hattında (öte yanı boş) eklenmez."""
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); T = T[(n @ D) < -1e-7]; A = np.stack([T @ u, T @ v], -1); Z = T @ D
+    w = np.unique(np.round(T.reshape(-1, 3) / 5e-4).astype(int), axis=0, return_inverse=True)[1].reshape(-1, 3); K = np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]]); m = len(T)
+    _, ters, say = np.unique(np.sort(K, 1), axis=0, return_inverse=True, return_counts=True); e = np.where(say[ters.ravel()] == 1)[0]; t, k = e % m, e // m
+    a, b, c = A[t, k], A[t, (k + 1) % 3], A[t, (k + 2) % 3]; za, zb = Z[t, k], Z[t, (k + 1) % 3]; d = b - a; L = np.linalg.norm(d, axis=1); s = L > .05
+    a, b, c, za, zb, d = a[s], b[s], c[s], za[s], zb[s], d[s] / L[s][:, None]; dis = np.c_[d[:, 1], -d[:, 0]]; dis *= -np.sign(((c - a) * dis).sum(1))[:, None]
+    s = (dis @ np.array([.96, .28])) * yari > 0; a, b, c, za, zb, d, dis = a[s], b[s], c[s], za[s], zb[s], d[s], dis[s]; R = (.12, .37, .63, .88); en = (.0015,) + EN; X = np.stack([np.stack([a + (b - a) * r + dis * q for q in en], 1) for r in R], 1); zk = np.stack([za + (zb - za) * r for r in R], 1)      # kenar, dört yer, yedi uzaklık
+    no, z = _vuran(X.reshape(-1, 2), A, Z); fark = z - np.repeat(zk.ravel(), len(en))[no]
+    ortulu = np.zeros(X.shape[:3], bool); yakin = ortulu.copy(); ortulu.reshape(-1)[no[fark > -.15]] = True; yakin.reshape(-1)[no[abs(fark) < .25]] = True
+    acik = ~ortulu[:, :, 0] & yakin[:, :, 1:].any(2); gen = np.where(acik, np.array(EN)[yakin[:, :, 1:].argmax(2)], 0).max(1); j = np.where(acik.any(1))[0]; Q = []
+    for i in j:
+        o = dis[i] * (gen[i] + .006); uz = d[i] * .004; q = np.array([a[i] - uz - dis[i] * .004, b[i] + uz - dis[i] * .004, b[i] + uz + o, a[i] - uz + o]); zq = np.array([za[i], zb[i], zb[i], za[i]]) - .008; q = q[:, :1] * u + q[:, 1:] * v + zq[:, None] * D
+        Q.append(q if np.cross(q[1] - q[0], q[2] - q[0]) @ D < 0 else q[::-1])
+    return Q
+
+
 def kapat(P, I, yonler, h=.006, dar=.05):
     """dönen: eklenecek köşeler (P) ve üçgenler; hepsi ağın kendi sarım yönünde (önü güneşe)"""
     YP, YI, say = [], [], 0; ters = set(); T0 = P[I].astype(float)
@@ -49,7 +85,13 @@ def kapat(P, I, yonler, h=.006, dar=.05):
             dk = np.clip(np.c_[K - O_, np.ones(4)] @ k_, q[o].min(), q[o].max()) - .01
             Q = K[:, :1] * u + K[:, 1:] * v + dk[:, None] * D; F = np.array([[0, 1, 2], [0, 2, 3]]); g = np.cross(Q[1] - Q[0], Q[2] - Q[0]) @ D
             YP.append(Q); YI.append(F if g < 0 else F[:, ::-1]); say += 1
-    t = sorted(ters); print("  gölge kapatma: ters yüz %d, yama %d" % (len(t), say))
+    ser = 0
+    for y in yonler:
+        D = _yon(*y); u = np.cross(D, [0, 1, 0]); u /= np.linalg.norm(u); v = np.cross(u, D)
+        for yari in (1, -1):
+            for q in _serit(np.concatenate([T0, T0[sorted(ters)][:, ::-1]] + [np.asarray(p)[np.asarray(i)] for p, i in zip(YP, YI)]), D, u, v, yari):
+                YP.append(q); YI.append(np.array([[0, 1, 2], [0, 2, 3]])); ser += 1
+    t = sorted(ters); print("  gölge kapatma: ters yüz %d, yama %d, şerit %d" % (len(t), say, ser))
     b = 0; PP, II = [T0[t].reshape(-1, 3)], [np.arange(3 * len(t)).reshape(-1, 3)[:, ::-1]]; b = 3 * len(t)
     for p, i in zip(YP, YI):
         PP.append(p); II.append(np.asarray(i) + b); b += 4
