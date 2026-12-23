@@ -98,7 +98,7 @@ def pencere_():
             with ic((-.211, 0, 0)): cerceve(.342, .812, KN, PENK)      # açık kanat sabit çerçeveden bir ton koyu: camda üst üste binince ayrılsın
             K((.028, .072, .010), (-.402, -.02, .026), KROM, pah=.0045); boru([(-.402, -.02, .030), (-.402, -.02, .044), (-.402, -.030, .050), (-.402, -.105, .048)], .0068, KROM, 12); [K((.022, .050, .010), (-.402, q, .024), KROM, pah=.003) for q in (-.33, .33)]
         [torna([(0, -.034), (.0055, -.033), (.0068, -.028), (.0068, .028), (.0055, .033), (0, .034)], (.452, q, .040), KROM, n=14) for q in (-.33, .33)]; [K((.012, .055, .010), (-.0355, q, .044), KROM, pah=.003) for q in (0.,)]
-    K((1.16, .032, .285), (.3, .988, -1.7925), dz("aca89e", .72, gur=.07), pah=.009, seg=4)
+    K((1.040, .032, .285), (.2400, .988, -1.7925), dz("aca89e", .72, gur=.07), pah=.009, seg=4)
     # korniş: duvara iki ayakla tutunur; sağ ucu dolabın üstündeki valize varmadan biter
     torna([(0, -.95), (.0115, -.95), (.0125, -.94), (.0125, .94), (.0115, .95), (0, .95)], (.055, 2.20, -1.66), KRN, (0, 0, 90), 20); [torna([(0, 0), (.013, 0), (.016, .006), (.013, .012), (.022, .024), (.026, .040), (.020, .056), (.008, .066), (0, .068)], (.055+s*.948, 2.20, -1.66), KRN, (0, 0, -90*s), 24) for s in (-1, 1)]
     for x in (-.30, .70): boru([(x, 2.205, -1.797), (x, 2.205, -1.70), (x, 2.196, -1.675), (x, 2.183, -1.66)], .0065, KRN, 10); torna([(0, 0), (.022, 0), (.024, .003), (.020, .008), (.010, .010), (0, .010)], (x, 2.205, -1.7985), KRN, (90, 0, 0), 24)
@@ -518,8 +518,8 @@ def yer_():
             boru([tuple(q) for q in np.load(SIM+"cam_yaka.npy")], .0058, RB, 8, False, 1, kapali=True); S_ = np.load(SIM+"cam_kol.npy"); loft(S_[:-6], TS); loft(S_[-7:], RB)
     corap_((.900, 0, -1.030), (0, 25, 0), "7a8590", "a03a2c", "corap1"); corap_((1.165, 0, -.830), (0, -64, 0), "7a8590", "a03a2c", "corap2", -1.)
     grup("esya"); ayakkabi_((-.105, 0, 1.625), (0, 187, 0), 1); ayakkabi_((-.232, 0, 1.635), (0, 172, 0), -1); evrak_((.215, 0, 1.700), (-9, 180, 0))
-    with ic((-.330, .0095, .400), (0, 80, 0)): terlik_()      # yataktan kalkarken giyilecek gibi, kilimin üstünde yan yana
-    with ic((-.305, .0095, .525), (0, 98, 0)): terlik_()
+    with ic((-.330, .0095, .470), (0, 80, 0)): terlik_()      # yataktan kalkarken giyilecek gibi, kilimin üstünde yan yana
+    with ic((-.305, .0095, .595), (0, 98, 0)): terlik_()
 def terlik_():
     _t = sokak2.grup; sokak2.grup = lambda ad: None; e_ = sokak2.ekose; b_ = sokak2.z.bez; d_ = sokak2.z.duz; sokak2.z.bez = lambda *a, **k: kms("6b5a48", tuy=.16); sokak2.z.duz = lambda h, *a, **k: d_({"e6dcc6": "a89a80", "b89a72": "80684c"}.get(h, h), *a, **k); sokak2.ekose = lambda *a: kms("6e2622", "b98a78", 2, .046, .30, h3="2a1414", tuy=.18)
     try: sokak2.terlik()
