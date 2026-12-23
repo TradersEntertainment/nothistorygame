@@ -66,12 +66,7 @@ def zemin2():
         for x,z_,r,k in ((1.75,0.95,0.40,.85),(-0.95,1.62,0.15,.45),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8),(2.18,-0.62,0.075,.95),(2.30,-0.48,0.040,.95),(2.46,-0.30,0.055,.95),(2.62,-0.20,0.16,.8),(1.98,-0.20,0.035,.9),(1.55,-0.05,0.10,.75),(-2.20,-0.55,0.09,.85),(-1.72,-0.95,0.045,.85),(-1.45,0.35,0.05,.8)):
             u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('SUBTRACT',X,x),2.), m.mat('POWER',m.mat('SUBTRACT',Z,z_),2.))); u_ = m.mat('ADD', m.mat('DIVIDE',u_,r), m.mat('MULTIPLY',m.mat('SUBTRACT',kay if r > 0.13 else kay2,0.5),1.5 if r > 0.13 else 2.6)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY', m.ara(u_,0.62,1.08,1.,0.), k))
         dam = m.mat('MULTIPLY', m.ara(m.vor(w,7.),0.05,0.10,1.,0.), m.ara(m.gur(w,0.7,3),0.55,0.62)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY',dam,0.8)); a = m.kar(m.mat('MULTIPLY',yag,0.58), a, hx("25211c"))
-        # lastik izleri: kepenkten içeri iki şerit
-        sr = m.mat('ADD', X, m.mat('MULTIPLY', m.mat('SINE', m.mat('MULTIPLY',Z,1.3)),0.10)); iz = m.mat('MAXIMUM', m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',sr,0.74)),0.07,0.10,1.,0.), m.ara(m.mat('ABSOLUTE',m.mat('ADD',sr,0.70)),0.07,0.10,1.,0.)); dis = m.ara(m.mat('PINGPONG', m.mat('ADD', Z, m.mat('MULTIPLY', m.mat('ABSOLUTE', m.mat('SUBTRACT', m.mat('PINGPONG',sr,0.72),0.36)),0.)),0.016),0.004,0.009); iz = m.mat('MULTIPLY', m.mat('MULTIPLY',iz,m.karf(dis,0.55,1.)), m.mat('MULTIPLY', m.ara(Z,0.6,2.4), m.ara(g2,0.40,0.62))); a = m.kar(m.mat('MULTIPLY',iz,0.13), a, hx("1d1c1b"))
-        # el arabasının iki teker izi: durduğu köşeden makineye kıvrılır
-        tt = m.mat('MINIMUM',m.mat('MAXIMUM',m.mat('DIVIDE',Z,2.6),0.),1.); xc = m.mat('SUBTRACT',-0.35,m.mat('MULTIPLY',m.mat('POWER',tt,1.7),2.3)); ti = 0.
-        for of in (-0.21,0.21): ti = m.mat('MAXIMUM',ti,m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('SUBTRACT',X,xc),of)),0.012,0.022,1.,0.))
-        a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',ti,m.ara(Z,-0.2,0.7)),m.mat('MULTIPLY',m.ara(g2,0.36,0.58),m.karf(m.ara(ince,0.40,0.60),0.20,0.42))), a, hx("1f1b18"))
+        # (lastik izleri kalktı: kısa, köşeli koyu şerit ne iz ne gölge okunuyordu)
         # tebeşir karalaması (kepenge bakınca okunur): merkez x 0,30, z 1,42, 2,05 × 1,40 m; ayak ve lastikle yer yer silinmiş
         tb = m.n("ShaderNodeTexImage"); tb.image = bpy.data.images.load(B_+"tebesir.png",check_existing=True); tb.image.colorspace_settings.name = 'Non-Color'; tb.extension = 'CLIP'; tk = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',0.30+1.105,X),2.21),tk.inputs[0]); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',Z,1.10),1.51),tk.inputs[1]); m.bag(tk.outputs[0],tb.inputs[0])
         a = m.kar(m.mat('MULTIPLY', m.mat('MULTIPLY',m.ayir(tb.outputs[0])[0],m.karf(m.ara(ince,0.35,0.60),0.55,1.)), m.ara(g2,0.30,0.52,0.42,0.92)), a, hx("dedace"))
@@ -94,6 +89,16 @@ def zemin2():
         hh = m.mat('MULTIPLY', m.mat('SUBTRACT',1.,m.mat('MULTIPLY',su,0.6)), m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',mala,0.55), m.mat('MULTIPLY',ince,0.16)), m.mat('MULTIPLY', m.mat('MAXIMUM',m.mat('MULTIPLY',ct,0.35),derz),3.0)))
         return m.son(a,p,0.,hh,0.0018,bevel=0.002)
     return _bir("zemin2", f)
+def karton_yer(h="a9824f"):
+    """yere serilmiş koli kartonu: oluk izi, yağ ve ayakkabı lekesi, aşınmış kenar. Yerel x = uzun kenar"""
+    def f(m):
+        w = m.dunya; c = hx(h); d = m.ayir(m.loc); dw = m.ayir(w); ol = m.ara(m.mat('PINGPONG',d[0],0.0065),0.0022,0.0050); g = m.gur(w,3.4,6,0.6); g2 = m.gur(w,16.,5,0.62); ince = m.gur(w,120.,3)
+        a = m.kar(m.ara(g,0.34,0.70),koyu(c,0.80),acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',ol,0.10),a,koyu(c,0.55)); a = m.kar(m.ara(g2,0.52,0.76,0.,0.34),a,koyu(c,0.52)); a = m.kar(m.mat('MULTIPLY',m.ara(ince,0.55,0.75),0.22),a,koyu(c,0.45)); yg = 0.
+        for x,y_,r in ((-2.02,1.86,0.120),(-1.80,2.08,0.050),(-1.50,1.93,0.040),(-2.24,2.02,0.030),(-1.66,2.16,0.022)):
+            u_ = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('SUBTRACT',dw[0],x),2.),m.mat('POWER',m.mat('ADD',dw[1],y_),2.))); u_ = m.mat('ADD',m.mat('DIVIDE',u_,r),m.mat('MULTIPLY',m.mat('SUBTRACT',g2,0.5),1.3)); yg = m.mat('MAXIMUM',yg,m.ara(u_,0.70,1.05,1.,0.))
+        a = m.kar(m.mat('MULTIPLY',yg,0.62),a,hx("3a2a18")); a = m.kar(m.mat('MULTIPLY',m.kenar(0.006),0.45),a,acik(c,1.35))
+        return m.son(a,m.karf(yg,0.88,0.55),0.,m.mat('ADD',m.mat('MULTIPLY',ol,0.10),m.mat('MULTIPLY',g,1.0)),0.0010,bevel=0.)
+    return _bir("karton_yer"+h, f)
 def tavan2(h="8d877b"):
     """badanalı beton tavan: 60 cm kalıp ekleri belli belirsiz, rutubet halkası, boya kabarması"""
     def f(m):
@@ -116,8 +121,8 @@ def sac(h, puruz=0.44, alt_pas=1.0, cita=False):
         a = m.kar(m.ara(g,0.3,0.7),koyu(c,0.84),acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',m.ara(ak,0.50,0.75),0.38),a,hx("4a4438")); kr = m.mat('MULTIPLY',m.kir(0.030),0.8); a = m.kar(kr,a,koyu(c,0.16)); a = m.kar(m.mat('MULTIPLY',cz,0.45),a,acik(c,1.7))
         ob = m.ara(m.gur(m.olc(w,(1.,1.,0.55)),2.1,3,0.5),0.44,0.60,0.12,1.); ps = m.mat('MULTIPLY', m.mat('MULTIPLY',ob,m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.64,0.74)), m.ara(y,0.02,0.55,alt_pas,0.05)); hl = m.mat('MULTIPLY', m.mat('MULTIPLY', m.mat('MULTIPLY',ob,m.ara(m.gur(m.olc(w,(14.,14.,1.1)),1.,4,0.6),0.38,0.62,0.45,1.)), m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.58,0.74)), m.ara(y,0.03,0.70,alt_pas,0.05)); a = m.kar(m.mat('MULTIPLY',hl,0.6),a,hx("7d5230")); a = m.kar(ps,a,m.kar(g1,hx("40200f"),hx("76401f"))); a = m.kar(m.ara(y,0.05,0.55,0.42,0.),a,hx("2b261f"))
         if cita:      # kepenk: her çıtanın tonu ayrı, pas çıta diplerinde toplanır ve alttaki çıtaya akar; ortada sonradan değişmiş astarlı bir çıta
-            ph = m.mat('FRACT', m.mat('DIVIDE', m.mat('SUBTRACT',y,0.0775), 0.08625)); dip = m.ara(ph,0.,0.26,1.,0.); ob2 = m.ara(m.gur(m.olc(w,(1.2,1.2,0.9)),1.5,4,0.55),0.47,0.60)
-            a = m.kar(m.mat('MULTIPLY',m.rnd,0.34), a, koyu(c,0.62)); yeni = m.mat('MULTIPLY', m.ara(y,1.3710,1.3712), m.ara(y,1.4565,1.4567,1.,0.)); a = m.kar(m.mat('MULTIPLY',yeni,0.72), a, m.kar(g1,hx("6d7478"),hx("868b8c")))
+            ph = m.mat('FRACT', m.mat('DIVIDE', m.mat('SUBTRACT',y,0.0775), 0.08625)); dip = m.ara(ph,0.,0.26,1.,0.); ob2 = m.mat('MULTIPLY',m.ara(m.gur(m.olc(w,(1.2,1.2,0.9)),1.5,4,0.55),0.47,0.60),m.ara(m.mat('ADD',m.rnd,m.mat('MULTIPLY',m.gur(m.olc(w,(0.8,0.8,0.8)),1.,2,0.5),0.8)),0.55,1.05))
+            a = m.kar(m.mat('MULTIPLY',m.rnd,0.55), a, koyu(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.ara(m.gur(m.olc(w,(0.55,0.55,1.6)),1.,3,0.5),0.46,0.66),0.42), a, hx("7b7f6c")); yeni = m.mat('MULTIPLY', m.ara(y,1.3710,1.3712), m.ara(y,1.4565,1.4567,1.,0.)); a = m.kar(m.mat('MULTIPLY',yeni,0.72), a, m.kar(g1,hx("6d7478"),hx("868b8c")))
             ak2 = m.ara(m.gur(m.olc(w,(24.,24.,0.35)),1.,3,0.55),0.54,0.68); akin = m.mat('MULTIPLY', m.mat('MULTIPLY',ak2,m.ara(ob2,0.,1.,0.22,1.)), m.ara(ph,0.22,1.,0.,0.62)); a = m.kar(akin, a, hx("6b4427"))
             ps2 = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',dip,0.20)),0.62,0.72), m.mat('MULTIPLY',m.ara(ob2,0.,1.,0.10,1.),m.ara(dip,0.,0.5))); a = m.kar(m.mat('MULTIPLY',ps2,0.92), a, m.kar(g1,hx("3a1c0e"),hx("8a4c26"))); ps = m.mat('MAXIMUM',ps,ps2)
         return m.son(a,m.karf(ps,m.karf(g1,puruz-0.08,puruz+0.14),0.86),0.,m.mat('ADD',m.mat('MULTIPLY',ince,0.10),m.mat('MULTIPLY',ps,0.6)),0.0006,bevel=0.0025)

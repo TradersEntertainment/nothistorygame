@@ -146,7 +146,7 @@ def notlar(en):
     im,d,u = not_(340,330,MV); el(im,(36*u,120*u),"t = ?",yt(CVB,128*u),S_,-4); el(im,(40*u,226*u),"t = −40 yrs ✓" if False else ("t = now − 40" if en else "şimdi − 40"),yt(CVB,80*u),M,-2); el(im,(40*u,284*u),"(or + 40?)" if en else "ya da + 40?",yt(CVB,72*u),K,-2)
     # 4: yapılacaklar
     im,d,u = not_(380,500,KR,True); el(im,(30*u,44*u),"TO DO" if en else "YAPILACAK",yt(CVB,72*u),K,1)
-    for i,(t,v) in enumerate((("fuse 30 A",1),("tape × 3",1),("roasted chickpeas",1),("oil the shutter",0),("call the patent office",0),("save time",0)) if en else (("sigorta 30 A",1),("koli bandı × 3",1),("leblebi",1),("kepengi yağla",0),("patent dairesini ara",0),("zamanı kurtar",0))):
+    for i,(t,v) in enumerate((("fuse 30 A",1),("tape × 3",1),("roasted chickpeas",1),("oil the shutter",0),("visit the patents",0),("save time",0)) if en else (("sigorta 30 A",1),("koli bandı × 3",1),("leblebi",1),("kepengi yağla",0),("patente uğra",0),("zamanı kurtar",0))):
         y = (124+i*62)*u; d.rectangle([34*u,y-16*u,64*u,y+14*u],outline=M,width=3*S); el(im,(74*u,y),t,yt(CV,50*u if len(t) > 16 else 58*u),M,0); 
         if v: cizgi(d,[(38*u,y-4*u),(48*u,y+10*u),(74*u,y-30*u)],K,5*u,1.5*u)
     # 5: grafik
@@ -198,7 +198,7 @@ def kilim():
 ET = {}
 def ortala(p, s_, u):      # kavanoz yazısı ortalı ve kenardan pay bırakır: silindire sarılınca son harf kesiliyordu
     m = Image.new("L",(600*u,400*u),0); el(m,(120*u,200*u),s_,yt(CVB,86*u),(255,255,255),0,0.02); m = m.crop(m.getbbox())      # mürekkebin kendi sınırından ortalanır: eğik yazı sağa ve aşağı kaçıyordu
-    k = min(138*u/m.size[0],52*u/m.size[1]); m = m.resize((int(m.size[0]*k),int(m.size[1]*k)),Image.LANCZOS); p.paste((30,36,70),(int(100*u-m.size[0]/2),int(71*u-m.size[1]/2)),m)
+    k = min(152*u/m.size[0],68*u/m.size[1]); m = m.resize((int(m.size[0]*k),int(m.size[1]*k)),Image.LANCZOS); p.paste((30,36,70),(int(100*u-m.size[0]/2),int(56*u-m.size[1]/2)),m)
 def etiketler():
     """etiket.png: 3072×3072, küçük etiketlerin hepsi; yerleri etiket.json (u0,v0,u1,v1; v aşağıdan)"""
     import json; w = 3072; im = Image.new("RGB",(w,w),(120,100,70)); kon = [8,8,0]
@@ -209,7 +209,7 @@ def etiketler():
     def kart(a,b,renk,f): p = kagit(a*S,b*S,renk,0.5,0.4); f(p,ImageDraw.Draw(p),S); return p
     # kavanoz ve çekmece etiketleri
     for t in ("VİDA M4","SOMUN","PUL","RONDELA","KLEMENS","YAY","LEHİM","DİRENÇ","CIVATA","BİLYE","PABUÇ","FİŞ","PİM"):
-        def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); ortala(p,t.split()[0],u)
+        def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); ortala(p,t.split()[0],u)
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
     for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):

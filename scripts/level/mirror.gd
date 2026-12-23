@@ -109,9 +109,9 @@ void fragment() {
 		float kn = min(ek.x, ek.y);
 		float px = max(length(fwidth(p)) * 0.7, 1e-5);                // bir ekran pikselinin camdaki boyu: ince gürültü uzakta söner, kenar basamaklanmaz
 		float ince = mix(gur(p * 110.0), 0.5, smoothstep(0.0015, 0.005, px));
-		float gen = 0.07 + px * 28.0;
+		float gen = 0.13 + px * 40.0;
 		float sir = smoothstep(0.59 - gen, 0.59 + gen, gur(p * 34.0) * 0.6 + ince * 0.4 + 0.50 * (1.0 - smoothstep(0.0, 0.06, kn)) - 0.34 * smoothstep(0.015, 0.09, kn));
-		c = mix(c, vec3(0.055, 0.045, 0.035) + c * 0.18, sir * 0.85);
+		c = mix(c, vec3(0.055, 0.045, 0.035) + c * 0.18, sir * 0.62);
 		c = mix(c, c * 0.8 + vec3(0.035, 0.032, 0.026), smoothstep(0.35, 0.8, gur(p * vec2(5.0, 3.0))) * 0.35);      // el değmiş, tozlu
 		c *= vec3(0.80, 0.86, 0.84);                                  // eski sır ışığın bir kısmını yutar, parlak yer camda patlamaz
 		float pl = max(max(c.r, c.g), c.b);
