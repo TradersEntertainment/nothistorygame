@@ -131,9 +131,17 @@ def siva():
     for _ in range(330):
         x, y = z.integers(0, N, 2); damga(sam, x, y, z.random() * np.pi, z.uniform(12, 34), z.uniform(.9, 1.5), 1.)
     cat = bul(cizgi(np.zeros((N, N)), 5, 620, .85, .06, .5), .5)
-    cuk = np.clip((gur(150, 43, 1) - 2.6) * 3, 0, 1)
-    t = h + sam * 2.6e-4 - cat * 7e-4 - cuk * 6e-4
-    b = .5 + 42 * (t - bul(t, 9)) - .20 * cat - .10 * cuk + .05 * gur(4, 44, 4) + .028 * gur(90, 45, 2) + .05 * np.minimum(sam, 0)
+    r_ = np.random.default_rng(47)
+    kum = bul(r_.standard_normal((N, N)), .8); kum /= kum.std(); kum2 = bul(r_.standard_normal((N, N)), 1.8); kum2 /= kum2.std()
+    kume = np.clip(.45 + .9 * gur(4, 46, 3), 0, 1.4)
+    cuk = np.clip((gur(150, 43, 1) - 2.95 + .60 * kume) * 3, 0, 1); cuk = np.maximum(cuk, np.clip((gur(80, 48, 2) - 2.85 + .60 * kume) * 3, 0, 1)); cuk = bul(cuk, .5)
+    # kılcal ağ: kireç kabuğu kururken 3–7 cm'lik gözlere ayrılır, yalnız yer yer görünür
+    m = r_.random((130, 2)); K = np.concatenate([m + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]); Q = np.stack([Y.ravel(), X.ravel()], 1) + .010 * np.stack([gur(9, 49, 4).ravel(), gur(9, 50, 4).ravel()], 1)
+    dd = cKDTree(K).query(Q, 2)[0]; ag = np.exp(-(((dd[:, 1] - dd[:, 0]) * N / 1.5) ** 2)).reshape(N, N) * np.clip((gur(3, 51, 3) - .15) * 2.2, 0, 1) * np.clip(.65 + .5 * gur(14, 52, 2), 0, 1); ag = bul(ag, .5)
+    # badana pulu: kabuğun döküldüğü 5–25 mm'lik keskin kenarlı yer
+    k = gur(26, 53, 3) + .55 * gur(5, 54, 2); pul = np.clip((k - 1.75) * 12, 0, 1); pk = np.clip(pul - bul(pul, 2.2), 0, 1)
+    t = h + sam * 2.6e-4 - cat * 7e-4 - cuk * 7e-4 - ag * 3e-4 - pul * 4.5e-4 + (kum * .5 + kum2 * .8) * 4.5e-5
+    b = .5 + 60 * (t - bul(t, 9)) - .24 * cat - .19 * cuk - .15 * ag - .11 * pul + .10 * pk + .034 * kum + .030 * kum2 + .05 * gur(4, 44, 4) + .028 * gur(90, 45, 2) + .09 * np.minimum(sam, 0)
     return yaz(t, 1.0, b, cat)
 
 
