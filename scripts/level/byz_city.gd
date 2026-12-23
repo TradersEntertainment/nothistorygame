@@ -65,6 +65,14 @@ const BOLME_X := 18.0
 ## İç grubun yerel dikdörtgeni (saray_kok yereli = bugünkü hub yereli) ve sur parçasınınki (hub yereli)
 const IC_RECT := Rect2(-46.0, -48.0, 46.0 + BOLME_X, 70.0)
 const SUR_RECT := Rect2(BOLME_X, -48.0, 38.0 - BOLME_X, 70.0)
+## YAYA-1: dolaşan halka kapalı tören/konuşma alanları (Dressing "yaya_yok": orada doğmaz, içinden geçmez; süs eşyası aynı).
+## HUZUR_AVLU (iç mahalle yereli): taht, revak, muhafız ve erkân sıraları, heyet, konsey masası; doğu ucu x −12,5 (kuzey-güney
+## sokağı x −12'de, avlunun iki yanı z −24 ve −4'te açık kalır). KAPI_ONU (hub yereli): çıkış kapısının önü (10h heyetin
+## girişi, vedalar). Bölüm kendi alanını `yaya_yok`a ekler (add_child'dan önce; 24'ün alay yolu). Giustiniani'nin yeri
+## listede yok: çevresinde yürüyüş düğümü yok, oraya kimse giremiyor (tests/_cevre/yaya_kontrol alan=giust)
+const HUZUR_AVLU := Rect2(-33.0, -23.5, 20.5, 19.0)
+const KAPI_ONU := Rect2(25.5, -1.0, 10.5, 11.0)
+var yaya_yok: Array = []
 ## Sur yolundaki su fıçısı (6b martı kovalamacasının 5. tüneği; tepesi y 1,27) — nöbet yerinde, kodla sabit kurulur
 const FICI_POS := Vector3(21.5, 0.0, -10.5)
 var bolunmus := false
@@ -247,6 +255,7 @@ func _ready() -> void:
 			Rect2(-16.0, -62.0, 18.0, 22.0), Rect2(-29.0, -59.0, 13.0, 14.0),
 			# Ana cadde (Bölüm 24'te ikona alayının yolu, çeşmenin doğusundan kıvrılır): araba, tezgâh konmaz
 			Rect2(-2.6, -25.0, 5.2, 33.0), Rect2(-2.6, -21.5, 8.9, 11.0)],
+		"yaya_yok": [HUZUR_AVLU, KAPI_ONU] + yaya_yok,
 		"people": BYZ_PEOPLE})
 
 
@@ -290,6 +299,7 @@ func _dress_bolunmus() -> void:
 			Rect2(-2.6, -25.0, 5.2, 33.0), Rect2(-2.6, -21.5, 8.9, 11.0),
 			# doğu-batı caddesinin ağzı (G21'in iç yolu buraya bağlanır)
 			Rect2(BOLME_X - 6.0, -18.5, 6.0, 8.5)],
+		"yaya_yok": [HUZUR_AVLU] + yaya_yok,
 		"people": BYZ_PEOPLE})
 	var sx1 := (SurHub.HUB_IC_X - 3.5) if sur_yeni else 30.5
 	var sr := Rect2(BOLME_X + 0.5, -45, sx1 - BOLME_X - 0.5, 73)
@@ -297,6 +307,7 @@ func _dress_bolunmus() -> void:
 		"kok": true,
 		"reserved": [Rect2(24.0, -24.0, 12.0, 18.0), Rect2(21.0, -12.0, 13.0, 19.0), Rect2(27.0, -1.0, 9.0, 9.0),
 			Rect2(FICI_POS.x - 4.0, FICI_POS.z - 2.0, 7.0, 13.0), Rect2(BOLME_X, -18.5, 6.0, 8.5)],
+		"yaya_yok": [KAPI_ONU],
 		"people": [BYZ_PEOPLE[5], BYZ_PEOPLE[2], BYZ_PEOPLE[6]]})
 
 

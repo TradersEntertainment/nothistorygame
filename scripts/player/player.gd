@@ -1809,6 +1809,12 @@ func jump() -> void:
 		velocity.y = JUMP
 
 
+## Bakılana göre odak ve istem. Sokaktaki yabancı ("npc:crowd") bir replik/konuşma sürerken odak olmaz: istemi çıkmaz, E ona
+## gitmez (YAYA-1; görev kişileri, eşya ve kapılar etkilenmez). _istem: buranın yazdığı istem; odak gidince, bölüm kendi istemini
+## yazmadıysa silinir (focus_changed'i dinlemeyen bölümlerde — 23, 12b, 13 — "E · Konuş: Kadın" ekranda asılı kalıyordu).
+var _istem := ""
+
+
 func _update_focus() -> void:
 	var id := ""
 	if not frozen and _ray.is_colliding():
@@ -1817,13 +1823,22 @@ func _update_focus() -> void:
 			id = c.get_meta("interact_id")
 	if not frozen and zone_focus != "":
 		id = zone_focus
+	if id == "npc:crowd":
+		var h := get_tree().get_first_node_in_group("hud") as Hud
+		if h and h.yabanci_susar():
+			id = ""
 	if id != focus_id:
 		focus_id = id
 		focus_changed.emit(id)
+		var hud := get_tree().get_first_node_in_group("hud") as Hud
 		if id.begins_with("mg:") or id.begins_with("npc:") or id.begins_with("ev:"):
-			var hud := get_tree().get_first_node_in_group("hud") as Hud
 			if hud:
 				hud.set_prompt(tr("UI_PROMPT_MG_" + id.trim_prefix("mg:").to_upper()) if id.begins_with("mg:") else SideEvents.prompt(id))
+				_istem = hud.prompt_text()
+		elif _istem != "":
+			if hud and hud.prompt_text() == _istem:
+				hud.set_prompt("")
+			_istem = ""
 
 
 func horizontal_speed() -> float:

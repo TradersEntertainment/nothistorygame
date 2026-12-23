@@ -55,10 +55,41 @@ def boya(a):
     if m.any(): print("  uzak sayfa köşesi", m.sum(), "/", len(m)); a["O"] = a["O"].copy(); a["O"][m] = 15; a["UV"] = a["UV"].copy(); a["UV"][m] = a["P"][m][:, [2, 1]]/2
     a["UV2"] = None; return a
 def gur(P, f, t=0.): return .5+.5*kit15.gur(P, f, t)          # 0…1
+def kemer_ustu(a, r, lod=0):
+    """revak kemerlerinin tepesinden geçen taş sırası (y 4,535–4,740): P15'in sırası üst ve alt aralığı doğrudan birleştirdiği için derzler yatıyor, taşlar sivriliyordu.
+    Yerine dik derzli taş; kemerin üstünde alt kenarı kemer sırtını izler"""
+    c = parcalar(a); K = kat(a); P = a["P"]; n = c.max()+1; lo = np.full((n, 3), 9e9); hi = -lo; np.minimum.at(lo, c, P); np.maximum.at(hi, c, P); kk = np.zeros(n, int); kk[c] = K; I = a["I"]
+    sil = np.isin(kk, (0, 1, 2, 3)) & (np.abs(lo[:, 1]-4.535) < .03) & (np.abs(hi[:, 1]-4.739) < .03) & (lo[:, 0] > -1.9) & (np.abs((lo[:, 2]+hi[:, 2])/2) < 5.72); a = dict(a, I=I[~sil[c[I[:, 0]]]]); ag = kit15.Ag(); R, ym, y0, y1, d = 1.018, 3.62, 4.541, 4.735, .005
+    for on in (1, -1):
+        cf = kit15.Cer((-1.5+on*.28, 0, on*5.70), (0, 0, -on)); w = 11.40; us = []; u = 0.
+        for i in range(5):                                             # göz ekseni −4,8 … 4,8
+            m = 5.70+(-4.8+2.4*i); q = .43; kn = sorted(r.uniform(-.03, .03, 2)+[-.15, .15]); us += [m-q]+[m+z for z in kn]+[m+q]
+            if i < 4: g = r.uniform(.42, .58); us += [m+q+(2.4-2*q)*(j/4+r.uniform(-.02, .02)) for j in (1, 2, 3)]
+        us = [0., .42]+us+[w-.42, w]; us = sorted(us); us = [u for i, u in enumerate(us) if i == 0 or u-us[i-1] > .12]
+        alt = lambda u: (lambda z: max(y0, ym+np.sqrt(max(R*R-z*z, 0))+.010) if abs(z) < .47 else y0)(((u-5.70+6.0) % 2.4)-1.2)
+        for u0, u1 in zip(us[:-1], us[1:]): kit15.tas(ag, cf, np.array([(u0+d, alt(u0+d)), (u1-d, alt(u1-d)), (u1-d, y1), (u0+d, y1)]), r, None, lod, pah=.010, sade=True, kir=.03)
+    P, N, UV, _, K, D = ag.bir(); b = {"P": P.astype(np.float32), "N": N.astype(np.float32), "UV": UV.astype(np.float32), "UV2": None, "C": np.rint(np.clip(np.c_[np.full((len(P), 2), .5), K[:, 3], K[:, 2]], 0, 1)*255).astype(np.uint8), "O": (np.rint(K[:, 0])+32*np.rint(K[:, 1])).astype(np.float32), "I": D[:, [0, 2, 1]].astype(np.int32)}
+    print("  kemer üstü: silinen", sil.sum(), "yeni", len(D)); a = {k: v for k, v in a.items() if k != "b"}; return i3d.birlestir([a, b])
+def sakin(a, r, bol=.40):
+    """cephe örgüsü (F2 1. tur, iki eleştirmen: "taş lekeleri iri ve sert karşıtlıklı, yamalı"): koyu ve gri taşların çoğu küfekiye döner, taş taşa ton farkı kısılır, geniş bloklar ikiye bölünür.
+    Bölme: parça yatay ekseninde iki yarıya daralır; doku ölçüsü aynı kalsın diye UV parçanın kendi doğrusal eşleminden yeniden okunur"""
+    c = parcalar(a); K = kat(a); P = a["P"].astype(float); n = c.max()+1; lo = np.full((n, 3), 9e9); hi = -lo; np.minimum.at(lo, c, P); np.maximum.at(hi, c, P); s = hi-lo; w = np.maximum(s[:, 0], s[:, 2]); kk = np.zeros(n, int); kk[c] = K
+    tas = np.isin(kk, (0, 1, 2, 3)) & (lo[:, 1] > .02) & (w < 1.5) & (s[:, 1] < .75); tug = np.isin(kk, (5, 6)); u = r.random(n); yeni = kk.copy()
+    yeni[tas & (kk == 3)] = np.where(u < .30, 2, np.where(u < .50, 0, 3))[tas & (kk == 3)]; yeni[tas & (kk == 1)] = np.where(u < .22, 2, np.where(u < .40, 0, 1))[tas & (kk == 1)]
+    O = np.rint(a["O"]).astype(np.int64); O = O-K+yeni[c]; pal = O//32 % 128; O = np.where(tas[c] & (pal > 0), O-32*pal, O); C = a["C"].copy(); t = C[:, 3]/255.; t = np.where(tas[c], .42+(t-.45)*.62, np.where(tug[c], .26+t*.55, t)); C[:, 3] = np.rint(np.clip(t, 0, 1)*255); kr = C[:, 2].astype(float); C[:, 2] = np.rint(np.where(tas[c], kr*.6, kr)); a = dict(a, O=O.astype(np.float32), C=C)
+    b = np.flatnonzero(tas & (w > bol) & (s[:, 1] > .11)); ek = []; P = P.copy(); UV = a["UV"].astype(float).copy(); sirala = np.argsort(c, kind="stable"); bas = np.searchsorted(c[sirala], np.arange(n+1)); I = a["I"]; Ic = c[I[:, 0]]; Is = np.argsort(Ic, kind="stable"); Ib = np.searchsorted(Ic[Is], np.arange(n+1)); nv = len(P)
+    for i in b:
+        v = sirala[bas[i]:bas[i+1]]; e = 0 if s[i, 0] > s[i, 2] else 2; p = P[v]; A = np.c_[p, np.ones(len(v))]; X, *_ = np.linalg.lstsq(A, UV[v], rcond=None)
+        if np.abs(A@X-UV[v]).max() > .06: continue                    # yan yüzleri ayrı eşlenmiş: dokunma
+        m = lo[i, e]+w[i]*r.uniform(.40, .60); g = .006; q1, q2 = p.copy(), p.copy(); q1[:, e] = lo[i, e]+(p[:, e]-lo[i, e])*(m-g-lo[i, e])/w[i]; q2[:, e] = hi[i, e]-(hi[i, e]-p[:, e])*(hi[i, e]-m-g)/w[i]
+        P[v] = q1; UV[v] = np.c_[q1, np.ones(len(v))]@X; f = I[Is[Ib[i]:Ib[i+1]]]; ek.append((v, q2, np.c_[q2, np.ones(len(v))]@X+r.random(2), nv+np.searchsorted(np.sort(v), f), np.argsort(v), r.normal(0, .05))); nv += len(v)
+    if ek:
+        V = np.concatenate([e[0][e[4]] for e in ek]); a = {k: (np.concatenate([a[k], a[k][V]]) if isinstance(a.get(k), np.ndarray) and k in ("N", "C", "O") else a[k]) for k in a}; a["C"][len(P):, 3] = np.clip(a["C"][len(P):, 3]+255*np.concatenate([np.full(len(e[0]), e[5]) for e in ek]), 0, 255); a["P"] = np.concatenate([P]+[e[1][e[4]] for e in ek]).astype(np.float32); a["UV"] = np.concatenate([UV]+[e[2][e[4]] for e in ek]).astype(np.float32); a["I"] = np.concatenate([I]+[e[3] for e in ek]).astype(np.int32)
+    print("  sakin: taş", tas.sum(), "bölünen", len(ek), "/", len(b)); return a
 # ---------------------------------------------------------------- yapı
 def yapi():
     for k in ("k0", "k1"):
-        a = boya(topla(yerler(k), k)); e = [i3d.oku(f"{CIKTI}/{q}.i3d") for q in ("huzur_sus",) if os.path.exists(f"{CIKTI}/{q}.i3d")]; a = pay(a, e, 0., 160 if k == "k0" else 96)
+        a = sakin(kemer_ustu(boya(topla(yerler(k), k)), np.random.default_rng(12), 0 if k == "k0" else 1), np.random.default_rng(44), .52 if k == "k0" else 9.); e = [i3d.oku(f"{CIKTI}/{q}.i3d") for q in ("huzur_sus",) if os.path.exists(f"{CIKTI}/{q}.i3d")]; a = pay(a, e, 0., 160 if k == "k0" else 96)
         # dip kiri ve revak isi: yağmurun sıçradığı ilk 45 cm, tavan altında kandil isi
         P, C = a["P"], a["C"].astype(float); n = gur(P, .9); kir = C[:, 2]/255
         kir = np.clip(kir+.30*np.clip(1-P[:, 1]/.45, 0, 1)*(P[:, 1] < .5)*(.6+.8*n)+.16*kit15.ss(P[:, 1], 4.4, 5.8)*(P[:, 0] < -1.2)*(P[:, 0] > -4.6)*(P[:, 1] < 6.0)*(.5+n), 0, 1)
@@ -89,7 +120,7 @@ def zemin():
         L_ = [oku(q[0], k) for q in L]; pt = np.concatenate([np.full(len(a["P"]), e) for a, e in zip(L_, ek)]); a = boya(i3d.birlestir([i3d.tasi(a, q[1], q[2], q[3]) for a, q in zip(L_, L)])); a["ek"] = pt; a = kirp(a, a["P"][:, 0] > X0-.8); pt = a.pop("ek")
         c = parcalar(a); m = c.max()+1; K = kat(a); P = a["P"].copy(); C = a["C"].astype(float)
         rr = np.random.default_rng(7); ton = rr.normal(0, .09, m); otur = rr.normal(0, .0020, m)-np.where(rr.random(m) < .05, .005, 0); egx, egz = rr.normal(0, .0028, (2, m)); mer = np.stack([np.bincount(c, P[:, i], m) for i in range(3)], 1)/np.maximum(np.bincount(c, minlength=m), 1)[:, None]
-        ust = (P[:, 1] > -.022) & (K != 20); P[:, 1] += ust*(otur[c]+egx[c]*(P[:, 0]-mer[c, 0])+egz[c]*(P[:, 2]-mer[c, 2])); P[:, 1] = np.where(K == 20, P[:, 1], np.minimum(P[:, 1], .012)); en_ = np.full(m, -9.); np.maximum.at(en_, c, np.where(K == 20, -9., P[:, 1])); P[:, 1] += ust*np.where(en_ > -.05, np.maximum(-.008-en_, 0), 0)[c]; a["P"] = P.astype("<f4")
+        dg_ = np.isin(K, (7, 18, 19)); ust = (P[:, 1] > -.022) & (K != 20) & ~dg_; P[:, 1] += ust*(otur[c]+egx[c]*(P[:, 0]-mer[c, 0])+egz[c]*(P[:, 2]-mer[c, 2])); P[:, 1] = np.where(K == 20, P[:, 1], np.minimum(P[:, 1], .012)); en_ = np.full(m, -9.); np.maximum.at(en_, c, np.where(K == 20, -9., P[:, 1])); P[:, 1] += ust*np.where(en_ > -.05, np.maximum(-.006-en_, 0), 0)[c]; en_ = np.maximum(en_, -.006); yz = (K != 20) & (P[:, 1] > -.036) & ~dg_; P[:, 1] = np.where(yz, en_[c]+(P[:, 1]-en_[c])*.38, np.where(dg_, np.clip(P[:, 1], -.0185, -.0165), P[:, 1])); a["P"] = P.astype("<f4")
         # aşınma: meydandan tahta uzanan yol açık ve cilalı, kenarlar ve duvar dibi koyu, revak altı az tozlu
         x, z = P[:, 0], P[:, 2]; n1, n2 = gur(P, .35), gur(P, 1.6, 3.); yol = np.exp(-(z/2.3)**2)*kit15.ss(x, -3, 1); ken = kit15.ss(np.abs(z)+1.6*(n1-.5)*2, 5.0, 11)
         C[:, 3] = np.clip(C[:, 3]+255*(pt+ton[c]+.10*yol-.12*ken+.12*(n1-.5)*2), 0, 255)
@@ -98,8 +129,8 @@ def zemin():
         for i in range(6): kir += .30*np.exp(-np.maximum(np.hypot(x+1.5, z-6+2.4*i)-.40, 0)/.12)
         C[:, 2] = np.clip(kir, 0, .85)*255; a["C"] = np.rint(C).astype(np.uint8); G = [a]
         # derz dolgusu: levhaların arasını dolduran toprak ve harç; duvar dibinden ve derzden boşluk görünmez
-        nx, nz = (74, 102) if k == "k0" else (8, 10); X, Z = np.meshgrid(np.linspace(X0-.8, X1+.01, nx+1), np.linspace(Z0-.02, Z1+.02, nz+1), indexing="ij"); T = np.stack([X, 0*X, Z], -1).reshape(-1, 3); g = kit15.gur(T, 1.7); n = len(T)
-        from scipy.spatial import cKDTree; us = (K != 20) & (a["N"][:, 1].astype(float) > .9*np.abs(a["N"].astype(float)).max()) & (P[:, 1] > -.022); ag_, _j = cKDTree(P[us][:, [0, 2]]).query(T[:, [0, 2]], 10); T[:, 1] = np.clip(P[us][:, 1][_j].min(1)-.007+.0012*g, -.0165, -.010)       # dolgu en yakın levhanın üstünden 7 mm aşağıda; −0,02'deki dünya zemininin (_build_fill) hep üstünde: altından açık renk sızmaz
+        nx, nz = (34, 48) if k == "k0" else (8, 10); X, Z = np.meshgrid(np.linspace(X0-.8, X1+.01, nx+1), np.linspace(Z0-.02, Z1+.02, nz+1), indexing="ij"); T = np.stack([X, 0*X, Z], -1).reshape(-1, 3); g = kit15.gur(T, 1.7); n = len(T)
+        from scipy.spatial import cKDTree; us = (K != 20) & ~dg_ & (a["N"][:, 1].astype(float) > .9*np.abs(a["N"].astype(float)).max()) & (P[:, 1] > -.022); ag_, _j = cKDTree(P[us][:, [0, 2]]).query(T[:, [0, 2]], 10); T[:, 1] = np.clip(P[us][:, 1][_j].min(1)-.007+.0012*g, -.0165, -.010)       # dolgu en yakın levhanın üstünden 7 mm aşağıda; −0,02'deki dünya zemininin (_build_fill) hep üstünde: altından açık renk sızmaz
         i = (np.arange(nx)[:, None]*(nz+1)+np.arange(nz)).ravel(); I = np.concatenate([np.stack([i, i+nz+1, i+nz+2], 1), np.stack([i, i+nz+2, i+1], 1)])          # Godot sırası
         g2 = gur(T, 3.3, 5.); Cd = np.stack([np.full(n, 200), np.zeros(n), 110+90*g2, 60+70*gur(T, .8)], 1); G.append(dict(P=T.astype("<f4"), N=np.tile(np.array([0, 1, 0], a["N"].dtype), (n, 1)), UV=(T[:, [0, 2]]/2).astype(a["UV"].dtype), UV2=None, C=np.rint(np.clip(Cd, 0, 255)).astype(np.uint8), O=np.full(n, 18, a["O"].dtype), I=I.astype(a["I"].dtype)))
         if k == "k0":                                                     # derzlerde ot: kenarlarda ve duvar dibinde sık, yolda yok

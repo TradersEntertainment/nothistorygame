@@ -1064,7 +1064,9 @@ func at_offset(off: Vector3) -> void:
 
 ## cfg: rect (Rect2 x,z), reserved ([Rect2]), style ("byz" | "galata" | "camp"), seed, edge_gap (m),
 ## open_gap (m), open_clear (m, açık alan sayılması için dört yönde boşluk), walkers (adet), y_max (zemin üst sınırı),
-## people (Person yapılandırmaları: rastgele seçilir).
+## people (Person yapılandırmaları: rastgele seçilir),
+## yaya_yok ([Rect2], rect ile aynı yerel): tören/sahne alanları; yürüyen halk orada doğmaz, içinden geçmez (YAYA-1).
+## Yalnız YÜRÜYENLERİ süzer: süs eşyası, tohum sırası ve öteki yürüyenlerin yeri/görünüşü değişmez.
 static func auto(level: Node3D, cfg: Dictionary) -> void:
 	var d := Dressing.new(int(cfg.get("seed", 7)))
 	level.set_meta("_dressing", d)   # await sırasında nesne yaşasın
@@ -1179,10 +1181,20 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 	# Yürüyen halk
 	var count: int = int(round(float(cfg.get("walkers", 0)) * GameState.crowd()))
 	var looks: Array = cfg.get("people", [])
+	# YAYA-1: yasak alanlar dünya koordinatında (Walker global konumla çalışır); geçerli düğümler alanların dışındakiler.
+	# `--yaya-eski` (tests/_cevre/yaya_kontrol): anahtar yok sayılır (önce/sonra ölçümü)
+	var yasak: Array = []
+	if not "--yaya-eski" in OS.get_cmdline_user_args():
+		for r: Rect2 in cfg.get("yaya_yok", []):
+			yasak.append(Rect2(r.position + Vector2(o.x, o.z), r.size))
+	var acik: Array[Vector3] = nodes
+	if not yasak.is_empty():
+		acik = nodes.filter(func(q: Vector3) -> bool: return not _in(yasak, q, 0.0))
 	if count > 0 and nodes.size() > 4 and not looks.is_empty():
 		await tree.physics_frame
 		space = level.get_world_3d().direct_space_state
 		var used: Array[Vector3] = []
+		var konan: Array[Vector3] = []      # yasak alandan taşınanlar dahil gerçek başlangıçlar
 		for i in count:
 			# Başlangıç noktaları birbirinden en az 1.2 m uzakta (iki kişi aynı yerde doğup iç içe durmasın)
 			var start: Vector3 = nodes[rng.randi() % nodes.size()]
@@ -1196,8 +1208,15 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 					break
 				start = nodes[rng.randi() % nodes.size()]
 			used.append(start)
+			if not yasak.is_empty():
+				# Zar aynı düğümler üstünde atılır (tohum sırası ve ötekilerin yeri değişmesin); yasak alana düşen (ya da öyle
+				# taşınmış birinin üstüne gelen), kimsenin başlamadığı en yakın açık düğüme taşınır
+				if _in(yasak, start, 0.0) or _near(konan, start, 1.2):
+					start = _yakin_acik(acik, start, konan + used)
+				konan.append(start)
 			var w := Walker.new()
-			w.nodes = nodes
+			w.nodes = acik
+			w.yasak = yasak
 			w.seed_value = rng.randi()
 			w.space_owner = level
 			var look: Dictionary = looks[rng.randi() % looks.size()]
@@ -1210,6 +1229,18 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 				pr.carry(["crate", "basket", "sack"][rng.randi() % 3])
 			w.person = pr
 			level.add_child(w)
+
+
+## p'ye en yakın, dolu noktalardan 1,2 m uzak açık düğüm (yoksa p'nin kendisi)
+static func _yakin_acik(acik: Array[Vector3], p: Vector3, dolu: Array) -> Vector3:
+	var en := p
+	var bd := INF
+	for q in acik:
+		var d := q.distance_squared_to(p)
+		if d < bd and not _near(dolu, q, 1.2):
+			bd = d
+			en = q
+	return en
 
 
 static func _in(rects: Array, p: Vector3, pad: float) -> bool:

@@ -63,6 +63,8 @@ static func interact(id: String, hud: Hud) -> void:
 	if hud == null:
 		return
 	if id == "npc:crowd":
+		if hud.yabanci_susar():
+			return          # replik başladığı karede basılan E: yabancı konuşmanın içine girmez (YAYA-1)
 		if street_talk(hud):
 			return
 		var cs := crowd_set(hud.get_tree())

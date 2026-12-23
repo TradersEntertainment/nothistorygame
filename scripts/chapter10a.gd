@@ -11,6 +11,7 @@ extends Node3D
 ##      ya da son anda reddeder ("Ben sigortacıyım.") → 10A.2 → Bölüm 11 → 12
 ##   --autotest[=refuse|next]   (varsayılan: 10A.1)
 
+const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
 const TABLE := Vector3(0.0, 0.0, -2.0)
 const SHELVES := {"red": Vector3(-6.2, 0.0, -8.0), "blue": Vector3(0.0, 0.0, -10.6), "green": Vector3(6.2, 0.0, -8.0)}
 const SHELF_COLORS := {"red": Color("c8323a"), "blue": Color("2f5fa8"), "green": Color("3a8a4a")}
@@ -36,6 +37,7 @@ var archive: Node3D
 var _env: WorldEnvironment
 var hall: OtagHall
 var _pile: Array[MeshInstance3D] = []
+var _form_resmi: Node3D
 var _on_shelf := {}
 
 
@@ -72,6 +74,7 @@ func _ready() -> void:
 		Props.solid(archive, Vector3(0.8, 1.1, 0.5), (spec[0] as Vector3) + Vector3(0, 0.55, -0.6), Color("5a3a22"))
 		Props.box(archive, Vector3(0.6, 0.02, 0.45), (spec[0] as Vector3) + Vector3(0, 1.12, -0.55), Color("efe6cf"), Vector3(-20, 0, 0))
 		_scribes.append(sc)
+	BizansIc.arsiv(archive, _pile, DOCS, _form_resmi, TABLE.y + 0.904)
 	nihat = Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true,
 		"hair": Color("3a2a1e"), "skin": Color("ecb892")})
 	nihat.visible = false
@@ -115,11 +118,14 @@ func _make_env() -> void:
 	e.glow_intensity = 0.4
 	_env.environment = e
 	add_child(_env)
+	BizansIc.ic_ortam(e)
 
 
 ## Bizans arşivi: tavana kadar raflar, rulolar, mum ışığı, pencereden süzülen gün ışığı.
 func _build_archive() -> void:
-	GModel.on_yukle(["rulo_rafi2", "ordugah_tezgah", "arsiv_samdan", "arsiv_tavan_kandili", "arsiv_ikona", "arsiv_kursu", "arsiv_yazi_masasi", "arsiv_muhur_presi", "arsiv_belge_sandigi", "arsiv_kodeks_yigini", "arsiv_tomar_sepeti", "arsiv_harita_masasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	var bz := BizansIc.var_mi("arsiv_oda")      # F2: oda ve eşya kitten (görünüş); çarpışma, etkileşim ve lambalar burada aynen
+	if not bz:
+		GModel.on_yukle(["rulo_rafi2", "ordugah_tezgah", "arsiv_samdan", "arsiv_tavan_kandili", "arsiv_ikona", "arsiv_kursu", "arsiv_yazi_masasi", "arsiv_muhur_presi", "arsiv_belge_sandigi", "arsiv_kodeks_yigini", "arsiv_tomar_sepeti", "arsiv_harita_masasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	archive = Node3D.new()
 	add_child(archive)
 	Audio.voice_space("hall")
@@ -128,7 +134,7 @@ func _build_archive() -> void:
 	# G26b (DÜZELTME 20): oda tek üslupta: zemin `arsiv_zemin`, duvarlar `arsiv_duvar` (dokulu dörtgenler; kutular çarpışma
 	# için yerinde, ağları gizli), tavan ve kirişler ahşap; tomar rafları `rulo_rafi2` (gerçek ölçü). Doku/model yoksa
 	# bugünkü oda (oda başına ya hep ya hiç).
-	var dk := _dokulu()
+	var dk := _dokulu() or bz
 	var zb := Props.solid(a, Vector3(18, 0.2, 26), Vector3(0, -0.1, -2), Color.WHITE)
 	Props.set_pattern(zb, Color("b8a888"), "marble")
 	var duvarlar: Array = []
@@ -170,6 +176,8 @@ func _build_archive() -> void:
 				rb.get_child(0).visible = false
 				rb.scale = Vector3(0.75, 1.0, 1.0)
 				rb.position.x = side * 8.6
+				if bz:
+					continue
 				for kat in 2:
 					for yn in 2:
 						var tn: Color = [Color.WHITE, Color(0.9, 0.86, 0.8), Color(0.95, 0.92, 0.88)][(kat + yn * 2 + absi(int(z))) % 3]
@@ -228,7 +236,7 @@ func _build_archive() -> void:
 	# Masa, mühür, dosya yığını
 	var ms := Props.solid(a, Vector3(3.2, 0.9, 1.6), TABLE + Vector3(0, 0.45, 0), Color("6a4a30"))
 	# G26b: masa sehpalı ahşap tezgâh (`ordugah_tezgah` ×1,2: 2,4 × 0,87 m, üstü 0,9 m; belge yığını ve mühür üstünde)
-	if dk and GModel.koy(a, "ordugah_tezgah", TABLE, 0.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
+	if dk and (bz or GModel.koy(a, "ordugah_tezgah", TABLE, 0.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null):
 		ms.get_child(0).visible = false
 		ms.scale = Vector3(0.75, 1.0, 0.55)
 	Props.cyl(a, 0.1, 0.12, TABLE + Vector3(0.9 if dk else 1.1, 0.96, 0.3), Color("8a2b22"), Vector3.ZERO, 8)
@@ -239,7 +247,7 @@ func _build_archive() -> void:
 	# Form Z-1: çerçeveli, duvarda (Büro'nun odasındakinin aslı)
 	Props.box(a, Vector3(0.08, 1.5, 1.1), FORM_AT, Color("c8a040"))
 	if ResourceLoader.exists("res://assets/art/posters/form_z1.svg"):
-		Props.picture(a, "res://assets/art/posters/form_z1.svg", 0.9, FORM_AT + Vector3(0.06, 0, 0), Vector3(0, 90, 0))
+		_form_resmi = Props.picture(a, "res://assets/art/posters/form_z1.svg", 0.9, FORM_AT + Vector3(0.06, 0, 0), Vector3(0, 90, 0))
 	else:
 		Props.box(a, Vector3(0.02, 1.3, 0.9), FORM_AT + Vector3(0.05, 0, 0), Color("efe6cf"))
 	# Mumlar ve pencere ışığı
@@ -251,7 +259,7 @@ func _build_archive() -> void:
 	for p in mumlar:
 		# G26: duvar mumları (havada duruyordu) yerde ayaklı şamdan modeli; mum ucu aynı yükseklikte, ışık aynı
 		var smd: Node3D = null
-		if p.y > 1.2:
+		if p.y > 1.2 and not bz:
 			smd = GModel.koy(a, "arsiv_samdan", Vector3(p.x, 0, p.z), 0.0, {"uyum": "boy", "boy": p.y, "kat": "metal"})
 		if smd == null:
 			Props.cyl(a, 0.04, 0.2, p, Color("f4f1ea"), Vector3.ZERO, 6)
@@ -298,13 +306,14 @@ func _arsiv_esya(a: Node3D) -> void:
 		["arsiv_tomar_sepeti", Vector3(-7.2, 0, -6.5), 70.0, {"uyum": "boy", "boy": 0.7, "kat": "ahsap"}, Vector3(0.7, 0.7, 0.7)],
 		["arsiv_harita_masasi", Vector3(6.3, 0, 1.6), 0.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"}, Vector3(1.1, 0.9, 2.2)],
 	]
+	var bz := BizansIc.var_mi("arsiv_oda")
 	for e: Array in liste:
-		var h := GModel.koy(a, String(e[0]), e[1], float(e[2]), e[3])
+		var h: Node3D = null if bz else GModel.koy(a, String(e[0]), e[1], float(e[2]), e[3])
 		if h != null and String(e[0]) == "arsiv_tavan_kandili":
 			# zincir (r 0,02) kandilin tepesinden kirişin altına (6,5 m)
 			var ky: float = (e[1] as Vector3).y + 0.8
 			Props.cyl(a, 0.02, 6.5 - ky, Vector3((e[1] as Vector3).x, (ky + 6.5) * 0.5, (e[1] as Vector3).z), Color("3a3a3a"), Vector3.ZERO, 4)
-		if h == null or (e[4] as Vector3) == Vector3.ZERO:
+		if (h == null and not bz) or (e[4] as Vector3) == Vector3.ZERO:
 			continue
 		var bx: Vector3 = e[4]
 		var b := Props.solid(a, bx, (e[1] as Vector3) + Vector3(0, bx.y * 0.5, 0), Color.WHITE, Vector3(0, float(e[2]), 0))
@@ -398,6 +407,7 @@ func _place(shelf: String) -> void:
 		doc.global_position = _held_doc.global_position
 		_held_doc.queue_free()
 		player.hand_gesture("reach")
+	BizansIc.dosya(doc, shelf, true)
 	var tw := create_tween()
 	tw.tween_property(doc, "position", spot, _d(0.35)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	Vfx.dust(archive, spot + Vector3(0, 0.05, 0.2), 0.35)

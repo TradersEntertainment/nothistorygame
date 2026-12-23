@@ -9,9 +9,15 @@ const Gun := preload("res://scripts/world/ist/ist3d_gun.gd")
 const DOKU := {"ist_renk": ["ist_renk.png", "ist_renk.webp"], "ist_nrk": ["ist_nrk.png", "ist_nrk.webp"], "ist_ince": ["ist_ince.png", "ist_ince.png"],
 	"ist_isci": ["ist_isci.png", "ist_isci.png"], "ist_makro": ["ist_makro.png", "ist_makro.png"], "ist_palet": ["ist_palet.png", "ist_palet.png"]}
 ## Kendi süs malzemelerimiz (bizans.gdshader): ad → [kumaş mı, sallanma]
-const SUS := {"sus": [false, 0.0], "ipek": [true, 1.0], "sancak": [true, 1.0], "hali": [false, 0.0]}
+const SUS := {"sus": [false, 0.0], "ipek": [true, 1.0], "sancak": [true, 1.0], "hali": [false, 0.0], "ic_sus": [false, 0.0], "ic_sancak": [true, 0.35]}
 const YAKIN := 45.0        # k0 → k1 (m)
 const AVLU := Rect2(-31.5, -26.5, 17.5, 25.0)        # huzur avlusunun döşemesi (hub yereli x, z): avlu_diz.py X0…Z1 ile aynı
+
+## Kapalı mekân ("ic" malzemesi): ışık köşelere pişer (docs/_ajan/blender/bizans/pisir.py). COLOR.r kandil ve mum, COLOR.g pencere ve kapıdan gelen gün.
+## Lambalar yalnız kişileri ve eski eşyayı aydınlatır: kitin çizim katmanı onların dışındadır (hem gölgeli hem ucuz)
+const IC_KATMAN := 1 << 10
+const KANDIL := Vector3(2.60, 1.62, 0.86)
+const IC_GUN := {"gunduz": Vector3(1.50, 1.72, 2.05), "aksam": Vector3(1.60, 0.95, 0.70), "gece": Vector3(0.05, 0.065, 0.12)}
 
 static var kip := "gunduz"
 static var _mal := {}      # ad → ShaderMaterial
@@ -40,16 +46,16 @@ static func malzeme(ad := "kit") -> ShaderMaterial:
 			c.code = g.code.replace("cull_back", "cull_disabled")
 			g = c
 		m.shader = g
-		m.set_shader_parameter("renk", load(KOK + "doku/%s_renk.webp" % ad))
-		m.set_shader_parameter("nrk", load(KOK + "doku/%s_nrk.jpg" % ad))
+		m.set_shader_parameter("renk", load(KOK + "doku/%s_renk.webp" % ad.trim_prefix("ic_")))
+		m.set_shader_parameter("nrk", load(KOK + "doku/%s_nrk.jpg" % ad.trim_prefix("ic_")))
 		m.set_shader_parameter("kumas", 1.0 if SUS[ad][0] else 0.0)
 		m.set_shader_parameter("ruzgar", SUS[ad][1])
 		_mal[ad] = m
 		_yaz(m)
 		return m
-	m.shader = load("res://scripts/world/ist/%s.gdshader" % {"kit": "ist3d", "kumas": "ist3d_kumas"}[ad])
+	m.shader = load("res://scripts/world/ist/%s.gdshader" % {"kit": "ist3d", "ic": "ist3d", "kumas": "ist3d_kumas"}[ad])
 	for k: String in DOKU:
-		if ad == "kit" or k != "ist_isci":
+		if ad != "kumas" or k != "ist_isci":
 			m.set_shader_parameter(k, _doku(k))
 	_mal[ad] = m
 	_yaz(m)
@@ -59,6 +65,12 @@ static func malzeme(ad := "kit") -> ShaderMaterial:
 static func _yaz(m: ShaderMaterial) -> void:
 	var e: Environment = _cevre.get_ref() if _cevre != null else null
 	Gun.malzemeye(m, kip, e)
+	if m.resource_name.begins_with("bizans_ic"):
+		var gun: Vector3 = IC_GUN.get(kip, IC_GUN["gunduz"])
+		m.set_shader_parameter("gok_ust", KANDIL)
+		m.set_shader_parameter("gok_ufuk", KANDIL)
+		m.set_shader_parameter("yer_sekme", gun)
+		m.set_shader_parameter("yangin", Vector3.ZERO)
 
 
 static func _dugum(ust: Node3D, ad: String, yer: Vector3, mal: Material, bas := 0.0, son := 0.0) -> MeshInstance3D:
@@ -74,6 +86,20 @@ static func _dugum(ust: Node3D, ad: String, yer: Vector3, mal: Material, bas := 
 	n.position = yer
 	ust.add_child(n)
 	return n
+
+
+## Işığı pişmiş iç mekân parçası: lambaların dışında, ayrı katmanda
+static func _ic(ust: Node3D, ad: String, mal := "ic", son := 60.0) -> void:
+	if var_mi(ad):
+		_dugum(ust, ad, Vector3.ZERO, malzeme(mal), 0.0, son).layers = IC_KATMAN
+
+
+## Mekânın kendi lambaları kitin katmanını atlar
+static func _lamba_ayir(ust: Node3D, ilk: int) -> void:
+	for i in range(ilk, ust.get_child_count()):
+		var l := ust.get_child(i) as Light3D
+		if l != null and not (l is DirectionalLight3D):
+			l.light_cull_mask &= ~IC_KATMAN
 
 
 static func _golge(ust: Node3D, ad: String, yer: Vector3) -> void:
@@ -138,11 +164,14 @@ static func _kok(ust: Node3D, ad: String, yer: Vector3) -> Node3D:
 
 ## Tolga'nın ve Niko'nun hücresi. c: CELL_START
 static func zindan(ust: Node3D, ilk: int, c: Vector3) -> void:
-	if not var_mi("zindan_k0"):
+	if not var_mi("zindan_ic"):
 		return
 	_soy(ust, ilk)
+	_lamba_ayir(ust, ilk)
 	var kok := _kok(ust, "BizansZindan", c)
-	_dugum(kok, "zindan_k0", Vector3.ZERO, malzeme(), 0.0, 60.0)
+	_dugum(kok, "zindan_dis", Vector3.ZERO, malzeme())
+	_ic(kok, "zindan_ic")
+	_dugum(kok, "zindan_alev", Vector3.ZERO, _alev(), 0.0, 40.0)
 	_golge(kok, "zindan_g", Vector3.ZERO)
 
 
@@ -172,12 +201,15 @@ static func kancilarya(ust: Node3D, ilk: int) -> void:
 	if not var_mi("kanc_dis_k0"):
 		return
 	_soy(ust, ilk)
+	_lamba_ayir(ust, ilk)
 	var kok := _kok(ust, "BizansKancilarya", Vector3.ZERO)
 	_dugum(kok, "kanc_dis_k0", Vector3.ZERO, malzeme())
 	_golge(kok, "kanc_g", Vector3.ZERO)
-	for ad: String in ["kanc_kor", "kanc_oda_b", "kanc_oda_d"]:      # koridor · batı odaları · doğu odaları
-		if var_mi(ad):
-			_dugum(kok, ad, Vector3.ZERO, malzeme(), 0.0, 60.0)
+	for ad: String in ["kanc_kor", "kanc_oda_0", "kanc_oda_1", "kanc_oda_2", "kanc_oda_3", "kanc_oda_4", "kanc_oda_5", "kanc_oda_6"]:      # koridor · batıdan doğuya yedi oda
+		_ic(kok, ad)
+	_dugum(kok, "kanc_alev", Vector3.ZERO, _alev(), 0.0, 40.0)
+	if var_mi("kanc_gun"):
+		_dugum(kok, "kanc_gun", Vector3.ZERO, _gunluk(), 0.0, 60.0)
 
 
 ## 23: heyetin yürüdüğü yolun halısı. m: halının ortası (y zemin)
@@ -186,6 +218,58 @@ static func hali(ust: Node3D, m: Vector3) -> bool:
 		return false
 	_dugum(ust, "huzur_hali", m, malzeme("hali"), 0.0, 70.0)
 	return true
+
+
+## Kendi ortamı olan kapalı mekân (10a): kit bu ortamın pozunu kullanır
+static func ic_ortam(e: Environment) -> void:
+	if not var_mi("arsiv_oda"):
+		return
+	kip = "gunduz"
+	_cevre = weakref(e)
+	for ad: String in _mal:
+		_yaz(_mal[ad])
+
+
+## 10a arşivi (odanın yereli). yigin: masadaki dosyalar (kod tek tek gizler), resim: duvardaki belge, ust: masanın üstü (y)
+static func arsiv(ust: Node3D, yigin: Array[MeshInstance3D], renkler: Array, resim: Node3D, masa: float) -> void:
+	if not var_mi("arsiv_oda"):
+		return
+	_soy(ust, 0, [resim] + yigin)
+	_lamba_ayir(ust, 0)
+	var kok := _kok(ust, "BizansArsiv", Vector3.ZERO)
+	_ic(kok, "arsiv_oda")
+	_ic(kok, "arsiv_raf")
+	_ic(kok, "arsiv_sus", "ic_sus")
+	_ic(kok, "arsiv_ipek", "ic_sancak")
+	_dugum(kok, "arsiv_alev", Vector3.ZERO, _alev(), 0.0, 40.0)
+	if var_mi("arsiv_gun"):                                  # kafesli pencerelerin arkasındaki gün
+		_dugum(kok, "arsiv_gun", Vector3.ZERO, _gunluk())
+	for i in yigin.size():
+		dosya(yigin[i], renkler[i], false)
+		yigin[i].position.y = masa + 0.030 + i * 0.0585      # üst üste oturur
+		yigin[i].rotation.y = [0.05, -0.07, 0.03, 0.10, -0.04, 0.06][i % 6]
+
+
+## Tolga'nın dosyası: deri kaplı, kurdeleli defter. dik: rafta, sırtı üstte değil dışarıda
+static func dosya(d: MeshInstance3D, renk: String, dik: bool) -> void:
+	var ad := "arsiv_dosya_" + renk
+	if not var_mi(ad):
+		return
+	d.mesh = load(KOK + ad + ".res")
+	d.material_override = malzeme("ic")
+	d.layers = IC_KATMAN
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if dik:
+		d.basis = Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)).scaled(Vector3(0.9, 0.9, 0.9))
+
+
+## Kafesli pencerenin arkasındaki gök ışığı (saate göre)
+static func _gunluk() -> StandardMaterial3D:
+	var g := StandardMaterial3D.new()
+	g.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	g.cull_mode = BaseMaterial3D.CULL_DISABLED
+	g.albedo_color = {"gunduz": Color(0.72, 0.82, 0.92), "aksam": Color(0.85, 0.55, 0.38), "gece": Color(0.06, 0.08, 0.15)}.get(kip, Color(0.72, 0.82, 0.92))
+	return g
 
 
 static func _alev() -> StandardMaterial3D:
@@ -199,10 +283,10 @@ static func _alev() -> StandardMaterial3D:
 
 
 ## Eski parçaların görünüşünü kaldırır; gövdeleri (çarpışma), alanları, kişileri ve ışığı bırakır
-static func _soy(ust: Node3D, ilk: int) -> void:
+static func _soy(ust: Node3D, ilk: int, koru: Array = []) -> void:
 	for i in range(ust.get_child_count() - 1, ilk - 1, -1):
 		var n := ust.get_child(i)
-		if n is Person or n is Area3D or n is Light3D or n is Label3D:
+		if n is Person or n is Area3D or n is Light3D or n is Label3D or n in koru:
 			continue
 		if n is MeshInstance3D and n.get_child_count() == 0:
 			ust.remove_child(n)
