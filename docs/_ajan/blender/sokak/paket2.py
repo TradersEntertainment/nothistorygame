@@ -27,8 +27,8 @@ def kucult(y):
             if q.min() >= 0 and q.max() <= 1: d = np.round(q*65535).astype(np.uint16).tobytes(); a["componentType"] = 5123; a["normalized"] = True; a.pop("min",None); a.pop("max",None)
         cik += b"\0"*(-len(cik)%4); v["byteOffset"] = len(cik); v["byteLength"] = len(d); cik += d
     cik += b"\0"*(-len(cik)%4); j["buffers"] = [{"byteLength":len(cik)}]; h = json.dumps(j,separators=(",",":")).encode(); h += b" "*(-len(h)%4); open(y,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(h)+len(cik))+struct.pack("<I4s",len(h),b"JSON")+h+struct.pack("<I4s",len(cik),b"BIN\0")+cik)
-UZ = {"bina1b":0.26,"bina2":0.36,"bina2b":0.36,"bina3":0.26,"bina4":0.28,"bina5":0.26,"araba2":0.20,"araba3":0.20,"araba4":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
-ORTA = {"bina1b":(0.50,0.03),"bina1":(0.47,0.03),"bina3":(0.45,0.03),"bina5":(0.45,0.03),"bina4":(0.65,0.03),"bina2":(0.80,0.02),"bina2b":(0.85,0.02),"cephe":(0.90,0.),"araba":(0.95,0.),"araba2":(0.72,0.),"araba3":(0.72,0.),"araba4":(0.72,0.),"rogar":(0.80,0.),"cop":(0.90,0.),"moped":(0.90,0.),"tepe":(0.32,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
+UZ = {"bina1b":0.26,"bina2":0.36,"bina2b":0.36,"bina3":0.26,"bina4":0.28,"bina5":0.26,"araba2":0.20,"araba3":0.20,"araba4":0.20,"araba5":0.20,"agac":0.5,"agac_b":0.5}      # uzak yerlerin sade ağı (üçgen payı)
+ORTA = {"bina1b":(0.50,0.03),"bina1":(0.47,0.03),"bina3":(0.45,0.03),"bina5":(0.45,0.03),"bina4":(0.65,0.03),"bina2":(0.80,0.02),"bina2b":(0.85,0.02),"cephe":(0.90,0.),"araba":(0.95,0.),"araba2":(0.72,0.),"araba3":(0.72,0.),"araba4":(0.72,0.),"araba5":(0.72,0.),"rogar":(0.80,0.),"cop":(0.90,0.),"moped":(0.90,0.),"tepe":(0.32,0.14)}      # yakın ağ: göze görünmeyen kenar yuvarlamaları çökertilir
 def uzak(y): return y["ad"] in UZ and not ((-13.5 < y["p"][0] < 25.) if y["ad"][:4] in ("arab","agac") else (-21. < y["p"][0] < 43.))
 def pahsiz(bm):
     """pahlı kutuların (24 nokta, 26 yüz) milimetrelik pahını kaldırır: her köşenin üç noktası, üç ana yüzün kesişimine kaynar (44 → 12 üçgen). Ana yüzlerin doku ve ışık koordinatı değişmez."""

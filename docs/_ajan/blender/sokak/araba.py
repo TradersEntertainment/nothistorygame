@@ -313,7 +313,173 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
         bl.yama([[V(-0.690+1.380*i/NX,yb_(-0.690+1.380*i/NX,z0b+(z1b-z0b)*j/NZ),z0b+(z1b-z0b)*j/NZ) for j in range(NZ+1)] for i in range(NX+1)]); bl.bitir(S.z.bez("4f5a3c"),False,60,"branda",dis=(0,0.2,-1.1))
         for q in IPZ: boru([(x_,yb_(x_,q)+0.006,q) for x_ in [-0.690+1.380*i/24 for i in range(25)]],0.0065,S.z.bez("b9a57c"),6,False)
     return kasa
+def oto_yeni(ad, renk="b9c6cc", plaka="34 GTB 2026"):
+    """2020'lerin markasız elektrikli hatchback'i: yuvarlak plan, tek parça tampon, ince far, siyah tavan, beş çift kollu jant"""
+    grup(ad); by = boya2(renk); CAMG = ad+"_cam"; PS = S.z.duz("0a0b0d",0.10,gur=0.05,kir=0.15,kab=0.); PL = S.z.duz("17181a",0.62,kir=0.3); dos = S.z.bez("24272c"); GM = S.z.metal("8d9499",0.24,ok=0.05,kir=0.3)
+    zf, zr, zw, RA, HT = 2.00, -1.98, (1.27,-1.27), 0.372, 1.480
+    def W(z): return 0.880-0.045*max(0.,(z-0.9)/0.8)**2-0.055*max(0.,(-z-0.9)/0.9)**2+0.012*sum(math.exp(-((z-q)/0.36)**2) for q in zw)
+    def T(z): return 0.945-0.185*((z-0.80)/1.20)**1.7 if z > 0.80 else 0.945+0.060*yumu(0.80,-1.90,z)
+    def dip(z):
+        for q in zw:
+            u = abs(z-q)/RA
+            if u < 1.: return 0.200+(0.690-0.200)*(1-u**2.2)**(1/2.2)
+        return 0.200
+    # plan çevresi: ön orta → köşe → yan → köşe → arka orta
+    def uc(z_,rk,bow,s,n1,n2):
+        Wf = W(z_-s*rk); xk = Wf-rk
+        for _ in range(30): th = math.atan(2*bow/xk); xk = Wf-rk*(1-math.sin(th))
+        o = []
+        for i in range(n1): x = xk*i/n1; nx = 2*bow*x/xk**2; l = math.hypot(nx,1); o.append((x,z_-s*bow*(x/xk)**2,nx/l,s/l))
+        c = (xk-rk*math.sin(th),z_-s*bow-s*rk*math.cos(th)); 
+        for i in range(n2+1): t = th+(math.pi/2-th)*i/n2; o.append((c[0]+rk*math.sin(t),c[1]+s*rk*math.cos(t),math.sin(t),s*math.cos(t)))
+        return o
+    on = uc(zf,0.36,0.085,1,12,12); ark = uc(zr,0.27,0.055,-1,12,10); za, zb = on[-1][1], ark[-1][1]
+    zs = {round(q+RA*math.copysign(abs(math.cos(math.pi*i/20))**0.75,math.cos(math.pi*i/20)),4) for q in zw for i in range(21)}|{round(q,4) for q in np.linspace(zb,za,34)}; zs = sorted((q for q in zs if zb+0.01 < q < za-0.01),reverse=True); zt = [zs[0]]; [zt.append(q) for q in zs if zt[-1]-q > 0.008]
+    sut = on+[(W(q),q,1.,0.) for q in zt]+ark[::-1]; n_on, n_yan = len(on), len(on)+len(zt)
+    def kesit(c):
+        x,z,nx,nz = c; t = abs(nz)**1.4; d = dip(z)*(1-t)+0.190*t; tp = T(z); r = 0.026; R_ = []; kp = max(0.,1-(abs(z)/0.80)**4)
+        for q in (0.,0.03,0.09,0.17,0.26,0.36,0.46,0.56,0.66,0.745,0.76,0.80,0.87,0.94):
+            y = d+(tp-r-d)*q; yy = y
+            ay = 0.035*max(0.,(0.34-y)/0.15)**1.5+0.009*yumu(0.780,0.800,y)+0.060*max(0.,(y-0.80)/0.18)**1.6+0.016*kp*math.exp(-((y-0.46)/0.085)**2)
+            if nz >= 0: az = 0.050*max(0.,(0.30-y)/0.11)**1.5+0.135*max(0.,(y-0.56)/(tp-0.56))**2.2
+            else: az = 0.045*max(0.,(0.32-y)/0.13)**1.5+0.040*yumu(0.600,0.640,y)+0.055*max(0.,(y-0.66)/0.32)**1.3
+            a = ay*(1-t)+az*t; R_.append(V(x-nx*a,y,z-nz*a))
+        p = R_[-1]; e_ = V(-nx,0,-nz); k = 0.060*(1-t)+(0.115 if nz >= 0 else 0.055)*t; ust = tp-r; e0 = V(x-nx*k,ust,z-nz*k)
+        for i in range(5): th = i/4*math.pi/2; R_.append(e0+e_*(r*(1-math.cos(th)))+V(0,r*math.sin(th),0))
+        return R_
+    K = [kesit(c) for c in sut]; U = [k[-1] for k in K]
+    def son(g,mat,aci=32,ad_="p",dis=(0,0.55,0)):
+        o = g.bitir(mat,True,180,ad_); me = o.data; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); M = EBEVEYN[-1] if len(EBEVEYN) else None
+        d_ = V(*dis); gor = set()
+        for f0 in bm.faces[:]:      # her bağlı parça ayrı ayrı dışa baksın
+            if f0 in gor: continue
+            gor.add(f0); yg = [f0]; pr_ = []
+            while yg:
+                f = yg.pop(); pr_.append(f)
+                for e1 in f.edges:
+                    for f2 in e1.link_faces:
+                        if f2 not in gor: gor.add(f2); yg.append(f2)
+            t = 0.
+            for f in pr_: f.normal_update(); c_ = f.calc_center_median(); t += f.calc_area()*f.normal.dot(c_-V(0,d_.y,max(-1.6,min(1.6,c_.z*0.8))))
+            if t < 0: bmesh.ops.reverse_faces(bm,faces=pr_)
+        bm.to_mesh(me); bm.free(); return keskin(o,aci)
+    g = Ag(); g.yama(K); g.yama([[k[0],k[0]+V(-c[2]*0.026,0.,-c[3]*0.026),k[0]+V(-c[2]*0.028,0.03,-c[3]*0.028)] for k,c in zip(K,sut)]); son(g,by,34,"kasa")
+    # gövde yüzeyinden örnek: i sütun (kesirli), y yükseklik, off dışa pay
+    def yuz(i,y,off):
+        i0 = max(0,min(len(K)-2,int(i))); f = i-i0; o = []
+        for k in (i0,i0+1):
+            L = K[k]; j = next((q for q in range(len(L)-1) if L[q+1].y >= y),len(L)-2); o.append(L[j].lerp(L[j+1],max(0.,min(1.,(y-L[j].y)/max(L[j+1].y-L[j].y,1e-6)))))
+        c0, c1 = sut[i0], sut[i0+1]; n = V(ara_(c0[2],c1[2],f),0.,ara_(c0[3],c1[3],f)).normalized(); return o[0].lerp(o[1],f)+n*off
+    def ix(x,s): L = on if s > 0 else ark; k = next((q for q in range(len(L)-1) if L[q+1][0] >= x),len(L)-2); q = k+(x-L[k][0])/max(L[k+1][0]-L[k][0],1e-6); return q if s > 0 else len(sut)-1-q
+    def iz(z): return next(i+(sut[i][1]-z)/max(sut[i][1]-sut[i+1][1],1e-6) for i in range(len(sut)-1) if sut[i+1][1] <= z)
+    def yamaci(i0,i1,yf,off,mat,n=16,m=4,ad_="ek"):
+        """yf(u) -> (alt, üst); kenarı gövdeye döner"""
+        P = []
+        for a in range(n+1):
+            u = a/n; i = ara_(i0,i1,u); y0, y1 = yf(u); L = [yuz(i,ara_(y0,y1,b/m),off) for b in range(m+1)]; P.append([yuz(i,y0,-0.004)]+L+[yuz(i,y1,-0.004)])
+        P = ([[yuz(i0,p.y,-0.004) for p in P[0]]] if i0 > 0 else [])+P+([[yuz(i1,p.y,-0.004) for p in P[-1]]] if i1 < len(sut)-1 else [])      # orta dikişte kapak yok: iki yarı kaynaşır
+        gg = Ag(); gg.yama(P); return son(gg,mat,40,ad_)
+    # ---- ön yüz: ince farlar, aralarında siyah bant, alt ızgara, köşe girişleri
+    i_f, i_y = ix(0.44,1), iz(zf-0.47)
+    yamaci(i_f,i_y,lambda u: (0.655+0.030*u,0.712+0.030*u-0.024*u**6),0.004,PS,20); yamaci(i_f+0.15,i_y-1.2,lambda u: (0.700+0.026*u,0.708+0.027*u),0.0075,S.z.duz("dfe3e0",0.10,gur=0.02,kir=0.05,kab=0.),18,1)
+    for q in (0.56,0.66): i = ix(q,1); p = yuz(i,0.683,0.004); c = sut[int(i)]; torna([(0,0),(0.020,0.),(0.021,0.004),(0.018,0.006),(0,0.007)],tuple(p),S.z.duz("b9c2c8",0.06,gur=0.02,kir=0.05,kab=0.),(90,0,0),18)
+    yamaci(0,i_f,lambda u: (0.672,0.700),0.003,PS,10); yamaci(0,ix(0.60,1),lambda u: (0.262+0.02*u*u,0.400-0.03*u*u),0.003,PL,12); [yamaci(0,ix(0.58,1),lambda u,y=y: (y,y+0.007),0.010,PS,12,1) for y in (0.295,0.325,0.355)]
+    yamaci(ix(0.66,1),iz(zf-0.36),lambda u: (0.300+0.03*u,0.430-0.03*u),0.003,PL,8)
+    # ---- arka yüz: boydan boya ince stop, siyah alt tampon
+    KZ = S.z.duz("8a0f0c",0.10,gur=0.05,kir=0.12,kab=0.); i_a = iz(zr+0.46); e = len(sut)-1
+    yamaci(i_a,ix(0.36,-1),lambda u: (0.800+0.018*u,0.872-0.018*u),0.005,KZ,16); yamaci(ix(0.36,-1),e,lambda u: (0.818,0.854),0.004,KZ,8); yamaci(iz(zr+0.30),e,lambda u: (0.225,0.385),0.004,PL,16); yamaci(ix(0.62,-1),ix(0.46,-1),lambda u: (0.425,0.452),0.004,KZ,5,1)
+    # ---- marşpiyel ve çamurluk ağzı kaplaması
+    yamaci(iz(zw[0]-RA-0.004),iz(zw[1]+RA+0.004),lambda u: (0.203,0.285),0.004,PL,14)
+    for q in zw: gg = Ag(); L = [i for i in range(n_on,n_yan) if abs(sut[i][1]-q) <= RA+0.001]; gg.yama([[K[i][0]+V(-0.02,0,0),K[i][0]+V(0.006,0.001,0),K[i][0]+(V(0,0.036*max(0.,1-(abs(sut[i][1]-q)/RA)**6)+0.002,(sut[i][1]-q)/RA*0.036))+V(0.006,0,0),K[i][0]+(V(0,0.040*max(0.,1-(abs(sut[i][1]-q)/RA)**6)+0.002,(sut[i][1]-q)/RA*0.040))+V(-0.004,0,0)] for i in L]); son(gg,PL,40,"agiz")
+    # ---- kaput
+    def yeniden(L,m):
+        d = [0.]; [d.append(d[-1]+(L[i+1]-L[i]).length) for i in range(len(L)-1)]; o = []
+        for q in m: s_ = q*d[-1]; i = max(0,min(len(L)-2,next((k for k in range(len(L)-1) if d[k+1] >= s_-1e-9),len(L)-2))); o.append(L[i].lerp(L[i+1],(s_-d[i])/max(d[i+1]-d[i],1e-9)))
+        return o
+    kk = n_on-8; ic_ = min(range(n_on,n_yan),key=lambda i: abs(sut[i][1]-0.86)); m_ = [i/12 for i in range(11)]+[0.880,0.892,0.904,0.95,1.]; yan_ = yeniden(U[kk:ic_+1],[i/16 for i in range(17)]); y1 = T(0.86)+0.055
+    mrk = [V(0,ara_(U[0].y,y1,1-(1-i/16)**1.6),ara_(U[0].z,1.055,i/16)) for i in range(17)]; ustc = [mrk[-1].lerp(yan_[-1],q)+V(0,0.012*(1-q)*q*4*0.6,0.030*(1-q)*q*4) for q in m_]
+    P = coons(yeniden(U[:kk+1],m_),ustc,mrk,yan_,lambda u,v: 0.030*math.sin(math.pi*min(1,v))*(1-u*u)+0.010*yumu(0.42,0.52,u)*yumu(0.86,0.70,u)*math.sin(math.pi*v)**0.5)
+    for r_ in P: r_[12] = r_[12]+V(0,-0.012,0)
+    gg = Ag(); gg.yama(P); son(gg,by,28,"kaput",(0,-1.,1.3))
+    # ---- kabin
+    Bp = [(0.,1.030),(0.30,1.012),(0.56,0.955),(0.665,0.905),(0.725,0.845),(0.758,0.760)]; Tp = [(0.,0.330),(0.28,0.318),(0.46,0.290),(0.535,0.262),(0.572,0.225),(0.594,0.170)]
+    yanz = [(0.66,0.10,"w"),(0.45,0.02,"w"),(0.18,-0.06,"w"),(-0.10,-0.16,"w"),(-0.20,-0.235,"B0"),(-0.29,-0.31,"B1"),(-0.60,-0.58,"w"),(-0.90,-0.84,"w"),(-1.16,-1.06,"C0"),(-1.44,-1.28,"w"),(-1.66,-1.44,"w")]
+    xb = lambda z: 0.778-0.035*max(0.,(-z-0.5)/1.2)**2; xt = lambda z: 0.612-0.030*max(0.,(-z-0.2)/1.2)**2
+    Br = [(0.728,-1.775),(0.690,-1.835),(0.620,-1.872),(0.50,-1.893),(0.28,-1.915),(0.,-1.922)]; Tr = [(0.570,-1.500),(0.545,-1.545),(0.495,-1.575),(0.41,-1.590),(0.24,-1.602),(0.,-1.607)]
+    C = [(a,b,c,d,"on") for (a,b),(c,d) in zip(Bp,Tp)]+[(xb(a),a,xt(b),b,e_) for a,b,e_ in yanz]+[(a,b,c,d,"ar") for (a,b),(c,d) in zip(Br,Tr)]; nb, na, nk = len(Bp), len(Br), len(C)
+    vr = [0.,0.035,0.050,0.28,0.52,0.76,0.905,0.920,1.]
+    def yb(x,z): return T(z)+0.006+(0.052*(1-min(1.,x/0.76)**2) if z > 0.70 else 0.)
+    def yt(x,z): return HT-0.014*(x/0.6)**2-0.030*max(0.,(z+0.1)/0.45)**2-0.060*max(0.,(-z-0.5)/1.1)**2
+    G = []
+    for a,b,c,d,e_ in C: p, q = V(a,yb(a,b),b), V(c,yt(c,d),d); n = V(a*0.9,0,(b+0.4)*0.5).normalized(); G.append([p.lerp(q,k)+n*0.030*math.sin(math.pi*k) for k in vr])
+    ii = {e_:i for i,(_,_,_,_,e_) in enumerate(C)}; bos = [(0,3),(nb,ii["B0"]),(ii["B1"],ii["C0"]),(nk-4,nk-1)]
+    gg = Ag(); gg.yama(G,lambda i,j: any(a <= i < b for a,b in bos) and 2 <= j < 6)
+    tb = [q[0] for q in G]
+    def enyakin(p,L):
+        o = None
+        for a,b in zip(L,L[1:]): t = max(0.,min(1.,(p-a).dot(b-a)/max((b-a).length_squared,1e-9))); q = a.lerp(b,t); o = q if o is None or (q-p).length < (o-p).length else o
+        return o
+    gg.yama([[p,p.lerp(enyakin(p,tb[nb-2:]),0.5)+V(0,0.003,0),enyakin(p,tb[nb-2:])] for p in U[ic_:]]); son(gg,by,34,"kabin",(0,0.9,-0.4))
+    A_, B_ = yeniden(ustc,[i/8 for i in range(9)]), yeniden(tb[:nb-1],[i/8 for i in range(9)]); gg = Ag(); gg.yama([[a-V(0,0.004,0) for a in A_],[a.lerp(b,.5)-V(0,0.008,0) for a,b in zip(A_,B_)],B_]); son(gg,PL,50,"izgaralik",(0,0,0.9))
+    ust_ = [q[-1] for q in G]; H_ = []; z0, z1 = Tp[0][1]-0.24, Tr[-1][1]+0.24
+    for k in (0.,0.03,0.08,0.16,0.32,0.55,0.8,1.):
+        r_ = []
+        for p in ust_: hz = max(min(p.z,z0),z1); x, z = p.x*(1-k), ara_(p.z,hz,k); f = yumu(0,0.10,k); r_.append(V(x,p.y*(1-f)+f*(HT-0.030*max(0.,(z+0.1)/0.45)**2-0.060*max(0.,(-z-0.5)/1.1)**2)+0.026*(1-(1-k)**2.4),z))
+        H_.append(r_)
+    gg = Ag(); gg.yama(H_); son(gg,PS,40,"tavan",(0,0.6,-0.5))
+    for a,b in bos:
+        L_ = [[(G[i][j]-(V(G[i][j].x,0,G[i][j].z+0.4).normalized()*0.010)) for j in range(2,7)] for i in range(a,b+1)]
+        _g = Ag(); _g.yama(L_); grup(CAMG); _g.bitir(CAMK,True,80,"cam",dis=(0,1.0,-0.4)); grup(ad)
+        cv = [G[i][2] for i in range(a,b+1)]+[G[b][j] for j in range(3,7)]+[G[i][6] for i in range(b-1,a-1,-1)]+[G[a][j] for j in range(5,2,-1)]
+        if a == 0 or b == nk-1: yr_ = ([G[i][2] for i in range(a,b+1)]+[G[b][j] for j in range(3,7)]+[G[i][6] for i in range(b-1,a-1,-1)]) if a == 0 else ([G[i][2] for i in range(b,a-1,-1)]+[G[a][j] for j in range(3,7)]+[G[i][6] for i in range(a+1,b+1)]); tum = [yr_+[V(-p.x,p.y,p.z) for p in yr_[::-1][1:-1]]]
+        else: tum = [cv,[V(-p.x,p.y,p.z) for p in cv]]
+        for L in tum: boru([tuple(p) for p in L],0.0090,SY,6,False,kapali=True); d2 = Ag(); d2.yama([[p for p in L]+[L[0]],[p-V(p.x,0,p.z+0.4).normalized()*0.03 for p in L]+[L[0]-V(L[0].x,0,L[0].z+0.4).normalized()*0.03]]); d2.bitir(SY,False,60)
+    # orta direk ve ön direk siyah, tavan ardı kanat, yüzgeç anten
+    nn = lambda p: V(p.x*0.9,0,(p.z+0.4)*0.5).normalized()
+    for a,b in ((ii["B0"],ii["B1"]),(3,nb)): gg = Ag(); gg.yama([[G[i][j]+nn(G[i][j])*0.0035 for j in range(1,8)] for i in range(a,b+1)]); son(gg,PS,60,"direk",(0,1.0,-0.4))
+    yol = [(ust_[nk-1-i]+V(0,0.010,0.02),V(0,0,-1)) for i in range(na-1)]; yol = yol[::-1]+[(V(-p.x,p.y,p.z),n) for p,n in yol[1:]]; supur(yol,[(0.,-0.022),(0.135,-0.020),(0.150,-0.008),(0.130,0.006),(0.,0.020)],PS,"kanat")
+    gg = Ag(); gg.yama([[V(w_*0.022*(1-h/0.06)**0.6*math.sin(math.pi*min(1,t*1.0))**0.6,HT-0.060*max(0.,(1.32-0.5)/1.1)**2+0.018+h,-1.26-0.15*t-h*0.9) for h in (0.,0.02,0.04,0.055,0.06)] for w_,t in [(1,i/8) for i in range(9)]]); son(gg,PS,60,"anten",(0,1.4,-1.33))
+    # ---- kapı aralıkları, kollar, aynalar, sileceğ, şarj kapağı
+    for q,qt in ((0.735,0.93),(-0.245,-0.245),(-1.02,-1.10)):
+        L = [yuz(iz(q if y > 0.45 or q > -0.9 else q+0.10*(0.45-y)/0.2),y,-0.0008) for y in np.linspace(0.29,T(q)-0.004,14)]; [boru([(s*p.x,p.y,p.z) for p in L],0.0032,SY,5,False) for s in (-1,1)]
+    L = [yuz(i,0.292,-0.0006) for i in np.linspace(iz(0.735),iz(-0.92),16)]; [boru([(s*p.x,p.y,p.z) for p in L],0.0030,SY,5,False) for s in (-1,1)]
+    for q in (-0.13,-0.88):
+        p = yuz(iz(q),0.845,0.004); [kutu((0.012,0.024,0.170),(s*p.x,p.y,p.z),by,pah=0.005,seg=2) for s in (-1,1)]; [kutu((0.006,0.030,0.182),(s*(p.x-0.007),p.y,p.z),SY,pah=0.002,seg=1) for s in (-1,1)]
+    for s in (-1,1):
+        with ic((s*0.745,1.005,0.700),(0,-s*10,0)): boru([(0,-0.02,0),(s*0.05,0.015,0.0),(s*0.09,0.035,0)],0.013,PS,8); kutu((0.175,0.115,0.095),(s*0.150,0.060,0.012),by,pah=0.036,seg=4); kutu((0.150,0.090,0.006),(s*0.150,0.060,-0.036),PS,pah=0.02,seg=2); kutu((0.120,0.008,0.010),(s*0.165,0.040,0.060),S.z.duz("c96a1a",0.12,kir=0.2),pah=0.003)
+    for x0,x1 in ((0.10,0.56),(-0.46,-0.02)): z_ = lambda x: 1.030-0.20*(x/0.72)**2; boru([(x0,yb(abs(x0),1.0)+0.012,z_(x0)+0.010),((x0+x1)/2,yb(abs(x0+x1)/2,1.0)+0.030,z_((x0+x1)/2)-0.004),(x1,yb(abs(x1),0.95)+0.030,z_(x1)-0.010)],0.0070,SY,6)
+    p = yuz(iz(1.02),0.800,0.002) if False else None
+    # ---- plakalar
+    for sg,yp in ((1,0.500),(-1,0.700)):
+        zp = (yuz(0,yp,0.006) if sg > 0 else yuz(e,yp,0.006)).z
+        with ic((0,yp,zp),(0 if sg > 0 else 0,0 if sg > 0 else 180,0)): kutu((0.540,0.128,0.016),(0,0,-0.002),SY,pah=0.004,seg=1); kutu((0.518,0.108,0.008),(0,0,0.007),S.z.duz("e2e0d6",0.32,gur=0.04,kir=0.4),pah=0.002,seg=1); kutu((0.036,0.106,0.002),(-0.240,0,0.0115),S.z.duz("1a3a86",0.3),pah=0,seg=1); yazi(plaka,(0.018,0.,0.0118),0.078,S.z.duz("121212",0.5),0.002)
+    # ---- tekerlek: yüksek jant, beş çift kol
+    def teker(x,q,s,don):
+        yr, en = 0.325, 0.205
+        with ic((x,yr,q),(0,0 if s > 0 else 180,-90)), ic((0,0,0),(0,don,0)):
+            e_ = en/2; J = yr*0.715; pr = [(J-0.010,-e_*0.60),(J,-e_*0.85),(J+0.010,-e_*0.94),(yr*0.86,-e_*1.03),(yr*0.94,-e_*1.0),(yr*0.985,-e_*0.84),(yr*0.997,-e_*0.60)]; torna(pr+[(a,-b) for a,b in pr[::-1]],(0,0,0),KCK,n=48); [simit(yr*0.9985,0.0028,(0,e_*w_,0),ICD,n=48,m=4) for w_ in (-0.45,-0.15,0.15,0.45)]
+            torna([(J+0.003,e_*0.92),(J-0.006,e_*0.98),(J-0.016,e_*0.92),(J-0.022,e_*0.70),(J-0.026,-e_*0.30)],(0,0,0),GM,n=44); torna([(0,-e_*0.30),(J*0.99,-e_*0.30),(J*0.99,-e_*0.45),(0,-e_*0.45)],(0,0,0),ICD,n=28); torna([(0.045,e_*0.10),(J*0.72,e_*0.10),(J*0.72,e_*0.02),(0.045,e_*0.02)],(0,0,0),DSK,n=36)
+            torna([(0.052,e_*0.45),(0.050,e_*0.74),(0.040,e_*0.80),(0.026,e_*0.80),(0.024,e_*0.86),(0,e_*0.87)],(0,0,0),GM,n=28)
+            for a in range(5):
+                with ic((0,0,0),(0,72*a,0)):
+                    for k in (-1,1): boru([(0.030,e_*0.66,k*0.016),(J*0.50,e_*0.76,k*0.024),(J-0.014,e_*0.84,k*0.046)],0.0135,GM,8,ucr=0.011) if False else boru([(0.030,e_*0.66,k*0.016),(J*0.50,e_*0.76,k*0.024),(J-0.014,e_*0.84,k*0.046)],0.0135,GM,8)
+                    kutu((J*0.40,0.012,0.040),(J*0.42,e_*0.60,0),SY,pah=0.004,seg=1); silindir(0.0065,0.008,(0.036,e_*0.80,0.0),SY,n=8,pah=0)
+    [teker(s*0.762,q,s,23*q+7*s) for q in zw for s in (-1,1)]
+    # ---- alt ve iç
+    k1((1.52,0.05,1.70),(0,0.225,0),ICD,pah=0); k1((1.05,0.05,3.6),(0,0.235,0),ICD,pah=0)
+    for q in zw:
+        for s in (-1,1):
+            L = []
+            for i in range(17): t = math.pi*i/16; zq, yq = q+0.385*math.cos(t), 0.185+0.52*math.sin(t)**0.8; L.append([V(s*0.845,yq,zq),V(s*0.76,yq+0.015,zq),V(s*0.46,yq+0.015,zq)])
+            b_ = Ag(); b_.yama(L,ters=s > 0); b_.bitir(ICD,False,60); k1((0.02,0.50,0.78),(s*0.47,0.42,q),ICD,pah=0)
+    k1((1.44,0.02,2.55),(0,0.36,-0.42),GOS,pah=0); [k1((0.02,0.52,2.40),(s*0.755,0.66,-0.42),GOS,pah=0) for s in (-1,1)]; k1((1.44,0.56,0.02),(0,0.64,0.86),ICD,pah=0); k1((1.36,0.60,0.02),(0,0.66,-1.68),ICD,pah=0); k1((1.34,0.02,0.60),(0,0.93,-1.40),GOS,pah=0)
+    kutu((1.44,0.15,0.36),(0,0.905,0.68),GOS,pah=0.045,seg=3); kutu((0.30,0.17,0.016),(0.02,1.030,0.500),PS,(-10,0,0),pah=0.006)
+    with ic((0.37,0.95,0.40),(-64,0,0)): simit(0.180,0.0140,(0,0,0),SY,(0,0,0),36,8); [kutu((0.30,0.010,0.034),(0,-0.004,0),SY,(0,a,0),pah=0.004) for a in (0,)]; torna([(0,0.016),(0.050,0.010),(0.058,-0.012),(0.03,-0.05),(0.028,-0.24),(0,-0.24)],(0,0,0),SY,n=16)
+    for x,z_,w_ in ((0.37,0.02,0.50),(-0.37,0.02,0.50),(0,-0.88,1.32)):
+        with ic((x,0,z_)): kutu((w_,0.17,0.50),(0,0.50,0.05),dos,(-6,0,0),pah=0.06,seg=4); kutu((w_,0.62,0.15),(0,0.82,-0.22),dos,(-14,0,0),pah=0.06,seg=4); [kutu((0.27,0.18,0.10),(q,1.20,-0.325),dos,(-10,0,0),pah=0.045,seg=4) for q in ((0,) if w_ < 1 else (-0.40,0.40))]
+    kutu((0.22,0.060,0.022),(0,1.345,0.235),SY,(8,0,0),pah=0.010)
 def _tur(ad,renk,tur,plaka,hero=False,**k): return lambda: araba2(ad,renk,tur,plaka,hero,**k)
+S.BINA["araba5"] = lambda: oto_yeni("araba5")
 S.BINA.update({"araba":_tur("araba","7a1e19","sedan","34 MN 1453",True,ic_renk="5a4630"),"araba2":_tur("araba2","f0eee6","sedan","34 TR 1977",ic_renk="4a3a2c"),"araba3":_tur("araba3","f0eee6","steyşın","34 HK 519",ic_renk="33383f"),"araba4":_tur("araba4","f0eee6","kamyonet","34 ZT 803",ic_renk="3a332c")})
 if __name__ == "__main__":
     pass

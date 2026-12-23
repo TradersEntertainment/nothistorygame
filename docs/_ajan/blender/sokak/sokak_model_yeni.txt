@@ -256,7 +256,7 @@ void fragment() {
 		float cv = clamp(dot(cn, v), 0.0, 1.0);
 		float f = 0.055 + 0.945 * pow(1.0 - cv, 4.6);
 		vec3 yv = cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5);
-		yv /= 1.0 + max(max(yv.r, yv.g), yv.b) / 0.22;          // parlak vitrin kaportanın rengini örtmesin
+		yv /= 1.0 + max(max(yv.r, yv.g), yv.b) / 0.075;          // parlak vitrin kaportanın rengini örtmesin
 		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + yv) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
 	}
 	vec3 c = (mat_ + ay) * isik_guc + doy(isima, 1.6);
@@ -564,7 +564,7 @@ void fragment() {
 		tw += ag;
 	}
 	y /= tw;
-	y *= mix(vec3(1.0), 0.45 + film * 1.9, yag * (1.0 - w));
+	y = mix(y, (0.0016 + 0.030 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
 	y = mix(y, y / (1.0 + max(max(y.r, y.g), y.b) / 0.16), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın en çok %60'ı)
 	float em = max(min(y.r, y.b) - y.g, 0.0) * (1.0 - 0.55 * w);     // pusun eflatunu asfaltta toplanmasın: yol nötr
 	y -= vec3(em * 0.85, 0.0, em * 0.62);
@@ -572,7 +572,7 @@ void fragment() {
 	ory *= mix(yl ? 0.55 + 0.75 * nh.b : 1.0, 1.0, max(w, 1.0 - solma));      // tanelerin arası yansıtmaz
 	vec3 lk = lp.yzw * mix(yl ? 0.50 + 0.80 * nh.b : 1.0, 1.0, max(w, 1.0 - solma)) * mix(0.62, 0.42, w);
 	float yk = 1.0 - smoothstep(4.0, 11.0, uz);                       // yakında her tanede bir ışık noktası
-	if (yk * (1.0 - w) > 0.01) lk += lamba_parla(dn, nt, v, 0.17, vec3(0.045)).yzw * yk * (1.0 - w) * mix(0.30, 0.85, isl) * smoothstep(0.35, 0.62, nh.b + (tas ? 0.3 : 0.0));
+	if (yk * (1.0 - w) > 0.01) lk += lamba_parla(dn, nt, v, 0.17, vec3(0.045)).yzw * yk * (1.0 - w) * mix(0.16, 0.40, isl) * smoothstep(0.30, 0.70, nh.b + (tas ? 0.3 : 0.0));      // tek tek parlayan kum olmasın
 	if (w > 0.01) lk += lamba_parla(dn, ns, v, 0.075, vec3(0.03)).yzw * w;
 	vec3 c = (mat_ + (y * ory + doy(lk * gor, 0.55) * (1.0 - 0.95 * gl)) * ayna_guc) * isik_guc;
 	c = pusla(doy(c, 1.4), (INV_VIEW_MATRIX[3].xyz - ofs), -v, uz);
@@ -615,9 +615,9 @@ void fragment() {
 	if (r.y > 0.0) {
 		vec2 q = r.xz / (r.y + 0.16) * 0.9 + vec2(TIME * 0.0016, 0.0);
 		float b = fbm(q + 0.6 * fbm(q * 0.7));
-		float k = smoothstep(0.40, 0.74, b);
+		float k = smoothstep(0.38, 0.62, b);
 		float ince = fbm(q * 2.3 + b);
-		vec3 bul = mix(vec3(0.016, 0.021, 0.041), vec3(0.082, 0.056, 0.052), exp(-r.y * 3.2)) * (0.65 + 0.7 * ince);
+		vec3 bul = mix(vec3(0.026, 0.028, 0.050), vec3(0.128, 0.083, 0.068), exp(-r.y * 2.6)) * (0.30 + 1.25 * smoothstep(0.25, 0.70, ince));
 		c = mix(c, bul, k * 0.85 * smoothstep(0.0, 0.12, r.y));
 	}
 	c += lamba_pusu(kam, r, 90.0) * 0.8;
@@ -847,7 +847,7 @@ void fragment() {
 	}
 	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.5, UV.y) * smoothstep(1.0, 0.7, UV.y);
 	ALBEDO = mix(vec3(0.30, 0.34, 0.44), vec3(1.0, 0.72, 0.42), clamp(g * 2.0, 0.0, 1.0));
-	ALPHA = k * clamp(0.10 + g * 1.4, 0.0, 0.75);
+	ALPHA = k * clamp(0.10 + g * 1.4, 0.0, 0.75) * smoothstep(1.4, 3.6, length(dn - INV_VIEW_MATRIX[3].xyz));      // göze çok yakın damla kalın şerit gibi görünür: çizilmez
 }
 """
 
@@ -860,6 +860,7 @@ static func disari(g: Garage) -> void:
 		if not kok.is_ancestor_of(l):
 			l.light_cull_mask &= ~KATMAN
 	yagmur(g, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 1800)
+	yagmur_huzme(g)
 	var hq := haleler(g, kok)
 	# Geçen araba (Garage._drive_car sürer; yolun üstü -0,14)
 	g._car = Node3D.new()
@@ -938,6 +939,57 @@ static func yagmur(g: Node3D, kok: Node3D, yer: Vector3, kutu: Vector3, adet: in
 	ry.mesh = q
 	ry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(ry)
+
+
+## Lambanın ışık konisinde yoğunlaşan ince yağmur: tek çizim, düşüşü gölgelendiricide
+static func yagmur_huzme(g: Node3D) -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add;
+varying float gx;
+varying float uzk;
+void vertex() {
+	vec3 k = INSTANCE_CUSTOM.xyz;                    // koni içindeki yer: açı, yarıçap payı, evre
+	float t = fract(k.z + TIME * (1.55 + 0.5 * INSTANCE_CUSTOM.w));
+	float y = -0.18 - 3.9 * t;
+	float r = (0.16 + 0.42 * -y) * sqrt(k.y);
+	vec3 m = (MODEL_MATRIX * vec4(cos(k.x * 6.2832) * r, y, sin(k.x * 6.2832) * r, 1.0)).xyz;
+	vec3 b = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[3].xyz - m));
+	vec3 p = m + b * VERTEX.x + vec3(0.02, 1.0, 0.0) * VERTEX.y;
+	float d2 = y * y + r * r;
+	gx = (1.0 - k.y * 0.75) / (0.55 + d2 * 0.55) * smoothstep(1.0, 0.7, t);
+	uzk = length(INV_VIEW_MATRIX[3].xyz - m);
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
+}
+void fragment() {
+	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.4, UV.y) * smoothstep(1.0, 0.6, UV.y);
+	ALBEDO = vec3(1.0, 0.60, 0.27);
+	ALPHA = k * gx * 0.62 * smoothstep(1.4, 3.6, uzk) * smoothstep(34.0, 14.0, uzk);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	var q := QuadMesh.new()
+	q.size = Vector2(0.010, 0.26)
+	q.material = sm
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = q
+	var yer: Array[Vector3] = [Vector3(-5.35, 5.0, 5.72), Vector3(12.6, 5.0, 14.98), Vector3(-20.0, 5.0, 14.98), Vector3(28.0, 5.0, 5.72)]
+	var n := 260
+	mm.instance_count = yer.size() * n
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1453
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, Transform3D(Basis(), yer[i / n]))
+		mm.set_instance_custom_data(i, Color(rn.randf(), rn.randf(), rn.randf(), rn.randf()))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "YagmurHuzme"
+	mi.multimesh = mm
+	mi.custom_aabb = AABB(Vector3(-24, 0, 2), Vector3(56, 6, 17))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(mi)
 
 
 static func haleler(g: Node3D, kok: Node3D) -> QuadMesh:

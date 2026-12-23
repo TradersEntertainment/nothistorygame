@@ -4,7 +4,7 @@ import bpy, numpy as np, math
 import sahne2 as SH
 from kit import C4, Vector
 EN = int(sys.argv[1]) if len(sys.argv) > 1 else 3072; SPP = int(sys.argv[2]) if len(sys.argv) > 2 else 24; KAT = sys.argv[3].split(",") if len(sys.argv) > 3 else ["karsi_cephe","yakin_cephe","karsi_esya","yakin_esya"]; BY = EN*18//64
-ESYA = ("araba","araba2","araba3","araba4","agac","agac_b","lamba","cop","moped","bisiklet","kedi_a","kedi_b","kedi_c","rogar","izgara","esik")
+ESYA = ("araba","araba2","araba3","araba4","araba5","skuter","agac","agac_b","lamba","cop","moped","bisiklet","kedi_a","kedi_b","kedi_c","rogar","izgara","esik")
 for kt in KAT:
     t = time.time(); yk, tr = kt.split("_"); bpy.ops.wm.read_factory_settings(use_empty=True); SH.AG.clear(); SH.ML.clear(); sc = bpy.context.scene; ob = SH.kur(sc,(0,10),46.,tam=True,atla=("tepe",),R_ic=60.)
     for o in ob.values():
