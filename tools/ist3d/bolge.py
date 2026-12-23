@@ -316,6 +316,16 @@ if "p2" not in EKSIK:
     ASTAR = [levha(2.95, 17.0, -0.3, 18.9, -3.46), levha(-17.0, -2.95, -0.3, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
     for ad, P_, k0_ in (("alt", ("alt",), 15.0), ("ust", ("ust", "tepe"), 14.7)):
         kademeli(f"kule_{ad}", [yerinde(f"kule31_{yan}_{p}") for yan in ("sag", "sol") for p in P_], k0=k0_, grup="sur", ek=ASTAR if ad == "ust" else ())
+    # duvar dibinin toprak lekesi (katman 18) kir 0,8 ile gölgede zifiri iniyordu: kir en çok 0,30, örtme en çok 0,55; akan iz (katman 7) kir 1 → 0,65.
+    # (kamera 3'ün lacivert şeridi bundan değildi, ışıktandı: golgelendirici.py SEKME.) P2 kendi parçasında düşürünce bu satırlar boşa düşer
+    for ad in [f"{a}31_{yan}_iz" for a in ("kule", "duvar") for yan in ("sag", "sol") if f"{a}31_{yan}_iz" in PARCA]:
+        for k in ("k0", "k1"):
+            q = ag(ad, k)
+            kt = q["O"].astype(int) & 31
+            q["C"] = q["C"].copy()
+            for no, kir, ort in ((18, 76, 140), (7, 166, 255)):
+                q["C"][kt == no, 2] = np.minimum(q["C"][kt == no, 2], kir)
+                q["C"][kt == no, 3] = np.minimum(q["C"][kt == no, 3], ort)
     kademeli("sur_iz", [yerinde(a) for yan in ("sag", "sol") for a in (f"kule31_{yan}_iz", f"duvar31_{yan}_iz") if a in PARCA], "temas", k0=18.0, grup="sur")
 # ---------------------------------------------------------------- 2. kapı takımı (P3): 31o'da kanatlar açık durur
 if "p3" not in EKSIK:

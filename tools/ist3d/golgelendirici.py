@@ -8,7 +8,7 @@
 #     Gölgeli lambanın light_specular'ı 0 verilir, gölgelendirici onu SPECULAR_AMOUNT'tan tanır (P1'de sahne başına tek `lamba_golgeli` vardı).
 #   · ateş lambası gölgesizdir (maliyet) ve duvarın içinden odaya geçer: kapalı yerde (dr_l) payı kısılır.
 # Beklenen satırlardan biri P1'de değişmişse araç DURUR (sessizce yanlış yama yok).
-import sys
+import os, sys
 K, H = sys.argv[1], sys.argv[2]
 YAMA = [
     ("uniform float son = 1.0;", "uniform vec3 gunes_carpan = vec3(1.0); uniform float son = 1.0;"),
@@ -20,7 +20,13 @@ YAMA = [
 # Gerçek kömür ışığın ≈ %4'ünü yansıtır; taban dokunun kendi pürtüğüyle oynar, isin koyuluk sırası bozulmaz.
 # Gözenek: deliğin içi doku rengi × 0,50 ile zifiri nokta ("karabiber") oluyordu; taşın koyu tonunda kalır.
 TABAN = [("a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);", "a = mix(a, a * vec3(0.36, 0.31, 0.25), kr); { float kt = 0.150 + 0.060 * clamp(lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05), 0.0, 1.6); a += vec3(1.06, 1.0, 0.92) * kt * clamp(1.0 - dot(a, vec3(0.30, 0.59, 0.11)) / kt, 0.0, 1.0); }"),
-         ("(kat > 9.5 && kat < 12.5 ? 0.25 : 0.50) * gz", "(kat > 9.5 && kat < 12.5 ? 0.18 : 0.24) * gz")]
+         ("(kat > 9.5 && kat < 12.5 ? 0.25 : 0.50) * gz", "(kat > 9.5 && kat < 12.5 ? 0.18 : mix(0.24, 0.05, bk)) * gz"),
+         ("q.a = max(q.a, 0.58);", "q.a = max(q.a, mix(0.58, 0.82, bk));"),
+         ("if (kat < 13.5) { float gw =", "if (kat < 13.5) { float bk = smoothstep(0.3, -1.0, lod), gw =")]
+# Burun dibi (≤ 1,6 m): 2 mm'lik doku büyüyünce taş yüzü bulanık, gözenek kurşun deliği gibi kalıyordu (kamera 3). bk: dokunun büyütülme payı, gözeneğin koyuluğu ve kuytusu
+# onunla söner. Taş katmanlarında (0–4) mercek taneciğinin tonu ve kabartması yaklaştıkça açılır; 1,6 m'den sonra eski hâli.
+YAKIN = [("(nc.b - 0.5) * 0.25 * ig", "(nc.b - 0.5) * (kat < 4.5 ? mix(0.25, 1.10, bd) : 0.25) * ig"),
+         ("vec2 io = ahsap ?", "float bd = 1.0 - smoothstep(0.5, 1.6, uzk); if (kat < 4.5) ig *= 1.0 + 0.8 * bd; vec2 io = ahsap ?")]
 KIR = [("0.55 * (mk.b - 0.5)", "0.28 * (mk.b - 0.5)"), ("0.9 * (mk.g - 0.5)", "0.45 * (mk.g - 0.5)")]
 # Uzak sade yol (GOZ_ISIK_K5 madde 4): 25 m'den sonra taş yüzü tek doku okur (renk; uzak sayfada + kabartması). Mercek taneciği, üst mipten ton, eğim/pürüz/kuytu sayfası ve
 # 16 m'lik makro leke okunmaz: hepsi zaten mip ile ortalamasına iniyor. 19–25 m arasında ortalamaya yumuşak geçer. QO: katmanın ortalama pürüzü ve kuytusu (ist_nrk B, A; ölçüldü).
@@ -40,6 +46,9 @@ UZAK = [
      "if (kb > 0.004 && kb < 0.996 && !ut) mz = mix(textureGrad(ist_makro, dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15)).rgb, mz, up);"),
     ("hata_ayikla == 3 ? boya : Np * 0.5 + 0.5", "hata_ayikla == 3 ? boya : hata_ayikla == 4 ? vec3(step(25.0, uzk)) : Np * 0.5 + 0.5"),
 ]
+# Çok sekme: gök payı %5–15 olan dar aralıkta (sur dibi, geçit, kapı içi) yalnız ilk sekme sayılıyordu; derz ve kaldırım dibi sıfıra iniyor, renk eğrisi de sıfırı laciverte
+# çeviriyordu (kamera 3: "lacivert şerit"). Açık renkli taş yüzler arasında ışık yeniden seker: gök ufku × taş rengi + yer sekmesi, yalnız göğü az gören yüzde; derin çatlakta yarıya iner.
+SEKME = [("+ yer_sekme * skm) * mix(1.0, q.a, 0.85);", "+ yer_sekme * skm + %s * (gok_ufuk * vec3(0.60, 0.55, 0.46) + yer_sekme) * (1.0 - smoothstep(0.0, 0.5, COLOR.r * dun_o.x)) * mix(0.5, 1.0, smoothstep(0.0, 0.6, COLOR.r + COLOR.g))) * mix(1.0, q.a, 0.85);" % (os.environ.get("SEKME", "0.12")))]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
     if "düşer is_l = al" in s:                                                      # P1 ffbd2148: ortam ışığının ataması satır içi yorumun arkasında kalmıştı, gölge simsiyahtı
@@ -55,6 +64,9 @@ for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
         assert s.count(a) + s.count(b) == 1, (ad, a)
         s = s.replace(a, b)
     for a, b in TABAN:
+        assert s.count(a) == 1, (ad, a, s.count(a))
+        s = s.replace(a, b)
+    for a, b in SEKME + YAKIN:
         assert s.count(a) == 1, (ad, a, s.count(a))
         s = s.replace(a, b)
     for a, b in UZAK:
