@@ -26,7 +26,7 @@ static func kur(sahne: Node3D) -> Node3D:
 	kadin.set_activity("crouch")
 	# Kapının ağzında nöbetçi; geçidin dış ağzında eşeğini çeken hamal (ışığa karşı silüet)
 	var nobet := Soldier.new(Color("b3262d"), "stand", "bork")
-	nobet.position = Vector3(-3.72, 0, -5.2)
+	nobet.position = Vector3(-2.92, 0, -5.35)      # −3,72'de meşale başının tam üstündeydi: "külahı yanıyor" (tur V, iki göz)
 	nobet.rotation.y = _yon(nobet.position, Vector3(-0.6, 0, -14.0))
 	k.add_child(nobet)
 	nobet.equip("spear")

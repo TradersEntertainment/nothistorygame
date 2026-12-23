@@ -103,8 +103,6 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
         if ad.startswith("kapi_agiz"):
             a = kaburga.ekle(kapi_bas.ekle(a), ad)
         a = uv_onar.onar(derz.yon(derz.kes(a, ad) if ad.endswith("_k0") else a, ad), ad)
-        if grup == "ev":
-            a = ev_son.harc(a)
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
     if malzeme == "kit" and grup == "yol":                                             # nemli toprak yer lekesinin altında zifte dönüyordu (ara 11, kamera 6 ve 2): toprakta nem ≤ 10
@@ -116,7 +114,30 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
 def kule_son(a, ad):
     """3_tas'ın ön taşında kireç dokusunun kıvrık fosil çizgisi iki göze de "tel gibi" okundu (tur U): o taşın doku yeri kayar"""
     P = a["P"]; c = kaburga.parca(a, kaburga.bag(P)); T = np.unique(c[((a["O"].astype(int) & 31) < 3) & (np.abs(P - [3.63, 1.38, -4.255]) < [.12, .06, .03]).all(1)]); m = np.isin(c, T)
-    a["UV"] = a["UV"].copy(); a["UV"][m] += np.array([.31, .17], "<f4"); print("  kule_son", ad, len(T), "taşın dokusu kaydı"); return a
+    a["UV"] = a["UV"].copy(); a["UV"][m] += np.array([.31, .17], "<f4"); print("  kule_son", ad, len(T), "taşın dokusu kaydı")
+    o = a["O"].astype(int); m = ((o & 31) == 16) & (((o >> 5) & 127) == 0) & (a["C"][:, 2] == 235) & (a["C"][:, 3] == 60)      # taş çatlağı kömür katmanındaydı: "kalemle çizilmiş siyah çizgi" (tur V, iki göz); taşın kendi gölgesi rengi
+    a["C"] = a["C"].copy(); a["C"][m, 2] = 150; a["C"][m, 3] = 46; a["O"] = np.where(m, (o & ~0xFFF) | 2 | (66 << 5), o).astype(a["O"].dtype); print("  kule_son", ad, "çatlak köşesi", int(m.sum()))
+    return birlestir([a] + [kopuk(*x) for x in KOPUK]) if ad.endswith("_k0") else a
+
+
+# P2'nin kopuk köşeleri yalnız harç düzlemi bırakıyordu: iki göze de "koyu üçgen boşluk / yama" (komsu 33). Deliğe kopan yerin kaba yüzü oturur: (köşeler, dış normal)
+KOPUK = [([(3.585, 4.054, -4.248), (3.982, 3.917, -4.248), (3.577, 3.881, -4.248)], (0, 0, -1)), ([(3.487, 3.573, -4.248), (3.387, 3.586, -4.248), (3.386, 3.493, -4.248), (3.471, 3.491, -4.248)], (0, 0, -1)),
+         ([(3.302, 6.354, -4.216), (3.302, 6.386, -3.966), (3.302, 6.135, -3.976), (3.302, 5.913, -4.124), (3.302, 6.049, -4.222)], (-1, 0, 0))]
+
+
+def kopuk(K, n):
+    """deliği dolduran kırık taş: ortası çevresinden 1 cm önde, kenarı 5 cm derine iner; kendi içinde 2 halka"""
+    K, n = np.array(K, float), np.array(n, float); m = K.mean(0); r = np.random.default_rng(int(abs(m[0] * 1000 + m[1] * 100))); L = []
+    for i in range(len(K)):                                                           # kenar 4'e bölünür, kıyısı düzensiz
+        for t in np.arange(4) / 4:
+            q = K[i] * (1 - t) + K[(i + 1) % len(K)] * t; L.append(q + (m - q) * (.05 + .06 * r.random() * (t > 0)))
+    L = np.array(L); k = len(L); ic = m + (L - m) * .55 + n * (.004 + .008 * r.random((k, 1))); P = np.concatenate([L - n * .05, L, ic, [m + n * .009]]); T = []
+    for i in range(k):
+        j = (i + 1) % k; T += [(i, j, k + j), (i, k + j, k + i), (k + i, k + j, 2 * k + j), (k + i, 2 * k + j, 2 * k + i), (2 * k + i, 2 * k + j, 3 * k)]
+    T = np.array(T); g = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); ys = P[T].mean(1) - (m - n * .04); t = (g * ys).sum(1) > 0; T[t] = T[t][:, ::-1]
+    V = P[T].reshape(-1, 3); g = np.cross(V[1::3] - V[::3], V[2::3] - V[::3]); g = -np.repeat(g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12), 3, 0); N = .55 * g + .45 * n; N /= np.linalg.norm(N, axis=1, keepdims=True)
+    U = np.stack([V[:, 2] if abs(n[0]) > .5 else V[:, 0], V[:, 1]], 1) / 2 + r.random(2)
+    return {"P": V.astype("<f4"), "N": N.astype("<f4"), "UV": U.astype("<f4"), "UV2": None, "C": np.tile(np.array([148, 150, 60, 84], np.uint8), (len(V), 1)), "O": np.full(len(V), 2 | (52 << 5), "<f4"), "I": np.arange(len(V)).reshape(-1, 3).astype("<i4")}
 
 
 def yari_kosegen(L):

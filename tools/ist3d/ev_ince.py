@@ -4,7 +4,10 @@
 #  3 dudak: kopuk ağzının kalınlığı (katman 12) kum ve tuğla kırıklı harç katmanına (7) geçer: kırık kesit, kumaş kıvrımı değil.
 #  0 pah: denizlik ve sövenin 2,6 cm'lik pahı 0,8 cm'ye iner.
 #  4 kose: köşe yuvarlağının orta çizgisi yer yer 0–4 cm içeri çekilir (aşınma, kopma).
+import os
 import numpy as np
+
+P4_EGRI = os.environ.get("P4_EGRI", "1") == "1"      # P4 3adf4b03: ev kendi eğriliğiyle gelir
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
@@ -212,6 +215,8 @@ def egri(P):
 
 def egrilt(a, uz=1.7):
     """uz'dan uzun kenarlar bölünür (düz kiriş, köşe, sıva yüzü eğriyi izlesin), sonra ağ eğrilir"""
+    if P4_EGRI:                                                                       # P4'ün evi kendi eğriliğiyle geliyor (egri.py): ikinci kez bükülmez
+        return a
     if uz:
         a = bol(a, lambda b, E, w: np.ones(len(E), bool), uz)
     return {**a, "P": (a["P"].astype(float) + egri(a["P"].astype(float))).astype(a["P"].dtype)}

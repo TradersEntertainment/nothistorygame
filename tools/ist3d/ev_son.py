@@ -29,8 +29,4 @@ def uygula(a, ad):
     return {**a, "P": P, "C": C, "O": O.astype(a["O"].dtype)}
 
 
-def harc(a):
-    """derz.py'den sonra: dökük sıvanın ardındaki harcın tonu 41, kiri 134–212 idi, gölgede simsiyah çukur. Ton 116'ya açılınca harcın kırmızı-gri tanesi "granit" okundu
-    (tur U, iki gözde −0,5): tanesiz kaba sıva katmanı, sıcak orta kahve (harç paletiyle güneşte lavanta beyazı çıkıyordu)"""
-    O = a["O"].astype(int); m = ((O & 31) == 7) & (((O >> 5) & 127) == 53) & (a["C"][:, 3] < 70); C = a["C"].copy(); C[m, 3] = 92; C[m, 2] = np.clip(C[m, 2], 60, 96)
-    return {**a, "C": C, "O": np.where(m, (O & ~0xFFF) | 11 | (62 << 5), O).astype(a["O"].dtype)}
+# Dökük sıvanın ardındaki harca iki kez dokunuldu (ara 13 açık ton, ara 14 düz kaba sıva); ikisi de iki gözde 4_cephe'yi geriletti (−0,5 ve −1). P4'ün harcı olduğu gibi kalır.

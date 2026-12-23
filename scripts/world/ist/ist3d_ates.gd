@@ -23,7 +23,7 @@ const MESALE_ALEV := [[Vector3(0, 0, 0), 0.82, 0.0], [Vector3(0.06, 0, 0.04), 0.
 ## Dumanın gölgede kalan yanına gök payı: gece sütun yıldızlı göğün önünde hacimsiz kara delik gibi duruyordu (ara 12a)
 const DUMAN_GOK := {"gece": 0.40, "gunduz_duman": 0.16, "gunduz": 0.16, "aksam": 0.12}
 ## Dumanın örtmesi: gece taş kulenin önünde kara oyuk, gündüz katı pamuk okunuyordu (tur U, iki göz)
-const DUMAN_ORT := {"gece": 0.62, "aksam": 0.86}
+const DUMAN_ORT := {"gece": 0.75, "aksam": 0.92}
 ## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.
 ## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği, lambanın caddeye payı m]
 const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 3.4, 0.60, -1.05]]
