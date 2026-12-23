@@ -8,8 +8,8 @@ import kenar
 Image.MAX_IMAGE_PIXELS = None
 HED = os.environ.get("HED", "/home/user/nothistorygame/assets/models/g/mekan_b1/")
 OLUK = {"oda": 0.80, "mob": 0.55}
-NORMAL_BOY = {"oda": 2048, "mob": 2048, "zemin": 2048, "duvar": 2048, "yer": 1024, "esya": 3072}
-INCE = {"oda": 1536, "mob": 1024, "duvar": 512}      # ince adası içeri çekilen parçalar ve ışık dokusunun boyu (kenar.py); yazılı küçük eşyaya dokunulmaz
+NORMAL_BOY = {"oda": 2048, "mob": 2048, "zemin": 2048, "duvar": 2048, "yer": 1024, "esya": 2048}
+INCE = {"oda": 1280, "mob": 1024, "duvar": 512}      # ince adası içeri çekilen parçalar ve ışık dokusunun boyu (kenar.py); yazılı küçük eşyaya dokunulmaz
 GOLGE = float(os.environ.get("GOLGE", "0.10"))
 KAY = os.environ.get("KAY", "/root/is/blender/")
 
@@ -214,7 +214,7 @@ def main():
                     s_ = np.asarray(Image.open(gl).convert("L").resize(im.size, Image.BICUBIC)).astype(np.float32) / 255
                     im = Image.merge("RGB", (Image.fromarray((np.asarray(r_).astype(np.float32) * (GOLGE + (1 - GOLGE) * s_) + 0.5).astype(np.uint8)), g_, b_))
                 y = h + ad + "_" + hed + ".jpg"
-                im.save(y, quality=q, subsampling=0)
+                im.save(y, quality=88 if yer == "buro" and tur == "renk" and ad != "esya" else q, subsampling=0)
                 imp(y, DOKU % (2, "false", nm))
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
