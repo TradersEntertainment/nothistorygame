@@ -503,7 +503,7 @@ static func _ova_ot(ebeveyn: Node3D, m: Vector3, yuk: Callable, siper: bool) -> 
 	r.seed = 1722
 	var yol := _siper_yol()
 	var xs: Array[Transform3D] = []
-	for i in 6400:
+	for i in 2700:
 		var p := Vector2(r.randf_range(-58, 58), r.randf_range(-46, 34))
 		if Rect2(-15.5, -14, 31, 31).has_point(p) or r.randf() > 1.15 - p.length() / 62.0:
 			continue
@@ -600,6 +600,19 @@ static func _seyrelt(m: Mesh, h: float) -> ArrayMesh:
 	return st.commit()
 
 
+## Ovaya serpilen parçanın seyrek ağı: 20 m'den yakından görülmez
+static func _uzak_ag(kume: String, parca: String) -> Mesh:
+	var ad := "uzak_" + parca
+	if not _ag.has(ad):
+		var a := ag(kume, parca)
+		if a == null:
+			return null
+		var b := a.get_aabb().size
+		var orta := b.x + b.y + b.z - maxf(b.x, maxf(b.y, b.z)) - minf(b.x, minf(b.y, b.z))
+		_ag[ad] = a if parca in ["SepetUzak", "Ok"] else _seyrelt(a, orta * (0.27 if kume == "bat_depo" else 0.55))
+	return _ag[ad]
+
+
 static func ova_siper(ebeveyn: Node3D, m: Vector3, yuk: Callable) -> void:
 	if not var_mi():
 		return
@@ -613,7 +626,7 @@ static func ova_siper(ebeveyn: Node3D, m: Vector3, yuk: Callable) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
-	var N := int(boy / 0.8)
+	var N := int(boy / 1.05)
 	for i in N + 1:
 		var s := boy * i / N
 		var p := c.sample_baked(s)
@@ -668,7 +681,7 @@ static func ova_siper(ebeveyn: Node3D, m: Vector3, yuk: Callable) -> void:
 			continue
 		var ad := "siper_kisi%d" % k
 		if not _ag.has(ad):
-			_ag[ad] = _seyrelt(tam, 0.055)
+			_ag[ad] = _seyrelt(tam, 0.115)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -699,30 +712,29 @@ static func _ova_dokuntu(ebeveyn: Node3D, m: Vector3, yuk: Callable, siper := fa
 	r.seed = 291453
 	# öbek öbek: tek tek serpilmiş görünmesin
 	var obek: Array[Vector2] = [Vector2(24, -23), Vector2(-21, -27), Vector2(37, -33), Vector2(17, -36), Vector2(54, -25), Vector2(-43, -25), Vector2(31, -49), Vector2(4, -47), Vector2(66, -45), Vector2(-60, -48)]
-	for q: Array in [["bat_sepet", "SepetUzak", 21, 0.85, 1.05], ["bat_depo", "KirintiTasA", 34, 2.2, 4.6], ["bat_depo", "IriGulleB", 11, 0.8, 1.0], ["bat_sepet", "KazikA", 22, 0.8, 1.15],
-			["bat_sepet", "Ok", 70, 1.0, 1.25], ["bat_sepet", "Kalas", 18, 0.7, 1.2], ["bat_depo", "KirintiTasB", 60, 4.0, 10.0]]:
-		var a := ag(q[0], q[1])
+	var yig := {}                          # küme → birleşik ağ: yedi çoklu çizim iki çizime iner
+	for q: Array in [["bat_sepet", "SepetUzak", 10, 0.85, 1.05], ["bat_depo", "KirintiTasA", 34, 2.2, 4.6], ["bat_depo", "IriGulleB", 11, 0.8, 1.0], ["bat_sepet", "KazikA", 13, 0.8, 1.15],
+			["bat_sepet", "Ok", 16, 1.0, 1.25], ["bat_sepet", "Kalas", 14, 0.7, 1.2], ["bat_depo", "KirintiTasB", 60, 4.0, 10.0]]:
+		var a := _uzak_ag(q[0], q[1])
 		if a == null:
 			continue
+		var xs: Array[Transform3D] = []
+		xs.resize(int(q[2]))
 		# siperin sırtına dikilenler: [yol payı, yana kayma, dönüş, eğim]
 		var dik: Array = []
 		if siper:
 			match String(q[1]):
 				"SepetUzak":
-					for t: float in [0.270, 0.285, 0.301, 0.405, 0.421, 0.548, 0.563, 0.579, 0.690, 0.706, 0.812]:
+					for t: float in [0.270, 0.285, 0.405, 0.421, 0.548, 0.563, 0.690, 0.706]:
 						dik.append([t, -1.75, r.randf() * TAU, r.randf_range(-0.09, 0.09), 0.55])
 				"KazikA":
 					for t: float in [0.18, 0.245, 0.375, 0.392, 0.445, 0.525, 0.665, 0.72, 0.785]:
 						dik.append([t, -1.0, r.randf() * TAU, r.randf_range(-0.18, 0.18), 0.45])
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = a
-		mm.instance_count = int(q[2]) + dik.size()
 		for i in dik.size():
 			var d := (yol.sample_baked(yb * dik[i][0] + 0.3) - yol.sample_baked(yb * dik[i][0] - 0.3)).normalized()
 			var p := yol.sample_baked(yb * dik[i][0]) + Vector3(-d.z, 0, d.x) * float(dik[i][1])
 			p.y = float(yuk.call(m.x + p.x, m.z + p.z)) - m.y + float(dik[i][4])
-			mm.set_instance_transform(int(q[2]) + i, Transform3D(Basis(Vector3.UP, dik[i][2]) * Basis(Vector3.RIGHT, dik[i][3]) * Basis.from_scale(Vector3(0.92, 0.70, 0.92) if q[1] == "SepetUzak" else Vector3.ONE), p))
+			xs.append(Transform3D(Basis(Vector3.UP, dik[i][2]) * Basis(Vector3.RIGHT, dik[i][3]) * Basis.from_scale(Vector3(0.92, 0.70, 0.92) if q[1] == "SepetUzak" else Vector3.ONE), p))
 		for i in int(q[2]):
 			var o: Vector2 = obek[(i * 5 + int(q[2])) % obek.size()]
 			var p := o + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.8, 6.5)
@@ -748,13 +760,16 @@ static func _ova_dokuntu(ebeveyn: Node3D, m: Vector3, yuk: Callable, siper := fa
 					y += 0.02
 				"Ok":          # surdan atılmış oklar: hepsi mevziye doğru yatık saplı
 					b = Basis(Vector3.UP, r.randf_range(-0.5, 0.5)) * Basis(Vector3.RIGHT, r.randf_range(-0.9, -0.4))
-			mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * s), Vector3(p.x, y - m.y, p.y)))
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "Ova" + String(q[1])
-		mi.multimesh = mm
-		mi.material_override = malzeme(q[0])
-		mi.visibility_range_end = 220.0
-		ebeveyn.add_child(mi)
+			xs[i] = Transform3D(b.scaled(Vector3.ONE * s), Vector3(p.x, y - m.y, p.y))
+		if not yig.has(q[0]):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			yig[q[0]] = st
+		for x: Transform3D in xs:
+			(yig[q[0]] as SurfaceTool).append_from(a, 0, x)
+	for k: String in yig:
+		var mi := _ekle(ebeveyn, (yig[k] as SurfaceTool).commit(), malzeme(k), "OvaDokuntu_" + k)
+		mi.visibility_range_end = 260.0
 		mi.position = m
 	# asılı duman
 	var dm := MultiMesh.new()
@@ -772,9 +787,9 @@ static func _ova_dokuntu(ebeveyn: Node3D, m: Vector3, yuk: Callable, siper := fa
 		var p := Vector2(r.randf_range(-120, 150), r.randf_range(-104, -62))
 		if i < 8:
 			p = Vector2(-38.0 - 13.0 * (i / 2), r.randf_range(-14, -4)) if i % 2 else Vector2(38.0 + 13.0 * (i / 2), r.randf_range(-14, -4))
-		var en := r.randf_range(15, 30)
-		dm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(en, en * r.randf_range(0.28, 0.42), 1)), Vector3(p.x, float(yuk.call(m.x + p.x, m.z + p.y)) - m.y + r.randf_range(1.6, 4.2), p.y)))
-		dm.set_instance_custom_data(i, Color(float(i % 4), r.randf(), r.randf_range(0.16, 0.34), 0))
+		var en := r.randf_range(12, 24)         # yassı şeritler surun dibini cetvelle siliyordu: daha az, daha topak
+		dm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(en, en * r.randf_range(0.50, 0.75), 1) if i < 16 else Vector3.ZERO.max(Vector3.ONE * 0.001)), Vector3(p.x, float(yuk.call(m.x + p.x, m.z + p.y)) - m.y + r.randf_range(1.6, 4.2), p.y)))
+		dm.set_instance_custom_data(i, Color(float(i % 4), r.randf(), r.randf_range(0.12, 0.26), 0))
 	var di := MultiMeshInstance3D.new()
 	di.name = "AsiliDuman"
 	di.multimesh = dm
@@ -806,7 +821,7 @@ void fragment() {
 	vec2 k = vec2(mod(ek.x, 2.0), floor(ek.x * 0.5));
 	float a = textureLod(renk, (clamp(UV, 0.06, 0.94) + k) * 0.5, 3.5).a;
 	vec2 c = abs(UV - 0.5) * 2.0;
-	a *= (1.0 - smoothstep(0.55, 1.0, c.x)) * (1.0 - smoothstep(0.5, 1.0, c.y));
+	a *= mix(1.0 - smoothstep(0.25, 1.0, length(UV - 0.5) * 2.0), (1.0 - smoothstep(0.55, 1.0, c.x)) * (1.0 - smoothstep(0.5, 1.0, c.y)), ek.w);
 	float gc = clamp((is_t0.y - 1.0) * 4.0, 0.0, 1.0);          // gece: kendi ışığı yok, sisin renginde ince bir perde
 	vec3 toz = mix(vec3(1.0), vec3(1.30, 1.06, 0.76), ek.w);          // w: toprak tozu, 0: barut
 	ALBEDO = cik(mix((is_ust.rgb * 0.95 + is_alt.rgb * 0.35) * toz, is_sis.rgb * 0.75, gc) * is_t0.x);
@@ -967,12 +982,36 @@ float ot_payi(vec2 q, vec4 m, vec3 b, float l1, float l3) {
 	}
 	return y * (1.0 - smoothstep(0.25, 0.75, b.r) * 0.92) * (1.0 - clamp(m.g * 1.4, 0.0, 1.0)) * (1.0 - clamp(m.a * 1.5, 0.0, 1.0));
 }
+// Ot öbekleri: her gözde bir öbek, yaprakları ortadan dışa açılır; dibi koyu, ucu açık. x örtme, y dip-uç, z öbeğin rengi, w güneş yanı
+vec4 obek_ot(vec2 q, float hc, float pay, float px) {
+	vec4 s = vec4(0.0);
+	float us = -1.0;
+	vec2 h = floor(q / hc - 0.5);
+	for (int j = 0; j < 2; j++) { for (int i = 0; i < 2; i++) {
+		vec2 c = h + vec2(float(i), float(j));
+		float r1 = hs1(c), r2 = hs1(c + 17.3);
+		if (r1 > pay * 1.3) { continue; }
+		vec2 d = q / hc - c - 0.5 - (vec2(hs1(c + 5.1), hs1(c + 9.7)) - 0.5) * 0.55;
+		float R = mix(0.40, 0.72, r2) * (0.55 + 0.45 * pay);
+		float ds = length(d) / R;
+		if (ds > 1.0) { continue; }
+		float say = 15.0 + floor(r2 * 8.0);                                  // sap sayısı; her sapın boyu ayrı
+		float ac = (atan(d.y, d.x) / 6.2831853 + 0.5) * say + ds * mix(-0.8, 0.8, r1);
+		float yp_ = 1.0 - abs(fract(ac) - 0.5) * 2.0;
+		float sb = mix(0.45, 1.0, hs1(vec2(mod(floor(ac), say), r1 * 91.0)));
+		float aa = clamp(px / (hc * R), 0.05, 0.6);
+		float k = 1.0 - smoothstep(-aa, aa, ds - sb * mix(0.35, 1.0, smoothstep(0.0, 0.9, yp_)));
+		float yk = (1.0 - ds) + r2 * 0.35;
+		if (k > 0.02 && yk > us) { us = yk; s = vec4(max(k, s.x), clamp(ds * 0.80 + 0.30 * yp_ + 0.25 * sb - 0.22, 0.0, 1.0), r2, dot(d / R, vec2(-0.64, 0.77))); }
+	} }
+	return s;
+}
 float leke(vec2 p, float kt) { return clamp((textureLod(katman, vec3(p, kt), 5.0).a - 0.47) * 4.2 + 0.5, 0.0, 1.0); }
 void ornek(vec2 p, float k, float w, out vec4 c, out vec2 n) {
 	const mat2 D = mat2(vec2(0.7986, 0.6018), vec2(-0.6018, 0.7986));
 	vec2 q = D * p;
 	vec3 u1 = vec3(p / 2.1, k), u2 = vec3(q / 2.7 + 0.37, k);
-	const float NET = -0.85;                 // yatık bakışta doku erken küçülüp taşları yana sürülmüş gibi bulandırıyordu
+	const float NET = -0.60;                 // yatık bakışta doku erken küçülüp taşları yana sürülmüş gibi bulandırıyordu
 	vec4 c1 = texture(katman, u1, NET), c2 = texture(katman, u2, NET);
 	w = smoothstep(0.32, 0.68, w + (c2.a - c1.a) * 0.55 * (1.0 - abs(w * 2.0 - 1.0)));      // iki örnek yükseklikle ayrılır, ortalamada erimez
 	c = mix(c1, c2, w);
@@ -1012,9 +1051,9 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	// 2. ezilmiş toprak: çakılı gömülmüş, sıkışmış, çatlaklı
 	ornek(p * 0.80, 1.0, w, t, tn);
 	k = smoothstep(0.32, 0.68, b.r * 1.08 + (0.5 - c.a) * 0.50) * (1.0 - yam);
-	c.rgb = mix(c.rgb, t.rgb * vec3(1.92, 1.74, 1.54), k * 0.86); c.a = mix(c.a, 0.45 + 0.3 * t.a, k * 0.75); nn = mix(nn, tn * 1.1, k * 0.85);
+	c.rgb = mix(c.rgb, t.rgb * vec3(1.66, 1.50, 1.32), k * 0.86); c.a = mix(c.a, 0.45 + 0.3 * t.a, k * 0.75); nn = mix(nn, tn * 1.1, k * 0.85);
 	c.rgb = mix(parlak(c.rgb) * vec3(1.05, 1.0, 0.93), c.rgb, 0.66);
-	c.rgb *= mix(0.66, 1.13, smoothstep(0.26, 0.66, c.a));      // taş ve kesek araları koyu: doku uzaktan da taneli okunsun
+	c.rgb *= mix(0.74, 1.05, smoothstep(0.26, 0.66, c.a));      // taş ve kesek araları koyu: doku uzaktan da taneli okunsun
 	// 3. büyük biçimler: boyanmış ton
 	float kn = kip > 1.5 ? max(smoothstep(0.10, 0.85, renk_k.a), smoothstep(0.045, 0.062, yp.y)) : 0.0;      // yığın kenarı zeminin tonunu ve kuytusunu alır, dibi keskin çizgiyle bitmez
 	c.rgb *= mix(0.36, 1.12, kip > 1.5 ? mix(b.b, max(b.b, renk_k.b * 0.92), kn) : b.b) * (0.93 + 0.14 * l1);
@@ -1026,15 +1065,20 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	// 4b. çiğnenmeyen yerde nisan otu, içinde tek tük gelincik ve papatya
 	if (yesil > 0.0) {
 		float ye = ot_payi(yp.xz, m, b, l1, l3) * yesil;
-		k = smoothstep(0.34, 0.66, ye + (t.a - 0.5) * 0.85 + (c.a - 0.5) * -0.25) * smoothstep(0.02, 0.20, ye);
-		float sap = texture(katman, vec3(mat2(vec2(0.96, 0.28), vec2(-0.28, 0.96)) * p / vec2(0.55, 0.80), 2.0)).a;      // sık sap dokusu
-		float kc = smoothstep(0.30, 0.72, t.a * 0.45 + sap * 0.55);
-		vec3 y1 = mix(vec3(0.150, 0.165, 0.070), vec3(0.430, 0.425, 0.200), kc) * mix(0.80, 1.10, l1);
-		y1 = mix(y1, vec3(0.500, 0.435, 0.250) * (0.45 + 0.75 * kc), 0.62 * smoothstep(0.38, 0.80, l2));
+		float px = length(ybk) * 0.0011, hg = kip > 0.5 ? 0.62 : 0.15;
+		vec4 o1 = obek_ot(yp.xz, hg, smoothstep(0.10, 0.85, ye), px);
+		vec4 o2 = obek_ot(mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * yp.xz + 3.7, hg * 1.7, smoothstep(0.22, 0.95, ye) * 0.85, px);
+		vec4 ob = o2.x > 0.5 ? o2 : o1;
+		float uzk = smoothstep(0.30, 0.95, px / (hg * 0.5));                  // öbek pikselden küçülünce ortalaması
+		c.rgb *= mix(vec3(1.0), vec3(0.66, 0.68, 0.56), smoothstep(0.15, 0.75, ye) * 0.75);      // otun dibi nemli ve koyu
+		k = mix(max(o1.x, o2.x), smoothstep(0.10, 0.80, ye) * 0.78, uzk);
+		float kc = mix(ob.y, 0.52, uzk);
+		vec3 y1 = mix(vec3(0.105, 0.120, 0.055), vec3(0.365, 0.395, 0.190), kc) * (0.92 + 0.22 * ob.w * (1.0 - uzk));
+		y1 = mix(y1, vec3(0.470, 0.415, 0.250) * (0.40 + 0.75 * kc), 0.55 * smoothstep(0.35, 0.85, mix(ob.z, l2, 0.5)));      // kimi öbek kurumuş
 		vec2 hc = floor(yp.xz / 0.46);
 		float hh = hs1(hc);
 		float cd = length(yp.xz / 0.46 - hc - 0.25 - 0.5 * vec2(hs1(hc + 7.3), hs1(hc + 19.1))) * 0.46;
-		float cb = max(0.034, length(ybk) * 0.00105);
+		float cb = max(0.020, px * 0.95);
 		float ck = (1.0 - smoothstep(cb * 0.75, cb * 1.25, cd)) * step(0.72 - 0.34 * smoothstep(0.45, 0.75, l2), hh) * smoothstep(0.55, 0.85, k) * smoothstep(0.42, 0.62, l2 * 0.6 + l3 * 0.4);
 		y1 = mix(y1, fract(hh * 37.0) > 0.42 ? vec3(0.78, 0.17, 0.09) : (fract(hh * 91.0) > 0.5 ? vec3(0.86, 0.72, 0.22) : vec3(0.88, 0.86, 0.78)), is_t0.y > 1.001 ? 0.0 : ck);
 		y1 = is_t0.y > 1.001 ? mix(vec3(parlak(y1)), y1, 0.45) * 0.80 : y1;
@@ -1179,16 +1223,22 @@ void fragment() {
 	// taş: büyük lekeler (sarı kireç taşı, koyu yama) ve sıra sıra blokların ton farkı; yakında surun kendi dokusu okunur
 	float u = dp.x + dp.z, y = dp.y - dip;
 	float dk = 1.0 - smoothstep(0.35, 0.60, abs(n.y));
-	float lk = gu(vec2(u / 15.0, y / 6.0)) * 0.55 + gu(vec2(u / 5.2, y / 2.4) + 7.0) * 0.45;
-	float sr = floor(y / 0.92);
-	float bl = hs(vec2(floor(u / 2.1 + hs(vec2(sr, 3.0)) * 5.0), sr));
+	float lk = gu(vec2(u / 9.5, y / 7.5)) * 0.55 + gu(vec2(u / 3.6, y / 3.1) + 7.0) * 0.45;
+	float sr = floor(y / 0.78);
+	float bl = hs(vec2(floor(u / 1.45 + hs(vec2(sr, 3.0)) * 5.0), sr));
+	// tuğlayla onarılmış yamalar: kenarı taş taş kırık
+	vec2 oh = floor(vec2(u / 12.5, y / 4.6));
+	vec2 of_ = abs(fract(vec2(u / 12.5, y / 4.6)) - 0.5) * vec2(12.5, 4.6) + (hs(vec2(floor(u / 0.9), sr)) - 0.5) * 1.1;
+	float on = step(0.80, hs(oh + 31.0)) * step(of_.x, 1.6 + 3.2 * hs(oh + 3.0)) * step(of_.y, 0.8 + 1.1 * hs(oh + 12.0));
 	vec3 tr = mix(vec3(0.43, 0.365, 0.30), vec3(0.94, 0.82, 0.62), smoothstep(0.38, 0.58, lk));
 	float ta = (0.08 + 0.26 * smoothstep(0.03, 0.22, abs(lk - 0.48))) * dk;
 	float ba = (smoothstep(0.80, 0.84, bl) * 0.26 + (1.0 - smoothstep(0.17, 0.21, bl)) * 0.30) * dk * (1.0 - smoothstep(170.0, 300.0, uz)) * 0.72;
 	tr = mix(tr, bl > 0.5 ? vec3(0.96, 0.84, 0.62) : vec3(0.34, 0.28, 0.23), ba / max(ba + ta, 0.001));
 	ta = max(ta, ba);
-	// top yarası: is halesi, koyu oyuk, kenarında kırık açık taş, altına akan döküntü
-	float yh = 0.0, yo = 0.0, yk = 0.0;
+	tr = mix(tr, mix(vec3(0.60, 0.40, 0.30), vec3(0.72, 0.52, 0.39), bl), on * dk); ta = max(ta, on * dk * 0.34);
+	// top yarası: oyuğun güneşe bakan iç yüzü aydınlık, öbür yanı koyu; çevresinde is, altında dökülen taş tozu
+	float yh = 0.0, yo = 0.0, yk = 0.0, ys = 0.0;
+	vec2 gd = normalize(gunes.xy);
 	if (yara > 0.0 && n.z > 0.3) {
 		for (int i = -1; i <= 1; i++) {
 			float hu = floor(dp.x / 12.0) + float(i);
@@ -1197,16 +1247,20 @@ void fragment() {
 			if (h > 0.18 + 0.62 * yakin_) { continue; }
 			float R = 0.8 + 1.5 * hs(vec2(hu, 9.0));
 			vec2 d2 = vec2(dp.x - (hu + 0.2 + 0.6 * hs(vec2(hu, 2.0))) * 12.0, y - 2.2 - 6.8 * hs(vec2(hu, 7.0)));
-			float ds = length(d2 * vec2(0.85 + 0.4 * h, d2.y > 0.0 ? 1.1 : 0.72)) + (gu(dp.xy * 1.9) - 0.5) * 1.5 + (gu(dp.xy * 0.7 + 4.0) - 0.5) * 1.2;
-			yh = max(yh, 1.0 - smoothstep(R * 0.6, R * 2.3, ds));
-			yo = max(yo, 1.0 - smoothstep(R * 0.34, R * 0.58, ds));
-			yk = max(yk, smoothstep(R * 0.50, R * 0.68, ds) * (1.0 - smoothstep(R * 0.80, R * 1.05, ds)) * smoothstep(0.1, -0.5, d2.y));
+			float pr = (gu(dp.xy * 1.9) - 0.5) * 1.3 + (gu(dp.xy * 0.7 + 4.0) - 0.5) * 1.1;
+			vec2 ol = vec2(0.85 + 0.4 * h, d2.y > 0.0 ? 1.1 : 0.80);
+			float ds = length(d2 * ol) + pr, da = length((d2 - gd * R * 0.42) * ol) + pr;
+			float ic = 1.0 - smoothstep(R * 0.50, R * 0.66, ds);
+			yh = max(yh, 1.0 - smoothstep(R * 0.6, R * 2.0, ds));
+			yo = max(yo, ic);
+			yk = max(yk, ic * smoothstep(R * 0.40, R * 0.95, da));
+			ys = max(ys, (1.0 - smoothstep(R * 0.35, R * 0.95 - d2.y * 0.12, abs(d2.x) + pr * 0.6)) * smoothstep(0.0, -R * 0.8, d2.y) * smoothstep(-7.0, -1.5, d2.y));
 		}
-		yh *= yara; yo *= yara; yk *= yara;
+		yh *= yara; yo *= yara; yk *= yara; ys *= yara;
 	}
-	tr = mix(tr, vec3(0.25, 0.215, 0.19), yh * 0.75); ta = max(ta, yh * 0.40);
-	tr = mix(tr, vec3(0.92, 0.80, 0.60), yk * 0.7); ta = max(ta, yk * 0.28);
-	tr = mix(tr, vec3(0.135, 0.115, 0.105), yo); ta = max(ta, yo * 0.74);
+	tr = mix(tr, vec3(0.90, 0.80, 0.63), ys * (1.0 - yh)); ta = max(ta, ys * 0.30);
+	tr = mix(tr, vec3(0.30, 0.255, 0.22), yh * 0.70); ta = max(ta, yh * 0.30);
+	tr = mix(tr, mix(vec3(0.130, 0.110, 0.102), vec3(0.60, 0.515, 0.405), yk), yo); ta = max(ta, yo * mix(0.80, 0.60, yk));
 	float yuz = 1.0 - smoothstep(-0.02, 0.24, dot(n, gunes));      // 1: güneş görmeyen yüz
 	float g = 0.0;
 	for (int i = 0; i < adet; i++) {
