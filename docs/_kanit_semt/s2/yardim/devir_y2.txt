@@ -1,0 +1,4 @@
+galata_sur
+galata_loca
+galata_ambar
+arsa_ceneviz_*

@@ -1,0 +1,2 @@
+arsa_venedik_*
+arsa_pisa_*

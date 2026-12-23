@@ -47,6 +47,7 @@ def denetle(L):
         if T is not None:
             t = max(((K[i].intersection(p).area, N[i]) for i in T.query(p)), default=(0, ""))
             if t[0] > max(.25, .06 * p.area): yaz("IC", ad, p, f"{t[1]} ile {t[0]:.1f} m²")
+            elif t[0] > .03 and p.area > 6 and not ad.startswith(("ot_", "cali")): yaz("GOVDE", ad, p, f"{t[1]} (ağaç gövdesi ya da direk içinde)")
         if kati and al(YOL_U, p.centroid.x, p.centroid.y) < 1.0: yaz("YOL", ad, p)
         if kati and al(SU_U, p.centroid.x, p.centroid.y) < .5: yaz("SU", ad, p)
     kt = [q for q in P if q[4] and q[2] is not None and not q[2].is_empty]; tt = STRtree([q[2] for q in kt]) if kt else None

@@ -11,6 +11,7 @@ extends RefCounted
 const Kur := preload("res://scripts/world/ist/semt/semt_kur.gd")
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+const Canli := preload("res://scripts/world/ist/canli_kit.gd")
 ## Döşeme karosu mahalle zemininin (IstMahalleDoku, arazinin 6 cm üstü) bu kadar üstünde durur
 const YOL_Y := 0.035
 
@@ -19,27 +20,58 @@ var dizim: Array = []            # [[kayıt, Transform3D]]
 var govde: Array = []            # ek çarpışma kutuları (tas_duvar)
 var iz: Array = []               # denetim: [parça, ayak izi (dünya), y, katı mı]
 var r := RandomNumberGenerator.new()
+var canli: Array = []            # [tür, duruş, post, Transform3D]
+var zar := RandomNumberGenerator.new()   # yalnız hayvanlar: r'nin sırası (evler, bitkiler) bozulmasın
 var zemin := func(x: float, z: float) -> float: return IstGeo.h(x, z)
 var eski := false                # eski dünya bölgesi (zemin işlevi çağırandan)
 var taban := Transform3D.IDENTITY   # bölgenin dünyadaki yeri
 var _n := 0
+var _disk := {}             # Vector2i(32 m) → [[merkez, yarıçap]] (döşeli diskler)
 
 
 func _init(ad: String, tohum := 1) -> void:
 	semt = ad
 	r.seed = tohum
+	zar.seed = tohum * 31 + 5
 
 
 func h(x: float, z: float) -> float:
 	return zemin.call(x, z)
 
 
-## Görünen zeminin üstü: arazi + mahalle zemini katmanı
+## Görünen zeminin üstü: arazinin uzak kademeleri dahil en yüksek yüzü; mahalle zemini katmanı serili hücrede 6 cm daha
 func ust(x: float, z: float) -> float:
 	var y := h(x, z)
-	if not eski and is_instance_valid(IstMahalleDoku.aktif) and not IstMahalleDoku.aktif._yh6.is_empty():
-		y = maxf(y + 0.06, minf(IstMahalleDoku.aktif._zy(x, z), y + 0.35))
-	return y + YOL_Y
+	if eski or not is_instance_valid(IstMahalleDoku.aktif) or IstMahalleDoku.aktif._yh6.is_empty():
+		return y + YOL_Y
+	var s := minf(IstMahalleDoku.aktif._zy(x, z) - 0.06, y + 0.29)
+	return (s + 0.06 + YOL_Y) if _ortulu(x, z) else maxf(s, y) + 0.018
+
+
+## Mahalle zemini katmanı bu hücrede serili mi (IstMahalleDoku._zt ile aynı kural + döşeli diskler)
+func _ortulu(x: float, z: float) -> bool:
+	var sk: IstSokak = IstMahalleDoku.aktif.sk
+	if sk == null:
+		return true
+	if _disk.is_empty():
+		for e: Dictionary in sk.zemin_ek:
+			var c: Vector2 = e["c"]
+			var rr := float(e["r"]) + 1.5
+			for i in range(floori((c.x - rr) / 32.0), floori((c.x + rr) / 32.0) + 1):
+				for j in range(floori((c.y - rr) / 32.0), floori((c.y + rr) / 32.0) + 1):
+					if not _disk.has(Vector2i(i, j)):
+						_disk[Vector2i(i, j)] = []
+					(_disk[Vector2i(i, j)] as Array).append([c, rr])
+		_disk[Vector2i(1 << 20, 0)] = []
+	for q: Array in _disk.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), []):
+		if Vector2(x, z).distance_squared_to(q[0]) < float(q[1]) * float(q[1]):
+			return true
+	for k in 4:
+		var i := floori((x - sk.x0) / IstSokak.G + (k % 2) - 0.5)
+		var j := floori((z - sk.z0) / IstSokak.G + (k / 2) - 0.5)
+		if i >= 0 and j >= 0 and i < sk.nx and j < sk.nz and sk.occ[j * sk.nx + i] in [1, 2, 6]:
+			return true
+	return false
 
 
 ## Eski dünyanın oynanan bölgesi: konumlar bölgenin yerelinde (World1453.REGIONS), zemin yerel y işlevi (varsayılan 0)
@@ -293,8 +325,10 @@ func sokak(P: Array, tur := "ara", o := {}) -> void:
 				var hs := maxf(0.25, fark / 0.70)
 				koy("yol_yokus25_" + ["a", "b", "c"][r.randi() % 3], p.x, p.y, don, {"y": minf(ust(p.x, p.y), ust(a.x, a.y)), "olcek": Vector3(boy / 5.0, minf(hs, 2.2), 1.0), "ton": ton})
 				continue
-			var ad: String = {"ara": "yol_ara25_", "avlu": "yol_avlu25", "toprak": "yol_toprak25_"}.get(tur, "yol_ara25_")
-			if ad.ends_with("_"):
+			var ad: String = {"ara": "yol_ara25_", "avlu": "yol_avlu25", "toprak": "yol_toprak25_", "mese": "yol_mese25_"}.get(tur, "yol_ara25_")
+			if tur == "mese":
+				ad += ["a", "b", "c", "d", "kr1", "kr2"][r.randi() % 6]
+			elif ad.ends_with("_"):
 				ad += ["a", "b", "c"][r.randi() % 3]
 			var ters := s >= serit / 2 and tur == "ara" and serit > 1            # su yolu ortada: iki şerit birbirine döner
 			var eg := _egik(c.x, c.y, don + (180.0 if ters else 0.0), boy, 2.5, true)
@@ -303,7 +337,7 @@ func sokak(P: Array, tur := "ara", o := {}) -> void:
 			dizim.append([{"id": "yol", "semt": semt, "parca": ad, "k": 0, "ton": ton}, Transform3D(Basis(bas.x * boy / 5.0, bas.y, bas.z), o3)])
 
 
-## Semtin var olan sokaklarını (IstSokak) merkez çevresinde döşer; tur boşsa sokağın kendi türüne göre
+## Semtin var olan sokaklarını (IstSokak) merkez çevresinde döşer; Mese kolu üç şerit geniş caddetaşı alır (ortası taş, kenarı toprak)
 func sokaklar(x: float, z: float, yaricap: float, tur := "ara", o := {}) -> int:
 	var sk: Object = IstSehir.sokak
 	if sk == null:
@@ -321,11 +355,11 @@ func sokaklar(x: float, z: float, yaricap: float, tur := "ara", o := {}) -> int:
 					P.append(q)
 				elif not P.is_empty():
 					if P.size() > 1:
-						sokak(P, tur, {"serit": 1 if float(s["w"]) < 3.6 else 2}.merged(o, true))
+						sokak(P, "mese" if s["tur"] == "mese" else tur, {"serit": 1 if float(s["w"]) < 3.6 else (3 if s["tur"] == "mese" else 2)}.merged(o, true))
 						say += 1
 					P = []
 		if P.size() > 1:
-			sokak(P, tur, {"serit": 1 if float(s["w"]) < 3.6 else 2}.merged(o, true))
+			sokak(P, "mese" if s["tur"] == "mese" else tur, {"serit": 1 if float(s["w"]) < 3.6 else (3 if s["tur"] == "mese" else 2)}.merged(o, true))
 			say += 1
 	return say
 
@@ -347,6 +381,15 @@ func meydan(x: float, z: float, en: float, der: float, don := 0.0, o := {}) -> v
 			var bs: Basis = eg[0]
 			dizim.append([{"id": "meydan", "semt": semt, "parca": String(o.get("parca", "yol_avlu25")), "k": 0, "ton": 0.4 + 0.2 * r.randf()},
 				Transform3D(Basis(bs.x * en / nx / 5.0, bs.y, bs.z * der / nz / 2.5), Vector3(w.x, float(eg[1]), w.z) - bs.x * en / nx * 0.5)])
+			# dış kenar: karonun eğimine yatan bordür taşı (karo havada durmaz)
+			for q: Array in [[i == 0, -1, 0, der / nz], [i == nx - 1, 1, 0, der / nz], [j == 0, 0, -1, en / nx], [j == nz - 1, 0, 1, en / nx]]:
+				if not q[0]:
+					continue
+				var ox := bs.x * float(q[1]) * en / nx * 0.5 + bs.z * float(q[2]) * der / nz * 0.5
+				var on := (bs.x * float(q[1]) + bs.z * float(q[2])).normalized()
+				var yn := bs.y.cross(on).normalized()
+				dizim.append([{"id": "bordur", "semt": semt, "parca": "kiyi_etek31", "k": 0, "ton": 0.3 + 0.4 * r.randf()},
+					Transform3D(Basis(yn * (float(q[3]) + 0.12) / 3.1, bs.y, on), Vector3(w.x, float(eg[1]), w.z) + ox - bs.y * 0.27 - on * 0.04)])
 
 
 ## Duvar: dilimler uç uca, her dilim kendi zeminine kademeli oturur. boy: dilimin gerçek boyu (0 = kutudan)
@@ -397,6 +440,50 @@ func tas_duvar(P: Array, boy := 2.2, kal := 0.5, o := {}) -> void:
 
 # ---------------------------------------------------------------- bitiş
 
+## Hayvan: oyunun canlı kiti (canli_kit.gd: koyun, keci, at, esek, tavuk, kopek…), durağan duruş; poz "dur" | "otla" | "yat". Çarpışması yok
+func hayvan(tur: String, x: float, z: float, don := -1.0, poz := "dur", post := 0) -> void:
+	var y := don if don >= 0.0 else zar.randf() * 360.0
+	canli.append([tur, poz, post, Transform3D(Basis(Vector3.UP, deg_to_rad(y)), Vector3(x, ust(x, z), z))])
+
+
+## Sürü: (x, z) çevresinde `adet` hayvan, aynı yöne yakın bakar
+func suru(tur: String, x: float, z: float, yaricap: float, adet: int, don := 0.0) -> void:
+	for i in adet:
+		var a := zar.randf() * TAU
+		var r := sqrt(zar.randf()) * yaricap
+		hayvan(tur, x + cos(a) * r, z + sin(a) * r, fposmod(don + zar.randf_range(-50.0, 50.0), 360.0), "otla" if zar.randf() < 0.6 else ("yat" if zar.randf() < 0.3 else "dur"), i % 4)
+
+
+func _canlilar(ebeveyn: Node3D) -> void:
+	var g := {}
+	for q: Array in canli:
+		var o3: Vector3 = (q[3] as Transform3D).origin
+		var k := "%s|%s|%d|%d|%d" % [q[0], q[1], q[2], floori(o3.x / 16.0), floori(o3.z / 16.0)]
+		if not g.has(k):
+			g[k] = []
+		(g[k] as Array).append(q[3])
+	for k: String in g:
+		var a := k.split("|")
+		var renk: Array = Canli.tanim(a[0]).get("post", [])
+		var o := {"poz": a[1]}
+		if not renk.is_empty():
+			o["renk"] = renk[int(a[2]) % renk.size()]
+		for l in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = Canli.mesh(a[0], l, o)
+			mm.instance_count = (g[k] as Array).size()
+			for i in mm.instance_count:
+				mm.set_instance_transform(i, taban * (g[k][i] as Transform3D) if eski else g[k][i])
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "Canli_%s_%d" % [a[0], l]
+			mi.multimesh = mm
+			mi.material_override = Canli.mat()
+			mi.visibility_range_begin = 0.0 if l == 0 else 22.0
+			mi.visibility_range_end = 22.0 if l == 0 else 90.0
+			ebeveyn.add_child(mi)
+
+
 func bitir(ebeveyn: Node3D) -> void:
 	# parçaları düzgün ölçeklenmemiş kayıtların çarpışması da ölçekli xf'ten doğar: Kur._carp tek ölçek bilir, x ölçeği verilir
 	if eski:
@@ -405,6 +492,7 @@ func bitir(ebeveyn: Node3D) -> void:
 		for g: Dictionary in govde:
 			g["xf"] = taban * (g["xf"] as Transform3D)
 	Kur.diz(ebeveyn, dizim)
+	_canlilar(ebeveyn)
 	for g: Dictionary in govde:
 		var b := StaticBody3D.new()
 		b.name = ("Carp_" + String(g["id"])).validate_node_name()
