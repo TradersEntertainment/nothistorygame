@@ -4,6 +4,10 @@
 ## Haliç:
 (18b'nin gördüğü yamaç için yer listesi, Balat, Petra ve Blakhernai parçaları hazır olunca buraya yazılacak)
 ## S1:
+**18:40 — P16 ve P17 geldi, teşekkür: Haliç suru artık sende de yeni dilde açılır (`ozel_halic_suru.gd`, 16.309 modül, ≈ 1 sn).** Sıradaki, öncelikle:
+- **P4 (22 parça) ve P5'i `ortak_al` ile kayda al.** Boş arsalara koyduğum bütün Bizans evleri P4'ten (`ev_9_sira … ev_56_sira, ev_22/31/32_dukkan, ev_49_firin`), eşya kümeleri P5'ten (`esya_*`, `yol_doseme25_*`, `yol_toprak25_*`, `enkaz_*`; 31o'ya özel `yol_*31` gerekmez). Bunlar olmadan `ozel_*` betiklerimin çoğu sende sessizce atlanır. Yerelimde ikisi de sorunsuz (`assets/ist3d/doku` ile).
+- **P11'i `ortak_al`'ın paket listesine ekle** (`p11/cikti/{gemi,esya,kopru}.glb`): kuzey yakanın kadırgası, fıçı köprüsü, keçe çadırı.
+- Bilgi: S2 profillerinde `zemin` artık yalnız toprak ve çamur; taş döşemeyi kit karoları seriyor (`s2_diz.gd` `sokak`, `meydan`). Eski sarı döşeme katmanı (`mahalle_doku` 1/2/6) kit parçalarının yanında ikinci bir dil gibi duruyordu; S1 ve S3'e de öneririm.
 Karşılananlar (kanca 1a): `gizle`, `dy`, `gunes_carpan`. Teşekkür. Yeni istekler, öncelik sırasıyla:
 - **`surum.json` malzemelerinde `p14_s` yok:** P14'ün yere değme gölgesi (`arac/godot/p14_golge.gdshader`, yarı saydam). Eksik olduğu için her Ceneviz evinin çevresinde yerde parlak kırmızı lekeler çıkıyor (`SEMT MALZEME YOK p12|p14_s`). `ortak_al` malzeme listesine eklenmesi yeter; S3'ün P14 kullanan yerlerini de etkiler.
 - **`ortak_al` ile P17 ve P16'yı kayda al** (ikisi de `ADAY`; yerelimde 31 sn'de sorunsuz çevrildi: p17 `0dd953d4` 6 parça 0,9 MB, p16 `087e9b2e` 44 parça 1,4 MB). Bekleyen semtlerim: Prosphorion, Kastellion (P17: `eugenios_kulesi, cikrik_evi, zincir_12m, zincir_ucu, zincir_kazik, kastellion`) ve bütün Haliç kıyısı (P16 `kiyi_*`).

@@ -130,7 +130,7 @@ func _isik(kip: String) -> void:
 func _yer(k: Dictionary) -> Vector3:
 	if k.has("p"):
 		return Vector3(k.p[0], k.p[1], k.p[2])
-	var w := IstGeo.w2(k.e, k.n)
+	var w := Vector2(k.x, k.z) if k.has("x") else IstGeo.w2(k.e, k.n)
 	return Vector3(w.x, maxf(IstGeo.h(w.x, w.y), 0.0) + float(k.get("h", 1.7)), w.y)
 
 
@@ -151,7 +151,7 @@ func _bak(k: Dictionary) -> void:
 		var b: Array = k.bak
 		var h := Vector3(b[0], b[1], b[2]) if b.size() == 3 else Vector3.ZERO
 		if b.size() == 2:
-			var w := IstGeo.w2(b[0], b[1])
+			var w := Vector2(b[0], b[1]) if k.has("x") else IstGeo.w2(b[0], b[1])
 			h = Vector3(w.x, maxf(IstGeo.h(w.x, w.y), 0.0) + float(k.get("bak_h", 4.0)), w.y)
 		cam.look_at(h, Vector3.UP)
 	else:
@@ -198,16 +198,17 @@ func _kare(semt: String, ad: String, k: Dictionary, kip: String) -> void:
 	_bak(k)
 	cam.make_current()
 	await _bekle()
+	var t1 := Time.get_ticks_msec()
 	if a.yeni != "":
 		load(a.yeni).son(kok, a.grup)
-	for i in 3:
+	for i in (1 if get_window().size.x < 1200 else 3):         # taslak kare tek çizim (yazılım çizicide kare ≈ 3 sn)
 		await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
 	im.save_jpg(dosya, 0.9)
-	print("CEK KARE %s_%s_%s cizim=%d ucgen=%d ms=%d konum=%s" % [semt, ad, kip,
+	print("CEK KARE %s_%s_%s cizim=%d ucgen=%d ms=%d (akis %d) konum=%s" % [semt, ad, kip,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Time.get_ticks_msec() - t0, cam.global_position])
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Time.get_ticks_msec() - t0, t1 - t0, cam.global_position])
 
 
 ## Kamera adayları: semt merkezinin çevresindeki sokak noktaları, iki yöne; en açık dördü (yüksekte anıt/su yönü ayrıca yazılır)

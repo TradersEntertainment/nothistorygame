@@ -1,7 +1,7 @@
 #!/bin/bash
 # Çekim sunucusu bekçisi: kuyruktaki ilk isteğin dünyasını açar, aynı dünyanın bütün istekleri o açılışta çekilir. Aynı anda TEK ekranlı Godot.
 # GODOT=… VERI=… arac/sunucu.sh     (kuyruk: $VERI/kuyruk; günlük: $VERI/kuyruk/gunluk.txt)
-KOK="$(cd "$(dirname "$0")/../../../.." && pwd)"; Q="${VERI:?}/kuyruk"; mkdir -p "$Q"; export XDG_DATA_HOME="$VERI"
+KOK="$(cd "$(dirname "$0")/../../../.." && pwd)"; Q="${VERI:?}/kuyruk"; mkdir -p "$Q"; export XDG_DATA_HOME="$VERI" S2_DOK="${S2_DOK:-$VERI/dok}"; mkdir -p "$S2_DOK"
 while true; do
 	ilk="$(ls "$Q" 2>/dev/null | grep '\.json$' | sort | head -1)"
 	if [ -z "$ilk" ]; then sleep 1; continue; fi

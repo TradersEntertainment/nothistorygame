@@ -11,7 +11,7 @@ extends RefCounted
 const Kur := preload("res://scripts/world/ist/semt/semt_kur.gd")
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
-## Üstüne basılan ince parçalar bu kadar yukarıda durur (arazi ağıyla göz kırpmasın)
+## Döşeme karosu mahalle zemininin (IstMahalleDoku, arazinin 6 cm üstü) bu kadar üstünde durur
 const YOL_Y := 0.035
 
 var semt := ""
@@ -20,6 +20,8 @@ var govde: Array = []            # ek çarpışma kutuları (tas_duvar)
 var iz: Array = []               # denetim: [parça, ayak izi (dünya), y, katı mı]
 var r := RandomNumberGenerator.new()
 var zemin := func(x: float, z: float) -> float: return IstGeo.h(x, z)
+var eski := false                # eski dünya bölgesi (zemin işlevi çağırandan)
+var taban := Transform3D.IDENTITY   # bölgenin dünyadaki yeri
 var _n := 0
 
 
@@ -32,6 +34,35 @@ func h(x: float, z: float) -> float:
 	return zemin.call(x, z)
 
 
+## Görünen zeminin üstü: arazi + mahalle zemini katmanı
+func ust(x: float, z: float) -> float:
+	var y := h(x, z)
+	if not eski and is_instance_valid(IstMahalleDoku.aktif) and not IstMahalleDoku.aktif._yh6.is_empty():
+		y = maxf(y + 0.06, minf(IstMahalleDoku.aktif._zy(x, z), y + 0.35))
+	return y + YOL_Y
+
+
+## Eski dünyanın oynanan bölgesi: konumlar bölgenin yerelinde (World1453.REGIONS), zemin yerel y işlevi (varsayılan 0)
+static func bolge(ad: String, bolge_adi: String, tohum := 1, zemin_y := Callable()) -> RefCounted:
+	var d: RefCounted = new(ad, tohum)
+	d.eski = true
+	d.taban = World1453.region(bolge_adi)
+	d.zemin = zemin_y if zemin_y.is_valid() else func(_x: float, _z: float) -> float: return 0.0
+	return d
+
+
+## Eski çizimi kapat (çarpışması kalır): düğüm adları ya da kalıpları ("Ev*"), kökün altında aranır. Dönen: kapanan sayısı
+static func gizle(kok: Node, adlar: Array) -> int:
+	var n := 0
+	for ad: String in adlar:
+		for g: Node in kok.find_children(ad, "", true, false):
+			Kur.cizimi_kapat(g)
+			n += 1
+	if n == 0:
+		push_error("S2DIZ gizle bulunamadı %s" % [adlar])
+	return n
+
+
 static func real(e: float, n: float) -> Vector2:
 	return IstGeo.w2(e, n)
 
@@ -41,14 +72,15 @@ static func yon(a: Vector2, b: Vector2) -> float:          # a'dan b'ye bakan ö
 
 
 ## Zeminin (x, z) çevresindeki eğim düzlemi; en, derinlik: parçanın boyu
-func _egik(x: float, z: float, don: float, en: float, der: float) -> Array:
+func _egik(x: float, z: float, don: float, en: float, der: float, yol := false) -> Array:
+	var hh := ust if yol else h
 	var b := Basis(Vector3.UP, deg_to_rad(don))
 	var u := b.x * en * 0.5
 	var v := b.z * der * 0.5
-	var hx := h(x + u.x, z + u.z)
-	var hx2 := h(x - u.x, z - u.z)
-	var hz := h(x + v.x, z + v.z)
-	var hz2 := h(x - v.x, z - v.z)
+	var hx: float = hh.call(x + u.x, z + u.z)
+	var hx2: float = hh.call(x - u.x, z - u.z)
+	var hz: float = hh.call(x + v.x, z + v.z)
+	var hz2: float = hh.call(x - v.x, z - v.z)
 	var X := (u * 2.0 + Vector3(0, hx - hx2, 0)).normalized()
 	var Z := (v * 2.0 + Vector3(0, hz - hz2, 0)).normalized()
 	var Y := Z.cross(X).normalized()
@@ -109,7 +141,7 @@ func serp(adlar: Array, x: float, z: float, yaricap: float, adet: int, bos := 0.
 		var a := r.randf() * TAU
 		var u := yaricap * sqrt(r.randf())
 		var p := Vector2(x + cos(a) * u, z + sin(a) * u)
-		if IstGeo.su(p.x, p.y) or L.any(func(q: Vector2) -> bool: return q.distance_to(p) < bos):
+		if (not eski and IstGeo.su(p.x, p.y)) or L.any(func(q: Vector2) -> bool: return q.distance_to(p) < bos):
 			continue
 		L.append(p)
 		var ad: String = adlar[r.randi() % adlar.size()]
@@ -259,15 +291,15 @@ func sokak(P: Array, tur := "ara", o := {}) -> void:
 			if dik:
 				var p := a + yn * k
 				var hs := maxf(0.25, fark / 0.70)
-				koy("yol_yokus25_" + ["a", "b", "c"][r.randi() % 3], p.x, p.y, don, {"y": minf(h(p.x, p.y), h(a.x, a.y)) + YOL_Y, "olcek": Vector3(boy / 5.0, minf(hs, 2.2), 1.0), "ton": ton})
+				koy("yol_yokus25_" + ["a", "b", "c"][r.randi() % 3], p.x, p.y, don, {"y": minf(ust(p.x, p.y), ust(a.x, a.y)), "olcek": Vector3(boy / 5.0, minf(hs, 2.2), 1.0), "ton": ton})
 				continue
 			var ad: String = {"ara": "yol_ara25_", "avlu": "yol_avlu25", "toprak": "yol_toprak25_"}.get(tur, "yol_ara25_")
 			if ad.ends_with("_"):
 				ad += ["a", "b", "c"][r.randi() % 3]
 			var ters := s >= serit / 2 and tur == "ara" and serit > 1            # su yolu ortada: iki şerit birbirine döner
-			var eg := _egik(c.x, c.y, don + (180.0 if ters else 0.0), boy, 2.5)
+			var eg := _egik(c.x, c.y, don + (180.0 if ters else 0.0), boy, 2.5, true)
 			var bas: Basis = eg[0]
-			var o3 := Vector3(c.x, float(eg[1]) + YOL_Y, c.y) - bas.x * boy * 0.5
+			var o3 := Vector3(c.x, float(eg[1]), c.y) - bas.x * boy * 0.5
 			dizim.append([{"id": "yol", "semt": semt, "parca": ad, "k": 0, "ton": ton}, Transform3D(Basis(bas.x * boy / 5.0, bas.y, bas.z), o3)])
 
 
@@ -311,10 +343,10 @@ func meydan(x: float, z: float, en: float, der: float, don := 0.0, o := {}) -> v
 			if l.length() < float(o.get("delik", 0.0)):
 				continue
 			var w := b * l + Vector3(x, 0, z)
-			var eg := _egik(w.x, w.z, don, en / nx, der / nz)
+			var eg := _egik(w.x, w.z, don, en / nx, der / nz, true)
 			var bs: Basis = eg[0]
 			dizim.append([{"id": "meydan", "semt": semt, "parca": String(o.get("parca", "yol_avlu25")), "k": 0, "ton": 0.4 + 0.2 * r.randf()},
-				Transform3D(Basis(bs.x * en / nx / 5.0, bs.y, bs.z * der / nz / 2.5), Vector3(w.x, float(eg[1]) + YOL_Y, w.z) - bs.x * en / nx * 0.5)])
+				Transform3D(Basis(bs.x * en / nx / 5.0, bs.y, bs.z * der / nz / 2.5), Vector3(w.x, float(eg[1]), w.z) - bs.x * en / nx * 0.5)])
 
 
 ## Duvar: dilimler uç uca, her dilim kendi zeminine kademeli oturur. boy: dilimin gerçek boyu (0 = kutudan)
@@ -367,6 +399,11 @@ func tas_duvar(P: Array, boy := 2.2, kal := 0.5, o := {}) -> void:
 
 func bitir(ebeveyn: Node3D) -> void:
 	# parçaları düzgün ölçeklenmemiş kayıtların çarpışması da ölçekli xf'ten doğar: Kur._carp tek ölçek bilir, x ölçeği verilir
+	if eski:
+		for q: Array in dizim:
+			q[1] = taban * (q[1] as Transform3D)
+		for g: Dictionary in govde:
+			g["xf"] = taban * (g["xf"] as Transform3D)
 	Kur.diz(ebeveyn, dizim)
 	for g: Dictionary in govde:
 		var b := StaticBody3D.new()

@@ -1,0 +1,66 @@
+{
+ "kasimpasa": {
+  "oyun0_2": {
+   "grup": "2",
+   "oyuncu": [
+    0,
+    0
+   ]
+  },
+  "oyun1_2": {
+   "grup": "2",
+   "oyuncu": [
+    70,
+    0
+   ]
+  }
+ },
+ "kizak": {
+  "oyun0_17o": {
+   "grup": "17o",
+   "oyuncu": [
+    0,
+    0
+   ]
+  },
+  "oyun1_17o": {
+   "grup": "17o",
+   "oyuncu": [
+    70,
+    0
+   ]
+  }
+ },
+ "haskoy": {
+  "oyun0_18": {
+   "grup": "18",
+   "oyuncu": [
+    0,
+    0
+   ]
+  },
+  "oyun1_18": {
+   "grup": "18",
+   "oyuncu": [
+    70,
+    0
+   ]
+  }
+ },
+ "eyup": {
+  "oyun0_31o": {
+   "grup": "31o",
+   "oyuncu": [
+    0,
+    0
+   ]
+  },
+  "oyun1_31o": {
+   "grup": "31o",
+   "oyuncu": [
+    70,
+    0
+   ]
+  }
+ }
+}

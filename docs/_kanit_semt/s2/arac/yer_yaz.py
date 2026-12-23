@@ -29,7 +29,7 @@ def nokta(L, id, semt, parca, x, z, yaw, y, carp):
 
 # ---- Kol A: Galata (P14 aynı kimlikte), kule, saray
 for semt, L in (("Galata (Pera)", ["galata_loca", "palazzo_comune", "san_domenico", "san_francesco", "san_michele", "san_benedetto", "galata_kulesi"]), ("Galata iskelesi", ["galata_ambar", "galata_rihtim", "galata_tersane"]),
-                ("Galata sur dibi", ["galata_sur"]), ("Pera bağları", ["galata_bag", "galata_mezarlik"]), ("Blakherna", ["blakherna"])):
+                ("Galata sur dibi", ["galata_sur"]), ("Pera bağları", ["galata_bag", "galata_mezarlik"]), ("Blakhernai", ["blakherna"])):
     for ad in L: yerine(A, semt, ad)
 yerine(A, "Galata (Pera)", "ceneviz_evi", "ceneviz_evi_c")
 q = E["galata_rihtim"]; nokta(A, "galata_rihtim_yuk", "Galata iskelesi", "galata_rihtim_yuk", q[1], q[3], q[4], q[2], "yok")
@@ -63,14 +63,18 @@ KX, KZ = -103.0, -509.3                       # Kastellion: Galata deniz surunun
 kol("zincir_kol_k", yay(Z(2), Z(24), (KX, KZ + 13.75)))
 nokta(A, "kastellion", "Kastellion", "kastellion", KX, KZ, math.pi, 0.0, "ekle"); nokta(A, "kastellion_ucu", "Kastellion", "zincir_ucu", KX, KZ, math.pi, 0.0, "yok")
 # ---- Kol B
-yerine(B, "Kariye (Khora)", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
-for ad, semt, alan, toh in (("venedik", "Venedik mahallesi", ["halic_venedik"], 11), ("pisa", "Pisa mahallesi", ["halic_pisa_amalfi", "halic_balik"], 12), ("ceneviz", "Terk Ceneviz iskelesi", ["halic_ceneviz"], 13)):
+yerine(B, "Khora", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
+for ad, semt, alan, toh in (("venedik", "Venedik", ["halic_venedik"], 11), ("pisa", "Pisa", ["halic_pisa_amalfi", "halic_balik"], 12), ("ceneviz", "Neorion", ["halic_ceneviz"], 13)):
     R = [eser(i) for i in alan]; a = Arsa(ad, [(x, z_, r + 4) for x, z_, r in R], toh).dizi(R[0][0], R[0][1])
     for k in a.kayit(semt, "arsa_" + ad): kay(B, k["id"], semt, k["parca"], k["e"], k["n"], k["donus_y"], "ekle", k["dy"])
     print(ad, a.sayac)
 
 BAS = {"yer_s2a": "S2 Kol A yer kayıtları (kanca-1 sözleşmesi): zincirin iki ucu, Galata, kuzey yaka, eski dünyada oynanan yerler.", "yer_s2b": "S2 Kol B yer kayıtları (kanca-1 sözleşmesi): suru içi Haliç kıyısı ve tepeler."}
 NOT = {"yer_s2a": "", "yer_s2b": "## Pantokrator, Havariyun, Tekfur, Polyeuktos P17-D'nin ölçüye uyan hâlini bekliyor: P12'nin ayak izi bugünkünden 1,2–1,5 kat ayrı.\n"}
+# yardımcının kendi ozel_*.gd'sine aldığı kayıtlar: docs/_kanit_semt/s2/yardim/devir_*.txt (satır başına bir kimlik ya da "önek*")
+import glob, fnmatch
+DEVIR = [s.strip() for f in glob.glob(f"{KOK}/docs/_kanit_semt/s2/yardim/devir_*.txt") for s in open(f) if s.strip()]
+for L in (A, B): L[:] = [q for q in L if not any(fnmatch.fnmatch(q["id"], d) for d in DEVIR)]
 # kayda giren dosyada yalnız S1'in aldığı parçalar durur (KAYIT=1): eksik parça semtin bütün kaydını düşürür
 if os.environ.get("KAYIT"):
     import subprocess

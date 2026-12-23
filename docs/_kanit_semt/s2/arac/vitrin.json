@@ -274,6 +274,86 @@
     "sur_dibi_a"
    ],
    "yazi": 3
+  },
+  "p15_carsi": {
+   "grup": "vitrin",
+   "yazi": 3,
+   "parca": [
+    "carsi_tente24_a",
+    "carsi_tente24_b",
+    "carsi_tente24_c",
+    "carsi_tente24_d",
+    "carsi_tezgah20_a",
+    "carsi_tezgah20_b",
+    "carsi_tezgah20_c",
+    "carsi_tezgah20_d",
+    "carsi_ic20_a",
+    "carsi_ic20_b",
+    "carsi_kepenk20_a",
+    "carsi_kepenk20_b"
+   ]
+  },
+  "p15_asili": {
+   "grup": "vitrin",
+   "yazi": 2,
+   "parca": [
+    "carsi_asili_bakir",
+    "carsi_asili_balik",
+    "carsi_asili_carik",
+    "carsi_asili_iplik",
+    "carsi_asili_kumas",
+    "carsi_asili_mum",
+    "carsi_asili_ot",
+    "carsi_asili_peynir",
+    "carsi_asili_sepet",
+    "carsi_asili_sogan",
+    "carsi_tabela_a",
+    "carsi_tabela_b",
+    "carsi_tabela_c",
+    "dini_ikon_nisi"
+   ]
+  },
+  "p15_cephe": {
+   "grup": "vitrin",
+   "yazi": 5,
+   "parca": [
+    "saray_cephe25_a",
+    "saray_cephe25_b",
+    "saray_cephe25_c",
+    "saray_cephe25_kapi",
+    "saray_cephe_uc",
+    "saray_govde25",
+    "saray_avlu24",
+    "saray_avlu24_uc",
+    "saray_sutun30_a",
+    "cati_cumba22",
+    "cati_kaide25_a",
+    "esya_kapi_mavi",
+    "esya_cardak_asma"
+   ]
+  },
+  "p17_petrion": {
+   "grup": "vitrin",
+   "yazi": 6,
+   "parca": [
+    "petrion_kilise",
+    "petrion_kanat",
+    "cikrik_evi",
+    "eugenios_kulesi",
+    "kastellion"
+   ]
+  },
+  "p17_kapi": {
+   "grup": "vitrin",
+   "yazi": 6,
+   "parca": [
+    "kapi_kaligaria",
+    "kapi_kerkoporta",
+    "kapi_kharisios",
+    "rumeli_iskele",
+    "rumeli_vinc",
+    "amastrianon_revak"
+   ]
   }
  }
 }

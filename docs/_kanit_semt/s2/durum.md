@@ -25,7 +25,11 @@ Saatler UTC, 23 Aralık 2026. Ölçülmeyen "ölçülmedi" diye yazılır.
 
 - 16:50 · Venedik, Pisa ve terk Ceneviz iskelesi: ilk ev sıraları (deneme). Göz hizasında dar Latin sokağı okunuyor; tepeden bakınca tek tip çatı sırası gibi, kırılması gerek. Puan: ölçülmedi.
 
+- 18:40 · **Khora'nın ilk hâli** (`ozel_khora.gd`): taş-tuğla çevre duvarı, hücre sıraları, avlu döşemesi, badem ve kuru taş çit, sur dibinde ağıl ve mülteci sundurması. Kilisenin çevresi göz hizasında yeni dilde; doğudaki kır hâlâ boş. Puan: ölçülmedi (kendi gözüm 6,5).
+- 18:40 · **Dört yardımcı genişlik turunda** (`YARDIMCI.md`): Y1 Petrion, Blakhernai, Ayvansaray · Y2 zincir uçları, Neorion, Galata · Y3 kuzey yaka, Pera tarlaları, Haliç ucu · Y4 Vigla … Zeugma. Tepeler (Khora, Kaligaria, Petra, Pammakaristos, Aspar, Aetios, Zeyrek, Havariyun, Vefa, Mese kuzey kolu) bende.
+
 ## Ortam notları
+- **Çekim sunucusu** (`arac/sunucu.sh` + `iste.sh`): tek ekranlı Godot açık kalır, betik değişince yalnız o semt yeniden dizilir; taslak kare 5–7 sn. `arac/denet.py`: ızgaralı plan ve çakışma denetimi, 1 sn. `arac/parcalar.txt`: ölçülü parça listesi.
 - Tam `--import` 16 GB'ta son evrede bellekten düşüyor; içe aktarma çıktıları o ana dek tamam. Sonraki küçük içe aktarmalar sorunsuz.
 - `IST3DCARP`, `IST3DYUZ`, `IST3DKAPSAM` bu dalda baştan `FAIL kit kurulmadı` (P1 dokusu ve bölge ağları dalda yok). Taban budur; P6'nın kiti gelince yeniden alınır.
 
