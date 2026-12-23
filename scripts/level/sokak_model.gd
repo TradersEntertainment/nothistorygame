@@ -7,8 +7,8 @@ const KATMAN := 1 << 17          # sokak ağları: garajın lambaları sokağa, 
 const LAMBA_RENK := Color("ff9c48")
 const YER := "sokak"
 const TON_PAYI := 1.18            # garajın kendi ton eğrisinde sokağın ışık payı
-const ACIK := {"cop": 1.7, "kedi_a": 2.1, "rogar": 0.80, "bisiklet": 1.6, "skuter": 1.3, "moped": 1.12}      # koyu zeminde silueti kaybolan eşya: boyası biraz açılır
-const TON := {"birikinti": Vector3(1.55, 1.95, 1.35), "kepenk": Vector3(0.92, 1.04, 0.86)}      # turuncu ışıkta kızıla ve mora kaçan boya geri çekilir
+const ACIK := {"cop": 1.7, "kedi_a": 2.1, "rogar": 0.55, "bisiklet": 1.6, "skuter": 1.3, "moped": 1.12}      # koyu zeminde silueti kaybolan eşya: boyası biraz açılır
+const TON := {"birikinti": Vector3(1.30, 1.42, 1.15), "kepenk": Vector3(0.92, 1.04, 0.86)}      # turuncu ışıkta kızıla ve mora kaçan boya geri çekilir
 const LN := 11                   # sokak lambası sayısı (sokak2.json)
 
 const KOD_ORTAK := """
@@ -26,6 +26,7 @@ uniform sampler2D yn_cephe : hint_default_transparent, filter_linear_mipmap, rep
 uniform sampler2D yn_esya : hint_default_transparent, filter_linear_mipmap, repeat_disable;      // önlerindeki arabalar, lambalar, ağaçlar
 uniform sampler2D yn_dukkan : hint_default_transparent, filter_linear_mipmap, repeat_disable;   // iki yakanın dükkân kuşağı, yakından (x -10..20, y 0..8; metreye 136 nokta)
 uniform sampler2D yn_garaj : hint_default_black, filter_linear_mipmap, repeat_disable;           // tamirhanenin önü: yarı açık kepenk, tabela, içerisi
+uniform sampler2D yn_ic : hint_default_black, filter_linear_mipmap, repeat_disable;              // tamirhanenin içi, önden dik izdüşüm (x ±3,02, y -0,05..3,35); makinenin düzleminde okunur
 uniform sampler2D yn_uc : hint_default_black, filter_linear_mipmap, repeat_disable;              // sokağın iki ucu (sol yarı +x, sağ yarı -x)
 uniform float gok_pay = 1.0;                // yansıyan göğün payı (zeminde 1/isik_guc: su, göğün kendisinden parlak olmaz)
 uniform float yn_m = 10.0;
@@ -85,7 +86,16 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 			vec2 q = vec2((h.x + 2.6) / 5.2, 1.0 - h.y / 3.3);
 			float ks = 0.02 + min(yay * u * 1.1, 0.34);        // pürüzlü yolda leke yana dağılır, kenarı düz kesilmez
 			float ic = smoothstep(0.0, ks, q.x) * smoothstep(0.0, ks, 1.0 - q.x) * smoothstep(0.0, 0.03, q.y) * step(q.y, 1.02);
-			if (ic > 0.0) c = mix(c, kup(textureLod(yn_garaj, q, log2(1.0 + yay * u * 250.0)).rgb) * 4.0, ic);
+			if (ic > 0.0) {
+				vec3 gk = kup(textureLod(yn_garaj, q, log2(1.0 + yay * u * 250.0)).rgb) * 4.0;
+				float ui = (-1.6 - p.z) / rz;            // ışın kapıdan geçip makineye kadar gider: halka sudaki yerinde ve boyunda
+				vec3 hi = p + r * ui;
+				float kb = 0.008 + min(yay * u * 0.5, 0.4);
+				float kp = (1.0 - smoothstep(2.09 - kb, 2.09 + kb, abs(h.x))) * (1.0 - smoothstep(1.60 - kb, 1.60 + kb, h.y));
+				hi.y = h.y * 1.68;                        // en boy oranı makinenin uzaklığına göre: halka suda bütün ve yuvarlak görünür
+				vec2 qi = clamp(vec2((hi.x + 3.022) / 6.044, (3.35 - hi.y) / 3.4), vec2(0.004), vec2(0.996));
+				c = mix(c, mix(gk, kup(textureLod(yn_ic, qi, log2(1.0 + yay * ui * 212.0)).rgb) * 4.0, kp), ic);
+			}
 		}
 	}
 	c = mix(pus * gok_pay, c, mix(exp(-u * pus_yog), 1.0, uk));
@@ -123,9 +133,17 @@ vec3 yolcu_yansi(vec3 c, vec3 p, vec3 r, float yay) {
 	float t = dot(m, e);
 	if (t < 0.05 || y.y < -1.0) return c;
 	float h = p.y + r.y / q * t;
-	float b = 0.02 + yay * t / q * 1.1;
-	float ic = (1.0 - smoothstep(-b, b, yolcu_bicim(m.x * e.y - m.y * e.x, h))) * (0.30 / (0.30 + b));
-	return mix(c, h > 1.72 ? vec3(0.007, 0.012, 0.014) : vec3(0.024, 0.018, 0.013), ic * 0.90);
+	float b = 0.012 + yay * t / q * 1.1;
+	float ic = (1.0 - smoothstep(-b, b, yolcu_bicim(m.x * e.y - m.y * e.x, h))) * (0.60 / (0.60 + b));
+	vec3 bz = mix(vec3(0.010, 0.010, 0.012), vec3(0.115, 0.086, 0.050), smoothstep(0.44, 0.52, h));      // pantolon, pardösü, atkı, baş, şemsiye
+	bz = mix(bz, vec3(0.110, 0.030, 0.020), smoothstep(1.42, 1.46, h));
+	bz = mix(bz, vec3(0.045, 0.030, 0.022), smoothstep(1.54, 1.58, h));
+	return mix(c, mix(bz, vec3(0.012, 0.040, 0.044), smoothstep(1.71, 1.75, h)), ic);
+}
+/// lambanın ulaşmadığı yer serin: gece göğünün mavisi baskın, sıcak yalnız lamba, vitrin ve pencerede kalır
+vec3 serin(vec3 L) {
+	float lu = dot(L, vec3(0.30, 0.59, 0.11));
+	return mix(vec3(lu) * vec3(0.80, 0.98, 1.50) * 0.55 + L * vec3(0.72, 0.95, 1.30) * 0.45 + vec3(0.000, 0.0015, 0.0055), L, smoothstep(0.015, 0.20, lu));
 }
 /// lambaların pusta bıraktığı ışık (tek saçılma, kapalı çözüm)
 vec3 lamba_pusu(vec3 k, vec3 v, float uz) {
@@ -228,7 +246,7 @@ vec3 damla(vec3 p, vec3 n, float uz) {
 		float b = 0.10 + 0.20 * fract(s * 7.0);
 		t += (u * f.x + w * f.y) / b * smoothstep(b, b * 0.55, length(f)) * step(k == 0 ? 0.66 : 0.74, s);
 	}
-	return t * (1.0 - smoothstep(2.2, 5.5, uz));              // uzakta tek piksele inip kum gibi görünmesin
+	return t * (1.0 - smoothstep(4.0, 8.5, uz));              // uzakta tek piksele inip kum gibi görünmesin
 }
 void vertex() {
 	dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs;
@@ -273,7 +291,7 @@ void fragment() {
 		float Lb = max(max(L.r, L.g), L.b);        // lambaya yakın oda duvarı beyaza yapışmasın: tepe, rengi korunarak yumuşar
 		if (Lb > 0.55) L *= (0.55 + (Lb - 0.55) / (1.0 + (Lb - 0.55) / 0.55)) / Lb;
 	}
-	L += vec3(0.0080, 0.0088, 0.0135) * (0.35 + 0.65 * o.r);        // gece göğünün taban dolgusu
+	L = serin(L) + vec3(0.0080, 0.0088, 0.0135) * (0.35 + 0.65 * o.r);        // gece göğünün taban dolgusu
 	if (gecirgen > 0.0) {                    // yaprak: lamba ışığı ince ayadan süzülür (gölgesi pişmiş ışıktan)
 		float tg = 0.0;
 		for (int i = 0; i < 11; i++) {
@@ -295,9 +313,9 @@ void fragment() {
 		vec3 cn = normalize(sw + dm * 0.55);
 		float cv = clamp(dot(cn, v), 0.0, 1.0);
 		float f = 0.055 + 0.945 * pow(1.0 - cv, 4.6);
-		vec3 yv = cevre(dn, normalize(reflect(-v, cn)), 0.045) * f * mix(ic, 1.0, 0.5);
+		vec3 yv = cevre(dn, normalize(reflect(-v, cn)), 0.060) * f * mix(ic, 1.0, 0.5);
 		yv /= 1.0 + max(max(yv.r, yv.g), yv.b) / ayna_diz;          // parlak vitrin kaportanın rengini örtmesin
-		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + yv) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
+		ay += (lamba_parla(dn, cn, v, 0.17, vec3(0.055)).yzw * gor + yv) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
 	}
 	vec3 c = (mat_ + ay) * isik_guc + doy(isima, 1.35);
 	vec3 kam = (INV_VIEW_MATRIX[3].xyz - ofs);
@@ -395,8 +413,8 @@ vec2 halka(vec2 p, out float sic) {      // yağmur damlası: iç içe iki üç 
 		float z = fract(TIME * (0.75 + 0.5 * s) + s * 7.0);
 		vec2 e = fract(q) - 0.5 - (vec2(h21(i + 3.1), h21(i + 9.7)) - 0.5) * 0.44;
 		float d = length(e);
-		float u = (d - 0.03 - z * 0.42) / 0.060;
-		t += e / max(d, 1e-3) * sin(u * 3.0) * exp(-u * u) * (1.0 - z) * (1.0 - z) * smoothstep(0.0, 0.08, z);
+		float u = (d - 0.03 - z * (0.20 + 0.26 * fract(s * 11.0))) / (0.042 + 0.026 * z);
+		t += e / max(d, 1e-3) * sin(u * 3.0) * exp(-u * u) * (1.0 - z) * (1.0 - z) * smoothstep(0.0, 0.08, z) * (0.35 + 0.90 * fract(s * 23.0));      // kimi halka belli belirsiz
 		sic += exp(-d * d * 1100.0) * smoothstep(0.10, 0.0, z);
 	}
 	return t;
@@ -506,7 +524,7 @@ void fragment() {
 		a *= 1.0 + 0.30 * ck.g * (1.0 - ct);
 		a = mix(a, vec3(0.007, 0.007, 0.0075), ck.b * 0.80);
 		a *= 1.0 - 0.85 * ct;
-		a = mix(a, a * 0.62 + 0.002, yaka);
+		a = mix(a, a * 0.46 + 0.001, yaka);
 	}
 	// Su: harita derinliği santimetre olarak verir (yükselti alanından). Kıyı bir çizgi değildir: film inceldikçe taneler baş verir, çevresi ıslak kalır.
 	float solma = 1.0 - 0.90 * smoothstep(3.0, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
@@ -514,12 +532,12 @@ void fragment() {
 	float kiy = (texture(harita, p * vec2(0.37, 0.61) + vec2(0.21, 0.55)).r - 0.5) * 2.2 + (texture(harita, p.yx * vec2(1.13, 0.83) + vec2(0.74, 0.12)).r - 0.5) * 1.3;
 	kiy = min(kiy, 0.0) + max(kiy, 0.0) * mix(0.12, 1.0, smoothstep(-0.25, 0.25, drn));      // gürültü suyu oyar, kuru yerde yeni leke açmaz
 	drn += kiy * (kar ? 0.4 : 1.0) * smoothstep(1.9, 0.3, abs(drn));      // kıyı girintili çıkıntılı: koylar, diller, adacıklar
-	float dt = drn + (0.46 - nh.b) * (kar ? 0.26 : 0.62) * solma + (kar ? kc * 0.10 : ct * 0.25) + 0.7 * yakas - 0.2 * yaka;
+	float dt = drn + (0.46 - nh.b) * (kar ? 0.26 : 0.62) * solma + (kar ? kc * 0.10 : ct * 0.25) + 0.25 * yakas - 0.2 * yaka;
 	float yum = 0.022 * uz;
-	float w = tas ? 0.0 : smoothstep(-0.10 - yum, (kar ? 0.40 : 0.66) + yum, dt);      // su
-	float yari = smoothstep(-1.20, 0.10, drn) * (kar ? 0.9 : 1.0);     // kıyıda suyu emmiş koyu, parlak kuşak
+	float w = tas ? 0.0 : smoothstep((kar ? -0.10 : -0.34) - yum, (kar ? 0.40 : 0.92) + yum, dt);      // su
+	float yari = smoothstep(-1.55, 0.10, drn) * (kar ? 0.9 : 1.0);     // kıyıda suyu emmiş koyu, parlak kuşak
 	float tek = yl ? exp(-pow((min(abs(abs(s.y - 7.4) - 0.75), abs(abs(s.y - 12.5) - 0.75)) + (blg - 0.36) * 0.35) / 0.24, 2.0)) : 0.0;      // tekerlek izi: aşınmış, film tutar
-	float nem = yl ? clamp(0.56 + (blg - 0.36) * 2.1 + tek * 0.30, 0.18, 1.0) * (1.0 - 0.4 * kum) : clamp(0.56 + (blg - 0.36) * 1.9 + tk * 0.45, 0.14, 1.0) * (1.0 - 0.5 * kum);     // geri kalan yer: bölge bölge nemli
+	float nem = yl ? clamp(0.54 + (blg - 0.36) * 2.8 + tek * 0.30, 0.12, 1.0) * (1.0 - 0.4 * kum) : clamp(0.72 + (blg - 0.36) * 1.7 + tk * 0.45, 0.22, 1.0) * (1.0 - 0.5 * kum);     // geri kalan yer: bölge bölge nemli
 	float isl = max(nem, yari);
 	float flm = yl ? smoothstep(0.40, 0.56, blg + tek * 0.07) * (1.0 - kum) : 0.0;      // geniş, sakin su filmi: taneleri örter
 	vec2 tan_ = (nh.rg * 2.0 - 1.0) * solma * (yl ? 0.44 * (1.0 - 0.45 * ykn) * (1.0 - 0.60 * flm) : 1.0);
@@ -543,13 +561,13 @@ void fragment() {
 	}
 	float sic = 0.0;
 	vec2 hl = halka(p, sic) * (1.0 - smoothstep(4.0, 10.0, uz));
-	vec2 dal = (vec2(texture(harita, p * vec2(0.11, 0.37) + TIME * 0.0011).r, texture(harita, p.yx * vec2(0.09, 0.31) - TIME * 0.0013).r) - 0.5) * 0.030;
+	vec2 dal = 0.0028 * vec2(sin(p.x * 1.1 + p.y * 1.9 + TIME * 0.50) + 0.6 * sin(p.x * 2.7 - p.y * 1.3 + TIME * 0.72), sin(p.y * 1.4 - p.x * 0.8 + TIME * 0.43) + 0.6 * sin(p.y * 2.9 + p.x * 2.1 - TIME * 0.61));      // geniş, yumuşak dalga: harfi koparmaz
 	float ol = yl ? 1.0 - smoothstep(0.12, 0.20, min(abs(s.y - 5.045), abs(s.y - 14.915))) : 0.0;     // oluk: bordür dibinde akan su
 	if (ol > 0.0) dal += ol * (vec2(texture(harita, vec2(s.x * 0.055 - TIME * 0.012, s.y * 1.9)).r, texture(harita, vec2(s.x * 0.090 - TIME * 0.019 + 0.4, s.y * 2.7)).r) - 0.5) * 0.24;
-	vec2 se = hl * 0.046 + dal * 0.62;
+	vec2 se = hl * 0.020 + dal * 0.62;
 	vec3 ns = normalize(vec3(se.x, 1.0, se.y));                     // suyun yüzü
 	vec3 nt = normalize(vec3(tan_.x, 1.0, tan_.y));                 // tanenin yüzü
-	vec3 ny = normalize(vec3(eg.x + tan_.x * (kar ? 0.62 : 0.34) + hl.x * 0.08, 1.0, eg.y + tan_.y * (kar ? 0.62 : 0.34) + hl.y * 0.08));      // tanelerin ortak yüzü (geniş leke)
+	vec3 ny = normalize(vec3(eg.x + tan_.x * (kar ? 0.62 : 0.34) + hl.x * 0.07 * yari, 1.0, eg.y + tan_.y * (kar ? 0.62 : 0.34) + hl.y * 0.07 * yari));      // tanelerin ortak yüzü (geniş leke)
 	float kbl = kar ? mix(0.44, 0.17, isl) : mix(0.50, 0.25, isl);
 	float kns = 0.0;                     // bordürün üst köşesi: yuvarlanmış, aşınmış, ıslak
 	float cent = 0.0;
@@ -570,7 +588,7 @@ void fragment() {
 		float us = smoothstep(0.6, 0.9, gn.y);
 		a *= 1.0 - 0.72 * dibi * (1.0 - us);
 		isl = clamp(0.45 + (blg - 0.4) * 1.2, 0.2, 0.9);
-		kbl = mix(mix(0.50, 0.30, isl), 0.24, max(kns, dibi));
+		kbl = mix(mix(0.50, 0.30, isl), mix(0.24, 0.46, smoothstep(4.0, 13.0, uz)), max(kns, dibi));      // uzakta köşe parıltısı nokta nokta dökülmesin
 		a *= mix(1.0, 0.60, isl);
 	}
 	kbl = sqrt(kbl * kbl * (1.0 - 0.35 * flm) * (1.0 - 0.20 * ykn) + (1.0 - solma) * 0.020);
@@ -583,7 +601,7 @@ void fragment() {
 	L = mix(L, lp.x * lmb_renk * 0.8 + vec3(0.020, 0.026, 0.050), dis);
 	gor = mix(gor, 0.9, dis);
 	if (!tas) L *= mix(1.0, clamp(dot(nt, normalize(vec3(0.0, 1.0, 0.0) + v * 0.15)), 0.0, 1.0) * 1.08, 0.9);
-	L += vec3(0.0105, 0.0112, 0.0145);
+	L = serin(L) + vec3(0.0105, 0.0112, 0.0145);
 	vec3 gi = garaj_isigi(dn, mix(nt, vec3(0.0, 1.0, 0.0), tas ? 0.0 : 0.5));
 	L += gi;
 	if (yolcu.w > 0.0) {                 // yolcunun ayak dibi ve lambalardan düşen gölgesi
@@ -616,10 +634,11 @@ void fragment() {
 		L = L * (1.0 + 0.35 * kr) + gok_dolgu * mix(0.22, 1.24, kr) * smoothstep(0.02, 0.10, L.r);
 	}
 	L *= 1.0 - 0.84 * gl;
+	if (yl) L *= 1.0 - 0.60 * exp(-max(min(s.y - 4.95, 15.05 - s.y), 0.0) / 0.055);      // bordür dibinde kesintisiz temas gölgesi
 	float dz = 0.0;                      // bordür taşlarının derzi
 	if (tas) {
 		dz = 1.0 - smoothstep(0.006, 0.016, abs(fract(p.x + 0.5) - 0.5));
-		L *= 1.0 - 0.88 * dz;
+		L *= 1.0 - 0.50 * dz;
 	}
 	float der = smoothstep(0.0, 0.8, drn);
 	vec3 dip = a * mix(vec3(1.0), mix(vec3(0.66, 0.68, 0.70), vec3(0.26, 0.28, 0.30), der), w);      // sığ su: dibi görünür
@@ -645,17 +664,17 @@ void fragment() {
 		tw += ag;
 	}
 	y /= tw;
-	y = mix(y, (0.0030 + 0.140 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * 0.85 * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
-	y = mix(y, y * 0.98 / (1.0 + max(max(y.r, y.g), y.b) / 0.26), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın yarısı)
+	y = mix(y, (0.0030 + 0.040 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * 0.85 * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
+	y = mix(y, y * mix(0.98, 0.70, smoothstep(0.30, 0.72, v.y)) * mix(1.0, 0.84 + 0.32 * nh.b, smoothstep(0.30, 0.70, v.y)) / (1.0 + max(max(y.r, y.g), y.b) / 0.26) + vec3(0.0013, 0.0016, 0.0028), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın yarısı)
 	float em = max(min(y.r, y.b) - y.g, 0.0) * (1.0 - 0.55 * w);     // pusun eflatunu asfaltta toplanmasın: yol nötr
 	y -= vec3(em * 0.85, 0.0, em * 0.62);
-	float ory = mix(0.95, 1.0, w) * mix(yl ? 0.88 : 0.45, 1.0, clamp(L.r * 5.0 + L.b * 3.0, 0.0, 1.0)) * (1.0 - 0.92 * gl) * (1.0 - 0.8 * dz);
+	float ory = mix(0.95, 1.0, w) * mix(yl ? 0.88 : 0.45, 1.0, clamp(L.r * 5.0 + L.b * 3.0, 0.0, 1.0)) * (1.0 - 0.92 * gl) * (1.0 - 0.45 * dz);
 	ory *= mix(yl ? 1.60 : (kar ? 1.60 : 1.0), 1.0, w) * mix(yl ? 0.74 + 0.46 * nh.b : 1.0, 1.0, max(max(w, 1.0 - solma), max(ykn * 0.5, flm * 0.7)));      // tanelerin arası yansıtmaz
 	vec3 lk = lp.yzw * mix(yl ? 0.72 + 0.48 * nh.b : 1.0, 1.0, max(max(w, 1.0 - solma), max(ykn * 0.5, flm * 0.7))) * mix(0.62, 0.42, w);
 	float yk = 1.0 - smoothstep(4.0, 11.0, uz);                       // yakında her tanede bir ışık noktası
 	if (yk * (1.0 - w) > 0.01) lk += lamba_parla(dn, nt, v, 0.17, vec3(0.045)).yzw * yk * (1.0 - w) * mix(0.08, 0.22, isl) * (1.0 - 0.6 * max(ykn, flm)) * smoothstep(0.30, 0.70, nh.b + (tas ? 0.3 : 0.0));      // tek tek parlayan kum olmasın
 	if (w > 0.01) lk += lamba_parla(dn, ns, v, 0.075, vec3(0.03)).yzw * w;
-	vec3 c = (mat_ + (y * ory + doy(lk * gor, 0.55) * (1.0 - 0.95 * gl)) * ayna_guc) * isik_guc;
+	vec3 c = (mat_ + (y * ory + doy(lk * gor * 0.80, 0.42) * (1.0 - 0.95 * gl)) * ayna_guc) * isik_guc;
 	c = pusla(doy(c, 1.4), (INV_VIEW_MATRIX[3].xyz - ofs), -v, uz);
 	al_l = dip;
 	ALBEDO = cik(dip);
@@ -681,6 +700,7 @@ void vertex() {
 	vec3 n = NORMAL;
 	mp = p;
 	if (UV.x > 0.25) {
+		p.z *= mix(1.0, 0.72, smoothstep(0.52, 0.74, p.y));      // uyluk bezin içinde kalır
 		float g = f + (UV.x > 0.75 ? PI_ : 0.0);
 		float dz = 0.95 * pow(max(cos(g), 0.0), 1.4) * smoothstep(0.56, 0.44, p.y);
 		float k = cos(dz);
@@ -698,6 +718,7 @@ void vertex() {
 		n.yz = vec2(n.y * k + n.z * s, n.z * k - n.y * s);
 	} else {
 		float et = smoothstep(1.02, 0.60, p.y);
+		p.z *= 1.0 + 0.80 * smoothstep(1.05, 0.70, p.y) * abs(sin(f));            // pardösünün eteği adımla açılır: bacak bezden çıkmaz
 		p.z += 0.022 * sin(f * 2.0 + 0.6) * et + (p.x < -0.19 ? 0.045 * sin(f) * smoothstep(1.30, 0.70, p.y) : 0.0);
 		p.x += 0.012 * sin(f) * (0.4 + 0.6 * et);
 	}
@@ -710,8 +731,9 @@ void vertex() {
 void fragment() {
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = normalize(nd);
-	if (dot(n, v) < 0.0) n = -n;
 	bool bez = UV.x > 0.05 && UV.x < 0.2;
+	if (bez && dot(n, v) < 0.0) n = -n;
+	n = normalize(n - v * min(dot(n, v) - 0.02, 0.0));      // kenarda geriye dönen normal öne çekilir: siluet benek benek olmaz
 	vec3 a = COLOR.rgb * boy;
 	float kaba = bez ? 0.34 : 0.50;
 	vec4 lp = lamba_parla(dn, n, v, kaba, vec3(0.04));
@@ -722,7 +744,12 @@ void fragment() {
 	L += cn * 1.5 + vec3(0.062, 0.046, 0.044) * (0.75 + 0.25 * n.y) + vec3(0.050, 0.026, 0.012) * max(-n.y, 0.0);      // karşı cepheler, gök ve ıslak yolun sekmesi
 	float ka = mix(0.25, 1.0, UV.y);
 	float fr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
-	vec3 c = a * L * ka + (doy(cevre(dn, reflect(-v, n), 0.16), 0.22) * (0.035 + 0.55 * fr) + doy(lp.yzw * go * 0.5, 0.10)) * mix(ka, 1.0, 0.25);
+	vec3 dl = lmb[1].xyz - dn;               // yürüdüğü yöndeki lamba: omuzda, kolda ve şemsiyenin kenarında ince sıcak çizgi
+	float ul = length(dl);
+	float kn = smoothstep(0.62, 0.18, dot(n, v)) * smoothstep(-0.25, 0.55, dot(n, dl) / ul) * clamp(9.0 / ul, 0.0, 1.0);
+	vec3 vt = vec3(1.0, 0.72, 0.42) * exp(-pow((dn.x + 3.4) / 2.6, 2.0)) + vec3(0.62, 0.80, 0.86) * exp(-pow((dn.x - 14.6) / 3.4, 2.0));      // bakkalın ve eczanenin vitrini arkadan vurur
+	L += vt * (0.10 + 0.55 * max(n.z, 0.0));
+	vec3 c = a * L * ka + a * lmb_renk * vec3(1.0, 1.25, 1.8) * kn * 0.34 + vt * a * smoothstep(0.62, 0.18, dot(n, v)) * smoothstep(-0.5, 0.4, n.z) * 0.26 + (doy(cevre(dn, reflect(-v, n), 0.16), 0.22) * (0.035 + 0.55 * fr) + doy(lp.yzw * go * 0.5, 0.10)) * mix(ka, 1.0, 0.25);
 	ALBEDO = cik(pusla(doy(c * isik_guc, 1.4), (INV_VIEW_MATRIX[3].xyz - ofs), -v, length(VERTEX)));
 	FOG = vec4(0.0);
 }
@@ -799,7 +826,7 @@ static func _ortam(j: Dictionary, sec: Dictionary) -> Dictionary:
 		lb.append(Vector4(0, -500, 0, 0))
 	var kapali: bool = sec.get("kepenk", false)
 	var g := Vector4(0.44, 0.92, 0.88, 0.0) * _ek("SGARAJ", 0.85)
-	return {"lmb": lb, "isik_guc": _ek("SISIK", 2.6), "yn_cephe": _yol("yn_cephe.webp"), "yn_esya": _yol("yn_esya.webp"), "yn_dukkan": _yol("yn_dukkan.webp"), "yn_garaj": _yol("yn_garaj.webp"), "yn_uc": _yol("yn_uc.webp"), "yn_m": j.yn, "garaj": Vector4(g.x, g.y, g.z, 0.0 if kapali else 1.0),
+	return {"lmb": lb, "isik_guc": _ek("SISIK", 2.6), "yn_cephe": _yol("yn_cephe.webp"), "yn_esya": _yol("yn_esya.webp"), "yn_dukkan": _yol("yn_dukkan.webp"), "yn_garaj": _yol("yn_garaj.webp"), "yn_uc": _yol("yn_uc.webp"), "yn_ic": _yol("yn_ic.webp"), "yn_m": j.yn, "garaj": Vector4(g.x, g.y, g.z, 0.0 if kapali else 1.0),
 		"yolcu": Vector4(_ek("SYOLCU", 20.0 - fmod(Time.get_ticks_msec() * 0.001 * 0.88, 140.0) + 140.0), 15.42, _ek("SYHIZ", 0.88), 140.0) if sec.is_empty() else Vector4.ZERO}
 
 
@@ -897,7 +924,9 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 		m.set_shader_parameter("is_a", _yol("is_" + str(y.isik) + "_a.webp"))
 		m.set_shader_parameter("is_b", _yol("is_" + str(y.isik) + "_b.webp"))
 		m.set_shader_parameter("is_m", y.m)
-		_ekle(kok, ad, gv, m, x)
+		var yo2 := _ekle(kok, ad, gv, m, x)
+		if ad in ["birikinti", "izgara"]:
+			yo2.visibility_range_end = 12.5      # birkaç santimlik yaprak ve ızgara uzakta seçilmez
 		if ag[ad + "_cam"] != null:      # camlar tek malzeme: yaka ve 26 m'lik dilim başına tek ağda toplanır
 			var ob := "%d_%d_%d" % [int(araba), int(y.p[2] > 10.0), int(floorf((y.p[0] + 13.0) / 26.0))]
 			if not cg.has(ob):
@@ -958,7 +987,7 @@ static func _nesne(ort: Dictionary, dk: Dictionary, ad: String, boya: Color, yan
 	m.set_shader_parameter("boya", Vector3(b.r, b.g, b.b) * tn)
 	m.set_shader_parameter("arac", ad.begins_with("araba"))
 	m.set_shader_parameter("ayna_diz", 0.16 if ad == "araba5" else 0.050)
-	m.set_shader_parameter("ay_pay", 0.40 if ad.begins_with("agac") else 2.2 if ad == "rogar" else 1.0)      # döküm kapak ıslak yolla birlikte parlar
+	m.set_shader_parameter("ay_pay", 0.40 if ad.begins_with("agac") else 1.3 if ad == "rogar" else 0.6 if ad == "esik" else 1.0)      # döküm kapak ıslak yolla birlikte parlar
 	m.set_shader_parameter("gecirgen", 0.42 if ad.begins_with("agac") else 0.0)
 	m.set_shader_parameter("yan", _bit(yan))
 	return m
@@ -1180,12 +1209,16 @@ static func yagmur_isikli(g: Node3D) -> void:
 	q.size = Vector2(0.0075, 0.30)
 	q.material = sm
 	var kutu: Array = []                  # üst orta nokta, (yarı x, boy, yarı z), tür, damla sayısı
-	kutu.append([Vector3(3.0, 7.4, 10.4), Vector3(19.0, 7.5, 6.2), 1.0, 760])        # bütün sokak
+	kutu.append([Vector3(3.0, 7.4, 10.4), Vector3(19.0, 7.5, 6.2), 1.0, 1150])        # bütün sokak
 	kutu.append([Vector3(0.0, 3.6, 7.4), Vector3(6.0, 3.7, 2.8), 1.0, 60])            # tamirhanenin önü: göze yakın iri damlalar
 	for i in 4:
-		kutu.append([Vector3(yr[i].x, 6.6, yr[i].z), Vector3(2.8, 6.6, 2.4), 1.0, 130])
+		kutu.append([Vector3(yr[i].x, 6.6, yr[i].z), Vector3(2.8, 6.6, 2.4), 1.0, 300])
 	kutu.append([Vector3(0.0, 3.36, 4.27), Vector3(1.40, 3.36, 0.02), 0.5, 12])        # balkonun kenarından damlayan
-	kutu.append([Vector3(-3.8, 2.40, 16.20), Vector3(1.55, 2.40, 0.02), 0.5, 22])     # tentenin kenarından damlayan
+	kutu.append([Vector3(-3.8, 2.40, 16.20), Vector3(1.55, 2.40, 0.02), 0.5, 34])
+	kutu.append([Vector3(-3.8, 3.4, 15.6), Vector3(2.3, 3.4, 0.7), 1.0, 90])          # bakkalın ışığında yağan
+	kutu.append([Vector3(14.6, 3.6, 15.6), Vector3(3.2, 3.6, 0.7), 1.0, 90])          # eczanenin ışığında yağan
+	kutu.append([Vector3(0.0, 1.61, 3.31), Vector3(2.05, 1.61, 0.01), 0.5, 12])       # yarı açık kepengin alt kenarından damlayan
+	kutu.append([Vector3(0.0, 0.0, 4.15), Vector3(2.6, 1.0, 0.6), 0.0, 70])           # kaldırımda sıçrayan     # tentenin kenarından damlayan
 	for d: Array in [[0.0, 2.92, 3.58, 1.65], [6.4, 2.72, 3.58, 1.7], [0.1, 2.74, 17.12, 1.7], [15.0, 2.76, 17.22, 2.9]]:      # tabelaların alt kenarından damlayan
 		kutu.append([Vector3(d[0], d[1], d[2]), Vector3(d[3], d[1], 0.02), 0.5, 9])
 	kutu.append([Vector3(1.0, 0.0, 9.3), Vector3(9.0, 1.0, 6.2), 0.0, 380])           # yere çarpan damla

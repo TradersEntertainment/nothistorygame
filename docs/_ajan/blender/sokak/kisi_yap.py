@@ -37,7 +37,7 @@ def tup(yol,r,renk,n=7,bacak=0.):
         for k in range(n): a,b,c,d = i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k; f += [(a,b,c),(a,c,d)]
     ekle(v,f,renk,bacak)
 gr = lambda p,s: noise.noise(Vector(p)*s)
-PARDOSU, KEMER, PANT, AYAK, TEN, SAC, ATKI = "6e5f48","3c3226","20242c","15110f","a8765a","1c1512","8a3a2c"
+PARDOSU, KEMER, PANT, AYAK, TEN, SAC, ATKI = "9c8762","56432e","20242c","15110f","a8765a","1c1512","8a3a2c"
 # pardösü: omuz, gövde, kemerde boğum, dize inen etek (arkada yırtmaç); düşey kıvrımlar
 def pard(b):
     elips(b,(0,1.24,0.0),(0.195,0.27,0.128)); kapsul(b,(-0.155,1.425,-0.005),(0.155,1.425,-0.005),0.072,0.072); elips(b,(0,1.44,-0.01),(0.13,0.085,0.10))

@@ -194,7 +194,7 @@ if not AD or "yansi" in AD or "dukkan" in AD:      # dükkân kuşağının yak�
         I = np.concatenate([np.load(q)["A"].astype(np.float32) for q in p],0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),"yn_dukkan.webp",2,"true",2,86)
 YK = [os.environ.get("YN","/root/is/w/yn3")+"/"+q+".png" for q in ("garaj","ucp","ucn")]
 if (not AD or "yansi" in AD) and all(map(os.path.exists,YK)):      # canlı sahneden çekilen tamirhane önü ve sokağın iki ucu (yn_yaz.py)
-    import subprocess; subprocess.run(["python3",os.path.dirname(os.path.abspath(__file__))+"/yn_yaz.py",*YK,HED],check=True)
+    import subprocess; subprocess.run([sys.executable,os.path.dirname(os.path.abspath(__file__))+"/yn_yaz.py",*YK,HED]+([IC_] if os.path.exists(IC_ := os.path.dirname(YK[0])+"/ic.png") else []),check=True)
     for q in ("yn_garaj.webp","yn_uc.webp"): imp(HED+q,DOKU%(2,"true",2,"true")); top += os.path.getsize(HED+q)
 ESKI = HED+"sokak2.json"      # ışığı bu koşuda olmayan yer, paketteki eski katsayısını korur
 if os.path.exists(ESKI):

@@ -33,6 +33,7 @@ def agac(ad="agac",tohum=4):
     torna([(0.30,-0.04),(0.21,0.05),(0.165,0.16),(0.14,0.40)],(0,0,0),kb,n=16); tep = Vector((0.06,2.02,-0.10)); _dal((0,0.3,0),tep,0.142,0.108,kb,rn,14,0.035); bms = [bmesh.new() for _ in Y]; sira = 0; YID = [[] for _ in Y]
     kure(0.112,tuple(tep),kb,n=14,s=(1.05,0.9,1.05))
     for ki,(mk,R0) in enumerate(KUME[ad]):
+        if ad == "agac_b": mk = (mk[0]*0.76,3.30+(mk[1]-3.30)*0.86,mk[2]); R0 *= 0.80      # dar taç: komşu tabelayı örtmesin
         mk = Vector(mk); alt = mk+Vector((0,-R0*0.28,0)); yon = (alt-tep); P = _dal(tep-yon.normalized()*0.05,alt,0.074 if ki < 3 else 0.052,0.030,kb,rn,9,0.07); ob = []; n = {0:10,1:11,2:10}.get(ki,7)
         for i in range(n):      # öbekler: basık elipsoidin yüzünde, altı seyrek
             f = (i+0.5)/n; y = 1-1.55*f; a = 2.39996*i+rn.uniform(-.3,.3)+ki; q_ = math.sqrt(max(0.,1-y*y)); k = rn.uniform(0.50,1.02); c = mk+Vector((math.cos(a)*q_*R0*k,y*R0*0.96*k,math.sin(a)*q_*R0*k*0.92)); c.z = min(c.z,0.50); ob.append((c,R0*rn.uniform(0.28,0.52)))
@@ -150,8 +151,8 @@ def birikinti():
     """yağmurun bordür dibine sürüklediği çınar yaprakları, ince dallar, buruşuk fiş (kök: yol yüzeyi, bordür dibi)"""
     grup("birikinti"); rn = random.Random(23); L = []
     for i in range(58):
-        t = rn.gauss(0,0.40); kat = rn.random()**2.2; L.append((max(-1.05,min(1.05,t)),0.0055+0.026*kat*math.exp(-(t/.45)**2),abs(rn.gauss(0,0.06+0.08*math.exp(-(t/.5)**2)))-0.02))
-    yapraklar(rn,L,(0.040,0.066))
+        t = rn.gauss(0,0.55); kat = rn.random()**2.8; L.append((max(-1.05,min(1.05,t)),0.0055+0.026*kat*math.exp(-(t/.45)**2),abs(rn.gauss(0,0.06+0.08*math.exp(-(t/.5)**2)))-0.02))
+    yapraklar(rn,L,(0.034,0.070),R_=("5e3414","2c1a0e","6e5c20","8a6420","3a2412","4c4a1e","7a3a16"))
     for i in range(9):
         x, zz, a = rn.uniform(-.7,.7), abs(rn.gauss(0.03,0.05)), rn.uniform(-.7,.7); l = rn.uniform(.06,.15); boru([(x-l*math.cos(a),0.008,zz-l*math.sin(a)*.6),(x,0.014+rn.uniform(0,.01),zz+rn.uniform(-.01,.01)),(x+l*math.cos(a),0.007,zz+l*math.sin(a)*.6)],0.0028,z.ahsap("3a2a1a",0.8),5,False)
 def tuy(h,h2,karin="d8cfc0",sik=26.,ak=(),akr="d9cfbd"):

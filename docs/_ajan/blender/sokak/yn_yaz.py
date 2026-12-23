@@ -7,4 +7,6 @@ def ac(im): a = np.asarray(im.convert("RGB")).astype(np.float32)/255; a = np.whe
 def yaz(a,ad): Image.fromarray((np.clip(a/4,0,1)**(1/3)*255+0.5).astype(np.uint8)).save(H.rstrip("/")+"/"+ad,quality=90,method=4); print(ad,a.shape,a.max((0,1)).round(2),a.mean((0,1)).round(3))
 g = ac(Image.open(G).crop((150,75,1450,900))); h, w = g.shape[:2]; X = (np.arange(w)+.5)/w*5.2-2.6; Y = 3.3*(1-(np.arange(h)+.5)/h); ic = ((np.abs(X)[None] < 2.13)&(Y[:,None] < 1.62)).astype(np.float32)[...,None]
 yaz(g*(0.95-0.15*ic),"yn_garaj.webp")
+if len(sys.argv) > 5:      # içerinin dik izdüşümü (ic_kare.gd): x ±3,02, y -0,05..3,35; tavanın üstü ve döşemenin altı en yakın satırla dolar
+    i_ = ac(Image.open(sys.argv[5])); i_[:44] = i_[44:46].mean(0)*0.7; i_[884:] = i_[880:883].mean(0); l_ = i_@np.float32([.3,.59,.11]); i_ = i_*0.72+l_[...,None]*0.28; yaz(i_*0.66,"yn_ic.webp")
 yaz(np.concatenate([ac(Image.open(q).crop((350,0,1250,900)).resize((640,640),Image.LANCZOS)) for q in (P,N)],1)/2.6*1.15,"yn_uc.webp")
