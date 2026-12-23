@@ -325,6 +325,12 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
         g_ = ay.get("biyik_golge", 0.30) * ust * (1 - smooth(-0.05, 0.62, p + 0.045 * dalga(s, 0.0026, 81) + 0.02 * dalga(s, 0.0011, 82))) \
             * smooth(-0.45, -0.05, p) * (1 - smooth(0.80, 1.0, np.abs(np.cos(ph))))
         d *= 1 - g_[..., None] * np.array([0.92, 1.0, 1.05])
+    if ay.get("biyik_ort"):
+        # bıyık telleri üst dudağın üst kısmını örter: dudak bıyığı kesen temiz kenarlı bir halka gibi durmaz
+        kil = ten[int(np.argmin(np.abs(p[:, 0] + 0.30)))][None]
+        uz_ = ay["biyik_ort"] * (1 + 0.34 * dalga(s, 0.0022, 83) + 0.14 * dalga(s, 0.0009, 84))
+        a_ = 0.92 * ust * (1 - smooth(uz_ - 0.26, uz_ + 0.16, p)) * smooth(-0.40, -0.10, p) * (1 - smooth(0.86, 1.0, np.abs(np.cos(ph))))
+        d = d * (1 - a_[..., None]) + kil * a_[..., None]
     # iç: ıslak yüz → cep → boşluk → gırtlak
     dug = [sv[1 + KD + 5], sv[1 + KD + 6], sv[1 + KD + 8], sv[1 + KD + ND], sv[1 + KD + ND + 2], 1.0]
     renk = [lin(x) * k_ for x, k_ in zip(bilgi["ic"], (1.0, 1.0, 0.88, 0.60, 0.40, 0.28))]      # boğaza doğru koyulur: o/u'da ağız içi düz kahverengi duvar okunmasın
@@ -341,7 +347,7 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
         # taban gırtlağa dek sürer: o/ö/u/ü'de dar açıklıktan yalnız son satırlar görünür, orası düz siyah delik okunuyordu.
         # Altta geride duran dilin sırtı (loş kırmızı), üstte koyu boşluk; ikisinin arası yumuşak
         tb = smooth(0.04, 0.80, -np.sin(ph) * (1 - ust)) * smooth(sv[1 + KD + ND - 1], sv[1 + KD + ND + 1], v) * (1 - 0.50 * smooth(sv[1 + KD + ND + 2], 1.0, v)) * ay["taban_dil"]
-        ic = ic * (1 - tb[..., None]) + lin([152, 64, 57]) * np.array(ay.get("dil_ton", [1.0, 1.0, 1.0])) * tb[..., None]
+        ic = ic * (1 - tb[..., None]) + lin(ay.get("taban_renk", [172, 84, 76])) * np.array(ay.get("dil_ton", [1.0, 1.0, 1.0])) * tb[..., None]
     k = smooth(sv[1 + KD + 4] * 0.4 + sv[1 + KD + 5] * 0.6, sv[1 + KD + 6], v)[..., None]
     out = d * (1 - k) + ic * k
     gr = gurultu(u.shape, 5, 11) * 0.012 + gurultu(u.shape, 1.6, 12) * 0.008

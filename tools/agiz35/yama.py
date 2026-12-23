@@ -19,6 +19,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import boya  # noqa: E402
+import iz  # noqa: E402
 import parca  # noqa: E402
 import sekil  # noqa: E402
 from sekil import N, KD, ND, BOSLUK, DURUM, SIRA, smooth  # noqa: E402
@@ -839,6 +840,8 @@ def veri_yaz():
              for a, v in ay.items() if not a.startswith("_") and any("ic_isik" in x for x in v.get("durum", {}).values())))
     s.append("## Şekil başına dudak aralığı, a şekline göre (g_deri_yuz_yol.gd)")
     s.append("const ARALIK := {%s}" % ", ".join('"%s": [%s]' % (a, ", ".join("%.3f" % x for x in araliklar(v))) for a, v in ay.items() if not a.startswith("_")))
+    s.append("## Depodaki GLB'nin izi (tools/agiz35/iz.py): pişmiş gölgenin disk anahtarına girer")
+    s.append(iz.satir())
     open(os.path.join(KOK, "scripts", "npc", "g_deri_yuz_yama_veri.gd"), "w").write("\n".join(s) + "\n")
 
 
