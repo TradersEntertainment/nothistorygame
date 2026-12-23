@@ -184,6 +184,12 @@ void sky() {
 			cb += hr * ufuk_ates * (0.10 + 0.22 * ca * ca) * (1.0 - b.b) * (0.4 + 0.6 * b.a);      // tabana ufuktan vuran sıcak ışık
 			cb *= mix(1.0, mix(0.40, 1.16, smoothstep(0.45, 0.97, c)), min(yildiz, 1.0));      // gece: aydan uzaktaki bulut koyulaşır
 			cb = mix(cb, hava, clamp(exp(-yp * 5.0) * 0.74, 0.0, 1.0));             // hava perspektifi
+			if (yumusak > 0.0 && !AT_CUBEMAP_PASS) {      // kümeler tek tek asılı pamuk gibi durmasın: aralarını, çevrelerine doğru dağılan ince bir örtü bağlar
+				float o2 = 0.0; for (int i = 0; i < 10; i++) { float t_ = float(i) * 2.39996, r_ = sqrt((float(i) + 0.5) / 10.0); o2 += textureLod(bulut, vec2(az + cos(t_) * r_ * 0.022, clamp(v + sin(t_) * r_ * 0.085, 0.0, 1.0)), 0.0).g * 0.1; }
+				float t1 = textureLod(tul, vec2(az * 7.0 + 0.6, v * 1.6 + az * 2.0), 0.0).b, t2 = textureLod(tul, vec2(az * 21.0, v * 5.2 + 0.3), 0.0).b;
+				float ot = smoothstep(0.02, 0.48, o2 + (t1 - 0.5) * 0.55 + (t2 - 0.5) * 0.30) * smoothstep(0.0, 0.10, o2) * smoothstep(0.0, 0.06, v) * smoothstep(0.02, 0.10, y);
+				hava = mix(hava, mix(hava, isk * 0.62 + glg * 0.42, 0.75), ot * 0.80 * yumusak);
+			}
 			hava = mix(hava, cb, a);
 		}
 	}

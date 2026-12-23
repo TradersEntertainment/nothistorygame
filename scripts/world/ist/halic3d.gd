@@ -12,6 +12,8 @@ const AILE := preload("res://scripts/world/ist/sur_aile.gd")
 const SU_OLAY := preload("res://scripts/world/ist/su_olay.gd")
 const TASKIT := preload("res://scripts/world/ist/tas_kit.gd")
 const KISI := preload("res://scripts/world/ist/uzak_kisi.gd")
+const SAPLAMA := preload("res://scripts/npc/spear_loop.gd")
+const NOBET := preload("res://scripts/world/ist/sur_nobet.gd")
 const GUNES := 1.25
 const KAT := 2.344 / GUNES
 const GUN := {"gunes_donus": [-36, 108], "gunes_renk": "fff1dc", "gunes_enerji": 2.344, "golge_m": 90.0, "gok_ust": [0.3676, 0.4902, 0.7108],
@@ -1003,6 +1005,7 @@ static func mevzi(b: Node3D, crew: Node) -> void:
 		_kapari(b)
 		_koyuluk(kok)
 	_sap(b)
+	_ic_kenar(kok)
 	_temas(b, kok)
 	_nobetci(b)
 	b.get_tree().create_timer(0.4).timeout.connect(func() -> void:      # silah modeli bir iki kare sonra takılır
@@ -1158,6 +1161,17 @@ static func _kapari(b: Node3D) -> void:
 				var q: Array = [[0.0, 0.0, 1.5, 0.0], [0.17, -0.05, 1.25, 0.32], [-0.15, 0.03, 1.35, -0.30], [0.03, -0.20, 1.15, 0.08]][j]
 				mm.set_instance_transform(i * 4 + j, x * Transform3D(Basis(Vector3(0, 0, 1), q[3]) * Basis.from_scale(Vector3(q[2] * (-1.0 if j == 2 else 1.0), q[2], q[2])), Vector3(q[0], q[1], 0.0)))
 		n.multimesh = mm
+		# duvarda çıkartma gibi duruyordu: bitkinin ardına, güneşin ters yanına kayan yumuşak gölge
+		var ab := e.mesh.get_aabb()
+		var gm := QuadMesh.new()
+		gm.size = Vector2(ab.size.x * 1.75, ab.size.y * 1.5)
+		gm.material = _temas_mal(0.46)
+		var G: Array = []
+		for i in e.instance_count:
+			var x := e.get_instance_transform(i)
+			var z := x.basis.z.normalized()
+			G.append(Transform3D(x.basis, x * Vector3(ab.get_center().x + 0.07, ab.get_center().y * 1.15 - 0.06, 0.0) + z * 0.012))
+		_coklu(n.get_parent(), gm, G, [], [], false).name = "KapariGolge"
 
 
 ## Konsol taşının üstü ile silme arasında, iki kemerin ayakları arasında 60×15 cm'lik boşluk vardı: surda simsiyah yarık okunuyordu.
@@ -1296,14 +1310,21 @@ static func _nobetci(b: Node3D) -> void:
 		var p := n as Node3D
 		if absf(p.position.z - SUR_Z) > 4.0 or absf(p.position.x) > 21.0 or p.position.y < YOL_Y - 0.3:
 			continue
+		for c: Node in n.get_children():
+			if c.get_script() == SAPLAMA:
+				c.set_script(NOBET)
 		if n.has_meta("garrison") and absf(p.position.y - YOL_Y) < 0.3 and absf(p.position.x) < 13.0:
-			var x := 2.25 + 2.5 * roundf((p.position.x - 2.25) / 2.5)
-			if absf(x - p.position.x) < 1.3:
-				p.position.x = x + (0.16 if int(absf(x) * 4.0) % 2 == 0 else -0.14)
-			# topun solundaki üç adam yandan bakınca iç içe okunuyordu: aralarına bir boşluk girer
-			for q: Array in [[-12.89, -12.89, 61.50], [-7.89, -10.25, 61.05], [-5.39, -5.39, 60.56]]:
+			# altı adam aynı yöne, aynı dik duruşla diziliydi, yandan bakınca da iç içe okunuyordu: mazgal aralıklarına dağılır, ikisi birbirine döner, biri
+			# şehre bakar. [kurulduğu x, yeni x, z, yön, atış yapar mı]
+			for q: Array in [[-11.5, -12.30, 63.30, 1.85, false], [-8.6, -10.95, 61.45, -2.25, true], [-5.8, -5.39, 60.56, PI + 0.12, true],
+					[5.6, 4.91, 60.62, PI - 0.12, true], [8.4, 8.55, 61.50, 2.35, true], [11.3, 9.90, 63.95, -1.35, false]]:
 				if absf(p.position.x - float(q[0])) < 0.05:
 					p.position = Vector3(q[1], p.position.y, q[2])
+					p.rotation.y = q[3]
+					for c: Node in n.get_children():
+						if c.get_script() == SU_OLAY.OKCU and not q[4]:
+							c.set_process(false)
+					break
 		var mi := MeshInstance3D.new()
 		mi.name = "AyakTemas"
 		mi.mesh = pm
@@ -1314,25 +1335,49 @@ static func _nobetci(b: Node3D) -> void:
 		p.add_child(mi)
 
 
-## Kepçe ile sünger diş taşına neredeyse dik ve değmeden duruyordu: ucu döşemede, sapı diş başlığının dudağına (z −0,506) yaslanır
+## Döşemenin şehir yanı bomboştu: nöbetçilerin su fıçısı ve iki torba erzakı iç kenarda, yürüyenin yolundan uzakta (mevzinin kendi eşya takımı).
+static func _ic_kenar(kok: Node3D) -> void:
+	var y := YOL_Y + 0.02
+	for q: Array in [["FiciKapali", 1.42, 64.48, 40.0, 1.0], ["Hartuc", 0.86, 64.42, 25.0, 1.45], ["Hartuc", 0.60, 64.66, 160.0, 1.25], ["Hartuc", 0.98, 64.76, 250.0, 1.35]]:
+		var mi: MeshInstance3D = TASKIT.esya(kok, q[0], Vector3(q[1], y, q[2]), Vector3(0, q[3], 0))
+		mi.scale = Vector3.ONE * float(q[4])
+	for f: Array in [[Vector3(1.42, y + 0.36, 64.48), 0.27, 0.72], [Vector3(0.82, y + 0.2, 64.6), 0.34, 0.4]]:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sil := CylinderShape3D.new()
+		sil.radius = f[1]
+		sil.height = f[2]
+		cs.shape = sil
+		sb.position = f[0]
+		sb.add_child(cs)
+		kok.add_child(sb)
+
+
+## Kepçe ile sünger dişe dayalıyken yandan topu çaprazlama kesiyor, dibi de taşa oturmuyordu: korkuluğun dibinde yerde yatarlar
+## (başları yerde, sapın öbür ucu da).
+## Gülle yığını ve kova da kenardan ortaya, topun yanına gelir.
 static func _sap(b: Node3D) -> void:
-	for q: Array in [["Kepce", Vector3(1.10, 0.02, 0.24), Vector3(0.90, 1.36, -0.484), 180.0], ["Sunger", Vector3(1.32, 0.02, 0.14), Vector3(1.56, 1.36, -0.484), 60.0]]:
+	for q: Array in [["Kepce", Vector3(1.02, 0.040, -0.30), Vector3(3.0, 0.088, -0.34), 180.0], ["Sunger", Vector3(3.02, 0.040, -0.19), Vector3(1.0, 0.102, -0.15), 60.0]]:
 		for n: MeshInstance3D in b.find_children("Kit_" + str(q[0]), "MeshInstance3D", true, false):
 			var y: Vector3 = (q[2] - q[1]).normalized()
 			var x := y.cross(Vector3(0, 0, 1)).normalized()
 			n.transform = Transform3D(Basis(x, y, x.cross(y)) * Basis(Vector3.UP, deg_to_rad(q[3])), q[1])
+	for q: Array in [["GulleYigini", Vector3(1.32, 0.02, 0.52)], ["Kova", Vector3(1.80, 0.02, 0.10)], ["Kama", Vector3(0.70, 0.02, 1.42)]]:
+		for n: MeshInstance3D in b.find_children("Kit_" + str(q[0]), "MeshInstance3D", true, false):
+			n.position = q[1]
 
 
-static func _temas_mal() -> ShaderMaterial:
-	if not _mal.has("temas"):
+static func _temas_mal(guc := 0.62) -> ShaderMaterial:
+	var ad := "temas%d" % roundi(guc * 100.0)
+	if not _mal.has(ad):
 		var sh := Shader.new()
 		sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, shadows_disabled;\n" \
 			+ "void vertex() { vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); v.xyz *= 1.0 - 0.05 / max(length(v.xyz), 0.3); POSITION = PROJECTION_MATRIX * v; }\n" \
-			+ "void fragment() { float r = length(UV * 2.0 - 1.0); ALBEDO = vec3(0.020, 0.015, 0.010); ALPHA = 0.62 * (1.0 - smoothstep(0.52, 1.0, r)); }"
+			+ "void fragment() { float r = length(UV * 2.0 - 1.0); ALBEDO = vec3(0.020, 0.015, 0.010); ALPHA = %.2f * (1.0 - smoothstep(0.52, 1.0, r)); }" % guc
 		var m := ShaderMaterial.new()
 		m.shader = sh
-		_mal["temas"] = m
-	return _mal["temas"]
+		_mal[ad] = m
+	return _mal[ad]
 
 
 ## Eşyanın taşa değdiği yer: motorun gölgesi yumuşak temas koyuluğu vermez, çuval ve fıçı taşın üstünde yüzer gibi okunurdu
@@ -1491,11 +1536,42 @@ static func _gemiler(s: Is, eski: Array) -> void:
 		for j in 2:
 			kur[j].append(Transform3D(y * Basis(Vector3.UP, PI), o + y * Vector3(0, 0.02, [-1.15, 0.95][j])))
 	for j in 2:
-		var km := Crowd.ottoman([Color("8a6a4a"), Color("6a4a3a")][j], "turban", "", "row")
+		var km := Crowd.ottoman([Color("8a6a4a"), Color("6a4a3a")][j], "turban", "", "row", ["osmanli_isci", "osm_sarikli_er"][j])
 		_coklu(s.kok, km, kur[j], [], [], false, Crowd.mat_for(km))
+	_coklu(s.kok, _kurek(), kur[0] + kur[1], [], [], false)
 	print("HALIC3D kadirga=", gl[0].size() + gl[1].size(), " kayik=", C.size() - 1)
 	if s.su:
 		GOK.cisimler(s.su, PackedVector4Array(), [])      # teknelerin ters görüntüsü derinlikten yoklanır (listeli yol gövdeden kopuk kalas çiziyordu)
+
+
+## Kürekçinin iki küreği (elleri boştu): sap küpeştenin üstünden geçer, pala suya girer. Kök kürekçinin ayağı, yüzü +z.
+static func _kurek() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for sx: float in [-1.0, 1.0]:
+		var ic := Vector3(sx * 0.16, 0.80, 0.46)
+		var dis := Vector3(sx * 2.05, -0.10, 0.72)
+		var y := (dis - ic).normalized()
+		var x := y.cross(Vector3(0, 0, 1)).normalized()
+		var bz := Basis(x, y, x.cross(y))
+		var sap := CylinderMesh.new()
+		sap.top_radius = 0.019
+		sap.bottom_radius = 0.026
+		sap.height = ic.distance_to(dis)
+		sap.radial_segments = 7
+		sap.rings = 1
+		st.append_from(sap, 0, Transform3D(bz, (ic + dis) * 0.5))
+		var pala := SphereMesh.new()
+		pala.radius = 0.5
+		pala.height = 1.0
+		pala.radial_segments = 10
+		pala.rings = 7
+		st.append_from(pala, 0, Transform3D(bz * Basis.from_scale(Vector3(0.022, 0.62, 0.15)), dis - y * 0.16))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("7d6446")
+	m.roughness = 0.9
+	st.set_material(m)
+	return st.commit()
 
 
 # ================================================================ köprü
@@ -1646,14 +1722,16 @@ static func _kopru(s: Is) -> void:
 
 ## Batan bölümlerden kalanlar suda: yarı batık fıçılar, kalaslar (önü bomboş, dümdüz suydu). Akıntı onları köprünün iki yanına yığmış.
 static func _enkaz(s: Is) -> void:
-	for q: Array in [["KopruFici", -7.6, 40.4, 0.5, 1.35, -0.12, 0.25], ["KopruKalas#0", -6.1, 41.3, 1.1, 0.0, 0.06, 0.03], ["KopruKalas#2", -8.7, 42.0, -0.4, 0.0, 0.06, -0.03], ["KopruFici", 7.9, 45.6, -0.8, 1.7, -0.16, -0.12],
-			["KopruKalas#1", 6.4, 46.4, 0.35, 0.0, 0.065, -0.04], ["KopruKalas#0", 3.9, 41.6, -1.0, 0.0, 0.06, 0.02]]:
+	var isl: ShaderMaterial = P.malzeme("esya").duplicate()      # suda duran tahta ıslaktır: koyu ve soğuk; kuru ve turuncuyken suyun üstüne konmuş okunuyordu
+	isl.set_shader_parameter("boya", Color(0.62, 0.60, 0.56, 0.62))
+	for q: Array in [["KopruFici", -7.6, 40.4, 0.5, 0.10, -0.13, 0.12], ["KopruKalas#0", -5.9, 41.6, 1.1, 0.05, 0.018, 0.045], ["KopruKalas#2", -8.9, 42.2, -0.4, -0.04, 0.012, -0.05], ["KopruFici", 7.9, 45.6, -0.8, -0.14, -0.15, 0.4],
+			["KopruKalas#1", 6.4, 46.4, 0.35, 0.05, 0.020, -0.05]]:
 		var m: Mesh = P.esya(q[0], 1)
 		if m == null:
 			continue
 		var x := Transform3D(Basis(Vector3.UP, q[3]) * Basis(Vector3(0, 0, 1), q[6]) * Basis(Vector3(1, 0, 0), q[4]), Vector3(q[1], q[5], q[2]))
 		x.origin -= x.basis * m.get_aabb().get_center()      # merkezi suyun yüzüne
-		_parca(s.kok, m, x).name = "Enkaz"
+		_parca(s.kok, m, x, isl).name = "Enkaz"
 		var iz := _su_halka(m, x)
 		if iz:
 			_parca(s.kok, iz, Transform3D.IDENTITY).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2085,8 +2163,7 @@ static func _sehir_yasam(s: Is) -> void:
 		if not E.has(ad):
 			E[ad] = []
 		E[ad].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * b), yer.call(x, z)))
-	for q: Array in [["SamanYigini", -1.2, 99.5, 0.4, 1.5], ["SamanYigini", 1.2, 97.2, 2.1, 1.2], ["Kagni#1", 1.9, 93.0, -2.5, 1.0], ["SuFicisi", 1.0, 81.2, 0.3, 1.0], ["SuFicisi", 0.9, 82.6, 1.6, 0.9], ["HasirSepet", 9.6, 88.6, 0.7, 0.42],
-			["HasirSepet", 10.5, 89.6, 2.0, 0.36], ["Odun", 1.2, 85.4, 1.5, 1.2], ["Tezgah", 9.2, 95.4, 1.2, 1.0], ["CamasirIpi", 27.0, 92.0, 0.5, 1.0], ["AtYemligi", 11.8, 84.6, 1.2, 1.0]]:
+	for q: Array in [["SamanYigini", -1.2, 99.5, 0.4, 1.5], ["SamanYigini", 1.2, 97.2, 2.1, 1.2], ["Kagni#1", 1.9, 93.0, -2.5, 1.0], ["SuFicisi", 1.0, 81.2, 0.3, 1.0], ["SuFicisi", 0.9, 82.6, 1.6, 0.9], ["Odun", 1.2, 85.4, 1.5, 1.2], ["Tezgah", 9.2, 95.4, 1.2, 1.0], ["CamasirIpi", 27.0, 92.0, 0.5, 1.0], ["AtYemligi", 11.8, 84.6, 1.2, 1.0]]:
 		es.call(q[0], q[1], q[2], q[3], q[4])
 	# yol boyunca iki yanda alçak sırık çit; giriş çıkış aralıklı
 	for q: Array in [[8.1, 80.4, 1.42], [8.0, 84.2, 1.62], [9.2, 98.2, 0.95], [12.0, 101.9, 0.80], [14.8, 105.0, 0.95], [1.0, 88.6, 1.55], [-6.5, 74.6, 0.12], [-10.3, 73.6, 0.35]]:
@@ -2096,13 +2173,14 @@ static func _sehir_yasam(s: Is) -> void:
 		if m:
 			_coklu(kok, m, E[ad], [], _evre(E[ad]))
 	# insanlar: Bizans şehir halkının kendi modelleri, oyunun iş duruşlarıyla
-	for q: Array in [["galata_balikci", "carry", "", 3.9, 95.5, 2.6, 1.0], ["biz_kadin2", "carry", "", 4.7, 88.6, 0.15, 0.95], ["biz_kesis", "hands_behind", "", 9.8, 92.6, -2.2, 1.25], ["hamal", "kazma", "tool:shovel", 13.0, 87.4, 1.9, 1.0],
-			["biz_kadin3", "", "", 25.2, 90.8, 0.6, 0.8], ["latin_halk_1", "arms_folded", "", 1.6, 79.6, 2.4, 1.0]]:
-		var m := Crowd.ottoman(Color("7a6a50"), "turban", str(q[2]), str(q[1]), str(q[0]))
+	# Ağın uzak kademesi doku koordinatı bozularak sadeleşiyor, kişi buradan tek renk çamur heykelcik görünüyordu: renk köşelerde (uzak_kisi.gd)
+	for q: Array in [["galata_balikci", "carry", "", 3.9, 95.5, 2.6, 1.0], ["biz_kadin", "carry", "", 4.7, 88.6, 0.15, 0.92], ["biz_kesis", "hands_behind", "", 9.8, 92.6, -2.2, 1.25], ["biz_erkek", "kazma", "tool:shovel", 12.6, 87.0, 1.9, 1.0],
+			["biz_kadin3", "", "", 25.2, 90.8, 0.6, 0.8], ["latin_halk_1", "arms_folded", "", 1.6, 79.6, 2.4, 1.0], ["biz_erkek3", "", "", 5.9, 89.5, -1.9, 1.0]]:
+		var m := KISI.ag(Crowd.ottoman(Color("7a6a50"), "turban", str(q[2]), str(q[1]), str(q[0])))
 		var tn := float(q[6])
-		_coklu(kok, m, [Transform3D(Basis(Vector3.UP, float(q[5])), yer.call(q[3], q[4]))], [Color(tn, tn, tn)], [], true, Crowd.mat_for(m))
-	var co := Crowd.civilian(Color("8a6a3a"), "", "", "biz_cocuk")
-	_coklu(kok, co, [Transform3D(Basis(Vector3.UP, 0.9), yer.call(7.0, 85.2))], [Color(0.66, 0.70, 0.84)], [], true, Crowd.mat_for(co))
+		_coklu(kok, m, [Transform3D(Basis(Vector3.UP, float(q[5])), yer.call(q[3], q[4]))], [Color(tn, tn, tn)], [], true, KISI.malzeme())
+	var co := KISI.ag(Crowd.civilian(Color("8a6a3a"), "", "", "biz_cocuk"))
+	_coklu(kok, co, [Transform3D(Basis(Vector3.UP, 0.9), yer.call(7.0, 85.2))], [Color(0.80, 0.86, 1.0)], [], true, KISI.malzeme())
 	if HayvanModel.var_mi("koyun"):
 		for q: Array in [[7.4, 88.2, 0.6, "otla"], [8.6, 90.8, 2.4, "otla"], [6.9, 93.4, -1.1, "dur"], [10.4, 91.6, -2.4, "otla"], [11.7, 93.8, 1.2, "yat"], [9.0, 86.6, -0.3, "otla"], [12.4, 90.0, 2.9, "otla"]]:
 			var h := HayvanModel.yeni("koyun", 0.70, {"poz": q[3]})

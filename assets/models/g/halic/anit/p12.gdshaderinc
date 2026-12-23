@@ -162,14 +162,10 @@ void fragment() {
 	if (oda > 0.5 && UV.x > 0.681 && UV.x < 0.732 && UV.y > 0.785 && UV.y < 0.835) {      // bakış ışını 1,4 m derindeki arka duvara uzatılır: bakan yürüdükçe içerisi kayar
 		vec3 hp = dun_y - v * (1.4 / max(dot(v, ng), 0.18));
 		vec2 k = vec2(dot(hp, normalize(cross(vec3(0.0, 1.0, 0.0), ng + vec3(1e-4, 0.0, 0.0)))), hp.y);
-		float sr = floor(k.y / 0.29), kx = k.x / 0.56 + fract(sin(sr * 12.9898) * 437.585) * 3.0;
-		float ton = 0.60 + 0.75 * fract(sin(dot(vec2(sr, floor(kx)), vec2(12.9898, 78.233))) * 437.585);
-		vec2 dz = abs(fract(vec2(kx, k.y / 0.29)) - 0.5) * vec2(0.56, 0.29);
-		float dr = smoothstep(0.0, 0.022, 0.28 - dz.x) * smoothstep(0.0, 0.022, 0.145 - dz.y);
 		float bul = texture(leke, k * 0.23).r;
 		float egik = smoothstep(0.15, 0.75, dot(v, ng));      // yandan bakınca içerinin yan duvarı görünür: karanlık
 		float yuk = smoothstep(1.3, -0.4, hp.y - dun_y.y + 0.9 * (texture(leke, k * 0.11 + 0.4).g - 0.5));      // tavana doğru büsbütün karanlık, aşağıda döşemeden seken ışık
-		is_l = vec3(0.0135, 0.0110, 0.0085) * mix(0.75, ton, 0.6) * mix(0.60, 1.0, dr) * mix(0.35, 1.65, bul) * mix(0.40, 1.0, egik) * mix(0.25, 1.35, yuk) * (1.0 - 0.8 * gece_);
+		is_l = vec3(0.0105, 0.0078, 0.0052) * mix(0.70, 1.30, bul) * mix(0.40, 1.0, egik) * mix(0.25, 1.35, yuk) * (1.0 - 0.8 * gece_);
 		al_l = vec3(0.0);
 		a = vec3(0.0);
 	}

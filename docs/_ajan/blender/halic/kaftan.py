@@ -1,5 +1,6 @@
 """kaftan.py [oyun kökü] [önizleme.png] : surun okçusu tek modelden çoğalıyor, üçü yan yana aynı kahverengi kaftanla duruyordu.
-Modelin dokusundan üç kaftan yapar (toprak, koyu yeşil, soluk mavi). Yüz, el, ok kesesi, kemer, çizme ve şalvar DEĞİŞMEZ:
+Modelin dokusundan üç kaftan yapar (toprak, koyu yeşil, soluk mavi). Yüz, ok kesesi, kemer ve şalvar DEĞİŞMEZ; el, çizme ve kürk şerit
+sıcak güneşte aynı doygun turuncuya düşüyordu: el tene, çizme koyu kahveye, şerit ağarmış yüne çekilir:
 maske modelin kendi üçgenlerinden, bedendeki yerine göre çıkar. Model dosyasına yazılmaz."""
 import json,struct,numpy as np,colorsys,sys
 from PIL import Image,ImageDraw,ImageFilter
@@ -43,6 +44,8 @@ def maske(sec):
     m=Image.new("L",(H*2,H*2),0); d=ImageDraw.Draw(m)
     for t in T[sec]: d.polygon([(UV[i,0]*H*2,UV[i,1]*H*2) for i in t],fill=255,outline=255)
     return np.asarray(m.filter(ImageFilter.MaxFilter(3)).resize((H,H),Image.BOX)).astype(float)/255
+elk=np.array(['Hand' in x or 'Finger' in x or 'Thumb' in x for x in bas])[T].mean(1)>0.5
+Me=maske(elk&ten); Mc=maske(Q[:,1]<0.235); Ms=maske(((Q[:,1]>0.905)&(np.hypot(Q[:,0],Q[:,2])>0.052)&(par>0.30)&~kulah)|((Q[:,1]>0.880)&(Q[:,1]<0.945)&(Q[:,0]<0.02)&(np.abs(Q[:,2])<0.10)&(par>0.20)&(doy>0.35)))
 Mk,Mh=maske(kaftan),maske(kulah)
 Y=(I*[0.30,0.59,0.11]).sum(2); kenar=np.clip((I.max(2)-0.42)/0.16,0,1)      # açık şerit (harç) kalır
 def boya(hk,hh):
@@ -51,6 +54,11 @@ def boya(hk,hh):
         if h is None: continue
         ort=(Y*M).sum()/M.sum(); n=np.array(h)[None,None]*((Y/ort)**u)[...,None]
         r=r*(1-M[...,None])+np.clip(n,0,1)*M[...,None]
+    y=(r*[0.30,0.59,0.11]).sum(2)[...,None]
+    r=r*(1-Me[...,None])+np.clip((y+(r-y)*0.80)*[0.97,1.0,1.10],0,1)*Me[...,None]
+    r=r*(1-Mc[...,None])+np.clip((y+(r-y)*0.55)*0.72,0,1)*Mc[...,None]
+    s=Ms[...,None]; r=r*(1-s)+np.clip((y+(r-y)*0.34)*1.15,0,1)*s
+    k=(np.maximum(Mk,0)*kenar)[...,None]; y=(r*[0.30,0.59,0.11]).sum(2)[...,None]; r=r*(1-k)+(y+(r-y)*0.45)*0.9*k
     return r
 RENK={"toprak":((0.185,0.140,0.105),(0.25,0.21,0.17)),"yesil":((0.122,0.140,0.092),(0.20,0.145,0.105)),"mavi":((0.195,0.222,0.250),(0.33,0.31,0.27))}
 if __name__=="__main__":

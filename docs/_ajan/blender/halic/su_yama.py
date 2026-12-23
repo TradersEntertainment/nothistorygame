@@ -111,4 +111,11 @@ koy("(streaks, 1.0)), 0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S, ", "(str
 koy("govde *= 1.0 - 0.55 * smoothstep(0.30, 1.0, duvar);", "govde *= mix(vec3(1.0), ayna_ekran > 0.0 ? vec3(0.34, 0.27, 0.17) : vec3(0.45), smoothstep(0.30, 1.0, duvar));", yerine=True)
 koy("float dg = yansima_guc * (1.0 - 0.94 * firtina);", "float dg = mix(yansima_guc, 1.0, 0.45 * ayna_ekran) * (1.0 - 0.94 * firtina);", yerine=True)
 koy("mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08)", "mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08 * (1.0 - ayna_ekran))", yerine=True)
+# ---- 5) yansıma basamaksız ve suyun yeşiline çalan (5. tur: kahverengi, kare kare kütle okunuyordu). Kare süzülmüş kademesinden okunur
+koy("uniform sampler2D ekran_doku : hint_screen_texture, filter_linear, repeat_disable;", "uniform sampler2D ekran_doku : hint_screen_texture, filter_linear_mipmap, repeat_disable;", yerine=True)
+koy("vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, 0.0).rgb * kat, vec3(1.0))) / poz * ayna_ton;",
+    "vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, mix(0.4, 2.6, kd2)).rgb * kat, vec3(1.0))) / poz * mix(ayna_ton, ayna_ton * vec3(0.56, 0.84, 0.94), kd2);      // bize yaklaştıkça bulanık ve suyun yeşiline çalar", yerine=True)
+koy("ayna_ekran > 0.0 ? vec3(0.34, 0.27, 0.17) : vec3(0.45)", "ayna_ekran > 0.0 ? mix(vec3(0.34, 0.27, 0.17), vec3(0.62, 0.74, 0.66), ayn_u) : vec3(0.45)", yerine=True)
+koy("dv_ay = 1e3,", "dv_ay = 1e3, ayn_u = 0.0,", yerine=True)
+koy("abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x));", "abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x)); ayn_u = kd2;", yerine=True)
 open(K, "w", encoding="utf-8").write(s); print("tamam")

@@ -36,6 +36,10 @@ void vertex() {
 	golge = step(0.5, PROJECTION_MATRIX[3][3]); int k = int(CUSTOM0.x + 0.5); float sal = float((k >> 5) & 127) / 127.0, tit = float((k >> 12) & 63) / 63.0, faz = float((k >> 18) & 63) / 63.0 * 6.2832;
 	yaprak = step(0.008, tit); ozk = 0.0; ton_o = INSTANCE_CUSTOM.x > 0.0 ? INSTANCE_CUSTOM.x : 0.5;
 	vec3 o = MODEL_MATRIX[3].xyz; vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 ol2 = vec3(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz), dot(MODEL_MATRIX[2].xyz, MODEL_MATRIX[2].xyz)); dn = normalize(mat3(MODEL_MATRIX) * (NORMAL / ol2)); tem = INSTANCE_CUSTOM.y;      // eşitsiz ölçekte normal ters devrikle döner
+	{      // her ağaç kendi eğriliğinde, kendi şişkinliğinde: aynı külahın kopyaları dizilmesin (yalnız 2 m'den yüksekte)
+		float hs = fract(sin(dot(floor(o.xz * 10.0), vec2(12.9898, 78.233))) * 43758.5453), yy = max(w.y - o.y, 0.0), ys = smoothstep(1.5, 5.0, yy); vec2 rr = w.xz - o.xz; float th = atan(rr.y, rr.x + 1e-5);
+		w.xz = o.xz + rr * (1.0 + ys * (0.13 * sin(yy * 0.85 + hs * 41.0) + 0.09 * sin(yy * 2.1 + hs * 17.0 + th) + 0.10 * sin(2.0 * th + hs * 23.0 + yy * 0.5))) + ys * yy * 0.045 * (hs - 0.2) * vec2(cos(hs * 61.0), sin(hs * 61.0));
+	}
 	int kk = int(CUSTOM0.y + 0.5); vec2 e = vec2(float(kk & 4095), float((kk >> 12) & 4095)) / 4095.0 * 2.0 - 1.0; vec3 kn = vec3(e.x, 1.0 - abs(e.x) - abs(e.y), e.y); float kt = max(-kn.y, 0.0); kn.x += kn.x >= 0.0 ? -kt : kt; kn.z += kn.z >= 0.0 ? -kt : kt;
 	kw = normalize(mat3(MODEL_MATRIX) * kn); gor = vec3(step(0.99, tit), 1.0, 1.0); uvb = vec4(UV, 0.0, 0.0); bool dal = dot(UV2, UV2) > 1e-6 && gor.x < 0.5;
 	if (gor.x > 0.5) {                                              // uzak kademe: yakın ağaçtan pişmiş görünüm (8 yön + yukarıdan 4 yön), kameraya dönen kubbeye giyilir

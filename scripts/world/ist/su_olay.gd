@@ -26,7 +26,7 @@ void fragment() {
 	float dalga, guc;
 	if (ozel.x < 0.0) { float s = r * 22.0 - TIME * 4.0 + ozel.z * 6.28 + 0.9 * sin(p.x * 7.0 + TIME * 1.3) * sin(p.y * 9.0 - TIME); dalga = cos(s); guc = smoothstep(0.02, 0.10, r) * (1.0 - smoothstep(0.18, 0.85, r)) * (0.38 + 0.22 * sin(a * 2.0 + TIME * 0.7 + ozel.z * 20.0)); }
 	else { float o = clamp(ozel.x, 0.0, 1.0), c = sqrt(o) * 0.92; dalga = cos((r - c) * 34.0); guc = exp(-pow((r - c) / 0.11, 2.0)) * (1.0 - o) * 1.6; }
-	float e = dalga * (0.35 + 0.65 * dot(y, gun)); ALBEDO = e > 0.0 ? vec3(0.62, 0.74, 0.82) : vec3(0.012, 0.035, 0.055); ALPHA = clamp(abs(e) * guc * 0.55, 0.0, 0.75);
+	float e = dalga * (0.35 + 0.65 * dot(y, gun)); ALBEDO = e > 0.0 ? vec3(0.62, 0.74, 0.82) : vec3(0.012, 0.035, 0.055); ALPHA = clamp(abs(e) * guc * 0.55, 0.0, 0.75) * (1.0 - ozel.w);
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
@@ -146,6 +146,34 @@ func _eklendi(n: Node) -> void:
 	_vurus.append([p.global_position, _t])
 
 
+## Uçan ok bakana doğru gelirken havada asılı bir çöp gibi okunuyordu: ardında sönen ince bir hız izi. Saplanınca kalkar.
+var _iz_ag: ArrayMesh
+func _iz_tak(n: Node3D, ucuyor: bool) -> void:
+	if not n.has_meta("iz"):
+		if not ucuyor:
+			return
+		if _iz_ag == null:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for e: Vector3 in [Vector3(1, 0, 0), Vector3(0, 1, 0)]:
+				for q: Array in [[1.0, -0.5], [-1.0, -0.5], [0.0, -3.4]]:
+					st.set_color(Color(0.90, 0.92, 0.94, 0.42 if q[1] > -1.0 else 0.0))
+					st.add_vertex(e * float(q[0]) * 0.016 + Vector3(0, 0, q[1]))
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.vertex_color_use_as_albedo = true
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			st.set_material(m)
+			_iz_ag = st.commit()
+		var mi := MeshInstance3D.new()
+		mi.mesh = _iz_ag
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		n.set_meta("iz", mi)
+	(n.get_meta("iz") as Node3D).visible = ucuyor
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	var k := 0
@@ -156,6 +184,7 @@ func _process(delta: float) -> void:
 			if k >= EN_COK - 6 or not is_instance_valid(a[0]):
 				continue
 			var n := a[0] as Node3D
+			_iz_tak(n, (a[1] as Vector3).length() > 0.01)
 			if not n.visible or not _suda(n.global_position) or (a[1] as Vector3).length() > 0.01:
 				continue
 			var e := n.global_basis.z.normalized()      # sapın yüzeyi deldiği yer
@@ -167,9 +196,10 @@ func _process(delta: float) -> void:
 				var xx := Vector3.UP.cross(ye).normalized()
 				n.global_transform = Transform3D(Basis(xx, ye.cross(xx), ye), d0 + ye * 0.16)
 				n.set_meta("battigi", _t)
+				_vurus.append([Vector3(d0.x, 0.02, d0.z), _t, 0.42])
 				e = ye
-			elif n.has_meta("batti") and _t - float(n.get_meta("battigi", _t)) > 2.5:      # demir uç aşağı çeker: birkaç saniyede batar, suya dikilmiş şamandıra gibi durmaz
-				n.global_position.y -= delta * 0.10
+			elif n.has_meta("batti") and _t - float(n.get_meta("battigi", _t)) > 0.12:      # demir uç aşağı çeker: dalıp gider, suya dikilmiş işaret levhası gibi durmaz; halkası yüzeyde kalır
+				n.global_position.y -= delta * 1.1
 				if n.global_position.y < -0.9:
 					n.visible = false
 				if n.global_position.y < -0.22:
@@ -184,7 +214,7 @@ func _process(delta: float) -> void:
 		if yas >= 1.0:
 			_vurus.remove_at(i)
 		elif k < EN_COK:
-			_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(4.4, 1, 4.4)), Vector3(v[0].x, 0.06, v[0].z)))
-			_mm.set_instance_custom_data(k, Color(yas, 1.0, 0.3, 0))
+			_mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(4.4, 1, 4.4) * (float(v[2]) if v.size() > 2 else 1.0)), Vector3(v[0].x, 0.06, v[0].z)))
+			_mm.set_instance_custom_data(k, Color(yas, 1.0, 0.3, 0.68 if v.size() > 2 else 0.0))      # w: okun halkası taşınkinden zayıf
 			k += 1
 	_mm.visible_instance_count = k

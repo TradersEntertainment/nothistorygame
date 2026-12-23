@@ -128,6 +128,7 @@ func _build() -> void:
 	Props.cyl(bridge_gun, 0.35, 3.0, Vector3(0, 0.85, 0.2), Color("8c5e26"), Vector3(90, 0, 0), 12)
 	for i in 3:
 		var s := Soldier.new([Color("8a6a4a"), Color("6a4a3a"), Color("b3262d")][i], "stand", "turban")
+		s.set_meta("gderi_model", ["osmanli_isci", "osm_sarikli_er", "osm_sarikli_sivil"][i])      # "turban" istenmişti, üçü de fese benzeyen kızıl külahlı azap çıkıyordu
 		s.position = bridge_gun.position + Vector3(-1.6 + i * 1.6, 0, -2.0)
 		add_child(s)
 	# Haliç surunun bu kesimi: gövde, yürüyüş yolu, mazgallar, yan kuleler
