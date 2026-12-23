@@ -15,6 +15,8 @@ def acik(X,Z,yer,sx,sy,sz):
             d = np.where(np.abs(d) < 1e-6,1e-6,d); u, v = (p-s)/d, (q-s)/d; a = np.maximum(a,np.minimum(u,v)); b = np.minimum(b,np.maximum(u,v))
         t *= (a >= b)
     return t
+import json as _j
+LAMBA = _j.load(open("/home/user/nothistorygame/assets/models/g/mekan_b1/sokak/sokak2.json"))["lamba"]
 def ekle(A, k=1.0):
     H, W = A.shape[:2]; x = -48+96*(np.arange(W)+.5)/W; z = 2.9+15*(np.arange(H)+.5)/H; Z, X = np.meshgrid(z,x,indexing='ij'); T = np.zeros_like(A)
     for x0,x1,y0,y1,yk,r,g in DUK:
@@ -26,6 +28,8 @@ def ekle(A, k=1.0):
     from scipy import ndimage as nd
     T = nd.gaussian_filter(T,(3.,4.,0))      # araba gölgesinin kenarı bıçak gibi olmasın
     A = A+T*k
+    for x,_,z in LAMBA:      # lambanın yere düşen ışık halkası: içi parlak, kenarı yumuşak ama okunur, dışı bir parça kısık
+        d = np.hypot(X-x,(Z-z)*1.08); A = A*(1+0.75*np.exp(-(d/2.5)**4)-0.14*np.exp(-((d-4.4)/1.3)**2))[...,None]
     for x,z,rx,rz,g in TEMAS: A = A*(1-g*np.exp(-(((X-x)/rx)**2+((Z-z)/rz)**2)**1.4))[...,None]
     return A
 if __name__ == "__main__":

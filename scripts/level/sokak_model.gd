@@ -363,7 +363,7 @@ vec2 halka(vec2 p, out float sic) {      // yağmur damlası: iç içe iki üç 
 		vec2 q = p * (k == 0 ? 2.6 : 4.1) + float(k) * 7.3;
 		vec2 i = floor(q);
 		float s = h21(i + float(k) * 13.0);
-		if (s > 0.66) continue;
+		if (s > 0.86) continue;
 		float z = fract(TIME * (0.75 + 0.5 * s) + s * 7.0);
 		vec2 e = fract(q) - 0.5 - (vec2(h21(i + 3.1), h21(i + 9.7)) - 0.5) * 0.44;
 		float d = length(e);
@@ -482,6 +482,9 @@ void fragment() {
 	// Su: harita derinliği santimetre olarak verir (yükselti alanından). Kıyı bir çizgi değildir: film inceldikçe taneler baş verir, çevresi ıslak kalır.
 	float solma = 1.0 - 0.90 * smoothstep(3.0, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
 	float drn = uc || tas ? -2.0 : (h.g - 0.5) * 4.0;
+	float kiy = (texture(harita, p * vec2(0.37, 0.61) + vec2(0.21, 0.55)).r - 0.5) * 2.2 + (texture(harita, p.yx * vec2(1.13, 0.83) + vec2(0.74, 0.12)).r - 0.5) * 1.3;
+	kiy = min(kiy, 0.0) + max(kiy, 0.0) * mix(0.12, 1.0, smoothstep(-0.25, 0.25, drn));      // gürültü suyu oyar, kuru yerde yeni leke açmaz
+	drn += kiy * (kar ? 0.4 : 1.0) * smoothstep(1.9, 0.3, abs(drn));      // kıyı girintili çıkıntılı: koylar, diller, adacıklar
 	float dt = drn + (0.46 - nh.b) * (kar ? 0.26 : 0.62) * solma + (kar ? kc * 0.10 : ct * 0.25) + 0.7 * yakas - 0.2 * yaka;
 	float yum = 0.022 * uz;
 	float w = tas ? 0.0 : smoothstep(-0.10 - yum, (kar ? 0.40 : 0.66) + yum, dt);      // su
@@ -513,10 +516,10 @@ void fragment() {
 	vec2 dal = (vec2(texture(harita, p * vec2(0.11, 0.37) + TIME * 0.0011).r, texture(harita, p.yx * vec2(0.09, 0.31) - TIME * 0.0013).r) - 0.5) * 0.030;
 	float ol = yl ? 1.0 - smoothstep(0.12, 0.20, min(abs(s.y - 5.045), abs(s.y - 14.915))) : 0.0;     // oluk: bordür dibinde akan su
 	if (ol > 0.0) dal += ol * (vec2(texture(harita, vec2(s.x * 0.055 - TIME * 0.012, s.y * 1.9)).r, texture(harita, vec2(s.x * 0.090 - TIME * 0.019 + 0.4, s.y * 2.7)).r) - 0.5) * 0.24;
-	vec2 se = hl * 0.046 + dal * 1.15;
+	vec2 se = hl * 0.056 + dal * 1.7;
 	vec3 ns = normalize(vec3(se.x, 1.0, se.y));                     // suyun yüzü
 	vec3 nt = normalize(vec3(tan_.x, 1.0, tan_.y));                 // tanenin yüzü
-	vec3 ny = normalize(vec3(eg.x + tan_.x * (kar ? 0.62 : 0.34) + hl.x * 0.04, 1.0, eg.y + tan_.y * (kar ? 0.62 : 0.34) + hl.y * 0.04));      // tanelerin ortak yüzü (geniş leke)
+	vec3 ny = normalize(vec3(eg.x + tan_.x * (kar ? 0.62 : 0.34) + hl.x * 0.08, 1.0, eg.y + tan_.y * (kar ? 0.62 : 0.34) + hl.y * 0.08));      // tanelerin ortak yüzü (geniş leke)
 	float kbl = kar ? mix(0.44, 0.17, isl) : mix(0.52, 0.30, isl);
 	float kns = 0.0;                     // bordürün üst köşesi: yuvarlanmış, aşınmış, ıslak
 	float cent = 0.0;
@@ -574,7 +577,7 @@ void fragment() {
 	// Yansıma: nemli yüzeyde ışık bakış yönünde uzar (yedi örnek) ve tanelerde kırılır; durgun suda tek ve net
 	vec3 nr = normalize(mix(ny, ns, w));
 	vec3 vy = normalize(vec3(v.x, 0.0, v.z) + 1e-4);
-	float ac = mix(mix(kar ? kbl * kbl * 1.25 : mix(0.190, 0.085, isl), 0.040, yari * yari * 0.85), 0.0032, w);      // kıyıya yaklaştıkça yansıma toplanır
+	float ac = mix(mix(kar ? kbl * kbl * 1.25 : mix(0.190, 0.085, isl), 0.040, yari * yari * 0.85), 0.0095, w);      // kıyıya yaklaştıkça yansıma toplanır
 	float f0 = mix(0.026, 0.080, w);
 	float ft = mix(mix(kar ? 0.26 : 0.45, kar ? 0.86 : 1.05, isl) + 0.20 * yari, 1.0, w);                   // pürüzlü yüzün sıyırma parlaması suyunkinden zayıf
 	vec3 y = vec3(0.0);
@@ -586,7 +589,7 @@ void fragment() {
 		vec3 r = reflect(-v, ni);
 		r.y = max(abs(r.y), 0.004);
 		float f = f0 + (ft - f0) * pow(1.0 - clamp(dot(ni, v), 0.0, 1.0), 5.0);
-		y += doy(cevre(dn + vec3(0.0, 0.01, 0.0), normalize(r), mix(0.0022, 0.0006, w) + ac * 0.40) * f, 0.40) * ag;
+		y += doy(cevre(dn + vec3(0.0, 0.01, 0.0), normalize(r), mix(0.0022, -0.0022, w) + ac * 0.40) * f, 0.40) * ag;
 		tw += ag;
 	}
 	y /= tw;
@@ -875,7 +878,7 @@ void fragment() {
 	}
 	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.5, UV.y) * smoothstep(1.0, 0.7, UV.y);
 	ALBEDO = mix(vec3(0.30, 0.34, 0.44), vec3(1.0, 0.72, 0.42), clamp(g * 2.0, 0.0, 1.0));
-	ALPHA = k * clamp(0.17 + g * 1.7, 0.0, 0.80) * smoothstep(1.2, 3.2, length(dn - INV_VIEW_MATRIX[3].xyz));      // göze çok yakın damla kalın şerit gibi görünür: çizilmez
+	ALPHA = k * clamp(0.035 + g * 1.9, 0.0, 0.80) * smoothstep(1.2, 3.2, length(dn - INV_VIEW_MATRIX[3].xyz));      // göze çok yakın damla kalın şerit gibi görünür: çizilmez
 }
 """
 
@@ -887,7 +890,7 @@ static func disari(g: Garage) -> void:
 	for l: Light3D in g.find_children("*", "Light3D", true, false):
 		if not kok.is_ancestor_of(l):
 			l.light_cull_mask &= ~KATMAN
-	yagmur(g, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 1800)
+	yagmur(g, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 540)
 	_ton_payi.call_deferred(g, kok)
 	yagmur_isikli(g)
 	var hq := haleler(g, kok)
@@ -1022,7 +1025,7 @@ void vertex() {
 	float uzun = sic ? 0.10 + 0.14 * t : 0.45 + 1.25 * k.w * k.w;                    // damlaların boyu çok değişken
 	float en = sic ? 9.0 * (0.5 + 0.8 * t) : clamp(uz / 7.0, 0.75, 2.0);             // uzakta iki piksel arasında kaybolmasın
 	vec3 p = m + b * VERTEX.x * en + yon * (VERTEX.y + (sic ? 0.15 : 0.0)) * uzun;
-	vec3 g = vec3(0.030, 0.034, 0.045);
+	vec3 g = vec3(0.007, 0.008, 0.011);        // karanlıkta kaybolur
 	for (int i = 0; i < 10; i++) {
 		vec3 d = m - yer[i].xyz;
 		g += renk[i] * yer[i].w / (1.0 + dot(d, d) * 0.42);
@@ -1060,13 +1063,15 @@ static func yagmur_isikli(g: Node3D) -> void:
 	q.size = Vector2(0.0075, 0.30)
 	q.material = sm
 	var kutu: Array = []                  # üst orta nokta, (yarı x, boy, yarı z), tür, damla sayısı
-	kutu.append([Vector3(3.0, 7.4, 10.4), Vector3(19.0, 7.5, 6.2), 1.0, 1750])        # bütün sokak
-	kutu.append([Vector3(0.0, 3.6, 7.4), Vector3(6.0, 3.7, 2.8), 1.0, 230])           # tamirhanenin önü: göze yakın iri damlalar
+	kutu.append([Vector3(3.0, 7.4, 10.4), Vector3(19.0, 7.5, 6.2), 1.0, 760])        # bütün sokak
+	kutu.append([Vector3(0.0, 3.6, 7.4), Vector3(6.0, 3.7, 2.8), 1.0, 60])            # tamirhanenin önü: göze yakın iri damlalar
 	for i in 4:
-		kutu.append([Vector3(yr[i].x, 6.6, yr[i].z), Vector3(2.8, 6.6, 2.4), 1.0, 170])
-	kutu.append([Vector3(0.0, 3.36, 4.27), Vector3(1.40, 3.36, 0.02), 0.5, 7])        # balkonun kenarından damlayan
-	kutu.append([Vector3(-3.8, 2.40, 16.20), Vector3(1.55, 2.40, 0.02), 0.5, 14])     # tentenin kenarından damlayan
-	kutu.append([Vector3(1.0, 0.0, 9.3), Vector3(9.0, 1.0, 6.2), 0.0, 420])           # yere çarpan damla
+		kutu.append([Vector3(yr[i].x, 6.6, yr[i].z), Vector3(2.8, 6.6, 2.4), 1.0, 130])
+	kutu.append([Vector3(0.0, 3.36, 4.27), Vector3(1.40, 3.36, 0.02), 0.5, 12])        # balkonun kenarından damlayan
+	kutu.append([Vector3(-3.8, 2.40, 16.20), Vector3(1.55, 2.40, 0.02), 0.5, 22])     # tentenin kenarından damlayan
+	for d: Array in [[0.0, 2.92, 3.58, 1.65], [6.4, 2.72, 3.58, 1.7], [0.1, 2.74, 17.12, 1.7], [15.0, 2.76, 17.22, 2.9]]:      # tabelaların alt kenarından damlayan
+		kutu.append([Vector3(d[0], d[1], d[2]), Vector3(d[3], d[1], 0.02), 0.5, 9])
+	kutu.append([Vector3(1.0, 0.0, 9.3), Vector3(9.0, 1.0, 6.2), 0.0, 560])           # yere çarpan damla
 	var n := 0
 	for k: Array in kutu:
 		n += k[3]
