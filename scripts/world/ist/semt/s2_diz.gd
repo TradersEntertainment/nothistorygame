@@ -29,6 +29,8 @@ var _n := 0
 var _disk := {}             # Vector2i(32 m) → [[merkez, yarıçap]] (döşeli diskler)
 
 
+var _t0 := Time.get_ticks_msec()
+
 func _init(ad: String, tohum := 1) -> void:
 	semt = ad
 	r.seed = tohum
@@ -563,7 +565,7 @@ func bitir(ebeveyn: Node3D) -> void:
 	var suda := 0
 	for q: Array in iz:
 		kati += int(q[3])
-	print("S2DIZ %s parca=%d kati=%d" % [semt, dizim.size(), kati])
+	print("S2DIZ %s parca=%d kati=%d ms=%d" % [semt, dizim.size(), kati, Time.get_ticks_msec() - _t0])
 	var yol := OS.get_environment("S2_DOK")
 	if yol != "":
 		var f := FileAccess.open(yol.path_join(semt.validate_filename() + ".json"), FileAccess.WRITE)

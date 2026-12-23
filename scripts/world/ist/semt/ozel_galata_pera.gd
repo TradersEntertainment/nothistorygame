@@ -1,10 +1,30 @@
 extends RefCounted
 ## Pera yamacı: çarşı düzlüğünden Haliç'e inen dimdik basamaklı sokak; bitişik evler her adımda bir kat aşağıda, küçük bahçe duvarları, incir, dut, asılı çamaşır.
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
+const G := preload("res://scripts/world/ist/semt/s2_galata.gd")
 const SEMT := "Galata (Pera)"
-const PARCA := ["ceneviz_evi_a", "ceneviz_evi_b", "ceneviz_evi_c", "ceneviz_evi_d", "ev_9_sira", "ev_44_sira", "ev_56_sira", "galata_duvar", "yol_yokus25_a", "yol_ara25_a", "incir_a", "dut_a", "asma_a", "kiyi_dip31_a", "carsi_asili_kumas", "esya_kup_dik", "esya_sepet_a"]
+const PARCA := ["ceneviz_evi_a", "ceneviz_evi_b", "ceneviz_evi_c", "ceneviz_evi_d", "ev_9_sira", "ev_44_sira", "ev_56_sira", "galata_duvar", "yol_yokus25_a", "yol_ara25_a", "incir_a", "dut_a", "asma_a", "kiyi_dip31_a", "carsi_asili_kumas", "esya_kup_dik", "esya_sepet_a", "bag_kuru60_a", "bag_kuru60_b", "bag_kuru60_c", "bostan_tarh60_lahana", "bostan_tarh60_bakla", "bostan_tarh60_sogan", "bostan_tarh60_marul", "nar_a", "ayva_a", "servi_a", "zeytin_a", "ot_a_a", "ot_b_a", "ot_d_a", "ot_kuru_a", "papatya_a", "cali_a"]
 const EV := ["ceneviz_evi_c", "ceneviz_evi_b", "ceneviz_evi_d", "ceneviz_evi_a"]
 const YOL := [Vector2(-124.0, -573.6), Vector2(-120.1, -572.9), Vector2(-113.2, -571.8), Vector2(-106.5, -570.1), Vector2(-101.2, -565.0), Vector2(-104.8, -558.8), Vector2(-109.2, -553.3), Vector2(-113.3, -547.6)]
+
+## Mahallenin boş kalan yerleri: sokağa bakan evler [parça, x, z, yön], duvarlı bahçeler [x, z, yön, en, derinlik], kilise avlularının yeşili [tür, x, z, yön]
+const EVLER := [["ev_9_sira", -234.5, -592.3, 259.7], ["ev_9_sira", -234.6, -588.1, 259.4], ["ev_44_sira", -131.5, -617.8, 31.9], ["ev_9_sira", -135.5, -614.2, 33.7], ["ev_9_sira", -272.2, -650.9, 350.1], ["ev_9_sira", -281.4, -635.8, 164.7],
+	["ev_9_sira", -288.4, -638.7, 165.9], ["ceneviz_evi_a", -230.1, -580.2, 320.2], ["ceneviz_evi_c", -225.5, -575.5, 319.4], ["ceneviz_evi_b", -220.1, -571.9, 320.5], ["ev_9_sira", -91.1, -618.6, 128.7],
+	["ev_9_sira", -88.4, -615.4, 129.1], ["ev_44_sira", -86.7, -610.6, 132.7], ["ev_56_sira", -217.0, -626.9, 226.4], ["ev_44_sira", -220.5, -623.2, 226.6], ["ev_9_sira", -224.1, -619.5, 227.1],
+	["ceneviz_evi_d", -228.3, -616.8, 232.3], ["ceneviz_evi_b", -232.3, -611.6, 232.7]]
+const BAHCE := [[-57.2, -610.3, 211.0, 14.0, 10.0], [-159.0, -640.6, 80.0, 14.0, 10.0], [-41.0, -608.0, 226.0, 14.0, 10.0], [-221.5, -551.3, 165.0, 9.0, 6.5], [-44.7, -622.0, 228.0, 9.0, 6.5], [-49.3, -595.4, 206.0, 9.0, 6.5],
+	[-237.9, -559.1, 168.0, 7.0, 5.0], [-152.7, -654.0, 74.0, 7.0, 5.0], [-54.7, -601.1, 207.0, 7.0, 5.0], [-66.7, -589.3, 205.0, 7.0, 5.0], [-83.5, -571.5, 225.0, 7.0, 5.0], [-68.7, -628.1, 259.0, 7.0, 5.0],
+	[-67.7, -615.1, 215.0, 7.0, 5.0], [-227.7, -664.6, 78.0, 7.0, 5.0], [-101.1, -608.0, 17.0, 7.0, 5.0]]
+const KORU := [["tarh", -288.3, -597.5, 93.0], ["tarh", -195.0, -608.5, 88.0], ["tarh", -213.5, -579.5, 155.0], ["tarh", -169.8, -643.2, 81.0], ["agac", -221.0, -654.0, 79.0], ["agac", -130.4, -547.5, 184.0], ["agac", -207.0, -566.7, 191.0],
+	["agac", -182.5, -551.4, 154.0], ["agac", -131.4, -562.9, 174.0], ["agac", -192.1, -600.7, 113.0], ["agac", -203.6, -661.1, 78.0], ["agac", -121.8, -653.1, 17.0], ["agac", -209.5, -617.6, 88.0], ["agac", -172.1, -569.2, 112.0],
+	["agac", -128.5, -554.9, 185.0], ["agac", -223.7, -604.5, 83.0], ["agac", -169.0, -552.3, 171.0], ["agac", -164.1, -615.9, 88.0], ["agac", -150.5, -634.2, 83.0], ["agac", -190.6, -552.8, 172.0], ["agac", -226.0, -587.3, 86.0],
+	["ot", -235.2, -553.1, 173.0], ["ot", -213.1, -663.7, 78.0], ["ot", -206.4, -576.7, 249.0], ["ot", -139.5, -628.5, 17.0], ["ot", -214.0, -549.2, 175.0], ["ot", -218.7, -667.3, 78.0], ["ot", -221.6, -659.2, 79.0],
+	["ot", -53.0, -621.0, 228.0], ["ot", -122.6, -548.4, 189.0], ["ot", -116.1, -653.7, 17.0], ["ot", -142.6, -633.9, 17.0], ["ot", -250.5, -661.1, 79.0], ["ot", -187.2, -603.2, 94.0], ["ot", -158.1, -630.5, 84.0],
+	["ot", -134.7, -604.7, 17.0], ["ot", -163.8, -627.6, 84.0], ["ot", -175.1, -558.9, 150.0], ["ot", -89.8, -572.9, 225.0], ["ot", -174.4, -553.0, 157.0], ["ot", -248.6, -587.3, 83.0], ["ot", -251.0, -608.4, 81.0],
+	["ot", -206.7, -585.7, 230.0], ["ot", -78.0, -607.5, 212.0], ["ot", -197.8, -615.2, 86.0], ["ot", -255.0, -650.7, 79.0], ["ot", -165.8, -576.9, 117.0], ["ot", -103.9, -586.5, 223.0], ["ot", -207.5, -572.3, 232.0],
+	["ot", -228.0, -642.2, 80.0], ["ot", -239.5, -624.1, 81.0], ["ot", -221.0, -582.4, 102.0], ["ot", -293.0, -623.1, 80.0], ["ot", -245.0, -564.1, 159.0], ["ot", -163.3, -610.2, 92.0], ["ot", -94.8, -610.9, 242.0],
+	["ot", -47.3, -630.3, 242.0], ["ot", -164.3, -593.4, 98.0], ["ot", -213.3, -565.7, 169.0], ["ot", -37.6, -618.0, 230.0], ["ot", -74.1, -631.9, 264.0], ["ot", -135.8, -624.6, 17.0], ["ot", -267.6, -649.7, 78.0],
+	["ot", -286.5, -621.2, 79.0], ["ot", -223.1, -610.7, 81.0], ["ot", -104.8, -659.3, 17.0], ["ot", -196.2, -662.6, 78.0]]
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
@@ -12,9 +32,15 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	# kuzey yanda beş, güney yanda dört ev: cepheler sokağa, tabanlar kademe kademe
 	d.sira([YOL[0], YOL[1], YOL[2], YOL[3]], EV, 1, {"cek": 2.6, "bosluk": [0.0, 0.15], "bas": 3.0})
 	d.sira([Vector2(-114.6, -572.0), YOL[3]], EV, -1, {"cek": 2.6, "bosluk": [0.0, 0.15], "en_cok": 1})
-	d.sira([Vector2(-102.4, -563.0), YOL[5], YOL[6], YOL[7]], EV, -1, {"cek": 2.4, "bosluk": [0.0, 0.3], "bas": 2.8})
+	d.sira([Vector2(-102.4, -563.0), YOL[5], YOL[6], YOL[7]], EV, -1, {"cek": 2.4, "bosluk": [0.0, 0.3], "bas": 8.0})
 	d.duvar([Vector2(-98.0, -561.0), Vector2(-103.0, -553.6), Vector2(-107.6, -548.0)], ["galata_duvar"], 6.0)
 	d.bitki("incir", -98.2, -556.4)
 	d.bitki("dut", -121.6, -560.6, {"olcek": 0.9})
 	d.bitki("incir", -100.4, -574.0, {"olcek": 0.8})
+	for q: Array in EVLER:
+		d.ev(q[0], q[1], q[2], q[3])
+	for i in BAHCE.size():
+		G.bahce(d, i, BAHCE[i])
+	for q: Array in KORU:
+		G.koru(d, q)
 	d.bitir(ebeveyn)

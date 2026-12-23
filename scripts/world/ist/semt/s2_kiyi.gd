@@ -7,7 +7,7 @@ extends RefCounted
 ##   Kiyi.hazirla()                      kur()'un ilk satırı; ikinci çağrı bedava
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
-const SURUM := 4
+const SURUM := 7
 ## Kaynak parçalar: kullanan semtin PARCA listesine eklenir (eksikse semt eski hâliyle kalır)
 const KAYNAK := ["galata_yuk_a", "galata_yuk_b", "galata_rihtim_yuk", "zincir_12m", "uskudar_cekek"]
 
@@ -17,7 +17,7 @@ const YUZ := {
 	"tugla": ["p14_h", 0.298, 0.402, 0.125, true], "akmermer": ["p14_h", 0.2125, 0.2455, 0.125, false], "karamermer": ["p14_h", 0.2525, 0.2885, 0.125, false],
 	"tahta": ["p14_h", 0.927, 0.993, 0.125, true], "karatahta": ["p12_c", 0.673, 0.752, 0.125, true], "kiremit": ["p12_c", 0.342, 0.655, 0.125, true],
 	"mermer": ["p12_c", 0.763, 0.817, 0.125, true], "pembe": ["p12_b", 0.010, 0.405, 0.125, true], "moloz": ["p12_b", 0.700, 0.985, 0.125, true],
-	"almasik": ["p12_a", 0.004, 0.256, 0.125, false], "siyah": ["p14_v", 0.655, 0.722, 0.125, true], "pas": ["p14_v", 0.740, 0.812, 0.125, true],
+	"almasik": ["p12_a", 0.004, 0.256, 0.125, false], "kabuk": ["p12_c", 0.694, 0.708, 0.125, true], "siyah": ["p14_v", 0.655, 0.722, 0.125, true], "pas": ["p14_v", 0.740, 0.812, 0.125, true],
 	"halat": ["p14_v", 0.969, 0.993, 0.125, true], "cuval": ["p14_v", 0.868, 0.990, 0.125, true]}
 const DAR := {"siyah": [0.954, 0.998], "pas": [0.954, 0.998], "halat": [0.862, 0.990], "cuval": [0.542, 0.612]}      # U'da yinelenmeyen küçük alanlar
 ## levha: [malzeme, u0, v0 (üst), u1, v1 (alt)]
@@ -86,7 +86,7 @@ static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o 
 		var m: Array = t["m"]
 		var dx := float(m[2]) - float(m[0])
 		d.temel(xf, Vector2(minf(m[0], m[2]), float(m[1]) - float(m[3]) * 0.5), Vector2(maxf(m[0], m[2]), float(m[1]) + float(m[3]) * 0.5))
-		if o.get("kati", false) and Bayrak.arsa_acik():
+		if (o.get("kati", false) or o.get("merdiven", false)) and Bayrak.arsa_acik():
 			var boy := Vector2(dx, m[4]).length()
 			var e := Basis(Vector3.BACK, atan2(float(m[4]), dx) if dx > 0.0 else atan2(float(m[4]), dx) - PI)
 			var up := e.y if e.y.y > 0.0 else -e.y
@@ -491,7 +491,7 @@ class Ag:
 				var pb := a.lerp(b, t1)
 				var ua := (ofs + uz * t0) * sc if not tekdar else lerpf(DAR[ad][0], DAR[ad][1], t0)
 				var ub := (ofs + uz * t1) * sc if not tekdar else lerpf(DAR[ad][0], DAR[ad][1], t1)
-				dort(YUZ[ad][0], pa + n0 * ra, pb + n0 * rb, pb + n1 * rb, pa + n1 * ra, [Vector2(ua, V.call(f0)), Vector2(ub, V.call(f0)), Vector2(ub, V.call(f1)), Vector2(ua, V.call(f1))], [kr, kr, kr, kr], [n0, n0, n1, n1])
+				dort(YUZ[ad][0], pa + n1 * ra, pb + n1 * rb, pb + n0 * rb, pa + n0 * ra, [Vector2(ua, V.call(f1)), Vector2(ub, V.call(f1)), Vector2(ub, V.call(f0)), Vector2(ua, V.call(f0))], [kr, kr, kr, kr], [n1, n1, n0, n0])
 		if kapak == "":
 			return
 		for w: Array in [[a, r0, -z], [b, r1, z]]:
@@ -830,11 +830,26 @@ static func _yukler() -> void:
 # ================================================================ odun, tomruk, fıçıcı
 
 static func _tomruk(a: Ag, x: Transform3D, uzun := true) -> void:
-	# zincir_12m'nin 6 m ve 2,3 m'lik tomrukları; ekseni z, ortası sıfırda
-	if uzun:
-		a.topla("zincir_12m", [_k(0.0, -0.31, -8.63, 0.57, 0.26, -2.59)], x * _t(-0.285, 0.025, 5.61))
-	else:
-		a.topla("zincir_12m", [_k(0.0, -0.31, -2.43, 0.57, 0.26, -0.02)], x * _t(-0.29, 0.025, 1.225))
+	# tomruk: ekseni z, ortası sıfırda; kabuklu ya da soyulmuş, hafif sivrilir
+	var boy := 3.0 if uzun else 1.15
+	var r0 := a.r.randf_range(0.25, 0.285)
+	var ton := a.r.randf_range(0.72, 1.0)
+	var soyuk := a.r.randf() < 0.35
+	var egri := Vector3(a.r.randf_range(-0.03, 0.03), a.r.randf_range(-0.02, 0.02), 0)
+	var ad := "asi" if soyuk else "kabuk"
+	var o := {"renk": Color(ton * (0.86 if soyuk else 1.0), 0.2, 0.15 if soyuk else 0.0, 0)}
+	a.silindir(ad, x * Vector3(0, 0, -boy), x * egri, r0, r0 - 0.012, 11, "", o)
+	a.silindir(ad, x * egri, x * Vector3(0, 0, boy), r0 - 0.012, r0 - 0.035, 11, "", o)
+	for s: float in [-1.0, 1.0]:                 # kesik uç: açık renk halka, ortası koyu öz
+		var P: Array = []
+		var P2: Array = []
+		var rr := r0 if s < 0.0 else r0 - 0.035
+		for k in 11:
+			var f := TAU * k / 11.0
+			P.append(x * Vector3(cos(f) * rr, sin(f) * rr, boy * s))
+			P2.append(x * Vector3(cos(f) * rr * 0.32, sin(f) * rr * 0.32, (boy + 0.004) * s))
+		a.fan("asi", P, (x.basis * Vector3(0, 0, s)).normalized(), Color(0.95, 0.2, 0, 0))
+		a.fan("tahta", P2, (x.basis * Vector3(0, 0, s)).normalized(), Color(0.7, 0.2, 0, 0))
 
 
 static func _ahsap() -> void:
@@ -1531,10 +1546,10 @@ static func _venedik() -> void:
 	a.kutu("mermer", _t(0, 0.42, 0), Vector3(1.35, 0.32, 1.35), 0.05)
 	a.silindir("mermer", Vector3(0, 0.56, 0), Vector3(0, 0.78, 0), 0.50, 0.42, 16)
 	a.silindir("mermer", Vector3(0, 0.76, 0), Vector3(0, 5.1, 0), 0.36, 0.31, 18, "", {"parca": 3})
-	a.silindir("mermer", Vector3(0, 5.08, 0), Vector3(0, 5.55, 0), 0.33, 0.56, 16)
-	a.kutu("mermer", _t(0, 5.64, 0), Vector3(1.25, 0.20, 0.95), 0.05)
-	aslan(a, _t(0, 5.72, 0.02), 0.78, "asi")
-	aslan(a, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 5.72, -0.02)), 0.78, "asi", true)
+	a.silindir("mermer", Vector3(0, 5.08, 0), Vector3(0, 5.55, 0), 0.33, 0.62, 16)
+	a.kutu("mermer", _t(0, 5.64, 0), Vector3(1.95, 0.22, 1.0), 0.05)
+	aslan(a, _t(0, 5.73, 0.02), 1.3, "asi")
+	aslan(a, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 5.73, -0.02)), 1.3, "asi", true)
 	a.yaz("s2_aslan_sutun", [70.0, 200.0, 0.0], {"carp": [[0, 2.8, 0, 1.3, 5.6, 1.3, 0.0]]})
 
 

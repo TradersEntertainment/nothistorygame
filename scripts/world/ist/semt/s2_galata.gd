@@ -740,10 +740,72 @@ static func _kule_bol(L: Array, i: Array, w: Array, P: Array, don: Basis, der: i
 		_kule_bol(L, i, t, P, don, der + 1)
 
 
-## Bitişik sıra evi: P14 evinin merdivensiz gövdesi (4,88 m), yan yana arası açılmadan dizilir
+## Bitişik sıra evi: P14 evinin merdivensiz gövdesi (4,88 m). Üst katın yana taşan duvarı ve saçağı (2,65 m) sıkıştırılarak 2,46 m'ye iner:
+## komşusuyla çakışmaz, sokak köşesinde yan duvar açık kalmaz
 static func hazirla_sira() -> void:
 	for h: String in ["a", "b", "c", "d"]:
-		if not Kit._dizin.has("gs_ev_" + h):
-			kesit("gs_ev_" + h, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.44, 2.44], Transform3D.IDENTITY, [[-9.0, 9.0, 0.03, 2.45, 2.86, 9.0]])      # sokağa taşan saksı, çuval, basamak yok: oyuncunun yolu
+		var ad := "gs_ev_" + h
+		if Kit._dizin.has(ad):
+			continue
+		# atılan: sokağa taşan saksı, çuval, basamak, çardak (oyuncunun yolu); yandaki dış merdiven
+		kesit(ad, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.72, 2.72], Transform3D.IDENTITY, [[-9.0, 9.0, -0.7, 3.62, 2.86, 9.0], [2.43, 9.0, -1.0, 3.62, -9.0, 9.0], [-9.0, -2.43, -1.0, 3.62, -9.0, 9.0], [-9.0, 9.0, -1.0, 12.0, -9.0, -3.15], [-9.0, 9.0, 3.5, 5.3, -9.0, -2.96]])
+		for k: int in Kit.kademeler(ad):
+			var m: ArrayMesh = Kit._ag["y2/%s|%d" % [ad, k]]
+			var y := ArrayMesh.new()
+			for s in m.get_surface_count():
+				var o := m.surface_get_arrays(s)
+				var v: PackedVector3Array = o[Mesh.ARRAY_VERTEX]
+				for i in v.size():
+					if absf(v[i].x) > 2.40:
+						v[i].x = signf(v[i].x) * (2.40 + (absf(v[i].x) - 2.40) * 0.2)
+					v[i].z = maxf(v[i].z, -3.05)                 # arkaya taşan merdiven sahanlığı
+				o[Mesh.ARRAY_VERTEX] = v
+				y.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o)
+				y.surface_set_material(s, m.surface_get_material(s))
+			Kit._ag["y2/%s|%d" % [ad, k]] = y
 	if not Kit._dizin.has("gs_kapi10g"):
 		kesit("gs_kapi10g", "galata_sur_kapi", [{"y": [-0.6, 14.0]}], [], Transform3D.IDENTITY, [[-9.0, 9.0, 0.03, 2.6, 1.45, 9.0]])
+
+
+# ---------------------------------------------------------------- bahçe, kilise avlusu
+
+## Duvarlı ev bahçesi: üç yanı kuru duvar, önü yarı açık; içinde sebze tarhı ya da meyve ağacı, dipte ot
+static func bahce(d: RefCounted, i: int, q: Array) -> void:
+	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(q[2])), Vector3(q[0], 0, q[1]))
+	var en: float = q[3] * 0.5
+	var der: float = q[4] * 0.5
+	var y := func(x: float, z: float) -> Vector2:
+		var p := b * Vector3(x, 0, z)
+		return Vector2(p.x, p.z)
+	var K: Array = [y.call(-en * 0.1, der), y.call(-en, der), y.call(-en, -der), y.call(en, -der), y.call(en, der), y.call(en * 0.45, der)]
+	d.duvar(K, ["bag_kuru60_a", "bag_kuru60_b", "bag_kuru60_c"], 0.0, {"ton": 0.4})
+	var tarh: Array = ["bostan_tarh60_lahana", "bostan_tarh60_bakla", "bostan_tarh60_sogan", "bostan_tarh60_marul"]
+	var agac: Array = ["incir", "dut", "nar", "ayva"]
+	if en > 6.0:
+		for s: float in [-1.0, 1.0]:
+			var p: Vector2 = y.call(s * 3.3, -1.2)
+			d.koy(tarh[(i + int(s > 0.0)) % 4], p.x, p.y, q[2], {"egik": true})
+		var u: Vector2 = y.call(-en + 1.6, der - 1.4)
+		d.bitki(agac[i % 4], u.x, u.y, {"olcek": 0.75})
+	elif en > 4.0:
+		var p: Vector2 = y.call(-0.9, 0.0)
+		d.koy(tarh[i % 4], p.x, p.y, q[2], {"egik": true, "olcek": 0.85})
+		var u: Vector2 = y.call(en - 1.2, -der + 1.3)
+		d.bitki(agac[i % 4], u.x, u.y, {"olcek": 0.7})
+	else:
+		var u: Vector2 = y.call(0.4, -0.4)
+		d.bitki(agac[i % 4], u.x, u.y, {"olcek": 0.8})
+	d.serp(["ot_b", "ot_a", "ot_d", "papatya", "ot_kuru"], q[0], q[1], der, int(en * 2.2), 0.7)
+
+
+## Kilise avlusu: servi ve meyve ağacı, altında ot; tarhlı manastır bahçesi
+static func koru(d: RefCounted, q: Array) -> void:
+	var no := int(absf(q[1]) + absf(q[2]))
+	match q[0]:
+		"tarh":
+			d.koy(["bostan_tarh60_sogan", "bostan_tarh60_lahana", "bostan_tarh60_marul"][no % 3], q[1], q[2], q[3], {"egik": true})
+		"agac":
+			d.bitki(["servi", "dut", "zeytin", "incir", "servi", "nar"][no % 6], q[1], q[2], {"olcek": 0.85})
+			d.serp(["ot_a", "ot_b", "ot_kuru", "papatya"], q[1], q[2], 2.6, 7, 0.7)
+		_:
+			d.serp(["ot_a", "ot_b", "ot_kuru", "ot_d", "cali", "papatya", "ot_a"], q[1], q[2], 2.0, 7, 0.6)

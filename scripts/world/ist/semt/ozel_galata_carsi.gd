@@ -22,7 +22,6 @@ static func _meydan(d: Diz) -> void:
 		d.koy("galata_doseme", q[0], q[1], q[2], {"egik": true, "dy": 0.09})
 	d.koy("galata_loca", -134.4, -596.2, 0.0, {"otur": "max", "dy": 0.05, "carp": "ekle"})
 	# doğu kenarı: bakımlı cepheler batıya bakar; kuzeybatıda bir ev San Michele'nin yanında
-	d.ev("ceneviz_evi_b", -113.6, -584.9, 270.0)
 	d.ev("ceneviz_evi_a", -113.4, -591.7, 270.0)
 	d.ev("ceneviz_evi_d", -112.8, -598.8, 265.0)
 	d.ev("ceneviz_evi_c", -161.5, -602.0, 90.0)

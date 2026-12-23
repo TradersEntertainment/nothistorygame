@@ -226,9 +226,11 @@ static func _sur_dibi(ebeveyn: Node3D, parca: Array) -> void:
 			var p := xf * Vector3(x, 0, on)
 			var y := d.h(p.x, p.z)
 			d.koy("galata_istinat", p.x, p.z, don + 180.0, {"y": y - 1.9, "olcek": Vector3(L * 0.5 / 6.0 * 1.01, 1, 1), "ton": 0.4})
-			for s in 5:
-				var c := xf * Vector3(x + d.r.randf_range(-3, 3), 0, on + d.r.randf_range(1.0, 7.5))
-				d.bitki(["ot_kuru", "ot_a", "ot_d", "katirtirnagi", "cali"][d.r.randi() % 5], c.x, c.z, {"dy": 0.9, "olcek": 0.9})
+			for s in 26:                                         # setin üstü ot ve çalı: kot, _toprak_set kesitinin aynısı
+				var o := d.r.randf_range(0.5, 8.0)
+				var c := xf * Vector3(x + d.r.randf_range(-3.2, 3.2), 0, on + o)
+				var ust := 1.72 if o < 1.6 else lerpf(1.72, -0.2, clampf((o - 1.6) / 6.4, 0.0, 1.0))
+				d.bitki(["ot_kuru", "ot_a", "ot_d", "ot_b", "ot_kuru", "ot_a", "katirtirnagi", "ot_d", "cali"][s % 9], c.x, c.z, {"dy": ust - 0.1, "olcek": 1.25 if not s % 9 in [6, 8] else 0.65})
 		for s in 16:
 			var c := xf * Vector3(d.r.randf_range(-L * 0.5, L * 0.5), 0, d.r.randf_range(3.0 if s % 3 else 6.4, on - 0.7))
 			d.bitki(["ot_b", "ot_d", "ot_a", "ot_kuru", "ot_b", "cali", "ot_d"][s % 7], c.x, c.z, {"olcek": 1.3 if s % 7 != 5 else 0.7})

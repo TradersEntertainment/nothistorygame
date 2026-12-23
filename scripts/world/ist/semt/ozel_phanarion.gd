@@ -66,17 +66,17 @@ static func _kol(d: Diz) -> void:
 
 static func _rihtim(d: Diz) -> void:
 	var c := Kiyi.Cer.new(KAPI, deg_to_rad(119.8 - 180.0))
-	Kiyi.rihtim(d, c, -14.0, 14.0, -10.4, -3.4)
+	Kiyi.rihtim(d, c, -14.0, 8.0, -10.4, -3.4)
 	for a: float in [-8.0, -5.2, 5.4]:
 		var p := c.p(a, -10.4)
 		d.koy("kiyi_basamak20", p.x, p.y, c.yon(180.0), {"y": 0.0})
-	for q: Array in [["s2_yuk_a", -9.8, -5.0, 0.0], ["s2_yuk_c", 9.4, -5.2, 10.0], ["s2_yuk_b", 12.0, -6.6, 80.0]]:
+	for q: Array in [["s2_yuk_a", -9.8, -5.0, 0.0], ["s2_yuk_c", 5.0, -5.0, 10.0]]:
 		var p := c.p(q[1], q[2])
 		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"y": 0.41, "carp": "ekle", "su": true})
-	for q: Array in [["s2_fici", -7.0, -4.6], ["s2_halat", 7.4, -9.0], ["s2_ag_yigin", -12.4, -8.8], ["esya_sepet_a", -11.0, -7.0], ["esya_sepet_b", 5.6, -4.8], ["s2_kup_buyuk", 7.0, -4.4]]:
+	for q: Array in [["s2_fici", -7.0, -4.6], ["s2_halat", 7.4, -9.0], ["s2_ag_yigin", -12.4, -8.8], ["esya_sepet_a", -11.0, -7.0], ["esya_sepet_b", 2.4, -4.6], ["s2_kup_buyuk", 7.2, -4.4]]:
 		var p := c.p(q[1], q[2])
 		d.koy(q[0], p.x, p.y, 40.0 * q[1], {"y": 0.41})
-	for a: float in [-12.6, -2.0, 2.4, 12.8]:
+	for a: float in [-12.6, -2.0, 2.4, 7.2]:
 		var p := c.p(a, -9.8)
 		d.koy("kiyi_baba_b", p.x, p.y, c.yon(180.0), {"y": 0.41})
 	for q: Array in [[-6.6, -14.8, 88.0], [0.6, -14.2, 5.0], [3.4, -14.6, -6.0], [9.8, -13.0, 92.0]]:

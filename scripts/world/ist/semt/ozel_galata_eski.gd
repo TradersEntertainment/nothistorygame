@@ -11,7 +11,7 @@ const DUNYA := "eski"
 const BOLUM := ["10g", "13", "27"]
 const PARCA := ["ceneviz_evi_a", "ceneviz_evi_b", "ceneviz_evi_c", "ceneviz_evi_d", "galata_sur_dilim", "galata_sur_kule", "galata_sur_kapi", "galata_merdiven", "galata_istinat", "galata_doseme", "galata_sokak", "galata_meydan",
 	"galata_pazar_a", "galata_pazar_b", "galata_kulesi", "galata_yuk_a", "galata_yuk_b", "carsi_tezgah20_b", "carsi_tezgah20_c", "carsi_tezgah20_d", "carsi_tente24_a", "carsi_tente24_b", "carsi_tente24_c",
-	"kiyi_rihtim60_a", "kiyi_rihtim60_b", "kiyi_rihtim60_c", "kiyi_midye60", "kiyi_baba_b", "kiyi_halka", "kiyi_karaka", "kiyi_karaka_yelken_sarili", "kiyi_karaka_sancak_ceneviz", "yol_toprak25_a", "su_kuyu_b", "asma_a", "servi_a",
+	"kiyi_rihtim60_a", "kiyi_midye60", "kiyi_baba_b", "kiyi_halka", "kiyi_karaka", "kiyi_karaka_yelken_sarili", "kiyi_karaka_sancak_ceneviz", "yol_toprak25_a", "su_kuyu_b", "asma_a", "servi_a",
 	"esya_kup_dik", "galata_rihtim_yuk", "uskudar_cekek", "galata_kayik", "esya_sepet_a", "esya_kup_a"]
 const EV := ["b", "c", "d", "a"]
 
@@ -118,7 +118,7 @@ static func _zemin(d: Diz) -> void:
 	# ıslak taş rıhtım kenarı
 	for i in 15:
 		var x := -42.0 + i * 6.0
-		d.koy("kiyi_rihtim60_" + ["a", "b", "c", "b"][i % 4], x, 1.2, 0.0, {"y": -0.40, "olcek": Vector3(1, 1, 0.5), "ton": 0.45})
+		d.koy("kiyi_rihtim60_a", x, 1.2, 0.0, {"y": -0.40, "olcek": Vector3(1, 1, 0.5), "ton": 0.45})
 		d.koy("kiyi_midye60", x, 1.23, 0.0, {"y": -1.2})
 		d.koy("kiyi_halka", x + 1.4, 1.26, 0.0, {"y": -0.45})
 	for x in range(-40, 41, 8):
@@ -142,7 +142,7 @@ static func _evler(d: Diz, L: Array) -> void:
 		var n := 2 if q[1] > 7.0 else 1
 		var w: float = q[1] / n
 		for i in n:
-			var o := clampf(w / 4.88, 0.72, 1.5)
+			var o := clampf(w / 4.80, 0.72, 1.5)
 			var oz := clampf(q[2] / 5.4, 0.66, 1.1)
 			var p: Vector3 = c + yon * Vector3((i - (n - 1) * 0.5) * w, 0, q[2] * 0.5 - 2.7 * oz)
 			d.koy("gs_ev_" + EV[(k * 3 + i) % 4], p.x, p.z, q[3], {"y": 0.0, "olcek": Vector3(o, clampf(float(q[4]) / 8.6, 0.85, 1.22) if q[4] > 5.1 else 0.78, oz), "ton": d.r.randf()})
@@ -162,12 +162,12 @@ static func _evler(d: Diz, L: Array) -> void:
 		while t < en - 2.4:
 			var mer := false                                 # dış merdivenli ev burada görünmez duvarla kapanırdı
 			S.append(mer)
-			t += 6.3 if mer else 4.88
+			t += 6.3 if mer else 4.80
 		var o := en / t
 		var x: float = a[0]
 		for mer: bool in S:
-			var w := 4.88 * o
-			d.koy(("ceneviz_evi_" if mer else "gs_ev_") + EV[e % 4], x + 2.44 * o, -13.5 - 2.7, 0.0, {"y": 0.0, "olcek": Vector3(o, [1.0, 1.12, 0.94, 1.06][e % 4], 1.0), "ton": d.r.randf()})
+			var w := 4.80 * o
+			d.koy(("ceneviz_evi_" if mer else "gs_ev_") + EV[e % 4], x + 2.40 * o, -13.5 - 2.7, 0.0, {"y": 0.0, "olcek": Vector3(o, [1.0, 1.12, 0.94, 1.06][e % 4], 1.0), "ton": d.r.randf()})
 			x += w
 			e += 1
 
@@ -195,10 +195,10 @@ static func _uclar(d: Diz) -> void:
 	for sg: float in [-1.0, 1.0]:
 		var yuz := sg * 44.2                                      # surun sokağa bakan yüzü
 		var don := 270.0 if sg > 0.0 else 90.0
-		d.koy("gs_kapi10g", yuz + sg * 1.0, -13.0, don, {"y": 0.0, "ton": 0.45})
-		d.koy("galata_sur_dilim", yuz + sg * 1.33, -23.9, don, {"y": 0.0, "olcek": Vector3(8.6 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
-		d.koy("galata_sur_dilim", yuz + sg * 1.33, -2.8, don, {"y": 0.0, "olcek": Vector3(9.0 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
-		d.koy("galata_sur_kule", sg * 42.0 + sg * 0.87, -3.5, don, {"y": 0.0, "olcek": Vector3(4.1 / 6.46, 0.78, 0.55), "ton": 0.45})
+		d.koy("gs_kapi10g", yuz + sg * 1.36, -13.0, don, {"y": 0.0, "ton": 0.45})
+		d.koy("galata_sur_dilim", yuz + sg * 1.32, -23.9, don, {"y": 0.0, "olcek": Vector3(8.6 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
+		d.koy("galata_sur_dilim", yuz + sg * 1.32, -2.8, don, {"y": 0.0, "olcek": Vector3(9.0 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
+		d.koy("galata_sur_kule", sg * 42.0 + sg * 1.45, -3.5, don, {"y": 0.0, "olcek": Vector3(4.1 / 6.46, 0.78, 0.55), "ton": 0.45})
 
 
 # ---------------------------------------------------------------- tezgâhlar, yük

@@ -51,9 +51,9 @@ static func _rihtim(d: Diz) -> void:
 static func _yapilar(d: Diz) -> void:
 	d.koy("galata_ambar", -174.0, -524.6, 0.0, {"y": Y, "carp": "ekle", "su": true})
 	d.koy("galata_ambar", -132.5, -523.0, 0.0, {"y": Y, "carp": "ekle", "su": true, "ton": 0.75})
-	d.koy("galata_sur_kapi", -154.5, -528.0, 180.0, {"y": Y, "carp": "ekle"})
-	d.koy("galata_vinc", -144.2, KIYI - 1.0, 0.0, {"y": Y, "carp": "ekle"})
-	d.koy("galata_vinc", -172.0, -509.3, 0.0, {"y": Y, "carp": "ekle"})
+	d.koy("galata_sur_kapi", -154.5, -528.0, 180.0, {"y": Y, "carp": "ekle", "su": true})
+	d.koy("galata_vinc", -144.2, KIYI - 1.0, 0.0, {"y": Y, "carp": "ekle", "su": true})
+	d.koy("galata_vinc", -172.0, -509.3, 0.0, {"y": Y, "carp": "ekle", "su": true})
 
 
 static func _gemiler(d: Diz) -> void:

@@ -106,12 +106,13 @@ static func _evler(p: Petrion, ebeveyn: Node3D, s: Sur, d: Diz) -> void:
 
 static func _kilise(p: Petrion, d: Diz) -> void:
 	var z := Petrion.CHURCH_Z
-	d.koy("petrion_kilise", -(Petrion.HALF + 6.0), z, 90.0, {"y": 0.0, "ton": 0.5})
+	# ön yüz (kapı, yerel −z) caddeye bakar; 13 cm batar: kapı önünün kırık taşları cadde döşemesinin altında kalır
+	d.koy("petrion_kilise", -(Petrion.HALF + 6.0), z, -90.0, {"y": -0.13, "ton": 0.5})
 	for yan: float in [-1.0, 1.0]:                      # menteşe: sol kanat z − 1,25'ten +z'ye, sağ kanat karşıdan
 		var k := MeshInstance3D.new()
 		k.name = "S2Kanat"
 		k.mesh = Kit.ag("petrion_kanat", 0)
-		k.transform = Transform3D(Basis(Vector3(0, 0, -yan), Vector3.UP, Vector3(1, 0, 0)), Vector3(0.02, 0, 0))
+		k.transform = Transform3D(Basis(Vector3(0, 0, -yan), Vector3.UP * 0.97, Vector3(1, 0, 0)), Vector3(0.02, 0, 0))
 		k.set_meta("no_walk", true)
 		(p.church_l if yan < 0.0 else p.church_r).add_child(k)
 

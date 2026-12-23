@@ -4,7 +4,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Kasımpaşa"
-const PARCA := ["galata_yuk_a", "galata_yuk_b", "galata_vinc", "rumeli_kalas", "rumeli_tambur", "rumeli_tambur_ayak", "rumeli_iskele_kat", "uskudar_ek_b", "kutuk_a",
+const PARCA := ["kadirga_0", "kadirga_1", "fusta_0", "galata_yuk_a", "galata_yuk_b", "galata_vinc", "rumeli_kalas", "rumeli_tambur", "rumeli_tambur_ayak", "rumeli_iskele_kat", "zanaat_yag_kazani", "zanaat_onarim_iskele", "uskudar_ek_b", "kutuk_a",
 	"esya_araba_a", "esya_teker_yatik", "esya_komur_a", "esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "esya_cali_a", "enkaz_kucuk14_a", "zeytin_a", "dut_a", "ot_a_a", "ot_kuru_a", "cali_a"]
 const DERE := [Vector2(-262, -1015), Vector2(-268, -960), Vector2(-264, -915), Vector2(-272, -870), Vector2(-268, -820), Vector2(-276, -775), Vector2(-270, -735)]
 ## Kıyıda baş denize: [tip, bayrak, x, z, yön, yatma]
@@ -94,6 +94,8 @@ static func _tersane(e: Node3D, d: RefCounted) -> void:
 	for p: Array in [[-307, -852, 40], [-315, -788, 280], [-330, -757, 190]]:
 		d.koy("galata_yuk_" + ("a" if p[2] < 200 else "b"), p[0], p[1], p[2], {"carp": "ekle"})
 	_katran(e, d, [[-325.5, -853.0], [-307.0, -751.0], [-319.0, -799.5], [-331.5, -820.6]])
+	for p: Array in [[-342.0, -842.2, 262.0], [-338.0, -818.3, 90.0], [-345.0, -789.0, 273.0], [-345.0, -751.0, 96.0]]:      # borda onarımı: iskele
+		d.koy("zanaat_onarim_iskele", p[0], p[1], p[2], {"egik": true})
 	_kurek(e, d, [[-333.0, -852.3, 172.0], [-313.5, -748.5, 25.0], [-328.0, -800.5, 95.0], [-300.0, -835.0, 85.0]])
 	d.koy("esya_araba_a", -300.0, -792.0, 160.0, {"olcek": 1.3})
 	d.koy("esya_teker_yatik", -302.5, -790.5, 20.0)
@@ -113,12 +115,7 @@ static func _tersane(e: Node3D, d: RefCounted) -> void:
 static func _katran(e: Node3D, d: RefCounted, L: Array) -> void:
 	var fc: Array = []
 	for p: Array in L:
-		var y := Kz.h(p[0], p[1])
-		for i in 7:
-			var a := TAU * i / 7.0
-			d.koy("enkaz_kucuk14_a", p[0] + cos(a) * 0.72, p[1] + sin(a) * 0.72, i * 77.0, {"olcek": 0.42})
-		d.koy("esya_komur_a", p[0], p[1], 30.0, {"olcek": 0.7})
-		GModel.koy(e, "kazan", Vector3(p[0], y + 0.22, p[1]) + Kz.kay(), 20.0, {"uyum": "ayak", "ayak": Vector2(1.15, 1.15), "boy": 0.85})
+		d.koy("zanaat_yag_kazani", p[0], p[1] - 1.0, 0.0, {"egik": true})
 		for q: Array in [[1.9, 0.5], [2.5, -0.2], [2.2, 1.3], [-1.8, -1.2]]:
 			var x: float = p[0] + q[0]
 			var z: float = p[1] + q[1]

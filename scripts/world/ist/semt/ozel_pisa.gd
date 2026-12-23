@@ -43,9 +43,9 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	_ev(d, c, "ev_50_sira", -31.6, -5.2, yk)
 	_ev(d, c, "ev_13_sira", -25.6, -5.4, yk)
 	# üst sokağın deniz yanı
-	d.sira(c.yol([[-12, 8.5], [18, 6.0], [40, 6.5]]), ["ev_55_sira", "ev_13_sira", "s2_kuleev_b", "ev_56_sira", "ev_50_sira", "ev_31_dukkan"], 1, {"cek": 2.9, "bosluk": [0.1, 1.6], "bas": 1.0})
+	d.sira(c.yol([[-12, 8.5], [18, 6.0], [40, 6.5]]), ["ev_55_sira", "s2_kuleev_b", "ev_13_sira", "ev_31_dukkan", "s2_kuleev_a", "ev_56_sira", "ev_50_sira"], 1, {"cek": 2.9, "bosluk": [0.1, 2.8], "bas": 1.0, "atla": [[23.0, 30.0]]})
 	# alt sokak, iki yan
-	d.sira(c.yol([[-12, -14.6], [14, -15.5], [36, -14.0]]), ["ev_50_sira", "ev_56_sira", "ev_13_sira", "s2_kuleev_a", "ev_55_sira"], 1, {"cek": 2.9, "bosluk": [0.2, 3.4]})
+	d.sira(c.yol([[-12, -14.6], [14, -15.5], [36, -14.0]]), ["ev_50_sira", "s2_kuleev_b", "ev_13_sira", "s2_kuleev_a", "ev_55_sira", "ev_31_dukkan"], 1, {"cek": 2.9, "bosluk": [0.2, 3.4], "atla": [[15.0, 22.0]]})
 	d.sira(c.yol([[-40, -13], [-19, -14.4]]), ["ev_55_sira", "ev_50_sira", "ev_56_sira"], 1, {"cek": 2.9, "bosluk": [0.2, 1.8]})
 	# ------------------------------------------------ meydan: kuyu, pazar, tüccar yükü
 	var q := c.p(-33.5, 4.0)
@@ -53,7 +53,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	for s: Array in [["galata_pazar_a", -20.4, 13.2, 180.0], ["galata_pazar_b", -40.8, 1.6, 0.0], ["galata_pazar_a", -44.6, 2.4, 20.0]]:
 		var w := c.p(s[1], s[2])
 		d.koy(s[0], w.x, w.y, c.yon(s[3]), {"carp": "ekle", "otur": "orta"})
-	for s: Array in [["s2_yuk_c", -27.2, 12.6, 30.0], ["s2_balya", -24.6, 11.8, 80.0], ["s2_fici", -25.4, 13.6, 0.0], ["s2_yuk_d", -42.2, 13.4, 200.0], ["s2_yuk_a", 1.6, 9.8, 5.0], ["s2_fici_yatik", 21.0, 9.4, 90.0],
+	for s: Array in [["s2_yuk_c", -27.2, 12.6, 30.0], ["s2_balya", -24.6, 11.8, 80.0], ["s2_fici", -25.4, 13.6, 0.0], ["s2_yuk_d", -42.2, 13.4, 200.0], ["s2_yuk_a", 1.6, 9.8, 5.0], ["s2_fici_yatik", 27.6, 10.8, 90.0],
 			["s2_yuk_b", -9.2, 14.2, 10.0]]:
 		var w := c.p(s[1], s[2])
 		d.koy(s[0], w.x, w.y, c.yon(s[3]), {"egik": true, "carp": "ekle"})
@@ -61,7 +61,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	# ------------------------------------------------ yeşillik ve hayvan
 	var ag := c.p(-41.5, 9.4)
 	d.bitki("cinar", ag.x, ag.y, {"olcek": 0.62})
-	for s: Array in [["servi", -28.0, 29.5], ["servi", -40.6, 27.5], ["servi", -25.6, 31.0], ["incir", 1.0, 20.0], ["incir", -20.0, -9.5], ["nar", 27.0, 13.0], ["zeytin", 3.0, 27.0], ["zeytin", 12.0, 24.0], ["dut", 22.0, 27.0],
+	for s: Array in [["servi", -28.0, 29.5], ["servi", -40.6, 27.5], ["servi", -25.6, 31.0], ["incir", 1.0, 20.0], ["dut", 13.6, 0.2], ["incir", 9.4, -19.6], ["asma", 16.4, 1.6], ["ayva", 5.6, -20.4], ["incir", -20.0, -9.5], ["nar", 27.0, 13.0], ["zeytin", 3.0, 27.0], ["zeytin", 12.0, 24.0], ["dut", 22.0, 27.0],
 			["asma", 9.8, 9.6], ["incir", 38.0, 0.0], ["nar", -44.4, -11.0]]:
 		var w := c.p(s[1], s[2])
 		d.bitki(s[0], w.x, w.y)

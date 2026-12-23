@@ -20,10 +20,13 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	_duvar(d)
 	_avlu(d, dn)
 	# ------------------------------------------------ yukarı mahalle: baylo evi, fondaco, kilise
-	for q: Array in [["venedik_evi_a", -44.0, 30.0, 0.7], ["venedik_fondaco", -16.0, 11.0, 0.5], ["akindynos", 40.0, 24.0, 0.4]]:
+	for q: Array in [["venedik_evi_a", -44.0, 30.0, 0.7], ["venedik_fondaco", -16.0, 11.0, 0.5]]:
 		var p := c.p(q[1], q[2])
 		Kiyi.p17(d, q[0], p.x, p.y, dn, {"kati": true, "ton": q[3]})
-	for q: Array in [["s2_venedik_ev_a", -59.8, 11.4, dn], ["s2_venedik_ev_b", 54.6, 13.2, dn],
+	# Akindynos eski Venedik kilisesinin tam yerinde durur: gövdesi, çan kulesi ve kubbedeki konma noktası onun çarpışmasıyla çakışır, yeni kutu gerekmez
+	Kiyi.p17(d, "akindynos", -305.716, -254.146, dn, {"merdiven": true, "dy": 0.42, "ton": 0.4})
+	Kiyi.p17(d, "venedik_evi_b", -286.6, -257.4, dn, {"ton": 0.6})
+	for q: Array in [["s2_venedik_ev_a", -59.8, 11.4, dn],
 			["s2_venedik_ev_a", 8.0, 12.6, dn], ["s2_venedik_ev_b", 15.6, 12.8, dn], ["s2_venedik_ev_a", 23.4, 12.0, dn], ["ev_55_sira", 18.6, 43.6, yk],
 			["ev_50_sira", -30.6, 31.4, dn], ["s2_venedik_ev_b", -24.0, 30.4, dn], ["ev_55_sira", -17.4, 31.0, dn], ["s2_venedik_ev_a", -9.6, 30.4, dn]]:
 		var p := c.p(q[1], q[2])
@@ -39,11 +42,11 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.meydan(m.x, m.y, 20.0, 10.0, yk, {"seyrek": 0.0})
 	var a := c.p(-37.0, 9.4)
 	d.koy("s2_aslan_sutun", a.x, a.y, dn, {"carp": "ekle"})
-	for q: Array in [[-52.4, 21.4, 180.0], [-34.4, 21.4, 180.0], [-26.4, 6.6, 180.0]]:
+	for q: Array in [[-52.4, 21.4, 90.0], [-34.4, 21.4, 90.0], [-26.4, 6.6, 90.0]]:
 		_sancak(d, c.p(q[0], q[1]), c.yon(q[2]))
 	var ku := c.p(-46.0, 13.0)
 	d.koy("su_kuyu_a", ku.x, ku.y, yk + 20.0, {"carp": "ekle"})
-	for q: Array in [["s2_yuk_c", -23.0, 5.4, 10.0], ["s2_balya", -20.2, 6.0, 80.0], ["s2_fici", -8.6, 6.2, 0.0], ["s2_fici_yatik", -4.4, 7.4, 90.0], ["s2_yuk_d", -31.0, 21.8, 0.0], ["s2_yuk_b", 31.0, 14.0, 20.0]]:
+	for q: Array in [["s2_yuk_c", -23.0, 5.4, 10.0], ["s2_balya", -20.2, 6.0, 80.0], ["s2_fici", -8.6, 6.2, 0.0], ["s2_fici_yatik", -4.4, 7.4, 90.0], ["s2_yuk_d", -31.0, 21.8, 0.0], ["s2_yuk_b", 47.0, 6.6, 20.0]]:
 		var p := c.p(q[1], q[2])
 		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"egik": not String(q[0]).begins_with("galata"), "carp": "ekle"})
 	# ------------------------------------------------ yeşillik
@@ -67,14 +70,14 @@ static func _duvar(d: Diz) -> void:
 	for q: Array in [[-366.8, -363.9], [-358.3, -355.4]]:
 		d.tas_duvar([Vector2(q[0], z), Vector2(q[1], z)], 3.3, 0.95)
 		d.koy("s2_aslan", (q[0] + q[1]) * 0.5, z - 0.62, 180.0, {"y": d.h((q[0] + q[1]) * 0.5, z) + 1.15, "ton": 0.6})
-	_sancak(d, Vector2(-368.0, -350.6), 180.0)
-	_sancak(d, Vector2(-354.8, -350.6), 180.0)
+	_sancak(d, Vector2(-368.0, -350.6), 90.0)
+	_sancak(d, Vector2(-354.4, -350.6), 90.0)
 
 
 ## Direk ve kızıl Venedik sancağı; don: sancağın açıldığı yön
 static func _sancak(d: Diz, p: Vector2, don: float) -> void:
 	d.koy("s2_direk", p.x, p.y, don, {"carp": "ekle"})
-	d.koy("kiyi_karaka_sancak_venedik", p.x, p.y, don + 90.0, {"y": d.h(p.x, p.y) + 6.9, "olcek": 1.15})
+	d.koy("kiyi_karaka_sancak_venedik", p.x, p.y, don - 138.0, {"y": d.h(p.x, p.y) + 6.95, "olcek": 1.5})
 
 
 ## Çınarlı avlu ve çevresindeki tüccar evleri
@@ -86,7 +89,7 @@ static func _avlu(d: Diz, dn: float) -> void:
 	d.meydan(-346.0, -336.4, 15.0, 15.0, 0.0, {"seyrek": 0.0})
 	d.bitki("cinar", -346.4, -336.0, {"olcek": 0.95})
 	d.koy("s2_yuk_a", -340.0, -343.6, 0.0, {"egik": true, "carp": "ekle"})
-	d.koy("s2_balya", -345.6, -326.6, 60.0, {"egik": true, "carp": "ekle"})
+	d.koy("s2_balya", -340.8, -326.2, 60.0, {"egik": true, "carp": "ekle"})
 	d.koy("s2_yuk_e", -341.0, -346.8, 90.0, {"egik": true, "carp": "ekle"})
 	d.koy("s2_tezgah_kuru", -352.0, -331.2, 20.0, {"egik": true})
 	d.serp(["ot_a", "ot_b", "papatya", "ot_c"], -385.0, -348.5, 4.0, 16, 0.7)

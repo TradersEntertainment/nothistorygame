@@ -12,7 +12,7 @@ const SEMT := "Prosphorion"
 const DUNYA := "eski"
 const BOLUM := ["4", "17", "19", "19o", "29", "29o"]
 const PARCA := ["kiyi_yuz31_a", "kiyi_yuz31_b", "kiyi_yuz31_c", "kiyi_yuz31_m", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_kose30_a", "kiyi_kose30_b", "kiyi_silme31", "kiyi_etek31",
-	"kiyi_ust31", "kiyi_dis15_a", "kiyi_dis15_b", "kiyi_dis15_c", "kiyi_kapi_tek", "kiyi_gecit", "kiyi_kanat", "kiyi_rihtim60_a", "kiyi_rihtim60_b", "kiyi_rihtim60_c", "kiyi_baba_b",
+	"kiyi_ust31", "kiyi_dis15_a", "kiyi_dis15_b", "kiyi_dis15_c", "kiyi_kapi_tek", "kiyi_gecit", "kiyi_kanat", "kiyi_rihtim60_a", "kiyi_baba_b",
 	"kiyi_halka", "kiyi_midye60", "zincir_12m", "zincir_kazik", "zincir_ucu", "eugenios_kulesi", "cikrik_evi", "kiyi_karaka", "kiyi_karaka_yelken_sarili",
 	"galata_yuk_a", "galata_yuk_b", "galata_rihtim_yuk", "uskudar_cekek", "galata_kayik", "esya_sepet_a", "esya_kup_a", "sarmasik_a", "kapari_a"]
 ## Zincirin şehir ucundaki kule (dünya): chain_s'in tam arkasında, −z yüzü Haliç'e (dünya −x)
@@ -49,7 +49,7 @@ static func _dugum(kok: Node3D, ad: String) -> Node3D:
 static func rihtim(kok: Node3D) -> void:
 	var s := Sur.new(422)
 	for i in 4:
-		s.koy("kiyi_rihtim60_" + ["a", "b", "c", "b"][i], Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.30, 0.0)), Vector3(6.25 / 6.0, 1, 0.66)), 0.5)
+		s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.30, 0.0)), Vector3(6.25 / 6.0, 1, 0.66)), 0.5)
 		s.koy("kiyi_midye60", Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.0, 0.03)), Vector3(6.25 / 6.0, 1, 1)))
 		s.koy("kiyi_halka", Transform3D(Basis.IDENTITY, Vector3(-1.0 + i * 6.0, 0.35, 0.06)))
 	s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(20.0, 0.30, -1.6)), Vector3(3.2 / 6.0, 1, 0.3)), 0.5)

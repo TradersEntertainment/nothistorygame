@@ -17,6 +17,8 @@ var _oyun_t := Transform3D.IDENTITY        # bölümün kendi kamerası (donduru
 var _oyun_fov := 75.0
 
 
+var _acilis := Time.get_unix_time_from_system()      # bundan önce verilen "taze" istek bu açılışta zaten tazedir
+
 func _ready() -> void:
 	for s: String in OS.get_cmdline_user_args():
 		var kv := s.trim_prefix("--").split("=", true, 1)
@@ -281,11 +283,11 @@ func _sunucu() -> void:
 				q = j
 				dosya = a.kuyruk.path_join(f)
 				break
-			if Time.get_unix_time_from_system() - FileAccess.get_modified_time(a.kuyruk.path_join(f)) > 240.0:
+			if Time.get_unix_time_from_system() - _acilis > 900.0 and Time.get_unix_time_from_system() - FileAccess.get_modified_time(a.kuyruk.path_join(f)) > 240.0:
 				yabanci = true
 				break
 			yabanci = true
-		if q.is_empty() or (q.get("taze", false) and is_n > 0):
+		if q.is_empty() or (q.get("taze", false) and is_n > 0 and float(String(q.id).left(10)) > _acilis):
 			if yabanci or not q.is_empty() or Time.get_ticks_msec() - bosta > 900000:
 				print("CEK SUNUCU KAPANDI")
 				get_tree().quit(0)

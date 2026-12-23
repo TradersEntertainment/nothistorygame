@@ -296,6 +296,10 @@ static func yay(ebeveyn: Node3D, ad: String, aglar: Array, L: Array, o := {}) ->
 			for j in g[k].size():
 				var x: Transform3D = g[k][j]
 				mm.set_instance_transform(j, Transform3D(x.basis, x.origin - c))
+				if o.get("p11", false):                          # P11: renk bez tonu × 0,5; özel veri rüzgâr evresi, kandil, şerit, yıpranma (semt_kur._mm)
+					mm.set_instance_color(j, Color(0.5, 0.5, 0.5).lightened(float(tonlar[j]) * 0.12))
+					mm.set_instance_custom_data(j, Color(tonlar[j], 1.0, 0.6, 0.15 + 0.3 * float(tonlar[j])))
+					continue
 				mm.set_instance_color(j, Color.WHITE)
 				mm.set_instance_custom_data(j, Color(tonlar[j], 0, 0, 0))
 			var mi := MultiMeshInstance3D.new()
@@ -376,13 +380,15 @@ static func fici_yat(k := 0) -> ArrayMesh:
 	var o := ArrayMesh.new()
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
+		if Array(a[Mesh.ARRAY_VERTEX]).all(func(v: Vector3) -> bool: return v.y < 0.03):
+			continue                                                  # temas gölgesi diski: fıçı yatınca kapağın önünde kara delik gibi durur
 		if a[Mesh.ARRAY_COLOR] != null:
 			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
 			for i in c.size():
 				c[i].r = clampf(maxf(c[i].r, 0.66) + 0.04, 0.0, 0.92)
 			a[Mesh.ARRAY_COLOR] = c
 		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		o.surface_set_material(s, src.surface_get_material(s))
+		o.surface_set_material(o.get_surface_count() - 1, src.surface_get_material(s))
 	_ayrik[ad] = o
 	return o
 
@@ -409,30 +415,72 @@ static func fici_dagi(L: Array, x: float, z: float, don: float, en: int, kat: in
 
 ## Karaya çekilmiş gemi: xf.origin.y zemin; tekne kızak kirişlerinin üstünde durur. L: [[tip, bayrak, x, z, yön°, yatma°], …]. Yakın 0, orta 1, uzak 2 ağı
 static func gemi(ebeveyn: Node3D, L: Array, kati := false) -> void:
-	for g: Array in L:
-		var t: Dictionary = GM.TIPLER[g[0]]
-		var y := maxf(h(g[2], g[3]), 0.3) + float(t["T"]) + 0.42
+	var yer := {}
+	for i in L.size():
+		var g: Array = L[i]
+		var p11: Array = {"kadirga": ["kadirga_0", 1.0], "kalyata": [["kadirga_1", 0.78], ["fusta_0", 1.0]][i % 2], "fusta": ["fusta_0", 0.82]}[g[0]]
+		var ol := float(p11[1])
+		var y := maxf(h(g[2], g[3]), 0.3) + 1.04 * ol + 0.34
 		var b := Basis(Vector3.UP, deg_to_rad(g[4]))
-		var boy := float(t["L"])
+		var boy := float(GM.TIPLER[g[0]]["L"])
 		var on := h(g[2] + b.z.x * boy * 0.4, g[3] + b.z.z * boy * 0.4)
 		var ar := h(g[2] - b.z.x * boy * 0.4, g[3] - b.z.z * boy * 0.4)
 		b = b * Basis(Vector3.RIGHT, -atan2(on - ar, boy * 0.8)) * Basis(Vector3.BACK, deg_to_rad(g[5]))
-		var k := Node3D.new()
-		k.name = "KaraGemi_" + String(g[0])
-		k.transform = Transform3D(b, Vector3(g[2], y, g[3]) + kay())
-		ebeveyn.add_child(k)
-		for lv in 3:
-			var mi := MeshInstance3D.new()
-			mi.name = "L%d" % lv
-			mi.mesh = GM.mesh(g[0], g[1], lv, false)
-			mi.material_override = GM.malzeme()
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lv < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_begin = [0.0, 90.0, 420.0][lv]
-			mi.visibility_range_end = [90.0, 420.0, 0.0][lv]
-			_isaret(mi)
-			k.add_child(mi)
+		var o := Vector3(g[2], y, g[3])
+		if not yer.has(p11[0]):
+			yer[p11[0]] = []
+		(yer[p11[0]] as Array).append(Transform3D(b * Basis.from_scale(Vector3.ONE * ol), o - b.z * (2.0 * ol)))
 		if kati:
+			var k := Node3D.new()
+			k.name = "KaraGemi_" + String(g[0])
+			k.transform = Transform3D(b, o + kay())
+			ebeveyn.add_child(k)
 			k.add_child(IstGemiler.carpisma_govdesi(g[0]))
+	for ad: String in yer:
+		yay(ebeveyn, "KaraGemi_" + ad, [kureksiz(ad, 0), kureksiz(ad, 1), kureksiz(ad, 2)], yer[ad], {"p11": true, "uz": 60.0, "uz1": 260.0, "hucre": 40.0})
+
+
+## P11 gemisi, kürekleri alınmış (karada kürek açılmaz): birbirine değen üçgenler bir parça sayılır; bordadan dışarı taşan parça atılır
+static func kureksiz(ad: String, k := 0) -> ArrayMesh:
+	var an := "kureksiz|%s|%d" % [ad, k]
+	if _ayrik.has(an):
+		return _ayrik[an]
+	var sinir := 3.9 if ad.begins_with("kadirga") else 2.4
+	var src := Kit.ag(ad, k) as ArrayMesh
+	var o := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var a := src.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var ata: Array = range(v.size())
+		var bul := func(i: int) -> int:
+			while ata[i] != i:
+				ata[i] = ata[ata[i]]
+				i = ata[i]
+			return i
+		var kon := {}
+		for i in v.size():
+			var q := Vector3i((v[i] * 500.0).round())
+			if kon.has(q):
+				ata[bul.call(i)] = bul.call(kon[q])
+			else:
+				kon[q] = i
+		for t in ix.size() / 3:
+			ata[bul.call(ix[t * 3])] = bul.call(ix[t * 3 + 1])
+			ata[bul.call(ix[t * 3 + 1])] = bul.call(ix[t * 3 + 2])
+		var en := {}
+		for i in v.size():
+			var r: int = bul.call(i)
+			en[r] = maxf(float(en.get(r, 0.0)), absf(v[i].x))
+		var yi := PackedInt32Array()
+		for t in ix.size() / 3:
+			if float(en[bul.call(ix[t * 3])]) <= sinir:
+				yi.append_array([ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]])
+		a[Mesh.ARRAY_INDEX] = yi
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, src.surface_get_format(s) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		o.surface_set_material(s, src.surface_get_material(s))
+	_ayrik[an] = o
+	return o
 
 
 ## Oyunun asker çadırları (F1). tur: "can" yuvarlak keçe · "koni" · "catma" · "buyuk" · "kil". Birim ağ; ölçek türün kendi sx, sz'si

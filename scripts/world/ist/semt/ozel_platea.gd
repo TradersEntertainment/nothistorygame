@@ -17,19 +17,19 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 
 static func _avlu(d: Diz) -> void:
 	d.meydan(-677.0, -643.6, 36.0, 15.0, 0.0, {"parca": "yol_toprak25_a", "seyrek": 0.06})
-	for q: Array in [["ev_32_dukkan", -696.0, -647.4, 90.0], ["ev_31_dukkan", -696.0, -640.6, 90.0], ["ev_22_dukkan", -660.6, -640.0, 270.0]]:
+	for q: Array in [["ev_32_dukkan", -692.6, -644.6, 90.0], ["ev_22_dukkan", -663.8, -640.4, 270.0]]:
 		d.ev(q[0], q[1], q[2], q[3])
 	d.koy("koy_samanlik", -684.6, -649.8, 0.0, {"carp": "ekle"})
 	d.koy("koy_samanlik", -678.6, -650.0, 0.0, {"carp": "ekle"})
-	for q: Array in [["s2_yuk_a", -689.4, -645.4, 90.0], ["s2_fici_yatik", -689.0, -640.8, 95.0], ["s2_yuk_a", -668.6, -648.6, 0.0], ["s2_fici_yatik", -665.0, -648.2, 5.0], ["s2_yuk_a", -671.8, -636.4, 180.0], ["s2_fici_yatik", -667.6, -636.0, 185.0], ["s2_kereste", -673.4, -650.4, 0.0],
-			["s2_cita_kule", -686.0, -643.8, 10.0], ["s2_cita_kule", -684.4, -642.4, 30.0], ["s2_cita_kule", -682.6, -644.0, 5.0], ["s2_cita_kule", -674.6, -646.6, 20.0], ["s2_cita_kule", -672.8, -645.8, 50.0], ["s2_cita_kule", -665.4, -643.6, 15.0], ["s2_cita_kule", -664.6, -641.8, 0.0]]:
+	for q: Array in [["s2_yuk_a", -685.4, -644.6, 90.0], ["s2_fici_yatik", -685.2, -640.2, 95.0], ["s2_yuk_a", -668.6, -648.6, 0.0], ["s2_fici_yatik", -665.0, -648.2, 5.0], ["s2_yuk_a", -671.8, -636.4, 180.0], ["s2_fici_yatik", -667.6, -636.0, 185.0], ["s2_kereste", -672.8, -648.6, 0.0],
+			["s2_cita_kule", -682.8, -644.6, 10.0], ["s2_cita_kule", -682.2, -642.6, 30.0], ["s2_cita_kule", -681.0, -644.2, 5.0], ["s2_cita_kule", -674.6, -646.6, 20.0], ["s2_cita_kule", -672.8, -645.8, 50.0], ["s2_cita_kule", -670.4, -645.4, 15.0]]:
 		d.koy(q[0], q[1], q[2], q[3], {"egik": true, "carp": "ekle"})
-	for q: Array in [["s2_cember_aski", -681.6, -647.0, 0.0], ["s2_cember_aski", -676.8, -638.4, 180.0], ["s2_fici_yarim", -680.0, -644.6, 0.0], ["s2_fici_yarim", -678.6, -643.4, 0.0], ["s2_fici_yarim", -670.4, -642.0, 0.0], ["s2_fici_yarim", -669.0, -643.2, 0.0]]:
+	for q: Array in [["s2_cember_aski", -681.6, -647.0, 0.0], ["s2_cember_aski", -676.8, -638.4, 180.0], ["s2_fici_yarim", -679.4, -645.2, 0.0], ["s2_fici_yarim", -678.6, -643.4, 0.0], ["s2_fici_yarim", -670.4, -642.0, 0.0], ["s2_fici_yarim", -669.0, -643.2, 0.0]]:
 		d.koy(q[0], q[1], q[2], q[3])
 	for i in 34:                                    # biten fıçılar: sıra sıra dizili
 		var q := Vector2(-687.6 + 0.78 * (i % 7), -637.2 + 0.76 * (i / 7)) if i < 21 else Vector2(-675.4 + 0.76 * (i % 5), -641.4 + 0.76 * ((i - 21) / 5))
 		d.koy("s2_fici" if i % 5 != 3 else "s2_fici_kucuk", q.x + d.r.randf_range(-0.06, 0.06), q.y + d.r.randf_range(-0.06, 0.06), d.r.randf() * 360.0)
-	for q: Array in [[-680.0, -644.6], [-670.4, -642.0]]:           # fıçının içindeki kor: çıtayı büker
+	for q: Array in [[-679.4, -645.2], [-670.4, -642.0]]:           # fıçının içindeki kor: çıtayı büker
 		d.koy("esya_komur_d", q[0], q[1], 30.0, {"dy": 0.03, "golge": false})
 	d.serp(["esya_tahta_a", "esya_tahta_b", "esya_tahta_a", "esya_teker_yatik"], -677.0, -643.0, 9.0, 16, 1.2)
 	d.koy("esya_araba_a", -662.4, -634.2, 260.0, {"carp": "ekle"})

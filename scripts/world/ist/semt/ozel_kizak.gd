@@ -4,7 +4,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Kasımpaşa"
-const PARCA := ["rumeli_kalas", "rumeli_tambur", "rumeli_tambur_ayak", "galata_yuk_a", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "defne_cali_a", "cali_a", "ot_kuru_a", "ot_a_a", "esya_kiris_a", "esya_cali_a"]
+const PARCA := ["kadirga_0", "kadirga_1", "fusta_0", "rumeli_kalas", "rumeli_tambur", "rumeli_tambur_ayak", "galata_yuk_a", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "defne_cali_a", "cali_a", "ot_kuru_a", "ot_a_a", "esya_kiris_a", "esya_cali_a"]
 const YOL := [Vector2(78, -684), Vector2(71, -708), Vector2(43, -732), Vector2(16, -756), Vector2(-12, -780), Vector2(-39, -804), Vector2(-67, -828), Vector2(-94, -852), Vector2(-110, -878), Vector2(-126, -904), Vector2(-143, -931),
 	Vector2(-159, -957), Vector2(-166, -976), Vector2(-173, -996), Vector2(-181, -1015), Vector2(-188, -1035), Vector2(-216, -1028), Vector2(-244, -1021), Vector2(-272, -1014), Vector2(-300, -1007), Vector2(-316, -978), Vector2(-331, -949),
 	Vector2(-347, -920), Vector2(-363, -891), Vector2(-378, -862), Vector2(-392, -836)]

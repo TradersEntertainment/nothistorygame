@@ -65,7 +65,7 @@ nokta(A, "kastellion", "Kastellion", "kastellion", KX, KZ, math.pi, 0.0, "ekle")
 # ---- Kol B
 yerine(B, "Khora", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
 # P17'nin bugünkü ayak izine uyan gövdeleri (kemer.gd, kuzeybati_*.gd kurucularının ölçüsü). "ekle": bugünkü katıdan taşan gövde kendi kutusunu getirir
-for semt, id, parca, carp in (("Pantokrator", "pantokrator", "pantokrator_v2", "yok"), ("Kaligaria", "tekfur", "tekfur_v2", "yok"), ("Petra", "petra", "petra_prodromos", "yok"),
+for semt, id, parca, carp in (("Pantokrator", "pantokrator", "pantokrator_v2", "yok"), ("Kaligaria", "tekfur", "tekfur_v2", "yok"), ("Petra", "petra", "petra_prodromos", "yok"), ("Havariyun", "polyeuktos", "polyeuktos_v2", "yok"),
                               ("Vefa", "vefa", "vefa", "yok"), ("Pantokrator", "pantepoptes", "pantepoptes", "yok"), ("Havariyun", "lips", "lips", "yok"), ("Vefa", "kalenderhane", "kalenderhane", "yok"), ("Ayakapı", "gul", "theodosia", "yok")):
     yerine(B, semt, id, parca); B[-1]["carp"] = carp
 for ad, semt, alan, toh in (("venedik", "Venedik", ["halic_venedik"], 11), ("pisa", "Pisa", ["halic_pisa_amalfi", "halic_balik"], 12), ("ceneviz", "Neorion", ["halic_ceneviz"], 13)):

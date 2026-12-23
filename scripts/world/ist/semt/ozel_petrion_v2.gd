@@ -11,7 +11,7 @@ const PARCA := ["ev_44_sira", "ev_50_sira", "ev_49_firin", "ev_55_sira", "ev_56_
 	"esya_kup_dik", "esya_kup_a", "esya_kup_b", "esya_sepet_a", "esya_sepet_b", "dini_ikon_nisi", "su_kuyu_a", "su_yalak_a", "yol_avlu25", "yol_yokus25_a", "yol_yokus25_b", "yol_yokus25_c",
 	"yol_doseme25_a", "yol_doseme25_b", "yol_doseme25_c", "yol_doseme25_d", "asma_a", "incir_a", "nar_a", "servi_a", "servi_b", "sarmasik_a", "sarmasik_b", "sur_dibi_a", "sur_dibi_b",
 	"ot_a_a", "ot_b_a", "ot_c_a", "kapari_a", "papatya_a", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_yuz31_a", "kiyi_yuz31_b", "kiyi_yuz31_c", "kiyi_silme31", "kiyi_ust31",
-	"kiyi_dis15_a", "kiyi_dis15_b", "kiyi_dis15_c", "kiyi_kapi_tek", "kiyi_gecit", "esya_temel_a", "esya_temel_c", "enkaz_ara19_a", "esya_tas_d", "esya_tas_e"]
+	"kiyi_dis15_a", "kiyi_dis15_b", "kiyi_dis15_c", "kiyi_kapi_tek", "kiyi_gecit", "esya_temel_a", "esya_temel_c", "enkaz_ara19_a", "esya_tas_d", "esya_tas_e", "petrion_kilise", "petrion_kanat"]
 const A := Vector2(-823.1, -771.8)      # caddenin sur dibindeki ucu
 const B := Vector2(-801.9, -743.9)
 const D := Vector2(0.605, 0.797)        # yukarı
@@ -29,6 +29,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var s := Sur.new(1454)
 	_evler(d, ebeveyn)
 	_hisar(d, s)
+	_kilise(d)
 	_kuyu(d)
 	_avlu(d)
 	Kur.diz(ebeveyn, s.dizim)
@@ -44,8 +45,7 @@ static func _evler(d: Diz, ebeveyn: Node3D) -> void:
 	# doğu yanı: sur dibinde bir ev, kuyu meydanının üstünde bir ev
 	var e := _p(5.2, 7.3)
 	d.ev("ev_55_sira", e.x, e.y, DON_D)
-	d.ev("ev_56_sira", -800.3, -765.6, 0.0)              # kuyunun kuzeyi
-	d.ev("ev_50_sira", -836.7, -761.2, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
+	d.ev("ev_50_sira", -835.9, -760.3, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
 	# işaretler: ikon nişi evler arasında, küpler kapı yanında
 	var n := _p(13.9, -2.93)
 	d.koy("dini_ikon_nisi", n.x, n.y, DON_B, {"y": d.h(n.x, n.y) + 1.55})
@@ -83,7 +83,7 @@ static func _hisar(d: Diz, s: Sur) -> void:
 	var u := 29.0
 	var kb := _p(u, -3.1)
 	var kd := _p(u, 3.1)
-	for hat: Array in [[kb, _p(28.9, -10.9), _p(27.2, -11.5), Vector2(-822.4, -747.4), Vector2(-826.6, -753.0), Vector2(-832.6, -755.2), Vector2(-834.8, -757.2)], [Vector2(-799.2, -756.0), kd]]:
+	for hat: Array in [[kb, _p(28.9, -10.9), _p(27.2, -11.5), Vector2(-822.4, -747.4), Vector2(-826.6, -753.0), Vector2(-832.0, -755.0)], [Vector2(-799.2, -756.0), kd]]:
 		d.tas_duvar(hat, 4.4, 1.1)
 		for i in hat.size() - 1:
 			_dis(d, s, hat[i], hat[i + 1], 4.4)
@@ -98,6 +98,8 @@ static func _hisar(d: Diz, s: Sur) -> void:
 		s.dis(Sur.yer(c, 0, 0, 0, yon) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.75)), 6.4, 6.4, 1.0 if yon > 0.0 else 0.6)
 	s.koy("kiyi_gecit", Sur.olcekli(Sur.yer(c, 0, 0, 0.75), Vector3(en, boy, 1.5 / 7.0)), 0.5)
 	s.ust(Sur.yer(c, 0, 0, 0.75), 6.4, 6.4, 1.5)
+	for x: float in [-1.0, 1.0]:                      # kanatlar içeri (yokuş aşağı) açık, duvara yaslı
+		s.koy("petrion_kanat", Transform3D(c.basis * Basis(Vector3.UP, PI * 0.5 - x * deg_to_rad(16.0)) * Basis.from_scale(Vector3(1.62, 1.12, 1.4)), c * Vector3(2.0 * x, 0.1, -0.8)), 0.5)
 	for x: float in [-1.0, 1.0]:                      # kemer kulesinin duvardan yukarı kalan yan yüzü
 		s.yuz(Sur.yer(c, x * 3.2, 0, 0, 90.0 * x), 1.5, 6.4)
 
@@ -116,22 +118,41 @@ static func _dis(d: Diz, s: Sur, a: Vector2, b: Vector2, boy: float) -> void:
 		s.dis(Transform3D(Basis(Vector3.UP, don), Vector3(m.x, 0, m.y)) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.55)), en, u, 0.8)
 
 
+## Petrion'un kilisesi, kuyunun kuzeyindeki sete oturur: önü batıya, asmalı avluya; güney köşesi yamaca gömük, kuzeyi ve apsisi yüksek taş temelde
+static func _kilise(d: Diz) -> void:
+	var o := 0.7
+	var c := Vector2(-801.5, -762.5)
+	var y := 4.3
+	d.koy("petrion_kilise", c.x, c.y, 90.0, {"y": y, "olcek": o, "ton": 0.5, "carp": "ekle"})
+	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(c.x, y, c.y))
+	d.temel(xf, Vector2(-5.25, -4.2), Vector2(5.25, 2.94))
+	d.temel(xf, Vector2(-1.45, 2.94), Vector2(1.45, 4.3))
+	if not Bayrak.arsa_acik():
+		return
+	d.temel(xf, Vector2(-2.5, -6.2), Vector2(2.5, -4.2))        # kapı önü: güneyi toprakla bir, kuzeyi set
+	d.koy("yol_doseme25_b", c.x - 5.2, c.y + 2.5, 90.0, {"y": y - 0.03, "olcek": Vector3(1.0, 1.0, 0.8)})
+	d.kati("petrion_kilise_on", c.x - 5.2, c.y, 90.0, y - 1.6, Vector3(5.0, 1.6, 2.0))
+	for x: float in [-1.0, 1.0]:                                # kapı kanatları kapalı
+		d.koy("petrion_kanat", c.x - 3.93, c.y - x * 0.875, 90.0 if x < 0.0 else 270.0, {"y": y, "olcek": Vector3(0.70, 0.69, 0.8)})
+
+
 static func _kuyu(d: Diz) -> void:
-	var k := _p(22.6, 5.2)
-	d.meydan(k.x, k.y, 7.5, 7.5, DON_D, {})
+	var k := _p(24.5, 5.2)
+	d.meydan(k.x, k.y, 6.0, 6.0, DON_D, {})
 	d.koy("su_kuyu_a", k.x, k.y, 30.0)
-	var y := _p(19.6, 6.6)
-	d.koy("su_yalak_a", y.x, y.y, DON_D + 90.0)
-	d.bitki("incir_a", -804.8, -760.2, {"olcek": 0.9})
-	d.serp(["ot_a_a", "ot_c_a", "papatya_a"], -804.6, -760.4, 1.5, 6, 0.5)
+	var y := _p(21.6, 4.0)
+	d.koy("su_yalak_a", y.x, y.y, DON_D)
+	var i := _p(18.4, 4.7)
+	d.bitki("incir_a", i.x, i.y, {"olcek": 0.8})
+	d.serp(["ot_a_a", "ot_c_a", "papatya_a"], -799.0, -770.4, 1.8, 7, 0.5)
 
 
 ## Asmalı avlu: alçak taş duvarın üstünden caddeye taşan asma
 static func _avlu(d: Diz) -> void:
 	d.tas_duvar([_p(9.4, 3.6), _p(12.2, 3.6)], 2.1, 0.45)
-	d.tas_duvar([_p(13.9, 3.6), _p(17.4, 3.6), _p(17.4, 7.0)], 2.1, 0.45)
-	var a := _p(13.4, 6.1)
-	d.koy("asma_a", a.x, a.y, DON_D, {"olcek": 1.0, "dy": -0.05})
+	d.tas_duvar([_p(13.9, 3.6), _p(17.4, 3.6), _p(17.4, 5.0)], 2.1, 0.45)
+	var a := _p(13.0, 5.8)
+	d.koy("asma_a", a.x, a.y, DON_D, {"olcek": 0.92, "dy": -0.05})
 	var c := _p(13.05, 3.8)
 	d.koy("esya_cardak_asma", c.x, c.y, DON_D)
 	for q: Array in [["esya_kup_a", 15.6, 4.2], ["esya_sepet_a", 16.4, 4.9], ["esya_kup_dik", 11.2, 4.0]]:

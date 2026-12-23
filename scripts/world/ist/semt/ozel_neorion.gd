@@ -117,6 +117,10 @@ static func _mahalle(d: Diz) -> void:
 			d.koy(["enkaz_ara19_a", "enkaz_ara19_b", "enkaz_ara19_c"][k % 3] if k < 4 else "ot_d_a", p.x, p.y, d.r.randf() * 360.0, {"egik": true})
 	# yol: sur kapısından yukarı, iki ambarın arasından geçer
 	var yol: Array = [Vector2(-121.5, -266.0), Vector2(-129.0, -252.0), Vector2(-138.0, -240.0), Vector2(-141.0, -226.0), Vector2(-146.0, -212.0), Vector2(-156.0, -203.0)]
+	var n0 := d.dizim.size()
+	d.sokak(yol, "ara", {"seyrek": 0.18})            # arsanın kendi yolu: şehir sokağı değil, S1 döşemez
+	for i in range(n0, d.dizim.size()):              # derz toprağı zeminin altında kalır: yalnız taşlar görünür
+		d.dizim[i][1] = Transform3D(d.dizim[i][1].basis, d.dizim[i][1].origin - Vector3(0, 0.05, 0))
 	# ayakta kalan evler: gevşek üç küme, araları bahçe ve yıkıntı
 	for q: Array in [["ceneviz_evi_c", -119.0, -252.5, 285.0], ["ev_13_sira", -111.8, -245.2, 300.0], ["ceneviz_evi_d", -127.6, -236.8, 285.0], ["ev_9_sira", -126.0, -229.0, 280.0],
 			["ev_13_sira", -148.6, -246.4, 125.0], ["ceneviz_evi_c", -155.8, -251.0, 140.0], ["ev_9_sira", -134.6, -209.6, 255.0], ["ceneviz_evi_d", -153.6, -211.0, 60.0], ["ev_13_sira", -104.5, -231.0, 190.0], ["ev_9_sira", -98.6, -230.0, 185.0]]:

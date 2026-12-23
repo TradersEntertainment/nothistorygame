@@ -10,7 +10,7 @@ const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const SEMT := "Kasımpaşa"
 const DUNYA := "eski"
 const BOLUM := ["2", "17o", "18", "31o", "10g", "27"]
-const PARCA := ["galata_yuk_a", "galata_yuk_b", "galata_mezarlik", "galata_kayik", "rumeli_kalas", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "zeytin_a", "servi_a", "asma_a", "cali_a", "ot_a_a", "ot_b_a", "ot_d_a",
+const PARCA := ["kadirga_0", "kadirga_1", "fusta_0", "galata_yuk_a", "galata_yuk_b", "galata_mezarlik", "galata_kayik", "rumeli_kalas", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "zeytin_a", "servi_a", "asma_a", "cali_a", "ot_a_a", "ot_b_a", "ot_d_a",
 	"ot_kuru_a", "papatya_a", "ev_13_sira", "ev_50_sira", "ev_9_sira", "kilise_tek", "kosmidion_kilise", "kosmidion_sur", "kosmidion_kapi", "kosmidion_mezar", "kosmidion_sutun", "cinar_b", "bag_dalcit30", "bag_agil75", "bag_kuru60_a", "bag_kuru60_yikik", "su_ayazma_kurna", "su_yalak_a", "enkaz_ara19_a", "kiyi_dip31_a",
 	"esya_kup_a", "esya_sepet_a", "esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "esya_araba_a", "uskudar_ek_a"]
 
@@ -451,7 +451,7 @@ static func _kizak(s: Node, y: Node3D) -> void:
 
 static func _pinarlar(s: Node, y: Node3D) -> void:
 	var zy := zemin(y, 0.0)
-	# demirli donanma: elmas gövdeler yerine oyunun kendi kalyata ve fustaları (ateş kadırgası yerinde kalır: söndürme işi ona bağlı)
+	# demirli donanma: elmas gövdeler yerine P11 kadırga ve fustaları (ateş kadırgası yerinde kalır: söndürme işi ona bağlı)
 	var i := 0
 	for g in s.get_children():
 		if not g.has_meta("glow_ball") or String(g.name) == "FireGalley":
@@ -459,17 +459,8 @@ static func _pinarlar(s: Node, y: Node3D) -> void:
 		var kor: Node = g.get_meta("glow_ball")
 		kapat_cocuk(g, func(c: Node) -> bool: return c == kor)
 		var uzak := (g as Node3D).position.z > 25.0
-		var tip := "kalyata" if uzak else "fusta"
-		for lv in 2:
-			var mi := MeshInstance3D.new()
-			mi.mesh = Kz.GM.mesh(tip, "osmanli" if Kz.GM.BOYA.has("osmanli") else Kz.GM.BOYA.keys()[0], lv + (1 if uzak else 0), false)
-			mi.material_override = Kz.GM.malzeme()
-			mi.rotation.y = PI
-			mi.position.y = -0.05
-			mi.visibility_range_begin = [0.0, 55.0][lv]
-			mi.visibility_range_end = [55.0, 0.0][lv]
-			mi.set_meta("no_walk", true)
-			g.add_child(mi)
+		var ad := "fusta_0" if not uzak else ("kadirga_0" if i % 2 == 0 else "kadirga_1")      # P11'in kadırgaları, kürekleri suda
+		yay(g as Node3D, "Gemi", [Kit.ag(ad, 0), Kit.ag(ad, 1), Kit.ag(ad, 2)] if not uzak else [Kit.ag(ad, 1), Kit.ag(ad, 2)], [Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.05, 0))], {"p11": true, "uz": 45.0 if not uzak else 160.0, "uz1": 160.0})
 		i += 1
 	agaclar(s, y)
 	var d := diz("Kasımpaşa", "springs", 17, zy)
@@ -633,7 +624,12 @@ static func burun(host: Node3D) -> void:
 	load("res://scripts/level/zemin.gd").yore("kiyi", host, {"su_y": -1.2})
 	var m := LowPoly.terrain(-150.0, -40.0, -42.0, 56.0, 74, 66, burun_h, renk)
 	m.name = "Burun"
-	host.add_child(m)
+	var k := Node3D.new()                                  # kök burnun kendi yerinde: ozel_galata_eski orijindeki kutuları gizler (x < -50 dışında)
+	k.name = "BurunYeri"
+	k.position = Vector3(-95.0, 0.0, 7.0)
+	m.position = -k.position
+	k.add_child(m)
+	host.add_child(k)
 
 
 static func _galata(_s: Node, y: Node3D) -> void:
