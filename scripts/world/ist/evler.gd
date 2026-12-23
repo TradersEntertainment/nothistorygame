@@ -22,6 +22,7 @@ extends RefCounted
 ## Şehirde toplu kullanım: mesh(v, tip, lod) ile pişmiş ağ, shapes(v, tip) ile çarpışma (IstSehir).
 
 # ---------------------------------------------------------------- palet (ISTANBUL_GORUNUS §2; görünen renkler)
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const P_TAS := [Color("868070"), Color("7b7566"), Color("8d8673"), Color("756f60")]          # kireçtaşı / kesme taş
 const P_SIVA := [Color("978b73"), Color("938870"), Color("9b907a"), Color("8b7f68"), Color("90826b"), Color("867860")]
 const P_BADANA := [Color("a19987"), Color("9b9380"), Color("a49d8b")]                       # kirli kireç beyazı
@@ -714,7 +715,7 @@ static var _ob_dokundu := false
 static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
-			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
+			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", Props.outlines] + IstEvModel.imza_parcalari() + SemtBayrak.imza())     # G29 (DÜZELTME 3)
 	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.res" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 

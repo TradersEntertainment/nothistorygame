@@ -14,6 +14,8 @@ extends Node3D
 ## Bağlantı: IstMahalleDoku.attach(sehir, sokak) (IstSokak.build sonunda IstSehir.active'e kendiliğinden bağlanır;
 ## ŞEHİR oturumu açıkça çağırırsa ikinci kez kurulmaz).
 
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
 const DUVAR_HUCRE := 192.0
@@ -161,11 +163,24 @@ func _zt(k: int, ek: PackedByteArray) -> int:
 
 var _skod := PackedByteArray()
 
+## SEMT zemini: profilin "zemin" ağırlıkları → hücre türü (yalnız görünüş; zeminin çarpışması arazinin). 6 kırık plak
+## (taş, derzi toprakla dolmuş), 7 çamur. Leke 5–9 m'lik öbekler hâlinde: hücre hücre serpilmez.
+const ZEMIN_KOD := {"plak": 1, "doseme": 2, "basamak": 2, "kirik_plak": 6, "toprak": 3, "camur": 7}
+
+func _semt_zemin(t: int, c: Vector2) -> int:
+	var z: Dictionary = SemtProfil.yerde(c.x, c.y).get("zemin", {})
+	if z.is_empty():
+		return t
+	# bükülmüş ızgarada öbek (sinüs kaydırma kenarı kıvırır)
+	var q := c + Vector2(sin(c.y * 0.31 + c.x * 0.07), sin(c.x * 0.27 - c.y * 0.05)) * 2.2
+	var h := _hs(floorf(q.x / 7.0), floorf(q.y / 7.0), 61)
+	return int(ZEMIN_KOD.get(SemtProfil.cek(z, h), t))
+
 func _zemin() -> void:
 	_izgaralar()
 	# DOKU-4 (yükleme): hücre ağlarının dizileri diskte (sokak verisi + arazi ızgaraları + kod aynıysa)
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", sk.occ, sk.rid, sk.streets.size(), sk.zemin_ek, sk.dolgu.get("ek_yok", 0),
-		sk.x0, sk.z0, sk.nx, sk.nz, _yh6, _yh24, _gx0, _gz0])
+		sk.x0, sk.z0, sk.nx, sk.nz, _yh6, _yh24, _gx0, _gz0] + SemtBayrak.imza())
 	var gruplar := {}                 # Vector2i → [[verts, cols] taş, [verts, cols] toprak]
 	if IstSokak.onbellek_var("zemin", imza):
 		# önbellek var: dosya arka plan iş parçacığında okunur, hücre ağları ilk karelerden sonra (kare bütçesiyle,
@@ -248,11 +263,14 @@ func _zemin_hesapla() -> Dictionary:
 					ek[k] = t
 	var tur := PackedByteArray()
 	tur.resize(nx * nz)
+	var semt := SemtBayrak.var_mi()
 	for k in nx * nz:
 		if (k & 16383) == 0:
 			LoadingScreen.nabiz("doku")
 		if sk.occ[k] in [1, 2, 6] or ek[k] != 0:
 			tur[k] = _zt(k, ek)
+			if semt and tur[k] != 5:
+				tur[k] = _semt_zemin(tur[k], sk.cell_c(k % nx, k / nx))
 	var ys := PackedFloat32Array()
 	ys.resize(nx * nz)
 	var cs := PackedColorArray()
@@ -294,7 +312,7 @@ func _zemin_hesapla() -> Dictionary:
 			for t in ts:
 				if t != 0:
 					cnt += 1
-					if t == 1 or t == 2:
+					if t == 1 or t == 2 or t == 6:
 						tas += 1
 			var g: Array = gruplar[ck][0 if tas * 2 > cnt else 1]
 			var vv: PackedVector3Array = g[0]
@@ -379,6 +397,8 @@ func _renk(t: int, p: Vector2) -> Color:
 		2: c = R_YOL.lerp(Color("6b665c"), leke * 0.5)
 		4: c = R_SAVUNMA.lerp(R_CAMUR, leke * 0.35)
 		5: c = R_AVLU.lerp(Color("7a7653"), leke * 0.45)
+		6: c = R_MESE.lerp(R_TOPRAK, 0.35 + leke * 0.3)
+		7: c = R_CAMUR.darkened(0.12 + leke * 0.12)
 		_: c = R_TOPRAK.lerp(R_CAMUR, clampf(leke * 0.7 - 0.1, 0.0, 1.0))
 	return c.lightened(tane * 0.08) if tane > 0.0 else c.darkened(-tane * 0.08)
 
@@ -501,6 +521,15 @@ static func dosek_tex() -> ImageTexture:
 
 # ================================================================ 2. avlular
 
+## Semtin ağacı (profil "agac"; yere bağlı). Gövdenin çarpışma kutusu türden bağımsız, onun için tür serbestçe değişir;
+## "bitki yok" ([]) yazan semtte de ağaç bugünkü gibi durur: kalksa çarpışma kutusu görünmez bir engel olarak kalırdı.
+func _semt_agac(tur: String, p: Vector2) -> String:
+	if not SemtBayrak.var_mi():
+		return tur
+	var a := SemtProfil.yerden_sec("agac", p.x, p.y, 23, func(x: String) -> bool: return IstBitki.AGAC.has(x))
+	return a if a != "" else tur
+
+
 const AVLU_AGAC := ["erguvan", "incir", "nar", "dut", "servi", "badem", "zeytin"]
 const BAHCE_AGAC := ["incir", "dut", "zeytin", "servi", "nar", "erguvan", "badem", "kiraz", "defne"]
 
@@ -593,7 +622,7 @@ var _kayit = null                 # Array: _avlular sırasında eklenen öğeler
 
 func _avlular() -> void:
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", "res://scripts/world/ist/bitki.gd",
-		"res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6])
+		"res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6] + SemtBayrak.imza())
 	var ob = IstSokak.onbellek_oku("avlu", imza) if sk.ob_imza != "" else null
 	if ob is Dictionary and ob.has("mi"):
 		for r: Array in ob["mi"]:
@@ -707,7 +736,7 @@ func _avlular_hesapla() -> void:
 		# iç: ağaç (bir ya da iki), kuyu ya da çardak (64 m hücrelerin öğe listesine)
 		var ic := c + v * (hz * 0.3) + u * (hx * 0.35 * (1.0 if tohum % 2 == 0 else -1.0))
 		var ak := Vector2i(floori(ic.x / OGE_HUCRE), floori(ic.y / OGE_HUCRE))
-		var tur: String = AVLU_AGAC[tohum % AVLU_AGAC.size()]
+		var tur: String = _semt_agac(AVLU_AGAC[tohum % AVLU_AGAC.size()], ic)
 		if not agac.has(ak):
 			agac[ak] = {}
 		if not agac[ak].has(tur):
@@ -752,7 +781,7 @@ func _avlular_hesapla() -> void:
 			c += Vector2(_hs(float(i), float(j), 5) - 0.5, _hs(float(i), float(j), 6) - 0.5) * 1.6
 			if hsh < 0.42:
 				var ak := Vector2i(floori(c.x / OGE_HUCRE), floori(c.y / OGE_HUCRE))
-				var tur: String = BAHCE_AGAC[int(hsh * 1000.0) % BAHCE_AGAC.size()]
+				var tur: String = _semt_agac(BAHCE_AGAC[int(hsh * 1000.0) % BAHCE_AGAC.size()], c)
 				if not agac.has(ak):
 					agac[ak] = {}
 				if not agac[ak].has(tur):

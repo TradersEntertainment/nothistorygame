@@ -18,6 +18,8 @@ const SUR_DIBI := {"duvar": {"ahsap": 5, "moloz": 5}, "ton": ["9a8b6f", "857a64"
 	"kisi": {"patrol": 4, "porter": 3, "monk": 2, "woman": 1}}
 
 const P := {
+	# ortak satır: her deniz suru dibinin eşya, zemin, kişi ve meydanı (semt_profil.gd DENIZ_ALANLARI); S1 ve S2 semtlerine de uygulanır
+	"deniz suru dibi": DENIZ_DIBI,
 	# Hipodrom'un kavisli ucunun dibi: tuğla kemer gözlerine yerleşmiş ahır ve atölye, dik basamaklı sokak
 	"Sfendone": {
 		"duvar": {"tas_tugla": 5, "moloz": 3, "siva": 1, "ahsap": 1},
@@ -149,7 +151,7 @@ const P := {
 		"kir": 0.25, "is": 0.1, "kandil": 0.22, "kisi": {"monk": 8, "priest": 2, "man": 1},
 		"yogunluk": 0.25, "yama": {"meyve": 2, "bostan": 3}},
 	# Deniz surunun dibi: yaslanmış kulübe, kum, ağ kurutan aile; kara surunun gülle ve gabyonu burada yok
-	# --- Mese'nin güneybatı kolu ve Altın Kapı: kodda ayrı ad yok ("Mese çarşısı"); ad S1'in --semt-yer kesimiyle gelir
+	# --- Mese'nin güneybatı kolu ve Altın Kapı: adlar geo.gd _mese_ad ve MAH_AD'dan (kanca-1b)
 	"Mese güneybatı kolu": {
 		"duvar": {"moloz": 8, "siva": 2}, "ton": ["c4b698", "b5a88c"], "cati_ton": ["9c6248", "8d5c46"],
 		"zemin": {"toprak": 7, "kirik_plak": 3}, "agac": ["dut", "asma"],
