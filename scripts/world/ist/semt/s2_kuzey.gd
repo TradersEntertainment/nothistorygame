@@ -483,6 +483,28 @@ static func kureksiz(ad: String, k := 0) -> ArrayMesh:
 	return o
 
 
+## P17 köy evi: s2_diz ev() gibi, ama cephesi −z'de (P17 böyle kurulmuş); don = cephenin değil parçanın dönüşü
+static func koy_evi(d: RefCounted, parca: String, x: float, z: float, don: float, o := {}) -> void:
+	var e: Dictionary = Kit.ek(parca)
+	var a := Vector2(float(e["alt"][0]), float(e["alt"][2]))
+	var u := Vector2(float(e["ust"][0]), float(e["ust"][2]))
+	var ay: Array = e.get("ayak_izi", [])
+	if not ay.is_empty():
+		a = Vector2(ay[0][0], ay[0][1])
+		u = Vector2(ay[0][2], ay[0][3])
+	else:
+		a += Vector2(0.35, 0.6)                                # saçak, basamak
+		u -= Vector2(0.35, 0.5)
+	var b := Basis(Vector3.UP, deg_to_rad(don))
+	var y := -INF
+	for i in 5:
+		var w := b * Vector3(lerpf(a.x, u.x, i / 4.0), 0, a.y - 0.3)
+		y = maxf(y, h(x + w.x, z + w.z))
+	y += 0.02
+	d.koy(parca, x, z, don, {"y": y, "carp": "ekle"}.merged(o))
+	d.temel(Transform3D(b, Vector3(x, y, z)), a, u)
+
+
 ## Oyunun asker çadırları (F1). tur: "can" yuvarlak keçe · "koni" · "catma" · "buyuk" · "kil". Birim ağ; ölçek türün kendi sx, sz'si
 static func cadir(ebeveyn: Node3D, tur: String, x: float, z: float, don: float, renk := Color("e9e0cc"), olcek := 1.0) -> void:
 	var o: Dictionary = CADIR._tur(tur, 0)

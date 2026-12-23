@@ -198,7 +198,7 @@ static func _uclar(d: Diz) -> void:
 		d.koy("gs_kapi10g", yuz + sg * 1.36, -13.0, don, {"y": 0.0, "ton": 0.45})
 		d.koy("galata_sur_dilim", yuz + sg * 1.32, -23.9, don, {"y": 0.0, "olcek": Vector3(8.6 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
 		d.koy("galata_sur_dilim", yuz + sg * 1.32, -2.8, don, {"y": 0.0, "olcek": Vector3(9.0 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
-		d.koy("galata_sur_kule", sg * 42.0 + sg * 1.45, -3.5, don, {"y": 0.0, "olcek": Vector3(4.1 / 6.46, 0.78, 0.55), "ton": 0.45})
+		d.koy("galata_sur_kule", sg * 42.0 + sg * 1.25, -3.5, don, {"y": 0.0, "olcek": Vector3(4.1 / 6.46, 0.78, 0.55), "ton": 0.45})
 
 
 # ---------------------------------------------------------------- tezgâhlar, yük

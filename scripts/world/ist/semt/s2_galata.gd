@@ -748,7 +748,7 @@ static func hazirla_sira() -> void:
 		if Kit._dizin.has(ad):
 			continue
 		# atılan: sokağa taşan saksı, çuval, basamak, çardak (oyuncunun yolu); yandaki dış merdiven
-		kesit(ad, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.72, 2.72], Transform3D.IDENTITY, [[-9.0, 9.0, -0.7, 3.62, 2.86, 9.0], [2.43, 9.0, -1.0, 3.62, -9.0, 9.0], [-9.0, -2.43, -1.0, 3.62, -9.0, 9.0], [-9.0, 9.0, -1.0, 12.0, -9.0, -3.15], [-9.0, 9.0, 3.5, 5.3, -9.0, -2.96]])
+		kesit(ad, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.72, 2.72], Transform3D.IDENTITY, [[-9.0, 9.0, -0.7, 2.6, 2.86, 9.0], [-9.0, 9.0, -0.7, 3.9, 3.1, 9.0], [2.43, 9.0, -1.0, 2.96, -9.0, 9.0], [-9.0, -2.43, -1.0, 2.96, -9.0, 9.0], [-9.0, 9.0, -1.0, 12.0, -9.0, -3.15]])
 		for k: int in Kit.kademeler(ad):
 			var m: ArrayMesh = Kit._ag["y2/%s|%d" % [ad, k]]
 			var y := ArrayMesh.new()

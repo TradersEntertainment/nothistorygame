@@ -260,6 +260,8 @@ func _city_east() -> void:
 	# beşik çatılar (eskiden kutu + silindir + top: havadan "küp küp"); birleşik ağ
 	var cd := Dressing.new(344)
 	cd.chunk = 240.0
+	var s2_kilise: Array = []                          # SEMT: bayrak açıkken P9/P12 kiliseleri (yer ve ölçü aynı)
+	var s2: bool = _s2_zincir() and load(S2_ZINCIR).sehir_hazir()
 	var placed := 0
 	for i in 90:
 		var x := rng.randf_range(-650.0, 600.0)
@@ -268,7 +270,12 @@ func _city_east() -> void:
 		if placed >= 22 or not World1453.in_city(x, z, 30.0) or not _free(x, z, 12.0) or CityPlan.blocked(x, z, r * 1.6):
 			continue
 		placed += 1
+		if s2:
+			s2_kilise.append([Vector3(x, east_surf(x, z) - 0.3, z), r])
+			continue
 		_church(cd, Vector3(x, east_surf(x, z) - 0.3, z), r)
+	if s2:
+		load(S2_ZINCIR).kiliseler(self, s2_kilise)
 	cd.build(self)
 	LoadingScreen.nabiz("horn.city.kilise")
 	# Tarihî yapılar (Landmarks1453): Aya İrini, Augustaion, forumlar, manastırlar, limanlar, Altınkapı...
@@ -411,6 +418,8 @@ func _porticoes() -> void:
 	var edges: Array = g["edges"]
 	var d := Dressing.new(343)
 	d.chunk = 240.0
+	var s2_revak: Array = []
+	var s2: bool = _s2_zincir() and load(S2_ZINCIR).sehir_hazir()
 	for ei in edges.size():
 		if not CityPlan.portico(ei):
 			continue
@@ -431,14 +440,23 @@ func _porticoes() -> void:
 				var open := not _free(cq.x, cq.y, 2.0) or CityPlan.on_plaza(cq.x, cq.y, 1.0) or CityPlan.on_side_street(cq.x, cq.y, 1.2)
 				if not open:
 					var y := World1453.surface_h(cq.x, cq.y)
+					if s2:
+						run.append(Vector3(cq.x, y, cq.y))
+				if not open and not s2:
+					var y := World1453.surface_h(cq.x, cq.y)
 					d.box(Vector3(0.8, 0.4, 0.8), Vector3(cq.x, y + 0.1, cq.y), Color("b8b0a0"), Vector3(0, yaw, 0))
 					d.cyl(0.26, 4.4, Vector3(cq.x, y + 2.3, cq.y), Color("cfc8b8"), Vector3.ZERO, 8)
 					d.box(Vector3(0.75, 0.35, 0.75), Vector3(cq.x, y + 4.55, cq.y), Color("b8b0a0"), Vector3(0, yaw, 0))
 					run.append(Vector3(cq.x, y, cq.y))
 				if open or t + 4.5 >= len:
-					_portico_roof(d, run, n * side, yaw)
+					if s2:
+						s2_revak.append([run, n * side])
+					else:
+						_portico_roof(d, run, n * side, yaw)
 					run = []
 				t += 4.5
+	if s2:
+		load(S2_ZINCIR).revak(self, s2_revak)
 	d.build(self)
 
 

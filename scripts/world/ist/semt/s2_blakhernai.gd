@@ -284,7 +284,7 @@ static func avlu(_ebeveyn: Node3D, d: RefCounted, s: RefCounted, L: Transform3D,
 		d.bitki("servi", w.x, w.y, {"olcek": 0.8})
 	for q: Array in [[12.6, -39.0, 3.0, 12], [11.0, -29.5, 2.4, 8], [-11.0, -42.0, 2.0, 7], [2.0, -41.6, 3.0, 6]]:
 		var w := _w(L, q[0], q[1])
-		d.serp(["ot_a_a", "ot_kuru_a", "ot_c_a", "papatya_a", "cali_a"], w.x, w.y, q[2], q[3], 0.5)
+		d.serp(["ot_a_a", "ot_kuru_a", "ot_c_a", "papatya_a", "ot_d_a"], w.x, w.y, q[2], q[3], 0.5)
 	var i := _w(L, 12.7, -36.2)
 	d.bitki("incir_a", i.x, i.y, {"olcek": 0.9})
 

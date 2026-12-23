@@ -4,7 +4,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Kosmidion (Eyüp)"
-const PARCA := ["kosmidion_kilise", "kosmidion_sur", "kosmidion_kapi", "kosmidion_ayazma", "kosmidion_mezar", "kosmidion_sutun", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a", "enkaz_kucuk14_a", "su_ayazma_kurna", "su_yalak_a", "galata_mezarlik", "yol_avlu25", "ev_13_sira", "ev_50_sira",
+const PARCA := ["koy_bagevi", "koy_kerpic", "kosmidion_kilise", "kosmidion_sur", "kosmidion_kapi", "kosmidion_ayazma", "kosmidion_mezar", "kosmidion_sutun", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a", "enkaz_kucuk14_a", "su_ayazma_kurna", "su_yalak_a", "galata_mezarlik", "yol_avlu25", "ev_13_sira", "ev_50_sira",
 	"bag_kuru60_a", "bag_kuru60_yikik", "cinar_a", "servi_a", "sarmasik_a", "sarmasik_b", "cali_a", "incir_a", "asma_a", "ot_a_a", "ot_kuru_a", "papatya_a", "gelincik_a", "defne_cali_a"]
 const KIM := "KosmidionManastir"      # bitişik duvarlar tek yapı (SEMTARSA)
 const C := Vector2(-1436, -1526)
@@ -129,8 +129,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.koy("su_yalak_a", _p(-26, 32.4).x, _p(-26, 32.4).y, DON, {"carp": "ekle"})
 	d.serp(["ot_d", "ot_d", "ot_b"], _p(-27, 34).x, _p(-27, 34).y, 4.0, 40, 0.4)
 	# bağ evleri: sırtın güneyinde iki üç dam, kuru duvar, asma
-	for v: Array in [["ev_13_sira", -1400, -1446, 200], ["ev_50_sira", -1390, -1437, 170], ["ev_13_sira", -1414, -1432, 100]]:
-		d.ev(v[0], v[1], v[2], v[3])
+	for v: Array in [["koy_bagevi", -1400, -1446, 20], ["koy_bagevi", -1389, -1437, 350], ["koy_kerpic", -1414, -1432, 280]]:
+		Kz.koy_evi(d, v[0], v[1], v[2], v[3])
 	d.duvar([Vector2(-1422, -1454), Vector2(-1404, -1457), Vector2(-1386, -1450), Vector2(-1378, -1436)], ["bag_kuru60_a", "bag_kuru60_yikik", "bag_kuru60_a"], 6.0)
 	for i in 5:
 		for j in 6:

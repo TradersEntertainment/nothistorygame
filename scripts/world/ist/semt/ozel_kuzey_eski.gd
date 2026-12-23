@@ -10,7 +10,7 @@ const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const SEMT := "Kasımpaşa"
 const DUNYA := "eski"
 const BOLUM := ["2", "17o", "18", "31o", "10g", "27"]
-const PARCA := ["kadirga_0", "kadirga_1", "fusta_0", "galata_yuk_a", "galata_yuk_b", "galata_mezarlik", "galata_kayik", "rumeli_kalas", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "zeytin_a", "servi_a", "asma_a", "cali_a", "ot_a_a", "ot_b_a", "ot_d_a",
+const PARCA := ["kadirga_0", "kadirga_1", "fusta_0", "galata_yuk_a", "galata_yuk_b", "galata_mezarlik", "galata_kayik", "rumeli_kalas", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "zeytin_a", "servi_a", "asma_a", "cali_a", "cali_b", "defne_cali_a", "ot_a_a", "ot_b_a", "ot_d_a",
 	"ot_kuru_a", "papatya_a", "ev_13_sira", "ev_50_sira", "ev_9_sira", "kilise_tek", "kosmidion_kilise", "kosmidion_sur", "kosmidion_kapi", "kosmidion_mezar", "kosmidion_sutun", "cinar_b", "bag_dalcit30", "bag_agil75", "bag_kuru60_a", "bag_kuru60_yikik", "su_ayazma_kurna", "su_yalak_a", "enkaz_ara19_a", "kiyi_dip31_a",
 	"esya_kup_a", "esya_sepet_a", "esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "esya_araba_a", "uskudar_ek_a"]
 
@@ -42,6 +42,8 @@ class Gec extends Node:
 		if not is_instance_valid(sahne) or not is_instance_valid(y):
 			return
 		var o := load("res://scripts/world/ist/semt/ozel_kuzey_eski.gd")
+		if bolge != "galata":
+			o.call("ortu_sus", sahne)
 		o.call({"slipway": "_kizak", "springs": "_pinarlar", "horn_bridge": "_kopru", "eyup": "_eyup", "galata": "_galata"}[bolge], sahne, y)
 
 
@@ -70,6 +72,14 @@ static func zemin(y: Node3D, yedek := 0.0) -> Callable:
 			q.exclude = q.exclude + [c.get_rid()]
 		bellek[k] = h
 		return h
+
+
+## Eski yer örtüsünün (zemin.gd) yeşil küre çalıları ve parlak sarı kümeleri: kit çalısının yanında ayrı bir dil; ot, çiçek, taş kalır
+static func ortu_sus(sahne: Node) -> void:
+	for m in sahne.find_children("Ortu_m_*", "MultiMeshInstance3D", true, false):
+		for t: String in ["Ortu_m_cali", "Ortu_m_kekik", "Ortu_m_devedikeni"]:
+			if String(m.name).begins_with(t):
+				(m as VisualInstance3D).layers = 0
 
 
 static func diz(ad: String, bolge: String, tohum: int, z: Callable) -> RefCounted:
@@ -440,6 +450,11 @@ static func _kizak(s: Node, y: Node3D) -> void:
 				var p := b * Vector3(0, 0, (j - (4 - kt) * 0.5) * 0.36)
 				tl.append(Transform3D(b * Basis(Vector3.RIGHT, j * 1.7 + kt), Vector3(a.x + p.x, float(zy.call(a.x, a.y)) + 0.14 + kt * 0.31, a.y + p.z)))
 	yay(y, "KizakTomruk", [Kz.tomruk(4.4, 0.175, 10), Kz.tomruk(4.4, 0.175, 6)], tl, {"uz": 35.0, "uz2": 300.0})
+	for i in 44:                                            # korunun altı: kit çalısı (eski küre çalıların yerine)
+		var sd := 1 if i % 2 == 0 else -1
+		var a: Vector2 = s.call("_side_xz", d.r.randf_range(-18.0, L - 8.0), sd, d.r.randf_range(7.5, 27.0))
+		if not s.call("_at_yakin", a.x, a.y):
+			d.koy(["defne_cali_a", "cali_a", "cali_b"][i % 3], a.x, a.y, d.r.randf() * 360.0, {"olcek": d.r.randf_range(0.32, 0.6)})
 	for i in 90:
 		var sd := 1 if i % 2 == 0 else -1
 		var a: Vector2 = s.call("_side_xz", d.r.randf_range(-20.0, L - 6.0), sd, d.r.randf_range(1.2, 6.0))

@@ -49,10 +49,10 @@ static func _dugum(kok: Node3D, ad: String) -> Node3D:
 static func rihtim(kok: Node3D) -> void:
 	var s := Sur.new(422)
 	for i in 4:
-		s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.30, 0.0)), Vector3(6.25 / 6.0, 1, 0.66)), 0.5)
+		s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.300, 0.0)), Vector3(6.25 / 6.0, 1, 0.66)), 0.5)
 		s.koy("kiyi_midye60", Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.0, 0.03)), Vector3(6.25 / 6.0, 1, 1)))
 		s.koy("kiyi_halka", Transform3D(Basis.IDENTITY, Vector3(-1.0 + i * 6.0, 0.35, 0.06)))
-	s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(20.0, 0.30, -1.6)), Vector3(3.2 / 6.0, 1, 0.3)), 0.5)
+	s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(20.0, 0.305, -1.6)), Vector3(3.2 / 6.0, 1, 0.3)), 0.5)
 	for x: float in [1.0, 6.0, 11.0, 15.5]:
 		s.koy("kiyi_baba_b", Transform3D(Basis.IDENTITY, Vector3(x, 0.7, -0.35)))
 	Kur.diz(_dugum(kok, "S2Rihtim"), s.dizim)
@@ -203,3 +203,45 @@ static func kiyi_suru(kok: Node3D, parca: Array, kule: Array) -> void:
 		var p: Vector3 = q[0]
 		s.kule(Transform3D(Basis(Vector3.UP, q[2]), Vector3(p.x, su - 1.4, p.z)), 8.0, 8.0, float(q[1]) - su + 1.4, {"silme": float(q[1]) - su - 2.0})
 	Kur.diz(_dugum(kok, "S2KiyiSuru"), s.dizim)
+
+
+# ---------------------------------------------------------------- ufuktaki şehir (HornWorld._city_east, _porticoes)
+
+const SEHIR := ["kilise_hac", "kilise_tek", "carsi_revak30_a", "carsi_revak30_kr", "carsi_revak_sutun_a"]
+
+static func sehir_hazir() -> bool:
+	return Kit.eksik(SEMT, SEHIR) == ""
+
+
+## Blok içi mahalle kiliseleri. L: [[yer, eski ölçü r (5–8,5 m)]]; r büyükse kubbeli haç planlı, küçükse tek nefli. Yön yerinden gelir (eskisi gibi)
+static func kiliseler(kok: Node3D, L: Array) -> void:
+	var s := Sur.new(344)
+	for q: Array in L:
+		var p: Vector3 = q[0]
+		var r: float = q[1]
+		var yaw := fposmod(p.x * 0.37 + p.z * 0.11, 1.0) * 0.6 - 0.3
+		var hac := r > 6.2
+		var o := r / 6.6 if hac else r / 3.6
+		s.koy("kilise_hac" if hac else "kilise_tek", Sur.olcekli(Transform3D(Basis(Vector3.UP, yaw), p), Vector3.ONE * o), fposmod(p.x * 0.013 - p.z * 0.007, 1.0))
+	Kur.diz(_dugum(kok, "S2Kiliseler"), s.dizim)
+
+
+## Mese'nin revakları: 4,5 m'lik gözler (P20 revağı 1,5 kat). L: [[sütun yerleri, yoldan dışa yön]]
+static func revak(kok: Node3D, L: Array) -> void:
+	var s := Sur.new(343)
+	for q: Array in L:
+		var run: Array = q[0]
+		var dis := Vector3((q[1] as Vector2).x, 0, (q[1] as Vector2).y)
+		if run.size() < 2:
+			continue
+		var bas := Basis(Vector3.UP, atan2(-dis.x, -dis.z))
+		for i in run.size():
+			var p: Vector3 = run[i]
+			var ust := maxf(p.y, maxf((run[maxi(i - 1, 0)] as Vector3).y, (run[mini(i + 1, run.size() - 1)] as Vector3).y))
+			s.koy("carsi_revak_sutun_a", Sur.olcekli(Transform3D(bas, p), Vector3(1.5, (4.2 + ust - p.y) / 2.8, 1.5)), 0.5)
+			if i + 1 < run.size():
+				var u: Vector3 = run[i + 1]
+				var bp := p if bas.x.dot(u - p) > 0.0 else u
+				s.koy("carsi_revak30_kr" if (i * 7 + run.size()) % 9 == 0 else "carsi_revak30_a",
+					Sur.olcekli(Transform3D(bas, Vector3(bp.x, maxf(p.y, u.y), bp.z) + dis * 3.9), Vector3.ONE * 1.5), 0.5)
+	Kur.diz(_dugum(kok, "S2Revak"), s.dizim)

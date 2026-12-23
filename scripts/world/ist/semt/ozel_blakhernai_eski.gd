@@ -71,7 +71,7 @@ static func _sur_ici(ebeveyn: Node3D, d: Diz, L: Transform3D, N: Transform3D) ->
 			continue                                     # taş merdiven
 		d.koy("sur_dibi_" + ("a" if i % 2 == 0 else "b"), x, -0.12, 180.0)
 	for q: Array in [[-24.0, -8.0, 7.0, 26], [24.0, -8.0, 7.0, 26], [-38.0, -14.0, 7.0, 24], [38.0, -14.0, 7.0, 24], [24.0, -28.0, 6.0, 20], [-25.0, -34.0, 6.0, 20], [0.0, -50.0, 8.0, 22]]:
-		d.serp(["ot_a_a", "ot_b_a", "ot_c_a", "ot_kuru_a", "ot_d_a", "cali_a"], q[0], q[1], q[2], q[3], 0.8)
+		d.serp(["ot_a_a", "ot_b_a", "ot_c_a", "ot_kuru_a", "ot_d_a"], q[0], q[1], q[2], q[3], 0.8)
 
 
 ## Yanmış Meryem kilisesinin dört duvarı ve kandilli ayazma: sarayın batısındaki boşlukta
@@ -86,4 +86,4 @@ static func _kilise(ebeveyn: Node3D, d: Diz, N: Transform3D) -> void:
 		d.bitki("servi", w.x, w.z, {"olcek": q[2]})
 	for q: Array in [[8.0, -5.0, 3.0, 12], [-8.0, 0.0, 3.2, 14], [0.0, 11.0, 3.4, 12]]:
 		var w := c * Vector3(q[0], 0, q[1])
-		d.serp(["ot_a_a", "ot_c_a", "ot_kuru_a", "cali_a"], w.x, w.z, q[2], q[3], 0.5)
+		d.serp(["ot_a_a", "ot_c_a", "ot_kuru_a", "ot_d_a"], w.x, w.z, q[2], q[3], 0.5)

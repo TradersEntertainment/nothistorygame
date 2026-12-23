@@ -77,7 +77,7 @@ static func _evler(d: Diz) -> void:
 		else:
 			d.ev(q[0], q[1], q[2], q[3])
 	# eski dış merdivenlerin üstü: evlerin kışlık odunu
-	for q: Array in [[-404.9, -318.6, DN], [-404.8, -317.0, DN], [-397.9, -305.0, 95.0]]:
+	for q: Array in [[-405.0, -319.0, DN], [-404.9, -317.8, DN], [-397.9, -305.0, 95.0]]:
 		d.koy("s2_odun_istif", q[0], q[1], q[2], {"olcek": 0.95, "carp": "ekle", "otur": "orta"})
 	for q: Array in [["incir", -414.8, -331.0], ["dut", -386.0, -334.0], ["cinar", -388.0, -347.0], ["incir", -447.4, -331.0], ["nar", -411.0, -316.0], ["zeytin", -428.0, -304.6], ["servi", -399.4, -326.4], ["dut", -438.8, -326.0]]:
 		d.bitki(q[0], q[1], q[2], {"olcek": 0.6 if q[0] == "cinar" else 1.0})

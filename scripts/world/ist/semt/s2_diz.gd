@@ -26,6 +26,7 @@ var zemin := func(x: float, z: float) -> float: return IstGeo.h(x, z)
 var eski := false                # eski dünya bölgesi (zemin işlevi çağırandan)
 var taban := Transform3D.IDENTITY   # bölgenin dünyadaki yeri
 var _n := 0
+var _koseler: Array[Vector3] = []      # konmuş köşe taşları (iki duvarın ortak köşesinde tek)
 var _disk := {}             # Vector2i(32 m) → [[merkez, yarıçap]] (döşeli diskler)
 
 
@@ -470,10 +471,16 @@ func tas_duvar(P: Array, boy := 2.2, kal := 0.5, o := {}) -> void:
 		return
 	_n += 1
 	var kimlik := String(o.get("kimlik", "%s_duvar%d" % [semt, _n]))
+	var son := P.size() - 2
 	for i in P.size() - 1:
 		var a: Vector2 = P[i]
 		var b: Vector2 = P[i + 1]
-		var n := maxi(1, roundi(a.distance_to(b) / 3.1))
+		# uçlar yarım kalınlık uzar, kırıklarda dış yüzler birleşir: köşede yarık kalmaz
+		var u := (b - a).normalized()
+		var a0 := a
+		a -= u * kal * 0.5 * (1.0 if i == 0 else tan(absf(u.angle_to((a - (P[i - 1] as Vector2)).normalized())) * 0.5))
+		b += u * kal * 0.5 * (1.0 if i == son else tan(absf(u.angle_to(((P[i + 2] as Vector2) - b).normalized())) * 0.5))
+		var n := maxi(1, roundi(a0.distance_to(P[i + 1]) / 3.1))
 		var en := a.distance_to(b) / n
 		var don := atan2(-(b - a).y, (b - a).x)
 		for k in n:
@@ -488,6 +495,18 @@ func tas_duvar(P: Array, boy := 2.2, kal := 0.5, o := {}) -> void:
 				var f := c * Transform3D(Basis(Vector3.UP, 0.0 if y > 0 else PI), Vector3(0, 0, y * kal * 0.5))
 				dizim.append([{"id": "duvar", "semt": semt, "parca": "kiyi_dip31_" + ("a" if r.randf() < 0.5 else "b"), "k": 0, "ton": 0.45}, Transform3D(Basis(f.basis.x * s.x, f.basis.y * s.y, f.basis.z), f.origin)])
 			dizim.append([{"id": "duvar", "semt": semt, "parca": "kiyi_ust31", "k": 0, "ton": 0.5}, Transform3D(Basis(c.basis.x * s.x, c.basis.y, c.basis.z * ((kal + 0.16) / 3.1)), Vector3(p.x, ust + 0.02, p.y) + c.basis.z * (kal * 0.5 + 0.08))])
+			for uc: float in ([-1.0] if i == 0 and k == 0 else []) + ([1.0] if i == son and k == n - 1 else []):      # duvarın açık ucu: iki köşe taşı
+				for yz: float in [1.0, -1.0]:
+					var kp := Vector3(p.x, alt, p.y) + c.basis.x * (uc * (en * 0.5 + 0.012)) + c.basis.z * (yz * (kal * 0.5 + 0.012))
+					if _koseler.any(func(v: Vector3) -> bool: return Vector2(v.x - kp.x, v.z - kp.z).length() < 0.3):
+						continue
+					_koseler.append(kp)
+					var ters := uc * yz < 0.0
+					var kb := c.basis * Basis(Vector3.UP, 0.0 if uc > 0.0 else PI)
+					var ks := Vector3(kal if ters else 1.0, s.y, 1.0 if ters else kal)
+					if ters:
+						kb = c.basis * Basis(Vector3.UP, PI * 0.5 if uc > 0.0 else -PI * 0.5)
+					dizim.append([{"id": "duvar", "semt": semt, "parca": "kiyi_kose30_a", "k": 0, "ton": 0.45}, Transform3D(Basis(kb.x * ks.x, kb.y * ks.y, kb.z * ks.z), kp)])
 			iz.append(["tas_duvar", PackedVector2Array([q0, q1, q1 + Vector2(0.01, 0.01)]), alt, false])
 			if o.get("carp", "ekle") == "ekle":
 				var g := {"id": kimlik, "xf": Transform3D(c.basis, Vector3(p.x, (alt + ust) * 0.5, p.y)), "boy": Vector3(en, ust - alt, kal)}

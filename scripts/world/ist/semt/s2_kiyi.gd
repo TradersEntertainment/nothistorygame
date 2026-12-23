@@ -7,7 +7,7 @@ extends RefCounted
 ##   Kiyi.hazirla()                      kur()'un ilk satırı; ikinci çağrı bedava
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
-const SURUM := 7
+const SURUM := 8
 ## Kaynak parçalar: kullanan semtin PARCA listesine eklenir (eksikse semt eski hâliyle kalır)
 const KAYNAK := ["galata_yuk_a", "galata_yuk_b", "galata_rihtim_yuk", "zincir_12m", "uskudar_cekek"]
 
@@ -847,9 +847,9 @@ static func _tomruk(a: Ag, x: Transform3D, uzun := true) -> void:
 		for k in 11:
 			var f := TAU * k / 11.0
 			P.append(x * Vector3(cos(f) * rr, sin(f) * rr, boy * s))
-			P2.append(x * Vector3(cos(f) * rr * 0.32, sin(f) * rr * 0.32, (boy + 0.004) * s))
+			P2.append(x * Vector3(cos(f) * rr * 0.13, sin(f) * rr * 0.13, (boy + 0.004) * s))
 		a.fan("asi", P, (x.basis * Vector3(0, 0, s)).normalized(), Color(0.95, 0.2, 0, 0))
-		a.fan("tahta", P2, (x.basis * Vector3(0, 0, s)).normalized(), Color(0.7, 0.2, 0, 0))
+		a.fan("asi", P2, (x.basis * Vector3(0, 0, s)).normalized(), Color(0.55, 0.2, 0, 0))
 
 
 static func _ahsap() -> void:

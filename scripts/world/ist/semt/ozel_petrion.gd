@@ -208,7 +208,7 @@ static func _ayrinti(d: Diz) -> void:
 				d.koy(ad, yan * (h - (0.02 if duvar else d.r.randf_range(0.12, 0.3))), zc + q + d.r.randf_range(-0.3, 0.3), (90.0 if yan < 0.0 else 270.0) if duvar else d.r.randf() * 360.0,
 					{"y": 0.0, "olcek": d.r.randf_range(0.8, 1.15), "golge": false})
 	# kapı aralığı ve kimsesiz eşya
-	d.koy("esya_sepet_a", -3.95, -15.6, 30.0, {"y": 0.0})
+	d.koy("esya_sepet_a", -3.95, -15.6, 30.0, {"y": 0.0, "golge": false})
 	d.koy("esya_kup_a", 3.95, -44.4, 200.0, {"y": 0.0})
 	d.koy("esya_sepet_b", 4.0, -12.4, 100.0, {"y": 0.0})
 	d.koy("sarmasik_a", -8.0, 1.99, 0.0, {"y": 0.0})

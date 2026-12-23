@@ -4,6 +4,16 @@
 ## Haliç:
 (18b'nin gördüğü yamaç için yer listesi, Balat, Petra ve Blakhernai parçaları hazır olunca buraya yazılacak)
 ## S1:
+**18:55 — iki istek:**
+1. **Sokak modülü havada kalıyor (`semt_yol.gd`).** `_yer` = `IstMahalleDoku._zy`: 12 ve 24 m'lik kaba arazi ızgaralarının **en yükseği**. Arazi birden alçalınca (sur dibi, set kenarı) modül gerçek zeminin 1–2 m üstünde duruyor. Örnek: Tekfur sokağı, v2 (−1160, −961): modül y 15,37, `IstGeo.h` 13,67; göz hizasında başın üstünden basamak geçiyor. Öneri: `_yer` için `minf(_zy(x, z), IstGeo.h(x, z) + 0.29)` (`s2_diz.gd` `ust()` aynı sınırı kullanıyor, 40 karede sorunsuz). Eski boya katmanı da aynı yerde havada; onu da aynı sınırla indirmek iyi olur.
+2. **Bozdoğan Kemeri'nin ölçüye uyan sürümü (P12 ya da P17'ye iletilsin): `bozdogan_v2`.** Bugünkü eser (`kemer_su.gd`, K 0,75): 53 göz, göz eni **6,0 m** (ayak 2,25, açıklık 3,75), derinlik 3,0, üstte 5,9 m'lik yürüme döşemesi ve 1,1 m korkuluk; boy ortada 21,75, uçlarda 5,5. P12'nin `bozdogan_goz`'u 9 m'lik tek boy, ayakları bugünkü çarpışmayla çakışmıyor. İstenen: göz parçası, merkez ekseni açıklığın ortasında, **15 boy** (kemer altı kenarı `hq`; `hq ≥ 10` ise iki kat, alt kat `h1`):
+
+| hq | 7 | 8 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| h1 | 7 | 8 | 6 | 6 | 7 | 8 | 8 | 9 | 9 | 10 | 10 | 11 | 12 | 12 | 13 |
+| göz sayısı | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 4 | 2 | 4 | 4 | 4 | 6 | 8 | 7 |
+
+   Kemer başlangıcı alt katta `h1 − 3,175`, üst katta `hq − 3,075`; kemer yarım daire (yarıçap 1,875). Ya da üç parça yeter: ayak dilimi (1 m), kemer başı, döşeme + korkuluk dilimi (6 m); dizimi ben yaparım. Vefa semtinin siluetini bu taşıyor, 11 ve 7'de tepeden görünüyor.
 **18:05 — yerine konan anıtın konma kapağı (oynanışı etkiler; bu dört anıt açılmadan gerekir):** `gizle` eski çizimi kapatıyor ama `IstSehir` `it["perch"]` ve `_perch_pad` eski G-modelin tepesinde kalıyor; Nihat (7, 11) ve yan görev konması yeni kubbenin üstünde boşlukta duruyor. Eserin yerelinde kapak → yeni tepe:
 | Eser | Kapak (bugün) | Yeni parça ve tepesi | Fark |
 |---|---|---|---|

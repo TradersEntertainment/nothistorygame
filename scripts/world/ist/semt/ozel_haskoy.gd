@@ -4,7 +4,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Hasköy"
-const PARCA := ["ev_13_sira", "ev_50_sira", "ev_9_sira", "kilise_tek", "galata_yuk_a", "galata_yuk_b", "galata_kayik", "uskudar_ek_a", "uskudar_ek_b", "uskudar_yelkenli", "kiyi_dip31_a", "kiyi_ust31", "rumeli_kalas", "bag_dalcit30",
+const PARCA := ["ev_13_sira", "koy_samanlik", "koy_kerpic", "koy_balikci", "koy_stavros", "koy_agsirik", "koy_esya_kumes", "koy_esya_tavuk_a", "koy_esya_tavuk_b", "koy_esya_horoz", "kiyi_ag_yigin", "galata_yuk_a", "galata_yuk_b", "galata_kayik", "uskudar_ek_a", "uskudar_ek_b", "uskudar_yelkenli", "kiyi_dip31_a", "kiyi_ust31", "rumeli_kalas", "bag_dalcit30",
 	"dut_a", "incir_a", "ot_a_a", "ot_kuru_a", "cali_a", "yol_toprak25_a", "su_kuyu_a", "esya_kup_a", "esya_sepet_a", "esya_araba_a", "esya_tahta_a", "esya_tahta_b", "kutuk_a"]
 const YOL := [Vector2(-1081.5, -1434), Vector2(-1073, -1449), Vector2(-1054, -1462), Vector2(-1030, -1466), Vector2(-1006, -1460), Vector2(-984, -1448), Vector2(-966, -1430)]
 const KIYI := [Vector2(-1122, -1452), Vector2(-1106, -1441), Vector2(-1092, -1433), Vector2(-1076, -1421), Vector2(-1058, -1411), Vector2(-1040, -1402), Vector2(-1022, -1396), Vector2(-1008, -1386), Vector2(-994, -1374)]
@@ -32,13 +32,19 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	Kz.kamis(d, PackedVector2Array([KIYI[0], KIYI[1], Vector2(-1097, -1436)]), 2.6, 90)
 	Kz.kamis(d, PackedVector2Array([KIYI[5], KIYI[6], KIYI[7], KIYI[8]]), 2.8, 110)
 	# köy: yolun iki yanında alçak evler, avlu çitleri; ortada kuyu, arkada kilise
-	for v: Array in [["ev_13_sira", -1036, -1476, 5], ["ev_13_sira", -1030.6, -1475.5, 5], ["ev_50_sira", -1019, -1474, 352], ["ev_13_sira", -1003.5, -1472.5, 338], ["ev_50_sira", -997.5, -1470, 338],
-			["ev_13_sira", -985, -1462, 325], ["ev_9_sira", -1026, -1454, 188], ["ev_13_sira", -1013, -1450.5, 160], ["ev_13_sira", -977, -1434, 125], ["ev_50_sira", -996, -1447, 155]]:
-		d.ev(v[0], v[1], v[2], v[3])
-	d.ev("kilise_tek", -1010, -1494, 262.0)
+	# P17'nin köy evleri (cephesi −z'de) ile P14'ün sıra evleri karışık: kerpiç, balıkçı, taş
+	for v: Array in [["koy_kerpic", -1037.6, -1476, 185], ["koy_kerpic", -1029.4, -1475.6, 182], ["koy_balikci", -1019.5, -1474, 172], ["ev_13_sira", -1003.5, -1472.5, 338], ["koy_kerpic", -996.8, -1469.8, 158],
+			["koy_kerpic", -985, -1462, 145], ["koy_balikci", -1026, -1454, 8], ["koy_kerpic", -1013, -1450.5, 340], ["koy_kerpic", -977, -1434, 305], ["koy_samanlik", -996, -1447, 335]]:
+		if String(v[0]).begins_with("koy_"):
+			Kz.koy_evi(d, v[0], v[1], v[2], v[3])
+		else:
+			d.ev(v[0], v[1], v[2], v[3])
+	Kz.koy_evi(d, "koy_stavros", -1010, -1495, 90.0)
 	d.tas_duvar([Vector2(-1024, -1486), Vector2(-1024, -1505), Vector2(-998, -1505), Vector2(-998, -1486)], 1.3, 0.45)
 	d.koy("su_kuyu_a", -1012, -1463.5, 20.0, {"carp": "ekle"})
-	d.koy("uskudar_ek_a", -1040.4, -1476.5, 185.0, {"otur": "min"})
+	d.koy("koy_esya_kumes", -1043.5, -1474.0, 20.0)
+	for p: Array in [["koy_esya_tavuk_a", -1042.6, -1471.6], ["koy_esya_tavuk_b", -1041.4, -1472.4], ["koy_esya_horoz", -1043.2, -1470.9], ["koy_esya_tavuk_a", -1007.0, -1466.2], ["koy_esya_tavuk_b", -1006.2, -1465.2]]:
+		d.koy(p[0], p[1], p[2], d.r.randf() * 360.0)
 	d.koy("uskudar_ek_b", -988.0, -1470.0, 60.0, {"otur": "min"})
 	d.duvar([Vector2(-1044, -1482), Vector2(-1030, -1484)], ["bag_dalcit30"], 3.0)
 	d.duvar([Vector2(-992, -1478), Vector2(-980, -1470), Vector2(-976, -1462)], ["bag_dalcit30"], 3.0)
@@ -49,7 +55,10 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	for i in 14:
 		var a: Vector2 = [Vector2(-1034, -1470), Vector2(-1001, -1467), Vector2(-1016, -1458)][i % 3] + Vector2(d.r.randf_range(-4, 4), d.r.randf_range(-1.5, 1.5))
 		d.koy(["esya_kup_a", "esya_sepet_a", "esya_tahta_a"][d.r.randi() % 3], a.x, a.y, d.r.randf() * 360.0)
-	# kıyıda balıkçı: çekili kayıklar
+	# kıyıda balıkçı: ağ sırıkları, çekili kayıklar
+	for p: Array in [[-1037, -1411.5, 330], [-1033.5, -1409.5, 328], [-1013, -1401, 320]]:
+		d.koy("koy_agsirik", p[0], p[1], p[2], {"carp": "ekle"})
+	d.koy("kiyi_ag_yigin", -1034.2, -1413.0, 40.0)
 	for p: Array in [["galata_kayik", -1030, -1405, 330], ["galata_kayik", -1024.5, -1402.5, 338], ["uskudar_yelkenli", -1016, -1398, 325]]:
 		d.koy(p[0], p[1], p[2], p[3], {"dy": 0.32, "carp": "ekle"})
 	if var_:

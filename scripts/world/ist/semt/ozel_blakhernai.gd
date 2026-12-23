@@ -83,7 +83,16 @@ static func _teras(ebeveyn: Node3D, d: Diz, L: Transform3D) -> void:
 	for q: Array in [[11.6, -49.4, 4.2, 22], [-13.0, -50.6, 3.6, 14], [0.0, -56.0, 5.0, 14], [14.0, -57.0, 5.0, 18], [-14.0, -57.0, 5.0, 18], [-20.0, -42.0, 4.0, 14], [20.0, -40.0, 4.0, 14]]:
 		var w := _w(L, q[0], q[1])
 		d.serp(["ot_a_a", "ot_b_a", "ot_c_a", "ot_kuru_a", "ot_d_a", "papatya_a", "gelincik_a"], w.x, w.y, q[2], q[3], 0.6)
-	# kapıdan sokağa inen taş yol
+	# kapıdan sokağa inen taş yol (sokak verisinde yok: sarayın kendi yolu); iki yanında eski servi dizisi, araları kapanmış çalı
+	var yol := [Vector2(-1104.4, -1139.0), Vector2(-1098.5, -1137.6), Vector2(-1091.0, -1138.6), Vector2(-1085.0, -1139.4)]
+	for i in yol.size():
+		var a: Vector2 = yol[i]
+		for yan: float in [-1.0, 1.0]:
+			if (i == 2 and yan < 0.0) or (i == 3 and yan > 0.0):       # kesilmiş ya da kurumuş
+				d.koy("esya_tas_d", a.x + 0.4, a.y + 4.4 * yan, 40.0 * i)
+				continue
+			d.bitki("servi", a.x, a.y + 4.4 * yan, {"olcek": 0.72 + 0.07 * ((i * 3 + int(yan)) % 4)})
+			d.bitki("defne_cali_a" if i % 2 == 0 else "defne_cali_b", a.x + 2.6, a.y + 4.2 * yan, {"olcek": 0.62})
 	d.sokak([_w(L, 0, -53.6), Vector2(-1098.5, -1137.6), Vector2(-1083.5, -1139.6)], "ara", {"serit": 2, "seyrek": 0.12})
 
 
@@ -120,7 +129,7 @@ static func _kilise(ebeveyn: Node3D, d: Diz) -> void:
 		d.bitki("servi", w.x, w.y, {"olcek": q[2]})
 	for q: Array in [[8.0, -5.0, 3.0, 12], [-8.0, 0.0, 3.2, 14], [0.0, 11.0, 3.4, 12], [0.0, -11.0, 3.4, 14]]:
 		var w := _w(N, q[0], q[1])
-		d.serp(["ot_a_a", "ot_c_a", "ot_kuru_a", "cali_a", "papatya_a"], w.x, w.y, q[2], q[3], 0.5)
+		d.serp(["ot_a_a", "ot_c_a", "ot_kuru_a", "ot_d_a", "papatya_a"], w.x, w.y, q[2], q[3], 0.5)
 	B.ayazma(ebeveyn, d, N, N, 0.0)
 
 
