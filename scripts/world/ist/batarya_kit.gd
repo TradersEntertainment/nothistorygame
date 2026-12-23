@@ -144,8 +144,9 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 		for n in uz.get_children():
 			(n as GeometryInstance3D).visibility_range_begin = UZAK
 			(n as GeometryInstance3D).visibility_range_begin_margin = 4.0
-	for i in 2:
-		kok.mesale(YER.MESALE[i], isiklar)
+	for y: Vector3 in YER.MESALE:
+		if y.z < 11.0:
+			kok.mesale(y, isiklar)
 	kok.isiklar = isiklar
 	kok.guncelle(true)
 	return kok
@@ -162,8 +163,9 @@ static func cit(g: Node3D) -> bool:
 			l.append([q[1], _xf(q)])
 	var mi := _ekle(kok.get_node("Yakin"), _birlestir("bat_depo", l), malzeme("bat_depo"), "Cit")
 	mi.visibility_range_end = UZAK
-	for i in range(2, YER.MESALE.size()):
-		kok.mesale(YER.MESALE[i], kok.isiklar)
+	for y: Vector3 in YER.MESALE:
+		if y.z > 11.0:
+			kok.mesale(y, kok.isiklar)
 	return true
 
 
@@ -291,6 +293,103 @@ static func ova_ortu(ebeveyn: Node3D, m: Vector3, yuk: Callable) -> void:
 	var mi := _ekle(ebeveyn, st.commit(), ova_malzeme(), "OvaOrtu", false)
 	mi.position = m
 	mi.visibility_range_end = 260.0
+	_ova_dokuntu(ebeveyn, m, yuk)
+
+
+## Mevzi ile sur arasındaki dövülmüş ova: devrilmiş, yarı gömülü sepetler, taş kırığı, düşmüş gülle, kırık kazık (dört çoklu çizim) ve
+## surun dibinde, komşu topların üstünde asılı barut dumanı (tek çoklu çizim). Çarpışması yok; oyuncu oraya çıkmaz.
+static func _ova_dokuntu(ebeveyn: Node3D, m: Vector3, yuk: Callable) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 291453
+	# öbek öbek: tek tek serpilmiş görünmesin
+	var obek: Array[Vector2] = [Vector2(24, -23), Vector2(-21, -27), Vector2(37, -33), Vector2(17, -36), Vector2(54, -25), Vector2(-43, -25), Vector2(31, -49), Vector2(4, -47), Vector2(66, -45), Vector2(-60, -48)]
+	for q: Array in [["bat_sepet", "SepetUzak", 21, 0.85, 1.05], ["bat_depo", "KirintiTasA", 34, 2.2, 4.6], ["bat_depo", "IriGulleB", 11, 0.8, 1.0], ["bat_sepet", "KazikA", 22, 0.8, 1.15]]:
+		var a := ag(q[0], q[1])
+		if a == null:
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = a
+		mm.instance_count = q[2]
+		for i in int(q[2]):
+			var o: Vector2 = obek[(i * 5 + int(q[2])) % obek.size()]
+			var p := o + Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.8, 6.5)
+			var s := r.randf_range(q[3], q[4])
+			var b := Basis(Vector3.UP, r.randf() * TAU)
+			var y := float(yuk.call(m.x + p.x, m.z + p.y))
+			match String(q[1]):
+				"SepetUzak":          # yan yatmış, üçte biri toprakta
+					b = b * Basis(Vector3.RIGHT, r.randf_range(1.2, 1.75) if i % 4 else r.randf_range(0.2, 0.45))
+					y += 0.38 if i % 4 else -0.35
+				"KazikA":
+					b = b * Basis(Vector3.RIGHT, r.randf_range(0.2, 1.1))
+				"IriGulleB":
+					y -= r.randf_range(0.08, 0.28)
+			mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * s), Vector3(p.x, y - m.y, p.y)))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Ova" + String(q[1])
+		mi.multimesh = mm
+		mi.material_override = malzeme(q[0])
+		mi.visibility_range_end = 220.0
+		ebeveyn.add_child(mi)
+		mi.position = m
+	# asılı duman
+	var dm := MultiMesh.new()
+	dm.transform_format = MultiMesh.TRANSFORM_3D
+	dm.use_custom_data = true
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE
+	dm.mesh = qm
+	dm.instance_count = 22
+	for i in 22:
+		var p := Vector2(r.randf_range(-120, 150), r.randf_range(-104, -62))
+		if i < 8:
+			p = Vector2(-38.0 - 13.0 * (i / 2), r.randf_range(-14, -4)) if i % 2 else Vector2(38.0 + 13.0 * (i / 2), r.randf_range(-14, -4))
+		var en := r.randf_range(15, 30)
+		dm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(en, en * r.randf_range(0.28, 0.42), 1)), Vector3(p.x, float(yuk.call(m.x + p.x, m.z + p.y)) - m.y + r.randf_range(1.6, 4.2), p.y)))
+		dm.set_instance_custom_data(i, Color(float(i % 4), r.randf(), r.randf_range(0.16, 0.34), 0))
+	var di := MultiMeshInstance3D.new()
+	di.name = "AsiliDuman"
+	di.multimesh = dm
+	di.material_override = _asili_mal()
+	di.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	di.custom_aabb = AABB(Vector3(-150, -12, -130), Vector3(330, 40, 140))
+	ebeveyn.add_child(di)
+	di.position = m
+
+
+static func _asili_mal() -> ShaderMaterial:
+	if not _mal.has("asili"):
+		var s := Shader.new()
+		s.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://scripts/shaders/isik.gdshaderinc"
+uniform sampler2D renk : source_color, filter_linear_mipmap;
+varying vec4 ek;
+varying float uz;
+void vertex() {
+	ek = INSTANCE_CUSTOM;
+	vec3 o = MODEL_MATRIX[3].xyz + vec3(sin(TIME * 0.05 + ek.y * 6.3) * 2.5, 0.0, 0.0);
+	vec3 sag = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(CAMERA_POSITION_WORLD - o)));
+	vec3 w = o + sag * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
+	uz = distance(w, CAMERA_POSITION_WORLD);
+	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(w, 1.0));
+}
+void fragment() {
+	vec2 k = vec2(mod(ek.x, 2.0), floor(ek.x * 0.5));
+	float a = textureLod(renk, (clamp(UV, 0.06, 0.94) + k) * 0.5, 3.5).a;
+	vec2 c = abs(UV - 0.5) * 2.0;
+	a *= (1.0 - smoothstep(0.55, 1.0, c.x)) * (1.0 - smoothstep(0.5, 1.0, c.y));
+	ALBEDO = cik((is_ust.rgb * 0.95 + is_alt.rgb * 0.35) * is_t0.x);
+	ALPHA = a * ek.z * smoothstep(14.0, 34.0, uz);
+}
+"""
+		var m := ShaderMaterial.new()
+		m.shader = s
+		m.set_shader_parameter("renk", load(YOL + "bat_duman.webp"))
+		m.render_priority = 1
+		_mal["asili"] = m
+	return _mal["asili"]
 
 
 ## Çukurun malzemesi: mevzinin toprağı, dünya koordinatında; köşe rengi dibi koyultur
@@ -850,7 +949,20 @@ class Kok extends Node3D:
 			golge = golge or ((l as DirectionalLight3D).shadow_enabled and (l as DirectionalLight3D).is_visible_in_tree())
 		ISIK.ortam(env, Color("94805e"), golge)
 		_gun = smoothstep(0.30, 0.46, ust.get_luminance())
+		var aksam := clampf((uf.r - uf.b) * 2.4, 0.0, 1.0)
+		ISIK.saat(Vector3(0.50, 0.565, 0.69).lerp(Vector3(0.50, 0.50, 0.84), aksam), lerpf(1.24, 2.4, aksam))
+		_bulut(env, aksam)
 		kis(kisik)
+
+	## Göğe küme bulutlar (kendi dokumuz; toplayarak eklenir): gündüz beyaz, akşam kızıl, gece belli belirsiz
+	func _bulut(env: Environment, aksam: float) -> void:
+		if env.sky == null or not (env.sky.sky_material is ProceduralSkyMaterial) or not ResourceLoader.exists(YOL + "bat_bulut.webp"):
+			return
+		var sm := env.sky.sky_material as ProceduralSkyMaterial
+		if sm.sky_cover == null:
+			sm.sky_cover = load(YOL + "bat_bulut.webp")
+		var c := Color(0.10, 0.14, 0.26, 0.30).lerp(Color(0.80, 0.80, 0.80, 0.62), _gun)
+		sm.sky_cover_modulate = c.lerp(Color(0.62, 0.30, 0.24, 0.80), aksam)
 
 	func kis(oran: float) -> void:
 		kisik = oran

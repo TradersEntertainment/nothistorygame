@@ -23,7 +23,7 @@ def orgu(n=16, rr=0.62, sira=0.044, ad=""):
         gri = m.car(m.ara(m.gur(w,3.4,5,0.6),0.44,0.66),0.50); a = m.kar(gri,a,m.kar(ince,hx("6b655b"),hx("a09786")))
         kuy = m.ara(H,-0.016,0.020,1.,0.); a = m.kar(m.car(kuy,0.86),a,hx("120c07")); kn = m.car(m.ara(m.mat('ABSOLUTE',m.cik(dg,m.mat('MULTIPLY',dw,1.25))),0.,0.018,1.,0.),onde,m.ara(on,0.,0.6,1.,0.25)); a = m.kar(m.car(kn,0.62),a,hx("1a120a"))
         sz = m.car(m.ara(H,-0.024,-0.012,1.,0.),m.ara(m.gur(w,7.,4),0.44,0.56)); a = m.kar(sz,a,m.kar(m.gur(w,60.,4),hx("3d2f20"),hx("6d573c")))      # aralıktan sızan toprak
-        zz = m.ayir(m.dunya)[2]; g8 = m.gur(w,7.,5,0.62); cm = m.car(m.ara(m.top_(zz,m.car(m.cik(g8,0.5),-0.55)),0.02,0.42,1.,0.),0.82,m.karf(kuy,0.75,1.)); a = m.kar(cm,a,m.kar(ince,hx("6b563c"),hx("8d7555"))); tz = m.car(m.ara(m.ayir(m.dunya)[2],1.05,1.75),m.ara(g8,0.46,0.60),0.55); a = m.kar(tz,a,hx("7d6545")); a = m.kar(m.car(m.kuytu(0.12),0.45),a,hx("120c07"))
+        zz = m.ayir(m.dunya)[2]; g8 = m.gur(w,7.,5,0.62); cm = m.car(m.ara(m.top_(zz,m.car(m.cik(g8,0.5),-0.40)),0.01,0.19,1.,0.),0.66,m.karf(kuy,1.,0.35)); a = m.kar(cm,a,m.kar(ince,hx("6b563c"),hx("8d7555"))); tz = m.car(m.ara(m.ayir(m.dunya)[2],1.05,1.75),m.ara(g8,0.46,0.60),0.55); a = m.kar(tz,a,hx("7d6545")); a = m.kar(m.car(m.kuytu(0.12),0.45),a,hx("120c07"))
         return m.son(a,0.90,0.,m.top_(m.car(H,1.15),m.car(m.cik(ince,0.5),0.0022),m.car(m.cik(lf,0.5),0.005)),1.0,bevel=0.)
     return bir("orgu"+str(n)+str(sira)+ad,f)
 def _sepet_m(k): return orgu(16 if k != 2 else 18,0.62,(0.044,0.040,0.050,0.046)[k%4],ad="b"*k)
@@ -154,7 +154,24 @@ def cali():
     for x in (-0.45,0.45):
         for e in (0,0.024):
             with ic((x+e,0.155,0),(0,0,90)): boru2([(math.cos(TAU*k/10)*0.163,0,math.sin(TAU*k/10)*0.163) for k in range(10)],0.011,ip,4,kapali=True,yumusat=False)
+def etek(tohum):
+    """sepet dibine yığılmış toprak: örgüden dökülmüş, ayakla basılmış alçak halka; içi boş (sepet içinden geçer), kenarı yere iner"""
+    def f():
+        rng = random.Random(90+tohum); bm = bmesh.new(); N = 18; hal = []; ff = Vector((tohum*3.7,0,tohum*1.9))
+        for j,(q,y) in enumerate(((0.52,0.17),(0.665,0.150),(0.76,0.075),(0.90,0.022),(1.06,-0.035))):
+            sat = []
+            for i in range(N):
+                a = TAU*i/N; g = NS(Vector((math.cos(a)*1.3,0.4*j,math.sin(a)*1.3))+ff); g2 = NS(Vector((math.cos(a)*q*5,2.,math.sin(a)*q*5))+ff); k_ = 0.75+0.9*max(-0.5,g); r = 0.62+(q-0.62)*(k_ if j > 1 else 1.); sat.append(bm.verts.new((math.cos(a)*r,y*(k_ if j < 4 else 1.)+(0.020*g2 if j < 4 else 0.),math.sin(a)*r)))
+            hal.append(sat)
+        for a,b in zip(hal,hal[1:]):
+            for i in range(N): bm.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
+        bm.normal_update(); [f_.normal_flip() for f_ in bm.faces if f_.normal.y < 0]; ekle(bm,_toprak(),eksen=0,ad="toprak")
+        for _ in range(6): a = rng.uniform(0,TAU); q = rng.uniform(0.72,1.02); topak((math.cos(a)*q,0.015+max(0.,0.86-q)*0.4,math.sin(a)*q),rng.uniform(0.024,0.062),rng,gulle2("8b8171",0.6,"cak") if rng.random() < 0.55 else _toprak())
+    return f
+def kalas_uzun():
+    """üst sıranın oturduğu yontma kalas: 2,7 x 0,27 x 0,075; ekseni x, altı y=0; iki ucu yarık"""
+    m = mese2("6d5538",gri=0.72,halka=1.5,ad="skal",pah=0.008,eski=0.8,ton=1.6,yarik=0.02); kalas((2.7,0.075,0.27),(0,0.0375,0),m,pah=0.012,ham=0.010,n=9,tohum=77)
 def ok_tek():
     """saplanmış ok: +y dışarı, saplandığı nokta sıfırda"""
     od = mese2("a08457",gri=0.35,ad="okg",balta=0.,halka=0.4,kes=0.); ok((0,0,0),(0.02,1,0.03),od,_tuy(),0.60)
-LISTE = {"SepetA":_parca(sepet_a),"SepetB":_parca(sepet_b),"SepetC":_parca(sepet_c),"SepetD":_parca(sepet_d),"SepetOrta":_parca(sepet_orta(0)),"SepetOrta2":_parca(sepet_orta(1)),"SepetUzak":_parca(sepet_u(0)),"SepetUzak2":_parca(sepet_u(1)),"TorbaA":_parca(torba(1)),"TorbaB":_parca(torba(2)),"KazikA":_parca(kazik(1)),"KazikB":_parca(kazik(2)),"Cali":_parca(cali),"Ok":_parca(ok_tek)}
+LISTE = {"SepetA":_parca(sepet_a),"SepetB":_parca(sepet_b),"SepetC":_parca(sepet_c),"SepetD":_parca(sepet_d),"SepetOrta":_parca(sepet_orta(0)),"SepetOrta2":_parca(sepet_orta(1)),"SepetUzak":_parca(sepet_u(0)),"SepetUzak2":_parca(sepet_u(1)),"TorbaA":_parca(torba(1)),"TorbaB":_parca(torba(2)),"KazikA":_parca(kazik(1)),"KazikB":_parca(kazik(2)),"Cali":_parca(cali),"Ok":_parca(ok_tek),"EtekA":_parca(etek(1)),"EtekB":_parca(etek(2)),"Kalas":_parca(kalas_uzun)}

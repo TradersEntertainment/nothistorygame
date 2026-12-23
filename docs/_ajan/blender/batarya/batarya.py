@@ -53,21 +53,52 @@ def _siper_ek(tohum_):
         # demir kuşaktan aşağı akan pas ve mürekkep karası
         akx = m.gur(m.vek(m.car(d[0],26.),m.car(d[1],0.9),0.),1.,4,0.6)
         for y in KUSAK: dy = m.cik(y,d[1]); ak = m.car(m.ara(dy,0.02,0.10),m.ara(dy,m.karf(akx,0.12,0.85),0.03,0.,1.),m.ara(akx,0.50,0.66),dis,0.55); a = m.kar(ak,a,m.kar(lf,hx("2a1a12"),hx("50321d")))
+        ic_ = m.mat('GREATER_THAN',d[2],0.012); kf = m.car(ic_,m.ara(m.gur(w,55.,4,0.7),0.36,0.56)); ky = m.kay(w,m.olc(m.n_renk(w,5.),(0.030,0.030,0.))); ks = m.ayir(ky); cz = []
+        for x0,y0,ad_ in ((2.62,-1.30,5),(-2.95,-1.42,4),(-1.75,-2.62,5)):
+            for q in range(min(ad_,4)): cz.append(m.car(m.ara(m.mat('ABSOLUTE',m.cik(ks[0],x0+0.085*q)),0.009,0.018,1.,0.),m.ara(m.mat('ABSOLUTE',m.cik(ks[1],y0)),0.10,0.125,1.,0.)))
+            if ad_ == 5: cz.append(m.car(m.ara(m.mat('ABSOLUTE',m.top_(m.cik(ks[1],y0),m.car(m.cik(ks[0],x0+0.128),0.62))),0.009,0.018,1.,0.),m.ara(m.mat('ABSOLUTE',m.cik(ks[0],x0+0.128)),0.20,0.23,1.,0.)))
+        for x0,y0,r0 in ((1.62,-2.86,0.23),(1.62,-2.86,0.05)): cz.append(m.ara(m.mat('ABSOLUTE',m.cik(m.mat('SQRT',m.top_(m.mat('POWER',m.cik(ks[0],x0),2.),m.mat('POWER',m.cik(ks[1],y0),2.))),r0)),0.009,0.018,1.,0.))
+        kir = m.car(m.enb(*cz),kf,0.62); a = m.kar(kir,a,hx("b9b09c"))
+        for y in KUSAK: dy = m.cik(y,d[1]); su = m.car(m.ara(dy,0.09,0.14),m.ara(dy,m.karf(akx,0.20,1.05),0.08,0.,1.),m.ara(akx,0.46,0.62),ic_,0.42); a = m.kar(su,a,m.kar(lf,hx("2b2017"),hx("4a3825")))
         return a,p,me,H
     return ek
+def post_deri(x0, y0, en, boy, tohum, kx, ic_z):
+    """iç yüze çakılmış ıslak sığır derisi (yangına karşı): kenarı eğri, kuşağın üstünden aşar, altı kıvrılır"""
+    rng = random.Random(tohum); d = deri2("5b3a24",ad="post"); Nx,Ny = 13,11; bm = bmesh.new(); g = []
+    for i in range(Nx):
+        s = []
+        for j in range(Ny):
+            u,v = i/(Nx-1)*2-1,j/(Ny-1)*2-1; k = 1+0.10*NS(Vector((u*1.6+tohum,v*1.6,3.)))-0.16*(abs(u)**3)*(1-abs(v)**2)+0.10*(abs(u)**4)*(abs(v)**4); x = x0+u*en/2*k; y = y0+v*boy/2*k-0.05*(1-u*u)*(1 if v < 0 else -0.4)
+            z = ic_z+0.012+0.010*NS(Vector((u*3,v*3,tohum)))+0.016*max(0.,math.sin(u*7+v*2+tohum))*(abs(v)**1.5)
+            for yk in KUSAK: z = max(z,ic_z+0.118-0.9*max(0.,abs(y-yk)-0.115)) if abs(y-yk) < 0.24 else z
+            if v < -0.8: z += 0.045*(1+math.sin(u*5+tohum))*(-v-0.8)/0.2
+            s.append(bm.verts.new((x,y,z)))
+        g.append(s)
+    for a,b in zip(g,g[1:]):
+        for j in range(Ny-1): bm.faces.new((a[j],b[j],b[j+1],a[j+1]))
+    bm.normal_update()
+    if sum(f.normal.z for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
+    P = [tuple(g[i][j].co) for i,j in ((1,Ny-2),(4,Ny-1),(8,Ny-1),(Nx-2,Ny-2),(1,3),(Nx-2,3),(0,6),(Nx-1,6))]; ekle(bm,d,eksen=2,ad="post"); return P
 def siperlik():
     """7,4 x 4,1 m kapak: 17 yontma meşe kalas, içte üç kuşak + payandalar, dışta dövme demir şeritler, menteşe halkaları"""
     rng = random.Random(41); D = demir2("37332f",ol=1.5,pas=0.62,ad="sip"); Dk = demir2("37332f",ol=1.0,pas=0.55,ad="civ"); oda = mese2("a08457",gri=0.35,ad="okg",balta=0.,halka=0.4,kes=0.); tuy = _tuy()
     m1 = giydir(lambda: mese2("6d5538",gri=0.80,halka=1.7,camur=0.35,ad="sip1",pah=0.007,eski=0.8,ton=1.7,yarik=0.02,camur_h=0.5),_siper_ek(1)); m2 = mese2("5f4a31",gri=0.45,halka=1.5,ad="sip2",pah=0.006,eski=0.5,ton=1.3)
-    N = 17; w = [rng.uniform(0.36,0.52) for _ in range(N)]; t = SEN/sum(w); w = [q*t for q in w]; x = -SEN/2; TON = [0.62,0.20,0.86,0.41,0.70,0.05,0.55,0.93,0.33,0.76,0.12,0.60,0.90,0.258,0.66,0.44,0.80]
+    N = 17; w = [rng.uniform(0.36,0.52) for _ in range(N)]; t = SEN/sum(w); w = [q*t for q in w]; x = -SEN/2; TON = [0.62,0.10,0.92,0.36,0.74,0.02,0.55,0.98,0.26,0.80,0.06,0.60,0.95,0.18,0.70,0.34,0.86]; m1b = giydir(lambda: mese2("8d6e45",gri=0.32,halka=1.4,camur=0.2,ad="sip1b",pah=0.007,eski=0.35,ton=1.1,yarik=0.01,camur_h=0.4),_siper_ek(2)); DEL = {4:(-1.62,-1.40),14:(-3.08,-2.80),8:(-1.24,-1.10)}
     with kok():
         kx = []
         for i,b in enumerate(w):
             ust = -0.135+rng.uniform(-0.03,0.015); alt = -SBOY+rng.uniform(-0.055,0.05); z = rng.uniform(-0.013,0.013); xm = x+b/2; L = ust-alt; kal = 0.115+rng.uniform(-0.008,0.012)
             if i == 12: alt += 0.42; L = ust-alt      # ucu kopmuş kalas
-            o = kalas((b-rng.uniform(0.006,0.018),L,kal),(xm,(ust+alt)/2,z),m1,(0,rng.uniform(-0.7,0.7),rng.uniform(-0.10,0.10)),pah=0.020,ham=0.010,n=6,tohum=300+i,yuv=0.55); ton_ver(o,TON[i])
+            bp = b-rng.uniform(0.006,0.018); don = (0,rng.uniform(-0.7,0.7),rng.uniform(-0.10,0.10)); mt = m1b if i in (6,11) else m1
+            for (ya,yb,nn) in (((ust+alt)/2,L,6),) if i not in DEL else (((ust+DEL[i][1])/2,ust-DEL[i][1],3),((alt+DEL[i][0])/2,DEL[i][0]-alt,4)): ton_ver(kalas((bp,yb,kal),(xm,ya,z),mt,don,pah=0.020,ham=0.010,n=nn,tohum=300+i,yuv=0.55),TON[i])
+            if i in DEL:                              # gülle deliği: kenarında boyuna kopmuş kıymıklar, içeri doğru açılmış
+                y0,y1 = DEL[i]
+                for k in range(5):
+                    xx = xm-b/2+0.010+(b-0.020)*(k+0.5)/5
+                    for y_,s_ in ((y0,1),(y1,-1)):
+                        h = (y1-y0)*rng.uniform(0.10,0.42)*(1.5 if k in (0,4) else 0.75); ton_ver(kalas(((b-0.020)/5+0.003,h+0.05,kal*rng.uniform(0.35,0.75)),(xx+rng.uniform(-0.008,0.008),y_+s_*(h/2-0.02),z+rng.uniform(-0.01,0.03)),mt,(s_*rng.uniform(-2,7),0,rng.uniform(-1.5,1.5)),pah=0.008,ham=0.012,n=1,tohum=520+k+10*i+s_),TON[i])
             if i == 12:                               # kopuk ucun kıymıkları
-                for k in range(7): xx = xm-b/2+0.03+(b-0.06)*(k+0.5)/7; h = rng.uniform(0.06,0.34); ton_ver(kalas((0.050,h+0.06,kal*rng.uniform(0.35,0.8)),(xx+rng.uniform(-0.01,0.01),alt-h/2+0.03,z+rng.uniform(-0.02,0.02)),m1,(rng.uniform(-3,3),0,rng.uniform(-4,4)),pah=0.012,ham=0.012,n=1,tohum=340+k,incel=(0.35,0.35) if False else (1.,1.)),TON[i])
+                for k in range(5): xx = xm-b/2+0.010+(b-0.020)*(k+0.5)/5; h = (0.30,0.17,0.24,0.07,0.13)[k]+rng.uniform(-0.03,0.03); ton_ver(kalas(((b-0.020)/5+0.003,h+0.06,kal*(0.92,0.70,0.85,0.95,0.60)[k]),(xx,alt-h/2+0.03,z+(0.,0.012,-0.008,0.,0.015)[k]),m1,(rng.uniform(-1.5,1.5),0,rng.uniform(-1.2,1.2)),pah=0.008,ham=0.010,n=1,tohum=340+k),TON[i])
             kx.append((xm,b,z-kal/2,z+kal/2)); x += b
         ic_z = 0.062
         for k,y in enumerate(KUSAK): ton_ver(kalas((SEN-0.10-0.06*k,0.205-0.01*k,0.105),(rng.uniform(-0.03,0.03),y,ic_z+0.0525),m2,(0,0,rng.uniform(-0.35,0.35)),pah=0.018,ham=0.012,n=10,tohum=360+k,yuv=0.6),(0.5,0.15,0.75)[k])
@@ -99,6 +130,17 @@ def siperlik():
             civi((x,-0.33,zi+0.013),(90,0,0),Dk,0.024,0.012)
         for s in (-1,1):                              # kaldırma halkaları: alt uçta gözlü cıvata
             zd = kx[-1 if s > 0 else 0][2]; torna2([(0.050,0.),(0.047,0.010),(0.020,0.014)],(s*3.50,-3.72,zd),D,(-90,0,0),10); kit.simit(0.050,0.012,(s*3.50,-3.72,zd-0.045),D,(0,0,90),n=14,m=6)
+        # iç yüz: köşe demirleri, deliğin üstüne çakılmış yama tahtası, iki deri
+        for x in (-3.42,3.42,-0.87,0.87):
+            zi = max(q[3] for q in kx if abs(q[0]-x) < 0.45); serit([(x,-0.46,zi+0.001),(x,-0.60,zi+0.002),(x,-0.66,zi+0.05),(x,-0.70,ic_z+0.106),(x,-0.90,ic_z+0.106),(x,-0.94,zi+0.05),(x,-1.00,zi+0.002),(x,-1.18,zi+0.001),(x,-1.30,zi+0.001)],0.092,0.010,D,(0,0,1),ger=lambda i: (1.,1.,1.,1.,1.,1.,1.,0.9,0.15)[i])
+            for y,zz in ((-0.55,zi+0.012),(-0.80,ic_z+0.116),(-1.10,zi+0.012)): civi((x,y,zz),(90,0,0),Dk,0.026,0.014)
+        ym = mese2("9a7b4e",gri=0.18,halka=0.9,ad="yama",eski=0.35)
+        for (xa,ya,L_,a_,k) in ((kx[14][0]-0.02,-2.90,0.80,8,0),(kx[4][0]+0.03,-1.55,0.74,-11,1),(kx[11][0],-1.72,0.62,84,2)):
+            ton_ver(kalas((L_,0.155,0.030),(xa,ya+0.075*(1 if k == 0 else 0),ic_z+0.018),ym,(0,0,a_),pah=0.006,ham=0.005,n=3,tohum=560+k),0.05+0.3*k); c_,s_ = math.cos(math.radians(a_)),math.sin(math.radians(a_))
+            for u in (-0.42,0.42):
+                for v in (-0.035,0.035): civi((xa+u*L_*c_-v*s_,ya+0.075*(1 if k == 0 else 0)+u*L_*s_+v*c_,ic_z+0.034),(90,0,0),Dk,0.015,0.009)
+        for a_ in ((-2.72,-2.72,1.02,0.96,3),(2.86,-2.02,0.86,1.10,8)):
+            for q in post_deri(*a_,kx,ic_z): civi((q[0],q[1],q[2]+0.002),(90,0,0),Dk,0.020,0.012)
         # onarım: kurşun/demir yama ve çapraz çakılmış taze tahta
         ton_ver(kalas((0.86,0.17,0.034),(-2.02,-3.02,min(q[2] for q in kx if abs(q[0]+2.02) < 0.5)-0.018),mese2("9a7b4e",gri=0.10,halka=0.9,ad="yama",eski=0.3),(0,0,14),pah=0.006,ham=0.005,n=3,tohum=388),0.05)
         for u in (-0.33,0.02,0.34): civi((-2.02+u,-3.02+u*0.25,min(q[2] for q in kx if abs(q[0]+2.02) < 0.5)-0.035),(-90,0,0),Dk,0.017,0.010)
@@ -114,6 +156,12 @@ IP_R = 0.021
 def makara(p, D, m, r=MAK_R, en=0.052):
     """yivli ahşap makara, ekseni x; ortada demir göbek"""
     torna2([(0.016,-en/2),(r+0.020,-en/2),(r+0.022,-en*0.36),(r-0.004,-en*0.10),(r-0.004,en*0.10),(r+0.022,en*0.36),(r+0.020,en/2),(0.016,en/2)],p,m,(0,0,90),18,aci=35)
+def _sacak_kir(m, a, p, me, H):
+    """yağmur izi, eteğinde is ve toz, solmuş sırt; iki yama"""
+    d = m.ayir(m.yer); w = m.yer; g = m.gur(w,3.1,6,0.64); ak = m.gur(m.vek(m.car(d[0],13.),m.car(d[1],0.8),0.),1.,4,0.62); a = m.kar(m.ara(g,0.44,0.68,0.,0.55),a,hx("6e5a3e")); a = m.kar(m.car(m.ara(ak,0.52,0.70),0.45),a,hx("4a3c2b")); a = m.kar(m.ara(m.top_(d[1],m.car(m.cik(g,0.5),0.5)),4.42,4.85,0.60,0.),a,hx("3d3226"))
+    for x0,y0,en,by,rk in ((1.05,4.93,0.17,0.15,"7d6a4c"),(2.92,4.80,0.14,0.18,"8a5a3c")):
+        dx,dy = m.mat('ABSOLUTE',m.cik(d[0],x0)),m.mat('ABSOLUTE',m.cik(d[1],y0)); ic_ = m.car(m.ara(dx,en,en+0.004,1.,0.),m.ara(dy,by,by+0.004,1.,0.)); dik = m.car(ic_,m.enb(m.ara(dx,en-0.020,en-0.014),m.ara(dy,by-0.020,by-0.014)),m.mat('GREATER_THAN',m.mat('SINE',m.car(m.top_(d[0],d[1]),260.)),0.)); a = m.kar(m.car(ic_,0.8),a,m.kar(g,hx(rk),k_(hx(rk),0.7))); a = m.kar(m.car(dik,0.8),a,hx("2a2016")); H = m.top_(H,m.car(ic_,0.004))
+    return a,p,me,H
 def iskele():
     D = demir2("37332f",ol=1.5,pas=0.62,ad="isk"); od = mese2("6a5236",gri=0.72,halka=2.0,camur=0.6,ad="isk1",pah=0.010,eski=0.9,ton=1.0,yarik=0.02,camur_h=0.6); od2 = mese2("725a3c",gri=0.60,halka=1.4,ad="isk2",pah=0.007,eski=0.6,ton=1.4); mk = mese2("4f3b26",gri=0.15,halka=0.8,ad="mak",yag=[((DX,KOL_Y,MAK_ON),0.3,0.7),((DX,KOL_Y,MAK_ARKA),0.3,0.7)]); ip = ip2("8f7a55",ada=0.13,ad="isk"); rng = random.Random(77)
     with kok():
@@ -145,6 +193,20 @@ def iskele():
         # iki çapraz: kiriş ile mil arası
         for a,b,th in (((0.12,4.42),(1.62,5.26),1),((3.60,5.30),(1.86,4.42),2)):
             A,B = Vector((*a,DZ+0.01)),Vector((*b,DZ+0.01)); d = B-A; ton_ver(kalas((0.120,d.length+0.05,0.075),tuple((A+B)/2),od2,(0,0,-math.degrees(math.atan2(d.x,d.y))),pah=0.012,ham=0.008,n=4,tohum=420+th),0.2+0.3*th)
+        # saçak: kafesin arkasına gerilmiş yelken bezi (aralıktan ok girmesin): kirişin altına bağlı, etekleri gevşek, iki yaması var
+        bz = giydir(lambda: bez2("9c8a68",is_=0.25,ad="sac",dokum=420.),_sacak_kir); Nx,Ny = 24,6; X0,X1 = -0.02,4.03
+        def sac(i,j,e):
+            u,v = i/Nx,j/Ny; x = X0+(X1-X0)*u; bag = abs(math.sin(math.pi*x/0.62)); ust = 5.335-0.030*bag; alt = 4.435+0.045*bag+0.020*math.sin(x*5.3); y = ust+(alt-ust)*v
+            z = DZ-0.118-0.040*math.sin(math.pi*v)*(0.6+0.4*math.sin(x*2.3))-0.024*math.sin(x*10.13+1.2*v)*(0.35+0.65*v)-0.012*NS(Vector((x*3,v*2,4.))); return (x,y,z+0.004*e)
+        for e in (1,-1):
+            bm = bmesh.new(); g = [[bm.verts.new(sac(i,j,e)) for j in range(Ny+1)] for i in range(Nx+1)]
+            for q,w in zip(g,g[1:]):
+                for j in range(Ny): v_ = (q[j],w[j],w[j+1],q[j+1]); bm.faces.new(v_ if e < 0 else v_[::-1])
+            bm.normal_update()
+            if sum(f.normal.z for f in bm.faces)*e < 0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
+            kk = {v_:(i,j) for i,q in enumerate(g) for j,v_ in enumerate(q)}; ekle(bm,bz,eksen=2,ad="sacak",cev=lambda f,l: (l.vert.co.x+1.,l.vert.co.y-4.+(0. if e > 0 else 2.),1.))
+        for i in range(7):                            # bağ ipleri: kirişin altındaki halkadan bezin gözüne
+            x = 0.31*0+0.62*i+0.0; x = max(0.10,x); boru2([(x-0.02,5.30,DZ-0.135),(x,5.36,DZ-0.166),(x+0.012,5.45,DZ-0.170),(x+0.03,5.30,DZ-0.112)],0.0075,ip,4,adim=1,uc=False)
         # makara kolu: iki yanak + ara takozlar, kirişe kertilip halatla bağlı
         for s in (-1,1):
             ton_ver(kalas((0.066,0.240,2.42),(DX+s*0.074,KOL_Y,-6.86),od2,(0,s*0.25,0),pah=0.013,ham=0.007,n=7,tohum=430+s),0.5+0.3*s)

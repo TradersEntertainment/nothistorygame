@@ -98,6 +98,7 @@ uniform vec3 ton = vec3(1.0);        // sRGB çarpan
 uniform float kose = 0.0;            // 1: köşe rengi (aynı atlas her panoda başka ton)
 uniform float yans = 1.0;            // gök yansıması payı (metal)
 uniform vec3 golge_ton = vec3(0.50, 0.565, 0.69);     // açık havada gündüz ortamın payı: gölge mavi-gri, güneşin dörtte biri
+uniform float gunes_k = 1.24;        // açık havada güneşin payı (akşamda alçak güneş baskın: saat())
 uniform float parca_ao = 0.35;       // güneşin pişmiş kuytudan payı
 uniform float golgeli = 1.0;         // güneş gölge düşürüyor mu
 varying vec3 is_l;
@@ -122,9 +123,11 @@ void fragment() {
 	vec3 ny = dFdy(nw);
 	float kaba = clamp(o.g, 0.06, 1.0);
 	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.18, 0.5 * (dot(nx, nx) + dot(ny, ny)))));
-	f0_l = mix(vec3(0.04), a, o.b);
+	f0_l = mix(vec3(0.04), a, o.b) * smoothstep(0.0, 0.07, max(a0.r, max(a0.g, a0.b)));      // is ve kurum: namlu içi kapkara, göğü yansıtmaz
 	al_l = a * (1.0 - o.b);
-	vec3 F = f0_l + (max(vec3(1.0 - kaba), f0_l) - f0_l) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
+	// yalayan bakışta pütürün normali ufkun arkasına düşüyor, Fresnel tam güce çıkıp tuncun kenarında bembeyaz kıymık bırakıyordu
+	float nv = max(dot(nw, v), 0.5 * max(dot(normalize(NORMAL), VIEW), 0.0) + 0.16);
+	vec3 F = f0_l + (max(vec3(1.0 - kaba), f0_l) - f0_l) * pow(1.0 - min(nv, 1.0), 5.0);
 	vec3 r = reflect(-v, nw);
 	vec3 e = mix(is_alt.rgb, is_ust.rgb, is_dik(nw.y, dy)) * is_yuk(nw.y, dy);
 	e *= is_t0.y < 1.001 ? golge_ton : vec3(1.0);
@@ -140,10 +143,10 @@ void fragment() {
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
 	vec3 e = LIGHT_COLOR * (ATTENUATION * ao_l / IS_PI);
-	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb * (is_t0.y < 1.001 ? 1.24 : 1.0); else e = is_doy(is_lamba(e) * is_havuz(ATTENUATION));
+	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb * (is_t0.y < 1.001 ? gunes_k : 1.0); else e = is_doy(is_lamba(e) * is_havuz(ATTENUATION));
 	vec3 g = e * nl * al_l;
 	if (nl > 0.0) {
-		vec3 fr = f0_l + (1.0 - f0_l) * pow(1.0 - max(dot(VIEW, normalize(VIEW + LIGHT)), 0.0), 5.0);
+		vec3 fr = f0_l + (1.0 - f0_l) * pow(1.0 - max(dot(VIEW, normalize(VIEW + LIGHT)), 0.3), 5.0) * step(1e-4, f0_l.r);
 		g += e * is_ggx(NORMAL, VIEW, LIGHT, ROUGHNESS) * fr * SPECULAR_AMOUNT;
 	}
 	if (LIGHT_IS_DIRECTIONAL && golgeli > 0.5) {
@@ -222,6 +225,15 @@ static func carpan(renk: Texture2D) -> ShaderMaterial:
 			m.set_shader_parameter(k, _ort[k])
 	_hepsi.append(weakref(m))
 	return m
+
+
+## Günün saati: gölgenin rengi ve güneşin payı (yalnız KOD_ORTAK türevleri okur). Akşamda gölge morarır, alçak güneş kenarı yakar.
+static func saat(golge: Vector3, gunes: float) -> void:
+	for w in _hepsi:
+		var m := w.get_ref() as ShaderMaterial
+		if m != null:
+			m.set_shader_parameter("golge_ton", golge)
+			m.set_shader_parameter("gunes_k", gunes)
 
 
 ## Sahnenin göğünden ortam: yordamsal gökte üst/ufuk rengi, yoksa düz ortam rengi. `yer`: yerden/sudan seken ışığın rengi.

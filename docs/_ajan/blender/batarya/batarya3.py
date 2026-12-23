@@ -30,6 +30,11 @@ def su_ficisi():
     torna2([(f(0.66)-0.021,0.665),(0.,0.665)],(0,0,0),su2(),n=20,bak="ust")
     for y in (0.05,0.20,h-0.20,h-0.05): q0,q1 = f(y-0.022),f(y+0.022); torna2([(q0-0.002,-0.022),(q0+0.006,-0.022),(q1+0.006,0.022),(q1-0.002,0.022)],(0,y,0),D,n=22,aci=40); percin((math.sin(y*9)*(f(y)+0.005),y,math.cos(y*9)*(f(y)+0.005)),(90*math.cos(y*9),0,-90*math.sin(y*9)),D,0.010,0.007,4)
     sp = mese2("8d6f46",gri=0.22,halka=0.7,ad="sap",balta=0.5); boru2([(0.10,0.60,0.12),(0.21,0.80,0.22),(0.32,1.02,0.315)],0.0125,sp,7,adim=2); boru2([(0.32,1.02,0.315),(0.338,1.052,0.330),(0.330,1.075,0.322)],lambda t: 0.0125*(1-0.3*t),sp,6,adim=2)
+def fici_sade():
+    """uzak istifin barut fıçısı (0,66 x 0,25): aynı ölçü, dörtte bir üçgen"""
+    h,rr = 0.66,0.25; m = mese2("8a6741",gri=0.30,halka=0.8,camur=0.55,ad="fici",cubuk=(16,rr),eski=0.6,ton=1.5,kes=1.2); D = demir2(pas=0.6,ad="siv"); K = mese2("8a6c42",gri=0.15,halka=0.4,ad="cember"); f = lambda y: rr*(0.80+0.20*math.sin(math.pi*(0.08+0.84*y/h))**0.9)
+    torna2([(f(0)-0.022,0.)]+[(f(h*q),h*q) for q in (0.,0.2,0.5,0.8,1.)]+[(f(h)-0.022,h),(f(h)-0.024,h-0.035),(0.,h-0.035)],(0,0,0),m,n=14,aci=40)
+    for y,w,b,mt in ((0.10,0.050,0.006,D),(0.215,0.024,0.009,K),(h-0.215,0.024,0.009,K),(h-0.10,0.050,0.006,D)): q = f(y); torna2([(q-0.003,-w),(q+b,-w*0.8),(q+b,w*0.8),(q-0.003,w)],(0,y,0),mt,n=14,aci=60)
 def iri_gulle(tohum):
     """80 kiloluk top güllesi: yarıçap 0,34, elde yontma"""
     def f():
@@ -155,20 +160,20 @@ def ortu():
 def _ortu_kir(m,a,p,me,H):
     w = m.yer; g = m.gur(w,3.4,6,0.64); a = m.kar(m.ara(g,0.46,0.66,0.,0.50),a,hx("5a432a")); y = m.ayir(w)[1]; cm = m.car(m.ara(m.top_(y,m.car(m.cik(g,0.5),-0.45)),0.02,0.30,1.,0.),0.75); a = m.kar(cm,a,hx("7a6446")); ek = m.ayir(m.cev); dk = m.enb(m.ara(m.mat('ABSOLUTE',m.cik(ek[0],1.62)),0.004,0.010,1.,0.),m.ara(m.mat('ABSOLUTE',m.cik(ek[1],1.80)),0.004,0.010,1.,0.)); a = m.kar(m.car(dk,0.7),a,hx("2a2116")); return a,p,me,m.top_(H,m.car(dk,-0.004),m.car(m.cik(m.gur(w,16.,4,0.6),0.5),0.010))
 DEPO_FICI = [(-0.03,-0.33,0.),(0.04,0.27,40.)]      # örtünün altındaki dik fıçılar (x, z, dönüş)
-ORT_D = 0.085; _ORT = [None]
+ORT_D = 0.058; _ORT = [None]
 def _ortu_coz():
     if _ORT[0]: return _ORT[0]
-    Nx,Nz = 15,20; rng = np.random.default_rng(5); X = np.zeros((Nx,Nz,3)); X[:,:,0] = (np.arange(Nx)-(Nx-1)/2)[:,None]*ORT_D+0.02; X[:,:,2] = (np.arange(Nz)-(Nz-1)/2)[None,:]*ORT_D+0.05; X[:,:,1] = 0.74+0.02*rng.random((Nx,Nz)); a = 0.07; x,z = X[:,:,0].copy(),X[:,:,2].copy(); X[:,:,0] = x*math.cos(a)-z*math.sin(a); X[:,:,2] = x*math.sin(a)+z*math.cos(a); V = np.zeros_like(X)
+    Nx,Nz = 24,31; rng = np.random.default_rng(5); X = np.zeros((Nx,Nz,3)); X[:,:,0] = (np.arange(Nx)-(Nx-1)/2)[:,None]*ORT_D+0.02; X[:,:,2] = (np.arange(Nz)-(Nz-1)/2)[None,:]*ORT_D+0.05; X[:,:,1] = 0.74+0.05*rng.random((Nx,Nz)); a = 0.07; x,z = X[:,:,0].copy(),X[:,:,2].copy(); X[:,:,0] = x*math.cos(a)-z*math.sin(a); X[:,:,2] = x*math.sin(a)+z*math.cos(a); V = np.zeros_like(X)
     R_,Hh = 0.285,0.690
     def carp(X):
         for bx,bz,_ in DEPO_FICI:
             dx,dz = X[:,:,0]-bx,X[:,:,2]-bz; r = np.sqrt(dx*dx+dz*dz)+1e-9; ic_ = (r < R_)&(X[:,:,1] < Hh); yan = R_-r; ust = Hh-X[:,:,1]; u = ic_&(ust <= yan); y = ic_&~u; X[u,1] = Hh; X[y,0] += (dx/r*yan)[y]; X[y,2] += (dz/r*yan)[y]
         X[:,:,1] = np.maximum(X[:,:,1],0.012); return X
-    for it in range(650):
+    for it in range(900):
         V *= 0.965; V[:,:,1] -= 9.8*0.008; O = X.copy(); X = X+V*0.008
         for _ in range(7):
             for (A,B,L) in ((np.s_[:-1,:],np.s_[1:,:],1.),(np.s_[:,:-1],np.s_[:,1:],1.),(np.s_[:-1,:-1],np.s_[1:,1:],2**0.5),(np.s_[:-1,1:],np.s_[1:,:-1],2**0.5),(np.s_[:-2,:],np.s_[2:,:],2.),(np.s_[:,:-2],np.s_[:,2:],2.)):
-                d = X[B]-X[A]; l = np.linalg.norm(d,axis=2,keepdims=True)+1e-9; w = 0.5 if L < 1.5 else 0.10; c = d*(1-L*ORT_D/l)*0.5*w; dA = np.zeros_like(X); dA[A] += c; dA[B] -= c; X = X+dA
+                d = X[B]-X[A]; l = np.linalg.norm(d,axis=2,keepdims=True)+1e-9; w = 0.5 if L < 1.5 else 0.015; c = d*(1-L*ORT_D/l)*0.5*w; dA = np.zeros_like(X); dA[A] += c; dA[B] -= c; X = X+dA
             X = carp(X)
         V = (X-O)/0.008; yr = X[:,:,1] < 0.02; V[yr] *= 0.3
     _ORT[0] = ([tuple(p) for p in X.reshape(-1,3)],Nx,Nz); return _ORT[0]
@@ -176,4 +181,4 @@ def ortu_fici():
     """yalnız önizleme: örtünün altındaki fıçılar"""
     for x,z,a in DEPO_FICI:
         with ic((x,0,z),(0,a,0)): ES.fici(False)
-LISTE = {"Kup":_parca(kup),"SuFicisi":_parca(su_ficisi),"IriGulleA":_parca(iri_gulle(1)),"IriGulleB":_parca(iri_gulle(2)),"IriGulleC":_parca(iri_gulle(3)),"GulleYatagi":_parca(gulle_yatagi),"Sehpa":_parca(sehpa),"Mesale":_parca(mesale),"CitKazikA":_parca(cit_kazik(1)),"CitKazikB":_parca(cit_kazik(2)),"CitKazikC":_parca(cit_kazik(3)),"CitIpA":_parca(cit_ip((0.10,0.07))),"CitIpB":_parca(cit_ip((0.05,0.13))),"Direk":_parca(direk),"SancakA":_parca(_bez_sancak(0)),"SancakB":_parca(_bez_sancak(1)),"Tahta":_parca(tahta),"KirintiTasA":_parca(kirinti_tas(1)),"KirintiTasB":_parca(kirinti_tas(2)),"KirintiYonga":_parca(kirinti_yonga),"KirintiSamanA":_parca(kirinti_saman(1)),"KirintiSamanB":_parca(kirinti_saman(2)),"Ortu":_parca(ortu),"_OrtuFici":ortu_fici}
+LISTE = {"Kup":_parca(kup),"SuFicisi":_parca(su_ficisi),"IriGulleA":_parca(iri_gulle(1)),"IriGulleB":_parca(iri_gulle(2)),"IriGulleC":_parca(iri_gulle(3)),"GulleYatagi":_parca(gulle_yatagi),"Sehpa":_parca(sehpa),"Mesale":_parca(mesale),"CitKazikA":_parca(cit_kazik(1)),"CitKazikB":_parca(cit_kazik(2)),"CitKazikC":_parca(cit_kazik(3)),"CitIpA":_parca(cit_ip((0.10,0.07))),"CitIpB":_parca(cit_ip((0.05,0.13))),"Direk":_parca(direk),"SancakA":_parca(_bez_sancak(0)),"SancakB":_parca(_bez_sancak(1)),"Tahta":_parca(tahta),"KirintiTasA":_parca(kirinti_tas(1)),"KirintiTasB":_parca(kirinti_tas(2)),"KirintiYonga":_parca(kirinti_yonga),"KirintiSamanA":_parca(kirinti_saman(1)),"KirintiSamanB":_parca(kirinti_saman(2)),"Ortu":_parca(ortu),"FiciSade":_parca(fici_sade),"_OrtuFici":ortu_fici}

@@ -6,9 +6,9 @@ def k(ku, p, x, y, z, ry=0., rx=0., rz=0., s=1.): L.append([ku,p,round(x,3),roun
 S,D,M = "bat_sepet","bat_depo","mevzi_esya"
 # --- ana sepetler: iki sıra; sol ortadaki gülle yemiş, toprağı içeri dökülmüş
 k(S,"SepetA",5.42,-0.02,-6.40,35); k(S,"SepetB",6.70,-0.02,-6.33,200); k(S,"SepetD",7.98,-0.02,-6.40,100,s=1.02)
-k(S,"SepetD",6.05,1.66,-6.52,250,2,-3,0.96); k(S,"SepetOrta2",7.36,1.36,-6.55,70,-3,5,0.97)
+k(S,"SepetD",6.02,1.86,-6.46,250,0,-2,0.96); k(S,"SepetOrta2",7.92,1.39,-6.47,70,0,1.5,0.97)
 k(S,"SepetB",-5.42,-0.02,-6.40,310); k(S,"SepetC",-6.72,-0.02,-6.36,170); k(S,"SepetA",-7.98,-0.02,-6.42,140)
-k(S,"SepetOrta",-5.62,1.52,-6.55,20,-2,4,0.95); k(S,"SepetD",-7.92,1.66,-6.52,160,3,2,0.96)
+k(S,"SepetOrta",-5.50,1.74,-6.47,20,0,1.5,0.95); k(S,"SepetD",-7.90,1.90,-6.47,160,0,-1,0.96)
 # kum torbaları: patlak sepetin üstüne yama, sepet diplerine istif
 for x,y,z,ry,rz in ((-6.45,1.40,-6.62,15,6),(-6.98,1.37,-6.66,-20,-4),(-6.70,1.53,-6.60,80,0)): k(S,"TorbaA" if ry != 80 else "TorbaB",x,y,z,ry,-8,rz)
 for x,z,ry,y in ((8.62,-5.62,8,0),(9.22,-5.70,-6,0),(9.80,-5.60,12,0),(8.92,-5.68,2,0.145),(9.52,-5.66,-9,0.145),(9.20,-5.66,20,0.29)): k(S,R.choice(("TorbaA","TorbaB")),x,y,z,ry,0,R.uniform(-3,3))
@@ -24,7 +24,7 @@ for sx in (-1,1):
     for i in range(8): k(S,"KazikA" if i%2 else "KazikB",sx*(4.95+i*1.12+R.uniform(-0.2,0.2)),0.95+R.uniform(-0.1,0.06),-8.95+R.uniform(-0.15,0.15),R.uniform(-14,14),-58+R.uniform(-9,9),0,R.uniform(0.9,1.1))
 for x,y,z,ry in ((10.3,-0.02,-6.18,4),(10.45,-0.02,-5.86,-3),(10.36,0.25,-6.02,1),(-10.55,-0.02,-6.14,-5)): k(S,"Cali",x,y,z,ry)
 # yere ve sepetlere saplı oklar
-for x,y,z,ry,rx,rz in ((2.55,0.,-5.75,0,-24,-32),(-4.55,0.,-4.35,0,-28,-16),(9.7,0.,-3.9,0,-40,-8),(-9.4,0.,-2.6,0,-31,10),(7.5,0.,1.2,0,-36,14),(-7.9,0.,-4.7,0,-44,2),(6.62,2.95,-6.42,0,-30,20),(-8.1,2.95,-6.40,0,-35,-12),(10.9,0.,4.4,0,-30,-12),(-10.6,0.,5.6,0,-38,8),(-5.6,3.30,-6.5,0,-22,16)): k(S,"Ok",x,y,z,ry,rx,rz,1.1)
+for x,y,z,ry,rx,rz in ((2.55,0.,-5.75,0,-24,-32),(-4.55,0.,-4.35,0,-28,-16),(9.7,0.,-3.9,0,-40,-8),(-9.4,0.,-2.6,0,-31,10),(7.5,0.,1.2,0,-36,14),(-7.9,0.,-4.7,0,-44,2),(6.40,3.02,-6.40,0,-30,20),(-8.1,3.10,-6.40,0,-35,-12),(10.9,0.,4.4,0,-30,-12),(-10.6,0.,5.6,0,-38,8),(-5.45,3.32,-6.45,0,-22,16)): k(S,"Ok",x,y,z,ry,rx,rz,1.1)
 # --- barut deposu (sol) ve gülleler (sağ)
 k(D,"Ortu",-3.40,0,2.98); k(M,"FiciKapali",-3.43,0,2.65,0); k(M,"FiciKapali",-3.36,0,3.25,40); k(M,"FiciAcik",-3.27,0,1.98,25); k(M,"FiciKapali",-3.79,0,2.03,70); k(M,"FiciKapak",-2.985,0.150,1.74,-150,68,0)
 k(M,"Hartuc",-3.80,0.655,2.03,20); k(M,"HartucYatik",-3.44,0,1.47,60); k(M,"Hartuc",-3.70,0,1.53,-40); k(D,"SuFicisi",-3.52,0,0.98,200); k(M,"Kova",-3.06,0,0.98,15); k(M,"KovaKulp",-3.06,0.282,0.98,15,62)
@@ -46,12 +46,19 @@ for p,x,z in (("KirintiTasA",5.9,-4.9),("KirintiTasB",-5.6,-4.6),("KirintiTasA",
     ("KirintiYonga",3.6,3.3),("KirintiYonga",-2.7,-0.6),("KirintiYonga",5.6,-3.4),("KirintiYonga",-1.4,7.9),("KirintiYonga",2.9,-4.6),
     ("KirintiSamanA",-4.6,1.6),("KirintiSamanB",-2.9,6.9),("KirintiSamanA",3.5,1.5),("KirintiSamanB",6.0,2.4),("KirintiSamanA",-6.4,5.4),("KirintiSamanB",7.6,6.6),("KirintiSamanA",0.6,8.3),("KirintiSamanB",-3.9,-3.6),("KirintiSamanA",8.8,-3.6),("KirintiSamanB",-9.6,-0.6)): k(D,p,x,0.012,z,R.uniform(0,360),0,0,R.uniform(0.85,1.2))
 # --- meşaleler (gece ışığı sahnede)
-MES = ((-8.62,0,-5.28),(8.40,0,-5.22),(-6.9,0,12.15),(6.9,0,12.15))
-for i,(x,y,z) in enumerate(MES): k(D,"Mesale",x,y,z,50*i,R.uniform(-2,2),R.uniform(-2,2))
+MES = ((-8.62,0,-5.28),(8.40,0,-5.22),(-6.9,0,12.15),(6.9,0,12.15),(5.66,0,0.86))
+for i,(x,y,z) in enumerate(MES[:4]): k(D,"Mesale",x,y,z,50*i,R.uniform(-2,2),R.uniform(-2,2))
 # --- ikinci istif: sol sepet duvarının dibinde (yürüme sınırının dışı, x -11,9): sıra fıçı, örtülü çift, açık fıçı, hartuçlar, kum torbaları
-for x,y,z,ry in ((-11.88,0,-3.95,10),(-11.93,0,-3.27,95),(-11.86,0,-2.60,200),(-11.90,0.655,-3.60,50),(-11.90,0.655,-2.94,140),(-11.89,0,1.53,20),(-11.82,0,2.13,80)): k(M,"FiciKapali",x,y,z,ry)
+for x,y,z,ry in ((-11.88,0,-3.95,10),(-11.93,0,-3.27,95),(-11.86,0,-2.60,200),(-11.90,0.655,-3.60,50),(-11.90,0.655,-2.94,140),(-11.89,0,1.53,20),(-11.82,0,2.13,80)): k(D,"FiciSade",x,y,z,ry)
 k(D,"Ortu",-11.86,0,1.86); k(M,"FiciAcik",-11.84,0,-1.82,40); k(M,"FiciKapak",-11.53,0.150,-1.62,150,68,0)
-for x,z,ry in ((-11.92,-1.22,0),(-11.70,-0.98,50),(-11.98,-0.80,110)): k(M,"Hartuc",x,0,z,ry)
+for x,y,z,ry in ((-11.88,0,-1.10,88),(-11.62,0,-0.90,70),(-11.80,0.145,-1.02,96)): k(S,"TorbaB" if y == 0 else "TorbaA",x,y,z,ry)
 for x,y,z,ry in ((-11.86,0,-0.18,92),(-11.84,0,0.44,86),(-11.88,0.145,0.13,95)): k(S,"TorbaA" if y == 0 else "TorbaB",x,y,z,ry)
+# --- ana sepetlerin dibinde toprak eteği; üst sıranın altında iki yanda çift kalas (alttaki sepetlerin ağzına ve toprağına oturur)
+for x,z,p,ry,s in ((5.42,-6.38,"EtekA",10,1.0),(6.72,-6.31,"EtekB",120,1.0),(7.98,-6.38,"EtekA",220,1.08),(-5.42,-6.38,"EtekB",300,1.0),(-7.98,-6.40,"EtekA",75,1.0),(9.35,-7.28,"EtekB",40,1.0),(10.62,-7.20,"EtekA",150,1.0),(-9.32,-7.26,"EtekA",260,1.0),(-10.60,-7.34,"EtekB",200,1.0)): k(S,p,x,-0.02,z,ry,0,0,s)
+for sx,xm,y,rz in ((1,6.14,1.79,-2.2),(-1,-6.72,1.80,1.0)):
+    for z,d in ((-6.72,1.2),(-6.20,-1.6)): k(S,"Kalas",xm,y,z,d,0,rz)
+for z,d in ((-6.70,-2.0),(-6.22,2.4)): k(S,"Kalas",7.92,1.335,z,d,0,0.5,0.52)
+k(S,"TorbaB",6.98,1.72,-6.36,8,0,-4); k(S,"TorbaA",7.02,1.72,-6.62,-6,0,-3)
+k(D,"Mesale",5.66,0,0.86,30,1.0,-1.5)
 def yaz(yol): json.dump({"esya":L,"mesale":[list(q) for q in MES]},open(yol,"w"),separators=(",",":"))
 if __name__ == "__main__": import sys; yaz(sys.argv[1]); print(len(L))
