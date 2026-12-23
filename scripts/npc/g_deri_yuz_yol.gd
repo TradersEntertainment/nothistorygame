@@ -15,8 +15,8 @@ const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_, YK_ }
 
 ## Hız tavanı (dudak aralığı / sn): açılma, kapanma, cümle sonunda kapanma
-const HIZ_AC := 10.0
-const HIZ_KAP := 10.0
+const HIZ_AC := 9.0
+const HIZ_KAP := 9.0
 const HIZ_SUS := 7.5
 ## Sessizlikten önceki ünlü sesinin son bu kadarında kapanmaya başlar (sn): söz bitince ağız aralık kalmasın
 const SUS_ON := 0.052
@@ -114,15 +114,16 @@ const BUZ_TEPE := 0.90
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
 const BUZ_KOMSU := 0.95
 ## ş/ç/c kendi büzük ve dişli biçiminin çoğunu korur ("üçün"de ç, ü'den ayrılsın)
-const BUZ_KOMSU_SH := 0.45
+const BUZ_KOMSU_SH := 0.30
 ## Yayvan ünlüden (ı, i, e) sonra gelen yuvarlak ünlüde büzülme öncekinin içine taşmaz: öne alma ve pencere (yarı en, sn)
-const BUZ_ON_YAY := 0.004
-const BUZ_P_YAY := 0.045
+const BUZ_ON_YAY := 0.018
+const BUZ_P_YAY := 0.070
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.21
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
 const YUV_AGIR := 1.5
 const BUZ := 0.92
+const SH_KORU := 0.85
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.34
 ## i ve e'de (aralık zaten küçük) daha belirgin: uzun i donuk durmasın
@@ -496,7 +497,7 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 		if v == L.DIS and j < hr.size() and hr[j] > 0:
 			if hr[j] == 1:
 				k = SH_
-				g *= 1.25
+				g *= 2.4
 			else:
 				o[I_] += 0.5 * g
 				k = T_
@@ -601,11 +602,13 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 	x = 0.0
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
-	var bz := buzulme(c, t + ONDE)
+	# ç/ş kendi dişli, büzük biçimini korur: yuvarlatma onu yeniden u/ü'ye çeviriyordu ("üç"te ç okunmuyordu)
+	var sp := smoothstep(0.12, 0.55, o[SH_] * float(ar[SH_]) / maxf(x, 0.001)) * SH_KORU
+	var bz := buzulme(c, t + ONDE) * (1.0 - sp)
 	_yuvarla(o, ar, lerpf(x, g, bz), bz)
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.12, 0.0, 1.0))
 	# büzülmenin o/u şekillerinin taşımadığı kısmı: yuvarlak kapalı dudak
-	o[YK_] = BUZ * maxf(buzulme(c, t) - o[O_] - o[U_], 0.0)
+	o[YK_] = BUZ * maxf(buzulme(c, t) - o[O_] - o[U_] - 0.8 * o[SH_], 0.0)
 	return o
 
 
