@@ -206,11 +206,15 @@ def ciz(m, P, yon, egim=8.0, s=420.0, doku=None, W=None, H=None, x0=None, y0=Non
     return im.reshape(H, W, 3)[::-1].astype(np.uint8), (x0, y0, W, H)
 
 
+YERINE = {"halil": "halil2"}      # g_deri_esleme.gd YERINE: oyunda bu ad öbür modelle giyinir
+
+
 def doku_oku(kok, ad):
     import sys, io
     sys.path.insert(0, os.path.join(kok, "tools/model"))
     from glb import oku
     from PIL import Image
+    ad = YERINE.get(ad, ad)
     j, b = oku(os.path.join(kok, "assets/models/g/kadro", ad + ".glb"))
     i = j["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]
     bv = j["bufferViews"][j["images"][j["textures"][i]["source"]]["bufferView"]]

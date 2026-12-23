@@ -368,6 +368,71 @@ def hazirla(m):
     for q in (uzuv, kalca):
         ada = _adalar(V0, F, q & ~gizli, kumas, al * 0.5, en_alan=0.09, pay=0.6)
         kumas |= ada; uzuv &= ~ada; kalca &= ~ada
+    # Kumaşın DIŞINDA sarkan uzuv parçası (kuşak ucu, püskül): içeri ışın parçadan çıkıp giysinin dışa bakan yüzüne varıyor
+    ek0 = _eksen_yon(m, orta)
+    disa = (n * ek0).sum(1) > 0.2
+    ustte = np.zeros(len(F), bool)
+    for k in (1, 2):
+        t = np.minimum(ic[:, k, 2], len(F) - 1).astype(int)
+        ustte[ix] |= (ic[:, k, 1] > 0) & (ic[:, k, 0] < 1e8) & (ic[:, k, 0] - ic[:, k - 1, 0] < 0.15) & (ic[:, k - 1, 1] < 0) & bolge[t] & ~uzuv[t] & disa[t]
+    eski = uzuv.copy()
+    ux = np.nonzero(uzuv)[0]
+    if len(ux):
+        # parça: kıvrımla ve renkle ayrılan yüz öbeği (kürk şerit pantolondan ayrılsın)
+        KU = K_[ux][:, ux].tocoo()
+        g = (np.linalg.norm(renk[ux[KU.row]] - renk[ux[KU.col]], axis=1) < 14) & ((n[ux[KU.row]] * n[ux[KU.col]]).sum(1) > 0.2)
+        import scipy.sparse as sp
+        ince = np.zeros(len(F), bool); ince[ix] = ic[:, 0, 0] < 0.10
+        oy = ustte & ince & disa & (orta[:, 1] > 0.18)
+        g2 = oy[ux[KU.row]] & oy[ux[KU.col]]          # üstte olduğu kanıtlı yüzlerin kendi öbeği (pantolonla kaynaşmış kenar şeridi)
+        for KP in (K_[ux][:, ux], sp.csr_matrix((np.ones(g.sum()), (KU.row[g], KU.col[g])), KU.shape), sp.csr_matrix((np.ones(g2.sum()), (KU.row[g2], KU.col[g2])), KU.shape)):
+            nc, ec = connected_components(KP, directed=False)
+            dy = np.bincount(ec, al[ux] * disa[ux], nc)          # yalnız dışa bakan yüzleri oy verir
+            q = (np.bincount(ec, al[ux] * (ustte & ince & disa)[ux], nc) > 0.4 * dy) & (dy > 0)
+            y_ = np.full(nc, 1e9); np.minimum.at(y_, ec, orta[ux, 1])
+            q &= (y_ > 0.14) & (np.bincount(ec, al[ux] * 0.5, nc) > 0.0015)          # ayakkabı değil; en az 15 cm²
+            kumas[ux[q[ec]]] = True; uzuv[ux[q[ec]]] = False
+        for _ in range(3):          # kalan yan ve iç yüzler: komşularının çoğu artık kumaş
+            ada = _adalar(V0, F, uzuv, kumas, al * 0.5, en_alan=0.02, pay=0.6)
+            kumas |= ada; uzuv &= ~ada
+    # Etek ucu: ayağın yanındaki bordür boru sanılmış olabilir. Kumaşa yakın (≤ 4 yüz) uzuv yüzleri, ağ üstünde renk ve kıvrım farkının en az
+    # biriktiği yana verilir: kumaş mı, uzvun içi (kumaştan uzak yüzler ve ayakkabı burnu) mı
+    if m.dolu_oran > 0.35 and uzuv.any() and kumas.any():
+        from scipy.sparse.csgraph import dijkstra
+        import scipy.sparse as sp
+        yakin = kumas.copy()
+        for _ in range(4):
+            yakin |= (K_ @ yakin.astype(float)) > 0
+        cek = uzuv & ~yakin & (orta[:, 1] > 0.14)
+        ayag = m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)[F].mean(1)
+        # ayakkabı: taban (yerde, aşağı bakan) ile ona değen yüzler
+        taban = bolge & ~kumas & (n[:, 1] < -0.7) & (orta[:, 1] < 0.012)
+        cek |= uzuv & (((K_ @ taban.astype(float)) > 0) | taban) & (orta[:, 1] < 0.06)
+        E = K_.tocoo()
+        g = (uzuv | kumas)[E.row] & (uzuv | kumas)[E.col]
+        c = np.linalg.norm(renk[E.row[g]] - renk[E.col[g]], axis=1) / 10 + 1.5 * (1 - (n[E.row[g]] * n[E.col[g]]).sum(1)) + 0.05
+        C = sp.csr_matrix((c, (E.row[g], E.col[g])), K_.shape)
+        if cek.any():
+            dk_, dc_ = (dijkstra(C, indices=np.nonzero(q)[0], min_only=True) for q in (kumas, cek))
+            uc = uzuv & ~cek & (dk_ < dc_) & (orta[:, 1] < yk)
+            # rengi yakındaki kumaşta var, ayakkabıda yoksa bordürdür (15 cm, ΔE 12)
+            from scipy.spatial import cKDTree
+            ax = np.nonzero(bolge & ~gizli & ~kumas & ~cek & ~uc & (orta[:, 1] < 0.14))[0]
+
+            def esi(q):
+                q = np.nonzero(q)[0]
+                d, i = cKDTree(orta[q]).query(orta[ax], k=min(24, len(q)), distance_upper_bound=0.15)
+                r = np.vstack([renk[q], [1e3] * 3])[i.reshape(len(ax), -1)]
+                return (np.linalg.norm(r - renk[ax][:, None], axis=2) < 12).any(1)
+            if len(ax):
+                e_ = esi(kumas) & ~esi(cek) & (~np.isfinite(dk_[ax]) | (dk_[ax] < 1.2 * dc_[ax]))
+                uc[ax[e_]] = True
+            uc &= ayag < 0.9           # ayak kemiğine bağlı yüz ayakkabıdır
+            kumas |= uc; uzuv &= ~uc
+        ters = kumas & (ayag > 0.9) & (orta[:, 1] < 0.12)
+        kumas &= ~ters; uzuv |= ters
+    kumas, uzuv = _yaninda(m, V0, F, K_, n, renk, orta, al, gizli, kumas, uzuv)
+    m.duzelen = eski & ~uzuv
     # Sınıfsız dolu yüzler (önlüğün üstü ya da pantolonun kalçası): sınırı daha çok bacakla ortaksa pantolondur, kumaş sayılmaz
     dolu_yuz = gor_dis & ~uzuv & ~kumas & ~esya & ~kalca
     dx = np.nonzero(dolu_yuz)[0]
@@ -384,7 +449,6 @@ def hazirla(m):
     snf[bolge & gizli & ~uzuv & ~(ayk & (en < 0.12))] |= 32
     snf[dolu_yuz] |= 16
     # gizli bacak yüzü (önlük altındaki pantolon): normali bacak ekseninden dışa
-    ek0 = _eksen_yon(m, orta)
     snf[bolge & gizli & ((n * ek0).sum(1) > 0.35) & (en < 0.26)] |= 64
     m.kalca = kalca; m.gizli = gizli; m.uzuv = uzuv; m.kumas = kumas; m.orta0 = orta; m.bolge = bolge; m.gor0 = gor
     # Dinlenmede de uzvun içinde duran kumaş yüzleri (kemere gömük kese gibi)
@@ -398,6 +462,37 @@ def hazirla(m):
         snf[ust > 0] |= 8
     m._haz = (V0, n, isa, snf, renk)
     return m._haz
+
+
+def _yaninda(m, V0, F, K_, n, renk, orta, al, gizli, kumas, uzuv):
+    """Bacağa yapışık kaftan yanı ve ön kenar şeridi boru sanılabilir. Etek ucunun üstünde görünen uzuv yüzü ağ üstünde iki kaynağa göre
+    ölçülür: kesin bacak (etek ucunun altında görünen) ve kumaş; bedel renk ve kıvrım farkı. Kumaşa belirgin yakınsa kumaştır."""
+    from scipy.sparse.csgraph import connected_components, dijkstra
+    import scipy.sparse as sp
+    dik = kumas & ~gizli & (np.abs(n[:, 1]) < 0.7)
+    if al[dik].sum() < 0.04 or not uzuv.any():
+        return kumas, uzuv
+    uc = _agirlikli(orta[dik, 1], al[dik], 0.05)
+    pay = 0.06 if uc > 0.2 else 0.03
+    alt = uzuv & ~gizli & (orta[:, 1] < uc - pay)
+    aday = uzuv & ~gizli & (orta[:, 1] > uc - pay)
+    if not alt.any() or not aday.any():
+        return kumas, uzuv
+    E = K_.tocoo(); g = ~gizli[E.row] & ~gizli[E.col]
+    c = np.maximum(np.linalg.norm(renk[E.row[g]] - renk[E.col[g]], axis=1) - 4, 0) / 8 + 1.5 * (1 - (n[E.row[g]] * n[E.col[g]]).sum(1)) + 0.02
+    C = sp.csr_matrix((c, (E.row[g], E.col[g])), K_.shape)
+    dk, dc = (dijkstra(C, indices=np.nonzero(q)[0], min_only=True) for q in (kumas & ~gizli, alt))
+    yeni = aday & (dk < 0.5 * dc)
+    ix = np.nonzero(yeni)[0]
+    if not len(ix):
+        return kumas, uzuv
+    nc, ec = connected_components(K_[ix][:, ix], directed=False)
+    yeni[ix[(np.bincount(ec, al[ix] * 0.5, nc) < 0.002)[ec]]] = False       # 20 cm² altı oynamaz
+    return kumas | yeni, uzuv & ~yeni
+
+
+def _agirlikli(x, w, p):
+    i = np.argsort(x); c = np.cumsum(w[i]); return float(x[i][np.searchsorted(c, p * c[-1])])
 
 
 def _eksen_yon(m, P):

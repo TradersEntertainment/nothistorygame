@@ -7,18 +7,17 @@ extends RefCounted
 ##  - kumaşın altında görünmeyen bacak yüzünün eksenine çekilmesi (görünen paçada sıfır),
 ##  - dinlenmede görünmeyen, pozda ancak delerek görünen iç üçgenlerin listesi (atılır),
 ##  - yanlış renkte kalmış astar üçgenleri ve komşu kumaşın rengi,
-##  - bacak yüzünün köşeleri: köşe renginin alfasında BACAK / AYAK / GIZLI işareti (kontur maskesi ve yüz etiketleri bu değerleri kullanmaz).
+##  - bacak yüzünün köşeleri: köşe renginin alfasında ISARET + sınıf (kontur maskesi ve yüz etiketleri bu değerleri kullanmaz).
 ##    Gölgelendirici (scripts/level/isik.gd KOSE) işaretli köşeyi bakış doğrultusunda birkaç santim geride sınar: bacak
 ##    kumaşı birkaç santim geçse de önde kumaş çizilir. Ekrandaki yer, siluet ve ışık değişmez.
 ## Köşe kimliği konumdur (ağ uzayı, 0,1 mm): içe aktarım köşe sırasını değiştirse de, yüz ekibi GLB'nin ağzını değiştirse de tutar.
 ## GDERI_KUMAS0=1: eski giysi.
 
 const DIZIN := "res://assets/models/g/kadro/kumas/"
-const SURUM := 2
-const BACAK := 240.0           # köşe alfası (0-255)
-const AYAK := 241.0
-const GIZLI := 242.0           # dinlenmede hiç görünmeyen bacak yüzü
-const ASTAR := 243.0           # giysinin iç yüzü: yalnız kameraya sırtı dönükken geride
+const SURUM := 3
+## Derinlik payı işareti, köşe alfası (0-255) = ISARET + 0 bacak yüzü, 1 ayak, 2 dinlenmede hiç görünmeyen bacak, 3 giysinin iç yüzü (yalnız
+## kameraya sırtı dönükken), 4 küçük pay (dinlenme görüntüsü bozulmasın), 5 kapalı cüppenin ayağı. Paylar: isik.gd KOSE
+const ISARET := 240.0
 const KAT := 10000.0           # konum anahtarı: 0,1 mm
 const KAY := 100000.0          # köşe kayması: 0,01 mm
 
@@ -136,12 +135,12 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 		is_.resize(n)
 		for i in ng:
 			var q := h.decode_u16(o)
-			is_[q & 0x3fff] = 1 + (q >> 14)
+			is_[q & 0xfff] = 1 + (q >> 12)
 			o += 2
 		var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 		for k in v.size():
 			if dug[k] >= 0 and is_[dug[k]] > 0 and cl[k].a > 0.999:
-				cl[k].a = [BACAK, AYAK, GIZLI, ASTAR][is_[dug[k]] - 1] / 255.0
+				cl[k].a = (ISARET + is_[dug[k]] - 1) / 255.0
 		arr[Mesh.ARRAY_COLOR] = cl
 	var na := int(d["na"])
 	var at := {}

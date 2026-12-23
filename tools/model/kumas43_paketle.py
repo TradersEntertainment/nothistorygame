@@ -21,7 +21,7 @@ from cekirdek import doku_oku
 
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 KAT, KAY = 1e4, 1e5
-SURUM = 2
+SURUM = 3
 TON_KARA = 0.5
 
 
@@ -55,6 +55,17 @@ def _obek(R, w, en=14.0, cok=8):
     return mer, np.linalg.norm(R[:, None] - mer[None], axis=2).argmin(1)
 
 
+TON_MODEL = {"fatih"}      # ton yaması bulunan 4 modele gözle bakıldı: yalnız Fatih'inki kusur (lutfi: mavi astar doğru, senatör ve imparator önemsiz)
+TON_ACI = 50.0       # yama ancak TONU ayrıysa boyanır (kahverengi yama yeşil etekte); aynı tonun koyusu doğal astardır
+
+
+def _ton_farki(p, q):
+    """iki Lab renginin ton açısı farkı (derece); soluk renkte 0"""
+    a = np.degrees(np.arctan2(p[:, 2], p[:, 1]) - np.arctan2(q[:, 2], q[:, 1]))
+    a = np.abs((a + 180) % 360 - 180)
+    return np.where((np.hypot(p[:, 1], p[:, 2]) > 10) & (np.hypot(q[:, 1], q[:, 2]) > 10), a, 0.0)
+
+
 ANA_PAY = 0.10       # giysinin ana rengi: görünen kumaşın en az bu kadarı (biye, kuşak ana renk değildir)
 CEVRE = 0.5          # yamanın düzgün süren sınırının en az bu kadarı hedef renkte olmalı
 
@@ -78,7 +89,7 @@ def astar_renk(m, atik):
     # 1) tek renk yama: düzgün süren sınırının çoğu giysinin başka bir ana rengiyse o rengi alır
     ku = m.bolge & ~duz & ~atik & ((snf & 4) == 0) & ((snf & 64) == 0) & ~_ayak(m) & (renk[:, 0] > 8)
     gk = np.nonzero(ku & ~m.gizli)[0]
-    if duz.any() and len(gk) > 20:
+    if m.ad in TON_MODEL and duz.any() and len(gk) > 20:
         RK = renk * np.array([0.5, 1, 1])          # gölge aynı kumaştır: açıklık yarı ağırlıkta
         mer, e = _obek(RK[gk], alan[gk], 13.0)
         pay = np.bincount(e, alan[gk], len(mer)) / alan[gk].sum()
@@ -98,7 +109,7 @@ def astar_renk(m, atik):
             oy[:, :-1][:, pay < ANA_PAY] = 0
             en = oy[:, :-1].argmax(1); ok = oy[np.arange(nc), en] > CEVRE * np.maximum(top, 1e-12)
             t = np.nonzero(duz & ok[par] & (hedef < 0))[0]
-            t = t[np.linalg.norm(RK[t] - mer[en[par[t]]], axis=1) > 14]
+            t = t[_ton_farki(renk[t], mer[en[par[t]]]) > TON_ACI]
             if not len(t):
                 break
             hedef[t] = en[par[t]]
@@ -156,9 +167,9 @@ def paketle(m, coz, cikti):
     # yalnız atılan/boyanan üçgenin köşesi de düğüm olur
     k_ = ag | kay
     k_[m.F[ucg].ravel()] = True
-    # derinlik payı işareti: 0 bacak, 1 ayak, 2 dinlenmede görünmeyen bacak, 3 astar
+    # derinlik payı işareti: 0 bacak, 1 ayak, 2 dinlenmede görünmeyen bacak, 3 astar, 4 küçük pay; düğüm 12 bit
     A = K.Ag(m)
-    isr = np.where(A.bacak, np.where(A.ayak, 1, np.where(A.gizli_bacak, 2, 0)), np.where(A.astar, 3, -1))[A.g]
+    isr = K.isaret(m, A)[A.g]
     kul = np.zeros(len(V), bool); kul[m.F.ravel()] = True
     isr[~kul | (m.C[:, 3] < 0.999)] = -1
     k_ |= isr >= 0
@@ -167,7 +178,7 @@ def paketle(m, coz, cikti):
     # aynı anahtar aynı üçlüyü verdiğinden, anahtarı düğümlerden biriyle çakışan bütün köşeler düğümdür
     dk_, ters = np.unique(q[k_], axis=0, return_inverse=True)
     n = len(dk_)
-    assert np.abs(dk_).max() < 32000 and n < 16384, (m.ad, n)
+    assert np.abs(dk_).max() < 32000 and n < 4096, (m.ad, n)
     ilk = np.full(n, -1); ki = np.nonzero(k_)[0]; ilk[ters.ravel()[::-1]] = ki[::-1]
     dug = np.full(len(V), -1); dug[ki] = ters.ravel()
     agn = np.zeros(n, bool); np.logical_or.at(agn, dug[ki], ag[ki])
@@ -188,7 +199,7 @@ def paketle(m, coz, cikti):
         assert np.abs(dv).max() < 32000, (m.ad, dv)
         par.append(np.uint16(i).tobytes() + dv.astype("<i2").tobytes())
     ham += b"".join(par); nd = len(par)
-    gi = np.unique(dug[isr >= 0] | (isr[isr >= 0] << 14)); ham += gi.astype("<u2").tobytes()
+    gi = np.unique(dug[isr >= 0] | (isr[isr >= 0] << 12)); ham += gi.astype("<u2").tobytes()
     # Godot sırası: poz dökümü yüzleri ters çevirerek okur (cekirdek.Model): oyun üçlüsü [::-1]
     U = dug[m.F[atik]][:, ::-1]
     ham += U.astype("<u2").tobytes()
