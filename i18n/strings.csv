@@ -647,7 +647,7 @@ UI_OBJ6A_A,A: Kadri,A: Kadri
 UI_OBJ6A_B,B: Lütfi,B: Lütfi
 UI_OBJ6A_C,C: Urban,C: Urban
 UI_OBJ6B_GIUST,Kara surlarında Giustiniani'yi bul,Find Giustiniani at the land walls
-UI_OBJ6B_EMPEROR,Saray avlusunda İmparator'a çık,Go before the Emperor in the palace courtyard
+UI_OBJ6B_EMPEROR,"Sarayda, taht salonunda İmparator'un huzuruna çık",Go before the Emperor in the throne hall of the palace
 UI_OBJ6B_EXIT,Beyaz bayrakla surların kapısından çık,Leave through the wall gate under a white flag
 UI_CH6_ASK,'Otağa nasıl giderim?','How do I get to the imperial tent?'
 UI_CH6A_LETTER_1,"'Anneciğim, iyiyim. Yemekler güzel. Top çok gürültülü.'","'Dear Mum, I'm well. The food's good. The cannon's very loud.'"

@@ -20,6 +20,15 @@ const KARE := {
 	"theodoros": ["6", 3.0, Vector3(11.6, 1.62, -36.8), Vector3(12, 1.3, -38.8), 72.0, 1600, 900],
 	"zindan": ["6", 3.0, Vector3(-19.4, 1.62, -26), Vector3(-15.8, 1.5, -26), 72.0, 1600, 900],
 	"konsey": ["6", 3.0, Vector3(-20.6, 1.62, -17.2), Vector3(-24.4, 0.9, -20.6), 72.0, 1600, 900],
+	# KARAR 12: kapalı taht salonu
+	"s_kapidan": ["23", 6.5, Vector3(-16.0, 1.62, -14), Vector3(-31, 2.3, -14), 72.0, 1600, 900],
+	"s_tahttan": ["23", 6.5, Vector3(-28.4, 1.95, -14), Vector3(-15.5, 1.9, -14), 72.0, 1600, 900],
+	"s_tavan": ["23", 6.5, Vector3(-20, 1.62, -12.8), Vector3(-28, 6.24, -14), 72.0, 1600, 900],
+	"s_yan": ["23", 6.5, Vector3(-17.6, 1.62, -20.0), Vector3(-31, 1.9, -20.2), 72.0, 1600, 900],
+	"s_sokak": ["23", 6.5, Vector3(-3.0, 1.62, -11.5), Vector3(-15.5, 3.8, -14), 72.0, 1600, 900],
+	"s_esik": ["23", 6.5, Vector3(-10.6, 1.62, -14), Vector3(-21, 1.9, -14), 72.0, 1600, 900],
+	"s_ust": ["23", 6.5, Vector3(2, 22, 4), Vector3(-23.5, 3, -14), 50.0, 1600, 900],
+	"s_gece": ["10h", 3.0, Vector3(-16.4, 1.62, -14), Vector3(-31, 2.3, -14), 72.0, 1600, 900],
 }
 var arg := {}
 
@@ -42,7 +51,13 @@ func _calis() -> void:
 		var k: PackedStringArray = String(arg["kam"]).split(";")
 		is_[String(arg.get("ad", "serbest"))] = [String(arg.get("bolum", "23")), float(arg.get("bekle", "6.5")), _v(k[0]), _v(k[1]), float(k[2]) if k.size() > 2 else 72.0, int(arg.get("en", "1600")), int(arg.get("boy", "900"))]
 	else:
-		for ad in String(arg.get("sec", "sahip")).split(",", false):
+		# "s_don": salonun ortasında kendi çevresinde dönüş, sekiz kare, 10° yukarı (duvar–tavan aralığı görünsün)
+		for ad in String(arg.get("sec", "sahip")).replace("s_don", "s_d0,s_d1,s_d2,s_d3,s_d4,s_d5,s_d6,s_d7").split(",", false):
+			if ad.begins_with("s_d") and ad.length() == 4:
+				var yon := Vector3.LEFT.rotated(Vector3.UP, -int(ad[3]) * PI / 4.0)
+				var goz := Vector3(-22.5, 1.62, -13.2)
+				is_[ad] = [String(arg.get("bolum", "23")), float(arg.get("bekle", "6.5")), goz, goz + yon * 10.0 + Vector3(0, 1.76, 0), 80.0, 1600, 900]
+				continue
 			is_[ad] = (KARE[ad] as Array).duplicate()
 			if arg.has("bolum"):
 				is_[ad][0] = arg["bolum"]

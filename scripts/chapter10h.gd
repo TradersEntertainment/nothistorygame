@@ -248,6 +248,17 @@ static func _ucgen(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Col
 		st.add_vertex(p)
 
 
+## KARAR 12: taht salonunun kapısı (doğu yüzü x 11,5): Tolga sokakta, eksende; Lütfi ile elçi kapının iki yanına yakın, yol açık
+func _place_doorstep() -> void:
+	var c := city.ic_global(HALL)
+	player.global_position = c + Vector3(16.4, 0.05, 0.0)
+	player.face(c + Vector3(6.0, 1.9, 0.0))
+	lutfi.global_position = c + Vector3(14.3, 0, -0.95)
+	envoy.global_position = c + Vector3(13.6, 0, 1.15)
+	for p: Person in [lutfi, envoy]:
+		p.look_target = player
+
+
 func _place_audience() -> void:
 	# G22: saray avlusu iç mahallede (~430 m içeri): HALL iç grubun yerelinde
 	var c := city.ic_global(HALL)
@@ -298,10 +309,16 @@ func _run() -> void:
 	if city.saray_kok == null:
 		await _say("SPK_LUTFI", "D10H_L_04")
 	await hud.fade_to(1.0, 0.6)
+	if city.saray_kok != null and BizansIc.salon_var():
+		_place_doorstep()      # KARAR 12: "Bak, saray." kapının önünde çalar, salon açık kapının ardında görünür
+		await city.alan_gecis(player.global_position)
+		await hud.fade_to(0.0, 0.8)
+		await _say("SPK_LUTFI", "D10H_L_04")
+		await hud.fade_to(1.0, 0.6)
 	_place_audience()
 	await city.alan_gecis(player.global_position)
 	await hud.fade_to(0.0, 0.8)
-	if city.saray_kok != null:
+	if city.saray_kok != null and not BizansIc.salon_var():
 		await _say("SPK_LUTFI", "D10H_L_04")
 	hud.set_objective(tr("UI_OBJ10H_AUDIENCE"))      # huzurda ne yapılacağı hiç söylenmiyordu
 	await _audience()
@@ -397,8 +414,15 @@ func _private() -> void:
 		return
 	var v := GameState.autotest_variant
 	# Heyet yürüyerek çıkar (eskiden olduğu yerde kayboluyordu)
-	lutfi.leave(player.global_position, 6.0, 2.5, true)
-	envoy.leave(player.global_position, 6.0, 2.5, true)
+	if BizansIc.salon_var():
+		for p: Person in [lutfi, envoy]:      # KARAR 12: kapıdan çıkarlar (duvara doğru değil)
+			p.look_target = null
+			p.talking = false
+			var w := Walker.go(p, city.ic_global(HALL) + Vector3(13.4, 0, -0.5 if p == lutfi else 0.5), 1.7)
+			w.arrived.connect(func(): p.visible = false)
+	else:
+		lutfi.leave(player.global_position, 6.0, 2.5, true)
+		envoy.leave(player.global_position, 6.0, 2.5, true)
 	# "Bir an alıkoyar": İmparator tahtın önünden Frenk'in yanına iner, alçak sesle konuşur (7 m öteden diyordu)
 	await Stage.approach(city.emperor, player.global_position, 1.8, 1.3)
 	await _say("SPK_EMPEROR", "D10H_K_STAY")

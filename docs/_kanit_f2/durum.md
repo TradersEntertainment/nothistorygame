@@ -1,5 +1,11 @@
-# F2 durum: SÜRÜYOR (DURAKLATILDI · 23 Aralık 19:20 UTC, `DUR.md`)
+# F2 durum: SÜRÜYOR (ikinci hesap · 23 Aralık 20:25 UTC)
 Ekip: Bizans sarayı (wip/f2-bizans44). Saatler UTC, 23 Aralık. Dalda `DEVAM.md` görünmeden yeni iş başlamaz; başlayınca önce `git pull`.
+
+## 23 Aralık 20:25 UTC · kapalı taht salonu oyunda (ARA HÂL)
+Salonun bütün ağları pişti (`salon_*.res`, 11 dosya), `byz_city.gd` + `bizans_ic_kit.gd` onu kuruyor, bölüm 23'te açıldı; betik hatası yok. Kareler: `kare/tur4/ara_hal_1.jpg` (sahibinin karesiyle yan yana), `ara_hal_2_donus.jpg` (360°). Sahibine ara hâl olarak gönderildi.
+İlk karelerde görülüp düzeltilenler: cephenin arka yüzü iç duvarla aynı düzlemdeydi (yamalı sıva, tavan altında üçgenler); kemer karnında harç taşların önüne geçiyordu; apsis sütuncesi, duvar ayağı ve kapı çerçevesi yanında gök sızıyordu; dış saçakların altı boştu; yarım kubbenin yıldızları ve haçı kararıyordu.
+Kalan: güneş lekesi kafessiz ve sert dikdörtgen · sokak yüzü karesi (`s_sokak`) bölümde karşı evin içine düşüyor, kamera değişecek · salon içinden 3,0–3,6 M üçgen çiziliyor (duvarın ardındaki şehir), ölçüt 1,2 M · 10h gecesi, bölüm kümesi, kapıdan giriş çıkış, iki kör eleştirmen.
+**Aşağıdaki devir bölümünde "YARIM / oyunda hayır" yazan salon satırı artık geçersizdir.**
 
 ## DEVİR: bu işi hiç görmemiş biri buradan sürdürür
 **Okuma sırası:** `KARAR_12_SARAY.md` ve `GOZ_F2_3.md` (kapalı taht salonu: İLK İŞ, önceki avlu kararlarını bu noktada geçersiz kılar) · `ANA_KARAR.md` · `docs/_ajan/gorev/F2_bizans_ic.md` · `docs/_ajan/gorev/F_ORTAK.md` · `girdi/KARAR_10.md` (puanlama).

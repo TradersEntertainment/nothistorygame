@@ -9,12 +9,15 @@ const Gun := preload("res://scripts/world/ist/ist3d_gun.gd")
 const DOKU := {"ist_renk": ["ist_renk.png", "ist_renk.webp"], "ist_nrk": ["ist_nrk.png", "ist_nrk.webp"], "ist_ince": ["ist_ince.png", "ist_ince.png"],
 	"ist_isci": ["ist_isci.png", "ist_isci.png"], "ist_makro": ["ist_makro.png", "ist_makro.png"], "ist_palet": ["ist_palet.png", "ist_palet.png"]}
 ## Kendi süs malzemelerimiz (bizans.gdshader): ad → [kumaş mı, sallanma]
-const SUS := {"sus": [false, 0.0], "ipek": [true, 1.0], "sancak": [true, 1.0], "hali": [false, 0.0], "ic_sus": [false, 0.0], "ic_sancak": [true, 0.35]}
+const SUS := {"sus": [false, 0.0], "ipek": [true, 1.0], "sancak": [true, 1.0], "hali": [false, 0.0], "ic_sus": [false, 0.0], "ic_sancak": [true, 0.35], "ic_ipek": [true, 0.25], "ic_hali": [false, 0.0]}
 const YAKIN := 45.0        # k0 → k1 (m)
 const AVLU := Rect2(-31.5, -26.5, 17.5, 25.0)        # huzur avlusunun döşemesi (hub yereli x, z): avlu_diz.py X0…Z1 ile aynı
 
 ## Kapalı mekân ("ic" malzemesi): ışık köşelere pişer (docs/_ajan/blender/bizans/pisir.py). COLOR.r kandil ve mum, COLOR.g pencere ve kapıdan gelen gün.
 ## Lambalar yalnız kişileri ve eski eşyayı aydınlatır: kitin çizim katmanı onların dışındadır (hem gölgeli hem ucuz)
+## KARAR 12: kapalı taht salonu (hub yereli x, z). İç döşeme salon.py ic(), dış yüz dis() ile aynı; doğu yüzü (kapı) x −15,5
+const SALON_ZEMIN := Rect2(-31.5, -21.95, 15.0, 15.9)
+const SALON_DIS := Rect2(-32.1, -22.55, 16.6, 17.1)
 const IC_KATMAN := 1 << 10
 const KANDIL := Vector3(2.60, 1.62, 0.86)
 const IC_GUN := {"gunduz": Vector3(1.50, 1.72, 2.05), "aksam": Vector3(1.60, 0.95, 0.70), "gece": Vector3(0.05, 0.065, 0.12)}
@@ -22,6 +25,12 @@ const IC_GUN := {"gunduz": Vector3(1.50, 1.72, 2.05), "aksam": Vector3(1.60, 0.9
 static var kip := "gunduz"
 static var _mal := {}      # ad → ShaderMaterial
 static var _cevre: WeakRef
+const GUNLUK := {"gunduz": Color(0.72, 0.82, 0.92), "aksam": Color(0.85, 0.55, 0.38), "gece": Color(0.06, 0.08, 0.15)}
+static var _gunler: Array = []          # pencerelerin gök malzemeleri (zayıf): saat sahne içinde değişince (10h, make_night) pencere gündüz kalmasın
+static var _salon_isik: Array = []      # salonun lambaları (zayıf): kişileri aydınlatır, saate göre yeniden ayarlanır
+## Salonun kişi ışığı: kandiller (üç halka) ve kapı/pencereden giren gün: [renk, güç] kip başına
+const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
+const SALON_GUN := {"gunduz": [Color(0.86, 0.93, 1.0), 1.3], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(0.45, 0.55, 0.9), 0.12]}
 
 
 static func var_mi(ad := "avlu_yapi_k0") -> bool:
@@ -123,12 +132,107 @@ static func isik(yeni: String, we: WorldEnvironment, gunes: DirectionalLight3D, 
 		(disk as Node3D).visible = false                     # gökteki disk Haliç göğünün kendi hâlesi
 	for ad: String in _mal:
 		_yaz(_mal[ad])
+	for w: WeakRef in _gunler.duplicate():
+		var g: StandardMaterial3D = w.get_ref()
+		if g == null:
+			_gunler.erase(w)
+		else:
+			g.albedo_color = GUNLUK.get(kip, GUNLUK["gunduz"])
+	_salon_isik_ayar()
+
+
+# ------------------------------------------------------------------ taht salonu (KARAR 12)
+
+static func salon_var() -> bool:
+	return var_mi("salon_ic") and not OS.get_cmdline_user_args().has("--salon-eski")
+
+
+## Salonun çarpışma gövdeleri (görünüşü huzur/_soy kaldırır): dört duvar, doğuda 2,4 × 3,6 m'lik açık kapı, kapı kanatları, altı sütun,
+## yarım ayaklar, kürsünün alt basamağı, damlar (uçan Nihat içinden geçmesin). c: EMPEROR_POS
+static func salon_govde(ust: Node3D, c: Vector3) -> void:
+	for g: Array in [
+			[Vector3(1.0, 9.3, 17.1), Vector3(-5.0, 4.65, 0.0)],                    # batı (tahtın arkası)
+			[Vector3(1.9, 6.0, 4.6), Vector3(-6.4, 3.0, 0.0)],                      # apsisin dışı
+			[Vector3(16.0, 5.5, 0.6), Vector3(3.5, 2.75, -8.25)],                   # kuzey, güney
+			[Vector3(16.0, 5.5, 0.6), Vector3(3.5, 2.75, 8.25)],
+			[Vector3(15.0, 4.25, 0.7), Vector3(3.0, 7.175, -4.35)],                 # orta sahnın üst duvarları (kemer tepesinden yukarısı)
+			[Vector3(15.0, 4.25, 0.7), Vector3(3.0, 7.175, 4.35)],
+			[Vector3(1.0, 8.2, 7.35), Vector3(11.0, 4.1, -4.875)],                  # doğu yüzü, kapının iki yanı ve üstü
+			[Vector3(1.0, 8.2, 7.35), Vector3(11.0, 4.1, 4.875)],
+			[Vector3(1.0, 5.6, 2.4), Vector3(11.0, 6.4, 0.0)],
+			[Vector3(1.16, 3.56, 0.10), Vector3(9.86, 1.78, -1.27)],                # içeri açık duran kanatlar
+			[Vector3(1.16, 3.56, 0.10), Vector3(9.86, 1.78, 1.27)],
+			[Vector3(0.80, 3.62, 0.80), Vector3(-4.10, 1.81, -4.35)],               # yarım ayaklar
+			[Vector3(0.80, 3.62, 0.80), Vector3(-4.10, 1.81, 4.35)],
+			[Vector3(0.60, 3.62, 0.80), Vector3(10.20, 1.81, -4.35)],
+			[Vector3(0.60, 3.62, 0.80), Vector3(10.20, 1.81, 4.35)],
+			[Vector3(1.84, 0.20, 2.46), Vector3(-3.66, 0.10, 0.0)]]:                # kürsünün alt basamağı
+		Props.solid(ust, g[0], c + g[1], Color.WHITE)
+	for x: float in [-0.5, 3.1, 6.7]:
+		for z: float in [-4.35, 4.35]:
+			Props.make_solid(Props.cyl(ust, 0.32, 3.6, c + Vector3(x, 1.8, z), Color.WHITE, Vector3.ZERO, 12))
+	for s: float in [-1.0, 1.0]:                                                    # damlar: yan sahın 14,3°, orta sahın 23,4°
+		Props.solid(ust, Vector3(17.0, 0.12, 4.30), c + Vector3(3.2, 6.02, s * 6.80), Color.WHITE, Vector3(s * 14.3, 0, 0))
+		Props.solid(ust, Vector3(17.2, 0.12, 5.55), c + Vector3(3.2, 10.33, s * 2.53), Color.WHITE, Vector3(s * 23.4, 0, 0))
+
+
+## Salonun görünüşü ve kişi ışıkları. ilk: _build_palace başlarken çocuk sayısı
+static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
+	_soy(ust, ilk)
+	var kok := _kok(ust, "BizansSalon", c)
+	_ic(kok, "salon_ic", "ic", 90.0)
+	_golge(kok, "salon_g", Vector3.ZERO)
+	for p: Array in [["salon_sus", "ic_sus"], ["salon_taht", "ic_sus"], ["salon_ipek", "ic_ipek"], ["salon_sancak", "ic_sancak"], ["salon_hali", "ic_hali"]]:
+		_ic(kok, p[0], p[1])
+	if var_mi("salon_alev"):
+		_dugum(kok, "salon_alev", Vector3.ZERO, _alev(), 0.0, 60.0)
+	if var_mi("salon_gun"):
+		_dugum(kok, "salon_gun", Vector3.ZERO, _gunluk(), 0.0, 60.0)
+	if var_mi("salon_dis_k0"):
+		_dugum(kok, "salon_dis_k0", Vector3.ZERO, malzeme(), 0.0, YAKIN)
+		_dugum(kok, "salon_dis_k1" if var_mi("salon_dis_k1") else "salon_dis_k0", Vector3.ZERO, malzeme(), YAKIN)
+	_salon_isik.clear()
+	for x: float in [1.3, 4.9, 8.5]:
+		_salon_lamba(kok, Vector3(x, 4.3, 0.0), 8.5, "kandil")
+	_salon_lamba(kok, Vector3(9.4, 3.0, 0.0), 11.0, "gun")
+	_salon_lamba(kok, Vector3(2.0, 5.6, 3.0), 11.0, "gun")
+	_lamba_ayir(kok, 0)
+	_salon_isik_ayar()
+
+
+static func _salon_lamba(kok: Node3D, yer: Vector3, menzil: float, tur: String) -> void:
+	var l := OmniLight3D.new()
+	l.name = "SalonIsik"
+	l.position = yer
+	l.omni_range = menzil
+	l.omni_attenuation = 0.9
+	l.light_color = Color("ffd8a0")
+	l.shadow_enabled = false
+	l.set_meta("tur", tur)
+	kok.add_child(l)
+	_salon_isik.append(weakref(l))
+
+
+static func _salon_isik_ayar() -> void:
+	for w: WeakRef in _salon_isik:
+		var l: OmniLight3D = w.get_ref()
+		if l == null:
+			continue
+		if l.get_meta("tur") == "kandil":
+			l.light_energy = SALON_KANDIL.get(kip, 0.75)
+		else:
+			var g: Array = SALON_GUN.get(kip, SALON_GUN["gunduz"])
+			l.light_color = g[0]
+			l.light_energy = g[1]
 
 
 # ------------------------------------------------------------------ huzur avlusu (6, 7, 10h, 12b, 13, 23 …)
 
 ## ust: byz_city'nin iç grubu; ilk: _build_palace başlarken çocuk sayısı; c: EMPEROR_POS
 static func huzur(ust: Node3D, ilk: int, c: Vector3) -> void:
+	if salon_var():
+		salon(ust, ilk, c)
+		return
 	if not var_mi():
 		return
 	_soy(ust, ilk)
@@ -214,6 +318,8 @@ static func kancilarya(ust: Node3D, ilk: int) -> void:
 
 ## 23: heyetin yürüdüğü yolun halısı. m: halının ortası (y zemin)
 static func hali(ust: Node3D, m: Vector3) -> bool:
+	if salon_var() and var_mi("salon_hali"):        # salonun kendi halısı kapıdan kürsüye uzanır
+		return true
 	if not var_mi("huzur_hali"):
 		return false
 	_dugum(ust, "huzur_hali", m, malzeme("hali"), 0.0, 70.0)
@@ -268,7 +374,8 @@ static func _gunluk() -> StandardMaterial3D:
 	var g := StandardMaterial3D.new()
 	g.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	g.cull_mode = BaseMaterial3D.CULL_DISABLED
-	g.albedo_color = {"gunduz": Color(0.72, 0.82, 0.92), "aksam": Color(0.85, 0.55, 0.38), "gece": Color(0.06, 0.08, 0.15)}.get(kip, Color(0.72, 0.82, 0.92))
+	g.albedo_color = GUNLUK.get(kip, GUNLUK["gunduz"])
+	_gunler.append(weakref(g))
 	return g
 
 

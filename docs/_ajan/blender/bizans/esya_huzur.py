@@ -179,8 +179,9 @@ def ipek():
     yaz("huzur_ipek", a, engel("avlu_yapi_g", "huzur_sus"), 0., 128, kapali_kir, cift=True)
     # bağ kordonları süs ağında olsaydı ipeğe gömülürdü: kalın halka, süs atlası
 # ---------------------------------------------------------------- halı (kök: halının ortası, x boyu 9, z eni 1,6)
-def hali():
-    s = Sus(); L, W = 9.0, 1.6; nx, nz = 240, 40; x = np.linspace(-L/2, L/2, nx+1); z = np.linspace(-W/2, W/2, nz+1); z = np.sign(z)*W/2*(np.abs(z)/(W/2))**.85; X, Z = np.meshgrid(x, z, indexing="ij"); Q = np.stack([X, 0*X, Z], -1).reshape(-1, 3); g = lambda f, k: gur(Q*[f, 1, f], 1., k).reshape(X.shape)
+def hali(L=9.0, ad="huzur_hali"):
+    """L: x boyu (2,25'in katı: desen uçta tam biter). Salonun halısı (KARAR 12): 11,25 m, kapıdan kürsü basamağına"""
+    s = Sus(); W = 1.6; nx, nz = int(round(L/.0375)), 40; x = np.linspace(-L/2, L/2, nx+1); z = np.linspace(-W/2, W/2, nz+1); z = np.sign(z)*W/2*(np.abs(z)/(W/2))**.85; X, Z = np.meshgrid(x, z, indexing="ij"); Q = np.stack([X, 0*X, Z], -1).reshape(-1, 3); g = lambda f, k: gur(Q*[f, 1, f], 1., k).reshape(X.shape)
     e = np.minimum(L/2-np.abs(X), W/2-np.abs(Z)); kal = .010*np.sqrt(np.clip(e/.012, 0, 1)); dal = .0045*g(1.3, 2.)+.0025*g(4.2, 5.)
     # buruşmalar: atkı boyunca üç dört küçük kabarma, köşede kıvrılma; ortası basıla basıla yassı
     for xk, zk, a, b, boy in ((-2.95, .35, .35, .010, .55), (1.15, -.45, -.25, .012, .50), (2.75, .50, .5, .013, .45), (3.75, -.20, .12, .010, .65), (-.6, .62, -.6, .007, .30)):
@@ -192,7 +193,7 @@ def hali():
         for i in range(nz): sacak(s, G[q, i], G[q, i+1], .085, lambda t: ((.1, .0125), (.1, .0135)), .0105, r, asagi=(1 if q else -1, -.10, 0), gen=.0062, dal=.6)
     for i, U in enumerate(s.UV):
         if len(U) == 6: s.UV[i] = np.array([[.004+.0002*j, .188] for j in range(6)]); s.P[i][2:, 1] = np.minimum(s.P[i][2:, 1], .006)+r.uniform(0, .003)
-    yaz("huzur_hali", s, (), -.012, 96)
+    yaz(ad, s, (), -.012, 96)
 def alev():
     """iki mumun alevi: sivri damla, köşe rengi yok (malzemesi ışır)"""
     s = Sus()
