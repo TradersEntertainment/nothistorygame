@@ -12,11 +12,14 @@ ROL = {
     "omca": ["asma_[ab]"], "bag_kule": ["koy_bagevi"], "uzum_tekne": [".*uzum.*"], "ag": ["kiyi_agsehpa46_[ab]", "koy_agsirik"], "balik_kurutma": ["kiyi_balik_sergi28"], "baraka": ["kiyi_baraka(34|38|42)"], "baraka_bos": ["koy_balikci_bos", "kiyi_baraka34"],
     "kerpic": ["koy_kerpic"], "samanlik": ["koy_samanlik"], "ahir": ["koy_ahir"], "cekek": [".*iskele_cekek.*", "uskudar_cekek"], "kaburga": ["kiyi_batik50"], "sazlik": [".*(sazlik|kamis).*"], "sogut": [".*sogut.*"], "kopru": [".*tas_?kopru.*", ".*dere.*kopru.*"],
     # P15, P5
-    "gergi": [".*(deri|debbag).*", ".*gergi.*"], "kuvet": ["zanaat_harc_teknesi"], "ip_kumas": ["avlu_ip34_a"], "yun": ["esya_kufe"], "fici": ["esya_amfora_[ab]", "esya_kasa_a"], "bicki": ["esya_kutuk_a"], "zift": ["zanaat_yag_kazani"], "odun": ["esya_kutuk_a"],
+    "gergi": ["zanaat_debbag"], "kuvet": ["zanaat_harc_teknesi"], "ip_kumas": ["avlu_ip34_a"], "yun": ["esya_kufe"], "fici": ["esya_amfora_[ab]", "esya_kasa_a"], "bicki": ["esya_kutuk_a"], "zift": ["zanaat_yag_kazani"], "odun": ["esya_kutuk_a"],
     "mezar": ["dini_mezar_[abcd]"], "lahit": ["dini_lahit_[ab]", "lahit_[abc]"], "mokios_yikik": ["mokios_yikigi", "kilise_yikik"], "kovan": ["dini_kovan"], "simandron": ["dini_simandron"], "hucre": ["dini_hucre30_[ab]"], "hucre_uc": ["dini_hucre_uc"], "manastir_duvar": ["dini_duvar25_[ab]"], "kuyu": ["su_kuyu_[ab]"], "kuyu_sirik": ["su_kuyu_c"], "yalak": ["su_yalak_[ab]"], "cesme": ["su_cesme_[ab]"],
     "han": ["koy_ahir"], "revak_kirik": ["carsi_revak30_kr"], "sutun_yatik": ["carsi_revak_sutun_b"], "pege_kilise": ["pege_manastiri", "kilise_hac"], "ayazma": ["pege_havuzu", "su_ayazma_kurna"], "sarnic_agzi": ["su_sarnic_merdiven"], "bilezik": ["su_sarnic_bilezik"], "ihlamur": ["ihlamur_" + B], "cinar": ["cinar_" + B], "tas": ["esya_tas_[abcf]"],
     "sandik": ["esya_sandik"], "kasa": ["esya_kasa_a", "esya_kufe"], "el_araba": ["esya_araba_el"], "tabure": ["esya_tabure_[ab]"], "masa": ["esya_masa_kaba"], "testi": ["esya_testi_[ab]"], "ag_yigin": ["kiyi_ag_yigin"], "kedi": ["esya_kedi_[ab]"],
     "nalbant": ["zanaat_baraka40_[abc]"], "araba": ["esya_araba_a"], "teker": ["esya_teker_(dik|yatik)"], "kiris": ["esya_kiris_[ab]", "esya_tahta_b"], "cuval": ["esya_cuval_[abc]"], "kup": ["esya_kup_[ab]"], "sepet": ["esya_sepet_[ab]"], "bez": ["esya_bez_(mavi|kirmizi)"],
+    # P15 meslek tezgâhları, P16 kızak yanı
+    "debbag": ["zanaat_debbag"], "yun_tezgah": ["zanaat_yun"], "zift_tezgah": ["zanaat_zift"], "demirci": ["zanaat_demirci"], "bicki_tezgah": ["zanaat_bicki"], "ficici": ["zanaat_ficici"], "odun_tezgah": ["zanaat_odun"], "firin": ["zanaat_firin"],
+    "kasap": ["zanaat_kasap"], "balik_tezgah": ["zanaat_balik"], "kantar": ["zanaat_kantar"], "mumcu": ["zanaat_mumcu"], "adak": ["dini_adak_diregi"], "sapel": ["dini_sapel_[ab]"], "talas": ["kizak_talas24"], "tomruk": ["kizak_tomruk30"],
     # P14, P12
     "yuk": ["galata_yuk_[ab]"], "vinc": ["galata_vinc"], "kayik": ["kayik_[012]", "galata_kayik"], "tekne": ["galata_tekne"],
 }
@@ -116,5 +119,25 @@ SEMT = {
         ["sac", "servi", [-1880, 114, 9], [-1886, 130, 8], [-1864, 112, 6], [-1876, 150, 10], [-1860, 154, 7], {"n": 46, "en_yakin": 2.4}], ["sac", "ihlamur", [-1866, 146, 8], [-1888, 146, 8], [-1856, 126, 5], {"n": 5, "en_yakin": 7}], ["sac", "cali", [-1872, 132, 18], {"n": 10, "en_yakin": 3}],
         ["sac", "cayir", [-1870, 130, 24], [-1876, 146, 16], {"n": 260, "ot": True}]]},
 }
+# Semtin mesleği: göz karesinin görüş alanında duvara yaslı tezgâh (kare, rol, ileri m, yana m, biçim)
+ZANAAT = {
+    "sfendone": [("g1", "demirci", 10, -3.5, "yasla"), ("g2", "demirci", 11, 3.0, "yasla"), ("g2", "odun_tezgah", 14, 3.2, "yasla")],
+    "hormisdas": [("g1", "zift_tezgah", 13, 4.0, "acik"), ("g2", "balik_tezgah", 12, -5.0, "acik")],
+    "kontoskalion": [("g1", "zift_tezgah", 11, 3.5, "acik"), ("g1", "bicki_tezgah", 13, -4.0, "acik"), ("g1", "talas", 11, -2.4, "acik"), ("g2", "bicki_tezgah", 10, -3.8, "acik"), ("g2", "talas", 9, -2.4, "acik"), ("g2", "tomruk", 12, 4.0, "acik"), ("g2", "ficici", 15, -4.0, "acik")],
+    "vlanga": [("g1", "debbag", 9, -3.4, "acik"), ("g1", "yun_tezgah", 13, 3.6, "acik"), ("g2", "debbag", 10, 3.4, "acik"), ("g2", "yun_tezgah", 13, -3.6, "yasla")],
+    "aksaray": [("g1", "kasap", 12, 4.5, "yasla"), ("g1", "debbag", 15, -4.5, "yasla"), ("g2", "debbag", 10, 3.2, "yasla"), ("g2", "yun_tezgah", 14, -3.0, "yasla")],
+    "psamathia": [("g1", "balik_tezgah", 12, -3.6, "acik"), ("g2", "balik_tezgah", 13, 3.2, "yasla")],
+    "sur_dibi": [("g1", "balik_tezgah", 12, -3.5, "acik"), ("g2", "balik_tezgah", 12, 3.0, "yasla")],
+    "mese_gb": [("g1", "kantar", 11, -4.0, "acik"), ("g1", "firin", 14, 4.5, "yasla"), ("g2", "firin", 12, 4.0, "yasla")],
+    "kyparission": [("g1", "adak", 9, -2.6, "acik"), ("g2", "sapel", 17, 5.0, "acik"), ("g2", "adak", 11, 3.0, "acik"), ("g1", "mumcu", 14, -5.0, "yasla")],
+    "studios": [("g1", "adak", 10, -3.0, "acik"), ("g2", "mumcu", 13, 4.0, "yasla")],
+}
+for _s, _l in ZANAAT.items():
+    _e = [q for q in SEMT[_s]["diz"] if q[0] == "eser"]; _o2 = [q for q in SEMT[_s]["diz"] if q[0] != "eser"]; _z = []
+    for _g, _r, _i, _y, _b in _l:
+        _q = _K[_s][_g]; _x, _w = _q["goz"][0] * .35, -_q["goz"][1] * .35; _a = _m.atan2(-_q["bak"][1] * .35 - _w, _q["bak"][0] * .35 - _x)
+        _px = round(_x + _i * _m.cos(_a) - _y * _m.sin(_a), 2); _pz = round(_w + _i * _m.sin(_a) + _y * _m.cos(_a), 2)
+        _z.append(["yasla", _r, _px, _pz] if _b == "yasla" else ["acik", _r, _px, _pz, [round(_x, 2), round(_w, 2)], {"ara": 5, "egim": 1.0}])
+    SEMT[_s]["diz"] = _e + _z + _o2
 for _s, _l in KAM_KUME.items():
     for _q in _l: SEMT[_s]["diz"] += kume(_s, *_q)
