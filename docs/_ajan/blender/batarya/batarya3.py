@@ -165,15 +165,15 @@ def ortu():
         for j in range(Nz-1): bm.faces.new((vs[i*Nz+j],vs[i*Nz+j+1],vs[(i+1)*Nz+j+1],vs[(i+1)*Nz+j]))
     bm.normal_update()
     if sum(f.normal.y for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm,faces=bm.faces)
-    ux = {v:(i//Nz,i%Nz) for i,v in enumerate(vs)}; b = giydir(lambda: bez2("8f7550",is_=0.0,ad="ort",dokum=620.),lambda m,a,p,me,H: _ortu_kir(m,a,p,me,H)); ekle(bm,b,eksen=0,ad="ortu",cev=lambda f,l: (ux[l.vert][0]*ORT_D+1.,ux[l.vert][1]*ORT_D+1.,1.))
+    ux = {v:(i//Nz,i%Nz) for i,v in enumerate(vs)}; b = giydir(lambda: bez2("968a74",is_=0.0,ad="ort",dokum=620.),lambda m,a,p,me,H: _ortu_kir(m,a,p,me,H)); ekle(bm,b,eksen=0,ad="ortu",cev=lambda f,l: (ux[l.vert][0]*ORT_D+1.,ux[l.vert][1]*ORT_D+1.,1.))
 def _ortu_kir(m,a,p,me,H):
-    w = m.yer; g = m.gur(w,3.4,6,0.64); a = m.kar(m.ara(g,0.46,0.66,0.,0.50),a,hx("5a432a")); y = m.ayir(w)[1]; cm = m.car(m.ara(m.top_(y,m.car(m.cik(g,0.5),-0.45)),0.02,0.30,1.,0.),0.75); a = m.kar(cm,a,hx("7a6446")); ek = m.ayir(m.cev); dk = m.enb(m.ara(m.mat('ABSOLUTE',m.cik(ek[0],1.62)),0.004,0.010,1.,0.),m.ara(m.mat('ABSOLUTE',m.cik(ek[1],1.80)),0.004,0.010,1.,0.)); a = m.kar(m.car(dk,0.7),a,hx("2a2116")); return a,p,me,m.top_(H,m.car(dk,-0.004),m.car(m.cik(m.gur(w,16.,4,0.6),0.5),0.010))
+    w = m.yer; g = m.gur(w,3.4,6,0.64); a = m.kar(m.ara(g,0.46,0.66,0.,0.50),a,hx("5a432a")); y = m.ayir(w)[1]; cm = m.car(m.ara(m.top_(y,m.car(m.cik(g,0.5),-0.45)),0.02,0.30,1.,0.),0.75); a = m.kar(cm,a,hx("7a6446")); ek = m.ayir(m.cev); dk = m.enb(m.ara(m.mat('ABSOLUTE',m.cik(ek[0],1.62)),0.004,0.010,1.,0.),m.ara(m.mat('ABSOLUTE',m.cik(ek[1],1.80)),0.004,0.010,1.,0.)); a = m.kar(m.car(dk,0.34),a,hx("4a3d2c")); return a,p,me,m.top_(H,m.car(dk,0.0035),m.car(m.cik(m.gur(w,16.,4,0.6),0.5),0.010))
 DEPO_FICI = [(-0.03,-0.33,0.),(0.04,0.27,40.)]      # örtünün altındaki dik fıçılar (x, z, dönüş)
-ORT_D = 0.058; _ORT = [None]
+ORT_D = 0.048; _ORT = [None]
 def _ortu_coz():
     if _ORT[0]: return _ORT[0]
-    Nx,Nz = 24,31; rng = np.random.default_rng(5); X = np.zeros((Nx,Nz,3)); X[:,:,0] = (np.arange(Nx)-(Nx-1)/2)[:,None]*ORT_D+0.02; X[:,:,2] = (np.arange(Nz)-(Nz-1)/2)[None,:]*ORT_D+0.05; X[:,:,1] = 0.74+0.05*rng.random((Nx,Nz)); a = 0.07; x,z = X[:,:,0].copy(),X[:,:,2].copy(); X[:,:,0] = x*math.cos(a)-z*math.sin(a); X[:,:,2] = x*math.sin(a)+z*math.cos(a); V = np.zeros_like(X)
-    R_,Hh = 0.285,0.690
+    Nx,Nz = 29,37; rng = np.random.default_rng(5); X = np.zeros((Nx,Nz,3)); X[:,:,0] = (np.arange(Nx)-(Nx-1)/2)[:,None]*ORT_D+0.02; X[:,:,2] = (np.arange(Nz)-(Nz-1)/2)[None,:]*ORT_D+0.05; X[:,:,1] = 0.74+0.06*rng.random((Nx,Nz))+0.05*np.sin(np.arange(Nx)*0.95)[:,None]*np.cos(np.arange(Nz)*0.80)[None,:]; a = 0.07; x,z = X[:,:,0].copy(),X[:,:,2].copy(); X[:,:,0] = x*math.cos(a)-z*math.sin(a); X[:,:,2] = x*math.sin(a)+z*math.cos(a); V = np.zeros_like(X)
+    R_,Hh = 0.298,0.704
     def carp(X):
         for bx,bz,_ in DEPO_FICI:
             dx,dz = X[:,:,0]-bx,X[:,:,2]-bz; r = np.sqrt(dx*dx+dz*dz)+1e-9; ic_ = (r < R_)&(X[:,:,1] < Hh); yan = R_-r; ust = Hh-X[:,:,1]; u = ic_&(ust <= yan); y = ic_&~u; X[u,1] = Hh; X[y,0] += (dx/r*yan)[y]; X[y,2] += (dz/r*yan)[y]
@@ -182,7 +182,7 @@ def _ortu_coz():
         V *= 0.965; V[:,:,1] -= 9.8*0.008; O = X.copy(); X = X+V*0.008
         for _ in range(7):
             for (A,B,L) in ((np.s_[:-1,:],np.s_[1:,:],1.),(np.s_[:,:-1],np.s_[:,1:],1.),(np.s_[:-1,:-1],np.s_[1:,1:],2**0.5),(np.s_[:-1,1:],np.s_[1:,:-1],2**0.5),(np.s_[:-2,:],np.s_[2:,:],2.),(np.s_[:,:-2],np.s_[:,2:],2.)):
-                d = X[B]-X[A]; l = np.linalg.norm(d,axis=2,keepdims=True)+1e-9; w = 0.5 if L < 1.5 else 0.015; c = d*(1-L*ORT_D/l)*0.5*w; dA = np.zeros_like(X); dA[A] += c; dA[B] -= c; X = X+dA
+                d = X[B]-X[A]; l = np.linalg.norm(d,axis=2,keepdims=True)+1e-9; w = 0.5 if L == 1. else (0.07 if L < 1.5 else 0.003); c = d*(1-L*ORT_D/l)*0.5*w; dA = np.zeros_like(X); dA[A] += c; dA[B] -= c; X = X+dA
             X = carp(X)
         V = (X-O)/0.008; yr = X[:,:,1] < 0.02; V[yr] *= 0.3
     _ORT[0] = ([tuple(p) for p in X.reshape(-1,3)],Nx,Nz); return _ORT[0]

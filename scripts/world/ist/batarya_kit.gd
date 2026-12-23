@@ -216,6 +216,9 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 			kok.mesale(y, isiklar)
 	kok.isiklar = isiklar
 	kok.kalabalik = kalabalik_giydir
+	kok.sur_mal = sur_golge_mal
+	kok.sirik = func() -> Mesh: return ag("bat_depo", "Direk")
+	kok.agac_mal = malzeme("bat_depo")
 	if malzeme("bat_depo") is ShaderMaterial:
 		kok.yerler = [yer_malzeme(false), yer_malzeme(true), yer_malzeme(true, true), _yer_turev("yigin", yer_malzeme(false), 2.0), ova_malzeme()]
 		var ml := PackedVector3Array()
@@ -726,9 +729,7 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	vec4 c, t; vec2 nn, tn;
 	// 1. ince çakıllı toprak; diplerde, sette ve öbek öbek açıklıkta iri taşlı toprak
 	ornek(p, 0.0, w, c, nn);
-	ornek(p * 0.60, 3.0, w, t, tn);
-	c.rgb = mix(textureLod(katman, vec3(p / 2.1, 0.0), 6.0).rgb, c.rgb, 0.56); nn *= 0.80;          // ince çakıl göze gürültü olarak geliyordu: biçimi iz ve taş ağı taşır
-	t.rgb = mix(textureLod(katman, vec3(p / 3.5, 3.0), 6.0).rgb, t.rgb, 0.72);
+	ornek(p * 0.85, 3.0, w, t, tn);
 	float k = smoothstep(0.36, 0.64, max(b.g, max(yam, 0.50 * l3)) + (t.a - c.a) * 0.45);
 	c = mix(c, t, k); nn = mix(nn, tn * 1.25, k);
 	// 2. ezilmiş toprak: çakılı gömülmüş, sıkışmış, çatlaklı
@@ -737,7 +738,8 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	c.rgb = mix(c.rgb, t.rgb * vec3(1.92, 1.74, 1.54), k * 0.86); c.a = mix(c.a, 0.45 + 0.3 * t.a, k * 0.75); nn = mix(nn, tn * 1.1, k * 0.85);
 	c.rgb = mix(parlak(c.rgb) * vec3(1.05, 1.0, 0.93), c.rgb, 0.66);
 	// 3. büyük biçimler: boyanmış ton
-	c.rgb *= mix(0.36, 1.12, kip > 1.5 ? max(b.b, renk_k.b * 0.92) : b.b) * (0.93 + 0.14 * l1);
+	float kn = kip > 1.5 ? smoothstep(0.10, 0.85, renk_k.a) : 0.0;      // yığın kenarı zeminin tonunu ve kuytusunu alır, dibi keskin çizgiyle bitmez
+	c.rgb *= mix(0.36, 1.12, kip > 1.5 ? mix(b.b, max(b.b, renk_k.b * 0.92), kn) : b.b) * (0.93 + 0.14 * l1);
 	// 4. kuru ot, saman: maske + setin sırtı
 	ornek(p, 2.0, 1.0 - w, t, tn);
 	k = smoothstep(0.40, 0.86, max(m.b, smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1) * (1.0 - kip)) * 0.95 + (t.a - 0.5) * 1.05);
@@ -751,14 +753,14 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	c.rgb *= 1.0 - 0.34 * islak;
 	// 6. is, barut, kül
 	k = clamp(m.a * 1.12 + (c.a - 0.55) * 0.9 * step(0.03, m.a), 0.0, 1.0) * (kip > 0.5 && kip < 1.5 ? 1.0 : mix(0.55, 1.0, smoothstep(0.30, 0.65, leke(p / 1.7 + 0.31, 0.0))));
-	c.rgb = mix(c.rgb, vec3(0.175, 0.138, 0.108) * (0.55 + 0.9 * c.a), k * 0.70);
+	c.rgb = mix(c.rgb, vec3(0.175, 0.138, 0.108) * (0.62 + 0.9 * c.a), k * 0.60);
 	// yükseklik: iz dibi koyu, sırtı tozlu açık
 	c.rgb *= 0.78 + 0.44 * smoothstep(0.18, 0.82, z.b);
 	vec2 e = nn * mix(1.0, 0.18, islak) + vec2(z.r, 1.0 - z.g) * 2.0 - vec2(1.0);
 	e *= kabarti;                              // alçak akşam güneşi pütürü abartıp yeri ıslak çamura çeviriyordu
 	n = vec3(clamp(e, vec2(-0.93), vec2(0.93)) * 0.5 + 0.5, 1.0);
 	// kuytu: yığının kendi köşe koyuluğu (kip 2) ya da pişmiş maske; dipte hızla koyulur
-	float kut = kip > 1.5 ? max(renk_k.r, m.r) * mix(0.55, 1.0, renk_k.r) : m.r;
+	float kut = kip > 1.5 ? mix(m.r, max(renk_k.r, m.r) * mix(0.55, 1.0, renk_k.r), kn) : m.r;
 	kut = smoothstep(0.02, 0.80, kut);
 	if (kip > 1.5) {                           // yığındaki taşlar
 		vec3 ts = mix(vec3(0.27, 0.235, 0.195), vec3(0.45, 0.405, 0.345), renk_k.b) * (0.80 + 0.40 * c.a);
@@ -777,6 +779,7 @@ void yer(vec4 renk_k, out vec3 o, out vec3 r, out vec3 n, out float al) {
 	} else {
 		al = smoothstep(0.12, 0.95, dk / 3.4 + (l3 - 0.5) * 0.55 + (l1 - 0.5) * 0.35 + (c.a - 0.5) * 0.55 - 0.05);
 		al = max(al, smoothstep(0.03, 0.22, yp.y)) * smoothstep(0.0, 0.6, dk);
+		if (kip > 1.5) { al *= smoothstep(0.02, 0.50, renk_k.a + (c.a - 0.5) * 0.55 * (1.0 - renk_k.a)); }
 	}
 }
 """
@@ -809,14 +812,15 @@ static func bolluk_giydir(dugum: Array, ana: Color) -> void:
 		mm.instance_count = xs.size()
 		for i in xs.size():
 			var x: Transform3D = xs[i]
-			x.basis = x.basis * Basis(Vector3.UP, r.randf_range(-0.35, 0.35)) * Basis.from_scale(Vector3.ONE * r.randf_range(0.94, 1.05))
-			x.origin += Vector3(r.randf_range(-0.34, 0.34), 0, r.randf_range(-0.34, 0.34))
+			x.basis = x.basis * Basis(Vector3.UP, r.randf_range(-0.35, 0.35) + (r.randf_range(0.7, 2.6) * signf(r.randf() - 0.5) if r.randf() < 0.14 else 0.0)) * Basis.from_scale(Vector3.ONE * r.randf_range(0.94, 1.05))
+			x.origin += Vector3(r.randf_range(-0.42, 0.42), 0, r.randf_range(-0.42, 0.42))
 			if r.randf() < 0.10:                 # safta boş yerler
 				x.basis = Basis.from_scale(Vector3.ONE * 0.0001)
 			mm.set_instance_transform(i, x)
-			var c := (ana if r.randf() < 0.5 else ek[r.randi() % ek.size()]).lerp(Color("77695a"), r.randf_range(0.05, 0.30))
+			var c := (ana if r.randf() < 0.36 else ek[r.randi() % ek.size()]).lerp(Color("77695a"), r.randf_range(0.05, 0.30))
 			mm.set_instance_color(i, Color.WHITE)
-			mm.set_instance_custom_data(i, c.darkened(r.randf_range(0.0, 0.22)))
+			c = c.darkened(r.randf_range(0.0, 0.22))
+			mm.set_instance_custom_data(i, Color(c.r, c.g, c.b, r.randf()))
 		mi.material_override = _bolluk_mal(dok)
 		# gerçek gölgenin menzili (45-70 m) bölüğe yetmiyordu, adamlar yere basmıyor gibiydi: güneş yönünde yatan leke. Yönü ve gücü Kok verir
 		var gm := MultiMesh.new()
@@ -835,6 +839,59 @@ static func bolluk_giydir(dugum: Array, ana: Color) -> void:
 		gi.visibility_range_end = mi.visibility_range_end
 		gi.add_to_group("b40_yergolge")
 		mi.add_child(gi)
+
+
+## Surun üstüne ikinci geçiş (yalnız bu dört bölümde sur taşının `next_pass`'i): güneş almayan yüz soğuk ve koyu, güneşli yüz ılık;
+## kuleler duvara gölge düşürür (gölge haritasının menzili 45-70 m, sur 130 m ötede: ışın kule kutularına burada çarptırılır); dip
+## kırılır; tuğla kuşağı 200 m'den sonra taşın ortalamasına yaklaşır. Sur dosyaları değişmez.
+static func sur_golge_mal() -> ShaderMaterial:
+	if not _mal.has("surgolge"):
+		var s := Shader.new()
+		s.code = """shader_type spatial;
+render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://scripts/shaders/isik.gdshaderinc"
+uniform vec3 gunes = vec3(-0.70, 0.56, 0.44);      // güneşe doğru (dünya)
+uniform vec4 kule[24];                              // x0, x1, ön yüz z, tepe y
+uniform float arka[24];                             // kulenin çıktığı duvarın ön yüzü (z)
+uniform int adet = 0;
+uniform float guc = 0.0;
+uniform float dip = 0.0;                            // ovanın yüksekliği
+uniform vec3 golge_r : source_color = vec3(0.30, 0.34, 0.42);
+uniform vec3 isik_r : source_color = vec3(0.80, 0.74, 0.64);
+varying vec3 dp;
+varying vec3 dn;
+void vertex() {
+	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+}
+void fragment() {
+	vec3 n = normalize(dn);
+	float uz = distance(dp, CAMERA_POSITION_WORLD);
+	float yuz = 1.0 - smoothstep(-0.02, 0.24, dot(n, gunes));      // 1: güneş görmeyen yüz
+	float g = 0.0;
+	for (int i = 0; i < adet; i++) {
+		vec4 k = kule[i];
+		if (dp.x > k.x - 0.4 && dp.x < k.y + 0.4 && dp.z > arka[i] + 0.4) { continue; }      // kulenin kendisi
+		if (dp.z > k.z || dp.y > k.w) { continue; }
+		float a = (k.x - dp.x) / gunes.x, b = (k.y - dp.x) / gunes.x;
+		float c = (arka[i] - dp.z) / gunes.z, d = (k.z - dp.z) / gunes.z;
+		float t0 = max(max(min(a, b), min(c, d)), 0.0), t1 = min(max(a, b), max(c, d));
+		g = max(g, smoothstep(0.0, 0.9, t1 - t0) * (1.0 - smoothstep(k.w - 0.7, k.w + 0.1, dp.y + gunes.y * t0)));
+	}
+	g = max(g * 0.92, yuz);
+	float ay = (1.0 - smoothstep(0.0, 4.5, dp.y - dip)) * 0.40;      // dipte biriken gölge
+	float al = mix(0.10 + 0.24 * smoothstep(150.0, 260.0, uz), 0.50, g);
+	al = max(al, ay * (1.0 - 0.3 * g)) * step(-0.5, dp.y - dip);
+	vec3 r = mix(isik_r, golge_r, max(g, smoothstep(0.05, 0.35, ay)));
+	ALBEDO = cik(mix(r * r, is_sis.rgb, is_sispay(uz)) * is_t0.x);
+	ALPHA = al * guc;
+}
+"""
+		var m := ShaderMaterial.new()
+		m.shader = s
+		m.render_priority = -60          # gökten sonra, dumandan ve bulut gölgesinden önce
+		_mal["surgolge"] = m
+	return _mal["surgolge"]
 
 
 static func _yergolge_mal() -> ShaderMaterial:
@@ -918,12 +975,22 @@ static func _bolluk_mal(dok: Texture2D, boyali := true) -> ShaderMaterial:
 	if not _mal.has(ad):
 		var m: ShaderMaterial = ISIK.malzeme(dok, null, null)
 		var s := Shader.new()
-		var k: String = ISIK.KOD_ORTAK.replace("cull_back", "cull_disabled").replace("void fragment() {", "varying vec4 kaftan;\nvoid vertex() { kaftan = INSTANCE_CUSTOM; }\nvoid fragment() {")
+		var k: String = ISIK.KOD_ORTAK.replace("cull_back", "cull_disabled").replace("void fragment() {", "varying vec4 kaftan;\nvarying vec3 kv;\nvarying float kuz;\nvoid vertex() { kaftan = INSTANCE_CUSTOM; kv = VERTEX; kuz = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD); }\nvoid fragment() {")
 		k = k.replace("vec3 o = texture(orm, UV).rgb;", "vec3 o = vec3(1.0, 0.92, 0.0);").replace("vec3 nm = texture(kabart, UV).rgb;", "vec3 nm = vec3(0.5, 0.5, 1.0);")
 		k = k.replace("texture(renk, UV).rgb * ton * mix(vec3(1.0), COLOR.rgb, kose);", """texture(renk, UV).rgb * COLOR.rgb;
 	float kz = smoothstep(0.46, 0.66, (a0.r - max(a0.g, a0.b)) / max(a0.r, 0.04));
 	a0 = mix(a0, kaftan.rgb * clamp(a0.r / 0.62, 0.35, 1.25), kz);
-	a0 = mix(a0, 1.0 - (1.0 - a0) * (1.0 - a0 * 0.75), step(is_t0.y, 1.001));      // gündüz: güneşi arkadan alan saf tek koyu lekeydi""" if boyali else "texture(renk, UV).rgb * COLOR.rgb;")
+	// uzakta doku benek benek eziliyordu: başlık, yüz, kaftan, kuşak, çizme tek tek okunan sade bloklar (sırık ve mızrak kendi dokusunda)
+	float bh = kv.y + kaftan.a * 0.05;
+	vec3 kf = mix(vec3(dot(kaftan.rgb, vec3(0.35, 0.50, 0.15))), kaftan.rgb, kaftan.b > kaftan.r ? 0.42 : 0.80) * 0.92;
+	vec3 sd = mix(vec3(0.24, 0.17, 0.13), kf, smoothstep(0.24, 0.30, bh));
+	sd = mix(sd, kf.brg * 0.30 + vec3(0.14, 0.12, 0.10), (1.0 - smoothstep(0.52, 0.60, bh)) * smoothstep(0.24, 0.30, bh) * step(0.5, fract(kaftan.a * 3.7)));
+	sd = mix(sd, fract(kaftan.a * 7.3) > 0.5 ? vec3(0.78, 0.60, 0.27) : vec3(0.80, 0.75, 0.64), smoothstep(0.93, 0.95, bh) * (1.0 - smoothstep(1.03, 1.05, bh)));
+	sd = mix(sd, vec3(0.66, 0.47, 0.35), smoothstep(1.44, 1.48, bh));
+	sd = mix(sd, vec3(0.88, 0.84, 0.75), smoothstep(1.60, 1.64, bh));
+	a0 = mix(a0, sd, 0.82 * smoothstep(20.0, 36.0, kuz) * (1.0 - smoothstep(0.34, 0.42, length(kv.xz))));
+	a0 = is_t0.y > 1.001 ? mix(vec3(dot(a0, vec3(0.35, 0.50, 0.15))), a0, 0.62) * 0.70 : a0;      // gece meşalesiz kırmızı kendiliğinden yanar gibiydi
+	a0 = mix(a0, 1.0 - (1.0 - a0) * (1.0 - a0 * 0.45), step(is_t0.y, 1.001));      // gündüz: güneşi arkadan alan saf tek koyu lekeydi""" if boyali else "texture(renk, UV).rgb * COLOR.rgb;")
 		s.code = k
 		m.shader = s
 		_mal[ad] = m
@@ -1448,11 +1515,15 @@ class Kok extends Node3D:
 	var _gun := -1.0
 	var _aksam := 0.0
 	var bolum: Node = null
+	var sur_mal: Callable                # sur_golge_mal
+	var sirik: Callable                  # sacayağın kazığı (bat_depo'dan)
+	var agac_mal: Material
 	var kalabalik: Callable              # kalabalik_giydir (iç sınıf dıştaki işlevi çağıramaz)
 	var bezler: Array[ShaderMaterial] = []
 	const ESKI_GUNES := Vector3(-48, 150, 0)       # LandWalls.make_day'in güneşi
 	const GUNES := Vector3(-34, -58, 0)
 	var gunes: DirectionalLight3D
+	var gokler: Array[MeshInstance3D] = []
 	var ates: Node3D
 	var esyalar: Array[ShaderMaterial] = []        # mevzi_kod türevleri (taban yüksekliği)
 	var yerler: Array[ShaderMaterial] = []
@@ -1473,6 +1544,8 @@ class Kok extends Node3D:
 		guncelle(false)
 
 	func _exit_tree() -> void:
+		if bolum != null:
+			_sur_deger(Color.WHITE)
 		Nature.grass_material().set_shader_parameter("kuru", 0.0)
 		Nature.grass_material().set_shader_parameter("gece", 0.0)      # ortak malzeme: sonraki bölüm eski hâlinde başlar
 
@@ -1540,8 +1613,13 @@ class Kok extends Node3D:
 		var aksam := clampf((uf.r - uf.b) * 2.4, 0.0, 1.0)
 		ISIK.saat(Vector3(0.84, 1.00, 1.36).lerp(Vector3(0.62, 0.64, 0.98), aksam), lerpf(1.28, 2.4, aksam))
 		_aksam = aksam
-		_bulut(env, aksam)
 		_hava(env, aksam)
+		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+			var ay: DirectionalLight3D = null
+			for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+				if (l as DirectionalLight3D).is_visible_in_tree() and (ay == null or (l as DirectionalLight3D).shadow_enabled):
+					ay = l
+			_gok(ust, uf, ay)
 		for m: ShaderMaterial in yerler:
 			m.set_shader_parameter("kabarti", lerpf(1.0, 0.42, aksam))
 		for m: ShaderMaterial in esyalar:
@@ -1573,6 +1651,16 @@ class Kok extends Node3D:
 				set_meta("nobet", true)
 				_nobet.call_deferred(b)
 		bolum = b
+		# sur dümdüz mavi-gri şeritti: taşın tabanı ılık ve açık, gölge yüz havayla soğuk kalır (yalnız bu dört bölüm; çıkarken geri)
+		var sg: ShaderMaterial = sur_mal.call()
+		_sur_deger(Color(1.0, 1.0, 1.0).lerp(Color(1.24, 1.12, 0.94), _gun * (1.0 - aksam)), sg if maxf(_gun, aksam) > 0.5 else null)
+		sg.set_shader_parameter("guc", lerpf(1.0, 0.55, aksam))
+		sg.set_shader_parameter("golge_r", Color("4a5468").lerp(Color("5a4a66"), aksam))
+		sg.set_shader_parameter("isik_r", Color("d2c2a6").lerp(Color("d89a72"), aksam))
+		if not b.has_meta("b40_kule"):
+			b.set_meta("b40_kule", true)
+			_sur_kuleler.call_deferred(b)
+			_sacayak.call_deferred(b)
 		if not b.has_meta("b40_duman"):
 			b.set_meta("b40_duman", true)
 			_duman_sutun.call_deferred(b)
@@ -1585,6 +1673,7 @@ class Kok extends Node3D:
 			var gl := l as DirectionalLight3D
 			if gl.shadow_enabled and gl.is_visible_in_tree():
 				var yn := -gl.global_basis.z
+				sg.set_shader_parameter("gunes", -yn)
 				for g in get_tree().get_nodes_in_group("b40_yergolge"):
 					var gm := (g as MultiMeshInstance3D).material_override as ShaderMaterial
 					gm.set_shader_parameter("yon", yn / maxf(-yn.y, 0.30))
@@ -1605,9 +1694,91 @@ class Kok extends Node3D:
 						g.light_energy *= 1.12
 		elif _gun > 0.95 and aksam < 0.1 and env.fog_density > PUS_GUN + 0.00001 and env.fog_density < 0.03:
 			env.fog_density = PUS_GUN
-			env.fog_light_color = Color("a9c6e8")
+			env.fog_light_color = Color("a9bcd1")          # Haliç göğünün ufuk pusu (IstGok.sis_renk)
 			if env.has_meta("is_pus"):              # ortak ışığın gündüz pusu payı bunun üstüne bir daha binmesin
 				(env.get_meta("is_pus") as Array)[1] = PUS_GUN
+
+	func _sur_deger(r: Color, gecis: ShaderMaterial = null) -> void:
+		var m: ShaderMaterial = (load("res://scripts/world/ist/sur_doku.gd") as GDScript).call("mat", 0, Color.WHITE, true)
+		m.set_shader_parameter("renk", r)
+		m.next_pass = gecis
+
+	## Kule kutuları (x0, x1, ön yüz, tepe) sur setinden okunur: ikinci geçiş duvara düşen gölgeyi bunlarla bulur
+	func _sur_kuleler(b: Node) -> void:
+		await _yerles()
+		var sur: Object = b.get("sur") as Object
+		if sur == null or bool(sur.get("eski_mi")):
+			return
+		var d: Dictionary = sur.get("d")
+		var L: Array = []
+		for k in 2:
+			for tx: float in (sur.ic_kuleler() if k == 0 else sur.dis_kuleler_kurulu()):
+				var arka: float = sur.ic_sur_z1() if k == 0 else sur.dis_sur_z1()
+				var en := float(d["TW"] if k == 0 else d["OTW"]) * 0.5
+				var tepe: Vector3 = sur.ic_kule_tepe(tx) if k == 0 else sur.dis_kule_tepe(tx)
+				L.append([absf(tx - global_position.x), Vector4(tx - en, tx + en, arka + float(d["TP"] if k == 0 else d["OTP"]), tepe.y + 1.4), arka])
+		L.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		var kv: Array[Vector4] = []
+		var av := PackedFloat32Array()
+		for i in 24:
+			kv.append(L[i][1] if i < L.size() else Vector4.ZERO)
+			av.append(L[i][2] if i < L.size() else 0.0)
+		var m: ShaderMaterial = sur_mal.call()
+		m.set_shader_parameter("kule", kv)
+		m.set_shader_parameter("arka", av)
+		m.set_shader_parameter("adet", mini(L.size(), 24))
+		m.set_shader_parameter("dip", global_position.y)
+
+	## 32o: Kadri'nin kazanı ateşin üstünde boşlukta duruyordu; üç kazık çatılıp zincirle asılır (yalnız görünüş)
+	func _sacayak(b: Node) -> void:
+		if not "KADRI_POT" in b:
+			return
+		var kok := Node3D.new()
+		kok.name = "KazanSacayak"
+		kok.position = b.get("KADRI_POT")
+		b.add_child(kok)
+		var agac: Mesh = sirik.call()
+		var ab := agac.get_aabb() if agac != null else AABB()
+		var demir := StandardMaterial3D.new()
+		demir.albedo_color = Color("2b2622")
+		demir.roughness = 0.75
+		for i in 3:
+			var a := deg_to_rad(78.0 + i * 120.0)
+			var ayak := Vector3(cos(a) * 1.22, -0.10, sin(a) * 1.22)
+			var uc := Vector3(-cos(a) * 0.10, 2.52, -sin(a) * 0.10)
+			var y := (uc - ayak).normalized()
+			var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+			if agac != null:
+				var mi := MeshInstance3D.new()
+				mi.mesh = agac
+				mi.material_override = agac_mal
+				var s := (uc - ayak).length() / ab.size.y
+				mi.transform = Transform3D(Basis(x * s * 1.15, y * s, x.cross(y) * s * 1.15), ayak - y * ab.position.y * s)
+				kok.add_child(mi)
+			var c := MeshInstance3D.new()             # kulptan kazanın ağzına inen demir çubuk
+			var cy := CylinderMesh.new()
+			var ust := Vector3(0, 1.42, 0)
+			var alt := Vector3(cos(a + 1.0) * 0.57, 0.88, sin(a + 1.0) * 0.57)
+			cy.top_radius = 0.014
+			cy.bottom_radius = 0.014
+			cy.height = (ust - alt).length()
+			cy.radial_segments = 6
+			c.mesh = cy
+			c.material_override = demir
+			var cyy := (ust - alt).normalized()
+			var cxx := cyy.cross(Vector3.FORWARD if absf(cyy.z) < 0.9 else Vector3.RIGHT).normalized()
+			c.transform = Transform3D(Basis(cxx, cyy, cxx.cross(cyy)), (ust + alt) * 0.5)
+			kok.add_child(c)
+		var z := MeshInstance3D.new()
+		var zc := CylinderMesh.new()
+		zc.top_radius = 0.018
+		zc.bottom_radius = 0.018
+		zc.height = 0.96
+		zc.radial_segments = 6
+		z.mesh = zc
+		z.material_override = demir
+		z.position = Vector3(0, 1.88, 0)
+		kok.add_child(z)
 
 	## Gündüz güneşi surun ARKASINDAN geliyordu: sur bütün mevzi karelerinde gölge yüzünü gösteriyor (düz mavi şerit), siperliğin içi ve
 	## topun kuyruğu hep loş kalıyordu. Sol arkadan (batı) alçalır: sur yalayarak aydınlanır, kuleler hacim kazanır, gölgeler sağa uzar.
@@ -1772,8 +1943,8 @@ void fragment() {
 	} else if (ek.w < 0.0) {                            // bulut gölgesi: surun yüzünde kenarı eriyen loş leke
 		vec2 k = vec2(mod(floor(ek.x), 2.0), floor(ek.x * 0.5));
 		float g = textureLod(renk, (clamp(UV, 0.05, 0.95) + k) * 0.5, 4.0).a;
-		ALBEDO = cik(is_ust.rgb * 0.10 * is_t0.x);
-		ALPHA = ek.z * smoothstep(0.0, 0.55, (1.0 - abs(q.x) * 2.0)) * smoothstep(0.0, 0.5, (1.0 - abs(q.y) * 2.0)) * mix(0.55, 1.0, g) * (1.0 - gc);
+		ALBEDO = cik(mix(is_ust.rgb, is_alt.rgb, 0.6) * 0.14 * is_t0.x);
+		ALPHA = ek.z * 0.62 * smoothstep(0.0, 0.55, (1.0 - abs(q.x) * 2.0)) * smoothstep(0.0, 0.5, (1.0 - abs(q.y) * 2.0)) * mix(0.55, 1.0, g) * (1.0 - gc);
 	} else {
 		vec2 k = vec2(mod(floor(ek.x), 2.0), floor(ek.x * 0.5));
 		vec2 u = vec2(q.x * don.x - q.y * don.y, q.x * don.y + q.y * don.x);
@@ -1822,16 +1993,78 @@ void fragment() {
 				var c := mm.get_instance_color(i)
 				mm.set_instance_color(i, Color(c.r, c.g, c.b) * lerpf(0.50, 1.0, p))
 
-	## Göğe küme bulutlar (kendi dokumuz; toplayarak eklenir): gündüz beyaz, akşam kızıl, gece belli belirsiz
-	func _bulut(env: Environment, aksam: float) -> void:
-		if env.sky == null or not (env.sky.sky_material is ProceduralSkyMaterial) or not ResourceLoader.exists(YOL + "bat_bulut.webp"):
+	## Gök: Haliç ekibinin göğü (`assets/models/g/halic/gok`), bütün oyunun göğü o olacak. Bölümler ProceduralSkyMaterial'ın renklerini okuyup
+	## yazdığı için env.sky'a DOKUNULMAZ; aynı gölgelendirici, uzak düzleme çizilen bir perde olur. Saat, göğün renklerinden bulunur; iki saat
+	## arasında (şafak sökerken) ikisi karışır. Ortam ışığı renkten geldiği için ışık hesabı değişmez.
+	const GOK_YOL := "res://assets/models/g/halic/gok/"
+	const GOK_SAAT := {"gece": [Color("0b1330"), Color("2a3560")], "sabah": [Color("5a7ab0"), Color("f0b080")],
+		"gunduz": [Color("4a86c8"), Color("c8dcec")], "aksam": [Color("33406e"), Color("e0804a")]}
+	static var _gok_kod: Shader
+	static var _gok_mal := {}
+
+	func _gok(ust: Color, uf: Color, isik: DirectionalLight3D) -> void:
+		if not ResourceLoader.exists(GOK_YOL + "ist_gok.gd"):
 			return
-		var sm := env.sky.sky_material as ProceduralSkyMaterial
-		var b := "bat_bulut_aksam.webp" if aksam > 0.5 and ResourceLoader.exists(YOL + "bat_bulut_aksam.webp") else "bat_bulut.webp"
-		if sm.sky_cover == null or (sm.sky_cover.resource_path.begins_with(YOL + "bat_bulut") and sm.sky_cover.resource_path != YOL + b):
-			sm.sky_cover = load(YOL + b)
-		var c := Color(0.10, 0.14, 0.26, 0.30).lerp(Color(1.0, 0.70, 0.30, 0.60), _gun)
-		sm.sky_cover_modulate = c.lerp(Color(0.92, 0.80, 0.66, 0.62) if b.contains("aksam") else Color(0.62, 0.30, 0.24, 0.80), aksam)
+		var d := []
+		for k: String in GOK_SAAT:
+			var a: Color = GOK_SAAT[k][0]
+			var b: Color = GOK_SAAT[k][1]
+			d.append([Vector3(ust.r - a.r, ust.g - a.g, ust.b - a.b).length() + Vector3(uf.r - b.r, uf.g - b.g, uf.b - b.b).length(), k])
+		d.sort()
+		var yon := isik.global_basis.z if isik != null else Vector3(0.3, 0.7, -0.5).normalized()
+		for i in 2:
+			if gokler.size() <= i:
+				var q := QuadMesh.new()
+				q.size = Vector2(2, 2)
+				var n := MeshInstance3D.new()
+				n.name = "Gok%d" % i
+				n.mesh = q
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
+				add_child(n)
+				gokler.append(n)
+			var g: MeshInstance3D = gokler[i]
+			var pay: float = 1.0 - smoothstep(0.42, 0.62, float(d[0][0]))          # fırtına ve duman göğü bölümün kendisinde kalır
+			if i == 1:
+				pay *= float(d[0][0]) / maxf(float(d[0][0]) + float(d[1][0]), 0.001)
+			g.visible = pay > 0.02
+			if not g.visible:
+				continue
+			var m := _gok_malzeme(d[i][1], i)
+			m.set_shader_parameter("gunes_yon", yon)
+			m.set_shader_parameter("pay", pay)
+			g.material_override = m
+
+	static func _gok_malzeme(kip: String, sira: int) -> ShaderMaterial:
+		var ad := "%s%d" % [kip, sira]
+		if not _gok_mal.has(ad):
+			var kay: ShaderMaterial = (load(GOK_YOL + "ist_gok.gd") as GDScript).kur(Environment.new(), kip, null)
+			if _gok_kod == null:
+				_gok_kod = Shader.new()
+				_gok_kod.code = kay.shader.code.replace("shader_type sky;", "shader_type spatial;") \
+					.replace("render_mode disable_fog;", "render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;\nglobal uniform vec4 is_t0;\nuniform vec3 gunes_yon = vec3(0.3, 0.7, -0.5);\nuniform float pay = 1.0;\nvarying vec3 bak;") \
+					.replace("void sky() {", "void vertex() {\n	vec4 q = INV_PROJECTION_MATRIX * vec4(VERTEX.xy, 0.5, 1.0);\n	bak = mat3(INV_VIEW_MATRIX) * (q.xyz / q.w);\n	POSITION = vec4(VERTEX.xy, CLIP_SPACE_FAR, 1.0);\n}\nvoid fragment() {") \
+					.replace("vec3 d = EYEDIR;", "vec3 d = normalize(bak);") \
+					.replace("LIGHT0_ENABLED ? LIGHT0_DIRECTION : normalize(vec3(0.3, 0.7, -0.5))", "gunes_yon") \
+					.replace("AT_CUBEMAP_PASS", "false") \
+					.replace("COLOR = cik(hava)", "ALPHA = pay;\n	ALBEDO = cik(hava * is_t0.x)")
+			var m := ShaderMaterial.new()
+			m.shader = _gok_kod
+			for u: Dictionary in kay.shader.get_shader_uniform_list():
+				var v: Variant = kay.get_shader_parameter(u["name"])
+				if v != null:
+					m.set_shader_parameter(u["name"], v)
+			m.render_priority = -100 + sira
+			if kip == "gunduz":          # mevziden surun ardına bakışta kule kümeler görünsün; tül azalsın, tepe mavisi doysun
+				m.set_shader_parameter("yon_kayma", 0.80)
+				m.set_shader_parameter("sirus", 0.34)
+				for u: String in ["tepe", "orta"]:
+					m.set_shader_parameter(u, (kay.get_shader_parameter(u) as Vector3) * Vector3(0.80, 0.95, 1.10))
+			elif kip == "gece":          # bulut tabanı ufka cetvelle oturuyordu: ufuk pusu kalın, küme kenarı tüylü
+				m.set_shader_parameter("pus_boy", 8.0)
+				m.set_shader_parameter("yumusak", 0.55)
+			_gok_mal[ad] = m
+		return _gok_mal[ad]
 
 	func kis(oran: float) -> void:
 		kisik = oran
@@ -1856,9 +2089,9 @@ void fragment() {
 		l.position = yer + Vector3(0, 2.62, 0)
 		l.light_color = Color("ffbc68")
 		# topun yanındaki meşale tunç gövdeyi boydan tutar; çit boyundakiler dibindeki kişiyi yakmasın
-		l.omni_range = 13.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else 9.5
+		l.omni_range = 13.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (15.0 if yer.x > 8.0 else 9.5)      # sağ sepet duvarının ucu ve geniş köşesi kapkara kalıyordu
 		# havuz: dibi sıcak ve parlak, on adımda sönen halka; araları ay ışığının soğuk mavisinde kalır
-		l.omni_attenuation = 1.0 if yer.z > 11.0 else 2.1
+		l.omni_attenuation = 1.0 if yer.z > 11.0 else (1.5 if yer.x > 8.0 else 2.1)
 		l.set_meta("guc", 8.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (0.55 if yer.z > 11.0 else 6.0))
 		l.set_meta("base", 0.0)
 		l.light_energy = 0.0

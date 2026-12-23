@@ -65,11 +65,11 @@ def haritalar():
     sam = 0.70*sm(g2*0.6+g3*0.4,0.62,0.72)*(1-asi)*sm(np.maximum(np.abs(x)-9.5,z-9.),0.,3.)
     for px,pz,r in ((-4.7,2.6,1.6),(-3.0,6.7,1.3),(6.2,2.5,1.2),(9.4,4.6,1.8),(-9.6,3.6,2.0),(0.8,10.6,1.2)): sam = np.maximum(sam,0.90*(1-sm(np.hypot((x-px)*0.8+(z-pz)*0.35,(z-pz)*1.1)+(g2-0.5)*3.4+(g3-0.5)*1.8,r*0.05,r*1.15))*(0.30+0.70*sm(g3*0.6+g2*0.4,0.42,0.60)))      # serpinti: yuvarlak leke değil, dağılmış, seyrelen
     # is/barut: ağız önü yelpazesi (düşman yanına), falya altı, dökülmüş barut izi; kül: meşale dibi
-    r = np.hypot(x*1.15,(z+7.6)*0.72); isn = np.arctan2(x,-(z+4.6)); huz = map_coordinates(rs.random(64),[(isn/np.pi*0.5+0.5)*63],order=3,mode='nearest'); iss = 0.80*(1-sm(r+(g1-0.5)*4.2+(g2-0.5)*3.2+(huz-0.5)*4.0,0.8,5.4))*(1-sm(z,-5.6,-3.8))*(0.35+0.65*sm(g2*0.5+huz*0.5,0.34,0.66))      # ışın ışın, yama yama: düz kara levha asfalt gibi okunuyordu
+    r = np.hypot(x*1.25,(z+6.9)*0.80); isn = np.arctan2(x,-(z+4.6)); huz = map_coordinates(rs.random(64),[(isn/np.pi*0.5+0.5)*63],order=3,mode='nearest'); iss = 0.74*(1-sm(r+(g1-0.5)*1.8+(g2-0.5)*1.6+(huz-0.5)*2.4,0.3,3.0))*(1-sm(z,-6.0,-4.9))*(0.35+0.65*sm(g2*0.5+huz*0.5,0.34,0.66))      # ışın ışın, yama yama: düz kara levha asfalt gibi okunuyordu
     
     for px,pz,r0,k in ((-3.0,2.05,0.55,0.9),(-3.3,1.55,0.50,0.7),(0.95,3.3,0.8,0.6),(-0.95,3.3,0.8,0.6),(-8.62,-5.28,0.6,0.6),(8.40,-5.22,0.6,0.6),(-6.9,12.15,0.6,0.6),(6.9,12.15,0.6,0.6)): iss = np.maximum(iss,k*(1-sm(np.hypot(x-px,z-pz)+(g2-0.5)*0.8+(g3-0.5)*0.35,r0*0.2,r0)))
-    iss = np.maximum(iss,0.62*yay)                      # topun arkasında kararmış yay (geri tepme ve ağızotu isi)
-    d,_ = cizgi(N,egri([(-3.1,2.0),(-2.7,0.6),(-2.65,-1.5),(-2.2,-4.0),(-1.7,-5.1)],30),0.1,x+gx*0.5,z); iss = np.maximum(iss,0.62*np.exp(-(d/0.055)**2)*sm(g2,0.42,0.62))
+    iss = np.maximum(iss,0.40*yay)                      # topun arkasında kararmış yay (geri tepme ve ağızotu isi)
+    d,_ = cizgi(N,egri([(-3.1,2.0),(-2.7,0.6),(-2.65,-1.5),(-2.2,-4.0),(-1.7,-5.1)],30),0.1,x+gx*0.5,z); iss = np.maximum(iss,0.40*np.exp(-(d/0.055)**2)*sm(g2,0.42,0.62))
     # boya: R ezilmiş toprak (çakılı gömülmüş), G iri taş (sepet, direk ve istif dibi), B ton (0 koyu, nemli … 1 açık, tozlu)
     import batarya_yer as YR
     dos = np.hypot(np.maximum(np.abs(x)-2.47,0),np.maximum(np.maximum(z-6.55,-5.36-z),0)); is_ = 1-sm(dos+(g1-0.5)*2.6+(g2-0.5)*1.2,0.35,2.7); yn = np.full((N,N),9.)
@@ -168,7 +168,7 @@ def toprak():
         for j,(q,hh,k) in enumerate(P):
             for i in range(seg):
                 a = 2*math.pi*i/seg+(0.5*j*2*math.pi/seg); n1 = nn(math.cos(a)*1.2+o,math.sin(a)*1.2,1.0); n2 = nn(math.cos(a)*2.6+o,math.sin(a)*2.6+j,1.3,3.); gg = q*g*(1+0.75*n1) if q > 0 else q; e = 4. if rz != rx else 2.; ca,sa = math.cos(a),math.sin(a); m = (abs(ca)**e+abs(sa)**e)**(-1/e); u,v = ca*m*(rx+gg),sa*m*(rz+gg)
-                X,Z = x+u*c+v*s_,z-u*s_+v*c; Y = (yer(X,Z) if y0 is None else y0); V.append((X,Y+hh*h*(1+0.8*n2) if hh > 0 else Y-0.025,Z)); C.append((1-(1-k)*(1-ac),0.,tn))
+                X,Z = x+u*c+v*s_,z-u*s_+v*c; Y = (yer(X,Z) if y0 is None else y0); V.append((X,Y+hh*h*(1+0.8*n2) if hh > 0 else Y-0.025,Z)); C.append((1-(1-k)*(1-ac),0.,tn,min(1.,max(0.,hh*h*(1+0.8*n2)/0.04)) if hh > 0 else 0.))
         m = len(P)
         for j in range(m-1):
             for i in range(seg):
@@ -211,10 +211,11 @@ def toprak():
         for i in range(8): b = r.uniform(0,6.28); q = r.uniform(0.34,0.70); tas(sx+math.cos(b)*q,-6.5+math.sin(b)*q,r.uniform(0.04,0.11))
     def serit(P, h, g):
         """döşeme kenarına dayanmış alçak toprak şeridi: P orta çizgisi, dışa doğru iner"""
-        n = len(V); k = len(P)
+        n = len(V); k = len(P); UST = 0.080
         for i,(x,z,nx,nz) in enumerate(P):
             v1 = nn(x,z,1.7,4.); v2 = nn(x,z,0.7,9.); hh = max(0.015,h*(0.75+1.3*v1+0.9*v2)); gg = g*(1+0.8*v2); uc = min(1.,min(i,k-1-i)/2.)
-            for q,y,c_ in ((-0.10,0.95,0.55),(0.02,1.0,0.60),(0.45,0.45,0.82),(1.0,-0.3,1.)): V.append((x+nx*gg*q,hh*y*uc if y > 0 else -0.02,z+nz*gg*q)); C.append((c_,0.,0.42))
+            tas_ = (0.35+1.5*max(0.,v1+0.15)+0.8*max(0.,v2))*gg      # yer yer kalasın üstüne taşan toprak
+            for q,y,c_,ke in ((-tas_/gg,0.,0.95,0.),(-0.30*tas_/gg,1.,0.86,1.),(0.30,0.62,0.86,1.),(1.0,-0.3,1.,0.)): V.append((x+nx*gg*q,(UST+0.026*uc*(0.5+max(0.,v1+0.4)) if y == 1. else UST*0.93) if q < 0 else (max(hh,UST)*y*uc if y > 0 else -0.02),z+nz*gg*q)); C.append((c_,0.,0.42,ke*uc))
         for i in range(k-1):
             for j in range(3): a = n+i*4+j; F.append((a,a+1,a+4)); F.append((a+1,a+5,a+4))
     zz = np.arange(-5.1,6.4,0.42); serit([(2.44,z,1,0) for z in zz],0.075,0.30); serit([(-2.44,z,-1,0) for z in zz],0.075,0.30); serit([(x,6.52,0,1) for x in np.arange(-2.4,2.45,0.42)],0.065,0.32)
@@ -236,7 +237,7 @@ def toprak():
             if abs(x) > 8.2: ot(x+0.2,z,r.uniform(0.10,0.20),5)
     for ad,v,f,c,nr in (("Toprak",V,F,C,None),("Ot",OV,OF,OC,ON)):
         me = bpy.data.meshes.new(ad); me.from_pydata([tuple(C4 @ Vector(q)) for q in v],[],f); me.update(); o = bpy.data.objects.new(ad,me); bpy.context.scene.collection.objects.link(o)
-        ca = me.color_attributes.new(name="Col",type='FLOAT_COLOR',domain='POINT'); ca.data.foreach_set("color",[u for q in c for u in (*q,1.)]); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
+        ca = me.color_attributes.new(name="Col",type='FLOAT_COLOR',domain='POINT'); ca.data.foreach_set("color",[u for q in c for u in (*q,*((1.,) if len(q) < 4 else ()))]); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
         uv = me.uv_layers.new(name="UV")
         for l in me.loops: q = v[l.vertex_index]; uv.data[l.index].uv = (q[0]*0.1,q[2]*0.1)
         if ad == "Toprak":
