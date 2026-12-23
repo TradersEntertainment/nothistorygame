@@ -279,7 +279,7 @@ def tabela(t,x,y,w,h,zemin,harf="f2e6c4",boy=None,lamba_=True,kim=960,z=0.0,font
             with ic((x+q*w,y+h/2+0.04,z)): boru([(0,0,0.02),(0,kol*0.7,0.10),(0,kol,0.32),(0,kol*0.7+0.01,0.47)],0.010,DEM,7); torna([(0.02,0.05),(0.03,0.035),(0.075,-0.01),(0.095,-0.05),(0.09,-0.05),(0.03,0.02)],(0,kol*0.7-0.015,0.49),S.z.boyali("24302b",0.4,0.6),(26,0,0),18); ampul((0,kol*0.7-0.055,0.475),kim,"ffcf8e",1.7)
 HARF = {"A":(.72,[[(0,0),(.10,.32),(.20,.62),(.35,1.02),(.50,.55),(.70,-.04)],[(.06,.36),(.34,.42),(.66,.34)]]),"Y":(.62,[[(0,1.02),(.12,.74),(.30,.50)],[(.62,1.05),(.42,.62),(.28,.30),(.18,-.04)]]),
  "S":(.56,[[(.54,.86),(.40,1.0),(.18,.98),(.06,.78),(.20,.58),(.42,.44),(.50,.22),(.34,.02),(.12,.0),(.02,.12)]]),"E":(.54,[[(.54,.98),(.30,1.0),(.08,.96),(.05,.5),(.06,.04),(.30,.0),(.56,.06)],[(.07,.52),(.42,.56)]]),
- "+":(.55,[[(.03,.48),(.52,.53)],[(.29,.78),(.26,.24)]]),"M":(.84,[[(0,-.02),(.06,.55),(.12,1.0),(.26,.62),(.40,.32),(.56,.66),(.72,1.04),(.76,.5),(.82,-.03)]]),"U":(.62,[[(.04,1.0),(.03,.55),(.06,.18),(.24,.0),(.46,.08),(.56,.45),(.60,1.03)]]),
+ "+":(.66,[[(-.02,.47),(.30,.50),(.66,.55)],[(.35,.98),(.32,.52),(.29,.06)]]),"M":(.84,[[(0,-.02),(.06,.55),(.12,1.0),(.26,.62),(.40,.32),(.56,.66),(.72,1.04),(.76,.5),(.82,-.03)]]),"U":(.62,[[(.04,1.0),(.03,.55),(.06,.18),(.24,.0),(.46,.08),(.56,.45),(.60,1.03)]]),
  "R":(.60,[[(.05,-.02),(.05,.5),(.08,1.0)],[(0,.92),(.26,1.04),(.52,.90),(.46,.62),(.20,.50),(.08,.48)],[(.22,.50),(.40,.24),(.62,-.05)]]),"T":(.66,[[(0,.96),(.32,1.0),(.68,1.03)],[(.34,1.0),(.33,.5),(.29,-.02)]]),
  "K":(.60,[[(.05,1.0),(.05,.5),(.03,0)],[(.56,1.02),(.30,.66),(.08,.46)],[(.18,.54),(.38,.24),(.62,-.04)]]),"I":(.20,[[(.09,1.0),(.10,.5),(.08,0)]]),"L":(.50,[[(.07,1.0),(.05,.5),(.05,.04),(.26,.0),(.50,.05)]]),
  "Z":(.60,[[(.02,.97),(.30,1.0),(.58,1.0),(.32,.52),(.02,.04),(.30,.0),(.62,.03)]]),"N":(.66,[[(.03,-.02),(.05,.5),(.07,1.0),(.32,.52),(.58,.0),(.60,.5),(.64,1.04)]]),"G":(.64,[[(.58,.86),(.38,1.02),(.12,.86),(.02,.48),(.14,.10),(.38,-.02),(.58,.14),(.60,.44),(.36,.44)]]),
@@ -311,16 +311,18 @@ def elyazi(t,x,y,boy,mat,aci,zf,tohum=5):
         f.normal_update()
         if f.normal.z < 0: f.normal_flip()
     o = ekle(bm,mat,eksen=0,ad="elyazi"); yog(o,2.0); return o
-def kepenk(x,w,h,renk,y0=0.,z0=0.,yazi_=None,afis=0,acik=0.):
+def kepenk(x,w,h,renk,y0=0.,z0=0.,yazi_=None,afis=0,acik=0.,mal=None):
     """oluklu sarma kepenk; oluklar gerçek geometri"""
     rn = random.Random(int(abs(x)*100)+len(renk))
     with ic((x,y0,z0-0.10)):
         per = 0.095; n = int((h-0.16)/per); bm = bmesh.new(); L = []; pr = [(0.,0.),(0.16,0.),(0.30,0.016),(0.62,0.020),(0.84,0.012),(0.94,0.0)]
+        if mal:      # yakından görülen kepenk: yuvarlak oluk, sık kesit
+            pr = [(0.,0.),(0.14,0.)]+[(0.14+0.80*i/24,0.020*math.sin(math.pi*i/24)**2) for i in range(1,24)]+[(0.94,0.)]
         for i in range(n):
             for a,b in pr: L.append((0.07+acik+(i+a)*per*(h-0.16-acik)/(n*per),b))
         A = [(bm.verts.new((-w/2+0.04,y,z)),bm.verts.new((0,y,z)),bm.verts.new((w/2-0.04,y,z))) for y,z in L]
         for a,b in zip(A,A[1:]): bm.faces.new((a[0],a[1],b[1],b[0])); bm.faces.new((a[1],a[2],b[2],b[1]))
-        o = ekle(bm,S.z.oluklu2(renk),eksen=0,ad="kepenk"); keskin(o,50)
+        o = ekle(bm,mal or S.z.oluklu2(renk),eksen=0,ad="kepenk"); keskin(o,50)
         kutu((w-0.09,0.09,0.045),(0,0.045+acik,0.010),DEM,pah=0.008); [k1((0.06,h,0.09),(s*(w/2-0.03),h/2,0.02),DEM) for s in (-1,1)]; [k1((0.02,h,0.03),(s*(w/2-0.065),h/2,0.05),DEM) for s in (-1,1)]; k1((w,0.24,0.22),(0,h-0.12,0.06),S.z.boyali(renk,0.45,1.0),pah=0.02); [boru([(s*w*0.3-0.07,0.12+acik,0.03),(s*w*0.3-0.07,0.12+acik,0.065),(s*w*0.3+0.07,0.12+acik,0.065),(s*w*0.3+0.07,0.12+acik,0.03)],0.010,KRM,6,False) for s in (-1,1)]; kutu((0.10,0.12,0.05),(0,0.10+acik,0.045),KRM,pah=0.01)
         def dalga(yy):
             u = ((yy-0.07-acik)/((h-0.16-acik)/n))%1; return max(0.,[b0+(b1-b0)*(u-a0)/(a1-a0) for (a0,b0),(a1,b1) in zip(pr,pr[1:]+[(1.,0.)]) if a0 <= u <= a1][0])
@@ -334,12 +336,12 @@ def afis_(rn,w,h):
     for j in range(n):
         for i in range(n): bm.faces.new((P[j][i],P[j][i+1],P[j+1][i+1],P[j+1][i]))
     ekle(bm,S.z.kagit(c[0]),eksen=0,ad="afis"); k1((w*0.80,h*0.40,0.002),(-0.01,h*0.10,0.005),S.z.duz(c[1],0.7),pah=0); k1((w*0.70,h*0.10,0.002),(-0.01,-h*0.20,0.005),S.z.duz("15120e",0.7),pah=0); [k1((w*rn.uniform(.4,.7),h*0.022,0.002),(-0.01,-h*(0.30+0.05*q),0.005),S.z.duz("3a3428",0.7),pah=0) for q in range(3)]
-def camasir(p,L,rn,kim=None,yaz=("cfcabd","7a94ac","a8473c","c9a24a","5a6a4a","d8c4b8")):
+def camasir(p,L,rn,kim=None,yaz=("ece6d8","9ab6d0","c4513f","e2b656","ece6d8","e6cfc2")):
     """ip ve ıslak çamaşır: gömlek, çarşaf, havlu, çorap"""
     with ic(p):
         ip = lambda t: -0.05*4*t*(1-t); boru([(-L/2+L*i/8,ip(i/8),0) for i in range(9)],0.004,PVC,5,False); x = -L/2+0.12
         while x < L/2-0.35:
-            tur = rn.choice(("gomlek","havlu","havlu","corap","carsaf")); m = S.z.bez(rn.choice(yaz)); w, h = {"gomlek":(0.46,0.62),"havlu":(0.34,0.55),"corap":(0.10,0.26),"carsaf":(0.85,0.85)}[tur]; w = min(w,L/2-0.05-x); y0 = ip((x+w/2+L/2)/L)-0.01; n, k = max(4,int(w*22)), 8; bm = bmesh.new(); f = rn.uniform(0,6)
+            tur = rn.choice(("gomlek","gomlek","havlu","corap","corap")); m = S.z.bez(rn.choice(yaz)); w, h = {"gomlek":(0.46,0.62),"havlu":(0.34,0.55),"corap":(0.10,0.26),"carsaf":(0.85,0.85)}[tur]; w = min(w,L/2-0.05-x); y0 = ip((x+w/2+L/2)/L)-0.01; n, k = max(4,int(w*22)), 8; bm = bmesh.new(); f = rn.uniform(0,6)
             P = [[bm.verts.new((x+w*i/n+(0.02*math.sin(j*0.8) if tur == "gomlek" else 0),y0-h*j/k-0.02*math.sin(math.pi*i/n)*(j/k),0.035*(j/k)*math.sin(f+i*1.15+0.4*j)+0.004*j)) for i in range(n+1)] for j in range(k+1)]
             for j in range(k):
                 for i in range(n):
@@ -351,6 +353,27 @@ def oluklu2(h):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,3.,6,0.6); g1 = m.gur(w,24.,6,0.62); a = m.kar(m.ara(g,0.3,0.7), tuple(x*0.80 for x in c), tuple(min(1,x*1.1) for x in c)); ps = m.mat('MULTIPLY', m.ara(g1,0.57,0.68), m.ara(d[2],0.1,1.1,1.,0.10)); a = m.kar(ps, a, m.kar(g1,hx("4a2412"),hx("7d4422"))); iz, dip = S.z._su(m,d); a = m.kar(m.mat('MULTIPLY',iz,0.4), a, hx("1b1a18")); a = m.kar(m.mat('MULTIPLY',dip,0.6), a, hx("1e1b17")); a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.6), a, hx("0d0d0c")); return m.son(a, m.karf(ps,0.40,0.85), 0., m.gur(w,60.,3), 0.0006, bevel=0.002)
     return S.z._bir("oluklu2"+h, f)
 S.z.oluklu2 = oluklu2
+def oluklu3(h):
+    """yaşlı kepenk: oluk diplerinde kir, dikey pas akıntısı, alt kenarda kabarmış pas, silinmiş boya"""
+    def f(m):
+        w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,2.2,6,0.6); g1 = m.gur(w,5.5,8,0.66); g2 = m.gur(w,60.,4,0.6); a = m.kar(m.ara(g,0.3,0.7), tuple(x*0.62 for x in c), tuple(min(1,x*1.12) for x in c)); iz, dip = S.z._su(m,d)
+        ps = m.mat('MAXIMUM', m.ara(g1,0.585,0.66), m.mat('MULTIPLY',m.ara(iz,0.35,0.9),m.ara(g1,0.46,0.58))); a = m.kar(m.mat('MULTIPLY',ps,0.85), a, m.kar(g2,hx("4a2210"),hx("9a5426"))); a = m.kar(m.mat('MULTIPLY',iz,0.55), a, hx("2a1a12")); a = m.kar(m.mat('MULTIPLY',dip,0.7), a, hx("2a1a10")); a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.75), a, hx("0d0d0c")); return m.son(a, m.karf(ps,0.36,0.85), 0., m.gur(w,60.,3), 0.0009, bevel=0.002)
+    return S.z._bir("oluklu3"+h, f)
+def kisi(p,yaw,sac="1a1310",kaz="6a2f2a",ten="a8765a"):
+    """pencerede çay bardağıyla dışarı bakan biri: kod heykel (kapsül + elipsoit birleşimi), odanın lambası arkasında kaldığından siluet"""
+    import esya as E_
+    def govde(yap,mat,vx,ad):
+        bm = bmesh.new(); yap(bm); me = bpy.data.meshes.new(ad); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(ad,me); bpy.context.scene.collection.objects.link(o); md = o.modifiers.new("v",'REMESH'); md.mode = 'VOXEL'; md.voxel_size = vx; m2 = o.modifiers.new("y",'SMOOTH'); m2.factor = 0.5; m2.iterations = 6
+        dg = bpy.context.evaluated_depsgraph_get(); b2 = bmesh.new(); b2.from_mesh(o.evaluated_get(dg).to_mesh()); bpy.data.objects.remove(o); q = ekle(b2,mat,eksen=0,ad=ad); [setattr(f,'use_smooth',True) for f in q.data.polygons]; return q
+    K, E = E_._kapsul, E_._elips
+    with ic(p,(0,yaw,0)):
+        def kz(b):
+            E(b,(0,1.18,0),(0.165,0.26,0.105)); K(b,(-0.150,1.375,0),(0.150,1.375,0),0.062,0.062); K(b,(0,1.36,0),(0,1.47,0.012),0.062,0.052)
+            K(b,(0.180,1.365,0),(0.225,1.10,0.03),0.054,0.044); K(b,(0.225,1.10,0.03),(0.105,1.265,0.19),0.043,0.034); K(b,(-0.180,1.365,0),(-0.215,1.09,0.02),0.054,0.044); K(b,(-0.215,1.09,0.02),(-0.02,1.06,0.15),0.043,0.034)
+        def tn(b): E(b,(0,1.615,0.022),(0.073,0.100,0.088)); E(b,(0,1.560,0.050),(0.050,0.052,0.058)); K(b,(0,1.46,0.005),(0,1.55,0.012),0.047,0.045); E(b,(0,1.603,0.112),(0.012,0.020,0.016)); K(b,(0.105,1.265,0.19),(0.075,1.315,0.215),0.030,0.026); [E(b,(s*0.074,1.605,0.012),(0.012,0.028,0.018)) for s in (-1,1)]
+        def sc_(b): E(b,(0,1.650,-0.008),(0.084,0.092,0.095)); E(b,(0,1.655,-0.100),(0.045,0.045,0.040)); [E(b,(s*0.066,1.610,-0.020),(0.022,0.070,0.060)) for s in (-1,1)]
+        govde(kz,S.z.bez(kaz),0.012,"kazak"); govde(tn,S.z.duz(ten,0.55,gur=0.05),0.008,"ten"); govde(sc_,S.z.duz(sac,0.5,gur=0.2),0.008,"sac")
+        torna([(0,0),(0.020,0),(0.017,0.030),(0.024,0.072),(0.022,0.072),(0.015,0.030),(0,0.006)],(0.070,1.305,0.235),S.z.duz("8a2f16",0.08),n=14)
 def zil(x,y): k1((0.16,0.30,0.03),(x,y,0.012),ALU); [silindir(0.011,0.012,(x-0.02+0.04*(i%2),y-0.09+0.045*(i//2),0.03),KRM,(90,0,0),8,0) for i in range(8)]
 def sayac(x,y,m="c9c2ae"): k1((0.42,0.52,0.18),(x,y,0.09),S.z.boyali(m,0.45,1.2),pah=0.012); k1((0.30,0.02,0.01),(x,y+0.1,0.185),KARA); boru([(x-0.07,y+0.26,0.09),(x-0.07,y+1.0,0.06),(x-0.07,y+1.18,0.055),(x-0.07,y+1.22,0.02),(x-0.07,y+1.22,-0.03)],0.016,S.z.boyali("c79a22",0.45,1.4),8)
 def govde2(w,h,der,rn,cati=True):
@@ -457,6 +480,7 @@ def bina2(ad="bina2",w=9.0,renk="6e3b2a",sol="berber"):
         for s in (-1,1): k1((0.11,1.9-on,0.045),(x+s*0.42,y,z0+0.018+on),sv,pah=0.008)
         k1((1.02,0.12+on,0.09),(x,y+0.96,z0+0.03+on),sv,pah=0.015); k1((0.98,0.07+on,0.12),(x,y-0.93,z0+0.04+on),sv,pah=0.015)
     for k in range(2):
+        if k == 1: kisi((2.78,H0+k*HK+0.36,-0.44),42,kaz="4a2a2e",ten="8a5a40")      # aydınlık mutfak penceresinde çay içen biri
         for i,x in enumerate((-3.55,-2.65,2.65,3.55)): giyotin(x,H0+k*HK+1.6,k*8+i+1,0.,("salon","salon","mutfak","yatak")[i],0.006*(i%2))
         k1((w+0.08,0.18,0.08),(0,H0+(k+1)*HK,0.03),sv,pah=0.02)
     y0, y1 = H0+0.05, H0+2*HK-0.05; dc = [(x-0.36,x+0.36,H0+k*HK+0.75,H0+k*HK+2.45) for k in range(2) for x in (-1.45,-0.49,0.49,1.45)]

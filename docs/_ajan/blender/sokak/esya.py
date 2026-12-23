@@ -137,6 +137,11 @@ def esik():
     bt_ = z.duz("35322c",0.75,gur=0.35,kir=0.6,ol=9.); su_ = z.duz("0b0c0c",0.10,gur=0.2,kir=0.2,kab=0.0004)      # kanal: beton yanaklar, dipte su ve yaprak
     for zz,a in ((3.2505,0),(3.4095,180)): duzlem(4.40,0.115,(0,-0.0575,zz),bt_,(0,a,0))
     duzlem(4.40,0.159,(0,-0.108,3.33),su_,(-90,0,0)); [duzlem(0.159,0.115,(q,-0.0575,3.33),bt_,(0,90 if q < 0 else -90,0)) for q in (-2.2,2.2)]; yapraklar(rn,[(rn.uniform(-2.1,2.1),-0.100+0.01*rn.random(),rn.uniform(3.28,3.38)) for _ in range(26)],(0.03,0.05),False,YPR[1:3])
+    ry_, cv_ = z.boyali("3f4d48",0.45,1.5,pas=2.2), z.metal("6e7274",0.36,ok=0.2)
+    for s in (-1,1):      # C kesitli kepenk rayı: arka dil, taban, ön dil, içinde kanadın yürüdüğü kara yarık; dipte paslı ayak, cıvatalar
+        k1((0.010,2.46,0.232),(s*2.1005,1.23,3.118),ry_,pah=0.0015); k1((0.052,2.46,0.012),(s*2.082,1.23,3.008),ry_,pah=0.0015); k1((0.190,2.52,0.012),(s*2.151,1.26,3.236),ry_,pah=0.0015); k1((0.012,2.46,0.040),(s*2.062,1.23,3.024),ry_,pah=0.0015); k1((0.012,2.52,0.040),(s*2.062,1.26,3.220),ry_,pah=0.0015)
+        k1((0.004,2.44,0.060),(s*2.0945,1.22,3.105),KARA,pah=0); k1((0.075,0.012,0.262),(s*2.080,0.010,3.118),cv_,pah=0.002)
+        for y in (0.16,0.62,1.08,1.54,2.0): [silindir(0.011,0.007,(s*2.093,y,q),cv_,(0,0,90),6,0) for q in (3.052,3.176)]; silindir(0.011,0.007,(s*2.150,y,3.2445),cv_,(90,0,0),6,0)
     L = [(rn.uniform(-4.1,4.1),0.0065,rn.choice((rn.uniform(3.45,4.75),rn.gauss(3.50,0.035),rn.gauss(3.50,0.035),rn.gauss(4.70,0.03),rn.gauss(4.70,0.03)))) for i in range(74)]; yapraklar(rn,[(a,b,max(3.47,min(4.74,c))) for a,b,c in L])
     for q in (-2.6,2.9,-0.4): yapraklar(rn,[(q+rn.gauss(0,0.16),0.0065+0.010*rn.random(),4.72-abs(rn.gauss(0,0.05))) for _ in range(9)])      # bordür dibinde küçük öbekler
     yapraklar(rn,[(rn.uniform(-9,14),-0.172,5.02+abs(rn.gauss(0,0.16))) for i in range(70)])
@@ -225,8 +230,8 @@ def moped():
     grup("moped"); by = z.boyali("cfc6ac",0.28,0.9,pas=0.7); kr = z.boyali("6a1f1c",0.3,0.6); dr = z.duz("4a2616",0.42,kab=0.0008); mt = z.metal("7c8085",0.42,0.6,ok=0.15)
     A, O_ = (0,0.31,-0.56), (0,0.29,0.60); [_teker(p,0.278,0.029,KRM,32,0.03) for p in (A,O_)]
     def profil(P,gen,mat,pah=0.02):      # yan görünüş çokgeni kalınlaştırılır
-        bm = bmesh.new(); U = [bm.verts.new((gen/2,y,q)) for q,y in P]; D = [bm.verts.new((-gen/2,y,q)) for q,y in P]; bm.faces.new(U); bm.faces.new(D[::-1]); n = len(P); [bm.faces.new((U[i],D[i],D[(i+1)%n],U[(i+1)%n])) for i in range(n)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces); kit._pah(bm,pah,3); o = ekle(bm,mat,eksen=2,ad="profil"); keskin(o,40); return o
-    profil([(0.40,0.80),(0.34,0.86),(0.20,0.62),(0.04,0.545),(-0.16,0.60),(-0.30,0.68),(-0.62,0.64),(-0.68,0.57),(-0.50,0.50),(-0.22,0.44),(0.02,0.40),(0.22,0.47),(0.36,0.64)],0.115,by,0.035); profil([(0.20,0.68),(0.02,0.645),(-0.14,0.69),(-0.12,0.74),(0.08,0.77),(0.22,0.76)],0.19,kr,0.05)
+        bm = bmesh.new(); U = [bm.verts.new((gen/2,y,q)) for q,y in P]; D = [bm.verts.new((-gen/2,y,q)) for q,y in P]; bm.faces.new(U); bm.faces.new(D[::-1]); n = len(P); [bm.faces.new((U[i],D[i],D[(i+1)%n],U[(i+1)%n])) for i in range(n)]; bmesh.ops.recalc_face_normals(bm,faces=bm.faces); kit._pah(bm,pah,7); o = ekle(bm,mat,eksen=2,ad="profil"); keskin(o,40); return o
+    profil([(0.40,0.80),(0.34,0.86),(0.20,0.62),(0.04,0.545),(-0.16,0.60),(-0.30,0.68),(-0.62,0.64),(-0.68,0.57),(-0.50,0.50),(-0.22,0.44),(0.02,0.40),(0.22,0.47),(0.36,0.64)],0.115,by,0.035); profil([(0.235,0.640),(0.10,0.560),(0.00,0.545),(-0.17,0.595),(-0.19,0.665),(-0.10,0.725),(0.06,0.745),(0.21,0.735)],0.165,kr,0.045)
     boru([(0,0.90,0.335),(0,0.62,0.455)],0.028,by,12,False); [boru([(s*0.062,0.66,0.44),(s*0.066,0.48,0.51),(s*0.066,0.29,0.60)],0.017,by,9) for s in (-1,1)]; [boru([(s*0.062,0.40,0.545),(s*0.062,0.60,0.465)],0.024,KRM,10,False) for s in (-1,1)]
     for p,a0,a1,m in ((A,0.1,2.9,by),(O_,0.35,2.75,by)):      # çamurluk: dolu yarım oluk
         bm = bmesh.new(); L = []
@@ -239,8 +244,8 @@ def moped():
     kutu((0.23,0.075,0.21),(0,0.855,-0.27),dr,(4,0,0),pah=0.034,seg=4); kutu((0.13,0.065,0.17),(0,0.862,-0.13),dr,pah=0.03,seg=4); boru([(0,0.66,-0.26),(0,0.83,-0.27)],0.014,KRM,9,False)
     boru([(-0.32,1.03,0.17),(-0.26,1.05,0.24),(-0.09,0.955,0.325),(0.09,0.955,0.325),(0.26,1.05,0.24),(0.32,1.03,0.17)],0.012,KRM,9); [boru([(s*0.32,1.03,0.17),(s*0.345,1.02,0.07)],0.0175,KAUCUK,10,False) for s in (-1,1)]; [boru([(s*0.27,1.045,0.225),(s*0.31,1.03,0.23),(s*0.36,1.01,0.12)],0.0045,KRM,6) for s in (-1,1)]
     torna([(0,0.085),(0.05,0.075),(0.080,0.04),(0.086,0.0),(0.078,-0.004)],(0,0.875,0.40),by,(-90,0,0),22); torna([(0.084,0.0),(0.088,0.004),(0.084,0.010),(0.076,0.010)],(0,0.875,0.402),KRM,(90,0,0),22); torna([(0.076,0.004),(0.05,0.013),(0,0.018)],(0,0.875,0.402),z.duz("c4c8c4",0.06,kab=0.),(90,0,0),22); torna([(0,0.02),(0.028,0.02),(0.030,0.0)],(0,0.965,0.345),KRM,(25,0,0),14)
-    with ic((0,0.70,-0.60)): [boru([(x,0,0.22),(x,0,-0.20)],0.006,KRM,6,False) for x in (-0.09,-0.03,0.03,0.09)]; [boru([(-0.095,0,q),(0.095,0,q)],0.0065,KRM,6,False) for q in (0.20,0.0,-0.20)]; [boru([(s*0.09,0,-0.12),(s*0.068,-0.36,0.03)],0.0065,KRM,6,False) for s in (-1,1)]; kutu((0.08,0.05,0.03),(0,-0.10,-0.265),z.duz("8a1a14",0.12),pah=0.012); 
-    [boru([(s*0.05,0.24,-0.08),(s*0.13,0.012,-0.14),(s*0.17,0.010,-0.14)],0.010,mt,8,False) for s in (-1,1)]; k1((0.10,0.055,0.40),(0.085,0.315,-0.28),kr,pah=0.012)
+    with ic((0,0.70,-0.60)): [boru([(x,0,0.22),(x,0,-0.20)],0.006,KRM,6,False) for x in (-0.09,-0.03,0.03,0.09)]; [boru([(-0.095,0,q),(0.095,0,q)],0.0065,KRM,6,False) for q in (0.20,0.0,-0.20)]; [boru([(s*0.09,0,-0.12),(s*0.068,-0.36,0.03)],0.0065,KRM,6,False) for s in (-1,1)]; kutu((0.08,0.05,0.03),(0,-0.10,-0.265),z.duz("8a1a14",0.12),pah=0.012); boru([(0,0,-0.198),(0,-0.045,-0.245),(0,-0.10,-0.252)],0.0065,KRM,6); 
+    [boru([(s*0.05,0.24,-0.08),(s*0.13,0.012,-0.14),(s*0.17,0.010,-0.14)],0.010,mt,8,False) for s in (-1,1)]; AY_ = z.duz("a4a8a6",0.30,gur=0.1); [(boru([(s*0.05,0.235,0.02),(s*0.205,0.014,0.085)],0.0135,AY_,9,False), k1((0.060,0.010,0.050),(s*0.215,0.006,0.088),AY_,pah=0.002)) for s in (-1,1)]; k1((0.10,0.055,0.40),(0.085,0.315,-0.28),kr,pah=0.012)
 def zemin(X=57):
     """asfalt (hafif bombe), taş bordür, karo kaldırım: tek ağ, köşe renginin kırmızısı yüzey türü (0 asfalt, 0,5 karo, 1 granit). Doku dünyadan izdüşer."""
     grup("zemin"); rn = random.Random(5); G = {}
@@ -270,5 +275,5 @@ def zemin(X=57):
 S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"birikinti":birikinti,"kedi_a":lambda: kedi("kedi_a","otur","c08646","7c4a22","e8dcc8",AK_OTUR),"kedi_b":lambda: kedi("kedi_b","kivrik","b59a78","4e3a28","d8c8ac",AK_KIV,3600),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"skuter":skuter,"zemin":zemin})
 def kepenk_kapali():
     """tamirhanenin kepengi inik (yatak odasından görünen hâli): altından ışık sızar"""
-    grup("kepenk"); bina.kepenk(0,4.50,2.50,"7b8791"); o = kutu((4.3,0.014,0.02),(0,0.007,-0.02),bina.AMP,pah=0,seg=1); yak(o,955,hx("ffe2b0"),5.)
+    grup("kepenk"); bina.kepenk(0,4.50,2.50,"7b8791",mal=bina.oluklu3("7b8791")); o = kutu((4.3,0.014,0.02),(0,0.007,-0.02),bina.AMP,pah=0,seg=1); yak(o,955,hx("ffe2b0"),5.)
 S.BINA["kepenk"] = kepenk_kapali
