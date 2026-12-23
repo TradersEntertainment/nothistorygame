@@ -62,7 +62,7 @@ for s,k in ((-1,0.5),(1,1.0)):
 # bakkal poşeti: ince, buruşuk, dibi dolu
 heykel(lambda b: (elips(b,(-0.262,0.560,0.045),(0.060,0.120,0.105)),elips(b,(-0.260,0.665,0.045),(0.034,0.075,0.062)),kapsul(b,(-0.255,0.72,0.045),(-0.249,0.835,0.042),0.017,0.010)),0.008,lambda p: tuple(x*(0.86+0.3*gr((p[0]*14,p[1]*9,p[2]*14),1.)) for x in hx("d8d6ce")),0.,0.2,lambda p: 0.007*gr((p.x*24,p.y*11,p.z*24),1.)+0.004*math.sin(math.atan2(p.z-0.045,p.x+0.26)*9+p.y*20))
 # şemsiye: sekiz telli kubbe, teller arasında gergin bez içe çöker; ucu öne eğik
-Me = Matrix.Translation((0.115,1.86,0.10))@Matrix.Rotation(math.radians(9),4,'X')@Matrix.Rotation(math.radians(5),4,'Z'); R, H, TN, RN = 0.56, 0.235, 64, 12; v, f, r_ = [], [], []
+Me = Matrix.Translation((0.050,1.955,0.075))@Matrix.Rotation(math.radians(9),4,'X')@Matrix.Rotation(math.radians(5),4,'Z'); R, H, TN, RN = 0.56, 0.235, 64, 12; v, f, r_ = [], [], []
 def kub(t,u): q = 0.5-0.5*math.cos(8*t); rr = u*R*(1-0.075*q*u*u); y = H*(1-(u**2.1))-0.030*q*u*u*(1-u*0.4)*2; return Me@Vector((rr*math.cos(t),y,rr*math.sin(t)))
 for j in range(RN+1):
     for i in range(TN): v.append(tuple(kub(2*math.pi*i/TN,max(j/RN,0.002)))); r_.append(tuple(x*(1.35 if i%8 == 0 and j > 0 else 1.0)*(0.92+0.2*gr((i*0.2,j*0.4,3.),1.)) for x in hx("28505e")))

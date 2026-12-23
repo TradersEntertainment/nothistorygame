@@ -9,7 +9,7 @@ for kt in KAT:
     t = time.time(); yk, tr = kt.split("_"); bpy.ops.wm.read_factory_settings(use_empty=True); SH.AG.clear(); SH.ML.clear(); sc = bpy.context.scene; ob = SH.kur(sc,(0,10),46.,tam=True,atla=("tepe",),R_ic=60.)
     for o in ob.values():
         e = any(o.name.split(".")[0] == q for q in ESYA); z_ = -o.location.y; yan = (z_ > 10.) == (yk == "karsi")
-        if tr == "esya" and not (e and yan): o.visible_camera = False
+        if tr == "esya" and (not (e and yan) or o.name.startswith("araba")): o.visible_camera = False      # arabaların yansıması yn_oto'dan
         if tr == "cephe" and (e or not yan): o.visible_camera = False
     sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_adaptive_sampling = False; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 2; sc.cycles.sample_clamp_indirect = 3.; sc.cycles.transparent_max_bounces = 4; sc.render.film_transparent = True; sc.render.resolution_x = EN; sc.render.resolution_y = BY; st = sc.render.image_settings
     if hasattr(st,"media_type"): st.media_type = 'IMAGE'

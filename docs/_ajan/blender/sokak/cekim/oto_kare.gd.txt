@@ -1,0 +1,57 @@
+extends Node3D
+## park etmiş arabaların su yansıması için görüntüleri: her araba yola bakan yanından (4,4 m) ve iki ucundan (2 m), boy 2 m, saydam zemin → yn_oto.webp (2 sütun x 5 sıra; 672x160)
+func _ready() -> void:
+	var sm: GDScript = load("res://scripts/level/sokak_model.gd")
+	sm.kur(self)
+	var oto: Array = []
+	for y: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/g/mekan_b1/sokak/sokak2.json")).yer:
+		if str(y.ad).begins_with("araba") and oto.size() < 10:
+			oto.append(Vector3(y.p[0], y.p[1], y.p[2]))
+	var dug: Array = []
+	for o in oto:
+		dug.append(null)
+	for m: Node in find_children("*", "Node3D", true, false):
+		if not (m is GeometryInstance3D or m is Light3D):
+			continue
+		var g := m as Node3D
+		if not str(m.name).begins_with("S_cam_1"):
+			g.visible = false
+		for i in oto.size():
+			if m is MeshInstance3D and g.global_position.distance_to(oto[i]) < 0.02:
+				dug[i] = g
+	get_viewport().transparent_bg = true
+	var c := Camera3D.new()
+	c.projection = Camera3D.PROJECTION_ORTHOGONAL
+	c.size = 2.0
+	c.near = 0.05
+	add_child(c)
+	c.make_current()
+	var top := Image.create(1344, 800, false, Image.FORMAT_RGBA8)
+	for i in oto.size():
+		if dug[i] == null:
+			print("KARE araba yok ", i)
+			continue
+		dug[i].visible = true
+		var yz: float = 1.0 if oto[i].z < 10.0 else -1.0
+		var o := Vector3(oto[i].x, 0.83, oto[i].z)
+		for b in 3:
+			c.size = 2.5 if b == 0 else 2.0      # yan görüntü 4,4 m: kadraja sığsın
+			c.far = 4.0 + (1.2 if b == 0 else 2.3)
+			c.look_at_from_position(o + [Vector3(0, 0, 4.0 * yz), Vector3(4, 0, 0), Vector3(-4, 0, 0)][b], o)
+			for k in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGBA8)
+			var gm: float = 4.4 if b == 0 else 2.0
+			var pm := im.get_height() / c.size
+			var en := int(pm * gm)
+			var by := int(pm * 2.0)
+			im = im.get_region(Rect2i((im.get_width() - en) / 2, (im.get_height() - by) / 2, en, by))
+			var pw := 352 if b == 0 else 160
+			im.resize(pw, 160, Image.INTERPOLATE_LANCZOS)
+			top.blit_rect(im, Rect2i(0, 0, pw, 160), Vector2i(int(i / 5.0) * 672 + [0, 352, 512][b], (i % 5) * 160))
+		dug[i].visible = false
+	top.save_png("/root/is/w/yn4/oto.png")
+	print("KARE oto ", oto.size())
+	get_tree().quit()

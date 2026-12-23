@@ -1,0 +1,40 @@
+extends Node3D
+## yolcunun yürüyüş kareleri: 8 adım x 3 bakış (yoldan, arkadan, önden), dik izdüşüm, saydam zemin → yn_yolcu.webp (su yansıması)
+func _ready() -> void:
+	var sm: GDScript = load("res://scripts/level/sokak_model.gd")
+	var kok: Node3D = sm.kur(self)
+	var y: MeshInstance3D = null
+	for m: Node in find_children("*", "Node3D", true, false):
+		if m.name == "S_yolcu":
+			y = m
+		elif m is GeometryInstance3D or m is Light3D:
+			(m as Node3D).visible = false
+	y.visible = true
+	get_viewport().transparent_bg = true
+	var c := Camera3D.new()
+	c.projection = Camera3D.PROJECTION_ORTHOGONAL
+	c.size = 2.4
+	c.near = 0.05
+	c.far = 8.0
+	add_child(c)
+	c.make_current()
+	var top := Image.create(1024, 600, false, Image.FORMAT_RGBA8)
+	var mt: ShaderMaterial = y.material_override
+	for i in 8:
+		var x := (TAU * (float(i) + 0.5) / 8.0 - 2.0 * TAU) / 5.66          # bakkalın ışığı, adımın i. dilimi
+		mt.set_shader_parameter("yolcu", Vector4(x + 26.0, 15.42, 0.0, 140.0))
+		for b in 3:
+			var o := Vector3(x, 1.2, 15.42)
+			c.look_at_from_position(o + [Vector3(0, 0, -3), Vector3(-3, 0, 0), Vector3(3, 0, 0)][b], o)
+			for k in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGBA8)
+			var en := int(im.get_height() * 1.5 / 2.4)
+			im = im.get_region(Rect2i((im.get_width() - en) / 2, 0, en, im.get_height()))
+			im.resize(128, 200, Image.INTERPOLATE_LANCZOS)
+			top.blit_rect(im, Rect2i(0, 0, 128, 200), Vector2i(i * 128, b * 200))
+	top.save_png("/root/is/w/yn4/yolcu.png")
+	print("KARE yolcu")
+	get_tree().quit()

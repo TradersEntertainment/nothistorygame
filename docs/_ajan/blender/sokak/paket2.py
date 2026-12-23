@@ -195,7 +195,7 @@ if not AD or "yansi" in AD or "dukkan" in AD:      # dükkân kuşağının yak�
 YK = [os.environ.get("YN","/root/is/w/yn3")+"/"+q+".png" for q in ("garaj","ucp","ucn")]
 if (not AD or "yansi" in AD) and all(map(os.path.exists,YK)):      # canlı sahneden çekilen tamirhane önü ve sokağın iki ucu (yn_yaz.py)
     import subprocess; subprocess.run([sys.executable,os.path.dirname(os.path.abspath(__file__))+"/yn_yaz.py",*YK,HED]+([IC_] if os.path.exists(IC_ := os.path.dirname(YK[0])+"/ic.png") else []),check=True)
-    for q in ("yn_garaj.webp","yn_uc.webp"): imp(HED+q,DOKU%(2,"true",2,"true")); top += os.path.getsize(HED+q)
+    for q in [w_ for w_ in ("yn_garaj.webp","yn_uc.webp","yn_ic.webp","yn_yolcu.webp","yn_oto.webp") if os.path.exists(HED+w_)]: imp(HED+q,DOKU%(2,"true",2,"true")); top += os.path.getsize(HED+q)
 ESKI = HED+"sokak2.json"      # ışığı bu koşuda olmayan yer, paketteki eski katsayısını korur
 if os.path.exists(ESKI):
     e = json.load(open(ESKI)); M_.setdefault("zemin",e["mz"]); es = {q["isik"]:q for q in e["yer"] if q["isik"]}      # yer eklenip kalkabilir: ada göre eşlenir
