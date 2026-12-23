@@ -65,3 +65,14 @@ Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu,
 - **Priz kıvılcımı** (`_strip_sparks`) bilye yerine uçuş yönünde uzayan, sönen sıcak iz; sayısı ve zamanı değişmedi.
 - **Çekim yöntemi:** resmî kareler `--fixed-fps 60` ve 880 karelik çizimsiz ısınmayla çekiliyor (`kucuk/kare2.sh`). Yazılımsal GL'de tek kare saniyeler sürdüğü için kişinin duruş geçişi yarıda yakalanıyor, ayaklar çapraz görünüyordu. Oyundaki duruş bu değildir: 15 sn'lik ölçümde ayak arası 20–38 cm, hiç çaprazlanmıyor.
 - **Doku atlası:** boru ve torna parçaları kendi şeridiyle açılır (`kit.py: kuv`), görünmeyen büyük yüzler atılır, boş yer en yakın renkle doldurulur. Sıklık (ortanca px/m): makine 354 → 534, sol eşya 353 → 424, sağ eşya 328 → 415, ön duvar 462 → 522.
+
+## Tur 5'te eklenenler (23 Aralık, öğle)
+- **Kişi ışığı:** `TezgahKisi` ve `MakineKisi`'nin rengi yumuşatıldı (turuncu ve yeşil lekeler bunlardandı), makinenin payı 5,0 → 3,2; oyuncunun yanından göz hizasında zayıf bir dolgu eklendi (`DolguKisi`). Üçünün de gölge haritası yok, yakadaki kırık gölge bu yüzden 0. Kişi modeli ve yüz dokusu değişmedi.
+- **Ayak altı lekesi:** `TEMAS` 0,72 → 0,50; eşyanınki 0,72, yönlü gövde gölgesi 0,66 ile çarpılır (yalnız garajdayken).
+- **Başıboş beyaz pikseller:** göz, yüzey ve lamba aynı doğruya düşünce `pow`'un tabanı eksiye geçiyordu; iki yerde taban 0–1'e kıstırıldı.
+- **Zekâ küpü:** çıkartmaları ters sarımlı, arka yüz elenince küp simsiyah çiziliyordu; duran eşyanın gölgelendiricisi iki yüzü de çizer. Koli bandının ucu duvara döndü, çakmak küçüldü (yalnız görünüş).
+- **Delikli kepenk:** deliğin içi boşluk sayılır, ışığı sokak lambasına yakınlığa ve deliğe göre değişir, altıda biri tıkalıdır; yerdeki iz ve havadaki demet aynı delikleri izler (`delik_pay`).
+- **Eşik ışığı:** sokak lambasının yanı sıcak, öteki uç serin ve loş.
+- **Halkalar:** pah gerçek geometri, normal dokusu kapalı (`kabart_guc` 0); üstte elektrotla, altta göbekle halka arasında titreyen ark (`_ark`).
+- **Çekim:** `oyuncu` ve `hikmet` karelerinde Hikmet oyundaki bir konuşma anında durur (bölüm 3, `D3_H_17`: oyuncuya bakar, planlı el hareketi). `JEST=0` eski bekleme duruşunu çeker. Yeri ve kamera aynı.
+- **Blender:** vantilatör kanadı krem boya, raf dikmesinde seyrek aşınma, okunur koli yazıları, panelde iri yazılar ve bombeli lambalar, kepenk yarığında fırça fitil, kutuda üretici levhası, sağ sövede emaye uyarı, yerde tebeşir kutusu ve yarım kalmış iş (tornavida, somun, vida), raf duvarına serin ve sıcak iki zayıf dolgu lambası (`isik.py`, listenin sonunda).
