@@ -37,3 +37,24 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Kök · bilek ve ön kol düzeltmesi hız sınırlı söner; ağırlık 0,2 sn'de sıfıra inince döngü kalan düzeltmeyi (14,5°) tek karede bırakıyordu
 - Düzeltme · çıkış, sınırlayıcının kalanını da bekler (`_duz_kalan`, `GDERI_DUZKALAN0=1` eskisi)
 - Ölçü · fatih sol bilek 13,8 → 3,4° · nihat2 sağ bilek 14,5 → 2,1° (hikmet, yeniçeri ≤ 3,6°)
+
+### 5.4 paltosunda el ve öbür işler (kapandı)
+- Kök 1 · yürüyüş dalı kolları doğrudan yazıyor, iş pozu en hızlı adımla başlıyordu · `Rig._dvr_basla/_dvr_uygula/_is_k` (`GDERI_POZDEVIR0`): yürüyüşe girerken bırakılan pozdan 0,4 sn'de devralınır
+- Kök 2 · yürürken iş verilince bilek düzeltmesi bir karede siliniyordu · söner (`GDERI_ISSON0`)
+- Ölçü (sen=isli, nihat2/fatih/cengiz, derece/kare) · yürüyüş başı el 23 → 7 · iş verilmesi bilek 33 → 4 · durma ön kol 18 → 9
+- Aynı kusur öbür işlerde (tabanda da var) · yük, itme, çekiç: işin el hedefi bir karede açılıp kapanıyordu, erim sınırını 1 mm aşan el IK'den açılara dönüyordu · bırakma karışımı işlere bağlandı, erim sınırı sürekli (`GDERI_BKIS0`) · yük bırakma 88 → 8, yük alma 58 → 12, çekiç başı 77 → 24
+
+### Aramada bulunan bacak kusurları (tabanda da var, kapandı)
+- Durunca öndeki diz bir karede geriye kırılıyordu (nihat2 57°/44 cm) · diz yönü klibin bütün bacağından alınır (`_diz_yon`, `GDERI_DIZYON0`) · 57 → 13°
+- Duran Fatih'in geride kalan ayağı tek karede 54° düzleniyordu · topuk kalkışının üst sınırı aşılınca eğim korunur, adım görünen yerinden başlar (`GDERI_ADIMGOR0`) · 54 → 6°
+- Yürüyüş başında baldır kendi ekseninde 15-35° dönüyordu · bacağın dayanak pozu duruş ile klip arasında 0,4 sn'de karışır (`GDERI_DURGEC0`) · 35 → 13°
+- Yeni yürüyüşün ilk karesinde ayak eski yürüyüşün yönüne dönüyordu (25°) · kilit yönü yürüyüş başında unutulur · 25 → 12°
+
+## İş 3 test (agiz43 + durus43 + kolel43)
+- Üç birleşme arka arkaya yapıldı, testler üçünün üstünde bir kez koştu (her birinin ardından ayrı koşu yapılmadı)
+- 14:25 · PARSECHECK PASS 413, ortak 6 · 0372e28c'de 26, 13:city, 31o, 12:nihat, 37o, 3: hepsi PASS, SCRIPT ERROR 0, denetim 0
+
+## İş 1 (onarımın bölüm testleri)
+- 23 koşunun 23'ü temiz (PASS, SCRIPT ERROR 0, denetim 0): 3, 10a, 12:nihat, 13:city, 17, 20, 21o, 22, 23, 26, 26:hold, 26:hold_lose, 26o, 26o:lose, 28o, 31o, 31o:late, 32o, 36b, 37o, 39o, 39o:late, 43o
+- 26 yedek bölük aralığı (E_yedek, 45 cm'den yakın çift): taban 0, onarım 0 · en yakın çift 0,52 m → 0,53 m
+- 31o evde süre biterse: ip elden gider, çocuk yerde görünür, kilit 0

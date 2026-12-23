@@ -825,6 +825,8 @@ static var FX3E_BIRAK := not OS.has_environment("GDERI_FX3E0") and not OS.has_en
 const BK_HIZ := 0.36
 const BK_SURE := Vector2(0.18, 0.6)
 const BK_YOL := 0.012
+const ERIM_PAY := 0.3
+static var _bkis0 := OS.has_environment("GDERI_BKIS0")
 var _bk := {}      # yan → {w, sure, q: {kemik: hedef}, p0/p1: {parmak: dönüş}}
 
 func _bk_suruyor() -> bool:
@@ -6500,7 +6502,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -7705,7 +7707,10 @@ func _son_ic() -> void:
 							g2 = _bagdas_ayak(z["yan"] == "l", bt.normalized(), yk, d[2]).slerp(g2, 1.0 - smoothstep(0.3, 0.8, cokus))
 		var kem: Array = z["kem"]
 		var uzat := 1.0
-		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or (hdf - (z["s"] as Vector3)).length() <= z["a"] + z["b"]):
+		# Erimin dışındaki el hedefi: kol tek karede IK'den bebeğin açılarına (ya da tersine) dönünce ön kol 40-55° sıçrıyordu
+		# (iterken, yük alırken el tam erim sınırında). Sınırın ERIM_PAY ötesine dek düz kol hedefe bakar, açılara yumuşak geçer
+		var erim_o: float = (hdf - (z["s"] as Vector3)).length() / float(z["a"] + z["b"]) if hdf != Vector3.INF else 9.0
+		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or erim_o <= (1.0 if _bkis0 else 1.0 + ERIM_PAY)):
 			# Eşya kolun eriminin dışında (asılı kova, buhurdan): kol en çok %18 uzar (el eşyadan kopmasın; konumla, kalınlaşmaz)
 			if esya:
 				uzat = clampf((hdf - (z["s"] as Vector3)).length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
@@ -7713,6 +7718,9 @@ func _son_ic() -> void:
 			if esya:
 				z["hedef_w"] = skel.global_transform * hdf
 				z["ik_arg"] = [g0, g1, hdf, uzat, pole, g2]
+			elif z["tur"] == "kol" and erim_o > 1.0:
+				var we := 1.0 - smoothstep(1.0, 1.0 + ERIM_PAY, erim_o)
+				sonuc = [g0.slerp(sonuc[0], we), g1.slerp(sonuc[1], we)]
 			g0 = sonuc[0]
 			g1 = sonuc[1]
 		z["ik_bu"] = hdf != Vector3.INF and esya
@@ -7737,6 +7745,13 @@ func _son_ic() -> void:
 			_el_karis(z, kem, hedef)
 			if bk_once and not z["ik_bu"]:
 				_bk_basla(z, g0, g1, wk)
+			# İşin el hedefi (yük, kürek, uzanma) açılırken ve kapanırken de: kol tek karede bebeğin açısından hedefe 45-55°,
+			# bırakınca 30-88° dönüyordu. GDERI_BKIS0=1: eskisi
+			var is_ik := 2 if z["ik_bu"] else (1 if z["ik_var"] else 0)
+			if not _bkis0 and is_ik < 2 and int(z.get("ik_is", is_ik)) + is_ik == 1:
+				z["bk_p"] = {}
+				_bk_basla(z, g0, g1, wk)
+			z["ik_is"] = is_ik
 	# Zincir dışı kemikler (omurga, köprücük, bükülme kemikleri) dinlenmeye: tam katman 2'de yalnız bir kez (animasyon
 	# yazmadıkça yerinde kalırlar)
 	if w < 1.0 or not _rest_yazildi or _wa > 0.0:
@@ -9311,6 +9326,9 @@ func _fxd_onde(katman1: bool) -> void:
 		skel.set_bone_pose_rotation(e[0], e[1])
 
 
+## GDERI_ISSON0=1: işe girince kol düzeltmesi hemen silinir (eskisi)
+static var _isson0 := OS.has_environment("GDERI_ISSON0")
+
 func _kol_sark3(katman1: bool) -> void:
 	_fxd_parmak()
 	if _sark_yok:
@@ -9324,7 +9342,9 @@ func _kol_sark3(katman1: bool) -> void:
 	_fxd_sark_k1 = katman1
 	# İş, okuma, koltuk altı: eskisi gibi hemen kapalı (atlı dizgin ve okuma tutuşu birebir); gövde tepkisi (eğilme, baş
 	# sallama) kolları tutmaz (17e 04, 19)
-	if rig.activity != "" or rig.tuck_l or rig._held_read:
+	# Yürürken iş verilince kalan düzeltme tek karede silinmez, tepkideki gibi söner (paltosuna el sokan: bilek 24-33°)
+	var is_son: bool = not _isson0 and rig.activity != "" and not rig.tuck_l and not rig._held_read and not _sark_dur.is_empty()
+	if (rig.activity != "" or rig.tuck_l or rig._held_read) and not is_son:
 		_sark_w = 0.0
 		_bilek_w = 0.0
 		_sark_dur.clear()
@@ -9337,8 +9357,8 @@ func _kol_sark3(katman1: bool) -> void:
 		_fid_t = _sark_saat
 	_fid_son = fl
 	var kipir := fl > 0.0 and (_kipir_eski or _sark_saat - _fid_t <= FID_DONUK_T)
-	var kapali := rig.lock - rig.emote_govde > 0 or (not katman1 and kipir) or (katman1 and _anim in KOL_SERBEST)
-	var bkapali := kapali if _bilek_eski else rig.lock - rig.emote_govde > 0 or (katman1 and _anim in KOL_SERBEST)
+	var kapali := is_son or rig.lock - rig.emote_govde > 0 or (not katman1 and kipir) or (katman1 and _anim in KOL_SERBEST)
+	var bkapali := kapali if _bilek_eski else is_son or rig.lock - rig.emote_govde > 0 or (katman1 and _anim in KOL_SERBEST)
 	if kapali or not _sark_rampa:
 		_sark_w = 0.0 if kapali else 1.0
 	else:
@@ -9384,7 +9404,9 @@ func _kol_sark3(katman1: bool) -> void:
 		# Eldeki eşya; katman 2'de IK hedefi (uzanma, eşya, gösterme, dizgin): dokunulmaz. Katman 1'de IK yok: ik_var son katman
 		# 2 yazımından kalmış olabilir (Vlad yontmadan kalkınca kolları açık kalıyordu). ev1: eşyayı alırken uzanan kola
 		# (Person.reach_to, esya yok) dokunuluyordu, okuma tutuşu (run.sh nihat form sağ el) bundan iz taşıyordu
-		if rig._holding[0 if z["yan"] == "l" else 1] or (not katman1 and z.get("ik_var", false)):
+		# Eşyasız el hedefi (iş, uzanma) yeni açıldıysa kalan düzeltme tek karede silinmez, söner (bilek 19-28°)
+		var ik_son: bool = not katman1 and z.get("ik_var", false)
+		if rig._holding[0 if z["yan"] == "l" else 1] or (ik_son and (_isson0 or z.get("ik_bu", false) or not _sark_dur.has(y))):
 			_sark_dur.erase(y)
 			continue
 		var g0 := skel.get_bone_global_pose(kem[0])
@@ -9413,13 +9435,14 @@ func _kol_sark3(katman1: bool) -> void:
 		# bükük; stüdyo (kol_olc yuru=1.5,3.4 konus=3,6) nihat2 jl 0,93-0,97'de R abd +12,4..+12,9°, dirsek 80-85° (aynı
 		# jest w2 = 1'de -16..-21°, 100-108°). GDERI_FXA0=1: eskisi (_w2)
 		var jw := 0.0 if katman1 else minf(rig.jest_agirlik(z["yan"]), 1.0) * clampf(_w2 if _fxa0 else _w2k, 0.0, 1.0)
-		var gerek := (1.0 - jw) * _sark_w * kol_g
-		var gerek_f := (1.0 - jw) * _sark_wf * kol_g      # W19 FX-A: r1 ve salınım (yukarıda _sark_wf)
+		var ikk := 0.0 if ik_son else 1.0
+		var gerek := (1.0 - jw) * _sark_w * kol_g * ikk
+		var gerek_f := (1.0 - jw) * _sark_wf * kol_g * ikk      # W19 FX-A: r1 ve salınım (yukarıda _sark_wf)
 		# Bilek: katman 1'de tam; katman 2'de jest dışı payı (jest elini _jest_sapma düzeltir). Karışımda (0 < w2 < 1) anim pozu
 		# ham bileği getiriyordu: ev1 jest bileği tepeleri konuşma başı/sonu geçişinde (azap L rud -34 / flx -19, |bsap| 31°)
 		# Katman 2'de jest payı da (jest bileği _jest_sapma ile zaten 0 ± 2°: burada BILEK_PAY içinde, dokunulmuyor): konuşma
 		# başı/sonu geçişinde (jw 0,5-0,8) ham klip bileği (1 - w2) payıyla geliyor, (1 - jw) ağırlıkla azap L |bsap| 30,6°'ydi
-		var gb := _bilek_w * kol_g * (1.0 if katman1 or _bilek_k2 else 0.0)
+		var gb := _bilek_w * kol_g * (1.0 if katman1 or _bilek_k2 else 0.0) * ikk
 		var dur: Array = _sark_dur.get(y, [])
 		var sur := not dur.is_empty() and kare - int(dur[3]) <= 12
 		if gerek <= 0.0 and gb <= 0.0 and gerek_f <= 0.0 and (not sur or (absf(float(dur[1])) < 1e-4 and (dur.size() < 16 or absf(float(dur[14])) < 1e-4))) \

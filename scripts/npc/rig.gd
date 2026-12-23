@@ -2224,6 +2224,54 @@ func _fit_arm_shield() -> void:
 	arm_shield.transform = Transform3D(Basis(Vector3.UP.cross(o), Vector3.UP, o), Vector3(0, -0.17, 0) + o * ARM_SHIELD_GAP)
 
 
+## POZDAN YÜRÜYÜŞE / İŞE GEÇİŞ (paltosunda el yürümeye başlayan: iki kol tek karede 11-21°, el 23°): yürüyüş dalı kolları doğrudan
+## yazar, iş pozu ise ilk karede en hızlı (k) başlar. Yürüyüşe girerken dört kol pivotu bıraktığı pozdan DEVIR_T'de devralınır;
+## işe yürürken ya da boş dururken girilince yazım ağırlığı DEVIR_T / 2'de açılır (hızlı dövüş ve düşme pozları hariç).
+## GDERI_POZDEVIR0=1: eskisi
+static var _pozdevir0 := OS.has_environment("GDERI_POZDEVIR0")
+const DEVIR_T := 0.4
+const DEVIR_HIZLI := ["thrust_a", "thrust_b", "throw_down", "fall", "dead", "leap", "run_a", "run_b", "climb_a", "climb_b"]
+var _dal := 0              # son karede yazan dal (0 yok, 1 yürüyüş, 2 iş, 3 öbürleri)
+var _dvr_t := 9.0          # yürüyüşe girişten beri (sn)
+var _dvr_q: Array = []
+var _is_t := 9.0           # işe girişten beri (sn)
+
+func _dvr_pivlar() -> Array:
+	return [arm_l, arm_r, elbow_l, elbow_r]
+
+func _dvr_basla() -> void:
+	if _pozdevir0:
+		return
+	if _dal > 1:
+		_dvr_t = 0.0
+		_dvr_q.clear()
+		for n: Node3D in _dvr_pivlar():
+			_dvr_q.append(n.quaternion if n != null else Quaternion.IDENTITY)
+	_dal = 1
+
+func _dvr_uygula() -> void:
+	if _dvr_t >= DEVIR_T:
+		return
+	_dvr_t += _dt
+	var w := 1.0 - smoothstep(0.0, 1.0, clampf(_dvr_t / DEVIR_T, 0.0, 1.0))
+	if w <= 0.0:
+		return
+	var i := 0
+	for n: Node3D in _dvr_pivlar():
+		if n != null:
+			n.quaternion = n.quaternion.slerp(_dvr_q[i], w)
+		i += 1
+
+func _is_k(k: float) -> float:
+	if _pozdevir0:
+		return k
+	if _dal != 2:
+		_is_t = 0.0 if _dal != 0 and not activity in DEVIR_HIZLI else 9.0
+		_dal = 2
+	_is_t += _dt
+	return k * clampf(0.15 + _is_t / (DEVIR_T * 0.5), 0.0, 1.0)
+
+
 func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	_t += delta
 	_dt = delta
@@ -2306,6 +2354,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		faz_hiz = kadans(speed)
 		_walk_phase += delta * faz_hiz
 		yuruyor = true
+		_dvr_basla()
 		var amp := clampf(speed / 3.0, 0.35, 1.0)
 		var run := clampf((speed - 3.2) / 2.0, 0.0, 1.0)
 		var sw := sin(_walk_phase)
@@ -2363,9 +2412,12 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			_push_arms(k)
 		_shield_arms(k)
 		_beam_arm(k)
+		_dvr_uygula()
 		return
-	if activity != "" and _activity(delta, talking, k):
+	if activity != "" and _activity(delta, talking, _is_k(k)):
 		return
+	if activity == "":
+		_dal = 3
 	# Durunca bacaklar toplanır, beden dikleşir; nefes (oturanlarda oturuş korunur)
 	if not activity in ["sit", "sit_ground", "write", "row", "ride", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]:
 		# Ağırlık aktarma: yavaşça bir bacağa yüklenir, öbür diz hafif bükülür
