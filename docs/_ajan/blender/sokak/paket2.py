@@ -148,7 +148,7 @@ for y in YR.Y:
     bos = A.sum(-1) < 1e-6; A = genislet(A,bos); B = genislet(B,bos); top += dok(Image.fromarray(kod(A,M)),f"is_{ad}_a.webp",2,"true",2,88)+dok(Image.fromarray((np.clip(B,0,1)*255+0.5).astype(np.uint8)).resize((A.shape[1]//(2 if A.shape[0] >= 1024 else 1),)*2,Image.BOX),f"is_{ad}_b.webp",2,"false",2,84)
 if not AD or "zemin_doku" in AD:
     for a in ("asfalt","karo"): top += dok(Image.open(O+f"z_{a}_renk.png"),f"z_{a}_renk.jpg",2,"false",2,88)+dok(Image.open(O+f"z_{a}_nh.png"),f"z_{a}_nh.jpg",2,"true",2,88)
-    top += dok(Image.open(O+"z_harita.png"),"z_harita.jpg",2,"true",2,94); top += dok(Image.open(O+"z_catlak.png"),"z_catlak.png",2,"true",2,0)
+    top += dok(Image.open(O+"z_harita.png"),"z_harita.jpg",2,"true",2,96); top += dok(Image.open(O+"z_catlak.png"),"z_catlak.png",2,"true",2,0)
 if os.path.exists(O+"is_zemin.npz"):
     A = np.load(O+"is_zemin.npz")["A"].astype(np.float32); M_["zemin"] = float(np.clip(np.percentile(A,99.9),1.,8.))
     if not AD or "isik" in AD or "zemin_isik" in AD: top += dok(Image.fromarray(kod(A,M_["zemin"])),"is_zemin.webp",2,"true",2,92)      # v = z artar

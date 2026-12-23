@@ -44,7 +44,8 @@ def pis(ad, tip, spp, uc=None):
         elif uc: nt.links.new(nt.nodes["P_"+uc].outputs[0], ck.inputs[0])
         else: nt.links.new(nt.nodes["BSDF"].outputs[0], ck.inputs[0])
     sc.cycles.samples = spp; bpy.ops.object.bake(type=tip); im.filepath_raw = f"{OUT}/{G}_{ad}.png"; im.file_format = 'PNG'; im.save(); print("PIS", G, ad, round(time.time()-t), flush=True); return im
-SP = int(os.environ.get("SPP","4")); renk = pis("renk",'EMIT',SP,"renk"); pis("orm",'EMIT',SP,"orm"); pis("normal",'NORMAL',max(3,SP-1))
+SP = int(os.environ.get("SPP","4")); renk = pis("renk",'EMIT',SP,"renk")
+if not os.environ.get("YALNIZ_RENK"): pis("orm",'EMIT',SP,"orm"); pis("normal",'NORMAL',max(3,SP-1))      # YALNIZ_RENK=1: değişmeyen grup, yalnız ışık hesabında komşu olacak
 for x in ("loc","rnd","yog"):
     if x in me.attributes: me.attributes.remove(me.attributes[x])
 m = bpy.data.materials.new("m_"+G); nt = m.node_tree; b = nt.nodes["Principled BSDF"]; n = nt.nodes.new("ShaderNodeTexImage"); n.image = renk; nt.links.new(n.outputs[0], b.inputs["Base Color"]); disa(o, G, m)
