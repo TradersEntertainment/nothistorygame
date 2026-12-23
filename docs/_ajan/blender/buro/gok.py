@@ -1,7 +1,7 @@
 # gok.py <hedef dizin> : pencerenin arkası. bulut.py'nin üç boyutlu bulutlarından iki doku kurar (elde yazılmış yerleşim, hazır görsel yok):
 #   pencere_gok.jpg  4096x1126 : gök resmi, x -2..2, y -0,35..0,75 (gölgelendiricinin gök koordinatı), yanları birbirine eklenir
 #   pencere_deniz.png 2048x640 : bulut denizi şeridi (RGBA), yanları eklenir; adaların altında ve uzakta iki kademede kullanılır
-import sys, numpy as np, random; from PIL import Image; from scipy.ndimage import gaussian_filter as G, zoom
+import sys, numpy as np, random; from PIL import Image; from scipy.ndimage import gaussian_filter as G, map_coordinates
 O = "/root/is/blender/buro/out/"; H = sys.argv[1]
 def oku(i):
     import OpenImageIO as oi
@@ -27,7 +27,7 @@ def koy(T, b, x, y, en, ayna=False, sis=0., sisr=None, alt=0.35, guc=1.0, boya=N
     T[np.ix_(Y[ok],X)] = R
 def gurultu(h, w, L, t):      # yanları eklenen yumuşak gürültü. L: (dikey göz, yatay göz, pay)
     r = np.random.default_rng(t); s = 0
-    for a,b,p in L: g = r.standard_normal((a+3,b)); g = np.concatenate([g,g[:,:3]],1); z = zoom(g,(h/a,w/b),order=3)[:h,:w]; s = s+z*p
+    for a,b,p in L: g = r.standard_normal((a+4,b)); g = np.concatenate([g[:,-4:],g,g[:,:4]],1); s = s+map_coordinates(g,np.meshgrid(np.arange(h)*a/h+2,np.arange(w)*b/w+4,indexing="ij"),order=3,mode="nearest")*p
     return s
 # ------------------------------------------------------------------ gök
 w, h = 4096, 1126; px = w/4.; X = (np.arange(w)+.5)/px-2; Y = 0.75-(np.arange(h)+.5)/px; X, Y = np.meshgrid(X.astype(np.float32),Y.astype(np.float32)); gx, gy = 0.60, 0.034      # güneş

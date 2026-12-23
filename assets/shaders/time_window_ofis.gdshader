@@ -170,6 +170,7 @@ vec3 deniz_layer(vec3 col, vec2 L, float en, float ust, float kay, float sis, ve
 	vec2 uv = vec2(L.x / en + kay, 0.5156 - (L.y - ust) / (en * 0.3125));
 	vec4 a = texture(deniz, vec2(uv.x, clamp(uv.y, 0.004, 0.996)));
 	a.a *= smoothstep(0.0, 0.06, uv.y);
+	a.rgb = mix(a.rgb, vec3(0.105, 0.045, 0.125), smoothstep(0.80, 0.98, uv.y));      // şeridin altı: dipteki gölge
 	return mix(col, mix(a.rgb * boya, hava, sis), a.a);
 }
 

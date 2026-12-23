@@ -8,6 +8,10 @@ const A := {
 	"masa": [Vector3(-0.35, 1.62, 3.0), Vector3(0.15, 0.8, 4.35), 62.0],
 	"geri": [Vector3(-1.9, 1.62, 5.4), Vector3(0.9, 1.0, 0.0), 75.0],
 	# yakın planlar (yalnız benim denetimim için)
+	"y_cam_orta": [Vector3(1.9, 1.62, 3.0), Vector3(3.38, 1.62, 3.0), 75.0],
+	"y_cam_sag": [Vector3(2.0, 1.62, 2.1), Vector3(3.38, 1.55, 3.7), 75.0],
+	"y_cam_sol": [Vector3(2.0, 1.62, 4.0), Vector3(3.38, 1.60, 2.4), 75.0],
+	"y_cam_masa": [Vector3(0.9, 1.35, 4.9), Vector3(3.38, 1.60, 2.9), 60.0],
 	"y_minder": [Vector3(1.75, 1.25, 2.2), Vector3(2.75, 0.55, 3.0), 55.0],
 	"y_portmanto": [Vector3(1.05, 1.45, 1.75), Vector3(2.45, 1.05, 0.45), 55.0],
 	"y_perde": [Vector3(1.9, 1.45, 3.9), Vector3(2.9, 1.2, 4.75), 50.0],
