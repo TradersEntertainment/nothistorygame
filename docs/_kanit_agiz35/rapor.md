@@ -1,5 +1,7 @@
 # G35 rapor: gerçek ağız (22 Aralık)
 
+> **Bu rapor 22 Aralık hâlidir (eski ışık).** Yeni ışıktaki puanlar, kusurlar ve devir: `durum.md`'nin başı.
+
 ## Sonuç
 
 Yedi yüze (Hikmet, Nihat, Fatih, Tolga, Theodoros, İmparator, Giustiniani) Blender'da kodla modellenmiş gerçek ağız takıldı:

@@ -1,4 +1,93 @@
-# G35 durum: SÜRÜYOR (3. tur, yeni ışık, dal `wip/agiz43`)
+# G35 durum: DURDURULDU (23 Aralık 19:20 UTC, `DUR.md`; 27 Aralık 20:00 TR'ye kadar), dal `wip/agiz43`
+
+**Dalda `DEVAM.md` görünmeden yeni iş yok. Sürdüren önce dalı çeksin.** Bu bölüm tek başına yeter; altındaki tablo günlüktür.
+
+## Nerede kaldı
+
+- Oyun hâli: s30 betikleri + s30 GLB'leri; s30'dan (kayıt `0ce36376`) sonra oyunda yalnız dört GLB değişti: **nihat2, urban, kadri, theodoros**.
+  Ana oturumun kuralı: s30'dan sonra yalnız kusurlu yüzlerin GLB'si değişir, betik değişmez. Hikmet yakın **geçti ve dondu** (`hikmet.glb`'ye dokunma).
+- Son yapılan: Nihat'ın burun yanındaki köşeli yama kenarı düzeltildi ve puanlandı. Kadri yeni GLB'si çekildi, **puanlanmadı** (`kare/t33/kadri.jpg`,
+  `kadri_u_once_sonra.jpg`: üst eski "u", alt yeni). Theodoros yeni GLB'si ("ü" halkası kalın) içeride ama **oyunda hiç çekilmedi, puanlanmadı**.
+- **YARIM:** `tools/agiz35/ayar.json` içindeki `urban`, depodaki `urban.glb`'den bir adım ileride (dudak daha az turuncu, sakal teli yumuşak, bıyık üst dudağa
+  biniyor). Duran karede belirgin iyi: `kare/t33/urban_duran_yarim.jpg` (üst depodaki, alt yeni ayar). GLB'si üretilmedi.
+
+## Sıradaki üç adım
+
+Hazırlık: yardımcı betikler `docs/_kanit_agiz35/araclar43/` içinde. Hepsi `SP=/tmp/claude-0/s/980901168020/scratchpad` yolunu varsayar; klasörü oraya kopyala
+(ya da yolu değiştir). Python `/opt/bvenv/bin/python` (Blender'ın `bpy`'si, numpy, scipy, PIL). Çekim projeleri deponun yanında durur: `/home/user/once` (eski ağız,
+`once_kur.sh`) ve `/home/user/y13` (depo kopyası: `cp -al` ile aynı biçimde kurulur, sonra `kopya.sh <model…>` betikleri ve yüzleri yazar). Eski ağızlı GLB'ler git
+geçmişinde: 11 yüz `134cf1aa`; yedi ana yüz (hikmet, nihat2, fatih, tolga2, theodoros, imparator, giustiniani2) `4be51ff3` kaydında.
+
+1. **Urban'ı üret, içe al, çek:** `bash $SP/uret.sh urban` → `bash $SP/ithal3.sh urban` →
+   `KAPA=1 SURE=1500 bash $SP/parti.sh $SP/istek4 $SP/k/s34 /home/user/y13 urban:yakin`. Üretimden sonra
+   `git diff scripts/npc/g_deri_yuz_yama_veri.gd` boş olmalı (doluysa betik değişmiş demektir: geri al, ana oturuma sor).
+2. **Theodoros ve Nihat'ı yeni GLB ile çek:** `KAPA=1 SURE=1500 bash $SP/parti.sh $SP/istek $SP/k/s34 /home/user/y13 theodoros:oyun theodoros:yakin nihat3:oyun nihat:yakin`
+   (Theodoros ~4,7 GB, ~10 dk; İmparator ~7 GB, tek başına koşulur).
+3. **Kör tur:** `S=$SP/k/s34 bash $SP/turkur.sh t34a 34001 urban:yakin kadri:yakin theodoros:oyun nihat:yakin nihat3:oyun` → iki taze eleştirmene `$SP/t/t34a/gorev1.txt` ve
+   `gorev2.txt` (yalnız o dosyayı ve içindeki resimleri açsınlar) → `python3 $SP/puanla.py t34a` (stdin: `1`, `KOD a b c` satırları, `2`, …) → `/opt/bvenv/bin/python $SP/puan.py t34a`
+   → `/opt/bvenv/bin/python tests/_agiz35/kare_ver.py $SP/t/t34a docs/_kanit_agiz35/kare/t34`. Nihat bir kez daha tam 8 alırsa o da donar. "Önce" kareleri kapla birlikte
+   silinmiş olabilir: `/home/user/once` ile aynı adlar yeniden çekilir (`… $SP/k/once /home/user/once <ad:kip>`).
+
+Sonra: Zağanos ("o"da dudak çevresinde kızıl hale; `dudak_yum`), Hüseyin (bıyık ağız köşesini örtüyor), Fatih oyuncu, Tolga oyuncu; Giustiniani'nin sesli videosu (`kon.sh giustiniani`);
+Nihat videosu yeni GLB ile (`kon.sh nihat`); `rapor.md`'nin yeni bölümü (içeriği bu bölümdür).
+
+## Karar bekleyen
+
+`s31_kapali_dudak_oneri.diff` (`scripts/npc/g_deri_yuz_yama.gd`): güneş altında uzaktan üst dudağa çizilen koyu çizgi ağız kapalıyken de duruyor, "m" yarı açık okunuyor. Öneri çizgiyi ağız
+açıklığına bağlar. Ölçülen: İmparator oyuncu 7-7-7/7-7-7 → 8-7-7/8-7-7; Giustiniani ve Theodoros'ta anlamlı fark yok. Betik değişikliği olduğu için uygulanmadı; `git apply` ile girer.
+
+## Kör puanlar (iki eleştirmen, a-b-c; hepsi `puanlar43.json`)
+
+| Şerit | Son puan | Tur | Eski ağız (aynı tur) | Not |
+|---|---|---|---|---|
+| Hikmet yakın | **8-9-8, 8-8-8** | t30a | 5-4-3, 5-3-3 | **GEÇTİ** (t28a da 8-8-8, 8-8-8), dondu |
+| Nihat yakın | **8-8-8, 8-8-8** | t33a | 5-4-2, 5-4-2 | yeni GLB ile bir tur; kapı için bir tur daha |
+| Hikmet oyuncu 1440 | 8-8-8, 8-8-7 | t30a | 6-5-5, 5-4-4 | t28a 8-8-8, 8-8-8 |
+| Hikmet oyuncu 1080 | 7-7-7, 8-8-8 | t28b | 6-5-4, 6-5-5 | t28a 8-8-7, 8-8-7 |
+| Nihat oyuncu | 8-7-7, 8-7-8 | t28b | 6-6-5, 6-6-6 | önceki GLB |
+| Fatih yakın | 8-7-8, 8-7-7 | t29a | 5-4-3, 5-4-3 | |
+| Fatih oyuncu (b. 12) | 7-7-6, 7-7-6 | t29a | 5-5-4, 5-4-4 | |
+| Tolga yakın | 7-7-7, 8-7-7 | t28b | 3-2-1, 4-3-2 | s22 karesi 8-8-8, 8-8-8 almıştı (baş eğimi, faz) |
+| Tolga oyuncu | 7-7-6, 7-7-7 | t28b | 6-5-4, 5-5-4 | |
+| Theodoros yakın | 7-7-7, 7-7-7 | t29c | 5-4-2, 5-3-2 | önceki GLB |
+| **Theodoros oyuncu** | 7-7-7, 6-5-5 | t31a | **7-7-7, 7-7-6** | **eski ağızdan iyi değil**; yeni GLB ölçülmedi |
+| İmparator yakın | 7-7-7, 7-7-7 | t30b | 7-4-4, 6-4-4 | |
+| İmparator oyuncu | 7-7-7, 7-7-7 | t31a | 6-4-4, 6-5-5 | öneri yamasıyla 8-7-7, 8-7-7 |
+| Giustiniani yakın | 8-7-7, 7-7-7 | t29d | 4-3-1, 4-3-2 | |
+| Giustiniani oyuncu | 8-7-7, 8-7-7 | t31a | 3-3-2, 4-4-3 | öneri yamasıyla; s29 hâli 8-7-8, 8-7-7 |
+| Şehzade | 8-8-8, 8-7-8 | t29d | – | |
+| Hasan | 8-8-7, 8-8-7 | t29a | – | |
+| Rıza | 8-8-7, 8-8-7 | t29b | – | |
+| Müfide | 8-7-8, 7-8-8 | t29b | – | |
+| Niko | 8-8-7, 8-7-8 | t29c | – | |
+| Halil | 8-7-7, 8-7-7 | t29d | – | |
+| Zağanos | 8-8-7, 8-7-6 | t30a | – | |
+| Gürânî | 8-7-6, 8-7-6 | t29c | – | |
+| Urban | 7-7-6, 8-7-6 | t33a | – | YARIM ayar bundan sonra |
+| Hüseyin | 7-7-6, 7-7-6 | t29b | – | |
+| Kadri | 8-7-6, 7-6-5 | t29a | – | yeni GLB çekildi, puanlanmadı |
+
+Kapı (arka arkaya iki tur, dört eleştirmen, hepsi ≥ 8) yalnız **Hikmet yakın**da geçildi. Aynı karenin notu turdan tura ±1 oynuyor.
+
+## Bilinen kusurlar
+
+- "o/u"da ağız içi düz koyu; "m"den önceki ünlü tek karede kapanıyor; sakallı yüzlerde dudak halkası sakala tam kaynaşmıyor; uzaktan dudak 2–3 piksel.
+- Halka düzeltmesi (`halka_esle`) yalnız Nihat'ta. Urban, Hüseyin ve Giustiniani'de denendi, iyileştirmedi, geri alındı: üçüncü kez deneme.
+- Sınama (`sinama.tscn`) 18 yüzde 6 uyarı verir, eşikler gevşetilmedi: Müfide, Zağanos, Hasan, Hüseyin kesim köşesi 40'tan az (dikiş aralığı 0); Halil dikişi 0,04 mm (sınır 0,02);
+  Giustiniani "delik" 2, deri altındaki eteğin 26 mm'lik kenarı (görünmüyor).
+- Işık ekibine: Hasan ve Urban'da burnun güneş gölgesi mor-gri üçgen; Hikmet'in boynunda gölge haritası lekesi.
+
+## Denetimler
+
+s30: YUZTEST PASS (18), AGIZBIRIM, PARSECHECK PASS (413), söküm 18/18, gövde 18/18 fark 0, taşma 90 duruşta 0, m/b/p açık kare 0/1603, bölüm 3, 12, 14, 23 `--autotest` PASS, LOD: son beş yüz PASS, öbür 13'ünde
+hata satırı yok (ilk koşu süre sınırında kesildi). Sonraki dört GLB: YUZTEST, AGIZBIRIM, PARSECHECK, söküm, gövde, taşma temiz; **bölüm testleri ve LOD bu dört GLB ile koşulmadı.**
+
+## Birleştirme
+
+`git diff --name-only bc288f07 HEAD -- assets scripts tests tools` içinden yalnız: `assets/models/g/kadro/*.glb` (21 yüz), `scripts/npc/{g_deri.gd (tek satır), g_deri_yuz.gd, g_deri_yuz_yama.gd,
+g_deri_yuz_yama_veri.gd, g_deri_yuz_yol.gd, lip_sync.gd}`, `tests/_agiz35/*`, `tools/agiz35/*`. `rapor.md` 22 Aralık'tandır, yeni bölümü yazılmadı.
+
+## Günlük
 
 | UTC | Ne bitti | Puanlar | Hâlâ kötü olan |
 |---|---|---|---|
@@ -128,5 +217,5 @@
 | 18:28 (23.12) | **Son sürümün denetimleri (s30).** YUZTEST PASS (18 yüz, hata 0), AGIZBIRIM PASS, PARSECHECK PASS (413), söküm 18/18, gövde bit denetimi 18/18 fark 0, dudak/diş taşması 90 duruşta 0, m/b/p açık kare 0/1603 (yakın ve uzak), GLB artışı 0,91–0,97 MB, bölüm 3, 12, 14, 23 `--autotest` PASS (SCRIPT ERROR 0). Sınama 18 yüzde 6 uyarı (yukarıda). LOD taraması ve İmparator/Giustiniani oyuncu puanı sırada. |
 | 18:31 (23.12) | **t30b (s30).** Puanlar aşağıda; Hikmet'in sesli önce/sonra videosu yenilendi (`kare/hikmet_konusma.mp4`, 2,6 sn). `konusma.py`: cümle bitince yazılan -1 konumu artık son an sanılmıyor. |
 | 19:14 (23.12) | **GOZ_A43_3 notuna yanıt.** (1) Nihat'ın burun yanındaki köşeli kenarının kökü: kesim halkası rengi önden izdüşümle okunuyordu, burun kanadı ile yanak kıvrımında yanlış noktayı alıyordu (gövdeden 37 ton koyu). Halka o açıda gövdenin gerçek rengini alıyor (`halka_esle`); kenar gitti. 18 yüzde ölçüldü: aynı düzeltme Urban, Hüseyin ve Giustiniani'de denendi, kazanç vermedi, **geri alındı** (o üç GLB'de bu değişiklik yok). (2) Urban: sakal ile alt dudak arasındaki turuncu ten şeridi kapandı. Kadri: "u" daraldı ve yuvarlandı. Theodoros: "ü" halkası kalınlaştı. (4) s30'dan sonra oyunda değişen yalnız GLB: nihat2, urban, kadri, theodoros; betiklerde fark yok. (5) Hikmet, Nihat, Fatih'in sesli eski/yeni videoları yenilendi. |
-| 19:14 (23.12) | **t31a: kapalı dudak önerisi (`s31_kapali_dudak_oneri.diff`, dala KONMADI, betik değişikliği olduğu için karar ana oturumun).** İmparator oyuncu 8-7-7/8-7-7 (s30 aynı turda 7-7-7/7-7-7), Giustiniani oyuncu 8-7-7/8-7-7 (s30 8-7-8/8-7-7; eski 3-3-2/4-4-3), Theodoros oyuncu 7-6-6/6-6-6 (s30 7-7-7/6-5-5; eski 7-7-7/7-7-6). |
+| 19:14 (23.12) | **t31a: kapalı dudak önerisi (`s31_kapali_dudak_oneri.diff`, dala KONMADI, betik değişikliği olduğu için karar ana oturumun).** İmparator oyuncu 8-7-7/8-7-7 (s30 aynı turda 7-7-7/7-7-7), Giustiniani oyuncu 8-7-7/8-7-7 (karşılaştırma karesi s29 gölgelendiricisiyle: 8-7-8/8-7-7; eski 3-3-2/4-4-3), Theodoros oyuncu 7-6-6/6-6-6 (s30 7-7-7/6-5-5; eski 7-7-7/7-7-6). |
 | 19:17 (23.12) | **t33a.** Nihat yakın (yeni GLB, köşeli kenar yok) **8-8-8/8-8-8**, Urban 7-7-6/8-7-6 (s30 aynı turda 8-7-6/8-7-6: turuncu şerit gitti ama puan artmadı). Denetim: YUZTEST PASS (4), AGIZBIRIM, PARSECHECK PASS, söküm 18, gövde 4/4 fark 0, taşma 20 duruşta 0; sınamada yeni uyarı yok. |
