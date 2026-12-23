@@ -135,6 +135,9 @@ func _ready() -> void:
 				var side := -1.0 if i % 2 == 0 else 1.0
 				var p: Vector3 = erler[i].position + Vector3(0, 1.05, 0)
 				kam.global_position = p + Vector3(-side * (1.5 if k == 0 else -0.9), 0.35, 1.5 if k == 0 else 1.9)
+				if _arg("tam") != "":      # tam=1: bütün gövde; üstte halata dik (göğsün yanı), altta yükten 3/4
+					p.y = 0.95
+					kam.global_position = p + (Vector3(-side * 2.9, 0.25, 0.0) if k == 0 else Vector3(-side * 1.6, 0.35, 2.4))
 				kam.look_at(p)
 				await RenderingServer.frame_post_draw
 				await RenderingServer.frame_post_draw

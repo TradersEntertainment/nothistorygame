@@ -2139,7 +2139,7 @@ func _etek_agirlik() -> void:
 		if omuz_yum():
 			key += "|omuz1"
 		if DIRSEK_ARA:
-			key += "|dirsek1"
+			key += "|dirsek2"
 		# G35: ağız yaması (karışım şekilli ağ) kendi yolundan: baş ölçeği + LOD, şekiller korunur
 		var yama := Yuz.Yama.mi_mi(mi)
 		if yama:
@@ -6254,7 +6254,7 @@ func _olc_anim() -> Array:
 static func g37_anahtar() -> String:
 	var s := "g37"
 	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL",
-			"SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK"]:      # üç dalın birleşimi; son satır G38
+			"SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC", "BILEKEN", "BILEKGOZ"]:      # üç dalın birleşimi; son satır G38
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -9563,7 +9563,10 @@ func _sark_profil() -> Dictionary:
 	# noktaları bulunur; ev1: kalçaya göre dinlenme anahtarlı tek ızgarada yürüyüşte tam hesabın %0-49'unda gövde yoktu)
 	var orn := {}
 	var tab := {}
+	var gozk := {}
 	for yy in ["L", "R"]:
+		if _b.has(yy + "_Forearm") and _b.has(yy + "_Hand") and _b.has(yy + "_Middle1"):
+			gozk[yy] = _goz_duzlem(yy)
 		if _b.has(yy + "_Forearm") and _b.has(yy + "_Hand"):
 			var e0 := skel.get_bone_global_rest(_b[yy + "_Forearm"]).origin
 			var h0 := skel.get_bone_global_rest(_b[yy + "_Hand"]).origin
@@ -9604,6 +9607,10 @@ func _sark_profil() -> Dictionary:
 			if _ucgen:
 				ugrp.resize(v.size())
 				uyer.resize(v.size())
+			var gyer := PackedVector3Array()      # görünen eksen (_goz_kesit): kol köşesinin dinlenmedeki yeri ve sınıfı
+			var gsin := PackedByteArray()
+			gyer.resize(v.size())
+			gsin.resize(v.size())
 			for k in v.size():
 				var p := Vector3.ZERO
 				var enw := -1.0
@@ -9627,6 +9634,10 @@ func _sark_profil() -> Dictionary:
 					elif w > w2:
 						w2 = w
 						b2 = bix[bo[k * bpv + j]]
+				if (enn.begins_with("L_") or enn.begins_with("R_")) and (enn.contains("Forearm") or enn.ends_with("Hand") \
+						or (_parmak_kemigi(enn) and not enn.contains("Thumb"))):
+					gyer[k] = p
+					gsin[k] = (0 if enn.begins_with("L_") else 2) + (1 if enn.contains("Forearm") else 2)
 				if (enn.begins_with("L_") or enn.begins_with("R_")) and orn.has(enn.substr(0, 1)) \
 						and (enn.ends_with("Hand") or enn.contains("Forearm") or _parmak_kemigi(enn)):
 					var ko: Dictionary = orn[enn.substr(0, 1)]
@@ -9674,6 +9685,8 @@ func _sark_profil() -> Dictionary:
 						gg[gk] = [q.y * ws, p]
 			if _ucgen and arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
 				_sark_ucgen(arr[Mesh.ARRAY_INDEX], uyer, ugrp, bo, we, bpv, bix, [hip0, upv, ileri, yan, ws, hb, zb], izg, orn, tab)
+			if arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
+				_goz_kesit(arr[Mesh.ARRAY_INDEX], gyer, gsin, gozk, ws)
 	var o := {"ws": ws, "hip0": hip0, "upv": upv, "izg": izg, "hb": hb, "zb": zb, "bel": {}}
 	# Dinlenme iskelet uzayından dinlenme anahtarına (m): yükseklik, ileri, yan
 	var f0b := Basis(upv * ws, ileri * ws, yan * ws).transposed()
@@ -9748,6 +9761,8 @@ func _sark_profil() -> Dictionary:
 		var a: Array = (kolr[kk] as Array).filter(func(x): return x * ws < 0.12)
 		a.sort()
 		o["r_" + kk] = minf(float(a[a.size() / 2]) if a.size() > 5 else 0.04 / ws, SARK_YEN / ws)
+	for yy: String in gozk:
+		o["goz_" + yy] = _goz_eksen(yy, gozk[yy], ws)
 	if disk:
 		o["prof_surum"] = PROF_SURUM
 		DirAccess.make_dir_recursive_absolute(AG_DIZIN)
@@ -9760,10 +9775,118 @@ func _sark_profil() -> Dictionary:
 	return o
 
 
+## Kol/el ekibi GÖRÜNEN BİLEK (kör tur a1/a2: Fatih, Nihat, Hikmet, Rıza "el bilekten geriye kırık"). Ölçü (kadro, dinlenme pozu):
+## Tripo'nun el kemiği (Hand -> Middle1) görünen elden 2-44°, ön kol kemiği görünen ön koldan 0-39° sapıyor, yana ve modele göre
+## değişerek. Bilek düzeltmesi kemiğe göre 7° yapıyordu, göz 30-40° görüyordu (Fatih). Eksenler artık ağın gerçek kesitlerinin
+## ortasından: ön kolda 5, elde 4 düzlem. Geniş yende (yarı en > GOZ_YEN) ön kol ekseni kemikte kalır. GDERI_BILEKGOZ0=1: eskisi
+static var BILEK_GOZ := not OS.has_environment("GDERI_BILEKGOZ0")
+const GOZ_ONKOL := [0.55, 0.65, 0.75, 0.86, 0.96]
+const GOZ_EL := [0.1, 0.3, 0.6, 0.9]
+const GOZ_YEN := 0.085      # m
+const GOZ_EN := 25.0        # derece: kemikten en çok (ön kol; el 1,6 katı)
+
+## Düzlemler: [nokta, normal, e1, e2, en az, en çok (e1, e2 üzerinde), sınıf]
+func _goz_duzlem(yy: String) -> Array:
+	var o := func(n: String) -> Vector3: return skel.get_bone_global_rest(_b[yy + n]).origin
+	var e: Vector3 = o.call("_Forearm")
+	var h: Vector3 = o.call("_Hand")
+	var m: Vector3 = o.call("_Middle1")
+	var l: Array = []
+	for i in GOZ_ONKOL.size() + GOZ_EL.size():
+		var el := i >= GOZ_ONKOL.size()
+		var a := h if el else e
+		var b := m if el else h
+		var n := (b - a).normalized()
+		var e1 := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+		l.append([a.lerp(b, GOZ_EL[i - GOZ_ONKOL.size()] if el else GOZ_ONKOL[i]), n, e1, n.cross(e1), Vector2.INF, -Vector2.INF, 2 if el else 1])
+	return l
+
+
+func _goz_kesit(ix: PackedInt32Array, yer: PackedVector3Array, sinif: PackedByteArray, gozk: Dictionary, ws: float) -> void:
+	for t in range(0, ix.size() - 2, 3):
+		var s0 := sinif[ix[t]]
+		if s0 == 0 or sinif[ix[t + 1]] == 0 or sinif[ix[t + 2]] == 0:
+			continue
+		var yy := "L" if s0 <= 2 else "R"
+		if not gozk.has(yy) or (sinif[ix[t + 1]] <= 2) != (s0 <= 2) or (sinif[ix[t + 2]] <= 2) != (s0 <= 2):
+			continue
+		var s1 := maxi(maxi(s0, sinif[ix[t + 1]]), sinif[ix[t + 2]]) - (0 if s0 <= 2 else 2)
+		var s2 := mini(mini(s0, sinif[ix[t + 1]]), sinif[ix[t + 2]]) - (0 if s0 <= 2 else 2)
+		for d: Array in gozk[yy]:
+			if s1 != int(d[6]) or s2 != s1:      # el düzleminde yalnız el, ön kol düzleminde yalnız ön kol üçgeni
+				continue
+			var u: Array[float] = [0.0, 0.0, 0.0]
+			for j in 3:
+				u[j] = (yer[ix[t + j]] - (d[0] as Vector3)).dot(d[1])
+			for j in 3:
+				var a := u[j]
+				var b := u[(j + 1) % 3]
+				if (a < 0.0) == (b < 0.0):
+					continue
+				var q := yer[ix[t + j]].lerp(yer[ix[t + (j + 1) % 3]], a / (a - b)) - (d[0] as Vector3)
+				if q.length() * ws > 0.2:
+					continue
+				var p := Vector2(q.dot(d[2]), q.dot(d[3]))
+				d[4] = (d[4] as Vector2).min(p)
+				d[5] = (d[5] as Vector2).max(p)
+
+
+## Dönen: [ön kol yakın (ForearmTwist01 yerelinde), uzak (ForearmTwist02 yerelinde), el ekseni (Hand yerelinde)]; ölçülemezse kemik
+func _goz_eksen(yy: String, l: Array, ws: float) -> Array:
+	var g := func(n: String) -> Transform3D: return skel.get_bone_global_rest(_b[yy + n])
+	var e: Vector3 = (g.call("_Forearm") as Transform3D).origin
+	var h: Vector3 = (g.call("_Hand") as Transform3D).origin
+	var m: Vector3 = (g.call("_Middle1") as Transform3D).origin
+	var orta: Array = []
+	var yen := 0.0
+	for d: Array in l:
+		if (d[4] as Vector2).x > 1e8:
+			orta.append(null)
+			continue
+		var c := ((d[4] as Vector2) + (d[5] as Vector2)) * 0.5
+		orta.append((d[0] as Vector3) + (d[2] as Vector3) * c.x + (d[3] as Vector3) * c.y)
+		if int(d[6]) == 1:
+			yen = maxf(yen, ((d[5] as Vector2) - (d[4] as Vector2)).length() * 0.35 * ws)
+	var ort := func(a: Array) -> Variant:
+		a = a.filter(func(x): return x != null)
+		return null if a.is_empty() else a.reduce(func(x, y): return x + y) / float(a.size())
+	var yk: Variant = ort.call(orta.slice(0, 2))
+	var uz: Variant = ort.call(orta.slice(3, 5))
+	if yk == null or uz == null or yen > GOZ_YEN:
+		yk = e.lerp(h, 0.6)
+		uz = e.lerp(h, 0.91)
+	var fo := _goz_sinir((uz as Vector3) - (yk as Vector3), h - e, deg_to_rad(GOZ_EN))
+	uz = (yk as Vector3) + fo
+	var ek := m - h
+	var bas: Variant = orta[5] if orta[5] != null else orta[6]
+	if bas != null and orta[8] != null:
+		ek = _goz_sinir((orta[8] as Vector3) - (bas as Vector3), m - h, deg_to_rad(GOZ_EN * 1.6))
+	var t1 := "_ForearmTwist01" if _b.has(yy + "_ForearmTwist01") else "_Forearm"
+	var t2 := "_ForearmTwist02" if _b.has(yy + "_ForearmTwist02") else t1
+	return [(g.call(t1) as Transform3D).affine_inverse() * (yk as Vector3), (g.call(t2) as Transform3D).affine_inverse() * (uz as Vector3),
+		((g.call("_Hand") as Transform3D).basis.inverse() * ek).normalized(), _b[yy + t1], _b[yy + t2], _b[yy + "_Hand"]]
+
+
+static func _goz_sinir(a: Vector3, k: Vector3, en: float) -> Vector3:
+	var x := k.angle_to(a)
+	if x <= en:
+		return a
+	return Quaternion(k.cross(a).normalized(), en) * k.normalized() * a.length()
+
+
+## Şimdiki pozda (iskelet) görünen el ve ön kol yönü; [] ölçü yok
+func _goz_yon(y: String) -> Array:
+	var g: Array = _sark_o.get("goz_L" if y == "L" else "goz_R", []) if BILEK_GOZ else []
+	if g.is_empty():
+		return []
+	return [(skel.get_bone_global_pose(g[5]).basis * (g[2] as Vector3)).normalized(),
+		(skel.get_bone_global_pose(g[4]) * (g[1] as Vector3) - skel.get_bone_global_pose(g[3]) * (g[0] as Vector3)).normalized()]
+
+
 ## W19E: profil anahtarı: model, EN, dünya ölçeği (profil eşikleri metre), GLB imzası, ağı değiştiren giydirme geçişleri
 ## (_etek_agirlik anahtarındakiler) ve görünür deri ağları (ad, yüzey köşe sayıları). ev2: "ad|EN" anahtarı yalnız görünür
 ## ağlardan kuruluyordu, aynı modelin başka görünür ağlı kişisi ilkinin profilini alıyordu
-const PROF_SURUM := 1
+const PROF_SURUM := 2      # 2: goz_L, goz_R (görünen el ve ön kol ekseni)
 
 func _sark_anahtar() -> String:
 	var s := "%s|%.3f|%.4f|%s|%d|%d|%d|%.3f|%.3f|%d" % [ad, en_carpan(), maxf(_dunya_olcek(), 0.01), _glb_imza(ad),
@@ -10324,6 +10447,12 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 	# W19 FX-A: r1 iskeletten okunan yönlere (öne dönüş dahil), r1p öne dönmüş konumlara (m0, wr0) uygulanır
 	var rpz: Quaternion = r1 if r1p == null else r1p
 	var m := wr + rpz * (m0 - wr0)
+	var ony := wr - el      # ön kolun yönü
+	var gz := _goz_yon(str(kb[0]))
+	if not gz.is_empty():
+		# Görünen eksenler (ağ kesitleri); boyları kemiklerinki
+		m = wr + r1 * (gz[0] as Vector3) * (m - wr).length()
+		ony = r1 * (gz[1] as Vector3) * ony.length()
 	var rw := Quaternion.IDENTITY
 	var ii: int = kb[4]
 	var pi: int = kb[5]
@@ -10331,7 +10460,7 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 		var ax := (m - wr).normalized()
 		var yv := r1 * (skel.get_bone_global_pose(ii).origin - skel.get_bone_global_pose(pi).origin)
 		yv -= ax * yv.dot(ax)
-		var fa := (wr - el).normalized()
+		var fa := ony.normalized()
 		if yv.length() > 1e-5 and fa.length() > 0.5:
 			yv = yv.normalized()
 			var rud := atan2(-fa.dot(yv), fa.dot(ax))
@@ -10339,17 +10468,17 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 			if absf(dr) > 1e-4:
 				rw = Quaternion(ax.cross(yv).normalized(), dr)
 				m = wr + rw * (m - wr)
-	var f := wr - el
+	var f := ony
 	var h := m - wr
 	f -= fwd * f.dot(fwd)
 	h -= fwd * h.dot(fwd)
 	if f.length() < 1e-5 or h.length() < 1e-5:
-		return rw
+		return _bilek_en(rw, m - wr, ony, gerek)
 	var sap := atan2(h.dot(dis), h.dot(down)) - atan2(f.dot(dis), f.dot(down))
 	var hd := BILEK_HEDEF + ek
 	var d := (hd + BILEK_PAY * tanh((sap - hd) / BILEK_PAY) - sap) * gerek
 	if absf(d) < 1e-4:
-		return rw
+		return _bilek_en(rw, m - wr, ony, gerek)
 	var q := Quaternion(eks, d)
 	if _bilek_sal:
 		# W19E4: yalnız salınım (el ekseni q'nun götürdüğü yöne en kısa yaydan; ekseni çevresindeki pay atılır)
@@ -10357,7 +10486,24 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 		if a.length() > 1e-6:
 			a = a.normalized()
 			q = Quaternion(a, (q * a).normalized())
-	return (q * rw).normalized()
+	return _bilek_en((q * rw).normalized(), q * (m - wr), ony, gerek)
+
+
+## Kol/el ekibi (kör tur a1/a2, 10a Fatih: "ön kol öne giderken el bilekten geriye kırılıyor"): yukarıdaki iki düzeltme yana sapmayı
+## sınırlıyor; avucu geriye bakan sarkık elde (Fatih) bükülme sagital düzlemde ve 35-40° kalıyordu. Elin ön kolla açısı yumuşak
+## BILEK_EN ile sınırlı. GDERI_BILEKEN0=1: eskisi
+static var BILEK_ENI := not OS.has_environment("GDERI_BILEKEN0")
+const BILEK_EN := deg_to_rad(13.0)
+
+func _bilek_en(rw: Quaternion, a: Vector3, f: Vector3, gerek: float) -> Quaternion:
+	if not BILEK_ENI or a.length() < 1e-6 or f.length() < 1e-6:
+		return rw
+	var ac := a.angle_to(f)
+	var d := (ac - BILEK_EN * tanh(ac / BILEK_EN)) * gerek
+	var ek := a.cross(f)
+	if d < 1e-3 or ek.length() < 1e-9:
+		return rw
+	return (Quaternion(ek.normalized(), d) * rw).normalized()
 
 
 ## 0.99.140 YAZMA: kalem modelin sağ avucunda, ucu sayfadaki yazı noktasında (avuçtan sayfaya doğrultulur). Kalem bebeğin
@@ -11654,8 +11800,18 @@ func _kol_yeniden(gx0: Transform3D) -> void:
 ## bükülme iki yarım adımda, dış yüz yay çizer. GDERI_DIRSEKARA0=1: eskisi (bölme de ara kemik de yok)
 static var DIRSEK_ARA := not OS.has_environment("GDERI_DIRSEKARA0")
 const DIRSEK_BOLGE := 0.5
-const DIRSEK_KENAR := 0.13
-const DIRSEK_GECIS := 0.32
+const DIRSEK_KENAR := 0.11
+const DIRSEK_GECIS := 0.22
+## Dirsek ucu (kör tur a1/a2: "dirsek lastik hortum gibi, kemik okunmuyor"): yarım açılı ara kemik düzgün bir yay çiziyordu. Gerçek
+## dirsekte dış yüz gönyenin köşesine yakındır (yarıçap / cos(yarı açı)): ara kemik açıortay boyunca dışa kayar.
+## DIRSEK_UC: gönye payı; DIRSEK_R: yen yarıçapı / ön kol boyu
+const DIRSEK_UC := 0.8
+const DIRSEK_R := 0.24
+## GDERI_DIRSEKUC0=1: ara kemik kaymaz, dış yen ön kolu izler
+static var DIRSEK_UCU := not OS.has_environment("GDERI_DIRSEKUC0")
+## Dirsekte biten geniş dış yen (Fatih'in kaftanı): ön kolu değil ara kemiği izler; yarıçapı ön kolunkinin bu katlarından büyük olan
+## köşe dış yendir (yumuşak geçiş). İzleyince ağzı dirsek içinde kama gibi katlanıyordu
+const DIRSEK_YEN := Vector2(1.35, 1.6)
 var _dirsek: Array[Array] = []      # [ara, üst kol bükülmeleri 1-2, ön kol, ön kol bükülmesi 1, dinlenme tersi (üst), (ön)]
 static var _dirsek_skin := {}
 
@@ -11750,6 +11906,14 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 						kol += p
 			if kol > 0.6:
 				ic[k] = [s, w]
+		# Ön kolun kendi yarıçapı (dış yen bittikten sonra)
+		var yc: Array[float] = []
+		for k: int in ic:
+			if float(ic[k][0]) > DIRSEK_BOLGE * 0.7:
+				var d := v[k] - f0
+				yc.append((d - ek * d.dot(ek)).length())
+		yc.sort()
+		var r_on := yc[int(yc.size() * 0.85)] if yc.size() > 6 else INF
 		var dis := PackedInt32Array()      # bölgeye değmeyen üçgenler aynen
 		var uc := PackedInt32Array()
 		for t in range(0, idx.size() - 2, 3):
@@ -11836,6 +12000,9 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 			var top := pu + pf
 			var hu := (1.0 - smoothstep(-DIRSEK_GECIS, 0.0, s)) * top
 			var hf := smoothstep(0.0, DIRSEK_GECIS, s) * top
+			var dk := v[k] - f0
+			if DIRSEK_UCU:
+				hf *= 1.0 - smoothstep(DIRSEK_YEN.x, DIRSEK_YEN.y, (dk - ek * dk.dot(ek)).length() / r_on)
 			for j in 3:
 				if ust[j] >= 0:
 					var oran := float(w.get(ust[j], 0.0)) / pu if pu > 0.1 else float(j == 0)
@@ -11873,6 +12040,9 @@ func _dirsek_bul() -> void:
 		var r := func(i: int) -> Quaternion: return skel.get_bone_rest(k[i]).basis.get_rotation_quaternion()
 		k.append((r.call(1) * r.call(2)).inverse())
 		k.append((r.call(3) * r.call(4)).inverse())
+		var el := skel.get_bone_global_rest(k[3]).affine_inverse() * skel.get_bone_global_rest(skel.find_bone(yan + "Hand")).origin
+		k.append(el.normalized())
+		k.append(el.length() * DIRSEK_R * DIRSEK_UC)
 		_dirsek.append(k)
 
 
@@ -11884,6 +12054,12 @@ func _dirsek_don() -> bool:
 		var f: Quaternion = skel.get_bone_pose_rotation(k[3]) * skel.get_bone_pose_rotation(k[4]) * k[6]
 		var q := u.normalized().slerp(f.normalized(), 0.5)
 		var p := skel.get_bone_pose_position(k[3])
+		# Dirsek ucu: üst kolun ve ön kolun yönü arasındaki açının yarısı → açıortay boyunca dışa
+		var a := p.normalized()
+		var b: Vector3 = skel.get_bone_pose_rotation(k[3]) * (k[7] as Vector3)
+		var yari := sqrt(clampf((1.0 + a.dot(b)) * 0.5, 0.2, 1.0))
+		if DIRSEK_UCU:
+			p += (a - b).normalized() * float(k[8]) * (1.0 / yari - 1.0)
 		if absf(q.dot(skel.get_bone_pose_rotation(k[0]))) < 0.9999999 or not p.is_equal_approx(skel.get_bone_pose_position(k[0])):
 			skel.set_bone_pose_rotation(k[0], q)
 			skel.set_bone_pose_position(k[0], p)
@@ -13474,6 +13650,18 @@ static func _goster_eksen_el(kp: Dictionary, th: float, s_k: float) -> Array:
 	var kpw := kn.cross(km)
 	return [(km * cos(th) - kpw * (s_k * sin(th))).normalized(), (km * sin(th) + kpw * (s_k * cos(th))).normalized()]
 
+## Yaprağın üstünde duran küçük parça (10a imza nüshasının dolma kalemi; "yaprak_ustu" metası): yaprağı tepsi saydırmaz.
+## Kalem kendi modelini alınca form yumrukla tutuluyordu (kör tur a1/a2: "kâğıt yumruğun içinden geçiyor"). GDERI_YAPRAKUST0=1: eskisi
+static var YAPRAK_UST := not OS.has_environment("GDERI_YAPRAKUST0")
+
+static func _yaprak_ustu(c: Node, m: Node) -> bool:
+	while c != null and c != m:
+		if c.has_meta("yaprak_ustu"):
+			return true
+		c = c.get_parent()
+	return false
+
+
 func _goster_yaprak(z: Dictionary) -> Node3D:
 	if z["yan"] != "r" or OS.has_environment("GDERI_BURULMA0") or (z.get("kv_b", {}) as Dictionary).is_empty():
 		return null
@@ -13499,6 +13687,8 @@ func _goster_yaprak(z: Dictionary) -> Node3D:
 		var gm := m.get_node_or_null("GModel")      # G38: eşyanın kendi modeli iç içe düğüm sayılmaz
 		for c in m.find_children("*", "Node3D", true, false):
 			if gm != null and (c == gm or gm.is_ancestor_of(c)):
+				continue
+			if YAPRAK_UST and _yaprak_ustu(c, m):
 				continue
 			if not c is MeshInstance3D or c.get_parent() != m:
 				tepsi = true
