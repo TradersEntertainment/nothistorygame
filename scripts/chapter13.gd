@@ -484,7 +484,7 @@ func _process(delta: float) -> void:
 	if _tolga_in_halay:
 		var a := _halay_ang - _halay.size() * HALAY_GAP
 		var pos := HALAY_C + Vector3(sin(a), 0, cos(a)) * HALAY_R
-		pos.y = 0.05 + maxf(0.0, sin(Time.get_ticks_msec() / 1000.0 * TAU * 88.0 / 60.0)) * -0.04
+		pos.y = 0.05 + maxf(0.0, sin(GameState.play_time * TAU * 88.0 / 60.0)) * -0.04
 		player.global_position = pos
 		player.face(HALAY_C + Vector3(sin(a - 1.4), 0, cos(a - 1.4)) * HALAY_R + Vector3(0, 1.3, 0))
 

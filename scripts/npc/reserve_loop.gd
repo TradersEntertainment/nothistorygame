@@ -6,6 +6,7 @@ extends Node
 ## group: aynı bölüğün paylaştığı sözlük (çökme ve nara hep birlikte); officer: bölüğün çavuşu (bağırır, el sallar).
 ## wall: sur üstünde (yer değiştirmez, yalnız bakınır ve çöker).
 
+const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 var group: Dictionary = {}
 var officer := false
 var wall := false
@@ -17,6 +18,7 @@ var _look := 0.0
 var _lag := 0.0
 var _seen := -1.0             # bölüğün son işaretini uyguladığı an
 var _shift: Tween
+var _mh: MizrakHamle
 
 
 func _ready() -> void:
@@ -32,12 +34,21 @@ func _process(delta: float) -> void:
 		_home = p.position
 		_yaw = p.rotation.y
 	_beat(delta)
-	var now := float(Time.get_ticks_msec()) / 1000.0
+	var now := GameState.play_time      # duraklatmada akmaz
 	var phase: String = group.get("phase", "idle")
 	var since := now - float(group.get("at", -100.0))
 	# Bölüğün işareti (ok yağmuru: çök; "hazır ol": mızraklar gediğe; nara: silah kaldır), kişisel gecikmeyle
 	var sp := p.find_child("Spear", true, false) as Node3D
 	var want: String = {"cover": "crouch", "brace": "thrust_a"}.get(phase, "")
+	if MizrakHamle.olur(p, sp):
+		# G38: "hazır ol"da sap modelin elinde, iki elle gediğe doğrulur (MizrakHamle, dürtüşsüz nöbet)
+		if _mh == null:
+			_mh = MizrakHamle.new(int(p.get_instance_id() % 100003) + 1)
+		if want == "thrust_a" or _mh.k > 0.0:
+			_mh.ilerle(delta, want == "thrust_a" and since >= _lag, false)
+			_mh.yaz(p, sp, -0.12)
+		if want == "thrust_a":
+			want = p.rig.activity
 	if since >= _lag and p.rig.activity != want and (want != "" or p.rig.activity in ["crouch", "thrust_a"]):
 		p.rig.activity = want
 	if p.rig.activity == "thrust_a":
@@ -54,7 +65,7 @@ func _process(delta: float) -> void:
 		return
 	_t = 0.0
 	_dur = randf_range(1.5, 4.5)
-	if p.rig.activity in ["crouch", "thrust_a"]:
+	if p.rig.activity in ["crouch", "thrust_a", "hamle"]:
 		return
 	var r := randf()
 	if r < 0.45:
@@ -85,7 +96,7 @@ func _beat(delta: float) -> void:
 	if float(group["t"]) < float(group["dur"]):
 		return
 	group["t"] = 0.0
-	group["at"] = float(Time.get_ticks_msec()) / 1000.0
+	group["at"] = GameState.play_time
 	if group["phase"] != "idle":
 		group["phase"] = "idle"
 		group["dur"] = randf_range(4.0, 10.0)

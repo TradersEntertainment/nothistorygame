@@ -320,7 +320,8 @@ static var _salt2 := ""
 
 static func _key(kind: String) -> String:
 	if _salt2 == "":
-		_salt2 = FileAccess.get_md5("res://scripts/world/ist/hayat_yakin_govde.gd")
+		var f := "res://scripts/world/ist/hayat_yakin_govde.gd"
+		_salt2 = FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 	return "HY|%s|%s" % [kind, _salt2]
 
 

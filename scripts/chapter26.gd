@@ -2998,7 +2998,7 @@ func _squad_phase(phase: String) -> void:
 					g["phase"] = phase
 					g["t"] = 0.0
 					g["dur"] = 6.0
-					g["at"] = float(Time.get_ticks_msec()) / 1000.0 - 1.0
+					g["at"] = GameState.play_time - 1.0
 
 
 func _run_shots() -> void:

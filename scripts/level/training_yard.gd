@@ -188,24 +188,39 @@ func _bale(p: Vector3, yaw: float) -> void:
 # ================================================================ meydanın eşyası
 
 func _props() -> void:
-	# Silah sehpası: tahta kılıçlar, mızraklar, kalkanlar (halkanın sağında)
-	var rk := RING + Vector3(RING_R + 1.4, 0, -0.5)
-	for s: float in [-0.8, 0.8]:
-		Props.cyl(self, 0.05, 1.5, rk + Vector3(0, 0.75, s), WOOD_D, Vector3.ZERO, 6)
-	Props.box(self, Vector3(0.1, 0.1, 1.8), rk + Vector3(0, 1.35, 0), WOOD_D)
-	Props.box(self, Vector3(0.1, 0.1, 1.8), rk + Vector3(0, 0.45, 0), WOOD_D)
+	# Silah sehpası: tahta kılıçlar, mızraklar, kalkanlar (halkanın sağında). G38: silahlar model; kılıçlar rafta durup üst
+	# kirişe yaslanır, mızraklar arkadan kirişe dayalı, kalkanlar rafın önünde yerde (hepsi kutuydu ve kirişe değmeden asılıydı).
+	# Sehpanın önü (yerel +x) halkaya bakar
+	var rk := Node3D.new()
+	rk.name = "Sehpa"
+	add_child(rk)
+	rk.position = RING + Vector3(RING_R + 1.4, 0, -0.5)
+	rk.rotation.y = PI
+	for s: float in [-0.95, 0.95]:
+		Props.cyl(rk, 0.05, 1.5, Vector3(0, 0.75, s), WOOD_D, Vector3.ZERO, 10)
+	Props.cyl(rk, 0.04, 2.1, Vector3(0, 1.35, 0), WOOD_D, Vector3(90, 0, 0), 10)
+	Props.box(rk, Vector3(0.26, 0.05, 1.96), Vector3(0.08, 0.47, 0), WOOD_D)
+	var kilic := "tahta_kilic_egri" if side == "O" else "tahta_kilic_duz"
 	for k in 5:
-		var z := -0.6 + k * 0.3
-		Props.box(self, Vector3(0.04, 1.0, 0.07), rk + Vector3(0.08, 0.95, z), WOOD, Vector3(0, 0, -8))     # tahta kılıç
-		Props.box(self, Vector3(0.05, 0.05, 0.22), rk + Vector3(0.08, 0.6, z), WOOD_D, Vector3(0, 0, -8))
+		var n := Node3D.new()
+		rk.add_child(n)
+		n.position = Vector3(0.145, 0.637, -0.66 + k * 0.33)
+		n.rotation_degrees = Vector3(0, 0, 5.5)
+		Props.box(n, Vector3(0.04, 1.0, 0.07), Vector3(0, 0.36, 0), WOOD)
+		Props.box(n, Vector3(0.05, 0.05, 0.22), Vector3(0, 0.02, 0), WOOD_D)
+		EsyaModel.k38_el(n, kilic)
 	for k in 3:
-		var sp := rk + Vector3(-0.2, 0.0, -1.2 + k * 0.2)
-		Props.cyl(self, 0.022, 2.6, sp + Vector3(0, 1.3, 0), WOOD, Vector3(6, 0, 0), 5)
-		Props.cyl(self, 0.03, 0.22, sp + Vector3(0, 2.6, 0.14), Color("8a8e96"), Vector3(6, 0, 0), 5, 0.002)
+		var sp := Node3D.new()
+		rk.add_child(sp)
+		sp.position = Vector3(-0.34, 0.0, -0.5 + k * 0.33)
+		sp.rotation_degrees = Vector3(0, 0, -11.5)
+		Blades.mizrak(sp, 0.0, 2.6, 0.022)
 	var sh_col := Color("66502f") if side == "O" else Color("7a2a24")
 	for k in 3:
-		var shp := rk + Vector3(0.35, 0.4, 0.9 + k * 0.05)
-		Props.cyl(self, 0.32, 0.05, shp + Vector3(0, 0, k * 0.05), sh_col.darkened(k * 0.08), Vector3(90, 70, 0), 14)
+		var kn := Blades.shield(rk, sh_col.darkened(k * 0.08))
+		kn.position = Vector3(0.31, 0.3, -0.62 + k * 0.62)
+		kn.rotation_degrees = Vector3(-15, 90, 0)
+		EsyaModel.Kavrama.model_tak(kn, "shield_osm" if side == "O" else "shield_biz")
 	# Saman balyaları ve su fıçısı (halkanın solunda); oturup bekleyenler için
 	for k in 3:
 		_bale(RING + Vector3(-RING_R - 1.6, 0.35 + (0.7 if k == 2 else 0.0), -1.0 + (k % 2) * 1.0 if k < 2 else -0.5), k * 0.4)
@@ -340,7 +355,7 @@ func _process(delta: float) -> void:
 	if sw == null or sw.rotation.x < -0.3:
 		return
 	_wobble = move_toward(_wobble, 0.0, delta * 0.6)
-	var t := Time.get_ticks_msec() * 0.001
+	var t := GameState.play_time      # duraklatmada akmaz
 	var a := sin(t * 14.0) * _wobble
 	sw.rotation.z = a * _wobble_dir if _wobble_dir != 0.0 else 0.0
 	sw.rotation.x = -absf(a) * (0.6 if _wobble_dir == 0.0 else 0.25)

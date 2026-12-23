@@ -222,9 +222,9 @@ func _build_sled() -> void:
 			var on := a.lerp(b, (x - a.x) / (b.x - a.x))
 			# Zeminin çocuğu: kızakla kaymaz, kendi adımıyla izler (halatın iç yanında, kızağa (−X) bakar)
 			add_child(s)
-			s.rotation.y = -PI * 0.5 + side * 0.25
+			s.rotation.y = -PI * 0.5 + side * (Soldier.HALAT_DON if Soldier.HALAT else 0.25)
 			s.set("_t", randf() * 20.0)                              # her biri kendi soluğunda (aynı fazda sallanıyorlardı)
-			_haulers.append({"s": s, "ox": x + 0.25 + randf_range(-0.15, 0.15), "oz": on.z - side * (0.32 + randf_range(-0.06, 0.08)),
+			_haulers.append({"s": s, "ox": x + 0.25 + randf_range(-0.15, 0.15), "oz": on.z - side * (Soldier.HALAT_YAN + randf_range(-0.02, 0.02) if Soldier.HALAT else 0.32 + randf_range(-0.06, 0.08)),
 				"fx": HAUL_FROM, "wait": -1.0, "side": side})
 			_teams.append(s)
 	Props.interactable(sled, "roller_front", Vector3(1.4, 1.2, 3.0), Vector3(5.3, 0.6, 0))
@@ -278,6 +278,20 @@ func _lay_ropes() -> void:
 		var side := -1.0 if i == 0 else 1.0
 		var a := sled.to_global(Vector3(4.45, 0.82, side * 1.05))
 		var b := sled.to_global(Vector3(17.8, 0.92, side * 1.75))
+		# G38: halat halkadan ilk halatçının eline yükselir, sıra boyunca bel üstünde gerilir (0,9 m'de iki el yetişmiyordu)
+		var p1 := a
+		if Soldier.HALAT:
+			p1 = a.lerp(b, (5.5 - 4.45) / (17.8 - 4.45))
+			p1.y = gy(p1.x, p1.z) + Soldier.HALAT_Y
+			if Soldier.HALAT_GOVDE and not (side > 0.0 and _on_rope):
+				# Boş uç son halatçının arkadaki elinden sarkar (iki metre ötede havada bitiyordu)
+				var son := -INF
+				for d: Dictionary in _haulers:
+					if float(d["side"]) == side:
+						son = maxf(son, float(d["fx"]) - haul_x + float(d["ox"]))
+				if son > 0.0:
+					b = a.lerp(b, clampf((son + Soldier.HALAT_SON - 4.45) / (17.8 - 4.45), 0.0, 1.0))
+			b.y = gy(b.x, b.z) + Soldier.HALAT_Y
 		var coil := sled.to_global(Vector3(19.4, 0, side * 2.4))
 		coil.y = gy(coil.x, coil.z)
 		_coils[i].global_position = coil
@@ -287,21 +301,28 @@ func _lay_ropes() -> void:
 			var hr := Vector3(0.15, -0.2, -0.5)
 			player.hold_both(hl, hr)
 			var l := player.camera.to_global(hl)
-			pts = Stage.sag_points(a, l, 0.02, 10)
+			pts = ([a] if p1 != a else []) + Stage.sag_points(p1, l, 0.02, 10)
 			pts.append(player.camera.to_global(hr))
 			var d1 := player.global_position + (player.global_position - a).normalized() * 0.5
 			d1.y = gy(d1.x, d1.z) + 0.04
 			pts.append_array([player.camera.to_global(hr + Vector3(0.05, -0.35, 0.15)), d1, coil + Vector3(0, 0.1, 0)])
 			b = l
 		else:
-			pts = Stage.sag_points(a, b, 0.03, 10)
+			pts = ([a] if p1 != a else []) + Stage.sag_points(p1, b, 0.0 if Soldier.HALAT else 0.03, 10)
 			var g := sled.to_global(Vector3(18.6, 0, side * 2.0))
 			g.y = gy(g.x, g.z) + 0.04
+			if Soldier.HALAT:      # son elden yere sarkarak iner (cetvel gibi dik iniyordu)
+				if Soldier.HALAT_GOVDE:
+					g = b + (b - p1).normalized() * 0.75      # elden sonra kısa bir kavisle iner, kalanı yerde kangala uzanır
+					g.y = gy(g.x, g.z) + 0.04
+				var bk := b + (b - p1).normalized() * (0.3 if Soldier.HALAT_GOVDE else 0.45)
+				for t: float in [0.2, 0.4, 0.6, 0.8]:
+					pts.append(b.lerp(bk, t).lerp(bk.lerp(g, t), t))
 			pts.append_array([g, coil + Vector3(0, 0.1, 0)])
 		Stage.rope_to(_ropes[i], pts)
 		for d: Dictionary in _haulers:
 			if float(d["side"]) == side:
-				(d["s"] as Soldier).rope = [a, b]
+				(d["s"] as Soldier).rope = [p1, b]
 
 
 # ================================================================ akış
@@ -813,7 +834,15 @@ func _hammer_in(st: Node3D, depth: float) -> void:
 	for sx: float in [-0.08, 0.08]:
 		Props.cyl(head, 0.062, 0.02, Vector3(sx, 0, 0), Color("3a3634"), Vector3(0, 0, 90), 9)
 	Props.strip_outlines(hm)
-	hm.set_meta("handle", handle)
+	# G38: gerçek balyoz; sap ve baş ayrı düğüm kalır (_maul_pose sapı uzatır, başı kaydırır)
+	if EsyaModel.k38_el(head, "balyoz_bas") != null:
+		var sap := Node3D.new()
+		hm.add_child(sap)
+		if EsyaModel.k38_el(sap, "balyoz_sap") != null:
+			handle.queue_free()
+			hm.set_meta("handle", sap)
+	if not hm.has_meta("handle"):
+		hm.set_meta("handle", handle)
 	hm.set_meta("head", head)
 	player.stow_hands(true)
 	_maul_pose(hm, 1.0, st)
@@ -852,13 +881,20 @@ func _maul_pose(hm: Node3D, v: float, st: Node3D) -> void:
 	var cam := player.camera
 	var rc := Vector3(0.1, -0.24, -0.38).lerp(Vector3(0.1, -0.02, -0.34), v)
 	var rw := player.rig.socket.global_position + cam.global_transform.basis.y * 0.035 if player.rig else cam.to_global(rc)
+	var el: bool = (hm.get_meta("head") as Node3D).has_node("GModel")      # G38: sap iki yumruğun içinden geçer
+	if el:
+		rw = player.hand.global_transform * Player.YUMRUK if player._hand_shown else cam.to_global(rc + Player.YUMRUK)
 	var top := st.to_global(Vector3(0, 0.96, 0))
 	var strike := top - rw
 	var d := clampf(strike.length(), 0.5, 1.4)
 	var raised := (cam.global_transform.basis * Vector3(0.05, 0.8, 0.55)).normalized()
 	var ax := strike.normalized().slerp(raised, clampf(v, 0.0, 1.0)).normalized()
 	var lw := rw + ax * 0.28
-	player.hold_both(cam.to_local(lw), rc)
+	if el:
+		var ek := cam.global_transform.basis.inverse() * ax
+		player.iki_tut(cam.to_local(lw), ek, rc + Player.YUMRUK, ek)
+	else:
+		player.hold_both(cam.to_local(lw), rc)
 	var x := ax.cross(Vector3.UP if absf(ax.y) < 0.95 else Vector3.FORWARD).normalized()
 	hm.global_transform = Transform3D(Basis(x, ax, x.cross(ax)), rw)
 	var handle: Node3D = hm.get_meta("handle")
@@ -886,7 +922,14 @@ func _stake_hold(delta: float) -> void:
 	var bob := sin(_t * 9.0) * 0.012 * clampf(hv / 3.0, 0.0, 1.0)
 	var want := Vector3(clampf(-dyaw / maxf(delta, 0.001) * 0.02, -0.06, 0.06), bob - 0.01 * clampf(hv / 3.0, 0.0, 1.0), 0)
 	_stake_sway = _stake_sway.lerp(want, clampf(delta * 6.0, 0.0, 1.0)) if delta > 0.0 else want
-	player.hold_both(Vector3(0.3, -0.14, -0.74) + _stake_sway * 0.7, Vector3(0.34, -0.22, -0.54) + _stake_sway)
+	var sol := Vector3(0.3, -0.14, -0.74) + _stake_sway * 0.7
+	var sag := Vector3(0.34, -0.22, -0.54) + _stake_sway
+	if is_instance_valid(_carry) and _carry.has_node("GModel"):
+		# G38: kazık iki yumruğun içinden geçer, yumruklar ona göre döner
+		var ek := (sol - sag).normalized()
+		player.iki_tut(sol + Vector3(0, 0, -0.06), ek, sag + Vector3(0, 0, -0.06), ek)
+	else:
+		player.hold_both(sol, sag)
 	_fit_fists(_carry)
 
 
@@ -897,6 +940,9 @@ func _fit_fists(n: Node3D) -> void:
 	var up := player.camera.global_transform.basis.y * 0.035      # avucun ortası (yuva avuç tabanında)
 	var r: Vector3 = player.rig.socket.global_position + up
 	var l: Vector3 = player.free_rig.socket.global_position + up
+	if n.has_node("GModel"):
+		r = player.hand.global_transform * Player.YUMRUK
+		l = player.free_hand.global_transform * Player.YUMRUK
 	var y := (l - r)
 	if y.length() < 0.01:
 		return
@@ -918,6 +964,8 @@ func _pick(what: String) -> void:
 		# 2. tur: kazık (1,8 m, çap 10 cm) sağ omuzda, iki el önde tutar; arka ucu omzun ardında, ön ucu sağ kenarda
 		# hafif yukarı (ekranı boydan boya kesmez)
 		Props.cyl(_carry, 0.04, 1.5, Vector3(0, 0.6, 0), Color("8a6a44"), Vector3.ZERO, 6, 0.025)
+		# G38: yontma kazık, sivri ucu önde (modelde uç aşağıda; boyu 0,73 m: çit kazığı boyuna uzar)
+		EsyaModel.k38_el(_carry, "kazik", Transform3D(Basis(Vector3.RIGHT, PI) * Basis.from_scale(Vector3(1.75, 2.05, 1.75)), Vector3(0, 0.5, 0)))
 		player.stow_hands(true)
 		_stake_sway = Vector3.ZERO
 		_stake_yaw = INF
@@ -928,6 +976,8 @@ func _pick(what: String) -> void:
 		_carry.position = Vector3(0.0, -0.6, -1.0)
 		Props.cyl(_carry, 0.22, 1.6, Vector3.ZERO, Color("8a6a44"), Vector3(0, 0, 90), 10)
 		player.free_hold = Vector3(-0.45, -0.5, -0.9)      # kütüğün sol ucu sol elde
+		if EsyaModel.k38_el(_carry, "kutuk", Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO)) != null:      # G38: kabuklu kızak kütüğü
+			player.free_hold = Vector3(-0.42, -0.34, -0.86)      # el kütüğün üstünden sarar (içinde kalıyordu)
 		player.speed_mult = 0.65
 	Props.strip_outlines(_carry)
 	if what != "stake":
@@ -1728,12 +1778,14 @@ func _kare_bir(ad: String, bak: Vector3) -> void:
 	if dir == "":
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
-	preload("res://tests/_ist/tasima7_pik.gd").uygula(self)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):      # tests/ pakete girmez: preload bölümü indirilen oyunda derletmiyordu
+		load("res://tests/_ist/tasima7_pik.gd").uygula(self)
 	player.face(bak)
 	for k in 20:
 		await get_tree().process_frame
 	player.face(bak)
-	preload("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):
+		load("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)
 	var dc := 0.0
 	var pr := 0.0
 	for k in 4:

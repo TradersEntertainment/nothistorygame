@@ -47,7 +47,23 @@ func _ready() -> void:
 	var atl := Image.create(gen * sut, yuk * ((turler.size() + sut - 1) / sut), false, Image.FORMAT_RGB8)
 	for i in turler.size():
 		get_viewport().disable_3d = true
-		p.show_prop(turler[i], 3.0)
+		var t := str(turler[i])
+		var gecici: Node3D = null
+		if t.begins_with("part:"):      # 5: Zamanatör'ün sökülen parçası (chapter5._show_carried)
+			var c5 = load("res://scripts/chapter5.gd").new()
+			c5.set("player", p)
+			c5.call("_show_carried", t)
+			gecici = c5.get("_held")
+			c5.free()
+		elif t == "sise":               # 33o: Cenevizlinin şarabı sol elde
+			gecici = Node3D.new()
+			EsyaModel.k38_el(gecici, "sarap_sisesi")
+			p.camera.add_child(gecici)
+			gecici.position = Vector3(-0.25, -0.24, -0.55)
+			gecici.rotation = Vector3(0.12, 0, -0.14)
+			p.sol_tut(gecici.position, gecici.basis.y)
+		else:
+			p.show_prop(t, 3.0)
 		await get_tree().create_timer(1.1).timeout
 		get_viewport().disable_3d = false
 		for k in 2:
@@ -58,7 +74,11 @@ func _ready() -> void:
 		atl.blit_rect(im, Rect2i(0, 0, gen, yuk), Vector2i((i % sut) * gen, (i / sut) * yuk))
 		get_viewport().disable_3d = true
 		atl.save_jpg(_arg("cik", "/tmp/oyuncu.jpg"), 0.9)
-		p.drop_prop()
+		if gecici != null:
+			p.free_hold = Vector3.INF
+			gecici.queue_free()
+		else:
+			p.drop_prop()
 		await get_tree().create_timer(0.6).timeout
 	atl.save_jpg(_arg("cik", "/tmp/oyuncu.jpg"), 0.9)
 	get_tree().quit()

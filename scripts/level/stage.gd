@@ -30,14 +30,140 @@ static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, si
 		who.global_position = to      # otomatik testte doğrudan: kısa tween'in ara karesinde havada sayılıyordu (CI VISAUDIT float)
 		face(who, target)
 		return
-	var t := clampf(from.distance_to(to) / maxf(speed, 0.1), 0.25, 6.0)
 	var tw := who.create_tween()
-	tw.tween_property(who, "global_position", to, t)
+	var yol := _dolas(who, from, to, ground)
+	if yol.size() > 1:
+		var bas := from
+		for p: Vector3 in yol:
+			tw.tween_callback(face.bind(who, p))
+			tw.tween_property(who, "global_position", p, maxf(bas.distance_to(p) / maxf(speed, 0.1), 0.05))
+			bas = p
+	else:
+		tw.tween_property(who, "global_position", to, clampf(from.distance_to(to) / maxf(speed, 0.1), 0.25, 6.0))
 	who.set_meta("stage_walk", true)
 	await tw.finished
 	if is_instance_valid(who):
 		who.remove_meta("stage_walk")
 		face(who, target)
+
+
+## G43 DOLAŞMA: approach düz çizgide yürütüyordu; aradaki katının (35o kalas yığını, tezgâh, sandık) içinden geçiliyordu. Düz yol
+## kapalıysa 0,4 m'lik ızgarada (A*) katının çevresinden dolaşılır, köşeler görüş çizgisiyle düzleşir. Yol yoksa (hedef kapalı bir
+## yerde) düz gidilir (eskisi). Dönüş: sırayla uğranacak noktalar, sonuncusu hedef. STAGE_DOLAS0=1: hep düz
+static var _dolas43 := not OS.has_environment("STAGE_DOLAS0")
+const D_HUCRE := 0.4
+const D_PAY := 3.2           # ızgaranın iki ucun dışına taşan payı (m)
+const D_DUGUM := 900
+
+## Çarpışan gövde görünen bir şey mi: kendi görünür ağı olan katı (Unclip.visible_body) ya da ağı yanında duran eşya ("esya":
+## Props.make_solid / solid_model, 35o kalas yığını; 0 = her zaman). Yalnız oyuncuyu durduran görünmez sınır engel sayılmaz
+static func _engel(k: Node) -> bool:
+	if Unclip.visible_body(k):
+		return true
+	if not k.has_meta("esya"):
+		return false
+	var i := int(k.get_meta("esya"))
+	if i == 0:
+		return true
+	var o := instance_from_id(i)
+	return o is Node3D and (o as Node3D).is_visible_in_tree()
+
+
+static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) -> Array[Vector3]:
+	var duz: Array[Vector3] = [to]
+	var uz := Vector2(to.x - from.x, to.z - from.z).length()
+	if not _dolas43 or uz < 0.6 or uz > 25.0:
+		return duz
+	var sk := PhysicsShapeQueryParameters3D.new()
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.24
+	kap.height = 1.1
+	sk.shape = kap
+	sk.collision_mask = 1
+	sk.collide_with_areas = false
+	var ac := func(x: float, z: float) -> bool:      # bu noktada durulur mu
+		var a := Vector2(x - from.x, z - from.z).length()
+		var b := Vector2(x - to.x, z - to.z).length()
+		if a < 0.45 or b < 0.45:
+			return true      # iki uç betiğin seçtiği yer
+		var y: float = float(ground.call(x, z)) if ground.is_valid() else lerpf(from.y, to.y, a / maxf(a + b, 0.01))
+		sk.transform = Transform3D(Basis(), Vector3(x, y + 0.4 + kap.height * 0.5, z))
+		for h: Dictionary in who.get_world_3d().direct_space_state.intersect_shape(sk, 6):
+			var k: Object = h["collider"]
+			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and _engel(k as Node) and not who.is_ancestor_of(k as Node):
+				return false
+		return true
+	var gor := func(p: Vector3, q: Vector3) -> bool:      # p'den q'ya düz yol açık mı
+		var n := maxi(1, ceili(Vector2(q.x - p.x, q.z - p.z).length() / 0.25))
+		for i in range(1, n + 1):
+			var r := p.lerp(q, float(i) / n)
+			if not ac.call(r.x, r.z):
+				return false
+		return true
+	if gor.call(from, to):
+		return duz
+	var x0 := minf(from.x, to.x) - D_PAY
+	var z0 := minf(from.z, to.z) - D_PAY
+	var nx := ceili((maxf(from.x, to.x) + D_PAY - x0) / D_HUCRE)
+	var nz := ceili((maxf(from.z, to.z) + D_PAY - z0) / D_HUCRE)
+	var ilk := Vector2i(roundi((from.x - x0) / D_HUCRE), roundi((from.z - z0) / D_HUCRE))
+	var son := Vector2i(roundi((to.x - x0) / D_HUCRE), roundi((to.z - z0) / D_HUCRE))
+	var g := {ilk: 0.0}
+	var ata := {}
+	var bitti := {}
+	var acik := {}
+	var sira: Array[Vector2i] = [ilk]
+	var say := 0
+	while not sira.is_empty() and say < D_DUGUM:
+		say += 1
+		var en := 0
+		var en_f := INF
+		for i in sira.size():
+			var f: float = float(g[sira[i]]) + Vector2(sira[i] - son).length()
+			if f < en_f:
+				en_f = f
+				en = i
+		var u: Vector2i = sira[en]
+		sira.remove_at(en)
+		if u == son:
+			break
+		bitti[u] = true
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var v := u + Vector2i(dx, dz)
+				if v == u or bitti.has(v) or v.x < 0 or v.y < 0 or v.x > nx or v.y > nz:
+					continue
+				if not acik.has(v):
+					acik[v] = ac.call(x0 + v.x * D_HUCRE, z0 + v.y * D_HUCRE)
+				if not acik[v]:
+					continue
+				var c: float = float(g[u]) + Vector2(dx, dz).length()
+				if c < float(g.get(v, INF)):
+					if not g.has(v):
+						sira.append(v)
+					g[v] = c
+					ata[v] = u
+	if not ata.has(son):
+		return duz
+	var iz: Array[Vector3] = [to]
+	var k: Vector2i = ata[son]
+	while k != ilk:
+		var p := Vector3(x0 + k.x * D_HUCRE, 0.0, z0 + k.y * D_HUCRE)
+		p.y = float(ground.call(p.x, p.z)) if ground.is_valid() else lerpf(from.y, to.y, float(g[k]) / maxf(float(g[son]), 0.01))
+		iz.push_front(p)
+		k = ata[k]
+	# Görüş çizgisiyle düzleştir
+	var yol: Array[Vector3] = []
+	var bas := from
+	var i := 0
+	while i < iz.size():
+		var j := iz.size() - 1
+		while j > i and not gor.call(bas, iz[j]):
+			j -= 1
+		yol.append(iz[j])
+		bas = iz[j]
+		i = j + 1
+	return yol
 
 
 ## Beklenmeden başlatılmış bir approach (konuşurken yürür) bitene kadar bekler: aynı kişiye ikinci yürüyüş
@@ -148,18 +274,34 @@ static func hammer_swings(player: Player, n := 3, on_hit := Callable()) -> void:
 	Props.cyl(hm, 0.014, 0.32, Vector3(0, -0.06, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	Props.cyl(hm, 0.045, 0.14, Vector3(0, 0.1, 0), Color("8a6a44"), Vector3(0, 0, 90), 8)
 	Props.strip_outlines(hm)
+	# G38: gerçek tokmak, oyuncunun sol elinde (kameranın sağında elsiz, havada iniyordu)
+	var elde := EsyaModel.alet(hm, "esya_tokmak", 65.0, 0.0, AABB(Vector3(-0.1, -0.1, -0.1), Vector3(0.2, 0.4, 0.2))) != null and player.free_hold == Vector3.INF
+	var tuttu := [Vector3.INF]      # elin son yazdığımız yeri: bölüm araya girip eli başka işe verirse karışılmaz
+	var tut := func(_v: float):
+		if elde and is_instance_valid(player) and is_instance_valid(hm) and player.free_hold == tuttu[0]:
+			player.sol_tut(hm.position, hm.basis.y)
+			tuttu[0] = player.free_hold
+	var birak := func():
+		if elde and is_instance_valid(player) and player.free_hold == tuttu[0]:
+			player.free_hold = Vector3.INF
+	if elde:
+		hm.position = Vector3(-0.2, -0.3, -0.55)
 	var f := fast()
 	for k in n:
 		if not is_instance_valid(hm):
+			birak.call()
 			return
 		var tw := hm.create_tween()
 		tw.tween_property(hm, "rotation_degrees", Vector3(55, 0, -10), 0.03 if f else 0.16).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_method(tut, 0.0, 1.0, 0.03 if f else 0.16)
 		tw.tween_property(hm, "rotation_degrees", Vector3(-40, 0, -10), 0.03 if f else 0.09).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_method(tut, 0.0, 1.0, 0.03 if f else 0.09)
 		await tw.finished
 		if on_hit.is_valid():
 			on_hit.call(k)
 		if is_instance_valid(player):
 			player.shake(0.03)
+	birak.call()
 	if is_instance_valid(hm):
 		hm.queue_free()
 
@@ -233,7 +375,7 @@ static func gaze_dir(who: Node3D, act: String, talking: bool, to: Vector3, mv: V
 		if hv.length() / delta > (0.25 if was_walk else 0.35) and hv.length() < 2.0:
 			if not was_walk:
 				who.set_meta("gaze_walk", true)
-				who.set_meta("gaze_walk_t", Time.get_ticks_msec())      # yürüyüş başı: Person ilk 0,3 sn gövdeyi hızlı döndürür
+				who.set_meta("gaze_walk_t", GameState.play_time)      # yürüyüş başı: Person ilk 0,3 sn gövdeyi hızlı döndürür
 			return hv
 		if was_walk:
 			who.remove_meta("gaze_walk")
@@ -283,7 +425,10 @@ static var _rope_mat: StandardMaterial3D
 ## yakın el; iki nokta: iki el, kollar çaprazlanmadan. Kişinin kendi pozu yazıldıktan SONRA çağrılır (yüksek
 ## process_priority'li bir _process'te ya da grip_hold ile). Döner: avucun hedefe kalan en büyük uzaklığı (m).
 ## Örnek: Stage.grip(asker, kirik_kol, [Vector3(0, 1, 1.1), Vector3(0, 1, 1.6)]) — ırgat kolu, kürek, halat, kıç aynası.
-static func grip(who: Node3D, frame: Node3D, pts: Array) -> float:
+## tut (G38, modelin eli; yönler ve kaydırma çerçevenin yerelinde, yarıçap metre): "eksen" tutulan çubuğun yönü ("eksenler":
+## nokta başına), "r" yarıçapı, "kay" noktadan çubuğun ortasına, "normal" elden çubuğa yön, "it" (çubuğu itiyor: bilek geriye bükük,
+## parmaklar üstten sarar), "top" (iki avucun arasında yuvarlak yük). Verilmezse iki yakın nokta aynı çubuğun üstünde sayılır.
+static func grip(who: Node3D, frame: Node3D, pts: Array, tut := {}) -> float:
 	var rg := Handover.rig_of(who)
 	if rg == null or rg.arm_l == null or rg.arm_r == null or rg.elbow_l == null or rg.elbow_r == null or pts.is_empty():
 		return INF
@@ -307,14 +452,38 @@ static func grip(who: Node3D, frame: Node3D, pts: Array) -> float:
 		var out := arm.global_position - who.global_position
 		out.y = 0.0
 		err = maxf(err, Rig.reach(arm, pr[1], pr[2], Vector3.DOWN + (out.normalized() * 0.6 if out.length() > 0.01 else Vector3.ZERO)))
+	_temas_yaz(rg, frame, pts, w, pairs, tut)
 	return err
+
+
+const TEMAS_R := 0.022      # verilmeyen yarıçap: ip, ince sap (m)
+
+## Tutulan noktalar modelin eline de verilir (Rig.temas → GDeri._temas_el)
+static func _temas_yaz(rg: Rig, frame: Node3D, pts: Array, w: Array, pairs: Array, tut: Dictionary) -> void:
+	var kare := Engine.get_process_frames()
+	var cubuk := pts.size() == 2 and (w[0] as Vector3).distance_to(w[1]) < 1.0
+	for pr: Array in pairs:
+		var i := w.find(pr[2])
+		var p: Vector3 = pts[i]
+		var ek: Vector3 = tut.get("eksen", Vector3.ZERO)
+		var nr: Vector3 = tut.get("normal", Vector3.ZERO)
+		var r: float = tut.get("r", TEMAS_R)
+		if tut.has("eksenler"):
+			ek = tut["eksenler"][i]
+		elif bool(tut.get("top", false)) and pts.size() == 2:
+			nr = (pts[1 - i] as Vector3) - p
+			r = (w[0] as Vector3).distance_to(w[1]) * 0.5
+			p += nr * 0.5
+		elif ek == Vector3.ZERO and cubuk:
+			ek = (pts[1] as Vector3) - (pts[0] as Vector3)
+		rg.temas[0 if pr[0] == rg.arm_l else 1] = [frame, p + (tut.get("kay", Vector3.ZERO) as Vector3), ek, r, nr, kare, bool(tut.get("it", false))]
 
 
 ## grip'i her karede, kişinin kendi pozundan sonra uygular (bir Tween'le: Tween'ler düğümlerin _process'inden sonra
 ## işler). seconds < 0: grip_release(who) çağrılana ya da kişi silinene dek. Yakalayan asker, halatı tutan, kürekçi.
 ## Örnek: Stage.grip_hold(muhafiz, oyuncu.hand, [Vector3(0, 0.035, 0.07)], 4.0) — oyuncunun görünen bileğinden tutar.
 ## lean: tutarken gövde öne eğilir (radyan; kol boyu yetmeyen yakına uzanır).
-static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0) -> void:
+static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0, tut := {}) -> void:
 	if not is_instance_valid(who) or not who.is_inside_tree():
 		return
 	grip_release(who)
@@ -336,7 +505,7 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 				for q: Vector3 in pts:
 					c += frame.to_global(q) if frame else q
 				who.work_at = c / float(pts.size())
-			grip(who, frame, pts)
+			grip(who, frame, pts, tut)
 			# Fizik-3: kişinin kendi _process'i bu karede çalışmadıysa (süreci kapalı uzak/iş figürü) ayak izdüşümü burada:
 			# önce bir önceki karenin yazdıkları geri alınır (üst üste binmesin), sonra izdüşüm. Çalıştıysa Rig.update yaptı.
 			if rg and Rig.Ayak.etkin and who.is_inside_tree():
@@ -488,15 +657,118 @@ static func rope_wrap(parent: Node3D, center: Vector3, radius: float, y0: float,
 	return mi
 
 
-## Burgulu ip ağı: noktalardan geçen 6 yüzlü boru; ~9 cm'de bir halka, yüzler bir açık bir koyu (sarmal şerit).
+## Burgulu ip ağı: noktalardan geçen 6 yüzlü boru; ~9 cm'de bir halka.
+## G38: üç bükümlü kordon: sırt köşeleri dışta ve açık, aradaki oluklar içeride ve koyu, halkalar ip boyunca döner (aynı üçgen
+## sayısı). Eskiden yüzler bir açık bir koyuydu: elde ve yakında dama tahtası boyalı boru gibiydi. GDERI_HALATDOKU0=1: eskisi
+static var ROPE_BUKUM := not OS.has_environment("GDERI_HALATDOKU0")
+
+## G38 (28o halatçıları yakından: "matkap ucu gibi köşeli"): sekizgen düz boru; üç kordonun bükümü ve lifleri dokuda (renk + kabartma,
+## kodda üretilir). Altı yüzlü yıldız kesitten az üçgen. GDERI_HALATAG0=1: eskisi
+static var ROPE_DOKU := ROPE_BUKUM and not OS.has_environment("GDERI_HALATAG0")
+const ROPE_ADIM := 2.33      # dokunun bir boyu (bir kordonun yeri) / ip yarıçapı
+
+static func _rope_boru(pts: Array, r: float, col: Color) -> ArrayMesh:
+	const YUZ := 8
+	var hp := PackedVector3Array()
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var m := maxi(1, int(ceil(a.distance_to(b) / 0.25)))
+		for k in m:
+			hp.append(a.lerp(b, float(k) / m))
+	hp.append(pts[-1])
+	var n := hp.size()
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var tg := PackedFloat32Array()
+	var uv := PackedVector2Array()
+	var cl := PackedColorArray()
+	var ix := PackedInt32Array()
+	var onceki := Vector3.ZERO
+	var yol := 0.0
+	# Uçlar yuvarlatılmış: baştan ve sondan birer dar halka
+	for h in n + 2:
+		var i := clampi(h - 1, 0, n - 1)
+		var p := hp[i]
+		if h > 1 and i > 0 and h <= n:
+			yol += p.distance_to(hp[i - 1])
+		var t := hp[mini(i + 1, n - 1)] - hp[maxi(i - 1, 0)]
+		t = t.normalized() if t.length() > 0.0001 else Vector3.UP
+		var yan := onceki - t * onceki.dot(t)
+		if yan.length() < 0.001:
+			yan = t.cross(Vector3.UP if absf(t.y) < 0.95 else Vector3.RIGHT)
+		yan = yan.normalized()
+		onceki = yan
+		var ust := yan.cross(t).normalized()
+		var uc := -1.0 if h == 0 else 1.0 if h == n + 1 else 0.0
+		var rr := r * (0.35 if uc != 0.0 else 1.0)
+		for k in YUZ + 1:
+			var ang := TAU * k / YUZ
+			var d := yan * cos(ang) + ust * sin(ang)
+			v.append(p + d * rr + t * uc * r * 0.4)
+			nr.append((d + t * uc * 2.0).normalized())
+			var te := ust * cos(ang) - yan * sin(ang)
+			tg.append_array(PackedFloat32Array([te.x, te.y, te.z, 1.0]))
+			uv.append(Vector2(float(k) / YUZ, (yol + uc * r * 0.4) / (r * ROPE_ADIM)))
+			cl.append(col)
+	for h in n + 1:
+		for k in YUZ:
+			var q := h * (YUZ + 1) + k
+			ix.append_array(PackedInt32Array([q, q + 1, q + YUZ + 2, q, q + YUZ + 2, q + YUZ + 1]))
+	for uc in [0, (n + 1) * (YUZ + 1)]:      # uç kapakları
+		for k in range(1, YUZ - 1):
+			ix.append_array(PackedInt32Array([uc, uc + k + 1, uc + k] if uc == 0 else [uc, uc + k, uc + k + 1]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_TANGENT] = tg
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
+## Üç bükümlü ipin renk ve kabartma dokusu: u çevre, v boy (bir boy = bir kordon kayması; iki yönde de kesintisiz)
+static func _rope_doku() -> Array:
+	const N := 96
+	var yuk := PackedFloat32Array()
+	yuk.resize(N * N)
+	for y in N:
+		for x in N:
+			var fk := fposmod(3.0 * x / N + float(y) / N, 1.0) * 2.0 - 1.0      # kordonun içinde -1..1
+			var lif := sin(TAU * (9.0 * x / N - 5.0 * y / N) + fk * 1.5)      # lifler büküme ters yatar
+			yuk[y * N + x] = sqrt(maxf(1.0 - fk * fk * 0.98, 0.0)) + lif * 0.05
+	var renk := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var kab := Image.create(N, N, false, Image.FORMAT_RGB8)
+	for y in N:
+		for x in N:
+			var h := yuk[y * N + x]
+			var a := smoothstep(0.1, 0.85, h)
+			renk.set_pixel(x, y, Color(0.5, 0.44, 0.38).lerp(Color(1.0, 1.0, 1.0), a) * (0.93 + 0.07 * sin(TAU * (9.0 * x / N - 5.0 * y / N))))
+			var gx := (yuk[y * N + (x + 1) % N] - yuk[y * N + (x + N - 1) % N]) * 3.2
+			var gy := (yuk[((y + 1) % N) * N + x] - yuk[((y + N - 1) % N) * N + x]) * 3.2
+			var q := Vector3(-gx, gy, 1.0).normalized()
+			kab.set_pixel(x, y, Color(q.x * 0.5 + 0.5, q.y * 0.5 + 0.5, q.z * 0.5 + 0.5))
+	renk.generate_mipmaps()
+	kab.generate_mipmaps(true)
+	return [ImageTexture.create_from_image(renk), ImageTexture.create_from_image(kab)]
+
+
 static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
+	if ROPE_DOKU and pts.size() >= 2:
+		return _rope_boru(pts, r, col)
 	const SIDES := 6
+	# Kalın halat (elde, yakında): adım yarıya iner, büküm sıklaşır (kör tur 28o: 9 cm'lik düz parçalar köşeli duruyordu)
+	var adim := 0.045 if ROPE_BUKUM and r >= 0.03 else 0.09
 	var ring_pts: Array = []
 	var ring_t: Array = []
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
-		var m := maxi(1, int(ceil(a.distance_to(b) / 0.09)))
+		var m := maxi(1, int(ceil(a.distance_to(b) / adim)))
 		for k in m:
 			ring_pts.append(a.lerp(b, float(k) / m))
 	ring_pts.append(pts[-1])
@@ -508,8 +780,11 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 	var cols := PackedColorArray()
 	var rings: Array = []
 	var prev_side := Vector3.ZERO
+	var yol := 0.0
 	for i in n:
 		var p: Vector3 = ring_pts[i]
+		if i > 0:
+			yol += p.distance_to(ring_pts[i - 1])
 		var tan: Vector3 = ((ring_pts[mini(i + 1, n - 1)] as Vector3) - (ring_pts[maxi(i - 1, 0)] as Vector3))
 		tan = tan.normalized() if tan.length() > 0.0001 else Vector3.UP
 		var side := prev_side - tan * prev_side.dot(tan) if prev_side != Vector3.ZERO else Vector3.ZERO
@@ -520,8 +795,8 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 		var up := side.cross(tan).normalized()
 		var ring: Array = []
 		for k in SIDES:
-			var ang := TAU * k / SIDES
-			ring.append(side * cos(ang) + up * sin(ang))
+			var ang := TAU * k / SIDES + (yol * 1.044 / adim if ROPE_BUKUM else 0.0)
+			ring.append((side * cos(ang) + up * sin(ang)) * (0.76 if ROPE_BUKUM and k % 2 == 1 else 1.0))
 		rings.append([p, ring])
 	for i in n - 1:
 		var p0: Vector3 = rings[i][0]
@@ -536,7 +811,7 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 			for j: int in [0, 1, 2, 0, 2, 3]:      # Godot'da ön yüz saat yönünde
 				verts.append(q[j])
 				norms.append(qn[j])
-				cols.append(c)
+				cols.append(c if not ROPE_BUKUM else (light if (k if j == 0 or j == 3 else k2) % 2 == 0 else dark))
 	# Uçlar kapalı ve yuvarlatılmış (tur 3: açık uçlu ip yerde sert kenarlı boru gibi görünüyordu)
 	if n >= 2:
 		for e in 2:
@@ -570,6 +845,13 @@ static func rope_material() -> StandardMaterial3D:
 		_rope_mat = Props.mat(Color.WHITE).duplicate() as StandardMaterial3D
 		_rope_mat.vertex_color_use_as_albedo = true
 		_rope_mat.vertex_color_is_srgb = true
+		if ROPE_DOKU:
+			var d := _rope_doku()
+			_rope_mat.albedo_texture = d[0]
+			_rope_mat.normal_enabled = true
+			_rope_mat.normal_texture = d[1]
+			_rope_mat.normal_scale = 1.0
+			_rope_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _rope_mat
 
 
@@ -745,7 +1027,7 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 				var p := _st_person(root, coats[(rng.randi() + int(sx > 0)) % coats.size()], hat if sx < 0 else "turban", on_ground.call(Vector3(sx, 0, 0)))
 				p.set_activity("carry")
 				who.append(p)
-				grip_hold(p, log, [Vector3(sx - 0.2, 0.02, 0.05), Vector3(sx + 0.2, 0.02, 0.05)], -1.0, 0.08)
+				grip_hold(p, log, [Vector3(sx - 0.2, 0.02, 0.05), Vector3(sx + 0.2, 0.02, 0.05)], -1.0, 0.08, {"r": 0.15, "normal": Vector3.UP, "kay": Vector3(0, -0.02, -0.05)})
 		"drink":
 			var s := Soldier.new(coat, "stand", hat)
 			root.add_child(s)

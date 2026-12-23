@@ -237,6 +237,9 @@ func _flags() -> void:
 						player.global_position = city.door_pos(idx) + Vector3(-signf(city.door_pos(idx).x) * 1.2, 0.05, 0)
 						_on_interact("door_%d" % idx)
 						break
+	# Süre sancak dikilirken dolduysa dikiş biter: yoksa _plant_mine silinmiş demete dokunuyor, sonra oyuncuyu çözüyordu
+	while _planting:
+		await get_tree().process_frame
 	hud.set_objective("")
 	player.frozen = true
 	if is_instance_valid(_flag_bundle):
@@ -259,8 +262,12 @@ func _refresh_bundle() -> void:
 		c.queue_free()
 	for k in maxi(0, 6 - flags_done - flags_lost):
 		# Kolun altında sarılı sancaklar: direkler eğik, bezler direğe sarılı
-		Props.cyl(_flag_bundle, 0.012, 0.6, Vector3(k * 0.025, 0.08, 0), Color("6a4a2c"), Vector3(-25, 0, -8.0 + k * 3.0), 4)
-		Props.cyl(_flag_bundle, 0.03, 0.2, Vector3(k * 0.025, 0.22, -0.07), Color("b3262d"), Vector3(-25, 0, -8.0 + k * 3.0), 6)
+		var s := Node3D.new()
+		_flag_bundle.add_child(s)
+		Props.cyl(s, 0.012, 0.6, Vector3(k * 0.025, 0.08, 0), Color("6a4a2c"), Vector3(-25, 0, -8.0 + k * 3.0), 4)
+		Props.cyl(s, 0.03, 0.2, Vector3(k * 0.025, 0.22, -0.07), Color("b3262d"), Vector3(-25, 0, -8.0 + k * 3.0), 6)
+		# G38: direğine sarılı sancak; demet iki sıra
+		EsyaModel.k38_el(s, "sancak_sarili", Transform3D(Basis.from_euler(Vector3(-25, 0, -8.0 + k * 3.0) * PI / 180.0) * Basis(Vector3.UP, k), Vector3((k % 3) * 0.055, 0.08, 0.05 * (k / 3))))
 	Props.strip_outlines(_flag_bundle)
 
 
@@ -370,19 +377,20 @@ func _on_interact(id: String) -> void:
 
 func _plant_mine(idx: int) -> void:
 	_planting = true
+	_flagged[idx] = "ours"      # dikilen kapı alınmıştır: 1 sn içinde varan yağmacı aynı kapıyı ikinci kez sayıyordu
 	player.frozen = true
 	# Sancak demetten çekilir, kapının halkasına uzatılır (demetten biri eksiliyor, kapıda beliriyordu)
 	var dp := city.door_pos(idx)
 	var nb := _flag_bundle.get_child_count()
-	for c in [nb - 1, nb - 2]:
-		if c >= 0:
-			(_flag_bundle.get_child(c) as Node3D).visible = false
+	if nb > 0:
+		(_flag_bundle.get_child(nb - 1) as Node3D).visible = false
 	var pole := Node3D.new()
 	add_child(pole)
 	pole.global_transform = _flag_bundle.global_transform
 	Props.cyl(pole, 0.012, 0.6, Vector3(0, 0.08, 0), Color("6a4a2c"), Vector3(-25, 0, 0), 4)
 	Props.cyl(pole, 0.03, 0.2, Vector3(0, 0.22, -0.07), Color("b3262d"), Vector3(-25, 0, 0), 6)
 	Props.strip_outlines(pole)
+	EsyaModel.k38_el(pole, "sancak_sarili", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-25.0)), Vector3(0, 0.08, 0)))      # G38
 	player.hand_gesture("reach")
 	var pt := pole.create_tween()
 	pt.tween_property(pole, "global_position", Vector3(dp.x - signf(dp.x) * 0.15, 2.4, dp.z + 0.7), 0.05 if Handover.instant() else 0.45).set_trans(Tween.TRANS_SINE)
@@ -392,7 +400,6 @@ func _plant_mine(idx: int) -> void:
 	await get_tree().create_timer(0.5, false).timeout
 	Audio.sfx("pick_tap", -6.0, 1.0)
 	await get_tree().create_timer(0.5, false).timeout
-	_flagged[idx] = "ours"
 	flags_done += 1
 	_plant_flag(idx, Color("b3262d"))
 	_refresh_bundle()
@@ -652,6 +659,8 @@ func _show_tez(sultan := false) -> void:
 	Props.box(paper, Vector3(0.2, 0.26, 0.01), Vector3.ZERO, Color("e8dcc0"))
 	Props.cyl(paper, 0.03, 0.01, Vector3(0, -0.08, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
 	Props.strip_outlines(paper)
+	# G38: mühürlü tezkire, boyuna (mühür altta)
+	EsyaModel.k38(paper, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(0, 1, 0), "y": "merkez", "kutu": AABB(Vector3(-0.1, -0.08, -0.005), Vector3(0.2, 0.28, 0.01))})
 	get_tree().create_timer(2.0, false).timeout.connect(func():
 		paper.queue_free()
 		player.free_hold = held_before)

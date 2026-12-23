@@ -575,6 +575,9 @@ func _show_hands(on: bool) -> void:
 			var h := Node3D.new()
 			h.visible = false
 			p.camera.add_child(h)
+			if _model_el(h, s):
+				_hands.append(h)
+				continue
 			Props.cyl(h, 0.048, 0.34, Vector3(0, -0.2, 0.05), coat, Vector3(-18, 0, 0), 8)
 			Props.cyl(h, 0.046, 0.03, Vector3(0, -0.03, 0.0), Color("f4f1ea"), Vector3(-18, 0, 0), 8)
 			Props.ball(h, 0.052, Vector3(0, 0.03, -0.01), skin, Vector3(1.15, 1.2, 0.75), 8)
@@ -589,6 +592,30 @@ func _show_hands(on: bool) -> void:
 		p.hand.visible = p._hand_shown and not on
 
 
+## G38: tırmanan el oyuncunun gerçek kol modeli: avuç duvarda, parmaklar taşın kenarına kıvrık, ön kol aşağıda dirseğe iner
+## (kutu kol ve küre el yerine). Model yoksa false: eski eller
+func _model_el(h: Node3D, s: float) -> bool:
+	var ad := p._kol_adi() if EsyaModel.K38 else ""
+	if ad == "":
+		return false
+	var r := HandRig.new()
+	r.kol = ad
+	if s < 0.0:
+		r.scale = Vector3(-1, 1, 1)
+	h.add_child(r)
+	if not r.model_mi():
+		r.queue_free()
+		return false
+	r.pose("open")
+	r.curl(-32.0)
+	var z := Vector3(0, -0.94, 0.34)
+	r.yerlestir(Basis(Vector3(s, 0, 0), Vector3(0, 0.34, 0.94), z), Vector3(s * 0.12, -0.9, 0.42), Vector3(0, 0.03, -0.03))
+	for g in r.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h.rotation_degrees = Vector3(0, 0, -s * 8.0)
+	return true
+
+
 ## a: -1..1 hangi el yukarıda; push: kenardan çıkarken eller aşağı iter (0..1). Tutunma anında eller duvara çarpıp
 ## oturur (yakalama darbesi); nefes azaldıkça eller titrer (yorgunluk 0..1).
 func _pose_hands(a: float, push: float) -> void:
@@ -600,7 +627,7 @@ func _pose_hands(a: float, push: float) -> void:
 		var k := _yakala_t / YAKALA_SURE
 		darbe = Vector3(0.0, 0.05 * k * k - 0.025 * sin(k * PI), -0.05 * k * k)
 	var y := _yorgunluk()
-	var tm := Time.get_ticks_msec() * 0.001
+	var tm := GameState.play_time      # duraklatmada akmaz
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
 		var titre := Vector3(sin(tm * 41.0 + i * 1.7), sin(tm * 37.0 + i * 2.9), 0.0) * 0.006 * y * y

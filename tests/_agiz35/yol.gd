@@ -8,6 +8,9 @@ extends Node
 ##   hiza     ağız yolu ile sesin hedefi arasındaki kayma (ms, + ağız geç; satır başına en iyi ilinti): ortanca, en küçük, en büyük
 ##   tepe     ünlü tepesi / hedef düzeyi: ortanca, p10
 ##   bitis    son sesten sonra dudağın kapanması (ms)
+##   dolu     ünlünün kendi ses aralığında (≥ 40 ms, sözü bitiren ünlü dışında) hedefinin yarısından açık kare payı; ilk/son 33 ms ayrı
+##   yer      ünlü tepesinin ünlü içindeki yeri (0 baş, 1 son): ortanca, p10, p90
+##   tasma    ünlüler arası ≥ 60 ms'lik ünsüzün ortasında (%40–70) 0,45'ten açık kare payı
 ## Kullanım: godot --headless --path . res://tests/_agiz35/yol.tscn -- [--say=120] [--model=hikmet] [--uzak=0] [--dok] [ANAHTAR…]
 ##   --eski=<res://…/lip_eski.gd,res://…/yama_eski.gd>: aynı ölçü bir önceki zincirle (karşılaştırma; dosyalar depoda değil)
 const L := preload("res://scripts/npc/lip_sync.gd")
@@ -128,6 +131,9 @@ func _ready() -> void:
 	var hiza: Array = []
 	var tepe: Array = []
 	var bit: Array = []
+	var dolu := [0, 0, 0, 0, 0, 0]
+	var yer: Array = []
+	var tas := [0, 0]
 	for an: String in anlar:
 		var c: Dictionary = L.cizelge(an)
 		if c.is_empty():
@@ -160,6 +166,12 @@ func _ready() -> void:
 						ac[mini(u - b - 1, 3)] += 1
 				i += 1
 			if dok and ev == 0:
+				for k in n:
+					var s1: float = ts[k + 1] if k + 1 < n else ts[k] + 0.1
+					var zs := ""
+					for q in 5:
+						zs += " %.2f" % L.zarf(c, lerpf(ts[k], s1, 0.1 + 0.2 * q))
+					print("SES %s %.3f %3.0f ms %s zarf%s" % [an, ts[k], 1000.0 * (s1 - ts[k]), L.AD[vs[k]], zs])
 				for q in z.size():
 					var t := e + q * DT
 					var j: int = L._bul(c, t)
@@ -205,6 +217,28 @@ func _ready() -> void:
 				for q in range(maxi(int((b - 0.02) * 240.0), 0), mini(int((s + 0.02) * 240.0), f.size())):
 					m = maxf(m, f[q])
 				tepe.append(minf(m / hd, 1.3))
+				if s - b >= 0.040 and k + 1 < n and vs[k + 1] != L.DINLENME:
+					var ty := b
+					var tm := 0.0
+					for q in range(maxi(int(b * 240.0), 0), mini(int(s * 240.0) + 1, f.size())):
+						var ac_ := int(f[q] >= 0.5 * hd)
+						dolu[0] += 1
+						dolu[1] += ac_
+						if q / 240.0 < b + 0.033:
+							dolu[2] += 1
+							dolu[3] += ac_
+						if q / 240.0 > s - 0.033:
+							dolu[4] += 1
+							dolu[5] += ac_
+					for q in range(maxi(int((b - 0.03) * 240.0), 0), mini(int((s + 0.03) * 240.0) + 1, f.size())):
+						if f[q] > tm + 0.002:
+							tm = f[q]
+							ty = q / 240.0
+					yer.append((ty - b) / (s - b))
+			elif vs[k] != L.DINLENME and s - b >= 0.060 and k > 0 and k + 1 < n and vs[k - 1] in L.UNLU and vs[k + 1] in L.UNLU:
+				for q in range(int((b + 0.4 * (s - b)) * 240.0), mini(int((b + 0.7 * (s - b)) * 240.0) + 1, f.size())):
+					tas[0] += 1
+					tas[1] += int(f[q] > 0.45)
 		# ses hizası: ağız yolu ile sesin basamaklı hedefi (ünlü düzeyi, ünsüz 0,2, kapalı 0) arasında ilintiyi en büyük yapan kayma
 		var hed := PackedFloat32Array()
 		hed.resize(f.size())
@@ -235,4 +269,6 @@ func _ready() -> void:
 	print("  unsuz <=0.35: %d/%d (%%%.0f)" % [uns_dar, uns, 100.0 * uns_dar / maxi(uns, 1)])
 	print("  hiza ortanca=%.0f en=%.0f..%.0f ms | tepe/hedef ortanca=%.2f p10=%.2f | bitis ortanca=%.0f p90=%.0f ms" % [_yuzde(hiza, 0.5), _yuzde(hiza, 0.0),
 		_yuzde(hiza, 1.0), _yuzde(tepe, 0.5), _yuzde(tepe, 0.1), _yuzde(bit, 0.5), _yuzde(bit, 0.9)])
+	print("  dolu=%%%.0f ilk33=%%%.0f son33=%%%.0f | yer ortanca=%.2f p10=%.2f p90=%.2f | tasma=%%%.0f" % [100.0 * dolu[1] / maxi(dolu[0], 1),
+		100.0 * dolu[3] / maxi(dolu[2], 1), 100.0 * dolu[5] / maxi(dolu[4], 1), _yuzde(yer, 0.5), _yuzde(yer, 0.1), _yuzde(yer, 0.9), 100.0 * tas[1] / maxi(tas[0], 1)])
 	get_tree().quit()

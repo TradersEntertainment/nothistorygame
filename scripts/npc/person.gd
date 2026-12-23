@@ -47,6 +47,10 @@ var _brows: Node3D
 var _t := 0.0
 var _walk_face := false      # yürüyüş yönüne bakma histerezisi (0,35 başlar, 0,25 bırakır; Stage.gaze_dir / rig.gd ile aynı)
 var _last_pos := Vector3.INF      # ilk karede ayarlanır (doğduğu yer, sahne merkezinden yürümüş sayılmasın)
+var _mv_dt := 0.0                 # son hız ölçümünden bu yana geçen süre
+var _mv_hiz := Vector3.ZERO
+var _kim_t := -9.0                # son kımıldadığı an
+var _fiz_t := -9.0                # iki kımıldayışı arasında boş kare en son ne zaman görüldü (fizik adımında yürütülüyor)
 var _last_gpos := Vector3.INF
 var _last_lpos := Vector3.INF
 var _cw_dt := 0.0
@@ -657,11 +661,34 @@ var _kalkti := -9.0
 var _itis_kare := -1
 var _itis_top := Vector3.ZERO
 
+## G43: yana çekilme bir insan adımıdır. 4 m/sn'lik koşan, duran mızrakçıyı 6,4 m/sn ile (karede 10 cm) ve her karede başka
+## yöne itiyordu: gövde sıçrıyor, ayak kayıyor, klip titriyordu (26, yedek bölük). Hız YOL_IVME ile YOL_EN'e çıkar; yön
+## tersine dönünce ya da ara verince yeniden durağandan başlar. GDERI_YOL0=1: eskisi
+static var _yol43 := not OS.has_environment("GDERI_YOL0")
+const YOL_EN := 2.4
+const YOL_IVME := 12.0
+var _itis_hiz := 0.0
+var _itis_t := -9.0
+var _itis_yon := Vector3.ZERO
+var _itis_dt := 0.0      # son itişten bu yana geçen süre (en çok bir kare + bir fizik adımı)
+
 func _itis_kis(adim: Vector3, en: float) -> Vector3:
 	var k := Engine.get_process_frames()
 	if k != _itis_kare:
 		_itis_kare = k
 		_itis_top = Vector3.ZERO
+		if _yol43:
+			var dt := get_process_delta_time()
+			# İten fizik adımında (60 Hz) yürür: yüksek tazelemede araya itişsiz kareler girer, süre son itişten sayılır
+			_itis_dt = clampf(_t - _itis_t, dt, dt + get_physics_process_delta_time())
+			if _t - _itis_t > maxf(0.12, 3.0 * dt) or _itis_yon.dot(adim) < 0.0:
+				_itis_hiz = 0.0
+				_itis_dt = dt
+			_itis_t = _t
+			_itis_yon = adim
+			_itis_hiz = minf(_itis_hiz + YOL_IVME * _itis_dt, YOL_EN)
+	if _yol43:
+		en = minf(en, _itis_hiz * _itis_dt)
 	var yeni := (_itis_top + adim).limit_length(maxf(en, _itis_top.length()))
 	var d := yeni - _itis_top
 	return d if d.length() > 0.0005 else Vector3.ZERO
@@ -863,22 +890,27 @@ const TOPRAK_TABAN := 0.085      # kenarda toprağın yüksekliği (yük uzayı;
 const TOPRAK_BOY := 0.125        # tümseğin kenardan tepesine boyu
 
 static func _toprak_agi() -> ArrayMesh:
-	if _toprak_m != null:
-		return _toprak_m
+	if _toprak_m == null:
+		_toprak_m = toprak_kur()
+	return _toprak_m
+
+
+## buyut: ağın sonradan kaç kat büyütüleceği (yerdeki yığın). Kesekler, pürüz ve doku gerçek boyunda kalır.
+static func toprak_kur(buyut := 1.0) -> ArrayMesh:
 	var gr := FastNoiseLite.new()
 	gr.seed = 7
 	gr.frequency = 9.0
 	var rs := RandomNumberGenerator.new()
 	rs.seed = 41
 	var kesek: Array = []      # [x, z, yarıçap, boy]
-	for i in 26:
+	for i in (26 if buyut == 1.0 else 70):
 		var a := rs.randf() * TAU
 		var r := sqrt(rs.randf()) * TOPRAK_R * 0.9
-		kesek.append([cos(a) * r, sin(a) * r, rs.randf_range(0.014, 0.034), rs.randf_range(0.5, 0.95)])
+		kesek.append([cos(a) * r, sin(a) * r, rs.randf_range(0.014, 0.034) * (1.0 if buyut == 1.0 else 2.2 / buyut), rs.randf_range(0.5, 0.95)])
 	var boy := func(x: float, z: float) -> float:
 		var r := Vector2(x, z).length() / TOPRAK_R
 		var y := TOPRAK_TABAN + TOPRAK_BOY * pow(maxf(0.0, 1.0 - r * r), 0.8)
-		y += (gr.get_noise_2d(x, z) * 0.014 + gr.get_noise_2d(x * 3.1 + 5.0, z * 3.1) * 0.006) * (1.0 - 0.6 * r)
+		y += (gr.get_noise_2d(x, z) * 0.014 + gr.get_noise_2d(x * 3.1 + 5.0, z * 3.1) * (0.006 if buyut == 1.0 else 0.003)) * (1.0 - 0.6 * r)
 		for k: Array in kesek:
 			var u := Vector2(x - k[0], z - k[1]).length() / float(k[2])
 			if u < 1.0:
@@ -899,7 +931,7 @@ static func _toprak_agi() -> ArrayMesh:
 			var ort: float = (boy.call(x + e, z) + boy.call(x - e, z) + boy.call(x, z + e) + boy.call(x, z - e)) * 0.25
 			var g := clampf(1.0 + (y - ort) * 26.0, 0.62, 1.25) * lerpf(1.0, 0.6, smoothstep(0.82, 1.0, float(h) / HAL))      # çukur koyu
 			st.set_color(Color(g, g, g))
-			st.set_uv(Vector2(x, z) * 2.6 + Vector2(0.5, 0.5))
+			st.set_uv(Vector2(x, z) * 2.6 * (1.0 if buyut == 1.0 else buyut * 0.45) + Vector2(0.5, 0.5))
 			st.add_vertex(Vector3(x, y, z))
 	for h in HAL:
 		for d in DIL:
@@ -931,8 +963,7 @@ void fragment() {
 		m.set_shader_parameter("d_renk", dr)
 		m.set_shader_parameter("var_mi", 1.0)
 	st.set_material(m)
-	_toprak_m = st.commit()
-	return _toprak_m
+	return st.commit()
 
 
 ## Önünde yük taşır (sandık, sepet ya da çuval) ve "carry" hareketine geçer.
@@ -1072,8 +1103,10 @@ func put_carry(yer: Vector3) -> Node3D:
 			return drop_carry()
 	var dugum: Array[Node3D] = [_body, _leg_l, _leg_r, _knee_l, _knee_r, _arm_l, _arm_r, _elbow_l, _elbow_r]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rig.dik_poz(n))
 	var hl := _elbow_l.global_transform * YUK_EL
 	var hr := _elbow_r.global_transform * YUK_EL
 	var yari := (hl - hr) * 0.5
@@ -1103,8 +1136,8 @@ func put_carry(yer: Vector3) -> Node3D:
 		if maxf(rl, rr) < YUK_PAY:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], YUK_IN)
@@ -1173,6 +1206,19 @@ func _process(delta: float) -> void:
 		_last_pos = position
 	var mv := position - _last_pos      # yerel: taşıyıcı (gemi) hareketi yürüme sayılmaz
 	_last_pos = position
+	if delta > 0.0:
+		# Fizik adımında (60 Hz) yürütülen, yüksek tazelemede çoğu karede kımıldamaz: hız son kımıldamadan bu yana ölçülür
+		# (240 Hz'de dört karede bir 4 kat hızlı, öbür üçünde duruyor sayılıyordu: yön ve bakış gidip geliyor)
+		_mv_dt += delta
+		var kim := Vector2(mv.x, mv.z).length() > 0.0001
+		if kim:
+			if _t - _kim_t > delta * 1.01 and _t - _kim_t < 2.1 * get_physics_process_delta_time():
+				_fiz_t = _t
+			_kim_t = _t
+		if kim or _mv_dt > 0.9 * get_physics_process_delta_time():
+			_mv_hiz = mv / _adim_sn(_mv_dt, delta) if mv.length() < 2.0 else Vector3.ZERO      # ışınlanma yürüme sayılmaz
+			_mv_dt = 0.0
+		mv = _mv_hiz * delta
 	_clear_way(delta)
 	# "geri_yuru": sahne bilerek geri geri yürütüyor (26: komutanın baş ucundaki taşıyıcı). Yoksa gövde her karede gidiş
 	# yönüne dönmeye çalışıyor, sahne geri çeviriyordu: taşıyıcı ileri geri adım atıyor, komutan elinden kayıyordu
@@ -1198,7 +1244,7 @@ func _process(delta: float) -> void:
 		to = Stage.gaze_dir(self, activity, talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
 		if to.length() > 0.1:
 			# yürüyüşün ilk 0,3 sn'sinde gövde hızlı döner (oyuncuya dönük durandan gidiş yönüne "ay yürüyüşü" yapmasın)
-			var turn := 10.0 if has_meta("gaze_walk_t") and Time.get_ticks_msec() - int(get_meta("gaze_walk_t")) < 300 else 4.0
+			var turn := 10.0 if has_meta("gaze_walk_t") and GameState.play_time - float(get_meta("gaze_walk_t")) < 0.3 else 4.0
 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * turn, 0.0, 1.0))
 	rig.update(delta, talking or chatting, _busy)
 
@@ -1215,7 +1261,17 @@ func discount_move(step: Vector3) -> void:
 	var lstep: Vector3 = (par.global_transform.basis.inverse() * step) if par else step
 	if _last_pos != Vector3.INF:
 		_last_pos += lstep
+	if _last_lpos != Vector3.INF:      # yol da açmaz (_clear_way): itilen, yürüyor sayılıp iteni ve komşusunu itiyordu
+		_last_lpos += lstep
+		_last_gpos += step
 	GameState.look_audit_shift(self, lstep)
+
+
+## Hız ölçümünün süresi: 60 Hz'in üstünde, fizik adımında yürütülen kişide tam adım sayısı. Kareyle ölçülünce iki adımın arası
+## 75 Hz'de 1-2, 144 Hz'de 2-3 kare: hız %20-60 oynuyor, 0,45 m/sn ile yanaşan yürüyor sayılıp yanındakini itiyordu
+func _adim_sn(dt: float, delta: float) -> float:
+	var f := get_physics_process_delta_time()
+	return dt if delta >= f or _t - _fiz_t > 0.25 else maxf(floorf(dt / f + 0.01), 1.0) * f
 
 
 ## Yol açma: bu kişi (sahnede yürütülen Fatih, elçi, imparator; atlıysa atıyla) yürürken önündeki ayaktaki insanlar
@@ -1253,13 +1309,18 @@ func _clear_way(delta: float) -> void:
 			d = par.global_basis * d
 		mv = Vector3(d.x, 0, d.z)
 	if mv.length() < 0.0001 and _cw_dt < 0.1:
+		# Kımıldamadığı kare: süre birikir (hız sonraki fizik adımında doğru bölünsün). İki fizik adımı arasındaki kare duruş
+		# sayılmaz; ondan uzun duran, yarım kalan çekilmeyi bitirir
+		if _cw_dt > 0.9 * get_physics_process_delta_time():
+			_yol_bitir(delta)
 		return
 	_last_gpos = gp
 	_last_lpos = lp
-	var dt := _cw_dt
+	var dt := _adim_sn(_cw_dt, delta)
 	_cw_dt = 0.0
 	var spd := mv.length() / dt
 	if spd < 0.5 or mv.length() > 1.5:
+		_yol_bitir(dt)
 		return
 	if get_parent() is Duelist:
 		return      # düellocu kimseyi itmez: kendisi çevresindekilerden ayrı durur (Unclip.push); eskiden küpeşte basamağındaki tayfayı güverteye itiyordu
@@ -1267,10 +1328,7 @@ func _clear_way(delta: float) -> void:
 	var reach := 1.3 if mounted else 0.7
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Person
-		# Havadaki (sevinçle sıçrayan, "airborne") yana çekilemez: ayağı yerde değil
-		if o == null or o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
-				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
-				or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE):
+		if o == null or not _cekilir(o):
 			continue
 		var rel := Vector3(o.global_position.x - gp.x, 0, o.global_position.z - gp.z)
 		if absf(o.global_position.y - gp.y) > 1.2 or rel.length() > reach + 1.2:
@@ -1288,34 +1346,102 @@ func _clear_way(delta: float) -> void:
 			step = o._itis_kis(step, maxf(spd, 1.2) * 1.6 * dt)
 			if step == Vector3.ZERO:
 				continue
-		# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
-		# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
-		# Dövüşen düellocu itilmez.
-		var mover: Node3D = o
-		if o.get_parent() is Duelist:
-			if (o.get_parent() as Duelist).target != null:
-				continue
-			mover = o.get_parent() as Node3D
-		var space := get_world_3d().direct_space_state
-		var from := mover.global_position + Vector3(0, 1.0, 0)
-		var knee := mover.global_position + Vector3(0, 0.4, 0)
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + side * 0.45, 1)).is_empty() \
-				or not space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + side * 0.45, 1)).is_empty():
-			continue          # o yanda duvar ya da alçak küpeşte/korkuluk var: itilmez (yürüyen yine de yavaşça geçer)
-		if Unclip.blocks_step(o, mover.global_position, mover.global_position + step, 0.5, [self]):
-			continue          # o yanda başkası duruyor: onun içine itilmez
-		if Unclip.in_solid(o, mover.global_position + step, 0.17) and not Unclip.in_solid(o, mover.global_position, 0.17):
-			continue          # adım ışının ötesinde bir katının (sur, siper) içine girerdi
-		mover.global_position += step
-		o._itis_top += step
-		# İtilmek yürümek değildir: kayma, itilenin kendi yer değişiminden (gövde yönü, bakış, yürüme eşiği) sayılmasın
-		if mover == o:
-			o.discount_move(step)
-		# Yana çekildiği yerin GÖRÜNEN zemini (moloz, basamak): gömülmesin, havada kalmasın (görünmez çarpışma kutusunun
-		# üstüne ya da altına değil)
-		var fy := Unclip.floor_y(o, mover.global_position, 1.0, 1.0)
-		if not is_nan(fy) and absf(fy - mover.global_position.y) < 0.9:
-			mover.global_position.y = fy
+		if _yana_it(o, step, side) and _yol43 and not _yol_kalan.has(o):
+			_yol_kalan.append(o)
+
+
+## o yoldan yana çekilebilir mi. Havadaki (sevinçle sıçrayan, "airborne") çekilemez: ayağı yerde değil
+func _cekilir(o: Person) -> bool:
+	return not (o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
+			or o.activity in ["row", "lie", "sleep", "dead", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
+			or o.has_meta("yigilma") or o.has_meta("corpse") or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE))
+
+
+## G43: sahnenin yürüttüğü ama yolu kapanan kişi (WallFight taşıyıcısı), dibinde (YOL_ARA) duranlardan yol ister. 26'da şeridin
+## başı yedek bölük askerinin yerinin 18 cm yanındaydı: ikisi iç içe bekliyordu. disi: istenmeyecekler
+func yol_iste(disi: Array = []) -> void:
+	if not _yol43:
+		return
+	for n in get_tree().get_nodes_in_group("persons"):
+		var o := n as Person
+		if o == null or o in disi or _yol_kalan.has(o) or not _cekilir(o):
+			continue
+		var d := o.global_position - global_position
+		if absf(d.y) < 0.9 and Vector2(d.x, d.z).length() < YOL_ARA:
+			_yol_kalan.append(o)
+
+
+## G43: çekilme insan hızında olunca (_itis_kis) iten kişi durduğunda yarım kalıyor, ikisi iç içe duruyordu (26: 18 cm).
+## İten durduktan sonra da çekilen, aralarında YOL_ARA kalana dek uzaklaşır
+const YOL_ARA := 0.55
+var _yol_kalan: Array[Person] = []
+var _yol_aci := 0.0       # çekilirken son boş bulunan yanın açısı
+var _yol_dene := -9.0
+
+func _yol_bitir(delta: float) -> void:
+	for i in range(_yol_kalan.size() - 1, -1, -1):
+		var o: Person = _yol_kalan[i] if is_instance_valid(_yol_kalan[i]) else null
+		if o == null or not o.is_visible_in_tree() or absf(o.global_position.y - global_position.y) > 1.2:
+			_yol_kalan.remove_at(i)
+			continue
+		if not _cekilir(o):
+			# Listeye girdikten sonra oturan, yatan, düşen bırakılır; sıçrayan ya da yeni kalkan yalnız beklenir
+			if not (o.has_meta("airborne") or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE)):
+				_yol_kalan.remove_at(i)
+			continue
+		var rel := Vector3(o.global_position.x - global_position.x, 0, o.global_position.z - global_position.z)
+		if rel.length() >= YOL_ARA:
+			_yol_kalan.remove_at(i)
+			continue
+		var side := rel.normalized() if rel.length() > 0.02 else global_basis.x.normalized()
+		if o._t < o._yol_dene:
+			continue
+		var step := o._itis_kis(side * minf(YOL_ARA + 0.02 - rel.length(), YOL_EN * delta), YOL_EN * delta)
+		if step == Vector3.ZERO:
+			continue
+		# O yan doluysa çaprazlar denenir; hiçbiri boş değilse az sonra yeniden (vazgeçince ikisi iç içe kalıyordu)
+		var oldu := false
+		for a: float in [o._yol_aci, 0.0, 0.9, -0.9, 1.8, -1.8]:
+			if _yana_it(o, step.rotated(Vector3.UP, a), side.rotated(Vector3.UP, a)):
+				o._yol_aci = a
+				oldu = true
+				break
+		if not oldu:
+			o._yol_aci = 0.0
+			o._yol_dene = o._t + 0.25
+
+
+## o kişisini side yönünde step kadar yana çeker; o yan doluysa (duvar, korkuluk, başkası) çekmez
+func _yana_it(o: Person, step: Vector3, side: Vector3) -> bool:
+	# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
+	# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
+	# Dövüşen düellocu itilmez.
+	var mover: Node3D = o
+	if o.get_parent() is Duelist:
+		if (o.get_parent() as Duelist).target != null:
+			return false
+		mover = o.get_parent() as Node3D
+	var space := get_world_3d().direct_space_state
+	var from := mover.global_position + Vector3(0, 1.0, 0)
+	var knee := mover.global_position + Vector3(0, 0.4, 0)
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + side * 0.45, 1)).is_empty() \
+			or not space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + side * 0.45, 1)).is_empty():
+		return false          # o yanda duvar ya da alçak küpeşte/korkuluk var: itilmez (yürüyen yine de yavaşça geçer)
+	if Unclip.blocks_step(o, mover.global_position, mover.global_position + step, 0.5, [self]):
+		return false          # o yanda başkası duruyor: onun içine itilmez
+	if Unclip.in_solid(o, mover.global_position + step, 0.17) and not Unclip.in_solid(o, mover.global_position, 0.17):
+		return false          # adım ışının ötesinde bir katının (sur, siper) içine girerdi
+	mover.global_position += step
+	o._itis_top += step
+	# İtilmek yürümek değildir: kayma, itilenin kendi yer değişiminden (gövde yönü, bakış, yürüme eşiği) sayılmasın
+	if mover == o:
+		o.discount_move(step)
+	# Yana çekildiği yerin GÖRÜNEN zemini (moloz, basamak): gömülmesin, havada kalmasın (görünmez çarpışma kutusunun
+	# üstüne ya da altına değil)
+	var fy := Unclip.floor_y(o, mover.global_position, 1.0, 1.0)
+	if not is_nan(fy) and absf(fy - mover.global_position.y) < 0.9:
+		mover.global_position.y = fy
+	return true
 
 
 ## Ortam sohbeti: yan yana boşta duran iki kişi ara ara birbirine dönüp el kol hareketiyle konuşur, dinleyen başını
@@ -1437,7 +1563,7 @@ static func sight_blocked(cs: Array, eye: Vector3, head: Vector3, skip: Node = n
 		for h: float in [1.2, 1.7]:
 			var pt := c.global_position + Vector3(0, h * c.scale.y, 0)
 			var t := clampf((pt - eye).dot(seg) / seg.length_squared(), 0.0, 1.0)
-			if t > 0.05 and t < 0.95 and (eye + seg * t).distance_to(pt) < 0.5:
+			if t > 0.0 and t < 0.95 and (eye + seg * t).distance_to(pt) < 0.5:      # göz ucunda pay yok (Hud.sightline_gap)
 				return true
 	return false
 
@@ -1944,7 +2070,7 @@ func _al_ucan(model: Node3D, read: bool, spin: bool, veren: Player = null) -> bo
 		var bek := 0.0
 		while is_inside_tree() and is_instance_valid(model) and float(gd_a.get("_w2")) < Rig.EMOTE_W2 and bek < Rig.EMOTE_W2_SN:
 			await get_tree().process_frame
-			bek += maxf(get_process_delta_time(), 0.01)
+			bek += maxf(get_process_delta_time(), 0.001)
 	if not is_inside_tree() or not is_instance_valid(model) or not model.is_inside_tree():
 		rig.lock = maxi(0, rig.lock - 1)
 		return is_instance_valid(model) == false
@@ -2190,7 +2316,7 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 		var bek := 0.0
 		while is_inside_tree() and float(gd_a.get("_w2")) < Rig.EMOTE_W2 and bek < Rig.EMOTE_W2_SN:
 			await get_tree().process_frame
-			bek += maxf(get_process_delta_time(), 0.01)
+			bek += maxf(get_process_delta_time(), 0.001)
 		if not is_inside_tree():
 			rig.lock = maxi(0, rig.lock - 1)
 			_devir_vazgec(gp)

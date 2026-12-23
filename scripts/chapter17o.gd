@@ -714,7 +714,7 @@ func _kadri_arrives() -> void:
 	kadri.set_meta("no_talk", true)
 	add_child(kadri)
 	kadri.rotation.y = PI * 0.5
-	kadri.set_activity("carry")
+	_kovali(kadri)
 	_run_in(kadri, KADRI_AT)       # mutfaktan koşarak gelir (kıyıda tek karede beliriyordu)
 	for k in 2:
 		var y := Person.new({"coat": Color("e8e2d4"), "pants": Color("6a5a48"), "hat": "none", "apron": Color("d8d0c0"),
@@ -723,10 +723,20 @@ func _kadri_arrives() -> void:
 		y.set_meta("no_talk", true)
 		add_child(y)
 		y.rotation.y = PI * 0.5
-		y.set_activity("carry")
+		_kovali(y)
 		_run_in(y, KADRI_AT + Vector3(1.3 + k * 1.3, 0, -0.05 - k * 0.1))
 		_kadri_crew.append(y)
 	hud.bark("SPK_KADRI", "D17O_K_COME", 3.5)
+
+
+## G38: kovayla koşar (elleri boş, yük taşır gibi uzanmıştı; repliği "kovaları getirdik"). GDERI_KOVA170=1: eskisi
+static var KOVA := not OS.has_environment("GDERI_KOVA170")
+
+func _kovali(p: Person) -> void:
+	if KOVA:
+		p.give_tool("bucket")
+	else:
+		p.set_activity("carry")
 
 
 func _stop_brigade() -> void:
@@ -749,6 +759,8 @@ func _brigade_tick(delta: float) -> void:
 	add_child(b)
 	Props.cyl(b, 0.2, 0.34, Vector3.ZERO, Color("8a6440"), Vector3.ZERO, 8, 0.24)
 	Props.cyl(b, 0.2, 0.02, Vector3(0, 0.15, 0), Color("4a78a8"), Vector3.ZERO, 8)
+	if KOVA:
+		EsyaModel.degistir(b, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})      # elden ele geçen kova da model
 	b.position = (CHAIN_PTS[0] as Vector3) + Vector3(0, 0.3, 0.9)
 	Audio.sfx("splash", -20.0, 1.3)
 	var dip := (CHAIN_PTS[0] as Vector3) + Vector3(0, 0, 0.9)
@@ -766,9 +778,7 @@ func _npc_throw(b: Node3D) -> void:
 		b.queue_free()
 		return
 	var last: Soldier = _chain[_chain.size() - 1]
-	var tw := create_tween()
-	tw.tween_property(last, "rotation:x", -0.25, 0.15)
-	tw.tween_property(last, "rotation:x", 0.0, 0.3)
+	last.rig.egil(-0.18, 0.15, 0.3)
 	var aim := FIRE_GALLEY + Vector3(randf_range(-2.5, 2.5), 2.0, randf_range(-0.8, 0.6))
 	_water_arc(b.global_position + Vector3(0, 0.2, 0), aim)
 	b.queue_free()
@@ -824,6 +834,7 @@ func _drop() -> void:
 	if _carry:
 		_carry.queue_free()
 		_carry = null
+		player.free_hold = Vector3.INF
 	player.speed_mult = 1.0
 
 
@@ -920,6 +931,11 @@ func _on_interact(id: String) -> void:
 			Props.ball(_carry, 0.07, Vector3(0, 0.45, 0.02), Color("e6ad88"), Vector3(1.2, 0.9, 1.0), 8)
 			Props.box(_carry, Vector3(0.13, 0.5, 0.13), Vector3(0.05, 0.75, 0.12), Color("23262d"), Vector3(-20, 0, -12))
 			Props.strip_outlines(_carry)
+			# G38: gerçek kova, oyuncunun kendi sol elinde (küreden yumruk ve kutudan yen kalktı)
+			if EsyaModel.k38_el(_carry, "kova") != null:
+				_carry.scale = Vector3.ONE
+				_carry.position = Vector3(-0.3, -0.3, -0.8)
+				player.sol_tut(_carry.position, Vector3.RIGHT)
 			player.speed_mult = 0.8
 			_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 			Audio.sfx("splash", -12.0, 1.2)

@@ -112,6 +112,9 @@ static func _koseler(ad: String) -> PackedVector3Array:
 	return out
 
 
+static var _donus_sakla := {}      # ad|eksen -> dönüş (köşeler değişmez; her okta aynı köşe taraması yinelenmesin)
+
+
 ## Eksen eşlemesinden model → eşya dönüşü (satırlar e[0..2]).
 static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 	if e.size() >= 2:
@@ -120,6 +123,9 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 		var z: Vector3 = x.cross(y).normalized()
 		y = z.cross(x).normalized()
 		return Basis(x, y, z).transposed()
+	var sk := ad + "|" + str(opts_eksen)
+	if _donus_sakla.has(sk):
+		return _donus_sakla[sk]
 	var R := _ana_eksen(_koseler(ad))
 	if str(opts_eksen) in ["y", "-y"]:
 		# Ana eksen eşyanın Y'si (dik sap: harbi), kalın uç +Y'de
@@ -163,7 +169,8 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 			side = Vector3.RIGHT
 		side = side.normalized()
 		var zz := side.cross(u).normalized()
-		return Basis(side, u, zz).transposed()
+		R = Basis(side, u, zz).transposed()
+	_donus_sakla[sk] = R
 	return R
 
 
@@ -664,6 +671,16 @@ static func k38(n: Node3D, ad: String, opts := {}) -> Node3D:
 	return degistir(n, ad, opts) if K38 else null
 
 
+## Atılan, elde tutulan taş (r: yarıçap; ilkel küre yerine kırık taş modeli)
+static func tas(p: Node, r: float, at := Vector3.ZERO, bicim := Vector3(1.0, 0.8, 1.1), renk := Color("8a8478")) -> Node3D:
+	var n := Node3D.new()
+	p.add_child(n)
+	n.position = at
+	Props.ball(n, r, Vector3.ZERO, renk, bicim, 8)
+	k38(n, "esya_tas", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "y": "merkez"})
+	return n
+
+
 static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}) -> Node3D:
 	ad = "esya/el/esya_" + ad
 	if not K38 or not acik() or not var_mi(ad):
@@ -678,6 +695,76 @@ static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}
 	_im(n, ad)
 	_ince_golge(n, inst)
 	return inst
+
+
+## Sol elde kulpundan asılı kova (kova, bos_kova, kum_kovasi; model kökü kulpunda). at: kulpun n uzayındaki yeri; sol yumruk
+## kulpu kavrar. Carry.attach'ten ÖNCE çağrılır (Carry elin yerini bağlanırken okur)
+static func kova_as(player: Node, n: Node3D, ad: String, at := Vector3(0, 0.32, 0)) -> Node3D:
+	var m := k38_el(n, ad, Transform3D(Basis.IDENTITY, at))
+	if m != null:
+		player.call("sol_tut", n.transform * at, Vector3.RIGHT)
+	return m
+
+
+## Saplı eşya (sap n'nin Y'sinde): modelin sapı n'nin kökünden geçsin diye yana kaydırılır. Kutuya oturtulan modelde baş bir yana
+## uzunsa sap kutunun ortasında değildir: el boşluğu kavrıyor, vuruşta eşya sapının dışında bir yerden dönüyordu.
+## Sapın yeri, modelin alt yarısındaki kesitlerin orta noktası (n uzayında). xf: ortalanan sap (dik, kökten geçen) sonra
+## böyle çevrilir (başın yönü, eğik sap)
+static func sapi_ortala(n: Node3D, xf := Transform3D.IDENTITY) -> void:
+	const a := 0.12
+	const b := 0.5
+	var inst := n.get_node_or_null("GModel") as Node3D
+	if inst == null or not inst.has_meta("tam"):
+		return
+	var t: Transform3D = inst.get_meta("tam")
+	var v := _koseler(str(n.get_meta("esya_ad", "")))
+	var lo := INF
+	var hi := -INF
+	for q in v:
+		var y := (t * q).y
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	var k0 := Vector2(INF, INF)
+	var k1 := -k0
+	for q in v:
+		var p := t * q
+		var f := (p.y - lo) / maxf(hi - lo, 1e-6)
+		if f > a and f < b:
+			k0 = k0.min(Vector2(p.x, p.z))
+			k1 = k1.max(Vector2(p.x, p.z))
+	if k0.x == INF:
+		return
+	var o := (k0 + k1) * 0.5
+	xf = xf * Transform3D(Basis.IDENTITY, Vector3(-o.x, 0.0, -o.y))
+	inst.transform = xf * inst.transform
+	inst.set_meta("tam", xf * t)
+
+
+## Saplı alet elde: sap n'nin Y'sinde, başın yüzü vuruş yönünde (-Z; vuruş n'nin x dönüşüyle). yaw: modelin yüzünü oraya
+## çeviren açı (biraz eksik verilir ki baş yandan da seçilsin). kutu: sapın boyu ve yeri (yoksa ilkelin kutusu)
+static func alet(n: Node3D, ad: String, yaw: float, egim := 0.0, kutu := AABB(), keep := []) -> Node3D:
+	var o := {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez", "keep": keep}
+	if kutu.has_volume():
+		o["kutu"] = kutu
+	var m := k38(n, ad, o)
+	if m != null:
+		sapi_ortala(n, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(egim)) * Basis(Vector3.UP, deg_to_rad(yaw)), Vector3.ZERO))
+	return m
+
+
+## Tekme atan bacağın ayakkabısı (n: bilek; burun -Z, taban aşağıda): çift ayakkabı modelinin bir teki
+static func ayakkabi_teki(n: Node3D) -> void:
+	# Çiftin eni (modelde Z) eşyanın Y'sine yatırılır ki _bol iki teki ayırsın; sonra tek, ayağa doğrultulur
+	var m := k38(n, "esya_tolga_islak_ayakkabi", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(1, 0, 0), "y": "merkez", "bol": 0.5,
+		"kutu": AABB(Vector3(-0.165, -0.165, -0.165), Vector3(0.33, 0.33, 0.33))})
+	if m == null:
+		return
+	for g in m.find_children("*_bas", "MeshInstance3D", true, false):
+		g.get_parent().remove_child(g)
+		g.queue_free()
+	m.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)), Vector3.ZERO) * m.transform
+	var k := kutu(n)
+	m.position += Vector3(-k.get_center().x, -0.115 - k.position.y, 0.03 - k.end.z)
 
 
 ## 1 mm'lik yaprağın iki yüzü birbirine gölge düşürüyordu (çizgili, kahverengi arka yüz): ince yaprak gölge atmaz, eldeki el atar

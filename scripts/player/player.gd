@@ -96,6 +96,14 @@ var free_hold := Vector3.INF:  # sol el kameranın yerelindeki bu noktayı tutar
 		# taşırken ekranın ortasında havada kalıyordu (yükü tutması gerekirken)
 		if v != Vector3.INF:
 			_grab = false        # yük ya da sap iki el ister: kılıç kınına
+		else:
+			free_eksen = Vector3.ZERO
+## G38: sol yumruğun kavradığı sapın ekseni (kameranın yerelinde): yumruk ona göre döner, başparmak eksenin + ucuna bakar.
+## ZERO: eski sabit duruş. sol_tut() yazar, free_hold bırakılınca (INF) kendiliğinden sıfırlanır
+var free_eksen := Vector3.ZERO
+## Kapalı yumruğun içi, elin (bileğin) yerelinde: kol modelinin parmak kemiklerinden ölçüldü. Kavranan sap buradan geçer
+## (free_hold bileğin yeridir: eşya oraya konunca bileğin üstünde, parmakların dışında kalıyordu)
+const YUMRUK := Vector3(0.0, -0.028, -0.082)
 var eye_rest := EYE          # eğilince dönülen göz yüksekliği (Bölüm 16'da tavuk: eğilince insan boyuna çıkıyordu)
 var step_voice := ""          # boş değilse adım sesi bundan (Bölüm 16'da tavuk); el ve kıyafet hand_style'da kalır
 ## Göz yüksekliği ve hız çarpanı (Bölüm 16: tavuk yüksekliğinde kamera)
@@ -1197,11 +1205,19 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 	var roll := 0.0
 	var tilt := 0.0
 	var curl := 0.0
+	var sap := Vector3.ZERO
 	if holding:
 		# Eşyanın sol alt köşesinden tutar; eşya inince el de onunla iner. 0.99.140: köşe eşyanın kendi kutusundan (sabit
 		# -0,05 küçük kâğıda göreydi: 21 cm'lik kitapta ve defterde yumruk sayfanın ortasında, önünde kalıyordu)
 		var kb: AABB = _prop_item.get_meta("kutu", AABB())
-		if _prop_item.has_meta("tutus"):
+		var ts: Array = _prop_item.get_meta("tutus_sap", [])
+		if ts.size() == 2:      # G38: [nokta, eksen] eşyanın yerelinde: yumruk o noktayı o eksende sarar (sol_tut'un elde taşınan hâli)
+			var nk := _prop_item.transform * (ts[0] as Vector3)
+			sap = _prop_item.basis.orthonormalized() * (ts[1] as Vector3)
+			pos = nk
+			for i in 4:
+				pos = nk - _sol_q(pos, -20.0, 30.0, sap) * YUMRUK
+		elif _prop_item.has_meta("tutus"):
 			pos = _prop_item.position + (_prop_item.get_meta("tutus") as Vector3)      # G38: sapından kavranan (denge sırığı)
 		elif kb.size.x > 0.01:
 			# El alt kenarın altında, parmak uçları kenarın önünde (alttan tutar): daha yukarıda parmaklar sayfayı örtüyordu
@@ -1210,9 +1226,9 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 			pos = _prop_item.position + Vector3(kb.position.x + 0.035, kb.position.y - 0.03, kb.get_center().z + 0.012)
 		else:
 			pos = _prop_item.position + Vector3(-0.05, -0.065, 0.05)
-		roll = 10.0
-		tilt = -10.0
-		curl = -70.0
+		roll = 10.0 if sap == Vector3.ZERO else -20.0
+		tilt = -10.0 if sap == Vector3.ZERO else 30.0
+		curl = -70.0 if sap == Vector3.ZERO else -85.0
 	elif _grab:
 		pos = _grab_local
 		roll = -25.0
@@ -1223,6 +1239,8 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		roll = -20.0
 		tilt = 30.0      # avuç aşağı, parmaklar sapı sarar
 		curl = -85.0
+		if _both_r == Vector3.INF or _sag_eksen != Vector3.ZERO:
+			sap = free_eksen
 	elif _flail_t <= 0.0 and cam_held:
 		pos = _cam.position + Vector3(-0.075, -0.045, 0.03)
 		roll = 15.0
@@ -1265,16 +1283,57 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		free_hand.visible = true
 	var w := clampf(delta * (14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
 	free_hand.position = free_hand.position.lerp(pos, w)
-	var aim := free_hand.position - FREE_SHOULDER
-	if aim.length() > 0.01:
-		var q := Quaternion(Basis.looking_at(aim.normalized(), Vector3.UP))
-		q = q * Quaternion(Vector3(0, 0, 1), deg_to_rad(roll)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(tilt))
-		free_hand.quaternion = free_hand.quaternion.slerp(q, w)
+	if (free_hand.position - FREE_SHOULDER).length() > 0.01:
+		free_hand.quaternion = free_hand.quaternion.slerp(_sol_q(free_hand.position, roll, tilt, sap), w)
 	_free_curl = lerpf(_free_curl, curl, w)
 	if free_rig.palm:
 		free_rig.curl(_free_curl)
 	if not show and free_hand.visible and free_hand.position.y < _free_base.y - 0.4:
 		free_hand.visible = false
+
+
+## Sol elin dönüşü (kameranın yerelinde): kol omuzdan ele uzanır. eksen verilirse yumruk o sapı sarar
+func _sol_q(pos: Vector3, roll: float, tilt: float, eksen := Vector3.ZERO) -> Quaternion:
+	var aim := (pos - FREE_SHOULDER).normalized()
+	var ek := eksen - aim * eksen.dot(aim)
+	if ek.length() > 0.2:
+		ek = ek.normalized()
+		return Quaternion(Basis(ek, (-aim).cross(ek), -aim))
+	return Quaternion(Basis.looking_at(aim, Vector3.UP)) * Quaternion(Vector3(0, 0, 1), deg_to_rad(roll)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(tilt))
+
+
+## Sol el, kameranın yerelindeki p noktasını yumruğunun içine alır (free_hold bileği koyar, bu kavranan noktayı).
+## eksen: p'den geçen sapın yönü (başparmak + ucuna); verilmezse eski avuç aşağı duruş. Bırakmak: free_hold = Vector3.INF
+func sol_tut(p: Vector3, eksen := Vector3.ZERO) -> void:
+	var h := p
+	for i in 4:
+		h = p - _sol_q(h, -20.0, 30.0, eksen) * YUMRUK
+	free_hold = h
+	free_eksen = eksen
+
+
+## İki el, iki ayrı sapta (zil çifti): her yumruk kendi noktasını kendi ekseninde sarar. Noktalar kameranın yerelinde;
+## her karede yeniden verilebilir. Bırakmak: release_both()
+var _sag_eksen := Vector3.ZERO
+
+func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3) -> void:
+	sol_tut(l, l_eksen)
+	var sol := free_hold
+	var h := r
+	for i in 4:
+		h = r - _sag_q(h, r_eksen) * YUMRUK
+	hold_both(sol, h)
+	_sag_eksen = r_eksen      # hold_both sıfırlar (düz çağrıda eski avuç aşağı duruş)
+
+
+## _sol_q'nun sağ el aynası (başparmak yerelde -X'te)
+func _sag_q(pos: Vector3, eksen := Vector3.ZERO) -> Quaternion:
+	var aim := (pos - Vector3(-FREE_SHOULDER.x, FREE_SHOULDER.y, FREE_SHOULDER.z)).normalized()
+	var ek := eksen - aim * eksen.dot(aim)
+	if ek.length() > 0.2:
+		ek = -ek.normalized()
+		return Quaternion(Basis(ek, (-aim).cross(ek), -aim))
+	return Quaternion(Basis.looking_at(aim, Vector3.UP)) * Quaternion(Vector3(0, 0, 1), deg_to_rad(20.0)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(30.0))
 
 
 ## Kürekte sol el sapta: sapın ucuna yakın tutar; uç kameraya fazla yakınsa kürek boyunca biraz içeriden. grip null
@@ -2091,6 +2150,7 @@ func _build_leg() -> void:
 		Props.box(ankle, Vector3(0.05, 0.008, 0.012), Vector3(0, -0.024, -0.08 - k * 0.035), Color("3a3d45"))
 	Props.ball(ankle, 0.03, Vector3(0.02, -0.04, -0.22), Color("4a4e58"), Vector3(1.2, 0.5, 1.4), 6)
 	Props.box(ankle, Vector3(0.11, 0.07, 0.05), Vector3(0, -0.07, 0.05), Color("2a2d35"))
+	EsyaModel.ayakkabi_teki(ankle)
 	Props.strip_outlines(leg)
 	for lm in leg.find_children("*", "GeometryInstance3D", true, false):
 		(lm as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # tekmede bacağın gölgesini ShadowBody atar
@@ -3499,6 +3559,7 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 	if left == Vector3.INF or right == Vector3.INF:
 		release_both()
 		return
+	_sag_eksen = Vector3.ZERO
 	if _both_r == Vector3.INF and rig and rig.palm:
 		if _scanner:
 			_scanner.visible = false          # Nihat: iki el tutarken tarayıcı cepte (parmaklar içinden geçmesin)
@@ -3526,6 +3587,7 @@ func release_both() -> void:
 		return
 	_both_l = Vector3.INF
 	_both_r = Vector3.INF
+	_sag_eksen = Vector3.ZERO
 	_both_target = null
 	free_hold = Vector3.INF
 	var bs := hand.get_node_or_null("BothSleeve") if hand else null
@@ -3567,8 +3629,7 @@ func _hold_both_tick(delta: float) -> void:
 	hand.position = hand.position.lerp(pts[1], w)
 	var aim := hand.position - Vector3(0.2, -0.45, 0.12)        # sağ omuz (FREE_SHOULDER'ın aynası)
 	if aim.length() > 0.01:
-		var q := Quaternion(Basis.looking_at(aim.normalized(), Vector3.UP))
-		q = q * Quaternion(Vector3(0, 0, 1), deg_to_rad(20.0)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(30.0))
+		var q := _sag_q(hand.position, _sag_eksen)
 		hand.quaternion = hand.quaternion.slerp(q, w)
 	if rig and rig.palm:
 		rig.curl(-85.0)

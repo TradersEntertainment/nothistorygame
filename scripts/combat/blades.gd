@@ -100,6 +100,9 @@ static func shotgun(parent: Node3D) -> Node3D:
 ## bütün askerler paylaşır. Sap +Y boyunca `alt` y'den başlar, `boy` uzunluğunda; alt yarıçap `r` (Kavrama "spear"
 ## tutuş yarıçapı aynı kalır: parmaklar sapa oturur), uca doğru %25 incelir. Uç sapın üstünde.
 static var _mz: Dictionary = {}
+const SAP_W := 48
+const SAP_H := 768
+const SAP_ORTA := Color(0.833, 0.787, 0.726)      # _sap_resmi piksellerinin ortalaması
 
 
 static func mizrak(parent: Node3D, alt: float, boy: float, r: float) -> void:
@@ -127,12 +130,122 @@ static func _mizrak_mat(metal: bool) -> StandardMaterial3D:
 	else:
 		# Dişbudak sap: sıcak açık kahve, boyuna damar (gürültü dokusu boyuna uzatılmış; çarpanla koyulaşır)
 		m.albedo_color = Color("b48a5a")
-		m.albedo_texture = Props._noise("wood")
-		m.uv1_triplanar = true
-		m.uv1_scale = Vector3(1.2, 0.18, 1.2)
+		if OS.has_environment("GDERI_MIZRAKSAP0"):
+			m.albedo_texture = Props._noise("wood")
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(1.2, 0.18, 1.2)
+		else:
+			# G38 (kör eleştiri: "sap dokusuz, kurşun kalem gibi"): damar, budak, el yağıyla kararmış tutuş yeri
+			m.albedo_texture = _sap_dokusu()
+			m.albedo_color = Color("c39a68")
 		m.roughness = 0.7
 	_mz[k] = m
 	return m
+
+
+## G38 mızrak sapının dokusu (bir kez kurulur, bütün mızraklar paylaşır): u sapın çevresi, v boyu (alt uç v=1). Boyuna ince
+## damar, birkaç budak, dipten 0,7-1,5 m arası elin kararttığı yer, dipte toprak kiri. Renk çarpanı (ortalaması 1'e yakın gri).
+static func _sap_dokusu() -> ImageTexture:
+	# Pikseller (50-120 ms) işçi iş parçacığında üretilir: ilk mızrak oyun ortasında doğunca kare takılıyordu.
+	# O birkaç karede sap dokunun ortalama renginde düz görünür
+	var bos := Image.create_empty(SAP_W, SAP_H, false, Image.FORMAT_RGB8)
+	bos.fill(SAP_ORTA)
+	bos.generate_mipmaps()
+	var doku := ImageTexture.create_from_image(bos)
+	var kutu: Array[Image] = []
+	var is_no := WorkerThreadPool.add_task(func() -> void: kutu.append(_sap_resmi()), false, "mizrak_sapi")
+	_sap_bekle(doku, kutu, is_no)
+	return doku
+
+
+static func _sap_bekle(doku: ImageTexture, kutu: Array[Image], is_no: int) -> void:
+	var agac := Engine.get_main_loop() as SceneTree
+	var bekle := func() -> void: WorkerThreadPool.wait_for_task_completion(is_no)
+	agac.root.tree_exiting.connect(bekle)      # iş sürerken oyundan çıkılınca süreç çöküyordu (signal 11)
+	while not WorkerThreadPool.is_task_completed(is_no):
+		await agac.process_frame
+	agac.root.tree_exiting.disconnect(bekle)
+	bekle.call()
+	doku.update(kutu[0])
+
+
+static func _sap_resmi() -> Image:
+	const W := SAP_W
+	const H := SAP_H
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4117
+	var damar := PackedFloat32Array()      # her damar çizgisinin koyuluğu ve kayması
+	for i in W:
+		damar.append(rng.randf())
+	var budak: Array = []
+	for i in 7:
+		budak.append(Vector3(rng.randf_range(0.0, W), rng.randf_range(30.0, H - 60.0), rng.randf_range(2.2, 4.0)))
+	var fn := FastNoiseLite.new()
+	fn.seed = 9
+	fn.frequency = 0.02
+	var b := PackedByteArray()
+	b.resize(W * H * 3)
+	var k := 0
+	for y in H:
+		var boy := 1.0 - y / float(H)             # 0 dip, 1 uç
+		var el := smoothstep(0.24, 0.33, boy) * (1.0 - smoothstep(0.5, 0.6, boy))
+		var kir := 1.0 - smoothstep(0.0, 0.12, boy)
+		var kay := fn.get_noise_1d(y * 1.3) * 3.0
+		# Yalnız bu satıra değen budaklar ve satırın sabitleri: her pikselde baştan hesaplanınca ilk mızrak oyunu takıyordu
+		var yakin := budak.filter(func(q: Vector3) -> bool: return absf(y - q.y) * 0.28 < q.z * 3.0 + 0.01)
+		var kat := 1.0 - 0.26 * el - 0.34 * kir
+		var ky := 0.97 - 0.04 * el
+		var km := 0.9 - 0.06 * el
+		for x in W:
+			var egri := kay
+			var koyu := 0.0
+			for q: Vector3 in yakin:
+				var dx := absf(x - q.x)
+				dx = minf(dx, W - dx)
+				var dy := (y - q.y) * 0.28
+				var r2 := dx * dx + dy * dy
+				if r2 < q.z * q.z * 9.0:
+					var r := sqrt(r2) / q.z
+					koyu = maxf(koyu, 0.55 * (1.0 - smoothstep(0.55, 1.1, r)) + 0.16 * (1.0 - smoothstep(1.0, 3.0, r)) * (0.5 + 0.5 * sin(r * 9.0)))
+			var xs := fposmod(x + egri, W)
+			var i0 := int(xs) % W      # fposmod yuvarlamada W'nin kendisini verebilir
+			var d := lerpf(damar[i0], damar[(i0 + 1) % W], xs - i0)
+			var g := 1.0 - 0.34 * pow(d, 2.2) + 0.1 * fn.get_noise_2d(x * 6.0, y * 0.35) - koyu
+			g *= kat
+			b[k] = int(clampf(g * 1.02, 0.0, 1.0) * 255.0)
+			b[k + 1] = int(clampf(g * ky, 0.0, 1.0) * 255.0)
+			b[k + 2] = int(clampf(g * km, 0.0, 1.0) * 255.0)
+			k += 3
+	var im := Image.create_from_data(W, H, false, Image.FORMAT_RGB8, b)
+	im.generate_mipmaps()
+	return im
+
+
+## G38: elle yontulmuş sap: hafif düzensiz kalınlık ve birkaç milimetre eğrilik (kusursuz silindir kaleme benziyordu)
+static func _sap_agi(boy: float, r: float, mat: Material) -> ArrayMesh:
+	const N := 10
+	const M := 14
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in M + 1:
+		var t := j / float(M)
+		var y := (t - 0.5) * boy
+		var kal := r * lerpf(1.0, 0.75, t) * (1.0 + 0.035 * sin(t * 23.0 + 1.0) + 0.025 * sin(t * 41.0))
+		var orta := Vector3(sin(t * PI) * 0.005, 0.0, sin(t * PI * 2.0) * 0.004)
+		for i in N + 1:
+			var a := TAU * i / N
+			var n := Vector3(cos(a), 0.0, sin(a))
+			st.set_normal(n)
+			st.set_uv(Vector2(i / float(N), 1.0 - t))
+			st.add_vertex(orta + n * kal * (1.0 + 0.03 * sin(a * 2.0 + t * 7.0)) + Vector3(0, y, 0))
+	for j in M:
+		for i in N:
+			var p := j * (N + 1) + i
+			for q: int in [p, p + 1, p + N + 1, p + 1, p + N + 2, p + N + 1]:
+				st.add_index(q)
+	var ag := st.commit()
+	ag.surface_set_material(0, mat)
+	return ag
 
 
 ## [[ağ, y], ...]: sap (orta y), yüksük, uç (taban y), dip sivrisi
@@ -146,6 +259,7 @@ static func _mizrak_ag(boy: float, r: float) -> Array:
 	sap.radial_segments = 10
 	sap.rings = 1
 	sap.material = ahsap
+	var sap_ag: Mesh = sap if OS.has_environment("GDERI_MIZRAKSAP0") else _sap_agi(boy, r, ahsap)
 	var yuksuk := CylinderMesh.new()
 	yuksuk.top_radius = r * 0.95
 	yuksuk.bottom_radius = r * 1.2
@@ -189,7 +303,7 @@ static func _mizrak_ag(boy: float, r: float) -> Array:
 	var demir2 := demir.duplicate() as StandardMaterial3D
 	demir2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	uc.surface_set_material(0, demir2)
-	return [[sap, boy * 0.5], [yuksuk, boy - 0.02], [uc, boy + 0.03], [dip, -0.04]]
+	return [[sap_ag, boy * 0.5], [yuksuk, boy - 0.02], [uc, boy + 0.03], [dip, -0.04]]
 
 
 ## Ok demeti (sahibi: "ok demeti eski, kara çizgili"; eskisi 18 kalın çubuk + iki kutu bilezikti): 37 ok sıkı demet, iki

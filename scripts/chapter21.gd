@@ -762,6 +762,8 @@ func _d(sec: float) -> float:
 	return 0.05 if GameState.autotest else sec
 
 
+const MUM_HALKA := Vector3(0.095, 0.0, 0.0)      # mumluğun parmak halkası (model uzayı)
+
 ## Tolga'nın mumu: sol elde, küçük pirinç tabakta (eskiden kameraya yapışık havada duruyordu); alev titrer, ışığı yakını
 ## aydınlatır. Sağ elde eşya kalır.
 func _give_candle() -> void:
@@ -781,6 +783,10 @@ func _give_candle() -> void:
 	_candle_light.omni_range = 4.5
 	_candle.add_child(_candle_light)
 	Props.strip_outlines(_candle)
+	# G38: pirinç mumluk; parmak halkası sol yumrukta, alev ve ışık aynı düğümler
+	_candle_flame.name = "Alev"
+	if EsyaModel.k38_el(_candle, "mum_tabagi", Transform3D.IDENTITY, {"keep": ["Alev"]}) != null:
+		player.sol_tut(_candle.transform * MUM_HALKA)
 
 
 ## Mum söner, elden kalkar (tünelden çıkınca). Eskiden bölüm sonuna dek elde kalıyordu: 23 Mayıs'ın sorgu odasında da
@@ -1393,9 +1399,11 @@ func _kare(ad: String) -> void:
 		dc += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		pr += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	_kare_n += 1
-	preload("res://tests/_ist/tasima5_pik.gd").uygula(self)
+	if ResourceLoader.exists("res://tests/_ist/tasima5_pik.gd"):      # tests/ pakete girmez: preload bölümü indirilen oyunda derletmiyordu
+		load("res://tests/_ist/tasima5_pik.gd").uygula(self)
 	await get_tree().process_frame
-	preload("res://tests/_ist/tasima5_pik.gd").yaz(self, ad)      # --pik5=x,y;… (TAŞIMA-5 sondası; argümansız hiçbir şey yapmaz)
+	if ResourceLoader.exists("res://tests/_ist/tasima5_pik.gd"):
+		load("res://tests/_ist/tasima5_pik.gd").yaz(self, ad)      # --pik5=x,y;… (TAŞIMA-5 sondası; argümansız hiçbir şey yapmaz)
 	var f := dir.path_join("an_%02d_%s.jpg" % [_kare_n, ad])
 	get_viewport().get_texture().get_image().save_jpg(f, 0.85)
 	print("TASIMA21KARE %s oyuncu=%s cizim=%.0f ilkel=%.0f sur=%s" % [f.get_file(), player.global_position.snapped(Vector3.ONE * 0.1),

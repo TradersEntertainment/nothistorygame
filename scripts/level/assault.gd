@@ -567,11 +567,9 @@ func _ladders() -> void:
 		var yv := (top - base).normalized()
 		l.transform = Transform3D(Basis(Vector3.RIGHT, yv, Vector3.RIGHT.cross(yv)), base)
 		var len := base.distance_to(top)
-		for sx: float in [-0.34, 0.34]:
-			Props.cyl(l, 0.075, len, Vector3(sx, len * 0.5, 0), Color("8a6440"), Vector3.ZERO, 6)
-		for k in int(len / 0.45):
-			Props.box(l, Vector3(0.7, 0.07, 0.07), Vector3(0, 0.3 + k * 0.45, 0), Color("8a6440"))
+		Ladder.agac(l, len, Color("8a6440"), 0.68, 0.45, 0.06)
 		# Tırmananlar: iki-üç kişi, farklı yüksekliklerde
+		var boy := base.distance_to(top)
 		for k in 3:
 			var s := Soldier.new([Color("8a3a2e"), Color("3e4c68"), Color("6a5a48")][k], "stand", ["bork", "helmet", "turban"][k])
 			s.set_meta("no_talk", true)
@@ -579,7 +577,16 @@ func _ladders() -> void:
 			add_child(s)
 			s.rotation.y = PI
 			_climb.append({"node": s, "base": base + Vector3(0, 0, 0.22), "top": top + Vector3(0, 0, 0.3), "t": k * 0.33 + rng.randf() * 0.1,
-				"speed": rng.randf_range(0.14, 0.2), "fall": -1.0, "a": 1.0, "i": _climb.size()})
+				"speed": _tirman_hizi(rng.randf_range(0.14, 0.2), boy), "fall": -1.0, "a": 1.0, "i": _climb.size()})
+
+
+## G43 TIRMANIŞ TEMPOSU: hız merdivenin oranıydı (0,14-0,2 /sn): 12 m'lik merdivende 1,7-2,4 m/sn, saniyede 5 basamak; kol
+## çevrimi 0,35-0,45 sn'ye düşüyor, el basamağı tutmadan öbürüne geçiyordu. İnsan hücumda en çok 1-1,3 m/sn tırmanır
+## (kol çevrimi 0,7-0,9 sn). GDERI_TIRMAN0=1: eskisi
+static func _tirman_hizi(oran: float, boy: float) -> float:
+	if OS.has_environment("GDERI_TIRMAN0"):
+		return oran
+	return minf(oran, remap(oran, 0.14, 0.2, 1.0, 1.3) / maxf(boy, 0.1))
 
 
 func _update_climbers(delta: float) -> void:
@@ -1264,10 +1271,7 @@ func _ladder_team(x: float) -> void:
 	_ova.add_child(root)
 	var lad := Node3D.new()
 	root.add_child(lad)
-	for sx: float in [-0.3, 0.3]:
-		Props.box(lad, Vector3(0.09, 0.09, 7.2), Vector3(sx, 0, 0), Color("8a6440"))
-	for k in 15:
-		Props.box(lad, Vector3(0.6, 0.06, 0.06), Vector3(0, 0, -3.4 + k * 0.48), Color("8a6440"))
+	Ladder.yatik(lad, 7.2, Color("8a6440"), 0.6, 0.48)
 	var men: Array = []
 	for k in 3:
 		var s := Soldier.new([Color("d8cfb8"), Color("6a5a48"), Color("8a3a2e")][k], "stand", ["bork", "turban", "bork"][k])

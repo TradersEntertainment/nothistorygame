@@ -286,10 +286,7 @@ func _sail() -> void:
 	player.face(galata.fatih.global_position + Vector3(0, 1.6, 0))
 	await _t("D10G_T_FATIH_1")
 	await _wait(1.2)
-	var tw := create_tween()
-	tw.tween_property(galata.fatih, "rotation:x", 0.18, _d(0.6))
-	tw.tween_property(galata.fatih, "rotation:x", 0.0, _d(0.6))
-	await tw.finished
+	await galata.fatih.rig.egil(0.18, _d(0.6), _d(0.6))
 	await _t("D10G_T_FATIH_2")
 	await _wait(0.8)
 	await _say("SPK_CAPTAIN", "D10G_C_VENICE")

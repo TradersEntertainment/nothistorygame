@@ -242,7 +242,7 @@ func _carry_ladder() -> void:
 	player.release_both()
 	player.speed_mult = 1.0
 	# Merdiven kaldırılır: ayağı sur dibine, ucu mazgala (taşıyanlar iter); sonra gerçek (tırmanılan) merdiven
-	var fwd := _carry_fwd()
+	var lup := ladder.global_transform.basis * Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0)) * Vector3.UP
 	for k in carriers.size():
 		var c := carriers[k]
 		c.remove_meta("shoulder_load")
@@ -250,12 +250,21 @@ func _carry_ladder() -> void:
 			c.rig.activity = ""
 		c.pose = "push"
 		# Merdiven ayağının iki yanında ve yanında (oyuncunun görüşünün önüne değil, kenarlarına)
-		var at := ladder.global_position + Vector3([-1.15, 1.15, 2.1][k], 0, [0.7, 0.7, 1.3][k])
+		# G38: ilk ikisi dikmesine kol boyu uzaklıkta (elleri yarım metre açıkta kalıyordu)
+		var at := ladder.global_position + Vector3(2.1, 0, 1.3)
+		if k < 2:
+			var gd := c.get_node_or_null("GDeri")
+			at = _dikme(k, lup, 1.3) + Vector3(-0.51 if k == 0 else 0.51, 0, 0.86) * (0.8 * float(gd.call("kol_boyu")) if gd else 0.44)
 		at.y = Blachernae.zemin_y(at.x, at.z)
 		var tw := c.create_tween()
 		tw.tween_property(c, "global_position", at, 0.6)
-		c.look_at(Vector3(at.x, at.y, Blachernae.WALL_Z1), Vector3.UP)
+		# G38: sura dönük kalır (öndeki merdivenin ayağına geri çekilirken yürüdüğü yöne, tarlaya dönüyordu)
+		c.set_meta("no_turn", true)
+		c.look_at(Vector3(c.global_position.x, c.global_position.y, Blachernae.WALL_Z1), Vector3.UP)
 		c.rotate_object_local(Vector3.UP, PI)
+		if k < 2:      # tutacağı dikmeye döner (duvara dönükken dikme yanında kalıyor, uzak el yetişmeyip açık duruyordu)
+			var dk := _dikme(k, lup, 1.3) - at
+			tw.parallel().tween_property(c, "rotation:y", c.rotation.y + angle_difference(c.global_rotation.y, atan2(dk.x, dk.z)), 0.6)
 	var target := Transform3D(ladder.global_transform.basis * Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0)), ladder.global_position)
 	var start := _carry_lad.global_transform
 	var rt := create_tween()
@@ -265,10 +274,22 @@ func _carry_ladder() -> void:
 	await rt.finished
 	ladder.visible = true
 	_carry_lad.queue_free()
+	# G38: merdiven dikilince iki asker ayağının iki yanından dikmeleri tutar (elleri havada itiyordu)
+	for k in 2:
+		carriers[k].pose = "stand"
+		Stage.grip_hold(carriers[k], null, [_dikme(k, lup, 1.5), _dikme(k, lup, 1.2)], -1.0, 0.0, {"eksen": lup, "r": Ladder.DIKME_R})
 	Audio.sfx("land_thud", -2.0, 0.8)
 	await get_tree().create_timer(1.2, false).timeout
 	for c in carriers:
+		Stage.grip_release(c)
+		c.remove_meta("no_turn")
 		c.visible = false
+
+
+## Dikilen merdivenin dikmesinde `boy` yukarıdaki nokta (k 0: −x yanı, 1: +x yanı)
+func _dikme(k: int, lup: Vector3, boy: float) -> Vector3:
+	var a := ladder.global_transform.basis.x.normalized() * Ladder.WIDTH * 0.5
+	return ladder.global_position + (a if (a.x > 0.0) == (k == 1) else -a) + lup * boy
 
 
 var _carry_lad: Node3D
@@ -306,10 +327,7 @@ func _arrow_volley(at: Vector3) -> void:
 func _ladder_visual(h: float) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
-	for sx: float in [-Ladder.WIDTH * 0.5, Ladder.WIDTH * 0.5]:
-		Props.cyl(n, 0.05, h, Vector3(sx, h * 0.5, 0), Color("6a4a2c"), Vector3.ZERO, 5)
-	for k in int(h / Ladder.RUNG):
-		Props.box(n, Vector3(Ladder.WIDTH, 0.05, 0.05), Vector3(0, 0.3 + k * Ladder.RUNG, 0), Color("6a4a2c").darkened(0.1))
+	Ladder.agac(n, h, Color("6a4a2c"))
 	return n
 
 
@@ -420,13 +438,15 @@ func _drop_stone() -> void:
 	# Taşı merdivenin tepesindeki savunucu başının üstüne kaldırır, mazgalın üstünden aşağı atar
 	var man := _top_man if is_instance_valid(_top_man) and not _top_man.has_meta("left") else null
 	var top := l.point_at(l.height) + l.front_dir() * 0.5 + Vector3(0, 1.2, 0)
-	var stone: MeshInstance3D
+	var stone: Node3D
 	if man:
 		if man.rig:
 			man.rig.activity = "throw_up"
-		stone = Props.ball(self, 0.24, man.global_position + Vector3(0, 2.15, 0.15), Color("8a8478"), Vector3(1.0, 0.8, 1.1), 8)
+		stone = EsyaModel.tas(self, 0.2, man.global_position + Vector3(0, 2.08, 0.2))
+		Stage.grip_hold(man, stone, [Vector3(-0.17, -0.05, 0), Vector3(0.17, -0.05, 0)], -1.0, 0.0, {"top": true})      # G38: taş iki avucunun arasında
 		Audio.sfx("land_pot", -10.0, 0.6)
 		await get_tree().create_timer(0.45, false).timeout
+		Stage.grip_release(man)
 		if man.rig:
 			man.rig.activity = "throw_down"
 		top = man.global_position + Vector3(0, 1.4, 0.75)
@@ -434,7 +454,7 @@ func _drop_stone() -> void:
 			if is_instance_valid(man) and man.rig and not man.has_meta("left"):
 				man.rig.activity = "lean_down")
 	else:
-		stone = Props.ball(self, 0.24, top, Color("8a8478"), Vector3(1.0, 0.8, 1.1), 8)
+		stone = EsyaModel.tas(self, 0.2, top)
 	Audio.sfx("whoosh_fly", -6.0, 0.7)
 	if not is_instance_valid(stone):
 		_stone_falling = false
@@ -1626,9 +1646,34 @@ func _on_interact(id: String) -> void:
 		_wounded_hand_back = player._hand_shown
 		player.show_remote(false)
 		player.free_hold = Vector3(-0.04, -0.38, -0.38)
+		_omuz_yarali()
 		player.speed_mult = 0.6
 		Carry.attach(player, _carry, {"weight": 1.0})       # omuzdaki adamın ağırlığı: dönüşte gecikir, adımda iner
 		Audio.sfx("land_pot", -10.0, 0.6)
+
+
+## G38: omuzdaki yaralı, yerdekiyle aynı asker: kalçası sağ omuzda, gövdesi sırtın arkasında, bacakları göğsün önünden
+## aşağı sarkar (kutu gövde ve silindir bacak yerine). Model kapalıysa eski ilkeller kalır
+func _omuz_yarali() -> void:
+	if not EsyaModel.K38 or not GModel.acik():
+		return
+	for c in _carry.get_children():
+		_carry.remove_child(c)
+		c.queue_free()
+	var y := Soldier.new(Color("b3262d"), "stand", "azap")
+	y.set_meta("no_talk", true)
+	y.set_meta("no_audit", true)
+	y.set_meta("climber", true)
+	y.set_meta("no_turn", true)
+	y.transform = OMUZ_YARALI
+	_carry.add_child(y)
+	var bas := OMUZ_YARALI.basis.y
+	player.sol_tut(OMUZ_YARALI * OMUZ_TUT, bas)
+
+
+## Ayakları kameranın önünde sağ altta, kalçası sağ omuzda (kamera yereli); OMUZ_TUT: sol elin kavradığı baldır (kişi yereli)
+const OMUZ_YARALI := Transform3D(Basis(Vector3(0.869, 0.0, -0.496), Vector3(0.44, 0.46, 0.77), Vector3(0.228, -0.889, 0.4)), Vector3(0.02, -0.55, -0.85))
+const OMUZ_TUT := Vector3(-0.1, 0.24, -0.1)
 
 
 func _process(delta: float) -> void:

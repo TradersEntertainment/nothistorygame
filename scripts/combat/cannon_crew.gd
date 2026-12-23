@@ -1264,7 +1264,7 @@ func _crew_fetch_ball(c: Dictionary, sp: Dictionary, extra: Vector3) -> void:
 	if EsyaModel.acik():
 		EsyaModel.degistir(b, "esya_gulle", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0), "y": "merkez"})
 	c["ball"] = b
-	Stage.grip_hold(w, b, [Vector3(-0.13, 0.0, 0.0), Vector3(0.13, 0.0, 0.0)], -1.0, 0.05)
+	Stage.grip_hold(w, b, [Vector3(-0.13, 0.0, 0.0), Vector3(0.13, 0.0, 0.0)], -1.0, 0.05, {"top": true})
 	if state in ["powder", "wad", "ball", "ram"]:
 		await Stage.walk_on_ground(w, (sp["gülle"] as Vector3) + extra, _crew_ground, 1.2, sp["m"])
 

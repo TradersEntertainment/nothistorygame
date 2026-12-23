@@ -243,6 +243,7 @@ func _break_mould() -> void:
 	Props.cyl(_mallet, 0.03, 0.8, Vector3(0, 0.0, 0), Color("6a4a2c"), Vector3(-60, 0, 0), 6)
 	Props.cyl(_mallet, 0.11, 0.32, Vector3(0, 0.36, -0.2), Color("8a6a44"), Vector3(0, 0, 90), 8)
 	Props.strip_outlines(_mallet)
+	EsyaModel.alet(_mallet, "esya_tokmak", 65.0, -29.0, AABB(Vector3(-0.1, -0.12, -0.1), Vector3(0.2, 0.6, 0.2)))      # G38: çemberli meşe tokmak
 	var left := BREAK_TIME
 	var work_t := 2.0
 	var bad_left := 3 if _variant() == "bad" else 0
@@ -252,6 +253,8 @@ func _break_mould() -> void:
 			continue
 		var dt := get_process_delta_time()
 		left -= dt
+		if _mallet.has_node("GModel"):
+			player.sol_tut(_mallet.position, _mallet.basis * Vector3(0, 0.875, -0.485))      # yumruk sapla döner
 		var near := _near_barrel()
 		meter.enabled = near
 		hud.set_objective(tr("UI_OBJ34O_BREAK") % [_hits, BREAK_HITS], level.gun.global_position + Vector3(0, 1.0, 0))
@@ -360,7 +363,8 @@ func _crank() -> void:
 	foreman.look_target = null
 	# yayma P4: ustabaşının iki eli kendi çıkrığının el çarkında (çark döndükçe eller kollarla gelir); eskiden "row"
 	# pozunda kollar havada sallanıyordu
-	Stage.grip_hold(foreman, level.drums[1], [Vector3(0.14, 0.58, 0.0), Vector3(0.14, 0.0, 0.58)])
+	Stage.grip_hold(foreman, level.drums[1], [Vector3(0.14, 0.58, 0.0), Vector3(0.14, 0.0, 0.58)], -1.0, 0.0,
+			{"eksenler": [Vector3.UP, Vector3.BACK], "r": 0.045, "kay": Vector3(-0.14, 0, 0)})
 	hud.bark("SPK_SOLDIER", "D34O_S_CRANK", 3.0)
 	# Ustabaşı karşı çıkrıkta seslenirken bakış ona döner (eli çarkta), sonra kendi çıkrığına (ustabaşı kadraj dışındaydı)
 	player.face(foreman.global_position + Vector3(0, 1.1, 0))
@@ -783,9 +787,13 @@ func _try_chock() -> void:
 	var p := _ball.global_position
 	# Takoz elden atılır, yay çizip güllenin önüne düşer (güllenin önünde kendiliğinden beliriyordu)
 	player.hand_gesture("throw")
-	var ck_to := _gy(p + Vector3(0, 0, 0.45)) + Vector3(0, 0.1, 0)
-	var ck := Props.prism(self, Vector3(0.6, 0.22, 0.28), player.camera.global_transform * Vector3(0.2, -0.3, -0.5), Color("4a3424"))
-	ck.rotation.y = 0.0
+	var ck_to := _gy(p + Vector3(0, 0, 0.43)) + Vector3(0, 0.1, 0)
+	var ck := Node3D.new()
+	add_child(ck)
+	ck.global_position = player.camera.global_transform * Vector3(0.2, -0.3, -0.5)
+	Props.prism(ck, Vector3(0.6, 0.22, 0.28), Vector3.ZERO, Color("4a3424"))
+	# G38: yontulmuş meşe takoz; kama ucu güllenin altına (−Z) bakar
+	EsyaModel.k38_el(ck, "takoz", Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(0.9, 1.0, 1.0)), Vector3.ZERO))
 	if not Stage.fast():
 		var ck_from := ck.global_position
 		var ctw := create_tween()

@@ -2006,6 +2006,8 @@ var sightline := PackedVector3Array()
 
 
 ## p noktasının (yerde) göz-baş çizgisine uzaklığı; çizginin iki ucu dışındaysa INF. Çizgi yoksa INF.
+## Göz ucunda pay yok: payı çizginin %5'iydi, 6,7 m'lik çizgide oyuncunun 32 cm önünde duran taşıyıcı "çizgide değil" sayılıyor,
+## kimse onu çekmiyordu (26 VISAUDIT personhidden D26_G_LADDER). Yalnız gözün arkasında kalan sayılmaz.
 func sightline_gap(p: Vector3) -> float:
 	if sightline.size() < 2:
 		return INF
@@ -2016,7 +2018,7 @@ func sightline_gap(p: Vector3) -> float:
 	if ab.length_squared() < 0.25:
 		return INF
 	var t := (q - a).dot(ab) / ab.length_squared()
-	if t <= 0.05 or t >= 0.95:
+	if t <= 0.0 or t >= 0.95:
 		return INF
 	return (a + ab * t).distance_to(q)
 

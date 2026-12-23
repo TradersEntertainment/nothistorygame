@@ -116,6 +116,7 @@ var _bas_i := -1         # Head kemiği
 var _yama: MeshInstance3D = null            # G35: ağız yaması (yoksa null: eski ağız)
 var _yama_h := PackedFloat32Array()         # hedef şekil ağırlıkları
 var _yama_ar: Array = []                     # şekil başına dudak aralığı (Yama.Veri.ARALIK)
+var _yama_cene: Array = Yama.Veri.CENE       # şekil başına çene payı (Yama.cene_tablo)
 var _yama_w := PackedFloat32Array()         # şimdiki
 var w := {}              # ifade → şimdiki ağırlık
 var _sifir := true
@@ -230,9 +231,13 @@ func kur(gd) -> bool:
 	var mdl = gd.get("model")          # denetim sahteleri (tests/_yuz31) modelsiz kurar: eski yol
 	_yama = Yama.dugum(mdl) if mdl is Node else null
 	if _yama:
+		# büzülen dudağın kendi gölgesi yanağa lekeli düşüyordu (yeni ışıkta kişiler gölge alır); burnun gölgesi yamaya düşer
+		_yama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_yama_w.resize(Yama.Veri.SIRA.size())
 		_yama_h.resize(_yama_w.size())
 		_yama_ar = Yama.Veri.ARALIK.get(ad, Yama.Veri.ARALIK["hikmet"])
+		_yama_cene = Yama.cene_tablo(ad)
+		_yama.set_meta("ic_m", Yama.Veri.IC_M.get(ad, {}))
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
 	var_mi = true
@@ -280,9 +285,14 @@ func _guncelle(dt: float) -> void:
 		_sifirla()
 	_son_ms = simdi
 	_kapi_t -= dt
-	if _kapi_t <= 0.0:
-		_kapi_t = 0.2
-		_kapi = _kapi_acik()
+	# Konuşanda ve yamalı yüzde her kare (_kapi_acik uzaklığı da ölçer): uzaklık payı 0,2 sn'lik basamakla atlamasın, kamera
+	# kesince eski kalmasın (susan yamalı yüz de kareye girince dudak payı 0,2 sn sonra atlamasın). Kapanış yine 0,2 sn bekler
+	# (kare kenarındaki yüzde ağız açılıp kapanmasın)
+	if _kapi_t <= 0.0 or _yama != null or kisi.get("talking") == true:
+		var acik := _kapi_acik()
+		if acik or _kapi_t <= 0.0:
+			_kapi_t = 0.2
+			_kapi = acik
 	if not _kapi:
 		if not _sifir:
 			_sifirla()
@@ -330,9 +340,24 @@ func _kapi_acik() -> bool:
 		return GameState.autotest     # başsız denetim: kamerasız sahnede de çalışır
 	var bas: Vector3 = rig.head.global_position
 	_kam_uzak = kam.global_position.distance_to(bas)
-	if _kam_uzak > UZAK:
+	if _kam_uzak <= UZAK and kam.is_position_in_frustum(bas):
+		return true
+	if not kartta():
 		return false
-	return kam.is_position_in_frustum(bas)
+	_kam_uzak = KART_UZ
+	return true
+
+
+## Konuşma kartının (LivePortrait) ana kameradaki piksel ölçeği eşi (m): 1,32 m, 24°, 224 piksel
+const KART_UZ := 1.9
+
+
+## Konuşma kartı şu an bu kişiyi mi çekiyor: ana kameranın arkasındaki ya da uzağındaki konuşan kartta yakından görünür
+func kartta() -> bool:
+	if not var_mi:
+		return false            # yüzü kurulmamış (GDERI_YUZ0 + YUZ_OLC) ya da silinmiş kişi
+	var hud := _hud_bul(kisi)
+	return hud != null and hud._live != null and is_instance_valid(hud._live.target) and hud._live.target == kisi
 
 
 func _sifirla() -> void:
@@ -382,7 +407,7 @@ func _hedefler(dt: float) -> Dictionary:
 			son_konum = kn
 		else:
 			_kz_an = ""
-			ag.x = _kipirti(dt).x
+			ag = _kipirti(dt)      # yalnız çenesi alınınca üç türden ikisi (büzme, germe) boş geçiyordu
 			son_kaynak = "kipirti"
 	elif kisi.get("chatting") == true:
 		# G33e: sohbet eden figüran KONUŞUR gibi (görünür hece salınımı, sırayla susar; herkes aynı anda değil)
@@ -713,15 +738,20 @@ func _yama_adim(dt: float) -> float:
 	var im := 0.0
 	_yama_gir = minf(_yama_gir + dt / YAMA_GIR, 1.0) if _vizem else 0.0
 	var gir := 1.0 if _yama_gir >= 1.0 else clampf(dt / maxf(YAMA_GIR * (1.0 - _yama_gir) + dt, 0.001), 0.0, 1.0)
+	# Kapalı dudakla germe (GUL + UZ, Yama.agirlik_basit; konuşmada 0) ifadenin bıraktığı yere sığar: biri 1'e kırpılınca
+	# dikey dengeleri bozuluyor, üzgün dinleyenin köşesi germede yukarı kalkıyordu
+	var gul := clampf(float(w["gulumse"]) + 0.35 * float(w["alay"]), 0.0, 1.0)
+	var uzg := clampf(float(w["uzgun"]), 0.0, 1.0)
+	var ger := minf(1.0, minf((1.0 - gul) / maxf(_yama_h[Yama.GUL_], 0.001), (1.0 - uzg) / maxf(_yama_h[Yama.UZ_], 0.001)))
 	var k := 1.0
 	for i in _yama_w.size():
 		var c := _yama_w[i]
 		var h := _yama_h[i] if i < _yama_h.size() else 0.0
 		if i == Yama.GUL_:
-			h = clampf(float(w["gulumse"]) + 0.35 * float(w["alay"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
+			h = (gul + h * ger) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
 			c = move_toward(c, h, dt * 4.0)
 		elif i == Yama.UZ_:
-			h = clampf(float(w["uzgun"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
+			h = (uzg + h * ger) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
 			c = move_toward(c, h, dt * 4.0)
 		elif _vizem:
 			c = lerpf(c, h, gir)
@@ -730,14 +760,19 @@ func _yama_adim(dt: float) -> float:
 		_yama_w[i] = c
 		im += c * k
 		k *= 1.613
-	_yama_acik = Yama.cene_payi(_yama_w)
-	im += _yama_uz() * 0.1
-	if absf(im - _yama_im) > 1e-4 or _sifir:
-		_yama_im = im
+	_yama_acik = Yama.cene_payi(_yama_w, _yama_cene)
+	# uzaklık ve ortam ışığı yalnız yazımı ilgilendirir (kemikler çeneye bağlı); ışık susan kişide de tazelensin
+	var ims := im + _yama_uz() * 0.1 + Yama.ortam(_yama) * 0.02
+	if absf(ims - _yama_im) > 1e-4 or _sifir:
+		_yama_im = ims
 		Yama.yaz(_yama, _yama_w, _yama_uz())
+	# Yanaktaki kesim halkası: kişinin gölgesi iş parçacığında pişer, susan kişide yazım kapısı kapalıdır, o yüzden ayrı sorulur
+	if not _yama_ao:
+		_yama_ao = Yama.ao_esle(_yama)
 	return im * 0.37
 
 
+var _yama_ao := false
 var _yama_acik := 0.0
 var _yama_im := -1.0
 const YAMA_KEMIK := ["Jaw", "Agiz", "DudakUst", "DudakAlt"]

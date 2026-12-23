@@ -227,7 +227,10 @@ func _powder_barrel(b: Node3D) -> void:
 	Props.cyl(b, 0.32, 0.8, Vector3(0, 0.4, 0), Color("2e2a26"), Vector3.ZERO, 10)
 	for y: float in [0.15, 0.65]:
 		Props.cyl(b, 0.33, 0.05, Vector3(0, y, 0), Color("6a6a70"), Vector3.ZERO, 10)
-	Props.cyl(b, 0.015, 0.25, Vector3(0.1, 0.9, 0), Color("c8b894"), Vector3(0, 0, 20), 4)
+	Props.cyl(b, 0.015, 0.25, Vector3(0.1, 0.9, 0), Color("c8b894"), Vector3(0, 0, 20), 4).name = "Fitil"
+	EsyaModel.k38(b, "esya_barut_fici", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1), "keep": ["Fitil"], "kutu": AABB(Vector3(-0.33, 0, -0.33), Vector3(0.66, 0.8, 0.66))})      # G38
+	if b.has_node("GModel"):
+		(b.get_node("Fitil") as Node3D).position = Vector3(-0.03, 0.88, 0)      # fitil tapadan çıkar
 
 
 ## Kuşatma kulesi: SiegeTower.build (fragman da kullanır).
@@ -387,6 +390,8 @@ func _take() -> void:
 	_carry.scale = Vector3.ONE * 0.8
 	Props.strip_outlines(_carry)
 	player.free_hold = Vector3(0.2, -0.52, -0.72)        # sol el fıçıyı tutar (havada süzülüyordu)
+	if _carry.has_node("GModel"):
+		player.sol_tut(Vector3(0.12, -0.24, -0.8), Vector3.UP)      # yumruk fıçının sol yanında, çemberin kenarında
 	player.speed_mult = 0.7
 	Carry.attach(player, _carry, {"weight": 0.85})
 	_update_objective()

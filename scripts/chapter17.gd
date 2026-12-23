@@ -748,10 +748,23 @@ func _cattaneo_memory() -> void:
 			for g in _genoese:
 				g.look_target = null
 				g.face_toward(g.global_position + (g.global_position - boat.global_position) * Vector3(1, 0, 1))
-				g.set_activity("carry")
+				_kangal_ver(g)
 		"29.2":
 			_rescue_total -= SHIP_BONUS
 			await hud.say("SPK_TREVISANO", "D17_TR_SHORT")
+
+
+## G38: "Halat bizden": denizcinin iki elinde kendir kangalı (elleri boşken yük taşır gibi duruyordu)
+func _kangal_ver(g: Person) -> void:
+	var h := Node3D.new()
+	h.name = "Kangal"
+	h.position = Vector3(0, 1.02, 0.34)
+	h.rotation = Vector3(-0.35, 0, 0)
+	g.add_child(h)
+	if EsyaModel.k38_el(h, "halat_kangali") == null:
+		h.queue_free()
+		return
+	Stage.grip_hold(g, h, [Vector3(-0.186, 0.02, 0), Vector3(0.186, 0.02, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.028})
 
 
 ## Zincir nöbetçilerinin kayığı: kürekçi ve pruvada fener tutan nöbetçi; fenerin ışığı suya düşenlerin üstüne düşer.
@@ -770,6 +783,7 @@ func _chain_skiff() -> Node3D:
 	rower.set_meta("no_talk", true)
 	rower.position = Vector3(0, 0.45, 0.6)
 	k.add_child(rower)
+	Props.box(k, Vector3(1.2, 0.07, 0.3), Vector3(0, 0.87, 0.85), Color("6a4a2c"))      # oturağı (havada çömeliyordu)
 	rower.set_activity("row")
 	rower.rig.row_phase = Rig.ROW_REST          # kayık suya düşenlerin yanında durur: kürek başında bekler
 	var skiff_oars: Array = []
@@ -827,7 +841,7 @@ func _pull(i: int) -> void:
 	# El ele (yayma P2): denizcinin eli Tolga'nın görünen bileğinde, çekilirken bırakmaz; sudan çıkarken su köpürür,
 	# giysisinden kayığa su damlar
 	if player.hand:
-		Stage.grip_hold(s, player.hand, [Vector3(0, 0.035, 0.07)], 0.8)
+		Stage.grip_hold(s, player.hand, [Vector3(0, 0.035, 0.07)], 0.8, 0.0, {"eksen": Vector3.BACK, "r": 0.032})
 	var wp := Vector3(s.global_position.x, 0.0, s.global_position.z)
 	Vfx.water_ring(self, wp, 0.0, 0.4, 2.0, 1.5, 0.5)
 	Vfx.water_drops(self, wp, 0.0, 10)

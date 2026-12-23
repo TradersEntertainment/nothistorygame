@@ -79,7 +79,20 @@ def sok2(j, b, ex):
             j["accessors"][yi]["normalized"] = True
         pr["attributes"][k] = yi
     Id = acc(j, b, pr["indices"]).reshape(-1, 3).astype(np.int64)
-    ci, ct_ = [acc(j, b, i).astype(np.int64) for i in ex["cikan"]]
+    ci, ct_ = [acc(j, b, i).astype(np.int64) for i in ex["cikan"][:2]]
+    ek = list(ex["cikan"][2:]); don = []
+    if len(ek) >= 3:                                       # sakalın çeneye bağlanan köşeleri özgün ağırlığına döner
+        don += [(ek[0], "JOINTS_0", ek[1]), (ek[0], "WEIGHTS_0", ek[2])]
+    if len(ek) in (2, 5):                                  # burun altı köşeleri özgün normaline
+        don.append((ek[-2], "NORMAL", ek[-1]))
+    if don:
+        for si, k, e in [(acc(j, b, x).copy(), k_, acc(j, b, z).copy()) for x, k_, z in don]:
+            ac = j["accessors"][pr["attributes"][k]]
+            d = acc(j, b, pr["attributes"][k]).copy(); d[si.astype(np.int64).ravel()] = e
+            yi = ekle(j, b, d, ac["type"], ac["componentType"], 34962)
+            if ac.get("normalized"):
+                j["accessors"][yi]["normalized"] = True
+            pr["attributes"][k] = yi
     Ie = geri_dizin(Id[(Id < ex["eski_kose"]).all(1)], ci.ravel(), ct_.reshape(-1, 3))
     if len(Ie) != ex["eski_ucgen"]:
         raise SystemExit("AGIZ35 HATA: söküm üçgen sayısı")
@@ -96,6 +109,58 @@ def sok2(j, b, ex):
     del j["extras"]["agiz35"]
     j, b = siki(j, b)
     return j, b, True
+
+
+def sakal_cene(m, ay):
+    """Uzun sakal çeneyle iner (Halil, Urban: eski ağırlıkta sakalın çene payı 0'dı, açık ağızda alt dudak sakalın arkasında
+    kalıyordu). Kafa payının bir kısmı Jaw'a geçer: ağız hizasından aşağı tam, sakalın ucuna ve yanlara doğru söner. Köşe
+    konumları değişmez. ayar sakal_cene: pay, alt [tam, sıfır] (t), yan [tam, sıfır] (|s|), on [sıfır, tam] (x), boyun, inis"""
+    a = ay["sakal_cene"]; adl = m["adlar"]; hi, ji = adl.index("Head"), adl.index("Jaw")
+    P, J, W = m["P"], m["J"].copy(), m["W"].copy()
+    s, t, x = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"], P[:, 0]
+    f = a["pay"] * smooth(a["alt"][1], a["alt"][0], t) * (1 - smooth(-0.013, -0.003, t)) * (1 - smooth(a["yan"][0], a["yan"][1], s)) * smooth(a["on"][0], a["on"][1], x)
+    if a.get("inis"):                                        # öne uzanan sakal çene menteşesinden uzaktır, aynı payla iki kat iner: iniş sınırı (model birimi)
+        f = np.minimum(f, a["inis"] / np.maximum(float(ay["cene"]) * (x - ay["mente"][0]), 1e-4) * f / a["pay"])
+    wh, wj = (W * (J == hi)).sum(1), (W * (J == ji)).sum(1); bas = wh + wj
+    if a.get("boyun"):
+        # sakalın üstü boyna bağlıydı: baş ve çene oynarken yerinde kalıyor, alt dudağın derisi sakala düz bir çizgiyle giriyordu.
+        # Boyun/köprücük payı (boyun kadarı) başa geçer; başa hâlâ yarıdan az bağlı kalan köşe hiç oynamaz (YUZTEST head05)
+        yb = bas + (1 - bas) * a["boyun"] * smooth(0.0, 0.5, f / max(a["pay"], 1e-6)); f = f * smooth(0.55, 0.75, yb); yb = np.where(f > 1e-3, yb, bas)
+    else:
+        yb = bas; f = f * smooth(0.5, 0.75, bas)             # boyna/göğse bağlı köşe oynamaz (YUZTEST head05)
+    ye = np.maximum(wj, f * yb)
+    ix = np.nonzero(ye > wj + 1e-3)[0]
+    for i in ix:
+        d = {}; kk = (1 - yb[i]) / max(1 - bas[i], 1e-9) if bas[i] < 1 - 1e-6 else 1.0
+        for q, w in zip(J[i], W[i]):
+            if w > 0:
+                d[int(q)] = d.get(int(q), 0.0) + float(w) * (1.0 if q in (hi, ji) else kk)
+        d[hi] = d.get(hi, 0.0) + yb[i] - bas[i]
+        d[hi] = d.get(hi, 0.0) - (ye[i] - wj[i]); d[ji] = ye[i]
+        sr = sorted(((k, v) for k, v in d.items() if v > 1e-4), key=lambda q: -q[1])[:4]
+        tw = sum(v for _, v in sr); J[i] = 0; W[i] = 0
+        for k, (q, v) in enumerate(sr):
+            J[i, k] = q; W[i, k] = v / tw
+    m["J"], m["W"] = J, W
+    return ix
+
+
+def burun_alti(m, ay):
+    """Burnun altındaki aşağı bakan üçgenler köşe normalini burnun önünden alıyordu: güneş orayı öne bakan ten gibi aydınlatıp
+    burun altında parlak turuncu bir çizgi çiziyordu (Rıza; özgün modelde de var). O köşelerin normali yüzeyin kendi normaline
+    döner; konum, doku, ağırlık değişmez. ayar burun_alti: [|s| sınırı, t alt, t üst, pay]"""
+    q = ay["burun_alti"]; P, N, I = m["P"], m["N"], m["I"]
+    s, t = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"]
+    f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); al = np.linalg.norm(f, axis=1); fn = f / np.maximum(al, 1e-15)[:, None]
+    ic = (s < q[0]) & (t > q[1]) & (t < q[2]); u = ic[I].all(1) & (fn[:, 1] < -0.5) & (P[I, 0].min(1) > 0.03)
+    T = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(T, I[u, k], f[u])
+    ix = np.nonzero(np.linalg.norm(T, axis=1) > 1e-12)[0]; T = T[ix] / np.linalg.norm(T[ix], axis=1, keepdims=True)
+    y = N[ix] * (1 - q[3]) + T * q[3]; y /= np.linalg.norm(y, axis=1, keepdims=True)
+    k = (N[ix] * T).sum(1) < 0.93; ix, y = ix[k], y[k]
+    m["N"] = N.copy(); m["N"][ix] = y
+    return ix
 
 
 def siki(j, b, kalsin=()):
@@ -374,28 +439,33 @@ def kur(ad, m, ay, ornek):
     I = np.array(ag.I, np.int64)
     ic_kose = FL[:, 0] < 0.4                       # ağız içi, diş, dil
     # --- durum konumları
-    PS = {}
+    PS = {}; DM = {k_: DURUM[k_] | ay.get("durum", {}).get(k_, {}) for k_ in SIRA}
     for d in SIRA:
         P = P0.copy()
         for r in range(nR):
             a, b = ag.dil["satir%d" % r]
             P[a:b] = RS[d][r][cs]
         for pk, an, yon in (("dis_ust", "dis_u", 1.0), ("dis_alt", "dis_a", -1.0)):
-            if DURUM[d][an]:
+            if DM[d][an]:
                 a, b = ag.dil[pk]
-                P[a:b, 1] += yon * DURUM[d][an] * A.V; P[a:b, 2] -= 0.35 * DURUM[d][an] * A.X
-        if DURUM[d]["dil"]:
+                P[a:b, 1] += yon * DM[d][an] * A.V; P[a:b, 2] -= 0.35 * DM[d][an] * A.X
+        if DM[d]["dil"]:
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11)
             P[a:b, 1] += 0.55 * A.V * (1 - smooth(0.1, 0.75, u)); P[a:b, 2] += 0.30 * A.X * (1 - smooth(0.0, 0.5, u))
-        if DURUM[d]["dil_yan"]:             # yayvan ses: dilin yanları azı dişlerine değer (uzak köşede dil birden bitip koyu boşluk kalmasın)
-            a, b = ag.dil["dil"]; g = DURUM[d]["dil_yan"]
+        if DM[d]["dil_yan"]:             # yayvan ses: dilin yanları azı dişlerine değer (uzak köşede dil birden bitip koyu boşluk kalmasın)
+            a, b = ag.dil["dil"]; g = DM[d]["dil_yan"]
             kn = np.abs(np.tile(np.sin(np.linspace(-1, 1, 11) * np.pi / 2), 8)); u = np.repeat(np.linspace(0, 1, 8), 11)
-            P[a:b, 0] *= 1 + 0.30 * g * smooth(0.0, 0.3, u); P[a:b, 1] += 0.30 * A.V * g * kn ** 2 * smooth(0.0, 0.3, u)
-        if DURUM[d]["dil_geri"]:            # o/u: dil geri çekilir, ucu iner (ağız deliğinde top gibi durmasın)
+            P[a:b, 0] *= 1 + 0.30 * g * smooth(0.0 if g <= 1.0 else -0.25, 0.3 if g <= 1.0 else 0.2, u);      # o/u'da uç da yayvan: yandan bakışta tek köşeye yığılan top okunmasın
+            P[a:b, 1] += 0.30 * A.V * g * kn ** 2 * smooth(0.0, 0.3, u)
+        if DM[d]["dil_geri"]:            # o/u: dil geri çekilir, ucu iner (ağız deliğinde top gibi durmasın)
             a, b = ag.dil["dil"]
-            u = np.repeat(np.linspace(0, 1, 8), 11); g = DURUM[d]["dil_geri"]
+            u = np.repeat(np.linspace(0, 1, 8), 11); g = DM[d]["dil_geri"]
             P[a:b, 2] -= 0.45 * A.X * g * (1 - 0.6 * u); P[a:b, 1] -= 0.82 * A.V * g * (1 - 0.5 * u)
+        if DM[d]["dil_in"]:              # u/ü ve büzük kapalı ağız: dil kendi kökünde yassılıp geri çekilir (hep kendi hacminin içinde: çeneden taşmaz,
+            a, b = ag.dil["dil"]         # yarı ağırlıkta da yanıp sönmeden küçülür)
+            q = P[a:b].copy(); hd = np.stack([q[:, 0] * 0.75, np.full(b - a, q[:, 1].min()), np.full(b - a, q[:, 2].min())], 1)
+            P[a:b] = q + (hd - q) * 0.94 * DM[d]["dil_in"]
         PS[d] = P
     W0 = dunya(P0, ay)
     WS = {d: dunya(PS[d], ay) for d in SIRA}
@@ -634,9 +704,20 @@ def glb_yaz(m, y, yol):
     J2, W2 = dizi_agirlik(y["AG2"])
     nm["JOINTS_0"] = J2; nm["WEIGHTS_0"] = W2
     a_ = [k[0] for k in y["kes"]["yeni"]]; b_ = [k[1] for k in y["kes"]["yeni"]]; u_ = np.array([k[2] for k in y["kes"]["yeni"]])[:, None]
+    sak = {}
     for k in list(at):
         ac = j["accessors"][at[k]]
         eskid = acc(j, b, at[k])
+        if m.get("sakal") is not None and k in ("JOINTS_0", "WEIGHTS_0"):
+            ix = m["sakal"]
+            sak[k] = ekle(j, b, eskid[ix], ac["type"], ac["componentType"])
+            eskid = eskid.copy(); en = m["J" if k == "JOINTS_0" else "W"][ix]
+            if k == "WEIGHTS_0" and ac["componentType"] != 5126:
+                en = np.round(en * {5121: 255, 5123: 65535}[ac["componentType"]])
+            eskid[ix] = en.astype(eskid.dtype)
+        if m.get("burun_alti") is not None and k == "NORMAL":
+            ix = m["burun_alti"]; sak["nor"] = ekle(j, b, eskid[ix], ac["type"], ac["componentType"])
+            eskid = eskid.copy(); eskid[ix] = m["N"][ix].astype(eskid.dtype)
         if k in nm:
             ek = nm[k]
             if k == "COLOR_0":
@@ -689,7 +770,12 @@ def glb_yaz(m, y, yol):
             if e in sc["nodes"]:
                 sc["nodes"].append(yi)
     # eski köşe dizilerinin kopyası ve kullanılmayan her şey atılır
-    j, b = siki(j, b, (cik_i, cik_t))
+    kals = (cik_i, cik_t)
+    if "JOINTS_0" in sak:
+        kals += (ekle(j, b, m["sakal"].astype(np.uint32)[:, None], "SCALAR", 5125), sak["JOINTS_0"], sak["WEIGHTS_0"])
+    if "nor" in sak:
+        kals += (ekle(j, b, m["burun_alti"].astype(np.uint32)[:, None], "SCALAR", 5125), sak["nor"])
+    j, b = siki(j, b, kals)
     j.setdefault("extras", {})["agiz35"] = {"surum": 2, "eski_kose": len(m["P"]), "eski_ucgen": len(m["I"]), "cikan": j.pop("_kalan"), "kose": nv,
                                             "ucgen": len(y["I"]), "sekil": SIRA}
     yaz(yol, j, b)
@@ -702,6 +788,12 @@ def main():
     cik = sec.get("cikti", os.path.join(KADRO, ad + ".glb"))
     ay = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayar.json")))[ad]
     m = yukle_temiz(ad, kay)
+    if ay.get("sakal_cene"):
+        m["sakal"] = sakal_cene(m, ay)
+        print("AGIZ35 sakal_cene kose=%d" % len(m["sakal"]))
+    if ay.get("burun_alti"):
+        m["burun_alti"] = burun_alti(m, ay)
+        print("AGIZ35 burun_alti kose=%d" % len(m["burun_alti"]))
     y = kur(ad, m, ay, int(sec.get("ornek", 48)))
     if sec.get("doku"):
         from PIL import Image
@@ -742,6 +834,9 @@ def veri_yaz():
     s.append("const ACI := {%s}" % ", ".join('"%s": %.4f' % (a, float(v.get("cene", olcu[a]["jaw_aci"]))) for a, v in ay.items() if not a.startswith("_")))
     s.append("const CENE_M := {%s}" % ", ".join('"%s": {%s}' % (a, ", ".join('"%s": %.3f' % (k, x["cene"]) for k, x in v.get("durum", {}).items() if "cene" in x))
              for a, v in ay.items() if not a.startswith("_")))
+    s.append("## Kişiye özel ağız içi aydınlığı (şekil sırası → değer): dar halkanın içi parlak pembe kalmasın")
+    s.append("const IC_M := {%s}" % ", ".join('"%s": {%s}' % (a, ", ".join('%d: %.3f' % (SIRA.index(k), x["ic_isik"]) for k, x in v.get("durum", {}).items() if "ic_isik" in x))
+             for a, v in ay.items() if not a.startswith("_") and any("ic_isik" in x for x in v.get("durum", {}).values())))
     s.append("## Şekil başına dudak aralığı, a şekline göre (g_deri_yuz_yol.gd)")
     s.append("const ARALIK := {%s}" % ", ".join('"%s": [%s]' % (a, ", ".join("%.3f" % x for x in araliklar(v))) for a, v in ay.items() if not a.startswith("_")))
     open(os.path.join(KOK, "scripts", "npc", "g_deri_yuz_yama_veri.gd"), "w").write("\n".join(s) + "\n")

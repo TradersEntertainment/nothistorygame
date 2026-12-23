@@ -321,6 +321,11 @@ func _house_phase() -> void:
 		Fx.trauma(0.8)
 		Vfx.dust(self, Vector3((HX0 + HX1) * 0.5, ROOM_Y + 1.0, (HZ0 + HZ1) * 0.5), 3.0)
 		await hud.fade_to(1.0, 0.5)
+		# Süre ya da can, çocuk kucaktayken bittiyse: kucak boşalır, çocuk yerde görünür (bölüm sonuna dek kamerada kalıyordu)
+		_arms_child(false)
+		child.visible = true
+		if child.has_meta("no_audit"):
+			child.remove_meta("no_audit")
 		player.global_position = Vector3(2.0, 0.05, -76.0)
 		child.global_position = Vector3(2.6, 0.0, -78.4)
 		azap.global_position = Vector3(1.6, 0.0, -79.0)
@@ -554,7 +559,7 @@ func _house_loop() -> bool:
 					if _late() and beam_falls == 0:
 						input = 1.0
 					fwd = 1.0
-				var wob := sin(Time.get_ticks_msec() * 0.0021) * 0.35 + sin(Time.get_ticks_msec() * 0.0057) * 0.2
+				var wob := sin(GameState.play_time * 2.1) * 0.35 + sin(GameState.play_time * 5.7) * 0.2      # duraklatmada akmaz
 				bal += (wob * 0.6 + input * 1.5) * dt * (1.0 + s * 0.6)
 				s = clampf(s + maxf(fwd, 0.0) * dt / 5.0, 0.0, 1.0)
 				# İki çatırdama: kiriş 10 cm çöker, ibre sıçrar, kıvılcım
@@ -698,7 +703,7 @@ func _house_loop() -> bool:
 					balance.visible = false
 					# Kadri uzanıp çocuğu ipten alır, yanına indirir (çocuk Kadri'nin yanına ışınlanıyordu)
 					Stage.reach(kadri, child.global_position + Vector3(0, 0.9, 0), 0.4)
-					var cto := kadri.global_position + Vector3(0.4, 0, 0.3)
+					var cto := kadri.global_position + Vector3(-0.6, 0, 0.35)      # G43: cadde yanına (ev yanında bacağı moloz taşının içindeydi)
 					cto.y = kadri.global_position.y
 					child.set_activity("")
 					if Stage.fast():
@@ -721,6 +726,11 @@ func _house_loop() -> bool:
 				if GameState.autotest:
 					off = Vector3(1.4, 0, 0).rotated(Vector3.UP, randf() * TAU)
 				_ember_drop(player.global_position + off)
+	# Yarıda kalan işin izi kalmasın: pencerede asılı ip, kirişi iten azabın havada kilitli kolu
+	if is_instance_valid(rope_mi):
+		rope_mi.create_tween().tween_callback(rope_mi.queue_free).set_delay(0.5)      # kararınca: çocuk hâlâ ucunda asılı
+	if stage == "lift" and azap.rig:
+		azap.rig.lock = maxi(azap.rig.lock - 1, 0)
 	return false
 
 
@@ -1050,6 +1060,7 @@ func _scaffold_phase() -> void:
 	_coil.position = Vector3(sx - 2.6, 0.2, fz + 3.2)
 	for k in 4:
 		Props.ring(_coil, 0.18, 0.24, Vector3(0, k * 0.06, 0), Color("b89a6a"))
+	EsyaModel.k38(_coil, "esya_halat", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1)})      # G38: kendir kangal
 	Props.interactable(_coil, "coil", Vector3(1.0, 1.0, 1.0), Vector3(0, 0.3, 0))
 	carpenter = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true, "skin": Color("c89070")})
 	carpenter.set_meta("spk", "SPK_SOLDIER")
@@ -1091,7 +1102,10 @@ func _scaffold_phase() -> void:
 				hud.set_objective(tr("UI_OBJ31O_SCAFF") % ceili(left), _coil.global_position + Vector3(0, 0.8, 0))
 				if _coil_taken or GameState.autotest:
 					have_coil = true
-					_coil.reparent(player.camera)
+					for c in _coil.get_children():      # etkileşim kutusu kamerayla gelmez (bakış ışınını kesiyordu)
+						if c.has_meta("interact_id"):
+							c.queue_free()
+					_coil.reparent(player.camera, false)      # dünyadaki yönü korunmaz: yere bakarken alınan kangal elde yan yatıyordu
 					_coil.position = Vector3(-0.3, -0.58, -0.62)     # sol elde (kameranın arkasında asılıydı)
 					player.free_hold = Vector3(-0.3, -0.46, -0.58)
 					stage = "climb"
@@ -1547,9 +1561,12 @@ func _on_interact(id: String) -> void:
 				player.camera.add_child(_carry_mat)
 				_carry_mat.position = Vector3(-0.1, -0.55, -0.6)
 				player.free_hold = Vector3(-0.42, -0.5, -0.6)      # hasırın sol ucu sol elde (havada asılıydı)
-				Carry.attach(player, _carry_mat, {"weight": 0.4})
 				Props.cyl(_carry_mat, 0.16, 1.1, Vector3.ZERO, Color("b8a060"), Vector3(0, 90, 90), 8)
 				Props.strip_outlines(_carry_mat)
+				# G38: dürülmüş hasır, ilkelle aynı eksende
+				if EsyaModel.k38_el(_carry_mat, "hasir_rulo", Transform3D(Basis.from_euler(Vector3(0, 90, 90) * PI / 180.0), Vector3.ZERO)) != null:
+					player.free_hold = Vector3(-0.2, -0.38, -0.6)      # el rulonun üstünde (30 cm yanında, boşluktaydı)
+				Carry.attach(player, _carry_mat, {"weight": 0.4})
 			elif id.begins_with("slot_") and _carry_mat and not _active_mat:
 				var i := int(id.trim_prefix("slot_"))
 				if bool(_mat_slots[i][2]):
@@ -1639,11 +1656,34 @@ func _arms_child(on: bool) -> void:
 		Props.ball(_arms, 0.088, Vector3(0.02, 0.135, 0.04), Color("3a2a1e"), Vector3(1, 0.6, 1))
 		Props.strip_outlines(_arms)
 		player.free_hold = Vector3(-0.12, -0.62, -0.48)
+		_kucak_cocuk()
 		Carry.attach(player, _arms, {"weight": 0.5})
 	elif not on and _arms != null:
 		_arms.queue_free()
 		_arms = null
 		player.free_hold = Vector3.INF
+
+
+## G38: kucaktaki, odadaki çocuğun kendisi (aynı görünüş): başı ve omuzları alt kenarda, gövdesi kadrajın altında
+func _kucak_cocuk() -> void:
+	if not EsyaModel.K38 or not GModel.acik():
+		return
+	for c in _arms.get_children():
+		_arms.remove_child(c)
+		c.queue_free()
+	var k := Person.new({"coat": Color("6a5a7a"), "pants": Color("3a3028"), "child": true, "hair": Color("3a2a1e")})
+	k.set_meta("gderi_tip", "osm_cocuk")
+	k.set_meta("no_talk", true)
+	k.set_meta("no_audit", true)
+	k.set_meta("no_turn", true)
+	k.set_meta("no_chat", true)      # yakındaki azapla sohbete dönüp kucakta yan dönmesin
+	k.transform = KUCAK
+	_arms.add_child(k)
+	# El omzunda; eksen verilmez: kolun doğrultusunda, _sol_q'nun 0,2 eşiği yük salındıkça geçilip el ~155° dönüyordu
+	player.sol_tut(Vector3(-0.05, -0.42, -0.68))
+
+
+const KUCAK := Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.05, -0.9, -0.15))
 
 
 func _capture_mouse() -> void:

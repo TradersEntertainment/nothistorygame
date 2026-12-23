@@ -15,6 +15,17 @@ LISTE=(
 	"theodoros 23 SPK_THEODOROS D23_TH_01 0.35"
 	"imparator 12b SPK_EMPEROR D12B_K_COUNT2 0.31"
 	"giustiniani 26 SPK_GIUST D26_G_01 0.3"
+	"mufide 3 SPK_MUFIDE D3_M_07 0.35"
+	"riza 3 SPK_RIZA D3_R_11 0.35"
+	"kadri 4 SPK_KADRI D4A_K_DISHES 0.35"
+	"zaganos 43o SPK_ZAGANOS D43O_Z_VIEW1 0.35"
+	"halil 25 SPK_HALIL D25_H_1 0.35"
+	"gurani 12 SPK_GURANI D17E_G_01 0.35"
+	"sehzade 12 SPK_SEHZADE D17E_M_01 0.35"
+	"niko 24 SPK_NIKO D24_NK_01 0.35"
+	"hasan 2 SPK_HASAN D2_HA_11 0.35"
+	"huseyin 4 SPK_HUSEYIN D4A_HU_STOP 0.35"
+	"urban 2 SPK_URBAN D10B_U_CAST_OK 0.35"
 )
 for satir in "${LISTE[@]}"; do
 	read -r ad bolum spk an t0 t0o <<< "$satir"

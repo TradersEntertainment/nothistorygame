@@ -53,6 +53,7 @@ static func make_oar(boat: Node3D, lock: Vector3, side: float, inboard: float, o
 	p.position = lock
 	p.set_meta("side", side)
 	p.set_meta("inboard", inboard)
+	p.set_meta("sap_r", r)
 	p.set_meta("blade", outboard)
 	boat.add_child(p)
 	var far := outboard + blade.x * 0.5
@@ -153,7 +154,7 @@ func _process(delta: float) -> void:
 	var ph: float = rig.row_phase if rig else phase
 	var resting := ph <= Rig.ROW_REST + 0.5
 	if ph < 0.0 and not resting:
-		ph = fmod(Time.get_ticks_msec() * 0.001 * TEMPO, 1.0)
+		ph = fmod(GameState.play_time * TEMPO, 1.0)      # duraklatmada akmaz
 	_w = move_toward(_w, 0.0 if resting else 1.0, delta * 1.5)
 	# Çekiş: r 1 yakalayış (sap önde) → 0 bitiş; depth 1 pala suda
 	var rp: float
@@ -225,6 +226,7 @@ func _process(delta: float) -> void:
 	# Eller: iki elle tek kürek → omuzların sap üstündeki en yakın noktaları; her ele bir kürek → sap ucu
 	var arms := [[rig.arm_l, rig.elbow_l], [rig.arm_r, rig.elbow_r]]
 	var targets: Array = [null, null]
+	var saplar: Array = [[], []]      # tutulan sapın yönü ve yarıçapı (modelin eli: Rig.temas)
 	for i in oars.size():
 		var pz = poses[i]
 		if pz == null:
@@ -242,6 +244,7 @@ func _process(delta: float) -> void:
 				ds = [m + 0.12 * sgn, m - 0.12 * sgn]
 			for k in 2:
 				targets[k] = t + u * float(ds[k]) + Vector3.UP * 0.02
+				saplar[k] = [u, float((pz[0] as Node3D).get_meta("sap_r", 0.04))]
 		else:
 			var g := t + u * (inboard - 0.07) + Vector3.UP * 0.02
 			var dl := (rig.arm_l.global_position - t).length()
@@ -250,6 +253,7 @@ func _process(delta: float) -> void:
 			if targets[k] != null:
 				k = 1 - k
 			targets[k] = g
+			saplar[k] = [u, float((pz[0] as Node3D).get_meta("sap_r", 0.04))]
 	# Uzanamıyorsa biraz daha öne eğil
 	if body:
 		var worst := 0.0
@@ -270,6 +274,7 @@ func _process(delta: float) -> void:
 		var a: Node3D = arms[k][0]
 		var sx := signf(a.position.x) if absf(a.position.x) > 0.01 else (1.0 if k == 1 else -1.0)
 		reach_miss = maxf(reach_miss, Rig.reach(a, arms[k][1], targets[k], fb * Vector3(sx * 0.7, -0.5, -0.6)))
+		rig.temas[k] = [null, (targets[k] as Vector3) - Vector3.UP * 0.02, saplar[k][0], saplar[k][1], Vector3.ZERO, Engine.get_process_frames(), false]
 
 
 ## Palanın ortası (dünya). Kürek düğümünün yerel +x * side yönünde, "blade" m.

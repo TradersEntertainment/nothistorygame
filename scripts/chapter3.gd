@@ -837,8 +837,10 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	rg.lock += 1
 	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rg.dik_poz(n))
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var fz := yer - kisi.global_position
@@ -866,8 +868,8 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 		if gd.tepsi_erim(yer, fz, Rt) < KOY3_ERIM:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], KOY3_IN)
@@ -978,14 +980,16 @@ static func tepsi_al3(ev: Node3D, kisi: Node3D, tray: Node3D) -> void:
 	koy.call(yer, 1.0, 0.0, KOY3_PARMAK)
 	var h := rg.leg_l.position.y
 	var g0 := [rg.body.position, rg.body.rotation.x, rg.leg_l.rotation.x, rg.leg_r.rotation.x]
-	var egil := func(k: float) -> void:
+	var g1 := [rg.dik_poz(rg.body)[0], rg.body.rotation.x, (rg.dik_poz(rg.leg_l)[1] as Vector3).x, (rg.dik_poz(rg.leg_r)[1] as Vector3).x]
+	var egil := func(k: float, giris := false) -> void:
 		var e := AL3_EGIM * k
-		rg.body.position = (g0[0] as Vector3) + Vector3(0, h * (1.0 - cos(e)), -h * sin(e))
+		var a := k if giris else 1.0      # yürüyüşten kalan gecikme ve bacak açısı girişte söner
+		rg.body.position = (g0[0] as Vector3).lerp(g1[0], a) + Vector3(0, h * (1.0 - cos(e)), -h * sin(e))
 		rg.body.rotation.x = float(g0[1]) + e
-		rg.leg_l.rotation.x = float(g0[2]) - e
-		rg.leg_r.rotation.x = float(g0[3]) - e
+		rg.leg_l.rotation.x = lerpf(g0[2], g1[2], a) - e
+		rg.leg_r.rotation.x = lerpf(g0[3], g1[3], a) - e
 	var tw := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(func(k: float): egil.call(k), 0.0, 1.0, AL3_UZAN)
+	tw.tween_method(func(k: float): egil.call(k, true), 0.0, 1.0, AL3_UZAN)
 	tw.tween_method(func(k: float):
 		koy.call(yer, 1.0, KOY3_EGIK * smoothstep(1.0 - KOY3_YAT1.y, 1.0 - KOY3_YAT1.x, k),
 			KOY3_PARMAK - (KOY3_PARMAK - KOY3_EL1) * smoothstep(0.0, 1.1 - KOY3_YAT1.y, k) - KOY3_EL1 * smoothstep(0.9 - KOY3_YAT1.x, 1.0, k)), 0.0, 1.0, AL3_GIR)
@@ -1014,8 +1018,10 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	rg.lock += 1
 	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r, rg.arm_r, rg.elbow_r, rg.arm_l, rg.elbow_l]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rg.dik_poz(n))
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var x := kisi.global_transform.basis.x.normalized()
@@ -1053,8 +1059,8 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 		if kalan < TEPSI_ERIM:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], TEPSI_IN)
@@ -1152,8 +1158,10 @@ static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> v
 	rg.lock += 1
 	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r, rg.arm_r, rg.elbow_r]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rg.dik_poz(n))
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var x := kisi.global_transform.basis.x.normalized()
@@ -1184,8 +1192,8 @@ static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> v
 		if kalan < TEPSI_ERIM:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], TEPSI_IN)
@@ -1618,16 +1626,29 @@ func _sab_stop() -> void:
 		_sab_tw.kill()
 
 
+## Kol/el ekibi (kör tur a1/a2: "sol el sandıktaki tepsinin içine giriyor"): Hikmet telsize atılırken sandığın 17 cm yakınına
+## yürüyor, eli sandıktan 11 cm taşan tepsinin içinden geçiyordu. Çayı bıraktığı yerden telsiz zaten kol eriminde (0,73 m): telsize
+## döner ve olduğu yerden üstüne eğilir. Telsiz de Tolga'nınkinin eşi (onaylı model; düz kutuydu). GDERI_K43TELSIZ0=1: eskisi
+static var K43_TELSIZ := FX3E_TEPSI and not OS.has_environment("GDERI_K43TELSIZ0")
+
+static func telsiz_kur() -> Node3D:
+	var n := Node3D.new()
+	Props.box(n, Vector3(0.08, 0.14, 0.04), Vector3(0, 0.07, 0), Color("2a2a2a"))
+	Props.cyl(n, 0.006, 0.18, Vector3(0.025, 0.22, 0), Color("444444"), Vector3.ZERO, 4)
+	Props.ball(n, 0.015, Vector3(-0.02, 0.12, 0.022), Color("ff3a2a"), Vector3.ONE, 5, 2.0)
+	if K43_TELSIZ:
+		EsyaModel.degistir(n, "esya_telsiz_kumanda2", {"e": [Vector3(-1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0),
+			"kutu": AABB(Vector3(-0.04, 0.0, -0.02), Vector3(0.08, 0.24, 0.04))})
+	return n
+
+
 ## Sorgunun ortasında tezgâhtaki Telsiz-Kumanda cızırdar: 1453'ten Tolga. Hikmet "radyo tiyatrosu" diye atlar.
 ## Telsizi al → itiraf kendiliğinden gelir. Duymamış gibi yap → İkna +10, Sadakat −5, yalan sahnesi sürer.
 func _radio_interrupt() -> bool:
 	if _radio == null:
-		_radio = Node3D.new()
+		_radio = telsiz_kur()
 		add_child(_radio)
 		_radio.position = TEA_TABLE + Vector3(0.18, masa_y(), -0.12)
-		Props.box(_radio, Vector3(0.08, 0.14, 0.04), Vector3(0, 0.07, 0), Color("2a2a2a"))
-		Props.cyl(_radio, 0.006, 0.18, Vector3(0.025, 0.22, 0), Color("444444"), Vector3.ZERO, 4)
-		Props.ball(_radio, 0.015, Vector3(-0.02, 0.12, 0.022), Color("ff3a2a"), Vector3.ONE, 5, 2.0)
 	Audio.sfx("radio_static", -6.0)
 	var shake := create_tween()
 	for k in 6:
@@ -1638,10 +1659,15 @@ func _radio_interrupt() -> bool:
 	await hud.say("SPK_TOLGA", {"2.2": "D3_T_RADIO_1_HIDE", "2.3": "D3_T_RADIO_1_CHAIN"}.get(o2, "D3_T_RADIO_1"))
 	# Hikmet telsize atılır
 	# Masanın kenarına girmeden, telsizin karşı yanına
-	var lunge := _walk_hikmet(Vector3(_radio.global_position.x - 0.6, 0.0, _radio.global_position.z + 0.15), 0.6 if HIK_ATIL else 0.35, HIK_ATIL)
-	await lunge.finished
-	if HIK_ATIL:
-		await get_tree().create_timer(0.15, false).timeout
+	if K43_TELSIZ:
+		hikmet.look_target = null
+		hikmet.face_toward(_radio.global_position)
+		await get_tree().create_timer(0.3, false).timeout
+	else:
+		var lunge := _walk_hikmet(Vector3(_radio.global_position.x - 0.6, 0.0, _radio.global_position.z + 0.15), 0.6 if HIK_ATIL else 0.35, HIK_ATIL)
+		await lunge.finished
+		if HIK_ATIL:
+			await get_tree().create_timer(0.15, false).timeout
 	hikmet.face_toward(_radio.global_position)
 	hikmet.emote("lean")
 	await _h("D3_H_RADIO_2")

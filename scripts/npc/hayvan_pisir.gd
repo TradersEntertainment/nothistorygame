@@ -24,7 +24,7 @@ static func tuz() -> String:
 		var s := ""
 		for f in ["res://scripts/npc/hayvan_pisir.gd", "res://scripts/npc/hayvan_model.gd", "res://assets/shaders/hayvan_boya.gdshader",
 				"res://assets/shaders/ist_hayvan.gdshader", "res://scripts/world/ist/canli_kit.gd"]:
-			s += FileAccess.get_md5(f)
+			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		var k := GModel.katalog()
 		var adlar := HayvanModel.MODEL.values()
 		adlar.sort()

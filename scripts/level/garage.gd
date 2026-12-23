@@ -487,8 +487,9 @@ void fragment() {
 	d.cyl(0.08, 0.5, Vector3(2.35, 0.25, -2.5), Color("b3262d"), Vector3.ZERO, 10)
 	d.box(Vector3(0.1, 0.05, 0.04), Vector3(2.35, 0.53, -2.5), Color("2a2a2a"))
 	# Pizza kutusu ve üstünde boş çay bardağı (Hikmet'in sandalyesinin yanında)
-	d.box(Vector3(0.42, 0.05, 0.42), Vector3(-2.75, 0.025, -0.35), Color("c8a878"), Vector3(0, 18, 0))
-	d.cyl(0.028, 0.08, Vector3(-2.7, 0.09, -0.3), Color("c8b8a0"), Vector3.ZERO, 8, 0.8)
+	# G43: köşesi Hikmet'in sandalyeden makineye giden adımının üstündeydi, ayak ucu kutuya giriyordu (-2,75, -0,35)
+	d.box(Vector3(0.42, 0.05, 0.42), Vector3(-2.8, 0.025, -0.2), Color("c8a878"), Vector3(0, 18, 0))
+	d.cyl(0.028, 0.08, Vector3(-2.75, 0.09, -0.15), Color("c8b8a0"), Vector3.ZERO, 8, 0.8)
 	# Tavan: açık borular ve asılı bisiklet (kapının yanında)
 	for z: float in [-2.55, 1.2]:
 		d.cyl(0.05, W, Vector3(0, H - 0.18, z), Color("7a808a"), Vector3(0, 0, 90), 8)

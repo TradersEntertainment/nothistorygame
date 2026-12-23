@@ -636,7 +636,7 @@ func _drop_stone() -> void:
 	hud.set_qte(tr("UI_QTE26O_STONE"))
 	var top := l.point_at(l.height) + l.front_dir() * 0.5 + Vector3(0, 1.2, 0)
 	var at := l.point_at(t_h) + l.front_dir() * 0.4
-	var stone := Props.ball(self, 0.24, top, Color("8a8478"), Vector3(1.0, 0.8, 1.1), 8)
+	var stone := EsyaModel.tas(self, 0.24, top)
 	Audio.sfx("whoosh_fly", -6.0, 0.7)
 	var tw := stone.create_tween()
 	tw.tween_property(stone, "global_position", at, 0.8).set_ease(Tween.EASE_IN)
@@ -880,13 +880,14 @@ func _pick(kind: String) -> void:
 	_carry.position = Vector3(-0.3, -0.62, -0.8)
 	player.camera.add_child(_carry)
 	player.free_hold = Vector3(-0.3, -0.32, -0.8)       # sol el kovanın kulpunda
-	Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 	Props.cyl(_carry, 0.17, 0.32, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.2)
 	for y: float in [-0.1, 0.1]:
 		Props.cyl(_carry, 0.185, 0.03, Vector3(0, y, 0), Color("3a3a40"), Vector3.ZERO, 10)
 	Props.cyl(_carry, 0.17, 0.02, Vector3(0, 0.15, 0), Color("4a7aa8"), Vector3.ZERO, 10)
 	Props.ring(_carry, 0.14, 0.17, Vector3(0, 0.3, 0), Color("3a3a40"), Vector3(0, 0, 90))
 	Props.strip_outlines(_carry)
+	EsyaModel.kova_as(player, _carry, "kova")
+	Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 	player.speed_mult = 0.85
 	Audio.sfx("splash", -12.0, 1.4)
 	_update_objective()
@@ -900,10 +901,14 @@ func _pick_ladder() -> void:
 	_carry.position = Vector3(0.1, -0.6, -1.4)
 	player.camera.add_child(_carry)
 	player.free_hold = Vector3(-0.2, -0.6, -0.5)        # sol el merdivenin sol sırığında
-	Carry.attach(player, _carry, {"weight": 0.95})
 	for sx: float in [-0.3, 0.3]:
 		Props.cyl(_carry, 0.04, 3.0, Vector3(sx, 0, 0), Color("6a4a2c"), Vector3(90, 0, 0), 5)
 	Props.strip_outlines(_carry)
+	# G38: basamaklı merdiven (modelde yana yaslı durur: boyu (-0,37; 0,93; 0), eni Z)
+	if EsyaModel.k38(_carry, "seri/merdiven", {"e": [Vector3(0, 0, 1), Vector3(-0.93, -0.37, 0)], "k": Vector3(1, 0, 1), "y": "merkez"}) != null:
+		# Eksen verilmez: sırık kolun doğrultusunda, _sol_q'nun 0,2 eşiği yük salındıkça geçilip el ~110° dönüyordu
+		player.sol_tut(Vector3(-0.2, -0.55, -0.88))
+	Carry.attach(player, _carry, {"weight": 0.95})
 	player.speed_mult = 0.7
 	Audio.sfx("land_pot", -10.0, 0.7)
 	_update_objective()
@@ -923,6 +928,7 @@ func _empty_bucket() -> void:
 	Props.ring(_empty, 0.14, 0.17, Vector3(0, 0.3, 0), Color("3a3a40"), Vector3(0, 0, 90))
 	Props.strip_outlines(_empty)
 	player.free_hold = Vector3(-0.3, -0.32, -0.8)
+	EsyaModel.kova_as(player, _empty, "bos_kova")
 
 
 ## Verilen kova alanın ayağının dibinde kalır (eskiden elden silinip yok oluyordu).
@@ -930,13 +936,13 @@ func _leave_bucket(at: Node3D) -> void:
 	if _carry and is_instance_valid(at):
 		var b := _carry
 		_carry = null
-		b.get_parent().remove_child(b)
-		add_child(b)
+		b.reparent(self)      # dünyadaki yeri korunur: yoksa kameradaki yeri bölüm köküne göre okunup başlangıç noktasından uçuyordu
 		var to := player.global_position.lerp(at.global_position, 0.7)
-		# Elden yere süzülerek iner (tek karede ileri ışınlanıyordu)
+		# Elden yere süzülerek iner (tek karede ileri ışınlanıyordu); gerçek kovanın dibi kökün 5 mm altında, ilkelin 16 cm
+		var dip := 0.005 if b.has_node("GModel") else 0.16
 		var tw := create_tween()
-		tw.tween_property(b, "global_position", Vector3(to.x, at.global_position.y + 0.16, to.z), 0.05 if Stage.fast() else 0.45).set_trans(Tween.TRANS_SINE)
-		tw.parallel().tween_property(b, "rotation", Vector3.ZERO, 0.05 if Stage.fast() else 0.45)
+		tw.tween_property(b, "global_position", Vector3(to.x, at.global_position.y + dip, to.z), 0.05 if Stage.fast() else 0.45).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(b, "rotation", Vector3(0, b.rotation.y, 0), 0.05 if Stage.fast() else 0.45)      # doğrulur, dönmez
 	_drop()
 
 

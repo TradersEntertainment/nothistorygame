@@ -83,6 +83,8 @@ var _duel_won := true
 var _shield: Node3D
 var _cymbal: Node3D
 var _cym_l: Node3D          # sol eldeki zil: kalkan kalkınca iner (sol el kalkanı tutar; üç el olmasın)
+var _cym_r: Node3D
+const KALKAN_TUT := Vector3(0, -0.02, -0.11)      # kalkanın iç yüzündeki tutamak (kalkan yereli)
 var _cam_children := 0      # zil verilmeden önce kameradaki düğüm sayısı (test: sonra eşya kalmamalı)
 var trespass: Trespass
 var _plank: Node3D
@@ -382,7 +384,8 @@ func _cymbal_take() -> void:
 
 func _give_cymbal() -> void:
 	_took_cymbal = true
-	player.show_remote(false)            # iki el zillerde: sağ eldeki eşya cebe
+	var gercek := EsyaModel.K38 and EsyaModel.acik() and EsyaModel.var_mi("esya/el/esya_zil")
+	player.show_remote(gercek)            # iki el zillerde: sağ eldeki eşya cebe (gerçek zilde sağ el de zilin kayışında)
 	_cam_children = player.camera.get_child_count()
 	_cymbal = Node3D.new()
 	_cymbal.position = Vector3(0.0, -0.4, -0.7)
@@ -393,16 +396,42 @@ func _give_cymbal() -> void:
 		_cymbal.add_child(hand)
 		if sx < 0.0:
 			_cym_l = hand
+		else:
+			_cym_r = hand
 		Props.cyl(hand, 0.11, 0.015, Vector3(sx, 0, 0), Color("d8b040"), Vector3(80, 0, sx * 120.0), 16)
 		Props.ball(hand, 0.03, Vector3(sx, 0.0, 0.01), Color("8a6a2a"), Vector3.ONE, 6)
+		EsyaModel.k38_el(hand, "zil", _zil_yer(sx))      # G38
 	Props.strip_outlines(_cymbal)
+	_zil_tut(false)
 	Audio.sfx("kick_metal", -10.0, 1.6)
+
+
+## Gerçek zilin yeri: çukur yüzler birbirine bakar, kubbe ve kayış dışarıda ve biraz bize dönük; kayış dik (yumruk sarar)
+func _zil_yer(sx: float) -> Transform3D:
+	var y := Vector3(signf(sx) * 0.8, 0.12, 0.58).normalized()
+	var x := (Vector3.UP - y * y.y).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), Vector3(sx, 0, 0))
+
+
+## İki yumruk zillerin kayışında; kalkan kalkıkken sol yumruk kalkanın tutamağında
+func _zil_tut(kalkan: bool) -> void:
+	if _cym_l == null or not _cym_l.has_node("GModel"):
+		return
+	var l := _cymbal.transform * _cym_l.transform * _zil_yer(-0.2)
+	var r := _cymbal.transform * _cym_r.transform * _zil_yer(0.2)
+	var lp := l * Vector3(0, 0.085, 0)
+	var le := l.basis.x
+	if kalkan and _shield:
+		lp = _shield.transform * KALKAN_TUT
+		le = _shield.basis.x
+	player.iki_tut(lp, le, r * Vector3(0, 0.085, 0), r.basis.x)
 
 
 ## 1. Davulla zil, ok yaylımında kalkan. Her iyi vuruşta bölük 0,6 m … (16 vuruşta kıyıya)
 func _march() -> void:
 	phase = "march"
 	await hud.fade_to(1.0, 0.5)
+	_ok_kalip_kur()
 	player.global_position = MARCH_FROM + Vector3(0, 0.05, 0)
 	player.face(Vector3(0, 4.0, 15.0))
 	_place_squad(MARCH_FROM)
@@ -419,6 +448,9 @@ func _march() -> void:
 	Props.cyl(_shield, 0.42, 0.05, Vector3.ZERO, Color("c8a868"), Vector3(80, 0, 0), 14)
 	Props.ring(_shield, 0.3, 0.42, Vector3(0, 0, 0.01), Color("8a6a3a"), Vector3(80, 0, 0))
 	Props.strip_outlines(_shield)
+	# G38: gerçek kalkan (ön yüz modelde +X; kalkınca yukarı bakar, tutamağı bize)
+	EsyaModel.k38(_shield, "silah/silah_kalkan_osm2", {"e": [Vector3(0, 0, -1), Vector3(0.174, 0.985, 0)], "k": Vector3(1, 0, 0), "y": "merkez",
+		"kutu": AABB(Vector3(-0.42, -0.406, -0.341), Vector3(0.84, 0.84, 0.84))})
 	hud.set_objective(tr("UI_OBJ37O_BEAT") % [0, BEATS])
 	_strokes.clear()
 	meter.enabled = true
@@ -440,7 +472,10 @@ func _march() -> void:
 		if _cym_l:
 			_cym_l.position.y = lerpf(_cym_l.position.y, -0.75 if shield_up else 0.0, minf(1.0, dt * 12.0))
 		# Sol el: kalkan kalkınca kalkanı, inince sol zili tutar (zil ve kalkan elsizdi)
-		player.free_hold = (_shield.position + Vector3(-0.12, -0.12, 0.06)) if shield_up else Vector3(-0.2, -0.4, -0.66)
+		if _cym_l and _cym_l.has_node("GModel"):
+			_zil_tut(shield_up)
+		else:
+			player.free_hold = (_shield.position + Vector3(-0.12, -0.12, 0.06)) if shield_up else Vector3(-0.2, -0.4, -0.66)
 		# Kalkan havadayken vuruş sayılmaz (38O'daki gibi): "kalkanı kaldır" denirken her vuruş kötü sayılıp azar yiyordu
 		if Input.is_action_just_pressed("jump") and not shield_up:
 			meter.press()
@@ -506,8 +541,15 @@ func _march() -> void:
 func _strike(good: bool) -> void:
 	if _cymbal:
 		var tw := _cymbal.create_tween()
-		tw.tween_property(_cymbal, "scale", Vector3(0.45, 1.0, 1.0), 0.05)
-		tw.tween_property(_cymbal, "scale", Vector3.ONE, 0.12)
+		if _cym_l.has_node("GModel"):
+			# G38: ziller ezilmeden birbirine vurur, eller onlarla gider
+			tw.tween_property(_cym_l, "position:x", 0.11, 0.05)
+			tw.parallel().tween_property(_cym_r, "position:x", -0.11, 0.05)
+			tw.tween_property(_cym_l, "position:x", 0.0, 0.12)
+			tw.parallel().tween_property(_cym_r, "position:x", 0.0, 0.12)
+		else:
+			tw.tween_property(_cymbal, "scale", Vector3(0.45, 1.0, 1.0), 0.05)
+			tw.tween_property(_cymbal, "scale", Vector3.ONE, 0.12)
 	Audio.sfx("kick_metal", -6.0 if good else -12.0, 1.8 if good else 1.1)
 	Audio.sfx("drum_boom", -8.0, 1.0)
 	if good:
@@ -516,12 +558,38 @@ func _strike(good: bool) -> void:
 		player.shake(0.2)
 
 
+## Kalkana saplanan okun kalıbı, kararmada bir kez: EsyaModel.alet ekseni her çağrıda bütün köşelerden çözüyor; yaylımda üç ok
+## aynı karede kurulunca ritim oyunu takılıyordu (ok başına 15-40 ms). Saplanan oklar bunun kopyası
+var _ok_kalip: Node3D
+
+
+func _ok_kalip_kur() -> void:
+	if not EsyaModel.acik():
+		return
+	_ok_kalip = Node3D.new()
+	_ok_kalip.visible = false
+	add_child(_ok_kalip)
+	Props.cyl(_ok_kalip, 0.008, 0.68, Vector3.ZERO, Color("6a4a2c"))
+	EsyaModel.alet(_ok_kalip, "esya_ok", 0.0)
+	for g in _ok_kalip.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _stick_arrows() -> void:
 	if _shield == null:
 		return
 	for k in 3:
-		var a := Props.cyl(_shield, 0.008, 0.5, Vector3(randf_range(-0.25, 0.25), randf_range(-0.25, 0.25), -0.25), Color("6a4a2c"),
-			Vector3(randf_range(60, 100), randf_range(-20, 20), 0), 4)
+		var at := Vector3(randf_range(-0.25, 0.25), randf_range(-0.25, 0.25), -0.25)
+		var don := Vector3(randf_range(60, 100), randf_range(-20, 20), 0)
+		if _shield.has_node("GModel"):
+			# G38: gerçek ok; temreni tahtayı 14 cm delip alttan görünür, gövdesi üstte
+			var ok := _ok_kalip.duplicate() as Node3D
+			_shield.add_child(ok)
+			ok.visible = true
+			ok.position = at * Vector3(1, 1, 0) + Vector3(0, 0, 0.2)
+			ok.rotation_degrees = don
+			continue
+		var a := Props.cyl(_shield, 0.008, 0.5, at, Color("6a4a2c"), don, 4)
 		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -836,12 +904,49 @@ func _haul_spots(i: int, from: Vector3) -> Array:
 	var ln := d.length()
 	d = d / ln if ln > 0.01 else Vector3.FORWARD
 	var out: Array = []
+	if Soldier.HALAT:
+		return _haul_yerler(from, tgt + Vector3(0, 0.9 if i >= 0 else 0.4, 0), d)
 	for zt: float in [BARREL_Z + 4.15, BARREL_Z + 2.2, BARREL_Z + 1.4]:      # eski 20,75 / 18,8 / 18,0
 		var k := out.size()
 		var p := from + d * ((from.z - zt) / maxf(0.2, -d.z))
 		p.x += float([0.62, -0.6, 0.5][k])
 		p.z = zt
 		out.append([Vector3(p.x, _floor_y(p.x, p.z), p.z), atan2(d.x, d.z)])
+	return out
+
+
+## G38: azaplar ipin iki yanında, ipin bel–göğüs hizasından geçtiği yerlerde (eller ipi tutsun: ip oyuncunun elinden fıçının
+## çemberine düz iner, moloz basamaklı; sabit yerlerde ip dizden göğse değişiyordu) ve ipe dönük
+func _haul_yerler(from: Vector3, at: Vector3, d: Vector3) -> Array:
+	var out: Array = []
+	var el := Vector3(from.x, from.y + 1.45, from.z)
+	var son := INF
+	for k in 3:
+		var yan: float = [1.0, -1.0, 1.0][k]
+		var zt: float = BARREL_Z + ([5.2, 4.0, 2.8] if Soldier.HALAT_GOVDE else [4.9, 4.0, 3.2])[k]      # çekişte eller 60 cm açık: aralık büyüdü
+		var en := INF
+		var sec := []
+		for j in range(-7, 8):
+			var z := zt + j * 0.1
+			if z > son - (1.1 if Soldier.HALAT_GOVDE else 0.75):
+				continue
+			var t := (from.z - z) / maxf(0.2, -d.z)
+			var c := from + d * t
+			var ip_y := lerpf(el.y, at.y, clampf(t / maxf(0.1, Vector2(at.x - from.x, at.z - from.z).length()), 0.0, 1.0))
+			# Alçaktan geçen ipe daha yakın durur (uzak kol yetişsin)
+			var acik := clampf(Soldier.HALAT_YAN + 0.04 - (1.2 - ip_y + _floor_y(c.x, z)) * 0.5, 0.16, Soldier.HALAT_YAN + 0.04)
+			var p := Vector3(c.x, 0, z) + Vector3(-d.z, 0, d.x) * yan * acik
+			p.y = _floor_y(p.x, p.z)
+			var ip := ip_y - p.y
+			var puan := absf(ip - (Soldier.HALAT_Y + 0.05 if Soldier.HALAT_GOVDE else 1.22)) + absf(j) * 0.02
+			if puan < en:
+				en = puan
+				sec = [p, atan2(d.x, d.z) + yan * Soldier.HALAT_DON]
+		if sec.is_empty():
+			var c2 := from + d * ((from.z - zt) / maxf(0.2, -d.z))
+			sec = [Vector3(c2.x + yan * 0.5, _floor_y(c2.x + yan * 0.5, zt), zt), atan2(d.x, d.z)]
+		son = (sec[0] as Vector3).z
+		out.append(sec)
 	return out
 
 
@@ -861,7 +966,7 @@ func _haul_place(spots: Array, now: bool) -> void:
 	for k in _haulers.size():
 		var s := _haulers[k]
 		var tgt: Vector3 = spots[k][0]
-		if Vector2(s.global_position.x - tgt.x, s.global_position.z - tgt.z).length() < 0.5 and not now:
+		if Vector2(s.global_position.x - tgt.x, s.global_position.z - tgt.z).length() < (0.15 if Soldier.HALAT else 0.5) and not now:
 			continue
 		if now:
 			s.global_position = tgt
@@ -894,6 +999,7 @@ func _haul_on(at: Vector3) -> void:
 		_haul_from = player.global_position
 		_haul_place(_haul_spots(_hook_target, _haul_from), false)
 	_far_join = Vector3.INF
+	_ip_q = Vector3.INF
 	_haul_make()
 	_haul_held = true
 	player.hold_both(HAUL_L, HAUL_R)
@@ -926,6 +1032,8 @@ func _haul_make() -> void:
 func _haul_off() -> void:
 	for s in _haulers:
 		if is_instance_valid(s):
+			if s.pose == "haul":
+				s.set_meta("halat_t", _t + HALAT_DUR.x)
 			s.pose = "stand"
 			s.rope = []
 	if _haul_held:
@@ -935,6 +1043,10 @@ func _haul_off() -> void:
 		_haul_far.visible = false
 		_haul_near.visible = false
 
+
+## İpi bırakan (x) ya da yerine yeni varan (y) azabın kolu önce iner, sonra ipe uzanır (sn): inerken uzanınca iki geçiş üst üste
+## biniyor, gövde asılırken el ipten 25-60 cm geride geliyordu. Yürüyenin kolu yolda iner, beklemesi kısa
+const HALAT_DUR := Vector2(1.7, 0.4)
 
 ## Her kare (ucuz): yakın ip kameraya bağlı (ağ kurulmaz); uzak parça fıçıdan yakın parçanın ucuna, ucu 10 cm'den çok
 ## oynayınca kurulur. Azaplar yerindeyse iki eli ipin üstünde ("haul"), yürürken ayakta; kancanın ömrü boyunca yer
@@ -948,7 +1060,9 @@ func _haul_tick() -> void:
 	var dl: Vector3 = _haul_near.get_meta("dl", Vector3.FORWARD)
 	var hi := cam.to_global(HAUL_L + Vector3(0, 0.03, 0))
 	var join := cam.to_global(HAUL_L + Vector3(0, 0.03, 0) + dl * 0.9)
-	if _far_join.distance_to(join) > 0.1:
+	if Soldier.HALAT:
+		_ip_azap(at, join)
+	elif _far_join.distance_to(join) > 0.1:
 		_far_join = join
 		Bogaz.rope(_haul_far, at, join, 0.0)
 	if Vector2(player.global_position.x - _haul_from.x, player.global_position.z - _haul_from.z).length() > 0.6 and absf(player.global_position.x) < 3.0:
@@ -961,9 +1075,32 @@ func _haul_tick() -> void:
 		if s.has_meta("stage_walk") or off:
 			s.pose = "stand"
 			s.rope = []
-		else:
+			s.set_meta("halat_t", maxf(_t + HALAT_DUR.y, float(s.get_meta("halat_t", 0.0))))
+		elif s.pose == "haul" or _t >= float(s.get_meta("halat_t", 0.0)):
 			s.pose = "haul"
-			s.rope = [at, hi]
+			s.rope = [at, at + (_ip_q - at) * 1.3] if Soldier.HALAT else [at, hi]
+
+
+## G38: ip fıçıdan azapların ellerinden düz geçer, en arkadaki azabın ardında oyuncunun eline kırılır (_ip_q). Eskiden
+## fıçıdan oyuncuya tek düz çizgiydi: oyuncu yana kayınca (0,6 m'ye dek azaplar yer değiştirmez) ip azapların gövdesinden
+## geçiyor ya da ellerinden uzaklaşıyordu. Azaplar yerinde değilken kırık nokta düz çizgiye yumuşakça döner
+var _ip_q := Vector3.INF
+
+func _ip_azap(at: Vector3, join: Vector3) -> void:
+	var arka: Soldier = null
+	for s in _haulers:
+		if not s.has_meta("stage_walk") and (arka == null or s.global_position.z > arka.global_position.z):
+			arka = s
+	var u := join
+	if arka != null and absf(_haul_from.x - player.global_position.x) <= 1.2:
+		u = Vector3(_haul_from.x, _haul_from.y + 1.45, _haul_from.z)
+	var z := (arka.global_position.z if arka != null else lerpf(at.z, join.z, 0.7)) + 0.4
+	var t := clampf((z - at.z) / maxf(0.1, u.z - at.z), 0.1, 0.95)
+	var hdf := at.lerp(u, t)
+	_ip_q = hdf if _ip_q == Vector3.INF else _ip_q.move_toward(hdf, get_process_delta_time() * 1.5)
+	if _far_join.distance_to(join + _ip_q) > 0.03:
+		_far_join = join + _ip_q
+		Stage.rope_to(_haul_far, [at, _ip_q, join] if _ip_q.z < join.z - 0.1 else [at, _ip_q])
 
 
 ## Bir "hey": arkadaki azaplar geriye yaslanır; iyi çekişte fıçı sallanır, üçüncüde devrilir. Kaçan çekişte savunan
@@ -1032,7 +1169,7 @@ func _drop_stone() -> void:
 	hud.bark("SPK_AZAPBASI", "D37O_AB_STONE", 1.6)
 	var tw := _shadow.create_tween()
 	tw.tween_property(_shadow, "scale", Vector3.ONE, 1.2)
-	var stone := Props.ball(self, 0.3, Vector3(at.x, _sur_ust_y() + 2.0, LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()), Color("8a8478"), Vector3(1.0, 0.8, 1.1), 8)
+	var stone := EsyaModel.tas(self, 0.3, Vector3(at.x, _sur_ust_y() + 2.0, LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()))
 	var st := stone.create_tween()
 	st.tween_property(stone, "position", at + Vector3(0, 0.3, 0), 1.2).set_ease(Tween.EASE_IN)
 	if GameState.autotest:
@@ -1049,7 +1186,7 @@ func _drop_stone() -> void:
 	Vfx.dust(self, stone.position, 0.8)
 	Audio.sfx("land_thud", -4.0, 1.0)
 	for k in 4:
-		var c := Props.ball(self, 0.12, stone.position, Color("8a8478"), Vector3.ONE, 5)
+		var c := EsyaModel.tas(self, 0.12, stone.position)
 		var ct := c.create_tween()
 		ct.tween_property(c, "position", stone.position + Vector3(randf_range(-0.8, 0.8), -0.2, randf_range(-0.8, 0.8)), 0.4)
 	stone.queue_free()
@@ -1305,6 +1442,8 @@ func _drop_cymbal_and_shield() -> void:
 	_cymbal = null
 	_shield = null
 	_cym_l = null
+	_cym_r = null
+	player.release_both()
 	player.free_hold = Vector3.INF
 	player.show_remote(true)
 
@@ -1365,6 +1504,8 @@ func _on_interact(id: String) -> void:
 				player.free_hold = Vector3(-0.4, -0.32, -0.7)
 				Props.box(_plank_carried, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
 				Props.strip_outlines(_plank_carried)
+				if EsyaModel.k38(_plank_carried, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez", "golge": false}) != null:      # G38
+					player.sol_tut(Vector3(-0.27, -0.27, -0.72), Vector3.FORWARD)      # yumruk kalasın iç kenarında
 				Audio.sfx("wood_creak", -6.0, 0.9)
 		"edge":
 			if phase == "plank" and _carrying_plank:
@@ -1738,10 +1879,12 @@ func _kare(ad: String) -> void:
 	if dir == "":
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
-	preload("res://tests/_ist/tasima7_pik.gd").uygula(self)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):      # tests/ pakete girmez: preload bölümü indirilen oyunda derletmiyordu
+		load("res://tests/_ist/tasima7_pik.gd").uygula(self)
 	for k in 20:
 		await get_tree().process_frame
-	preload("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)      # --pik7=x,y;… (TAŞIMA-7 sondası; argümansız hiçbir şey yapmaz)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):
+		load("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)      # --pik7=x,y;… (TAŞIMA-7 sondası; argümansız hiçbir şey yapmaz)
 	# bütçe: bu bakışta 4 karenin ortalama çizim çağrısı ve ilkel sayısı (eski ↔ yeni aynı kameradan)
 	var dc := 0.0
 	var pr := 0.0

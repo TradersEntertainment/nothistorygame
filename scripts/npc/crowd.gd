@@ -26,7 +26,7 @@ const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", model := "") -> ArrayMesh:
 	var key := "O|%s|%s|%s|%s" % [coat.to_html(), hat, arm, pose] + ("|" + model if model != "" else "")
 	if arm.begins_with("tool:"):
-		key += "|" + FileAccess.get_md5("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
+		key += "|" + _ozet("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
 	if not _meshes.has(key) and not _from_disk(key):
 		var s := Soldier.new(coat, "stand", hat)
 		var zm := model if model != "" else _model_sec("O", hat, arm)
@@ -105,7 +105,7 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 ## Pişmiş modellerin disk önbelleği (user://crowd_cache): her asker türü ~0,1 sn'de pişer, bir bölümde 25–30 tür
 ## olur; önbellek olmadan her bölüm yüklemesi ve ana menüye dönüş saniyelerce donuyordu. Model kodu değişince
 ## BAKE_VERSION artırılır (ya da karakter betikleri değişir: anahtara dosya özetleri katılır).
-const BAKE_VERSION := 1
+const BAKE_VERSION := 2      # 2: ağ el noktalarını taşır ("eller")
 const CACHE_DIR := "user://crowd_cache"
 static var _salt := ""
 
@@ -130,13 +130,21 @@ static func _model_sec(side: String, hat: String, arm: String, i := 0) -> String
 	return ""
 
 
+## Betiğin özeti. Dağıtılan sürümde betik ikilidir (.gdc): .gd özeti boş kalıyor, BAKE_VERSION artırılmadan değişen poz oyuncuda
+## eski pişmiş askeri bırakıyordu
+static func _ozet(f: String) -> String:
+	return FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")
+
+
 static func _cache_path(key: String) -> String:
 	if _salt == "":
 		var parts: String = str(BAKE_VERSION) + str(Engine.get_version_info()["string"])
 		for f in ["res://scripts/npc/soldier.gd", "res://scripts/npc/person.gd", "res://scripts/npc/char_kit.gd", "res://scripts/npc/rig.gd"]:
-			if FileAccess.file_exists(f):
-				parts += FileAccess.get_md5(f)
+			parts += _ozet(f)
 		parts += GDeriPisir.tuz()
+		if not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
+			for f in ["g_deri", "g_deri_esleme", "g_deri_pisir", "kavrama", "g_ayak"]:
+				parts += _ozet("res://scripts/npc/%s.gd" % f)
 		_salt = parts.md5_text()
 	return CACHE_DIR.path_join((key + _salt).md5_text() + ".res")
 
@@ -222,6 +230,7 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 				for k in ix:
 					idx.append(base + k)
 	var gad := ""
+	var el := _eller(n, g, inv)
 	if g:
 		gad = str(g.ad)
 		GDeriPisir.deri_ekle(g, inv, GDeriPisir.ton_rengi(n), verts, norms, cols, uvs, idx)
@@ -239,11 +248,43 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 	if gad != "":
 		var lm := GDeriPisir.lodlu_ag(arrays)
 		lm.set_meta("gderi", gad)
+		lm.set_meta("eller", el)
 		return lm
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	im.generate_lods(25.0, 60.0, [])
-	return im.get_mesh()
+	var bm := im.get_mesh()
+	bm.set_meta("eller", el)
+	return bm
+
+
+## Pişen figürün elleri, kök uzayında (G38): [bebeğin sol eli, sağ eli, sol dirseği, sağ dirseği, aletin ucu]. Donmuş işçinin
+## yükü ve işi çizilen modelin eline konur; bebeğin eli modelinkinden 15-30 cm ayrı (Slipway iş yerleri)
+static func _eller(n: Node3D, g, inv: Transform3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var rg := n.get("rig") as Rig
+	if rg == null:
+		return out
+	var dir := PackedVector3Array()
+	for yan in ["l", "r"]:
+		var e: Node3D = rg.elbow_l if yan == "l" else rg.elbow_r
+		var h: Vector3 = e.to_global(e.get_meta("hand", Vector3(0, -0.26, 0.01)))
+		var d := e.global_position
+		if g:
+			var a: Array = g.avuc(yan)
+			if not a.is_empty():
+				h = ((a[0] as Vector3) + (a[1] as Vector3)) * 0.5
+			for z: Dictionary in g._zincir:
+				if z["tur"] == "kol" and z["yan"] == yan:
+					d = (g.skel.global_transform * g.skel.get_bone_global_pose(z["kem"][1])).origin
+		out.append(inv * h)
+		dir.append(inv * d)
+	out.append_array(dir)
+	var uc := out[1]
+	for t in n.find_children("Tool_*", "Node3D", true, false):
+		uc = inv * ((t as Node3D).global_transform * Vector3(0, 0, float(t.get_meta("len", 0.4))))
+	out.append(uc)
+	return out
 
 
 static func material() -> StandardMaterial3D:

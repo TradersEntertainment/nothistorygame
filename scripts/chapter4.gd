@@ -693,7 +693,7 @@ func _balance_step(delta: float) -> void:
 		return
 	var total := SeaWalls.CHAIN_START.distance_to(SeaWalls.CHAIN_END)
 	_chain_s += delta * 1.8
-	var t := Time.get_ticks_msec() / 1000.0
+	var t := GameState.play_time      # duraklatmada akmaz
 	var noise := sin(t * 1.3) * 0.9 + sin(t * 2.9 + 1.0) * 0.6 + sin(t * 0.7 + 2.0) * 0.5
 	if "selfie" in GameState.bag:
 		noise *= 0.55
@@ -941,7 +941,7 @@ func _niko_opens_gate() -> void:
 			for i in walls.gate_leaves.size():
 				var sx := -1.0 if i == 0 else 1.0
 				pts.append(walls.gate_leaves[i].to_global(Vector3(-sx * 0.93, 1.25, 0.1)))
-			Stage.grip(n, null, pts), 0.0, 1.0, t)
+			Stage.grip(n, null, pts, {"eksen": Vector3.RIGHT, "r": 0.02, "kay": Vector3(0, -0.085, 0)}), 0.0, 1.0, t)
 	await tw.finished
 	if rg:
 		rg.lock = maxi(0, rg.lock - 1)
@@ -963,11 +963,11 @@ func _eclipse() -> void:
 		GameState.flags["eclipse_seen"] = true
 		return
 	player.face(moon.global_position)
-	var t0 := Time.get_ticks_msec()
+	var t0 := GameState.play_time      # tutulma (tween) duraklatmada durur, bekleyiş de
 	moon.eclipse(true, 5.0)
 	await _say("SPK_NIKO", "D4B_N_ECLIPSE_1")
 	# Tutulmanın bitmesini süreyle bekle: ay nesnesi silinirse animasyonun "bitti" sinyali hiç gelmez (oyun kilitleniyordu)
-	var left := 5.0 - (Time.get_ticks_msec() - t0) / 1000.0
+	var left := 5.0 - (GameState.play_time - t0)
 	if left > 0.0:
 		await _wait(left)
 	await _t("D4B_T_ECLIPSE_1")

@@ -268,7 +268,7 @@ func _coz(dt: float, gp: Vector3) -> void:
 	_la = _la.lerp(a_w.limit_length(15.0), clampf(dt * 12.0, 0.0, 1.0))
 	var a_l := Binv * _la
 	# Göreli rüzgâr (rüzgâr − gövde hızı) kumaşı sürükler; şiddet yavaş dalgalanır
-	var tt := Time.get_ticks_msec() * 0.001 + _faz
+	var tt := GameState.play_time + _faz      # duraklatmada akmaz
 	var ruz := ruzgar * (0.75 + 0.35 * sin(tt * 0.55) + 0.15 * sin(tt * 1.7))
 	var rel_l := Binv * (ruz - _lv)
 	var g_l := Binv * Vector3.DOWN
