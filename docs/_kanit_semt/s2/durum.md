@@ -2,7 +2,7 @@
 **DURDU: 23 Aralık 2026, 19:15 UTC** (`DUR.md`: kota). Dalda `DEVAM.md` görünmeden iş yapılmaz; görününce önce `git pull`.
 
 ## Nerede kaldık (bu dosyayı hiç görmemiş biri için)
-31 semtin hepsinin **ilk hâli dizildi**. Hiçbir semt henüz kör eleştirmene gitmedi, yani **kabul edilen semt: 0**. Bayrak `--semt=hepsi --semt-arsa=1` ile açılır; bayraksız oyun değişmez.
+Bütün semtlerin **ilk hâli dizildi** (31 semt ve küçük tepe yerleri). Hiçbir semt henüz kör eleştirmene gitmedi, yani **kabul edilen semt: 0**. Bayrak `--semt=hepsi --semt-arsa=1` ile açılır; bayraksız oyun değişmez.
 - S1'in KANCA 1c'si (P4 evleri, P10 zemin, P9 ağaç ve ot) 18:56'da birleşti. S1'in ondan sonraki 4 kaydı (sokak modülleri 6 m ızgaraya oturur, P11 çadırları) **birleşmedi**: ilk iş budur.
 - Kareler `kare_son/` altında (960 × 540 taslak). `yeni_zemin/`: 19:00 sonrası, doğru zeminle (Galata ×5, zincir uçları, Kasımpaşa, kızak, Hasköy, Eyüp, Pera bağları, Haliç ucu, Balat, Fener, Ayakapı, Platea, Zeugma). `eski_zemin/`: öncekiler; P10 dokusu içe aktarılmadığı için **zemini beyaz**, kusur sayılmaz (Vigla, Venedik, Perama, Amalfi, Pisa, on tepe semti, Petrion, Blakhernai, Ayvansaray, bölüm kareleri).
 - Yardımcıların kendi devir notları: `yardim/y1.md` … `y4.md`.
@@ -28,21 +28,28 @@ docs/_kanit_semt/s2/arac/kaydet.sh ileti.txt <değişen betikler> docs/_kanit_se
 `kaydet.sh` yukarıdaki değişkenler yoksa sessizce yanlış yer dosyası gönderir (18:54'te oldu, düzeltildi). `arac/ek/` tek seferlik küçük araçlardır (yolları elle düzelt).
 
 ## Kör puan tablosu
-| Semt | Eleştirmen 1 | Eleştirmen 2 | Kendi gözüm (kabul değildir) |
-|---|---|---|---|
-| 31 semtin hepsi | ölçülmedi | ölçülmedi | aşağıda |
-
-Kendi gözüm, yalnız yeni zeminli kareler: Balat g1, Fener g1 ve t60, Platea g2, Ayakapı, Kasımpaşa g1, kızak, Eyüp, Galata surdibi güçlü. Zayıf: Balat g2, Zeugma g2, Platea g1, Hasköy g2, Galata Kulesi çevresi (açık renk eski eşya), Pera g1. Tepelerde (eski zeminle) güçlü: Kaligaria g1, Pammakaristos g1, Aspar g2, Aetios g1, Mese kuzey; zayıf: Petra g1 ve g2, Kaligaria g2.
+Kör puan: **31 semtin hepsinde ölçülmedi**, tanınma sınavı da yapılmadı. Aşağıdaki sayılar kuran kişinin kendi tahminidir, kabul yerine geçmez.
+| Öbek | Kendi tahminimiz |
+|---|---|
+| Tepeler (ana ekip, eski zeminli kare) | Aetios 7 · Aspar 7 · Zeyrek 6 (18:20 tahmini); Khora, Kaligaria, Petra, Pammakaristos, Havariyun, Vefa, Mese kuzey ve küçük tepe yerleri: puan verilmedi. Güçlü kareler: Kaligaria g1, Pammakaristos g1, Aspar g2, Aetios g1, Mese kuzey. Zayıf: Petra g1 ve g2, Kaligaria g2 |
+| Y1 (eski zeminli kare) | Petrion bölüm 39o 8, v2 7 · Blakhernai v2 7,5, bölüm 30 8 · Ayvansaray puansız (dış yanı görülmedi) |
+| Y2 | Galata iskelesi 8 · çarşı 7 · sur dibi 7 · Kastellion 7 · Neorion 6,5 (eski zemin) · kule 6 · Prosphorion 5 · Pera 4 · terk Ceneviz 4 |
+| Y3 | Eyüp 8,5 · Hasköy 8,5 · Pera bağları 8 · Kasımpaşa 8 · Haliç ucu 7,5 · kızak 7,5 |
+| Y4, öbek 7 (yeni zemin) | Fener 8 · Balat 7 · Ayakapı 7 · Zeugma 7 · Platea 6 |
+| Y4, öbek 6 (eski kare, son hâli görülmedi) | Venedik 7 · Amalfi 7 · Perama 6 · Pisa 6 · Vigla 5 |
 
 ## Sınamaların son hâli
 | Sınama | Sonuç |
 |---|---|
-| Ayrışma (`ayris.sh`) | 19:04: 80 betik, hata 0. Son kaydın hâli: aşağıda "Son kayıt" |
+| Ayrışma (`ayris.sh`) | 19:11 (Y3): 80 betik, hata 0. Sonrasında Y1 bir düzenlemeyi geri aldı; ondan sonra **koşulmadı** |
 | PARSECHECK | 18:57 birleşmeden sonra PASS, 491 betik |
 | SEMTARSA | **FAIL**, son koşu kutu 1733: ev 0 · yol 0 · alan 0 · konma 0 · su 0 · **yer 2** (yukarıdaki iki Venedik duvarı) |
 | SEMTCARP, arsa kapalı | Y4'ün koşusu: eklenen 0 · silinen 0 · değişen 0 |
 | SEMTCARP, arsa açık | benim eski koşum (saati yazılmadı): silinen 0 · değişen 0 (eklenen 1371); Vefa, Petra, küçük tepe yerleri ve KANCA 1c'den **sonra koşulmadı** |
-| Bayrak açık bölüm koşuları | Y3: 2, 18, 10g, 17o, 27, 31o koştu, betik hatası 0; ötekiler `yardim/y*.md` |
+| SEMTYUZ (eski dünya yüzleri) | Y2: üç bölgede **FAIL** (10g kötü 373, 19 kötü 61, 4b kötü 67) |
+| Bölüm koşuları, bayrak kapalı | Y3: 2, 17o, 18, 31o, 10g, 27 PASS · Y1: 39o, 38o, 30, 30o PASS · Y2: 19, 19o, 29, 29o PASS · 4, 13: koşulmadı; 17 yarıda kesildi |
+| Bölüm koşuları, `--semt=hepsi --semt-arsa=1` | Y3'ün altısı PASS (18:53–19:03) · Y1: 39o, 30, 30o PASS · 17, 19, 19o, 29, 29o son kodla koşulmadı. Y1 ve Y2'nin koşuları KANCA 1c'den **önce** |
+| Bayrak kapalıyken oyun birebir aynı mı | Y2: **kanıtlanmadı**; 4b'de 1, 39o'da 21–22 satır fark (rastgele kayık ve kutu sırası gibi duruyor), son `horn_world.gd` düzenlemesinden sonra bakılmadı |
 | Önbellek (kapalı→açık→kapalı), tur, sur, uçuş ve yürüyüş sınamaları, bağlayıcı satırların tamamı | **koşulmadı** |
 
 ## Bilinen kusurlar
@@ -53,6 +60,10 @@ Kendi gözüm, yalnız yeni zeminli kareler: Balat g1, Fener g1 ve t60, Platea g
 - **Galata iskelesi:** çarklı vinç suyun üstünde boşta duruyor gibi. **Hasköy g2, Pera g1:** orta alan boş.
 - **Üçgen bütçesi** (kare ≤ 5 M): eski ölçüde Petra g2 8,4 M, Pammakaristos g1 5,5 M; yeni karelerde Platea g2 5,6 M, Pera bağları g1 5,6 M. `--semt=0` ile fark alınmadı.
 - **Yükleme:** SEMTKUR 12–14 sn (makine yük altında), çoğu Haliç suru modülleri (16.309). S1 hücre başına birleştirip saklamayı istiyor; yapılmadı.
+- **Hiç koşulmamış düzenleme:** Y3'ün 19:10 işi (`s2_kuzey.gd` hafifletme ve kuru taş baba, `ozel_pera_bag.gd`, `ozel_halic_ucu.gd` köprü parçaları); geri alma yolu `yardim/y3.md`'de.
+- **17 kapısının** turuncu alınlığı ve kızıl kanadı açık semtte de eski dilde (`sea_walls.gd` `_build_gate`).
+- **Ayakapı'da Theodosia'nın** apsisi güneye bakıyor, doğuya dönmeli (`yer_s2b`, `arac/yer_yaz.py`).
+- **Kıyı ahşabı ve ağları koyu** (`s2_kiyi.gd` köşe renkleri; neden ölçülmedi).
 - **Küçük tepe yerleri** (`ozel_tepe_kucuk.gd`: Pantepoptes, Lips, Polyeuktos, Kalenderhane, Markianos) yazıldı, **hiç görülmedi**.
 - Çekim aracı, merceğe 4 m'den yakın *yürüyen* kişiyi o kare için gizler (`cek.gd` `_onumdekiler`); henüz denenmedi. Kanıt karelerinde böyle olduğu söylenmeli.
 
@@ -100,3 +111,5 @@ Saatler UTC, 23 Aralık 2026. Ölçülmeyen "ölçülmedi" diye yazılır.
 
 ## Hazır olmayan parçalar (18:20 bakışı)
 Polyeuktos'un ölçüye uyan gövdesi yok, eski hâliyle duruyor. Petrion caddesinin `petrion_*` evleri P4'te bekliyor (`istek.md`). P17'nin kilise takımı `ADAY` yazılmadan alındı; değişirse `birlestir.sh` yeniden çevirir.
+
+S2: KALAN bütün semtler (kabul edilen 0; kör puan ölçülmedi). DUR notuyla 23 Aralık 19:2x UTC'de durdu; sürdürme: bu dosyanın başı.
