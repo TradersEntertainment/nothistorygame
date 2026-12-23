@@ -190,7 +190,7 @@ def resuv(o, f): me = o.data; a = me.attributes.new("resuv", 'FLOAT_VECTOR', 'PO
 def resim(ad, puruz=0.82, kabart=0.):
     """baskı: resuv koordinatında düz mürekkep; kabartma yok"""
     def f(m):
-        i = m.n("ShaderNodeTexImage", interpolation='Cubic', extension='EXTEND'); i.image = bpy.data.images.load(BSK+ad+".png", check_existing=True); m.bag(m.attr("resuv").outputs["Vector"], i.inputs[0]); return m.son(i.outputs[0], puruz)
+        i = m.n("ShaderNodeTexImage", interpolation='Cubic', extension='EXTEND'); i.image = bpy.data.images.load(BSK+ad+".png", check_existing=True); m.bag(m.attr("resuv").outputs["Vector"], i.inputs[0]); return m.son(m.kar(.24, i.outputs[0], (.085, .095, .125)) if ad == "afis" else i.outputs[0], puruz)      # afiş karanlık odada kendi ışığı varmış gibi parlıyordu
     return z._bir("resim"+ad+str(puruz), f)
 def ybo(h, puruz=0.5, ton=1., kab=0.00025):
     """temiz yarı mat boya: çok hafif ton dalgası, fırça izi; kir yalnız dipte (yerden 6 cm)"""
@@ -223,11 +223,11 @@ def parke(h="7a5232", en=.125, boy=.92, cila=.47):
         ux = m.mat('MULTIPLY', m.mat('MINIMUM', fx, m.mat('SUBTRACT', 1., fx)), en); uy = m.mat('MULTIPLY', m.mat('MINIMUM', fy, m.mat('SUBTRACT', 1., fy)), boy); uz = m.mat('MINIMUM', ux, uy); dz = m.ara(uz, .0006, .0024, 1., 0.); pah_ = m.ara(uz, .0010, .0058, 1., 0.)
         k = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('ADD', Yy, m.mat('MULTIPLY', r1, 40.)), k.inputs[0]); m.bag(m.mat('ADD', X, m.mat('MULTIPLY', r2, 9.)), k.inputs[1]); m.bag(m.mat('MULTIPLY', r1, 5.), k.inputs[2]); v = k.outputs[0]
         wr = m.gur(m.olc(v, (.7, 4., 1.)), 1.6, 3, .5); hal = m.mat('ABSOLUTE', m.mat('SINE', m.mat('MULTIPLY', m.mat('ADD', m.mat('MULTIPLY', m.ayir(v)[1], 24.), m.mat('MULTIPLY', wr, 8.)), math.pi))); hal = m.ara(hal, .1, .95, 1., 0.); lf = m.gur(m.olc(v, (3., 90., 1.)), 1., 3, .6); gn = m.gur(m.olc(v, (1., 7., 1.)), 1.2, 3)
-        a = m.kar(r1, kati(c, .66), kati(c, 1.22)); a = m.kar(m.mat('MULTIPLY', r2, .30), a, z.hx("8a4a26")); a = m.kar(m.mat('MULTIPLY', hal, .42), a, kati(c, .42)); a = m.kar(m.ara(lf, .36, .72, .40, 0.), a, kati(c, .36)); a = m.kar(m.ara(gn, .4, .75, 0., .28), a, kati(c, .5)); a = m.kar(m.mat('MULTIPLY', dz, .88), a, kati(c, .10))
+        a = m.kar(r1, kati(c, .56), kati(c, 1.34)); a = m.kar(m.mat('MULTIPLY', r2, .34), a, z.hx("8a5a36")); a = m.kar(m.ara(bg(m.mat('ADD', sr, 133.), no), .72, .80, 0., .34), a, z.hx("6b5240")); a = m.kar(m.mat('MULTIPLY', hal, .42), a, kati(c, .42)); a = m.kar(m.ara(lf, .36, .72, .40, 0.), a, kati(c, .36)); a = m.kar(m.ara(gn, .4, .75, 0., .28), a, kati(c, .5)); a = m.kar(m.mat('MULTIPLY', dz, .88), a, kati(c, .10))
         kb = m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY', lf, .10), m.mat('MULTIPLY', m.mat('SUBTRACT', r2, .5), .0)), m.mat('ADD', m.mat('MULTIPLY', dz, 1.), m.mat('MULTIPLY', pah_, .35)))
-        return m.son(a, m.karf(dz, m.karf(r1, cila-.02, cila+.03), .85), 0., kb, .0011)
+        return m.son(a, m.karf(dz, m.karf(r1, cila-.06, cila+.08), .85), 0., kb, .0011)
     return z._bir("parke"+h+str(cila), f)
-def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3=None, puruz=.94, kir=0., kuy=.50):
+def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3=None, puruz=.94, kir=0., kuy=.50, bant=()):
     """kumaş: geniş ton, yumuşak hav (dokuma ayrıntısı oyunun gölgelendiricisinde). tip 1 boy çizgisi, 2 ekose, 3 çapraz, 4 enine bant.
        kenar (x0,x1,z0,z1,en): etek dikişi: kenara en uzaklıkta kıvrım çizgisi ve teyel"""
     def f(m):
@@ -241,12 +241,13 @@ def kms(h, h2=None, tip=0, per=.05, kal=.22, tuy=.16, kenar=None, dikis=None, h3
         if kenar:
             x0, x1, z0, z1, en = kenar; uz = m.mat('MINIMUM', m.mat('MINIMUM', m.mat('SUBTRACT', d[0], x0), m.mat('SUBTRACT', x1, d[0])), m.mat('MINIMUM', m.mat('SUBTRACT', d[2], z0), m.mat('SUBTRACT', z1, d[2])))
             ol = m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', uz, en)), .0, .0042, 1., 0.); a = m.kar(m.mat('MULTIPLY', ol, .38), a, kati(c, .35)); ty = m.mat('MULTIPLY', m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', uz, en-.0045)), .0008, .0020, 1., 0.), m.ara(m.mat('PINGPONG', m.mat('ADD', d[0], d[2]), .0055), .0018, .0026)); a = m.kar(m.mat('MULTIPLY', ty, .75), a, z.hx(dikis) if dikis else kati(c, 1.9)); kb = m.mat('ADD', m.mat('SUBTRACT', kb, m.mat('MULTIPLY', ol, 1.6)), m.mat('ADD', m.mat('MULTIPLY', ty, .8), m.mat('MULTIPLY', m.ara(uz, en-.001, en+.002, 1., 0.), .5)))
+        for bz, be, bh in bant: a = m.kar(m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', d[2], bz)), be-.0004, be+.0004, .82, 0.), a, z.hx(bh))      # etek boyunca işlemeli bant
         if kir:      # kullanılmış çarşafın yumuşak kırışığı: gürültünün eş yükselti çizgisi boyunca uzun, ince sırtlar (3 mm)
             def sirt(olc, w): q = m.mat('ABSOLUTE', m.mat('SUBTRACT', m.gur(m.olc(m.loc, olc), 1., 2, .45), .5)); return m.mat('POWER', m.ara(q, 0., w, 1., 0.), 1.6)
             yer = m.ara(m.gur(m.loc, 2.6, 2), .38, .62, .25, 1.); kb = m.mat('ADD', kb, m.mat('MULTIPLY', m.mat('MULTIPLY', m.mat('ADD', sirt((3.4, 1., 7.5), .085), m.mat('MULTIPLY', sirt((8., 1., 5.), .07), .55)), yer), 3.0*kir))
         if kuy: a = m.kar(m.mat('MULTIPLY', m.kir(.085), kuy), a, kati(c, .30))      # kıvrım dibi: ay ve gök ışığı yumuşak, hacmi renk de taşır
         return m.son(a, puruz, 0., kb, .0009)
-    return z._bir(f"kms{h}{h2}{tip}{per}{kal}{kenar}{h3}{puruz}{kir}{kuy}", f)
+    return z._bir(f"kms{h}{h2}{tip}{per}{kal}{kenar}{h3}{puruz}{kir}{kuy}{bant}", f)
 def dz(h, puruz=.6, met=0., gur=.05, kab=.0002, ol=30.):
     """düz sade yüzey (plastik, deri, kâğıt): beneksiz"""
     def f(m): c = z.hx(h); g = m.gur(m.dunya, 6., 3, .5); return m.son(m.kar(m.ara(g, .3, .7), kati(c, 1-gur), kati(c, 1+gur)), puruz, met, m.gur(m.dunya, ol, 2), kab)

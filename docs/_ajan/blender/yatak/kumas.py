@@ -53,7 +53,6 @@ def yastik():
         for j in range(nz+1):
             for i in range(nx+1):
                 u = (i/nx-0.5)*W0; v = (j/nz-0.5)*D0; kn = i in (0, nx) or j in (0, nz)      # dört kenar dikili: ağız yatağın kenarında yırtık gibi görünüyordu
-                
                 if y and kn: ix[(y, i, j)] = ix[(0, i, j)]; continue            # üç kenar dikili, sağ ağız açık
                 ix[(y, i, j)] = len(V); m = (1-(2*u/W0)**2)*(1-(2*v/D0)**2); V.append((u, (0.012+0.045*m)*(1 if y else -1)+0.003*g_(u, v, y*3., 14.), v)); R.append((u, 0.0005*(1 if y else -1), v)); ue = W0/2-u
                 bas[len(V)-1] = max(0., min(1., (ue-ag)/0.03))
@@ -65,19 +64,19 @@ def yastik():
     b = kure_c((0.105, 0.085, 0.125), (0.0, 0.92, -0.735), sur=8.); oynat(b, [(26, (0, 0, 0)), (54, (0, -0.215, 0)), (66, (0, -0.215, 0)), (76, (0, 0, 0))])
     A = coz(V, F, R, 92, None, basinc=9., bgrup=bas, kutle=0.05, ger=30., kes=6., bukul=0.10, kend=0.004, mes=0.004, sur=12., sonum=10., ad="yastik")
     kaydet("yastik", yumusat(A, F, 1, .3), F, [(r[0], 0. if r[1] < 0 else 0.7, r[2]) for r in R])
-def perde(ad, xa, xb, kv, zz, w, yalt, carp, dn=1.0):
+def perde(ad, xa, xb, kv, zz, w, yalt, carp, dn=1.0, gen=.029):
     """pilili perde: halkalardan asılır, kendi ağırlığıyla kıvrılır"""
-    temiz(); [f() for f in carp]; nx, ny = kv*15, int((2.165-yalt)/0.030); V, R, pin = [], [], []; bol = (xb-xa); rn = np.random.default_rng(len(ad)); fz = rn.uniform(-.25, .25, kv*2+2)
+    temiz(); [f() for f in carp]; nx, ny = kv*16, int((2.165-yalt)/0.030); V, R, pin = [], [], []; bol = (xb-xa); rn = np.random.default_rng(len(ad)); fz = rn.uniform(-.25, .25, kv*2+2)
     for j in range(ny+1):
         t = j/ny
         for i in range(nx+1):
-            q = i/nx; f = TAU*kv*q; am = 0.030*(0.85+0.9*g_(q*kv*.9, t*.8, 3.)); R.append((q*w, -t*(2.165-yalt), 0.)); pf = f+3.2*g_(q*3.1, t*1.1, 7.)*min(1, t*2.2)+.6*math.sin(t*2.4+q*5)*min(1, t*2)
+            q = i/nx; f = TAU*kv*q; am = gen*(0.80+1.0*g_(q*kv*.9, t*.8, 3.))*(1+.22*t); R.append((q*w, -t*(2.165-yalt), 0.)); pf = f+1.5*g_(q*2.6, .5, 7.)*4*q*(1-q)*2+2.2*g_(q*2.4, t*.9, 7.)*min(1, t*2.2)+.5*math.sin(t*2.0+q*4)*min(1, t*2)
             V.append((xa+bol*q+0.010*g_(q*5., t*2., 1.)*min(1, t*4), 2.165-t*(2.165-yalt), zz+am*math.sin(pf)*(0.55+0.45*min(1, t*5))))
             if j == 0: pin.append(len(V)-1)
-    F = izgara(nx, ny); A = coz(V, F, R, 60, pin, None, kutle=0.10, ger=30., kes=5., bukul=0.6, kend=0., mes=0.004, sur=10., hava=2.5, kalite=5, ad=ad)
-    kaydet(ad, yumusat(A, F, 1, .3), F, [(r[0], r[1], 0.) for r in R], n=np.array([nx, ny]))
-def perde_sol(): perde("perde_sol", -0.86, -0.36, 7, -1.705, 1.05, 0.10, [lambda: kutu_c((4, 2.6, 0.1), (0, 1.3, -1.850), pah=0), lambda: kutu_c((0.45, 0.50, 0.40), (-0.45, 0.25, -1.45), pah=0.006), lambda: kutu_c((1.13, 1.05, 0.07), (-1.32, 0.52, -1.75), pah=0.01)])
-def perde_sag(): perde("perde_sag", 0.775, 0.938, 5, -1.690, 0.72, 0.12, [lambda: kutu_c((4, 2.6, 0.1), (0, 1.3, -1.850), pah=0), lambda: kutu_c((1.0, 2.1, 0.55), (1.455, 1.05, -1.51), pah=0.004)])
+    F = izgara(nx, ny); A = coz(V, F, R, 60, pin, None, kutle=0.10, ger=30., kes=5., bukul=2.0, kend=0., mes=0.004, sur=10., hava=2.5, kalite=5, ad=ad)
+    kaydet(ad, yumusat(A, F, 5, .5), F, [(r[0], r[1], 0.) for r in R], n=np.array([nx, ny]))
+def perde_sol(): perde("perde_sol", -0.86, -0.39, 6, -1.705, 1.05, 0.10, [lambda: kutu_c((4, 2.6, 0.1), (0, 1.3, -1.850), pah=0), lambda: kutu_c((0.45, 0.50, 0.40), (-0.45, 0.25, -1.45), pah=0.006), lambda: kutu_c((1.13, 1.05, 0.07), (-1.32, 0.52, -1.75), pah=0.01)])
+def perde_sag(): perde("perde_sag", 0.775, 0.938, 4, -1.690, 0.72, 0.12, [lambda: kutu_c((4, 2.6, 0.1), (0, 1.3, -1.850), pah=0), lambda: kutu_c((1.0, 2.1, 0.55), (1.455, 1.05, -1.51), pah=0.004)])
 def canta():
     """askıdaki bez çanta: iki yüz dikili torba, saplar çengelde; içindeki kitap dibi doldurur. Yerel: çengel (0,0,0), duvar z<0, z öne"""
     temiz(); kutu_c((2, 2, 0.1), (0, -0.5, -0.108), pah=0); nx, ny = 38, 44; W0, H0 = 0.36, 0.40; V, R, F, ix = [], [], [], {}
@@ -231,7 +230,7 @@ def corap():
     for i in range(np_): PP[ikiz[i]] = P[i]
     C = np.array(K_); D = np.full(k, 9.)
     for i in range(len(C)): a, b = C[i], C[(i+1) % len(C)]; ab = b-a; t = np.clip(((PP-a)@ab)/max(1e-12, ab.dot(ab)), 0, 1); D = np.minimum(D, np.linalg.norm(PP-a-t[:, None]*ab, axis=1))
-    D[[i for i in range(k) if PP[i][1] < -.150]] = .012; kal = .0095*np.sqrt(1-(1-np.clip(D/.018, 0, 1))**2); isr = np.where(UST > 0, 1., -1.); isr[[i for i in dik]] = 0.
+    D[[i for i in range(k) if PP[i][1] < -.150]] = .012; kal = .0150*np.sqrt(1-(1-np.clip(D/.018, 0, 1))**2); isr = np.where(UST > 0, 1., -1.); isr[[i for i in dik]] = 0.
     L = [(x, 0., z-(0 if u else .6)) for (x, z), u in zip(PP, UST)]; flat = np.stack([PP[:, 0], isr*kal, PP[:, 1]], 1)
     for ad, tip in (("corap1", 0), ("corap2", 1)):
         temiz(); kutu_c((3, .1, 3), (0, -.05, 0), pah=0, sur=30.); V = flat.copy(); x, z = PP[:, 0], PP[:, 1]
@@ -240,7 +239,7 @@ def corap():
             q = (u > 0); V[q, 2] = (z0+x*math.tan(eg)-np.sin(aa)*(R_-V[:, 1])-kln*math.cos(am))[q]; V[q, 1] = (R_-(R_-flat[:, 1])*np.cos(aa)+kln*math.sin(am))[q]; V[:, 1] += .012
         else:             # boğaz akordeon gibi yığılır, burun hafif kalkık
             q = np.clip((-.030-z)/.135, 0, 1); V[:, 1] += .012+.020*q*np.abs(np.sin(z*118.+x*9.)); V[:, 2] = np.where(z < -.030, -.030+(z+.030)*.62, z); V[:, 0] += .016*np.sin((z+.03)*26.)*q; V[:, 1] += .020*np.clip((x-.06)/.12, 0, 1)**2
-        print("AG", k, len(F), flush=True); A = coz(V, F, flat, int(os.environ.get("KRC", 40)), None, None, basinc=.02, kutle=.15, ger=30., kes=8., bukul=.5, kend=.0035, mes=.003, sur=20., sonum=8., kalite=8, ad=ad); A = yumusat(A, F, 1, .35); kul = sorted({i for f in F for i in f}); A[:, 1] -= A[kul, 1].min()-.0016; A[[i for i in range(k) if i not in set(kul)], 1] = .01
+        print("AG", k, len(F), flush=True); A = coz(V, F, flat, int(os.environ.get("KRC", 40)), None, None, basinc=float(os.environ.get("BAS", .6)), kutle=.15, ger=30., kes=8., bukul=.5, kend=.0035, mes=.003, sur=20., sonum=8., kalite=8, ad=ad); A = yumusat(A, F, 1, .35); kul = sorted({i for f in F for i in f}); A[:, 1] -= A[kul, 1].min()-.0016; A[[i for i in range(k) if i not in set(kul)], 1] = .01
         ey = np.array([(lambda c: 1 if (c[1] < -.143 or c[0] > .140 or math.hypot(c[0]+.018, c[1]-.030) < .034) else 0)(PP[list(f)].mean(0)) for f in F]); kaydet(ad, A, F, L, ey=ey)
 def kravat():
     """yakanın altından geçip sırttan sarkan kravat (yaka sonra üstüne örtülür)"""

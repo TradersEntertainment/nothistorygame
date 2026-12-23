@@ -86,7 +86,7 @@ def kapak(ad, w, h, sirt, zem, cizim, seed=1):
 def k_roman(t, w, h, s):
     t.cer(.9, .9, w-1.8, h-1.8, "e2b65a", .13); t.cer(1.2, 1.2, w-2.4, h-2.4, "e2b65a", .05); t.yaz("KAYIP", w/2, h*.20, 1.9, "f1dba0", "title.ttf", .1); t.yaz("SAAT", w/2, h*.31, 1.9, "f1dba0", "title.ttf", .1); r = w*.23; cy = h*.60; t.dai(w/2, cy, r, "e2b65a"); t.dai(w/2, cy, r*.88, "5c1a16")
     for i in range(12): a = math.tau*i/12; t.ciz([(w/2+r*.72*math.sin(a), cy-r*.72*math.cos(a)), (w/2+r*.82*math.sin(a), cy-r*.82*math.cos(a))], "e2b65a", .10)
-    t.ciz([(w/2, cy), (w/2+r*.48, cy+.0)], "f1dba0", .17); t.ciz([(w/2, cy), (w/2, cy-r*.62)], "f1dba0", .12); t.dai(w/2, cy, .16, "f1dba0"); t.kutu(w/2-1.6, h*.875, 3.2, .16, "e2b65a"); sirt_yaz(t, w, h, s, "KAYIP SAAT", "f1dba0", "e2b65a")
+    t.ciz([(w/2, cy), (w/2+r*.48, cy+.0)], "f1dba0", .17); t.ciz([(w/2, cy), (w/2, cy-r*.62)], "f1dba0", .12); t.dai(w/2, cy, .16, "f1dba0"); t.kutu(w/2-1.6, h*.875, 3.2, .16, "e2b65a"); [t.kutu(w+.0, h*q, s, .16, "e2b65a") for q in (.07, .10, .90, .93)]      # sırtına telefon yaslanır: yazı iki yanından beyaz parça gibi taşıyordu
 def k_sigorta(t, w, h, s):
     t.kutu(0, h*.62, w, h*.38, "e6dcc2"); t.yaz("SİGORTA", w/2, h*.13, 1.75, "f2e8cc", "title.ttf", .06); t.yaz("HUKUKU", w/2, h*.225, 1.75, "f2e8cc", "title.ttf", .06); cx = w/2; t.cok([(cx-2.5, h*.36), (cx, h*.335), (cx+2.5, h*.36), (cx+2.3, h*.50), (cx, h*.585), (cx-2.3, h*.50)], "d9a441"); t.ciz([(cx-1.0, h*.455), (cx-.2, h*.49), (cx+1.2, h*.41)], "1d3a52", .34); t.yaz("Temel Bilgiler", cx, h*.70, .95, "1d3a52"); t.yaz("9. baskı", cx, h*.90, .7, "7a6a4a", "ui_regular.ttf"); sirt_yaz(t, w, h, s, "SİGORTA HUKUKU", "f2e8cc", "d9a441")
 def k_deniz(t, w, h, s):

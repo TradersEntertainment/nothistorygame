@@ -16,7 +16,7 @@ def isiklar(sc):
     if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 560), "8fa6dc", shape='RECTANGLE', size=5.0, size_y=4.0)
     else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 7.0), "8fa6dc", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
     # sodyum (dar tayf: turuncu, mavisi yok); küçük kaynak, pencere hizasının az altında: kayıtlı pencere izi kapı köşesine, takvime ve belgeye düşer (kat2.py'de seçildi)
-    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 620), (1.0, 0.255, 0.010), shadow_soft_size=0.05)
+    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 620), (1.0, 0.255, 0.010), shadow_soft_size=0.085)
     # sokağın aşağısındaki ikinci lamba: çok silik, sol duvara eğik bir pencere izi ve rafın uzun gölgesi bırakır
     l('POINT', (4.60, 0.95, -5.90), (0, 1, 0), G_("GSOD2", 125), (1.0, 0.30, 0.03), shadow_soft_size=0.10)
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.018, "ff2418", shadow_soft_size=0.03)
@@ -36,5 +36,5 @@ def cam_kiri(sc):
     me = bpy.data.meshes.new("kc"); me.from_pydata([C4@Vector(v) for v in ((-.30, .90, -2.06), (.90, .90, -2.06), (.90, 2.10, -2.06), (-.30, 2.10, -2.06))], [], [(0, 1, 2, 3)]); m = M("cam_kiri"); me.materials.append(m.m if hasattr(m, "m") else m); o = bpy.data.objects.new("kc", me); sc.collection.objects.link(o)
     d = m.ayir(m.dunya); x, y = d[0], d[2]; k = lambda a, b: m.mat('MULTIPLY', a, b)
     uz = m.mat('SQRT', m.mat('ADD', k(k(m.mat('SUBTRACT', x, .34), 1.7), k(m.mat('SUBTRACT', x, .34), 1.7)), k(k(m.mat('SUBTRACT', y, 1.36), 1.5), k(m.mat('SUBTRACT', y, 1.36), 1.5))))
-    v = m.ara(uz, .10, 1.05, 1., .30); g = m.ara(m.gur(m.olc(m.dunya, (7., 7., 2.2)), 1., 3, .55), .34, .66, .62, 1.); e = m.ara(m.gur(m.dunya, 21., 3, .6), .30, .70, .86, 1.); t = k(k(v, g), e)
+    v = k(m.ara(uz, .10, 1.05, 1., .30), m.ara(y, 1.03, 1.30, .10, 1.)); g = m.ara(m.gur(m.olc(m.dunya, (7., 7., 2.2)), 1., 3, .55), .34, .66, .62, 1.); e = m.ara(m.gur(m.dunya, 21., 3, .6), .30, .70, .86, 1.); t = k(k(v, g), e)
     b = m.n("ShaderNodeBsdfTransparent"); ck = m.n("ShaderNodeOutputMaterial"); c = m.kar(t, (0, 0, 0), (1, 1, 1)); m.t.links.new(c, b.inputs[0]); m.t.links.new(b.outputs[0], ck.inputs[0])
