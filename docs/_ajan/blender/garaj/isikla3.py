@@ -24,8 +24,8 @@ for a in SAH:
     OB[a] = o
 isik.isiklar(sc); isik.kabuk(sc); LAMBA = [o for o in sc.objects if o.type == "LIGHT"]
 AIT = {i:k for k,l in isik.KUME.items() for i in l}
-def kume(ad):
-    for i,o in enumerate(LAMBA): o.hide_render = AIT.get(i,"taban") != ad
+def kume(ad, parca=None):
+    for i,o in enumerate(LAMBA): o.hide_render = AIT.get(i,"taban") != ad or parca in isik.HARIC.get(i,())
     for a,e in ISIMA.items(): e.inputs[1].default_value = 1.0 if ("makine" if a in ("makine","panel") else "taban") == ad else 0.0
 sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 6; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8
 def oidn(A, w):
@@ -48,9 +48,9 @@ def pis(o, yon, gec, spp=SPP):
     for l in list(d.inputs["Normal"].links): nt.links.remove(l)
     A = np.clip(np.nan_to_num(A),0.,200.).reshape(-1,4); A[:,3] = 1.; return oidn(A,GB)
 for a in GR:
-    t = time.time(); o = OB[a]; kume("taban"); say = []
+    t = time.time(); o = OB[a]; kume("taban",a); say = []
     for y in range(3): A = pis(o,Y[y],{'DIRECT','INDIRECT'}); say.append(round(float(A[:,:3].mean()),3)); yaz(A,"%s_is%d.exr" % (a,y))
     B = np.zeros((GB*GB,4),np.float32); bol = lambda A,ad: (A[:,:3] @ np.array(z.hx(isik.RENK[ad])))/np.dot(z.hx(isik.RENK[ad]),z.hx(isik.RENK[ad]))
-    kume("floresan"); B[:,0] = bol(pis(o,None,{'DIRECT'},max(16,SPP//2)),"floresan"); B[:,1] = bol(pis(o,None,{'INDIRECT'}),"floresan"); kume("makine"); B[:,2] = bol(pis(o,None,{'DIRECT','INDIRECT'}),"makine"); yaz(np.maximum(B,0.),a+"_is3.exr")
+    kume("floresan",a); B[:,0] = bol(pis(o,None,{'DIRECT'},max(16,SPP//2)),"floresan"); B[:,1] = bol(pis(o,None,{'INDIRECT'}),"floresan"); kume("makine",a); B[:,2] = bol(pis(o,None,{'DIRECT','INDIRECT'}),"makine"); yaz(np.maximum(B,0.),a+"_is3.exr")
     print("ISIKLA", a, GB, SPP, "taban", say, "fl", round(float(B[:,0].mean()),3), round(float(B[:,1].mean()),3), "mk", round(float(B[:,2].mean()),3), "sn", round(time.time()-t), flush=True)
 print("ISIKLA_BITTI", round(time.time()-t0), flush=True)

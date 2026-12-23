@@ -489,12 +489,13 @@ def lambalar():
         torna([(0,H-LP[1]),(0.046,H-LP[1]),(0.044,H-LP[1]-0.012),(0.020,H-LP[1]-0.030),(0.008,H-LP[1]-0.034),(0,H-LP[1]-0.034)],(0,0,0),PIR,n=30)
     # raf üstünde emaye aplik: ağzı ampulün ışığını aşağı toplar (kafesli armatür karşıdan ışımayan düz bir disk gibi okunuyordu)
     grup("esya_sag")
-    with ic((4.0,2.72,0.45),(0,-90,0)): aplik(0.26)
-def aplik(kol, k=1.0, renk="2f7a55"):
+    with ic((4.0,2.555,0.45),(0,-90,0)): aplik(0.95,1.08,uzun=True)
+def aplik(kol, k=1.0, renk="2f7a55", uzun=False):
     """duvar apliği: flanş, kuğu boynu boru, emaye huni, içinde görünen ampul. Yerel: duvar z=0, ağız düzlemi y=0, ampulün ekseni z=kol"""
     EM = z.boyali(renk,0.22,0.8); IC_ = z.isikli("ffcf8e",3.4,"fff0d8"); KL = z.duz("2b2f33",0.36,gur=0.10,kir=0.25); T_ = 0.118*k
-    torna([(0,0),(0.050,0),(0.052,0.004),(0.050,0.010),(0.022,0.014),(0.018,0.022),(0,0.022)],(0,T_+0.050,0),KL,(90,0,0),36); [vida((math.cos(a)*0.036,T_+0.050+math.sin(a)*0.036,0.0105),CEL,0.0055,(90,0,0)) for a in (0.52,2.62,4.71)]
-    boru([(0,T_+0.050,0.015),(0,T_+0.056,kol*0.35),(0,T_+0.098,kol*0.62),(0,T_+0.108,kol*0.84),(0,T_+0.074,kol*0.985),(0,T_+0.030,kol)],0.0085,KL,14)
+    FY = -0.12 if uzun else T_+0.050      # uzun kol: flanş ağız düzleminin altında (alttan bakınca görünür), boru yukarı kıvrılıp rafın önüne uzanır
+    torna([(0,0),(0.050,0),(0.052,0.004),(0.050,0.010),(0.022,0.014),(0.018,0.022),(0,0.022)],(0,FY,0),KL,(90,0,0),36); [vida((math.cos(a)*0.036,FY+math.sin(a)*0.036,0.0105),CEL,0.0055,(90,0,0)) for a in (0.52,2.62,4.71)]
+    boru([(0,FY,0.015),(0,FY+0.008,0.050),(0,FY+0.10,0.105),(0,0.13,0.17),(0,0.235,0.29),(0,0.262,0.42),(0,0.235,kol-0.055),(0,T_+0.030,kol)] if uzun else [(0,T_+0.050,0.015),(0,T_+0.056,kol*0.35),(0,T_+0.098,kol*0.62),(0,T_+0.108,kol*0.84),(0,T_+0.074,kol*0.985),(0,T_+0.030,kol)],0.0085,KL,14)
     with ic((0,0,kol)):
         torna([(p*k,q*k) for p,q in [(0.016,0.142),(0.026,0.138),(0.028,0.112),(0.040,0.104),(0.082,0.072),(0.116,0.022),(0.1225,0.006)]],(0,0,0),EM,n=52); torna([(p*k,q*k) for p,q in [(0.1220,0.0065),(0.1262,0.0060),(0.1285,0.0025),(0.1280,-0.0020),(0.1240,-0.0042),(0.1185,-0.0010)]],(0,0,0),z.duz("23282a",0.55,gur=0.05),n=52)
         torna([(p*k,q*k) for p,q in [(0.119,-0.001),(0.115,0.012),(0.104,0.034),(0.074,0.066),(0.036,0.092),(0,0.096)]],(0,0,0),IC_,n=52,icten=True)
@@ -526,7 +527,7 @@ def koli_acik(s, p, a, ad=None, h="b0834f", etw=0.26, ey=0.46, egik=(-38,24,46,3
         for sx,e in ((-1,egik[2]),(1,egik[3])):
             with ic((sx*(X/2-0.002),Y_-0.004,0),(0,q.uniform(-1.5,1.5),-sx*e)): kutu((Z_*0.44,0.0050,Z_*0.96),(sx*Z_*0.22,0,0),kr,pah=0.0015,eksen=0)
         with ic((0.0,Y_-0.002,Z_/2-0.002),(egik[1],0,0)): kutu((0.056,0.0014,Z_*0.40),(0.012,0.0034,Z_*0.23),BN,(0,3,0),0)      # sökülmüş bant kapağın üstünde
-        kutu((0.056,Y_*0.30,0.0014),(0.004,Y_*0.17,Z_/2+0.0008),BN,pah=0)
+        if not ad: kutu((0.056,Y_*0.30,0.0014),(0.004,Y_*0.17,Z_/2+0.0008),BN,pah=0)
         for sx in (-1,1): levha([(math.cos(t)*0.012+math.copysign(0.030,math.cos(t)),math.sin(t)*0.012) for t in [TAU*(k+.5)/12 for k in range(12)]],0.0016,(sx*(X/2+0.0006),Y_*0.66,0),z.duz("1a120b",0.9),(0,90,0),0)
         if ad: et(ad,min(etw,X*0.7),(0,Y_*ey,Z_/2+0.0014),(0,0,q.uniform(-1.5,1.5)),puruz=0.85)
         if icerik == "rulo":      # ozalit ruloları
@@ -568,7 +569,7 @@ def raflar2():
     koli((0.40,0.22,0.36),(3.75,O,-0.72),-88,"koli_bobin","a8743e"); koli((0.36,0.17,0.30),(3.77,O+0.222,-0.70),-80,"koli_evrak","a27a4a",etw=0.24); koli((0.22,0.14,0.22),(3.73,O,-0.36),-96,None,"c09a68")
     dergi_yigin((3.50,O,-1.02),5,2); vantilator((3.70,O,0.33))
     for k,(zk,mt) in enumerate(((0.62,BAK),(0.80,z.duz("8a2018",0.35)),(0.98,BAK))): bobin_makara((3.72,O,zk),mt,rn)
-    bobin_makara((3.76,O+0.152,0.71),z.duz("2a5a8a",0.35),rn); [kavanoz((3.50+0.02*(i%2),O,0.54+i*0.100),0.095,0.041,["8f8a80","b08a4a","9aa0a4","6a6a68","c06a35"][i],[PIR,KIRMIZI,CEL,PETROL,PIR][i],["VİDA","SOMUN","PUL","YAY","PİM"][i],rn.uniform(-12,12),etw=0.064,yon=180+(i-2)*3) for i in range(5)]
+    bobin_makara((3.76,O+0.152,0.71),z.duz("2a5a8a",0.35),rn); [kavanoz((3.50+0.02*(i%2),O,0.54+i*0.100),0.095,0.041,["8f8a80","b08a4a","9aa0a4","6a6a68","c06a35"][i],[PIR,KIRMIZI,CEL,PETROL,PIR][i],["VİDA","SOMUN","PUL","YAY","PİM"][i],rn.uniform(-12,12),etw=0.066,yon=180-(i-2)*2) for i in range(5)]
     lamba_test((3.72,O,1.185))
     # ---- ALT RAF (z -1,2 / -0,4 / 0,4 / 1,2 önleri boş)
     dergi_yigin((3.60,A,-1.555),7,1); koli((0.36,0.24,0.26),(3.84,A,-1.18),-90,"koli_kablo","c09a68",etw=0.20,ekay=0.020,ey=0.62); 
@@ -577,7 +578,7 @@ def raflar2():
     koli((0.36,0.26,0.26),(3.84,A,0.32),-90,"koli_atma","8f6538",etw=0.19,ekay=-0.060,ey=0.58); olcu_aleti((3.60,A,0.77)); teneke((3.86,A,0.65),"yag",0.075,0.20,-95,kulp=False); teneke((3.85,A,0.82),"gres",0.070,0.13,-85,kulp=False); teneke((3.86,A+0.132,0.82),"boya1",0.066,0.13,-100,kulp=False)
     koli((0.38,0.22,0.24),(3.85,A,1.105),-90,"koli_ucmaz","a87e50",etw=0.185,ekay=-0.070); dergi_yigin((3.85,A+0.224,1.11),4,3)
     # raf önünden sarkanlar: kancalarda kablo, bez, uzatma
-    for y,zz,c in ((0.845,-0.62,"b82a22"),(1.445,-1.30,"1c1d20"),(1.445,0.18,"d8a020")):
+    for y,zz,c in ((0.845,-0.235,"b82a22"),(1.445,-1.30,"1c1d20"),(1.445,0.18,"d8a020")):
         sarkan_kablo(y,zz,c)
     with ic((3.384,0.862,1.005),(0,-90,0)): bezparca(0.24,0.30,bez("b84a3a","e6dcc6",0.030))
     # ---- RAF ALTI
@@ -715,8 +716,7 @@ def bidon(p, mt, k=1.0):
     with ic(p,(0,-86,0)):
         kutu((0.165*k,0.36*k,0.33*k),(0,0.185*k,0),mt,pah=0.028*k,seg=4); 
         for s in (-1,1):
-            for a in (45,-45): kutu((0.006*k,0.020*k,0.30*k),(s*0.083*k,0.185*k,0),mt,(a,0,0),0.003)
-            simit(0.055*k,0.006*k,(s*0.083*k,0.185*k,0),mt,(0,0,90),30,7)
+            for a in (45,-45): kutu((0.010*k,0.034*k,0.29*k),(s*0.0800*k,0.185*k,0),mt,(a,0,0),0.0045,3)      # geniş, basık çapraz: dar oluk ve halka uzaktan siyah karalama okunuyordu
         for s in (-1,0,1): boru([(s*0.045*k,0.360*k,-0.11*k),(s*0.045*k,0.415*k,-0.09*k),(s*0.045*k,0.415*k,0.03*k),(s*0.045*k,0.360*k,0.05*k)],0.010*k,mt,10)
         torna([(0.026*k,0),(0.026*k,0.030*k),(0.032*k,0.032*k),(0.032*k,0.052*k),(0,0.055*k)],(0,0.355*k,0.120*k),CEL,(24,0,0),24)
 def sandik(p):
@@ -807,8 +807,8 @@ def tebesir_kutusu(p, a):
     with ic(p,(0,a,0)):
         kutu((0.150,0.004,0.095),(0,0.003,0),KR,pah=0.001); [kutu(s_,p_,KR,pah=0.001) for s_,p_ in (((0.150,0.040,0.003),(0,0.022,0.046)),((0.150,0.040,0.003),(0,0.022,-0.046)),((0.003,0.040,0.095),(0.0735,0.022,0)),((0.003,0.040,0.095),(-0.0735,0.022,0)))]
         kutu((0.150,0.003,0.093),(0,0.040,-0.092),KR,(-12,0,0),0.001)
-        for i in range(8): silindir(0.0048,0.078,(-0.058+i*0.0165,0.012+0.009*(i%2),0.002+q.uniform(-.006,.006)),TB if i%3 else z.duz("d8b0a0",0.95),(90,q.uniform(-6,6),0),12,0.001)
-        for x,zz,b_,l_ in ((0.150,0.055,35,0.062),(0.205,-0.040,-50,0.040),(-0.165,0.090,80,0.071)): silindir(0.0048,l_,(x,0.0050,zz),TB,(90,b_,0),12,0.001)
+        for i in range(8): silindir(0.0078,0.078,(-0.057+i*0.0163,0.014+0.010*(i%2),0.002+q.uniform(-.006,.006)),TB if i%3 else z.duz("e2bcae",0.95),(90,q.uniform(-6,6),0),12,0.001)
+        for x,zz,b_,l_ in ((0.150,0.055,35,0.062),(0.205,-0.040,-50,0.040),(-0.165,0.090,80,0.071)): silindir(0.0085,l_*1.15,(x,0.0087,zz),TB,(90,b_,0),16,0.002)
 def panel2():
     grup("panel"); import sahne as S_; eski = S_.grup; S_.grup = lambda a: None
     try: S_.panel()

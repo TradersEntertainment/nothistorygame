@@ -68,6 +68,10 @@ def zemin2():
         dam = m.mat('MULTIPLY', m.ara(m.vor(w,7.),0.05,0.10,1.,0.), m.ara(m.gur(w,0.7,3),0.55,0.62)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY',dam,0.8)); a = m.kar(m.mat('MULTIPLY',yag,0.58), a, hx("25211c"))
         # lastik izleri: kepenkten içeri iki şerit
         sr = m.mat('ADD', X, m.mat('MULTIPLY', m.mat('SINE', m.mat('MULTIPLY',Z,1.3)),0.10)); iz = m.mat('MAXIMUM', m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',sr,0.74)),0.07,0.10,1.,0.), m.ara(m.mat('ABSOLUTE',m.mat('ADD',sr,0.70)),0.07,0.10,1.,0.)); dis = m.ara(m.mat('PINGPONG', m.mat('ADD', Z, m.mat('MULTIPLY', m.mat('ABSOLUTE', m.mat('SUBTRACT', m.mat('PINGPONG',sr,0.72),0.36)),0.)),0.016),0.004,0.009); iz = m.mat('MULTIPLY', m.mat('MULTIPLY',iz,m.karf(dis,0.55,1.)), m.mat('MULTIPLY', m.ara(Z,0.6,2.4), m.ara(g2,0.40,0.62))); a = m.kar(m.mat('MULTIPLY',iz,0.13), a, hx("1d1c1b"))
+        # el arabasının iki teker izi: durduğu köşeden makineye kıvrılır
+        tt = m.mat('MINIMUM',m.mat('MAXIMUM',m.mat('DIVIDE',Z,2.6),0.),1.); xc = m.mat('SUBTRACT',-0.35,m.mat('MULTIPLY',m.mat('POWER',tt,1.7),2.3)); ti = 0.
+        for of in (-0.21,0.21): ti = m.mat('MAXIMUM',ti,m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('SUBTRACT',X,xc),of)),0.012,0.022,1.,0.))
+        a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',ti,m.ara(Z,-0.2,0.7)),m.mat('MULTIPLY',m.ara(g2,0.36,0.58),m.karf(m.ara(ince,0.40,0.60),0.20,0.42))), a, hx("1f1b18"))
         # tebeşir karalaması (kepenge bakınca okunur): merkez x 0,30, z 1,42, 2,05 × 1,40 m; ayak ve lastikle yer yer silinmiş
         tb = m.n("ShaderNodeTexImage"); tb.image = bpy.data.images.load(B_+"tebesir.png",check_existing=True); tb.image.colorspace_settings.name = 'Non-Color'; tb.extension = 'CLIP'; tk = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',0.30+1.105,X),2.21),tk.inputs[0]); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',Z,1.10),1.51),tk.inputs[1]); m.bag(tk.outputs[0],tb.inputs[0])
         a = m.kar(m.mat('MULTIPLY', m.mat('MULTIPLY',m.ayir(tb.outputs[0])[0],m.karf(m.ara(ince,0.35,0.60),0.55,1.)), m.ara(g2,0.30,0.52,0.42,0.92)), a, hx("dedace"))
@@ -78,7 +82,7 @@ def zemin2():
             def elp(oy,a_,b_): return m.ara(m.mat('ADD',m.mat('POWER',m.mat('DIVIDE',px,a_),2.),m.mat('POWER',m.mat('DIVIDE',m.mat('SUBTRACT',py,oy),b_),2.)),0.80,1.05,1.,0.)
             tn = m.mat('MAXIMUM',elp(-0.045,0.046,0.088),elp(0.086,0.034,0.044)); ay = m.mat('MAXIMUM',ay,m.mat('MULTIPLY',tn,0.62-0.13*k_))
         dis_ = m.ara(m.mat('PINGPONG',m.mat('ADD',Z,m.mat('MULTIPLY',X,0.25)),0.0065),0.0018,0.0032)
-        a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',ay,dis_),m.mat('MULTIPLY',m.ara(g2,0.34,0.60),m.karf(m.ara(ince,0.40,0.60),0.4,1.))), a, hx("c9c3b4"))
+        # (izler kapalı: uzaktan taranmış ışık ızgarası okunuyordu) a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',ay,dis_),m.mat('MULTIPLY',m.ara(g2,0.34,0.60),m.karf(m.ara(ince,0.40,0.60),0.4,1.))), a, hx("c9c3b4"))
         # sarı uyarı halkası (merkez Godot 0,-1.6)
         rr = m.mat('SQRT', m.mat('ADD', m.mat('POWER',X,2.), m.mat('POWER',m.mat('ADD',Z,1.6),2.))); sr2 = m.mat('MULTIPLY', m.ara(rr,1.600,1.604), m.ara(rr,1.690,1.694,1.,0.)); asi = m.mat('MULTIPLY', m.ara(g2,0.36,0.50), m.ara(ince,0.25,0.45)); sr2 = m.mat('MULTIPLY',sr2,m.karf(asi,0.22,0.95)); a = m.kar(sr2, a, m.kar(g2,hx("a87a18"),hx("cf9c26")))
         # su: kapının sol yanında birikinti + alttan sızan ince dil

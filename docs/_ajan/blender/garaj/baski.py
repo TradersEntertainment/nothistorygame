@@ -197,9 +197,8 @@ def kilim():
     im.save(O+"kilim.png"); print("kilim",flush=True)
 ET = {}
 def ortala(p, s_, u):      # kavanoz yazısı ortalı ve kenardan pay bırakır: silindire sarılınca son harf kesiliyordu
-    F = 86*u
-    while yt(CVB,F).getlength(s_) > 150*u: F *= 0.96
-    el(p,((200*u-yt(CVB,F).getlength(s_))/2-F*0.3-2*u,74*u),s_,yt(CVB,F),(30,36,70),0,0.02)
+    m = Image.new("L",(600*u,400*u),0); el(m,(120*u,200*u),s_,yt(CVB,86*u),(255,255,255),0,0.02); m = m.crop(m.getbbox())      # mürekkebin kendi sınırından ortalanır: eğik yazı sağa ve aşağı kaçıyordu
+    k = min(138*u/m.size[0],52*u/m.size[1]); m = m.resize((int(m.size[0]*k),int(m.size[1]*k)),Image.LANCZOS); p.paste((30,36,70),(int(100*u-m.size[0]/2),int(71*u-m.size[1]/2)),m)
 def etiketler():
     """etiket.png: 3072×3072, küçük etiketlerin hepsi; yerleri etiket.json (u0,v0,u1,v1; v aşağıdan)"""
     import json; w = 3072; im = Image.new("RGB",(w,w),(120,100,70)); kon = [8,8,0]
@@ -214,8 +213,9 @@ def etiketler():
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
     for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):
-        p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+(60+9*len(t))*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.03,9*S)
-        if ad == "atma": p = Image.new("RGB",(430*S,240*S),(176,134,84)); el(p,(10*S,74*S),"ATMA!",yt(PH,118*S),(150,28,22),0,0.03,9*S); el(p,(10*S,180*S),"LAZIM",yt(PH,92*S),(28,24,24),0,0.03,9*S)
+        p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+(60+9*len(t))*S),150*S),(216,196,154)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.03,9*S)
+        if ad == "atma": p = Image.new("RGB",(430*S,240*S),(216,196,154)); el(p,(10*S,74*S),"ATMA!",yt(PH,118*S),(150,28,22),0,0.03,9*S); el(p,(10*S,180*S),"LAZIM",yt(PH,92*S),(28,24,24),0,0.03,9*S)
+        if ad in ("saat","soba"): p = Image.new("RGB",(480*S,230*S),(216,196,154)); [el(p,(10*S,(66+i*100)*S),q_,yt(PH,104*S),(28,24,24),0,0.03,9*S) for i,q_ in enumerate(t.split())]
         koy("koli_"+ad,p)
     # dergi kapakları
     for i,(t,al,r1,r2) in enumerate((("RADYO","amatör · sayı 41",(188,58,40),(240,214,150)),("BİLİM","ve gelecek",(28,84,110),(236,226,196)),("ELEKTRİK","teknik mecmua",(216,160,44),(40,44,60)),("USTA","elişi · tamir",(66,104,70),(238,226,190)))):
