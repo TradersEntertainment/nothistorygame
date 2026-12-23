@@ -1362,10 +1362,10 @@ func reset_keys() -> void:
 	set_setting("keys", {})
 
 
-## Grafik kalitesi: gölgeler ve 3B çözünürlük hemen, kontur ve kalabalık bir sonraki sahnede.
+## Grafik kalitesi: gölgeler ve 3B çözünürlük hemen, kalabalık bir sonraki sahnede.
 func _apply_quality() -> void:
 	var q := int(settings["quality"])
-	var outline := q >= 1
+	var outline := q >= 1 and Props.KONTUR_ESKI
 	if Props.outlines != outline:
 		Props.outlines = outline
 		Props._materials.clear()
@@ -1383,6 +1383,7 @@ func _apply_quality() -> void:
 		_env_quality(n as WorldEnvironment)
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
+	preload("res://scripts/level/isik.gd").kur(self)      # G36: doğru toplanan ışık (GDERI_ISIK0=1: eski görünüş)
 
 
 func _on_node_added(n: Node) -> void:

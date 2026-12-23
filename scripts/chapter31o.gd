@@ -1367,18 +1367,22 @@ func _mats_phase() -> void:
 	player.eye_height = 0.95
 	player.face(rope_c + Vector3(0, 1.0, 0))
 	await hud.say("SPK_NIHAT", "D31O_N_KHUTBE")
+	# G37: yalnız yerine varıp oturmuş olanlar kalkar ve rükûya eğilir. Hâlâ yürüyene de gövde eğimi verilince bacakları
+	# bebeğe geçiyor, ayakları yerde süzülüyordu; varan ayakta kalır (_kamet)
+	_kamet = true
 	for r in _rows:
-		if is_instance_valid(r):
+		if is_instance_valid(r) and (r as Person).has_meta("safta"):
 			(r as Person).set_activity("")
 	await get_tree().create_timer(1.2, false).timeout
 	for r in _rows:
-		if is_instance_valid(r) and (r as Person).rig:
+		if is_instance_valid(r) and (r as Person).rig and (r as Person).has_meta("safta"):
 			var pr := r as Person
 			pr.rig.lock += 1
 			var tw := pr.create_tween()
-			tw.tween_property(pr.rig.body if pr.rig.body else pr, "rotation:x", -0.9, 0.8 + randf() * 0.3)
+			# G37: rükû belden (Rig.bel_egim); gövdenin tümü çevrilince cemaat bileklerden kalas gibi (üstelik geriye) devriliyordu
+			tw.tween_property(pr.rig, "bel_egim", 1.35, 0.8 + randf() * 0.3).set_trans(Tween.TRANS_SINE)
 			tw.tween_interval(1.6)
-			tw.tween_property(pr.rig.body if pr.rig.body else pr, "rotation:x", 0.0, 0.8)
+			tw.tween_property(pr.rig, "bel_egim", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
 	await hud.say("SPK_TOLGA", "D31O_T_06")
 	await get_tree().create_timer(2.0, false).timeout
 	player.eye_height = Player.EYE
@@ -1396,6 +1400,7 @@ func _next_slot() -> int:
 	return 0
 
 
+var _kamet := false      # kamet getirildi: saflar ayakta (sonradan varan oturmaz)
 var _seats: Array[Vector3] = []     # içeri akan cemaatin seçtiği oturma yerleri (iki kişi aynı yere gitmesin)
 
 func _walker(a: Vector3) -> void:
@@ -1478,7 +1483,9 @@ func _fix_mat() -> void:
 				if not Unclip.in_solid(pr, at) and not Unclip.crowded(pr, at, 0.45):
 					pr.global_position = at       # yürüyüş kısa kaldıysa yerine oturur (kürsünün, başkasının içine değil)
 				pr.rotation.y = PI - q
-				pr.set_activity("sit_ground"))
+				if not _kamet:
+					pr.set_meta("safta", true)
+					pr.set_activity("sit_ground"))
 		_rows.append(pr)
 	_active_mat = null
 	_active_slot = -1

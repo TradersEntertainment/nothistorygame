@@ -13,6 +13,7 @@ extends RefCounted
 ##   y: "taban" (en alt kutu tabanında; köken tabanda olan eşyalar) ya da "merkez" (köken ortada: top parçaları).
 ## Malzeme dokulu, toon, kontursuz (DÜZELTME 20: Props.strip_outlines dokuyu düz renge çeviriyordu; burada kontur yok).
 
+const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const DIZIN := "res://assets/models/g/esya/%s.glb"
 
 const TABLO := {
@@ -538,16 +539,52 @@ static func _yuvarlak_levha(boy: float, r: float, t: float) -> ArrayMesh:
 static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 	if not acik() or not var_mi(ad):
 		return null
-	var keep: Array = opts.get("keep", [])
+	var giden := _ilkeller(n, opts.get("keep", []))
+	if giden.is_empty():
+		return null
+	var hedef: AABB = opts.get("kutu", _kutu_liste(n, giden))
+	_ilkelleri_kaldir(n, giden)
+	var inst := _sahne(ad).instantiate() as Node3D
+	inst.name = "GModel"
+	n.add_child(inst)
+	_yerlestir(inst, ad, hedef, opts)
+	_malzeme(inst, ad, opts)
+	_im(n, ad)
+	if K38:
+		_ince_golge(n, inst)
+	if not bool(opts.get("golge", true)):
+		for g in inst.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return inst
+
+
+## Eşyanın model adı. Tutuş türü (Kavrama.TABLO: "lamp", "pick"...) taşıyan düğümde "esya_tur" ona ait, dokunulmaz
+static func _im(n: Node3D, ad: String) -> void:
+	if not Kavrama.TABLO.has(str(n.get_meta("esya_tur", ""))):
+		n.set_meta("esya_tur", ad)
+	n.set_meta("esya_ad", ad)
+	n.set_meta("esya_model", true)
+
+
+static func _ilkeller(n: Node3D, keep: Array) -> Array:
 	var giden: Array = []
 	for c in n.get_children():
 		if str(c.name) in keep or c.name == "GModel":
 			continue
 		if c is MeshInstance3D or (c is Node3D and not c is Light3D and not c is Label3D and _yalniz_ag(c)):
 			giden.append(c)
-	if giden.is_empty():
-		return null
-	var hedef: AABB = opts.get("kutu", _kutu_liste(n, giden))
+	return giden
+
+
+static func _ilkelleri_kaldir(n: Node3D, giden: Array) -> void:
+	# İnce yaprak (kâğıt, kart, mektup): tutuş hesapları (GDeri._yaprak, _esya_kutu; Person.yaprak_kutu) düz levhanın kutusunu
+	# ister. Modelin kıvrık köşesi kutuyu 4 mm'den 2,6 cm'ye şişiriyor, eşya yaprak sayılmıyor, el formun ortasından geçiyordu
+	if not giden.is_empty():
+		var k := _kutu_liste(n, giden)
+		var a := k.size.min_axis_index()
+		var c2 := k.size.max_axis_index()
+		if a != c2 and k.size[a] <= 0.016 and k.size[c2] <= 0.4 and k.size[3 - a - c2] >= 0.05:
+			n.set_meta("yaprak_k38", k)
 	for c in giden:
 		# Çarpışması olan ağ (Props.make_solid) silinmez, gizlenir: katılık aynı kalır
 		if not (c as Node).find_children("*", "CollisionObject3D", true, false).is_empty():
@@ -555,17 +592,110 @@ static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 		else:
 			n.remove_child(c)
 			c.queue_free()
+
+
+## G38 (KUTU YASAĞI, "elde görünen ~44 eşya hâlâ ilkel kutu"): elde tutulan son ilkel eşyalar. İki yol:
+## k38: katalog modeli, eski eşyanın kutusuna (degistir ile aynı seçenekler).
+## k38_el: kodla yapılan model (tools/model/esya38.py → assets/models/g/esya/el/): kendi gerçek ölçüsünde ve ekseninde (+Y dik,
+## +Z ön yüz); xf eşya uzayındaki yeri. Model yoksa ya da GDERI_ESYA380=1 ise n'ye dokunulmaz (null döner).
+static var K38 := not OS.has_environment("GDERI_ESYA380")
+
+
+## Katlı gazete, yazılı yüz +Z: dik (en X, boy Y) ve yan (açık okunur gibi yatay). Telefon: ekran +Z, üst ucu +Y; "Ekran" kalır
+const GAZETE := {"e": [Vector3(0, 0, 1), Vector3(1, 0, 0)], "k": Vector3(1, 1, 0), "y": "merkez"}
+const GAZETE_YAN := {"e": [Vector3(1, 0, 0), Vector3(0, 0, -1)], "k": Vector3(1, 1, 0), "y": "merkez"}
+const TELEFON := {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "merkez", "keep": ["Ekran"]}
+
+
+## Çay servisi: bakır tepsi (Hikmet'inki gibi) ve üstünde n ince belli bardak (halka diziliş). Kök tepsinin altının ortası
+static func cay_servisi(n: Node3D, r: float, adet: int) -> void:
+	if not K38 or not acik() or not var_mi("esya_cay_bardagi"):
+		return
+	_ilkelleri_kaldir(n, _ilkeller(n, []))
+	var t: Node3D = sini_tepsi(r)
+	if t == null:
+		t = cay_tepsisi(r)
+	n.add_child(t)
+	for k in adet:
+		var a := TAU * k / adet + 0.5
+		var b := kur("esya_cay_bardagi", AABB(Vector3(-0.04, 0, -0.04), Vector3(0.08, 0.085, 0.08)), {"e": _DUZ_E, "k": Vector3(0, 1, 0)})
+		b.position = Vector3(cos(a), 0.0, sin(a)) * (0.0 if adet == 1 else r * 0.5) + Vector3(0, 0.004, 0)
+		b.rotation.y = -a
+		n.add_child(b)
+
+
+## Kâse tepsisi: bakır sini tepsisi üstünde yan yana kâseler (kodla yapılan modeller). Döner: kâse düğümleri (k38 kapalıysa boş)
+static func kase_tepsisi(n: Node3D, r: float, kaseler: Array) -> Array:
+	if not K38 or not acik() or not var_mi("esya/el/esya_" + str(kaseler[0])):
+		return []
+	_ilkelleri_kaldir(n, _ilkeller(n, []))
+	var t: Node3D = sini_tepsi(r)
+	if t == null:
+		t = cay_tepsisi(r)
+	n.add_child(t)
+	var o: Array = []
+	for k in kaseler.size():
+		var b := Node3D.new()
+		b.name = "Kase%d" % k
+		n.add_child(b)
+		b.position = Vector3((k - (kaseler.size() - 1) * 0.5) * 0.172, 0.0375, 0)
+		k38_el(b, str(kaseler[k]))
+		o.append(b)
+	return o
+
+
+## Askerin su testisi: kök gövdenin ortası; boynundan kavranır (el boyuna, gövde altta asılı)
+static func testi(jug: Node3D) -> void:
+	if k38_el(jug, "testi", Transform3D(Basis.IDENTITY, Vector3(0, -0.12, 0))) == null:
+		return
+	jug.position += Vector3(0, 0.05, -0.03)         # boyun avuçta
+	jug.set_meta("esya_tur", "testi")
+
+
+## Balıkçının oltası: katalogdaki kamış, sap elde (kök), uç yerel +Y'de; misina ilkeldeki gibi kamışın ucundan sarkar
+static func olta(rod: Node3D) -> void:
+	if not K38 or not acik() or not var_mi("esya/el/esya_olta_kamisi"):
+		return
+	k38_el(rod, "olta_kamisi")
+	rod.set_meta("esya_tur", "sap")
+
+
+static func k38(n: Node3D, ad: String, opts := {}) -> Node3D:
+	return degistir(n, ad, opts) if K38 else null
+
+
+static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}) -> Node3D:
+	ad = "esya/el/esya_" + ad
+	if not K38 or not acik() or not var_mi(ad):
+		return null
+	_ilkelleri_kaldir(n, _ilkeller(n, opts.get("keep", [])))
 	var inst := _sahne(ad).instantiate() as Node3D
 	inst.name = "GModel"
 	n.add_child(inst)
-	_yerlestir(inst, ad, hedef, opts)
+	inst.transform = xf
+	inst.set_meta("tam", xf)
 	_malzeme(inst, ad, opts)
-	n.set_meta("esya_tur", ad)
-	n.set_meta("esya_model", true)
-	if not bool(opts.get("golge", true)):
-		for g in inst.find_children("*", "GeometryInstance3D", true, false):
-			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_im(n, ad)
+	_ince_golge(n, inst)
 	return inst
+
+
+## 1 mm'lik yaprağın iki yüzü birbirine gölge düşürüyordu (çizgili, kahverengi arka yüz): ince yaprak gölge atmaz, eldeki el atar
+static func _ince_golge(n: Node3D, inst: Node3D) -> void:
+	if not n.has_meta("yaprak_k38"):
+		return
+	for g in inst.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Modele çevrilmiş yaprağın düz levha kutusu (n uzayında; n'nin kendisi ya da doğrudan çocuğu); yaprak değilse boş kutu
+static func yaprak(n: Node3D) -> AABB:
+	if n.has_meta("yaprak_k38"):
+		return n.get_meta("yaprak_k38")
+	for c in n.get_children():
+		if c is Node3D and c.has_meta("yaprak_k38"):
+			return (c as Node3D).transform * (c.get_meta("yaprak_k38") as AABB)
+	return AABB()
 
 
 static func _kutu_liste(n: Node3D, liste: Array) -> AABB:
@@ -607,8 +737,7 @@ static func kur(ad: String, hedef: AABB, opts := {}) -> Node3D:
 	root.add_child(inst)
 	_yerlestir(inst, ad, hedef, opts)
 	_malzeme(inst, ad, opts)
-	root.set_meta("esya_tur", ad)
-	root.set_meta("esya_model", true)
+	_im(root, ad)
 	if not bool(opts.get("golge", true)):
 		for g in inst.find_children("*", "GeometryInstance3D", true, false):
 			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -824,7 +953,7 @@ static func on_yuz(root: Node3D, x: float, y: float, r := 0.012, yon := 1.0) -> 
 	var inst := root.get_node_or_null("GModel") as Node3D
 	if inst == null:
 		return INF
-	var ad := str(root.get_meta("esya_tur", ""))
+	var ad := str(root.get_meta("esya_ad", root.get_meta("esya_tur", "")))
 	var t: Transform3D = inst.get_meta("tam", inst.transform)
 	var best := -INF
 	for q in _koseler(ad):
@@ -862,7 +991,7 @@ static func ust_yuz(root: Node3D, x: float, z: float, r := 0.008) -> float:
 	var inst := root.get_node_or_null("GModel") as Node3D
 	if inst == null:
 		return INF
-	var ad := str(root.get_meta("esya_tur", ""))
+	var ad := str(root.get_meta("esya_ad", root.get_meta("esya_tur", "")))
 	var t: Transform3D = inst.get_meta("tam", inst.transform)
 	var best := -INF
 	for q in _koseler(ad):

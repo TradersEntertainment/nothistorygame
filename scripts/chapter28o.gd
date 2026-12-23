@@ -1449,6 +1449,8 @@ func _goad(sol: Soldier) -> void:
 	g.position = Vector3(0, -0.28, 0.06)
 	Props.cyl(g, 0.02, 1.9, Vector3(0, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 	Props.cyl(g, 0.012, 0.08, Vector3(0, 1.53, 0), Color("4a4d52"), Vector3.ZERO, 4)
+	if EsyaModel.k38_el(g, "uvendire") != null:
+		g.set_meta("esya_tur", "rod")
 
 
 ## Batarya zemini (yayma P4): siper dibinde kazık çukurlarının çamuru, kızak yolunda çamur ve ayak izi, gelinen yolda

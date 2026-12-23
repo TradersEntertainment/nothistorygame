@@ -49,7 +49,8 @@ func _build(color: Color) -> void:
 	for a in 6:
 		var ang := TAU * a / 6.0
 		Props.box(_drum, Vector3(HALF * 2.0, 0.012, 0.012), Vector3(0, sin(ang) * 0.255, cos(ang) * 0.255), Color("8a5a2a"))
-	Props.box(body, Vector3(0.05, 0.62, 0.02), Vector3(0.0, 1.3, 0.18), Color("5a3a22"), Vector3(-28, 0, 32))
+	if EsyaModel.k38_el(_drum, "davul") == null:      # G38: kasnaklı, sicim gergili davul; kayışı modelde
+		Props.box(body, Vector3(0.05, 0.62, 0.02), Vector3(0.0, 1.3, 0.18), Color("5a3a22"), Vector3(-28, 0, 32))
 	# Tokmak (sağ el) ve çubuk (sol el): avuçta, önkolun ucundan ileri
 	for k in 2:
 		var el := who.get("_elbow_r" if k == 0 else "_elbow_l") as Node3D
@@ -63,8 +64,12 @@ func _build(color: Color) -> void:
 		if k == 0:
 			Props.cyl(st, 0.018, 0.34, Vector3(0, 0.15, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 			Props.ball(st, 0.05, Vector3(0, 0.33, 0), Color("d8c8a0"), Vector3.ONE, 6)
+			if EsyaModel.k38_el(st, "davul_tokmagi") != null:
+				st.set_meta("esya_tur", "sap")
 		else:
 			Props.cyl(st, 0.008, 0.4, Vector3(0, 0.18, 0), Color("8a6a40"), Vector3.ZERO, 4)
+			if EsyaModel.k38_el(st, "davul_cubugu") != null:
+				st.set_meta("esya_tur", "kalem")
 
 
 ## Vuruşa ne kadar yakın: 1 tam vuruş anı (el deride), 0 yukarıda

@@ -1647,6 +1647,7 @@ func _carry_tray() -> void:
 	else:
 		for x in [-0.1, 0.1]:
 			Props.cyl(tray, 0.07, 0.015, Vector3(x, 0.02, 0), Color("e8e2d4"), Vector3.ZERO, 12)
+	EsyaModel.kase_tepsisi(tray, 0.24, ["leblebi_kasesi"] if GameState.flags.get("leblebi_given", false) else ["corba_kasesi", "corba_kasesi"])
 	Props.strip_outlines(tray)
 	if _instant():
 		tray.queue_free()
@@ -1668,22 +1669,12 @@ func _carry_tray() -> void:
 
 ## Kaftan: katlanmış kırmızı kumaş, altın şeritli (tüccarın ya da Kadri'nin elinde, sonra Tolga'nın).
 func _kaftan_model() -> Node3D:
-	var n := Node3D.new()
-	Props.box(n, Vector3(0.34, 0.08, 0.26), Vector3.ZERO, Color("8a2b22"))
-	for z in [-0.1, 0.1]:
-		Props.box(n, Vector3(0.345, 0.082, 0.02), Vector3(0, 0, z), Color("d8a840"))
-	Props.box(n, Vector3(0.3, 0.02, 0.22), Vector3(0, 0.05, 0), Color("a83a2a"))
-	Props.strip_outlines(n)
-	return n
+	return Handover.kaftan_model()
 
 
 ## Mühürlü mektup (Çandarlı'nın adamı, İmparator): katlanmış kâğıt ve kırmızı mühür.
 func _letter_model() -> Node3D:
-	var n := Node3D.new()
-	Props.box(n, Vector3(0.22, 0.14, 0.006), Vector3.ZERO, Color("efe2c4"))
-	Props.cyl(n, 0.022, 0.008, Vector3(0, -0.01, 0.005), Color("a8182a"), Vector3(90, 0, 0), 12)
-	Props.strip_outlines(n)
-	return n
+	return Handover.letter_model()
 
 
 ## Keçi tüccara götürülür: yakalandığı yerden tüccarın yanına seke seke yürür (eskiden bir anda kayboluyordu).

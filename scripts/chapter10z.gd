@@ -142,6 +142,8 @@ func _hold_ladle() -> void:
 	# Sap elde (altta), kâse uçta (yukarıda, kazana dönük)
 	Props.cyl(l, 0.009, 0.3, Vector3(0, 0.14, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	Props.ball(l, 0.035, Vector3(0, 0.3, 0), Color("b0703a"), Vector3(1, 0.5, 1), 8)
+	# Aynı tahta kaşık: sap elde, kâse yukarıda, oyuğu oyuncuya
+	EsyaModel.k38_el(l, "tahta_kasik", Transform3D(Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI), Vector3(0, 0.02, 0)))
 	Props.strip_outlines(l)
 	player.hold_model(l)
 	l.position = Vector3(0.2, -0.36, -0.55)      # sağ altta, küçük (ekranın sağını kaplıyordu)
@@ -155,6 +157,7 @@ func _spoon_model() -> Node3D:
 	# Tur 2: aşçının tahta kepçe-kaşığı ~36 cm (eskiden 26 cm; oyuncunun yerinden minikti)
 	Props.cyl(n, 0.017, 0.32, Vector3(0, -0.13, 0), Color("a07a4e"), Vector3.ZERO, 6)
 	Props.ball(n, 0.06, Vector3(0, -0.32, 0.012), Color("c09a64"), Vector3(1.0, 1.3, 0.5), 8)
+	EsyaModel.k38_el(n, "tahta_kasik", Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
 	Props.strip_outlines(n)
 	n.set_meta("on_kol", true)          # alet: gösterilen eşya gibi dik tutulmaz (Rig.hold_item)
 	return n
@@ -164,6 +167,7 @@ func _plate_model() -> Node3D:
 	var n := Node3D.new()
 	Props.cyl(n, 0.13, 0.02, Vector3.ZERO, Color("e8e2d4"), Vector3.ZERO, 14)
 	Props.cyl(n, 0.08, 0.03, Vector3(0, 0.02, 0), Color("a0582a"), Vector3.ZERO, 12)
+	EsyaModel.k38_el(n, "yahni_tabagi")
 	Props.strip_outlines(n)
 	return n
 

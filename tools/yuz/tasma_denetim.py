@@ -4,11 +4,6 @@ taşıyor mu. Yüzlü GLB yüklenir, poz uygulanır (doğrusal deri, oyundaki PO
 tamponuyla 0°, ±45°, ±90° çizilir.
   Ölçüt (a): görünür perde/diş pikseli, izdüşürülmüş dudak açıklığı çokgeninin (+1 px) dışında = 0  (0°, ±45°)
   Ölçüt (b): arka plana (4-komşu) değen perde/diş/kapak pikseli = 0                                    (bütün açılar)
-  G33d (b, YENİ TANIM — ölçüt sahibinin kararı): taşma = ağız içi (rulo, cep, diş, dil) pikselinin, aynı açıdan ve aynı
-     pozda ağız içi GİZLENMİŞ yüzün (deri + dudak dış hattı) siluetinin DIŞINA çıkması. Dudak dış hattı = pozlu dudak
-     halkası köşelerinin (DudakUst/DudakAlt ağırlıklı ve kesik köşeleri) izdüşümünün dışbükey zarfı: dudak aralığından
-     (profilde dudaklar arasındaki çentikten) görünen ağız içi gerçek ağız görünüşüdür, taşma değildir. Eski (b) yan
-     sütunda (ESKI_B, TASMA_ESKI=1 ile eski tanım ölçüt olur). Kapak pikseli eski kuraldadır.
 Pozlar: agiz_ac, agiz_o, agiz_e, agiz_ac+gulumse/uzgun/alay, konuşma (0,7 agiz_ac + 0,8 agiz_o), goz_kirp, ve ağız kapalı
 gulumse / uzgun / alay (G31b: köşeler oynarken diş ve perde deriden sızmamalı; kapalı ağızda dudak çokgeni alansız).
 Satır: YUZTASMA model=<ad> piksel=<N> a=<N> b=<N> [en_kotu=<poz@açı>]; son satır YUZTASMA_TOPLAM.
@@ -25,7 +20,7 @@ POZLAR = {
     # G33b: vizem köşe pozları oyundaki en büyük bileşimleriyle (çene = statik vizem çenesi × model cene_a, aşağıda;
     # tools/agiz/statik_poz.json = LipSync.statik_poz)
     "agiz_o": {"agiz_ac": 0.6907, "agiz_o": 0.8},
-    "agiz_e": {"agiz_ac": 0.5567, "agiz_e": 0.8},
+    "agiz_e": {"agiz_ac": 0.5052, "agiz_e": 0.8},
     "ac+gulumse": {"agiz_ac": 1.0, "gulumse": 1.0},
     "ac+uzgun": {"agiz_ac": 1.0, "uzgun": 1.0},
     "ac+alay": {"agiz_ac": 1.0, "alay": 1.0},
@@ -36,8 +31,8 @@ POZLAR = {
     "vz_ACIK": {"agiz_ac": 1.0, "agiz_e": 0.25},
     "vz_O": {"agiz_ac": 0.6907, "agiz_o": 0.8},
     "vz_U": {"agiz_ac": 0.6082, "agiz_o": 0.85},
-    "vz_E": {"agiz_ac": 0.5567, "agiz_e": 0.8},
-    "vz_I": {"agiz_ac": 0.4845, "agiz_e": 0.9799},
+    "vz_E": {"agiz_ac": 0.5052, "agiz_e": 0.8},
+    "vz_I": {"agiz_ac": 0.4227, "agiz_e": 0.8995},
     "vz_DIS": {"agiz_ac": 0.1443, "agiz_e": 0.2957},
     "vz_F": {"agiz_ac": 0.1237, "agiz_e": 0.1532, "agiz_f": 1.0},     # G33c: alt dudak üst dişe (LipSync.poz_ek)
     "vz_ORTA": {"agiz_ac": 0.1959, "agiz_e": 0.1209},
@@ -49,26 +44,9 @@ POZLAR = {
     "uzgun": {"uzgun": 1.0},
     "alay": {"alay": 1.0},
 }
-# G33d: vizem pozlarının çene / köşe değerleri tools/agiz/statik_poz.json'dan (LipSync.statik_poz; elle kopya kayıyordu)
-_ST = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agiz", "statik_poz.json")))
-for _v, _k in (("ACIK", "A"), ("O", "O"), ("U", "U"), ("E", "E"), ("I", "I"), ("DIS", "DIS"), ("F", "F"), ("ORTA", "ORTA")):
-    _x = _ST[_k]
-    _d = {"agiz_ac": _x[0]}
-    if _x[1] > 0:
-        _d["agiz_o"] = _x[1]
-    if _x[2] > 0:
-        _d["agiz_e"] = _x[2]
-    if _v == "F":
-        _d["agiz_f"] = 1.0
-    POZLAR["vz_" + _v] = _d
-POZLAR["agiz_o"] = dict(POZLAR["vz_O"])
-POZLAR["agiz_e"] = dict(POZLAR["vz_E"])
 ACILAR = [0, 45, -45, 90, -90]
 BOY = 256
 AYRINTI = os.environ.get("TASMA_AYRINTI") == "1"
-ESKI = os.environ.get("TASMA_ESKI") == "1"
-## son denetle() çağrısında eski tanımlı (b) toplamı (yan sütun)
-ESKI_B = [0]
 
 
 def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=None, kotu=None):
@@ -89,10 +67,7 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
     mc = 0.5 * (m["P"][ust[0]] + m["P"][ust[-1]])
     from PIL import Image, ImageDraw
     from scipy.ndimage import binary_dilation
-    top_a = 0; top_b = 0; en = (0, ""); top_bk = 0; top_eski = 0
-    # G33d: dudak dış hattı köşeleri (pozlu izdüşümün dışbükey zarfı siluete eklenir)
-    dudak_k = np.nonzero((agirlik(m, "DudakUst") > 0.2) | (agirlik(m, "DudakAlt") > 0.2))[0]
-    dudak_k = np.unique(np.concatenate([dudak_k, ust, alt]))
+    top_a = 0; top_b = 0; en = (0, ""); top_bk = 0
     kareler = []
     for pz, ag in POZLAR.items():
         if secim is not None and not any(pz == s_[0] for s_ in secim):
@@ -125,29 +100,7 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
             bos = ~dolu
             kom = np.zeros_like(bos)
             kom[1:, :] |= bos[:-1, :]; kom[:-1, :] |= bos[1:, :]; kom[:, 1:] |= bos[:, :-1]; kom[:, :-1] |= bos[:, 1:]
-            nb_eski = int((ozel & kom).sum())
-            top_eski += nb_eski
-            nb = nb_eski
-            if not ESKI:
-                # G33d: ağız içi gizli yüz (deri + kapak) siluetine dudak dış hattı zarfı eklenir; ağız içi bunun dışındaysa taşma
-                deri = sn != 1
-                _, tid2, _ = cizdoku(P2, Is[deri], m["UV"], np.zeros((2, 2, 3), np.uint8), R, (q[0], q[1] + 0.3 * ipd), ol,
-                                     boy=BOY, isik=False)
-                sil = tid2 >= 0
-                Qd = P2[dudak_k] @ R.T
-                dx = (Qd[:, 0] - q[0]) / ol * (BOY / 2) + BOY / 2
-                dy = BOY / 2 - (Qd[:, 1] - (q[1] + 0.3 * ipd)) / ol * (BOY / 2)
-                try:
-                    from scipy.spatial import ConvexHull
-                    pts = np.stack([dx, dy], 1)
-                    hv = ConvexHull(pts).vertices
-                    imh = Image.new("L", (BOY, BOY), 0)
-                    ImageDraw.Draw(imh).polygon([tuple(pts[i]) for i in hv], fill=1, outline=1)
-                    sil |= np.asarray(imh) > 0
-                except Exception:   # noqa: BLE001  (düz zarf: dudak köşesi yok)
-                    pass
-                sil = binary_dilation(sil, iterations=1)
-                nb = int(((sc == 1) & ~sil).sum()) + int(((sc == 2) & kom).sum())
+            nb = int((ozel & kom).sum())
             top_bk += int(((sc == 2) & kom).sum())
             na = 0
             if abs(aci) <= 45 and pz != "goz_kirp":
@@ -164,8 +117,7 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
                 kotu.add((pz, aci))
             if suclu is not None and na + nb:
                 ma = ((sc == 1) & ~poli) if (abs(aci) <= 45 and pz != "goz_kirp") else np.zeros_like(ozel)
-                mb = (ozel & kom) if ESKI else (((sc == 1) & ~sil) | ((sc == 2) & kom))
-                for tur, mk in (("a", ma), ("b", mb)):
+                for tur, mk in (("a", ma), ("b", ozel & kom)):
                     for t in set(tid[mk].tolist()):
                         for v in Is[t].tolist():
                             suclu.setdefault(v, tur)
@@ -187,7 +139,6 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
         os.makedirs(kare_dir, exist_ok=True)
         sat = [np.concatenate(kareler[i:i + len(ACILAR)], 1) for i in range(0, len(kareler), len(ACILAR))]
         Image.fromarray(np.concatenate(sat, 0)).save(os.path.join(kare_dir, ad + ".png"))
-    ESKI_B[0] = top_eski
     if ayrinti:
         return top_a, top_b - top_bk, top_bk
     return top_a, top_b, en[1]
@@ -215,8 +166,7 @@ if __name__ == "__main__":
             t = "YUZTASMA model=%s HATA g31b_yok" % ad
             top += 1
         else:
-            t = "YUZTASMA model=%s piksel=%d a=%d b=%d eski_b=%d%s" % (ad, s[0] + s[1], s[0], s[1], ESKI_B[0],
-                                                                     (" en_kotu=" + s[2]) if s[2] else "")
+            t = "YUZTASMA model=%s piksel=%d a=%d b=%d%s" % (ad, s[0] + s[1], s[0], s[1], (" en_kotu=" + s[2]) if s[2] else "")
             top += s[0] + s[1]
             r["tasma"] = s[0] + s[1]
         say += 1

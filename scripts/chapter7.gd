@@ -219,6 +219,14 @@ func _build_camp() -> void:
 			Props.box(cube, Vector3(0.09, 0.09, 0.09), Vector3.ZERO, Color("1a1a1a"))
 			for i in 9:
 				Props.box(cube, Vector3(0.026, 0.026, 0.003), Vector3(-0.03 + (i % 3) * 0.03, -0.03 + (i / 3) * 0.03, 0.046), cols[(i * 5) % 6])
+			var kup := EsyaModel.kup() if EsyaModel.K38 else null
+			if kup != null:
+				kup.scale = Vector3.ONE * 0.5          # çantadaki küple aynı model, 9 cm
+				kup.position = Vector3(0, -0.062, 0)
+				for c in cube.get_children():
+					cube.remove_child(c)
+					c.queue_free()
+				cube.add_child(kup)
 			huseyin.rig.hold_item(cube)
 		elif GameState.flags.get("guards_taped", false):
 			var sh := Blades.shield(self, Color("8a6440"))

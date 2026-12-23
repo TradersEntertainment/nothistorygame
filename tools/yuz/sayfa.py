@@ -20,7 +20,7 @@ POZ = {
     # G33c: O/U'da dudak ortaları öne (yuvarlak, bıyığın altından alt dudak görünür); E/I'de üst dudak kalkar (üst dişler)
     # G33d: O/U daha toplu (köşe daha içe, dudak ortaları öne ve üst yukarı / alt aşağı: açıklık yüksekliği/genişliği
     # 0,34–0,43 → 0,42–0,54); çene O 0,70 → 0,58 (lip_sync.gd POZ; O açıklığı/yüz ≤ 0,06 kalır)
-    "agiz_o": {"Agiz": {"t": [0.16, 0.0, -0.36]}, "DudakUst": {"t": [0.17, 0.045, 0.0]}, "DudakAlt": {"t": [0.17, -0.035, 0.0]}},
+    "agiz_o": {"Agiz": {"t": [0.16, 0.0, -0.26]}, "DudakUst": {"t": [0.17, 0.045, 0.0]}, "DudakAlt": {"t": [0.17, -0.035, 0.0]}},
     "agiz_e": {"Agiz": {"t": [-0.03, 0.04, 0.18]}, "DudakUst": {"t": [-0.01, 0.035, 0.0]}, "DudakAlt": {"t": [-0.01, -0.01, 0.0]}},
     "gulumse": {"Agiz": {"t": [-0.03, 0.13, 0.08]}, "Kas": {"t": [0, 0.03, 0]}},
     "uzgun": {"Agiz": {"t": [0.0, -0.1, -0.03]}, "Kas": {"t": [0, 0.05, 0], "ic": 0.7}},
@@ -104,6 +104,11 @@ def poz_karisim(ad, olc, agirliklar, m=None, ek=None):
                 if "t" in v:
                     t = np.array(v["t"], float) * ipd * a
                     if ifd == "agiz_o":
+                        if kn == "Agiz":
+                            # agizR: model başına O/U köşe öne / içe (olcu.json kose_on / kose_ic; yoksa POZ değeri;
+                            # scripts/npc/g_deri_yuz.gd _uygula ile aynı)
+                            t[0] = float(olc.get("kose_on", v["t"][0])) * ipd * a
+                            t[2] = float(olc.get("kose_ic", v["t"][2])) * ipd * a
                         t[2] *= yuvarlak_k(olc)
                     if not sag:
                         t[2] = -t[2]

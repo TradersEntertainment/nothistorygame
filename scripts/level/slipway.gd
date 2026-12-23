@@ -1156,6 +1156,7 @@ func _drinker(at: Vector3, face: Vector3) -> void:
 		jug.position = el.get_meta("hand", Vector3(0, -0.26, 0.01)) + Vector3(0, -0.05, 0.05)
 		Props.cyl(jug, 0.09, 0.22, Vector3(0, 0, 0), Color("b86a3a"), Vector3.ZERO, 8, 0.07)
 		Props.cyl(jug, 0.035, 0.08, Vector3(0, 0.14, 0), Color("a85e32"), Vector3.ZERO, 6)
+		EsyaModel.testi(jug)
 	_drinkers.append({"sol": sol, "t": randf_range(0.5, 3.0), "k": 0})
 
 
@@ -1310,6 +1311,8 @@ func _mallet(sol: Soldier) -> Node3D:
 	g.rotation_degrees = Vector3(90, 0, 0)
 	Props.cyl(g, 0.022, 0.5, Vector3(0, 0.2, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 	Props.cyl(g, 0.08, 0.24, Vector3(0, 0.44, 0), Color("8a6440"), Vector3(90, 0, 0), 8)
+	if EsyaModel.k38(g, "esya_tokmak", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"}) != null:
+		g.set_meta("esya_tur", "sap")
 	return g
 
 
@@ -3064,6 +3067,8 @@ func _goad(sol: Soldier) -> void:
 	g.position = Vector3(0, -0.28, 0.06)
 	Props.cyl(g, 0.02, 1.9, Vector3(0, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 	Props.cyl(g, 0.012, 0.08, Vector3(0, 1.53, 0), Color("4a4d52"), Vector3.ZERO, 4)
+	if EsyaModel.k38_el(g, "uvendire") != null:
+		g.set_meta("esya_tur", "rod")
 
 
 func _place_sled(sd: Dictionary) -> void:

@@ -471,6 +471,8 @@ func _build_hide_pile() -> void:
 		hm.rotation_degrees = Vector3(80, 0, 0)
 		Props.cyl(hm, 0.018, 0.34, Vector3(0, 0.12, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(hm, Vector3(0.05, 0.05, 0.13), Vector3(0, 0.28, 0), Color("5a5a5e"))
+		if EsyaModel.k38(hm, "esya_cekic", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"}) != null:
+			hm.set_meta("esya_tur", "sap")
 		hm.visible = false
 		_crew.append(p)
 	for i in 3:

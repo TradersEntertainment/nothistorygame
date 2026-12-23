@@ -59,7 +59,7 @@ render_mode unshaded, cull_back;
 uniform sampler2D reflection : source_color, filter_linear, repeat_disable;
 uniform bool live = false;
 void fragment() {
-	vec3 c = vec3(0.62, 0.74, 0.8);
+	vec3 c = mix(vec3(0.10, 0.12, 0.14), vec3(0.03, 0.04, 0.05), smoothstep(0.2, 0.9, UV.y + 0.25 * UV.x));   // uzaktan: loş cam
 	if (live) {
 		c = texture(reflection, vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y)).rgb * vec3(0.92, 0.96, 1.0);
 	}
@@ -89,10 +89,11 @@ func _process(_delta: float) -> void:
 	var main := get_viewport().get_camera_3d()
 	var p := main.get_parent() as Player if main else null
 	var n := global_transform.basis.z.normalized()
-	var active := p != null and main == p.camera and _notifier.is_on_screen() \
+	# Oyuncunun kamerası da ara sahne/fragman kamerası da yansır; Tolga'nın yansıması yalnız kendi kamerasında kurulur
+	var active := main != null and _notifier.is_on_screen() \
 		and (main.global_position - global_position).dot(n) > 0.05 \
 		and main.global_position.distance_to(global_position) < RANGE
-	_update_me(p, active)
+	_update_me(p if p != null and main == p.camera else null, active)
 	(_glass.material_override as ShaderMaterial).set_shader_parameter("live", active)
 	if not active:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED

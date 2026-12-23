@@ -23,7 +23,10 @@ static func _shared(key: String, make: Callable) -> Mesh:
 	return m
 
 ## Dış hatlar (ters kabuk yöntemi). Performans için kapatılabilir.
-static var outlines := true
+static var KONTUR_ESKI := OS.get_environment("KONTUR") == "1"
+## Kara dış hat KAPALI (0.99.144): doğru ışıkta lacivert bir şerit gibi duruyordu; kişilerde ve Blender'dan gelen yerlerde de yok.
+## KONTUR=1: eski görünüş.
+static var outlines := KONTUR_ESKI
 const OUTLINE_COLOR := Color("141821")
 const OUTLINE_WIDTH := 0.012
 
