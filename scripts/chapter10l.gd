@@ -157,6 +157,8 @@ func _build() -> void:
 		var d := Person.new({"coat": Color("7a6a58"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "skin": Color("d9a07a")})
 		d.position = ch + Vector3(sx, 0, -1.6)
 		add_child(d)
+		if _lk:
+			_lk.nobetci(d, sx)
 	var cl := OmniLight3D.new()
 	cl.position = ch + Vector3(0, 2.4, 0.2)
 	cl.light_color = Color("ffc070")
@@ -353,6 +355,8 @@ func _dig() -> void:
 func _collapse() -> void:
 	player.shake(1.0)
 	Audio.sfx("cave_in", -2.0)          # tavan çöker (top sesi çalıyordu)
+	if _lk:
+		_lk.cokert(self, player.global_position * Vector3(1, 0, 1) + Vector3(0, 0, -2.4), false, _d(0.8))
 	Vfx.dust(self, player.global_position + Vector3(0, 2.0, -1.6), 0.6)     # kameranın dibinde kocaman toz topları olmasın
 	hud.set_objective("")       # çöküşten sonra "kaz" hedefi kalmıyordu
 	_drop_pick()

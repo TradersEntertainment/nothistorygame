@@ -16,7 +16,11 @@ def blok(A, f, u0, u1, v0, v1, cik, tohum, ton, kat="tas", pah=0.012, kir=0.1, n
     U2, V2 = U+u0+np.where(ic, r.normal(0, 0.22*p, U.shape), 0), V+v0+np.where(ic, r.normal(0, 0.22*p, U.shape), 0)
     if r.random() < 0.30: a, b = r.choice([1, -2]), r.choice([1, -2]); W[a, b] -= r.uniform(0.010, 0.025)          # kopuk köşe
     P = f(U2, V2, W); bu, bv = BOY[kat]; o = r.random(2); d = np.cross(P[1, 0]-P[0, 0], P[0, 1]-P[0, 0]); n = f(U2[:1, :1], V2[:1, :1], W[:1, :1]*0+1)-f(U2[:1, :1], V2[:1, :1], W[:1, :1]*0); ters = (d*n[0, 0]).sum() < 0
-    A.ekle(P.reshape(-1, 3), izgara(*U.shape, ters), np.stack([(U2/bu+o[0]).ravel(), (V2/bv+o[1]).ravel()], -1), kat, ton, nem, kir, ad="orgu"); return A
+    # normal elle: pah dar kalır, taşın yüzü düz ışık alır (yumuşatınca kenarın eğimi bütün yüze yayılıp taşın yarısını karartıyordu)
+    um, vm = np.full((1, 1), (u0+u1)/2), np.full((1, 1), (v0+v1)/2); z0 = np.zeros((1, 1)); fk = lambda a, b, c: f(um+a, vm+b, z0+c)[0, 0]; eu, ev, en_ = birim(fk(1e-3, 0, 0)-fk(-1e-3, 0, 0)), birim(fk(0, 1e-3, 0)-fk(0, -1e-3, 0)), birim(fk(0, 0, 1)-fk(0, 0, 0)); tu, tv = r.normal(0, 0.05, U.shape), r.normal(0, 0.05, U.shape)
+    for k_, g_ in ((0, 1.6), (1, 0.28)): tu[k_, :] -= g_; tu[-1-k_, :] += g_; tv[:, k_] -= g_; tv[:, -1-k_] += g_
+    N = birim(en_+tu[..., None]*eu+tv[..., None]*ev)
+    A.ekle(P.reshape(-1, 3), izgara(*U.shape, ters), np.stack([(U2/bu+o[0]).ravel(), (V2/bv+o[1]).ravel()], -1), kat, ton, nem, kir, N=N.reshape(-1, 3), ad="orgu"); return A
 
 
 def orgu(A, f, L, H, siralar, tohum, bos=None, kir=0.12, nem=0.1, v0=0.0):
@@ -45,6 +49,14 @@ def orgu(A, f, L, H, siralar, tohum, bos=None, kir=0.12, nem=0.1, v0=0.0):
 def duz(o, e, n):
     """düzlem haritası: o başlangıç (x, y, z), e boyunca yön (x, z), n içeri normal"""
     o, e, n = np.array(o, float), np.array([e[0], 0, e[1]], float), np.array([n[0], 0, n[1]], float); return lambda u, v, w: o+u[..., None]*e+v[..., None]*np.array([0, 1., 0])+w[..., None]*n
+
+
+def arka(A, X, Z, H, m=0.55, kenar="arka on sol sag"):
+    """duvarların ardına kapalı toprak levha: köşe aralığından boşluk görünmesin"""
+    for ad, (p0, p1) in dict(arka=((-X-m, -Z), (X+m, -Z)), on=((X+m, Z), (-X-m, Z)), sag=((X, -Z-m), (X, Z+m)), sol=((-X, Z+m), (-X, -Z-m))).items():
+        if ad not in kenar.split(): continue
+        U, V = np.meshgrid(np.linspace(0, 1, 5), np.linspace(-0.1, H, 4), indexing='ij'); P = np.stack([p0[0]+(p1[0]-p0[0])*U, V, p0[1]+(p1[1]-p0[1])*U], -1); levha(A, P, None, 0.8, 1, 0.30, 0.3, uv=np.stack([U*7, V], -1), ters=False, ad="arka")
+    return A
 
 
 def kemer(A, c, r0, r1, z0, z1, a0, a1, n, tohum, tas_uc=2):
@@ -85,10 +97,12 @@ def karsi():
     for s in (-1, 1):
         f1 = duz((s*X, 0, zk+0.22), (-s, 0), (0, 1)); f2 = duz((s*(X-0.36), 0, zk+0.22 if s > 0 else zk-0.22), (0, -1) if s > 0 else (0, 1), (-s, 0)); f3 = duz((s*X, 0, zk-0.22), (-s, 0), (0, -1)); sr = [("t", 0.34), ("t", 0.30)]+[("g", 0.075)]*2+[("t", 0.32), ("t", 0.27), ("t", 0.25), ("t", 0.2)]
         orgu(A, f1, 0.36, 1.62, sr, 820+s); orgu(A, f2, 0.44, 1.62, sr, 823+s); orgu(A, f3, 0.36, 1.62, sr, 826+s)
+        kalas(A, (s*(X-0.155), 0, zk), (s*(X-0.155), 1.62, zk), 0.40, 0.375, 819+s, ton=0.10, kir=0.45, kat="tas", pah=0.02, dalga=0.0, n=4, ust=(1, 0, 0))
         kalas(A, (s*(X+0.02), 1.655, zk), (s*(X-0.43), 1.655, zk), 0.52, 0.075, 829+s, ton=0.5, kat="tas", pah=0.014, dalga=0.006, n=5, uc_ton=0.4)
     yr = 2.36; a = math.asin(2.0/yr); kemer(A, (0, 2.62-yr-0.0), yr, yr+0.26, zk-0.20, zk+0.20, np.pi/2-a, np.pi/2+a, 46, 830, tas_uc=3)
     U, V = np.meshgrid(np.linspace(-X, X, 25), np.linspace(0, 1, 5), indexing='ij'); yk = 2.62-yr+np.sqrt(np.maximum((yr+0.24)**2-U*U, 0.01))
     for sg in (1, -1): P = np.stack([U, np.minimum(yk, 2.9)*(1-V)+2.95*V, U*0+zk+sg*(0.19-0.02*V)], -1); levha(A, P, None, KN["tas"], 1, 0.7, 0.15, 0.5, uv=np.stack([U, V*0.3], -1), bu=1.2, ters=sg < 0)
+    arka(A, X+0.07, 2.75, 3.0, kenar="arka sag sol")
     # tavan: önde kirişli ve tahtalı, arkada çıplak toprak
     tavan(A, -2.5, 2.5, -2.5, 1.66, 2.80, 0.17, 840)
     for i, z in enumerate((0.18, 1.12)): tomruk(A, (-2.45, 2.60, z), (2.45, 2.62, z+0.03), 0.095, 0.085, 841+i, kabuk=0.35, ton=0.25, k=10, n=14, egri=0.03, budak=2)
@@ -96,12 +110,12 @@ def karsi():
     while x < 2.2: en = r.uniform(0.18, 0.28); tahta(A, (x+en/2, 2.715, -0.30+r.uniform(-0.1, 0.1)), (x+en/2+r.normal(0, 0.03), 2.715, 1.55), en, 0.03, 850+int(x*30), 0.22+r.uniform(-0.08, 0.1), n=3); x += en+r.uniform(0.02, 0.12)
     for s in (-1, 1): tomruk(A, (s*2.20, -0.02, 0.20), (s*2.18, 2.53, 0.19), 0.088, 0.08, 870+s, kabuk=0.6, ton=0.25, k=11, n=12, kir=lambda Q: 0.75*ss(0.4, 0, Q[:, 1])+0.15); tomruk(A, (s*2.20, -0.02, 1.12), (s*2.18, 2.53, 1.13), 0.085, 0.08, 873+s, kabuk=0.6, ton=0.25, k=11, n=12, kir=lambda Q: 0.75*ss(0.4, 0, Q[:, 1])+0.15)
     # ön duvar (tünel ağzının çevresi) ve kırık kenarın taşları
-    K = K_.KES; us = np.flatnonzero(K[:, 1] > 0.02); ic = K[us]; ic = ic[np.argsort(np.arctan2(ic[:, 1]-1.2, ic[:, 0])%(2*np.pi) if False else np.arange(len(ic)))]; n = len(ic); t = np.linspace(0, 1, n); s_ = t*3; dis = np.stack([np.interp(s_, [0, 1, 2, 3], [2.5, 2.5, -2.5, -2.5]), np.interp(s_, [0, 1, 2, 3], [0, 2.9, 2.9, 0])], -1); q = np.linspace(0, 1, 7)[:, None, None]; P2 = ic[None]*(1-q)+dis[None]*q; P = np.concatenate([P2, np.zeros(P2.shape[:2]+(1,))+ZO], -1); P[..., 2] += -0.06*np.abs(Gur(880)(P, 1.6, 2))*ss(0, 0.3, q[..., 0]); levha(A, P, None, 0.7, 1, K_.tabaka(P[..., 0], P[..., 1], P[..., 2]*0, Gur(900)), 0.2, uv=P[..., :2], ters=True)
+    K = K_.KES; us = np.flatnonzero(K[:, 1] > 0.02); ic = K[us]; ic = ic[np.argsort(np.arctan2(ic[:, 1]-1.2, ic[:, 0])%(2*np.pi) if False else np.arange(len(ic)))]; n = len(ic); t = np.linspace(0, 1, n); s_ = t*3; dis = np.stack([np.interp(s_, [0, 1, 2, 3], [2.5, 2.5, -2.5, -2.5]), np.interp(s_, [0, 1, 2, 3], [0, 2.9, 2.9, 0])], -1); gk = Gur(880); dn = birim(ic-np.array([0, 1.2])); ro = np.array([-0.012, 0.0, 0.030, 0.085, 0.17]); zo = np.array([0.03, -0.02, -0.10, -0.16, -0.18]); hal = [np.concatenate([ic+dn*(o_+ss(0, 0.05, o_)*0.075*gk(np.concatenate([ic*1.6, ic[:, :1]*0+o_], -1), 1.4, 3)[:, None]), np.full((n, 1), ZO+z_)], -1) for o_, z_ in zip(ro, zo)]; q = np.linspace(0, 1, 6)[1:, None, None]; e5 = hal[-1][None]; P2 = np.concatenate([e5[..., :2]*(1-q)+dis[None]*q, np.full((5, n, 1), ZO-0.18)], -1); P = np.concatenate([np.stack(hal), P2]); P[2:, :, 2] += -0.05*np.abs(gk(P[2:], 1.6, 2))+0.03*gk(P[2:], 4.5, 2); P[..., 1] = np.maximum(P[..., 1], -0.02); levha(A, P, None, 0.7, 1, K_.tabaka(P[..., 0], P[..., 1], P[..., 2]*0, Gur(900)), 0.2, uv=np.stack([np.broadcast_to(np.r_[0, np.cumsum(np.linalg.norm(np.diff(ic, axis=0), axis=1))], P.shape[:2]), np.cumsum(np.r_[np.zeros((1, n)), np.linalg.norm(np.diff(P, axis=0), axis=-1)], 0)], -1), ters=True)
     ob = [r.integers(n) for _ in range(9)]       # kırık kenar: öbek öbek kalmış taş ve tuğla, araları çıplak toprak
     for i in range(30):
-        j = int(np.clip(ob[i % 9]+r.normal(0, 1.6), 0, n-1)); p = ic[j]; b = 0.07+0.24*r.random()**1.6; tg = r.random() < 0.4; d = p-np.array([0, 1.2]); d = d/np.linalg.norm(d); o = p+d*b*r.uniform(0.12, 0.42)
+        j = int(np.clip(ob[i % 9]+r.normal(0, 1.6), 0, n-1)); p = ic[j]; b = (0.07+0.24*r.random()**1.6)*(1 if p[1] < 1.7 else 0.5); tg = r.random() < 0.4; d = p-np.array([0, 1.2]); d = d/np.linalg.norm(d); o = p+d*(0.05+b*(0.80 if tg else r.uniform(0.46, 0.60)))
         if p[1] < 0.15: continue
-        tas(A, (b*1.4, min(b*0.4, 0.05) if tg else b*0.85, b*1.2), 8900+i, (o[0], o[1], ZO+r.uniform(-0.05, 0.12)), don((0, 0, 1), r.normal(0, 12))@don((0, 1, 0), r.uniform(-60, 60)), ton=0.97 if tg else r.uniform(0.3, 0.7), kir=0.25+0.4*r.random(), bol=4 if b > 0.17 else 3, kup=1.0 if tg else 0.6, gur=0.04, yum=0.05 if tg else 0.10)
+        tas(A, (b*1.4, min(b*0.4, 0.05) if tg else b*0.85, b*1.2), 8900+i, (o[0], o[1], ZO-r.uniform(0.02, 0.15)), don((0, 0, 1), r.normal(0, 12))@don((0, 1, 0), r.uniform(-60, 60)), ton=0.97 if tg else r.uniform(0.25, 0.6), kir=0.35+0.4*r.random(), bol=5 if b > 0.17 else 3, kup=0.8 if tg else 0.0, yuz=10, gur=0.04, yum=0.05 if tg else 0.065)
     tas_sac(A, r, lambda: (r.choice([-1, 1])*r.uniform(1.0, 2.1), r.uniform(0.7, 1.55), 0.02), 22, 0.05, 0.22, 890, tugla=0.35); tas_sac(A, r, lambda: (r.uniform(-2.2, 2.2), r.uniform(-2.2, 1.0), 0.005), 20, 0.02, 0.07, 891, tugla=0.3)
     for i, (x0, en) in enumerate(((-0.17, 0.23), (0.10, 0.22))): kalas(A, (x0, 0.012, 1.60), (x0+0.03, 0.010, -0.9-0.25*i), en, 0.04, 895+i, ton=0.3, kir=lambda Q: 0.45+0.5*ss(0.02, 0, Q[:, 1]), nem=0.35, pah=0.01, dalga=0.01)
     return A
@@ -200,10 +214,14 @@ def peynir(A, t, tohum, M=None):
 
 
 def bez_(A, t, L, W, tohum, aci=0.0, taban=None):
-    """serilmiş kaba bez: uzun kıvrımlar, kalkık kenar, bir köşesi katlanmış"""
-    g = Gur(tohum); n, m = 30, 22; U, V = np.meshgrid(np.linspace(-0.5, 0.5, n), np.linspace(-0.5, 0.5, m), indexing='ij'); X, Z = U*L, V*W; ke = np.minimum(0.5-np.abs(U), 0.5-np.abs(V)); Q = np.stack([X*1.1+Z*0.5, X*0, Z*1.7-X*0.6], -1); kv = 1-np.abs(g(Q, 3.2, 1)); Y = 0.004+0.020*np.clip(kv-0.72, 0, 1)/0.28*ss(0.0, 0.10, ke+0.05)+0.008*np.abs(g(Q+7, 7.0, 2))+0.012*ss(0.05, 0.0, ke)*np.clip(g(np.stack([X, X*0, Z], -1), 6, 1), 0, 1); X = X+0.03*g(np.stack([U*3, U*0, V*3], -1), 1.0, 2); Z = Z+0.03*g(np.stack([U*3, U*0+4, V*3], -1), 1.0, 2)
+    """serilmiş kaba bez: uzun kıvrımlar, eğri kenar"""
+    g = Gur(tohum); n, m = 40, 30; U, V = np.meshgrid(np.linspace(-0.5, 0.5, n), np.linspace(-0.5, 0.5, m), indexing='ij'); X, Z = U*L, V*W; ke = np.minimum(0.5-np.abs(U), 0.5-np.abs(V)); Q = np.stack([X*1.1+Z*0.5, X*0, Z*1.7-X*0.6], -1); kv = 1-np.abs(g(Q, 3.2, 1)); Y = 0.003+0.012*np.clip(kv-0.72, 0, 1)/0.28*ss(0.0, 0.10, ke+0.05)+0.004*np.abs(g(Q+7, 7.0, 2))+0.007*ss(0.05, 0.0, ke)*np.clip(g(np.stack([X, X*0, Z], -1), 6, 1), 0, 1); X = X+0.03*g(np.stack([U*3, U*0, V*3], -1), 1.0, 2); Z = Z+0.03*g(np.stack([U*3, U*0+4, V*3], -1), 1.0, 2)
     if taban is not None: Y = Y+taban(X, Z)
-    kk = ss(0.62, 0.74, U+V*0.9+0.02); Y = Y+0.030*np.sin(np.clip(kk, 0, 1)*np.pi)+0.012*kk; X = X-kk*0.13*ss(0, 1, kk); Z = Z-kk*0.11*ss(0, 1, kk); B = Ag()
+    for q, a_, gn, yu in ((0.30, 0.5, 0.030, 0.012), (-0.33, -0.7, 0.024, 0.010), (0.05, 1.25, 0.022, 0.008)): Y = Y+yu*np.exp(-((X*np.cos(a_)+Z*np.sin(a_)-q+0.02*g(np.stack([X*2, X*0, Z*2], -1), 1.0, 1))/gn)**2)*ss(0.02, 0.20, np.abs(X)+np.abs(Z)-0.18)      # üç uzun kat izi
+    esy = np.zeros_like(X)          # tahta, çanak ve testinin altında bez basık
+    for ax, az, ra in ((-0.28, 0.115, 0.23), (0.26, 0.155, 0.19), (0.165, -0.17, 0.09), (0.42, -0.05, 0.10), (-0.10, -0.24, 0.07), (-0.02, 0.27, 0.07), (0.0, -0.05, 0.07)): esy = np.maximum(esy, ss(1.35, 0.95, np.hypot(X-ax, Z-az)/ra))
+    if taban is not None: Y = np.where(esy > 0, Y*(1-esy)+(taban(X, Z)+0.003)*esy, Y)
+    B = Ag()
     for sg in (1, -1): P = np.stack([X, Y+0.0010*sg, Z], -1).reshape(-1, 3); B.ekle(P, izgara(n, m, sg > 0), np.stack([(U*L/0.5).ravel(), (V*W/0.5).ravel()], -1), "bez", 0.62, 0.0, 0.10+0.35*ss(0.10, 0.0, ke).ravel(), ad="bez")
     A.ag(B, don((0, 1, 0), aci), t); return A
 
@@ -223,7 +241,7 @@ def bicak(A, t, aci):
 @parca("sofra")
 def _so(ad, orn):
     A = Ag(); r = R(951); bez_(A, (0, 0.034, 0), 1.14, 0.84, 952, 4, taban=lambda x, z: -0.026*ss(0.30, 0.40, np.abs(x-0.0)))
-    y = 0.045; tahta(A, (-0.46, y+0.008, 0.10), (-0.10, y+0.010, 0.13), 0.25, 0.016, 953, 0.5, kir=0.0, nem=0.0, n=4); somun(A, (-0.285, y+0.016, 0.11), 0.135, 0.085, 954, 95, don((0, 1, 0), -35)); parca_ekmek(A, (-0.13, y+0.030, 0.24), 0.060, 955, don((1, 0, 0.4), 20)); parca_ekmek(A, (-0.42, y+0.022, -0.10), 0.052, 956, don((0, 1, 0), 60)); bicak(A, (-0.16, y+0.027, 0.045), 28)
+    y = 0.045; tahta(A, (-0.46, y+0.008, 0.10), (-0.10, y+0.010, 0.13), 0.25, 0.016, 953, 0.5, kir=0.0, nem=0.0, n=4); somun(A, (-0.285, y+0.016, 0.11), 0.135, 0.085, 954, 95, don((0, 1, 0), 30)); parca_ekmek(A, (-0.13, y+0.030, 0.24), 0.060, 955, don((1, 0, 0.4), 20)); parca_ekmek(A, (-0.42, y+0.022, -0.10), 0.052, 956, don((0, 1, 0), 60)); bicak(A, (-0.16, y+0.027, 0.045), 28)
     for i in range(14): b = r.uniform(0.005, 0.011); B = Ag(); tas(B, (b*1.3, b, b), 957+i, bol=2, ton=0.5); A.ag(hucre(B, "ekmek_ic" if i % 3 else "ekmek"), t=(-0.22+r.normal(0, 0.11), y+0.004, 0.17+r.normal(0, 0.07)))
     tahta(A, (0.13, y+0.004, 0.205), (0.39, y+0.004, 0.10), 0.15, 0.014, 959, 0.35, kir=0.0, nem=0.0, n=3); peynir(A, (0.215, y+0.012, 0.168), 960, don((0, 1, 0), 22)); canak(A, (0.165, y-0.006, -0.17), 0.075, 961); zeytinler(A, (0.165, y+0.022, -0.17), 0.048, 26, 962)
     for i in range(5): zeytinler(A, (0.29+r.normal(0, 0.03), y-0.002, -0.10+r.normal(0, 0.04)), 0.001, 1, 970+i)

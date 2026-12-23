@@ -13,6 +13,8 @@ uniform int lmn = 0;
 uniform float yuz_z = -1000.0;    // kazı yüzünün düzlemi: köşesi koyulur
 uniform float catlak = 0.0;       // 0..1 tavan çatlağı (desteksiz kazı)
 uniform vec4 catlak_yer = vec4(0.0, 2.4, 0.0, 1.0);
+uniform vec4 yarik = vec4(0.0);   // kazı yüzünde vuruştan yayılan yarık: merkez, w yarıçap (21)
+uniform float yanik = 0.0;        // 1: kömürleşmiş ağaç (21, kapatma ateşi)
 
 varying vec3 is_l;
 varying vec4 isg_m;
@@ -58,7 +60,9 @@ void fragment() {
 		q = mix(q0, q1, m);
 	} else {
 		c = texture(renk, vec3(uv, v_kat));
-		q = texture(nrk, vec3(uv, v_kat));
+		q = texture(nrk, vec3(uv, min(v_kat, 6.0)));      // demir, bez, kil, atlas ortak kabartma
+		if (v_kat > 5.5) q.b = v_kat < 6.5 ? 0.46 : q.b;
+		if (v_kat > 6.5 && v_kat < 7.5) q.rg = mix(vec2(0.5), q.rg, 0.4);
 	}
 	vec3 a = dog(c.rgb);
 	float par = dot(a, vec3(0.2126, 0.7152, 0.0722));
@@ -68,12 +72,12 @@ void fragment() {
 		a *= mix(vec3(1.0), vec3(1.55, 1.42, 1.22), smoothstep(0.50, 0.90, ton));      // açık çakıllı kuşak
 		a *= 0.70 + 0.62 * iri;
 	} else if (v_kat < 3.5) {
-		a = mix(a, vec3(par), 0.35 * hs(vec3(floor(ton * 37.0)))) * mix(0.55, 1.45, ton) * (0.75 + 0.4 * iri2);
+		a = mix(a, vec3(par), 0.35 * hs(vec3(floor(ton * 37.0)))) * mix(0.42, 1.12, ton) * (0.75 + 0.4 * iri2);
 		if (ton > 0.93) a = mix(vec3(par), par * vec3(1.62, 0.74, 0.46), 0.85) * 0.62;      // tuğla kırığı
 	} else if (v_kat < 5.5) {        // ağaç: yaşlı, koyu-boz ↔ taze kesik, açık
 		vec3 y = mix(a, vec3(par), 0.66) * vec3(0.60, 0.58, 0.57), t = a * vec3(1.75, 1.52, 1.18);
 		a = ton < 0.5 ? mix(y, a, ton * 2.0) : mix(a, t, ton * 2.0 - 1.0);
-		a *= 0.72 + 0.45 * iri2;
+		a *= 0.90 + 0.12 * iri2;
 	} else if (v_kat < 8.5) {
 		a *= mix(0.5, 1.5, ton);
 	}
@@ -101,7 +105,7 @@ void fragment() {
 		vec3 t = (dx * uy.y - dy * ux.y) * sg, b = (dy * ux.x - dx * uy.x) * sg;
 		t = normalize(t - nn * dot(t, nn) + 1e-9);
 		b = normalize(b - nn * dot(b, nn) + 1e-9);
-		vec2 e = (q.rg * 2.0 - 1.0) * mix(1.0, 0.05, su) * 1.15;
+		vec2 e = (q.rg * 2.0 - 1.0) * mix(1.0, 0.05, su) * (toprak ? 0.88 : 1.10);
 		nn = normalize(nn * sqrt(max(1.0 - dot(e, e), 0.05)) + t * e.x - b * e.y);
 	}
 	NORMAL = nn;
@@ -113,6 +117,19 @@ void fragment() {
 		a *= 1.0 - 0.94 * g;
 		ko *= 1.0 - 0.8 * g;
 	}
+	if (yarik.w > 0.01 && toprak && abs(v_p.z - yarik.z) < 0.6) {
+		vec2 d = v_p.xy - yarik.xy;
+		float rr = length(d), ac = atan(d.y, d.x) + (iri - 0.7) * 2.2 + (q.a - 0.7) * 0.25 + sin(rr * 17.0) * 0.10;
+		float e = abs(fract(ac * 7.0 / 6.28318) - 0.5) * 6.28318 / 7.0 * rr, e2 = abs(fract(ac * 15.0 / 6.28318 + 0.3) - 0.5) * 6.28318 / 15.0 * rr;
+		float w = 0.016 * smoothstep(yarik.w, yarik.w * 0.15, rr);
+		float g = max(smoothstep(w, w * 0.35, e), smoothstep(w * 0.6, w * 0.15, e2) * smoothstep(0.18, 0.30, rr)) * step(rr, yarik.w);
+		a *= 1.0 - 0.95 * g;
+		ko *= 1.0 - 0.85 * g;
+	}
+	if (v_kat > 3.5 && v_kat < 5.5) {
+		a = mix(a, vec3(0.012, 0.010, 0.009) * (0.6 + 0.8 * q.a), yanik);
+		r = mix(r, 0.55, yanik);
+	}
 	float kk = ko * mix(1.0, q.a, 0.75);
 	a = a * (1.0 - is_t0.w) + is_t0.w * 0.8;
 	ALBEDO = cik(a);
@@ -123,6 +140,7 @@ void fragment() {
 		vec3 d = lmb[i].xyz - v_p;
 		float u = dot(d, d) / (lmr[i].w * lmr[i].w), yn = dot(nw, d) / (sqrt(dot(d, d)) + 0.25);
 		e += lmr[i].rgb * (lmb[i].w * (0.72 + 0.28 * yn) / ((1.0 + u) * sqrt(1.0 + u)));
+		if (lmr[i].w < 1.55) e += lmr[i].rgb * (lmb[i].w * 7.0 * exp(-dot(d, d) * 9.0) * max(yn, 0.0));      // mumun dibi: duvarda dar, sıcak hale
 	}
 	e *= kk;
 	IRRADIANCE = vec4(e, 1.0);

@@ -95,22 +95,28 @@ def cakil(H, a, tohum, adet, rmin, rmax, by, renkler, gom=0.45, ust=0.55):
 def kazi(o):
     """kazma izli killi toprak: üst üste binen, uzun oluklu vuruşlar; sırtları kuru ve açık, dipleri nemli"""
     ad = "kazi"; by = BOY[ad][0]; px = by/N; r = np.random.default_rng(11)
-    H = gur(1, 1, 5, 1.0)*0.006+gur(2, 5, 24, 1.2)*0.0022; yon = np.zeros_like(H); yas = np.zeros_like(H)
-    vur = []
-    for i in range(76):             # bir kazmacı durduğu yerden yan yana iner: öbek içinde yön, boy ve ara benzer, öbekler birbirini keser
-        t0 = (1 if r.random() < 0.72 else -1)*r.uniform(0.35, 1.25); L0 = 0.09+0.24*r.random()**1.3; W0 = L0*r.uniform(0.16, 0.26); c0 = r.random(2)*N; m = r.integers(2, 8); ara = W0*r.uniform(0.85, 1.7)
-        for j in range(m): ot = (j-(m-1)/2)*ara+r.normal(0, 0.25*W0); k_ = r.normal(0, 0.16*L0); vur.append((L0*r.uniform(0.75, 1.2), W0*r.uniform(0.75, 1.2), r.uniform(0.007, 0.021), t0+r.normal(0, 0.09), c0[0]+(-np.sin(t0)*ot+np.cos(t0)*k_)/px, c0[1]+(np.cos(t0)*ot+np.sin(t0)*k_)/px))
+    H = gur(1, 1, 5, 1.0)*0.007+gur(2, 5, 24, 1.2)*0.0030; yas = np.zeros_like(H)
+    # kazmanın yassı ağzıyla koparılmış sığ çanaklar: aralarında keskin ama kırık sırt (çanakların alt zarfı; basamak oluşmaz)
+    rk = np.random.default_rng(44); B = np.full_like(H, 1.0); b1, b2 = gur(42, 3, 40, 1.1)*0.011, gur(43, 3, 40, 1.1)*0.011; yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)*px
+    gx, gy = np.meshgrid(np.arange(8), np.arange(6))
+    for qx, qy in zip(((gx+rk.random(gx.shape))/8).ravel(), ((gy+rk.random(gx.shape))/6).ravel()):
+        t = rk.uniform(0.8, 1.3)*(1 if rk.random() < 0.8 else -1); dx = (xx+b1-qx*by+by/2) % by-by/2; dy = (yy+b2-qy*by+by/2) % by-by/2
+        u = dx*np.cos(t)+dy*np.sin(t); v = -dx*np.sin(t)+dy*np.cos(t); B = np.minimum(B, rk.uniform(0, 0.012)+0.42*(u*np.where(u > 0, 1.0, 0.6))**2+rk.uniform(1.0, 1.9)*v*v)
+    H += (B-B.mean())*1.0
+    y1, y2, y3 = gur(45, 14, 90, 0.9), gur(46, 14, 90, 0.9), gur(47, 30, 220, 0.6); vur = []
+    for i in range(26):             # kazmacı durduğu yerden yan yana iner: öbek içinde yön, boy ve ara benzer, öbekler birbirini keser
+        t0 = (1 if r.random() < 0.78 else -1)*r.uniform(0.75, 1.35); L0 = 0.10+0.20*r.random()**1.2; W0 = r.uniform(0.024, 0.042); c0 = r.random(2)*N; m = r.integers(2, 7); ara = W0*r.uniform(1.1, 2.6)
+        for j in range(m): ot = (j-(m-1)/2)*ara+r.normal(0, 0.35*W0); k_ = r.normal(0, 0.28*L0); vur.append((L0*r.uniform(0.55, 1.3), W0*r.uniform(0.75, 1.25), r.uniform(0.008, 0.020), t0+r.normal(0, 0.13), c0[0]+(-np.sin(t0)*ot+np.cos(t0)*k_)/px, c0[1]+(np.cos(t0)*ot+np.sin(t0)*k_)/px))
     for L, W, D, t, cx, cy in vur:
-        w = int(L/px*0.62)+3; ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); u = (xs*np.cos(t)+ys*np.sin(t))*px/L; v = (-xs*np.sin(t)+ys*np.cos(t))*px/W
-        v = v+0.25*np.sin(u*3.0+r.uniform(0, 6))
-        en = np.clip(1-(u*2)**2, 0, 1)**0.35                                        # vuruşun boyunca eni
-        ku = 1-(np.abs(v)/np.maximum(en, 1e-3))**2.2; der = np.where(u < 0, 1-(-2*u)**3, 1-(2*u)**1.5); ic = (ku > 0) & (np.abs(u) < 0.5)
-        iy = (np.arange(-w, w+1)+int(cy)) % N; ix = (np.arange(-w, w+1)+int(cx)) % N; g = np.ix_(iy, ix)
+        w = int(L/px*0.66)+3; ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); iy = (np.arange(-w, w+1)+int(cy)) % N; ix = (np.arange(-w, w+1)+int(cx)) % N; g = np.ix_(iy, ix)
+        u = (xs*np.cos(t)+ys*np.sin(t))*px/L+0.5+0.020*y1[g]; v = (-xs*np.sin(t)+ys*np.cos(t))*px/W+0.07*y2[g]+0.035*y3[g]+0.5*(u-0.5)**2*r.normal(0, 1.2)
+        en = (0.42+0.75*np.clip(u, 0, 1)**0.8)*ss(0.0, 0.05, u)                                  # sivri giriş, sona doğru açılan ağız
+        ku = 1-np.abs(v)/np.maximum(en*0.5, 1e-3); der = ss(0.0, 0.10, u)*np.clip(1-u, 0, 1)**0.7; ic = (ku > 0) & (u > 0) & (u < 1)
         if not ic.any(): continue
-        t0 = np.percentile(H[g][ic], 62); yv = t0-D*np.clip(ku, 0, 1)**0.8*np.clip(der, 0, 1); yv += 0.0011*np.sin(v*9+r.uniform(0, 6))*np.clip(ku, 0, 1)      # ucun çizdiği ince yivler
-        y0 = H[g]; kes = ic & (yv < y0); H[g] = np.where(kes, yv, y0); yas[g] = np.where(kes, 0.55*yas[g]+np.clip(ku, 0, 1)*0.6, yas[g])
-        dud = np.exp(-((np.abs(v)-1.08*en)/0.13)**2)*(np.abs(u) < 0.47)*0.0016; H[g] += np.where(kes, 0, dud*(r.random()*0.8+0.4))      # kenara yığılan ince dudak
-    H = bul(H, 0.9); kir = gur(3, 40, 300, 0.7); H += kir*0.00075+gur(4, 120, 420, 0.3)*0.00035
+        t0 = np.percentile(H[g][ic], 60); yv = t0-D*np.clip(ku*1.7, 0, 1)**0.9*der; yv += 0.0009*np.sin(v*22+r.uniform(0, 6))*np.clip(ku, 0, 1)      # ucun çizdiği ince yivler
+        y0 = H[g]; kes = ic & (yv < y0); H[g] = np.where(kes, yv, y0); yas[g] = np.where(kes, 0.55*yas[g]+np.clip(ku*1.6, 0, 1)*0.6*der, yas[g])
+        kop = ss(0.92, 1.0, u)*ss(1.16, 1.02, u)*(np.abs(v) < 0.62)*D*0.30; H[g] += np.where(kes, 0, kop*(0.5+0.5*np.clip(y3[g]+0.5, 0, 1.5)))      # ucunda kalkıp kalan parça
+    H = bul(H, 0.8); kir = gur(3, 40, 300, 0.9); H += kir*0.00080+gur(4, 90, 260, 0.6)*0.00022*ss(-0.5, 1.0, gur(48, 2, 9, 1.0))
     top = gur(5, 1, 6, 1.0); f1, f2, no = vor(6, 58, bukum=(gur(7, 6, 40, 1.)*0.004, gur(8, 6, 40, 1.)*0.004)); ufak = np.random.default_rng(9).random(58*58)[no]; kes = ss(0.012, 0.004, f1)*(ufak > 0.72)*ss(0.0, 1.0, top+0.6); H += kes*0.0035      # ufalanmış topaklar
     a = np.empty((N, N, 3), np.float32); a[:] = hx("7d5f45")
     k1 = kuytu(H, ad, ((0.012, 0.006), (0.035, 0.014))); sirt = np.clip((H-bul(H, 0.018/px))/0.006, 0, 1)
@@ -140,11 +146,12 @@ def camur(o):
     ad = "camur"; by = BOY[ad][0]; px = by/N; r = np.random.default_rng(41)
     H = gur(41, 1, 4, 1.0)*0.007+gur(42, 4, 20, 1.2)*0.003
     wx, wy = gur(48, 3, 26, 1.0), gur(49, 3, 26, 1.0)
-    for i in range(34):           # ayak izi: topuk + taban, kenarında taşmış dudak; çamur kapanıp biçimi bozmuş
-        t = r.choice([0, np.pi])+r.normal(0, 0.45)+np.pi/2*0; cx, cy = r.random(2)*N; w = int(0.20/px); ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); u = (xs*np.cos(t)+ys*np.sin(t))*px; v = (-xs*np.sin(t)+ys*np.cos(t))*px
-        g = np.ix_((np.arange(-w, w+1)+int(cy)) % N, (np.arange(-w, w+1)+int(cx)) % N); u = u+wx[g]*0.009; v = v+wy[g]*0.007
-        d1 = np.hypot((u-0.035)/0.085, (v+0.004)/0.043); d2 = np.hypot((u+0.070)/0.045, v/0.034); d = -np.log(np.exp(-d1*5)+np.exp(-d2*5))/5
-        de = r.uniform(0.004, 0.012); t0 = H[g].mean(); ic = ss(1.12, 0.62, d)*r.uniform(0.6, 1); H[g] = H[g]*(1-ic)+(0.45*H[g]+0.55*t0-de)*ic+0.30*de*np.exp(-((d-1.22)/0.24)**2)*(0.5+0.5*ss(-0.5, 0.8, wx[g]))
+    H += -0.0045*ss(0.4, 1.9, gur(50, 5, 22, 1.1))+0.0030*ss(0.6, 2.0, gur(51, 8, 40, 1.0))          # çiğnenmiş: üst üste binmiş, biçimi seçilmeyen basıklar
+    for i in range(15):           # tek tük seçilen ayak izi: kimi yarım, kimi yayılmış, boyu ve derinliği farklı
+        t = r.choice([0, np.pi])+r.normal(0, 0.55); o_ = r.uniform(0.86, 1.12); cx, cy = r.random(2)*N; w = int(0.20/px); ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); u = (xs*np.cos(t)+ys*np.sin(t))*px/o_; v = (-xs*np.sin(t)+ys*np.cos(t))*px/o_/r.uniform(0.9, 1.25)
+        g = np.ix_((np.arange(-w, w+1)+int(cy)) % N, (np.arange(-w, w+1)+int(cx)) % N); u = u+wx[g]*0.014; v = v+wy[g]*0.010
+        d1 = np.hypot((u-0.035)/0.085, (v+0.004)/0.043); d2 = np.hypot((u+0.070)/0.045, v/0.036); d = -np.log(np.exp(-d1*4)+np.exp(-d2*4))/4
+        de = r.uniform(0.002, 0.0075); t0 = H[g].mean(); sil = ss(-0.9, 0.7, wy[g]*np.cos(i)+wx[g]*np.sin(i)+r.uniform(-0.3, 0.7)); ic = ss(1.20, 0.55, d)*sil; H[g] = H[g]*(1-0.8*ic)+(0.45*H[g]+0.55*t0-de)*0.8*ic+0.22*de*np.exp(-((d-1.28)/0.26)**2)*sil
     H += gur(43, 20, 160, 1.0)*0.0011+gur(44, 120, 420, 0.4)*0.0004
     a = np.empty((N, N, 3), np.float32); a[:] = hx("5f4735"); a = kar(ss(-0.3, 1.8, gur(45, 1, 7, 1.1))*0.6, a, hx("775b43")); a = kar(ss(0.0, 1.8, gur(46, 2, 12, 1.0))*0.5, a, hx("493426")); a = kar(np.clip((H-bul(H, 0.02/px))/0.005, 0, 1)*0.45, a, hx("8f7255"))
     yuk = nor(bul(H, 4)); a = kar(ss(-0.2, -1.8, yuk)*0.45, a, hx("3d2b1f"))

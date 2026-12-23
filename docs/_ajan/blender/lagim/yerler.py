@@ -30,7 +30,7 @@ def son(A, cevre=(), mes=0.35, orn=64, guc=1.0): return kapanma(A.dizi(), cevre,
 @parca("mum_civi")
 def _mc(ad, orn):
     """direğe çakılmış demir mumluk: kök direğin yüzünde, +z yönüne çıkar. Alev dibi (0; 0,142; 0,105)"""
-    A = Ag(); kare = lambda s: np.array([(s, -s), (s, s), (-s, s), (-s, -s)]); y = [(0, 0.006, -0.05), (0, 0.004, 0.0), (0, 0.0, 0.05), (0, 0.003, 0.092), (0, 0.016, 0.104)]; supur(A, np.array(y), np.array([kare(s) for s in (0.004, 0.0065, 0.0065, 0.0055, 0.0045)]), "demir", 0.40, uc="ayni")
+    A = Ag(); kare = lambda s: np.array([(s, -s), (s, s), (-s, s), (-s, -s)]); y = [(0, 0.012, -0.21), (0, 0.004, 0.0), (0, 0.0, 0.05), (0, 0.003, 0.092), (0, 0.016, 0.104)]; supur(A, np.array(y), np.array([kare(s) for s in (0.004, 0.0065, 0.0065, 0.0055, 0.0045)]), "demir", 0.40, uc="ayni")
     torna(A, [(0.0005, 0.010), (0.020, 0.012), (0.034, 0.018), (0.036, 0.0225), (0.033, 0.0215), (0.018, 0.017), (0.0005, 0.016)], "demir", 5, k=14, ton=0.42, boz=0.05, t=(0, 0.004, 0.105)); torna(A, [(0.024, 0.0), (0.022, 0.005), (0.0005, 0.007)], "demir", 6, k=8, ton=0.45, boz=0.1, M=_yon((0, 0, 1)), t=(0, 0.004, 0.0))
     mum(A, (0, 0.020, 0.105), 0.0145, 0.108, 3); return son(A, orn=orn, mes=0.10)
 
@@ -88,41 +88,45 @@ def ip(A, yol, r0=0.011, tohum=1, ton=0.62, adim=0.03):
 
 
 # ------------------------------------------------------------------ 10L giriş kuyusu (kök dünya 0; z 0 … 2,85, y 0 … 5,6)
-def kuyu():
-    r = R(501); A = Ag(); g = Gur(501); Y1 = 5.6; xk, z1 = 1.24, 2.87
-    toprak_duvar(A, (xk, -0.02), (xk, z1), 0, Y1, 0.17, 502, ust_kat=5.0); toprak_duvar(A, (xk, z1), (-xk, z1), 0, Y1, 0.17, 503, ust_kat=5.0); toprak_duvar(A, (-xk, z1), (-xk, -0.02), 0, Y1, 0.17, 504, ust_kat=5.0)
+def kuyu(dz=0.0, th=0, su=(-0.62, 0.55, 0.40, 0.30), yonga_n=18):
+    r = R(501+th); A = Ag(); g = Gur(501+th); Y1 = 5.6; xk, z1 = 1.24, 2.87+dz
+    toprak_duvar(A, (xk, -0.02), (xk, z1), 0, Y1, 0.17, 502+th, ust_kat=5.0); toprak_duvar(A, (xk, z1), (-xk, z1), 0, Y1, 0.17, 503+th, ust_kat=5.0); toprak_duvar(A, (-xk, z1), (-xk, -0.02), 0, Y1, 0.17, 504+th, ust_kat=5.0)
     # ön yüz: tünel kesitinden dik dörtgene
     K = K_.KES; us = np.flatnonzero(K[:, 1] > 1.55); ic = K[us]; n = len(ic); t = np.linspace(0, 1, n); s_ = np.interp(t, [0, 0.36, 0.64, 1], [0, 1, 2, 3]); dis = np.stack([np.interp(s_, [0, 1, 2, 3], [1.30, 1.30, -1.30, -1.30]), np.interp(s_, [0, 1, 2, 3], [1.55, Y1, Y1, 1.55])], -1); m = 16; q = np.linspace(0, 1, m)[:, None, None]**1.3; P2 = ic[None]*(1-q)+dis[None]*q; P = np.concatenate([P2, np.zeros(P2.shape[:2]+(1,))], -1); e = 0.06*g(P, 1.1, 2)+0.03*g(P+4, 3.1, 2); e = e*ss(0, 0.15, q[..., 0]); P[..., 2] = 0.02+e; gs = Gur(900); tt = np.where(P[..., 1] > 2.6, 0.44+0.10*g(P, 0.8, 2), K_.tabaka(P[..., 0], P[..., 1], P[..., 2]*0, gs)); tt = np.where(P[..., 1] > 4.75, 0.36, tt); k = np.maximum(0.62*ss(0.05, 0.75, g(P+31, 1.1, 2)+0.2), ss(4.5, 5.0, P[..., 1])); levha(A, P, None, k, 1, tt, 0.25, uv=P[..., :2], ters=False, ad="on")
-    zemin(A, -1.32, 1.32, -0.01, 2.95, 0.11, 505, su=[(-0.62, 0.55, 0.40, 0.30)], yuk=lambda X, Z, H: H*ss(0.0, 0.35, Z)-0.010*np.exp(-(X/0.32)**2)*ss(0.4, 0.0, Z)+0.10*np.exp(-(np.abs(X)-1.30)**2/0.012)+0.10*np.exp(-(Z-2.92)**2/0.012))
+    zemin(A, -1.32, 1.32, -0.01, 2.95+dz, 0.11, 505+th, su=[su], yuk=lambda X, Z, H: H*ss(0.0, 0.35, Z)-0.010*np.exp(-(X/0.32)**2)*ss(0.4, 0.0, Z)+0.10*np.exp(-(np.abs(X)-1.30)**2/0.012)+0.10*np.exp(-(Z-2.92-dz)**2/0.012))
     T = 0.20; tn = lambda: T+r.uniform(-0.08, 0.12)
     # ağız çerçevesi: kalın dörtköşe direk ve başlık, üstünde yastık kiriş
-    for sx in (-1, 1): kalas(A, (sx*1.075, -0.03, 0.115), (sx*1.055, 2.24, 0.105), 0.19, 0.17, 510+sx, ton=tn(), kir=lambda Q: 0.75*ss(0.5, 0.0, Q[:, 1])+0.22, nem=0.3, pah=0.016, dalga=0.010, ust=(0, 0, 1))
-    kalas(A, (-1.30, 2.345, 0.115), (1.30, 2.335, 0.12), 0.205, 0.20, 513, ton=tn()+0.05, kir=0.25, nem=0.2, pah=0.018, dalga=0.012, egri=-0.012)
-    for sx in (-1, 1): kama(A, (sx*0.86, 2.232, 0.20), (0, 0, -1), 0.16, 0.06, 0.045, 520+sx, 0.45); civi(A, (sx*1.06, 2.335, 0.222), (0, 0, 1), r, 0.017); civi(A, (sx*1.00, 2.375, 0.222), (0, 0, 1), r, 0.015)
+    for sx in (-1, 1): kalas(A, (sx*1.075, -0.03, 0.115), (sx*1.055, 2.24, 0.105), 0.19, 0.17, 510+th+sx, ton=tn(), kir=lambda Q: 0.75*ss(0.5, 0.0, Q[:, 1])+0.22, nem=0.3, pah=0.016, dalga=0.010, ust=(0, 0, 1))
+    kalas(A, (-1.30, 2.345, 0.115), (1.30, 2.335, 0.12), 0.205, 0.20, 513+th, ton=tn()+0.05, kir=0.25, nem=0.2, pah=0.018, dalga=0.012, egri=-0.012)
+    for sx in (-1, 1): kama(A, (sx*0.86, 2.232, 0.20), (0, 0, -1), 0.16, 0.06, 0.045, 520+th+sx, 0.45); civi(A, (sx*1.06, 2.335, 0.222), (0, 0, 1), r, 0.017); civi(A, (sx*1.00, 2.375, 0.222), (0, 0, 1), r, 0.015)
     x = -1.18
-    while x < 1.12: en = r.uniform(0.17, 0.26); tahta(A, (x+en/2, 2.42, 0.055+r.normal(0, 0.006)), (x+en/2+r.normal(0, 0.015), 3.36+r.uniform(-0.05, 0.22), 0.060), en, 0.030, 530+int(x*50), tn(), ust=(0, 0, 1)); x += en+r.uniform(0.008, 0.05)
+    while x < 1.12: en = r.uniform(0.17, 0.26); tahta(A, (x+en/2, 2.42, 0.055+r.normal(0, 0.006)), (x+en/2+r.normal(0, 0.015), 3.36+r.uniform(-0.05, 0.22), 0.060), en, 0.030, 530+th+int(x*50), tn(), ust=(0, 0, 1)); x += en+r.uniform(0.008, 0.05)
     # köşe dikmeleri ve kuşaklar
     for sx in (-1, 1):
-        kalas(A, (sx*1.09, -0.03, 2.70), (sx*1.09, 5.55, 2.70), 0.13, 0.13, 540+sx, ton=tn(), kir=lambda Q: 0.6*ss(0.5, 0, Q[:, 1])+0.25, pah=0.014, dalga=0.010, n=9, sade=True); kalas(A, (sx*1.09, 2.50, 0.14), (sx*1.09, 5.55, 0.14), 0.13, 0.13, 543+sx, ton=tn(), kir=0.25, pah=0.014, n=9, sade=True)
-        for i, y in enumerate((1.18, 2.52, 3.90, 5.30)): kalas(A, (sx*1.095, y+r.normal(0, 0.02), 0.05 if i else 0.20), (sx*1.095, y+r.normal(0, 0.02), 2.86), 0.12, 0.125, 550+i*3+sx, ton=tn(), kir=0.25, pah=0.014, dalga=0.010, n=8, sade=True)
+        kalas(A, (sx*1.09, -0.03, 2.70+dz), (sx*1.09, 5.55, 2.70+dz), 0.13, 0.13, 540+th+sx, ton=tn(), kir=lambda Q: 0.6*ss(0.5, 0, Q[:, 1])+0.25, pah=0.014, dalga=0.010, n=9, sade=True); kalas(A, (sx*1.09, 2.50, 0.14), (sx*1.09, 5.55, 0.14), 0.13, 0.13, 543+th+sx, ton=tn(), kir=0.25, pah=0.014, n=9, sade=True)
+        for i, y in enumerate((1.18, 2.52, 3.90, 5.30)): kalas(A, (sx*1.095, y+r.normal(0, 0.02), 0.05 if i else 0.20), (sx*1.095, y+r.normal(0, 0.02), 2.86+dz), 0.12, 0.125, 550+th+i*3+sx, ton=tn(), kir=0.25, pah=0.014, dalga=0.010, n=8, sade=True)
         # kaplama tahtaları: kuşakların arkasında, dik; boşluklardan toprak görünür
         z = 0.14
-        while z < 2.72:
+        while z < 2.72+dz:
             en = r.uniform(0.15, 0.25)
-            if r.random() < 0.90: tahta(A, (sx*1.178, r.uniform(0.0, 0.05), z+en/2), (sx*1.172, 2.44+r.uniform(-0.06, 0.12), z+en/2+r.normal(0, 0.015)), en, 0.028, 560+int(z*40)+sx*500, tn(), kir=lambda Q: 0.30+0.55*ss(0.55, 0.0, Q[:, 1]), nem=0.3, ust=(1, 0, 0), n=4)
-            if r.random() < 0.8: tahta(A, (sx*1.178, 2.60, z+en/2), (sx*1.176, 5.35+r.uniform(-0.3, 0.1), z+en/2), en, 0.028, 760+int(z*40)+sx*500, tn(), ust=(1, 0, 0), n=2)
+            if r.random() < 0.90: tahta(A, (sx*1.178, r.uniform(0.0, 0.05), z+en/2), (sx*1.172, 2.44+r.uniform(-0.06, 0.12), z+en/2+r.normal(0, 0.015)), en, 0.028, 560+th+int(z*40)+sx*500, tn(), kir=lambda Q: 0.30+0.55*ss(0.55, 0.0, Q[:, 1]), nem=0.3, ust=(1, 0, 0), n=4)
+            if r.random() < 0.8: tahta(A, (sx*1.178, 2.60, z+en/2), (sx*1.176, 5.35+r.uniform(-0.3, 0.1), z+en/2), en, 0.028, 760+th+int(z*40)+sx*500, tn(), ust=(1, 0, 0), n=2)
             z += en+r.uniform(0.012, 0.075)
     x = -1.1
-    while x < 1.05: en = r.uniform(0.16, 0.25); tahta(A, (x+en/2, 0.02, 2.80), (x+en/2, 2.46+r.uniform(-0.05, 0.12), 2.80), en, 0.028, 960+int(x*40), tn(), kir=lambda Q: 0.30+0.5*ss(0.5, 0, Q[:, 1]), ust=(0, 0, 1)); tahta(A, (x+en/2, 2.60, 2.80), (x+en/2, 5.3+r.uniform(-0.3, 0.1), 2.80), en, 0.028, 1060+int(x*40), tn(), ust=(0, 0, 1), n=2); x += en+r.uniform(0.012, 0.07)
-    for i, y in enumerate((1.18, 2.52, 3.90, 5.30)): kalas(A, (-1.16, y+0.06, 2.725), (1.16, y+0.06, 2.725), 0.12, 0.12, 570+i, ton=tn(), kir=0.25, pah=0.014, n=6, sade=True)
+    while x < 1.05: en = r.uniform(0.16, 0.25); tahta(A, (x+en/2, 0.02, 2.80+dz), (x+en/2, 2.46+r.uniform(-0.05, 0.12), 2.80+dz), en, 0.028, 960+th+int(x*40), tn(), kir=lambda Q: 0.30+0.5*ss(0.5, 0, Q[:, 1]), ust=(0, 0, 1)); tahta(A, (x+en/2, 2.60, 2.80+dz), (x+en/2, 5.3+r.uniform(-0.3, 0.1), 2.80+dz), en, 0.028, 1060+th+int(x*40), tn(), ust=(0, 0, 1), n=2); x += en+r.uniform(0.012, 0.07)
+    for i, y in enumerate((1.18, 2.52, 3.90, 5.30)): kalas(A, (-1.16, y+0.06, 2.725+dz), (1.16, y+0.06, 2.725+dz), 0.12, 0.12, 570+th+i, ton=tn(), kir=0.25, pah=0.014, n=6, sade=True)
     # makara kirişi ve ağız kenarı
-    tomruk(A, (-1.5, 5.52, 1.12), (1.5, 5.56, 1.12), 0.085, 0.08, 580, kabuk=0.0, ton=0.25, k=11, n=9)
-    for z in (0.02, 2.86): kalas(A, (-1.45, 5.62, z), (1.45, 5.62, z), 0.20, 0.13, 590+int(z), ton=0.25, n=6, sade=True, pah=0.016)
+    tomruk(A, (-1.5, 5.52, 1.12), (1.5, 5.56, 1.12), 0.085, 0.08, 580+th, kabuk=0.0, ton=0.25, k=11, n=9)
+    for z in (0.02, 2.86+dz): kalas(A, (-1.45, 5.62, z), (1.45, 5.62, z), 0.20, 0.13, 590+th+int(z), ton=0.25, n=6, sade=True, pah=0.016)
     # dipte moloz, talaş
-    tas_sac(A, r, lambda: (r.choice([-1, 1])*r.uniform(0.80, 1.08), r.uniform(0.3, 2.6), 0.03), 26, 0.025, 0.12, 600)
-    for i in range(18): yonga(A, (r.normal(0.3, 0.4), 0.014, r.uniform(0.3, 1.6)), r, 640+i, 0.72)
+    def dip():          # kişilerin bastığı yer (0,8; 0,6) ve (∓0,55; 2,75) temiz
+        while True:
+            x, z = r.choice([-1, 1])*r.uniform(0.86, 1.10), r.uniform(0.3, 2.6+dz)
+            if min(np.hypot(x-0.8, z-0.6), np.hypot(abs(x)-0.55, z-2.75)) > 0.46: return x, z, 0.03
+    tas_sac(A, r, dip, 26, 0.025, 0.12, 600+th)
+    for i in range(yonga_n): yonga(A, (r.normal(0.3, 0.4), 0.014, r.uniform(0.3, 1.6)), r, 640+th+i, 0.72)
     for i in range(8):          # ağızdan sarkan kökler
-        x, z = r.uniform(-1.1, 1.1), r.choice([0.10, 2.78]); p = np.array([x, r.uniform(4.7, 5.4), z]); q = [p]; d = np.array([0, -1, 0.]); L = r.uniform(0.3, 0.9)
+        x, z = r.uniform(-1.1, 1.1), r.choice([0.10, 2.78+dz]); p = np.array([x, r.uniform(4.7, 5.4), z]); q = [p]; d = np.array([0, -1, 0.]); L = r.uniform(0.3, 0.9)
         for t in range(8): d = birim(d+r.normal(0, 0.28, 3)+np.array([0, -0.3, 0])); q.append(q[-1]+d*L/8)
         cubuk(A, np.array(q), 0.008*np.linspace(1, 0.2, 9), "kabuk", 5, ton=0.3)
     return A
@@ -138,9 +142,9 @@ def _me(ad, orn):
     for s in (-1, 1): tomruk(A, (0, -0.02, s*0.225), (dx, H, s*0.20), 0.034, 0.028, 702+s, kabuk=0.35, ton=0.28, k=8, n=16, egri=0.03, kir=lambda Q: 0.7*ss(0.5, 0, Q[:, 1])+0.1, yontma=0.6)
     y = 0.30; i = 0
     while y < H-0.2:
-        f = y/H*dx; w = 0.265; tomruk(A, (f-0.012, y+r.normal(0, 0.008), -w), (f-0.012, y+r.normal(0, 0.008), w), 0.019, 0.018, 710+i, kabuk=0.0, ton=0.42+r.uniform(-0.05, 0.1), k=7, n=4, egri=0.006, budak=1, kir=0.25)
+        f = y/H*dx; w = 0.250; tomruk(A, (f-0.012, y+r.normal(0, 0.008), -w), (f-0.012, y+r.normal(0, 0.008), w), 0.019, 0.018, 710+i, kabuk=0.0, ton=0.42+r.uniform(-0.05, 0.1), k=7, n=4, egri=0.006, budak=1, kir=0.25)
         for s in (-1, 1):
-            t = np.linspace(0, 3.0*2*np.pi, 26); c = np.array([f, y, s*0.222]); ip(A, c+np.stack([0.038*np.cos(t), (t/t[-1]-0.5)*0.045+0.012*np.sin(t*1.5), 0.034*np.sin(t)], -1), 0.0060, 1, adim=0.05) if y < 3.2 else None
+            t = np.linspace(0, 3.0*2*np.pi, 26); c = np.array([f, y, s*0.222]); ip(A, c+np.stack([0.038*np.cos(t), (t/t[-1]-0.5)*0.050+0.014*np.sin(t*1.5), 0.037*np.sin(t)], -1), 0.0078, 1, adim=0.045) if y < 3.2 else None
         y += r.uniform(0.29, 0.33); i += 1
     return son(A, orn=orn, mes=0.25)
 
@@ -187,3 +191,4 @@ def _al(ad, orn):
     """duvara dayalı kazma ve kürek. Kök yerde; +x duvar (0,12 m ötede)"""
     A = Ag(); kazma(A, (0.0, 0.0, 0.10), don((0, 0, 1), -7)@don((1, 0, 0), 4)@don((0, 1, 0), 78)); kurek(A, (-0.02, 0.0, -0.16), don((0, 0, 1), -6)@don((1, 0, 0), -5)@don((0, 1, 0), -96)); return son(A, orn=orn, mes=0.2)
 import odalar      # karşı oda, sorgu odası, sofra
+import osm      # 21 ve 21o: kuyu, gedik, barut, sorgu odası, çöküntü

@@ -10,12 +10,14 @@ extends Node3D
 ##   10L'de toprağı dinleyip karşı lağımı duyan Tolga (ch10l_heard) sesi bu kez Dragan'dan önce duyar.
 ##   --autotest[=smoke|lose|ear]   (varsayılan: 21O.1)
 
+const Lagim := preload("res://scripts/level/lagim_kit.gd")
 const SEG := 2.5
 const GOAL := 6
 const DIG_TIME := 1.4
 const ESCAPE_TIME := 14.0
 const RAID_AT := 3                 # yarı yolda yan duvardan karşı lağımcılar dalar
 
+var _lk: Lagim                     # lağım kiti (null: model yok, eski kaba görünüş)
 var player: Player
 var hud: Hud
 var dragan: Person
@@ -64,7 +66,11 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	GModel.on_yukle(["duvar_kandili2", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	if Lagim.var_mi():
+		_lk = Lagim.new()
+		add_child(_lk)
+	else:
+		GModel.on_yukle(["duvar_kandili2", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -79,6 +85,32 @@ func _build() -> void:
 	env.glow_enabled = true
 	we.environment = env
 	add_child(we)
+	if _lk:
+		_lk.ortam(env)
+		Lagim.kati(self, Vector3(3.0, 0.2, 4.0), Vector3(0, -0.1, 2.0))
+		Lagim.kati(self, Vector3(3.0, 3.0, 0.3), Vector3(0, 1.5, 4.0))
+		for sx: float in [-1.0, 1.0]:
+			Lagim.kati(self, Vector3(0.3, 3.0, 4.0), Vector3(sx * 1.35, 1.5, 2.0))
+		_lk.osm_kur(self)
+	else:
+		_kuyu_eski()
+	for i in GOAL + 3:
+		_segment(i)
+	face = Node3D.new()
+	add_child(face)
+	if _lk:
+		Lagim.kati(face, Vector3(2.4, 2.4, 0.4), Vector3(0, 1.1, 0))
+		_lk.yuz_kur(face, true)
+	else:
+		Props.set_pattern(Props.solid(face, Vector3(2.4, 2.4, 0.4), Vector3(0, 1.1, 0), Color.WHITE), Color("5a4430"), "plaster")
+	Props.interactable(face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
+	_place_face()
+	Props.interactable(self, "supports", Vector3(1.2, 1.2, 1.2), Vector3(1.0, 0.6, 2.4))
+	_kisiler()
+
+
+## Lağım kiti yoksa kurulan kaba kuyu ve eşyası
+func _kuyu_eski() -> void:
 	# Giriş kuyusu (gün ışığı sızar) ve ilk bölüm
 	# 0.99.136: kuyu tabanı ilk dilimin başladığı z 0'da biter (eskiden z −1'e uzanıp dilim tabanıyla üst üste biniyordu;
 	# dilim tabanı G26b'de moloz dokulu olunca ZFIGHT). Doku dilimle aynı.
@@ -97,22 +129,17 @@ func _build() -> void:
 	sun.light_color = Color("fff0d0")
 	add_child(sun)
 	Props.box(self, Vector3(1.4, 4.0, 1.4), Vector3(0, 4.6, 2.5), Color("ffe8b0"), Vector3.ZERO, 0.8)
-	for i in GOAL + 3:
-		_segment(i)
-	face = Node3D.new()
-	add_child(face)
-	Props.set_pattern(Props.solid(face, Vector3(2.4, 2.4, 0.4), Vector3(0, 1.1, 0), Color.WHITE), Color("5a4430"), "plaster")
-	Props.interactable(face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
-	_place_face()
 	# Destek direkleri yığını
 	for i in 4:
 		Props.cyl(self, 0.08, 2.2, Vector3(1.0, 0.3 + i * 0.17, 2.4 - i * 0.1), Color("6a4a2c"), Vector3(0, 0, 90), 5)
-	Props.interactable(self, "supports", Vector3(1.2, 1.2, 1.2), Vector3(1.0, 0.6, 2.4))
 	# G26: giriş kuyusunda lağımcı eşyası (duvar diplerinde; oyuncunun ve Zağanos'un yeri açık)
 	GModel.koy(self, "lagim_kazma_kurek", Vector3(0.95, 0, 3.45), -90.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"})
 	GModel.koy(self, "lagim_toprak_sepeti", Vector3(0.9, 0, 0.55), 20.0, {"uyum": "boy", "boy": 0.5, "kat": "bitki"})
 	GModel.koy(self, "lagim_su_kovasi", Vector3(-0.92, 0, 0.7), 60.0, {"uyum": "boy", "boy": 0.45, "kat": "ahsap"})
 	# G26b: turuncu şekilsiz toprak yığını modeli çıktı (DÜZELTME 14; "turuncu topak")
+
+
+func _kisiler() -> void:
 	dragan = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
 		"hair": Color("4a3a2a"), "apron": Color("4a3a2a"), "skin": Color("c89070")})
 	dragan.set_meta("spk", "SPK_MINER")
@@ -138,6 +165,13 @@ func _build() -> void:
 
 func _segment(i: int) -> void:
 	var z := -SEG * (i + 0.5)
+	if _lk:
+		Lagim.kati(self, Vector3(2.6, 0.2, SEG), Vector3(0, -0.1, z))
+		Lagim.kati(self, Vector3(2.6, 0.2, SEG), Vector3(0, 2.3, z))
+		for sx: float in [-1.2, 1.2]:
+			Lagim.kati(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z))
+		_lk.osm_dilim(self, i, SEG, i % 2 == 0 and i < GOAL)
+		return
 	# G26b (DÜZELTME 22): tek üslup: taban ve duvarlar kazılmış moloz toprak ("rubble"), tavan kalasları ahşap
 	# dokulu (düz kutu kalaslar)
 	var tb := Props.solid(self, Vector3(2.6, 0.2, SEG), Vector3(0, -0.1, z), Color("4a3828"))
@@ -175,7 +209,9 @@ func _support(i: int) -> void:
 	var s := Node3D.new()
 	add_child(s)
 	# G26: ahşap destek çerçevesi modeli (iki dikme + başlık; tünelin enine)
-	if GModel.koy(s, "lagim_destek_cercevesi", Vector3(0, 0, z), 90.0, {"ayak": Vector2(2.3, 0.4), "boy": 2.25, "kat": "ahsap"}) == null:
+	if _lk:
+		_lk.destek_kur(s, i, z, true, true)
+	elif GModel.koy(s, "lagim_destek_cercevesi", Vector3(0, 0, z), 90.0, {"ayak": Vector2(2.3, 0.4), "boy": 2.25, "kat": "ahsap"}) == null:
 		for sx: float in [-1.0, 1.0]:
 			Props.cyl(s, 0.08, 2.2, Vector3(sx, 1.1, z), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(s, Vector3(2.2, 0.16, 0.16), Vector3(0, 2.15, z), Color("6a4a2c"))
@@ -315,8 +351,11 @@ func _raid() -> void:
 	Audio.sfx("cave_in", -6.0, 1.2)
 	Vfx.dust(self, hole, 1.0)
 	# Yan duvarda açıklık (kopan parça, koyu boşluk): karşı lağımcılar oradan girer
-	Props.box(self, Vector3(0.1, 1.5, 1.5), Vector3(-1.19, 1.0, fz + 2.2), Color("0e0a08"))
-	Props.box(self, Vector3(0.7, 0.35, 1.3), Vector3(-0.85, 0.18, fz + 2.2), Color("6a5a48"))
+	if _lk:
+		_lk.gedik_ac(self)
+	else:
+		Props.box(self, Vector3(0.1, 1.5, 1.5), Vector3(-1.19, 1.0, fz + 2.2), Color("0e0a08"))
+		Props.box(self, Vector3(0.7, 0.35, 1.3), Vector3(-0.85, 0.18, fz + 2.2), Color("6a5a48"))
 	Fx.trauma(0.4)
 	player.face(dragan.global_position + Vector3(0, 1.5, 0))     # bağıran Dragan kadrajda (arkada kalıyordu)
 	await hud.say("SPK_MINER", "D21O_D_RAID")
@@ -382,6 +421,8 @@ func _breach() -> void:
 	Audio.sfx("land_thud", 0.0, 0.7)
 	Vfx.dust(self, face.global_position + Vector3(0, 1.2, 0.3), 1.2)
 	face.visible = false
+	if _lk:
+		_lk.osm_agiz(self, face.position.z)
 	for c in face.get_children():
 		if c is StaticBody3D:
 			c.queue_free()
@@ -528,6 +569,8 @@ var _wave_t := 0.0
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _lk:
+		_lk.osm_guncelle(self)
 	for i in _lights.size():
 		(_lights[i] as OmniLight3D).light_energy = 1.2 + sin(_t * 7.0 + i) * 0.15
 	if phase == "escape":

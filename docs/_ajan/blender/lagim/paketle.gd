@@ -31,7 +31,7 @@ func _init() -> void:
 		d[Mesh.ARRAY_COLOR] = r
 		d[Mesh.ARRAY_INDEX] = ix
 		var im := ImporterMesh.new()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, d)
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, d, [], {}, null, k, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)      # 16 bitlik konum ve uv: yarı boy
 		if t > 1500:                  # uzakta seyrelen ağ (kenar köşeleri kilitli: dilim ekleri açılmaz)
 			im.generate_lods(25.0, 60.0, [])
 		var lod := ""

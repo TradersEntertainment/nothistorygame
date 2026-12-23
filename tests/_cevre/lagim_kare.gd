@@ -35,7 +35,7 @@ func _ready() -> void:
 		await _on_l()
 	if _ister(["osmanli", "osm_giris", "osm_yuz", "osm_baskin"]):
 		await _yirmibir_o()
-	if _ister(["sorgu", "karsi_lagim", "acilis", "sorgu_masa"]):
+	if _ister(["sorgu", "karsi_lagim", "lagim_acik", "sorgu_masa"]):
 		await _yirmibir()
 	get_tree().quit()
 
@@ -93,7 +93,7 @@ func _kare(ad: String, p: Vector3, b: Vector3, kok := Vector3.ZERO) -> void:
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
 	im.save_png("%s/%s.png" % [out, ad])
-	print("KARE %s cizim=%d ucgen=%d nesne=%d" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+	print("KARE %s sn=%.0f cizim=%d ucgen=%d nesne=%d" % [ad, Time.get_ticks_msec() * 0.001, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
 
 
@@ -172,6 +172,9 @@ func _yirmibir_o() -> void:
 	var fz: float = bol.face.position.z
 	bol.player.global_position = Vector3(-0.2, 0.05, fz + 2.6)
 	await _kare("osm_yuz", Vector3(-0.2, GOZ, fz + 2.6), Vector3(0.1, 1.2, fz))
+	if bol.get("_lk") and _ister(["osm_baskin"]):
+		bol._lk.gedik_ac(bol)
+		await _kare("osm_baskin", Vector3(0.5, GOZ, -6.6), Vector3(-1.1, 1.0, -8.7))
 
 
 # ---------------------------------------------------------------- 21
@@ -184,11 +187,20 @@ func _yirmibir() -> void:
 	e.ambient_light_energy = 0.12
 	bol.walls.moon.light_energy = 0.0
 	bol.phase = "tunnel"
+	if bol.get("_lk"):
+		bol._lk.yer_alti(bol)
 	bol.player.global_position = t + Vector3(0, 0.05, 1.5)
 	bol.grant.global_position = t + Vector3(0.5, 0, -0.7)
 	bol.grant.look_target = bol.player
 	bol._give_candle()
 	await _kare("karsi_lagim", Vector3(0, GOZ, 1.5), Vector3(0, 1.2, -16.0), t)
+	if bol.get("_lk") and _ister(["lagim_acik"]):
+		bol._face.visible = false
+		bol._lk.agiz_kur(bol, bol._face.global_position, true)
+		bol.player.global_position = t + Vector3(-0.3, 0.05, -15.2)
+		bol.miner.visible = true
+		bol.miner.global_position = t + Vector3(0.2, 0, -17.4)
+		await _kare("lagim_acik", Vector3(-0.3, GOZ, -14.6), Vector3(0.2, 1.2, -20.0), t)
 	bol._drop_candle()
 	bol._build_capture_room()
 	for l in bol._tunnel_lights:

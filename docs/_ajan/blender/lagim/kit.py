@@ -54,10 +54,10 @@ def dilim(tohum, tas_n=13, moloz=1.0, su=0.0, yol=0, kok=3, damla=1):
     fN = A.n[0]; dv = np.flatnonzero((np.abs(f[:, 2]+SEG/2) < 0.86) & (f[:, 1] > 0.12) & (f[:, 1] < 2.35))
     def yer_sec(olas): p = np.exp(-((f[dv, 1]-0.98)/0.22)**2)+olas; return dv[r.choice(len(dv), p=p/p.sum())]
     for i in range(tas_n):
-        v = yer_sec(0.22); b = 0.05+0.17*r.random()**2.2; boy = np.array([b*r.uniform(0.9, 1.3), b*r.uniform(0.6, 0.95), b*r.uniform(0.9, 1.4)]); c = f[v]-fN[v]*b*r.uniform(0.10, 0.26); gir = lambda Q, v=v, b=b: ss(0.30*b, -0.02, (Q-f[v])@fN[v])*0.95
-        tas(A, boy, tohum*100+i, c, don(r.normal(size=3), r.uniform(-24, 24)), ton=r.uniform(0.25, 0.72), nem=0.25*r.random(), kir=gir, bol=3 if b < 0.09 else (4 if b < 0.14 else 5), kup=r.choice([0, 0, 0.5]), gur=0.03)
+        v = yer_sec(0.22); b = 0.05+0.17*r.random()**2.2; boy = np.array([b*r.uniform(0.9, 1.3), b*r.uniform(0.6, 0.95), b*r.uniform(0.9, 1.4)]); c = f[v]-fN[v]*b*r.uniform(0.18, 0.34); gir = lambda Q, v=v, b=b: ss(0.20*b, -0.02, (Q-f[v])@fN[v])*0.95
+        tas(A, boy, tohum*100+i, c, don(r.normal(size=3), r.uniform(-24, 24)), ton=r.uniform(0.25, 0.72), nem=0.25*r.random(), kir=gir, bol=3 if b < 0.09 else (4 if b < 0.14 else 5), kup=0.0, yuz=10, yum=0.065, gur=0.03)
     for i in range(5):          # tuğla kırığı: surun dibinde Bizans molozu
-        v = yer_sec(0.6); b = r.uniform(0.07, 0.13); gir = lambda Q, v=v: ss(0.030, -0.01, (Q-f[v])@fN[v])*0.9; tas(A, (b*1.5, 0.036, b*1.1), tohum*200+i, f[v]-fN[v]*0.022, don((0, 0, 1), r.normal(0, 14))@don((0, 1, 0), r.uniform(-60, 60)), ton=0.97, kir=gir, bol=4, kup=1.0, yuz=4, yum=0.045, gur=0.035)
+        v = yer_sec(0.6); b = r.uniform(0.07, 0.13); gir = lambda Q, v=v: ss(0.030, -0.01, (Q-f[v])@fN[v])*0.9; tas(A, (b*1.5, 0.036, b*1.1), tohum*200+i, f[v]-fN[v]*b*0.52, don((0, 0, 1), r.normal(0, 22))@don((0, 1, 0), r.uniform(-60, 60)), ton=0.97, kir=gir, bol=4, kup=1.0, yuz=4, yum=0.045, gur=0.035)
     # kökler: tavandan ve üst köşeden sarkar
     for i in range(kok):
         v = dv[r.choice(np.flatnonzero(f[dv, 1] > 1.95))]; p = f[v]+np.array([0, 0.04, 0]); L = r.uniform(0.18, 0.55); n = 9; q = [p]; d = np.array([r.normal(0, 0.5), -1, r.normal(0, 0.5)])
@@ -94,21 +94,24 @@ def destek(tohum, yeni=False, payanda=True, egik=0.0):
         A = Y[0]      # başlık altı yastık ve sıkıştırma takozları
         kalas(A, (sx*1.045-0.17, 2.262, 0), (sx*1.045+0.12, 2.266, 0), 0.19, 0.045, tohum*6+sx, ton=tn(), kir=0.05, pah=0.008)
         for q in (-1, 1): p = np.array([sx*(1.045)+r.normal(0, 0.02), 2.262, q*0.105]); kama(A, p, (0, 0, -q), 0.15, 0.055, 0.040, tohum*8+sx*2+q, tn()+0.08)
-        if payanda: tomruk(A, (sx*1.035, 1.84+r.normal(0, 0.02), 0.0), (sx*0.60, 2.275, 0.0), 0.047, 0.043, tohum*9+sx, kabuk=0.0 if yeni else 0.4, ton=tn(), k=10, budak=1, egri=0.006, yontma=1.0)
+        if payanda: tomruk(A, (sx*1.045, 2.02+r.normal(0, 0.01), 0.0), (sx*0.76, 2.285, 0.0), 0.050, 0.046, tohum*9+sx, kabuk=0.0 if yeni else 0.4, ton=tn(), k=10, budak=1, egri=0.006, yontma=1.0)
         # dövme çivi başları
         for q in range(2): civi(A, (sx*(1.02-0.10*q), 2.352+0.03*q, 0.100), (0, 0.1, 1), r)
-        civi(A, (sx*0.99, 1.86, 0.047), (0, 0, 1), r)
+        civi(A, (sx*0.985, 2.075, 0.050), (0, 0, 1), r)
     A = Y[0]
     # başlık: yontulmuş meşe, iki ucu taşkın
     tomruk(A, (-1.215, 2.355, 0.0), (1.215, 2.362, 0.0), 0.092, 0.088, tohum*11, kabuk=0.0 if yeni else 0.25, ton=tn()+0.03, kir=0.0 if yeni else 0.15, k=13, budak=3, egri=0.018, yontma=1.5)
-    # tavan tahtaları: başlığın üstünden iki yana, arası açık; uçları eşit değil
-    x = -1.02
-    while x < 0.95:
-        en = r.uniform(0.17, 0.27); L0, L1 = r.uniform(0.80, 0.97), r.uniform(0.80, 0.97); y = 2.468+r.normal(0, 0.005); yy = 0.012*r.normal(); kalas(A, (x+en/2, y+yy, L0), (x+en/2+r.normal(0, 0.02), y-yy, -L1), en, 0.030, tohum*13+int(x*50), ton=tn()-0.02, kir=0.05 if yeni else 0.25, nem=0.05 if yeni else 0.3, pah=0.006, dalga=0.008, burk=r.normal(0, 4)); x += en+r.uniform(0.035, 0.085)
-    for sx in (-1, 1):          # yan kaplama: direğin arkasına sokulmuş tahtalar, toprağı tutar; boyları ve araları eşit değil
-        A = Y[sx]; y = 1.12+r.uniform(-0.12, 0.2)
-        while y < 2.05:
-            en = r.uniform(0.13, 0.21); L0, L1 = r.uniform(0.45, 0.92), r.uniform(0.45, 0.92); xx = 1.158-0.05*ss(1.75, 2.1, y); dy = r.normal(0, 0.03); kalas(A, (sx*xx, y+en/2-dy, L0), (sx*(xx+r.normal(0, 0.012)), y+en/2+dy, -L1), en, 0.028, tohum*21+int(y*70)+sx, ton=tn()-0.05, kir=0.12 if yeni else 0.38, nem=0.1 if yeni else 0.35, pah=0.006, dalga=0.009, ust=(1, 0, 0), burk=r.normal(0, 3)); y += en+r.uniform(0.02, 0.22)
+    # tavan tahtaları: başlığa oturur, iki ucu yukarı kıvrılıp toprağa girer (yükü taşıyan kaplama); arası dar, biri eksik
+    ucta = lambda b: (lambda Q: np.clip(b+0.75*ss(0.55, 0.90, np.abs(Q[:, 2])), 0, 1))
+    x = -1.03; eks = r.integers(1, 4)
+    while x < 0.97:
+        en = r.uniform(0.17, 0.27); y = 2.466+r.normal(0, 0.004); eg = r.uniform(0.085, 0.105)
+        if eks != 0 or yeni: kalas(A, (x+en/2, y+eg, r.uniform(0.95, 1.04)), (x+en/2+r.normal(0, 0.02), y+eg, -r.uniform(0.95, 1.04)), en, 0.032, tohum*13+int(x*50), ton=tn()-0.02, kir=ucta(0.06 if yeni else 0.28), nem=0.05 if yeni else 0.3, pah=0.006, dalga=0.008, burk=r.normal(0, 3), egri=-eg, sade=True, n=10)
+        eks -= 1; x += en+r.uniform(0.008, 0.040)
+    for sx in (-1, 1):          # yan kaplama: direğin arkasında üst üste istif; toprak iter, ortası içeri bel verir, uçları duvara gömülü
+        A = Y[sx]; y = (0.92 if yeni else 1.28)+r.uniform(-0.10, 0.12)
+        while y < 2.02:
+            en = r.uniform(0.15, 0.24); xx = 1.158-0.055*ss(1.70, 2.1, y+en/2); eg = 0.185+r.uniform(-0.01, 0.015); dy = r.normal(0, 0.014); kalas(A, (sx*(xx+eg), y+en/2-dy, r.uniform(0.95, 1.05)), (sx*(xx+eg), y+en/2+dy, -r.uniform(0.95, 1.05)), en, 0.030, tohum*21+int(y*70)+sx, ton=tn()-0.05, kir=ucta(0.14 if yeni else 0.42), nem=0.1 if yeni else 0.35, pah=0.006, dalga=0.009, ust=(1, 0, 0), burk=r.normal(0, 2), egri=-sx*eg, sade=True, n=10); y += en+(r.uniform(0.006, 0.030) if r.random() < 0.8 else 0.10)
     A = Y[0]
     for q in (-0.62, 0.05, 0.58): kama(A, (q, 2.445, 0.10), (0, 0, -1), 0.16, 0.07, 0.036, tohum*17+int(q*10), tn()+0.1)
     if yeni:            # talaş ve yonga
@@ -136,18 +139,23 @@ def yonga(A, p, r, tohum, ton=0.75):
 
 
 # ------------------------------------------------------------------ kazı yüzü (düğüm yeri: çarpışma kutusunun ortası; ön düzlem z +0,2)
-def yuz(tohum, adim=0.045):
+def yuz(tohum, adim=0.050):
     r = np.random.default_rng(abs(int(tohum))); g = Gur(tohum); nx, ny = int(2.96/adim)+1, int(2.86/adim)+1; X, Y = np.meshgrid(np.linspace(-1.48, 1.48, nx), np.linspace(-0.12, 2.74, ny), indexing='ij'); q = np.maximum(np.abs(X)/1.26, np.abs(Y-1.24)/1.30); q = 0.5*q+0.5*np.hypot(X/1.26, (Y-1.24)/1.30)
     e_ = g(np.stack([X*0+9, Y, X], -1), 1.9, 2); Z = 0.20+0.62*np.clip(q-0.52+0.07*e_, 0, 1.0)**2.0-0.10*np.exp(-((X+0.15)**2+(Y-1.15)**2)/0.55)+0.05*g(np.stack([X, Y, X*0], -1), 1.5, 2)+0.025*g(np.stack([X, Y, X*0+4], -1), 4.0, 2)
     P = np.stack([X, Y, Z], -1).reshape(-1, 3); N = np.tile([0, 0, 1.], (len(P), 1)); it = np.zeros(len(P)); aln = np.flatnonzero((np.abs(P[:, 0]) < 1.1) & (P[:, 1] > 0.1) & (P[:, 1] < 2.3)); dudak = np.zeros(len(P))
     for i in range(150):            # kazma çukurları: yukarıdan çapraz iner, girişi derin çıkışı sığ
         c = P[r.choice(aln)]; a, b = r.uniform(0.10, 0.21), r.uniform(0.045, 0.080); t = np.radians(r.normal(-58 if c[0]+r.normal(0, 0.5) > 0 else -122, 16)); u = ((P[:, 0]-c[0])*np.cos(t)+(P[:, 1]-c[1])*np.sin(t))/a; v = (-(P[:, 0]-c[0])*np.sin(t)+(P[:, 1]-c[1])*np.cos(t))/b; k = np.clip(1-u*u-v*v, 0, 1); d = r.uniform(0.018, 0.048)*k**0.75*(1-0.45*u); it = np.where(k > 0, np.maximum(it*0.80, d), it)
         dudak += 0.006*np.exp(-((np.sqrt(u*u+v*v)-1.08)/0.12)**2)*(v > 0)
-    P[:, 2] += dudak-it; F = izgara(nx, ny); A = Ag(); ton = tabaka(P[:, 0], P[:, 1], P[:, 2]*0, Gur(900)); sz = ss(0.15, 0.5, g(np.stack([P[:, 0]*2.4, P[:, 1]*0.35, P[:, 0]*0+2], -1), 1.0, 2)); nem = 0.30+0.45*sz+0.3*ss(0.4, 0, P[:, 1]); kat = 0.45*ss(0.0, 0.6, g(P+11, 1.5, 2)); kat = np.maximum(kat, ss(0.45, 0.10, P[:, 1])*0.95)
+    P[:, 2] += dudak-it
+    # yüze gömülü taşlar: bir iri, yanında iki orta, geri kalanı küçük ve seyrek. Toprak çevrelerinde kabarır, dibinde çukur kalır
+    m0 = np.array([r.uniform(-0.45, -0.15), r.uniform(1.10, 1.35)]); tl = [(m0[0], m0[1], 0.40), (m0[0]+r.uniform(0.34, 0.46), m0[1]-r.uniform(0.18, 0.34), 0.25), (m0[0]-r.uniform(0.32, 0.42), m0[1]-r.uniform(0.26, 0.4), 0.21)]+[(r.normal(m0[0]+0.25, 0.42), np.clip(r.normal(0.98, 0.30), 0.3, 1.9), 0.06+0.10*r.random()**1.6) for _ in range(9)]; tv = []
+    for x_, y_, b in tl:
+        v = np.argmin((P[:, 0]-x_)**2+(P[:, 1]-y_)**2); rr = np.hypot(P[:, 0]-P[v, 0], (P[:, 1]-P[v, 1])*1.25)/(b*0.46); tv.append((v, b, P[v].copy()))
+        P[:, 2] += (0.060*b*np.exp(-((rr-1.30)/0.30)**2)*(0.4+0.6*(P[:, 1] < P[v, 1]+0.1*b))-0.055*b*np.exp(-((rr-0.92)/0.20)**2)) if b > 0.12 else 0.
+    F = izgara(nx, ny); A = Ag(); ton = tabaka(P[:, 0], P[:, 1], P[:, 2]*0, Gur(900)); sz = ss(0.15, 0.5, g(np.stack([P[:, 0]*2.4, P[:, 1]*0.35, P[:, 0]*0+2], -1), 1.0, 2)); nem = 0.30+0.45*sz+0.3*ss(0.4, 0, P[:, 1]); kat = 0.45*ss(0.0, 0.6, g(P+11, 1.5, 2)); kat = np.maximum(kat, ss(0.45, 0.10, P[:, 1])*0.95)
     A.ekle(P, F, np.stack([P[:, 0]/BU, P[:, 1]/BU], -1), kat, ton, nem, 0., ad="toprak"); fN = A.n[0]; dv = aln
-    for i in range(17):         # yüze gömülü taşlar: orta kuşakta yoğun
-        p = np.exp(-((P[dv, 1]-0.98)/0.24)**2)+0.14; v = dv[r.choice(len(dv), p=p/p.sum())]; b = 0.07+0.24*r.random()**2.0; gir = lambda Q, v=v, b=b: ss(0.26*b, -0.02, (Q-P[v])@fN[v])*0.95; tas(A, (b*r.uniform(1, 1.4), b*r.uniform(0.65, 0.95), b), tohum*50+i, P[v]-fN[v]*b*r.uniform(0.02, 0.20), don(r.normal(size=3), r.uniform(-30, 30)), ton=r.uniform(0.3, 0.75), nem=0.3, kir=gir, bol=7 if b > 0.17 else 5, kup=r.choice([0, 0.4, 0.8]), gur=0.03)
-    for i in range(6): v = r.choice(dv); b = r.uniform(0.08, 0.15); tas(A, (b*1.6, 0.038, b*1.2), tohum*70+i, P[v]-fN[v]*0.02, don((0, 0, 1), r.normal(0, 18))@don((0, 1, 0), r.normal(0, 40)), ton=0.97, kir=lambda Q, v=v: ss(0.03, -0.015, (Q-P[v])@fN[v])*0.9, bol=5, kup=1.0, yuz=4, yum=0.045, gur=0.035)
+    for i, (v, b, p0) in enumerate(tv): gir = lambda Q, p0=p0, v=v, b=b: ss(0.14*b, -0.01*b, (Q-p0)@fN[v])*0.95; tas(A, (b*r.uniform(1.05, 1.35), b*r.uniform(0.72, 0.95), b), tohum*50+i, p0-fN[v]*b*r.uniform(0.08, 0.17), don(r.normal(size=3), r.uniform(-40, 40)), ton=r.uniform(0.25, 0.6), nem=0.3, kir=gir, bol=8 if b > 0.3 else (6 if b > 0.17 else 4), kup=0.0, yuz=9, yum=0.055, gur=0.035)
+    for i in range(4): v = r.choice(dv); b = r.uniform(0.05, 0.15); tas(A, (b*1.5, r.uniform(0.030, 0.042), b*1.2), tohum*70+i, P[v]-fN[v]*b*0.40, don((0, 0, 1), r.normal(0, 30))@don((0, 1, 0), r.normal(0, 40)), ton=0.97, kir=lambda Q, v=v: ss(0.025, -0.015, (Q-P[v])@fN[v])*0.95, bol=5, kup=0.7, yuz=6, yum=0.045, gur=0.05)
     # dipte taze moloz
     def yuk(x, z_): e = g(np.stack([x, x*0, z_], -1), 4.5, 2); return 0.40*np.exp(-((x-0.25)/0.62)**2)*(1-np.clip((z_-0.16)/0.62, -1, 1.4))*(1+0.25*e)+0.13*np.exp(-((x+0.75)/0.4)**2)*(1-np.clip((z_-0.16)/0.5, -1, 1.4))+0.014*e-0.03
     yigin(A, yuk, -1.2, 1.2, 0.02, 1.0, 0.045, kat=1.0, nem=0.3, enaz=0.0, ton=0.46)
@@ -155,10 +163,13 @@ def yuz(tohum, adim=0.045):
         x = np.clip(r.normal(0.18, 0.55), -1.1, 1.1); z_ = 0.24+abs(r.normal(0, 0.34)); b = 0.025+0.13*r.random()**2.8; y = max(float(yuk(np.array([x]), np.array([z_]))[0]), 0.0); 
         if z_ > 1.15: continue
         tas(A, (b*1.35, b*0.85, b*1.1), tohum*90+i, (x, y+b*0.25, z_), don(r.normal(size=3), r.uniform(0, 180)), ton=r.uniform(0.25, 0.7), nem=0.15, kir=lambda Q, y=y, b=b: 0.30+0.6*ss(b*0.4, -0.01, Q[:, 1]-y), bol=5 if b > 0.09 else 3, gur=0.04)
-    for i in range(3):          # kopuk kökler
-        x = r.uniform(-0.9, 0.9); p = np.array([x, r.uniform(1.9, 2.2), 0.30]); q = [p]; d = np.array([r.normal(0, 0.3), -0.6, 0.6])
-        for t in range(7): d = birim(d+r.normal(0, 0.35, 3)+np.array([0, -0.3, 0])); q.append(q[-1]+d*0.055)
-        ac = np.arange(5)/5*2*np.pi; supur(A, np.array(q), (0.010*np.linspace(1, 0.2, 8))[:, None, None]*np.stack([np.cos(ac), np.sin(ac)], -1)[None], "kabuk", 0.35, uc="ayni")
+    import yerler as Y_
+    Y_.kurek(A, (0.62, 0.02, 0.66), don((0, 0, 1), -9)@don((1, 0, 0), -17)@don((0, 1, 0), 160), 3)      # moloza saplanmış kürek: iş yarım
+    ob = [r.uniform(-0.95, 0.95) for _ in range(2)]
+    for i in range(9):          # kopuk kökler: iki öbek saçak, boyu ve kalınlığı farklı
+        x = np.clip(ob[i % 2]+r.normal(0, 0.16), -1.1, 1.1); L = r.uniform(0.10, 0.50)*(1.3 if i < 2 else 0.7); p = np.array([x, r.uniform(1.75, 2.28), 0.29]); q = [p]; d = np.array([r.normal(0, 0.7), -0.5, 0.45]); n = 8
+        for t in range(n-1): d = birim(d+r.normal(0, 0.5, 3)+np.array([0, -0.22, -0.02*t])); q.append(q[-1]+d*L/n)
+        ac = np.arange(5)/5*2*np.pi; supur(A, np.array(q), (r.uniform(0.0022, 0.0075)*np.linspace(1, 0.2, n))[:, None, None]*np.stack([np.cos(ac), np.sin(ac)], -1)[None], "kabuk", 0.35, uc="ayni", kapak=False)
     return A
 
 
