@@ -22,6 +22,7 @@ const HIZ_SUS := 7.5
 const KISA_KAT := 1.5
 ## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
 const GEC := 0.40
+const GEC_KISA := 0.66
 const HIZ_DUZEY := 0.35
 const KISA_HEDEF := 0.85
 ## Dudak sesten biraz önce biçimlenir (sn)
@@ -59,7 +60,11 @@ const BUZ_P := 0.095
 ## Kısa o/u'nun büzülme tepesi en az bu (30–50 ms'lik o düz dudakla geçmesin)
 const BUZ_TEPE := 0.90
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
-const BUZ_KOMSU := 0.80
+const BUZ_KOMSU := 0.88
+## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
+const BUZ_ARA := 0.17
+## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
+const YUV_AGIR := 1.5
 const BUZ := 0.92
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.34
@@ -79,6 +84,9 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 	var on := 0.0
 	if i > 0:
 		on = maxf(w.x - ts[i - 1] - (KALAN_UNLU if vs[i - 1] in L.UNLU else KALAN_UNSUZ), 0.0)
+		# "tb", "nm": önündeki ünsüz çok kısaysa pay ondan önceki ünlünün sonundan gelir; ardından gelen ünlü sesiyle açılsın
+		if i > 1 and not (vs[i - 1] in L.UNLU) and vs[i - 1] != L.DINLENME and vs[i - 2] in L.UNLU:
+			on = maxf(on, w.x - ts[i - 2] - maxf(KALAN_UNLU, 0.6 * (ts[i - 1] - ts[i - 2])))
 	var ard := ek
 	if i + 1 < ts.size():
 		ard = maxf(_son(ts, i + 1) - w.y - (KALAN_UNLU if vs[i + 1] in L.UNLU else KALAN_UNSUZ), 0.0)
@@ -158,7 +166,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			q[i] = 0.5 * (b + s) + ph
 			# ünlüden gelen k/d/l… en dar ana ünsüzün ortasında varır: kısa ünlü, sesi sürerken kapanmasın
 			if v != L.F and i > 0 and int(vs[i - 1]) in L.UNLU:
-				p[i] = clampf(b + GEC * (s - b), p[i], q[i])
+				# (çok kısa ünlüden sonra daha geç: 40 ms'lik a en az iki karede açık görünsün)
+				p[i] = clampf(b + lerpf(GEC_KISA, GEC, smoothstep(0.045, 0.085, b - ts[i - 1])) * (s - b), p[i], q[i])
+				q[i] = maxf(q[i], minf(p[i] + 0.004, s))
 			var kom := 0.0
 			for j: int in [i - 1, i + 1]:
 				if j >= 0 and j < n and vs[j] in L.UNLU:
@@ -276,7 +286,7 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 		var g := _bir((_son(ts, j) - t) / h) - _bir((ts[j] - t) / h)
 		if g <= 0.0:
 			continue
-		g *= 1.0 if v in L.UNLU else (2.6 if v == L.F else (0.45 if v == L.ORTA else 0.75))
+		g *= (YUV_AGIR if yuv else 1.0) if v in L.UNLU else (2.6 if v == L.F else (0.45 if v == L.ORTA else 0.75))
 		var k: int = _SEKIL[v]
 		if v == L.DIS and j < hr.size() and hr[j] > 0:
 			if hr[j] == 1:
@@ -310,11 +320,26 @@ static func buzulme(c: Dictionary, t: float) -> float:
 	var vs: PackedByteArray = c["v"]
 	var i := L._bul(c, t)
 	var o := 0.0
-	for j in range(maxi(i - 4, 0), mini(i + 5, ts.size())):
-		if vs[j] == L.YUV_O or vs[j] == L.YUV_U:
-			var yari := 0.5 * (_son(ts, j) - ts[j] + BUZ_ON)
-			var tepe := 2.0 * _bir(yari / BUZ_P) - 1.0
-			o += (_bir((_son(ts, j) - t) / BUZ_P) - _bir((ts[j] - t - BUZ_ON) / BUZ_P)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
+	var son := mini(i + 5, ts.size())
+	var j := maxi(i - 4, 0)
+	while j < son:
+		if vs[j] != L.YUV_O and vs[j] != L.YUV_U:
+			j += 1
+			continue
+		# araya yalnız kısa ünsüz giren yuvarlak ünlüler tek büzülme
+		var bas := ts[j]
+		var bit := _son(ts, j)
+		var m := j + 1
+		while m < ts.size() and ts[m] - bit < BUZ_ARA:
+			if vs[m] == L.YUV_O or vs[m] == L.YUV_U:
+				bit = _son(ts, m)
+				j = m
+			elif vs[m] in L.UNLU or vs[m] == L.DINLENME:
+				break
+			m += 1
+		var tepe := 2.0 * _bir(0.5 * (bit - bas + BUZ_ON) / BUZ_P) - 1.0
+		o += (_bir((bit - t) / BUZ_P) - _bir((bas - t - BUZ_ON) / BUZ_P)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
+		j += 1
 	return clampf(o, 0.0, 1.0)
 
 

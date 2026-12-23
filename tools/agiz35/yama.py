@@ -533,7 +533,13 @@ def maske(ay, S, T):
     for c in ay.get("maske", []):
         for sg in (1, -1):
             d.polygon([((sg * a + yari) / (2 * yari) * n, (b + yari) / (2 * yari) * n) for a, b in c], fill=255)
-    return np.asarray(im) > 0
+    m = np.asarray(im) > 0
+    bi = ay.get("biyik")
+    if bi and not bi.get("sakalli"):
+        # bıyığın üstündeki yanak özgün boyasıyla kalır: maske orada halkaya kadar uzanırsa dolgu burun gölgesinden gelir, sert
+        # kenarlı düz ten yaması bırakır (Nihat, Hikmet). Burnun arkasında (|s| küçük) özgün boya burnun kendisidir → maske kalır.
+        m &= (T < boya.egri(bi["ust"], S) + bi.get("ust_pay", 0.0008)) | (np.abs(S) < bi.get("burun_yari", 0.013))
+    return m
 
 
 def kose_dengele(b, sv):

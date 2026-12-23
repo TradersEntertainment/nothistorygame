@@ -158,6 +158,8 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     else:                                                                                  # altta yüze düşen yumuşak koyuluk
         da = T - egri(bi["alt"], S)
         yan = 1 - smooth(0.75, 1.0, np.abs(S) / bi["yar"])
+        # gölge yalnız bıyığın altında ve içinde: üstündeki yanak kararmaz (halkada sert kenarlı koyu yama kalıyordu)
+        yan = yan * (1 - smooth(0.25, 0.75, (T - egri(bi["alt"], S)) / np.maximum(egri(bi["ust"], S) - egri(bi["alt"], S), 1e-4)))
         alan = alan * (1 - (bi.get("golge", 0.26) * yan * np.exp(-(np.minimum(da, 0) / 0.0026) ** 2))[..., None] * np.array([0.90, 1.0, 1.06]))
     return alan * (1 - g)[..., None] + np.clip(B, 0, 1) * g[..., None]
 
@@ -341,7 +343,7 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
 def dil_dokusu(ay, bilgi):
     U, Vv = bolge(B_DIL)
     u = np.clip(U, 0, 1); v = np.clip(Vv, 0, 1)
-    c = lin([206, 118, 106])[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
+    c = lin(ay.get("dil_renk", [184, 96, 90]))[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
     a = np.abs(u - 0.5) * 2
     c = c * (1 - 0.35 * smooth(0.55, 1.0, a))[..., None]
     c = c * (1 - 0.16 * np.exp(-(a / 0.10) ** 2))[..., None]
