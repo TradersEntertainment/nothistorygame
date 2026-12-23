@@ -50,6 +50,12 @@ const ACIK_BAS_PAY := 0.5
 const JEST_PARMAK := {"Index": [5.0, 11.0, 7.0], "Middle": [11.0, 17.0, 9.0], "Ring": [18.0, 23.0, 11.0], "Pinky": [23.0, 26.0, 12.0]}
 const JEST_YAN := {"Index": 5.0, "Ring": 4.0, "Pinky": 9.0}
 const JEST_BAS_ACI := 45.0
+## G38 EL DİLİ: jest elinin biçimleri [parmak eklemleri, yelpaze katı, başparmak açısı]: 1 kesme (parmaklar düz, yan yana), 2 cımbız (işaret ve
+## orta başparmağa kapanır, öbürleri gevşek), 3 işaret (işaret uzun, öbürleri avuçta). Ağırlıkla jest elinden (JEST_PARMAK) geçilir
+const JEST_BICIM := {
+	1: [{"Index": [6.0, 7.0, 4.0], "Middle": [7.0, 8.0, 4.0], "Ring": [9.0, 9.0, 5.0], "Pinky": [11.0, 11.0, 6.0]}, 0.15, 30.0],
+	2: [{"Index": [50.0, 48.0, 20.0], "Middle": [54.0, 50.0, 22.0], "Ring": [28.0, 24.0, 12.0], "Pinky": [20.0, 20.0, 10.0]}, 0.8, 24.0],
+	3: [{"Index": [2.0, 6.0, 4.0], "Middle": [68.0, 86.0, 46.0], "Ring": [74.0, 90.0, 46.0], "Pinky": [76.0, 88.0, 46.0]}, 0.2, 26.0]}
 const YASSI_BAS := [-30.0, -20.0, -5.0]
 
 const TABLO := {
@@ -306,9 +312,10 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 ## "kart_oku": iki elle okunan yaprağın kart tutuşu
 ## (kart_poz okuma kipi; r_s kalınlık, bukum parmak köklerinin bükülmesi); "cimdik": r_s uçların istenen aralığı (m; 0:
 ## buluşur)
-static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0, bukum := 0.0) -> void:
+static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.0, olc := 1.0, bukum := 0.0, bicim := Vector3.ZERO) -> void:
 	if bilgi.is_empty():
 		return
+	var bas_aci := JEST_BAS_ACI
 	var acilar: PackedFloat32Array
 	var yan := {}
 	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else KARSI_GUC)
@@ -340,6 +347,24 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 			yan = rahat_yan(sk, bilgi, olc)
 		elif tur == "jest":
 			yan = _jest_yan(sk, bilgi, olc, clampf(r_s, 0.0, 1.0))
+			if bicim != Vector3.ZERO:
+				# G38 EL DİLİ: biçimin ağırlığı kadar (jest elinin açıklığıyla ölçekli)
+				acilar = acilar.duplicate()
+				yan = yan.duplicate()
+				var ac := 1.0 - clampf(r_s, 0.0, 1.0)
+				for b in 3:
+					var bw := bicim[b] * ac
+					if bw <= 0.0:
+						continue
+					var bt: Array = JEST_BICIM[b + 1]
+					bas_aci += (float(bt[2]) - JEST_BAS_ACI) * bicim[b]
+					for k in acilar.size():
+						var e: Array = (bilgi["eklem"] as Array)[k]
+						if e[4] != "Thumb" and JEST_PARMAK.has(e[4]):
+							var jj := clampi(int(e[5]) - 1, 0, 2)
+							acilar[k] += (float(bt[0][e[4]][jj]) - float(JEST_PARMAK[e[4]][jj])) * bw
+					for y in yan:
+						yan[y] = float(yan[y]) * (1.0 - (1.0 - float(bt[1])) * bw)
 	var eklem: Array = bilgi["eklem"]
 	var karsi: Vector3 = bilgi.get("karsi", Vector3.ZERO)
 	for k in eklem.size():
@@ -355,7 +380,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 			q = (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k])) * Quaternion(e[8], deg_to_rad(float(yan[e[4]])))
 		sk.set_bone_pose_rotation(e[0], q)
 	if (tur == "rahat" or tur == "acik" or tur == "jest") and _bas_rahat_acik:
-		_bas_rahat(sk, bilgi, lerpf(JEST_BAS_ACI, BAS_RAHAT_ACI, clampf(r_s, 0.0, 1.0)) if tur == "jest" else BAS_RAHAT_ACI)
+		_bas_rahat(sk, bilgi, lerpf(bas_aci, BAS_RAHAT_ACI, clampf(r_s, 0.0, 1.0)) if tur == "jest" else BAS_RAHAT_ACI)
 
 
 ## W19E RAHAT BAŞPARMAK (sahibi: "el kol hareketleri bozuk"; w18 A/AV: boşta ve konuşurken herkesin eli "C/pençe"):

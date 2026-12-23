@@ -328,6 +328,50 @@ var _jdon_ek := Vector4.ZERO      # dönüş başında görünen burulma/avuç (
 var _jdon_t := -1e9
 var _jdon_sure := 0.0
 var _el_baskin := ""
+## G38 EL DİLİ (GOZ_43_1 md. 6: "konuşurken hep sağ kol, hep aynı jest; parmak bitişik; omuz ve gövde katılmıyor"). Kişinin kimliğinden
+## (konuşan adı, model) belirlenimci: baskın eli, iki elli anlatma payı, el biçimi alışkanlığı, genliği. Jestin el biçimi plan
+## kurulurken seçilir (0 açık, 1 kesme, 2 cımbız, 3 işaret), GDeri parmaklara yazar; vurguda el açılır, arada gevşer. Gövde ve
+## boştaki kol vurguya katılır. GDERI_ELDILI0=1: eskisi
+static var EL_DILI := not OS.has_environment("GDERI_ELDILI0")
+var _dil := {}
+var jest_bicim := PackedInt32Array([0, 0])      # Rig 'r', 'l' elinin süren jestteki biçimi (GDeri okur)
+var jest_vur := Vector2.ZERO                    # o elde vurgu (0-1; GDeri okur)
+
+func _el_dili() -> Dictionary:
+	if _dil.is_empty():
+		var kim := ""
+		if owner != null:
+			kim = str(owner.get_meta("spk", owner.get_meta("gderi_model", owner.name)))
+		var r := RandomNumberGenerator.new()
+		r.seed = hash("el" + kim)
+		_dil = {"baskin": "l" if r.randf() < 0.7 else "r", "tek": r.randf_range(0.55, 0.75), "iki": r.randf_range(0.14, 0.42),
+			"kesme": r.randf_range(0.5, 1.5), "cimbiz": r.randf_range(0.4, 1.6), "isaret": r.randf_range(0.2, 1.0),
+			"genlik": r.randf_range(0.8, 1.2), "ac": r.randf_range(0.0, 0.05), "dirsek": r.randf_range(-0.08, 0.06)}
+	return _dil
+
+
+## Jestin el biçimi: kesme pozlarında kesme ve cımbız, açıklama pozlarında açık el ve cımbız ağır basar; ünlemde işaret
+func _el_bicimi(gi: int, nk: String) -> int:
+	if not EL_DILI or gi in [0, 1, 2, 3, 4, 6]:
+		return 0
+	var d := _el_dili()
+	var w := [1.0, 0.0, 0.0, 0.0]
+	if gi in [5, 7]:
+		w = [0.35, 1.1 * float(d["kesme"]), 0.7 * float(d["cimbiz"]), 0.25 * float(d["isaret"])]
+	elif gi in [8, 10]:
+		w = [1.2, 0.2, 0.6 * float(d["cimbiz"]), 0.15 * float(d["isaret"])]
+	else:
+		w = [1.0, 0.5 * float(d["kesme"]), 0.0, 0.0]
+	if nk == "!" and gi != 9:
+		w[3] += 0.7 * float(d["isaret"])
+	if nk == "?":
+		w[0] += 1.0
+	var x := randf() * (float(w[0]) + float(w[1]) + float(w[2]) + float(w[3]))
+	for i in 4:
+		x -= float(w[i])
+		if x <= 0.0:
+			return i
+	return 0
 var _jfaz := -1.0
 var _jhud_t0 := -1                # planı kurulan HUD satırının t0'ı
 var _jses_bek: Array = []         # ses çözümlemesini bekleyen satır [hs, sur, _t]; bkz. _jplan_kur
@@ -447,7 +491,7 @@ func _jplan_kur() -> void:
 		var lt0 := _t - _jbas
 		for j: Array in _jplan:
 			if lt0 >= float(j[0]) - JP_HAZIR and lt0 < float(j[1]):
-				sur = [float(j[0]) + _jbas, float(j[1]) + _jbas, int(j[2]), float(j[3]) if j.size() > 3 else 1.0]
+				sur = [float(j[0]) + _jbas, float(j[1]) + _jbas, int(j[2]), float(j[3]) if j.size() > 3 else 1.0, int(j[4]) if j.size() > 4 else 0]
 				break
 	if not _fxd0:
 		# W20 FX-D: önceki planın son biten jesti (mutlak) satır sınırındaki kısmi tutuş için (bkz. _fxd_kismi)
@@ -464,7 +508,7 @@ func _jplan_kur() -> void:
 	_jses_bek = []
 	if _el_baskin == "":
 		# Baskın el çoğunlukla anatomik sağ (Rig 'l'; W18CV: W18C'nin %75 'r'si konuşanların çoğunu solak yapıyordu)
-		_el_baskin = "l" if randf() < 0.8 else "r"
+		_el_baskin = str(_el_dili()["baskin"]) if EL_DILI else ("l" if randf() < 0.8 else "r")
 	if _jfaz < 0.0:
 		_jfaz = randf() * TAU
 	var hs := _hud_satir()
@@ -475,7 +519,7 @@ func _jplan_kur() -> void:
 			# dek süren jest sürer
 			_jses_bek = [hs, sur, _t]
 			if not sur.is_empty():
-				_jplan = [[float(sur[0]) - _jbas, float(sur[1]) - _jbas, sur[2], sur[3]]]
+				_jplan = [[float(sur[0]) - _jbas, float(sur[1]) - _jbas, sur[2], sur[3], sur[4]]]
 			return
 		_jplan_metin(String(hs[0]), float(hs[1]), String(hs[2]))
 	else:
@@ -494,7 +538,7 @@ func _jplan_sur(sur: Array) -> void:
 		# onun kalkışına dek sürer, el inmeden yeni poza geçer; çakışan jesti düşürmek satırın ilk jestini yutuyordu (W19K2
 		# sonra_3 müfide konus2: önceki satırın jesti 0,3 sn'de bitip el indi, D3_M_05'in 3 sn'sinde jest kalmadı). Aynı tek
 		# elli poz art arda gelmez: eşi poza geçer (bkz. _jplan_obekler)
-		var yeni: Array = [[float(sur[0]) - _jbas, s1, sur[2], sur[3]]]
+		var yeni: Array = [[float(sur[0]) - _jbas, s1, sur[2], sur[3], sur[4]]]
 		if not _jplan.is_empty() and float(_jplan[0][0]) - JP_HAZIR < s1 + 0.45:
 			if not _fx3a0:
 				_fxa3_ayni_el(int(sur[2]))
@@ -1005,12 +1049,12 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 		var gi := -1
 		if secili.has(k) and _jart < 2:
 			# "ben/biz" öbeği iki el almaz (D43O_F_02 "Biz çocuk değiliz": %10'luk iki el gi 6'nın önüne geçti, sonra_a6)
-			if not r_dolu and not l_dolu and ns >= 6 and (k > 0 or _jgenel) and not (o[5] and JP_POZ) \
-					and ((nk == "?" and randf() < 0.45) or randf() < 0.1):
+			if not r_dolu and not l_dolu and ns >= 6 and (k > 0 or _jgenel or (EL_DILI and sure >= 2.6)) and not (o[5] and JP_POZ) \
+					and ((nk == "?" and randf() < 0.45) or randf() < (float(_el_dili()["iki"]) if EL_DILI else 0.1)):
 				gi = 9 if JP_POZ else 1   # iki el (4, Fatih'te anatomik sağ bilek omuz çizgisinin yalnız 3 cm içinde: poz_yer)
 			else:
-				var el := _el_baskin if randf() < 0.8 else ("l" if _el_baskin == "r" else "r")
-				if not _jplan.is_empty() and float(_jplan[-1][1]) > t0 - 0.8 and JEST_EL[int(_jplan[-1][2])] in ["r", "l"]:
+				var el := _el_baskin if randf() < (float(_el_dili()["tek"]) if EL_DILI else 0.8) else ("l" if _el_baskin == "r" else "r")
+				if not _jplan.is_empty() and float(_jplan[-1][1]) > t0 - (0.45 if EL_DILI else 0.8) and JEST_EL[int(_jplan[-1][2])] in ["r", "l"]:
 					el = JEST_EL[int(_jplan[-1][2])]       # süren jestin eli
 				if o[5] and JP_POZ and not l_dolu and randf() < 0.75:
 					el = "l"                                # "ben/biz": anatomik sağ el göğse
@@ -1040,9 +1084,9 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 						a1 = float(_jplan[-1][1])
 					else:
 						gi = es
-						_jplan.append([a0, a1, gi, randf_range(0.5, 1.0)])
+						_jplan.append([a0, a1, gi, randf_range(0.5, 1.0), _el_bicimi(gi, nk)])
 				else:
-					_jplan.append([a0, a1, gi, randf_range(0.5, 1.0)])
+					_jplan.append([a0, a1, gi, randf_range(0.5, 1.0), _el_bicimi(gi, nk)])
 				_jart += 1
 				var bel: String = JEST_EL[gi] if JEST_EL[gi] != "iki" else _el_baskin
 				for tv: float in o[4]:
@@ -1360,6 +1404,11 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 			if float(j[1]) - lt < 0.6 and jw < 0.3:
 				continue
 			gi = int(j[2])
+			var bc := int(j[4]) if j.size() > 4 else 0
+			if jel in ["r", "iki"]:
+				jest_bicim[0] = bc
+			if jel in ["l", "iki"]:
+				jest_bicim[1] = bc
 			if j.size() > 3 and gi != 6:
 				kay = sin(PI * clampf((lt - float(j[0])) / maxf(float(j[1]) - float(j[0]), 0.6), 0.0, 1.0)) * float(j[3])
 			break
@@ -1369,6 +1418,15 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 	var el: String = JEST_EL[gi] if gi >= 0 else ""
 	hd[10] = 1.0 if el in ["r", "iki"] else 0.0
 	hd[11] = 1.0 if el in ["l", "iki"] else 0.0
+	if EL_DILI and gi >= 5 and gi != 6:
+		var dl := _el_dili()
+		kay *= float(dl["genlik"])
+		if el in ["r", "iki"]:
+			hd[1] += float(dl["ac"])
+			hd[4] += float(dl["dirsek"])
+		if el in ["l", "iki"]:
+			hd[3] -= float(dl["ac"])
+			hd[5] += float(dl["dirsek"])
 	if el in ["r", "iki"]:
 		hd[0] += JP_KAY[0] * kay
 		hd[4] += JP_KAY[1] * kay
@@ -1448,6 +1506,18 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 			* smoothstep(0.0, JP_NEFES_GIR, _t - _jy_bas_t)
 	var ko := PackedFloat32Array([_jy[0] - vr * 0.3 + cr * 0.7 + nr.x, _jy[1] + nr.z, _jy[2] - vl * 0.3 + cl * 0.7 + nl.x,
 			_jy[3] - nl.z, _jy[4] - vr + cr + nr.y, _jy[5] - vl + cl + nl.y])
+	if EL_DILI:
+		# Boştaki kol vurguya hafifçe katılır; gövde anlatan elin omzunu öne verir, vurguda öne kapanır, arada ağırlık değiştirir
+		ko[4] -= vl * 0.35 * (1.0 - wr)
+		ko[5] -= vr * 0.35 * (1.0 - wl)
+		ko[0] -= vl * 0.15 * (1.0 - wr)
+		ko[2] -= vr * 0.15 * (1.0 - wl)
+		jest_vur = Vector2(clampf(vr / JP_VURUS, 0.0, 1.0), clampf(vl / JP_VURUS, 0.0, 1.0))
+		if lock == 0 or yalniz_sol:
+			var gn: float = float(_el_dili()["genlik"]) * (0.5 if activity in SEATED else 1.0)
+			gk = Vector3(0.01 + 0.035 * maxf(wr, wl) + 0.5 * maxf(vr, vl), 0.12 * (wl - wr) + 0.025 * sin(c1 * 0.31 + 0.7),
+					0.035 * (wr - wl) + 0.012 * sin(c1 * 0.23)) * gn
+			gk_hiz = 5.5
 	var bek := PackedFloat32Array([1.0, 1.0])
 	if _jdon_sure > 0.0:
 		# Dönüş: başlangıç pozundan (P0) yayın çıktısına (P1) açı uzayında düz, ilerleme smoothstep (hız ve ivme uçlarda 0).
