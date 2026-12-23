@@ -168,10 +168,14 @@ def katmanlar(X, F, x0, y0, s, W, H):
     return bas, fz, ft, fb
 
 
-def ciz(m, P, yon, egim=8.0, s=420.0, doku=None, W=None, H=None, x0=None, y0=None, boya=None, tri=None):
-    """Hızlı dokulu kare (denetim için): en yakın yüz, tel ışık. boya: üçgen başına rgb (0-255) ya da None"""
+def ciz(m, P, yon, egim=8.0, s=420.0, doku=None, W=None, H=None, x0=None, y0=None, boya=None, tri=None, geri=None, zemin=False):
+    """Hızlı dokulu kare (denetim için): en yakın yüz, tel ışık. boya: üçgen başına rgb (0-255) ya da None
+    geri: köşe başına derinlik payı (o kare için, olc.geri_kare); zemin: y < 0 olan yer zemindir"""
     B = bakis(yon, egim)
     X = P @ B.T
+    Y = P[:, 1]
+    if geri is not None:
+        X[:, 2] += geri; Y = Y - geri * np.sin(np.radians(egim))
     F = m.F if tri is None else m.F[tri]
     if x0 is None:
         x0, y0 = X[:, 0].min() - .04, X[:, 1].min() - .04
@@ -182,6 +186,7 @@ def ciz(m, P, yon, egim=8.0, s=420.0, doku=None, W=None, H=None, x0=None, y0=Non
     k = bas[dolu]
     t = ft[k]; b = fb[k]
     w = np.stack([1 - b.sum(1), b[:, 0], b[:, 1]], 1)
+    alt = (w * Y[F[t]]).sum(1) < 0 if zemin else np.zeros(len(t), bool)
     n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     isik = 0.62 + 0.38 * np.abs(n[t] @ (-B[2]))
@@ -197,6 +202,7 @@ def ciz(m, P, yon, egim=8.0, s=420.0, doku=None, W=None, H=None, x0=None, y0=Non
         var = bo[:, 0] >= 0
         rgb[var] = bo[var]
     im[dolu] = np.clip(rgb * isik[:, None] * 1.15, 0, 255)
+    im[dolu[alt]] = (178, 172, 160)
     return im.reshape(H, W, 3)[::-1].astype(np.uint8), (x0, y0, W, H)
 
 

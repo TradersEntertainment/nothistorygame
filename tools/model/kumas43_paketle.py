@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""kumas43_paketle.py <poz klasörü> <çözüm klasörü> [--ad a,b] [--parca k/n] [--cikti klasör] [--goster png]
+KUMAŞ 43: kumas43.py çözümünü (köşe ağırlığı, gizli bacağın çekilmesi, atılan iç üçgen) ve astar rengini oyunun okuyacağı veriye çevirir:
+assets/models/g/kadro/kumas/<ad>.json (scripts/npc/g_deri_kumas.gd). Köşe kimliği konumdur (0,1 mm). --katalog: bütün dosyaların özeti.
+ASTAR RENGİ (GOZ_K43_1): g_deri.gd'nin etek astarı adımı koyu gölgeli yüzleri tek renge boyarken komşusu başka giysi olan yamalar bırakıyor
+(Fatih'in yeşil entarisinde köşeli kahverengi parçalar) ve kimi iç yüzü kara bırakıyor (Theodoros'un etek içi). Tek renk yama, yüzeyi
+süren komşusunun rengini alır; kara iç yüz, üstündeki kumaşın renginin koyusunu alır."""
+import os
+import sys
+import json
+import zlib
+import base64
+import hashlib
+import numpy as np
+from scipy.spatial import cKDTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tests/_kumas43"))
+import olc
+import kumas43 as K
+from cekirdek import doku_oku
+
+KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+KAT, KAY = 1e4, 1e5
+SURUM = 2
+TON_KARA = 0.55
+
+
+def lab(rgb):
+    """0-1 sRGB -> Lab"""
+    p = np.clip(rgb, 0, 1)
+    l = np.where(p > 0.04045, ((p + 0.055) / 1.055) ** 2.4, p / 12.92)
+    X = l @ np.array([[.4124, .3576, .1805], [.2126, .7152, .0722], [.0193, .1192, .9505]]).T / np.array([.9505, 1, 1.089])
+    f = np.where(X > 0.008856, np.cbrt(X), 7.787 * X + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def _ayak(m):
+    y = m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)
+    return y[m.F].max(1) > 0.5
+
+
+def astar_renk(m, atik):
+    """yeniden boyanan üçgenler: (üçgen sırası, palet sırası), palet [u, v, ton]"""
+    V0, N0, isa, snf, renk = olc.hazirla(m)
+    F = m.F
+    dk = doku_oku(KOK, m.ad)
+    h, w = dk.shape[:2]
+    uv = m.UV[F]
+    duz = (np.ptp(uv, axis=1).max(1) < 1e-6) & (m.C[F][:, :, :3].max((1, 2)) < 0.995) & m.bolge & ~atik
+    K = olc._komsu(V0, F).tocoo()
+    puru = (N0[K.row] * N0[K.col]).sum(1) > 0.3
+    a, b = K.row[puru], K.col[puru]
+    hedef = np.full(len(F), -1)
+    pal = []                                   # Lab hedef, ton
+    # 1) tek renk yama: yüzeyi süren (düz olmayan) komşunun rengi yayılır
+    s = duz[a] & ~duz[b] & ~atik[b] & m.bolge[b] & (renk[b, 0] > 12) & ((snf[b] & 4) == 0) & ~_ayak(m)[b]      # bacak ve çizme kaynak değil
+    if s.any():
+        kay = np.unique(b[s])
+        R = renk[kay]
+        # kaynak renkleri birkaç öbeğe
+        mer = [R[0]]
+        for r in R:
+            if min(np.linalg.norm(r - q) for q in mer) > 14 and len(mer) < 6:
+                mer.append(r)
+        mer = np.array(mer)
+        for _ in range(8):
+            e = np.linalg.norm(R[:, None] - mer[None], axis=2).argmin(1)
+            mer = np.array([np.median(R[e == i], axis=0) if (e == i).any() else mer[i] for i in range(len(mer))])
+        et = np.full(len(F), -1); et[kay] = e
+        oy = np.zeros((len(F), len(mer)))
+        np.add.at(oy, (a[s], et[b[s]]), 1)
+        lbl = np.where(oy.sum(1) > 0, oy.argmax(1), -1)
+        for _ in range(60):
+            t = duz[a] & (lbl[a] < 0) & duz[b] & (lbl[b] >= 0)
+            if not t.any():
+                break
+            oy = np.zeros((len(F), len(mer))); np.add.at(oy, (a[t], lbl[b[t]]), 1)
+            y = oy.sum(1) > 0; lbl[y] = oy[y].argmax(1)
+        # komşusuyla aynı renkteyse dokunma
+        s = duz & (lbl >= 0)
+        s[s] = np.linalg.norm(renk[s] - mer[lbl[s]], axis=1) > 10
+        # yalıtık tek üçgen değişimi olmasın: bağlı yamada çoğunluk değişiyorsa hepsi değişir
+        for i in range(len(mer)):
+            hedef[s & (lbl == i)] = len(pal); pal.append((mer[i], 1.0))
+    # 2) kara iç yüz: üstündeki kumaşın koyusu
+    kara = m.gizli & m.bolge & ~atik & (hedef < 0) & (renk[:, 0] < 11) & ((snf & 32) > 0) & ((snf & 64) == 0)
+    dis = np.nonzero(m.kumas & ~m.gizli & ~atik)[0]
+    if kara.any() and len(dis) > 20:
+        kx = np.nonzero(kara)[0]
+        O = V0[F].mean(1)
+        d, i = cKDTree(O[dis]).query(O[kx], k=min(12, len(dis)))
+        r = np.median(renk[dis][i], axis=1)
+        t = (d[:, 0] < 0.12) & (r[:, 0] > renk[kx, 0] + 9)
+        if t.any():
+            kx, r = kx[t], r[t]
+            mer = [r[0]]
+            for q in r:
+                if min(np.linalg.norm(q - z) for z in mer) > 14 and len(mer) < 5:
+                    mer.append(q)
+            mer = np.array(mer); e = np.linalg.norm(r[:, None] - mer[None], axis=2).argmin(1)
+            for z in range(len(mer)):
+                hedef[kx[e == z]] = len(pal); pal.append((np.median(r[e == z], axis=0), TON_KARA))
+    # palet -> dokuda o renge en yakın nokta (üçgen ağırlık merkezleri)
+    gor = np.nonzero(m.bolge & ~m.gizli & ~duz)[0]
+    c = uv[gor].mean(1)
+    T = lab(dk[(np.mod(c[:, 1], 1) * (h - 1)).astype(int), (np.mod(c[:, 0], 1) * (w - 1)).astype(int)] / 255.0)
+    P = []
+    for r, ton in pal:
+        i = np.linalg.norm(T - r, axis=1).argmin()
+        u = (np.floor(np.mod(c[i], 1) * (np.array([w, h]) - 1)) + 0.5) / np.array([w, h])
+        P.append([round(float(u[0]), 6), round(float(u[1]), 6), ton])
+    ix = np.nonzero(hedef >= 0)[0]
+    return ix, hedef[ix], P
+
+
+def paketle(m, coz, cikti):
+    d = np.load(os.path.join(coz, m.ad + ".npz")) if os.path.exists(os.path.join(coz, m.ad + ".npz")) else None
+    J, W, V, atik = (d["J"], d["W"].astype(float), d["V"], d["atik"]) if d is not None else (m.J, m.W, m.V, np.zeros(len(m.F), bool))
+    bx, bp, pal = astar_renk(m, atik)
+    q = np.round(m.V * KAT).astype(np.int64)
+    # değişen köşeler
+    Y0 = m.yogun(); Y1 = np.zeros_like(Y0)
+    for k in range(4):
+        np.add.at(Y1, (np.arange(len(V)), J[:, k]), W[:, k])
+    ag = np.abs(Y1 - Y0).sum(1) > 0.01
+    kay = np.abs(V - m.V).max(1) > 1e-5
+    ucg = np.zeros(len(m.F), bool); ucg[atik] = True; ucg[bx] = True
+    # yalnız atılan/boyanan üçgenin köşesi de düğüm olur
+    k_ = ag | kay
+    k_[m.F[ucg].ravel()] = True
+    # bacak işareti (derinlik payı): 0 bacak, 1 ayak, 2 dinlenmede görünmeyen
+    A = K.Ag(m)
+    isr = np.where(A.bacak, np.where(A.ayak, 1, np.where(A.gizli_bacak, 2, 0)), -1)[A.g]
+    kul = np.zeros(len(V), bool); kul[m.F.ravel()] = True
+    isr[~kul | (m.C[:, 3] < 0.999)] = -1
+    k_ |= isr >= 0
+    if not k_.any():
+        return None
+    # aynı anahtar aynı üçlüyü verdiğinden, anahtarı düğümlerden biriyle çakışan bütün köşeler düğümdür
+    dk_, ters = np.unique(q[k_], axis=0, return_inverse=True)
+    n = len(dk_)
+    assert np.abs(dk_).max() < 32000 and n < 16384, (m.ad, n)
+    ilk = np.full(n, -1); ki = np.nonzero(k_)[0]; ilk[ters.ravel()[::-1]] = ki[::-1]
+    dug = np.full(len(V), -1); dug[ki] = ters.ravel()
+    agn = np.zeros(n, bool); np.logical_or.at(agn, dug[ki], ag[ki])
+    kyn = np.zeros(n, bool); np.logical_or.at(kyn, dug[ki], kay[ki])
+    # değişen köşeyi temsil eden köşe
+    for x, tem in ((ag, None), (kay, None)):
+        i = np.nonzero(x)[0]; ilk[dug[i]] = i
+    ham = dk_.astype("<i2").tobytes()
+    kem = sorted(set(J[ilk[agn]][W[ilk[agn]] > 0].ravel().tolist())); ks = {b: i for i, b in enumerate(kem)}
+    nw = 0; par = []
+    for i in np.nonzero(agn)[0]:
+        k = ilk[i]; w = np.round(W[k] / W[k].sum() * 255).astype(int); w[w.argmax()] += 255 - w.sum()
+        par.append(np.uint16(i).tobytes() + bytes(ks[int(b)] if x > 0 else 0 for b, x in zip(J[k], w)) + bytes(int(x) for x in w)); nw += 1
+    ham += b"".join(par)
+    par = []; 
+    for i in np.nonzero(kyn)[0]:
+        k = ilk[i]; dv = np.round((V[k] - m.V[k]) * KAY).astype(np.int64)
+        assert np.abs(dv).max() < 32000, (m.ad, dv)
+        par.append(np.uint16(i).tobytes() + dv.astype("<i2").tobytes())
+    ham += b"".join(par); nd = len(par)
+    gi = np.unique(dug[isr >= 0] | (isr[isr >= 0] << 14)); ham += gi.astype("<u2").tobytes()
+    # Godot sırası: poz dökümü yüzleri ters çevirerek okur (cekirdek.Model): oyun üçlüsü [::-1]
+    U = dug[m.F[atik]][:, ::-1]
+    ham += U.astype("<u2").tobytes()
+    B = dug[m.F[bx]][:, ::-1]
+    ham += np.c_[B, bp[:, None]].astype("<u2").tobytes() if len(bx) else b""
+    c = zlib.compress(ham, 9)
+    j = dict(surum=SURUM, n=n, nw=nw, nd=nd, ng=len(gi), na=int(atik.sum()), nb=len(bx), boy=len(ham), kemik=[m.kemik[b] for b in kem], renk=pal, veri=base64.b64encode(c).decode())
+    os.makedirs(cikti, exist_ok=True)
+    s = json.dumps(j, ensure_ascii=False, separators=(",", ":"))
+    open(os.path.join(cikti, m.ad + ".json"), "w").write(s)
+    return dict(n=n, nw=nw, nd=nd, ng=len(gi), na=int(atik.sum()), nb=len(bx), bayt=len(s))
+
+
+def katalog(cikti):
+    k = {}
+    for f in sorted(os.listdir(cikti)):
+        if f.endswith(".json") and f != "kumas_katalog.json":
+            k[f[:-5]] = hashlib.md5(open(os.path.join(cikti, f), "rb").read()).hexdigest()[:12]
+    json.dump(k, open(os.path.join(cikti, "kumas_katalog.json"), "w"), indent=0, sort_keys=True)
+    return k
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    dz, coz = a[0], a[1]
+    ops = {a[i][2:]: a[i + 1] for i in range(2, len(a) - 1) if a[i].startswith("--")}
+    cikti = ops.get("cikti", os.path.join(KOK, "assets/models/g/kadro/kumas"))
+    adlar = ops["ad"].split(",") if "ad" in ops else sorted(f[:-5] for f in os.listdir(dz) if f.endswith(".json"))
+    if "parca" in ops:
+        k, n = map(int, ops["parca"].split("/")); adlar = adlar[k::n]
+    for ad in adlar:
+        print(ad, paketle(olc.yukle(dz, ad), coz, cikti), flush=True)
+    print("katalog", len(katalog(cikti)))

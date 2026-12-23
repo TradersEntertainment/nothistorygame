@@ -1,0 +1,247 @@
+extends RefCounted
+## KUMAŞ 43: giysinin içinden bacak, pantolon ve astar çıkmasın (Urban'ın önlüğü, kaftanlar, cüppeler).
+## Kök: giysi köşesi ile altındaki bacak ayrı kemiklere bağlıydı; bacak öne gidince kumaş geride kalıyor, altındaki pantolon ya da
+## giysiyle pantolonu birleştiren iç yüz kumaşın önüne geçiyordu. GLB'ler değişmez: tools/model/kumas43.py oyunun kendi pozlarında
+## (tests/_kumas43/poz_dok.gd) çözer, tools/model/kumas43_paketle.py modelin yanına veri yazar (assets/models/g/kadro/kumas/<ad>.json):
+##  - kumaş köşelerinin yeni ağırlıkları (dinlenme duruşu aynı kalır),
+##  - kumaşın altında görünmeyen bacak yüzünün eksenine çekilmesi (görünen paçada sıfır),
+##  - dinlenmede görünmeyen, pozda ancak delerek görünen iç üçgenlerin listesi (atılır),
+##  - yanlış renkte kalmış astar üçgenleri ve komşu kumaşın rengi,
+##  - bacak yüzünün köşeleri: köşe renginin alfasında BACAK / AYAK / GIZLI işareti (kontur maskesi ve yüz etiketleri bu değerleri kullanmaz).
+##    Gölgelendirici (scripts/level/isik.gd KOSE) işaretli köşeyi bakış doğrultusunda birkaç santim geride sınar: bacak
+##    kumaşı birkaç santim geçse de önde kumaş çizilir. Ekrandaki yer, siluet ve ışık değişmez.
+## Köşe kimliği konumdur (ağ uzayı, 0,1 mm): içe aktarım köşe sırasını değiştirse de, yüz ekibi GLB'nin ağzını değiştirse de tutar.
+## GDERI_KUMAS0=1: eski giysi.
+
+const DIZIN := "res://assets/models/g/kadro/kumas/"
+const SURUM := 2
+const BACAK := 240.0           # köşe alfası (0-255)
+const AYAK := 241.0
+const GIZLI := 242.0           # dinlenmede hiç görünmeyen bacak yüzü
+const KAT := 10000.0           # konum anahtarı: 0,1 mm
+const KAY := 100000.0          # köşe kayması: 0,01 mm
+
+static var _katalog := {}
+static var _okundu := false
+
+
+static func acik() -> bool:
+	return not OS.has_environment("GDERI_KUMAS0")
+
+
+## Ağ önbelleği (g_deri) anahtarı: verinin özeti (kumas_katalog.json); veri yoksa ya da kapalıysa boş
+static func imza(ad: String) -> String:
+	if not acik():
+		return ""
+	return "%d%s" % [SURUM, _kat()[ad]] if _kat().has(ad) else ""
+
+
+## Kalabalık tuzu (g_deri_pisir): bütün verinin özeti
+static func hepsi_imza() -> String:
+	return "K%d%s" % [SURUM, str(_kat()).md5_text()] if acik() and not _kat().is_empty() else ""
+
+
+static func _kat() -> Dictionary:
+	if not _okundu:
+		_okundu = true
+		if FileAccess.file_exists(DIZIN + "kumas_katalog.json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(DIZIN + "kumas_katalog.json"))
+			if d is Dictionary:
+				_katalog = d
+	return _katalog
+
+
+static func _anahtar(p: Vector3) -> int:
+	return ((roundi(p.x * KAT) + 32768) << 32) | ((roundi(p.y * KAT) + 32768) << 16) | (roundi(p.z * KAT) + 32768)
+
+
+## Yüzey dizilerini yerinde düzeltir. bag: bağ sırası → kemik adı. Döner: uygulandı mı
+static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> bool:
+	if imza(ad) == "" or bpv < 4 or not arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
+		return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(DIZIN + ad + ".json"))
+	if not d is Dictionary or int(d.get("surum", 0)) != SURUM:
+		return false
+	var h := Marshalls.base64_to_raw(str(d["veri"])).decompress(int(d["boy"]), FileAccess.COMPRESSION_DEFLATE)
+	if h.size() != int(d["boy"]):
+		push_warning("KUMAS43 %s: veri okunamadı" % ad)
+		return false
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var n := int(d["n"])
+	var o := 0
+	var sira := {}                    # konum anahtarı → düğüm sırası
+	for i in n:
+		sira[((h.decode_s16(o) + 32768) << 32) | ((h.decode_s16(o + 2) + 32768) << 16) | (h.decode_s16(o + 4) + 32768)] = i
+		o += 6
+	# köşe → düğüm (yuvarlama sınırındaki köşe için komşu anahtarlara da bakılır)
+	var dug := PackedInt32Array()
+	dug.resize(v.size())
+	dug.fill(-1)
+	var bulunan := {}
+	for k in v.size():
+		var i: int = sira.get(_anahtar(v[k]), -1)
+		if i < 0:
+			i = _komsu(sira, v[k])
+		dug[k] = i
+		if i >= 0:
+			bulunan[i] = true
+	if bulunan.size() < n * 0.9:
+		push_warning("KUMAS43 %s: model değişmiş (%d/%d köşe tuttu), giysi düzeltmesi uygulanmadı" % [ad, bulunan.size(), n])
+		return false
+	# Ağırlık
+	var kem: Array = d["kemik"]
+	var bag_of := PackedInt32Array()
+	for a in kem:
+		bag_of.append(bag.find(str(a)))
+	var nw := int(d["nw"])
+	var ag_y := PackedInt32Array()    # düğüm → ağırlık kaydı
+	ag_y.resize(n)
+	ag_y.fill(-1)
+	for i in nw:
+		ag_y[h.decode_u16(o + i * 10)] = o + i * 10 + 2
+	o += nw * 10
+	# Kayma
+	var nd := int(d["nd"])
+	var ky := {}
+	for i in nd:
+		ky[h.decode_u16(o)] = Vector3(h.decode_s16(o + 2), h.decode_s16(o + 4), h.decode_s16(o + 6)) / KAY
+		o += 8
+	for k in v.size():
+		var i := dug[k]
+		if i < 0:
+			continue
+		var q := ag_y[i]
+		if q >= 0:
+			var top := 0
+			for j in 4:
+				top += h[q + 4 + j]
+			for j in bpv:
+				if j < 4 and bag_of[h[q + j]] >= 0:
+					bo[k * bpv + j] = bag_of[h[q + j]]
+					we[k * bpv + j] = float(h[q + 4 + j]) / top
+				else:
+					bo[k * bpv + j] = 0
+					we[k * bpv + j] = 0.0
+		if ky.has(i):
+			v[k] += ky[i]
+	# Üçgenler: atılan ve yeniden boyanan (yönlü üçlü, en küçük düğümden başlar)
+	var ng := int(d["ng"])
+	if ng > 0:
+		_renkli(arr, v.size())
+		var is_ := PackedByteArray()
+		is_.resize(n)
+		for i in ng:
+			var q := h.decode_u16(o)
+			is_[q & 0x3fff] = 1 + (q >> 14)
+			o += 2
+		var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		for k in v.size():
+			if dug[k] >= 0 and is_[dug[k]] > 0 and cl[k].a > 0.999:
+				cl[k].a = [BACAK, AYAK, GIZLI][is_[dug[k]] - 1] / 255.0
+		arr[Mesh.ARRAY_COLOR] = cl
+	var na := int(d["na"])
+	var at := {}
+	for i in na:
+		at[_uclu(h.decode_u16(o), h.decode_u16(o + 2), h.decode_u16(o + 4))] = -1
+		o += 6
+	var nb := int(d["nb"])
+	for i in nb:
+		at[_uclu(h.decode_u16(o), h.decode_u16(o + 2), h.decode_u16(o + 4))] = h.decode_u16(o + 6)
+		o += 8
+	if na + nb > 0:
+		var renk: Array = d.get("renk", [])         # [u, v, ton]
+		var yx := PackedInt32Array()
+		var ek := {}                                 # renk × köşe → yeni köşe
+		var yeni: Array[Vector2i] = []
+		var vn := v.size()
+		for t in ix.size() / 3:
+			var a := ix[t * 3]
+			var b := ix[t * 3 + 1]
+			var c := ix[t * 3 + 2]
+			var r := -2
+			if dug[a] >= 0 and dug[b] >= 0 and dug[c] >= 0:
+				r = at.get(_uclu(dug[a], dug[b], dug[c]), -2)
+			if r == -1:
+				continue
+			if r >= 0:
+				for k: int in [a, b, c]:
+					var e := r * vn + k
+					if not ek.has(e):
+						ek[e] = vn + yeni.size()
+						yeni.append(Vector2i(k, r))
+					yx.append(ek[e])
+			else:
+				yx.append(a)
+				yx.append(b)
+				yx.append(c)
+		ix = yx
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_BONES] = bo
+		arr[Mesh.ARRAY_WEIGHTS] = we
+		if not yeni.is_empty():
+			_cogalt(arr, yeni, vn, renk)
+			v = arr[Mesh.ARRAY_VERTEX]
+			bo = arr[Mesh.ARRAY_BONES]
+			we = arr[Mesh.ARRAY_WEIGHTS]
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_BONES] = bo
+	arr[Mesh.ARRAY_WEIGHTS] = we
+	arr[Mesh.ARRAY_INDEX] = ix
+	return true
+
+
+static func _komsu(sira: Dictionary, p: Vector3) -> int:
+	var q := p * KAT
+	for e in 3:
+		var kes := absf(q[e] - floorf(q[e]) - 0.5)
+		if kes < 0.06:
+			var r := q
+			r[e] = floorf(q[e]) if roundi(q[e]) > floorf(q[e]) else floorf(q[e]) + 1.0
+			var i: int = sira.get(_anahtar(r / KAT), -1)
+			if i >= 0:
+				return i
+	return -1
+
+
+static func _uclu(a: int, b: int, c: int) -> int:
+	if b < a and b < c:
+		return (b << 32) | (c << 16) | a
+	if c < a and c < b:
+		return (c << 32) | (a << 16) | b
+	return (a << 32) | (b << 16) | c
+
+
+static func _renkli(arr: Array, vn: int) -> void:
+	if not (arr[Mesh.ARRAY_COLOR] is PackedColorArray) or (arr[Mesh.ARRAY_COLOR] as PackedColorArray).size() != vn:
+		var c1 := PackedColorArray()
+		c1.resize(vn)
+		c1.fill(Color(1, 1, 1, 1))
+		arr[Mesh.ARRAY_COLOR] = c1
+
+
+## Boyanan üçgenlerin köşeleri çoğaltılır (öbür üçgenlerin dokusu bozulmasın); UV tek noktaya, köşe rengi tona
+static func _cogalt(arr: Array, yeni: Array[Vector2i], vn: int, renk: Array) -> void:
+	_renkli(arr, vn)
+	for ai in Mesh.ARRAY_MAX:
+		if ai == Mesh.ARRAY_INDEX or arr[ai] == null:
+			continue
+		var dz = arr[ai]
+		if not (dz is PackedVector3Array or dz is PackedVector2Array or dz is PackedColorArray or dz is PackedFloat32Array \
+				or dz is PackedInt32Array or dz is PackedByteArray) or dz.size() % vn != 0:
+			continue
+		var adim: int = dz.size() / vn
+		for e in yeni:
+			for st in adim:
+				dz.append(dz[e.x * adim + st])
+		arr[ai] = dz
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	for i in yeni.size():
+		var r: Array = renk[yeni[i].y]
+		uv[vn + i] = Vector2(r[0], r[1])
+		cl[vn + i] = Color(r[2], r[2], r[2], cl[vn + i].a)
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = cl

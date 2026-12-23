@@ -167,8 +167,14 @@ func _hareket(h: Array) -> void:
 		await _bekle(float(h[2]))
 		for e: Dictionary in _k:
 			_ornek(e, ad, i)
+		await _kare_bitti(ad, i)
 	if _hiz == 0.0 and ad in ["tekme", "egil"]:
 		await _bekle(1.6)
+
+
+## cek.gd burada kare çeker
+func _kare_bitti(_ad: String, _i: int) -> void:
+	pass
 
 
 func _aglar(e: Dictionary) -> Array:

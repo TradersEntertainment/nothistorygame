@@ -23,6 +23,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
 ## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
+const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
 ## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
@@ -2090,6 +2091,8 @@ func _etek_agirlik() -> void:
 			key += "|yen%d" % _yen.size()
 		if FX3E_TEN and TEN.has(ad):
 			key += "|ten"
+		if Kumas43.imza(ad) != "":
+			key += "|k43" + Kumas43.imza(ad)
 		# G35: ağız yaması (karışım şekilli ağ) kendi yolundan: baş ölçeği + LOD, şekiller korunur
 		var yama := Yuz.Yama.mi_mi(mi)
 		if yama:
@@ -2586,6 +2589,13 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 			_kol_astar(arr, mi.mesh.surface_get_material(si), bone_of, m)
 		if FX3E_TEN and bpv > 0 and TEN.has(ad):
 			_ten_isigi(arr, bone_of, skin)      # W20 FX-E onarım: pişmiş T-poz ışığı
+		# KUMAŞ 43: giysinin içinden çıkan bacak ve astar (ağırlık, gizli yüz, astar rengi; veri tools/model/kumas43.py;
+		# köşe ekleyebilir, en son). GDERI_KUMAS0=1: eskisi
+		if Kumas43.imza(ad) != "":
+			var bag := PackedStringArray()
+			for b in skin.get_bind_count():
+				bag.append(skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b)))
+			Kumas43.uygula(arr, ad, bag, bpv)
 		# LOD'lar UV'li üretilir, en uzak basamaklar UV'siz (g_deri_pisir.lod_dizinleri_kisi: UV'siz basamak dikişleri
 		# kaynaştırıp yeni Fatih'i 3–9 m'de bronza boyuyordu)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri_kisi(arr)
