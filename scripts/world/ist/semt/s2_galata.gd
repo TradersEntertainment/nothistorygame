@@ -618,31 +618,6 @@ static func toprak(ad: String, L: Array, uzak := [60.0, 160.0, 420.0]) -> void:
 	kaydet(ad, {0: g}, uzak)
 
 
-## Basamaklı yokuş: her şerit kendi zeminini izler (yan eğimde öteki şerit toprağa gömülmez). boy: karo boyu
-static func yokus(d: RefCounted, P: Array, boy := 5.0, serit := 2, dy := 0.07) -> void:
-	var L: float = d._uz(P)
-	var n := maxi(1, roundi(L / boy))
-	for i in n:
-		var a: Vector2 = d._nokta(P, i * L / n)
-		var b: Vector2 = d._nokta(P, (i + 1) * L / n)
-		var u := (b - a).normalized()
-		var yn := Vector2(-u.y, u.x)
-		for s in serit:
-			var k := (s - (serit - 1) * 0.5) * 2.5
-			var pa := a + yn * k
-			var pb := b + yn * k
-			if d.h(pb.x, pb.y) < d.h(pa.x, pa.y):
-				var t := pa
-				pa = pb
-				pb = t
-			# şeridin iki kenarından yükseği: taşın kenarı toprağa girmez
-			var ya := maxf(d.ust(pa.x, pa.y), maxf(d.ust(pa.x + yn.x, pa.y + yn.y), d.ust(pa.x - yn.x, pa.y - yn.y)))
-			var yb := maxf(d.ust(pb.x, pb.y), maxf(d.ust(pb.x + yn.x, pb.y + yn.y), d.ust(pb.x - yn.x, pb.y - yn.y)))
-			var w := (pb - pa) / pa.distance_to(pb)
-			d.koy("yol_yokus25_" + ["a", "b", "c"][d.r.randi() % 3], pa.x, pa.y, rad_to_deg(atan2(-w.y, w.x)),
-				{"y": ya + dy, "olcek": Vector3(pa.distance_to(pb) / 5.0, clampf((yb - ya) / 0.70, 0.25, 2.4), 1.0), "ton": 0.4 + 0.2 * d.r.randf()})
-
-
 # ---------------------------------------------------------------- eski dünyanın kulesi (10g, 13, 27)
 
 ## Oyundaki kulenin dış yarıçapı ve kapısı (scripts/level/galata.gd): P12 kulesi bu kabuğa giydirilir
@@ -769,4 +744,6 @@ static func _kule_bol(L: Array, i: Array, w: Array, P: Array, don: Basis, der: i
 static func hazirla_sira() -> void:
 	for h: String in ["a", "b", "c", "d"]:
 		if not Kit._dizin.has("gs_ev_" + h):
-			kesit("gs_ev_" + h, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.44, 2.44], Transform3D.IDENTITY)
+			kesit("gs_ev_" + h, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.44, 2.44], Transform3D.IDENTITY, [[-9.0, 9.0, 0.03, 2.45, 2.86, 9.0]])      # sokağa taşan saksı, çuval, basamak yok: oyuncunun yolu
+	if not Kit._dizin.has("gs_kapi10g"):
+		kesit("gs_kapi10g", "galata_sur_kapi", [{"y": [-0.6, 14.0]}], [], Transform3D.IDENTITY, [[-9.0, 9.0, 0.03, 2.6, 1.45, 9.0]])

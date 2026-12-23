@@ -30,7 +30,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	B.saray(ebeveyn, d, s, L, L)
 	B.cokuk_kanat(ebeveyn, d, L, L)
 	B.revak(d, L)
-	_avlu(ebeveyn, d, s, L)
+	B.avlu(ebeveyn, d, s, L, L, SARAY.y)
 	_teras(ebeveyn, d, L)
 	_kilise(ebeveyn, d)
 	_anemas(d, s)
@@ -46,24 +46,6 @@ static func _w(L: Transform3D, x: float, z: float) -> Vector2:
 
 static func _don(L: Transform3D, don: float) -> float:
 	return rad_to_deg(L.basis.get_euler().y) + don
-
-
-static func _avlu(ebeveyn: Node3D, d: Diz, s: Sur, L: Transform3D) -> void:
-	var m := _w(L, 0, -34.9)
-	d.meydan(m.x, m.y, 31.0, 17.6, _don(L, 0.0), {"seyrek": 0.07})
-	# avlu duvarı: bugünkü 4 m'lik katının üstüne
-	for h: Array in [[Vector2(-16.0, -26.0), Vector2(-16.0, -44.0), Vector2(-3.05, -44.0)], [Vector2(3.05, -44.0), Vector2(16.0, -44.0)]]:
-		d.tas_duvar(h.map(func(q: Vector2) -> Vector2: return _w(L, q.x, q.y)), 4.0, 0.8, {"carp": "yok", "y": SARAY.y})
-	B.kemer(s, L * B._d(180.0, 0, -0.2, -44.0), 6.2, 5.6)
-	B._koy(d, L, "su_kuyu_a", -6.0, 0.0, -35.0, 20.0)
-	for q: Array in [[9.0, -31.0], [-9.4, -40.4], [9.6, -42.0]]:
-		var w := _w(L, q[0], q[1])
-		d.bitki("servi", w.x, w.y, {"olcek": 0.8})
-	for q: Array in [[12.6, -39.0, 3.0, 12], [11.0, -29.5, 2.4, 8], [-11.0, -42.0, 2.0, 7], [2.0, -41.6, 3.0, 6]]:
-		var w := _w(L, q[0], q[1])
-		d.serp(["ot_a_a", "ot_kuru_a", "ot_c_a", "papatya_a", "cali_a"], w.x, w.y, q[2], q[3], 0.5)
-	var i := _w(L, 13.6, -36.2)
-	d.bitki("incir_a", i.x, i.y, {"olcek": 0.9})
 
 
 ## Teras: avlu kapısının önü; taş korkuluk, kırık döşeme, bakımsız bahçe, Venedikli nöbet yeri
@@ -139,33 +121,7 @@ static func _kilise(ebeveyn: Node3D, d: Diz) -> void:
 	for q: Array in [[8.0, -5.0, 3.0, 12], [-8.0, 0.0, 3.2, 14], [0.0, 11.0, 3.4, 12], [0.0, -11.0, 3.4, 14]]:
 		var w := _w(N, q[0], q[1])
 		d.serp(["ot_a_a", "ot_c_a", "ot_kuru_a", "cali_a", "papatya_a"], w.x, w.y, q[2], q[3], 0.5)
-	_ayazma(ebeveyn, d, N)
-
-
-## Ayazma: kilisenin güney duvarının dibinde kaynak hücresi; yanında kurna, ikon nişi, ahşap sundurmada üç kandil
-static func _ayazma(ebeveyn: Node3D, d: Diz, N: Transform3D) -> void:
-	var a := _w(N, 7.4, -3.4)
-	d.koy("meryem_ayazma", a.x, a.y, 180.0, {"otur": "orta"})
-	var kx := 5.13
-	var g := _w(N, 6.0, 2.6)
-	var y := d.ust(g.x, g.y) - N.origin.y
-	B._koy(d, N, "su_ayazma_kurna", kx, y, 2.6, 90.0, {"olcek": 1.15})
-	B._koy(d, N, "dini_ikon_nisi", kx, y + 1.7, 0.9, 90.0)
-	B._koy(d, N, "dini_ikon_nisi", kx, y + 1.7, 4.3, 90.0)
-	var o := Orgu.Or.new()
-	for z: float in [0.2, 5.0]:
-		Orgu.cubuk(o, Vector3(7.5, y - 0.2, z), Vector3(7.5, y + 2.85, z), 0.16, 18)
-		Orgu.cubuk(o, Vector3(5.0, y + 3.25, z), Vector3(7.8, y + 2.8, z), 0.13, 18)
-	for x: float in [7.5, 6.3]:
-		Orgu.cubuk(o, Vector3(x, y + 2.9 + (7.5 - x) * 0.16, -0.2), Vector3(x, y + 2.9 + (7.5 - x) * 0.16, 5.4), 0.13, 18)
-	for i in 12:                                         # sundurma tahtası
-		Orgu.cubuk(o, Vector3(4.95, y + 3.38, -0.2 + i * 0.5), Vector3(7.95, y + 2.88, -0.2 + i * 0.5), 0.09, 19)
-	B.dugum(ebeveyn, o.ag(), null, N, "Sundurma")
-	for i in 3:
-		B._koy(d, N, "saray_kandil", 6.3, y + 3.0, 1.0 + i * 1.6, 0.0, {"olcek": 0.62})
-	var m := _w(N, 7.2, 2.6)
-	d.meydan(m.x, m.y, 5.0, 5.0, 0.0, {})
-	B._koy(d, N, "esya_kup_a", 5.8, y, 5.6, 20.0)
+	B.ayazma(ebeveyn, d, N, N, 0.0)
 
 
 ## Anemas: P17 gövdesi 1,25 ölçekle bugünkü katının ölçüsünde; dış perdeye ve teras yüzüne iki sıra küçük mazgal

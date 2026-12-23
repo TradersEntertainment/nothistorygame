@@ -49,10 +49,10 @@ static func _dugum(kok: Node3D, ad: String) -> Node3D:
 static func rihtim(kok: Node3D) -> void:
 	var s := Sur.new(422)
 	for i in 4:
-		s.koy("kiyi_rihtim60_" + ["a", "b", "c", "b"][i], Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.1 + (0.2 if i == 2 else 0.0), 0.0)), Vector3(6.25 / 6.0, 1, 0.66)), 0.5)
+		s.koy("kiyi_rihtim60_" + ["a", "b", "c", "b"][i], Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.30, 0.0)), Vector3(6.25 / 6.0, 1, 0.66)), 0.5)
 		s.koy("kiyi_midye60", Sur.olcekli(Transform3D(Basis.IDENTITY, Vector3(-1.875 + i * 6.25, 0.0, 0.03)), Vector3(6.25 / 6.0, 1, 1)))
 		s.koy("kiyi_halka", Transform3D(Basis.IDENTITY, Vector3(-1.0 + i * 6.0, 0.35, 0.06)))
-	s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(20.0, 0.1, -1.6)), Vector3(3.2 / 6.0, 1, 0.3)), 0.5)
+	s.koy("kiyi_rihtim60_a", Sur.olcekli(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(20.0, 0.30, -1.6)), Vector3(3.2 / 6.0, 1, 0.3)), 0.5)
 	for x: float in [1.0, 6.0, 11.0, 15.5]:
 		s.koy("kiyi_baba_b", Transform3D(Basis.IDENTITY, Vector3(x, 0.7, -0.35)))
 	Kur.diz(_dugum(kok, "S2Rihtim"), s.dizim)
@@ -139,8 +139,8 @@ static func yalniz(kok: Node3D) -> void:
 static func _esya(d: Diz) -> void:
 	Kiyi.hazirla()
 	for q: Array in [["s2_fici", 3.0, -2.5, 0.0], ["s2_fici", 3.75, -2.7, 40.0], ["s2_fici_kucuk", 2.4, -2.75, 0.0], ["s2_fici", 8.5, -2.5, 80.0], ["s2_amfora", 9.1, -2.8, 0.0], ["s2_amfora", 9.4, -2.6, 70.0],
-			["s2_ag_yigin", 6.0, -2.55, 12.0], ["s2_halat", 10.0, -0.75, 0.0], ["s2_halat", 4.6, -2.7, 0.0], ["s2_balik_kasa", 7.2, -2.7, 5.0], ["esya_sepet_a", 1.4, -2.8, 30.0], ["s2_balya", -0.4, -2.55, 90.0],
-			["s2_cuval", 0.6, -2.8, 0.0], ["esya_sepet_a", 14.5, -2.85, 200.0], ["s2_halat", 19.2, -2.4, 0.0], ["s2_fici", 19.5, -1.6, 0.0], ["esya_kup_a", -1.6, -2.8, 0.0]]:
+			["s2_ag_yigin", 6.0, -2.55, 12.0], ["s2_halat", 10.0, -0.75, 0.0], ["s2_halat", 4.6, -2.7, 0.0], ["s2_balik_kasa", 7.2, -2.7, 5.0], ["esya_sepet_a", 1.4, -2.8, 30.0], ["s2_cuval", -0.4, -2.8, 90.0],
+			["s2_cuval", 0.6, -2.8, 0.0], ["esya_sepet_a", 14.5, -2.85, 200.0], ["s2_halat", 18.4, -2.7, 0.0], ["s2_fici", 19.4, -2.75, 0.0], ["esya_kup_a", -1.6, -2.8, 0.0]]:
 		d.koy(q[0], q[1], q[2], q[3], {"y": 0.71})
 	for q: Array in [[7.0, 1.9, 84.0], [13.0, 2.1, 97.0], [-14.5, 2.4, 80.0]]:
 		d.koy("galata_kayik", q[0], q[1], q[2], {"y": 0.02, "olcek": 0.92})

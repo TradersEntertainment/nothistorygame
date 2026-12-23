@@ -28,10 +28,15 @@ Saatler UTC, 23 Aralık 2026. Ölçülmeyen "ölçülmedi" diye yazılır.
 - 17:27 · **Khora'nın ilk hâli** (`ozel_khora.gd`): taş-tuğla çevre duvarı, hücre sıraları, avlu döşemesi, badem ve kuru taş çit, sur dibinde ağıl ve mülteci sundurması. Kilisenin çevresi göz hizasında yeni dilde; doğudaki kır hâlâ boş. Puan: ölçülmedi (kendi gözüm 6,5).
 - 17:27 · **Dört yardımcı genişlik turunda** (`YARDIMCI.md`): Y1 Petrion, Blakhernai, Ayvansaray · Y2 zincir uçları, Neorion, Galata · Y3 kuzey yaka, Pera tarlaları, Haliç ucu · Y4 Vigla … Zeugma. Tepeler (Khora, Kaligaria, Petra, Pammakaristos, Aspar, Aetios, Zeyrek, Havariyun, Vefa, Mese kuzey kolu) bende.
 
+- 18:20 · **On tepe semti dizildi, bir kez çekildi** (960 × 540). Kiliseler P17'nin ölçüye uyan gövdeleriyle: Havariyun, Pantokrator, Petra, Pammakaristos, Khora, Tekfur, Vefa, Pantepoptes, Lips, Kalenderhane. Kendi gözüm: Aetios 7, Aspar 7, Zeyrek 6,5, Kaligaria 6,5, Havariyun 6, Pammakaristos 6, Petra 5, Vefa 5,5, Mese kuzey ölçülmedi. Kör puan: ölçülmedi. En kötü ortak kusur: eski kitin düz yeşil ağacı ve eski eşyası yeni dilin içinde (S1'e yazıldı).
+- **Havariyun eni 0,62 ile dar, boyu 0,97:** tepesi bugünkü konma kapağına (47,1 m) denk gelir, caddenin kuzey kolu açık kalır. Kapak taşınırsa düzgün 0,66 yapılır.
+- **Zemin:** S1'in `semt_yol.gd`'si (P15 döşemesi) açılınca benim `d.sokaklar`'ım susar; taş, çamur ve basamak ağırlıkları semt kimliğine göre profillerde. Meydan, avlu ve teras döşemesi benden.
+- **Çakışma sınaması** (`semt_arsa`, bütün S2): ilk koşu ev 7 · yol 35 · konma 11 · yer 203; son koşu ev 6 · yol 20 · konma 4 · yer 36. Kapı henüz geçilmedi.
+
 ## Ortam notları
 - **Çekim sunucusu** (`arac/sunucu.sh` + `iste.sh`): tek ekranlı Godot açık kalır, betik değişince yalnız o semt yeniden dizilir; taslak kare 5–7 sn. `arac/denet.py`: ızgaralı plan ve çakışma denetimi, 1 sn. `arac/parcalar.txt`: ölçülü parça listesi.
 - Tam `--import` 16 GB'ta son evrede bellekten düşüyor; içe aktarma çıktıları o ana dek tamam. Sonraki küçük içe aktarmalar sorunsuz.
 - `IST3DCARP`, `IST3DYUZ`, `IST3DKAPSAM` bu dalda baştan `FAIL kit kurulmadı` (P1 dokusu ve bölge ağları dalda yok). Taban budur; P6'nın kiti gelince yeniden alınır.
 
-## Hazır olmayan parçalar (16:50 bakışı)
-P15 henüz teslim vermedi. P16 takım 5 (Haliç kapıları, rıhtım) ve P17 (iki kule, zincir) `ADAY`. P17-D'nin ölçüye uyan dört anıtı yok: Pantokrator, Havariyun, Tekfur, Polyeuktos eski hâliyle duruyor.
+## Hazır olmayan parçalar (18:20 bakışı)
+Polyeuktos'un ölçüye uyan gövdesi yok, eski hâliyle duruyor. Petrion caddesinin `petrion_*` evleri P4'te bekliyor (`istek.md`). P17'nin kilise takımı `ADAY` yazılmadan alındı; değişirse `birlestir.sh` yeniden çevirir.

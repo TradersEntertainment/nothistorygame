@@ -121,6 +121,7 @@ static func _kopru(e: Node3D, d: RefCounted) -> void:
 		var g := StaticBody3D.new()
 		g.name = "Carp_FiciKopru"
 		g.set_meta("semt_carp", "fici_kopru")
+		g.set_meta("su", true)                                # bilerek suda (SEMTARSA)
 		for t: Array in [[Transform3D(b, Vector3(o.x, 0.72, o.y)), L + 2.8], [Transform3D(rb, (uc + ic) * 0.5 - rb.y * 0.06), uc.distance_to(ic)]]:
 			var cs := CollisionShape3D.new()
 			cs.shape = BoxShape3D.new()

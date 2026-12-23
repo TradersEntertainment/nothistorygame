@@ -30,14 +30,15 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			[DERE_A, 3.2, 120], [DERE_B, 3.0, 130], [[Vector2(-1072, -2180), Vector2(-1073, -2160), Vector2(-1072, -2135)], 2.4, 80]]:
 		Kz.kamis(d, PackedVector2Array(q[0]), q[1], q[2], 4.6, 0.4)
 	# değirmen: dilin doğusunda, dere kıyısında; çark, savak kalasları, sundurma
-	d.ev("ev_13_sira", -971.5, -2196.0, 95.0)
-	d.ev("ev_13_sira", -972.0, -2201.2, 95.0)
+	d.ev("ev_13_sira", -971.5, -2196.0, 95.0, {"kimlik": "Degirmen"})
+	d.ev("ev_13_sira", -972.0, -2201.2, 95.0, {"kimlik": "Degirmen"})
 	d.koy("uskudar_ek_b", -977.0, -2206.0, 180.0, {"otur": "min"})
 	var cy := Kz.h(-960.3, -2197.0)
 	Kz.cark(ebeveyn, Vector3(-960.3, cy + 1.95, -2197.0), 0.0, 2.15, 1.2)
 	# çarkın odası: evden dereye uzanan taş ayak; savak oluğu
-	d.tas_duvar([Vector2(-964.6, -2199.6), Vector2(-962.6, -2199.6)], 1.7, 0.6)
-	d.tas_duvar([Vector2(-964.6, -2194.4), Vector2(-962.6, -2194.4)], 1.7, 0.6)
+	for z: float in [-2199.6, -2194.4]:
+		d.tas_duvar([Vector2(-964.6, z), Vector2(-962.6, z)], 1.7, 0.6, {"kimlik": "Degirmen"})
+		Kz.uc(d, Vector2(-962.6, z), Vector2.RIGHT, 1.7, 0.6, "Degirmen")
 	for i in 7:
 		var p: Vector2 = d._nokta(DERE_B, 27.0 + i * 1.9)
 		d.koy("rumeli_kalas", p.x - 3.6, p.y, 95.0, {"dy": 0.9})
@@ -50,11 +51,13 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		var e: float = q[3] * 0.5
 		var P := [c - u * e * 0.7 - v * 2.4, c + u * e * 0.7 - v * 2.4, c + u * e * 0.7 + v * 2.4, c - u * e * 0.7 + v * 2.4, c - u * e * 0.7 - v * 2.4]
 		var dip := minf(Kz.h(c.x, c.y), 0.0) - 0.5
+		var bas: int = d.govde.size()
 		d.tas_duvar(P, float(q[2]) - dip, 0.7, {"y": dip})
+		Kz.suda(d, bas)
 		d.koy("enkaz_ara19_a", c.x, c.y, 20.0, {"y": float(q[2]) - 0.1, "olcek": Vector3(1.5, 1.0, 2.2)})
 		d.koy("enkaz_ara19_a", c.x + 0.4, c.y + 1.4, 110.0, {"y": float(q[2]) - 0.15, "olcek": Vector3(1.5, 1.0, 1.6)})
 	d.koy("uskudar_kiyi", -1020.0, -2183.0, 200.0, {"olcek": 0.8})
-	d.koy("galata_kayik", -1010.5, -2172.5, 30.0, {"dy": 0.28, "carp": "ekle"})
+	d.koy("galata_kayik", -1010.5, -2172.5, 30.0, {"dy": 0.28, "carp": "ekle", "su": true})
 	# söğüt (dere boyu), kavak sırası
 	for p: Array in [[-1050, -2219, 1.5], [-1034, -2224, 1.35], [-1053, -2243, 1.4], [-1033, -2236, 1.3], [-971, -2178, 1.5], [-950, -2192, 1.35], [-970, -2222, 1.45], [-948, -2219, 1.3], [-1000, -2186, 1.4], [-1052, -2266, 1.3]]:
 		d.bitki("zeytin", p[0], p[1], {"olcek": p[2]})

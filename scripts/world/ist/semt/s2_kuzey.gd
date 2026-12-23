@@ -568,6 +568,26 @@ static func cark(ebeveyn: Node3D, c: Vector3, don: float, R := 2.1, en := 1.15) 
 	yay(ebeveyn, "CarkAyak", [kiris(3.2, 0.2, 0.2)], ayak, {"uz2": 260.0})
 
 
+## Taş duvarın açık ucu: tas_duvar yalnız iki yüz ve kapak koyar, ucu boş kalır; p'de, v yönüne (duvarın gittiği yön) dik örgü yüzü
+static func uc(d: RefCounted, p: Vector2, v: Vector2, boy: float, kal: float, kimlik: String, o := {}) -> void:
+	var n := Vector2(-v.y, v.x).normalized() * (kal * 0.5 + 0.02)
+	d.tas_duvar([p - n, p + n], boy, 0.05, {"kimlik": kimlik}.merged(o))
+
+
+## Dolu taş baba (kare ayak): dört yüzü örgülü
+static func baba(d: RefCounted, p: Vector2, v: Vector2, en: float, boy: float, kimlik: String, o := {}) -> void:
+	var a := v.normalized() * en * 0.5
+	var b := Vector2(-a.y, a.x)
+	d.tas_duvar([p - a, p + a], boy, en, {"kimlik": kimlik}.merged(o))
+	d.tas_duvar([p - b, p + b], boy, en, {"kimlik": kimlik}.merged(o))
+
+
+## Son konan ek kutuları suda duran yapı say (köprü ayağı, rıhtım): SEMTARSA "su" denetimi
+static func suda(d: RefCounted, bas: int) -> void:
+	for i in range(bas, (d.govde as Array).size()):
+		(d.govde as Array)[i]["su"] = true
+
+
 ## Kütük yığını: yatık tomruklar, her kat bir eksik. don: tomruğun uzandığı yön (0 = doğu-batı)
 static func yigin(L: Array, x: float, z: float, don: float, en: int, kat: int, r := 0.16) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(don))

@@ -5,7 +5,7 @@ const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Kasımpaşa"
 const PARCA := ["galata_yuk_a", "galata_yuk_b", "galata_vinc", "rumeli_kalas", "rumeli_tambur", "rumeli_tambur_ayak", "rumeli_iskele_kat", "uskudar_ek_b", "kutuk_a",
-	"esya_araba_a", "esya_teker_yatik", "esya_komur_a", "esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "zeytin_a", "dut_a", "ot_a_a", "ot_kuru_a", "cali_a"]
+	"esya_araba_a", "esya_teker_yatik", "esya_komur_a", "esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "esya_cali_a", "enkaz_kucuk14_a", "zeytin_a", "dut_a", "ot_a_a", "ot_kuru_a", "cali_a"]
 const DERE := [Vector2(-262, -1015), Vector2(-268, -960), Vector2(-264, -915), Vector2(-272, -870), Vector2(-268, -820), Vector2(-276, -775), Vector2(-270, -735)]
 ## Kıyıda baş denize: [tip, bayrak, x, z, yön, yatma]
 const GEMI := [["kalyata", "osmanli", -346, -846, 262, 1.5], ["fusta", "osmanli_yesil", -349, -836, 266, -2.0], ["kalyata", "osmanli_yesil", -345, -826.5, 268, 0.0], ["kadirga", "osmanli", -340, -815, 270, 1.0],
@@ -28,7 +28,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		a = maxf(a, Kz.serit(x, z, dp, 2.2 + 1.2 * g, 4.0) * 0.95)
 		var c := camur
 		if gemi:
-			var cig := smoothstep(0.0, 0.5, 1.0 - Vector2((x + 325.0) / 62.0, (z + 802.0) / 72.0).length() + 0.18 * g)
+			var cig := smoothstep(0.0, 0.5, 1.0 - Vector2((x + 325.0) / 76.0, (z + 802.0) / 88.0).length() + 0.18 * g)
 			if cig * 0.9 > a:
 				c = Color("7d6748").lerp(Color("8d7650"), 0.5 + 0.5 * g2).lerp(camur, smoothstep(0.35, 0.9, a))
 				a = cig * 0.92
@@ -42,7 +42,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 				if tl > 0.02:
 					c = c.lerp(Color("31281d"), tl * (0.55 + 0.25 * g2))
 					a = maxf(a, tl)
-		return [c, a])
+		return [c, a], {"ciplak": 0.95})
 	Kz.dere(ebeveyn, dp, 2.6)
 	Kz.kamis(d, dp, 3.4, 90, 2.6, 0.25)
 	for p: Array in [[-262, -958, 1.35], [-273, -930, 1.2], [-258, -900, 1.4], [-279, -878, 1.25], [-263, -842, 1.35], [-276, -806, 1.2], [-264, -782, 1.4], [-283, -758, 1.25]]:
@@ -93,6 +93,8 @@ static func _tersane(e: Node3D, d: RefCounted) -> void:
 		d.koy("rumeli_kalas", p[0], p[1], p[2], {"egik": true})
 	for p: Array in [[-307, -852, 40], [-315, -788, 280], [-330, -757, 190]]:
 		d.koy("galata_yuk_" + ("a" if p[2] < 200 else "b"), p[0], p[1], p[2], {"carp": "ekle"})
+	_katran(e, d, [[-325.5, -853.0], [-307.0, -751.0], [-319.0, -799.5], [-331.5, -820.6]])
+	_kurek(e, d, [[-333.0, -852.3, 172.0], [-313.5, -748.5, 25.0], [-328.0, -800.5, 95.0], [-300.0, -835.0, 85.0]])
 	d.koy("esya_araba_a", -300.0, -792.0, 160.0, {"olcek": 1.3})
 	d.koy("esya_teker_yatik", -302.5, -790.5, 20.0)
 	d.serp(["esya_tahta_a", "esya_tahta_b", "esya_kiris_a"], -314.0, -845.0, 9.0, 16, 1.0)
@@ -105,3 +107,46 @@ static func _tersane(e: Node3D, d: RefCounted) -> void:
 		Kz.cadir(e, c[0], c[1], c[2], c[3])
 	Kz.hayvan(e, "okuz", [[-306, -800, 200], [-304.4, -800.6, 200], [-296, -815, 110], [-294, -838, 60]], {"poz": "dur", "takim": ["boyunduruk"]})
 	Kz.hayvan(e, "okuz", [[-288, -815, 10], [-283, -806, 140], [-281, -838, 300]], {"poz": "otla"})
+
+
+## Kalafat ocağı: taş ocakta katran kazanı, çevresinde katran fıçısı, talaş ve yonga
+static func _katran(e: Node3D, d: RefCounted, L: Array) -> void:
+	var fc: Array = []
+	for p: Array in L:
+		var y := Kz.h(p[0], p[1])
+		for i in 7:
+			var a := TAU * i / 7.0
+			d.koy("enkaz_kucuk14_a", p[0] + cos(a) * 0.72, p[1] + sin(a) * 0.72, i * 77.0, {"olcek": 0.42})
+		d.koy("esya_komur_a", p[0], p[1], 30.0, {"olcek": 0.7})
+		GModel.koy(e, "kazan", Vector3(p[0], y + 0.22, p[1]) + Kz.kay(), 20.0, {"uyum": "ayak", "ayak": Vector2(1.15, 1.15), "boy": 0.85})
+		for q: Array in [[1.9, 0.5], [2.5, -0.2], [2.2, 1.3], [-1.8, -1.2]]:
+			var x: float = p[0] + q[0]
+			var z: float = p[1] + q[1]
+			fc.append(Transform3D(Basis(Vector3.UP, x * 7.0), Vector3(x, Kz.h(x, z) - 0.02, z)))
+		d.serp(["esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "esya_cali_a"], p[0], p[1], 5.0, 14, 0.7)
+	Kz.yay(e, "KzKatranFici", [Kz.ayir("fici_buyuk", 0), Kz.ayir("fici_buyuk", 1)], fc, {"uz": 28.0, "uz2": 220.0})
+
+
+## Kürek sehpası: iki ayak üstünde yan yana uzun kürekler
+static func _kurek(e: Node3D, d: RefCounted, L: Array) -> void:
+	var sap: Array = []
+	var pala: Array = []
+	var ayak: Array = []
+	for p: Array in L:
+		var b := Basis(Vector3.UP, deg_to_rad(p[2]))
+		var o := Vector3(p[0], Kz.h(p[0], p[1]), p[1])
+		for u: float in [-2.4, 2.4]:
+			ayak.append(Transform3D(b * Basis(Vector3.UP, PI * 0.5), o + b * Vector3(u, 0.72, 0)))
+			for s: float in [-0.95, 0.95]:
+				for k: float in [-0.3, 0.3]:
+					ayak.append(Transform3D(b * Basis(Vector3.RIGHT, k) * Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(Vector3(0.42, 0.7, 0.7)), o + b * Vector3(u + 0.06, 0.36, s + k * 0.5)))
+		for i in 13:
+			var kat := i / 7
+			var z := (i % 7 - 3) * 0.27 + kat * 0.12
+			var ex: float = d.r.randf_range(-0.25, 0.25)
+			var t := Transform3D(b * Basis(Vector3.UP, d.r.randf_range(-0.02, 0.02)), o + b * Vector3(ex, 0.88 + kat * 0.11, z))
+			sap.append(t)
+			pala.append(t * Transform3D(Basis(Vector3.RIGHT, d.r.randf_range(-0.3, 0.3)), Vector3(4.6, -0.02, 0)))
+	Kz.yay(e, "KzKurekSap", [Kz.tomruk(8.4, 0.045, 6)], sap, {"uz2": 160.0})
+	Kz.yay(e, "KzKurekPala", [Kz.kiris(1.5, 0.2, 0.035)], pala, {"uz2": 160.0})
+	Kz.yay(e, "KzKurekAyak", [Kz.kiris(2.2, 0.14, 0.14)], ayak, {"uz2": 160.0})

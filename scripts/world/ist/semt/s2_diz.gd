@@ -368,7 +368,7 @@ func sokak(P: Array, tur := "ara", o := {}) -> void:
 ## Semtin var olan sokaklarını (IstSokak) merkez çevresinde döşer; Mese kolu üç şerit geniş caddetaşı alır (ortası taş, kenarı toprak)
 func sokaklar(x: float, z: float, yaricap: float, tur := "ara", o := {}) -> int:
 	var sk: Object = IstSehir.sokak
-	if sk == null:
+	if sk == null or (is_instance_valid(IstMahalleDoku.aktif) and IstMahalleDoku.aktif._semt_yol != null):      # sokağı S1'in SemtYol'u döşedi (profil "zemin")
 		return 0
 	var m := Vector2(x, z)
 	var say := 0
@@ -390,6 +390,20 @@ func sokaklar(x: float, z: float, yaricap: float, tur := "ara", o := {}) -> int:
 			sokak(P, "mese" if s["tur"] == "mese" else tur, {"serit": 1 if float(s["w"]) < 3.6 else (3 if s["tur"] == "mese" else 2)}.merged(o, true))
 			say += 1
 	return say
+
+
+## Noktanın r yarıçapında sokak hücresi ortası var mı (devrik parça ve örme göz yolu kesmesin)
+func sokakta(q: Vector2, r: float) -> bool:
+	var sk: IstSokak = IstSehir.sokak
+	if sk == null:
+		return false
+	var g := IstSokak.G
+	for i in range(-ceili(r / g), ceili(r / g) + 1):
+		for j in range(-ceili(r / g), ceili(r / g) + 1):
+			var m := Vector2(floorf((q.x - sk.x0) / g) + i + 0.5, floorf((q.y - sk.z0) / g) + j + 0.5) * g + Vector2(sk.x0, sk.z0)
+			if m.distance_to(q) <= r and sk.cell(m.x, m.y) == 1:
+				return true
+	return false
 
 
 ## Görünmez katı kutu: bugünkü katıdan taşan yeni gövde için (yalnız --semt-arsa). y: taban kotu, boy: en · yükseklik · derinlik

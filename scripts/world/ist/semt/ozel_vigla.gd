@@ -59,7 +59,7 @@ static func _komur(d: Diz) -> void:
 	for q: Array in [["esya_cuval_a", -430.4, -352.4], ["esya_cuval_b", -429.6, -352.0], ["esya_cuval_c", -430.0, -351.4], ["esya_sepet_b", -423.4, -350.4], ["esya_sepet_a", -422.8, -351.0], ["esya_cuval_b", -401.2, -351.6], ["esya_cuval_a", -400.6, -352.2],
 			["esya_cuval_c", -400.8, -350.8], ["esya_sepet_b", -407.6, -350.6], ["esya_sepet_b", -393.6, -352.6]]:
 		d.koy(q[0], q[1], q[2], d.r.randf() * 360.0)
-	d.koy("s2_yuk_c", -389.8, -352.6, 30.0, {"egik": true, "carp": "ekle"})
+	d.koy("s2_yuk_c", -392.0, -354.4, 30.0, {"egik": true, "carp": "ekle"})
 	d.duvar([Vector2(-436.6, -349.4), Vector2(-430.0, -347.8), Vector2(-419.0, -346.4)], ["bag_kuru60_a", "bag_kuru60_b"], 6.0)
 	d.hayvan("esek", -399.0, -347.4, 90.0, "dur", 1)
 
@@ -67,7 +67,7 @@ static func _komur(d: Diz) -> void:
 ## Eski ev kutularının üstü ve yokuştaki ahşap evler
 static func _evler(d: Diz) -> void:
 	for q: Array in [["ev_50_sira", -437.4, -311.6, DN], ["ev_9_sira", -432.4, -311.4, DN], ["ev_55_sira", -408.4, -312.0, DN], ["ev_13_sira", -402.4, -311.4, DN], ["ev_56_sira", -393.6, -306.6, DN], ["ev_50_sira", -388.0, -307.2, DN],
-			["ev_50_sira", -379.8, -311.6, DN + 180.0], ["ev_9_sira", -374.6, -311.0, DN + 180.0],
+			["ev_50_sira", -380.6, -310.4, DN + 180.0],
 			["koy_ahsap", -440.0, -337.0, DN - 14.0], ["koy_ahsap", -430.0, -334.6, DN - 6.0], ["ev_9_sira", -422.6, -334.0, DN], ["koy_ahsap", -404.4, -334.4, DN], ["ev_13_sira", -396.8, -334.0, DN + 3.0],
 			["koy_ahsap", -444.0, -323.6, 95.0], ["ev_56_sira", -423.6, -314.8, DN], ["ev_9_sira", -418.8, -314.0, DN], ["koy_ahsap", -432.0, -323.4, DN], ["ev_50_sira", -422.4, -324.2, 95.0]]:
 		if String(q[0]).begins_with("koy_"):

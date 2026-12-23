@@ -1,6 +1,6 @@
 extends RefCounted
 ## Petrion (v2): Haliç suruna yaslanan küçük hisar mahallesi. Petrion Kapısı'ndan yukarı tek düz taş cadde; iki yanında bitişik sağlam ev, ortada kuyu,
-## asmalı avlu, mavi kapılı balıkçı evi; caddenin üst ucunda iç duvar ve tek kemer. Kepenkler kapalı, bez perde ve insan yok.
+## asmalı avlu, mavi kapılı balıkçı evi; döşemeyi semt_yol serer (profil "zemin"); caddenin üst ucunda iç duvar ve tek kemer. Kepenkler kapalı, bez perde ve insan yok.
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Sur := preload("res://scripts/world/ist/semt/s2_sur.gd")
 const Kur := preload("res://scripts/world/ist/semt/semt_kur.gd")
@@ -27,20 +27,12 @@ static func _p(u: float, v: float) -> Vector2:      # caddenin çerçevesi: u yu
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var d := Diz.new(SEMT, 1453)
 	var s := Sur.new(1454)
-	_cadde(d)
 	_evler(d, ebeveyn)
 	_hisar(d, s)
 	_kuyu(d)
 	_avlu(d)
 	Kur.diz(ebeveyn, s.dizim)
 	d.bitir(ebeveyn)
-
-
-static func _cadde(d: Diz) -> void:
-	for i in 6:                                          # düz taş cadde: iki sıra geniş döşeme taşı, basamaksız
-		var c := _p(0.5 + i * 5.0, 0)
-		d.meydan(c.x, c.y, 5.0, 5.0, DON_D, {"parca": "yol_doseme25_" + "abcdab"[i]})
-	d.sokaklar(A.x - 8.0, A.y + 6.0, 26.0, "ara", {"seyrek": 0.05})
 
 
 static func _evler(d: Diz, ebeveyn: Node3D) -> void:
@@ -50,10 +42,10 @@ static func _evler(d: Diz, ebeveyn: Node3D) -> void:
 		d.ev(q[0], p.x, p.y, DON_B)
 	_mavi_ev(d, ebeveyn, 18.4)
 	# doğu yanı: sur dibinde bir ev, kuyu meydanının üstünde bir ev
-	var e := _p(5.2, 2.9 + 3.5)
+	var e := _p(5.2, 7.3)
 	d.ev("ev_55_sira", e.x, e.y, DON_D)
 	d.ev("ev_56_sira", -800.3, -765.6, 0.0)              # kuyunun kuzeyi
-	d.ev("ev_50_sira", -837.4, -762.0, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
+	d.ev("ev_50_sira", -836.7, -761.2, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
 	# işaretler: ikon nişi evler arasında, küpler kapı yanında
 	var n := _p(13.9, -2.93)
 	d.koy("dini_ikon_nisi", n.x, n.y, DON_B, {"y": d.h(n.x, n.y) + 1.55})
@@ -91,7 +83,7 @@ static func _hisar(d: Diz, s: Sur) -> void:
 	var u := 29.0
 	var kb := _p(u, -3.1)
 	var kd := _p(u, 3.1)
-	for hat: Array in [[kb, Vector2(-814.4, -744.9), Vector2(-822.4, -747.4), Vector2(-826.6, -753.0), Vector2(-832.6, -755.2), Vector2(-834.8, -757.2)], [Vector2(-799.2, -756.0), kd]]:
+	for hat: Array in [[kb, _p(28.9, -10.9), _p(27.2, -11.5), Vector2(-822.4, -747.4), Vector2(-826.6, -753.0), Vector2(-832.6, -755.2), Vector2(-834.8, -757.2)], [Vector2(-799.2, -756.0), kd]]:
 		d.tas_duvar(hat, 4.4, 1.1)
 		for i in hat.size() - 1:
 			_dis(d, s, hat[i], hat[i + 1], 4.4)
@@ -130,17 +122,17 @@ static func _kuyu(d: Diz) -> void:
 	d.koy("su_kuyu_a", k.x, k.y, 30.0)
 	var y := _p(19.6, 6.6)
 	d.koy("su_yalak_a", y.x, y.y, DON_D + 90.0)
-	d.bitki("incir_a", -803.2, -753.4, {"olcek": 0.9})
-	d.serp(["ot_a_a", "ot_c_a", "papatya_a"], -803.4, -753.0, 1.8, 7, 0.5)
+	d.bitki("incir_a", -804.8, -760.2, {"olcek": 0.9})
+	d.serp(["ot_a_a", "ot_c_a", "papatya_a"], -804.6, -760.4, 1.5, 6, 0.5)
 
 
 ## Asmalı avlu: alçak taş duvarın üstünden caddeye taşan asma
 static func _avlu(d: Diz) -> void:
-	d.tas_duvar([_p(9.4, 3.0), _p(12.2, 3.0)], 2.1, 0.45)
-	d.tas_duvar([_p(13.9, 3.0), _p(17.4, 3.0), _p(17.4, 7.0)], 2.1, 0.45)
-	var a := _p(13.4, 5.6)
+	d.tas_duvar([_p(9.4, 3.6), _p(12.2, 3.6)], 2.1, 0.45)
+	d.tas_duvar([_p(13.9, 3.6), _p(17.4, 3.6), _p(17.4, 7.0)], 2.1, 0.45)
+	var a := _p(13.4, 6.1)
 	d.koy("asma_a", a.x, a.y, DON_D, {"olcek": 1.0, "dy": -0.05})
-	var c := _p(13.05, 3.2)
+	var c := _p(13.05, 3.8)
 	d.koy("esya_cardak_asma", c.x, c.y, DON_D)
 	for q: Array in [["esya_kup_a", 15.6, 4.2], ["esya_sepet_a", 16.4, 4.9], ["esya_kup_dik", 11.2, 4.0]]:
 		var p := _p(q[1], q[2])
@@ -148,10 +140,12 @@ static func _avlu(d: Diz) -> void:
 	var n := _p(10.6, 8.6)
 	d.bitki("nar_a", n.x, n.y)
 	# evlerin arkası, hisar içi bahçe
-	for q: Array in [["servi", -823.6, -755.6], ["servi", -827.4, -760.2], ["nar_a", -817.6, -750.4], ["asma_a", -826.4, -756.8]]:
-		d.bitki(q[0], q[1], q[2])
-	d.serp(["ot_a_a", "ot_b_a", "ot_c_a", "papatya_a"], -825.0, -757.5, 5.5, 26, 0.7)
-	d.serp(["ot_a_a", "ot_c_a", "ot_b_a"], -815.0, -748.5, 3.5, 14, 0.7)
-	for q: Array in [[2.4, -2.95, 1], [9.4, -2.95, 1], [15.2, -2.95, 1], [21.6, -2.95, 1], [1.8, 2.95, -1], [8.2, 2.95, -1], [16.2, 2.72, -1]]:
+	for q: Array in [["servi", 11.0, -12.3], ["servi", 16.4, -12.5], ["nar_a", 22.0, -12.0], ["asma_a", 6.6, -15.6]]:
+		var p := _p(q[1], q[2])
+		d.bitki(q[0], p.x, p.y)
+	for q: Array in [[12.0, -12.2], [15.0, -12.2], [18.2, -12.2], [21.0, -12.0], [7.0, -15.3]]:
+		var p := _p(q[0], q[1])
+		d.serp(["ot_a_a", "ot_b_a", "ot_c_a", "papatya_a"], p.x, p.y, 1.4, 6, 0.6)
+	for q: Array in [[2.4, -2.95, 1], [9.4, -2.95, 1], [15.2, -2.95, 1], [21.6, -2.95, 1], [3.4, 3.45, -1], [7.0, 3.45, -1], [16.2, 3.3, -1]]:
 		var p := _p(q[0], q[1])
 		d.koy("sur_dibi_" + ("a" if int(q[0]) % 2 == 0 else "b"), p.x, p.y, DON_B if int(q[2]) > 0 else DON_D)

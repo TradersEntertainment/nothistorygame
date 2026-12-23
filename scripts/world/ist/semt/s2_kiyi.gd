@@ -7,7 +7,7 @@ extends RefCounted
 ##   Kiyi.hazirla()                      kur()'un ilk satırı; ikinci çağrı bedava
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
-const SURUM := 3
+const SURUM := 4
 ## Kaynak parçalar: kullanan semtin PARCA listesine eklenir (eksikse semt eski hâliyle kalır)
 const KAYNAK := ["galata_yuk_a", "galata_yuk_b", "galata_rihtim_yuk", "zincir_12m", "uskudar_cekek"]
 
@@ -43,6 +43,7 @@ static func hazirla() -> void:
 	_venedik()
 	_direk()
 	_iskele()
+	_gulluk()
 	print("S2KIYI parca hazır ms=%d" % (Time.get_ticks_msec() - t0))
 
 
@@ -71,6 +72,7 @@ static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o 
 	y = float(o.get("y", y + 0.02 + float(o.get("dy", 0.0))))
 	d.koy(parca, x, z, bak + 180.0, {"y": y, "ton": float(o.get("ton", 0.5))})
 	var xf := Transform3D(b, Vector3(x, y, z))
+	var ad := "%s_%s_%d" % [d.semt, parca, d.govde.size()]          # gövde ve merdiven tek yapı
 	for q: Array in t["g"]:
 		d.temel(xf, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
 		var P := PackedVector2Array()
@@ -79,7 +81,7 @@ static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o 
 			P.append(Vector2(w.x, w.z))
 		d.iz.append([parca, P, y, bool(o.get("kati", false))])
 		if o.get("kati", false) and Bayrak.arsa_acik():
-			d.govde.append({"id": "%s_%s_%d" % [d.semt, parca, d.govde.size()], "xf": xf * Transform3D(Basis.IDENTITY, Vector3((q[0] + q[2]) * 0.5, float(q[4]) * 0.5 - 0.5, (q[1] + q[3]) * 0.5)), "boy": Vector3(q[2] - q[0], float(q[4]) + 1.0, q[3] - q[1])})
+			d.govde.append({"id": ad, "xf": xf * Transform3D(Basis.IDENTITY, Vector3((q[0] + q[2]) * 0.5, float(q[4]) * 0.5 - 0.5, (q[1] + q[3]) * 0.5)), "boy": Vector3(q[2] - q[0], float(q[4]) + 1.0, q[3] - q[1])})
 	if t.has("m"):
 		var m: Array = t["m"]
 		var dx := float(m[2]) - float(m[0])
@@ -88,7 +90,7 @@ static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o 
 			var boy := Vector2(dx, m[4]).length()
 			var e := Basis(Vector3.BACK, atan2(float(m[4]), dx) if dx > 0.0 else atan2(float(m[4]), dx) - PI)
 			var up := e.y if e.y.y > 0.0 else -e.y
-			d.govde.append({"id": "%s_%s_merdiven" % [d.semt, parca], "xf": xf * Transform3D(e, Vector3((m[0] + m[2]) * 0.5, float(m[4]) * 0.5, m[1]) - up * 0.4), "boy": Vector3(boy, 0.8, m[3])})
+			d.govde.append({"id": ad, "xf": xf * Transform3D(e, Vector3((m[0] + m[2]) * 0.5, float(m[4]) * 0.5, m[1]) - up * 0.4), "boy": Vector3(boy, 0.8, m[3])})
 	return y
 
 
@@ -109,7 +111,7 @@ static func rihtim(d: RefCounted, c: Cer, a0: float, a1: float, b0: float, b1: f
 
 
 static func _tas(d: RefCounted, p: Vector2, don: float, o: Vector3, midye: bool) -> void:
-	d.koy("kiyi_rihtim60_" + ["a", "b", "c", "d"][d.r.randi() % 4], p.x, p.y, don, {"y": 0.0, "olcek": o, "carp": "ekle", "ton": 0.4 + 0.2 * d.r.randf()})
+	d.koy("kiyi_rihtim60_" + ["a", "b", "c", "d"][d.r.randi() % 4], p.x, p.y, don, {"y": 0.0, "olcek": o, "carp": "ekle", "ton": 0.4 + 0.2 * d.r.randf(), "su": true, "kimlik": d.semt + "_rihtim"})
 	if midye:
 		var z := Basis(Vector3.UP, deg_to_rad(don)).z
 		d.koy("kiyi_midye60", p.x + z.x * 0.06, p.y + z.z * 0.06, don, {"y": 0.0, "olcek": Vector3(o.x, 1, 1)})
@@ -1129,6 +1131,61 @@ static func _iskele() -> void:
 		a.kutu("tahta", Transform3D(Basis(Vector3.UP, a.r.randf_range(-0.006, 0.006)), Vector3(x + en * 0.5, 0.44 + a.r.randf_range(-0.008, 0.008), -2.0 + u)), Vector3(en - 0.03, 0.07, 4.0 + a.r.randf_range(0.0, 0.14)), 0.012, {"dip": a.r.randf_range(0.0, 0.3)})
 		x += en
 	a.yaz("s2_iskele", [50.0, 140.0, 380.0], {"carp": [[0, 0.24, -2.0, 6.0, 0.48, 4.0, 0.0]], "ayak_izi": [[-3.0, -4.0, 3.0, 0.0]]})
+
+
+## Gül çiçekleri: defne çalısının dış yüzüne dağılmış katmerli kırmızı çiçekler (çalıyla aynı oturuşla konur: gul())
+static func _gulluk() -> void:
+	for ad: String in ["defne_cali_a", "defne_cali_b"]:
+		var a := Ag.new(71 if ad.ends_with("a") else 72)
+		var V: Array = []
+		var m := Kit.ag(ad, 0)
+		if m == null:
+			return
+		for s in m.get_surface_count():
+			for v: Vector3 in m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				if v.y > 0.5:
+					V.append(v)
+		var orta := Vector3(0, 1.15, 0)
+		var secili: Array = []
+		for deneme in 900:
+			var v: Vector3 = V[a.r.randi() % V.size()]
+			var n := (v - orta).normalized()
+			if (v - orta).length() < 0.62 or n.y < -0.35 or secili.any(func(q: Vector3) -> bool: return q.distance_to(v) < 0.24):
+				continue
+			secili.append(v)
+			_gulcuk(a, v + n * 0.05, (n + Vector3(0, 0.35, 0)).normalized(), a.r.randf_range(0.075, 0.105))
+			if secili.size() >= 46:
+				break
+		a.yaz("s2_gul_" + ad.right(1), [26.0, 80.0, 170.0])
+
+
+## Tek gül: dışta beş yayvan, ortada dört, içte üç dik taçyaprak
+static func _gulcuk(a: Ag, o: Vector3, n: Vector3, R: float) -> void:
+	var x := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+	var z := n.cross(x)
+	var bas := a.r.randf() * TAU
+	for kat: Array in [[5, 0.15, 1.0, 0.34], [4, 0.10, 0.62, 0.62], [3, 0.0, 0.30, 0.74]]:
+		var adet := int(kat[0])
+		for i in adet:
+			var f := bas + TAU * (i + float(kat[1])) / adet
+			var y0 := (x * cos(f) + z * sin(f))
+			var t := (x * -sin(f) + z * cos(f))
+			var ic := o + y0 * R * 0.10
+			var dis := o + y0 * R * float(kat[2]) + n * R * float(kat[3])
+			var en := R * float(kat[2]) * 0.82
+			var u := 0.4605 + 0.012 * a.r.randf()
+			var v := 0.875 + 0.09 * a.r.randf()
+			var K := [Color(0.55, 0.2, 0, 0), Color(0.55, 0.2, 0, 0), Color(1, 0.2, 0, 0), Color(1, 0.2, 0, 0)]
+			a.dort("p14_v", ic + t * en * 0.35, ic - t * en * 0.35, dis - t * en, dis + t * en, [Vector2(u, v + 0.012), Vector2(u + 0.006, v + 0.012), Vector2(u + 0.006, v), Vector2(u, v)], K)
+
+
+## Gül çalısı: çalı ve çiçeği aynı yerde, aynı ölçekte
+static func gul(d: RefCounted, x: float, z: float, olcek := 0.75) -> void:
+	var ab: String = ["a", "b"][d.r.randi() % 2]
+	var ol: float = olcek * d.r.randf_range(0.85, 1.15)
+	var don: float = d.r.randf() * 360.0
+	d.koy("defne_cali_" + ab, x, z, don, {"olcek": ol, "dy": -0.04, "ton": 0.4})
+	d.koy("s2_gul_" + ab, x, z, don, {"olcek": ol, "dy": -0.04, "ton": 0.5, "golge": false})
 
 
 ## Sancak direği (7,2 m): taş oturak, sivrilen direk, yaldızlı topuz; sancak parçası ayrıca asılır

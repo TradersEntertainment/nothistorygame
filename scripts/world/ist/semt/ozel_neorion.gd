@@ -5,6 +5,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const G := preload("res://scripts/world/ist/semt/s2_galata.gd")
 const SEMT := "Neorion"
+const KUM := "Neorion_kum"            # kum tabanının katıları ve üstündeki gemi evi tek yapı sayılır
 const PARCA := ["neorion_gemi_evi", "ceneviz_ambar_yikik", "galata_yuk_a", "galata_yuk_b", "galata_rihtim_yuk", "zincir_12m", "uskudar_cekek", "galata_sur_dilim", "galata_sur_kule", "kiyi_camur60", "kiyi_gomulu60", "kiyi_rihtim60_c", "kiyi_rihtim60_d", "kiyi_baba_b", "galata_tekne", "galata_kayik",
 	"incir_a", "sarmasik_a", "ot_d_a", "cali_a", "ev_9_sira", "ev_13_sira", "ceneviz_evi_c", "ceneviz_evi_d", "uskudar_ek_b", "enkaz_ara19_a", "bag_kuru60_yikik", "yol_toprak25_a", "yol_ara25_a", "su_kuyu_c", "kiyi_dip31_a", "dut_a"]
 const GIZLE := ["halic_neorion", "halic_ceneviz"]
@@ -72,14 +73,14 @@ static func _kumsal(d: Diz) -> void:
 		var b := Basis(Vector3.UP, SUR[2])
 		for q: Array in [[-37.0, 11.0, 14.0, 12.0], [-27.0, 12.0, 8.0, 14.0], [-13.0, 13.0, 20.0, 16.0], [0.5, 9.0, 7.0, 8.0]]:
 			var p := _p(SUR, q[0], q[1])
-			d.govde.append({"id": "neorion_kum_%d" % d.govde.size(), "xf": Transform3D(b, Vector3(p.x, -0.6 + 0.4, p.y)), "boy": Vector3(q[2], 1.2, q[3])})
-	_koy(d, SUR, "gs_gemi_evi", -12.0, 20.6, 0.0, {"y": 0.35, "carp": "ekle"})
+			d.govde.append({"id": KUM, "su": true, "xf": Transform3D(b, Vector3(p.x, -0.6 + 0.4, p.y)), "boy": Vector3(q[2], 1.2, q[3])})
+	_koy(d, SUR, "gs_gemi_evi", -12.0, 20.6, 0.0, {"y": 0.35, "carp": "ekle", "su": true, "kimlik": KUM})
 	_koy(d, SUR, "galata_tekne", -18.9, 14.4, 0.0, {"y": 1.45})
 	# kalafat yeri
-	_kum(d, "gs_kaburga", -32.5, 14.6, 78.0, {"carp": "ekle"})
-	_kum(d, "gs_kazan", -27.2, 10.4, 40.0, {"carp": "ekle"})
+	_kum(d, "gs_kaburga", -32.5, 14.6, 78.0, {"carp": "ekle", "su": true, "kimlik": KUM})
+	_kum(d, "gs_kazan", -27.2, 10.4, 40.0, {"carp": "ekle", "su": true, "kimlik": KUM})
 	_kum(d, "gs_capa", -26.4, 17.6, 25.0)
-	_kum(d, "s2_tomruk_istif", -36.0, 9.0, 88.0, {"carp": "ekle"})
+	_kum(d, "s2_tomruk_istif", -36.0, 9.0, 88.0, {"carp": "ekle", "su": true, "kimlik": KUM})
 	_kum(d, "s2_kereste", -29.4, 8.6, 5.0)
 	_kum(d, "s2_fici", -26.0, 9.2)
 	_kum(d, "s2_fici_kucuk", -28.6, 11.4)
@@ -116,15 +117,14 @@ static func _mahalle(d: Diz) -> void:
 			d.koy(["enkaz_ara19_a", "enkaz_ara19_b", "enkaz_ara19_c"][k % 3] if k < 4 else "ot_d_a", p.x, p.y, d.r.randf() * 360.0, {"egik": true})
 	# yol: sur kapısından yukarı, iki ambarın arasından geçer
 	var yol: Array = [Vector2(-121.5, -266.0), Vector2(-129.0, -252.0), Vector2(-138.0, -240.0), Vector2(-141.0, -226.0), Vector2(-146.0, -212.0), Vector2(-156.0, -203.0)]
-	d.sokak(yol, "ara", {"seyrek": 0.18})
 	# ayakta kalan evler: gevşek üç küme, araları bahçe ve yıkıntı
-	for q: Array in [["ceneviz_evi_c", -119.0, -252.5, 285.0], ["ev_13_sira", -113.4, -247.6, 300.0], ["ceneviz_evi_d", -127.6, -236.8, 285.0], ["ev_9_sira", -126.0, -229.0, 280.0],
+	for q: Array in [["ceneviz_evi_c", -119.0, -252.5, 285.0], ["ev_13_sira", -111.8, -245.2, 300.0], ["ceneviz_evi_d", -127.6, -236.8, 285.0], ["ev_9_sira", -126.0, -229.0, 280.0],
 			["ev_13_sira", -148.6, -246.4, 125.0], ["ceneviz_evi_c", -155.8, -251.0, 140.0], ["ev_9_sira", -134.6, -209.6, 255.0], ["ceneviz_evi_d", -153.6, -211.0, 60.0], ["ev_13_sira", -104.5, -231.0, 190.0], ["ev_9_sira", -98.6, -230.0, 185.0]]:
 		d.ev(q[0], q[1], q[2], q[3])
 	for q: Array in [[-131.0, -221.0, 200.0, 0.55], [-108.0, -219.0, 170.0, 0.6], [-144.5, -257.0, 150.0, 0.5]]:
 		d.koy("ceneviz_ambar_yikik", q[0], q[1], q[2], {"olcek": q[3], "carp": "yok", "otur": "min", "dy": 0.3})
 	d.duvar([Vector2(-111.0, -240.5), Vector2(-104.0, -238.6), Vector2(-97.5, -238.0)], ["bag_kuru60_yikik", "bag_kuru60_a"], 6.0)
-	d.duvar([Vector2(-150.0, -239.5), Vector2(-146.4, -233.0)], ["bag_kuru60_yikik"], 6.0)
+	d.duvar([Vector2(-157.6, -236.4), Vector2(-154.4, -229.8)], ["bag_kuru60_yikik"], 6.0)
 	# mülteciler: bez barınaklar, ocak, kuyu
 	for q: Array in [["gs_cadir_a", -147.4, -231.4, 40.0], ["gs_cadir_b", -151.4, -236.6, 95.0], ["uskudar_ek_b", -112.0, -216.4, 200.0], ["gs_cadir_b", -121.6, -219.4, 160.0]]:
 		d.koy(q[0], q[1], q[2], q[3], {"carp": "ekle", "otur": "min"})

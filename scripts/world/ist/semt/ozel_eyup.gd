@@ -4,8 +4,9 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Kosmidion (Eyüp)"
-const PARCA := ["kilise_yikik", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a", "enkaz_kucuk14_a", "su_ayazma_kurna", "su_yalak_a", "galata_mezarlik", "yol_avlu25", "ev_13_sira", "ev_50_sira",
+const PARCA := ["kosmidion_kilise", "kosmidion_sur", "kosmidion_kapi", "kosmidion_ayazma", "kosmidion_mezar", "kosmidion_sutun", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a", "enkaz_kucuk14_a", "su_ayazma_kurna", "su_yalak_a", "galata_mezarlik", "yol_avlu25", "ev_13_sira", "ev_50_sira",
 	"bag_kuru60_a", "bag_kuru60_yikik", "cinar_a", "servi_a", "sarmasik_a", "sarmasik_b", "cali_a", "incir_a", "asma_a", "ot_a_a", "ot_kuru_a", "papatya_a", "gelincik_a", "defne_cali_a"]
+const KIM := "KosmidionManastir"      # bitişik duvarlar tek yapı (SEMTARSA)
 const C := Vector2(-1436, -1526)
 const DON := 262.0                    # kilisenin batı kapısı
 
@@ -14,6 +15,51 @@ static func _p(x: float, z: float) -> Vector2:
 	var b := Basis(Vector3.UP, deg_to_rad(DON))
 	var q := b * Vector3(x, 0, z)
 	return C + Vector2(q.x, q.z)
+
+
+# ---------------------------------------------------------------- P17 Kosmidion parçaları (v2 semti ve 31o'nun Eyüp evresi birlikte kullanır)
+# Parçaların önü −z yüzünde. Katıları kitte yok: kutular yer seviyesindeki kesitten (kilise içine girilir, kapıdan geçilir).
+
+static func _kutu(d: RefCounted, x: float, z: float, y: float, don: float, L: Array) -> void:      # L: [x, z, en, derinlik, boy]
+	var b := Basis(Vector3.UP, deg_to_rad(don))
+	for q: Array in L:
+		var w := b * Vector3(q[0], 0, q[1])
+		d.kati(KIM, x + w.x, z + w.z, don, y - 0.4, Vector3(q[2], float(q[4]) + 0.4, q[3]))
+
+
+static func kilise(d: RefCounted, x: float, z: float, don: float) -> void:
+	var b := Basis(Vector3.UP, deg_to_rad(don))
+	var y := -INF
+	for q: Vector2 in [Vector2(-5.9, -6.3), Vector2(5.9, -6.3), Vector2(5.9, 6.5), Vector2(-5.9, 6.5), Vector2(0, -7.0)]:
+		var w := b * Vector3(q.x, 0, q.y)
+		y = maxf(y, d.h(x + w.x, z + w.z))
+	y -= 0.12
+	d.koy("kosmidion_kilise", x, z, don, {"y": y, "kimlik": KIM, "ton": 0.5})
+	d.temel(Transform3D(b, Vector3(x, y - 0.55, z)), Vector2(-5.9, -6.3), Vector2(5.9, 6.5))
+	_kutu(d, x, z, y, don, [[-3.45, -5.95, 5.0, 0.8, 4.0], [3.45, -5.95, 5.0, 0.8, 3.6], [-5.5, 0.3, 0.8, 11.6, 3.6], [5.5, -4.15, 0.8, 2.7, 3.0], [5.5, 3.6, 0.8, 4.9, 2.6], [-3.85, 6.1, 4.2, 0.75, 3.4], [3.85, 6.1, 4.2, 0.75, 3.4],
+		[0.0, 8.0, 4.4, 1.2, 3.6], [-3.05, -4.2, 0.75, 2.7, 3.4], [3.05, -4.2, 0.75, 2.7, 3.4], [-2.8, -2.3, 1.4, 1.4, 7.5], [2.8, -2.3, 1.4, 1.4, 7.5], [-2.8, 3.5, 1.4, 1.5, 7.5], [2.8, 3.5, 1.4, 1.5, 7.5]])
+
+
+static func kapi(d: RefCounted, x: float, z: float, don: float) -> void:
+	var y: float = d.h(x, z)
+	d.koy("kosmidion_kapi", x, z, don, {"y": y, "kimlik": KIM, "ton": 0.5})
+	_kutu(d, x, z, y, don, [[-1.85, 0.0, 1.3, 1.2, 4.0], [1.85, 0.0, 1.3, 1.2, 4.0]])
+
+
+## 9 m'lik yıkık duvar dilimi: solu alçak, sağı yüksek; dilimin iki ucundaki en alçak toprağa oturur
+static func sur(d: RefCounted, x: float, z: float, don: float, yuk := 1.0) -> void:
+	var b := Basis(Vector3.UP, deg_to_rad(don))
+	var y := INF
+	for u: float in [-4.5, 0.0, 4.5]:
+		y = minf(y, d.h(x + b.x.x * u, z + b.x.z * u))
+	d.koy("kosmidion_sur", x, z, don, {"y": y, "olcek": Vector3(1.03, yuk, 1.0), "kimlik": KIM, "ton": 0.5})
+	_kutu(d, x, z, y, don, [[0.0, 0.0, 9.2, 0.9, 1.0 * yuk], [2.1, 0.0, 5.0, 0.9, 2.3 * yuk], [-3.4, 0.0, 2.3, 0.9, 1.6 * yuk]])
+
+
+static func ayazma(d: RefCounted, x: float, z: float, don: float) -> void:
+	var y: float = d.h(x, z)
+	d.koy("kosmidion_ayazma", x, z, don, {"y": y, "kimlik": "KosmidionAyazma", "ton": 0.5})
+	_kutu(d, x, z, y, don, [[0.0, 0.3, 4.0, 1.2, 3.2], [0.0, -0.75, 2.2, 1.2, 0.75]])
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
@@ -27,54 +73,42 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		var ot := Kz.leke(x, z, C, Vector2(52, 60), DON) * 0.8
 		var c := Color("55692f").lerp(Color("7d7a42"), 0.5 + 0.5 * g).lerp(Color("85765a"), clampf(a * 1.1, 0.0, 1.0))
 		return [c, maxf(a, ot)], {"ciplak": 0.25})
-	d.ev("kilise_yikik", C.x, C.y, DON)
-	# çevre duvarı: her dilimin boyu ayrı, yer yer yıkılmış; kapı batıda (+z)
-	var K := [[-21, 25], [-21, -23], [21, -23], [21, 25], [4, 25]]
-	var B := [[3.4, 3.4, 2.6, 0.0, 1.2, 2.2, 3.2, 3.0], [3.2, 2.4, 1.0, 0.0, 0.0, 1.6, 2.8], [2.8, 3.4, 3.4, 2.0, 0.9, 0.0, 1.8, 3.0], [3.2, 3.4, 3.6]]
-	for i in 4:
-		var a := Vector2(K[i][0], K[i][1])
-		var b := Vector2(K[i + 1][0], K[i + 1][1])
-		var n: int = B[i].size()
-		for k in n:
-			var u := a.lerp(b, float(k) / n)
-			var v := a.lerp(b, float(k + 1) / n)
-			var m := (u + v) * 0.5
-			var bo: float = B[i][k]
-			if bo > 0.1:                                       # tepe dişli: dilim üçe bölünür, orta ve uç eksik taşlı
-				for t in 3:
-					var bt := maxf(0.45, bo - [0.0, 0.32, 0.9][(t * 2 + k + i) % 3] * (0.6 if bo > 3.0 else 1.0))
-					var ua := u.lerp(v, t / 3.0)
-					var ub := u.lerp(v, (t + 1) / 3.0)
-					d.tas_duvar([_p(ua.x, ua.y), _p(ub.x, ub.y)], bt, 0.75)
-			if bo < 2.0:
-				var q := _p(m.x, m.y)
-				d.koy(["enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a"][k % 3], q.x, q.y, DON + (90.0 if i % 2 == 0 else 0.0), {"egik": true, "olcek": 1.25})
-	d.tas_duvar([_p(-4, 25), _p(-21, 25)], 3.0, 0.75)
-	for s: float in [-1.0, 1.0]:                             # kapı ayakları
-		d.tas_duvar([_p(s * 4, 24.2), _p(s * 4, 26.0)], 4.6 if s > 0 else 2.9, 1.3)
-	# çatısız hücreler (kuzey duvarı boyunca)
+	# yıkık kilise (P17): kapısı −z yüzünde, manastır kapısına (batı) bakar
+	kilise(d, C.x, C.y, DON + 180.0)
+	# çevre duvarı: P17'nin yıkık sur dilimleri; kapı batıda (+z), güneyde ve doğuda gedik
+	kapi(d, _p(0, 25).x, _p(0, 25).y, DON)
+	for v: Array in [[-7.2, 25, 0, 1.0], [-16.4, 25, 180, 1.15], [7.2, 25, 180, 1.1], [16.4, 25, 0, 0.8], [-21, 20.4, 90, 1.0], [-21, 11.2, 270, 0.7], [-21, -7.2, 90, 1.1], [-21, -16.4, 270, 1.2],
+			[21, 20.4, 270, 1.0], [21, 11.2, 90, 1.2], [21, 2.0, 270, 0.85], [21, -16.4, 90, 0.7], [-16.4, -23, 0, 1.1], [-7.2, -23, 180, 0.75], [11.2, -23, 0, 1.0], [17.0, -23, 180, 1.15]]:
+		var p := _p(v[0], v[1])
+		sur(d, p.x, p.y, DON + float(v[2]), v[3])
+	for v: Array in [[-21, 2, 90], [21, -7, 90], [2, -23, 0], [-19.5, 6, 40], [19, -9, 10]]:
+		var q := _p(v[0], v[1])
+		d.koy(["enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a"][absi(int(v[1])) % 3], q.x, q.y, DON + float(v[2]), {"egik": true, "olcek": 1.25})
+	# çatısız hücreler (kuzey duvarı boyunca): alçak duvar kalıntısı, uçları örgülü
 	for i in 5:
 		var z0 := -20.0 + i * 7.6
-		d.tas_duvar([_p(20.6, z0), _p(14.8, z0)], [2.4, 1.6, 2.9, 1.1, 2.0][i], 0.5)
-		d.tas_duvar([_p(14.8, z0), _p(14.8, z0 + 2.6)], [2.6, 0.9, 2.2, 1.4, 2.7][i], 0.5)
-		d.tas_duvar([_p(14.8, z0 + 4.4), _p(14.8, z0 + 7.0)], [1.2, 2.0, 0.8, 2.6, 1.0][i], 0.5)
+		for w: Array in [[Vector2(20.4, z0), Vector2(14.8, z0), [1.6, 1.0, 2.1, 0.7, 1.3][i]], [Vector2(14.8, z0), Vector2(14.8, z0 + 2.6), [1.9, 0.6, 1.5, 0.9, 2.0][i]], [Vector2(14.8, z0 + 4.4), Vector2(14.8, z0 + 7.0), [0.8, 1.4, 0.6, 1.9, 0.7][i]]]:
+			var u: Vector2 = _p(w[0].x, w[0].y)
+			var v2: Vector2 = _p(w[1].x, w[1].y)
+			d.tas_duvar([u, v2], w[2], 0.5, {"kimlik": KIM})
+			Kz.uc(d, v2, v2 - u, w[2], 0.5, KIM)
+			Kz.uc(d, u, v2 - u, w[2], 0.5, KIM)
 		var q := _p(17.5, z0 + 3.6)
 		d.koy("enkaz_kucuk14_a", q.x, q.y, i * 70.0, {"egik": true, "olcek": 1.2})
 		d.serp(["cali", "ot_kuru", "ot_a"], q.x, q.y, 2.2, 6, 0.6)
 	d.meydan(_p(0, 19).x, _p(0, 19).y, 12.0, 10.0, DON, {"seyrek": 0.35})
-	# eski mezarlık: güney avlusu ve duvarın dışı; eğri haçlı taşlar
+	for v: Array in [[-7.5, 12.5, 20], [8.5, 15.0, 75], [-9.0, 19.0, 130], [9.0, -14.0, 40]]:      # avluda devrik sütunlar
+		d.koy("kosmidion_sutun", _p(v[0], v[1]).x, _p(v[0], v[1]).y, DON + float(v[2]), {"egik": true})
+	# eski mezarlık: güney avlusu ve duvarın dışı; yazısız, eğri taşlar (P17: üçlü küme)
 	var tas: Array = []
-	var tas2: Array = []
-	for q: Array in [[-13.5, -4.0, 4, 6], [-13.0, 9.0, 3, 5], [-31.0, 6.0, 5, 6]]:
+	for q: Array in [[-13.8, -4.0, 3, 5], [-13.0, 9.0, 2, 4], [-31.0, 6.0, 4, 6]]:
 		for i in q[2]:
 			for j in q[3]:
-				if d.r.randf() < 0.22:
+				if d.r.randf() < 0.12:
 					continue
-				var p := _p(q[0] + (i - q[2] * 0.5) * 2.4 + d.r.randf_range(-0.5, 0.5), q[1] + (j - q[3] * 0.5) * 2.3 + d.r.randf_range(-0.4, 0.4))
-				var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(DON + d.r.randf_range(-14, 14))) * Basis(Vector3.RIGHT, d.r.randf_range(-0.24, 0.2)) * Basis(Vector3.BACK, d.r.randf_range(-0.18, 0.18)), Vector3(p.x, Kz.h(p.x, p.y) - d.r.randf_range(0.02, 0.3), p.y))
-				(tas if d.r.randf() < 0.5 else tas2).append(xf)
-	Kz.yay(ebeveyn, "EyupMezarA", [Kz.ayir("mezar")], tas, {"uz2": 260.0})
-	Kz.yay(ebeveyn, "EyupMezarB", [Kz.ayir("mezar_b")], tas2, {"uz2": 260.0})
+				var p := _p(q[0] + (i - q[2] * 0.5 + 0.5) * 3.5 + d.r.randf_range(-0.5, 0.5), q[1] + (j - q[3] * 0.5 + 0.5) * 2.7 + d.r.randf_range(-0.5, 0.5))
+				tas.append(Transform3D(Basis(Vector3.UP, deg_to_rad(DON + d.r.randf_range(-16, 16) + (180.0 if d.r.randf() < 0.5 else 0.0))) * Basis(Vector3.RIGHT, d.r.randf_range(-0.12, 0.1)) * Basis.from_scale(Vector3(1.0, d.r.randf_range(0.85, 1.2), 1.0)), Vector3(p.x, Kz.h(p.x, p.y) - d.r.randf_range(0.02, 0.14), p.y)))
+	Kz.yay(ebeveyn, "EyupMezar", [Diz.Kit.ag("kosmidion_mezar", 0)], tas, {"uz2": 260.0})
 	# ağaç: kapı önünde ulu çınar, serviler, duvarı saran sarmaşık
 	d.bitki("cinar", _p(-10, 38).x, _p(-10, 38).y, {"olcek": 1.25})
 	for v: Array in [[-17, 21, 1.1], [-17, 3, 1.0], [-25, -6, 1.15], [-37, 12, 1.0], [-26, 17, 0.9], [11, -19, 1.1], [27, -14, 1.0], [30, 6, 1.1], [-15, -19, 0.9]]:
@@ -90,9 +124,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.bitki("incir", _p(9, -16).x, _p(9, -16).y)
 	d.serp(["ot_a", "ot_b", "ot_kuru", "ot_c", "papatya", "gelincik", "gelincik"], C.x, C.y, 40.0, 420, 0.8)
 	d.serp(["cali", "defne_cali", "cali"], C.x, C.y, 46.0, 34, 3.5)
-	# pınar: kapının güneyinde kurna, yalak, sızan su
-	var q := _p(-26, 30)
-	d.koy("su_ayazma_kurna", q.x, q.y, DON, {"carp": "ekle"})
+	# pınar: kapının güneyinde kemerli ayazma, yalak, sızan su
+	ayazma(d, _p(-26, 29).x, _p(-26, 29).y, DON + 180.0)
 	d.koy("su_yalak_a", _p(-26, 32.4).x, _p(-26, 32.4).y, DON, {"carp": "ekle"})
 	d.serp(["ot_d", "ot_d", "ot_b"], _p(-27, 34).x, _p(-27, 34).y, 4.0, 40, 0.4)
 	# bağ evleri: sırtın güneyinde iki üç dam, kuru duvar, asma

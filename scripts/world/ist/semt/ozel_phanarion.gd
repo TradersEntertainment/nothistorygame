@@ -14,6 +14,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var d := Diz.new(SEMT, 2480)
 	_fener(d)
 	_rihtim(d)
+	_kol(d)
 	_ic(d)
 	d.sokaklar(-858.0, -836.0, 30.0, "ara", {"dik": 0.12, "seyrek": 0.02})
 	d.bitir(ebeveyn)
@@ -30,6 +31,7 @@ static func _fener(d: Diz) -> void:
 		s.koy("kiyi_midye60", Sur.olcekli(c * Transform3D(Basis.IDENTITY, Vector3(0, 3.0, 0.03)), Vector3(1.08, 1, 1)))
 	d.dizim.append_array(s.dizim)
 	d.koy("kiyi_fener_basi", FENER.x, FENER.y, 28.0, {"y": 13.2, "olcek": 1.75, "ton": 0.5})
+	d.koy("esya_mesale_ayak", FENER.x, FENER.y, 0.0, {"y": 14.6, "olcek": 1.7})          # sepette yanan ateş
 	for i in 9:
 		var a := TAU * i / 9.0
 		if i == 7:
@@ -39,9 +41,27 @@ static func _fener(d: Diz) -> void:
 	var b := Kiyi.Cer.new(FENER, deg_to_rad(28.0))
 	var m := b.p(0.0, 3.4)
 	d.koy("kiyi_basamak20", m.x, m.y, b.yon(0.0), {"y": 0.0, "olcek": Vector3(1.4, 1, 1)})
-	d.govde.append({"id": "Phanarion_fener", "xf": Transform3D(cer.basis, Vector3(FENER.x, 5.0, FENER.y)), "boy": Vector3(6.7, 16.0, 6.7)})
+	d.govde.append({"id": "Phanarion_fener", "xf": Transform3D(cer.basis, Vector3(FENER.x, 5.0, FENER.y)), "boy": Vector3(6.7, 16.0, 6.7), "su": true})
 	var k := b.p(3.6, 9.6)
 	d.koy("galata_kayik", k.x, k.y, b.yon(70.0), {"y": 0.02})
+
+
+## Sur boyunca kuleye uzanan dar taş rıhtım; ucunda geniş su basamağı ve kuleye giden kayık
+static func _kol(d: Diz) -> void:
+	var c := Kiyi.Cer.new(Vector2(-824.4, -831.0), deg_to_rad(95.0 - 180.0))
+	Kiyi.rihtim(d, c, -11.6, 14.0, -5.6, 0.4)
+	for i in 3:
+		var p := c.p(-11.6, -4.4 + 2.0 * i)
+		d.koy("kiyi_basamak20", p.x, p.y, c.yon(270.0), {"y": 0.0})
+	for a: float in [-4.0, -1.4]:
+		var p := c.p(a, -5.6)
+		d.koy("kiyi_basamak20", p.x, p.y, c.yon(180.0), {"y": 0.0})
+	for q: Array in [["kiyi_baba_b", -10.6, -5.0], ["kiyi_baba_b", 1.6, -5.0], ["kiyi_baba_b", 8.0, -5.0], ["s2_fici", 5.4, -0.9], ["s2_fici", 6.2, -0.8], ["s2_fici_kucuk", 5.8, -1.5], ["s2_halat", -9.4, -4.2], ["s2_kup_buyuk", -7.2, -0.6], ["s2_kup_kucuk", -6.5, -0.7], ["esya_sepet_b", 7.4, -1.4], ["s2_ag_yigin", 10.4, -1.2]]:
+		var p := c.p(q[1], q[2])
+		d.koy(q[0], p.x, p.y, 57.0 * q[1], {"y": 0.41})
+	for q: Array in [[-7.4, -7.4, 84.0], [4.4, -7.6, 96.0], [10.4, -8.0, 88.0]]:
+		var p := c.p(q[0], q[1])
+		d.koy("galata_kayik", p.x, p.y, c.yon(q[2]), {"y": 0.02})
 
 
 static func _rihtim(d: Diz) -> void:
@@ -52,7 +72,7 @@ static func _rihtim(d: Diz) -> void:
 		d.koy("kiyi_basamak20", p.x, p.y, c.yon(180.0), {"y": 0.0})
 	for q: Array in [["s2_yuk_a", -9.8, -5.0, 0.0], ["s2_yuk_c", 9.4, -5.2, 10.0], ["s2_yuk_b", 12.0, -6.6, 80.0]]:
 		var p := c.p(q[1], q[2])
-		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"y": 0.41, "carp": "ekle"})
+		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"y": 0.41, "carp": "ekle", "su": true})
 	for q: Array in [["s2_fici", -7.0, -4.6], ["s2_halat", 7.4, -9.0], ["s2_ag_yigin", -12.4, -8.8], ["esya_sepet_a", -11.0, -7.0], ["esya_sepet_b", 5.6, -4.8], ["s2_kup_buyuk", 7.0, -4.4]]:
 		var p := c.p(q[1], q[2])
 		d.koy(q[0], p.x, p.y, 40.0 * q[1], {"y": 0.41})
@@ -70,11 +90,11 @@ static func _rihtim(d: Diz) -> void:
 
 ## Sur dibi evleri ve dik sokak
 static func _ic(d: Diz) -> void:
-	d.sira([Vector2(-893.0, -858.6), Vector2(-866.0, -844.6)], ["ev_55_sira", "ev_13_sira", "ev_56_sira", "ev_50_sira"], 1, {"cek": 0.6, "bosluk": [0.1, 1.2]})
-	for q: Array in [["ev_55_sira", -845.6, -836.6, 218.0], ["ev_9_sira", -843.8, -829.4, 270.0], ["ev_56_sira", -843.6, -823.6, 270.0]]:
+	d.sira([Vector2(-886.6, -855.3), Vector2(-866.0, -844.6)], ["ev_55_sira", "ev_13_sira", "ev_56_sira", "ev_50_sira"], 1, {"cek": 0.6, "bosluk": [0.1, 1.2]})
+	for q: Array in [["ev_55_sira", -845.6, -836.6, 218.0], ["ev_56_sira", -843.6, -823.6, 270.0]]:
 		d.ev(q[0], q[1], q[2], q[3])
-	d.koy("su_kuyu_b", -851.6, -841.8, 30.0, {"carp": "ekle"})
-	for q: Array in [["s2_kup_buyuk", -849.8, -838.4], ["s2_kup_kucuk", -849.2, -839.0], ["esya_sepet_a", -853.6, -843.0], ["s2_fici", -841.6, -833.4]]:
+	d.koy("su_kuyu_b", -857.6, -848.8, 20.0, {"carp": "ekle"})
+	for q: Array in [["s2_kup_buyuk", -849.8, -838.4], ["s2_kup_kucuk", -849.2, -839.0], ["esya_sepet_a", -856.0, -847.6], ["s2_fici", -841.6, -833.4]]:
 		d.koy(q[0], q[1], q[2], 30.0)
 	for q: Array in [["incir", -872.0, -846.4], ["asma", -848.0, -833.0], ["servi", -892.0, -851.6], ["nar", -846.4, -818.0], ["dut", -846.0, -810.0]]:
 		d.bitki(q[0], q[1], q[2])

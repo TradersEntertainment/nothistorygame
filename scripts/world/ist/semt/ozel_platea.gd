@@ -49,12 +49,12 @@ static func _kiyi(d: Diz) -> void:
 	for i in 6:
 		for k in 2:
 			var p := c.p(-24.0 + 6.0 * i, -9.4 + 4.0 * k)
-			d.koy("s2_iskele", p.x, p.y, c.yon(180.0), {"y": 0.0, "carp": "ekle"})
+			d.koy("s2_iskele", p.x, p.y, c.yon(180.0), {"y": 0.0, "carp": "ekle", "su": true, "kimlik": "Platea_iskele"})
 	var v := c.p(-8.0, -6.2)
-	d.koy("galata_vinc", v.x, v.y, c.yon(180.0), {"y": 0.49, "carp": "ekle"})
+	d.koy("galata_vinc", v.x, v.y, c.yon(180.0), {"y": 0.49, "carp": "ekle", "su": true, "kimlik": "Platea_iskele"})
 	for q: Array in [["s2_yuk_a", -13.0, -4.6, 0.0], ["s2_yuk_a", -16.4, -4.6, 0.0], ["s2_fici_yatik", -20.0, -5.0, 90.0], ["s2_fici_yatik", 0.4, -4.8, 0.0], ["s2_kereste", 3.4, -5.4, 90.0]]:
 		var p := c.p(q[1], q[2])
-		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"y": 0.49, "carp": "ekle"})
+		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"y": 0.49, "carp": "ekle", "su": true, "kimlik": "Platea_iskele"})
 	for i in 14:
 		var p := c.p(-4.6 + 0.76 * (i % 7), -3.4 - 0.76 * (i / 7)) if i < 7 else c.p(-22.6 + 0.76 * (i % 7), -2.6)
 		d.koy("s2_fici", p.x, p.y, 40.0 * i, {"y": 0.49})

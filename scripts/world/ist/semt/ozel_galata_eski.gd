@@ -103,22 +103,22 @@ static func _zemin(d: Diz) -> void:
 			var x := -80.0 + i * 4.0
 			var z := -132.0 + j * 133.2 / 27.0
 			var ic := absf(x) < 45.0 and z > -74.0
-			s.append(Vector3(x, 0.004 if ic else -0.06, z))
+			s.append(Vector3(x, -0.028 if ic else -0.09, z))
 		L.append(s)
 	G.toprak("gs_yatak10g", L, [400.0, 500.0, 600.0])
 	d.koy("gs_yatak10g", 0.0, 0.0, 0.0, {"y": 0.0, "ton": 0.45})
 	# taş döşeme: rıhtım meydanı, ara sokak, kule meydanı
 	for j in 3:
 		for i in 8:
-			d.koy("galata_doseme", -41.2 + i * 11.75 + (j % 2) * 1.4, -11.2 + j * 5.6, 180.0 * ((i + j) % 2), {"y": 0.035 + 0.004 * ((i + j) % 3), "ton": 0.35 + 0.3 * d.r.randf()})
+			d.koy("galata_doseme", -41.2 + i * 11.75 + (j % 2) * 1.4, -11.2 + j * 5.6, 180.0 * ((i + j) % 2), {"y": -0.012 + 0.005 * ((i + 2 * j) % 3), "ton": 0.35 + 0.3 * d.r.randf()})
 	for i in 3:
-		d.koy("galata_doseme", 8.0, -18.0 - i * 11.2, 90.0, {"y": 0.036 + 0.004 * (i % 2), "ton": 0.5})
+		d.koy("galata_doseme", 8.0, -18.0 - i * 11.2, 90.0, {"y": -0.009 + 0.005 * (i % 2), "ton": 0.5})
 	for q: Array in [[-0.5, -51.4, 0.0], [11.0, -51.6, 180.0], [-0.8, -57.6, 180.0], [16.6, -57.8, 0.0], [-0.4, -63.8, 0.0], [11.2, -64.0, 180.0], [4.0, -68.6, 0.0]]:
-		d.koy("galata_doseme", q[0], q[1], q[2], {"y": 0.036 + 0.004 * d.r.randf(), "ton": 0.5})
+		d.koy("galata_doseme", q[0], q[1], q[2], {"y": -0.012 + 0.012 * d.r.randf(), "ton": 0.5})
 	# ıslak taş rıhtım kenarı
 	for i in 15:
 		var x := -42.0 + i * 6.0
-		d.koy("kiyi_rihtim60_" + ["a", "b", "c", "b"][i % 4], x, 1.2, 0.0, {"y": -0.58, "olcek": Vector3(1, 1, 0.5), "ton": 0.45})
+		d.koy("kiyi_rihtim60_" + ["a", "b", "c", "b"][i % 4], x, 1.2, 0.0, {"y": -0.40, "olcek": Vector3(1, 1, 0.5), "ton": 0.45})
 		d.koy("kiyi_midye60", x, 1.23, 0.0, {"y": -1.2})
 		d.koy("kiyi_halka", x + 1.4, 1.26, 0.0, {"y": -0.45})
 	for x in range(-40, 41, 8):
@@ -157,16 +157,16 @@ static func _evler(d: Diz, L: Array) -> void:
 	var e := 0
 	for a: Array in kol:
 		var en: float = a[1] - a[0]
-		var S: Array = []                                        # iki bitişik evde bir, dış merdivenli bütün ev
+		var S: Array = []                                        # bitişik evler
 		var t := 0.0
 		while t < en - 2.4:
-			var mer: bool = S.size() % 3 == 2 and en - t > 5.0
+			var mer := false                                 # dış merdivenli ev burada görünmez duvarla kapanırdı
 			S.append(mer)
 			t += 6.3 if mer else 4.88
 		var o := en / t
 		var x: float = a[0]
 		for mer: bool in S:
-			var w := (6.3 if mer else 4.88) * o
+			var w := 4.88 * o
 			d.koy(("ceneviz_evi_" if mer else "gs_ev_") + EV[e % 4], x + 2.44 * o, -13.5 - 2.7, 0.0, {"y": 0.0, "olcek": Vector3(o, [1.0, 1.12, 0.94, 1.06][e % 4], 1.0), "ton": d.r.randf()})
 			x += w
 			e += 1
@@ -195,10 +195,10 @@ static func _uclar(d: Diz) -> void:
 	for sg: float in [-1.0, 1.0]:
 		var yuz := sg * 44.2                                      # surun sokağa bakan yüzü
 		var don := 270.0 if sg > 0.0 else 90.0
-		d.koy("galata_sur_kapi", yuz + sg * 1.35, -13.0, don, {"y": 0.0, "ton": 0.45})
+		d.koy("gs_kapi10g", yuz + sg * 1.0, -13.0, don, {"y": 0.0, "ton": 0.45})
 		d.koy("galata_sur_dilim", yuz + sg * 1.33, -23.9, don, {"y": 0.0, "olcek": Vector3(8.6 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
 		d.koy("galata_sur_dilim", yuz + sg * 1.33, -2.8, don, {"y": 0.0, "olcek": Vector3(9.0 / 12.0, 6.7 / 5.5, 1.0), "ton": 0.45})
-		d.koy("galata_sur_kule", sg * 42.0 + sg * 1.15, -3.5, don, {"y": 0.0, "olcek": Vector3(4.0 / 6.7, 0.78, 0.55), "ton": 0.45})
+		d.koy("galata_sur_kule", sg * 42.0 + sg * 0.87, -3.5, don, {"y": 0.0, "olcek": Vector3(4.1 / 6.46, 0.78, 0.55), "ton": 0.45})
 
 
 # ---------------------------------------------------------------- tezgâhlar, yük
@@ -209,15 +209,15 @@ static func _tezgah(d: Diz) -> void:
 		var p: Vector3 = q[0]
 		var f := 1.0 if p.z < -5.0 else -1.0
 		var don := 0.0 if f > 0.0 else 180.0
-		d.koy(q[1], p.x, p.z - 1.26 * f, don, {"y": 0.04, "olcek": Vector3(1.25, 0.96, 1.05), "ton": d.r.randf()})
-		d.koy(q[2], p.x, p.z - 1.62 * f, don, {"y": 0.04, "olcek": Vector3(1.1, 1.0, 1.05), "ton": d.r.randf()})
-	d.koy("galata_pazar_a", Galata.DOUBLE.x, Galata.DOUBLE.z + 0.9, 180.0, {"y": 0.04, "ton": 0.7})
+		d.koy(q[1], p.x, p.z - 1.26 * f, don, {"y": 0.0, "olcek": Vector3(1.25, 0.96, 1.05), "ton": d.r.randf()})
+		d.koy(q[2], p.x, p.z - 1.62 * f, don, {"y": 0.0, "olcek": Vector3(1.1, 1.0, 1.05), "ton": d.r.randf()})
+	d.koy("galata_pazar_a", Galata.DOUBLE.x, Galata.DOUBLE.z + 0.9, 180.0, {"y": 0.0, "ton": 0.7})
 	var W: Vector3 = Galata.WINE
 	for q: Array in [[-2.2, 0.0, -0.5], [-2.2, 0.0, -1.3], [-2.2, 0.66, -0.9]]:
-		d.koy("s2_fici_yatik", W.x + q[0], W.z + q[2], 90.0, {"y": q[1] + 0.03})
+		d.koy("s2_fici_yatik", W.x + q[0], W.z + q[2], 90.0, {"y": q[1] + 0.005})
 	for q: Array in [[W.x + 2.4, 0.0, W.z + 0.2], [W.x + 3.2, 0.0, W.z + 0.6], [W.x + 2.8, 0.9, W.z + 0.4], [14.0, 0.0, -1.6], [13.1, 0.0, -1.4], [13.6, 0.0, -2.3]]:
-		d.koy("s2_fici", q[0], q[2], d.r.randf() * 360.0, {"y": q[1] + 0.03})
-	d.koy("s2_balya", Galata.DOUBLE.x + 1.9, Galata.DOUBLE.z + 1.3, 10.0, {"y": 0.03})
+		d.koy("s2_fici", q[0], q[2], d.r.randf() * 360.0, {"y": q[1] + 0.005})
+	d.koy("s2_balya", Galata.DOUBLE.x + 1.9, Galata.DOUBLE.z + 1.3, 10.0, {"y": 0.005})
 	for x: float in [-30.0, -6.0, 18.0]:                          # Ceneviz sancakları: eski direklerin yerinde
 		d.koy("s2_ag_direk", x, -9.5, 0.0, {"y": 0.0, "olcek": Vector3(1, 1.6, 1)})
 		d.koy("kiyi_karaka_sancak_ceneviz", x, -9.5, 270.0, {"y": 4.4, "olcek": 0.7})

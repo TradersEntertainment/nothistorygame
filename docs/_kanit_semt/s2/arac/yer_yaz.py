@@ -61,7 +61,7 @@ kol("zincir", [Z(-118), Z(79)], ("zincir",))
 kol("zincir_kol_g", yay(uc, (uc[0] - 60 * s, uc[1] - 60 * c), Z(-46)))
 KX, KZ = -103.0, -509.3                       # Kastellion: Galata deniz surunun güneydoğu köşesinde, sırtı 507. köşe kulesine yaslı; −z yüzü (su basamağı, zincir) güneye. Rıhtımın batısı bağlı filonun yeri, önü ambarın
 kol("zincir_kol_k", yay(Z(2), Z(24), (KX, KZ + 13.75)))
-nokta(A, "kastellion", "Kastellion", "kastellion", KX, KZ, math.pi, 0.0, "ekle"); nokta(A, "kastellion_ucu", "Kastellion", "zincir_ucu", KX, KZ, math.pi, 0.0, "yok")
+nokta(A, "kastellion", "Kastellion", "kastellion", KX, KZ, math.pi, 0.0, "ekle"); A[-1]["su"] = True; nokta(A, "kastellion_ucu", "Kastellion", "zincir_ucu", KX, KZ, math.pi, 0.0, "yok")
 # ---- Kol B
 yerine(B, "Khora", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
 # P17'nin bugünkü ayak izine uyan gövdeleri (kemer.gd, kuzeybati_*.gd kurucularının ölçüsü). "ekle": bugünkü katıdan taşan gövde kendi kutusunu getirir

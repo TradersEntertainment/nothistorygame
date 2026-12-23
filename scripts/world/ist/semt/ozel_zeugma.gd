@@ -31,7 +31,7 @@ static func _koy(d: Diz) -> void:
 	var c := Kiyi.Cer.new(Vector2(-532.0, -497.6), deg_to_rad(80.0 - 180.0))
 	for i in 3:
 		var p := c.p(0.0, -4.2 - 6.0 * i)
-		d.koy("s2_iskele", p.x, p.y, c.yon(90.0), {"y": 0.0, "carp": "ekle", "olcek": Vector3(1, 1, 0.8)})
+		d.koy("s2_iskele", p.x, p.y, c.yon(90.0), {"y": 0.0, "carp": "ekle", "su": true, "kimlik": "Zeugma_iskele", "olcek": Vector3(1, 1, 0.8)})
 	for q: Array in [["s2_halat", 1.0, -8.0], ["s2_halat", 1.4, -14.6]]:
 		var p := c.p(q[1], q[2])
 		d.koy(q[0], p.x, p.y, 0.0, {"y": 0.49})
@@ -50,7 +50,7 @@ static func _avlu(d: Diz) -> void:
 		d.koy(q[0], q[1], q[2], q[3], {"egik": true})
 	d.koy("koy_samanlik", -551.6, -551.6, 215.0, {"carp": "ekle"})
 	d.koy("esya_araba_a", -559.6, -530.2, 200.0, {"carp": "ekle"})
-	for q: Array in [["ev_55_sira", -591.6, -549.4, 90.0], ["ev_50_sira", -591.4, -543.0, 90.0], ["ev_50_sira", -552.6, -489.6, 270.0], ["ev_55_sira", -548.4, -481.6, 200.0]]:
+	for q: Array in [["ev_55_sira", -591.6, -549.4, 90.0], ["ev_50_sira", -591.4, -543.0, 90.0], ["ev_50_sira", -552.6, -489.6, 270.0]]:
 		d.ev(q[0], q[1], q[2], q[3])
 	for q: Array in [["incir", -565.6, -544.0], ["dut", -546.6, -533.0], ["cinar", -598.6, -534.0], ["nar", -556.0, -489.0], ["zeytin", -598.0, -515.6]]:
 		d.bitki(q[0], q[1], q[2], {"olcek": 0.65 if q[0] == "cinar" else 1.0})

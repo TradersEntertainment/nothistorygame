@@ -50,5 +50,5 @@ static func _lagim(d: Diz) -> void:
 	d.koy("bostan_gubre", -1153.6, -975.0, 130.0, {"olcek": 0.8, "carp": "ekle"})
 	for q: Array in [[-1159.6, -979.6, 80.0], [-1159.0, -978.4, 95.0], [-1157.5, -973.6, 10.0]]:
 		d.koy("esya_kiris_a", q[0], q[1], q[2])
-	d.koy("esya_araba_a", -1155.2, -971.8, 300.0, {"carp": "ekle"})
+	d.koy("esya_araba_a", -1156.4, -973.6, 300.0, {"carp": "ekle"})
 	d.serp(["esya_sepet_b", "esya_cuval_c", "esya_tahta_a", "esya_tas_e", "esya_tas_d"], -1157.5, -975.5, 3.2, 12, 0.7)

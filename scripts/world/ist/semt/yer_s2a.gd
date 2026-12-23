@@ -70,6 +70,6 @@ const YER := [
 	{"id": "zincir_kol_k_06", "semt": "Prosphorion", "e": -342.58, "n": 1363.66, "donus_y": 317.63, "parca": "zincir_12m", "k": 0, "bolum": [], "eski": false, "bolge": "", "yerel": [], "carp": "yok", "tarih": "", "otur": "orta", "dy": 0.0, "gizle": []},
 	{"id": "zincir_kol_k_07", "semt": "Prosphorion", "e": -318.62, "n": 1389.93, "donus_y": 316.82, "parca": "zincir_12m", "k": 0, "bolum": [], "eski": false, "bolge": "", "yerel": [], "carp": "yok", "tarih": "", "otur": "orta", "dy": 0.0, "gizle": []},
 	{"id": "zincir_kol_k_kazik_07", "semt": "Prosphorion", "e": -312.54, "n": 1396.41, "donus_y": 316.82, "parca": "zincir_kazik", "k": 0, "bolum": [], "eski": false, "bolge": "", "yerel": [], "carp": "yok", "tarih": "", "otur": "orta", "dy": 0.0, "gizle": []},
-	{"id": "kastellion", "semt": "Kastellion", "e": -294.29, "n": 1455.14, "donus_y": 180.0, "parca": "kastellion", "k": 0, "bolum": [], "eski": false, "bolge": "", "yerel": [], "carp": "ekle", "tarih": "", "otur": "orta", "dy": 0.0, "gizle": []},
+	{"id": "kastellion", "semt": "Kastellion", "e": -294.29, "n": 1455.14, "donus_y": 180.0, "parca": "kastellion", "k": 0, "bolum": [], "eski": false, "bolge": "", "yerel": [], "carp": "ekle", "tarih": "", "otur": "orta", "dy": 0.0, "gizle": [], "su": true},
 	{"id": "kastellion_ucu", "semt": "Kastellion", "e": -294.29, "n": 1455.14, "donus_y": 180.0, "parca": "zincir_ucu", "k": 0, "bolum": [], "eski": false, "bolge": "", "yerel": [], "carp": "yok", "tarih": "", "otur": "orta", "dy": 0.0, "gizle": []},
 ]

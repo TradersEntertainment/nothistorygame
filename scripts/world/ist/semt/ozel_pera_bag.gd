@@ -16,7 +16,7 @@ static func _x(i: int, z: float) -> float:                               # duvar
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
-	Kz.karsi_temizle(ebeveyn, [[-210, -756, 66], [-140, -830, 50]])
+	Kz.karsi_temizle(ebeveyn, [[-210, -756, 66], [-140, -830, 50], [-203, -826, 48]])
 	var d := Kz.diz(SEMT, 59)
 	Kz.boya(ebeveyn, "PeraToprak", Rect2(-262, -812, 104, 112), func(x: float, z: float) -> Array:
 		var g := Kz.gur(x, z, 8.0)
@@ -33,12 +33,13 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			for k in n + 1:
 				var z: float = lerpf(float(y[0]) + (2.2 if y[0] == Z0 else 0.0), y[1], float(k) / n)
 				L.append(Vector2(_x(i, z), z))
-			d.duvar(L, D, 6.0)
+			var kim := "PeraTaraca"
+			d.duvar(L, D, 6.0, {"kimlik": kim})
 			# açık uçlar: patika yanında taş babalar, yan duvara değen uçta moloz
 			for u: Vector2 in [L[0], L[n]]:
 				if absf(u.y + 756.0) < 4.0:
 					var uy := u + Vector2(0, 0.25 if u.y < -756.0 else -0.25)
-					d.tas_duvar([uy + Vector2(-0.48, 0), uy + Vector2(0.48, 0)], 1.45 + 0.1 * sin(i * 2.0), 0.95)
+					Kz.baba(d, uy, Vector2.RIGHT, 0.9, 1.45 + 0.1 * sin(i * 2.0), kim)
 				else:
 					d.koy("enkaz_kucuk14_a", u.x, u.y, i * 50.0, {"egik": true, "olcek": 1.1})
 		# asma sıraları: taraçada üç sıra, duvara koşut
@@ -53,8 +54,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 						d.koy("asma_a" if d.r.randf() < 0.5 else "asma_b", xx, z, 90.0 + d.r.randf_range(-6, 6), {"olcek": Vector3(0.62, d.r.randf_range(0.46, 0.56), 0.36), "dy": -0.06, "ton": d.r.randf_range(0.25, 0.85)})
 				z += 3.55
 	# yan duvarlar, kapı
-	d.duvar([Vector2(-251, Z0), Vector2(-236, Z0 - 1), Vector2(-214, Z0 - 0.5), Vector2(-196, Z0 - 1), Vector2(-176, Z0)], D, 6.0)
-	d.duvar([Vector2(-251, Z1), Vector2(-236, Z1 + 1), Vector2(-214, Z1 + 0.5), Vector2(-192, Z1 + 1), Vector2(-172, Z1)], D, 6.0)
+	d.duvar([Vector2(-251, Z0), Vector2(-236, Z0 - 1), Vector2(-214, Z0 - 0.5), Vector2(-196, Z0 - 1), Vector2(-176, Z0)], D, 6.0, {"kimlik": "PeraTaraca"})
+	d.duvar([Vector2(-251, Z1), Vector2(-236, Z1 + 1), Vector2(-214, Z1 + 0.5), Vector2(-192, Z1 + 1), Vector2(-172, Z1)], D, 6.0, {"kimlik": "PeraTaraca"})
 	d.koy("bag_kuru30_kapi", _x(0, -756.0), -756.0, 90.0)
 	# taş bağ kulesi: üst taraçada, köşede; merdiven, sundurma
 	var t := Vector2(-174.5, -748.0)

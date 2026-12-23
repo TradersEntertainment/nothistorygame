@@ -87,7 +87,7 @@ static func _yuk_avlusu(d: Diz) -> void:
 			["s2_yuk_c", -238.8, -312.8, 20.0], ["s2_balya", -221.8, -308.8, 70.0], ["s2_amfora_raf", -232.4, -316.0, 0.0]]:
 		d.koy(s[0], s[1], s[2], s[3], {"egik": s[0] != "galata_vinc", "carp": "ekle"})
 	for i in 4:
-		var p := Vector2(-258.0 + i * 3.4, -308.2 - i * 0.5)
+		var p := Vector2(-256.2 + i * 3.4, -308.2 - i * 0.5)
 		d.koy("carsi_tezgah20_" + ["a", "b", "a", "c"][i], p.x, p.y, 180.0, {"carp": "ekle", "egik": true})
 		d.koy("carsi_tente24_" + ["a", "c", "d", "b"][i], p.x, p.y + 0.4, 180.0, {})
 		d.koy("carsi_asili_balik", p.x - 0.5, p.y - 0.5, 180.0, {"dy": 1.95})

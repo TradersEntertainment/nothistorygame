@@ -20,10 +20,10 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	_duvar(d)
 	_avlu(d, dn)
 	# ------------------------------------------------ yukarı mahalle: baylo evi, fondaco, kilise
-	for q: Array in [["venedik_evi_a", -44.0, 30.0, 0.7], ["venedik_fondaco", -16.0, 11.0, 0.5], ["akindynos", 40.0, 27.0, 0.4], ["venedik_evi_b", 68.0, 21.4, 0.6]]:
+	for q: Array in [["venedik_evi_a", -44.0, 30.0, 0.7], ["venedik_fondaco", -16.0, 11.0, 0.5], ["akindynos", 40.0, 24.0, 0.4]]:
 		var p := c.p(q[1], q[2])
 		Kiyi.p17(d, q[0], p.x, p.y, dn, {"kati": true, "ton": q[3]})
-	for q: Array in [["s2_venedik_ev_a", -74.6, 11.4, dn], ["s2_venedik_ev_b", -67.2, 11.4, dn], ["s2_venedik_ev_a", -59.8, 11.4, dn], ["s2_venedik_ev_b", 53.2, 13.6, dn], ["s2_venedik_ev_b", 59.5, 13.6, dn],
+	for q: Array in [["s2_venedik_ev_a", -59.8, 11.4, dn], ["s2_venedik_ev_b", 54.6, 13.2, dn],
 			["s2_venedik_ev_a", 8.0, 12.6, dn], ["s2_venedik_ev_b", 15.6, 12.8, dn], ["s2_venedik_ev_a", 23.4, 12.0, dn], ["ev_55_sira", 18.6, 43.6, yk],
 			["ev_50_sira", -30.6, 31.4, dn], ["s2_venedik_ev_b", -24.0, 30.4, dn], ["ev_55_sira", -17.4, 31.0, dn], ["s2_venedik_ev_a", -9.6, 30.4, dn]]:
 		var p := c.p(q[1], q[2])
@@ -43,8 +43,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		_sancak(d, c.p(q[0], q[1]), c.yon(q[2]))
 	var ku := c.p(-46.0, 13.0)
 	d.koy("su_kuyu_a", ku.x, ku.y, yk + 20.0, {"carp": "ekle"})
-	for q: Array in [["s2_yuk_c", -23.0, 5.4, 10.0], ["s2_balya", -20.2, 6.0, 80.0], ["s2_fici", -8.6, 6.2, 0.0], ["s2_fici_yatik", -4.4, 7.4, 90.0], ["s2_yuk_d", -31.0, 21.8, 0.0], ["s2_amfora_raf", 12.0, 7.0, 0.0], ["s2_yuk_b", 31.0, 14.0, 20.0],
-			["galata_pazar_a", 4.0, 0.4, 0.0]]:
+	for q: Array in [["s2_yuk_c", -23.0, 5.4, 10.0], ["s2_balya", -20.2, 6.0, 80.0], ["s2_fici", -8.6, 6.2, 0.0], ["s2_fici_yatik", -4.4, 7.4, 90.0], ["s2_yuk_d", -31.0, 21.8, 0.0], ["s2_yuk_b", 31.0, 14.0, 20.0]]:
 		var p := c.p(q[1], q[2])
 		d.koy(q[0], p.x, p.y, c.yon(q[3]), {"egik": not String(q[0]).begins_with("galata"), "carp": "ekle"})
 	# ------------------------------------------------ yeşillik
@@ -64,8 +63,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 static func _duvar(d: Diz) -> void:
 	var z := -352.4
 	d.tas_duvar([Vector2(-389.5, z), Vector2(-366.8, z)], 1.55, 0.6)
-	d.tas_duvar([Vector2(-356.0, z), Vector2(-337.0, z), Vector2(-331.2, -347.6)], 1.55, 0.6)
-	for q: Array in [[-366.8, -363.9], [-358.9, -356.0]]:
+	d.tas_duvar([Vector2(-355.4, z), Vector2(-337.0, z), Vector2(-331.2, -347.6)], 1.55, 0.6)
+	for q: Array in [[-366.8, -363.9], [-358.3, -355.4]]:
 		d.tas_duvar([Vector2(q[0], z), Vector2(q[1], z)], 3.3, 0.95)
 		d.koy("s2_aslan", (q[0] + q[1]) * 0.5, z - 0.62, 180.0, {"y": d.h((q[0] + q[1]) * 0.5, z) + 1.15, "ton": 0.6})
 	_sancak(d, Vector2(-368.0, -350.6), 180.0)

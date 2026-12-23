@@ -11,7 +11,7 @@ const SEMT := "Kasımpaşa"
 const DUNYA := "eski"
 const BOLUM := ["2", "17o", "18", "31o", "10g", "27"]
 const PARCA := ["galata_yuk_a", "galata_yuk_b", "galata_mezarlik", "galata_kayik", "rumeli_kalas", "kutuk_a", "cinar_a", "dut_a", "ihlamur_a", "zeytin_a", "servi_a", "asma_a", "cali_a", "ot_a_a", "ot_b_a", "ot_d_a",
-	"ot_kuru_a", "papatya_a", "ev_13_sira", "ev_50_sira", "ev_9_sira", "kilise_tek", "kilise_yikik", "bag_dalcit30", "bag_agil75", "bag_kuru60_a", "bag_kuru60_yikik", "su_ayazma_kurna", "su_yalak_a", "enkaz_ara19_a", "kiyi_dip31_a",
+	"ot_kuru_a", "papatya_a", "ev_13_sira", "ev_50_sira", "ev_9_sira", "kilise_tek", "kosmidion_kilise", "kosmidion_sur", "kosmidion_kapi", "kosmidion_mezar", "kosmidion_sutun", "cinar_b", "bag_dalcit30", "bag_agil75", "bag_kuru60_a", "bag_kuru60_yikik", "su_ayazma_kurna", "su_yalak_a", "enkaz_ara19_a", "kiyi_dip31_a",
 	"esya_kup_a", "esya_sepet_a", "esya_tahta_a", "esya_tahta_b", "esya_kiris_a", "esya_araba_a", "uskudar_ek_a"]
 
 
@@ -523,7 +523,7 @@ static func _eyup(s: Node, y: Node3D) -> void:
 	if st == null:
 		st = s as Node3D
 	var zy := zemin(y, 0.29)
-	var mz: Array = [[], []]
+	var mz: Array = []
 	var im: Dictionary = s.get("_signs") if s.get("_signs") != null else {}
 	for n in st.get_children():
 		var mi := n as MeshInstance3D
@@ -537,33 +537,59 @@ static func _eyup(s: Node, y: Node3D) -> void:
 		var ol := mi.mesh.get_aabb().size * mi.global_transform.basis.get_scale()
 		if absf(ol.x - 0.35) < 0.02 and absf(ol.z - 0.12) < 0.02:          # eğik mezar taşı kutuları
 			mi.layers = 0
-			var k: int = mz[0].size() + mz[1].size()
 			var p := gv.position
-			mz[k % 2].append(Transform3D(gv.transform.basis.orthonormalized() * Basis.from_scale(Vector3(0.9, 0.95, 1.0)), Vector3(p.x, 0.27, p.z)))
-	yay(y, "Mezar", [Kz.ayir("mezar", 0), Kz.ayir("mezar", 2)], mz[0], {"uz": 30.0, "uz2": 200.0})
-	yay(y, "MezarB", [Kz.ayir("mezar_b", 0), Kz.ayir("mezar_b", 2)], mz[1], {"uz": 30.0, "uz2": 200.0})
+			mz.append(Transform3D(Basis(Vector3.UP, gv.rotation.y) * Basis(Vector3.RIGHT, 0.07), Vector3(p.x, 0.24, p.z)))
+		elif mi.mesh is CylinderMesh and absf(gv.position.x + 10.0) < 0.1 and absf(gv.position.z + 26.0) < 0.1:      # devrik sütun: aynı yer, aynı ölçü
+			mi.layers = 0
+			var e := Kit.ag("kosmidion_sutun", 0)
+			yay(y, "Sutun", [e], [Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), Vector3(-9.7, 0.27, -26.2))], {"uz2": 220.0})
+		elif absf(ol.x - 0.7) < 0.03 and absf(ol.z - 0.25) < 0.03:         # işaret taşları: kutu kalır (el izi üstünde), beyaz yerine yontu taş
+			Props.set_pattern(mi, Color("9a917f"), "concrete")
+		elif absf(ol.x - 1.4) < 0.03 or (absf(ol.x - 1.6) < 0.03 and absf(ol.y - 1.4) < 0.03):      # pınar teknesi ve ardı
+			Props.set_pattern(mi, Color("8f8670"), "concrete")
+	yay(y, "Mezar", [Kit.ag("kosmidion_mezar", 0)], mz, {"uz2": 200.0})
 	var d := diz("Kosmidion (Eyüp)", "eyup", 31, zy)
+	# bölümün üç çınarı (ortak eski ağ): aynı yerlerde kit çınarı; yıldırımın yardığı ağaç iki yana açılan iki gövde
+	var bt := st.get_node_or_null("BitkiToplu") as MeshInstance3D
+	if bt != null:
+		Kur.cizimi_kapat(bt)
+		for q: Array in bt.get_meta("bitki_konum", []):
+			var p: Vector3 = q[0]
+			if String(q[1]).begins_with("cinar") and Vector2(p.x - 1.0, p.z + 36.0).length() < 1.0:
+				for sx: float in [-1.0, 1.0]:
+					yay(y, "YarikCinar%d" % int(sx), [Kit.ag("cinar_a", 0), Kit.ag("cinar_a", 1), Kit.ag("cinar_a", 2)], [Transform3D(Basis(Vector3.BACK, -sx * 0.2) * Basis(Vector3.UP, 1.1 + sx) * Basis.from_scale(Vector3.ONE * 0.5), p + Vector3(sx * 0.42, -0.1, -0.05))], {"uz": 30.0, "uz1": 90.0})
+			else:
+				d.koy("cinar_a" if p.x < 0.0 else "cinar_b", p.x, p.z, p.x * 9.0, {"olcek": 0.62, "dy": -0.08})
+		for n in st.get_children():                          # yarık ağacın iki silindir gövdesi: katısı kalır, çizimi kapanır
+			var gv := n as Node3D
+			if gv != null and Vector2(gv.position.x - 1.0, gv.position.z + 36.0).length() < 0.6 and absf(gv.rotation.z) > 0.1:
+				kapat_cocuk(gv)
+				if gv is VisualInstance3D:
+					(gv as VisualInstance3D).layers = 0
+	agaclar(st, y)
 	var bos := func(x: float, z: float, pay: float) -> bool:
+		if x < -21.5 and x > -37.5 and z < -40.5:
+			return false
 		for i in im:
 			if Vector2(im[i][0].x - x, im[i][0].z - z).length() < pay:
 				return false
 		return true
-	# pınarlar: taş kurna (işaret olan eski küp yerinde kalır, önüne kurna oturur)
+	# pınarlar: yanında moloz; doğru pınarın ardında yıkık ayazma kemeri
 	for i in im:
 		if String(im[i][2]) == "spring":
 			var p: Vector3 = im[i][0]
 			d.koy("enkaz_ara19_a", p.x + 1.9, p.z - 1.4, 40.0, {"olcek": 0.7})
-	# terk edilmiş manastır: sırtın arkasında çökmüş kubbe, dişli duvar
-	d.ev("kilise_yikik", -34.0, -78.0, 20.0)
-	d.tas_duvar([Vector2(-58, -66), Vector2(-46, -64)], 2.8, 0.7)
-	d.tas_duvar([Vector2(-43, -63.5), Vector2(-37, -62.5)], 1.6, 0.7)
-	d.tas_duvar([Vector2(-20, -62), Vector2(-10, -64)], 2.6, 0.7)
-	d.tas_duvar([Vector2(-6, -65), Vector2(2, -69)], 1.3, 0.7)
-	for p: Array in [[-46, -60, 0], [-24, -60, 90], [0, -64, 200], [-14, -68, 40]]:
+	# terk edilmiş manastır (P17), alanın kuzeybatı köşesinde: yarım kubbeli yıkık kilise, kapı, sur dilimleri; kapısı alana bakar
+	var ey := load("res://scripts/world/ist/semt/ozel_eyup.gd")
+	ey.call("kilise", d, -29.5, -51.5, 168.0)
+	ey.call("kapi", d, -35.0, -38.5, 350.0)
+	for v: Array in [[-42.0, -38.0, 188.0, 1.0], [-20.0, -56.0, 262.0, 1.0], [-15.5, -61.5, 170.0, 1.1], [-5.0, -62.5, 352.0, 0.8], [-43.5, -47.0, 84.0, 1.1], [-43.0, -58.0, 270.0, 0.85], [12.0, -62.0, 184.0, 0.9]]:
+		ey.call("sur", d, v[0], v[1], v[2], v[3])
+	for p: Array in [[-24.5, -42.0, 0], [-38.0, -45.0, 90], [4, -61, 200]]:
 		d.koy("enkaz_ara19_a", p[0], p[1], p[2])
-	for p: Array in [["servi", -48, -56, 0.95], ["servi", -17, -58, 1.05], ["servi", 6, -62, 0.9], ["cinar", 40, -40, 0.7], ["servi", 44, -58, 1.0], ["dut", -42, -30, 1.1], ["zeytin", 38, -18, 1.1], ["zeytin", -44, -12, 1.0]]:
+	d.koy("kosmidion_sutun", -23.5, -39.0, 30.0)
+	for p: Array in [["servi", -39, -52, 0.95], ["servi", -22, -59, 1.05], ["servi", 6, -62, 0.9], ["cinar", 40, -40, 0.7], ["servi", 44, -58, 1.0], ["dut", -42, -30, 1.1], ["zeytin", 38, -18, 1.1], ["zeytin", -44, -12, 1.0]]:
 		d.bitki(p[0], p[1], p[2], {"olcek": p[3]})
-	d.duvar([Vector2(-40, -44), Vector2(-28, -47), Vector2(-16, -52)], ["bag_kuru60_a", "bag_kuru60_yikik"], 6.2)
 	d.duvar([Vector2(30, -26), Vector2(38, -32), Vector2(44, -44)], ["bag_kuru60_yikik", "bag_kuru60_a"], 6.2)
 	for i in 260:
 		var x: float = d.r.randf_range(-44.0, 44.0)

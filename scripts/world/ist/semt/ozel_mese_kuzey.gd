@@ -15,8 +15,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	# devrik sütun ve kaideler
 	for v: Array in [[-1046.6, -613.6, 40.0, "a"], [-1055.4, -618.4, 130.0, "a"], [-1007.6, -598.6, 60.0, "a"], [-1012.6, -572.2, 10.0, "a"]]:
 		d.koy("carsi_revak_sutun_" + String(v[3]), v[0], v[1], v[2], {"carp": "ekle", "yatik": 90.0})
-	d.koy("esya_araba_a", -1031.0, -600.0, 142.0, {"carp": "ekle"})
-	d.hayvan("okuz", -1029.6, -598.2, 142.0, "dur", 0)
+	d.koy("esya_araba_a", -1022.4, -611.8, 142.0, {"carp": "ekle"})
+	d.hayvan("okuz", -1021.0, -610.0, 142.0, "dur", 0)
 	d.koy("esya_araba_a", -1012.0, -596.0, 320.0, {"carp": "ekle"})
 	for v: Vector2 in [Vector2(-1052.5, -626.0), Vector2(-1000.5, -602.5), Vector2(-1008.0, -567.0), Vector2(-1062.0, -617.0)]:
 		d.bitki("servi", v.x, v.y)
@@ -66,6 +66,8 @@ static func _revak(d: Diz, a: Vector2, b: Vector2, plan: Array, yan := -1) -> vo
 		var p := a + u * (3.0 * (i + (1 if ters else 0)))
 		var sut := func(q: Vector2, boy: String) -> void:
 			var w := q + n * 2.6
+			if boy == "b" and d.sokakta(w, 1.1):
+				return
 			if not dikili.any(func(e: Vector2) -> bool: return e.distance_to(w) < 0.5):      # komşu gözler tek sütunu paylaşır
 				dikili.append(w)
 				d.koy("carsi_revak_sutun_" + boy, w.x, w.y, don, {"carp": "ekle"})
@@ -77,5 +79,5 @@ static func _revak(d: Diz, a: Vector2, b: Vector2, plan: Array, yan := -1) -> vo
 		if i + 1 >= plan.size() or plan[i + 1] == 0 or ters:
 			sut.call(a + u * (3.0 * (i + (0 if ters else 1))), "a")
 		d.koy("carsi_revak30_kr" if plan[i] == 2 else "carsi_revak30_a", p.x, p.y, don)
-		if plan[i] == 3:
+		if plan[i] == 3 and not d.sokakta(p + u * 1.5 * (-1.0 if ters else 1.0) + n * 2.6, 1.5):
 			d.koy("carsi_revak_dolgu30", p.x, p.y, don, {"carp": "ekle"})
