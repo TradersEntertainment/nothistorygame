@@ -5,6 +5,7 @@ extends RefCounted
 ## Gök: bölümler ProceduralSkyMaterial'ın renklerini okuduğu için env.sky'a dokunulmaz; aynı gölgelendirici uzak düzleme çizilen perdedir
 ## (batarya_kit.gd'deki yöntem). Ortam ışığı renkten geldiği için ışık hesabı değişmez.
 const KIT := preload("res://scripts/world/ist/ordugah_yakin_kit.gd")
+const KADEME := preload("res://scripts/world/ist/ordugah_kademe.gd")
 const H := "res://assets/models/g/halic/"
 static var _gok_kod: Shader
 static var _mal := {}
@@ -25,7 +26,34 @@ static func giydir(kok: Node3D, gunes: DirectionalLight3D, gece := false) -> voi
 	agaclar(kok, h)
 	dumanlar(kok, h, gece)
 	otlar(kok, h)
+	yer_ortusu(kok)
 	kalabalik(kok)
+
+
+## Zeminin kendi örtüsü (zemin.gd): turuncu dal yığını ve kütük kalkar; bembeyaz parlayan çakıl toprağın rengine iner; döküm yerinin
+## ortasına otsuz, taşsız çiğnenmiş toprak kalır
+static func yer_ortusu(kok: Node3D) -> void:
+	var bos: Rect2 = kok.get("bos_alan") if kok.get("bos_alan") is Rect2 else Rect2()
+	for o in kok.find_children("ZeminOrtu", "", true, false):
+		if not o.get("ayar") is Dictionary:
+			continue
+		var ay: Dictionary = o.get("ayar")
+		ay["dal"] = 0.0
+		ay["tas"] = 0.8
+		if bos.has_area():
+			var ic := bos.grow(-2.0)
+			ay["tut"] = func(x: float, z: float) -> bool: return not ic.has_point(Vector2(x, z))
+		var tas := o.get_node_or_null("Ortu_tas") as MultiMeshInstance3D
+		if tas:
+			if not _mal.has("cakil"):
+				var m := StandardMaterial3D.new()
+				m.vertex_color_use_as_albedo = true
+				m.vertex_color_is_srgb = true
+				m.albedo_color = Color(0.70, 0.64, 0.56)
+				m.roughness = 1.0
+				m.metallic_specular = 0.1
+				_mal["cakil"] = m
+			tas.material_override = _mal["cakil"]
 
 
 ## Gece kurulurken: gök ve duman gece hâline geçer
@@ -117,6 +145,7 @@ static func agaclar(kok: Node3D, h: Node3D) -> void:
 			var o := boy / maxf(ag.get_aabb().end.y, 0.1)
 			ser[a].append(Transform3D(Basis(Vector3.UP, fposmod(i * 2.39996, TAU)).scaled(Vector3.ONE * o), w.origin))
 		mi.multimesh.visible_instance_count = 0
+		mi.layers = 0      # görünür örneği 0 olan çoklu ağı motor yine de bir kez çiziyor
 	for a: String in ser:
 		var p := a.split("|")
 		_coklu(h, B.agac(p[0], int(p[1]), int(p[2])), ser[a], null, "Agac_" + a.replace("|", "_"), true)
@@ -281,10 +310,34 @@ static func ot_ag(tohum: int) -> ArrayMesh:
 	return _ag[ad]
 
 
+## Uzaktaki otun sadesi: aynı öbek, yedi geniş yaprak, yaprak başına tek üçgen
+static func ot_uzak(tohum: int) -> ArrayMesh:
+	var ad := "otuzak%d" % tohum
+	if not _ag.has(ad):
+		var r := RandomNumberGenerator.new()
+		r.seed = 90 + tohum
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 7:
+			var a := TAU * i / 7.0 + r.randf_range(-0.3, 0.3)
+			var y := Vector3(cos(a), 0, sin(a))
+			var b := y * r.randf_range(0.01, 0.06) + Vector3(0, -0.01, 0)
+			var hh := r.randf_range(0.08, 0.17)
+			var yan := Vector3(-y.z, 0, y.x).rotated(Vector3.UP, r.randf_range(-0.9, 0.9)) * r.randf_range(0.007, 0.011)
+			for v: Array in [[b - yan, 0.0], [b + yan, 0.0], [b + y * hh * r.randf_range(0.2, 0.8) + Vector3(0, hh, 0), 1.0]]:
+				st.set_normal((y * 0.35 + Vector3.UP).normalized())
+				st.set_color(Color(v[1], clampf(r.randf_range(0.25, 1.1), 0.0, 1.0), 0))
+				st.set_uv(Vector2.ZERO)
+				st.set_tangent(Plane(1, 0, 0, 1))
+				st.add_vertex(v[0])
+		_ag[ad] = st.commit()
+	return _ag[ad]
+
+
 ## Dikenli kaba tutamların yerine: aynı noktalarda ikişer ince öbek; çiğnenmiş yolda seyrek
 static func otlar(kok: Node3D, h: Node3D) -> void:
 	var tuft := Nature.tuft()
-	var xf: Array = [[], []]
+	var xf := {}      # 24 m'lik hücre → örnekler
 	var ters := kok.global_transform.affine_inverse()
 	var r := RandomNumberGenerator.new()
 	r.seed = 9
@@ -299,26 +352,28 @@ static func otlar(kok: Node3D, h: Node3D) -> void:
 				continue
 			for k in (3 if r.randf() < 0.5 else 2):
 				var p := w.origin + Vector3(r.randf_range(-0.16, 0.16), 0, r.randf_range(-0.16, 0.16)) * float(k)
-				xf[k % 2].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.35)), p))
+				var hc := Vector2i(floori(p.x / 24.0), floori(p.z / 24.0))
+				if not xf.has(hc):
+					xf[hc] = []
+				(xf[hc] as Array).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.35)), p))
 		mi.multimesh.visible_instance_count = 0
-	for k in 2:
-		if xf[k].is_empty():
-			continue
-		var m := _coklu(h, ot_ag(k), xf[k], KIT.ot_malzeme(), "Ot%d" % k)
-		m.visibility_range_end = 75.0
+		mi.layers = 0      # görünür örneği 0 olan çoklu ağı motor yine de bir kez çiziyor
+	for hc: Vector2i in xf:
+		var k := posmod(hc.x + hc.y, 2)
+		var m := _coklu(h, ot_ag(k), xf[hc], KIT.ot_malzeme(), "Ot")
+		m.set_meta("kademe_ag", [ot_uzak(k), null, null])
+		m.set_meta("kademe_esik", [13.0, 400.0, 500.0])
 
 
 # ================================================================ uzaktaki ordugâh halkı
-const ORTA := 47.0      # 64 m'lik hücrenin ortasına uzaklık: oyuncunun içinde durduğu hücre tam ağ
-const UZAK := 112.0     # buradan ötesi ~650 üçgen
 
 
-## Eski bebekten pişmiş siviller (kutu gövde, "gderi_yok") kadro modeline geçer; UZAK'tan ötede aynı modelin sadeleştirilmiş ağı çizilir
-## (eskiden 150 m'ye kadar tam ağ, ötesinde kutu siluet). Yerleri, çarpışmaları, crowd_spec'leri aynı.
+## Eski bebekten pişmiş siviller (kutu gövde, "gderi_yok") kadro modeline geçer; sonra bütün ordugâh kademeli ağa bağlanır
+## (ordugah_kademe.gd; eskiden 150 m'ye kadar tam ağ, ötesinde kutu siluet). Yerleri, çarpışmaları aynı.
 static func kalabalik(kok: Node3D) -> void:
 	for n in kok.find_children("*", "MultiMeshInstance3D", true, false):
 		var mi := n as MultiMeshInstance3D
-		if not mi.has_meta("crowd_spec") or not mi.has_meta("crowd_twin") or mi.multimesh == null:
+		if not mi.has_meta("crowd_spec") or mi.multimesh == null:
 			continue
 		var sp: Dictionary = mi.get_meta("crowd_spec")
 		if str(sp.get("side", "O")) == "C" and str(sp.get("tip", "")) == "" and str(sp.get("pose", "")) == "":
@@ -329,57 +384,4 @@ static func kalabalik(kok: Node3D) -> void:
 				mi.multimesh.mesh = ag
 				mi.material_override = Crowd.mat_for(ag)
 				mi.set_meta("crowd_spec", yeni)
-		var uz := mi.get_meta("crowd_twin") as MultiMeshInstance3D
-		var tam := mi.multimesh.mesh
-		var o := sade_ag(tam, 1900)
-		var u := sade_ag(tam, 650)
-		if uz == null or o == null or u == null:
-			continue
-		uz.multimesh.mesh = u
-		uz.material_override = mi.material_override
-		uz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		uz.visibility_range_begin = UZAK
-		mi.visibility_range_end = ORTA
-		mi.visibility_range_end_margin = 4.0
-		var om := MultiMesh.new()
-		om.transform_format = MultiMesh.TRANSFORM_3D
-		om.mesh = o
-		var xs: Array = mi.get_meta("xforms")
-		om.instance_count = xs.size()
-		for k in xs.size():
-			om.set_instance_transform(k, xs[k])
-		var on := MultiMeshInstance3D.new()
-		on.name = "KalabalikOrta"
-		on.multimesh = om
-		on.material_override = mi.material_override
-		on.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		on.visibility_range_begin = ORTA
-		on.visibility_range_begin_margin = 4.0
-		on.visibility_range_end = UZAK
-		on.set_meta("no_outline", true)
-		on.set_meta("no_walk", true)
-		on.set_meta("olc_xf", xs)
-		mi.get_parent().add_child(on)
-		on.transform = mi.transform
-
-
-## Ağın `hedef` üçgenlik sadesi (yüzey ve doku yeri korunur); asıl ağ zaten hafifse kendisi
-static func sade_ag(m: Mesh, hedef: int) -> Mesh:
-	if m == null or m.get_surface_count() == 0:
-		return null
-	var ad := "%d|%d" % [m.get_instance_id(), hedef]
-	if _ag.has(ad):
-		return _ag[ad]
-	var o := ArrayMesh.new()
-	for i in m.get_surface_count():
-		var st := SurfaceTool.new()
-		st.create_from(m, i)
-		st.index()
-		var a := st.commit_to_arrays()
-		if (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() > hedef * 4:
-			var ix := st.generate_lod(1.0, hedef * 3)
-			if ix.size() >= 300:
-				a[Mesh.ARRAY_INDEX] = ix
-		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_ag[ad] = o
-	return o
+	KADEME.kur(kok)

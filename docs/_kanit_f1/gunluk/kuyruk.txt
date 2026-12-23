@@ -1,0 +1,14 @@
+ord_sofra 17:28 PAKET ord_sofra [1.37, 0.8, 2.57] glb 1.63
+BASLA ord_ocak 17:28
+ord_ocak cikis=0 951sn PAKET ord_ocak [1.79, 0.95, 3.71] glb 1.42
+BASLA ord_dokum 17:44
+ord_dokum cikis=0 1851sn PAKET ord_dokum [1.59, 1.03, 3.84] glb 1.14
+BASLA ord_bez 18:15
+ord_bez cikis=0 124sn PAKET ord_bez [0.26, 0.02, 0.9] glb 0.15
+BASLA ord_esir 18:17
+ord_esir cikis=0 626sn PAKET ord_esir [1.37, 0.95, 2.62] glb 1.22
+BASLA ord_pazar 18:27
+ord_pazar cikis=0 479sn PAKET ord_pazar [1.72, 1.12, 2.53] glb 3.07
+BASLA ord_agil 18:35
+ord_agil cikis=0 254sn PAKET ord_agil [0.73, 0.32, 1.67] glb 0.20
+KUYRUK_BITTI

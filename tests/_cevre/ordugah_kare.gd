@@ -60,6 +60,18 @@ func _ready() -> void:
 	get_viewport().disable_3d = true          # ısınma kareleri çizilmez (yazılım çizicisi)
 	for i in int(OS.get_environment("ISIN")) if OS.has_environment("ISIN") else 40:
 		await get_tree().process_frame
+	if OS.get_environment("GOLGE0") == "1":      # gölge geçişinin payı
+		for l in _b.find_children("*", "Light3D", true, false):
+			(l as Light3D).shadow_enabled = false
+	else:
+		for l in _b.find_children("*", "Light3D", true, false):
+			if (l as Light3D).shadow_enabled:
+				print("GOLGELI ", _b.get_path_to(l), " ", l.get("directional_shadow_mode"), " ", l.get("directional_shadow_max_distance"), " ", l.get("omni_range"))
+	if OS.has_environment("NOKTA"):      # NOKTA="x,z,r;…": o noktadaki küçük düğümler (kusurun sahibi)
+		for q in OS.get_environment("NOKTA").split(";"):
+			_nokta(q.split_floats(","))
+		get_tree().quit()
+		return
 	if _b.player != null:
 		_b.player.visible = false
 		_b.player.process_mode = Node.PROCESS_MODE_DISABLED
@@ -89,7 +101,9 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, k], 0.93)
 		if OS.has_environment("BAK"):
-			_bak(cam, OS.get_environment("BAK").split_floats(","))
+			for r in OS.get_environment("BAK").split(";"):
+				print("BAK ", k, " ", r)
+				_bak(cam, r.split_floats(","))
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " ", (Time.get_ticks_msec() - t0) / 1000.0, " sn")
 	get_tree().quit()
@@ -160,16 +174,75 @@ func _dokum(cam: Camera3D, k: String) -> void:
 		if m == null or kac == 0:
 			continue
 		var u := 0
+		var gecis := 1
 		for i in m.get_surface_count():
 			var ix: int = (m as ArrayMesh).surface_get_array_index_len(i) if m is ArrayMesh else 0
-			u += (ix if ix > 0 else ((m as ArrayMesh).surface_get_array_len(i) if m is ArrayMesh else (m.get_faces().size()))) / 3
+			var gec := 0      # malzeme zinciri: dış hat gibi ek geçişler de çizilir
+			var mt: Material = g.material_override
+			if mt == null and g is MeshInstance3D and (g as MeshInstance3D).get_surface_override_material_count() > i:
+				mt = (g as MeshInstance3D).get_surface_override_material(i)
+			if mt == null:
+				mt = m.surface_get_material(i)
+			while mt != null and gec < 5:
+				gec += 1
+				mt = mt.next_pass
+			gecis = maxi(gecis, gec)
+			u += (ix if ix > 0 else ((m as ArrayMesh).surface_get_array_len(i) if m is ArrayMesh else (m.get_faces().size()))) / 3 * maxi(1, gec)
 		top += u * kac
 		say += 1
-		l.append([u * kac, u, kac, "G" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and uz < 80.0 else "-", snappedf(uz, 0.1), String(_b.get_path_to(g)).right(70)])
+		l.append([u * kac, u, kac, "G" if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and uz < 80.0 else "-", snappedf(uz, 0.1), String(_b.get_path_to(g)).right(70),
+			"%s u%d gecis%d %s" % [str(g.get_meta("gmodel", m.get_meta("gderi", m.resource_name if m.resource_name != "" else String(g.name) if not String(g.name).begins_with("@") else "?"))).left(34), u, gecis, m.get_aabb().size.snappedf(0.1)]])
+	var tur := {}      # ağ türüne göre toplam: [üçgen, örnek, düğüm, en yakın, en uzak]
+	for q: Array in l:
+		var ad: String = q[6]
+		if not tur.has(ad):
+			tur[ad] = [0, 0, 0, 1e9, 0.0]
+		var w: Array = tur[ad]
+		w[0] += q[0]
+		w[1] += q[2]
+		w[2] += 1
+		w[3] = minf(w[3], q[4])
+		w[4] = maxf(w[4], q[4])
+	var ta: Array = tur.keys()
+	ta.sort_custom(func(a: String, b: String) -> bool: return tur[a][0] > tur[b][0])
+	print("TUR ucgen, ornek, dugum, yakin, uzak")
+	for i in mini(45, ta.size()):
+		print("  [T ", ta[i], " ", tur[ta[i]], "]")
 	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	print("DOKUM ", k, " dugum=", say, " ucgen=", top)
 	for i in mini(int(OS.get_environment("DOKUM")), l.size()):
 		print("  ", l[i])
+
+
+func _nokta(r: PackedFloat64Array) -> void:
+	print("NOKTA ", r)
+	for n in _b.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		var m: Mesh = null
+		var xs: Array = [Transform3D()]
+		if g is MeshInstance3D:
+			m = (g as MeshInstance3D).mesh
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			m = (g as MultiMeshInstance3D).multimesh.mesh
+			xs = g.get_meta("xforms", g.get_meta("olc_xf", []))
+		if m == null:
+			continue
+		var k := m.get_aabb()
+		for x: Transform3D in xs:
+			var t := g.global_transform * x
+			if g is MeshInstance3D and k.size.length() * t.basis.x.length() >= 6.0 and k.size.length() < 200.0:      # birleşik ağ: köşesi oraya düşüyor mu
+				var say := 0
+				var ust := -9.0
+				for v in m.get_faces():
+					var w: Vector3 = t * v
+					if Vector2(w.x - r[0], w.z - r[1]).length() < r[2] and w.y < 1.5:
+						say += 1
+						ust = maxf(ust, w.y)
+				if say > 0:
+					print("  [", _b.get_path_to(g), " BIRLESIK kose=", say, " ust=", snappedf(ust, 0.01), " boy ", k.size.snappedf(0.1), " gor=", g.is_visible_in_tree(), "]")
+			var c := t * k.get_center()
+			if Vector2(c.x - r[0], c.z - r[1]).length() < r[2] and k.size.length() * t.basis.x.length() < 6.0:
+				print("  [", _b.get_path_to(g), " ", c.snappedf(0.01), " boy ", (k.size * t.basis.get_scale()).snappedf(0.01), " gor=", g.is_visible_in_tree(), " ", m.resource_path.get_file(), " ", m.resource_name, "]")
 
 
 ## BAK=x0,y0,x1,y1[,en çok uzaklık] : kare içindeki bölgeye düşen düğümler (kusurun sahibi kim?)

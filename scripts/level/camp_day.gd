@@ -832,8 +832,8 @@ func _build_artillery() -> void:
 	envoy.set_meta("spk", "SPK_HUNGARIAN")
 	add_child(envoy)
 	saruca = Person.new({"coat": Color("8a2b22"), "pants": Color("3a2a1e"), "robe": Color("8a2b22"), "hat": "vizier", "beard": true, "mustache": true, "skin": Color("d09a70")})
-	saruca.position = c + Vector3(3.0, 0, 4.2)
-	saruca.rotation.y = -PI * 0.7
+	saruca.position = c + Vector3(3.2, 0, 5.4)      # F1: 1,2 m geride, yüzü elçiye (topun önünü kapatan mavi kütleydi)
+	saruca.rotation.y = 2.11
 	saruca.set_meta("spk", "SPK_SARUCA")
 	add_child(saruca)
 	Props.interactable(self, "ev:envoy", Vector3(2.4, 2.0, 1.8), c + Vector3(3.6, 1.0, 4.5))
@@ -1384,10 +1384,31 @@ func _build_mud() -> void:
 		var keep := func(x: float, z: float) -> bool: return CampDay._wear_pick(x, z, kind, dmax)
 		Nature.ground_detail(self, area, kind, dmax, seed, hf, keep, 6000)
 		seed += 1
+	if YAKIN.var_mi("ord_sofra"):      # F1: nal, çarık ve tekerlek izi toprağa basılmış (eskiden düz kara lekeler, bulanık şerit)
+		_izler(hf)
+		return
 	# Atlıların izi (yönlü, seyrek)
 	Nature.trail(self, [Vector3(-0.9, 0, -60.0), Vector3(-0.9, 0, -26.0), Vector3(1.2, 0, -12.0), Vector3(4.5, 0, 2.0),
 		Vector3(8.5, 0, 14.0), Vector3(12.0, 0, 24.0)], "hoofprint", hf, 1.1, 622, 0.55)
 	_build_ruts()
+
+
+func _izler(hf: Callable) -> void:
+	var l: Array = []
+	YAKIN.iz_yolu(l, [Vector3(-0.9, 0, -60.0), Vector3(-0.9, 0, -26.0), Vector3(1.2, 0, -12.0), Vector3(4.5, 0, 2.0),
+		Vector3(8.5, 0, 14.0), Vector3(12.0, 0, 24.0)], 0, hf, 0.52, 0.12, 622)
+	YAKIN.iz_yolu(l, [Vector3(-14.0, 0, 6.0), Vector3(-6.0, 0, 1.0), Vector3(1.6, 0, -9.0), Vector3(2.4, 0, -24.0)], 0, hf, 0.55, 0.12, 623, 0.8)
+	var yaya: Array = [[Vector3(0.6, 0, 2.5), Vector3(-3.6, 0, -1.8), Vector3(-9.6, 0, -4.8), Vector3(-12.4, 0, -5.6)],
+		[Vector3(1.8, 0, 1.0), Vector3(4.8, 0, -2.2), Vector3(6.6, 0, -3.6)], [Vector3(2.6, 0, -1.0), Vector3(8.0, 0, -3.0), Vector3(12.2, 0, -3.4)],
+		[Vector3(0.8, 0, -3.0), Vector3(3.0, 0, -12.0), Vector3(5.2, 0, -16.4)], [Vector3(0.6, 0, -20.0), Vector3(0.9, 0, -34.0), Vector3(0.3, 0, -47.0)],
+		[Vector3(4.0, 0, -16.0), Vector3(8.2, 0, -20.0), Vector3(10.4, 0, -22.4)]]
+	for i in yaya.size():
+		YAKIN.iz_yolu(l, yaya[i], 1, hf, 0.62, 0.10, 640 + i, 0.9)
+	var g := Vector3(0.6, 0.0, -0.8)
+	if _sun:
+		g = Vector3(_sun.transform.basis.z.x, 0, _sun.transform.basis.z.z).normalized()
+	(YAKIN.izler(self, l).material_override as ShaderMaterial).set_shader_parameter("gunes", g)
+	(YAKIN.tekerlek_izi(self, [Vector3(0.2, 0, -59.0), Vector3(0.2, 0, -27.0), Vector3(-1.5, 0, -14.0), Vector3(-6.0, 0, -4.2), Vector3(-10.5, 0, -2.6)], hf).material_override as ShaderMaterial).set_shader_parameter("gunes", g)
 
 
 ## Erzak arabalarının otağ yolundan mutfağa inen iki tekerlek izi: sürekli, kenarı yumuşak koyu şerit (tek ağ, tek

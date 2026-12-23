@@ -35,8 +35,22 @@ func _ready() -> void:
 		var y: Dictionary = KIT.dokumhane(self, Vector3.ZERO)
 		if s == "akis":
 			_akis(y)
-	elif s != "" and s != "parca":
+	elif s == "keci":
+		var kc := Goat.new()
+		kc.set_process(false)
+		add_child(kc)
+		kc.rotation.y = 0.9
+		KIT.kil_giydir(kc)
+	elif s != "" and s != "parca" and s != "iz":
 		(load("res://scripts/world/ist/ordugah_yakin_kit.gd") as GDScript).call(s, self)
+	if s == "iz":
+		var l: Array = []
+		var hf := func(_x: float, _z: float) -> float: return 0.0
+		KIT.iz_yolu(l, [Vector3(-0.5, 0, 4), Vector3(-0.2, 0, -8), Vector3(3, 0, -20)], 0, hf, 0.52, 0.12, 622)
+		KIT.iz_yolu(l, [Vector3(1.0, 0, 4), Vector3(0.7, 0, -8), Vector3(-3, 0, -20)], 1, hf, 0.62, 0.10, 640)
+		var g := Vector3(gunes.transform.basis.z.x, 0, gunes.transform.basis.z.z).normalized()
+		(KIT.izler(self, l).material_override as ShaderMaterial).set_shader_parameter("gunes", g)
+		(KIT.tekerlek_izi(self, [Vector3(-2.2, 0, 4), Vector3(-2.0, 0, -8), Vector3(-6, 0, -20)], hf).material_override as ShaderMaterial).set_shader_parameter("gunes", g)
 	if OS.has_environment("PARCA"):
 		var l: Array = []
 		for q in OS.get_environment("PARCA").split(";"):

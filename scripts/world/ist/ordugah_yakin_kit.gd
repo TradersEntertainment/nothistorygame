@@ -100,7 +100,7 @@ static func _dugum(kok: Node3D, m: Mesh, mal: Material, ad: String, golge := tru
 	return mi
 
 
-## [[küme, parça, dönüşüm], …] → küme başına tek ağ, tek çizim
+## [[küme, parça, dönüşüm], …] → küme başına (ve 18 m'lik hücre başına) tek ağ, tek çizim. Tek yere toplanan iş (dökümhane, mutfak) bölünmez
 static func kur(kok: Node3D, liste: Array, ad := "Yakin") -> Dictionary:
 	var st := {}
 	for q: Array in liste:
@@ -108,14 +108,17 @@ static func kur(kok: Node3D, liste: Array, ad := "Yakin") -> Dictionary:
 		if m == null:
 			push_warning("ordugah_yakin_kit: parça yok %s/%s" % [q[0], q[1]])
 			continue
-		if not st.has(q[0]):
+		var y: Vector3 = (q[2] as Transform3D).origin
+		var k := String(q[0]) if String(kok.name) in ["DokumYeri", "MutfakYeri"] else "%s|%d|%d" % [q[0], floori(y.x / 18.0), floori((y.z + 9.0) / 18.0)]
+		if not st.has(k):
 			var s := SurfaceTool.new()
 			s.begin(Mesh.PRIMITIVE_TRIANGLES)
-			st[q[0]] = s
-		(st[q[0]] as SurfaceTool).append_from(m, 0, q[2])
+			st[k] = s
+		(st[k] as SurfaceTool).append_from(m, 0, q[2])
 	var o := {}
 	for k: String in st:
-		o[k] = _dugum(kok, (st[k] as SurfaceTool).commit(), malzeme(k), "%s_%s" % [ad, k])
+		o[k] = _dugum(kok, (st[k] as SurfaceTool).commit(), malzeme(k.get_slice("|", 0)), "%s_%s" % [ad, k.replace("|", "_")])
+		(o[k] as Node).set_meta("ordu_kit", true)
 	return o
 
 
@@ -447,8 +450,10 @@ void fragment() {
 	// ekran kopyası saydam göğü (Hava/Gok) içermez: gök düşen yerde perde yok, kayma göğe taşarsa kaymaz
 	float gok = step(0.0000001, texture(derin, SCREEN_UV).r);
 	uv = mix(SCREEN_UV, uv, step(0.0000001, texture(derin, uv).r));
-	ALBEDO = texture(ekran, uv).rgb * kat;
-	ALPHA = smoothstep(0.02, 0.25, k) * gok;
+	vec3 c = texture(ekran, uv).rgb * kat;
+	ALBEDO = c;
+	// yaprak saydam geçişte çizilir, kopyada yerinde motorun ham göğü (dört kat parlak) durur: orada da perde yok
+	ALPHA = smoothstep(0.02, 0.25, k) * gok * (1.0 - smoothstep(1.5, 1.9, max(c.r, max(c.g, c.b))));
 }
 """
 
@@ -721,3 +726,321 @@ static func ipler(kok: Node3D, diziler: Array, r := 0.013) -> MeshInstance3D:
 	var mi := _dugum(kok, st.commit(), ip_malzeme(), "Ipler", false)
 	mi.set_meta("no_walk", true)
 	return mi
+
+
+# ================================================================ yerdeki izler: nal, çarık, tekerlek
+## Toprağa basılmış iz: biçimin yüksekliğinden güneşe göre açık/koyu kenar çıkar (düz kara leke değil). Çarpma karışımı.
+const IZ_BAS := """shader_type spatial;
+render_mode unshaded, blend_mul, fog_disabled, shadows_disabled, depth_draw_never;
+uniform vec3 gunes = vec3(0.6, 0.0, -0.8);
+uniform float kat = 4.0;
+""" + GURULTU
+const IZ := IZ_BAS + """
+varying flat float tur;      // 0 nal, 1 çarık
+varying flat float sol;
+varying flat vec2 gx;        // güneşin izin yerelindeki yönü
+void vertex() {
+	tur = COLOR.r;
+	sol = COLOR.g * 2.0 - 1.0;
+	vec3 g = normalize(gunes);
+	gx = vec2(dot(normalize(MODEL_MATRIX[0].xyz), g), dot(normalize(MODEL_MATRIX[2].xyz), g));
+}
+float kut(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+	float h = clamp(dot(p - a, b - a) / dot(b - a, b - a), 0.0, 1.0);
+	return length(p - mix(a, b, h)) - mix(ra, rb, h);
+}
+float yuk(vec2 p) {      // 0 yer, −1 basılan dip
+	if (tur < 0.5) {
+		vec2 q = p * vec2(1.0, 0.90);
+		float r = length(q);
+		float ag = smoothstep(-0.35, -0.72, -q.y) * smoothstep(0.30, 0.10, abs(q.x));      // arkası açık
+		float nal = smoothstep(0.17, 0.07, abs(r - 0.60)) * (1.0 - ag);
+		float ic = smoothstep(0.66, 0.44, r) * 0.42;
+		float cat = smoothstep(0.10, 0.02, kut(q, vec2(0.0, 0.46), vec2(0.0, -0.10), 0.16, 0.02)) * 0.35;
+		return -max(nal, ic + cat);
+	}
+	vec2 q = vec2(p.x * sol, p.y);
+	float on = kut(q, vec2(-0.03, -0.52), vec2(0.03, -0.06), 0.27, 0.24);
+	float to = kut(q, vec2(0.02, 0.44), vec2(0.03, 0.60), 0.19, 0.18);
+	float or = kut(q, vec2(0.05, -0.06), vec2(0.03, 0.44), 0.16, 0.13);
+	return -max(max(smoothstep(0.05, -0.09, on), smoothstep(0.05, -0.09, to)), 0.55 * smoothstep(0.04, -0.08, or));
+}
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	vec2 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+	p += (vec2(gur(w * 23.0), gur(w * 23.0 + 7.0)) - 0.5) * 0.16;
+	float e = 0.05;
+	float h = yuk(p);
+	vec2 d = vec2(yuk(p + vec2(e, 0.0)) - h, yuk(p + vec2(0.0, e)) - h) / e;
+	float k = smoothstep(0.98, 0.80, max(abs(UV.x * 2.0 - 1.0), abs(UV.y * 2.0 - 1.0)));
+	float sil = smoothstep(0.18, 0.62, gur(w * 6.0) * 0.7 + gur(w * 2.1) * 0.5) * COLOR.b;      // kimi yeri çiğnenip silinmiş
+	float isik = clamp(-dot(d, gx) * 0.075, -0.34, 0.22);
+	ALBEDO = vec3(1.0 + (isik + h * 0.20) * k * sil) * kat;
+}
+"""
+const IZ_SERIT := IZ_BAS + """
+varying flat vec2 gx;
+uniform float en = 0.24;
+void fragment() {
+	float x = UV.x * 2.0 - 1.0;      // enine
+	float s = UV.y;                  // boyunca metre
+	vec2 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+	vec3 yan = normalize((INV_VIEW_MATRIX * vec4(TANGENT, 0.0)).xyz);
+	x += (gur(w * 3.1) - 0.5) * 0.30 + (gur(w * 19.0) - 0.5) * 0.14;
+	float a = abs(x);
+	float oluk = smoothstep(0.50, 0.30, a);
+	float dudak = smoothstep(0.28, 0.0, abs(a - 0.66));
+	float egim = (smoothstep(0.52, 0.42, a) - smoothstep(0.42, 0.28, a) - smoothstep(0.90, 0.74, a) * 0.55) * sign(x);
+	float g = dot(yan, normalize(gunes));
+	float civi = smoothstep(0.55, 0.8, sin(s * 21.0 + sin(s * 1.7)) * 0.5 + 0.5) * oluk * 0.05;
+	float sil = smoothstep(0.22, 0.60, gur(vec2(s * 0.35, floor(UV2.x) * 9.0)) * 0.65 + gur(w * 1.3) * 0.45) * COLOR.r;
+	float m = -oluk * 0.17 * mix(0.7, 1.2, gur(w * 11.0)) - civi + dudak * 0.05 - egim * g * 0.20;
+	ALBEDO = vec3(1.0 + m * sil * smoothstep(1.0, 0.86, abs(UV.x * 2.0 - 1.0))) * vec3(1.0, 1.0 + min(m, 0.0) * sil * 0.06, 1.0 + min(m, 0.0) * sil * 0.14) * kat;
+}
+"""
+
+
+## xf: [Transform3D (+z geriye, −z ileri), tür 0/1, sol 0/1, güç] dizisi
+static func izler(kok: Node3D, l: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE
+	mm.mesh = q
+	mm.instance_count = l.size()
+	for i in l.size():
+		var v: Array = l[i]
+		mm.set_instance_transform(i, v[0])
+		mm.set_instance_color(i, Color(v[1], v[2], v[3]))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Izler"
+	mi.multimesh = mm
+	mi.material_override = _golg("iz", IZ)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 60.0 + 60.0
+	mi.set_meta("no_outline", true)
+	mi.set_meta("no_walk", true)
+	mi.set_meta("soft", true)
+	kok.add_child(mi)
+	return mi
+
+
+## Yol boyunca yürüyen hayvan ya da adam: iki sıra iz. yol: Vector3 dizisi; h(x, z): zemin
+static func iz_yolu(l: Array, yol: Array, tur: int, h: Callable, adim: float, ara: float, tohum: int, guc := 1.0) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var kalan := 0.0
+	var say := 0
+	for i in yol.size() - 1:
+		var a: Vector3 = yol[i]
+		var b: Vector3 = yol[i + 1]
+		var d := (b - a)
+		var boy := d.length()
+		d /= boy
+		var s := kalan
+		while s < boy:
+			var sol := say % 2
+			var c := a + d * (s + rng.randf_range(-0.07, 0.07)) + Vector3(-d.z, 0, d.x) * ((ara if sol == 1 else -ara) + rng.randf_range(-0.035, 0.035))
+			c.y = float(h.call(c.x, c.z)) + 0.012
+			var ol := Vector3(0.17, 1.0, 0.18) if tur == 0 else Vector3(0.21, 1.0, 0.33)
+			l.append([Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z) + rng.randf_range(-0.16, 0.16) + (0.0 if tur == 0 else (0.12 if sol == 1 else -0.12))) * Basis.from_scale(ol), c), float(tur), float(sol), guc * rng.randf_range(0.65, 1.0)])
+			say += 1
+			s += adim
+		kalan = s - boy
+
+
+## Tekerlek izi: yol boyunca iki sürekli oluk (tek ağ)
+static func tekerlek_izi(kok: Node3D, yol: Array, h: Callable, ara := 0.65, en := 0.26) -> MeshInstance3D:
+	var e := Curve3D.new()
+	for i in yol.size():
+		var t: Vector3 = ((yol[mini(i + 1, yol.size() - 1)] as Vector3) - (yol[maxi(i - 1, 0)] as Vector3)) * 0.16
+		e.add_point(yol[i], -t, t)
+	var boy := e.get_baked_length()
+	var n := int(boy / 0.5)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 2:
+		for i in n + 1:
+			var s := boy * i / n
+			var p := e.sample_baked(s)
+			var d := (e.sample_baked(minf(s + 0.3, boy)) - e.sample_baked(maxf(s - 0.3, 0.0))).normalized()
+			var yan := Vector3(-d.z, 0, d.x)
+			p += yan * ((ara if k == 1 else -ara) + sin(s * 0.7 + k * 2.0) * 0.05)
+			for j in 2:
+				var q := p + yan * en * (j - 0.5) * 1.6
+				q.y = float(h.call(q.x, q.z)) + 0.010
+				st.set_normal(Vector3.UP)
+				st.set_tangent(Plane(yan, 1.0))
+				st.set_uv(Vector2(j, s))
+				st.set_uv2(Vector2(k + 0.5, 0))
+				st.set_color(Color(smoothstep(0.0, 3.0, minf(s, boy - s)), 0, 0))
+				st.add_vertex(q)
+			if i > 0:
+				var o := (k * (n + 1) + i - 1) * 2
+				for t: int in [o, o + 1, o + 2, o + 1, o + 3, o + 2]:
+					st.add_index(t)
+	var mi := _dugum(kok, st.commit(), _golg("iz_serit", IZ_SERIT), "TekerlekIzi", false)
+	mi.set_meta("no_walk", true)
+	mi.set_meta("soft", true)
+	return mi
+
+
+# ================================================================ keçi: yuvarlatılmış gövde, üstünde sarkan kıl
+## Düz yüzlü gövde ağı: köşeler kaynar, yumuşak dikme, bir kez bölünüp yuvarlanır (Phong bölme). Renk köşeden
+static func _yuvarla(m: Mesh, kat := 1) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var yuz: Array = []
+	for i in ix:
+		yuz.append([v[i], c[i] if not c.is_empty() else Color.WHITE])
+	for q in kat + 1:
+		var n := {}
+		for t in range(0, yuz.size(), 3):
+			var p0: Vector3 = yuz[t][0]
+			var p1: Vector3 = yuz[t + 1][0]
+			var p2: Vector3 = yuz[t + 2][0]
+			var fn := (p2 - p0).cross(p1 - p0)
+			for j in 3:
+				var k: Vector3i = Vector3i((yuz[t + j][0] * 2000.0).round())
+				var u0: Vector3 = (yuz[t + (j + 1) % 3][0] - yuz[t + j][0]).normalized()
+				var u1: Vector3 = (yuz[t + (j + 2) % 3][0] - yuz[t + j][0]).normalized()
+				n[k] = n.get(k, Vector3.ZERO) + fn.normalized() * acos(clampf(u0.dot(u1), -1.0, 1.0))
+		for e: Array in yuz:
+			var nn: Vector3 = n[Vector3i((e[0] * 2000.0).round())]
+			if e.size() < 3:
+				e.append(nn.normalized())
+			else:
+				e[2] = nn.normalized()
+		if q == kat:
+			break
+		var y: Array = []
+		for t in range(0, yuz.size(), 3):
+			var o: Array = []
+			for j in 3:
+				var e0: Array = yuz[t + j]
+				var e1: Array = yuz[t + (j + 1) % 3]
+				var p: Vector3 = (e0[0] + e1[0]) * 0.5
+				var iz: Vector3 = (p - e0[2] * (p - e0[0]).dot(e0[2]) + p - e1[2] * (p - e1[0]).dot(e1[2])) * 0.5
+				if (e0[2] as Vector3).dot(e1[2]) > 0.1:
+					p = p.lerp(iz, 0.7)
+				o.append([p, (e0[1] as Color).lerp(e1[1], 0.5)])
+			for l: Array in [[yuz[t], o[0], o[2]], [o[0], yuz[t + 1], o[1]], [o[2], o[1], yuz[t + 2]], [o[0], o[1], o[2]]]:
+				for e: Array in l:
+					y.append([e[0], e[1]])
+		yuz = y
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e: Array in yuz:
+		st.set_normal(e[2])
+		st.set_tangent(Plane((e[2] as Vector3).cross(Vector3(0.3, 0.2, 0.93)).normalized(), 1.0))
+		st.set_uv(Vector2.ZERO)
+		st.set_color(e[1])
+		st.add_vertex(e[0])
+	st.index()
+	return st.commit()
+
+
+## Kıl öbeği: dokuz ince tel; +y dışarı, +z telin yattığı yön
+static func _kil_ag() -> ArrayMesh:
+	if not _mal.has("kil_ag"):
+		var r := RandomNumberGenerator.new()
+		r.seed = 77
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 9:
+			var x := (i - 4.0) / 4.0 * 0.021 + r.randf_range(-0.003, 0.003)
+			var boy := r.randf_range(0.72, 1.12)
+			var kay := x * r.randf_range(0.1, 0.9) + r.randf_range(-0.006, 0.006)
+			var gen := r.randf_range(0.0020, 0.0036)
+			var kal := r.randf_range(0.007, 0.017)
+			var onc: Array = []
+			for k in 4:
+				var t := k / 3.0
+				var p := Vector3(x + kay * t * t, -0.003 + kal * sin(t * 2.2) * (1.0 - 0.45 * t), 0.066 * boy * t)
+				var g := gen * (1.0 - t * 0.92)
+				onc.append([p - Vector3(g, 0, 0), p + Vector3(g, 0, 0), 0.60 + 0.46 * t + r.randf_range(-0.05, 0.05)])
+			for k in 3:
+				for e: Array in [[k, 0], [k + 1, 1], [k, 1], [k, 0], [k + 1, 0], [k + 1, 1]]:
+					var s_: float = onc[e[0]][2]
+					st.set_normal(Vector3(x * 9.0, 1.0, 0.25).normalized())
+					st.set_tangent(Plane(1, 0, 0, 1))
+					st.set_uv(Vector2.ZERO)
+					st.set_color(Color(s_, s_, s_))
+					st.add_vertex(onc[e[0]][e[1]])
+		_mal["kil_ag"] = st.commit()
+	return _mal["kil_ag"]
+
+
+static func kil_giydir(keci: Node3D) -> void:
+	var g := keci.get_node_or_null("Body/govde") as Node3D if keci.has_node("Body/govde") else keci.find_child("govde", true, false) as Node3D
+	if g == null or not var_mi("ord_sofra"):
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = 1453
+	var dip := _koseli("kil_dip", "COLOR.rgb * 0.92", 0.95)
+	var tel := _koseli("kil_tel", "COLOR.rgb", 0.80)
+	for n in g.find_children("Ag", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var par := String(mi.get_parent().name)
+		mi.mesh = _yuvarla(mi.mesh)
+		mi.material_override = dip
+		mi.set_meta("no_outline", true)
+		var sik: float = {"govde": 1150.0, "boyun": 1500.0, "kuyruk": 1400.0, "bas": 0.0}.get(par, 900.0 if par.begins_with("b") else 0.0)
+		if sik <= 0.0:
+			continue
+		var yer := mi.global_transform.basis.orthonormalized()
+		var ta := yer.inverse()
+		var asagi := ta * Vector3.DOWN
+		var geri := ta * keci.global_transform.basis.orthonormalized() * Vector3(0, 0, -1)
+		var f := mi.mesh.get_faces()
+		var a := mi.mesh.surface_get_arrays(0)
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var ab := mi.mesh.get_aabb()
+		var xf: Array = []
+		for t in range(0, f.size(), 3):
+			var nr := (f[t + 2] - f[t]).cross(f[t + 1] - f[t])
+			var alan := nr.length() * 0.5
+			nr = nr.normalized()
+			var say := int(alan * sik + r.randf())
+			for q in say:
+				var u := r.randf()
+				var w := r.randf()
+				if u + w > 1.0:
+					u = 1.0 - u
+					w = 1.0 - w
+				var p := f[t] + (f[t + 1] - f[t]) * u + (f[t + 2] - f[t]) * w
+				var bacak := par.begins_with("b") and par != "boyun"
+				if bacak and p.y < ab.position.y + ab.size.y * 0.42:      # incik ve toynak kısa tüylü
+					continue
+				var yon := (asagi * (0.5 + 0.9 * (1.0 - absf(nr.dot(asagi)))) + geri * (0.9 if par == "govde" else 0.35) + Vector3(r.randf_range(-0.3, 0.3), r.randf_range(-0.2, 0.2), r.randf_range(-0.3, 0.3)))
+				yon = (yon - nr * yon.dot(nr))
+				if yon.length() < 0.05:
+					yon = geri - nr * geri.dot(nr)
+				yon = (yon.normalized() + nr * 0.16).normalized()
+				var x := nr.cross(yon).normalized()
+				var alt := smoothstep(0.55, 0.05, (p.y - ab.position.y) / maxf(ab.size.y, 0.01)) if par == "govde" else 0.0      # karın altı uzun
+				var b := Basis(x, yon.cross(x), yon) * Basis.from_scale(Vector3(1.15, 1.0, (0.72 if bacak else 0.95) * r.randf_range(0.8, 1.2) * (1.0 + 0.9 * alt)))
+				xf.append([Transform3D(b, p), c[ix[t]] * r.randf_range(0.82, 1.08) * Color(1.0, 0.985 - 0.03 * alt, 0.96 - 0.10 * alt)])
+		if xf.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _kil_ag()
+		mm.instance_count = xf.size()
+		for i in xf.size():
+			mm.set_instance_transform(i, xf[i][0])
+			mm.set_instance_color(i, xf[i][1])
+		var k := MultiMeshInstance3D.new()
+		k.name = "Kil"
+		k.multimesh = mm
+		k.material_override = tel
+		k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		k.visibility_range_end = 22.0
+		k.set_meta("no_outline", true)
+		k.set_meta("no_walk", true)
+		mi.add_child(k)
