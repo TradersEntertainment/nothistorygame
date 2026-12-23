@@ -39,7 +39,10 @@ h7 = oku(YUK[7], xx, yy, .13, .37); yuk = hy + h7 * .9; rnk = oku(RENK[7], xx, y
 puruz = np.full((NY, NX), .95, np.float32); tasm = np.zeros((NY, NX), np.float32)
 
 
-def tas(xa, xb, ya, yb, kt, tn, pl, yuv, one, egim, oyna, hamg, donme=0., cent=.45):
+ORT = np.array([.655, .583, .460], np.float32)
+
+
+def tas(xa, xb, ya, yb, kt, tn, pl, yuv, one, egim, oyna, hamg, donme=0., cent=.45, yakin=0.):
     """bir taş ya da tuğla: köşesi yuvarlak, kenarı hafif oynak, yüzü dalgalı"""
     p = .05; i0, i1 = int((xa - p) * MX), int((xb + p) * MX) + 1; j0, j1 = int((ya - p) * MY), int((yb + p) * MY) + 1
     I, J = np.arange(i0, i1), np.arange(j0, j1); X, Y = np.meshgrid((I + .5) / MX, (J + .5) / MY); I %= NX; J %= NY; s = np.ix_(J, I)
@@ -56,19 +59,20 @@ def tas(xa, xb, ya, yb, kt, tn, pl, yuv, one, egim, oyna, hamg, donme=0., cent=.
     z = one + egim[0] * lx + egim[1] * ly + hamg * ham[s] * .55 + oku(YUK[kt], X, Y, kx, ky) * k + pah
     m = np.clip(d * MX * .5 + .5, 0, 1); ust = z > yuk[s]; m = m * ust
     c = oku(RENK[kt], X, Y, kx, ky) * (np.array(PAL[pl], np.float32) / 255 * .62 + .38) * (.84 + .32 * tn)      # koyu taş üçte bir açık: suya bakan gölgeli yüzde yama gibi öbekleniyordu
-    lu = c @ np.array([.3, .59, .11], np.float32)
+    c = c * (1 + yakin * (ORT / c.mean((0, 1)) - 1))      # taşlar arası fark kısılır: her biri ayrı tonda olunca duvar damalı okunuyordu, göz dinlenmiyordu
     c = c * (1 + .07 * np.exp(-((d - .5 * b) / (.35 * b)) ** 2))[..., None]      # aşınmış pah
     yuk[s] = np.where(m > 0, yuk[s] * (1 - m) + z * m, yuk[s]); rnk[s] = rnk[s] * (1 - m[..., None]) + c * m[..., None]
     puruz[s] = puruz[s] * (1 - m) + (.86 + .06 * r.random()) * m; tasm[s] = np.maximum(tasm[s], m)
 
 
 def tasla(xa, xb, ya, yb, d):
-    z_ = r.random()
-    if z_ < .12: kt, tn, pl = int(r.choice([0, 1])), r.uniform(.45, .95), int(r.choice([3, 5, 8, 1]))
-    elif z_ < .20: kt, tn, pl = 1, r.uniform(.2, .7), 0
-    elif z_ < .26: kt, tn, pl = 3, r.uniform(.3, .8), 0
+    # koyu ve mavi-gri taş eşit serpilmez, birkaç bölgede toplanır (onarım, aynı ocaktan gelen yük)
+    z_ = r.random(); g = np.clip(.42 + .55 * mak_b[int((ya + yb) / 2 * MY) % NY, int((xa + xb) / 2 * MX) % NX], 0, 1); p1 = .02 + .17 * g; p2 = p1 + .005 + .14 * g ** 1.5
+    if z_ < p1: kt, tn, pl = int(r.choice([0, 1])), r.uniform(.45, .95), int(r.choice([3, 5, 8, 1]))
+    elif z_ < p2: kt, tn, pl = 1, r.uniform(.2, .7), 0
+    elif z_ < p2 + .05: kt, tn, pl = 3, r.uniform(.3, .8), 0
     else: kt, tn, pl = int(r.choice([0, 0, 2])), r.uniform(.35, 1.), int(r.choice([0, 0, 0, 13]))
-    tas(xa + d / 2, xb - d / 2, ya + d / 2, yb - d / 2, kt, tn, pl, r.uniform(.009, .020), r.uniform(.001, .007), np.radians(r.uniform(-.4, .4, 2)), .0045 * .55, .0045)
+    tas(xa + d / 2, xb - d / 2, ya + d / 2, yb - d / 2, kt, tn, pl, r.uniform(.009, .020), r.uniform(.001, .007), np.radians(r.uniform(-.4, .4, 2)), .0045 * .55, .0045, yakin=.42)
 
 
 def bol(a, b, e0, e1):
@@ -99,7 +103,7 @@ while y < H - .02:
         x += w
     y += h
 # --- taş ailesinin ortak tonu: leke taş sınırını aşar (gölgelendiricideki makro çarpanı, 0,45)
-tl = .55 * .17 * mak_r + .34 * .19 * mak_b; rnk *= (1 + .30 * tl)[..., None] * np.stack([1 + .10 * np.abs(tl), np.ones_like(tl), 1 - .32 * np.abs(tl)], -1)
+tl = .55 * .17 * mak_r + .34 * .19 * mak_b; rnk *= (1 + .55 * tl)[..., None] * np.stack([1 + .10 * np.abs(tl), np.ones_like(tl), 1 - .32 * np.abs(tl)], -1)
 sar = lambda a, s: gaussian_filter(a, s, mode="wrap")
 ort = np.clip(1 - 34 * np.clip(sar(yuk, .012 * MX) - yuk, 0, 1) - 22 * np.clip(sar(yuk, .035 * MX) - yuk, 0, 1), .30, 1)
 rnk *= (1 - .40 * (1 - ort) ** 1.2)[..., None]      # çukura oturan kir

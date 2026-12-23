@@ -118,7 +118,7 @@ void fragment() {
 		a0 *= mix(1.0, dl, leke_duz * (1.0 - smoothstep(0.10, 0.20, lo.r - lo.g)));
 		float kx = abs(mod(d_p.x, kir_yer.z) - 0.5 * kir_yer.z), ks = abs(kx - kir_yer.w), dz_ = kir_yer.x - d_p.z, on = step(d_n.x, d_n.z), perde = on * (1.0 - smoothstep(0.35, 0.6, abs(dz_)));      // kule eksenleri ±aralık/2
 		vec2 q = vec2(on > 0.5 ? d_p.x : d_p.z, d_p.y);
-		float n1 = textureLod(ince_doku, q * vec2(0.31, 0.110) + 0.13, 5.0).r - 0.5, n2 = textureLod(ince_doku, q * vec2(0.83, 0.60) + 0.57, 5.0).r - 0.5, n3 = texture(ince_doku, q * 0.12 + 0.3).r - 0.5;
+		float n1 = textureLod(ince_doku, q * vec2(0.31, 0.110) + 0.13, 5.0).r - 0.5, n2 = textureLod(ince_doku, q * vec2(0.83, 0.60) + 0.57, 5.0).r - 0.5, n3 = textureLod(ince_doku, q * 0.12 + 0.3, 4.5).r - 0.5;
 		float ak = n1 * 3.4 + n2 * 2.0, ob = n3 * 3.0;      // düşey akıntı (geniş, yumuşak: keskin örnekleme taşı dikey sünmüş gösteriyordu) · iri öbek
 		float ust = perde * smoothstep(kir_yer.y - 3.4 - 2.2 * ob - 3.0 * ak, kir_yer.y - 0.9, d_p.y);
 		float kos = (perde * exp(-max(kx - kir_yer.w, 0.0) / (0.75 + 0.9 * max(ob, 0.0))) + (1.0 - on) * step(0.0, dz_) * (1.0 - smoothstep(kir_yer.y - 0.5, kir_yer.y - 0.05, d_p.y)) * (1.0 - smoothstep(0.1, 0.4, ks)) * exp(-max(dz_, 0.0) / 0.6)) * clamp(0.75 + ak + ob, 0.15, 1.3);
@@ -182,54 +182,6 @@ vec3 dog(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), st
 vec3 cik(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666667)) - 0.055, step(vec3(0.0031308), c)); }
 void fragment() { ALBEDO = cik(dog(texture(renk, UV).rgb * kat) / poz); }
 """
-## Siper dibindeki toprak: aynı ışık, doku yerine piksel piksel hesaplanan tane yüksekliği. Yükseklik taşın altına inince piksel atılır: kenar saydamlaşmaz, taneli
-## kesilir (bulanık dokulu düz şerit duvarın dibine serilmiş yarı saydam zar okunuyordu). `dip`: x duvar dibinin z'si, y yayılma (m).
-const KOD_TOPRAK_EK := """
-uniform vec2 dip = vec2(0.0, 0.16);
-float h21(vec2 p) { p = mod(p, 173.0); p = fract(p * vec2(0.12334, 0.45621) + 0.071) * vec2(91.7, 83.3);      // sarmalı: büyük koordinatta hane yetmiyor, tane dikey çizgiye dönüyordu
-	p = fract(p); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float gur(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + 1.0), f.x), f.y); }
-// çakıl: hücre başına bir, yuvarlak ve kubbeli. x yükseklik (0–1), y kimlik
-vec2 cakil(vec2 p, float dolu) {
-	vec2 i = floor(p), en = vec2(0.0);
-	for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-		vec2 c = i + vec2(float(a), float(b)); float k = h21(c + 7.3);
-		if (k > dolu) continue;
-		vec2 m = c + 0.2 + 0.6 * vec2(h21(c), h21(c + 19.1)), d = p - m; float ac = h21(c + 3.7) * 3.14; d = vec2(d.x * cos(ac) + d.y * sin(ac), (d.y * cos(ac) - d.x * sin(ac)) * (1.1 + 0.7 * h21(c + 5.0)));
-		float y = 1.0 - dot(d, d) / pow(0.20 + 0.28 * h21(c + 11.0), 2.0);
-		if (y > en.x) en = vec2(y, h21(c + 31.0));
-	}
-	return vec2(sqrt(en.x), en.y);
-}
-// toprağın döşemeden yüksekliği (m); ayr: pikselin seçemediği ince tane söner
-float yuk(vec2 p, float ayr, out vec4 k1, out vec4 k2) {
-	float dz = p.y, gen = dip.y * (0.25 + 1.15 * gur(vec2(p.x * 1.9, 3.0)) + 0.35 * gur(vec2(p.x * 6.1, 8.0)) + 0.55 * (gur(vec2(p.x * 9.0, p.y * 9.0)) - 0.5));
-	float pr = 0.030 * (1.0 - smoothstep(0.0, gen, dz)) - 0.012 * smoothstep(gen * 0.55, gen * 1.35, dz);
-	float to = (gur(p * 34.0) - 0.5) * 0.012 + ((gur(p * 95.0) - 0.5) * 0.007 + (gur(p * 230.0) - 0.5) * 0.004) * ayr;
-	vec2 c1 = cakil(p * 24.0, 0.13), c2 = cakil(p * 58.0 + 9.0, 0.26) * vec2(ayr, 1.0);
-	k1 = vec4(c1, 0.0, 0.0); k2 = vec4(c2, 0.0, 0.0);
-	return pr + to + max(c1.x * 0.015 - 0.004, 0.0) + max(c2.x * 0.006 - 0.001, 0.0);
-}
-"""
-const KOD_TOPRAK := """
-	{
-		vec2 tp = d_p.xz - vec2(0.0, dip.x); float ayr = 1.0 - smoothstep(0.003, 0.010, length(fwidth(tp))), e = 0.0016;
-		vec4 c1, c2, b1, b2; float y0 = yuk(tp, ayr, c1, c2);
-		y0 -= 0.05 * (1.0 - COLOR.r); if (y0 < 0.0) { discard; }
-		vec2 eg = vec2(yuk(tp + vec2(e, 0.0), ayr, b1, b2) - y0, yuk(tp + vec2(0.0, e), ayr, b1, b2) - y0) / e;
-		float kum = gur(tp * 160.0) * ayr + 0.5 * (1.0 - ayr), nemli = 1.0 - smoothstep(-0.02, 0.13, tp.y + 0.05 * (gur(tp * 21.0) - 0.5));
-		a0 = mix(vec3(0.355, 0.262, 0.150), vec3(0.475, 0.375, 0.235), kum) * (0.80 + 0.40 * gur(tp * 7.0));
-		a0 = mix(a0, vec3(0.34, 0.32, 0.13) * (0.8 + 0.4 * kum), 0.50 * smoothstep(0.52, 0.75, gur(tp * vec2(1.7, 5.0) + 4.0) + 0.18 * nemli));
-		a0 *= mix(1.0, 0.82, nemli);
-		vec3 tas1 = mix(vec3(0.41, 0.345, 0.235), vec3(0.56, 0.485, 0.345), c1.y) * (0.86 + 0.28 * kum), tas2 = mix(vec3(0.37, 0.30, 0.19), vec3(0.52, 0.44, 0.31), c2.y);
-		if (c1.y > 0.93) tas1 = vec3(0.46, 0.33, 0.24);
-		a0 = mix(a0, tas2, smoothstep(0.10, 0.55, c2.x) * 0.7); a0 = mix(a0, tas1, smoothstep(0.22, 0.45, c1.x));
-		a0 *= clamp(1.0 - dot(eg, normalize(gunes_yon.xz + vec2(1e-4))) * 0.55, 0.55, 1.35) * (1.0 - 0.45 * smoothstep(0.0, 0.18, c1.x) * smoothstep(0.34, 0.18, c1.x));      // gölgede de yumru okunsun: göğün parlak yanı güneş yanıdır; çakılın dibi koyu
-		o = vec3(clamp(0.62 + 22.0 * y0, 0.55, 1.0) * mix(1.0, 0.72, nemli), 0.95, 0.0);
-		nm = vec3(0.5 + 0.5 * clamp(-eg * 0.75, vec2(-0.8), vec2(0.8)) / max(1.0, length(eg) * 0.75), 1.0);
-		NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz); TANGENT = normalize((VIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz); BINORMAL = normalize((VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
-	}
-"""
 static var _kod := {}
 static var _hepsi: Array[WeakRef] = []
 static var _ekran: Array[WeakRef] = []      # yalnız poz ve kat alanlar (ekranı okuyan su, çarpan katman)
@@ -245,19 +197,6 @@ static func _golgelendirici(cift: bool) -> Shader:
 		s.code = KOD.replace("cull_back", "cull_disabled") if cift else KOD
 		_kod[cift] = s
 	return _kod[cift]
-
-
-## Siper dibindeki toprağın malzemesi (KOD_TOPRAK_EK): duvar dibinin z'si ve yayılması
-static func toprak(z: float, en: float, s := {}) -> ShaderMaterial:
-	if not _kod.has("toprak"):
-		var g := Shader.new()
-		g.code = KOD.replace("void vertex() {", KOD_TOPRAK_EK + "void vertex() {").replace("	vec3 a = dog(a0);\n", KOD_TOPRAK + "	vec3 a = dog(a0);\n") \
-			.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); v.xyz *= 1.0 - 0.030 / max(length(v.xyz), 0.3); POSITION = PROJECTION_MATRIX * v;\n")      # derinlikte döşemenin kir katmanının (çarpan) önünde: iki kez kararıyordu
-		_kod["toprak"] = g
-	var m := malzeme(null, null, null, s)
-	m.shader = _kod["toprak"]
-	m.set_shader_parameter("dip", Vector2(z, en))
-	return m
 
 
 ## Surun dış yüzü (sur18_pisir.py'nin yinelenen resmi): pano ağının kendi resim yeri ve taş kabartısı kullanılmaz; doku yatayda yüzün kendi
@@ -280,7 +219,7 @@ static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -
 		var k := KOD.replace("void vertex() {\n", KOD_DUVAR_EK + "void vertex() {\n	p_uv = UV;\n	derin = smoothstep(0.05, 0.16, VERTEX.z);\n" \
 			+ "	if (duz > 0.5 && (egik > 0.5 ? VERTEX.z < 0.06 : abs(VERTEX.z) < 0.05)) { NORMAL = normalize(vec3(0.0, egik * max(0.099 - 0.011 * VERTEX.y, 0.0), -1.0)); }\n" \
 			+ "	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y) > 0.95 ? vec3(0.0, 0.0, -1.0) : NORMAL)); BINORMAL = normalize(cross(NORMAL, TANGENT));\n")
-		k = k.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n}", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	UV = vec2(dot(d_p, normalize(mat3(MODEL_MATRIX) * TANGENT)) / dis.x + dis.w, 1.0 - (d_p.y - dis.z) / dis.y);\n}")
+		k = k.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n}", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	UV = vec2(dot(d_p, normalize(mat3(MODEL_MATRIX) * (duz > 0.5 ? TANGENT : vec3(-1.0, 0.0, 0.0)))) / dis.x + dis.w, 1.0 - (d_p.y - dis.z) / dis.y);\n}")
 		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n" \
 			+ "	if (eski.z > 0.0) {\n		vec3 e_a = texture(renk_e, p_uv).rgb * ton, e_o = texture(orm_e, p_uv).rgb, e_n = texture(kabart_e, p_uv).rgb;\n" \
 			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n")
