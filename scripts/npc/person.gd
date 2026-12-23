@@ -1563,7 +1563,7 @@ static func sight_blocked(cs: Array, eye: Vector3, head: Vector3, skip: Node = n
 		for h: float in [1.2, 1.7]:
 			var pt := c.global_position + Vector3(0, h * c.scale.y, 0)
 			var t := clampf((pt - eye).dot(seg) / seg.length_squared(), 0.0, 1.0)
-			if t > 0.05 and t < 0.95 and (eye + seg * t).distance_to(pt) < 0.5:
+			if t > 0.0 and t < 0.95 and (eye + seg * t).distance_to(pt) < 0.5:      # göz ucunda pay yok (Hud.sightline_gap)
 				return true
 	return false
 

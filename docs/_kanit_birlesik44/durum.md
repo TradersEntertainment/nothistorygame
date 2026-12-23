@@ -25,6 +25,16 @@ UTC saat · ne bitti · sayı · ne kaldı
 - `assets/models/g/kadro/fatih.glb` · kol ekibi gövde ağını (kol altı), ağız ekibi yüz ağını değiştirmiş · gövde kol ekibinden, yüz ağı ve dokusu ağız ekibinden (`tools/model/yuz_tasi.py`); denetim: gövde kol ekibininkiyle, yüz ağız ekibininkiyle bire bir aynı, animasyon ve düğümler aynı
 - `kadro_katalog.json` · 22 modelin `bayt`'ı eski kalmıştı (pişmiş kalabalık eski ağı okuyabilirdi) · `tools/model/katalog_bayt.py --yaz`, sonra fark=0
 
+### kumas43 (455d6e68; son satırında PARSECHECK PASS)
+- `g_deri.gd` iskelet kurulumu · iki taraf da kemik ekliyor · ikisi de: önce dirsek, sonra etek kemikleri
+- `g_deri.gd` ağ önbelleği anahtarı · iki taraf da ek yazmış · ikisi de anahtarda
+- `g_deri.gd _etek_kur` sonu · dirsek bölmesi ve kumaş düzeltmesi · dirsek önce, `Kumas43.uygula` en sonda
+- `g_deri.gd _son` · aktarım atlanan karede iki kemik takımı · ikisi de güncellenir
+- `g_deri.gd` dosya sonu · iki ayrı işlev · ikisi de
+- `g_deri_pisir.gd` tuz listesi · bizde ikili betik (.gdc) okuması, onlarda yeni dosya · ikisi de (`g_deri_kumas.gd` listede)
+- Birleşmenin kendi tuzağı: `_etek_skin` anahtarı yalnız model ve ağ adıydı, dirsek ve yen kemikleri bağ sayısını değiştiriyor · bağ sayısı anahtara eklendi
+- **Model verisi (`assets/models/g/kadro/kumas/`) o dalda henüz yok**: veri gelene kadar kod etkisiz (kapı kendiliğinden kapalı) · PARSECHECK PASS 414, ortak 6
+
 ## İş 5: bilinen açıklar
 
 ### 5.3 duraklatma (kapandı)
@@ -59,6 +69,11 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Kusur gerçekti · kangalın etkileşim kutusu kamerayla geliyor, ön yüzü gözün 12 cm önünde kalıyordu: bakış ışını hep ona çarpıyor, istem ekranda kalıyor, öbür etkileşimler kesiliyordu · kutu alınırken silinir
 - Bütün oyunda aynı kalıp (kameraya bağlanan ve etkileşim kutusu olan nesne) tarandı: 50 bağlama yeri, başka yok
 
+### 26'da oyuncunun yüzüne duran taşıyıcı (kapandı)
+- Belirti: Giustiniani merdiven repliğini söylerken bir taşıyıcı oyuncunun 40 cm önünde durup onu örtüyordu (VISAUDIT personhidden, üç koşunun ikisinde)
+- Kök: görüş çizgisi ölçüsü çizginin ilk %5'ini saymıyordu; 6,7 m'lik çizgide bu, gözün önündeki 34 cm. Pay kaldırıldı, yalnız gözün arkası sayılmaz (`hud.gd sightline_gap`)
+- Aynı pay başka yerlerde: `wall_fight.gd` (taşıyıcı, işçi), `person.gd sight_blocked`, `chapter20.gd` · üçü de düzeltildi; `walker.gd` ve `duelist.gd` zaten doğru
+
 ## İş 2: görüntü (önce bc288f07b / sonra bu dal)
 - Çekim: `serit43`, 5 kişi (Hikmet, Nihat, Fatih, yeniçeri, Bizanslı kadın) × durma 8 sn, durup konuşma, 90° dönme; önden 3/4 ve yandan, 12'şer kare
 - Kendi bakışım: nefes ölçülü, düşük omuz sakat durmuyor (küçültme gerekmedi); dönüşte ayaklar artık dolanmıyor, Fatih'in elleri birbirini tutuyor
@@ -66,6 +81,8 @@ UTC saat · ne bitti · sayı · ne kaldı
   - **Fırlayan ayak** (bütün yürüyenlerde): durus43'ün itiş evresinden sonra ayak 0,26 sn'lik yavaş başlayan bir eğriyle kapanıyor, gövdeye göre 6 m/sn'ye çıkıyordu (eskiden 3,1). Yol kalan salınıma yayıldı: Hikmet 6,0 → 3,8, Fatih 5,5 → 3,8 m/sn (1,3 m/sn'de); 0,7 m/sn'de 3,6 → 2,3; 2,0 m/sn'de 7,2 → 5,4. İtiş evresi duruyor (`GDERI_SAVUR0`)
   - **Kaz adımı** (Fatih; tabanda da vardı): yürüyüş, ayak inmek üzereyken bitince ayak 6 cm'den yeniden 12 cm'ye kalkıp 0,3 sn sonra basıyordu. Şimdi 0,17 sn'de tek inişle basar, arkadaki ayak toplanır (`GDERI_DURIN0`)
   - **İleri uzanan el** (Hikmet, Nihat): kolel43'ün görünen bilek ekseni eli öne eğik ön kolun çizgisine diziyordu; gevşek el artık düşeye yaklaşır, düşeyi geçmez (`GDERI_SARKEL0`)
+- 2. kör tur (iki yeni eleştirmen): önce 6,43 / 6,57 → sonra 6,90 / 6,57 · önce 6,87 / 6,70 → sonra 7,40 / 6,73 · ikisi de aynı gerilemeyi gösterdi, kapatıldı:
+  - **Dönüş sonunda yana yıkılan gövde** (herkeste): durus43'ün omuz eğimi klibin kendi eğimine biniyor, ayaklar adımdayken de sürüyordu. Omuz çizgisi (dinlenmeye göre) kadında 8,4°, yeniçeride 6,4° idi (eskiden 3,3°). Eğim yarıya indi, adımda omuz düzelir, adım bitince yavaşça döner: dönüş sonunda kadın 6,9 → 3,7°, yeniçeri 4,9 → 1,8°, Nihat 3,0 → 0,2° (`GDERI_CANOMUZ0`)
 - Ölçü: ayak kayması 0 (dört koşu), el_esya 0, klip_dongu 0 (158 model), kare sıçraması 14° üstü yok (yürüme, durma, konuşma; 1,2 ve 0,7 m/sn)
 
 ## İş 4: ana oturumun yamaları

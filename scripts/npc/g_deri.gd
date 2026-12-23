@@ -6537,7 +6537,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS", "SAVUR", "DURIN", "SARKEL"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS", "SAVUR", "DURIN", "SARKEL", "CANOMUZ"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6679,7 +6679,14 @@ func _onculuk_geri() -> void:
 ## uzakta yok. GDERI_CANLI0=1: eskisi
 static var _canli43 := not OS.has_environment("GDERI_CANLI0")
 const CAN_NEFES := 0.024
-const CAN_OMUZ := 0.055
+## G44 OMUZ: 0,055 klibin kendi eğimine binince omuz çizgisi 8,4°, boyun 6° yana yatıyordu ve yerinde dönerken de sürüyordu (kör tur:
+## "gövde yana eğik bitiyor, bir omuz yüksek"). Artık yarısı; ayak adımdayken ağırlık iki ayakta, omuz düzelir (CAN_AD), adım bitince
+## yavaşça döner (CAN_AD_DON). GDERI_CANOMUZ0=1: eskisi
+static var _canomuz44 := not OS.has_environment("GDERI_CANOMUZ0")
+static var CAN_OMUZ := 0.028 if _canomuz44 else 0.055
+const CAN_AD := 0.15
+const CAN_AD_DON := 1.4
+var _can_o := 1.0
 const CAN_BAS := 0.8
 var _can_w := 0.0
 var _can_t := -1.0
@@ -6706,7 +6713,10 @@ func _canli(dt: float) -> Vector2:
 	var u := fposmod(_can_t / _can_per, 1.0)
 	# Alış %42, veriş %58
 	var n := 0.5 - 0.5 * cos(PI * u / 0.42) if u < 0.42 else 0.5 + 0.5 * cos(PI * (u - 0.42) / 0.58)
-	return Vector2(-CAN_NEFES * (n - 0.35), CAN_OMUZ * _durus_u) * smoothstep(0.0, 1.0, _can_w)
+	if _canomuz44:
+		var ad_ := float(_ga.adim[0]) >= 0.0 or float(_ga.adim[1]) >= 0.0
+		_can_o = move_toward(_can_o, 0.0 if ad_ else 1.0, dt / (CAN_AD if ad_ else CAN_AD_DON))
+	return Vector2(-CAN_NEFES * (n - 0.35), CAN_OMUZ * _durus_u * smoothstep(0.0, 1.0, _can_o)) * smoothstep(0.0, 1.0, _can_w)
 
 
 func _onculuk(dt: float) -> void:      # dt 0: yay ilerlemez, geri alınan son değer yeniden yazılır

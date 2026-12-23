@@ -710,7 +710,7 @@ func _giust_hatti_ac() -> void:
 			player.face(giust.global_position + Vector3(0, 1.5, 0))
 
 
-## Oyuncunun gözünden `bas`a uzanan hattın üstünde (hattın %5–95'i, yana 0,7 m'den yakın) görünen ayakta biri var mı
+## Oyuncunun gözünden `bas`a uzanan hattın üstünde (gözün önünden hattın %95'ine dek, yana 0,7 m'den yakın) görünen ayakta biri var mı
 ## (komutan hariç; yatan ve ceset sayılmaz).
 func _hat_dolu(bas: Vector3) -> bool:
 	var eye := player.camera.global_position if player.camera else player.global_position + Vector3(0, 1.6, 0)
@@ -726,7 +726,7 @@ func _hat_dolu(bas: Vector3) -> bool:
 			continue
 		var q := Vector2(o.global_position.x, o.global_position.z)
 		var t := (q - a).dot(ab) / ab.length_squared()
-		if t > 0.05 and t < 0.95 and (a + ab * t).distance_to(q) < 0.7:
+		if t > 0.0 and t < 0.95 and (a + ab * t).distance_to(q) < 0.7:
 			return true
 	return false
 

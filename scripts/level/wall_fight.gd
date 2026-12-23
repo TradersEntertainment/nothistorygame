@@ -951,7 +951,7 @@ func _canli_gap(hud: Node, g: Vector3) -> float:
 		return d
 	var q := Vector2(g.x, g.z)
 	var t := (q - a).dot(ab) / ab.length_squared()
-	if t <= 0.05 or t >= 0.95:
+	if t <= 0.0 or t >= 0.95:      # göz ucunda pay yok (Hud.sightline_gap)
 		return d
 	return minf(d, (a + ab * t).distance_to(q))
 
