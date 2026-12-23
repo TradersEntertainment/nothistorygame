@@ -105,7 +105,7 @@ func _ready() -> void:
 	urban = Person.new({"coat": Color("6a4a2c"), "pants": Color("3a2a1e"), "hat": "kalpak", "face": "urban", "mustache": true, "beard": true,
 		"hair": Color("8a5a2a"), "apron": Color("4a3020"), "skin": Color("e8b894")})
 	# Urban topun kuyruğunun sağında: oyuncunun ilk bakışında namlu araya girmesin
-	urban.position = gun.position + Vector3(4.8, 0, 4.4)
+	urban.position = gun.position + Vector3(4.95, 0, 4.12)
 	add_child(urban)
 	_falya = Marker3D.new()
 	add_child(_falya)

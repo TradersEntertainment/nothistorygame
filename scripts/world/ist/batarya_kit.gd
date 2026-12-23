@@ -1370,7 +1370,9 @@ void vertex() {
 	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	dn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	vec3 v = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	POSITION = PROJECTION_MATRIX * vec4(v * (1.0 - 2.4 / max(length(v), 3.0)), 1.0);
+	float cz = CAMERA_POSITION_WORLD.z, one = 0.45 - min(max(yer.z - dp.z, 0.0) * 0.2, 0.39);      // derinlik: duvarın yüzünün 6-45 cm önü (önündeki patlamayı, dumanı örtmesin)
+	float kat = cz > yer.z + 0.6 ? clamp((max(yer.z, dp.z) + one - cz) / min(dp.z - cz, -0.01), 0.05, 1.0) : 1.0;
+	POSITION = PROJECTION_MATRIX * vec4(v * kat, 1.0);
 }
 float hs(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float delik(vec3 p, vec3 y, float k, float yum) {      // p'den y doğrultusunda duvarın yüzüne: çizginin içindeyse 1
@@ -2533,7 +2535,7 @@ class Kok extends Node3D:
 			L.append([Vector3(x, sur.ic_yol_y() - 2.0, sur.ic_sur_z1() + 1.2), 10.0, 0.0, 0.20])
 		for q: Vector2 in [Vector2(-34, -58), Vector2(-21, -72), Vector2(1, -68), Vector2(-66, -60)]:      # ovada siperlerin gece ateşleri: alev ve yere vuran ışık
 			var yk := Vector3(global_position.x + q.x, global_position.y, global_position.z + q.y)
-			L.append([yk + Vector3(0, 0.62, 0), 4.2, 1.0, 1.0])
+			L.append([yk + Vector3(0, 0.55, 0), 3.6, 1.0, 1.0])
 			L.append([yk + Vector3(0, 0.30, 0), 17.0, 0.0, 0.55, true])
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -2564,8 +2566,10 @@ void vertex() {
 }
 void fragment() {
 	float h = max(1.0 - length(c), 0.0);
-	float pr = COLOR.a > 0.5 ? h * h * h * 0.80 + smoothstep(0.89, 0.95, h) * 1.6 : h * h;
-	ALBEDO = mix(COLOR.rgb, vec3(1.0, 0.80, 0.42) * COLOR.a, smoothstep(0.86, 0.96, h) * COLOR.a) * pr * tit;
+	vec2 a = vec2(c.x * mix(1.25, 3.4, clamp(-c.y * 6.0, 0.0, 1.0)), c.y < 0.0 ? c.y * 0.52 : c.y * 1.25);      // çekirdek yuvarlak değil, yukarı incelen alev
+	float cek = 1.0 - smoothstep(0.055, 0.105, length(a));
+	float pr = COLOR.a > 0.5 ? h * h * h * 0.80 + cek * 1.5 : h * h;
+	ALBEDO = mix(COLOR.rgb, vec3(1.0, 0.78, 0.38) * COLOR.a, cek * COLOR.a) * pr * tit;
 }"""
 		var kay: Array[Vector4] = []
 		for q: Array in L:
