@@ -228,6 +228,23 @@ class Ag:
             a = np.maximum(a * 0.999, t / say)
         return np.clip(a, 0, 1)
 
+    def yumusat(self, Y, n):
+        """kumaş düğümünün ağırlığı komşu kumaşın ortalamasına yaklaşır (bacak ve astar katılmaz; kuşak üstü sabittir)"""
+        if not hasattr(self, "_yum"):
+            le = self.bacak | self.astar
+            s = ~(le[self.E[:, 0]] | le[self.E[:, 1]])
+            a, b = self.E[s].T
+            w = 1 / np.maximum(self.L[s], 0.004)
+            t = np.zeros(self.n); np.add.at(t, a, w); np.add.at(t, b, w)
+            import scipy.sparse as sp
+            M = sp.csr_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), (self.n, self.n))
+            self._yum = (sp.diags(1 / np.maximum(t, 1e-9)) @ M, self.kumas & (t > 0))
+        M, u = self._yum
+        Y = Y.copy()
+        for _ in range(n):
+            Y[u] = 0.5 * Y[u] + 0.5 * (M @ Y)[u]
+        return Y
+
     def dort(self, Y):
         """düğüm ağırlığı -> köşe başına en büyük 4"""
         s = np.argsort(-Y, axis=1)[:, :4]
@@ -241,11 +258,14 @@ INCE_PAY = 0.72      # gizli bacak yüzü eksenine, uzaklığının en çok bu k
 INCE_EGIM = 0.55     # ve görünen bacağa ağ üstünden uzaklığının en çok bu kesri (sınırda sıfır: görünen paça ile süreklidir)
 
 
+YUM = 3              # kumaş ağırlıkları ağ üstünde bu kadar tur yumuşatılır (kırık kenar, tırtıklı yırtmaç olmasın)
+
+
 class Cozum:
     """al_en: α'nın tavanı; diz: kumaşın baldır ağırlığının uyluğa aktarılan kesri (1: kumaş baldırla kalkmaz, uylukla gider)"""
 
-    def __init__(self, m, A=None, al_en=1.0, diz=0.0):
-        self.m = m
+    def __init__(self, m, A=None, al_en=1.0, diz=0.0, yum=YUM):
+        self.m = m; self.yum = yum
         A = self.A = Ag(m) if A is None else A
         self.al_en, self.diz = al_en, diz
         self.T = np.eye(m.nb)
@@ -269,6 +289,8 @@ class Cozum:
         A, al = self.A, np.minimum(self.al, self.al_en)
         Y = A.Y0 @ self.T * (1 - al[:, None]) + self.BA * al[:, None]
         Y[~A.kumas] = A.Y0[~A.kumas]
+        if al.any():
+            Y = A.yumusat(Y, self.yum)
         self.Y = A.astar_isle(Y, self.sik)
         self.J, self.W = A.dort(self.Y)
         be = np.minimum(self.be, self.be_en)
@@ -293,8 +315,8 @@ def ele(m, c, kotu, iyi, bos):
 EG_ALT, EG_UST = -15.0, 35.0
 
 
-def duzelt(m, tur=12, A=None, al_en=1.0, diz=0.0):
-    c = Cozum(m, A, al_en, diz)
+def duzelt(m, tur=12, A=None, al_en=1.0, diz=0.0, yum=YUM):
+    c = Cozum(m, A, al_en, diz, yum)
     A = c.A
     say = np.zeros((3, len(m.F)))
     nf = len(m.kare)
@@ -392,16 +414,16 @@ def puan(m, A, o, J, W, V, taban=None):
     for k in o["kareler"]:
         say[m.kare[k][0]] = say.get(m.kare[k][0], 0) + 1
     w = np.array([HAR.get(m.kare[k][0], 0.5) / say[m.kare[k][0]] for k in o["kareler"]]); w /= w.sum()
-    T = o["T"] / o["S"] * 100; Y = o["Y"] / o["S"] * 100; ic = o["I"].mean(1) / o["S"] * 100
+    T = o["T"] / o["S"] * 100; Y = o["Y"] / o["S"] * 100; Ks = o["K"] / o["px"] * 100; ic = o["I"].mean(1) / o["S"] * 100
     b = burus(m, A, J, W, V, o["kareler"])
-    r = dict(del_ort=float(w @ T.mean(1)), del_en=float(w @ T.max(1)), yama=float(w @ (Y.mean(1) + Y.max(1))), ic=ic, burus=b, w=w)
+    r = dict(del_ort=float(w @ T.mean(1)), del_en=float(w @ T.max(1)), yama=float(w @ (Y.mean(1) + Y.max(1))), kesik=float(w @ (Ks.mean(1) + 0.3 * Ks.max(1))), ic=ic, burus=b, w=w)
     t = taban if taban is not None else r
-    r["puan"] = r["del_ort"] + 0.5 * r["del_en"] + r["yama"] + 0.15 * float(w @ np.maximum(ic - t["ic"], -0.5 * t["ic"])) + 3.0 * float(w @ (b - t["burus"]))
+    r["puan"] = r["del_ort"] + 0.5 * r["del_en"] + r["yama"] + 0.12 * r["kesik"] + 0.15 * float(w @ np.maximum(ic - t["ic"], -0.5 * t["ic"])) + 4.0 * float(w @ (b - t["burus"]))
     return r
 
 
 YETER = 0.05        # taban zaten bu kadar temizse (en kötü kare, %) model değişmez
-ADAYLAR = ((-1.0, 0.0), (0.0, 0.0), (1.0, 0.0), (0.5, 0.0))
+ADAYLAR = ((-1.0, 3), (0.0, 3), (1.0, 3), (1.0, 1))      # (α tavanı, yumuşatma turu)
 
 
 def coz(m, ilk=None):
@@ -415,16 +437,16 @@ def coz(m, ilk=None):
     t = puan(m, A, o0, m.J, m.W, m.V)
     en, ens = None, t["puan"]
     dok = [("taban", t)]
-    for al_en, diz in ADAYLAR:
-        c = duzelt(m, A=A, al_en=al_en, diz=diz) if al_en >= 0 else Cozum(m, A).kur()
+    for al_en, yum in ADAYLAR:
+        c = duzelt(m, A=A, al_en=al_en, yum=yum) if al_en >= 0 else Cozum(m, A).kur()
         if al_en < 0:            # yalnız derinlik payı: ağ hiç değişmez
             c.o = c.olc(range(1, len(m.kare), 2), s=170.0)
         p = puan(m, A, c.o, c.J, c.W, c.V, t)
-        c.p = p; c.ad_ = "α%.1f diz%.1f" % (al_en, diz)
+        c.p = p; c.ad_ = "α%.1f yum%d" % (al_en, yum)
         dok.append((c.ad_, p))
         if p["puan"] < ens - 1e-3:
             en, ens = c, p["puan"]
-        if al_en <= 0 and p["del_en"] < 0.03 and p["yama"] < 0.01:
+        if al_en <= 0 and p["del_en"] < 0.03 and p["yama"] < 0.01 and p["kesik"] < 0.15:
             break                # yeterince temiz: ağırlıklara dokunmadan bitti
     return (bitir(m, en) if en is not None else None), ilk, dok
 
@@ -445,7 +467,7 @@ if __name__ == "__main__":
         m = olc.yukle(dz, ad)
         c, ilk, dok = coz(m, taban.get(ad))
         for ad_, p in dok:
-            print("   %-12s puan %.3f delinme ort %.3f en %.3f yama %.3f iç %.3f kırış %.4f" % (ad_, p["puan"], p["del_ort"], p["del_en"], p["yama"], p["w"] @ p["ic"], p["w"] @ p["burus"]))
+            print("   %-12s puan %.3f delinme ort %.3f en %.3f yama %.3f kesik %.2f iç %.3f kırış %.4f" % (ad_, p["puan"], p["del_ort"], p["del_en"], p["yama"], p["kesik"], p["w"] @ p["ic"], p["w"] @ p["burus"]))
         e0 = max(ilk.items(), key=lambda e: e[1]["oran"])
         if c is None:
             print("%-16s DEĞİŞMEDİ en kötü %s %%%.3f  %.0fsn" % (ad, e0[0], e0[1]["oran"], time.time() - t0), flush=True)
@@ -454,8 +476,8 @@ if __name__ == "__main__":
         A = c.A
         r = olc.ozet(m, c.o)
         en = max(r.items(), key=lambda e: e[1]["oran"])
-        print("%-16s %s en kötü %s %%%.3f > %s %%%.3f göz %%%.3f yama %%%.3f (kare %d yön %d) α>0 %d/%d ince %d (en çok %.1f cm) atılan %d | %s  %.0fsn" % (ad, c.ad_, e0[0], e0[1]["oran"], en[0], en[1]["oran"],
-              max(e["goz"] for e in r.values()), max(e["yama"] for e in r.values()), en[1]["kare"], en[1]["yon"], (c.al > 0.02).sum(), A.kumas.sum(), (c.bek > 1e-4).sum(), c.bek.max() * 100, c.atik.sum(),
+        print("%-16s %s en kötü %s %%%.3f > %s %%%.3f göz %%%.3f yama %%%.3f kesik %.0f cm (kare %d yön %d) α>0 %d/%d ince %d (en çok %.1f cm) atılan %d | %s  %.0fsn" % (ad, c.ad_, e0[0], e0[1]["oran"], en[0], en[1]["oran"],
+              max(e["goz"] for e in r.values()), max(e["yama"] for e in r.values()), max(e["kesik"] for e in r.values()), en[1]["kare"], en[1]["yon"], (c.al > 0.02).sum(), A.kumas.sum(), (c.bek > 1e-4).sum(), c.bek.max() * 100, c.atik.sum(),
               " ".join("%s=%.2f>%.2f" % (h, ilk[h]["oran"], e["oran"]) for h, e in r.items() if max(e["oran"], ilk[h]["oran"]) > 0.05), time.time() - t0), flush=True)
         np.savez_compressed(os.path.join(ck, ad + ".npz"), J=c.J, W=c.W.astype(np.float32), V=c.V, atik=c.atik, al=c.al[A.g], degis=np.abs(c.Y - A.Y0).sum(1)[A.g] > 0.01)
         json.dump(r, open(os.path.join(ck, ad + ".json"), "w"))

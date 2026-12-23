@@ -13,6 +13,7 @@ Kol zinciri dışarıda. Bölge: kuşaktan (Waist kemiği) aşağı. Dinlenmede 
 YAMA: delinen piksellerin, görünen bacakla birleşmeyen (kumaşın ortasında kopuk duran) ve rengi kumaştan ayrı olanları: gözün "giysiden
 geçiyor" dediği budur. Etek ucunun altından ya da yırtmaçtan görünen bacağa bitişik kalan ORAN'a girer, YAMA'ya girmez.
 ZEMİN: yerde duran kişinin zeminin altında kalan yüzü sayılmaz.
+KESİK: görünen kesişme çizgisinin uzunluğu (cm): kumaş bitmeden bacağın içine giriyor (dinlenme sınıfından bağımsız).
 Alan = delinen piksellerin alanı (cm²) ve kişinin o yöndeki boy görüntüsüne oranı (%)."""
 import os
 import sys
@@ -120,6 +121,52 @@ def _yama(L, W, H):
     return top
 
 
+KESIK_Z = 0.012       # görünen kesişme: komşu piksellerde bacakla kumaşın derinlik farkı en çok (m)
+
+
+@njit(cache=True, fastmath=True)
+def _kesik(bas, fz, ft, fb, X, F, V0, N0, snf, isa, renk, Y, W, H, cift_a, cift_b, cift_n):
+    """GÖRÜNEN KESİŞME ÇİZGİSİ (piksel): bacağın göründüğü piksel ile yanındaki kumaş pikseli aynı derinlikte ve kumaş bacağın
+    hemen altında sürüyor: kumaş orada bitmiyor, bacağın içine giriyor. Etek ucundan ya da yırtmaçtan çıkan bacakta kumaş biter: sayılmaz."""
+    n = 0
+    for p in range(W * H):
+        k0 = bas[p]
+        if bas[p + 1] == k0:
+            continue
+        a = ft[k0]
+        if not (snf[a] & 4 or snf[a] & 64):
+            continue
+        w1 = fb[k0, 0]; w2 = fb[k0, 1]
+        if (1 - w1 - w2) * Y[F[a, 0]] + w1 * Y[F[a, 1]] + w2 * Y[F[a, 2]] < 0:
+            continue
+        x = p % W
+        var = False
+        for q, iyi in ((p - 1, x > 0), (p + 1, x < W - 1), (p - W, p >= W), (p + W, p < W * (H - 1))):
+            if var or not iyi or bas[q + 1] == bas[q]:
+                continue
+            c0 = bas[q]; c = ft[c0]
+            if not snf[c] & 2 or _on(X, F, isa, c) <= 0 or abs(fz[c0] - fz[k0]) > KESIK_Z or _fark(renk, a, c) < RENK_ESIK:
+                continue
+            for k in range(k0 + 1, bas[p + 1]):
+                if fz[k] - fz[k0] > KESIK_Z:
+                    break
+                b = ft[k]
+                if snf[b] & 2 and _on(X, F, isa, b) > 0 and abs(fz[k] - fz[c0]) < KESIK_Z:
+                    d = 0.0; e = 0.0
+                    for i in range(3):
+                        d += ((V0[F[b, 0], i] + V0[F[b, 1], i] + V0[F[b, 2], i] - V0[F[c, 0], i] - V0[F[c, 1], i] - V0[F[c, 2], i]) / 3) ** 2
+                        e += N0[b, i] * N0[c, i]
+                    if b == c or d < 0.0064 and e > 0.3:
+                        var = True
+                        for _ in range(3):          # çözücü: çizgi alandan az piksel tutar
+                            if cift_n[0] < cift_a.shape[0]:
+                                cift_a[cift_n[0]] = a; cift_b[cift_n[0]] = b; cift_n[0] += 1
+                        break
+        if var:
+            n += 1
+    return n
+
+
 @njit(cache=True, fastmath=True)
 def _tara(X, Y, F, V0, N0, snf, renk, isa, x0, y0, s, W, H, kotu, ust, iyi, bos, derin, cift_a, cift_b, cift_n):
     """bir görüntü: delinen piksel sayısı, siluet"""
@@ -162,7 +209,7 @@ def _tara(X, Y, F, V0, N0, snf, renk, isa, x0, y0, s, W, H, kotu, ust, iyi, bos,
                 iy += 1
             if k1 == k0 + 1 or fz[k0 + 1] - fz[k0] > 0.35:
                 bos[a] += 1
-    return top, iy, gz, _yama(L, W, H)
+    return top, iy, gz, _yama(L, W, H), _kesik(bas, fz, ft, fb, X, F, V0, N0, snf, isa, renk, Y, W, H, cift_a, cift_b, cift_n)
 
 
 @njit(cache=True, fastmath=True)
@@ -186,11 +233,11 @@ def _maske(X, Y, F, V0, N0, snf, renk, isa, x0, y0, s, W, H):
 @njit(parallel=True, cache=True)
 def _hepsi(XX, Y, F, V0, N0, snf, renk, isa, cer, s, kotu, ust, iyi, bos, derin, ca, cb, cn):
     n = XX.shape[0]
-    top = np.zeros(n, np.int64); sil = np.zeros(n, np.int64); gz = np.zeros(n, np.int64); ym = np.zeros(n, np.int64)
+    top = np.zeros(n, np.int64); sil = np.zeros(n, np.int64); gz = np.zeros(n, np.int64); ym = np.zeros(n, np.int64); ks = np.zeros(n, np.int64)
     for i in prange(n):
-        top[i], sil[i], gz[i], ym[i] = _tara(XX[i], Y, F, V0, N0, snf, renk, isa, cer[i, 0], cer[i, 1], s, int(cer[i, 2]), int(cer[i, 3]),
+        top[i], sil[i], gz[i], ym[i], ks[i] = _tara(XX[i], Y, F, V0, N0, snf, renk, isa, cer[i, 0], cer[i, 1], s, int(cer[i, 2]), int(cer[i, 3]),
                                kotu[i], ust[i], iyi[i], bos[i], derin[i], ca[i], cb[i], cn[i])
-    return top, sil, gz, ym
+    return top, sil, gz, ym, ks
 
 
 @njit(parallel=True, cache=True, fastmath=True)
@@ -461,7 +508,7 @@ def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False,
     kd, F_ = np.unique(m.F[ix], return_inverse=True)
     F_ = F_.reshape(-1, 3).astype(np.int32)
     nf = len(ix)
-    T = np.zeros((len(kareler), ny), np.int64); G = np.zeros_like(T); IY = np.zeros_like(T); YM = np.zeros_like(T)
+    T = np.zeros((len(kareler), ny), np.int64); G = np.zeros_like(T); IY = np.zeros_like(T); YM = np.zeros_like(T); KS = np.zeros_like(T)
     kotu = np.zeros((ny, nf), np.int64); ust = np.zeros((ny, nf), np.int64); iyi = np.zeros((ny, nf), np.int64); bos = np.zeros((ny, nf), np.int64)
     derin = np.zeros((ny, nf))
     cak = []
@@ -481,13 +528,13 @@ def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False,
             cer[i, 2] = min(1200, int((XX[i, :, 0].max() + .01 - cer[i, 0]) * s) + 1)
             cer[i, 3] = min(1200, int((XX[i, :, 1].max() + .01 - cer[i, 1]) * s) + 1)
         ca = np.zeros((ny, 60000 if cift else 1), np.int32); cb = np.zeros_like(ca); cn = np.zeros((ny, 1), np.int64)
-        T[q], IY[q], G[q], YM[q] = _hepsi(XX, Y, F_, V0k, N0k, snk, rnk, isk, cer, s, kotu, ust, iyi, bos, derin, ca, cb, cn)
+        T[q], IY[q], G[q], YM[q], KS[q] = _hepsi(XX, Y, F_, V0k, N0k, snk, rnk, isk, cer, s, kotu, ust, iyi, bos, derin, ca, cb, cn)
         if cift:
             for i in range(ny):
                 cak.append(np.stack([np.full(cn[i, 0], k), ix[ca[i, :cn[i, 0]]], ix[cb[i, :cn[i, 0]]]], 1))
     def ger(d, ilk=0):
         r = np.zeros(len(m.F), d.dtype); r[ix] = d; return r
-    o = dict(T=T, G=G, I=IY, Y=YM, S=siluet(m) * (s / S) ** 2, px=s, kotu=ger(kotu.sum(0)), ust=ger(ust.sum(0)), iyi=ger(iyi.sum(0)), bos=ger(bos.sum(0)), derin=ger(derin.max(0)), kareler=list(kareler))
+    o = dict(T=T, G=G, I=IY, Y=YM, K=KS, S=siluet(m) * (s / S) ** 2, px=s, kotu=ger(kotu.sum(0)), ust=ger(ust.sum(0)), iyi=ger(iyi.sum(0)), bos=ger(bos.sum(0)), derin=ger(derin.max(0)), kareler=list(kareler))
     if cift:
         o["cift"] = np.concatenate(cak) if cak else np.zeros((0, 3), int)
     return o
@@ -525,10 +572,11 @@ def ozet(m, o):
     for q, k in enumerate(o["kareler"]):
         h = m.kare[k][0]
         i = int(or_[q].argmax())
-        e = r.setdefault(h, dict(oran=0.0, alan=0.0, goz=0.0, yama=0.0, ic=0.0, ort=0.0, n=0, kare=k, yon=0.0))
+        e = r.setdefault(h, dict(oran=0.0, alan=0.0, goz=0.0, yama=0.0, kesik=0.0, ic=0.0, ort=0.0, n=0, kare=k, yon=0.0))
         e["ort"] += float(al[q].mean()); e["n"] += 1
         e["goz"] = max(e["goz"], float((o["G"][q] / o["S"] * 100).max()))
         e["yama"] = max(e["yama"], float((o["Y"][q] / o["S"] * 100).max()))
+        e["kesik"] = max(e["kesik"], float(o["K"][q].max() / o["px"] * 100))
         e["ic"] += float(o["I"][q].mean() / o["S"] * 100)
         if or_[q, i] >= e["oran"]:
             e.update(oran=float(or_[q, i]), alan=float(al[q, i]), kare=int(k), yon=float(YON[i]))
