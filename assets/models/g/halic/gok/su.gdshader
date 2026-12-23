@@ -610,6 +610,7 @@ void fragment() {
 			bool uk = uzak > 75.0 && cam.y - yer.y < 36.0;                  // çok yüksekten bakışta karşı kıyı yansımaz (ışın üstünden geçer)
 			y4 = yokla(derinlik, y4, yer, uk ? Rk : Rp, uk ? 900.0 : Dy, kir, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, halka);
 			if (uk) { y4 = mix(y4, vec4(yan, 0.0), smoothstep(20.0, 36.0, cam.y - yer.y)); }
+			if (ayna_ekran > 0.0 && !uk) { y4 = mix(y4, vec4(yan, 0.0), 0.92 * smoothstep(0.09, 0.18, V.y) * smoothstep(14.0, 26.0, uzak)); }      // surun üstünden bakınca teknelerin ekrandan okunan yansıması ikişer piksellik kahverengi çizgilere kırılıyordu: listedeki düzgün yansıma yeter
 			if (uzak_su > 0.99) { y4 = yokla(derinlik, y4, yer, Rp, uk ? Dy : 2.6 * Dy, 0.0, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, halka); }
 		}
 		y4 -= vec4(yan, 0.0); y4 += dFdx(y4) * ds4.x; y4 += dFdy(y4) * ds4.y; y4 += vec4(yan, 0.0); halka += dFdx(halka) * ds4.x; halka += dFdy(halka) * ds4.y;

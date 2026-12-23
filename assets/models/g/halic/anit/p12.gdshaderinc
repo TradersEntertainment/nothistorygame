@@ -27,6 +27,7 @@ uniform float golge_m = 45.0;        // güneş gölgesinin bittiği uzaklık: �
 uniform float kandil = 0.0;          // 0 gündüz, 1 gece: yalnız cam (pürüz < 0,3) ışır
 uniform vec3 kandil_renk = vec3(1.0, 0.56, 0.26);
 uniform vec4 zikzak_sil = vec4(0.0, 0.0, -1.0, 0.0);      // (x, z, yarıçap, y): bu yerde y'nin altındaki zikzak sırası düz tuğla olur (yalnız a resmi)
+uniform float sakin = 0.0;           // zikzak_sil çemberindeki yapıda örgünün karşıtlığı ne kadar söner (yalnız a resmi)
 uniform float oda = 0.0;             // 1: resmin kapkara karesine düşen açık pencere ve mazgalın ardında loş taş oda (yalnız d resmi)
 varying vec3 dun_y;
 varying vec3 is_l;
@@ -88,6 +89,10 @@ void fragment() {
 #endif
 	vec3 lk = texture(leke, UV2).rgb;
 	vec4 rk = texture(renk, uv);
+	if (sakin > 0.0 && distance(dun_y.xz, zikzak_sil.xy) < zikzak_sil.z) {      // yakın bakışta taş ve tuğla her yerde aynı sıklıkta, gürültü okunuyordu: örgü kendi sırasının ortalamasına yaklaşır, tuğla kuşağı ile taş sırası ayrı ayrı okunur
+		float us = fract(uv.y);
+		if (us < 0.52) { rk.rgb = mix(rk.rgb, textureLod(renk, uv, 5.6).rgb, sakin); q = vec4(mix(q.r, 0.80, 0.45 * sakin), mix(q.g, 0.5, 0.6 * sakin), q.b, mix(q.a, 0.5, 0.6 * sakin)); }
+	}
 	vec3 a = dog(rk.rgb);
 	float cg = a.g;
 #if !defined(UZAK) && !defined(KESIK)      // uzak kademede bu işlemler resme pişti (pisir.py)
@@ -168,7 +173,10 @@ void fragment() {
 		float bul = texture(leke, k * 0.23).r;
 		float egik = smoothstep(0.15, 0.75, dot(v, ng));      // yandan bakınca içerinin yan duvarı görünür: karanlık
 		float yuk = smoothstep(1.3, -0.4, hp.y - dun_y.y + 0.9 * (texture(leke, k * 0.11 + 0.4).g - 0.5));      // tavana doğru büsbütün karanlık, aşağıda döşemeden seken ışık
-		is_l = vec3(0.0105, 0.0078, 0.0052) * mix(0.70, 1.30, bul) * mix(0.40, 1.0, egik) * mix(0.25, 1.35, yuk) * (1.0 - 0.8 * gece_);
+		float ust = dun_y.y > 9.0 ? smoothstep(14.75, 12.5, dun_y.y) : 0.30 * smoothstep(7.5, 6.0, dun_y.y);      // sarayın açık penceresi ve alt kattaki mazgallar: ışık denizlikten içeri düşer, kemerin altı karanlık
+		vec2 tas = vec2(k.x / 0.62 + 0.5 * mod(floor(k.y / 0.34), 2.0), k.y / 0.34), ft = abs(fract(tas) - 0.5);
+		bul = mix(bul, fract(sin(dot(floor(tas), vec2(12.99, 78.23))) * 437.5), 0.45) * (1.0 - 0.75 * max(smoothstep(0.455, 0.49, ft.x), smoothstep(0.42, 0.47, ft.y)));      // karşı duvarın taş sıraları
+		is_l = vec3(0.0300, 0.0225, 0.0150) * mix(0.10, 1.45, ust) * mix(0.45, 1.45, bul) * mix(0.40, 1.0, egik) * mix(0.25, 1.35, yuk) * (1.0 - 0.8 * gece_);
 		al_l = vec3(0.0);
 		a = vec3(0.0);
 	}

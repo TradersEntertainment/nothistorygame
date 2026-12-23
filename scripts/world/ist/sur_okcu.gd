@@ -12,7 +12,7 @@ var yuz := Vector3(0, 0, 1) # taş yüzünün dışa bakan normali
 ## (tests/_cevre/el_olc.gd): el parmak ekseninde 32° yana yatar, başparmakla dış parmak uçları birlikte değer.
 const YAT := Vector3(0.0, -0.53, 1.0)      # (parmak yönü, yan, aşağı)
 const BILEK := Vector3(0.090, -0.040, 0.0840)      # bilek kemiğinden değen noktaya (m, aynı eksenler)
-const SIPER := Vector3(0.03, 0.16, 0.18)      # başın kökünden avucun ortasına (yana, yukarı, öne; m)
+const SIPER := Vector3(0.03, 0.155, 0.135)      # başın kökünden avucun ortasına (yana, yukarı, öne; m)
 var dik := false            # eli taşta değil: yayı önünde dikine tutar, ucu yere yakın; karşıyı gözler
 var goz_siper := false      # boştaki elini alnına siper eder: güneş sağdan, karşı kıyıyı kolluyor
 var _w := 0.0
