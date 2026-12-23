@@ -19,6 +19,8 @@ def main(yazdir):
                 continue
             yol = os.path.join(d, f)
             s = open(yol, encoding="utf-8").read()
+            if not all(isinstance(k, dict) and "bayt" in k for k in json.loads(s).values()):
+                continue      # model kataloğu değil (kumas_katalog.json: ad -> özet)
             for ad, k in json.loads(s).items():
                 g = os.path.join(DEPO, k["dosya"].replace("res://", ""))
                 if not os.path.exists(g):

@@ -13610,9 +13610,11 @@ func _basamak_tut(z: Dictionary, el: Node3D, skel_inv: Transform3D) -> Array:
 			z["kv_tur"] = "basamak"
 			var h := _kavra_son(z, b, skel_inv * P, (skel_inv.basis * r).normalized(), (skel_inv.basis * fd).normalized(),
 				BASAMAK_R / maxf(olc, 0.0001), olc, (skel_inv.basis * (-f - u * 0.3)).normalized(), Vector3.ZERO)
-			if ((h[0] as Vector3) - s).length() <= erim:
+			var uzk := ((h[0] as Vector3) - s).length()
+			if uzk <= erim and uzk >= absf(float(z["a"]) - float(z["b"])) + 0.001:
 				return [h[0], h[1]]
-			# Erim dışı: kavrama uygulanmaz, KAVRAMAAUDIT'te ölçülmez (denetimin kuralı)
+			# Erim dışı (uzak ya da omzun dibinde: kol iki kemiğin farkından yakına katlanamaz, el 2,6 cm açıkta "tutuyordu"; 26'da
+			# merdivene yeni geçen er): kavrama uygulanmaz, KAVRAMAAUDIT'te ölçülmez (denetimin kuralı)
 			z["kv_tur"] = ""
 			z.erase("kv_t")
 	var hp := skel_inv * pw
