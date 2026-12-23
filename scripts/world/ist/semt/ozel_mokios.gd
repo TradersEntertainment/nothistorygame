@@ -2,7 +2,8 @@ extends RefCounted
 ## Mokios sarnıcı (S3): çukur bostanın tabanı ve 54 tarhı. Eski tarhın yeri, çarpışması ve duvarları aynı (guneybati.gd _b_mokios);
 ## düz sarı taban yerine çiğnenmiş toprak, küre lahanalar yerine P16'nın lahana ve marul sıraları.
 const SEMT := "Mokios sarnıcı (bostan)"
-const PARCA := ["bostan_sira20_lahana", "bostan_sira20_marul"]
+const SIRA := ["bostan_sira20_lahana", "bostan_sira20_marul"]
+const PARCA := ["bostan_sira20_lahana", "bostan_sira20_marul", "incir_a", "incir_b", "servi_a", "servi_b"]
 const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const Koy := preload("res://scripts/world/ist/semt/ozel_koy.gd")
@@ -48,7 +49,7 @@ static func _kur(ebeveyn: Node3D, it: Dictionary) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 1453
 	for t in tarh.size():
-		var parca: String = PARCA[(t / 3 + t % 3 * 2) % 2]
+		var parca: String = SIRA[(t / 3 + t % 3 * 2) % 2]
 		var n := roundi(bl / 2.1)
 		var xf: Array = []
 		for i in n:
@@ -56,6 +57,14 @@ static func _kur(ebeveyn: Node3D, it: Dictionary) -> void:
 			xf.append(Transform3D(Basis(Vector3.UP, PI if r.randf() < 0.5 else 0.0).scaled(Vector3(bl / n / 2.1, r.randf_range(0.9, 1.15), 1.45)), Vector3(x, 0.215, (tarh[t] as Vector2).y)))
 		S3.coklu(kok, "Tarh%d_k0" % t, Kit.ag(parca, 0), xf, [], [], 0.0, YAKIN, true)
 		S3.coklu(kok, "Tarh%d_k1" % t, Kit.ag(parca, 1), xf, [], [], YAKIN, 0.0)
+	# iki incir, iki servi: guneybati.gd'nin yerleri (gövde çarpışması orada)
+	var hx := pw * 0.5
+	var hz := pl * 0.5
+	for a: Array in [["incir_a", -hx * 0.55, hz * 0.4, 0.82], ["incir_b", hx * 0.3, hz * 0.55, 0.78], ["servi_a", -hx + 3.0, -hz + 3.0, 0.58], ["servi_b", -hx + 3.0, -hz + 6.0, 0.48]]:
+		var yer := Transform3D(Basis(Vector3.UP, a[1]).scaled(Vector3.ONE * float(a[3])), Vector3(a[1], 0.06, a[2]))
+		S3.coklu(kok, a[0] + "_k0", Kit.ag(a[0], 0), [yer], [], [], 0.0, 40.0, true)
+		S3.coklu(kok, a[0] + "_k1", Kit.ag(a[0], 1), [yer], [], [], 40.0, 160.0, true)
+		S3.coklu(kok, a[0] + "_k2", Kit.ag(a[0], 2), [yer], [], [], 160.0, 0.0)
 	it["holder"].child_entered_tree.connect(_izle)
 	for n in it["holder"].get_children():
 		_izle(n)
@@ -64,6 +73,8 @@ static func _kur(ebeveyn: Node3D, it: Dictionary) -> void:
 
 ## Eski küre ve koni bitkiler (guneybati.gd K.mm: SphereMesh, CylinderMesh) çizilmez; tarh gövdeleri kalır
 static func _izle(n: Node) -> void:
+	if String(n.name).begins_with("BitkiToplu"):
+		(n as GeometryInstance3D).layers = 0
 	if n is MultiMeshInstance3D:
 		var mm := (n as MultiMeshInstance3D).multimesh
 		if mm != null and (mm.mesh is SphereMesh or mm.mesh is CylinderMesh) and mm.instance_count > 20:
