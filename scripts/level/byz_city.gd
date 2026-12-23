@@ -2270,11 +2270,10 @@ func _build_palace() -> void:
 	l.omni_range = 10.0
 	_k.add_child(l)
 	if BizansIc.salon_var():
-		for z: float in [-2.15, 2.15]:      # KARAR 12: kapının iki yanında birer nöbetçi, sokağa bakar
-			var n := Person.new({"coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true, "beard": z > 0.0})
-			n.position = c + Vector3(12.15, 0, z)
-			n.rotation.y = PI / 2.0
-			_k.add_child(n)
+		for k in 2:      # KARAR 12: kapının iki yanında birer nöbetçi, sokağa bakar: biri mızraklı, biri mızraklı ve kalkanlı muhafız
+			var n := Garrison.man(_k, c + Vector3(12.15, 0, -2.15 + k * 4.3), PI / 2.0 + (0.10 - k * 0.24), 2301 + k * 3, ["spear", "spear_shield"][k])
+			n.set_meta("gderi_tip", ["biz_mizrakci", "biz_muhafiz"][k])
+			n.remove_meta("no_talk")
 	BizansIc.huzur(_k, ilk, c)      # F2: cephe, revak, döşeme (yalnız görünüş; çarpışma ve kişiler yukarıdaki)
 
 
