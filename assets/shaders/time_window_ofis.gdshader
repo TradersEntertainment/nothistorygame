@@ -334,9 +334,16 @@ vec3 era_strip(vec3 col, vec2 L, float W, float seyrek, float base, float scroll
 	}
 	float yan;
 	vec4 a = ada(id, p, gx, gy, yan);
-	float on = 1.0 - smoothstep(0.05, 0.35, haze_amt);      // ön kademe: kendi rengiyle, net ve gökten koyu; arka kademe sisin tonunda
-	vec3 s = mix(vec3(dot(a.rgb, vec3(0.2126, 0.7152, 0.0722))), a.rgb, 1.0 - 0.06 * on) * mix(vec3(1.0), vec3(0.74, 0.72, 0.88), on);
-	s = max(mix(s, s * s * 1.7 + s * 0.12, 0.50 * on), vec3(0.0));      // öndekinin gölgesi derin, ışık alan yüzü parlak
+	// ön kademe: güneş arkada; ada mor gölgede, göğe bakan üst kenarı yanar (gökle aynı turuncu piramit eriyip gidiyordu)
+	float on = 1.0 - smoothstep(0.05, 0.35, haze_amt);
+	vec3 s = a.rgb;
+	if (on > 0.0) {
+		float isik = dot(s, vec3(0.2126, 0.7152, 0.0722));
+		s = mix(s, vec3(0.62, 0.40, 0.80) * isik * 1.15, 0.40) * mix(0.52, 0.86, smoothstep(-0.05, 0.45, p.y));
+		float ust;
+		float kenar = clamp(a.a - ada(id, p + vec2(0.0035, 0.0060), gx, gy, ust).a, 0.0, 1.0);
+		s += vec3(1.0, 0.62, 0.28) * kenar * 0.55;
+	}
 	s = mix(s, haze_col, haze_amt * (1.0 + 0.35 * smoothstep(0.02, -0.28, p.y)));       // kaya aşağı doğru sise karışır
 	s = mix(s, s * 0.6 + ec * 0.55, foc * 0.45);
 	vec3 wc = window_light.rgb;
