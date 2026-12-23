@@ -12,7 +12,7 @@ var yuz := Vector3(0, 0, 1) # taş yüzünün dışa bakan normali
 ## (tests/_cevre/el_olc.gd): el parmak ekseninde 32° yana yatar, başparmakla dış parmak uçları birlikte değer.
 const YAT := Vector3(0.0, -0.53, 1.0)      # (parmak yönü, yan, aşağı)
 const BILEK := Vector3(0.090, -0.040, 0.0840)      # bilek kemiğinden değen noktaya (m, aynı eksenler)
-const SIPER := Vector3(0.03, 0.155, 0.135)      # başın kökünden avucun ortasına (yana, yukarı, öne; m)
+const SIPER := Vector3(0.0, 0.160, 0.166)      # başın kökünden avucun ortasına (yana, yukarı, öne; m)
 var dik := false            # eli taşta değil: yayı önünde dikine tutar, ucu yere yakın; karşıyı gözler
 var goz_siper := false      # boştaki elini alnına siper eder: güneş sağdan, karşı kıyıyı kolluyor
 var _w := 0.0
@@ -26,7 +26,7 @@ func kur(el: Vector3, donus: float) -> void:
 	don = donus
 	_yon = (get_parent() as Node3D).rotation.y
 	_w = 1.0            # açılışta yerleşik: eli yolda başlamaz
-	_next += 5.0
+	_next += 20.0
 	_son = Son.new()
 	_son.set("ana", self)
 	add_child(_son)
@@ -39,7 +39,7 @@ func kur_dik(donus: float, siper := false) -> void:
 	don = donus
 	_yon = (get_parent() as Node3D).rotation.y
 	_w = 1.0
-	_next += 5.0
+	_next += 20.0
 	if siper:
 		_son = Son.new()
 		_son.set("ana", self)
@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	if p == null or p.rig == null or (tas == Vector3.INF and not dik):
 		return
 	if _state == "rest" and _t == 0.0:      # oku yeni bıraktı: ortak döngüden uzun bekler, atıştan çok gözler
-		_next += 5.0
+		_next += 20.0
 	var rg: Rig = p.rig
 	if _state == "rest" and rg.activity == "" and not dik:
 		rg.activity = "push"

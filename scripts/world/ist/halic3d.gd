@@ -1903,10 +1903,11 @@ static func _yan_nobetci(b: Node3D) -> void:
 	for n: Node in b.get_children():
 		if n.get_script() != UZAK_SALLA:
 			continue
+		var MIZ: Array = n.get("_sets").filter(func(q: Array) -> bool: return (q[0] as Node).get_meta("crowd_spec", {}).get("arm", "") == "spear").map(func(q: Array) -> Mesh: return (q[0] as MultiMeshInstance3D).multimesh.mesh)
 		for q: Array in n.get("_sets"):
 			var m := (q[0] as MultiMeshInstance3D).multimesh
-			if (q[0] as Node).get_meta("crowd_spec", {}).get("arm", "") == "bow":
-				m.mesh = _koyu_yay(m.mesh)
+			if (q[0] as Node).get_meta("crowd_spec", {}).get("arm", "") == "bow":      # yayı germiş okçunun yalnız göğsü görünüyor, kolları yana açılmış bir kütle okunuyordu: aynı adam mızrağıyla dikilir
+				m.mesh = MIZ[MIZ.size() / 2 if q[1].size() % 2 == 0 else 0] if MIZ else _koyu_yay(m.mesh)
 			for i in m.instance_count:
 				var t: Transform3D = q[1][i]
 				if absf(t.origin.x) < 20.0 or absf(t.origin.y - YOL_Y) > 0.3 or absf(t.origin.z - SUR_Z - 1.0) > 0.3:
@@ -1917,13 +1918,15 @@ static func _yan_nobetci(b: Node3D) -> void:
 					while yeni_x.values().has(ax):
 						ax += 2.5 * signf(ax)
 					yeni_x[es] = ax
-				t.origin = Vector3(float(yeni_x[es]) - 1.1 - (0.63 if t.origin.x > 0.0 else 0.95), t.origin.y - 0.018, SUR_Z - 1.15)      # sudan çapraz bakınca yayı dişin ardında kalmasın
+				t.origin = Vector3(float(yeni_x[es]) - 1.1 - (0.63 if t.origin.x > 0.0 else 1.20), t.origin.y - 0.018, SUR_Z - 1.15)      # sudan çapraz bakınca yayı dişin ardında kalmasın
 				q[1][i] = t
 				m.set_instance_transform(i, t)
 	for n: Node in b.get_children():      # kule tepesindeki mızraklının da yalnız mızrağı görünüyordu
 		if (n is Person or n is Soldier) and (n as Node3D).position.y > YOL_Y + 3.0:
 			for c: Node in n.find_children("Spear", "Node3D", true, false):
 				(c as Node3D).visible = false
+			if n.find_child("Bow", true, false) != null:      # kule tepesindeki okçu dişin ardında yarım kalıyor, kambur bir leke okunuyordu
+				(n as Node3D).visible = false
 
 
 ## Mevzinin nöbetçileri (yeni taş): 1) okçu ve mızraklı diş taşının tam arkasında dikiliyordu, önünü göremezdi: en yakın mazgal boşluğuna
@@ -2331,10 +2334,15 @@ static func _gemiler(s: Is, eski: Array) -> void:
 		_coklu(s.kok, _su_halka(P.gemi("kayik#%d" % i, 1)), kl[i], [], [], false)
 		for x: Transform3D in kl[i]:
 			C.append([x.origin, atan2(x.basis.x.x, x.basis.x.z), 0.8, 3.0, 0.55, 0.2])
+	var enine: Vector3 = P.gemi("kayik#0", 1).get_aabb().size
+	var K: Array = []
+	for x: Transform3D in kl[0] + kl[1] + kl[2]:
+		var boy: Vector3 = x.basis.x if enine.x > enine.z else x.basis.z
+		K.append([Vector3(x.origin.x, 0, x.origin.z), Vector3(boy.x, 0, boy.z).normalized(), 2.45, 0.60, Vector3(0, 0, 1), 1.3])      # surdan bakana doğru uzar
+	_parca(s.kok, _su_koyu(K), Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	C.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[0].x) < absf(b[0].x))
 	# Kayıkta kürekçi yoktu, tek adam ortada dikiliyordu: iki oturağa iki kürekçi (aynı kalabalık modeli, oyunun kürek duruşu)
 	var kur := [[], []]
-	var enine: Vector3 = P.gemi("kayik#0", 1).get_aabb().size
 	for x: Transform3D in kl[0] + kl[1] + kl[2]:
 		var o := x.origin
 		var e := x.basis.x if enine.x > enine.z else x.basis.z      # kayığın boyu
@@ -2666,11 +2674,14 @@ static func _ters_kayik() -> ArrayMesh:
 			var h0 := float(k) / TAHTA
 			var h1 := float(k + 1) / TAHTA
 			var ton: Color = ZIFT if k < 2 else (ASI if k == TAHTA - 1 else AHSAP)
-			ton = (ton * r.randf_range(0.84, 1.14) * (1.0 if sx < 0.0 else 0.66))      # öbür yanı alçaktan, güneşe karşı görülür: açık renkken kütük okunuyordu
+			ton = (ton * r.randf_range(0.84, 1.14) * (1.0 if sx < 0.0 else [0.92, 0.78, 1.02, 0.84, 0.96, 0.80, 0.90][k]))      # öbür yanı alçaktan, güneşe karşı görülür: açık renkken kütük okunuyordu
 			ton.a = 1.0
 			var v0 := 0.066 + 0.004 * (k % 3)
 			var ic: float = 0.030 if sx < 0.0 else 0.004      # bindirmenin eti hangi kenarda: alçaktan bakılan yanda aşağıya bakar, koyu çizgi verir
-			var dis := 0.034 - ic
+			var dis := 0.019 if sx > 0.0 else 0.004
+			var et := 0.031 if sx < 0.0 else 0.020      # bindirme etinin genişliği
+			var ilk := INF      # yaranın bu tahtadaki iki kenarı
+			var son := -INF
 			for i in DILIM:
 				var t0 := -1.0 + 2.0 * i / DILIM
 				var t1 := -1.0 + 2.0 * (i + 1) / DILIM
@@ -2678,11 +2689,13 @@ static func _ters_kayik() -> ArrayMesh:
 					var y0: float = [0.16, 0.05, 0.12][k - 1]
 					var y1: float = [0.33, 0.52, 0.42][k - 1]
 					if t0 >= y0 - 0.02 and t1 <= y1 + 0.09:
+						ilk = minf(ilk, t0)
+						son = maxf(son, t1)
 						continue
 				var uv := Rect2(0.095 + 0.47 * i / DILIM, v0, 0.47 / DILIM, 0.024)
 				var tt := []      # uçlara doğru koyu; üstteki tahtanın altına giren kenar gölgede
 				var nn := []
-				for q: Array in [[t0, h0, 1.0 if sx < 0.0 else 0.34], [t1, h0, 1.0 if sx < 0.0 else 0.34], [t1, h1, 0.40 if sx < 0.0 else 1.0], [t0, h1, 0.40 if sx < 0.0 else 1.0]]:
+				for q: Array in [[t0, h0, 1.0 if sx < 0.0 else 0.66], [t1, h0, 1.0 if sx < 0.0 else 0.66], [t1, h1, 0.40 if sx < 0.0 else 1.0], [t0, h1, 0.40 if sx < 0.0 else 1.0]]:
 					var kir: float = (1.0 - 0.34 * smoothstep(0.45, 1.0, absf(q[0]))) * q[2]
 					tt.append(Color(ton.r * kir, ton.g * kir, ton.b * kir, 1.0))
 					nn.append((dik.call(q[0], q[1]) as Vector3) * Vector3(sx, 1, 1))
@@ -2690,13 +2703,23 @@ static func _ters_kayik() -> ArrayMesh:
 				if k > 0:      # bindirmenin eti: koyu kenar çizgisi. Aşağı bakan kenarın yönü de aşağı
 					var a0: Vector3 = ay.call(yer.call(t0, h0, 0.002))
 					var b0: Vector3 = ay.call(yer.call(t1, h0, 0.002))
-					var b1: Vector3 = ay.call(yer.call(t1, h0, 0.031))
-					var a1: Vector3 = ay.call(yer.call(t0, h0, 0.031))
+					var b1: Vector3 = ay.call(yer.call(t1, h0, et))
+					var a1: Vector3 = ay.call(yer.call(t0, h0, et))
 					var kr := Color(ton.r * 0.30, ton.g * 0.28, ton.b * 0.28, 1.0)
 					if sx < 0.0:
 						dort.call(a0, b0, b1, a1, uv, kr, 0.25)
 					else:
-						dort.call(a0 - Vector3(0, 9, 0), b0 - Vector3(0, 9, 0), b1 - Vector3(0, 9, 0), a1 - Vector3(0, 9, 0), uv, kr, 0.10, [], Vector3(0, 9, 0))
+						dort.call(a0 - Vector3(0, 9, 0), b0 - Vector3(0, 9, 0), b1 - Vector3(0, 9, 0), a1 - Vector3(0, 9, 0), uv, Color(ton.r * 0.55, ton.g * 0.52, ton.b * 0.50, 1.0), 0.45, [], Vector3(0, 9, 0))
+			for u: Array in ([[ilk, 1.0], [son, -1.0]] if son > ilk else []):      # kırık uç düz kesilmişti, basamak okunuyordu: boy boy kıymık
+				var h := h0
+				while h < h1 - 0.004:
+					var hb := minf(h + r.randf_range(0.022, 0.050), h1)
+					var uz: float = u[0] + float(u[1]) * r.randf_range(0.012, 0.060)
+					var hm := lerpf(h, hb, r.randf_range(0.25, 0.75))
+					var acik := Color(0.36, 0.27, 0.17)      # taze kırık: içi açık
+					dort.call(ay.call(yer.call(u[0], h, 0.018)), ay.call(yer.call(uz, hm - 0.003, 0.018)), ay.call(yer.call(uz, hm + 0.003, 0.018)), ay.call(yer.call(u[0], hb, 0.018)),
+							Rect2(0.2, v0, 0.02, 0.02), [ton * 0.9, acik, acik, ton * 0.9], 0.85)
+					h = hb
 	# yaranın ardı: karanlık iç, iki eğri
 	for i in 10:
 		var t0 := -0.08 + 0.09 * i
@@ -2730,7 +2753,7 @@ static func _enkaz(s: Is) -> void:
 	tek.set_shader_parameter("ruzgar", 0.0)      # CUSTOM0 yok: tahta bez gibi dalgalanırdı
 	var L := PackedVector4Array()
 	# açıkta tek başına yüzen iki kalas beş kareden soluk çizgi, hayalet okunuyordu: yok
-	for q: Array in [["kayik", 3.3, 41.2, 2.05, 0.09, 0.09, 0.34, 2.0], ["", -9.2, 42.0, 0.37, 0.10, 0.035, 0.0, 0.95]]:
+	for q: Array in [["kayik", 3.3, 41.2, 2.05, 0.03, 0.09, 0.34, 2.0], ["", -9.2, 42.0, 0.37, 0.10, 0.035, 0.0, 0.95]]:
 		var yon := Basis(Vector3.UP, q[3]) * Basis(Vector3(0, 0, 1), q[6]) * Basis(Vector3(1, 0, 0), q[4])
 		var m: Mesh = null
 		var mat: Material = isl
@@ -2757,9 +2780,58 @@ static func _enkaz(s: Is) -> void:
 		var iz := _su_halka(m, x, 0.9, 0.45 if String(q[0]).begins_with("KopruKalas") else 1.0)
 		if iz:
 			_parca(s.kok, iz, Transform3D.IDENTITY).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for q: Array in [[[Vector3(3.3, 0, 41.2), Vector3(sin(2.05), 0, cos(2.05)), 2.50, 0.74, Vector3.ZERO, 0.62], 0.45], [[Vector3(-9.2, 0, 42.0), Vector3(cos(0.37), 0, -sin(0.37)), 0.44, 0.27, Vector3.ZERO, 0.26], 0.14]]:
+		_parca(s.kok, _su_koyu([q[0]], q[1]), Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if s.su:
 		L.resize(4)
 		s.su.set_shader_parameter("enkaz", L)
+
+
+static func _koyu_mal(alfa: float, sik: float, cek := 1.0) -> ShaderMaterial:      # cek: derinlik payı (dalga örtmesin diye bakana çekilir; gövdenin dibinde küçük olmalı, yoksa gövdenin üstüne çizilir)
+	var ad := "koyu_su_%d_%d_%d" % [roundi(alfa * 100.0), roundi(sik * 100.0), roundi(cek * 100.0)]
+	if not _mal.has(ad):
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;\nuniform sampler2D gurultu : filter_linear_mipmap, repeat_enable;\nvarying vec3 w;\nconst float SIK = %.2f;\nconst float CEK = %.2f;\n" % [sik, cek] \
+			+ "void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);\n" \
+			+ "	float u = max(length(v.xyz), 1.0), dik = max(abs(dot(v.xyz / u, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.05); v.xyz *= 1.0 - min(max(0.22, 0.16 / dik), u * 0.2) * CEK / u; POSITION = PROJECTION_MATRIX * v; }\n" \
+			+ "void fragment() { float n = texture(gurultu, w.xz * vec2(0.10, 0.31) * SIK + vec2(0.0, TIME * 0.012)).r * 0.6 + texture(gurultu, w.xz * vec2(0.27, 0.83) * SIK - vec2(0.0, TIME * 0.02)).r * 0.4;\n" \
+			+ "	float k = COLOR.r; float a = smoothstep(0.18, 0.62, k + (n - 0.5) * 1.5 * (1.0 - k * 0.6));\n	ALBEDO = vec3(0.028, 0.062, 0.082); ALPHA = a * %.2f; }" % alfa
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
+		m.render_priority = -8      # sudan (-10) sonra, köpükten (-5) önce
+		_mal[ad] = m
+	return _mal[ad]
+
+
+## Yüzen gövdenin dibindeki koyu, dalgayla kırılan yansıma: ekrandan okunan yansıma birkaç piksellik çizgilere kırılıyor, kısılınca da kayık suyun üstüne konmuş
+## okunuyordu. L: [yer, boy ekseni (birim, xz), yarı boy, yarı en, yansımanın uzadığı yön (xz), uzunluğu]. Hepsi tek ağ.
+static func _su_koyu(L: Array, cek := 1.0) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 28
+	var no := 0
+	for q: Array in L:
+		var e: Vector3 = q[1]
+		var y := Vector3(-e.z, 0, e.x)
+		var on: Vector3 = q[4]
+		for i in N:
+			var a := TAU * i / N
+			var n := (e * cos(a) * float(q[3]) + y * sin(a) * float(q[2])).normalized()      # elipsin dışa yönü
+			var p: Vector3 = (q[0] as Vector3) + e * cos(a) * float(q[2]) + y * sin(a) * float(q[3])
+			var w := smoothstep(-0.25, 0.75, n.dot(on)) if on != Vector3.ZERO else 1.0
+			for k: Array in [[-0.45, 0.0, 1.0], [0.0, 0.0, 1.0], [0.08, 0.38, 0.86], [0.18, 0.72, 0.46], [0.32, 1.0, 0.0]]:
+				st.set_color(Color(k[2], 0, 0))
+				var v: Vector3 = p + n * float(k[0]) * minf(1.0, float(q[3])) + (on if on != Vector3.ZERO else n) * float(k[1]) * w * float(q[5])
+				st.add_vertex(Vector3(v.x, 0.0, v.z))
+			for j in 4:
+				var b := no + i * 5 + j
+				var c := no + ((i + 1) % N) * 5 + j
+				for t: int in [b, c, c + 1, b, c + 1, b + 1]:
+					st.add_index(t)
+		no += N * 5
+	st.set_material(_koyu_mal(0.62, 2.6, cek))
+	return st.commit()
 
 
 ## Köprünün suya düşen gölgesi ve kısa yansıması: güneş sağ üstten, gölge sola taşar; dalga kenarını oynatır. Bölümle birlikte batar (onun çocuğu).
@@ -2782,17 +2854,7 @@ static func _kopru_golge(uc: bool, kiyi := false) -> ArrayMesh:
 			var h := j * X.size() + i
 			for t: int in [h, h + 1, h + X.size() + 1, h, h + X.size() + 1, h + X.size()]:
 				st.add_index(t)
-	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;\nuniform sampler2D gurultu : filter_linear_mipmap, repeat_enable;\nvarying vec3 w;\n" \
-		+ "void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);\n" \
-		+ "	float u = max(length(v.xyz), 1.0), dik = max(abs(dot(v.xyz / u, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.05); v.xyz *= 1.0 - min(max(0.22, 0.16 / dik), u * 0.2) / u; POSITION = PROJECTION_MATRIX * v; }\n" \
-		+ "void fragment() { float n = texture(gurultu, w.xz * vec2(0.10, 0.31) + vec2(0.0, TIME * 0.012)).r * 0.6 + texture(gurultu, w.xz * vec2(0.27, 0.83) - vec2(0.0, TIME * 0.02)).r * 0.4;\n" \
-		+ "	float k = COLOR.r; float a = smoothstep(0.18, 0.62, k + (n - 0.5) * 1.5 * (1.0 - k * 0.6));\n	ALBEDO = vec3(0.028, 0.062, 0.082); ALPHA = a * %s; }" % ("0.74" if uc else "0.56")
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
-	m.render_priority = -8      # sudan (-10) sonra, köpükten (-5) önce
-	st.set_material(m)
+	st.set_material(_koyu_mal(0.74 if uc else 0.56, 1.0))
 	_mal[ad] = st.commit()
 	return _mal[ad]
 
@@ -3182,7 +3244,7 @@ static func _sehir_agac(s: Is, kok: Node3D, hf: Callable, kutu: Array) -> void:
 	for i in 13:
 		ek.call("servi", -44.0 + 1.2 * sin(i * 2.0), 78.0 + i * 5.2, r.randf_range(0.6, 1.1), 0.6)
 	# servi sırası cetvelle dizilmiş gibiydi: ikili üçlü öbekler, arada boşluk, genci yaşlısı bir arada
-	for q: Array in [[12.8, 82.6, 0.98], [29.0, 80.8, 1.14], [30.9, 79.0, 0.78], [36.0, 82.5, 0.62], [41.6, 77.2, 0.70], [43.4, 78.6, 1.10], [55.0, 79.0, 0.95], [57.3, 77.4, 0.66], [66.5, 78.6, 1.08], [75.0, 77.0, 0.85],
+	for q: Array in [[29.0, 80.8, 1.14], [30.9, 79.0, 0.78], [36.0, 82.5, 0.62], [41.6, 77.2, 0.70], [43.4, 78.6, 1.10], [55.0, 79.0, 0.95], [57.3, 77.4, 0.66], [66.5, 78.6, 1.08], [75.0, 77.0, 0.85],
 			[1.8, 101.5, 0.80], [0.2, 103.4, 1.12], [2.6, 104.6, 0.58]]:
 		ek.call("servi", q[0], q[1], q[2], 0.4)
 	for i in 9:
