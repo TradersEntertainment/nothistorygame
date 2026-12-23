@@ -14638,6 +14638,8 @@ func _goster_alt_olc(b: Dictionary, kp: Dictionary, ol: Array, olc: float) -> Ve
 ## cimdik_poz'un uzayı), parmakların iskeletteki şu anki pozuyla. {"v": köşeler, "t": en çok bağlı el kemiği (0 öbür,
 ## 1 başparmak, 2 işaret), "u": üçü de elde olan üçgenler (v dizinleri)}
 func _el_derisi(b: Dictionary) -> Dictionary:
+	if Kavrama._kh_acik:
+		return Kavrama.kh_el_derisi(self, b)
 	var vx := PackedVector3Array()
 	var tur := PackedByteArray()
 	var tri := PackedInt32Array()
@@ -15461,7 +15463,14 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 	var n_kesit := 0
 	var uzun := maxf(gen, yari_h * 2.0) >= OKU_UZUN
 	var oran_l: Array = OKU_INIS_ORAN_UZUN if uzun else OKU_INIS_ORAN
-	for bk: float in OKU_BUKUM_ADAY:
+	# HIZ 44: aynı arama, elemeli (Kavrama.kh_oku_ara; GDERI_HIZ0=1: aşağıdaki)
+	if Kavrama._kh_acik:
+		en = Kavrama.kh_oku_ara(self, z, b, {"olc": olc, "kal": kal, "yari_h": yari_h, "N": N, "KM": KM, "Us": Us, "s_y": s_y, "P0": P0,
+			"dKM": dKM, "dU": dU, "kutup": kutup, "yuk": yuk, "hg": hg, "h0": h0, "y0": y0, "v0": v0, "aw": aw, "buk0": buk0,
+			"sap0": sap0, "erim": erim, "s": s, "ayri": ayri, "pay": pay, "pm": pm, "k_cok": k_cok, "g_l": g_l, "sinir": sinir,
+			"uzun": uzun, "oran_l": oran_l})
+		en_p = float(en[14]) if not en.is_empty() else INF
+	for bk: float in ([] if Kavrama._kh_acik else OKU_BUKUM_ADAY):
 		var kp := Kavrama.kart_poz(b, olc, kal, true, bk)
 		if kp.is_empty():
 			continue
@@ -15627,6 +15636,10 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 	return [en[0], en[1], en[2], kk]
 
 
+func kart_deri_var(b: Dictionary, olc: float, tur: String) -> bool:
+	return _kart_deri_bellek.has("%s|%.4f|%s" % [str(b.get("id", "")), olc, tur])
+
+
 ## Elin derisinin (_el_derisi; parmaklar o anki pozda) kart_poz'un orta düzlemine (n, başparmağın izinden geçen) yakın
 ## köşeleri ve üçgenleri, izden göreli (elin dinlenme çerçevesinde). Köşeler: başparmağınkiler düzlemin en çok
 ## OKU_KART_KAYMA + GOSTER_ORTA_PAY önüne, öbürleri ardına kadar (daha uzaktakiler hiçbir kaymada yanlış yanda kalmaz),
@@ -15637,6 +15650,9 @@ func _oku_kart_ara(z: Dictionary, b: Dictionary, olc: float, kal: float, gen: fl
 func _kart_deri(b: Dictionary, kp: Dictionary, olc: float, tur: String) -> Array:
 	var key := "%s|%.4f|%s" % [str(b.get("id", "")), olc, tur]
 	if _kart_deri_bellek.has(key):
+		return _kart_deri_bellek[key]
+	if Kavrama._kh_acik:
+		_kart_deri_bellek[key] = Kavrama.kh_kart_deri(self, b, kp, olc, tur, OKU_KART_KAYMA, GOSTER_ORTA_PAY, OKU_KART_Z)
 		return _kart_deri_bellek[key]
 	var io := 1.0 / maxf(olc, 0.0001)
 	var kn: Vector3 = kp["n"]
