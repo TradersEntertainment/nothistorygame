@@ -604,6 +604,7 @@ void fragment() {
 		c = mix(c, bul, k * 0.85 * smoothstep(0.0, 0.12, r.y));
 	}
 	c += lamba_pusu(kam, r, 90.0) * 0.8;
+	c *= mix(0.05, 1.0, smoothstep(-0.10, -0.02, r.y));       // ufkun altı: bina aralarından ve eşik altından pus rengi sızmasın
 	ALBEDO = cik(c);
 	FOG = vec4(0.0);
 }
