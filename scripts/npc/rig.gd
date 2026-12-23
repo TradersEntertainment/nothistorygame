@@ -1407,9 +1407,9 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 				continue
 			gi = int(j[2])
 			var bc := int(j[4]) if j.size() > 4 else 0
-			if jel in ["r", "iki"]:
+			if (jel == "r" or jel == "iki"):
 				jest_bicim[0] = bc
-			if jel in ["l", "iki"]:
+			if (jel == "l" or jel == "iki"):
 				jest_bicim[1] = bc
 			if j.size() > 3 and gi != 6:
 				kay = sin(PI * clampf((lt - float(j[0])) / maxf(float(j[1]) - float(j[0]), 0.6), 0.0, 1.0)) * float(j[3])
@@ -1418,21 +1418,21 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 	var hd := PackedFloat32Array([src[0], arm_rest_z + src[1], src[2], -arm_rest_z - src[3], src[4], src[5], src[6], src[7],
 			src[8], src[9], 0.0, 0.0])
 	var el: String = JEST_EL[gi] if gi >= 0 else ""
-	hd[10] = 1.0 if el in ["r", "iki"] else 0.0
-	hd[11] = 1.0 if el in ["l", "iki"] else 0.0
+	hd[10] = 1.0 if (el == "r" or el == "iki") else 0.0
+	hd[11] = 1.0 if (el == "l" or el == "iki") else 0.0
 	if EL_DILI and gi >= 5 and gi != 6:
 		var dl := _el_dili()
 		kay *= float(dl["genlik"])
-		if el in ["r", "iki"]:
+		if (el == "r" or el == "iki"):
 			hd[1] += float(dl["ac"])
 			hd[4] += float(dl["dirsek"])
-		if el in ["l", "iki"]:
+		if (el == "l" or el == "iki"):
 			hd[3] -= float(dl["ac"])
 			hd[5] += float(dl["dirsek"])
-	if el in ["r", "iki"]:
+	if (el == "r" or el == "iki"):
 		hd[0] += JP_KAY[0] * kay
 		hd[4] += JP_KAY[1] * kay
-	if el in ["l", "iki"]:
+	if (el == "l" or el == "iki"):
 		hd[2] += JP_KAY[0] * kay
 		hd[5] += JP_KAY[1] * kay
 	# Tek elli jestte öbür kol dinlenme pozunda kalır (sözlüğün o kol için değeri x -0,06, dirsek -0,35: öbür el anlatırken
@@ -2183,8 +2183,8 @@ func extremities() -> void:
 			var target := 0.0
 			if not _holding[side] and not lying and arm:
 				target = clampf(-(arm.rotation.x + el.rotation.x) * 0.16, -0.3, 0.3) + 0.06
-			var wv := lerpf(_wr_v[side], target, 1.0 - pow(0.8, _dt * 60.0))
 			if absf(target - _wr_v[side]) > 0.015:      # adım değil kalan fark: yüksek tazelemede adım küçülür, bilek 3° eksik kalırdı
+				var wv := lerpf(_wr_v[side], target, 1.0 - pow(0.8, _dt * 60.0))
 				_wr_v[side] = wv
 				wr.rotation.x = wv
 	if arm_shield != null:
@@ -2273,6 +2273,9 @@ func _is_k(k: float) -> float:
 	return k * clampf(0.15 + _is_t / (DEVIR_T * 0.5), 0.0, 1.0)
 
 
+const YURUMEZ_IS := ["sit", "sit_ground", "write", "row", "swim", "ride", "halay", "halay_lead", "fly", "hover", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]
+const OTURAN_IS := ["sit", "sit_ground", "write", "row", "ride", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]
+
 func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	_t += delta
 	_dt = delta
@@ -2351,7 +2354,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	elif not _durus.is_empty():
 		DurusKit.birak(self, delta)
 	# Oturan ya da suda olan (kayıkta taşınan kürekçi, yüzen) yürümez: taşınmak adım sayılmaz
-	if speed > 0.35 and not activity in ["sit", "sit_ground", "write", "row", "swim", "ride", "halay", "halay_lead", "fly", "hover", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]:
+	if speed > 0.35 and not activity in YURUMEZ_IS:
 		faz_hiz = kadans(speed)
 		_walk_phase += delta * faz_hiz
 		yuruyor = true
@@ -2420,7 +2423,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	if activity == "":
 		_dal = 3
 	# Durunca bacaklar toplanır, beden dikleşir; nefes (oturanlarda oturuş korunur)
-	if not activity in ["sit", "sit_ground", "write", "row", "ride", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]:
+	if not activity in OTURAN_IS:
 		# Ağırlık aktarma: yavaşça bir bacağa yüklenir, öbür diz hafif bükülür
 		var shift := sin(_t * 0.45) + 0.35 * sin(_t * 0.17 + 1.3)      # iki ritim: aynı salınım tekrar etmesin
 		if leg_l:

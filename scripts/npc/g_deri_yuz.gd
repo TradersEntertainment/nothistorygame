@@ -31,6 +31,8 @@ const KEMIKLER := ["Jaw", "Agiz_R", "Agiz_L", "Kas_R", "Kas_L", "Kapak_R", "Kapa
 const IFADE := ["agiz_ac", "agiz_o", "agiz_e", "gulumse", "uzgun", "kas_kalk", "kas_cat", "goz_kirp", "alay"]
 ## G33c dudak halkası pozları (IFADE dışında; LipSync.poz_ek sürer): F/V alt dudak üst dişlere, m/b/p dudaklar basık
 const EK_IFADE := ["agiz_f", "agiz_m"]
+const TUM_IFADE := IFADE + EK_IFADE      # HIZ 44: birleşik liste her karede üç kez kuruluyordu
+const AGIZ_IFADE := ["agiz_ac", "agiz_o", "agiz_e", "agiz_f", "agiz_m"]
 ## Pozlar (tools/yuz/sayfa.py POZ ile aynı; G31c: kaşlar büyüdü; ağız köşesi G31b): rz çene/kapak dönmesi (rad, yan eksen), t öteleme (ipd biriminde, model
 ## uzayı: x ön, y yukarı, z sağ yan; sol kemikte z ters), ic kaşın ön eksen çevresinde dönmesi (iç uç).
 ## G33: agiz_o / agiz_e yalnız dudak köşesi (çene agiz_ac'tan: vizem çizelgesi çeneyi ayrı sürer; eskiden üçü çeneyi
@@ -226,7 +228,7 @@ func kur(gd) -> bool:
 	_kes_ust = maxf((skel.get_bone_global_rest(_ki["DudakUst"]).origin - c0).dot(up0), 0.0)
 	_kes_alt = maxf((c0 - skel.get_bone_global_rest(_ki["DudakAlt"]).origin).dot(up0), 0.0)
 	_ipd0 = float(v.get("ipd", 0.03))
-	for k in IFADE + EK_IFADE:
+	for k in TUM_IFADE:
 		w[k] = 0.0
 	var mdl = gd.get("model")          # denetim sahteleri (tests/_yuz31) modelsiz kurar: eski yol
 	_yama = Yama.dugum(mdl) if mdl is Node else null
@@ -303,7 +305,7 @@ func _guncelle(dt: float) -> void:
 	# Ağırlıklar son yazımdan beri değişmediyse kemikler zaten doğru (iskelet kirlenmez, yeniden hesaplanmaz)
 	var imza := 0.0
 	var k := 1.0
-	for x in IFADE + EK_IFADE:
+	for x in TUM_IFADE:
 		imza += float(w[x]) * k
 		k *= 1.731
 	if _yama:
@@ -318,10 +320,10 @@ func _guncelle(dt: float) -> void:
 
 ## Ağırlıklar hedefe: ağız hızlı açılır, KAPANIS sürede kapanır; göz anında; ifade yumuşak
 func _karistir(hedef: Dictionary, dt: float) -> void:
-	for k in IFADE + EK_IFADE:
+	for k in TUM_IFADE:
 		var h: float = hedef.get(k, 0.0)
 		var c: float = w[k]
-		if k in ["agiz_ac", "agiz_o", "agiz_e", "agiz_f", "agiz_m"]:
+		if k in AGIZ_IFADE:
 			# G33: çizelge pozu birlikte söylemeyle zaten yumuşak; m/b/p'nin tam kapanışı bir karede görünsün diye doğrudan
 			c = h if _vizem else move_toward(c, h, dt / (ACILIS if h > c else KAPANIS))
 		elif k == "goz_kirp":
@@ -364,7 +366,7 @@ func _sifirla() -> void:
 	for m: ShaderMaterial in _uzak_malz:
 		m.set_shader_parameter("agiz_x", Vector3.ZERO)
 		m.set_shader_parameter("agiz_n", Vector3.ZERO)
-	for k in IFADE + EK_IFADE:
+	for k in TUM_IFADE:
 		w[k] = 0.0
 	if _yama and is_instance_valid(_yama):
 		_yama_w.fill(0.0)
@@ -783,7 +785,7 @@ func _uygula() -> void:
 		tr[k] = Vector3.ZERO
 	# G31b (DÜZELTME 8): poz çene dönmeleri toplanır; toplam tam açık çene açısıyla sınırlı (G33: yalnız agiz_ac çenelidir)
 	var jaw := 0.0
-	for ifd in IFADE + EK_IFADE:
+	for ifd in TUM_IFADE:
 		var a: float = w[ifd]
 		if a <= 0.001:
 			continue
