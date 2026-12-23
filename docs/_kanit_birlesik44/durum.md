@@ -83,7 +83,10 @@ UTC saat · ne bitti · sayı · ne kaldı
   - **İleri uzanan el** (Hikmet, Nihat): kolel43'ün görünen bilek ekseni eli öne eğik ön kolun çizgisine diziyordu; gevşek el artık düşeye yaklaşır, düşeyi geçmez (`GDERI_SARKEL0`)
 - 2. kör tur (iki yeni eleştirmen): önce 6,43 / 6,57 → sonra 6,90 / 6,57 · önce 6,87 / 6,70 → sonra 7,40 / 6,73 · ikisi de aynı gerilemeyi gösterdi, kapatıldı:
   - **Dönüş sonunda yana yıkılan gövde** (herkeste): durus43'ün omuz eğimi klibin kendi eğimine biniyor, ayaklar adımdayken de sürüyordu. Omuz çizgisi (dinlenmeye göre) kadında 8,4°, yeniçeride 6,4° idi (eskiden 3,3°). Eğim yarıya indi, adımda omuz düzelir, adım bitince yavaşça döner: dönüş sonunda kadın 6,9 → 3,7°, yeniçeri 4,9 → 1,8°, Nihat 3,0 → 0,2° (`GDERI_CANOMUZ0`)
-- Ölçü: ayak kayması 0 (dört koşu), el_esya 0, klip_dongu 0 (158 model), kare sıçraması 14° üstü yok (yürüme, durma, konuşma; 1,2 ve 0,7 m/sn)
+- 3. kör tur (iki yeni eleştirmen, son hâl): önce 6,50 / 6,80 → sonra 6,97 / 6,87 · önce 6,97 / 6,97 → sonra 7,30 / 7,00 · yana yıkılma bir daha geçmedi; tek tutarlı gerileme Nihat'ın duruşu, kapatıldı:
+  - **Dizleri bükük, kalçası geride duran Nihat**: 5.2'de diz doğru yöne (öne) çevrilince duruşun 11°'lik bükümü görünür oldu. Kök daha derinde: 158 modelde düz çizilmiş bacağın diz kemiği çizgiden -15..+16° sapıyor (Nihat -6,5°). Büküm artık modelin kendi düz bacağından sayılır, leğen yüksekliği de aynı açıdan (`GDERI_DIZDIN0`) · bütün kadroda geçerli
+- Ölçü: ayak kayması 0 (beş koşu), el_esya 0, klip_dongu 0 (158 model), kare sıçraması 14° üstü yok (yürüme, durma, konuşma; 1,2 ve 0,7 m/sn)
+- **İŞ 2 TAMAM** (15:17)
 
 ## İş 4: ana oturumun yamaları
 - 14:38 · `B44_not_masaustu.md` alındı · `tests/check_outcomes.py` Windows yaması uygulandı (76 sonuç, okunmayan 0) · `.github/workflows/release.yml` main'deki son hâline getirildi (c7fff8fea ile aynı)

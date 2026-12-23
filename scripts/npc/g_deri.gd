@@ -6537,7 +6537,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS", "SAVUR", "DURIN", "SARKEL", "CANOMUZ"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS", "SAVUR", "DURIN", "SARKEL", "CANOMUZ", "DIZDIN"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -17921,7 +17921,12 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 	var x := clampf(sin(TAU * _durus_t / float(_durus_v[0]) + float(_durus_v[1])) * 1.8, -1.0, 1.0)
 	_durus_u = sin(x * PI * 0.5) * smoothstep(0.0, 1.0, _durus_a)
 	for s in 2:
-		_ga.diz_h[s] = lerpf(DIZ_GEVSEK + float(_durus_v[2]), DIZ_TASI, (1.0 + (_durus_u if s == 0 else -_durus_u)) * 0.5)
+		var tasi := (1.0 + (_durus_u if s == 0 else -_durus_u)) * 0.5
+		if DIZ_DIN:
+			_diz_v[s] = _diz_ayakta(s, lerpf(DIN_GEVSEK + float(_durus_v[2]), DIN_TASI, tasi))
+			_ga.diz_h[s] = (_diz_v[s] as Vector2).length()
+		else:
+			_ga.diz_h[s] = lerpf(DIZ_GEVSEK + float(_durus_v[2]), DIZ_TASI, tasi)
 	var sol := 0.0
 	for z: Dictionary in _zincir:
 		if z["tur"] == "bacak" and z["yan"] == "l":
@@ -17946,6 +17951,40 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 	var g2 := skel.global_transform
 	_durus_w = rig.body.global_basis.x * (model.position.x - x0)
 	return g2
+
+
+## G44 AYAKTA DİZ, MODELİN KENDİ DÜZ BACAĞINDAN (kör tur: Nihat "kalça geride, dizler bükük"). Ölçü (158 model): düz çizilmiş bacakta
+## bile diz kemiği kalça -> bilek çizgisinden -15..+16° sapıyor (Nihat2 iki yanda -6,5°: geride); büküm kemikten sayılınca öne 11°
+## ağda 18° görünüyordu. Artık hedef = dinlenmedeki sapma + öne görünen büküm (DIN_TASI taşıyan, DIN_GEVSEK gevşek bacakta); leğenin
+## yüksekliği de aynı açıdan. Vektör: x öne, y yana (rad). DIN_AZ'dan küçükse yana dolanır: tam düz bacakta diz yönü zıplamaz.
+## GDERI_DIZDIN0=1: eskisi
+static var DIZ_DIN := not OS.has_environment("GDERI_DIZDIN0")
+const DIN_TASI := 0.045         # rad (2,6°)
+const DIN_GEVSEK := 0.14         # rad (8°)
+const DIN_AZ := 0.045
+static var _diz_din := {}        # model -> [sol, sağ] dinlenmedeki sapma
+var _diz_v := [Vector2.ZERO, Vector2.ZERO]
+
+func _diz_ayakta(s: int, one: float) -> Vector2:
+	if not _diz_din.has(ad):
+		var l := [Vector2.ZERO, Vector2.ZERO]
+		var on := (_qbs.inverse() * Vector3.BACK).normalized()
+		for z: Dictionary in _zincir:
+			if z["tur"] != "bacak":
+				continue
+			var a0 := (_grest[z["kem"][0]] as Transform3D).origin
+			var a1 := (_grest[z["kem"][1]] as Transform3D).origin
+			var a2 := (_grest[z["kem"][2]] as Transform3D).origin
+			var u := (a2 - a0).normalized()
+			var pl := (a1 - a0) - u * (a1 - a0).dot(u)
+			var fw := (on - u * on.dot(u)).normalized()
+			if pl.length() > 1e-5:
+				l[0 if z["yan"] == "l" else 1] = Vector2(pl.dot(fw), pl.dot(u.cross(fw))).normalized() * (a1 - a0).angle_to(a2 - a1)
+		_diz_din[ad] = l
+	var v: Vector2 = (_diz_din[ad] as Array)[s] + Vector2(one, 0.0)
+	if v.length() < DIN_AZ:
+		v.y = sqrt(DIN_AZ * DIN_AZ - v.x * v.x) * (-1.0 if v.y < 0.0 else 1.0)
+	return v
 
 
 ## Duruştaki ayak evi: dinlenme pozunun ayağı (yanı ve açıklığı sınırlı), kalçanın biraz gerisinde; bir kez hesaplanır
@@ -18154,7 +18193,7 @@ func _diz34(dyon: Vector3, diz: Vector3, hedef_yon: Vector3, a: float, gx: Trans
 ## çizgisinden sapması alınır; sapma azsa (düz bacak) diz gövdenin önüne. GDERI_DIZYON0=1: eskisi
 static var _dizyon0 := OS.has_environment("GDERI_DIZYON0")
 
-func _diz_yon(z: Dictionary, g0: Quaternion, g1: Quaternion, burgu: Quaternion, hedef_yon: Vector3, gx: Transform3D) -> Vector3:
+func _diz_yon(z: Dictionary, g0: Quaternion, g1: Quaternion, burgu: Quaternion, hedef_yon: Vector3, gx: Transform3D, ayakta := 0.0) -> Vector3:
 	var a := float(z["a"])
 	var e0 := burgu * (g0 * (z["off1"] as Vector3))
 	var b0 := e0 + burgu * (g1 * (z["off2"] as Vector3))
@@ -18168,7 +18207,14 @@ func _diz_yon(z: Dictionary, g0: Quaternion, g1: Quaternion, burgu: Quaternion, 
 	if fw.length() < 0.0001:
 		return pl * 20.0
 	var w := clampf(1.0 - pl.length() / (0.35 * a), 0.0, 1.0)
-	return (pl / (0.35 * a) + fw.normalized() * w).normalized() * 20.0
+	var yon := (pl / (0.35 * a) + fw.normalized() * w).normalized()
+	if DIZ_DIN and ayakta * _durus_a > 0.0:
+		var v: Vector2 = (_diz_v[0 if z["yan"] == "l" else 1] as Vector2).normalized()
+		fw = fw.normalized()
+		yon = yon.lerp(fw * v.x + u.cross(fw) * v.y, smoothstep(0.0, 1.0, _durus_a) * ayakta)
+		if yon.length() < 0.05:
+			yon = fw
+	return yon.normalized() * 20.0
 
 
 func _son_ayak_kaydet() -> void:
@@ -18397,7 +18443,8 @@ func _ayak34_uygula_ic(wa: float) -> void:
 			dyon = _ga.diz_yonu(g0 * (z["off1"] as Vector3), q2, ar[2] if ar.size() == 3 else q2)
 			dyon = _diz34(dyon, g0 * (z["off1"] as Vector3), hdf - t0.origin, float(z["a"]), gx)
 		else:
-			dyon = _diz_yon(z, g0, g1, _ga.diz_burgu(q2, ar[2]) if ar.size() == 3 else Quaternion.IDENTITY, hdf - t0.origin, gx)
+			dyon = _diz_yon(z, g0, g1, _ga.diz_burgu(q2, ar[2]) if ar.size() == 3 else Quaternion.IDENTITY, hdf - t0.origin, gx,
+					1.0 if float(_ga.adim[s]) < 0.0 else clampf(absf(float(_ga.adim[s]) - 0.5) * 6.0 - 2.0, 0.0, 1.0))
 		var r := _ik(z, g0, g1, hdf, 1.0, t0.origin, dyon)
 		var l0: Quaternion = pg.inverse() * (r[0] as Quaternion)
 		var l1: Quaternion = (r[0] as Quaternion).inverse() * (r[1] as Quaternion)
