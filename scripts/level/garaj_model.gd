@@ -75,7 +75,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	if (disari > 0.0) L += sokak_isik(dn - oda, nd) * mix(0.45, 1.0, o.r);""")
 	k = _yerine(k, "	vec3 r = reflect(-v, nw);", """	nw = normalize(mix(nw, vec3(0.0, 1.0, 0.0), islak * 0.93));
 	vec3 r = reflect(-v, nw);""")
-	k = _yerine(k, "	vec3 nx = dFdx(nw);", """	kaba = mix(kaba, 0.09, islak);
+	k = _yerine(k, "	vec3 nx = dFdx(nw);", """	kaba = mix(kaba, mix(0.40, 0.09, smoothstep(-0.25, 0.15, r.z)), islak);      // ıslak yer yalnız sokağı keskin yansıtır; odaya bakınca (sokaktan) düşük çözünürlüklü oda görüntüsü basamaklı leke veriyordu
 	vec3 nx = dFdx(nw);""")
 	k = _yerine(k, "	ALBEDO = a0;", """	if (disari > 0.0 && yer) s = sokak_yansi(dn - oda, r, kaba, s);
 	ALBEDO = a0;""")
