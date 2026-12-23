@@ -34,7 +34,10 @@ static var _salon_isik: Array = []      # salonun lambaları (zayıf): kişileri
 ## Salonun kişi ışığı: kandiller (üç halka) ve kapı/pencereden giren gün: [renk, güç] kip başına
 const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
 const HALE := {"gunduz": 0.75, "aksam": 0.95, "gece": 1.25}
-const HUZME := {"gunduz": 0.25, "aksam": 0.0, "gece": 0.0}
+## salon_isik.gdshaderinc: [pencereden giren güneş, döşemede kapının yansıması, kandilin yansıması]
+const SALON_EK := {"gunduz": [Vector3(1.75, 1.50, 1.10), Vector3(1.05, 1.12, 1.20), Vector3(0.42, 0.26, 0.12)],
+	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33)]}
+const HUZME := {"gunduz": 0.20, "aksam": 0.0, "gece": 0.0}
 const KAPI_GUN := {"gunduz": 0.26, "aksam": 0.08, "gece": 0.0}
 ## salonun [kandil, gün] payı: gündüz ışık pencereden ve kapıdan gelir
 const SALON_DENGE := {"gunduz": [0.62, 1.55], "aksam": [0.9, 1.15], "gece": [1.05, 1.0]}
@@ -64,7 +67,7 @@ static func malzeme(tam := "kit") -> ShaderMaterial:
 			var c := Shader.new()
 			c.code = g.code.replace("cull_back", "cull_disabled")
 			g = c
-		m.shader = g
+		m.shader = _salon_golge(g) if tam.ends_with("@salon") else g
 		m.set_shader_parameter("renk", load(KOK + "doku/%s_renk.webp" % ad.trim_prefix("ic_")))
 		m.set_shader_parameter("nrk", load(KOK + "doku/%s_nrk.jpg" % ad.trim_prefix("ic_")))
 		m.set_shader_parameter("kumas", 1.0 if SUS[ad][0] else 0.0)
@@ -73,12 +76,38 @@ static func malzeme(tam := "kit") -> ShaderMaterial:
 		_yaz(m)
 		return m
 	m.shader = load("res://scripts/world/ist/%s.gdshader" % {"kit": "ist3d", "ic": "ist3d", "kumas": "ist3d_kumas"}[ad])
+	if tam.ends_with("@salon"):
+		m.shader = _salon_golge(m.shader)
 	for k: String in DOKU:
 		if ad != "kumas" or k != "ist_isci":
 			m.set_shader_parameter(k, _doku(k))
 	_mal[tam] = m
 	_yaz(m)
 	return m
+
+
+## Ortak gölgelendirici + salonun kendi ışığı (salon_isik.gdshaderinc). Ortak dosyalar değişmez; ek yeri bulunmazsa salon ortak hâliyle çizilir
+static func _salon_golge(g: Shader) -> Shader:
+	var k := g.code
+	var ek := "	vec3 sp_ = (salon_ters * INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; isi = isi * salon_derin(COLOR.r + COLOR.g) * salon_hali(sp_) + salon_gunes(sp_, mat3(salon_ters) * Np);"
+	var yer := {
+		"	vec3 al = dog(a); float sp = ": ek + " if (kat > 3.5 && kat < 4.5) yan += salon_cila(sp_, mat3(salon_ters) * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, mat3(salon_ters) * normalize(mix(Ng, Np, 0.25)), 1.0 - 0.9 * kr);\n",
+		"	vec3 al = dog(a); float pz = ": ek + "\n",
+		# cilalı mermerde oyuk ve kılcal çatlak yok (renk dokusundaki kara çizgi de törpülenir; damar kalır)
+		"	vec3 Ng = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float dik = ": "	if (kat > 3.5 && kat < 4.5) { cu = 0.0; q.a = max(q.a, 0.94); q.rg = mix(vec2(0.5), q.rg, 0.45); float ls_ = dot(a4.rgb, vec3(0.30, 0.59, 0.11)) / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.02); a4.rgb *= max(ls_, 0.86) / max(ls_, 0.05); }\n"}
+	var n := 0
+	for a: String in yer:
+		if k.count(a) == 1:
+			k = k.replace(a, String(yer[a]) + a)
+			n += 1
+	var bas := k.find("render_mode")
+	bas = k.find("\n", bas) + 1
+	if n == 0 or bas <= 0:
+		push_warning("bizans_ic_kit: salon ışığı eklenemedi")
+		return g
+	var c := Shader.new()
+	c.code = k.insert(bas, "#include \"res://scripts/world/ist/salon_isik.gdshaderinc\"\n")
+	return c
 
 
 static func _yaz(m: ShaderMaterial) -> void:
@@ -95,6 +124,9 @@ static func _yaz(m: ShaderMaterial) -> void:
 			m.set_shader_parameter("gok_ust", KANDIL * float(sd[0]))
 			m.set_shader_parameter("gok_ufuk", KANDIL * float(sd[0]))
 			m.set_shader_parameter("yer_sekme", gun * float(sd[1]))
+			var si: Array = SALON_EK.get(kip, SALON_EK["gunduz"])
+			for i in 3:
+				m.set_shader_parameter(["salon_gunes_renk", "salon_kapi_renk", "salon_mum_renk"][i], si[i])
 
 
 static func _dugum(ust: Node3D, ad: String, yer: Vector3, mal: Material, bas := 0.0, son := 0.0) -> MeshInstance3D:
@@ -234,6 +266,11 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 			[Vector3(0.50, 4.2, 2.9), Vector3(11.0, 5.9, 0.0)]]:
 		Props.occluder(kok, g[0], g[1], 0.0)
 	_salon_isik.clear()
+	var gz := VisibleOnScreenNotifier3D.new()               # iç grup kurulduktan sonra taşınabilir (ic_global): yeri, salon görünmeye başlarken okunur
+	gz.name = "SalonGoz"
+	gz.aabb = AABB(Vector3(-6.5, -0.2, -8.6), Vector3(18.2, 11.0, 17.2))
+	gz.screen_entered.connect(_salon_yer.bind(gz))
+	kok.add_child(gz)
 	for x: float in [1.3, 4.9, 8.5]:
 		_salon_lamba(kok, Vector3(x, 4.3, 0.0), 8.5, "kandil")
 	_salon_lamba(kok, Vector3(9.4, 3.0, 0.0), 11.0, "gun")
@@ -241,6 +278,12 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 	_salon_lamba(kok, Vector3(-1.2, 3.1, 0.0), 3.2, "taht")      # taht önü: imparator arkasındaki kumaştan ayrılır
 	_lamba_ayir(kok, 0)
 	_salon_isik_ayar()
+
+
+static func _salon_yer(gz: Node3D) -> void:
+	for ad: String in _mal:
+		if ad.ends_with("@salon"):
+			(_mal[ad] as ShaderMaterial).set_shader_parameter("salon_ters", gz.global_transform.orthonormalized().affine_inverse())
 
 
 static func _salon_lamba(kok: Node3D, yer: Vector3, menzil: float, tur: String) -> void:

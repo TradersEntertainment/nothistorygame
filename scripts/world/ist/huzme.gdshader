@@ -5,9 +5,10 @@ uniform float guc = 0.1;
 uniform vec3 renk = vec3(1.0, 0.90, 0.72);
 
 void fragment() {
-	float e = 1.0 - abs(UV.x * 2.0 - 1.0);
+	float x = UV.x * 2.0 - 1.0, g = mix(0.30, 0.42, smoothstep(0.0, 0.9, UV.y));                     // yola çıktıkça açılır
+	float e = max(exp(-x * x / (2.0 * g * g)) - exp(-1.0 / (2.0 * g * g)), 0.0);                    // kenarda tam sıfır, çan eğrisi
 	float yan = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float boy = smoothstep(0.0, 0.05, UV.y) * (1.0 - smoothstep(0.25, 1.0, UV.y));
-	float yakin = smoothstep(0.4, 2.2, length(VERTEX));                 // içinden geçerken göze perde inmez
-	ALBEDO = renk * guc * e * sqrt(e) * smoothstep(0.05, 0.75, yan) * boy * yakin;
+	float boy = smoothstep(0.0, 0.10, UV.y) * mix(1.0, 0.30, smoothstep(0.15, 0.95, UV.y));       // yere değdiği lekeye dek iner
+	float yakin = smoothstep(0.4, 2.6, length(VERTEX));                                             // içinden geçerken göze perde inmez
+	ALBEDO = renk * guc * e * smoothstep(0.05, 0.75, yan) * boy * yakin;
 }

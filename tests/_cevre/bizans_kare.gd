@@ -29,6 +29,10 @@ const KARE := {
 	"s_sokak2": ["23", 6.5, Vector3(-7.2, 1.62, -17.0), Vector3(-13.8, 4.1, -13.6), 84.0, 1600, 900],
 	"s_sokak3": ["23", 6.5, Vector3(-8.0, 1.62, -16.6), Vector3(-13.8, 3.6, -13.9), 80.0, 1600, 900],
 	"s_sokak4": ["23", 6.5, Vector3(-8.6, 1.62, -11.6), Vector3(-13.8, 3.6, -14.4), 80.0, 1600, 900],
+	"s_sokak5": ["23", 6.5, Vector3(-4.6, 1.62, -12.9), Vector3(-13.8, 3.9, -14.1), 73.0, 1600, 900],
+	"s_sokak6": ["23", 6.5, Vector3(-1.5, 1.62, -14.6), Vector3(-13.8, 3.3, -13.9), 73.0, 1600, 900],
+	"s_sokak7": ["23", 6.5, Vector3(-6.4, 1.62, -15.6), Vector3(-13.8, 3.9, -13.4), 78.0, 1600, 900],
+	"s_sokak8": ["23", 6.5, Vector3(-7.9, 1.62, -15.2), Vector3(-13.8, 3.7, -13.3), 80.0, 1600, 900],
 	"s_gkapi": ["10hgece", 3.0, Vector3(-5.6, 1.62, -15.0), Vector3(-13.8, 3.2, -14.0), 72.0, 1600, 900],
 	"s_esik": ["23", 6.5, Vector3(-10.6, 1.62, -14), Vector3(-21, 1.9, -14), 72.0, 1600, 900],
 	"s_ust": ["23", 6.5, Vector3(2, 22, 4), Vector3(-23.5, 3, -14), 50.0, 1600, 900],
@@ -122,6 +126,9 @@ func _calis() -> void:
 		im.convert(Image.FORMAT_RGB8)
 		im.save_jpg(String(arg["out"]).path_join(String(arg.get("on", "")) + ad + ".jpg"), 0.92)
 		var vp := get_viewport().get_viewport_rid()
+		for dl: Node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+			if (dl as Node3D).is_visible_in_tree():
+				print("BIZKARE %s gunes=%s guc=%.2f golge=%s" % [ad, -(dl as Node3D).global_basis.z, (dl as Light3D).light_energy, (dl as Light3D).shadow_enabled])
 		print("BIZKARE %s gorunen=%d golge=%d" % [ad, RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
 			RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 		print("BIZKARE %s cizim=%d ucgen=%d %s" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

@@ -1,0 +1,38 @@
+// Taht salonunun kendi ışığı (F2, KARAR 12). Yer: salonun kökü (EMPEROR_POS), x+ kapı, z+ güney. bizans_ic_kit.gd ist3d ve bizans gölgelendiricilerine ekler.
+// Güneş kuzey pencerelerinden girer ve yere, duvara, tahta yumuşak düşer (gölge haritası burada keskin, yapışık bir leke veriyordu); cilalı döşeme kapıyı ve kandilleri yansıtır.
+uniform mat4 salon_ters = mat4(1.0);                                         // dünya → salon
+uniform vec3 salon_gunes_renk = vec3(0.0);
+uniform vec3 salon_kapi_renk = vec3(0.0);
+uniform vec3 salon_mum_renk = vec3(0.0);
+const vec3 SGY = vec3(-0.335, -0.743, 0.579);                               // salon.py GUNES
+
+float salon_pencere(vec2 q, float n, float R, float a, float s, float b) {
+	float dx = q.x + 2.3 - 3.6 * clamp(floor((q.x + 2.3) / 3.6 + 0.5), 0.0, n - 1.0), kfs = 0.5 + 0.5 * sin(dx * 26.0) * sin((q.y - a) * 26.0);
+	return smoothstep(R + b, R - b, length(vec2(dx, max(q.y - s, 0.0)))) * smoothstep(a - b, a + b, q.y) * mix(1.0, 0.35 + 1.3 * kfs, smoothstep(0.22, 0.08, b));
+}
+vec3 salon_gunes(vec3 p, vec3 N) {
+	bool orta = p.z > -4.0 && p.z < 4.01, yan = p.z < -4.7 && p.z > -7.96;
+	if (!(orta || yan) || salon_gunes_renk.r < 0.001) { return vec3(0.0); }
+	float t = (p.z + (orta ? 4.05 : 8.0)) / SGY.z, b = 0.03 + 0.011 * t; vec2 q = (p - SGY * t).xy;
+	float m = orta ? salon_pencere(q, 4.0, 0.48, 6.85, 7.70, b) : salon_pencere(q, 2.0, 0.42, 3.15, 4.05, b);
+	return salon_gunes_renk * m * max(dot(N, -SGY), 0.0);
+}
+// kuytu derinleşir, ışık alan yer yerinde kalır: yan sahınlar ve köşeler geride durur
+float salon_derin(float pay) { return mix(0.66, 1.06, smoothstep(0.02, 0.24, pay)); }
+// halının kenarındaki değme gölgesi
+float salon_hali(vec3 p) {
+	if (p.y > 0.03 || p.x < -2.8 || p.x > 8.76) { return 1.0; }
+	return 1.0 - 0.42 * exp(-max(abs(p.z) - 0.82, 0.0) / 0.035);
+}
+vec3 salon_cila(vec3 p, vec3 V, vec3 N, float temiz) {
+	if (p.y > 0.06 || N.y < 0.8) { return vec3(0.0); }
+	vec3 R = reflect(-V, N), o = vec3(0.0); float F = 0.035 + 0.62 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
+	if (R.x > 0.02 && abs(p.z) < 4.2) {
+		float t = (10.5 - p.x) / R.x, b = 0.12 + 0.045 * t; vec2 h = (p + R * t).yz;
+		o += salon_kapi_renk * smoothstep(-b, b, h.x) * smoothstep(3.6 + b, 3.6 - 2.0 * b, h.x) * smoothstep(1.2 + b, 1.2 - b, abs(h.y));
+	}
+	float ry = max(R.y, 0.06), t1 = 4.8 / ry, t2 = 3.5 / ry; vec2 h1 = (p + R * t1).xz, h2 = (p + R * t2).xz;
+	float d1 = length(vec2(h1.x - 1.3 - 3.6 * clamp(floor((h1.x - 1.3) / 3.6 + 0.5), 0.0, 2.0), h1.y)), w1 = 0.34 + 0.05 * t1, d2 = length(vec2(h2.x + 2.3 - 3.6 * clamp(floor((h2.x + 2.3) / 3.6 + 0.5), 0.0, 3.0), abs(h2.y) - 6.3)), w2 = 0.26 + 0.04 * t2;
+	o += salon_mum_renk * (exp(-d1 * d1 / (w1 * w1 * 2.6)) + 0.45 * exp(-d2 * d2 / (w2 * w2 * 2.0)));
+	return o * F * temiz;
+}
