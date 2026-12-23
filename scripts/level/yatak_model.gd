@@ -7,6 +7,7 @@ const ODA_KATMAN := 1 << 18      # odanın pişmiş ışığı: ay lambası yaln
 const SOKAK_Y := -4.72           # ikinci kat
 const TELEFON_ISIK := Vector3(-0.44, 0.690, -1.41)      # telefon ekranının 18 cm üstü (daha alçakta tahtada ekrandan parlak bir leke bırakıyordu)
 const LAMBA := Vector3(-1.10, 1.05, -4.60)      # odaya vuran sokak lambası (isik.py ile aynı)
+const DIREK := Vector3(4.5, 4.5, -7.1)      # caddenin yüksek direği: sıcak dili yorganın üstünden geçer (isik.py "direk")
 
 const CAM := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -353,11 +354,21 @@ void fragment() {
 
 ## Odanın renk tablosu (sRGB, 32³): en koyu uç siyaha ezilmez, ay mavisine yaslanır; parlak ve sıcak yer (sodyum lekesi) somona kaymaz,
 ## dar turuncuda kalır. Orta tonlar ve soğuk renkler olduğu gibi geçer.
+## Garajla ortak göz (garaj_model.gd EGRI): iki oda art arda oynanır; koyu uç aynı eğriyle derinleşir, açık uç aynı eğriyle açılır.
+const EGRI := [0.0, 0.0, 0.02, 0.012, 0.05, 0.032, 0.10, 0.072, 0.15, 0.118, 0.20, 0.168, 0.25, 0.220, 0.30, 0.275, 0.35, 0.334, 0.40, 0.392, 0.45, 0.449, 0.50, 0.512, 0.60, 0.630, 0.70, 0.738, 0.80, 0.844, 0.90, 0.945, 1.0, 1.0]
+static func _eg(x: float) -> float:
+	for i in range(2, EGRI.size(), 2):
+		if x <= EGRI[i]:
+			return lerpf(EGRI[i - 1], EGRI[i + 1], (x - EGRI[i - 2]) / (EGRI[i] - EGRI[i - 2]))
+	return 1.0
+
+
 static func _ton() -> ImageTexture3D:
 	var n := 32
 	var MOR := float(OS.get_environment("YMOR")) if OS.has_environment("YMOR") else 0.45
 	var SOGUK := float(OS.get_environment("YSOGUK")) if OS.has_environment("YSOGUK") else 0.16
 	var TUR := float(OS.get_environment("YTUR")) if OS.has_environment("YTUR") else 0.07
+	var EG := float(OS.get_environment("YEGRI")) if OS.has_environment("YEGRI") else 1.0
 	var k: Array[Image] = []
 	for bi in n:
 		var im := Image.create(n, n, false, Image.FORMAT_RGB8)
@@ -389,6 +400,7 @@ static func _ton() -> ImageTexture3D:
 				c *= Vector3.ONE.lerp(Vector3(0.84, 0.95, 1.05), sg)
 				var a := Vector3(0.031, 0.043, 0.068) * (1.0 - smoothstep(0.0, 0.27, u))
 				c = c.clamp(Vector3.ZERO, Vector3.ONE)
+				c = c.lerp(Vector3(_eg(c.x), _eg(c.y), _eg(c.z)), EG)
 				c = c * (Vector3.ONE - a) + a
 				im.set_pixel(ri, gi, Color(c.x, c.y, c.z))
 		k.append(im)
@@ -456,8 +468,8 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 		vec3 ng = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		vec2 ip = (ng.y > 0.55 ? dn.xz : vec2(dn.x + dn.z, dn.y)) * 330.0;
 		float ey = 1.0 - smoothstep(0.22, 0.60, max(length(dFdx(ip)), length(dFdy(ip))));
-		float dk = (yg(ip * vec2(1.0, 0.16)) + yg(ip * vec2(0.16, 1.0) + 17.0)) - 1.0;
-		a0 *= 1.0 + kumas * ey * dk * 0.17;
+		float dk = (yg(ip * vec2(1.0, 0.42)) + yg(ip * vec2(0.42, 1.0) + 17.0)) - 1.0;
+		a0 *= 1.0 + kumas * ey * dk * 0.06;
 	}
 	vec3 a = dog(a0);""")
 		k = k.replace("	is_l = a * (1.0 - o.b) * (L + dolgu * o.r)", """	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -471,6 +483,9 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	float yer = dn.y - kutu_a.y;
 	// dolabın pencereye bakan yanı ön yüzünden çok parlaktı: iki ayrı mobilya gibi duruyordu
 	L *= 1.0 - dolap * 0.36 * smoothstep(-0.55, -0.90, nd.x) * smoothstep(0.90, 0.94, od.x);
+	// sodyum ahşapta turuncuya, gölgesi koyu kırmızıya kaçıyordu: ışığın doygunluğu düşer, malzeme aynı kalır
+	float ilk = clamp((L.r - L.b) / max(L.r, 1e-4), 0.0, 1.0);
+	L = mix(L, dot(L, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.42, 0.98, 0.62), dolap * 0.50 * ilk);
 	// kapı duvarı pencereden uzağa ve yere doğru söner (afişle duvar baştan başa eşit parlaktı)
 	float sag = smoothstep(1.25, 1.70, od.z) * smoothstep(0.75, -1.80, od.x);
 	float kis = 1.0 - sag * (0.34 + 0.16 * smoothstep(1.30, 0.30, yer));
@@ -479,12 +494,14 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	float kz = kumas * smoothstep(0.95, 0.70, dn.y) * smoothstep(-0.72, -0.82, dn.x - kutu_o.x + 0.20);
 	L.r = mix(L.r, min(L.r, max(L.g, L.b) * 0.62), kz);
 	float lm = max(L.r, max(L.g, L.b));
-	L *= mix(1.0, 1.0 / (1.0 + max(lm - 0.45, 0.0) * 1.1), kumas);
+	L *= mix(1.0, 1.0 / (1.0 + max(lm - 1.10, 0.0) * 0.45), kumas);      // yalnız en parlak kıvrım yumuşar: lambanın dili yorganda parlak kalır
 	float yo = mix(1.0, 0.42 + 1.30 * smoothstep(-0.55, 1.0, pn), yonlu);
 	float ke = kenar * pow(1.0 - clamp(dot(nd, v), 0.0, 1.0), 3.0) * smoothstep(-0.15, 0.60, pn) * o.r / (0.55 + 0.30 * pu * pu);
 	float yap = kenar * smoothstep(1.12, 1.45, a.g / max(a.r, 1e-3)) * smoothstep(1.05, 1.4, a.g / max(a.b, 1e-3)) * smoothstep(0.15, 0.75, -pn) * smoothstep(0.75, 0.40, pu);
 	L += ke * vec3(0.060, 0.090, 0.165) / max(a, vec3(0.10)) * 0.55 + yap * vec3(0.10, 0.16, 0.16);
 	is_l = a * (1.0 - o.b) * (L + dolgu * o.r * yo * mix(1.0, kis, 0.75))""")
+		# telefonun ışığı kumaşta yumuşak döner: kırışığın ters yüzü saatin kızılıyla kalıp çarşafta leke gibi okunuyordu
+		k = k.replace("float nl = max(dot(NORMAL, LIGHT), 0.0);", "float sar = 0.06 + 0.34 * kumas;\n	float nl = max((dot(NORMAL, LIGHT) + sar) / (1.0 + sar), 0.0) * (1.0 - 0.38 * kumas);")
 		_yon.code = k
 		_yon_g = Shader.new()
 		_yon_g.code = k.replace("render_mode ", "render_mode shadows_disabled, ")
@@ -543,9 +560,10 @@ static func giydir(b: Bedroom) -> void:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
 	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
 	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,35 m'de biter.
-	b.phone_light.light_color = Color(0.42, 0.66, 0.92)
+	var tg := float(OS.get_environment("YTEL")) if OS.has_environment("YTEL") else 0.92
+	b.phone_light.light_color = Color(0.40 * tg, 0.68 * tg, 0.94 * tg)
 	b.phone_light.omni_range = 1.45
-	b.phone_light.omni_attenuation = 1.9
+	b.phone_light.omni_attenuation = 2.3
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
 	b.phone_light.position = TELEFON_ISIK
 	b.phone_light.shadow_enabled = true
@@ -582,7 +600,7 @@ static func giydir(b: Bedroom) -> void:
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(2.05, 2.30, 2.55)
+	em.albedo_color = Color(2.9, 3.25, 3.6)
 	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)
@@ -597,7 +615,7 @@ static func giydir(b: Bedroom) -> void:
 		m.shader.code = BARDAK
 		m.set_shader_parameter("yansi", sec.yansi)
 		m.set_shader_parameter("yansi_guc", isik)
-		var tl := Vector3(0.20, 0.30, 0.38)
+		var tl := Vector3(0.34, 0.52, 0.66)
 		m.set_shader_parameter("telefon", tl)
 		m.set_shader_parameter("telefon_yer", o + b.phone_light.position)
 		mi.material_override = m
@@ -661,7 +679,7 @@ static func giydir(b: Bedroom) -> void:
 	hm.set_shader_parameter("kutu_a", o + Vector3(-Bedroom.W / 2, 0.0, -Bedroom.D / 2 - 0.2))
 	hm.set_shader_parameter("kutu_b", o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2))
 	hm.set_shader_parameter("ay_yon", Vector3(-0.42, -1.0, 1.45).normalized())
-	hm.set_shader_parameter("lamba_yer", LAMBA)
+	hm.set_shader_parameter("lamba_yer", DIREK)      # havada görünen sıcak ışın yatağa inen
 	if OS.has_environment("YHUZME"):
 		var hv := OS.get_environment("YHUZME").split_floats("/")
 		hm.set_shader_parameter("ay_guc", hv[0])
