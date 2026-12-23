@@ -286,15 +286,15 @@ vec4 bugu(vec3 v) {      // rgb: camdaki buğunun saçtığı ışık, a: örtü
 	if (dn.z > 3.4 || dn.z < 2.9 || u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) return vec4(0.0);
 	float px = abs(fract(u.x * 3.0) - 0.5) * 2.0;
 	float n = bn(dn.xy * 3.1) * 0.65 + bn(dn.xy * 9.0) * 0.35;
-	float m = smoothstep(0.62, 0.02, u.y + (n - 0.5) * 0.55 - pow(px, 3.0) * 0.22) + 0.30 * smoothstep(0.80, 1.0, px + (n - 0.5) * 0.4);
+	float m = smoothstep(0.44, -0.04, u.y + (n - 0.5) * 0.60 - pow(px, 3.0) * 0.20) + 0.22 * smoothstep(0.80, 1.0, px + (n - 0.5) * 0.4);
 	float kx = dn.x * 13.0;
 	float ko = h21(vec2(floor(kx), 3.0));
-	float iz = smoothstep(0.32, 0.10, abs(fract(kx) - 0.5 + 0.22 * (bn(vec2(floor(kx), dn.y * 5.0)) - 0.5))) * step(0.60, ko) * smoothstep(0.95 * ko, 0.95 * ko - 0.12, u.y);
-	m = clamp(m, 0.0, 1.0) * (1.0 - 0.75 * iz);
+	float iz = smoothstep(0.32, 0.10, abs(fract(kx) - 0.5 + 0.22 * (bn(vec2(floor(kx), dn.y * 5.0)) - 0.5))) * step(0.80, ko) * smoothstep(0.62 * fract(ko * 9.0) + 0.1, 0.62 * fract(ko * 9.0) - 0.05, u.y);
+	m = clamp(m, 0.0, 1.0) * (1.0 - 0.55 * iz);
 	vec3 a = kahve_l - dn;
 	float d = length(a - v * min(dot(a, v), 0.0));
 	float h = exp(-d * d / 0.030) * 0.55 + exp(-d / 0.42) * 0.42;
-	return vec4(vec3(1.0, 0.60, 0.27) * (m * (0.030 + 0.34 * h) + 0.10 * h), clamp(m * 0.42 + 0.08 * h, 0.0, 1.0));
+	return vec4(vec3(1.0, 0.60, 0.27) * (m * (0.018 + 0.30 * h) + 0.10 * h), clamp(m * 0.30 + 0.06 * h, 0.0, 1.0));
 }
 void fragment() {
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);

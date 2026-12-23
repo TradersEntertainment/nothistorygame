@@ -22,7 +22,7 @@ def cephe(w,y0,y1,delik,mat,z0=0.,kal=0.18,x0=None):
             if any(d[0] < cx < d[1] and d[2] < cy < d[3] for d in delik): continue
             q4((xs[i],ys[j],z0),(xs[i+1],ys[j],z0),(xs[i+1],ys[j+1],z0),(xs[i],ys[j+1],z0))
     for a,b,c,d in [e[:4] for e in delik]:
-        z1 = z0-kal; q4((a,c,z1),(a,c,z0),(a,d,z0),(a,d,z1)); q4((b,c,z0),(b,c,z1),(b,d,z1),(b,d,z0)); q4((a,d,z1),(a,d,z0),(b,d,z0),(b,d,z1)); q4((a,c,z0),(a,c,z1),(b,c,z1),(b,c,z0))
+        z1 = z0-kal; q4((a,d,z1),(a,d,z0),(a,c,z0),(a,c,z1)); q4((b,d,z0),(b,d,z1),(b,c,z1),(b,c,z0)); q4((b,d,z1),(b,d,z0),(a,d,z0),(a,d,z1)); q4((b,c,z0),(b,c,z1),(a,c,z1),(a,c,z0))
     bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-4); return ekle(bm,mat,duz=True,eksen=0,ad="cephe")
 def yan(w,y0,y1,der,mat,z0=0.,k=0.35):
     for s in (-1,1):

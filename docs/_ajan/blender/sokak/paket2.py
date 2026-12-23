@@ -192,5 +192,11 @@ YK = [os.environ.get("YN","/root/is/w/yn3")+"/"+q+".png" for q in ("garaj","ucp"
 if (not AD or "yansi" in AD) and all(map(os.path.exists,YK)):      # canlı sahneden çekilen tamirhane önü ve sokağın iki ucu (yn_yaz.py)
     import subprocess; subprocess.run(["python3",os.path.dirname(os.path.abspath(__file__))+"/yn_yaz.py",*YK,HED],check=True)
     for q in ("yn_garaj.webp","yn_uc.webp"): imp(HED+q,DOKU%(2,"true",2,"true")); top += os.path.getsize(HED+q)
+ESKI = HED+"sokak2.json"      # ışığı bu koşuda olmayan yer, paketteki eski katsayısını korur
+if os.path.exists(ESKI):
+    e = json.load(open(ESKI)); M_.setdefault("zemin",e["mz"]); assert len(e["yer"]) == len(YR.Y)
+    for q,y in zip(e["yer"],YR.Y):
+        assert q["ad"] == y["ad"]
+        if y["isik"] and y["isik"] not in M_: M_[y["isik"]] = q["m"]; print("ESKI ISIK",y["isik"])
 Y = [{**{k:v for k,v in y.items() if k != "yanik"},**({"u":1} if uzak(y) else {}),"m":round(M_.get(y["isik"],0.),4),"yan":[SIRA.get(y["ad"],{})[q] for q in y["yanik"] if q in SIRA.get(y["ad"],{})]} for y in YR.Y]
 json.dump({"yer":Y,"lamba":YR.LAMBA,"mz":round(M_.get("zemin",1.),4),"yn":YN},open(HED+"sokak2.json","w"),separators=(",",":")); print("PAKET_BITTI %.1f MB"%(top/1e6),"klasör %.1f MB"%(sum(os.path.getsize(f) for f in glob.glob(HED+"*"))/1e6),flush=True)
