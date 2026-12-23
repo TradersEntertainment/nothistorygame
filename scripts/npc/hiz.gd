@@ -31,7 +31,7 @@ static func _ac() -> Object:
 	if f == null:
 		return null
 	f.store_string("[configuration]\nentry_symbol = \"hiz_ac\"\ncompatibility_minimum = \"4.4\"\ncompatibility_maximum = \"4.4\"\n[libraries]\n%s = \"%s\"\n"
-			% [OS.get_name().to_lower(), kit])
+			% [OS.get_name().to_lower(), kit.replace("\\", "/")])      # ters bölü ayar dosyasında kaçış imi
 	f.close()
 	var d := GDExtensionManager.load_extension(gde)
 	DirAccess.remove_absolute(gde)
@@ -42,7 +42,7 @@ static func _ac() -> Object:
 	# Kaynak değiştiyse kitaplık bayattır (dışa aktarılmış oyunda kaynak metni yoktur: kitaplık aynı yayında üretilir)
 	var oz: Dictionary = n.call("ozetler")
 	for b: String in oz:
-		if FileAccess.file_exists(b) and FileAccess.get_md5(b) != oz[b]:
+		if FileAccess.file_exists(b) and FileAccess.get_file_as_string(b).replace("\r", "").md5_text() != oz[b]:
 			print("HIZ yerel kitaplık bayat (%s değişmiş): GDScript yolu" % b.get_file())
 			return null
 	if not n.call("baslat"):

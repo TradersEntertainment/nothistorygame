@@ -154,6 +154,11 @@ class Api:
         return t
 
 
+def ozet(yol):
+    """satır sonundan (autocrlf) bağımsız md5; hiz.gd aynısını hesaplar"""
+    return hashlib.md5(open(os.path.join(KOK, yol[6:]), "rb").read().replace(b"\r", b"")).hexdigest()
+
+
 class Betik:
     def __init__(self, ana, yol):
         self.ana, self.yol = ana, yol
@@ -2043,11 +2048,11 @@ def uret(a, giris, cik, ayrinti):
     ortak.append("}")
     oz = []
     for yol in a.liste:
-        oz.append((yol, hashlib.md5(open(os.path.join(KOK, yol[6:]), "rb").read()).hexdigest()))
+        oz.append((yol, ozet(yol)))
     # tür/sabit bilgisi alınan öbür betikler de özete girer
     for b in sirali:
         if b.yol not in a.liste and (b.kul_uye or b.kul_st or b.kul_sb or any(k[0] == b.ad for k in a.csabit)):
-            oz.append((b.yol, hashlib.md5(open(os.path.join(KOK, b.yol[6:]), "rb").read()).hexdigest()))
+            oz.append((b.yol, ozet(b.yol)))
     ortak.append("extern const char *const ozet[][2];\nconst char *const ozet[][2] = { %s, { nullptr, nullptr } };" % ", ".join('{ "%s", "%s" }' % x for x in oz))
     ortak.append("} // namespace hiz")
     yaz(cik, "uretilen.hpp", "\n".join(h))
