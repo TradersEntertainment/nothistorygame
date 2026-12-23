@@ -17,6 +17,8 @@ def isiklar(sc):
     else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 7.0), "8fa6dc", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
     # sodyum (dar tayf: turuncu, mavisi yok); küçük kaynak, pencere hizasının az altında: kayıtlı pencere izi kapı köşesine, takvime ve belgeye düşer (kat2.py'de seçildi)
     l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 560), (1.0, 0.255, 0.010), shadow_soft_size=0.05)
+    # sokağın aşağısındaki ikinci lamba: çok silik, sol duvara eğik bir pencere izi ve rafın uzun gölgesi bırakır
+    l('POINT', (4.60, 0.95, -5.90), (0, 1, 0), G_("GSOD2", 95), (1.0, 0.30, 0.03), shadow_soft_size=0.10)
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.018, "ff2418", shadow_soft_size=0.03)
     # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
     if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .022), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))

@@ -45,8 +45,11 @@ for g in sys.argv[2].split(","):
     by, bx = np.nonzero((E > 0) & ~K2); kay = np.full(len(by), -1, np.int64); kim = E[by, bx]      # kenar dokusu: kendi adasının en yakın güvenilir dokusu
     for y, x in KOMSU:
         yy, xx = np.clip(by+y, 0, B-1), np.clip(bx+x, 0, B-1); uy = (kay < 0) & K2[yy, xx] & (I[yy, xx] == kim); kay[uy] = yy[uy]*B+xx[uy]
-    var = kay >= 0; dol = K2.copy(); dol[by[var], bx[var]] = True; dol |= K
+    var = kay >= 0; dol = K2.copy(); dol[by[var], bx[var]] = True; dol |= K; yok = ~var; hy, hx = by[yok], bx[yok]      # bir dokudan ince ada (kablo yüzü): içi yok, kendi ham değeri kalır
+    if HAM is not None: dol[hy, hx] = True
     _, (iy, ix) = nd.distance_transform_edt(~dol, return_indices=True)
     for q in range(3):
-        R = A[q][..., :3]; R[by[var], bx[var]] = R.reshape(-1, 3)[kay[var]]; A[q][..., :3] = R[iy, ix]; yaz(KOK+f"{g}_is{q}.exr", A[q])
+        R = A[q][..., :3]; R[by[var], bx[var]] = R.reshape(-1, 3)[kay[var]]
+        if HAM is not None: R[hy, hx] = HAM[q][hy, hx]
+        A[q][..., :3] = R[iy, ix]; yaz(KOK+f"{g}_is{q}.exr", A[q])
     print("SERIT", g, "ada", int(KIM.max()), "suzulen", say, "hamdan", ham, "kenar", int(var.sum()), "kaplama", round(float(K.mean()), 3), flush=True)

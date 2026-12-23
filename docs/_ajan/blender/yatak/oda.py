@@ -111,9 +111,9 @@ def pencere_():
         for y, zy, ay in YY:
             for x, zx, ax in XX: V.append((x, y, .036+min(zy, zx)+.0095*ax*ay))
         m = len(XX); F = [(j*m+i, j*m+i+1, (j+1)*m+i+1, (j+1)*m+i) for j in range(len(YY)-1) for i in range(m-1)]; o = agdan(V, F, PET, None, eksen=0, ad="petek"); keskin(o, 60)
-        K((.90, .56, .018), (0, 0, -.034), PET, pah=.005); [K((.0075, .014, .058), (-.432+i*.0288, .274, .001), PET, pah=.0025, seg=2) for i in range(31)]; [K((.012, .552, .070), (s*.449, 0, .0), PET, pah=.004) for s in (-1, 1)]; K((.88, .010, .010), (0, .262, .030), PET, pah=.003)
+        K((.90, .56, .018), (0, 0, -.034), PET, pah=.005); [K((.0075, .014, .058), (-.432+i*.0288, .274, .001), PET, pah=.0025, seg=2) for i in range(31)]; [K((.015, .566, .083), (s*.4515, 0, .0), PET, pah=.0045) for s in (-1, 1)]; K((.88, .010, .010), (0, .262, .030), PET, pah=.003)
         [boru([(q, -.28, 0), (q, -.34, 0), (q, -.36, -.02), (q, -.47, -.02)], .0095, PET, 14) for q in (-.40, .40)]; torna([(0, -.028), (.013, -.028), (.016, -.024), (.016, .024), (.013, .028), (0, .028)], (.474, -.235, 0), KROM, (0, 0, 90), 20); torna([(0, 0), (.019, 0), (.0225, .004), (.0225, .010), (.0195, .014), (.0215, .044), (.018, .051), (0, .052)], (.500, -.235, 0), PET, (0, 0, -90), 28)
-    saksi_((-.095, 1.004, -1.765))
+    saksi_((-.142, 1.004, -1.765))      # yaprağın ucu sokak lambasının önüne taşıp kapıda anlamsız bir leke bırakıyordu
 def saksi_(p):
     """denizlikte salon bitkisi: kıvrık, damarlı yapraklar"""
     grup("esya"); rn = random.Random(12)
@@ -337,6 +337,7 @@ def zeka_kupu(p):
 RSM = lambda en=.030, k=.020: yuvar([(0, -.001), (0, .010, .002), (.0045, .013, .002), (en*.35, .014, .002), (en*.55, k, .004), (en*.85, k, .004), (en, k*.72, .003), (en, -.001)], .003)
 def duvar_():
     grup("esya")
+    with ic((-W/2, 1.79, 1.02), (0, 90, 0)): boru([(0, 0, -.004), (.0004, .0008, .012), (.0006, .0022, .0225)], .0014, KARM, 8); torna([(0, 0), (.0033, 0), (.0033, .0010), (0, .0011)], (.0006, .0022, .0222), KARM, (90, 0, 0), 12)      # sökülmüş bir çerçevenin çivisi
     with ic((W/2, 1.55, .35), (0, -90, 0)): cerceve(.526, .366, RSM(.036, .022), dz("4a3018", .50, gur=.08), (0, 0, .001)); ekr(.530, .370, "belge", (0, 0, .0055), puruz=.86)      # yazısını oyun koyar
     with ic((W/2, 1.50, 1.22), (0, -90, 0)):       # sigorta takvimi
         ekr(.30, .42, "takvim", (0, 0, .0045), bom=.004, n=10); K((.30, .42, .0016), (0, 0, .0022), dz("c9c4b4", .85), pah=.0005, seg=1); [torna([(.0070+.0011*math.cos(TAU*k/6), .0011*math.sin(TAU*k/6)) for k in range(6)], (-.130+i*.0200, .2115, .0045), KROM, (0, 0, 90), 14, kapali=True) for i in range(14)]; boru([(-.045, .214, .005), (0, .240, .005), (.045, .214, .005)], .0016, KROM, 6); torna([(0, 0), (.0045, 0), (.0045, .003), (.0020, .006), (.0020, .012), (0, .012)], (0, .239, 0), KROM, (90, 0, 0), 14)
@@ -454,6 +455,7 @@ def yer_():
             boru([tuple(q) for q in np.load(SIM+"cam_yaka.npy")], .0058, RB, 8, False, 1, kapali=True); S_ = np.load(SIM+"cam_kol.npy"); loft(S_[:-6], TS); loft(S_[-7:], RB)
     corap_((.900, 0, -1.030), (0, 25, 0), "7a8590", "a03a2c", "corap1"); corap_((1.165, 0, -.830), (0, -64, 0), "7a8590", "a03a2c", "corap2", -1.)
     grup("esya"); ayakkabi_((-.105, 0, 1.625), (0, 187, 0), 1); ayakkabi_((-.232, 0, 1.635), (0, 172, 0), -1); evrak_((.215, 0, 1.700), (-9, 180, 0))
+    with ic((-.80, .0005, -.46), (0, 101, 0)): terlik_()      # teki: yatağın altından ucu görünür
     with ic((-.75, .0095, .55), (0, 208, 0)): terlik_()      # kilimin üstünde (kilime gömülüydü), ağzı odaya dönük
 def terlik_():
     _t = sokak2.grup; sokak2.grup = lambda ad: None; e_ = sokak2.ekose; sokak2.ekose = lambda *a: kms("6e2622", "b98a78", 2, .046, .30, h3="2a1414", tuy=.18)

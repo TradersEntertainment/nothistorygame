@@ -67,15 +67,15 @@ void fragment() {
 	float b = g(p) * 0.46 + g(p * 2.2 + 3.7) * 0.25 + g(p * 4.6 + 9.1) * 0.15 + g(p * 9.7 + 1.3) * 0.09 + g(p * 19.0 + 6.1) * 0.05;
 	float bulut = smoothstep(0.41, 0.56, b);
 	float ay = max(dot(d, normalize(vec3(0.42, 1.0, -1.45))), 0.0);
-	vec3 c = mix(vec3(0.230, 0.170, 0.165), vec3(0.082, 0.120, 0.205), smoothstep(-0.02, 0.45, d.y));
+	vec3 c = mix(vec3(0.400, 0.215, 0.110), vec3(0.082, 0.120, 0.205), smoothstep(-0.02, 0.52, d.y));      // ufukta kentin sodyum parlaması
 	// bulutun ay gören kenarı ışır, ortası gölgede kalır
 	float kenar = bulut * (1.0 - smoothstep(0.50, 0.80, b));
 	vec3 bl = mix(vec3(0.150, 0.180, 0.250), vec3(0.460, 0.520, 0.650), kenar * (0.45 + 0.55 * ay));
-	c = mix(c, bl + vec3(0.110, 0.058, 0.024) * (1.0 - smoothstep(0.0, 0.40, d.y)), bulut * 0.85);
+	c = mix(c, bl + vec3(0.230, 0.110, 0.036) * (1.0 - smoothstep(0.0, 0.55, d.y)), bulut * 0.85);
 	vec2 q = d.xz / (d.y + 1.2) * 150.0;
 	vec2 iq = floor(q);
-	float yl = step(0.968, h(iq)) * smoothstep(0.10 + 0.16 * h(iq + 5.3), 0.02, length(fract(q) - 0.5 - (vec2(h(iq + 3.1), h(iq + 7.7)) - 0.5) * 0.5));
-	c += vec3(1.3, 1.5, 1.9) * yl * h(iq + 1.9) * (1.0 - bulut) * smoothstep(0.10, 0.40, d.y);
+	float yl = step(0.968, h(iq)) * smoothstep(0.07 + 0.10 * h(iq + 5.3), 0.02, length(fract(q) - 0.5 - (vec2(h(iq + 3.1), h(iq + 7.7)) - 0.5) * 0.5));
+	c += vec3(1.3, 1.5, 1.9) * yl * h(iq + 1.9) * (1.0 - bulut) * (1.0 - bulut) * (1.0 - bulut) * smoothstep(0.10, 0.40, d.y);
 	c += vec3(0.10, 0.12, 0.17) * pow(ay, 60.0) + vec3(0.9, 0.95, 1.05) * smoothstep(0.99985, 0.99990, ay) * (1.0 - 0.6 * bulut);
 	ALBEDO = c * parlak;
 }
@@ -96,19 +96,18 @@ vec3 pano(vec3 r, float lod) { return textureLod(yansi, vec2(atan(r.x, -r.z) * 0
 void fragment() {
 	float su = step(0.5, UV.x);
 	vec3 n0 = FRONT_FACING ? NORMAL : -NORMAL;
-	float nv = clamp(dot(n0, VIEW), 0.0, 1.0);
-	float kiyi = smoothstep(0.02, 0.22, nv);      // kenar dokusunda bakış açısı üçgenin dışına taşıyor: ışıltı nokta nokta kırılıyordu
-	float f = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * mix(0.55, 1.0, kiyi);
+	float nv = clamp(dot(n0, VIEW), 0.12, 1.0);      // kenar dokusunda bakış açısı üçgenin dışına taşıyor: ışıltı nokta nokta kırılıyordu
+	float f = 0.04 + 0.40 * pow(1.0 - nv, 5.0);      // kenar, aydınlık duvarın önünde koyu kalsın: bardağın biçimi oradan okunur
 	vec3 r = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, n0), 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(n0, 0.0)).xyz);
 	vec3 s = min(pano(r, 1.2), vec3(0.9)) * f;
 	vec3 l = normalize(telefon_yer - dn);
-	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.62 * pow(1.0 - nv, 2.2) * kiyi);
+	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.30 * pow(1.0 - nv, 2.6));
 	// suyun içinden geçen ışık ters döner: karşı yanın görüntüsü, kenarda koyu halka
 	vec3 k = refract(-v, n, 0.75);
 	vec3 ic = min(pano(normalize(vec3(-k.x, k.y, -k.z)), 4.0), vec3(0.6)) * 0.045 + telefon * 0.10 * max(dot(-n, l), 0.0);
-	float koyu = mix(0.03 + 0.30 * pow(1.0 - nv, 2.5), 0.05 + 0.22 * pow(1.0 - nv, 1.8), su);
+	float koyu = mix(0.03 + 0.42 * pow(1.0 - nv, 3.0), 0.05 + 0.26 * pow(1.0 - nv, 1.8), su);
 	ALBEDO = s + ic * su * (FRONT_FACING ? 1.0 : 0.0);
 	ALPHA = FRONT_FACING ? koyu : koyu * 0.45;
 }
@@ -229,8 +228,8 @@ static func _ton() -> ImageTexture3D:
 				c = c.lerp(Vector3(1.12, 0.94, 1.12) * c.dot(Vector3(0.30, 0.60, 0.10)), 0.36 * kz)
 				# ayın vurduğu beyaz kâğıt beyazı değil, buz mavisi (AgX parlakta rengi yiyordu)
 				# ayın vurduğu parke güneş vurmuş gibi saman sarısına kaçıyordu: açık, solgun sarı soğur
-				var ml := smoothstep(0.72, 0.84, c.y / maxf(c.x, 0.001)) * smoothstep(0.0, 0.06, c.x - c.z) * smoothstep(0.18, 0.40, u)
-				c = c.lerp(Vector3(0.88, 1.0, 1.18) * c.dot(Vector3(0.2126, 0.7152, 0.0722)), 0.55 * ml)
+				var ml := smoothstep(0.72, 0.84, c.y / maxf(c.x, 0.001)) * smoothstep(0.0, 0.06, c.x - c.z) * smoothstep(0.18, 0.40, u) * (1.0 - smoothstep(0.60, 0.76, u))      # karşıdaki yanan pencere sıcak kalır
+				c = c.lerp(Vector3(0.88, 1.0, 1.18) * c.dot(Vector3(0.2126, 0.7152, 0.0722)), 0.80 * ml)
 				var sg := smoothstep(0.24, 0.62, u) * smoothstep(-0.08, 0.03, c.z - c.x) * (1.0 - w)
 				c *= Vector3.ONE.lerp(Vector3(0.84, 0.95, 1.05), sg)
 				var a := Vector3(0.031, 0.043, 0.068) * (1.0 - smoothstep(0.0, 0.27, u))
@@ -305,7 +304,7 @@ static func giydir(b: Bedroom) -> void:
 		mi.mesh = MM.ag("yatak", ad)
 		# Mat boya ve kumaş panoramayı ancak belli belirsiz taşır: duvarda kaynağı görünmeyen parıltı, ceketin eteğinde beyaz pus kalıyordu
 		var sk := sec.duplicate()
-		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.09}.get(ad, 0.9))
+		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.06}.get(ad, 0.9))
 		# Koyu parke ve ahşap gölgede zifiri kalıyor, açık duvar aynı dolguyla düzleşiyordu: dolgu yüzeye göre
 		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 1.9}.get(ad, 1.25))
 		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
@@ -474,7 +473,7 @@ static func giydir(b: Bedroom) -> void:
 ## Pencereden görünen sokak saat 03.00'te: gölgelendirici, ağ ve lamba yerleri ortak (sokak_model.gd değişmez); yalnız bu odanın örneğinde
 ## cephe ve kaldırımın pişmiş ışığı kısılır, sokak lambaları sodyum sarısına döner ve zayıflar.
 static func _gece(s: Node3D) -> void:
-	var g := float(OS.get_environment("YSOKAK")) if OS.has_environment("YSOKAK") else 0.42
+	var g := float(OS.get_environment("YSOKAK")) if OS.has_environment("YSOKAK") else 0.60
 	var bak := {}
 	for mi: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		var m := mi.material_override as ShaderMaterial
