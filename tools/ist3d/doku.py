@@ -92,7 +92,7 @@ y = f"{T}/p5/devir/ist3d/p5/cikti/duman.json"
 if os.path.exists(y):
     # P6 ton payı: akşam dumanı kiremit, gece dumanı lacivert okunuyordu (iki kör eleştirmen, 22:25). Yalnız P5'in o satırları DEĞİŞMEDİYSE uygulanır.
     d = json.load(open(y))
-    for kip, eski, isik, golge in ((("gunduz_duman", [1.0695, 0.9049, 0.7306], [0.97, 0.89, 0.79], [0.176, 0.170, 0.164]), "aksam", [1.0, 0.52, 0.33], [1.15, 0.72, 0.46], [0.130, 0.112, 0.128]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
+    for kip, eski, isik, golge in ((("gunduz_duman", [1.0695, 0.9049, 0.7306], [0.97, 0.89, 0.79], [0.176, 0.170, 0.164]), "aksam", [1.0, 0.52, 0.33], [0.80, 0.60, 0.50], [0.130, 0.116, 0.134]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
         if d["gun"][kip]["isik"] == eski:
             d["gun"][kip].update(isik=isik, golge=golge)
             print("duman", kip, "satırı P6'nın")
