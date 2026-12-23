@@ -26,6 +26,8 @@ uniform vec3 gun_yon = vec3(0.34, 0.74, -0.58);      // güneşe (gece aya) doğ
 uniform float golgeli = 1.0;
 uniform float golge_m = 45.0;        // güneş gölgesinin bittiği uzaklık: ötesinde pişmiş örtme güneşi de keser
 uniform float acik_gece = 0.0;       // 1: çevresinde sokak ışığı olmayan açık yer (deniz ortası): gece göz gölgeye bu kadar açılmaz, taş ay ışığında soğur
+uniform vec4 ces_alan = vec4(0.0);  // P14 ev çeşnisi: atlasta v aralığı (x–y), güç (z), 1 = kiremit (w). Aynı ev kalıbı her yerde aynı sıva ve damla durmasın
+varying vec3 ces_;                   // 1 = ev, iki rastgele sayı (evin dünyadaki yerinden)
 uniform float toz = 0.0;             // P14: yatay taş yüzde derz oyuk kalmaz, kum ve toprak doldurur (taş atlaslarında 1; ahşap, kiremit ve gözlerde 0)
 uniform float kandil = 0.0;          // 0 gündüz, 1 gece: yalnız cam (pürüz < 0,3) ışır
 uniform vec3 kandil_renk = vec3(1.0, 0.56, 0.26);
@@ -85,6 +87,14 @@ void vertex() {
 	duv_is = 1.0;
 #ifdef UZAK
 	ince_ = vec4(dot(VERTEX, normalize(vec3(NORMAL.z, 0.0, -NORMAL.x) + vec3(1e-5, 0.0, 0.0))), VERTEX.y, COLOR.g, floor(COLOR.b * 4.0 + 0.5));
+#endif
+	ces_ = vec3(0.0);
+#if !defined(KESIK) && !defined(KAYA)
+	if (UV2.y > 4.0) {      // mimari.py ev damgası
+		UV2.y -= 8.0;
+		vec2 yr_ = floor(MODEL_MATRIX[3].xz * 2.0 + 0.5);
+		ces_ = vec3(1.0, fract(sin(dot(yr_, vec2(12.9898, 78.233))) * 4375.85453), fract(sin(dot(yr_, vec2(39.346, 11.135))) * 2873.1473));
+	}
 #endif
 #ifndef KESIK
 	float kk = floor(UV2.x / 8.0 + 0.5);      // mimari.py damgası: parçanın ait olduğu duvarın yönü (1..16, 22,5° adım)
@@ -224,6 +234,13 @@ void fragment() {
 		vec2 uvd = vec2(ince_.x * 0.125, yb.x - mod(ince_.y + 4.0 * yb.y, yb.y) * 0.125);
 		vec3 oran = textureGrad(ince_doku, uvd, gx, gy).rgb / max(textureLod(ince_doku, uvd, 5.0).rgb, vec3(0.02));
 		a *= mix(vec3(1.0), clamp(pow(oran, vec3(1.3)), vec3(0.30), vec3(1.8)), ince_.z * (1.0 - smoothstep(4.1, 5.6, sev)));
+	}
+#endif
+#if !defined(KESIK) && !defined(KAYA)
+	if (ces_.x > 0.5 && UV.y > ces_alan.x && UV.y < ces_alan.y) {
+		vec3 cm_ = ces_alan.w > 0.5 ? mix(vec3(0.62, 0.66, 0.72), vec3(1.16, 1.06, 0.96), ces_.y) * mix(vec3(1.08, 0.98, 0.86), vec3(0.94, 1.03, 1.12), ces_.z)
+			: (ces_.y < 0.22 ? vec3(1.10, 0.90, 0.84) : ces_.y < 0.44 ? vec3(1.0) : ces_.y < 0.66 ? vec3(1.06, 1.08, 1.20) : ces_.y < 0.82 ? vec3(0.92, 0.99, 0.98) : vec3(1.00, 0.90, 0.76)) * mix(0.88, 1.08, ces_.z);
+		a *= mix(vec3(1.0), cm_, ces_alan.z);
 	}
 #endif
 	float mes = length(VERTEX);

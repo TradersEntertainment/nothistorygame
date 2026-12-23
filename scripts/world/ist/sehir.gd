@@ -15,6 +15,7 @@ extends Node3D
 
 const DIR := "res://scripts/world/ist/"
 const SemtKur := preload("res://scripts/world/ist/semt/semt_kur.gd")
+const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const SURKULE := preload("res://scripts/world/ist/sur_kule.gd")
@@ -1495,6 +1496,22 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	LoadingScreen.nabiz("basamak_ag")
 	var t2 := Time.get_ticks_msec()
 	s._sehir_dokusu_v2()
+## enabled ve v2 oturum boyunca açık kalıyordu: aynı eski dünya bölümü, önce v2'li bölüm oynandıysa başka evlerle (ve başka
+## çarpışmayla) kuruluyordu. Onları v2 şehri açar, o ağaçtan çıkınca kapanır: her bölüm tek başına açıldığı gibi kurulur (kanca-1b-8).
+var _v2_benim := false
+
+func _enter_tree() -> void:
+	if _v2_benim:
+		v2 = true
+		enabled = true
+
+
+func _exit_tree() -> void:
+	if _v2_benim and active == self:
+		v2 = false
+		enabled = false
+
+
 	LoadingScreen.nabiz("sehir_dokusu_v2")
 	var t3 := Time.get_ticks_msec()
 	s._on_pisir()
@@ -1502,6 +1519,7 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	var t4 := Time.get_ticks_msec()
 	print("ISTONPISIR ms=%d adet=%d kursun=%d" % [t4 - t3, s.stats.get("on_pisir_n", 0), s.stats.get("kursun_n", 0)])
 	print(GModel.ozet(int(s.stats.get("gm_eslenen", 0))) + " kimlik=" + ",".join(s.stats.get("gm_ids", [])))
+	s._v2_benim = true
 	t3 = t4
 	SemtKur.kur(s, CityLife.chapter_of(dunya))          # SEMT kancası: bayraklar kapalıyken hiçbir şey kurmaz
 	s._parcalar_bagla(dunya, gece_)
@@ -3813,8 +3831,9 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			for xf: Transform3D in g2[ck][key]:
 				var lx := Transform3D(xf.basis, xf.origin - cen)
 				for si in m2.get_surface_count():
-					st.append_from(m2, si, lx)
+					st.append_from(mt, si, lx)
 				any = true
+	var ton := SemtTon.acik()
 		if not any:
 			continue
 		var mi := MeshInstance3D.new()
@@ -3834,6 +3853,7 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			LoadingScreen.nabiz("sehir_3517")
 			if _mergeable(key) or IstEvModel.model_mi(key):
 				continue
+				var mt := SemtTon.ag(m2, xf.origin) if ton and key != "kaide" else m2
 			var m1 := _mesh_for(key, 1)
 			if m1 == null:
 				continue
@@ -3879,7 +3899,7 @@ func _merge_groups(groups: Dictionary, lod: int, cen: Vector3) -> MeshInstance3D
 				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
 				by_mat[mk] = [nst, sm]
 			for xf: Transform3D in groups[key]:
-				(by_mat[mk][0] as SurfaceTool).append_from(m, si, Transform3D(xf.basis, xf.origin - cen))
+				(by_mat[mk][0] as SurfaceTool).append_from(SemtTon.ag(m, xf.origin) if ton and key.begins_with("ev|") else m, si, Transform3D(xf.basis, xf.origin - cen))
 	if by_mat.is_empty():
 		return null
 	var am := ArrayMesh.new()
@@ -3893,6 +3913,7 @@ func _merge_groups(groups: Dictionary, lod: int, cen: Vector3) -> MeshInstance3D
 	mi.set_meta("no_walk", true)
 	add_child(mi)
 	return mi
+	var ton := v2 and SemtTon.acik()
 
 
 static var _mkeys := {}

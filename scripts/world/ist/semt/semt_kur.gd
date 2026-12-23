@@ -42,13 +42,18 @@ static func ozeller() -> Array:
 	var o: Array = []
 	for f: String in Bayrak.dosyalar(["ozel_"]):
 		var s := load(Bayrak.KLASOR + f + ".gd") as GDScript
-		if s == null:
+		# Ayrıştırılamayan ya da kur'u olmayan dosya döngüyü yarıda kesmesin: yalnız kendi semti eksik kalır, hata yazılır
+		if s == null or not s.can_instantiate():
 			push_error("SEMT OZEL YUKLENMEDI " + f)
 			continue
 		var c := s.get_script_constant_map()
 		o.append({"ad": f, "semt": String(c.get("SEMT", f.trim_prefix("ozel_"))), "parca": c.get("PARCA", []), "bolum": c.get("BOLUM", []), "gizle": c.get("GIZLE", []),
 			"dunya": String(c.get("DUNYA", "v2")), "arsa": bool(c.get("ARSA", false)), "betik": s})
 	return o
+
+
+static func _kuru_var(b: GDScript) -> bool:
+	return b.get_script_method_list().any(func(m: Dictionary) -> bool: return m["name"] == "kur")
 
 
 ## Tarih anahtarı: 22 Nisan'dan önce Haliç'te donanma ve kızak yok (IstOrdugah.tarih; Landmarks1453.fleet_in_horn ile aynı gün)
@@ -120,6 +125,9 @@ static func kur(sehir: Node3D, bolum := "") -> void:
 	for o: Dictionary in ozeller():
 		if o["dunya"] != "v2" or not Bayrak.acik(o["semt"]) or not bolum_uygun(o["bolum"], bolum) or (o["arsa"] and not Bayrak.arsa_acik()):
 			continue
+		if not _kuru_var(o["betik"]):
+			push_error("SEMT OZEL kur() yok " + String(o["ad"]))
+			continue
 		if Kit.eksik(o["semt"], o["parca"]) != "":
 			continue
 		var k := Node3D.new()
@@ -142,8 +150,16 @@ static func gizle(id: String) -> void:
 		_gizle_simdi(IstSehir.active, id)
 
 
+## dunya.gd'nin kendi düğümleri (şehir öğesi değil): gizle("ufuk"), gizle("kiz_kulesi"). Çarpışmaları kalır
+const DUNYA_DUGUM := {"ufuk": "Ufuk", "kiz_kulesi": "KizKulesi"}
+
 static func _gizle_simdi(sehir: Node3D, id: String) -> void:
 	var bulundu := false
+	if DUNYA_DUGUM.has(id) and sehir.get_parent() != null:
+		var d := sehir.get_parent().get_node_or_null(NodePath(DUNYA_DUGUM[id]))
+		if d != null:
+			cizimi_kapat(d)
+			return
 	for it: Dictionary in sehir.get("items"):
 		if String(it["id"]) == id:
 			bulundu = true

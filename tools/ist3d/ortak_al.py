@@ -24,8 +24,8 @@ PAKET = {
     "p14": {"aile": "p12", "haric": ["galata_bag"]},
     "p17": {"aile": "p12", "haric": []},
     "p9": {"aile": "bitki", "haric": []},
-    "p4": {"aile": "ist3d", "haric": []},
-    "p5": {"aile": "ist3d", "haric": []},
+    "p4": {"aile": "ist3d", "haric": [], "haric_on": ["ev31_"]},
+    "p5": {"aile": "ist3d", "haric": [], "yalniz": r"esya_(araba|bez|cali|cuval|kup|sepet|ot|tas|tahta|teker|kiris|cakil)_"},
     "p15": {"aile": "ist3d", "haric": []},
     "p16": {"aile": "ist3d", "haric": []},
 }
@@ -173,7 +173,8 @@ def main():
             adlar = sorted({re.sub(r"_(k\d|g)\.i3d$", "", f) for f in os.listdir(ck) if f.endswith(".i3d")})
         else:
             adlar = sorted(f[:-4] for f in os.listdir(ck) if f.endswith(".glb"))
-        sec = [x for x in adlar if (x in istenen if istenen else x not in PAKET[p]["haric"])]
+        sec = [x for x in adlar if (x in istenen if istenen else x not in PAKET[p]["haric"] and not x.startswith(tuple(PAKET[p].get("haric_on", ["\0"])))
+               and (not PAKET[p].get("yalniz") or re.match(PAKET[p]["yalniz"], x)))]
         if aile == "bitki" and istenen:
             sec = [x for x in adlar if x in istenen or any(i.startswith(x + "_") for i in istenen)]
         print("%s %s %s: %d parça%s" % (p, kayit, sinif(t), len(sec), " → " + " ".join(sec) if a.yalniz_liste else ""))
@@ -194,7 +195,7 @@ def main():
             plan.append(q)
         g = t + "/arac/godot/"
         if p in ("p12", "p14"):
-            for f in (["p12.gdshaderinc", "p12.gdshader", "p12_uzak.gdshader"] + (["p12_kesik.gdshader", "p12_kaya.gdshader"] if p == "p12" else ["p14_delik.gdshader"])):
+            for f in (["p12.gdshaderinc", "p12.gdshader", "p12_uzak.gdshader"] + (["p12_kesik.gdshader", "p12_kaya.gdshader"] if p == "p12" else ["p14_delik.gdshader", "p14_golge.gdshader"])):
                 golge(g + f, hedef + "/" + f, p)
             for f in sorted(os.listdir(ck)):
                 if f.endswith(".webp"):
@@ -204,6 +205,8 @@ def main():
                 if gd.endswith("_uzak.gdshader"):
                     m["doku"]["ince_doku"] = "p12/p12_a_renk.webp"
                 S["malzeme"][ad] = m
+            if p == "p14":      # temas gölgesi: dokusuz çarpma katmanı (COLOR.r koyuluk); kat 4 = parıltı açıkken
+                S["malzeme"]["p14_s"] = {"golgelendirici": "p14/p14_golge.gdshader", "doku": {}}
         elif p == "p9":
             golge(ck + "/ist_bitki.gdshader", hedef + "/ist_bitki.gdshader", p)
             for f in ("bitki_renk.jpg", "bitki_nrm.png"):
