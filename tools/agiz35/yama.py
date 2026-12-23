@@ -550,6 +550,13 @@ def kur(ad, m, ay, ornek):
     ten = np.median(im[(Kesim2(ay, S, T_)) & ~mas & ok], axis=0) if not ay.get("ten") else boya.lin(ay["ten"])
     bilgi["ten"] = ten
     bilgi["halka"] = (hu, yer[hs][:, :2])
+    if ay.get("halka_esle"):                                   # halkanın gövdedeki gerçek rengi (gövde üçgenlerinin kendi UV'siyle, iki köşe arasında 8 nokta)
+        ua, ub = UV2[lp][hs[:-1]], UV2[lp][hs[1:]]
+        w8 = np.arange(8)[None, :, None] / 8.0
+        yk = np.linalg.norm(ub - ua, axis=1) < 0.06             # doku dikişini aşan kenarda ara nokta alınmaz
+        uvh = np.where(yk[:, None, None], ua[:, None] * (1 - w8) + ub[:, None] * w8, ua[:, None])
+        uh = hu[:-1, None] + (hu[1:] - hu[:-1])[:, None] * w8[..., 0]
+        bilgi["halka_renk"] = (np.append(uh.ravel(), hu[-1]), np.concatenate([boya.doku_oku(tex, uvh.reshape(-1, 2)), boya.doku_oku(tex, UV2[lp][:1])]))
     alan = boya.ten_alani(ay, im, ok, mas, S, T_, yari, ten)
     gs = np.concatenate([A.dis[None, :, 0], R0[:, :, 0]], 0); gt = np.concatenate([A.dis[None, :, 1], R0[:, :, 1]], 0)
     gs = np.concatenate([gs, gs[-1:]], 0); gt = np.concatenate([gt, gt[-1:]], 0)

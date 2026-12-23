@@ -62,6 +62,13 @@ def doldur(im, gec):
     return d
 
 
+def doku_oku(tex, uv):
+    """Dokunun UV'deki rengi (doğrusal, çift doğrusal örnek)"""
+    from scipy.ndimage import map_coordinates
+    T = lin(np.asarray(tex).astype(float)); th, tw = T.shape[:2]
+    return np.stack([map_coordinates(T[..., k], [uv[:, 1] % 1.0 * th - 0.5, uv[:, 0] % 1.0 * tw - 0.5], order=1, mode="nearest") for k in range(3)], -1)
+
+
 def onden(yz, UV, tex, yari=0.05, n=512):
     """Eski yüzün önden dik renk görüntüsü (doğrusal, (n,n,3)); satır t artan"""
     t = np.asarray(tex).astype(float)
@@ -291,6 +298,20 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     # eski dokunun üçgen lekeleri dudağın çevresinde yumuşar; halkaya doğru özgün dokuya döner (sınırda ton farkı yok)
     ky = smooth(0.0, sv[1 + KD] * 0.45, v)[..., None]
     ten = ten * (1 - ky) + ornekle(alan[1], yari, s, t) * ky
+    if ay.get("halka_esle"):
+        # [satır payı, burun yarı eni, açı aralığı]: önden izdüşüm burun kanadı ile yanağın kıvrımında yanlış noktayı okuyor, halka gövdeden koyu
+        # ya da açık kalıp köşeli bir yama kenarı veriyordu. Halka gövdenin gerçek rengini alır, fark içeriye söner (burnun arkasında uygulanmaz)
+        from scipy.ndimage import gaussian_filter1d
+        h_, b_ = ay["halka_esle"][:2]; uh, rh = bilgi["halka_renk"]
+        i0 = int(np.argmin(np.abs(v[:, 0])))
+        fk = np.stack([np.interp(u[i0], uh, rh[:, k]) for k in range(3)], -1) - ten[i0]
+        fk = gaussian_filter1d(fk, 1.2, axis=0, mode="wrap")
+        if b_ > 0:
+            fk = fk * np.where(t[i0] > 0, smooth(b_ * 0.85, b_ * 1.15, np.abs(s[i0])), 1.0)[:, None]
+        if len(ay["halka_esle"]) > 2:                     # [başı, sonu] derece: gövdenin doku adası kenarı dolgu rengi taşıyorsa orası dışarıda kalır
+            a0, a1 = ay["halka_esle"][2]; ac = np.degrees(np.arctan2(t[i0], s[i0])) % 360
+            fk = fk * (smooth(a0 - 8, a0 + 8, ac) * (1 - smooth(a1 - 8, a1 + 8, ac)))[:, None]
+        ten = np.clip(ten + fk[None] * ((1 - smooth(0.0, sv[1 + KD] * h_, v)) ** 1.5)[..., None], 0, 1)
     if ay.get("orta_sil"):                                # [yarı en, v0, v1] (u payı): eski bıyıktan kalan dar koyu çizgi üst dudağın ortasında çentik okunuyordu;
         h_, v0, v1 = ay["orta_sil"]                       # orta sütunlar iki yanındaki renge eşitlenir
         yak = [ten[:, int(np.argmin(np.abs(u[0] - (0.25 + k * h_ * 1.6))))][:, None] for k in (-1, 1)]
