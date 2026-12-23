@@ -3302,7 +3302,7 @@ static var YEN_IMZA0 := OS.has_environment("GDERI_YENIMZA0")
 
 
 static func yen_acik(a: String) -> bool:
-	return YEN_SARK.has(a) and not OS.has_environment("GDERI_YENSARK0")
+	return YEN_SARK.has(a) and not _o44_yensark0
 
 
 ## Kemikler (iskelet örneğe özgü) ve bağlar (Skin paylaşımlı: model ve ağ başına bir kez kopyalanır, _kucuk_iskelet gibi).
@@ -4056,7 +4056,7 @@ func _yen_hucre_bos(ys: Dictionary, Bo: Basis, o: Vector3, orn: Array[Vector3], 
 ## Bu karenin yay adımının (hedef 0, _yen_adim ile aynı) dokunduğu hücre aralığı: φ, adım sonu ve hedef hücrelerini kapsar.
 ## Aralık YEN_DURGUN_ACI'dan genişse (ya da ilk karede) boş aralık (-1): kısa yol denenmez
 func _yen_durgun(ys: Dictionary, dt: float) -> Vector2i:
-	if bool(ys["ilk"]) or OS.has_environment("GDERI_YENDURGUN0"):
+	if bool(ys["ilk"]) or _o44_yendurgun0:
 		return Vector2i(-1, -1)
 	var phi: float = ys["phi"]
 	var v: float = ys["v"]
@@ -5757,7 +5757,7 @@ func _kol_uzat() -> void:
 ## Geçici kol uzaması (eşya kolun eriminin dışında): kalıcı KOL_UZUN üstüne u kat, yalnız kemik konumlarıyla
 func _kol_konum(z: Dictionary, u: float) -> void:
 	var y := skel.get_bone_name(z["kem"][0]).substr(0, 2)
-	var k := (1.0 if OS.has_environment("GDERI_KOL0") else _kol_k) * u
+	var k := (1.0 if _o44_kol0 else _kol_k) * u
 	for nm in ["UpperarmTwist02", "Forearm", "ForearmTwist02", "Hand"]:
 		var bi := skel.find_bone(y + nm)
 		if bi >= 0:
@@ -6588,6 +6588,28 @@ static func _maske_kapat(mk: PackedByteArray) -> void:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Kare sonu: aktarım ve karışım
 
+
+## HIZ 44: her karede sorulan ortam anahtarları bir kez okunur (OS.has_environment çağrısı ~0,2 µs, her seferinde sistem sorgusu)
+static var _o44_kavrama0 := OS.has_environment("GDERI_KAVRAMA0")
+static var _o44_binis0 := OS.has_environment("GDERI_BINIS0")
+static var _o44_jestsapma0 := OS.has_environment("GDERI_JESTSAPMA0")
+static var _o44_diz0 := OS.has_environment("GDERI_DIZ0")
+static var _o44_sarkik0 := OS.has_environment("GDERI_SARKIK0")
+static var _o44_sark0 := OS.has_environment("GDERI_SARK0")
+static var _o44_buriz := OS.has_environment("BURIZ")
+static var _o44_jwyum0 := OS.has_environment("GDERI_JWYUM0")
+static var _o44_dizgin_ik0 := OS.has_environment("GDERI_DIZGIN_IK0")
+static var _o44_ideal0 := OS.has_environment("GDERI_IDEAL0")
+static var _o44_dinlen0 := OS.has_environment("GDERI_DINLEN0")
+static var _o44_goster_alt := OS.has_environment("GDERI_GOSTER_ALT")
+static var _o44_burulma0 := OS.has_environment("GDERI_BURULMA0")
+static var _o44_kalas0 := OS.has_environment("GDERI_KALAS0")
+static var _o44_kalcasalin0 := OS.has_environment("GDERI_KALCASALIN0")
+static var _o44_kol0 := OS.has_environment("GDERI_KOL0")
+static var _o44_yensark0 := OS.has_environment("GDERI_YENSARK0")
+static var _o44_yendurgun0 := OS.has_environment("GDERI_YENDURGUN0")
+static var _o44_sark_u := float(OS.get_environment("GDERI_SARK_U")) if OS.get_environment("GDERI_SARK_U") != "" else SARK_UYLUK
+
 var _son_kare := -1
 static var _yakin_konus := OS.get_environment("YAKINKONUS") if OS.has_environment("YAKINKARE") else ""     # son aktarımın karesi (KAVRAMAAUDIT yalnız o aktarımda yazılmış kabzayı ölçer)
 
@@ -7401,7 +7423,7 @@ func _son_ic() -> void:
 		var piv: Array = z["piv"]
 		var d: Array = z["d"]
 		var r0: Quaternion = (piv[0] as Node3D).quaternion.normalized()
-		if z["tur"] == "kol" and not OS.has_environment("GDERI_KAVRAMA0"):
+		if z["tur"] == "kol" and not _o44_kavrama0:
 			# G27 (G25b: Büro konukları A-pozunda): bebeğin kolu iri gövdesinden dinlenmede arm_rest_z kadar açık durur;
 			# modelin gövdesi ince, aynı açı modelde kolları yana açıyordu. Dinlenme açıklığı aktarımda geri alınır.
 			r0 = Quaternion(Vector3.BACK, rig.arm_rest_z * KOL_KAPA * (1.0 if z["yan"] == "l" else -1.0)) * r0
@@ -7718,7 +7740,7 @@ func _son_ic() -> void:
 				+ Vector2(0.0, float(JEST_AVUC.get(ad, 0.0))) * (smoothstep(0.0, 1.0, jw) if _kalkik else jek_w)
 			if not _fx3a0:
 				jek.y = minf(jek.y, JEST_AVUC_EN)
-			if rig.activity == "ride" and kv_dizgin_ok(z) and not OS.has_environment("GDERI_BINIS0"):
+			if rig.activity == "ride" and kv_dizgin_ok(z) and not _o44_binis0:
 				# Binici (dizgin elde): bilek düz, ön kol içe döner (üst kol kendi ekseninde): eller eğerin önünde yaklaşır
 				jw = 1.0
 				jek = Vector2(BINIS_BURULMA, 0.0)
@@ -7730,7 +7752,7 @@ func _son_ic() -> void:
 				g0 = jtq * g0
 				g1 = jtq * g1
 				g2 = Quaternion((g1 * (z["off2"] as Vector3)).normalized(), jek.y * jyon) * jtq * g2
-				if jw_konus > 0.0 and not OS.has_environment("GDERI_JESTSAPMA0"):
+				if jw_konus > 0.0 and not _o44_jestsapma0:
 					g2 = g2 * _jest_sapma(z, jw_konus)
 		# W19M onarım (G34 bölgesi, tek dokunuş: `or _bacak_kuyruk`): kilit kalkınca bacak katman 1'e inene dek IK'da kalır
 		elif piv[2] != null and (cokus > 0.02 or absf(rig.body.position.y) > 0.01 or rig.activity != "" or rig.lock > 0 or rig.yuruyor \
@@ -7738,7 +7760,7 @@ func _son_ic() -> void:
 			var ank: Node3D = piv[2]
 			var tw := ank.global_transform * Vector3(0, -RIG_TABAN, 0)
 			hdf = skel_inv * tw + Vector3(0, ayak_taban(z["kem"][2]) if z["tur"] == "bacak" else _ayak_taban, 0)
-			if z["tur"] == "bacak" and cokus > 0.3 and not OS.has_environment("GDERI_DIZ0"):
+			if z["tur"] == "bacak" and cokus > 0.3 and not _o44_diz0:
 				# 0.99.140: oturuşta diz bebeğin dizinin yönünde. Bağdaşta bebeğin bileği modelin kalçasının dibine düşüyordu
 				# (modelin uyluğu uzun, baldırı uyluğundan da uzun): iki kemikli çözüm dizi kalçanın arkasına ve havaya atıyor,
 				# kaftan arkaya gerilip Tripo'nun kara boyadığı iç yüzü açılıyordu (17e ders karesi). Bağdaşta ayak, bebeğin uyluk
@@ -7961,9 +7983,9 @@ const SARK_UYLUK := 1.0           # uyluğun diz ucundaki bükülme kemiği de s
 var _sarkik := false
 
 func _baldir_sarkit(k: float) -> void:
-	if OS.has_environment("GDERI_SARKIK0"):
+	if _o44_sarkik0:
 		k = 0.0
-	var ku := float(OS.get_environment("GDERI_SARK_U")) if OS.get_environment("GDERI_SARK_U") != "" else SARK_UYLUK
+	var ku := _o44_sark_u
 	var adlar: Array = []
 	for yan in ["L_", "R_"]:
 		for nm in SARK_KEMIK:
@@ -8270,7 +8292,7 @@ func _kol_sark(katman1: bool) -> void:
 		_kol_sark3(katman1)
 		return
 	# Gövde tepkisi (eğilme, baş sallama) kolları tutmaz: Halil eğilirken kolları yana açılıyordu (17e 04, 19)
-	if rig.lock - rig.emote_govde > 0 or rig.activity != "" or rig.tuck_l or rig._held_read or OS.has_environment("GDERI_SARK0"):
+	if rig.lock - rig.emote_govde > 0 or rig.activity != "" or rig.tuck_l or rig._held_read or _o44_sark0:
 		return
 	var skel_inv := skel.global_transform.affine_inverse()
 	var down := -(skel_inv.basis * rig.body.global_basis.y).normalized()
@@ -12956,7 +12978,7 @@ func _burulma(i: int, p := -2) -> float:
 func _burulma_denetle(ad_k: String) -> void:
 	if katman() != 2 or _seyrek != 1 or not kisi.is_visible_in_tree():
 		return
-	var iz := OS.has_environment("BURIZ")
+	var iz := _o44_buriz
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol":
 			continue
@@ -13144,7 +13166,7 @@ var _jw_yum := {}
 ## Konuşma jesti ağırlığını el yönelimi için zamanla sınırlar (GDERI_JWYUM0=1 eskisi: ham ağırlık). Zincir 0,5 sn'den
 ## uzun işlenmediyse (katman 1, eşya) hedefe atlar.
 func _jw_yumusat(yan: String, h: float) -> float:
-	if OS.has_environment("GDERI_JWYUM0"):
+	if _o44_jwyum0:
 		return h
 	var t: float = rig._t
 	var d: Array = _jw_yum.get(yan, [])
@@ -13414,7 +13436,7 @@ func _dizgin_orta(h: Horse) -> Vector3:
 func _dizgin_hedef(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var h := kisi.get_parent() as Horse
 	var b: Dictionary = z.get("kv_b", {})
-	if h == null or b.is_empty() or OS.has_environment("GDERI_DIZGIN_IK0"):
+	if h == null or b.is_empty() or _o44_dizgin_ik0:
 		return []
 	var orta := _dizgin_orta(h)
 	if orta == Vector3.INF:
@@ -13554,7 +13576,7 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 	var t: Dictionary = Kavrama.TABLO[e[0]]
 	z["kv_tur"] = str(e[0])
 	# Hedef 3: eşyanın gerçek modeli (yordamsal ağ gizlenir, model aynı düğümün çocuğu)
-	if not node.has_meta("gderi_silah") and not OS.has_environment("GDERI_KAVRAMA0"):
+	if not node.has_meta("gderi_silah") and not _o44_kavrama0:
 		var mk := str(e[0])
 		if mk == "shield":
 			mk = "shield_biz" if (ad.begins_with("biz_") or ad in KALKAN_LATIN) else "shield_osm"
@@ -13662,7 +13684,7 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 			# G38: işaret tersti: bebeğin eli AŞAĞIDAYKEN (sarkık kol: duran, yürüyen mızraklı) tutuş bebeğin eline iniyor, modelin
 			# kısa kolu dümdüz gerilip (uzama 1,18) saptan 1-3 cm ayrı kalıyordu; el kalkınca ise kalkmıyordu. GDERI_IDEALYON0=1: eskisi
 			var kalk := clampf(((hdf_bebek - ideal_p) if _idealyon else (ideal_p - hdf_bebek)).dot(-asagi) / (boy * 0.5), 0.0, 1.0)
-			if kalk > 0.0 and not _hm_kur and not OS.has_environment("GDERI_IDEAL0"):
+			if kalk > 0.0 and not _hm_kur and not _o44_ideal0:
 				P = P.lerp(Geometry3D.get_closest_point_to_segment(hdf_bebek, pa, pb), kalk)
 				pole = pole * (1.0 - kalk)
 				fd = fd.lerp(fd_b, kalk).normalized()
@@ -14006,7 +14028,7 @@ func _dinlen_yumusat(node: Node3D, w: float) -> float:
 	return ws
 
 func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary) -> void:
-	if not DINLEN.has(tur) or OS.has_environment("GDERI_DINLEN0"):
+	if not DINLEN.has(tur) or _o44_dinlen0:
 		return
 	var govde := rig.body.global_basis.orthonormalized()
 	var asagi := -govde.y
@@ -14225,7 +14247,7 @@ const OKU_YAN_ALT := 0.5
 
 ## Gösterilen yaprak dış yan kenarından mı tutuluyor (GOSTER_YANDAN; okunan kartta OKU_YANDAN)
 func _goster_yan_tutus() -> bool:
-	if OS.has_environment("GDERI_GOSTER_ALT"):
+	if _o44_goster_alt:
 		return false
 	return OKU_YANDAN if rig._held_read else GOSTER_YANDAN
 
@@ -14262,7 +14284,7 @@ static func _yaprak_ustu(c: Node, m: Node) -> bool:
 
 
 func _goster_yaprak(z: Dictionary) -> Node3D:
-	if z["yan"] != "r" or OS.has_environment("GDERI_BURULMA0") or (z.get("kv_b", {}) as Dictionary).is_empty():
+	if z["yan"] != "r" or _o44_burulma0 or (z.get("kv_b", {}) as Dictionary).is_empty():
 		return null
 	var hn := rig._held
 	if hn == null or not is_instance_valid(hn) or hn.get_child_count() == 0 or not hn.is_visible_in_tree():
@@ -16760,7 +16782,7 @@ func _kalas_yer(ol: Dictionary, olc: float, on_isaret: float) -> Array:
 
 
 func _omuz_kalas() -> Node3D:
-	if not kisi.has_meta("shoulder_load") or OS.has_environment("GDERI_KALAS0"):
+	if not kisi.has_meta("shoulder_load") or _o44_kalas0:
 		return null
 	var c = kisi.get("_carried")
 	if c == null or not is_instance_valid(c) or not c is Node3D or str((c as Node3D).get_meta("yuk_tur", "")) != "plank" \
@@ -18550,7 +18572,7 @@ func _hip_sabitle(delta: float) -> void:
 		_hip_ofs = _hip_ofs.lerp(hedef, clampf(delta / KARISIM, 0.0, 1.0))
 	# G34 bölgesi, W19 adım 12 (tek dokunuş): tepki klibi de boşta sayılır, kalça XZ dinlenmeye kilitlenir (klibin salınımı ve
 	# küçük kök kayması: fatih greet_01 omuz z -1,52..1,65 -> 0,01..0,07 m, w18 dv k1). Kendi bayrağı GDERI_KLIPKALCA0
-	var bos := ((_anim in BOSTA or (KLIP_KALCA and _anim == _em_klip and _em_klip != "")) and not OS.has_environment("GDERI_KALCASALIN0")) \
+	var bos := ((_anim in BOSTA or (KLIP_KALCA and _anim == _em_klip and _em_klip != "")) and not _o44_kalcasalin0) \
 			or bool(_hip_ort.get("@kok_" + _anim, false))
 	if _kalca37 and _hip_ilk:
 		_bos_w = 1.0      # önceki karede kalça dinlenmedeydi

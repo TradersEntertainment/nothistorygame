@@ -2060,6 +2060,7 @@ func _tut_topla(k: float, kol := true) -> bool:
 ## tutan yürüyüş dalına girmez)
 static var _held0 := OS.has_environment("GDERI_HELD0")
 static var _tutyuru0 := OS.has_environment("GDERI_TUTYURU0")
+static var _tutjest0 := OS.has_environment("RIG_TUTJEST0")
 static var _birak0 := OS.has_environment("GDERI_BIRAK0")      # W19Y: bırakışta yürüyüş yazımı rampasız (HEAD)
 
 
@@ -2313,7 +2314,7 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		brows.position.y = lerpf(brows.position.y, _brow_y0 + by + _m_brow, k)
 		brows.rotation.z = _m_roll
 	if lock == 1 and not busy and talking and model_kol and _held != null and not _held_read and not tuck_l and arm_l != null \
-			and activity == "" and not OS.has_environment("RIG_TUTJEST0"):
+			and activity == "" and not _tutjest0:
 		# inceleme15 (12, Nihat formu gösterirken konuşuyor: "kollar kaskatı, jest yok"): sağ elde gösterilen eşya varken
 		# (hold_item, okuma değil) sol el anlatır; sağ kol ve baş eşyada kalır
 		# W19Y (adım 14): eşyayla yürürken konuşmaya geçende bacak/beden toplanır (kol _tutarken_jest'te)

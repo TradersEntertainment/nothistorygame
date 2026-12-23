@@ -307,6 +307,8 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 	bilgi["parmak_r_s"] = h[int(h.size() * 0.9)]
 
 
+static var _rahatyan0 := OS.has_environment("KAVRAMA_RAHATYAN0")      # HIZ 44: bir kez okunur
+
 ## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre);
 ## "kart" (gösterilen yaprak, kart_poz; "kart_goster": yandan gösterilen, kip "goster"): r_s yaprağın kalınlığı (m);
 ## "kart_oku": iki elle okunan yaprağın kart tutuşu
@@ -343,7 +345,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		karsi_aci = cp["karsi"]
 	else:
 		acilar = _acilar(bilgi, tur, r_s, olc)
-		if (tur == "rahat" or tur == "acik") and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+		if (tur == "rahat" or tur == "acik") and not _rahatyan0:
 			yan = rahat_yan(sk, bilgi, olc)
 		elif tur == "jest":
 			yan = _jest_yan(sk, bilgi, olc, clampf(r_s, 0.0, 1.0))
@@ -372,7 +374,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
 			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
-			if (tur == "rahat" or tur == "acik" or tur == "jest") and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+			if (tur == "rahat" or tur == "acik" or tur == "jest") and not _rahatyan0:
 				# Rahat elde başparmak avuç düzleminde işarete yaklaşır (avuç normali çevresinde; W20 FX-D: açık elde de)
 				q = (e[1] as Quaternion) * Quaternion(e[8], deg_to_rad(RAHAT_BAS_YAN * float(bilgi.get("s", 1.0)))) * \
 					Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
@@ -898,7 +900,7 @@ static func rahat_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float) -> Dictiona
 ## W20 FX-A JEST ELİ: parmakların yelpazesi (derece). k 1: rahat elin yanlaması, 0: komşusundan uzağa JEST_YAN. İşaret (+/-) model
 ## ve ele göre: yan uzaklığı büyüten yön
 static func _jest_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float, k: float) -> Dictionary:
-	var rah := {} if OS.has_environment("KAVRAMA_RAHATYAN0") else rahat_yan(sk, bilgi, olc)
+	var rah := {} if _rahatyan0 else rahat_yan(sk, bilgi, olc)
 	if not bilgi.has("_jest_yan"):
 		parmak_olc(sk, bilgi)
 		var eklem: Array = bilgi["eklem"]
