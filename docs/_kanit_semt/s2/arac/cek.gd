@@ -5,6 +5,7 @@ extends Node
 ## aday=1: kamerayı seçmek için, her semtin çevresinden en açık sokak noktalarını küçük boyda çeker ve konumlarını yazar.
 ## yeni: dizim denemesi (kanca değil): `static func kur(kok: Node3D, grup: String) -> void`; kanca gelince --semt bayrağı kullanılır.
 const GUN := preload("res://scripts/world/ist/ist3d_gun.gd")
+const KUR := preload("res://scripts/world/ist/semt/semt_kur.gd")
 var a := {"kamera": "", "out": "", "grup": "v2", "isik": "gunduz", "sec": "", "kare": "", "yeni": "", "aday": "0", "bekle": "6"}
 var cam: Camera3D
 var kok: Node3D
@@ -113,6 +114,9 @@ func _isik(kip: String) -> void:
 			_env0 = we.environment
 		we.environment = _env0.duplicate(true)
 	GUN.ortama({"gunduz": "gunduz_duman"}.get(kip, kip), we, gunes)
+	var k2: String = {"gunduz": "gunduz_duman"}.get(kip, kip)
+	KUR.Isik.kip = k2
+	KUR.Kit.isik(k2, we.environment if we != null else null, gunes)
 	if a.yeni != "":
 		load(a.yeni).isik({"gunduz": "gunduz_duman"}.get(kip, kip), we, gunes)
 

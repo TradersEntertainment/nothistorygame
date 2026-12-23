@@ -7,11 +7,27 @@ Saatler UTC, 23 Aralık 2026. Ölçülmeyen "ölçülmedi" diye yazılır.
 - **Yahudi evleri** (CSV "Pera tarafı"): yeri belirsiz, ayrı mahalle kurulmaz. Santa Maria Draperis ve Taşkızak tersanesi bilerek yapılmaz.
 - **Gündüz ışığı** `gunduz_duman` satırıdır (dönüş −46/130, KARAR 7).
 
+- **Kanca 1a alındı** (16:52, `ff705a1f6`). Yer kayıtlarını `arac/yer_yaz.py` üretir; `yer_s2*.gd` elle değiştirilmez. Kayda yalnız S1'in aldığı parçalar girer.
+- **Zincir:** bugünkü `zincir` çarpışma hattı durur, çizimi 12 m'lik P17 dilimleriyle değişir (17 dilim, Galata rıhtımına dek). Eugenios kulesinden ve Kastellion'dan birer kol bu hatta bağlanır. Hat ile kule arasındaki uyumsuzluk böylece `--semt-yer` olmadan kapanır.
+- **Kastellion'un yeri:** v2 (−103, −509), Galata deniz surunun güneydoğu köşesi. İlk düşünülen yer (rıhtımın batısı) bağlı filonun üstüne geliyordu; gemiler taşınmaz.
+- **İskele mahalleleri boş arsaydı:** Venedik, Pisa/Amalfi ve terk Ceneviz iskelesinin yerinde bugün yalnız çıplak toprak var (eser ayak izi dairesi, eğim ≈ %25). `arac/arsa.py` eş yükselti boyunca sokak ve tek yanlı ev sırası diziyor: 52 + 65 + 30 ev, `carp:"ekle"`, `--semt-arsa` arkasında; hiçbir katıya, yola (≥ 1,6 m) ve suya (≥ 6 m) girmiyor.
+- **Dönem notu:** v2'de `halic_yahudi` eseri Haliç kıyısında bir Yahudi mahallesi kuruyor (yeri tartışmalı, görev yazısı ayrı mahalle istemiyor). Yapıları Vigla'nın odun iskelesine çevrilecek.
+- Aspar'ın bugünkü ayak izi (152 × 97) kalır.
+
 ## Kol A (eski dünya, Galata, kuzey yaka)
 - 16:26 · `profil_s2a.gd`: 13 satır (Blakhernai, Ayvansaray, Petrion, Neorion, Prosphorion, Galata ×3, Pera bağları, Kasımpaşa, Hasköy, Eyüp, Haliç ucu). Puan: ölçülmedi.
+
+- 16:50 · Zincir, Eugenios kulesi, çıkrık evi ve Kastellion ilk kez dizildi (deneme yükleyicisi, 960 × 540). Kendi gözüm: siluet ve zincir yazısız okunuyor. Kötü olan: komşu Haliç suru düz sarı levha; Kastellion'un kuzeydoğusunda bir geminin gövdesi hisara değiyor. Puan: ölçülmedi.
+- 17:25 · Kancayla ilk kareler (960 × 540, `--semt=hepsi --semt-arsa=1`): 222 kayıt 0,34 sn'de dizildi. Zincir takımı yerinde. **Haliç suru giydiriliyor:** `ozel_halic_suru.gd` + ortak `s2_sur.gd`, P16'nın 3,1 m'lik taş modüllerini eski surun ölçüsüne örer; çarpışma ve merdivenler eskisi. P16 kayda girene dek kapalı kalır (`SEMT EKSIK`). Puan: ölçülmedi.
 
 ## Kol B (suru içi kıyı ve tepeler)
 - 16:26 · `profil_s2b.gd`: 21 satır (Kaligaria … Pisa). Puan: ölçülmedi.
 
-## Hazır olmayan parçalar (16:20 bakışı)
-P15, P16, P17 dalları yalnız açılış kaydında; `TESLIM.md` yok.
+- 16:50 · Venedik, Pisa ve terk Ceneviz iskelesi: ilk ev sıraları (deneme). Göz hizasında dar Latin sokağı okunuyor; tepeden bakınca tek tip çatı sırası gibi, kırılması gerek. Puan: ölçülmedi.
+
+## Ortam notları
+- Tam `--import` 16 GB'ta son evrede bellekten düşüyor; içe aktarma çıktıları o ana dek tamam. Sonraki küçük içe aktarmalar sorunsuz.
+- `IST3DCARP`, `IST3DYUZ`, `IST3DKAPSAM` bu dalda baştan `FAIL kit kurulmadı` (P1 dokusu ve bölge ağları dalda yok). Taban budur; P6'nın kiti gelince yeniden alınır.
+
+## Hazır olmayan parçalar (16:50 bakışı)
+P15 henüz teslim vermedi. P16 takım 5 (Haliç kapıları, rıhtım) ve P17 (iki kule, zincir) `ADAY`. P17-D'nin ölçüye uyan dört anıtı yok: Pantokrator, Havariyun, Tekfur, Polyeuktos eski hâliyle duruyor.

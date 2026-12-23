@@ -11,7 +11,7 @@ A, B = [], []
 
 def kay(L, id, semt, parca, e, n, don, carp="yok", dy=0.0, **k):
     L.append({"id": id, "semt": semt, "e": round(e, 2), "n": round(n, 2), "donus_y": round(don % 360, 2), "parca": parca, "k": 0, "bolum": k.get("bolum", []), "eski": k.get("eski", False), "bolge": k.get("bolge", ""),
-              "yerel": k.get("yerel", []), "carp": carp, "tarih": k.get("tarih", ""), "dy": round(dy, 3), "gizle": k.get("gizle", [])})
+              "yerel": k.get("yerel", []), "carp": carp, "tarih": k.get("tarih", ""), "otur": k.get("otur", "orta"), "dy": round(dy, 3), "gizle": k.get("gizle", []), **{q: k[q] for q in ("arsa", "su", "ic_ice", "olcek", "ton") if q in k}})
 
 
 def yerine(L, semt, id, parca=None, yaninda=()):
@@ -29,7 +29,7 @@ def nokta(L, id, semt, parca, x, z, yaw, y, carp):
 
 # ---- Kol A: Galata (P14 aynı kimlikte), kule, saray
 for semt, L in (("Galata (Pera)", ["galata_loca", "palazzo_comune", "san_domenico", "san_francesco", "san_michele", "san_benedetto", "galata_kulesi"]), ("Galata iskelesi", ["galata_ambar", "galata_rihtim", "galata_tersane"]),
-                ("Galata sur dibi", ["galata_sur"]), ("Pera bağları", ["galata_bag", "galata_mezarlik"]), ("Blakhernai", ["blakherna"])):
+                ("Galata sur dibi", ["galata_sur"]), ("Pera bağları", ["galata_bag", "galata_mezarlik"]), ("Blakherna", ["blakherna"])):
     for ad in L: yerine(A, semt, ad)
 yerine(A, "Galata (Pera)", "ceneviz_evi", "ceneviz_evi_c")
 q = E["galata_rihtim"]; nokta(A, "galata_rihtim_yuk", "Galata iskelesi", "galata_rihtim_yuk", q[1], q[3], q[4], q[2], "yok")
@@ -61,16 +61,22 @@ kol("zincir", [Z(-118), Z(79)], ("zincir",))
 kol("zincir_kol_g", yay(uc, (uc[0] - 60 * s, uc[1] - 60 * c), Z(-46)))
 KX, KZ = -103.0, -509.3                       # Kastellion: Galata deniz surunun güneydoğu köşesinde, sırtı 507. köşe kulesine yaslı; −z yüzü (su basamağı, zincir) güneye. Rıhtımın batısı bağlı filonun yeri, önü ambarın
 kol("zincir_kol_k", yay(Z(2), Z(24), (KX, KZ + 13.75)))
-nokta(A, "kastellion", "Galata iskelesi", "kastellion", KX, KZ, math.pi, 0.0, "ekle"); nokta(A, "kastellion_ucu", "Galata iskelesi", "zincir_ucu", KX, KZ, math.pi, 0.0, "yok")
+nokta(A, "kastellion", "Kastellion", "kastellion", KX, KZ, math.pi, 0.0, "ekle"); nokta(A, "kastellion_ucu", "Kastellion", "zincir_ucu", KX, KZ, math.pi, 0.0, "yok")
 # ---- Kol B
-yerine(B, "Khora", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
-for ad, semt, alan, toh in (("venedik", "Venedik mahallesi", ["halic_venedik"], 11), ("pisa", "Pisa mahallesi", ["halic_pisa_amalfi", "halic_balik"], 12), ("ceneviz", "Neorion", ["halic_ceneviz"], 13)):
+yerine(B, "Kariye (Khora)", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
+for ad, semt, alan, toh in (("venedik", "Venedik mahallesi", ["halic_venedik"], 11), ("pisa", "Pisa mahallesi", ["halic_pisa_amalfi", "halic_balik"], 12), ("ceneviz", "Terk Ceneviz iskelesi", ["halic_ceneviz"], 13)):
     R = [eser(i) for i in alan]; a = Arsa(ad, [(x, z_, r + 4) for x, z_, r in R], toh).dizi(R[0][0], R[0][1])
     for k in a.kayit(semt, "arsa_" + ad): kay(B, k["id"], semt, k["parca"], k["e"], k["n"], k["donus_y"], "ekle", k["dy"])
     print(ad, a.sayac)
 
 BAS = {"yer_s2a": "S2 Kol A yer kayıtları (kanca-1 sözleşmesi): zincirin iki ucu, Galata, kuzey yaka, eski dünyada oynanan yerler.", "yer_s2b": "S2 Kol B yer kayıtları (kanca-1 sözleşmesi): suru içi Haliç kıyısı ve tepeler."}
 NOT = {"yer_s2a": "", "yer_s2b": "## Pantokrator, Havariyun, Tekfur, Polyeuktos P17-D'nin ölçüye uyan hâlini bekliyor: P12'nin ayak izi bugünkünden 1,2–1,5 kat ayrı.\n"}
+# kayda giren dosyada yalnız S1'in aldığı parçalar durur (KAYIT=1): eksik parça semtin bütün kaydını düşürür
+if os.environ.get("KAYIT"):
+    import subprocess
+    SJ = json.loads(subprocess.run(["git", "-C", KOK, "show", "HEAD:assets/ist3d/ortak/surum.json"], capture_output=True, text=True).stdout); VAR = {a for p in SJ["paket"].values() for a in p["parca"]}
+    for L in (A, B):
+        eksik = {q["semt"] for q in L if q["parca"].split("/")[-1] not in VAR}; print("bekleyen semtler", sorted(eksik), sorted({q["parca"] for q in L} - VAR)); L[:] = [q for q in L if q["parca"].split("/")[-1] in VAR]
 for ad, L in (("yer_s2a", A), ("yer_s2b", B)):
     assert len({q["id"] for q in L}) == len(L), "yinelenen kimlik"
     with open(f"{KOK}/scripts/world/ist/semt/{ad}.gd", "w") as f:
