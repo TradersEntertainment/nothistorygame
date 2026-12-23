@@ -62,8 +62,8 @@ func kur(yeni: Array) -> void:
 				o.shadow_opacity = 0.9
 	# pencere: ana ışık burasıdır. İlki arkadan-yandan vuran sıcak kenar (omuz, şapka, kol çizgisi), ikincisi yandan gelen gün batımı:
 	# (Üçüncüsü yalnız başa: şapka siperinin altındaki yüz okunsun.) Pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
-	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 220.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff5228"), 300.0, 32.0, 20.0],
-			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 30.0, 5.5, 10.5, 1.68]]:
+	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff6c40"), 215.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff643a"), 265.0, 30.0, 20.0],
+			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 34.0, 6.0, 7.5, 1.80]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2] if _ortak else e[3]      # ortak ışık (G36) doygun lambayı 0,22'ye indirip yumuşak doyurur

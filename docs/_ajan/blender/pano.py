@@ -15,4 +15,9 @@ sc.cycles.sample_clamp_direct = float(__import__("os").environ.get("TEPE","0"));
 r.resolution_x, r.resolution_y, r.resolution_percentage = 1024, 512, 100; st = r.image_settings
 if hasattr(st, "media_type"): st.media_type = 'IMAGE'
 st.file_format = 'OPEN_EXR'; st.color_depth = '16'; st.color_mode = 'RGB'; st.exr_codec = 'ZIP'; r.filepath = KOK + "/out/yansima.exr"
-bpy.ops.render.render(write_still=True); print("PANO", YER, flush=True)
+bpy.ops.render.render(write_still=True); S_ = float(__import__("os").environ.get("SIK", "0"))
+if S_:      # SIK=1.4: parlak yerler renk tonunu koruyarak sıkışır (kanal kanal kırpma ılık izi griye çeviriyordu)
+    import OpenEXR as X, numpy as np
+    c_ = X.File(r.filepath).channels(); a_ = (c_["RGB"].pixels if "RGB" in c_ else np.stack([c_[k].pixels for k in "RGB"], -1)).astype(np.float32); m_ = a_.max(-1, keepdims=True); d_ = S_*0.5
+    y_ = np.where(m_ > d_, d_+(S_-d_)*(1-np.exp(-(m_-d_)/(S_-d_))), m_); X.File({"compression": X.ZIP_COMPRESSION, "type": X.scanlineimage}, {"RGB": np.ascontiguousarray(a_*y_/np.maximum(m_, 1e-6), np.float16)}).write(r.filepath)
+print("PANO", YER, flush=True)

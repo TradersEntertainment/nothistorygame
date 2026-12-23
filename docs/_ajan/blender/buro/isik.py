@@ -2,7 +2,7 @@
 # havuzu. Gerisi koyu yer siyaha çökmesin diye kısık dolgu.
 #   Her lamba bir GRUBA bağlı. Işık doğrusal toplandığı için gruplar ayrı ayrı bir kez pişer (isik_grup.py) ve karis.py sayılarla karıştırır:
 #   yorum denemek yeniden pişirme istemez. AGIR = seçilen karışım (ağırlık ya da (r,g,b) ağırlık); isikla.py tek geçişte bununla pişirir.
-import bpy, math, os, json
+import bpy, math, os, sys, json
 from kit import *
 import malz as z
 CANLI = [0]      # sarkıt lamba oyunda gerçek zamanlı (kişilerin gölgesi yere düşsün)
@@ -12,7 +12,9 @@ _K = os.path.dirname(os.path.abspath(__file__))
 def agirlik():
     """BOYA=1: ham gruplar (ağırlık 1). Yoksa seçilen karışım (agirlik.json)"""
     if os.environ.get("HAM"): return {}
-    try: return json.load(open(_K+"/agirlik.json"))
+    try:
+        W = json.load(open(_K+"/agirlik.json")); p_ = (sys.argv[2] if len(sys.argv) > 2 else "").split(",")[0]+":"
+        return {**{k:v for k,v in W.items() if ":" not in k}, **{k[len(p_):]:v for k,v in W.items() if k.startswith(p_)}}      # parça:grup ağırlığı (karis.py ile aynı)
     except FileNotFoundError: return {}
 def isiklar(sc):
     AG = agirlik(); al = lambda g: (lambda v: (v,v,v) if isinstance(v,(int,float)) else tuple(v))(AG.get(g,1.0))
