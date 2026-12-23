@@ -122,6 +122,7 @@ func _kim(p: Vector2, im: Image, yuz: Dictionary) -> String:
 
 
 func _surus() -> void:
+	RenderingServer.render_loop_enabled = false        # yalnız ölçülen kareler çizilir (_cek açıp kapar); akış sürer
 	await _kur31()
 	var durum := String(((load("res://scripts/world/ist/ist3d.gd") as Script).get("kurulu") as Dictionary).get("cadde", "kapalı"))
 	if not durum.begins_with("IST3D KUR"):

@@ -19,7 +19,7 @@ const GUN := {
 		"poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1},
 	"gunduz": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("fff4e0"), "gunes_enerji": 2.344, "gok_ust": Vector3(0.3676, 0.4902, 0.7108), "gok_ufuk": Vector3(0.5392, 0.5637, 0.5882), "yer_sekme": Vector3(0.3676, 0.3186, 0.2451), "yangin": Vector3(0, 0, 0),
 		"poz": 0.92, "sis": 0.003, "golge_m": 45, "islak": 0, "kisi_k": 1},
-	"gunduz_duman": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("ffe9cf"), "gunes_enerji": 2.05, "gok_ust": Vector3(0.63, 0.738, 0.918), "gok_ufuk": Vector3(0.882, 0.837, 0.774), "yer_sekme": Vector3(0.594, 0.513, 0.405), "yangin": Vector3(0.13, 0.068, 0.026),
+	"gunduz_duman": {"gunes_donus": Vector2(-48, 150), "gunes_renk": Color("ffe9cf"), "gunes_enerji": 2.05, "gok_ust": Vector3(0.7245, 0.8487, 1.0557), "gok_ufuk": Vector3(0.66, 0.78, 0.98), "yer_sekme": Vector3(0.5, 0.52, 0.56), "yangin": Vector3(0.13, 0.068, 0.026),
 		"poz": 0.92, "sis": 0.0042, "golge_m": 45, "islak": 0, "kisi_k": 1, "sis_renk": Vector3(0.46, 0.41, 0.345), "sis_bas": 15, "sis_d": Vector3(370, 0.47, 0.77)},
 	"ikindi": {"gunes_donus": Vector2(-16, 230), "gunes_renk": Color("ffd7a6"), "gunes_enerji": 2.171, "gok_ust": Vector3(0.342, 0.456, 0.684), "gok_ufuk": Vector3(0.7125, 0.5985, 0.456), "yer_sekme": Vector3(0.342, 0.2707, 0.1852), "yangin": Vector3(0, 0, 0),
 		"poz": 0.92, "sis": 0.003, "golge_m": 60, "islak": 0, "kisi_k": 1},

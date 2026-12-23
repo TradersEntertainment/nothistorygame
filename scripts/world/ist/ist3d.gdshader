@@ -19,7 +19,8 @@ uniform vec3 gunes_carpan = vec3(1.0); uniform float son = 1.0;        // 1: glo
 uniform float golgeli = 1.0;    // güneş gölge düşürüyor mu; uniform kapatılırsa motor zaten doğru toplar
 uniform float lamba_golgeli = 1.0;    // gölgesiz meşale/fener taban geçişte doğrusal toplanır: öyle sahnede 0 verilir
 varying vec3 is_l; varying vec3 ny_l; varying vec3 al_l; varying vec3 f0_l; varying float ao_l; varying float dr_l;
-varying flat float kat; varying flat vec3 boya; varying flat float ton_o; varying float nem; varying float gevsek; varying vec3 dp; varying vec2 dun_o; varying flat vec3 ort_r;
+varying flat float kat; varying flat vec3 boya; varying flat float ton_o; varying float nem; varying float gevsek; varying vec3 dp; varying vec2 dun_o; varying flat vec3 ort_r; varying flat vec2 ort_q;
+const vec2 QO[24] = vec2[24](vec2(0.859, 0.986), vec2(0.878, 0.986), vec2(0.898, 0.987), vec2(0.918, 0.985), vec2(0.619, 0.990), vec2(0.876, 0.955), vec2(0.876, 0.955), vec2(0.946, 0.969), vec2(0.799, 0.991), vec2(0.838, 0.990), vec2(0.916, 0.995), vec2(0.918, 0.993), vec2(0.938, 0.987), vec2(0.958, 0.963), vec2(0.817, 0.967), vec2(0.859, 0.953), vec2(0.935, 0.960), vec2(0.837, 0.969), vec2(0.966, 0.974), vec2(0.798, 0.992), vec2(0.946, 0.973), vec2(0.549, 0.976), vec2(0.946, 0.988), vec2(0.939, 0.886));
 const vec3 ORT[24] = vec3[24](vec3(0.6039, 0.5529, 0.4549), vec3(0.5451, 0.5216, 0.4588), vec3(0.6196, 0.5725, 0.4902), vec3(0.5216, 0.4824, 0.4118), vec3(0.6196, 0.6078, 0.5804), vec3(0.5176, 0.2980, 0.2353), vec3(0.5804, 0.3765, 0.2902), vec3(0.5843, 0.5333, 0.4431), vec3(0.5216, 0.4784, 0.4039), vec3(0.4667, 0.4392, 0.3725), vec3(0.8000, 0.8000, 0.8000), vec3(0.8000, 0.8000, 0.8000), vec3(0.8000, 0.8000, 0.8000), vec3(0.4784, 0.4078, 0.3137), vec3(0.8000, 0.8000, 0.8000), vec3(0.4196, 0.3529, 0.2745), vec3(0.1176, 0.1059, 0.0980), vec3(0.8000, 0.8000, 0.8000), vec3(0.4784, 0.4196, 0.3294), vec3(0.3725, 0.3176, 0.2510), vec3(0.4627, 0.4392, 0.2902), vec3(0.2706, 0.2588, 0.2471), vec3(0.8000, 0.8000, 0.8000), vec3(0.4902, 0.4157, 0.2824));    // katman_palet.json ortalamaları (donmuş)
 vec3 dog(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 cik(vec3 e) { e = max(e, vec3(0.0)); vec3 s = 1.055 * pow(e, vec3(0.41666667)); for (int i = 0; i < 3; i++) s -= (dog(s) - e) / (s * (s * 0.915918033 + 1.364342222) + 0.012522878); return s; }
@@ -29,7 +30,7 @@ vec3 Ti(vec3 y) { y = clamp(y, vec3(0.0), vec3(0.9995)); vec3 f = mix(pow((y + 0
 void vertex() {
 	int k0 = int(CUSTOM0.x + 0.5);                                                  // 24 bit: katman 5 · palet 7 · nem 6 · gevşeklik 6
 	kat = float(k0 & 31); boya = texelFetch(ist_palet, ivec2((k0 >> 5) & 127, 0), 0).rgb; nem = float((k0 >> 12) & 63) / 63.0; gevsek = float((k0 >> 18) & 63) / 63.0;
-	ort_r = ORT[min(int(kat + 0.5), 23)];
+	ort_r = ORT[min(int(kat + 0.5), 23)]; ort_q = QO[min(int(kat + 0.5), 23)];
 	//KUMAS
 	ton_o = INSTANCE_CUSTOM.x > 0.0 ? INSTANCE_CUSTOM.x : 0.5; dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 nd = normalize(mat3(MODEL_MATRIX) * NORMAL); vec3 d = (ist_dunya_xf * vec4(dp + vec3(nd.x, 0.0, nd.z) * 0.15, 1.0)).xyz; vec4 h = textureLod(ist_dunya, d.xz, 0.0);
@@ -37,15 +38,15 @@ void vertex() {
 }
 void fragment() {
 	bool uz = kat > 30.5; vec2 uv = uz ? UV2 : UV; vec2 u1 = dFdx(uv), u2 = dFdy(uv);                             // katman 31 = uzak sayfa
-	vec3 p1 = dFdx(VERTEX), p2 = dFdy(VERTEX), N = normalize(NORMAL), n1 = dFdx(NORMAL), n2 = dFdy(NORMAL); float uzk = length(VERTEX);
-	vec4 a4 = uz ? textureGrad(uzak_renk, uv, u1, u2) : textureGrad(ist_renk, vec3(uv, kat), u1, u2); vec4 q = uz ? textureGrad(uzak_nrk, uv, u1, u2) : textureGrad(ist_nrk, vec3(uv, kat), u1, u2);
+	vec3 p1 = dFdx(VERTEX), p2 = dFdy(VERTEX), N = normalize(NORMAL), n1 = dFdx(NORMAL), n2 = dFdy(NORMAL); float uzk = length(VERTEX), up = smoothstep(19.0, 25.0, uzk); bool ut = uzk > 25.0;
+	vec4 a4 = uz ? textureGrad(uzak_renk, uv, u1, u2) : textureGrad(ist_renk, vec3(uv, kat), u1, u2); vec4 q = vec4(0.5, 0.5, ort_q); if (uz) q = textureGrad(uzak_nrk, uv, u1, u2); else if (!ut) q = mix(textureGrad(ist_nrk, vec3(uv, kat), u1, u2), q, up);
 	float lod = 0.5 * log2(max(max(dot(u1, u1), dot(u2, u2)), 1e-12)) + 10.0;
 	// --- BC1'in 565 yuvarlaması yakında yeşil-pembe leke yapar: parlaklık asıl mipten; renk tonu bir üst öbekten, katman ortalamasından küçük sapması silinir (pas, kabuk gibi gerçek renk farkı kalır)
-	if (!uz) { const vec3 LU = vec3(0.30, 0.59, 0.11); vec3 rt = textureLod(ist_renk, vec3(uv, kat), max(lod, 0.0) + 2.6 * (1.0 - smoothstep(1.0, 3.0, lod))).rgb; vec3 c0 = ort_r / max(dot(ort_r, LU), 0.004), dc = rt / max(dot(rt, LU), 0.004) - c0; bool sv = kat > 9.5 && kat < 11.5; a4.rgb = (c0 + dc * smoothstep(sv ? 0.035 : 0.014, sv ? 0.080 : 0.045, length(dc) * dot(rt, LU))) * mix(dot(a4.rgb, LU), dot(rt, LU), sv || (kat > 20.5 && kat < 21.5) ? 0.85 * (1.0 - smoothstep(0.0, 2.0, lod)) : 0.0); if (kat > 9.5 && kat < 12.5) { vec2 eq = q.rg * 2.0 - 1.0; q.rg = 0.5 + 0.5 * eq * mix(smoothstep(0.018, 0.070, length(eq)), 1.0, smoothstep(0.5, 2.5, lod)); } }    // sıvanın hafif eğimi BC3 basamağının altında kalır: yakında yalnız belirgin mala sırtı geçer    // koyu demirde 565 basamağı kare kare görünür: yakında parlaklık da üst mipten
+	if (!uz) { const vec3 LU = vec3(0.30, 0.59, 0.11); vec3 rt = ut ? a4.rgb : textureLod(ist_renk, vec3(uv, kat), max(lod, 0.0) + 2.6 * (1.0 - smoothstep(1.0, 3.0, lod))).rgb; vec3 c0 = ort_r / max(dot(ort_r, LU), 0.004), dc = rt / max(dot(rt, LU), 0.004) - c0; bool sv = kat > 9.5 && kat < 11.5; a4.rgb = (c0 + dc * smoothstep(sv ? 0.035 : 0.014, sv ? 0.080 : 0.045, length(dc) * dot(rt, LU))) * mix(dot(a4.rgb, LU), dot(rt, LU), sv || (kat > 20.5 && kat < 21.5) ? 0.85 * (1.0 - smoothstep(0.0, 2.0, lod)) : 0.0); if (kat > 9.5 && kat < 12.5) { vec2 eq = q.rg * 2.0 - 1.0; q.rg = 0.5 + 0.5 * eq * mix(smoothstep(0.018, 0.070, length(eq)), 1.0, smoothstep(0.5, 2.5, lod)); } }    // sıvanın hafif eğimi BC3 basamağının altında kalır: yakında yalnız belirgin mala sırtı geçer    // koyu demirde 565 basamağı kare kare görünür: yakında parlaklık da üst mipten
 	// --- yakın katman: 1,5 m'de tam, 4 m'de yok; ahşapta (14, 15) damar boyunca uzar, dokumada (22, 23) kısık
-	bool ahsap = kat > 13.5 && kat < 15.5; float ig = uz ? 0.0 : ince_guc * (1.0 - smoothstep(1.5, 4.0, uzk)) * (kat > 21.5 ? 0.35 : kat > 9.5 && kat < 12.5 ? 0.35 : ahsap ? 1.6 : kat > 17.5 && kat < 19.5 ? 1.7 : 1.0) * (0.25 + 0.75 * smoothstep(0.50, 0.82, q.b)); vec2 io = ahsap ? vec2(0.7, 4.0) : vec2(4.0); vec3 nc = textureGrad(ist_ince, UV * io, u1 * io, u2 * io).rgb;
+	bool ahsap = kat > 13.5 && kat < 15.5; float ig = uz ? 0.0 : ince_guc * (1.0 - smoothstep(1.5, 4.0, uzk)) * (kat > 21.5 ? 0.35 : kat > 9.5 && kat < 12.5 ? 0.35 : ahsap ? 1.6 : kat > 17.5 && kat < 19.5 ? 1.7 : 1.0) * (0.25 + 0.75 * smoothstep(0.50, 0.82, q.b)); vec2 io = ahsap ? vec2(0.7, 4.0) : vec2(4.0); vec3 nc = vec3(0.5); if (uzk < 9.0) nc = textureGrad(ist_ince, UV * io, u1 * io, u2 * io).rgb;
 	vec3 Ng = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float dik = 1.0 - abs(Ng.y);
-	vec3 mk = texture(ist_makro, vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0).rgb;
+	vec2 mkv = vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0, mkx = dFdx(mkv), mky = dFdy(mkv); vec3 mk = vec3(0.5); if (!ut) mk = mix(textureGrad(ist_makro, mkv, mkx, mky).rgb, mk, up);
 	// --- kenar: köşe normallerinin ekrandaki eğriliği (1/m). + dışbükey pah (aşınmış, açık), − içbükey (toz tutar). Ağdan ek veri istemez; uzakta söner
 	float eg = (dot(n1, p1) + dot(n2, p2)) / max(dot(p1, p1) + dot(p2, p2), 1e-12); float yakin = 1.0 - smoothstep(7.0, 22.0, uzk); float lu = dot(a4.rgb, vec3(0.30, 0.59, 0.11));
 	float kenar = uz ? 0.0 : smoothstep(6.0, 70.0, eg * (0.4 + 1.6 * lu)) * yakin;
@@ -65,7 +66,7 @@ void fragment() {
 	float cukur = 1.0 - q.a, kb = COLOR.b;
 	// geçişin ORTASI dokuyla yırtılır (0 ve 1 yerinde kalır): dik yüzde yukarı yalayan dil + sıvanın kendi pürtüğü. Köşeden köşeye düz geçiş püskürtme boya gibi okunuyordu
 	vec2 dpv = vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))); vec2 dpx = dFdx(dpv), dpy = dFdy(dpv); vec3 mz = vec3(0.5);
-	if (kb > 0.004 && kb < 0.996) mz = textureGrad(ist_makro, dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15)).rgb;    // altıncı okuma yalnız kirin geçiş bandında (KARAR 4)
+	if (kb > 0.004 && kb < 0.996 && !ut) mz = mix(textureGrad(ist_makro, dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15)).rgb, mz, up);    // altıncı okuma yalnız kirin geçiş bandında (KARAR 4)
 	float syv = kat > 9.5 && kat < 12.5 ? 0.62 : 0.18; float yrt = (1.00 * (mz.g - 0.5) + 0.45 * (mk.g - 0.5)) * dik + 0.32 * (mz.b - 0.5) + 1.3 * (lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05) - 1.0) * float(!uz) + 0.7 * (cukur - 0.12) + 0.5 * (nc.b - 0.5) * (1.0 - smoothstep(3.0, 9.0, uzk));
 	float kr = clamp(kb * (1.0 + 0.9 * cukur) + 4.0 * kb * (1.0 - kb) * clamp(yrt, -0.50, 0.42) * syv - 0.14 * kenar * kb, 0.0, 1.0); kr = mix(kr, smoothstep(0.08, 0.92, kr), 0.45 * syv);
 	//}IS
@@ -96,7 +97,7 @@ void fragment() {
 	dr_l = 1.0 - smoothstep(0.30, 0.94, COLOR.r + COLOR.g);    // derz, oyuk: iki payın toplamı açık yüzde 1'dir, kapandıkça düşer
 	ALBEDO = a; METALLIC = md; ROUGHNESS = sqrt(clamp(pz * pz + oy, 0.0, 1.0)); SPECULAR = sp;
 	//TEMAS
-	if (hata_ayikla > 0) { al_l = vec3(0.0); f0_l = vec3(0.0); is_l = dog(hata_ayikla == 1 ? COLOR.rgb : hata_ayikla == 2 ? vec3(kat / 24.0, ton_o, nem * 0.5 + gevsek) : hata_ayikla == 3 ? boya : Np * 0.5 + 0.5); }
+	if (hata_ayikla > 0) { al_l = vec3(0.0); f0_l = vec3(0.0); is_l = dog(hata_ayikla == 1 ? COLOR.rgb : hata_ayikla == 2 ? vec3(kat / 24.0, ton_o, nem * 0.5 + gevsek) : hata_ayikla == 3 ? boya : hata_ayikla == 4 ? vec3(step(25.0, uzk)) : Np * 0.5 + 0.5); }
 	EMISSION = cik(is_l); ny_l = N;
 }
 void light() {

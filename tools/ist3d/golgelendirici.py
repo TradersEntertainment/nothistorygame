@@ -22,6 +22,24 @@ YAMA = [
 TABAN = [("a = mix(a, a * vec3(0.36, 0.31, 0.25), kr);", "a = mix(a, a * vec3(0.36, 0.31, 0.25), kr); { float kt = 0.150 + 0.060 * clamp(lu / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.05), 0.0, 1.6); a += vec3(1.06, 1.0, 0.92) * kt * clamp(1.0 - dot(a, vec3(0.30, 0.59, 0.11)) / kt, 0.0, 1.0); }"),
          ("(kat > 9.5 && kat < 12.5 ? 0.25 : 0.50) * gz", "(kat > 9.5 && kat < 12.5 ? 0.18 : 0.24) * gz")]
 KIR = [("0.55 * (mk.b - 0.5)", "0.28 * (mk.b - 0.5)"), ("0.9 * (mk.g - 0.5)", "0.45 * (mk.g - 0.5)")]
+# Uzak sade yol (GOZ_ISIK_K5 madde 4): 25 m'den sonra taş yüzü tek doku okur (renk; uzak sayfada + kabartması). Mercek taneciği, üst mipten ton, eğim/pürüz/kuytu sayfası ve
+# 16 m'lik makro leke okunmaz: hepsi zaten mip ile ortalamasına iniyor. 19–25 m arasında ortalamaya yumuşak geçer. QO: katmanın ortalama pürüzü ve kuytusu (ist_nrk B, A; ölçüldü).
+# hata_ayikla=4: 25 m'den uzak pikseller beyaz (fark ölçümü için).
+QO = "0.859,0.986 0.878,0.986 0.898,0.987 0.918,0.985 0.619,0.990 0.876,0.955 0.876,0.955 0.946,0.969 0.799,0.991 0.838,0.990 0.916,0.995 0.918,0.993 0.938,0.987 0.958,0.963 0.817,0.967 0.859,0.953 0.935,0.960 0.837,0.969 0.966,0.974 0.798,0.992 0.946,0.973 0.549,0.976 0.946,0.988 0.939,0.886"
+UZAK = [
+    ("varying flat vec3 ort_r;", "varying flat vec3 ort_r; varying flat vec2 ort_q;\nconst vec2 QO[24] = vec2[24](" + ", ".join("vec2(%s)" % q.replace(",", ", ") for q in QO.split()) + ");"),
+    ("ort_r = ORT[min(int(kat + 0.5), 23)];", "ort_r = ORT[min(int(kat + 0.5), 23)]; ort_q = QO[min(int(kat + 0.5), 23)];"),
+    ("float uzk = length(VERTEX);", "float uzk = length(VERTEX), up = smoothstep(19.0, 25.0, uzk); bool ut = uzk > 25.0;"),
+    ("vec4 q = uz ? textureGrad(uzak_nrk, uv, u1, u2) : textureGrad(ist_nrk, vec3(uv, kat), u1, u2);",
+     "vec4 q = vec4(0.5, 0.5, ort_q); if (uz) q = textureGrad(uzak_nrk, uv, u1, u2); else if (!ut) q = mix(textureGrad(ist_nrk, vec3(uv, kat), u1, u2), q, up);"),
+    ("vec3 rt = textureLod(ist_renk,", "vec3 rt = ut ? a4.rgb : textureLod(ist_renk,"),
+    ("vec3 nc = textureGrad(ist_ince, UV * io, u1 * io, u2 * io).rgb;", "vec3 nc = vec3(0.5); if (uzk < 9.0) nc = textureGrad(ist_ince, UV * io, u1 * io, u2 * io).rgb;"),
+    ("vec3 mk = texture(ist_makro, vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0).rgb;",
+     "vec2 mkv = vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0, mkx = dFdx(mkv), mky = dFdy(mkv); vec3 mk = vec3(0.5); if (!ut) mk = mix(textureGrad(ist_makro, mkv, mkx, mky).rgb, mk, up);"),
+    ("if (kb > 0.004 && kb < 0.996) mz = textureGrad(ist_makro, dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15)).rgb;",
+     "if (kb > 0.004 && kb < 0.996 && !ut) mz = mix(textureGrad(ist_makro, dpv * vec2(0.24, 0.15), dpx * vec2(0.24, 0.15), dpy * vec2(0.24, 0.15)).rgb, mz, up);"),
+    ("hata_ayikla == 3 ? boya : Np * 0.5 + 0.5", "hata_ayikla == 3 ? boya : hata_ayikla == 4 ? vec3(step(25.0, uzk)) : Np * 0.5 + 0.5"),
+]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
     if "düşer is_l = al" in s:                                                      # P1 ffbd2148: ortam ışığının ataması satır içi yorumun arkasında kalmıştı, gölge simsiyahtı
@@ -38,6 +56,11 @@ for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
         s = s.replace(a, b)
     for a, b in TABAN:
         assert s.count(a) == 1, (ad, a, s.count(a))
+        s = s.replace(a, b)
+    for a, b in UZAK:
+        if a.startswith("if (kb >") and "//IS{" not in s:                          # kumaş ve temasta kirin bu geçişi yok
+            continue
+        assert s.count(a) == 1, (ad, a[:60], s.count(a))
         s = s.replace(a, b)
     if ad == "ist3d_kumas":
         assert s.count("g += LIGHT_COLOR * gm * (1.0 - nlp)") == 1
