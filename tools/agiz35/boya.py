@@ -337,6 +337,11 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     # ağız tabanı dil rengine yakın: o'da 3/4'ten dilin yanı koyu boşlukta kesik bitmesin
     tb = (1 - ust) * (1 - smooth(0.55, 0.98, np.abs(np.cos(ph)))) * smooth(sv[1 + KD + 6], sv[1 + KD + 8], v) * (1 - smooth(sv[1 + KD + ND], sv[1 + KD + ND + 2], v)) * 0.62
     ic = ic * (1 - tb[..., None]) + lin([146, 62, 55]) * tb[..., None]
+    if ay.get("taban_dil"):
+        # taban gırtlağa dek sürer: o/ö/u/ü'de dar açıklıktan yalnız son satırlar görünür, orası düz siyah delik okunuyordu.
+        # Altta geride duran dilin sırtı (loş kırmızı), üstte koyu boşluk; ikisinin arası yumuşak
+        tb = smooth(0.04, 0.80, -np.sin(ph) * (1 - ust)) * smooth(sv[1 + KD + ND - 1], sv[1 + KD + ND + 1], v) * (1 - 0.50 * smooth(sv[1 + KD + ND + 2], 1.0, v)) * ay["taban_dil"]
+        ic = ic * (1 - tb[..., None]) + lin([152, 64, 57]) * np.array(ay.get("dil_ton", [1.0, 1.0, 1.0])) * tb[..., None]
     k = smooth(sv[1 + KD + 4] * 0.4 + sv[1 + KD + 5] * 0.6, sv[1 + KD + 6], v)[..., None]
     out = d * (1 - k) + ic * k
     gr = gurultu(u.shape, 5, 11) * 0.012 + gurultu(u.shape, 1.6, 12) * 0.008
