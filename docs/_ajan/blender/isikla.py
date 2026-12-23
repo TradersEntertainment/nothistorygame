@@ -37,6 +37,7 @@ for a in SAH:
 isik.isiklar(sc)
 if hasattr(isik, "kabuk"): isik.kabuk(sc)
 LAMBA = [o for o in sc.objects if o.type == "LIGHT"]; CANLI = [LAMBA[i] for i in getattr(isik, "CANLI", [])]; ISIYAN = [n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "EMISSION"]
+GRUPLU = [g for g in os.environ.get('GRUPLU', '').split(',') if g]; GRUPLU = list(isik.GRUPLAR) if GRUPLU == ['hepsi'] else GRUPLU; DUNYA = sc.world.node_tree.nodes['Background'].inputs[1].default_value; ISIYAN_ = [(n, n.inputs[1].default_value) for n in ISIYAN]
 sc.render.engine = 'CYCLES'; c = sc.cycles; c.use_adaptive_sampling = False; c.max_bounces = 6; c.use_denoising = False; c.samples = SPP; c.sample_clamp_indirect = 4.0; sc.render.bake.margin = 8; sc.render.bake.margin_type = 'EXTEND'
 
 def oidn(yol):
@@ -60,6 +61,15 @@ for a in GR:
             nt = s.material.node_tree; nm = nt.nodes.get("YON"); d = [n for n in nt.nodes if n.type == 'BSDF_DIFFUSE'][0]
             nm.inputs["Color"].default_value = (*[v*0.5+0.5 for v in Y[y]], 1.0); nt.links.new(nm.outputs[0], d.inputs["Normal"])
             n = nt.nodes.get("PIS") or nt.nodes.new("ShaderNodeTexImage"); n.name = "PIS"; n.image = im; nt.nodes.active = n
+        if GRUPLU:      # her lamba grubu ayrı dosyaya (karis.py karıştırır); ortam ve ışıyan yüzeyler 'dolgu' ile, canlı lambanın yalnız dolaylısı
+            for gr in GRUPLU:
+                t = time.time(); [setattr(l, "hide_render", l.get("grup") != gr) for l in LAMBA]; dol = gr == "dolgu"; sc.world.node_tree.nodes["Background"].inputs[1].default_value = DUNYA if dol else 0.
+                for n, v in ISIYAN_: n.inputs[1].default_value = v if dol else 0.
+                bpy.ops.object.bake(type='DIFFUSE', pass_filter={'INDIRECT'} if gr == "sarkit" else {'DIRECT', 'INDIRECT'})
+                A = np.empty(GB*GB*4, np.float32); im.pixels.foreach_get(A); A = np.clip(np.nan_to_num(A), 0., 200.); A[3::4] = 1.; im.pixels.foreach_set(A)
+                yol = f"{OUT}grup/{a}_is{y}_{gr}.exr"; os.makedirs(OUT+"grup", exist_ok=True); im.filepath_raw = yol; im.file_format = 'OPEN_EXR'; im.save(); t1 = time.time(); oidn(yol)
+                print("GRUP", a, y, gr, "sn", round(t1-t, 1), "oidn", round(time.time()-t1, 1), "ort", round(float(A.reshape(-1, 4)[:, :3].mean()), 4), flush=True)
+            continue
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
         A = np.empty(GB*GB*4, np.float32); im.pixels.foreach_get(A)
         if CANLI:      # gerçek zamanlı lambanın doğrudan payı pişmişten çıkar (oyunda gölgeli lamba verir)

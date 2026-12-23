@@ -59,7 +59,12 @@ func _ready() -> void:
 	var c := Camera3D.new()
 	add_child(c)
 	c.make_current()
-	for i in int(_arg("bekle", "12")):
+	# kişi duruşuna otursun: beklerken 3B çizilmez (yazılımsal GL yavaş), zaman --fixed-fps ile belirli akar
+	get_viewport().disable_3d = true
+	for i in int(_arg("bekle", "180")):
+		await get_tree().process_frame
+	get_viewport().disable_3d = false
+	for i in 3:
 		await get_tree().process_frame
 	var yalniz := _arg("yalniz", "oyuncu,giris,pencere,masa,dolap,geri")
 	for k: String in A:

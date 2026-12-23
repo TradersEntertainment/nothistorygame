@@ -1272,9 +1272,9 @@ func _of_wall_art(d: float) -> void:
 	Props.interactable(self, "formz1", Vector3(0.9, 1.1, 0.4), Vector3(0, 1.95, d - 0.2))
 	# Kurucunun çerçevesi: boş altın çerçeve, solmamış dikdörtgen, pirinç plaka "KURUCU"
 	_of_founder = Node3D.new()
-	# Oda modelinde 40 cm batıda ve künyesi büyük: kapsül borusu odanın içinden bakınca boş çerçeveyi ikiye bölüyordu
+	# Oda modelinde künyesi büyük (4 m'den okunur). Kapsül hattı masadan döşemeye indiği için çerçevenin önü boş.
 	var model := BuroModel.acik()
-	var kx := -1.90 if model else -1.5
+	var kx := -1.5
 	_of_founder.position = Vector3(kx, 1.95, d - 0.02)
 	_of_founder.rotation_degrees.y = 180
 	add_child(_of_founder)

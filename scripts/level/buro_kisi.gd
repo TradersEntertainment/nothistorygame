@@ -25,6 +25,7 @@ void fragment() {
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.40      # oda içinde büro ortam ışığının kalan payı
+const ANA := 2.6      # sarkıtın kişi payının çarpanı
 const UZUN := 1.6      # yumuşak gölgenin boyu
 
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
@@ -43,22 +44,28 @@ func kur(yeni: Array) -> void:
 			var o := n as OmniLight3D
 			if o.position.x > 2.0:
 				o.visible = false      # iki geniş pencere lambası gövdeyi ayağa kadar mora boyuyordu
-			else:      # sarkıtın kişi payı: kumaş nötr griye kaçıyordu, oda kadar ılık ve biraz güçlü
-				o.light_color = Color("ff9440")
-				o.light_energy *= 1.45
-	# pencerenin moru ve turuncusu: yalnız pencereye dönük yüz (bel üstü), sarkıta yakın güçte bir kenar
-	for e: Array in [[Vector3(3.05, 2.25, 1.85), Color("a860ff"), 6.5], [Vector3(3.05, 1.75, 4.35), Color("ff6a5c"), 9.0]]:
+			else:      # sarkıtın kişi payı: ana ışık. Kendi gölgesiyle: şapka siperinin altı, çene, kolun gövdeye düşen yanı koyu kalır
+				o.light_color = Color("ffa860")
+				o.light_energy *= ANA
+				o.omni_attenuation = 0.8
+				o.shadow_enabled = true
+				o.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+				o.shadow_blur = 2.2
+				o.shadow_opacity = 0.85
+	# pencere: kişinin arkasından ve yanından vuran pembe-mor kenar (kol, omuz, şapka çizgisi). Kaynak kapıdan bakana göre arkada durur:
+	# yüzün ve göğsün üstüne yayılmaz.
+	for e: Array in [[Vector3(2.75, 2.35, 5.05), Color("c86cff"), 15.0, 26.0], [Vector3(3.10, 1.70, 3.75), Color("ff6a7c"), 2.6, 34.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2]
-		s.spot_range = 4.6
+		s.spot_range = 5.0
 		s.spot_attenuation = 1.0
-		s.spot_angle = 27.0
-		s.spot_angle_attenuation = 1.6
-		s.light_specular = 0.6
+		s.spot_angle = e[3]
+		s.spot_angle_attenuation = 1.2
+		s.light_specular = 0.5
 		s.light_cull_mask = KISI
 		add_child(s)
-		s.look_at_from_position(e[0], Vector3(0.9, 1.55, 3.0))
+		s.look_at_from_position(e[0], Vector3(1.35, 1.35, 3.2))
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
 	d.light_color = Color("e0684a")

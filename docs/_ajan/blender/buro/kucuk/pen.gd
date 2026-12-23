@@ -10,5 +10,5 @@ func _ready() -> void:
 		c.position = k[1]; c.look_at(Vector3(0, 0, 0))
 		for i in 3: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/tmp/claude-0/s/540264792587/scratchpad/pen_%s.png" % k[0])
+		get_viewport().get_texture().get_image().save_png("/root/is/on/pen_%s.png" % k[0])
 	get_tree().quit()
