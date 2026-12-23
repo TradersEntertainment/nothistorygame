@@ -211,7 +211,54 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		if rig.ayak == null:
 			rig.ayak = Rig.Ayak.new(rig)
 		rig.ayak.uygula(_dt, false, true)
+	_kilic_ac()
 	rig.extremities()
+
+
+## KILIÇ KENDİ GÖVDESİNDEN GEÇMESİN (41o Hızır; iki kör göz: "namlu kol altından geriye dönüyor"). KÖK: klipte bilek yok, yalnız
+## on uzuv yönü var; kılıç ön kola dik ve sabit (dirseğin büküldüğü yana bakar). Savuruşta kol göğsün önüne geçince o yan geridir:
+## namlu göğüsten ve kalkan kolunun altından arkaya çıkar. El gövdenin önündeyken namlunun ileri payı en az EN_ILERI olur; bağ
+## yalnız gereken açı kadar döner, zamanla yumuşar (el modelde kılıcı izler). Vuruş anı ve erimi süreyle ölçülür: denge aynı.
+## GDERI_KILICAC0=1: eskisi
+static var KILIC_ACIK := not OS.has_environment("GDERI_KILICAC0")
+const EN_ILERI := {"Sword_Regular": 0.38, "Sword_Block": 0.12, "Shield": 0.55, "Idle_Shield": 0.55, "Jog": 0.6, "Sprint": 0.6, "Walk": 0.5}
+const KILIC_HIZ := 22.0
+var kilic: Node3D                  # kılıcın ön koldaki bağı (Duelist kurar)
+var _kilic_b := Vector3.ZERO       # yumuşatılmış namlu yönü (kişi uzayı)
+var _kilic_b0 := Basis()
+
+
+func _kilic_ac() -> void:
+	if not KILIC_ACIK or kilic == null or not is_instance_valid(kilic) or rig.elbow_r == null or kilic.get_parent() != rig.elbow_r:
+		return
+	var o := rig.owner
+	if o == null or not o.is_inside_tree():
+		return
+	if _kilic_b == Vector3.ZERO:
+		_kilic_b0 = kilic.basis
+	var inv := o.global_transform.affine_inverse()
+	var x := inv * rig.elbow_r.global_transform
+	var eb := x.basis.orthonormalized()
+	var yer := x * kilic.position
+	var g := inv * (rig.body.global_transform * Vector3(0, 1.15, 0)) if rig.body else Vector3(0, 1.15, 0)
+	var b := (eb * (_kilic_b0 * Vector3.UP)).normalized()      # klibin verdiği namlu yönü
+	var ist := b
+	for k: String in EN_ILERI:
+		if clip.begins_with(k):
+			var yan := signf((inv * rig.arm_r.global_position).x - g.x) if rig.arm_r else 1.0
+			var m := lerpf(-1.0, float(EN_ILERI[k]), smoothstep(-0.05, 0.22, yer.z - g.z))
+			if b.z < m:
+				var d := Vector2(b.x, b.y) + Vector2(yan * 0.3, 0.45) * clampf((m - b.z) * 0.8, 0.0, 1.0)
+				d = d.normalized() if d.length() > 0.05 else Vector2(yan * 0.55, 0.83)
+				ist = Vector3(d.x, d.y, 0.0) * sqrt(maxf(1.0 - m * m, 0.0)) + Vector3(0, 0, m)
+			break
+	var kay := ist - b                                         # klibe eklenen sapma yumuşar, klibin kendi hareketi gecikmez
+	_kilic_k = _kilic_k.lerp(kay, 1.0 - exp(-KILIC_HIZ * maxf(_dt, 0.0)))
+	_kilic_b = (b + _kilic_k).normalized()
+	kilic.basis = Basis(Quaternion(eb.inverse() * b, (eb.inverse() * _kilic_b).normalized())) * _kilic_b0
+
+
+var _kilic_k := Vector3.ZERO
 
 
 ## En alçak nokta (ayak, diz, el, kalça, göğüs, omuz, baş; yarıçaplarıyla) karakterin y=0 düzlemine oturur.

@@ -144,6 +144,8 @@ func _ready() -> void:
 		anim = LimbAnim.new()
 		body.add_child(anim)
 		anim.bind(body.rig)
+		if sword and is_instance_valid(sword):
+			anim.kilic = sword.get_parent() as Node3D
 		anim.ground_mode = 1        # hiçbir pozda zemine gömülmez
 		anim.finished_clip.connect(_on_clip_done)
 		anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
