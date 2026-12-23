@@ -36,8 +36,13 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			_kosu(o, xf, float(it["len"]), ebeveyn)
 		_izle(it["holder"])
 	for it: Dictionary in se.items:
-		if String(it["id"]) == "sophia" and it.get("holder") != null:
+		if it.get("holder") == null:
+			continue
+		if String(it["id"]) == "sophia":
 			_su_izle(it["holder"])
+		elif String(it["id"]) == "mermerkule":
+			_mermer_kule(o, (it["holder"] as Node3D).transform, ebeveyn)
+			_kule_izle(it["holder"])
 	Kur.diz(ebeveyn, o.dizim)
 	# en kaba kademe her uzaklıkta durur ve 160 m'lik eski uzak sur ağının yerini tutar (öbür surlarla ortak hücre dışında)
 	for c in ebeveyn.get_children():
@@ -68,6 +73,23 @@ static func _izle(n: Node) -> void:
 		_izle(c)
 
 
+## Mermer Kule'nin eski çizimi: iki sur kolu bütün, gövde merdiven (gövdenin batısında, x < −A/2) dışında kapanır
+static func _kule_izle(n: Node) -> void:
+	if String(n.name).begins_with("DenizSuru") or String(n.name).begins_with("KaraSuru"):
+		_izle(n)
+		return
+	if n is VisualInstance3D:
+		var b := n
+		while b.get_parent() is Node3D and not String(b.get_parent().name).begins_with("MermerKule"):
+			b = b.get_parent()
+		if b is Node3D and (b as Node3D).position.x > -float(IstMarmaraKiyi.md(1.0)["A"]) * 0.5 - 0.3:
+			(n as VisualInstance3D).layers = 0
+	if not n.child_entered_tree.is_connected(_kule_izle):
+		n.child_entered_tree.connect(_kule_izle)
+	for c in n.get_children():
+		_kule_izle(c)
+
+
 ## Sophia limanı kalıntısının kendi su levhası: açık denizde camgöbeği bir dikdörtgen gibi duruyor (deniz zaten oradan geçiyor)
 static func _su_izle(n: Node) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
@@ -91,6 +113,7 @@ static func _merdiven_mi(b: Node) -> bool:
 class Orgu extends RefCounted:
 	var dizim: Array = []
 	var uzak := 0
+	var tonlar := Vector2(0.36, 0.64)
 	var r := RandomNumberGenerator.new()
 	var _k := {}
 
@@ -98,7 +121,7 @@ class Orgu extends RefCounted:
 		r.seed = 1453
 
 	func koy(parca: String, xf: Transform3D, olcek := Vector3.ONE, ton := -1.0) -> void:
-		var t := snappedf(r.randf_range(0.36, 0.64) if ton < 0.0 else ton, 0.04)
+		var t := snappedf(r.randf_range(tonlar.x, tonlar.y) if ton < 0.0 else ton, 0.04)
 		var a := "%s|%.2f" % [parca, t]
 		if not _k.has(a):
 			_k[a] = {"id": "msur", "semt": "Marmara suru", "parca": parca, "k": 0, "ton": t}
@@ -164,14 +187,41 @@ class Orgu extends RefCounted:
 
 # ---------------------------------------------------------------- dilimler
 
-static func _kosu(o: Orgu, xf: Transform3D, L: float, ebeveyn: Node3D) -> void:
+## Mermer Kule: 13 × 13 × 20 m, soluk mermer yüz; iki kolu Marmara surunun kendisidir (kurucusu aynı: marmara_kiyi.gd build_mermerkule)
+static func _mermer_kule(o: Orgu, xf: Transform3D, ebeveyn: Node3D) -> void:
+	var m := IstMarmaraKiyi.md(1.0)
+	var A: float = m["A"]
+	var H: float = m["H"]
+	var L: float = m["LEN"]
+	var u := A * 0.5 + L * 0.5 - 0.5
+	_kosu(o, xf * Transform3D(Basis.IDENTITY, Vector3(u, 0, 0)), L, ebeveyn)
+	_kosu(o, xf * Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), Vector3(0, 0, -u)), L, ebeveyn, false)
+	var eski := o.tonlar
+	o.tonlar = Vector2(0.86, 0.98)
+	for i in 4:
+		var a := TAU * i / 4.0
+		var c := xf * Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a)) * (A * 0.5 + 0.02))
+		o.yuz(c, A, 12.0, true)
+		for y: float in [12.0, 15.4]:
+			for x: float in [-A / 3.0, 0.0, A / 3.0]:
+				o.koy(P + o._yuz(2, true), Orgu.yer(c, x, y, 0.0), Vector3(A / 3.0 / EN, 1, 1))
+		for x: float in [-A / 3.0, 0.0, A / 3.0]:
+			o.koy(P + o._yuz(2, true), Orgu.yer(c, x, 18.8, 0.0), Vector3(A / 3.0 / EN, (H - 18.8) / 3.4, 1))
+		if i != 3:                                   # batı yüzü: merdiven ağzı açık kalır
+			o.serit([P + "dis50_a", P + "dis50_b"], c, A, H)
+		o.kaya(c, A)
+	o.serit(["kiyi_ust31"], Orgu.yer(xf, 0, 0, A * 0.5), A, H + 0.01, 3.1, A / 3.1)
+	o.tonlar = eski
+
+
+static func _kosu(o: Orgu, xf: Transform3D, L: float, ebeveyn: Node3D, merdiven := true) -> void:
 	var d := IstMarmaraSur.dims(1.0)
 	var H: float = d["H"]
 	var T: float = d["T"]
 	var xs := IstMarmaraSur.tower_xs(L, 1.0)
 	var kapi := IstMarmaraSur.gate_xs(L, 1.0, {})
 	var st := IstMarmaraSur.stair_pos(L, 1.0)
-	var agiz := Vector2(float(st["x_top"]) - 3.0 * IstMarmaraSur.RUN - 0.8, float(st["x_top"]))
+	var agiz := Vector2(float(st["x_top"]) - 3.0 * IstMarmaraSur.RUN - 0.8, float(st["x_top"])) if merdiven else Vector2(9e3, 9e3)
 	var kenar: Array = [-L * 0.5]
 	for x: float in xs:
 		kenar.append_array([x - float(d["TW"]) * 0.5, x + float(d["TW"]) * 0.5])
@@ -187,7 +237,8 @@ static func _kosu(o: Orgu, xf: Transform3D, L: float, ebeveyn: Node3D) -> void:
 			o.koy(P + "kanat", Orgu.yer(xf, gx + x, 0, T * 0.5 - 0.86, 90.0), Vector3.ONE, 0.5)
 	for i in range(0, kenar.size(), 2):
 		_perde(o, xf, kenar[i], kenar[i + 1], H, T, kapi, agiz, float(d["NST"]) * 0.5 if i > 0 else 0.0, float(d["NST"]) * 0.5 if i + 2 < kenar.size() else 0.0)
-	_merdiven(ebeveyn, xf, st, T, H)
+	if merdiven:
+		_merdiven(ebeveyn, xf, st, T, H)
 
 
 ## Kuleler arası perde: iki yüz, yürüme yolu, deniz dişleri, şehir korkuluğu (merdiven ağzı ve kule basamakları açık), kaya

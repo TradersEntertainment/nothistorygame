@@ -9,7 +9,7 @@ ROL = {
     "kuru_duvar": ["bag_kuru60_[abc]"], "kuru_yikik": ["bag_kuru60_yikik"], "dal_cit": ["bag_dalcit30"], "agil": ["bag_agil75"],
     "tarh": ["bostan_tarh60_(marul|lahana|kara|bakla|sogan|dikili)"], "tarh_yesil": ["bostan_tarh60_(marul|lahana|dikili)"], "ark": ["bostan_ark60_duz"], "ark_agiz": ["bostan_ark20_agiz"], "su_dolabi": ["bostan_dolap"], "cikrik": ["bostan_kuyu"],
     "korkuluk": ["bostan_korkuluk"], "bekci": ["bostan_kulube"], "gubre": ["bostan_gubre"], "sirik": ["bostan_sirik40"],
-    "omca": [".*omca.*"], "bag_kule": ["koy_bagevi"], "uzum_tekne": [".*uzum.*"], "ag": ["kiyi_agsehpa46_[ab]", "koy_agsirik"], "balik_kurutma": ["kiyi_balik_sergi28"], "baraka": ["kiyi_baraka(34|38|42)"], "baraka_bos": ["koy_balikci_bos", "kiyi_baraka34"],
+    "omca": ["asma_[ab]"], "bag_kule": ["koy_bagevi"], "uzum_tekne": [".*uzum.*"], "ag": ["kiyi_agsehpa46_[ab]", "koy_agsirik"], "balik_kurutma": ["kiyi_balik_sergi28"], "baraka": ["kiyi_baraka(34|38|42)"], "baraka_bos": ["koy_balikci_bos", "kiyi_baraka34"],
     "kerpic": ["koy_kerpic"], "samanlik": ["koy_samanlik"], "ahir": ["koy_ahir"], "cekek": [".*iskele_cekek.*", "uskudar_cekek"], "kaburga": ["kiyi_batik50"], "sazlik": [".*(sazlik|kamis).*"], "sogut": [".*sogut.*"], "kopru": [".*tas_?kopru.*", ".*dere.*kopru.*"],
     # P15, P5
     "gergi": [".*(deri|debbag).*", ".*gergi.*"], "kuvet": ["zanaat_harc_teknesi"], "ip_kumas": ["avlu_ip34_a"], "yun": ["esya_kufe"], "fici": ["esya_amfora_[ab]", "esya_kasa_a"], "bicki": ["esya_kutuk_a"], "zift": ["zanaat_yag_kazani"], "odun": ["esya_kutuk_a"],
@@ -20,6 +20,39 @@ ROL = {
     # P14, P12
     "yuk": ["galata_yuk_[ab]"], "vinc": ["galata_vinc"], "kayik": ["kayik_[012]", "galata_kayik"], "tekne": ["galata_tekne"],
 }
+# Meslek kümeleri: göz kamerasının önünde, bakış şeridinin yanında (kamera.json'dan; ileri m, yana m)
+import json as _j, math as _m, os as _o
+_K = _j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "../../kamera.json")))
+KUME = {
+    "balikci": [("masa", 0, 0, 0), ("sepet", 1.3, .3, 0), ("sepet", 1.2, -.7, 40), ("ag_yigin", -2.3, .5, 20), ("tabure", .2, 1.0, 0), ("testi", -.9, -.8, 0), ("kedi", 2.2, -.1, 200), ("fici", .4, -1.3, 0)],
+    "kalafat": [("kiris", 0, 0, 10), ("bicki", 1.9, 1.2, 70), ("zift", -2.0, .8, 0), ("sandik", -1.4, -1.3, 20), ("tabure", .3, 1.6, 0), ("masa", 2.4, -1.0, 15), ("fici", -2.6, -.6, 0), ("cuval", 1.2, -1.8, 0)],
+    "boyaci": [("kup", 0, 0, 0), ("kup", 1.1, .3, 0), ("kup", .5, 1.1, 0), ("masa", -1.8, .3, 90), ("yun", -1.0, -.9, 0), ("testi", 1.7, -.6, 0), ("tabure", -1.9, 1.5, 0), ("yun", -.3, -1.3, 0)],
+    "bagci": [("el_araba", 0, 0, 30), ("sepet", 1.4, .2, 0), ("sepet", 1.6, 1.0, 0), ("kup", -1.3, .5, 0), ("testi", -1.4, -.5, 0), ("tabure", .4, 1.6, 0)],
+    "kesis": [("masa", 0, 0, 0), ("tabure", 0, 1.0, 0), ("tabure", 1.3, .4, 0), ("sandik", -1.6, 0, 80), ("testi", 1.2, -.6, 0), ("sepet", -1.2, 1.2, 0)],
+    "bostanci": [("el_araba", 0, 0, -40), ("sepet", 1.3, .4, 0), ("sepet", 1.1, 1.3, 30), ("sepet", 2.0, .9, 0), ("testi", -1.1, .4, 0), ("tabure", -1.0, 1.4, 0)],
+    "arabaci": [("teker", 0, 0, 0), ("teker", 1.5, .2, 30), ("kiris", .4, 1.7, 5), ("sandik", -1.6, .6, 60), ("masa", -1.4, -1.0, 0), ("tabure", 0, -1.4, 0)],
+    "saka": [("testi", 0, 0, 0), ("testi", .7, .3, 0), ("testi", .2, .8, 0), ("kup", -1.0, .2, 0), ("tabure", 1.4, 1.0, 0), ("kedi", -1.2, 1.4, 60)],
+}
+
+
+def kume(semt, kare, ad, ileri, yana, yon=0):
+    q = _K[semt][kare]; x, z = q["goz"][0] * .35, -q["goz"][1] * .35; a = _m.atan2(-q["bak"][1] * .35 - z, q["bak"][0] * .35 - x)
+    x += ileri * _m.cos(a) - yana * _m.sin(a); z += ileri * _m.sin(a) + yana * _m.cos(a); y = _m.radians(yon); o = []
+    for rol, dx, dz, d in KUME[ad]:
+        o.append(["acik", rol, round(x + dx * _m.cos(y) + dz * _m.sin(y), 2), round(z - dx * _m.sin(y) + dz * _m.cos(y), 2), yon + d, {"ara": 2.2, "egim": .8}])
+    return o
+
+
+KAM_KUME = {     # semt: [(kare, küme, ileri, yana)]
+    "sfendone": [("g1", "arabaci", 9, 3.4), ("g2", "arabaci", 8, -3.2)], "hormisdas": [("g1", "balikci", 9, 3.2), ("g2", "balikci", 9, -3.4)],
+    "kontoskalion": [("g1", "kalafat", 9, -3.6), ("g2", "kalafat", 9, 3.4)], "vlanga": [("g1", "boyaci", 8, 3.2), ("g2", "boyaci", 9, -3.4)],
+    "langa": [("g1", "bostanci", 8, -3.2), ("g2", "bostanci", 9, 3.2)], "aksaray": [("g1", "saka", 8, 3.0), ("g2", "boyaci", 9, -3.2)],
+    "xerolophos": [("g1", "bagci", 7, -3.4), ("g2", "bagci", 9, -3.2)], "mokios": [("g2", "bostanci", 9, 3.4)],
+    "kyparission": [("g1", "kesis", 9, 3.4), ("g2", "kesis", 9, -3.4)], "psamathia": [("g1", "balikci", 8, 3.2), ("g2", "bagci", 9, -3.2)],
+    "sur_dibi": [("g1", "balikci", 9, 3.2), ("g2", "balikci", 9, -3.0)], "studios": [("g1", "kesis", 9, 3.6), ("g2", "kesis", 9, -3.2)],
+    "altin_kapi": [("g1", "bostanci", 9, 3.4), ("g2", "bostanci", 9, -3.4)], "mese_gb": [("g1", "arabaci", 9, 3.6), ("g2", "saka", 9, -3.6)],
+}
+
 SEMT = {
     "sfendone": {"ad": "Sfendone", "not": "Sfendone: nalbant ve arabacı atölyesi, incir", "diz": [
         ["acik", "nalbant", -258, 166, 150, {"ara": 16, "egim": 1.2}], ["yasla", "araba", -268, 163], ["acik", "yalak", -252, 128, 60], ["acik", "teker", -266, 160, 30], ["yasla", "teker", -271, 155], ["acik", "teker", -259, 163, 80], ["acik", "kiris", -262, 166, 20], ["yasla", "kiris", -276, 146], ["acik", "araba", -254, 171, 140], ["acik", "samanlik", -240, 182, 200, {"ara": 14, "egim": .9}], ["acik", "kuyu", -238, 172, 0],
@@ -46,7 +79,7 @@ SEMT = {
     "xerolophos": {"ad": "Xerolophos", "not": "Xerolophos: kuru taş duvar, omca, badem", "diz": [
         ["eser", "arkadius_sutunu", "arkadius", -1196.65, 237.3, 0, {"otur": "orta", "dy": -1.83}],
         ["sira", "kuru_duvar", [[-1194, 235], [-1168, 230]], {"egim": 1.6}], ["sira", "kuru_duvar", [[-1222, 214], [-1212, 236]], {"egim": 1.6}], ["acik", "kuru_yikik", -1186, 226, 20, {"egim": 1.2}], ["sira", "kuru_duvar", [[-1192, 262], [-1168, 260]], {"egim": 1.8}],
-        ["sac", "omca", [-1180, 249, 10], [-1212, 224, 8], [-1204, 256, 7], {"n": 60, "egim": 1.0, "en_yakin": 1.6}], ["acik", "bag_kule", -1180, 212, 200, {"ara": 14, "egim": 1.4}], ["acik", "sepet", -1190, 222, 0], ["acik", "kuyu", -1200, 218, 0, {"egim": 1.0}], ["acik", "uzum_tekne", -1176, 222, 30],
+        ["sac", "omca", [-1180, 249, 10], [-1212, 224, 8], [-1204, 256, 7], {"olcek": 0.34, "k": 1, "n": 60, "egim": 1.0, "en_yakin": 1.6}], ["acik", "bag_kule", -1180, 212, 200, {"ara": 14, "egim": 1.4}], ["acik", "sepet", -1190, 222, 0], ["acik", "kuyu", -1200, 218, 0, {"egim": 1.0}], ["acik", "uzum_tekne", -1176, 222, 30],
         ["sac", "badem", [-1180, 220, 9], [-1212, 214, 8], [-1186, 206, 7], [-1160, 212, 6], {"n": 10, "en_yakin": 5, "egim": 1.0}], ["sac", "zeytin", [-1222, 234, 8], [-1206, 246, 8], {"n": 4, "en_yakin": 7, "egim": 1.4}], ["sac", "ot_kuru", [-1185, 222, 22], [-1210, 240, 16], {"n": 130, "ot": True}]]},
     "mokios": {"ad": "Mokios sarnıcı (bostan)", "not": "Mokios: kenarında kilise yıkıntısı, incir, kapari", "diz": [
         ["acik", "mokios_yikik", -1240, 166, 150, {"ara": 20, "egim": 1.4, "yola": True}], ["acik", "kerpic", -1282, 104, 160, {"ara": 14, "egim": 1.2}], ["acik", "yalak", -1258, 100, 40], ["acik", "gubre", -1276, 112, 0, {"egim": .9}], ["acik", "kuyu", -1262, 104, 0], ["sac", "incir", [-1284, 108, 7], [-1256, 96, 6], [-1234, 108, 7], {"n": 7, "en_yakin": 5}], ["sac", "ot_kuru", [-1262, 104, 18], [-1290, 100, 12], {"n": 90, "ot": True}]]},
@@ -58,7 +91,7 @@ SEMT = {
     "psamathia": {"ad": "Psamathia", "not": "Psamathia: bağ yamacı, asma çardağı, nar, kurutulan balık ve ağ", "diz": [
         ["eser", "andreas_krisei", "andreas", -1379.0, 199.5, -90, {"otur": "orta", "dy": -0.27}],
         ["sira", "kuru_duvar", [[-1374, 285], [-1356, 296], [-1338, 308]], {"egim": 2.0}], ["sira", "dal_cit", [[-1404, 240], [-1386, 238]], {"egim": .8}], ["yasla", "asma", -1388, 254], ["yasla", "asma", -1366, 262], ["acik", "asma", -1393, 242, 0], ["yasla", "asma", -1404, 262],
-        ["sac", "omca", [-1356, 296, 10], [-1331, 274, 8], {"n": 44, "egim": 1.4, "en_yakin": 1.6}], ["acik", "ag", -1390, 246, 40], ["acik", "ag", -1398, 238, 100], ["acik", "balik_kurutma", -1394, 247, 10], ["acik", "baraka", -1398, 250, 100, {"ara": 14, "egim": 1.2}], ["acik", "baraka_bos", -1372, 244, 200, {"ara": 14, "egim": 1.2}], ["acik", "sepet", -1391, 249, 0], ["acik", "kup", -1387, 250, 0], ["acik", "kuyu", -1380, 244, 0],
+        ["sac", "omca", [-1356, 296, 10], [-1331, 274, 8], {"olcek": 0.34, "k": 1, "n": 44, "egim": 1.4, "en_yakin": 1.6}], ["acik", "ag", -1390, 246, 40], ["acik", "ag", -1398, 238, 100], ["acik", "balik_kurutma", -1394, 247, 10], ["acik", "baraka", -1398, 250, 100, {"ara": 14, "egim": 1.2}], ["acik", "baraka_bos", -1372, 244, 200, {"ara": 14, "egim": 1.2}], ["acik", "sepet", -1391, 249, 0], ["acik", "kup", -1387, 250, 0], ["acik", "kuyu", -1380, 244, 0],
         ["sac", "nar", [-1394, 236, 10], [-1366, 248, 8], [-1350, 270, 9], [-1412, 252, 7], {"n": 12, "en_yakin": 4, "egim": 1.0}], ["sac", "incir", [-1378, 236, 9], [-1330, 294, 9], {"n": 4, "en_yakin": 6, "egim": 1.2}], ["sac", "cayir", [-1393, 234, 17], [-1366, 246, 10], {"n": 150, "ot": True}]]},
     "sur_dibi": {"ad": "Psamathia", "not": "Marmara suru dibi (Psamathia): çekilmiş kayık, ağ, yaslanmış baraka", "diz": [
         ["eser", "peribleptos", "peribleptos", -1078.42, 293.51, -90, {"otur": "orta", "dy": -1.7}],
@@ -83,3 +116,5 @@ SEMT = {
         ["sac", "servi", [-1880, 114, 9], [-1886, 130, 8], [-1864, 112, 6], [-1876, 150, 10], [-1860, 154, 7], {"n": 46, "en_yakin": 2.4}], ["sac", "ihlamur", [-1866, 146, 8], [-1888, 146, 8], [-1856, 126, 5], {"n": 5, "en_yakin": 7}], ["sac", "cali", [-1872, 132, 18], {"n": 10, "en_yakin": 3}],
         ["sac", "cayir", [-1870, 130, 24], [-1876, 146, 16], {"n": 260, "ot": True}]]},
 }
+for _s, _l in KAM_KUME.items():
+    for _q in _l: SEMT[_s]["diz"] += kume(_s, *_q)

@@ -159,7 +159,7 @@ for ad, t in IC["SEMT"].items():
     s = Semt(ad, t); k = s.kur(); top[ad] = len(k); sat.append("\t# %s" % t.get("not", ad))
     for q in k:
         pk = KIT[q["parca"]][0]; ot = bool(ALCAK.match(q["parca"])); kt = KIT[q["parca"]][1].get("ek", {}).get("carp"); carp = q.pop("carp", "yok" if ot or pk == "p9" else "ekle"); sira += 1
-        r = {"id": "s3_%s_%d" % (ad, sira), "semt": t["ad"], "e": round(q["x"] / .35, 2), "n": round(-q["z"] / .35, 2), "donus_y": q["donus_y"], "parca": q["parca"], "k": 0, "bolum": [], "eski": False, "carp": carp, "tarih": ""}
+        r = {"id": "s3_%s_%d" % (ad, sira), "semt": t["ad"], "e": round(q["x"] / .35, 2), "n": round(-q["z"] / .35, 2), "donus_y": q["donus_y"], "parca": q["parca"], "k": q.get("k", 0), "bolum": [], "eski": False, "carp": carp, "tarih": ""}
         if q["olcek"] != 1.0: r["olcek"] = q["olcek"]
         if "ton" in q: r["ton"] = q["ton"]
         if carp == "yok" and not ot and "gizle" not in q: r["arsa"] = True      # gövdesi ya da tarhı var, çarpışması yok: yine yalnız --semt-arsa
