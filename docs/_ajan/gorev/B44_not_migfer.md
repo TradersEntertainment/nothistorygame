@@ -1,0 +1,2 @@
+# B44'e not (23 Aralık 17:20 UTC): miğferde kırık tel halka
+Sahibinin 23. bölüm karesinde pelerinli Bizans muhafızının (kırmızı pelerin, pullu zırh, kırmızı haçlı kalkan) miğferinin tepesinde siyah, açık bir tel halka duruyor (sorguç yuvasının ince üçgeni; büyük olasılıkla sadeleştirme ya da kopuk ada). `docs/_ajan/gorev/B44_migfer.jpg`, sol üst. Modeli bul (`biz_muhafiz` ya da `biz_mizrakci` ailesi), adayı kapat ya da sil; sonra **bütün 158 modelde başın üstünde ince, kopuk ada** tara (genişlik < 1,5 cm, gövdeye bağsız) ve gözle bak.
