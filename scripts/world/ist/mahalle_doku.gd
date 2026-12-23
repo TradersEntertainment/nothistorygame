@@ -16,6 +16,9 @@ extends Node3D
 
 const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
+const SemtZemin := preload("res://scripts/world/ist/semt/semt_zemin.gd")
+const SemtYol := preload("res://scripts/world/ist/semt/semt_yol.gd")
+var _semt_yol: Node3D = null         # sokak döşemesi (yalnız semt açıkken)
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
 const DUVAR_HUCRE := 192.0
@@ -73,7 +76,7 @@ static func bekleyen() -> int:
 	if aktif == null or not is_instance_valid(aktif):
 		return 0
 	return aktif._is_kuyrugu.size() + (aktif.sokak_esya.bekleyen() if aktif.sokak_esya != null else 0) \
-		+ aktif._zemin_bekleyen.size() + (1 if aktif._zemin_is >= 0 else 0)
+		+ aktif._zemin_bekleyen.size() + (1 if aktif._zemin_is >= 0 else 0) + (aktif._semt_yol.bekleyen() if aktif._semt_yol != null else 0)
 
 
 func _kur() -> void:
@@ -89,6 +92,7 @@ func _kur() -> void:
 	stats["zemin_ms"] = t1 - t0
 	stats["avlu_ms"] = t2 - t1
 	stats["oge_ms"] = Time.get_ticks_msec() - t2
+	_semt_yol = SemtYol.kur(self, sk, _zy)
 	print("ISTDOKU2 ", stats)
 	sokak_esya = SOKAK_ESYA.new(self, sk)
 	sokak_esya.kur()
@@ -168,7 +172,13 @@ var _skod := PackedByteArray()
 const ZEMIN_KOD := {"plak": 1, "doseme": 2, "basamak": 2, "kirik_plak": 6, "toprak": 3, "camur": 7}
 
 func _semt_zemin(t: int, c: Vector2) -> int:
-	var z: Dictionary = SemtProfil.yerde(c.x, c.y).get("zemin", {})
+	var p := SemtProfil.yerde(c.x, c.y)
+	if p.is_empty():
+		return t
+	# taşı SemtYol'un modülleri taşır; altındaki boya toprak (derzden toprak görünür, eski sarı döşeme ikinci dil olmaz)
+	if t != 4 and SemtYol.hazir():
+		return 7 if String(SemtProfil.cek(p.get("zemin", {"toprak": 1.0}), _hs(floorf(c.x / 7.0), floorf(c.y / 7.0), 61))) == "camur" else 3
+	var z: Dictionary = p.get("zemin", {})
 	if z.is_empty():
 		return t
 	# bükülmüş ızgarada öbek (sinüs kaydırma kenarı kıvırır)
@@ -427,6 +437,7 @@ func _zemin_mat(tas: bool) -> Material:
 		var zm: ShaderMaterial = load("res://scripts/level/zemin.gd").kopya("sehir")
 		zm.set_shader_parameter("ot_carpan", 0.3)
 		zm.set_shader_parameter("cignenme", 0.9)
+		SemtZemin.tak(zm, "sokak")
 		return zm
 	return m
 
