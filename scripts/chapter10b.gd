@@ -13,6 +13,7 @@ extends Node3D
 ##   10B.3 Büyük Patlama: ağır çekimde herkes uçar, Tolga Fatih'in önüne düşer (W5B, Paradoks +40)
 ##   --autotest[=eye|boom|untaped|tape|cube|next]   (varsayılan: 10B.1; cube: açıyı küp hesaplar)
 
+const DOKUM := preload("res://scripts/world/ist/ordugah_yakin_kit.gd")
 const CANNON := Vector3(3.0, 0.0, -21.0)
 const URBAN_AT := Vector3(5.8, 0.0, -23.6)
 const TOLGA_AT := Vector3(5.4, 0.0, -16.0)
@@ -64,6 +65,7 @@ func _ready() -> void:
 	hud.update_bag(GameState.bag)
 	player.show_remote(true)
 	day = CampDay.new()
+	day.bos_alan = Rect2(5.5, -34.0, 15.5, 13.0)      # F1: dökümhanenin yeri; süs arabası, kazan ve odun kırıntısı içine girmesin
 	add_child(day)
 	if day.ring_node:
 		day.ring_node.queue_free()
@@ -120,9 +122,15 @@ func _cannon_dir() -> Vector3:
 func _build_field() -> void:
 	# Dökümhane: ocak, pota, üç toprak kalıp
 	var f := FOUNDRY
-	Props.solid(self, Vector3(2.4, 0.9, 1.6), f + Vector3(0, 0.45, -1.2), Color("6a5040"))      # ocak katı
-	var glow := Props.box(self, Vector3(1.4, 0.2, 0.9), f + Vector3(0, 0.95, -1.2), Color("ff7a2a"), Vector3.ZERO, 2.0)
-	glow.material_override = Props.mat(Color("ff7a2a"), 2.5, false, "", false)
+	_yer = DOKUM.dokumhane(self, f) if DOKUM.var_mi() and DOKUM.var_mi("ord_dokum") else {}      # F1: modellenmiş döküm yeri
+	var yeni := not _yer.is_empty()
+	var ocak := Props.solid(self, Vector3(2.4, 0.9, 1.6), f + Vector3(0, 0.45, -1.2), Color("6a5040"))      # ocak katı
+	if yeni:
+		ocak.get_child(0).visible = false
+		_yer_ac()
+	else:
+		var glow := Props.box(self, Vector3(1.4, 0.2, 0.9), f + Vector3(0, 0.95, -1.2), Color("ff7a2a"), Vector3.ZERO, 2.0)
+		glow.material_override = Props.mat(Color("ff7a2a"), 2.5, false, "", false)
 	var fl := OmniLight3D.new()
 	fl.position = f + Vector3(0, 1.6, -1.2)
 	fl.light_color = Color("ff9a4a")
@@ -131,25 +139,47 @@ func _build_field() -> void:
 	add_child(fl)
 	day.lights.append(fl)
 	_crucible = Node3D.new()
-	_crucible.position = f + Vector3(0, 1.5, -0.4)
+	_crucible.position = f + (POTA_EV if POTA else Vector3(0, 1.5, -0.4))
 	add_child(_crucible)
-	Props.cyl(_crucible, 0.35, 0.6, Vector3(0, 0, 0), Color("7a7068"), Vector3.ZERO, 10, 0.28)      # tur 2: kil-demir pota, zeminden ayrılsın
-	var melt := Props.cyl(_crucible, 0.3, 0.02, Vector3(0, 0.29, 0), Color("ffb040"), Vector3.ZERO, 10)
-	melt.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
-	for sx in [-0.8, 0.8]:
-		Props.make_solid(Props.cyl(self, 0.05, 1.6, f + Vector3(sx, 0.8, -0.4), Color("3a3a3e"), Vector3.ZERO, 5))
-	Props.cyl(self, 0.03, 1.7, f + Vector3(0, 1.55, -0.4), Color("3a3a3e"), Vector3(0, 0, 90), 4)
-	_stream = Props.cyl(self, 0.05, 1.0, Vector3.ZERO, Color("ffb040"), Vector3.ZERO, 6)
+	var kap := Node3D.new()
+	_crucible.add_child(kap)
+	Props.cyl(kap, 0.35, 0.6, Vector3(0, 0, 0), Color("7a7068"), Vector3.ZERO, 10, 0.28)      # tur 2: kil-demir pota, zeminden ayrılsın
+	_melt = Props.cyl(_crucible, 0.3, 0.02, Vector3(0, 0.29, 0), Color("ffb040"), Vector3.ZERO, 28 if POTA else 10)
+	_melt.material_override = DOKUM.tunc_yuzu(0.3, 1.7, 0.1) if yeni else Props.mat(Color("ffb040"), 3.0, false, "", false)
+	if POTA:
+		EsyaModel.k38_el(kap, "dokum_potasi")
+		_pota_egim(0.0)
+	else:
+		for sx in [-0.8, 0.8]:
+			Props.make_solid(Props.cyl(self, 0.05, 1.6, f + Vector3(sx, 0.8, -0.4), Color("3a3a3e"), Vector3.ZERO, 5))
+		Props.cyl(self, 0.03, 1.7, f + Vector3(0, 1.55, -0.4), Color("3a3a3e"), Vector3(0, 0, 90), 4)
+	_stream = Props.cyl(self, 0.022 if POTA else 0.05, 1.0, Vector3.ZERO, Color("ffb040"), Vector3.ZERO, 10 if POTA else 6, 0.034 if POTA else -1.0)
 	_stream.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
+	if yeni:
+		_stream.mesh = DOKUM.akis_ag()
+		_stream.material_override = DOKUM.akis_malzeme()
 	_stream.visible = false
 	for i in 3:
 		var mp := f + Vector3(-1.4 + i * 1.4, 0, 1.4)
-		Props.make_solid(Props.cyl(self, 0.45, 0.9, mp + Vector3(0, 0.45, 0), Color("8a6a4a"), Vector3.ZERO, 10))      # kalıp
-		var fill := Props.cyl(self, 0.32, 0.02, mp + Vector3(0, 0.1, 0), Color("ffb040"), Vector3.ZERO, 10)
-		fill.material_override = Props.mat(Color("ffb040"), 2.0, false, "", false)
+		var kalip := Props.cyl(self, 0.45, 0.9, mp + Vector3(0, 0.45, 0), Color("8a6a4a"), Vector3.ZERO, 10)
+		Props.make_solid(kalip)      # kalıp
+		if POTA or yeni:
+			kalip.visible = false       # çarpışması kalır, görünen model
+		if POTA and not yeni:
+			var kd := Node3D.new()
+			add_child(kd)
+			kd.position = mp
+			kd.rotation.y = i * 2.1
+			Props.cyl(kd, 0.45, 0.9, Vector3(0, 0.45, 0), Color("8a6a4a"), Vector3.ZERO, 10)
+			EsyaModel.k38_el(kd, "dokum_kalibi")
+		var fill := Props.cyl(self, 0.32, 0.02, mp + Vector3(0, 0.1, 0), Color("ffb040"), Vector3.ZERO, 28 if POTA else 10)
+		fill.material_override = DOKUM.tunc_yuzu(0.32, i * 3.1) if yeni else Props.mat(Color("ffb040"), 2.0, false, "", false)
 		fill.visible = false
 		_molds.append(fill)
-	Props.label(self, "DÖKÜMHANE", f + Vector3(0, 2.6, -2.05), 30, Color("f2e6c9"), Vector3.ZERO, 2.4)
+	if yeni:      # davlumbazın önündeki tahtaya yazılı (yazı havada duruyordu)
+		Props.label(self, "DÖKÜMHANE", f + Vector3(0, 2.50, -0.664), 30, Color("2a1a10"), Vector3.ZERO, 1.6)
+	else:
+		Props.label(self, "DÖKÜMHANE", f + Vector3(0, 2.6, -2.05), 30, Color("f2e6c9"), Vector3.ZERO, 2.4)
 	# Topçular
 	for i in 3:
 		var g := Soldier.new(Color("7a5a2a"), "stand", "turban")
@@ -211,6 +241,146 @@ func _run() -> void:
 
 # ---------------------------------------------------------------- döküm
 
+## G38 POTA: pota ocaktan kalıba kendi başına uçuyor, Urban'ın elleri kenarına değiyordu. Şimdi demir masasının T kolundan iki elle
+## tutulur; Urban onu ocaktan çeker, dönerek kalıba getirir, kolu çevirip dudağından döker ve ocağa geri koyar. GDERI_POTA0=1: eskisi
+static var POTA := not OS.has_environment("GDERI_POTA0") and EsyaModel.K38 and EsyaModel.acik() and EsyaModel.var_mi("esya/el/esya_dokum_potasi")
+const POTA_EV := Vector3(0, 1.24, -0.95)     # ocağın korunda (FOUNDRY'ye göre)
+const POTA_Y := 1.25                         # taşınırken
+const POTA_KOL := 0.722                      # kabın ortasından T koluna
+const POTA_ADIM := 1.38                     # kabın ortasından Urban'ın köküne
+const POTA_EGIM := 0.62                      # dökerken (rad)
+const POTA_DUDAK := Vector3(0.262, 0.19, 0)  # akıtma ağzı
+var _melt: MeshInstance3D
+var _yer := {}                               # F1: modellenmiş döküm yerinin canlı düğümleri (boşsa eski görünüş)
+var _kalip: MeshInstance3D = null            # tuncun döküldüğü kalıbın yüzü
+var _pota_u := 0.0                           # 0 ocakta, 1 kalıbın başında
+var _pota_x := 0.0
+var _pota_f := 0.0
+
+
+## Erimiş tunç yatay kalır; yüzeyi dudaktan geçer
+func _pota_egim(f: float) -> void:
+	_pota_f = f
+	_melt.rotation = Vector3(0, 0, f)
+	var k := clampf(f / 0.3, 0.0, 1.0)
+	var x := 0.029 * k                       # kap dibe daralır: elips dudağa kayık
+	_melt.position = Vector3(x, lerpf(0.13, 0.198 + (x - 0.236) * tan(f), k), 0)
+	_melt.scale = Vector3(lerpf(0.202, 0.207 / cos(f), k) / 0.3, 1.0, lerpf(0.202, 0.19, k) / 0.3)
+
+
+## Urban ile pota birlikte: u boyunca ocaktan kalıba. Yüzü önce ocağa (kuzey), sonunda kalıba (güney) dönük
+func _pota_yol(u: float) -> void:
+	_pota_u = u
+	var k := smoothstep(0.12, 1.0, u)
+	var yon := -1.0 if _pota_x < 0.3 else 1.0           # batıdaki kalıplara batıdan, doğudakine doğudan döner
+	var yaw := PI + (-yon) * PI * k
+	var z0 := POTA_EV.z + POTA_ADIM
+	var yer := FOUNDRY + Vector3(lerpf(0.0, _pota_x, k), 0, lerpf(z0, 1.4 - POTA_ADIM, k) + 0.12 * sin(PI * clampf(u / 0.3, 0.0, 1.0)))
+	yer.y = urban.global_position.y
+	urban.global_position = yer
+	urban.global_rotation = Vector3(0, yaw, 0)
+	var y := lerpf(FOUNDRY.y + POTA_EV.y, FOUNDRY.y + POTA_Y + 0.03, smoothstep(0.0, 0.12, u)) + 0.008 * sin(u * 26.0) * sin(PI * u)
+	_pota_koy(y)
+
+
+func _pota_koy(y: float) -> void:
+	var b := Basis(Vector3.UP, urban.global_rotation.y + PI)
+	# Yürürken potayı kendine çeker (gövde adımda kökün bir karış gerisinde kalıyor, sol el yetişmeyip kolu bırakıyordu)
+	var yak := 0.08 * smoothstep(0.0, 0.25, _pota_u) * (1.0 - smoothstep(0.8, 1.0, _pota_u))
+	var p := urban.global_position + Basis(Vector3.UP, urban.global_rotation.y) * Vector3(0, 0, POTA_ADIM - yak)
+	_crucible.global_transform = Transform3D(b * Basis(Vector3.BACK, -_pota_f), Vector3(p.x, y, p.z))
+
+
+func _pota_al(kx: float) -> void:
+	# Dudak batıya bakar; kalıbın ortasına düşsün diye kap doğuda durur
+	var d := POTA_DUDAK.rotated(Vector3.BACK, -POTA_EGIM)
+	_pota_x = kx - FOUNDRY.x + d.x
+	await Stage.approach(urban, FOUNDRY + Vector3(0, urban.global_position.y - FOUNDRY.y, POTA_EV.z + POTA_ADIM), 0.0, 1.8)
+	urban.look_target = null
+	urban.set_meta("geri_yuru", true)            # gövdesi potayla döner, yürüdüğü yöne değil
+	var y0 := urban.global_rotation.y
+	var don := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	don.tween_method(func(k: float): urban.global_rotation = Vector3(0, lerp_angle(y0, PI, k), 0), 0.0, 1.0, _d(0.5)).set_trans(Tween.TRANS_SINE)
+	await don.finished
+	await _wait(0.2)
+	Stage.grip_hold(urban, _crucible, [Vector3(-0.2, 0, POTA_KOL), Vector3(0.2, 0, POTA_KOL)], -1.0, 0.1, {"eksen": Vector3.RIGHT, "r": 0.018})
+	await _wait(0.3)
+	urban.set_meta("stage_walk", true)
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)      # kol çözümünden önce: eller aynı karede potada
+	tw.tween_method(_pota_yol, 0.0, 1.0, _d(1.9))
+	await tw.finished
+	urban.remove_meta("stage_walk")
+
+
+func _pota_dok(mold: Node3D) -> void:
+	var y := _crucible.global_position.y
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_method(func(f: float):
+		_pota_egim(f)
+		_pota_koy(y), 0.0, POTA_EGIM, _d(0.55)).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	_akis(mold.global_position)
+
+
+func _akis(dip: Vector3) -> void:
+	_stream.visible = true
+	var top := _crucible.to_global(POTA_DUDAK)
+	_stream.global_position = Vector3(top.x, (top.y + dip.y) * 0.5, top.z)
+	_stream.scale = Vector3(1, maxf(top.y - dip.y, 0.05), 1)
+	_akis_isik(true, dip)
+
+
+## F1: döküm anının ışığı, kıvılcımı ve sıcak havası. Akarken yüzey ak halkalıdır; kesilince kabuk bağlayıp koyulaşır
+func _akis_isik(ac: bool, dip := Vector3.ZERO) -> void:
+	if _yer.is_empty():
+		return
+	var agiz := Vector3(dip.x, FOUNDRY.y + 0.92, dip.z)
+	for m in _molds:
+		if ac and Vector2(m.global_position.x - dip.x, m.global_position.z - dip.z).length() < 0.4:
+			_kalip = m
+	var isik := _yer["isik"] as OmniLight3D
+	if ac:
+		isik.global_position = agiz + Vector3(-0.10, 0.34, 0.22)
+		(_yer["kivilcim"] as Node3D).global_position = agiz
+		(_yer["isi"] as Node3D).global_position = agiz + Vector3(0, 0.9, 0)
+		isik.visible = true
+	(_yer["kivilcim"] as Node3D).visible = true
+	(_yer["kivilcim"] as CPUParticles3D).emitting = ac
+	(_yer["isi"] as Node3D).visible = ac
+	var tw := create_tween().set_parallel()
+	tw.tween_property(isik, "light_energy", 1.7 if ac else 0.55, _d(0.25 if ac else 0.9))
+	if _kalip != null:
+		var mt := _kalip.material_override as ShaderMaterial
+		mt.set_shader_parameter("vurus", 1.0 if ac else 0.0)
+		if not ac:
+			tw.tween_method(func(k: float): mt.set_shader_parameter("soguk", k), 0.0, 0.85, _d(9.0))
+
+
+## F1: döküm yerinin yerindeki saman yığınları ve ok hedefi (talim yerinin; bu bölümde kullanılmıyor) çekilir, çarpışmaları kalır
+func _yer_ac() -> void:
+	for p: Vector2 in [Vector2(12.1, -24.5), Vector2(12.4, -23.3), Vector2(12.7, -22.1), Vector2(14.7, -22.9)]:
+		for n in day.get_children():
+			if n is Node3D and not n is StaticBody3D and Vector2((n as Node3D).position.x - p.x, (n as Node3D).position.z - p.y).length() < 0.3:
+				(n as Node3D).visible = false
+
+
+func _pota_birak() -> void:
+	var y := _crucible.global_position.y
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_method(func(f: float):
+		_pota_egim(f)
+		_pota_koy(y), POTA_EGIM, 0.0, _d(0.35))
+	await tw.finished
+	urban.set_meta("stage_walk", true)
+	var tb := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tb.tween_method(_pota_yol, 1.0, 0.0, _d(1.7))
+	await tb.finished
+	urban.remove_meta("stage_walk")
+	Stage.grip_release(urban)
+	urban.remove_meta("geri_yuru")
+	urban.look_target = player
+
+
 func _cast() -> void:
 	phase = "cast"
 	hud.set_objective(tr("UI_OBJ10B_CAST"))
@@ -228,31 +398,35 @@ func _cast() -> void:
 		mold.visible = true
 		player.show_prop("ladle", 30.0)          # döküm kepçesi elde (yalnız pota eğiliyordu, el boştu)
 		player.hand_gesture("pour")
-		# Urban kalıbın öbür yanına geçer, potayı iki elinden kavrayıp eğer (pota kendi kendine eğiliyordu,
-		# Urban'ın eli kalıba ve potaya değmiyordu)
-		# Potanın yolunun dışında, kalıbın dış yanında durur (pota ocaktan kalıba gelirken gövdesinin içinden geçmesin)
-		var mp := mold.global_position
-		# Batıdaki iki kalıpta batı yanı (Tolga'nın güneybatıdan baktığı yerden potanın yanında görünür), doğudakinde doğu
-		# Tur 2: hep batı yanda (Tolga güneybatıdan bakar: Urban potanın yanında görünür); pota L yolunda gelir
-		var side := -1.0
-		await Stage.approach(urban, Vector3(mp.x + side * 0.62, urban.global_position.y, mp.z - 0.2), 0.0, 1.8)
-		Stage.face(urban, Vector3(mp.x, urban.global_position.y, mp.z))
-		# Pota kalıbın tam üstüne gelir (eskiden ocak önünde kalıyordu: akış kalıba değmeden havada asılıydı)
-		var home := FOUNDRY + Vector3(0, 1.5, -0.4)
-		var above := Vector3(mold.position.x, home.y, mold.position.z)
-		# Ocak direklerinden öne çıkar, kalıbın hizasına kayar, kalıbın üstüne gelir; sonra eğilir
-		var tilt := create_tween()
-		tilt.tween_property(_crucible, "position", Vector3(home.x, home.y, home.z + 0.7), _d(0.15))
-		tilt.tween_property(_crucible, "position", Vector3(above.x, home.y, home.z + 0.7), _d(0.15))
-		tilt.tween_property(_crucible, "position", above, _d(0.15))
-		tilt.tween_property(_crucible, "rotation:z", -0.9, _d(0.25))
-		await tilt.finished
-		Stage.grip_hold(urban, _crucible, [Vector3(side * 0.3, 0.06, -0.16), Vector3(side * 0.3, 0.06, 0.16)], -1.0, 0.12)
-		_stream.visible = true
-		var top := _crucible.global_position + Vector3(0, 0.1, 0)
-		var bottom := mold.global_position
-		_stream.global_position = (top + bottom) * 0.5
-		_stream.scale = Vector3(1, top.y - bottom.y, 1)
+		if POTA:
+			await _pota_al(mold.global_position.x)
+			await _pota_dok(mold)
+		else:
+			# Urban kalıbın öbür yanına geçer, potayı iki elinden kavrayıp eğer (pota kendi kendine eğiliyordu,
+			# Urban'ın eli kalıba ve potaya değmiyordu)
+			# Potanın yolunun dışında, kalıbın dış yanında durur (pota ocaktan kalıba gelirken gövdesinin içinden geçmesin)
+			var mp := mold.global_position
+			# Batıdaki iki kalıpta batı yanı (Tolga'nın güneybatıdan baktığı yerden potanın yanında görünür), doğudakinde doğu
+			# Tur 2: hep batı yanda (Tolga güneybatıdan bakar: Urban potanın yanında görünür); pota L yolunda gelir
+			var side := -1.0
+			await Stage.approach(urban, Vector3(mp.x + side * 0.62, urban.global_position.y, mp.z - 0.2), 0.0, 1.8)
+			Stage.face(urban, Vector3(mp.x, urban.global_position.y, mp.z))
+			# Pota kalıbın tam üstüne gelir (eskiden ocak önünde kalıyordu: akış kalıba değmeden havada asılıydı)
+			var home := FOUNDRY + Vector3(0, 1.5, -0.4)
+			var above := Vector3(mold.position.x, home.y, mold.position.z)
+			# Ocak direklerinden öne çıkar, kalıbın hizasına kayar, kalıbın üstüne gelir; sonra eğilir
+			var tilt := create_tween()
+			tilt.tween_property(_crucible, "position", Vector3(home.x, home.y, home.z + 0.7), _d(0.15))
+			tilt.tween_property(_crucible, "position", Vector3(above.x, home.y, home.z + 0.7), _d(0.15))
+			tilt.tween_property(_crucible, "position", above, _d(0.15))
+			tilt.tween_property(_crucible, "rotation:z", -0.9, _d(0.25))
+			await tilt.finished
+			Stage.grip_hold(urban, _crucible, [Vector3(side * 0.3, 0.06, -0.16), Vector3(side * 0.3, 0.06, 0.16)], -1.0, 0.12, {"r": 0.03})
+			_stream.visible = true
+			var top := _crucible.global_position + Vector3(0, 0.1, 0)
+			var bottom := mold.global_position
+			_stream.global_position = (top + bottom) * 0.5
+			_stream.scale = Vector3(1, top.y - bottom.y, 1)
 		Audio.sfx("bronze_pour", -8.0)
 		var t := 0.0
 		var v := 0.0
@@ -270,6 +444,9 @@ func _cast() -> void:
 			# göstersin (kalıp ancak kırmızının sonunda doluyordu, söze uyan döküyordu)
 			var sc := 0.15 + 0.85 * minf(1.0, v / 0.7)
 			mold.scale = Vector3(sc, 1.0, sc)
+			if POTA:                     # kuyunun dibinden yükselir
+				mold.position.y = FOUNDRY.y + lerpf(0.565, 0.868, sc)
+				mold.scale = Vector3(1.01, 1.0, 1.01)
 			# Otomatik testte kare adımı pencereden büyükse hedef yakalanmaz: tolerans adıma göre
 			if GameState.autotest and absf(v - auto_at) < maxf(0.05, get_process_delta_time() * POUR_SPEED * (1.0 + i * 0.25) * 1.5):
 				break
@@ -278,14 +455,18 @@ func _cast() -> void:
 			await get_tree().process_frame
 		meter.flash = 1.0
 		_stream.visible = false
+		_akis_isik(false)
 		player.drop_prop()                       # kepçe iner
-		Stage.grip_release(urban)               # döküm bitti: potayı bırakır, pota askısına döner
-		var back := create_tween().set_parallel(true)
-		back.tween_property(_crucible, "rotation:z", 0.0, _d(0.3))
-		back.tween_property(_crucible, "position", home, _d(0.3))
+		if not POTA:
+			Stage.grip_release(urban)               # döküm bitti: potayı bırakır, pota askısına döner
+			var back := create_tween().set_parallel(true)
+			back.tween_property(_crucible, "rotation:z", 0.0, _d(0.3))
+			back.tween_property(_crucible, "position", FOUNDRY + Vector3(0, 1.5, -0.4), _d(0.3))
 		var z := KickMeter.zone(v)
 		await _wait(0.2)
 		meter.visible = false
+		if POTA:
+			await _pota_birak()
 		# Urban kalıbın başından ocağın yanındaki yerine döner (potanın ardında kalıp yüzü örtülmesin), Tolga'ya döner
 		await Stage.approach(urban, FOUNDRY + Vector3(-1.8, 0, -0.2), 0.0, 2.0)
 		Stage.face(urban, player.global_position)
@@ -929,14 +1110,24 @@ func _run_shots() -> void:
 	player.global_position = FOUNDRY + Vector3(-3.2, 0.1, 3.8)
 	_molds[0].visible = true
 	_molds[0].position.y += 0.5
-	_crucible.position.x = _molds[1].global_position.x
-	_crucible.rotation.z = -0.9
+	if POTA:
+		_pota_x = _molds[1].global_position.x - FOUNDRY.x + POTA_DUDAK.rotated(Vector3.BACK, -POTA_EGIM).x
+		urban.set_meta("geri_yuru", true)
+		_pota_yol(1.0)
+		_pota_egim(POTA_EGIM)
+		_pota_koy(FOUNDRY.y + POTA_Y + 0.03)
+		Stage.grip_hold(urban, _crucible, [Vector3(-0.2, 0, POTA_KOL), Vector3(0.2, 0, POTA_KOL)], 60.0, 0.1, {"eksen": Vector3.RIGHT, "r": 0.018})
+	else:
+		_crucible.position.x = _molds[1].global_position.x
+		_crucible.rotation.z = -0.9
 	_stream.visible = true
 	var top := _crucible.global_position + Vector3(0, 0.1, 0)
 	var bottom := _molds[1].global_position
 	_molds[1].visible = true
 	_stream.global_position = (top + bottom) * 0.5
 	_stream.scale = Vector3(1, top.y - bottom.y, 1)
+	if POTA:
+		_akis(bottom)
 	player.face(_molds[1].global_position + Vector3(0, 0.6, 0))
 	hud.bark("SPK_URBAN", "D10B_U_CAST_INTRO", 30.0)
 	await _shot("c10b_01_dokum.png")

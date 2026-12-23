@@ -6,6 +6,8 @@ extends Node3D
 ##   büyük top), Y · pazar (kaçak keçi, kayıp yüzük, mektup yazdıran asker).
 ## Pazarın arkasında Çandarlı'nın adamı. Kuzeyde, tepede Padişah'ın otağı.
 
+const YAKIN := preload("res://scripts/world/ist/ordugah_yakin_kit.gd")      # F1: yakın parçalar (Blender)
+const HAVA := preload("res://scripts/world/ist/ordugah_hava.gd")
 const SPAWN := Vector3(0.0, 0.0, 4.0)
 const KITCHEN_SPAWN := Vector3(-11.0, 0.0, -3.0)
 const KADRI_POS := Vector3(-13.0, 0.0, -7.5)   # tezgâhın arkasında, kazanların önünde
@@ -58,7 +60,22 @@ var _env_node: WorldEnvironment
 var _sun: DirectionalLight3D
 
 
+var _mesale: Array = []
+var bos_alan := Rect2()      # F1: bölümün kendi kurduğu yer (10b dökümhanesi); süs eşyası buraya konmaz
+var _yakin: Array = []      # F1: [küme, parça, dönüşüm]; meydanın eşyası tek ağda birleşir (_ready sonunda)
+var _meydan := false        # F1: meydan parçaları (tabela, sancak direği, masalar, örs, talim) hazır mı
+
+
+## F1: çarpışması kalan eski kutunun görüneni gizlenir, yerine Blender parçası girer
+func _yerine(b: Node3D, parca: String, x: Transform3D, kume := "ord_meydan") -> void:
+	if b != null and b.get_child_count() > 0:
+		(b.get_child(0) as Node3D).visible = false
+	if parca != "":
+		_yakin.append([kume, parca, x])
+
+
 func _ready() -> void:
+	_meydan = YAKIN.var_mi("ord_meydan") and YAKIN.var_mi("ord_bez")
 	GModel.on_yukle(["otag3", "tug2", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri", "sandik", "ordugah_at_kazigi2"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	_build_sky()
@@ -82,8 +99,11 @@ func _ready() -> void:
 		# G26b: mutfaktan (Kadri) pazara (Hikmet, 9 / 8.4) görüş şeridi boş kalır: yeni çarpışma boyları (saman yığını, çadırlar)
 		# otomatik yerleşimi kaydırınca at bağı bu şeride düşüp Hikmet'i saklıyordu (VISAUDIT meshhidden D9_H_HERE, tam koşu 1)
 		"reserved": [Rect2(-3.0, -62.0, 6.0, 34.0), Rect2(-7.0, 8.5, 14.0, 6.5), Rect2(-19.5, -2.5, 7.0, 8.0), Rect2(-4.0, -1.0, 8.0, 7.0),
-			Rect2(-10.5, 1.0, 4.5, 6.0)],
+			Rect2(-10.5, 1.0, 4.5, 6.0)] + ([bos_alan] if bos_alan.has_area() else []),
 		"people": CAMP_PEOPLE})
+	if not _yakin.is_empty():
+		YAKIN.kur(self, _yakin, "Meydan")
+	HAVA.giydir(self, _sun)      # F1: bulutlu gök, ağaçlar, ocak dumanı, ince ot (yalnız görünüş)
 
 
 func _exit_tree() -> void:
@@ -147,6 +167,7 @@ func make_night(festive := false) -> void:
 	if _sun:
 		_sun.queue_free()
 	Night.environment(self, 0.01)
+	HAVA.geceye(self, null)
 	if world:
 		world.set_mode("night")
 	if city_night:
@@ -155,8 +176,11 @@ func make_night(festive := false) -> void:
 	for z in [-10.0, -22.0, -34.0, -46.0]:
 		for sx in [-3.2, 3.2]:
 			lights.append(Night.torch(self, Vector3(sx, 0, z), 2.2))
+			_mesale.append([Vector3(sx, 0, z), 2.2])
+	YAKIN.mesaleler(self, _mesale, HAVA)      # F1: Blender meşalesi ve kamp ateşi; ışık ve çarpışma aynı
 	for p in [Vector3(-12.0, 0, -2.0), Vector3(11.0, 0, -3.0), Vector3(-4.0, 0, 9.0)]:
 		lights.append(Night.campfire(self, p, 0.8))
+		YAKIN.ates_giydir(lights.back(), 0.8, HAVA)
 	if festive:
 		_illuminate()
 
@@ -219,37 +243,19 @@ func _illuminate() -> void:
 			lan_glow.append(Transform3D(Basis().scaled(Vector3.ONE * 1.1), lp))
 			rope_pts.append(lp + Vector3(0, 0.15, 0))
 			z -= 1.5
+	var yeni := _meydan and GModel.acik() and GModel.var_mi("otag3")
 	for k in 36:
 		var a2 := k * TAU / 36.0
 		var lp := OTAG_POS + Vector3(sin(a2) * 11.0, CampDay.height(OTAG_POS.x, OTAG_POS.z) + 4.4, cos(a2) * 11.0)
+		if yeni:      # F1: otağın saçağına asılı (eskiden 11 m ötede, ipsiz direksiz havada duruyordu)
+			lp = OTAG_POS + Vector3(sin(a2) * SACAK_R, SACAK_Y - 0.15, cos(a2) * SACAK_R)
 		lan_xf.append(Transform3D(Basis().scaled(Vector3.ONE * 1.25), lp))
 		lan_glow.append(Transform3D(Basis().scaled(Vector3.ONE * 1.5), lp))
-	Scenery.scatter(self, lantern, lan_xf, [], paper).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var caps: Array = []
-	for x: Transform3D in lan_xf:
-		caps.append(Transform3D(x.basis, x.origin + x.basis * Vector3(0, 0.17, 0)))
-	var capm := CylinderMesh.new()
-	capm.top_radius = 0.04
-	capm.bottom_radius = 0.11
-	capm.height = 0.05
-	capm.radial_segments = 8
-	Scenery.scatter(self, capm, caps, [], Props.mat(cap)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	Flame.scatter_glows(self, lan_glow, 0.8, Color("ffe6b0"), Color("ff9a3a"))
-	# Fener dizilerinin ipleri ve direkleri
-	for sx in [-3.6, 3.6]:
-		var z2 := -8.0
-		while z2 > -60.0:
-			Props.make_solid(Props.cyl(self, 0.05, 3.6, Vector3(sx, 1.8, z2), Color("4a3020"), Vector3.ZERO, 5))
-			z2 -= 6.0
-	for i in range(rope_pts.size() - 1):
-		var p0: Vector3 = rope_pts[i]
-		var p1: Vector3 = rope_pts[i + 1]
-		if absf(p0.x - p1.x) > 0.1:
-			continue
-		var mid := (p0 + p1) * 0.5
-		var seg := Props.cyl(self, 0.012, p0.distance_to(p1), mid, Color("6a5a40"), Vector3.ZERO, 4)
-		seg.look_at_from_position(mid, p1, Vector3.UP if absf((p1 - p0).normalized().y) < 0.99 else Vector3.RIGHT)
-		seg.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	if yeni:
+		_fener_yolu(lan_xf)
+		Flame.scatter_glows(self, lan_glow, 0.55, Color("ffe6b0"), Color("ff9a3a"))
+	else:
+		_fener_eski(lantern, paper, cap, lan_xf, lan_glow, rope_pts)
 	# Uzakta büyük ateşler: kor yığını, titreyen alev ve geniş sıcak hale (eskiden ışıksız turuncu koniler);
 	# yakında üç gerçek ateş
 	var fx: Array = []
@@ -325,6 +331,66 @@ func _illuminate() -> void:
 	# Otağa giden yolun (meşaleli cadde, x ±3,2) dışında: eskiden biri yolun tam ortasında yanıyordu
 	for p4 in [Vector3(-16.0, 0, 6.0), Vector3(17.0, 0, 8.0), Vector3(-10.5, 0, -27.0)]:
 		lights.append(Night.campfire(self, p4, 1.4))
+		YAKIN.ates_giydir(lights.back(), 1.4, HAVA)
+
+
+const SACAK_R := 7.25      # F1: otağ3'ün saçağının yarıçapı ve altının yüksekliği (yerel ölçüm)
+const SACAK_Y := 3.35
+
+
+## F1: yolun iki yanındaki fener dizisi: Blender feneri, sarkan halat, dibi taşlı direkler (çarpışma eski direğin)
+func _fener_yolu(lan_xf: Array) -> void:
+	var asili: Array = []
+	for x: Transform3D in lan_xf:
+		asili.append(Transform3D(Basis(Vector3.UP, x.origin.x * 7.0 + x.origin.z * 3.0).scaled(Vector3.ONE * 1.12), x.origin + Vector3(0, 0.15, 0)))
+	YAKIN.fenerler(self, asili)
+	var l: Array = []
+	var hal: Array = []
+	for sx: float in [-3.6, 3.6]:
+		var z2 := -8.0
+		var ip: Array = []
+		while z2 > -60.0:
+			var dr := Props.cyl(self, 0.05, 3.6, Vector3(sx, 1.8, z2), Color("4a3020"), Vector3.ZERO, 5)
+			Props.make_solid(dr)
+			dr.visible = false
+			l.append(["ord_meydan", "FenerDirek", YAKIN.yer(sx, CampDay.height(sx, z2), z2, z2 * 31.0)])
+			for q in 12:
+				var z := z2 - q * 0.5
+				if z > -59.0:
+					ip.append(Vector3(sx, 3.20 - sin(fposmod(z, 6.0) / 6.0 * PI) * 0.5, z))
+			z2 -= 6.0
+		hal.append(ip)
+	YAKIN.kur(self, l, "FenerYolu")
+	YAKIN.ipler(self, hal)
+
+
+func _fener_eski(lantern: Mesh, paper: Material, cap: Color, lan_xf: Array, lan_glow: Array, rope_pts: Array) -> void:
+	Scenery.scatter(self, lantern, lan_xf, [], paper).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var caps: Array = []
+	for x: Transform3D in lan_xf:
+		caps.append(Transform3D(x.basis, x.origin + x.basis * Vector3(0, 0.17, 0)))
+	var capm := CylinderMesh.new()
+	capm.top_radius = 0.04
+	capm.bottom_radius = 0.11
+	capm.height = 0.05
+	capm.radial_segments = 8
+	Scenery.scatter(self, capm, caps, [], Props.mat(cap)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Flame.scatter_glows(self, lan_glow, 0.8, Color("ffe6b0"), Color("ff9a3a"))
+	# Fener dizilerinin ipleri ve direkleri
+	for sx in [-3.6, 3.6]:
+		var z2 := -8.0
+		while z2 > -60.0:
+			Props.make_solid(Props.cyl(self, 0.05, 3.6, Vector3(sx, 1.8, z2), Color("4a3020"), Vector3.ZERO, 5))
+			z2 -= 6.0
+	for i in range(rope_pts.size() - 1):
+		var p0: Vector3 = rope_pts[i]
+		var p1: Vector3 = rope_pts[i + 1]
+		if absf(p0.x - p1.x) > 0.1:
+			continue
+		var mid := (p0 + p1) * 0.5
+		var seg := Props.cyl(self, 0.012, p0.distance_to(p1), mid, Color("6a5a40"), Vector3.ZERO, 4)
+		seg.look_at_from_position(mid, p1, Vector3.UP if absf((p1 - p0).normalized().y) < 0.99 else Vector3.RIGHT)
+		seg.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
 
 ## Arazi yüksekliği: oynanan alan (otağ dahil) düzdür; tepeler ve dalgalar yalnızca kenarlarda başlar.
@@ -409,16 +475,24 @@ func _build_ground() -> void:
 	add_child(floor_body)
 	# Kenarda sınır yok: ızgara arazisi katı (LowPoly.solid), ötesi dünyanın ordugâhı ve ovası (WorldWalk)
 	# Meydanın ortasında bayrak direği
-	Props.cyl(self, 0.08, 7.0, Vector3(0, 3.5, -4.0), Color("6a4c30"), Vector3.ZERO, 6)
 	_post(Vector3(0, 0, -4.0), 7.0)
+	if _meydan:
+		_yerine(null, "BayrakDirek", YAKIN.yer(0, 0, -4.0))
+		YAKIN.bez(self, "BayrakBez", YAKIN.yer(0.05, 6.86, -4.0, -62.0), Color.WHITE, 0.10)
+		return
+	Props.cyl(self, 0.08, 7.0, Vector3(0, 3.5, -4.0), Color("6a4c30"), Vector3.ZERO, 6)
 	Props.box(self, Vector3(0.02, 1.0, 1.6), Vector3(0, 6.3, -3.2), Color("c8262f"))
 	Props.crescent(self, Vector3(0, 6.3, -3.1), 0.22, Color("c8262f"), 0.02)
 
 
-func _pavilion(pos: Vector3, size: Vector2, color: Color, band: Color) -> void:
+func _pavilion(pos: Vector3, size: Vector2, color: Color, band: Color, yalniz_kati := false) -> void:
 	for k in 4:
 		var p := pos + Vector3((k % 2 - 0.5) * size.x, 1.5, (k / 2 - 0.5) * size.y)
-		Props.make_solid(Props.cyl(self, 0.07, 3.0, p, Color("5a4028"), Vector3.ZERO, 6))      # direğin içinden yürünmesin
+		var dk := Props.cyl(self, 0.07, 3.0, p, Color("5a4028"), Vector3.ZERO, 6)
+		Props.make_solid(dk)      # direğin içinden yürünmesin
+		dk.visible = not yalniz_kati
+	if yalniz_kati:
+		return
 	Props.box(self, Vector3(size.x + 0.6, 0.08, size.y + 0.6), pos + Vector3(0, 3.05, 0), color)
 	Props.prism(self, Vector3(size.x + 0.6, 1.0, size.y + 0.6), pos + Vector3(0, 3.6, 0), color.darkened(0.06))
 	Props.box(self, Vector3(size.x + 0.62, 0.3, 0.04), pos + Vector3(0, 2.85, size.y / 2 + 0.3), band)
@@ -433,9 +507,12 @@ func _post(pos: Vector3, h: float) -> void:
 
 
 func _sign(pos: Vector3, text: String, rot := 0.0) -> void:
-	Props.cyl(self, 0.05, 2.2, pos + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
 	_post(pos, 2.2)
-	Props.box(self, Vector3(1.8, 0.45, 0.06), pos + Vector3(0, 2.0, 0), Color("c8a868"), Vector3(0, rot, 0))
+	if _meydan:
+		_yerine(null, "Tabela", YAKIN.yer(pos.x, pos.y, pos.z, rot))
+	else:
+		Props.cyl(self, 0.05, 2.2, pos + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
+		Props.box(self, Vector3(1.8, 0.45, 0.06), pos + Vector3(0, 2.0, 0), Color("c8a868"), Vector3(0, rot, 0))
 	var n := Vector3(sin(deg_to_rad(rot)), 0, cos(deg_to_rad(rot)))
 	Props.label(self, text, pos + Vector3(0, 2.0, 0) + n * 0.035, 36, Color("2a1a10"), Vector3(0, rot, 0), 1.6)
 	# Arka yüz de yazılı: öbür taraftan boş, beyaz bir tahta görünmesin
@@ -448,11 +525,14 @@ func _sign(pos: Vector3, text: String, rot := 0.0) -> void:
 ## Hattat (yan karakter): tercüman çadırının yanında alçak yazı masası, kâğıtlar, hokka.
 func _build_calligrapher() -> void:
 	var p := Vector3(7.2, 0, -5.4)
-	Props.solid(self, Vector3(1.2, 0.35, 0.6), p + Vector3(0, 0.175, 0.7), Color("6b4428"))
-	Props.box(self, Vector3(0.5, 0.01, 0.35), p + Vector3(-0.2, 0.36, 0.7), Color("efe6cf"), Vector3(0, 8, 0))
-	Props.cyl(self, 0.05, 0.08, p + Vector3(0.35, 0.39, 0.65), Color("1a1a1a"), Vector3.ZERO, 8)
-	Props.cyl(self, 0.006, 0.25, p + Vector3(0.3, 0.45, 0.7), Color("c8a060"), Vector3(0, 0, 30), 4)
-	for k in 3:
+	var ym := Props.solid(self, Vector3(1.2, 0.35, 0.6), p + Vector3(0, 0.175, 0.7), Color("6b4428"))
+	if _meydan:
+		_yerine(ym, "HattatMasa", YAKIN.yer(p.x, 0, p.z + 0.7))
+	else:
+		Props.box(self, Vector3(0.5, 0.01, 0.35), p + Vector3(-0.2, 0.36, 0.7), Color("efe6cf"), Vector3(0, 8, 0))
+		Props.cyl(self, 0.05, 0.08, p + Vector3(0.35, 0.39, 0.65), Color("1a1a1a"), Vector3.ZERO, 8)
+		Props.cyl(self, 0.006, 0.25, p + Vector3(0.3, 0.45, 0.7), Color("c8a060"), Vector3(0, 0, 30), 4)
+	for k in (0 if _meydan else 3):
 		Props.cyl(self, 0.04, 0.4, p + Vector3(-0.8, 0.05 + k * 0.08, 0.3), Color("efe6cf"), Vector3(0, 0, 90), 6)
 	var h := Person.new({"coat": Color("3a4a6a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "robe": Color("3a4a6a"), "hair": Color("5a5a5a")})
 	h.set_meta("gderi_tip", "osm_ulema")      # G25b: kadro modeli tipi
@@ -466,10 +546,20 @@ func _build_chicken_yard() -> void:
 	var yard := Rect2(-19.0, -2.0, 6.0, 7.0)
 	var wood := Color("8a6440")
 	var c := Vector3(yard.get_center().x, 0, yard.get_center().y)
-	for x in [yard.position.x, yard.end.x]:
+	var yeni := YAKIN.var_mi("ord_agil")      # F1: örme dal çit, saz çatılı kümes; çarpışmalar aşağıda, aynı
+	if yeni:
+		for k in 4:
+			for z in [yard.position.y, yard.end.y]:
+				_yakin.append(["ord_agil", "CitPanoA" if k % 2 == 0 else "CitPanoB", YAKIN.yer(yard.position.x + k * 1.5, 0, z)])
+		for k in 5:
+			for x in [yard.position.x, yard.end.x]:
+				var pn := YAKIN.yer(x, 0, yard.position.y + k * 1.4, -90.0)
+				pn.basis = pn.basis * Basis.from_scale(Vector3(1.4 / 1.5, 1, 1))
+				_yakin.append(["ord_agil", "CitPanoB" if k % 2 == 0 else "CitPanoA", pn])
+	for x in ([] if yeni else [yard.position.x, yard.end.x]):
 		Props.box(self, Vector3(0.06, 0.06, yard.size.y), Vector3(x, 0.55, c.z), wood)
 		Props.box(self, Vector3(0.06, 0.06, yard.size.y), Vector3(x, 0.25, c.z), wood)
-	for z in [yard.position.y, yard.end.y]:
+	for z in ([] if yeni else [yard.position.y, yard.end.y]):
 		Props.box(self, Vector3(yard.size.x, 0.06, 0.06), Vector3(c.x, 0.55, z), wood)
 		Props.box(self, Vector3(yard.size.x, 0.06, 0.06), Vector3(c.x, 0.25, z), wood)
 	# Çit katıdır (içinden yürünmez; 0,6 m: üstünden atlanıp tavuk kovalanabilir)
@@ -478,12 +568,15 @@ func _build_chicken_yard() -> void:
 		var fb := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		fb.get_child(0).visible = false
 	var x := yard.position.x
-	while x <= yard.end.x + 0.01:
+	while x <= yard.end.x + 0.01 and not yeni:
 		for z in [yard.position.y, yard.end.y]:
 			Props.cyl(self, 0.04, 0.7, Vector3(x, 0.35, z), Color("6b4428"), Vector3.ZERO, 4)
 		x += 1.5
-	Props.solid(self, Vector3(1.4, 1.0, 1.1), Vector3(yard.position.x + 0.9, 0.5, yard.position.y + 0.8), Color("a07a4e"))
-	Props.prism(self, Vector3(1.6, 0.6, 1.3), Vector3(yard.position.x + 0.9, 1.3, yard.position.y + 0.8), Color("8a2b22"))
+	var ks := Props.solid(self, Vector3(1.4, 1.0, 1.1), Vector3(yard.position.x + 0.9, 0.5, yard.position.y + 0.8), Color("a07a4e"))
+	if yeni:
+		_yerine(ks, "Kumes", YAKIN.yer(yard.position.x + 0.9, 0, yard.position.y + 0.8), "ord_agil")
+	else:
+		Props.prism(self, Vector3(1.6, 0.6, 1.3), Vector3(yard.position.x + 0.9, 1.3, yard.position.y + 0.8), Color("8a2b22"))
 	for k in 8:
 		Props.ball(self, 0.04, Vector3(c.x + randf_range(-1.5, 1.5), 0.03, c.z + randf_range(-1.5, 1.5)), Color("e0b85a"), Vector3.ONE, 4)
 	for k in 3:
@@ -495,13 +588,19 @@ func _build_chicken_yard() -> void:
 
 func _build_kitchen() -> void:
 	var c := Vector3(-13.0, 0, -8.0)
-	_pavilion(c, Vector2(6.0, 4.0), Color("e0d4b8"), Color("8a2b22"))
+	var yeni := YAKIN.var_mi("ord_mutfak") and YAKIN.var_mi("ord_sofra") and YAKIN.var_mi("ord_bez")      # F1: Blender mutfağı; çarpışmalar aynı
+	_pavilion(c, Vector2(6.0, 4.0), Color("e0d4b8"), Color("8a2b22"), yeni)
 	_sign(Vector3(-9.0, 0, -3.8), "MUTFAK", 45.0)
+	if yeni:
+		var y := YAKIN.mutfak(self, c)
+		for a: Array in y["ates"]:
+			HAVA.alev(y["kok"], a[0], a[1])
+			HAVA.alev(y["kok"], (a[0] as Vector3) + Vector3(0.05, 0.0, 0.30), (a[1] as Vector2) * 0.72)
 	# Kazanlar ve ocak
 	for i in 3:
 		var p := c + Vector3(-1.8 + i * 1.8, 0, -0.8)
 		# G26: sacayaklı bakır kazan modeli (altında kendi ateşi); ışık aynı (titreme listesi)
-		if GModel.koy(self, "kazan", p, 30.0 + i * 50.0, {"boy": 1.35, "ayak": Vector2(1.3, 1.3), "kat": "metal"}) != null:
+		if yeni or GModel.koy(self, "kazan", p, 30.0 + i * 50.0, {"boy": 1.35, "ayak": Vector2(1.3, 1.3), "kat": "metal"}) != null:
 			lights.append(_ates_isigi(p + Vector3(0, 0.05, 0), 0.5))
 		else:
 			Props.cyl(self, 0.5, 0.4, p + Vector3(0, 0.2, 0), Color("6a6a70"), Vector3.ZERO, 8)
@@ -515,11 +614,13 @@ func _build_kitchen() -> void:
 	# kesme tahtası 0,905'te); çarpışma kutusu modelin boyunda, mallar onun üstünde (×0,84 sıkıştırıldı)
 	var tz := Props.solid(self, Vector3(3.0, 0.9, 0.8), c + Vector3(0, 0.45, 1.4), Color("8a6440"))
 	var gsk := 1.0
-	if GModel.koy(self, "ordugah_tezgah", c + Vector3(0, 0, 1.4), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
+	if yeni or GModel.koy(self, "ordugah_tezgah", c + Vector3(0, 0, 1.4), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
 		tz.get_child(0).visible = false
 		tz.scale = Vector3(0.8, 1.0, 1.0)
 		gsk = 0.84
-	if Kit.has_food():
+	if yeni:
+		pass
+	elif Kit.has_food():
 		# Hazır yiyecekler (Quaternius Ultimate Food, CC0): ekmek, patlıcan, şalgam, tavuk budu, tabaklar, bıçak
 		var goods := ["Bread", "Bread", "Eggplant", "Eggplant", "Turnip", "Carrot", "Mushroom", "Turnip"]
 		# Kadri'nin önü (kesme tahtası, tezgâhın ortası) açık kalır: mallar iki yana (tahta önündeki
@@ -540,16 +641,22 @@ func _build_kitchen() -> void:
 	else:
 		for i in 6:
 			Props.ball(self, 0.09, c + Vector3(-1.2 + i * 0.45, 0.98, 1.4), Color("c8a060") if i % 2 == 0 else Color("e8e0cc"), Vector3.ONE, 6)
-	for i in 3:
+	for i in (0 if yeni else 3):
 		Props.ball(self, 0.35, c + Vector3(2.9, 0.3, -1.4 + i * 0.8), Color("c8b894"), Vector3(1, 0.9, 1), 7)
 	var sk := Props.solid(self, Vector3(0.7, 0.6, 2.3), c + Vector3(2.9, 0.3, -0.6), Color.WHITE)     # çuvallar
 	sk.get_child(0).visible = false
 	sk.set_meta("no_climb", true)
 	# Kadri'nin dev kazanı ve erzak fıçıları (Kimi modelleri)
-	Props.solid_model(Props.model(self, "cauldron", c + Vector3(-3.6, 0, -1.2), 20.0, 1.2))
+	var dev := Props.model(self, "cauldron", c + Vector3(-3.6, 0, -1.2), 20.0, 1.2)
+	Props.solid_model(dev)
+	if yeni and dev != null:
+		dev.visible = false
 	Props.interactable(self, "mg:cauldron", Vector3(1.8, 1.6, 1.8), c + Vector3(-3.6, 0.8, -1.2))
 	for bp in [c + Vector3(-3.4, 0, 1.3), c + Vector3(-3.6, 0, 2.2), c + Vector3(-4.3, 0, 1.7)]:
-		Props.solid_model(Props.model(self, "barrel", bp, randf() * 360.0))
+		var fc := Props.model(self, "barrel", bp, randf() * 360.0)
+		Props.solid_model(fc)
+		if yeni and fc != null:
+			fc.visible = false
 	kadri = Person.new({"face": "kadri", "coat": Color("f3efe4"), "pants": Color("6a5a48"), "hat": "cook", "mustache": true, "hair": Color("2a1e14"), "apron": Color("e8e2d4"), "skin": Color("d9a07a")})
 	kadri.position = KADRI_POS
 	kadri.scale = Vector3(1.12, 1.0, 1.12)
@@ -563,6 +670,9 @@ func _build_kitchen() -> void:
 	dk.at(Vector3.ZERO, 0.0)
 	# Satırın indiği yer (sonda: ağzın en alt noktası Kadri'nin 0,55 m önünde, 0,87 m'de): tahta tam orada, üstü 0,905
 	var board := KADRI_POS + Vector3(0.0, 0.89, 0.62)
+	Props.interactable(self, "kadri", Vector3(1.2, 2.0, 1.2), KADRI_POS + Vector3(0, 1.0, 0))
+	if yeni:
+		return
 	dk.box(Vector3(0.55, 0.03, 0.28), board, Color("b08a5a"), Vector3(0, 4, 0))
 	dk.ball(0.075, board + Vector3(-0.19, 0.075, 0.03), Color("d8b878"), Vector3(1, 0.85, 1), 7)
 	for k in 5:
@@ -581,7 +691,6 @@ func _build_kitchen() -> void:
 	for k in 6:
 		dk.cyl(0.07, 0.5, chop + Vector3(0.85, 0.08 + (k / 3) * 0.13, -0.3 + (k % 3) * 0.15 + (k / 3) * 0.07), Color("8a6440"), Vector3(90, 0, 0), 5)
 	dk.build(self)
-	Props.interactable(self, "kadri", Vector3(1.2, 2.0, 1.2), KADRI_POS + Vector3(0, 1.0, 0))
 
 
 ## G26: modelin kendi ateşi olan ocaklarda yalnız ışık (Night.campfire ile aynı renk/güç/menzil; titreme tabanı)
@@ -604,12 +713,16 @@ func _build_interpreter() -> void:
 	t.rotation.y = 0.0
 	_sign(Vector3(9.0, 0, -3.8), "TERCÜMAN", -45.0)
 	# Masa, parşömenler, mürekkep
-	Props.solid(self, Vector3(1.8, 0.75, 0.9), c + Vector3(0, 0.375, 2.2), Color("7a5a38"))     # masanın içinden geçilmesin
-	for i in 4:
-		Props.cyl(self, 0.05, 0.5, c + Vector3(-0.6 + i * 0.35, 0.8, 2.0), Color("efe6cf"), Vector3(0, 0, 90), 6)
-	Props.cyl(self, 0.06, 0.1, c + Vector3(0.7, 0.8, 2.4), Color("1a1a1a"), Vector3.ZERO, 8)
+	var tm := Props.solid(self, Vector3(1.8, 0.75, 0.9), c + Vector3(0, 0.375, 2.2), Color("7a5a38"))     # masanın içinden geçilmesin
+	if _meydan:
+		_yerine(tm, "TercumanMasa", YAKIN.yer(c.x, 0, c.z + 2.2))
+	else:
+		for i in 4:
+			Props.cyl(self, 0.05, 0.5, c + Vector3(-0.6 + i * 0.35, 0.8, 2.0), Color("efe6cf"), Vector3(0, 0, 90), 6)
+		Props.cyl(self, 0.06, 0.1, c + Vector3(0.7, 0.8, 2.4), Color("1a1a1a"), Vector3.ZERO, 8)
 	# "7 dil" tabelası: masanın önüne asılı (havada durmasın, Lütfi'nin yüzünü de örtmesin)
-	Props.box(self, Vector3(1.6, 0.45, 0.04), c + Vector3(0, 0.52, 2.67), Color("f4f1ea"))
+	if not _meydan:
+		Props.box(self, Vector3(1.6, 0.45, 0.04), c + Vector3(0, 0.52, 2.67), Color("f4f1ea"))
 	Props.label(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.52, 2.7), 30, Color("2f5fa8"), Vector3.ZERO, 1.4)
 	lutfi = Person.new({"face": "lutfi", "coat": Color("3a6b3a"), "pants": Color("2a3a2a"), "hat": "turban", "mustache": true, "beard": true, "hair": Color("3a2a1e"), "robe": Color("3a6b3a")})
 	lutfi.position = LUTFI_POS
@@ -700,12 +813,15 @@ func _build_artillery() -> void:
 	var anvil := urban.position + Vector3(0.43, 0, 1.1)      # tur 2: büyük çekiçle başın indiği yer 1,29 m
 	var da := Dressing.new(617)
 	da.at(Vector3.ZERO, 0.0)
-	da.cyl(0.3, 1.03, anvil + Vector3(0, 0.515, 0), Color("5a3e26"), Vector3.ZERO, 9)      # katı değil: yol değişmesin
-	da.cyl(0.28, 0.02, anvil + Vector3(0, 1.035, 0), Color("a88660"), Vector3.ZERO, 9)
-	da.box(Vector3(0.42, 0.16, 0.2), anvil + Vector3(0, 1.11, 0), Color("3a3a3e"))
-	da.box(Vector3(0.3, 0.07, 0.14), anvil + Vector3(0, 1.225, 0), Color("4a4a50"))
-	da.prism(Vector3(0.12, 0.1, 0.14), anvil + Vector3(0.27, 1.21, 0), Color("4a4a50"), Vector3(0, 0, -90))
-	da.build(self)
+	if _meydan:
+		_yerine(null, "Ors", YAKIN.yer(anvil.x, 0, anvil.z))
+	else:
+		da.cyl(0.3, 1.03, anvil + Vector3(0, 0.515, 0), Color("5a3e26"), Vector3.ZERO, 9)      # katı değil: yol değişmesin
+		da.cyl(0.28, 0.02, anvil + Vector3(0, 1.035, 0), Color("a88660"), Vector3.ZERO, 9)
+		da.box(Vector3(0.42, 0.16, 0.2), anvil + Vector3(0, 1.11, 0), Color("3a3a3e"))
+		da.box(Vector3(0.3, 0.07, 0.14), anvil + Vector3(0, 1.225, 0), Color("4a4a50"))
+		da.prism(Vector3(0.12, 0.1, 0.14), anvil + Vector3(0.27, 1.21, 0), Color("4a4a50"), Vector3(0, 0, -90))
+		da.build(self)
 	var bar := Props.box(self, Vector3(0.36, 0.025, 0.05), anvil + Vector3(-0.02, 1.273, 0.01), Color("ff7a2a"), Vector3(0, 12, 0))
 	bar.material_override = Props.mat(Color("ff6a1a"), 1.8, false, "", false)
 	urban.set_meta("spk", "SPK_URBAN")
@@ -859,8 +975,14 @@ func _build_mess() -> void:
 	var m := Vector3(9.0, 0, 6.0)
 	var d := Dressing.new(66)
 	d.at(m, 0.0)
-	d.hearth(Vector3.ZERO)
-	for k in 3:
+	if _meydan:
+		d.solid(Vector3(1.2, 1.5, 1.2), Vector3(0, 0.75, 0))      # hearth'in çarpışması
+		_yerine(null, "OturmaOcagi", YAKIN.yer(m.x, 0, m.z))
+		HAVA.alev(self, m + Vector3(0, 0.06, 0), Vector2(0.24, 0.34))
+		YAKIN.duman(self, m + Vector3(0, 0.75, 0), 2.2, 0.36, Color(0.86, 0.84, 0.80, 0.26), 10, 4.0)
+	else:
+		d.hearth(Vector3.ZERO)
+	for k in (0 if _meydan else 3):
 		d.cyl(0.12, 0.05, Vector3(cos(k * 2.1) * 0.8, 0.03, sin(k * 2.1) * 0.8), Color("d8d0c0"), Vector3.ZERO, 8)
 	d.build(self)
 	var coats := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")]
@@ -913,11 +1035,17 @@ func _build_archery() -> void:
 			hb.scale = Vector3(1.0, 0.85, 1.0)
 	# Atış çizgisi, yay sehpası, ok sepeti
 	Props.box(self, Vector3(5.0, 0.03, 0.12), a + Vector3(0, 0.02, 2.2), Color("f2e6c9"))
-	Props.solid(self, Vector3(1.4, 1.0, 0.25), a + Vector3(2.8, 0.5, 2.6), Color("6b4428"))
-	for i in 3:
+	var ysk := Props.solid(self, Vector3(1.4, 1.0, 0.25), a + Vector3(2.8, 0.5, 2.6), Color("6b4428"))
+	if _meydan:
+		_yerine(ysk, "YaySehpa", YAKIN.yer(a.x + 2.8, 0, a.z + 2.6))
+	for i in (0 if _meydan else 3):
 		Props.ring(self, 0.35, 0.4, a + Vector3(2.4 + i * 0.4, 1.3, 2.6), Color("8a5a2a"), Vector3(0, 0, 90))
-	Props.make_solid(Props.cyl(self, 0.16, 0.6, a + Vector3(-2.6, 0.3, 2.6), Color("6a3a22"), Vector3.ZERO, 8))
-	for i in 5:
+	var oks := Props.cyl(self, 0.16, 0.6, a + Vector3(-2.6, 0.3, 2.6), Color("6a3a22"), Vector3.ZERO, 8)
+	Props.make_solid(oks)
+	if _meydan:
+		oks.visible = false
+		_yerine(null, "OkSepeti", YAKIN.yer(a.x - 2.6, 0, a.z + 2.6))
+	for i in (0 if _meydan else 5):
 		Props.cyl(self, 0.01, 0.5, a + Vector3(-2.66 + i * 0.03, 0.8, 2.6), Color("c8a868"), Vector3(0, 0, -8 + i * 4), 4)
 	var archer := Person.new({"coat": Color("8a2b22"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true})
 	archer.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
@@ -929,11 +1057,14 @@ func _build_archery() -> void:
 	var u := Vector3(-6.8, 0, -17.2)
 	if GModel.acik() and GModel.var_mi("urban_kalip"):
 		u = Vector3(-9.0, 0, -14.4)      # G26b: kalıbın iskelesi eski yere taştı
-	Props.solid(self, Vector3(1.6, 0.8, 0.8), u + Vector3(0, 0.4, 0), Color("5a3a24"))
-	for i in 5:
-		Props.ball(self, 0.1 + (i % 2) * 0.04, u + Vector3(-0.55 + i * 0.27, 0.92, 0.05 * (i % 2)), Color("6a6a70"), Vector3.ONE, 8)
-	Props.cyl(self, 0.03, 1.6, u + Vector3(0.7, 0.8, -0.3), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(1.3, 0.35, 0.05), u + Vector3(0.1, 1.6, -0.3), Color("c8a868"))
+	var gt := Props.solid(self, Vector3(1.6, 0.8, 0.8), u + Vector3(0, 0.4, 0), Color("5a3a24"))
+	if _meydan:
+		_yerine(gt, "GulleTezgah", YAKIN.yer(u.x, 0, u.z))
+	else:
+		for i in 5:
+			Props.ball(self, 0.1 + (i % 2) * 0.04, u + Vector3(-0.55 + i * 0.27, 0.92, 0.05 * (i % 2)), Color("6a6a70"), Vector3.ONE, 8)
+		Props.cyl(self, 0.03, 1.6, u + Vector3(0.7, 0.8, -0.3), Color("4a3020"), Vector3.ZERO, 5)
+		Props.box(self, Vector3(1.3, 0.35, 0.05), u + Vector3(0.1, 1.6, -0.3), Color("c8a868"))
 	Props.label(self, "HATIRA GÜLLE", u + Vector3(0.1, 1.6, -0.27), 30, Color("2a1a10"), Vector3.ZERO, 1.2)
 	Props.interactable(self, "mg:haggle_urban", Vector3(1.8, 1.4, 1.2), u + Vector3(0, 0.8, 0.2))
 
@@ -946,9 +1077,16 @@ func _build_market() -> void:
 	var awning := [Color("8a4a3a"), Color("56627a"), Color("a0804e"), Color("64704e"), Color("b8ab8e")]
 	var dm := Dressing.new(748)      # direkler ve tenteler tek birleşik ağ (eskiden 25 ayrı çizim)
 	dm.at(Vector3.ZERO, 0.0)
+	var yeni := YAKIN.var_mi("ord_pazar") and YAKIN.var_mi("ord_bez")      # F1: Blender tezgâhları, malları ve sarkık tenteler
 	for i in 5:
 		var p := Vector3(-8.0 + i * 4.0, 0, 17.0)
 		var tz := Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		if yeni:
+			tz.scale = Vector3(1.0, 1.0, 0.9)
+			_yerine(tz, "PazarTezgah", YAKIN.yer(p.x, 0, p.z), "ord_pazar")
+			_yakin.append(["ord_pazar", ["MalMeyve", "MalSebze", "MalEkmek", "MalBalik", "MalKap"][i], YAKIN.yer(p.x, 0.900, p.z)])
+			YAKIN.bez(self, "PazarTente", YAKIN.yer(p.x, 0, p.z), (awning[i] as Color).lightened(0.22))
+			continue
 		# G26b (G26 denetimi "kutu tezgâh"): ahşap sehpalı tezgâh `ordugah_tezgah` ×1,2 (2,4 × 1,05 m, üstü 0,9 m; mallar
 		# üstünde, eskisi gibi); kutu yalnız çarpışma
 		if GModel.koy(self, "ordugah_tezgah", p, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
@@ -1193,6 +1331,8 @@ func _clutter() -> void:
 		var r := rng.randf_range(20.0, 34.0)
 		var p := Vector3(sin(a) * r, 0, cos(a) * r - 6.0)
 		if absf(p.x) < 8.0 and p.z < -18.0:
+			continue
+		if bos_alan.has_point(Vector2(p.x, p.z)):
 			continue
 		p.y = CampDay.height(p.x, p.z)
 		spots.append(p)

@@ -456,7 +456,8 @@ static func grip(who: Node3D, frame: Node3D, pts: Array) -> float:
 ## işler). seconds < 0: grip_release(who) çağrılana ya da kişi silinene dek. Yakalayan asker, halatı tutan, kürekçi.
 ## Örnek: Stage.grip_hold(muhafiz, oyuncu.hand, [Vector3(0, 0.035, 0.07)], 4.0) — oyuncunun görünen bileğinden tutar.
 ## lean: tutarken gövde öne eğilir (radyan; kol boyu yetmeyen yakına uzanır).
-static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0) -> void:
+## _tut: tutulan çubuğun yönü ve yarıçapı ({"eksen", "r"}); parmak sarımı `wip/kolel43`ün Stage.grip'inde, o birleşince geçerli
+static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0, _tut := {}) -> void:
 	if not is_instance_valid(who) or not who.is_inside_tree():
 		return
 	grip_release(who)

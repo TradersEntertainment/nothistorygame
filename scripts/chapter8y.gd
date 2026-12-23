@@ -18,6 +18,8 @@ extends Node3D
 ## Kayıtta sahte bölüm numarası NO (GameState.play_order: 8.5). Bayraklar: ch8y_done, ch8y_warnings, ch8y_id.
 ##   --autotest[=warn|dep|opened|honest|hikmet|next]   (varsayılan: 8Y.1, mühür)
 
+const YAKIN := preload("res://scripts/world/ist/ordugah_yakin_kit.gd")      # F1: ordugâhın yakın parçaları (Blender)
+const HAVA := preload("res://scripts/world/ist/ordugah_hava.gd")            # F1: bulutlu gök
 const Towel := preload("res://scripts/chapter8y_towel.gd")
 const NO := 80
 const REGION := "gate8y"
@@ -354,6 +356,8 @@ func _build_sky() -> void:
 	_sun.directional_shadow_max_distance = 70.0
 	add_child(_sun)
 	SkyBody.attach(self, _sun)
+	if HAVA.var_mi():
+		HAVA.gok(self, "sabah", _sun)      # F1: şafak göğünün bulutları (ortam ışığı ve sis değişmez)
 
 
 ## Görünmez katı döşeme: dünyanın zemini karelere yayılarak katılaşır (WorldWalk), oyuncu ve kişiler o bitmeden de
@@ -924,10 +928,19 @@ func _build_market() -> void:
 	var awning := [Color("8a4a3a"), Color("56627a"), Color("a0804e"), Color("64704e"), Color("b8ab8e")]
 	var dm := Dressing.new(748)
 	dm.at(Vector3.ZERO, 0.0)
+	# F1: Bölüm 9'daki Blender tezgâhları, malları, tenteleri, tabela ve sancak direği (çarpışmalar aynı)
+	var yeni := YAKIN.var_mi("ord_pazar") and YAKIN.var_mi("ord_bez") and YAKIN.var_mi("ord_meydan")
+	var yl: Array = []
 	for i in 5:
 		var p := _camp(-8.0 + i * 4.0, 17.0)
 		p.y = _gy(p.x, p.z)
-		Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		var tz := Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		if yeni:
+			(tz.get_child(0) as Node3D).visible = false
+			yl.append(["ord_pazar", "PazarTezgah", YAKIN.yer(p.x, p.y, p.z, 180.0)])
+			yl.append(["ord_pazar", ["MalMeyve", "MalSebze", "MalEkmek", "MalBalik", "MalKap"][i], YAKIN.yer(p.x, p.y + 0.900, p.z, 180.0)])
+			YAKIN.bez(self, "PazarTente", YAKIN.yer(p.x, p.y, p.z, 180.0), (awning[i] as Color).lightened(0.22))
+			continue
 		for k in 4:
 			dm.cyl(0.04, 2.2, p + Vector3(1.1 - (k % 2) * 2.2, 1.1, 0.55 - (k / 2) * 1.1), Color("4a3020"), Vector3.ZERO, 4)
 		dm.box(Vector3(2.8, 0.05, 1.8), p + Vector3(0, 2.2, -0.2), awning[i], Vector3(10, 0, 0))
@@ -952,15 +965,23 @@ func _build_market() -> void:
 	# "PAZAR" tabelası (iki yüzü yazılı) ve meydanın sancağı
 	var sp := _camp(-2.5, 7.2)
 	sp.y = _gy(sp.x, sp.z)
-	Props.cyl(self, 0.05, 2.2, sp + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(1.8, 0.45, 0.06), sp + Vector3(0, 2.0, 0), Color("c8a868"))
+	if yeni:
+		yl.append(["ord_meydan", "Tabela", YAKIN.yer(sp.x, sp.y, sp.z)])
+	else:
+		Props.cyl(self, 0.05, 2.2, sp + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
+		Props.box(self, Vector3(1.8, 0.45, 0.06), sp + Vector3(0, 2.0, 0), Color("c8a868"))
 	Props.label(self, "PAZAR", sp + Vector3(0, 2.0, -0.035), 36, Color("2a1a10"), Vector3(0, 180, 0), 1.6)
 	Props.label(self, "PAZAR", sp + Vector3(0, 2.0, 0.035), 36, Color("2a1a10"), Vector3.ZERO, 1.6)
 	var fp := _camp(0.0, -4.0)
 	fp.y = _gy(fp.x, fp.z)
-	Props.cyl(self, 0.08, 7.0, fp + Vector3(0, 3.5, 0), Color("6a4c30"), Vector3.ZERO, 6)
-	Props.box(self, Vector3(0.02, 1.0, 1.6), fp + Vector3(0, 6.3, -0.8), Color("c8262f"))
-	Props.crescent(self, fp + Vector3(0, 6.3, -0.9), 0.22, Color("c8262f"), 0.02)
+	if yeni:
+		yl.append(["ord_meydan", "BayrakDirek", YAKIN.yer(fp.x, fp.y, fp.z)])
+		YAKIN.kur(self, yl, "Pazar")
+		YAKIN.bez(self, "BayrakBez", YAKIN.yer(fp.x, fp.y + 6.86, fp.z, 118.0), Color.WHITE, 0.10)
+	else:
+		Props.cyl(self, 0.08, 7.0, fp + Vector3(0, 3.5, 0), Color("6a4c30"), Vector3.ZERO, 6)
+		Props.box(self, Vector3(0.02, 1.0, 1.6), fp + Vector3(0, 6.3, -0.8), Color("c8262f"))
+		Props.crescent(self, fp + Vector3(0, 6.3, -0.9), 0.22, Color("c8262f"), 0.02)
 	# Pazarın keçisi (Bölüm 9'daki gibi tezgâhların arkasında dolaşır) ve mektup yazdıracak asker
 	var mg := Goat.new()
 	var gp := _camp(0.0, 11.0)
