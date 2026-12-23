@@ -15,6 +15,16 @@ const INIS_ESIK := 0.035
 ## Kalça salınımının kalan payı (doğal yürüyüşte de kalça biraz iner-kalkar)
 const SALINIM_K := 0.35
 const KLIPLER := ["walk", "run"]
+## G43 BAŞ UFUKTA, KOŞU ÖNE EĞİK: koşu klibi gövdeyi 30-38° öne eğik taşıyor, fazlasının TAMAMI belden geri alınıyordu: koşan
+## kişi kazık gibi dik, baş da onunla geri dönüp göğe bakıyordu (klipte baş -11°, düzeltmeden sonra +20°; yürüyüşte +8-12°).
+## Koşuda KOSU_EGIK kalır; baş ve boyun, klibin ölçülmüş baş eğimiyle geri alınan gövde eğimi kadar öne döner (ortalama
+## BAS_EGIM). Koşuda kalçanın dikey salınımı da KOSU_SALINIM'da kalır (uçuş ve yere iniş; %35'te gövde rayda gidiyordu).
+## GDERI_BASUFUK0=1: eskisi
+static var _ufuk43 := not OS.has_environment("GDERI_BASUFUK0")
+const KOSU_EGIK := 0.15
+const KOSU_SALINIM := 0.8
+const BAS_EGIM := -0.03
+const BAS_EN := 0.6
 
 static var _olcu := {}      # model adı → {klip: [eğiklik (rad), ileri (iskelet uzayı), kalça y ortalaması, salınım]}
 
@@ -60,6 +70,8 @@ static func olc(g) -> Dictionary:
 		var h1 := Vector3.ZERO
 		var lmin := 1e9
 		var izl: Array = []
+		var bsf := Vector3.ZERO
+		var bdi := Quaternion(sk.get_bone_global_rest(bas).basis.orthonormalized()).inverse()
 		for s in n + 1:
 			ap.seek(s * an.length / n, true)
 			var h := sk.get_bone_global_pose(hip).origin
@@ -68,6 +80,7 @@ static func olc(g) -> Dictionary:
 			h1 = h
 			oms.append(sk.get_bone_global_pose(boyun).origin - h)
 			hys.append(h.y)
+			bsf += (Quaternion(sk.get_bone_global_pose(bas).basis.orthonormalized()) * bdi) * (g._dik_on as Vector3)
 			var l := sk.get_bone_global_pose(lf).origin - Vector3(h.x - h0.x, 0.0, h.z - h0.z)
 			izl.append(l)
 			lmin = minf(lmin, l.y)
@@ -79,7 +92,7 @@ static func olc(g) -> Dictionary:
 		var kok := Vector3(h1.x - h0.x, 0.0, h1.z - h0.z)
 		if kok.length() > 0.25:
 			ileri = kok
-		veri[an_ad] = [oms, hys, ileri]
+		veri[an_ad] = [oms, hys, ileri, atan2(bsf.y, Vector2(bsf.x, bsf.z).length()) if bsf.length() > 0.001 else 0.0]
 	ap.play(once_an if once_an != "" else "idle")
 	if once_an != "":
 		ap.seek(once_t, true)
@@ -97,6 +110,8 @@ static func olc(g) -> Dictionary:
 			continue
 		f = f.normalized()
 		var egik := _egik(veri[an_ad][0], f) - _egik(veri["idle"][0], f)
+		if _ufuk43 and an_ad == "run":
+			egik = maxf(egik - KOSU_EGIK, 0.0) if egik > 0.0 else egik
 		var hys: Array = veri[an_ad][1]
 		var ort := 0.0
 		var en := 1e9
@@ -106,7 +121,9 @@ static func olc(g) -> Dictionary:
 			en = minf(en, y)
 			cok = maxf(cok, y)
 		ort /= float(hys.size())
-		sonuc[an_ad] = [egik if absf(egik) > EGIK_ESIK else 0.0, f, ort, cok - en > INIS_ESIK]
+		var eg := egik if absf(egik) > EGIK_ESIK else 0.0
+		sonuc[an_ad] = [eg, f, ort, cok - en > INIS_ESIK, clampf(float(veri[an_ad][3]) + eg - BAS_EGIM, -BAS_EN, BAS_EN) if _ufuk43 else 0.0,
+				KOSU_SALINIM if _ufuk43 and an_ad == "run" else SALINIM_K]
 	if OS.has_environment("KLIPDBG"):
 		print("KLIPDUZELT %s %s" % [ad, str(sonuc)])
 	_olcu[ad] = sonuc
@@ -128,6 +145,9 @@ var _f := Vector3.ZERO
 var _ort := 0.0
 var _sal := 0.0
 var _bel := -2
+var _bas_e := 0.0       # başın öne döneceği açı (rad)
+var _sk := SALINIM_K
+var _by := [-2, -2]     # boyun, baş
 
 
 func _init(gd) -> void:
@@ -150,8 +170,10 @@ func uygula(dt: float) -> void:
 		_f = v[1]
 		_ort = lerpf(_ort, float(v[2]), k) if _w > 0.0 else float(v[2])
 		_sal = 1.0 if bool(v[3]) else 0.0
+		_bas_e = lerpf(_bas_e, float(v[4]), k) if _w > 0.0 else float(v[4])
+		_sk = lerpf(_sk, float(v[5]), k) if _w > 0.0 else float(v[5])
 	_w = move_toward(_w, hedef_w, dt / 0.25)
-	if _w <= 0.0 or (absf(_egim) < 0.0001 and _sal <= 0.0):
+	if _w <= 0.0 or (absf(_egim) < 0.0001 and _sal <= 0.0 and absf(_bas_e) < 0.0001):
 		return
 	var sk: Skeleton3D = g.skel
 	var hip: int = g._hip_i
@@ -171,9 +193,20 @@ func uygula(dt: float) -> void:
 		# Öne eğiklik (ileri +): yan eksen çevresinde geri
 		var q := Quaternion(yan, -_egim * _w) * Quaternion(bg.basis.orthonormalized())
 		sk.set_bone_pose_rotation(b, Quaternion(bpg.basis.orthonormalized()).inverse() * q)
+	if absf(_bas_e) > 0.0001:
+		if int(_by[0]) < -1:
+			_by = [sk.find_bone("NeckTwist01"), sk.find_bone("Head")]
+		var yan := Vector3.UP.cross(_f).normalized()
+		for i: int in _by:
+			if i < 0:
+				continue
+			var bp := sk.get_bone_parent(i)
+			var pq := Quaternion(sk.get_bone_global_pose(bp).basis.orthonormalized()) if bp >= 0 else Quaternion.IDENTITY
+			var q := Quaternion(yan, _bas_e * 0.5 * _w) * Quaternion(sk.get_bone_global_pose(i).basis.orthonormalized())
+			sk.set_bone_pose_rotation(i, pq.inverse() * q)
 	if _sal > 0.0:
 		var p := hg.origin
-		p.y = lerpf(p.y, _ort + (p.y - _ort) * SALINIM_K, _w)
+		p.y = lerpf(p.y, _ort + (p.y - _ort) * _sk, _w)
 		sk.set_bone_pose_position(hip, pg.affine_inverse() * p)
 
 

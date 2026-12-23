@@ -13,14 +13,14 @@ for d in sorted(glob.glob(os.path.join(kok, on + "*", ""))):
             continue
         im = [Image.open(p).convert("RGB") for p in y]
         w, h = im[0].size
-        o = Image.new("RGB", (w * 4, h * ((len(im) + 3) // 4)), (20, 20, 20))
+        s = 2 if w > 2.2 * h else 4      # yatık kareler iki sütun
+        o = Image.new("RGB", (w * s, h * ((len(im) + s - 1) // s)), (20, 20, 20))
         dr = ImageDraw.Draw(o)
         for i, m in enumerate(im):
-            x0, y0 = (i % 4) * w, (i // 4) * h
+            x0, y0 = (i % s) * w, (i // s) * h
             o.paste(m, (x0, y0))
             dr.rectangle((x0 + 4, y0 + 4, x0 + 128, y0 + 30), fill=(0, 0, 0))
             dr.text((x0 + 8, y0 + 6), "#%d %.2fs" % (i, i / fps), font=f, fill=(255, 255, 0))
             dr.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), outline=(60, 60, 60))
         h_ = os.path.join(kok, "serit_%s_%s.jpg" % (ad, aci))
         o.save(h_, quality=88)
-        print(h_)

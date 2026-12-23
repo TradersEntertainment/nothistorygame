@@ -1253,6 +1253,8 @@ func _animasyon(delta: float) -> void:
 			# Koşu: animasyonun iki katından hızlı koşuda adım da uzar (en çok %60; sahne betiğinin hızlı koşturması)
 			var h := v / maxf(_v_run * sc, 0.01)
 			f_hedef = clampf(h / 2.0, 1.0, 1.6)
+			if _kadans43:
+				f_hedef = _kos_boyu(v, h, sc)
 			hiz = clampf(h / f_hedef, 0.5, 2.5)
 			h_ham = h
 	elif v > yuru_esik:
@@ -1260,7 +1262,7 @@ func _animasyon(delta: float) -> void:
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
 		if _ayak34:
 			var h := v / maxf(_v_walk * sc, 0.01)
-			f_hedef = clampf(h, 0.3, 1.0) * (float(YURU_BOY.get(ad, 1.0)) if _tip37 else 1.0)
+			f_hedef = (clampf(pow(h, YURU_USTU), 0.3, YURU_BOY_EN) if _kadans43 else clampf(h, 0.3, 1.0)) * (float(YURU_BOY.get(ad, 1.0)) if _tip37 else 1.0)
 			hiz = clampf(h / f_hedef, 0.3, 2.2)
 			h_ham = h
 	else:
@@ -1414,6 +1416,37 @@ static func _yuru_boy() -> Dictionary:
 	for a: String in ["fatih", "imparator", "notaras", "minotto", "zaganos", "kanuni", "sezar"]:
 		d[a] = 1.04
 	return d
+
+
+## G43 KADANS: insan hızlanınca hem adımı uzar hem sıklaşır. Yürüyüşte adım boyu yavaşta hızla doğru orantılı kısalıyor (kadans
+## sabit: 0,6 m/sn'de yarım adımla aynı telaş), hızlıda hiç uzamıyordu (2 m/sn'de iki kat hızlı oynayan kısa adım). Koşuda tersi:
+## adım klibinki, kadans hızla iniyordu (2 m/sn'de saniyede 1,7 adım: havada asılı ağır çekim hamle; sağlıklı koşu 2,6-3).
+## Yürüyüşte adım boyu ~ hızın YURU_USTU'nca kuvveti; koşuda sıklık hızdan (KOS_SIK), adım kalan. GDERI_KADANS0=1: eskisi
+static var _kadans43 := not OS.has_environment("GDERI_KADANS0")
+const YURU_USTU := 0.55
+const YURU_BOY_EN := 1.35
+const KOS_SIK := 2.45           # adım/sn, hız 0'a uzatılmış; her m/sn'de KOS_SIK_V artar (2 m/sn: 2,7; 3,6: 2,9)
+const KOS_SIK_V := 0.12
+var _kos_adim := 0              # koşu klibindeki adım sayısı (iki bacağın salınımı; ilk koşuda sayılır)
+
+func _kos_boyu(v: float, h: float, sc: float) -> float:
+	if _kos_adim == 0:
+		for z: Dictionary in _zincir:
+			if z["tur"] != "bacak":
+				continue
+			var mk: PackedByteArray = _hip_ort.get("@basma_run_%d" % z["kem"][2], PackedByteArray())
+			for i in mk.size():
+				if mk[i] == 0 and mk[(i + mk.size() - 1) % mk.size()] == 1:
+					_kos_adim += 1
+		if _kos_adim == 0:
+			_kos_adim = -1
+	if _kos_adim < 0:
+		return clampf(h / 2.0, 1.0, 1.6)
+	# Kısa boylu (çocuk) sık adım atar: sıklık ~ boyun kareköküyle ters
+	var hb := sc / maxf(olcek, 0.01)
+	var sik := (KOS_SIK + KOS_SIK_V * v / hb) / sqrt(maxf(hb, 0.3))
+	var klip_sik := float(_kos_adim) / maxf(ap.get_animation("run").length, 0.01)
+	return clampf(h * klip_sik / sik, 0.4, 1.6)
 
 
 ## G37 YÜRÜYÜŞ <-> KOŞU EVRESİ (31o azap2, 2,2 -> 1,7 m/sn): yeni klip bacakların evresine bakmadan 0'dan başlıyor, basan ayak
@@ -1896,6 +1929,13 @@ func _kur() -> void:
 			(Engine.get_main_loop() as SceneTree).process_frame.connect(_tum)
 		else:
 			RenderingServer.frame_pre_draw.connect(_tum)
+			# G43: iskelete bakan öbür dinleyiciler (isik.gd temas gölgesi, yüz) son pozdan SONRA çalışır. Işık katmanı oyun
+			# açılırken bağlandığından önce çalışıyor, lekeyi klibin düzeltilmemiş ayağına koyuyordu (koşuda 0,9 m önde)
+			for bg: Dictionary in RenderingServer.frame_pre_draw.get_connections():
+				var cb: Callable = bg["callable"]
+				if cb != Callable(_tum):
+					RenderingServer.frame_pre_draw.disconnect(cb)
+					RenderingServer.frame_pre_draw.connect(cb, int(bg["flags"]))
 	# G34: bacak kaynağı ilk karede belli (kurulumdan sonraki ilk aktarım bebeğin bacağıyla yapılınca ayak 6 cm gömük
 	# başlıyordu)
 	if _ayak34 and _bacak_anim_mi():
@@ -5988,7 +6028,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 

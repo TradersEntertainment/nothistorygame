@@ -151,7 +151,9 @@ func _kamera_kur() -> void:
 		orta.y = _y(orta.z)
 		for ad in ["tam", "ayak"]:
 			var sv := SubViewport.new()
-			sv.size = Vector2i(_w, _h)
+			# Koşu/yürüyüş yolu uzunsa diz altı kadrajı yatık: ayak yine büyük görünür
+			var ew := yol + 1.0
+			sv.size = Vector2i(_w, _h) if ad == "tam" or ew * _h / _w <= 0.75 else Vector2i(int(_w * 1.6), int(_w * 1.6 * 0.72 / ew))
 			sv.msaa_3d = Viewport.MSAA_4X
 			sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 			sv.world_3d = get_world_3d()
@@ -161,11 +163,11 @@ func _kamera_kur() -> void:
 			kam.cull_mask = 1 | (1 << bit)
 			kam.current = true
 			var en := yol + (1.35 if ad == "tam" else 1.0)
-			var bo := en * _h / _w
+			var bo := en * float(sv.size.y) / float(sv.size.x)
 			if ad == "tam":
 				bo = maxf(bo, 2.05)
 			else:
-				bo = maxf(bo, 0.75)
+				bo = maxf(bo, 0.72)
 			kam.fov = 22.0
 			var u := bo * 0.5 / tan(deg_to_rad(11.0))
 			kam.position = orta + Vector3(u, bo * 0.5 - (0.08 if ad == "tam" else 0.10) * bo + (0.35 if ad == "ayak" else 0.0), 0)
@@ -186,6 +188,7 @@ func _process(dt: float) -> void:
 	var h := float(_arg["hiz"])
 	for e: Dictionary in _k:
 		var s: Node3D = e["k"]
+		_olc(e, dt)      # kök kıpırdamadan önce: poz ile kök aynı kareden
 		if _t > _olay:
 			match kip:
 				"yuru", "kos", "kalkis":
@@ -199,12 +202,11 @@ func _process(dt: float) -> void:
 						s.rotation.y += deg_to_rad(float(_arg["aci"]))
 				"otur", "kalk":
 					var ot := str(_arg.get("is", "sit_ground")) if kip == "otur" or _t < _olay + 3.0 else ""
-					if str(s.get("activity")) != ot:
+					if s.has_method("set_activity") and str(s.get("activity")) != ot:
 						s.call("set_activity", ot)
 				"konus":
 					s.set("talking", true)
 		s.position.y = _y(s.position.z)
-		_olc(e, dt)
 	var z0 := 0.0
 	for e: Dictionary in _k:
 		z0 = (e["k"] as Node3D).position.z
@@ -244,6 +246,21 @@ func _olc(e: Dictionary, dt: float) -> void:
 	var ga = g._ga
 	if ga == null:
 		return
+	# Basan bacağın dizi, başın ve gövdenin eğimi (çizilen pozdan)
+	var sk: Skeleton3D = g.skel
+	if _t > _olay + 0.8:
+		for s in 2:
+			var y := "R_" if s == 0 else "L_"      # s = 0: kişinin solu = modelin R_ kemikleri
+			var a := sk.get_bone_global_pose(sk.find_bone(y + "Thigh")).origin
+			var b := sk.get_bone_global_pose(sk.find_bone(y + "Calf")).origin
+			var c := sk.get_bone_global_pose(sk.find_bone(y + "Foot")).origin
+			if absf((c - a).dot(g._dik_on)) < 0.08 and bool(ga.bas[s]):
+				(e.get_or_add("diz", []) as Array).append(rad_to_deg((b - a).angle_to(c - b)))
+		var hi := sk.find_bone("Head")
+		var f: Vector3 = Quaternion(sk.get_bone_global_pose(hi).basis.orthonormalized()) * Quaternion(sk.get_bone_global_rest(hi).basis.orthonormalized()).inverse() * g._dik_on
+		(e.get_or_add("bas", []) as Array).append(rad_to_deg(asin(clampf(f.y, -1.0, 1.0))))
+		var gv := sk.get_bone_global_pose(sk.find_bone("NeckTwist01")).origin - sk.get_bone_global_pose(sk.find_bone("Hip")).origin
+		(e.get_or_add("gvd", []) as Array).append(rad_to_deg(atan2(gv.dot(g._dik_on), gv.y)))
 	for s in 2:
 		var p: Array = ga.taban_dunya(s)
 		if p.is_empty():
@@ -290,4 +307,22 @@ func _yaz() -> void:
 		for t in yer:
 			if float(yer[t]) > 0.02:
 				ucan += 1
-		print("KAY43 %-18s %-7s toplam=%.1fcm enk=%.2fcm/kare gomuk=%.1fcm ikiayakhavada=%d kare=%d" % [e["ad"], _arg["kip"], top * 100.0, enk * 100.0, -gom * 100.0, ucan, yer.size()])
+		var gd = (e["k"] as Node).get_node_or_null("GDeri")
+		var dg := ""
+		if gd != null and gd.giyili():
+			var ol: float = gd._dunya_olcek()
+			for ol2: String in ["diz", "bas", "gvd"]:
+				var o3: Array = e.get(ol2, [])
+				var tp := 0.0
+				for x: float in o3:
+					tp += x
+				dg += " %s=%.0f" % [ol2, tp / maxf(o3.size(), 1.0)]
+			dg += " vy=%.2f vk=%.2f klip=%s hz=%.2f fa=%.2f" % [gd._v_walk * ol, gd._v_run * ol, gd._anim, gd.ap.speed_scale, gd._f_adim]
+			for an: String in ["walk", "run"]:
+				if gd.ap.has_animation(an):
+					dg += " %s=%.2fs" % [an, gd.ap.get_animation(an).length]
+				for z: Dictionary in gd._zincir:
+					if z["tur"] == "bacak":
+						var mk: PackedByteArray = gd._hip_ort.get("@basma_%s_%d" % [an, z["kem"][2]], PackedByteArray())
+						dg += "/" + str(Array(mk)).replace(", ", "").replace("[", "").replace("]", "")
+		print("KAY43 %-18s %-7s toplam=%.1fcm enk=%.2fcm/kare gomuk=%.1fcm ikiayakhavada=%d kare=%d%s" % [e["ad"], _arg["kip"], top * 100.0, enk * 100.0, -gom * 100.0, ucan, yer.size(), dg])
