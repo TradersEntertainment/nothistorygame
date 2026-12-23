@@ -27,10 +27,11 @@ uniform float gunduz = 0.0;
 uniform vec3 uzak_dudak = vec3(0.96, 0.86, 0.84);
 uniform float ic_isik = 0.72;
 #ifdef IS_PI
-// G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş, dil ve ağız içi de ten gibi aydınlanır (gölge dolgusu, ışığın
-// yumuşak yayılması, ıslak parıltı); kumaş sayılınca gök ışığında gri-mavi kalıyordu
+// G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş ve dil de ten gibi aydınlanır (gölge dolgusu, ışığın yumuşak
+// yayılması, ıslak parıltı); kumaş sayılınca gök ışığında gri-mavi kalıyordu. Koyu boşluk ten sayılmaz: gölge dolgusu
+// koyu renge çok verir, boğaz süt rengi oluyordu
 float yama_ten(vec3 c, bool k) { return is_tenmi(c, k); }
-#define is_tenmi(a, b) max(yama_ten(a, b), ic)
+#define is_tenmi(a, b) max(yama_ten(a, b) * (1.0 - ic), ic * smoothstep(0.30, 0.52, dot(a, vec3(0.30, 0.59, 0.11))))
 #endif
 
 void fragment() {
@@ -41,7 +42,7 @@ void fragment() {
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
-	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.98, 1.06, 1.18), vec3(0.72, 1.24, 1.34), uzak));      // uzakta dudak arası gölgesi kızıl
+	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.62, 0.68, 0.76), vec3(0.72, 1.24, 1.34), uzak));      // uzakta dudak arası gölgesi kızıl
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
@@ -70,7 +71,9 @@ void fragment() {
 		c *= 1.0 + 0.12 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
 	}
-	ALBEDO = c * mix(1.0, ic_isik, ic);
+	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
+	c *= mix(vec3(1.0), vec3(0.985, 1.015, 1.06), ic * dis * (1.0 - uzak));
+	ALBEDO = c * mix(1.0, mix(ic_isik, 0.87, dis * (1.0 - uzak)), ic);
 	METALLIC = 0.0;
 	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);
 	ROUGHNESS = roughness;

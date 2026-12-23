@@ -44,6 +44,12 @@ func _ready() -> void:
 	while _hud.line_open and w < 20.0:
 		await get_tree().process_frame
 		w += get_process_delta_time()
+	# bölümün kendi akışı bir sonraki sözünde bekler (Hud.say zincir bitene dek sırada): sahne, kamera ve kişi yerinde kalır.
+	# O söze dek (geçiş, kart, ışınlanma) akış sürsün: 60 kare = 12 oyun sn'si
+	_hud._chain_running += 1
+	Engine.max_physics_steps_per_frame = 2
+	for i in 60:
+		await get_tree().process_frame
 	Engine.time_scale = 1.0
 	_oyun_kam = get_viewport().get_camera_3d()
 	_kam = Camera3D.new()
@@ -159,22 +165,23 @@ func _replik_cek() -> void:
 	_cek = true
 	Engine.time_scale = HIZ
 	Engine.max_physics_steps_per_frame = 2          # hızlı bekleyişte kalabalığın fizik adımları kareyi 12 kat ağırlaştırıyordu
-	_hud.say(spk, anahtar)
+	_hud.say(spk, anahtar, true)
 	var k := 0
 	while _cek and k < 2400:
 		# bölümün kendi repliği açıksa ilerleme tuşuyla geçilir (30 oyun sn'si sırada beklemek yerine)
-		if _hud.line_open and not _basti():
+		var ysm = _yuzu()
+		if _hud.line_open and (not _basti() or (not _ac and ysm != null and float(ysm.son_konum) > float(_o.get("t0", 0.35)) + 0.1)):
 			if k % 2 == 0:
-				Input.action_press("advance")
+				_bas(true)
 			else:
-				Input.action_release("advance")
+				_bas(false)
 		await get_tree().process_frame
 		k += 1
 		if k % 40 == 0:
 			var yy = _yuzu()
 			print("SUNUCU bekle k=%d acik=%s simdiki=%s ses=%s kaynak=%s an=%s" % [k, _hud.line_open, _hud.simdiki.get("anahtar", "-"), _hud._voice.playing,
 				yy.son_kaynak if yy else "yuz yok", yy._kz_an if yy else "-"])
-	Input.action_release("advance")
+	_bas(false)
 	_ac = false
 	_al = false
 	_cek = false
@@ -184,8 +191,13 @@ func _replik_cek() -> void:
 	Engine.time_scale = HIZ
 	k = 0
 	while _hud.line_open and k < 600:
+		if k % 2 == 0:
+			_bas(true)
+		else:
+			_bas(false)
 		await get_tree().process_frame
 		k += 1
+	_bas(false)
 	Engine.time_scale = 1.0
 	_kisi.set("talking", false)
 	get_tree().paused = true
@@ -199,6 +211,14 @@ func _replik_cek() -> void:
 		var um := y._yama.get_surface_override_material(0) as ShaderMaterial
 		print("SUNUCU deger uzak=%s gunduz=%s uzaklik=%.2f" % [um.get_shader_parameter("uzak"), YamaS.gunduz(y._yama), y._kam_uzak])
 	print("SUNUCU cekim %s kare=%d sn=%.1f" % [cikti.get_file(), _say, (Time.get_ticks_msec() - _t_bas) / 1000.0])
+
+
+## İlerleme tuşu olay olarak verilir: action_press() aynı karenin önceki dinleyicilerine (açık satırın döngüsü) görünmüyor
+func _bas(b: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = b
+	Input.parse_input_event(e)
 
 
 ## istenen satır ekranda mı
@@ -217,8 +237,14 @@ func _process(_dt: float) -> void:
 	if y == null:
 		_cek = false
 		return
+	if _ac and (not _hud.line_open or not _basti() or not _hud._voice.playing):
+		_cek = false                    # replik pencereden kısa: ses bitti
+		return
 	var an := str(y._kz_an)
-	if not (an == anahtar or an.begins_with(anahtar + "_")) or str(y.son_kaynak) != "ses":
+	if not (an == anahtar or an.begins_with(anahtar + "_")) or str(y.son_kaynak) != "ses" or not _hud.line_open or not _basti():
+		return
+	# bölüm aynı repliği az önce kendisi söylediyse konum eski ve sondadır: baştan başlayanı bekle
+	if not _ac and float(y.son_konum) > float(_o.get("t0", 0.35)):
 		return
 	Engine.time_scale = 1.0
 	Engine.max_physics_steps_per_frame = 8
