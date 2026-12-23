@@ -445,11 +445,12 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var top := 0.0
 	for k in range(F_, T_ + 1):
 		top += o[k]
-	dis *= 1.0 - 0.64 * uzak * o[T_] / maxf(top, 0.05)
+	# (loş sahnede diş zaten koyu: orada kısılınca iki dişli karenin arasında tek karelik koyu leke kalıyordu)
+	var x := ortam(mi)
+	dis *= 1.0 - lerpf(0.18, 0.64, minf(gunduz(x), 1.0)) * uzak * o[T_] / maxf(top, 0.05)
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
-		var x := ortam(mi)
 		(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(x))
 		# loş sahnede (otağ, gece) eksilen güneş payı yoktur: ağız içi ve diş yüzden parlak kalmasın
 		(m as ShaderMaterial).set_shader_parameter("ic_kat", lerpf(1.0, 1.30, smoothstep(0.20, 0.34, x)))

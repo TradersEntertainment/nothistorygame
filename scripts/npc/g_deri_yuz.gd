@@ -722,6 +722,9 @@ func _yama_adim(dt: float) -> float:
 		var h := _yama_h[i] if i < _yama_h.size() else 0.0
 		if i == Yama.GUL_:
 			h = clampf(float(w["gulumse"]) + 0.35 * float(w["alay"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))
+			# yayvan ses gülümsemenin üstüne binmez: ı/e/s boyunca donuk, dişli sırıtış okunuyordu
+			if _vizem and _yama_w.size() > Yama.T_:
+				h *= 1.0 - 0.55 * clampf(_yama_w[Yama.I_] + _yama_w[Yama.E_] + 0.6 * _yama_w[Yama.A_] + 0.5 * _yama_w[Yama.S_], 0.0, 1.0)
 			c = move_toward(c, h, dt * 4.0)
 		elif i == Yama.UZ_:
 			h = clampf(float(w["uzgun"]), 0.0, 1.0) * (1.0 - 0.5 * clampf(_yama_acik * 2.0, 0.0, 1.0))

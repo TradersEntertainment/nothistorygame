@@ -125,6 +125,7 @@ const T_YUV_UZUN := 0.46
 const P_GENEL := 0.046
 const P_YUV := 0.085
 const P_F := 0.030
+const UZUN_YAY := 0.45
 ## Büzülme (yuvarlak dudak) aralıktan önce gelir: bu kadar ileriden okunur, penceresi (yarı en, sn)
 const BUZ_ON := 0.050
 const BUZ_P := 0.095
@@ -315,7 +316,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			# ardındaki ünlü sesiyle birlikte açılsın: tutuş ünlüye taşmaz, en kısa tutuş (KAPALI_*) önden dolar. Pencere bütünüyle
 			# öne kayınca öndeki ses iki kare erken kesiliyordu ("ımar"da ı, "cüm"de ü, "sus mu"da s)
 			if i + 1 < n and vs[i + 1] in L.UNLU:
-				w.y = minf(w.y, s + 0.006 - UZUN_ERKEN * smoothstep(0.050, 0.075, s - b))
+				# "tb", "nm": önündeki ünsüz de kapanışa katılır, sonu ünlüye sarkmaz ("...t bey" e'si tek karede açılıyordu)
+				var cift := 0.008 if i > 0 and vs[i - 1] != L.DINLENME and not (vs[i - 1] in L.UNLU) and s - b < 0.035 else 0.0
+				w.y = minf(w.y, s + 0.006 - maxf(UZUN_ERKEN * smoothstep(0.050, 0.075, s - b), cift))
 				w.x = minf(maxf(w.x, w.y - _en_az(ts, i)), b)
 			elif i + 1 < n and vs[i + 1] == L.DINLENME:      # ardı sessizlik: tutuş oraya uzar, öndeki ünlü bütün sürer
 				w.x = maxf(w.x, b)
@@ -533,7 +536,11 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 		var yuv := v == L.YUV_O or v == L.YUV_U
 		var h := P_YUV if yuv else (P_F if v == L.F else P_GENEL)
 		var h0 := minf(h, BUZ_P_YAY) if yuv and _yayvan(ts, vs, j) else h
-		var g := _bir((_son(ts, j) - t) / h) - _bir((ts[j] - t) / h0)
+		var h1 := h
+		if v in L.UNLU and not yuv:
+			h1 += _yay(ts, vs, j + 1)
+			h0 += _yay(ts, vs, j - 1)
+		var g := _bir((_son(ts, j) - t) / h1) - _bir((ts[j] - t) / h0)
 		if g <= 0.0:
 			continue
 		g *= (YUV_AGIR if yuv else 1.0) if v in L.UNLU else (2.6 if v == L.F else (0.45 if v == L.ORTA else 0.75))
@@ -568,6 +575,13 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 			o[SH_] += ps
 			o[U_] += pa - ps
 	return o
+
+
+## Uzun ünsüzde (90 ms'den uzun) komşu ünlünün biçimi içeri uzanır: dudak önceki ünlüden sonrakine kayar, s boyunca donmaz
+static func _yay(ts: PackedFloat32Array, vs: PackedByteArray, k: int) -> float:
+	if k < 0 or k >= vs.size() or vs[k] in L.UNLU or vs[k] == L.KAPALI or vs[k] == L.DINLENME:
+		return 0.0
+	return UZUN_YAY * clampf(_son(ts, k) - ts[k] - 0.09, 0.0, 0.12)
 
 
 ## j'deki ünsüzün yanında (araya tek ünsüz girse de) yuvarlak ünlü var mı
