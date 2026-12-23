@@ -107,7 +107,8 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK, butun=True):
     return r
 
 
-KALKAN_MODEL = {"sipahi", "macar_elci", "baltaoglu"}      # etek kısa, topuk etek ucunun üstüne kalkıyor: kalkan bacak eteğin arkasında kalır
+KALKAN_MODEL = {"sipahi", "macar_elci", "baltaoglu", "sehzade2", "karaca_bey", "tolga2", "usta_mahmud", "vlad_cocuk", "tolga_fessiz", "evliya", "asker_yeniceri", "cemil",
+                "marcopolo", "fesli_efendi", "galileo", "galata_ikiz", "biz_erkek", "urban", "tolga_kaftan"}      # etek kısa, topuk etek ucunun üstüne kalkıyor: kalkan bacak eteğin arkasında kalır
 
 
 def kapali(m):

@@ -1,4 +1,42 @@
 # KUMAŞ 43 durum
+
+## BURADAN SÜRDÜR (23 Aralık 2026, DUR notu üzerine; iş YARIM)
+**Nerede kaldı.** 126 modelin düzeltme verisi oyunda. Son TAM SINANMIŞ kayıt `65c4a1652` (yedi bölüm PASS). Ondan sonraki kayıt (bu dosyayla gelen) 40 modelin verisini
+yeniler ve **oyunda SINANMADI**: yalnız çevrimdışı çizimle bakıldı ve `--import` hatasız geçti. PARSECHECK, bölümler, yeni kareler ve yeni poz dökümü bu veriyle KOŞMADI.
+Sorun çıkarsa eski hâl: `git checkout 65c4a1652 -- assets/models/g/kadro/kumas`. Görevin "Bitti sayılır" ölçütleri henüz TUTMUYOR (aşağıda).
+
+**Son kayıtta ne değişti**
+- Ağ: zaganos, osm_esir, roma_lejyoner, edison, lutfi, sehzade2 yeni çözüm (`ara/cozum/`). Zağanos'un konçu hızlı yürürken artık paltodan çıkmıyor (en kötü kare %0,70 > %0,06).
+- Derinlik payı: "kalkan bacak eteğin arkasında kalır" sınıfı 3 modelden 19'a çıktı (`KALKAN_MODEL`, `tools/model/kumas43.py`). Şehzade puanı 0,64 > 0,27, Tolga hızlı yürüyüş %0,97 > %0,31.
+- Renk: yeni `tools/model/kumas43_renk.py`; küçük ve çevresi tek kumaşla sarılı leke o kumaşın rengini alır. Yalnız gözle iyileştiği görülen 24 modelde (`MODEL`, `CEVRE`, `KARA`).
+
+**Kör puan tablosu**
+| tur | veri | kareler | eleştirmen A | eleştirmen B | sonuç |
+|---|---|---|---|---|---|
+| 1 | `65c4a1652` | en kötü 33 model, yürüme/koşu, y45/90/225 (`kor1/`, ad anahtarı `ara/liste/anahtar.txt`) | 5/10, "geçen VAR" | 6/10, "geçen VAR" | TUTMADI |
+| 2 | son kayıt | çekilmedi | yok | yok | yapılacak |
+
+**Sıradaki üç adım** (`S` = boş bir çalışma klasörü; `ara/betik/` betiklerinin başındaki `S=` yolunu onunla değiştir)
+1. *Hazırlık ve sınama.* `git pull`; `assets/audio/voice/.gdignore` geçici koy (kaydetme); `godot --headless --import`; `godot --headless --path . res://tests/parse_check.tscn` (PASS, ortak=6);
+   `python3 tests/check_export_refs.py`; `bolum.sh` (20o 28o 10a 13:city 26 17 3, her biri `godot --headless --path . -- --chapter=20o --autotest`; 13 için `--autotest=city`).
+2. *GOZ_K43_4 ve kalan kusurlar.* `poz_dok.gd` `HAREKET` listesine iş duruşlarını (balyoz, pota, kürek) ve merdiveni ekle (`tirman`, `comel`, `egil` var ama tırmanma yalnız 4 kare), sonra ham döküm:
+   `GDERI_KUMAS0=1 godot --headless --fixed-fps 30 --path . res://tests/_kumas43/poz_dok.tscn -- cikti=$S/poz2 parca=0/4` (0..3; yaklaşık 250 MB, bu yüzden dalda yok). Çözümler `ara/cozum/*.npz` > `$S/son/`.
+   Bir modeli yeniden çöz: `python3 tools/model/kumas43.py $S/poz2 $S/son --ad urban` (sonra aynı komutla `isaret`, `iceri`, `kat` adımları: `... $S/son isaret --ad urban`). Önce Urban (iş duruşunda önlükte kara yırtık) ve tırmanan yeniçeri, sonra bütün etekliler.
+   Paketle: `paket.sh son` (`python3 tools/model/kumas43_paketle.py $S/poz2 $S/son --ad ...` + katalog), `--import`.
+3. *Göz.* `kor.sh ara/liste/en32.txt kor3 _r3`, önce kendin yakından bak, sonra 12 kare + iki TAZE kör eleştirmen (çubuk: ikisi de ≥ 8 ve "geçen bir şey yok"). Sonra yeni döküm (`GDERI_KUMAS0` olmadan),
+   `son_olcu.py`, `tablo.py`; `kadro_cek.sh 1` + `kadro_belge.py` ile `kadro/` sayfalarını yenile; `serit43` montajları (Fatih yürü/koş/kalkış 60 kare, Theodoros, yeniçeri, Tolga `kip=yuru hiz=1.4`, Giustiniani, imparator, vezirler).
+
+**Bilinen kusurlar**
+- Sayı ölçütü ("bütün hareketlerde ≤ %0,1") tutmuyor: 158 modelin 22'si sınırın altında. İstisnalar adıyla `tablo.md`'de; tablo ve `kadro/` sayfaları `65c4a1652` verisiyledir. `kadro/` başlıklarında ö, ç, ş, ı kutu çıkıyor (yazı tipi değişmeli).
+- Gözle: kleopatra (arka etek ucunda koyu yırtık, küçüldü), lutfi (koşarken etek ucunda kara parçalar, yürürken ince kara çizgi), firuz (koşuda etek ucunda koyu dişler), biz_muhafiz (mavi etekte kara üçgen),
+  sezar ve roma_senator (toganın mor şeridi dişli), osm_ulema, nasreddin (paça), giustiniani2 (pelerin ucu), isidoros, imparator (çömelme), s2026_kadin (sırtta koyu yumru), Urban iş duruşu, tırmanan yeniçeri.
+- `fatih_kalkis60.jpg` önce/sonra 60 kare, `65c4a1652` verisiyle: yeşil taşma ve kahverengi yama yok.
+- `kadro_katalog.json` `bayt` değişmedi: GLB'lere dokunulmadı; kalabalık pişirmesinin tuzu kumaş verisinin imzasını (`hepsi_imza`) kullanıyor.
+
+**Denendi, işe yaramadı (yineleme):** etek baldırı açısı (ETEK_ITME 0-35°) kaldıraç değil · Kleopatra için α1/diz1 adayı ölçüde iyi, gözde kötü (bacak arkadan çıkıyor) · renk kuralının koyu parça bölümü (`KARA`) bütün kadroda
+şalvarın doğal gölgesini düz yamaya çeviriyor (karşılaştırma: `ara/liste/kara_kapali_acik_*.jpg`, sol kapalı, sağ açık) · "yalnız kalkınca pay alan" köşe sınıfı Firuz ve Lütfi'yi kötüleştirdi.
+
+## Günlük
 Satır: UTC saat · ne bitti · ölçü · hâlâ kötü olan.
 - 08:58 · ölçü aracı hazır (`tests/_kumas43/`: `poz_dok.gd` oyunun kendi pozlarını döker, 158 model × 23 hareket × 163 kare; `olc.py` 8 yönden katmanlı çizimle delinen alanı ölçer; `goster.py` karesini çizer) · Urban kanıtı: yama DELİK DEĞİL, önlüğün altındaki pantolonun yüzü önlüğün önüne geçiyor (yürürken boy görüntüsünün %2,3'ü, yerden kalkarken %12,8'i) · taban tablosu koşuyor.
 - 09:20 · ölçünün yalancı bulguları ayıklandı (kemer eşyası, paça kıvrımı, aynı renkte pli) · ilk çözücü `tools/model/kumas43.py` (kumaş, delindiği yerde altındaki bacağın ağırlığını alır): Urban yürüyüş %2,3 → %0,1, otururken önlük uyluğun üstüne yatıyor · hâlâ kötü: uzun cüppede arka etek baldıra yapışıp kalkıyor, kara astar görünüyor; yerine döküm benzetimi (`kumas43_dokum.py`) yazılıyor.
@@ -19,3 +57,5 @@ Satır: UTC saat · ne bitti · ölçü · hâlâ kötü olan.
 - 16:22 · VERİ OYUNDA: 150 modelin son geçişi bitti, 126 modelin düzeltmesi `assets/models/g/kadro/kumas/` altında (toplam 2,2 MB, GLB'ler değişmedi, `GDERI_KUMAS0=1` eski hâl); 24 model ham hâliyle daha iyi, veri yok. Ortalama kusur puanı 0,85 > 0,20 (iç kat adımından önce). Urban'ın önlüğü yürürken %1,06 > %0,06, galata_ikiz %1,01 > %0,32. Oyun şeridinde (serit43, yürüyüş 1,4) yeniçeri, Theodoros ve Tolga gözle temiz. Sırada: oyundan yeni poz dökümüyle son tablo, bütün kadro önce/sonra kareleri, iki kör eleştirmen, bölüm koşuları.
 - 16:34 · diken taraması bütün kadroda koştu: Kanuni'de (94 kare, 17 cm) ve Minotto'da yürürken ayakkabıdan yassı dil uzuyordu; ayakkabının eteğe benzeyen renkteki küçük adası kumaş sayılmıştı. Artık ayakkabı sayılıyor (6 model), ikisi de temiz. Kalan işaretler gözle bakıldı: pelerin saçağı ve çömelirken etek ucu kıvrımı. Düzeltilmiş oyundan yeni poz dökümü alındı (158 model, çizilen ağ çözümle birebir), son tablo ölçülüyor.
 - 17:13 · düzeltilmiş oyundan son tablo (158 model, `tablo.md`): göze batan yama ortalaması kalkışta 0,336 > 0,065, yürümede 0,370 > 0,088, koşuda 0,578 > 0,209. "Alan ≤ %0,1" ölçütü sayıyla TUTMUYOR (sekiz hareketin hepsinde sınırın altında 20 > 22 model); ölçü etek ucunun altında zaten görünen paçayı ve çizmeyi de saydığından gevşetilmedi, istisnalar adıyla tabloda. Sayının kaçırdığı üç kusur gözle bulundu ve kapandı: Fatih'in kalkışında yeşil entarinin kaftan kenarından taşması (yeni `kat` adımı, 12 model), Kanuni'nin açık önündeki ten rengi astar dişleri (entari kırmızısı), haçlının önlük içindeki kara yama. Sırada: kör eleştirmenler, montajlar, bölüm koşuları.
+- 17:26 · iki taze kör eleştirmen, en kötü 33 modelin yürüme kareleri (y45, 90, 225; oyun içi): **5/10 ve 6/10, ikisi de "geçen bir şey VAR"**. Çubuk TUTMADI. İkisinin ortak listesi: kleopatra, firuz, zaganos, sezar, osm_ulema, radu, kanuni, lutfi, urban, hacli_sovalye, baltaoglu, nasreddin. Temiz bulunanlar: hamal, buro_hatice, saniye, osm_esir, vezir, notaras. Kusurlar iki soy: dinlenmede görünmeyen kumaş yüzünün parça parça rengi ve kalkan topuğun/konçun arka eteği aşması. İkisi de düzeltiliyor. 20o, 28o, 10a, 13:city, 26, 17, 3 PASS, SCRIPT ERROR 0, VISAUDIT/KAVRAMAAUDIT 0 (son veriyle yinelenecek).
+- 19:2x · DUR notu geldi: çalışan süreç yoktu, yeni iş başlatılmadı; yarım hâl kaydedildi. Ayrıntı dosyanın başında.

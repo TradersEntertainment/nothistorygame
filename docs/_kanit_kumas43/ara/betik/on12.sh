@@ -1,0 +1,1 @@
+IKI=1 OLC=330 python3 on.py $1 4 radu:yuru:4:45 kanuni:yuru:4:0 lutfi:#37:0:90 osm_ulema:yuru_hizli:4:45 zaganos:yuru_hizli:4:90 firuz:#37:0:90 nasreddin:#46:0:90 sezar:yuru:4:45 roma_senator:yuru:11:90 hacli_sovalye:yuru:11:90 baltaoglu:#37:0:270 urban:yuru:4:45 kleopatra:#58:0:90 biz_kadin2:#41:0:270 sehzade2:yuru:14:90 kasim:yuru:14:90

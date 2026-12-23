@@ -120,8 +120,8 @@ def bacak_yamasi(m, duz, atik, K, N0, V0, renk, yol=YAMA_YOL):
     return h
 
 
-def astar_renk(m, atik):
-    """yeniden boyanan üçgenler: (üçgen sırası, palet sırası), palet [u, v, ton]"""
+def astar_renk(m, atik, coz=None):
+    """coz: çözüm (npz); verilirse oyunda leke görünen yüzler de onarılır. yeniden boyanan üçgenler: (üçgen sırası, palet sırası), palet [u, v, ton]"""
     from scipy.sparse.csgraph import connected_components
     import scipy.sparse as sp
     V0, N0, isa, snf, renk = olc.hazirla(m)
@@ -205,7 +205,27 @@ def astar_renk(m, atik):
         mer, e = _obek(R[ix], alan[ix], 9.0, YAMA_MODEL[m.ad][1])
         for i in range(len(mer)):
             hedef[ix[e == i]] = len(pal); pal.append((mer[i], 1.0))
-    # palet -> dokuda o renge en yakın nokta (üçgen ağırlık merkezleri)
+    # 4) oyunda küçük leke gibi görünen iç yüz: çevresini saran kumaşın rengi (kumas43_renk.py)
+    import kumas43_renk as RK
+    if coz is not None and "isr" in coz and m.ad in RK.MODEL:
+        P = _dokuda(m, dk, uv, duz, pal); bo = np.full((len(F), 3), -1.0)
+        for i, (u, v, ton) in enumerate(P):
+            bo[hedef == i] = dk[int(v * (h - 1)), int(u * (w - 1))].astype(float) * ton
+        R = RK.onar(m, RK.K.Ag(m), coz, bo); ix = np.nonzero(np.isfinite(R[:, 0]))[0]
+        if len(ix):
+            mer, e = _obek(R[ix], alan[ix], 5.0, 24)
+            for i in range(len(mer)):
+                if (e == i).any():
+                    hedef[ix[e == i]] = len(pal); pal.append((mer[i], 1.0))
+    P = _dokuda(m, dk, uv, duz, pal)
+    ix = np.nonzero(hedef >= 0)[0]
+    kul = np.unique(hedef[ix])                 # yalnız kullanılan renkler
+    return ix, np.searchsorted(kul, hedef[ix]), [P[i] for i in kul]
+
+
+def _dokuda(m, dk, uv, duz, pal):
+    """palet -> dokuda o renge en yakın nokta (üçgen ağırlık merkezleri): [u, v, ton]"""
+    h, w = dk.shape[:2]
     gor = np.nonzero(m.bolge & ~m.gizli & ~duz)[0]
     c = uv[gor].mean(1)
     T = lab(dk[(np.mod(c[:, 1], 1) * (h - 1)).astype(int), (np.mod(c[:, 0], 1) * (w - 1)).astype(int)] / 255.0)
@@ -214,15 +234,13 @@ def astar_renk(m, atik):
         i = np.linalg.norm(T - r, axis=1).argmin()
         u = (np.floor(np.mod(c[i], 1) * (np.array([w, h]) - 1)) + 0.5) / np.array([w, h])
         P.append([round(float(u[0]), 6), round(float(u[1]), 6), ton])
-    ix = np.nonzero(hedef >= 0)[0]
-    kul = np.unique(hedef[ix])                 # yalnız kullanılan renkler
-    return ix, np.searchsorted(kul, hedef[ix]), [P[i] for i in kul]
+    return P
 
 
 def paketle(m, coz, cikti):
     d = np.load(os.path.join(coz, m.ad + ".npz")) if os.path.exists(os.path.join(coz, m.ad + ".npz")) else None
     J, W, V, atik = (d["J"], d["W"].astype(float), d["V"], d["atik"]) if d is not None else (m.J, m.W, m.V, np.zeros(len(m.F), bool))
-    bx, bp, pal = astar_renk(m, atik)
+    bx, bp, pal = astar_renk(m, atik, d)
     q = np.round(m.V * KAT).astype(np.int64)
     # değişen köşeler
     Y0 = m.yogun(); Y1 = np.zeros_like(Y0)
