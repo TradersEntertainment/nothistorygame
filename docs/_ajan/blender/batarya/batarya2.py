@@ -27,7 +27,7 @@ def orgu(n=16, rr=0.62, sira=0.044, ad=""):
         return m.son(a,0.90,0.,m.top_(m.car(H,1.15),m.car(m.cik(ince,0.5),0.0022),m.car(m.cik(lf,0.5),0.005)),1.0,bevel=0.)
     return bir("orgu"+str(n)+str(sira)+ad,f)
 def _sepet_m(k): return orgu(16 if k != 2 else 18,0.62,(0.044,0.040,0.050,0.046)[k%4],ad="b"*k)
-def _toprak(): return toprak2("7d6546",ad="bt")
+def _toprak(): return toprak2("64523d",ad="bt")
 def _otm(m):
     a = m.kar(m.rnd,hx("7d7a40"),hx("a5945f")); d = m.ayir(m.cev)[1]; return m.son(m.kar(m.ara(d,0.,0.10,0.75,0.),a,hx("4a4426")),0.88,0.,bevel=0.)
 def ot_obegi(p, n, boy, rng, yay=0.05):

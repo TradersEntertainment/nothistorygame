@@ -107,6 +107,9 @@ func _ready() -> void:
 	urban.position = gun.position + Vector3(4.8, 0, 4.4)
 	add_child(urban)
 	urban.look_target = player
+	# Çekici elinde, kolu yanında (iş duruşuna geçmez): az önce kuşakları yokluyordu
+	Items.attach_tool(urban, "hammer", {"scale": 1.35})
+	urban.set_meta("armed", true)
 	_build_tally()
 	# Önceki hücumlardan kalanlar: hendekte ve sur dibinde yatan azaplar, düşmüş hasır kalkanlar
 	var lanes: Array = [[Vector3(-26.0, 0, 27.5), Vector3(26.0, 0, 27.5), 5.0], [Vector3(-24.0, 0, 17.9), Vector3(24.0, 0, 17.9), 0.6]]
@@ -124,9 +127,15 @@ func _ready() -> void:
 		bx.populate(lane[0], lane[1], lane[2], 0, 5, 0, 2020 + int(lane[0].z))
 	for i in 4:
 		var s := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a")][i], "stand", "bork" if i % 2 == 0 else "turban")
-		s.position = gun.position + Vector3([-4.2, -2.0, 6.6, 8.2][i], 0, [3.2, 4.0, 2.4, 3.4][i])
+		# Topçular iş başında: fıçıdan barut kepçeleyen, su kovasını taşıyan, gülle yatağında manivelacı, fitili tutan
+		s.position = gun.position + Vector3([-4.3, -2.0, 6.05, 8.0][i], 0, [4.3, 4.0, -0.55, -2.2][i])
+		s.rotation.y = deg_to_rad([140.0, -120.0, -90.0, -75.0][i])
 		add_child(s)
 		crew.append(s)
+	crew[0].give_tool("powder_ladle", {"aim": gun.position + Vector3(-3.36, 0.98, 3.05), "aim_world": true})
+	BATARYA.kova_koyu(crew[1].give_tool("bucket"))
+	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.20, 0.30, -0.50), "aim_world": true})
+	crew[3].equip("torch")
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında
 	# topu seyreden askerler, karşıda surlarda Bizans nöbetçileri (uzak)
 	for spec in [[Vector3(-40.0, 0, 123.0), Color("b3262d"), Color("2e6a3a")], [Vector3(-22.0, 0, 124.0), Color("2f5fa8"), Color("b3262d")],
@@ -281,8 +290,8 @@ var _tally_n := 0
 func _build_tally() -> void:
 	_tally = Node3D.new()
 	add_child(_tally)
-	_tally.global_position = gun.position + Vector3(6.2, 0, 3.0)
-	_tally.rotation.y = deg_to_rad(-35)
+	_tally.global_position = gun.position + Vector3(5.55, 0, -5.2)      # sağ sepetlerin önünde: nişan alan da doldurana da görünür
+	_tally.rotation.y = deg_to_rad(-6)
 	if not BATARYA.tahta(_tally):
 		Props.cyl(_tally, 0.07, 2.2, Vector3(0, 1.1, 0), Color("5a4028"), Vector3.ZERO, 6)
 		Props.box(_tally, Vector3(1.3, 0.8, 0.06), Vector3(0, 1.85, 0.08), Color("2a2e2a"))

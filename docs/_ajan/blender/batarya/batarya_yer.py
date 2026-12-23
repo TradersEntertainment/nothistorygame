@@ -53,8 +53,7 @@ for x,y,z,ry in ((-11.88,0,-3.95,10),(-11.93,0,-3.27,95),(-11.86,0,-2.60,200),(-
 k(D,"Ortu",-11.86,0,1.86); k(M,"FiciAcik",-11.84,0,-1.82,40); k(M,"FiciKapak",-11.53,0.150,-1.62,150,68,0)
 for x,y,z,ry in ((-11.88,0,-1.10,88),(-11.62,0,-0.90,70),(-11.80,0.145,-1.02,96)): k(S,"TorbaB" if y == 0 else "TorbaA",x,y,z,ry)
 for x,y,z,ry in ((-11.86,0,-0.18,92),(-11.84,0,0.44,86),(-11.88,0.145,0.13,95)): k(S,"TorbaA" if y == 0 else "TorbaB",x,y,z,ry)
-# --- ana sepetlerin dibinde toprak eteği; üst sıranın altında iki yanda çift kalas (alttaki sepetlerin ağzına ve toprağına oturur)
-for x,z,p,ry,s in ((5.42,-6.38,"EtekA",10,1.0),(6.72,-6.31,"EtekB",120,1.0),(7.98,-6.38,"EtekA",220,1.08),(-5.42,-6.38,"EtekB",300,1.0),(-7.98,-6.40,"EtekA",75,1.0),(9.35,-7.28,"EtekB",40,1.0),(10.62,-7.20,"EtekA",150,1.0),(-9.32,-7.26,"EtekA",260,1.0),(-10.60,-7.34,"EtekB",200,1.0)): k(S,p,x,-0.02,z,ry,0,0,s)
+# --- (diplerdeki toprak yığını: batarya_zemin.py toprak) üst sıranın altında iki yanda çift kalas (alttaki sepetlerin ağzına ve toprağına oturur)
 for sx,xm,y,rz in ((1,6.14,1.79,-2.2),(-1,-6.72,1.80,1.0)):
     for z,d in ((-6.72,1.2),(-6.20,-1.6)): k(S,"Kalas",xm,y,z,d,0,rz)
 for z,d in ((-6.70,-2.0),(-6.22,2.4)): k(S,"Kalas",7.92,1.335,z,d,0,0.5,0.52)

@@ -19,12 +19,15 @@ for k in sys.argv[1:]:
     if k == "yerlesim":
         sys.path.insert(0,"/root/is/blender/toplar"); import batarya_yer as Y; f = lambda q: json.dumps(q,separators=(", ",": "))
         open("/home/user/nothistorygame/scripts/world/ist/batarya_yer.gd","w").write("extends RefCounted\n## class_name YOK. OTOMATİK: docs/_ajan/blender/batarya/bat_paket.py yazar (kaynak batarya_yer.py). Elle değiştirme: yer gölgesi aynı listeden pişti.\n## [küme, parça, x, y, z, dönüş y, x, z (derece), ölçek] — topun köküne göre, metre\nconst ESYA := [\n"+"".join("\t%s,\n"%f(q) for q in Y.L)+"]\nconst MESALE := ["+", ".join("Vector3(%g, %g, %g)"%tuple(q) for q in Y.MES)+"]\n"); print("yerleşim",len(Y.L)); continue
+    if k == "topek": shutil.copy(C+"bat_topek.glb",G+"bat_topek.glb"); continue
     if k in ("duman","bulut"): imp(G+"bat_%s.webp"%k,"renk"); continue
     if k == "yer":
         P = "/root/dv/ist3d-p10/devir/ist3d/p10/cikti/"; a = Image.open(P+"zemin3d_renk.webp"); b = Image.open(P+"zemin3d_normal.jpg").convert("RGB"); A = Image.new("RGBA",(2048,2048)); B = Image.new("RGB",(2048,2048))
         for i,n in enumerate((8,3,1,2)): q = ((n%3)*1024,(n//3)*1024,(n%3+1)*1024,(n//3+1)*1024); A.paste(a.crop(q),((i%2)*1024,(i//2)*1024)); B.paste(b.crop(q),((i%2)*1024,(i//2)*1024))
         A.save(G+"bat_yer_kat.webp",quality=92,method=6,exact=True); B.save(G+"bat_yer_katn.jpg",quality=87,subsampling=0); imp_dizi(G+"bat_yer_kat.webp","renk",1); imp_dizi(G+"bat_yer_katn.jpg","normal",0)
         Image.open(C+"bat_yer_maske.png").save(G+"bat_yer_maske.png",optimize=True); imp(G+"bat_yer_maske.png","orm",fix_alpha_border="false"); Image.open(C+"bat_yer_iz.png").convert("RGB").save(G+"bat_yer_iz.jpg",quality=93,subsampling=0,optimize=True); imp(G+"bat_yer_iz.jpg","orm",fix_alpha_border="false",high_quality="true")
+        for q,e in (("bat_yer_boya","jpg"),("bat_ova_boya","jpg")): Image.open(C+q+".png").save(G+q+".jpg",quality=93,subsampling=0,optimize=True); imp(G+q+".jpg","orm",fix_alpha_border="false")
+        Image.open(C+"bat_ova_maske.png").save(G+"bat_ova_maske.png",optimize=True); imp(G+"bat_ova_maske.png","orm",fix_alpha_border="false"); shutil.copy(C+"bat_toprak.glb",G+"bat_toprak.glb")
         shutil.copy(C+"bat_yer.glb",G+"bat_yer.glb"); print("yer",[round(os.path.getsize(G+f)/1e6,2) for f in ("bat_yer_kat.webp","bat_yer_katn.jpg","bat_yer_maske.png","bat_yer_iz.jpg")]); continue
     b = []
     for e in ("renk","orm","normal"):

@@ -1061,6 +1061,7 @@ func _troops() -> void:
 			continue
 		blocks.append(p)
 	var men: Array = []
+	var sancak: Array = []
 	for b: Vector3 in blocks:
 		var coat: Color = COATS[rng.randi() % COATS.size()]
 		var face := PI + rng.randf_range(-0.12, 0.12)
@@ -1075,8 +1076,14 @@ func _troops() -> void:
 		fp.y = surf(fp.x, fp.z)
 		bd.cyl(0.05, 5.5, fp + Vector3(0, 2.75, 0), Color("4a3420"), Vector3.ZERO, 5)
 		bd.ball(0.12, fp + Vector3(0, 5.6, 0), Color("d8b040"))
-		bd.box(Vector3(0.03, 1.4, 2.1), fp + Vector3(0, 4.6, 1.05), [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
+		var bez: Color = [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3]
+		if BATARYA.var_mi():
+			sancak.append([fp + Vector3(0, 5.35, 0.05), bez, -PI * 0.5])
+		else:
+			bd.box(Vector3(0.03, 1.4, 2.1), fp + Vector3(0, 4.6, 1.05), bez)
 	_soldiers(men, day, false)
+	if not sancak.is_empty():
+		BATARYA.sancaklar(day, sancak)
 	bd.build(day)
 	# Ateş başı halkaları (gece ateş yanar, gündüz kül ve kazan); halka askerleri her zaman
 	var fires := Dressing.new(79)
@@ -1127,7 +1134,7 @@ func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b32
 			var q := c + Vector3((i - (cols - 1) * 0.5) * 1.6 + rng.randf_range(-0.15, 0.15), 0, (j - (rows - 1) * 0.5) * 1.6 + rng.randf_range(-0.15, 0.15))
 			q.y = surf(q.x, q.z)
 			men.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.1, 0.1)), q), coat])
-	_soldiers(men)
+	BATARYA.bolluk_giydir(_soldiers(men), coat)
 	var d := Dressing.new(int(absf(c.x) * 7.0 + c.z))
 	d.chunk = 160.0
 	var fp := c + Vector3(cols * 0.8 + 0.6, 0, -(rows - 1) * 0.8)
@@ -1135,7 +1142,8 @@ func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b32
 	d.cyl(0.05, 5.5, fp + Vector3(0, 2.75, 0), Color("4a3420"), Vector3.ZERO, 5)
 	d.ball(0.12, fp + Vector3(0, 5.6, 0), Color("d8b040"))
 	# TUR-12: ince çift yüzlü, rüzgârda dalgalanan sancak (eski: birleşik parçaya pişen 3 cm'lik kutu)
-	d.kumas(fp + Vector3(0, 5.3, 0), 2.1, 1.4, flag)
+	if not BATARYA.sancaklar(self, [[fp + Vector3(0.05, 5.35, 0), flag, 0.0]]):
+		d.kumas(fp + Vector3(0, 5.3, 0), 2.1, 1.4, flag)
 	d.build(self)
 
 
