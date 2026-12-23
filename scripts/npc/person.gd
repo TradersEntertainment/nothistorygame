@@ -1695,8 +1695,13 @@ func _crowd_talk() -> void:
 	if not is_inside_tree() or not visible or face_id != "" or has_meta("spk") or has_meta("no_talk") or get_meta("hologram", false):
 		return
 	var here := global_position
-	for n in get_tree().current_scene.find_children("Interact_*", "StaticBody3D", true, false):
+	# HIZ 44: her kişi bütün sahne ağacını tarıyordu (büyük şehirde kişi başına 13 ms, 16 kişi aynı karede 218 ms):
+	# Props.interactable'ın grubu
+	var sahne := get_tree().current_scene
+	for n in get_tree().get_nodes_in_group("interact_govde"):
 		var b := n as Node3D
+		if not String(b.name).begins_with("Interact_") or not sahne.is_ancestor_of(b):
+			continue
 		if Vector2(b.global_position.x - here.x, b.global_position.z - here.z).length() < 2.2:
 			return
 	Props.interactable(self, "npc:crowd", Vector3(0.9, 1.9, 0.9), Vector3(0, 0.95, 0))
