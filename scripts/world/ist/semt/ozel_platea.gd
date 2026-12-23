@@ -45,6 +45,8 @@ static func _avlu(d: Diz) -> void:
 
 ## Surun dışında düz ahşap kıyı: iki sıra iskele dilimi, vinç, fıçı sıraları, tekne
 static func _kiyi(d: Diz) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	var c := Kiyi.Cer.new(Vector2(-624.6, -669.5), deg_to_rad(96.2 - 180.0))
 	for i in 6:
 		for k in 2:

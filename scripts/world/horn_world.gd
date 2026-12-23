@@ -236,7 +236,11 @@ func _city_east() -> void:
 		if y < -0.6:
 			c = Color("8a7a58")
 		return c.darkened(clampf(steep * 0.5, 0.0, 0.25))
-	add_child(LowPoly.terrain(-760.0, 760.0, -1780.0, -700.0, 52, 36, hf, ccf))
+	var hf_goz := hf
+	if region_name == "horn_chain" and _s2_zincir():   # SEMT: kaba arazi (29 m) rıhtımın üstüne taşıyordu; yalnız görünen köşeler (x −701,5; z −1630…−1570) suya iner
+		hf_goz = func(x: float, z: float) -> float:
+			return minf(World1453.city_ground(x, z), -4.5) if absf(x + 701.5) < 2.0 and absf(z + 1600.0) < 32.0 else World1453.city_ground(x, z)
+	add_child(LowPoly.terrain(-760.0, 760.0, -1780.0, -700.0, 52, 36, hf_goz, ccf))
 	LoadingScreen.nabiz("horn.city.arazi")
 	# Sokaklar ve meydanlar (CityPlan): döşeme bütün şehir için burada; evler sokak kenarında, cephesi sokağa bakar
 	var tp := Time.get_ticks_msec()

@@ -69,26 +69,48 @@ static func dugum(ebeveyn: Node3D, m0: Mesh, m1: Mesh, xf: Transform3D, ad: Stri
 		ebeveyn.add_child(mi)
 
 
+## Aynı ağın dizisi: kademe başına bir MultiMesh; düğüm yapının ortasında durur (kademe uzaklığı oradan ölçülür)
+static func _cok(ebeveyn: Node3D, ag: Array, X: Array, orta: Vector3, ad: String, esik := 40.0) -> void:
+	for k in 2:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = ag[k]
+		mm.instance_count = X.size()
+		for i in X.size():
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, -orta) * (X[i] as Transform3D))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "%s_%d" % [ad, k]
+		mi.multimesh = mm
+		mi.position = orta
+		mi.set_meta("no_walk", true)
+		mi.visibility_range_begin = 0.0 if k == 0 else esik
+		mi.visibility_range_end = esik if k == 0 else 0.0
+		ebeveyn.add_child(mi)
+
+
 static func _d(don: float, x: float, y: float, z: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(don)), Vector3(x, y, z))
 
 
 ## Saray. L: Diz uzayında saray çerçevesi (v2'de dünya, eski dünyada bölge yereli) · N: düğüm uzayında aynı çerçeve. s dizimi N ile çarpılıp verilir
 static func saray(ebeveyn: Node3D, d: RefCounted, s: RefCounted, L: Transform3D, N: Transform3D) -> void:
+	var G := {}                                          # göz biçimi → dönüşümler (aynı göz tek MultiMesh)
 	# uzun yüzler: sur yanı (z −16) ve avlu yanı (z −26)
 	for yuz: Array in [[0.0, -16.0], [180.0, -26.0]]:
 		for i in 9:
 			var x := (-13.0 + (i + 0.5) * GEN) * (1.0 if yuz[0] == 0.0 else -1.0)
-			dugum(ebeveyn, goz(USLUP[i], 0), goz(USLUP[i], 1), N * _d(yuz[0], x, 0, yuz[1]), "SarayGoz")
+			G.get_or_add(USLUP[i], []).append(N * _d(yuz[0], x, 0, yuz[1]))
 		for x: float in [-13.0, 13.0]:
-			dugum(ebeveyn, goz("uuu", 0), goz("uuu", 1), N * _d(yuz[0], x, 0, yuz[1]), "SarayUc")
+			G.get_or_add("uuu", []).append(N * _d(yuz[0], x, 0, yuz[1]))
 	for x: float in [-1.0, 1.0]:
 		for i in 3:
 			var c := _d(90.0 * x, 13.0 * x, 0, -26.0 + (i + 0.5) * 10.0 / 3.0)
-			dugum(ebeveyn, goz(["bab", "cac", "bab"][i], 0), goz(["bab", "cac", "bab"][i], 1), N * c * Transform3D(Basis.from_scale(Vector3(10.0 / 3.0 / GEN, 1, 1)), Vector3.ZERO), "SarayYan")
+			G.get_or_add(["bab", "cac", "bab"][i], []).append(N * c * Transform3D(Basis.from_scale(Vector3(10.0 / 3.0 / GEN, 1, 1)), Vector3.ZERO))
 		dugum(ebeveyn, cati(0, true), null, N * _d(0.0, 12.9 * x, 0, -17.15), "SarayKalkan")
-	for i in 9:
-		dugum(ebeveyn, cati(0), cati(1), N * _d(0.0, -13.0 + (i + 0.5) * GEN, 0, -17.15), "SarayCati")
+	var orta := N * Vector3(0, 8.0, -21.0)
+	for us: String in G:
+		_cok(ebeveyn, [goz(us, 0), goz(us, 1)], G[us], orta, "SarayGoz_" + us)
+	_cok(ebeveyn, [cati(0), cati(1)], range(9).map(func(i: int) -> Transform3D: return N * _d(0.0, -13.0 + (i + 0.5) * GEN, 0, -17.15)), orta, "SarayCati")
 	# yan kuleler
 	for x: float in [-1.0, 1.0]:
 		s.kule(N * _d(0.0, 15.4 * x, 0, -20.0), 5.4, 5.4, 20.0, {"silme": 13.6})
@@ -135,6 +157,8 @@ static func kirik_duvar(o, D: Transform3D, en: float, kal: float, tepe: Callable
 	var bas: int = o.V.size()
 	var kad := int(t.get("kad", 0))
 	for yuz in 2:
+		if yuz == 1:
+			kad = maxi(kad, int(t.get("ic_kad", 0)))              # duvarın iç yüzü daha sade
 		var F := D * (Transform3D(Basis.IDENTITY, Vector3(0, 0, kal * 0.5)) if yuz == 0 else Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -kal * 0.5)))
 		var tp := tepe if yuz == 0 else func(x: float) -> float: return tepe.call(-x)
 		for i in n:
@@ -185,7 +209,7 @@ static func kirik_duvar(o, D: Transform3D, en: float, kal: float, tepe: Callable
 	if t.has("is_f"):
 		var geri := D.affine_inverse()
 		var f: Callable = t["is_f"]
-		o.boya_yer(bas, func(p: Vector3) -> float: return f.call(geri * p))
+		o.boya_yer(bas, func(p: Vector3) -> float: return f.call(geri * p), Callable(), float(t.get("is_alt", -INF)))
 
 
 ## Pürüzlü tepe çizgisi: [x, y] noktaları arasında; 0,4 m'lik basamak ve ±pay
@@ -309,11 +333,11 @@ static func _meryem(kad: int) -> ArrayMesh:
 		return clampf(maxf(dil * 0.95, ust_ * 0.85), 0.0, 1.0)
 	var o := Orgu.Or.new()
 	# kuzey yan (x −5): uzun, en yüksek; güney yan (x +5) alçak
-	kirik_duvar(o, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-4.6, 0, 0)), 13.8, 0.85, tepe([[-7, 7.4], [-4.4, 8.2], [-3.2, 6.6], [-1.2, 7.7], [0.6, 9.3], [3.4, 9.7], [5.0, 8.4], [7, 9.5]], 0.3, 4), {"goz": [1, 3], "goz_kat": 1, "is_f": isli, "kad": kad, "tohum": 21})
-	kirik_duvar(o, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(4.6, 0, 0)), 13.8, 0.85, tepe([[-7, 3.6], [-4.0, 3.9], [-2.4, 2.6], [-0.6, 3.6], [1.2, 4.9], [3.0, 5.2], [4.2, 4.2], [7, 5.0]], 0.3, 5), {"is_f": func(p: Vector3) -> float: return isli.call(p + Vector3(0, 2.6, 0)), "kad": kad, "tohum": 22})
+	kirik_duvar(o, Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-4.6, 0, 0)), 13.8, 0.85, tepe([[-7, 7.4], [-4.4, 8.2], [-3.2, 6.6], [-1.2, 7.7], [0.6, 9.3], [3.4, 9.7], [5.0, 8.4], [7, 9.5]], 0.3, 4), {"goz": [1, 3], "goz_kat": 1, "is_f": isli, "kad": kad, "ic_kad": 1, "is_alt": 2.4, "tohum": 21})
+	kirik_duvar(o, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(4.6, 0, 0)), 13.8, 0.85, tepe([[-7, 3.6], [-4.0, 3.9], [-2.4, 2.6], [-0.6, 3.6], [1.2, 4.9], [3.0, 5.2], [4.2, 4.2], [7, 5.0]], 0.3, 5), {"is_f": func(p: Vector3) -> float: return isli.call(p + Vector3(0, 2.6, 0)), "kad": kad, "ic_kad": 1, "is_alt": 2.4, "tohum": 22})
 	# batı yüzü: kemerli ana kapı, iki yanında göz; doğu yüzü
-	kirik_duvar(o, Transform3D(Basis.IDENTITY, Vector3(0, 0, 6.5)), 9.9, 0.85, tepe([[-5, 8.0], [-3.0, 7.6], [-1.6, 6.6], [0.0, 5.7], [1.5, 4.6], [2.4, 4.0], [5, 3.7]], 0.3, 6), {"goz": [0], "goz_kat": 1, "kapi": [-1.12, 1.12, 3.5], "is_f": isli, "kad": kad, "tohum": 23, "uc": 0})
-	kirik_duvar(o, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -6.5)), 9.9, 0.85, tepe([[-5, 5.0], [-2.6, 4.8], [-1.4, 6.8], [0.0, 8.4], [2.2, 9.2], [5, 9.6]], 0.3, 7), {"goz": [1], "goz_kat": 1, "is_f": isli, "kad": kad, "tohum": 24, "uc": 0})
+	kirik_duvar(o, Transform3D(Basis.IDENTITY, Vector3(0, 0, 6.5)), 9.9, 0.85, tepe([[-5, 8.0], [-3.0, 7.6], [-1.6, 6.6], [0.0, 5.7], [1.5, 4.6], [2.4, 4.0], [5, 3.7]], 0.3, 6), {"goz": [0], "goz_kat": 1, "kapi": [-1.12, 1.12, 3.5], "is_f": isli, "kad": kad, "ic_kad": 1, "is_alt": 2.4, "tohum": 23, "uc": 0})
+	kirik_duvar(o, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -6.5)), 9.9, 0.85, tepe([[-5, 5.0], [-2.6, 4.8], [-1.4, 6.8], [0.0, 8.4], [2.2, 9.2], [5, 9.6]], 0.3, 7), {"goz": [1], "goz_kat": 1, "is_f": isli, "kad": kad, "ic_kad": 1, "is_alt": 2.4, "tohum": 24, "uc": 0})
 	# ana kapının mermer söveli kemeri: P16 kapısının kemer dilimi
 	var k := Orgu.kaynak("kiyi_kapi_tek", kad)
 	for yon: float in [0.0, PI]:

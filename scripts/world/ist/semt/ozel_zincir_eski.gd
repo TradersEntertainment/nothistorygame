@@ -202,11 +202,13 @@ static func kiyi_suru(kok: Node3D, parca: Array, kule: Array) -> void:
 	for q: Array in kule:
 		var p: Vector3 = q[0]
 		s.kule(Transform3D(Basis(Vector3.UP, q[2]), Vector3(p.x, su - 1.4, p.z)), 8.0, 8.0, float(q[1]) - su + 1.4, {"silme": float(q[1]) - su - 2.0})
-	Kur.diz(_dugum(kok, "S2KiyiSuru"), s.dizim)
+	Kur.diz(_dugum(kok, "S2KiyiSuru"), s.dizim, UZAK_HUCRE)
 
 
 # ---------------------------------------------------------------- ufuktaki şehir (HornWorld._city_east, _porticoes)
 
+## Oynanmayan uzak dizimler: iri hücre, az düğüm
+const UZAK_HUCRE := [48.0, 144.0, 400.0]
 const SEHIR := ["kilise_hac", "kilise_tek", "carsi_revak30_a", "carsi_revak30_kr", "carsi_revak_sutun_a"]
 
 static func sehir_hazir() -> bool:
@@ -223,7 +225,7 @@ static func kiliseler(kok: Node3D, L: Array) -> void:
 		var hac := r > 6.2
 		var o := r / 6.6 if hac else r / 3.6
 		s.koy("kilise_hac" if hac else "kilise_tek", Sur.olcekli(Transform3D(Basis(Vector3.UP, yaw), p), Vector3.ONE * o), fposmod(p.x * 0.013 - p.z * 0.007, 1.0))
-	Kur.diz(_dugum(kok, "S2Kiliseler"), s.dizim)
+	Kur.diz(_dugum(kok, "S2Kiliseler"), s.dizim, UZAK_HUCRE)
 
 
 ## Mese'nin revakları: 4,5 m'lik gözler (P20 revağı 1,5 kat). L: [[sütun yerleri, yoldan dışa yön]]
@@ -244,4 +246,4 @@ static func revak(kok: Node3D, L: Array) -> void:
 				var bp := p if bas.x.dot(u - p) > 0.0 else u
 				s.koy("carsi_revak30_kr" if (i * 7 + run.size()) % 9 == 0 else "carsi_revak30_a",
 					Sur.olcekli(Transform3D(bas, Vector3(bp.x, maxf(p.y, u.y), bp.z) + dis * 3.9), Vector3.ONE * 1.5), 0.5)
-	Kur.diz(_dugum(kok, "S2Revak"), s.dizim)
+	Kur.diz(_dugum(kok, "S2Revak"), s.dizim, UZAK_HUCRE)

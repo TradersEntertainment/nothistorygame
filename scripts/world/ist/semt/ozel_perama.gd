@@ -45,6 +45,8 @@ static func _iskele(d: Diz) -> void:
 
 ## Balık tezgâhları iki sıra karşılıklı; kapı ekseni (x −355…−347) boş
 static func _pazar(d: Diz) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	for i in 10:
 		var on := i < 5
 		var x: float = [-370.0, -366.8, -363.6, -360.4, -344.4][i % 5] + (0.0 if on else 0.5)
@@ -69,6 +71,8 @@ static func _pazar(d: Diz) -> void:
 
 ## Balık tezgâhı: tezgâh, gölgelik, asılı balık, küfe, yarım fıçı
 static func tezgah(d: Diz, x: float, z: float, don: float, y: float, i: int) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	var b := Basis(Vector3.UP, deg_to_rad(don))
 	var p := func(a: float, c: float) -> Vector2: return Vector2(x + b.x.x * a + b.z.x * c, z + b.x.z * a + b.z.z * c)
 	var o := {"y": y} if y > -90.0 else {"egik": true}
@@ -91,8 +95,8 @@ static func _kayik(d: Diz) -> void:
 		d.koy("galata_kayik", q[0], q[1], q[2], {"y": 0.36})
 	for q: Array in [[-377.4, -389.4, 4.0], [-332.6, -390.0, 176.0], [-329.6, -389.6, 6.0], [-326.4, -390.2, -5.0]]:
 		d.koy("galata_kayik", q[0], q[1], q[2], {"y": 0.02})
-	d.koy("kiyi_basamak20", X0, -383.6, 270.0, {"y": 0.0})
-	d.koy("kiyi_basamak20", X1, -383.6, 90.0, {"y": 0.0})
+	d.koy("kiyi_basamak20", X0, -383.6, 270.0, {"y": 0.0, "arsa": true})
+	d.koy("kiyi_basamak20", X1, -383.6, 90.0, {"y": 0.0, "arsa": true})
 
 
 ## Kapının içi: meydan, tezgâhlar, balıkçı evleri

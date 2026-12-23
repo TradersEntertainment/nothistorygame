@@ -34,7 +34,7 @@ static func _koy(d: Diz) -> void:
 		d.koy("s2_iskele", p.x, p.y, c.yon(90.0), {"y": 0.0, "carp": "ekle", "su": true, "kimlik": "Zeugma_iskele", "olcek": Vector3(1, 1, 0.8)})
 	for q: Array in [["s2_halat", 1.0, -8.0], ["s2_halat", 1.4, -14.6]]:
 		var p := c.p(q[1], q[2])
-		d.koy(q[0], p.x, p.y, 0.0, {"y": 0.49})
+		d.koy(q[0], p.x, p.y, 0.0, {"y": 0.49, "arsa": true})
 	for q: Array in [[-533.0, -500.6, 100.0], [-524.8, -497.8, 85.0]]:
 		d.koy("galata_kayik", q[0], q[1], q[2], {"y": 0.02})
 	d.koy("zincir_kazik", -517.6, -519.8, 5.0, {"y": 0.2})

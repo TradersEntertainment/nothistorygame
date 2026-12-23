@@ -31,10 +31,10 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var b := c.p(-13.6, 20.3)
 	Kiyi.p17(d, "venedik_evi_b", b.x, b.y, dn, {"kati": true, "ton": 0.35})
 	var a := c.p(-13.6, 28.6)
-	d.koy("galata_ambar", a.x, a.y, yk, {"olcek": Vector3(1.12, 1.0, 1.0), "otur": "orta", "dy": 0.4, "carp": "ekle"})
-	_ev(d, c, "s2_kuleev_b", 6.6, 13.6, dn)
-	_ev(d, c, "ev_50_sira", 13.2, 14.2, dn)
-	_ev(d, c, "ev_56_sira", 19.4, 14.4, dn)
+	d.koy("galata_ambar", a.x, a.y, yk, {"olcek": Vector3(1.12, 1.0, 1.0), "otur": "orta", "dy": 0.4, "carp": Kiyi.uste()})
+	_ev(d, c, "s2_kuleev_b", 6.6, 13.6, dn, {"carp": Kiyi.uste()})
+	_ev(d, c, "ev_50_sira", 13.2, 14.2, dn, {"carp": Kiyi.uste()})
+	_ev(d, c, "ev_56_sira", 19.4, 14.4, dn, {"carp": Kiyi.uste()})
 	var e := c.p(34, 20)
 	Kiyi.p17(d, "venedik_evi_b", e.x, e.y, c.yon(270.0), {"kati": true, "ton": 0.75})
 	_ev(d, c, "s2_kuleev_a", 26.4, 21.6, dn)          # eski dış merdivenin üstü
@@ -86,7 +86,7 @@ static func _yuk_avlusu(d: Diz) -> void:
 	for s: Array in [["galata_vinc", -229.0, -313.5, 180.0], ["s2_yuk_e", -224.4, -313.0, 40.0], ["s2_fici_yatik", -219.5, -311.8, 95.0], ["s2_kereste", -214.0, -309.6, 60.0], ["s2_yuk_a", -235.4, -314.2, 0.0],
 			["s2_yuk_c", -238.8, -312.8, 20.0], ["s2_balya", -221.8, -308.8, 70.0], ["s2_amfora_raf", -232.4, -316.0, 0.0]]:
 		d.koy(s[0], s[1], s[2], s[3], {"egik": s[0] != "galata_vinc", "carp": "ekle"})
-	for i in 4:
+	for i in 4 if Diz.Bayrak.arsa_acik() else 0:
 		var p := Vector2(-256.2 + i * 3.4, -308.2 - i * 0.5)
 		d.koy("carsi_tezgah20_" + ["a", "b", "a", "c"][i], p.x, p.y, 180.0, {"carp": "ekle", "egik": true})
 		d.koy("carsi_tente24_" + ["a", "c", "d", "b"][i], p.x, p.y + 0.4, 180.0, {})

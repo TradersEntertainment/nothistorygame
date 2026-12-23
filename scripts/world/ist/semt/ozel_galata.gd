@@ -41,7 +41,8 @@ static func _rihtim(d: Diz) -> void:
 			var p := a.lerp(b, (i + 0.5) / n)
 			d.koy("galata_istinat", p.x, p.y, q[2], {"y": Y - 3.66, "olcek": Vector3(a.distance_to(b) / n / 6.0, 1, 1), "ton": 0.4})
 			d.koy("kiyi_midye60", p.x, p.y, q[2], {"y": 0.0, "olcek": Vector3(a.distance_to(b) / n / 6.0, 1, 1)})
-	d.govde.append({"id": "galata_rihtim_doseme", "xf": Transform3D(Basis.IDENTITY, Vector3((X0 + X1) * 0.5, Y - 1.5, KIYI - 10.5)), "boy": Vector3(X1 - X0, 3.0, 21.0), "su": true})
+	if Diz.Bayrak.arsa_acik():                        # yeni katı yalnız --semt-arsa ile
+		d.govde.append({"id": "galata_rihtim_doseme", "xf": Transform3D(Basis.IDENTITY, Vector3((X0 + X1) * 0.5, Y - 1.5, KIYI - 10.5)), "boy": Vector3(X1 - X0, 3.0, 21.0), "su": true})
 	for x: float in [-145.0, -137.0, -129.0]:
 		d.koy("kiyi_baba_b", x, KIYI - 0.7, 0.0, {"y": Y, "olcek": 1.3})
 	for q: Array in [[-168.0, -517.5, 0.0], [-155.0, -518.0, 4.0], [-155.5, -522.5, 90.0], [-143.5, -520.5, 0.0]]:

@@ -22,6 +22,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 
 ## Sudaki kule: 6,6 m kare, tepesinde kafesli fener odası; dibinde kaya ve su basamağı
 static func _fener(d: Diz) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	var s := Sur.new(385)
 	var cer := Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(FENER.x, -3.0, FENER.y))
 	s.kule(cer, 6.6, 6.6, 16.2, {"silme": 14.6})
@@ -48,6 +50,8 @@ static func _fener(d: Diz) -> void:
 
 ## Sur boyunca kuleye uzanan dar taş rıhtım; ucunda geniş su basamağı ve kuleye giden kayık
 static func _kol(d: Diz) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	var c := Kiyi.Cer.new(Vector2(-824.4, -831.0), deg_to_rad(95.0 - 180.0))
 	Kiyi.rihtim(d, c, -11.6, 14.0, -5.6, 0.4)
 	for i in 3:
@@ -65,6 +69,8 @@ static func _kol(d: Diz) -> void:
 
 
 static func _rihtim(d: Diz) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	var c := Kiyi.Cer.new(KAPI, deg_to_rad(119.8 - 180.0))
 	Kiyi.rihtim(d, c, -14.0, 8.0, -10.4, -3.4)
 	for a: float in [-8.0, -5.2, 5.4]:

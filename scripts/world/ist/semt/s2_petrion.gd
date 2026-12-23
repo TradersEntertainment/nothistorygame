@@ -112,7 +112,7 @@ class Or:
 		var nb := M.basis.inverse().transposed()
 		var eslem := PackedInt32Array()
 		eslem.resize(k.V.size())
-		for q: Array in k.par:
+		for q: Array in o.get("par", k.par):
 			var lo: Vector3 = q[0]
 			var hi: Vector3 = q[1]
 			var kat: int = q[2]
@@ -154,26 +154,50 @@ class Or:
 	## büyük bileşen (harç yüzü, silme) `adim` enli şeritlerle kesilir
 	func yikik(k: Kaynak, a: Vector3, b: Vector3, M: Transform3D, D: Transform3D, tepe: Callable, adim := 0.4, o := {}) -> void:
 		var at0: Callable = o.get("at", Callable())
-		var iri := func(lo: Vector3, hi: Vector3) -> bool: return hi.x - lo.x > 1.3 or hi.y - lo.y > 1.3
 		var pay := Vector3(float(o.get("dis", 0.0)), 0, 0)              # komşu dilime geçen diş taşları kesilmez
-		al(k, a - pay, b + pay, D * M, o.merged({"at": func(lo: Vector3, hi: Vector3, kat: int, p: int) -> bool:
-			if iri.call(lo, hi) or (at0.is_valid() and at0.call(lo, hi, kat, p)):
-				return true
-			var q := M * ((lo + hi) * 0.5)
-			return q.y > float(tepe.call(q.x))}, true))
 		var n := maxi(1, roundi((b.x - a.x) * absf(M.basis.x.x) / adim))
+		var Y := PackedFloat32Array()                                   # şerit tepeleri, kaynağın yerelinde
+		var az := INF
+		var cok := -INF
 		for i in n:
-			var x0 := lerpf(a.x, b.x, float(i) / n)
-			var x1 := lerpf(a.x, b.x, float(i + 1) / n)
-			var y := (float(tepe.call((M * Vector3((x0 + x1) * 0.5, 0, 0)).x)) - M.origin.y) / M.basis.y.y
-			if y <= a.y + 0.02:
+			var y := (float(tepe.call((M * Vector3(lerpf(a.x, b.x, (i + 0.5) / n), 0, 0)).x)) - M.origin.y) / M.basis.y.y
+			Y.append(y)
+			az = minf(az, y)
+			cok = maxf(cok, y)
+		if cok <= a.y + 0.02:
+			return                                                      # dilim bütünüyle tepenin üstünde
+		var iri: Array = []
+		var ufak: Array = []
+		for q: Array in k.par:
+			var lo: Vector3 = q[0]
+			var hi: Vector3 = q[1]
+			if at0.is_valid() and at0.call(lo, hi, q[2], q[3]):
 				continue
-			al(k, Vector3(x0 - DERZ, a.y, a.z), Vector3(x1 + DERZ, minf(b.y, y), b.z), D * M, o.merged({"at": func(lo: Vector3, hi: Vector3, kat: int, p: int) -> bool:
-				return not iri.call(lo, hi) or (at0.is_valid() and at0.call(lo, hi, kat, p))}, true))
+			if hi.x - lo.x > 1.3 or hi.y - lo.y > 1.3:
+				iri.append(q)
+			else:
+				var c := M * ((lo + hi) * 0.5)
+				if az >= b.y or c.y <= float(tepe.call(c.x)):
+					ufak.append(q)
+		var DM := D * M
+		var o2 := o.duplicate()
+		o2.erase("at")
+		o2["par"] = ufak
+		al(k, a - pay, b + pay, DM, o2)
+		o2["par"] = iri
+		if az >= b.y:                                                   # tepe bu dilimin üstünde: şeride bölünmez
+			al(k, a - Vector3(DERZ, 0, 0), b + Vector3(DERZ, 0, 0), DM, o2)
+			return
+		for i in n:
+			if Y[i] > a.y + 0.02:
+				al(k, Vector3(lerpf(a.x, b.x, float(i) / n) - DERZ, a.y, a.z), Vector3(lerpf(a.x, b.x, float(i + 1) / n) + DERZ, minf(b.y, Y[i]), b.z), DM, o2)
 
 	## İs ve yosun: her köşenin paleti ve nemi yerine göre yeniden yazılır. f(konum) → is payı 0–1 (0,3 altı değişmez); nem(konum) → 0–1
-	func boya_yer(bas: int, f := Callable(), nem := Callable()) -> void:
+	## alt: bu kotun altındaki köşelere bakılmaz
+	func boya_yer(bas: int, f := Callable(), nem := Callable(), alt := -INF) -> void:
 		for i in range(bas, V.size()):
+			if V[i].y < alt:
+				continue
 			var q := int(K[i] + 0.5)
 			if f.is_valid():
 				var s := float(f.call(V[i]))
@@ -203,6 +227,11 @@ class Or:
 		if hi.x <= a.x or hi.y <= a.y or hi.z <= a.z or lo.x >= b.x or lo.y >= b.y or lo.z >= b.z:
 			if not (hi.x >= a.x and hi.y >= a.y and hi.z >= a.z and lo.x <= b.x and lo.y <= b.y and lo.z <= b.z):
 				return
+		if lo.x >= a.x and lo.y >= a.y and lo.z >= a.z and hi.x <= b.x and hi.y <= b.y and hi.z <= b.z:      # kesilmeyen üçgen
+			for i: int in [i0, i1, i2]:
+				_nokta(M * k.V[i], nb * k.N[i], k.C[i], k.U[i], k.U2[i] if not k.U2.is_empty() else Vector2.ZERO, k.K[i] + ek)
+				I.append(V.size() - 1)
+			return
 		var P: Array[Vector3] = [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]
 		for e in 3:
 			for yan in 2:

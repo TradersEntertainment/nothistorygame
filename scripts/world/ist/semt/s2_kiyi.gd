@@ -70,6 +70,8 @@ static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o 
 		var w := b * Vector3(lerpf(g[0], g[2], i / 4.0), 0, float(g[1]) - 0.4)
 		y = maxf(y, d.h(x + w.x, z + w.z))
 	y = float(o.get("y", y + 0.02 + float(o.get("dy", 0.0))))
+	if o.get("kati", false) and not (Bayrak.arsa_acik() or o.get("uste", false)):          # yeni katı yalnız --semt-arsa ile: katısız yapı da kurulmaz
+		return y
 	d.koy(parca, x, z, bak + 180.0, {"y": y, "ton": float(o.get("ton", 0.5))})
 	var xf := Transform3D(b, Vector3(x, y, z))
 	var ad := "%s_%s_%d" % [d.semt, parca, d.govde.size()]          # gövde ve merdiven tek yapı
@@ -92,6 +94,11 @@ static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o 
 			var up := e.y if e.y.y > 0.0 else -e.y
 			d.govde.append({"id": ad, "xf": xf * Transform3D(e, Vector3((m[0] + m[2]) * 0.5, float(m[4]) * 0.5, m[1]) - up * 0.4), "boy": Vector3(boy, 0.8, m[3])})
 	return y
+
+
+## Eski eser kutusunun üstüne konan parçanın `carp` değeri: arsa açıkken kendi katısı da gelir, kapalıyken yalnız görüntü (altındaki eski katı durur)
+static func uste() -> String:
+	return "ekle" if Bayrak.arsa_acik() else "yok"
 
 
 ## Taş rıhtım düzlüğü, çerçevede a0…a1 × b0…b1 (b0 deniz kenarı, yön(180) deniz): yan kenarlar da taş yüz, dibi midyeli; üst yüz y 0,4, yürünür
@@ -120,6 +127,8 @@ static func _tas(d: RefCounted, p: Vector2, don: float, o: Vector3, midye: bool)
 ## Balıkçı evi ya da herhangi bir ev, damına serilmiş ağla (d.ev ile aynı oturuş)
 static func agli_ev(d: RefCounted, parca: String, x: float, z: float, don: float, kutu: Array, o := {}) -> void:
 	var y: float = d.ev(parca, x, z, don, o)
+	if not Bayrak.arsa_acik():
+		return
 	var ad := ag_dam(parca, kutu[0], kutu[1], kutu[2], kutu[3])
 	if ad != "":
 		d.koy(ad, x, z, don, {"y": y, "ton": 0.5})

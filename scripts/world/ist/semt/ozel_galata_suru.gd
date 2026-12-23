@@ -30,7 +30,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			parca.append([int(id.get_slice("_", 2)), xf, float(it["len"])])
 		uzak[_h(it["pos"])] = true
 		Eski._izle(it["holder"])
-	Kur.diz(ebeveyn, s.dizim)
+	Kur.diz(ebeveyn, s.dizim, [48.0, 144.0, 400.0])          # az tür, uzun sıra: iri hücre düğüm ve çizim sayısını düşürür
 	_sur_dibi(ebeveyn, parca)
 	var karisik := {}
 	for it: Dictionary in se.hat_items:

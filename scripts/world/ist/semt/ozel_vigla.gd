@@ -75,10 +75,10 @@ static func _evler(d: Diz) -> void:
 			var e: Dictionary = Diz.Kit.ek(q[0])
 			d.temel(Transform3D(Basis(Vector3.UP, deg_to_rad(q[3])), Vector3(q[1], d.h(q[1], q[2]) + 0.45, q[2])), Vector2(e["alt"][0] + 0.35, e["alt"][2] + 0.35), Vector2(e["ust"][0] - 0.35, e["ust"][2] - 0.35))
 		else:
-			d.ev(q[0], q[1], q[2], q[3])
+			d.ev(q[0], q[1], q[2], q[3], {"carp": Kiyi.uste() if float(q[2]) > -313.0 else "ekle"})
 	# eski dış merdivenlerin üstü: evlerin kışlık odunu
 	for q: Array in [[-405.0, -319.0, DN], [-404.9, -317.8, DN], [-397.9, -305.0, 95.0]]:
-		d.koy("s2_odun_istif", q[0], q[1], q[2], {"olcek": 0.95, "carp": "ekle", "otur": "orta"})
+		d.koy("s2_odun_istif", q[0], q[1], q[2], {"olcek": 0.95, "carp": Kiyi.uste(), "otur": "orta"})
 	for q: Array in [["incir", -414.8, -331.0], ["dut", -386.0, -334.0], ["cinar", -388.0, -347.0], ["incir", -447.4, -331.0], ["nar", -411.0, -316.0], ["zeytin", -428.0, -304.6], ["servi", -399.4, -326.4], ["dut", -438.8, -326.0]]:
 		d.bitki(q[0], q[1], q[2], {"olcek": 0.6 if q[0] == "cinar" else 1.0})
 	for q: Array in [[-440.0, -330.0, 6.0, 18], [-400.0, -326.0, 7.0, 24], [-425.0, -329.0, 5.0, 14], [-385.0, -326.0, 6.0, 14], [-436.0, -362.0, 4.0, 8], [-390.0, -356.0, 5.0, 12]]:

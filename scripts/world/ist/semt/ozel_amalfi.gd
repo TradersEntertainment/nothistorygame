@@ -30,7 +30,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.meydan(m.x, m.y, 20.0, 9.0, c.yon(0.0), {"seyrek": 0.0})
 	# ------------------------------------------------ şapel ve evler
 	var s := c.p(17.5, 16.0)
-	Kiyi.p17(d, "amalfi_sapeli", s.x, s.y, dn, {"kati": true, "ton": 0.8})
+	Kiyi.p17(d, "amalfi_sapeli", s.x, s.y, dn, {"kati": true, "uste": true, "ton": 0.8})
 	for e: Array in EV:
 		var p := c.p(e[1], e[2])
 		d.ev(e[0], p.x, p.y, c.yon(float(e[3])), {"ton": 0.35 + 0.5 * d.r.randf()})

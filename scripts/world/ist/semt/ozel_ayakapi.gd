@@ -26,10 +26,10 @@ static func _avlu(d: Diz) -> void:
 	for q: Array in [[-756.9, -757.2, 20.0, "b"], [-756.0, -749.6, 270.0, "d"]]:
 		var b := Basis(Vector3.UP, deg_to_rad(q[2]))
 		d.koy("carsi_tezgah20_" + q[3], q[0], q[1], q[2], {"carp": "ekle", "egik": true, "kimlik": "Ayakapi_tezgah" + q[3]})
-		d.koy("carsi_tente24_a", q[0], q[1], q[2])
+		d.koy("carsi_tente24_a", q[0], q[1], q[2], {"arsa": true})
 		for k: Array in [["carsi_asili_mum", -0.6], ["carsi_asili_ot", 0.5]]:
 			var w := b * Vector3(k[1], 0, 1.1)
-			d.koy(k[0], q[0] + w.x, q[1] + w.z, q[2], {"dy": 2.0})
+			d.koy(k[0], q[0] + w.x, q[1] + w.z, q[2], {"dy": 2.0, "arsa": true})
 	for q: Array in [["s2_kup_buyuk", -741.0, -752.8], ["s2_kup_kucuk", -740.4, -753.3], ["esya_sepet_a", -757.4, -748.0], ["esya_sepet_b", -755.0, -757.6], ["esya_sepet_a", -758.6, -755.4]]:
 		d.koy(q[0], q[1], q[2], 60.0)
 

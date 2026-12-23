@@ -203,14 +203,35 @@ func _kare(semt: String, ad: String, k: Dictionary, kip: String) -> void:
 	var t1 := Time.get_ticks_msec()
 	if a.yeni != "":
 		load(a.yeni).son(kok, a.grup)
+	var onde := _onumdekiler()
 	for i in (1 if get_window().size.x < 1200 else 3):         # taslak kare tek çizim (yazılım çizicide kare ≈ 3 sn)
 		await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
 	im.save_jpg(dosya, 0.9)
+	for n: Node3D in onde:
+		n.visible = true
+	if IstHayatYakin.aktif != null:
+		IstHayatYakin.aktif.set_process(true)
 	print("CEK KARE %s_%s_%s cizim=%d ucgen=%d ms=%d (akis %d) konum=%s" % [semt, ad, kip,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Time.get_ticks_msec() - t0, t1 - t0, cam.global_position])
+
+
+## Yoldan geçen biri merceğin dibinde durup kareyi kapatmasın: 4 m içindeki yürüyen o kare için çizilmez (duran satıcı, işçi kalır)
+func _onumdekiler() -> Array:
+	var o: Array = []
+	var hy := IstHayatYakin.aktif
+	if hy == null or not is_instance_valid(hy) or cam.global_position.y > 30.0:
+		return o
+	hy.set_process(false)
+	for g in hy.agents:
+		if g.active and g.mode == "walk" and g.body.global_position.distance_to(cam.global_position) < 4.0:
+			for n: Node3D in [g.body, g.twin]:
+				if n != null and n.visible:
+					n.visible = false
+					o.append(n)
+	return o
 
 
 ## Kamera adayları: semt merkezinin çevresindeki sokak noktaları, iki yöne; en açık dördü (yüksekte anıt/su yönü ayrıca yazılır)

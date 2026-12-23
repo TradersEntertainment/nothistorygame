@@ -21,6 +21,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 
 
 static func _rihtim(d: Diz) -> void:
+	if not Diz.Bayrak.arsa_acik():
+		return
 	var c := Kiyi.Cer.new(KAPI, deg_to_rad(124.0 - 180.0))
 	Kiyi.rihtim(d, c, -13.0, 13.0, -9.6, -2.4)
 	for i in 6:
@@ -59,7 +61,7 @@ static func _avlu(d: Diz) -> void:
 		d.koy(q[0], q[1], q[2], q[3], {"egik": true, "carp": "ekle"})
 	for i in 9:
 		d.koy("s2_fici" if i % 3 != 2 else "s2_fici_kucuk", -905.4 + 0.75 * (i % 3) + 0.3 * (i / 3), -884.4 - 0.72 * (i / 3) , 30.0 * i, {})
-	for i in 3:
+	for i in 3 if Diz.Bayrak.arsa_acik() else 0:
 		var x := -915.4 + 3.0 * i
 		var z := -870.6 - 0.6 * i
 		d.koy("carsi_tezgah20_" + ["a", "c", "b"][i], x, z, 190.0, {"egik": true, "carp": "ekle"})
