@@ -196,6 +196,9 @@ def saat_():
     with ic((-W/2,2.2,3.0),(0,90,0)):
         torna([(0,0),(0.312,0),(0.328,0.010),(0.334,0.024),(0.333,0.040),(0.322,0.054),(0.306,0.061),(0.296,0.058),(0.291,0.048),(0.288,0.030),(0,0.030)],(0,0,0),CEV,(90,0,0),n=88); torna([(0.281,0.0315),(0.290,0.050),(0.2865,0.0545),(0.2790,0.047),(0.2750,0.0315)],(0,0,0),PIR,(90,0,0),n=88,kapali=True); n = 72; bm = bmesh.new(); c = bm.verts.new((0,0,0.0316)); hl = [bm.verts.new((math.cos(TAU*i/n)*0.2775,math.sin(TAU*i/n)*0.2775,0.0316)) for i in range(n)]; [bm.faces.new((c,hl[i],hl[(i+1)%n])) for i in range(n)]; resuv(ekle(bm,gor("saat_kadran","saat_kadran",0.55),duz=True,eksen=0,ad="kadran"),lambda v: (v[0]/0.60+0.5,v[1]/0.60+0.5))
         torna([(0,0.032),(0.0125,0.032),(0.0130,0.036),(0.0085,0.040),(0.0060,0.046),(0,0.047)],(0,0,0),PIR,(90,0,0),n=30)
+        # sökülmüş akrep ve yelkovan: milde kalan iki kırık pirinç uç (kadranda solmamış izleri sürer; desen2.py)
+        for ac_,bo_,en_ in ((-58,0.038,0.0052),(62,0.052,0.0042)):
+            with ic((0,0,0.0375),(0,0,-ac_)): levha([(-en_,-0.022),(en_,-0.022),(en_*0.85,bo_*0.86),(en_*0.25,bo_*0.93),(-en_*0.10,bo_*0.84),(-en_*0.80,bo_)],0.0022,(0,0,0),PIR,pah=0.0005,eksen=1)
         with ic((0,-0.48,0)): torna([(0,0),(0.045,0),(0.047,0.006),(0.030,0.012),(0.014,0.018),(0.014,0.040),(0.030,0.044),(0.036,0.052),(0.036,0.070),(0.028,0.078),(0,0.080)],(0,0,0),PIR,(90,0,0),n=40); [kutu((0.004,0.010,0.018),(math.cos(q)*0.036,math.sin(q)*0.036,0.061),PIR,(0,0,math.degrees(q)-90),pah=0.001) for q in [TAU*i/20 for i in range(20)]]
 def halka_():
     """dönen rakam halkası: yerel z öne; tek düz yüz + ince pirinç kenarlar"""

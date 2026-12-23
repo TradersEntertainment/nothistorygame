@@ -25,7 +25,8 @@ void fragment() {
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
-const ANA := 0.07      # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
+const ANA := 0.055     # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
+const SARKIT := 0.55      # sarkıtın odadaki payı: ana ışık penceredir, tam güçte halıdaki pencere izini boğuyordu
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
 
@@ -43,6 +44,7 @@ func kur(yeni: Array) -> void:
 		if n is OmniLight3D and (n as OmniLight3D).shadow_enabled and (n as OmniLight3D).light_cull_mask == KATMAN:
 			(n as OmniLight3D).shadow_blur = 4.0      # sarkıt: gerçek zamanlı gölgeyi yalnız kişi düşürür, kenarı eşyanın pişmiş gölgesi kadar yumuşak
 			(n as OmniLight3D).shadow_opacity = 0.22
+			(n as OmniLight3D).light_energy *= SARKIT      # odadaki payı
 		if n is OmniLight3D and (n as OmniLight3D).light_cull_mask == KISI:
 			var o := n as OmniLight3D
 			if o.position.x > 2.0:
@@ -57,7 +59,7 @@ func kur(yeni: Array) -> void:
 				o.shadow_opacity = 0.9
 	# pencere: ana ışık burasıdır. İlki arkadan-yandan vuran sıcak kenar (omuz, şapka, kol çizgisi), ikincisi yandan gelen gün batımı:
 	# pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
-	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 320.0, 16.0, 28.0], [Vector3(5.3, 2.3, 3.8), Color("ff5228"), 260.0, 30.0, 20.0]]:
+	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 220.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff5228"), 300.0, 32.0, 20.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2] if _ortak else e[3]      # ortak ışık (G36) doygun lambayı 0,22'ye indirip yumuşak doyurur
@@ -71,7 +73,7 @@ func kur(yeni: Array) -> void:
 		s.look_at_from_position(e[0], Bureau.NIHAT_OFFICE_POS + Vector3(0, 1.30, 0))
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
-	d.light_color = Color("7a68c0")
+	d.light_color = Color("a8683e")
 	d.light_energy = 0.12
 	d.omni_range = 3.6
 	d.omni_attenuation = 0.8

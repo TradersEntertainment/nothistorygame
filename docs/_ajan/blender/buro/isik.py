@@ -35,8 +35,8 @@ def isiklar(sc):
     # gün batımının kendisi: pencereden alçak ve eğik giren huzme; kayıtların gölgesi arka duvara, daktiloya, masanın doğu yüzüne ve perdenin
     # kenarına düşer. Yönü Nihat'ın durduğu yere (1,5 · 3,3) değmeyecek biçimde seçildi: canlı kişi pişmiş huzmede gölge bırakamaz.
     l('huzme','SPOT',(9.8,3.0,-3.5),(3.30,1.75,3.0),9000,"ff8f66",shadow_soft_size=0.10,spot_size=math.radians(20),spot_blend=0.15)
-    # pencerenin yerdeki izi: aynı gün batımının yukarıdan süzülen payı; kayıtların gölgesiyle halının doğu yarısına, parkeye ve mindere düşer
-    l('yerhuz','SPOT',(9.8,5.75,3.65),(0.60,0.05,2.73),7000,"ff9a86",shadow_soft_size=0.16,spot_size=math.radians(24),spot_blend=0.2)
+    # pencerenin yerdeki izi: aynı gün batımının yukarıdan süzülen payı; kayıtların gölgesiyle halının doğu yarısına düşer; batı yarısı gölgede kalır
+    l('yerhuz','SPOT',(8.23,5.94,3.75),(0.90,0.0,2.70),30000,"ff9478",shadow_soft_size=0.075,spot_size=math.radians(26),spot_blend=0.2)
     l('kapi','AREA',(0,2.2,-1.2),(0,0.6,1.5),12,"ffc890",shape='RECTANGLE',size=1.6,size_y=1.2)
     # tavandan dönen dolgu (hafif serin: koyu yer siyaha çökmesin ama sarı da olmasın)
     l('dolgu','AREA',(0,2.40,1.2),(0,0.0,1.9),7.0,"dcb8a8",shape='RECTANGLE',size=4.6,size_y=1.6)
