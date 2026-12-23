@@ -441,6 +441,8 @@ def iceri_al(dz, ck, ad):
     m = olc.yukle(dz, ad); A = Ag(m); y = os.path.join(ck, ad + ".npz"); var = os.path.exists(y); n = A.n
     d = dict(np.load(y)) if var else dict(J=m.J, W=m.W.astype(np.float32), V=m.V, atik=np.zeros(len(m.F), bool), isr=np.full(n, -1), kural="ham")
     bacak_ham(m, A, d)
+    if A.ada.any():      # ayakkabı adası ayağın payını alır
+        q = d["isr"][ayak_butun(A) & ~A.ada]; d["isr"] = np.where(A.ada, np.bincount(q + 1).argmax() - 1 if len(q) else -1, d["isr"])
     g = pay_koy(d["isr"])[A.g]; ks = range(1, len(m.kare), 3)
     gz = np.ones(n, bool)
     for k in range(3):
@@ -503,6 +505,27 @@ def iceri_al(dz, ck, ad):
 
 
 IC_KAT = 0.05        # iç kat ile dış kat arası en çok (m)
+
+
+def ayakkabi_adasi(m, A):
+    """ayakkabının üstünde, rengi eteğe benzediği için kumaş sayılmış düğümler: dört yanı bacak olan küçük ada ile ayağa bağlı, komşularının çoğu
+    ayakkabı olan düğüm. Etek kemiğine bağlanırsa adım atınca ayakkabıdan yassı dil uzar (Kanuni, Minotto)"""
+    from scipy.sparse.csgraph import connected_components
+    n = A.n; a, b = np.concatenate([A.E, A.E[:, ::-1]]).T; ust = max(A.bilek, 0.06); r = np.zeros(n, bool)
+    fy = A.Y0[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)
+    s = A.bol & ~A.bacak; k = s[a] & s[b]; _, l = connected_components(sp.csr_matrix((np.ones(k.sum()), (a[k], b[k])), (n, n)), directed=False)
+    for i in np.unique(l[s & (A.X[:, 1] < 0.12)]):
+        q = (l == i) & s; z = b[q[a] & ~s[b]]
+        if A.X[q][:, 1].max() < ust + 0.12 and len(z) and A.bacak[z].mean() > 0.4:
+            r |= q
+    top = np.maximum(np.bincount(a, minlength=n), 1)
+    for _ in range(4):
+        c = np.bincount(a, (A.bacak | r)[b], n) / top
+        y = s & ~r & (fy > 0.5) & (A.X[:, 1] < ust + 0.08) & (c >= 0.6)
+        if not y.any():
+            break
+        r |= y
+    return r
 
 
 class Ag:
@@ -580,6 +603,9 @@ class Ag:
         e = np.unique(e[e[:, 0] != e[:, 1]], axis=0)
         self.E = e
         self.L = np.linalg.norm(self.X[e[:, 0]] - self.X[e[:, 1]], axis=1)
+        self.ada = z = ayakkabi_adasi(m, self)
+        if z.any():
+            self.bacak |= z; self.astar &= ~z; self.kumas &= ~z; self.dokum &= ~z; self.gizli_bacak = self.bacak & giz & ~self.ayak
         self.pel = np.zeros(n)
         if m.ad in olc.PELERIN:
             pelerin_kur(m, self)
