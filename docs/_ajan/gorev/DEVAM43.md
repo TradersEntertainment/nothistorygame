@@ -1,0 +1,8 @@
+# Kol, el ve eşya ekibine: yeni taban `wip/kolel43` (23 Aralık 07:10 UTC)
+
+1. Bu dal `wip/birlesik42` (134cf1aa5) üstüne kuruldu; senin 86ade1d5c'ye kadarki işin içinde, üstüne duruş, yeni ışık ve ağız eklendi. Günlüğün `docs/_kanit_kolel38/`. Eski `wip/kolel38`'e dönme.
+2. **İlk iş, gerçek gerileme (senin paketinden):** 17. bölümde Gürânî'nin değneği. `KAVRAMAAUDIT` "rod", `sit_ground` anında: birleşik ağaçta üç koşunun üçünde bir satır (ör. avuç 0,075 · uç 0,079; bir koşuda 0,203 / 0,224), değnek modelinin (`esya_hoca_degnegi`) olmadığı ağaçta üç koşunun üçünde sıfır. Yer: `scripts/interlude_edirne.gd` `_fetch_rod()` → `gurani.equip("rod")` → yürüyüş → `_minderde_otur`. Oturma geçişi boyunca el değnekte kalmalı. Kökten düzelt (tutma noktası ya da geçiş), denetimi gevşetme; 17'yi üç kez koş, sıfır görülsün.
+3. **26, muhafızlar (sahibinin göreceği ilk savaş bölümü):** koşarken iki kol dümdüz başın üstünde, kalkan başın üstünde uçuyor gibi. Birleşik ağaçta `serit_26_biz-muhafiz-1/2/4_yuru` hepsinde var. Kalkan ön kolda, gövdenin yanında/önünde taşınsın; yalnız ok yağmurunda (çömelmiş, durarak) başın üstüne kalksın.
+4. Sonra: oyuncunun kamerasına takılan ~25 ilkel eşya, 26 kalas/fıçı/sepet tutuşları, 20'deki sırt çantalı hamalın dirseği (yana/öne açık), A6. 26'nın zeminindeki düz turuncu silindirler (kütük) ve düz tahtalar da ilkel: kutu yasağına girer, `durum.md`'ye yaz; modellerini sen yap.
+5. Nihat (10a, konuşma): sol kol ve önkol kalın bir boru gibi iniyor, bilekte sert kırılma var. Hikmet (3): kalkan kolun önkolu gölgede tek ton. İkisine şeritte bak.
+6. Sahibinin sözü: "tüm karakterlerde el kol hareketleri bozuk". Şerit turu **henüz hiç yapılmadı**: bu pakette yap; iki taze kör eleştirmen, hepsi ≥ 8.

@@ -731,6 +731,11 @@ func _chained() -> void:
 		Props.box(cuffs, Vector3(0.045, 0.018, 0.018), Vector3(-0.09 + k * 0.045, -0.03 - 0.02 * sin(k * 0.8), 0), Color("5a5856"),
 			Vector3(0, 0, 35 if k % 2 == 0 else -35))
 	Props.strip_outlines(cuffs)
+	var el_vardi := player._hand_shown
+	if EsyaModel.k38_el(cuffs, "pranga") != null:      # G38: dövme demir halkalar iki bileğin üstünde, zincir arada
+		cuffs.position = Vector3(0, -0.33, -0.6)
+		player.show_remote(true)
+		player.iki_tut(Vector3(-0.12, -0.31, -0.68), Vector3.UP, Vector3(0.12, -0.31, -0.68), Vector3.UP)
 	Audio.sfx("chop", -8.0)
 	await get_tree().create_timer(1.4, false).timeout
 	await hud.fade_to(1.0, 1.0)
@@ -748,6 +753,9 @@ func _chained() -> void:
 	await hud.fade_to(0.0, 0.8)          # Nihat ekran açıkken konuşur (siyah ekranda çalıyordu, WARN_SAY_ON_FADE)
 	await hud.say("SPK_NIHAT", "D43O_N_END_BAD")
 	# Zincir çözülür: halkalar bileklerden düşer, yerde kalır
+	if cuffs.has_node("GModel"):
+		player.release_both()
+		player.show_remote(el_vardi)
 	cuffs.queue_free()
 	Audio.sfx("chop", -10.0)
 	for k in 6:
@@ -775,6 +783,8 @@ func _hold_remote(on: bool) -> void:
 			Props.cyl(_remote, 0.007, 0.03, Vector3(sx, 0.025, 0.02), Color("1e1e22"), Vector3.ZERO, 6)
 		Props.cyl(_remote, 0.003, 0.12, Vector3(-0.08, 0.06, -0.04), Color("6a6e74"), Vector3(20, 0, 0), 4)
 		Props.strip_outlines(_remote)
+		if EsyaModel.k38_el(_remote, "dron_kumandasi") != null:      # G38
+			_remote.scale = Vector3.ONE * 0.9
 		player.hold_model(_remote)
 
 

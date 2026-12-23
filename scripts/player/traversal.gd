@@ -575,6 +575,9 @@ func _show_hands(on: bool) -> void:
 			var h := Node3D.new()
 			h.visible = false
 			p.camera.add_child(h)
+			if _model_el(h, s):
+				_hands.append(h)
+				continue
 			Props.cyl(h, 0.048, 0.34, Vector3(0, -0.2, 0.05), coat, Vector3(-18, 0, 0), 8)
 			Props.cyl(h, 0.046, 0.03, Vector3(0, -0.03, 0.0), Color("f4f1ea"), Vector3(-18, 0, 0), 8)
 			Props.ball(h, 0.052, Vector3(0, 0.03, -0.01), skin, Vector3(1.15, 1.2, 0.75), 8)
@@ -587,6 +590,30 @@ func _show_hands(on: bool) -> void:
 		h.visible = on
 	if p.hand:
 		p.hand.visible = p._hand_shown and not on
+
+
+## G38: tırmanan el oyuncunun gerçek kol modeli: avuç duvarda, parmaklar taşın kenarına kıvrık, ön kol aşağıda dirseğe iner
+## (kutu kol ve küre el yerine). Model yoksa false: eski eller
+func _model_el(h: Node3D, s: float) -> bool:
+	var ad := p._kol_adi() if EsyaModel.K38 else ""
+	if ad == "":
+		return false
+	var r := HandRig.new()
+	r.kol = ad
+	if s < 0.0:
+		r.scale = Vector3(-1, 1, 1)
+	h.add_child(r)
+	if not r.model_mi():
+		r.queue_free()
+		return false
+	r.pose("open")
+	r.curl(-32.0)
+	var z := Vector3(0, -0.94, 0.34)
+	r.yerlestir(Basis(Vector3(s, 0, 0), Vector3(0, 0.34, 0.94), z), Vector3(s * 0.12, -0.9, 0.42), Vector3(0, 0.03, -0.03))
+	for g in r.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h.rotation_degrees = Vector3(0, 0, -s * 8.0)
+	return true
 
 
 ## a: -1..1 hangi el yukarıda; push: kenardan çıkarken eller aşağı iter (0..1). Tutunma anında eller duvara çarpıp

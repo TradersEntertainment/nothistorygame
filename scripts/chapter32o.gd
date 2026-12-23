@@ -326,6 +326,7 @@ func _demet(parent: Node3D, pos: Vector3, rot: Vector3, r: float, boy: float, co
 			Vector3(rr.randf_range(-3.0, 3.0), 0, rr.randf_range(-3.0, 3.0)), 6, r * rr.randf_range(0.22, 0.3))
 	for y: float in [-0.3, 0.3]:
 		Props.cyl(n, r * 1.02, 0.06, Vector3(0, y * boy, 0), Color("8a7a50"), Vector3.ZERO, 10)
+	EsyaModel.k38_el(n, "cali_demeti", Transform3D(Basis.from_scale(Vector3(r / 0.21, boy / 1.37, r / 0.21)), Vector3.ZERO))      # G38: eğri dallı, söğüt bağlı demet
 	return n
 
 var _demet_n := 0
@@ -655,19 +656,29 @@ func _pick(kind: String) -> void:
 			_carry.position = Vector3(0.45, -0.55, -0.9)
 			# çalı demeti: bağlı ince dallar (tek altı köşeli silindir kameranın dibinde iri, kutu gibi bir levha okunuyordu:
 			# TAŞIMA-7, 32o an_02); iki ip bağı
-			_demet(_carry, Vector3.ZERO, Vector3(0, 70, 90), 0.3, 1.6, Color("6a5636"))
+			var dm := _demet(_carry, Vector3.ZERO, Vector3(0, 70, 90), 0.3, 1.6, Color("6a5636"))
+			if dm.has_node("GModel"):
+				dm.scale = Vector3(0.7, 0.86, 0.7)      # G38: el demetin üstünde, içinde kalmasın
 			player.speed_mult = 0.7
 			Audio.sfx("cloth", -8.0, 0.8)
 		"earth":
 			_carry.position = Vector3(0.35, -0.55, -0.8)
 			Props.cyl(_carry, 0.26, 0.36, Vector3.ZERO, Color("8a6a3a"), Vector3.ZERO, 8, 0.8)
 			Props.cyl(_carry, 0.22, 0.04, Vector3(0, 0.17, 0), Color("5a4630"), Vector3.ZERO, 8)
+			# G38: hasır küfe, içi toprak dolu (eskisi 1,6 m'ye açılan ters koniydi); el kulpunda
+			var toprak := _carry.get_child(_carry.get_child_count() - 1) as Node3D
+			toprak.name = "Toprak"
+			if EsyaModel.k38(_carry, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "keep": ["Toprak"], "kutu": AABB(Vector3(-0.24, -0.2, -0.24), Vector3(0.48, 0.4, 0.48))}) != null:
+				toprak.position.y = 0.02
 			player.speed_mult = 0.75
 		"torch":
 			_carry.position = Vector3(0.32, -0.42, -0.7)
 			Props.cyl(_carry, 0.03, 0.6, Vector3.ZERO, Color("4a3020"), Vector3(-20, 0, 0), 5)
 			var fl := Props.cyl(_carry, 0.07, 0.2, Vector3(0, 0.36, -0.1), Color("ffb030"), Vector3.ZERO, 5, 0.0)
 			fl.material_override = Props.mat(Color("ffb030"), 3.0, false, "", false)
+			if EsyaModel.alet(_carry, "esya_mesale", 0.0, 0.0, AABB(Vector3(-0.05, -0.3, -0.05), Vector3(0.1, 0.62, 0.1))) != null:      # G38
+				_carry.rotation_degrees.x = -20.0
+				Flame.add(_carry, Vector3(0, 0.3, 0), 0.16, 0.32, 0.7)
 			var l := OmniLight3D.new()
 			l.position = Vector3(0, 0.5, -0.1)
 			l.light_color = Color("ff9a40")
@@ -678,6 +689,10 @@ func _pick(kind: String) -> void:
 	# Yük sol elde (demet, toprak, meşale havada asılıydı); sağ elde eşya kalır
 	_carry.position.x = -absf(_carry.position.x)
 	player.free_hold = _carry.position + Vector3(0.0, 0.12, 0.06)
+	if kind == "earth" and _carry.has_node("GModel"):
+		player.sol_tut(_carry.position + Vector3(0, EsyaModel.kutu(_carry).end.y - 0.012, 0), Vector3.FORWARD)
+	if kind == "torch" and _carry.has_node("GModel"):
+		player.sol_tut(_carry.position, _carry.basis.y)
 	_update_objective()
 
 
@@ -1051,6 +1066,8 @@ func _swing_hammer() -> void:
 		Props.cyl(_hammer, 0.025, 0.42, Vector3(0, 0.12, 0), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(_hammer, Vector3(0.16, 0.07, 0.07), Vector3(0, 0.34, 0), Color("4a4a50"))
 		Props.strip_outlines(_hammer)
+		if EsyaModel.alet(_hammer, "esya_cekic", 130.0) != null:      # G38
+			player.sol_tut(_hammer.position, Vector3.UP)
 	var tw := _hammer.create_tween()
 	tw.tween_property(_hammer, "rotation:x", deg_to_rad(-70.0), 0.08)
 	tw.tween_property(_hammer, "rotation:x", deg_to_rad(15.0), 0.07)

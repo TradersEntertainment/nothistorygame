@@ -659,8 +659,12 @@ func _ground_wear() -> void:
 	bake_detail(hard, put.call("stone", [0.008, 0.006, 0.01, 0.004, 0.0], 6211), dark_stone, Vector3(1.9, 1.4, 1.8))
 	bake_detail(hard, put.call("arrows", [0.015, 0.06, 0.05, 0.04, 0.015], 6202), [Color("6a5234")])
 	# Kırık kirişler (kütük) ve kalaslar: gerçek boyda (kalas 2–3 m, 15–25 cm en)
-	bake_detail(hard, put.call("log", [0.0, 0.0, 0.01, 0.003, 0.0], 6207), [Color("4a3826")], Vector3(1.0, 1.0, 1.0))
-	bake_detail(hard, put.call("plank", [0.003, 0.0, 0.008, 0.003, 0.0], 6208), [Color("5a4832")], Vector3(2.1, 1.0, 1.15))
+	# G38 (GOZ_43_1 md. 13: "zemindeki sekizgen kütükler ilkel"): yedi kenarlı prizma ve düz kutu yerine kütük ve kalas modelleri
+	for e: Array in [["log", [0.0, 0.0, 0.01, 0.003, 0.0], 6207, Color("4a3826"), Vector3.ONE],
+			["plank", [0.003, 0.0, 0.008, 0.003, 0.0], 6208, Color("5a4832"), Vector3(2.1, 1.0, 1.15)]]:
+		var dm: MultiMeshInstance3D = put.call(e[0], e[1], e[2])
+		if not yer_odunu(self, dm, e[0]):
+			bake_detail(hard, dm, [e[3]], e[4])
 	# Sur dipleri: dış surun iki yüzünün dibinde kırıntı şeridi
 	var foot := func(x: float, z: float) -> bool:
 		return (absf(z - (OUTER_Z0 - 1.2)) < 0.9 or absf(z - (OUTER_Z1 + 1.4)) < 1.1) and _wear_free(x, z)
@@ -685,6 +689,58 @@ func _ground_wear() -> void:
 		mi.set_meta("no_walk", true)        # WorldWalk: dekor, zemin değil
 		mi.set_meta("soft", true)
 		add_child(mi)
+
+
+## Zemindeki kütük / kalas serpintisi modelle çizilir (tek çoklu ağ, tek çizim): serpintinin dönüşümleri alınır, ilkel ağ silinir.
+## Model yoksa false (çağıran pişirir). GDERI_YERODUN0=1: eskisi
+static func yer_odunu(parent: Node3D, mi: MultiMeshInstance3D, tur: String) -> bool:
+	if mi == null or OS.has_environment("GDERI_YERODUN0") or not EsyaModel.acik():
+		return false
+	var ad := "esya/el/esya_kutuk" if tur == "log" else "esya/esya_kalas"
+	if not EsyaModel.var_mi(ad):
+		return false
+	# Kütüğün ekseni Y (1,6 m, yarıçap 0,23): serpinti X boyunca yatar (1,1 m, 0,16); kalas 1 x 0,06 x 0,2 → 2,5 x 0,05 x 0,2 m
+	var ic := Transform3D(Basis(Vector3.FORWARD, PI * 0.5) * Basis.from_scale(Vector3(0.7, 0.7, 0.7)), Vector3(0, 0.15, 0)) if tur == "log" \
+			else Transform3D(Basis.from_scale(Vector3(2.5, 0.8, 1.0)), Vector3(0, 0.024, 0))
+	var gecici := Node3D.new()
+	var m: Node3D
+	if tur == "log":
+		m = EsyaModel.k38_el(gecici, "kutuk")
+	else:
+		m = EsyaModel.kur("esya_kalas", AABB(Vector3(-0.5, -0.03, -0.1), Vector3(1.0, 0.06, 0.2)), {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1)})
+		if m != null:
+			gecici.add_child(m)
+	var ag: MeshInstance3D = null
+	if m != null:
+		for c in ([m] if m is MeshInstance3D else []) + m.find_children("*", "MeshInstance3D", true, false):
+			ag = c as MeshInstance3D
+			break
+	if ag == null or ag.mesh == null:
+		gecici.free()
+		return false
+	var agx := Transform3D.IDENTITY
+	var d: Node = ag
+	while d != gecici:
+		agx = (d as Node3D).transform * agx
+		d = d.get_parent()
+	var xs: Array = mi.get_meta("xforms", [])
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = ag.mesh
+	mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, (xs[i] as Transform3D) * ic * agx)
+	var y := MultiMeshInstance3D.new()
+	y.name = "YerOdunu_" + tur
+	y.multimesh = mm
+	y.material_override = ag.material_override if ag.material_override != null else ag.get_active_material(0)
+	y.visibility_range_end = 120.0
+	y.set_meta("no_walk", true)
+	y.set_meta("soft", true)
+	parent.add_child(y)
+	mi.queue_free()
+	gecici.free()
+	return true
 
 
 ## Ayrıntının konamayacağı yerler: sur gövdesi, gediğin moloz yamacı ve dili (kendi taşlarıyla örülü), depo,
