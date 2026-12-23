@@ -55,6 +55,20 @@ const D_HUCRE := 0.4
 const D_PAY := 3.2           # ızgaranın iki ucun dışına taşan payı (m)
 const D_DUGUM := 900
 
+## Çarpışan gövde görünen bir şey mi: kendi görünür ağı olan katı (Unclip.visible_body) ya da ağı yanında duran eşya ("esya":
+## Props.make_solid / solid_model, 35o kalas yığını; 0 = her zaman). Yalnız oyuncuyu durduran görünmez sınır engel sayılmaz
+static func _engel(k: Node) -> bool:
+	if Unclip.visible_body(k):
+		return true
+	if not k.has_meta("esya"):
+		return false
+	var i := int(k.get_meta("esya"))
+	if i == 0:
+		return true
+	var o := instance_from_id(i)
+	return o is Node3D and (o as Node3D).is_visible_in_tree()
+
+
 static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) -> Array[Vector3]:
 	var duz: Array[Vector3] = [to]
 	var uz := Vector2(to.x - from.x, to.z - from.z).length()
@@ -76,7 +90,7 @@ static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) ->
 		sk.transform = Transform3D(Basis(), Vector3(x, y + 0.4 + kap.height * 0.5, z))
 		for h: Dictionary in who.get_world_3d().direct_space_state.intersect_shape(sk, 6):
 			var k: Object = h["collider"]
-			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and Unclip.visible_body(k as Node) and not who.is_ancestor_of(k as Node):
+			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and _engel(k as Node) and not who.is_ancestor_of(k as Node):
 				return false
 		return true
 	var gor := func(p: Vector3, q: Vector3) -> bool:      # p'den q'ya düz yol açık mı

@@ -677,7 +677,7 @@ func _build_ground() -> void:
 	# artık taşın üstünü görüyor, oyuncu alçak basamak olarak çıkar (Player.step_up)
 	for sx in [-4.1, 4.1]:
 		var kt := Props.box(_k, Vector3(0.35, 0.12, 30.0), Vector3(sx, 0.06, 3.0), Color("a89c86"))
-		Props.make_solid(kt)
+		Props.make_solid(kt).set_meta("ground", true)
 
 
 ## G22b: sur parçası döşemesinin şehir yanındaki keskin kenarı (bölme çizgisi x BOLME_X) yumuşar: alçak yontma bordür

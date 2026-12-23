@@ -215,6 +215,13 @@ func _process(dt: float) -> void:
 						s.rotation.y = lerp_angle(s.rotation.y, 0.0, clampf(dt * 8.0, 0.0, 1.0))
 					else:
 						s.rotation.y = lerp_angle(s.rotation.y, PI * 0.5, clampf(dt * 5.0, 0.0, 1.0))
+				"itki":      # yanından geçen itti: kök mes kadar geriye (aci yönüne) kayar, sonda yavaşlar
+					if not e.has("it"):
+						e["it"] = s.position + Vector3.BACK.rotated(Vector3.UP, s.rotation.y + deg_to_rad(float(_arg["aci"]))) * float(_arg.get("mes", 0.28))
+					var yer := s.position.move_toward(e["it"], minf(h, 0.05 + 7.0 * s.position.distance_to(e["it"])) * dt)
+					if s.has_method("discount_move"):
+						s.call("discount_move", yer - s.position)
+					s.position = yer
 				"kose":      # yürürken köşe: kök tek karede aci kadar döner, yeni yönde yürümeyi sürdürür
 					if _t > _olay + 1.2 and not e.has("dn"):
 						e["dn"] = true

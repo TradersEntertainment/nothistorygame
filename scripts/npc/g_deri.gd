@@ -1232,11 +1232,13 @@ func _animasyon(delta: float) -> void:
 		# adım boyuyla: basan ayak dünyada tam hızla geri gider
 		v = _v34
 		_yon34 = 0.0
+		var aci_ham := 0.0
 		if v > 0.05:
 			var fw := kisi.basis.z
 			var a := atan2(fw.x, fw.z)
 			var b := atan2(_vel34.x, _vel34.z)
 			var aci := wrapf(b - a, -PI, PI)
+			aci_ham = aci
 			# G43: köşede kök döndü, süzülmüş hız birkaç kare daha eski yönde: "geri geri yürüyor" sayılıyor, döngü 4-6 kare tersine
 			# sarıp basma maskesini bozuyordu. Yürürken geri yürüyüşe ancak GERI_BEKLE sn sürerse geçilir
 			_geri_t = _geri_t + delta if absf(aci) > 1.75 else 0.0
@@ -1244,6 +1246,17 @@ func _animasyon(delta: float) -> void:
 				geri = true
 				aci = wrapf(aci - PI, -PI, PI)
 			_yon34 = clampf(aci, -1.6, 1.6)
+		if _itki43 and _anim in BOSTA and v > YAVAS_ESIK * 0.5 and (absf(aci_ham) > 1.0 or _itki_t > 0.0):
+			if _itki_p == Vector3.INF:
+				_itki_p = kisi.position
+			_itki_t += delta
+			if _itki_t < ITKI_T and _itki_p.distance_to(kisi.position) < ITKI_M * kisi.scale.y:
+				v = 0.0
+				geri = false
+				_yon34 = 0.0
+		elif _itki_t > 0.0 and v < YAVAS_ESIK * 0.5:
+			_itki_t = 0.0
+			_itki_p = Vector3.INF
 		if _eylem37 and _kok_durdu():
 			v = 0.0      # G37: kök durdu; kalan yol yürüyüş döngüsüyle değil GAyak'ın son adımlarıyla (ey_kalan)
 	# G34: yavaş yürüyüş de yürüme döngüsüyle (kısa adım, kadans adım boyuyla); boşta animasyonu yalnız gerçekten dururken
@@ -6246,7 +6259,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "ITKI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -16647,6 +16660,14 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 ## adım gövdeye göre tek karede 90° yana dönüyor, inmek üzere olan ayak yerde 12-24 cm savruluyordu (lab kose: Bizanslı 24 cm/kare,
 ## Hikmet 15-18). Görünen gövde ise köşeyi yayla alır (_eylem): adım onun kendi hızının doğrultusunda. GDERI_YONGOR0=1: eskisi
 static var _yongor43 := not OS.has_environment("GDERI_YONGOR0")
+## G43 KISA İTİLME: yanından geçen biri kişiyi 20-30 cm geri/yana itince yürüme klibi 0,2 sn'liğine açılıyor, kişi önce olduğu
+## yere çömelip (diz 40°) sonra adım atıyordu (10a, 12 Nihat). Duran kişi geriye ya da yana ITKI_M'den az giderse yürüme klibi
+## açılmaz: gövde yerine geçer, ayaklar GAyak'ın duruş adımıyla (bir iki geri adım) yetişir. GDERI_ITKI0=1: eskisi
+static var _itki43 := not OS.has_environment("GDERI_ITKI0")
+const ITKI_T := 0.6
+const ITKI_M := 0.4
+var _itki_t := 0.0
+var _itki_p := Vector3.INF
 const YONGOR_T := 0.1
 const GERI_BEKLE := 0.2
 var _geri_t := 0.0
