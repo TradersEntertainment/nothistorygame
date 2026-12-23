@@ -39,6 +39,42 @@ def tasci(a, sec):
     return np.where(sec, c, -1)
 
 
+def geri(P, N, I, i, it, w, ti, pay=.003):
+    """öne itilen harç, üstüne düştüğü hiçbir taş yüzünün önüne geçmez: geride duran taş varsa o üçgenin köşeleri geri alınır (yoksa taşın üstünde siyah kırık gibi harç üçgeni çıkıyordu)"""
+    from scipy.spatial import cKDTree
+    yer = np.full(len(P), -1); yer[i] = np.arange(len(i)); T = I[(yer[I] >= 0).all(1)]; H = yer[T]; T = T[it[H].max(1) > 1e-4]; H = yer[T]
+    if not len(T):
+        return it
+    Q = P[ti]; Nq = N[ti]; ag = cKDTree(Q); it = it.copy(); IS = []
+    for t, h in zip(T, H):
+        A = P[t]; n = np.cross(A[1] - A[0], A[2] - A[0]); al = np.linalg.norm(n)
+        if al < 1e-9:
+            continue
+        n = n / al; n = n if n @ N[t].sum(0) > 0 else -n; m = A.mean(0); j = np.array(ag.query_ball_point(m, np.linalg.norm(A - m, axis=1).max() + .06), int)
+        if not len(j):
+            continue
+        q = Q[j]; de = (q - A[0]) @ n; o = (Nq[j] @ n > .6) & (de > -.004) & (de < .10)     # taşın ön yüz köşesi (derz içindeki arka kenar değil)
+        q, de = q[o], de[o]
+        if not len(q):
+            continue
+        e1, e2 = A[1] - A[0], A[2] - A[0]; r = q - A[0]; a11, a12, a22 = e1 @ e1, e1 @ e2, e2 @ e2; b1, b2 = r @ e1, r @ e2; dt = a11 * a22 - a12 * a12
+        if dt < 1e-12:
+            continue
+        b = (a22 * b1 - a12 * b2) / dt; c = (a11 * b2 - a12 * b1) / dt; o = (b > -.08) & (c > -.08) & (b + c < 1.08)
+        if o.any():
+            IS.append((h, np.clip(np.stack([1 - b[o] - c[o], b[o], c[o]], 1), 0, 1), de[o]))
+    for _ in range(12):
+        en = 0.
+        for h, B, de in IS:
+            f = (B @ it[h] - (np.maximum(de, 0) - pay)).max()
+            if f > 1e-4:
+                it[h] = np.maximum(it[h] - f, 0); en = max(en, f)
+        m = np.full(w.max() + 1, 9.); np.minimum.at(m, w, it); it = np.minimum(it, m[w])      # kaynaklı köşeler birlikte
+        if en < 2e-4:
+            break
+    return it
+
+
 def uygula(a, ad, grup, arazi=None):
     P = a["P"].astype(float); k = kat(a); O = a["O"].astype(int); C = a["C"].copy(); Py = a["P"].copy(); ev = grup == "ev"
     pal = (O >> 5) & 127
@@ -93,7 +129,8 @@ def uygula(a, ad, grup, arazi=None):
             oy = np.zeros(len(i)); oy[var] = np.nanpercentile(on[var], 35, axis=1)
             it = np.clip(oy - .012, 0, .030)
             w = bag(a["P"])[i]; sw = np.bincount(w, it); sw /= np.maximum(np.bincount(w), 1)      # kaynaklı köşeler birlikte gider
-            Py[i] = (P[i] + sw[w][:, None] * N[i]).astype(Py.dtype)
+            it = geri(P, N, a["I"], i, sw[w], bag(a["P"])[i], np.where(T & (~np.isin(k, (5, 6))))[0])
+            Py[i] = (P[i] + it[:, None] * N[i]).astype(Py.dtype)
             print("  harç", ad, "itilen %d/%d ort %.1f mm, kalıntı %d" % ((it > .001).sum(), len(i), 1000 * it[it > .001].mean() if (it > .001).any() else 0, kal.sum()))
     # --- akıntı ve dip nemi (sur, kapı)
     if not ev:
