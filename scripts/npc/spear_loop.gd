@@ -26,6 +26,14 @@ var _off := 0.0      # sapın el boyunca kayması (m; dürtüş ileri artı)
 ## değil varacağı yer dolu sayılır: ikisi aynı anda birbirine doğru kayıp aynı noktada kalıyordu (26 =hold_box, 6 koşuda 1
 ## VISAUDIT overlap Garrison/Garrison)
 static var _hedefler := {}
+var _esya: Node3D             # son bulunan "Spear" (HIZ A12: her karede bütün iskelet aranmasın)
+
+
+## Elindeki eşya: hâlâ bu kişideyse saklanan, değilse yeniden aranır.
+func _esyam(p: Node) -> Node3D:
+	if not is_instance_valid(_esya) or _esya.name != &"Spear" or not p.is_ancestor_of(_esya):
+		_esya = p.find_child("Spear", true, false) as Node3D
+	return _esya
 
 
 func _ready() -> void:
@@ -44,7 +52,7 @@ func _process(delta: float) -> void:
 	if _state != "shift":
 		p.rotation.y = lerp_angle(p.rotation.y, _yaw, clampf(delta * 5.0, 0.0, 1.0))
 	_t += delta
-	var sp := p.find_child("Spear", true, false) as Node3D
+	var sp := _esyam(p)
 	var modelli := _hamle_adim(p, sp, delta)
 	if not modelli:
 		_eski_mizrak(p, sp, delta)

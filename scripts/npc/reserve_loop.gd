@@ -19,6 +19,14 @@ var _lag := 0.0
 var _seen := -1.0             # bölüğün son işaretini uyguladığı an
 var _shift: Tween
 var _mh: MizrakHamle
+var _esya: Node3D             # son bulunan "Spear" (HIZ A12: her karede bütün iskelet aranmasın)
+
+
+## Elindeki eşya: hâlâ bu kişideyse saklanan, değilse yeniden aranır.
+func _esyam(p: Node) -> Node3D:
+	if not is_instance_valid(_esya) or _esya.name != &"Spear" or not p.is_ancestor_of(_esya):
+		_esya = p.find_child("Spear", true, false) as Node3D
+	return _esya
 
 
 func _ready() -> void:
@@ -38,7 +46,7 @@ func _process(delta: float) -> void:
 	var phase: String = group.get("phase", "idle")
 	var since := now - float(group.get("at", -100.0))
 	# Bölüğün işareti (ok yağmuru: çök; "hazır ol": mızraklar gediğe; nara: silah kaldır), kişisel gecikmeyle
-	var sp := p.find_child("Spear", true, false) as Node3D
+	var sp := _esyam(p)
 	var want: String = {"cover": "crouch", "brace": "thrust_a"}.get(phase, "")
 	if MizrakHamle.olur(p, sp):
 		# G38: "hazır ol"da sap modelin elinde, iki elle gediğe doğrulur (MizrakHamle, dürtüşsüz nöbet)

@@ -248,14 +248,21 @@ func _ic_ice_ayir(kalici := false) -> void:
 			who.append(p)
 	# kalici (sürekli bekçi): yalnız bir önceki bakışta da iç içe olan çift ayrılır
 	var simdi := {}
+	# HIZ A12: yerler bir kez okunur; itilenin yeri itilince tazelenir (çift sırası aynı)
+	var yer := PackedVector3Array()
+	for w in who:
+		yer.append(w.global_position)
 	for i in who.size():
 		for j in range(i + 1, who.size()):
+			var fx := yer[i].x - yer[j].x
+			if fx > 0.41 or fx < -0.41:
+				continue
 			var a := who[i]
 			var b := who[j]
 			if not is_instance_valid(a) or not is_instance_valid(b) or a == b:
 				continue
-			var d := Vector2(a.global_position.x - b.global_position.x, a.global_position.z - b.global_position.z).length()
-			if d >= 0.4 or absf(a.global_position.y - b.global_position.y) > 0.6:
+			var d := Vector2(yer[i].x - yer[j].x, yer[i].z - yer[j].z).length()
+			if d >= 0.4 or absf(yer[i].y - yer[j].y) > 0.6:
 				continue
 			if kalici:
 				var key := "%d_%d" % [mini(a.get_instance_id(), b.get_instance_id()), maxi(a.get_instance_id(), b.get_instance_id())]
@@ -264,6 +271,7 @@ func _ic_ice_ayir(kalici := false) -> void:
 					continue
 			if _eve_dondur(a, b):
 				print("BEKCI26 ayir eve a=%s b=%s d=%.2f" % [a.get_parent().name, b.get_parent().name, d])
+				_yerleri_oku(who, yer)
 				continue
 			var m := _ayrilan(a, b)
 			if m != null:
@@ -271,8 +279,15 @@ func _ic_ice_ayir(kalici := false) -> void:
 				# Düellocu sık nizamdaki bölüğün içinde: Unclip.spread'in 1,4 m'si yetmiyordu, daha geniş arar
 				if not Unclip.spread(m, 0.6) and m is Duelist:
 					_bosa_al(m)
+				_yerleri_oku(who, yer)
 	if kalici:
 		_bekci_onceki = simdi
+
+
+func _yerleri_oku(who: Array[Node3D], yer: PackedVector3Array) -> void:
+	for i in who.size():
+		if is_instance_valid(who[i]):
+			yer[i] = who[i].global_position
 
 
 ## Gizlenip yeniden görünen (Melee.rally: ayaklandırılan asker dövüş boyunca gizli, dönüşte evinde görünür; Duel öldürme
