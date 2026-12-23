@@ -2571,15 +2571,15 @@ func _rope_team(o: Dictionary) -> void:
 		if Soldier.HALAT:
 			# G38: halat yolun kenarından ilk askerin eline yükselir, iki askerin arasında bel üstünde gergin
 			p1 = _ground_at(s, side * (WIDTH / 2.0 + 1.55)) + Vector3(0, Soldier.HALAT_Y - 0.04, 0)
-			b = _ground_at(s, side * (WIDTH / 2.0 + 3.3)) + Vector3(0, Soldier.HALAT_Y + 0.04, 0)
+			b = _ground_at(s, side * (WIDTH / 2.0 + (3.3 + Soldier.HALAT_SON if Soldier.HALAT_GOVDE else 3.3))) + Vector3(0, Soldier.HALAT_Y + 0.04, 0)
 		# halat askerlerin elinde bel-göğüs hizasında (yolun üstünde 0,42 m: göz hizasından geçmez)
-		var coil := _ground_at(s + 0.5, side * (WIDTH / 2.0 + 3.7))
+		var coil := _ground_at(s + 0.5, side * (WIDTH / 2.0 + (4.8 if Soldier.HALAT and Soldier.HALAT_GOVDE else 3.7)))
 		Stage.rope_coil(self, coil, 0.3, 3.5, 0.03, Color("b89a6a"))
 		var main := _rope_make(self, 0.045, Color("c9b48a"))
 		var tail := _rope_make(self, 0.035)
 		var men: Array = []
 		for k in 2:
-			var dist := 1.5 + k * 0.85 + (0.5 if Soldier.HALAT else 0.0)
+			var dist := 1.5 + k * (1.3 if Soldier.HALAT and Soldier.HALAT_GOVDE else 0.85) + (0.5 if Soldier.HALAT else 0.0)
 			var zoff := (Soldier.HALAT_YAN if Soldier.HALAT else 0.14) * (1.0 if k == 0 else -1.0)
 			var gp := _ground_at(s + zoff, side * (WIDTH / 2.0 + dist))
 			var sol := Soldier.new(coats[(k + (side + 1)) % 4], "haul", "bork" if k == 0 else "turban")
@@ -2780,7 +2780,7 @@ func _build_crews() -> void:
 		var p1 := a
 		if Soldier.HALAT:
 			p1 = Vector3(sx * 1.5, Soldier.HALAT_Y - 0.04, 26.4)
-			b = Vector3(sx * 1.5, Soldier.HALAT_Y + 0.04, 27.9)
+			b = Vector3(sx * 1.5, Soldier.HALAT_Y + 0.04, 27.1 + Soldier.HALAT_SON)
 		var sn := Soldier.new(Color("b3262d") if sx < 0.0 else Color("2f5fa8"), "haul", "bork")
 		sn.set_meta("no_talk", true)
 		sn.rope = [p1, b]

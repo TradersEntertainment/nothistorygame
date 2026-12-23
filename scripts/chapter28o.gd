@@ -282,6 +282,14 @@ func _lay_ropes() -> void:
 		if Soldier.HALAT:
 			p1 = a.lerp(b, (5.5 - 4.45) / (17.8 - 4.45))
 			p1.y = gy(p1.x, p1.z) + Soldier.HALAT_Y
+			if Soldier.HALAT_GOVDE and not (side > 0.0 and _on_rope):
+				# Boş uç son halatçının arkadaki elinden sarkar (iki metre ötede havada bitiyordu)
+				var son := -INF
+				for d: Dictionary in _haulers:
+					if float(d["side"]) == side:
+						son = maxf(son, float(d["fx"]) - haul_x + float(d["ox"]))
+				if son > 0.0:
+					b = a.lerp(b, clampf((son + Soldier.HALAT_SON - 4.45) / (17.8 - 4.45), 0.0, 1.0))
 			b.y = gy(b.x, b.z) + Soldier.HALAT_Y
 		var coil := sled.to_global(Vector3(19.4, 0, side * 2.4))
 		coil.y = gy(coil.x, coil.z)
@@ -303,7 +311,10 @@ func _lay_ropes() -> void:
 			var g := sled.to_global(Vector3(18.6, 0, side * 2.0))
 			g.y = gy(g.x, g.z) + 0.04
 			if Soldier.HALAT:      # son elden yere sarkarak iner (cetvel gibi dik iniyordu)
-				var bk := b + (b - p1).normalized() * 0.45
+				if Soldier.HALAT_GOVDE:
+					g = b + (b - p1).normalized() * 0.75      # elden sonra kısa bir kavisle iner, kalanı yerde kangala uzanır
+					g.y = gy(g.x, g.z) + 0.04
+				var bk := b + (b - p1).normalized() * (0.3 if Soldier.HALAT_GOVDE else 0.45)
 				for t: float in [0.2, 0.4, 0.6, 0.8]:
 					pts.append(b.lerp(bk, t).lerp(bk.lerp(g, t), t))
 			pts.append_array([g, coil + Vector3(0, 0.1, 0)])

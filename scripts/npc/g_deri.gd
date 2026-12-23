@@ -2136,7 +2136,9 @@ func _etek_agirlik() -> void:
 			key += "|yen%d" % _yen.size()
 		if FX3E_TEN and TEN.has(ad):
 			key += "|ten"
-		if omuz_yum():
+		if OMUZ_DUZ:
+			key += "|omuz2"
+		elif omuz_yum():
 			key += "|omuz1"
 		if DIRSEK_ARA:
 			key += "|dirsek2"
@@ -2479,6 +2481,201 @@ func _omuz_yumusat(v: PackedVector3Array, nrm: PackedVector3Array, idx: PackedIn
 				we[k * bpv + j] = float(w[sirali[j]]) / maxf(top, 1e-6) if j < sirali.size() else 0.0
 
 
+## GOZ_K43_KOL2 md. 2 (azap2 halat çekerken "omuzda zırh plakası gibi sivri kat, balon üst kol"; ölçü: 158 modelin hepsinde): Tripo ağı kol
+## T duruşundayken yontar, oyunda kol hep aşağıda ya da öndedir. Eklemin çevresindeki büzgüler kol inince omuzdan kopuk bir
+## top, arada derin oyuk ve omuz çizgisinde sivri uç oluyor. Omuz bölgesi kolun oyunda durduğu yerde düzeltilir: ağırlıklar
+## komşularla yumuşatılır, kol sarkık duruşa (OMUZ_BAK) çevrilir, köşeler hacmi koruyan yumuşatmayla (Taubin) düzlenir, sonra
+## dinlenme duruşuna geri taşınır. Yalnız kolun etkilediği köşeler; eklemden OMUZ_R × boy ötede söner; ağın açık kenarı yerinde
+## kalır (üç halka içinde söner), yoksa pelerin ve askı altında yarık büyür. Ağla birlikte diskte önbellekli. GDERI_OMUZDUZ0=1: eskisi (yalnız OMUZ_YUM modelleri)
+static var OMUZ_DUZ := not OS.has_environment("GDERI_OMUZDUZ0")
+const OMUZ_R := 0.125
+const OMUZ_BAK := Vector2(0.25, 0.2)      # sarkık duruş: aşağı + bu kadar dışa ve öne
+## Omzunda sert ya da dikişli ayrıntı olanlar (zırh pulu, apolet, eklem, kabarık yen): biçim eritilmez, yalnız ağırlıklar yumuşar
+const OMUZ_SERT := ["roma_lejyoner", "sipahi", "giustiniani", "giustiniani2", "napolyon", "robot_stajyer", "latin_kaptan_c", "galata_sarapci"]
+
+func _omuz_duzelt(v: PackedVector3Array, nrm: PackedVector3Array, idx: PackedInt32Array, bo: PackedInt32Array, we: PackedFloat32Array,
+		bpv: int, bone_of: Array, m: Transform3D) -> void:
+	var boy: float = float(model_olcu(skel, ad)["bas"]) / 0.86
+	var ua := [skel.find_bone("L_Upperarm"), skel.find_bone("R_Upperarm")]
+	var fa := [skel.find_bone("L_Forearm"), skel.find_bone("R_Forearm")]
+	if ua.min() < 0 or fa.min() < 0:
+		return
+	var ters := m.affine_inverse()
+	var sol := skel.get_bone_global_rest(ua[0]).origin - skel.get_bone_global_rest(ua[1]).origin
+	sol = Vector3(sol.x, 0.0, sol.z).normalized()
+	var on := sol.cross(Vector3.UP)
+	for s in 2:
+		var yan := "L_" if s == 0 else "R_"
+		var a := skel.get_bone_global_rest(ua[s]).origin
+		var ek := (skel.get_bone_global_rest(fa[s]).origin - a).normalized()
+		var c := a + ek * 0.02 * boy
+		var r := OMUZ_R * boy
+		var kol := {}      # bu yanın kol kemikleri (bağ sırası)
+		for b in bone_of.size():
+			var bn := skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else ""
+			if bn.begins_with(yan) and (_kol_kemigi(bn) or bn.contains("Hand") or bn.contains("Thumb") or bn.contains("Index")
+					or bn.contains("Middle") or bn.contains("Ring") or bn.contains("Pinky")):
+				kol[b] = true
+		# Kaynaşık köşeler (dikişte aynı yerde birden çok köşe)
+		var no := {}
+		var kim: Array[PackedInt32Array] = []
+		var yer := PackedVector3Array()
+		var g := PackedFloat32Array()
+		var ag: Array[Dictionary] = []
+		var sira := PackedInt32Array()
+		sira.resize(v.size())
+		sira.fill(-1)
+		for k in v.size():
+			var p := m * v[k]
+			var d := p.distance_to(c)
+			if d > r * 1.6:
+				continue
+			var y := Vector3i((p / boy * 1e5).round())
+			if not no.has(y):
+				no[y] = yer.size()
+				yer.append(p)
+				kim.append(PackedInt32Array())
+				g.append(smoothstep(0.0, 1.0, clampf((r - d) / (r * 0.45), 0.0, 1.0)))
+				var w := {}
+				for j in bpv:
+					if we[k * bpv + j] > 0.0:
+						w[bo[k * bpv + j]] = float(w.get(bo[k * bpv + j], 0.0)) + we[k * bpv + j]
+				ag.append(w)
+			sira[k] = no[y]
+			kim[no[y]].append(k)
+		var n := yer.size()
+		if n < 8:
+			continue
+		var kom: Array[Dictionary] = []
+		for i in n:
+			kom.append({})
+		var uc := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			var i0 := sira[idx[t]]
+			var i1 := sira[idx[t + 1]]
+			var i2 := sira[idx[t + 2]]
+			if i0 < 0 or i1 < 0 or i2 < 0 or i0 == i1 or i1 == i2 or i0 == i2:
+				continue
+			uc.append_array(PackedInt32Array([i0, i1, i2]))
+			kom[i0][i1] = true
+			kom[i0][i2] = true
+			kom[i1][i0] = true
+			kom[i1][i2] = true
+			kom[i2][i0] = true
+			kom[i2][i1] = true
+		# Açık kenar: tek üçgenli kenarın uçları 0, komşuları 1/3, 2/3 (bölgenin kendi sınırı sayılmaz)
+		var kn := {}
+		for t in range(0, uc.size(), 3):
+			for j in 3:
+				var e0 := mini(uc[t + j], uc[t + (j + 1) % 3])
+				var e1 := maxi(uc[t + j], uc[t + (j + 1) % 3])
+				kn[e0 * n + e1] = int(kn.get(e0 * n + e1, 0)) + 1
+		var halka := {}
+		for e: int in kn:
+			if kn[e] == 1 and maxf(yer[e / n].distance_to(c), yer[e % n].distance_to(c)) < r * 1.3:
+				halka[e / n] = 0
+				halka[e % n] = 0
+		var uclar := halka.keys()
+		for h in [1, 2]:
+			var yeni_uc := []
+			for i: int in uclar:
+				for q: int in kom[i]:
+					if not halka.has(q):
+						halka[q] = h
+						yeni_uc.append(q)
+			uclar = yeni_uc
+		for i: int in halka:
+			g[i] *= halka[i] / 3.0
+		var ic := PackedInt32Array()      # bölgedeki köşeler
+		var kl: Array[PackedInt32Array] = []
+		for i in n:
+			if g[i] > 0.0 and not kom[i].is_empty():
+				ic.append(i)
+				kl.append(PackedInt32Array(kom[i].keys()))
+		for tur in 14:
+			var yeni: Array[Dictionary] = ag.duplicate()
+			for q in ic.size():
+				var i := ic[q]
+				var f := 0.5 * g[i]
+				var w := {}
+				var es: Dictionary = ag[i]
+				for b in es:
+					w[b] = float(es[b]) * (1.0 - f)
+				var pay := f / kl[q].size()
+				for h in kl[q]:
+					var hw: Dictionary = ag[h]
+					for b in hw:
+						w[b] = float(w.get(b, 0.0)) + float(hw[b]) * pay
+				yeni[i] = w
+			ag = yeni
+		# Kolun payı (yazılacak ilk bpv kemikten) ve sarkık duruş
+		var dis := sol if s == 0 else -sol
+		var R := Basis(Quaternion(ek, (Vector3.DOWN + dis * OMUZ_BAK.x + on * OMUZ_BAK.y).normalized()))
+		var kar: Array[Basis] = []
+		var poz := PackedVector3Array()
+		poz.resize(n)
+		for i in n:
+			var es: Dictionary = ag[i]
+			var sr := es.keys()
+			if sr.size() > bpv:
+				sr.sort_custom(func(x, y): return es[x] > es[y])
+				sr.resize(bpv)
+				var kisa := {}
+				for b in sr:
+					kisa[b] = es[b]
+				ag[i] = kisa
+				es = kisa
+			var top := 0.0
+			var wk := 0.0
+			for b in es:
+				top += es[b]
+				if kol.has(b):
+					wk += es[b]
+			wk /= maxf(top, 1e-6)
+			var B := Basis(R.x * wk + Vector3.RIGHT * (1.0 - wk), R.y * wk + Vector3.UP * (1.0 - wk), R.z * wk + Vector3.BACK * (1.0 - wk))
+			kar.append(B)
+			poz[i] = a + B * (yer[i] - a)
+			g[i] *= clampf(wk * 8.0, 0.0, 1.0)
+		for tur in (0 if ad in OMUZ_SERT else 60):
+			var kt := 0.5 if tur % 2 == 0 else -0.52
+			var yp := poz.duplicate()
+			for q in ic.size():
+				var i := ic[q]
+				if g[i] <= 0.0:
+					continue
+				var o := Vector3.ZERO
+				for h in kl[q]:
+					o += poz[h]
+				yp[i] = poz[i] + (o / kl[q].size() - poz[i]) * kt * g[i]
+			poz = yp
+		for q in ic.size():
+			var i := ic[q]
+			if g[i] > 0.0:
+				yer[i] = a + kar[i].inverse() * (poz[i] - a)
+		var nn := PackedVector3Array()
+		nn.resize(n)
+		for t in range(0, uc.size(), 3):
+			var q := (yer[uc[t + 2]] - yer[uc[t]]).cross(yer[uc[t + 1]] - yer[uc[t]])
+			for j in 3:
+				nn[uc[t + j]] += q
+		for i in ic:
+			var es: Dictionary = ag[i]
+			var sr := es.keys()
+			sr.sort_custom(func(x, y): return es[x] > es[y])
+			var top := 0.0
+			for b in sr:
+				top += es[b]
+			var n0 := (ters.basis * nn[i]).normalized()
+			for k in kim[i]:
+				if g[i] > 0.0:
+					v[k] = ters * yer[i]
+					if n0.dot(nrm[k]) > 0.0:      # astarın ters yüzü kendi normalini korur
+						nrm[k] = nrm[k].lerp(n0, g[i]).normalized()
+				for j in bpv:
+					bo[k * bpv + j] = sr[j] if j < sr.size() else 0
+					we[k * bpv + j] = float(es[sr[j]]) / maxf(top, 1e-6) if j < sr.size() else 0.0
+
+
 ## Omuz eklemleri gövdenin genişlemesiyle dışa (göğüs hizasında gövdenin aldığı ötelemenin aynısı)
 func _omuz_genislet() -> void:
 	var en := en_carpan()
@@ -2739,9 +2936,12 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 				_kol_kat = {}
 			_en_uygula(v, bo, we, bone_of, m, en, mi.mesh)
 			arr[Mesh.ARRAY_VERTEX] = v
-		if bpv > 0 and omuz_yum() and arr[Mesh.ARRAY_INDEX] is PackedInt32Array and arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+		if bpv > 0 and (omuz_yum() or OMUZ_DUZ) and arr[Mesh.ARRAY_INDEX] is PackedInt32Array and arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
 			var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			_omuz_yumusat(v, nrm, arr[Mesh.ARRAY_INDEX], bo, we, bpv, m)
+			if OMUZ_DUZ:
+				_omuz_duzelt(v, nrm, arr[Mesh.ARRAY_INDEX], bo, we, bpv, bone_of, m)
+			else:
+				_omuz_yumusat(v, nrm, arr[Mesh.ARRAY_INDEX], bo, we, bpv, m)
 			arr[Mesh.ARRAY_VERTEX] = v
 			arr[Mesh.ARRAY_NORMAL] = nrm
 		if bpv > 0 and DIRSEK_ARA and DIRSEK_DUZ.has(ad) and arr[Mesh.ARRAY_INDEX] is PackedInt32Array and arr[Mesh.ARRAY_NORMAL] is PackedVector3Array:
@@ -6254,7 +6454,7 @@ func _olc_anim() -> Array:
 static func g37_anahtar() -> String:
 	var s := "g37"
 	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL",
-			"SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC", "BILEKEN", "BILEKGOZ"]:      # üç dalın birleşimi; son satır G38
+			"SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC", "BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ"]:      # üç dalın birleşimi; son satır G38
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -15321,6 +15521,27 @@ static var HALAT_KUTUP3 := [Vector3(0.45, 1.0, 0.0), Vector3(0.8, 0.4, 1.1)]
 static var HALAT_ON2 := 0.82
 static var HALAT_ARKA2 := 0.2
 static var HALAT_ARA2 := 0.26
+## GOZ_K43_KOL2 md. 1: çekiş gövdesinde (Soldier._cekis_govde) öndeki kol yüke neredeyse düz (HALAT_DUZ × kol), arkadaki el omzunun
+## altında, kalçanın önünde (HALAT_KALCA); dirsekler gövdeye yakın: öndeki aşağıda, arkadaki geride. Eller arası 45–60 cm
+static var HALAT_DUZ := 0.97
+static var HALAT_KALCA := 0.2
+static var HALAT_CAPRAZ := 0.3      # halatın avuçta çaprazlığı en çok (rad)
+static var HALAT_KUTUP4 := [Vector3(0.1, 1.0, 0.0), Vector3(-0.4, 0.75, 1.0)]      # arkadaki dirsek gövdenin yanında: halat ön kolun dışından geçer
+
+## Çekişte halat gövdenin önünden geçer: modelin göbeğinin gövde ekseninden önü (m, gövde uzayı), halatın yükseklik bandında. Model
+## başına bir kez ölçülür (Soldier._cekis_govde gövdeyi halattan bu kadar açar)
+static var _gobek := {}
+
+func gobek_on(y: float) -> float:
+	if skel == null or _grest.is_empty():
+		return 0.16      # model henüz kurulmadı
+	if not _gobek.has(ad):
+		var gb := rig.body.global_transform.affine_inverse() * skel.global_transform
+		var kalca := gb * (_grest[_hip_i] as Transform3D).origin
+		var en := _karin_on("cekis", AABB(Vector3(-1, y - 0.12, -1), Vector3(2, 0.32, 2)), Vector3.RIGHT, Vector3.BACK, kalca, gb)
+		_gobek[ad] = en + kalca.z if en > 0.0 else 0.16
+	return _gobek[ad]
+
 
 func _halat_var() -> bool:
 	return Soldier.HALAT and kisi is Soldier and (kisi as Soldier).pose == "haul" and (kisi as Soldier).rope.size() >= 2
@@ -15370,16 +15591,22 @@ func _halat_tut(z: Dictionary, skel_inv: Transform3D) -> Array:
 		var od: float = uzak.call(ob)
 		var ot := maxf(t0 - kol * on_k, (ob - a).dot(u) - sqrt(maxf(erim * erim - od * od, 0.0)))
 		t = clampf(maxf(t, ot + ara), s0 - yarim, s0 + yarim)
+	var govde := HALAT_CEK and Soldier.HALAT_GOVDE
+	if govde:
+		if onde:
+			t = s0 - sqrt(maxf(kol * kol * HALAT_DUZ * HALAT_DUZ - dik * dik, 0.0))
+		else:
+			t = clampf(s0 - HALAT_KALCA, s0 - yarim, s0 + yarim)
 	var P := a + u * clampf(t, 0.0, ln)
 	var yan := bx if (ben - orta).dot(bx) > 0.0 else -bx
 	var ku: Vector2 = HALAT_KUTUP[0 if onde else 1]
 	var pole := skel_inv.basis * (yan * ku.x - by * ku.y)
 	if HALAT_CEK:
-		var k3: Vector3 = HALAT_KUTUP3[0 if onde else 1]
+		var k3: Vector3 = (HALAT_KUTUP4 if govde else HALAT_KUTUP3)[0 if onde else 1]
 		var dy := yan - u * yan.dot(u)
 		pole = skel_inv.basis * ((dy.normalized() if dy.length() > 0.05 else yan) * k3.x - by * k3.y + u * k3.z)
 	# Yük salınırken bir karelik erim aşımı eli halattan koparmasın: tutan el kolun uzayabildiği yere dek tutar
-	if P.distance_to(ben) > (kol * UZAT_EN if z.get("halat_y", 0.0) != 0.0 else erim + 0.02):
+	if P.distance_to(ben) > (kol * UZAT_EN if z.get("halat_y", 0.0) != 0.0 else maxf(erim, kol * HALAT_DUZ if govde else 0.0) + 0.02):
 		z["halat_y"] = 0.0
 		return [skel_inv * (ben + (P - ben).normalized() * erim), pole]
 	z["kv_tur"] = "halat"
@@ -15394,7 +15621,15 @@ func _halat_tut(z: Dictionary, skel_inv: Transform3D) -> Array:
 	if isaret == 0.0 or uyum * isaret < -0.45:
 		isaret = 1.0 if uyum >= 0.0 else -1.0
 	z["halat_y"] = isaret
-	var h := _kavra_son(z, b, Ps, As * isaret, fd, HALAT_R / olc, olc, Vector3.ZERO, pole)
+	var A := As * isaret
+	if govde:
+		# Ön kol halata yatık gelir (30-50°): halat avuçtan çapraz geçer, bilek yalnız kalanı kadar bükülür (halata dik tutan el 60° kırılıyordu)
+		var k := fd.cross(A)
+		if k.length() > 0.05:
+			A = A.rotated(k.normalized(), clampf(PI * 0.5 - fd.angle_to(A), -HALAT_CAPRAZ, HALAT_CAPRAZ))
+	var h := _kavra_son(z, b, Ps, A, fd, HALAT_R / olc, olc, Vector3.ZERO, pole)
+	if govde and GameState.autotest:
+		z["kv_A"] = -u * isaret
 	return [h[0], pole, h[1]]
 
 
@@ -15432,10 +15667,10 @@ var _yuk_kayan: Node3D = null
 
 
 ## Karnın kalça ekseninden ileri uzaklığı (m), yükün dünya kutusunun yükseklik bandında, orta çizginin ±14 cm'inde; bir kez
-func _karin_on(tur: String, kutu: AABB, yan: Vector3, ileri: Vector3, kalca: Vector3) -> float:
+func _karin_on(tur: String, kutu: AABB, yan: Vector3, ileri: Vector3, kalca: Vector3, uzay := Transform3D()) -> float:
 	if _karin.has(tur):
 		return _karin[tur]
-	var gx := skel.global_transform
+	var gx := skel.global_transform if uzay == Transform3D() else uzay
 	var en := -INF
 	var y0 := kutu.position.y + 0.04
 	var y1 := kutu.end.y - 0.04

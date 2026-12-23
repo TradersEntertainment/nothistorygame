@@ -908,12 +908,12 @@ func _haul_yerler(from: Vector3, at: Vector3, d: Vector3) -> Array:
 	var son := INF
 	for k in 3:
 		var yan: float = [1.0, -1.0, 1.0][k]
-		var zt: float = BARREL_Z + [4.9, 4.0, 3.2][k]
+		var zt: float = BARREL_Z + ([5.2, 4.0, 2.8] if Soldier.HALAT_GOVDE else [4.9, 4.0, 3.2])[k]      # çekişte eller 60 cm açık: aralık büyüdü
 		var en := INF
 		var sec := []
 		for j in range(-7, 8):
 			var z := zt + j * 0.1
-			if z > son - 0.75:
+			if z > son - (1.1 if Soldier.HALAT_GOVDE else 0.75):
 				continue
 			var t := (from.z - z) / maxf(0.2, -d.z)
 			var c := from + d * t
@@ -923,7 +923,7 @@ func _haul_yerler(from: Vector3, at: Vector3, d: Vector3) -> Array:
 			var p := Vector3(c.x, 0, z) + Vector3(-d.z, 0, d.x) * yan * acik
 			p.y = _floor_y(p.x, p.z)
 			var ip := ip_y - p.y
-			var puan := absf(ip - 1.22) + absf(j) * 0.02
+			var puan := absf(ip - (Soldier.HALAT_Y + 0.05 if Soldier.HALAT_GOVDE else 1.22)) + absf(j) * 0.02
 			if puan < en:
 				en = puan
 				sec = [p, atan2(d.x, d.z) + yan * Soldier.HALAT_DON]

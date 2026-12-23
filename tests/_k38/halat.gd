@@ -1,6 +1,6 @@
 extends Node3D
 ## G38: halat çeken erler (Soldier "haul"), iki eli gerçek halatta mı. Kare + ölçü (HALATEL).
-## xvfb-run godot --path . --rendering-driver opengl3 --resolution 480x480 res://tests/_k38/halat.tscn -- cik=/yol.jpg [yan=0.32 y=0.9 y2=0.92 don=0.25 heave=0]
+## xvfb-run godot --path . --rendering-driver opengl3 --resolution 480x480 res://tests/_k38/halat.tscn -- cik=/yol.jpg [yan= y= y2= don= (varsayılan: Soldier.HALAT_*) heave=0]
 
 func _arg(k: String, v := "") -> String:
 	for a in OS.get_cmdline_user_args():
@@ -14,7 +14,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = Environment.new()
 	we.environment.background_mode = Environment.BG_COLOR
-	we.environment.background_color = Color("9fb4c4")
+	we.environment.background_color = Color("5f7484")
 	we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	we.environment.ambient_light_color = Color(0.8, 0.8, 0.85)
 	add_child(we)
@@ -27,9 +27,9 @@ func _ready() -> void:
 	add_child(kam)
 	kam.current = true
 	var erler: Array = []
-	var yan := float(_arg("yan", "0.32"))
-	var y1 := float(_arg("y", "0.9"))
-	var y2 := float(_arg("y2", "0.92"))
+	var yan := float(_arg("yan", str(Soldier.HALAT_YAN)))
+	var y1 := float(_arg("y", str(Soldier.HALAT_Y)))
+	var y2 := float(_arg("y2", str(Soldier.HALAT_Y + 0.02)))
 	for i in 6:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := -7.5 + i * 3.0
@@ -37,12 +37,12 @@ func _ready() -> void:
 		s.set_meta("no_talk", true)
 		s.set_meta("climber", true)
 		s.position = Vector3(x, 0, 0)
-		s.rotation.y = -side * float(_arg("don", "0.25"))      # yük +z'de
+		s.rotation.y = -side * float(_arg("don", str(Soldier.HALAT_DON)))      # yük +z'de
 		add_child(s)
 		var a := Vector3(x - side * yan, y1, 5.0)
 		var b := Vector3(x - side * yan, y2, -4.0)
 		s.rope = [a, b]
-		Stage.rope(self, a, b, 0.0, 0.036)
+		s.set_meta("ip", Stage.rope(self, a, b, 0.0, 0.036))
 		erler.append(s)
 	if _arg("tara") != "":      # tara=yan:y:don,...: yalnız ölçü (başsız)
 		for t in _arg("tara").split(","):
@@ -76,6 +76,16 @@ func _ready() -> void:
 		g0.HALAT_ON2 = float(_arg("on", str(g0.HALAT_ON2)))
 		g0.HALAT_ARKA2 = float(_arg("arka", str(g0.HALAT_ARKA2)))
 		g0.HALAT_ARA2 = float(_arg("ara", str(g0.HALAT_ARA2)))
+	for q in _arg("cek").split(",", false):      # cek=YAS:0.27,IN:0.1,...: çekiş gövdesinin denemesi (Soldier.CEK_*, GDeri.HALAT_*)
+		var kv := q.split(":")
+		if kv[0] in ["DUZ", "KALCA", "CAPRAZ"]:
+			erler[0].get_node("GDeri").set("HALAT_" + kv[0], float(kv[1]))
+		elif kv[0].begins_with("K4"):      # K4x, K4y, K4z: arkadaki dirseğin yönü (dışa, aşağı, geri)
+			var k4: Vector3 = erler[0].get_node("GDeri").HALAT_KUTUP4[1]
+			k4["xyz".find(kv[0][2])] = float(kv[1])
+			erler[0].get_node("GDeri").HALAT_KUTUP4[1] = k4
+		else:
+			(erler[0] as Soldier).set("CEK_" + kv[0], float(kv[1]))
 	if _arg("kutup") != "":      # kutup=1: dirsek kutbu taraması: halatın üst kola ve ön kola (son 12 cm dışında) en yakın uzaklığı
 		for ar: float in [0.05, 0.2, 0.35]:
 			var on := false
@@ -124,14 +134,29 @@ func _ready() -> void:
 				var gx: Transform3D = gd.skel.global_transform
 				var el: Vector3 = gx * gd.skel.get_bone_global_pose(z["kem"][2]).origin
 				var om: Vector3 = gx * (z["s"] as Vector3)
+				var a0: Vector3 = s.rope[0]
+				var iu: Vector3 = ((s.rope[1] as Vector3) - a0).normalized()
+				var di: Vector3 = gx * gd.skel.get_bone_global_pose(z["kem"][1]).origin
+				var yk := [9.0, 9.0]      # halat ekseninin üst kola ve ön kola (son 12 cm dışında) uzaklığı
+				for sg in 2:
+					for t in 21:
+						var c0: Vector3 = (om if sg == 0 else di).lerp(di if sg == 0 else el, t / 20.0)
+						if c0.distance_to(el) > 0.12:
+							yk[sg] = minf(yk[sg], (c0 - a0 - iu * (c0 - a0).dot(iu)).length())
+				print("HALATYAKIN %s %s ust=%.3f on=%.3f dirsek=%s" % [gd.ad, z["yan"], yk[0], yk[1], str((di - s.position).snappedf(0.01))])
 				print("HALATEL %s %s avuc=%.3f uc=%.3f uzat=%.2f kol=%.2f omuz=%s el=%s" % [gd.ad, z["yan"], o[0], o[1], float(z.get("uzat", 1.0)),
 					(z["a"] + z["b"]) * gx.basis.get_scale().x, str((om - s.position).snappedf(0.01)), str((el - s.position).snappedf(0.01))])
+	print("HALATEL gobek ", erler[0].get_node("GDeri").get("_gobek"))
 	if _arg("cik") != "":
 		var KARE := 480
 		var im2 := Image.create(KARE * 6, KARE * 2, false, Image.FORMAT_RGB8)
 		get_tree().paused = true
 		for i in 6:
 			for k in 2:
+				if _arg("tam") != "":
+					for s: Soldier in erler:
+						s.visible = s == erler[i]
+						(s.get_meta("ip") as Node3D).visible = s.visible
 				var side := -1.0 if i % 2 == 0 else 1.0
 				var p: Vector3 = erler[i].position + Vector3(0, 1.05, 0)
 				kam.global_position = p + Vector3(-side * (1.5 if k == 0 else -0.9), 0.35, 1.5 if k == 0 else 1.9)
