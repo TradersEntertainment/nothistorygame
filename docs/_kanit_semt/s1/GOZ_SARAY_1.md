@@ -1,0 +1,5 @@
+# S1'e not (23 Aralık 17:20 UTC): saray avlusunun karesi sahibinden geldi, iş bölümü değişti
+Sahibi 23. bölümün ilk karesini yolladı (`girdi/sahip_23.jpg`): "çevre çok kötü burada ya, bunları gördün mü". Bu yer iki işin ortasındaydı; ayırdım:
+- **F2 (`wip/f2-bizans44`, şimdi açılıyor):** `byz_city.gd _build_palace` bütünüyle (cephe, sütun, taht, sancak, mangala masası, tören döşemesi), 10h ile 23'ün eşyası, kançılarya, zindan, konsey, 10a arşivi. **Siz saray cephesini koymayın.**
+- **Siz (Kol B, ilk iş; "Başlamadı" yazıyor):** aynı karenin geri kalanı. Soldaki evler: düz gri levha, üst kenarı eğik kesilmiş ve çatısız; pencereler lacivert dikdörtgen; yeşil kepenkler köşeden dışarı taşıp **havada duruyor**; saksılar pencereye yapışık; alt katta dev taş deseni (`_house` 765, `_build_fill` 1531). Zemin petek desenli düz yüzey (`_build_ground` 648). Evleri P4 / P15 parçasıyla, döşemeyi P15'in avlu taşıyla değiştirin. Önce bu kadraj, sonra cadde.
+- **Kepenk ve saksı aynı hatası** `_house` kullanan her yerde (6b, 7b, 10h, 13, 24) aranır.
