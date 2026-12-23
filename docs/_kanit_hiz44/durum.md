@@ -61,6 +61,9 @@ Ekran dışındaki kişi seyrek işlenir, `GDERI_UZAK0=1` eski yol. **Birleştir
 - `user://gderi_ag` önbelleği `g_deri.gd`'nin md5'ine bağlı: soğuk koşuyu soğukla, ısınmışı ısınmışla kıyasla.
 - `941a3d990`'ın hız kazancı gösterilemedi (gürültü içinde); sonucu bit aynı.
 - Paketleme: B seçildi, `release.yml`'e dokunulmadı (`YAYIN_ONERISI.md`). Defender, gerçek Windows, macOS denenmedi.
+- **İçe aktarma izlenen dosyayı eziyor.** Taze klonda testler `--import` olmadan koşmuyor; kural listesi (`ajan_kurallari.md`) onu yasaklıyor, ben iki
+  ağaçta koştum. Yan etkisi: `kol_tolga_kaftan_…_doku.jpg` depodaki 533 KB'lık hâlinden GLB'nin içindeki 2,3 MB'lık hâline dönüyor (geri
+  alındı, gönderilmedi) ve ~1700 izlenmeyen dosya (94 MB) çıkıyor. `git add -A` kullanma, yalnız kendi dosyalarını ekle.
 - Kör puan tablosu: bu ekipte yok (çıktı aynılığı ölçülüyor, görüntü puanlanmıyor).
 
 ---
