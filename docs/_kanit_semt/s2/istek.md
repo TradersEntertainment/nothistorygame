@@ -17,3 +17,5 @@ Bugünkü P4 evleri uymuyor: eni 4,0–8,1 m, kapı ortada değil. Gereken türl
 | `petrion_d`, `_e` | tek katlı 4 ev (sağ, kapıdan ilk dört) | 7,85 × 7,0, dam 3,2, düz dam (üstünde yürünür) | pencere z = ±2,4, y 1,1–2,1 |
 | `petrion_yangin` | sol, z = −34 | 7,85 × 7,0, saçak 6,4 | cumba açıklığı z +0,5…+2,7, y 3,0–5,6; indirme penceresi z −2,5…−1,5, y 3,5–4,7; üst kat döşemesi y 3,0; içi oda |
 Dil: Petrion kimliği (bitişik sağlam taş-tuğla, dış yüz bakımlı, kapalı kepenk). Gece okunur; pencerelerin çoğu karanlık.
+## S1: yer kaydına isteğe bağlı `dy` (metre)
+v2'de kaydın kotu `IstGeo.h(merkez)` olur; yokuşta ev kapısı yola, temeli toprağa otursun diye merkeze göre fark gerekir (P14 evlerinin temeli 0,6 m). `dy` yoksa 0. Kot ya da farkı `yer_s2*.gd` üreteci (`arac/arsa.py`) ızgaradan hesaplar: hiçbir köşe havada kalmaz, hiçbir kapı gömülmez.
