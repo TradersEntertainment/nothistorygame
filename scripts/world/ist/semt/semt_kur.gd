@@ -139,9 +139,32 @@ static func kur(sehir: Node3D, bolum := "") -> void:
 		oz += 1
 	for g: String in gizli:
 		_gizle_simdi(sehir, g)
+	if Bayrak.arsa_acik():
+		for d: Array in dizim:
+			if not (d[0].get("gizle", []) as Array).is_empty():
+				_konma_tasi(sehir, d[0], d[1])
 	kok.add_child(Isik.new())
 	ozet = "SEMTKUR semt=%d kayit=%d ozel=%d gizli=%d dugum=%d ms=%d" % [sec.size(), n, oz, gizli.size(), kok.find_children("*", "GeometryInstance3D", true, false).size(), Time.get_ticks_msec() - t0]
 	print(ozet)
+
+
+## Kapatılan eserin konma noktası yeni gövdenin damına çıkar (parçanın ek().konma alanı, ilk nokta). Yalnız YUKARI: eski çarpışma yerinde
+## durduğundan daha alçak bir dama konulamaz; öyle gövde "olcek" ile eski tepeye eşitlenir. Yeni kapak eklenir, eskisi silinmez.
+static func _konma_tasi(sehir: Node3D, r: Dictionary, xf: Transform3D) -> void:
+	var l: Array = Kit.ek(String(r["parca"])).get("konma", [])
+	if l.is_empty():
+		return
+	var y := xf * Vector3(l[0][0], l[0][1], l[0][2])
+	for it: Dictionary in sehir.get("items"):
+		if not String(it["id"]) in (r["gizle"] as Array) or not it.has("perch"):
+			continue
+		var e: Vector3 = it["perch"]
+		if y.y < e.y - 0.15:
+			print("SEMTKONMA ALCAK %s eski=%.2f yeni=%.2f (olcek ya da dy ile kaldır)" % [it["id"], e.y, y.y])
+			continue
+		sehir.call("_pad", y, "Konma_semt_" + String(it["id"]))
+		it["perch"] = y
+		print("SEMTKONMA %s %.2f m yukarı, %.2f m yana" % [it["id"], y.y - e.y, Vector2(y.x - e.x, y.z - e.z).length()])
 
 
 static func gizle(id: String) -> void:
@@ -262,19 +285,19 @@ static func ayak(parca: String, olcek := 1.0) -> Array:
 
 
 ## dizim: [[kayıt, Transform3D]]; hücre hücre, parça ve kademe başına bir MultiMesh; carp "ekle" ise parça kutularından gövde
-static func diz(kok: Node3D, dizim: Array) -> void:
+static func diz(kok: Node3D, dizim: Array, hucre := HUCRE) -> void:
 	var h := {}                       # [parça, ince kademe, k2 hücresi] → {k1 hücresi → {k0 hücresi → [[xf, kayıt]]}}
 	for d: Array in dizim:
 		var r: Dictionary = d[0]
 		var o: Vector3 = (d[1] as Transform3D).origin
 		var ince := int(r.get("k", 0))
-		var a := [r["parca"], ince, _h(o, HUCRE[2])]
+		var a := [r["parca"], ince, _h(o, hucre[2])]
 		if not h.has(a):
 			h[a] = {}
-		var b := _h(o, HUCRE[1])
+		var b := _h(o, hucre[1])
 		if not h[a].has(b):
 			h[a][b] = {}
-		var c := _h(o, HUCRE[0])
+		var c := _h(o, hucre[0])
 		if not h[a][b].has(c):
 			h[a][b][c] = []
 		h[a][b][c].append(d)
@@ -346,12 +369,13 @@ static func _mm(kok: Node3D, parca: String, k: int, l: Array, ust: Node3D, bas: 
 			mm.set_instance_custom_data(i, Color(hh, 1.0, 0.4 + 0.2 * float(int(hh * 13.0) % 3), 0.15 + 0.3 * hh))
 			continue
 		mm.set_instance_color(i, Color.WHITE)
-		mm.set_instance_custom_data(i, Color(float(l[i][0].get("ton", 0.0)), 0.0, 0.0, 0.0))
+		var sv: Color = l[i][0].get("siva", Color(0, 0, 0, 0))             # yalnız ev ağları okur (semt_kit.gd _ev_golgelendirici)
+		mm.set_instance_custom_data(i, Color(float(l[i][0].get("ton", 0.0)), sv.r, sv.g, sv.b))
 	var mi := MultiMeshInstance3D.new()
 	mi.name = ("%s_k%d_%d" % [parca.replace("/", "_"), k, kok.get_child_count()]).validate_node_name()
 	mi.multimesh = mm
 	mi.position = c
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 0 and not bool(l[0][0].get("golgesiz", false)) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if bas > 0.0:
 		mi.visibility_range_begin = bas
 		mi.visibility_range_begin_margin = 4.0
@@ -371,6 +395,8 @@ static func _mm(kok: Node3D, parca: String, k: int, l: Array, ust: Node3D, bas: 
 static func _carp(kok: Node3D, r: Dictionary, xf: Transform3D) -> void:
 	var e := Kit.ek(String(r["parca"]))
 	var kutu: Array = e.get("carp", [])
+	if e.get("carpsiz", false):                                          # teslimde "yok": yürünür zemin, ağ yığını
+		return
 	if kutu.is_empty() and Kit.aile(String(r["parca"])) == "bitki":      # ağaç: yalnız gövde; alçak ot kutusuz
 		if float((e.get("ust", [0, 0, 0]) as Array)[1]) < 1.6:
 			return

@@ -16,6 +16,7 @@ extends RefCounted
 ## GMODEL=0 hepsini kapatır (eski prosedürel kit bozulmadan).
 
 const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
+const SemtEv := preload("res://scripts/world/ist/semt/semt_ev.gd")          # açık semtin kit evi: adı "semt:" ile başlar
 const KATEGORI := "ev3"
 ## Ayarlar (başarım ölçümü için ortamdan değiştirilebilir: G29EV_M, G29EV_HUCRE, G29EV_GOLGE, G29EV_HAT, G29EV_YAKIN)
 static var MODEL_M := float(OS.get_environment("G29EV_M")) if OS.get_environment("G29EV_M") != "" else 200.0       # model en çok bu uzaklıkta (KARARLARIM 3)
@@ -198,7 +199,7 @@ static func hazirla(g1: Dictionary, isik := {}) -> void:
 	say.clear()
 	if not IstSehir.v2 or not GModel.acik() or bayrak() == "0":
 		print("EV29 v2 kapali (bayrak=%s gmodel=%s)" % [bayrak(), GModel.acik()])
-		_isik_kayit.clear()
+		isik_duzelt(isik)
 		return
 	var sayi := {}
 	for ck in g1:
@@ -471,6 +472,8 @@ static var _cz := {}
 ## Cephe yüzünün z'si (ev yereli) (x, y)'de: önden (+z) geriye ışın. Gece pencere levhası ve kandil modele yaslanır.
 ## Ölçülemezse (ışın modele değmez) NAN.
 static func cephe_z(ad: String, x: float, y: float) -> float:
+	if ad.begins_with("semt:"):
+		return SemtEv.cephe_z(ad, x, y)
 	var key := "%s|%.1f|%.1f" % [ad, x, y]
 	if _cz.has(key):
 		return _cz[key]
@@ -482,6 +485,8 @@ static func cephe_z(ad: String, x: float, y: float) -> float:
 
 ## Modelin (x, z)'deki üst yüzeyi (ev yereli y; yukarıdan aşağı ışın). Yoksa NAN.
 static func ust_y(ad: String, x: float, z: float) -> float:
+	if ad.begins_with("semt:"):
+		return SemtEv.ust_y(ad, x, z)
 	var key := "u%s|%.1f|%.1f" % [ad, x, z]
 	if _cz.has(key):
 		return _cz[key]
@@ -498,14 +503,14 @@ static func ust_y_v(ad: String, x: float, z: float, vars: float) -> float:
 
 ## hayat_veri ve öteki yerleştiriciler için: örneğin modeli (etkin değilse ya da modelsizse "")
 static func ad_ev(v: int, tip: String, pos: Vector3) -> String:
+	if SemtEv.acik(v, tip, Vector2(pos.x, pos.z)):
+		return SemtEv.adi(v, tip, pos)
 	return sec(v, tip, pos) if etkin else ""
 
 
 ## Gece pencere levhasının z'si (sehir.gd _isik): model evde modelin cephe yüzü + 0,03; değilse prosedürel değer
 static func pencere_z(v: int, tip: String, pos: Vector3, x: float, y: float, z_eski: float) -> float:
-	if not etkin:
-		return z_eski
-	var ad := sec(v, tip, pos)
+	var ad := ad_ev(v, tip, pos)
 	if ad == "":
 		return z_eski
 	var z := cephe_z(ad, x, y)
@@ -522,13 +527,13 @@ static func isik_kaydet(ck: Vector2i, i: int, v: int, tip: String, xf: Transform
 
 static func isik_duzelt(isik: Dictionary) -> void:
 	var n := 0
-	if etkin:
+	if etkin or SemtEv.hazir_acik():
 		for r: Array in _isik_kayit:
 			var ck: Vector2i = r[0]
 			if not isik.has(ck) or int(r[1]) >= (isik[ck] as Array).size():
 				continue
 			var xf: Transform3D = r[4]
-			var ad := sec(int(r[2]), String(r[3]), xf.origin)
+			var ad := ad_ev(int(r[2]), String(r[3]), xf.origin)
 			if ad == "":
 				continue
 			var z := cephe_z(ad, float(r[5]), float(r[6]))

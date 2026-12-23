@@ -9,6 +9,7 @@ extends RefCounted
 
 const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
+const SemtEsya := preload("res://scripts/world/ist/semt/semt_esya.gd")
 const HUCRE := 48.0
 const ORTA := 66.0        # hücre merkezine bu uzaklıktan öte öğeler sınır kutusu (ortalama renk; 10 üçgen)
 const UZAK := 125.0       # hücre merkezine uzaklık (hücre yarı köşegeni 34 m: 90 m içindeki öğe hep görünür)
@@ -222,7 +223,7 @@ func _semt_esya(id: String, p: Vector2) -> String:
 	if not SemtBayrak.var_mi():
 		return id
 	_boy(id)                                         # boy tablosu dolu olsun
-	var y := SemtProfil.yerden_sec("esya", p.x, p.y, 11, func(a: String) -> bool: return _boylar.has(a))
+	var y := SemtProfil.yerden_sec("esya", p.x, p.y, 11, func(a: String) -> bool: return _boylar.has(a) or SemtEsya.gecerli(a))
 	return y if y != "" else id
 
 
@@ -245,6 +246,8 @@ func _boy(id: String) -> Vector3:
 	if _boylar.is_empty():
 		for pr in Ayrinti._rows():
 			_boylar[pr[1][0]] = Vector3(pr[1][2], pr[1][3], pr[1][4])
+	if not _boylar.has(id) and SemtBayrak.var_mi() and SemtEsya.gecerli(id):
+		_boylar[id] = SemtEsya.boy(id)
 	return _boylar.get(id, Vector3(0.6, 0.6, 0.6))
 
 
@@ -389,12 +392,17 @@ func _hucre_kur(k: Vector2i) -> void:
 	host.name = "SokakEsya_%d_%d" % [k.x, k.y]
 	host.position = cen
 	doku.add_child(host)
+	var liste: Array = _hucre[k]
+	if SemtBayrak.var_mi():                   # açık semtin öğeleri kitten (semt_esya.gd); kalanı eskisi gibi
+		var eski: Array = []
+		SemtEsya.kur(host, SemtEsya.ayir(liste, _boy, eski), cen, ORTA, UZAK)
+		liste = eski
 	for uzak in 2:
 		var vv := PackedVector3Array()
 		var nn := PackedVector3Array()
 		var cc := PackedColorArray()
 		var o := 3 if uzak == 1 else 0
-		for e: Array in _hucre[k]:
+		for e: Array in liste:
 			var t: Array = _ag(String(e[0]))
 			var xf: Transform3D = e[1]
 			xf.origin -= cen
