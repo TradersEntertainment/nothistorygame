@@ -175,16 +175,17 @@ static var _ao_es := {}                     # eşlenmiş örtme anahtarları
 ## köşeli kenarı seçiliyordu (Şehzade). İkisi de hazır olunca yamanın halka köşeleri gövdenin değerini alır, fark içeriye yumuşakça söner.
 ## Kişi ışığı eski dudak kemiklerini ten saymaz: kesimin hemen dışındaki gövde köşelerinde ten izni 0, bitişiğinde 255 idi (yanakta
 ## köşeli basamak). Bu kemikler yüzdedir: gövdenin ten izni burada düzeltilir.
-static func ao_esle(mi: MeshInstance3D) -> void:
+## Dönüş: iş bitti (gölge bekleniyorsa false: çağıran sonraki karede yine sorar)
+static func ao_esle(mi: MeshInstance3D) -> bool:
 	var m := mi.get_surface_override_material(0)
 	if m == null:
-		return
+		return true
 	var k: String = m.get_meta("kisi_ao", "")
 	if k == "" or _ao_es.has(k):
-		return
+		return true
 	var d := KisiAo.doku(m) as ImageTexture
 	if d == null or mi.get_parent() == null:
-		return
+		return false
 	var dz := mi.mesh.surface_get_arrays(0)
 	var yv: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
 	var kutu := AABB(yv[0], Vector3.ZERO)
@@ -201,7 +202,7 @@ static func ao_esle(mi: MeshInstance3D) -> void:
 			if bm == null or not bm.has_meta("kisi_ao"):
 				continue
 			if KisiAo.doku(bm) == null:
-				return                      # gövde daha pişmedi: sonraki karede
+				return false                # gövde daha pişmedi: sonraki karede
 			var gv: PackedVector3Array = g.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 			var gb := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(str(bm.get_meta("kisi_ao")) + ".bin"))
 			if gb.size() != gv.size() * 2:
@@ -215,7 +216,7 @@ static func ao_esle(mi: MeshInstance3D) -> void:
 	_ao_es[k] = true
 	var b := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(k + ".bin"))
 	if b.size() != yv.size() * 2 or gov.is_empty():
-		return
+		return true
 	var hp := PackedVector3Array()
 	var hf := PackedVector2Array()
 	for j in yv.size():
@@ -228,9 +229,10 @@ static func ao_esle(mi: MeshInstance3D) -> void:
 	for x in hf:
 		en_f = maxf(en_f, maxf(absf(x.x), absf(x.y)))
 	if en_f < 4.0:
-		return
+		return true
 	var v := {"b": b, "yv": yv, "uv2": dz[Mesh.ARRAY_TEX_UV2], "hp": hp, "hf": hf, "d": d, "k": k}
 	v["is"] = WorkerThreadPool.add_task(_ao_yay.bind(v), false, "agiz_ao")
+	return true
 
 
 ## (iş parçacığında) halkadaki farkı yamanın içine yay
@@ -439,7 +441,6 @@ static func gunduz(x: float) -> float:
 
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar
 static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
-	ao_esle(mi)
 	var n := mini(mi.get_blend_shape_count(), o.size())
 	var ic := 1.0
 	var dis := 1.0
