@@ -22,7 +22,8 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform vec3 uzak_dudak = vec3(0.90, 0.80, 0.79);
+uniform float gunduz = 0.0;
+uniform vec3 uzak_dudak = vec3(0.96, 0.86, 0.84);
 uniform float ic_isik = 0.72;
 
 void fragment() {
@@ -35,10 +36,11 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
-	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak, uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
-	// uzakta ağız içi tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez)
+	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.90, 0.85, 0.86), gunduz), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
+	// uzakta ağız içi, loş sahnede tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez).
+	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
-	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(0.36, 0.62, dil);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.10, 0.16, dil), gunduz);
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
@@ -48,8 +50,12 @@ void fragment() {
 	if (UV.x < 0.64) {
 		vec2 a = vec2((UV.x * 1024.0 - 6.0) / 640.0, (UV.y * 512.0 - 4.0) / 504.0);
 		float orta = abs(sin(6.2831853 * a.x));
-		float golge = exp(-pow((a.y - 0.345) / 0.055, 2.0)) * smoothstep(0.25, 0.9, orta) * step(0.5, a.x);
-		float isik = exp(-pow((a.y - 0.375) / 0.030, 2.0)) * smoothstep(0.35, 0.9, orta) * step(a.x, 0.5);
+		// bant uzakta bir pikselden dar kalınca kesik kesik nokta dizisi oluyordu: en az piksel kadar geniş, o oranda zayıf
+		float pks = 1.3 * fwidth(a.y);
+		float ge = max(0.055, pks);
+		float ie = max(0.030, pks);
+		float golge = exp(-pow((a.y - 0.345) / ge, 2.0)) * smoothstep(0.25, 0.9, orta) * step(0.5, a.x) * 0.055 / ge;
+		float isik = exp(-pow((a.y - 0.375) / ie, 2.0)) * smoothstep(0.35, 0.9, orta) * step(a.x, 0.5) * 0.030 / ie;
 		// alt dudağın dolgun yerinde yumuşak ışık (dolgunluk uzaktan okunsun)
 		c *= 1.0 + 0.12 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
@@ -179,6 +185,22 @@ static func cene_payi(o: PackedFloat32Array) -> float:
 	return clampf(c, 0.0, 1.25)
 
 
+## Sahnenin ortam ışığından gündüz payı (0 loş oda, gece, otağ … 1 gündüz): ortam rengi × gücü. Ölçülen: arşiv 0,34, otağ 0,19,
+## kapı önü ve müze 0,43, sur dibi 0,64
+const GUNDUZ_BAS := 0.35
+const GUNDUZ_SON := 0.42
+
+
+static func gunduz(mi: MeshInstance3D) -> float:
+	var w := mi.get_world_3d() if mi.is_inside_tree() else null
+	var e: Environment = null
+	if w:
+		e = w.environment if w.environment else w.fallback_environment
+	if e == null:
+		return 0.0
+	return smoothstep(GUNDUZ_BAS, GUNDUZ_SON, e.ambient_light_color.get_luminance() * e.ambient_light_energy)
+
+
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar
 static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var n := mini(mi.get_blend_shape_count(), o.size())
@@ -195,5 +217,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
+		if uzak > 0.0:
+			(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(mi))
 		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 1.0))
 		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, 0.3, 1.0))

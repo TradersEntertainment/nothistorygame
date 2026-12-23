@@ -15,14 +15,18 @@ const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_, YK_ }
 
 ## Hız tavanı (dudak aralığı / sn): açılma, kapanma, cümle sonunda kapanma
-const HIZ_AC := 11.5
-const HIZ_KAP := 12.5
+const HIZ_AC := 10.0
+const HIZ_KAP := 10.0
 const HIZ_SUS := 7.5
+## Sessizlikten önceki ünlü sesinin son bu kadarında kapanmaya başlar (sn): söz bitince ağız aralık kalmasın
+const SUS_ON := 0.030
+## Uzun ünsüz (s, y, ş) donuk durmaz: ortasında bu kadar aralanıp geri gelir (en çok ,35'e kadar)
+const UZUN_ORTA := 0.09
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
-const KISA_KAT := 1.5
+const KISA_KAT := 1.85
 ## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
 const GEC := 0.40
-const GEC_KISA := 0.66
+const GEC_KISA := 0.74
 const HIZ_DUZEY := 0.35
 const KISA_HEDEF := 0.85
 ## Dudak sesten biraz önce biçimlenir (sn)
@@ -140,6 +144,14 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			continue
 		if v == L.KAPALI:
 			var w := _tut(ts, vs, i, L.kapanis_pencere(c, i))
+			# ardındaki ünlü sesiyle birlikte açılsın: tutuşun ünlüye taşan payı öne kayar (önündeki ünlünün yarısı açık kalır)
+			if i > 0 and i + 1 < n and vs[i + 1] in L.UNLU and w.y > s:
+				var u0 := i - 1
+				if u0 > 0 and not (vs[u0] in L.UNLU) and vs[u0] != L.DINLENME and vs[u0 - 1] in L.UNLU:
+					u0 -= 1
+				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.55 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
+				if vs[u0] != L.DINLENME and vs[u0] != L.KAPALI:
+					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.030)
 			p[i] = w.x + ONDE          # yol ONDE ileriden okunur: kapanış sesin kendi aralığında kalsın
 			q[i] = w.y + ONDE
 			cv[i] = 0.0
@@ -202,6 +214,14 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 	return y
 
 
+## 140 ms'den uzun ünsüzün ortasındaki yumuşak aralanma (başta ve sonda 0)
+static func _uzun_orta(b: float, s: float, t: float) -> float:
+	if s - b < 0.14 or t <= b or t >= s:
+		return 0.0
+	var x := sin(PI * (t - b) / (s - b))
+	return UZUN_ORTA * x * x * smoothstep(0.14, 0.24, s - b)
+
+
 static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 	var ts: PackedFloat32Array = c["t"]
 	var vs: PackedByteArray = c["v"]
@@ -222,8 +242,13 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				dz *= 1.0 - YAY * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
 				kt = 1.0 + UZAK * uz
 				dz *= kt
-			var hk := HIZ_SUS if j + 1 >= n or int(vs[j + 1]) == L.DINLENME else HIZ_KAP      # söz bitince dudak yumuşak kapanır
-			var uk := HIZ_AC * (b - t) if t < b else (hk * (t - s) if t > s else 0.0)
+			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
+			if v in L.UNLU:
+				if sus:
+					s -= minf(SUS_ON, 0.4 * (s - b))
+			else:
+				dz += _uzun_orta(b, s, t)
+			var uk := HIZ_AC * (b - t) if t < b else ((HIZ_SUS if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
 		if cv >= 0.0:
@@ -235,6 +260,8 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				x += (HIZ_SUS if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
 				x += HIZ_AC * float(y["ka"][j]) * kt2 * (t - q)
+			elif v != L.KAPALI and v != L.DINLENME:
+				x += _uzun_orta(ts[j], _son(ts, j), t)
 			tav = minf(tav, x)
 			if v == L.KAPALI:
 				kap = minf(kap, x)
@@ -351,7 +378,8 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 	var x := 0.0
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
-	var a := minf(g / maxf(x, 0.02), 1.0 + UZAK * uz)
+	# uzun ünsüzün orta aralanması şeklin kendi aralığını biraz aşar
+	var a := minf(g / maxf(x, 0.02), 1.0 + UZAK * uz + 0.45 * (o[S_] + o[SH_] + o[T_]))
 	# yuvarlak dudak ünsüzde de öne gelir: o'nun küçülen payı daha dar olan u biçimine geçer
 	var yp := o[O_] * clampf(1.0 - a, 0.0, 1.0) * smoothstep(0.0, 0.10, g)
 	for k in range(F_, T_ + 1):

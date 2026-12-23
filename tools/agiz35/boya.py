@@ -277,7 +277,7 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     renk = [lin(x) for x in bilgi["ic"]]
     ic = yumusak_ara(v, dug, renk)
     # yanağın iç duvarı (köşeler) boğazdan açık: 3/4 bakışta uzak köşe koyu üçgen okunmasın
-    ic = ic * (1 + 0.42 * smooth(0.55, 0.95, np.abs(np.cos(ph))) * smooth(sv[1 + KD + 6], sv[1 + KD + ND], v) * (1 - smooth(sv[1 + KD + ND], 1.0, v)))[..., None]
+    ic = ic * (1 + 0.20 * smooth(0.50, 0.98, np.abs(np.cos(ph))) * smooth(sv[1 + KD + 6], sv[1 + KD + ND], v) * (1 - smooth(sv[1 + KD + ND], 1.0, v)))[..., None]
     # ağız tabanı dil rengine yakın: o'da 3/4'ten dilin yanı koyu boşlukta kesik bitmesin
     tb = (1 - ust) * (1 - smooth(0.55, 0.98, np.abs(np.cos(ph)))) * smooth(sv[1 + KD + 6], sv[1 + KD + 8], v) * (1 - smooth(sv[1 + KD + ND], sv[1 + KD + ND + 2], v)) * 0.62
     ic = ic * (1 - tb[..., None]) + lin([176, 78, 70]) * tb[..., None]

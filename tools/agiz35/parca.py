@@ -51,16 +51,18 @@ def dis_yayi(A, ust=True):
     don_y = (cx[sira] + cd[sira] * (q - 0.5) * 2) * np.clip(ara / 0.12, 0, 1) * X
     xe = xe + don_y
     out = np.zeros((len(DIS_SATIR), len(kol), 3))
+    # kesici uçlar tek çizgide değil: yan kesici kısa, köpek dişi uzun, arkaya doğru yükselir (gülüş yayı) + küçük düzensizlik
+    kes = np.array([0.0, 0.085, 0.01, 0.09, 0.13, 0.17] if ust else [0.02, 0.0, 0.03, 0.05, 0.07, 0.09])[no] + 0.028 * ces * rng.uniform(-1, 1, nd)[sira]
     kab = 0.17 * X * np.power(np.clip(ara / 0.5, 0, 1), 0.55)          # diş yüzünün kabarıklığı (aralıkta çukur)
     for r, (h, o) in enumerate(DIS_SATIR):
         # uç köşeleri yuvarlak; diş eti çizgisi dişin ortasında yukarı kavisli
         ek = 0.0
         if r in (0, 1, 2):
-            ek = 0.13 * (1 - np.clip(ara / 0.22, 0, 1)) ** 1.5
+            ek = 0.17 * (1 - np.clip(ara / 0.24, 0, 1)) ** 1.5
         if r in (4, 5, 6):
             ek = -0.16 * (1 - np.clip(ara / 0.5, 0, 1)) ** 1.6
         hh = h * boy + ek
-        t = (-uc + hh) * V if ust else (-uc - hh) * V
+        t = (-uc + kes + hh) * V if ust else (-uc - kes - hh) * V
         if not ust:                         # alt yay yanlarda alçalır (3/4 bakışta uzak yanda dişler basamak gibi yükselmesin)
             t = t - 0.32 * V * np.clip((np.abs(s2) / H - 0.9) / 1.6, 0, 1) ** 1.5
         k = 1.0 if 1 <= r <= 5 else (0.35 if r >= 6 else 0.6)
