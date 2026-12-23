@@ -160,7 +160,10 @@ def exr(k, h, bit=10, ag=None, ton=None):
     if ton is not None:      # gölge serin, ışık sıcak (karis.py ile aynı adım)
         a[:, :3] = kenar.sogut(a[:, :3].reshape(e, w, 3), isik_parlak(k), ton).reshape(-1, 3)
     if ag:
-        a[:, :3] = kenar.onar(a[:, :3].reshape(e, w, 3)[::-1], ag)[::-1].reshape(-1, 3)
+        X = kenar.onar(a[:, :3].reshape(e, w, 3)[::-1], ag)
+        if os.path.basename(ag) == "oda.glb":
+            X, n_ = kenar.boyuna(X, ag); print("  boyuna", n_)
+        a[:, :3] = X[::-1].reshape(-1, 3)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
     if bit < 10:      # yarım sayının son bitleri gürültü: yuvarlanınca ZIP dörtte bir küçülür (7 bit = en çok %0,4 hata)
         u = a[:, :3].astype(np.float16).view(np.uint16).astype(np.uint32)

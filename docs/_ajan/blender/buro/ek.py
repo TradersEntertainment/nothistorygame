@@ -81,9 +81,11 @@ def zemin():
     for a,b in ((-0.7,0.),(0.,0.7)): bm.faces.new((v(a,0.),v(b,0.),v(b,-0.10),v(a,-0.10)))
     o = ekle(bm,q2.zemin_(),duz=True,eksen=0,ad="parke"); resuv(o,f)
     def hm(m):
-        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load(B_+"hali.png",check_existing=True); i.extension = 'EXTEND'; m.bag(m.attr("resuv").outputs["Vector"],i.inputs[0]); t = m.gur(m.dunya,95.,2,0.5); g = m.gur(m.dunya,2.4,3); a = m.kar(0.40,i.outputs[0],(0.075,0.036,0.026)); a = m.kar(m.ara(t,0.35,0.70,0.,0.34),a,(0.014,0.009,0.007)); a = m.kar(m.ara(g,0.48,0.8,0.,0.12),a,q2.hx("8a7a62")); a = m.kar(0.16,a,(0.030,0.013,0.012)); return m.son(a,0.95,0.,t,0.0022,bevel=0.)
+        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load(B_+"hali.png",check_existing=True); i.extension = 'EXTEND'; m.bag(m.attr("resuv").outputs["Vector"],i.inputs[0]); t = m.gur(m.dunya,95.,2,0.5); g = m.gur(m.dunya,2.4,3); a = m.kar(0.16,i.outputs[0],(0.040,0.032,0.030)); a = m.kar(m.ara(t,0.35,0.70,0.,0.34),a,(0.014,0.009,0.007)); a = m.kar(m.ara(g,0.48,0.8,0.,0.12),a,q2.hx("8a7a62")); hv = m.gur(m.olc(m.dunya,(1.4,1.,5.5)),1.,3,0.55); a = m.kar(m.ara(hv,0.36,0.66,0.,0.22),a,(0.010,0.009,0.010)); return m.son(a,0.95,0.,t,0.0034,bevel=0.)      # havın yatışı: enine açık-koyu şeritler
     bm = bmesh.new(); nx, nz = 68, 48; hy = []
-    def Y(x,zz): e = min(x-hx0,hx1-x,zz-hz0,hz1-zz); return 0.0005+0.0125*math.sqrt(max(0.,1-(1-min(1,e/0.016))**2))+0.0012*noise.noise(Vector((x*2.3,zz*2.3,4.)))*min(1,e/0.1)
+    def Y(x,zz):
+        e = min(x-hx0,hx1-x,zz-hz0,hz1-zz); kv = lambda s,w,g_: g_*math.exp(-(s/w)**2)      # iki alçak kıvrım: halı serili, basılmış
+        return 0.0005+0.0185*math.sqrt(max(0.,1-(1-min(1,e/0.016))**2))+0.0012*noise.noise(Vector((x*2.3,zz*2.3,4.)))*min(1,e/0.1)+min(1,max(0,e-0.02)/0.22)*(kv(x+0.95-0.35*(zz-2.4)+0.05*math.sin(zz*5),0.075,0.013)+kv(x-1.10+0.22*(zz-2.7)+0.04*math.sin(zz*4+1),0.065,0.011))
     dl = lambda a,b,n: [a,a+0.005,a+0.016]+[a+0.016+(b-a-0.032)*i/n for i in range(1,n)]+[b-0.016,b-0.005,b]; X = dl(hx0,hx1,nx); Z = dl(hz0,hz1,nz); G = [[bm.verts.new((x,Y(x,zz),zz)) for x in X] for zz in Z]
     for a,b in zip(G,G[1:]):
         for i in range(len(X)-1): bm.faces.new((b[i],b[i+1],a[i+1],a[i]))

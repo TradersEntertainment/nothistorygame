@@ -21,6 +21,15 @@ def adalar(j, g):
             uv = _eris(j, g, p["attributes"]["TEXCOORD_0"]); t = _eris(j, g, p["indices"]).reshape(-1, 3).astype(np.int64); P.append((uv, t)); UV.append(uv); TR.append(t+k0); k0 += len(uv)
     U = np.concatenate(UV); T = np.concatenate(TR); _, ters = np.unique(np.round(U*65536*4).astype(np.int64), axis=0, return_inverse=True); ters = ters.reshape(-1); n = ters.max()+1
     e = ters[np.concatenate([T[:, :2], T[:, 1:]])]; _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); return P, U, T, l[ters]
+def boyuna(A, glb, y0=2.55, en_=16, boy=50, s=9.):
+    """tavan dibindeki dar uzun adalar (korniş yüzleri) boyunca ışığı yumuşatır: birkaç teksellik yüzde gürültü boydan boya leke oluyordu. A: üst satır v = 0"""
+    from scipy.ndimage import gaussian_filter1d as G
+    N = A.shape[0]; en, _ = _harita(glb, N); j, g = oku(glb); P, U, T, L = adalar(j, g); Y = np.concatenate([_eris(j, g, p["attributes"]["POSITION"])[:, 1] for m in j["meshes"] for p in m["primitives"] if "TEXCOORD_0" in p["attributes"]]); n = L.max()+1
+    mn = np.full((n, 2), 9.); mx = np.full((n, 2), -9.); np.minimum.at(mn, L, U); np.maximum.at(mx, L, U); w = (mx-mn)*N; yo = np.full(n, 9.); np.minimum.at(yo, L, Y); A = A.copy(); k = 0
+    for i in np.nonzero((yo > y0) & (w.min(1) < en_) & (w.max(1) > boy))[0]:
+        a, b = np.floor(mn[i]*N).astype(int)-1, np.ceil(mx[i]*N).astype(int)+1; a = np.maximum(a, 0); q = (slice(a[1], b[1]), slice(a[0], b[0])); m = (en[q] == i+1).astype(np.float32); e = 1 if w[i][0] > w[i][1] else 0
+        d = G(m, s, axis=e, mode="constant"); B = G(A[q]*m[..., None], s, axis=e, mode="constant")/np.maximum(d, 1e-4)[..., None]; A[q] = np.where(m[..., None] > 0, B, A[q]); k += 1
+    return A, k
 def ince(j, g, N, ad=""):
     """N: ışık dokusunun boyu. Dar yönü 4 tekselden küçük adaların UV'si o yönde ortaya toplanır"""
     P, U, T, L = adalar(j, g); n = L.max()+1; mn = np.full((n, 2), 9.); mx = np.full((n, 2), -9.)

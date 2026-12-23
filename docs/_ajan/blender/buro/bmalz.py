@@ -15,13 +15,12 @@ def ahs(h, cila=0.44, dam=1.0, bev=0.003, ol=1.0, ken=0.30):
         a = m.kar(m.mat('MULTIPLY', m.kenar(0.007,0.03,0.30), ken), a, ton(c,1.55)); a = m.kar(m.mat('MULTIPLY', m.kir(0.07), 0.42), a, ton(c,0.30))
         return m.son(a, m.karf(m.ara(leke,0.3,0.7), cila, min(1,cila+0.12)), 0., m.mat('MULTIPLY', lif, 1.), 0.0004, bevel=bev)
     return _bir(f"ahs{h}{cila}{dam}{bev}{ol}{ken}", f)
-def aynalik(h="643322", cila=0.40):
+def aynalik(h="57331f", cila=0.40):
     """masa aynalığı: kaplama ceviz, uzun kemerli yıllık halkalar (katedral damar), az gözenek; yakından düz şerit okunmaz"""
     def f(m):
         c = hx(h); d = m.ayir(m.loc); w = m.gur(m.olc(m.loc,(1.1,3.0,3.0)),1.,3,0.5); y = m.mat('ADD',m.mat('ADD',d[1],m.mat('MULTIPLY',d[2],0.55)),m.mat('MULTIPLY',m.mat('SUBTRACT',m.rnd,0.5),0.16)); x = m.mat('MULTIPLY',m.mat('ADD',d[0],0.16),0.20)
         r = m.mat('ADD',m.mat('SQRT',m.mat('ADD',m.mat('MULTIPLY',y,y),m.mat('MULTIPLY',x,x))),m.mat('MULTIPLY',w,0.11)); hal = m.ara(m.mat('SINE',m.mat('MULTIPLY',r,92.)),-0.45,1.05); gz = m.ara(m.gur(m.olc(m.loc,(3.0,70.,70.)),1.,2,0.5),0.42,0.66); g = m.gur(m.loc,3.2,3,0.5)
-        a = m.kar(m.mat('MULTIPLY',hal,0.30),ton(c,1.18),ton(c,0.60)); a = m.kar(m.mat('MULTIPLY',gz,0.12),a,ton(c,0.40)); a = m.kar(m.ara(g,0.40,0.72,0.,0.34),a,ton(c,1.75)); a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',m.kenar(0.008,0.04,0.30),m.ara(m.gur(m.dunya,8.,3,0.55),0.32,0.60)),0.78),a,hx("a8764a")); a = m.kar(m.mat('MULTIPLY',m.kir(0.06),0.50),a,ton(c,0.26))
-        a = m.kar(m.mat('MULTIPLY',m.rnd,0.22),a,ton(c,0.70))      # her aynalık başka kesim: ton farkı
+        a = m.kar(m.mat('MULTIPLY',hal,0.26),ton(c,1.10),ton(c,0.66)); a = m.kar(m.mat('MULTIPLY',gz,0.12),a,ton(c,0.40)); a = m.kar(m.ara(g,0.40,0.72,0.,0.20),a,ton(c,1.22)); a = m.kar(m.mat('MULTIPLY',m.mat('MULTIPLY',m.kenar(0.008,0.04,0.30),m.ara(m.gur(m.dunya,8.,3,0.55),0.32,0.60)),0.78),a,hx("a8764a")); a = m.kar(m.mat('MULTIPLY',m.kir(0.06),0.50),a,ton(c,0.26))
         return m.son(a,m.karf(m.ara(g,0.3,0.7),cila+0.06,cila+0.20),0.,m.mat('SUBTRACT',1.,m.mat('MULTIPLY',hal,0.3)),0.0002,bevel=0.003)
     return _bir(f"ayna{h}{cila}", f)
 def tabla(h="4c2817", X0=-0.12, Z0=4.45):
@@ -67,6 +66,13 @@ def dz(h, puruz=0.6, gur=0.08, kir=0.5, bev=0.002):
     def f(m):
         c = hx(h); g = m.gur(m.dunya,5.,3,0.5); a = m.kar(m.ara(g,0.3,0.7), ton(c,1-gur), ton(c,1+gur)); a = m.kar(m.mat('MULTIPLY', m.kir(0.05), kir), a, ton(c,0.28)); return m.son(a, m.karf(g,puruz-0.03,puruz+0.06), 0., None, bevel=bev)
     return _bir(f"dz{h}{puruz}{gur}{kir}", f)
+def lak(h, puruz=0.36):
+    """saten yağlıboyalı lambri: dikey fırça izi, geniş solma, pahlarda aşınıp açılmış boya ve yer yer görünen ahşap"""
+    def f(m):
+        c = hx(h); g = m.gur(m.dunya,1.7,3,0.5); fi = m.gur(m.olc(m.dunya,(42.,2.2,42.)),1.,3,0.55); a = m.kar(m.ara(g,0.30,0.70),ton(c,0.86),ton(c,1.14)); a = m.kar(m.ara(fi,0.42,0.72,0.,0.16),a,ton(c,1.40))
+        k = m.mat('MULTIPLY',m.kenar(0.007,0.05,0.34),m.ara(m.gur(m.dunya,6.,3,0.55),0.34,0.58)); a = m.kar(m.mat('MULTIPLY',k,0.62),a,ton(c,1.95)); s = m.mat('MULTIPLY',m.kenar(0.004,0.10,0.40),m.ara(m.gur(m.dunya,9.,3,0.6),0.52,0.66)); a = m.kar(m.mat('MULTIPLY',s,0.70),a,hx("8a6440"))
+        a = m.kar(m.mat('MULTIPLY',m.kir(0.05),0.34),a,ton(c,0.34)); return m.son(a,m.karf(g,puruz,puruz+0.12),0.,m.mat('MULTIPLY',fi,0.5),0.0004,bevel=0.002)
+    return _bir(f"lak{h}{puruz}", f)
 def kum(h, h2=None, per=0.05, tip=1, par=0.0, puruz=0.92):
     """dokuma kumaş: iki boylu ilmek alacası (≥5 mm), geniş solma; kadife parlaması par ile (kıvrım sırtı açık)"""
     def f(m):

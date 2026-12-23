@@ -1018,6 +1018,8 @@ const OF_SAPKA := Vector2(-1.50, 0.0)      # havuz: masa ve halının ortası ta
 ## Kapsülün camda göründüğü en üst yer: modelde hat camın üstünde duvara kırılır, kapsül 2,9 m'den düşemez
 const OF_CAM_UST := 1.42
 const OF_HAVUZ := 2.3
+## Yansıma payı: pirinç, emaye, cila ve cam mat yüzeylerden ayrılsın; duvar ve zeminde tül çekmesin
+const OF_YANSI := {"mob": 2.6, "esya": 2.6, "duvar": 2.0, "yer": 2.0, "kure": 2.2, "kapsul": 2.0, "kol": 2.2, "damga": 2.0, "zemin": 1.3, "oda": 1.1}
 
 
 func _ofis_ince_ayar(yeni: Array) -> void:
@@ -1027,6 +1029,7 @@ func _ofis_ince_ayar(yeni: Array) -> void:
 			var ml := (m as MeshInstance3D).material_override as ShaderMaterial
 			if ml and ml.get_shader_parameter("sapka") != null:
 				ml.set_shader_parameter("sapka", OF_SAPKA)
+				ml.set_shader_parameter("yansi_guc", OF_YANSI.get(String(m.name).trim_prefix("M_"), 1.0))
 				(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # küre ve çekmece: gölgeleri pişmiş
 		for l: Node in n.find_children("*", "Label3D", true, false) + ([n] if n is Label3D else []):
 			var lb := l as Label3D

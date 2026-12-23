@@ -31,7 +31,7 @@ from oda import boya, kumas, kumas_ag, kitap
 W, D, H = 6.0, 6.0, 3.0; B_ = "/root/is/blender/buro/"
 import bmalz as q2
 CEV = q2.ahs("5c3520",0.44); CEVK = q2.ahs("452718",0.48); MESE = q2.ahs("8a5c36",0.44); PIR = q2.met("b48a3c",0.30); PIRE = q2.met("8f6e34",0.40)
-YES = q2.emaye("5a7866",0.36,0.85); YESK = q2.emaye("4f5f4f",0.44,0.3); CELK = q2.met("9a9fa4",0.32); BAKE = q2.dz("1b1a1b",0.28,0.05); KREM = q2.boya2("d8c69c"); DUVK = q2.duvark(); AYN = q2.aynalik(); KLT = q2.ahs("4a2b1a",0.50,ken=0.05); PETROL = q2.dz("30595b",0.46,0.09,0.30); SAC = q2.sac("6b786f"); LEV = q2.dz("d2ad5e",0.40,0.06); HARD = None
+YES = q2.emaye("5a7866",0.36,0.85); YESK = q2.emaye("4f5f4f",0.44,0.3); CELK = q2.met("9a9fa4",0.32); BAKE = q2.dz("1b1a1b",0.28,0.05); KREM = q2.boya2("d8c69c"); DUVK = q2.duvark(); AYN = q2.aynalik(); KLT = q2.ahs("4a2b1a",0.50,ken=0.05); PETROL = q2.lak("30595b"); SAC = q2.sac("6b786f"); LEV = q2.dz("d2ad5e",0.40,0.06); HARD = None
 def resim(ad, dosya, olc, puruz=0.8, kab=0., tuy=0.):
     """görüntü dokusu: loc.xy/olc + 0.5 (eksen=0 ile, rastgele ofset kapalı nesnede)"""
     def f(m):
@@ -80,7 +80,7 @@ def kabuk_():
     with ic((W/2,0,D/2),(0,-90,0)): cephe(D,0,H,[(-1.3,1.3,0.95,2.55)],DUVK,kal=0.42)
     # lambri
     lambri((0,0,D),(0,180,0),W); lambri((-W/2,0,D/2),(0,90,0),D); [lambri((s*1.89,0,0),(0,0,0),2.22) for s in (-1,1)]; [lambri((W/2,0,q),(0,-90,0),1.7) for q in (0.85,5.15)]
-    [pervaz(KORN,u,p,r,q2.dz("d9cfb4",0.72,0.05,0.5)) for p,r,u in (((0,H-0.0,D),(0,180,0),W),((0,H,0),(0,0,0),W),((-W/2,H,D/2),(0,90,0),D),((W/2,H,D/2),(0,-90,0),D))]
+    [pervaz(KORN,u,p,r,q2.dz("c8b896",0.80,0.03,0.30)) for p,r,u in (((0,H-0.0,D),(0,180,0),W),((0,H,0),(0,0,0),W),((-W/2,H,D/2),(0,90,0),D),((W/2,H,D/2),(0,-90,0),D))]
     [pervaz([(0,0),(0.010,0.0),(0.020,0.012),(0.020,0.024),(0.010,0.036),(0,0.036)],u,p,r,CEV) for p,r,u in (((0,2.42,D),(0,180,0),W),((-W/2,2.42,D/2),(0,90,0),D),((0,2.42,0),(0,0,0),W),((W/2,2.72,D/2),(0,-90,0),D))]
     # kasetli tavan
     duzlem(W,D,(0,H,D/2),q2.tavan_(),(90,0,0)); 
