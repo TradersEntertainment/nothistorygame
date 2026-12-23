@@ -101,6 +101,8 @@ func _ready() -> void:
 	walls.assault_mode = true
 	add_child(walls)
 	walls.set_repair(LandWalls.STAGES)
+	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
+	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap2", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build_walls_scene()
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
 		_t8_yuru()

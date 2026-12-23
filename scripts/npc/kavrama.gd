@@ -1438,6 +1438,13 @@ static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
 	return [Vector3(m.x, m.y, zc), r[int(r.size() * 0.75)]]
 
 
+## HIZ 44: model_tak'ın GLB'si önden (GDeri.on_yukle)
+static func model_yukle(anahtar: String) -> void:
+	var g := str((MODEL.get(anahtar, {}) as Dictionary).get("glb", ""))
+	if g != "" and not _ps.has(g) and ResourceLoader.exists(g):
+		_ps[g] = load(g)
+
+
 ## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
 static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	if node.has_meta("gderi_silah"):

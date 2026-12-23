@@ -1156,14 +1156,6 @@ func _process_ic(dt: float) -> void:
 		sokak_esya.akis(_cam(), maxi(1500, butce - int(Time.get_ticks_usec() - t0)))
 
 
-## HIZ 44: kameranın çevresindeki hücreler hemen kurulur (yükleme perdesi altında; IstOrdugahYonetici.akis_bitir gibi)
-func akis_bitir() -> void:
-	_planla(_cam())
-	while not _is_kuyrugu.is_empty():
-		LoadingScreen.nabiz("mahalle_doku")
-		_is_yap(_is_kuyrugu.pop_front())
-
-
 func _is_yap(job: Array) -> void:
 	var ck: Vector2i = job[0]
 	var hedef: int = job[1]

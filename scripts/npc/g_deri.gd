@@ -1926,6 +1926,29 @@ func _dis_yazar() -> bool:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Kurulum
 
+## HIZ 44: oyun sırasında doğacak kişilerin modelleri sahne kurulurken (yükleme perdesi altında) hazırlanır: GLB, boy ve oran
+## ölçüleri, ağ imzası; silahlar Kavrama.MODEL anahtarı. Yoksa hepsi ilk göründükleri karede yüklenir (20: hücumun ilk
+## karesi 0,7 sn, ilk Osmanlı kalkanı 0,5 sn). Kişi kurulmaz, rastgele sayı çekilmez.
+static func on_yukle(adlar: Array, silahlar := []) -> void:
+	if not acik():
+		return
+	for a: String in adlar:
+		if _sahne.has(a):
+			continue
+		var ps := load("res://assets/models/g/kadro/%s.glb" % a) as PackedScene
+		if ps == null:
+			continue
+		_sahne[a] = ps
+		var n := ps.instantiate()
+		oran(n.find_children("*", "Skeleton3D", true, false)[0], a)
+		n.free()
+		_glb_imza(a)
+		LoadingScreen.nabiz("gderi_on")
+	for k: String in silahlar:
+		Kavrama.model_yukle(k)
+		LoadingScreen.nabiz("gderi_on")
+
+
 func _kur() -> void:
 	_hazir = true
 	if not is_instance_valid(kisi) or not kisi.is_inside_tree():
