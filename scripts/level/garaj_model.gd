@@ -112,6 +112,11 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	# Kepenk yarı açıkken (Bölüm 1): sokağın ışığı eşikten girer, eşiğin içi ıslaktır ve karşı yakayı yansıtır
 	k = _yerine(k, "//RENK_SONU", KOD_DISARI)
 	k = _yerine(k, "	vec3 nm = texture(kabart, UV).rgb;", """	float islak = 0.0;
+	if (delik > 0.0) {      // deliğin içi boya değil boşluk: açık rengi kapı lambasıyla aydınlanıp hepsi aynı krem lekeye dönüyordu
+		float bos = 1.0 - 0.94 * smoothstep(0.05, 0.5, texture(yayin, UV).r);
+		a0 *= bos;
+		a *= bos;
+	}
 	if (disari > 0.0 && yer) {
 		islak = islaklik(dn - oda);
 		a0 *= mix(1.0, 0.70, islak);
@@ -151,7 +156,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	}
 	ALBEDO = a0;""")
 	k = _yerine(k, "yansi_guc * (1.0 - 0.5 * kaba) + ", "yansi_guc * (1.0 - 0.5 * kaba) + pr + ")
-	k = _yerine(k, "texture(yayin, UV).rgb * yayin_guc;", "texture(yayin, UV).rgb * (yayin_guc * (delik > 0.0 ? delik * delik_pay((dn.x - kp.x) / 0.2 + (mod(floor((dn.y - kp.y) / 0.08625), 2.0) < 0.5 ? 0.0 : 0.5), floor((dn.y - kp.y) / 0.08625)) : 1.0));")
+	k = _yerine(k, "texture(yayin, UV).rgb * yayin_guc;", "texture(yayin, UV).rgb * (yayin_guc * (delik > 0.0 ? delik * (0.45 + 0.55 * (1.0 - smoothstep(0.2, 3.0, abs(dn.x - kp.x + 1.1)))) * delik_pay((dn.x - kp.x) / 0.2 + (mod(floor((dn.y - kp.y) / 0.08625), 2.0) < 0.5 ? 0.0 : 0.5), floor((dn.y - kp.y) / 0.08625)) : 1.0));")
 	k = _yerine(k, "(L + dolgu * o.r)", "(L + dolgu * mix(0.5, 1.0, o.r))")      # dar aralıkta (koli–ayna, raf altı) dolgu bütünüyle sönmesin
 	# Ekranda 1'i aşan yüzeyin kenarı MSAA'da yumuşamıyor (dörtte biri örtülü piksel de beyaza kesiliyor): parlaklık 1,1'den sonra 2,7'ye yumuşak doyar (AgX bunu beyaza varmadan gösterir)
 	k = _yerine(k, "	EMISSION = cik(is_l);", """	float ek = max(max(is_l.r, is_l.g), is_l.b) * poz;
@@ -423,7 +428,7 @@ static func giydir(g: Garage) -> void:
 		q.set_shader_parameter("mk_renk", _dogru("62e8d2") * MK * 0.6)      # karşı duvar ve kepenk yeşile kaçmasın: orası sokağın ve kapı lambasının sıcağı
 	km.set_shader_parameter("fl_renk", _dogru("dce8f0") * 0.7)      # floresan sacı karşıdan düz yıkıyordu: kapı lambasının sıyırdığı çıtalar okunsun
 	if not g.outside:      # sıraların parlaklığı düşük ve değişken: eşit beyaz çizgiler ekrandaki en parlak yerdi
-		km.set_shader_parameter("delik", 0.10)
+		km.set_shader_parameter("delik", 0.27)
 		km.set_shader_parameter("kp", mal[0].get_shader_parameter("kp"))
 	mal.append(km)
 	if kt:
