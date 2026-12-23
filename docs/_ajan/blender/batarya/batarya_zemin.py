@@ -50,7 +50,7 @@ def haritalar():
     for P,n in YOL:
         P = egri(P,30); d,_ = cizgi(N,P,0.5,x+gx,z); asi = np.maximum(asi,np.exp(-(d/0.62)**2)); L_ = len(P)
         for q in range(n): t = rs.random()*(L_-1.01); i = int(t); p = P[i]+(P[i+1]-P[i])*(t-i); y_ = P[i+1]-P[i]; a = math.atan2(y_[1],y_[0])+(math.pi if rs.random() < 0.5 else 0)+rs.normal(0,0.22); ayak(p[0]+rs.normal(0,0.34),p[1]+rs.normal(0,0.34),a,rs.uniform(0.45,1.),1 if rs.random() < 0.5 else -1)
-    asi = np.maximum(asi,sm(z,12.0,12.7)*(1-sm(z,14.6,15.8))*0.95); H -= 0.020*asi
+    zk = z+gx*2.2+(g2-0.5)*1.1; asi = np.maximum(asi,sm(zk,11.9,12.9)*(1-sm(zk,14.4,15.8))*(0.55+0.45*sm(g1,0.36,0.60))); H -= 0.020*asi
     # ıslak: su fıçısının ve küpün dibi, sünger kovası; çukurda birikinti
     for px,pz,r in ((-3.4,1.0,0.85),(-3.05,0.95,0.55),(-3.4,-2.0,0.60),(8.9,8.9,1.2),(-7.7,9.4,1.0)): cam = np.maximum(cam,0.88*(1-sm(np.hypot(x-px,z-pz)+(g2-0.5)*1.3+(g3-0.5)*0.5,r*0.10,r)))
     cam = np.maximum(cam,0.55*sm(g1*0.6+g2*0.4,0.70,0.80)*(0.35+0.65*sm(np.abs(x),6.,11.)))      # seyrek çamur: iri yuvarlak leke yok
