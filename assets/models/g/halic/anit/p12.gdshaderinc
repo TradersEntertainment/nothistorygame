@@ -175,14 +175,10 @@ void fragment() {
 		float yuk = smoothstep(1.3, -0.4, hp.y - dun_y.y + 0.9 * (texture(leke, k * 0.11 + 0.4).g - 0.5));      // tavana doğru büsbütün karanlık, aşağıda döşemeden seken ışık
 		float ust = dun_y.y > 9.0 ? smoothstep(14.75, 12.5, dun_y.y) : 0.30 * smoothstep(7.5, 6.0, dun_y.y);      // sarayın açık penceresi ve alt kattaki mazgallar: ışık denizlikten içeri düşer, kemerin altı karanlık
 		is_l = vec3(0.0150, 0.0112, 0.0078) * mix(0.10, 1.70, ust) * mix(0.70, 1.30, bul) * mix(0.40, 1.0, egik) * mix(0.25, 1.35, yuk) * (1.0 - 0.8 * gece_);
-		if (distance(dun_y.xz, vec2(-10.75, 80.915)) < 1.4 && v.z < -0.05) {      // sura bakan açık pencere: odanın öbür ucunda gökyüzüne açılan kemerli pencere, çevresinde söveye vuran ışık (karşı duvarı taş çizilince pencere örülmüş okunuyordu)
-			vec3 ap = dun_y + v * ((85.5 - dun_y.z) / v.z);
-			vec2 e = vec2(ap.x + 12.42, ap.y - 13.42);
-			e.x = abs(e.x) - 0.25;      // orta sütunceli ikiz kemer, alçı kafesli
-			float u_ = e.y < 1.05 ? abs(e.x) : length(vec2(e.x, e.y - 1.05)), y_ = 0.007 * length(dun_y.xz - ap.xz);
-			float ic_ = (1.0 - smoothstep(0.17 - y_, 0.17 + y_, u_)) * smoothstep(-y_, y_, e.y);
-			is_l += vec3(0.020, 0.017, 0.012) * exp(-max(u_ - 0.17, 0.0) * 2.2) * smoothstep(-1.2, 0.5, e.y) * (1.0 - ic_);
-			is_l = mix(is_l, vec3(0.050, 0.047, 0.038) * (0.55 + 0.45 * smoothstep(0.020, 0.034, length(fract(vec2(e.x + floor(mod(e.y / 0.085, 2.0)) * 0.05, e.y) / vec2(0.10, 0.085)) * vec2(0.10, 0.085) - vec2(0.05, 0.0425)))) * (0.80 + 0.25 * smoothstep(0.0, 1.2, e.y)), ic_ * (1.0 - 0.9 * gece_));
+		if (dun_y.y > 9.0 && distance(dun_y.xz, vec2(-10.75, 80.915)) < 1.4 && v.z < -0.05) {      // sura bakan açık pencere: odanın öbür ucunda gökyüzüne açılan kemerli pencere, çevresinde söveye vuran ışık (karşı duvarı taş çizilince pencere örülmüş okunuyordu)
+			vec3 ap = dun_y + v * ((81.12 - dun_y.z) / v.z);      // pencerenin 20 cm ardında, bir yana toplanıp bağlanmış keten perde; gerisi karanlık oda
+			float kn_ = -10.80 - 0.12 * smoothstep(14.6, 12.6, ap.y) + 0.018 * sin(ap.y * 2.3), kv_ = 0.5 + 0.5 * sin((ap.x + 11.4) * 34.0 + 0.8 * sin(ap.y * 0.9));
+			is_l = mix(is_l * 0.80, vec3(0.046, 0.038, 0.027) * mix(0.66, 1.08, kv_) * mix(0.45, 1.0, smoothstep(14.9, 13.2, ap.y)) * (1.0 - 0.85 * gece_), smoothstep(-0.02, 0.02, kn_ - ap.x));
 		}
 		al_l = vec3(0.0);
 		a = vec3(0.0);

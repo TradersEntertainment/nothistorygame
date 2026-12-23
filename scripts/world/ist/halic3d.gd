@@ -875,6 +875,41 @@ static func _servi_sac(cesit: int) -> void:
 
 
 ## Ağaç: [tür, x, z, boy çarpanı]; kademe topa uzaklıktan (karşı kıyıya geçilmez)
+## Servinin iki yeni silueti (aynı ağ, bükülmüş): 2 = tepesi küt, gövdesi boğum boğum sütun; 3 = tepesi ikiye ayrılmış, eteği geniş, hafif eğik yaşlı ağaç
+static func _servi_bicim(kad: int, no: int) -> ArrayMesh:
+	var ad := "servi_bicim_%d_%d" % [kad, no]
+	if _mal.has(ad):
+		return _mal[ad]
+	var m: ArrayMesh = BITKI.agac("servi", kad, no % 2)
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var H := m.get_aabb().end.y
+	for i in v.size():
+		var p := v[i]
+		var h := clampf(p.y / H, 0.0, 1.0)
+		var ac := atan2(p.z, p.x)
+		var g := 1.0
+		if no == 2:
+			g = lerpf(0.74, 1.75, smoothstep(0.35, 0.93, h)) * (1.0 + 0.11 * sin(h * 17.0 + ac) + 0.07 * sin(h * 31.0 - 2.0 * ac))
+			p.x += 0.10 * sin(h * 5.0)
+		else:
+			g = lerpf(1.34, 0.92, smoothstep(0.0, 0.45, h)) * (1.0 + 0.13 * sin(h * 11.0 + 2.0 * ac + 1.0))
+			var ay := smoothstep(0.52, 1.0, h)      # tepe: iki sürgün, biri kısa
+			p.x += (0.36 if p.x > 0.0 else -0.30) * ay
+			p.y -= ay * (0.0 if p.x > 0.0 else 0.13 * H * ay)
+			p.z += 0.18 * h * h
+		v[i] = Vector3(p.x * (g if no == 2 else lerpf(g, 1.0, smoothstep(0.5, 0.7, h))), p.y, p.z * g)
+	a[Mesh.ARRAY_VERTEX] = v
+	var y := ArrayMesh.new()
+	y.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	y.surface_set_material(0, BITKI.mat())
+	for q: StringName in m.get_meta_list():
+		y.set_meta(q, m.get_meta(q))
+	y.custom_aabb = m.get_aabb().grow(1.4)
+	_mal[ad] = y
+	return y
+
+
 static func _agaclar(kok: Node3D, liste: Array, hf: Callable, goz: Vector3) -> void:
 	var S: Variant = OBA.Ser.new()
 	S.hf = hf
@@ -890,6 +925,8 @@ static func _agaclar(kok: Node3D, liste: Array, hf: Callable, goz: Vector3) -> v
 			S.golge(Transform3D(Basis(Vector3.UP, float(q[1])), Vector3(yer.x, 0, yer.y)), float(t[0]) * q[3], float(t[0]) * q[3] * 0.9, 2.0, 0.3, 0.6, 0.85, 0.0, gy)
 		var kad := 0 if u < 42.0 and q[0] in ["servi", "fistik_cami"] else (1 if u < 120.0 else 2)      # surun dibindeki servi ve çam: iğne demetleri tek tek (peluş okunuyordu)
 		var k := "%s|%d|%d" % [q[0], kad, int(absf(q[1] * 3.0)) % 2]
+		if q[0] == "servi" and u < 120.0:      # hepsi aynı külahın boy değiştirmişiydi: sütun, iki tepeli, etekli
+			k = "servi|%d|%d" % [kad, int(absf(q[1] * 7.0 + q[2] * 3.0)) % 4]
 		if not L.has(k):
 			L[k] = []
 		# aynı ağaç kopya kopya durmasın: en boy oranı ve hafif eğim ağaçtan ağaca değişir (yerinden okunur, rastgele dizi kaymaz)
@@ -906,7 +943,7 @@ static func _agaclar(kok: Node3D, liste: Array, hf: Callable, goz: Vector3) -> v
 		var cu: Array = []
 		for i in L[k].size():
 			cu.append(Color(0.35 + 0.3 * fposmod(i * 0.37, 1.0), 0, 0, 0))
-		_coklu(kok, BITKI.agac(a[0], int(a[1]), int(a[2])), L[k], [], cu)
+		_coklu(kok, _servi_bicim(int(a[1]), int(a[2])) if a[0] == "servi" and int(a[2]) > 1 else BITKI.agac(a[0], int(a[1]), int(a[2])), L[k], [], cu)
 
 
 static func _kiyi_agac(kok: Node3D, hf: Callable) -> void:
@@ -1908,6 +1945,17 @@ static func _yan_nobetci(b: Node3D) -> void:
 			var m := (q[0] as MultiMeshInstance3D).multimesh
 			if (q[0] as Node).get_meta("crowd_spec", {}).get("arm", "") == "bow":      # yayı germiş okçunun yalnız göğsü görünüyor, kolları yana açılmış bir kütle okunuyordu: aynı adam mızrağıyla dikilir
 				m.mesh = MIZ[MIZ.size() / 2 if q[1].size() % 2 == 0 else 0] if MIZ else _koyu_yay(m.mesh)
+			var em := (q[0] as MultiMeshInstance3D).material_override as BaseMaterial3D
+			if em == null:
+				em = Crowd.mat_for(m.mesh) as BaseMaterial3D
+			if em and not em.emission_enabled:      # güneşe sırtını dönen adam baştan ayağa kara leke, yüzü okunmuyordu: gökten ve sudan seken dolgu ışığı
+				em = em.duplicate()
+				em.emission_enabled = true
+				em.emission = Color(1.0, 0.96, 0.92)
+				em.emission_texture = em.albedo_texture
+				em.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				em.emission_energy_multiplier = 0.55
+				(q[0] as MultiMeshInstance3D).material_override = em
 			for i in m.instance_count:
 				var t: Transform3D = q[1][i]
 				if absf(t.origin.x) < 20.0 or absf(t.origin.y - YOL_Y) > 0.3 or absf(t.origin.z - SUR_Z - 1.0) > 0.3:
@@ -1948,7 +1996,7 @@ static func _nobetci(b: Node3D) -> void:
 			# altı adam aynı yöne, aynı dik duruşla diziliydi, yandan bakınca da iç içe okunuyordu: mazgal aralıklarına dağılır, ikisi birbirine döner, biri
 			# şehre bakar. Çiftler dişlerin ardında: aralıktan yalnız mızrak ucu ve tepe görünüyordu. [kurulduğu x, yeni x, z, yön, iş: "at" bir eli taşta gözler (elin yeri, gövdenin dönüşü) ve ok atar, "dik" yayını önünde dikine tutup gözler (dönüş) ve ok atar, "konus" anlatır, "dinle" kollar kavuşuk dinler, "" bekler]
 			for q: Array in [[-11.5, -10.70, 64.35, -2.02, "konus"], [-8.6, -12.55, 63.45, 2.60, ""], [-5.8, -5.50, 60.50, PI, "siper", -0.38],
-					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.85, 63.90, -0.95, ""], [11.3, 8.95, 64.55, 2.19, "dinle"]]:
+					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.20, 64.80, -2.36, ""], [11.3, 8.35, 63.95, 0.78, "dinle"]]:
 				if absf(p.position.x - float(q[0])) < 0.05:
 					p.position = Vector3(q[1], p.position.y - 0.018, q[2])      # tabanlar döşemenin pürüzü üstünde bir iki santim havada kalıyordu
 					p.rotation.y = q[3]
@@ -2565,8 +2613,8 @@ static func _kopru(s: Is) -> void:
 		if not c is Soldier or (c as Node3D).position.distance_to(g.position) > 4.0 or k > 2:
 			continue
 		var a := c as Soldier
-		a.position = g.position + [Vector3(-1.02, 0, -0.35), Vector3(0.06, 0, -2.05), Vector3(1.55, 0, -1.35)][k]
-		a.rotation.y = [1.75, 0.0, -0.75][k]
+		a.position = g.position + [Vector3(-1.02, 0, -0.35), Vector3(0.66, 0, -2.00), Vector3(1.78, 0, -1.10)][k]
+		a.rotation.y = [1.75, -0.30, -0.75][k]
 		if k == 0 and a.rig:      # tokmağı elinin 20 cm uzağında havada duruyordu: aletsiz, topun yanına çömelmiş halatı yoklar
 			a.rig.activity = "crouch"
 		elif k == 1:
@@ -2665,9 +2713,9 @@ static func _ters_kayik() -> ArrayMesh:
 		var c: Vector3 = yer.call(t, minf(h + 0.04, 1.0), 0.0) - yer.call(t, maxf(h - 0.04, 0.0), 0.0)
 		var n := a.cross(c).normalized()
 		return n if n.dot(Vector3(0.6, 0.5, 0)) > 0.0 else -n
-	var ZIFT := Color(0.155, 0.135, 0.12)
-	var AHSAP := Color(0.27, 0.222, 0.175)
-	var ASI := Color(0.33, 0.150, 0.112)
+	var ZIFT := Color(0.130, 0.113, 0.096)
+	var AHSAP := Color(0.205, 0.168, 0.130)
+	var ASI := Color(0.130, 0.124, 0.082)      # suya değen sıra: yosun tutmuş (aşı kırmızısı alçaktan pembe okunuyordu)
 	for sx: float in [1.0, -1.0]:
 		var ay := func(p: Vector3) -> Vector3: return Vector3(p.x * sx, p.y, p.z)
 		for k in TAHTA:
@@ -2791,11 +2839,11 @@ static func _koyu_mal(alfa: float, sik: float, cek := 1.0) -> ShaderMaterial:   
 	var ad := "koyu_su_%d_%d_%d" % [roundi(alfa * 100.0), roundi(sik * 100.0), roundi(cek * 100.0)]
 	if not _mal.has(ad):
 		var sh := Shader.new()
-		sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;\nuniform sampler2D gurultu : filter_linear_mipmap, repeat_enable;\nvarying vec3 w;\nconst float SIK = %.2f;\nconst float CEK = %.2f;\n" % [sik, cek] \
-			+ "void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);\n" \
+		sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;\nuniform sampler2D gurultu : filter_linear_mipmap, repeat_enable;\nvarying vec3 w;\nvarying float g_;\nconst float SIK = %.2f;\nconst float CEK = %.2f;\n" % [sik, cek] \
+			+ "void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); g_ = %s;\n" % ("mix(0.06, 1.0, smoothstep(-0.30, 0.60, dot(COLOR.gb * 2.0 - 1.0, normalize(INV_VIEW_MATRIX[3].xz - w.xz + 1e-4))))" if cek < 1.0 else "1.0") \
 			+ "	float u = max(length(v.xyz), 1.0), dik = max(abs(dot(v.xyz / u, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.05); v.xyz *= 1.0 - min(max(0.22, 0.16 / dik), u * 0.2) * CEK / u; POSITION = PROJECTION_MATRIX * v; }\n" \
 			+ "void fragment() { float n = texture(gurultu, w.xz * vec2(0.10, 0.31) * SIK + vec2(0.0, TIME * 0.012)).r * 0.6 + texture(gurultu, w.xz * vec2(0.27, 0.83) * SIK - vec2(0.0, TIME * 0.02)).r * 0.4;\n" \
-			+ "	float k = COLOR.r; float a = smoothstep(0.18, 0.62, k + (n - 0.5) * 1.5 * (1.0 - k * 0.6));\n	ALBEDO = vec3(0.028, 0.062, 0.082); ALPHA = a * %.2f; }" % alfa
+			+ "	float k = COLOR.r; float a = smoothstep(0.18, 0.62, k + (n - 0.5) * 1.5 * (1.0 - k * 0.6));\n	ALBEDO = vec3(0.028, 0.062, 0.082); ALPHA = a * g_ * %.2f; }" % alfa
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
@@ -2818,10 +2866,11 @@ static func _su_koyu(L: Array, cek := 1.0) -> ArrayMesh:
 		for i in N:
 			var a := TAU * i / N
 			var n := (e * cos(a) * float(q[3]) + y * sin(a) * float(q[2])).normalized()      # elipsin dışa yönü
-			var p: Vector3 = (q[0] as Vector3) + e * cos(a) * float(q[2]) + y * sin(a) * float(q[3])
-			var w := smoothstep(-0.25, 0.75, n.dot(on)) if on != Vector3.ZERO else 1.0
+			var mrc := absf(sin(a)) if float(q[2]) > 1.0 else 1.0      # teknenin su kesiti mercek biçimli: uçları sivri
+			var p: Vector3 = (q[0] as Vector3) + e * cos(a) * float(q[2]) + y * sin(a) * mrc * float(q[3])
+			var w := smoothstep(-0.25, 0.75, n.dot(on)) if on != Vector3.ZERO else lerpf(0.35, 1.0, mrc)
 			for k: Array in [[-0.45, 0.0, 1.0], [0.0, 0.0, 1.0], [0.08, 0.38, 0.86], [0.18, 0.72, 0.46], [0.32, 1.0, 0.0]]:
-				st.set_color(Color(k[2], 0, 0))
+				st.set_color(Color(k[2], n.x * 0.5 + 0.5, n.z * 0.5 + 0.5))      # yeşil, mavi: dışa yön (yansıma bakana uzar)
 				var v: Vector3 = p + n * float(k[0]) * minf(1.0, float(q[3])) + (on if on != Vector3.ZERO else n) * float(k[1]) * w * float(q[5])
 				st.add_vertex(Vector3(v.x, 0.0, v.z))
 			for j in 4:
@@ -2830,7 +2879,7 @@ static func _su_koyu(L: Array, cek := 1.0) -> ArrayMesh:
 				for t: int in [b, c, c + 1, b, c + 1, b + 1]:
 					st.add_index(t)
 		no += N * 5
-	st.set_material(_koyu_mal(0.62, 2.6, cek))
+	st.set_material(_koyu_mal(0.62 if cek == 1.0 else 0.80, 2.6, cek))
 	return st.commit()
 
 
@@ -3069,6 +3118,7 @@ const EV_DIZI := {4: [["ev_9_sira"]], 6: [["ev_50_sira"], ["ev_32_dukkan"], ["ev
 	8: [["ev_22_dukkan"], ["ev_9_sira", "ev_9_sira"]], 10: [["ev_44_sira", "ev_13_sira"], ["ev_56_sira", "ev_44_sira"], ["ev_13_sira", "ev_56_sira"]]}
 const EV_EN := {"ev_9_sira": 4.0, "ev_22_dukkan": 8.0, "ev_44_sira": 5.0, "ev_50_sira": 6.0, "ev_13_sira": 5.1, "ev_32_dukkan": 6.1, "ev_56_sira": 5.0, "ev_55_sira": 5.0, "ev_49_firin": 6.0, "ev_31_dukkan": 6.0}
 const EV_DER := {"ev_9_sira": 4.5, "ev_22_dukkan": 5.5, "ev_44_sira": 5.5, "ev_50_sira": 4.0, "ev_13_sira": 5.0, "ev_32_dukkan": 5.0, "ev_56_sira": 4.0, "ev_55_sira": 4.0, "ev_49_firin": 4.0, "ev_31_dukkan": 5.0}
+const EV_IKI := ["ev_44_sira", "ev_32_dukkan", "ev_56_sira", "ev_55_sira", "ev_31_dukkan"]
 const SIVA := [Color(1.0, 0.97, 0.90), Color(1.0, 0.90, 0.74), Color(0.98, 0.84, 0.70), Color(0.93, 0.93, 0.90), Color(1.0, 0.94, 0.80), Color(0.90, 0.82, 0.70), Color(0.97, 0.80, 0.66), Color(0.86, 0.88, 0.84)]
 
 
@@ -3132,7 +3182,7 @@ static func _sehir(s: Is, kok: Node3D) -> void:
 				E[kk] = [[], []]
 			E[kk][0].append(Transform3D(b, Vector3(m.x, y - 0.05, m.z)))
 			var sv: Color = SIVA[r.randi() % SIVA.size()]
-			E[kk][1].append(Color(r.randf(), sv.r, sv.g, sv.b))
+			E[kk][1].append(Color(r.randf() + (2.0 if ad in EV_IKI else 0.0), sv.r, sv.g, sv.b))      # +2: iki katlı (ev.gdshader pencereyi ona göre koyar)
 	var ag := _glb(R + "ev/ev.glb")
 	for kk: String in E:
 		var ad := kk.get_slice("|", 0)

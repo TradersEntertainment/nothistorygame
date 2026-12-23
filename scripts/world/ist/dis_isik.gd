@@ -224,6 +224,12 @@ static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -
 			+ "	if (duz > 0.5 && (egik > 0.5 ? VERTEX.z < 0.06 : abs(VERTEX.z) < 0.05)) { NORMAL = normalize(vec3(0.0, egik * max(0.099 - 0.011 * VERTEX.y, 0.0), -1.0)); }\n" \
 			+ "	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y) > 0.95 ? vec3(0.0, 0.0, -1.0) : NORMAL)); BINORMAL = normalize(cross(NORMAL, TANGENT));\n")
 		k = k.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n}", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	UV = vec2(dot(d_p, normalize(mat3(MODEL_MATRIX) * (duz > 0.5 ? TANGENT : vec3(-1.0, 0.0, 0.0)))) / dis.x + dis.w, 1.0 - (d_p.y - dis.z) / dis.y);\n}")
+		# Deniz yüzünü güneş sıyırır: kulenin sura düşen gölgesi aydınlıktan yalnız %17 koyuydu, duvar boydan boya eş aydınlık, taşın kabartısı baskı gibi okunuyordu.
+		# Yalnız denize bakan yüzde ortam ışığı kısılır, güneş o kadar açılır: güneşteki taşın tonu aynı kalır, gölge ve kabartı okunur.
+		k = k.replace("varying float derin;\n", "varying float derin;\nvarying float deniz;\n")
+		k = k.replace("	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y)", "	deniz = smoothstep(0.5, 0.9, -normalize(mat3(MODEL_MATRIX) * NORMAL).z);\n	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y)")
+		k = k.replace("(1.0 - 0.45 * kaba)) * gb;", "(1.0 - 0.45 * kaba)) * gb * mix(vec3(1.0), vec3(0.68, 0.72, 0.79), deniz);")
+		k = k.replace("(ATTENUATION * ao_l * nl)", "(ATTENUATION * ao_l * nl * mix(1.0, 1.70, deniz))")
 		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n" \
 			+ "	if (eski.z > 0.0) {\n		vec3 e_a = texture(renk_e, p_uv).rgb * ton, e_o = texture(orm_e, p_uv).rgb, e_n = texture(kabart_e, p_uv).rgb;\n" \
 			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n" \
