@@ -52,3 +52,11 @@
 - **Ordugâhın sivilleri** (`side: "C"`) için kadro modeli atanmamış, eski bebek görünüyor. 18B'de hazır Osmanlı tipleri veriliyor.
 - **Motor hatası (Godot 4.4.1).** `RenderingServer.mesh_get_surface(...)["lods"]` bozuk iç içe dizi döndürüyor; doğrusu `mesh.get("_surfaces")[0]["lods"]`.
 - `hayvan_model.gd` toynak ışını çarpışma arar. Görünen zeminle çarpışma zemini ayrıysa hayvanı yerin altına indiriyor. 18B'de poz verilip `_process` kapatılıyor.
+
+## Birleşik ağaç (`wip/birlesik42`)
+- **Kişiler kıpkırmızı.** `scripts/shaders/isik.gdshaderinc` beş küresel değer, `isik.gd` bir küresel doku bekliyor (`is_t0`, `is_ust`, `is_alt`, `is_gun`, `is_sis`, `is_zemin`). Bunlar `project.godot`'un `[shader_globals]` bölümünde tanımlanır; bölüm `wip/isik36`'da var, birleşik dala taşınmamış. Tanımsızken her kişi düz kırmızı çiziliyor. Başsız koşular bunu göstermez (`isik.gd` başsızda kurulmaz), bu yüzden testler temiz görünür. Burada bölüm aynen eklendi; birleşik dala da girmeli.
+- `isik.gd _renk_ayari` gündüz sahnesinin pus yoğunluğunu ve karşıtlığını değiştiriyor. Tonunu kendisi kuran sahne ("kendi_tonu" işareti, `look.gd` de tanıyor) dışarıda bırakıldı.
+
+## P8 (30. tur)
+- `su.gdshader` ekran dokusunu bir işlevin içinden okuyordu; bu çizicide derlenmiyor (`color_buffer undeclared`). Örnekler `fragment()` içinde alınıp diziyle taşınıyor.
+- Parlama açıkken motor kareyi sRGB'den sonra dörtte bir parlaklıkta saklıyor. Ekrandan okunan renk ×4 yapılmazsa yansıma kapkara çıkıyor.

@@ -22,7 +22,9 @@ Mevzinin arkasındaki eski dünya 18B'de gizlendi, yerine öbür ekiplerin parç
 - **Tepede uzayan bulutlar.** Bulut şeridi 60 dereceye kadar çıkıyor, geniş objektif onu uzatıyordu. Şerit iki kat sıklaştırıldı, ufka indi.
 - **Pembe duvar (yan, sol).** Uzak sur parçasının iç yüzü düz bir dokuydu. İç yüze de taş yüz kaplandı.
 - **Görünmeyen koyunlar.** Hayvanın toynak ışını eski arazinin görünmez çarpışmasını buluyor, hayvanı yerin altına indiriyordu.
-- **Kırmızı yay ve tuğla.** Doku doygunluğu bu ışıkta patlıyordu; ikisi de yalnız 18B'de kısıldı.
+- **Kırmızı yay ve tuğla.** Doku doygunluğu bu ışıkta patlıyordu; ikisi de yalnız 18B'de kısıldı. Tuğlaya ayrıca harç bulaşığı ve is kondu.
+- **Suda sur okunmuyordu (kayik).** Yansıma artık çizilen karenin kendisinden okunuyor (`ayna_ekran`): kemer, kapı ve kule suya olduğu gibi döner, dalgayla kırılır.
+- **Üç kopya okçu.** Aynı model, aynı yüz; kaftan ve külah dokudan üç renge boyandı (`kaftan.py`). Işıkları birleşik dalın kişi ışığından.
 
 ## Sahneleme (davranış değil, yer)
 Modeller, yüzler ve giysiler aynı. Şunlar değişti:
@@ -34,5 +36,5 @@ Modeller, yüzler ve giysiler aynı. Şunlar değişti:
 ## Kare aracı
 `sur_kare.gd`'ye `sehir` ve `kopru` kameraları eklendi. Üç küçük kural daha var:
 - `HIZLI=1` bekleme sırasında çizimi kapatır.
-- `boydan` durağı, objektife asker yapışmasın diye yedi komşu yerden ilk boş olanı seçer.
+- `boydan` durağı, objektife asker yapışmasın diye yedi komşu yerden ilk boş olanı seçer; ok beklendikten sonra bir kez daha bakar.
 - Araç, 30 m içinde uçan ok kalmayana dek en çok 900 kare bekler. Donmuş karede ok havada asılı çubuk gibi duruyordu.
