@@ -1,0 +1,57 @@
+18:49:54 | INFO: Data are loaded, start creating Blender stuff
+18:49:54 | INFO: Blender create Mesh node cephe
+18:49:55 | INFO: glTF import finished in 0.11s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node parke
+18:49:55 | INFO: glTF import finished in 0.02s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node kutu.648
+18:49:55 | INFO: glTF import finished in 0.16s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node sacak
+18:49:55 | INFO: glTF import finished in 0.27s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node kutu.537
+18:49:55 | INFO: glTF import finished in 0.14s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node kutu.952
+18:49:55 | INFO: glTF import finished in 0.07s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node kutu.331
+18:49:55 | INFO: glTF import finished in 0.00s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node kutu.495
+18:49:55 | INFO: glTF import finished in 0.01s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node torna.567
+18:49:55 | INFO: glTF import finished in 0.00s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node boru.373
+18:49:55 | INFO: glTF import finished in 0.00s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node halka
+18:49:55 | INFO: glTF import finished in 0.01s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node kutu.927
+18:49:55 | INFO: glTF import finished in 0.00s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node levha.124
+18:49:55 | INFO: glTF import finished in 0.01s
+18:49:55 | INFO: Data are loaded, start creating Blender stuff
+18:49:55 | INFO: Blender create Mesh node torna.592
+18:49:55 | INFO: glTF import finished in 0.02s
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+/root/is/blender/isikla.py:50: DeprecationWarning: 'Scene.compositing_node_group' is expected to be removed in Blender 6.0
+  g.links.new(n.outputs["Image"], d.inputs["Image"]); g.links.new(d.outputs[0], q.inputs[0]); s2.compositing_node_group = g
+03:17.884  render           | Saved: '/root/is/blender/buro/out/zemin_is0.exr.t.exr'
+ISIKLA buro zemin 0 sn 195 oidn 1 ort 4.231 p90 9.669 enb 83.2
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+07:14.892  render           | Saved: '/root/is/blender/buro/out/zemin_is1.exr.t.exr'
+ISIKLA buro zemin 1 sn 236 oidn 1 ort 0.5266 p90 1.391 enb 65.8
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+11:15.994  render           | Saved: '/root/is/blender/buro/out/zemin_is2.exr.t.exr'
+ISIKLA buro zemin 2 sn 239 oidn 2 ort 0.9073 p90 1.979 enb 61.6
+ISIKLA_BITTI buro 676

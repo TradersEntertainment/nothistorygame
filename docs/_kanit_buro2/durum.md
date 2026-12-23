@@ -1,5 +1,41 @@
 # BÜRO 2 — durum
 
+## BURADAN SÜRDÜR (duruş: 23 Aralık 19:15 UTC, `DUR.md`; dalda `DEVAM.md` görünmeden yeni iş yok)
+
+**Nerede kaldı.** Oyundaki paket (`assets/models/g/mekan_b1/buro`, 87 MB) hâlâ **tur 5**; tek fark `bureau.gd` içindeki yansıma payları (`OF_YANSI`, tur 6). **Tur 6 yarım:** modeller ve dokular pişti, yarım boy ışıkla görüldü (`kare/ara_tur6/`), tam boy ışık pişerken durduruldu.
+Biten tam boy ışık: `zemin` 0-1-2, `oda` 0-1, `mob` 0. Eksik: `oda` 2, `mob` 1-2, `esya`, `duvar`, `yer` ve küçük parçalar. Dokular, modeller, gölgeler ve biten ışıklar bu kez depoda: `docs/_ajan/blender/buro/ara/` (284 MB; iş bitince silinecek).
+`BURO2: BİTTİ` YAZILMADI: hiçbir kare kabul edilmedi, dondurulan kare yok.
+
+**Sıradaki üç adım**
+1. Kur ve ışığın kalanını pişir (tahmini 45 dk, 4 çekirdek; tur 5'in bütün ışığı 41 dk sürmüştü; paketi yazar ve kareleri çeker):
+   `bash docs/_ajan/blender/buro/geri_yukle.sh` sonra `/root/is/isik8.sh t3 > /root/is/isik8.log 2>&1` (biten satır `TAM_A_BITTI`). İki betik de boş kapta denenmedi.
+   Bak: `/root/is/dn/t3k` (kişisiz), ölçüm `venv/bin/python olc.py dn/t3k oyuncu giris pencere masa dolap geri`, klasör ≤ 95 MB, üçgen ≤ 515 bin. Kareleri `kare/tur6/` ve `kare/tur6/kisisiz/` altına koy.
+2. Çapalı kör set: `cd /root/is && venv/bin/python dn/korset.py kor12 t3k t2k` (`t2k` = tur 5'in kişisiz kareleri; kapta yoksa `kare/tur5/kisisiz/*.jpg` dosyalarını png olarak `dn/t2k/` içine koy). Eleştirmen iş akışı: `arac/hat/kor_elestiri_11.js` (içindeki `kor11` → `kor12`; iki taze eleştirmen). Puan: `dn/wfcoz.py kor12 <çıktı>`, `dn/kpuan.py kor12 a|b p1..p15`. Kural `KARAR_10.md`: iki sayılır oturumda ham ≥ 8 alan kare donar; yalnız ikisinin ortak yazdığı kusur düzeltilir.
+3. Oda bitince `wip/birlesik44`ün karakteriyle bir kez kişili çekim, ardından `GOZ_BURO_7.md`: koridor, bekleme salonu, çay ocağı. Başlangıcı aşağıda.
+
+**Kör puan tablosu** (oyuncu/giris/pencere/masa/dolap/geri). Tur 1-2 yarım boy, 3-5 tam boy ışık; 4-5 kişisiz kareler. Ara turların puanları aşağıdaki günlükte.
+
+| Tur | Eleştirmen A | Eleştirmen B | Oturum |
+|---|---|---|---|
+| 1 | 6,5/6,5/6,5/7/6/6 | 6,5/6,5/6,5/6,5/6/5,5 | çapasız, kabul sayılmaz |
+| 2 | 7/7/6,5/7/6,5/6 | 7/7/6,5/7/7/6 | çapasız |
+| 3 | 6,5/7/6,5/7/7/6 | 6,5/7/6/7/7/6 | çapasız |
+| 4 | 7,5/8/8/7/7,5/7,5 | 7,5/7/7,5/7,5/7/7,5 | çapalı, ikisi de sayılır |
+| 5 (kor11) | 8/8/8/8/8/8 | 8/8/8/8,25/7,75/7,75 | A SAYILMAZ (kayma farkı 1,0), B sayılır |
+| 6 | yok | yok | kör puana hiç gitmedi |
+
+Ana oturumun kişili gözü (`GOZ_BURO_6.md`, tur 5): oyuncu 8, masa 8, dolap 8.
+
+**Bilinen kusurlar.** Oyundaki tur 5 paketinde: lambri lekesiz ve düz, saat çevresi kalabalık, masa kakması yok (hepsi tur 6'da düzeldi, yalnız yarım boy ışıkta görüldü). Tur 6'da bakılacak: sümenin parlaklığı (tur 5'te 0,478, hedef 0,30-0,40), yarım boyda ortancalar hedefin biraz altında (oyuncu 0,060, geri 0,053), tavan köşeleri, kornişin temizliği. Saatin ibresi bilerek yok.
+
+**Koridor (GOZ_BURO_7), başlangıç.** Oyunda hiçbir şey değişmedi. Hazır olan: yedi "önce" karesi `kare/koridor_once/` (kişisiz) ve çekim testi `buro/kucuk/koridor_kare.gd` (`KUCUK=/root/is/kucuk_K SURE=560 ./kare.sh /root/is/dn/<ad> kisisiz=1`). Bugünkü çizim çağrısı / üçgen: kapi 1304 / 62 bin, koridor 950 / 36 bin, donus 648 / 240 bin, cay 320 / 86 bin, cay_ic 777 / 45 bin, bekleme 383 / 15 bin, bekleme_ic 677 / 240 bin.
+`buro/kor_kut.py`: 12 yinelenen malzeme karesi, 37 sn'de pişiyor (`kare/koridor_kut_onizleme.jpg`). `buro/kor.py`: yalnız yapı parçaları (lambri, duvar, oda ağzı, yıl kapısı, sarkıt, aplik, boru, bank, sandalye, saksı, daktilo); söz dizimi sağlam, **hiç çalıştırılmadı**, odaları kuran bölüm yazılmadı.
+Tasarım: `mekan_model.gd` ve `buro_model.gd`ye dokunmadan yeni `scripts/level/koridor_model.gd` + kendi gölgelendiricisi; malzeme adı `kütüphane|renk|pürüz`, renk köşe renginden, bölge başına bir ağ ve ışık atlası (koridor önü z 0…−20,3, arkası, bekleme, çay, depo…); hedef 100'den az çizim çağrısı. Yazılar, saatler, kişiler, çarpışma ve etkileşimler yerinde kalır, yalnız `Props` kutu ağları gizlenir. Oda bugün 416 bin üçgen ve 87 MB: koridora ≤ 184 bin üçgen ve ≤ 43 MB kalıyor. Sonraki dosyalar: `kor_derle.py`, `kor_isik.py`, `kor_paket.py`.
+
+**Not.** 089bc5f9 kaydının ileti sonunda bir model adı kaldı (kural dışı; geçmiş yeniden yazılmadı).
+
+---
+
 - 18:07 · Ortam kuruldu: Godot 4.4.1 + küçük proje (`docs/_ajan/blender/buro/kucuk/`, gerçek `Bureau` sınıfı, koridor boş). Bugünkü altı kare yeniden üretildi (`0_dogrulama/`): oda aynı; kişisiz bölgede eski karelere göre PSNR 32,6–35,3 dB (fark: JPG sıkıştırması ve pencerenin zamanla değişen manzarası). Üçgen 507–524 bin, çizim 32–72. Eleştirmen puanı henüz yok (başlangıç ort. 6). Hâlâ kötü olan: 1–12. maddelerin hepsi.
 - 18:37 · Modeller yeniden yazıldı (`ek.py`, `ek2.py`, `ek3.py`, `bmalz.py`, `desen2.py`; Cycles önizlemesinde bakıldı, daha pişmedi, oyunda görülmedi): kiriş + konsol, düz dar parke, biyeli düğmeli minder, kırlentler, kordonlu perde bağı, pnömatik istasyon, bankacı lambası, daktilo, sepet, büyüteç, askıda boş palto, şemsiyelik, mantar pano, telefon, damga askısı, evrak cebi, anahtarlık, şema, takvim, saat. Bez simülasyonu denendi, buruşuk çıktı, bırakıldı. Eleştirmen puanı yok.
 - KARAR · Duvar saati: madde 10 "akrep ve yelkovan görünür" diyor, ama seslendirilmiş iki replik (`D3_N_LOOK_CLOCK` "Akrep yok, yelkovan yok", `BUR_CLOCKKNOB` "Akrebi yelkovanı yok ama kadran dönüyor") tersini söylüyor. Gerçek ibre konmadı; kadranda ibrelerin solmamış açık izi görünüyor. İbre istenirse `ek3.py` `saat_()` içine eklenir ve iki replik değişir.
@@ -45,3 +81,4 @@
 - 18:14 UTC · Alacaların sebebi bulundu: boya ya da ışık değil, halının bulanık yansıması; tur 5'te yansıma payını (`OF_YANSI mob 2,6`) ben artırınca belirginleşmiş. Payı 1'e indiren deneme karesinde ön yüz temiz ceviz, pirinç yine canlı. Tur 6: yansıma payları, ortadan eşlemeli ceviz kaplama ve ince kakma, saatin batı duvarında tek başına odak olması, tavanda ılık-serin geçiş, lambride eskime, sümen havuzu, kapsül arkası
 - 18:40 UTC · Tur 6 dokuları pişti: masa aynalıkları ortadan eşlemeli ceviz ve 5 mm açık kakma (`bmalz.aynalik`, `ofis.ayna`), lambride tahta farkı/solma/dip kiri, kapsül arkasında iri levhalar, kapak çıtası ve kenar perçinleri, evrak cebi şemanın yanına (z 2,205 → 1,88; saat tek başına), halı karşıtlığı %12 az, yansıma payları (`OF_YANSI`) düşük. Yeni 'saat' lambası ve ılık tavan ağırlıkları; yarım boy ışık denemesi pişiyor
 - 18:50 UTC · Yarım boy ışıkla bakıldı (kişisiz): kızıl alacalar yok, ön yüz ceviz; tavan lambanın çevresinde ılık, pencere yanında pembe; saat duvarda tek. Düzeltilen: kakma 8 mm ve yumuşak kenar (uzakta kesikti), saat ışığı 3 kat, tavan köşeleri serine döndü, dolgu %15 fazla (ortanca 0,056–0,066 idi). Tam boy ışık 18:52'de başladı. Ana oturumun notları okundu (GOZ_BURO_6/7): tur 6 küçük kalıyor; oda bitince koridor, bekleme salonu ve çay ocağı bizim
+- 19:15 UTC · `DUR.md` okundu. Tam boy ışık (tur 6) kendi görev numarasıyla durduruldu; biten yönler, dokular, betikler ve koridor kaynakları depoya kondu. Koridorun yedi önce karesi çekilmişti (`kare/koridor_once/`). Sürdürme bilgisi bu dosyanın başında

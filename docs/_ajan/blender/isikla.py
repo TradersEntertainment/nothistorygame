@@ -5,6 +5,7 @@ import sys, time, os, math
 YER = sys.argv[1]; KOK = "/root/is/blender/" + YER
 sys.path.insert(0, KOK); sys.path[1:1] = ["/root/is/blender/sokak", "/root/is/blender/garaj"]
 import bpy, numpy as np
+if os.environ.get('GRUPLU') and sys.argv[2].split(',')[0] in ('cita','dosya','kapsul','kure') and not os.environ.get('HEPSI'): print('ATLANDI', sys.argv[2]); sys.exit()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.environ.get('GRUPLU') and os.environ.setdefault('HAM', '1')      # gruplar ağırlıksız pişer
 import isik
