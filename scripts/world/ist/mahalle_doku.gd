@@ -18,6 +18,7 @@ const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
 const SemtZemin := preload("res://scripts/world/ist/semt/semt_zemin.gd")
 const SemtYol := preload("res://scripts/world/ist/semt/semt_yol.gd")
+const SemtBitki := preload("res://scripts/world/ist/semt/semt_bitki.gd")
 var _semt_yol: Node3D = null         # sokak döşemesi (yalnız semt açıkken)
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
@@ -816,6 +817,7 @@ func _avlular_hesapla() -> void:
 				if not ag2.has(k2):
 					ag2[k2] = []
 				ag2[k2].append([tur, x])
+	var p9: Array = []                 # açık semtin ağaçları: P9 (semt_bitki.gd); gövde çarpışması aşağıda aynen kurulur
 	for k2: Vector2i in ag2:
 		LoadingScreen.nabiz("doku")
 		if not _duvar_cells.has(k2):
@@ -828,6 +830,9 @@ func _avlular_hesapla() -> void:
 		var cen := Vector3((k2.x + 0.5) * DUVAR_HUCRE, 0, (k2.y + 0.5) * DUVAR_HUCRE)
 		var mat: Material = null
 		for e: Array in ag2[k2]:
+			if SemtBitki.acik(Vector2((e[1] as Transform3D).origin.x, (e[1] as Transform3D).origin.z)):
+				p9.append(e)
+				continue
 			var m: Mesh = IstBitki.tree_mesh(String(e[0]), 1)
 			if m == null:
 				continue
@@ -836,15 +841,17 @@ func _avlular_hesapla() -> void:
 				if mat == null:
 					mat = m.surface_get_material(si)
 				st.append_from(m, si, Transform3D(x.basis, x.origin - cen))
+		if mat == null:
+			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
-		if mat:
-			mi.material_override = mat
+		mi.material_override = mat
 		mi.position = cen
 		mi.visibility_range_end = OGE_ORTA
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.set_meta("no_walk", true)
 		add_child(mi)
+	SemtBitki.diz(self, p9)
 	stats["avlu"] = n
 	stats["duvar_hucre"] = gruplar.size()
 	LoadingScreen.nabiz("avlu_gecit_once")
@@ -1227,6 +1234,8 @@ func _is_yap(job: Array) -> void:
 	var holder := Node3D.new()
 	holder.name = "Oge_%d_%d" % [ck.x, ck.y]
 	add_child(holder)
+	if SemtBitki.acik(Vector2((ck.x + 0.5) * OGE_HUCRE, (ck.y + 0.5) * OGE_HUCRE)):
+		SemtBitki.diz(holder, SemtBitki.ayikla(tmp, list, _yerel), lod)
 	if not list.is_empty():
 		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
