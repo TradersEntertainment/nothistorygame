@@ -1,0 +1,293 @@
+extends Node3D
+## G37 yan şerit sahnesi: her kişi kendi şeridinde (z boyunca) yürür/koşar/durur/döner/oturur; kişi başına iki kamera:
+##   tam  : yandan tam boy, ayak: yandan diz altı. İkisi de DÜNYAYA SABİT (yürüyüşte çekimin ortasına kurulur): basan taban karede
+##   yerinde kalmıyorsa kayıyordur. Kareler <kare>/<kip>_<model>/{tam,ayak}_<kk>.jpg; montaj tools/hareket37/serit43.py
+## xvfb-run godot --rendering-driver opengl3 --fixed-fps 60 --path . res://tests/_g37/serit43.tscn -- kare=<dizin> \
+##   modeller=nihat2,H:hikmet kip=yuru|kos|kalkis|durus|don|otur|kalk|dur|konus [hiz=1.3] [fps=15] [n=12] [aci=90] [egim=0]
+## Ayrıca her karede tabanın yere göre kayması ölçülür (KAY43): basan (yerden 1,2 cm'den alçak) taban noktasının dünyadaki hızı
+var _arg := {"modeller": "nihat2", "kip": "yuru", "hiz": "1.3", "fps": "15", "n": "12", "kare": "", "aci": "90", "egim": "0", "bas": "", "boy": "640x480"}
+var _k: Array = []
+var _t := 0.0
+var _f := 0
+var _al := 0
+var _adim := 4
+var _t0 := 3.6        # çekimin başı
+var _olay := 2.0      # hareketin başı
+var _w := 640
+var _h := 480
+var _bitti := false
+
+
+func _ready() -> void:
+	GameState.autotest = true
+	seed(7)
+	for a in OS.get_cmdline_user_args():
+		var p := a.split("=", true, 1)
+		if p.size() == 2:
+			_arg[p[0]] = p[1]
+	var b := str(_arg["boy"]).split("x")
+	_w = int(b[0])
+	_h = int(b[1])
+	_adim = maxi(1, roundi(60.0 / float(_arg["fps"])))
+	get_window().size = Vector2i(320, 180)
+	get_viewport().disable_3d = true      # yalnız alt kameralar çizilir
+	_dunya()
+	var ms: PackedStringArray = str(_arg["modeller"]).split(",")
+	var i := 0
+	for m in ms:
+		var s: Node3D
+		if m.begins_with("H:"):
+			s = Hikmet.new()
+		else:
+			s = Person.new({"coat": Color("6a5a4a")})
+			s.set_meta("gderi_model", m)
+			s.set_meta("no_chat", true)
+		s.name = m.replace(":", "_")
+		add_child(s)
+		var x := (i - (ms.size() - 1) * 0.5) * 3.0
+		s.position = Vector3(x, 0, 0)
+		_k.append({"ad": m.replace("H:", ""), "k": s, "x": x, "sub": [], "i": i, "son": {}, "kay": []})
+		i += 1
+	var kip := str(_arg["kip"])
+	match kip:
+		"yuru", "kos":
+			_t0 = _olay + 1.2
+		"kalkis", "don", "otur":
+			_t0 = _olay - 0.02
+		"kalk":
+			_t0 = _olay + 3.0 - 0.02
+		"durus":
+			_t0 = _olay + 1.6 - 0.27
+		_:
+			_t0 = 3.0
+	if str(_arg["bas"]) != "":
+		_t0 = float(_arg["bas"])
+
+
+func _dunya() -> void:
+	var zemin := StaticBody3D.new()
+	var kb := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(200, 1, 200)
+	kb.shape = bx
+	zemin.add_child(kb)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = bx.size
+	mi.mesh = bm
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	# Kaldırım taşı: 25 cm'lik taşlar, derz ve benek (basan ayağın yeri taşa göre okunur)
+	sh.code = """shader_type spatial; varying vec3 w;
+float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void vertex(){ w = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+void fragment(){ vec2 p = w.xz * 4.0; p.x += 0.5 * mod(floor(p.y), 2.0); vec2 c = floor(p); vec2 f = abs(fract(p) - 0.5);
+ float d = smoothstep(0.445, 0.485, max(f.x, f.y)); float t = h(c);
+ vec3 a = mix(vec3(0.42,0.38,0.32), vec3(0.55,0.51,0.45), t) * (0.8 + 0.4 * n(w.xz * 60.0));
+ ALBEDO = mix(a, vec3(0.16,0.14,0.12), d); ROUGHNESS = 1.0; }"""
+	mat.shader = sh
+	mi.material_override = mat
+	mi.layers = 1
+	zemin.add_child(mi)
+	var eg := deg_to_rad(float(_arg["egim"]))
+	zemin.rotation.x = eg
+	zemin.position = Vector3(0, -0.5 / cos(eg), 0)
+	add_child(zemin)
+	# Gündüz ordugâhının göğü ve ışığı (scripts/level/camp_day.gd); güneş kameranın arkasından yandan
+	var g := DirectionalLight3D.new()
+	g.rotation_degrees = Vector3(-46, 55, 0)
+	g.light_color = Color("ffe9c7")
+	g.light_energy = 1.25
+	g.shadow_enabled = true
+	g.directional_shadow_max_distance = 30.0
+	add_child(g)
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color("3a7fc4")
+	sm.sky_horizon_color = Color("c4dceb")
+	sm.ground_horizon_color = Color("cfc4aa")
+	sm.ground_bottom_color = Color("7a6a50")
+	sm.sky_energy_multiplier = 0.95
+	var e := Environment.new()
+	e.sky = Sky.new()
+	e.sky.sky_material = sm
+	e.background_mode = Environment.BG_SKY
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_exposure = 0.88
+	var we := WorldEnvironment.new()
+	we.environment = e
+	add_child(we)
+	var c := Camera3D.new()
+	add_child(c)
+	c.current = true
+	c.position = Vector3(0, 1.6, 5.0)
+
+
+func _y(z: float) -> float:
+	return -z * tan(deg_to_rad(float(_arg["egim"])))
+
+
+func _kamera_kur() -> void:
+	if str(_arg["kare"]) == "":
+		return
+	var h := float(_arg["hiz"])
+	var sure := (int(_arg["n"]) - 1) * _adim / 60.0
+	var kip := str(_arg["kip"])
+	for e: Dictionary in _k:
+		var s: Node3D = e["k"]
+		var bit := 2 + int(e["i"])
+		var yol := 0.0
+		if kip in ["yuru", "kos"]:
+			yol = h * sure
+		elif kip == "kalkis":
+			yol = h * (sure - 0.02)
+		elif kip == "durus":
+			yol = h * 0.27
+		var orta := s.position + Vector3(0, 0, yol * 0.5 - (0.1 if kip in ["yuru", "kos"] else 0.0))
+		if kip == "durus":
+			orta = s.position + Vector3(0, 0, yol * 0.6)
+		orta.y = _y(orta.z)
+		for ad in ["tam", "ayak"]:
+			var sv := SubViewport.new()
+			sv.size = Vector2i(_w, _h)
+			sv.msaa_3d = Viewport.MSAA_4X
+			sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			sv.world_3d = get_world_3d()
+			var kam := Camera3D.new()
+			sv.add_child(kam)
+			add_child(sv)
+			kam.cull_mask = 1 | (1 << bit)
+			kam.current = true
+			var en := yol + (1.35 if ad == "tam" else 1.0)
+			var bo := en * _h / _w
+			if ad == "tam":
+				bo = maxf(bo, 2.05)
+			else:
+				bo = maxf(bo, 0.75)
+			kam.fov = 22.0
+			var u := bo * 0.5 / tan(deg_to_rad(11.0))
+			kam.position = orta + Vector3(u, bo * 0.5 - (0.08 if ad == "tam" else 0.10) * bo + (0.35 if ad == "ayak" else 0.0), 0)
+			kam.look_at(orta + Vector3(0, bo * 0.5 - 0.10 * bo, 0), Vector3.UP)
+			(e["sub"] as Array).append([ad, sv, kam])
+
+
+func _katman(n: Node, bit: int) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).layers = 1 << bit
+	for c in n.get_children(true):
+		_katman(c, bit)
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	var kip := str(_arg["kip"])
+	var h := float(_arg["hiz"])
+	for e: Dictionary in _k:
+		var s: Node3D = e["k"]
+		if _t > _olay:
+			match kip:
+				"yuru", "kos", "kalkis":
+					s.position.z += h * dt
+				"durus":
+					if _t <= _olay + 1.6:
+						s.position.z += h * dt
+				"don":
+					if not e.has("dn"):
+						e["dn"] = true
+						s.rotation.y += deg_to_rad(float(_arg["aci"]))
+				"otur", "kalk":
+					var ot := str(_arg.get("is", "sit_ground")) if kip == "otur" or _t < _olay + 3.0 else ""
+					if str(s.get("activity")) != ot:
+						s.call("set_activity", ot)
+				"konus":
+					s.set("talking", true)
+		s.position.y = _y(s.position.z)
+		_olc(e, dt)
+	var z0 := 0.0
+	for e: Dictionary in _k:
+		z0 = (e["k"] as Node3D).position.z
+	get_viewport().get_camera_3d().position = Vector3(0, 1.6, z0 + 5.0)
+	if _bitti:
+		return
+	if _t >= _t0 and _al == 0 and _f == 0:
+		_kamera_kur()
+	if _t >= _t0:
+		if _f % _adim == 0 and _al < int(_arg["n"]):
+			var k := _al
+			_al += 1
+			if str(_arg["kare"]) != "":
+				for e: Dictionary in _k:
+					_katman(e["k"], 2 + int(e["i"]))
+					for sb in e["sub"]:
+						(sb[1] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+				await RenderingServer.frame_post_draw
+				for e: Dictionary in _k:
+					var d := "%s/%s_%s" % [_arg["kare"], kip, str(e["ad"])]
+					DirAccess.make_dir_recursive_absolute(d)
+					for sb in e["sub"]:
+						(sb[1] as SubViewport).get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [d, sb[0], k], 0.93)
+			if k == int(_arg["n"]) - 1:
+				_bitti = true
+				_yaz()
+				get_tree().quit()
+		_f += 1
+
+
+## Basan taban noktalarının dünyadaki kayması (çekim penceresinden önce de): yerden < 1,2 cm nokta iki ardışık karede yerdeyse
+## yatay hızı; kare başına en az kayan noktaya göre (yuvarlanan tabanda hep bir nokta yerindedir)
+func _olc(e: Dictionary, dt: float) -> void:
+	var g = (e["k"] as Node).get_node_or_null("GDeri")
+	if g == null or not g.giyili() or _t < _olay - 0.3 or dt <= 0.0:
+		return
+	var ga = g._ga
+	if ga == null:
+		return
+	for s in 2:
+		var p: Array = ga.taban_dunya(s)
+		if p.is_empty():
+			continue
+		var on: Array = (e["son"] as Dictionary).get(s, [])
+		e["son"][s] = p
+		if on.size() != p.size():
+			continue
+		var en := INF
+		var alt := INF
+		for i in p.size():
+			var a: Vector3 = p[i]
+			var b: Vector3 = on[i]
+			var yy := _y(a.z)
+			alt = minf(alt, a.y - yy)
+			if a.y - yy < 0.012 and b.y - _y(b.z) < 0.012:
+				en = minf(en, Vector2(a.x - b.x, a.z - b.z).length())
+		(e["kay"] as Array).append([_t, s, en if en < INF else -1.0, alt])
+		if str(_arg.get("iz", "")) == str(e["ad"]):
+			var kk: Vector3 = (g as Node).get_parent().global_position
+			var gk: Vector3 = g.govde_kok()
+			var on2: Vector3 = p[p.size() - 1]
+			print("IZ43 t=%.3f s=%d %s u=%.2f v=%.2f hz=%.2f fa=%.2f kay=%5.2f alt=%5.1f top=%6.1f/%5.1f uc=%6.1f/%5.1f bas=%d piv=%d sal=%.2f ek=%.2f kop=%5.1f pel=%5.1f gvd=%5.1f" % [_t, s, g._anim, g.ap.current_animation_position / maxf(g.ap.current_animation_length, 0.01), g._v34, g.ap.speed_scale, g._f_adim,
+				(en if en < INF else -0.01) * 100.0, alt * 100.0, ((p[0] as Vector3).z - gk.z) * 100.0, (p[0] as Vector3).y * 100.0, (on2.z - gk.z) * 100.0, on2.y * 100.0, int(ga.bas[s]), int(ga.piv[s]), float(ga.sal_u[s]), float(ga.ek_u[s]),
+				((ga.hedef[s] as Vector3).z - gk.z) * 100.0, ga.pel * 100.0, (gk.z - kk.z) * 100.0])
+
+
+func _yaz() -> void:
+	for e: Dictionary in _k:
+		var top := 0.0
+		var enk := 0.0
+		var hiz := 0.0
+		var gom := 0.0
+		var ucan := 0
+		var a: Array = e["kay"]
+		var yer := {}
+		for r: Array in a:
+			if float(r[2]) >= 0.0:
+				top += float(r[2])
+				enk = maxf(enk, float(r[2]))
+				hiz = maxf(hiz, float(r[2]) * 60.0)
+			gom = minf(gom, float(r[3]))
+			yer[r[0]] = minf(float(yer.get(r[0], INF)), float(r[3]))
+		for t in yer:
+			if float(yer[t]) > 0.02:
+				ucan += 1
+		print("KAY43 %-18s %-7s toplam=%.1fcm enk=%.2fcm/kare gomuk=%.1fcm ikiayakhavada=%d kare=%d" % [e["ad"], _arg["kip"], top * 100.0, enk * 100.0, -gom * 100.0, ucan, yer.size()])
