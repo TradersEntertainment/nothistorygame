@@ -1598,4 +1598,4 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
   betiğin tamamı yüklenmez. Testler projeyi klasörden koştuğu için geçiyordu.
 - **Kural:** `scripts/` ve `scenes/` içinde `tests/`, `tools/`, `docs/`, `installer/` altına `preload` ya da `extends` yok;
   sonda gerekiyorsa `if ResourceLoader.exists(yol): load(yol)...`. `tests/check_export_refs.py` artık bunu yakalar.
-- **Paket denemesi:** yayın işi, paketlenmiş oyunda bu beş bölümü de açar (yalnız 1. bölüm yetmiyordu).
+- **Paket denemesi:** yayın işi, paketlenmiş oyunda bu beş bölümü de sonuna dek oynatır (yalnız 1. bölüm yetmiyordu).
