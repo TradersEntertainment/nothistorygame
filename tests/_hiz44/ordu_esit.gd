@@ -2,13 +2,17 @@ extends Node3D
 ## HIZ 44: ordugâh öğelerinin kurulumu aynı mı ve ne kadar sürüyor. Plandaki kanat öğeleri lod 1 ve 0 olarak kurulur; her
 ## birinin düğüm ağacı (dönüşümler, ağ köşeleri, çoklu ağ örnekleri, çarpışmalar) özetlenir: ORDUESIT satırları iki ağaçta
 ## karşılaştırılır (süre alanı hariç).
-## godot --headless --path . res://tests/_hiz44/ordu_esit.tscn -- [her=3]
+## kisisiz=1: kişi ağları (kisi_*) özetlenmez. Onlar Crowd önbelleğinden gelir; anahtarı person/rig/g_deri/kavrama özetidir,
+## o betiklere dokunulunca (yorum bile) yeniden pişer ve pişen pozun fazı nesne kimliğinden türer.
+## godot --headless --path . res://tests/_hiz44/ordu_esit.tscn -- [her=3] [kisisiz=1]
+var _kisisiz := false
 
 func _ready() -> void:
 	var her := 1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("her="):
 			her = int(a.substr(4))
+		_kisisiz = _kisisiz or a == "kisisiz=1"
 	var y := IstOrdugahYonetici.new()
 	add_child(y)
 	y.set_process(false)
@@ -39,6 +43,8 @@ func _ready() -> void:
 
 
 func _ozet(n: Node, s: int) -> int:
+	if _kisisiz and String(n.name).begins_with("kisi_"):
+		return s
 	s = hash([s, n.get_class()])
 	if n is Node3D:
 		s = hash([s, (n as Node3D).transform, (n as Node3D).visible])

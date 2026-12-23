@@ -28,6 +28,7 @@ var uzak_ms := 0
 
 
 func kur(plan: Array) -> void:
+	add_to_group("kurulum_akisi")
 	# yeniden kurulum (IstBaglama._temizle öğe listesini süzüp yeniden çağırır): eski hücre ağları kalkar
 	for h: Dictionary in hucreler:
 		if is_instance_valid(h["mi"]):
@@ -190,6 +191,19 @@ func _process(delta: float) -> void:
 	while not kuyruk.is_empty() and Time.get_ticks_usec() - t0 < butce_us:
 		var q: Array = kuyruk.pop_front()
 		_kur_item(q[0], q[1])
+
+
+## HIZ 44: kameranın şimdiki yerinde gereken bütün yakın katmanlar hemen kurulur (yükleme perdesi kapanmadan). Akışta tek öğe
+## bölünemez: oyun açıldıktan sonra kare başına bir öğe 0,1-0,9 sn takılıyordu (13 şehir, ~40 öğe arka arkaya)
+func akis_bitir() -> void:
+	for tur in 40:
+		_planla()
+		if kuyruk.is_empty():
+			return
+		while not kuyruk.is_empty():
+			LoadingScreen.nabiz("ordugah")
+			var q: Array = kuyruk.pop_front()
+			_kur_item(q[0], q[1])
 
 
 func _planla() -> void:
