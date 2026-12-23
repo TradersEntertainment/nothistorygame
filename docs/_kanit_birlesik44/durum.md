@@ -35,6 +35,23 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Birleşmenin kendi tuzağı: `_etek_skin` anahtarı yalnız model ve ağ adıydı, dirsek ve yen kemikleri bağ sayısını değiştiriyor · bağ sayısı anahtara eklendi
 - **Model verisi (`assets/models/g/kadro/kumas/`) o dalda henüz yok**: veri gelene kadar kod etkisiz (kapı kendiliğinden kapalı) · PARSECHECK PASS 414, ortak 6
 
+### agiz43, ikinci alış (83d3760f, 15:26)
+- `g_deri_yuz_yama.gd yaz` · onarım çağıranın dizisine yazmıyor (susan kişide "değişmediyse yazma" kapısı), ekip u/ü'nün içini ve uzak dudak çizgisini ayarladı · ikisi de: yeni ayarlar, dudak dolgunluğu ayrı değişkende
+- `fatih.glb` · yine gövde kol ekibinden, yüz ağızdan (`yuz_tasi.py`)
+- **Gölge önbelleğinin anahtarı tek** (`B44_not_ao.md`) · ekibin elle üretilen `IZ` listesi, `iz.py` ve `yama.py`'deki yazımı kaldırıldı · `kisi_ao` anahtarına ağın kendi imzası giriyor (`_etek_agirlik`'in anahtarı: `_glb_imza` + etek, yen, omuz, kumaş, yama geçişleri), yani yalnız model dosyası değil ağı değiştiren her geçiş de eski gölgeyi geçersiz kılar · ekibin kesim halkası düzeltmesi (`ao_esle`: yama halkası gövdenin örtmesini alır) duruyor
+- `kadro_katalog.json` · 18 modelin `bayt`'ı yeniden yazıldı
+
+### durus43, sekizinci paket (139a51a5, 14:42)
+- `g_ayak.gd` durunca havadaki ayak · onarım (DURIN) ayağı indiği yere basıyor, ekip (INERAYAK) yayı ve süreyi kalan yükseklik ile yoldan buluyor · ikisi de: iniş yeri DURIN'den, yay ve süre INERAYAK'tan; tek süre değişkeni (`adim_t`), DURIN'in kendi süresi yalnız INERAYAK kapalıyken
+- `g_ayak.gd _dur` adımın başladığı poz · onarım eriminden çıkmış ayağı (ADIMGOR), ekip bekleyen arka ayağı (BEKLE) göründüğü pozdan kaldırıyor · iki koşul birlikte
+- `g_ayak.gd _yuru` bırakılan ayak · ekip parmak ucunu çizilecek yana dönüşle buluyor (TOPUKGEC), onarım farkı baştan söndürüyor (SAVUR) · ikisi de
+- `g_deri.gd _ayak34_hazir_ic` · onarım dayanak pozunu duruşun ağırlığıyla karıştırıyor (DURGEC), ekip eğilmede gövde kaymasını düşüyor · ikisi de
+- `g_deri.gd g37_anahtar` · dokuz yeni ad (ADIMTOPUK, AGIRLIK, BEKLE, TOPUKGEC, INERAYAK, ADIMBOY, KIRPHEP, KALKADIM, KOSINIS) · birleşim
+- `tests/_g37/serit43.gd` · iki tarafın yeni sahneleri · ikisi de
+
+### kolel43, ikinci alış (959328e3, 14:37)
+- `g_deri.gd g37_anahtar` · üç yeni ad (TEMAS, SANDIKALT, DAVUL) · birleşim (98 ad)
+
 ## İş 5: bilinen açıklar
 
 ### 5.3 duraklatma (kapandı)
@@ -99,6 +116,18 @@ UTC saat · ne bitti · sayı · ne kaldı
 
 - 15:14 · yürüyüş ve omuz düzeltmeleriyle (149dd2fc): 26, 20, 20:hit, 12:nihat, 13:city, 3, 37o, 23, 10a, 31o, 43o · hepsi PASS, SCRIPT ERROR 0, denetim 0
 - 15:27 · diz düzeltmesi ve kumaş koduyla (8a5c348b sonrası): 12:nihat, 3, 37o, 10a, 22, 28o, 31o, 39o, 43o, 20, 13:city, 26 · hepsi PASS, SCRIPT ERROR 0, denetim 0
+
+### İkinci alış (agiz43 83d3760f + durus43 139a51a5 + kolel43 959328e3) sonrası
+- **Sessiz çakışma** (git göstermedi, PARSECHECK yakaladı): `Yama.gunduz` artık sayı alıyor · `g_deri_yuz.gd` kapısı `Yama.ortam(_yama) * 0.02` ile ölçer; yanak gölgesi eşlemesi konuşmayan kişide de çalışsın diye `_yama_adim`'dan çağrılır
+- **Yerde kayan ayak, kökü benim `SAVUR` düzeltmem** · farkın sönüşü bırakılıştan 0,05 sn sonra başlıyor, parmak daha yerdeyken ayak sürükleniyordu · artık çizilen tabanın yerden yüksekliğiyle (1,2–3 cm) başlar; döngü basışta derken erimden çıkan ayak da havadaki payını alır
+  - Ölçü (`serit43`, 10 yürüyüş/dönüş/koşu/durma kipi × 6 kişi, toplam / en çok cm/kare ortalaması): 4,83 / 1,87 → **1,27 / 0,55** (durus43'ün kendi ağacı 1,41 / 0,53) · salınımın en hızlı anı 4–5 m/sn (kapalıyken 5–7): fırlama geri gelmedi
+  - Kalan: 140° dönüp yürürken Fatih 6,9 / 2,8 ve Urban 6,8 / 5,2 (ekip ağacında 4,2 / 1,7 ve 2,0 / 0,7): ayağın kalkışında tek kare
+- **37o halatçıları** · ipi bırakan ya da yeni varan azap kolu inmeden yeniden uzanınca iki geçiş üst üste biniyor, gövde asılırken eller 25–60 cm geride kalıyordu (düşük kare hızında KAVRAMAAUDIT 4 satır; normalde de 2 kare) · kol önce iner, sonra uzanır (`HALAT_DUR`) · 7 kare/sn'de ve normal hızda 0
+- **17 şehzade** · koltuk altındaki kitaba el 0,2 sn geç geliyordu (benim `BKIS` geçişim) · kolun taşıdığı eşyada geçiş yok
+- KAVRAMAAUDIT'e dokunulmadı: "yolda olan el ölçülmesin" denendi, denetim gevşetmek olacağı için bırakıldı
+- Fatih konuşurken toplanma adımında ayağı 14,6°/kare dönüyor · durus43'ün `ADIMTOPUK`'u (topuk 61° kalkıkken adım), onların ağacında da aynı; eğri pürüzsüz, dokunulmadı
+- 16:47 · PARSECHECK `PASS scripts=414 ortak=6` · ayak_kayma 0 · klip_dongu 0 (158) · el_esya 0 (136)
+- Bölümler, SAVUR düzeltmesinden önce: 2, 4, 5, 8y, 10a, 10b, 10g, 22, 29, 30o, 31o, 32o, 33o, 34o, 17o, 18 · sonra: 3, 10a, 12:nihat, 13:city, 17, 26, 28o, 33o, 37o · hepsi PASS, SCRIPT ERROR 0, denetim 0 (17 ve 37o yukarıdaki iki düzeltmeden sonra)
 
 ## İş 1 (onarımın bölüm testleri)
 - 23 koşunun 23'ü temiz (PASS, SCRIPT ERROR 0, denetim 0): 3, 10a, 12:nihat, 13:city, 17, 20, 21o, 22, 23, 26, 26:hold, 26:hold_lose, 26o, 26o:lose, 28o, 31o, 31o:late, 32o, 36b, 37o, 39o, 39o:late, 43o

@@ -50,8 +50,14 @@ def olc_yeni(e, y, coz, ad, **k):
     a = olc.yukle(e, ad); olc.hazirla(a)
     r0 = olc.ozet(a, olc.olc(a, **k))
     b = Model(y, ad)
+    # kemikler ada göre eşlenir: ek kemiklerin (etek baldırı, pelerin) sırası oyunda başka olabilir; hiç kurulmamışsa taşıdığı köşe de yoktur
+    yok = [q for q in b.kemik if q not in a.kemik]; assert not yok, (ad, yok)
+    es = np.array([a.kemik.index(q) for q in b.kemik]); b.J = es[b.J]
+    MW = a.MW[:1].repeat(len(b.kare), 0) * 0; M = np.zeros((len(b.kare),) + a.M.shape[1:]); MW[:, es] = b.MW; M[:, es] = b.M
     J, W, V, geri, atik, h = yeni_ag(a, b, coz)
-    a.MW, a.M, a.kok, a.kare = b.MW, b.M, b.kok, b.kare
+    if sorted(set(a.kemik) - set(b.kemik)) and yogun(a, J, W)[:, [i for i, q in enumerate(a.kemik) if q not in b.kemik]].max() > 0.01:
+        h.append("kemik eksik")
+    a.MW, a.M, a.kok, a.kare = MW, M, b.kok, b.kare
     olc.siluet(a)
     return a, r0, olc.ozet(a, olc.olc(a, None, J, W, V=V, atik=atik, geri=geri, **k)), h
 

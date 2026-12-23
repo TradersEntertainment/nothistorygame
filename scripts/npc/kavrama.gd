@@ -103,6 +103,7 @@ const TABLO := {
 	"kalem": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.005, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
 	"rulo": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.041, "sec": "yakin", "boy": 0.45, "gercek": 0.45},
 	"sise": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.026, "sec": "yakin", "boy": 0.12, "gercek": 0.12},
+	"sise_boyun": {"tur": "guc", "eksen": Vector3.UP, "a": -0.02, "b": 0.02, "r": 0.016, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
 	"durbun": {"tur": "guc", "eksen": Vector3.UP, "a": -0.02, "b": 0.02, "r": 0.023, "sec": "yakin", "boy": 0.34, "gercek": 0.34},
 	"lamba": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.02, "sec": "yakin", "boy": 0.36, "gercek": 0.36},
 	"ampul": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.017, "sec": "yakin", "boy": 0.18, "gercek": 0.18},

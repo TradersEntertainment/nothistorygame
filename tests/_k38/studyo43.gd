@@ -92,6 +92,7 @@ func _cek(kisi: String, kur: String, hiz: float, kam: Camera3D) -> void:
 				for j: Array in p.rig._jplan:
 					if j.size() > 4:
 						j[4] = int(_arg("bicim"))
+			_davul_an(p, i)
 			await get_tree().process_frame
 		if _arg("ol") != "":
 			_olc(p, i)
@@ -118,11 +119,11 @@ func _cek(kisi: String, kur: String, hiz: float, kam: Camera3D) -> void:
 			var yan := p.global_basis.x
 			kam.global_position = p.global_position + (on * cos(y) + yan * sin(y)) * uzak + Vector3(0, float(_arg("goz", "1.45")), 0)
 			kam.look_at(p.global_position + Vector3(0, float(_arg("bak", "1.05")), 0))
-			if _arg("el") != "":      # el=l|r: kamera o ele bakar (uzak: elden uzaklık)
+			if _arg("el") != "":      # el=l|r: kamera o ele bakar (uzak: elden uzaklık); dir=1: dirseğe
 				var gd = p.get_node("GDeri")
 				for z: Dictionary in gd._zincir:
 					if z["tur"] == "kol" and z["yan"] == _arg("el"):
-						var h: Vector3 = (gd.skel.global_transform * gd.skel.get_bone_global_pose(z["kem"][2])).origin + Vector3(0, 0.05, 0)
+						var h: Vector3 = (gd.skel.global_transform * gd.skel.get_bone_global_pose(z["kem"][1 if _arg("dir") != "" else 2])).origin + Vector3(0, 0.05, 0)
 						kam.global_position = h + (on * cos(y) + yan * sin(y)) * uzak + Vector3(0, 0.1, 0)
 						kam.look_at(h)
 			await RenderingServer.frame_post_draw
@@ -141,6 +142,16 @@ func _cek(kisi: String, kur: String, hiz: float, kam: Camera3D) -> void:
 	_mh = null
 	p.queue_free()
 	await get_tree().process_frame
+
+## davul_t=0,0.3,0.5: davulcunun çevrimde donacağı anlar (kare başına bir)
+func _davul_an(p: Person, i: int) -> void:
+	var an := _arg("davul_t").split(",", false)
+	if an.is_empty():
+		return
+	for d in p.get_children():
+		if d is DrumBeat:
+			(d as DrumBeat)._t = fposmod(float(an[i % an.size()]) - get_process_delta_time(), DrumBeat.CYCLE)
+
 
 func _olc(p: Person, i: int) -> void:
 	var gd = p.get_node_or_null("GDeri")
@@ -201,6 +212,13 @@ func _kur(p: Person, kur: String) -> void:
 		"form", "formoku":      # gösterilen / okunan form (12 Nihat, 43o Fatih)
 			p.rig.hold_item(Handover.form_model(), kur == "formoku", false)
 			p.talking = kur == "formoku"
+		"sise":       # 33o: Cenevizlinin uzattığı şarap
+			var sis := Node3D.new()
+			EsyaModel.k38_el(sis, "sarap_sisesi")
+			sis.set_meta("esya_tur", "sise_boyun")
+			p.rig.hold_item(sis, false, false)
+		"davul":
+			DrumBeat.attach(p, Color("c8a070"), false)
 		"earth", "basket", "sack", "barrel", "plank", "crate", "tray":
 			p.carry(kur)
 		_:

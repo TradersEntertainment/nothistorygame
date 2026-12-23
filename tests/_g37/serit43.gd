@@ -46,6 +46,7 @@ func _ready() -> void:
 		add_child(s)
 		var x := (i - (ms.size() - 1) * 0.5) * 3.0
 		s.position = Vector3(x, 0, 0)
+		s.rotation.y = deg_to_rad(float(_arg.get("bak", 0.0)))      # eğimli zeminde bakış yönü
 		if str(_arg["kip"]) == "devriye":
 			s.rotation.y = PI * 0.5
 		if str(_arg.get("silah", "")) != "" and s.has_method("equip"):
@@ -193,6 +194,9 @@ func _egil(e: Dictionary, s: Node3D) -> void:
 		return
 	e["eg"] = true
 	var emo := str(_arg.get("emo", "koy"))
+	if emo == "ver":      # sahne betiğinin eğdirmesi (Rig.egil): eg=açı (eksi: geriye), g=giriş c=çıkış süresi
+		(s.get("rig") as Rig).egil(float(_arg.get("eg", 0.18)), float(_arg.get("g", 0.6)), float(_arg.get("c", 0.6)))
+		return
 	if emo != "koy":
 		s.call("emote", emo)
 		return
@@ -242,6 +246,16 @@ func _process(dt: float) -> void:
 						s.position.z += h * dt
 					elif _arg.has("soz"):      # durduğu karede konuşmaya başlar
 						s.set("talking", true)
+				"yavasla":      # koşudan yürüyüşe iner, sonra durur (v1: yürüyüş hızı)
+					if _t <= _olay + 1.2:
+						s.position.z += h * dt
+					elif _t <= _olay + 1.2 + float(_arg.get("ys", 0.6)):
+						s.position.z += float(_arg.get("v1", 1.3)) * dt
+				"donyuru":      # durduğu yerde döner, aynı karede yeni yöne yürür
+					if not e.has("dn"):
+						e["dn"] = true
+						s.rotation.y += deg_to_rad(float(_arg["aci"]))
+					s.position += s.basis.z * h * dt
 				"devriye":      # nöbetçinin yer değiştirmesi (spear_loop): düz tween, yola dönüş, varınca eski yönüne dönüş
 					var ds := float(_arg.get("dsure", 0.9))
 					if _t <= _olay + ds:
@@ -275,6 +289,19 @@ func _process(dt: float) -> void:
 						s.call("set_activity", ot)
 				"konus":
 					s.set("talking", true)
+				"calis":      # ayakta iş (is=hammer alet=hammer): el hareketine bacağın yanıtı
+					if not e.has("ci"):
+						e["ci"] = true
+						# 20'nin işçisi gibi: önünde kazık ya da kütük (WallFight.is_yeri), tokmak/balta onun üstüne iner
+						var al := str(_arg.get("alet", "mallet"))
+						s.call("give_tool", al, {"sap_aci": WallFight.TOKMAK_SAP if al == "mallet" else WallFight.BALTA_SAP, "sap_don": WallFight.SAP_DON})
+						s.call("set_activity", str(_arg.get("is", "hammer")))
+						var iy: Node3D = WallFight.is_yeri(al)
+						add_child(iy)
+						iy.transform = s.transform
+						for c: Node3D in iy.get_children():
+							c.position.y += _y((iy.transform * Vector3(c.position.x, 0, c.position.z)).z) - iy.position.y
+						s.call("is_hedefi", s.global_transform * WallFight.is_ustu(iy))
 				"egil":
 					_egil(e, s)
 				"duregil":      # yürürken durur, aynı karede öne eğilir (tepsi koyma, selam)
@@ -392,8 +419,57 @@ func _olc(e: Dictionary, dt: float) -> void:
 		(e.get_or_add("bas", []) as Array).append(rad_to_deg(asin(clampf(f.y, -1.0, 1.0))))
 		var gv := sk.get_bone_global_pose(sk.find_bone("NeckTwist01")).origin - sk.get_bone_global_pose(sk.find_bone("Hip")).origin
 		(e.get_or_add("gvd", []) as Array).append(rad_to_deg(atan2(gv.dot(g._dik_on), gv.y)))
+	# Yerinde adımda (kip 1, bir ayak havada) kalçanın basan bileğin 3,5 cm önüne yatay uzaklığı: ağırlık ayağın üstünde mi
+	if ga.kip == 1 and (float(ga.adim[0]) >= 0.0) != (float(ga.adim[1]) >= 0.0):
+		var bs := 1 if float(ga.adim[0]) >= 0.0 else 0
+		var tb: Array = ga.taban_dunya(bs)
+		if not tb.is_empty():
+			var ort: Vector3 = ((tb[0] as Vector3) + (tb[tb.size() - 1] as Vector3)) * 0.5
+			var kl: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hip")).origin
+			if str(_arg.get("iz2", "")) == str(e["ad"]):      # adım ve ağırlık izi (cm, dünya)
+				var by: Vector3 = ga.hedef_w(bs) * 100.0
+				print("AG43 t=%.3f basan=%d u=%.2f/%.2f kalca=(%.1f %.1f) bilek=(%.1f %.1f) taban=(%.1f %.1f) kay=(%.1f %.1f) don=%.2f yon=%.2f" % [_t, bs, ga.adim[0], ga.adim[1],
+					kl.x * 100.0, kl.z * 100.0, by.x, by.z, ort.x * 100.0, ort.z * 100.0, g._adim_yuk_v.x * 100.0, g._adim_yuk_v.z * 100.0, g.don_kalan(), g.rig.body.global_rotation.y])
+			var hb: Vector3 = ga.hedef_w(bs)
+			var ko: Vector3 = Vector3(ort.x - hb.x, 0.0, ort.z - hb.z).normalized() * 0.035      # ağırlık bileğin 3,5 cm önünden iner
+			(e.get_or_add("agr", []) as Array).append(Vector2(kl.x - hb.x - ko.x, kl.z - hb.z - ko.z).length() * 100.0)
+			var bz: Vector3 = g.rig.body.global_basis.z
+			e["geri"] = minf(float(e.get("geri", 99.0)), (kl - hb - ko).dot(Vector3(bz.x, 0.0, bz.z).normalized()) * 100.0)
+	if str(_arg["kip"]) in ["calis", "dur"] and str(_arg.get("iz", "")) == str(e["ad"]):
+		var kl3: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hip")).origin - (e["k"] as Node3D).global_position
+		var el3: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("R_Hand")).origin - (e["k"] as Node3D).global_position
+		var dz := []
+		for y3: String in ["R_", "L_"]:
+			var a3 := sk.get_bone_global_pose(sk.find_bone(y3 + "Thigh")).origin
+			var b3 := sk.get_bone_global_pose(sk.find_bone(y3 + "Calf")).origin
+			var c3 := sk.get_bone_global_pose(sk.find_bone(y3 + "Foot")).origin
+			dz.append(snappedf(rad_to_deg((b3 - a3).angle_to(c3 - b3)), 0.1))
+		var ta := []
+		for y4: String in ["R_", "L_"]:
+			ta.append((sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y4 + "Thigh")).origin * 100.0).snapped(Vector3.ONE * 0.1))
+			ta.append((sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y4 + "Foot")).origin * 100.0).snapped(Vector3.ONE * 0.1))
+		print("CAL43 t=%.3f kalca=%s el=%s diz=%s neden=%s kip=%d w2=%.2f egim=%.2f diz_h=%s pel=%.3f dpel=%s kemik=%s hedef=%s boy=%s" % [_t, str((kl3 * 100.0).snapped(Vector3.ONE * 0.1)), str((el3 * 100.0).snapped(Vector3.ONE * 0.1)), str(dz), g._bacak_neden, ga.kip, g._w2, g.rig.body.rotation.x, ga.diz_h, ga.pel, ga.dbg_pel, ta, [(ga.hedef_w(0) * 100.0).snapped(Vector3.ONE * 0.1), (ga.hedef_w(1) * 100.0).snapped(Vector3.ONE * 0.1)], ga.boy])
+	# Parmak ucunda asılı kalma: yere değen TEK ayağın topuğu > 5 cm kalkık ve kalça bileği daha 8 cm geçmemiş (sn);
+	# iki topuk birden kalkık: bir ayak yerde, ikisinin de topuğu > 5 cm ve öbürünün ucu < 5 cm (sn)
+	var tp: Array = [ga.taban_dunya(0), ga.taban_dunya(1)]
+	if _t > _olay and not (tp[0] as Array).is_empty() and not (tp[1] as Array).is_empty():
+		var alc := [INF, INF]
+		var topu := [0.0, 0.0]
+		for s in 2:
+			for v: Vector3 in tp[s]:
+				alc[s] = minf(alc[s], v.y - _y(v.z))
+			topu[s] = (tp[s][0] as Vector3).y - _y((tp[s][0] as Vector3).z)
+		var kl2: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hip")).origin
+		var vz: Vector3 = Vector3(ga.vel.x, 0.0, ga.vel.z)
+		var ybas: Vector3 = (g.rig.body.global_basis.z as Vector3) if vz.length() < 0.15 else vz
+		ybas = Vector3(ybas.x, 0.0, ybas.z).normalized()
+		for s in 2:
+			if alc[s] < 0.012 and alc[1 - s] > 0.012 and topu[s] > 0.05 and (kl2 - (ga.hedef_w(s) as Vector3)).dot(ybas) < 0.08:
+				e["uc_sn"] = float(e.get("uc_sn", 0.0)) + dt
+		if minf(alc[0], alc[1]) < 0.012 and maxf(alc[0], alc[1]) < 0.05 and minf(topu[0], topu[1]) > 0.05:
+			e["ikitop"] = float(e.get("ikitop", 0.0)) + dt
 	for s in 2:
-		var p: Array = ga.taban_dunya(s)
+		var p: Array = tp[s]
 		if p.is_empty():
 			continue
 		var on: Array = (e["son"] as Dictionary).get(s, [])
@@ -414,9 +490,10 @@ func _olc(e: Dictionary, dt: float) -> void:
 			var kk: Vector3 = (g as Node).get_parent().global_position
 			var gk: Vector3 = g.govde_kok()
 			var on2: Vector3 = p[p.size() - 1]
-			print("IZ43 t=%.3f s=%d %s u=%.2f v=%.2f hz=%.2f fa=%.2f kay=%5.2f alt=%5.1f top=%6.1f/%5.1f uc=%6.1f/%5.1f bas=%d piv=%d sal=%.2f ek=%.2f kop=%5.1f pel=%5.1f gvd=%5.1f" % [_t, s, g._anim, g.ap.current_animation_position / maxf(g.ap.current_animation_length, 0.01), g._v34, g.ap.speed_scale, g._f_adim,
+			print("IZ43 t=%.3f s=%d %s u=%.2f v=%.2f hz=%.2f fa=%.2f kay=%5.2f alt=%5.1f top=%6.1f/%5.1f uc=%6.1f/%5.1f bas=%d piv=%d sal=%.2f ek=%.2f kop=%5.1f pel=%5.1f gvd=%5.1f tf=%.2f eg=%.2f gec=%.1f" % [_t, s, g._anim, g.ap.current_animation_position / maxf(g.ap.current_animation_length, 0.01), g._v34, g.ap.speed_scale, g._f_adim,
 				(en if en < INF else -0.01) * 100.0, alt * 100.0, ((p[0] as Vector3).z - gk.z) * 100.0, (p[0] as Vector3).y * 100.0, (on2.z - gk.z) * 100.0, on2.y * 100.0, int(ga.bas[s]), int(ga.piv[s]), float(ga.sal_u[s]), float(ga.ek_u[s]),
-				((ga.hedef[s] as Vector3).z - gk.z) * 100.0, ga.pel * 100.0, (gk.z - kk.z) * 100.0])
+				((ga.hedef[s] as Vector3).z - gk.z) * 100.0, ga.pel * 100.0, (gk.z - kk.z) * 100.0,
+				float(ga._tf_son[s]), _egim_cizim(ga, s), ((ga._pt * ga._kc as Vector3) - (ga.hedef_w(s) as Vector3)).z * 100.0 if ga._kc != Vector3.INF else 0.0])
 
 
 func _yaz() -> void:
@@ -457,8 +534,13 @@ func _yaz() -> void:
 				for x: float in o3:
 					tp += x
 				dg += " %s=%.0f" % [ol2, tp / maxf(o3.size(), 1.0)]
+			if e.has("agr"):
+				var ag: Array = e["agr"]
+				ag.sort()
+				dg += " agr=%.0f/%.0f geri=%.0f" % [ag[ag.size() / 2], ag[ag.size() - 1], e["geri"]]
 			if e.has("uy"):
 				dg += " uyluk=%.0f@%.2f" % [e["uy"][0], e["uy"][1]]
+			dg += " uc=%.2f ikitop=%.2f" % [e.get("uc_sn", 0.0), e.get("ikitop", 0.0)]
 			dg += " cift=%%%d hic=%%%d" % [100 * ds[2] / maxi(dst.size(), 1), 100 * ds[0] / maxi(dst.size(), 1)]
 			dg += " vy=%.2f vk=%.2f klip=%s hz=%.2f fa=%.2f" % [gd._v_walk * ol, gd._v_run * ol, gd._anim, gd.ap.speed_scale, gd._f_adim]
 			for an: String in ["walk", "run"]:
@@ -469,3 +551,10 @@ func _yaz() -> void:
 						var mk: PackedByteArray = gd._hip_ort.get("@basma_%s_%d" % [an, z["kem"][2]], PackedByteArray())
 						dg += "/" + str(Array(mk)).replace(", ", "").replace("[", "").replace("]", "")
 		print("KAY43 %-18s %-7s toplam=%.1fcm enk=%.2fcm/kare gomuk=%.1fcm ikiayakhavada=%d kare=%d%s" % [e["ad"], _arg["kip"], top * 100.0, enk * 100.0, -gom * 100.0, ucan, yer.size(), dg])
+
+
+## Tabanın çizimden önceki (hedef) eğimi: topuk → parmak eklemi (rad)
+func _egim_cizim(ga, s: int) -> float:
+	var vs: Array = ga._taban_v(s, ga.hedef_q[s])
+	var d: Vector3 = (vs[0] as Vector3) - (vs[vs.size() / 2 + 1] as Vector3)
+	return atan2(d.y, Vector2(d.x, d.z).length())

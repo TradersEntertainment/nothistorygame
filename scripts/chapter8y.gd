@@ -122,6 +122,9 @@ var goat: Goat
 var _leaf_l: Node3D
 var _leaf_r: Node3D
 var _bar: Node3D
+const TUTAMAK_Y := 1.22
+static var SURGU_TASI := not OS.has_environment("GDERI_SURGUTASI0")      # 1: eski taşıma
+var _tutamak_z := 0.0             # tutamağın kanat yerelindeki yeri (0: model yok)
 var _seat: Node3D
 var _archers: Array[Soldier] = []
 ## Sinerji (4b'den beri Tolga'nın peşindeki tavuk; bayrak "sinerji"): kapıdan pazara kadar yanında yürür
@@ -261,7 +264,8 @@ func _yeni_yerler() -> void:
 	var dz := GATE_Z - 13.85
 	BAR_AT = Vector3(0.0, 1.55, GATE_Z - 0.28 - 0.23)
 	BAR_L = gw - 0.4
-	BAR_DOWN = Vector3(-gw * 0.5 + 0.22, 2.72, GATE_Z - 2.6)
+	# G38: dikine yaslanan sürgünün ortası boyundan (5,6 m'lik eski sürgünün 2,72'siydi: kısalan sürgü yarım metre havadaydı)
+	BAR_DOWN = Vector3(-gw * 0.5 + 0.22, BAR_L * 0.4924 - 0.04, GATE_Z - 2.6)
 	GUARD_AT = Vector3(-1.6, 0.0, 9.6 + dz)
 	NIKO_GATE = Vector3(1.6, 0.0, 9.8 + dz)
 	GUARD_BAR = Vector3(-0.9, 0, 12.6 + dz)
@@ -593,6 +597,7 @@ func _build_gate() -> void:
 		Props.box(_bar, Vector3(BAR_L, 0.2, 0.16), Vector3.ZERO, Color("6a4a2c"))
 		for x: float in [-BAR_L * 0.45, BAR_L * 0.45]:
 			Props.box(_bar, Vector3(0.06, 0.22, 0.17), Vector3(x, 0, 0), Color("3a3634"))
+		_surgu_model()
 		return
 	for side: float in [-1.0, 1.0]:
 		var h := Node3D.new()
@@ -617,6 +622,22 @@ func _build_gate() -> void:
 	Props.box(_bar, Vector3(5.6, 0.2, 0.16), Vector3.ZERO, Color("6a4a2c"))
 	for x: float in [-2.5, 2.5]:
 		Props.box(_bar, Vector3(0.06, 0.22, 0.17), Vector3(x, 0, 0), Color("3a3634"))
+	_surgu_model()
+
+
+## G38: elle taşınan sürgü ve nöbetçinin çektiği tutamak model (sürgü kutuydu, kanatta tutacak bir şey yoktu)
+func _surgu_model() -> void:
+	EsyaModel.k38_el(_bar, "kapi_surgusu", Transform3D(Basis.from_scale(Vector3(BAR_L / 5.6, 1, 1)), Vector3.ZERO))
+	if not EsyaModel.K38:
+		return
+	var yuz := -0.14 if sur_yeni else -0.105         # kanadın şehre bakan yüzü
+	for k in 2:
+		var h := Node3D.new()
+		h.name = "Tutamak"
+		(_leaf_l if k == 0 else _leaf_r).add_child(h)
+		h.position = Vector3(LEAF_R if k == 0 else -LEAF_R, TUTAMAK_Y, yuz)
+		if EsyaModel.k38_el(h, "kapi_tutamagi") != null:
+			_tutamak_z = yuz - 0.072
 
 
 func _build_people() -> void:
@@ -1429,7 +1450,9 @@ func _open_gate() -> void:
 	await Stage.walk_on_ground(guard, GUARD_BAR, gy, 1.6, BAR_AT)
 	# İki elle sürgüyü yuvalarından kaldırır (eller sürgüde), sürgüyü taşıyarak kulenin dibine götürür, dikine yaslar
 	# Eller sürgünün kendi yerelinde (Stage.grip_hold her karede izler): kaldırırken ve taşırken sürgüde kalır
-	Stage.grip_hold(guard, _bar, [Vector3(-1.25, 0.0, -0.1), Vector3(-0.55, 0.0, -0.1)], -1.0, 0.1)
+	var el: Array = [Vector3(-1.25, 0.0, -0.1), Vector3(-0.55, 0.0, -0.1)]
+	Stage.grip_hold(guard, _bar, el, -1.0, 0.1,
+			{"r": 0.1, "normal": Vector3.UP, "kay": Vector3(0, 0, 0.1)})
 	await _wait(0.35)
 	Audio.sfx("wood_creak", -8.0, 1.2)
 	var lift := create_tween()
@@ -1437,12 +1460,37 @@ func _open_gate() -> void:
 	await lift.finished
 	var walk_t := _d(1.4)
 	var carry := create_tween().set_parallel()
-	carry.tween_property(guard, "global_position", Vector3(GUARD_DROP.x, _gy(GUARD_DROP.x, GUARD_DROP.z), GUARD_DROP.z), walk_t)
-	carry.tween_property(_bar, "position", BAR_DOWN, walk_t).set_trans(Tween.TRANS_SINE)
-	carry.tween_property(_bar, "rotation_degrees", Vector3(10, 0, 90), walk_t).set_trans(Tween.TRANS_SINE)
+	if SURGU_TASI:
+		carry.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)      # kol çözümünden önce
+		# G38: gövdesi sürgüye dönük geri geri gider, eller dikilen kirişten aşağı kayar (yürüdüğü yöne dönüyor, sürgü
+		# arkasında kalıyor, kolları sırtından geriye bükülüyordu)
+		var p0 := _bar.position
+		var q0 := _bar.quaternion
+		var q1 := Quaternion(Basis.from_euler(Vector3(deg_to_rad(10.0), 0.0, PI * 0.5)))
+		guard.set_meta("no_turn", true)
+		guard.set_meta("walk_back", true)
+		carry.tween_method(func(k: float) -> void:
+			var s := smoothstep(0.0, 1.0, k)
+			var p := p0.lerp(BAR_DOWN, s)
+			p.y = maxf(p.y, BAR_L * 0.4924 * sin(s * PI * 0.5) - 0.04)      # dikilirken alt ucu toprağa girmesin
+			_bar.position = p
+			_bar.quaternion = q0.slerp(q1, s)
+			el[0] = Vector3(lerpf(-1.25, (1.05 - BAR_DOWN.y) / 0.985, s), 0.0, -0.1)      # dikilince 1,05 ve 1,5 m'de
+			el[1] = Vector3(lerpf(-0.55, (1.5 - BAR_DOWN.y) / 0.985, s), 0.0, -0.1)
+			var m := _bar.to_global(((el[0] as Vector3) + (el[1] as Vector3)) * 0.5)
+			var gx := m.x + 0.22 * s
+			guard.global_position = Vector3(gx, _gy(gx, m.z - 0.5), m.z - 0.5), 0.0, 1.0, walk_t)
+	else:
+		carry.tween_property(guard, "global_position", Vector3(GUARD_DROP.x, _gy(GUARD_DROP.x, GUARD_DROP.z), GUARD_DROP.z), walk_t)
+		carry.tween_property(_bar, "position", BAR_DOWN, walk_t).set_trans(Tween.TRANS_SINE)
+		carry.tween_property(_bar, "rotation_degrees", Vector3(10, 0, 90), walk_t).set_trans(Tween.TRANS_SINE)
 	guard.set_meta("stage_walk", true)
 	await carry.finished
 	guard.remove_meta("stage_walk")
+	if SURGU_TASI:
+		_bar.rotation_degrees = Vector3(10, 0, 90)
+		guard.remove_meta("no_turn")
+		guard.remove_meta("walk_back")
 	Stage.grip_release(guard)
 	Audio.sfx("land_thud", -12.0, 0.8)
 	# Sol kanadın tutamağına yürür (kanada dönük), iki elle kendine çeker, kanat savrulurken önünden çekilip yerine döner.
@@ -1512,6 +1560,11 @@ func _pull_leaves() -> void:
 		return
 	var hand_a := Vector3(LEAF_R - 0.12, 1.3, -0.15)
 	var hand_b := Vector3(LEAF_R + 0.12, 1.15, -0.15)
+	var tut := {}
+	if _tutamak_z < 0.0:
+		hand_a = Vector3(LEAF_R, TUTAMAK_Y + 0.085, _tutamak_z)
+		hand_b = Vector3(LEAF_R, TUTAMAK_Y - 0.085, _tutamak_z)
+		tut = {"eksen": Vector3.UP, "r": 0.0145}
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void:
 		if not is_instance_valid(guard):
@@ -1521,7 +1574,7 @@ func _pull_leaves() -> void:
 		var gp := _leaf_pt(35.0 * e + 18.0, LEAF_R)
 		guard.global_position = gp
 		guard.work_at = _leaf_l.to_global(Vector3(LEAF_R, 1.3, -0.15))
-		Stage.grip(guard, null, [_leaf_l.to_global(hand_a), _leaf_l.to_global(hand_b)]), 0.0, 1.0, _d(0.8))
+		Stage.grip(guard, null, [_leaf_l.to_global(hand_a), _leaf_l.to_global(hand_b)], tut), 0.0, 1.0, _d(0.8))
 	await tw.finished
 	if rg:
 		rg.lock = maxi(0, rg.lock - 1)

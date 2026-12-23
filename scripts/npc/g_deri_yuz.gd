@@ -762,13 +762,17 @@ func _yama_adim(dt: float) -> float:
 		k *= 1.613
 	_yama_acik = Yama.cene_payi(_yama_w, _yama_cene)
 	# uzaklık ve ortam ışığı yalnız yazımı ilgilendirir (kemikler çeneye bağlı); ışık susan kişide de tazelensin
-	var ims := im + _yama_uz() * 0.1 + Yama.gunduz(_yama) * 0.01
+	var ims := im + _yama_uz() * 0.1 + Yama.ortam(_yama) * 0.02
 	if absf(ims - _yama_im) > 1e-4 or _sifir:
 		_yama_im = ims
 		Yama.yaz(_yama, _yama_w, _yama_uz())
+	# Yanaktaki kesim halkası: kişinin gölgesi iş parçacığında pişer, susan kişide yazım kapısı kapalıdır, o yüzden ayrı sorulur
+	if not _yama_ao:
+		_yama_ao = Yama.ao_esle(_yama)
 	return im * 0.37
 
 
+var _yama_ao := false
 var _yama_acik := 0.0
 var _yama_im := -1.0
 const YAMA_KEMIK := ["Jaw", "Agiz", "DudakUst", "DudakAlt"]

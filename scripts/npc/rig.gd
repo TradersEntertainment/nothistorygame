@@ -2119,6 +2119,10 @@ var _ext_ready := false
 var _ankles: Array = [null, null]
 var _wrists: Array = [null, null]
 var _holding: Array = [false, false]
+## G38 TEMAS: elin değdiği yer, kol başına (0 sol, 1 sağ): [çerçeve düğümü ya da null, nokta, eksen, yarıçap, normal, kare, itiyor mu].
+## Stage.grip yazar, GDeri modelin elini oraya götürür (eskiden yalnız bebeğin kolu gidiyordu; modelin kolu onun açılarını taklit
+## ediyor, omzu ve boyu başka olduğundan el tutulan şeyin bir karış yanında kalıyordu)
+var temas: Array = [[], []]
 var _hold_check := 0
 ## Son yazılan açılar (düğüme yalnız değişince yazılır: her yazış alt ağacın dönüşümünü kirletir)
 var _ank_v := PackedFloat32Array([0.0, 0.0])
@@ -3754,6 +3758,26 @@ func _egil_poz(w: float, derin: float, b0: Array, giris: bool) -> void:
 	if knee_l != null and knee_r != null:
 		knee_l.rotation.x = lerpf(float(b0[4]), 0.0, w) if giris else 0.0
 		knee_r.rotation.x = lerpf(float(b0[5]), 0.0, w) if giris else 0.0
+
+
+## Sahne betiğinin eğdirdiği kişi (10g Fatih'in baş selamı, 17o kova fırlatan er): kökü döndürmek ayakları da zemine sokuyordu,
+## gövde kalçadan eğilir. derin < 0: geriye
+func egil(derin: float, giris: float, cikis: float) -> void:
+	if not EGIL43 or leg_l == null or leg_r == null or knee_l == null or knee_r == null:
+		var tk := owner.create_tween()
+		tk.tween_property(owner, "rotation:x", derin, giris)
+		tk.tween_property(owner, "rotation:x", 0.0, cikis)
+		await tk.finished
+		return
+	lock += 1
+	emote_govde += 1
+	var b0 := [body.position.y, govde_gecikme(), leg_l.rotation, leg_r.rotation, knee_l.rotation.x, knee_r.rotation.x]
+	var tw := owner.create_tween()
+	tw.tween_method(_egil_poz.bind(derin, b0, true), 0.0, 1.0, giris).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(_egil_poz.bind(derin, b0, false), 1.0, 0.0, cikis).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	lock -= 1
+	emote_govde -= 1
 
 
 ## Tepkinin tween adımları (GDERI_EMOTE0 ile eski yol; yeni yolda yeniden kurulan tepkiler _emote_yeni_tw'de)
