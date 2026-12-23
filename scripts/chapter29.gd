@@ -172,7 +172,7 @@ func _crew_jobs() -> void:
 			var r := Stage.rope(carrack, pts[0], pts[1], 0.0, 0.024)
 			Stage.rope_to(r, pts)
 			Stage.rope_coil(carrack, coil, 0.24, 3.0, 0.024)
-			Stage.grip_hold(p, carrack, [hl, hr], -1.0, -0.12)      # geriye yaslanıp çeker
+			Stage.grip_hold(p, carrack, [hl, hr], -1.0, -0.12, {"r": 0.024})      # geriye yaslanıp çeker
 		else:
 			p.give_tool("bucket")
 	piles.build(carrack)
@@ -185,7 +185,7 @@ func _stone_loop(p: Person) -> void:
 	while is_instance_valid(p) and phase != "wind" and is_inside_tree():
 		var st := Props.ball(p, 0.15, Vector3(0, 1.12, 0.36), Color("4a4640"), Vector3(1.0, 0.8, 0.9), 8)
 		Props.strip_outlines(st)
-		Stage.grip_hold(p, p, [Vector3(-0.15, 1.1, 0.34), Vector3(0.15, 1.1, 0.34)])
+		Stage.grip_hold(p, p, [Vector3(-0.15, 1.1, 0.34), Vector3(0.15, 1.1, 0.34)], -1.0, 0.0, {"top": true})
 		await get_tree().create_timer(randf_range(4.0, 7.0), false).timeout
 		if not is_instance_valid(p) or not is_instance_valid(st):
 			return

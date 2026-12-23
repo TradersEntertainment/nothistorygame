@@ -450,17 +450,21 @@ func _dismantle() -> void:
 	garage.add_child(ring)
 	Props.ring(ring, 0.42, 0.52, Vector3(0, 0.05, 0), Color("9aa3ad"))
 	Props.box(ring, Vector3(0.14, 0.14, 0.14), Vector3(0.47, 0.05, 0), Garage.C_TAPE)
+	_part_model("part:ring", ring, Transform3D(Basis(Vector3.UP, deg_to_rad(-35.0)), Vector3(0, 0.032, 0)))
 	var panel := Node3D.new()
 	panel.position = base + Vector3(0.45, 0.12, 0.35)
 	garage.add_child(panel)
 	Props.box(panel, Vector3(0.5, 0.12, 0.35), Vector3(0, 0.06, 0), Color("3d4450"))
 	Props.box(panel, Vector3(0.3, 0.02, 0.1), Vector3(0, 0.13, -0.05), Color("0f1a14"))
 	Props.label(panel, "14:53", Vector3(0, 0.145, -0.05), 20, Color("6ff2c8"), Vector3(-90, 0, 0), 0.26)
+	_part_model("part:panel", panel, Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), Vector3(0, 0.039, 0)))
 	var ant := Node3D.new()
 	ant.position = base + Vector3(0.1, 0.12, -0.45)
 	garage.add_child(ant)
 	Props.cyl(ant, 0.12, 0.45, Vector3(0, 0.22, 0), Color("8d949e"), Vector3(0, 0, 70), 8, 0.35)
 	Props.ball(ant, 0.08, Vector3(0.28, 0.12, 0), Color("ff5a4a"), Vector3.ONE, 8, 1.5)
+	# yan yatar: tabanının ve huninin kenarı platformda (eksen 12° kalkık)
+	_part_model("part:antenna", ant, Transform3D(Basis(Vector3.BACK, deg_to_rad(-78.0)), Vector3(0, 0.061, 0)))
 	for pair in [["part:ring", ring], ["part:panel", panel], ["part:antenna", ant]]:
 		var node: Node3D = pair[1]
 		Props.interactable(node, pair[0], Vector3(0.9, 0.6, 0.9), Vector3(0, 0.25, 0))
@@ -542,6 +546,35 @@ func _show_carried(id: String) -> void:
 	Props.strip_outlines(_held)
 	player.hold_model(_held)        # sol el taşır (kamerada asılı duruyordu)
 	_held.position = Vector3(-0.06, -0.2, -0.45)
+	if _held.has_node("GModel"):
+		# G38: gerçek boyda model (platformdaki parçanın kendisi); el halkanın çemberini, panelin köşesini, antenin çubuğunu sarar
+		match id:
+			"part:ring":
+				var a := deg_to_rad(38.0)
+				_held.position = Vector3(-0.03, -0.17, -0.62)
+				_held.rotation_degrees = Vector3(62, 0, -6)
+				_held.set_meta("tutus_sap", [Vector3(-cos(a), 0, sin(a)) * 0.2, Vector3(-sin(a), 0, -cos(a))])
+			"part:panel":
+				_held.position = Vector3(-0.02, -0.18, -0.58)
+				_held.rotation_degrees = Vector3(72, 0, 3)
+				_held.set_meta("kutu", AABB(Vector3(-0.17, -0.11, -0.03), Vector3(0.34, 0.22, 0.06)))
+			_:
+				_held.position = Vector3(-0.13, -0.22, -0.56)
+				_held.rotation_degrees = Vector3(12, 0, -16)
+				_held.set_meta("tutus_sap", [Vector3(0, -0.055, 0), Vector3.UP])
+
+
+## G38 (KUTU YASAĞI): Zamanatör'ün sökülen parçaları tek boyda gerçek model (tambur halkası, 14:53 paneli, anten hunisi):
+## platformda, elde ve kapaktan düşerken aynı eşya. Eskiden üç ayrı boyda ilkel halka, kutu ve silindirdi
+const PART_MODELS := {"part:ring": "zaman_halkasi", "part:panel": "zaman_paneli", "part:antenna": "zaman_anteni"}
+
+
+static func _part_model(id: String, n: Node3D, xf := Transform3D.IDENTITY) -> void:
+	if EsyaModel.k38_el(n, PART_MODELS[id], xf) == null:
+		return
+	for c in n.get_children():
+		if c is Label3D:
+			c.queue_free()
 
 
 func _part_mesh(id: String, parent: Node3D) -> void:
@@ -554,6 +587,7 @@ func _part_mesh(id: String, parent: Node3D) -> void:
 		_:
 			Props.cyl(parent, 0.04, 0.22, Vector3.ZERO, Color("8d949e"), Vector3(0, 0, 70), 8, 0.03)
 			Props.ball(parent, 0.035, Vector3(0.1, 0.04, 0), Color("ff5a4a"), Vector3.ONE, 8, 1.5)
+	_part_model(id, parent)
 
 
 func _drop_into_hatch(id: String) -> void:

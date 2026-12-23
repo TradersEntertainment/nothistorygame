@@ -1429,7 +1429,8 @@ func _open_gate() -> void:
 	await Stage.walk_on_ground(guard, GUARD_BAR, gy, 1.6, BAR_AT)
 	# İki elle sürgüyü yuvalarından kaldırır (eller sürgüde), sürgüyü taşıyarak kulenin dibine götürür, dikine yaslar
 	# Eller sürgünün kendi yerelinde (Stage.grip_hold her karede izler): kaldırırken ve taşırken sürgüde kalır
-	Stage.grip_hold(guard, _bar, [Vector3(-1.25, 0.0, -0.1), Vector3(-0.55, 0.0, -0.1)], -1.0, 0.1)
+	Stage.grip_hold(guard, _bar, [Vector3(-1.25, 0.0, -0.1), Vector3(-0.55, 0.0, -0.1)], -1.0, 0.1,
+			{"r": 0.1, "normal": Vector3.UP, "kay": Vector3(0, 0, 0.1)})
 	await _wait(0.35)
 	Audio.sfx("wood_creak", -8.0, 1.2)
 	var lift := create_tween()

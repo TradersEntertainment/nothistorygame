@@ -941,7 +941,7 @@ func _niko_opens_gate() -> void:
 			for i in walls.gate_leaves.size():
 				var sx := -1.0 if i == 0 else 1.0
 				pts.append(walls.gate_leaves[i].to_global(Vector3(-sx * 0.93, 1.25, 0.1)))
-			Stage.grip(n, null, pts), 0.0, 1.0, t)
+			Stage.grip(n, null, pts, {"eksen": Vector3.RIGHT, "r": 0.02, "kay": Vector3(0, -0.085, 0)}), 0.0, 1.0, t)
 	await tw.finished
 	if rg:
 		rg.lock = maxi(0, rg.lock - 1)

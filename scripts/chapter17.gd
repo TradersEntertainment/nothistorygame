@@ -827,7 +827,7 @@ func _pull(i: int) -> void:
 	# El ele (yayma P2): denizcinin eli Tolga'nın görünen bileğinde, çekilirken bırakmaz; sudan çıkarken su köpürür,
 	# giysisinden kayığa su damlar
 	if player.hand:
-		Stage.grip_hold(s, player.hand, [Vector3(0, 0.035, 0.07)], 0.8)
+		Stage.grip_hold(s, player.hand, [Vector3(0, 0.035, 0.07)], 0.8, 0.0, {"eksen": Vector3.BACK, "r": 0.032})
 	var wp := Vector3(s.global_position.x, 0.0, s.global_position.z)
 	Vfx.water_ring(self, wp, 0.0, 0.4, 2.0, 1.5, 0.5)
 	Vfx.water_drops(self, wp, 0.0, 10)

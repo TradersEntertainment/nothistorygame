@@ -970,7 +970,13 @@ func _hold() -> void:
 		hud.bark("SPK_FIRUZ", "D33O_FZ_DRUM", 3.0)
 		await hud.say("SPK_GENOESE", "D33O_G_HASTE")
 	# Hediye: şarap şişesi uzatılır
-	var bottle := Props.cyl(genoese, 0.07, 0.32, Vector3(0.3, 1.1, 0.35), Color("3a5a2a"), Vector3(-20, 0, 0), 8)
+	var bottle := Node3D.new()
+	bottle.name = "Sise"
+	Props.cyl(bottle, 0.07, 0.32, Vector3.ZERO, Color("3a5a2a"), Vector3.ZERO, 8)
+	# G38: hasır örgülü cam şişe Cenevizlinin elinde (göğsünün önünde havada asılı duruyordu); kök boyunda, el oradan kavrar
+	if EsyaModel.k38_el(bottle, "sarap_sisesi") != null:
+		bottle.set_meta("esya_tur", "sise_boyun")
+	genoese.rig.hold_item(bottle, false, false)
 	var pick := await hud.choose(["UI_C33O_REFUSE", "UI_C33O_TAKE"], 0.0, 0)
 	gift = ["refuse", "take"][clampi(pick, 0, 1)]
 	GameState.flags["toll_hidden"] = hidden_found
@@ -978,14 +984,24 @@ func _hold() -> void:
 	if gift == "refuse":
 		await hud.say("SPK_TOLGA", "D33O_T_REFUSE" if hidden_found else "D33O_T_REFUSE_FAST")
 		await hud.say("SPK_GENOESE", "D33O_G_REFUSE")
-		bottle.queue_free()
+		genoese.rig.release_item()
 	else:
 		await hud.say("SPK_TOLGA", "D33O_T_TAKE" if hidden_found else "D33O_T_TAKE_FAST")      # satır pazarlığı yalnız sandık bulunduysa
 		# Şişe Cenevizlinin elinden Tolga'nın sol eline geçer (kameraya ışınlanıp havada duruyordu), sonra heybeye
+		var boyun := Vector3(-0.23, -0.17, -0.55)
+		if not Handover.instant() and Person.DEVIR:
+			genoese._uzat(player.camera.global_transform * Vector3(-0.1, -0.2, -0.8), Person.DEVIR_UZAN)
+			await get_tree().create_timer(Person.DEVIR_UZAN, false).timeout
 		bottle.reparent(player.camera)
-		var bt := create_tween()
-		bt.tween_property(bottle, "position", Vector3(-0.28, -0.44, -0.55), 0.05 if Handover.instant() else 0.4).set_trans(Tween.TRANS_SINE)
-		player.free_hold = Vector3(-0.28, -0.4, -0.55)
+		genoese.rig.release_item()
+		if genoese._devir_veren:
+			genoese._el_karis_bas(Person.DEVIR_BIRAK)
+			genoese._uzat_birak(Person.DEVIR_BIRAK, true)
+		var sn := 0.05 if Handover.instant() else 0.4
+		var bt := create_tween().set_parallel()
+		bt.tween_property(bottle, "position", boyun, sn).set_trans(Tween.TRANS_SINE)
+		bt.tween_property(bottle, "quaternion", Quaternion.from_euler(Vector3(0.12, 0, -0.14)), sn).set_trans(Tween.TRANS_SINE)
+		player.sol_tut(boyun, Basis.from_euler(Vector3(0.12, 0, -0.14)).y)
 		hud.bark("SPK_NIHAT", "D33O_N_TAKE" if hidden_found else "D33O_N_TAKE_FAST", 4.0)
 		await get_tree().create_timer(1.4, false).timeout
 		Audio.sfx("cloth", -12.0, 1.2)

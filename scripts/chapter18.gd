@@ -781,14 +781,15 @@ func _finish_bridge() -> void:
 		w.pose = "push"
 		# Yalnız yatayda yürür; yükseklik her karede altındaki zeminden (_ground_pushers)
 		walk.tween_property(w, "position:x", -0.75 + i * 0.75, 2.0 if not fast else 0.05)
-		walk.tween_property(w, "position:z", -2.45, 2.0 if not fast else 0.05)
+		walk.tween_property(w, "position:z", -1.95 - Slipway.IRGAT_GERI, 2.0 if not fast else 0.05)
 		walk.tween_property(w, "rotation:y", 0.0, 0.5 if not fast else 0.05)
 	# Arkaya varınca iki el kuyruktaki sırıkta (topun yerelinde), gövde öne yatık
 	walk.finished.connect(func():
 		for i in _pushers.size():
 			var gx := -0.75 + i * 0.75
 			if is_instance_valid(_pushers[i]) and phase == "done" and _pushers[i].pose == "push":
-				Stage.grip_hold(_pushers[i], cannon, [Vector3(gx - 0.22, 0.98, -1.97), Vector3(gx + 0.22, 0.98, -1.97)], -1.0, 0.25))
+				Stage.grip_hold(_pushers[i], cannon, [Vector3(gx - 0.22, 0.98, -1.97), Vector3(gx + 0.22, 0.98, -1.97)], -1.0, 0.42,
+						{"r": 0.055, "kay": Vector3(0, 0, 0.02), "it": true}))
 	_ground_pushers(tw)
 	player.global_position = Vector3(-3.0, 0.05, SHORE_Z - 2.0)     # top kıyıdan geçerken oyuncunun üstüne gelmesin
 	player.face(head + Vector3(0, 1.0, 0))        # top köprü başından geçerken kadrajda (işçilerin arkasında kayboluyordu)

@@ -2117,6 +2117,10 @@ var _ext_ready := false
 var _ankles: Array = [null, null]
 var _wrists: Array = [null, null]
 var _holding: Array = [false, false]
+## G38 TEMAS: elin değdiği yer, kol başına (0 sol, 1 sağ): [çerçeve düğümü ya da null, nokta, eksen, yarıçap, normal, kare, itiyor mu].
+## Stage.grip yazar, GDeri modelin elini oraya götürür (eskiden yalnız bebeğin kolu gidiyordu; modelin kolu onun açılarını taklit
+## ediyor, omzu ve boyu başka olduğundan el tutulan şeyin bir karış yanında kalıyordu)
+var temas: Array = [[], []]
 var _hold_check := 0
 ## Son yazılan açılar (düğüme yalnız değişince yazılır: her yazış alt ağacın dönüşümünü kirletir)
 var _ank_v := PackedFloat32Array([0.0, 0.0])
