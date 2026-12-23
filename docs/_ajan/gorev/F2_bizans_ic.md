@@ -32,7 +32,7 @@ Dalın `wip/f2-bizans` (tek dalın); tabanını ana oturum verir. Önce hazır o
 
 ## Kare aracı ve sekiz kare
 `tests/_cevre/bizans_kare.{gd,tscn}`; göz y 1,62, fov 72, 1600×900. İlk iş bugünkü sekiz kare + başlangıç notu.
-1. `huzur` (−22,6;−14) → (−31;1,4;−14) · 2. `huzur_yan` (−24;−19) → (−30;2;−13) · 3. `elcilik` 23. bölüm, (−21,4;−14,3) → (−29,6;1,5;−14) · 4. `arsiv` 10a (0,8;1) → (0,6;3;−10,6) · 5. `arsiv_giris` 10a (0,8;1) → (−0,2;1,5;9) · 6. `kancilarya` (0;−31,2) → (12;1,6;−33) · 7. `theodoros` (12;−35,5) → (12;1,2;−39) · 8. `zindan` (−19,4;−26) → (−15,8;1,5;−26).
+1. `huzur` (−22,6;−14) → (−31;1,4;−14) · 2. `huzur_yan` (−24;−19) → (−30;2;−13) · 3. `elcilik` 23. bölüm, (−21,4;−14,3) → (−29,6;1,5;−14) · 4. `arsiv` 10a (0,8;1) → (0,6;3;−10,6) · 5. `arsiv_giris` 10a (0,8;1) → (−0,2;1,5;9) · 6. `kancilarya` (0;−31,2) → (12;1,6;−33) · 7. `theodoros` (11,6;−36,8) → (12;1,3;−38,8), oyuncunun masanın önündeki duruşu · 8. `zindan` (−19,4;−26) → (−15,8;1,5;−26).
 
 ## Denetim ve bütçe
 - Bugünkü çizim: huzur 1.820 (en çok 1.960), arşiv 565 (en çok 750); üçgen huzur 3,7 milyon, arşiv 330 bin. Hiçbir karede çizim artmaz; iç mekânlar ≤ 250 bin üçgen; paket ≤ 45 MB.
