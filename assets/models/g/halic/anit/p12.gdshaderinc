@@ -82,6 +82,7 @@ void vertex() {
 void fragment() {
 	vec2 uv = UV;
 	if (zikzak_sil.z > 0.0 && dun_y.y < zikzak_sil.w && distance(dun_y.xz, zikzak_sil.xy) < zikzak_sil.z && fract(UV.y) > 0.522 && fract(UV.y) < 0.608) { uv.y -= 0.125; }
+	if (oda > 0.5 && dun_y.y > 22.0 && distance(dun_y.xz, vec2(-9.06, 84.0)) < 7.0 && fract(UV.x) > 0.2 && fract(UV.x) < 0.4 && fract(UV.y) > 0.304 && fract(UV.y) < 0.626) { uv.x -= 0.2; }      // köşkün yan pencereleri çapraz çıtalı düz camdı, modern doğrama okunuyordu: ortadakinin yuvarlak camlı kafesi
 	vec4 q = texture(nrk, uv);
 #ifdef KESIK
 	float kes = UV2.x - 100.0 + (q.r - 0.66) * 0.62 + (texture(leke, UV * 7.0).r - 0.5) * 0.85;

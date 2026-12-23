@@ -587,7 +587,7 @@ void fragment() {
 			if (length(kiyi_duvar.zw - kiyi_duvar.xy) > 0.5) {      // sur bilinen bir düzlem: ayna görüntüsü hesaplanır, dalga onu dikine dağıtır ve yatay kırar
 				float eg = dot(genis * 0.30 + e1 * A1 * 0.26 + e2 * A2 * 0.26, Vh) + kir_a * 0.030 * mix(0.6, 1.0, ruzgar), yn_ = dot(e1 * A1 * 0.6 + e2 * A2 * 0.4, vec2(Vh.y, -Vh.x)) * 2.0 * V.y;
 				vec2 nd_ = normalize(kiyi_duvar.zw - kiyi_duvar.xy); float kd2 = ayna_ekran * smoothstep(3.0, 21.0, abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x)); ayn_u = kd2;      // sur dibinde açık seçik, bize doğru dalga dalga kopuk
-				if (kd2 > 0.0) { vec2 qk = q + eb * 1.6; eg *= 1.0 + 0.9 * kd2; eg += kd2 * (0.050 * kirisik(qk + vec2(t * 0.24, -t * 0.16), Vh, 0.95, 3.4) + 0.030 * kirisik(qk - vec2(t * 0.18, t * 0.30), Vh, 0.40, 1.5) * (1.0 - smoothstep(0.10, 0.30, ayak))); yn_ += kd2 * (0.34 * kirisik(qk + 23.0 + vec2(t * 0.20, t * 0.12), Vh, 0.62, 4.2) + 0.22 * kirisik(qk + 41.0 - vec2(t * 0.26, t * 0.15), Vh, 0.26, 2.0) * (1.0 - smoothstep(0.08, 0.24, ayak))); }      // kulenin dik kenarı cetvelle çekilmiş levha gibi inmez: yatay dalga dilimleri onu yana kırar
+				if (kd2 > 0.0) { vec2 qk = q + eb * 1.6; eg *= 1.0 + 0.9 * kd2; eg += kd2 * (0.050 * kirisik(qk + vec2(t * 0.24, -t * 0.16), Vh, 0.95, 3.4) + 0.030 * kirisik(qk - vec2(t * 0.18, t * 0.30), Vh, 0.40, 1.5) * (1.0 - smoothstep(0.10, 0.30, ayak))); yn_ += kd2 * (0.15 * kirisik(qk + 23.0 + vec2(t * 0.20, t * 0.12), Vh, 0.62, 4.2) + 0.09 * kirisik(qk + 41.0 - vec2(t * 0.26, t * 0.15), Vh, 0.26, 2.0) * (1.0 - smoothstep(0.08, 0.24, ayak))); }      // kulenin dik kenarı cetvelle çekilmiş levha gibi inmez: yatay dalga dilimleri onu yana kırar
 				vec3 au_[9]; vec2 aw_[9]; vec4 dy4 = duvar_yansi(yan, yer.xz, -Vh, mu, eg * mix(0.44, 0.74, min(streaks, 1.0)), yn_ * mix(0.36, 0.80, min(streaks, 1.0)), (0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S) * (1.0 + 1.9 * kd2), yer.y, VIEW_MATRIX, PROJECTION_MATRIX, au_, aw_, dv_ay, dv_i);
 				float gkm_ = 0.0;
 				if (ayna_ekran > 0.0 && dv_i > 0.0) {
@@ -602,6 +602,7 @@ void fragment() {
 				y4 = mix(y4, dy4, dv_i); float dg = mix(yansima_guc, 1.0, 0.45 * ayna_ekran) * (1.0 - 0.94 * firtina) * (1.0 - 0.52 * ayna_ekran * smoothstep(0.13, 0.46, V.y));      // dik bakışta su aynadan çok kendi rengini gösterir
 			 y4 = mix(y4, vec4(mix(yan, mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08 * (1.0 - ayna_ekran)), dg), y4.a * dg), dv_i);
 				y4.rgb = mix(y4.rgb, dot(y4.rgb, vec3(0.30, 0.55, 0.15)) * vec3(0.38, 0.55, 0.60), 0.85 * gkm_);      // surun üstünden yansıyan gök önümüzde yırtık açık mavi lekeler bırakıyordu: ham gök karışımından sonra kısılır
+				float on_ = 0.86 * kd2 * dv_i * smoothstep(8.0, 19.0, dv_ay); y4 = mix(y4, vec4(dot(yan, vec3(0.30, 0.55, 0.15)) * vec3(0.27, 0.40, 0.43), y4.a * 0.55), on_);      // surun yansıması bize doğru eriyerek biter, önümüzde kopuk bej ve mavi yamalar kalmaz
 			}
 			duvar = y4.a; y4.a = 0.0;
 			if ((yakin_su || uzak_su > 0.99) && firtina < 0.5 && (streaks <= 0.0 || cisim_say == 0)) { y4 = yokla(derinlik, y4, yer, Rp, min(0.32 * hy / max(Rp.y, 0.02), 12.0), 0.0, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, halka); }
@@ -811,6 +812,7 @@ void fragment() {
 		// gök yansıması ve gök ışığı ışıma olarak (temel geçiş), güneş payı light() içinde
 		is_l = (pg + pb * mix(gok_ufuk, gok_ust, 0.6) * gun_isik) / alfa;
 		is_a = pb / alfa;
+		float hv_ = 0.34 * ayna_ekran * smoothstep(45.0, 190.0, uzak); is_l = mix(is_l, gok_ufuk, hv_); is_a *= 1.0 - hv_;      // uzaktaki su havaya karışır: puslu kıyının önünde tek tonlu lacivert levha duruyordu
 		EMISSION = cik(is_l);
 		ALBEDO = cik(is_a);
 		AO = 1.0 - gun_isik;
