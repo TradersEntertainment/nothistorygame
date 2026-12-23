@@ -321,7 +321,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 	var karsi_aci := 0.0 if tur == "yassi" else (KARSI_RAHAT if tur == "rahat" else KARSI_GUC)
 	if tur == "acik" or tur == "jest":
 		# W20 FX-D: rahat karşıtlığın kıvrım katıyla ölçeklisi
-		karsi_aci = KARSI_RAHAT * lerpf(ACIK_BAS_PAY, 1.0, clampf(r_s, 0.0, 1.0))
+		karsi_aci = KARSI_RAHAT * lerpf(ACIK_BAS_PAY, 1.0, clampf(r_s, 0.0, 1.0)) + 9.0 * maxf(r_s - 1.0, 0.0)
 	if tur == "yassi":
 		# Yassı eşya avuçta (tepsi, tabak, katlı kaftan): parmaklar düz, başparmak yanda (kıvrılan parmak tepsiyi deliyordu)
 		acilar = PackedFloat32Array()
@@ -1091,8 +1091,9 @@ static func _acilar(bilgi: Dictionary, tur: String, r_s: float, olc: float) -> P
 						else lerpf(float(JEST_PARMAK.get(p, JEST_PARMAK["Middle"])[mini(j, 2)]), float(RAHAT.get(p, RAHAT["Middle"])[mini(j, 2)]), kj)
 			elif tur == "acik":
 				# W20 FX-D AÇIK EL: rahat kıvrımın r_s katı (başparmak ACIK_BAS_PAY'dan)
-				var ka := clampf(r_s, 0.0, 1.0)
-				out[k + j] = (RAHAT_BAS[mini(j, 2)] * lerpf(ACIK_BAS_PAY, 1.0, ka)) if p == "Thumb" \
+				# G43 koşu eli: 1'in üstü gevşek yarım yumruk (rahat kıvrımın katı)
+				var ka := clampf(r_s, 0.0, 2.6)
+				out[k + j] = (RAHAT_BAS[mini(j, 2)] * lerpf(ACIK_BAS_PAY, 1.0, minf(ka, 1.8))) if p == "Thumb" \
 						else float(RAHAT.get(p, RAHAT["Middle"])[mini(j, 2)]) * ka
 			elif p == "Thumb":
 				out[k + j] = GUC_BAS[mini(j, 2)]

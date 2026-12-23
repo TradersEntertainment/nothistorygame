@@ -13,10 +13,12 @@ def dis_yayi(A, ust=True):
     """→ izgara (R, C, 3), U (sütun başına 0..1), dis (sütun başına diş içi konum 0..1), kol diş sırası"""
     ay = A.ay
     olc = ay.get("dis_olc", 1.0)
+    if not ust:                             # alt yay dar: arka uçları o'da aşağı inince çenenin yanından dışarı taşıyordu (kara benek)
+        olc *= ay.get("dis_alt_olc", 0.80)
     H, V, X = A.H * olc, A.V, A.X
     gen = np.array(DIS_GEN if ust else DIS_GEN_ALT) * H
     # genişlikleri de ±%6 düzensiz (sağ ve sol ayrı değil: yay ortada kalır)
-    gen = gen * (1 + ay.get("dis_cesit", 1.0) * np.random.default_rng(41 if ust else 42).uniform(-0.06, 0.06, len(gen)))
+    gen = gen * (1 + ay.get("dis_cesit", 0.55) * np.random.default_rng(41 if ust else 42).uniform(-0.06, 0.06, len(gen)))
     yari = []
     p = 0.0
     for i, g in enumerate(gen):
@@ -42,7 +44,7 @@ def dis_yayi(A, ust=True):
     uc = ay.get("dis_uc", 0.24) if ust else ay.get("dis_uc_alt", 0.10)           # kesici ucu: temas çizgisinin altında (üst), (alt)
     boy = (ay.get("dis_boy", 1.0) if ust else ay.get("dis_boy_alt", 0.80)) * np.array([1.0, 0.92, 1.0, 0.9, 0.85, 0.8])[no]
     # dişler tıpatıp aynı olmasın ("takma diş"): boyu, öne duruşu, hafif dönüklüğü dişten dişe değişir (sabit tohum)
-    ces = ay.get("dis_cesit", 1.0)
+    ces = ay.get("dis_cesit", 0.55)
     rng = np.random.default_rng(35 if ust else 36)
     nd = 2 * len(gen); sag = (s > 0) | ((s == 0))
     sira = np.where(sag, no, no + len(gen))
@@ -52,13 +54,13 @@ def dis_yayi(A, ust=True):
     xe = xe + don_y
     out = np.zeros((len(DIS_SATIR), len(kol), 3))
     # kesici uçlar tek çizgide değil: yan kesici kısa, köpek dişi uzun, arkaya doğru yükselir (gülüş yayı) + küçük düzensizlik
-    kes = np.array([0.0, 0.085, 0.01, 0.09, 0.13, 0.17] if ust else [0.02, 0.0, 0.03, 0.05, 0.07, 0.09])[no] + 0.028 * ces * rng.uniform(-1, 1, nd)[sira]
+    kes = 0.6 * np.array([0.0, 0.085, 0.01, 0.09, 0.13, 0.17] if ust else [0.02, 0.0, 0.03, 0.05, 0.07, 0.09])[no] + 0.028 * ces * rng.uniform(-1, 1, nd)[sira]
     kab = 0.17 * X * np.power(np.clip(ara / 0.5, 0, 1), 0.55)          # diş yüzünün kabarıklığı (aralıkta çukur)
     for r, (h, o) in enumerate(DIS_SATIR):
         # uç köşeleri yuvarlak; diş eti çizgisi dişin ortasında yukarı kavisli
         ek = 0.0
         if r in (0, 1, 2):
-            ek = 0.17 * (1 - np.clip(ara / 0.24, 0, 1)) ** 1.5
+            ek = 0.11 * (1 - np.clip(ara / 0.24, 0, 1)) ** 1.5         # .17 yakında testere gibi okunuyordu
         if r in (4, 5, 6):
             ek = -0.16 * (1 - np.clip(ara / 0.5, 0, 1)) ** 1.6
         hh = h * boy + ek

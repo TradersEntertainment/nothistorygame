@@ -1925,6 +1925,10 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	if JESTESYA and is_instance_valid(_jest_esya) and body != null:
 		_jest_esya.basis = (_jest_esya.get_parent() as Node3D).global_basis.orthonormalized().inverse() \
 				* body.global_basis.orthonormalized() * _jest_dik
+	if _held_read and is_instance_valid(_held):
+		# G38: okunan eşyada yalnız saat ve ağırlık; yerini GDeri kurar (_okunan_yerlestir, OKU_SALLA)
+		_ke_w = move_toward(_ke_w, 1.0 if talking and not _held.has_meta("gd_devir") else 0.0, delta / KE_GECIS)
+		_ke_t += delta
 	if _held != null and not _held_read and is_instance_valid(_held) and body != null:
 		# Gösterilen eşya gövdeye göre dik ve öne dönük (ön kolun açısını izlemez): kol -0,9'a inince kâğıt göğüs önünde
 		# tepsi gibi yatıyor, karşıdaki yalnız kenarını görüyordu; termos, bardak da yan yatıyordu (0.99.141 kareleri).

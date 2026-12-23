@@ -95,6 +95,8 @@ func _cek(kisi: String, kur: String, hiz: float, kam: Camera3D) -> void:
 			await get_tree().process_frame
 		if _arg("ol") != "":
 			_olc(p, i)
+		if _arg("don") != "":      # leğen, omuz çizgisi ve bileklerin öne yeri (gövdeye göre; +: sol önde)
+			_don(p, i)
 		get_viewport().disable_3d = false
 		get_tree().paused = true
 		for a in acilar.size():
@@ -181,6 +183,9 @@ func _kur(p: Person, kur: String) -> void:
 			add_child(n)
 			n.transform = p.transform
 			p.is_hedefi(n.global_transform * WallFight.is_ustu(n))
+		"form", "formoku":      # gösterilen / okunan form (12 Nihat, 43o Fatih)
+			p.rig.hold_item(Handover.form_model(), kur == "formoku", false)
+			p.talking = kur == "formoku"
 		"earth", "basket", "sack", "barrel", "plank", "crate", "tray":
 			p.carry(kur)
 		_:
@@ -190,3 +195,16 @@ func _kur(p: Person, kur: String) -> void:
 				p.set_activity(kur.substr(3))
 			elif kur.begins_with("jest_"):
 				p.rig.emote(kur.substr(5))
+
+
+func _don(p: Person, i: int) -> void:
+	var gd = p.get_node_or_null("GDeri")
+	if gd == null:
+		return
+	var t: Transform3D = p.global_transform.affine_inverse() * gd.skel.global_transform
+	var yer := func(ad: String) -> Vector3: return (t * gd.skel.get_bone_global_pose(gd.skel.find_bone(ad))).origin
+	var aci := func(a: String, b: String) -> float:
+		var o: Vector3 = yer.call(a) - yer.call(b)
+		return rad_to_deg(atan2(o.z, absf(o.x)))
+	print("STDON %s i=%d legen=%.1f omuz=%.1f uyluk=%.2f/%.2f bilek=%.2f/%.2f" % [gd.ad, i, aci.call("L_Thigh", "R_Thigh"), aci.call("L_Upperarm", "R_Upperarm"),
+		yer.call("L_Calf").z, yer.call("R_Calf").z, yer.call("L_Hand").z, yer.call("R_Hand").z])

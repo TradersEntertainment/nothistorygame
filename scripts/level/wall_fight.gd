@@ -1015,7 +1015,13 @@ func _update_crew(delta: float) -> void:
 		# Son denetim: yeni yer ayakta birinin (öbür taşıyıcı, düellocu, savunan) içindeyse o kare ilerlemez, bekler
 		if p.is_inside_tree() and Unclip.blocks_step(p, p.global_position, global_transform * base, 0.5):
 			c["t"] = t_old
+			var bek: float = float(c.get("bek", 0.0)) + delta
+			if bek > 0.3:
+				bek = 0.0
+				p.yol_iste(crew.map(func(k: Dictionary): return k["node"]))
+			c["bek"] = bek
 			continue
+		c["bek"] = 0.0
 		# ...ve adım gövde hizasında görünen bir katıyı (tamamlanmış barikat aşaması, ok sandığı) kesiyorsa o kare
 		# ilerlemez, yana çekilmesi şeride döner. Savaş modunda gedikte koşan dövüşçüler çoğaldı: yana çekilen taşıyıcı
 		# bitmiş aşamanın içinden geçiyordu (20, WALKTHRU)
