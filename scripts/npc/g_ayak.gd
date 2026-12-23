@@ -612,6 +612,9 @@ func _kenar(kenar: Dictionary, i: int, p: Vector3, fn: Vector3, x0: float, ad: f
 ## G34c: p (s ayağının hedefi) öbür ayağın (o) kendi yanında, gövdenin yanal ekseninde en az CAPRAZ_EN uzakta; değilse
 ## yanal yönde itilir
 const CAPRAZ_EN := 0.10
+## G43: itme 60 cm sınırında birden açılıyordu: keskin köşede (150°) yaklaşan ayak basarken tek karede 22 cm yana sıçrıyordu.
+## Artık 60 cm'den 42 cm'ye yumuşak açılır. GDERI_YURUDON0=1: eskisi
+static var _yurudon43 := not OS.has_environment("GDERI_YURUDON0")
 
 func _yanda_tut(s: int, p: Vector3, o: Vector3) -> Vector3:
 	var sol := Vector3.UP.cross(_fwd).normalized()
@@ -620,7 +623,7 @@ func _yanda_tut(s: int, p: Vector3, o: Vector3) -> Vector3:
 	# Yalnız öbür ayağın yakınında (yatayda 60 cm) ve en çok 20 cm itilir (26'da uzak kalmış öbür ayağa göre 1 m itilen
 	# taşıyıcının ayağı yerde sürükleniyordu)
 	if lat < CAPRAZ_EN * _ks and _xz(p, o) < 0.6 * _ks:
-		p += sol * isaret * minf(CAPRAZ_EN * _ks - lat, 0.2 * _ks)
+		p += sol * isaret * minf(CAPRAZ_EN * _ks - lat, 0.2 * _ks) * (1.0 - smoothstep(0.42 * _ks, 0.6 * _ks, _xz(p, o)) if _yurudon43 else 1.0)
 	return p
 
 

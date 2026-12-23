@@ -6028,7 +6028,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6087,6 +6087,8 @@ func _son() -> void:
 	if model == null or not is_instance_valid(kisi):
 		return
 	_donus_yumusat()      # W20 FX-F: kökün ani dönüşü gövdede doğal hızla (GAyak bu karenin gövdesini okur)
+	if not _on_yaz.is_empty():
+		_onculuk_geri()
 	if not _zorla and (not _guncel or not kisi.is_visible_in_tree()):
 		_goster_yapistir()
 		# W19 adım 18 (onarım 1): seyreltilen ama görünen karede iskelet yensiz değiştiyse yen (_yen_atla); ayna (iki dönüşüm
@@ -6100,6 +6102,8 @@ func _son() -> void:
 		return
 	_aynasiz(true)
 	_son_ic()
+	if _oncu43 and (_don_ofs != 0.0 or _on_a != Vector2.ZERO):
+		_onculuk(get_process_delta_time())
 	if _og_t >= 0.0:
 		_otur_gecis(get_process_delta_time())
 	if absf(rig.bel_egim) > 0.01:
@@ -6119,6 +6123,75 @@ func _son() -> void:
 		AyakDenet.gderi(self, get_process_delta_time())
 
 
+## G43 DÖNÜŞE ÖNCÜLÜK: gövde dönerken baş, omuz ve leğen tek parçaydı (kapı gibi dönen heykel). İnsan önce bakar, omuz izler,
+## leğen ve ayak en son gelir. Kalan dönüşün (_don_ofs) ON_GOVDE payı bel ve omurgaya, ON_BAS payı boyun ve başa, gövdeninkinden
+## hızlı bir yayla eklenir; dönüş bitince kendiliğinden söner. Eli eşyada ya da hedefte olanın yalnız başı öncülük eder.
+## Ek dönüş kemiklerden her karenin başında geri alınır (_onculuk_geri): ham poz bozulmaz. GDERI_ONCU0=1: eskisi
+static var _oncu43 := not OS.has_environment("GDERI_ONCU0")
+const ON_GOVDE := 0.34
+const ON_GOVDE_EN := 0.42
+const ON_BAS := 0.4
+const ON_BAS_EN := 0.5
+const ON_W := 14.0
+var _on_a := Vector2.ZERO      # yazılan öncülük (gövde, baş; rad)
+var _on_v := Vector2.ZERO
+var _on_yaz: Array = []        # [kemik, yazılan yerel dönüş, ham yerel dönüş]
+var _on_kem: Array = []        # [[gövde kemikleri], [boyun ve baş]]
+
+func _onculuk_geri() -> void:
+	if skel != null:
+		for y: Array in _on_yaz:
+			if absf(skel.get_bone_pose_rotation(y[0]).dot(y[1])) > 0.9999995:
+				skel.set_bone_pose_rotation(y[0], y[2])
+	_on_yaz.clear()
+
+
+func _onculuk(dt: float) -> void:
+	if skel == null or dt <= 0.0:
+		return
+	var h := Vector2.ZERO
+	if _don_ofs != 0.0 and not (rig.activity in Rig.SEATED):
+		var elde := false
+		if _w2 > 0.0:
+			for z: Dictionary in _zincir:
+				elde = elde or (z["tur"] == "kol" and bool(z.get("ik_var", false)))
+		h = Vector2(0.0 if elde else clampf(-_don_ofs * ON_GOVDE, -ON_GOVDE_EN, ON_GOVDE_EN), clampf(-_don_ofs * ON_BAS, -ON_BAS_EN, ON_BAS_EN))
+	# Kritik sönümlü yay (tam çözüm)
+	var e := exp(-ON_W * dt)
+	var y := _on_a - h
+	var b := _on_v + y * ON_W
+	_on_a = h + (y + b * dt) * e
+	_on_v = (_on_v - b * ON_W * dt) * e
+	if h == Vector2.ZERO and _on_a.length() < 0.003 and _on_v.length() < 0.05:
+		_on_a = Vector2.ZERO
+		_on_v = Vector2.ZERO
+		return
+	if _on_kem.is_empty():
+		_on_kem = [[], []]
+		for n: String in ["Waist", "Spine01", "Spine02"]:
+			if skel.find_bone(n) >= 0:
+				(_on_kem[0] as Array).append(skel.find_bone(n))
+		for n: String in ["NeckTwist01", "Head"]:
+			if skel.find_bone(n) >= 0:
+				(_on_kem[1] as Array).append(skel.find_bone(n))
+	var yuk := (_qbs.inverse() * Vector3.UP).normalized()
+	for g in 2:
+		var l: Array = _on_kem[g]
+		var a := _on_a[g] / maxf(float(l.size()), 1.0)
+		if absf(a) < 1e-5:
+			continue
+		var q := Quaternion(yuk, a)
+		for i: int in l:
+			var par := skel.get_bone_parent(i)
+			var pq := Quaternion(skel.get_bone_global_pose(par).basis.orthonormalized()) if par >= 0 else Quaternion.IDENTITY
+			var ham := skel.get_bone_pose_rotation(i)
+			var yeni := (pq.inverse() * q * pq * ham).normalized()
+			skel.set_bone_pose_rotation(i, yeni)
+			_on_yaz.append([i, skel.get_bone_pose_rotation(i), ham])
+	if not _bassiz:
+		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+
 ## G37 OTURUP KALKMA: yere/tabureye oturan kişinin işi değişince model bağdaş pozundan ayaktaki bebeğin pozuna tek karede geçiyordu
 ## (31o cemaati: kalça bir karede +47 cm, ayakta duruş 0,2 sn'de tamam; ayaklar yerde 50 cm süpürülüyordu). Geçiş OTUR_T sürer:
 ## eski pozdan yenisine karışım, kalkışta önce ayaklar sırayla yerine basar, kalça sonra yükselir, gövde öne eğilip doğrulur;
@@ -6126,6 +6199,7 @@ func _son() -> void:
 ## GDERI_OTUR0=1: eskisi
 static var _inis37 := not OS.has_environment("GDERI_INIS0")      # basma maskesinin başı (_maske_kirp) ve GAyak salınım payı
 static var _otur37 := not OS.has_environment("GDERI_OTUR0")
+static var _oturbel43 := not OS.has_environment("GDERI_OTURBEL0")      # bkz. _otur_gecis
 const OTUR_IS := ["sit", "sit_ground", "doze"]
 const OTUR_T := 0.95
 const OTUR_EGIM := 0.42      # kalkarken gövdenin en çok öne eğimi (rad)
@@ -6185,6 +6259,12 @@ func _otur_gecis(dt: float) -> void:
 	_og_t += dt / OTUR_T * (1.0 + 1.5 * clampf(_og_v / 1.2, 0.0, 1.0))
 	_son_imza = INF      # hedef poz her karede yeniden yazılır (karışmış poz taban olmasın)
 	_hip_rest = false    # kalça kemiğinin yeri de
+	# G43: bel ve omurga da (zincir dışı kemikler tam katman 2'de yalnız bir kez yazılıyor): geçişin bele eklediği öne eğim her
+	# karede öncekinin üstüne biniyor, bağdaş kuran 35° kambur ve elleri zeminin içinde kalıyordu
+	_rest_yazildi = _rest_yazildi and not _oturbel43
+	# Bağdaşta eteği taşıyan baldır/uyluk bükülme kemikleri (_baldir_sarkit) klipte yazılmıyor: karışmış poz taban oluyor, ayağa
+	# kalkan kişinin etek ve paçası dizden yana açık kalıyordu. Katman 1 dalı onları her karede dinlenmeye döndürür
+	_sarkik = _sarkik or _oturbel43
 	if _og_t >= 1.0 or skel == null:
 		_og_t = -1.0
 		_og_q = []
@@ -6264,6 +6344,7 @@ func _bel_egil(a: float, cok: float) -> void:
 		return
 	_son_imza = INF
 	_hip_rest = false
+	_rest_yazildi = _rest_yazildi and not _oturbel43
 	var k := kisi.global_transform
 	var gx := skel.global_transform
 	var gi := gx.affine_inverse()
@@ -6335,6 +6416,13 @@ const DON_W_AZ := 4.5
 const DON_W_YURU := 11.0
 const DON_TEPE := 3.4         # rad/sn, yerinde dönüşün en yüksek hızı (yay sıklığı buna göre)
 const DON_GIR := 2.5
+## G43 YÜRÜRKEN DÖNÜŞ: sahne betiği köşede kökü tek karede 90-180° çeviriyor; yürüyende yay sıklığı sabitti (11): 90°'de tepe hız
+## 360°/sn, gövde iki şerit karesinde 50-100° savruluyordu (26 mızrakçı, 20 Bizanslı, 3 Hikmet). İnsan yürürken 90°'yi iki adımda
+## (0,5-0,6 sn, tepe ~240°/sn) döner; koşan daha çabuk. Görünen gövdenin yolu da köşeyi yayla alır (_eylem). GDERI_YURUDON0=1: eskisi
+static var _yurudon43 := not OS.has_environment("GDERI_YURUDON0")
+const DON_TEPE_YURU := 4.2
+const DON_TEPE_KOS := 0.7      # 1,4 m/sn üstünde her m/sn için
+const DON_W_YURU_AZ := 5.0
 var _don_w := 0.0             # görünen gövdenin dönüş hızı (rad/sn)
 var _don_en := 0.0            # bu dönüşün en büyük farkı
 
@@ -6394,6 +6482,8 @@ func _donus_yumusat() -> void:
 				ofs = wrapf((_don_ofs if bizim else 0.0) - d, -PI, PI)
 				_don_en = maxf(_don_en, absf(ofs))
 				var yw := DON_W_YURU if yu else clampf(DON_TEPE * 2.718 / maxf(_don_en, 0.01), DON_W_AZ, DON_W)
+				if yu and _yurudon43:
+					yw = clampf((DON_TEPE_YURU + DON_TEPE_KOS * maxf(_don_v - 1.4, 0.0)) * 2.718 / maxf(_don_en, 0.01), DON_W_YURU_AZ, DON_W_YURU)
 				# ofs'' = -w² ofs - 2w ofs' (kök bu karede yerine geçti; tam çözüm)
 				var e := exp(-yw * dt)
 				var bb := _don_w + yw * ofs
@@ -6499,6 +6589,8 @@ func _son_ic() -> void:
 		# W19 K1 (G34 bölgesi; yalnız dönüş koşulu): kollar bekliyorsa ("kol ayrı") alt beden katman 1'de yazıldı, aşağıda
 		# yalnız gövde, baş ve kollar wk ile karışır (bacak zinciri atlanır, model ve baş yüksekliği bu değerlere geri konur)
 		if not kol_ayri:
+			if _sarkik and _oturbel43:
+				_baldir_sarkit(0.0)
 			_guncelle()
 			_son_ayak_kaydet()
 			return
@@ -6966,6 +7058,8 @@ func _son_ic() -> void:
 		_fxd_onde(false)      # W20 FX-D ELLER ÖNDE
 		_tutus_son(wk)
 		_kay_esya_tasi(false)
+		if _sarkik and _oturbel43:
+			_baldir_sarkit(0.0)
 		_guncelle()
 		_son_ayak_kaydet()
 		return

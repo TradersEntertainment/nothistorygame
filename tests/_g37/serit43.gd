@@ -46,16 +46,22 @@ func _ready() -> void:
 		add_child(s)
 		var x := (i - (ms.size() - 1) * 0.5) * 3.0
 		s.position = Vector3(x, 0, 0)
+		if str(_arg["kip"]) == "devriye":
+			s.rotation.y = PI * 0.5
+		if str(_arg.get("silah", "")) != "" and s.has_method("equip"):
+			s.call("equip", str(_arg["silah"]), Color("5a6a7a"))
 		_k.append({"ad": m.replace("H:", ""), "k": s, "x": x, "sub": [], "i": i, "son": {}, "kay": []})
 		i += 1
 	var kip := str(_arg["kip"])
 	match kip:
 		"yuru", "kos":
 			_t0 = _olay + 1.2
-		"kalkis", "don", "otur":
+		"kalkis", "don", "otur", "devriye":
 			_t0 = _olay - 0.02
 		"kalk":
 			_t0 = _olay + 3.0 - 0.02
+		"kose":
+			_t0 = _olay + 1.1
 		"durus":
 			_t0 = _olay + 1.6 - 0.27
 		_:
@@ -145,6 +151,10 @@ func _kamera_kur() -> void:
 			yol = h * (sure - 0.02)
 		elif kip == "durus":
 			yol = h * 0.27
+		elif kip == "devriye":
+			yol = float(_arg.get("mes", 0.8))
+		elif kip == "kose":
+			yol = h * 0.5
 		var orta := s.position + Vector3(0, 0, yol * 0.5 - (0.1 if kip in ["yuru", "kos"] else 0.0))
 		if kip == "durus":
 			orta = s.position + Vector3(0, 0, yol * 0.6)
@@ -172,8 +182,8 @@ func _kamera_kur() -> void:
 			var u := bo * 0.5 / tan(deg_to_rad(11.0))
 			kam.position = orta + Vector3(u, bo * 0.5 - (0.08 if ad == "tam" else 0.10) * bo + (0.35 if ad == "ayak" else 0.0), 0)
 			if ad == "on34":
-				kam.position = orta + Vector3(u * 0.45, 1.5, u * 0.8)
-			kam.look_at(orta + Vector3(0, bo * 0.5 - 0.10 * bo, 0), Vector3.UP)
+				kam.position = orta + Vector3(u * 0.5, 1.7, u * 0.95)
+			kam.look_at(orta + Vector3(0, bo * 0.5 - (0.10 if ad != "on34" else 0.16) * bo, 0), Vector3.UP)
 			(e["sub"] as Array).append([ad, sv, kam])
 
 
@@ -198,6 +208,18 @@ func _process(dt: float) -> void:
 				"durus":
 					if _t <= _olay + 1.6:
 						s.position.z += h * dt
+				"devriye":      # nöbetçinin yer değiştirmesi (spear_loop): düz tween, yola dönüş, varınca eski yönüne dönüş
+					var ds := float(_arg.get("dsure", 0.9))
+					if _t <= _olay + ds:
+						s.position.z += float(_arg.get("mes", 0.8)) / ds * dt
+						s.rotation.y = lerp_angle(s.rotation.y, 0.0, clampf(dt * 8.0, 0.0, 1.0))
+					else:
+						s.rotation.y = lerp_angle(s.rotation.y, PI * 0.5, clampf(dt * 5.0, 0.0, 1.0))
+				"kose":      # yürürken köşe: kök tek karede aci kadar döner, yeni yönde yürümeyi sürdürür
+					if _t > _olay + 1.2 and not e.has("dn"):
+						e["dn"] = true
+						s.rotation.y += deg_to_rad(float(_arg["aci"]))
+					s.position += s.basis.z * h * dt
 				"don":
 					if not e.has("dn"):
 						e["dn"] = true

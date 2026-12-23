@@ -5,7 +5,7 @@ extends Node
 ##   KLIP   gövde 0,2 sn boyunca KLIP_V m/sn'den hızlı giderken boşta klibi (adım da atmıyor), ya da yerinde dururken yürü/koş klibi
 ##   TITRE  0,5 sn içinde klip en az üç kez değişti
 ##   KAYMA  yerdeki tabanın (yerden < 1,2 cm) en az kayan noktası bir basışta KAY_EN cm'den çok kaydı
-## Örnek: OLAY43=1 godot --headless --fixed-fps 60 --path . -- --chapter=26 --autotest | grep OLAY43
+## Ölçü oyuncunun hızında: PACE=1 (geçişler gerçek süresinde), zaman ölçeği 1. OLAY43=2: her olayı anında da yazar. Örnek: PACE=1 OLAY43=1 OLAYSURE=60 godot --headless --fixed-fps 60 --path . -- --chapter=26 --autotest | grep OLAY43
 const DON_EN := 50.0
 const KLIP_V := 0.6
 const KAY_EN := 5.0
@@ -17,6 +17,10 @@ var _say := {}          # tür → sayı
 var _kisi := {}         # "tür|ad" → [sayı, en kötü, metin]
 var _ornek := 0
 var _basis := 0
+var _sure := float(OS.get_environment("OLAYSURE"))      # bu kadar oyun saniyesi sonra çık (0: bölüm sonuna dek)
+var _bitti := false
+const KUTU_EN := 20.0      # bu kadar cm kayanın son 1,5 saniyesi kare kare yazılır (OLAY43=2; en çok 12 kişi)
+var _kutu := 0
 
 
 func _ready() -> void:
@@ -29,6 +33,8 @@ func _ready() -> void:
 
 func _yaz_olay(tur: String, ad: String, x: float, m: String) -> void:
 	_say[tur] = int(_say.get(tur, 0)) + 1
+	if OS.get_environment("OLAY43") == "2":
+		print("OLAY43 olay %s %s t=%.2f %s" % [tur, ad, _t, m])
 	var k := tur + "|" + ad
 	var e: Array = _kisi.get(k, [0, 0.0, ""])
 	e[0] += 1
@@ -41,7 +47,12 @@ func _yaz_olay(tur: String, ad: String, x: float, m: String) -> void:
 func _process(dt: float) -> void:
 	if get_tree().paused or dt <= 0.0:
 		return
+	if Engine.time_scale > 1.0:
+		Engine.time_scale = 1.0      # autotest 2,5-3 kat hızlı oynatır: kişi 24 kare/sn görür, köşeler ve sıçramalar şişer
 	_t += dt
+	if _sure > 0.0 and _t > _sure and not _bitti:
+		_bitti = true
+		get_tree().quit(0)
 	var kam := get_viewport().get_camera_3d()
 	var kp := kam.global_position if kam != null else Vector3.ZERO
 	var S = load("res://scripts/npc/g_deri.gd")
@@ -69,7 +80,8 @@ func _process(dt: float) -> void:
 		var ad := "%s/%s" % [str(c.name).left(18), str(g.ad)]
 		var ga = g._ga
 		var dik := b.global_basis.y.normalized().y > 0.9
-		var ek := "an=%s v34=%.2f rig=%.2f w2=%.1f is=%s seyrek=%s kip=%s don_ofs=%.0f" % [g._anim, g._v34, g.rig.speed, g._w2, str(c.get("activity")), str(g._seyrek), str(ga.kip) if ga != null else "-", rad_to_deg(g._don_ofs)]
+		var par: Node = c.get_parent()
+		var ek := "yol=%s/%s an=%s v34=%.2f rig=%.2f w2=%.1f is=%s seyrek=%s kip=%s don_ofs=%.0f lock=%s vy=%.1f wa=%.1f at=%s" % [str(par.get_parent().name).left(14) if par and par.get_parent() else "", str(par.name).left(14) + ("*" if par and par.get_script() else ""), g._anim, g._v34, g.rig.speed, g._w2, str(c.get("activity")), str(g._seyrek), str(ga.kip) if ga != null else "-", rad_to_deg(g._don_ofs), str(g.rig.lock), (p.y - float((iz[0][1] as Vector3).y)) / maxf(_t - float(iz[0][0]), 0.01), g._wa, "%.1f,%.1f,%.1f" % [p.x, p.y, p.z]]
 		# 0,133 sn ve 0,2 sn önceki örnekler
 		var i2 := iz.size() - 1
 		var i1 := i2
@@ -119,6 +131,10 @@ static func _tur(a: String) -> int:
 
 
 func _kayma(h: Dictionary, ga, ad: String, ek: String) -> void:
+	var g = ga.g
+	var iz: Array = h.get_or_add("kutu", [])
+	var sat := "t=%.3f kok=%.3f,%.3f yaw=%.0f ofs=%.0f v=%.2f an=%s kip=%d wa=%.2f w2=%.2f ey=%.2f" % [_t, g.kisi.position.x, g.kisi.position.z,
+			rad_to_deg(g.kisi.rotation.y), rad_to_deg(g._don_ofs), g._v34, g._anim, ga.kip, g._wa, g._w2, Vector2(g.rig.body.position.x, g.rig.body.position.z).length()]
 	for s in 2:
 		var p: Array = ga.taban_dunya(s)
 		var on: Array = (h["son"] as Dictionary).get(s, [])
@@ -131,15 +147,30 @@ func _kayma(h: Dictionary, ga, ad: String, ek: String) -> void:
 		for i in p.size():
 			var a: Vector3 = p[i]
 			var b: Vector3 = on[i]
-			if a.y - zy < 0.012 and b.y - zy < 0.012:
+			# Adım hedefi başka yükseklikteyse (basamak, moloz) zg havadaki ayağın altındaki yer değildir: çok alttaki sayılmaz
+			if absf(a.y - zy) < 0.012 and absf(b.y - zy) < 0.012:
 				en = minf(en, Vector2(a.x - b.x, a.z - b.z).length())
+		var alcak := INF
+		for q: Vector3 in p:
+			alcak = minf(alcak, q.y - zy)
+		sat += " | s%d bas=%s adim=%.2f Y=%.3f y=%.1f kay=%.1f x=%.3f,%.3f" % [s, "1" if ga.bas[s] else "0", ga.adim[s], alcak + zy, alcak * 100.0, en * 100.0 if en < INF else -1.0, (p[0] as Vector3).x, (p[0] as Vector3).z]
+		if float(ga.adim[s]) >= 0.0:
+			en = INF      # duruş adımı: havadaki ayak (zg bu sırada zemini değil uçuşun tabanını tutar)
 		if en < INF:
 			h["kay"][s] += en * 100.0
 		else:
 			_basis += 1
 			if float(h["kay"][s]) > KAY_EN:
 				_yaz_olay("KAYMA", ad, h["kay"][s], "%.1f cm s=%d %s" % [h["kay"][s], s, ek])
+				if float(h["kay"][s]) > KUTU_EN and _kutu < 12 and OS.get_environment("OLAY43") == "2":
+					_kutu += 1
+					for l: String in iz:
+						print("KUTU43 %s %s" % [ad, l])
+					iz.clear()
 			h["kay"][s] = 0.0
+	iz.append(sat)
+	if iz.size() > 90:
+		iz.pop_front()
 
 
 func _exit_tree() -> void:
