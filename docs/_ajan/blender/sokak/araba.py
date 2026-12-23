@@ -315,7 +315,7 @@ def araba2(ad, renk="d8d4c8", tur="sedan", plaka="34 TR 1977", hero=False, far_y
     return kasa
 def oto_yeni(ad, renk="b9c6cc", plaka="34 GTB 2026"):
     """2020'lerin markasız elektrikli hatchback'i: yuvarlak plan, tek parça tampon, ince far, siyah tavan, beş çift kollu jant"""
-    grup(ad); by = boya2(renk); CAMG = ad+"_cam"; PS = S.z.duz("0a0b0d",0.10,gur=0.05,kir=0.15,kab=0.); PL = S.z.duz("17181a",0.62,kir=0.3); dos = S.z.bez("24272c"); GM = S.z.metal("8d9499",0.24,ok=0.05,kir=0.3)
+    grup(ad); by = boya2(renk); CAMG = ad+"_cam"; PS = S.z.duz("0a0b0d",0.10,gur=0.05,kir=0.15,kab=0.); PL = S.z.duz("17181a",0.62,kir=0.3); dos = S.z.bez("24272c"); GM = S.z.duz("6d7278",0.42,gur=0.05,kir=0.3)
     zf, zr, zw, RA, HT = 2.00, -1.98, (1.27,-1.27), 0.372, 1.480
     def W(z): return 0.880-0.045*max(0.,(z-0.9)/0.8)**2-0.055*max(0.,(-z-0.9)/0.9)**2+0.012*sum(math.exp(-((z-q)/0.36)**2) for q in zw)
     def T(z): return 0.945-0.185*((z-0.80)/1.20)**1.7 if z > 0.80 else 0.945+0.060*yumu(0.80,-1.90,z)

@@ -260,7 +260,7 @@ void fragment() {
 		float cv = clamp(dot(cn, v), 0.0, 1.0);
 		float f = 0.055 + 0.945 * pow(1.0 - cv, 4.6);
 		vec3 yv = cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5);
-		yv /= 1.0 + max(max(yv.r, yv.g), yv.b) / 0.075;          // parlak vitrin kaportanın rengini örtmesin
+		yv /= 1.0 + max(max(yv.r, yv.g), yv.b) / 0.050;          // parlak vitrin kaportanın rengini örtmesin
 		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + yv) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
 	}
 	vec3 c = (mat_ + ay) * isik_guc + doy(isima, 1.6);
@@ -348,19 +348,20 @@ varying vec3 nw_l;
 varying float kb_l;
 void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-vec2 halka(vec2 p) {                 // yağmur damlası halkaları: hücre başına bir damla
+vec2 halka(vec2 p, out float sic) {      // yağmur damlası: iç içe iki üç alçak dalga, genişledikçe söner. sic: çarpma anındaki sıçrama
 	vec2 t = vec2(0.0);
+	sic = 0.0;
 	for (int k = 0; k < 2; k++) {
-		vec2 q = p * (k == 0 ? 3.1 : 4.7) + float(k) * 7.3;
+		vec2 q = p * (k == 0 ? 2.6 : 4.1) + float(k) * 7.3;
 		vec2 i = floor(q);
-		vec2 f = fract(q) - 0.5;
 		float s = h21(i + float(k) * 13.0);
-		float z = fract(TIME * (0.9 + 0.5 * s) + s * 7.0);
-		vec2 m = (vec2(h21(i + 3.1), h21(i + 9.7)) - 0.5) * 0.5;
-		float d = length(f - m);
-		float r = z * 0.42;
-		float w = exp(-pow((d - r) / 0.050, 2.0)) * (1.0 - z) * (1.0 - z);
-		t += normalize(f - m + 1e-4) * w * step(s, 0.46);
+		if (s > 0.66) continue;
+		float z = fract(TIME * (0.75 + 0.5 * s) + s * 7.0);
+		vec2 e = fract(q) - 0.5 - (vec2(h21(i + 3.1), h21(i + 9.7)) - 0.5) * 0.44;
+		float d = length(e);
+		float u = (d - 0.03 - z * 0.42) / 0.060;
+		t += e / max(d, 1e-3) * sin(u * 3.0) * exp(-u * u) * (1.0 - z) * (1.0 - z) * smoothstep(0.0, 0.08, z);
+		sic += exp(-d * d * 1100.0) * smoothstep(0.10, 0.0, z);
 	}
 	return t;
 }
@@ -462,41 +463,40 @@ void fragment() {
 		a *= 1.0 - 0.85 * ct;
 		a = mix(a, a * 0.62 + 0.002, yaka);
 	}
-	// Su: harita kıyıya uzaklığı metre olarak verir. Kenarı taneler belirler: keskin ama düzensiz.
-	float sd = uc ? -0.5 : h.g - 0.5;
-	if (kar) sd += (0.42 - nh.b) * 0.060 + kc * 0.02;
-	else sd += (0.44 - nh.b) * 0.034 + ct * 0.03 + 0.10 * yakas - 0.05 * yaka;
-	if (tas) sd = -0.5;
-	float yum = 0.012 + 0.0016 * uz;
-	float w = smoothstep(-yum, yum * 1.6, sd);                       // su
-	float yari = smoothstep(-0.13, 0.0, sd) * (kar ? 0.9 : 1.0);  // kıyıda suyu emmiş koyu, yarı parlak kuşak
-	float nem = clamp(0.30 + (blg - 0.36) * 1.5, 0.05, 0.85) * (1.0 - 0.5 * kum);     // geri kalan yer: bölge bölge nemli
-	float isl = max(nem, yari);
+	// Su: harita derinliği santimetre olarak verir (yükselti alanından). Kıyı bir çizgi değildir: film inceldikçe taneler baş verir, çevresi ıslak kalır.
 	float solma = 1.0 - 0.90 * smoothstep(3.0, 15.0, uz);         // ince kabartma uzakta söner, payı pürüze geçer
-	vec2 tan_ = (nh.rg * 2.0 - 1.0) * solma;
-	a *= mix(1.0, yl ? 0.50 : 0.46, isl) * mix(1.0, 0.80, yari);
+	float drn = uc || tas ? -2.0 : (h.g - 0.5) * 4.0;
+	float dt = drn + (0.46 - nh.b) * (kar ? 0.22 : 0.36) * solma + (kar ? kc * 0.10 : ct * 0.25) + 0.7 * yakas - 0.2 * yaka;
+	float yum = 0.006 * uz;
+	float w = tas ? 0.0 : smoothstep(-0.04 - yum, 0.27 + yum, dt);      // su
+	float yari = smoothstep(-1.20, 0.10, drn) * (kar ? 0.9 : 1.0);     // kıyıda suyu emmiş koyu, parlak kuşak
+	float nem = yl ? clamp(0.62 + (blg - 0.36) * 1.3, 0.30, 0.95) * (1.0 - 0.4 * kum) : clamp(0.42 + (blg - 0.36) * 1.5, 0.12, 0.90) * (1.0 - 0.5 * kum);     // geri kalan yer: bölge bölge nemli
+	float isl = max(nem, yari);
+	vec2 tan_ = (nh.rg * 2.0 - 1.0) * solma * (yl ? 0.62 : 1.0);
+	a *= mix(1.0, yl ? 0.52 : 0.46, isl) * mix(1.0, 0.74, yari);
 	float yag = 0.0;                     // tamirhanenin önünde motor yağı: siyah-kahve, ıslakta ince gökkuşağı
 	vec3 film = vec3(0.0);
 	if (kar) {
 		float yn1 = texture(harita, p * vec2(0.21, 0.83) + vec2(0.13, 0.41)).r - 0.5;
 		float yn2 = texture(harita, p * vec2(0.57, 1.9) + vec2(0.61, 0.07)).r - 0.5;
-		float y1 = length((p - vec2(-0.92, 4.08)) / vec2(0.44, 0.23)) + yn1 * 1.5 + yn2 * 0.8;
-		float y2 = length((p - vec2(-0.28, 4.33)) / vec2(0.13, 0.08)) + yn1 * 0.9 + yn2 * 0.7;
-		float yd = min(y1, y2 + 0.25);
-		yag = 1.0 - smoothstep(0.62, 1.05, yd);
-		a = mix(a, vec3(0.013, 0.0095, 0.007), yag * 0.94);
-		float kal = yd + yn2 * 0.30;                            // film ortadan kenara incelir: altın → mor → çelik mavisi, yalnız dar bir halkada
-		film = mix(mix(vec3(1.0, 0.62, 0.26), vec3(0.62, 0.24, 0.46), smoothstep(0.48, 0.64, kal)), vec3(0.24, 0.38, 0.68), smoothstep(0.64, 0.84, kal)) * smoothstep(0.38, 0.60, kal) * (1.0 - smoothstep(0.76, 0.98, kal));
+		float yd = length((p - vec2(-0.92, 4.08)) / vec2(0.40, 0.24)) + yn1 * 0.9 + yn2 * 0.35;      // ana leke: kenarı taşa emilerek söner
+		float dm = 9.0;                                          // çevresinde tek tek damlalar
+		for (int i = 0; i < 6; i++) {
+			float f = float(i);
+			dm = min(dm, length(p - vec2(-0.92, 4.08) - vec2(0.62 * cos(f * 2.4 + 0.6), 0.34 * sin(f * 2.4 + 0.6)) * (0.80 + 0.35 * fract(f * 0.618))) / (0.022 + 0.022 * fract(f * 0.371)));
+		}
+		yag = max(1.0 - smoothstep(0.15, 1.20, yd), (1.0 - smoothstep(0.55, 1.10, dm)) * 0.8);
+		a = mix(a, vec3(0.017, 0.0125, 0.0095), yag * 0.88);
+		float kal = yd + yn2 * 0.25;                            // film ortadan kenara incelir: altın → mor → çelik mavisi, dar bir halkada
+		film = mix(mix(vec3(1.0, 0.66, 0.30), vec3(0.66, 0.30, 0.52), smoothstep(0.45, 0.64, kal)), vec3(0.28, 0.44, 0.72), smoothstep(0.64, 0.86, kal)) * smoothstep(0.32, 0.58, kal) * (1.0 - smoothstep(0.78, 1.05, kal));
 		isl = max(isl, yag);
 	}
-	vec2 e = vec2(1.0 / 4096.0, 1.0 / 736.0) * 1.5;               // kıyıda suyun kalkan kenarı (menisk)
-	vec2 g = vec2(texture(harita, hu + vec2(e.x, 0.0)).g - texture(harita, hu - vec2(e.x, 0.0)).g, texture(harita, hu + vec2(0.0, e.y)).g - texture(harita, hu - vec2(0.0, e.y)).g);
-	float kiyi = w * (1.0 - smoothstep(0.004, 0.030 + 0.002 * uz, sd));
-	vec2 hl = halka(p) * (1.0 - smoothstep(4.0, 10.0, uz));
+	float sic = 0.0;
+	vec2 hl = halka(p, sic) * (1.0 - smoothstep(4.0, 10.0, uz));
 	vec2 dal = (vec2(texture(harita, p * vec2(0.11, 0.37) + TIME * 0.0011).r, texture(harita, p.yx * vec2(0.09, 0.31) - TIME * 0.0013).r) - 0.5) * 0.030;
 	float ol = yl ? 1.0 - smoothstep(0.12, 0.20, min(abs(s.y - 5.045), abs(s.y - 14.915))) : 0.0;     // oluk: bordür dibinde akan su
 	if (ol > 0.0) dal += ol * (vec2(texture(harita, vec2(s.x * 0.055 - TIME * 0.012, s.y * 1.9)).r, texture(harita, vec2(s.x * 0.090 - TIME * 0.019 + 0.4, s.y * 2.7)).r) - 0.5) * 0.24;
-	vec2 se = -g * kiyi * 0.22 + hl * 0.095 + dal;
+	vec2 se = hl * 0.034 + dal;
 	vec3 ns = normalize(vec3(se.x, 1.0, se.y));                     // suyun yüzü
 	vec3 nt = normalize(vec3(tan_.x, 1.0, tan_.y));                 // tanenin yüzü
 	vec3 ny = normalize(vec3(tan_.x * (kar ? 0.80 : 0.34) + hl.x * 0.04, 1.0, tan_.y * (kar ? 0.80 : 0.34) + hl.y * 0.04));      // tanelerin ortak yüzü (geniş leke)
@@ -515,7 +515,7 @@ void fragment() {
 		nt = normalize(mix(gn, kk, kns * 0.85) + vec3(tan_.x, 0.0, tan_.y) * 0.5 + vec3(gr2, 0.0, gr) * cent * 2.0);
 		ny = normalize(mix(gn, kk, kns * 0.85) + vec3(tan_.x, 0.0, tan_.y) * 0.22);
 		ns = ny;
-		a *= (1.0 + 0.75 * kns) * (1.0 - 0.45 * cent);
+			a *= (1.0 + 1.25 * kns) * (1.0 - 0.45 * cent);
 		float dibi = 1.0 - smoothstep(0.012, 0.055, dn.y + 0.187 + gr * 0.05);                                  // taşın dibindeki koyu su hattı
 		float us = smoothstep(0.6, 0.9, gn.y);
 		a *= 1.0 - 0.72 * dibi * (1.0 - us);
@@ -551,15 +551,15 @@ void fragment() {
 		dz = 1.0 - smoothstep(0.006, 0.016, abs(fract(p.x + 0.5) - 0.5));
 		L *= 1.0 - 0.88 * dz;
 	}
-	float der = smoothstep(0.0, 0.16, sd);                           // suyun derinliği
-	vec3 dip = a * mix(vec3(1.0), mix(vec3(0.62, 0.64, 0.66), vec3(0.16, 0.18, 0.19), der), w);
-	vec3 mat_ = dip * L;
+	float der = smoothstep(0.0, 0.8, drn);
+	vec3 dip = a * mix(vec3(1.0), mix(vec3(0.66, 0.68, 0.70), vec3(0.26, 0.28, 0.30), der), w);      // sığ su: dibi görünür
+	vec3 mat_ = (dip + 0.10 * sic * isl * (1.0 - smoothstep(5.0, 13.0, uz))) * L;
 	// Yansıma: nemli yüzeyde ışık bakış yönünde uzar (yedi örnek) ve tanelerde kırılır; durgun suda tek ve net
 	vec3 nr = normalize(mix(ny, ns, w));
 	vec3 vy = normalize(vec3(v.x, 0.0, v.z) + 1e-4);
-	float ac = mix(mix(kar ? kbl * kbl * 1.45 : mix(0.215, 0.120, isl), 0.034, yari * yari * 0.9), 0.0045, w);      // kıyıya yaklaştıkça yansıma toplanır
+	float ac = mix(mix(kar ? kbl * kbl * 1.25 : mix(0.190, 0.085, isl), 0.040, yari * yari * 0.85), 0.006, w);      // kıyıya yaklaştıkça yansıma toplanır
 	float f0 = mix(0.026, 0.080, w);
-	float ft = mix(mix(kar ? 0.16 : 0.34, kar ? 0.34 : 0.74, isl) + 0.20 * yari, 1.0, w);                   // pürüzlü yüzün sıyırma parlaması suyunkinden zayıf
+	float ft = mix(mix(kar ? 0.26 : 0.45, kar ? 0.56 : 1.05, isl) + 0.20 * yari, 1.0, w);                   // pürüzlü yüzün sıyırma parlaması suyunkinden zayıf
 	vec3 y = vec3(0.0);
 	float tw = 0.0;
 	for (int i = -3; i <= 3; i++) {
@@ -573,12 +573,12 @@ void fragment() {
 		tw += ag;
 	}
 	y /= tw;
-	y = mix(y, (0.0016 + 0.017 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
-	y = mix(y, y / (1.0 + max(max(y.r, y.g), y.b) / 0.16), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın en çok %60'ı)
+	y = mix(y, (0.0016 + 0.040 * film * (0.25 + 0.75 * smoothstep(0.35, 0.65, nh.b))) * (L + 0.02), yag * 0.85 * (1.0 - w));      // yağ filmi: tabelaların rengini taşımaz, kendi ince gökkuşağı var
+	y = mix(y, y * 1.25 / (1.0 + max(max(y.r, y.g), y.b) / 0.24), w);       // durgun suda parlak tabela kısılır, harfi kalır (kaynağın yarısı)
 	float em = max(min(y.r, y.b) - y.g, 0.0) * (1.0 - 0.55 * w);     // pusun eflatunu asfaltta toplanmasın: yol nötr
 	y -= vec3(em * 0.85, 0.0, em * 0.62);
 	float ory = mix(0.95, 1.0, w) * mix(yl ? 0.88 : 0.45, 1.0, clamp(L.r * 5.0 + L.b * 3.0, 0.0, 1.0)) * (1.0 - 0.92 * gl) * (1.0 - 0.8 * dz);
-	ory *= mix(yl ? 0.55 + 0.75 * nh.b : 1.0, 1.0, max(w, 1.0 - solma));      // tanelerin arası yansıtmaz
+	ory *= mix(yl ? 1.60 : (kar ? 1.30 : 1.0), 1.0, w) * mix(yl ? 0.55 + 0.75 * nh.b : 1.0, 1.0, max(w, 1.0 - solma));      // tanelerin arası yansıtmaz
 	vec3 lk = lp.yzw * mix(yl ? 0.50 + 0.80 * nh.b : 1.0, 1.0, max(w, 1.0 - solma)) * mix(0.62, 0.42, w);
 	float yk = 1.0 - smoothstep(4.0, 11.0, uz);                       // yakında her tanede bir ışık noktası
 	if (yk * (1.0 - w) > 0.01) lk += lamba_parla(dn, nt, v, 0.17, vec3(0.045)).yzw * yk * (1.0 - w) * mix(0.16, 0.40, isl) * smoothstep(0.30, 0.70, nh.b + (tas ? 0.3 : 0.0));      // tek tek parlayan kum olmasın
@@ -857,7 +857,7 @@ void fragment() {
 	}
 	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.5, UV.y) * smoothstep(1.0, 0.7, UV.y);
 	ALBEDO = mix(vec3(0.30, 0.34, 0.44), vec3(1.0, 0.72, 0.42), clamp(g * 2.0, 0.0, 1.0));
-	ALPHA = k * clamp(0.10 + g * 1.4, 0.0, 0.75) * smoothstep(1.4, 3.6, length(dn - INV_VIEW_MATRIX[3].xyz));      // göze çok yakın damla kalın şerit gibi görünür: çizilmez
+	ALPHA = k * clamp(0.17 + g * 1.7, 0.0, 0.80) * smoothstep(1.2, 3.2, length(dn - INV_VIEW_MATRIX[3].xyz));      // göze çok yakın damla kalın şerit gibi görünür: çizilmez
 }
 """
 
@@ -871,8 +871,7 @@ static func disari(g: Garage) -> void:
 			l.light_cull_mask &= ~KATMAN
 	yagmur(g, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 1800)
 	_ton_payi.call_deferred(g, kok)
-	yagmur_huzme(g)
-	perde_golgesi(kok, Vector3(0.0, 4.535, 3.035), Vector2(1.90, 2.15), 0.0, Vector2(0.44, 0.50), 0.0)
+	yagmur_isikli(g)
 	var hq := haleler(g, kok)
 	# Geçen araba (Garage._drive_car sürer; yolun üstü -0,14)
 	g._car = Node3D.new()
@@ -976,96 +975,77 @@ static func _perde() -> Vector3:
 	return Vector3(0.0044, 0.0043, 0.0058)
 
 
-## Yanan pencerenin perdesine arkadan düşen yumuşak insan gölgesi (yer: camın ortası, boy: pencere boşluğu, taban: gölgenin omuz altı)
-static func perde_golgesi(kok: Node3D, yer: Vector3, boy: Vector2, don: float, kay: Vector2, tip: float) -> void:
-	var sh := Shader.new()
-	sh.code = """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
-uniform vec2 boy;
-uniform vec2 kay;
-uniform float tip;
-float el(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
-float bir(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
-void fragment() {
-	vec2 p = (UV - 0.5) * vec2(boy.x, -boy.y) - kay;
-	p.x += 0.012 * sin(TIME * 0.45) * smoothstep(-0.5, 0.2, p.y);
-	float d = el(p - vec2(0.015, 0.0), vec2(0.088, 0.118));                        // baş
-	d = min(d, el(p - vec2(-0.030, 0.052 + 0.03 * tip), vec2(0.098, 0.088)));      // saç
-	d = bir(d, length(max(abs(p - vec2(0.0, -0.14)) - vec2(0.030, 0.06), 0.0)) - 0.018, 0.05);
-	d = bir(d, el(p - vec2(0.0, -0.40), vec2(0.225, 0.205)), 0.07);                // omuz
-	d = bir(d, length(max(abs(p - vec2(0.0, -0.85)) - vec2(0.13, 0.42), 0.0)) - 0.07, 0.06);
-	float g = smoothstep(0.060, -0.050, d);
-	vec2 k = smoothstep(vec2(0.0), vec2(0.03), UV) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - UV);
-	ALBEDO = vec3(0.020, 0.013, 0.010);      // çarpma harmanı burada olmaz: bu çizicide ton eğrisi yüzeyde uygulanır, 1,0 bile karartır
-	ALPHA = 0.72 * g * k.x * k.y;
-	FOG = vec4(0.0);
-}
-"""
-	var sm := ShaderMaterial.new()
-	sm.shader = sh
-	sm.render_priority = -2
-	sm.set_shader_parameter("boy", boy)
-	sm.set_shader_parameter("kay", kay)
-	sm.set_shader_parameter("tip", tip)
-	var q := QuadMesh.new()
-	q.size = boy
-	q.material = sm
-	var mi := MeshInstance3D.new()
-	mi.name = "PerdeGolgesi"
-	mi.mesh = q
-	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(don)), yer)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 45.0
-	kok.add_child(mi)
-
-
-## Lambanın ışık konisinde yoğunlaşan ince yağmur: tek çizim, düşüşü gölgelendiricide
-static func yagmur_huzme(g: Node3D) -> void:
-	var sh := Shader.new()
-	sh.code = """shader_type spatial;
+## Işığın önünde görünen yağmur: lambaların çevresi, açık vitrinler, tamirhanenin ağzı; saçak ve tente kenarından damlayan su.
+## Tek çizim: her damla bir kutunun içinde düşer; kutunun rengi ışığın rengidir, lambalara yaklaştıkça ayrıca parlar.
+const YAGMUR_ISIK := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add;
-varying float gx;
-varying float uzk;
+uniform vec3 lamba[4];
+varying vec3 isik;
 void vertex() {
-	vec3 k = INSTANCE_CUSTOM.xyz;                    // koni içindeki yer: açı, yarıçap payı, evre
-	float t = fract(k.z + TIME * (1.55 + 0.5 * INSTANCE_CUSTOM.w));
-	float y = -0.18 - 3.9 * t;
-	float r = (0.16 + 0.42 * -y) * sqrt(k.y);
-	vec3 m = (MODEL_MATRIX * vec4(cos(k.x * 6.2832) * r, y, sin(k.x * 6.2832) * r, 1.0)).xyz;
+	vec4 k = INSTANCE_CUSTOM;
+	float t = fract(k.z + TIME * (1.5 + 0.5 * k.w) / 0.9);
+	vec3 m = (MODEL_MATRIX * vec4(k.x * 2.0 - 1.0, -t, k.y * 2.0 - 1.0, 1.0)).xyz;
 	vec3 b = normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[3].xyz - m));
 	vec3 p = m + b * VERTEX.x + vec3(0.02, 1.0, 0.0) * VERTEX.y;
-	float d2 = y * y + r * r;
-	gx = (1.0 - k.y * 0.75) / (0.55 + d2 * 0.55) * smoothstep(1.0, 0.7, t);
-	uzk = length(INV_VIEW_MATRIX[3].xyz - m);
+	float g = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec3 d = m - lamba[i];
+		g += (d.y > 0.0 ? 0.55 : 1.0) / (1.0 + dot(d, d) * 0.85);      // fanusun üstü daha loş ama boş değil
+	}
+	float x = abs(k.x * 2.0 - 1.0);
+	float uz = length(INV_VIEW_MATRIX[3].xyz - m);
+	isik = (COLOR.rgb * (1.0 - x * x * x) + vec3(1.0, 0.60, 0.27) * g) * smoothstep(0.0, 0.14, t) * smoothstep(1.0, 0.88, t) * smoothstep(1.3, 3.4, uz) * smoothstep(36.0, 16.0, uz);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 }
 void fragment() {
-	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.4, UV.y) * smoothstep(1.0, 0.6, UV.y);
-	ALBEDO = vec3(1.0, 0.60, 0.27);
-	ALPHA = k * gx * 0.62 * smoothstep(2.5, 9.0, uzk) * smoothstep(34.0, 14.0, uzk);
+	float k = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(0.0, 0.45, UV.y) * smoothstep(1.0, 0.65, UV.y);
+	ALBEDO = isik;
+	ALPHA = k * 0.60;
 }
 """
+
+
+static func yagmur_isikli(g: Node3D) -> void:
+	var sh := Shader.new()
+	sh.code = YAGMUR_ISIK
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
+	var lb: PackedVector3Array = [Vector3(-5.35, 5.0, 5.72), Vector3(12.6, 5.0, 14.98), Vector3(-20.0, 5.0, 14.98), Vector3(28.0, 5.0, 5.72)]
+	sm.set_shader_parameter("lamba", lb)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.010, 0.26)
+	q.size = Vector2(0.009, 0.30)
 	q.material = sm
+	var kutu: Array = []                  # üst orta nokta, (yarı x, boy, yarı z), ışığın rengi, damla sayısı
+	for p in lb:
+		kutu.append([p + Vector3(0, 1.7, 0), Vector3(2.4, 6.7, 2.2), Color(0, 0, 0), 240])
+	kutu.append([Vector3(-3.8, 3.1, 15.6), Vector3(2.5, 3.1, 0.55), Color(0.60, 0.40, 0.22), 170])         # bakkal
+	kutu.append([Vector3(15.1, 3.1, 16.2), Vector3(2.7, 3.1, 0.60), Color(0.34, 0.42, 0.44), 130])         # eczane
+	kutu.append([Vector3(0.0, 2.6, 4.95), Vector3(2.3, 2.6, 0.55), Color(0.20, 0.44, 0.42), 150])          # tamirhanenin ağzı
+	kutu.append([Vector3(6.5, 3.0, 4.6), Vector3(1.9, 3.0, 0.60), Color(0.46, 0.32, 0.18), 90])            # kıraathane
+	kutu.append([Vector3(0.0, 3.36, 4.27), Vector3(1.40, 3.36, 0.02), Color(0.42, 0.62, 0.60), 20])        # balkonun kenarından damlayan
+	kutu.append([Vector3(-3.8, 2.40, 16.20), Vector3(1.55, 2.40, 0.02), Color(0.80, 0.56, 0.34), 26])      # tentenin kenarından damlayan
+	var n := 0
+	for k: Array in kutu:
+		n += k[3]
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = q
-	var yer: Array[Vector3] = [Vector3(-5.35, 5.0, 5.72), Vector3(12.6, 5.0, 14.98), Vector3(-20.0, 5.0, 14.98), Vector3(28.0, 5.0, 5.72)]
-	var n := 260
-	mm.instance_count = yer.size() * n
+	mm.instance_count = n
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 1453
-	for i in mm.instance_count:
-		mm.set_instance_transform(i, Transform3D(Basis(), yer[i / n]))
-		mm.set_instance_custom_data(i, Color(rn.randf(), rn.randf(), rn.randf(), rn.randf()))
+	var i := 0
+	for k: Array in kutu:
+		for j: int in k[3]:
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(k[1]), k[0]))
+			mm.set_instance_color(i, k[2])
+			mm.set_instance_custom_data(i, Color(rn.randf(), rn.randf(), rn.randf(), rn.randf()))
+			i += 1
 	var mi := MultiMeshInstance3D.new()
-	mi.name = "YagmurHuzme"
+	mi.name = "YagmurIsikli"
 	mi.multimesh = mm
-	mi.custom_aabb = AABB(Vector3(-24, 0, 2), Vector3(56, 6, 17))
+	mi.custom_aabb = AABB(Vector3(-24, 0, 2), Vector3(56, 8, 17))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(mi)
 

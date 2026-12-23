@@ -154,7 +154,11 @@ def eczane(x,w,y0,y1,kim=901):
             kutu_ic(w+0.4,0.05,3.05,-0.10,-D,DV["beyaz"],DV["beyaz"],S.z.karo_tas("a7a49a"))
             for i in range(5): raf(-w/2-0.05,w/2+0.05,0.70+0.40*i,-D+0.15,rn,("kutu","kutu","kavanoz"),mat=BY)
             [k1((0.03,2.3,0.24),(-w/2+w*q/4,1.35,-D+0.15),BY,pah=0) for q in range(5)]; k1((w*0.6,0.98,0.45),(-0.4,0.49,-1.15),BY,pah=0.02); k1((w*0.62,0.04,0.52),(-0.4,1.0,-1.15),S.z.duz("7fae98",0.3)); kutu((0.36,0.28,0.30),(0.5,1.16,-1.15),SIY,pah=0.03)
-            for q,c in ((-w*0.36,"2f7a5a"),(w*0.36,"b84a3a")): k1((0.75,1.15,0.02),(q,1.25,-0.30),S.z.duz("e8e4d8",0.5),(-6,0,0),pah=0); k1((0.60,0.45,0.004),(q,1.45,-0.272),S.z.duz(c,0.5),(-6,0,0),pah=0); [k1((0.5-0.1*(i%2),0.025,0.004),(q,1.12-0.07*i,-0.262+0.007*i*-1),SIY,(-6,0,0),pah=0) for i in range(4)]
+            for q,c,h_ in ((-w*0.375,"1f6e52",1.86),(-w*0.125,"c8d8cf",1.30)):      # boy afişi: renkli zemin, beyaz haç ya da yaprak, yazı satırları
+                kutu((0.98,h_,0.025),(q,y0+0.12+h_/2,-0.20),S.z.duz(c,0.45,gur=0.05),pah=0.004,seg=1); m_ = S.z.duz("f0eee4" if c == "1f6e52" else "1f6e52",0.5); yy = y0+0.12+h_*0.66
+                [k1(b_,(q,yy,-0.185),m_,pah=0) for b_ in ((0.42,0.13,0.004),(0.13,0.42,0.004))]; [k1((0.70-0.16*(i%2),0.040,0.004),(q,yy-0.38-0.085*i,-0.185),m_,pah=0) for i in range(4 if h_ > 1.5 else 3)]
+            with ic((-w/2-0.14,0,-1.15),(0,90,0)): [raf(-0.95,0.95,0.70+0.40*i,0.12,rn,("kutu","kutu","kavanoz"),mat=BY) for i in range(5)]
+            for q,c in ((w*0.36,"b84a3a"),): k1((0.75,1.15,0.02),(q,1.25,-0.30),S.z.duz("e8e4d8",0.5),(-6,0,0),pah=0); k1((0.60,0.45,0.004),(q,1.45,-0.272),S.z.duz(c,0.5),(-6,0,0),pah=0); [k1((0.5-0.1*(i%2),0.025,0.004),(q,1.12-0.07*i,-0.262+0.007*i*-1),SIY,(-6,0,0),pah=0) for i in range(4)]
             for i in range(9): mal("kutu" if i%3 else "kavanoz",-w*0.22+i*0.19,y0+0.09,-0.25,rn)
             k1((w*0.55,0.05,0.40),(0,y0+0.065,-0.28),BY); tup((-w/5,2.88,-0.9),1.5,kim,"dcefff",0.95); tup((w/4,2.88,-0.9),1.5,kim,"dcefff",0.95)
 def sandalye(x,z_,a,ters=0.,mat=None):
@@ -234,9 +238,11 @@ def ampullu(x,y,W_,H_):
     """ışıklı kutunun parlaklığı: aralıklı ampullerin yumuşak lekeleri, üst ve alt kenara doğru söner"""
     m = max(2,int(W_/0.62)); X_ = [x-W_/2+W_*(i+0.5)/m for i in range(m)]; s = W_/m*0.42
     return lambda v: (0.34+0.66*min(1.,sum(math.exp(-((v.x-q)/s)**2) for q in X_)))*(0.36+0.64*math.exp(-((v.y-y-0.02)/(H_*0.34))**2))
+# her esnafın tabelacısı başka: (yazı tipi, boy çarpanı); listede olmayan title.ttf
+YAZI = {"HIRDAVAT":("BigShoulders-Bold.ttf",1.22),"NALBUR":("BigShoulders-Bold.ttf",1.22),"ÇİLİNGİR":("BigShoulders-Bold.ttf",1.20),"SAATÇİ":("YoungSerif-Regular.ttf",1.10),"KIRAATHANE":("YoungSerif-Regular.ttf",1.06),"TERZİ":("Lora-BoldItalic.ttf",1.02),"PASTANE":("Lora-BoldItalic.ttf",1.15),"SAHAF":("Lora-BoldItalic.ttf",1.10),"KUNDURACI":("NationalPark-Bold.ttf",1.10),"BERBER":("NationalPark-Bold.ttf",1.05),"MANAV":("EricaOne-Regular.ttf",1.05),"TUHAFİYE":("Outfit-Bold.ttf",1.08),"RADYO TAMİRİ":("Outfit-Bold.ttf",1.05)}
 def tabela(t,x,y,w,h,zemin,harf="f2e6c4",boy=None,lamba_=True,kim=960,z=0.0,font="title.ttf",tip="sac",kol=0.15,kq=0.34):
     """tip: sac (boyalı sac, düz boya harf, kuğu boyunlu iki lamba) · kutu (içinden ışıklı pleksi, koyu harf) · oyma (ahşap üstüne kabartma harf). Harf–zemin parlaklık oranı > 4:1"""
-    b_ = boy or h*0.62; cr = DEM if tip != "oyma" else AHK
+    font, bk = YAZI.get(t,(font,1.)); b_ = (boy or h*0.62)*bk; cr = DEM if tip != "oyma" else AHK
     k1((w,h,0.09 if tip != "kutu" else 0.15),(x,y,z+(0.045 if tip != "kutu" else 0.075)),{"sac":lambda: S.z.boyali(zemin,0.55,0.35,pas=0.4),"kutu":lambda: ALU,"oyma":lambda: S.z.ahsap(zemin,0.5)}[tip](),pah=0.012); zz = z+(0.09 if tip != "kutu" else 0.15)
     [k1((w+0.03,0.03,zz-z+0.02),(x,y+s*h/2,(z+zz)/2+0.005),cr) for s in (-1,1)]; [k1((0.03,h,zz-z+0.02),(x+s*w/2,y,(z+zz)/2+0.005),cr) for s in (-1,1)]
     if tip == "kutu":      # ışıklı kutu: içindeki iki floresan ortayı kenardan parlak yapar; harf ışığı keser
@@ -270,7 +276,7 @@ def elyazi(t,x,y,boy,mat,aci,zf,tohum=5):
             for j in range(ad+(i == n-2)): u = j/ad; R_.append(tuple(0.5*(2*b[m]+(c[m]-a[m])*u+(2*a[m]-5*b[m]+4*c[m]-d_[m])*u*u+(3*b[m]-a[m]-3*c[m]+d_[m])*u**3) for m in (0,1)))
         V = []; m = len(R_); f = rn.uniform(0,6)
         for i,(a,b) in enumerate(R_):
-            t0, t1 = R_[max(0,i-1)], R_[min(m-1,i+1)]; dx, dy = t1[0]-t0[0], t1[1]-t0[1]; u = math.hypot(dx,dy) or 1; g = 0.062*(0.72+0.28*math.sin(f+i*0.31))*(1 if 0 < i < m-1 else 0.55); nx, ny = -dy/u*g, dx/u*g; s_ = []
+            t0, t1 = R_[max(0,i-1)], R_[min(m-1,i+1)]; dx, dy = t1[0]-t0[0], t1[1]-t0[1]; u = math.hypot(dx,dy) or 1; g = 0.098*(0.72+0.28*math.sin(f+i*0.31))*(1 if 0 < i < m-1 else 0.55); nx, ny = -dy/u*g, dx/u*g; s_ = []
             for w_ in (-1,1): a1, b1 = (a+w_*nx-q/2)*boy, (b+w_*ny-0.5)*boy; X, Y_ = x+a1*ca-b1*sa, y+a1*sa+b1*ca; s_.append(bm.verts.new((X,Y_,zf(Y_)+0.0022)))
             V.append(s_)
         [bm.faces.new((A[0],B[0],B[1],A[1])) for A,B in zip(V,V[1:])]; e = min(V,key=lambda c: c[0].co.y); alt.append(tuple((e[0].co+e[1].co)/2))
@@ -350,7 +356,7 @@ def bina1(ad="bina1",w=12.4,kat=4,b=False):
     grup(ad); rn = random.Random(71); H0 = 3.5; HK = 2.95; h = H0+kat*HK+0.7; gv = S.z.siva("9a7a62") if b else S.z.siva("b09c70",1.0,0.020); bt = S.z.siva("807b70") if b else S.z.siva("938a76"); C = 0.55; ts = S.z.tas("8e8778")
     d0 = [(-5.7,-2.35,0.,2.75),(-1.95,1.35,0.42,2.75),(1.75,2.95,0.,2.6),(3.3,5.8,0.,2.75)]
     with yogun(1.25):
-        cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 0,yazi_=None if b else ("AYŞE + MURAT",0.46,1.52,0.19,"a9b4b0",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
+        cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 0,yazi_=None if b else ("AYŞE + MURAT",0.42,1.56,0.225,"cfd8d2",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
         if b: radyocu(-0.3,3.3,0.42,2.75); tabela("RADYO TAMİRİ",-0.3,3.05,3.4,0.48,"17323e","ffe2a4",0.32,kim=965,tip="kutu")
         else: bakkal(-0.3,3.3,0.42,2.75); tabela("BAKKAL",-0.3,3.05,3.6,0.50,"7a1a16","f6e7b8",0.38,kim=960,kol=0.085); tente(-0.3,2.78,3.6,1.15,"8a2a24","d9cfb6",24)
         if not b:
@@ -376,9 +382,9 @@ def bina1(ad="bina1",w=12.4,kat=4,b=False):
         cephe(w,H0,h,dl,gv,kal=0.2); yan(w,H0,h,C,gv,k=1.)
         for k in range(kat):
             y = H0+k*HK; k1((w+0.05,0.10,0.07),(0,y+0.0,0.03),bt,pah=0.01)
-            for i,x in enumerate((-1.35,1.35)): pencere(x,y+1.675,1.6,1.45,k*4+i+2,kan=3 if (k+i)%3 else 2,kal=0.2)
+            for i,x in enumerate((-1.35,1.35)): pencere(x,y+1.675,1.6,1.45,k*4+i+2,kan=3 if (k+i)%3 else 2,kal=0.2,**({"tip":"salon","duv":"krem","tul":True,"prd":("yesil","bordo")[i]} if k == 0 and not b else {}))
             for i,(x,bw) in enumerate(bal):
-                cr = PVC if (k+i)%2 else AHC; kim = k*4+i*3+1; pencere(x-0.45,y+1.26,1.5,2.28,kim,cer=cr,kan=2,denizlik=False,ust=True,tip="yok"); pencere(x+0.75,y+1.26,0.9,2.28,kim,cer=cr,kan=1,denizlik=False,tip="yok"); oda(x,y+1.26,2.4,2.28,kim,("salon","tv","kitap","salon","yatak")[(k*2+i)%5],-0.2,der=1.5)
+                cr = PVC if (k+i)%2 else AHC; kim = k*4+i*3+1; pencere(x-0.45,y+1.26,1.5,2.28,kim,cer=cr,kan=2,denizlik=False,ust=True,tip="yok"); pencere(x+0.75,y+1.26,0.9,2.28,kim,cer=cr,kan=1,denizlik=False,tip="yok"); oda(x,y+1.26,2.4,2.28,kim,("salon","tv","kitap","salon","yatak")[(k*2+i)%5],-0.2,der=1.5,**({"duv":"hardal","tul":True} if k == 0 and not b else {}))
                 balkon(x,y+0.09,bw,0.95,DEM,tip=(k+i)%2,dolu=gv if (k%2 == 0) else None)
                 if (k*2+i)%3 == 0: [saksi(x-0.9+j*0.42,y+0.12,0.72,0.9) for j in range(3)]
                 if (k,i) in (((0,1),(2,0)) if b else ((1,0),(2,1))): camasir((x,y+2.05,0.80),2.4,rn)
@@ -457,7 +463,7 @@ def apartman_siva(ad,w=11.2,kat=5,renk="b08a4e",dukkan="eczane",tohum=33,sure="9
     with yogun(1.2):
         cephe(w,0,H0,d0,S.z.tas("9a8f7c"))
         if dukkan == "eczane":
-            kepenk(-3.9,2.6,2.6,"5a5348",afis=2); tabela("KUNDURACI",-3.9,2.98,2.6,0.44,"3a2418","f0dcae",0.27,True,964); kapi(-1.65,1.1,2.5,renk="3b2a20"); eczane(2.25,5.9,0.35,2.75); k1((5.9,0.58,0.16),(2.25,3.05,0.08),ALU,pah=0.012); bm = bmesh.new(); V = [[bm.verts.new((2.25-2.89+5.78*i/54,3.05-0.235+0.47*j/8,0.168)) for i in range(55)] for j in range(9)]; [bm.faces.new((V[j][i],V[j][i+1],V[j+1][i+1],V[j+1][i])) for j in range(8) for i in range(54)]; o = ekle(bm,AMP,eksen=0,ad="pleksi"); yakd(o,970,hx("fff0dc"),0.85,ampullu(2.25,3.05,5.78,0.47)); o = yazi("ECZANE",(1.262,3.016,0.1695),0.50,AMP,0.001); yakd(o,970,hx("ffc8a8"),0.85,lambda v: 0.42*ampullu(2.25,3.05,5.78,0.47)(v)); o = yazi("ECZANE",(1.25,3.03,0.176),0.50,S.z.duz("c01410",0.4),0.012); yak(o,970,hx("ff2414"),0.30)
+            kepenk(-3.9,2.6,2.6,"5a5348",afis=2); tabela("KUNDURACI",-3.9,2.98,2.6,0.44,"3a2418","f0dcae",0.27,True,964); kapi(-1.65,1.1,2.5,renk="3b2a20"); eczane(2.25,5.9,0.35,2.75); k1((5.9,0.58,0.16),(2.25,3.05,0.08),ALU,pah=0.012); bm = bmesh.new(); V = [[bm.verts.new((2.25-2.89+5.78*i/54,3.05-0.235+0.47*j/8,0.168)) for i in range(55)] for j in range(9)]; [bm.faces.new((V[j][i],V[j][i+1],V[j+1][i+1],V[j+1][i])) for j in range(8) for i in range(54)]; o = ekle(bm,AMP,eksen=0,ad="pleksi"); yakd(o,970,hx("fff0dc"),0.85,ampullu(2.25,3.05,5.78,0.47)); o = yazi("ECZANE",(1.258,3.018,0.1695),0.46,AMP,0.001,font="WorkSans-Bold.ttf"); yakd(o,970,hx("ffc8a8"),0.85,lambda v: 0.42*ampullu(2.25,3.05,5.78,0.47)(v)); o = yazi("ECZANE",(1.25,3.03,0.176),0.46,S.z.duz("a80e10",0.4),0.012,font="WorkSans-Bold.ttf"); yak(o,970,hx("ff2414"),0.12)
             with ic((5.35,3.35,0.0)): k1((0.05,0.05,0.7),(0,0.3,0.35),DEM); [yak(k1((0.12,0.62 if q else 0.22,0.22 if q else 0.62),(0,0.0,0.42),S.z.duz("9fe0b4",0.4),pah=0.01),970,hx("38f07a"),1.15) for q in (0,1)]; [lamba_koy(970,(s*0.14,0,0.42),"3cff80",2.2,0.12) for s in (-1,1)]
         else:
             kiraathane(-3.475,3.45,0.35,2.6); tabela("KIRAATHANE",-3.475,2.98,3.4,0.46,"1f3b2c","f8ecc4",0.32,True,962); kapi(-0.75,1.1,2.5,renk="2a2f3a",tip=1); kepenk(1.5,2.5,2.65,"3f5a4a",afis=1,yazi_=("KİRALIK",0.1,1.7,0.24,"d8c8a0",-3)); tabela("MANAV",1.5,3.0,2.5,0.44,"6a4a12","f8edc8",0.32,True,964); kepenk(4.2,2.2,2.65,"6a6f78",afis=2); tabela("ÇİLİNGİR",4.2,3.0,2.2,0.44,"22262c","e8d9a0",0.28,True,964)

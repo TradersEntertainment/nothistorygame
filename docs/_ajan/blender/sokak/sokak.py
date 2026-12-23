@@ -1,8 +1,8 @@
 # sokağın geometrisi. Binalar: ön yüz z=0, +z'ye bakar, ortası x=0. Yol/kaldırım: Garage koordinatları (x -8..8 modülü).
-import sys; sys.path.insert(0,'/root/is/blender/garaj'); sys.path.insert(0,'/root/is/blender/sokak')
+import os, sys; sys.path.insert(0,'/root/is/blender/garaj'); sys.path.insert(0,'/root/is/blender/sokak')
 from kit import *
 import kit, malz2 as z
-YF = "/root/is/w19/kapi/cevA/assets/fonts/"
+YF = "/root/is/w19/kapi/cevA/assets/fonts/"; YT = "/root/is/blender/sokak/yazi_tipi/"      # YT: tabela yazıları (hepsi OFL; yalnız harf biçimi geometriye girer)
 DEM = z.metal("3b3d40",0.5,ok=0.45); KRM = z.metal("b9bdc2",0.2,0.3); ALU = z.metal("8f949a",0.42,ok=0.1); SAC = z.boyali("8b8f92",0.45,0.8); MERM = z.duz("938e82",0.42); KAUCUK = z.lastik(); PVC = z.duz("a29e92",0.40); AHC = z.ahsap("6b4527",0.5); KARA = z.boyali("23262a",0.45); GRI = z.boyali("6f757a",0.45); YES = z.boyali("27503f",0.4); CAMK = z.gece_cam()
 SICAK = z.isik_cam("ffb964",2.6); SICAK2 = z.isik_cam("ffd9a0",2.0); SOGUK = z.isik_cam("9fc4ff",1.1,0.4); TV = z.isik_cam("6f9dff",0.9,0.9,"tv"); MERD = z.isik_cam("ffe2b0",1.5,0.); VITR = z.isik_cam("ffd8a0",2.4,0.)
 def k1(s,p,m,r=(0,0,0),pah=0.004,**k): return kutu(s,p,m,r,pah,seg=1,**k)
@@ -68,7 +68,7 @@ def inis(x,y0,y1,mat=None):
 def kablo(a,b,sark,rr=0.008,n=9): boru([tuple(Vector(a).lerp(Vector(b),i/n)-Vector((0,sark*4*(i/n)*(1-i/n),0))) for i in range(n+1)],rr,KAUCUK,5,False)
 _font = {}; say_ = [0]; import isaret as isaret_
 def yazi(t,p,boy,mat,der=0.02,r=(0,0,0),font="title.ttf",orta=True):
-    f = _font.setdefault(font, bpy.data.fonts.load(YF+font)); c = bpy.data.curves.new("y",'FONT'); c.body = t; c.font = f; c.size = boy; c.extrude = der/2; c.bevel_depth = min(0.004,der*0.45) if boy > 0.2 else 0.; c.bevel_resolution = 0; c.resolution_u = 3 if boy > 0.2 else 2; c.space_character = 1.08 if boy > 0.2 else 1.; c.align_x = 'CENTER' if orta else 'LEFT'; c.align_y = 'CENTER'
+    f = _font.setdefault(font, bpy.data.fonts.load(YT+font if os.path.exists(YT+font) else YF+font)); c = bpy.data.curves.new("y",'FONT'); c.body = t; c.font = f; c.size = boy; c.extrude = der/2; c.bevel_depth = min(0.004,der*0.45) if boy > 0.2 else 0.; c.bevel_resolution = 0; c.resolution_u = 3 if boy > 0.2 else 2; c.space_character = 1.08 if boy > 0.2 else 1.; c.align_x = 'CENTER' if orta else 'LEFT'; c.align_y = 'CENTER'
     o = bpy.data.objects.new("y",c); bpy.context.scene.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me)
     for v in bm.verts: v.co = Vector(v.co)
     o = ekle(bm,mat,p,r,duz=True,eksen=0,ad="yazi"); say_[0] += 1

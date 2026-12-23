@@ -48,15 +48,15 @@ def karo(N=2048,L=2.4,n=6):
 def granit(N=1024,L=1.):
     px = N/L; d, d2, no = hucre(N,N,(150,150),51); r = np.random.default_rng(52); p = np.array([(0.17,0.165,0.155),(0.10,0.10,0.105),(0.22,0.21,0.195),(0.055,0.055,0.06),(0.15,0.13,0.115)],np.float32)[r.integers(0,5,150*150)][no]; g = gur(N,N,(5,5),6,0.55,tohum=53); c = p*(0.6+0.7*g)[...,None]; c *= (1-0.4*np.clip((gur(N,N,(3,3),6,0.6,tohum=54)-0.5)*4,0,1))[...,None]; y = (g-0.5)*0.006+(gur(N,N,(60,60),4,0.6,tohum=55)-0.5)*0.0018; yaz("granit",c,y,px,0.9)
 YAMA = ((3.25,6.35,2.3,1.7,-3,-0.12),(-4.5,6.75,1.9,2.1,3,0.09),(-3.2,12.9,2.6,1.1,-2,-0.09),(3.4,9.6,3.2,1.15,4,-0.10),(-5.6,11.9,2.4,1.6,-3,0.07),(-9.8,7.4,4.6,0.95,1,-0.08),(12.8,8.4,2.0,2.6,6,0.06),(19.5,11.5,5.2,1.1,-2,-0.09),(-17.5,12.6,2.6,1.3,5,-0.07),(-25.,8.2,3.6,1.2,-4,0.06),(29.,9.,2.4,2.2,3,-0.08),(-33.,11.,4.2,1.1,2,-0.09),(36.,12.4,3.,1.3,-5,0.06))
-# birikintiler: (x, z, yarı boy, yarı en, açı°). İlk küme tamirhanenin önü (ac_a ve sokak kareleri), sonra lambanın aynası (cadde), eczane ve bakkalın aynası (karsi), uzaklar
-GOL = ((-0.7,6.75,2.0,0.66,-4),(-2.0,7.75,1.35,0.55,9),(1.35,6.10,1.15,0.30,6),(-2.9,6.25,0.8,0.26,-12),(0.35,7.75,0.8,0.30,14),(-1.0,8.75,0.75,0.24,-8),
- (-3.75,10.95,1.15,0.40,6),(-4.95,10.34,1.75,0.60,-4),(5.6,11.25,1.75,0.50,-5),(7.6,12.35,1.0,0.36,10),(-1.95,12.25,1.35,0.48,5),(-2.35,13.75,0.95,0.26,-4),(3.0,12.9,0.7,0.20,4),(0.55,11.05,1.55,0.42,3),
- (1.75,7.45,1.0,0.36,-8),(2.5,6.75,0.7,0.22,6),(9.8,9.6,1.6,0.42,3),(14.6,7.4,1.8,0.50,5),(13.0,11.6,1.5,0.40,-4),(-11.8,8.5,2.0,0.55,-3),(-9.4,12.3,1.1,0.36,5),(-17.,10.6,1.7,0.6,0),(20.5,9.2,2.1,0.6,-4),(-24.,11.6,2.2,0.6,3),(27.,10.4,2.1,0.7,0),(-31.,7.4,1.9,0.6,2),(34.,9.6,2.1,0.6,-2))
+# Su yükseltiden çıkar: yol bombesi + tekerlek izi + dalgalanma; seviyenin altı dolar. CUKUR: (x, z, yarı boy x, yarı boy z, cm). + derin, - tümsek (kuru kalması gereken yer)
+CUKUR = ((-0.35,6.15,2.0,0.62,2.3),(1.5,5.75,1.2,0.40,1.2),(-1.6,5.7,1.1,0.40,1.0),(-1.7,8.6,2.6,0.75,-2.2),(1.6,8.3,1.8,0.70,-1.6),                      # tamirhanenin önü: tek birikinti, ışıklı ağzı gösterir
+ (-2.3,12.62,1.9,0.78,4.4),(5.6,11.7,2.3,0.42,3.0),(0.7,11.35,1.6,0.42,3.4),(-6.6,10.1,1.6,0.6,-1.6),(9.6,8.35,2.4,0.32,2.2),(14.8,7.0,2.2,0.40,2.2),(13.0,11.8,2.2,0.32,2.2),
+ (-11.8,8.3,2.4,0.45,2.0),(-9.4,12.4,1.6,0.30,1.0),(20.5,8.4,2.6,0.4,2.2),(-19.,11.8,2.4,0.4,2.2),(27.,11.6,2.6,0.4,2.2),(-27.,8.2,2.6,0.4,2.2))
 KGOL = ((-6.4,4.2,0.6,0.20,4),(7.6,4.1,0.7,0.20,-3),(3.4,16.2,0.8,0.24,3),(-3.,15.8,0.7,0.20,-5),(-9.,16.6,0.9,0.24,0),(10.5,16.0,0.9,0.24,4))      # kaldırımda
 CIZGI = tuple((x,z0,x,z1) for x,z0,z1 in ((2.45,5.12,6.95),(7.55,5.12,6.95),(12.75,5.12,6.95),(-9.7,5.12,6.95),(-14.9,5.12,6.95),(6.95,13.05,14.86),(12.15,13.05,14.86),(-7.0,13.05,14.86),(-12.2,13.05,14.86),(17.6,13.05,14.86),(23.,13.05,14.86)))+((2.45,6.95,12.75,6.95),(-14.9,6.95,-9.7,6.95),(6.95,13.05,23.,13.05),(-12.2,13.05,-7.0,13.05))
 ROGAR = ((-5.2,9.0),(3.1,9.55),(13.6,10.6),(-17.5,10.8))
 def harita(W=4096,H=736,X0=-40.,Z0=3.2,Lx=80.,Lz=14.375):
-    """R ton (0,5 ortası) · G su kıyısına uzaklık: 0,5 + metre (içerisi +) · B 0,5 ortası; üstü aşınmış park boyası, altı lastik izi"""
+    """R ton (0,5 ortası) · G su derinliği: 0,5 + cm/4 (+ su, - kuru) · B 0,5 ortası; üstü aşınmış park boyası, altı lastik izi"""
     px = W/Lx; x = X0+(np.arange(W)+.5)/px; z = Z0+(np.arange(H)+.5)/px; Z, X = np.meshgrid(z,x,indexing='ij'); g = lambda o,k,t: gur(H,W,(max(1,round(o*Lz/Lx*1.)) if o*Lz/Lx >= 1 else 1,o),k,0.55,tohum=t)
     ip = lambda a,b,v: (lambda t: t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); buyuk = norm(g(14,5,61)); orta = norm(g(48,5,62)); ince = norm(g(200,4,63)); yol = (Z > 4.95) & (Z < 15.05)
     ton = 0.50+0.30*(buyuk-0.5)+0.20*(orta-0.5)+0.08*(ince-0.5)
@@ -66,15 +66,19 @@ def harita(W=4096,H=736,X0=-40.,Z0=3.2,Lx=80.,Lz=14.375):
     for (cx,cz,lx,lz,a,t) in YAMA:      # yama: kesik kenarlı, katran derzli
         ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); u = (X-cx)*ca+(Z-cz)*sa+w1*0.9; v = -(X-cx)*sa+(Z-cz)*ca+w2*0.9; q1, q2 = np.abs(u)-lx/2+0.16, np.abs(v)-lz/2+0.16; q = np.hypot(np.maximum(q1,0),np.maximum(q2,0))+np.minimum(np.maximum(q1,q2),0)-0.16; ton += t*1.35*ip(0.03,-0.04,q)
     for cx,cz in ROGAR: d = np.hypot(X-cx,Z-cz); ton -= 0.16*np.exp(-((d-0.46)/0.30)**2)*(0.6+0.8*orta)      # rögarın çevresindeki çökme
-    # su: çukurlar; kıyı üç ölçekte girintili, içinde adacık kalır
-    e1, e2, e3 = norm(g(60,3,66))-0.5, norm(g(170,4,67))-0.5, norm(g(520,3,68))-0.5
-    def alan(L):
-        t = np.full((H,W),-9.,np.float32)
-        for (cx,cz,rx,rz,a) in L: ca, sa = np.cos(np.radians(a)), np.sin(np.radians(a)); u = ((X-cx)*ca+(Z-cz)*sa)/rx; v = (-(X-cx)*sa+(Z-cz)*ca)/rz; t = np.logaddexp(t*6,(1-np.sqrt(u*u+v*v))*6)/6
-        return t
-    sy = np.maximum(alan(GOL),np.where(yol,-9,alan(KGOL)))+0.60*e1+0.30*e2+0.10*e3-0.02
-    akar = lambda zz,fa: 0.085-np.abs(Z-zz)-0.075*(norm(gur(H,W,(1,34),4,0.6,tohum=fa))-0.35)*1.6-0.02*e2; ak = np.maximum(akar(5.045,71),akar(14.915,72)); ic = (sy > 0)|((ak > 0)&yol)      # bordür dibinde akan ince su
-    ic &= ~((Z > 4.76)&(Z < 4.965))&~((Z > 14.995)&(Z < 15.16)); P = 60; ic3 = np.concatenate([ic[:,-P:],ic,ic[:,:P]],1); sd = (nd.distance_transform_edt(ic3)-nd.distance_transform_edt(~ic3))[:,P:-P]/px; sd = nd.gaussian_filter(sd.astype(np.float32),0.7)
+    e2, e3 = norm(g(170,4,67))-0.5, norm(g(520,3,68))-0.5
+    # yükselti (cm). Dalgalanma yol boyunca uzun, enine kısa: silindirin ve tekerleğin bıraktığı biçim
+    u1 = norm(gur(H,W,(5,13),3,0.5,tohum=81))-0.5; u2 = norm(gur(H,W,(13,40),3,0.5,tohum=82))-0.5; u3 = norm(gur(H,W,(36,130),3,0.55,tohum=83))-0.5; u4 = norm(gur(H,W,(110,440),3,0.6,tohum=84))-0.5
+    kiv = 0.10*np.sin(X*0.21)+0.16*(orta-0.5); y_ = 1.7*(1-np.clip(np.abs(Z-10.)/5.05,0,1)**2)+3.0*u1+2.0*u2+0.95*u3+0.42*u4
+    for zz in (6.65,8.15,11.75,13.25): y_ -= 0.85*np.exp(-((Z-zz-kiv)/0.30)**2)
+    for cx,cz in ROGAR: y_ -= 0.7*np.exp(-((np.hypot(X-cx,Z-cz)-0.42)/0.22)**2)
+    for cx,cz,rx,rz,cm in CUKUR: y_ -= cm*np.exp(-(((X-cx)/rx)**2+((Z-cz-0.12*(orta-0.5))/rz)**2)**1.25)
+    dr = np.where(yol,-0.62-y_,-9.)      # su derinliği (cm): seviye -0,62
+    ky = 1.3*u2+0.8*u3+0.4*u4+0.9; kd = np.full((H,W),0.,np.float32)
+    for cx,cz,rx,rz,a_ in KGOL: kd = np.maximum(kd,1.9*np.exp(-(((X-cx)/rx)**2+((Z-cz)/rz)**2)))
+    dr = np.where(yol,dr,kd-ky-0.30)
+    akar = lambda zz,fa: (0.10-np.abs(Z-zz)-0.075*(norm(gur(H,W,(1,34),4,0.6,tohum=fa))-0.35)*1.6-0.02*e2)*9.; dr = np.where(yol,np.maximum(dr,np.maximum(akar(5.045,71),akar(14.915,72))),dr)      # bordür dibinde akan ince su
+    bor = ((Z > 4.76)&(Z < 4.965))|((Z > 14.995)&(Z < 15.16)); dr = np.where(bor,-1.6,dr); dr = nd.gaussian_filter(dr.astype(np.float32),0.7)
     boya_ = np.zeros((H,W),np.float32)
     for xa,za,xb,zb in CIZGI: d = np.maximum(np.abs(X-(xa+xb)/2)-abs(xb-xa)/2,np.abs(Z-(za+zb)/2)-abs(zb-za)/2)-0.05+0.012*e3; boya_ = np.maximum(boya_,ip(0.012,-0.012,d))
     boya_ *= ip(0.30,0.62,0.55*norm(g(150,5,73))+0.45*buyuk)*0.9; iz = np.zeros((H,W),np.float32)
@@ -83,7 +87,7 @@ def harita(W=4096,H=736,X0=-40.,Z0=3.2,Lx=80.,Lz=14.375):
             t = np.linspace(0,L,int(L*160)); a = a0+k*t; xs = x0+np.cumsum(np.cos(a))/160-np.sin(a)*of; zs = z0+np.cumsum(np.sin(a))/160+np.cos(a)*of
             for o_ in np.linspace(-0.075,0.075,13): i = np.round((xs-np.sin(a)*o_-X0)*px-.5).astype(int)%W; j_ = np.clip(np.round((zs+np.cos(a)*o_-Z0)*px-.5).astype(int),0,H-1); np.maximum.at(iz,(j_,i),(ip(0,0.9,t)*ip(L,L*0.55,t)*(0.75+0.25*np.cos(o_*105.))).astype(np.float32))
     iz = nd.gaussian_filter(iz,0.6)*(0.55+0.6*orta); B = np.clip(0.5+0.5*boya_-0.5*iz*(boya_ < 0.1),0,1)
-    G_ = np.clip(0.5+sd,0,1); Image.fromarray((np.stack([np.clip(ton,0,1),G_,B],-1)*255+0.5).astype(np.uint8)).save(OUT+"z_harita.png"); print("HARITA",W,H,"su oranı %.3f"%float((G_[yol] > 0.5).mean()),flush=True)
+    G_ = np.clip(0.5+dr/4.,0,1); Image.fromarray((np.stack([np.clip(ton,0,1),G_,B],-1)*255+0.5).astype(np.uint8)).save(OUT+"z_harita.png"); print("HARITA",W,H,"su oranı %.3f"%float((G_[yol] > 0.5).mean()),flush=True)
 def catlak(W=4096,H=1024,X0=-14.,Z0=4.95,Lx=32.,Lz=10.1,K=4):
     # Yakın alanın çatlakları (7,8 mm): kalınlığı 2-13 mm arasında değişir, dallanır, incelerek biter. R koyu yarık, G ufalanmış açık kenar
     from PIL import ImageDraw

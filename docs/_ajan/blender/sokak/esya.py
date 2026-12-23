@@ -24,7 +24,7 @@ def _dal(a,b,r0,r1,mat,rn,n=6,kiv=0.10):
         for j in range(n): bm.faces.new((A[j],A[(j+1)%n],B[(j+1)%n],B[j]))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces); ekle(bm,mat,eksen=1,ad="dal"); return P
 # yaprak kümeleri: (merkez, yarıçap); -z yola, +z binaya bakar (bina yanı budanmış). Aralarında dal ve gök görünsün diye değmezler
-KUME = {"agac":(((-0.98,3.28,-0.26),0.74),((0.98,3.42,-0.40),0.78),((-0.30,4.22,-0.36),0.82),((0.52,4.52,-0.16),0.60),((0.04,3.48,-0.62),0.66),((-1.52,3.78,-0.30),0.36),((1.42,4.10,-0.28),0.40),((-0.10,4.98,-0.22),0.36)),
+KUME = {"agac":(((-1.10,3.22,-0.26),0.70),((1.06,3.50,-0.40),0.76),((-0.40,4.20,-0.36),0.74),((0.60,4.62,-0.16),0.54),((0.10,3.44,-0.62),0.56),((-1.72,3.92,-0.30),0.34),((1.62,4.24,-0.28),0.38),((-0.24,5.04,-0.22),0.32)),
         "agac_b":(((0.96,3.24,-0.30),0.72),((-0.96,3.44,-0.44),0.78),((0.34,4.20,-0.30),0.80),((-0.50,4.48,-0.12),0.58),((-0.04,3.46,-0.60),0.64),((1.48,3.86,-0.28),0.36),((-1.44,4.06,-0.30),0.38),((0.14,4.94,-0.20),0.34))}
 YPT = ("66702c","8a8430","b08c30","a86a2c","8c4426")      # zeytin, sarı zeytin, hardal, pas, kızıl (sonbahar)
 def agac(ad="agac",tohum=4):
@@ -40,7 +40,7 @@ def agac(ad="agac",tohum=4):
             s = P[rn.choice((2,3,4,4,5))]; ara = _dal(s,c,0.017,0.006,kb,rn,5,0.18); ton = rn.uniform(-0.75,0.75)      # öbek tonu: renk kümeye değil, tacın tamamına dağılır
             for _ in range(5): w = c+Vector((rn.gauss(0,1),rn.gauss(0.1,0.7),rn.gauss(0,1))).normalized()*r*rn.uniform(0.75,1.10); w.z = min(w.z,0.76); _dal(ara[rn.choice((3,4))],w,0.006,0.0025,kb,rn,3,0.10)
             L = []
-            for _ in range(int((2350 if ki < 5 else 1700)*r*r)):
+            for _ in range(int((2350 if ki < 5 else 1700)*r*r*(0.34 if ad == "agac_b" else 1.))):      # agac_b yarı çıplak: yaprağının çoğunu dökmüş
                 d = Vector((rn.gauss(0,1),rn.gauss(0.12,0.85),rn.gauss(0,1))).normalized(); dolu = r*(rn.random()**0.42)*(1.0 if rn.random() < 0.80 else rn.uniform(1.05,1.65)); p = c+Vector((d.x*dolu,d.y*dolu*0.80,d.z*dolu)); p.z > 0.80 or L.append((p,d))
             L.sort(key=lambda q: (int((q[1].x+1)*2.5),int((q[1].y+1)*2.5)*(1 if int((q[1].x+1)*2.5)%2 else -1),q[1].z))      # komşu yaprak dokuda da komşu: ışık haritasında taşma zararsız
             for p,d in L:
@@ -97,7 +97,7 @@ def cop():
     with ic((-1.05,0,-0.22),(0,14,0)): kr = z.karton("94703f"); kutu((0.42,0.30,0.32),(0,0.15,0),kr,pah=0.004,seg=1); k1((0.42,0.003,0.17),(0,0.335,0.18),kr,(-38,0,0),pah=0); k1((0.42,0.003,0.17),(0,0.335,-0.18),kr,(44,0,0),pah=0)
     [torna([(0,0),(0.036,0),(0.038,0.13),(0.014,0.20),(0.014,0.26),(0.017,0.26),(0.017,0.275),(0,0.275)],p,z.duz(c,0.08,kab=0.),r,12) for p,r,c in (((0.62,0.0,0.62),(0,0,0),"244a2c"),((0.40,0.038,0.70),(90,30,0),"5a3216"))]
 def torba(x,zz,r_,c,rn):
-    tr = z.duz(c,0.16,kab=0.0015,ol=30.); bm = bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=4,radius=r_); of = Vector((x*9,zz*5,r_*40)); lob = [rn.uniform(0.6,1.4) for _ in range(3)]
+    tr = z.duz(c,0.40,kab=0.0010,ol=30.); bm = bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=4,radius=r_); of = Vector((x*9,zz*5,r_*40)); lob = [rn.uniform(0.6,1.4) for _ in range(3)]
     for v in bm.verts:
         u = v.co.normalized(); a = math.atan2(u.z,u.x); boy = max(0,u.y); kiv = (abs(math.sin(a*7+3*noise.noise(u*2+of)))-0.5)*0.10*boy**0.7; n_ = noise.noise(u*2.1+of)*0.16+(0.5-abs(noise.noise(u*5.+of)))*0.10+kiv; q = u*r_*(1+n_); q.x *= 0.92+0.16*lob[0]*0.5; q.y = q.y*0.88
         if u.y > 0.72: t = (u.y-0.72)/0.28; q.y += r_*0.62*t*t; k = 1-0.80*t**0.6; q.x *= k; q.z *= k
@@ -267,7 +267,7 @@ def zemin(X=57):
         halka(4.93,14.97,8,YB,0.); halka(3.0,4.752,2,lambda q: 0.0,0.5); halka(15.148,17.7,2,lambda q: 0.0,0.5); halka(4.755,4.945,1,lambda q: 0.004,1.); halka(4.93,4.945,1,lambda q: 0.004 if q < 4.94 else -0.19,1.); halka(14.955,15.145,1,lambda q: 0.004,1.)
     for bz in (4.85,15.05):
         for i in range(-57,57): izi(kutu((0.988,0.26,0.19),(i+0.5,-0.125+rn.uniform(-0.004,0.004),bz),GRI,(rn.gauss(0,.3),rn.gauss(0,.3),rn.gauss(0,.25)),0.016,2,eksen=0),1.)
-S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"birikinti":birikinti,"kedi_a":lambda: kedi("kedi_a","otur","8a5630","56301a","9a8c78",AK_OTUR),"kedi_b":lambda: kedi("kedi_b","kivrik","b59a78","4e3a28","d8c8ac",AK_KIV,3600),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"skuter":skuter,"zemin":zemin})
+S.BINA.update({"lamba":lamba,"agac":agac,"agac_b":lambda: agac("agac_b",11),"cop":cop,"rogar":rogar,"izgara":izgara,"esik":esik,"birikinti":birikinti,"kedi_a":lambda: kedi("kedi_a","otur","c08646","7c4a22","e8dcc8",AK_OTUR),"kedi_b":lambda: kedi("kedi_b","kivrik","b59a78","4e3a28","d8c8ac",AK_KIV,3600),"kedi_c":lambda: kedi("kedi_c","otur","26241f","161412","3a362e"),"bisiklet":bisiklet,"moped":moped,"skuter":skuter,"zemin":zemin})
 def kepenk_kapali():
     """tamirhanenin kepengi inik (yatak odasından görünen hâli): altından ışık sızar"""
     grup("kepenk"); bina.kepenk(0,4.50,2.50,"7b8791"); o = kutu((4.3,0.014,0.02),(0,0.007,-0.02),bina.AMP,pah=0,seg=1); yak(o,955,hx("ffe2b0"),5.)
