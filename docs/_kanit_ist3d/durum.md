@@ -125,3 +125,7 @@
 - **08:51 UTC (23 Aralık) · Kamera 1 ve 4'ün eski kusurları P6 yerleştirmesinde giderildi.** Ekiplerden yeni teslim yok (son kayıtlar 01:27–01:46), beklemeden:
   çuval "hamur"du → ağzı bağlı çuval (`cuval.py`); dökülen sıvanın ağzı kahverengi muşambaydı → taze kireç rengi; kapı içi aydınlık fondu → isli ve loş (`bolge.py` `ev_boya`); düz sıvada 3 m'den yakında tanecik (`golgelendirici.py` `YAKIN`).
   Yüzdelikler (%1/%5/orta, tezgâh): kamera 1 33/49/137 · 4 26/40/96 (önce 20/34/84) · 7 24/40/130 (önce 17/34/126). Çizim: 179 / 114 / 148, değişmedi.
+- **08:59 UTC (23 Aralık) · Ara 8'in on dört gerçek karesi (`sonra/ara8/`), yeni ışıkla.** Oyunun içinden, bölüm 31o; eski ışıklı eşleri `sonra/ara8/eski_isik/`. Yüzdelik (%1/%5/orta):
+  gündüz 1 33/49/137 · 2 20/33/97 · 3 23/28/81 · 4 26/40/96 · 5 35/67/164 · 6 17/28/64 · 7 24/40/128 · 8 29/42/93; akşam 1 35/40/82 · 2 27/35/72 · 7 32/41/100. Hedefin (20–45 / 30–60 / 90–140) dışında kalan: **6** (gölgede kalan kapı dibi, üçü de altında), 3'ün ortancası, 5'in ortancası (kadrajın yarısı gök), akşam 2.
+  Bütün kare çizim/üçgen: 1 2.087/5,62 M · 2 1.913/4,77 · 3 1.909/4,52 · 4 1.974/4,84 · 5 2.879/7,19 · 6 1.898/4,54 · 7 1.917/5,03 · 8 1.714/5,01 (yükün büyüğü bölümün kalanı, kitin payı tezgâh satırında).
+  Çuval bir kez daha düzeltildi (uzun gövde, çul rengi, yana dönük boğaz): ilk hâli bu açıdan soğan gibi okunuyordu. İki taze kör eleştirmen bu karelerle başladı.

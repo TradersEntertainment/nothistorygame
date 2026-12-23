@@ -2,9 +2,10 @@
 # çuvalın biçimi: armut gövde, boğazda pile, iki tur ip, açılan ağız. Yerleri, dönüşleri, tozu P5'in dizimindendir. Birim m; y 0 = yer; boğaz +z'ye bakar.
 import numpy as np
 
-KAT, IP = 22.0 + 32 * 35, 22.0 + 32 * 43                                             # kumaş katmanı × palet (bez: fetih_siva_1, ip: kumas_3)
+KAT, IP = 22.0 + 32 * 14, 22.0 + 32 * 43                                             # kumaş katmanı × palet (bez: kerpic_1, ip: kumas_3)
 # (yarıçap, eksen boyu): dip → boğaz → ağız
-YAN = np.array([(0, 0), (.10, .003), (.175, .022), (.222, .075), (.243, .16), (.240, .26), (.212, .355), (.160, .435), (.105, .485), (.064, .515), (.049, .537), (.050, .553), (.072, .580), (.100, .604), (.118, .622)], float)
+YAN = np.array([(0, 0), (.115, .004), (.190, .024), (.225, .075), (.236, .16), (.238, .27), (.236, .38), (.222, .47), (.180, .545), (.120, .595), (.070, .625), (.050, .647), (.051, .663), (.080, .692), (.112, .720), (.130, .742)], float)
+BOG = .647                                                                           # ipin yeri
 
 
 def _egri(n):
@@ -43,7 +44,7 @@ def _kapat(N, h, d):                                                            
 def _yatir(P, boy, egim):
     """dik çuval → yatık; altı yere oturur, yanlara yayılır. boy: ölçek"""
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    q = np.stack([x, -z, y - 0.30], -1)                                             # eksen +z
+    q = np.stack([x, -z, y - 0.36], -1)                                             # eksen +z
     s, c = np.sin(egim), np.cos(egim)
     q = np.stack([q[..., 0], q[..., 1] * c - q[..., 2] * s, q[..., 1] * s + q[..., 2] * c], -1)      # boğaz yere doğru
     q[..., 1] *= 0.80                                                                # dolgu kendi ağırlığıyla basık
@@ -62,11 +63,11 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     f = z.random(8) * 6.283
     R = np.repeat(pr[:, :1], nd + 1, 1)
     Y = np.repeat(pr[:, 1:], nd + 1, 1)
-    bog = np.exp(-((Y - .537) / .13) ** 2) * (Y > .2)                               # pile boğazda en derin
+    bog = np.exp(-((Y - BOG) / .13) ** 2) * (Y > .3)                               # pile boğazda en derin
     pil = 0.55 * np.cos(9 * t + f[0]) + 0.45 * np.cos(14 * t + f[1]) + 0.25 * np.cos(5 * t + f[2])
     dol = np.sin(2 * t + f[3] + Y * 7) * .042 + np.sin(3 * t + f[4] - Y * 11) * .030 + np.sin(5 * t + f[5] + Y * 23) * .016      # dolgunun yumruları
-    kir_ = np.sin(Y * 46 + 1.2 * np.sin(t + f[6]) + f[7]) * .022 * np.exp(-((Y - .30) / .16) ** 2)      # enine kırışık
-    dik = np.exp(-((np.angle(np.exp(1j * (t - 1.9)))) / .05) ** 2) * .035 * (Y < .50)    # yan dikişin sırtı
+    kir_ = np.sin(Y * 46 + 1.2 * np.sin(t + f[6]) + f[7]) * .022 * np.exp(-((Y - .36) / .20) ** 2)      # enine kırışık
+    dik = np.exp(-((np.angle(np.exp(1j * (t - 1.9)))) / .05) ** 2) * .035 * (Y < .60)    # yan dikişin sırtı
     kose = np.abs(np.cos(t - 1.9)) ** 14 * .34 * np.exp(-((Y - .035) / .045) ** 2)      # dikişli dibin iki köşesi
     if kaba:
         pil, kir_, dik, kose = 0 * pil, 0 * kir_, 0 * dik, 0 * kose
@@ -81,7 +82,7 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     yol = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))])
     UV = np.stack([np.repeat((t * .235)[None], nh, 0), np.repeat(yol[:, None], nd + 1, 1)], -1).reshape(-1, 2) * boy / 2
     # açıklık: yere yakın yan, boğaz çevresi ve pile dibi göğü az görür
-    ao = np.clip(.35 + m[:, 1] / (.09 * boy), 0, 1) * (1 - .45 * (np.exp(-((Y - .537) / .035) ** 2)).ravel()) * (1 - .22 * np.clip(-bog * pil, 0, 1)).ravel()
+    ao = np.clip(.35 + m[:, 1] / (.09 * boy), 0, 1) * (1 - .45 * (np.exp(-((Y - BOG) / .035) ** 2)).ravel()) * (1 - .22 * np.clip(-bog * pil, 0, 1)).ravel()
     kir = 40 + 105 * np.clip(1 - m[:, 1] / (.10 * boy), 0, 1) + 40 * (np.abs(np.sin(3 * t + f[3]))[None] * np.exp(-((Y - .15) / .1) ** 2)).ravel()
     L = [_ag(m, n, UV, I, ao, kir, 118, KAT)]
     if not kaba:
@@ -101,7 +102,7 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
         if np.sign((yon * ni[Ii[:, 0]]).sum()) != np.sign(a_):
             Ii = Ii[:, ::-1]
         L.append(_ag(Pi.reshape(-1, 3), ni, UV.reshape(nh, nd + 1, 2)[b].reshape(-1, 2), Ii, np.full(len(ni), .45), np.full(len(ni), 90), 96, KAT))
-        for h_, r_ in ((.532, .0085), (.546, .0085)):                                # iki tur ip
+        for h_, r_ in ((BOG - .011, .011), (BOG + .009, .011)):                                # iki tur ip
             u = np.linspace(0, 2 * np.pi, 17)
             v = np.linspace(0, 2 * np.pi, 6)
             rr = .055 + r_ * np.cos(v)[:, None]
@@ -110,7 +111,7 @@ def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
         for s_ in (1.0, 1.35):                                                       # ipin iki sarkan ucu
             k_ = np.linspace(0, 1, 7)
             ac = 1.35 * s_
-            e_ = np.stack([(.058 + .035 * k_) * np.cos(ac + .4 * k_), .54 + .055 * k_ * (1.6 - s_), (.058 + .035 * k_) * np.sin(ac + .4 * k_)], -1)
+            e_ = np.stack([(.058 + .035 * k_) * np.cos(ac + .4 * k_), .004 + BOG + .055 * k_ * (1.6 - s_), (.058 + .035 * k_) * np.sin(ac + .4 * k_)], -1)
             e_ = _yatir(e_, boy, egim)
             e_[:, 1] = np.maximum(e_[:, 1] - .10 * boy * k_ ** 2, .006)
             v = np.linspace(0, 2 * np.pi, 6)
@@ -142,7 +143,7 @@ def _ag(P, N, UV, I, ao, kir, ton, kat):
 
 
 # yuva → [(tohum, ölçek, boğaz eğimi, x, z, dönüş°)]: P5'in parçasının oturduğu alanın içinde
-YUVA = {"esya_cuval_a": [(3, 1.10, .15, 0, 0, 24)], "esya_cuval_b": [(5, 1.06, .13, -.02, 0, 100)], "esya_cuval_c": [(11, .95, .17, 0, .02, -40)]}
+YUVA = {"esya_cuval_a": [(3, 1.10, .13, .02, 0, 64)], "esya_cuval_b": [(5, 1.06, .13, -.02, 0, 100)], "esya_cuval_c": [(11, .95, .17, 0, .02, -40)]}
 
 
 def cevre(P):
