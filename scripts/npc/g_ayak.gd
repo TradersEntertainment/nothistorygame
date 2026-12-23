@@ -1787,6 +1787,17 @@ func _duzle(s: int, q: Quaternion, n: Vector3, parmak: Variant = null) -> Quater
 	return q
 
 
+## G43 DURUŞTA PARMAK: itişte yukarı bükülü parmakla (25-40°) başlayan toplanma adımının iniş açısı o bükük tabandan "düz"leniyordu;
+## parmak 0,4 sn'de dinlenmeye dönünce ayak burun aşağı 8 cm iniyor, taban 4,5 cm zemine girip geri itiliyordu (durup hemen
+## eğilen kişi). Duruşta düzlem parmağın dinlenmedeki yerinden. GDERI_PARMAKDUZ0=1: eskisi
+static var _parmakduz43 := not OS.has_environment("GDERI_PARMAKDUZ0")
+
+func _parmak_dur(s: int) -> Variant:
+	if not (_parmakduz43 and durus) or not _taban_ok(s):
+		return null
+	return g.skel.get_bone_rest(int((_off[s] as Array)[1])).basis.get_rotation_quaternion()
+
+
 ## Ölçüm (tests/_g37): ayağın tabanının kendi zemininden yüksekliği (ebeveyn uzayı m)
 func taban_alt(s: int) -> float:
 	return (hedef[s] as Vector3).y + _taban_dip(s, hedef_q[s]) - float(zg[s]) if _taban_ok(s) else NAN
@@ -1956,7 +1967,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			p_bas[s] = Vector3(tp.x, float(tz[1]) + tbs[s], tp.z)
 			n_bas[s] = tz[2]
 			yaw_ek[s] = float(tz[3])
-			q_bas[s] = _duzle(s, _yawq(s) * _egim(tz[2]) * (HQ[s] as Quaternion), tz[2])
+			q_bas[s] = _duzle(s, _yawq(s) * _egim(tz[2]) * (HQ[s] as Quaternion), tz[2], _parmak_dur(s))
 			bas[s] = true
 			piv[s] = -1
 	for s in 2:
@@ -1983,7 +1994,7 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		_duz_n[s] = int(_duz_n[s]) - 1
 		if int(_duz_n[s]) <= 0:
 			_duz_n[s] = 4
-			_duz_q[s] = _duzle(s, hq0, n_bas[s]) * hq0.inverse()
+			_duz_q[s] = _duzle(s, hq0, n_bas[s], _parmak_dur(s)) * hq0.inverse()
 		var hq: Quaternion = (_duz_q[s] as Quaternion) * hq0
 		var fark: Quaternion = hq * (q_bas[s] as Quaternion).inverse()
 		var tw := Quaternion(0.0, fark.y, 0.0, fark.w)
@@ -2139,7 +2150,7 @@ func _adim_tazele(s: int, H: Array, HQ: Array, duz_y: float, dt: float) -> void:
 	a_son[s] = (a_son[s] as Vector3).lerp(Vector3(tp.x, float(tz[1]) + tbs[s], tp.z), w)
 	n_bas[s] = tz[2]
 	yaw_ek[s] = float(tz[3])
-	a_qb[s] = (a_qb[s] as Quaternion).slerp(_duzle(s, _yawq(s) * _egim(tz[2]) * dq * (HQ[s] as Quaternion), tz[2]), w)
+	a_qb[s] = (a_qb[s] as Quaternion).slerp(_duzle(s, _yawq(s) * _egim(tz[2]) * dq * (HQ[s] as Quaternion), tz[2], _parmak_dur(s)), w)
 
 
 ## Yordamsal adımın u anındaki (0..1) hedefi
@@ -2171,7 +2182,7 @@ func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternio
 	a_son[s] = p1
 	a_qa[s] = q0
 	yaw_ek[s] = float(tz[3])
-	a_qb[s] = _duzle(s, _yawq(s) * _egim(tz[2]) * hq, tz[2])
+	a_qb[s] = _duzle(s, _yawq(s) * _egim(tz[2]) * hq, tz[2], _parmak_dur(s))
 	piv[s] = -1
 	n_bas[s] = tz[2]
 	# Kısa adım alçak, uzun adım ve basamak yüksek kalkar

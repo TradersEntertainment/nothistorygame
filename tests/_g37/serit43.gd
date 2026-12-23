@@ -62,7 +62,7 @@ func _ready() -> void:
 			_t0 = _olay + 3.0 - 0.02
 		"kose":
 			_t0 = _olay + 1.1
-		"durus":
+		"durus", "duregil":
 			_t0 = _olay + 1.6 - 0.27
 		_:
 			_t0 = 3.0
@@ -149,14 +149,14 @@ func _kamera_kur() -> void:
 			yol = h * sure
 		elif kip == "kalkis":
 			yol = h * (sure - 0.02)
-		elif kip == "durus":
+		elif kip in ["durus", "duregil"]:
 			yol = h * 0.27
 		elif kip == "devriye":
 			yol = float(_arg.get("mes", 0.8))
 		elif kip == "kose":
 			yol = h * 0.5
 		var orta := s.position + Vector3(0, 0, yol * 0.5 - (0.1 if kip in ["yuru", "kos"] else 0.0))
-		if kip == "durus":
+		if kip in ["durus", "duregil"]:
 			orta = s.position + Vector3(0, 0, yol * 0.6)
 		orta.y = _y(orta.z)
 		for ad: String in (["tam", "ayak", "on34"] if str(_arg.get("on34", "")) != "" else ["tam", "ayak"]):
@@ -185,6 +185,38 @@ func _kamera_kur() -> void:
 				kam.position = orta + Vector3(u * 0.5, 1.7, u * 0.95)
 			kam.look_at(orta + Vector3(0, bo * 0.5 - (0.10 if ad != "on34" else 0.16) * bo, 0), Vector3.UP)
 			(e["sub"] as Array).append([ad, sv, kam])
+
+
+## emo=koy: Hikmet'in tepsi koyuşu gibi (diz + kalça, chapter3.tepsi_koy3'ün pozu); yoksa Rig'in jesti (bow, lean)
+func _egil(e: Dictionary, s: Node3D) -> void:
+	if e.has("eg"):
+		return
+	e["eg"] = true
+	var emo := str(_arg.get("emo", "koy"))
+	if emo != "koy":
+		s.call("emote", emo)
+		return
+	var rg: Rig = s.get("rig")
+	rg.lock += 1
+	var h := rg.leg_l.position.y
+	var L := -rg.knee_l.position.y * 2.0
+	var eg := float(_arg.get("eg", 0.36))
+	var iy := float(_arg.get("iy", 0.08))
+	var a := acos(clampf(1.0 - iy / maxf(L, 0.1), -1.0, 1.0))
+	var once: Array = rg.dik_poz(rg.body)
+	for gir: bool in [true, false]:
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var k := 1.0 if gir else 0.0
+		tw.tween_property(rg.body, "position", (once[0] as Vector3) + Vector3(0, h * (1.0 - cos(eg)) - iy, -h * sin(eg) * 1.35) * k, 0.6)
+		tw.tween_property(rg.body, "rotation:x", eg * k, 0.6)
+		for l: Node3D in [rg.leg_l, rg.leg_r]:
+			tw.tween_property(l, "rotation:x", -(a + eg) * k, 0.6)
+		for l: Node3D in [rg.knee_l, rg.knee_r]:
+			tw.tween_property(l, "rotation:x", 2.0 * a * k, 0.6)
+		await tw.finished
+		if gir:
+			await get_tree().create_timer(0.5).timeout
+	rg.lock = maxi(0, rg.lock - 1)
 
 
 func _katman(n: Node, bit: int) -> void:
@@ -241,6 +273,13 @@ func _process(dt: float) -> void:
 						s.call("set_activity", ot)
 				"konus":
 					s.set("talking", true)
+				"egil":
+					_egil(e, s)
+				"duregil":      # yürürken durur, aynı karede öne eğilir (tepsi koyma, selam)
+					if _t <= _olay + 1.6:
+						s.position.z += h * dt
+					else:
+						_egil(e, s)
 		s.position.y = _y(s.position.z)
 	var z0 := 0.0
 	for e: Dictionary in _k:
