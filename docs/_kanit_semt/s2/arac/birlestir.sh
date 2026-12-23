@@ -14,3 +14,8 @@ python3 docs/_kanit_semt/s2/arac/yer_yaz.py | tail -2
 git log --oneline -2
 # birleşen betikler ayrışıyor mu (S1'in yarım kaydı çekim sunucusunu düşürmesin)
 "${GODOT:-godot}" --headless --path . res://tests/parse_check.tscn 2>&1 | grep -E "PARSECHECK|Parse Error" | grep -v "Could not resolve\|depended" | head -5
+# yeni gelen doku içe aktarılmamışsa çizim dokusuz (zemin bembeyaz) kalır: eksik varsa bir kez içe aktar; çekim sunucusunun açık dünyası eskisini taşır, yeniden aç
+ONCE="$(git rev-parse -q --verify ORIG_HEAD || git rev-parse HEAD)"
+if ! python3 docs/_kanit_semt/s2/arac/ithal.py || [ -n "$(git diff --name-only "$ONCE" HEAD -- assets art | grep -iE '\.(png|jpg|webp)$' | head -1)" ]; then
+	"${GODOT:-godot}" --headless --path . --import > "$S/import.log" 2>&1; python3 docs/_kanit_semt/s2/arac/ithal.py
+fi

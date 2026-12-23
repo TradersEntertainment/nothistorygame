@@ -10,7 +10,7 @@ const B := preload("res://scripts/world/ist/semt/s2_blakhernai.gd")
 const SEMT := "Ayvansaray"
 const GIZLE := ["ayvansaray_iskele"]
 const PARCA := ["kiyi_rihtim60_a", "kiyi_rihtim60_b", "kiyi_rihtim60_c", "kiyi_rihtim60_d", "kiyi_halka", "kiyi_baba_a", "kiyi_baba_b", "kiyi_basamak20", "kiyi_camur60", "kiyi_gomulu60", "kiyi_kapi_orulu", "galata_kayik",
-	"koy_agsirik", "ev_44_sira", "ev31_sancak_kirmizi", "sarmasik_a", "sarmasik_b", "kapari_a", "kapari_b", "sur_dibi_a", "sur_dibi_b", "ot_d_a", "ot_b_a", "ot_a_a", "ot_kuru_a", "cali_a", "esya_sepet_a", "esya_sepet_b", "esya_kup_a", "esya_kup_dik",
+	"ev31_sancak_kirmizi", "sarmasik_a", "sarmasik_b", "kapari_a", "kapari_b", "sur_dibi_a", "sur_dibi_b", "ot_d_a", "ot_b_a", "ot_a_a", "ot_kuru_a", "cali_a", "esya_sepet_a", "esya_sepet_b", "esya_kup_a", "esya_kup_dik",
 	"esya_cuval_a", "esya_tas_a", "esya_tas_c", "esya_tas_e", "yol_ara25_a", "yol_ara25_b", "yol_ara25_c", "yol_yokus25_a", "yol_yokus25_b", "yol_yokus25_c", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_yuz31_a", "kiyi_yuz31_b", "kiyi_yuz31_c"]
 const SURYON := 2.01                                 # halic_suru_178: yerel x sur boyunca (+ köşe kulesine), +z deniz
 const SURORTA := Vector3(-1038.41, 0.0, -1184.97)
@@ -25,6 +25,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	_rihtim(ebeveyn, d, s, F)
 	_camur(d, s, F)
 	_dalyan(ebeveyn, F)
+	_aglar(ebeveyn, d, F)
 	_kose(ebeveyn, d, F)
 	_kapilar(s, F)
 	_ic(d, F)
@@ -74,7 +75,6 @@ static func _rihtim(ebeveyn: Node3D, d: Diz, s: Sur, F: Transform3D) -> void:
 	_k(d, F, "galata_kayik", -30.0, 0.0, YUZ + 6.2, 84.0, {"olcek": 0.95})
 	for q: Array in [["esya_cuval_a", -27.0, YUZ + 2.2], ["esya_kup_dik", -25.8, YUZ + 1.6], ["esya_sepet_a", -10.4, YUZ + 2.6], ["esya_sepet_b", -9.6, YUZ + 1.7], ["esya_kup_a", -31.6, YUZ + 1.4]]:
 		_k(d, F, q[0], q[1], 0.5, q[2], 31.0 * float(q[1]))
-	_k(d, F, "koy_agsirik", -20.5, 0.5, YUZ + 1.5, 4.0)
 
 
 ## Çamur düzlüğü: rıhtımın kuzeyinden köşe kulesine; gömülü taş, çekilmiş kayık, saz
@@ -83,8 +83,6 @@ static func _camur(d: Diz, s: Sur, F: Transform3D) -> void:
 		s.koy("kiyi_gomulu60" if i % 3 == 1 else "kiyi_camur60", F * Transform3D(Basis.IDENTITY, Vector3(0.6 + i * 6.0, 0.0, YUZ + 4.95)))
 	_k(d, F, "galata_kayik", 9.0, 0.5, YUZ + 3.6, 24.0)
 	_k(d, F, "galata_kayik", 27.6, 0.42, YUZ + 4.6, 200.0, {"olcek": 0.85})
-	_k(d, F, "koy_agsirik", 17.4, 0.35, YUZ + 2.6, 12.0)
-	_k(d, F, "koy_agsirik", 21.8, 0.35, YUZ + 2.2, -6.0)
 	for q: Array in [["esya_sepet_a", 12.6, 2.4], ["esya_sepet_b", 24.8, 2.0], ["esya_tas_a", 15.0, 5.0], ["esya_tas_c", 31.0, 3.4], ["esya_tas_e", 5.4, 5.4]]:
 		_k(d, F, q[0], q[1], 0.32, YUZ + float(q[2]), 53.0 * float(q[1]))
 	# sazlık: suyun kıyısında öbek öbek
@@ -133,6 +131,34 @@ static func _dalyan(ebeveyn: Node3D, F: Transform3D) -> void:
 	B.dugum(ebeveyn, o.ag(), null, F, "Dalyan")
 
 
+## Kurumaya asılmış ağlar: iki çatal kazık, üstünde sırık, sarkan ağ (ip ip), mantarı ve kurşunu altta. [x, z, dönüş, taban y, boy]
+static func _aglar(ebeveyn: Node3D, d: Diz, F: Transform3D) -> void:
+	var o := Orgu.Or.new()
+	var L: Array = [[-20.5, YUZ + 1.3, 3.0, 0.5, 4.6], [17.4, YUZ + 2.6, 12.0, 0.33, 4.2], [22.6, YUZ + 2.0, -7.0, 0.33, 3.6]]
+	for q: Array in [[13.0, -9.0, -10.0, 4.4], [22.0, -8.4, 6.0, 4.0]]:            # surun içi: toprağın üstü
+		var w := _w(F, q[0], q[1])
+		L.append([q[0], q[1], q[2], d.ust(w.x, w.y), q[3]])
+	for q: Array in L:
+		var M := F * Transform3D(Basis(Vector3.UP, deg_to_rad(q[2])), Vector3(q[0], q[3], q[1]))
+		var en := float(q[4]) * 0.5
+		for x: float in [-en, 0.0, en]:
+			Orgu.cubuk(o, M * Vector3(x, -0.3, 0.05), M * Vector3(x + 0.03, 1.95, 0), 0.09, 16)
+		Orgu.cubuk(o, M * Vector3(-en - 0.25, 1.86, 0), M * Vector3(en + 0.3, 1.9, 0), 0.075, 18)
+		var n := roundi(float(q[4]) / 0.2)
+		var m := 6
+		var P := func(i: int, j: int) -> Vector3:        # sırıktan sarkan, ortada karınlı ağ
+			var u := float(i) / n
+			var v := float(j) / m
+			var alt := 0.62 + 0.3 * sin(u * TAU * 1.5 + float(q[0]))
+			return M * Vector3(lerpf(-en, en, u), lerpf(1.84, alt, v), 0.1 + 0.2 * sin(v * PI) * (0.6 + 0.4 * sin(u * 9.0)))
+		for i in n:
+			for j in m:
+				Orgu.cubuk(o, P.call(i, j), P.call(i + 1, j + 1), 0.012, 28)
+				Orgu.cubuk(o, P.call(i + 1, j), P.call(i, j + 1), 0.012, 28)
+			Orgu.cubuk(o, P.call(i, m), P.call(i + 1, m), 0.03, 43)
+	B.dugum(ebeveyn, o.ag(), null, Transform3D.IDENTITY, "Aglar")
+
+
 ## Köşe kulesi: Haliç surunun örgüsü üstünde yosun ve sarmaşık; denize bakan yüzlere nemli taş etek
 static func _kose(ebeveyn: Node3D, d: Diz, F: Transform3D) -> void:
 	var o := Orgu.Or.new()
@@ -164,9 +190,6 @@ static func _kapilar(s: Sur, F: Transform3D) -> void:
 
 ## Surun içi: küçük kıyı sokağı, ağlar, çekilmiş kayık
 static func _ic(d: Diz, F: Transform3D) -> void:
-	for q: Array in [[8.0, -8.5, 20.0], [13.0, -9.6, -10.0], [22.0, -8.8, 6.0]]:
-		var w := _w(F, q[0], q[1])
-		d.koy("koy_agsirik", w.x, w.y, rad_to_deg(SURYON) + float(q[2]))
 	var k := _w(F, 28.0, -10.0)
 	d.koy("galata_kayik", k.x, k.y, 40.0, {"olcek": 0.9, "dy": 0.24})
 	for q: Array in [[10.0, -5.0, 3.0, 12], [24.0, -5.0, 3.6, 14], [34.0, -8.0, 4.0, 14], [18.0, -13.0, 4.0, 12]]:

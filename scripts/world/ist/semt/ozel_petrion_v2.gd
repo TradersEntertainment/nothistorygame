@@ -45,7 +45,7 @@ static func _evler(d: Diz, ebeveyn: Node3D) -> void:
 	# doğu yanı: sur dibinde bir ev, kuyu meydanının üstünde bir ev
 	var e := _p(5.2, 7.3)
 	d.ev("ev_55_sira", e.x, e.y, DON_D)
-	d.ev("ev_50_sira", -835.9, -760.3, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
+	d.ev("ev_50_sira", -835.4, -759.7, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
 	# işaretler: ikon nişi evler arasında, küpler kapı yanında
 	var n := _p(13.9, -2.93)
 	d.koy("dini_ikon_nisi", n.x, n.y, DON_B, {"y": d.h(n.x, n.y) + 1.55})
