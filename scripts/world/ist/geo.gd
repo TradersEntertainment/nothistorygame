@@ -376,7 +376,8 @@ static func mahalle(x: float, z: float) -> Dictionary:
 		return _m("Galata (Pera)", "carsi" if r.distance_to(Vector2(-560, 1700)) < 260.0 else "sik", 0.9)
 	if not sehir_ici(x, z):
 		return _mahalle_dis(p, r)
-	for m in MAH_OZEL:
+	var yer := yer_acik()
+	for m in (MAH_OZEL_YER if yer else MAH_OZEL):
 		if r.distance_to(m[1]) < m[2]:
 			return _m(m[0], m[3], m[4], m[5])
 	# G21: Lykos şeridi (surun ardı 1453'teki gibi: bostan, bağ, harap kilise, dağınık ev); duvar bandından önce
@@ -390,7 +391,10 @@ static func mahalle(x: float, z: float) -> Dictionary:
 	var d_ay := r.length()
 	# Mese boyu çarşı (dükkânlı sıra evler)
 	if d_mese < 70.0:
-		return _m(_mese_ad(p, r), "carsi", 0.95)
+		var mad := _mese_ad(p, r)
+		if yer and MESE_YER.has(mad):
+			return _m(mad, MESE_YER[mad][0], MESE_YER[mad][1])
+		return _m(mad, "carsi", 0.95)
 	# Haliç iskeleleri (Latin mahalleleri dahil)
 	if d_halic < 110.0 and r.x > -3100.0:
 		return _m(_ad(r), "liman", 0.9)
@@ -411,6 +415,10 @@ static func mahalle(x: float, z: float) -> Dictionary:
 		yog = maxf(yog, 0.7)
 	if d_ay < 650.0:
 		return _m(_ad(r), "sik", 0.88)
+	if yer and yog < 0.7:
+		var ad := _ad(r)
+		if BATI_YER.has(ad):
+			return _m(ad, "seyrek", BATI_YER[ad])
 	return _m(_ad(r), "sik", yog)
 
 static func _m(ad: String, tur: String, yog: float, alt := "") -> Dictionary:
@@ -583,7 +591,7 @@ static func _hash(i: int, j: int) -> float:
 static func _mahalle_dis(p: Vector2, r: Vector2) -> Dictionary:
 	var b := bolge(p.x, p.y)
 	var g := _gurultu(r.x, r.y)
-	for k in KOYLER:
+	for k in (KOYLER_YER if yer_acik() else KOYLER):
 		if r.distance_to(k[1]) < k[2]:
 			return _m(k[0], "koy", k[3])
 	if b == B_ANADOLU:
@@ -610,6 +618,35 @@ static func _mahalle_dis(p: Vector2, r: Vector2) -> Dictionary:
 	if g > 0.55:
 		return _m("Trakya korulukları", "orman", 0.05)
 	return _m("Trakya tarlaları", "kir", 0.03, "tarla" if g < 0.35 else "cayir")
+
+# ------------------------------------------------------------------ --semt-yer (kanca-1b-7): yerleşimi oynatan düzeltmeler
+# Bayrak kapalıyken hiçbiri okunmaz. KAPILARIN YERİ OYNAMAZ (sokak ağı onlardan çıkar). Ölçüler: docs/_kanit_semt/s1/girdi.
+
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+static var _yer := -1
+static func yer_acik() -> bool:
+	if _yer < 0:
+		_yer = int(SemtBayrak.yer_acik())
+	return _yer == 1
+
+## Mese'nin kesimleri: doğusu bugünkü çarşı; ortası harap revak (seyrek dükkân), batı kolları boş yol
+const MESE_YER := {"Mese orta kesimi": ["seyrek", 0.45], "Mese kuzey kolu": ["seyrek", 0.22], "Mese güneybatı kolu": ["seyrek", 0.22],
+	"Altın Kapı bostanları": ["bostan", 0.12]}
+## Batı semtlerinin sıklığı (bugün 0,60'a çakılı): 1453'te köy, bostan ve tarla (ISTANBUL_1453.md §1)
+const BATI_YER := {"Kyparission": 0.24, "Deuteron": 0.20, "Psamathia": 0.25, "Aksaray (Bous)": 0.25, "Xerolophos": 0.22, "Studios": 0.20,
+	"Arkadius Forumu": 0.22, "Peribleptos": 0.25, "Altın Kapı bostanları": 0.12, "Amastrianon": 0.25}
+## MAH_OZEL: alan, kurulan yapının yerine (Mokios 386 m, Langa 322 m, Bukoleon 347 m, Kontoskalion limanı 264 m ayrıydı)
+static var MAH_OZEL_YER := _ozel_yer()
+static func _ozel_yer() -> Array:
+	var yeni := {"Mokios sarnıcı (bostan)": Vector2(-3600, -450), "Langa bostanı (dolmuş Eleutherios limanı)": Vector2(-2540, -700),
+		"Bukoleon": Vector2(-437, -846), "Kontoskalion limanı": Vector2(-941, -650)}
+	return MAH_OZEL.map(func(m: Array) -> Array: return [m[0], yeni.get(m[0], m[1])] + m.slice(2))
+static var KOYLER_YER := _koyler_yer()
+static func _koyler_yer() -> Array:
+	var yeni := {"Kandilli": Vector2(6720, 7120), "Kosmidion (Eyüp)": Vector2(-3881, 4326), "Kasımpaşa": Vector2(-1150, 2560),
+		"Haydarpaşa": Vector2(3500, -1300), "Ortaköy": Vector2(3850, 4420), "Arnavutköy": Vector2(5150, 6490)}
+	return KOYLER.map(func(k: Array) -> Array: return [k[0], yeni.get(k[0], k[1])] + k.slice(2)) + [["Anadolu Hisarı", Vector2(7340, 8170), 220.0, 0.25]]
+
 
 ## Sur dışı köyler (gerçek e, n; yarıçap gerçek m; yoğunluk)
 const KOYLER := [

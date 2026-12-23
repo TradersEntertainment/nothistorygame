@@ -940,7 +940,7 @@ func _yog(p: Vector2) -> float:
 	match t:
 		"carsi": return maxf(y, 0.9)
 		"sik", "liman": return maxf(y, 0.6)
-		"seyrek": return maxf(y, 0.35)
+		"seyrek": return maxf(y, 0.18 if IstGeo.yer_acik() else 0.35)
 		"sur_dibi": return maxf(y, 0.7)
 		"harabe", "saray": return clampf(y, 0.12, 0.25)
 		"bostan", "sarnic": return clampf(y, 0.05, 0.15)
