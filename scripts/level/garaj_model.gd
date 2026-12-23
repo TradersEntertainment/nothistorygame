@@ -131,6 +131,22 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	vec3 nx = dFdx(nw);""")
 	k = _yerine(k, "	ALBEDO = a0;", """	if (disari > 0.0 && yer) s = sokak_yansi(dn - oda, r, kaba, s);
 	ALBEDO = a0;""")
+	# Pikselden ince pah: normal bir pikselde yarım tur dönüyor; parıltı orada kesik beyaz çizgi, dar oluk kesik siyah çizgi bırakıyordu.
+	# Böyle yerde dokular bir iki kademe küçükten okunur, yan bakışta paydası sıfıra giden parıltı kısılır.
+	k = _yerine(k, "varying float kes;", "varying float kes;\nvarying float ince;\nuniform float ayri = 0.0;      // ışıyan parçalar ayrı yüzeyde (COLOR 0): ampulün ışığı atlasta komşu parçanın kenarına taşıyordu")
+	k = _yerine(k, "	vec3 o = texture(orm, UV).rgb;\n	vec3 a0 = texture(renk, UV).rgb;", """	vec2 sm = texture(kabart, UV, 1.0).xy * 2.0 - 1.0;
+	vec3 sn = normalize(TANGENT * sm.x + BINORMAL * sm.y + NORMAL);
+	vec3 sx = dFdx(sn);
+	vec3 sy = dFdy(sn);
+	ince = smoothstep(0.08, 0.7, dot(sx, sx) + dot(sy, sy));
+	vec3 o = texture(orm, UV, ince * 2.0).rgb;
+	vec3 a0 = texture(renk, UV, ince * 1.5).rgb;""")
+	k = _yerine(k, "texture(is0, UV).rgb", "texture(is0, UV, ince * 1.5).rgb")
+	k = _yerine(k, "texture(is3, UV).rgb", "texture(is3, UV, ince * 1.5).rgb")
+	k = _yerine(k, "(max(vec3(1.0 - kaba), F0) - F0)", "(max(vec3(1.0 - kaba), F0) - F0) * (1.0 - 0.85 * ince)")
+	k = _yerine(k, "	float nv = max(dot(NORMAL, VIEW), 1e-3);\n	vec3 h = normalize(VIEW + LIGHT);", "	float nv = max(dot(NORMAL, VIEW), 0.06);\n	vec3 h = normalize(VIEW + LIGHT);")
+	k = _yerine(k, "	float al = max(ROUGHNESS * ROUGHNESS, 0.003);", "	float al = max(ROUGHNESS * ROUGHNESS, 0.032);")
+	k = _yerine(k, "/ max(mix(2.0 * nl * nv, nl + nv, al), 1e-4);", "/ max(mix(2.0 * nl * nv, nl + nv, al), 0.02) * smoothstep(0.0, 0.10, nl) * (1.0 - 0.9 * ince);")
 	# Lambaların parıltısı: pişmiş ışıma lambalara payına göre bölünür (gölge ve sönüm pişmişten gelir), yön gözle birlikte değişir
 	k = _yerine(k, "	ALBEDO = a0;", """	vec3 pr = vec3(0.0);
 	if (parilti > 0.0) {
@@ -152,11 +168,11 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 			l = normalize(lm[i] - dn);
 			pr += tb * (e[i] / te) * gg(nw, v, l, max(kaba, 0.16)) * fr_(F0, v, l);
 		}
-		pr = min(pr * (parilti * mix(0.6, 1.0, o.r)), vec3(4.0));
+		pr = min(pr * (parilti * mix(0.6, 1.0, o.r) * (1.0 - 0.85 * ince)), vec3(4.0));
 	}
 	ALBEDO = a0;""")
 	k = _yerine(k, "yansi_guc * (1.0 - 0.5 * kaba) + ", "yansi_guc * (1.0 - 0.5 * kaba) + pr + ")
-	k = _yerine(k, "texture(yayin, UV).rgb * yayin_guc;", "texture(yayin, UV).rgb * (yayin_guc * (delik > 0.0 ? delik * (0.45 + 0.55 * (1.0 - smoothstep(0.2, 3.0, abs(dn.x - kp.x + 1.1)))) * delik_pay((dn.x - kp.x) / 0.2 + (mod(floor((dn.y - kp.y) / 0.08625), 2.0) < 0.5 ? 0.0 : 0.5), floor((dn.y - kp.y) / 0.08625)) : 1.0));")
+	k = _yerine(k, "texture(yayin, UV).rgb * yayin_guc;", "texture(yayin, UV).rgb * (yayin_guc * (1.0 - ayri * COLOR.r) * (delik > 0.0 ? delik * (0.45 + 0.55 * (1.0 - smoothstep(0.2, 3.0, abs(dn.x - kp.x + 1.1)))) * delik_pay((dn.x - kp.x) / 0.2 + (mod(floor((dn.y - kp.y) / 0.08625), 2.0) < 0.5 ? 0.0 : 0.5), floor((dn.y - kp.y) / 0.08625)) : 1.0));")
 	k = _yerine(k, "(L + dolgu * o.r)", "(L + dolgu * mix(0.5, 1.0, o.r))")      # dar aralıkta (koli–ayna, raf altı) dolgu bütünüyle sönmesin
 	# Ekranda 1'i aşan yüzeyin kenarı MSAA'da yumuşamıyor (dörtte biri örtülü piksel de beyaza kesiliyor): parlaklık 1,1'den sonra 2,7'ye yumuşak doyar (AgX bunu beyaza varmadan gösterir)
 	k = _yerine(k, "	EMISSION = cik(is_l);", """	float ek = max(max(is_l.r, is_l.g), is_l.b) * poz;
@@ -303,6 +319,8 @@ static func _ekle(ust: Node3D, ad: String, m: Material, katman := KATMAN) -> Mes
 	mi.name = "M_" + ad
 	mi.mesh = ag
 	mi.material_override = m
+	if ag.get_surface_count() > 1 and m is ShaderMaterial:
+		(m as ShaderMaterial).set_shader_parameter("ayri", 1.0)
 	mi.layers = katman
 	mi.set_meta("model", true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -950,6 +968,7 @@ uniform sampler2D yayin : hint_default_black, filter_linear_mipmap;
 uniform sampler2D yansi : hint_default_black, filter_linear_mipmap, repeat_enable;
 uniform vec3 ton = vec3(1.0);
 uniform float yayin_guc = 0.34;
+uniform float ayri = 0.0;            // ışıyan parçalar ayrı yüzeyde (COLOR 0)
 uniform float kabart_guc = 0.7;      // halkada 0: pah gerçek geometri, dokudaki 4 piksellik pah kenarda kırçıl parlıyordu
 uniform float yansi_guc = 1.0;
 uniform vec3 kutu_a;
@@ -986,10 +1005,12 @@ void fragment() {
 	float k = clamp(texture(orm, UV, 1.0).g, 0.16, 1.0);
 	vec3 nx = dFdx(n);
 	vec3 ny = dFdy(n);
-	k = sqrt(sqrt(k * k * k * k + min(0.12, 0.5 * (dot(nx, nx) + dot(ny, ny)))));
+	float sig = dot(nx, nx) + dot(ny, ny);
+	k = sqrt(sqrt(k * k * k * k + min(0.12, 0.5 * sig)));
+	float ince = 1.0 - 0.85 * smoothstep(0.08, 0.7, sig);      // pikselden ince pah kesik parlak çizgi bırakmasın
 	float mt = smoothstep(0.02, 0.50, o.b);      // doku yarı metal pişti (Cycles'ta boya + aşınma): burada düz boya gibi okunuyordu
 	vec3 F0 = mix(vec3(0.045), a, mt);
-	vec3 F = F0 + (max(vec3(1.0 - k), F0) - F0) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+	vec3 F = (F0 + (max(vec3(1.0 - k), F0) - F0) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0)) * mix(0.55, 1.0, ince);
 	vec3 r = reflect(-v, n);
 	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);
 	vec3 h = normalize(mix(r, dn + r * max(0.0, min(min(u.x, u.y), u.z)) - kutu_o, 0.85));
@@ -1012,7 +1033,7 @@ void fragment() {
 	q = dot(l, l);
 	l = normalize(l);
 	c += mk_renk * mk * 4.6 / (0.5 + q) * (mat * (max(dot(n, l), 0.0) * 0.8 + 0.2) + F * ggx(n, v, l, max(k, 0.30)));
-	c += texture(yayin, UV).rgb * yayin_guc;
+	c += texture(yayin, UV).rgb * (yayin_guc * (1.0 - ayri * COLOR.r));
 	ALBEDO = vec3(0.0);
 	SPECULAR = 0.0;
 	ROUGHNESS = 1.0;
