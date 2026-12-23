@@ -25,7 +25,7 @@ def isiklar(sc):
         o=bpy.data.objects.new("i",i); o["grup"]=gr; sc.collection.objects.link(o); a=C4@Vector(p); q=C4@Vector(h); o.location=a; o.rotation_euler=(q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('sarkit','POINT',(0,2.530,3.0),(0,0,0),210,"ffc684",shadow_soft_size=0.04)
     # bankacı lambası: sümende ve ahşapta süren havuz; ikinci küçük pay arkaya, lambriye ve koltuğa
-    l('banka','AREA',(-0.14,1.075,4.68),(-0.14,0.0,4.58),80,"ffd488",shape='RECTANGLE',size=0.20,size_y=0.06,spread=math.radians(98))
+    l('banka','AREA',(-0.14,1.075,4.66),(-0.12,0.0,4.00),105,"ffd488",shape='RECTANGLE',size=0.20,size_y=0.06,spread=math.radians(128))
     l('banka','POINT',(0.08,1.12,4.86),(0,0,0),1.6,"d8f0b0",shadow_soft_size=0.06)
     # masa odakta: sarkıtın masaya düşen payı (abajurun masaya bakan yanı), dar ve ılık
     l('masa','AREA',(0.05,2.45,3.55),(0.05,0.82,4.28),42,"ffc684",shape='RECTANGLE',size=0.35,size_y=0.20,spread=math.radians(56))

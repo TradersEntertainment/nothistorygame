@@ -203,7 +203,7 @@ def noktasil(im, maske, esik=22):
 
 
 def terbiye(im):
-    """büronun renk ayarı (kör tur): kızıl maun cevize döner (ton 8-34 derece), kırmızılar vurgu kalacak kadar söner; yeşil, mavi, krem aynı"""
+    """büronun renk ayarı (kör tur): ahşap bir tutam söner (ton 8-34 derece), kırmızılar vurgu kalacak kadar söner; yeşil, mavi, krem aynı"""
     a = np.asarray(im).astype(np.float32) / 255
     mx, mn = a.max(-1), a.min(-1)
     d = mx - mn + 1e-6
@@ -214,8 +214,8 @@ def terbiye(im):
     yum = lambda x, p, q: np.clip((x - p) / (q - p), 0, 1) ** 2 * (3 - 2 * np.clip((x - p) / (q - p), 0, 1))
     ah = yum(h, 6, 13) * (1 - yum(h, 28, 40)) * yum(s, 0.30, 0.50)      # ahşap
     ki = yum(h, -30, -15) * (1 - yum(h, 6, 13)) * yum(s, 0.35, 0.55)      # kırmızı
-    h2 = (h + 6.0 * ah) % 360
-    s2 = s * (1 - 0.24 * ah - 0.14 * ki)
+    h2 = (h + 0.5 * ah) % 360      # ışık nötrleşince (kenar.sogut) sarıya kaydırma yeşile kaçırıyordu: 6 derece → 0,5
+    s2 = s * (1 - 0.10 * ah - 0.08 * ki)
     k = (np.stack([(5 + h2 / 60) % 6, (3 + h2 / 60) % 6, (1 + h2 / 60) % 6], -1))
     o = mx[..., None] * (1 - s2[..., None] * np.clip(np.minimum(k, 4 - k), 0, 1))
     L = np.array([0.2126, 0.7152, 0.0722], np.float32)      # parlaklık değişmesin
