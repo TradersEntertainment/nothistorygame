@@ -113,17 +113,17 @@ def rogar():
     for i in range(-n,n+1):
         for j in range(-n,n+1):
             x, zz = (i+j)*0.0182, (i-j)*0.0182; r_ = math.hypot(x,zz)
-            if r_ < 0.170 : kutu((0.018,0.010,0.018),(x,0.003,zz),k,(0,45,0),pah=0.003,seg=1)
+            if r_ < 0.170 : kutu((0.018,0.010,0.018),(x,0.003,zz),k,(0,45,0),pah=0,seg=1)
     for i in range(36):
         a = TAU*i/36
         if (i % 18) in (0,1,2,3,14,15,16,17): continue
-        with ic((math.cos(a)*0.250,0.003,math.sin(a)*0.250),(0,-math.degrees(a),0)): kutu((0.072,0.011,0.017),(0,0,0),k,pah=0.003,seg=1)
+        with ic((math.cos(a)*0.250,0.003,math.sin(a)*0.250),(0,-math.degrees(a),0)): kutu((0.072,0.011,0.017),(0,0,0),k,pah=0,seg=1)
     for t,a0 in (("KANAL",90),("1977",270)):
         for i,h in enumerate(t):
             a = math.radians(a0+(i-(len(t)-1)/2)*-15); yazi(h,(math.cos(a)*0.247,0.004,math.sin(a)*0.247),0.074,k,0.012,(-90,90-math.degrees(a),0),font="ui_bold.ttf")
     for s in (-1,1): torna([(0.020,0.006),(0.022,0.003),(0.020,-0.02),(0,-0.02)],(s*0.247,0.002,0),KARA,n=12)
 def izgara():
-    grup("izgara"); d = z.metal("44474a",0.45,ok=0.55); k1((0.70,0.05,0.045),(0,-0.012,0.195),d); k1((0.70,0.05,0.045),(0,-0.012,-0.195),d); [k1((0.045,0.05,0.36),(s*0.3275,-0.012,0),d) for s in (-1,1)]; [k1((0.026,0.045,0.35),(-0.282+i*0.047,-0.012,0),d,(0,14,0) if False else (0,0,0),pah=0.005) for i in range(13)]; o = duzlem(0.62,0.36,(0,-0.12,0),z.duz("050505",0.3),(-90,0,0)); k1((0.62,0.03,0.022),(0,-0.016,0),d)
+    grup("izgara"); d = z.metal("44474a",0.45,ok=0.55); k1((0.70,0.05,0.045),(0,-0.012,0.195),d,pah=0.0015); k1((0.70,0.05,0.045),(0,-0.012,-0.195),d,pah=0.0015); [k1((0.045,0.05,0.36),(s*0.3275,-0.012,0),d,pah=0.0015) for s in (-1,1)]; [k1((0.026,0.045,0.35),(-0.282+i*0.047,-0.012,0),d,(0,14,0) if False else (0,0,0),pah=0.0012) for i in range(13)]; o = duzlem(0.62,0.36,(0,-0.12,0),z.duz("050505",0.3),(-90,0,0)); k1((0.62,0.03,0.022),(0,-0.016,0),d)
     rn = random.Random(5); yapraklar(rn,[(rn.uniform(-.5,.5),0.018,rn.uniform(-.3,.35)) for _ in range(26)],gol=False)
 def esik():
     """tamirhanenin eşiği: yağmur oluğu ızgarası, yaprak (dünya konumlu)"""
@@ -176,7 +176,7 @@ def kedi(ad,poz,h,h2,karin="d8cfc0",ak=(),kil=0):
     B = BAS; E(B,(0.058,0.048,0.052)); E(B+Vector((0,-0.012,0.016)),(0.053,0.035,0.041)); [E(B+Vector((s*0.014,-0.018,0.046)),(0.019,0.015,0.017)) for s in (-1,1)]; E(B+Vector((0,-0.033,0.040)),(0.015,0.011,0.016)); E(B+Vector((0,0.001,0.045)),(0.012,0.018,0.018))
     for s in (-1,1):       # kulak: içi oyuk üçgen koni
         for t in range(9): k = t/8; E(B+Vector((s*(0.032+0.010*k),0.028+(0.050 if kil else 0.040)*k,-0.004-0.005*k)),((0.034 if kil else 0.025)*(1-k*(0.80 if kil else 0.85)),0.010,0.010*(1-k*0.6)),(0,s*-18,s*-14))
-    me = bpy.data.meshes.new("k"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("k",me); bpy.context.scene.collection.objects.link(o); md = o.modifiers.new("v",'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.0052; md2 = o.modifiers.new("y",'SMOOTH'); md2.factor = 0.5; md2.iterations = 5; md3 = o.modifiers.new("d",'DECIMATE'); md3.ratio = 0.22 if kil or poz != "otur" else 0.55; dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); kil_ = kil and [(f.calc_center_median(),f.normal.copy(),f.calc_area()) for f in bm.faces if f.normal.y > -0.35 and f.calc_center_median().y < BAS.y+0.044 and (f.calc_center_median()-BAS-Vector((0,0,0.045))).length > 0.036]; ekle(bm,tuy(h,h2,karin,12. if kil else 26.,ak=ak),eksen=0,ad="kedi")
+    me = bpy.data.meshes.new("k"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("k",me); bpy.context.scene.collection.objects.link(o); md = o.modifiers.new("v",'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.0052; md2 = o.modifiers.new("y",'SMOOTH'); md2.factor = 0.5; md2.iterations = 5; md3 = o.modifiers.new("d",'DECIMATE'); md3.ratio = 0.22 if kil or poz != "otur" else 1.0; dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(m2); kil_ = kil and [(f.calc_center_median(),f.normal.copy(),f.calc_area()) for f in bm.faces if f.normal.y > -0.35 and f.calc_center_median().y < BAS.y+0.044 and (f.calc_center_median()-BAS-Vector((0,0,0.045))).length > 0.036]; ekle(bm,tuy(h,h2,karin,12. if kil else 26.,ak=ak),eksen=0,ad="kedi")
     if kil:      # ince tüy tutamları: siluet kürk gibi kırılsın (yid: doku.py ızgaraya dizer; gölgelendirici iki yüzünü de çizer)
         rn = random.Random(3); bm = bmesh.new(); yi = []; al = [q[2] for q in kil_]; yat = Vector((0.0,-0.45,0.0))
         for i,(c,n_,_) in enumerate(sorted(rn.choices(kil_,al,k=kil),key=lambda q: (int(math.atan2(q[0].x,q[0].z)*4),q[0].y))):
