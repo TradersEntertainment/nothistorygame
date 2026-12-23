@@ -703,7 +703,7 @@ func _house_loop() -> bool:
 					balance.visible = false
 					# Kadri uzanıp çocuğu ipten alır, yanına indirir (çocuk Kadri'nin yanına ışınlanıyordu)
 					Stage.reach(kadri, child.global_position + Vector3(0, 0.9, 0), 0.4)
-					var cto := kadri.global_position + Vector3(0.4, 0, 0.3)
+					var cto := kadri.global_position + Vector3(-0.6, 0, 0.35)      # G43: cadde yanına (ev yanında bacağı moloz taşının içindeydi)
 					cto.y = kadri.global_position.y
 					child.set_activity("")
 					if Stage.fast():

@@ -364,6 +364,7 @@ func _bridge() -> void:
 	for sz: float in [-0.8, 0.8]:
 		Props.box(self, Vector3(3.0, 0.12, 0.2), PILE + Vector3(0, 0.06, sz), C_WOOD.darkened(0.35))
 	_pile_body = StaticBody3D.new()
+	_pile_body.set_meta("esya", 0)      # kalaslar ayrı düğümde: yürüyen kişi yığının çevresinden dolaşsın (Stage._dolas)
 	var pcs := CollisionShape3D.new()
 	pcs.shape = BoxShape3D.new()
 	_pile_body.add_child(pcs)

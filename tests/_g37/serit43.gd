@@ -62,7 +62,7 @@ func _ready() -> void:
 			_t0 = _olay + 3.0 - 0.02
 		"kose":
 			_t0 = _olay + 1.1
-		"durus":
+		"durus", "duregil":
 			_t0 = _olay + 1.6 - 0.27
 		_:
 			_t0 = 3.0
@@ -149,14 +149,14 @@ func _kamera_kur() -> void:
 			yol = h * sure
 		elif kip == "kalkis":
 			yol = h * (sure - 0.02)
-		elif kip == "durus":
+		elif kip in ["durus", "duregil"]:
 			yol = h * 0.27
 		elif kip == "devriye":
 			yol = float(_arg.get("mes", 0.8))
 		elif kip == "kose":
 			yol = h * 0.5
 		var orta := s.position + Vector3(0, 0, yol * 0.5 - (0.1 if kip in ["yuru", "kos"] else 0.0))
-		if kip == "durus":
+		if kip in ["durus", "duregil"]:
 			orta = s.position + Vector3(0, 0, yol * 0.6)
 		orta.y = _y(orta.z)
 		for ad: String in (["tam", "ayak", "on34"] if str(_arg.get("on34", "")) != "" else ["tam", "ayak"]):
@@ -187,6 +187,38 @@ func _kamera_kur() -> void:
 			(e["sub"] as Array).append([ad, sv, kam])
 
 
+## emo=koy: Hikmet'in tepsi koyuşu gibi (diz + kalça, chapter3.tepsi_koy3'ün pozu); yoksa Rig'in jesti (bow, lean)
+func _egil(e: Dictionary, s: Node3D) -> void:
+	if e.has("eg"):
+		return
+	e["eg"] = true
+	var emo := str(_arg.get("emo", "koy"))
+	if emo != "koy":
+		s.call("emote", emo)
+		return
+	var rg: Rig = s.get("rig")
+	rg.lock += 1
+	var h := rg.leg_l.position.y
+	var L := -rg.knee_l.position.y * 2.0
+	var eg := float(_arg.get("eg", 0.36))
+	var iy := float(_arg.get("iy", 0.08))
+	var a := acos(clampf(1.0 - iy / maxf(L, 0.1), -1.0, 1.0))
+	var once: Array = rg.dik_poz(rg.body)
+	for gir: bool in [true, false]:
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var k := 1.0 if gir else 0.0
+		tw.tween_property(rg.body, "position", (once[0] as Vector3) + Vector3(0, h * (1.0 - cos(eg)) - iy, -h * sin(eg) * 1.35) * k, 0.6)
+		tw.tween_property(rg.body, "rotation:x", eg * k, 0.6)
+		for l: Node3D in [rg.leg_l, rg.leg_r]:
+			tw.tween_property(l, "rotation:x", -(a + eg) * k, 0.6)
+		for l: Node3D in [rg.knee_l, rg.knee_r]:
+			tw.tween_property(l, "rotation:x", 2.0 * a * k, 0.6)
+		await tw.finished
+		if gir:
+			await get_tree().create_timer(0.5).timeout
+	rg.lock = maxi(0, rg.lock - 1)
+
+
 func _katman(n: Node, bit: int) -> void:
 	if n is GeometryInstance3D:
 		(n as GeometryInstance3D).layers = 1 << bit
@@ -215,21 +247,39 @@ func _process(dt: float) -> void:
 						s.rotation.y = lerp_angle(s.rotation.y, 0.0, clampf(dt * 8.0, 0.0, 1.0))
 					else:
 						s.rotation.y = lerp_angle(s.rotation.y, PI * 0.5, clampf(dt * 5.0, 0.0, 1.0))
+				"itki":      # yanından geçen itti: kök mes kadar geriye (aci yönüne) kayar, sonda yavaşlar
+					if not e.has("it"):
+						e["it"] = s.position + Vector3.BACK.rotated(Vector3.UP, s.rotation.y + deg_to_rad(float(_arg["aci"]))) * float(_arg.get("mes", 0.28))
+					var yer := s.position.move_toward(e["it"], minf(h, 0.05 + 7.0 * s.position.distance_to(e["it"])) * dt)
+					if s.has_method("discount_move"):
+						s.call("discount_move", yer - s.position)
+					s.position = yer
 				"kose":      # yürürken köşe: kök tek karede aci kadar döner, yeni yönde yürümeyi sürdürür
 					if _t > _olay + 1.2 and not e.has("dn"):
 						e["dn"] = true
 						s.rotation.y += deg_to_rad(float(_arg["aci"]))
 					s.position += s.basis.z * h * dt
 				"don":
+					# yumusak=8: sahne betiği gibi lerp_angle(dt * 8); yoksa tek karede
 					if not e.has("dn"):
-						e["dn"] = true
-						s.rotation.y += deg_to_rad(float(_arg["aci"]))
+						e["dn"] = s.rotation.y + deg_to_rad(float(_arg["aci"]))
+						if not _arg.has("yumusak"):
+							s.rotation.y = e["dn"]
+					elif _arg.has("yumusak"):
+						s.rotation.y = lerp_angle(s.rotation.y, e["dn"], 1.0 - exp(-dt * float(_arg["yumusak"])))
 				"otur", "kalk":
 					var ot := str(_arg.get("is", "sit_ground")) if kip == "otur" or _t < _olay + 3.0 else ""
 					if s.has_method("set_activity") and str(s.get("activity")) != ot:
 						s.call("set_activity", ot)
 				"konus":
 					s.set("talking", true)
+				"egil":
+					_egil(e, s)
+				"duregil":      # yürürken durur, aynı karede öne eğilir (tepsi koyma, selam)
+					if _t <= _olay + 1.6:
+						s.position.z += h * dt
+					else:
+						_egil(e, s)
 		s.position.y = _y(s.position.z)
 	var z0 := 0.0
 	for e: Dictionary in _k:
@@ -254,11 +304,61 @@ func _process(dt: float) -> void:
 					DirAccess.make_dir_recursive_absolute(d)
 					for sb in e["sub"]:
 						(sb[1] as SubViewport).get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [d, sb[0], k], 0.93)
+			if _arg.has("mesh") and k % 3 == 2:
+				for e: Dictionary in _k:
+					print("MESH43 %s t=%.2f%s" % [e["ad"], _t - _olay, _mesh_alt(e)])
 			if k == int(_arg["n"]) - 1:
 				_bitti = true
 				_yaz()
 				get_tree().quit()
 		_f += 1
+
+
+## mesh=1: çizilen derinin (CPU'da bükülür) zemine göre en alçak yeri, başat kemiğe göre (oturuş, bağdaş: et ve kumaş zemine giriyor mu)
+func _mesh_alt(e: Dictionary) -> String:
+	var g = (e["k"] as Node).get_node_or_null("GDeri")
+	var sk: Skeleton3D = g.skel
+	var alt := {}
+	for mi: MeshInstance3D in g.model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.skin == null or not mi.visible:
+			continue
+		var bm: Array[Transform3D] = []
+		var ad: Array[String] = []
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = sk.find_bone(mi.skin.get_bind_name(b))
+			bm.append(sk.global_transform * sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(b))
+			ad.append(sk.get_bone_name(bi))
+		for si in mi.mesh.get_surface_count():
+			var ar := mi.mesh.surface_get_arrays(si)
+			var vs: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var bs = ar[Mesh.ARRAY_BONES]
+			var ws = ar[Mesh.ARRAY_WEIGHTS]
+			var nb: int = bs.size() / vs.size()
+			for i in vs.size():
+				var p := Vector3.ZERO
+				var ew := 0.0
+				var eb := 0
+				for j in nb:
+					var w: float = ws[i * nb + j]
+					if w > 0.0:
+						p += (bm[bs[i * nb + j]] * vs[i]) * w
+						if w > ew:
+							ew = w
+							eb = bs[i * nb + j]
+				var y := p.y - _y(p.z)
+				var r: Array = alt.get_or_add(ad[eb], [9.0, 0, 0])
+				r[0] = minf(r[0], y)
+				r[1] += 1
+				if y < -0.01:
+					r[2] += 1
+	var ks := alt.keys()
+	ks.sort_custom(func(x, y): return alt[x][0] < alt[y][0])
+	var o := ""
+	for k in ks.slice(0, 9):
+		o += " %s=%.0f(%d/%d)" % [k, alt[k][0] * 100.0, alt[k][2], alt[k][1]]
+	return o
 
 
 ## Basan taban noktalarının dünyadaki kayması (çekim penceresinden önce de): yerden < 1,2 cm nokta iki ardışık karede yerdeyse
@@ -278,6 +378,11 @@ func _olc(e: Dictionary, dt: float) -> void:
 			var a := sk.get_bone_global_pose(sk.find_bone(y + "Thigh")).origin
 			var b := sk.get_bone_global_pose(sk.find_bone(y + "Calf")).origin
 			var c := sk.get_bone_global_pose(sk.find_bone(y + "Foot")).origin
+			# Salınan bacağın uyluğu öne en çok kaç derece (koşuda diz kalkışı)
+			if not bool(ga.bas[s]):
+				var uy := rad_to_deg(atan2((b - a).dot(g._dik_on), a.y - b.y))
+				if uy > float((e.get("uy", [-99.0, 0.0]) as Array)[0]):
+					e["uy"] = [uy, float(ga.sal_u[s])]
 			if absf((c - a).dot(g._dik_on)) < 0.08 and bool(ga.bas[s]):
 				(e.get_or_add("diz", []) as Array).append(rad_to_deg((b - a).angle_to(c - b)))
 		var hi := sk.find_bone("Head")
@@ -331,6 +436,15 @@ func _yaz() -> void:
 		for t in yer:
 			if float(yer[t]) > 0.02:
 				ucan += 1
+		# Destek payı: düzenli yürüyüşte (kalkıştan 1 sn sonra) iki taban birden yerde / tek / hiçbiri (yerden < 1,5 cm). İnsanda
+		# çift destek 0,5 m/sn'de %35, 1,3'te %22, 2'de %12
+		var dst := {}
+		for r: Array in a:
+			if float(r[0]) > _olay + 1.0:
+				dst[r[0]] = int(dst.get(r[0], 0)) + (1 if float(r[3]) < 0.015 else 0)
+		var ds := [0, 0, 0]
+		for t in dst:
+			ds[int(dst[t])] += 1
 		var gd = (e["k"] as Node).get_node_or_null("GDeri")
 		var dg := ""
 		if gd != null and gd.giyili():
@@ -341,6 +455,9 @@ func _yaz() -> void:
 				for x: float in o3:
 					tp += x
 				dg += " %s=%.0f" % [ol2, tp / maxf(o3.size(), 1.0)]
+			if e.has("uy"):
+				dg += " uyluk=%.0f@%.2f" % [e["uy"][0], e["uy"][1]]
+			dg += " cift=%%%d hic=%%%d" % [100 * ds[2] / maxi(dst.size(), 1), 100 * ds[0] / maxi(dst.size(), 1)]
 			dg += " vy=%.2f vk=%.2f klip=%s hz=%.2f fa=%.2f" % [gd._v_walk * ol, gd._v_run * ol, gd._anim, gd.ap.speed_scale, gd._f_adim]
 			for an: String in ["walk", "run"]:
 				if gd.ap.has_animation(an):

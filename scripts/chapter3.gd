@@ -837,8 +837,10 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	rg.lock += 1
 	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rg.dik_poz(n))
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var fz := yer - kisi.global_position
@@ -866,8 +868,8 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 		if gd.tepsi_erim(yer, fz, Rt) < KOY3_ERIM:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], KOY3_IN)
@@ -978,14 +980,16 @@ static func tepsi_al3(ev: Node3D, kisi: Node3D, tray: Node3D) -> void:
 	koy.call(yer, 1.0, 0.0, KOY3_PARMAK)
 	var h := rg.leg_l.position.y
 	var g0 := [rg.body.position, rg.body.rotation.x, rg.leg_l.rotation.x, rg.leg_r.rotation.x]
-	var egil := func(k: float) -> void:
+	var g1 := [rg.dik_poz(rg.body)[0], rg.body.rotation.x, (rg.dik_poz(rg.leg_l)[1] as Vector3).x, (rg.dik_poz(rg.leg_r)[1] as Vector3).x]
+	var egil := func(k: float, giris := false) -> void:
 		var e := AL3_EGIM * k
-		rg.body.position = (g0[0] as Vector3) + Vector3(0, h * (1.0 - cos(e)), -h * sin(e))
+		var a := k if giris else 1.0      # yürüyüşten kalan gecikme ve bacak açısı girişte söner
+		rg.body.position = (g0[0] as Vector3).lerp(g1[0], a) + Vector3(0, h * (1.0 - cos(e)), -h * sin(e))
 		rg.body.rotation.x = float(g0[1]) + e
-		rg.leg_l.rotation.x = float(g0[2]) - e
-		rg.leg_r.rotation.x = float(g0[3]) - e
+		rg.leg_l.rotation.x = lerpf(g0[2], g1[2], a) - e
+		rg.leg_r.rotation.x = lerpf(g0[3], g1[3], a) - e
 	var tw := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_method(func(k: float): egil.call(k), 0.0, 1.0, AL3_UZAN)
+	tw.tween_method(func(k: float): egil.call(k, true), 0.0, 1.0, AL3_UZAN)
 	tw.tween_method(func(k: float):
 		koy.call(yer, 1.0, KOY3_EGIK * smoothstep(1.0 - KOY3_YAT1.y, 1.0 - KOY3_YAT1.x, k),
 			KOY3_PARMAK - (KOY3_PARMAK - KOY3_EL1) * smoothstep(0.0, 1.1 - KOY3_YAT1.y, k) - KOY3_EL1 * smoothstep(0.9 - KOY3_YAT1.x, 1.0, k)), 0.0, 1.0, AL3_GIR)
@@ -1014,8 +1018,10 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	rg.lock += 1
 	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r, rg.arm_r, rg.elbow_r, rg.arm_l, rg.elbow_l]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rg.dik_poz(n))
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var x := kisi.global_transform.basis.x.normalized()
@@ -1053,8 +1059,8 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 		if kalan < TEPSI_ERIM:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], TEPSI_IN)
@@ -1152,8 +1158,10 @@ static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> v
 	rg.lock += 1
 	var dugum: Array[Node3D] = [rg.body, rg.leg_l, rg.leg_r, rg.knee_l, rg.knee_r, rg.arm_r, rg.elbow_r]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rg.dik_poz(n))
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var x := kisi.global_transform.basis.x.normalized()
@@ -1184,8 +1192,8 @@ static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> v
 		if kalan < TEPSI_ERIM:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], TEPSI_IN)

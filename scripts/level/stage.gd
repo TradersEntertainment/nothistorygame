@@ -30,14 +30,140 @@ static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, si
 		who.global_position = to      # otomatik testte doğrudan: kısa tween'in ara karesinde havada sayılıyordu (CI VISAUDIT float)
 		face(who, target)
 		return
-	var t := clampf(from.distance_to(to) / maxf(speed, 0.1), 0.25, 6.0)
 	var tw := who.create_tween()
-	tw.tween_property(who, "global_position", to, t)
+	var yol := _dolas(who, from, to, ground)
+	if yol.size() > 1:
+		var bas := from
+		for p: Vector3 in yol:
+			tw.tween_callback(face.bind(who, p))
+			tw.tween_property(who, "global_position", p, maxf(bas.distance_to(p) / maxf(speed, 0.1), 0.05))
+			bas = p
+	else:
+		tw.tween_property(who, "global_position", to, clampf(from.distance_to(to) / maxf(speed, 0.1), 0.25, 6.0))
 	who.set_meta("stage_walk", true)
 	await tw.finished
 	if is_instance_valid(who):
 		who.remove_meta("stage_walk")
 		face(who, target)
+
+
+## G43 DOLAŞMA: approach düz çizgide yürütüyordu; aradaki katının (35o kalas yığını, tezgâh, sandık) içinden geçiliyordu. Düz yol
+## kapalıysa 0,4 m'lik ızgarada (A*) katının çevresinden dolaşılır, köşeler görüş çizgisiyle düzleşir. Yol yoksa (hedef kapalı bir
+## yerde) düz gidilir (eskisi). Dönüş: sırayla uğranacak noktalar, sonuncusu hedef. STAGE_DOLAS0=1: hep düz
+static var _dolas43 := not OS.has_environment("STAGE_DOLAS0")
+const D_HUCRE := 0.4
+const D_PAY := 3.2           # ızgaranın iki ucun dışına taşan payı (m)
+const D_DUGUM := 900
+
+## Çarpışan gövde görünen bir şey mi: kendi görünür ağı olan katı (Unclip.visible_body) ya da ağı yanında duran eşya ("esya":
+## Props.make_solid / solid_model, 35o kalas yığını; 0 = her zaman). Yalnız oyuncuyu durduran görünmez sınır engel sayılmaz
+static func _engel(k: Node) -> bool:
+	if Unclip.visible_body(k):
+		return true
+	if not k.has_meta("esya"):
+		return false
+	var i := int(k.get_meta("esya"))
+	if i == 0:
+		return true
+	var o := instance_from_id(i)
+	return o is Node3D and (o as Node3D).is_visible_in_tree()
+
+
+static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) -> Array[Vector3]:
+	var duz: Array[Vector3] = [to]
+	var uz := Vector2(to.x - from.x, to.z - from.z).length()
+	if not _dolas43 or uz < 0.6 or uz > 25.0:
+		return duz
+	var sk := PhysicsShapeQueryParameters3D.new()
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.24
+	kap.height = 1.1
+	sk.shape = kap
+	sk.collision_mask = 1
+	sk.collide_with_areas = false
+	var ac := func(x: float, z: float) -> bool:      # bu noktada durulur mu
+		var a := Vector2(x - from.x, z - from.z).length()
+		var b := Vector2(x - to.x, z - to.z).length()
+		if a < 0.45 or b < 0.45:
+			return true      # iki uç betiğin seçtiği yer
+		var y: float = float(ground.call(x, z)) if ground.is_valid() else lerpf(from.y, to.y, a / maxf(a + b, 0.01))
+		sk.transform = Transform3D(Basis(), Vector3(x, y + 0.4 + kap.height * 0.5, z))
+		for h: Dictionary in who.get_world_3d().direct_space_state.intersect_shape(sk, 6):
+			var k: Object = h["collider"]
+			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and _engel(k as Node) and not who.is_ancestor_of(k as Node):
+				return false
+		return true
+	var gor := func(p: Vector3, q: Vector3) -> bool:      # p'den q'ya düz yol açık mı
+		var n := maxi(1, ceili(Vector2(q.x - p.x, q.z - p.z).length() / 0.25))
+		for i in range(1, n + 1):
+			var r := p.lerp(q, float(i) / n)
+			if not ac.call(r.x, r.z):
+				return false
+		return true
+	if gor.call(from, to):
+		return duz
+	var x0 := minf(from.x, to.x) - D_PAY
+	var z0 := minf(from.z, to.z) - D_PAY
+	var nx := ceili((maxf(from.x, to.x) + D_PAY - x0) / D_HUCRE)
+	var nz := ceili((maxf(from.z, to.z) + D_PAY - z0) / D_HUCRE)
+	var ilk := Vector2i(roundi((from.x - x0) / D_HUCRE), roundi((from.z - z0) / D_HUCRE))
+	var son := Vector2i(roundi((to.x - x0) / D_HUCRE), roundi((to.z - z0) / D_HUCRE))
+	var g := {ilk: 0.0}
+	var ata := {}
+	var bitti := {}
+	var acik := {}
+	var sira: Array[Vector2i] = [ilk]
+	var say := 0
+	while not sira.is_empty() and say < D_DUGUM:
+		say += 1
+		var en := 0
+		var en_f := INF
+		for i in sira.size():
+			var f: float = float(g[sira[i]]) + Vector2(sira[i] - son).length()
+			if f < en_f:
+				en_f = f
+				en = i
+		var u: Vector2i = sira[en]
+		sira.remove_at(en)
+		if u == son:
+			break
+		bitti[u] = true
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var v := u + Vector2i(dx, dz)
+				if v == u or bitti.has(v) or v.x < 0 or v.y < 0 or v.x > nx or v.y > nz:
+					continue
+				if not acik.has(v):
+					acik[v] = ac.call(x0 + v.x * D_HUCRE, z0 + v.y * D_HUCRE)
+				if not acik[v]:
+					continue
+				var c: float = float(g[u]) + Vector2(dx, dz).length()
+				if c < float(g.get(v, INF)):
+					if not g.has(v):
+						sira.append(v)
+					g[v] = c
+					ata[v] = u
+	if not ata.has(son):
+		return duz
+	var iz: Array[Vector3] = [to]
+	var k: Vector2i = ata[son]
+	while k != ilk:
+		var p := Vector3(x0 + k.x * D_HUCRE, 0.0, z0 + k.y * D_HUCRE)
+		p.y = float(ground.call(p.x, p.z)) if ground.is_valid() else lerpf(from.y, to.y, float(g[k]) / maxf(float(g[son]), 0.01))
+		iz.push_front(p)
+		k = ata[k]
+	# Görüş çizgisiyle düzleştir
+	var yol: Array[Vector3] = []
+	var bas := from
+	var i := 0
+	while i < iz.size():
+		var j := iz.size() - 1
+		while j > i and not gor.call(bas, iz[j]):
+			j -= 1
+		yol.append(iz[j])
+		bas = iz[j]
+		i = j + 1
+	return yol
 
 
 ## Beklenmeden başlatılmış bir approach (konuşurken yürür) bitene kadar bekler: aynı kişiye ikinci yürüyüş

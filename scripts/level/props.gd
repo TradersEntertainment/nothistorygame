@@ -752,6 +752,7 @@ static func make_solid(mi: MeshInstance3D, shrink := 1.0) -> StaticBody3D:
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	body.add_child(cs)
+	body.set_meta("esya", mi.get_instance_id())      # görünen eşyanın çarpışması (Stage._dolas): kendi ağı yok, eşya yanında
 	parent.add_child(body)
 	return body
 
@@ -784,6 +785,7 @@ static func solid_model(inst: Node3D, shrink := 0.85) -> StaticBody3D:
 	cs.position = ab.get_center()
 	body.add_child(cs)
 	body.set_meta("no_climb", true)
+	body.set_meta("esya", inst.get_instance_id())
 	inst.add_child(body)
 	return body
 

@@ -1103,8 +1103,10 @@ func put_carry(yer: Vector3) -> Node3D:
 			return drop_carry()
 	var dugum: Array[Node3D] = [_body, _leg_l, _leg_r, _knee_l, _knee_r, _arm_l, _arm_r, _elbow_l, _elbow_r]
 	var once: Array = []
+	var simdi: Array = []
 	for n in dugum:
-		once.append([n.position, n.rotation])
+		simdi.append([n.position, n.rotation])
+		once.append(rig.dik_poz(n))
 	var hl := _elbow_l.global_transform * YUK_EL
 	var hr := _elbow_r.global_transform * YUK_EL
 	var yari := (hl - hr) * 0.5
@@ -1134,8 +1136,8 @@ func put_carry(yer: Vector3) -> Node3D:
 		if maxf(rl, rr) < YUK_PAY:
 			break
 	for i in dugum.size():
-		dugum[i].position = once[i][0]
-		dugum[i].rotation = once[i][1]
+		dugum[i].position = simdi[i][0]
+		dugum[i].rotation = simdi[i][1]
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
 		tw.tween_property(dugum[i], "position", son[i][0], YUK_IN)

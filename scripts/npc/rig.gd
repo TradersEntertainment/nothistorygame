@@ -3663,6 +3663,47 @@ func emote(kind: String) -> void:
 		emote_govde -= 1
 
 
+## G43 EĞİLME KALÇADAN: gövdenin dönme noktası ayaktaydı (zemin); selamda bütün kişi tahta gibi bilekten devriliyor, kalça 34 cm
+## öne gidiyor, ayaklar kayıp zemine giriyordu (lab egil/duregil: toplam 4-94 cm). Gövde kalça çevresinde döner, kalça ağırlık
+## için az geri gider (EGIL_GERI), bacaklar dik kalır. GDERI_EGIL0=1: eskisi
+static var EGIL43 := not OS.has_environment("GDERI_EGIL0")
+const EGIL_GERI := 1.25
+
+## Yaylı duruşun (GDeri._eylem) gövdeye o an yazdığı geçici geride kalış (kişi uzayı, m). Gövdenin yerini oynatan sahne betiği
+## "eski yer"i bununla saklarsa iş bitince gövde kalıcı olarak kökün gerisinde kalır (3 Hikmet: 23 cm)
+var govde_ofs := Vector2.ZERO
+
+func govde_gecikme() -> Vector3:
+	return Vector3(govde_ofs.x, 0.0, govde_ofs.y) if EGIL43 else Vector3.ZERO
+
+
+## Eğilen betiğin döneceği poz [yer, dönüş]: gövde yaylı gecikmesiz, bacaklar dik (yürürken durup eğilen kişinin bacağı adım
+## ortasında saklanıyor, iş bitince oraya dönüyordu)
+func dik_poz(n: Node3D) -> Array:
+	if EGIL43:
+		if n == body:
+			var y := n.position - govde_gecikme()
+			if ayak != null and ayak._has_w and is_equal_approx(n.position.y, ayak._w_by):
+				y.y = ayak._fk_by      # ayak IK'sının geçici leğen inişi saklanmaz
+			return [y, n.rotation]
+		if n in [leg_l, leg_r, knee_l, knee_r]:
+			return [n.position, Vector3.ZERO]
+	return [n.position, n.rotation]
+
+
+func _egil_poz(w: float, derin: float, b0: Array, giris: bool) -> void:
+	var e := derin * w
+	var h := leg_l.position.y
+	var ge: Vector3 = (b0[1] as Vector3) * (1.0 - w) if giris else Vector3.ZERO
+	body.rotation.x = e
+	body.position = Vector3(ge.x, float(b0[0]) * (1.0 - w if giris else 0.0) + h * (1.0 - cos(e)), ge.z - h * sin(e) * EGIL_GERI)
+	leg_l.rotation = (b0[2] as Vector3).lerp(Vector3(-e, 0, 0), w) if giris else Vector3(-e, 0, 0)
+	leg_r.rotation = (b0[3] as Vector3).lerp(Vector3(-e, 0, 0), w) if giris else Vector3(-e, 0, 0)
+	if knee_l != null and knee_r != null:
+		knee_l.rotation.x = lerpf(float(b0[4]), 0.0, w) if giris else 0.0
+		knee_r.rotation.x = lerpf(float(b0[5]), 0.0, w) if giris else 0.0
+
+
 ## Tepkinin tween adımları (GDERI_EMOTE0 ile eski yol; yeni yolda yeniden kurulan tepkiler _emote_yeni_tw'de)
 func _emote_tw(kind: String, tw: Tween) -> void:
 	match kind:
@@ -3762,16 +3803,26 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 				tw.tween_property(knee_r, "rotation:x", 0.6, 0.15)
 			# Sevinçle sıçrar: havadayken denetçi onu "havada duran" saymasın
 			owner.set_meta("airborne", true)
+			owner.set_meta("sekme", true)      # yerden 5-25 cm: ayak kilidi (GDeri._bb_kilit) sürer
 			tw.tween_property(owner, "position:y", y0 + 0.25, 0.15)
 			tw.set_parallel(false)
 			tw.tween_property(owner, "position:y", y0, 0.2)
 			tw.tween_callback(func():
 				if is_instance_valid(owner):
-					owner.remove_meta("airborne"))
+					owner.remove_meta("airborne")
+					owner.remove_meta("sekme"))
 			tw.tween_interval(0.3)
 		"bow", "lean":
 			# Saygıyla eğilme / öne eğilme (bir şeye bakmak için)
 			var deep := 0.38 if kind == "bow" else 0.26
+			if EGIL43:
+				var b0 := [body.position.y, govde_gecikme(), leg_l.rotation, leg_r.rotation, knee_l.rotation.x, knee_r.rotation.x]
+				tw.tween_method(_egil_poz.bind(deep, b0, true), 0.0, 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+				if head:
+					tw.parallel().tween_property(head, "rotation:x", 0.2, 0.3)
+				tw.tween_interval(0.7 if kind == "bow" else 1.2)
+				tw.tween_method(_egil_poz.bind(deep, b0, false), 1.0, 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+				return
 			tw.tween_property(body, "rotation:x", deep, 0.3).set_trans(Tween.TRANS_SINE)
 			if head:
 				tw.parallel().tween_property(head, "rotation:x", 0.2, 0.3)
@@ -4577,6 +4628,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.tween_property(knee_l, "rotation:x", 0.08, 0.16).set_delay(0.12)
 				tw.tween_property(knee_r, "rotation:x", 0.08, 0.16).set_delay(0.12)
 			owner.set_meta("airborne", true)
+			owner.set_meta("sekme", true)      # yerden 5-25 cm: ayak kilidi (GDeri._bb_kilit) sürer
 			tw.tween_property(owner, "position:y", y0 + 0.05, 0.09).set_delay(0.12)
 			tw.tween_property(owner, "position:y", y0, 0.09).set_delay(0.21)
 			if head:
@@ -4584,7 +4636,8 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.set_parallel(false)
 			tw.tween_callback(func():
 				if is_instance_valid(owner):
-					owner.remove_meta("airborne"))
+					owner.remove_meta("airborne")
+					owner.remove_meta("sekme"))
 		"wave":
 			# El sallama: üst kol önde-yanda omuz hizasının biraz altında, dirsek ~85° bükük, önkol dik; el başın yanında
 			# dirsekten sallanır (bir buçuk kez). Eski poz dirseği açık kolu başın üstüne kaldırıyordu (-2,35, dirsek -0,45:

@@ -768,6 +768,8 @@ func _isle(delta: float) -> void:
 	rig.katman1 = _GECIS and (_w2k <= 0.0 or k1)
 	# G34: katman 2'de de ayakta/yürürken bacaklar animasyondan (üst gövde bebekten)
 	_bebek_yuru_t = 0.7 if rig.yuruyor else maxf(0.0, _bebek_yuru_t - dt)
+	if k1:
+		_bacak_neden = "k1"
 	var wa_h := 1.0 if _ayak34 and (k1 or _bacak_anim_mi()) else 0.0
 	# Animasyon bacağına geçiş anında (GAyak ayakları modelin son karedeki ayaklarından kilitler: karışım ayağı kaydırırdı);
 	# bebeğin bacağına (oturma, çömelme…) dönüş 0,2 sn karışımla
@@ -1232,15 +1234,31 @@ func _animasyon(delta: float) -> void:
 		# adım boyuyla: basan ayak dünyada tam hızla geri gider
 		v = _v34
 		_yon34 = 0.0
+		var aci_ham := 0.0
 		if v > 0.05:
 			var fw := kisi.basis.z
 			var a := atan2(fw.x, fw.z)
 			var b := atan2(_vel34.x, _vel34.z)
 			var aci := wrapf(b - a, -PI, PI)
-			if absf(aci) > 1.75:
+			aci_ham = aci
+			# G43: köşede kök döndü, süzülmüş hız birkaç kare daha eski yönde: "geri geri yürüyor" sayılıyor, döngü 4-6 kare tersine
+			# sarıp basma maskesini bozuyordu. Yürürken geri yürüyüşe ancak GERI_BEKLE sn sürerse geçilir
+			_geri_t = _geri_t + delta if absf(aci) > 1.75 else 0.0
+			if absf(aci) > 1.75 and (not _yongor43 or _anim not in ["walk", "run"] or ap.speed_scale < 0.0 or _geri_t > GERI_BEKLE):
 				geri = true
 				aci = wrapf(aci - PI, -PI, PI)
 			_yon34 = clampf(aci, -1.6, 1.6)
+		if _itki43 and _anim in BOSTA and v > YAVAS_ESIK * 0.5 and (absf(aci_ham) > 1.0 or _itki_t > 0.0):
+			if _itki_p == Vector3.INF:
+				_itki_p = kisi.position
+			_itki_t += delta
+			if _itki_t < ITKI_T and _itki_p.distance_to(kisi.position) < ITKI_M * kisi.scale.y:
+				v = 0.0
+				geri = false
+				_yon34 = 0.0
+		elif _itki_t > 0.0 and v < YAVAS_ESIK * 0.5:
+			_itki_t = 0.0
+			_itki_p = Vector3.INF
 		if _eylem37 and _kok_durdu():
 			v = 0.0      # G37: kök durdu; kalan yol yürüyüş döngüsüyle değil GAyak'ın son adımlarıyla (ey_kalan)
 	# G34: yavaş yürüyüş de yürüme döngüsüyle (kısa adım, kadans adım boyuyla); boşta animasyonu yalnız gerçekten dururken
@@ -1301,6 +1319,14 @@ func _animasyon(delta: float) -> void:
 			# Kalkışta (dönerek, birden hızlanarak) basılı ayak klibin evinden geride kaldıysa salınan ayak erken basar: döngü
 			# farkı KALKIS_YET sn'de kapatacak kadar hızlanır (öne geçtiyse yavaşlar)
 			hiz *= clampf(1.0 + float(_ga.gecikme) / maxf(v * KALKIS_YET, 0.05), 0.75, KALKIS_HIZ)
+		elif _donadim43 and _ga != null and ad_ == "walk" and _anim == "walk" and _don_yakin > 0.0:
+			# G43 YÜRÜRKEN DÖNÜŞTE KADANS: geri dönen kişinin hızı sıfırdan geçiyor, döngü ağırlaşıyor (2 sn'lik adım); salınan ayak
+			# inemeden basılı ayak evinden kopuyor, iki ayak da gövdenin gerisine düşüyordu. İnsan dönerken kısa ve sık adım atar
+			_don_kat = move_toward(_don_kat, clampf(1.0 + float(_ga.gecikme) / 0.4, 0.95, DON_KAT_EN), delta * 3.0)
+			hiz = maxf(hiz, DON_KADANS) * _don_kat
+			_don_yakin -= delta
+		else:
+			_don_kat = 1.0
 	ap.speed_scale = -hiz if geri else hiz
 	_gecis_t += delta
 	if ad_ != _anim or not ap.is_playing():
@@ -6235,7 +6261,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6323,6 +6349,8 @@ func _son() -> void:
 		_onculuk(_sdt)
 	if _og_t >= 0.0:
 		_otur_gecis(_sdt)
+	if _bagdas43 and (_serili or _og_t >= 0.0 or rig.activity in Rig.BAGDAS):
+		_etek_ser()
 	if absf(rig.bel_egim) > 0.01:
 		if _bel37:
 			_bel_egil(rig.bel_egim, rig.bel_cok)
@@ -6469,6 +6497,12 @@ var _og_kk := Vector3.INF    # önceki karede kök
 var _og_gx := Transform3D.IDENTITY      # son çizilen karede iskeletin yeri (bebek gövdesi bu karede inmeye başladı bile)
 var _og_v := 0.0             # kökün hızı: hemen yürüyen kişi çabuk toparlanır
 var _og_t := -1.0
+var _og_bag := false         # G43: yere bağdaş (tabureden uzun sürer, etek geçişte de dizden aşağı sarkar)
+const OTUR_T_YER := 1.35
+## G43: yatan kişi doğrulup oturuyor (31o: kirişin altından çıkan azap). Bölüm kökü tek karede dikleştiriyor; geçiş yer değişimi
+## yüzünden atlanıyor, kişi bir kare ayakta dikilip 0,3 sn'de yere düşüyordu. Artık yattığı pozdan doğrulur. GDERI_YATOTUR0=1: eskisi
+static var _yatotur43 := not OS.has_environment("GDERI_YATOTUR0")
+var _og_yat := false
 var _og_kalk := false        # kalkıyor (yoksa oturuyor)
 var _og_q: Array = []        # geçiş başındaki yerel kemik dönüşleri
 var _og_hip := Vector3.ZERO  # geçiş başında kalça kemiği (kökün uzayı)
@@ -6485,9 +6519,13 @@ func _otur_bak() -> void:
 	_og_kk = kk
 	if _og_t >= 0.0:
 		_og_v = lerpf(_og_v, minf(kay / maxf(get_process_delta_time(), 1e-3), 4.0), 0.3)
-	if a == once or _ilk_yazim or _seyrek != 1 or kay > 0.3 or skel == null or _ga == null and a != "":
+	if a == once or _ilk_yazim or _seyrek != 1 or skel == null or _ga == null and a != "":
 		return
 	var otu := a in OTUR_IS
+	_og_yat = _yatotur43 and otu and _og_gx != Transform3D.IDENTITY \
+		and _og_gx.basis.y.normalized().dot(skel.global_basis.y.normalized()) < 0.6
+	if kay > (2.0 if _og_yat else 0.3):
+		return
 	if otu == (once in OTUR_IS) or not (otu or a == "") or not (once in OTUR_IS or once == ""):
 		return
 	if rig._held != null and is_instance_valid(rig._held):
@@ -6514,9 +6552,17 @@ func _otur_bak() -> void:
 			_og_a[s] = [t2.origin, Quaternion(t2.basis.orthonormalized())]
 			var t0 := skel.get_bone_global_pose(z["kem"][0]).origin
 			_og_diz[s] = (skel.get_bone_global_pose(z["kem"][1]).origin - t0).normalized()
+			if _og_yat:
+				_og_diz[s] = (skel.global_basis.inverse() * (gx.basis * (_og_diz[s] as Vector3))).normalized()
 	if _og_a[0] == null or _og_a[1] == null:
 		return
+	if _og_yat:      # kök dikleşti; kalçanın dönüşü dünyada eski (yatık) hâlinden başlasın
+		var hy: int = _b["Hip"]
+		var hu := skel.get_bone_parent(hy)
+		var ug := skel.global_basis * (skel.get_bone_global_pose(hu).basis if hu >= 0 else Basis.IDENTITY)
+		_og_q[hy] = Quaternion(ug.orthonormalized()).inverse() * Quaternion((gx.basis * skel.get_bone_global_pose(hy).basis).orthonormalized())
 	_og_kalk = not otu
+	_og_bag = _bagdas43 and ((a if otu else once) in Rig.BAGDAS)
 	_og_v = 0.0
 	_og_kok = kisi.global_transform
 	_og_t = 0.0
@@ -6524,7 +6570,7 @@ func _otur_bak() -> void:
 
 ## Geçiş karesi: iskelette bu karenin hedef pozu yazılı (_son_ic)
 func _otur_gecis(dt: float) -> void:
-	_og_t += dt / OTUR_T * (1.0 + 1.5 * clampf(_og_v / 1.2, 0.0, 1.0))
+	_og_t += dt / (OTUR_T_YER if _og_bag else OTUR_T) * (1.0 + 1.5 * clampf(_og_v / 1.2, 0.0, 1.0))
 	_son_imza = INF      # hedef poz her karede yeniden yazılır (karışmış poz taban olmasın)
 	_hip_rest = false    # kalça kemiğinin yeri de
 	# G43: bel ve omurga da (zincir dışı kemikler tam katman 2'de yalnız bir kez yazılıyor): geçişin bele eklediği öne eğim her
@@ -6574,7 +6620,7 @@ func _otur_gecis(dt: float) -> void:
 	var yan := (_qbs.inverse() * Vector3.RIGHT).normalized()      # kişinin yan ekseni (+ dönüş öne eğer)
 	var wg := Quaternion(skel.get_bone_global_pose(wb).basis.orthonormalized())
 	var wl := skel.get_bone_pose_rotation(wb)
-	skel.set_bone_pose_rotation(wb, wl * (wg.inverse() * Quaternion(yan, OTUR_EGIM * sin(PI * smoothstep(0.1, 1.0, v))) * wg))
+	skel.set_bone_pose_rotation(wb, wl * (wg.inverse() * Quaternion(yan, (0.0 if _og_yat else OTUR_EGIM) * sin(PI * smoothstep(0.1, 1.0, v))) * wg))
 	var gqi := Quaternion(gx.basis.orthonormalized()).inverse()
 	var kq := Quaternion(k.basis.orthonormalized())
 	var on := (_qbs.inverse() * Vector3.BACK).normalized()
@@ -6589,6 +6635,10 @@ func _otur_gecis(dt: float) -> void:
 			A = [ko * (A[0] as Vector3), Quaternion(ko.basis.orthonormalized()) * (A[1] as Quaternion)]
 		var B: Array = a1[s] if _og_kalk else _og_a[s]
 		var ue := smoothstep(0.02 + 0.26 * s, 0.36 + 0.26 * s, v)
+		# G43: yere bağdaşta ayaklar kalça daha yüksekken öne geçer; kalça yere indiğinde ayak hâlâ altındaydı, ikinci dizin çözümü
+		# arkaya dönüyor, etek arkadan yukarı fırlıyordu
+		if _og_bag and not _og_kalk:
+			ue = smoothstep(0.25 + 0.25 * s, 0.6 + 0.25 * s, v)
 		var p := (A[0] as Vector3).lerp(B[0], ue) + Vector3(0.0, 0.05 * sin(PI * ue), 0.0)
 		var q := (A[1] as Quaternion).slerp(B[1], ue)
 		var pg := Quaternion(skel.get_bone_global_pose(skel.get_bone_parent(kem[0])).basis.orthonormalized())
@@ -6600,6 +6650,9 @@ func _otur_gecis(dt: float) -> void:
 		skel.set_bone_pose_rotation(kem[0], pg.inverse() * (r[0] as Quaternion))
 		skel.set_bone_pose_rotation(kem[1], (r[0] as Quaternion).inverse() * (r[1] as Quaternion))
 		skel.set_bone_pose_rotation(kem[2], (r[1] as Quaternion).inverse() * (gqi * kq * q))
+	# G43: geçişte baldırla dönen etek kumaşı kucağa ters dönüyordu; dizden aşağı sarkar (ayakta zaten dinlenme yönünde)
+	if _og_bag and etekli(ad):
+		_baldir_sarkit(smoothstep(0.0, 0.2, 1.0 - v) if not _og_kalk or v > 0.5 else 1.0)
 	_og_el_tasi(gx, eller, e)
 	_guncelle()
 
@@ -6789,6 +6842,36 @@ static var _yurudon43 := not OS.has_environment("GDERI_YURUDON0")
 const DON_TEPE_YURU := 4.2
 const DON_TEPE_KOS := 0.7      # 1,4 m/sn üstünde her m/sn için
 const DON_W_YURU_AZ := 5.0
+## G43 DÖNÜŞÜN TEPE HIZI SABİT (13:city erkek4, 3 Müfide, 28o Urban: 130-180° dönüş 0,45-0,5 sn'de): yayın sıklığının alt sınırı
+## olduğundan dönüş büyüdükçe gövde hızlanıyordu (180°'de 210-330°/sn); ayaklar yetişemiyor, diz içe kırılıyor, ağırlık basan
+## ayağın dışında kalıyordu. İnsan yerinde ~150°/sn, yürürken ~240°/sn döner; büyük dönüş daha çok adım, daha çok süredir.
+## İvmelen, tepe hızda dön, sonda yavaşla. GDERI_DONSABIT0=1: eskisi (yay)
+static var _donsabit43 := not OS.has_environment("GDERI_DONSABIT0")
+const DON_YER_TEPE := 2.7
+const DON_KAPAN := 6.0        # 1/sn: sona yaklaşırken hız kalan açıyla orantılı
+
+static var _donadim43 := not OS.has_environment("GDERI_DONKADANS0")
+const DON_KADANS := 0.85
+const DON_KAT_EN := 1.35
+var _don_yakin := 0.0         # yürürken dönüyor (ya da az önce döndü): kalan sn
+var _don_kat := 1.0
+
+func _don_ilerle(ofs: float, dt: float) -> float:
+	if absf(ofs) > 0.35:
+		_don_yakin = 0.35
+	var tepe := lerpf(DON_YER_TEPE, DON_TEPE_YURU, clampf((_don_v - DON_YURU_V) / 0.8, 0.0, 1.0)) + DON_TEPE_KOS * maxf(_don_v - 1.4, 0.0)
+	var n := maxi(1, ceili(dt * 60.0))
+	var h := dt / n
+	for i in n:
+		_don_w = move_toward(_don_w, -signf(ofs) * minf(tepe, 0.2 + absf(ofs) * DON_KAPAN), tepe * 6.5 * h)
+		var y := ofs + _don_w * h
+		if y * ofs <= 0.0 and absf(_don_w) < 1.0:
+			_don_w = 0.0
+			return 0.0
+		ofs = y
+	return ofs
+
+
 var _don_w := 0.0             # görünen gövdenin dönüş hızı (rad/sn)
 var _don_en := 0.0            # bu dönüşün en büyük farkı
 
@@ -6844,9 +6927,12 @@ func _donus_yumusat() -> void:
 		if _donyay37 and _fxfo:
 			sicra = absf(d) / dt > DON_GIR and absf(d) > 0.004
 			if bizim or sicra:
-				var yu := _don_v > DON_YURU_V
 				ofs = wrapf((_don_ofs if bizim else 0.0) - d, -PI, PI)
 				_don_en = maxf(_don_en, absf(ofs))
+			if _donsabit43 and (bizim or sicra):
+				ofs = _don_ilerle(ofs, dt)
+			elif bizim or sicra:
+				var yu := _don_v > DON_YURU_V
 				var yw := DON_W_YURU if yu else clampf(DON_TEPE * 2.718 / maxf(_don_en, 0.01), DON_W_AZ, DON_W)
 				if yu and _yurudon43:
 					yw = clampf((DON_TEPE_YURU + DON_TEPE_KOS * maxf(_don_v - 1.4, 0.0)) * 2.718 / maxf(_don_en, 0.01), DON_W_YURU_AZ, DON_W_YURU)
@@ -7362,6 +7448,10 @@ func _son_ic() -> void:
 					var bt := skel_inv.basis * (tw - kn_g)
 					if ut.length() > 0.0001 and bt.length() > 0.0001:
 						hdf = (z["s"] as Vector3) + ut.normalized() * float(z["a"]) * 0.97 + bt.normalized() * float(z["b"]) * 0.97
+						if _bagdas43:
+							var yk := (skel_inv.basis * Vector3.UP).normalized()
+							hdf += _dik_on * (BAGDAS_CAPRAZ if z["yan"] == "l" else -BAGDAS_CAPRAZ) / maxf(_dunya_olcek(), 0.01)
+							g2 = _bagdas_ayak(z["yan"] == "l", bt.normalized(), yk, d[2]).slerp(g2, 1.0 - smoothstep(0.3, 0.8, cokus))
 		var kem: Array = z["kem"]
 		var uzat := 1.0
 		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or (hdf - (z["s"] as Vector3)).length() <= z["a"] + z["b"]):
@@ -7591,7 +7681,58 @@ const DIZ_R := 0.05
 var _kalk_son := 0.0
 const KALCA_R := 0.1
 
+## G43 BAĞDAŞ YERE OTURUR (ana oturumun gözü, GOZ_D43_2): ayaklar burun aşağı zeminin 10-35 cm içindeydi, iki baldır iç içe,
+## uzun giyside dizden sarkan kumaş ayaktaki gibi dimdik iniyor, zeminin 50 cm altında bitiyordu (kaftan yerde kesik).
+## Ayak baldırın doğrultusunda, dış kenarının üstüne yatar (sırtı öne bakar); bir baldır öbürünün önünden geçer; kumaş yere
+## değince boyu diz yüksekliğine toplanır, etek ucu yerde kalır (_etek_ser). GDERI_BAGDAS0=1: eskisi
+static var _bagdas43 := not OS.has_environment("GDERI_BAGDAS0")
+const BAGDAS_CAPRAZ := 0.055
+const BAGDAS_DIZ_R := 0.08
+const BAGDAS_AYAK_R := 0.05
+const BAGDAS_KALCA_R := 0.135
+var _serili := false
+
+func _bagdas_ayak(sol: bool, bt: Vector3, yk: Vector3, dinl: Quaternion) -> Quaternion:
+	var t := bt - yk * bt.dot(yk)
+	if t.length() < 0.01:
+		return dinl
+	t = (t.normalized() + _dik_on * 0.35).normalized()
+	var u := t.cross(-yk if sol else yk).normalized()
+	var ry := Vector3.UP
+	var yeni := Basis(u.cross(t), u, t)
+	var eski := Basis(ry.cross(_dik_on).normalized(), ry, _dik_on)
+	return Quaternion((yeni * eski.transposed()).orthonormalized()) * dinl
+
+
+func _etek_ser() -> void:
+	var acik := (_og_t >= 0.0 or rig.activity in Rig.BAGDAS) and etekli(ad)
+	var var_mi := false
+	var sc := maxf(_dunya_olcek(), 0.01)
+	var gx := skel.global_transform
+	for yan: String in ["L_", "R_"]:
+		for nm: String in ["ThighTwist02", "CalfTwist01"]:
+			var bi := skel.find_bone(yan + nm)
+			if bi < 0:
+				continue
+			var s := 1.0
+			if acik:
+				var t := gx * skel.get_bone_global_pose(bi)
+				var boy: float = (_grest[bi] as Transform3D).origin.y
+				var h := (t.origin.y - kisi.global_position.y) / sc
+				# Kemik ekseni (y) ne kadar dikse kumaş o kadar aşağı sarkıyor; yatay bacağın kumaşı kısalmaz
+				s = lerpf(1.0, clampf(h / maxf(boy, 0.05), 0.05, 1.0), smoothstep(0.5, 0.9, absf(t.basis.y.normalized().y)))
+			if s < 0.999:
+				var_mi = true
+			if s < 0.999 or _serili:
+				skel.set_bone_pose_scale(bi, Vector3(1.0, s, 1.0))
+	if var_mi or _serili:
+		_serili = var_mi
+		if not _bassiz:
+			skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+
 func _zemin_tut(inis: float, w: float) -> void:
+	var bag := _bagdas43 and rig.activity in Rig.BAGDAS
 	var gx := skel.global_transform
 	var sc := _dunya_olcek()
 	var zemin := kisi.global_position.y
@@ -7599,12 +7740,13 @@ func _zemin_tut(inis: float, w: float) -> void:
 	for z: Dictionary in _zincir:
 		if z["tur"] != "bacak":
 			continue
-		en = minf(en, (gx * skel.get_bone_global_pose(z["kem"][1]).origin).y - DIZ_R)
-		en = minf(en, (gx * skel.get_bone_global_pose(z["kem"][2]).origin).y - ayak_taban(z["kem"][2]) * sc)
-	en = minf(en, (gx * skel.get_bone_global_pose(_hip_i).origin).y - KALCA_R)
+		# G43: bağdaşta diz ve ayak yan yatar; etin kalınlığı bilekten tabana değil, dizden ve bilekten dışa ölçülür
+		en = minf(en, (gx * skel.get_bone_global_pose(z["kem"][1]).origin).y - (BAGDAS_DIZ_R if bag else DIZ_R))
+		en = minf(en, (gx * skel.get_bone_global_pose(z["kem"][2]).origin).y - (BAGDAS_AYAK_R if bag else ayak_taban(z["kem"][2]) * sc))
+	en = minf(en, (gx * skel.get_bone_global_pose(_hip_i).origin).y - (BAGDAS_KALCA_R if bag else KALCA_R))
 	var acik := zemin - en
 	if acik > 0.0:
-		var kalk := minf(acik, absf(inis) + 0.02)
+		var kalk := minf(acik, absf(inis) + (0.1 if bag else 0.02))
 		_kalk_son = kalk
 		var gx0 := skel.global_transform
 		# kalk dünya birimi; model ve baş pivotu bebeğin gövdesinin yerel biriminde (kişi/çocuk ölçeği)
@@ -16232,6 +16374,7 @@ func _eylem(dt: float, p: Vector3) -> bool:
 			_ey_p = govde_kok()
 			_ey_v = Vector3.ZERO
 			_ey_dur_t = EY_DUR      # kök duruyor (yürüyorsa sonraki karede sıfırlanır)
+			rig.govde_ofs = _ey_ofs
 			return true
 		_ey_dis = yer
 		# Gövdenin yerini başkası yazıyor
@@ -16239,8 +16382,18 @@ func _eylem(dt: float, p: Vector3) -> bool:
 			_ey_brk = _ey_ofs if _ey_us != Vector3.ZERO else Vector2.ZERO
 		_ey_p = Vector3.INF
 		_ey_ofs = Vector2.ZERO
+		rig.govde_ofs = Vector2.ZERO
 		_ey_us = Vector3.ZERO      # _yolda(): eski yürüyüş sürüyor sayılmasın
-		_ey_dur_t = 0.0      # _kok_durdu(): eski duruş da sayılmasın (hız kökün kendi hızından)
+		if Rig.EGIL43:
+			# Kökün durduğu yine sayılır (eski duruş değil, bu karenin yolu): sayaç donunca durup eğilen kişi iş boyunca (1,7 sn)
+			# yürüme klibinde, bir ayağı parmak ucunda öbürü havada kalıyordu
+			var yol := Vector2(p.x - _ey_kok.x, p.z - _ey_kok.z).length() if _ey_kok != Vector3.INF else 0.0
+			_ey_kok = p
+			_ey_dur_t = _ey_dur_t + dt if yol < 0.02 * dt else 0.0
+			_ey_v = Vector3.ZERO
+			_ey_kesik = 0.0
+		else:
+			_ey_dur_t = 0.0      # _kok_durdu(): eski duruş da sayılmasın (hız kökün kendi hızından)
 		return false
 	_ey_brk = Vector2.ZERO      # gövde yine bizim: eski devralış kaydı sonraki yazarda sayılmasın
 	var kok := _ey_kok
@@ -16255,6 +16408,7 @@ func _eylem(dt: float, p: Vector3) -> bool:
 			_ey_ofs = Vector2.ZERO
 			b.position.x = 0.0
 			b.position.z = 0.0
+		rig.govde_ofs = Vector2.ZERO
 		return true
 	var u := Vector3(p.x - kok.x, 0.0, p.z - kok.z) / dt
 	var dur := u.length() < 0.02
@@ -16283,6 +16437,7 @@ func _eylem(dt: float, p: Vector3) -> bool:
 		b.position.x = o.x
 		b.position.z = o.y
 		_ey_ofs = Vector2(b.position.x, b.position.z)
+	rig.govde_ofs = _ey_ofs
 	return true
 
 
@@ -16401,6 +16556,58 @@ func _kyuru_uygun() -> bool:
 	return _kyuru_zv
 
 
+## G43 EĞİLİRKEN AYAK YERİNDE: öne eğilen, dizini kıran (tepsi/yük koyan, selam veren) kişinin bacağı 0,2 sn'de bebeğin bacağına
+## geçiyordu: modelin ayakları bebeğinkinin yerine sürünüyor (3 Hikmet 9 cm, lab 13-94 cm), taban zemine giriyordu. Bebeğin
+## iki ayağı da kendi yerinde basılıysa (yalnız diz ve kalça bükülüyor) ayakları GAyak kilitli tutmayı sürdürür, son toplanma
+## adımı da biter; leğen bebeğinki kadar iner. Ayağı yerinden oynatan (tekme, diz çökme, adım pozu) iş yine bebeğindir.
+## GDERI_EGIL0=1: eskisi
+const EGIL_EN := 0.75         # rad, gövde en çok bu kadar yatıkken
+const EGIL_INIS := 0.22       # m (bebek), kalça en çok bu kadar inikken
+var _egil_inis := 0.0         # kalçanın inişi (bebek birimi)
+
+func _egil_basar() -> bool:
+	_egil_inis = 0.0
+	if not Rig.EGIL43 or rig.leg_l == null or rig.leg_r == null or rig.knee_l == null or rig.knee_r == null:
+		return false
+	var e := rig.body.rotation.x
+	if e < -0.2 or e > EGIL_EN or absf(rig.body.rotation.z) > 0.12:
+		return false
+	var by := _govde_fk_y()
+	var h := rig.leg_l.position.y
+	var kalca := by + h * cos(e)
+	if h - kalca > EGIL_INIS or h - kalca < -0.05:
+		return false
+	var ay = rig.ayak
+	for i in 2:
+		var leg: Node3D = rig.leg_l if i == 0 else rig.leg_r
+		var kn: Node3D = rig.knee_l if i == 0 else rig.knee_r
+		var lr := leg.rotation
+		var kr := kn.rotation.x
+		if ay != null and ay._has_w:
+			lr = ay._fk_leg[i]
+			kr = ay._fk_knee[i]
+		if absf(lr.z) > 0.2 or absf(lr.y) > 0.35:
+			return false
+		if _bebek_yuru_t > 0.0:
+			continue      # yürüyüş yeni bitti: bebeğin bacağı adım pozundan dönüyor
+		var l1 := -kn.position.y
+		var t1 := e + lr.x
+		var t2 := t1 + kr
+		var z := rig.body.position.z - _ey_ofs.y + h * sin(e) - l1 * (sin(t1) + sin(t2))
+		var y := kalca - l1 * (cos(t1) + cos(t2)) - (h - 2.0 * l1)
+		if absf(z) > 0.17 or absf(y) > 0.07:
+			return false
+	_egil_inis = maxf(h - kalca, 0.0)
+	return true
+
+
+## Duruş evinin iskelet dönüşümü: gövdenin eğikliği ve kalçanın geri gidişi olmadan (ayaklar kişinin altında kalır)
+func _dik_iskelet(gx: Transform3D) -> Transform3D:
+	var b := rig.body
+	var dik := Transform3D(Basis(Vector3.UP, b.rotation.y) * Basis.from_scale(b.scale), Vector3(_ey_ofs.x, 0.0, _ey_ofs.y))
+	return (b.get_parent() as Node3D).global_transform * dik * b.global_transform.affine_inverse() * gx
+
+
 ## G37 BACAK GEÇİŞİ: bacak bebekten (sahne betiği, oturma, çömelme) klibe dönerken havadaki ayak bulunduğu yerden adımla iner
 ## (GAyak: baslangic); betiğin savurduğu bacak bitene dek betiğindir. GDERI_BACAKGEC0=1: eskisi
 static var _bacakgec37 := not OS.has_environment("GDERI_BACAKGEC0")
@@ -16429,6 +16636,9 @@ func _bacak_anim_mi() -> bool:
 		return false
 	if _og_t >= 0.0 and _og_kalk:
 		_bacak_neden = "kalkis"      # G37: oturduğu yerden kalkıyor: ayaklar baştan ayaktaki yerine basar (_otur_gecis)
+		return true
+	if _egil_basar():
+		_bacak_neden = "egil"
 		return true
 	if absf(rig.body.rotation.x) > 0.12 or absf(rig.body.rotation.z) > 0.12 or _govde_fk_y() < -0.06:
 		_bacak_neden = "6"
@@ -16503,6 +16713,8 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 	var dur37 := _durus37 and not yuru
 	_ga.durus = dur37
 	_ga.durus_inis = 0.0
+	var egik: bool = dur37 and _bacak_neden == "egil"
+	var gd := _dik_iskelet(gx) if egik else gx
 	if _durus37:
 		gx = _durus_sal(dt, dur37, gx)
 		hc = gx * skel.get_bone_global_pose(_hip_i).origin
@@ -16510,6 +16722,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 	# kökün önüne atılınca kök yana gidiyor, kilitli ayak yanda kalıp bacaklar 70-80 cm açılıyordu; curut1/s3). Gövdenin farkı
 	# kendisi yumuşak (süzülmez); yana adım en çok 92°
 	var yon34 := clampf(wrapf(_yon34 - _don_ofs, -PI, PI), -1.6, 1.6) if _fxfo and _don_ofs != 0.0 else _yon34
+	yon34 = _yon_gorunen(dt, yon34, yuru)
 	var yon := Quaternion(Vector3.UP, yon34) if absf(yon34) > 0.01 else Quaternion.IDENTITY
 	for z: Dictionary in _zincir:
 		if z["tur"] != "bacak":
@@ -16554,6 +16767,9 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 			var de := _durus_ev(z, s)
 			ev[s] = gx * (de[0] as Vector3) - _durus_w
 			evq[s] = gq * (de[1] as Quaternion)
+			if egik:
+				ev[s] = gd * (de[0] as Vector3)
+				evq[s] = Quaternion(gd.basis.orthonormalized()) * (de[1] as Quaternion)
 			kalk[s] = 0.0
 			z["a34"] = de[2]
 			# Parmak dinlenmede: boşta klibi parmağı oynatıyor, duran tabanın düzlemi (GAyak._duzle) ona göre 25-30° dönüyordu
@@ -16561,7 +16777,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 				skel.set_bone_pose_rotation(c, skel.get_bone_pose_rotation(c).slerp(skel.get_bone_rest(c).basis.get_rotation_quaternion(), _durus_a))
 	if amin > 1e8:
 		amin = 0.0
-	var duz_w := (gx * Vector3(0.0, amin * (1.0 - dinlenme), 0.0)).y
+	var duz_w := ((gd if egik else gx) * Vector3(0.0, amin * (1.0 - dinlenme), 0.0)).y
 	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var kd := kam.global_position.distance_to(kisi.global_position) if kam != null else 1e9
 	var isin := kam != null and kisi.is_visible_in_tree() and GAyak.isin_izin(kd)
@@ -16572,7 +16788,42 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 	if dur37 and _anim == _em_klip and _em_klip != "":
 		# Tepki klibinin çömelmesi (korku, gülme): kalçanın dinlenmedekinden fazla inişi (ilk 2 cm sayılmaz)
 		_ga.durus_inis = maxf(0.0, ((_grest[_hip_i] as Transform3D).origin.y - skel.get_bone_global_pose(_hip_i).origin.y) * sc - 0.02)
+	if egik:
+		_ga.durus_inis = maxf(_ga.durus_inis, _egil_inis * rig.body.global_basis.get_scale().y)
 	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin, kd)
+
+
+## G43 ADIMIN DOĞRULTUSU GÖRÜNEN GÖVDENİN YOLUNDAN: köşede kök tek karede dönünce kökün hızı yeni yöne, gövde eski yöne bakıyor;
+## adım gövdeye göre tek karede 90° yana dönüyor, inmek üzere olan ayak yerde 12-24 cm savruluyordu (lab kose: Bizanslı 24 cm/kare,
+## Hikmet 15-18). Görünen gövde ise köşeyi yayla alır (_eylem): adım onun kendi hızının doğrultusunda. GDERI_YONGOR0=1: eskisi
+static var _yongor43 := not OS.has_environment("GDERI_YONGOR0")
+## G43 KISA İTİLME: yanından geçen biri kişiyi 20-30 cm geri/yana itince yürüme klibi 0,2 sn'liğine açılıyor, kişi önce olduğu
+## yere çömelip (diz 40°) sonra adım atıyordu (10a, 12 Nihat). Duran kişi geriye ya da yana ITKI_M'den az giderse yürüme klibi
+## açılmaz: gövde yerine geçer, ayaklar GAyak'ın duruş adımıyla (bir iki geri adım) yetişir. GDERI_ITKI0=1: eskisi
+static var _itki43 := not OS.has_environment("GDERI_ITKI0")
+const ITKI_T := 0.6
+const ITKI_M := 0.4
+var _itki_t := 0.0
+var _itki_p := Vector3.INF
+const YONGOR_T := 0.1
+const GERI_BEKLE := 0.2
+var _geri_t := 0.0
+var _yon_gor := INF
+
+func _yon_gorunen(dt: float, eski: float, yuru: bool) -> float:
+	if not (_yongor43 and _eylem37) or not yuru or _ga.vel.length() < 0.12:
+		_yon_gor = eski if not yuru or _yon_gor == INF else _yon_gor
+		return _yon_gor
+	var par := kisi.get_parent() as Node3D
+	var on := rig.body.global_basis.z
+	if par != null:
+		on = par.global_basis.inverse() * on
+	var hed := wrapf(atan2(_ga.vel.x, _ga.vel.z) - atan2(on.x, on.z), -PI, PI)
+	if ap.speed_scale < 0.0:
+		hed = wrapf(hed - PI, -PI, PI)
+	hed = clampf(hed, -1.6, 1.6)
+	_yon_gor = hed if _yon_gor == INF else lerpf(_yon_gor, hed, clampf(dt / YONGOR_T, 0.0, 1.0))
+	return _yon_gor
 
 
 ## G37 SABİT DURUŞ (sahibi: "dizleri bükük duruyorlar"). Ölçü (tests/_g37/durus.gd, 60 fps, 20 sn): duran kişide en düz diz bile
@@ -16602,6 +16853,9 @@ var _durus_pi := -2
 var _durus_yaz := []
 
 ## Ağırlık aktarımı ve modelin yana ötelemesi (iki katmanda da; gövde, kollar ve baş birlikte). Dönüş: yeni iskelet dönüşümü
+static var _adimyuk43 := not OS.has_environment("GDERI_ADIMYUK0")
+var _adim_yuk := 0.0          # adımda gövdenin yana kayması (gövdenin x'i, dünya m)
+
 func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 	if _durus_v.is_empty():
 		var r := RandomNumberGenerator.new()
@@ -16619,7 +16873,21 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 			sol = signf(_govde(z["s"]).x)
 	# _govde_duzelt modelin x'ini her karede yeniden yazar; bebek salınımı yokken (erken dönüş) x bir öncekinin ötelemesini taşır
 	var x0 := 0.0 if _salinim0 or _govde_k <= 0.0 else model.position.x
-	model.position.x = x0 + sol * _durus_u * DURUS_SAL * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01)
+	# G43 ADIMDA AĞIRLIK: yerinde adımda (dönüş, toplanma) gövde basan ayağın üstüne kayar; ortada kalınca bir ayak havadayken
+	# boşlukta duruyor gibiydi (28o Urban: "ağırlık ayağın üstünde değil"). GDERI_ADIMYUK0=1: eskisi
+	var yuk := 0.0
+	if _adimyuk43:
+		var bx := rig.body.global_basis.x.normalized()
+		if dur and (float(_ga.adim[0]) >= 0.0) != (float(_ga.adim[1]) >= 0.0):
+			var bs := 1 if float(_ga.adim[0]) >= 0.0 else 0
+			var bp: Variant = _ga.p_bas[bs]
+			if bp is Vector3 and (bp as Vector3) != Vector3.INF:
+				yuk = clampf(((bp as Vector3) - rig.body.global_position).dot(bx) * 0.55, -0.075, 0.075)
+		_adim_yuk = lerpf(_adim_yuk, yuk, 1.0 - exp(-dt / (0.07 if yuk != 0.0 else 0.13)))
+		if absf(_adim_yuk) < 0.0005 and yuk == 0.0:
+			_adim_yuk = 0.0
+	model.position.x = x0 + sol * _durus_u * DURUS_SAL * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01) \
+			+ _adim_yuk / maxf(rig.body.global_basis.get_scale().x, 0.01)
 	var g2 := skel.global_transform
 	_durus_w = rig.body.global_basis.x * (model.position.x - x0)
 	return g2
@@ -16840,6 +17108,10 @@ func _son_ayak_kaydet() -> void:
 ## kökün gideceği yer hesaba katılır). Öbür ayak havadayken (tekme) destek ayağı BBK_EN'e dek yerinde kalır. İki kemikli IK
 ## yalnız fark varken; ayağın yönü (dikey eksen) de kilitte. GDERI_BBKILIT0=1: eskisi
 static var _bbk := not OS.has_environment("GDERI_BBKILIT0")
+## G43 SEVİNÇ SEKMESİ (20o top ekibi, 6-13 cm): sevinen kişi yerden 5 cm sekiyor, "airborne" imi ayak kilidini bütün tepki boyunca
+## kapatıyordu; klip bacağından bebeğinkine karışımda iki ayak yerde sürünüyordu. Sekmede kilit açık: ayak ya yerinde ya havada.
+## GDERI_SEKME0=1: eskisi
+static var _sekme43 := not OS.has_environment("GDERI_SEKME0")
 const BBK_ESIK := 0.07
 const BBK_EN := 0.26
 const BBK_ACI := 0.45
@@ -16868,7 +17140,7 @@ func _bbk_uygun() -> bool:
 	if rig.activity in Rig.SEATED or rig.activity in Rig.Ayak.KAPSAM_DISI or rig.activity.begins_with("climb"):
 		return false
 	for m in ["corpse", "airborne", "yigilma", "carried", "no_ground"]:
-		if kisi.has_meta(m):
+		if kisi.has_meta(m) and not (_sekme43 and m == "airborne" and kisi.has_meta("sekme")):
 			return false
 	if kisi.get_parent() is Horse or kisi.get_node_or_null("ClimbAnim") != null:
 		return false
