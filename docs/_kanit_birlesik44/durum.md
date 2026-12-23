@@ -55,6 +55,10 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Düzeltme · dikişteki yol iki komşu aralığın hızından, δ payıyla (`_dikis_payi`, `GDERI_KOKDIKIS0`)
 - Ölçü (A2 sen=kos) · kalça 6,3 → 1,6 cm/kare (3,6 m/sn), 5,6 → 1,5 (2,6 m/sn); nihat2 1,2 · 474 klibin taramasında (walk/run/idle, bütün kadro) kök kaymalı klip yalnız Fatih'in walk ve run'ı
 
+### 5.5 31o ip kangalı (kapandı)
+- Kusur gerçekti · kangalın etkileşim kutusu kamerayla geliyor, ön yüzü gözün 12 cm önünde kalıyordu: bakış ışını hep ona çarpıyor, istem ekranda kalıyor, öbür etkileşimler kesiliyordu · kutu alınırken silinir
+- Bütün oyunda aynı kalıp (kameraya bağlanan ve etkileşim kutusu olan nesne) tarandı: 50 bağlama yeri, başka yok
+
 ## İş 3 test (agiz43 + durus43 + kolel43)
 - Üç birleşme arka arkaya yapıldı, testler üçünün üstünde bir kez koştu (her birinin ardından ayrı koşu yapılmadı)
 - 14:25 · PARSECHECK PASS 413, ortak 6 · 0372e28c'de 26, 13:city, 31o, 12:nihat, 37o, 3: hepsi PASS, SCRIPT ERROR 0, denetim 0

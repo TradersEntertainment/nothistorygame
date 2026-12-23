@@ -240,6 +240,8 @@ func _process(dt: float) -> void:
 				"durus":
 					if _t <= _olay + 1.6:
 						s.position.z += h * dt
+					elif _arg.has("soz"):      # durduğu karede konuşmaya başlar
+						s.set("talking", true)
 				"devriye":      # nöbetçinin yer değiştirmesi (spear_loop): düz tween, yola dönüş, varınca eski yönüne dönüş
 					var ds := float(_arg.get("dsure", 0.9))
 					if _t <= _olay + ds:

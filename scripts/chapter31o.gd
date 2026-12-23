@@ -1102,6 +1102,9 @@ func _scaffold_phase() -> void:
 				hud.set_objective(tr("UI_OBJ31O_SCAFF") % ceili(left), _coil.global_position + Vector3(0, 0.8, 0))
 				if _coil_taken or GameState.autotest:
 					have_coil = true
+					for c in _coil.get_children():      # etkileşim kutusu kamerayla gelmez (bakış ışınını kesiyordu)
+						if c.has_meta("interact_id"):
+							c.queue_free()
 					_coil.reparent(player.camera, false)      # dünyadaki yönü korunmaz: yere bakarken alınan kangal elde yan yatıyordu
 					_coil.position = Vector3(-0.3, -0.58, -0.62)     # sol elde (kameranın arkasında asılıydı)
 					player.free_hold = Vector3(-0.3, -0.46, -0.58)
