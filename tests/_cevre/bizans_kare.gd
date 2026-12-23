@@ -25,10 +25,13 @@ const KARE := {
 	"s_tahttan": ["23", 6.5, Vector3(-28.4, 1.95, -14), Vector3(-15.5, 1.9, -14), 72.0, 1600, 900],
 	"s_tavan": ["23", 6.5, Vector3(-20, 1.62, -12.8), Vector3(-28, 6.24, -14), 72.0, 1600, 900],
 	"s_yan": ["23", 6.5, Vector3(-17.6, 1.62, -20.0), Vector3(-31, 1.9, -20.2), 72.0, 1600, 900],
-	"s_sokak": ["23", 6.5, Vector3(-3.0, 1.62, -11.5), Vector3(-15.5, 3.8, -14), 72.0, 1600, 900],
+	"s_sokak": ["23", 6.5, Vector3(-8.2, 1.62, -8.6), Vector3(-15.5, 4.0, -13.6), 80.0, 1600, 900],
+	"s_sokak2": ["23", 6.5, Vector3(-7.2, 1.62, -17.0), Vector3(-13.8, 4.1, -13.6), 84.0, 1600, 900],
+	"s_sokak3": ["23", 6.5, Vector3(-8.8, 1.62, -15.6), Vector3(-13.8, 3.7, -13.6), 88.0, 1600, 900],
+	"s_gkapi": ["10hgece", 3.0, Vector3(-5.6, 1.62, -15.0), Vector3(-13.8, 3.2, -14.0), 72.0, 1600, 900],
 	"s_esik": ["23", 6.5, Vector3(-10.6, 1.62, -14), Vector3(-21, 1.9, -14), 72.0, 1600, 900],
 	"s_ust": ["23", 6.5, Vector3(2, 22, 4), Vector3(-23.5, 3, -14), 50.0, 1600, 900],
-	"s_gece": ["10h", 3.0, Vector3(-16.4, 1.62, -14), Vector3(-31, 2.3, -14), 72.0, 1600, 900],
+	"s_gece": ["10hgece", 3.0, Vector3(-16.4, 1.62, -14), Vector3(-31, 2.3, -14), 72.0, 1600, 900],
 }
 var arg := {}
 
@@ -65,6 +68,7 @@ func _calis() -> void:
 	DirAccess.make_dir_recursive_absolute(String(arg["out"]))
 	var bolum := ""
 	var sahne: Node
+	var ofs := Vector3.ZERO
 	var cam: Camera3D
 	for ad: String in is_:
 		var k: Array = is_[ad]
@@ -80,12 +84,20 @@ func _calis() -> void:
 				sahne = load("res://tests/_cevre/bizans_vitrin.gd").new()
 				sahne.saat = bolum.trim_prefix("v") if bolum != "v" else "gunduz"
 			else:
-				sahne = load("res://scenes/chapter%s.tscn" % bolum).instantiate()
+				sahne = load("res://scenes/chapter%s.tscn" % bolum.trim_suffix("gece")).instantiate()
 			add_child(sahne)
 			var t := 0.0
 			while t < float(k[1]):
 				await get_tree().process_frame
 				t += get_process_delta_time()
+			ofs = Vector3.ZERO
+			if bolum == "10hgece":                         # huzur kurulur, gece yapılır; saray bölünmüş hub'da iç mahallede
+				sahne._place_audience()
+				await sahne.city.alan_gecis(sahne.player.global_position)
+				sahne.city.make_night()
+				ofs = sahne.city.ic_global(Vector3.ZERO)
+				for i in 40:
+					await get_tree().process_frame
 			print("BIZKARE kurulum bolum=%s ms=%d" % [bolum, Time.get_ticks_msec() - t0])
 			for n in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(n as CanvasLayer).visible = false
@@ -98,8 +110,8 @@ func _calis() -> void:
 			sahne.add_child(cam)
 		get_window().size = Vector2i(k[5], k[6])
 		cam.fov = k[4]
-		var g: Vector3 = k[2]
-		cam.look_at_from_position(g, k[3], Vector3.UP)
+		var g: Vector3 = k[2] + ofs
+		cam.look_at_from_position(g, k[3] + ofs, Vector3.UP)
 		cam.make_current()
 		RenderingServer.render_loop_enabled = true
 		for i in 3:
@@ -108,8 +120,67 @@ func _calis() -> void:
 		var im := get_viewport().get_texture().get_image()
 		im.convert(Image.FORMAT_RGB8)
 		im.save_jpg(String(arg["out"]).path_join(String(arg.get("on", "")) + ad + ".jpg"), 0.92)
+		var vp := get_viewport().get_viewport_rid()
+		print("BIZKARE %s gorunen=%d golge=%d" % [ad, RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+			RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 		print("BIZKARE %s cizim=%d ucgen=%d %s" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), _yuzde(im)])
+		if arg.has("liste"):      # kadrajdaki ağlar (kutusu görüş hacmine giren), üçgene göre: örtücünün eleyemediği büyük kutular bulunur
+			var L: Array = []
+			var dz := cam.get_frustum()
+			for n: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var v := n as GeometryInstance3D
+				if not v.is_visible_in_tree() or v.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+					continue
+				var me: Mesh = (v as MeshInstance3D).mesh if v is MeshInstance3D else ((v as MultiMeshInstance3D).multimesh.mesh if v is MultiMeshInstance3D and (v as MultiMeshInstance3D).multimesh else null)
+				if me == null:
+					continue
+				var ak := v.global_transform * v.get_aabb()
+				var u := (cam.global_position - ak.get_center()).length()
+				if (v.visibility_range_end > 0.0 and u > v.visibility_range_end) or u < v.visibility_range_begin:
+					continue
+				var ic := true
+				for pl: Plane in dz:
+					if pl.distance_to(ak.get_support(-pl.normal)) > 0.0:
+						ic = false
+						break
+				if not ic:
+					continue
+				var t := 0
+				for i in me.get_surface_count():
+					var ix = me.surface_get_array_index_len(i) if me is ArrayMesh else 0
+					t += (ix if ix > 0 else (me.surface_get_array_len(i) if me is ArrayMesh else 300)) / 3
+				if v is MultiMeshInstance3D:
+					var mm := (v as MultiMeshInstance3D).multimesh
+					t *= mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+				L.append([t, ak.size, u, str(sahne.get_path_to(v)).right(90)])
+			L.sort_custom(func(a, b): return a[0] > b[0])
+			for q in L.slice(0, 40):
+				print("BIZLISTE %s %d boy=%s uzak=%.0f %s" % [ad, q[0], str((q[1] as Vector3).round()), q[2], q[3]])
+		if arg.has("kisisiz"):    # aynı kare kişiler gizliyken: üçgenin ne kadarı mekânın
+			var gizli: Array = []
+			for p in get_tree().get_nodes_in_group("persons"):
+				if (p as Node3D).visible:
+					(p as Node3D).visible = false
+					gizli.append(p)
+			for i in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			print("BIZKARE %s KISISIZ kisi=%d gorunen=%d golge=%d" % [ad, gizli.size(), RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+				RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
+			for p in gizli:
+				p.visible = true
+		if arg.has("ortu"):       # aynı kare örtücüler kapalıyken: kaç üçgen kazanılıyor, görünen bir şey kayboluyor mu
+			get_viewport().use_occlusion_culling = false
+			for i in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im2 := get_viewport().get_texture().get_image()
+			im2.convert(Image.FORMAT_RGB8)
+			im2.save_jpg(String(arg["out"]).path_join(String(arg.get("on", "")) + ad + "_ortusuz.jpg"), 0.92)
+			print("BIZKARE %s ORTUSUZ cizim=%d ucgen=%d" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			get_viewport().use_occlusion_culling = true
 	get_tree().quit()
 
 

@@ -111,17 +111,17 @@ def sandalye(ag, o, don, r):
     torna_ = np.linspace(0, 1, 7); us = np.linspace(-.21, .21, 9); vs = np.linspace(-.18, .18, 8); c = Cer(q(0, .47, 0), M[:, 0], -M[:, 2]); izgara(ag, c, us, vs, lambda K: .045*np.clip(1-(np.abs(K[:, 0])/.212)**4, 0, 1)**.5*np.clip(1-(np.abs(K[:, 1])/.182)**4, 0, 1)**.5, (22, 44, .45), .1)
 def zemin(ag, x0, x1, z0, z1, r, tur=0, kare=.46, b=.22, cilali=False):
     """tuğla-mermer döşeme: kenarda mermer bordür, içte verev dama ya da balıksırtı yerine büyük levha + porfir köşe taşı"""
-    c = Cer((x0, 0, z1), (1, 0, 0), (0, 0, -1)); w, h = x1-x0, z1-z0; serit(ag, c.kay(n=-.004), dort(0, w, 0, h), HR_, r, kir=.55, n=c.N, bol_=6); k = lambda P: np.clip(.12+.30*np.clip(gur(P, .8, 2.), 0, 1)+.10*np.clip(gur(P, 3.1, 7.), 0, 1), 0, .6); ce = c.kay(n=.004); MB = (lambda r: (4, 13, rs(r, .55, .8))) if cilali else globals()["MB"]
+    c = Cer((x0, 0, z1), (1, 0, 0), (0, 0, -1)); w, h = x1-x0, z1-z0; dz_ = .0034 if cilali else .002; serit(ag, c.kay(n=.0012 if cilali else -.004), dort(0, w, 0, h), (7, 14, .62) if cilali else HR_, r, kir=.34 if cilali else .55, n=c.N, bol_=6); k = lambda P: np.clip(.12+.30*np.clip(gur(P, .8, 2.), 0, 1)+.10*np.clip(gur(P, 3.1, 7.), 0, 1), 0, .6); ce = c.kay(n=.004); MB = (lambda r: (4, 13, rs(r, .55, .8))) if cilali else globals()["MB"]
     for a in ((0, w, 0, b), (0, w, h-b, h), (0, b, b, h-b), (w-b, w, b, h-b)):
-        if a[1]-a[0] > a[3]-a[2]: x = bol(a[0], a[1], .5, 1.1, r); [tas(ag, ce, dort(p+.002, q-.002, a[2]+.002, a[3]-.002), r, MB(r), pah=.004, sade=True, kir=k) for p, q in zip(x[:-1], x[1:])]
-        else: x = bol(a[2], a[3], .5, 1.1, r); [tas(ag, ce, dort(a[0]+.002, a[1]-.002, p+.002, q-.002), r, MB(r), pah=.004, sade=True, kir=k) for p, q in zip(x[:-1], x[1:])]
+        if a[1]-a[0] > a[3]-a[2]: x = bol(a[0], a[1], .5, 1.1, r); [tas(ag, ce, dort(p+dz_, q-dz_, a[2]+dz_, a[3]-dz_), r, MB(r), pah=.004, sade=True, kir=k) for p, q in zip(x[:-1], x[1:])]
+        else: x = bol(a[2], a[3], .5, 1.1, r); [tas(ag, ce, dort(a[0]+dz_, a[1]-dz_, p+dz_, q-dz_), r, MB(r), pah=.004, sade=True, kir=k) for p, q in zip(x[:-1], x[1:])]
     W_, H_ = w-2*b, h-2*b; nx, ny = max(1, round(W_/kare)), max(1, round(H_/kare)); dx, dz = W_/nx, H_/ny; e = .185*kare
     for i in range(nx):
         for j in range(ny):
-            u, v = b+(i+.5)*dx, b+(j+.5)*dz; hx, hz = dx/2-.002, dz/2-.002; m = (4, int(r.choice((11, 13, 3, 11))), rs(r, .40, .75)) if cilali else (6 if tur == 1 else 5, int(r.choice((0, 21, 23))), rs(r, .35, .8)) if tur else ((8, 0) if r.random() < .5 else (4, 11))+(rs(r, .3, .8),); K = [(u-hx+e, v-hz), (u+hx-e, v-hz), (u+hx, v-hz+e), (u+hx, v+hz-e), (u+hx-e, v+hz), (u-hx+e, v+hz), (u-hx, v+hz-e), (u-hx, v-hz+e)]; tas(ag, ce.kay(n=rs(r, -.0015, .0015)), np.array(K), r, m, pah=.0035, sade=True, kir=k)
+            u, v = b+(i+.5)*dx, b+(j+.5)*dz; hx, hz = dx/2-dz_, dz/2-dz_; m = (4, int(r.choice((11, 13, 3, 11))), rs(r, .40, .75)) if cilali else (6 if tur == 1 else 5, int(r.choice((0, 21, 23))), rs(r, .35, .8)) if tur else ((8, 0) if r.random() < .5 else (4, 11))+(rs(r, .3, .8),); K = [(u-hx+e, v-hz), (u+hx-e, v-hz), (u+hx, v-hz+e), (u+hx, v+hz-e), (u+hx-e, v+hz), (u-hx+e, v+hz), (u-hx, v+hz-e), (u-hx, v-hz+e)]; tas(ag, ce.kay(n=rs(r, -.0015, .0015)*(.5 if cilali else 1)), np.array(K), r, m, pah=.0035, sade=True, kir=k)
     for i in range(nx+1):
         for j in range(ny+1):
-            u, v = b+i*dx, b+j*dz; q = e-.004; K = np.clip(np.array([(u-q, v), (u, v-q), (u+q, v), (u, v+q)]), [b+.002, b+.002], [w-b-.002, h-b-.002]); 
+            u, v = b+i*dx, b+j*dz; q = e-(.009 if cilali else .004); K = np.clip(np.array([(u-q, v), (u, v-q), (u+q, v), (u, v+q)]), [b+.002, b+.002], [w-b-.002, h-b-.002]); 
             if .5*abs((K[:, 0]*np.roll(K[:, 1], -1)-np.roll(K[:, 0], -1)*K[:, 1]).sum()) > .001: Kq = K[[k for k in range(4) if np.linalg.norm(K[k]-K[k-1]) > .004]]; tas(ag, ce, Kq, r, PORF(r) if (i+j) % 2 else YES(r), pah=.003, sade=True, kir=k)
 def tavan(ag, x0, x1, z0, z1, r, y=4.97, adim=.62, yon="z", ks=(.13, .17)):
     """kaplama tahtası + boyalı kirişler"""

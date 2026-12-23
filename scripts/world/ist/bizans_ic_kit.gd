@@ -23,6 +23,7 @@ const KANDIL := Vector3(2.60, 1.62, 0.86)
 const IC_GUN := {"gunduz": Vector3(1.50, 1.72, 2.05), "aksam": Vector3(1.60, 0.95, 0.70), "gece": Vector3(0.05, 0.065, 0.12)}
 
 static var kip := "gunduz"
+static var _hale_mal: ShaderMaterial = null
 static var _mal := {}      # ad → ShaderMaterial
 static var _cevre: WeakRef
 const GUNLUK := {"gunduz": Color(0.72, 0.82, 0.92), "aksam": Color(0.85, 0.55, 0.38), "gece": Color(0.06, 0.08, 0.15)}
@@ -30,6 +31,7 @@ static var _gunler: Array = []          # pencerelerin gök malzemeleri (zayıf)
 static var _salon_isik: Array = []      # salonun lambaları (zayıf): kişileri aydınlatır, saate göre yeniden ayarlanır
 ## Salonun kişi ışığı: kandiller (üç halka) ve kapı/pencereden giren gün: [renk, güç] kip başına
 const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
+const HALE := {"gunduz": 0.34, "aksam": 0.55, "gece": 0.80}
 const SALON_GUN := {"gunduz": [Color(0.86, 0.93, 1.0), 1.3], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(0.45, 0.55, 0.9), 0.12]}
 
 
@@ -186,11 +188,26 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 		_ic(kok, p[0], p[1])
 	if var_mi("salon_alev"):
 		_dugum(kok, "salon_alev", Vector3.ZERO, _alev(), 0.0, 60.0)
+	if var_mi("salon_hale"):                                 # alevlerin çevresindeki ışıltı (saate göre güç)
+		_hale_mal = ShaderMaterial.new()
+		_hale_mal.shader = load("res://scripts/world/ist/hale.gdshader")
+		_hale_mal.set_shader_parameter("guc", HALE.get(kip, 0.3))
+		_dugum(kok, "salon_hale", Vector3.ZERO, _hale_mal, 0.0, 45.0)
 	if var_mi("salon_gun"):
 		_dugum(kok, "salon_gun", Vector3.ZERO, _gunluk(), 0.0, 60.0)
 	if var_mi("salon_dis_k0"):
 		_dugum(kok, "salon_dis_k0", Vector3.ZERO, malzeme(), 0.0, YAKIN)
 		_dugum(kok, "salon_dis_k1" if var_mi("salon_dis_k1") else "salon_dis_k0", Vector3.ZERO, malzeme(), YAKIN)
+	# Kapalı kutu: salonun içinden duvarın ardındaki şehir, sokaktan da salonun içi çizilmez (yalnız kapı boşluğundan görülen kalır)
+	for g: Array in [
+			[Vector3(0.40, 9.0, 16.4), Vector3(-4.85, 4.5, 0.0)],
+			[Vector3(15.4, 5.3, 0.40), Vector3(3.0, 2.65, -8.25)], [Vector3(15.4, 5.3, 0.40), Vector3(3.0, 2.65, 8.25)],
+			[Vector3(15.4, 0.25, 3.9), Vector3(3.0, 5.50, -6.3)], [Vector3(15.4, 0.25, 3.9), Vector3(3.0, 5.50, 6.3)],
+			[Vector3(15.4, 3.5, 0.40), Vector3(3.0, 7.20, -4.35)], [Vector3(15.4, 3.5, 0.40), Vector3(3.0, 7.20, 4.35)],
+			[Vector3(15.4, 0.25, 8.7), Vector3(3.0, 9.14, 0.0)],
+			[Vector3(0.50, 8.0, 6.9), Vector3(11.0, 4.0, -4.80)], [Vector3(0.50, 8.0, 6.9), Vector3(11.0, 4.0, 4.80)],
+			[Vector3(0.50, 4.2, 2.9), Vector3(11.0, 5.9, 0.0)]]:
+		Props.occluder(kok, g[0], g[1], 0.0)
 	_salon_isik.clear()
 	for x: float in [1.3, 4.9, 8.5]:
 		_salon_lamba(kok, Vector3(x, 4.3, 0.0), 8.5, "kandil")
@@ -214,6 +231,8 @@ static func _salon_lamba(kok: Node3D, yer: Vector3, menzil: float, tur: String) 
 
 
 static func _salon_isik_ayar() -> void:
+	if _hale_mal != null:
+		_hale_mal.set_shader_parameter("guc", HALE.get(kip, 0.3))
 	for w: WeakRef in _salon_isik:
 		var l: OmniLight3D = w.get_ref()
 		if l == null:

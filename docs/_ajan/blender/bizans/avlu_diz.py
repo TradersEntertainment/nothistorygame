@@ -81,6 +81,7 @@ def sakin(a, r, bol=.40):
     for i in b:
         v = sirala[bas[i]:bas[i+1]]; e = 0 if s[i, 0] > s[i, 2] else 2; p = P[v]; A = np.c_[p, np.ones(len(v))]; X, *_ = np.linalg.lstsq(A, UV[v], rcond=None)
         if np.abs(A@X-UV[v]).max() > .06: continue                    # yan yüzleri ayrı eşlenmiş: dokunma
+        if max(np.hypot(p[:, e]-q[i, e], p[:, 1]-w_[i, 1]).min() for q in (lo, hi) for w_ in (lo, hi)) > .045: continue   # kemere göre kesilmiş taş: bölününce üçgene düşüp harcı açıyordu
         m = lo[i, e]+w[i]*r.uniform(.40, .60); g = .006; q1, q2 = p.copy(), p.copy(); q1[:, e] = lo[i, e]+(p[:, e]-lo[i, e])*(m-g-lo[i, e])/w[i]; q2[:, e] = hi[i, e]-(hi[i, e]-p[:, e])*(hi[i, e]-m-g)/w[i]
         P[v] = q1; UV[v] = np.c_[q1, np.ones(len(v))]@X; f = I[Is[Ib[i]:Ib[i+1]]]; ek.append((v, q2, np.c_[q2, np.ones(len(v))]@X+r.random(2), nv+np.searchsorted(np.sort(v), f), np.argsort(v), r.normal(0, .05))); nv += len(v)
     if ek:
