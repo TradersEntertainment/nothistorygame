@@ -6301,7 +6301,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "ITKI", "EGIL", "PARMAKDUZ", "ADIMTOPUK", "AGIRLIK", "BEKLE", "TOPUKGEC", "INERAYAK", "ADIMBOY", "KIRPHEP", "KALKADIM", "KOSINIS", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "ITKI", "EGIL", "PARMAKDUZ", "ADIMTOPUK", "AGIRLIK", "BEKLE", "TOPUKGEC", "INERAYAK", "ADIMBOY", "KIRPHEP", "KALKADIM", "KOSINIS", "ISAGIR", "EGIMDUR", "EGIMTABAN", "YOKUS", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -16774,7 +16774,77 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 		_ga.durus_inis = maxf(0.0, ((_grest[_hip_i] as Transform3D).origin.y - skel.get_bone_global_pose(_hip_i).origin.y) * sc - 0.02)
 	if egik:
 		_ga.durus_inis = maxf(_ga.durus_inis, _egil_inis * rig.body.global_basis.get_scale().y)
+	_egim_durus(ev, dur37)
 	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin, kd)
+
+
+## G43 EĞİMDE DURUŞ: yana eğimli yerde duran kişinin ayakları düz yerdeki gibi yan yanaydı, 18°'lik toprakta iki ayak arasında
+## 13 cm fark, yukarıdaki diz 50° bükük kalıyordu (20: kazık çakan hamal; kör tur 2). İnsan ayaklarını eğimin yatay çizgisine
+## dizer: aşağıdaki ayağı yokuş yukarı, yukarıdakini aşağı kaydırır, gerekirse açıklığı daraltır. Eğim kişi yerine yerleşince
+## bir kez dört noktadan okunur (basamak ve kenar değil, yalnız eğik yüzey). GDERI_EGIMDUR0=1: eskisi
+static var _egimdur43 := not OS.has_environment("GDERI_EGIMDUR0")
+const EGD_FARK := 0.035        # m, iki ayağın kabul edilen yükseklik farkı
+const EGD_ON := 0.22           # m, iki ayağın en çok ileri-geri açıklığı
+const EGD_YAN := 0.17          # m, iki ayağın en az yan açıklığı
+var _egd_yer := Vector3.INF
+var _egd_yaw := 0.0
+var _egd_g := Vector2.ZERO     # yüzeyin eğimi (dünya x, z: metre başına yükseliş)
+
+func _egim_durus(ev: Array, dur: bool) -> void:
+	if not _egimdur43:
+		return
+	if not dur:
+		_egd_yer = Vector3.INF
+		return
+	var kok := rig.body.global_position
+	var on := rig.body.global_basis.z
+	on = Vector3(on.x, 0.0, on.z).normalized()
+	var sol := Vector3(on.z, 0.0, -on.x)
+	var ol := maxf(rig.body.global_basis.get_scale().y, 0.01)
+	if _egd_yer == Vector3.INF or _egd_yer.distance_to(kok) > 0.1 * ol:
+		if not _ga.isin or not _ga.bas[0] or not _ga.bas[1]:
+			return
+		_egd_yer = kok
+		_egd_g = Vector2.ZERO
+		var y := []
+		var egik_n := 0
+		for k in 4:
+			var pw := kok + (on * (0.15 if k < 2 else -0.15) + sol * (0.15 if k % 2 == 0 else -0.15)) * ol
+			var z: Array = _ga._isin(_ga._pi * pw, (_ga._pi * kok).y)
+			if not z[2]:
+				return
+			y.append((_ga._pt * Vector3(0.0, float(z[0]), 0.0)).y)
+			egik_n += 1 if (z[1] as Vector3).y < 0.995 else 0
+		if egik_n < 3 or absf(float(y[0]) - float(y[1]) - float(y[2]) + float(y[3])) > 0.06 * ol:
+			return
+		var e_on := (float(y[0]) + float(y[1]) - float(y[2]) - float(y[3])) / (0.6 * ol)
+		var e_yan := (float(y[0]) + float(y[2]) - float(y[1]) - float(y[3])) / (0.6 * ol)
+		_egd_g = Vector2(on.x, on.z) * e_on + Vector2(sol.x, sol.z) * e_yan
+	if _egd_g == Vector2.ZERO:
+		return
+	var ge := _egd_g.x * on.x + _egd_g.y * on.z
+	var gy := _egd_g.x * sol.x + _egd_g.y * sol.z
+	var ac := (ev[0] as Vector3) - (ev[1] as Vector3)
+	if ac.dot(sol) < 0.0:
+		sol = -sol      # s 0 hangi yandaysa oraya
+		gy = -gy
+	var a0 := ac.dot(on)
+	var w0 := ac.dot(sol)
+	var lim := EGD_FARK * ol
+	var f := gy * w0 + ge * a0
+	if absf(f) <= lim or w0 <= 0.0:
+		return
+	lim *= signf(f)
+	var a := a0
+	var w := w0
+	if absf(ge) > 0.04:
+		var ae := maxf(EGD_ON * ol, absf(a0))
+		a = clampf((lim - gy * w0) / ge, -ae, ae)
+	if absf(gy * w + ge * a) > absf(lim) + 0.001 and absf(gy) > 0.04:
+		w = clampf((lim - ge * a) / gy, minf(EGD_YAN * ol, w0), w0)
+	var kay := (on * (a - a0) + sol * (w - w0)) * 0.5
+	ev[0] = (ev[0] as Vector3) + kay
+	ev[1] = (ev[1] as Vector3) - kay
 
 
 ## G43 ADIMIN DOĞRULTUSU GÖRÜNEN GÖVDENİN YOLUNDAN: köşede kök tek karede dönünce kökün hızı yeni yöne, gövde eski yöne bakıyor;
@@ -16848,6 +16918,40 @@ const AGIRLIK_K := 0.75
 const AGIRLIK_EN := 0.11      # m
 var _adim_yuk_v := Vector3.ZERO      # dünya m
 
+## G43 İŞTE AĞIRLIK: ayakta çalışan (çekiç, balta, testere, kürek, süpürge, kepçe) kişinin kolları işliyor, kalçası ve dizleri
+## milim oynamıyordu (kör tur 2: 20 hamallar "bacaklar donuk"). Ellerin kendi yavaş ortalamasından sapması bacağa geçer: el inerken
+## dizler çöker, kalkarken doğrulur; kalça elin gittiği yönün tersine az kayar. Dönüş: (yan m, diz rad, ön m), gövde uzayında.
+## GDERI_ISAGIR0=1: eskisi
+static var _isagir43 := not OS.has_environment("GDERI_ISAGIR0")
+const ISA_IS := ["hammer", "chop", "saw", "dig", "sweep", "stir", "paint", "push", "row", "haul"]
+const ISA_DIZ := 1.5           # rad / m
+const ISA_KAY := 0.24
+const ISA_ADIM := ["hammer", "chop", "saw", "dig", "sweep"]      # bir ayağı önde duran işler
+const ISA_ACIK := 0.12         # m, öndeki / arkadaki ayağın ortadan uzaklığı
+var _isa_adim := false
+var _isa_ort := Vector3.INF
+var _isa := Vector3.ZERO
+
+func _is_agirlik(dt: float, dur: bool) -> Vector3:
+	if not _isagir43:
+		return Vector3.ZERO
+	var h := Vector3.ZERO
+	if dur and rig.activity in ISA_IS and rig.elbow_r != null and rig.elbow_l != null:
+		var ters := rig.body.global_transform.affine_inverse()
+		var el := ters * (rig.elbow_r.global_transform * Vector3(0.0, -0.3, 0.0)) * 0.6 + ters * (rig.elbow_l.global_transform * Vector3(0.0, -0.3, 0.0)) * 0.4
+		if _isa_ort == Vector3.INF:
+			_isa_ort = el
+		_isa_ort = _isa_ort.lerp(el, 1.0 - exp(-dt / 1.0))
+		var d := (el - _isa_ort).limit_length(0.35)
+		h = Vector3(-d.x * ISA_KAY, clampf(-d.y * ISA_DIZ, -0.14, 0.34), -d.z * ISA_KAY)
+	else:
+		_isa_ort = Vector3.INF
+	_isa = _isa.lerp(h, 1.0 - exp(-dt / 0.07))
+	if h == Vector3.ZERO and _isa.length() < 0.0003:
+		_isa = Vector3.ZERO
+	return _isa
+
+
 func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 	if _durus_v.is_empty():
 		var r := RandomNumberGenerator.new()
@@ -16857,8 +16961,9 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 	_durus_a = move_toward(_durus_a, 1.0 if dur else 0.0, dt / 0.4)
 	var x := clampf(sin(TAU * _durus_t / float(_durus_v[0]) + float(_durus_v[1])) * 1.8, -1.0, 1.0)
 	_durus_u = sin(x * PI * 0.5) * smoothstep(0.0, 1.0, _durus_a)
+	var isa := _is_agirlik(dt, dur)
 	for s in 2:
-		_ga.diz_h[s] = lerpf(DIZ_GEVSEK + float(_durus_v[2]), DIZ_TASI, (1.0 + (_durus_u if s == 0 else -_durus_u)) * 0.5)
+		_ga.diz_h[s] = maxf(0.05, lerpf(DIZ_GEVSEK + float(_durus_v[2]), DIZ_TASI, (1.0 + (_durus_u if s == 0 else -_durus_u)) * 0.5) + isa.y)
 	var sol := 0.0
 	for z: Dictionary in _zincir:
 		if z["tur"] == "bacak" and z["yan"] == "l":
@@ -16905,8 +17010,8 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 		if absf(_adim_yuk) < 0.0005 and yuk == 0.0:
 			_adim_yuk = 0.0
 	model.position.x = x0 + sol * _durus_u * DURUS_SAL * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01) \
-			+ _adim_yuk / maxf(rig.body.global_basis.get_scale().x, 0.01) + yuk_yer.x
-	model.position.z = z0 + yuk_yer.z
+			+ _adim_yuk / maxf(rig.body.global_basis.get_scale().x, 0.01) + yuk_yer.x + isa.x
+	model.position.z = z0 + yuk_yer.z + isa.z
 	var g2 := skel.global_transform
 	_durus_w = rig.body.global_basis * Vector3(model.position.x - x0, 0.0, model.position.z - z0)
 	return g2
@@ -16914,6 +17019,10 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 
 ## Duruştaki ayak evi: dinlenme pozunun ayağı (yanı ve açıklığı sınırlı), kalçanın biraz gerisinde; bir kez hesaplanır
 func _durus_ev(z: Dictionary, s: int) -> Array:
+	var isd: bool = _isagir43 and rig.activity in ISA_ADIM
+	if isd != _isa_adim:
+		_isa_adim = isd
+		_durus_oz.clear()
 	if _durus_oz.has(s):
 		return _durus_oz[s]
 	var sc := maxf(_dunya_olcek(), 0.01)
@@ -16938,6 +17047,9 @@ func _durus_ev(z: Dictionary, s: int) -> Array:
 	var a: Vector3 = ay[s]
 	var y_ := clampf((a - orta).dot(yan) * isr, DURUS_YAN_AZ / sc, DURUS_YAN_EN / sc) * isr
 	var o_ := clampf((a - orta).dot(on) - ort_on + isr * float(_durus_v[3]) / sc, -DURUS_FARK / sc, DURUS_FARK / sc) - DURUS_ON / sc
+	if isd:
+		o_ -= isr * ISA_ACIK / sc      # sağ elle çalışan: sol ayak önde, sağ ayak (s 0: vuran elin yanı) geride
+		y_ += isr * 0.02 / sc
 	var yer := Vector3(orta.x, a.y, orta.z) + yan * y_ + on * o_
 	# Ayak ucunun açıklığı: dinlenmedeki yön (bilek -> parmak kökü), dışa en çok DURUS_ACIK
 	var qf := Quaternion((_grest[kk[s][2]] as Transform3D).basis.orthonormalized())

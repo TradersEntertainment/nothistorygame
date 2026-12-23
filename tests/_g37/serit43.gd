@@ -46,6 +46,7 @@ func _ready() -> void:
 		add_child(s)
 		var x := (i - (ms.size() - 1) * 0.5) * 3.0
 		s.position = Vector3(x, 0, 0)
+		s.rotation.y = deg_to_rad(float(_arg.get("bak", 0.0)))      # eğimli zeminde bakış yönü
 		if str(_arg["kip"]) == "devriye":
 			s.rotation.y = PI * 0.5
 		if str(_arg.get("silah", "")) != "" and s.has_method("equip"):
@@ -296,6 +297,8 @@ func _process(dt: float) -> void:
 						var iy: Node3D = WallFight.is_yeri(al)
 						add_child(iy)
 						iy.transform = s.transform
+						for c: Node3D in iy.get_children():
+							c.position.y += _y((iy.transform * Vector3(c.position.x, 0, c.position.z)).z) - iy.position.y
 						s.call("is_hedefi", s.global_transform * WallFight.is_ustu(iy))
 				"egil":
 					_egil(e, s)
@@ -430,7 +433,7 @@ func _olc(e: Dictionary, dt: float) -> void:
 			(e.get_or_add("agr", []) as Array).append(Vector2(kl.x - hb.x - ko.x, kl.z - hb.z - ko.z).length() * 100.0)
 			var bz: Vector3 = g.rig.body.global_basis.z
 			e["geri"] = minf(float(e.get("geri", 99.0)), (kl - hb - ko).dot(Vector3(bz.x, 0.0, bz.z).normalized()) * 100.0)
-	if str(_arg["kip"]) == "calis" and str(_arg.get("iz", "")) == str(e["ad"]):
+	if str(_arg["kip"]) in ["calis", "dur"] and str(_arg.get("iz", "")) == str(e["ad"]):
 		var kl3: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hip")).origin - (e["k"] as Node3D).global_position
 		var el3: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("R_Hand")).origin - (e["k"] as Node3D).global_position
 		var dz := []
@@ -439,7 +442,11 @@ func _olc(e: Dictionary, dt: float) -> void:
 			var b3 := sk.get_bone_global_pose(sk.find_bone(y3 + "Calf")).origin
 			var c3 := sk.get_bone_global_pose(sk.find_bone(y3 + "Foot")).origin
 			dz.append(snappedf(rad_to_deg((b3 - a3).angle_to(c3 - b3)), 0.1))
-		print("CAL43 t=%.3f kalca=%s el=%s diz=%s neden=%s kip=%d w2=%.2f egim=%.2f" % [_t, str((kl3 * 100.0).snapped(Vector3.ONE * 0.1)), str((el3 * 100.0).snapped(Vector3.ONE * 0.1)), str(dz), g._bacak_neden, ga.kip, g._w2, g.rig.body.rotation.x])
+		var ta := []
+		for y4: String in ["R_", "L_"]:
+			ta.append((sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y4 + "Thigh")).origin * 100.0).snapped(Vector3.ONE * 0.1))
+			ta.append((sk.global_transform * sk.get_bone_global_pose(sk.find_bone(y4 + "Foot")).origin * 100.0).snapped(Vector3.ONE * 0.1))
+		print("CAL43 t=%.3f kalca=%s el=%s diz=%s neden=%s kip=%d w2=%.2f egim=%.2f diz_h=%s pel=%.3f dpel=%s kemik=%s hedef=%s boy=%s" % [_t, str((kl3 * 100.0).snapped(Vector3.ONE * 0.1)), str((el3 * 100.0).snapped(Vector3.ONE * 0.1)), str(dz), g._bacak_neden, ga.kip, g._w2, g.rig.body.rotation.x, ga.diz_h, ga.pel, ga.dbg_pel, ta, [(ga.hedef_w(0) * 100.0).snapped(Vector3.ONE * 0.1), (ga.hedef_w(1) * 100.0).snapped(Vector3.ONE * 0.1)], ga.boy])
 	# Parmak ucunda asılı kalma: yere değen TEK ayağın topuğu > 5 cm kalkık ve kalça bileği daha 8 cm geçmemiş (sn);
 	# iki topuk birden kalkık: bir ayak yerde, ikisinin de topuğu > 5 cm ve öbürünün ucu < 5 cm (sn)
 	var tp: Array = [ga.taban_dunya(0), ga.taban_dunya(1)]
