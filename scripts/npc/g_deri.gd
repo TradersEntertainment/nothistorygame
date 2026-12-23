@@ -2318,10 +2318,9 @@ func _en_uygula(v: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Ar
 
 ## G38 KOL BAŞI (GOZ_43_1 md. 8: Nihat "omuz başında sivri kumaş çıkıntısı"; model kusuru, kodda). T duruşunda kol başının üstündeki
 ## dikiş büzgüsü bir köşe halkasıdır; kol aşağı inince halka eklemin çevresinde dışa döner ve omuz çizgisinde sivri bir basamak
-## kalır. Eklemin çevresinde (OMUZ_R) köşe yerleri ve kemik ağırlıkları komşularıyla yumuşatılır (kaynaşık köşelerle: dikiş
+## kalır. Eklemin çevresinde (modele göre yarıçap) köşe yerleri ve kemik ağırlıkları komşularıyla yumuşatılır (kaynaşık köşelerle: dikiş
 ## açılmaz), normaller yeniden kurulur. Çevrimdışı ölçümle kusurlu çıkan modeller. GDERI_OMUZYUM0=1: eskisi
-const OMUZ_YUM := ["nihat2", "nihat", "theodoros", "hamal"]
-const OMUZ_R := 0.095         # boya oran
+const OMUZ_YUM := {"nihat2": 0.095, "nihat": 0.095, "theodoros": 0.095, "hamal": 0.095, "hikmet": 0.095, "buro_riza": 0.14}      # yarıçap / boy
 static var OMUZ_YUM_ACIK := not OS.has_environment("GDERI_OMUZYUM0")
 
 func omuz_yum() -> bool:
@@ -2331,7 +2330,7 @@ func omuz_yum() -> bool:
 func _omuz_yumusat(v: PackedVector3Array, nrm: PackedVector3Array, idx: PackedInt32Array, bo: PackedInt32Array, we: PackedFloat32Array,
 		bpv: int, m: Transform3D) -> void:
 	var boy: float = float(model_olcu(skel, ad)["bas"]) / 0.86
-	var r := OMUZ_R * boy
+	var r := float(OMUZ_YUM[ad]) * boy
 	var mr := []
 	for yan in ["L_", "R_"]:
 		var a := skel.get_bone_global_rest(skel.find_bone(yan + "Upperarm")).origin

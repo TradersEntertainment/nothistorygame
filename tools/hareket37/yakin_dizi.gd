@@ -612,6 +612,11 @@ func _yerlestir_hepsi() -> void:
 		if ofs == Vector3.INF and eski == null:
 			ofs = Vector3(0.8, 0.3, 1.7)
 		var aci := str(s[0])
+		# G38: on34 ve yan kadrajı kalçada kesiyordu, boşta ve yürürken eller görünmüyordu: %22 uzak, 13 cm aşağı (baş ve diz
+		# arası). DIZI_ELLER0=1: eskisi
+		var eller := aci in ["on34", "yan"] and not YakinKare._binici(_hedef) and not OS.has_environment("DIZI_ELLER0")
+		if eller:
+			ofs *= 1.22
 		# Yalnız yön seçimi (kamera yaklaştırılmaz: görünmez çarpışma kutuları da ışını kesiyor, 3'te Müfide'de 0,4 m'ye
 		# inen kamera yalnız göğsü gösterdi). Asıl açı kapalıysa aynası, o da kapalıysa asıl açı kalır ("duvar?" yazılır).
 		if ofs != Vector3.INF:
@@ -635,6 +640,8 @@ func _yerlestir_hepsi() -> void:
 			elif _aci_duvar.get(aci, false):
 				_kam_not.append(aci + ":duvar?")
 		YakinKare._yerlestir(s[2], _hedef, ofs, eski)
+		if eller:
+			(s[2] as Camera3D).global_position.y -= 0.13
 	_ortu_guncelle()
 
 
