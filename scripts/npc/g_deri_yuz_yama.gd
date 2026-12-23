@@ -26,6 +26,12 @@ uniform float uzak = 0.0;
 uniform float gunduz = 0.0;
 uniform vec3 uzak_dudak = vec3(0.96, 0.86, 0.84);
 uniform float ic_isik = 0.72;
+#ifdef IS_PI
+// G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş, dil ve ağız içi de ten gibi aydınlanır (gölge dolgusu, ışığın
+// yumuşak yayılması, ıslak parıltı); kumaş sayılınca gök ışığında gri-mavi kalıyordu
+float yama_ten(vec3 c, bool k) { return is_tenmi(c, k); }
+#define is_tenmi(a, b) max(yama_ten(a, b), ic)
+#endif
 
 void fragment() {
 	// UV2.x: 2 dudak kırmızısı, 1 deri/bıyık, 0 ağız içi; UV2.y: diş payı

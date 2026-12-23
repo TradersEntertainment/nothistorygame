@@ -104,7 +104,7 @@ func _uygula_istek() -> void:
 		var m: Node = doc.generate_scene(st)
 		var yeni := YamaS.dugum(m)
 		var g = y.g
-		var kk: Vector3 = g._kucuk_k()
+		var kk = g._kucuk_k()
 		mi.mesh = YamaS.ag(yeni.mesh, yeni.skin, y.skel, (func(v, bo, we, bone_of, mm): g._kucuk_ag(v, bo, we, bone_of, mm, kk)) if kk.min() < 0.999 else null)
 		var bm := yeni.mesh.surface_get_material(0) as BaseMaterial3D
 		var im := bm.albedo_texture.get_image()
@@ -115,6 +115,7 @@ func _uygula_istek() -> void:
 	for k: String in _o.get("uniform", {}):
 		var v = _o["uniform"][k]
 		mat.set_shader_parameter(k, Vector3(v[0], v[1], v[2]) if v is Array else float(v))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	y._yama_im = -1.0
 	y._son_imza = -1.0
 	var isik = load("res://scripts/level/isik.gd").ornek
@@ -157,11 +158,23 @@ func _replik_cek() -> void:
 	await get_tree().create_timer(0.5).timeout
 	_cek = true
 	Engine.time_scale = HIZ
+	Engine.max_physics_steps_per_frame = 2          # hızlı bekleyişte kalabalığın fizik adımları kareyi 12 kat ağırlaştırıyordu
 	_hud.say(spk, anahtar)
 	var k := 0
 	while _cek and k < 2400:
+		# bölümün kendi repliği açıksa ilerleme tuşuyla geçilir (30 oyun sn'si sırada beklemek yerine)
+		if _hud.line_open and not _basti():
+			if k % 2 == 0:
+				Input.action_press("advance")
+			else:
+				Input.action_release("advance")
 		await get_tree().process_frame
 		k += 1
+		if k % 40 == 0:
+			var yy = _yuzu()
+			print("SUNUCU bekle k=%d acik=%s simdiki=%s ses=%s kaynak=%s an=%s" % [k, _hud.line_open, _hud.simdiki.get("anahtar", "-"), _hud._voice.playing,
+				yy.son_kaynak if yy else "yuz yok", yy._kz_an if yy else "-"])
+	Input.action_release("advance")
 	_ac = false
 	_al = false
 	_cek = false
@@ -182,7 +195,16 @@ func _replik_cek() -> void:
 	var b := FileAccess.open(cikti.path_join("bitti.txt"), FileAccess.WRITE)
 	b.store_string("%d\n" % _say)
 	b.close()
+	if y != null and y._yama != null:
+		var um := y._yama.get_surface_override_material(0) as ShaderMaterial
+		print("SUNUCU deger uzak=%s gunduz=%s uzaklik=%.2f" % [um.get_shader_parameter("uzak"), YamaS.gunduz(y._yama), y._kam_uzak])
 	print("SUNUCU cekim %s kare=%d sn=%.1f" % [cikti.get_file(), _say, (Time.get_ticks_msec() - _t_bas) / 1000.0])
+
+
+## istenen satır ekranda mı
+func _basti() -> bool:
+	var an := str(_hud.simdiki.get("anahtar", ""))
+	return an == anahtar or an.begins_with(anahtar + "_")
 
 
 func _process(_dt: float) -> void:
@@ -199,6 +221,7 @@ func _process(_dt: float) -> void:
 	if not (an == anahtar or an.begins_with(anahtar + "_")) or str(y.son_kaynak) != "ses":
 		return
 	Engine.time_scale = 1.0
+	Engine.max_physics_steps_per_frame = 8
 	if not _ac:
 		_ac = true
 		get_tree().root.disable_3d = false
