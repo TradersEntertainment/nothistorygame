@@ -510,6 +510,10 @@ static func _yan_sur(s: Is) -> void:
 	for yon: float in [-1.0, 1.0]:
 		_ornek_kesim(ek, r, yon * ADIM)
 		_ornek_kule(ek, r, yon * YAKIN_SUR)
+	var r2 := RandomNumberGenerator.new()      # öbür kesimlerin zarı değişmesin
+	r2.seed = 2207
+	_ornek_kesim(ek, r2, 2.0 * ADIM)            # kayıktan bakınca soldaki ilk uzak kesim bulanık bir perde gibi duruyordu
+	_ornek_kule(ek, r2, YAKIN_SUR + ADIM)
 	var g: Node3D = AILE.kur(s.kok, L, Vector3(0, 0, SUR_Z))
 	g.name = "YanSur"
 	# ötesi: uzak modüller (120 m'ye kadar k1, sonra k2)
@@ -571,7 +575,7 @@ static func _yan_sur(s: Is) -> void:
 		uc.call("UzakKuleDip", Transform3D(Basis(Vector3.UP, don), Vector3(cx, 0, SUR_Z)), ton)
 	for q: Array in [[1.0, 1560.0], [-1.0, 126.0]]:
 		var yon: float = q[0]
-		var t := YAKIN_SUR
+		var t := YAKIN_SUR + (ADIM if yon > 0.0 else 0.0)
 		while t < float(q[1]):
 			var t2 := t + ADIM
 			var ton := 1.0 + r.randf_range(-0.04, 0.04)
