@@ -4,13 +4,18 @@
 
 namespace hiz {
 
+_FORCE_INLINE_ void dz_koy(Variant *h, const Variant &x) { vy_v(*h, x); }
+_FORCE_INLINE_ void dz_koy(Variant *h, Variant &&x) { // yeni dizinin boş gözüne: geçicinin içeriği taşınır
+	std::memcpy(static_cast<void *>(h), &x, sizeof(Variant));
+	*reinterpret_cast<int32_t *>(&x) = Variant::NIL;
+}
 template <class... A>
-_FORCE_INLINE_ Array dz(const A &...a) {
+_FORCE_INLINE_ Array dz(A &&...a) {
 	Array r;
 	if constexpr (sizeof...(A) > 0) {
 		r.resize(sizeof...(A));
-		int64_t i = 0;
-		((dz_yaz(r, i++) = a), ...);
+		Variant *d = dz_veri(r);
+		(dz_koy(d++, std::forward<A>(a)), ...);
 	}
 	return r;
 }

@@ -83,7 +83,48 @@ N yukle_kaynak(const String &yol) {
 	return r.p;
 }
 
+// Sözlük ve dize yerleşimi: kendi bakışımız motorunkiyle her boyda aynı mı
+static bool sina_dustu(int n) {
+	UtilityFunctions::push_warning("HIZ yerel: yerleşim sınaması " + String::num_int64(n));
+	return false;
+}
+#define SINA(n) sina_dustu(n)
+static bool sozluk_sina() {
+	String a("isik"), b = String("isi") + String("k"), c("isil"), e;
+	if (str_n(a) != 5 || !str_es(a, b) || str_es(a, c) || !str_es(e, String("")) || str_es(a, e)) return SINA(1);
+	if (!sn_es(StringName("hiz_x"), StringName(String("hiz_") + "x")) || sn_es(StringName("hiz_x"), StringName("hiz_y"))) return SINA(2);
+	Dictionary bosz;
+	// ilk bakış öncesi: başlık alanları anlamlı mı (yanlış yerleşimde işaretçi izlenmez)
+	if (sz_p(bosz)->n != 0 || sz_p(bosz)->salt != nullptr || sz_bul(bosz, (int64_t)1)) return SINA(3);
+	Dictionary d;
+	d[String("a")] = (int64_t)41;
+	if (sz_p(d)->n != 1 || sz_p(d)->kap >= HASH_TABLE_SIZE_MAX || !sz_p(d)->el || !sz_p(d)->hs || sz_p(d)->bas != sz_p(d)->son) return SINA(4);
+	if (vt(sz_p(d)->bas->k) != Variant::STRING || vt(sz_p(d)->bas->v) != Variant::INT || Al<int64_t>::al(sz_p(d)->bas->v) != 41) return SINA(5);
+	for (int64_t i = 0; i < 700; i++) {
+		d[i * i - 300] = i;
+		d[String("k") + String::num_int64(i)] = -i;
+		d[StringName(String("s") + String::num_int64(i))] = i * 2;
+		d[Vector3(i, 1, 2)] = i * 3;
+		if (i % 50 && i > 5) continue;
+		if ((int64_t)sz_p(d)->n != d.size()) return SINA(6);
+		for (int64_t j = 0; j <= i; j++) {
+			Variant *x = sz_bul(d, j * j - 300), *y = sz_bul(d, V(String("k") + String::num_int64(j))), *z = sz_bul(d, V(StringName(String("s") + String::num_int64(j))));
+			Variant *w = sz_bul(d, V(Vector3(j, 1, 2))), *q = sz_bul(d, V(StringName(String("k") + String::num_int64(j)))); // ad ↔ dize aynı anahtar
+			if (!x || !y || !z || !w || q != y) return SINA(7);
+			if (Al<int64_t>::al(*x) != j || Al<int64_t>::al(*y) != -j || Al<int64_t>::al(*z) != j * 2 || Al<int64_t>::al(*w) != j * 3) return SINA(8);
+			if (sz_bul(d, -(j + 1000)) || sz_bul(d, V(String("yok") + String::num_int64(j)))) return SINA(9);
+		}
+	}
+	sz_yaz(d, (int64_t)-300, 2.5);
+	sz_yaz(d, (int64_t)-77777, String("yeni"));
+	if ((double)d[-300] != 2.5 || (String)d[-77777] != String("yeni")) return SINA(10);
+	Dictionary o = d.duplicate(false);
+	o.make_read_only();
+	return sz_p(o)->salt != nullptr && sz_bul(o, (int64_t)-300) != nullptr;
+}
+
 bool duzen_sina() {
+	if (!sozluk_sina()) return false;
 	Variant a(1.5), b(Vector3(1, 2, 3)), c((int64_t)7), d(true), q(Quaternion(0.1f, 0.2f, 0.3f, 0.4f));
 	if (vt(a) != Variant::FLOAT || *(double *)vd(a) != 1.5) return false;
 	if (vt(b) != Variant::VECTOR3 || *(Vector3 *)vd(b) != Vector3(1, 2, 3)) return false;

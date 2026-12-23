@@ -25,11 +25,11 @@ class Olmaz(Exception):
 
 
 class X:
-    """derlenmiş ifade: c kod, t tür, s saf (yan etkisiz), k sabit (derleme anında)"""
-    __slots__ = ("c", "t", "s", "k")
+    """derlenmiş ifade: c kod, t tür, s saf (yan etkisiz), k sabit (derleme anında), g: türü bilinen yere doğrudan üreten işlev"""
+    __slots__ = ("c", "t", "s", "k", "g")
 
-    def __init__(self, c, t, s=True, k=False):
-        self.c, self.t, self.s, self.k = c, t, s, k
+    def __init__(self, c, t, s=True, k=False, g=None):
+        self.c, self.t, self.s, self.k, self.g = c, t, s, k, g
 
 
 DEGER = {"Vector2", "Vector2i", "Vector3", "Vector3i", "Vector4", "Vector4i", "Quaternion", "Basis", "Transform3D", "Transform2D", "AABB", "Plane",
@@ -160,6 +160,8 @@ class Betik:
         self.d = ayristir.dosya(os.path.join(KOK, yol[6:]))
         self.ad = cad(os.path.basename(yol)[:-3])
         self.no = 0
+        self.erisimli = set(re.findall(r"^(?:@\w+(?:\([^)]*\))?\s*)*(?:static\s+)?var\s+(\w+)[^\n#]*:\s*(?:#[^\n]*)?\n\t+(?:set|get)\b",
+                                       open(os.path.join(KOK, yol[6:]), encoding="utf-8").read(), re.M))
         self.kul_uye, self.kul_st, self.kul_sb = {}, {}, {}      # ad -> tür
         e = self.d["extends"]
         self.ust = None
@@ -205,6 +207,7 @@ class Ana:
                         self.siniflar[m.group(1)] = "res://" + os.path.relpath(y, KOK).replace(os.sep, "/")
         self.liste = liste                  # {yol: [işlev...]}
         self.sn, self.vk, self.sk, self.mb, self.tk = {}, {}, {}, {}, {}
+        self.da, self.gy = {}, {}      # bir kez kurulan sabit diziler; adı belli get() → betiklerdeki yeri
         self.kul_metot = {}                 # sınama: (tür, metot, argtürleri)
         self.csabit = {}                    # (betik adı, ad) -> tür (çalışma anında yüklenen)
         self.gerekce, self.geri = {}, {}
@@ -307,6 +310,8 @@ class Ana:
         return s[0]
 
     def uye_turu(self, b, ad):
+        if ad in b.erisimli:
+            raise Olmaz("get/set'li üye " + ad)
         """üye/durağan değişkenin türü"""
         if ad in b.uye_tur:
             return b.uye_tur[ad]
@@ -361,6 +366,9 @@ class Ana:
         f, c = x.t, x.c
         if f == t or (f.startswith("Array") and t == "Array"):
             return c
+        if x.g and f == "Variant" and (t in SAYI or t in DEGER or t in PACKED or t in ("String", "StringName", "Array", "Dictionary") or t.startswith("Array[")
+                                       or t[:2] == "o:" and self.ct(t) == "N"):
+            return x.g(t)
         if f == "void":
             raise Olmaz("void değer kullanılıyor")
         if t.startswith("Array["):
@@ -545,7 +553,7 @@ class Islev:
                 return X(c, u, x.s)
             raise Olmaz("%s.%s" % (t, ad))
         if t == "Dictionary":
-            return X("(%s).get(%s, Variant())" % (x.c, a.VK("String", ad)), "Variant", x.s)
+            return self.sozluk_al(x, X(a.SK(ad), "String", True, True))
         if t == "Variant":
             return X("dal(%s, %s)" % (x.c, a.SN(ad)), "Variant", x.s)
         raise Olmaz("%s.%s" % (t, ad))
@@ -703,6 +711,73 @@ class Islev:
             return self.a.VK("String" if m.group(1) == "sk" else "StringName", d)
         return self.a.cev(x, "Variant")
 
+    @staticmethod
+    def sanah(c):
+        """sözlük anahtarı kodu: sabitse hazır karmasıyla"""
+        m = re.fullmatch(r"vk\[(\d+)\]", c)
+        return "%s, vkh[%s]" % (c, m.group(1)) if m else c
+
+    def sozluk_al(self, x, i, d=None):
+        """x.get(i, d) / x[i]: motora gitmeden; varsayılan yalnız gerekince kurulur"""
+        a = self.a
+        if d is not None and d.t == "null":
+            d = None
+        arg = [x, i] + ([d] if d is not None else [])
+
+        def cv(t):
+            def f(z):
+                if z is x:
+                    return z.c
+                if z is i:
+                    return "(int64_t)(%s)" % z.c if z.t == "int" else self.vk(z)
+                return a.cev(z, t) if t != "Variant" else self.vk(z)
+            return f
+
+        def uret(t):
+            ct = a.ct(t)
+
+            def kur(c):
+                v = c[2] if d is not None else ("Variant()" if t == "Variant" else a.cev(X("Variant()", "Variant"), t))
+                al = "*p_" if t == "Variant" else a.cev(X("(*p_)", "Variant"), t)
+                return "[&]() -> %s { const Dictionary &d_ = %s; if (const Variant *p_ = sz_bul(d_, %s)) return %s; return %s; }()" % (ct, c[0], self.sanah(c[1]), al, v)
+            return self.sirala(arg, kur, t, cv(t), saf=True).c
+        r = self.sirala(arg, lambda c: "", "Variant", cv("Variant"), saf=True)
+        return X(uret("Variant"), "Variant", r.s, False, uret)
+
+    def sozluk_var(self, x, i):
+        return self.sirala([x, i], lambda c: "(sz_bul(%s, %s) != nullptr)" % (c[0], self.sanah(c[1])), "bool",
+                           lambda z: z.c if z is x else ("(int64_t)(%s)" % z.c if z.t == "int" else self.vk(z)), saf=True)
+
+    def icinde(self, x, l):
+        """x in [sabitler]"""
+        a = self.a
+        if x.t in ("String", "StringName") and all(z.t in ("String", "StringName") for z in l):
+            ds = []
+            for z in l:
+                m = re.fullmatch(r"(sk|sn)\[(\d+)\]", z.c)
+                ds.append(list(a.sk if m.group(1) == "sk" else a.sn)[int(m.group(2))])
+            f, h = ("str_es", a.SK) if x.t == "String" else ("sn_es", a.SN)
+            return X("[&]{ const auto &x_ = %s; return %s; }()" % (x.c, " || ".join("%s(x_, %s)" % (f, h(d)) for d in ds)), "bool", x.s)
+        if x.t == "int" and all(z.t == "int" for z in l):
+            return X("[&]{ int64_t x_ = %s; return %s; }()" % (x.c, " || ".join("x_ == %s" % z.c for z in l)), "bool", x.s)
+        return X("dz_var(%s, %s)" % (self.sabit_dizi(l), self.vk(x)), "bool", x.s)
+
+    def sabit_dizi(self, l):
+        """bir kez kurulan, yalnız okunan dizi"""
+        return self.sabit_dizi_kod("dz(%s)" % ", ".join(self.vk(z) for z in l))
+
+    def sabit_dizi_kod(self, c):
+        return "da[%d]" % self.a.da.setdefault(c, len(self.a.da))
+
+    def sabit_ogeler(self, e):
+        """hepsi sabit dizi yazımı ise öğeleri, değilse None"""
+        if e["k"] == "par":
+            return self.sabit_ogeler(e["a"])
+        if e["k"] != "dizi" or not e["e"]:
+            return None
+        l = [self.ifade(z) for z in e["e"]]
+        return l if all(z.k and (z.t in SAYI or re.fullmatch(r"s[kn]\[\d+\]", z.c)) for z in l) else None
+
     def sirala(self, arg, kur, tur, cev=None, saf=None):
         """GDScript işlenenleri soldan sağa hesaplar; C++'ta sıra belirsiz: yan etkili işlenen varsa sırayla geçicilere"""
         cev = cev or (lambda x: x.c)
@@ -807,12 +882,16 @@ class Islev:
         return X(self.a.cev(x, t), t, x.s)
 
     def e_ic(self, e):
-        x, y = self.ifade(e["a"]), self.ifade(e["b"])
+        x, l = self.ifade(e["a"]), self.sabit_ogeler(e["b"])
+        if l:
+            return self.icinde(x, l)
+        y = self.ifade(e["b"])
         t = y.t
         if t.startswith("Array"):
-            return self.sirala([x, y], lambda c: "(%s).has(%s)" % (c[1], c[0]), "bool", lambda z: self.vk(z) if z is x else z.c)
+            return self.sirala([x, y], lambda c: "dz_var(%s, %s)" % (c[1], c[0]), "bool", lambda z: self.vk(z) if z is x else z.c)
         if t == "Dictionary":
-            return self.sirala([x, y], lambda c: "(%s).has(%s)" % (c[1], c[0]), "bool", lambda z: self.vk(z) if z is x else z.c)
+            return self.sirala([x, y], lambda c: "(sz_bul(%s, %s) != nullptr)" % (c[1], self.sanah(c[0])), "bool",
+                               lambda z: ("(int64_t)(%s)" % z.c if z.t == "int" else self.vk(z)) if z is x else z.c)
         if t == "String":
             return self.sirala([x, y], lambda c: "((%s).find(%s) >= 0)" % (c[1], c[0]), "bool", lambda z: self.a.cev(z, "String"))
         return self.sirala([x, y], lambda c: "dogru(islem(%d, %s, %s))" % (OPNO["ic"], c[0], c[1]), "bool", lambda z: self.a.cev(z, "Variant"))
@@ -870,13 +949,23 @@ class Islev:
             if op == "+":
                 return self.sirala([x, y], lambda c: "(%s + %s)" % (c[0], c[1]), "String", lambda z: a.cev(z, "String"))
             if kars:
-                if op in ("==", "!=") and x.t != y.t and "StringName" in (x.t, y.t) and (x.k or y.k):
-                    return self.sirala([x, y], lambda c: "(%s %s %s)" % (c[0], op, c[1]), "bool", lambda z: a.cev(z, "StringName"))
-                tt = "StringName" if x.t == y.t == "StringName" and op in ("==", "!=") else "String"
+                if op in ("==", "!=") and "NodePath" not in (x.t, y.t):
+                    tt = "StringName" if x.t == y.t == "StringName" or x.t == "StringName" and y.k or y.t == "StringName" and x.k else "String"
+
+                    def dz(z):
+                        m = re.fullmatch(r"(sk|sn)\[(\d+)\]", z.c)
+                        if m:
+                            d = list(a.sk if m.group(1) == "sk" else a.sn)[int(m.group(2))]
+                            return a.SN(d) if tt == "StringName" else a.SK(d)
+                        return a.cev(z, tt)
+                    return self.sirala([x, y], lambda c: "%s%s(%s, %s)" % ("!" if op == "!=" else "", "sn_es" if tt == "StringName" else "str_es", c[0], c[1]), "bool", dz)
+                tt = "String"
                 return self.sirala([x, y], lambda c: "(%s %s %s)" % (c[0], op, c[1]), "bool", lambda z: a.cev(z, tt))
         if x.t == "String" and op == "%":
             return self.sirala([x, y], lambda c: "bicim(%s, %s)" % (c[0], c[1]), "String", lambda z: z.c if z is x else a.cev(z, "Variant"))
         if x.t == "Variant" or y.t == "Variant":
+            if op in ("==", "!="):
+                return self.sirala([x, y], lambda c: "%ses_v(%s, %s)" % ("!" if op == "!=" else "", c[0], c[1]), "bool", self.vk)
             if kars:
                 return self.sirala([x, y], lambda c: "dogru(islem(%d, %s, %s))" % (OPNO[op], c[0], c[1]), "bool", self.vk)
             return self.sirala([x, y], lambda c: "islem(%d, %s, %s)" % (OPNO[op], c[0], c[1]), "Variant", self.vk)
@@ -915,7 +1004,7 @@ class Islev:
                 r.c = "Variant(%s)" % r.c
             return X(a.cev(r, et), et, r.s) if et != "Variant" else r
         if t == "Dictionary":
-            return self.sirala([x, i], lambda c: "(%s).get(%s, Variant())" % (c[0], c[1]), "Variant", lambda z: z.c if z is x else self.vk(z))
+            return self.sozluk_al(x, i)
         if t in PACKED:
             et = PACKED[t]
             return self.sirala([x, i], lambda c: "(%s)pa_oku(%s, %s)" % (a.ct(et), c[0], c[1]), et, lambda z: z.c if z is x else a.cev(z, "int"))
@@ -1083,6 +1172,9 @@ class Islev:
                                    lambda z: a.cev(z, "o:Object") if z is x else self.vk(z), saf=False)
             raise Olmaz("%s.%s motor işlevi yok" % (s, ad))
         if m["is_vararg"] or ad in ("get", "set", "call", "callv", "set_deferred", "connect", "disconnect", "is_connected", "get_indexed", "set_indexed"):
+            if ad == "get" and len(arg) == 1 and arg[0].k and arg[0].t in ("String", "StringName"):
+                n = a.gy.setdefault(re.fullmatch(r"sn\[(\d+)\]", a.cev(arg[0], "StringName")).group(0), len(a.gy))
+                return X("nesne_uye_k(%s, %s, gy[%d])" % (a.cev(x, "o:Object"), a.cev(arg[0], "StringName"), n), "Variant", x.s)
             if ad == "get" and len(arg) == 1:
                 return self.sirala([x] + arg, lambda c: "nesne_uye(%s, %s)" % (c[0], c[1]), "Variant", lambda z: a.cev(z, "o:Object") if z is x else a.cev(z, "StringName"))
             if ad in ("get", "call", "callv", "set", "emit_signal", "call_deferred", "set_deferred"):
@@ -1107,6 +1199,8 @@ class Islev:
                 return a.cev(z, "o:Object") if a.ct(z.t) != "N" else z.c
             c = a.cev(z, tt[id(z)])
             ct = a.ct(tt[id(z)])
+            if re.fullmatch(r"s[kn]\[\d+\]", c):
+                return c
             return "(%s)(%s)" % (ct, c) if ct in ("bool", "int64_t", "double", "N") else ("%s(%s)" % (ct, c) if z.t != tt[id(z)] else c)
         if durgan:
             y = self.sirala(arg, lambda c: "cgs<%s>(%s%s)" % (a.ct(rt), mb, "".join(", " + z for z in c)), rt, cv, saf=saf)
@@ -1232,11 +1326,15 @@ class Islev:
         if ad in ("is_nan", "is_inf", "is_finite", "is_zero_approx", "is_equal_approx"):
             f = {"is_nan": "std::isnan", "is_inf": "std::isinf", "is_finite": "std::isfinite", "is_zero_approx": "Math::is_zero_approx", "is_equal_approx": "Math::is_equal_approx"}[ad]
             return self.sirala(arg, lambda c: "%s(%s)" % (f, ", ".join(c)), "bool", fl)
-        if ad in ("wrapf", "lerp_angle", "inverse_lerp", "remap", "snappedf", "angle_difference", "rotate_toward", "ease", "pingpong", "db_to_linear", "linear_to_db",
+        if ad in ("wrapf", "inverse_lerp", "remap", "snappedf", "rotate_toward", "ease", "pingpong", "db_to_linear", "linear_to_db",
                   "randf", "randf_range", "randfn"):
             return self.sirala(arg, lambda c: "UtilityFunctions::%s(%s)" % (ad, ", ".join(c)), "float", fl, saf=not ad.startswith("rand"))
+        if ad in ("lerp_angle", "angle_difference"):
+            return self.sirala(arg, lambda c: "%s(%s)" % ("aci_ara_" if ad == "lerp_angle" else "aci_fark_", ", ".join(c)), "float", fl)
         if ad in ("wrapi", "randi", "randi_range", "snappedi", "nearest_po2"):
             return self.sirala(arg, lambda c: "(int64_t)UtilityFunctions::%s(%s)" % (ad, ", ".join(c)), "int", it, saf=not ad.startswith("rand"))
+        if ad == "str" and n == 1:
+            return X("str_(%s)" % a.cev(arg[0], "Variant"), "String", arg[0].s)
         if ad == "str":
             return self.sirala(arg, lambda c: "UtilityFunctions::str(%s)" % ", ".join(c), "String", lambda z: a.cev(z, "Variant"))
         if ad in ("print", "printerr", "push_warning", "push_error", "printt", "prints"):
@@ -1293,6 +1391,12 @@ class Islev:
                 return X("(%s).n()" % x.c, "int", x.s)
             if ad == "is_empty":
                 return X("((%s).n() == 0)" % x.c, "bool", x.s)
+        if t == "Dictionary" and ad == "get":
+            return self.sozluk_al(x, arg[0], arg[1] if len(arg) > 1 else None)
+        if t == "Dictionary" and ad == "has":
+            return self.sozluk_var(x, arg[0])
+        if x.t == "Array" and ad == "has":
+            return self.sirala([x] + arg, lambda c: "dz_var(%s, %s)" % (c[0], c[1]), "bool", lambda z: z.c if z is x else self.vk(z), saf=True)
         for p, z in zip(par, arg):
             if p["type"] == "Callable":
                 raise Olmaz("%s.%s(Callable)" % (t, ad))
@@ -1346,6 +1450,13 @@ class Islev:
         return y
 
     # --- atama ---
+    def sozluk_yaz(self, x, i, v):
+        g = self.yeni("v")
+        d = v.t in SAYI or v.t in DEGER or v.t in ("String", "StringName", "Array", "Dictionary") or v.t.startswith("Array[")
+        k = "(int64_t)(%s)" % i.c if i.t == "int" else self.sanah(self.vk(i))
+        return "{ %s %s = %s; %s s_ = %s; sz_yaz(s_, %s, %s); }" % (self.a.ct(v.t) if d else "Variant", g, v.c if d else self.a.cev(v, "Variant"),
+                                                                  "const Dictionary &" if i.s and x.s else "Dictionary", x.c, k, g)
+
     def yaz(self, h, v):
         """h = v; v: X (tek kez kullanılır). Dönüş: deyim"""
         a = self.a
@@ -1385,7 +1496,7 @@ class Islev:
                         ic = " if (vt(%s) != 24) { %s }" % (g, self.yaz(h["a"], X(g, "Variant")))
                     return "{ Variant %s = %s; Variant %s = %s; dyaz(%s, %s, %s);%s }" % (gv, a.cev(v, "Variant"), g, x.c, g, a.SN(h["ad"]), gv, ic)
                 if x.t == "Dictionary":
-                    return "{ Variant v_ = %s; Dictionary s_ = %s; s_[%s] = v_; }" % (a.cev(v, "Variant"), x.c, a.VK("String", h["ad"]))
+                    return self.sozluk_yaz(x, X(a.SK(h["ad"]), "String", True, True), v)
                 return self.yaz_uye(x, h["ad"], v)
             raise Olmaz("atama hedefi")
         if k == "dizin":
@@ -1400,7 +1511,7 @@ class Islev:
                     c = a.cev(v, "Variant")
                 return "{ auto %s = %s; vy(dz_yaz(%s, %s), %s); }" % (gv, c, x.c, a.cev(i, "int"), gv)
             if t == "Dictionary":
-                return "{ Variant %s = %s; Dictionary s_ = %s; s_[%s] = %s; }" % (gv, a.cev(v, "Variant"), x.c, self.vk(i), gv)
+                return self.sozluk_yaz(x, i, v)
             if t in PACKED:
                 return "{ auto %s = %s; pa_yaz(%s, %s, %s); }" % (gv, a.cev(v, PACKED[t]), x.c, a.cev(i, "int"), gv)
             if t in ("Vector3", "Vector2"):
@@ -1641,7 +1752,10 @@ class Islev:
             if e["k"] == "cagri" and e["f"]["k"] == "ad" and e["f"]["ad"] == "range" and not self.b.sinifi("func", "range")[1]:
                 ar = [self.ifade(x) for x in e["arg"]]
             else:
-                x = self.ifade(e)
+                l = self.sabit_ogeler(e)
+                x = X(self.sabit_dizi(l), "Array") if l else self.ifade(e)
+                if x.t.startswith("Array") and re.fullmatch(r"\(cs_\w+->\w+ \+ cs_\w+->\w+\)", x.c):      # iki sabit dizinin toplamı
+                    x = X(self.sabit_dizi_kod(x.c), x.t)
                 if x.t == "int":
                     ar = [x]
             if ar is not None:
@@ -1661,8 +1775,8 @@ class Islev:
                 vt = a.tur(s["tur"], self.b) if s["tur"] else et
                 n = self.tanimla(s["ad"], vt)
                 g = self.blok(s["g"], d + 1)
-                return "{ Array k%s = %s; for (int64_t %s = 0; %s < dz_n(k%s); %s++) {\n%s%s %s = %s;\n%s\n%s} }" % (
-                    i, x.c, i, i, i, i, ic, a.ct(vt), n, a.cev(X("dz_oku(k%s, %s)" % (i, i), "Variant"), vt), g, CIKIS * d)
+                return "{ const Array %sk%s = %s; for (int64_t %s = 0; %s < dz_n(k%s); %s++) {\n%s%s %s = %s;\n%s\n%s} }" % (
+                    "&" if x.c.startswith("da[") else "", i, x.c, i, i, i, i, ic, a.ct(vt), n, a.cev(X("dz_oku(k%s, %s)" % (i, i), "Variant"), vt), g, CIKIS * d)
             if t == "Dictionary":
                 vt = a.tur(s["tur"], self.b) if s["tur"] else "Variant"
                 n = self.tanimla(s["ad"], vt)
@@ -1778,7 +1892,7 @@ def ayna_kodu(a, b, sm):
 def uret(a, giris, cik, ayrinti):
     # sabit noktaya dek: çevrilemeyen işlev geri çağrıya düşer, onu çağıranlar yeniden derlenir
     while True:
-        a.sn.clear(), a.sk.clear(), a.vk.clear(), a.mb.clear(), a.tk.clear(), a.geri.clear(), a.csabit.clear()
+        a.sn.clear(), a.sk.clear(), a.vk.clear(), a.mb.clear(), a.tk.clear(), a.geri.clear(), a.csabit.clear(), a.da.clear(), a.gy.clear()
         a.kul_islev, a.kul_genel, a.kul_metot = set(), set(), {}
         a.girisler = set(map(tuple, giris))
         for b in a.betikler.values():
@@ -1845,12 +1959,13 @@ def uret(a, giris, cik, ayrinti):
         ekle(b)
     h = ["// ÜRETİLDİ: tools/hiz/cevir.py. Elle değiştirme.", "#pragma once", '#include "hiz_cekirdek.hpp"', '#include "hiz_yardimci.hpp"', "namespace hiz {"]
     h += ["struct M_%s;" % b.ad for b in sirali]
-    h += ["extern StringName *sn;", "extern String *sk;", "extern Variant *vk;"]
+    h += ["extern StringName *sn;", "extern String *sk;", "extern Variant *vk;", "extern uint32_t *vkh;", "extern Array *da;", "extern int (*gy)[%d];" % (len(a.betikler) + 2)]
     h += ["extern N bt_%s;" % b.ad for b in sirali]
     h += ["extern MB mb_%s_%s;" % k for k in sorted(a.mb)]
     h += ["extern TK tk_%s;" % k for k in sorted(a.tk)]
     h += ["N oto_%s_();\n#define oto_%s() mir<M_%s>(oto_%s_())" % (k, k, a.betik(y).ad, k) for k, y in a.oto.items() if y in a.betikler]
-    ortak = ['#include "uretilen.hpp"', "namespace hiz {", "StringName *sn = nullptr;", "String *sk = nullptr;", "Variant *vk = nullptr;"]
+    ortak = ['#include "uretilen.hpp"', "namespace hiz {", "StringName *sn = nullptr;", "String *sk = nullptr;", "Variant *vk = nullptr;", "uint32_t *vkh = nullptr;", "Array *da = nullptr;",
+             "int (*gy)[%d] = nullptr;" % (len(a.betikler) + 2)]
     ortak += ["N bt_%s = nullptr;" % b.ad for b in sirali]
     ortak += ['MB mb_%s_%s("%s", "%s", %dll);' % (s, m, s, m, o) for (s, m), o in sorted(a.mb.items())]
     ortak += ['TK tk_%s("%s");' % (k, k) for k in sorted(a.tk)]
@@ -1893,7 +2008,7 @@ def uret(a, giris, cik, ayrinti):
     h += [im + ";" for im in imza.values()]
     h.append("} // namespace hiz")
     ortak.append("Ayna *ayna_yap(N o, N betik) {\n\tstd::vector<N> z;\n\tfor (N s = betik; s; s = ust_betik(s)) {")
-    ortak += ["\t\tif (s == bt_%s) { Ayna *a = new M_%s(); a->o = o; a->tazele(); return a; }" % (b.ad, b.ad) for b in sirali]
+    ortak += ["\t\tif (s == bt_%s) { Ayna *a = new M_%s(); a->o = o; a->bno = M_%s::ID; a->tazele(); return a; }" % (b.ad, b.ad, b.ad) for b in sirali]
     ortak.append("\t}\n\treturn nullptr;\n}")
     ortak.append("bool uretilen_kur() {")
     ortak += ['\tbt_%s = betik_al("%s"); if (!bt_%s) return false;' % (b.ad, b.yol, b.ad) for b in sirali]
@@ -1911,10 +2026,20 @@ def uret(a, giris, cik, ayrinti):
             ortak.append("\tif (!sira_kur_st(bt_%s, ad_%s, sira_%s, %s::y_)) return false;" % (bad, m, m, m))
         else:
             ortak.append("\tif (!sira_kur(bt_%s, ad_%s, %s::y_)) return false;" % (bad, m, m))
+    ortak.append("\tvkh = new uint32_t[%d];\n\tfor (int i = 0; i < %d; i++) vkh[i] = sz_h(vk[i]);" % (len(a.vk) + 1, len(a.vk)))
     ortak += kur
+    ortak.append("\tda = new Array[%d];" % (len(a.da) + 1))
+    ortak += ["\tda[%d] = %s;" % (i, c) for i, c in enumerate(a.da)]
+    ortak.append("\tgy = new int[%d][%d];\n\tmemset(gy, -1, sizeof(int) * %d);" % (len(a.gy) + 1, len(a.betikler) + 2, (len(a.gy) + 1) * (len(a.betikler) + 2)))
+    for c, i in a.gy.items():
+        ad = list(a.sn)[int(c[3:-1])]
+        for b in sirali:
+            kb, vv = b.sinifi("var", ad)
+            if vv and ad not in kb.erisimli:
+                ortak.append("\tgy[%d][M_%s::ID] = uye_sirasi(bt_%s, %s);" % (i, b.ad, b.ad, cdize(ad)))
     ortak.append("\treturn true;\n}\nvoid uretilen_sil() {")
     ortak += sil
-    ortak += ["\tdelete[] sn; delete[] sk; delete[] vk; sn = nullptr; sk = nullptr; vk = nullptr;"]
+    ortak += ["\tdelete[] sn; delete[] sk; delete[] vk; delete[] vkh; delete[] da; delete[] gy; sn = nullptr; sk = nullptr; vk = nullptr;"]
     ortak.append("}")
     oz = []
     for yol in a.liste:
@@ -1928,7 +2053,16 @@ def uret(a, giris, cik, ayrinti):
     yaz(cik, "uretilen.hpp", "\n".join(h))
     yaz(cik, "uretilen_ortak.cpp", "\n".join(ortak))
     for yol, g in govde.items():
-        yaz(cik, "uretilen_%s.cpp" % a.betik(yol).ad, '#include "uretilen.hpp"\nnamespace hiz {\n' + "\n".join(g) + "} // namespace hiz\n")
+        # büyük betik birkaç birime bölünür (paralel derleme)
+        pc, boy = [[]], 0
+        for x in g:
+            if boy > 150000:
+                pc.append([])
+                boy = 0
+            pc[-1].append(x)
+            boy += len(x)
+        for i, y in enumerate(pc):
+            yaz(cik, "uretilen_%s%s.cpp" % (a.betik(yol).ad, "_%d" % i if i else ""), '#include "uretilen.hpp"\nnamespace hiz {\n' + "\n".join(y) + "} // namespace hiz\n")
     yaz(cik, "uretilen_giris.hpp", "\n".join(x for x, y in gk) + "\n")
     yaz(cik, "uretilen_giris.cpp", '#include "hiz_yerel.hpp"\nnamespace hiz {\n' + "\n".join(y for x, y in gk) +
         "\nvoid HizYerel::uretilen_bagla() {\n" + "\n".join(gb) + "\n}\n} // namespace hiz\n")

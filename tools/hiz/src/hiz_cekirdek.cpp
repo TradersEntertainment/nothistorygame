@@ -466,6 +466,66 @@ void Yineleyici::ilerle() {
 	bool ok = false;
 	var = v.iter_next(it, ok) && ok;
 }
-String bicim(const String &s, const Variant &v) { return islem(Variant::OP_MODULE, s, v); }
+uint32_t sz_h(const Variant &k) {
+	if (vt(k) == Variant::INT) return sz_hi(*reinterpret_cast<const int64_t *>(vd(k)));
+	uint32_t h = (uint32_t)gdi::gdextension_interface_variant_hash(k._native_ptr());
+	return h ? h : 1;
+}
+bool sz_es_yavas(const Variant &a, const Variant &b) {
+	int32_t t = vt(a), u = vt(b);
+	if (t == Variant::STRING_NAME && u == Variant::STRING) return str_es(String(*reinterpret_cast<const StringName *>(vd(a))), *reinterpret_cast<const String *>(vd(b)));
+	if (u == Variant::STRING_NAME && t == Variant::STRING) return str_es(String(*reinterpret_cast<const StringName *>(vd(b))), *reinterpret_cast<const String *>(vd(a)));
+	return gdi::gdextension_interface_variant_hash_compare(a._native_ptr(), b._native_ptr());
+}
+
+// "biçim" % [dize/sayı, ...]: aynı işaretçiler (dizeler önbellekte tutulduğundan yaşıyor ve değişmiyor) aynı sonuç
+struct Bicim {
+	String s;
+	Variant a[3], y;
+	int n = -1;
+};
+String bicim(const String &s, const Variant &v) {
+	static Bicim *b = new Bicim[1024];
+	const Variant *d = &v;
+	int64_t n = 1;
+	if (vt(v) == Variant::ARRAY) {
+		const Array &z = *reinterpret_cast<const Array *>(vd(v));
+		d = dz_veri(z);
+		n = dz_n(z);
+	}
+	if (n < 1 || n > 3) return islem(Variant::OP_MODULE, s, v);
+	uint64_t h = *reinterpret_cast<const uint64_t *>(&s) >> 4;
+	for (int64_t i = 0; i < n; i++) {
+		int32_t t = vt(d[i]);
+		if (t != Variant::STRING && t != Variant::STRING_NAME && t != Variant::INT) return islem(Variant::OP_MODULE, s, v);
+		h = h * 31 + (*reinterpret_cast<const uint64_t *>(vd(d[i])) >> (t == Variant::INT ? 0 : 4));
+	}
+	Bicim &k = b[(h ^ (h >> 17)) & 1023];
+	bool ayni = k.n == n && *reinterpret_cast<void *const *>(&k.s) == *reinterpret_cast<void *const *>(&s);
+	for (int64_t i = 0; ayni && i < n; i++) ayni = vt(k.a[i]) == vt(d[i]) && *reinterpret_cast<const uint64_t *>(vd(k.a[i])) == *reinterpret_cast<const uint64_t *>(vd(d[i]));
+	if (!ayni) {
+		k.y = islem(Variant::OP_MODULE, s, v);
+		k.s = s;
+		k.n = (int)n;
+		for (int64_t i = 0; i < n; i++) k.a[i] = d[i];
+	}
+	return *reinterpret_cast<const String *>(vd(k.y));
+}
+String str_(const Variant &v) {
+	if (vt(v) == Variant::STRING) return *reinterpret_cast<const String *>(vd(v));
+	return UtilityFunctions::str(v);
+}
+double aci_fark_(double a, double b) {
+	double f = std::fmod(b - a, Math_TAU);
+	return std::fmod(2.0 * f, Math_TAU) - f;
+}
+Variant nesne_uye_k(N o, const StringName &ad, const int *y) {
+	Ayna *a = o ? ayna_bul(o) : nullptr;
+	if (a && a->bno && y[a->bno] >= 0) {
+		a->tazele();
+		return a->u[y[a->bno]];
+	}
+	return nesne_uye(o, ad);
+}
 
 } // namespace hiz

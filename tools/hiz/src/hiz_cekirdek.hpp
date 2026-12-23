@@ -11,6 +11,7 @@
 #include <godot_cpp/variant/variant.hpp>
 #include <godot_cpp/variant/variant_internal.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/templates/hashfuncs.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -200,7 +201,7 @@ _FORCE_INLINE_ bool sade(int32_t t) {
 	return t <= Variant::FLOAT || (t >= Variant::VECTOR2 && t <= Variant::VECTOR3I) || t == Variant::VECTOR4 || t == Variant::VECTOR4I ||
 			t == Variant::PLANE || t == Variant::QUATERNION || t == Variant::COLOR;
 }
-_FORCE_INLINE_ void vy(Variant &h, const Variant &x) { h = x; }
+_FORCE_INLINE_ void vy(Variant &h, const Variant &x);
 #define HIZ_VY(T, TT)                                  \
 	_FORCE_INLINE_ void vy(Variant &h, T x) {          \
 		if (likely(sade(vt(h)))) {                     \
@@ -217,6 +218,105 @@ HIZ_VY(Quaternion, QUATERNION)
 #undef HIZ_VY
 template <class T, class = std::enable_if_t<!std::is_arithmetic<T>::value>>
 _FORCE_INLINE_ void vy(Variant &h, const T &x) { h = V(x); }
+
+_FORCE_INLINE_ void vy_v(Variant &h, const Variant &x) { // h = x; yalın türlerde motora gitmeden
+	if (likely(sade(vt(h)) && sade(vt(x))))
+		std::memcpy(static_cast<void *>(&h), &x, sizeof(Variant));
+	else
+		h = x;
+}
+
+_FORCE_INLINE_ void vy(Variant &h, const Variant &x) { vy_v(h, x); }
+
+// --- dize eşitliği ---
+_FORCE_INLINE_ int64_t str_n(const String &a) { // sonlandırıcı dahil; boşta 0
+	const char32_t *p = *reinterpret_cast<char32_t *const *>(&a);
+	int64_t n = p ? (int64_t) * (reinterpret_cast<const uint64_t *>(p) - 1) : 0;
+	return n > 1 ? n : 0;
+}
+_FORCE_INLINE_ bool str_es(const String &a, const String &b) {
+	const void *p = *reinterpret_cast<void *const *>(&a), *q = *reinterpret_cast<void *const *>(&b);
+	if (p == q) return true;
+	int64_t n = str_n(a);
+	return n == str_n(b) && (n == 0 || !std::memcmp(p, q, n * 4));
+}
+_FORCE_INLINE_ bool sn_es(const StringName &a, const StringName &b) { return *reinterpret_cast<void *const *>(&a) == *reinterpret_cast<void *const *>(&b); }
+
+// --- sözlük: 4.4 DictionaryPrivate + HashMap yerleşimi (duzen_sina doğrular). Karması bilinen anahtarla motora gitmeden bakılır ---
+struct SzO {
+	SzO *sonraki, *onceki;
+	Variant k, v;
+};
+struct SzP {
+	uint32_t say;
+	Variant *salt;
+	uint64_t ayirici; // boş ayırıcı nesnesi (hizalanmış)
+	SzO **el;
+	uint32_t *hs;
+	SzO *bas, *son;
+	uint32_t kap, n;
+};
+#define sz_asal hash_table_size_primes
+_FORCE_INLINE_ uint32_t sz_mod(uint32_t n, uint32_t kap) { return fastmod(n, hash_table_size_primes_inv[kap], hash_table_size_primes[kap]); }
+bool sz_es_yavas(const Variant &a, const Variant &b);
+_FORCE_INLINE_ bool sz_es(const Variant &a, const Variant &b) {
+	int32_t t = vt(a);
+	if (likely(t == vt(b))) {
+		if (t == Variant::STRING) return str_es(*reinterpret_cast<const String *>(vd(a)), *reinterpret_cast<const String *>(vd(b)));
+		if (t == Variant::INT || t == Variant::STRING_NAME) return *reinterpret_cast<const int64_t *>(vd(a)) == *reinterpret_cast<const int64_t *>(vd(b));
+	}
+	return sz_es_yavas(a, b);
+}
+_FORCE_INLINE_ uint32_t sz_hi(int64_t x) { // hash_one_uint64
+	uint64_t v = (uint64_t)x;
+	v = (~v) + (v << 18);
+	v = v ^ (v >> 31);
+	v = v * 21;
+	v = v ^ (v >> 11);
+	v = v + (v << 6);
+	v = v ^ (v >> 22);
+	uint32_t h = (uint32_t)v;
+	return h ? h : 1;
+}
+uint32_t sz_h(const Variant &k);
+_FORCE_INLINE_ SzP *sz_p(const Dictionary &d) { return *reinterpret_cast<SzP *const *>(&d); }
+_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, const Variant &k, uint32_t h) {
+	const SzP *p = sz_p(d);
+	if (p->n == 0) return nullptr;
+	uint32_t kap = p->kap, c = sz_asal[kap], y = sz_mod(h, kap), u = 0;
+	while (true) {
+		uint32_t g = p->hs[y];
+		if (g == 0) return nullptr;
+		if (g == h && sz_es(p->el[y]->k, k)) return &p->el[y]->v;
+		uint32_t a = sz_mod(g, kap);
+		if (u > (y >= a ? y - a : y + c - a)) return nullptr;
+		if (++y == c) y = 0;
+		u++;
+	}
+}
+_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, int64_t k) { return sz_bul(d, Variant(k), sz_hi(k)); }
+_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, const Variant &k) { return sz_bul(d, k, sz_h(k)); }
+template <class T>
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, uint32_t h, const T &v) {
+	Variant *p = sz_p(d)->salt ? nullptr : sz_bul(d, k, h);
+	if (!p)
+		const_cast<Dictionary &>(d)[k] = V(v);
+	else if constexpr (std::is_same<T, Variant>::value)
+		vy_v(*p, v);
+	else
+		vy(*p, v);
+}
+template <class T>
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, int64_t k, const T &v) { sz_yaz(d, Variant(k), sz_hi(k), v); }
+template <class T>
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, const T &v) { sz_yaz(d, k, sz_h(k), v); }
+// Array.has (StringLikeVariantComparator)
+_FORCE_INLINE_ bool dz_var(const Array &a, const Variant &x) {
+	const Variant *d = dz_veri(a);
+	for (int64_t i = 0, n = dz_n(a); i < n; i++)
+		if (sz_es(d[i], x)) return true;
+	return false;
+}
 
 // --- motor çağrısı ---
 template <class T>
@@ -359,6 +459,7 @@ extern uint64_t olum; // bağlı bir betik nesnesi her öldüğünde artar (önb
 struct Ayna {
 	N o = nullptr;
 	Variant *u = nullptr; // üyeler
+	int bno = 0; // betik no (M_x::ID)
 	_FORCE_INLINE_ void tazele() { u = *reinterpret_cast<Variant **>(*reinterpret_cast<char **>((char *)o + yer_ornek) + yer_uye); }
 	virtual bool turu(int id) const = 0;
 	virtual ~Ayna() {}
@@ -456,6 +557,19 @@ Variant dizin(const Variant &v, const Variant &i); // v[i]
 void dizin_yaz(Variant &v, const Variant &i, const Variant &d);
 Variant islem(int op, const Variant &a, const Variant &b);
 bool dogru(const Variant &v);
+_FORCE_INLINE_ bool es_v(const Variant &a, const Variant &b) { // a == b
+	int32_t t = vt(a);
+	if (likely(t == vt(b))) switch (t) {
+			case Variant::NIL: return true;
+			case Variant::BOOL: return *reinterpret_cast<const bool *>(vd(a)) == *reinterpret_cast<const bool *>(vd(b));
+			case Variant::INT:
+			case Variant::STRING_NAME: return *reinterpret_cast<const int64_t *>(vd(a)) == *reinterpret_cast<const int64_t *>(vd(b));
+			case Variant::FLOAT: return *reinterpret_cast<const double *>(vd(a)) == *reinterpret_cast<const double *>(vd(b));
+			case Variant::STRING: return str_es(*reinterpret_cast<const String *>(vd(a)), *reinterpret_cast<const String *>(vd(b)));
+			default: break;
+		}
+	return dogru(islem(Variant::OP_EQUAL, a, b));
+}
 bool betikten_mi(N o, N betik);
 bool sinif_mi(N o, const char *ad);
 N betik_al(const char *yol);
@@ -505,6 +619,11 @@ struct Yineleyici { // türü bilinmeyen değer üstünde for
 	void ilerle();
 };
 
-String bicim(const String &s, const Variant &v); // "..." % v
+String bicim(const String &s, const Variant &v); // "..." % v (son sonuçlar önbellekte: her karede aynı anahtarlar kuruluyor)
+String str_(const Variant &v); // str(v)
+double aci_fark_(double a, double b); // angle_difference
+_FORCE_INLINE_ double aci_ara_(double a, double b, double t) { return a + aci_fark_(a, b) * t; } // lerp_angle
+// o.get("ad"), adı çeviride belli: betik değişkeniyse örnekten (gy: ad × betik → dizideki yer)
+Variant nesne_uye_k(N o, const StringName &ad, const int *y);
 
 } // namespace hiz
