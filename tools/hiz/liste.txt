@@ -42,9 +42,10 @@ res://scripts/npc/g_deri_yuz.gd _uzak_yaz_simdi _yama_adim _yama_uz dis_golge gu
 res://scripts/npc/kavrama.gd _acilar _bas_rahat _jest_yan arac_tablo avuc_yari el_hedef kesit model_tak parmak_yaz rahat_yan
 res://scripts/npc/klip_duzelt.gd kare olc uygula
 res://scripts/npc/lip_sync.gd level mouth
-res://scripts/npc/person.gd _adim_sn _aim_stick _ambient_chat _cekilir _clear_way _process _yol_bitir is_busy
+res://scripts/npc/person.gd is_busy _adim_sn _aim_stick _ambient_chat _cekilir _clear_way _process _yol_bitir is_busy
 res://scripts/npc/rig.gd _activity _ayak_bilek _beam_arm _bebek_gizli _dvr_basla _dvr_uygula _egim_denet _el_dili _elbow _fidget _fit_arm_shield
 res://scripts/npc/rig.gd _fxa3_tutus _gk_vurus _hold_head _hud _hud_yeni_satir _idle_head _is_bos_kol _is_k _jdin _jdon_suruyor _jdon_w _jest_satir
 res://scripts/npc/rig.gd _jest_son_yay _jw_el _jyay _knee _konus_jest _player_glance _set_xz _shield_arms _update_core _vurus_var extremities
 res://scripts/npc/rig.gd jest_agirlik jest_kol kadans kumas_tick reach update
 res://scripts/npc/unclip.gd _is_char floor_hit rest_settle standable visible_body
+res://scripts/npc/g_deri_yuz_yama.gd agirlik_basit cene_payi gunduz
