@@ -2,6 +2,71 @@
 
 KANCA-1A HAZIR ff705a1f6
 
+## DEVİR · 19:45'te DUR.md üzerine durduruldu (sürdüren önce burayı okusun)
+
+**Nerede kaldı.** Kol A: kanca-1a ve 1b'nin dokuzu bitti; şehir dalgası (P10 toprağı, P15 döşemesi, P9 bitki, P4 evleri, sokak öğeleri) kodda.
+Kol B: dört öbeğin semt dosyaları dalda, genişlik turu yarım. **Hiçbir semt bitmedi, hiçbir kör puan alınmadı.** Bayraklar kapalıyken çarpışma birebir aynı.
+Not: buradaki kareler son kodu göstermez; `a69d2f8af`'taki sokak öğeleri, avlu duvarı, küçük kilise, uzak ev ağı ve siyah ot düzeltmesinin görüntüsüne hiç bakılmadı.
+
+**Son ölçülen**
+| Sınama | Sonuç | Hangi kodda |
+|---|---|---|
+| PARSECHECK | PASS 557 (S1+S2+S3 dosyaları birlikte) | a69d2f8af; A'nın son iki düzeltmesi (`ozel_saray_hub.gd` 477–478, 586–597) belirsiz, yeniden koş |
+| SEMTCARP kapalı | carp=153163 karma=cec978542f63, fark 0/0/0 | a69d2f8af'ın uzak ev ağından önceki hâli |
+| SEMTCARP `--semt=hepsi --semt-arsa=1` | carp=156955 karma=74150bf9023c eklenen=3792 silinen=0 degisen=0 | aynı; koşu bittikten sonra çıkışta bir kez "corrupted size" ile düştü (CIKIS 134), nedeni aranmadı |
+| semt_arsa | B PASS (yer=0) · D FAIL yer=3 (iki moloz silindi, yeniden koşulmadı) · S2'nin üç çifti FAIL | |
+| Bölüm testleri | hub: 23, 24, 10h, 13 city, 6 byz, 6 byzclimb, 7 byz/byzniko/byzcell PASS · B: 42b, 42b=lose, 12b, 10h PASS | ikisi de son düzeltmelerden önce; 8y, 26, 6b, 7b bitmedi |
+| Hiç koşulmadı | IST3DKAPSAM, birlik_denetim, VISAUDIT, teslim satırlarının tamamı, yeni uçuş ölçümü | |
+
+**Kör puan tablosu:** boş. İki kör eleştirmen turu başlamadı. Eldeki sayılar yalnız yapanın kendi gözü (D öbeği, g1 / g2 / t60):
+| Mese çarşısı | Konstantin | Tauri | Philadelphion | Hipodrom | Büyük Saray |
+|---|---|---|---|---|---|
+| 7 / 5,5 / 7 | 7 / 5,5 / 7 | 6,5 / 6,5 / 6 | 5,5 / 6,5 / 6,5 | 7 / 6,5 / 7 | 5,5 / 6,5 / 7 |
+
+Ana gözün P4 evli karelere (`kare_ara/ev1`) bakışı: Mese, Chalkoprateia, Ayasofya çevresi 7,5–8. Yük bütçenin üstünde: lykos_g1 7,78 M, mese_carsisi_g1 4,79 M, romanos_ici_g1 4,54 M üçgen (kare sınırı 5 M, şehir payı 1,3 M).
+
+**Sıradaki üç adım**
+1. Son kodu doğrula: PARSECHECK, SEMTCARP (kapalı, hepsi, hepsi+arsa), semt_arsa; sonra kareler (`pay=1` ile üçgen dökümü) ve zemin denemesi (`deney=`).
+   ```
+   git fetch origin wip/semt-omurga && git checkout wip/semt-omurga && git pull
+   G=<godot 4.4.1>; $G --headless --path . --import
+   $G --headless --path . res://tests/parse_check.tscn
+   O=--once=docs/_kanit_semt/s1/semt_carp_once.zst
+   $G --headless --path . res://tests/_ist/semt_carp.tscn -- $O
+   $G --headless --path . res://tests/_ist/semt_carp.tscn -- --semt=hepsi --semt-arsa=1 $O
+   $G --headless --path . res://tests/_ist/semt_arsa.tscn -- --semt=hepsi --semt-arsa=1
+   xvfb-run -a $G --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --path . res://tests/_ist/semt_kare.tscn -- \
+     kamera=res://docs/_kanit_semt/s1/arac_s1/kam_zemin.json durgun=1 pay=1 deney=res://docs/_kanit_semt/s1/arac_s1/deney1.json out=/tmp/k1 --semt=hepsi --semt-arsa=1
+   ```
+   Bir ekranlı koşuda en çok 6 kamera (8'de bellek 7 GB'ı geçti, çekirdek öldürdü); aynı anda tek ekranlı, en çok iki başsız Godot.
+2. Bekleyen kancalar (hiçbiri uygulanmadı ve denenmedi; dosyalar S1'in, 42b satırı P6'nın):
+   - `scripts/level/byz_city.gd` 224'ten sonra `load("res://scripts/world/ist/semt/ozel_saray_hub.gd").hub(self)`; 242 ve 284'teki `Rect2(-34.0, -25.0, 10.0, 22.0)` yerine
+     `load("res://scripts/world/ist/semt/ozel_saray_hub.gd").salon_alani()`; `set_wet` gövdesinin ilk satırı `load("res://scripts/world/ist/semt/ozel_saray_hub.gd").islat(k)`.
+     Üçünü `arac_s1/is_a/is_a_kanca.py` ekler. **Bu üç satır yoksa hub'ın (23, 24, 10h) yeni görünüşü hiç kurulmaz.** `_RESERVED` genişletilmez: sayı dizisi kayar, evlerin yeri değişir.
+   - `scripts/world/ist/sehir.gd` ~2128, `bos.append`'ten önce: `meydan_aya` için 12 × 11 noktalı daire dizisi (plaklar meydan levhasına biniyor):
+     `if oid == "meydan_aya": for a in 132: var q := ainv * Vector3(op.x + (a % 12) * 5.0 - 27.5, op.y, op.z + (a / 12) * 5.0 - 25.0); bos.append([Vector2(q.x, q.z), 3.6])` ve `continue`.
+   - `scripts/world/ist/semt/semt_esya.gd` 19–20: `saman_balyasi` ve `ot_demeti` karşılığı `[]` (siyah çalı).
+   - `scripts/world/world1453.gd` 551: `st.set_color(c3)` köşe rengini atıyor, çitler bembeyaz; `c3 * (arr[Mesh.ARRAY_COLOR][i] …)` öneriliyor.
+   - `kamera.json` lykos_g1 (önü evle kapalı): `"e": -4277.1, "n": 980.0, "yon": 300.0`.
+   - P6: `scripts/chapter42b.gd` 97'nin altına `preload("res://scripts/world/ist/semt/ozel_surici42b.gd").meydan(self, yard)` (`istek.md`). O olmadan 42b dosyası çalışmaz.
+3. Genişlik turunu bitir (semt başına g1 gündüz, t60 gündüz, g1 gece), 7,5'i bulunca iki taze kör eleştirmen. Sıra KARAR 11'deki gibi: hub → Mese → Romanos → kalan.
+   Öbeklerin kendi araçları ve kameraları `arac_s1/is_a … is_d`; kareleri `kare_ara/`.
+
+**Bilinen kusurlar**
+- Şehir: sokak toprağı fazla çakıllı ve sarı (`cakil_pay`, `ipucu` denenecek); üç katlı evler P4 paketi gelene dek ×1,4 gerilmiş, P4 kapısı 8'e çıkmadı (`yer_tutucu`); ev gövdesinin ayna çeşidi yok;
+  yamaç kaideleri ve `set_ayin_alayi` takımı eski dilde; `mahalle_doku.gd _tarhlar` düz yeşil kutuları açık semtte duruyor; yükleme 84 sn, SEMTKUR 28 sn; `_kilise_yerleri` `kilise` alanı (sokak.gd:1809) boş.
+- Hub (A): KARAR 12'ye göre salon alanı ve kapı önü boşaltıldı, resmî cadde kuruldu; `kapi_g1` ve gece hiç çekilmedi. Kilisenin uç duvarında siyah levha, kançılarya saçağında turuncu şerit. Mangala masası bizde (`_mangala`):
+  F2 kendininkini koyarsa sil. Döşeme salonun altından geçiyor (y 0), F2'ninkiyle çakışabilir. "Uzak zemin" levhası byz_city.gd:1549 hub'da kapatıldı, aynısı 1553 ve 1557'de.
+- B: `semt_oge.gd` artık bostan tarhını kendisi diziyor, `ozel_lykos.gd`'nin `yama_degis`'iyle çift tarh olmasın. `ozel_lykos/deuteron/romanos_ici` `arac_s1/is_b/*.sablon`'dan `yaz.py`, `romanos.py` ile üretilir; `.gd` elle değiştirilmez.
+  `kare_ara/is_b_4a` geçersizdir (B'nin dosyaları yüklenmeden çekildi). Romanos g1'in ortası boş.
+- C: P12 Ayasofya, Aya İrini ve P17 `ahirkapi` v2'deki gövdeye uymuyor (konma 2–13 m alçalıyor), yer kaydı yazılmadı. meydani_g1 kamerası bir parçanın içinde. Eski dünya (byz_aya) döşemesinin karesi yok.
+- D: Hipodrom'un kuzeyindeki yeşil şerit gizlendi ama karede doğrulanmadı; `koy_ahir` han yerine sığmıyor; mese_3_0'ın batı yarısı zeminin 1–2,4 m altında (eskiden var).
+- Üçgen fazlası: ayasofya_g2 4,17 M, tauri_g1 3,86 M, buyuk_saray_g2 3,94 M.
+
+**Paket payı:** kit 739 parça, ağ 52,7 MB, içe aktarılmış doku 51,6 MB.
+
+S1: KALAN bütün semtler (kör puan yok)
+
 ## Kol A · omurga
 - 18:55 · **KARAR 11 kuruldu** (0f0272647): açık semtte 8.372 ev P4 parçasıyla çizilir (8.534 örnek; ölçeği 1,0 olan 6.486, en çok 1,4). Çarpışma: kapalı eklenen=0 silinen=0 degisen=0 · hepsi+arsa eklenen=2.986 silinen=0 degisen=0. Üç katlı 130 ev, P4'ün uygun evi gelene dek boyuna ×1,46 gerilir. Göz denetimi sürüyor; yayın kapısı (`yer_tutucu: true`) kapalı.
 - 18:55 · 1b-5 74595e7ba: sur dibindeki beyaz etek, malzemesi iki kez çevrilip derlenmediği için beyazdı; düzeltmeden sonraki karede yok.

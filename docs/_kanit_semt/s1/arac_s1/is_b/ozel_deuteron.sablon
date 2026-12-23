@@ -1,0 +1,47 @@
+extends RefCounted
+## DEUTERON VE SUR DİBİ, semtin kendi kurucusu (kanca-1a, yazan S1 Kol B): sur silueti altında açık yamaç, yeşil ekin
+## tarlaları, araba izi, badem ağaçları, bez barınaklarda mülteci aileler. Ortak işlevler ozel_lykos.gd'de.
+## Yalnız görünüş; katı parça (barınak, çit, araba, samanlık) yalnız --semt-arsa=1 ile dizilir.
+
+const O := preload("res://scripts/world/ist/semt/ozel_lykos.gd")
+
+const SEMT := "Deuteron"
+const BOLUM := []
+const DUNYA := "v2"
+const PARCA := ["bostan_tarh60_kara", "bostan_ark60_duz", "ot_d_a", "bag_kuru60_a", "bag_kuru60_yikik",
+	"koy_samanlik", "esya_araba_a", "esya_cuval_a", "esya_kup_a", "esya_sepet_a", "bostan_korkuluk"]
+
+#PARSEL#
+
+## Araba izi: tarla aralarından caddeye
+const IZ := [
+#IZ#
+]
+
+## Bez barınaklar: [x, z, dönüş°, çeşit]
+const BARINAK := [
+#BARINAK#
+]
+
+## Biçimsiz ekin tarlaları: [x, z, yarıçap, dönüş°]
+const EKIN := [
+#EKIN#
+]
+
+const YER := [
+#YER#
+]
+
+
+static func kur(kok: Node3D, _bolum: String) -> void:
+	O.tarh_kapat([Vector2i(-9, -4), Vector2i(-8, -4), Vector2i(-7, -4), Vector2i(-7, -3), Vector2i(-8, -5), Vector2i(-7, -5)])
+	O.yama_degis(kok, SEMT, "Deuteron")
+	O.parseller(kok, SEMT, PARSEL)
+	O.ekin_alan(kok, SEMT, EKIN)
+	for l: Array in IZ:
+		O.araba_izi(kok, SEMT, l)
+	for n in BARINAK.size():
+		var b: Array = BARINAK[n]
+		O.koy_yer(kok, SEMT, "deu_barinak_%d" % n, O.barinak_agi(int(b[3])), b[0], b[1], b[2], O.BARINAK_KUTU)
+	O.yerlestir(kok, SEMT, YER)
+	O.cayir(kok, SEMT, Rect2(-1470, -640, 230, 230), 0.14)

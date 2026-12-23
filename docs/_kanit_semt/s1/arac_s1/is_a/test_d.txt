@@ -1,0 +1,41 @@
+== 23 - :: AUTOTEST PASS chapter=23 variant= outcome=23.1 deviation=0 card=true singed=false letter=false :: CIKIS 0 sure=88
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=1049 ms=1282
+SEMTSARAY servi=6
+== 24 - :: AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4 :: CIKIS 0 sure=115
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=922 ms=1132
+SEMTSARAY servi=5
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99267 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99372 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99483 yan=r kemik=omuz aci=-141 is=carry esya=-
+SEMTSARAY ev=0 dolgu=35 doseme=0 dugum=100 ev_ms=12 ms=23
+SEMTSARAY servi=4
+== 10h - :: AUTOTEST PASS chapter=10h variant= outcome=10H.1 truth=3 direnc=0 paradox=0 :: CIKIS 0 sure=92
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=909 ms=1109
+SEMTSARAY servi=6
+== 13 city :: AUTOTEST PASS chapter=13 variant=city version=garage outcome=13.2 window=8.4 tolga=T2 hikmet= :: CIKIS 0 sure=88
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=1023 ms=1244
+SEMTSARAY servi=6
+== 6 byz :: AUTOTEST PASS chapter=6 variant=byz branch=6b outcome=6b.1 paradox=0 mistakes=0 telsiz=4 :: CIKIS 0 sure=104
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=1161 ms=1398
+SEMTSARAY servi=6
+== 6 byzclimb :: AUTOTEST PASS chapter=6 variant=byzclimb branch=6b outcome=6b.1 paradox=0 mistakes=0 telsiz=4 :: CIKIS 0 sure=111
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=970 ms=1184
+SEMTSARAY servi=6
+== 7 byz :: AUTOTEST PASS chapter=7 variant=byz branch=7b outcome=7.1 extras=["7.3"] sadakat=50 baski=0 hour=14.0 :: CIKIS 0 sure=89
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=917 ms=1126
+SEMTSARAY servi=6
+== 7 byzniko :: AUTOTEST PASS chapter=7 variant=byzniko branch=7b outcome=7.2 extras=[] sadakat=55 baski=2 hour=12.5 :: CIKIS 0 sure=86
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=1879 ms=2225
+SEMTSARAY servi=6
+== 7 byzcell :: AUTOTEST PASS chapter=7 variant=byzcell branch=7b outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.0 :: CIKIS 0 sure=82
+SEMTSARAY salon_evi_kalkti=(-14.52; -2.19)
+SEMTSARAY ev=8 dolgu=27 doseme=376 dugum=316 ev_ms=912 ms=1114
+SEMTSARAY servi=6

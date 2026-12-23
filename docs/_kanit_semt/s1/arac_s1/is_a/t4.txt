@@ -1,0 +1,9 @@
+CIKIS 0 sure=1489
+HUBKARE_YUKLE ms=2783 v2=false
+HUBKARE ad=avlu_g1 cizim=301 ucgen=623914 ms=47307
+HUBKARE ad=kanc_g1 cizim=327 ucgen=600162 ms=69250
+HUBKARE ad=cadde_g1 cizim=601 ucgen=774601 ms=96605
+HUBKARE ad=kilise_g1 cizim=562 ucgen=815762 ms=117028
+HUBKARE ad=bati_g1 cizim=99 ucgen=417508 ms=134113
+HUBKARE ad=t60 cizim=576 ucgen=276844 ms=135976
+HUBKARE_BITTI

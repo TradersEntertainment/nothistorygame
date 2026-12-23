@@ -1,0 +1,14 @@
+== 6 byz :: AUTOTEST PASS chapter=6 variant=byz branch=6b outcome=6b.1 paradox=0 mistakes=0 telsiz=4 :: CIKIS 0 sure=140
+SEMTSARAY ev=8 dolgu=28 doseme=376 dugum=312 ev_ms=1323 ms=1596
+SEMTSARAY servi=6
+== 10h - :: AUTOTEST PASS chapter=10h variant= outcome=10H.1 truth=3 direnc=0 paradox=0 :: CIKIS 0 sure=126
+SEMTSARAY ev=8 dolgu=28 doseme=376 dugum=312 ev_ms=1013 ms=1206
+SEMTSARAY servi=7
+== 24 - :: AUTOTEST PASS chapter=24 variant= outcome=24.1 stumbles=0 kid=true niko=false steadied=0 kid_t=0.4 :: CIKIS 0 sure=143
+SEMTSARAY ev=8 dolgu=28 doseme=376 dugum=312 ev_ms=2422 ms=2889
+SEMTSARAY servi=7
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99254 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99359 yan=r kemik=omuz aci=-140 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter24 kisi=biz_kesis@@Node3D@99470 yan=r kemik=omuz aci=-141 is=carry esya=-
+SEMTSARAY ev=0 dolgu=35 doseme=0 dugum=95 ev_ms=23 ms=32
+SEMTSARAY servi=4

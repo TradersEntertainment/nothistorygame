@@ -1,0 +1,3 @@
+== 23 - :: AUTOTEST PASS chapter=23 variant= outcome=23.1 deviation=0 card=true singed=false letter=false :: CIKIS 0 sure=133
+SEMTSARAY ev=8 dolgu=28 doseme=376 dugum=312 ev_ms=1700 ms=2033
+SEMTSARAY servi=8
