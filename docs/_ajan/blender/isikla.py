@@ -75,7 +75,7 @@ for a in GR:
             for l, v in eski: l.hide_render = v
             for n, v in eg: n.inputs[1].default_value = v
         A = np.clip(np.nan_to_num(A), 0., 200.).reshape(GB, GB, 4); A[:, :, :3] = doldur(A[:, :, :3], KAP); A[:, :, 3] = 1.; A = A.ravel(); im.pixels.foreach_set(A)
-        yol = f"{OUT}{a}_is{y}.exr"; im.filepath_raw = yol; im.file_format = 'OPEN_EXR'; im.save(); B = A.reshape(-1, 4)[:, :3]
+        np.save(OUT+f"{a}_ham{y}.npy", A.reshape(GB, GB, 4)[:, :, :3].astype(np.float16)); yol = f"{OUT}{a}_is{y}.exr"; im.filepath_raw = yol; im.file_format = 'OPEN_EXR'; im.save(); B = A.reshape(-1, 4)[:, :3]
         t1 = time.time(); oidn(yol); print("ISIKLA", YER, a, y, "sn", round(t1-t), "oidn", round(time.time()-t1), "ort", round(float(B.mean()), 4), "p90", np.percentile(B, 90).round(3), "enb", round(float(B.max()), 1), flush=True)
     for s in o.material_slots:
         nt = s.material.node_tree; d = [n for n in nt.nodes if n.type == 'BSDF_DIFFUSE'][0]
