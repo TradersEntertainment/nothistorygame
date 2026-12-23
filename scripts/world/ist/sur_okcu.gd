@@ -8,6 +8,10 @@ extends "res://scripts/npc/archer_loop.gd"
 var tas := Vector3.INF      # avucun değeceği yer (dünya)
 var don := 0.45             # gözlerken gövdenin dönüşü (rad)
 var yuz := Vector3(0, 0, 1) # taş yüzünün dışa bakan normali
+## Bu bebeğin eli tek parça (parmak kemiği yok), başparmağı avucun altına sarkar: düz basınca yalnız o değiyordu. Köşelerden hesaplanan en geniş temas
+## (tests/_cevre/el_olc.gd): el parmak ekseninde 32° yana yatar, başparmakla dış parmak uçları birlikte değer.
+const YAT := Vector3(0.0, -0.53, 1.0)      # (parmak yönü, yan, aşağı)
+const BILEK := Vector3(0.090, -0.040, 0.0840)      # bilek kemiğinden değen noktaya (m, aynı eksenler)
 var _w := 0.0
 var _yon := 0.0
 var _gd: Node
@@ -80,15 +84,16 @@ func coz() -> void:
 		var h := sk.get_bone_global_pose(kem[2])
 		# el: parmaklar yukarı ve hafif içe, avuç taşa; bilek avucun altında, taştan bir avuç kalınlığı dışarıda
 		var n := (gb * -yuz).normalized()
-		var fy := (gb * (Vector3(0, 1, 0) + yuz.cross(Vector3.UP) * 0.28)).normalized()
+		var fy := (gb * ((Vector3(0.30, 0, -1.0) if yuz.y > 0.6 else Vector3(0, 1, 0)) + yuz.cross(Vector3.UP) * 0.28)).normalized()      # taşın üstünde parmaklar suya bakar
 		fy = (fy - n * fy.dot(n)).normalized()
 		var s: float = b["s"]
 		var ky := (n.cross(fy) * s).normalized()
 		var f0: Vector3 = b["f0"]
 		var n0: Vector3 = b["n0"]
 		var hb := Basis(fy, ky, n) * Basis(f0, (n0.cross(f0) * s).normalized(), n0).inverse() * Basis(b["hq0"] as Quaternion)
+		hb = Basis(Quaternion((fy * YAT.x + n.cross(fy) * YAT.y + n * YAT.z).normalized(), n)) * hb
 		var olc := sk.global_transform.basis.get_scale().x
-		var hedef := gi * tas - hb * (b["avuc_l"] as Vector3) - n * (0.016 / olc)
+		var hedef := gi * tas - (fy * BILEK.x + n.cross(fy) * BILEK.y + n * BILEK.z) / olc
 		var o := a.origin
 		var l1 := o.distance_to(f.origin)
 		var l2 := f.origin.distance_to(h.origin)
@@ -112,14 +117,18 @@ func coz() -> void:
 		_gd.call("_burulma_dagit", z, sk.get_bone_pose_rotation(kem[2]), tw)
 		for i: int in tw:
 			sk.set_bone_pose_rotation(i, tw[i])
+		sk.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)      # bu karede çizilsin
 		return
 
 
+## GDeri kişinin pozunu çizimden hemen önce (frame_pre_draw) yazar: daha erken çözülen el o karede siliniyordu. Bağlantı onunkinden sonra kurulur, ardından çalışır.
 class Son extends Node:
 	var ana: Node
 
 	func _ready() -> void:
-		process_priority = 200      # GDeri'den ve eşya tutuşlarından sonra
+		if DisplayServer.get_name() != "headless":
+			RenderingServer.frame_pre_draw.connect(_son)
 
-	func _process(_d: float) -> void:
-		ana.call("coz")
+	func _son() -> void:
+		if is_instance_valid(ana) and is_inside_tree() and can_process():
+			ana.call("coz")

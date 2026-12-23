@@ -32,9 +32,10 @@ static func malzeme() -> StandardMaterial3D:
 	return _mal
 
 
-## Pişmiş kişi ağının köşe renkli, dokusuz kopyası
-static func ag(m: ArrayMesh) -> ArrayMesh:
-	var id := m.get_instance_id()
+## Pişmiş kişi ağının köşe renkli, dokusuz kopyası. `giysi` verilirse boynun altındaki, ten olmayan köşeler o renge döner (ışığı, kıvrımı dokudan kalır);
+## yüz, el ve başlık kendi renginde: örnek rengiyle çarpınca adam baştan ayağa tek ton oluyordu.
+static func ag(m: ArrayMesh, giysi := Color(0, 0, 0, 0), boyun := -INF) -> ArrayMesh:      # boyun: metre; verilmezse alından bulunur (mızrak sapı ten renginde: ayaktaki silahlıda elden verilir)
+	var id := "%d%s" % [m.get_instance_id(), giysi.to_html() if giysi.a > 0.0 else ""]
 	if _ag.has(id):
 		return _ag[id]
 	var arr := m.surface_get_arrays(0)
@@ -91,6 +92,24 @@ static func ag(m: ArrayMesh) -> ArrayMesh:
 		var o := (clampi(int(U[i].y * h), 0, h - 1) * w + clampi(int(U[i].x * w), 0, w - 1)) * 3
 		var c := C[i] if not C.is_empty() else Color.WHITE
 		c2.append(Color(d[o] / 255.0 * c.r, d[o + 1] / 255.0 * c.g, d[o + 2] / 255.0 * c.b))
+	if giysi.a > 0.0:
+		var yuz := -INF      # en yüksek ten köşesi: alın
+		var ort := 0.0
+		var say := 0
+		for i in v2.size():
+			if _ten(c2[i]):
+				yuz = maxf(yuz, v2[i].y)
+		if boyun == -INF:
+			boyun = yuz - 0.24
+		for i in v2.size():
+			if v2[i].y < boyun and v2[i].y > 0.14 and not _ten(c2[i]):
+				ort += c2[i].get_luminance()
+				say += 1
+		ort /= maxf(say, 1.0)
+		for i in v2.size():
+			if v2[i].y < boyun and v2[i].y > 0.14 and not _ten(c2[i]):
+				var k := clampf(c2[i].get_luminance() / maxf(ort, 0.02), 0.45, 1.30)
+				c2[i] = Color(minf(giysi.r * k, 1.0), minf(giysi.g * k, 1.0), minf(giysi.b * k, 1.0))
 	var cev := func(ix: PackedInt32Array) -> PackedInt32Array:
 		var r := PackedInt32Array()
 		r.resize(ix.size())
@@ -112,6 +131,10 @@ static func ag(m: ArrayMesh) -> ArrayMesh:
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], lod)
 	_ag[id] = am
 	return am
+
+
+static func _ten(c: Color) -> bool:
+	return c.r > 0.42 and c.r - c.b > 0.13 and c.r / maxf(c.g, 0.01) > 1.24 and c.r / maxf(c.g, 0.01) < 1.75 and c.g > c.b * 1.05
 
 
 ## b'nin altındaki, goz'dan YAKIN'dan uzak bütün pişmiş kişi ağları
@@ -145,6 +168,6 @@ static func uygula(b: Node3D, goz: Vector3) -> void:
 			uzak.layers = 0
 			uzak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if OS.has_environment("HALIC_AG"):
-		for id: int in _ag:
+		for id: String in _ag:
 			print("AG ", (_ag[id] as ArrayMesh).surface_get_array_len(0), " ", (_ag[id] as ArrayMesh).surface_get_array_index_len(0) / 3, " ", ((_ag[id].get("_surfaces") as Array)[0] as Dictionary).get("lods", []).size() / 2)
 	print("HALIC3D uzak kisi dugum=", say, " ag=", _ag.size())

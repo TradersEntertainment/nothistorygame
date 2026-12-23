@@ -17,6 +17,7 @@ uniform float son = 1.0;
 uniform float golgeli = 1.0;
 uniform float islak = 0.0;
 uniform float ruzgar = 1.0;
+uniform float su_y = -1000.0;                      // suyun düzeyi: altında kalan tahta suyun rengine gömülür
 uniform vec4 boya = vec4(1.0, 1.0, 1.0, 0.0);      // rgb × parlaklık, a pay: ağarmış tahta
 varying vec3 v_p;
 varying vec3 v_n;
@@ -75,6 +76,8 @@ void fragment() {
 	vec4 q = mix(texture(nrk, UV), vec4(0.5, 0.5, 0.8, 0.9), v_duz);
 	vec3 a0 = clamp(mix(texture(renk, UV).rgb, v_ton, v_duz) * mix(vec3(v_k.w * 2.0), COLOR.rgb * 2.0, ornek), vec3(0.0), vec3(1.0));
 	a0 = mix(a0, clamp(boya.rgb * dot(a0, vec3(0.35, 0.50, 0.15)), vec3(0.0), vec3(0.92)), boya.a);
+	a0 = mix(a0, pow(a0, vec3(0.62)) * vec3(0.92, 0.85, 0.76), smoothstep(50.0, 130.0, length(v_p)) * (1.0 - ornek));      // uzakta istiflenmiş koyu ahşap çimenin üstünde lacivert-siyah yonga okunuyordu: aradaki havanın dolgusu
+	a0 *= mix(vec3(1.0), vec3(0.10, 0.17, 0.20), smoothstep(0.02, -0.16, v_p.y + CAMERA_POSITION_WORLD.y - su_y));      // dubanın suya giren yüzü açık renk dikdörtgen okunuyordu
 	vec2 nm = q.xy * 2.0 - 1.0;
 	// teğet çatısı UV türevinden (işaretli)
 	vec3 px = dFdx(v_p), py = dFdy(v_p);

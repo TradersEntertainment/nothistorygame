@@ -26,6 +26,7 @@ uniform float golgeli = 1.0;
 uniform float golge_m = 45.0;        // güneş gölgesinin bittiği uzaklık: ötesinde pişmiş örtme güneşi de keser
 uniform float kandil = 0.0;          // 0 gündüz, 1 gece: yalnız cam (pürüz < 0,3) ışır
 uniform vec3 kandil_renk = vec3(1.0, 0.56, 0.26);
+uniform vec4 zikzak_sil = vec4(0.0, 0.0, -1.0, 0.0);      // (x, z, yarıçap, y): bu yerde y'nin altındaki zikzak sırası düz tuğla olur (yalnız a resmi)
 uniform float oda = 0.0;             // 1: resmin kapkara karesine düşen açık pencere ve mazgalın ardında loş taş oda (yalnız d resmi)
 varying vec3 dun_y;
 varying vec3 is_l;
@@ -78,13 +79,15 @@ void vertex() {
 #endif
 }
 void fragment() {
-	vec4 q = texture(nrk, UV);
+	vec2 uv = UV;
+	if (zikzak_sil.z > 0.0 && dun_y.y < zikzak_sil.w && distance(dun_y.xz, zikzak_sil.xy) < zikzak_sil.z && fract(UV.y) > 0.522 && fract(UV.y) < 0.608) { uv.y -= 0.125; }
+	vec4 q = texture(nrk, uv);
 #ifdef KESIK
 	float kes = UV2.x - 100.0 + (q.r - 0.66) * 0.62 + (texture(leke, UV * 7.0).r - 0.5) * 0.85;
 	if (kes < 0.30) discard;      // sarmaşık, ot: kenar yaprak yaprak ve öbek öbek biter
 #endif
 	vec3 lk = texture(leke, UV2).rgb;
-	vec4 rk = texture(renk, UV);
+	vec4 rk = texture(renk, uv);
 	vec3 a = dog(rk.rgb);
 	float cg = a.g;
 #if !defined(UZAK) && !defined(KESIK)      // uzak kademede bu işlemler resme pişti (pisir.py)

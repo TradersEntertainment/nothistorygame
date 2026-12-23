@@ -147,35 +147,15 @@ func _eklendi(n: Node) -> void:
 	_vurus.append([p.global_position, _t])
 
 
-## Uçan ok bakana doğru gelirken havada asılı bir çöp gibi okunuyordu: ardında sönen ince bir hız izi. Saplanınca kalkar.
-var _iz_ag: ArrayMesh
-func _iz_tak(n: Node3D, ucuyor: bool) -> void:
-	if not n.has_meta("iz"):
-		if not ucuyor:
-			return
-		if _iz_ag == null:
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for e: Vector3 in [Vector3(1, 0, 0), Vector3(0, 1, 0)]:
-				for q: Array in [[1.0, -0.5], [-1.0, -0.5], [0.0, -3.4]]:
-					st.set_color(Color(0.86, 0.88, 0.90, 0.20 if q[1] > -1.0 else 0.0))
-					st.add_vertex(e * float(q[0]) * 0.016 + Vector3(0, 0, q[1]))
-			var m := StandardMaterial3D.new()
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # uzakta gökte uçak izi gibi okunuyordu: yalnız yakından geçen okta
-			m.distance_fade_min_distance = 26.0
-			m.distance_fade_max_distance = 14.0
-			m.vertex_color_use_as_albedo = true
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			st.set_material(m)
-			_iz_ag = st.commit()
-		var mi := MeshInstance3D.new()
-		mi.mesh = _iz_ag
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(mi)
-		n.set_meta("iz", mi)
-	(n.get_meta("iz") as Node3D).visible = ucuyor
+## Uçan okun izi iki kısa beyaz çizgi, uzaktaki okun kendisi gökte asılı kesik çubuk okunuyordu: iz kalktı, ok bu uzaklıktan ötede seçilmez.
+const OK_GOZ := 26.0
+func _ok_uzak(n: Node3D) -> void:
+	if n.has_meta("uzak"):
+		return
+	n.set_meta("uzak", true)
+	for g: Node in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+		if g is GeometryInstance3D:
+			(g as GeometryInstance3D).visibility_range_end = OK_GOZ
 
 
 func _process(delta: float) -> void:
@@ -188,7 +168,7 @@ func _process(delta: float) -> void:
 			if k >= EN_COK - 6 or not is_instance_valid(a[0]):
 				continue
 			var n := a[0] as Node3D
-			_iz_tak(n, (a[1] as Vector3).length() > 0.01)
+			_ok_uzak(n)
 			if not n.visible or not _suda(n.global_position) or (a[1] as Vector3).length() > 0.01:
 				continue
 			var e := n.global_basis.z.normalized()      # sapın yüzeyi deldiği yer

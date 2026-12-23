@@ -28,5 +28,5 @@ void fragment() {
 	ALBEDO = renk * (0.88 + 0.12 * b);
 	// köpük öne çekiliyor: ardında kaldığı dubanın, fıçının, kalasın üstüne beyaz levha gibi biniyordu. Önünde katı cisim varsa çizilmez.
 	vec4 k = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, textureLod(derinlik, SCREEN_UV, 0.0).r) * 2.0 - 1.0, 1.0);
-	ALPHA = clamp(max(hat * 0.42, agi * 0.40), 0.0, 1.0) * smoothstep(-0.05, -0.01, length(k.xyz / k.w) - uz);
+	ALPHA = clamp(max(hat * 0.42, agi * 0.40), 0.0, 1.0) * smoothstep(-0.005, 0.03, length(k.xyz / k.w) - uz);
 }

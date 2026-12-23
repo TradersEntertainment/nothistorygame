@@ -754,6 +754,7 @@ void fragment() {
 		float kp_ = vgur(vec2(ky, TIME * 0.4) / 9.0) * 0.6 + vgur(vec2(ky, 40.0) / 2.3) * 0.4;      // kıyı boyunca köpüğün eni: 0 … 0,45 m, kıyısı kırık
 		float kpy = smoothstep(0.36, 0.70, vgur(vec2(ky, 200.0) / 9.0) * 0.62 + vgur(vec2(ky, 260.0) / 2.1) * 0.38);
 		float fd_ = dy_su + (yangur(wd + 911.0, yd_, 0.9) - 0.5) * mix(0.26, 0.12, kiyi_duz);
+		cila_ *= 1.0 - 0.70 * kiyi_duz;      // düz kumsalda bant bir iki metre: göğü yansıtınca gri beyaz şerit okunuyordu
 		film_ = kz * smoothstep(-0.40, -0.10, dy_su) * (1.0 - smoothstep(fu_ - 0.06 * mix(1.0, 0.4, kiyi_duz), fu_ + 0.04 * mix(1.0, 0.4, kiyi_duz), fd_));
 		float kal_ = 0.05 + 0.05 * uzak + mix(0.42, 0.30, uzak) * kpy * (0.25 + kp_);      // köpük kalınlığı: 5 cm … 45 cm
 		kal_ *= mix(1.0, 0.32, kiyi_duz);
@@ -1226,7 +1227,7 @@ void fragment() {
 		float kalk = smoothstep(95.0, 150.0, dist);
 		float bos = (1.0 - smoothstep(0.38, 0.55, 1.0 - Ng.y)) * (1.0 - clamp(a.r * 2.5 + a.b + a.a + a.g, 0.0, 1.0)) * (1.0 - clamp(cignenme * 1.6, 0.0, 0.85));
 		float yer = bos * smoothstep(1.9, 3.6, dy_su) * (0.35 + 0.65 * smoothstep(-0.03, 0.02, yd));
-		float tas = bos * (1.0 - smoothstep(0.9, 1.7, dy_su)) * smoothstep(0.05, 0.3, dy_su);        // kıyı taşı
+		float tas = bos * (1.0 - smoothstep(0.9, 1.7, dy_su)) * smoothstep(0.05, 0.3, dy_su) * (1.0 - kiyi_duz);        // kıyı taşı (düz kumsalda siyah yonga döküntüsü okunuyordu)
 		float vyz = V.y - dot(egm, V.xz);
 		float yog = clamp((mb.b * 0.30 + 0.66) * (0.30 + 0.90 * kume) * (1.0 + 0.7 * max(oyuk, 0.0)) * yer * smoothstep(-0.02, 0.01, ufk), 0.0, 1.0);      // yumuşak normal tepe çizgisine yaklaşınca küçülür: tepede çalının üstü kesilmesin
 		yog = max(yog, tas * 0.55 * smoothstep(0.02, 0.05, vyz)) * cali * kalk * (1.0 - smoothstep(700.0, 1300.0, dist));
@@ -1319,6 +1320,7 @@ void fragment() {
 		float pk = dist * 0.0014;
 		vec4 o = obekler(wpos, V, egm, vec2(1.0, 0.0), iri ? 3.9 : 1.6, iri ? vec2(1.30, 1.45) : vec2(0.68, 0.66), clamp(yo * (iri ? 0.58 : 1.0) * mix(0.40, 0.86, smoothstep(0.15, 0.85, kume)) * (iri ? 0.35 + 0.95 * smoothstep(0.36, 0.60, vgur(wpos.xz / 46.0 + 81.0) * 0.6 + vgur(wpos.xz / 15.0 + 95.0) * 0.4) : 1.0) * (0.78 + 0.75 * oyuk + 0.35 * yatik) * (1.0 - yr.x), 0.0, iri ? 0.85 : 0.56), pk * pk * 0.6, 8, d3_);
 		vec3 kt = d3_.y < mix(0.66, 0.30, kume) ? mix(c, kr[1] * vec3(1.10, 1.0, 0.68), 0.45) * 0.92 : d3_.y < 0.64 ? mix(c, k_ot * isi * vec3(0.80, 0.80, 0.50), 0.60) * 0.82 : k_ot * isi * vec3(0.46, 0.48, 0.30) * mix(1.0, 1.15, smoothstep(200.0, 420.0, dist));      // saman, ot, koyu çalı dibi
+		kt = mix(kt, c * vec3(0.86, 0.92, 0.70), 0.70 * kiyi_duz * (1.0 - smoothstep(150.0, 260.0, dist)));      // karşı kıyının önünde boz kaya döküntüsü okunuyordu: ot öbeği çayırın kendi yeşilinde
 		c *= 1.0 - d3_.x * 0.30 * (1.0 - o.w);
 		c = mix(c, kt * mix(mix(0.54, 0.80, smoothstep(180.0, 380.0, dist)), 1.08, clamp(o.y * 0.8 + 0.1, 0.0, 1.0)), o.w * 0.92);
 		ob3 = o.w;
@@ -1332,11 +1334,12 @@ void fragment() {
 		float km_ = smoothstep(0.50, 0.68, vgur(vec2(wpos.x + wpos.z * 0.7, dy_su * 6.0) / 7.0 + 90.0) * 0.6 + vgur(vec2(wpos.x + wpos.z * 0.7, dy_su * 9.0) / 2.6) * 0.4);
 		float yo = smoothstep(60.0, 90.0, dist) * (1.0 - smoothstep(450.0, 700.0, dist)) * smoothstep(0.004, 0.02, vyz) * smoothstep(0.05, 0.25, dy_su) * serit_ * (0.20 + 0.72 * km_ + 0.22 * cob_ * km_) * (1.0 - 0.86 * isb_);
 		float pk = dist * 0.0012;
-		vec4 o = obekler(wpos, V, egm, vec2(1.0, 0.0), 1.45, vec2(0.60, 0.50), yo, pk * pk * 0.6, 11, d4_);
+		vec4 o = obekler(wpos, V, egm, vec2(1.0, 0.0), 1.45, vec2(0.60, 0.50) * mix(1.0, 0.40, kiyi_duz), yo * (1.0 - 0.45 * kiyi_duz), pk * pk * 0.6, 11, d4_);      // düz kumsalda bir metrelik siyah kaya değil, el kadar taş
 		vec3 kt = d4_.y < 0.60 ? kr[5] * vec3(0.92, 0.84, 0.70) : d4_.y < 0.90 ? kr[5] * vec3(0.66, 0.60, 0.50) : kr[3] * 0.75;
+		kt = mix(kt, c * 0.86, 0.85 * kiyi_duz);      // düz kumsalda taş kumun kendi tonunda: gölge yüzü gökten dolgu alır, lacivert yonga okunuyordu
 		c *= 1.0 - d4_.x * 0.22 * (1.0 - o.w);
-		c = mix(c, kt * mix(0.55, 1.10, clamp(o.y * 0.8 + 0.1, 0.0, 1.0)) * (1.0 - 0.35 * sulu), o.w * 0.9);
-		nw = normalize(mix(nw, o.xyz, o.w * 0.6));
+		c = mix(c, kt * mix(mix(0.55, 0.84, kiyi_duz), 1.10, clamp(o.y * 0.8 + 0.1, 0.0, 1.0)) * (1.0 - 0.35 * sulu), o.w * 0.9);
+		nw = normalize(mix(nw, o.xyz, o.w * mix(0.6, 0.22, kiyi_duz)));
 	}
 	c *= mix(vec3(1.0), vec3(0.50, 0.47, 0.46), isb_ * smoothstep(-0.2, 0.05, dy_su));      // ıslak kum pusun ardından da koyu kalsın
 
