@@ -297,6 +297,14 @@ def hazirla(m):
     bel = m.bel_y * m.olcek
     orta = V0[F].mean(1)
     kol = kw[F].max(1) > 0.3
+    # Pelerin, şal: kol kemiğine bağlı ama koldan uzakta (dinlenmede kollar açık) ve belin altında: giysidir
+    ke = np.full(len(V0), 9.0)
+    for y in ("L_", "R_"):
+        for a, b in (("Upperarm", "Forearm"), ("Forearm", "Hand")):
+            p, q = m.kem_yer[y + a] * m.olcek, m.kem_yer[y + b] * m.olcek; d = q - p
+            u = np.clip(((V0 - p) @ d) / (d @ d), 0, 1); ke = np.minimum(ke, np.linalg.norm(V0 - p - u[:, None] * d, axis=1))
+    m.pelerin = (ke > 0.25) & (V0[:, 1] < bel + 0.12)
+    kol &= ~m.pelerin[F].all(1)
     bolge = (~kol) & (orta[:, 1] < bel + 0.12)
     ix = np.nonzero(bolge)[0]
     # Dinlenme görünürlüğü (kollar açık: gövde ve etek açıkta)
@@ -464,6 +472,15 @@ def hazirla(m):
         ay_ = m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)
         m.ayk_kose = (V0[:, 1] < yk) & (((ek_ < 0.11) & (V0[:, 1] < np.where(uclar < 1, uclar, 0)[dk_] - 0.005)) | ((ek_ < 0.06) & (ay_ > 0.9)))
         m.ayk_kose[F[tab]] = True
+    # Tek bacağı saran kopuk halka (çizme koncu, dizlik): bacaktır
+    hx = np.nonzero(kumas & (orta[:, 1] < yu))[0]
+    if len(hx):
+        nh, eh = connected_components(K_[hx][:, hx], directed=False)
+        ucu = np.zeros(nh); np.maximum.at(ucu, eh, np.where(en[hx] < 0.15, 0.0, 1.0))
+        sol = np.bincount(eh, orta[hx, 2] < zm, nh); say_ = np.bincount(eh, minlength=nh)
+        ust_ = np.zeros(nh); np.maximum.at(ust_, eh, orta[hx, 1])
+        hal = hx[((ucu == 0) & ((sol == 0) | (sol == say_)) & (ust_ < yk + 0.12))[eh]]
+        kumas[hal] = False; uzuv[hal] = True
     m.duzelen = eski & ~uzuv
     # Sınıfsız dolu yüzler (önlüğün üstü ya da pantolonun kalçası): sınırı daha çok bacakla ortaksa pantolondur, kumaş sayılmaz
     dolu_yuz = gor_dis & ~uzuv & ~kumas & ~esya & ~kalca
@@ -488,6 +505,9 @@ def hazirla(m):
     snf[dolu_yuz & ~ice] |= 16
     # gizli bacak yüzü (önlük altındaki pantolon): normali bacak ekseninden dışa
     snf[bolge & gizli & ((n * ek0).sum(1) > 0.35) & (en < 0.26)] |= 64
+    if m.ad in PELERIN:
+        # arkada sarkan pelerinin kendi kıvrımı ve iç yüzü yandan görünür: delme değildir (pelerinden geçen bacak yine sayılır)
+        snf[m.pelerin[F].all(1) & (orta[:, 0] < orta_ek[0] - 0.08) & (en > 0.13) & ~uzuv] &= ~97
     m.kalca = kalca; m.gizli = gizli; m.uzuv = uzuv; m.kumas = kumas; m.orta0 = orta; m.bolge = bolge; m.gor0 = gor
     # Dinlenmede de uzvun içinde duran kumaş yüzleri (kemere gömük kese gibi)
     ny = 8
@@ -797,7 +817,40 @@ def yukle(dizin, ad):
     m.kem_yer = {n: np.linalg.inv(ib[i])[:3, 3] for i, n in enumerate(adl)}
     m.bel_y = m.kem_yer["Waist"][1]
     etek_kemik(m)
+    if ad in PELERIN and PEL_KEMIK not in m.kemik:
+        p = m.kemik.index("Pelvis")
+        m.MW = np.concatenate([m.MW, m.MW[:, p:p + 1]], axis=1); m.M = np.concatenate([m.M, np.zeros((len(m.kare), 1, 3, 4))], axis=1)
+        m.kemik = list(m.kemik) + [PEL_KEMIK]; m.nb += 1; m.bacak = np.append(m.bacak, False); m.kol = np.append(m.kol, False)
+        m.pel_yeni = True
     return m
+
+
+# PELERİN: gömlekten ayrı, arkada sarkan pelerin tek uyluğa bağlanmaz (kırışır, bacak içinden geçer); kalçada asılı tek kemikle bütün hâlde salınır.
+# Kemik kalçayla katı gider; en geride kalan bacak noktası pelerinin iç yüzünü geçecekse o kadar arkaya döner. Oyunda aynı hesap: g_deri_kumas.gd
+PELERIN = ("imparator", "giustiniani2", "macar_elci", "biz_erkek3", "yakovos", "biz_erkek2", "novo_madenci", "latin_kaptan_v", "kolomb")
+PEL_KEMIK = "PelerinEtek"
+PEL_YOK = 0.08       # etek ucunu bu kadar aşan nokta (m) itmez
+PEL_EN = np.radians(80.0)
+
+
+def pelerin_poz(m, par):
+    """her karede PelerinEtek'in deri matrisi. par: c dönme merkezi (ağ uzayı), boy (m), prof (iç yüzün açısı, eşit aralıklı r0..boy), r0, nokta [kemik, x, y, z]"""
+    p = m.kemik.index("Pelvis"); c = np.array(par["c"]); o = m.olcek
+    KN = [m.kemik.index(q[0]) for q in par["nokta"]]; X = np.array([q[1:4] for q in par["nokta"]], float)
+    prof = np.array(par["prof"]); r0, L = par["r0"], par["boy"]; S = np.zeros((len(m.kare), 3, 4)); aci = np.zeros(len(m.kare))
+    for f in range(len(m.kare)):
+        P = m.MW[f, p]; Mi = np.linalg.inv(P[:, :3])
+        W = np.einsum("nij,nj->ni", m.MW[f, KN][:, :, :3], X) + m.MW[f, KN][:, :, 3]
+        q = ((W - P[:, 3]) @ Mi.T - c) * o
+        ro = np.hypot(q[:, 0], q[:, 1]); fi = np.arctan2(-q[:, 0], -q[:, 1])
+        u = np.clip((ro - r0) / (L - r0), 0, 1) * (len(prof) - 1); i = np.minimum(u.astype(int), len(prof) - 2)
+        ic = prof[i] + (prof[i + 1] - prof[i]) * (u - i)
+        k = np.clip((L + PEL_YOK - ro) / PEL_YOK, 0, 1); k = k * k * (3 - 2 * k)
+        a = float(np.clip(((fi - ic) * k * (ro > r0)).max(), 0, PEL_EN)); aci[f] = a
+        # geriye dönüş: aşağıdaki nokta -x'e gider
+        R = np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1.0]])
+        S[f, :, :3] = P[:, :3] @ R; S[f, :, 3] = P[:, :3] @ (c - R @ c) + P[:, 3]
+    return S, aci
 
 
 ETEK_KEMIK = ("L_CalfEtek", "R_CalfEtek")

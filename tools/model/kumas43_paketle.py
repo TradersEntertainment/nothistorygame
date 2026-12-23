@@ -21,7 +21,7 @@ from cekirdek import doku_oku
 
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 KAT, KAY = 1e4, 1e5
-SURUM = 4
+SURUM = 5
 TON_KARA = 0.5
 
 
@@ -224,7 +224,7 @@ def paketle(m, coz, cikti):
     k_[m.F[ucg].ravel()] = True
     # derinlik payı işareti: 0 bacak, 1 ayak, 2 dinlenmede görünmeyen bacak, 3 astar, 4 küçük pay; düğüm 12 bit
     A = K.Ag(m)
-    isr = K.isaret(m, A)[A.g]
+    isr = (d["isr"] if d is not None and "isr" in d else K.isaret(m, A))[A.g]
     kul = np.zeros(len(V), bool); kul[m.F.ravel()] = True
     isr[~kul | (m.C[:, 3] < 0.999)] = -1
     k_ |= isr >= 0
@@ -262,6 +262,9 @@ def paketle(m, coz, cikti):
     ham += np.c_[B, bp[:, None]].astype("<u2").tobytes() if len(bx) else b""
     c = zlib.compress(ham, 9)
     j = dict(surum=SURUM, n=n, nw=nw, nd=nd, ng=len(gi), na=int(atik.sum()), nb=len(bx), boy=len(ham), kemik=[m.kemik[b] for b in kem], renk=pal, veri=base64.b64encode(c).decode())
+    if hasattr(m, "pel_par"):          # uzunluklar ağ uzayında
+        q = m.pel_par; j["pelerin"] = dict(c=[round(x, 5) for x in q["c"]], boy=round(q["boy"] / m.olcek, 5), r0=round(q["r0"] / m.olcek, 5), yok=round(olc.PEL_YOK / m.olcek, 5),
+                                           prof=[round(x, 5) for x in q["prof"]], nokta=[[a, *(round(x, 5) for x in b)] for a, *b in q["nokta"]])
     os.makedirs(cikti, exist_ok=True)
     s = json.dumps(j, ensure_ascii=False, separators=(",", ":"))
     open(os.path.join(cikti, m.ad + ".json"), "w").write(s)
@@ -273,7 +276,7 @@ def katalog(cikti):
     for f in sorted(os.listdir(cikti)):
         if f.endswith(".json") and f != "kumas_katalog.json":
             d = open(os.path.join(cikti, f), "rb").read()
-            k[f[:-5]] = ("E" if b"CalfEtek" in d else "K") + hashlib.md5(d).hexdigest()[:12]      # E: etek kemikleri ister (g_deri_kumas.gd etek_iskelet)
+            k[f[:-5]] = ("P" if b'"pelerin"' in d else "E" if b"CalfEtek" in d else "K") + hashlib.md5(d).hexdigest()[:12]      # E: etek kemikleri ister, P: pelerin kemiği de (g_deri_kumas.gd etek_iskelet)
     json.dump(k, open(os.path.join(cikti, "kumas_katalog.json"), "w"), indent=0, sort_keys=True)
     return k
 

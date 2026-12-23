@@ -36,17 +36,20 @@ PAY = (GERI, GERI_AYAK, GERI_GIZLI, GERI_ASTAR, 0.02, olc.GERI_KALKAN, olc.GERI_
 DUR_YITIK = 0.05     # durma duruşunda yüzün görünen alanının en çok bu kadarı payla örtülebilir
 
 
-def isaret(m, A=None):
+def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK):
     """düğüm başına derinlik işareti (-1 yok): 0 bacak ve ayak yüzü, 1 ayak (0 dururken görüntüyü bozuyorsa), 2 dinlenmede hiç görünmeyen bacak, 3 giysinin dış yüzü (yalnız kameraya
     sırtı dönükken; astar 0), 4 küçük pay. EMNİYET: durma ve konuşmada görüntüyü değiştiren pay küçülür, yine değiştiriyorsa kalkar (yanlışlıkla bacak
     sayılmış kuşak ucu, kürk şerit, etek astarına yakın paça önde kalır). 5: kapalı cüppede (bacak hiç görünmez, yalnız ayakkabı burnu) ayağın ve
-    bacağın payı yükseldikçe büyür: kalkan topuk cüppeden çıkmaz. 6: aynısı, dinlenmede örtülü olanlar (baştan geride)."""
+    bacağın payı yükseldikçe büyür: kalkan topuk cüppeden çıkmaz. 6: aynısı, dinlenmede örtülü olanlar (baştan geride).
+    kural "eski": yalnız bacak (0-2) ve astar (3); "yok": pay yok. Hangisi: isaret_sec (model başına ölçülür)"""
     A = A or Ag(m)
     if hasattr(A, "_isr"):
         return A._isr
     # İÇERİDEN BAKIŞ: açık ceketin, yırtmaçlı kaftanın iç yüzü görünürken bacakla kumaşın gerçek sırası korunmalı (yalnız bacak geri alınırsa
     # arkadaki kumaş kotun içinden görünür). Astar bacakla aynı payı alır, dış kumaş yalnız arkası kameraya dönükken (sınıf 3).
     r = np.where(A.bacak, np.where(A.gizli_bacak & ~A.ayak, 2, 0), np.where(A.astar, 0, np.where(A.kumas, 3, -1)))
+    if kural != "yeni":
+        r = np.where(A.bacak & (kural == "eski"), r, np.where(A.astar & (kural == "eski"), 3, -1))
     if kapali(m):
         r = np.where((r >= 0) & (r <= 2), 6, r)
     renk = m._haz[4]
@@ -76,15 +79,20 @@ def isaret(m, A=None):
         d = np.zeros(A.n); t = np.zeros(A.n)
         for c in range(3):
             np.add.at(d, F[:, c], yit); np.add.at(t, F[:, c], gor)
-        kot = (r >= 0) & (d > DUR_YITIK * t) & (d > 6)
+        kot = (r >= 0) & (d > yitik * t) & (d > 120 * yitik)
         for q in ayaklar:
             if (q & (r >= 0)).any():
-                kot[q] = (r[q] >= 0) & (d[q].sum() > DUR_YITIK * t[q].sum()) & (d[q].sum() > 12)
+                kot[q] = (r[q] >= 0) & (d[q].sum() > yitik * t[q].sum()) & (d[q].sum() > 240 * yitik)
         if not kot.any():
             break
         r = np.where(kot, np.where(A.astar & (r == 0), 3, np.where((r == 3) | A.astar, -1, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 0) & A.ayak & (tur < 3), 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4)))))), r)
+    if m.ad in KALKAN_MODEL and kural != "yok":
+        r = kalkan(m, A, r)
     A._isr = r
     return r
+
+
+KALKAN_MODEL = {"sipahi", "macar_elci", "baltaoglu"}      # etek kısa, topuk etek ucunun üstüne kalkıyor: kalkan bacak eteğin arkasında kalır
 
 
 def kapali(m):
@@ -192,7 +200,7 @@ def pay_koy(r):
 def kalkan(m, A, r):
     """görünen bacağın (işaret 0 ve ayak) işaretini durma yüksekliğine göre 7-14 yapar"""
     ay = A.Y0[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1) > 0.3
-    q = (r == 0) | ((r == 1) & A.ayak)
+    q = A.bacak & (r == 0) | ((r == 1) & A.ayak)
     return np.where(q, KALKAN + np.where(ay & A.bacak, 1, np.clip(np.round(A.X[:, 1] / 0.1), 1, 7)).astype(int), r)      # ayak bütün: tek yükseklik
 
 
@@ -200,6 +208,115 @@ def bacak_payi(m, A=None):
     """köşe başına derinlik payı (m), üç sütun: her zaman; yalnız yüzü kameradan öteye bakarken (astar); durma yüksekliği (kalkan bacak)"""
     A = A or Ag(m)
     return pay_koy(isaret(m, A))[A.g]
+
+
+PEL_RAMPA = 0.34     # pelerin kemiğinin ağırlığı belden aşağı bu yolda 0'dan 1'e çıkar (m)
+PEL_YUM = 12
+PEL_PAY = 0.015      # bacakla pelerinin iç yüzü arasında kalan boşluk (m)
+
+
+def pelerin_sec(m, A):
+    """kumaş ve astar düğümünün pelerinden olma payı (0-1): gömleğin ön yüzünden 0, gömlek ucunun altında arkada sarkandan 1, arası ağ üstünde yayılır"""
+    q = np.nonzero((A.kumas | A.astar) & (A.X[:, 1] < m.bel_y * m.olcek + 0.05))[0]
+    yer = np.full(A.n, -1); yer[q] = np.arange(len(q)); P = A.X[q]
+    xa, zc = [np.mean([A.eksen[y][0][k] for y in ("L_", "R_")]) for k in (0, 2)]
+    on = (P[:, 0] > xa + 0.03) & (np.abs(P[:, 2] - zc) < 0.2) & ~A.astar[q]
+    uc = np.percentile(P[on, 1], 4) if on.any() else m.bel_y * m.olcek - 0.2
+    ar = (P[:, 1] < uc - 0.05) & (P[:, 0] < xa + 0.02) & (A.uzak[q] > 0.13)
+    a, b = yer[A.E].T; s = (a >= 0) & (b >= 0); a, b, w = a[s], b[s], 0.01 / np.maximum(A.L[s], 0.004)
+    K = sp.coo_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), shape=(len(q),) * 2).tocsr()
+    g = np.where(on | ar, 50.0, 1e-7)
+    r = sl.spsolve((sp.diags(np.asarray(K.sum(1)).ravel() + g) - K).tocsc(), g * np.where(ar, 1.0, 0.0) + 1e-7 * 0.5 * ~(on | ar))
+    # arkada sarkan parçası olmayan kopuk parça (çizme koncu, kuşak ucu) pelerin değildir
+    from scipy.sparse.csgraph import connected_components
+    nc, e = connected_components(K, directed=False); say = np.bincount(e, ar, nc)
+    o = np.zeros(A.n); o[q] = ss((r - 0.3) / 0.3) * (say[e] > 5)
+    return o, uc
+
+
+def pelerin_kur(m, A):
+    """pelerin düğümlerinin dinlenme ağırlığı PelerinEtek kemiğine geçer, kemiğin pozları (olc.pelerin_poz) hesaplanır"""
+    p, uc = pelerin_sec(m, A); ko = m.olcek
+    bel = m.bel_y * ko; X = A.X
+    xa, zc = [np.mean([A.eksen[y][0][k] for y in ("L_", "R_")]) for k in (0, 2)]
+    zl = np.minimum(*[np.abs(X[:, 2] - A.eksen[y][1][2]) for y in ("L_", "R_")])
+    ic = (p > 0.9) & (zl < 0.08) & (X[:, 0] < xa)          # bacakların tam arkası (aradaki kıvrım sayılmaz)
+    c = np.array([X[ic & (X[:, 1] > bel - 0.12)][:, 0].mean() if (ic & (X[:, 1] > bel - 0.12)).any() else xa - 0.12, bel, zc])
+    d = X - c; ro = np.hypot(d[:, 0], d[:, 1]); fi = np.arctan2(-d[:, 0], -d[:, 1])
+    L = float(np.percentile(ro[p > 0.7], 97)); r0 = 0.30; r_ = np.linspace(r0, L, 7); prof = []
+    for r in r_:
+        s = ic & (np.abs(ro - r) < 0.07); prof.append(float(np.percentile(fi[s], 25)) if s.sum() > 2 else np.nan)
+    prof = np.array(prof); s = np.isfinite(prof); prof = np.interp(r_, r_[s], prof[s]) - PEL_PAY / r_
+    # iten noktalar: çizmenin ve baldırın arka yüzü, gömleğin arka ucu (uyluğun yarısıyla gider)
+    nk = []
+    for y, yon in (("L_", 1), ("R_", -1)):
+        h, k, f = A.eksen[y]; sag = (X[:, 2] - zc) * np.sign(h[2] - zc) > 0
+        ay = np.nonzero((A.ayak | A.bacak & (X[:, 1] < f[1] + 0.02)) & sag & (p < 0.2))[0]
+        for i in dict.fromkeys(int(ay[(X[ay][:, :2] @ np.array(v)).argmax()]) for v in ((-1, 0), (-1, -0.6), (0, -1), (1, -0.6), (-0.6, 0.6)) if len(ay)):
+            nk.append((y + "Foot", X[i]))
+        for t in (0.1, 0.35, 0.6, 0.85):
+            e = k + (f - k) * t; s = np.nonzero(A.bacak & sag & (np.abs(X[:, 1] - e[1]) < 0.05))[0]
+            nk.append((y + "Calf", X[s[X[s][:, 0].argmin()]] if len(s) else e - [0.06, 0, 0]))
+        s = np.nonzero((p < 0.2) & A.kumas & sag & (X[:, 0] < xa) & (np.abs(X[:, 2] - h[2]) < 0.1) & (X[:, 1] < uc + 0.06))[0]
+        if len(s):
+            nk.append((y + "Thigh", X[s[X[s][:, 0].argmin()]]))
+    m.pel_par = dict(c=(c / ko).tolist(), boy=L, r0=r0, prof=prof.tolist(), nokta=[[a, *(b / ko).tolist()] for a, b in nk])
+    if getattr(m, "pel_yeni", False):
+        # durma ve konuşmada pelerin yerinden oynamaz
+        _, a = olc.pelerin_poz(m, m.pel_par); a = max([0.0] + [q for q, z in zip(a, m.kare) if z[0] in ("dur", "konus")])
+        m.pel_par["prof"] = [q + a for q in m.pel_par["prof"]]
+        S, m.pel_aci = olc.pelerin_poz(m, m.pel_par); m.MW[:, m.kemik.index(olc.PEL_KEMIK)] = S
+    # ağırlık: kolla inen pay kalır; bacak payı kalçaya, belden aşağısı pelerin kemiğine
+    ki = m.kemik.index; Y = A.Y0; pv = ki("Pelvis"); le = np.array([("Thigh" in q or "Calf" in q or "Foot" in q or "Toe" in q) for q in m.kemik])
+    # kol ağırlığı komşudan komşuya sıçrıyorsa (Kolomb) salınınca diken olur: pelerin boyunca yumuşatılır
+    a, b = A.E.T; w = 1 / np.maximum(A.L, 0.004); u = p > 0.5
+    M = sp.csr_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), (A.n, A.n)); M = sp.diags(1 / np.maximum(np.asarray(M.sum(1)).ravel(), 1e-9)) @ M
+    Y = Y.copy()
+    for _ in range(PEL_YUM):
+        Y[u] = 0.5 * Y[u] + 0.5 * (M @ Y)[u]
+    in_ = ss((bel + 0.05 - X[:, 1]) / 0.12)
+    Z = Y.copy(); b_ = Z[:, le].sum(1) * in_; Z[:, le] *= (1 - in_)[:, None]; Z[:, pv] += b_
+    w = ss((bel - X[:, 1]) / PEL_RAMPA)
+    kl = Z[:, m.kol].sum(1); g = ~m.kol; Z[:, g] *= (1 - w)[:, None]; Z[:, ki(olc.PEL_KEMIK)] += w * (1 - kl)
+    A.Y0 = A.Y0 * (1 - p[:, None]) + Z * p[:, None]
+    A.pel = p
+
+
+def pay_oku(m, A, d):
+    """çözümün (npz) seçtiği işaretle derinlik payı"""
+    if "isr" in d:
+        A._isr = d["isr"]
+    return bacak_payi(m, A)
+
+
+KURALLAR = (("yeni", 0.05, 0), ("yeni", 0.015, 1), ("eski", 0.05, 1), ("yok", 0.0, 0))      # (kural, durma sınırı, ham ağda da denensin)
+
+
+def isaret_sec(dz, ck, ad):
+    """çözülmüş modelde (ck/<ad>.npz; yoksa ağ değişmemiştir) derinlik payı kurallarını ölçer, en iyi puanlıyı npz'ye yazar. Kötüleşme cezası HAM modele göredir"""
+    m = olc.yukle(dz, ad); A = Ag(m); y = os.path.join(ck, ad + ".npz")
+    d = dict(np.load(y)) if os.path.exists(y) else dict(J=m.J, W=m.W.astype(np.float32), V=m.V, atik=np.zeros(len(m.F), bool))
+    ham = dict(J=m.J, W=m.W.astype(np.float32), V=m.V, atik=np.zeros(len(m.F), bool))
+    ks = range(1, len(m.kare), 2); t = puan(m, A, olc.olc(m, ks, s=170.0), m.J, m.W, m.V); en = None; dok = []
+    for kural, yit, hm in KURALLAR:
+        if hasattr(A, "_isr"):
+            del A._isr
+        r = isaret(m, A, kural, yit)
+        for ag, e in (("çözüm", d), ("ham", ham)):
+            if ag == "ham" and (not hm or not os.path.exists(y) or m.ad in olc.PELERIN):
+                continue
+            o = olc.olc(m, ks, e["J"], e["W"], V=e["V"], atik=e["atik"], geri=pay_koy(r)[A.g], s=170.0)
+            p = puan(m, A, o, e["J"], e["W"], e["V"], t); dok.append(p)
+            if en is None or p["puan"] < en[0] - 0.01:
+                en = (p["puan"], r, kural, yit, o, p, ag)
+    if t["puan"] < en[0] + 0.01 and m.ad not in olc.PELERIN:
+        if os.path.exists(y):
+            os.remove(y)
+        return "%-18s HAM puan %.3f (en iyi %s %s %.3f)" % (ad, t["puan"], en[6], en[2], en[0])
+    d = dict(ham if en[6] == "ham" else d); d["isr"] = en[1]; d["kural"] = "%s %s %.3f" % (en[6], en[2], en[3]); np.savez_compressed(y, **d)
+    json.dump(olc.ozet(m, en[4]), open(os.path.join(ck, ad + ".json"), "w"))
+    return "%-18s %s %s %.3f puan ham %.3f > %.3f | %s | %s" % (ad, en[6], en[2], en[3], t["puan"], en[0], " ".join("%.2f(%.2f)" % (p["puan"], p["geri"]) for p in dok),
+        " ".join("%s=%.2f>%.2f" % (h, t["har"][h], v) for h, v in en[5]["har"].items() if max(v, t["har"][h]) > 0.05))
 
 
 IC_KAT = 0.05        # iç kat ile dış kat arası en çok (m)
@@ -231,7 +348,8 @@ class Ag:
                 np.add.at(a, F[:, k], al * mask); np.add.at(t, F[:, k], al)
             return a > esik * np.maximum(t, 1e-12)
         kolp = self.Y0[:, m.kol].sum(1)
-        bol = koy(m.bolge, 0.5) & (kolp < 0.3)
+        pel = np.zeros(n, bool); pel[g[m.pelerin]] = True
+        bol = koy(m.bolge, 0.5) & ((kolp < 0.3) | pel)
         uz = koy(m.uzuv | m.kalca, 0.5)
         giz = koy(m.gizli & m.bolge, 0.999)
         # Bacak ekseni
@@ -248,7 +366,9 @@ class Ag:
         etek = float(np.percentile(m.orta0[kf][:, 1], 2)) if kf.any() else 1.0
         self.ayak |= (ayak > 0.5) & (self.X[:, 1] < min(ayak_y, etek - 0.05))
         ayk = np.zeros(n, bool); ayk[g[m.ayk_kose]] = True
-        self.bacak = bol & (uz | self.ayak | ayk | (giz & (disa > 0.35) & (d < 0.26)))       # gerçek bacak yüzü (görünen ya da kumaşın altındaki)
+        ark = pel & (self.X[:, 0] < self.eksen["L_"][0][0] - 0.1) & (d > 0.13) if m.ad in olc.PELERIN else np.zeros(n, bool)      # arkada sarkan pelerin bacak sayılmaz
+        bol |= ark & (self.X[:, 1] < m.bel_y * m.olcek + 0.12)
+        self.bacak = bol & (uz | self.ayak | ayk | (giz & (disa > 0.35) & (d < 0.26) & ~ark))       # gerçek bacak yüzü (görünen ya da kumaşın altındaki)
         self.astar = bol & giz & ~self.bacak
         self.gizli_bacak = self.bacak & giz & ~self.ayak
         # iki katlı giysinin önden görünen iç katı da astardır: yüzü bacağa dönük, hemen dışında dışa bakan kat var (dış katla birlikte gider)
@@ -274,6 +394,9 @@ class Ag:
         e = np.unique(e[e[:, 0] != e[:, 1]], axis=0)
         self.E = e
         self.L = np.linalg.norm(self.X[e[:, 0]] - self.X[e[:, 1]], axis=1)
+        self.pel = np.zeros(n)
+        if m.ad in olc.PELERIN:
+            pelerin_kur(m, self)
 
     def yakin_eksen(self, P):
         en = np.full(len(P), 1e9); ek = np.zeros_like(P)
@@ -347,10 +470,10 @@ class Ag:
 
     def astar_isle(self, Y, sik=None):
         """astar/kapak düğümleri: yanındaki dış yüzün ağırlığı, ağda yayılımla"""
-        ic = np.nonzero(self.astar)[0]
+        ic = np.nonzero(self.astar & (self.pel < 0.5))[0]
         if not len(ic):
             return Y
-        dis = np.nonzero(self.bol & ~self.astar & ~self.bacak)[0]
+        dis = np.nonzero(self.bol & ~self.astar & ~self.bacak & (self.pel < 0.5))[0]
         if len(dis) < 8:
             return Y
         d, i = cKDTree(self.X[dis]).query(self.X[ic], k=6)
@@ -470,6 +593,10 @@ class Cozum:
 
     def alan(self):
         self.BA = self.A.bacak_alani(getattr(self, "sik", None)) @ self.T
+        # pelerinin kolla inen payı kolda kalır (dinlenmede kollar açık: silinirse yanları kanat gibi açık kalır)
+        ko = np.where(self.m.kol[None], self.A.Y0, 0.0)
+        self.BA = ko + self.BA * (1 - ko.sum(1, keepdims=True))
+        self.BA += (self.A.Y0 - self.BA) * self.A.pel[:, None]
 
     def kur(self):
         A, al = self.A, np.minimum(self.al, self.al_en)
@@ -508,7 +635,7 @@ def duzelt(m, tur=12, A=None, al_en=1.0, diz=0.0, yum=YUM):
     say = np.zeros((3, len(m.F)))
     nf = len(m.kare)
     F = A.F
-    kuv = A.kumas
+    kuv = A.kumas & (A.pel < 0.5)
     gecmis = []
     for it in range(tur):
         o = c.kur().olc(range((it * 5) % 6, nf, 6), cift=True, s=150.0)
@@ -642,7 +769,7 @@ def puan(m, A, o, J, W, V, taban=None):
     r["har"] = {}
     for i, k in enumerate(o["kareler"]):
         h = m.kare[k][0]; r["har"][h] = max(r["har"].get(h, 0.0), float(T[i].max()))
-    r["geri"] = sum((2.0 if h in ("dur", "konus") else 0.25) * max(v - t["har"][h] - (0.03 if h in ("dur", "konus") else 0.15), 0.0) for h, v in r["har"].items())
+    r["geri"] = sum((2.0 if h in ("dur", "konus") else 0.25) * max(v - max(t["har"][h], t.get("har_isaret", {}).get(h, 0.0)) - (0.03 if h in ("dur", "konus") else 0.15), 0.0) for h, v in r["har"].items())
     r["puan"] += r["geri"]
     return r
 
@@ -667,6 +794,11 @@ def coz(m, ilk=None):
     A.kapak |= ayak_ici(m, A)
     en, ens = None, t["puan"]
     dok = [("taban", t)]
+    # yalnız işaretli, ağı değişmemiş hâl: işaretler durma görüntüsünü bozmadığı sınanarak konur; kötüleşme cezası buna göre ölçülür
+    c = Cozum(m, A).kur(); o = c.olc(range(1, len(m.kare), 2), s=170.0)
+    t["har_isaret"] = {}
+    for i, k in enumerate(o["kareler"]):
+        h = m.kare[k][0]; t["har_isaret"][h] = max(t["har_isaret"].get(h, 0.0), float((o["T"][i] / o["S"]).max() * 100))
     for al_en, diz in ADAYLAR:
         if diz > 0 and not A.uzun or al_en < 1 and diz == 0 and A.yerde:
             continue             # etek dizin üstünde bitiyor: baldır payı yok
@@ -691,6 +823,10 @@ if __name__ == "__main__":
     adlar = ops["ad"].split(",") if "ad" in ops else sorted(f[:-5] for f in os.listdir(dz) if f.endswith(".json"))
     if "parca" in ops:
         k, n = map(int, ops["parca"].split("/")); adlar = adlar[k::n]
+    if "isaret" in a:             # çözümlerin derinlik payı kuralı seçilir
+        for ad in adlar:
+            print(isaret_sec(dz, ck, ad), flush=True)
+        sys.exit()
     if "aday" in ops:            # denemelik: tek aday (α tavanı,diz)
         ADAYLAR = (tuple(float(q) for q in ops["aday"].split(",")),)
     taban = {}

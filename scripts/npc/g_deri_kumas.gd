@@ -12,11 +12,12 @@ extends RefCounted
 ##    kumaşı birkaç santim geçse de önde kumaş çizilir. Ekrandaki yer, siluet ve ışık değişmez.
 ##  - ETEK BALDIRI: diz ekleminde iki ek kemik (L_CalfEtek, R_CalfEtek; etek_iskelet, etek_guncelle). Eteğin diz altı gerçek baldıra değil
 ##    buna bağlıdır: yürürken kumaş topukla havaya kalkmaz, sarkar; otururken ve çömelirken baldırla iner.
+##  - PELERİN: arkada sarkan pelerin tek kemikle (PelerinEtek) kalçadan salınır; en geride kalan topuk pelerini arkaya iter, içinden geçmez.
 ## Köşe kimliği konumdur (ağ uzayı, 0,1 mm): içe aktarım köşe sırasını değiştirse de, yüz ekibi GLB'nin ağzını değiştirse de tutar.
 ## GDERI_KUMAS0=1: eski giysi.
 
 const DIZIN := "res://assets/models/g/kadro/kumas/"
-const SURUM := 4
+const SURUM := 5
 ## Derinlik payı işareti, köşe alfası (0-255) = ISARET + 0 bacak yüzü, 1 ayak, 2 dinlenmede hiç görünmeyen bacak, 3 giysinin iç yüzü (yalnız
 ## kameraya sırtı dönükken), 4 küçük pay (dinlenme görüntüsü bozulmasın), 5 uzun cüppenin ayağı (kalktıkça geri), 6 aynısının dinlenmede örtülü yüzü, 7-14 kısa eteklinin
 ## bacağı (durma yüksekliği 10 cm adımla; kalkınca geri). Paylar: isik.gd KOSE
@@ -99,7 +100,7 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 	var bag_of := PackedInt32Array()
 	for a in kem:
 		var bi := bag.find(str(a))
-		bag_of.append(bi if bi >= 0 else bag.find(str(a).trim_suffix("Etek")))
+		bag_of.append(bi if bi >= 0 else bag.find("Pelvis" if str(a) == PELERIN else str(a).trim_suffix("Etek")))
 	var nw := int(d["nw"])
 	var ag_y := PackedInt32Array()    # düğüm → ağırlık kaydı
 	ag_y.resize(n)
@@ -201,13 +202,18 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 ## zemini geçecekse baldıra doğru kalkar (diz çökme, yerde oturma). Aynı hesap: tests/_kumas43/olc.py _etek_poz.
 const ETEK_BOY := 0.85         # etek ucu: dizden bileğe boyun bu kesrinde
 const ETEK_ITME := deg_to_rad(35.0)      # kumaş gerçek baldırdan en çok bu kadar geri kalır
+const PELERIN := "PelerinEtek"
+const PEL_EN := deg_to_rad(80.0)
 static var _etek_skin := {}
+static var _pel_par := {}         # ad → {c, boy, r0, yok, prof, nokta} (kumas43.py pelerin_kur; ağ uzayı)
 
 
 ## Kemikler (iskelet örneğe özgü) ve bağlar (Skin paylaşımlı: model ve ağ başına bir kez kopyalanır). Veri istemiyorsa boş döner.
 static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
-	if not acik() or not str(_kat().get(ad, "")).begins_with("E"):
+	var im := str(_kat().get(ad, ""))
+	if not acik() or not (im.begins_with("E") or im.begins_with("P")):
 		return []
+	var pel := _pelerin_par(ad) if im.begins_with("P") else {}
 	var kem: Array = []
 	for yan in ["L_", "R_"]:
 		var th := skel.find_bone(yan + "Thigh")
@@ -224,6 +230,13 @@ static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 		skel.set_bone_rest(bi, skel.get_bone_rest(kem[i][1]))
 		skel.reset_bone_pose(bi)
 		o.append({"th": kem[i][0], "ca": kem[i][1], "kem": bi})
+	var kalca := skel.find_bone("Pelvis")
+	var pk := {}
+	if not pel.is_empty() and kalca >= 0:
+		pk = {"pel": pel, "kalca": kalca, "kem": skel.get_bone_count()}
+		skel.add_bone(PELERIN)
+		skel.set_bone_parent(pk["kem"], kalca)
+		skel.reset_bone_pose(pk["kem"])
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
@@ -240,8 +253,18 @@ static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 			sk = mi.skin.duplicate()
 			for i in 2:
 				sk.add_named_bind(["L_CalfEtek", "R_CalfEtek"][i], bag[kem[i][1]])
+			if not pk.is_empty() and bag.has(kalca):
+				sk.add_named_bind(PELERIN, bag[kalca])
 			_etek_skin[key] = sk
 		mi.skin = sk
+		if not pk.is_empty() and not pk.has("bag") and bag.has(kalca):
+			pk["bag"] = bag[kalca]
+			var nk: Array = []
+			for n: Array in pel["nokta"]:
+				var b := skel.find_bone(n[0])
+				if bag.has(b):
+					nk.append([b, (bag[b] as Transform3D) * (n[1] as Vector3)])      # nokta kemik uzayında
+			pk["nokta"] = nk
 		for i in 2:
 			if o[i].has("T0"):
 				continue
@@ -250,7 +273,57 @@ static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 			o[i]["T0"] = (bag[kem[i][0]] as Transform3D).basis.orthonormalized() * ci.basis.orthonormalized()      # baldırın uyluktaki dinlenme dönüşü
 			o[i]["d0"] = (ci.basis.orthonormalized().inverse() * (ayak - ci.origin)).normalized()                  # baldır ekseninin bilek yönü (kemik uzayı)
 			o[i]["boy"] = (ayak - ci.origin).length() / ci.basis.get_scale().y
-	return o if o[0].has("T0") and o[1].has("T0") else []
+	if not (o[0].has("T0") and o[1].has("T0")):
+		return []
+	if pk.has("bag"):
+		o.append(pk)
+	return o
+
+
+static func _pelerin_par(ad: String) -> Dictionary:
+	if not _pel_par.has(ad):
+		var r := {}
+		var d = JSON.parse_string(FileAccess.get_file_as_string(DIZIN + ad + ".json"))
+		if d is Dictionary and d.has("pelerin") and int(d.get("surum", 0)) == SURUM:
+			var p: Dictionary = d["pelerin"]
+			var nk: Array = []
+			for n: Array in p["nokta"]:
+				nk.append([str(n[0]), Vector3(n[1], n[2], n[3])])
+			r = {"c": Vector3(p["c"][0], p["c"][1], p["c"][2]), "boy": float(p["boy"]), "r0": float(p["r0"]), "yok": float(p["yok"]),
+				"prof": PackedFloat32Array(p["prof"]), "nokta": nk}
+		_pel_par[ad] = r
+	return _pel_par[ad]
+
+
+## Pelerin: kalçayla katı; en geride kalan bacak noktası iç yüzünü geçecekse o kadar arkaya döner. Aynı hesap: tests/_kumas43/olc.py pelerin_poz
+static func _pelerin_guncelle(skel: Skeleton3D, e: Dictionary) -> bool:
+	var par: Dictionary = e["pel"]
+	var bag: Transform3D = e["bag"]
+	var c: Vector3 = par["c"]
+	var prof: PackedFloat32Array = par["prof"]
+	var r0: float = par["r0"]
+	var boy: float = par["boy"]
+	var ters := (skel.get_bone_global_pose(e["kalca"]) * bag).affine_inverse()
+	var a := 0.0
+	for n: Array in e["nokta"]:
+		var q: Vector3 = ters * (skel.get_bone_global_pose(n[0]) * (n[1] as Vector3)) - c
+		var ro := Vector2(q.x, q.y).length()
+		if ro <= r0:
+			continue
+		var u := clampf((ro - r0) / (boy - r0), 0.0, 1.0) * (prof.size() - 1)
+		var i := mini(int(u), prof.size() - 2)
+		var k := clampf((boy + float(par["yok"]) - ro) / float(par["yok"]), 0.0, 1.0)
+		a = maxf(a, (atan2(-q.x, -q.y) - lerpf(prof[i], prof[i + 1], u - i)) * k * k * (3.0 - 2.0 * k))
+	a = minf(a, PEL_EN)
+	var R := Basis(Vector3.BACK, -a)           # -y'deki nokta -x'e (arkaya) gider
+	var L := bag * Transform3D(R, c - R * c) * bag.affine_inverse()
+	var r := L.basis.orthonormalized().get_rotation_quaternion()
+	var bi: int = e["kem"]
+	if absf(r.dot(skel.get_bone_pose_rotation(bi))) > 0.9999999 and L.origin.is_equal_approx(skel.get_bone_pose_position(bi)):
+		return false
+	skel.set_bone_pose_rotation(bi, r)
+	skel.set_bone_pose_position(bi, L.origin)
+	return true
 
 
 ## Kare başına, bacakların son pozuyla. Döner: kemikler değişti mi
@@ -259,6 +332,9 @@ static func etek_guncelle(skel: Skeleton3D, etek: Array, zemin: float) -> bool:
 	var asagi := (g.basis.inverse() * Vector3.DOWN).normalized()
 	var degisti := false
 	for e: Dictionary in etek:
+		if e.has("pel"):
+			degisti = _pelerin_guncelle(skel, e) or degisti
+			continue
 		var T := skel.get_bone_global_pose(e["th"])
 		var C := skel.get_bone_global_pose(e["ca"])
 		var Rt := T.basis.orthonormalized() * (e["T0"] as Basis)
